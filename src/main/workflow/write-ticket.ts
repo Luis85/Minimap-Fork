@@ -48,12 +48,29 @@ async function isFeatureSunset(
   return !!spec && featureInfo(feature, spec.text).sunset
 }
 
-/** Holt die Fakten, die `change` braucht (`factsNeeded`). */
+/**
+ * Ist das Feature des Tickets eingestellt, wie das Board es zeigt? Es zählt der Hauptordner; gibt es das Feature nur im
+ * Worktree `copy`, dessen `spec.md`.
+ */
+async function isShownSunset(
+  { files, environmentPath, config }: BoardWrite,
+  feature: string,
+  copy: AbsolutePath | undefined
+): Promise<boolean> {
+  const root = relativePath(config.root)
+  const folder = root && childEntry(root, feature)
+  const onlyCopy = copy !== undefined && folder && typeof (await files.kind(environmentPath, folder)) === 'object'
+  return isFeatureSunset(files, onlyCopy ? copy : environmentPath, config, feature)
+}
+
+/** Holt die Fakten, die `change` braucht (`factsNeeded`). `copy`: der Worktree, dessen Fassung des Tickets gilt. */
 async function gatherFacts(
-  { state, files, environmentPath, config }: BoardWrite,
+  write: BoardWrite,
   ticket: Ticket,
-  change: Change
+  change: Change,
+  copy: AbsolutePath | undefined
 ): Promise<ChangeFacts> {
+  const { state, files, environmentPath, config } = write
   const needed = factsNeeded(change)
   const facts: ChangeFacts = {}
   if (needed.reference !== undefined)
@@ -73,7 +90,7 @@ async function gatherFacts(
     facts.boardTickets = board.tickets
     facts.boardDoneInMain = board.doneInMain ?? []
   }
-  if (needed.sunset) facts.featureSunset = await isFeatureSunset(files, environmentPath, config, ticket.feature)
+  if (needed.sunset) facts.featureSunset = await isShownSunset(write, ticket.feature, copy)
   return facts
 }
 
@@ -130,7 +147,7 @@ export async function writeTicket(
         refused = 'outside'
         return undefined
       }
-      const facts = await gatherFacts(write, ticket, change)
+      const facts = await gatherFacts(write, ticket, change, copy)
       const applied = applyTicketChange(ticket, text, change, facts, config, language)
       if ('text' in applied && prepare && !(await prepare(marked(ticket)!, applied.text, text))) {
         refused = 'gone'

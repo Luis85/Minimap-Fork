@@ -152,7 +152,7 @@ export const boardMoveTicket = defineOperation({
     ' ready-for-agent says that an agent may build the ticket. ' +
     'not-found: no such ticket. revision-changed: someone changed the file; read the board again and decide anew. ' +
     'column-refused: no such column, or the one of closed tickets. ticket-closed: closed, archived or wontfix. ' +
-    'feature-sunset: tickets of this feature keep their status. write-failed: the file could not be written.',
+    'feature-sunset: tickets of this feature keep their column and status. write-failed: the file could not be written.',
   example: {
     ticket: '.scratch/checkout/issues/04-pay-by-invoice.md',
     revision: '9f86d081884c7d65',

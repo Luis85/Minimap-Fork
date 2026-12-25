@@ -74,20 +74,21 @@ export function factsNeeded(change: Change): { reference?: string; board?: true;
       return { board: true, sunset: true }
     case 'resolve':
       return { board: true }
+    case 'stage':
     case 'status':
       return { sunset: true }
+    case 'linkSession':
+      return change.stage ? { sunset: true } : {}
     case 'addCriterion':
     case 'archive':
     case 'criterion':
     case 'criterionPlan':
-    case 'linkSession':
     case 'unlinkSession':
     case 'removeCriterion':
     case 'removeReference':
     case 'reopen':
     case 'restore':
     case 'revive':
-    case 'stage':
     case 'wontfix':
     default:
       return {}
@@ -171,9 +172,12 @@ function setManualStatus({ ticket, text, facts }: ChangeContext, status: ChangeO
   return { text: changeStatus(text, ticket.statusText, status) }
 }
 
-function linkSession({ config, ticket, text }: ChangeContext, { sessionId, stage }: ChangeOf<'linkSession'>): Applied {
+function linkSession(
+  { config, ticket, text, facts }: ChangeContext,
+  { sessionId, stage }: ChangeOf<'linkSession'>
+): Applied {
   const next = setField(text, 'sessions', [...new Set([...ticket.sessions, sessionId])])
-  const move = stage && stage !== ticket.stage && canMove(ticket, stage, config)
+  const move = stage && stage !== ticket.stage && !facts.featureSunset && canMove(ticket, stage, config)
   return { text: move ? setField(next, 'stage', stage) : next }
 }
 
@@ -183,8 +187,10 @@ function unlinkSession({ ticket, text }: ChangeContext, { sessionIds }: ChangeOf
   return { text: rest.length ? setField(text, 'sessions', rest) : removeField(text, 'sessions') }
 }
 
-function moveToStage({ config, ticket, text }: ChangeContext, stage: string): Applied {
+function moveToStage({ config, ticket, text, facts }: ChangeContext, stage: string): Applied {
   const refusal = moveRefusal(ticket, stage, config)
+  // Wie beim Ziehen und beim Status: In einem eingestellten Feature ist nichts verschiebbar.
+  if (facts.featureSunset && refusal !== 'closed') return { refused: 'sunset' }
   // Geschlossene und archivierte wie bisher als `column`; `triage` mit eigenem Grund.
   if (refusal) return { refused: refusal === 'triage' ? 'triage' : 'column' }
   return { text: setField(text, 'stage', stage) }

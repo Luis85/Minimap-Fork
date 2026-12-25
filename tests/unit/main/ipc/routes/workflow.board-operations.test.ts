@@ -5,37 +5,19 @@
 import { cp, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
-import { createAccessRegister, createAgentApiGate } from '@src/main/agent-api'
-import { boardHandlers } from '@src/main/agent-api/board/handlers'
-import { routeWorkflow, type WorkflowParts } from '@src/main/ipc/routes/workflow'
-import type { WindowConnection } from '@src/main/ports/connection'
-import { createBoardTickets } from '@src/main/workflow'
-import type { GrantLevel } from '@src/shared/agent-api/access'
 import { agentApiReply } from '@src/shared/agent-api/mcp-face'
-import { boardCreateTicket, boardMoveTicket, boardShow } from '@src/shared/agent-api/operations/work-with-the-board'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import { workflow } from '@src/shared/contract/workflow'
 import { MCP_REPLY_MAX_BYTES, replyBytes } from '@src/shared/mcp/tool-content'
-import { boardParts } from '@tests/fakes/agent-board'
-import { fakePage } from '@tests/fakes/connection'
-import { recordingEvents } from '@tests/fakes/event-sink'
 import { memoryFiles } from '@tests/fakes/memory-files'
-import { codex } from '@tests/support/agent-api-example'
-import { routeHarness } from '@tests/support/route-harness'
+import { boardGate, type GateOptions, type Shown } from '@tests/support/board-gate'
 
 const READY = '.scratch/terminal/issues/04-grundlage.md'
 const UNCLEAR = '.scratch/agent-inbox/issues/03-spike.md'
 const CLOSED = '.scratch/sessions/issues/28-uebergaenge.md'
 const NEW = { feature: 'terminal', title: '  Größe & Maß  ', type: 'task', description: 'Eine Zeile.\n\n- Punkt ä' }
-
-interface Shown {
-  columns: { id: string; title: string }[]
-  features: { id: string }[]
-  tickets: { ticket: string; revision: string; column: string; openBlockers: string[] }[]
-  unreadable: string[]
-}
 
 let temp: string
 beforeEach(async () => {
@@ -50,35 +32,8 @@ async function project(name = 'a'): Promise<AbsolutePath> {
   return absolutePath(folder)
 }
 
-/** Tor und Fensterroute über einem Board; `ask` ruft als fremder Client mit `level` in `environment`. */
-function setup(environment: AbsolutePath, { level = 'control' as GrantLevel, files = environmentFiles } = {}) {
-  const page: WindowConnection = fakePage(1)
-  const parts = boardParts(files, [{ page, environment: { path: environment, name: '' } }])
-  const board = createBoardTickets(parts)
-  const read = vi.spyOn(board, 'read')
-  const access = createAccessRegister({
-    now: () => 1_000,
-    timer: () => ({ dispose: () => {} }),
-    events: recordingEvents(),
-    platform: 'posix',
-    preGranted: () => ({ [environment]: { 'client:codex-1': level } })
-  })
-  const operations = [boardShow, boardCreateTicket, boardMoveTicket] as const
-  const gate = createAgentApiGate({ operations, handlers: boardHandlers({ board }), access })
-  const ask = (operation: string, input: object = {}) =>
-    gate.answer({ operation, caller: { ...codex, environment }, input })
-  const show = async (input: object = {}) => {
-    const answer = await ask('board.show', input)
-    if (!('ok' in answer)) throw new Error(answer.reason)
-    return answer.value as Shown
-  }
-  const revisionOf = async (path: string) =>
-    (await show()).tickets.find(({ ticket }) => ticket === path)?.revision ?? 'unbekannt'
-  const move = async (ticket: string, to: object) =>
-    ask('board.move-ticket', { ticket, revision: await revisionOf(ticket), ...to })
-  const route = routeHarness((router) => routeWorkflow(router, parts as unknown as WorkflowParts))
-  return { ask, show, move, revisionOf, route, page, read }
-}
+const setup = (environment: AbsolutePath, options: Partial<GateOptions> = {}) =>
+  boardGate(environment, { files: environmentFiles, ...options })
 
 const text = (environment: string, path: string) => readFile(join(environment, path), 'utf8')
 
