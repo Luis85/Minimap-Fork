@@ -109,6 +109,32 @@ describe('Stand des mitgelieferten Agenten im Chat', () => {
     expect(under(second).text()).toMatch(/^Minimap\s*angehalten\s*Journal nicht verfügbar$/)
   })
 
+  it.each([
+    ['folgt dem Ende, wenn darunter ein Stand dazukommt', 700, 1_040],
+    ['bewegt niemanden, der hochgescrollt hat, auch vor dem nächsten Ereignis des Scrollens', 300, 300]
+  ])('%s (AGENT-17)', async (_name, top, after) => {
+    const { wrapper, change } = await chat(agent())
+    const box = wrapper.get('.timeline').element
+    vi.spyOn(box, 'clientHeight', 'get').mockReturnValue(300)
+    // Jede Zeile eines Agenten macht den Verlauf 20 Pixel höher.
+    vi.spyOn(box, 'scrollHeight', 'get').mockImplementation(
+      () => 1_000 + 20 * box.querySelectorAll('[data-agent-work]').length
+    )
+    box.scrollTop = top
+    await change(thinking)
+    expect(box.scrollTop).toBe(after)
+  })
+
+  it('lässt die Stelle stehen, wenn sich der Stand ändert, ohne dass der Verlauf wächst (AGENT-17)', async () => {
+    const { wrapper, change } = await chat(agent())
+    const box = wrapper.get('.timeline').element
+    vi.spyOn(box, 'clientHeight', 'get').mockReturnValue(300)
+    vi.spyOn(box, 'scrollHeight', 'get').mockReturnValue(1_000)
+    box.scrollTop = 680
+    await change(agent({ status: 'brain-failed' }))
+    expect(box.scrollTop).toBe(680)
+  })
+
   it('rechnet je Zeile nur die eigene Nachricht, nicht den ganzen Chat (AGENT-18)', async () => {
     let reads = 0
     const others = Array.from({ length: 300 }, (_, index) => {
