@@ -30,3 +30,28 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
 ## Comments
 
 - 2026-12-24, geschnitten mit `slice-tickets` aus dem Plan „App-Rahmen als reine Hülle“.
+- 2026-12-25, gebaut auf `943adc28c` (Ticket 16 mit Nachtrag).
+  - **Zone:** `.fallowrc.frame.jsonc`, ein dritter Lauf von `fallow architecture --boundaries` in `scripts/quality/quality.mjs`, Teil von `quality:static`, `quality:change` und `quality`. Sie steht nicht in `.fallowrc.jsonc` selbst: Dort hat jede Datei genau eine Zone, die ihrer Schicht. Eine Zone für den ganzen Rahmen nähme `frame/*.ts` das Verbot von Stores und gäbe `ui/` den Zugriff auf die Renderer-Teile. `.fallowrc.jsonc` ist unverändert, `richtungen.test.ts`, `zone-der-erweiterungen.test.ts` und `ordner-des-hauptprozesses.test.ts` sind grün.
+  - **Eine Quelle:** Die Konfiguration nennt nur die Ordner. `scripts/lib/app-frame.mjs` ergänzt die Dateien aus `classes.json` und den Ausgangslisten, schreibt das Ergebnis nach `.fallow/app-frame.json` (ignoriert Git) und vergleicht den Bericht mit den Listen. `tests/lint/rahmen-liste.ts` nimmt dieselben Zonen statt eigener Muster, rechnet aber mit dem eigenen Importgraph; beide Wege finden dieselben Importe. Die Baseline-Datei von fallow (`--baseline`) passte nicht: Sie wäre eine zweite Liste.
+  - **Form der Listen:** wie in Ticket 16, eine Datei je Zielbereich, `<von> → <nach>` je Zeile; neu sind `project-map.txt` und `studio.txt`. Eine Zeile ohne Pfeil nennt eine der 16 Fachdateien im Ordner des Rahmens. Eine Fachdatei zählt auf beiden Seiten: ihre Importe in Bereiche und die Importe des Rahmens in sie. So wächst die Liste beim Umzug nicht: Zeile und Importe der Fachdatei fallen weg, Importe des Rahmens in sie bekommen den neuen Pfad. Importe zwischen zwei Fachdateien stehen nicht darin.
+  - **Zählung:** 365 Importe in 122 Dateien, dazu 16 Fachdateien, zusammen 381 Zeilen.
+
+    | Ziel | Ordner und Dialoge | Stores und Composables der Klasse Rahmen | Summe |
+    | --- | --- | --- | --- |
+    | Komponenten | 50 | 0 | 50 |
+    | reine Module | 39 | 19 | 58 |
+    | Stores | 52 | 98 | 150 |
+    | Composables | 7 | 5 | 12 |
+    | Fachmodule aus `src/shared` | 65 | 20 | 85 |
+    | Fachdateien im Ordner des Rahmens | 8 | 2 | 10 |
+    | Summe | 221 in 78 Dateien | 144 in 44 Dateien | 365 in 122 Dateien |
+
+  - **Differenz zur Nachzählung (205 in 72 Dateien, `e292a0bd1`):** Komponenten 50, reine Module 39 und Fachmodule 65 sind gleich. Stores 52 statt 46: Von den 9 Importen ohne Klasse sind 6 Bereich, 3 Rahmen (`extension-trust`, zweimal `setup`). Composables 7 statt 5: dazu `use-terminal-slots` und `use-investigation`. Macht 213, mit den 8 Importen in die Fachdateien 221. Die 144 kommen aus Stores und Composables der Klasse Rahmen, die die Nachzählung nicht als Quelle zählte (Nachtrag zu Ticket 16). `main` hat an den 221 nichts geändert: Dieselbe Rechnung auf `e292a0bd1` ergibt 221 und 364 statt 365. Verschieden sind nur drei Zeilen: `use-environment-followers` → `provider-settings` ist neu, und zwei Importe aus `stores/view.ts` liegen seit seiner Teilung in `view-open.ts` und `view-panes.ts`.
+  - **Rot bei neuem und verwaistem Eintrag:** `rahmen-liste.test.ts` zeigt beides an einer Probe und an den echten Listen; die Meldung nennt Datei und Zeile zum Streichen. Zusätzlich darf die Summe der Zeilen 381 nicht übersteigen. Grenze davon: Sind Zeilen gestrichen, ließe diese Zahl neue bis 381 zu; wer eine Zeile ergänzt, zeigt sie nur im Diff. Ob eine neue Datei im Ordner des Rahmens dem Inhalt nach Fach ist, erkennt keine Prüfung; ihre Importe in Bereiche schon.
+  - **Probe** (Wegwerf-Commit, verworfen): in `components/frame/SidebarHeading.vue` je ein Import einer Komponente (`costs/CostsPage.vue`), eines reinen Moduls (`sessions/split-view`), eines Stores (`terminals`) und eines Composables (`use-open-file`).
+    - Vorher: `npm run quality:static` Exit 0, `npm run quality:change` Exit 0, beide mit „Importe des App-Rahmens in Bereiche: 365, auf den Ausgangslisten: 365.“
+    - Mit Probe: beide Exit 1 mit „Neuer Import des App-Rahmens in einen Bereich (4)“, allen vier Zeilen und „369, auf den Ausgangslisten: 365“.
+  - **Zugeordnet nach dem Inhalt des Ziels:** `shared/git/` zu `git-bar.txt` wie in der Nachzählung, `studio/` und `contract/ideation` zu `studio.txt`. In `ohne-bereich.txt` stehen `EnvironmentDialogs.vue` (Sammelwirt), `shared/sandbox/`, `agent-provider`, `provider-settings`, `claude-check`, `cli-calls/` (offen seit Ticket 16) und `ribbon-menu-commands`.
+  - **Offen 1:** `src/shared/ribbon-menu-commands.ts` (Kontextmenü des Ribbons) importiert nur `use-ribbon-menu`, das die Nachzählung nicht als Quelle zählte; darum hat es dort keine Einordnung. Vorschlag: neutral wie `pane-menu-commands.ts`.
+  - **Offen 2:** Die reinen Module in `renderer/src/search`, `setup`, `start` und `extensions` gelten als Ziel neutral, werden aber nicht als Quelle geprüft; Plan und Ticket nennen von den reinen Modulen nur `frame/*.ts`. Sie halten etwa 30 Importe in Bereiche (Nachzählung, „Nachtrag“). Ein Import über sie bliebe unbemerkt. Vorschlag: als Quelle aufnehmen, ein Muster je Ordner und eine Zeile je Import.
+  - Geprüft: `rahmen-liste.test.ts` (53 Tests) und die drei Tests der Zonen grün, `tsc` für `tsconfig.node.json` und `tsconfig.scripts.json` ohne Fehler, ESLint, oxlint und oxfmt auf die geänderten Dateien. In bestehenden Tests ist keine `expect(`-Zeile geändert.

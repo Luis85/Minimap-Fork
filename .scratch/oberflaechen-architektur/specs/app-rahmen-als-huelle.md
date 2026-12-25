@@ -45,14 +45,17 @@ Die Probe ist festgelegt (Entscheidungen 10 und 37): das Terminal über Kachel, 
 | Messgröße | Heute | Ziel | Quelle |
 | --- | --- | --- | --- |
 | Dateien des Rahmens und der Host-API, die der Commit der Probe-Erweiterung ändert (eine Ansicht in einem Feld mit eigener Art und in der rechten Leiste, ein Ribbon-Bereich) | 11: 9 des Rahmens und 2 der Host-API, gelesen, nicht versucht (siehe „Ausgangswert“) | 0 | Diff des Commits gegen die Pfadliste des Rahmens (A14, Entscheidungen 11 und 38) |
-| Importe des Rahmens in Fachbereiche (Komponenten; nur `components/frame/`, mit der Grenze aus Entscheidung 9 sind es 61 und 3 in `App.vue`) | 46 | 0 | fallow-Zone `renderer-frame` |
-| Stores von Fachbereichen im Rahmen | 21 von 41 (Entwurf der Zuordnung mit Entscheidung 57: 19 und dazu `git-bar` und `accounts`) | 0 | fallow, nach der Zuordnung aus A13 |
+| Importe des Rahmens in Fachbereiche insgesamt (Komponenten, reine Module, Stores, Composables, Fachmodule aus `src/shared`) | 365 in 122 Dateien, dazu 16 Fachdateien im Ordner des Rahmens; 221 davon in 78 Dateien der Ordner und Dialoge, 144 in Stores und Composables der Klasse Rahmen (25.12.2026) | 0 | fallow, `.fallowrc.frame.jsonc`; Ausgangslisten `scripts/quality/app-frame/imports/` |
+| Importe des Rahmens in Komponenten von Fachbereichen | 50 in 24 Dateien, davon 43 aus `components/frame/` (25.12.2026) | 0 | wie oben |
+| Stores von Fachbereichen im Rahmen | 21 aus `components/frame/` und `App.vue`, 26 mit allen Ordnern der „Einteilung“, 60 mit den Stores und Composables der Klasse Rahmen (25.12.2026) | 0 | wie oben, nach der Zuordnung aus A13 |
 | Feste Listen für Bereiche, Seiten und Feldinhalte im Rahmen | 3 (`CORE_RIBBON_AREAS`, `simplePages`/`PageKind`, `Content`) | 0 | Code |
-| Importe der reinen Module unter `frame/` in Fachbereiche | 9 | 0 | fallow |
+| Importe der reinen Module unter `frame/` in Fachbereiche | 8 in reine Module, 22 in Fachmodule aus `src/shared` (25.12.2026) | 0 | wie oben |
 | Beiträge nach Maß einer Funktion in der Host-API | 11 | 0 | `plugins/define.ts` |
 | Dateien des Rahmens, die eine neue Seite ändert | 2 (`pages.ts`, `MainPages.vue`) | 0 | Rezept `ansicht-im-hauptbereich.md` |
 
 Die erste Zeile ist das Ergebnis, die übrigen sind Hilfsgrößen (Entscheidung 11).
+
+Zeilen mit dem 25.12.2026: gemessen auf `943adc28c` mit Ticket 17. Sie ersetzen die Werte vom 24.12.2026 (46 Komponenten, 21 von 41 Stores, 9 Importe aus `frame/`). Die 46 zählten drei Importe in andere Ordner des Rahmens mit, die 9 einen (`search/app-search`). Den Stand danach nennt die letzte Zeile von `npm run quality:static`.
 
 Ausgangswert der ersten Zeile (Entscheidung 38), nachgezählt am 24.12.2026 auf `d092cd228` durch Lesen der Quellen, ohne Versuch im Code:
 
