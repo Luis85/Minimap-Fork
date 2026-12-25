@@ -329,6 +329,15 @@
       "why": "Seine Umgebung hat den Push blockiert; dein Ja an den Art-Director reicht dort nicht.",
       "blocks": "das Zusammenführen der Tickets des zweiten Meilensteins",
       "answer": "Ja, vom Nutzer am 25. Dezember in der Sitzung des Merge-Koordinators."
+    },
+    {
+      "id": "testlauf-36",
+      "short": "Electron-Testlauf im Fork von Hand starten",
+      "text": "Darf der Merge-Koordinator electron-e2e.yml in Luis85/Minimap-Fork von Hand starten, nur unter Linux, immer nur einen Lauf zur gleichen Zeit?",
+      "recommendation": "Ja. Der Schritt ohne Anzeige läuft bei Entwürfen nicht mit.",
+      "why": "Kriterium 1 von agenten-zugriff/36 braucht einen echten Lauf.",
+      "blocks": "den Beleg zu agenten-zugriff/36",
+      "answer": "Ja, vom Nutzer am 25. Dezember in der Sitzung des Merge-Koordinators. Erst starten, wenn KERN33-2 behoben ist und 36 den neuen Stand von 33 enthält."
     }
   ],
   "cut": {
