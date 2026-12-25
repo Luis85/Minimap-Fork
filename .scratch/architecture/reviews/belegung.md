@@ -22,7 +22,7 @@ Stand: 25. Dezember 2026, 12:30 UTC, `pr-369/stand` auf `cb70ecfb9`, `pr-357/sta
 | Kit-Leser 1, 2, KIT-2 | `src/shared/pull-request-record.ts`, `src/shared/agent-profiles/read.ts`, `src/shared/environment-file/read.ts` | Improvement | `pr-369/befunde-kit-akte` | **Rest offen: KIT-13 (P1)**, Merge erst damit |
 | KIT-14 (P1, auch auf `main`), KIT-15 (P2) | `src/shared/workflow/import/source.ts`, `src/main/studio/design-system-text.ts` | Improvement | nicht gemeldet | offen |
 | Kit-Leser 3 | `src/shared/workflows/file.ts`, `src/shared/workflows/bpmn/xml.ts` | Improvement | `pr-369/befunde-kit-xml` | **weg**, gemergt `def528295` |
-| KIT-8 bis 10 (P2) | siehe `projekt-kit-erster-stand-nachpruefung.md` | Improvement | nicht gemeldet | offen |
+| KIT-8 bis 10 (P2) | siehe `projekt-kit-erster-stand-nachpruefung.md` | Improvement | `pr-369/befunde-kit-rest` | nachgeprüft auf `283eea90b`, Merge mit KIT-13 |
 | KIT-1 | `src/shared/pull-request-record.ts`, `scripts/project-kit/pull-requests.ts` | Improvement | `pr-369/befunde-kit-akte` | nachgeprüft auf `f3f547150`, Merge mit KIT-13 |
 | REL-3 (P0) | `src/shared/agent-provider.ts`, `src/main/agents/thought.ts` (Eingabe des Turns), `src/main/adapters/studio-tool/host.ts` | Umbau | `pr-369/rel-3` | erledigt, gemergt `56e81c72e`, nachgeprüft |
 | REL-4 | `InboxConversation.vue`, `InboxComposer.vue` | Umbau | `pr-369/rel-4` | erledigt, gemergt `94a3b0b9e`, nachgeprüft |
@@ -74,7 +74,8 @@ Stand: 25. Dezember 2026, 12:30 UTC, `pr-369/stand` auf `cb70ecfb9`, `pr-357/sta
 | KOPPLUNG-N3 | `src/main/adapters/remote-control/pairing-log.ts`, `src/main/diagnostics/logger.ts` | Improvement | `pr-369/befunde-kopplung-absender` | erledigt, gemergt `c2d738441` |
 | REL-2, 5, 8, 11, 12 | `src/main/app/minimap-agents-parts.ts`, `src/main/agents/`, `src/shared/agents/`, `InboxAgentDetail.vue`, `src/shared/agent-profiles/shipped-agent.ts`, Ticket 71 | Improvement | nach AGENT-1 bis 3 | offen |
 | REL-16, 18 bis 23 | `scripts/project-kit/`, `docs/breaking-changes.md` | Improvement | nach `befunde-kit-akte` | `pr-369/befunde-kit-ausgabe` `67f1d772b` nachgeprüft, Merge mit kit-akte |
-| KIT-11, 12 (P2) | siehe `projekt-kit-erster-stand-nachpruefung.md` | Improvement | nicht gemeldet | offen |
+| KIT-11, 12 (P2) | siehe `projekt-kit-erster-stand-nachpruefung.md` | Improvement | `pr-369/befunde-kit-rest` | nachgeprüft auf `283eea90b`, Merge mit KIT-13 |
+| KIT-16, 17 (P2) | siehe `projekt-kit-erster-stand-nachpruefung.md` | Improvement | nicht gemeldet | offen |
 | REL-49, 52 | `src/main/app/minimap-cli.ts`, `src/shared/agent-api/cli-face.ts`, `operations/ecs.ts`, Ticket studio-ecs/33 | Improvement | `pr-369/befunde-ecs` oder danach | offen, nach #351 |
 | REL-7 | `SidebarInboxList.vue`, `InboxDeliveryDialog.vue`, `InboxJobs.vue` | Umbau | mit REL-4 | erledigt, gemergt `94a3b0b9e`, nachgeprüft |
 | REL-27, 28, 30 bis 33 | wie TUEREN-1, `RemoteDevices.vue`, `McpEndpoint.vue` | Rahmen | `pr-369/paket-rel-tueren` | erledigt, gemergt `4a0d83b60` vor TUEREN-1 |

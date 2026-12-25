@@ -48,3 +48,18 @@ Prüfer und Gegenprüfer; gilt auch für `5eb078a25` (nur Merge und neu gebautes
 - **KIT-14 (P1, steht so auch auf `main`, hält den Merge nicht auf).** `src/shared/workflow/import/source.ts:72`: 1.400 Zeichen verschachtelte Schlüssel beschäftigen den Import-Worker über 20 s; `open` hat keine Zeitgrenze, und alle Fenster teilen ihn (Letzteres nur gelesen). Vorschlag: `readYamlHead` mit `failsafe` und `ignore: 'warnings'`.
 - **KIT-15 (P2, auch auf `main`).** `renameDesignText` (`src/main/studio/design-system-text.ts:73`) braucht bei 500.000 Zeichen mit vielen Schlüsseln 29 s im Hauptprozess und wirft bei tiefer Verschachtelung, statt `invalid-format` zu geben. Vorschlag: das Dokument aus `readYamlHead` nehmen.
 - Weitere direkte Aufrufe von `parseDocument`: Die vier übrigen nutzen auf diesem Branch schon `readYamlHead`.
+
+## Nachprüfung von KIT-8 bis 12, 25. Dezember 2026
+
+Ein Prüfer und ein Gegenprüfer auf `283eea90bf145a9c21f660b0ef91800106936a75` (`pr-369/befunde-kit-rest`). **Alle fünf sind weg**, auch die zwei Folgefehler in `e03f3de3d`. Der Branch enthält `befunde-kit-akte`; er wird deshalb **erst mit KIT-13** gemergt.
+
+- **KIT-8:** Bei 1 Million Zeichen höchstens 1,4 s unter Last, vorher 4 bis 10 s. Kein Workflow wird unlesbar: Die 30 Dateien im Repository sind höchstens 5 Ebenen tief, 498 Teilabläufe ineinander gehen. Wird das Speichern abgelehnt, bleiben die alte Datei und der Entwurf erhalten.
+- **KIT-10:** Rundreise mit allen Zeilenzeichen richtig, auch ein fremder XML-Leser liest sie. **KIT-11, 12:** wörtlich erfüllt.
+- **Bündel:** neu gebaut zeichengleich mit `kit.mjs.txt`.
+- Eine `expect`-Zeile hat den gewollten neuen Text aus KIT-11 und ist gleich streng.
+
+**KIT-16 (P2, neu).** Kaputtes JSON in `mm:settings` heißt jetzt „kann das XML nicht lesen“ und rät zu `&amp;`, obwohl das XML stimmt. Stelle: `src/shared/workflows/bpmn/read.ts`, `configuration()`. Vorschlag: den Fehler von `JSON.parse` abfangen und als `unsupported` melden, mit Test.
+
+**KIT-17 (P2, älter, Rest von KIT-9).** Der Import-Dialog sagt bei losem `&` weiter nur „keine unterstützte BPMN-Definition“. Stelle: `src/main/workflows/packages/format.ts`, `decode()`. Vorschlag: den Grund `xml` durchreichen, zusammen mit KIT-16.
+
+Nicht geprüft: Windows, macOS, die Oberfläche in der App, echte Dateien aus bpmn.io oder Camunda.
