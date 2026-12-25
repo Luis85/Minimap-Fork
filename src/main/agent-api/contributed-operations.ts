@@ -10,12 +10,12 @@ import type { OperationCatalog } from '../../shared/agent-api/define-operation'
 import type { AbsolutePath } from '../../shared/brands'
 import { corePluginsWithContract } from '../../shared/plugins/contracts'
 import type { Disposable } from '../ports/disposable'
-import type { OperationHandler } from './gate'
+import type { AnyOperationHandler } from './gate'
 
 /** Was eine laufende Erweiterung anmeldet. */
 export interface OperationOffer {
   /** Je Kennung ihr Handler. */
-  readonly handlers: Readonly<Record<string, OperationHandler>>
+  readonly handlers: Readonly<Record<string, AnyOperationHandler>>
   /** Ist sie für diese Umgebung an? Ohne: für jede, solange sie läuft. */
   enabled?(environment: AbsolutePath): boolean
   /** Meldet, dass `enabled` jetzt anders antworten kann. */
@@ -29,7 +29,7 @@ export interface ContributedOperations {
   readonly operations: OperationCatalog
   add(offer: OperationOffer): Disposable
   /** Der Handler, wenn die Erweiterung läuft und für `environment` an ist; ohne Umgebung zählt nur, ob sie läuft. */
-  handlerFor(operation: string, environment?: AbsolutePath): OperationHandler | undefined
+  handlerFor(operation: string, environment?: AbsolutePath): AnyOperationHandler | undefined
   onChange(listener: () => void): Disposable
   /** Die Sätze der für `environment` eingeschalteten Erweiterungen, die eine der Operationen `ids` anbieten. */
   instructionsFor(environment: AbsolutePath, ids: readonly string[]): string[]

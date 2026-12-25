@@ -207,7 +207,7 @@ describe('Ausgabe', () => {
       {
         "exitCode": 0,
         "stderr": "",
-        "stdout": "{"apiVersion":"1.6","ok":true,"result":{"said":"hi"}}
+        "stdout": "{"apiVersion":"1.8","ok":true,"result":{"said":"hi"}}
       ",
       }
     `)
@@ -215,7 +215,7 @@ describe('Ausgabe', () => {
       {
         "exitCode": 4,
         "stderr": "",
-        "stdout": "{"apiVersion":"1.6","ok":false,"reason":"window-hidden"}
+        "stdout": "{"apiVersion":"1.8","ok":false,"reason":"window-hidden"}
       ",
       }
     `)
@@ -232,7 +232,7 @@ describe('Ausgabe', () => {
     `)
     expect(cliOutput(refusedReply('access-pending'), false, de).stderr).toBe('Zugriff angefragt (access-pending)\n')
     expect(cliOutput(refusedReply('app-not-running'), false, en).stderr).toBe(
-      'Minimap is not running (app-not-running)\n'
+      'Minimap is not running, start it with "minimap serve" (app-not-running)\n'
     )
     expect(cliOutput(refusedReply('revision-changed'), false, de).stderr).toBe('Konflikt (revision-changed)\n')
     expect(cliOutput(refusedReply('ganz-neu'), false, de).stderr).toBe('ganz-neu (ganz-neu)\n')

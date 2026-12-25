@@ -116,7 +116,7 @@ Der Abschnitt „Auth“ schloss TCP im ausgelieferten Build aus („Kein TCP im
   - Eine ältere App antwortet ohne `id`, in der Reihenfolge der Anfragen. Ein Client schickt darum erst dann mehrere Anfragen oder ein `cancel` über eine Verbindung, wenn eine Antwort eine `id` trug. Der Client von heute öffnet je Aufruf eine Verbindung und bricht mit dem Schließen ab; das geht gegen jede App.
   - Der Client wartet 30 s über die längste Wartezeit der Operation (`longestWaitMs`) hinaus.
 - **Wann sie offen ist.** Immer, solange die App läuft, auch wenn der MCP-Endpunkt aus ist. Die Tür endet mit der App. Ohne laufende App antwortet die CLI sofort `app-not-running` (Exitcode 5) und startet die App nie.
-- **Liste der Operationen** (Fassung 1.2, agenten-zugriff/24). `{ apiVersion, list: { known? }, tokens }` fragt, welche Operationen der Aufrufer sieht; die Antwort nennt `{ operations: [<kennung>] }`. Mit `known` antwortet die App erst, wenn ihre Liste davon abweicht, spätestens nach fünf Minuten; so erfährt der stdio-Server von einem Schalter. Eine ältere App antwortet `invalid-input`, dann gilt der eigene Katalog der fragenden Seite.
+- **Liste der Operationen** (Fassung 1.2, agenten-zugriff/24). `{ apiVersion, list: { known? }, tokens }` fragt, welche Operationen der Aufrufer sieht; die Antwort nennt `{ operations: [<kennung>] }`. Mit `known` antwortet die App erst, wenn ihre Liste davon abweicht, spätestens nach fünf Minuten; so erfährt der stdio-Server von einem Schalter. Eine ältere App antwortet `invalid-input`, dann gilt für `tools/list` und die Hilfe der CLI der eigene Katalog der fragenden Seite; `search-catalog` nennt stattdessen einen Grund (agenten-zugriff/41).
 - **Adresse.** Bei jedem Start gibt es eine neue zufällige Adresse. Sie steht in `userData/agent-api/door.json` (Ordner 0700, Datei 0600). Sessions, die Minimap startet, bekommen sie zusätzlich als `MINIMAP_AGENT_DOOR`. Die App wählt die Adresse schon beim Zusammenbau, bevor die Tür lauscht (`AgentDoorHost.address`, Nachtrag P2-8 vom 21. Dezember 2026). So bekommt auch eine Session, die früh startet, die Variable. Bis die Tür lauscht, antwortet die CLI dort `app-not-running`. Die Datei schreibt die App erst, wenn die Tür lauscht.
   - Windows: eine benannte Pipe `\\.\pipe\minimap-agent-api-<uuid>`.
   - macOS und Linux: ein Socket 0600 in einem neuen Ordner 0700 unter dem Temp-Ordner (Grenze der Pfadlänge von Sockets).
@@ -144,3 +144,16 @@ Der Abschnitt „Auth“ schloss TCP im ausgelieferten Build aus („Kein TCP im
 
 - **Wann sie offen ist.** Auch, solange ein Kern ohne Fenster aus `minimap serve` läuft. „Startet die App nie“ gilt für jeden anderen Befehl, der die Tür benutzt.
 - **Was sie spricht.** Neben Aufruf und `list` hat die Tür eigene Rahmen für `minimap stop`, für die Befehle unter `minimap token` und für die Rückfrage zur Stufe im Terminal von `minimap serve` (agenten-zugriff/46). Diese Rahmen gehen nicht durch das Tor.
+
+## Nachtrag vom 25. Dezember 2026: Ströme an der Tür
+
+agenten-zugriff/38 ergänzt den Nachtrag vom 20. Dezember. Dort gehört zu jeder `id` genau eine Antwort. Das gilt weiter für einen Aufruf. Eine Operation der Art Strom schickt mehrere Zeilen (Fassung 1.7; die Hauptnummer bleibt, weil keine ältere Operation ein Strom ist).
+
+- **Anfrage.** Dieselbe wie für einen Aufruf, aber `id` ist Pflicht. Ohne sie antwortet die Tür `invalid-input`, sonst hielte der Strom alle folgenden Anfragen der Verbindung auf.
+- **Zeilen.** Jede trägt die `id` und die Hülle. `result` ist zuerst `{ seq, snapshot }`, dann `{ seq, change }`. Wer zu weit zurückliegt, bekommt `{ seq, missed: true, snapshot }` statt der verlorenen Änderungen. `seq` steigt, muss aber nicht lückenlos sein; einen Verlust meldet allein `missed`.
+- **Ende.** `{ cancel: <id> }` bestellt ab, die letzte Zeile ist `{ ended: true }`. Jedes andere Ende ist `ok: false` mit einem Grund, etwa `access-revoked`, `access-expired`, `extension-off` oder `server-disabled`. Erst nach der letzten Zeile ist die `id` wieder frei. Endet die App, schließt nur die Verbindung.
+- **Tempo.** Die App schreibt die nächste Zeile erst, wenn die Verbindung wieder Platz hat. Die Frist des Clients gilt nur bis zur ersten Zeile.
+- **Anzahl.** Eine Verbindung hält höchstens 64 Ströme zugleich offen. Der nächste bekommt als einzige Zeile `too-many-streams`; Aufrufe zählen nicht mit.
+- **Leser der CLI.** Strg+C beendet die CLI auch dann, wenn niemand ihre Ausgabe liest; eine angefangene Zeile hat noch 500 ms. Geht der Leser (`| head -1`), merkt die CLI es erst an der nächsten Zeile. Bis dahin behält die App den Abonnenten. Node zeigt das Ende einer Pipe, in die ein Programm nur schreibt, nicht von selbst, und eine Leerzeile zum Prüfen stünde in der Ausgabe.
+- **Schalter.** Die Tür folgt `mcpServerMinimap` auch während eines Stroms (`gateWhileOn` in `src/main/app/agent-api-parts.ts`): Geht er aus, endet der Strom mit `server-disabled`.
+- **MCP.** Weder der Endpunkt noch der Server über stdio bietet einen Strom als Werkzeug an. Der Rahmen `list` nennt ihn, denn die Hilfe der CLI liest daraus.

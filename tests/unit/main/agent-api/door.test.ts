@@ -5,6 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   callerScope,
+  createAccessRegister,
   createAgentApiGate,
   createAgentDoor,
   type AccessRegister,
@@ -12,8 +13,13 @@ import {
   type OperationHandlers
 } from '@src/main/agent-api'
 import { AGENT_API_VERSION, defineOperation } from '@src/shared/agent-api/define-operation'
+import { doorConnection } from '@src/shared/agent-api/door-connection'
+import { doorListRequest } from '@src/shared/agent-api/door-list'
+import { holds, isAsyncIterable } from '@src/shared/util/async-iterable'
 import { memoryAgentDoor } from '@tests/fakes/agent-door'
-import { codex, echo, EXAMPLE_OPERATIONS, ownAgent } from '@tests/support/agent-api-example'
+import { counterStream } from '@tests/fakes/agent-stream'
+import { recordingEvents } from '@tests/fakes/event-sink'
+import { clientId, codex, echo, EXAMPLE_OPERATIONS, follow, ownAgent, U } from '@tests/support/agent-api-example'
 
 type Example = typeof EXAMPLE_OPERATIONS
 
@@ -180,6 +186,106 @@ describe('Lokale Tür der Agenten-API', () => {
         reply: { ok: false, reason: 'invalid-input', detail: { path: '/text', rule: 'wrong_type' } }
       })
       expect(signals).toEqual([])
+    })
+  })
+
+  describe('ein Strom (agenten-zugriff/38)', () => {
+    async function streamingDoor() {
+      const source = counterStream()
+      const clock = { now: 0, fire: () => {} }
+      const access = createAccessRegister({
+        now: () => clock.now,
+        timer: (_ms, done) => ((clock.fire = done), { dispose() {} }),
+        events: recordingEvents('t'),
+        platform: 'posix',
+        preGranted: () => ({})
+      })
+      access.grant({ kind: 'client', clientId }, U, 'see', '15m')
+      const gate = createAgentApiGate({
+        operations: [echo, follow] as const,
+        handlers: {
+          'demo.echo': handlers['demo.echo'],
+          'demo.follow': { scope: callerScope, open: async () => source }
+        },
+        access
+      })
+      const door = createAgentDoor({ gate, callerOf: () => codex })
+      const pair = memoryAgentDoor()
+      await pair.host.open(door)
+      return { access, client: pair.client, clock, door, gate, source }
+    }
+    const following = (over: Record<string, unknown> = {}) => frame({ operation: 'demo.follow', input: {}, ...over })
+    const reply = (result: object) => ({ reply: { apiVersion: AGENT_API_VERSION, ok: true, result, id: 1 } })
+    const refused = (reason: string) => ({ reply: { apiVersion: AGENT_API_VERSION, ok: false, reason, id: 1 } })
+
+    it('zuerst die Momentaufnahme, dann die Änderungen; beim Abbestellen bleibt kein Abonnent', async () => {
+      const { client, source } = await streamingDoor()
+      const leaving = new AbortController()
+      const lines = client.subscribe(following(), { signal: leaving.signal })[Symbol.asyncIterator]()
+      expect((await lines.next()).value).toEqual(reply({ seq: 0, snapshot: { count: 0 } }))
+      source.add(2)
+      expect((await lines.next()).value).toEqual(reply({ seq: 1, change: { added: 2 } }))
+      expect(source.subscribers()).toBe(1)
+      // Ein Aufruf daneben kommt sofort dran.
+      expect(await client.ask(frame())).toMatchObject({ reply: { ok: true, result: { said: 'hi' } } })
+      leaving.abort()
+      expect((await lines.next()).done).toBe(true)
+      expect(source.subscribers()).toBe(0)
+    })
+
+    it('die Frist der Erteilung beendet ihn mit genau einer letzten Zeile', async () => {
+      const { access, client, clock, source } = await streamingDoor()
+      const lines = client.subscribe(following())[Symbol.asyncIterator]()
+      await lines.next()
+      source.add(1)
+      clock.now = 15 * 60_000
+      clock.fire()
+      source.add(1)
+      expect((await lines.next()).value).toEqual(refused('access-expired'))
+      expect((await lines.next()).done).toBe(true)
+      expect(source.subscribers()).toBe(0)
+      expect(access.current()).toEqual([])
+    })
+
+    it('eine Zeile, die auf Platz wartet, gilt nach dem Widerruf nicht mehr; die letzte schon (STROM-5)', async () => {
+      const { access, door, source } = await streamingDoor()
+      const replies = await doorConnection(door).receive({ ...following(), id: 1 })
+      if (!isAsyncIterable<object>(replies)) throw new Error('kein Strom')
+      const lines = replies[Symbol.asyncIterator]()
+      await lines.next()
+      source.add(1)
+      expect((await lines.next()).value).toMatchObject({ id: 1, result: { change: { added: 1 } } })
+      expect(holds(replies)).toBe(true)
+      access.revoke({ kind: 'client', clientId }, U)
+      expect(holds(replies)).toBe(false)
+      expect((await lines.next()).value).toMatchObject({ id: 1, reason: 'access-revoked' })
+      expect(holds(replies)).toBe(true)
+    })
+
+    it('ohne id invalid-input, bevor das Tor etwas prüft; an einem Tor ohne Ströme unknown-operation', async () => {
+      const { door, gate, source } = await streamingDoor()
+      const answer = { apiVersion: AGENT_API_VERSION, ok: false }
+      expect(await door(following({ input: 'kaputt' }))).toEqual({ ...answer, reason: 'invalid-input' })
+      expect(source.subscribers()).toBe(0)
+      const { subscribe: _subscribe, ...callsOnly } = gate
+      const older = createAgentDoor({ gate: callsOnly, callerOf: () => codex })
+      expect(await older(following({ id: 1 }))).toEqual({ ...answer, reason: 'unknown-operation' })
+    })
+
+    it('eine Ablehnung beim Abonnieren ist die einzige Zeile, mit Einzelheit', async () => {
+      const { client } = await streamingDoor()
+      const all: unknown[] = []
+      for await (const one of client.subscribe(following({ input: { window: 1 } }))) all.push(one)
+      expect(all).toEqual([
+        { reply: { ...refused('invalid-input').reply, detail: { path: '/window', rule: 'wrong_type' } } }
+      ])
+    })
+
+    it('die Liste der Operationen nennt ihn', async () => {
+      const { client } = await streamingDoor()
+      expect(await client.ask(doorListRequest({}))).toMatchObject({
+        reply: { result: { operations: ['demo.echo', 'demo.follow'] } }
+      })
     })
   })
 

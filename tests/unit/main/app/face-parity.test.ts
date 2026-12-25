@@ -11,24 +11,34 @@ import {
   createAccessRegister,
   createAgentApiGate,
   createClientTokens,
-  createSessionTokens
+  createSessionTokens,
+  type AgentApiGate
 } from '@src/main/agent-api'
 import { createEcsModel } from '@src/main/studio'
 import type { GrantLevel } from '@src/shared/agent-api/access'
 import { SESSION_AGENT_ID } from '@src/shared/agent-api/caller-tokens'
-import { AGENT_API_VERSION, type OperationIdOf } from '@src/shared/agent-api/define-operation'
+import { AGENT_API_VERSION, findOperation, type OperationIdOf } from '@src/shared/agent-api/define-operation'
 import { KERNEL_OPERATIONS, type KernelOperations } from '@src/shared/agent-api/kernel-operations'
 import { absolutePath } from '@src/shared/brands'
 import { recordMarking } from '@src/shared/studio/marking-replay'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { oneProposal } from '@tests/fakes/autopilot-proposals'
 import { memoryClientTokenFile } from '@tests/fakes/client-tokens'
+import { windowlessCore } from '@tests/fakes/core-status'
 import { recordingEvents } from '@tests/fakes/event-sink'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { sid } from '@tests/fakes/session-id'
 import { fakeViewWindows } from '@tests/fakes/views'
 import { fakeWindowCapture } from '@tests/fakes/window-capture'
-import { allRefuse, FACES, facesOver, flagsOf, refused, type Input } from '@tests/support/agent-api-faces'
+import {
+  allRefuse,
+  FACES,
+  facesOfOperation,
+  facesOver,
+  flagsOf,
+  refused,
+  type Input
+} from '@tests/support/agent-api-faces'
 
 type Id = OperationIdOf<KernelOperations>
 
@@ -61,7 +71,10 @@ const examples: Record<Id, readonly [Input, ...Input[]]> = {
     { name: 'Prüfen', template: 'pruefen' },
     { name: 'Prüfen', workflow: 'pruefen', trigger: { event: 'ticket.moved', where: { to: 'done' } }, parallel: 2 }
   ],
-  'autopilots.withdraw': [{ proposal: 'vorschlag-1' }]
+  'autopilots.withdraw': [{ proposal: 'vorschlag-1' }],
+  'core.status': [{}],
+  'catalog.list': [{}],
+  'catalog.describe': [{ operation: 'view.show' }, { operation: 'catalog.describe' }]
 }
 const cases = KERNEL_OPERATIONS.flatMap(({ id }) => examples[id].map((input) => [id, input] as const))
 
@@ -88,13 +101,15 @@ async function setup() {
   })
   await clients.load()
   const ecsModel = createEcsModel(memoryFiles({}), jsonStudio(memoryAppData().appData))
-  const gate = createAgentApiGate({
+  const gate: AgentApiGate = createAgentApiGate({
     operations: KERNEL_OPERATIONS,
     handlers: agentApiHandlers({
       views: windows.views,
       capture: fakeWindowCapture({ 1: { width: 40, height: 20, scale: 1 } }).capture,
       ecsModel: () => ecsModel,
       autopilots: oneProposal('vorschlag-1'),
+      core: windowlessCore(() => access.current()),
+      catalog: { available: (caller) => gate.available(caller) },
       steering: { steer: async () => 'shown' },
       files: memoryFiles({ 'README.md': 'a', [TICKET]: '# A' }),
       nameOf: () => 'Codex',
@@ -123,7 +138,7 @@ async function setup() {
 describe('Parität über Tor, CLI, HTTP-MCP und stdio-MCP', () => {
   it.each(cases)('%s %j: derselbe Wert für denselben Aufrufer', async (id, input) => {
     const answers = await Promise.all(
-      FACES.map(async (face) => {
+      facesOfOperation(id).map(async (face) => {
         // Je Zugang eine frische App: Auch eine schreibende Operation trifft überall denselben Stand.
         const app = await setup()
         app.openWindow()
@@ -131,7 +146,7 @@ describe('Parität über Tor, CLI, HTTP-MCP und stdio-MCP', () => {
       })
     )
     expect(answers[0]).toMatchObject({ apiVersion: AGENT_API_VERSION, ok: true })
-    for (const [at, face] of FACES.entries()) expect(answers[at], face).toEqual(answers[0])
+    for (const [at, face] of facesOfOperation(id).entries()) expect(answers[at], face).toEqual(answers[0])
   })
 
   it.each(cases)('%s %j: als JSON-Argument dieselbe Antwort wie mit Flags', async (id, input) => {
@@ -151,7 +166,8 @@ describe('Parität über Tor, CLI, HTTP-MCP und stdio-MCP', () => {
 
   it.each(cases)('%s %j: ohne Zugriff überall sofort derselbe Grund, ohne ein Fenster', async (id, input) => {
     const app = await setup()
-    await allRefuse((await app.client()).faces, id, input, 'access-pending')
+    const reason = findOperation(KERNEL_OPERATIONS, id)?.asksForAccess === false ? 'no-access' : 'access-pending'
+    await allRefuse((await app.client()).faces, id, input, reason)
   })
 
   it('eine Session von Minimap bekommt mit ihrem Token überall dieselben Werte', async () => {

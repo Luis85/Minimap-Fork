@@ -16,7 +16,9 @@ import { composeMcpEndpoint } from '../mcp-endpoint-parts'
 import { localToolsOf } from '../offered'
 import { settingsParts } from '../prompt-parts'
 import type { HeadlessRun } from '../headless'
+import type { ServeRun } from '../serve-run'
 import type { StartFailure } from '../start-failure'
+import { uncaughtDialog, unseenDialogs } from '../unseen-dialog'
 import type { Late } from './late-parts'
 
 type Setup = Extract<ReturnType<typeof prepareProcess>, { locked: false }>
@@ -27,10 +29,12 @@ export interface Start {
   failure: StartFailure
   /** Der Autopilot ohne Fenster (`minimap autopilot`): Phase 5 entfällt. */
   headless: HeadlessRun | undefined
+  /** Der Kern ohne Fenster (`minimap serve`): alle Phasen, aber kein Startfenster. */
+  serve: ServeRun | undefined
   late: Late
 }
 
-export function composeBase({ parts, shell, failure, headless, late }: Start, setup: Setup) {
+export function composeBase({ parts, shell, failure, headless, serve, late }: Start, setup: Setup) {
   const { local, locks, appFiles, log, requests, traces, lifecycle, own } = setup
   /** Die Ereignisse der Hülle, so angemeldet, dass der Abbau sie wieder abmeldet. */
   const on = <E extends keyof AppShellEvents>(event: E, listener: AppShellEvents[E]): void =>
@@ -73,7 +77,7 @@ export function composeBase({ parts, shell, failure, headless, late }: Start, se
   const { mcpEndpoint, pty, sessionTokens } = endpointParts
   // Minimaps eigene Werkzeuge für Ollama (ollama-integration/10); ohne Fenster läuft kein Erweiterungs-Host.
   const { localTools, offers } = localToolsOf(() => (headless ? undefined : late.get('hosted').inProcess))
-  const loggedParts = parts.logged(
+  const systemParts = parts.logged(
     log,
     mcpEndpoint.environment,
     appFiles,
@@ -83,9 +87,16 @@ export function composeBase({ parts, shell, failure, headless, late }: Start, se
     programs,
     stored
   )
-  const { dialog, shell: systemShell, clipboard } = loggedParts
-  failure.report = (reason) =>
-    dialog.fatal(messages().dialogs.appStart.failed, messages().dialogs.appStart.detail(reason, appFiles.logFolder()))
+  // Der Kern ohne Fenster zeigt keinen Dialog, solange keines zu sehen ist; für alle Teile hier an einer Stelle.
+  const seen = () => late.get('windows').hasVisibleWindow()
+  const dialog = serve ? unseenDialogs(systemParts.dialog, seen, log) : systemParts.dialog
+  if (serve) own(uncaughtDialog(process, dialog))
+  const loggedParts = serve ? { ...systemParts, dialog } : systemParts
+  const { shell: systemShell, clipboard } = loggedParts
+  // Ein Dialog ohne Fenster bliebe ungesehen und hielte den Prozess; bei `minimap serve` nennt ihn die CLI.
+  if (!serve)
+    failure.report = (reason) =>
+      dialog.fatal(messages().dialogs.appStart.failed, messages().dialogs.appStart.detail(reason, appFiles.logFolder()))
   return {
     ...{ local, locks, appFiles, log, requests, traces, lifecycle, own, on, broadcast },
     ...{ profile, settings, language, prompts, programs, callOverrides, plainCalls },

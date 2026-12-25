@@ -11,10 +11,14 @@ export {
   callerScope,
   createAgentApiGate,
   type AgentApiGate,
+  type AnyOperationHandler,
   type CallerOf,
+  type RecognizedCaller,
   type OperationHandler,
-  type OperationHandlers
+  type OperationHandlers,
+  type StreamHandler
 } from './gate'
+export type { StreamElement, StreamSource } from './operation-stream'
 export { agentApiHandlers, type AgentApiHandlerParts } from './handlers'
 export { minimapMcpServer } from './mcp-server'
 export { createSessionServerFiles } from './session-server-files'

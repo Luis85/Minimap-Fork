@@ -8,7 +8,7 @@
 
 **Status:** ready-for-agent
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 9 · Entscheidungen 76, 114, 116, 146, 97, 107
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 9 · Entscheidungen 76, 114, 116, 146, 97, 107, 267, 278
 
 **Anforderungen:** A2, A4, A11
 
@@ -30,5 +30,9 @@ Einträge (9): `native.saveTransfer`, `native.saveDraft`, `native.saveHistory`, 
   - Prüfung: critical · Test mit zwei Schreibern auf denselben Entwurf · manual
 - [ ] `harnessDetails.storage` wird geteilt: Die Vorschau (`confirm: null`) liest ab `see`, das Löschen der Protokolle verlangt `control`. Die Einstellung `harnessRules` schreibt die Operation nicht: Der Teil wirkt auf das Profil und bleibt eine Route des Fensters, bis `settings.set` (app-rahmen/122) ihn schreibt.
   - Prüfung: critical · Test je Teil und je Art von Aufrufer; Test: die Operation ändert `harnessRules` nicht · manual
+- [ ] Für jeden anderen Aufrufer als `owner` gehen `native.changeFile`, `native.gitAction`, `newSession.packageWorktree` und `newSession.provision` durch die Regel zu Minimaps Datenordner (agenten-zugriff/65; E267, E278): Was dort eine Datei vormerken, zurücknehmen, verwerfen, committen oder daraus kopieren würde, antwortet mit einem geschlossenen Grund oder lässt sie beim Kopieren weg. Dateien und Index bleiben unverändert.
+  - Prüfung: critical · Regeltest aus agenten-zugriff/65: je Operation eine Zeile mit Probe, `native.changeFile` je Aktion; Vergleich von Datenordner und Index vorher und nachher · manual
 
 ## Comments
+
+- 2026-12-25 (Art-Director, E278): Letztes Kriterium neu (PLAN79-8). Was vorher galt und was jetzt gilt, steht in [agenten-zugriff/65](../../agenten-zugriff/issues/65-minimaps-datenordner-bleibt-fuer-alle-ausser-dem-besitzer-zu.md). Es liegt über agenten-zugriff/54 vor diesem Ticket.

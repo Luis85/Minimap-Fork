@@ -5,8 +5,9 @@
  * erkennt sie keines.
  *
  * Anlegen geht nur aus der Oberfläche oder mit Bestätigung dort, nie still aus der CLI: Wer `create` ruft, ist eine
- * Route der Oberfläche, nie ein Aufruf der Agenten-API. Ein Widerruf nimmt das Token sofort aus dem Speicher,
- * schreibt die Liste und beendet dann jeden Zugriff des Clients (`endAllOf` des Registers).
+ * Route der Oberfläche, nie ein Aufruf der Agenten-API. Ein Widerruf nimmt das Token sofort aus dem Speicher
+ * und beendet jeden Zugriff des Clients (`endAllOf` des Registers), auch seine offenen Ströme (agenten-zugriff/38);
+ * erst danach schreibt er die Liste.
  */
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
 import * as v from 'valibot'
@@ -107,9 +108,8 @@ export function createClientTokens(parts: ClientTokenParts) {
       if (!entries) return { reason: 'not-loaded' }
       if (!entries.some((entry) => entry.clientId === clientId)) return { reason: 'unknown-client' }
       entries = entries.filter((entry) => entry.clientId !== clientId)
-      const written = await persist()
       parts.endAllOf({ kind: 'client', clientId })
-      return written
+      return persist()
     },
 
     /** Der Eintrag zu einem gültigen Token; ein widerrufenes, fremdes oder falsch geformtes ergibt nichts. */

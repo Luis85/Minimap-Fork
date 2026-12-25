@@ -1,6 +1,7 @@
 /**
  * Ein Beispielkatalog der Agenten-API für Tests (agenten-zugriff/14): Der echte Katalog hat noch keine Operationen
  * des Fachs. `demo.echo` liest (Ansicht) und wiederholt den Text `times` mal, `demo.peek` braucht „Sehen“ und kann `no-window` antworten.
+ * `demo.follow` ist ein Strom (agenten-zugriff/38): Stand und Änderungen eines Zählers; er steht nicht im Beispielkatalog.
  */
 import * as v from 'valibot'
 import { agentIdSchema, clientIdSchema, type Caller } from '@src/shared/agent-api/caller'
@@ -13,6 +14,7 @@ export const echo = defineOperation({
   access: 'view',
   effect: 'read',
   needsApp: true,
+  mcpTool: true,
   input: v.object({ text: v.string(), times: v.optional(v.pipe(v.number(), v.integer(), v.minValue(1))) }),
   output: v.object({ said: v.string() }),
   reasons: {},
@@ -25,13 +27,31 @@ export const peek = defineOperation({
   access: 'see',
   effect: 'navigate',
   needsApp: false,
+  mcpTool: true,
   input: v.object({ window: v.optional(v.string()) }),
   output: v.object({ width: v.number() }),
   reasons: { 'no-window': 'absent' },
   description: 'Looks at a window.'
 })
 
+export const follow = defineOperation({
+  id: 'demo.follow',
+  kind: 'stream',
+  useCase: 'test-the-gate',
+  access: 'see',
+  effect: 'read',
+  needsApp: true,
+  input: v.object({ window: v.optional(v.string()) }),
+  snapshot: v.object({ count: v.number() }),
+  change: v.object({ added: v.number(), note: v.optional(v.string()) }),
+  reasons: { 'no-window': 'absent' },
+  description: 'Follows a counter.'
+})
+
 export const EXAMPLE_OPERATIONS = [echo, peek] as const
+
+/** Die zwei festen Werkzeuge, die `tools/list` immer zuletzt nennt (agenten-zugriff/41). */
+export const FIXED_TOOLS = ['search-catalog', 'call-operation']
 
 export const U = absolutePath('/u')
 export const agentId = v.parse(agentIdSchema, 'minimap')

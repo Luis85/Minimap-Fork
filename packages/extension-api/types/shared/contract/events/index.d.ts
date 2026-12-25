@@ -91,7 +91,7 @@ export declare const kernelEvents: readonly [CoreEventEntry<"session.status-chan
     run: string & v.Brand<"RunId">;
 }>, CoreEventEntry<"workflow.task-started", {
     task: string & v.Brand<"WorkflowTaskId">;
-    kind: "human" | "prompt" | "agent" | "service" | "call";
+    kind: "human" | "call" | "prompt" | "agent" | "service";
     environment?: (string & v.Brand<"AbsolutePath">) | undefined;
     run: string & v.Brand<"RunId">;
 }>, CoreEventEntry<"workflow.task-ended", {
@@ -151,11 +151,11 @@ export declare const coreEvents: (CoreEventEntry<"git.branch-changed", {
     environment: string & v.Brand<"AbsolutePath">;
     checkout: string & v.Brand<"CheckoutId">;
 }> | CoreEventEntry<"git.status-changed", {
-    state: "conflict" | "changes" | "clean" | "operation";
+    state: "conflict" | "changes" | "operation" | "clean";
     environment: string & v.Brand<"AbsolutePath">;
     checkout: string & v.Brand<"CheckoutId">;
 }> | CoreEventEntry<"git.upstream-changed", {
-    state: "diverged" | "none" | "in-sync" | "ahead" | "behind";
+    state: "none" | "diverged" | "in-sync" | "ahead" | "behind";
     environment: string & v.Brand<"AbsolutePath">;
     checkout: string & v.Brand<"CheckoutId">;
 }> | CoreEventEntry<"system-monitor.pressure-changed", {
@@ -293,7 +293,7 @@ export declare const coreEvents: (CoreEventEntry<"git.branch-changed", {
     run: string & v.Brand<"RunId">;
 }> | CoreEventEntry<"workflow.task-started", {
     task: string & v.Brand<"WorkflowTaskId">;
-    kind: "human" | "prompt" | "agent" | "service" | "call";
+    kind: "human" | "call" | "prompt" | "agent" | "service";
     environment?: (string & v.Brand<"AbsolutePath">) | undefined;
     run: string & v.Brand<"RunId">;
 }> | CoreEventEntry<"workflow.task-ended", {

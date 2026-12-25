@@ -12,7 +12,9 @@ import { viewSnapshotSchema, type ViewReport, type ViewSubject } from '@src/shar
 import { absolutePath, sessionIdSchema } from '@src/shared/brands'
 import { de } from '@src/shared/i18n/de'
 import { viewText } from '@src/shared/agent-api/view-text'
+import { noCatalog } from '@tests/fakes/agent-catalog'
 import { agentId } from '@tests/support/agent-api-example'
+import { windowlessCore } from '@tests/fakes/core-status'
 import { noEcsModel } from '@tests/fakes/ecs-model'
 import { recordingEvents } from '@tests/fakes/event-sink'
 import { fakeViewWindows, noShow } from '@tests/fakes/views'
@@ -42,6 +44,8 @@ function setup() {
     views: windows.views,
     capture: fakeWindowCapture().capture,
     ecsModel: noEcsModel,
+    core: windowlessCore(),
+    catalog: noCatalog,
     words: () => words
   })
   const gate = createAgentApiGate({ operations: KERNEL_OPERATIONS, handlers, access })

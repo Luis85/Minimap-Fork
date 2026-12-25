@@ -31,8 +31,10 @@ import { SHIPPED_AGENT_ID } from '@src/shared/agent-profiles/shipped-agent'
 import { absolutePath, eventIdOf } from '@src/shared/brands'
 import { messages } from '@src/shared/i18n/current'
 import { catalogueTexts } from '@src/shared/prompts/text-of'
+import { noCatalog } from '@tests/fakes/agent-catalog'
 import { noProposals } from '@tests/fakes/autopilot-proposals'
 import { cliCallsOver } from '@tests/fakes/cli-calls'
+import { windowlessCore } from '@tests/fakes/core-status'
 import { noEcsModel } from '@tests/fakes/ecs-model'
 import { recordingEvents } from '@tests/fakes/event-sink'
 import { memoryFiles } from '@tests/fakes/memory-files'
@@ -59,7 +61,8 @@ function door() {
     operations: KERNEL_OPERATIONS,
     handlers: agentApiHandlers({
       ...noShow,
-      ...{ views: windows.views, capture, ecsModel: noEcsModel, autopilots: noProposals }
+      ...{ views: windows.views, capture, ecsModel: noEcsModel, autopilots: noProposals, core: windowlessCore() },
+      catalog: noCatalog
     }),
     access
   })
@@ -116,7 +119,10 @@ function setup({
       async reply(_root, _agentId, reply) {
         replies.push(reply)
         return { ok: true }
-      }
+      },
+      halt: async () => undefined,
+      paused: async () => () => false,
+      follow: () => ({ dispose: () => undefined })
     }
   })
   const events = localEvents(vi.fn())

@@ -16,7 +16,9 @@ import { claudeAgentCli } from '../../../src/main/adapters/platform/agent-cli'
 import { callPreparation, createCliCalls, noPrograms } from '../../../src/main/cli-calls'
 import { claudeTurnSettings } from '../../../src/main/adapters/claude-provider/turn-settings'
 import { compose } from '../../../src/main/app/compose'
-import { hostParts, hostShell } from '../../../src/main/app/host-parts'
+import type { AppParts } from '../../../src/main/app/app-parts'
+import { serveCore } from '../../../src/main/app/serve-core'
+import { hostParts, hostShell, prepareServeProcess } from '../../../src/main/app/host-parts'
 import { exposedAppTray } from '../../fakes/app-tray'
 import type { PersonalGit } from '../../../src/main/ports/personal-git'
 import { platform, terminalFixture } from '../../fakes/platform'
@@ -58,6 +60,11 @@ const pluginPorts = { ...parts.pluginPorts, prPersonalGit, inboxBundling, ...azu
 // Wie `src/main/index.ts`: Startet ein Agent die App als MCP-Prozess (Datei für `--mcp-config`, der nachgebaute Agent
 // in `tests/fakes/mcp-agent.ts`), läuft nur der stdio-Server, kein zweiter Zusammenbau auf demselben Profil.
 const mcpServer = mcpServerKind(process.argv)
+// `minimap serve` (agenten-zugriff/32) nimmt dieselben Ersatzteile, nur ohne Startfenster.
+function start(given: AppParts, shell: typeof hostShell): void {
+  if (!process.argv.slice(2).includes('serve')) return void compose(given, shell)
+  serveCore(given, shell, prepareServeProcess())
+}
 if (mcpServer)
   void import('../../../src/main/app/mcp-server-mode')
     .then(({ runMcpServer }) => runMcpServer(mcpServer))
@@ -67,7 +74,7 @@ if (mcpServer)
     )
 else if (asksForMcpServer(process.argv)) hostShell.exit(1)
 else
-  compose(
+  start(
     {
       ...parts,
       native,

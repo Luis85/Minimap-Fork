@@ -7,29 +7,52 @@
  * `folder` aus dem Rahmen ändert die Umgebung des Aufrufers nicht; die kommt aus dem Token. Das Tor vergleicht ihn
  * nur mit den Ordnern eines Tokens mit Lauf (agenten-zugriff/25). Kein Token erscheint in
  * einer Antwort. Die Tür wirft nie.
+ *
+ * Eine Anfrage nach einem Strom (agenten-zugriff/38) abonniert ihn am Tor und ergibt seine Zeilen. Sie braucht eine
+ * `id` (`door-connection.ts`); ohne ist sie `invalid-input`, bevor das Tor etwas prüft.
  */
-import { doorReplyOf, readDoorRequest, refusedReply, type DoorReply } from '../../shared/agent-api/door-frames'
+import { findOperation, isStream } from '../../shared/agent-api/define-operation'
+import { hasCallId } from '../../shared/agent-api/door-connection'
+import {
+  doorReplyOf,
+  doorStreamReply,
+  readDoorRequest,
+  refusedReply,
+  type DoorReply
+} from '../../shared/agent-api/door-frames'
 import { idsOf, LIST_WAIT_MS, sameList } from '../../shared/agent-api/door-list'
+import { heldBy } from '../../shared/util/async-iterable'
 import type { PresentedTokens } from './callers'
 import type { AgentApiGate, NoCaller, RecognizedCaller } from './gate'
+import type { StreamElement } from './operation-stream'
 
 /** Der Aufrufer zu den Tokens einer Anfrage, oder `no-caller` bzw. `access-revoked`. */
 export type DoorCallerOf = (tokens: PresentedTokens) => RecognizedCaller | NoCaller
 
 interface DoorParts {
-  gate: Pick<AgentApiGate, 'answer' | 'available' | 'onAvailableChange' | 'instructions'>
+  /** Ohne `operations` und `subscribe` kennt die Tür keine Ströme (`unknown-operation`). */
+  gate: Pick<AgentApiGate, 'answer' | 'available' | 'onAvailableChange' | 'instructions'> &
+    Partial<Pick<AgentApiGate, 'operations' | 'subscribe'>>
   callerOf: DoorCallerOf
 }
 
+async function* streamReplies(elements: AsyncIterable<StreamElement>): AsyncGenerator<DoorReply> {
+  for await (const element of elements) yield doorStreamReply(element)
+}
+
+/** Was die Tür mit einer Zeile tut: eine Antwort, bei einem Strom seine Zeilen. */
+type DoorAnswer = (frame: unknown, signal?: AbortSignal) => Promise<DoorReply | AsyncIterable<DoorReply>>
+
 /** Die Antwort der Tür auf eine Zeile. */
-export function createAgentDoor(parts: DoorParts): (frame: unknown, signal?: AbortSignal) => Promise<DoorReply> {
+export function createAgentDoor(parts: DoorParts): DoorAnswer {
+  const { gate } = parts
   /** Die Operationen des Aufrufers; mit `known` erst, wenn sie davon abweichen, spätestens nach `LIST_WAIT_MS`. */
   async function offered(caller: RecognizedCaller | NoCaller, known?: readonly string[], signal?: AbortSignal) {
-    const now = () => idsOf(parts.gate.available(caller))
+    const now = () => idsOf(gate.available(caller))
     if (known && sameList(now(), known) && !signal?.aborted) {
       await new Promise<void>((resolve) => {
         const timer = setTimeout(done, LIST_WAIT_MS)
-        const watched = parts.gate.onAvailableChange(() => {
+        const watched = gate.onAvailableChange(() => {
           if (!sameList(now(), known)) done()
         })
         signal?.addEventListener('abort', done, { once: true })
@@ -41,7 +64,7 @@ export function createAgentDoor(parts: DoorParts): (frame: unknown, signal?: Abo
         }
       })
     }
-    const instructions = parts.gate.instructions(caller)
+    const instructions = gate.instructions(caller)
     return doorReplyOf({ ok: true, value: { operations: now(), ...(instructions && { instructions }) } })
   }
   return async (frame, signal) => {
@@ -51,7 +74,12 @@ export function createAgentDoor(parts: DoorParts): (frame: unknown, signal?: Abo
       const caller = parts.callerOf({ agentToken: request.tokens.agent, clientToken: request.tokens.client })
       if ('list' in request) return await offered(caller, request.list.known, signal)
       const { operation, input, folder } = request
-      return doorReplyOf(await parts.gate.answer({ operation, caller, input, folder, signal }))
+      const call = { operation, caller, input, folder, signal }
+      const named = findOperation(gate.operations ?? [], operation)
+      if (!gate.subscribe || !named || !isStream(named)) return doorReplyOf(await gate.answer(call))
+      if (!hasCallId(frame)) return refusedReply('invalid-input')
+      const stream = await gate.subscribe(call)
+      return 'reason' in stream ? refusedReply(stream.reason, stream.detail) : heldBy(streamReplies(stream), stream)
     } catch {
       return refusedReply('operation-failed')
     }
