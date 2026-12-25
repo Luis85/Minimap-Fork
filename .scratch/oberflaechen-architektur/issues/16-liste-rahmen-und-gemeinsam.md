@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 16: Die Liste für Rahmen und gemeinsam
 
 **What to build:** Eine gepflegte Liste ordnet Stores, Composables und die Dateien in `components/dialogs/` den Klassen Rahmen und gemeinsam zu; was nicht gelistet ist, gilt als Bereich.
@@ -16,14 +20,18 @@ Grundlage: [Zuordnung](../research/zuordnung-stores-composables.md) mit Nachtrag
 
 ## Abnahmekriterien
 
-- [ ] Eine Datei im Repo (Ort nach `docs/architecture.md`, „welches Werkzeug prüft welche Regel“) listet jede Datei aus `stores/`, `composables/` und `components/dialogs/`, die Rahmen oder gemeinsam ist, mit ihrer Klasse; die zwölf Fälle aus Entscheidung 57 und die 10 app-weiten Dialoge stehen darin wie entschieden.
+- [x] Eine Datei im Repo (Ort nach `docs/architecture.md`, „welches Werkzeug prüft welche Regel“) listet jede Datei aus `stores/`, `composables/` und `components/dialogs/`, die Rahmen oder gemeinsam ist, mit ihrer Klasse; die zwölf Fälle aus Entscheidung 57 und die 10 app-weiten Dialoge stehen darin wie entschieden.
   - Prüfung: standard · Liste gegen Entscheidungen 27 und 57 abgeglichen · manual
-- [ ] Ein Test scheitert, wenn eine gelistete Datei fehlt, wenn eine als „gemeinsam“ gelistete Datei einen Bereich importiert, oder wenn der Rahmen einen Store oder ein Composable importiert, das weder gelistet noch auf der Erlaubnisliste steht.
+  - Beleg: test · rahmen-liste.test.ts, 53 Tests im CI-Lauf 51783498278 „Entwurf grün“ · f7e1724df
+- [x] Ein Test scheitert, wenn eine gelistete Datei fehlt, wenn eine als „gemeinsam“ gelistete Datei einen Bereich importiert, oder wenn der Rahmen einen Store oder ein Composable importiert, das weder gelistet noch auf der Erlaubnisliste steht.
   - Prüfung: standard · Unit-Test unter `tests/lint/` oder `tests/unit/scripts/`, rot bei jedem der drei Fälle · test
-- [ ] Die 7 Stores und 13 Composables ohne Klasse aus der Nachzählung haben eine; wo das Kriterium aus Entscheidung 39 nicht entscheidet, steht der Fall als Frage im Kommentar und nicht geraten in der Liste.
+  - Beleg: test · rahmen-liste.test.ts, 53 Tests im CI-Lauf 51783498278 „Entwurf grün“ · f7e1724df
+- [x] Die 7 Stores und 13 Composables ohne Klasse aus der Nachzählung haben eine; wo das Kriterium aus Entscheidung 39 nicht entscheidet, steht der Fall als Frage im Kommentar und nicht geraten in der Liste.
   - Prüfung: review · Kommentar nennt jede der 20 Dateien mit Klasse oder Frage · manual
-- [ ] `docs/architecture.md` nennt die Liste, ihr Kriterium und das Werkzeug, das sie prüft.
+  - Beleg: commit · scripts/quality/app-frame/classes.json; offene Fälle entschieden mit 78 und 79 · f7e1724df
+- [x] `docs/architecture.md` nennt die Liste, ihr Kriterium und das Werkzeug, das sie prüft.
   - Prüfung: standard · Abschnitt gegen A13 abgeglichen · manual
+  - Beleg: commit · docs/architecture.md · f7e1724df
 
 ## Comments
 
@@ -60,3 +68,4 @@ Grundlage: [Zuordnung](../research/zuordnung-stores-composables.md) mit Nachtrag
 - 2026-12-25, die letzten vier Dateien entschieden (Entscheidung 79): `sandbox`, `app-commands`, `recent-items` und `use-recent-opens` sind Rahmen und eingetragen. 11 Zeilen in `ohne-bereich.txt` fallen damit weg. Neu gezählt werden die vier Importe der Dateien selbst: `use-recent-opens` → `session-panes`, `workflow-navigation`, `workflow-state` (Ticket 61) und `recent-items` → `shared/recent-items`.
 - 2026-12-25, Vermerk aus dem Review: Beim Zusammenführen mit Ticket 03 (`bcc4d99bb`) kam `stores/right-sidebar.ts` → `stores/session-panes.ts` auf `sessions.txt`. Der Import ist keine neue Abhängigkeit: Der Teil der Felder lag vorher in `terminals`, den dieselbe Datei schon importierte. Die Nacharbeit zu 03 darf die Zeile wieder streichen.
 - 2026-12-25, Befund aus dem Review: `use-follow-language` ist aus „gemeinsam“ gestrichen. Einziger Importeur ist der Einstieg `main.ts`, das Kriterium aus Entscheidung 39 (mindestens zwei Bereiche) erfüllt es nicht.
+- 2026-12-25, Kriterien belegt auf `f7e1724df` (Prüfstand, Pull Request #3 im Fork, CI-Lauf 51783498278 „Entwurf grün“) und in die Prüfspalte gestellt. Nicht geprüft: macOS, Windows, Abdeckung und CRAP in der CI; `Entwurf grün` gibt keinen Merge frei.

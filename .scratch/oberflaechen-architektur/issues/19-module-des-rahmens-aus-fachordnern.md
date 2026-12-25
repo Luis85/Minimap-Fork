@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 19: Module des Rahmens aus Fachordnern holen
 
 **What to build:** Module, die Zustand oder Verhalten der Hülle halten, aber in einem Fachordner liegen, ziehen in den Rahmen oder nach gemeinsam.
@@ -16,14 +20,18 @@ Nicht hier: `explorer/file-drag.ts` (5 Importe aus Ablagezonen) zieht mit dem be
 
 ## Abnahmekriterien
 
-- [ ] `sessions/split-view.ts` (Geometrie der Felder, 5 Importe aus dem Rahmen) und `terminal/alt-alone.ts` (Alt allein öffnet das App-Menü) liegen unter `src/renderer/src/frame/`, mit gespiegelten Tests.
+- [x] `sessions/split-view.ts` (Geometrie der Felder, 5 Importe aus dem Rahmen) und `terminal/alt-alone.ts` (Alt allein öffnet das App-Menü) liegen unter `src/renderer/src/frame/`, mit gespiegelten Tests.
   - Prüfung: standard · Importe aus dem Rahmen in `sessions/split-view` und `terminal/alt-alone`: 0 · manual
-- [ ] `explorer/fuzzy.ts` (7 von 9 Importeuren in der Suche) liegt dort, wo Suche und Explorer es ohne Import eines Bereichs erreichen.
+  - Beleg: test · split-view und alt-alone mit gespiegelten Tests unter frame/ im CI-Lauf 51783498278 „Entwurf grün“ · f7e1724df
+- [x] `explorer/fuzzy.ts` (7 von 9 Importeuren in der Suche) liegt dort, wo Suche und Explorer es ohne Import eines Bereichs erreichen.
   - Prüfung: standard · Importe aus `search` in `explorer/fuzzy`: 0 · manual
-- [ ] Die Erlaubnisliste aus Ticket 17 ist um diese Einträge kürzer.
+  - Beleg: test · util/fuzzy.ts, neutral in .fallowrc.frame.jsonc; fuzzy.node.test.ts im CI-Lauf 51783498278 „Entwurf grün“ · f7e1724df
+- [x] Die Erlaubnisliste aus Ticket 17 ist um diese Einträge kürzer.
   - Prüfung: standard · Diff der Erlaubnisliste zeigt nur Streichungen · test
-- [ ] Gegenüber `main` ist keine `expect(`-Zeile in bestehenden Tests entfernt oder geändert, in Unit-Tests und E2E; erlaubt sind Importpfade und Mocks der Listen.
+  - Beleg: befehl · 9 Zeilen gestrichen, 368 auf 359 (Kommentar) · f7e1724df
+- [x] Gegenüber `main` ist keine `expect(`-Zeile in bestehenden Tests entfernt oder geändert, in Unit-Tests und E2E; erlaubt sind Importpfade und Mocks der Listen.
   - Prüfung: standard · `git diff main -- tests` zeigt keine entfernte oder geänderte `expect(`-Zeile · manual
+  - Beleg: befehl · git diff -M bd8fa8bdc f7e1724df -- tests: keine entfernte oder geänderte expect(-Zeile · f7e1724df
 
 ## Comments
 
@@ -36,3 +44,4 @@ Nicht hier: `explorer/file-drag.ts` (5 Importe aus Ablagezonen) zieht mit dem be
   - **Ausgangslisten:** 368 → 359 Zeilen, nur Streichungen: `sessions.txt` 6, `explorer.txt` 2, `terminal.txt` 1.
   - **`expect(`-Zeilen:** gegenüber dem Ausgangsstand `18e676a9f` keine entfernt oder geändert. Zwei Zeilen in `fuzzy.node.test.ts` nennen weiter `explorer/fuzzy.ts`; der Pfad ist dort nur ein Suchtext.
   - **Geprüft:** `vitest run` auf `tests/lint/rahmen-liste.test.ts` und die 8 geänderten Testdateien (150 Tests grün), `vue-tsc --noEmit -p tsconfig.web.json` ohne Fehler, `fallow architecture --cycles` ohne Befund, ESLint, oxlint und oxfmt auf den geänderten Dateien. Nicht gelaufen: `quality:static`, E2E und CI.
+- 2026-12-25, Kriterien belegt auf `f7e1724df` (Prüfstand, Pull Request #3 im Fork, CI-Lauf 51783498278 „Entwurf grün“) und in die Prüfspalte gestellt. Nicht geprüft: macOS, Windows, Abdeckung und CRAP in der CI; `Entwurf grün` gibt keinen Merge frei.

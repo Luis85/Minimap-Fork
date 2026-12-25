@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 18: Die Liste der Importeure der Rahmen-Stores
 
 **What to build:** Für den Store `view` und jeden weiteren Store, den Ticket 16 als Rahmen führt, steht fest, welche Dateien außerhalb des Rahmens ihn heute importieren.
@@ -14,14 +18,18 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
 
 ## Abnahmekriterien
 
-- [ ] Die Listen liegen je Bereich der importierenden Dateien in einer eigenen Datei, ein Eintrag je Zeile: Umzüge verschiedener Bereiche ändern so nie dieselbe Datei.
+- [x] Die Listen liegen je Bereich der importierenden Dateien in einer eigenen Datei, ein Eintrag je Zeile: Umzüge verschiedener Bereiche ändern so nie dieselbe Datei.
   - Prüfung: standard · Ein Bereich, eine Datei; der Test liest alle Dateien des Ordners · test
-- [ ] Je Rahmen-Store gibt es eine Liste der Dateien außerhalb des Rahmens, die ihn importieren (Store `view`: 142 Dateien unter `src` nach der Nachzählung).
+  - Beleg: commit · scripts/quality/app-frame/store-importers/<bereich>.txt · f7e1724df
+- [x] Je Rahmen-Store gibt es eine Liste der Dateien außerhalb des Rahmens, die ihn importieren (Store `view`: 142 Dateien unter `src` nach der Nachzählung).
   - Prüfung: standard · Zählung im Kommentar stimmt mit der Liste · manual
-- [ ] Ein Test scheitert, wenn eine Liste einen Eintrag führt, dessen Import es nicht mehr gibt. Neue Importe meldet er in Stufe 0 nur; scharf stellt ihn Ticket 25.
+  - Beleg: test · 500 Zeilen für 24 Rahmen-Stores, je Zeile Datei und Store; importeure-der-rahmen-stores.test.ts, 16 Tests im CI-Lauf 51783498278 „Entwurf grün“ · f7e1724df
+- [x] Ein Test scheitert, wenn eine Liste einen Eintrag führt, dessen Import es nicht mehr gibt. Neue Importe meldet er in Stufe 0 nur; scharf stellt ihn Ticket 25.
   - Prüfung: standard · Unit-Test, rot bei verwaistem Eintrag · test
-- [ ] Der Ausgangswert je Store steht im Plan unter „Ziel“.
+  - Beleg: test · importeure-der-rahmen-stores.test.ts, 16 Tests im CI-Lauf 51783498278 „Entwurf grün“ · f7e1724df
+- [x] Der Ausgangswert je Store steht im Plan unter „Ziel“.
   - Prüfung: standard · Zeile der Ziel-Tabelle nachgeführt · manual
+  - Beleg: commit · Plan, Abschnitt „Ziel“ · f7e1724df
 
 ## Comments
 
@@ -42,3 +50,4 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
 - 2026-12-25, berichtigt nach dem Review: Ticket 25 ändert nicht nur `STORE_IMPORTERS_ENFORCED`, es braucht auch eine Obergrenze für die Listen (dort als Kriterium). `view` und seine Teile importieren nach Entscheidung 79 außerhalb des Rahmens 97 Dateien, mit `view-history` 98.
 - 2026-12-25, Befunde aus dem Review behoben (IMPORTEURE-1, 3 bis 6): Der Vergleich an den echten Listen hängt nicht mehr an den Importen des Repos, ein neuer Import bleibt gemeldet statt rot. Die Zahl der Zeilen steht als `LINES` im Test (500), ein Import samt neuer Zeile ist rot. Jede Zeile muss `<von> → <store>` heißen. Der Test läuft in `check:push` und im Entwurf und schreibt einen neuen Import auf GitHub als Anmerkung (`::warning`, örtlich mit `GITHUB_ACTIONS=1` gesehen, nicht in der CI). Die Meldung nennt bei verwaisten Zeilen auch den Umzug der Datei. Proben von Hand, danach verworfen: neuer Import in `use-autopilot-switch.ts` grün mit Meldung; dazu die Zeile rot; Zeile mit `->` rot.
 - 2026-12-25, `main` mit #333 und #378 gemergt: Die Zeile von `use-autopilot-switch` ist gestrichen, `LINES` 498; ihr Nachfolger `use-mark-switch` und sechs weitere neue Importe werden nur gemeldet und stehen nicht auf den Listen (`LibraryBar`, `AutopilotList` zweimal, `use-autopilot-templates`, `use-claim-release`, `use-project-choices`).
+- 2026-12-25, Kriterien belegt auf `f7e1724df` (Prüfstand, Pull Request #3 im Fork, CI-Lauf 51783498278 „Entwurf grün“) und in die Prüfspalte gestellt. Nicht geprüft: macOS, Windows, Abdeckung und CRAP in der CI; `Entwurf grün` gibt keinen Merge frei. Grenze: Bis Ticket 25 wird ein neuer Importeur nur gemeldet, nicht verhindert.

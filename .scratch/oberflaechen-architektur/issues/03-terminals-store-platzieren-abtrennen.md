@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 03: `stores/terminals.ts`: Platzieren von Sessions in Feldern abtrennen
 
 **What to build:** Die Wege, die eine Session in ein Feld bringen oder daraus nehmen, ziehen aus `stores/terminals.ts` in einen eigenen Store; `terminals.ts` behält Anhängen, Aufbau und Wiederaufnehmen.
@@ -15,14 +19,18 @@
 
 ## Abnahmekriterien
 
-- [ ] Ein neuer Store (Name im Ticket festgehalten) hält das Platzieren von Sessions in Feldern; `terminals.ts` kennt ihn nicht oder nur in eine Richtung, ohne Kreis.
+- [x] Ein neuer Store (Name im Ticket festgehalten) hält das Platzieren von Sessions in Feldern; `terminals.ts` kennt ihn nicht oder nur in eine Richtung, ohne Kreis.
   - Prüfung: standard · Importe beider Dateien zeigen eine Richtung · manual
-- [ ] `stores/terminals.ts` liegt unter 300 Codezeilen.
+  - Beleg: test · session-panes.ts importiert terminals.ts, umgekehrt kein Import; fallow ohne Kreis im CI-Lauf 51783498278 „Entwurf grün“ · f7e1724df
+- [x] `stores/terminals.ts` liegt unter 300 Codezeilen.
   - Prüfung: standard · Zählung im Kommentar · manual
-- [ ] Verhalten unverändert: Tests ändern sich nur in Importen und im Store, an dem ein Mitglied hängt.
+  - Beleg: befehl · Zählung wie ESLint max-lines: 291 · f7e1724df
+- [x] Verhalten unverändert: Tests ändern sich nur in Importen und im Store, an dem ein Mitglied hängt.
   - Prüfung: standard · Diff der Tests zeigt nur Importe und Store-Namen · manual
-- [ ] `npm run check:fast`, die betroffenen E2E (`node tests/e2e/run.mjs --affected`) und `npm run quality:change` sind grün, ohne neuen Befund; der CI-Lauf am Pull Request ist grün (`Entwurf grün`).
+  - Beleg: befehl · git diff -M bd8fa8bdc f7e1724df -- tests: keine entfernte oder geänderte expect(-Zeile · f7e1724df
+- [x] `npm run check:fast`, die betroffenen E2E (`node tests/e2e/run.mjs --affected`) und `npm run quality:change` sind grün, ohne neuen Befund; der CI-Lauf am Pull Request ist grün (`Entwurf grün`).
   - Prüfung: standard · Ergebnis der Läufe im Kommentar · manual
+  - Beleg: befehl · CI-Lauf 51783498278 „Entwurf grün“: Typen, fallow, Unit-Tests und 254 E2E-Fälle unter Linux; check:fast (11 883 Tests) und quality:change ohne sicheren neuen Befund (Review-Sitzung, auf c4d295ffc, unterscheidet sich nur in einem Zeilenumbruch) · f7e1724df
 
 ## Comments
 
@@ -41,3 +49,4 @@
   - `docs/architecture.md`: Der Satz zu `session-panes.ts` steht hinter dem zu `view-frame.ts`, „nur diese vier“ meint wieder die vier Stores davor.
   - **Abweichung, nachgetragen:** In `terminals.sessions.test.ts` änderte sich beim Bauen nicht nur Import und Store: Die zwei `beforeEach` sind zu einem zusammengelegt (`api = fakeApi()` steht jetzt am Anfang des zweiten). Ablauf und Prüfungen sind gleich.
 - 2026-12-25, Befund NACHARBEIT-1 behoben: Die zwei `beforeEach` in `terminals.sessions.test.ts` sind wieder getrennt und stehen wie vorher; die Zeile, die für `max-lines` fehlte, spart ein zusammengelegter Import (`FakeApi` kommt jetzt über `api-module.ts`). Die Abweichung oben gilt damit nicht mehr, der Diff der Tests zeigt nur Importe und Store-Namen.
+- 2026-12-25, Kriterien belegt auf `f7e1724df` (Prüfstand, Pull Request #3 im Fork, CI-Lauf 51783498278 „Entwurf grün“) und in die Prüfspalte gestellt. Nicht geprüft: macOS, Windows, Abdeckung und CRAP in der CI; `Entwurf grün` gibt keinen Merge frei.

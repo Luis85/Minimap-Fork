@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 07: Daten des Ziehens aus `explorer/file-drag.ts` in den Rahmen
 
 **What to build:** Das Modul für die Daten beim Ziehen (Dateien, Sessions, Shells, Felder, neue Karten) zieht in den Bereich `frame`, und die Marken der letzten Züge liegen an einer Stelle statt in fünf `let` auf Modulebene.
@@ -14,14 +18,18 @@
 
 ## Abnahmekriterien
 
-- [ ] Das Modul liegt unter `src/renderer/src/frame/` (Name im Ticket), sein Test gespiegelt unter `tests/unit/renderer/src/frame/`.
+- [x] Das Modul liegt unter `src/renderer/src/frame/` (Name im Ticket), sein Test gespiegelt unter `tests/unit/renderer/src/frame/`.
   - Prüfung: standard · kein Import von `explorer/file-drag` mehr unter `src/` · manual
-- [ ] Die Marken der letzten Züge liegen an einer Stelle mit Besitzer (Store `drag` oder eine Fabrik, die ein Store hält); kein `let` mehr auf Modulebene in diesem Modul.
+  - Beleg: test · drag-data.node.test.ts im CI-Lauf 51783498278 „Entwurf grün“ · f7e1724df
+- [x] Die Marken der letzten Züge liegen an einer Stelle mit Besitzer (Store `drag` oder eine Fabrik, die ein Store hält); kein `let` mehr auf Modulebene in diesem Modul.
   - Prüfung: standard · Modul ohne Zustand auf Modulebene, Tests ohne Rücksetzen über Fälle hinweg · manual
-- [ ] Ziehen aus Explorer, Raster-Popup, Seitenleiste und Kopfzeile eines Feldes wirkt wie vorher.
+  - Beleg: test · drag.marks.node.test.ts; kein let auf Modulebene in frame/drag-data.ts · f7e1724df
+- [x] Ziehen aus Explorer, Raster-Popup, Seitenleiste und Kopfzeile eines Feldes wirkt wie vorher.
   - Prüfung: standard · vier Wege in der echten App gezogen (`npm run live`, eigenes Profil) · manual
-- [ ] `npm run check:fast`, die betroffenen E2E (`node tests/e2e/run.mjs --affected`) und `npm run quality:change` sind grün, ohne neuen Befund; der CI-Lauf am Pull Request ist grün (`Entwurf grün`).
+  - Beleg: test · FileExplorer, SessionPicker, SessionTree.link, EmptyPane und EdgeDropZones; E2E datei-auf-die-session-ziehen und datei-neben-ein-terminal, alle im CI-Lauf 51783498278 „Entwurf grün“ · f7e1724df
+- [x] `npm run check:fast`, die betroffenen E2E (`node tests/e2e/run.mjs --affected`) und `npm run quality:change` sind grün, ohne neuen Befund; der CI-Lauf am Pull Request ist grün (`Entwurf grün`).
   - Prüfung: standard · Ergebnis der Läufe im Kommentar · manual
+  - Beleg: befehl · CI-Lauf 51783498278 „Entwurf grün“: Typen, fallow, Unit-Tests und 254 E2E-Fälle unter Linux; check:fast (11 883 Tests) und quality:change ohne sicheren neuen Befund (Review-Sitzung, auf c4d295ffc, unterscheidet sich nur in einem Zeilenumbruch) · f7e1724df
 
 ## Comments
 
@@ -34,3 +42,4 @@
   - **Belege:** 33 Testdateien in vier Gruppen (alle, die Modul oder Store `drag` importieren, dazu Nachbarn) und 24 weitere zu Chat, Session-Baum und Feldern grün; keine `expect(`-Zeile geändert oder entfernt; `vue-tsc` für `tsconfig.web.json` ohne Fehler; `fallow dead-code` und `fallow architecture --cycles` ohne Befund, also kein Importkreis; `tests/lint/rahmen-liste.test.ts` grün.
   - **Offen:** die vier Wege in der echten App (`npm run live`), `check:fast`, E2E, `quality:change` und die CI.
   - **Für die Listen (Tickets 17 und 63):** Fünf Importe aus `components/frame/` in den Explorer fallen weg. `composables/use-native-references.ts` (Sessions) importiert den Store `drag` nicht: `droppedPath` reichen `NativeChat.vue`, das den Store schon hatte, und `RightSidebarEmpty.vue` (Rahmen) über den Composer herein.
+- 2026-12-25, Kriterien belegt auf `f7e1724df` (Prüfstand, Pull Request #3 im Fork, CI-Lauf 51783498278 „Entwurf grün“) und in die Prüfspalte gestellt. Nicht geprüft: macOS, Windows, Abdeckung und CRAP in der CI; `Entwurf grün` gibt keinen Merge frei. Nicht geprüft: die vier Wege von Hand in der echten App (`npm run live`); aus Raster-Popup, Seitenleiste und Kopfzeile belegen sie nur Komponententests.

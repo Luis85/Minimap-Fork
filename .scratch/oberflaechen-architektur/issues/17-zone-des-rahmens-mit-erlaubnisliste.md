@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 17: Die Zone des Rahmens mit Erlaubnisliste
 
 **What to build:** fallow prüft die Grenze des Rahmens nach der „Einteilung“; die heutigen Importe in Bereiche stehen auf einer Erlaubnisliste, die nur schrumpfen darf.
@@ -16,16 +20,21 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
 
 ## Abnahmekriterien
 
-- [ ] Die Zone des Rahmens in `.fallowrc.jsonc` deckt `components/frame`, `ui`, `start`, `setup`, `search`, `extensions`, `frame/*.ts`, `App.vue`, die 10 app-weiten Dialoge und `sessions/BackgroundStatus.vue`; heute deckt sie nur `components/frame/**/*.vue`.
+- [x] Die Zone des Rahmens in `.fallowrc.jsonc` deckt `components/frame`, `ui`, `start`, `setup`, `search`, `extensions`, `frame/*.ts`, `App.vue`, die 10 app-weiten Dialoge und `sessions/BackgroundStatus.vue`; heute deckt sie nur `components/frame/**/*.vue`.
   - Prüfung: standard · Zone gegen die Tabelle „Einteilung“ abgeglichen · manual
-- [ ] Ein neuer Import aus der Zone in eine Komponente, ein reines Modul, einen Store oder ein Composable eines Bereichs lässt `npm run quality:change` scheitern.
+  - Beleg: commit · .fallowrc.frame.jsonc, eigener dritter Lauf von fallow statt .fallowrc.jsonc (Grund im Kommentar) · f7e1724df
+- [x] Ein neuer Import aus der Zone in eine Komponente, ein reines Modul, einen Store oder ein Composable eines Bereichs lässt `npm run quality:change` scheitern.
   - Prüfung: standard · Probe-Import in einem Wegwerf-Commit ist rot · manual
-- [ ] Die Erlaubnisliste liegt je Zielbereich in einer eigenen Datei, ein Eintrag je Zeile: Umzüge verschiedener Bereiche laufen nebeneinander und ändern so nie dieselbe Datei.
+  - Beleg: befehl · Probe mit vier Importen: quality:change und quality:static Exit 1 (Kommentar); 356 Importe, 356 auf den Listen im CI-Lauf 51783498278 „Entwurf grün“ · f7e1724df
+- [x] Die Erlaubnisliste liegt je Zielbereich in einer eigenen Datei, ein Eintrag je Zeile: Umzüge verschiedener Bereiche laufen nebeneinander und ändern so nie dieselbe Datei.
   - Prüfung: standard · Ein Bereich, eine Datei; der Test liest alle Dateien des Ordners · test
-- [ ] Die heutigen Importe (Nachzählung: 205 in 72 Dateien, dazu die 16 Fachdateien im Rahmen) stehen als Erlaubnisliste im Repo. Ein Test scheitert, wenn ein Eintrag dazukommt oder ein Eintrag bleibt, dessen Import es nicht mehr gibt.
+  - Beleg: commit · scripts/quality/app-frame/imports/<bereich>.txt · f7e1724df
+- [x] Die heutigen Importe (Nachzählung: 205 in 72 Dateien, dazu die 16 Fachdateien im Rahmen) stehen als Erlaubnisliste im Repo. Ein Test scheitert, wenn ein Eintrag dazukommt oder ein Eintrag bleibt, dessen Import es nicht mehr gibt.
   - Prüfung: standard · Unit-Test, rot bei neuem und bei verwaistem Eintrag · test
-- [ ] Der Ausgangswert steht im Plan unter „Ziel“ mit dem Datum der Messung.
+  - Beleg: test · rahmen-liste.test.ts, 53 Tests im CI-Lauf 51783498278 „Entwurf grün“ · f7e1724df
+- [x] Der Ausgangswert steht im Plan unter „Ziel“ mit dem Datum der Messung.
   - Prüfung: standard · Zeilen der Ziel-Tabelle nachgeführt · manual
+  - Beleg: commit · Plan, Abschnitt „Ziel“ · f7e1724df
 
 ## Comments
 
@@ -59,3 +68,4 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
   - Geprüft: `rahmen-liste.test.ts`, `richtungen.test.ts` und `zone-der-erweiterungen.test.ts` (137 Tests) grün, `npm run quality:static` Exit 0 mit „357, auf den Ausgangslisten: 357“.
 - 2026-12-25, Befunde aus dem Review behoben (V1, B1, B2): `rahmen-liste.test.ts` verlangt statt der Obergrenze 381 die genaue Zahl der Zeilen (`LINES`, heute 369), ein neuer Import samt Zeile ist rot. Beide Regeltests der Listen laufen in `check:push` und im Entwurf der CI. Ein unlesbarer Bericht von fallow endet mit Meldung und Exit 2. Grenze: Wer eine Zeile gegen eine andere tauscht, fällt nur im Diff auf.
 - 2026-12-25, `main` mit #333 und #378 gemergt: eine Zeile mehr nach Entscheidung 80 (`plugin-slots.ts` → `autopilot-template.ts`), `LINES` 370, 357 Importe. `SidebarWorkflowList.vue` fragt den Halt eines Laufs jetzt beim Store `workflow-runs` (`isHalted`), den es schon importierte.
+- 2026-12-25, Kriterien belegt auf `f7e1724df` (Prüfstand, Pull Request #3 im Fork, CI-Lauf 51783498278 „Entwurf grün“) und in die Prüfspalte gestellt. Nicht geprüft: macOS, Windows, Abdeckung und CRAP in der CI; `Entwurf grün` gibt keinen Merge frei. Abweichung: Die Zone steht in `.fallowrc.frame.jsonc`, nicht in `.fallowrc.jsonc`.

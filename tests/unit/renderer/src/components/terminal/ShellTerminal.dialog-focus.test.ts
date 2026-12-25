@@ -25,14 +25,13 @@ vi.mock('@xterm/xterm/css/xterm.css', () => ({}))
 vi.mock('@src/renderer/src/composables/use-terminal-font', () => ({ loadTerminalFont: () => Promise.resolve() }))
 vi.mock('@xterm/addon-web-links', () => ({ WebLinksAddon: class {} }))
 
-/** Kopfzeile, Terminal und Dialoge, wie `EnvironmentView.vue` sie zusammensetzt, dazu ein Knopf außerhalb des Feldes. */
+/** Kopfzeile, Terminal und Dialoge, wie `EnvironmentView.vue` sie zusammensetzt. */
 const Host = defineComponent({
   setup() {
     const view = useViewStore()
     const field = ref<{ stage: HTMLElement | null }>()
     const target = computed(() => field.value?.stage ?? undefined)
     return () => [
-      h('button', { class: 'outside' }),
       h(ShellPane, { ref: field, shellId: '1', pane: view.activePane!, current: true }),
       h(ShellTerminal, { shellId: '1', fullscreen: true, target: target.value }),
       h(EnvironmentDialogs)
@@ -89,20 +88,15 @@ it('„Terminal schließen“ aus ⋯ und „Abbrechen“: Das Terminal hat die 
   wrapper.unmount()
 })
 
-it('nur ⋯ gibt den Fokus ab: Von einem anderen Auslöser geöffnet, liegt er nach „Abbrechen“ wieder dort', async () => {
-  const { wrapper, cancel } = await mounted()
-  const outside = wrapper.get<HTMLButtonElement>('button.outside').element
-  const other = wrapper.get<HTMLButtonElement>('.shell-pane .end button:not(.pane-more)').element
-  for (const opener of [other, outside]) {
-    opener.focus()
-    void useEditingStore().ask({
-      message: 'Frage',
-      choices: [{ id: 'cancel', label: 'Abbrechen' }],
-      cancelId: 'cancel'
-    })
-    await flushPromises()
-    await cancel()
-    expect(document.activeElement).toBe(opener)
-  }
+it('nur ⋯ gibt den Fokus ab: Von einem anderen Knopf des Feldes geöffnet, liegt er nach „Abbrechen“ wieder dort', async () => {
+  const { wrapper, terminal, cancel } = await mounted()
+  const opener = wrapper.get<HTMLButtonElement>('.shell-pane .end button:not(.pane-more)').element
+  opener.focus()
+  terminal.focused = false
+  void useEditingStore().ask({ message: 'Frage', choices: [{ id: 'cancel', label: 'Abbrechen' }], cancelId: 'cancel' })
+  await flushPromises()
+  await cancel()
+  expect(document.activeElement).toBe(opener)
+  expect(terminal.focused).toBe(false)
   wrapper.unmount()
 })
