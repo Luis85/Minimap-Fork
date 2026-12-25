@@ -422,6 +422,13 @@
       "text": "Die Rahmen-Tickets 13 und 62 nennen feste Zahlen von Ansichtsarten, die durch neue Funktionen im Hauptprojekt schon nicht mehr stimmen. Sollen sie stattdessen „jede vorhandene Art“ sagen?",
       "recommendation": "Ja. Dann bleiben sie richtig, auch wenn wieder etwas dazukommt.",
       "why": "Ticket 13 gehört zu deinem Entwurf; dort ändert ohne dich niemand etwas."
+    },
+    {
+      "id": "persoenliche-whiteboards",
+      "short": "Persönliche Whiteboards und Agenten",
+      "text": "Dürfen Agenten und die Befehlszeile deine persönlichen Whiteboards lesen und ins Projekt kopieren, oder siehst nur du sie im Fenster von Minimap?",
+      "recommendation": "Nur du im Fenster. Agenten und die Befehlszeile arbeiten mit den Whiteboards des Projekts.",
+      "why": "Persönliche Whiteboards sind in jedem Projekt dieselben. Ein Agent mit Zugang zu einem Projekt könnte sonst Notizen zu deinen anderen lesen. Soll ein Agent eines nutzen, kopierst du es vorher im Fenster ins Projekt."
     }
   ],
   "summary": {
