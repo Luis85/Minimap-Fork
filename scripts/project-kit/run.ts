@@ -47,8 +47,10 @@ function readCall(command: Command, args: string[]): Call | Misuse {
 }
 
 function answerOf(argv: readonly string[], files: ProjectFiles, kit: string): Answer | Misuse {
+  // `--help` gilt an jeder Stelle, auch hinter einem Befehl und seinen Angaben.
+  if (argv.some((part) => part === '--help' || part === '-h')) return answerOf(['hilfe'], files, kit)
   const at = argv.findIndex((part) => !part.startsWith('-'))
-  const name = argv[at]
+  const name = argv[at] === 'help' ? 'hilfe' : argv[at]
   if (name === undefined) return { misuse: 'Der Befehl fehlt.' }
   const command = commands.find((one) => one.name === name)
   if (!command) {
