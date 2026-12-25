@@ -8,7 +8,7 @@
 
 **Status:** needs-triage
 
-Plan: [Spezifikation](../spec.md) · D1, D12, D15 · [Session-Daten](../research/maengel/session-daten.md)
+Plan: [Spezifikation](../spec.md) · D1, D12, D15, D16 · [Session-Daten](../research/maengel/session-daten.md)
 
 ## Abnahmekriterien
 
@@ -25,4 +25,4 @@ Plan: [Spezifikation](../spec.md) · D1, D12, D15 · [Session-Daten](../research
 
 ## Comments
 
-25.12.2026 · Entschieden: Vergleich vor und nach der letzten Änderung (D15). Dass Speicherungen ohne Lauf dazwischen als eine Änderung zählen, ist ein Vorschlag und noch zu bestätigen.
+25.12.2026 · Entschieden: Vergleich vor und nach der letzten Änderung (D15); Speicherungen ohne Lauf dazwischen zählen als eine Änderung (D16).

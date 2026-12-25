@@ -32,7 +32,8 @@ Während der Arbeit legt der Agent Skills an, um Aufgaben zu automatisieren. Ver
 - **D12 Zahlen plus eigenes Urteil:** Je Skill zeigt Minimap Aufrufe, letzte Nutzung und den zuordenbaren Aufwand. Hakt ein Skill, markiert der Nutzer das in der Session mit einer kurzen Notiz; der Editor sammelt die Notizen zum Abarbeiten. Präzisiert D1, weil Session-Daten allein nicht zeigen, ob ein Skill gut war. Später möglich: Ein Agent wertet Sessions aus.
 - **D13 Notizen liegen im Projekt:** Als Markdown unter `.minimap/`, mit Text, Datum, Fassung des Skills und Verweis auf die Session, nie mit Auszügen aus dem Gespräch. In einem öffentlichen Repository sind sie nach dem Push für alle sichtbar. Verworfen: nur lokal; im Ordner des Skills.
 - **D14 Eigener Ribbon-Bereich „Skills“:** Die Übersicht bekommt einen eigenen Eintrag im Ribbon, ausblendbar wie die anderen. Verworfen: eine zweite Liste im Bereich „Workflows“, weil man Skills dort ohne Workflows kaum findet.
-- **D15 Vergleich vor und nach der letzten Änderung:** Der Editor zeigt Läufe und Notizen seit der letzten Änderung und davor. Verworfen: nur Gesamtzahlen; ein Verlauf über alle Fassungen. Vorschlag zur Zählung, noch nicht bestätigt: Mehrere Speicherungen ohne Lauf dazwischen gelten als eine Änderung, sonst begänne der Vergleich bei jedem Speichern neu.
+- **D15 Vergleich vor und nach der letzten Änderung:** Der Editor zeigt Läufe und Notizen seit der letzten Änderung und davor. Verworfen: nur Gesamtzahlen; ein Verlauf über alle Fassungen.
+- **D16 Alles bis zum nächsten Lauf ist eine Änderung:** Mehrere Speicherungen ohne Lauf dazwischen zählen als eine, sonst begänne der Vergleich aus D15 bei jedem Speichern neu. Auch eine kleine Korrektur zwischen zwei Läufen beginnt ihn neu. Verworfen: von Hand markieren; jedes Speichern zählen.
 
 ## Entwurf
 

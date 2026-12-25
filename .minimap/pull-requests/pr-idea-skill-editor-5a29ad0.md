@@ -125,6 +125,7 @@ github:
 - **D13 Notizen liegen im Projekt:** Als Markdown unter `.minimap/`, mit Text, Datum, Fassung des Skills und Verweis auf die Session, nie mit Auszügen aus dem Gespräch. Grund: Skills gehören zum Projekt, also auch das Wissen darüber, was an ihnen hakt. Folge: Team und Agent können sie lesen; in einem öffentlichen Repository sind sie nach dem Push für alle sichtbar.
 - **D14 Eigener Ribbon-Bereich „Skills“:** Die Übersicht bekommt einen eigenen Eintrag in der linken Leiste. Grund: Von überall ein Klick, auch für alle, die keine Workflows nutzen. Folge: Ein weiteres Symbol, das man ausblenden kann.
 - **D15 Vergleich vor und nach der letzten Änderung:** Der Editor zeigt Läufe und Notizen seit der letzten Änderung und davor. Grund: So sieht man, ob seitdem seltener etwas hakt. Folge: Der Vergleich braucht Notizen und genug Läufe, bei wenigen sagt er wenig.
+- **D16 Alles bis zum nächsten Lauf ist eine Änderung:** Mehrere Speicherungen ohne Lauf dazwischen zählen als eine. Grund: Sonst begänne der Vergleich bei jedem Speichern neu. Folge: Kein zusätzlicher Schritt; auch eine kleine Korrektur zwischen zwei Läufen beginnt ihn neu.
 
 </details>
 
