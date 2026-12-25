@@ -26,19 +26,22 @@ Die Schleife für lokale Modelle und die Werkzeuge gibt es im Chat. Es fehlen da
 - [x] „eigene Einstellungen“ gibt es für Ollama nicht (ersetzt „hat dazu nur, was der Nutzer für Ollama freigegeben hat“, Entscheidung unter Comments).
   - Beleg: test · `provider-profiles.test.ts`: ein Turn mit `full` beginnt nicht (`value-invalid`) · 105ed8e26
 - [x] Ein Pfad außerhalb oder ein Werkzeug, das eine Freigabe braucht, endet als `permission-required`.
-  - Beleg: test · `agent-turns.test.ts` (Ollama): außerhalb, `.git`, `.claude`, `.mcp.json` und Schreiben in read-only · 105ed8e26
+  - Beleg: test · `agent-turns.test.ts` (Ollama): außerhalb, `.git`, `.claude`, `.mcp.json` · 105ed8e26
+  - Beleg: test · `provider-paths.platform.test.ts`: dieselbe Tabelle aus Pfad und Aktion gegen Claude Code, Codex und Ollama; ein Schreibversuch in „nur lesen“ wird bei allen nur abgelehnt · 6e6726439
 - [x] Die Antwort ist eine gültige Entscheidung des Turns; sonst `invalid-result`.
   - Beleg: test · `agent-turns.test.ts` (Ollama): Prosa führt zu einer Nachfrage in fester Form; `provider-contract.test.ts`: ungültig endet als `invalid-result` · 105ed8e26
 - [x] Session fortsetzen, Neuaufbau, Abbruch, Fristen und Neustart: Ollama steht in `tests/fakes/provider-turns.ts`; `provider-contract.test.ts`, `provider-profiles.test.ts` und `delivery-crash.test.ts` laufen mit seinem echten Adapter.
   - Beleg: test · `provider-contract.test.ts`, `provider-profiles.test.ts`, `delivery-crash.test.ts`, `delivery-bundle-contract.test.ts`, `dispatch-bundles.test.ts` mit `ollama` · 105ed8e26
+  - Beleg: test · `delivery-crash.test.ts`: mit den Verläufen in echten Dateien, auch rund um das Bestätigen der Session · 6e6726439
 - [x] Die Werkzeuge der Inbox (Version 2) laufen mit Ollama.
   - Beleg: test · `agent-turns.test.ts` (Ollama): vier Werkzeuge, Beleg des Turns nur in der Umgebung des Programms · 105ed8e26
   - Beleg: test · `provider-profiles.test.ts`: Version 2 · 105ed8e26
 - [x] Der Verlauf geht nur an die Adresse von Ollama, die der Nutzer eingestellt hat.
   - Beleg: code · `ollamaTurns` ruft das Modell nur über `OllamaApi`, die `ollamaOn` an `127.0.0.1` und den eingestellten Port bindet · 105ed8e26
-- [x] Was danach anders bleibt, steht in der Tabelle in 17 und als kurzes Wort im Profil.
+- [ ] Was danach anders bleibt, steht in der Tabelle in 17 und als kurzes Wort im Profil. (Offen: Im Profil stehen „Cloud“ und das fehlende „eigene Einstellungen“; dass Ollama kein PDF liest und ein langes Gespräch neu beginnt, steht nur in der Tabelle.)
   - Beleg: doc · Tabelle in 17 · 105ed8e26
   - Beleg: test · `InboxOllama.test.ts`: „eigene Einstellungen“ steht nicht zur Wahl · 105ed8e26
+  - Beleg: test · `InboxOllama.test.ts`: „Cloud“ neben dem Modell und bei den Rechten, kein Modell vorgewählt · 6e6726439
 
 ## Comments
 
@@ -46,8 +49,20 @@ Die Schleife für lokale Modelle und die Werkzeuge gibt es im Chat. Es fehlen da
 
 - **Kein „eigene Einstellungen“ (`full`).** Bei Claude und Codex heißt es: Befehle nach den Regeln des Nutzers in deren Programm. Für Ollama hat Minimap keine solchen Regeln, nur Freigaben je Session im Chat, und die selbst eingetragenen MCP-Server fragen bei jedem Aufruf. Ohne Regeln wäre `full` eine Shell ohne Schutz. Ein von Hand so gespeichertes Profil startet nicht.
 - **Kein Standardmodell.** Ollama hat keines; ein Profil ohne Modell endet als „Modell fehlt“, statt dass Minimap still eines wählt.
-- **Geschützte Dateien.** `.git`, `.claude`, `.codex`, `.agents`, `.gemini`, `.vscode`, `.idea`, `.husky`, `.gitconfig`, `.gitmodules`, `.mcp.json`, `.claude.json` und `.ripgreprc` ändert ein Turn nie, denn sie steuern Werkzeuge außerhalb des Turns.
-- **Voller Verlauf.** Ab der Hälfte des Kontextfensters verwirft Minimap den Verlauf, und die nächste Nachricht baut die Session aus dem Gespräch neu auf. Verläufe liegen höchstens 30 Tage.
+- **Geschützte Dateien.** Eine Liste für alle Anbieter, siehe unten (2026-12-25).
+- **Voller Verlauf.** Ab der Hälfte des Kontextfensters verwirft Minimap den Verlauf, und die nächste Nachricht baut die Session aus dem Gespräch neu auf. Verläufe liegen höchstens 30 Tage und nicht länger als ihr Gespräch.
 - **Sperren des Kontos** gibt es nicht; ein Limit von Claude hält Ollama nicht auf.
 
 Mit Ollama 0.40.25 gemessen (nur `gemma3:latest` lag vor, ohne Werkzeuge): Das Modell wird als „Modell ohne Werkzeuge“ abgewiesen, ein unbekanntes als „Modell fehlt“, und die Nachfrage in fester Form (`format`) liefert eine gültige Entscheidung. **Nicht gemessen:** ein ganzer Turn mit Werkzeugen und einem echten Modell; dafür braucht es ein Modell mit Werkzeugen, etwa `qwen3:1.7b`.
+
+2026-12-25, nach einem unabhängigen Review:
+
+- **Eine Liste geschützter Dateien** (`src/shared/local-agent/protected-entries.ts`) nach den „protected paths“ von Claude Code, dazu die Dateien anderer Agenten, die Ordner aus `core.hooksPath` und `.minimap/agents`, `.minimap/chats`, `.minimap/templates`: Sonst gäbe sich ein Agent selbst mehr Rechte oder schriebe einen Auftrag im Namen des Menschen. Der Rest von `.minimap/` bleibt beschreibbar. Antwortet Git nicht, fehlen nur die Ordner aus `core.hooksPath`.
+- **Fenster.** Ein Ergebnis bekommt höchstens ein Viertel von `num_ctx` und höchstens die Hälfte des freien Rests; der Hinweis am Ende nennt die nächste Zeile.
+- **Session.** Ob ein Auftrag fortsetzt, entscheidet allein der zuletzt gestartete desselben Gesprächs, und nur mit einer Session, die der Anbieter bestätigt hat.
+- **Verläufe** archivierter Gespräche bleiben bis zu 30 Tage: Archivieren ist umkehrbar.
+- **Cloud.** Ein Modell der Ollama-Cloud heißt im Profil und im Chat „Cloud“; vorgewählt ist keines. Eine Kopie unter eigenem Namen erkennt Minimap erst, wenn es die Modelle gelesen hat; eine Ansicht davor zeigt das Wort noch nicht.
+
+Gemessen mit Claude Code 2.1.355 unter Windows und örtlichem Ersatz für das Modell (`acceptEdits`, Regeln `Edit(…)` in `permissions.deny`): abgelehnt wurden `.minimap/agents/…`, dieselbe Datei in anderer Schreibung, über den Kurznamen `MINIMA~1`, über eine Junction, verschachtelt und über `src/../`, dazu `.codex/config.toml` und `.npmrc`. Geschrieben wurden `.minimap/pull-requests/x.md` und `src/a.md`, ohne eigene Regel auch `.githooks/post-commit` bei `core.hooksPath=.githooks`: Diesen Ordner schützt Claude nicht selbst. Liegt das Projekt in `.claude/worktrees/`, bleiben seine eigenen Dateien beschreibbar.
+
+**Abgeleitet, nicht gemessen:** Claude unter macOS und Linux; dort laufen die Zeilen der Tabelle gegen Regeln, die sein Ersatz auswertet. Gemini fehlt in der Tabelle ([60](60-gemini-mit-gleichen-rechten.md)).

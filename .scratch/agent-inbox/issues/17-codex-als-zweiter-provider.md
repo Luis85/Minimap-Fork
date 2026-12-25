@@ -31,29 +31,38 @@ Plan: [spec.md](../spec.md), Q6, D05, MI-16.
 
 ## Gleichstand der Anbieter in der Inbox
 
-Aus dem Code, Stand 2026-12-24. „ja“ heißt: wie bei Claude Code.
+Aus dem Code, Stand 2026-12-25. „ja“ heißt: wie bei Claude Code.
 
 | Profil und Fähigkeit | Claude Code | Codex | Gemini (`agy`) | Ollama |
 |---|---|---|---|---|
 | „nur lesen“: lesen, finden, suchen, Bilder | ja (Read, Glob, Grep) | ja, Minimaps Ordnerwerkzeuge | Werkzeuge von `agy --mode plan`, nicht gemessen ([60](60-gemini-mit-gleichen-rechten.md)) | ja, Minimaps Ordnerwerkzeuge; Bilder nur mit einem Modell, das sieht |
 | „nur lesen“: PDF lesen | ja | fehlt: `read_file` liest nur Text | nicht gemessen | fehlt wie bei Codex |
 | „nur lesen“, „bearbeiten“: nur im Ordner, auch hinter Verweisen | ja | ja | nicht gemessen | ja |
-| „bearbeiten“: Dateien ändern, ohne Shell | ja (Edit, Write) | ja (`apply_patch` in der Sandbox) | `--mode accept-edits`, Grenze nicht gemessen | ja (`edit_file`, `write_file`) |
+| „bearbeiten“: Dateien ändern, ohne Shell | ja (Edit, Write) | ja, Minimaps Ordnerwerkzeuge (`edit_file`, `write_file`) | `--mode accept-edits`, Grenze nicht gemessen | ja (`edit_file`, `write_file`) |
+| „bearbeiten“: geschützte Dateien (Hooks, Einstellungen, Paketmanager, Shell, `.minimap/agents`, `chats`, `templates`, `core.hooksPath`) enden als Frage an den Menschen | ja, als Regeln je Aufruf | ja | nicht gemessen | ja |
+| „nur lesen“: ein Schreibversuch wird abgelehnt, der Turn geht weiter | ja | ja | nicht gemessen | ja |
+| Daten verlassen den Rechner | ja | ja | ja | nur bei einem Modell der Ollama-Cloud, im Profil und Chat „Cloud“ |
 | „eigene Einstellungen“: Regeln des Nutzers | ja | ja (`rules/`) | `--mode auto`, nicht gemessen | gibt es nicht: keine Regeln, gegen die sich ein Befehl prüfen ließe ([61](61-ollama-als-anbieter-der-inbox.md)) |
 | „eigene Einstellungen“: Lesen außerhalb sperren | nach den Regeln | nein, die Sandbox begrenzt das Lesen nicht | nicht gemessen | entfällt |
 | Nicht erlaubt endet als Frage an den Menschen | ja | ja; bei „eigene Einstellungen“ meldet eine Sperre der Sandbox nur dem Modell einen Fehler | nein: laut Dokumentation nur ein Hinweis auf stderr, der Turn gilt als gelungen | ja |
 | Werkzeuge der Inbox (Version 2) | ja | ja | fehlt: der Turn antwortet, aber ohne sie | ja |
-| Session fortsetzen, verlorene neu aufbauen, Bündel, Abbruch, Fristen, Neustart | ja | ja | ja gegen eine nachgeahmte CLI; ob `agy` `--resume` annimmt, ist nicht gemessen | ja; ab halb vollem Kontextfenster Neuaufbau |
+| Session fortsetzen, verlorene neu aufbauen, Bündel, Abbruch, Fristen, Neustart | ja | ja | ja gegen eine nachgeahmte CLI; ob `agy` `--resume` annimmt, ist nicht gemessen | ja; ab halb vollem Kontextfenster beginnt die nächste Nachricht eine neue Session |
 | Sperre des Kontos hält Aufträge zurück | ja | ja | nein, Minimap kennt das Konto nicht | entfällt, kein Konto |
 | Mit einem echten Modell geprüft | nicht Teil dieser Tickets | offen, braucht ein Konto | offen, `agy` fehlt | nur Ablehnung und feste Form, ein Modell mit Werkzeugen fehlt |
 
 Was bei Codex offen bleibt, und warum:
 
 - „eigene Einstellungen“ liest auch außerhalb des Ordners, und eine Sperre der Sandbox kommt ohne Rückfrage: beides entscheidet Codex selbst. Schließen ließe es sich nur ohne Shell, also mit weniger Fähigkeiten.
-- `apply_patch` lässt sich nicht abschalten. Bei „nur lesen“ lehnt Minimap jede Änderung ab, und der Turn antwortet weiter, wie Claude ohne Edit und Write.
+- `apply_patch` lässt sich nicht abschalten. Bei „nur lesen“ und „bearbeiten“ lehnt Minimap es ab, und der Turn antwortet weiter. Bei „bearbeiten“ nennt vorher eine Nachricht an den Turn die richtigen Werkzeuge; ein Modell, das sie übergeht, ändert nichts.
 - PDF: `read_file` müsste Seiten als Text oder Bild liefern. Die App hat keine PDF-Bibliothek als Abhängigkeit, darum bleibt es offen (geprüft 2026-12-24); das gilt auch für Ollama.
 
 ## Comments
+- 2026-12-25 · Nach einem unabhängigen Review: „bearbeiten“ schreibt nicht mehr mit `apply_patch`, denn die Sandbox von Codex ließ `.claude/settings.json`, `.mcp.json` oder `.vscode/tasks.json` zu. Gemessen mit `codex` 0.175.0 unter Windows und örtlichem Ersatz für das Modell:
+  - Unter einer nur lesenden Sandbox läuft ein Werkzeug des Servers „folder“, das schreibt, ohne Rückfrage, weil Minimap ihn mit `default_tools_approval_mode` freigibt; ohne den Eintrag fragt Codex, und der Aufruf scheitert.
+  - Die Ablehnung einer Änderung nimmt keinen Text an; das Modell liest nur „patch rejected by user“. `turn/steer` vor der Ablehnung kommt als Nachricht in der nächsten Anfrage an, und der Turn läuft weiter.
+  - Der gebaute Adapter mit dem Server aus dem Hauptbündel, „bearbeiten“: `src/neu.md`, `src/../oben.md` und eine Änderung gingen. `.claude/settings.json`, `.minimap/agents/x.md`, dieselbe Datei über eine Junction, `.githooks/…` als Hook-Ordner, `../raus.md` und eine Junction nach draußen wurden abgewiesen und endeten als `permission-required`; keine der Dateien entstand. `apply_patch` schrieb weder bei „bearbeiten“ noch bei „nur lesen“, und der Turn lief zu Ende.
+  - Eine Session mit gewechseltem Profil hat nach dem Fortsetzen die Werkzeuge des neuen: von „bearbeiten“ nach „nur lesen“ ohne `write_file`, zurück wieder mit.
+  - Lehnt Codex das Fortsetzen mit unbekanntem Wortlaut ab, baut Minimap die Session einmal neu auf. Meldet es trotz abgeschalteter Shell einen Befehl, endet der Turn mit `program-incompatible`.
 - 2026-12-24 (Entscheidung, Nutzer): „ich möchte mit codex genauso in der inbox arbeiten können wie mit claude, generell darf es hier keine unterscheidung geben. jeder agent muss damit arbeiten können“. Umgesetzt für Codex; Gemini und Ollama folgen in [60](60-gemini-mit-gleichen-rechten.md) und [61](61-ollama-als-anbieter-der-inbox.md).
 - 2026-12-24 · Umsetzung und Messung mit `codex` 0.175.0 unter Windows über den echten Adapter und das gebaute Hauptbündel, eigenes `CODEX_HOME`, örtlicher Ersatz für das Modell:
   - „nur lesen“ und „bearbeiten“ ohne Shell: lesen, finden und suchen gingen im Ordner (Name mit Umlaut), neu und fortgesetzt. `../` und eine Junction nach draußen wurden abgewiesen und endeten als `permission-required`. `apply_patch` schrieb nur bei „bearbeiten“ und nur im Ordner. „eigene Einstellungen“ führte einen Befehl aus. Danach lief kein Prozess weiter, und `config.toml` nannte nichts vertraut.
