@@ -2,7 +2,7 @@
 schema_version: 3
 id: "pr-feature-idee-bis-backlog-6bbd493"
 title: "Vom Handy von der Idee zum Backlog, mit Bash in nativen Chats"
-stage: "in-review"
+stage: "in-development"
 claim:
   status: "claimed"
   since: "2026-12-24T20:37:01.593Z"
@@ -13,7 +13,7 @@ branch: "feature/idee-bis-backlog"
 base: "main"
 worktree: ".claude/worktrees/feature-idee-bis-backlog"
 created_at: "2026-12-24T20:37:01.593Z"
-updated_at: "2026-12-25T16:40:47.664Z"
+updated_at: "2026-12-25T17:31:24.494Z"
 github:
   number: 372
   url: "https://github.com/MichaelKayos/Minimap/pull/372"
@@ -25,41 +25,41 @@ github:
     - "Luis85"
   labels:
     - "claimed"
-    - "stage:in-review"
+    - "stage:in-development"
   milestone: null
-  head_sha: "680184355f0013e58129e566a1d255694c5f9239"
+  head_sha: "c179830d496b4c6c1174e8670599b088fb2481bf"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
   mergeable: "mergeable"
-  merge_state: "clean"
+  merge_state: "unstable"
   auto_merge: false
   review_decision: null
   review_requests: []
   reviews: []
   checks:
-    passing: 10
+    passing: 3
     failing: 0
-    pending: 0
-    skipped: 20
+    pending: 8
+    skipped: 14
     failing_names: []
-  additions: 16389
-  deletions: 2403
-  changed_files: 401
-  commits: 52
+  additions: 16497
+  deletions: 2386
+  changed_files: 404
+  commits: 57
   comments: 0
   closing_issues: []
   created_at: "2026-12-24T20:39:29Z"
-  updated_at: "2026-12-25T16:40:46Z"
+  updated_at: "2026-12-25T17:31:23Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-25T16:40:47.664Z"
+  synced_at: "2026-12-25T17:31:24.494Z"
 ---
 
 # Vom Handy von der Idee zum Backlog, mit Bash in nativen Chats
 
-`pr-feature-idee-bis-backlog-6bbd493` · [#372](https://github.com/MichaelKayos/Minimap/pull/372) · Stufe: in-review
+`pr-feature-idee-bis-backlog-6bbd493` · [#372](https://github.com/MichaelKayos/Minimap/pull/372) · Stufe: in-development
 
 ## Worum es geht
 

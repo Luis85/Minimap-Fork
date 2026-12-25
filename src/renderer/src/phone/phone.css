@@ -11,8 +11,17 @@
   position: relative;
   top: var(--visible-top, 0);
   height: var(--visible-height, 100dvh);
+  box-sizing: border-box;
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
   overflow: clip;
   background: var(--base);
+  /* Unter Uhr und Kamera steht nie etwas, auch wenn beim Tippen die Reiter fehlen. */
+  border-top: env(safe-area-inset-top) solid var(--sidebar);
+}
+
+/* Es rollen nur Listen und Verlauf, nie die Seite. */
+:root:has(.remote) {
+  overflow: hidden;
 }
 
 .remote .panes {

@@ -41,7 +41,7 @@ const shown = computed(() => tabs.filter((item) => item !== 'pulls' || props.pul
 .tabs {
   display: flex;
   flex: none;
-  padding: max(4px, env(safe-area-inset-top)) 8px 4px;
+  padding: 4px 8px;
   background: var(--sidebar);
   border-bottom: 1px solid var(--line);
 }

@@ -1,6 +1,7 @@
 /**
  * Der Teil des Bildschirms, den die Tastatur frei lässt (remote-control/28). Safari verkleinert für sie nur das sichtbare
- * Fenster, nicht die Seite: `100dvh` reichte dann hinter die Tastatur, und Kopf und Verlauf rutschten hinaus. Maße und
+ * Fenster, nicht die Seite: `100dvh` reichte dann hinter die Tastatur, und Kopf und Verlauf rutschten hinaus. Dazu schiebt
+ * es die Seite, und nach dem Schließen bleibt davon oft ein Rest (WebKit 297779): Der Kopf folgt ihm darum immer. Maße und
  * Zustand stehen am Wurzelelement, `phone.css` richtet sich danach.
  */
 import { onScopeDispose } from 'vue'
@@ -9,6 +10,8 @@ import { onScopeDispose } from 'vue'
 const KEYBOARD = 120
 /** Darunter bleibt neben Reitern, Kopf und Eingabefeld kaum Verlauf. */
 const LOW = 480
+/** So lange braucht die Tastatur zum Schließen; ein letztes Ereignis kommt nicht immer. */
+const CLOSING_MS = 350
 
 /** Ohne Fokus im Text wurde nur das Fenster kleiner, etwa geteilt am Tablet oder am Rechner. */
 const isTyping = (): boolean => !!document.activeElement?.matches('textarea, input')
@@ -22,21 +25,32 @@ export function useVisibleArea(area = window.visualViewport): void {
   function measure(): void {
     // Wer die Seite vergrößert, verschiebt nur den Ausschnitt.
     if (!area || area.scale > 1.01) return
-    const { height, offsetTop } = area
+    const { height, pageTop } = area
     const width = Math.round(area.width)
     const full = Math.max(tallest.get(width) ?? 0, height)
     tallest.set(width, full)
     const keyboard = isTyping() && full - height > KEYBOARD
     style.setProperty('--visible-height', `${height}px`)
-    // Nach dem Schließen meldet Safari den alten Versatz manchmal weiter.
-    style.setProperty('--visible-top', `${keyboard ? offsetTop : 0}px`)
+    style.setProperty('--visible-top', `${Math.max(0, pageTop)}px`)
     dataset['keyboard'] = String(keyboard)
     dataset['low'] = String(keyboard || height < LOW)
   }
+  let closing: ReturnType<typeof setTimeout> | undefined
+  /** Ohne Tastatur gehört die Seite an ihren Anfang; was sich nicht zurückschieben lässt, gleicht `measure` aus. */
+  function settle(): void {
+    clearTimeout(closing)
+    closing = setTimeout(() => {
+      if (!isTyping() && area && area.scale <= 1.01 && area.pageTop) window.scrollTo(0, 0)
+      measure()
+    }, CLOSING_MS)
+  }
   measure()
+  document.addEventListener('focusout', settle)
   area.addEventListener('resize', measure)
   area.addEventListener('scroll', measure)
   onScopeDispose(() => {
+    clearTimeout(closing)
+    document.removeEventListener('focusout', settle)
     area.removeEventListener('resize', measure)
     area.removeEventListener('scroll', measure)
   })
