@@ -371,6 +371,7 @@ Diese Entscheidungen gehören nicht zum ersten Inkrement und haben kein Gate (E1
 | E261 | Ein Fenster, das nur noch als Symbol im Infobereich (Tray) liegt, zählt nicht als offen: `minimap stop` darf den Kern dann beenden. | Nutzer, 25.12. (agenten-zugriff/33, 34) | – |
 | E262 | `minimap token grant` ändert nichts und nennt den Grund, wenn schon mehr erlaubt ist, eine Anfrage offen ist oder der Zugriff auf „Aus“ steht. | Nutzer, 25.12. (agenten-zugriff/35) | – |
 | E263 | Laufende und ungespeicherte Arbeit hält den Kern immer: eine laufende Session, ungespeicherte Änderungen (auch in einem Fenster im Tray) und ein sichtbares Fenster. `minimap stop` und das erste Strg+C beenden dann nichts und nennen den Grund; das zweite Strg+C beendet trotzdem (A25). Schließt der Nutzer das Terminal, läuft der Kern weiter und endet von selbst, sobald ihn nichts mehr hält; hält ihn nichts, endet er sofort. | Nutzer, 25.12. (agenten-zugriff/33) | ergänzt E256, E261 |
+| E264 | E258 gilt auch für Pull Requests: Das Label `fastlane` setzt und entfernt nur der Mensch. Keine Operation für Agenten ändert es. | Nutzer, 25.12. (ABGLEICH-4) | ergänzt E124, E258 |
 
 ## Schichten
 
