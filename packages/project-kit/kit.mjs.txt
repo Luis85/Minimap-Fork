@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: a74294702ed6aba6690d13d5f99cdb5283ef12e2d08d09cba97a3014b0a17ee8
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: c1e7e6f9e22c8165907d4cab59593ed957fe29eb40930027e374ba4cfe22e79e
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -11532,9 +11532,11 @@ const stateText = ({ state, draft }) => `${stateWords$1[state]}${draft && state 
 const minute = (iso) => `${iso.slice(0, 16).replace("T", " ")} UTC`;
 /** Der Stand der Akte: das Datum des letzten Abgleichs, sonst warum es keins gibt. */
 const syncText = ({ syncedAt, number }) => syncedAt ? `Abgleich ${minute(syncedAt)}` : number === null ? "nur im Projekt, nicht bei GitHub" : "Abgleich ohne Datum";
+/** Die Zeitpunkte der Abgleiche, der älteste zuerst. */
+const syncTimes = (pullRequests) => pullRequests.flatMap((one) => one.syncedAt ?? []).sort();
 /** Der jüngste Abgleich aller Akten. */
 function lastSync(pullRequests) {
-	const syncedAt = pullRequests.flatMap((one) => one.syncedAt ?? []).sort().at(-1) ?? null;
+	const syncedAt = syncTimes(pullRequests).at(-1) ?? null;
 	if (!pullRequests.length) return {
 		syncedAt,
 		text: `Keine Akten unter ${RECORD_FOLDER}. Der lebende Stand von GitHub fehlt.`
@@ -11542,6 +11544,25 @@ function lastSync(pullRequests) {
 	return {
 		syncedAt,
 		text: `Letzter Abgleich mit GitHub ${syncedAt ? `vom ${minute(syncedAt)}` : "ohne Datum"}. Der lebende Stand von GitHub fehlt.`
+	};
+}
+/**
+* Der jüngste Abgleich aller Akten und der älteste der offenen. Der Text nennt die Spanne der offenen: Ihre Zahlen je
+* Stufe sind so alt wie die älteste, nicht wie die jüngste.
+*/
+function syncSpan(pullRequests) {
+	const last = lastSync(pullRequests);
+	const times = syncTimes(pullRequests.filter(({ state }) => state === "open"));
+	const [from, to] = [times[0], times.at(-1)];
+	if (from === void 0 || to === void 0) return {
+		...last,
+		oldestSyncedAt: null
+	};
+	const when = from === to ? `am ${minute(from)}` : `zwischen ${minute(from)} und ${minute(to)}`;
+	return {
+		syncedAt: last.syncedAt,
+		oldestSyncedAt: from,
+		text: `Offene Akten mit GitHub abgeglichen ${when}. Der lebende Stand von GitHub fehlt.`
 	};
 }
 /** `#12 Titel`, ohne Nummer nur der Titel. */
@@ -11987,7 +12008,7 @@ const statusCommand = {
 		const records = readPullRequests(files);
 		const open = records.pullRequests.filter(({ state }) => state === "open");
 		const stages = openByStage(open);
-		const sync = lastSync(records.pullRequests);
+		const sync = syncSpan(records.pullRequests);
 		return {
 			data: {
 				project: files.name,
@@ -12000,6 +12021,7 @@ const statusCommand = {
 				pullRequests: {
 					open: open.length,
 					syncedAt: sync.syncedAt,
+					oldestSyncedAt: sync.oldestSyncedAt,
 					stages
 				}
 			},

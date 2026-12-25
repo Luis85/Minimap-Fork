@@ -136,17 +136,38 @@ export const syncText = ({ syncedAt, number }: PullRequestInfo): string =>
       ? 'nur im Projekt, nicht bei GitHub'
       : 'Abgleich ohne Datum'
 
+/** Die Zeitpunkte der Abgleiche, der älteste zuerst. */
+const syncTimes = (pullRequests: readonly PullRequestInfo[]): string[] =>
+  pullRequests.flatMap((one) => one.syncedAt ?? []).sort()
+
 /** Der jüngste Abgleich aller Akten. */
 export function lastSync(pullRequests: readonly PullRequestInfo[]): { syncedAt: string | null; text: string } {
-  const syncedAt =
-    pullRequests
-      .flatMap((one) => one.syncedAt ?? [])
-      .sort()
-      .at(-1) ?? null
+  const syncedAt = syncTimes(pullRequests).at(-1) ?? null
   if (!pullRequests.length)
     return { syncedAt, text: `Keine Akten unter ${RECORD_FOLDER}. Der lebende Stand von GitHub fehlt.` }
   const when = syncedAt ? `vom ${minute(syncedAt)}` : 'ohne Datum'
   return { syncedAt, text: `Letzter Abgleich mit GitHub ${when}. Der lebende Stand von GitHub fehlt.` }
+}
+
+/**
+ * Der jüngste Abgleich aller Akten und der älteste der offenen. Der Text nennt die Spanne der offenen: Ihre Zahlen je
+ * Stufe sind so alt wie die älteste, nicht wie die jüngste.
+ */
+export function syncSpan(pullRequests: readonly PullRequestInfo[]): {
+  syncedAt: string | null
+  oldestSyncedAt: string | null
+  text: string
+} {
+  const last = lastSync(pullRequests)
+  const times = syncTimes(pullRequests.filter(({ state }) => state === 'open'))
+  const [from, to] = [times[0], times.at(-1)]
+  if (from === undefined || to === undefined) return { ...last, oldestSyncedAt: null }
+  const when = from === to ? `am ${minute(from)}` : `zwischen ${minute(from)} und ${minute(to)}`
+  return {
+    syncedAt: last.syncedAt,
+    oldestSyncedAt: from,
+    text: `Offene Akten mit GitHub abgeglichen ${when}. Der lebende Stand von GitHub fehlt.`
+  }
 }
 
 /** `#12 Titel`, ohne Nummer nur der Titel. */

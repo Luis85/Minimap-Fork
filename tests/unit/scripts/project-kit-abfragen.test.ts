@@ -87,6 +87,29 @@ describe('Pull Requests im Projekt-Kit', () => {
     expect(text('stand').out).toContain('## Offene Pull Requests je Stufe (2)\n\n- Idee: 1\n- Design: 0\n')
   })
 
+  it('stand nennt die Spanne der Abgleiche seiner offenen Akten, nicht nur den jüngsten', async () => {
+    expect(text('stand').out).toContain('\n\nOffene Akten mit GitHub abgeglichen am 2026-12-22 09:30 UTC. Der lebende')
+    const root = await project('spanne')
+    const record = await readFile(join(root, RECORDS, 'pr-kasse-1a2b3c4.md'), 'utf8')
+    const older = record.replace('id: "pr-kasse-1a2b3c4"', 'id: "pr-alt"').replace('number: 12', 'number: 13')
+    await writeFile(
+      join(root, RECORDS, 'pr-alt.md'),
+      older.replace(/synced_at: .+/, 'synced_at: "2026-12-20T07:15:00Z"')
+    )
+    expect(runKit(['stand'], projectFiles(root), '').out).toContain(
+      'Offene Akten mit GitHub abgeglichen zwischen 2026-12-20 07:15 UTC und 2026-12-22 09:30 UTC. Der lebende Stand von GitHub fehlt.'
+    )
+    // Der gemergte Pull Request vom 19.12. zählt nicht: Die Stufen zählen nur offene.
+    expect(json(root, 'stand').json.pullRequests).toMatchObject({
+      syncedAt: '2026-12-22T09:30:00.000Z',
+      oldestSyncedAt: '2026-12-20T07:15:00.000Z'
+    })
+    await rm(join(root, RECORDS, 'pr-alt.md'))
+    await rm(join(root, RECORDS, 'pr-kasse-1a2b3c4.md'))
+    expect(json(root, 'stand').json.pullRequests).toMatchObject({ open: 1, oldestSyncedAt: null })
+    expect(runKit(['stand'], projectFiles(root), '').out).toContain('Letzter Abgleich mit GitHub vom 2026-12-19')
+  })
+
   it('blocker nennt je offenem Pull Request seine Blocker, mit einem Bereich nur Tickets', () => {
     expect(json(FIXTURE, 'blocker').json.pullRequests).toMatchObject([
       { id: 'pr-kasse-1a2b3c4', number: 12, blockers: [{ ref: 'arbeit/lager/issues/01-bestand.md' }, { ref: '#7' }] }
