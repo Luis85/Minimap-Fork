@@ -6,6 +6,9 @@ import type { AutomaticSessionsStore } from '../../ports/session-origins'
  * weg; gegen die Liste einer Umgebung wird nicht aufgeräumt, denn sie kennt die
  * Sessions der anderen nicht. Die Zuordnung ist rein und steht in
  * `src/shared/sessions/automatic.ts`.
+ *
+ * Dieselbe Liste führt `userData/agent-sessions.json` für die Sessions der Minimap-Agenten
+ * (agents-actors-and-personas/71); dort setzt sie kein Zeichen, sondern blendet sie aus.
  */
 import type { SessionId } from '../../../shared/brands'
 import { automaticIdsFrom, rememberAutomatic } from '../../../shared/sessions/automatic'
@@ -14,6 +17,12 @@ import { usableContent } from '../../ports/stored-content'
 
 /** So viele IDs bleiben gespeichert. */
 const AUTOMATIC_KEPT = 500
+/**
+ * So viele Sessions der Minimap-Agenten bleiben gespeichert, rund 400 KB: Ein Chat hat meist eine, und nur ein
+ * unterbrochener Gedanke oder eine andere Umgebung beginnt eine neue. Fällt doch eine weg, die noch benutzt wird, merkt
+ * ihr nächster Gedanke sie wieder.
+ */
+export const AGENTS_KEPT = 10_000
 
 /**
  * Gibt es die Datei nicht oder enthält sie kein JSON, beginnt der Speicher leer.
@@ -22,14 +31,18 @@ const AUTOMATIC_KEPT = 500
  * belegt ihren Platz (Q8); geschrieben wird sie beim nächsten `add`, das die
  * Datei lesen kann. Ebenso nach einem gescheiterten Schreiben.
  */
-export function createAutomaticSessionsStore(data: AppData, kept = AUTOMATIC_KEPT): AutomaticSessionsStore {
+export function createAutomaticSessionsStore(
+  data: AppData,
+  kept = AUTOMATIC_KEPT,
+  file: 'automatic-sessions.json' | 'agent-sessions.json' = APP_FILES.automaticSessions
+): AutomaticSessionsStore {
   let known: SessionId[] | undefined
   /** Noch nicht gespeichert, die ältesten zuerst. */
   let unsaved: SessionId[] = []
 
   function load(): SessionId[] | undefined {
     if (known) return known
-    const stored = usableContent(data.read(APP_FILES.automaticSessions))
+    const stored = usableContent(data.read(file))
     if (stored.reason) return undefined
     known = automaticIdsFrom(stored.value)
     return known
@@ -38,7 +51,7 @@ export function createAutomaticSessionsStore(data: AppData, kept = AUTOMATIC_KEP
   /** Schreibt die noch nicht gespeicherten IDs; gelingt es nicht, bleiben sie ungespeichert. */
   function save(current: SessionId[]): boolean {
     const next = unsaved.reduce((ids, id) => rememberAutomatic(ids, id, kept) ?? ids, current)
-    if (next !== current && !data.update(APP_FILES.automaticSessions, () => ({ ids: next })).ok) return false
+    if (next !== current && !data.update(file, () => ({ ids: next })).ok) return false
     known = next
     unsaved = []
     return true

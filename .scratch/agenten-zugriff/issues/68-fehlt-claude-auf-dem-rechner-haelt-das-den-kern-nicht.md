@@ -8,7 +8,7 @@
 
 **Status:** ready-for-agent
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 2 · Entscheidungen 263, 292
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 2 · Entscheidungen 263, 292, 294
 
 **Anforderungen:** A25
 
@@ -62,7 +62,7 @@ Rangfolge: Zeile 5 und 6 gehen den Zeilen 1 bis 3 und einer abgelehnten oder abg
 ## Comments
 
 - 2026-12-25: Angelegt nach der Entscheidung des Nutzers (`claude-fehlt-haelt`, E292). Blockiert von 33, weil dessen `held.ts` hier geändert wird; kein Kriterium von 33 ändert sich.
-- 2026-12-25 (Entscheidung der Leitung, dem Nutzer nicht eigens vorgelegt): Kennt Minimap in dem Ordner keine Session und hat `claude agents` nie geantwortet, hält den Kern nichts, wie in 33 gebaut (KERN33-12). Das schränkt den Wortlaut von E292 ein; die Frage an den Nutzer setzte alte Sessions voraus. Ebenso festgelegt: die Rangfolge der Ursachen und die allgemeine Ursache „Sessions nicht feststellbar“.
+- 2026-12-25 (zuerst von der Leitung festgelegt, dann vom Nutzer bestätigt: `claude-nie-geantwortet`, „Empfehlung angenommen“ im Leitstand, E294): Kennt Minimap in dem Ordner keine Session und hat `claude agents` nie geantwortet, hält den Kern nichts, wie in 33 gebaut (KERN33-12). Das schränkt den Wortlaut von E292 ein; die Frage an den Nutzer setzte alte Sessions voraus. Ebenso festgelegt: die Rangfolge der Ursachen und die allgemeine Ursache „Sessions nicht feststellbar“.
 - 2026-12-25 (Folgerungen des Autors, nicht eigens gefragt):
   - Als „wirklich nicht gefunden“ gilt derselbe Maßstab wie beim Löschen einer Sandbox (ADR `0048`): Jeder Zweifel und jedes selbst gewählte Programm halten.
   - Fehlt `claude` länger, als der letzte Stand gilt, endet der Kern nach E292 auch dann, wenn vorher eine Session im Hintergrund lief. Ob sie noch läuft, weiß dann niemand; von „deinstalliert“ ist das nicht zu unterscheiden.

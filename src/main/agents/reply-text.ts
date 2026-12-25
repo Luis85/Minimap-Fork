@@ -1,18 +1,24 @@
 /** Der Text einer Antwort aus dem Katalog, in der Sprache der App beim Versand (agents-actors-and-personas/71). */
 import type { ChatWorld, PlannedEffect } from '../../shared/agents/world'
+import type { BrainStop } from '../../shared/contract/minimap-agents'
 import { messages } from '../../shared/i18n/current'
 
+/**
+ * `stop`: warum der Agent nicht denken kann; `folder-missing`, wenn der Ordner der Nachricht gelöscht ist. Ohne Grund,
+ * nur aus einem älteren Journal, nennt die Antwort keinen.
+ */
 export function replyText(
   chat: ChatWorld | undefined,
-  effect: Extract<PlannedEffect, { kind: 'write-reply' }>
+  effect: Extract<PlannedEffect, { kind: 'write-reply' }>,
+  stop: BrainStop | 'folder-missing' | undefined
 ): string {
   const { replies, faults } = messages().agentMessages.shipped
   const thought = chat?.thoughts.find(({ effectId }) => effectId === effect.thought)
   switch (effect.template) {
     case 'view-and-offer':
-      return replies.viewAndOffer(effect.view ?? '')
+      return replies.viewAndOffer(effect.view ?? '', stop === 'folder-missing' ? undefined : stop)
     case 'offer':
-      return replies.offer
+      return stop === 'folder-missing' ? replies.thoughtFailed(faults[stop]) : replies.unavailable(stop)
     case 'answer':
       return thought?.answer ?? ''
     case 'thought-failed':

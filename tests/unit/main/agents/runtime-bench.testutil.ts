@@ -9,6 +9,7 @@ import type { AgentChatMessage, AgentChatReply, AgentChats, AgentPauseListener }
 import type { AgentTurns } from '@src/main/ports/agent-provider'
 import type { TurnEvent, TurnInput } from '@src/shared/agent-provider'
 import type { AgentDefinition } from '@src/shared/agents/model'
+import type { BrainStop } from '@src/shared/contract/minimap-agents'
 import { shippedAgent } from '@src/shared/agents/shipped'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import { catalogueTexts } from '@src/shared/prompts/text-of'
@@ -49,10 +50,14 @@ export function agentBench({
   const ended: string[] = []
   const state = {
     brain: true,
+    /** Warum er ohne `brain` nicht denken kann. */
+    stop: 'signed-out' as BrainStop,
+    /** Warum er in einzelnen Umgebungen nicht denken kann, auch wenn `brain` gilt. */
+    stops: new Map<AbsolutePath, BrainStop>(),
     view: 'Board' as string | undefined,
-    refuse: undefined as 'chat-archived' | undefined,
+    refuse: undefined as 'chat-archived' | 'unavailable' | undefined,
     chats: true,
-    journalName: 'j1',
+    journalName: 'j1' as string | undefined,
     activation: undefined as string | undefined,
     agents,
     busy: false,
@@ -64,6 +69,7 @@ export function agentBench({
     unreadable: false,
     /** `open` nennt wie die Inbox nur Nachrichten ohne Antwort; sonst alle, und nur das Journal schützt vor der zweiten. */
     hidesAnswered: false,
+    now: 1_000,
     /** Die Pause der ganzen Inbox und die einzelner Chats; der Test meldet eine Änderung mit `pause` oder `emergency`. */
     paused: false,
     pausedChats: [] as string[]
@@ -90,7 +96,10 @@ export function agentBench({
       const { paused, pausedChats } = state
       return (chat) => paused || pausedChats.includes(chat)
     }),
-    halt: async () => undefined,
+    halt: vi.fn<AgentChats['halt']>(async () => {
+      const { paused, pausedChats } = state
+      return { ...(paused && { all: 'inbox-paused' as const }), chats: pausedChats }
+    }),
     follow(listener: AgentPauseListener) {
       followers.add(listener)
       return { dispose: () => void followers.delete(listener) }
@@ -100,6 +109,7 @@ export function agentBench({
     state.view === undefined ? { reason: 'no-window' } : { text: state.view }
   )
   const changed = vi.fn()
+  const log = { error: vi.fn() }
   let ids = 0
   let runtime!: AgentRuntime
   function restart(): AgentRuntime {
@@ -109,7 +119,10 @@ export function agentBench({
       journalName: async () => state.journalName,
       operations: { read },
       thoughts: {
-        connected: async () => state.brain,
+        async connected(at) {
+          const reason = state.stops.get(at) ?? (state.brain ? undefined : state.stop)
+          return reason ? { reason } : true
+        },
         turns: heldTurns(turns),
         reserve: () => (state.busy ? undefined : { dispose: () => undefined }),
         access: ({ sessionId, agentId }) => ({
@@ -122,15 +135,22 @@ export function agentBench({
       definitions: () => state.agents,
       activation: () => state.activation,
       changed,
-      now: () => 1_000,
+      now: () => state.now,
       uuid: () => `00000000-0000-4000-8000-${String(++ids).padStart(12, '0')}`,
-      log: { error: vi.fn() }
+      log
     })
     return runtime
   }
   restart()
+  /** Welche Ordner es nicht mehr gibt; die Dateien im Speicher kennen nur einen. */
+  const deleted = new Set<string>()
+  const { kind } = files
+  Object.assign(files, {
+    kind: async (...given: Parameters<typeof kind>) =>
+      deleted.has(given[0]) ? { reason: 'missing' } : Reflect.apply(kind, files, given)
+  })
   return {
-    ...{ state, files, changed, chats, read, replies, turns, ended, restart },
+    ...{ state, files, changed, log, chats, read, replies, turns, ended, restart },
     get runtime() {
       return runtime
     },
@@ -151,6 +171,7 @@ export function agentBench({
       for (const { emergency } of followers) emergency(ROOT)
     },
     followers,
+    deleted,
     forget: (id: string) =>
       void open.splice(
         open.findIndex((message) => message.id === id),
