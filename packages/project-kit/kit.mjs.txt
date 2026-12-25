@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: fa92a940c0979ed9b941a91ddc548b51b105022a27ef4f528ba269b42db7b722
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 72e802713b64057389e8b614089fc3b74c99d106248e363621892b6771769fed
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -1845,7 +1845,7 @@ function readList(value) {
 	} catch {}
 	return value.replace(/^\[|\]$/g, "").split(",").map((item) => item.trim().replace(/^["']|["']$/g, "")).filter(Boolean);
 }
-/** `**Label:** Wert` oder `Label: Wert` im Text eines Tickets. */
+/** `**Label:** Wert` oder `Label: Wert` im Text eines Tickets, etwa für eine Zeile, die nicht zum Board gehört. */
 function legacyField(body, label) {
 	return new RegExp(`^(?:\\*\\*)?${escapeRegExp(label)}:(?:\\*\\*)?[ \\t]*([^\\n]+)`, "mi").exec(ticketPart(body))?.[1]?.trim();
 }
