@@ -51,3 +51,5 @@ Einträge, die dieses Ticket entfernt (7 von 133 in `tests/lint/core-glieder-erl
   - Prüfung: critical · Tests aus whiteboards/12 und 13 mit einer Umgebung, die das Profil enthält, laufen weiter; Test mit einem leeren Profil; Test mit einem Pfad und einem Verweis aus dem Ordner hinaus; Test: Bestehende persönliche Boards bleiben an ihrem Ort und gleich · manual
 
 ## Comments
+
+- 2026-12-25 (Abgleich mit `main`, #79, ABGLEICH79-1): `canvas` hat jetzt sieben Einträge in `tests/lint/core-glieder-erlaubt.ts`, neu sind `ports.whiteboardProfile` und `appFiles`. Für beide fehlt ein Ziel. Das Ticket hält, bis die Einordnung der Whiteboard-Bibliothek steht (Art-Director; E209). Die Kriterien bleiben unverändert.

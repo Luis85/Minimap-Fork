@@ -46,7 +46,19 @@ minimap ecs simulate --top 95 --second null --keyed=true
 minimap ecs explain '{"top":95,"second":64,"keyed":true}'
 ```
 
-Statt der Flags nimmt jeder Befehl die ganze Eingabe als ein JSON-Objekt nach dem Verb. Es ist nur eine andere Schreibweise: dieselben Felder, dieselbe Wirkung, dieselben Rechte und Exitcodes. Flags für Felder und JSON zugleich sind `invalid-input`. Bei nur einem Treffer ist `second` ausdrücklich `null`. Sonst darf `second` höchstens so groß wie `top` sein; die Hilfe nennt diese Grenze nicht. Keine Geheimnisse in Kommandozeilen übergeben.
+Die Anführungszeichen gelten so für POSIX-Shells, ebenso die Beispiele der Hilfe. Unter Windows geben `cmd.exe` und Windows PowerShell 5.1 die `"` im JSON sonst nicht weiter, der Aufruf endet mit `invalid-input` oder, bei der ganzen Eingabe als JSON in `cmd.exe`, mit `unknown-operation`. Dort steht im JSON `\"` statt `"`, in `cmd.exe` außen dazu `"` statt `'`:
+
+```bat
+minimap ecs edit --expected "{\"revision\":3,\"version\":\"VERSION\"}" --gap 32 --json
+```
+
+```powershell
+minimap ecs edit --expected '{\"revision\":3,\"version\":\"VERSION\"}' --gap 32 --json
+```
+
+Ein `\"`, das schon im JSON steht, etwa im Entwurf in `source`, wird zu `\\\"`. PowerShell ab 7.3 nimmt die Schreibweise der POSIX-Shells. Diese Formen folgen aus den Regeln, nach denen Windows Argumente zerlegt; auf Windows ausgeführt sind sie nicht.
+
+Statt der Flags nimmt jeder Befehl die ganze Eingabe als ein JSON-Objekt nach dem Verb. Es ist nur eine andere Schreibweise: dieselben Felder, dieselbe Wirkung, dieselben Rechte und Exitcodes. Flags für Felder und JSON zugleich sind `invalid-input`. Bei nur einem Treffer ist `second` ausdrücklich `null`. Sonst darf `second` höchstens so groß wie `top` sein. Beide Punktzahlen haben höchstens eine Nachkommastelle: `95.5` geht, `95.55` ist `invalid-input`. Beide Regeln stehen in der Beschreibung von `simulate` und `explain`, nicht im Schema. Keine Geheimnisse in Kommandozeilen übergeben.
 
 Mit `--json` steht die Hülle `{ apiVersion, ok, result | reason }` auf stdout, auch bei einem Grund. Der Exitcode folgt der Klasse des Grundes: Eingabe 2, Zugriff 3, App 5, Konflikt 6, sonst 1. Ohne `--json` steht der Wert auf stdout, ein Grund als Wort auf stderr; bei `invalid-input` dahinter Felder, die nicht passen, soweit das Programm sie zuordnen kann. Lässt sich ein Flag nicht lesen, steht nur das erste da; bei fremden oder doppelten Flags, kaputtem JSON und einer Ablehnung durch die App steht keines. Form, Grenzen und ein Beispiel je Befehl zeigt `minimap ecs <verb> --help`. Fehlt der Zugriff, kommt sofort `access-pending`; das Programm wartet auf kein Fenster.
 

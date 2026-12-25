@@ -30,3 +30,5 @@ ADR `0055`. Zustände und Marker wie bei den Skill-Ordnern (`src/shared/workflow
   - Prüfung: review · Live-Prüfung in beiden Sprachen · manual
 
 ## Comments
+
+- 2026-12-25 (REL-15): Der Abschnitt unter `docs/` ist angelegt ([projekt-kit.md](../../../docs/projekt-kit.md)): Kopieren von Hand, Beispielaufrufe, der Hinweis auf fremden Code. Für das fünfte Kriterium fehlen dort noch der Weg über den Klick und die Formate der Projektdateien.

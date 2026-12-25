@@ -35,11 +35,12 @@ const cases: [string, unknown[]][] = [
   ['viele Typen', list(size, (i) => row('type', type(first + i, [broken(2 * first + i)])))],
   ['viele Felder', [row('type', type(1, [...list(size, (i) => field(first + i)), broken(2)]))]],
   [
+    // Doppelt so viele Zeilen wie sonst: Mit `size` lag die frühere Suche hier nur knapp über der Grenze (ECS-N3).
     'viele Verweise',
     [
       row('type', type(1, [broken(2)])),
       row('type', type(3, [field(4, { kind: 'reference', target: uuid(1) })])),
-      ...list(size, (i) => row('entry', entry(first + i, 3, { [uuid(4)]: uuid(5) }))),
+      ...list(2 * size, (i) => row('entry', entry(first + i, 3, { [uuid(4)]: uuid(5) }))),
       row('entry', entry(5, 1))
     ]
   ],
