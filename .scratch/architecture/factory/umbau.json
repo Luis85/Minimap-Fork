@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-25T14:13:03Z",
+  "updated": "2026-12-25T14:21:02Z",
   "state": "arbeitet",
-  "doing": "sorgt dafür, dass minimap serve auch bei einem Signal des Systems laufende Arbeit schützt; danach kommt minimap stop",
+  "doing": "behebt drei Lücken beim Kern ohne Fenster; laufende Meldungen für Agenten sind gebaut, der Katalog bekommt Merkmale",
   "session": "https://claude.ai/code/session_012v81oXW2WqCSNvmYufhLda",
   "progress": {
     "M1": {
@@ -9,7 +9,7 @@
       "proven": 0
     },
     "M2": {
-      "built": 3,
+      "built": 4,
       "proven": 0
     },
     "M3": {
@@ -60,6 +60,11 @@
         {
           "id": "agenten-zugriff/38",
           "file": ".scratch/agenten-zugriff/issues/38-stroeme-als-operationsart-im-katalog.md",
+          "merges": []
+        },
+        {
+          "id": "agenten-zugriff/40",
+          "file": ".scratch/agenten-zugriff/issues/40-merkmale-am-katalogeintrag-nur-der-mensch-mcp-werkzeug-stabi.md",
           "merges": []
         }
       ]
@@ -134,43 +139,51 @@
     },
     {
       "id": "ABGLEICH-2",
-      "state": "in Arbeit",
-      "branch": "pr-369/agenten-zugriff-31"
+      "state": "geliefert",
+      "branch": "pr-369/agenten-zugriff-31",
+      "commit": "654e9eefd"
     },
     {
       "id": "ABGLEICH-3",
-      "state": "in Arbeit",
-      "branch": "pr-369/agenten-zugriff-31"
+      "state": "geliefert",
+      "branch": "pr-369/agenten-zugriff-31",
+      "commit": "654e9eefd"
     },
     {
       "id": "ABGLEICH-4",
-      "state": "in Arbeit",
-      "branch": "pr-369/agenten-zugriff-31"
+      "state": "geliefert",
+      "branch": "pr-369/agenten-zugriff-31",
+      "commit": "654e9eefd"
     },
     {
       "id": "ABGLEICH-5",
-      "state": "in Arbeit",
-      "branch": "pr-369/agenten-zugriff-31"
+      "state": "geliefert",
+      "branch": "pr-369/agenten-zugriff-31",
+      "commit": "654e9eefd"
     },
     {
       "id": "ABGLEICH-7",
-      "state": "in Arbeit",
-      "branch": "pr-369/agenten-zugriff-31"
+      "state": "geliefert",
+      "branch": "pr-369/agenten-zugriff-31",
+      "commit": "654e9eefd"
     },
     {
       "id": "ABGLEICH-8",
-      "state": "in Arbeit",
-      "branch": "pr-369/agenten-zugriff-31"
+      "state": "geliefert",
+      "branch": "pr-369/agenten-zugriff-31",
+      "commit": "654e9eefd"
     },
     {
       "id": "ABGLEICH-9",
-      "state": "in Arbeit",
-      "branch": "pr-369/agenten-zugriff-31"
+      "state": "geliefert",
+      "branch": "pr-369/agenten-zugriff-31",
+      "commit": "654e9eefd"
     },
     {
       "id": "ABGLEICH-6",
-      "state": "in Arbeit",
-      "branch": "pr-369/agenten-zugriff-38"
+      "state": "geliefert",
+      "branch": "pr-369/agenten-zugriff-38",
+      "commit": "e12eb6acc"
     },
     {
       "id": "SERVE-1",
@@ -194,7 +207,7 @@
     },
     {
       "id": "STATUS-1",
-      "state": "offen",
+      "state": "in Arbeit",
       "branch": "pr-369/agenten-zugriff-34"
     }
   ],
