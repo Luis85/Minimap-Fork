@@ -10,7 +10,8 @@
 
 - [ ] Für jeden der drei Mängel steht fest, ob und mit welchen Daten er erkennbar ist.
 - [ ] Das Ergebnis unterscheidet die unterstützten Anbieter.
-- [ ] Eine Empfehlung nennt, was die erste Version anzeigen kann.
+- [x] Eine Empfehlung nennt, was die erste Version anzeigen kann.
+  - Beleg: manuell · Zwischenstand der Recherche und D12, vom Nutzer am 25.12.2026 entschieden
 
 ## Comments
 

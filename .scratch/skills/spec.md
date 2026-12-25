@@ -29,6 +29,7 @@ Während der Arbeit legt der Agent Skills an, um Aufgaben zu automatisieren. Ver
 - **D9 Speichern ohne Vorschau, heikle Schritte mit:** Textänderungen gehen sofort in alle verbundenen Fassungen, Minimap nennt die Dateien. Eine Vorschau mit Bestätigung kommt bei geänderten Freigaben, einer neuen Fassung für einen weiteren Agenten, einer Abweichung sowie beim Umbenennen und Löschen. Geschrieben wird nur auf Klick; Änderungen eines Agenten gleicht Minimap nie von selbst ab.
 - **D10 Workflow-Skills sind im Editor nur lesbar:** Die Übersicht zeigt sie als „aus Workflow“. Geändert wird im Workflow, oder der Nutzer löst den Skill vom Workflow. Danach ist er ein normaler Skill ohne Marker, den Minimap nicht mehr aus dem Workflow aktualisiert.
 - **D11 Eigene Ansicht mit dem vorhandenen Markdown-Editor:** Name, Beschreibung, Agenten, Freigaben und Begleitdateien bekommen eigene Bereiche, der Anleitungstext nutzt den vorhandenen Editor samt Konflikt- und Entwurfsbehandlung (`DocumentConflict.vue`, `DraftNotice.vue`). Im Datei-Explorer bleibt eine `SKILL.md` eine normale Datei mit „Als Skill bearbeiten“. Verworfen: nur eine Leiste im Datei-Editor; ein neuer Editor aus Bausteinen.
+- **D12 Zahlen plus eigenes Urteil:** Je Skill zeigt Minimap Aufrufe, letzte Nutzung und den zuordenbaren Aufwand. Hakt ein Skill, markiert der Nutzer das in der Session mit einer kurzen Notiz; der Editor sammelt die Notizen zum Abarbeiten. Präzisiert D1, weil Session-Daten allein nicht zeigen, ob ein Skill gut war. Später möglich: Ein Agent wertet Sessions aus.
 
 ## Offen
 

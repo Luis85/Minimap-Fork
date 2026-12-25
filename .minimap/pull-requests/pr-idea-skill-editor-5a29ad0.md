@@ -63,7 +63,7 @@ github:
 
 ## Worum es geht
 
-**Was:** Skills in Minimap in einer eigenen Editor-Ansicht anlegen und bearbeiten und dabei Dateien, Tools und Workflows referenzieren. Eine Übersicht dient zum Finden, Aufräumen und Abgleichen der eigenen Skills zwischen mehreren Agenten. Zuerst zeigt Minimap aus echten Sessions, wo ein Skill hakt; feste Testaufgaben folgen später.
+**Was:** Skills in Minimap in einer eigenen Editor-Ansicht anlegen und bearbeiten und dabei Dateien, Tools und Workflows referenzieren. Eine Übersicht dient zum Finden, Aufräumen und Abgleichen der eigenen Skills zwischen mehreren Agenten. Zuerst zeigt Minimap aus echten Sessions, wo ein Skill lief, und sammelt Notizen dazu, wo er hakte; feste Testaufgaben folgen später.
 
 **Nutzen:** Wer mit Agenten arbeitet, lässt sich Skills nebenbei vom Agenten anlegen, sobald sich eine Aufgabe zum Automatisieren anbietet. Später möchte die Person diese Skills gezielt verfeinern und testen. Dafür gibt es in Minimap heute keinen eigenen Ort.
 
@@ -82,7 +82,8 @@ github:
 ## Offen
 
 1. Unter welchen Regeln ändert Minimap Projekt-Skills, die es nicht selbst erzeugt hat? ADR 0035 erlaubt das bisher nicht, D2 braucht dafür eine neue ADR.
-2. Was zeigt die erste Version über Mängel? Bei Claude Code sind Aufrufe zählbar, der Aufwand nur teilweise zuzuordnen und falsches Auslösen oder Ausführen nicht sicher erkennbar. Die anderen Anbieter sind noch zu prüfen.
+2. Wo liegen die Notizen zu einem Skill, und wer sieht sie?
+3. Welche Zahlen lassen sich für Codex, Gemini und Ollama zeigen? (Recherche)
 
 ## Änderungen
 
@@ -103,6 +104,7 @@ github:
 - **D9 Speichern ohne Vorschau, heikle Schritte mit:** Textänderungen gehen beim Speichern sofort in alle verbundenen Fassungen, und Minimap nennt die Dateien. Eine Vorschau mit Bestätigung kommt bei geänderten Freigaben, einer neuen Fassung für einen weiteren Agenten, einer Abweichung sowie beim Umbenennen und Löschen. Grund: Beim Verfeinern speichert man oft, eine ständige Vorschau würde ungelesen weggeklickt. Folge: Minimap schreibt nur auf Klick; Änderungen eines Agenten gleicht es nie von selbst ab.
 - **D10 Workflow-Skills sind im Editor nur lesbar:** Die Übersicht zeigt sie als „aus Workflow“. Man öffnet den Workflow und ändert dort, oder löst den Skill vom Workflow; danach ist er ein normaler Skill, den Minimap nicht mehr aus dem Workflow aktualisiert. Grund: Jeder Skill hat genau einen Ort, an dem man ihn ändert. Folge: Das Lösen entfernt den Marker aus ADR 0035, die neue ADR muss es erlauben.
 - **D11 Eigene Ansicht mit dem vorhandenen Markdown-Editor:** Name, Beschreibung, Agenten, Freigaben und Begleitdateien bekommen eigene Bereiche. Der Anleitungstext nutzt den vorhandenen Editor, ergänzt um das Einfügen von Verweisen. Grund: Eine eigene Ansicht wie gewünscht, ohne etwas doppelt zu bauen. Folge: Änderungen eines Agenten während des Bearbeitens und nicht gespeicherte Entwürfe behandelt Minimap wie bei jeder anderen Datei.
+- **D12 Zahlen plus eigenes Urteil:** Je Skill zeigt Minimap Aufrufe, letzte Nutzung und den zuordenbaren Aufwand. Hakt ein Skill, markiert der Nutzer das in der Session mit einer kurzen Notiz und arbeitet sie im Editor ab. Grund: Session-Daten zeigen ausgelassene Schritte und ausgebliebene Aufrufe nicht zuverlässig. Folge: Präzisiert D1; aus den Notizen können später Testaufgaben werden.
 
 </details>
 
