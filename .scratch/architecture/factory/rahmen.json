@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T22:09:09Z",
+  "updated": "2026-12-25T22:11:05Z",
   "state": "arbeitet",
   "doing": "baut Stufe 1 des App-Rahmens: die 15 festen Erweiterungen und die Regionen, die Ansichten aus dem Verzeichnis zeigen",
   "session": "https://claude.ai/code/session_012v81oW8Hn2UnceBbRaEzGo",
@@ -122,52 +122,69 @@
       "id": "REL-126",
       "state": "geliefert",
       "branch": "pr-357/befunde-rel-126-133",
-      "commit": "3aa0e57f2d7972cdc7aed15e13fe0a7905fd7f2e"
+      "commit": "3dd4ac269f8072d6808cc9a69ceb0d16bbde1c52"
     },
     {
       "id": "REL-127",
       "state": "geliefert",
       "branch": "pr-357/befunde-rel-126-133",
-      "commit": "3aa0e57f2d7972cdc7aed15e13fe0a7905fd7f2e"
+      "commit": "3dd4ac269f8072d6808cc9a69ceb0d16bbde1c52"
     },
     {
       "id": "REL-128",
       "state": "geliefert",
       "branch": "pr-357/befunde-rel-126-133",
-      "commit": "3aa0e57f2d7972cdc7aed15e13fe0a7905fd7f2e"
+      "commit": "3dd4ac269f8072d6808cc9a69ceb0d16bbde1c52"
     },
     {
       "id": "REL-129",
       "state": "geliefert",
       "branch": "pr-357/befunde-rel-126-133",
-      "commit": "3aa0e57f2d7972cdc7aed15e13fe0a7905fd7f2e"
+      "commit": "3dd4ac269f8072d6808cc9a69ceb0d16bbde1c52"
     },
     {
       "id": "REL-130",
       "state": "geliefert",
       "branch": "pr-357/befunde-rel-126-133",
-      "commit": "3aa0e57f2d7972cdc7aed15e13fe0a7905fd7f2e"
+      "commit": "3dd4ac269f8072d6808cc9a69ceb0d16bbde1c52"
     },
     {
       "id": "REL-131",
       "state": "geliefert",
       "branch": "pr-357/befunde-rel-126-133",
-      "commit": "3aa0e57f2d7972cdc7aed15e13fe0a7905fd7f2e"
+      "commit": "3dd4ac269f8072d6808cc9a69ceb0d16bbde1c52"
     },
     {
       "id": "REL-132",
       "state": "geliefert",
       "branch": "pr-357/befunde-rel-126-133",
-      "commit": "3aa0e57f2d7972cdc7aed15e13fe0a7905fd7f2e"
+      "commit": "3dd4ac269f8072d6808cc9a69ceb0d16bbde1c52"
     },
     {
       "id": "REL-133",
       "state": "geliefert",
       "branch": "pr-357/befunde-rel-126-133",
-      "commit": "3aa0e57f2d7972cdc7aed15e13fe0a7905fd7f2e"
+      "commit": "3dd4ac269f8072d6808cc9a69ceb0d16bbde1c52"
+    },
+    {
+      "id": "RELDOK-1",
+      "state": "geliefert",
+      "branch": "pr-357/befunde-rel-126-133",
+      "commit": "3dd4ac269f8072d6808cc9a69ceb0d16bbde1c52"
     }
   ],
-  "questions": [],
+  "questions": [
+    {
+      "id": "kriterium-62-vier",
+      "short": "Ticket 62: „vier“ statt „drei“ Fähigkeiten?",
+      "text": "Ticket 62 löst die letzten Sonderwege auf, über die einzelne Bereiche der App Beiträge von Erweiterungen bekommen. Sein erstes Kriterium spricht von drei. Mit dem Whiteboard-Editor aus #79 kam ein vierter dazu; der Plan führt ihn schon auf. Soll das Kriterium „vier“ sagen?",
+      "recommendation": "Ja, im Kriterium und in der Prüfung darunter „vier“ statt „drei“.",
+      "why": "Sonst könnte das Ticket als fertig gelten, obwohl das erste Kriterium den vierten Fall nicht prüft.",
+      "blocks": [
+        "oberflaechen-architektur/62"
+      ]
+    }
+  ],
   "handover": [
     "Nächster Schritt: 26 fertig prüfen, auf pr-357/stand 4881e884f heben und liefern; dann 22; danach 23, 24, 25, dann 34 bis 38, 27, 28 nach Blockern. Halt vor 39 (Urteil des Nutzers).",
     "pr-357/stand ist eingefroren (Schnitt 4881e884f), bis der Art-Director den Übertrag bestätigt.",
@@ -176,7 +193,7 @@
     "22: wf_de157e8c-f40, erst messen, dann bauen; Basis 01a8a0ab3. Über 100 ms im Median hält es an und fragt den Nutzer.",
     "43: pr-369/agenten-zugriff-43 ca80138532, beim zweiten Review (M2-50, M2-51 behoben; M2-52, M2-53 offen im Ticket).",
     "50: wf_cea64881-c5e, letzte Runde an der Regel; danach 43 ca80138532 mischen, pushen, an das zweite Review.",
-    "REL-126 bis 133: pr-357/befunde-rel-126-133 3aa0e57f2, nach dem Übertrag mergen. Offen: app-rahmen/146 und 144 an main nachstellen, erst wenn die Messung zu 22 fertig ist.",
+    "REL-126 bis 133: pr-357/befunde-rel-126-133 3dd4ac269, nach dem Übertrag mergen. Offen: app-rahmen/146 und 144 an main nachstellen, erst wenn die Messung zu 22 fertig ist.",
     "Für 35 aus 21: Vier Leser kennen nur paneKinds und müssen auch files lesen; steht im Ticketkommentar von 21.",
     "vue-tsc wird unter Last vom System beendet („Exit-Code keiner“): allein wiederholen, kein Typfehler."
   ]
