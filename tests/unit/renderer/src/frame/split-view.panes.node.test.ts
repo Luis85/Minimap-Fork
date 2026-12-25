@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { insertRoot, single, split, type Layout } from '@src/renderer/src/frame/layout'
-import { arrange, boxStyle, distribute, edgeAt, sideFor } from '@src/renderer/src/sessions/split-view'
+import { arrange, boxStyle, distribute, edgeAt, sideFor } from '@src/renderer/src/frame/split-view'
 
 const file = { kind: 'file', path: 'notiz.md' } as const
 /** Links `p1`, rechts oben `p2`, rechts unten `p3`: drei Felder in zwei Richtungen. */

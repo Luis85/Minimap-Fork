@@ -17,7 +17,6 @@ src/renderer/src/components/frame/RightSidebarEmpty.vue → src/renderer/src/ter
 src/renderer/src/components/frame/SidebarWorkspaceList.vue → src/renderer/src/stores/shells.ts
 src/renderer/src/components/frame/SidebarWorkspaceList.vue → src/renderer/src/terminal/shell-facts.ts
 src/renderer/src/components/frame/StartingSessionPane.vue → src/renderer/src/components/terminal/PaneTerminal.vue
-src/renderer/src/components/frame/TitleBarShell.vue → src/renderer/src/terminal/alt-alone.ts
 src/renderer/src/components/search/FileSearch.vue → src/renderer/src/terminal/mention.ts
 src/renderer/src/composables/use-environment-followers.ts → src/renderer/src/stores/shells.ts
 src/renderer/src/composables/use-environment-lifecycle.ts → src/renderer/src/stores/shells.ts

@@ -396,7 +396,7 @@ Unter `components/` liegt kein TypeScript, nur `.vue` und ihr CSS. `assets/` (Sc
 | `agent-access` | der Zugriff der Agenten-API im Fenster (agenten-zugriff/17): Karte der Anfrage im Stapel unten rechts, Wort in der Statusleiste mit Liste und „Beenden“, Abschnitt *Zugriff* der Gruppe „MCP-Server“ (`components/agent-access/`), Wort, Ordnung und Stufen als reines Modul `agent-access/access-view.ts`, Store `stores/agent-access.ts` über `agent-access.*`; im Hauptprozess Register `src/main/agent-api/access-register.ts`, Sicht des Fensters `access-window.ts`, Zusammenbau `src/main/app/access-parts.ts` |
 | `frame` | der Rahmen des Fensters: was Fenster und Hauptbereich zeigen, Verlauf mit Zurück und Vor, „Gehe zu“, Titelzeile, Seitenleiste, Teiler, Hinweise des Hauptprozesses ans Fenster |
 
-Drei Ordner reiner Module haben keine Komponenten, weil alle Bereiche sie benutzen: `errors/` (Fehler lesbar machen und ins Protokoll melden), `menus/` (Einträge und Tastatur der Menüs und der Listen mit einem Tabstopp, Kürzel je System), `util/` (kleine Helfer ohne Bereich: Formate in der Sprache der App, „nur die letzte Antwort zählt“, Messung). Ein neuer Helfer kommt nur nach `util/`, wenn er zu keinem Bereich gehört.
+Drei Ordner reiner Module haben keine Komponenten, weil alle Bereiche sie benutzen: `errors/` (Fehler lesbar machen und ins Protokoll melden), `menus/` (Einträge und Tastatur der Menüs und der Listen mit einem Tabstopp, Kürzel je System), `util/` (kleine Helfer ohne Bereich: Formate in der Sprache der App, „nur die letzte Antwort zählt“, unscharfe Suche in Pfaden, Messung). Ein neuer Helfer kommt nur nach `util/`, wenn er zu keinem Bereich gehört.
 
 Zwei Ordner für Komponenten haben keine reinen Module; für sie gilt Frage 2 nicht:
 

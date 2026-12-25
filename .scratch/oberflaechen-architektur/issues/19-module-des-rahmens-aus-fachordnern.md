@@ -28,3 +28,11 @@ Nicht hier: `explorer/file-drag.ts` (5 Importe aus Ablagezonen) zieht mit dem be
 ## Comments
 
 - 2026-12-24, geschnitten mit `slice-tickets` aus dem Plan „App-Rahmen als reine Hülle“.
+- 2026-12-25, gebaut (Branch `pr-357/oberflaechen-architektur-19`), nur Umzüge und Importpfade, kein Verhalten geändert.
+  - **In den Rahmen:** `sessions/split-view.ts` und `terminal/alt-alone.ts` liegen unter `src/renderer/src/frame/`, ihre Tests gespiegelt unter `tests/unit/renderer/src/frame/`. `split-view.ts` importiert nur `frame/layout.ts` und den Typ `PaneId` aus `src/shared/pane.ts` (steht in `neutralShared`), `alt-alone.ts` importiert nichts; also kein neuer Import in einen Bereich. Genutzt werden beide nur vom Rahmen: `split-view` von 5 Dateien der „Einteilung“ und vom Store `view-panes` (Klasse Rahmen), `alt-alone` von `TitleBarShell.vue`.
+  - **Nach gemeinsam:** `explorer/fuzzy.ts` liegt in `src/renderer/src/util/`. `docs/architecture.md` sieht den Ordner für Helfer ohne Bereich vor, `.fallowrc.frame.jsonc` führt ihn als neutral. Nicht `src/shared/util`, weil nur der Renderer das Modul nutzt, und nicht `search/`, weil die Vorschau sonst die Suche importieren müsste. Das Modul selbst importiert nichts.
+  - **Zählung von `fuzzy`:** 9 Importeure unter `src`, davon 8 in der Suche (2 in `components/search`, 6 in `search`) und 1 in der Vorschau (`preview/document-search.ts`); der Explorer importiert es nicht. Das Ticket nennt 7 von 9.
+  - **Importe der alten Pfade** unter `src` und `tests`: 0.
+  - **Ausgangslisten:** 368 → 359 Zeilen, nur Streichungen: `sessions.txt` 6, `explorer.txt` 2, `terminal.txt` 1.
+  - **`expect(`-Zeilen:** gegenüber dem Ausgangsstand `18e676a9f` keine entfernt oder geändert. Zwei Zeilen in `fuzzy.node.test.ts` nennen weiter `explorer/fuzzy.ts`; der Pfad ist dort nur ein Suchtext.
+  - **Geprüft:** `vitest run` auf `tests/lint/rahmen-liste.test.ts` und die 8 geänderten Testdateien (150 Tests grün), `vue-tsc --noEmit -p tsconfig.web.json` ohne Fehler, `fallow architecture --cycles` ohne Befund, ESLint, oxlint und oxfmt auf den geänderten Dateien. Nicht gelaufen: `quality:static`, E2E und CI.
