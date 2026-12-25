@@ -37,6 +37,6 @@ Eine fremde Datei darf den Hauptprozess nicht anhalten, auch nicht beim Schreibe
 
 ## Comments
 
-25.12.2026 · Aus dem Review des Umbaus der Zielarchitektur, dort Befund KIT-23 (P1). Der Fehler steckt schon in `main` (nachgestellt auf `b26e44f0d`) und bekommt nach Entscheidung E279 ein eigenes Ticket. Die Behebung läuft im Umbau (PR #369) bereits unter dieser Kennung; vor eigener Arbeit dort nachsehen, damit sie nicht doppelt entsteht. Die Freigabe des Tickets bleibt beim Nutzer.
+25.12.2026 · Aus dem Review des Umbaus der Zielarchitektur, dort Befund KIT-23 (P1). Der Fehler steckt schon in `main` (nachgestellt auf `b26e44f0d`) und bekommt nach Entscheidung E279 ein eigenes Ticket. Im Umbau (PR #369) ist die Behebung unter dieser Kennung vorgesehen und stand am 25.12.2026 dort noch auf „offen“; vor eigener Arbeit dort nachsehen, damit sie nicht doppelt entsteht. Die Freigabe des Tickets bleibt beim Nutzer.
 
 25.12.2026 · Selbst nachgemessen über den echten Dateiadapter: 31.209 Zeichen, 3,8 s Stillstand, `ok`, danach 21.003.215 Bytes und `too-large`. Mit 56.208 Zeichen 7,3 s, mit 750 Ebenen 16,6 s. Der Befund sah am Ende `invalid-fields`; mit Kommentarzeilen wird die Datei geschrieben. Gleiche Ursache: [reliability/17](../../reliability/issues/17-design-und-environment-schreiben-haelt-minimap-an.md) und [agent-inbox/66](../../agent-inbox/issues/66-unterhaltung-umbenennen-haelt-minimap-an.md).

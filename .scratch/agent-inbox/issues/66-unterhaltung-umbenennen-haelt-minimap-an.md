@@ -37,6 +37,6 @@ Eine fremde Datei darf den Hauptprozess nicht anhalten, auch nicht beim Schreibe
 
 ## Comments
 
-25.12.2026 · Aus dem Review des Umbaus der Zielarchitektur, dort Befund KIT-24 (P1). Der Fehler steckt schon in `main` (nachgestellt auf `b26e44f0d`) und bekommt nach Entscheidung E279 ein eigenes Ticket. Die Behebung läuft im Umbau (PR #369) bereits unter dieser Kennung; vor eigener Arbeit dort nachsehen, damit sie nicht doppelt entsteht. Die Freigabe des Tickets bleibt beim Nutzer.
+25.12.2026 · Aus dem Review des Umbaus der Zielarchitektur, dort Befund KIT-24 (P1). Der Fehler steckt schon in `main` (nachgestellt auf `b26e44f0d`) und bekommt nach Entscheidung E279 ein eigenes Ticket. Im Umbau (PR #369) ist die Behebung unter dieser Kennung vorgesehen und stand am 25.12.2026 dort noch auf „offen“; vor eigener Arbeit dort nachsehen, damit sie nicht doppelt entsteht. Die Freigabe des Tickets bleibt beim Nutzer.
 
 25.12.2026 · Selbst nachgemessen mit nachgebautem Dateiport: 56.197 Zeichen, Lesen 0,04 s, Umbenennen 6,5 s, dann `too-large`, nichts geschrieben. Gleiche Ursache: [reliability/17](../../reliability/issues/17-design-und-environment-schreiben-haelt-minimap-an.md) und [design-studio/41](../../design-studio/issues/41-rueckmeldung-speichern-haelt-minimap-an.md).

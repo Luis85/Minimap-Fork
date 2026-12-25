@@ -38,6 +38,6 @@ Eine fremde Datei darf den Hauptprozess nicht anhalten, auch nicht beim Schreibe
 
 ## Comments
 
-25.12.2026 · Aus dem Review des Umbaus der Zielarchitektur, dort Befund KIT-15 (Rest, P1). Der Fehler steckt schon in `main` (nachgestellt auf `b26e44f0d`) und bekommt nach Entscheidung E279 ein eigenes Ticket. Die Behebung läuft im Umbau (PR #369) bereits unter dieser Kennung; vor eigener Arbeit dort nachsehen, damit sie nicht doppelt entsteht. Die Freigabe des Tickets bleibt beim Nutzer.
+25.12.2026 · Aus dem Review des Umbaus der Zielarchitektur, dort Befund KIT-15 (Rest, P1). Der Fehler steckt schon in `main` (nachgestellt auf `b26e44f0d`) und bekommt nach Entscheidung E279 ein eigenes Ticket. Im Umbau (PR #369) ist die Behebung unter dieser Kennung vorgesehen und stand am 25.12.2026 dort noch auf „offen“; vor eigener Arbeit dort nachsehen, damit sie nicht doppelt entsteht. Die Freigabe des Tickets bleibt beim Nutzer.
 
 25.12.2026 · Selbst nachgemessen über den echten Dateiadapter: `ENVIRONMENT.md` mit 31.030 Zeichen, 3,5 s Stillstand, `ok`, danach 21.003.040 Bytes und `too-large`. Der Befund nennt, das Ergebnis werde verworfen; auf `main` wird es geschrieben. `renameDesignText`: 56.025 Zeichen und 500 Ebenen 6,8 s, 61.526 Zeichen und 750 Ebenen 15,6 s, Ausgabe 62 Mio. Zeichen. Gleiche Ursache in anderen Dateien: [design-studio/41](../../design-studio/issues/41-rueckmeldung-speichern-haelt-minimap-an.md) und [agent-inbox/66](../../agent-inbox/issues/66-unterhaltung-umbenennen-haelt-minimap-an.md); eine gemeinsame Behebung bietet sich an.

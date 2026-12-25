@@ -37,6 +37,6 @@ Was der Nutzer antwortet, geht nie still verloren. Ein neues Quiz mit einer Kenn
 
 ## Comments
 
-25.12.2026 · Aus dem Review des Umbaus der Zielarchitektur, dort Befund QUIZ-1 (P1). Der Fehler steckt schon in `main` (nachgestellt auf `b26e44f0d`) und bekommt nach Entscheidung E279 ein eigenes Ticket. Die Behebung läuft im Umbau (PR #369) bereits unter dieser Kennung; vor eigener Arbeit dort nachsehen, damit sie nicht doppelt entsteht. Die Freigabe des Tickets bleibt beim Nutzer.
+25.12.2026 · Aus dem Review des Umbaus der Zielarchitektur, dort Befund QUIZ-1 (P1). Der Fehler steckt schon in `main` (nachgestellt auf `b26e44f0d`) und bekommt nach Entscheidung E279 ein eigenes Ticket. Im Umbau (PR #369) ist die Behebung unter dieser Kennung vorgesehen und stand am 25.12.2026 dort noch auf „offen“; vor eigener Arbeit dort nachsehen, damit sie nicht doppelt entsteht. Die Freigabe des Tickets bleibt beim Nutzer.
 
 25.12.2026 · Selbst nachgestellt mit `quizActionSchema`, `applyQuizAction` und `quizAttemptSchema`: Aus `{constructor: "x", b: "y"}` wird `{b: "y"}`, die Aufgabe gilt als falsch. Eine Wahr-Falsch-Aufgabe namens `constructor` verliert ihre Antwort beim Lesen des gespeicherten Versuchs. `toString` geht nicht verloren.

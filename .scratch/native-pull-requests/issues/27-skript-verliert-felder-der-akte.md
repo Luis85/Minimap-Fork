@@ -37,6 +37,6 @@ Ein Schritt ändert nur die Felder, die er setzt oder neu berechnet. Alles ander
 
 ## Comments
 
-25.12.2026 · Aus dem Review des Umbaus der Zielarchitektur, dort Befund AKTE-1 (P0). Der Fehler steckt schon in `main` (nachgestellt auf `b26e44f0d`) und bekommt nach Entscheidung E279 ein eigenes Ticket. Die Behebung läuft im Umbau (PR #369) bereits unter dieser Kennung; vor eigener Arbeit dort nachsehen, damit sie nicht doppelt entsteht. Die Freigabe des Tickets bleibt beim Nutzer.
+25.12.2026 · Aus dem Review des Umbaus der Zielarchitektur, dort Befund AKTE-1 (P0). Der Fehler steckt schon in `main` (nachgestellt auf `b26e44f0d`) und bekommt nach Entscheidung E279 ein eigenes Ticket. Im Umbau (PR #369) ist die Behebung unter dieser Kennung vorgesehen und stand am 25.12.2026 dort noch auf „offen“; vor eigener Arbeit dort nachsehen, damit sie nicht doppelt entsteht. Die Freigabe des Tickets bleibt beim Nutzer.
 
 25.12.2026 · Selbst nachgestellt: Nach `--set` und nach `--sync` steht weder `local_merged_at` noch `eigen` in der Datei.
