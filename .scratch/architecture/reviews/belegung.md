@@ -22,13 +22,13 @@ Stand: 25. Dezember 2026, 12:30 UTC, `pr-369/stand` auf `cb70ecfb9`, `pr-357/sta
 | REL-3 (P0) | `src/shared/agent-provider.ts`, `src/main/agents/thought.ts` (Eingabe des Turns), `src/main/adapters/studio-tool/host.ts` | Umbau | `pr-369/rel-3` | erledigt, gemergt `56e81c72e`, nachgeprüft |
 | REL-4 | `InboxConversation.vue`, `InboxComposer.vue` | Umbau | `pr-369/rel-4` | erledigt, gemergt `94a3b0b9e`, nachgeprüft |
 | AGENT-6 (P1 wegen E250) | siehe `agent-im-composer.md` | Improvement | `pr-369/befunde-agent-fenster` | nachgeprüft auf `a8a26082f`, Merge erst mit dem Urteil zu AGENT-1 |
-| REL-9 und REL-53, REL-10 (auch REL-24, 45, 54), REL-48 | Abgleich mit `main`, Typenpaket, Fassung 1.3 | Umbau | Abgleich mit `main` | #333 und #378 erledigt, `a3f19d531` nachgeprüft (`abgleich-main-333.md`); #351 folgt |
+| REL-9 und REL-53, REL-10 (auch REL-24, 45, 54), REL-48 | Abgleich mit `main`, Typenpaket, Fassung 1.3 | Umbau | Abgleich mit `main` | #333 und #378 erledigt, `a3f19d531` nachgeprüft (`abgleich-main-333.md`); #351 liegt als `pr-369/main-351` vor (`0479da580`), Prüfung erst auf dem endgültigen Commit |
 | REL-26, REL-46 | Belege aus der CI: Lauf mit `::1`, Lauf `kern` samt Dauer | Umbau | Prüfstand #2 | erledigt: Lauf 51788858817 auf `f093c737e`; `loopback.platform.test.ts` 7 von 7, keiner übersprungen (die drei Fälle mit `::1` überspringen sich ohne IPv6 sichtbar); `kern` bereit nach 638 ms, Lauf 5666 ms |
 | REL-14 | `specs/baubericht.md` | Umbau | nicht gemeldet | offen |
 | TUEREN-1 (Rest von REL-29), dazu TUEREN-2 (P2) | `RemoteControl.vue`, `src/main/remote-control/shares.ts`, `identity.ts` | Rahmen | `pr-369/paket-rel-tueren` | geliefert `10bc73259`, in Nachprüfung |
 | AZ31-1, 2 (P1), 3 bis 10 (P2) | ADR 0059, `docs/architecture.md`, Glossar, siehe `adr-kern-ohne-fenster.md` | Bau Umbau | `pr-369/agenten-zugriff-31` | 1 bis 9 erledigt: `a8a555d4e` gemergt, AZ31-6 mit `960edace9` nachgeprüft, darf gemergt werden; AZ31-10 wartet auf #351 |
 | STATIK-N1 (P0) | `.claude/skills/claim-pr/pr-record.mjs`, siehe `statik-und-factory.md` | Bau Umbau | `pr-369/geteilte-domaene-12` | geliefert `153188782`, in Nachprüfung |
-| FACTORY-15 (P1), 4 bis 8, 12, 14 und 16 bis 20 (P2) | `.claude/skills/factory/`, siehe `statik-und-factory.md` | Art-Director | `pr-369/factory-skill`, `pr-369/leitstand` | offen, hält den Umbau: der Skill kommt mit #369 (Nutzer, 13:15 UTC). FACTORY-1 bis 3, 9 bis 11 und 13 weg auf `0f502fcca` |
+| FACTORY-15 (P1), 4 bis 8, 12, 14 und 16 bis 20 (P2) | `.claude/skills/factory/`, siehe `statik-und-factory.md` | Art-Director | `pr-369/leitstand` (Generator ersetzt die alten Dateien; `pr-369/factory-skill` geht nicht einzeln in stand) | offen, hält den Umbau: der Skill kommt mit #369 (Nutzer, 13:15 UTC). FACTORY-1 bis 3, 9 bis 11 und 13 weg auf `0f502fcca` |
 | STATIK-1, Rest | `src/shared/agents/thought.ts`, `src/shared/agents/world.ts`, Exporte der Agenten-Dateien, `parseRecord` | Umbau (von Improvement übernommen) | `pr-369/befunde-agent-pause`, eigener Commit; `collect` erst nach REL-3 | erledigt, gemergt `e1c750d84`, `f093c737e`; neu ist STATIK-N1 |
 
 ## Offen: halten den App-Rahmen (P1)
