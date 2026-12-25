@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-25T15:24:51Z",
+  "updated": "2026-12-25T15:43:13Z",
   "state": "arbeitet",
-  "doing": "Ein Kern je Profil, der laufende Arbeit schützt; daneben Tickets ohne Fenster anlegen und verschieben, und die Werkzeuge für MCP",
+  "doing": "Ein Kern je Profil, der laufende Arbeit schützt; Tickets ohne Fenster und die Werkzeuge für MCP sind gebaut und werden geprüft",
   "session": "https://claude.ai/code/session_012v81oXW2WqCSNvmYufhLda",
   "progress": {
     "M1": {
@@ -9,7 +9,7 @@
       "proven": 0
     },
     "M2": {
-      "built": 6,
+      "built": 8,
       "proven": 0
     },
     "M3": {
@@ -50,7 +50,9 @@
         {
           "id": "agenten-zugriff/34",
           "file": ".scratch/agenten-zugriff/issues/34-core-status-ohne-fenster.md",
-          "merges": []
+          "merges": [
+            "5fe91f06b"
+          ]
         }
       ]
     },
@@ -62,12 +64,17 @@
         {
           "id": "agenten-zugriff/38",
           "file": ".scratch/agenten-zugriff/issues/38-stroeme-als-operationsart-im-katalog.md",
-          "merges": []
+          "merges": [
+            "90ab1a4ac",
+            "6195ca05c"
+          ]
         },
         {
           "id": "agenten-zugriff/40",
           "file": ".scratch/agenten-zugriff/issues/40-merkmale-am-katalogeintrag-nur-der-mensch-mcp-werkzeug-stabi.md",
-          "merges": []
+          "merges": [
+            "66414a309"
+          ]
         },
         {
           "id": "agenten-zugriff/39",
@@ -408,13 +415,13 @@
     }
   ],
   "handover": [
-    "39 ist mit KATALOG-1 bis 3 geliefert (aa1d7b9ca), Urteil des Reviews steht aus; nach dem Ja an den Merge-Koordinator.",
-    "Danach: Bericht zu 33 abwarten, STATUS-4 und SERVE-7 darin beheben, 34 (8bde9de70) und 38 (efdd9631b) hineinmergen, liefern.",
-    "35 beginnt nach 33 von pr-369/stand-m2 aus; E270 gilt für token grant.",
-    "Laufende Workflows: 33 wf_2ad79190-8b7, 41 wf_99e6d6f6-946, workflow-board/67 zweiter Teil wf_39920d5e-c3b.",
-    "Ungepusht: workflow-board-67 5afe8ef34 (erster Teil); agenten-zugriff-33 nur lokal.",
-    "gate.ts: 39 geht vor, die Rahmen-Sitzung löst den Konflikt in 43 (Merkmal asksForAccess).",
-    "Neue Schreiber zweigen von pr-369/stand-m2 ab; kein neues Paket, solange eines mit „hält“ wartet.",
+    "39 frei (aa1d7b9ca), Merge beim Koordinator. 41 geliefert (4f770aacc), Urteil steht aus.",
+    "workflow-board/67 gebaut (lokal 26e0fadf6), Prüfung läuft, danach pushen und dem Review melden.",
+    "Danach: Bericht zu 33 abwarten, STATUS-4 und SERVE-7 darin beheben, stand-m2 hineinmergen, liefern.",
+    "35 beginnt nach 33 von pr-369/stand-m2 aus; E270 gilt für token grant. 45 wartet auf 43 und 67.",
+    "Laufender Workflow: 33 wf_2ad79190-8b7.",
+    "Ungepusht: workflow-board-67 26e0fadf6; agenten-zugriff-33 nur lokal.",
+    "67: Ein Ticket mit wontfix öffnet kein Agent wieder (pakete-m2, Zeile zu 72).",
     "Gesperrt bis die Tickets ergänzt sind: whiteboards/12, 13, app-whiteboards/08, 09, erweiterungen/57, dateien/93, 94, 96, 97.",
     "Nach workflow-board/68 das Ergebnis melden, bevor M3 beginnt."
   ]
