@@ -177,6 +177,19 @@ describe('PR-Aktionen an der Projektgrenze', () => {
       expect(await service.setFastlane(root, { ...target, number: 7 })).toEqual({ value: null })
     }
   )
+  it('setzt Fastlane über die Nummer, ohne die Datensätze aller Worktrees zu lesen (workflows/90)', async () => {
+    const { pr, service, change, remote, git } = setup({ github })
+    const read = { ...github, labels: ['ui'] }
+    remote.sync = async () => ({
+      value: { login: 'ann', items: [{ ...pr, github: read, id: 'foreign', local: false }] }
+    })
+    await change({ kind: 'sync' })
+    const listed = vi.spyOn(git.workflow, 'listWorktrees')
+    const target = { repository: 'User/repo', number: 42, on: true }
+    expect(await service.setFastlane(root, target)).toEqual({ value: null })
+    expect(listed).not.toHaveBeenCalled()
+    expect(value(await service.list(root)).items[0]?.github?.labels).toEqual(['ui', 'fastlane'])
+  })
   it('verbindet und trennt GitHub unter Beibehaltung der lokalen ID und der Favoriten', async () => {
     const { perform, change, remote } = setup()
     const synced = value(await change({ kind: 'sync' }))

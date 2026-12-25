@@ -15,13 +15,13 @@ Plan: [Autopiloten](../specs/autopiloten.md)
 
 ## Abnahmekriterien
 
-- [ ] In einem Testprojekt läuft die Kette von `ready-for-dev` bis `done` ohne Klick, nach dem Merge entsteht der Entwurf der Retro.
+- [ ] Die Kette von `ready-for-dev` bis `done` läuft im Test mit gestelltem GitHub ohne Klick, nach dem Merge entsteht der Entwurf der Retro. Jeder Teil lief einmal echt.
   - Prüfung: review · Lauf mit gestelltem GitHub, danach einmal echt · manual
 - [ ] Ein Befund im Review führt zurück in den Entwurf mit Kommentar und „braucht dich“, ohne neuen Start.
   - Prüfung: standard · Unit-Test · manual
 - [ ] Der Pull Request der Retro löst keine weitere Retro aus.
   - Prüfung: standard · Unit-Test · manual
-- [ ] Kein Workflow mergt oder schließt Tickets.
+- [ ] Keine Vorlage enthält einen Schritt, der mergt oder Tickets schließt, und jeder Auftrag untersagt beides.
   - Prüfung: review · Unit-Test · manual
 
 ## Comments
@@ -33,3 +33,5 @@ Plan: [Autopiloten](../specs/autopiloten.md)
 24.12.2026 · Echter Lauf im Projekt an Pull Request 349: „Umsetzen“ startete durch `ready-for-dev` und endete durch geprüfte Bedingungen. „Review“ gab ihn einmal in den Entwurf zurück (Kommentar, „braucht dich“, kein neuer Start) und setzte beim nächsten Mal `done` auf dem geprüften Commit. Nach dem Merge startete „Retro“ von selbst und öffnete Pull Request 367 als Entwurf. Offen bleibt das erste Kriterium: Die Teile liefen einzeln, nicht in einem Zug. Vor dem letzten Review lag ein Worktree aus einem früheren Test im Weg, der Schritt wurde von Hand wiederholt.
 
 24.12.2026 · Dass die Retro keine weitere auslöst, belegt nur der Unit-Test: Im echten Lauf hörte „Retro“ allein auf den Branch von Pull Request 349.
+
+25.12.2026 · Zwei Kriterien sind mit dem Nutzer eingegrenzt. Die Kette in einem Zug mit echten Agenten ist nicht belegt: Claude Code ist auf diesem Rechner zurzeit nicht nutzbar, und der Lauf an Pull Request 349 brauchte einen Klick auf „Wiederholen“. Zum Merge gilt dieselbe Grenze wie in [74](74-unbeaufsichtigter-agentenschritt.md).

@@ -405,20 +405,23 @@ export function createPullRequests(parts: PrParts) {
     change: (root: AbsolutePath, revision: number, action: PrAction) =>
       using<PrSnapshot>(root, true, (w) => change(w, revision, action)),
     /**
-     * Fastlane über die Nummer, auch ohne Datensatz (workflows/90). Was GitHub angenommen hat, gilt; der gemerkte Stand folgt,
-     * wenn es ihn gibt, sonst beim nächsten Abgleich.
+     * Fastlane über die Nummer, auch ohne Datensatz (workflows/90). Sie eilt: Es zählt der gemerkte Stand von GitHub, die
+     * Datensätze aller Worktrees liest sie nicht. Einen dort unbekannten Pull Request bringt der nächste Abgleich.
      */
-    async setFastlane(root: AbsolutePath, target: FastlaneTarget): Promise<PrResult<null>> {
-      const known = await using(root, false, async (w) => ({ value: refusalAt(w.view.items, target) }))
-      const refused =
-        ('value' in known && known.value) || (await labelFastlane({ files, remote }, root, target, target.on))
-      if (refused) return { reason: refused }
-      await using(root, true, async (w) => {
-        if (relabelled(w.state, w.view.items, target)) saveState(prProfile, w.project, w.state)
+    setFastlane: (root: AbsolutePath, target: FastlaneTarget) =>
+      guarded<null>(async () => {
+        const bound = await workContexts.projectId(root)
+        const project = 'value' in bound ? bound.value : undefined
+        const known = project && loadState(prProfile, project)
+        const refused =
+          (known && refusalAt(known.remote, target)) ||
+          (await labelFastlane({ files, remote }, root, target, target.on))
+        if (refused) return { reason: refused }
+        // Eine laufende Änderung behält ihren Stand, sonst ginge sie verloren.
+        const state = project && !busy.has(project) && loadState(prProfile, project)
+        if (state && relabelled(state, target)) saveState(prProfile, project, state)
         return { value: null }
-      })
-      return { value: null }
-    },
+      }),
     create: (root: AbsolutePath, input: PrCreate) => using<PullRequest>(root, true, (w) => create(w, input))
   }
 }

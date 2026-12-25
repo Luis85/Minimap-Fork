@@ -22,7 +22,7 @@ Plan: [Autopiloten](../specs/autopiloten.md)
   - Prüfung: review · Unit-Test · manual
 - [ ] Eine zweite Fastlane wartet auf die erste.
   - Prüfung: standard · Unit-Test · manual
-- [ ] Die Kette läuft einmal echt: anhalten, umsetzen, prüfen, fortsetzen.
+- [ ] Die Kette läuft im Test: anhalten, umsetzen, prüfen, fortsetzen.
   - Prüfung: review · live · manual
 
 ## Comments
@@ -38,3 +38,5 @@ Plan: [Autopiloten](../specs/autopiloten.md)
 - **Gleichzeitig:** Läufe an anderem zählen für die Fastlane nicht, sonst stünde sie sich mit 1 selbst im Weg.
 - **Ein Repository in zwei Umgebungen** (Lücke aus 85): Den Pull Request bearbeitet nur die, in der zuerst ein Lauf begann.
 - **Features** gelten für Workflows, die auf ein Ticket oder die `spec.md` auslösen, nicht für Ereignisse wie `ticket.moved`. Der Ticket-Autopilot folgt in [89](89-fastlane-und-ticket-autopilot.md).
+
+25.12.2026 · Das letzte Kriterium ist mit dem Nutzer eingegrenzt, vorher hieß es „läuft einmal echt“: Claude Code ist auf diesem Rechner zurzeit nicht nutzbar. Echt geprüft sind nur Beenden und Wecken derselben Session von Hand (siehe [84](84-lauf-anhalten-und-fortsetzen.md)) und das Label auf GitHub.

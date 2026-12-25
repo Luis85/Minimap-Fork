@@ -65,8 +65,8 @@ export async function setFastlane(
 }
 
 /** Derselbe Stand in den Daten der App; falsch, wenn sie den Pull Request nicht kennt. */
-export function relabelled(state: ProjectState, items: readonly PullRequest[], target: FastlaneTarget): boolean {
-  const pr = linked(items, target)
+export function relabelled(state: ProjectState, target: FastlaneTarget): boolean {
+  const pr = linked(state.remote, target)
   if (!pr?.github) return false
   relabel(state, { ...pr, github: pr.github }, (labels) => withFastlane(labels, target.on))
   return true
