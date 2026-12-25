@@ -26,7 +26,7 @@ import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { ToolRegistry, ToolResult, TurnToolSource } from '../../ports/local-tools'
 import type { OllamaApi, OllamaCapability, OllamaMessage } from '../../ports/ollama-api'
 import { readableText, readDecision } from '../decision-text'
-import { failure, refusal, turnEvents, type TurnEvents } from '../turn-events'
+import { failure, turnEvents, type TurnEvents } from '../turn-events'
 import type { ContextStore, OllamaContext } from './context-store'
 import { chatModel } from './models'
 import { systemPrompt } from './prompt'
@@ -353,7 +353,7 @@ export function ollamaTurns(deps: OllamaTurnsDeps): AgentTurns {
       try {
         const prepared = await prepare(candidate, signal)
         if (signal.aborted || 'reason' in prepared) {
-          yield refusal('reason' in prepared ? prepared.reason : 'canceled', signal)
+          yield failure(!signal.aborted && 'reason' in prepared ? prepared.reason : 'canceled')
           return
         }
         const events = turnEvents()

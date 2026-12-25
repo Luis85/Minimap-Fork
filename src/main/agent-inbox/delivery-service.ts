@@ -265,20 +265,25 @@ export function createInboxDelivery(parts: DeliveryServiceParts) {
       if ('ok' in result && stopping.get(root) === 1) kept.release(root)
       return result
     } finally {
-      const left = (stopping.get(root) ?? 1) - 1
-      if (left) stopping.set(root, left)
-      else stopping.delete(root)
-      const now = (await environment.engine)?.snapshot() ?? emptyDeliverySnapshot
-      for (const observer of observers) observer.changed(root, now)
+      await ended(root, environment)
     }
+  }
+
+  /** Einer der Notstopps dieses Ordners ist zu Ende. */
+  async function ended(root: AbsolutePath, { engine }: EnvironmentDelivery): Promise<void> {
+    const left = (stopping.get(root) ?? 1) - 1
+    if (left) stopping.set(root, left)
+    else stopping.delete(root)
+    const now = (await engine)?.snapshot() ?? emptyDeliverySnapshot
+    for (const observer of observers) observer.changed(root, now)
   }
 
   async function emergency(): Promise<DeliveryCommandResult> {
     stops++
     const roots = [...environments]
-    const ended = stopAll(roots)
+    const known = stopAll(roots)
     const waiting = kept.holdWaiting(follows.contexts(), new Set(roots.map(([root]) => root)))
-    const results = await Promise.all(ended)
+    const results = await Promise.all(known)
     return (await waiting) && results.every((result) => 'ok' in result) ? { ok: true } : unavailable
   }
 
