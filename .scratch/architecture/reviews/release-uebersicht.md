@@ -25,7 +25,19 @@ Danach prüfen frische Prüfer den Unterschied zu `683a70344` und jedes betroffe
 
 ## Rahmen (#357), M1
 
-In Prüfung auf `f7e1724df`: Regeln und Listen (16 bis 20), Module (03, 04, 07), Dialoge (73 bis 75).
+Geprüfter Stand: `f7e1724df` (25. Dezember 2026). Prüfstand #3: `Entwurf grün`, Lauf 51783498278.
+
+| Paket | Produkt | UX | Architektur | Review | CI | Commit | Urteil |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| [`regeln`](release-rahmen-regeln.md): Regel und Listen (16 bis 20) | frei | frei | frei | hält: TICKET-3, TICKET-4 | grün | `f7e1724df` | **nicht frei** |
+| [`module`](release-rahmen-module.md): Module mit einer Aufgabe (03, 04, 07) | frei | frei | nicht frei | hält: TICKET-1, TICKET-2 | grün | `f7e1724df` | **nicht frei** |
+| [`dialoge`](release-rahmen-dialoge.md): Ansage, Ladezustand, Fokus (73 bis 75) | nicht frei | frei | nicht frei | kein P1 zu 73 und 75; 74 nicht beurteilt | grün | `f7e1724df` | **nicht frei** |
+
+Was bis zur Freigabe fehlt:
+
+- **NACHARBEIT-3:** Nach „Terminal schließen“ und „Abbrechen“ in einer Shell geht das Weitertippen verloren, auf `main` nicht. Alle Prüfer von `module` und `dialoge` haben das nachgestellt. UX und ein Produktprüfer nehmen es für einen Übertrag hin, die anderen nicht (A6: kein sichtbarer Unterschied). Es gilt das strengere Urteil; behoben mit `931bd6965`, das der nächste Commit enthalten muss.
+- **TICKET-1 bis 4** der Review-Sitzung.
+- **Abgleich mit `main` und dem Umbau** (REL-77, P1 des Abgleichs): konfliktfrei, bricht aber mit #351 die Typprüfung (`use-steered-views.ts` holt `terminalOf` aus `frame/main-view`) und bringt fünf statt zwei neue Importe des Rahmens.
 
 ## Übertrag ins Hauptprojekt
 
