@@ -94,6 +94,8 @@ export interface AgentOperation<
    * verlangt `--out <datei>|-`; eine Operation ohne Bild nimmt `--out` nicht an.
    */
   readonly image?: boolean
+  /** Eine gültige Eingabe, die die Hilfe der CLI als Aufruf zeigt; ohne sie steht dort nur die Form der Felder. */
+  readonly example?: v.InferInput<Input>
 }
 
 /**

@@ -41,13 +41,13 @@ Seit studio-ecs/35 entstehen Befehl und Werkzeug aus dem Katalog. Für denselben
 ```sh
 minimap ecs inspect --id studio:model --json
 minimap ecs edit --expected '<expected aus inspect>' --gap 32 --json
-minimap ecs simulate --top 95 --second null --keyed
+minimap ecs simulate --top 95 --second null --keyed=true
 minimap ecs explain '{"top":95,"second":64,"keyed":true}'
 ```
 
 Statt der Flags nimmt jeder Befehl die ganze Eingabe als ein JSON-Objekt nach dem Verb. Es ist nur eine andere Schreibweise: dieselben Felder, dieselbe Wirkung, dieselben Rechte und Exitcodes. Flags für Felder und JSON zugleich sind `invalid-input`. Bei nur einem Treffer ist `second` ausdrücklich `null`. Keine Geheimnisse in Kommandozeilen übergeben.
 
-Mit `--json` steht die Hülle `{ apiVersion, ok, result | reason }` auf stdout, auch bei einem Grund. Der Exitcode folgt der Klasse des Grundes: Eingabe 2, Zugriff 3, App 5, Konflikt 6, sonst 1. Ohne `--json` steht der Wert auf stdout, ein Grund als Wort auf stderr. Fehlt der Zugriff, kommt sofort `access-pending`; das Programm wartet auf kein Fenster.
+Mit `--json` steht die Hülle `{ apiVersion, ok, result | reason }` auf stdout, auch bei einem Grund. Der Exitcode folgt der Klasse des Grundes: Eingabe 2, Zugriff 3, App 5, Konflikt 6, sonst 1. Ohne `--json` steht der Wert auf stdout, ein Grund als Wort auf stderr; bei `invalid-input` dahinter die Felder, die nicht passen. Form, Grenzen und ein Beispiel je Befehl zeigt `minimap ecs <verb> --help`. Fehlt der Zugriff, kommt sofort `access-pending`; das Programm wartet auf kein Fenster.
 
 Jeder Aufruf braucht die laufende App und ein Token: ohne App `app-not-running` (Exitcode 5), ohne Token `no-caller` (Exitcode 3). In Terminals und Sessions von Minimap ist das Token gesetzt, andere Clients bekommen eines vom Nutzer. Das Programm der App mit `ecs` als erstem Argument ist derselbe Befehl und fragt ebenfalls die laufende App. Was sich gegenüber der früheren Form ohne App geändert hat, steht unter [Was nicht still brechen darf](../breaking-changes.md#liste-der-brüche).
 

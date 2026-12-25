@@ -5,6 +5,8 @@ export const agentCli: Messages['agentCli'] = {
   commands: 'Commands',
   options: 'Options',
   none: 'none',
+  input: 'Input',
+  example: 'Example',
   fixed: {
     body: 'Whole input as one JSON object instead of the flags',
     json: 'Answer as one line of JSON',
