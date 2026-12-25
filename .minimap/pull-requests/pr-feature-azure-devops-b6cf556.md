@@ -13,7 +13,7 @@ branch: "feature/azure-devops"
 base: "main"
 worktree: ".claude/worktrees/feature-azure-devops"
 created_at: "2026-12-23T08:29:36.605Z"
-updated_at: "2026-12-24T18:28:52.613Z"
+updated_at: "2026-12-25T05:11:41.031Z"
 github:
   number: 336
   url: "https://github.com/MichaelKayos/Minimap/pull/336"
@@ -27,34 +27,34 @@ github:
     - "claimed"
     - "stage:in-development"
   milestone: null
-  head_sha: "da3b1a08d5ea508e170d2366f628b227a45d52ee"
+  head_sha: "ffdea27f8967796ec10676eb717c4262b3cea0bd"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
   mergeable: "mergeable"
-  merge_state: "unstable"
+  merge_state: "clean"
   auto_merge: false
   review_decision: null
   review_requests: []
   reviews: []
   checks:
-    passing: 0
+    passing: 10
     failing: 0
-    pending: 2
-    skipped: 9
+    pending: 0
+    skipped: 20
     failing_names: []
-  additions: 17306
-  deletions: 607
-  changed_files: 334
+  additions: 21337
+  deletions: 728
+  changed_files: 383
   commits: 100
   comments: 0
   closing_issues: []
   created_at: "2026-12-23T08:30:14Z"
-  updated_at: "2026-12-24T18:28:49Z"
+  updated_at: "2026-12-25T05:11:39Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-24T18:28:52.613Z"
+  synced_at: "2026-12-25T05:11:41.031Z"
 ---
 
 # Azure DevOps: Backlog lesen, Pull Requests wie bei GitHub
@@ -63,7 +63,7 @@ github:
 
 ## Worum es geht
 
-Minimap bindet ein Azure-DevOps-Projekt über die az CLI an, als eigene, abschaltbare Kern-Erweiterung. Work Items des Backlogs liest es als Markdown in einen eigenen Ordner. Pull Requests samt CI stehen in der bestehenden PR-Ansicht neben denen von GitHub, mit denselben Reitern und der Plattform als Wort. Gebaut ist das Lesen (Tickets 02 bis 07, 09, 12). Koppeln, Kommentieren, Veröffentlichen und Mergen bei Azure DevOps fehlen noch, und am echten Dienst ist nichts geprüft.
+Minimap bindet ein Azure-DevOps-Projekt über die az CLI an, als eigene, abschaltbare Kern-Erweiterung. Work Items des Backlogs liest es als Markdown in einen eigenen Ordner. Pull Requests samt CI stehen in der bestehenden PR-Ansicht neben denen von GitHub, mit denselben Reitern und der Plattform als Wort. Koppeln, Kommentieren, Veröffentlichen als Entwurf und Mergen gehen dort mit denselben Rückfragen und Sperren wie bei GitHub. An einem privaten Testprojekt ist das unter Windows mit echtem az geprüft, bis auf den `git push`.
 
 ## Tickets
 
@@ -76,13 +76,15 @@ Minimap bindet ein Azure-DevOps-Projekt über die az CLI an, als eigene, abschal
 - `.scratch/azure-devops/issues/12-pr-abgleich-ohne-sperre.md` gebaut, zur Abnahme
 - `.scratch/azure-devops/issues/06-pull-requests.md` gebaut, zur Abnahme
 - `.scratch/azure-devops/issues/07-checks.md` gebaut, zur Abnahme
-- `.scratch/azure-devops/issues/10-koppeln-und-kommentieren.md` offen, noch nicht freigegeben
-- `.scratch/azure-devops/issues/11-veroeffentlichen-und-mergen.md` offen, noch nicht freigegeben
-- `.scratch/azure-devops/issues/08-echtes-projekt.md` offen, braucht ein Testprojekt
+- `.scratch/azure-devops/issues/10-koppeln-und-kommentieren.md` gebaut, offen: ein Kriterium zu älteren Fassungen, siehe unten
+- `.scratch/azure-devops/issues/11-veroeffentlichen-und-mergen.md` gebaut, zur Abnahme
+- `.scratch/azure-devops/issues/08-echtes-projekt.md` offen, Testprojekt vorhanden
+- `.scratch/azure-devops/issues/13-datensatz-nach-abgleich.md` neu, noch nicht eingeordnet
 
 ## Änderungen
 
 - Kern-Erweiterung „Azure DevOps“ (`src/*/azure-devops/`, Adapter `src/main/adapters/azure-cli/`, Port `src/main/ports/azure-devops.ts`, nur lesend): Verbinden, Backlog, Pull Requests, Checks.
+- Geschrieben wird bei Azure DevOps nur an Pull Requests, über einen eigenen Port mit fester Liste (`src/main/ports/azure-pull-request-writes.ts`). Der Merge umgeht keine Policy, löscht keinen Branch und ändert kein Work Item.
 - PR-Dienst und Oberfläche kennen eine Plattform statt GitHub: `platform` im Vertrag (`src/shared/pr-platform.ts`), Port `PullRequestPlatform`, Fähigkeit `pull-request-source`. Gespeicherte GitHub-Daten bleiben lesbar.
 - Abgleich und Details sperren nichts mehr und lassen sich abbrechen, auch bei GitHub.
 - Checks beider Plattformen in einer Form (`src/shared/pr-checks.ts`); eine unvollständige Antwort gilt nie als bestanden.
@@ -91,12 +93,12 @@ Minimap bindet ein Azure-DevOps-Projekt über die az CLI an, als eigene, abschal
 
 ## Prüfung
 
-Stand 04f8ba59d, danach nur eine Testkorrektur und die Tickets:
+Stand ffdea27f8, danach nur Tickets und PR-Datensatz:
 
-- [ ] `npm run check:fast`: auf ausgelastetem Rechner 15 Dateien gescheitert, alle in Wiederholungen bestanden, drei davon erst mit längerer Frist
-- [ ] `node tests/e2e/run.mjs --affected`: lokal unter Windows 241 bestanden, 10 gescheitert; in Wiederholungen bleiben fünf, die die Zwischenablage brauchen (Rechner gesperrt). Ein weiterer war ein Wettlauf im Test und ist behoben. In der CI bestand die Fake-Stufe ganz unter Linux, Windows und macOS (Lauf 51632558750); der Rauchtest im Browser ist dort rot, wie auf `main`
+- [x] `npm run check:fast -- df9bb050a` (14.001 Tests, Änderungen seit dem letzten Merge von `main`), `npm run check:push`, Build und Budget
 - [x] `npm run quality:change`
-- [ ] `CI grün` auf dem letzten Commit (als Entwurf läuft nur `Entwurf grün`: bestanden)
+- [x] `Entwurf grün` in der CI (Lauf 51728140390), E2E unter Linux: 255 Fälle bestanden
+- [ ] `CI grün` auf dem letzten Commit; läuft erst, wenn der PR kein Entwurf mehr ist
 - [ ] Regeln aus `DEFINITION_OF_DONE.md` erfüllt oder unten begründet
 
 ## Von Hand prüfen
@@ -106,8 +108,10 @@ Stand 04f8ba59d, danach nur eine Testkorrektur und die Tickets:
 
 ## Offen
 
-- Es gibt kein Testprojekt. Bis Ticket 08 gilt die Anbindung als nicht am echten Dienst geprüft; gemergt wird erst danach.
-- Koppeln und Mergen bietet die Oberfläche auch bei Azure DevOps an, der Hauptprozess lehnt beides bis Ticket 10 und 11 ab.
+- Ticket 08: macOS, Vergleich im Browser und ein Nutzer mit Azure-Projekt fehlen; gemergt wird erst danach.
+- `git push` zu Azure DevOps ist nur mit gefälschtem Dienst geprüft.
+- Bereits veröffentlichte Fassungen können einen gekoppelten Azure-PR lokal mergen, wenn in einem anderen Worktree noch eine ältere, ungekoppelte Kopie des Datensatzes liegt. Der PR beim Dienst bleibt unverändert. Entscheidung offen (Ticket 10).
+- Bewegt sich das Ziel zwischen dem letzten Abruf und dem Merge, lehnt Azure DevOps das nicht ab (ADR 0052).
 - „Commits holen“ lässt sich nicht abbrechen und nennt bei jedem Fehler nur „Diff nicht verfügbar“.
 - Speichert eine ältere Fassung von Minimap das Profil, fehlen die Azure-PRs bis zum nächsten Abgleich.
 - Die Gates G1 bis G5 sind nicht erfüllt; ein Nutzer mit Azure-Projekt fehlt.
