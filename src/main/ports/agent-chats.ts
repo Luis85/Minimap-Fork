@@ -47,7 +47,10 @@ export interface AgentHalts {
 
 /** Was der Nutzer in der Inbox anhält oder fortsetzt. */
 export interface AgentPauseListener {
-  /** Die Pause oder `halt` unter diesem Ordner ist anders, oder ihr Stand ist erst jetzt lesbar. */
+  /**
+   * Die Pause oder `halt` unter diesem Ordner ist anders, oder ihr Stand ist erst jetzt lesbar; ebenso, wenn ein Profil
+   * des Projekts entstand oder verschwand und `rootOf` darum etwas anderes sagen kann.
+   */
   changed(root: AbsolutePath): void
   /**
    * Notstopp unter diesem Ordner: Laufendes endet, ohne auf das Speichern der Pause zu warten. Bis sie steht oder das

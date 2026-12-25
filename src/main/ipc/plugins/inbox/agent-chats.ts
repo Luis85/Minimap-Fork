@@ -243,6 +243,8 @@ export function inboxAgentChats({ coordinator, files, delivery }: ChatSources): 
           known.set(root, state)
           listener.changed(root)
         },
+        // Vielleicht gehört die Adresse des Agenten jetzt einem Profil des Projekts, oder wieder ihm.
+        profiles: (root) => listener.changed(root),
         emergency: (root) => listener.emergency(root)
       })
     }

@@ -79,17 +79,27 @@ export function createLocks(parts: LockParts) {
   }
   const address = createLock({ ...parts, changed: told })
   const replies = createLock(parts, Infinity)
+  /** Wem die Adresse zuletzt gehörte; eine Instanz entsteht nur, wo sie dem Agenten gehört. */
+  let owner: Owner = 'agent'
+  /** Mit dem Besitzer wechselt, ob die Übersicht den Agenten zeigt: Das erfahren die Fenster (G2). */
+  function belongs(next: Exclude<Owner, 'unsure'>): Owner {
+    if (owner !== next) changed()
+    return (owner = next)
+  }
   return {
     address,
+    belongs,
+    /** Gehört die Adresse, soweit bekannt, dem Agenten? Während einer Sperre gilt, was davor war. */
+    isOwn: () => owner === 'agent',
     replies,
     /** Wem `rootOf` die Adresse gibt; `answers`: Eine nicht angenommene Antwort wartet. */
     ownerOf(found: Awaited<ReturnType<AgentChats['rootOf']>>, root: AbsolutePath, answers: boolean): Owner {
-      if (found === root) return 'agent'
+      if (found === root) return belongs('agent')
       // Die Antwort fragt weiter, auch wenn gerade ein anderer Prozess in den Chat schreibt.
       if (answers) replies.unsure()
       if (typeof found !== 'object') {
         address.settled()
-        return 'other'
+        return belongs('other')
       }
       address.unsure()
       return 'unsure'

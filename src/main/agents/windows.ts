@@ -18,6 +18,8 @@ interface Window {
   /** Der erste Versuch scheiterte, und die Frage ging schon einmal erneut hinaus. */
   again: boolean
   locked: boolean
+  /** Ob die Adresse eines Agenten hier zuletzt ihm gehörte oder einem Profil des Projekts, je Kennung. */
+  own: Map<string, boolean>
 }
 
 interface WindowParts {
@@ -51,6 +53,7 @@ export function createWindows({ wake, changed }: WindowParts) {
       const entry: Window = {
         environment,
         again: false,
+        own: new Map(),
         // Wer später dazukommt, zeigt denselben Ordner.
         locked: isLocked(environment),
         retry: createRetry(() => {
@@ -80,11 +83,18 @@ export function createWindows({ wake, changed }: WindowParts) {
       if (!before && isLocked(environment)) changed(true)
     },
 
-    /** Hier steht wieder fest, wem die Adresse gehört. */
-    settled(environment: AbsolutePath): void {
-      const before = isLocked(environment)
-      for (const entry of at(environment)) Object.assign(entry, { again: false, locked: false })
-      if (before) changed(false)
+    /**
+     * Hier steht wieder fest, wem die Adresse gehört; `own`: dem Agenten selbst. Ein Wechsel ist ein neuer Stand, auch
+     * die erste Antwort nach einem Versuch ohne eine (G2).
+     */
+    settled(environment: AbsolutePath, agentId: string, own: boolean): void {
+      const windows = at(environment)
+      const news = windows.some((entry) => entry.locked || entry.again || entry.own.get(agentId) === !own)
+      for (const entry of windows) {
+        Object.assign(entry, { again: false, locked: false })
+        entry.own.set(agentId, own)
+      }
+      if (news) changed(false)
     },
 
     /** Es gibt ein neues Ereignis: Die Versuche beginnen von vorn. */

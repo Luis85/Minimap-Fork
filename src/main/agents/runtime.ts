@@ -63,6 +63,7 @@ import { openAgentJournal } from './journal'
 import { createLocks, type Owner } from './locks'
 import { createMemory } from './memory'
 import { createPauses } from './pauses'
+import { createServed } from './served'
 import { think, type ThoughtSession } from './think'
 import type { AgentThoughts } from './thought'
 import { createWaiting, unfinished, type Due } from './waiting'
@@ -262,19 +263,23 @@ function createInstance(
     return undefined
   }
 
+  /** Was jetzt warten muss, so wie es zurückgelegt wird; kommt beim Fragen ein Weckruf, fragt es neu. */
+  async function waitsNow(due: Due): Promise<Due | undefined> {
+    for (;;) {
+      const seen = news
+      const who = await owner()
+      const waits = who !== 'agent' || waiting.waits(due, await pauses())
+      const again = who === 'unsure' && due.effect.kind === 'write-reply'
+      if (seen === news) return waits ? { ...due, ...(again && { again }) } : undefined
+    }
+  }
+
   async function perform(due: Due): Promise<void> {
     const { chat, effect } = due
     if (waiting.isCanceled(due)) return giveUp(due, 'canceled')
     await waiting.look([waiting.environmentOf(due)])
-    let waits: boolean
-    let seen: number
-    let who: Owner
-    do {
-      seen = news
-      who = await owner()
-      waits = who !== 'agent' || waiting.waits(due, await pauses())
-    } while (seen !== news)
-    if (waits) rest(who === 'unsure' && effect.kind === 'write-reply' ? { ...due, again: true } : due)
+    const waits = await waitsNow(due)
+    if (waits) rest(waits)
     else if (waiting.isLost(due)) await giveUp(due, 'folder-missing')
     else if (effect.kind === 'api-read') await read(chat, effect)
     else if (effect.kind === 'write-reply') await reply(due, effect)
@@ -353,6 +358,8 @@ function createInstance(
     environments,
     adopt,
     wake,
+    belongs: locks.belongs,
+    isOwn: locks.isOwn,
     /** Es gibt ein neues Ereignis: Alles, was von selbst erneut fragt, beginnt von vorn. */
     fresh(): void {
       locks.fresh()
@@ -457,9 +464,7 @@ export function createAgentRuntime(given: AgentRuntimeParts): AgentRuntime {
   const parts: AgentRuntimeParts = { ...given, chats }
   const brain = createBrain(given.thoughts, given)
 
-  /** Wer eine Umgebung zuletzt bediente, auch nach dem Schließen: Dort kann noch ein Gedanke laufen (G1). */
-  const served = new Map<string, Instance>()
-  const placeOf = (environment: AbsolutePath, agentId: string) => JSON.stringify([environment, agentId])
+  const served = createServed<Instance>(windows)
 
   /**
    * Die Agenten zu einer offenen Umgebung; legt fehlende Instanzen an. Ist gerade nicht festzustellen, wem die Adresse
@@ -468,18 +473,15 @@ export function createAgentRuntime(given: AgentRuntimeParts): AgentRuntime {
   async function instancesFor(environment: AbsolutePath, unsure?: typeof windows.unsure): Promise<Instance[]> {
     const found: Instance[] = []
     for (const agent of parts.definitions(environment)) {
-      const known = served.get(placeOf(environment, agent.id))
       const answer = await parts.chats()?.rootOf(environment, agent.id)
-      if (typeof answer !== 'object') windows.settled(environment)
-      else if (!known) unsure?.(environment)
-      const root = typeof answer === 'object' ? known?.root : answer
+      const root = served.rootFor(environment, agent.id, answer, unsure)
       if (!root || !windows.isOpen(environment)) continue
       const key = JSON.stringify([root, agent.id])
       const instance = instances.get(key) ?? createInstance(parts, root, agent, brain, windows.isOpen)
       instances.set(key, instance)
       instance.adopt(agent)
       instance.environments.add(environment)
-      served.set(placeOf(environment, agent.id), instance)
+      served.set(environment, agent.id, instance)
       found.push(instance)
     }
     return found
@@ -524,7 +526,7 @@ export function createAgentRuntime(given: AgentRuntimeParts): AgentRuntime {
       return parts.definitions(environment).map((agent) => lockedOverview(agent, brainStop))
     },
     stop(environment: AbsolutePath, { agent, chat, message }: AgentThoughtRef) {
-      return served.get(placeOf(environment, agent))?.stopThought(chat, message) ?? false
+      return served.at(environment, agent)?.stopThought(chat, message) ?? false
     },
     running: () => [...instances.values()].reduce((sum, instance) => sum + instance.thinking(), 0),
     ownSessions: () => new Set([...instances.values()].flatMap((instance) => instance.sessions())),

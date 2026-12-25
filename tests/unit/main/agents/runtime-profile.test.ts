@@ -25,6 +25,33 @@ describe('Ein eigenes Profil des Projekts mit seiner Kennung', () => {
     expect(bench.turns.map(({ input }) => input.threadId).sort()).toEqual(['c1', 'c2'])
   })
 
+  it('meldet sein Entstehen und Verschwinden während eines Gedankens den Fenstern (G2)', async () => {
+    const bench = agentBench()
+    const window = bench.runtime.environmentOpened(ROOT)
+    bench.write('m1')
+    await settle()
+    const appears = async (profile: boolean) => {
+      bench.state.profile = profile
+      bench.changed.mockClear()
+      bench.runtime.messageReceived(ROOT)
+      await settle()
+      return bench.changed.mock.calls.length
+    }
+    expect(await appears(true)).toBe(1)
+    expect(await bench.overview()).toBeUndefined()
+    expect(await appears(true)).toBe(0)
+    expect(await appears(false)).toBe(1)
+    expect(await bench.overview()).toMatchObject({ status: 'thinking' })
+    // Entsteht es, während kein Fenster offen ist, zeigt das nächste ihn nicht, bis es wieder fehlt.
+    window.dispose()
+    bench.state.profile = true
+    bench.runtime.environmentOpened(ROOT)
+    await settle()
+    expect(await bench.overview()).toBeUndefined()
+    expect(await appears(false)).toBeGreaterThan(0)
+    expect(await bench.overview()).toMatchObject({ status: 'thinking' })
+  })
+
   it('beginnt keinen Gedanken mehr, wenn es während des Lesens der Ansicht entsteht, und holt ihn später nach', async () => {
     const bench = agentBench()
     bench.read.mockImplementationOnce(async () => {

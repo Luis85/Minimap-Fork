@@ -39,7 +39,15 @@ interface DeliveryObserver {
    * Speichern scheiterte, sagt `stopping` ja. Danach kommt `changed`.
    */
   emergency(root: AbsolutePath): void
+  /** Welche Profile der Ordner hat, auch unlesbare, ist jetzt bekannt oder anders (G2). */
+  profiles?(root: AbsolutePath): void
 }
+/** Welche Kennungen ein Profil des Projekts belegt; ein unlesbares nennt nur seine Diagnose. */
+const takenBy = ({ profiles, diagnostics }: InboxSnapshot): string =>
+  JSON.stringify([
+    profiles.map(({ id }) => id),
+    diagnostics.flatMap((one) => (one.kind === 'profile' ? one.entry : []))
+  ])
 type WatchInbox = (
   root: AbsolutePath,
   listener: (snapshot: InboxSnapshot) => void
@@ -61,6 +69,7 @@ class EnvironmentDelivery {
   private journal: DeliveryJournal | undefined
   private watch: Disposable | undefined
   private generation = 0
+  private taken: string | undefined
   private timer: NodeJS.Timeout | undefined
   private readonly retry = createRetry(() => {
     this.unwatch()
@@ -151,6 +160,7 @@ class EnvironmentDelivery {
     const receive = (snapshot: InboxSnapshot) => {
       if (snapshot.revision < revision || generation !== this.generation) return
       revision = snapshot.revision
+      this.tellProfiles(takenBy(snapshot))
       void this.engine
         .then((engine) => {
           if (engine && generation === this.generation) return engine.observe(snapshot)
@@ -173,6 +183,12 @@ class EnvironmentDelivery {
         .catch((error: unknown) => this.parts.log.error('Inbox aktualisieren', error))
     }, 30_000)
     this.timer.unref()
+  }
+
+  private tellProfiles(taken: string): void {
+    if (this.taken === taken) return
+    this.taken = taken
+    for (const observer of this.observers) observer.profiles?.(this.root)
   }
 
   private unwatch(): void {

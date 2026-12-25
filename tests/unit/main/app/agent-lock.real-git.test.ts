@@ -49,8 +49,10 @@ describe('Commit hält die Sperre von Git', () => {
   })
 
   /** Die App nach einem Start: Inbox und Laufzeit des Agenten über den Dateien dieses Repos. */
-  function app(connected = true) {
+  function app(connected = true, thinks?: Promise<void>) {
     const turns: TurnInput[] = []
+    const watcher = fakeFileWatcher()
+    const changed = vi.fn()
     const host = inboxHost((...names) => absolutePath(join(root, '..', 'userdata', ...names)))
     const inboxes = createAppInbox(
       {
@@ -65,7 +67,7 @@ describe('Commit hält die Sperre von Git', () => {
           checkout: { settled: async () => ({ value: 'main' }) }
         },
         host,
-        watcher: fakeFileWatcher(),
+        watcher,
         log,
         appFiles: { file: (...names: string[]) => join(root, '..', 'userdata', ...names) },
         agentProvider: { id: 'claude', authStatus: async () => 'signed-in', sessions: {} },
@@ -90,6 +92,7 @@ describe('Commit hält die Sperre von Git', () => {
         turns: {
           async *startTurn(input) {
             turns.push(input)
+            await thinks
             yield { kind: 'result', decision: { kind: 'reply', body: 'Das Board.' } }
           }
         },
@@ -99,7 +102,7 @@ describe('Commit hält die Sperre von Git', () => {
       },
       definitions: () => [shippedAgent],
       activation: () => undefined,
-      changed: () => undefined,
+      changed,
       now: Date.now,
       uuid: () => crypto.randomUUID(),
       log
@@ -116,6 +119,8 @@ describe('Commit hält die Sperre von Git', () => {
       await coordinator.dispose()
     }
     onTestFinished(end)
+    /** Eine Datei ist neu oder weg; wie der echte Wächter meldet es der Ersatz den Lesern. */
+    const touched = (...names: string[]) => watcher.at(root)?.touch(join('.minimap', ...names))
     async function ask(to: string) {
       const posted = await postFromInbox(
         {
@@ -128,9 +133,11 @@ describe('Commit hält die Sperre von Git', () => {
         { to: [to], body: 'Hier?', kind: 'question', mode: 'addressed', expectsResponse: true, references: [] }
       )
       if ('reason' in posted) throw new Error(posted.reason)
+      // Ohne diese Meldung sah die Zustellung die Nachricht nur, wenn sie zufällig erst danach zum ersten Mal las (G2).
+      touched('chats')
       runtime.messageReceived(root)
     }
-    return { ...inboxes, turns, runtime, chats, open, ask, end }
+    return { ...inboxes, turns, runtime, chats, changed, touched, open, ask, end }
   }
 
   /** `git commit -am`, das im Hook wartet und so lange `index.lock` hält. */
@@ -217,6 +224,39 @@ describe('Commit hält die Sperre von Git', () => {
       expect(deliveries).toContainEqual(expect.objectContaining({ recipient: 'pruefer' }))
     }, later)
   }, 40_000)
+
+  it.each([
+    ['lesbares', profile.replace('id: pruefer', `id: ${SHIPPED_AGENT_ID}`)],
+    ['unlesbares', 'kein Profil']
+  ])(
+    'meldet ein %s Projektprofil, das während eines Gedankens entsteht und verschwindet (G2)',
+    async (_kind, text) => {
+      let finish = (): void => undefined
+      const { open, ask, turns, runtime, changed, touched, inboxDelivery } = app(
+        true,
+        new Promise((resolve) => (finish = resolve))
+      )
+      onTestFinished(finish)
+      open()
+      await ask(SHIPPED_AGENT_ADDRESS)
+      await vi.waitFor(() => expect(turns).toHaveLength(1), later)
+      await vi.waitFor(async () => expect((await inboxDelivery.read(root)).journalAvailable).toBe(true), later)
+      await pause(500)
+      const file = join(root, '.minimap', 'agents', `${SHIPPED_AGENT_ID}.md`)
+      changed.mockClear()
+      await writeFile(file, text)
+      touched('agents', `${SHIPPED_AGENT_ID}.md`)
+      // Ohne nachzusehen: Schon das Nachsehen darf es nicht sein, was es meldet.
+      await vi.waitFor(() => expect(changed).toHaveBeenCalled(), later)
+      expect(await runtime.overview(root)).toEqual([])
+      changed.mockClear()
+      await rm(file)
+      touched('agents', `${SHIPPED_AGENT_ID}.md`)
+      await vi.waitFor(() => expect(changed).toHaveBeenCalled(), later)
+      expect(await runtime.overview(root)).toMatchObject([{ id: SHIPPED_AGENT_ID, status: 'thinking' }])
+    },
+    60_000
+  )
 
   it('eine gespeicherte Pause gilt auch dann: Nach dem Commit startet nichts, bis der Nutzer fortsetzt', async () => {
     const before = app()
