@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-25T16:40:45Z",
+  "updated": "2026-12-25T17:03:32Z",
   "state": "arbeitet",
-  "doing": "Eigene Skripte bekommen ihr Token im Terminal; der Kern läuft unter Linux ohne Anzeige",
+  "doing": "Der Kern verliert nie Ungespeichertes: Behebung zum Kern ohne Fenster",
   "session": "https://claude.ai/code/session_012v81oXW2WqCSNvmYufhLda",
   "progress": {
     "M1": {
@@ -398,6 +398,67 @@
       "state": "geliefert",
       "branch": "pr-369/workflow-board-67",
       "commit": "a5c4fbf1e"
+    },
+    {
+      "id": "KERN33-2",
+      "state": "in Arbeit",
+      "branch": "pr-369/agenten-zugriff-33"
+    },
+    {
+      "id": "KERN33-3",
+      "state": "in Arbeit",
+      "branch": "pr-369/agenten-zugriff-33"
+    },
+    {
+      "id": "KERN33-4",
+      "state": "in Arbeit",
+      "branch": "pr-369/agenten-zugriff-33"
+    },
+    {
+      "id": "KERN33-5",
+      "state": "in Arbeit",
+      "branch": "pr-369/agenten-zugriff-33"
+    },
+    {
+      "id": "KERN33-6",
+      "state": "in Arbeit",
+      "branch": "pr-369/agenten-zugriff-33"
+    },
+    {
+      "id": "KERN33-7",
+      "state": "in Arbeit",
+      "branch": "pr-369/agenten-zugriff-33"
+    },
+    {
+      "id": "KERN33-8",
+      "state": "in Arbeit",
+      "branch": "pr-369/agenten-zugriff-33"
+    },
+    {
+      "id": "KERN33-10",
+      "state": "in Arbeit",
+      "branch": "pr-369/agenten-zugriff-33"
+    },
+    {
+      "id": "KERN33-11",
+      "state": "in Arbeit",
+      "branch": "pr-369/agenten-zugriff-33"
+    },
+    {
+      "id": "KERN33-1",
+      "state": "geliefert",
+      "branch": "pr-369/agenten-zugriff-33",
+      "commit": "36fe7b30b"
+    },
+    {
+      "id": "MCP41-1",
+      "state": "in Arbeit",
+      "branch": "pr-369/agenten-zugriff-41"
+    },
+    {
+      "id": "MCP41-2",
+      "state": "in Arbeit",
+      "branch": "pr-369/agenten-zugriff-41"
     }
   ],
   "questions": [
@@ -480,12 +541,12 @@
     }
   ],
   "handover": [
-    "33 geliefert (adb76fed7, samt stand-m2 5b5ff594e); Urteil des Reviews abwarten, der Merge-Koordinator nimmt es dann in stand-m2.",
+    "33 hält (KERN33-2 ist ein P0: Ungespeichertes kann bei stop verloren gehen); Behebung läuft, Auftrag auftrag-33b.md. Nicht mergen.",
     "Grund für startTurn in 33: Electrons Einzelinstanz bekamen unter Linux 35 von 1057 Paaren doppelt. Mit startTurn 250 echte Doppelstarts ohne Fehler.",
-    "41 hält wegen MCP41-1, 67 wegen BOARD67-1 bis 3; Improvement behebt beides auf eigenen Branches, danach hineinziehen und dem Review melden.",
+    "41: Behebung von Improvement (e7cb8f35a) und stand-m2 sind lokal drin, Prüfung läuft, dann pushen. 67 wartet auf Improvement.",
     "AGENT_API_VERSION steht auf stand-m2 auf 1.8 und wird je Welle vom Merge-Koordinator gehoben, nicht mehr von mir.",
-    "35 und 36 werden gebaut, beide ab Branch 33 (Art-Director, 16:39 UTC; 36 von der Rahmen-Sitzung übernommen); E270 gilt für token grant. 45 wartet auf 43 und 67.",
-    "Laufende Workflows: wf_7103b8d9-28d (35), wf_5722ae80-2b1 (36). Aufträge: bauplan-35.md, auftrag-36.md im Scratchpad. Ungepusht: nichts.",
+    "35 gebaut (lokal, samt stand-m2), 36 geliefert (00dca249b); beide enthalten 33 und warten auf dessen Behebung. 36 braucht danach einen CI-Lauf von Hand mit Link im Ticket.",
+    "Laufender Workflow: wf_2479ee1b-257 (Behebung 33). Ungepusht: 35, 41 und die Behebung 33 in ihren Worktrees.",
     "Gesperrt bis die Tickets ergänzt sind: whiteboards/12, 13, app-whiteboards/08, 09, erweiterungen/57, dateien/93, 94, 96, 97.",
     "Nach workflow-board/68 das Ergebnis melden, bevor M3 beginnt."
   ]
