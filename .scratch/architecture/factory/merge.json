@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T22:02:44Z",
+  "updated": "2026-12-25T22:03:57Z",
   "state": "wartet",
   "doing": "hat den Schnitt des App-Rahmens eingetragen und führt das zweite Meilenstein-Paket des Umbaus zusammen",
   "session": "https://claude.ai/code/session_012v81oZtAb8MVdqTe6VqRXa",
@@ -7,23 +7,23 @@
     {
       "id": "abfragen",
       "started": true,
-      "commit": "2e7face12",
+      "commit": "2e7face128c5dcd9e50352e36da565332e99bafa",
       "tickets": [
         {
           "id": "geteilte-domaene/15",
           "file": ".scratch/geteilte-domaene/issues/15-ein-ordnergang-fuer-board-und-ueberblick-ohne-den-katalog-de.md",
           "merges": [
-            "0d2b0438e"
+            "0d2b0438ef5b1b1fe5e8f8bc5dce72a2a8e805a5"
           ]
         },
         {
           "id": "geteilte-domaene/10",
           "file": ".scratch/geteilte-domaene/issues/10-projekt-kit-minimap-kit-mjs-mit-board-tickets-und-blockern.md",
           "merges": [
-            "cc94c9a15",
-            "c831562c4",
-            "8817b14c4",
-            "704b591b3"
+            "cc94c9a1513c93aa662bee8b9f3d90a8c132b1eb",
+            "c831562c4c8c67c5a1d08a06190faef3875ca3e9",
+            "8817b14c49bf9bcf4c53dca1d244396522bf3818",
+            "704b591b3a8bc0674b9e1edc2d28491ba18c615b"
           ]
         }
       ],
@@ -32,33 +32,33 @@
     {
       "id": "tueren",
       "started": true,
-      "commit": "0f41309c5",
+      "commit": "0f41309c55f9c06ca4295aa3de256dd6640a500e",
       "tickets": [
         {
           "id": "mcp-server/18",
           "file": ".scratch/mcp-server/issues/18-der-loopback-endpunkt-bindet-127-0-0-1-und-1.md",
           "merges": [
-            "001901ddd",
-            "b928615ac"
+            "001901dddef04825c4836303601bc8f11f93b787",
+            "b928615ac7d475e4e7672451c16397836023081c"
           ]
         },
         {
           "id": "agenten-zugriff/58",
           "file": ".scratch/agenten-zugriff/issues/58-kopplung-von-remote-control-haerten.md",
           "merges": [
-            "0a79d25c8",
-            "0ad887390",
-            "333d473f8",
-            "c2d738441",
-            "4a0d83b60",
-            "0f41309c5"
+            "0a79d25c8a40195db4962e90cb82d215a816b2fd",
+            "0ad8873905ced4ec8311edef77b35dffd6ac2fb4",
+            "333d473f8ae323b95ceb62497612b62770b09c18",
+            "c2d738441d087b68260102b4904459a1738cd897",
+            "4a0d83b60cfd92a09ce7daacb9de06bbacf20334",
+            "0f41309c55f9c06ca4295aa3de256dd6640a500e"
           ]
         },
         {
           "id": "kosten/23",
           "file": ".scratch/kosten/issues/23-ollama-prompt-liefert-den-systemprompt-auch-fuer-sessions-fr.md",
           "merges": [
-            "d88a20d99"
+            "d88a20d999489c12b62c25787087aa0ed61af55e"
           ]
         }
       ],
@@ -67,17 +67,17 @@
     {
       "id": "kern",
       "started": true,
-      "commit": "489728563",
+      "commit": "489728563eb75b7a4d46f8ffe0a9afda18970e65",
       "tickets": [
         {
           "id": "agenten-zugriff/37",
           "file": ".scratch/agenten-zugriff/issues/37-sicherungen-fuer-den-node-kern.md",
           "merges": [
-            "26a9b9a3f",
-            "b64833644",
-            "a7224967b",
-            "f8775a86c",
-            "489728563"
+            "26a9b9a3fe402c1b2c0fdba18f11cd3819db55de",
+            "b6483364408a943ec421f33baa4e136d14fad3e1",
+            "a7224967bae68881fd28778c92fb2ec2440f557c",
+            "f8775a86ca2149cf08e067cf204ba4dac067d189",
+            "489728563eb75b7a4d46f8ffe0a9afda18970e65"
           ]
         }
       ],
@@ -86,26 +86,26 @@
     {
       "id": "terminal",
       "started": true,
-      "commit": "72fea9733",
+      "commit": "72fea9733b15fecf6a34b9e99d6064968c48f762",
       "tickets": [
         {
           "id": "sessions/94",
           "file": ".scratch/sessions/issues/94-eingabezeile-eines-terminals-erkennen-daten-je-anbieter-mit.md",
           "merges": [
-            "83dc0f4d7",
-            "3f5019993",
-            "f8775a86c",
-            "870328d8b",
-            "72fea9733"
+            "83dc0f4d79aa4f4e5461690d920877f2f603466e",
+            "3f5019993512c95b02c2183a6d22bbd855a5afa1",
+            "f8775a86ca2149cf08e067cf204ba4dac067d189",
+            "870328d8b42722f6d6da4611f8486921db070b54",
+            "72fea9733b15fecf6a34b9e99d6064968c48f762"
           ]
         },
         {
           "id": "erweiterungen/63",
           "file": ".scratch/erweiterungen/issues/63-erlaubnisliste-berichtigen-zwei-tote-eintraege-von-git-falle.md",
           "merges": [
-            "a730e4c74",
-            "300bab218",
-            "e74ea3394"
+            "a730e4c7483039e3cda06061572132a541c72850",
+            "300bab2183306d1dfbf9da03ac5a77faa70b4f1b",
+            "e74ea33946b83e6950465161a74a22c8ca6a9809"
           ]
         }
       ],
@@ -114,26 +114,26 @@
     {
       "id": "agent",
       "started": true,
-      "commit": "052729db9",
+      "commit": "052729db9de587f36ddcd936d3ca548bf59f3eb2",
       "tickets": [
         {
           "id": "agents-actors-and-personas/71",
           "file": ".scratch/agents-actors-and-personas/issues/71-mitgelieferter-agent.md",
           "merges": [
-            "2fa2cd20c",
-            "3e109580a",
-            "56e81c72e",
-            "94a3b0b9e",
-            "2d25f322d",
-            "728804936",
-            "052729db9"
+            "2fa2cd20ce9441512455dbb444cc42935b38d90d",
+            "3e109580a909934dccb94615f55a80f496a64ff4",
+            "56e81c72ecb62313f73e3377a3253d7fff57ff6a",
+            "94a3b0b9ed1e32ea9016200ea4df5cf489d984a7",
+            "2d25f322d606391673be3c7b6fba7865652dbd9f",
+            "728804936571e261ad04fcbea020fd5256e2ae14",
+            "052729db9de587f36ddcd936d3ca548bf59f3eb2"
           ]
         },
         {
           "id": "agenten-zugriff/22",
           "file": ".scratch/agenten-zugriff/issues/22-mini-brain-ruft-das-tor-als-minimap-agent.md",
           "merges": [
-            "4b02f885b"
+            "4b02f885b1861d81a2bf8149ccd1ebef70b9b03f"
           ]
         }
       ],
@@ -142,63 +142,63 @@
     {
       "id": "kit",
       "started": true,
-      "commit": "2e7face12",
+      "commit": "2e7face128c5dcd9e50352e36da565332e99bafa",
       "tickets": [
         {
           "id": "geteilte-domaene/12",
           "file": ".scratch/geteilte-domaene/issues/12-akten-der-pull-requests-rein-lesen-parser-nach-src-shared.md",
           "merges": [
-            "118e194cd",
-            "86ed90958",
-            "1d84e3ee5",
-            "704b591b3",
-            "945304cd9",
-            "2e7face12"
+            "118e194cddf1ce8166c61009fc72d4022fe9dc71",
+            "86ed90958c6d5f6a870f45a219f401a280c99842",
+            "1d84e3ee5d57dab32694e395fb58968a053f26a4",
+            "704b591b3a8bc0674b9e1edc2d28491ba18c615b",
+            "945304cd9d469c1400f7a39d677bf17d0ef04c33",
+            "2e7face128c5dcd9e50352e36da565332e99bafa"
           ]
         },
         {
           "id": "geteilte-domaene/13",
           "file": ".scratch/geteilte-domaene/issues/13-agentenprofile-rein-lesen-und-auflisten.md",
           "merges": [
-            "3c6b97e67",
-            "704b591b3",
-            "945304cd9",
-            "2e7face12"
+            "3c6b97e67357a1cb63947224a3ec2dc6486ecf89",
+            "704b591b3a8bc0674b9e1edc2d28491ba18c615b",
+            "945304cd9d469c1400f7a39d677bf17d0ef04c33",
+            "2e7face128c5dcd9e50352e36da565332e99bafa"
           ]
         },
         {
           "id": "geteilte-domaene/14",
           "file": ".scratch/geteilte-domaene/issues/14-workflows-auflisten-ohne-port.md",
           "merges": [
-            "2eb8fb58e",
-            "def528295",
-            "704b591b3",
-            "945304cd9",
-            "2e7face12"
+            "2eb8fb58ee041a8f3f130f9f11fd06193fd49247",
+            "def528295a9610fe59306473c773aeba56d3da7c",
+            "704b591b3a8bc0674b9e1edc2d28491ba18c615b",
+            "945304cd9d469c1400f7a39d677bf17d0ef04c33",
+            "2e7face128c5dcd9e50352e36da565332e99bafa"
           ]
         },
         {
           "id": "geteilte-domaene/16",
           "file": ".scratch/geteilte-domaene/issues/16-spur-von-anforderung-zu-ticket-regeln-nach-src-shared-ein-ti.md",
           "merges": [
-            "b6d6a0824",
-            "de3d09fc5",
-            "e1c82e0bf",
-            "12514c962",
-            "704b591b3",
-            "945304cd9",
-            "2e7face12"
+            "b6d6a0824f2303f8672c4d809bc40240c944c7e9",
+            "de3d09fc57e930f7c35636ffb05857349c0a2bd6",
+            "e1c82e0bf6f240e4ff4f7e9f37f8e8588928777a",
+            "12514c9622d1c75677bb6e8d8076bad204ea23b5",
+            "704b591b3a8bc0674b9e1edc2d28491ba18c615b",
+            "945304cd9d469c1400f7a39d677bf17d0ef04c33",
+            "2e7face128c5dcd9e50352e36da565332e99bafa"
           ]
         },
         {
           "id": "geteilte-domaene/17",
           "file": ".scratch/geteilte-domaene/issues/17-projekt-kit-pull-requests-workflows-agenten-spur-und-umgebun.md",
           "merges": [
-            "58267f116",
-            "de3d09fc5",
-            "704b591b3",
-            "945304cd9",
-            "2e7face12"
+            "58267f116fa84161909ca3a69d1c92663e76aed0",
+            "de3d09fc57e930f7c35636ffb05857349c0a2bd6",
+            "704b591b3a8bc0674b9e1edc2d28491ba18c615b",
+            "945304cd9d469c1400f7a39d677bf17d0ef04c33",
+            "2e7face128c5dcd9e50352e36da565332e99bafa"
           ]
         }
       ],
@@ -207,26 +207,26 @@
     {
       "id": "ecs",
       "started": true,
-      "commit": "6c9baade4",
+      "commit": "6c9baade4ea2c052a1bf422a2ab15d00c248a35f",
       "tickets": [
         {
           "id": "studio-ecs/33",
           "file": ".scratch/studio-ecs/issues/33-operationskatalog.md",
           "merges": [
-            "eda3a14d4",
-            "228ab20cb",
-            "6c9baade4"
+            "eda3a14d46f0fdafe0200b45496c3ff61b67364f",
+            "228ab20cbd05da20ff7159418144206df7a18b2a",
+            "6c9baade4ea2c052a1bf422a2ab15d00c248a35f"
           ]
         },
         {
           "id": "studio-ecs/35",
           "file": ".scratch/studio-ecs/issues/35-cli-mcp.md",
           "merges": [
-            "eecbab1fc",
-            "228ab20cb",
-            "0237ea555",
-            "35d27a999",
-            "3b99d1068"
+            "eecbab1fc1043e429e9e5bdf7707a16b11391875",
+            "228ab20cbd05da20ff7159418144206df7a18b2a",
+            "0237ea5554bb24a6b139d7cc9b567f276bd61fcb",
+            "35d27a9990d19a0f5cd5be90ad2f9e6e40368b82",
+            "3b99d1068b43ad8acfdf6bd804ccd64810d32f5d"
           ]
         }
       ],
@@ -240,9 +240,9 @@
           "id": "agenten-zugriff/31",
           "file": ".scratch/agenten-zugriff/issues/31-adr-kern-ohne-fenster-mit-lokaler-tuer.md",
           "merges": [
-            "13eda53c6",
-            "a8a555d4e",
-            "414f47b7c"
+            "13eda53c6213c9485da4534448a65973ebf624bb",
+            "a8a555d4e4c17ba432b0d2618842452a09e5de5f",
+            "414f47b7c35c2c6b0ec7b92268f010d2f99340f2"
           ],
           "branch": "pr-369/stand"
         },
@@ -250,7 +250,7 @@
           "id": "agenten-zugriff/32",
           "file": ".scratch/agenten-zugriff/issues/32-minimap-serve-startet-den-kern-ohne-fenster.md",
           "merges": [
-            "c9124b05b"
+            "c9124b05b69bf99de217cc4e2877d4855ba770ea"
           ],
           "branch": "pr-369/stand-m2"
         },
@@ -258,7 +258,7 @@
           "id": "agenten-zugriff/34",
           "file": ".scratch/agenten-zugriff/issues/34-core-status-ohne-fenster.md",
           "merges": [
-            "5fe91f06b"
+            "5fe91f06b8ab47d67d74051ffee674c1aba613b9"
           ],
           "branch": "pr-369/stand-m2"
         }
@@ -267,7 +267,7 @@
     {
       "id": "rahmen-1",
       "started": true,
-      "commit": "4881e884f",
+      "commit": "4881e884f2cba18294066472a1aea9ae758363b2",
       "branch": "pr-357/stand"
     },
     {
@@ -278,17 +278,17 @@
           "id": "main",
           "file": ".scratch/architecture/specs/baubericht.md",
           "merges": [
-            "a3f19d531",
-            "84c76d0be",
-            "0566cb374",
-            "9134751b9",
-            "82aed5d8e",
-            "d26c234ad",
-            "35d20d6d3"
+            "a3f19d531f95db3850ad0cd3780b7b220d662647",
+            "84c76d0be0620399c41a3cc6886cea679286f464",
+            "0566cb3748ce1f7adbca30d1dac70643f20cce16",
+            "9134751b958ddf0b5e0a26ec9999ee1b4be9835c",
+            "82aed5d8e86b344fe7e4a5ccfbe1510bbab023b2",
+            "d26c234add0c4f2ea62edb7d7389046e901541cd",
+            "35d20d6d32b120fb1bb7d88afdb9cceb2ff8265c"
           ]
         }
       ],
-      "commit": "35d20d6d3",
+      "commit": "35d20d6d32b120fb1bb7d88afdb9cceb2ff8265c",
       "branch": "pr-369/stand"
     },
     {
@@ -300,9 +300,9 @@
           "id": "agenten-zugriff/38",
           "file": ".scratch/agenten-zugriff/issues/38-stroeme-als-operationsart-im-katalog.md",
           "merges": [
-            "90ab1a4ac",
-            "6195ca05c",
-            "53009f896"
+            "90ab1a4ac28f1194a6a26b811b1bf19443b38d2b",
+            "6195ca05c4fba83fac7952452f6d8d416c92b923",
+            "53009f8961d77de86cbe6bccbe675235488aff7d"
           ],
           "branch": "pr-369/stand-m2"
         },
@@ -310,7 +310,7 @@
           "id": "agenten-zugriff/40",
           "file": ".scratch/agenten-zugriff/issues/40-merkmale-am-katalogeintrag-nur-der-mensch-mcp-werkzeug-stabi.md",
           "merges": [
-            "66414a309"
+            "66414a30946b433be7ae067154f88b60ab196417"
           ],
           "branch": "pr-369/stand-m2"
         },
@@ -318,7 +318,7 @@
           "id": "agenten-zugriff/39",
           "file": ".scratch/agenten-zugriff/issues/39-catalog-list-und-catalog-describe.md",
           "merges": [
-            "8cf1e7e12"
+            "8cf1e7e12e6f32239ac7cde65500f1a61b8a927e"
           ],
           "branch": "pr-369/stand-m2"
         },
@@ -326,7 +326,7 @@
           "id": "agenten-zugriff/41",
           "file": ".scratch/agenten-zugriff/issues/41-mcp-zeigt-eine-auswahl-und-zwei-feste-werkzeuge.md",
           "merges": [
-            "ba35caaad"
+            "ba35caaaddb9096eaffa85faa575723917a14cdc"
           ],
           "branch": "pr-369/stand-m2"
         }
@@ -336,7 +336,7 @@
       "id": "leitstand",
       "started": true,
       "branch": "pr-369/stand",
-      "commit": "1db700e7e",
+      "commit": "1db700e7e8a5ee900bb9b32d814b7c665146d649",
       "tickets": []
     },
     {
@@ -348,7 +348,7 @@
           "id": "agenten-zugriff/33",
           "file": ".scratch/agenten-zugriff/issues/33-ein-kern-je-profil.md",
           "merges": [
-            "e8b05e8e5"
+            "e8b05e8e52701381c03068e75332014a76aca70b"
           ],
           "branch": "pr-369/stand-m2"
         },
@@ -356,7 +356,7 @@
           "id": "agenten-zugriff/35",
           "file": ".scratch/agenten-zugriff/issues/35-client-tokens-an-der-cli.md",
           "merges": [
-            "65fbe6e6a"
+            "65fbe6e6ace8dd4f8c67be777d7a91a8ba72b15c"
           ],
           "branch": "pr-369/stand-m2"
         },
@@ -364,7 +364,7 @@
           "id": "agenten-zugriff/36",
           "file": ".scratch/agenten-zugriff/issues/36-linux-ohne-anzeige.md",
           "merges": [
-            "baaf3a9a1"
+            "baaf3a9a1f6a2194f30e6f88cbb69b0a9eba04e0"
           ],
           "branch": "pr-369/stand-m2"
         }
@@ -374,13 +374,13 @@
       "id": "board-ohne-fenster",
       "started": true,
       "branch": "pr-369/stand-m2",
-      "commit": "a0a561d51",
+      "commit": "a0a561d510a765c3828336dc3a84a94e7ea52ebe",
       "tickets": [
         {
           "id": "workflow-board/67",
           "file": ".scratch/workflow-board/issues/67-drei-operationen-im-katalog-ticket-anlegen-ticket-verschiebe.md",
           "merges": [
-            "a0a561d51"
+            "a0a561d510a765c3828336dc3a84a94e7ea52ebe"
           ],
           "branch": "pr-369/stand-m2"
         }
@@ -409,23 +409,22 @@
     }
   ],
   "cut": {
-    "strand": "rahmen",
     "milestone": "M1",
     "commit": "4881e884f2cba18294066472a1aea9ae758363b2",
-    "state": "CI grün (Lauf 51847586278), Review frei, wartet auf Release"
+    "state": "App-Rahmen: CI grün (Lauf 51847586278), Review frei, wartet auf Release und Übertrag. Vor der Regel mit „factory -- schnitt“ eingetragen; der Befehl besteht noch nicht, weil Laufdateien Angaben fehlen. M1 des Umbaus (4576046ce) ist übertragen."
   },
   "benches": {
     "#2": {
-      "commit": "55a91b315",
+      "commit": "55a91b315afe2be3404955a0b229f6fc401afa3b",
       "run": 51853755300
     },
     "#3": {
-      "commit": "4881e884f",
+      "commit": "4881e884f2cba18294066472a1aea9ae758363b2",
       "run": 51847586278,
       "result": "Entwurf grün"
     },
     "testlauf-36": {
-      "commit": "a167a07dc",
+      "commit": "a167a07dc40ce7b85dc10a60644cf45852158f61",
       "run": 51830089495,
       "result": "grün"
     }
@@ -436,7 +435,7 @@
     "missing": []
   },
   "handover": [
-    "M1 des Umbaus ist im Hauptprojekt. pr-369/stand bleibt auf 4576046ce, bis das zweite Review stand-m2 freigibt; dann stand-m2 als ein Merge hinein und auf #2.",
+    "Umbau: M1 ist im Hauptprojekt; pr-369/stand bleibt auf 4576046ce bis zum Schnitt M2. Arbeitsweise: shared-rules.md des Skills factory. Vor jedem cut: npm run factory -- schnitt <commit> --basis <main> --laufdateien, erst nach BESTANDEN eintragen. Hashes in dieser Datei immer voll. Lokale Remotes: fork, ziel (nur lesen).",
     "Schnitt des App-Rahmens 4881e884f wartet auf den Übertrag; pr-357/stand eingefroren. Danach Ticket 21: 01a8a0ab3 (frei, auf dem Schnitt), auf #3, dann 26.",
     "Proben „Entfernen“ für interactions und inbox auf d8695a76f grün.",
     "stand-m2 44192f946 ist gepusht (35, 36, workflow-board/67, QUIZ-1, Nachtrag nach M1, E295, Tickets, Skill factory). Erster CI-Lauf für M2 auf #2: 55a91b315, 51853755300; danach 44192f946. Alte Dateien agent-inbox/60-adressen, 61-inbox-eintraege, 62-inbox-lesen dürfen nicht zurückkommen.",
@@ -444,13 +443,5 @@
     "Testlauf 51830089495 belegt 36, Kriterium 1 (zweites Review). Vor dem Schnitt M2 noch einmal electron-e2e.yml von Hand auf dem endgültigen stand-m2, nur Linux, nie zwei zugleich (Erlaubnis des Nutzers, Frage testlauf-36).",
     "Wartet: agenten-zugriff/43, befunde-notstopp und -merken, agent-gruende (Wackeltest agent-lock), KIT-18.",
     "Nach dem letzten Commit immer quality:static und check:push auf genau diesem Commit; nie zwei schwere Prüfungen zugleich."
-  ],
-  "cuts": [
-    {
-      "strand": "umbau",
-      "milestone": "M1",
-      "commit": "4576046ce26124dd54c3928e0c73a1d461f89d09",
-      "state": "übertragen"
-    }
   ]
 }
