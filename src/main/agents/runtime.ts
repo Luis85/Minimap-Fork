@@ -31,19 +31,18 @@
  * - **Gerade nicht festzustellen (AGENT-N2):** Während eines Commits (`.git/index.lock`) ist nicht zu sagen, wem die
  *   Adresse gehört oder was offen ist. Der Agent wartet wie bei einem Profil, fragt aber von selbst bald erneut
  *   (`retry.ts`). Laufendes bleibt sichtbar und lässt sich stoppen; mit dem letzten Fenster endet auch das Fragen.
+ * - **Journal gerade nicht zu schreiben (AGENT-11):** Was schon geschah, wartet im Speicher auf den nächsten Versuch
+ *   (`memory.ts`), auch ohne offenes Fenster; bis dahin nennt der Status den Ausfall, und nichts Neues beginnt.
  */
 import { readBehavior, type AgentDefinition, type BehaviorNode } from '../../shared/agents/model'
 import { agentStatus, agentWork, type Hold } from '../../shared/agents/overview'
 import { tick } from '../../shared/agents/tick'
 import {
-  apply,
-  emptyWorld,
   knowsMessage,
   type AgentInput,
   type JournalEntry,
   type PlannedEffect,
-  type Receipt,
-  type World
+  type Receipt
 } from '../../shared/agents/world'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { AgentOverview, AgentThoughtRef } from '../../shared/contract/minimap-agents'
@@ -54,7 +53,8 @@ import type { EnvironmentFiles } from '../ports/environment-files'
 import type { Logger } from '../ports/logger'
 import type { MinimapAgents } from '../ports/minimap-agents'
 import { createHalts } from './halts'
-import { openAgentJournal, type AgentJournal } from './journal'
+import { openAgentJournal } from './journal'
+import { createMemory } from './memory'
 import { replyText } from './reply-text'
 import { createRetry, type Retry } from './retry'
 import { think, type ThoughtSession } from './think'
@@ -125,11 +125,17 @@ function createInstance(
   const environments = new Set<AbsolutePath>()
   const stop = new AbortController()
   const serially = createSerially()
-  let world: World = emptyWorld()
-  let journal: AgentJournal | undefined
-  let broken = false
-  /** Eine Nachricht fand im Journal keinen Platz und wartet im Chat (`record`, `freed`). */
-  let refused = false
+  const memory = createMemory({
+    ...{ changed, ending: stop.signal, log: parts.log },
+    again: () => {
+      wake().catch((error: unknown) => parts.log.error('agents.runtime', error))
+    },
+    async open() {
+      const name = await parts.journalName(root, agent.id)
+      if (name === undefined) return { reason: 'journal-unavailable' }
+      return openAgentJournal(parts.files, root, agent.id, name, agent.origin)
+    }
+  })
   /** Beschlossene Wirkungen, die auf das Ende einer Pause oder eines Projektprofils mit derselben Kennung warten. */
   const rested: Due[] = []
   /** Zählt Weckrufe und Notstopps: Kommt einer, während `perform` fragt, ob es warten muss, fragt es neu. */
@@ -171,32 +177,10 @@ function createInstance(
   function hold(): Hold | undefined {
     if (!behavior) return 'behavior-invalid'
     if (!active()) return 'inactive'
-    return broken ? 'journal-unavailable' : undefined
+    return memory.unreadable() ? 'journal-unavailable' : undefined
   }
-
-  /**
-   * Schreibt die Zeile, dann erst gilt sie; scheitert das, ruht der Agent, statt ohne Beleg zu handeln. Findet nur eine
-   * neue Nachricht keinen Platz, bleibt sie im Chat offen, bis Begonnenes erledigt ist (`freed`). Das Weltbild hier hält
-   * lange Texte ganz, das Journal gekürzt: Der Chat bekommt die ganze Antwort.
-   */
-  async function record(entry: JournalEntry): Promise<boolean> {
-    if (!journal || broken || stop.signal.aborted) return false
-    const written = await journal.append(entry, world)
-    if (written === 'full' && entry.kind === 'tick' && entry.input.type === 'message') {
-      refused = true
-      parts.log.error('agents.journal', 'journal-full')
-      return false
-    }
-    if (written !== 'written') {
-      broken = true
-      parts.log.error('agents.journal', 'journal-unavailable')
-      changed()
-      return false
-    }
-    world = apply(world, entry)
-    changed()
-    return true
-  }
+  /** Für die Anzeige zählt auch, was gerade nicht geht. */
+  const shownHold = () => hold() ?? (memory.late() ? 'journal-unavailable' : undefined)
 
   /**
    * Eine Zustellung ist zu Ende, gelungen oder nicht: Erst sie macht im Journal Platz, ein beendeter Gedanke belegt ihn
@@ -204,8 +188,7 @@ function createInstance(
    * Platz, wartet sie auf die nächste Zustellung. Ein Weckruf je Ende, also keine Schleife.
    */
   function freed({ chat, effectId }: Exclude<AgentInput, { type: 'message' }>): void {
-    if (!refused || world.chats[chat]?.receipts[effectId]?.effect.kind !== 'write-reply') return
-    refused = false
+    if (memory.world.chats[chat]?.receipts[effectId]?.effect.kind !== 'write-reply' || !memory.freed()) return
     wake().catch((error: unknown) => parts.log.error('agents.runtime', error))
   }
 
@@ -217,9 +200,9 @@ function createInstance(
       // wenn er aktiv ist.
       const rests = held === 'inactive' && input.type !== 'message'
       if (!behavior || (held && !rests)) return false
-      if (input.type === 'message' && knowsMessage(world, input.chat, input.message)) return true
-      const { effects, steps } = rests ? { effects: [], steps: [] } : tick(behavior, world, input)
-      if (!(await record({ kind: 'tick', at: parts.now(), input, effects, steps }))) return false
+      if (input.type === 'message' && knowsMessage(memory.world, input.chat, input.message)) return true
+      const { effects, steps } = rests ? { effects: [], steps: [] } : tick(behavior, memory.world, input)
+      if (!(await memory.record({ kind: 'tick', at: parts.now(), input, effects, steps }))) return false
       for (const effect of effects) run({ chat: input.chat, effect })
       if (input.type !== 'message') freed(input)
       return true
@@ -229,9 +212,10 @@ function createInstance(
     chat: string,
     effectId: string,
     what: Pick<Extract<JournalEntry, { kind: 'sent' }>, 'text' | 'session'>
-  ) => serially('tick', () => record({ kind: 'sent', at: parts.now(), chat, effectId, ...what }))
+  ) => serially('tick', () => memory.record({ kind: 'sent', at: parts.now(), chat, effectId, ...what }))
 
-  const messageOf = (chat: string, id: string) => world.chats[chat]?.messages.find((message) => message.id === id)
+  const messageOf = (chat: string, id: string) =>
+    memory.world.chats[chat]?.messages.find((message) => message.id === id)
 
   async function read(chat: string, effect: Extract<PlannedEffect, { kind: 'api-read' }>): Promise<void> {
     const message = messageOf(chat, effect.message)
@@ -247,9 +231,9 @@ function createInstance(
   /** `text`: Die Antwort war schon begonnen und geht mit demselben Text noch einmal hinaus. */
   async function reply(chat: string, effect: Extract<PlannedEffect, { kind: 'write-reply' }>, text?: string) {
     const { effectId, message } = effect
-    const body = text ?? replyText(world.chats[chat], effect)
+    const body = text ?? replyText(memory.world.chats[chat], effect)
     const keyOf = (id: string) => `${agent.id}/${id}`
-    const earlier = Object.entries(world.chats[chat]?.receipts ?? {}).flatMap(([id, { effect: one, state }]) =>
+    const earlier = Object.entries(memory.world.chats[chat]?.receipts ?? {}).flatMap(([id, { effect: one, state }]) =>
       one.kind === 'write-reply' && one.message === message && id !== effectId && state !== 'planned' ? [keyOf(id)] : []
     )
     if (text === undefined && !(await begun(chat, effectId, { text: body }))) return
@@ -270,7 +254,7 @@ function createInstance(
     const { effectId } = effect
     const thinking = {
       ...{ thoughts: parts.thoughts, agentId: agent.id, chat, now: parts.now, uuid: parts.uuid },
-      known: () => world.chats[chat],
+      known: () => memory.world.chats[chat],
       begun: (session: { id: SessionId; environment: AbsolutePath }) => begun(chat, effectId, { session }),
       halted: async () => halted(chat, effect, await pauses()),
       withdrawn: () => begun(chat, effectId, {})
@@ -312,7 +296,7 @@ function createInstance(
 
   /** Nach dem Nachspielen: Offenes nachholen, einen begonnenen Gedanken nie wiederholen. */
   function recover(): void {
-    for (const [chat, { receipts }] of Object.entries(world.chats)) {
+    for (const [chat, { receipts }] of Object.entries(memory.world.chats)) {
       for (const [effectId, receipt] of Object.entries(receipts)) {
         const { effect, state } = receipt
         if (state !== 'planned' && state !== 'sent') continue
@@ -323,20 +307,10 @@ function createInstance(
     }
   }
 
-  /** Liest das Journal einmal; ein ruhender Agent hat keins und liest keins. */
+  /** Liest das Journal, bis es einmal gelang; ein ruhender Agent hat keins und liest keins. */
   const start = (): Promise<void> =>
     serially('start', async () => {
-      if (journal || broken || hold()) return
-      const name = await parts.journalName(root, agent.id)
-      const opened =
-        name === undefined ? undefined : await openAgentJournal(parts.files, root, agent.id, name, agent.origin)
-      if (!opened || 'reason' in opened) {
-        broken = true
-        changed()
-        return
-      }
-      journal = opened
-      world = opened.world
+      if (hold() || !(await memory.open())) return
       recover()
       changed()
     })
@@ -352,7 +326,7 @@ function createInstance(
     serially('wake', async () => {
       await start()
       const at = environment()
-      if (!at || hold() || !(await addressed())) return
+      if (!at || hold() || !memory.opened() || !(await addressed())) return
       const paused = await pauses()
       news++
       for (const one of rested.splice(0)) {
@@ -364,11 +338,12 @@ function createInstance(
       retry.reset()
       for (const { chat, id, text, environment: writtenIn = at } of open) {
         // Ist das Fenster, in dem der Mensch schrieb, geschlossen, wartet seine Nachricht, bis es wieder offen ist.
-        if (knowsMessage(world, chat, id) || !isOpen(writtenIn) || paused(chat)) continue
+        if (knowsMessage(memory.world, chat, id) || !isOpen(writtenIn) || paused(chat)) continue
         const brainAt = await askBrain(writtenIn)
         // Fand sie keinen Platz, finden ihn auch die nächsten nicht; der nächste Weckruf beginnt wieder bei ihr.
         if (!(await take({ type: 'message', chat, message: id, text, environment: writtenIn, brain: brainAt }))) return
       }
+      memory.idle()
     })
 
   return {
@@ -377,11 +352,17 @@ function createInstance(
     environments,
     adopt,
     wake,
-    retry,
+    /** Es gibt ein neues Ereignis: Alles, was von selbst erneut fragt, beginnt von vorn. */
+    fresh(): void {
+      retry.reset()
+      memory.nudge()
+    },
     /** Ein Fenster schließt; mit dem letzten endet das erneute Fragen. */
     closed(environment: AbsolutePath): void {
       environments.delete(environment)
-      if (!environments.size) retry.stop()
+      if (environments.size) return
+      retry.stop()
+      memory.idle()
     },
     /** Bricht den Gedanken zu dieser Nachricht ab; er endet mit `canceled`, danach ist die nächste dran. */
     stopThought: halts.stop,
@@ -393,22 +374,22 @@ function createInstance(
     async overview(at: AbsolutePath): Promise<AgentOverview> {
       await start()
       if (parts.now() - brain.asked >= BRAIN_SHOWN_MS) await askBrain(at)
-      const work = agentWork(world, hold(), rests)
+      const work = agentWork(memory.world, shownHold(), rests)
       return {
         id: agent.id,
         name: agent.name,
-        ...agentStatus(world, hold(), rests),
+        ...agentStatus(memory.world, shownHold(), rests),
         brain: brain.connected,
-        ...(world.why && { why: world.why }),
+        ...(memory.world.why && { why: memory.world.why }),
         ...(work.length > 0 && { work })
       }
     },
     /** Nur begonnene Gedanken: Ein zurückgehaltener (`rested`) läuft nicht. */
     thinking: () =>
-      Object.values(world.chats).filter(({ thoughts, receipts }) =>
+      Object.values(memory.world.chats).filter(({ thoughts, receipts }) =>
         thoughts.some(({ state, effectId }) => state === 'running' && receipts[effectId]?.state === 'sent')
       ).length,
-    sessions: () => Object.values(world.chats).flatMap(({ session }) => (session ? [session.id] : [])),
+    sessions: () => Object.values(memory.world.chats).flatMap(({ session }) => (session ? [session.id] : [])),
     /** Die App endet: Laufende Gedanken brechen ab; ihr Ende steht nicht im Journal, beim Start gelten sie als unterbrochen. */
     dispose() {
       stop.abort()
@@ -479,17 +460,21 @@ export function createAgentRuntime(given: AgentRuntimeParts): AgentRuntime {
     return found
   }
 
-  const wake = async (environment: AbsolutePath) => {
+  /** `fresh`: Das Fenster öffnet gerade; was auf einen neuen Versuch wartet, bekommt ihn sofort. */
+  const wake = async (environment: AbsolutePath, fresh = false) => {
     const later = () => {
       for (const entry of opened) if (entry.environment === environment) entry.retry.later()
     }
-    for (const instance of await instancesFor(environment, later)) await instance.wake()
+    for (const instance of await instancesFor(environment, later)) {
+      if (fresh) instance.fresh()
+      await instance.wake()
+    }
   }
 
   function messageReceived(root: AbsolutePath): void {
     const here = [...instances.values()].filter((instance) => instance.root === root && instance.environments.size)
     for (const instance of here) {
-      instance.retry.reset()
+      instance.fresh()
       void instance.wake().catch(failed)
     }
     // Ohne Instanz mit offener Umgebung schrieb die Inbox beim Öffnen vielleicht noch nicht selbst, oder ein Profil
@@ -503,7 +488,7 @@ export function createAgentRuntime(given: AgentRuntimeParts): AgentRuntime {
     environmentOpened(environment) {
       const entry = { environment, retry: createRetry(() => void wake(environment).catch(failed)) }
       opened.push(entry)
-      void wake(environment).catch(failed)
+      void wake(environment, true).catch(failed)
       return {
         dispose() {
           const at = opened.indexOf(entry)

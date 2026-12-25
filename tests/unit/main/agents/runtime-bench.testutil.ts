@@ -52,7 +52,7 @@ export function agentBench({
     view: 'Board' as string | undefined,
     refuse: undefined as 'chat-archived' | undefined,
     chats: true,
-    journalName: 'j1',
+    journalName: 'j1' as string | undefined,
     activation: undefined as string | undefined,
     agents,
     busy: false,
