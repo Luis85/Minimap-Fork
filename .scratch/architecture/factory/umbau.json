@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T19:02:53Z",
+  "updated": "2026-12-25T19:48:47Z",
   "state": "arbeitet",
   "doing": "Der Kern verliert nie Ungespeichertes: Behebung zum Kern ohne Fenster",
   "session": "https://claude.ai/code/session_012v81oXW2WqCSNvmYufhLda",
@@ -380,18 +380,21 @@
     },
     {
       "id": "BOARD67-1",
-      "state": "in Arbeit",
-      "branch": "pr-369/workflow-board-67"
+      "state": "geliefert",
+      "branch": "pr-369/workflow-board-67",
+      "commit": "4cecbb942"
     },
     {
       "id": "BOARD67-2",
-      "state": "in Arbeit",
-      "branch": "pr-369/workflow-board-67"
+      "state": "geliefert",
+      "branch": "pr-369/workflow-board-67",
+      "commit": "4cecbb942"
     },
     {
       "id": "BOARD67-3",
-      "state": "in Arbeit",
-      "branch": "pr-369/workflow-board-67"
+      "state": "geliefert",
+      "branch": "pr-369/workflow-board-67",
+      "commit": "4cecbb942"
     },
     {
       "id": "BOARD67-4",
@@ -479,18 +482,21 @@
     },
     {
       "id": "M2-1",
-      "state": "in Arbeit",
-      "branch": "pr-369/workflow-board-67"
+      "state": "geliefert",
+      "branch": "pr-369/workflow-board-67",
+      "commit": "4cecbb942"
     },
     {
       "id": "M2-3",
-      "state": "in Arbeit",
-      "branch": "pr-369/workflow-board-67"
+      "state": "geliefert",
+      "branch": "pr-369/workflow-board-67",
+      "commit": "4cecbb942"
     },
     {
       "id": "KERN33-12",
-      "state": "in Arbeit",
-      "branch": "pr-369/agenten-zugriff-33"
+      "state": "geliefert",
+      "branch": "pr-369/agenten-zugriff-33",
+      "commit": "404fecac9"
     },
     {
       "id": "M2-10",
@@ -526,6 +532,11 @@
       "id": "M2-16",
       "state": "in Arbeit",
       "branch": "pr-369/agenten-zugriff-35"
+    },
+    {
+      "id": "M2-19",
+      "state": "in Arbeit",
+      "branch": "pr-369/agenten-zugriff-33"
     }
   ],
   "questions": [
@@ -608,11 +619,11 @@
     }
   ],
   "handover": [
-    "33 lokal 26ae1288f: KERN33-12 behoben, stand-m2 a676482a2 drin, volle Prüfung läuft.",
+    "33 lokal b661396bd: M2-19 behoben (Ausfall nur von Claude), volle Prüfung läuft; danach stand-m2 21c7251f8 hineinziehen (Konflikt im Ticket).",
     "Grund für startTurn in 33: Electrons Einzelinstanz bekamen unter Linux 35 von 1057 Paaren doppelt. Mit startTurn 250 echte Doppelstarts ohne Fehler.",
-    "41 ist in stand-m2. 67 lokal 2d9c41dbc: BOARD67, M2-1, M2-3 behoben, Tests zu E275, stand-m2 drin; Prüfung läuft.",
+    "67 geliefert (4cecbb942), liegt beim zweiten Review.",
     "AGENT_API_VERSION steht auf stand-m2 auf 1.8 und wird je Welle vom Merge-Koordinator gehoben, nicht mehr von mir.",
-    "35: M2-10 bis M2-16 lokal behoben, enthält 33; 36 lokal c186c8e98 mit 33. Danach alle vier pushen und Sitzung 8 und dem Merge-Koordinator melden. CI-Lauf für 36 startet der Merge-Koordinator. 45 wartet auf 43 und 67.",
+    "35 gepusht (69083b46c, M2-10 bis M2-16, mit 33), 36 lokal cab8c17ee; beide erst nach 33 melden. Danach agenten-zugriff/68 (claude fehlt, E292), blockiert von 33. 45 wartet auf 43 und 67.",
     "Review für M2 ist Sitzung 8 (session_012v81oZgi1TnNqAFCp8jAYm). Vor jeder Lieferung die ganze Suite --project lint und tests/e2e/tsconfig.e2e.json. Kein Schreiber läuft.",
     "Gesperrt bis die Tickets ergänzt sind: whiteboards/12, 13, app-whiteboards/08, 09, erweiterungen/57, dateien/93, 94, 96, 97.",
     "Nach workflow-board/68 das Ergebnis melden, bevor M3 beginnt."
