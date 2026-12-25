@@ -234,7 +234,7 @@ interface CliWords {
   readonly commands: string
   readonly options: string
   readonly none: string
-  readonly fixed: { readonly json: string; readonly folder: string; readonly out: string; readonly help: string }
+  readonly fixed: Readonly<Record<'body' | 'json' | 'folder' | 'out' | 'help', string>>
   readonly reasons: Readonly<Partial<Record<string, string>>>
 }
 
@@ -266,8 +266,10 @@ function flagUsage(flag: CliFlag): string {
   return flag.required ? `--${flag.name}${value}` : `[--${flag.name}${value}]`
 }
 
-function fixedLines(words: CliWords, image = false): string[] {
+/** Die Zeilen, die nicht aus dem Schema kommen: das JSON-Argument bei einem Befehl mit Feldern, dann die festen Flags. */
+function fixedLines(words: CliWords, { body = false, image = false } = {}): string[] {
   return [
+    ...(body ? [`  <json>           ${words.fixed.body}`] : []),
     `  --json           ${words.fixed.json}`,
     `  --folder <path>  ${words.fixed.folder}`,
     ...(image ? [`  --out <file|->   ${words.fixed.out}`] : []),
@@ -291,7 +293,7 @@ export function cliHelp(catalog: OperationCatalog, words: CliWords, command?: Cl
       command.operation.description,
       '',
       `${words.options}:`,
-      ...fixedLines(words, image)
+      ...fixedLines(words, { body: command.flags.length > 0, image })
     ]
       .join('\n')
       .concat('\n')

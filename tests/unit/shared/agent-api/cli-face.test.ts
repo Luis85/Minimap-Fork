@@ -161,6 +161,16 @@ describe('parseCli', () => {
     }
   })
 
+  it('ein fehlendes, fremdes oder überzähliges Wort unter ecs antwortet wie unter view (REL-50)', () => {
+    for (const rest of [[], ['foo'], ['list', 'extra']]) {
+      expect(parseCli(AGENT_OPERATIONS, ['ecs', ...rest]), rest.join(' ')).toEqual({
+        kind: 'refused',
+        reason: 'unknown-operation',
+        json: false
+      })
+    }
+  })
+
   it('ohne Befehl und mit --help oder -h die Hilfe', () => {
     expect(parseCli(CATALOG, [])).toEqual({ kind: 'help' })
     expect(parseCli(CATALOG, ['--help'])).toEqual({ kind: 'help' })
@@ -303,6 +313,18 @@ describe('Hilfe', () => {
     expect(help.split('\n')[0]).toBe('Usage: minimap demo snap --out <file|->')
     expect(help).toContain('  --out <file|->   Image to this file, - for stdout\n')
     expect(cliHelp(EXAMPLE_OPERATIONS, en, cliCommands(EXAMPLE_OPERATIONS)[0])).not.toContain('--out')
+  })
+
+  it('nennt für einen Befehl mit Feldern die Eingabe als JSON-Objekt, ohne Felder nicht (REL-50)', () => {
+    const line = '  <json>           Ganze Eingabe als ein JSON-Objekt statt der Flags\n'
+    const helpOf = (words: string) =>
+      cliHelp(
+        REAL,
+        de,
+        cliCommands(REAL).find((command) => command.words.join(' ') === words)!
+      )
+    for (const words of ['ecs explain', 'ecs replay', 'view show']) expect(helpOf(words), words).toContain(line)
+    expect(helpOf('view windows')).not.toContain('<json>')
   })
 
   it('ohne Operationen: keine', () => {
