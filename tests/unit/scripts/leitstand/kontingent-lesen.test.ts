@@ -145,6 +145,34 @@ describe('Antworten der Programme', () => {
     expect(read(usage({})).notices).toEqual([{ source: 'x', reason: 'unknown-shape', count: 1 }])
   })
 
+  it('nimmt über 100 als voll und verwirft ein Zurücksetzen ohne Zone, das am Rechner hinge', () => {
+    const rate_limits = {
+      five_hour: { utilization: 104, resets_at: '2026-01-05T15:00:00Z' },
+      seven_day: { utilization: 5, resets_at: '2026-01-06T17:00:00' }
+    }
+    const claude = read(usage({ rate_limits }))
+    expect(claude.measurements).toMatchObject([{ minutes: 300, used: 100, resets: '2026-01-05T15:00:00Z' }])
+    expect(claude.notices).toEqual([{ source: 'x', reason: 'bad-value', detail: 'seven_day', count: 1 }])
+    const buckets = [
+      { window: '5h', remaining_fraction: -0.1 },
+      { window: 'weekly', remaining_fraction: 0.5, reset_time: '2026-01-06 17:00' }
+    ]
+    const gemini = read({ command: { data: { groups: [{ name: 'Pro', buckets }] } } })
+    expect(gemini.measurements).toMatchObject([{ minutes: 300, used: 100 }])
+    expect(gemini.notices).toEqual([{ source: 'x', reason: 'bad-value', count: 1 }])
+  })
+
+  it('lässt nichts durch, was die Laufdatei danach unlesbar machte', () => {
+    const buckets = [{ window: '5h', remaining_fraction: 0.5 }]
+    const primary = { usedPercent: 5, windowDurationMins: 1e300 }
+    for (const value of [
+      { command: { data: { groups: [{ name: 'ich@beispiel.de', buckets }] } } },
+      { command: { data: { groups: [{ name: 'x'.repeat(80), buckets }] } } },
+      { id: 2, result: { rateLimits: { primary } } }
+    ])
+      expect(read(value)).toMatchObject({ measurements: [], notices: [{ reason: 'bad-value' }] })
+  })
+
   it('liest Codex unabhängig von der Uhr, auch nach dem Zurücksetzen', () => {
     const primary = { usedPercent: 33, windowDurationMins: 300, resetsAt: 1767625200 }
     const found = read({ id: 2, result: { rateLimits: { primary, secondary: { usedPercent: 'x' } } } })
@@ -170,6 +198,18 @@ describe('Antworten der Programme', () => {
   })
 })
 
+describe('Riesige Dateien', () => {
+  it('braucht für viele leere Zeilen und viele fremde Fenster keine Minuten', () => {
+    expect(read(`${'\n'.repeat(300_000)}x`).notices).toEqual([{ source: 'x', reason: 'no-json', count: 1 }])
+    const letters = 'abcdefghijklmnopqrst'.split('')
+    const names = letters.flatMap((a) =>
+      letters.flatMap((b) => letters.flatMap((c) => letters.map((d) => a + b + c + d)))
+    )
+    const unifiedWindows = Object.fromEntries(names.map((name) => [name, {}]))
+    expect(read(event({ unifiedWindows })).notices).toHaveLength(160_000)
+  })
+})
+
 describe('Kosten je Sitzung', () => {
   it('liest get_session aus mehreren Hüllen und ersetzt die Kennung der Sitzung', () => {
     const found = readQuota([fixture('sitzungen.txt')], { at: AT })
@@ -179,6 +219,11 @@ describe('Kosten je Sitzung', () => {
     ])
     expect(JSON.stringify(found)).not.toContain('beispiel')
     expect(found.notices).toEqual([])
+  })
+
+  it.each(['1e999', '-1', '"viel"'])('nennt %s als Betrag unlesbar', (amount) => {
+    const text = `{"id":"a","updated_at":"2026-01-05T11:00:00Z","external_metadata":{"usage":{"cost_usd":${amount}}}}`
+    expect(read(text)).toMatchObject({ costs: [], notices: [{ reason: 'bad-value', detail: 'cost_usd' }] })
   })
 
   it('nennt eine Sitzung ohne Kosten und eine ohne Zeit', () => {

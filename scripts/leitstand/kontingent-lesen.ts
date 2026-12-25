@@ -9,7 +9,7 @@ import type { QuotaWindow } from '../../src/shared/provider-quota.ts'
 import { asObject, isRecord } from '../../src/shared/util/as-object.ts'
 import { textDigest } from '../../src/shared/util/text-digest.ts'
 import { parseJson } from './json.ts'
-import { type Cost, isoOf, type Measurement, MINUTE, momentOf } from './kontingent.ts'
+import { type Cost, isAmount, isoOf, type Measurement, measurementSchema, MINUTE, momentOf } from './kontingent.ts'
 
 export type NoticeReason =
   | 'no-json'
@@ -43,7 +43,7 @@ export interface QuotaReading {
 export interface ReadOptions {
   /** Wann die Antwort kam, in Millisekunden; `get_usage`, Codex und Gemini nennen selbst keine Zeit. */
   at: number
-  /** Name des Abos statt dessen des Anbieters, nötig bei zwei Abos eines Anbieters. */
+  /** Name des Abos statt dessen des Anbieters, nötig bei zwei Abos eines Anbieters; gültig nach `measurementSchema`. */
   account?: string
 }
 
@@ -61,8 +61,9 @@ interface Found {
   at: string
 }
 
-const OPENING = /^\s*<other-session [^>\n]*>[^\n]*\n[^\n]*\n/gmu
-const CLOSING = /^\s*<\/other-session[^>\n]*>\s*$/gmu
+// Leerraum nur in der Zeile: Über Zeilen hinweg dauerte eine Datei aus Leerzeilen quadratisch lange.
+const OPENING = /^[ \t\uFEFF]*<other-session [^>\n]*>[^\n]*\n[^\n]*\n/gmu
+const CLOSING = /^[ \t]*<\/other-session[^>\n]*>[ \t]*$/gmu
 
 /** Alles JSON einer Datei: im Ganzen, sonst Zeile für Zeile; die Hülle um fremde Sitzungen fällt weg. */
 function documents(text: string, found: Found): unknown[] {
@@ -160,11 +161,25 @@ function take(provider: string, windows: readonly QuotaWindow[], found: Found): 
     })
 }
 
+/** Über dem Limit heißt voll. Ein Zeitpunkt ohne Zone hinge am Rechner; so verwirft ihn der Leser der App. */
+function forApp(raw: unknown): unknown {
+  if (!isRecord(raw)) return raw
+  const safe = { ...raw }
+  if (typeof safe['utilization'] === 'number') safe['utilization'] = Math.min(100, safe['utilization'])
+  if (typeof safe['remaining_fraction'] === 'number')
+    safe['remaining_fraction'] = Math.max(0, safe['remaining_fraction'])
+  for (const name of ['resets_at', 'reset_time'])
+    if (safe[name] && momentOf(safe[name]) === undefined) safe[name] = 'unlesbar'
+  return safe
+}
+
 function readClaudeUsage(record: Record<string, unknown>, found: Found): void {
   const response = asObject(asObject(record['response'])['response'])
   if (response['rate_limits_available'] === false) return found.notice('not-available')
   if (!isRecord(response['rate_limits'])) return found.notice('unknown-shape')
-  const windows = claudeWindows(record)
+  const limits = Object.fromEntries(Object.entries(response['rate_limits']).map(([name, raw]) => [name, forApp(raw)]))
+  const outer = asObject(record['response'])
+  const windows = claudeWindows({ ...record, response: { ...outer, response: { ...response, rate_limits: limits } } })
   take('Claude', windows, found)
   const read = new Set(windows.map(({ minutes }) => minutes))
   for (const [name, raw] of Object.entries(response['rate_limits'])) {
@@ -206,12 +221,13 @@ function readCodex(result: unknown, found: Found): void {
 function readGemini(record: Record<string, unknown>, found: Found): void {
   const groups = asObject(asObject(record['command'])['data'])['groups']
   if (!Array.isArray(groups)) return found.notice('unknown-shape')
-  const buckets = groups.flatMap((group) => {
+  const safe = groups.map((group) => {
     const list = asObject(group)['buckets']
-    return Array.isArray(list) ? list : [undefined]
+    return { ...asObject(group), buckets: Array.isArray(list) ? list.map(forApp) : [undefined] }
   })
+  const buckets = safe.flatMap((group) => group.buckets)
   if (!buckets.length) return found.notice('no-windows')
-  const windows = antigravityWindows(record)
+  const windows = antigravityWindows({ command: { data: { groups: safe } } })
   take('Gemini', windows, found)
   for (let left = buckets.length - windows.length; left > 0; left -= 1) found.notice('bad-value')
 }
@@ -220,7 +236,8 @@ function readSession(record: Record<string, unknown>, found: Found): void {
   const { id, updated_at: updated, external_metadata: metadata } = record
   if (typeof id !== 'string' || !id) return found.notice('unknown-shape')
   const usd = asObject(asObject(metadata)['usage'])['cost_usd']
-  if (typeof usd !== 'number' || !(usd >= 0)) return found.notice('no-cost')
+  if (usd === undefined || usd === null) return found.notice('no-cost')
+  if (!isAmount(usd)) return found.notice('bad-value', 'cost_usd')
   const moment = momentOf(updated)
   if (moment === undefined) return found.notice('no-time')
   found.cost({ session: sessionKey(id), at: isoOf(moment), usd: Math.round(usd * 100) / 100 })
@@ -268,20 +285,30 @@ export function readQuota(
   const reading: QuotaReading = { measurements: [], costs: [], notices: [], more: [] }
   const amount = () => reading.measurements.length + reading.costs.length + reading.notices.length
   for (const { name: source, text } of files) {
+    const known = new Map<string, Notice>()
+    const notice: Found['notice'] = (reason, detail) => {
+      const key = `${reason} ${detail ?? ''}`
+      const same = known.get(key)
+      if (same) {
+        same.count += 1
+        return
+      }
+      const added: Notice = { source, reason, count: 1, ...(detail && { detail }) }
+      known.set(key, added)
+      reading.notices.push(added)
+    }
     const found: Found = {
       at: isoOf(at),
-      measure: (provider, part) => reading.measurements.push({ account: account ?? provider, ...part }),
+      measure: (provider, part) => {
+        const read = v.safeParse(measurementSchema, { account: account ?? provider, ...part })
+        if (read.success) reading.measurements.push(read.output)
+        else notice('bad-value')
+      },
       cost: (cost) => reading.costs.push(cost),
       more: () => {
         if (!reading.more.includes(source)) reading.more.push(source)
       },
-      notice: (reason, detail) => {
-        const known = reading.notices.find(
-          (one) => one.source === source && one.reason === reason && one.detail === detail
-        )
-        if (known) known.count += 1
-        else reading.notices.push({ source, reason, count: 1, ...(detail && { detail }) })
-      }
+      notice
     }
     const before = amount()
     for (const one of documents(text, found)) for (const record of records(one, found)) readRecord(record, found)

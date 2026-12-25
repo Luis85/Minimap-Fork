@@ -9,19 +9,26 @@ export const HOUR = 60 * MINUTE
 
 const TIME = 'Zeitpunkt mit Zone wie 2026-01-05T10:30:00Z'
 const PERCENT = 'ganze Prozent von 0 bis 100'
-const MINUTES = 'Länge des Fensters in Minuten'
-const USD = 'Zahl ab 0'
+const MINUTES = 'Länge des Fensters in Minuten, höchstens ein Jahr'
+const USD = 'Zahl von 0 bis 1000000000'
 const ACCOUNT = 'Name des Abos, höchstens 60 Zeichen und keine Adresse'
 const VERSION = 'Fassung 1'
 const FLAG = 'true oder false'
 
 const ZONED = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,9})?(?:Z|[+-]\d\d:\d\d)$/u
 
+/** Bis hier hat ein Jahr vier Stellen; danach schriebe `isoOf` etwas, das niemand mehr liest. */
+const LATEST = Date.parse('9999-12-31T23:00:00Z')
+
+/** Den 30. Februar nimmt `Date.parse` an und meint den 2. März. */
+const isRealDay = (day: string): boolean => new Date(`${day}T00:00:00Z`).toISOString().startsWith(day)
+
 /** Millisekunden seit 1970; ohne Zone hinge der Zeitpunkt am Rechner und gilt darum als unlesbar. */
 export function momentOf(value: unknown): number | undefined {
   if (typeof value !== 'string' || !ZONED.test(value)) return undefined
   const moment = Date.parse(value)
-  return Number.isNaN(moment) ? undefined : moment
+  // NaN fällt durch beide Vergleiche.
+  return moment >= 0 && moment <= LATEST && isRealDay(value.slice(0, 10)) ? moment : undefined
 }
 
 /** `2026-01-05T10:30:00Z`, auf die Sekunde abgerundet. */
@@ -33,12 +40,13 @@ const time = v.pipe(
 )
 const label = v.pipe(v.string(ACCOUNT), v.regex(/^[^@\p{Cc}\p{Cf}]{1,60}$/u, ACCOUNT))
 
-const measurement = v.looseObject(
+/** Eine Messung; der Leser prüft damit, bevor etwas in die Datei kommt, das sie danach unlesbar macht. */
+export const measurementSchema = v.looseObject(
   {
     /** Wie das Abo auf der Seite heißt, etwa „Claude“; zwei Abos eines Anbieters brauchen zwei Namen. */
     account: label,
     /** Länge des Fensters: 300 oder 10080. */
-    minutes: v.pipe(v.number(MINUTES), v.integer(MINUTES), v.minValue(1, MINUTES)),
+    minutes: v.pipe(v.number(MINUTES), v.integer(MINUTES), v.minValue(1, MINUTES), v.maxValue(527_040, MINUTES)),
     /** Fenster einer Modellgruppe, etwa „Opus“. */
     group: v.nullish(label),
     at: time,
@@ -53,13 +61,16 @@ const measurement = v.looseObject(
   'Objekt'
 )
 
+const usd = v.pipe(v.number(USD), v.minValue(0, USD), v.maxValue(1e9, USD))
+export const isAmount = (value: unknown): value is number => v.is(usd, value)
+
 const cost = v.looseObject(
   {
     /** `sessionKey` der Sitzung, nie ihre Kennung selbst. */
     session: v.pipe(v.string('Text'), v.minLength(1, 'Text, nicht leer')),
     at: time,
     /** Zu Listenpreisen, seit Beginn der Sitzung. */
-    usd: v.pipe(v.number(USD), v.minValue(0, USD))
+    usd
   },
   'Objekt'
 )
@@ -68,13 +79,13 @@ const cost = v.looseObject(
 export const quotaSchema = v.looseObject(
   {
     version: v.literal(1, VERSION),
-    measurements: v.nullish(v.array(measurement, 'Liste'), []),
+    measurements: v.nullish(v.array(measurementSchema, 'Liste'), []),
     costs: v.nullish(v.array(cost, 'Liste'), [])
   },
   'Objekt'
 )
 
-export type Measurement = v.InferOutput<typeof measurement>
+export type Measurement = v.InferOutput<typeof measurementSchema>
 export type Cost = v.InferOutput<typeof cost>
 export type Quota = v.InferOutput<typeof quotaSchema>
 
@@ -102,24 +113,53 @@ function merged(same: readonly Measurement[]): Measurement[] {
   const [best] = same.toSorted((a, b) => b.used - a.used || atOf(b) - atOf(a))
   if (!best) return []
   const flag = (name: 'limited' | 'overage') => (same.some((one) => one[name]) ? { [name]: true } : {})
-  return [{ ...best, ...flag('limited'), ...flag('overage') }]
+  const { account, minutes, group, at, used, resets, limited: _limited, overage: _overage, ...rest } = best
+  // Immer dieselbe Folge der Felder: Sonst änderte sich die Datei beim nächsten Schreiben, ohne dass etwas neu ist.
+  const named = { account, minutes, ...(group && { group }), at, used, ...(resets && { resets }) }
+  return [{ ...named, ...flag('limited'), ...flag('overage'), ...rest }]
 }
 
 /** Die Messungen je Abo und Fenster in fester Reihenfolge, nach der Zeit und je Minute und Zurücksetzen eine. */
 export function windowsOf(measurements: readonly Measurement[]): Measurement[][] {
   const sorted = measurements.toSorted(
-    (a, b) => byWindow(a, b) || atOf(a) - atOf(b) || resetOf(a) - resetOf(b) || a.used - b.used
+    (a, b) =>
+      byWindow(a, b) ||
+      atOf(a) - atOf(b) ||
+      resetOf(a) - resetOf(b) ||
+      a.used - b.used ||
+      compare(a.resets ?? '', b.resets ?? '')
   )
   return grouped(sorted, (one) => JSON.stringify([one.account, one.minutes, one.group ?? ''])).map((all) =>
     grouped(all, (one) => `${Math.floor(atOf(one) / MINUTE)} ${resetOf(one)}`).flatMap(merged)
   )
 }
 
-/** Die Messungen eines Fensters bis zum jeweiligen Zurücksetzen; die mit der jüngsten Messung zuletzt. */
-export const periodsOf = (all: readonly Measurement[]): Measurement[][] =>
-  grouped(all, resetOf).toSorted((a, b) => lastAt(a) - lastAt(b))
+/** Ohne `Math.max(...)`: Das bricht bei sehr langen Listen ab. */
+const lastAt = (all: readonly Measurement[]): number => all.reduce((latest, one) => Math.max(latest, atOf(one)), 0)
 
-const lastAt = (all: readonly Measurement[]): number => Math.max(...all.map(atOf))
+/** So viele Minuten darf dasselbe Zurücksetzen schwanken; die kürzesten Fenster sind Stunden auseinander. */
+const NEAR = [0, -1, 1, -2, 2]
+
+/** Bis wann ein Zeitraum etwas über das Konto sagt: Nach dem Zurücksetzen kann nur noch eine alte Antwort kommen. */
+const validUntil = (period: readonly Measurement[]): number => {
+  const resets = period[0]?.resets
+  return resets ? Math.min(lastAt(period), Date.parse(resets)) : lastAt(period)
+}
+
+/**
+ * Die Messungen eines Fensters, nach der Zeit geordnet, geteilt nach dem Zurücksetzen; der jüngste Zeitraum zuletzt. Es
+ * zählt der Abstand zur ersten Messung des Zeitraums, denn die bleibt beim Verdichten stehen.
+ */
+export function periodsOf(all: readonly Measurement[]): Measurement[][] {
+  const periods = new Map<number, Measurement[]>()
+  for (const one of all) {
+    const reset = resetOf(one)
+    const known = NEAR.map((offset) => periods.get(reset + offset)).find(Boolean)
+    if (known) known.push(one)
+    else periods.set(reset, [one])
+  }
+  return [...periods.values()].toSorted((a, b) => validUntil(a) - validUntil(b))
+}
 
 /** So viele Punkte darf ein Wert fallen, ohne dass neu gezählt wird: Zwei Sitzungen melden leicht versetzt. */
 const FLICKER = 1
@@ -153,7 +193,7 @@ function thinned(period: readonly Measurement[]): Measurement[] {
   const hourly = grouped(old, (one) => Math.floor(atOf(one) / HOUR)).map((hour) => hour.at(-1))
   const marks = stretchesOf(period).flatMap((all) => [
     all[0],
-    all.find(({ used }) => used === Math.max(...all.map((one) => one.used)))
+    all.reduce((top, one) => (one.used > top.used ? one : top))
   ])
   const kept = new Set([...hourly, ...marks])
   return period.filter((one) => atOf(one) >= from || kept.has(one))

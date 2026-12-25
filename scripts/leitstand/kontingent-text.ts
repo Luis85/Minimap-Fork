@@ -3,8 +3,17 @@
  * sie auf jedem Rechner gleich sind. Sätze, die den Nutzer ansprechen, gibt es auch ohne Anrede, für das PDF.
  */
 import type { Notice, NoticeReason } from './kontingent-lesen.ts'
-import type { Cost } from './kontingent.ts'
-import { FEWEST_TICKETS, type Forecast, type NoForecast, type QuotaState, type Reach, type Span } from './prognose.ts'
+import { type Cost, isoOf } from './kontingent.ts'
+import {
+  down,
+  FEWEST_TICKETS,
+  type Forecast,
+  type NoForecast,
+  type QuotaState,
+  type Reach,
+  type Span,
+  up
+} from './prognose.ts'
 
 /** `du` für die Seite, `neutral` für das PDF. */
 export type Voice = 'du' | 'neutral'
@@ -28,8 +37,9 @@ function number(value: number, places = 0, fixed = false): string {
 }
 
 const percent = (value: number): string => `${number(value)}${NB}%`
+/** Nach außen gerundet, damit der Satz nicht genauer klingt als die Rechnung. */
 const spanned = ({ from, to }: Span, places = 0): string => {
-  const [low, high] = [number(from, places), number(to, places)]
+  const [low, high] = [number(down(from, 10 ** places), places), number(up(to, 10 ** places), places)]
   return low === high ? low : `${low} bis ${high}`
 }
 
@@ -76,7 +86,7 @@ function figuresOf({ used, left, resets, basis, forecast }: QuotaState, now: num
   if (isOutdated(forecast))
     return `${capital(moment(basis.to, now))} waren ${percent(used)} verbraucht und ${percent(left)} übrig.`
   const reset = resets ? ` Zurückgesetzt wird ${moment(resets, now)}.` : ''
-  return `${percent(used)} verbraucht, ${percent(left)} übrig.${reset}`
+  return `${percent(used)} verbraucht, ${percent(left)} übrig, Stand ${stamp(basis.to, now)}.${reset}`
 }
 
 const droppedNote = ({ dropped, basis }: QuotaState, now: number): string =>
@@ -87,26 +97,57 @@ function noForecast(reason: NoForecast, state: QuotaState, now: number): string 
   const when = moment(basis.to, now)
   const sentences: Record<NoForecast, string> = {
     'one-measurement': `Noch keine Prognose, eine Messung ${when}.`,
-    'too-short': `Noch keine Prognose, die ${basis.count} Messungen liegen weniger als 30${NB}Minuten auseinander.`,
+    'too-short': `Noch keine Prognose, die ${number(basis.count)} Messungen liegen weniger als 30${NB}Minuten auseinander.`,
     stale: `Keine Prognose, die letzte Messung ${when} ist älter als zwei Stunden.`,
     expired: `Keine Prognose, seit dem Zurücksetzen ${resets ? moment(resets, now) : ''} gibt es keine Messung.`,
+    mixed:
+      'Keine Prognose, die Messungen nennen abwechselnd verschiedene Zurücksetzen. Vermutlich stehen zwei Abos unter einem Namen.',
     'no-reset': 'Keine Prognose, die Quelle nennt kein Zurücksetzen.'
   }
   return sentences[reason]
 }
 
-function forecastSentence(state: QuotaState, now: number): string {
-  const { forecast, resets, overage } = state
-  const until = resets ? moment(resets, now) : ''
-  if ('reason' in forecast) return noForecast(forecast.reason, state, now) + droppedNote(state, now)
-  if (forecast.outcome === 'empty') {
-    const extra = overage ? ' Es läuft über zusätzlich gekauftes Kontingent weiter.' : ''
-    return `Leer${until && ` bis zum Zurücksetzen ${until}`}.${extra}`
+function emptySentence({ used, resets, overage }: QuotaState, now: number): string {
+  const until = resets ? ` bis zum Zurücksetzen ${moment(resets, now)}` : ''
+  const extra = overage ? ' Es läuft über zusätzlich gekauftes Kontingent weiter.' : ''
+  return `${used < 100 ? 'Ausgeschöpft, der Anbieter lehnt ab' : 'Leer'}${until}.${extra}`
+}
+
+const isPast = (iso: string, now: number): boolean => Date.parse(iso) <= now
+
+/** Wann es leer ist. Seit der letzten Messung kann das schon geschehen sein; dann steht es nicht als Zukunft da. */
+function emptying(empty: { from: string; to?: string }, least: number, state: QuotaState, now: number): string {
+  const { from, to } = empty
+  const measured = ` Die letzte Messung ist von ${stamp(state.basis.to, now)}.`
+  if (!to) {
+    const early = isPast(from, now) ? 'beim schnelleren Tempo schon' : `frühestens ${moment(from, now)}`
+    const late = `beim langsameren Tempo sind beim Zurücksetzen ${percent(least)} verbraucht`
+    return `Es kann knapp werden: ${early} leer, ${late}.${isPast(from, now) ? measured : ''}`
   }
+  if (isPast(to, now)) return `Voraussichtlich schon leer, seit spätestens ${stamp(to, now)}.${measured}`
+  if (isPast(from, now)) return `Voraussichtlich schon jetzt oder spätestens ${moment(to, now)} leer.${measured}`
+  const reset = state.resets ? `, also vor dem Zurücksetzen ${moment(state.resets, now)}` : ''
+  return `Voraussichtlich leer ${between(from, to, now)}${reset}.`
+}
+
+function forecastSentence(state: QuotaState, now: number): string {
+  const { forecast } = state
+  if ('reason' in forecast) return noForecast(forecast.reason, state, now) + droppedNote(state, now)
+  if (forecast.outcome === 'empty') return emptySentence(state, now)
   const { atReset, empty } = forecast
-  if (!empty) return `Beim Zurücksetzen sind voraussichtlich ${spanned(atReset)}${NB}% verbraucht.`
-  if (empty.to) return `Voraussichtlich leer ${between(empty.from, empty.to, now)}, also vor dem Zurücksetzen ${until}.`
-  return `Es kann knapp werden: frühestens ${moment(empty.from, now)} leer, beim langsameren Tempo sind beim Zurücksetzen ${percent(atReset.from)} verbraucht.`
+  return empty
+    ? emptying(empty, atReset.from, state, now)
+    : `Beim Zurücksetzen sind voraussichtlich ${spanned(atReset)}${NB}% verbraucht.`
+}
+
+/** Eine Hochrechnung über mehr Zeit, als gemessen ist, trägt weniger als ihre Spanne: Die kennt nur das Runden. */
+function thinNote(forecast: Forecast): string {
+  if (!('hours' in forecast)) return ''
+  const [measured, ahead] = [down(forecast.hours.measured, 10), down(forecast.hours.ahead, 10)]
+  if (ahead <= measured) return ''
+  const unit = measured === 1 ? 'Stunde' : 'Stunden'
+  const verb = measured === 1 ? 'ist' : 'sind'
+  return ` Unsicher: Gemessen ${verb} erst ${number(measured, 1)}${NB}${unit}, hochgerechnet wird über ${number(ahead, 1)}.`
 }
 
 function basisSentence(state: QuotaState, now: number): string | undefined {
@@ -114,12 +155,13 @@ function basisSentence(state: QuotaState, now: number): string | undefined {
   if (!('overall' in forecast)) return undefined
   const { overall, recent } = forecast
   const [from, to] = ends(basis.from, basis.to, now)
-  const lately = 'from' in recent ? `, in den letzten zwei Stunden davon ${spanned(recent, 1)}` : ''
+  const lately =
+    'from' in recent ? `, in den letzten zwei Stunden (ab ${stamp(recent.since, now)}) ${spanned(recent, 1)}` : ''
   const short =
     'reason' in recent && recent.reason === 'too-short'
       ? ' Für die letzten zwei Stunden allein reichen die Messungen nicht.'
       : ''
-  return `Grundlage: ${basis.count} Messungen von ${from} bis ${to}, ${spanned(overall, 1)} Prozentpunkte je Stunde${lately}.${short}${droppedNote(state, now)}`
+  return `Grundlage: ${number(basis.count)} Messungen von ${from} bis ${to}, ${spanned(overall, 1)} Prozentpunkte je Stunde${lately}.${short}${thinNote(forecast)}${droppedNote(state, now)}`
 }
 
 const leftText = ({ from, to }: { from: number; to?: number }): string => {
@@ -131,7 +173,8 @@ function windowsText(windows: Span | undefined, open: number): string {
   if (!windows || !open) return ''
   const whom = open === 1 ? 'das eine offene Ticket' : `die ${number(open)} offenen Tickets`
   const amount = windows.from > 0 ? spanned(windows, 1) : `höchstens ${number(windows.to, 1)}`
-  return ` Für ${whom} braucht es ${amount} volle Fenster.`
+  const noun = !windows.from && windows.to === 1 ? 'volles Fenster' : 'volle Fenster'
+  return ` Für ${whom} braucht es ${amount} ${noun}.`
 }
 
 function reachSentence(reach: Reach): string | undefined {
@@ -139,7 +182,7 @@ function reachSentence(reach: Reach): string | undefined {
     if (reach.reason !== 'few-tickets') return undefined
     return `Wie viele Tickets der Rest trägt, lässt sich ab ${FEWEST_TICKETS} gebauten Tickets im gemessenen Zeitraum schätzen, bisher sind es ${reach.built}.`
   }
-  return `Grobe Schätzung aus ${number(reach.built)} gebauten Tickets: ${spanned(reach.perTicket, 1)} Prozentpunkte je Ticket. Der Rest trägt noch ${leftText(reach.left)}.${windowsText(reach.windows, reach.open ?? 0)}`
+  return `Grobe Schätzung aus ${number(reach.built)} gebauten Tickets: ${spanned(reach.perTicket, 1)} Prozentpunkte je Ticket, samt allem, was sonst auf dem Konto lief. Bei gleichem Verbrauch trägt der Rest noch ${leftText(reach.left)}.${windowsText(reach.windows, reach.open ?? 0)}`
 }
 
 /** Die Sätze eines Fensters, alle ohne Anrede. */
@@ -156,21 +199,24 @@ export function quotaTexts(state: QuotaState, now: number): QuotaTexts {
 }
 
 /** Wie es hakt; `undefined`, solange das Kontingent wenigstens beim langsameren Tempo reicht. */
-function shortage(forecast: Forecast, now: number): string | undefined {
+function shortage({ forecast, used }: QuotaState, now: number): string | undefined {
   if ('reason' in forecast) return undefined
-  if (forecast.outcome === 'empty') return 'ist leer'
+  if (forecast.outcome === 'empty') return used < 100 ? 'ist ausgeschöpft' : 'ist leer'
   const { from, to } = forecast.empty ?? {}
-  return from && to ? `ist voraussichtlich ${between(from, to, now)} leer` : undefined
+  if (!from || !to) return undefined
+  if (isPast(to, now)) return 'ist beim gemessenen Tempo schon leer'
+  const when = isPast(from, now) ? `spätestens ${moment(to, now)}` : between(from, to, now)
+  return `ist beim gemessenen Tempo ${when} leer`
 }
 
 /** Für „Wo es hakt“: jedes Fenster, das leer ist oder auch beim langsameren Tempo nicht bis zum Zurücksetzen reicht. */
 export function stuckSentences(states: readonly QuotaState[], now: number, voice: Voice): string[] {
   const whose = voice === 'du' ? 'Dein' : 'Das'
   return states.flatMap((state) => {
-    const what = shortage(state.forecast, now)
+    const what = shortage(state, now)
     if (!what) return []
     const reset = state.resets ? `, zurückgesetzt wird es erst ${moment(state.resets, now)}` : ''
-    return [`${whose} Kontingent „${titleOf(state)}“ ${what}${reset}.`]
+    return [`${whose} Kontingent „${titleOf(state)}“ ${what}${reset}.${thinNote(state.forecast)}`]
   })
 }
 
@@ -180,14 +226,14 @@ export const accountNote = (voice: Voice): string =>
     ? 'Dein Kontingent gilt für das ganze Konto: Auch was du außerhalb dieses Vorhabens tust, zählt mit.'
     : 'Das Kontingent gilt für das ganze Konto: Auch Arbeit außerhalb dieses Vorhabens zählt mit.'
 
-/** Die Summe aller Sitzungen in Cent gerechnet, damit die Reihenfolge nichts ändert; `undefined` ohne Kosten. */
-export function costSentence(costs: readonly Cost[], now: number, voice: Voice): string | undefined {
+/** Die Summe aller Sitzungen in Cent gerechnet, damit die Reihenfolge nichts ändert; `undefined` ohne Kosten bis `now`. */
+export function costSentence(all: readonly Cost[], now: number): string | undefined {
+  const costs = all.filter(({ at }) => Date.parse(at) <= now)
   if (!costs.length) return undefined
   const cents = costs.reduce((sum, { usd }) => sum + Math.round(usd * 100), 0)
-  const latest = new Date(Math.max(...costs.map(({ at }) => Date.parse(at)))).toISOString()
+  const latest = isoOf(costs.reduce((last, { at }) => Math.max(last, Date.parse(at)), 0))
   const sessions = costs.length === 1 ? 'einer Sitzung' : `${number(costs.length)} Sitzungen`
-  const bill = voice === 'du' ? 'bekommst du dafür keine eigene Rechnung' : 'entsteht dafür keine eigene Rechnung'
-  return `${number(cents / 100, 2, true)}${NB}$ zu Listenpreisen in ${sessions}, Stand ${stamp(latest, now)}. Im Abo ${bill}.`
+  return `${number(cents / 100, 2, true)}${NB}$ in ${sessions}, Stand ${stamp(latest, now)}. Das ist der Wert nach Preisliste, keine Rechnung.`
 }
 
 const NOTICES: Record<NoticeReason, string> = {

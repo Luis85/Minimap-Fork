@@ -1,6 +1,6 @@
 // Messungen und Kosten in lauf.json: feste Reihenfolge, doppelte zusammengefasst, alte nach fester Regel verdichtet.
 import { describe, expect, it } from 'vitest'
-import { addToQuota, type Measurement, quotaSchema } from '@scripts/leitstand/kontingent.ts'
+import { addToQuota, type Measurement, momentOf, quotaSchema } from '@scripts/leitstand/kontingent.ts'
 import { readStrict } from '@scripts/leitstand/schema.ts'
 
 const START = Date.parse('2026-01-05T00:00:00Z')
@@ -48,6 +48,19 @@ describe('Anfügen', () => {
     const first = addToQuota(undefined, { measurements: [], costs: [cost('b', 5, 2), cost('a', 5, 3)] })
     const next = addToQuota(first, { measurements: [], costs: [cost('b', 9, 4), cost('a', 1, 1)] })
     expect(next.costs).toEqual([cost('a', 5, 3), cost('b', 9, 4)])
+  })
+
+  it('schreibt die Felder immer in derselben Folge, auch nach dem Lesen der eigenen Datei', () => {
+    const mixed = { resets: null, overage: true, limited: true, used: 5, at: at(0), minutes: 300, account: 'Codex' }
+    const written = JSON.stringify(add([mixed]))
+    const again = readStrict(quotaSchema, JSON.parse(written), 'lauf.json')
+    expect('ok' in again && JSON.stringify(add([], again.ok))).toBe(written)
+    expect(JSON.stringify(add([mixed], 'ok' in again ? again.ok : undefined))).toBe(written)
+  })
+
+  it('kommt auch mit sehr vielen Messungen zurecht', () => {
+    const many = Array.from({ length: 150_000 }, (_, index) => point(index, 50, { resets: '2027-01-09T18:00:00Z' }))
+    expect(add(many).measurements.length).toBeLessThan(2700)
   })
 
   it('lässt unbekannte Felder einer neueren Fassung stehen', () => {
@@ -99,6 +112,16 @@ describe('Verdichten', () => {
   })
 })
 
+describe('Zeitpunkte', () => {
+  it.each(['2026-02-30T10:00:00Z', '9999-12-31T23:59:59-23:00', '0001-01-01T00:00:00Z', '2026-01-05T10:00:00'])(
+    'nimmt %s nicht an',
+    (value) => expect(momentOf(value)).toBeUndefined()
+  )
+  it('nimmt den 29. Februar und jede Zone', () => {
+    expect(momentOf('2028-02-29T01:00:00+02:00')).toBe(Date.parse('2028-02-28T23:00:00Z'))
+  })
+})
+
 describe('Schema', () => {
   const read = (value: unknown) => readStrict(quotaSchema, value, 'lauf.json')
 
@@ -112,6 +135,8 @@ describe('Schema', () => {
     [{ version: 2 }, 'version'],
     [{ version: 1, measurements: [point(0, 101)] }, 'measurements[0].used'],
     [{ version: 1, measurements: [point(0, 1.5)] }, 'measurements[0].used'],
+    [{ version: 1, measurements: [point(0, 1, { minutes: 1e300 })] }, 'measurements[0].minutes'],
+    [{ version: 1, costs: [{ session: 'a', at: at(0), usd: Infinity }] }, 'costs[0].usd'],
     [{ version: 1, measurements: [point(0, 1, { at: '2026-01-05T10:00:00' })] }, 'measurements[0].at'],
     [{ version: 1, measurements: [point(0, 1, { account: 'ich@beispiel.de' })] }, 'measurements[0].account'],
     [{ version: 1, costs: [{ session: 'a', at: at(0), usd: -1 }] }, 'costs[0].usd']

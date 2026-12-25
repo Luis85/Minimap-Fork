@@ -30,6 +30,7 @@ describe('Tempo und Stand beim Zurücksetzen', () => {
       outcome: 'lasts',
       overall: { from: 4.75, to: 5.25 },
       recent: { reason: 'too-short' },
+      hours: { measured: 4, ahead: 6 },
       atReset: { from: 68, to: 72 }
     })
   })
@@ -39,7 +40,7 @@ describe('Tempo und Stand beim Zurücksetzen', () => {
     const { forecast } = one([point('06:00', 20), point('10:00', 22), point('12:00', 32)])
     expect(forecast).toMatchObject({
       overall: { from: 11 / 6, to: 13 / 6 },
-      recent: { from: 4.5, to: 5.5 },
+      recent: { from: 4.5, to: 5.5, since: `${DAY}10:00:00Z` },
       atReset: { from: 42, to: 66 }
     })
   })
@@ -64,6 +65,27 @@ describe('Tempo und Stand beim Zurücksetzen', () => {
   it('bleibt bei stehendem Verbrauch beim gemessenen Wert', () => {
     const { forecast } = one([point('10:00', 20), point('12:00', 20)])
     expect(forecast).toMatchObject({ overall: { from: 0, to: 0.5 }, atReset: { from: 20, to: 24 } })
+  })
+})
+
+describe('Was die Spanne nicht enger machen darf', () => {
+  it('nimmt einen Punkt Rückgang als alte Antwort: Es gilt der höchste Wert, und das Tempo ist nicht genau null', () => {
+    expect(one([point('10:00', 50), point('12:00', 49)])).toMatchObject({
+      used: 50,
+      left: 50,
+      forecast: { overall: { from: 0, to: 0.5 }, atReset: { from: 50, to: 54 } }
+    })
+  })
+
+  it('rechnet bei 99 % mit fast 100: Es kann im nächsten Augenblick leer sein', () => {
+    // 10 Punkte in 2 h, oben 1 statt 0,5: bis 5,75 je Stunde.
+    const { forecast } = one([point('10:00', 89), point('12:00', 99)])
+    expect(forecast).toMatchObject({ overall: { from: 4.5, to: 5.75 }, empty: { from: `${DAY}12:00:00Z` } })
+  })
+
+  it('misst die Hochrechnung bis zum Leerwerden, nicht bis zum Zurücksetzen', () => {
+    const { forecast } = one([point('08:00', 40), point('12:00', 80)])
+    expect(forecast).toMatchObject({ hours: { measured: 4, ahead: 127 / 60 } })
   })
 })
 
@@ -117,6 +139,45 @@ describe('Wann es keine Prognose gibt', () => {
 })
 
 describe('Welche Messungen zählen', () => {
+  const other = { resets: '2026-01-08T09:00:00Z' }
+
+  it('rechnet nicht aus zwei Abos unter einem Namen', () => {
+    const measurements = [
+      point('09:00', 20),
+      point('10:00', 70, other),
+      point('11:00', 30),
+      point('11:30', 72, other),
+      point('12:00', 40)
+    ]
+    const built = Array.from({ length: 5 }, () => `${DAY}10:00:00Z`)
+    expect(one(measurements, '12:00', { built })).toMatchObject({
+      used: 40,
+      forecast: { reason: 'mixed' },
+      reach: { reason: 'mixed' }
+    })
+  })
+
+  it('hält ein vorzeitiges Zurücksetzen mit einer verspäteten Antwort nicht für zwei Abos', () => {
+    const late = [point('08:00', 60), point('10:00', 1, other), point('10:01', 61), point('12:00', 5, other)]
+    expect(one(late)).toMatchObject({ used: 5, forecast: { outcome: 'runs-out' } })
+  })
+
+  it('bleibt beim neuen Fenster, wenn danach noch eine Antwort aus dem alten kommt', () => {
+    const past = { resets: `${DAY}10:00:00Z` }
+    expect(one([point('09:00', 80, past), point('10:01', 2), point('10:03', 81, past)], '10:30')).toMatchObject({
+      used: 2,
+      forecast: { reason: 'one-measurement' }
+    })
+  })
+
+  it('trennt nicht, was dasselbe Zurücksetzen um Sekunden verschieden nennt', () => {
+    const measurements = [
+      point('08:00', 20, { resets: `${DAY}18:00:29Z` }),
+      point('12:00', 40, { resets: `${DAY}18:00:31Z` })
+    ]
+    expect(one(measurements)).toMatchObject({ basis: { count: 2 }, forecast: { outcome: 'lasts' } })
+  })
+
   it('beginnt nach dem Zurücksetzen neu', () => {
     const next = { resets: '2026-01-12T10:00:00Z' }
     const old = [point('08:00', 80, { resets: `${DAY}10:00:00Z` }), point('09:50', 95, { resets: `${DAY}10:00:00Z` })]
@@ -190,6 +251,11 @@ describe('Reichweite', () => {
     const { reach } = one([point('08:00', 20), point('12:00', 21)], '12:00', { built })
     expect(reach).toMatchObject({ perTicket: { from: 0, to: 0.4 }, left: { from: 196 } })
     expect(reach).not.toHaveProperty('left.to')
+  })
+
+  it('zählt keinen Merge, dessen Zeit am Rechner hinge', () => {
+    const local = built.map((time) => time.replace('Z', ''))
+    expect(one(measurements, '12:00', { built: local }).reach).toEqual({ reason: 'few-tickets', built: 0 })
   })
 
   it('hat für nichts mehr übrig, wenn es leer ist', () => {
