@@ -384,6 +384,23 @@ describe('Hilfe', () => {
     expect(more).toContain('  --full       true | false\n  --side       left | right\n  --pick       [string, ...]\n')
   })
 
+  it('zeigt freie Zuordnungen mit der Form ihrer Werte, nicht als leeres Objekt (ECS-N6)', () => {
+    const propose = helpOf('autopilots propose')
+    expect(propose).toContain('"where"?: {"<key>": string (length ..500) | {"prefix": string (length ..500)}}')
+    expect(propose).toContain('"inputs"?: {"<key>": string}')
+    expect(propose).not.toContain('{}')
+  })
+
+  it('nennt ein Beispiel mit Anführungszeichen POSIX und sagt den Weg für Windows (ECS-N5)', () => {
+    const edit = helpOf('ecs edit')
+    expect(edit).toContain(`--gap 32\n  ${de.quoting}\n`)
+    for (const shell of ['POSIX', 'cmd.exe', 'PowerShell 5.1']) {
+      for (const { quoting } of [de, en]) expect(quoting).toContain(shell)
+    }
+    // Ohne Anführungszeichen passt das Beispiel zu jeder Shell.
+    expect(helpOf('ecs simulate')).not.toContain(de.quoting)
+  })
+
   it('nennt nirgends den Namen eines MCP-Werkzeugs, sondern den Befehl (REL-51)', () => {
     const all = [cliHelp(REAL, en), ...cliCommands(REAL).map((command) => cliHelp(REAL, en, command))].join('\n')
     for (const { id } of REAL) expect(all).not.toContain(toolNameOf(id))

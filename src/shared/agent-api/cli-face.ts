@@ -279,6 +279,8 @@ interface CliWords {
   readonly none: string
   readonly input: string
   readonly example: string
+  /** Für welche Shell die Anführungszeichen im Beispiel gelten und wie sie unter Windows heißen. */
+  readonly quoting: string
   readonly fixed: Readonly<Record<'body' | 'json' | 'folder' | 'out' | 'help', string>>
   readonly serve: { readonly help: string; readonly ready: string; readonly running: string; readonly busy: string }
   readonly reasons: Readonly<Partial<Record<string, string>>>
@@ -345,11 +347,14 @@ function rangeOf(low: unknown, high: unknown): string {
   return from === '' && to === '' ? '' : ` ${from}..${to}`
 }
 
-/** Ein Objekt mit seinen Feldern; eines, das fehlen darf, trägt ein `?`. */
-const objectForm = (schema: Readonly<Record<string, unknown>>): string =>
-  `{${fieldsOf(schema)
-    .map(({ key, property, required }) => `"${key}"${required ? '' : '?'}: ${formOf(property)}`)
-    .join(', ')}}`
+/** Ein Objekt mit seinen Feldern; eines, das fehlen darf, trägt ein `?`, freie Namen stehen als `"<key>"`. */
+function objectForm(schema: Readonly<Record<string, unknown>>): string {
+  const fields = fieldsOf(schema).map(
+    ({ key, property, required }) => `"${key}"${required ? '' : '?'}: ${formOf(property)}`
+  )
+  const free = schema['additionalProperties']
+  return `{${[...fields, ...(isRecord(free) ? [`"<key>": ${formOf(free)}`] : [])].join(', ')}}`
+}
 
 /** Die Form eines Werts je `type` des JSON-Schemas. */
 const FORMS: Readonly<Record<string, (schema: Readonly<Record<string, unknown>>) => string>> = {
@@ -381,7 +386,7 @@ function inputLines(operation: AgentOperation): string[] {
   return fields.map(([name, form]) => `  ${name.padEnd(width)}  ${form}`)
 }
 
-/** Ein Wert für die Shell: ohne Sonderzeichen wie er ist, sonst in einfachen Anführungszeichen. */
+/** Ein Wert für eine POSIX-Shell: ohne Sonderzeichen wie er ist, sonst in einfachen Anführungszeichen. */
 const shellWord = (text: string): string => (/^[\w:./-]+$/.test(text) ? text : `'${text.replaceAll("'", `'\\''`)}'`)
 
 /** Das Beispiel der Operation als Kommandozeile, oder `undefined`. */
@@ -442,7 +447,9 @@ export function cliHelp(
       descriptionOf(catalog, command.operation),
       '',
       ...(fields.length > 0 ? [`${words.input}:`, ...fields, ''] : []),
-      ...(example ? [`${words.example}:`, `  ${example}`, ''] : []),
+      ...(example
+        ? [`${words.example}:`, `  ${example}`, ...(example.includes("'") ? [`  ${words.quoting}`] : []), '']
+        : []),
       `${words.options}:`,
       ...fixedLines(words, { body: command.flags.length > 0, image })
     ]
