@@ -20,22 +20,22 @@ Plan: [Azure DevOps lesen](../specs/azure-devops-lesen.md) · Entscheidungen 38 
 
 - [x] Der Umschalter nennt „Alle Teams“ und jedes Team des Projekts; mit nur einem Team fehlt er.
   - Prüfung: standard · Kein, ein und mehrere Teams · manual
-  - Beleg: test · AzureBacklog.test.ts, ohne, mit einem und mit drei Teams · 60d0702e5
+  - Beleg: test · AzureBacklog.test.ts, ohne, mit einem und mit drei Teams · 32e4eb3e1
 - [x] Ein Team zeigt genau die offenen Work Items aus seinen Bereichen und seiner Backlog-Iteration, Unterbereiche nur, wenn das Team sie einschließt.
   - Prüfung: critical · Vergleich mit dem Backlog in Azure DevOps bei zwei Teams mit überlappenden Bereichen · manual
-  - Beleg: test · team-scope.node.test.ts; dazu am Testprojekt mit drei Teams je Team dieselben Nummern wie eine Abfrage beim Dienst, mit überlappendem Bereich, Unterbereich und eigener Iteration · 60d0702e5
+  - Beleg: test · team-scope.node.test.ts; dazu am Testprojekt mit drei Teams je Team dieselben Nummern wie eine Abfrage beim Dienst, mit überlappendem Bereich, Unterbereich und eigener Iteration · 32e4eb3e1
 - [x] Übergeordnete Work Items eines anderen Teams bleiben als Kontext sichtbar und sind als solche benannt.
   - Prüfung: standard · Epic bei Team A, Story bei Team B · manual
-  - Beleg: test · backlog-tree.node.test.ts und AzureBacklog.test.ts, „Nicht im Team“ · 60d0702e5
+  - Beleg: test · backlog-tree.node.test.ts und AzureBacklog.test.ts, „Nicht im Team“ · 32e4eb3e1
 - [x] Umschalten löst keinen Aufruf von az aus und ist per Tastatur bedienbar; die Wahl bleibt je Ordner auf diesem Rechner erhalten.
   - Prüfung: standard · Kein az-Aufruf beim Wechsel, Wahl nach Neustart · manual
-  - Beleg: test · Journey backlog-aus-azure-devops-abrufen.e2e.mjs zählt keinen Aufruf beim Wechsel; Neustart in folder-records.test.ts · 60d0702e5
+  - Beleg: test · Journey backlog-aus-azure-devops-abrufen.e2e.mjs zählt keinen Aufruf beim Wechsel; natives Auswahlfeld (`select`) für die Tastatur; Neustart in folder-records.test.ts und in der Dev-App mit demselben Profil · 32e4eb3e1
 - [x] Suche, Filter nach Typ und Status und die Zahl der offenen Work Items gelten für das gewählte Team.
   - Prüfung: standard · Zahl je Team · manual
-  - Beleg: test · AzureBacklog.test.ts und azure-backlog-list.test.ts, auch nach „Filter zurücksetzen“ · 60d0702e5
+  - Beleg: test · AzureBacklog.test.ts und azure-backlog-list.test.ts, auch nach „Filter zurücksetzen“ · 32e4eb3e1
 - [x] Lassen sich die Teams nicht lesen oder wurde ein gewähltes Team gelöscht, bleibt „Alle Teams“ nutzbar, und der Grund steht als Wort da.
   - Prüfung: standard · Test je Fall · manual
-  - Beleg: test · teams.test.ts und AzureBacklog.test.ts je Grund · 60d0702e5
+  - Beleg: test · teams.test.ts und AzureBacklog.test.ts je Grund · 32e4eb3e1
 
 ## Comments
 
@@ -47,4 +47,4 @@ Plan: [Azure DevOps lesen](../specs/azure-devops-lesen.md) · Entscheidungen 38 
 
 2026-12-25 · Gebaut in `60d0702e5`. Vom Nutzer bestätigt: Entscheidungen 39 bis 41 (alle Arten von Work Items, höchstens 50 Teams, nur auf diesem Rechner gemerkt). Die Liste der Teams kommt aus `az devops team list`; `invoke` nennt die Teams aller Projekte. Ein Projekt mit eigenem Feld statt Bereichen ist nur im Test geprüft.
 
-2026-12-25 · `Entwurf grün` für `32e4eb3e1` mit eingearbeitetem `main` (Lauf 51775426541), E2E unter Linux: 255 Fälle bestanden, darunter die Journey mit dem Umschalter. In der echten App nicht angesehen: Englisch und schmale Breite.
+2026-12-25 · `Entwurf grün` für `32e4eb3e1` mit eingearbeitetem `main` (Lauf 51775426541), E2E unter Linux: 255 Fälle bestanden, darunter die Journey mit dem Umschalter. In der Dev-App unter Windows angesehen: Breiten von 700 bis 280 px, Englisch und die Wahl nach einem Neustart. Verglichen wurde je Team mit einer eigenen Abfrage beim Dienst, nicht mit der Backlog-Seite von Azure DevOps, denn die blendet Arten aus (Entscheidung 39).
