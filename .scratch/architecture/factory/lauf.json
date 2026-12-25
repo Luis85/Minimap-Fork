@@ -537,6 +537,14 @@
       "recommendation": "Ja. Hast du für das alte Werkzeug selbst eine Erlaubnis angelegt, fragt Claude einmal neu.",
       "why": "Der alte Name steckt schon im Hauptprojekt, und zwei bestehende Tests erwarten danach den neuen Namen. Das trägt der Plan nicht.",
       "blocks": "eine Behebung am Studio, nicht den ersten Meilenstein"
+    },
+    {
+      "id": "ci-statt-lokal",
+      "short": "CI-Lauf statt doppelter Prüfung",
+      "text": "Das Review prüft jeden großen Stand noch einmal vollständig auf seiner eigenen Maschine, eine Prüfung nach der anderen. Darf ein grüner CI-Lauf auf genau demselben Commit diese Wiederholung ersetzen?",
+      "recommendation": "Ja, für alles, was die CI dort wirklich gelaufen ist. Lokal bleibt nur, was sie auslässt, und einmal je Meilenstein die volle Prüfung.",
+      "why": "Dein Bauauftrag verlangt die lokalen Prüfungen. Sie sind gerade der Engpass des Reviews.",
+      "blocks": "nichts ganz, aber Freigaben dauern länger"
     }
   ],
   "summary": {
