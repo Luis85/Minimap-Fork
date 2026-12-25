@@ -1,4 +1,4 @@
-import { computed } from 'vue'
+import { computed, watch } from 'vue'
 import type { SessionId } from '../../../shared/brands'
 import { useDialogsStore } from '../stores/dialogs'
 import { useDragStore } from '../stores/drag'
@@ -72,6 +72,23 @@ export function useSessionTerminalFocus(place: FocusPlace, mount: FocusTerminal)
       mount.ended
     ],
     activate
+  )
+
+  /**
+   * „Umbenennen …“ und „Beenden …“ aus ⋯ dieses Feldes: Der Dialog gibt den Fokus an ⋯ zurück
+   * (`ModalDialog.vue`), und als Teil des Feldes hielte es die Tastatur. Es gibt ihn ab, damit das
+   * Weitertippen in der Session landet (oberflaechen-architektur/74). Wer den Dialog woanders öffnete, behält ihn.
+   */
+  watch(
+    () => dialogs.open?.kind === 'rename' || !!dialogs.question,
+    (asking) => {
+      if (asking || !place.fullscreen || !hasKeys.value || overlays.covered) return
+      const menu = place.target?.closest('.fullscreen')?.querySelector<HTMLElement>('.pane-more')
+      if (!menu || menu !== document.activeElement) return
+      menu.blur()
+      void focus.afterMove()
+    },
+    { flush: 'post' }
   )
 
   return {
