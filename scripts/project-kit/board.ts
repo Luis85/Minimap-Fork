@@ -6,6 +6,8 @@
  * bedienbar; hier wäre eine stille Kürzung eine falsche Antwort.
  */
 import { childEntry, ROOT_ENTRY, type EntryPath } from '../../src/shared/brands'
+import { ENVIRONMENT_FILE } from '../../src/shared/environment-file/model'
+import { readEnvironmentText } from '../../src/shared/environment-file/read'
 import { isArchived, isClosed, columnOf, openBlockers } from '../../src/shared/workflow/board'
 import { areaFolders, featureShape, ticketFiles } from '../../src/shared/workflow/board-folders'
 import { defaultConfig } from '../../src/shared/workflow/config'
@@ -42,7 +44,7 @@ export interface Board {
   root: EntryPath
   areas: Area[]
   tickets: Ticket[]
-  /** Warum es keine Tickets gibt, wenn das Projekt noch keine hat; Zeilen für den Text, sonst leer. */
+  /** Dass der vorgegebene Basisordner fehlt, wenn das kein Problem ist; Zeilen für den Text, sonst leer. */
   emptyNote: string[]
   problems: Problem[]
   needsMinimap: Need[]
@@ -100,12 +102,23 @@ function readArea(files: ProjectFiles, folder: EntryPath, id: string, board: Boa
   }
 }
 
-/** Fehlt nur der vorgegebene Basisordner, hat das Projekt noch keine Tickets; ein selbst genannter müsste da sein. */
+/** Könnten die Tickets laut `ENVIRONMENT.md` woanders liegen? Auch eine unlesbare lässt das offen. */
+function mayNameOtherFolder(files: ProjectFiles, root: EntryPath): boolean {
+  const read = files.text(ENVIRONMENT_FILE)
+  if ('reason' in read) return read.reason !== 'missing' || files.isLink(ENVIRONMENT_FILE)
+  const parsed = readEnvironmentText(read.text)
+  if (parsed.kind === 'problem' || parsed.invalid.includes('backlog')) return true
+  const { backlog } = parsed.fields
+  return backlog !== null && relativePath(backlog) !== root
+}
+
+/** Fehlt nur der vorgegebene Basisordner, ist das kein Problem; einer, den das Projekt selbst nennt, müsste da sein. */
 const isFresh = (files: ProjectFiles, { root, source, problems }: Board, reason: Problem['reason']): boolean =>
   reason === 'missing' &&
   source === 'default' &&
   !problems.length &&
-  ![root, REPO_CONFIG_PATH].some((path) => files.isLink(path))
+  ![root, REPO_CONFIG_PATH].some((path) => files.isLink(path)) &&
+  !mayNameOtherFolder(files, root)
 
 /** Liest das ganze Board; auch für einen Bereich, weil Blocker in anderen stehen können. */
 export function readBoard(files: ProjectFiles): Board {
@@ -121,8 +134,7 @@ export function readBoard(files: ProjectFiles): Board {
   }
   const base = files.entries(root)
   if ('reason' in base) {
-    if (isFresh(files, board, base.reason))
-      board.emptyNote.push(`Tickets gibt es noch nicht: Der Ordner ${root} fehlt.`)
+    if (isFresh(files, board, base.reason)) board.emptyNote.push(`Keine Tickets gefunden: Der Ordner ${root} fehlt.`)
     else board.problems.push({ file: root, reason: base.reason })
     return board
   }

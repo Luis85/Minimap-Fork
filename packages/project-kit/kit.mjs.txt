@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 5970826ec0a467d66fac564a49b1f2236f606a446e57b8be11fbe6f3a7a0b5dc
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 7cbdd55d31503367a9cd13ed37bf5b21de227e326fc5a295313061e907826ae3
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -9471,6 +9471,136 @@ const versionCommand = {
 	}
 };
 
+/**
+* `ENVIRONMENT.md` beschreibt und konfiguriert die Umgebung eines Projekts (ADR 0038): Frontmatter für das, was
+* Minimap liest, Markdown darunter für Menschen und Agenten. Hier die Felder, ihr Stand und die Gründe.
+*/
+/** Die Datei liegt immer im Wurzelordner der Umgebung. */
+const ENVIRONMENT_FILE = childEntry("", "ENVIRONMENT.md");
+/** Der Ordner der Whiteboards ohne Angabe in der Datei. */
+const DEFAULT_WHITEBOARDS = "Whiteboards";
+/** Die Dokumente, die `docs` nennen kann, in der Folge der Anzeige. */
+const DOC_KEYS = [
+	"product",
+	"glossary",
+	"decisions",
+	"design",
+	"architecture"
+];
+/** Grenzen beim Lesen und Schreiben: Was darüber liegt, gilt als ungültig. */
+const LIMITS = {
+	head: 32768,
+	text: 200,
+	path: 400,
+	setup: 30
+};
+const EMPTY_FIELDS = {
+	name: null,
+	docs: {},
+	backlog: null,
+	whiteboards: null,
+	setup: []
+};
+
+/**
+* Liest die Frontmatter von `ENVIRONMENT.md` (ADR 0038) mit Valibot: Jedes Feld für sich; ein Feld, das nicht
+* taugt, gilt als nicht gesetzt und steht in `invalid`, ohne die übrigen zu verwerfen. Unbekannte Schlüssel bleiben
+* unbeachtet. Rein, ohne Dateizugriff.
+*/
+const text$2 = pipe(string(), trim(), minLength(1), maxLength(LIMITS.text));
+/** Ein Pfad in der Umgebung, relativ, mit `/`; nie nach oben oder absolut. */
+const path = pipe(string(), trim(), minLength(1), maxLength(LIMITS.path), check((value) => !/^([a-zA-Z]:|[\\/])/.test(value) && !value.split(/[\\/]/).includes("..")));
+/** Ein Ordner, in den Minimap schreibt: jeder Name darin so, dass ihn auch Windows kennt. */
+const folder = pipe(path, check((value) => relativePath(value) !== void 0));
+const setup = pipe(array(text$2), maxLength(LIMITS.setup));
+/**
+* Die Daten der Frontmatter als Objekt, oder warum nicht. Aliase und verschachtelte Sammlungen als Schlüssel gelten als
+* unlesbar, eine flache wie in `{{path}}` nicht.
+*/
+function headData(source) {
+	const head = splitHead(source);
+	if (!head) return { problem: "no-head" };
+	if (head.yaml.length > LIMITS.head) return { problem: "too-large" };
+	if (!head.yaml.trim()) return { data: {} };
+	const read = readYamlHead(head.yaml, { ignore: "warnings" });
+	if (!read) return { problem: "unreadable" };
+	const data = read.data ?? {};
+	return isRecord(data) ? { data } : { problem: "unreadable" };
+}
+function docsOf(value) {
+	if (value === void 0) return {
+		docs: {},
+		ok: true
+	};
+	if (!isRecord(value)) return {
+		docs: {},
+		ok: false
+	};
+	const docs = {};
+	let ok = true;
+	for (const key of DOC_KEYS) {
+		if (value[key] === void 0) continue;
+		const parsed = safeParse(path, value[key]);
+		if (parsed.success) docs[key] = parsed.output;
+		else ok = false;
+	}
+	return {
+		docs,
+		ok
+	};
+}
+/** Ein Feld nach seinem Schema; fehlt es, ist es nicht gesetzt und nicht ungültig. */
+function field(schema, value) {
+	if (value === void 0 || value === null) return {
+		value: void 0,
+		ok: true
+	};
+	const parsed = safeParse(schema, value);
+	return parsed.success ? {
+		value: parsed.output,
+		ok: true
+	} : {
+		value: void 0,
+		ok: false
+	};
+}
+/** Liest den Text der Datei. */
+function readEnvironmentText(source) {
+	const head = headData(source);
+	if ("problem" in head) return {
+		kind: "problem",
+		problem: head.problem
+	};
+	const { data } = head;
+	if (data["version"] !== void 0 && data["version"] !== 1) return {
+		kind: "problem",
+		problem: "version"
+	};
+	const name = field(text$2, data["name"]);
+	const backlog = field(path, data["backlog"]);
+	const whiteboards = field(folder, data["whiteboards"]);
+	const steps = field(setup, data["setup"]);
+	const docs = docsOf(data["docs"]);
+	const invalid = [];
+	if (!name.ok) invalid.push("name");
+	if (!docs.ok) invalid.push("docs");
+	if (!backlog.ok) invalid.push("backlog");
+	if (!whiteboards.ok) invalid.push("whiteboards");
+	if (!steps.ok) invalid.push("setup");
+	return {
+		kind: "ok",
+		fields: {
+			name: name.value ?? null,
+			docs: docs.docs,
+			backlog: backlog.value ?? null,
+			whiteboards: whiteboards.value ?? null,
+			setup: steps.value ?? []
+		},
+		invalid,
+		data
+	};
+}
+
 /** Regeln des Boards: Spalte, Blockaden, Zähler und was mit einem Ticket geht. */
 const isClosed = (ticket) => ticket.status === "resolved";
 const isArchived = (ticket) => ticket.status === "archived";
@@ -10107,14 +10237,14 @@ const maxContextBytes = 16777216;
 const extensions = "txt|md|log|csv|tsv|json|xml|html|css|js|ts|vue|py|rs|go|java|yaml|yml|toml|docx|xlsx|png|jpg|jpeg|webp".replace(/[a-z]/g, (letter) => "[" + letter + letter.toUpperCase() + "]");
 const fileName = new RegExp(String.raw`^[^\\/:*?"<>|]+\.(?:${extensions})$`);
 const attachmentName = pipe(string(), maxLength(200), check((name) => Array.from(name).every((char) => char.charCodeAt(0) >= 32)), regex(fileName));
-const text$2 = pipe(string(), maxLength(4 * Math.ceil(maxContextBytes / 3) + 32));
+const text$1 = pipe(string(), maxLength(4 * Math.ceil(maxContextBytes / 3) + 32));
 const attachments = optional(pipe(array(strictObject({
 	name: attachmentName,
-	text: text$2
+	text: text$1
 })), maxLength(8), check((items) => items.reduce((size, item) => size + item.text.length, 0) <= 4 * Math.ceil(maxContextBytes / 3) + 256)));
 const contents = optional(pipe(array(strictObject({
 	index: pipe(number$1(), safeInteger(), minValue(0)),
-	text: text$2
+	text: text$1
 })), maxLength(50)));
 const skillId = pipe(string(), maxLength(128), regex(/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/));
 
@@ -10863,8 +10993,17 @@ function readArea(files, folder, id, board) {
 		if (ticket) board.tickets.push(ticket);
 	}
 }
-/** Fehlt nur der vorgegebene Basisordner, hat das Projekt noch keine Tickets; ein selbst genannter müsste da sein. */
-const isFresh = (files, { root, source, problems }, reason) => reason === "missing" && source === "default" && !problems.length && ![root, REPO_CONFIG_PATH].some((path) => files.isLink(path));
+/** Könnten die Tickets laut `ENVIRONMENT.md` woanders liegen? Auch eine unlesbare lässt das offen. */
+function mayNameOtherFolder(files, root) {
+	const read = files.text(ENVIRONMENT_FILE);
+	if ("reason" in read) return read.reason !== "missing" || files.isLink(ENVIRONMENT_FILE);
+	const parsed = readEnvironmentText(read.text);
+	if (parsed.kind === "problem" || parsed.invalid.includes("backlog")) return true;
+	const { backlog } = parsed.fields;
+	return backlog !== null && relativePath(backlog) !== root;
+}
+/** Fehlt nur der vorgegebene Basisordner, ist das kein Problem; einer, den das Projekt selbst nennt, müsste da sein. */
+const isFresh = (files, { root, source, problems }, reason) => reason === "missing" && source === "default" && !problems.length && ![root, REPO_CONFIG_PATH].some((path) => files.isLink(path)) && !mayNameOtherFolder(files, root);
 /** Liest das ganze Board; auch für einen Bereich, weil Blocker in anderen stehen können. */
 function readBoard(files) {
 	const read = readConfig(files);
@@ -10879,7 +11018,7 @@ function readBoard(files) {
 	};
 	const base = files.entries(root);
 	if ("reason" in base) {
-		if (isFresh(files, board, base.reason)) board.emptyNote.push(`Tickets gibt es noch nicht: Der Ordner ${root} fehlt.`);
+		if (isFresh(files, board, base.reason)) board.emptyNote.push(`Keine Tickets gefunden: Der Ordner ${root} fehlt.`);
 		else board.problems.push({
 			file: root,
 			reason: base.reason
@@ -11208,11 +11347,11 @@ const prInspectionSchema = object({
 	]))
 });
 const short = pipe(string(), nonEmpty(), maxLength(512));
-const text$1 = pipe(string(), maxLength(1e5));
+const text = pipe(string(), maxLength(1e5));
 const tickets = pipe(array(short), maxLength(2e3));
 const fields = {
 	title: short,
-	description: text$1,
+	description: text,
 	tickets,
 	copyPackageTickets: exactOptional(pipe(array(short), maxLength(100)))
 };
@@ -11261,14 +11400,14 @@ const prActionSchema = union([
 		kind: literal("note"),
 		id: short,
 		head: string(),
-		text: pipe(text$1, nonEmpty()),
+		text: pipe(text, nonEmpty()),
 		resolved: exactOptional(boolean())
 	}),
 	object({
 		kind: literal("reply"),
 		id: short,
 		index: pipe(number$1(), integer(), minValue(0)),
-		text: pipe(text$1, nonEmpty())
+		text: pipe(text, nonEmpty())
 	}),
 	object({
 		kind: literal("resolve"),
@@ -11694,136 +11833,6 @@ const boardCommand = {
 		});
 	}
 };
-
-/**
-* `ENVIRONMENT.md` beschreibt und konfiguriert die Umgebung eines Projekts (ADR 0038): Frontmatter für das, was
-* Minimap liest, Markdown darunter für Menschen und Agenten. Hier die Felder, ihr Stand und die Gründe.
-*/
-/** Die Datei liegt immer im Wurzelordner der Umgebung. */
-const ENVIRONMENT_FILE = childEntry("", "ENVIRONMENT.md");
-/** Der Ordner der Whiteboards ohne Angabe in der Datei. */
-const DEFAULT_WHITEBOARDS = "Whiteboards";
-/** Die Dokumente, die `docs` nennen kann, in der Folge der Anzeige. */
-const DOC_KEYS = [
-	"product",
-	"glossary",
-	"decisions",
-	"design",
-	"architecture"
-];
-/** Grenzen beim Lesen und Schreiben: Was darüber liegt, gilt als ungültig. */
-const LIMITS = {
-	head: 32768,
-	text: 200,
-	path: 400,
-	setup: 30
-};
-const EMPTY_FIELDS = {
-	name: null,
-	docs: {},
-	backlog: null,
-	whiteboards: null,
-	setup: []
-};
-
-/**
-* Liest die Frontmatter von `ENVIRONMENT.md` (ADR 0038) mit Valibot: Jedes Feld für sich; ein Feld, das nicht
-* taugt, gilt als nicht gesetzt und steht in `invalid`, ohne die übrigen zu verwerfen. Unbekannte Schlüssel bleiben
-* unbeachtet. Rein, ohne Dateizugriff.
-*/
-const text = pipe(string(), trim(), minLength(1), maxLength(LIMITS.text));
-/** Ein Pfad in der Umgebung, relativ, mit `/`; nie nach oben oder absolut. */
-const path = pipe(string(), trim(), minLength(1), maxLength(LIMITS.path), check((value) => !/^([a-zA-Z]:|[\\/])/.test(value) && !value.split(/[\\/]/).includes("..")));
-/** Ein Ordner, in den Minimap schreibt: jeder Name darin so, dass ihn auch Windows kennt. */
-const folder = pipe(path, check((value) => relativePath(value) !== void 0));
-const setup = pipe(array(text), maxLength(LIMITS.setup));
-/**
-* Die Daten der Frontmatter als Objekt, oder warum nicht. Aliase und verschachtelte Sammlungen als Schlüssel gelten als
-* unlesbar, eine flache wie in `{{path}}` nicht.
-*/
-function headData(source) {
-	const head = splitHead(source);
-	if (!head) return { problem: "no-head" };
-	if (head.yaml.length > LIMITS.head) return { problem: "too-large" };
-	if (!head.yaml.trim()) return { data: {} };
-	const read = readYamlHead(head.yaml, { ignore: "warnings" });
-	if (!read) return { problem: "unreadable" };
-	const data = read.data ?? {};
-	return isRecord(data) ? { data } : { problem: "unreadable" };
-}
-function docsOf(value) {
-	if (value === void 0) return {
-		docs: {},
-		ok: true
-	};
-	if (!isRecord(value)) return {
-		docs: {},
-		ok: false
-	};
-	const docs = {};
-	let ok = true;
-	for (const key of DOC_KEYS) {
-		if (value[key] === void 0) continue;
-		const parsed = safeParse(path, value[key]);
-		if (parsed.success) docs[key] = parsed.output;
-		else ok = false;
-	}
-	return {
-		docs,
-		ok
-	};
-}
-/** Ein Feld nach seinem Schema; fehlt es, ist es nicht gesetzt und nicht ungültig. */
-function field(schema, value) {
-	if (value === void 0 || value === null) return {
-		value: void 0,
-		ok: true
-	};
-	const parsed = safeParse(schema, value);
-	return parsed.success ? {
-		value: parsed.output,
-		ok: true
-	} : {
-		value: void 0,
-		ok: false
-	};
-}
-/** Liest den Text der Datei. */
-function readEnvironmentText(source) {
-	const head = headData(source);
-	if ("problem" in head) return {
-		kind: "problem",
-		problem: head.problem
-	};
-	const { data } = head;
-	if (data["version"] !== void 0 && data["version"] !== 1) return {
-		kind: "problem",
-		problem: "version"
-	};
-	const name = field(text, data["name"]);
-	const backlog = field(path, data["backlog"]);
-	const whiteboards = field(folder, data["whiteboards"]);
-	const steps = field(setup, data["setup"]);
-	const docs = docsOf(data["docs"]);
-	const invalid = [];
-	if (!name.ok) invalid.push("name");
-	if (!docs.ok) invalid.push("docs");
-	if (!backlog.ok) invalid.push("backlog");
-	if (!whiteboards.ok) invalid.push("whiteboards");
-	if (!steps.ok) invalid.push("setup");
-	return {
-		kind: "ok",
-		fields: {
-			name: name.value ?? null,
-			docs: docs.docs,
-			backlog: backlog.value ?? null,
-			whiteboards: whiteboards.value ?? null,
-			setup: steps.value ?? []
-		},
-		invalid,
-		data
-	};
-}
 
 /** `umgebung`: die Felder von `ENVIRONMENT.md` (ADR 0038). */
 /** Warum die Frontmatter nicht taugt, in den Gründen des Kits; `unreadable` heißt dort: kein gültiges YAML. */

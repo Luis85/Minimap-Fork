@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
+import { wertstrom } from '../../../scripts/dev/wertstrom-command.ts'
 import { projectFiles } from '../../../scripts/project-kit/files.ts'
 import { runKit } from '../../../scripts/project-kit/run.ts'
 import { blockerLine } from '../../../scripts/project-kit/pull-requests.ts'
@@ -76,11 +77,11 @@ describe('Das Projekt-Kit in einem Projekt ohne Tickets', () => {
   })
 
   it.each(['stand', 'board', 'tickets', 'blocker'])(
-    '%s sagt, dass es noch keine gibt, und endet mit 0',
+    '%s sagt, dass es keine gefunden hat, und endet mit 0',
     async (name) => {
       const { out, exitCode } = await inProject(name)
       expect(exitCode).toBe(0)
-      expect(out).toContain('Tickets gibt es noch nicht: Der Ordner .scratch fehlt.')
+      expect(out).toContain('Keine Tickets gefunden: Der Ordner .scratch fehlt.')
       expect(out).not.toContain('Nicht lesbar')
       expect(JSON.parse((await inProject(name, '--json')).out).problems).toEqual([])
     }
@@ -105,11 +106,47 @@ describe('Das Projekt-Kit in einem Projekt ohne Tickets', () => {
     expect(JSON.parse(out).problems).toEqual([{ file: 'arbeit', reason: 'missing' }])
   })
 
-  it('ein Verweis ins Leere an der Stelle des Ordners oder der workflow.json bleibt ein Problem', async () => {
+  it.each([
+    ['einen anderen Ordner nennt', '---\nbacklog: arbeit/tickets\n---\n'],
+    ['einen ungültigen Ordner nennt', '---\nbacklog: ../weg\n---\n'],
+    ['keinen Kopf hat', '# Laden\n'],
+    ['kein gültiges YAML ist', '---\nbacklog: [\n---\n'],
+    ['kein Text ist', Buffer.from([0xff, 0xfe])]
+  ])('wenn ENVIRONMENT.md %s, bleibt der fehlende Ordner ein Problem', async (_, content) => {
+    await inProject('stand')
+    await writeFile(join(root, 'ENVIRONMENT.md'), content)
+    for (const name of ['stand', 'board', 'tickets', 'blocker']) {
+      const { out, exitCode } = await inProject(name)
+      expect(exitCode, name).toBe(1)
+      expect(out, name).not.toContain('Keine Tickets gefunden')
+      expect(JSON.parse((await inProject(name, '--json')).out).problems, name).toEqual([
+        { file: '.scratch', reason: 'missing' }
+      ])
+    }
+    await writeFile(join(root, 'plan.md'), '# Plan\n')
+    expect(wertstrom(['plan.md'], root)).toMatchObject({ exitCode: 1, err: '.scratch fehlt' })
+  })
+
+  it.each(['---\nname: Laden\n---\n', '---\nbacklog: ./.scratch/\n---\n'])(
+    'eine ENVIRONMENT.md ohne anderen Ordner ändert nichts (%j)',
+    async (content) => {
+      await inProject('stand')
+      await writeFile(join(root, 'ENVIRONMENT.md'), content)
+      expect(await inProject('stand')).toMatchObject({
+        exitCode: 0,
+        out: expect.stringContaining('Keine Tickets gefunden')
+      })
+    }
+  )
+
+  it('ein Verweis ins Leere an der Stelle des Ordners, der ENVIRONMENT.md oder der workflow.json bleibt ein Problem', async () => {
     await inProject('stand')
     await symlink(join(root, 'nirgends'), join(root, '.scratch'), 'junction')
     expect((await inProject('stand')).exitCode).toBe(1)
     await rm(join(root, '.scratch'))
+    await symlink(join(root, 'nirgends'), join(root, 'ENVIRONMENT.md'), 'junction')
+    expect((await inProject('stand')).exitCode).toBe(1)
+    await rm(join(root, 'ENVIRONMENT.md'))
     await mkdir(join(root, '.minimap'))
     await symlink(join(root, 'nirgends'), join(root, '.minimap/workflow.json'), 'junction')
     expect((await inProject('stand')).exitCode).toBe(1)
