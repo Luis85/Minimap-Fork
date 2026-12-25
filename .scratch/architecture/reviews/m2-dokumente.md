@@ -34,3 +34,10 @@ Eine Zeile unter `## Comments` in agenten-zugriff/67, kein Kriterium und keine E
 **Mergebar** für `pr-369/stand-m2`, konfliktfrei gegen `21c7251f8`. E294 gibt die Antwort des Nutzers richtig wieder (`claude-nie-geantwortet`, 19:52 UTC, im Leitstand nachgelesen). 64 Regeltests zu Dokumenten grün.
 
 **M2-41 (P2, owner art-director):** `zielarchitektur.md` Zeile 893 nennt die Ausnahme weiter „eine Festlegung der Leitung, nicht eigens gefragt“; seit E294 stimmt das nicht mehr. Mit der nächsten Änderung am Plan.
+
+## `pr-369/fehler-aus-main`: vier weitere Tickets
+
+**Mergebar** auf `31a1c8d47be8d3ffdd7fa76a328d8a630ad79065` für `pr-369/stand-m2`, konfliktfrei gegen `21c7251f8`; enthält agent-inbox/67 aus `56b28ca0d`. Ganz gelesen, nur Tickets, alle `needs-triage`, die Nummern sind auf keinem anderen Branch vergeben. 64 Regeltests zu Dokumenten grün.
+
+- native-pull-requests/30, 31 und 32 decken M2-33, M2-34 und M2-35 und gehen in den Kriterien weiter als die Befunde. Die zwei offenen Punkte in 31 stehen dort richtig zur Triage.
+- releases/27 deckt M2-43. **Nachgemessen, wie erbeten:** Im Umbau mit der Behebung zu AZURE-1 (`3f5eefffb`) liest `readRelease` 16.000 Schlüssel in 0,27 s; das Lesen ist dort nicht betroffen. Speichern dauert bei 8.000 Schlüsseln 1,2 s und bleibt offen (ein Lauf, CPU-Zeit).
