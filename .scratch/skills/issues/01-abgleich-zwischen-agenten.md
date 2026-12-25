@@ -8,7 +8,8 @@
 
 ## Abnahmekriterien
 
-- [ ] Festgelegt ist, welche Fassung gilt, wenn beide Ordner voneinander abweichen.
+- [x] Festgelegt ist, welche Fassung gilt, wenn beide Ordner voneinander abweichen.
+  - Beleg: manuell · D6 in der Spezifikation, vom Nutzer am 25.12.2026 entschieden
 - [ ] Festgelegt ist, was mit Angaben geschieht, die nur ein Agent versteht, etwa allowed-tools.
 - [ ] Festgelegt ist, wann abgeglichen wird und was der Nutzer vorher sieht.
 

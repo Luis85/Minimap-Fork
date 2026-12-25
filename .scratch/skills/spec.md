@@ -23,6 +23,7 @@ Während der Arbeit legt der Agent Skills an, um Aufgaben zu automatisieren. Ver
 - **D3 Verweise sind geprüfter Text:** Datei, Werkzeug und Workflow werden als normaler Text eingefügt, sind anklickbar und werden auf ihr Ziel geprüft. Werkzeuge lassen sich zusätzlich in `allowed-tools` freigeben.
 - **D4 Freigaben sind ein eigener Schritt:** Eigener Bereich „Läuft ohne Rückfrage“, eng vorbelegt, breite Freigaben nur mit zusätzlicher Bestätigung. Die Übersicht zeigt je Skill, ob er Freigaben hat.
 - **D5 Verwalten heißt finden, aufräumen und abgleichen:** Suchen, filtern, öffnen, anlegen, umbenennen, duplizieren und löschen, dazu der Abgleich zwischen beiden Ordnern.
+- **D6 Beim Abgleich gilt keine Fassung von selbst:** Beide Ordner sind gleichberechtigt. Waren sie gleich, schreibt Minimap beim Speichern beide. Weichen sie ab, zeigt es „abweichend“ und den Unterschied; der Nutzer übernimmt eine Seite oder führt beide zusammen. Verworfen: ein führender Ordner und „die neuere Fassung gewinnt“, weil dabei Änderungen verloren gehen.
 
 ## Offen
 

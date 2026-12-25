@@ -81,10 +81,11 @@ github:
 
 ## Offen
 
-1. Wie läuft der Abgleich: Was gilt, wenn beide Fassungen voneinander abweichen, und was ist mit Angaben, die nur ein Agent versteht?
-2. Unter welchen Regeln ändert Minimap Projekt-Skills, die es nicht selbst erzeugt hat? ADR 0035 erlaubt das bisher nicht, D2 braucht dafür eine neue ADR.
-3. Wie grenzt sich der Editor von den Workflow-Skills ab, die aus einer veröffentlichten Fassung entstehen?
-4. Welche der drei Mängel lassen sich aus Session-Daten erkennen, und bei welchen Anbietern? (Recherche)
+1. Welche Skills gleicht Minimap ab: alle oder nur ausgewählte?
+2. Was geschieht beim Abgleich mit Angaben, die nur ein Agent versteht?
+3. Unter welchen Regeln ändert Minimap Projekt-Skills, die es nicht selbst erzeugt hat? ADR 0035 erlaubt das bisher nicht, D2 braucht dafür eine neue ADR.
+4. Wie grenzt sich der Editor von den Workflow-Skills ab, die aus einer veröffentlichten Fassung entstehen?
+5. Welche der drei Mängel lassen sich aus Session-Daten erkennen, und bei welchen Anbietern? (Recherche)
 
 ## Änderungen
 
@@ -99,6 +100,7 @@ github:
 - **D3 Verweise sind geprüfter Text, Werkzeuge lassen sich zusätzlich freigeben:** Der Editor fügt Datei, Werkzeug oder Workflow als normalen Text ein, macht ihn anklickbar und meldet fehlende Ziele. Ein Werkzeug kann er außerdem in `allowed-tools` eintragen. Grund: Der Skill läuft in jedem Agenten, und Rückfragen lassen sich sparen. Folge: Eine Freigabe gilt für alle, die das Projekt nutzen, und wirkt je nach Agent verschieden. Die neue ADR muss sie regeln, weil ADR 0035 `allowed-tools` in erzeugten Skills ausschließt.
 - **D4 Freigaben sind ein eigener Schritt:** Ein Verweis im Text gibt nie etwas frei. Freigaben stehen im Bereich „Läuft ohne Rückfrage“, eng vorbelegt (`Bash(npm test:*)` statt `Bash`). Breite Freigaben brauchen eine zusätzliche Bestätigung, und vor dem Speichern sieht man den Unterschied. Grund: Volle Kontrolle, ohne aus Versehen zu viel freizugeben. Folge: Die Übersicht zeigt je Skill, ob er etwas ohne Rückfrage ausführen darf.
 - **D5 Verwalten heißt finden, aufräumen und abgleichen:** Suchen, filtern, öffnen und anlegen; umbenennen, duplizieren und löschen mit Vorschau und Anzeige betroffener Skills und Workflows; dazu der Abgleich eines Skills zwischen `.claude/skills/` und `.agents/skills/`. Entscheidung des Nutzers, alles von Anfang an zu haben. Folge: Die erste Version wird deutlich größer und braucht einen Schnitt in mehrere Tickets.
+- **D6 Beim Abgleich gilt keine Fassung von selbst:** Beide Ordner sind gleichberechtigt. Waren sie gleich, schreibt Minimap beim Speichern beide. Weichen sie ab, zeigt es „abweichend“ und den Unterschied, und der Nutzer übernimmt eine Seite oder führt beide zusammen. Grund: Agenten schreiben selbst in beide Ordner. Folge: Abweichungen brauchen gelegentlich eine Entscheidung.
 
 </details>
 
