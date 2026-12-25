@@ -83,3 +83,16 @@ Nicht geprüft: Windows, macOS, die Oberfläche in der App, echte Dateien aus bp
 - **KIT-25 (P2):** `src/main/pull-requests/records.ts`, `writeRecord`, 1,4 s bei 57.601 Zeichen nach Improvement; nicht selbst gemessen. Ob der Wurf bei 1000 Ebenen erreichbar ist, muss die Behebung klären: Der Leser lehnt so tiefe Köpfe vorher ab.
 
 **KIT-18, geänderte Erwartung:** `tests/unit/scripts/pr-record-app.test.ts` und `abweichend-anker.md` gibt es auf `origin/main` nicht, beide kamen mit geteilte-domaene/12 (029b5f15b). Abweichung 11 trifft also nicht die Testzeile, wohl aber das Verhalten: Das Skript auf main liest YAML-Verweise. Kein Kriterium verlangt das; Kriterium 3 von geteilte-domaene/12 verlangt, dass jede Abweichung genannt ist.
+
+## Nachprüfung `pr-369/befunde-komplex-kit` auf `e4893ef474c78fd8b0db5dffa3b86f917ea6ee23`
+
+Umfang: `git diff 1db700e7e e4893ef47`. Ein Prüfer, ein Gegenprüfer. **Hält wegen KIT-26 (P0).**
+
+- **QUALITAET-2 (Teil Kit) weg:** keine der fünf Funktionen über der Schwelle, keine Schwelle oder Ausnahme geändert. 1.444 Aufrufe des Kits alt gegen neu gleich bis auf den mit KIT-20 gewollten Grund; Bündel bytegleich.
+- **KIT-19 weg:** Beim zweiten Dokument ist sofort Schluss. **KIT-21 weg:** `too-large` statt eines falschen Rats, kaputte kleine Dateien heißen weiter `xml`.
+- YAML-Leser: 172.000 Zufallsköpfe in allen Betriebsarten; für alle, die das Dokument zurückschreiben, gleich. Keine `expect`-Zeile geändert, 622 Regeltests grün.
+
+| ID | Stufe | Owner | Verletzte Regel | Beleg | Vorschlag |
+| --- | --- | --- | --- | --- | --- |
+| KIT-26 | P0 | improvement, hält M1 | Was der Leser nicht ganz versteht, überschreibt kein Schreiber | 56b29198e (KIT-20), `isDirective` in `src/shared/yaml-head.ts`. Akte, deren Kopf auf `}`, `notiz: > %5`, `eigen: bleibt` endet: vorher abgelehnt und unberührt, jetzt gelesen; eine geänderte Stufe speichert mit Erfolg, `notiz` und `eigen` sind weg. Zweimal unabhängig nachgestellt | 56b29198e zurücknehmen. KIT-20 war hinnehmbar |
+| KIT-27 | P0, schon in `main` | improvement, nach E279 kein Halt | dieselbe | Dieselbe Akte ohne `%5` verliert die Felder auch auf `origin/main`: `persist` (`src/main/pull-requests/files.ts:114`) wertet `faultyYaml` nicht aus. Selten: Die Akte muss fehlerhaftes YAML enthalten | eigenes Ticket. Bei `faultyYaml` nicht schreiben; vorher klären, ob Akten mit doppeltem Schlüssel, heute speicherbar, dann gesperrt sein sollen |

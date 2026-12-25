@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T16:34:00Z",
+  "updated": "2026-12-25T16:43:00Z",
   "state": "arbeitet",
   "doing": "prüft vier Lieferungen für Meilenstein 1 des Umbaus",
   "session": "https://claude.ai/code/session_012v81oVgrL42mh2GoBjcod2",
@@ -36,7 +36,7 @@
       "id": "kit",
       "review": {
         "verdict": "hält",
-        "commit": "1d84e3ee5"
+        "commit": "e4893ef474c78fd8b0db5dffa3b86f917ea6ee23"
       }
     },
     {
@@ -72,6 +72,13 @@
       "review": {
         "verdict": "hält",
         "commit": "26e0fadf6303dd9993472a9c32e6b775da93a50a"
+      }
+    },
+    {
+      "id": "agenten-zugriff-33",
+      "review": {
+        "verdict": "hält",
+        "commit": "adb76fed7e6bfb889e906684898ddf9b6be6876d"
       }
     }
   ],
@@ -395,6 +402,30 @@
       "title": "Übergangsregel in Ticket 23 widerspricht dem Kriterium zum Tabwechsel",
       "owner": "rahmen",
       "state": "erledigt"
+    },
+    {
+      "id": "KIT-26",
+      "package": "kit",
+      "severity": "P0",
+      "title": "Speichern einer fehlerhaften Akte verliert Felder, die vorher geschützt waren",
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "KIT-27",
+      "package": "kit",
+      "severity": "P0",
+      "title": "Speichern einer fehlerhaften Akte verliert Felder (schon in main)",
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "KERN33-1",
+      "package": "agenten-zugriff-33",
+      "severity": "P1",
+      "title": "Typprüfung der E2E rot durch neue Fixtures",
+      "owner": "umbau",
+      "state": "offen"
     }
   ],
   "questions": []
