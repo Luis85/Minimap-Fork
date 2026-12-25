@@ -93,6 +93,7 @@ const coreDe = {
     approve: 'Einmal erlauben',
     session: 'Für diese Session erlauben',
     all: 'Alles erlauben',
+    more: 'Weitere Freigaben',
     askAgain: 'Wieder fragen',
     granted: {
       all: 'Alles erlaubt',

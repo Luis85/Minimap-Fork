@@ -105,6 +105,10 @@ Aus dem zweiten Review vom 25.12.2026, das der Nutzer mit Blick auf Bedienung un
 37. **Meldung führt ans Ziel:** Ein Tipp öffnet die Session oder den Pull Request, der sie auslöste. Die Meldung trägt nur die Kennung.
 38. **Vorhandener Branch:** Gibt es den Branch schon, checkt der neue Worktree ihn aus. Er rückt vorher nur vorwärts; eigene Commits bleiben. Ergänzt 23.
 39. **Rote CI braucht dich:** solange keine Session und kein Autopilot daran arbeitet. Sie zählt am Reiter mit, meldet sich aber nicht. „In Arbeit“ heißt „Offen“. Ändert 7.
+40. **Abzweigungen im Kopf:** Ein Knopf mit Zahl im Kopf des Hauptchats zeigt, was aus ihm entstand; eine abgezweigte Session führt mit „aus Chat“ zurück. Ergänzt 21.
+41. **Chat am Rechner:** „Chat“ steht fest über den Sessions und führt dasselbe Gespräch wie am Handy. In der Liste darunter fehlt er.
+42. **Freigabe in einer Zeile:** „Ablehnen“ und „Einmal erlauben“; was mehr erlaubt, steht am Pfeil daneben, am Handy wie am Rechner.
+43. **Vorgaben je Gerät:** Unter „Gerät“ stehen Modell, Aufwand, Berechtigungen und Arbeitsordner für neue Chats. Sie liegen im Browser des Geräts, neben seinem Zugang.
 
 ## Beim Bau zu klären
 

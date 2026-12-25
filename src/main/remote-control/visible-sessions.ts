@@ -12,7 +12,6 @@ import type { Session } from '../../shared/session'
 import { startOf } from '../../shared/util/cut-text'
 import type { OpenEnvironment } from '../ports/window-registry'
 import type { NativeSessions } from '../sessions'
-import { mainChatOf } from './main-chat'
 import { ideaDraft } from './idea-draft'
 import type { RemoteSources } from './sources'
 
@@ -54,7 +53,7 @@ export function remoteSessions(sessions: NativeSessions, sources: RemoteSources)
     const found = sessions.find(environment.path, session.id)
     if ('reason' in found) return { environment, open, session }
     const { snapshot, entry } = found.value
-    const main = open && mainChatOf(sessions, environment.path) === session.id
+    const main = open && session.main
     const pending = snapshot.phase === 'active' && !snapshot.control ? snapshot.pending : []
     const [first] = pending
     const asks = first && { asks: { kind: first.kind, subject: lineOf(first.subject) } }

@@ -14,7 +14,7 @@ import type { NativeAgentProvider, NativeReply } from '../../ports/native-agent-
 import type { Connection } from '../../ports/connection'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { NativeSessions, NativeAutomations } from '../../sessions'
-import { createNativeTeam, createNativeMail, startNative } from '../../sessions'
+import { createNativeTeam, createNativeMail, openMainChat, startNative } from '../../sessions'
 import type { AppRouter } from '../sender'
 import type { ChatPreview } from '../../chat-preview'
 import type { NativeExtensions } from '../../ports/native-extensions'
@@ -293,6 +293,7 @@ export function routeNative(
       const folder = typeof input === 'string' ? undefined : input.folder
       return within(page, (root) => sessions.open(root, folder, id))
     },
+    openMain: (id, page) => within(page, (root) => openMainChat(sessions, root, id)),
     resume: (id, page) =>
       write(page, id, async (item) => {
         const resumed = await item.resume()
@@ -311,6 +312,7 @@ export function routeNative(
         const scope = scopeOf(page)
         return startNative(item, input, {
           gate,
+          promptText,
           current: () => scope.alive && rootOf(page) === item.entry.environment && !observing(page, input.sessionId),
           glanceOf: (draft) => glanceFor(page, draft)
         })

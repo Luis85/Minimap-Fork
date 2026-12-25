@@ -14,7 +14,7 @@ import { useNow } from './use-now'
  * Erst den sichtbaren Bestand auswählen, dann den Baum mit seinen Ticketbeziehungen bilden,
  * gruppiert oder ohne Gruppierung als flache Liste (app-rahmen/73). Ganz unten die Shells des
  * Fensters unter „Terminals“; sie zählen nirgends mit (Entscheidung 12). `hasEntries`: Es
- * gibt eine Session oder ein Terminal.
+ * gibt eine Session oder ein Terminal. Der Hauptchat steht darüber (`SidebarMainChat.vue`).
  */
 export function useSessionNodes() {
   const store = useSessionsStore()
@@ -33,7 +33,7 @@ export function useSessionNodes() {
   const nodes = computed(() =>
     (filters.grouping === 'flat' ? flatSessionList<Session> : sessionTree<Session>)(
       {
-        sessions: (store.sessions ?? []).filter(filters.accepts),
+        sessions: (store.sessions ?? []).filter((session) => !session.main && filters.accepts(session)),
         tickets: board.tickets,
         features: board.features,
         titleOf,

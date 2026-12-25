@@ -3,7 +3,7 @@
  * liest. Es nennt Kennung und Teile; den Text setzt der Rechner zusammen, und er geht nur in den neuen Chat. Die
  * Vorlage wird gelesen, sonst nichts: Hier gibt es keinen Weg, sie anzuschreiben, zu beenden oder fortzusetzen.
  */
-import type { AbsolutePath } from '../../shared/brands'
+import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { RemoteStart, RemoteStartRefusal } from '../../shared/remote'
 import { sessionHandover, type NativeSessions } from '../sessions'
 import { chatHistory } from '../../shared/remote/chat-history'
@@ -35,12 +35,12 @@ export function remoteContinuation(
     return latest ? undefined : { reason: 'no-history' }
   }
 
-  /** Die erste Nachricht des neuen Chats im Projekt `root`, sonst der Grund. */
+  /** Die erste Nachricht des neuen Chats im Projekt `root`, sonst der Grund; `from`: der Hauptchat, aus dem er abzweigt. */
   return async (
     { session, parts }: ContinuationSource,
     root: AbsolutePath,
     prompt: string
-  ): Promise<{ value: string } | RemoteStartRefusal> => {
+  ): Promise<{ value: string; from?: SessionId } | RemoteStartRefusal> => {
     const target = targetOf(session)
     const refused = await refusal(target, root)
     if (refused || !target) return refused ?? { reason: 'no-history' }
@@ -55,6 +55,8 @@ export function remoteContinuation(
       promptText
     }
     const text = await sessionHandover(deps, root, { sessionId: target.session.id, prompt, parts })
-    return (await refusal(target, root)) ?? text
+    const gone = await refusal(target, root)
+    if (gone || 'reason' in text) return gone ?? text
+    return target.main ? { ...text, from: target.session.id } : text
   }
 }

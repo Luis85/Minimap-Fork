@@ -6,21 +6,22 @@
 
 **Blocked by:** None
 
-**Status:** needs-info
+**Status:** ready-for-agent
 
-Plan: [Von der Idee zum Backlog](../specs/idee-bis-pr.md) · Entscheidungen 20
+Plan: [Von der Idee zum Backlog](../specs/idee-bis-pr.md) · Entscheidungen 20, 41
 
 **Anforderungen:** A1
 
 ## Abnahmekriterien
 
-- [ ] „Chat“ öffnet den Hauptchat des Projekts; ohne einen steht dort das leere Eingabefeld, und die erste Nachricht beginnt ihn.
+- [x] „Chat“ öffnet den Hauptchat des Projekts; ohne einen steht dort das leere Eingabefeld, und die erste Nachricht beginnt ihn.
   - Prüfung: standard · Komponententest · Clickdummy `#rechner`, `#rechner-neu`
-- [ ] In der Liste der Sessions steht er nicht noch einmal.
+- [x] In der Liste der Sessions steht er nicht noch einmal.
   - Prüfung: standard · Komponententest · Clickdummy `#rechner`
-- [ ] Rechner und Handy führen dasselbe Gespräch, nie zwei nebeneinander.
+- [x] Rechner und Handy führen dasselbe Gespräch, nie zwei nebeneinander.
   - Prüfung: critical · Unit-Test · gleichzeitiger Start
 
 ## Comments
 
 - [Clickdummy](../prototype/hauptchat/README.md), wartet auf die Durchsicht des Nutzers.
+- 25.12.2026, Entscheidung des Nutzers: „Chat“ steht fest über den Sessions. Gebaut in `SidebarMainChat.vue`; der gleichzeitige Start steht in `main-chat.test.ts`. In der echten App noch nicht geprüft.

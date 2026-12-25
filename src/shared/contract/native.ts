@@ -171,6 +171,8 @@ export const native = {
     in: v.union([providerId, v.strictObject({ providerId, folder: identifier })]),
     out: current
   }),
+  /** Der Hauptchat des Projekts, den auch das Handy führt; fehlt er, beginnt hier ein leerer (remote-control/43). */
+  openMain: request('native.open-main', { in: providerId, out: reply(sessionId) }),
   saveTransfer: request('native.save-transfer', { in: handoffDraft, out: accepted }),
   transfer: request('native.transfer', { in: handoffRequest, out: reply(destination) }),
   transferInfo: request('native.transfer-info', { in: sessionId, out: reply(handoffInfo), reads: true }),

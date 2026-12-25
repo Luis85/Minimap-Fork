@@ -7,6 +7,7 @@ import type { SessionStatus } from '@src/shared/session'
 import { newDraft } from '@src/renderer/src/sessions/native-queue'
 import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
 import { useSessionsStore } from '@src/renderer/src/stores/sessions'
+import { useViewOpenStore } from '@src/renderer/src/stores/view-open'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import { single } from '@src/renderer/src/frame/layout'
 import type { PaneId } from '@src/shared/pane'
@@ -52,6 +53,31 @@ function header(status: SessionStatus = 'free', pane?: PaneId, archived = false)
 }
 const entries = (wrapper: ReturnType<typeof header>['wrapper']) =>
   wrapper.findAll('[role=menuitem]').map((item) => item.attributes('data-command'))
+
+describe('Hauptchat und Abzweigungen (remote-control/38)', () => {
+  it('zählt im Hauptchat, was aus ihm abzweigte, und öffnet es', async () => {
+    const { wrapper, pinia } = header()
+    const branch = { ...agent, id: 'b' as typeof agent.id, title: 'Export bauen', status: 'needs-you', fromMain: true }
+    useSessionsStore(pinia).sessions = [{ ...agent, main: true }, branch as typeof agent]
+    const shown = vi.spyOn(useViewOpenStore(pinia), 'showAlone').mockResolvedValue(true)
+    await flushPromises()
+    await wrapper.get('button[aria-label="1 Abzweigung"]').trigger('click')
+    await flushPromises()
+    const item = document.querySelector<HTMLElement>('[data-command="branch-b"]')!
+    expect(item.textContent).toMatch(/Export bauen · braucht dich/i)
+    item.click()
+    await flushPromises()
+    expect(shown.mock.calls[0]![0]).toMatchObject({ id: 'b' })
+  })
+
+  it('führt aus einer Abzweigung zurück; sonst steht nichts da', async () => {
+    const { wrapper, pinia } = header()
+    expect(wrapper.find('.origin').exists()).toBe(false)
+    useSessionsStore(pinia).sessions = [{ ...agent, fromMain: true }]
+    await flushPromises()
+    expect(wrapper.get('.origin').text()).toBe('aus Chat')
+  })
+})
 
 describe('Kopfzeile einer Agenten-Session (native-agent-sessions/80)', () => {
   it('hat genau ein ⋯: das Menü des Feldes mit Umbenennen, Aktionen und Beenden', async () => {

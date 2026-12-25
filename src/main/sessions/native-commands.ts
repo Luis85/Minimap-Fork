@@ -8,6 +8,8 @@ import type { NativeReason } from '../../shared/sessions/native-values'
 import type { NativeDraft } from '../../shared/contract/native'
 
 type Conversation = NativeEntry['conversation']
+/** Ein Auftrag; `frame` geht dahinter an den Anbieter und steht nicht im Verlauf (remote-control/43). */
+export type FramedDraft = NativeDraft & { frame?: string | undefined }
 
 export async function steerTurn(
   provider: NativeAgentProvider,
@@ -39,8 +41,8 @@ export async function interruptRun(
   }
   return result
 }
-export function recordPrompt(history: Conversation['history'], draft: NativeDraft) {
-  const { commandId, prompt, references } = draft
+export function recordPrompt(history: Conversation['history'], draft: FramedDraft) {
+  const { commandId, prompt, references, frame } = draft
   const sent = providerPrompt(draft)
   history.push({
     commandId,
@@ -50,7 +52,7 @@ export function recordPrompt(history: Conversation['history'], draft: NativeDraf
     submittedAt: Date.now(),
     ...(draft.planAction && { promptPrefix: sent.slice(0, sent.length - prompt.length).trimEnd() })
   })
-  return sent
+  return frame ? `${sent.trim()}\n\n${frame}` : sent
 }
 function providerPrompt({ planAction, prompt }: NativeDraft) {
   if (!planAction) return prompt

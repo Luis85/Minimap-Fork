@@ -94,6 +94,7 @@ export const en: Messages = {
     approve: 'Allow once',
     session: 'Allow for this session',
     all: 'Allow everything',
+    more: 'More approvals',
     askAgain: 'Ask again',
     granted: {
       all: 'Everything allowed',

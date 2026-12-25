@@ -12,6 +12,7 @@ import { usePulls } from './composables/use-pulls'
 import { useInstall } from './composables/use-install'
 import { useRemoteText } from './composables/use-remote-text'
 import { useSessions } from './composables/use-sessions'
+import { provideStartDefaults } from './composables/use-start-defaults'
 import { useSheet } from './composables/use-sheet'
 import { createRow, useViewFocus } from './composables/use-view-focus'
 import { useVisibleArea } from './composables/use-visible-area'
@@ -33,6 +34,7 @@ import TabBar from './views/TabBar.vue'
 
 const t = useRemoteText()
 useVisibleArea()
+provideStartDefaults()
 const { paired, pairing, unsaved, device } = useConnection()
 // Ohne Zugang gibt es nichts, wohin es zurückginge.
 if (!paired.value && !pairing.value) forgetPlace()
@@ -196,7 +198,9 @@ watch(paired, (now) => {
           class="view"
           :session="session"
           :home="home"
+          :rows="rows"
           :next="nextAfter(session.id)"
+          @open="openSession"
           @next="openNext"
           @project="choose"
           :draft="draftOf(session.id)"

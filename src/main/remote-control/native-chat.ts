@@ -145,7 +145,7 @@ export function nativeAccess(
             prompt,
             references: []
           },
-          { gate, current: still, permission: still }
+          { gate, current: still, permission: still, promptText }
         )
       if (!resting()) return receipt(await start(sequence, valid))
       const resumed = await item.resume()

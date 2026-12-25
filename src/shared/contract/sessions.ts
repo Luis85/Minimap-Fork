@@ -62,6 +62,8 @@ const session = schemaOf<Session>()(
       limitUntil: v.optional(v.number()),
       replaces: v.optional(v.array(sessionId)),
       startedFrom: v.optional(sessionId),
+      main: v.optional(v.literal(true)),
+      fromMain: v.optional(v.literal(true)),
       title: v.optional(v.string()),
       model: v.optional(v.string()),
       lastMessage: v.optional(v.string()),

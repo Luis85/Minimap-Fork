@@ -123,6 +123,23 @@ it('zweigt eine Session ab, auf Wunsch im geteilten Arbeitsordner; Zurück führ
   expect(page.get('.view h1').text()).toBe('minimap')
 })
 
+it('nennt im Kopf, was aus ihm abzweigte, und führt hin und zurück', async () => {
+  computer.add(main, { writable: true })
+  computer.histories.set('haupt', [said])
+  computer.add({ id: 'c', title: 'Export bauen', status: 'needs-you', from: A }, { writable: true })
+  computer.add({ id: 'd', title: 'Fremde Session' })
+  const page = await openPage()
+  await page.get('button[aria-label="1 Abzweigung"]').trigger('click')
+  expect(page.findAll('.view .row-title').map((row) => row.text())).toEqual(['Export bauen'])
+  expect(page.find('.view textarea').exists()).toBe(true)
+  await page.get('.view .row-button').trigger('click')
+  await settle()
+  expect(page.get('.view h1').text()).toBe('Export bauen')
+  await click(page, 'aus Chat')
+  expect(page.get('.view h1').text()).toBe('minimap')
+  expect(page.get('.view').text()).toContain('Der Export fehlt.')
+})
+
 it('zeigt ohne das Recht den Weg zu den Rechten', async () => {
   computer.state.start = false
   const page = await openPage()

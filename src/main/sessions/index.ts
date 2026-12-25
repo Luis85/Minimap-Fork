@@ -8,6 +8,7 @@ export { resumeSession, resumeWithPrompt, type ResumeDependencies } from './resu
 export { historyInEnvironment } from './session-history'
 export { sessionHandover } from './session-handover'
 export { startNative } from './start-native'
+export { claimMainChat, mainChatOf, openMainChat } from './main-chat'
 export { provisionShown, type ChatWorktreeParts } from './chat-worktree'
 export { createSessions, type Sessions } from './sessions'
 export type { SessionEventSource } from './session-events'

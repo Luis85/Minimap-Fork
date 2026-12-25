@@ -37,11 +37,12 @@ export function directory(
   const terminal = terminalAccess(sources, (session, environment) => reading.read({ session, environment, open: true }))
   const { idOf, targetOf, keepOnly } = sessionIds()
   const projects = openProjectIds(remote, current)
-  /** Die Zeile der Session; am Hauptchat steht, zu welchem Projekt er gehört. */
+  /** Die Zeile der Session; am Hauptchat und an dem, was aus ihm abzweigte, steht das Projekt. */
   function ownRow(target: RemoteTarget): RemoteRow {
     const row = rowOf(idOf(target), target, now())
-    const main = target.main && projects.idOf(target.environment.path)
-    return main ? { ...row, main } : row
+    if (!target.main && !(target.open && target.session.fromMain)) return row
+    const project = projects.idOf(target.environment.path)
+    return project === undefined ? row : { ...row, [target.main ? 'main' : 'from']: project }
   }
   /** Die Zeile einer eben begonnenen Session, damit das Handy sie öffnet, ohne auf die Liste zu warten. */
   function begun(environment: OpenEnvironment, sessionId: SessionId): RemoteRow | undefined {

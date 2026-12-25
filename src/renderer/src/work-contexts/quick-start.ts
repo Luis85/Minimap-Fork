@@ -64,12 +64,13 @@ export function suggestFor(known: readonly Known[], subject: StartFor, chosen?: 
   )
 }
 
-/** Ein leerer, freier Chat ohne Auftrag und Entwurf. */
+/** Ein leerer, freier Chat ohne Auftrag und Entwurf; der Hauptchat ist nie eine neue Session. */
 export const untouched = (session: Session) =>
   session.kind === 'native' &&
   session.status === 'free' &&
   !session.lastMessage &&
   !session.hasNativeDraft &&
+  !session.main &&
   !session.archived
 
 /** Was am Eingabefeld eines Chats steht: offene Wahl, Ziel oder nichts. */

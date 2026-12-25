@@ -7,9 +7,6 @@ import { fillPlaceholders, type PromptTextOf } from './text-of'
 export const composeIdea = (idea: string, area: string, text: PromptTextOf): string =>
   `${idea.trim()}\n\n${fillPlaceholders(text('idea.frame'), { area })}`
 
-/** Die erste Nachricht des Hauptchats (remote-control/29): die Worte des Nutzers, darunter, was dieses Gespräch ist. */
-export const composeMain = (message: string, text: PromptTextOf): string => `${message.trim()}\n\n${text('main.frame')}`
-
 /** Die Antwort auf eine Frage des Autopiloten (remote-control/25): der Pull Request, die Frage als Zitat, die Antwort. */
 export function composeAnswer(
   answer: string,
@@ -21,7 +18,10 @@ export function composeAnswer(
   return [`#${number} ${title}`, ...(question ? [quote.join('\n')] : []), answer.trim(), frame].join('\n\n')
 }
 
-/** Eine Nachricht von `composeMain`, `composeIdea` oder `composeAnswer` ohne den Ablauf dahinter; jeder andere Text bleibt, wie er ist. */
+/**
+ * Eine Nachricht von `composeIdea` oder `composeAnswer` ohne den Ablauf dahinter; jeder andere Text bleibt, wie er ist.
+ * Auch die erste des Hauptchats: Früher stand sein Rahmen mit im Verlauf.
+ */
 export function ideaTask(message: string, text: PromptTextOf): string {
   for (const id of ['main.frame', 'idea.frame', 'idea.answer'] as const) {
     const opening = text(id).split('{{', 1)[0]!

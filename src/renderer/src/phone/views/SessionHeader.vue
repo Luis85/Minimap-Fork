@@ -1,12 +1,13 @@
 <script setup lang="ts">
 /**
  * Der Kopf einer Session: ihr Name, Status und Projekt, rechts der Weg zu ihrem Pull Request. Beim Hauptchat steht statt
- * des Namens sein Projekt zur Wahl, und rechts zweigt ein neuer Chat ab.
+ * des Namens sein Projekt zur Wahl, rechts, was aus ihm abzweigte, und der Weg zu einem neuen Chat.
  */
 import { computed } from 'vue'
 import type { RemoteRow } from '../../../../shared/remote'
 import type { RemotePull } from '../../../../shared/remote/pulls'
 import AppIcon from '../../components/ui/AppIcon.vue'
+import { useMessages } from '../../composables/use-i18n'
 import NativeProviderMark from '../../components/sessions/NativeProviderMark.vue'
 import { sessionStatusWord, statusClass } from '../../sessions/status'
 import { useConnection } from '../composables/use-connection'
@@ -27,6 +28,12 @@ const props = defineProps<{
   question: string | undefined
   /** Ihr Pull Request, soweit bekannt. */
   linked: { number: number | undefined; known: RemotePull | undefined; reference: string | undefined } | undefined
+  /** So viele Sessions zweigten aus dem Hauptchat ab. */
+  branches: number
+  /** Sie stehen gerade da statt des Gesprächs. */
+  listed: boolean
+  /** Sie zweigte aus dem Hauptchat ab, und der steht noch. */
+  branched: boolean
   /** Es gibt noch keinen Verlauf, aus dem etwas abzweigen könnte. */
   blank: boolean
 }>()
@@ -34,9 +41,12 @@ defineEmits<{
   back: []
   project: [id: string]
   branchOff: [from: Continuation]
+  list: []
+  origin: []
   pull: [number: number | undefined, known: RemotePull | undefined]
 }>()
 const t = useRemoteText()
+const messages = useMessages()
 const { online, device } = useConnection()
 const title = computed(() => (props.home ? props.session.project : props.session.title))
 /** Die Projekte zur Wahl, wenn es mehr als eines gibt; das Wort dahinter sagt, wo dich etwas braucht. */
@@ -58,12 +68,25 @@ const reference = computed(() => (props.home ? undefined : props.linked))
       ><span v-if="question" class="visually-hidden">: {{ question }}</span></span
     >
     <span v-if="!home" class="project"><NativeProviderMark :provider="session.provider" />{{ session.project }}</span>
+    <button v-if="branched" type="button" class="origin" @click="$emit('origin')">
+      <AppIcon name="chat" />{{ messages.sidebar.mainChat.from }}
+    </button>
     <template v-if="choices" #pick>
       <select :aria-label="t.project" :value="home?.project" @change="$emit('project', selectValue($event))">
         <option v-for="item in choices" :key="item.id" :value="item.id">{{ item.name }}</option>
       </select>
     </template>
     <template #end>
+      <button
+        v-if="home && branches"
+        type="button"
+        class="button quiet"
+        :aria-label="messages.sidebar.mainChat.branches(branches)"
+        :aria-expanded="listed"
+        @click="$emit('list')"
+      >
+        <AppIcon name="branch" />{{ branches }}
+      </button>
       <button
         v-if="branchIn !== undefined"
         type="button"
@@ -94,5 +117,31 @@ const reference = computed(() => (props.home ? undefined : props.linked))
   overflow: hidden;
   min-width: 0;
   text-overflow: ellipsis;
+}
+
+.origin {
+  position: relative;
+  display: flex;
+  flex: none;
+  gap: 5px;
+  align-items: center;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+/* Die Zeile bleibt niedrig, der Finger trifft trotzdem. */
+.origin::after {
+  position: absolute;
+  inset: -14px -8px;
+  content: '';
+}
+
+.origin :deep(.ui-icon) {
+  width: 15px;
+  height: 15px;
 }
 </style>

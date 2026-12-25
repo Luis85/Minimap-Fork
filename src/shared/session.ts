@@ -148,6 +148,10 @@ export interface Session {
   replaces?: SessionId[] | undefined
   /** Die Session, aus der diese mit `claude --bg` gestartet wurde (ihre heutige ID). Fehlt, wenn das unbekannt ist. */
   startedFrom?: SessionId | undefined
+  /** Der Hauptchat des Projekts (remote-control/43). */
+  main?: true | undefined
+  /** Sie zweigte aus dem Hauptchat ab (remote-control/38). */
+  fromMain?: true | undefined
   title?: string | undefined
   model?: string | undefined
   lastMessage?: string | undefined

@@ -1,9 +1,10 @@
 /** Der Hauptchat eines Projekts vom Handy (remote-control/29): einer je Projekt, geht weiter, anderes zweigt aus ihm ab. */
 import { expect, it, vi } from 'vitest'
-import { composeMain, ideaTask } from '@src/shared/prompts/idea'
+import { ideaTask } from '@src/shared/prompts/idea'
 import { catalogueTexts } from '@src/shared/prompts/text-of'
 import type { RemoteStart } from '@src/shared/remote'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
+import { openMainChat } from '@src/main/sessions'
 import { root, shared, startable } from './computer'
 
 async function share() {
@@ -79,11 +80,12 @@ it('beginnt neu, sobald der alte archiviert ist', async () => {
 })
 
 it('gibt einer abgezweigten Session seine letzte Antwort mit und läuft selbst weiter', async () => {
-  const { answered, begin, chat, start } = await share()
+  const { answered, begin, chat, project, start } = await share()
   const main = await begin()
   answered('Der Export fehlt.')
   const source = { session: main.id, parts: { ask: true, latest: true, files: false } }
   const row = await begin({ folder: 'main', prompt: 'Bau ihn', source })
+  expect(row).toMatchObject({ from: project })
   expect(row.main).toBeUndefined()
   const { prompt } = start.mock.lastCall![0]
   expect(prompt).toMatch(/^Bau ihn/)
@@ -93,9 +95,33 @@ it('gibt einer abgezweigten Session seine letzte Antwort mit und läuft selbst w
   expect((await chat.read(main.id))?.writable).toBe(true)
 })
 
+it('ist am Rechner derselbe: Wer dort beginnt, schreibt am Handy weiter', async () => {
+  const { begin, chat, project, sessions, start } = await share()
+  const opened = await openMainChat(sessions, root, 'fake' as never)
+  expect(opened).toEqual(await openMainChat(sessions, root, 'fake' as never))
+  await expect(begin()).rejects.toThrow('changed')
+  const [row] = await chat.list()
+  expect(row).toMatchObject({ main: project, title: 'Minimap', status: 'free' })
+  const view = await chat.read(row!.id)
+  expect(await chat.send(row!.id, 'Hallo', view!.sequence)).toEqual({ value: true })
+  expect(start.mock.lastCall![0].prompt).toMatch(/^Hallo\n\nSo ist dieses Gespräch gemeint/)
+  const kept = sessions.relations(root)
+  expect('value' in kept && kept.value[0]!.conversation.history[0]!.prompt).toBe('Hallo')
+})
+
+it('entsteht auch bei gleichzeitigem Start an Rechner und Handy nur einmal', async () => {
+  const { chat, order, sessions, starts } = await share()
+  const open = () => openMainChat(sessions, root, 'fake' as never)
+  const [first, second] = await Promise.all([open(), open(), starts.start(order, () => true)])
+  expect(first).toEqual(second)
+  expect((await chat.list()).filter((row) => row.main !== undefined)).toHaveLength(1)
+  const entries = sessions.relations(root)
+  expect('value' in entries && entries.value).toHaveLength(1)
+})
+
 it('trennt die Worte des Nutzers in beiden Sprachen vom Rahmen', () => {
   for (const language of ['de', 'en'] as const) {
     const texts = catalogueTexts(language)
-    expect(ideaTask(composeMain(' Hallo ', texts), texts)).toBe('Hallo')
+    expect(ideaTask(`Hallo\n\n${texts('main.frame')}`, texts)).toBe('Hallo')
   }
 })

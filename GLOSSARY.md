@@ -285,8 +285,8 @@ Der Anfang eines Vorhabens auf Ebene des Produkts (warum, für wen), vor jedem F
 _Avoid_: Vorhaben, Wunsch, Epic (für eine Idee)
 _English_: Idea
 
-**Hauptchat** (Handyseite, dort „Chat“):
-Der eine dauerhafte native Chat eines Projekts im Arbeitsordner, mit dem die *Handyseite* beginnt. Er geht nach seinem Ende weiter; aus ihm zweigen Sessions und *Ideen im Gespräch* ab. Am Rechner heißt er „Minimap“.
+**Hauptchat** (Oberfläche: „Chat“):
+Der eine dauerhafte native Chat eines Projekts im Arbeitsordner, mit dem die *Handyseite* beginnt. Er geht nach seinem Ende weiter; aus ihm zweigen Sessions und *Ideen im Gespräch* ab. Am Rechner steht er als „Chat“ über den Sessions.
 _Avoid_: Startchat, Dauerchat; nicht der *Minimap-Agent*
 _English_: Main chat
 

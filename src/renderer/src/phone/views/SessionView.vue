@@ -27,11 +27,14 @@ import NextSession from './NextSession.vue'
 import RequestCard from './RequestCard.vue'
 import SessionContent from './SessionContent.vue'
 import SessionHeader from './SessionHeader.vue'
+import SessionRow from './SessionRow.vue'
 
 const props = defineProps<{
   session: RemoteRow
   /** Der Hauptchat: sein Projekt und die, zu denen man wechselt. */
   home?: { project: string; projects: HomeProject[] } | undefined
+  /** Die Sessions der Liste: Hauptchat und Abzweigungen führen zueinander. */
+  rows?: readonly RemoteRow[] | undefined
   /** Die nächste Session, die wartet. */
   next?: RemoteRow | undefined
   /** Ein Text kam an. Als Funktion statt als Ereignis: Es gilt auch, wenn diese Ansicht dann schon zu ist. */
@@ -45,6 +48,7 @@ const emit = defineEmits<{
   project: [id: string]
   pull: [number: number | undefined, known: RemotePull | undefined]
   next: [row: RemoteRow]
+  open: [row: RemoteRow]
 }>()
 /** Der nicht abgeschickte Text; er überlebt den Wechsel zur Liste. */
 const draft = defineModel<string>('draft', { required: true })
@@ -58,6 +62,18 @@ const { view, history, loading, loadEarlier, busy, refused, sending, decided, ..
   () => atEnd.value
 )
 
+/** Was aus dem Hauptchat abzweigte, in der Folge der Liste. */
+const branches = computed(() => {
+  const { main } = props.session
+  return main === undefined ? [] : (props.rows?.filter(({ from }) => from === main) ?? [])
+})
+/** Der Hauptchat, aus dem sie abzweigte. */
+const origin = computed(() => {
+  const { from } = props.session
+  return from === undefined ? undefined : props.rows?.find(({ main }) => main === from)
+})
+const listing = ref(false)
+const listed = computed(() => listing.value && branches.value.length > 0)
 const status = computed(() => view.value?.status ?? props.session.status)
 const blank = computed(() => !view.value?.history?.entries.length)
 const locked = computed(() => busy.value || !online.value)
@@ -107,9 +123,11 @@ const below = computed(() => {
 const offersEnd = computed(() => !atEnd.value && (requestBelow.value || !request.value))
 const goDown = (): void => (requestBelow.value ? toRequest() : toEnd())
 watch(requestKey, () => (choice.value = ''))
+// Wer von hier aus schreibt, will die Antwort sehen.
+watch(sending, (text) => text !== undefined && (listing.value = false))
 const finished = useSpokenAnswer(status, history)
-watch(showsDraft, async (shown) => {
-  if (shown) return
+watch([showsDraft, listed], async ([shown, open]) => {
+  if (shown || open) return
   await nextTick()
   if (request.value) toRequest()
   else toEnd()
@@ -126,14 +144,24 @@ watch(showsDraft, async (shown) => {
       :question="question"
       :linked="linked"
       :blank="blank"
+      :branches="branches.length"
+      :listed="listed"
+      :branched="!!origin"
       @back="$emit('back')"
       @project="$emit('project', $event)"
+      @list="listing = !listing"
+      @origin="origin && $emit('next', origin)"
       @branch-off="$emit('continue', $event)"
       @pull="(number, known) => $emit('pull', number, known)"
     />
     <span class="visually-hidden" role="status">{{ finished }}</span>
     <DraftSwitch v-if="view?.draft" v-model="showsDraft" />
     <DraftView v-if="shownDraft" :draft="shownDraft" />
+    <div v-else-if="listed" class="scroll">
+      <ul class="rows" :aria-label="messages.sidebar.mainChat.branches(branches.length)">
+        <li v-for="row in branches" :key="row.id"><SessionRow :row="row" stated @open="$emit('open', row)" /></li>
+      </ul>
+    </div>
     <div v-else class="body">
       <div
         ref="scroller"

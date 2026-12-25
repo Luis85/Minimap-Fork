@@ -5,23 +5,22 @@
  */
 import { createHash } from 'node:crypto'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
-import { composeIdea, composeMain } from '../../shared/prompts/idea'
+import { composeIdea } from '../../shared/prompts/idea'
 import type { RemoteOffer, RemoteRow, RemoteStart, RemoteStarted, RemoteStartRefusal } from '../../shared/remote'
 import { ideaArea, type NativeIdea } from '../../shared/sessions/native-idea'
 import { sameFolder } from '../../shared/path-containment'
 import { shortMemory } from '../../shared/util/short-memory'
 import type { RemoteStarts } from '../ports/remote-control'
 import type { OpenEnvironment } from '../ports/window-registry'
-import type { NativeSessions } from '../sessions'
+import { mainChatOf, type NativeSessions } from '../sessions'
 import type { ContextGate } from '../work-contexts'
 import type { remoteContinuation } from './continuation'
 import type { RemoteSources } from './sources'
-import { mainChatOf } from './main-chat'
 import { remoteProviders } from './offer'
 import type { openProjectIds } from './phone-ids'
 import type { PullStart } from './pull-sessions'
 import type { remoteSessions } from './visible-sessions'
-import { sessionStarter } from './session-start'
+import { sessionStarter, type FirstMessage } from './session-start'
 
 interface StartsParts {
   sessions: NativeSessions
@@ -61,6 +60,7 @@ export function remoteStarts(parts: StartsParts): RemoteStarts {
     platform: sources.pathPlatform,
     pageOf: (root) => (current() ? remote.pageOf(root) : undefined),
     gate,
+    promptText: sources.promptText,
     log: sources.log
   })
   const reading = shortMemory<RemoteOffer>(() => FRESH_MS, sources.clock.now)
@@ -77,14 +77,13 @@ export function remoteStarts(parts: StartsParts): RemoteStarts {
   }
   const messageOf =
     (root: AbsolutePath, { prompt, source, folder }: RemoteStart, idea: NativeIdea | undefined, answers?: PullStart) =>
-    async (): Promise<{ value: string } | RemoteStartRefusal> => {
+    async (): Promise<FirstMessage | RemoteStartRefusal> => {
       if (answers) return answers.message(prompt)
       // Hier statt vor dem Start: Wer denselben Aufruf wiederholt, bekommt den Chat, den er begann.
-      if (folder === 'chat')
-        return mainChatOf(sessions, root) ? { reason: 'changed' } : { value: composeMain(prompt, sources.promptText) }
+      if (folder === 'chat') return mainChatOf(sessions, root) ? { reason: 'changed' } : { value: prompt }
       const first = source ? await continued(source, root, prompt) : { value: prompt }
       if (!idea || 'reason' in first) return first
-      return { value: composeIdea(first.value, idea.area, sources.promptText) }
+      return { ...first, value: composeIdea(first.value, idea.area, sources.promptText) }
     }
 
   async function start(input: RemoteStart, authorized: () => boolean): Promise<RemoteStarted> {

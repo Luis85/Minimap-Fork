@@ -13,6 +13,8 @@ export const useNativeStartStore = defineStore('native-start', () => ({
   connect: (method: 'connection' | 'signIn' | 'cancelSignIn', provider: string) =>
     isClaudeInstance(provider) ? api.native.connection(provider) : api.native[method](provider),
   open: (folder: string, providerId: string) => api.native.open({ providerId, folder }),
+  openMain: (providerId: string) => api.native.openMain(providerId),
+  resume: (sessionId: string) => api.native.resume(sessionId),
   disconnect: (provider: string) => api.native.signOut(provider),
   rename: (sessionId: string, name: string) => api.native.rename({ sessionId, name }),
   start: (sessionId: string, commandId: string, prompt: string, options: NativeDraft['options']) =>

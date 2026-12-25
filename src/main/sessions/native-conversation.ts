@@ -1,6 +1,5 @@
 import { randomUUID } from 'node:crypto'
 import { parse } from 'valibot'
-import type { NativeDraft } from '../../shared/contract/native'
 import type { NativeInterrupt, NativeSteer } from '../../shared/sessions/native-provider'
 import { applyNativeEvent, type NativeEvent, type NativeSnapshot } from '../../shared/sessions/native-session'
 import { runId } from '../../shared/sessions/native-values'
@@ -9,6 +8,7 @@ import type { Disposable } from '../ports/disposable'
 import type { NativeFolders } from '../ports/native-folders'
 import { prepareContext, type ContextFiles, type GlanceSource } from './native-context'
 import { nativeReads } from './native-reads'
+import type { FramedDraft } from './native-commands'
 import { acceptsPlan, recordPrompt, checkCommand, refusedStart, steerTurn, interruptRun } from './native-commands'
 import { createReview } from './native-review'
 import { nativeChanges } from './native-changes'
@@ -248,7 +248,7 @@ export function createNativeConversation(
   }
 
   async function start(
-    draft: NativeDraft,
+    draft: FramedDraft,
     guard?: () => Promise<boolean>,
     attended = false,
     currentPermission?: () => boolean,
@@ -283,7 +283,7 @@ export function createNativeConversation(
     }
   }
   async function send(
-    draft: NativeDraft,
+    draft: FramedDraft,
     currentPermission?: () => boolean,
     handover?: () => void,
     glance?: GlanceSource
