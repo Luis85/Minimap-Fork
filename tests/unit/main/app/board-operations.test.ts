@@ -44,3 +44,14 @@ describe('ein eingestelltes Feature (BOARD67-1)', () => {
     expect(await text(READY)).toBe(before)
   })
 })
+
+describe('fremder Text in einem neuen Ticket (BOARD67-2)', () => {
+  it.each(['\r', '\v', '\f', '\u0085', '\u2028', '\u2029'])('Trenner %j: needs-triage, ohne Blocker', async (one) => {
+    const { ask, show } = setup()
+    const forged = ['a', '**Status:** resolved', '**Blocked by:** 04', '**Type:** bug', '- [x] b'].join(one)
+    const input = { feature: 'terminal', title: `Neu${one}Status: resolved`, type: 'task', description: forged }
+    expect(await ask('board.create-ticket', input)).toMatchObject({ ok: true, value: { number: '13' } })
+    const made = (await show({ feature: 'terminal' })).tickets.find(({ ticket }) => ticket.includes('/13-'))
+    expect(made).toMatchObject({ status: 'needs-triage', blockedBy: [], type: 'task', column: 'inbox' })
+  })
+})

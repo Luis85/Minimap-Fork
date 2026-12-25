@@ -7,6 +7,7 @@
  * und die keine eigene Zeile davor schon belegt, werden unsichtbar entschärft
  * (`&#58;` statt `:`, gezeigt wird derselbe Doppelpunkt).
  */
+import { lfOnly, oneLine } from '../../text-shape'
 import { folderSlug, headingText } from '../new-markdown'
 import { IMPORTED_BUCKET } from './existing'
 import type { PlannedFeature, PlannedTicket } from './plan-model'
@@ -23,8 +24,6 @@ export interface ImportFileLabels {
   /** Der Satz oben im Text eines Tickets der vierten Stufe. */
   partOf: (number: string) => string
 }
-
-const oneLine = (text: string): string => text.replace(/\s+/g, ' ').trim()
 
 /** Ein Wert der Frontmatter in doppelten Anführungszeichen (JSON ist gültiges YAML). */
 const yaml = (key: string, value: string): string => `${key}: ${JSON.stringify(value)}`
@@ -49,11 +48,15 @@ const CRITERIA_HEADING = /^(#{1,6})[ \t]+(?:Akzeptanzkriterien|Acceptance criter
 export function importedBody(body: string, criteria: string, guarded: readonly string[] = TICKET_GUARDED): string {
   const tracker = guardedLine(guarded)
   let fenced = false
-  const lines = body.split('\n').map((line) => {
-    if (FENCE.test(line)) fenced = !fenced
-    else if (!fenced) return line.replace(tracker, '$1$2&#58;').replace(CRITERIA_HEADING, `$1 ${criteria}`)
-    return line
-  })
+  // Ohne den Leerraum am Anfang: Sonst rückte er unten weg und die Zeile dahinter an den Zeilenanfang.
+  const lines = lfOnly(body)
+    .trim()
+    .split('\n')
+    .map((line) => {
+      if (FENCE.test(line)) fenced = !fenced
+      else if (!fenced) return line.replace(tracker, '$1$2&#58;').replace(CRITERIA_HEADING, `$1 ${criteria}`)
+      return line
+    })
   return [...lines, ...(fenced ? ['```'] : [])].join('\n').trim()
 }
 

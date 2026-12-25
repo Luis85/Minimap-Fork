@@ -6,7 +6,7 @@
  * Felder und der übrige Text erhalten.
  */
 import { splitHead } from '../frontmatter'
-import { markdownShape, stripBom, toLf } from '../text-shape'
+import { markdownShape, oneLine, stripBom, toLf } from '../text-shape'
 import { FEATURE_MARKS, sessionIdsIn, type Feature, type FeatureMark, type Ticket } from './model'
 import type { CheckPlan } from './check-plan'
 import { criterionMarkdown, headingText } from './new-markdown'
@@ -523,7 +523,7 @@ export function editFeatureSpec(
 
 /** Hängt eine Zeile an den Abschnitt „Comments“ an; ohne ihn entsteht er am Ende. */
 export function appendComment(markdown: string, note: string): string {
-  const line = `- ${note.replace(/\s+/g, ' ').trim()}`
+  const line = `- ${oneLine(note)}`
   return editBody(markdown, (body, head) => {
     const comments = commentsHeading(body)
     if (!comments) return head + body.replace(/\n*$/, '\n\n') + `## Comments\n\n${line}\n`
