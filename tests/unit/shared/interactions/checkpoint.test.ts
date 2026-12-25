@@ -3,7 +3,7 @@ import * as v from 'valibot'
 import { describe, expect, it } from 'vitest'
 import { EMPTY_VIEW, readCheckpointView, readStoredInteraction } from '@src/shared/interactions/checkpoint'
 import { localIdSchema } from '@src/shared/interactions/ids'
-import { readNewContent } from '@src/shared/interactions/interaction'
+import { readContent } from '@src/shared/interactions/interaction'
 import { submitResponse } from '@src/shared/interactions/responses'
 import { ok, opened, T0 } from './interactions.testutil'
 
@@ -59,7 +59,7 @@ describe('readCheckpointView', () => {
     const names = [...members, 'prototype', 'f-1'].filter((name) => v.is(localIdSchema, name))
     const findings = names.map((id) => ({ id, text: id, unverified: true }))
     // Der Bericht selbst nimmt jede dieser Kennungen an.
-    expect(readNewContent({ type: 'report', title: 'Stand', revision: 'r1', findings })).toHaveProperty('content')
+    expect(readContent({ type: 'report', title: 'Stand', revision: 'r1', findings })).toHaveProperty('content')
     const annotations = Object.fromEntries(names.map((name) => [name, `zu ${name}`]))
     const view = { ...EMPTY_VIEW, report: { revision: 1, selected: names, annotations } }
     expect(readCheckpointView(roundTrip(view))).toEqual(view)
