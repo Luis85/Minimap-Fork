@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T13:35:00Z",
+  "updated": "2026-12-25T13:38:51Z",
   "state": "arbeitet",
   "doing": "baut minimap serve, mit dem Minimap ohne Fenster im Terminal läuft, und daneben laufende Meldungen (Ströme) für Agenten",
   "session": "https://claude.ai/code/session_012v81oXW2WqCSNvmYufhLda",
@@ -99,8 +99,19 @@
     },
     {
       "id": "SPUR-N2",
+      "state": "geliefert",
+      "branch": "pr-369/geteilte-domaene-16",
+      "commit": "9f703a751"
+    },
+    {
+      "id": "STATIK-N2",
       "state": "in Arbeit",
-      "branch": "pr-369/geteilte-domaene-16"
+      "branch": "pr-369/geteilte-domaene-12"
+    },
+    {
+      "id": "STATIK-N3",
+      "state": "in Arbeit",
+      "branch": "pr-369/geteilte-domaene-12"
     }
   ],
   "questions": [
