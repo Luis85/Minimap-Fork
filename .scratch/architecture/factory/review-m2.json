@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T19:57:09Z",
+  "updated": "2026-12-25T19:58:37Z",
   "state": "wartet",
   "doing": "wartet auf eine kleine Korrektur an den Akten; danach können die schwersten Fehler in den Stand",
   "session": "https://claude.ai/code/session_012v81oZgi1TnNqAFCp8jAYm",
@@ -64,7 +64,7 @@
       "id": "entscheidungen-291",
       "review": {
         "verdict": "frei",
-        "commit": "663bd6a5a9eb786df99eeda921cdd3815f533e08"
+        "commit": "72d555fb59990bc1e9302da3da86e8208b796422"
       }
     },
     {
@@ -796,6 +796,17 @@
       "owner": "improvement",
       "state": "erledigt",
       "commit": "e17a6c971d955871fec1349cc9adc14da3867c6f"
+    },
+    {
+      "id": "M2-41",
+      "package": "entscheidungen-291",
+      "severity": "P2",
+      "title": "Plan nennt eine Entscheidung des Nutzers noch ungefragt",
+      "files": [
+        ".scratch/architecture/specs/zielarchitektur.md"
+      ],
+      "owner": "art-director",
+      "state": "offen"
     }
   ],
   "questions": [

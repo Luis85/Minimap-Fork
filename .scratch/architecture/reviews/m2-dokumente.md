@@ -28,3 +28,9 @@ Eine Zeile unter `## Comments` in agenten-zugriff/67, kein Kriterium und keine E
 **Mergebar** auf `56b28ca0d3cfcb1763428a850eccf123031ed078` für `pr-369/stand-m2`, konfliktfrei gegen dessen Stand. Zwei Commits auf `e264dca2a`, nur das Ticket. Es deckt M2-20; die Nummer 67 ist auf keinem anderen Branch vergeben. 491 Tests, die Tickets und Dokumente lesen, und 64 Regeltests grün. Die Nachstellung in `main` habe ich nicht wiederholt.
 
 **Der zweite Fund gilt in `stand-m2` weiter:** `manageChain` in `src/main/ipc/routes/inbox.ts` holt zuerst den Stamm des eigenen Ordners und bricht bei einer Sperre ab, bevor es einen Ordner anhält (gelesen). `pr-369/befunde-notstopp` `e16a0bda7` behebt das schon mit `stopAll`: zuerst alle bekannten Ordner, danach der eigene. Als M2-29 bei Improvement, damit der Test an der Route mit zwei Ordnern und einer Sperre dazukommt.
+
+### E294, Stand `72d555fb59990bc1e9302da3da86e8208b796422`
+
+**Mergebar** für `pr-369/stand-m2`, konfliktfrei gegen `21c7251f8`. E294 gibt die Antwort des Nutzers richtig wieder (`claude-nie-geantwortet`, 19:52 UTC, im Leitstand nachgelesen). 64 Regeltests zu Dokumenten grün.
+
+**M2-41 (P2, owner art-director):** `zielarchitektur.md` Zeile 893 nennt die Ausnahme weiter „eine Festlegung der Leitung, nicht eigens gefragt“; seit E294 stimmt das nicht mehr. Mit der nächsten Änderung am Plan.
