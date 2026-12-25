@@ -1,97 +1,13 @@
 /**
  * Eine Akte, die sich nicht ohne Verlust schreiben lässt (KIT-27): Die App lehnt ab, bevor sie bei der Plattform oder an
- * den Tickets etwas ändert. Sonst meldete sie `invalid`, obwohl der Pull Request schon angelegt ist.
+ * den Tickets etwas ändert. Sonst meldete sie einen Fehler, obwohl der Pull Request schon angelegt ist.
  */
-import { describe, expect, it, vi } from 'vitest'
-import { jsonPullRequests } from '@src/main/adapters/app-data/pull-request-profile'
-import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
-import { nodeGitFiles } from '@src/main/adapters/node-files/git-files'
-import type { PullRequestGit } from '@src/main/ports/pull-request-git'
-import { createPullRequests } from '@src/main/pull-requests'
-import { newRecord, writeRecord } from '@src/main/pull-requests/records'
-import { createWorkContexts } from '@src/main/work-contexts'
-import { absolutePath, entryPath } from '@src/shared/brands'
-import type { PrAction, PullRequest } from '@src/shared/pull-requests'
-import { memoryAppData } from '@tests/fakes/app-data'
-import { fakeGit } from '@tests/fakes/git'
-import { memoryFiles } from '@tests/fakes/memory-files'
-import { githubOnly } from '@tests/fakes/pull-request-git'
-import { memoryWorkContextStore } from '@tests/fakes/work-context-store'
-
-const root = absolutePath('/test')
-const id = 'pr-csv'
-const file = '.minimap/pull-requests/pr-csv.md'
-const ticket = '.scratch/a/issues/01-csv.md'
-const [head, base] = ['a'.repeat(40), 'b'.repeat(40)]
-const github = {
-  kind: 'github' as const,
-  repository: 'user/repo',
-  number: 42,
-  url: 'https://github.com/user/repo/pull/42',
-  draft: false,
-  author: 'ann',
-  labels: [],
-  head
-}
-const draft = {
-  contextId: 'work',
-  title: 'CSV',
-  description: 'Export',
-  branch: 'feature/csv',
-  base: 'main',
-  tickets: []
-}
-
-async function setup(lines: string, overrides: Partial<PullRequest> = {}) {
-  const text = writeRecord({ ...newRecord(id, draft), ...overrides }).replace('\n---\n', `\n${lines}\n---\n`)
-  const files = memoryFiles({ [file]: text })
-  const git = fakeGit()
-  git.workflow.listWorktrees = async () => ({
-    value: `worktree /test\nHEAD ${head}\nbranch refs/heads/main\n\nworktree /pr\nHEAD ${head}\nbranch refs/heads/feature/csv\n\n`
-  })
-  git.nativeFolders.list = async () => ({ value: [{ path: root, key: 'key', busy: false }] })
-  const claimWriter = vi.fn(async () => ({ value: { dispose: () => undefined } }))
-  git.nativeFolders.claimWriter = claimWriter
-  const workContexts = createWorkContexts(memoryWorkContextStore(), nodeGitFiles)
-  workContexts.projectId = async () => ({ value: 'project' })
-  const { appData } = memoryAppData()
-  const run = vi.fn<PullRequestGit['run']>(async (_root, item) => ({ value: { ...item, platform: github } }))
-  const interact = vi.fn<NonNullable<PullRequestGit['interact']>>(async (_root, item, { op }) => ({
-    value: { ...item, platform: op === 'unpair' ? null : github }
-  }))
-  const packageTickets = vi.fn(async () => new Map<string, string>())
-  const service = createPullRequests({
-    git,
-    files,
-    workContexts,
-    packageTickets,
-    prProfile: jsonPullRequests(appData),
-    workflows: jsonWorkflows(appData),
-    ports: {
-      pullRequestGit: {
-        ...githubOnly,
-        inspect: async () => ({ reason: 'unavailable' }),
-        sync: async () => ({ reason: 'unavailable' }),
-        fastlane: async () => ({ value: true }),
-        run,
-        interact
-      }
-    }
-  })
-  const change = async (action: PrAction) => {
-    const list = await service.list(root)
-    if ('reason' in list) throw Error(list.reason)
-    expect(list.value.items).toHaveLength(1)
-    return service.change(root, list.value.revision, action)
-  }
-  const now = async () => {
-    const read = await files.readText(root, entryPath(file))
-    return 'text' in read ? read.text : undefined
-  }
-  return { text, now, change, run, interact, claimWriter, packageTickets }
-}
+import { describe, expect, it } from 'vitest'
+import type { PrAction } from '@src/shared/pull-requests'
+import { azure, base, github, head, id, root, setup, ticket } from './unsavable.testutil'
 
 const version = { repository: github.repository, number: 42, login: 'ann', head }
+/** Jede Aktion, die eine Akte schreibt, außer dem Merge. */
 const actions: [name: string, action: PrAction, paired: boolean][] = [
   ['publish', { kind: 'publish', id, head, base }, false],
   ['koppeln', { kind: 'remote', id, request: { op: 'pair', ...version, base } }, false],
@@ -103,8 +19,75 @@ const actions: [name: string, action: PrAction, paired: boolean][] = [
     false
   ],
   ['Stufe', { kind: 'stage', id, stage: 'design' }, false],
+  ['Zuweisung', { kind: 'assign', id, contextId: null }, false],
   ['Blocker', { kind: 'dependencies', id, request: { op: 'blockers', refs: ['#1'] } }, false]
 ]
+
+/** Je Art von Fehler eine Zeile im Kopf und was die Oberfläche dazu nennt (Ticket 29). */
+const faults: [name: string, lines: string, kind: string][] = [
+  ['einzelne Klammer', '}\nnotiz: a\neigen: bleibt', 'syntax'],
+  ['falsche Einrückung', 'notiz:\n    a: x\n  b: y\neigen: bleibt', 'syntax'],
+  ['offenes Anführungszeichen', 'notiz: "a\neigen: bleibt', 'syntax'],
+  ['Tabulator', 'notiz:\n\ta: x\neigen: bleibt', 'syntax'],
+  ['Konfliktmarken', '<<<<<<< HEAD\nnotiz: a\n=======\nnotiz: b\n>>>>>>> main\neigen: bleibt', 'syntax'],
+  ['doppelter Schlüssel', 'notiz: a\nnotiz: a\neigen: bleibt', 'duplicate-key'],
+  ['zweites Dokument', '--- *a', 'second-document'],
+  ['Angabe, die der Leser ohne Meldung übergeht', '? eigen\n- *weg', 'not-kept']
+]
+
+describe.each(faults)('Akte mit Fehler: %s', (_fault, lines, kind) => {
+  it('steht mit dem Lesbaren und dem Fehler in der Liste', async () => {
+    const { shown } = await setup(lines)
+    expect((await shown()).item).toMatchObject({
+      ...{ title: 'CSV', description: 'Export', stage: 'ideation', branch: 'feature/csv' },
+      damage: { kind, file: '.minimap/pull-requests/pr-csv.md' }
+    })
+  })
+
+  it.each(actions)('bleibt bytegleich, und die Aktion nennt den Grund: %s', async (_action, action, paired) => {
+    const { text, now, change } = await setup(lines, paired ? { platform: github } : {})
+    expect(await change(action)).toEqual({ reason: 'damaged' })
+    expect(await now()).toBe(text)
+  })
+
+  it('bleibt beim Merge auf Azure DevOps bytegleich; gemergt ist der PR trotzdem', async () => {
+    const { text, now, change, run, shown } = await setup(lines, { platform: azure })
+    expect(await change({ kind: 'approve', id, head, base })).toHaveProperty('value')
+    expect(await change({ kind: 'merge', id, head, base })).toHaveProperty('value')
+    expect(run).toHaveBeenCalledOnce()
+    expect(await now()).toBe(text)
+    expect((await shown()).item).toMatchObject({ merged: true, damage: { kind } })
+  })
+
+  it('bleibt beim Abgleich eines fremden Merges bytegleich', async () => {
+    const { text, now, sync, service, shown } = await setup(lines, { platform: azure })
+    const { item } = await shown()
+    const merged = { ...item, id: 'fern', local: false, merged: true, closed: true }
+    sync.mockResolvedValue({ value: { items: [merged], login: 'Kim' } })
+    expect(await service.sync(root, new AbortController().signal)).toHaveProperty('value')
+    expect(await now()).toBe(text)
+    expect((await shown()).item).toMatchObject({ merged: true, damage: { kind } })
+  })
+
+  it('lässt sich nach der Reparatur ohne Neustart speichern', async () => {
+    const { text, now, write, change, shown } = await setup(lines)
+    expect(await change({ kind: 'stage', id, stage: 'design' })).toEqual({ reason: 'damaged' })
+    await write(text.replace(lines, 'eigen: bleibt'))
+    expect((await shown()).item).not.toHaveProperty('damage')
+    expect(await change({ kind: 'stage', id, stage: 'design' })).toHaveProperty('value')
+    expect(await now()).toMatch(/\nstage: design\n[^]*\neigen: bleibt\n/)
+  })
+})
+
+it('trägt den Merge aus einem Abgleich in eine Akte ohne Fehler ein', async () => {
+  const { now, sync, service, shown } = await setup('eigen: bleibt', { platform: azure })
+  const { item } = await shown()
+  sync.mockResolvedValue({
+    value: { items: [{ ...item, id: 'fern', local: false, merged: true, closed: true }], login: 'Kim' }
+  })
+  expect(await service.sync(root, new AbortController().signal)).toHaveProperty('value')
+  expect(await now()).toMatch(/\n {2}state: merged\n[^]*\neigen: bleibt\n/)
+})
 
 describe('Akte, die niemand ohne Verlust schreiben kann', () => {
   it.each(actions)('lehnt ab, bevor etwas geschieht: %s', async (_, action, paired) => {
@@ -112,7 +95,7 @@ describe('Akte, die niemand ohne Verlust schreiben kann', () => {
       'eigen: 1\neigen: 2',
       paired ? { platform: github } : {}
     )
-    expect(await change(action)).toEqual({ reason: 'invalid' })
+    expect(await change(action)).toEqual({ reason: 'damaged' })
     for (const effect of [run, interact, claimWriter, packageTickets]) expect(effect).not.toHaveBeenCalled()
     expect(await now()).toBe(text)
   })

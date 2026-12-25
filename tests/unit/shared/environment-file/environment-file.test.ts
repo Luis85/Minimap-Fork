@@ -181,5 +181,7 @@ describe('fieldsValid', () => {
   // `yaml` übergeht `- weg` hier ohne Fehler; beim Schreiben ginge es verloren (KIT-27).
   it('schreibt nicht, wenn der Leser einen Teil des Kopfs übergeht', () => {
     expect(withFields('---\n? eigen\n- weg\n---\n', { ...EMPTY_FIELDS, name: 'Neu' })).toBeUndefined()
+    for (const lost of ['? eigen\n- *weg', '? eigen\n- !weg', '? eigen\n- &weg', '? "eigen" !weg'])
+      expect(withFields(`---\n${lost}\n---\n`, { ...EMPTY_FIELDS, name: 'Neu' })).toBeUndefined()
   })
 })

@@ -88,16 +88,17 @@ function editable(p: PullRequest, action: PrAction) {
 }
 
 /**
- * Ob die Aktion die Akte schreibt und die Akte das nicht zulässt; ohne Akte gibt es nichts zu verlieren. Der Merge zählt
- * nicht: Er gilt über das Profil auch ohne Eintrag.
+ * Der Grund, wenn die Aktion die Akte schreibt und die Akte das nicht zulässt; ohne Akte gibt es nichts zu verlieren. Der
+ * Merge zählt nicht: Er gilt über das Profil auch ohne Eintrag.
  */
-function isRefused(w: Workspace, p: PullRequest, action: PrAction): boolean {
+function refusalOf(w: Workspace, p: PullRequest, action: PrAction): PrReason | undefined {
   const source = w.catalog.records.get(p.id)
   const remote = action.kind === 'remote' ? action.request : undefined
   const writes = ['edit', 'stage', 'assign', 'dependencies', 'publish'].includes(action.kind)
-  if (!source || !(remote ? !writesRemote(remote) : writes)) return false
+  if (!source || !(remote ? !writesRemote(remote) : writes)) return undefined
   const links = action.kind === 'publish' || remote?.op === 'pair'
-  return recordText(p, source, links ? LINK_ROOM : 0) === undefined
+  const text = recordText(p, source, links ? LINK_ROOM : 0)
+  return 'reason' in text ? text.reason : undefined
 }
 
 async function guarded<T>(work: () => Promise<PrResult<T>>): Promise<PrResult<T>> {
@@ -251,7 +252,8 @@ export function createPullRequests(parts: PrParts) {
     if (!open(p)) return 'blocked'
     if (action.kind === 'edit') {
       // Noch einmal mit dem neuen Titel, bevor Tickets in die Arbeitskopie kommen.
-      if (isRefused(w, p, action)) return 'invalid'
+      const refused = refusalOf(w, p, action)
+      if (refused) return refused
       const copy = await copyEditedTickets(w, p, action)
       if (copy) return copy
     }
@@ -334,9 +336,8 @@ export function createPullRequests(parts: PrParts) {
     if (!p) return 'missing'
     if (w.catalog.conflicts.has(p.id)) return 'conflict'
     if (action.kind === 'schedule') return setSelection(w.state, p, action.tickets)
-    // Vor jeder Wirkung: Danach stünde sie bei der Plattform oder an den Tickets, und die App meldete `invalid`.
-    if (isRefused(w, p, action)) return 'invalid'
-    const failure = await apply(w, p, action)
+    // Vor jeder Wirkung: Danach stünde sie bei der Plattform oder an den Tickets, und die App meldete doch einen Fehler.
+    const failure = refusalOf(w, p, action) ?? (await apply(w, p, action))
     if (failure) return failure
     if (action.kind === 'favorite') markFavorite(w, p)
     pruneSelection(w.state, p)

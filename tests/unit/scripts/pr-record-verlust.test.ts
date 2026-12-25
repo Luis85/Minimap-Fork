@@ -35,6 +35,11 @@ describe('isLossy', () => {
     ['ein unbekanntes Tag', 'eigen: !geheim x'],
     ['eine einzelne Klammer', '}\nnotiz: x'],
     ['Text, den der Leser ohne Fehler übergeht', '? notiz\n- x'],
+    ['ein Alias, den der Leser ohne Fehler übergeht', '? eigen\n- *weg'],
+    ['ein Tag, den der Leser ohne Fehler übergeht', '? eigen\n- !weg'],
+    ['ein doppelter Schlüssel mit demselben Wert', 'notiz: x\nnotiz: x'],
+    ['ein Kommentar ohne Leerzeichen', 'issues: [#12, #13]'],
+    ['ein zweites Dokument', '--- *a'],
     ['ein Verweis', 'eigen: &a x\nnotiz: *a']
   ])('nennt einen Kopf, der sich nicht ohne Verlust neu schreiben lässt: %s', (_, lines) => {
     expect(isLossy(record(lines))).toBe(true)

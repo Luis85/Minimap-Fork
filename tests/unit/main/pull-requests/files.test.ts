@@ -46,7 +46,7 @@ async function changeStage(lines: string, change: Partial<PullRequest> = {}, ver
   const source = records.get('csv')
   if (!source) throw new Error('Akte nicht gelesen')
   const result = await persist(environmentFiles, root, { ...source.item, stage: 'design', ...change }, source)
-  return { text, invalid, result, after: await readFile(path, 'utf8') }
+  return { text, invalid, damage: source.item.damage, result, after: await readFile(path, 'utf8') }
 }
 
 describe('Akte mit fehlerhaftem Kopf (KIT-27)', () => {
@@ -79,32 +79,70 @@ describe('Akte mit fehlerhaftem Kopf (KIT-27)', () => {
     ['eine zu große hexadezimale Zahl', 'eigen: 0xFFFFFFFFFFFFFFFF'],
     ['eine Zahl als Schlüssel, die anders hieße', '1.10: x'],
     ['ein unbekanntes Tag', 'eigen: !geheim x'],
+    ['ein doppelter Schlüssel mit demselben Wert', 'notiz: x\nnotiz: x\neigen: bleibt'],
+    ['ein doppelter Abschnitt mit denselben Werten', 'eigen: {a: [1], b: }\neigen: {b: null, a: [1.0]}'],
+    ['Zahl und Text als Schlüssel mit demselben Wert', '1: a\n"1": a'],
+    ['eine Klammer am Ende', 'notiz: x\neigen: bleibt\n}'],
+    ['eine offene Liste', 'notiz: [x, y\neigen: bleibt'],
+    ['ein reserviertes Zeichen', 'notiz: @kim\neigen: bleibt'],
+    ['ein Kommentar ohne Leerzeichen in einer Liste', 'issues: [#12, #13]\neigen: bleibt'],
+    ['ein Kommentar ohne Leerzeichen in einem Abschnitt', 'eigen: {a: 1, #b: 2}'],
+    ['ein Kommentar ohne Leerzeichen nach einem Wert', 'notiz: "x"#wichtig'],
+    ['ein Kommentar ohne Leerzeichen nach einer Liste', 'notiz: [a, b]#wichtig'],
+    ['ein leeres zweites Dokument', 'notiz: x\neigen: bleibt\n--- '],
+    ['ein zweites Dokument nur aus einem Alias', '--- *a'],
+    ['ein zweites Dokument nur aus einem Tag', '--- !a'],
+    ['ein zweites Dokument nur aus einem Anker', '--- &a'],
+    ['ein Alias, den der Leser ohne Fehler übergeht', '? eigen\n- *weg'],
+    ['ein Tag, den der Leser ohne Fehler übergeht', '? eigen\n- !weg'],
+    ['ein Anker, den der Leser ohne Fehler übergeht', '? eigen\n- &weg'],
+    ['eine leere Liste, die der Leser ohne Fehler übergeht', 'notiz:\n  ? eigen\n  - []'],
     ['Zuweisungen neben denen von GitHub', 'assignees: [Kim]\ngithub: {number: 7, url: u, state: open}']
   ])('zeigt sie, überschreibt sie aber nicht: %s', async (_, lines) => {
-    const { text, invalid, result, after } = await changeStage(lines)
+    const { text, invalid, damage, result, after } = await changeStage(lines)
+    expect(damage).toMatchObject({ file: '.minimap/pull-requests/csv.md' })
     expect(after).toBe(text)
-    expect(result).toEqual({ reason: 'invalid' })
+    expect(result).toEqual({ reason: 'damaged' })
     expect(invalid).toBe(0)
   })
 
-  // Hier geht nichts verloren; diese Akten bleiben speicherbar.
   it.each([
-    ['ein doppelter Schlüssel mit demselben Wert', 'notiz: x\nnotiz: x\neigen: bleibt', 'notiz: x\neigen: bleibt\n'],
-    [
-      'ein doppelter Abschnitt mit denselben Werten',
-      'eigen: {a: [1], b: }\neigen: {b: null, a: [1.0]}',
-      'eigen:\n  b: null\n  a:\n    - 1\n'
-    ],
-    ['Zahl und Text als Schlüssel mit demselben Wert', '1: a\n"1": a', '"1": a\n'],
+    ['ein Fehler', 'notiz: x\n}', { kind: 'syntax', line: 6 }],
+    ['der erste von mehreren', 'a: 1\na: 1\n}\n--- ', { kind: 'duplicate-key', line: 6 }],
+    ['ein doppelter Schlüssel tief darin', 'a:\n  - b: 1\n    b: 1', { kind: 'duplicate-key', line: 7 }],
+    ['ein zweites Dokument', 'a: 1\n---  # x', { kind: 'second-document', line: 6 }],
+    ['ein Tag', 'a: 1\nb: !x 1', { kind: 'not-kept', line: 6 }],
+    ['etwas ohne Meldung des Lesers', '? a\n- b', { kind: 'not-kept' }]
+  ])('nennt Art und Zeile: %s', async (_, lines, expected) => {
+    expect((await changeStage(lines)).damage).toEqual({ ...expected, file: '.minimap/pull-requests/csv.md' })
+  })
+
+  it('nennt den Ordner, wenn die Akte in einer anderen Arbeitskopie liegt', async () => {
+    const [root, other] = [absolutePath(join(folder, 'haupt')), absolutePath(join(folder, 'neben'))]
+    await mkdir(root)
+    await mkdir(join(other, '.minimap', 'pull-requests'), { recursive: true })
+    const text = '---\nschema_version: 3\nid: csv\ntitle: Test\nbranch: b\n}\n---\nText\n'
+    await writeFile(join(other, '.minimap', 'pull-requests', 'csv.md'), text)
+    const git = fakeGit()
+    git.nativeFolders.list = async () => ({
+      value: [root, other].map((path) => ({ path, key: path, busy: false }))
+    })
+    git.workflow.listWorktrees = async () => ({
+      value: `worktree ${root}\nbranch refs/heads/main\n\nworktree ${other}\nbranch refs/heads/b\n\n`
+    })
+    const { records } = await scan(environmentFiles, root, git)
+    expect(records.get('csv')?.item.damage).toMatchObject({ kind: 'syntax', line: 6, folder: other })
+  })
+
+  // Ohne Fehler geht nichts verloren; diese Akten bleiben speicherbar.
+  it.each([
     ['Zahlen, die genau bleiben', 'eigen: [1.10, 1e3, 0x1F, 0.1, .inf]', 'eigen:\n  - 1.1\n  - 1000\n  - 31\n'],
     ['ein Kommentar', 'notiz: x # so\neigen: bleibt', 'notiz: x\neigen: bleibt\n'],
-    ['constructor in einem eigenen Abschnitt', 'eigen:\n  constructor: x', 'eigen:\n  constructor: x\n'],
-    ['eine Klammer am Ende', 'notiz: x\neigen: bleibt\n}', 'notiz: x\neigen: bleibt\n'],
-    ['eine offene Liste', 'notiz: [x, y\neigen: bleibt', 'notiz:\n  - x\n  - y\neigen: bleibt\n'],
-    ['ein reserviertes Zeichen', 'notiz: @kim\neigen: bleibt', 'notiz: "@kim"\neigen: bleibt\n'],
-    ['ein leeres zweites Dokument', 'notiz: x\neigen: bleibt\n--- ', 'notiz: x\neigen: bleibt\n']
-  ])('speichert sie, wenn nichts verloren geht: %s', async (_, lines, kept) => {
-    const { result, after } = await changeStage(lines)
+    ['ein Schlüssel mit ? und :', '? notiz\n: - x\n? eigen', 'notiz:\n  - x\neigen: null\n'],
+    ['constructor in einem eigenen Abschnitt', 'eigen:\n  constructor: x', 'eigen:\n  constructor: x\n']
+  ])('speichert sie, wenn der Kopf keinen Fehler hat: %s', async (_, lines, kept) => {
+    const { damage, result, after } = await changeStage(lines)
+    expect(damage).toBeUndefined()
     expect(result).toMatchObject({ value: { stage: 'design' } })
     expect(after).toContain(`\n${kept}`)
     expect(after).toContain('\nstage: design\n')
@@ -140,7 +178,7 @@ describe('fremde Angaben in den Blöcken der Plattformen (KIT-27)', () => {
   ])('überschreibt die Akte nicht: %s', async (_, lines, version) => {
     const { text, result, after } = await changeStage(lines, {}, version)
     expect(after).toBe(text)
-    expect(result).toEqual({ reason: 'invalid' })
+    expect(result).toEqual({ reason: 'damaged' })
   })
   it('behält fremde Felder beim Koppeln und Lösen über die Fassungen 2, 3 und 4', async () => {
     const paired = await changeStage('owner: Kim\neigen: bleibt', { platform: azure }, 2)

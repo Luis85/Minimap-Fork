@@ -392,7 +392,7 @@ export function isLossy(text) {
   const head = headOf(text)
   if (head === undefined) return true
   const read = readYamlHead(head.replaceAll('\r\n', '\n'), { ignore: 'errors', maxLength: Infinity })
-  return !read || read.lossy || read.document.warnings.length > 0
+  return !read || read.faulty || read.lossy || read.document.warnings.length > 0
 }
 
 /** Die Fassung, wenn sie neuer ist, als dieses Skript kennt; sonst null. */

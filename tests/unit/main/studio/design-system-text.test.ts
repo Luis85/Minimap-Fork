@@ -95,6 +95,8 @@ describe('Name im Frontmatter umschreiben (design-systems/06, D8, D29)', () => {
   // `yaml` übergeht `- weg` hier ohne Fehler; aus dem Dokument neu geschrieben ginge es verloren (KIT-27).
   it('schreibt den Kopf nicht neu, wenn der Leser einen Teil davon übergeht', () => {
     expect(renameDesignText('---\n? eigen\n- weg\n---\n', 'X')).toEqual({ reason: 'invalid-format' })
+    for (const lost of ['? eigen\n- *weg', '? eigen\n- !weg', '? eigen\n- &weg', '? "eigen" !weg'])
+      expect(renameDesignText(`---\n${lost}\n---\n`, 'X')).toEqual({ reason: 'invalid-format' })
     expect(renameDesignText('---\nname: A\n? eigen\n- weg\n---\n', 'X')).toEqual({
       text: '---\nname: X\n? eigen\n- weg\n---\n'
     })

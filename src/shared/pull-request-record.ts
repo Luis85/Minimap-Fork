@@ -102,9 +102,10 @@ export interface RecordContent {
   claim: RecordClaim | null
   /** Das YAML im Kopf hat Fehler oder doppelte Schlüssel, etwa nach einem Konflikt beim Mergen; gelesen ist nur der Rest. */
   faultyYaml: boolean
-  /** In `meta` fehlt etwas aus dem Kopf oder steht anders darin: Eine solche Akte überschreibt niemand. */
-  lossyYaml: boolean
+  /** Warum niemand die Akte überschreibt, bis die Datei repariert ist (E290); fehlt bei einer Akte ohne Fehler. */
+  damage?: RecordDamage
 }
+type RecordDamage = Omit<NonNullable<PullRequest['damage']>, 'file' | 'folder'>
 
 /** Wer den PR anlegte und seine Labels stehen nicht im Datensatz; der Abgleich bringt sie. */
 function azurePlatform({ repository, number, draft, head_sha }: AzureBlock): PrPlatform | null {
@@ -178,9 +179,26 @@ function losesFields(
   )
 }
 
+/** Der erste Fehler im Kopf mit seiner Zeile in der Datei. Auch ohne Fehler zählt, was beim Schreiben verloren ginge. */
+function damageOf(
+  head: NonNullable<ReturnType<typeof readYamlHead>>,
+  yaml: string,
+  meta: RecordContent['meta']
+): RecordDamage | undefined {
+  const { fault, lossy, document } = head
+  if (!fault && !lossy && !losesFields(head, meta)) return undefined
+  const at = fault?.at ?? document.warnings[0]?.pos[0]
+  // Die erste Zeile der Datei ist `---`.
+  return {
+    kind: fault?.kind ?? 'not-kept',
+    ...(at !== undefined && { line: yaml.slice(0, at).split('\n').length + 1 })
+  }
+}
+
 /**
  * Liest eine Akte der Fassung 2, 3 oder 4. Kein Kopf, einer, den `readYamlHead` ablehnt, oder ein Verstoß gegen das Schema:
- * `undefined`. Fehler im YAML übergeht der Leser; dann gilt, was sich lesen ließ, und `faultyYaml` sagt es.
+ * `undefined`. Fehler im YAML übergeht der Leser; dann gilt, was sich lesen ließ, und `faultyYaml` und `damage`
+ * sagen es.
  */
 export function parseRecord(source: string): RecordContent | undefined {
   const parts = /^---\n([\s\S]+?)\n---\n([\s\S]*)$/.exec(source.replaceAll('\r\n', '\n'))
@@ -222,6 +240,9 @@ export function parseRecord(source: string): RecordContent | undefined {
     ...(!Number.isNaN(updatedAt) && { updatedAt })
   }
   const blockers = meta.blocked_by.map((blocker) => v.parse(blockerSchema, blocker))
-  const lossyYaml = head.lossy || losesFields(head, meta)
-  return { meta, item, sections, body, blockers, claim: claimOf(meta), faultyYaml: head.faulty, lossyYaml }
+  const damage = damageOf(head, parts[1]!, meta)
+  return {
+    ...{ meta, item, sections, body, blockers, claim: claimOf(meta), faultyYaml: head.faulty },
+    ...(damage && { damage })
+  }
 }

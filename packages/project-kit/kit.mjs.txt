@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: e7b517971b550efe51be20240e16d5f9c3c006d17aa045ef6c9072e0fbef8575
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: cc74773ae2a8aa64e1dcaf3d60937b6ef9ddad5a34d80136bdf9ae3b42b06755
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -9141,7 +9141,6 @@ var require_dist = /* @__PURE__ */ __commonJSMin(((exports) => {
 	exports.Scalar = Scalar.Scalar;
 	exports.YAMLMap = YAMLMap.YAMLMap;
 	exports.YAMLSeq = YAMLSeq.YAMLSeq;
-	exports.CST = cst;
 	exports.Lexer = lexer.Lexer;
 	exports.LineCounter = lineCounter.LineCounter;
 	exports.Parser = parser.Parser;
@@ -9167,36 +9166,16 @@ const MERGE = "tag:yaml.org,2002:merge";
 const MAX_TRIVIA = 1e3;
 const isTrivia = (lexeme) => /^[ \t\r\n#]/.test(lexeme);
 /**
-* Zählt die Werte und Schlüssel, die im Text stehen, Stück für Stück. Einem ohne Anführungszeichen schickt der Lexer
-* `CST.SCALAR` voraus, auch einem leeren in Klammern (`{a: , b}`); der zählt nicht, der leere eines Blocks (`|`) schon.
+* Was der Parser liest, Stück für Stück. Zuletzt `undefined` bei einer zu langen Folge von Leer- und Kommentarzeilen und
+* bei einer Direktive (`%TAG`, `%YAML`): Ein Kopf braucht keine, und je Tag und Dokument ginge `yaml` alle `%TAG` durch.
+* Leerzeilen und `%` in einem Wert gehören für den Lexer zum Wert.
 */
-function scalarCounter() {
-	let scalars = 0;
-	let isText = false;
-	let inBlock = false;
-	return {
-		add: (lexeme) => {
-			const isMark = lexeme === import_dist.CST.SCALAR;
-			if (isText) scalars += inBlock || lexeme !== "" ? 1 : 0;
-			else if (inBlock ? !isMark && !isTrivia(lexeme) : /^["']/.test(lexeme)) scalars++;
-			inBlock = !isText && (inBlock || /^[|>]/.test(lexeme));
-			isText = isMark;
-		},
-		count: () => scalars
-	};
-}
-/**
-* Was der Parser liest, Stück für Stück; `see` bekommt vorher, was der Lexer liest. Zuletzt `undefined` bei einer zu
-* langen Folge von Leer- und Kommentarzeilen und bei einer Direktive (`%TAG`, `%YAML`): Ein Kopf braucht keine, und je
-* Tag und Dokument ginge `yaml` alle `%TAG` durch. Leerzeilen und `%` in einem Wert gehören für den Lexer zum Wert.
-*/
-function* tokensOf(yaml, see) {
+function* tokensOf(yaml) {
 	const parser = new import_dist.Parser();
 	let trivia = 0;
 	for (const lexeme of new import_dist.Lexer().lex(yaml)) {
 		trivia = isTrivia(lexeme) ? trivia + 1 : 0;
 		if (trivia > MAX_TRIVIA) return yield void 0;
-		see(lexeme);
 		for (const token of parser.next(lexeme)) {
 			if (token.type === "directive") return yield void 0;
 			yield token;
@@ -9205,53 +9184,43 @@ function* tokensOf(yaml, see) {
 	yield* parser.end();
 }
 /**
-* Das erste Dokument, und ob weitere folgen; die baut es nicht. `scalars`: so viele Werte und Schlüssel stehen im ganzen
-* Text. `undefined`, wenn `tokensOf` ablehnt, mit `single` auch schon beim zweiten Dokument: Jedes bis zum Ende zu
-* lesen und zu bauen kostete bei 512.000 Zeichen Sekunden.
+* Das erste Dokument, gelesen und so, wie es im Text steht. `more`: wo ein weiteres beginnt; das baut es nicht.
+* `undefined`, wenn `tokensOf` ablehnt, mit `single` auch schon beim zweiten Dokument: Jedes bis zum Ende zu lesen und
+* zu bauen kostete bei 512.000 Zeichen Sekunden.
 */
 function firstDocument(yaml, composer, single) {
-	let documents = 0;
-	const written = scalarCounter();
-	for (const token of tokensOf(yaml, written.add)) {
+	let source;
+	let more;
+	for (const token of tokensOf(yaml)) {
 		if (!token) return void 0;
-		if (token.type === "document") documents++;
-		if (documents > 1 && single) return void 0;
-		if (documents <= 1) composer.next(token).next();
+		if (token.type === "document") {
+			if (source && single) return void 0;
+			if (source) more ??= token.offset;
+			else source = token;
+		}
+		if (more === void 0) composer.next(token).next();
 	}
 	const [document] = composer.end(true, yaml.length);
 	return {
 		document,
-		more: documents > 1,
-		scalars: written.count()
+		source,
+		more
 	};
 }
-/** Eine Liste oder ein Abschnitt in Klammern, deren schließende fehlt; `yaml` hat dafür keinen eigenen Code. */
-const isUnclosed = ({ message }) => /^Flow (?:map|sequence) in block collection/.test(message);
-/** Folgt auf die offene Klammer ein weiterer Listenpunkt, zöge `yaml` die übrigen zu einem zusammen. */
-const BEFORE_NEXT = /[\s,]{0,200}(?:[^\s,#-]|(?![^]))/y;
-/** Ein unbekanntes Zeichen hinter `\\`, das wörtlich im Wert bleibt; ein zu kurzes am Ende zöge das `"` mit hinein. */
-const KEPT_ESCAPE = /\\(?:[^xuU]|x[^"\s]{2}|u[^"\s]{4}|U[^"\s]{8})/y;
-function matchesAt(pattern, yaml, at) {
-	pattern.lastIndex = at;
-	return pattern.test(yaml);
-}
-/** Überzählige Zeichen; Text dahinter ist länger als eines und fiele weg. */
-const isStray = ({ pos: [at, end], message }, yaml, chars) => end - at === 1 && message.startsWith("Unexpected") && chars.includes(yaml.charAt(at));
 /**
-* Fehler, bei denen trotzdem alles gelesen sein kann, was dasteht, und an seinem Platz, je mit der Prüfung dafür. Jeder
-* andere gilt als Verlust: `yaml` lässt dabei Text weg, zieht Zeilen zusammen oder hängt sie an eine andere Stelle.
+* Ob `yaml` nach einem Schlüssel etwas ohne Meldung übergeht: Steht er mit `?` da, aber ohne `:`, fällt weg, was folgt,
+* etwa die Liste in `? a` und darunter `- b` oder das Tag in `? "a" !b`. Andere Stellen, die `yaml` auslässt, meldet es.
 */
-const KEEPS_CONTENT = {
-	KEY_OVER_1024_CHARS: () => true,
-	BAD_SCALAR_START: ({ pos }, yaml) => !"|>".includes(yaml.charAt(pos[0])),
-	BAD_DQ_ESCAPE: ({ pos }, yaml) => matchesAt(KEPT_ESCAPE, yaml, pos[0]),
-	MISSING_CHAR: ({ pos }, yaml) => yaml[pos[0]] === "#",
-	UNEXPECTED_TOKEN: (error, yaml, unclosed) => isStray(error, yaml, unclosed ? "," : ",]}"),
-	BAD_INDENT: (error, yaml) => isUnclosed(error) && matchesAt(BEFORE_NEXT, yaml, error.pos[0])
-};
-function losesContent(errors, yaml) {
-	const unclosed = errors.some(isUnclosed);
-	return !errors.every((error) => KEEPS_CONTENT[error.code]?.(error, yaml, unclosed));
+const skipsAfterKey = ({ key, sep = [], value }) => Boolean(key) && !sep.some(({ type }) => type === "map-value-ind") && (Boolean(value) || sep.some(({ type }) => type === "tag" || type === "anchor"));
+/** Ob irgendwo im Dokument etwas so wegfällt. Ein eigener Gang statt `CST.visit`, das je Ebene den Weg kopiert. */
+function skipsContent({ value: root }) {
+	const tokens = root ? [root] : [];
+	for (const token of tokens) {
+		if (!("items" in token)) continue;
+		if (token.items.some(skipsAfterKey)) return true;
+		for (const { key, value } of token.items) tokens.push(...[key, value].filter((child) => child != null));
+	}
+	return false;
 }
 const isBare = (node) => !node.tag && !node.anchor;
 const isSimple = (node) => !node || (0, import_dist.isScalar)(node) && isBare(node);
@@ -9270,38 +9239,14 @@ function nameOf(key, document) {
 	alone.items.push(new import_dist.Pair(key, null));
 	return Object.keys(alone.toJS(document))[0] ?? "";
 }
-/** Die Werte unter ihrem Namen; von gleichen gilt wie bei `toJS` der letzte. */
-const valuesOf = ({ items }, document) => new Map(items.map(({ key, value }) => [nameOf(key, document), value]));
-/** Ob `toJS` aus beiden Knoten dasselbe macht. Es vergleicht nur so weit, wie beide gleich sind. */
-function isSame(one, other, document) {
-	if ((0, import_dist.isMap)(one) && (0, import_dist.isMap)(other)) {
-		const [left, right] = [valuesOf(one, document), valuesOf(other, document)];
-		return left.size === right.size && [...left].every(([name, value]) => right.has(name) && isSame(value, right.get(name), document));
-	}
-	if ((0, import_dist.isSeq)(one) && (0, import_dist.isSeq)(other)) {
-		const { items } = other;
-		return one.items.length === items.length && one.items.every((item, at) => isSame(item, items[at], document));
-	}
-	return !(0, import_dist.isCollection)(one) && !(0, import_dist.isCollection)(other) && Object.is(valueOf(one), valueOf(other));
-}
-/** Ob ein Abschnitt doppelte Schlüssel hat, und ob dabei ein Wert verloren geht, weil sie sich unterscheiden. */
-function duplicatesIn(map, document) {
-	const { items } = map;
-	if (items.length < 2) return {
-		found: false,
-		lost: false
-	};
-	const values = /* @__PURE__ */ new Map();
-	let lost = false;
-	for (const { key, value } of items) {
+/** Wo in einem Abschnitt der erste Schlüssel steht, dessen Namen schon ein anderer hat. */
+function duplicateIn({ items }, document) {
+	const names = /* @__PURE__ */ new Set();
+	for (const { key } of items.length > 1 ? items : []) {
 		const name = nameOf(key, document);
-		lost ||= values.has(name) && !isSame(values.get(name), value, document);
-		values.set(name, value);
+		if (names.has(name)) return ((0, import_dist.isScalar)(key) || (0, import_dist.isCollection)(key) ? key.range?.[0] : void 0) ?? 0;
+		names.add(name);
 	}
-	return {
-		found: values.size < items.length,
-		lost
-	};
 }
 /** Eine Dezimalzahl als Ziffern ohne Nullen am Rand und Exponent; `undefined` für jede andere, etwa `0x1F` und `.inf`. */
 function digitsOf(text) {
@@ -9343,34 +9288,52 @@ function nodesOf(document) {
 	return nodes;
 }
 const hasAnchor = (node) => ((0, import_dist.isScalar)(node) || (0, import_dist.isCollection)(node)) && Boolean(node.anchor);
-/** Ein Wert oder Schlüssel, der im Text steht; ein leerer hat keine Länge. */
-const isWritten = (node) => (0, import_dist.isScalar)(node) && Boolean(node.range && node.range[1] > node.range[0]);
 const hasWrittenKey = (node) => (0, import_dist.isPair)(node) && (0, import_dist.isCollection)(node.key);
+/** Die kleinste Stelle; ohne `Math.min(...)`, das bei vielen Fehlern den Aufrufstapel sprengte. */
+const earliest = (places) => places.reduce((first, at) => first === void 0 || at < first ? at : first, void 0);
 /**
-* Ob sich das Dokument ohne Verweise und abgelehnte Schlüssel und in höchstens `MAX_KEY_STEPS` umwandeln lässt, und ob
-* es doppelte Schlüssel hat. `scalars` zählt die Werte und Schlüssel aus dem Text, `altered` sagt, ob das Umwandeln
-* einen davon ändert oder unter doppelten einen anderen auslässt. Sonst `undefined`.
+* Ob sich das Dokument ohne Verweise und abgelehnte Schlüssel und in höchstens `MAX_KEY_STEPS` umwandeln lässt, sonst
+* `undefined`. `duplicate`: wo der erste doppelte Schlüssel steht; `altered`: Das Umwandeln ändert eine Angabe.
 */
 function inspect(document) {
 	const nodes = nodesOf(document);
 	if (!nodes) return void 0;
 	if (nodes.filter(hasAnchor).length * nodes.filter(hasWrittenKey).length > MAX_KEY_STEPS) return void 0;
-	const duplicates = nodes.filter((node) => (0, import_dist.isMap)(node)).map((map) => duplicatesIn(map, document));
+	const duplicates = nodes.filter((node) => (0, import_dist.isMap)(node)).flatMap((map) => duplicateIn(map, document) ?? []);
 	return {
-		duplicates: duplicates.some(({ found }) => found),
-		altered: duplicates.some(({ lost }) => lost) || nodes.some(isAltered),
-		scalars: nodes.filter(isWritten).length
+		duplicate: earliest(duplicates),
+		altered: nodes.some(isAltered)
 	};
+}
+/** Die erste Stelle, die nicht stimmt. */
+function faultOf({ errors }, duplicate, more) {
+	return [
+		{
+			kind: "syntax",
+			at: earliest(errors.map(({ pos }) => pos[0]))
+		},
+		{
+			kind: "duplicate-key",
+			at: duplicate
+		},
+		{
+			kind: "second-document",
+			at: more
+		}
+	].flatMap(({ kind, at }) => at === void 0 ? [] : {
+		kind,
+		at
+	}).sort((a, b) => a.at - b.at)[0];
 }
 /**
 * Das Dokument und seine Daten. `undefined`, wenn der Kopf zu lang oder fehlerhaft ist oder Direktiven, Verweise,
 * `!!merge`, eine zu lange Folge von Leer- und Kommentarzeilen (`MAX_TRIVIA`) oder als Schlüssel eine Sammlung
 * enthält, die nicht flach ist. Tags wie `!!omap`, `!!set` oder `!!binary` gelten als unbekannt: eine Warnung, ihr
-* Wert bleibt Liste, Abschnitt oder Text. `faulty` nennt mit `ignore: 'errors'`, dass der Leser Fehler oder doppelte
-* Schlüssel überging; so liest niemand den Kopf dafür ein zweites Mal. `lossy`: In `data` fehlt Text aus dem Kopf, steht
-* an anderer Stelle oder hat einen anderen Wert, auch wo `yaml` das nicht meldet; wer den Kopf daraus neu schreibt,
-* verlöre ihn. Von doppelten Schlüsseln gilt der letzte; sie zählen nur dazu, wenn sich ihre Werte unterscheiden.
-* Unbekannte Tags und Kommentare zählen nicht dazu.
+* Wert bleibt Liste, Abschnitt oder Text. `faulty` nennt mit `ignore: 'errors'`, dass der Leser Fehler, weitere
+* Dokumente oder doppelte Schlüssel überging, `fault` die erste Stelle davon; so liest niemand den Kopf dafür ein
+* zweites Mal. Von doppelten Schlüsseln gilt der letzte. `lossy` ist, was `yaml` nicht meldet: In `data` fehlt eine
+* Angabe oder hat einen anderen Wert. Wer den Kopf aus `data` neu schreibt, darf es nur ohne beides; unbekannte Tags
+* stehen in den Warnungen.
 */
 function readYamlHead(yaml, { ignore, schema = "core", maxLength = MAX_HEAD } = {}) {
 	if (yaml.length > maxLength) return void 0;
@@ -9385,14 +9348,15 @@ function readYamlHead(yaml, { ignore, schema = "core", maxLength = MAX_HEAD } = 
 		const document = first?.document;
 		const found = document && inspect(document);
 		if (!found) return void 0;
-		const faulty = first.more || document.errors.length > 0 || found.duplicates;
-		if (faulty && ignore !== "errors") return void 0;
+		const fault = faultOf(document, found.duplicate, first.more);
+		if (fault && ignore !== "errors") return void 0;
 		if (!ignore && document.warnings.length) return void 0;
-		const lossy = found.altered || found.scalars < first.scalars || losesContent(document.errors, yaml);
+		const lossy = found.altered || first.source !== void 0 && skipsContent(first.source);
 		return {
 			document,
 			data: document.toJS({ maxAliasCount: 0 }),
-			faulty,
+			faulty: fault !== void 0,
+			fault,
 			lossy
 		};
 	} catch {
@@ -11547,6 +11511,7 @@ const prReasons = [
 	"conflict",
 	"missing",
 	"invalid",
+	"damaged",
 	"busy",
 	"offline",
 	"signed-out",
@@ -11589,6 +11554,22 @@ const noteSchema = object({
 	})))
 });
 const optionalText = nullable$1(string());
+/**
+* Warum sich am Datensatz nichts speichern lässt: ein Fehler im YAML, ein doppelter Schlüssel, ein zweites Dokument oder
+* eine Angabe, die beim Schreiben fehlte oder anders dastünde. `folder` nur, wenn die Datei nicht im geöffneten Ordner
+* liegt, sondern in einer anderen Arbeitskopie.
+*/
+const damageSchema = object({
+	kind: picklist([
+		"syntax",
+		"duplicate-key",
+		"second-document",
+		"not-kept"
+	]),
+	file: string(),
+	folder: exactOptional(string()),
+	line: exactOptional(number$1())
+});
 const pullRequestSchema = object({
 	id: string(),
 	title: string(),
@@ -11619,6 +11600,8 @@ const pullRequestSchema = object({
 		at: number$1()
 	}))),
 	local: boolean(),
+	/** Nur aus dem gelesenen Datensatz; im gemerkten Stand der Plattform steht es nie. */
+	damage: exactOptional(damageSchema),
 	/** Letzte bekannte Änderung (ms seit 1970), aus dem Datensatz oder von der Plattform. */
 	updatedAt: exactOptional(number$1())
 });
@@ -11968,9 +11951,20 @@ function losesFields({ document, data }, meta) {
 	const assigned = assignments(meta);
 	return document.warnings.length > 0 || omits(data, meta) || (meta.assignees ?? []).some((name) => !assigned.includes(name));
 }
+/** Der erste Fehler im Kopf mit seiner Zeile in der Datei. Auch ohne Fehler zählt, was beim Schreiben verloren ginge. */
+function damageOf(head, yaml, meta) {
+	const { fault, lossy, document } = head;
+	if (!fault && !lossy && !losesFields(head, meta)) return void 0;
+	const at = fault?.at ?? document.warnings[0]?.pos[0];
+	return {
+		kind: fault?.kind ?? "not-kept",
+		...at !== void 0 && { line: yaml.slice(0, at).split("\n").length + 1 }
+	};
+}
 /**
 * Liest eine Akte der Fassung 2, 3 oder 4. Kein Kopf, einer, den `readYamlHead` ablehnt, oder ein Verstoß gegen das Schema:
-* `undefined`. Fehler im YAML übergeht der Leser; dann gilt, was sich lesen ließ, und `faultyYaml` sagt es.
+* `undefined`. Fehler im YAML übergeht der Leser; dann gilt, was sich lesen ließ, und `faultyYaml` und `damage`
+* sagen es.
 */
 function parseRecord(source) {
 	const parts = /^---\n([\s\S]+?)\n---\n([\s\S]*)$/.exec(source.replaceAll("\r\n", "\n"));
@@ -12009,7 +12003,7 @@ function parseRecord(source) {
 		...!Number.isNaN(updatedAt) && { updatedAt }
 	};
 	const blockers = meta.blocked_by.map((blocker) => parse(blockerSchema, blocker));
-	const lossyYaml = head.lossy || losesFields(head, meta);
+	const damage = damageOf(head, parts[1], meta);
 	return {
 		meta,
 		item,
@@ -12018,7 +12012,7 @@ function parseRecord(source) {
 		blockers,
 		claim: claimOf(meta),
 		faultyYaml: head.faulty,
-		lossyYaml
+		...damage && { damage }
 	};
 }
 

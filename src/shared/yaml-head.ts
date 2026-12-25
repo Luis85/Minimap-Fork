@@ -11,13 +11,11 @@ import {
   isMap,
   isPair,
   isScalar,
-  isSeq,
   Lexer,
   Pair,
   Parser,
   YAMLMap,
   type Document,
-  type YAMLError,
   type YAMLSeq
 } from 'yaml'
 
@@ -55,38 +53,16 @@ const MAX_TRIVIA = 1000
 const isTrivia = (lexeme: string): boolean => /^[ \t\r\n#]/.test(lexeme)
 
 /**
- * Zählt die Werte und Schlüssel, die im Text stehen, Stück für Stück. Einem ohne Anführungszeichen schickt der Lexer
- * `CST.SCALAR` voraus, auch einem leeren in Klammern (`{a: , b}`); der zählt nicht, der leere eines Blocks (`|`) schon.
+ * Was der Parser liest, Stück für Stück. Zuletzt `undefined` bei einer zu langen Folge von Leer- und Kommentarzeilen und
+ * bei einer Direktive (`%TAG`, `%YAML`): Ein Kopf braucht keine, und je Tag und Dokument ginge `yaml` alle `%TAG` durch.
+ * Leerzeilen und `%` in einem Wert gehören für den Lexer zum Wert.
  */
-function scalarCounter(): { add: (lexeme: string) => void; count: () => number } {
-  let scalars = 0
-  let isText = false
-  let inBlock = false
-  return {
-    add: (lexeme) => {
-      const isMark = lexeme === CST.SCALAR
-      if (isText) scalars += inBlock || lexeme !== '' ? 1 : 0
-      // Text im Kopf eines Blocks (`| x`) fällt für `yaml` weg, zum Teil ohne Fehler.
-      else if (inBlock ? !isMark && !isTrivia(lexeme) : /^["']/.test(lexeme)) scalars++
-      inBlock = !isText && (inBlock || /^[|>]/.test(lexeme))
-      isText = isMark
-    },
-    count: () => scalars
-  }
-}
-
-/**
- * Was der Parser liest, Stück für Stück; `see` bekommt vorher, was der Lexer liest. Zuletzt `undefined` bei einer zu
- * langen Folge von Leer- und Kommentarzeilen und bei einer Direktive (`%TAG`, `%YAML`): Ein Kopf braucht keine, und je
- * Tag und Dokument ginge `yaml` alle `%TAG` durch. Leerzeilen und `%` in einem Wert gehören für den Lexer zum Wert.
- */
-function* tokensOf(yaml: string, see: (lexeme: string) => void): Generator<CST.Token | undefined, void> {
+function* tokensOf(yaml: string): Generator<CST.Token | undefined, void> {
   const parser = new Parser()
   let trivia = 0
   for (const lexeme of new Lexer().lex(yaml)) {
     trivia = isTrivia(lexeme) ? trivia + 1 : 0
     if (trivia > MAX_TRIVIA) return yield undefined
-    see(lexeme)
     for (const token of parser.next(lexeme)) {
       if (token.type === 'directive') return yield undefined
       yield token
@@ -96,67 +72,49 @@ function* tokensOf(yaml: string, see: (lexeme: string) => void): Generator<CST.T
 }
 
 /**
- * Das erste Dokument, und ob weitere folgen; die baut es nicht. `scalars`: so viele Werte und Schlüssel stehen im ganzen
- * Text. `undefined`, wenn `tokensOf` ablehnt, mit `single` auch schon beim zweiten Dokument: Jedes bis zum Ende zu
- * lesen und zu bauen kostete bei 512.000 Zeichen Sekunden.
+ * Das erste Dokument, gelesen und so, wie es im Text steht. `more`: wo ein weiteres beginnt; das baut es nicht.
+ * `undefined`, wenn `tokensOf` ablehnt, mit `single` auch schon beim zweiten Dokument: Jedes bis zum Ende zu lesen und
+ * zu bauen kostete bei 512.000 Zeichen Sekunden.
  */
 function firstDocument(
   yaml: string,
   composer: Composer,
   single: boolean
-): { document: Document | undefined; more: boolean; scalars: number } | undefined {
-  let documents = 0
-  const written = scalarCounter()
-  for (const token of tokensOf(yaml, written.add)) {
+): { document: Document | undefined; source: CST.Document | undefined; more: number | undefined } | undefined {
+  let source: CST.Document | undefined
+  let more: number | undefined
+  for (const token of tokensOf(yaml)) {
     if (!token) return undefined
-    if (token.type === 'document') documents++
-    if (documents > 1 && single) return undefined
+    if (token.type === 'document') {
+      if (source && single) return undefined
+      if (source) more ??= token.offset
+      else source = token
+    }
     // Der Generator baut erst beim Abruf und gibt das erste Dokument frühestens mit dem zweiten heraus.
-    if (documents <= 1) composer.next(token).next()
+    if (more === undefined) composer.next(token).next()
   }
   const [document] = composer.end(true, yaml.length)
-  return { document, more: documents > 1, scalars: written.count() }
+  return { document, source, more }
 }
-
-/** Eine Liste oder ein Abschnitt in Klammern, deren schließende fehlt; `yaml` hat dafür keinen eigenen Code. */
-const isUnclosed = ({ message }: YAMLError): boolean => /^Flow (?:map|sequence) in block collection/.test(message)
-
-/** Folgt auf die offene Klammer ein weiterer Listenpunkt, zöge `yaml` die übrigen zu einem zusammen. */
-const BEFORE_NEXT = /[\s,]{0,200}(?:[^\s,#-]|(?![^]))/y
-
-/** Ein unbekanntes Zeichen hinter `\\`, das wörtlich im Wert bleibt; ein zu kurzes am Ende zöge das `"` mit hinein. */
-const KEPT_ESCAPE = /\\(?:[^xuU]|x[^"\s]{2}|u[^"\s]{4}|U[^"\s]{8})/y
-
-function matchesAt(pattern: RegExp, yaml: string, at: number): boolean {
-  pattern.lastIndex = at
-  return pattern.test(yaml)
-}
-
-/** Überzählige Zeichen; Text dahinter ist länger als eines und fiele weg. */
-const isStray = ({ pos: [at, end], message }: YAMLError, yaml: string, chars: string): boolean =>
-  end - at === 1 && message.startsWith('Unexpected') && chars.includes(yaml.charAt(at))
 
 /**
- * Fehler, bei denen trotzdem alles gelesen sein kann, was dasteht, und an seinem Platz, je mit der Prüfung dafür. Jeder
- * andere gilt als Verlust: `yaml` lässt dabei Text weg, zieht Zeilen zusammen oder hängt sie an eine andere Stelle.
+ * Ob `yaml` nach einem Schlüssel etwas ohne Meldung übergeht: Steht er mit `?` da, aber ohne `:`, fällt weg, was folgt,
+ * etwa die Liste in `? a` und darunter `- b` oder das Tag in `? "a" !b`. Andere Stellen, die `yaml` auslässt, meldet es.
  */
-const KEEPS_CONTENT: {
-  readonly [code in YAMLError['code']]?: (error: YAMLError, yaml: string, unclosed: boolean) => boolean
-} = {
-  KEY_OVER_1024_CHARS: () => true,
-  // `|` und `>` stünden für einen Block, dessen Zeilen `yaml` hier zusammenzieht.
-  BAD_SCALAR_START: ({ pos }, yaml) => !'|>'.includes(yaml.charAt(pos[0])),
-  BAD_DQ_ESCAPE: ({ pos }, yaml) => matchesAt(KEPT_ESCAPE, yaml, pos[0]),
-  // Ein Kommentar ohne Leerzeichen davor.
-  MISSING_CHAR: ({ pos }, yaml) => yaml[pos[0]] === '#',
-  // Nach einer offenen Klammer kann eine schließende zu ihr gehören; dann ist der Inhalt verrutscht.
-  UNEXPECTED_TOKEN: (error, yaml, unclosed) => isStray(error, yaml, unclosed ? ',' : ',]}'),
-  BAD_INDENT: (error, yaml) => isUnclosed(error) && matchesAt(BEFORE_NEXT, yaml, error.pos[0])
-}
+const skipsAfterKey = ({ key, sep = [], value }: CST.CollectionItem): boolean =>
+  Boolean(key) &&
+  !sep.some(({ type }) => type === 'map-value-ind') &&
+  (Boolean(value) || sep.some(({ type }) => type === 'tag' || type === 'anchor'))
 
-function losesContent(errors: readonly YAMLError[], yaml: string): boolean {
-  const unclosed = errors.some(isUnclosed)
-  return !errors.every((error) => KEEPS_CONTENT[error.code]?.(error, yaml, unclosed))
+/** Ob irgendwo im Dokument etwas so wegfällt. Ein eigener Gang statt `CST.visit`, das je Ebene den Weg kopiert. */
+function skipsContent({ value: root }: CST.Document): boolean {
+  const tokens = root ? [root] : []
+  for (const token of tokens) {
+    if (!('items' in token)) continue
+    if (token.items.some(skipsAfterKey)) return true
+    for (const { key, value } of token.items) tokens.push(...[key, value].filter((child) => child != null))
+  }
+  return false
 }
 
 const isBare = (node: { tag?: string; anchor?: string }): boolean => !node.tag && !node.anchor
@@ -182,38 +140,15 @@ function nameOf(key: unknown, document: Document): string {
   return Object.keys(alone.toJS(document) as object)[0] ?? ''
 }
 
-/** Die Werte unter ihrem Namen; von gleichen gilt wie bei `toJS` der letzte. */
-const valuesOf = ({ items }: YAMLMap, document: Document): ReadonlyMap<string, unknown> =>
-  new Map(items.map(({ key, value }) => [nameOf(key, document), value]))
-
-/** Ob `toJS` aus beiden Knoten dasselbe macht. Es vergleicht nur so weit, wie beide gleich sind. */
-function isSame(one: unknown, other: unknown, document: Document): boolean {
-  if (isMap(one) && isMap(other)) {
-    const [left, right] = [valuesOf(one, document), valuesOf(other, document)]
-    return (
-      left.size === right.size &&
-      [...left].every(([name, value]) => right.has(name) && isSame(value, right.get(name), document))
-    )
-  }
-  if (isSeq(one) && isSeq(other)) {
-    const { items } = other
-    return one.items.length === items.length && one.items.every((item, at) => isSame(item, items[at], document))
-  }
-  return !isCollection(one) && !isCollection(other) && Object.is(valueOf(one), valueOf(other))
-}
-
-/** Ob ein Abschnitt doppelte Schlüssel hat, und ob dabei ein Wert verloren geht, weil sie sich unterscheiden. */
-function duplicatesIn(map: YAMLMap, document: Document): { found: boolean; lost: boolean } {
-  const { items } = map
-  if (items.length < 2) return { found: false, lost: false }
-  const values = new Map<string, unknown>()
-  let lost = false
-  for (const { key, value } of items) {
+/** Wo in einem Abschnitt der erste Schlüssel steht, dessen Namen schon ein anderer hat. */
+function duplicateIn({ items }: YAMLMap, document: Document): number | undefined {
+  const names = new Set<string>()
+  for (const { key } of items.length > 1 ? items : []) {
     const name = nameOf(key, document)
-    lost ||= values.has(name) && !isSame(values.get(name), value, document)
-    values.set(name, value)
+    if (names.has(name)) return (isScalar(key) || isCollection(key) ? key.range?.[0] : undefined) ?? 0
+    names.add(name)
   }
-  return { found: values.size < items.length, lost }
+  return undefined
 }
 
 /** Eine Dezimalzahl als Ziffern ohne Nullen am Rand und Exponent; `undefined` für jede andere, etwa `0x1F` und `.inf`. */
@@ -261,42 +196,55 @@ function nodesOf(document: Document): unknown[] | undefined {
 }
 
 const hasAnchor = (node: unknown): boolean => (isScalar(node) || isCollection(node)) && Boolean(node.anchor)
-/** Ein Wert oder Schlüssel, der im Text steht; ein leerer hat keine Länge. */
-const isWritten = (node: unknown): boolean => isScalar(node) && Boolean(node.range && node.range[1] > node.range[0])
 const hasWrittenKey = (node: unknown): boolean => isPair(node) && isCollection(node.key)
 
+/** Die kleinste Stelle; ohne `Math.min(...)`, das bei vielen Fehlern den Aufrufstapel sprengte. */
+const earliest = (places: readonly number[]): number | undefined =>
+  places.reduce<number | undefined>((first, at) => (first === undefined || at < first ? at : first), undefined)
+
 /**
- * Ob sich das Dokument ohne Verweise und abgelehnte Schlüssel und in höchstens `MAX_KEY_STEPS` umwandeln lässt, und ob
- * es doppelte Schlüssel hat. `scalars` zählt die Werte und Schlüssel aus dem Text, `altered` sagt, ob das Umwandeln
- * einen davon ändert oder unter doppelten einen anderen auslässt. Sonst `undefined`.
+ * Ob sich das Dokument ohne Verweise und abgelehnte Schlüssel und in höchstens `MAX_KEY_STEPS` umwandeln lässt, sonst
+ * `undefined`. `duplicate`: wo der erste doppelte Schlüssel steht; `altered`: Das Umwandeln ändert eine Angabe.
  */
-function inspect(document: Document): { duplicates: boolean; altered: boolean; scalars: number } | undefined {
+function inspect(document: Document): { duplicate: number | undefined; altered: boolean } | undefined {
   const nodes = nodesOf(document)
   if (!nodes) return undefined
   const steps = nodes.filter(hasAnchor).length * nodes.filter(hasWrittenKey).length
   if (steps > MAX_KEY_STEPS) return undefined
-  const duplicates = nodes.filter((node) => isMap(node)).map((map) => duplicatesIn(map, document))
-  return {
-    duplicates: duplicates.some(({ found }) => found),
-    altered: duplicates.some(({ lost }) => lost) || nodes.some(isAltered),
-    scalars: nodes.filter(isWritten).length
-  }
+  const duplicates = nodes.filter((node) => isMap(node)).flatMap((map) => duplicateIn(map, document) ?? [])
+  return { duplicate: earliest(duplicates), altered: nodes.some(isAltered) }
+}
+
+/** Was am Kopf nicht stimmt, und wo, in Zeichen ab seinem Anfang. */
+interface YamlFault {
+  kind: 'syntax' | 'duplicate-key' | 'second-document'
+  at: number
+}
+
+/** Die erste Stelle, die nicht stimmt. */
+function faultOf({ errors }: Document, duplicate: number | undefined, more: number | undefined): YamlFault | undefined {
+  const places = [
+    { kind: 'syntax', at: earliest(errors.map(({ pos }) => pos[0])) },
+    { kind: 'duplicate-key', at: duplicate },
+    { kind: 'second-document', at: more }
+  ] as const
+  return places.flatMap(({ kind, at }) => (at === undefined ? [] : { kind, at })).sort((a, b) => a.at - b.at)[0]
 }
 
 /**
  * Das Dokument und seine Daten. `undefined`, wenn der Kopf zu lang oder fehlerhaft ist oder Direktiven, Verweise,
  * `!!merge`, eine zu lange Folge von Leer- und Kommentarzeilen (`MAX_TRIVIA`) oder als Schlüssel eine Sammlung
  * enthält, die nicht flach ist. Tags wie `!!omap`, `!!set` oder `!!binary` gelten als unbekannt: eine Warnung, ihr
- * Wert bleibt Liste, Abschnitt oder Text. `faulty` nennt mit `ignore: 'errors'`, dass der Leser Fehler oder doppelte
- * Schlüssel überging; so liest niemand den Kopf dafür ein zweites Mal. `lossy`: In `data` fehlt Text aus dem Kopf, steht
- * an anderer Stelle oder hat einen anderen Wert, auch wo `yaml` das nicht meldet; wer den Kopf daraus neu schreibt,
- * verlöre ihn. Von doppelten Schlüsseln gilt der letzte; sie zählen nur dazu, wenn sich ihre Werte unterscheiden.
- * Unbekannte Tags und Kommentare zählen nicht dazu.
+ * Wert bleibt Liste, Abschnitt oder Text. `faulty` nennt mit `ignore: 'errors'`, dass der Leser Fehler, weitere
+ * Dokumente oder doppelte Schlüssel überging, `fault` die erste Stelle davon; so liest niemand den Kopf dafür ein
+ * zweites Mal. Von doppelten Schlüsseln gilt der letzte. `lossy` ist, was `yaml` nicht meldet: In `data` fehlt eine
+ * Angabe oder hat einen anderen Wert. Wer den Kopf aus `data` neu schreibt, darf es nur ohne beides; unbekannte Tags
+ * stehen in den Warnungen.
  */
 export function readYamlHead(
   yaml: string,
   { ignore, schema = 'core', maxLength = MAX_HEAD }: YamlHeadOptions = {}
-): { document: Document; data: unknown; faulty: boolean; lossy: boolean } | undefined {
+): { document: Document; data: unknown; faulty: boolean; fault: YamlFault | undefined; lossy: boolean } | undefined {
   if (yaml.length > maxLength) return undefined
   try {
     // Der `Composer` statt `parseDocument`, das den Text noch einmal läse; auch dort gilt das erste Dokument.
@@ -314,11 +262,11 @@ export function readYamlHead(
     const document = first?.document
     const found = document && inspect(document)
     if (!found) return undefined
-    const faulty = first.more || document.errors.length > 0 || found.duplicates
-    if (faulty && ignore !== 'errors') return undefined
+    const fault = faultOf(document, found.duplicate, first.more)
+    if (fault && ignore !== 'errors') return undefined
     if (!ignore && document.warnings.length) return undefined
-    const lossy = found.altered || found.scalars < first.scalars || losesContent(document.errors, yaml)
-    return { document, data: document.toJS({ maxAliasCount: 0 }), faulty, lossy }
+    const lossy = found.altered || (first.source !== undefined && skipsContent(first.source))
+    return { document, data: document.toJS({ maxAliasCount: 0 }), faulty: fault !== undefined, fault, lossy }
   } catch {
     // Zu tief verschachtelt für den Aufrufstapel.
     return undefined

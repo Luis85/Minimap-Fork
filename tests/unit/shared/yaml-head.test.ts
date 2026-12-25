@@ -138,14 +138,14 @@ describe('readYamlHead', () => {
     ['a: {\nb: 1\n}', true],
     ['a:\n  - {b\n  - c\n  - d', true],
     ['? a\n- b\nc: 1', true],
-    ['a: 1\n}', false],
-    ['a: 1\n--- ', false],
-    ['a: [1, 2\nb: 2', false],
-    ['a: {b: 1\nc: 2', false],
-    ['a: [1,, 2]\nb: 2', false],
-    ['a: "x"#y\nb: 2', false],
-    ['a: "C:\\q"\nb: 2', false],
-    ['a: @b\nc: 2', false],
+    ['a: 1\n}', true],
+    ['a: 1\n--- ', true],
+    ['a: [1, 2\nb: 2', true],
+    ['a: {b: 1\nc: 2', true],
+    ['a: [1,, 2]\nb: 2', true],
+    ['a: "x"#y\nb: 2', true],
+    ['a: "C:\\q"\nb: 2', true],
+    ['a: @b\nc: 2', true],
     ['a: 1\na: 2', true],
     ['1: a\n"1": b', true],
     ['x:\n  - {a: 1, a: 2}', true],
@@ -153,13 +153,30 @@ describe('readYamlHead', () => {
     ['a: 12345678901234567890', true],
     ['a: 1e400', true],
     ['1.0: a', true],
-    ['a: 1\na: 1.0', false],
-    ['a: {b: [1, ], c: }\na: {c: null, b: [1]}', false],
+    ['a: 1\na: 1.0', true],
+    ['a: {b: [1, ], c: }\na: {c: null, b: [1]}', true],
     ['1: a', false],
     ['a: [-0.50, +1e3, 100000000000000000000, 0o17, 0x1F, .inf, .nan, 0.0]', false],
     ['a: |\nb: ""\nc: {d: , e}\nf: >-\n  "g"\n  h\ni:', false]
-  ])('nennt, ob in den Daten Text aus dem Kopf fehlt oder verrutscht ist: %j', (yaml, lossy) => {
-    expect(readYamlHead(yaml, { ignore: 'errors' })?.lossy).toBe(lossy)
+  ])('nennt mit `faulty` oder `lossy`, ob niemand den Kopf aus den Daten neu schreiben darf: %j', (yaml, refused) => {
+    const head = readYamlHead(yaml, { ignore: 'errors' })
+    expect(head?.faulty || head?.lossy).toBe(refused)
+  })
+
+  // Ein Leser, der Fehler ablehnt, erfährt nur so davon.
+  it.each([
+    ['? a\n- *b', true],
+    ['? a\n- !b', true],
+    ['? a\n- &b', true],
+    ['? "a" !b', true],
+    ['x: {"a"&b}', true],
+    ['? a\n- b\nc: 1', true],
+    ['x:\n  - ? a\n    - []', true],
+    ['x: [{? a : 1}]\n? b\n: - c\n? d', false],
+    ['x: &a 1\ny: !b [*c]', undefined],
+    ['x: &a 1\ny: !b [c]', false]
+  ])('nennt, was `yaml` ohne Meldung übergeht: %j', (yaml, lossy) => {
+    expect(readYamlHead(yaml, { ignore: 'warnings' })?.lossy).toBe(lossy)
   })
 
   it('liest eine Zeile mit % im Kopf, die nur ein Fehler ist, wenn der Leser Fehler übergeht', () => {
