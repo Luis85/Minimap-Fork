@@ -7,7 +7,7 @@ import { doingText, type SandboxDoing } from '../start/sandbox-texts'
 import { startCards, type ActionFailure, type StartCard } from '../start/start-page'
 import { useSandboxStore } from '../stores/sandbox'
 import { useDomEvent } from './use-dom-event'
-import { useMessages } from './use-i18n'
+import { useStartMessages } from './use-start-i18n'
 import { useOrphans } from './use-orphans'
 import { useSandboxChanges } from './use-sandbox-changes'
 import { useSandboxRemoval } from './use-sandbox-removal'
@@ -59,7 +59,7 @@ export function useStartCards({ environments, overviews, failure, focusEntry, re
     if (moving.value === path) return 'moving'
     return removing.value.has(path) ? 'removing' : undefined
   }
-  const t = useMessages()
+  const t = useStartMessages()
   const doingNow = computed(() => {
     for (const { environment } of cards.value ?? []) {
       const now = doing(environment.path)

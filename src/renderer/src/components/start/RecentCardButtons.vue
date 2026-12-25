@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useMessages } from '../../composables/use-i18n'
+import { useStartMessages } from '../../composables/use-start-i18n'
 import AppIcon from '../ui/AppIcon.vue'
 
 /** Die leisen Knöpfe über einer Karte (RecentCard.vue): ✕, an einer Sandbox daneben „Sandbox löschen …“. */
@@ -9,7 +9,7 @@ defineProps<{
   disabled: boolean
 }>()
 defineEmits<{ forget: []; remove: [] }>()
-const t = useMessages()
+const t = useStartMessages()
 </script>
 
 <template>

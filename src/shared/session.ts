@@ -64,7 +64,7 @@ export type HostApp = 'desktop' | 'vscode'
  */
 export function renameBlock(
   { location, status, hostApp }: Pick<Session, 'location' | 'status' | 'hostApp'>,
-  m: Messages
+  m: Pick<Messages, 'failures'>
 ): string | undefined {
   const text = m.failures.renameBlock
   if (location === 'nowhere') return undefined
