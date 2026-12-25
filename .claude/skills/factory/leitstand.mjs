@@ -25,6 +25,13 @@ function merged(files, key) {
   return [...byId.values()]
 }
 
+/** Die Befunde aller Dateien. Führt ein Fachbereich den Befund, schließt nur er ihn, nicht `lauf.json`. */
+function findingsOf(run, files) {
+  const theirs = new Set(files.flatMap((file) => list(file.findings).map(({ id }) => id)))
+  const own = list(run.findings).map(({ state, ...rest }) => (state === 'erledigt' && theirs.has(rest.id) ? rest : { state, ...rest }))
+  return merged([{ findings: own }, ...files], 'findings')
+}
+
 /** Die Stufe rechnet sich aus Belegen; ein Urteil gilt nur für den Commit, zu dem es gefällt wurde. */
 function stageOf(pack, blocked) {
   if (!pack.commit) return pack.started ? 'im Bau' : 'geplant'
@@ -47,7 +54,7 @@ function holdOf(pack, blocking) {
   return no.length ? `ohne Freigabe: ${no.map(([, word]) => word).join(', ')}` : ''
 }
 
-function warningsOf({ run, departments, findings, packages, now, git }) {
+function warningsOf({ run, departments, findings, packages, clashes, now, git }) {
   const known = new Set(departments.map(({ id }) => id))
   const open = findings.filter((f) => f.state !== 'erledigt')
   const waiting = packages.filter((p) => p.stage === 'gebaut' && !(p.review?.verdict && sameCommit(p.review.commit, p.commit))).length
@@ -57,6 +64,8 @@ function warningsOf({ run, departments, findings, packages, now, git }) {
       .filter((d) => !d.problem && d.state !== 'fertig' && now - Date.parse(d.updated) > (run.staleHours ?? 2) * HOUR)
       .map((d) => `${d.title}: seit ${Math.floor((now - Date.parse(d.updated)) / HOUR)} Stunden kein neuer Stand`),
     ...(Date.parse(run.summary?.updated) >= now - (run.staleHours ?? 2) * HOUR ? [] : ['Die Kurzfassung ist älter als erlaubt oder fehlt']),
+    ...clashes.map((id) => `Die Kennung ${id} steht für zwei verschiedene Fragen; beide sind zu sehen`),
+    ...open.filter((f) => f.severity && !/^P[0-3]$/u.test(f.severity)).map((f) => `Befund ${f.id} hat eine unbekannte Stufe: ${f.severity}`),
     ...open.filter((f) => f.severity && !known.has(f.owner)).map((f) => `Befund ${f.id} hat keinen zuständigen Fachbereich`),
     ...open
       .filter((f) => severe(f) && !packages.some((p) => p.id === f.package))
@@ -76,7 +85,7 @@ function progressOf(run) {
       const done = [built, proven, delivered].map((value) => Math.min(count(value), all))
       return { ...rest, total: all, built: Math.max(...done), proven: Math.max(done[1], done[2]), delivered: done[2] }
     })
-    return { ...strand, milestones, ...sums(milestones) }
+    return { ...strand, metrics: { ...strand.metrics, areas: list(strand.metrics?.areas) }, milestones, ...sums(milestones) }
   })
   return { strands, ...sums(strands) }
 }
@@ -92,19 +101,40 @@ function statusOf(questions, findings) {
 /** Eine Kennung für die Antwort in der Datenbank der Seite. */
 const questionId = ({ id, text }) => String(id ?? text ?? '').toLowerCase().replace(/[^a-z0-9]+/gu, '-').slice(0, 60) || 'frage'
 
+/**
+ * Die offenen Fragen aus allen Dateien. Dieselbe Frage steht einmal da, in der Fassung des Art-Directors; formuliert er um,
+ * steht der Text des Fachbereichs in `asks`. Was eine Fassung unter `blocks` nennt, gilt für beide. Eine andere Frage unter
+ * derselben Kennung verschwindet nie: Sie bekommt eine eigene und wird gemeldet.
+ */
+function questionsOf(run, files) {
+  const byId = new Map()
+  const clashes = new Set()
+  for (const file of [run, ...files])
+    for (const q of list(file.questions)) {
+      const id = questionId(q)
+      const same = byId.get(id)
+      if (!same) byId.set(id, { ...q, id, from: file.title ?? 'Art-Director' })
+      else if (same.text === q.text || (same.asks && same.asks === q.text)) {
+        same.blocks ??= q.blocks
+        same.answer ??= q.answer
+      } else if (!q.answer) {
+        clashes.add(id)
+        const own = questionId({ id: `${id}-${file.id ?? byId.size}-${byId.size}` })
+        byId.set(own, { ...q, id: own, from: file.title ?? 'Art-Director' })
+      }
+    }
+  return { questions: [...byId.values()].filter(({ answer }) => !answer), clashes: [...clashes] }
+}
+
 /** Der ganze Stand aus den gelesenen Dateien. `departments`: je Fachbereich seine Datei oder ein `problem`. */
 export function overview(run, departments, { now = Date.now(), git = {} } = {}) {
   const files = departments.filter((d) => !d.problem)
-  const findings = merged([run, ...files], 'findings')
+  const findings = findingsOf(run, files)
   const packages = merged([run, ...files], 'packages').map((pack) => {
     const blocking = findings.filter((f) => f.package === pack.id && f.state !== 'erledigt' && severe(f))
     return { ...pack, stage: stageOf(pack, blocking.length > 0), hold: holdOf(pack, blocking) }
   })
-  // Dieselbe Frage aus zwei Dateien steht einmal da, in der Fassung des Art-Directors.
-  const once = new Set()
-  const questions = [run, ...files].flatMap((file) =>
-    list(file.questions).map((q) => ({ ...q, id: questionId(q), from: file.title ?? 'Art-Director' }))
-  ).filter(({ id, answer }) => !once.has(id) && once.add(id) && !answer)
+  const { questions, clashes } = questionsOf(run, files)
   const counts = Object.fromEntries(STAGES.map((stage) => [stage, packages.filter((p) => p.stage === stage).length]))
   return {
     title: run.title,
@@ -124,7 +154,7 @@ export function overview(run, departments, { now = Date.now(), git = {} } = {}) 
     questions,
     departments,
     findings: findings.filter((f) => f.state !== 'erledigt'),
-    warnings: warningsOf({ run, departments, findings, packages, now, git })
+    warnings: warningsOf({ run, departments, findings, packages, clashes, now, git })
   }
 }
 
