@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-25T22:54:35Z",
+  "updated": "2026-12-25T23:56:36Z",
   "state": "wartet",
-  "doing": "wartet auf den CI-Lauf zum zweiten Meilenstein (#2) und auf den Übertrag des App-Rahmens",
+  "doing": "wartet auf zwei Behebungen für den zweiten Meilenstein und auf den Übertrag des App-Rahmens",
   "session": "https://claude.ai/code/session_012v81oZtAb8MVdqTe6VqRXa",
   "packages": [
     {
@@ -368,6 +368,14 @@
             "baaf3a9a1f6a2194f30e6f88cbb69b0a9eba04e0"
           ],
           "branch": "pr-369/stand-m2"
+        },
+        {
+          "id": "agenten-zugriff/68",
+          "file": ".scratch/agenten-zugriff/issues/68-fehlt-claude-auf-dem-rechner-haelt-das-den-kern-nicht.md",
+          "merges": [
+            "3c792a5ff844f385b0492738a7128a0cd77575e9"
+          ],
+          "branch": "pr-369/stand-m2"
         }
       ]
     },
@@ -382,6 +390,44 @@
           "file": ".scratch/workflow-board/issues/67-drei-operationen-im-katalog-ticket-anlegen-ticket-verschiebe.md",
           "merges": [
             "a0a561d510a765c3828336dc3a84a94e7ea52ebe"
+          ],
+          "branch": "pr-369/stand-m2"
+        }
+      ]
+    },
+    {
+      "id": "nur-der-mensch",
+      "started": true,
+      "branch": "pr-369/stand-m2",
+      "tickets": [
+        {
+          "id": "erweiterungen/96",
+          "file": ".scratch/erweiterungen/issues/96-entzogenes-vertrauen-wirkt-sofort.md",
+          "merges": [
+            "ff7263f96d1cb8952f243968b63c7e132c3e77bc"
+          ],
+          "branch": "pr-369/stand-m2"
+        }
+      ]
+    },
+    {
+      "id": "fenster-tuer",
+      "started": true,
+      "branch": "pr-369/stand-m2",
+      "tickets": [
+        {
+          "id": "agenten-zugriff/43",
+          "file": ".scratch/agenten-zugriff/issues/43-das-fenster-ruft-operationen-durch-das-tor-art-owner.md",
+          "merges": [
+            "e5ec993eb087e6f68e10e0a3db2f1a5e4d609f86"
+          ],
+          "branch": "pr-369/stand-m2"
+        },
+        {
+          "id": "agenten-zugriff/50",
+          "file": ".scratch/agenten-zugriff/issues/50-regel-kein-gesicht-ruft-einen-handler-am-tor-vorbei.md",
+          "merges": [
+            "985dde2597fd35439158359400f19ffb9f957af2"
           ],
           "branch": "pr-369/stand-m2"
         }
@@ -412,13 +458,13 @@
   "cut": {
     "milestone": "M1",
     "commit": "bee4e796d27995f3b5687cf65bb4d0de10d498bd",
-    "state": "App-Rahmen: CI grün (Lauf 51856718776), vom Review mergebar, wartet auf Release und Übertrag. „factory -- schnitt“ besteht noch nicht (Zugriff auf die CI des Hauptprojekts, fehlende Angaben in Laufdateien); eingetragen nach Ansage des Art-Directors. M1 des Umbaus (4576046ce) ist übertragen."
+    "state": "App-Rahmen: CI grün (Lauf 51856718776), Review mergebar, von Release freigegeben (pr-357/freigegeben), wartet auf den Übertrag. „factory -- schnitt“ besteht noch nicht (Zugriff auf die CI des Hauptprojekts, fehlende Angaben in Laufdateien); eingetragen nach Ansage des Art-Directors. M1 des Umbaus (4576046ce) ist übertragen."
   },
   "benches": {
     "#2": {
       "commit": "c5b3a993fee248ba75ccb7d3dfd5b2a28a2fa598",
       "run": 51860399655,
-      "result": "läuft"
+      "result": "rot: Fall inkrement-planen (M2-60), Testgerüst; Behebung d2d657204ac48e571b8a29fc79a3c61e2345db1c liegt beim Review. Teil 2 grün, Teil 1 155 von 156"
     },
     "#3": {
       "commit": "bee4e796d27995f3b5687cf65bb4d0de10d498bd",
@@ -435,9 +481,10 @@
     "Umbau: M1 ist im Hauptprojekt; pr-369/stand bleibt auf 4576046ce bis zum Schnitt M2. Arbeitsweise: shared-rules.md des Skills factory. Hashes hier immer voll. Lokale Remotes: fork, ziel (nur lesen).",
     "Schnitt des App-Rahmens: bee4e796d27995f3b5687cf65bb4d0de10d498bd in pr-357/stand, eingefroren bis zum bestätigten Übertrag. Im Hauptprojekt um 22:40 UTC: main b7c74b58d, #357 auf da8824a49, beides enthalten.",
     "factory -- schnitt kann hier noch nicht bestehen (schnitt-rahmen-m1.md); der Art-Director behebt es und lässt den cut des Rahmens gelten.",
+    "stand-m2 2b62f33dcfc52b3861fe2061abdb5686e8194072 gepusht: neu 68, 96, Notstopp (6ace181e4), 43, 50, Akten-Anzeige M2-31/M2-34, drei Fehlertickets. 68 und 96 vor dem Urteil gemergt, Review ist gebeten.",
+    "Es fehlt: Behebung M2-60 (pr-369/befunde-e2e-paket, wartet auf mergebar) und die zur Akten-Anzeige (pull-request-pairing.test.ts:107 in der CI rot, hier vom alten Git verdeckt; Improvement liefert). Erst mit beiden wieder auf #2.",
+    "Kommt: agent-gruende (auch agent-lock.real-git unter Last, zwei Fälle, auch vor dem Notstopp rot), KIT-18, agenten-zugriff/47, 65. Vor dem Schnitt M2 einmal electron-e2e.yml von Hand, nur Linux (Erlaubnis testlauf-36).",
     "Nach dem Übertrag des Rahmens in pr-357/stand: befunde-rel-126-133 (8aab11b89, mergebar), Ticket 21 (01a8a0ab3, frei), dann 26.",
-    "stand-m2 c5b3a993fee248ba75ccb7d3dfd5b2a28a2fa598 (84ffeda51 vom Review mergebar, dazu die Behebung M2-58) liegt auch auf #2, Lauf 51860399655. Der Fall aus M2-58 ist lokal grün. Offen bei Improvement: M2-59 (P2).",
-    "Hält: agenten-zugriff/43 (M2-57), befunde-notstopp. Kommt: agent-gruende, KIT-18. Vor dem Schnitt M2 einmal electron-e2e.yml von Hand, nur Linux (Erlaubnis testlauf-36).",
     "Gelernt: Push nur, wenn auch die Tests grün sind; ae8be9a65 ging mit einem roten Test hinaus, behoben in 84ffeda51."
   ]
 }
