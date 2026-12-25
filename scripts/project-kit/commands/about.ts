@@ -1,20 +1,18 @@
 /** `version` und `hilfe`: über das Kit selbst, ohne das Projekt zu lesen. */
 import { createHash } from 'node:crypto'
 import { KIT_FILE, readKitHead } from '../../../src/shared/project-kit/head'
-import type { Command } from '../command'
+import { callOf, type Command } from '../command'
+import { wrapped } from '../text'
 
-/** Die Zeilen der Hilfe, auch für einen falschen Aufruf. */
-export const helpText = (commands: readonly Command[]): string => {
-  const calls = commands.map(({ name, usage, purpose }) => ({ call: `${name} ${usage}`.trim(), purpose }))
-  const width = Math.max(...calls.map(({ call }) => call.length))
-  return [
+/** Die Hilfe für ein Terminal mit 80 Spalten: je Befehl der Aufruf und darunter, was er tut. */
+const helpText = (commands: readonly Command[]): string =>
+  [
     `Aufruf: node ${KIT_FILE} <befehl> [--json]`,
     '',
-    ...calls.map(({ call, purpose }) => `  ${call.padEnd(width)}  ${purpose}`),
+    ...commands.flatMap((command) => [`  ${callOf(command)}`, ...wrapped(command.purpose, '      ')]),
     '',
-    'Exit-Code: 0, 1 bei unlesbaren Dateien oder nach --streng, 2 bei falschem Aufruf. Das Kit liest nur.'
+    ...wrapped('Exit-Code: 0, 1 bei unlesbaren Dateien oder nach --streng, 2 bei falschem Aufruf. Das Kit liest nur.')
   ].join('\n')
-}
 
 export const helpCommand: Command = {
   name: 'hilfe',
@@ -24,7 +22,8 @@ export const helpCommand: Command = {
   options: {},
   run: (_call, { commands }) => ({
     data: { commands: commands.map(({ name, usage, purpose }) => ({ name, usage, purpose })) },
-    text: helpText(commands)
+    text: helpText(commands),
+    showsNeeds: true
   })
 }
 

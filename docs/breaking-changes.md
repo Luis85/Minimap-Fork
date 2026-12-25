@@ -308,3 +308,29 @@ Ein Name wird nicht umbenannt; ein Eintrag im Projekt bleibt lesbar, weil Minima
 **Oberfläche des Zugriffs** (agenten-zugriff/17, Stand 20. Dezember 2026): `access.ended` kennt als `ending` neu `declined` (der Nutzer lehnt eine offene Anfrage ab). Wer `ending` als geschlossene Menge liest, nimmt den neuen Wert dazu. Neu im Vertrag der Bereich `agent-access.*` (`list`, `changed`, `grant`, `decline`, `revoke`, `revoke-all`, `pre-grants`, `set-pre-grant`) nur für Fenster. Ein Widerruf eines vorab erteilten Zugriffs nimmt ihn aus `agentApiAccess`. Weg für bestehende Nutzer: keiner nötig.
 
 **Ereignisse der Erweiterung `pull-requests`** (workflows/71, [ADR 0050](adr/0050-github-regelmaessig-lesen-nur-fuer-autopiloten.md), Stand 23. Dezember 2026): Neu sind `pull-requests.label-added` (dazu `label`), `pull-requests.opened`, `pull-requests.ready-for-review`, `pull-requests.checks-finished` (dazu `result`: `passed`, `failed`), `pull-requests.review-submitted` (dazu `verdict`: `approved`, `changes`) und `pull-requests.merged`, jedes mit `environment`, `number` (als Text), `branch`, `base` und `commit`. Sie kommen nur, solange in der Umgebung ein Workflow auf eines von ihnen hört; ein Abo einer Erweiterung allein lässt Minimap GitHub nicht lesen. Nur hinzugefügt. Seit workflows/86 kann ein Eintrag des Katalogs `standing` tragen: was das Ereignis zum jetzigen Stand eines Pull Requests meldete; im Typenpaket steht dazu `PullStanding`.
+
+## Projekt-Kit
+
+Das Projekt-Kit ([ADR 0055](adr/0055-projekt-kit-als-datei-im-projekt.md), geteilte-domaene/10 und 17, Stand 25. Dezember 2026) fragt ein Projekt ohne Minimap ab. Skripte und Agenten stützen sich auf seine Namen. Noch schreibt Minimap die Datei nicht ins Projekt (geteilte-domaene/11); die Vorlage liegt in `packages/project-kit/kit.mjs.txt`. Einen Weg für bestehende Nutzer braucht es darum noch nicht. Fest sind:
+
+- **Datei und erste Zeile:** `.minimap/kit.mjs` (`KIT_FILE` in `src/shared/project-kit/head.ts`), gestartet mit `node .minimap/kit.mjs <befehl>`. Die erste Zeile lautet `// Minimap Projekt-Kit · Fassung <n> · SHA-256 ab Zeile 2: <64 Hexziffern>`; an ihr ist die Datei als Kit zu erkennen.
+- **Fassung:** `KIT_VERSION` steht im Kopf und als `kit` in jeder JSON-Antwort, heute `1`. Sie steigt mit jeder Änderung an Befehlen oder Ausgabe, sobald eine Fassung in Projekten liegen kann.
+- **Befehle und Optionen:** `stand`, `board [<bereich>] [--spalte <id>]`, `tickets [<bereich>] [--status <wort>] [--blockiert]`, `ticket <bereich>/<nummer>`, `blocker [<bereich>]`, `prs [--stufe <stufe>] [--offen]`, `pr <kennung|nummer>`, `workflows`, `agenten`, `spur <plan.md> [--streng]`, `umgebung`, `version` und `hilfe` (auch `help`, `--help` und `-h`). Jeder nimmt `--json`. `--spalte` und `--stufe` nehmen auch den angezeigten Namen; fest ist die ID, denn Spalten benennt das Projekt.
+- **Exit-Codes:** `0`; `1`, wenn sich etwas nicht lesen ließ (`problems` ist nicht leer) oder `spur --streng` eine Lücke findet; `2` bei falschem Aufruf. Ein Projekt ohne Tickets ist kein Fehler: Fehlt `.scratch` und gibt es keine `.minimap/workflow.json`, endet das Kit mit `0`. Fehlt ein dort genannter Ordner, endet es mit `1`.
+- **JSON-Schlüssel jeder Antwort:** `kit`, `problems` (je `file` und `reason`, Gründe in `problemWords` in `scripts/project-kit/files.ts`) und `needsMinimap` (je `what`, `name`, `why`). `error` ist ein Satz für Menschen, bei falschem Aufruf, wenn wegen Unlesbarem offen bleibt, ob es das Gefragte gibt, und bei `spur`, wenn sich der Plan nicht lesen lässt; die übrigen Schlüssel des Befehls fehlen dann.
+- **JSON-Schlüssel je Befehl:**
+  - `stand`: `project`, `areas` (`total`, `sunset`), `tickets` (`open`, `blocked`, `closed`, `archived`), `columns` (je `id`, `title`, `tickets` als Zahl), `pullRequests` (`open`, `syncedAt`, `oldestSyncedAt`, `stages` mit `id`, `title`, `pullRequests` als Zahl).
+  - `board`: `source` (`project` oder `default`), `area`, `columns` (je `id`, `title`, `tickets` als Karten).
+  - `tickets`: `tickets` als Karten. Eine Karte hat `id`, `title`, `type`, `status`, `column`, `path` und `blockers` (je `id`, `missing`, `unreadable`, dazu `title` und `status`, wenn das Ticket gelesen ist).
+  - `ticket`: `tickets`, eine Liste, weil eine Nummer doppelt vergeben sein kann; je Karte zusätzlich `statusText`, `description`, `criteria`, `blockedBy`, `references`, `sessions`.
+  - `blocker`: `tickets` als Karten und `pullRequests` (je `id`, `number`, `title`, `blockers` mit `ref`, `kind`, `reason`, `since`), mit einem Bereich `null`.
+  - `prs`: `syncedAt`, `live` (immer `false`) und `pullRequests` (je `id`, `title`, `number`, `url`, `state`, `draft`, `stage`, `assignees`, `contributors`, `markers`, `claim`, `branch`, `base`, `blockers`, `syncedAt`, `path`, `tickets` als Pfade).
+  - `pr`: `live` und `pullRequests` wie bei `prs`, dazu `description`; `tickets` nennt je Eintrag `path`, `unreadable` und, wenn das Ticket auf dem Board steht, `title` und `status`.
+  - `workflows`: `workflows` (je `id`, `name`, `version`, `state`, `path`).
+  - `agenten`: `agents` (je `id`, `name`, `description`, `provider`, `model`, `effort`, `activation`, `path`).
+  - `spur`: `title`, `requirements`, `gates`, `outcome`, `coverage`, `gaps` (je `kind`, `where`, `text`), dieselben wie bei `npm run wertstrom:spur -- <plan> --json`.
+  - `umgebung`: `file`, `state` (`valid`, `invalid`, `missing`), `fields` und, wenn die Datei gültig ist, `invalid` (Namen der Felder mit ungültigem Wert, die darum nicht gesetzt sind; ein fehlendes Feld ist in `fields` nur `null`).
+  - `version`: `state` (`unchanged`, `changed`) und, wenn der Kopf lesbar ist, `version` und `checksum`.
+  - `hilfe`: `commands` (je `name`, `usage`, `purpose`).
+
+Der Text für Menschen gehört nicht dazu: Wortlaut und Aufbau dürfen sich ändern; ein Skript nimmt `--json`. Zeitpunkte in JSON stehen in ISO 8601, `since` eines Blockers und eines Anspruchs so, wie die Akte ihn nennt.

@@ -1,5 +1,5 @@
 import { parseRecord } from '@src/shared/pull-request-record'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 const fixtures = import.meta.glob<string>('@fixtures/pull-requests/fassung-*.md', {
   query: '?raw',
@@ -84,5 +84,21 @@ describe('Akte eines Pull Requests aus dem Text (fixtures/pull-requests)', () =>
     expect(record?.blockers[0]).toMatchObject({ kind: 'other', reason: 'Die Leihfrist fehlt noch' })
     expect(record?.claim).toBeNull()
     expect(record?.meta).toMatchObject({ blocked_by: [{ kind: 'wunsch' }, {}], claim: { status: 'vielleicht' } })
+  })
+
+  it('nennt Fehler im YAML und liest trotzdem, was sich lesen ließ', () => {
+    expect(parseRecord(lokal3)?.faultyYaml).toBe(false)
+    const conflict = '<<<<<<< HEAD\nbase: "main"\n=======\nbase: "next"\n>>>>>>> main\n'
+    const record = parseRecord(lokal3.replace('base: "main"\n', conflict))
+    expect(record).toMatchObject({ faultyYaml: true, item: { title: 'Rückgabe-Station', stage: 'design' } })
+    expect(parseRecord(lokal3.replace('base: "main"\n', 'base: "main"\nbase: "next"\n'))?.faultyYaml).toBe(true)
+  })
+
+  it('schreibt zu einem Platzhalter im Kopf keine Warnung auf die Konsole', () => {
+    const warning = vi.spyOn(process, 'emitWarning').mockImplementation(() => undefined)
+    const record = parseRecord(lokal3.replace('base: "main"\n', 'base: "main"\nvorlage: {{path}}\n'))
+    expect(record?.faultyYaml).toBe(false)
+    expect(warning).not.toHaveBeenCalled()
+    warning.mockRestore()
   })
 })

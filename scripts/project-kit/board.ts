@@ -42,6 +42,8 @@ export interface Board {
   root: EntryPath
   areas: Area[]
   tickets: Ticket[]
+  /** Warum es keine Tickets gibt, wenn das Projekt noch keine hat; Zeilen für den Text, sonst leer. */
+  emptyNote: string[]
   problems: Problem[]
   needsMinimap: Need[]
 }
@@ -98,6 +100,13 @@ function readArea(files: ProjectFiles, folder: EntryPath, id: string, board: Boa
   }
 }
 
+/** Fehlt nur der vorgegebene Basisordner, hat das Projekt noch keine Tickets; ein selbst genannter müsste da sein. */
+const isFresh = (files: ProjectFiles, { root, source, problems }: Board, reason: Problem['reason']): boolean =>
+  reason === 'missing' &&
+  source === 'default' &&
+  !problems.length &&
+  ![root, REPO_CONFIG_PATH].some((path) => files.isLink(path))
+
 /** Liest das ganze Board; auch für einen Bereich, weil Blocker in anderen stehen können. */
 export function readBoard(files: ProjectFiles): Board {
   const read = readConfig(files)
@@ -107,11 +116,14 @@ export function readBoard(files: ProjectFiles): Board {
     root,
     areas: [],
     tickets: [],
+    emptyNote: [],
     needsMinimap: read.source === 'default' ? [LOCAL_COLUMNS] : []
   }
   const base = files.entries(root)
   if ('reason' in base) {
-    board.problems.push({ file: root, reason: base.reason })
+    if (isFresh(files, board, base.reason))
+      board.emptyNote.push(`Tickets gibt es noch nicht: Der Ordner ${root} fehlt.`)
+    else board.problems.push({ file: root, reason: base.reason })
     return board
   }
   for (const id of areaFolders(base)) {

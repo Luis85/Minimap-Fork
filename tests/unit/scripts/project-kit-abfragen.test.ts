@@ -1,5 +1,5 @@
 // Pull Requests, Workflows, Agenten, Spur und Umgebung im Projekt-Kit (geteilte-domaene/17): Text, `--json` und Unlesbares.
-import { mkdir, mkdtemp, readFile, rename, rm, symlink, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readdir, readFile, rename, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -15,6 +15,8 @@ import { ask, FIXTURE, projectIn, start } from './project-kit.testutil.ts'
 
 const PLAN = 'arbeit/bestellung/specs/bestellen.md'
 const RECORDS = '.minimap/pull-requests'
+/** Gültiges YAML, dessen Umwandeln je Ebene ein Vielfaches kostet. Die Tests prüfen die Ablehnung, nicht die Zeit. */
+const NESTED_KEYS = `${'{'.repeat(400)}${'}'.repeat(400)}`
 let folder: string
 
 const project = (name: string): Promise<string> => projectIn(folder, name)
@@ -59,7 +61,7 @@ describe('Pull Requests im Projekt-Kit', () => {
     const { out } = text('pr', '#12')
     expect(out).toContain('- Stand: Abgleich 2026-12-22 09:30 UTC; der lebende Stand von GitHub fehlt\n')
     expect(out).toContain(
-      '- arbeit/lager/issues/01-bestand.md · Ticket · Bestand muss stimmen · seit 2026-12-21T08:00:00.000Z\n- #7 · Pull Request\n'
+      '- arbeit/lager/issues/01-bestand.md · Ticket · Bestand muss stimmen · seit 2026-12-21 08:00 UTC\n- #7 · Pull Request\n'
     )
     expect(out).toContain(
       '- arbeit/bestellung/issues/02-kasse.md · Kasse · claimed\n- arbeit/bestellung/issues/09-trinkgeld.md · nicht auf dem Board\n'
@@ -83,6 +85,39 @@ describe('Pull Requests im Projekt-Kit', () => {
     expect(data.pullRequests.open).toBe(2)
     expect(data.pullRequests.stages.map((one: { pullRequests: number }) => one.pullRequests)).toEqual([1, 0, 0, 1, 0])
     expect(text('stand').out).toContain('## Offene Pull Requests je Stufe (2)\n\n- Idee: 1\n- Design: 0\n')
+  })
+
+  it('stand nennt die Spanne der Abgleiche seiner offenen Akten, nicht nur den jüngsten', async () => {
+    expect(text('stand').out).toContain('\n\nOffene Akten mit GitHub abgeglichen am 2026-12-22 09:30 UTC. Der lebende')
+    const root = await project('spanne')
+    const record = await readFile(join(root, RECORDS, 'pr-kasse-1a2b3c4.md'), 'utf8')
+    const older = record.replace('id: "pr-kasse-1a2b3c4"', 'id: "pr-alt"').replace('number: 12', 'number: 13')
+    await writeFile(
+      join(root, RECORDS, 'pr-alt.md'),
+      older.replace(/synced_at: .+/, 'synced_at: "2026-12-20T07:15:00Z"')
+    )
+    expect(runKit(['stand'], projectFiles(root), '').out).toContain(
+      'Offene Akten mit GitHub abgeglichen zwischen 2026-12-20 07:15 UTC und 2026-12-22 09:30 UTC. Der lebende Stand von GitHub fehlt.'
+    )
+    // In derselben Minute ist es für den Leser ein Zeitpunkt, keine Spanne.
+    await writeFile(
+      join(root, RECORDS, 'pr-alt.md'),
+      older.replace(/synced_at: .+/, 'synced_at: "2026-12-22T09:30:41Z"')
+    )
+    expect(runKit(['stand'], projectFiles(root), '').out).toContain('abgeglichen am 2026-12-22 09:30 UTC. Der lebende')
+    await writeFile(
+      join(root, RECORDS, 'pr-alt.md'),
+      older.replace(/synced_at: .+/, 'synced_at: "2026-12-20T07:15:00Z"')
+    )
+    // Der gemergte Pull Request vom 19.12. zählt nicht: Die Stufen zählen nur offene.
+    expect(json(root, 'stand').json.pullRequests).toMatchObject({
+      syncedAt: '2026-12-22T09:30:00.000Z',
+      oldestSyncedAt: '2026-12-20T07:15:00.000Z'
+    })
+    await rm(join(root, RECORDS, 'pr-alt.md'))
+    await rm(join(root, RECORDS, 'pr-kasse-1a2b3c4.md'))
+    expect(json(root, 'stand').json.pullRequests).toMatchObject({ open: 1, oldestSyncedAt: null })
+    expect(runKit(['stand'], projectFiles(root), '').out).toContain('Letzter Abgleich mit GitHub vom 2026-12-19')
   })
 
   it('blocker nennt je offenem Pull Request seine Blocker, mit einem Bereich nur Tickets', () => {
@@ -113,12 +148,49 @@ describe('Pull Requests im Projekt-Kit', () => {
     expect(json(root, 'pr', 'pr-x').code).toBe(2)
   })
 
+  // Die App liest, was sich lesen ließ; im Kit hieße das „ohne Stufe“, „nicht bei GitHub“ oder „gibt es nicht“.
+  it.each([
+    [
+      'Konfliktmarken',
+      'stage: "in-development"\n',
+      '<<<<<<< HEAD\nstage: "in-development"\n=======\nstage: "in-review"\n>>>>>>> main\n'
+    ],
+    ['einem doppelten Schlüssel', 'stage: "in-development"\n', 'stage: "in-development"\nstage: "in-review"\n']
+  ])('nennt eine Akte mit %s im Kopf als unlesbar, statt aus dem Rest zu antworten', async (what, from, to) => {
+    const root = await project(`akten-${what.split(' ').at(-1)}`)
+    const file = `${RECORDS}/pr-kasse-1a2b3c4.md`
+    const record = await readFile(join(root, file), 'utf8')
+    await writeFile(join(root, file), record.replace(from, to))
+    const problems = [{ file, reason: 'invalid-frontmatter' }]
+    for (const args of [['prs'], ['pr', '12'], ['pr', 'pr-kasse-1a2b3c4'], ['stand'], ['blocker']])
+      expect(json(root, ...args), args.join(' ')).toMatchObject({ code: 1, json: { problems } })
+    expect(ids(json(root, 'prs').json.pullRequests)).toEqual(['pr-versand-9a8b7c6', 'pr-lager-5d6e7f8'])
+    expect(json(root, 'pr', '12').json.error).toContain('ist offen')
+  })
+
+  // Rund 1 KB hielt `stand` und `blocker` sekundenlang auf und galt danach als gelesen.
+  it('stand und blocker lehnen eine Akte mit verschachtelten Schlüsseln ab, statt daran zu hängen', async () => {
+    const root = await project('akten-tief')
+    const file = `${RECORDS}/pr-tief.md`
+    const head = 'schema_version: 3\nid: pr-tief\ntitle: Tief\n'
+    await writeFile(join(root, file), `---\n${head}x: ${NESTED_KEYS}\n---\n\n# Tief\n`)
+    for (const command of ['stand', 'blocker'])
+      expect(json(root, command), command).toMatchObject({ code: 1, json: { problems: [{ file, reason: 'invalid' }] } })
+  })
+
   it('kommt ohne Akten aus und schreibt jede Angabe in eine Zeile', async () => {
     const root = await project('akten-fremd')
     const path = join(root, RECORDS, 'pr-versand-9a8b7c6.md')
     const record = await readFile(path, 'utf8')
     await writeFile(path, record.replace('"Versand am selben Tag"', '"Rot\\e[31m\\n## Nicht lesbar"'))
     expect((await start(root, 'prs')).out).toContain('\n- Rot[31m ## Nicht lesbar · Idee')
+    // Windows erlaubt keinen Umbruch im Dateinamen.
+    if (process.platform !== 'win32') {
+      await writeFile(join(root, RECORDS, 'a\n\n## Falsch.md'), '')
+      const { out } = runKit(['prs'], projectFiles(root), '')
+      expect(out).toContain('## Nicht lesbar\n\n- .minimap/pull-requests/a ## Falsch.md ist nicht gültig')
+      expect(out).not.toMatch(/^## Falsch/m)
+    }
     await rm(join(root, RECORDS), { recursive: true })
     expect(json(root, 'prs')).toMatchObject({ code: 0, json: { syncedAt: null, pullRequests: [] } })
     expect(runKit(['stand'], projectFiles(root), '').out).toContain('Keine Akten unter .minimap/pull-requests.')
@@ -138,6 +210,14 @@ describe('Workflows und Agenten im Projekt-Kit', () => {
     const { out } = await start(root, 'workflows')
     expect(out).toContain('- Kassenabschluss · Fassung 1.0.0 · veröffentlicht · kasse-abschluss · ')
     expect(out).toContain('- Inventur · archiviert · inventur · .minimap/workflows/inventur.bpmn\n')
+  })
+
+  it('workflows liest eine veröffentlichte Fassung auch mit den Zeilenenden eines Windows-Klons', async () => {
+    const root = await project('workflows-windows')
+    const at = join(root, '.minimap/workflows')
+    for (const name of await readdir(at))
+      await writeFile(join(at, name), (await readFile(join(at, name), 'utf8')).replaceAll('\n', '\r\n'))
+    expect(json(root, 'workflows')).toEqual(json(FIXTURE, 'workflows'))
   })
 
   it('workflows nennt unlesbare Dateien und geänderte Fassungen mit Grund', async () => {
@@ -271,6 +351,12 @@ describe('Umgebung im Projekt-Kit', () => {
     expect(json(root, 'umgebung').json).toMatchObject({
       fields: { name: 'Laden', backlog: null },
       invalid: ['backlog']
+    })
+    // Hielt `umgebung` sekundenlang auf und galt danach als gültig.
+    await writeFile(join(root, file), `---\nname: Laden\nx: ${NESTED_KEYS}\n---\n`)
+    expect(json(root, 'umgebung')).toMatchObject({
+      code: 1,
+      json: { state: 'invalid', problems: [{ file, reason: 'invalid-frontmatter' }] }
     })
     await rm(join(root, file))
     expect(json(root, 'umgebung')).toMatchObject({ code: 0, json: { state: 'missing', problems: [] } })

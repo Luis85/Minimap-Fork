@@ -6,7 +6,7 @@
  * Umbenennen beim Importieren und Duplizieren (design-systems/06): nur `name`
  * im Frontmatter, Kommentare und andere Schlüssel bleiben.
  */
-import { isMap, isScalar, parse, parseDocument, stringify } from 'yaml'
+import { isMap, isScalar, parseDocument, stringify } from 'yaml'
 import type { Refused } from '../../shared/file-problem'
 import { splitHead } from '../../shared/frontmatter'
 import {
@@ -17,6 +17,13 @@ import {
   type DesignTokens
 } from '../../shared/studio/design-system'
 import { hasConflictMarkers } from '../../shared/studio/prototype-file'
+import { readYamlHead } from '../../shared/yaml-head'
+
+/**
+ * So groß darf eine `DESIGN.md` werden. Der Kopf hat keine eigene Grenze: Importieren und Duplizieren schreiben jede
+ * Datei bis hierhin.
+ */
+export const MAX_DESIGN_BYTES = 512_000
 
 interface DesignRead {
   tokens: DesignTokens
@@ -32,12 +39,9 @@ export function readDesignText(text: string): DesignRead | DesignRefused {
   if (hasConflictMarkers(text)) return { reason: 'conflicted' }
   const head = splitHead(text)
   if (!head) return { reason: 'invalid-format' }
-  let data: unknown
-  try {
-    data = parse(head.yaml, { schema: 'core', maxAliasCount: 0 })
-  } catch {
-    return { reason: 'invalid-format' }
-  }
+  const yaml = readYamlHead(head.yaml, { ignore: 'warnings', maxLength: MAX_DESIGN_BYTES })
+  if (!yaml) return { reason: 'invalid-format' }
+  const { data } = yaml
   const read = designTokensOf(data)
   if ('reason' in read) {
     const name = designNameOf(data)

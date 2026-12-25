@@ -195,7 +195,7 @@ describe('Befehle des Projekt-Kits', () => {
     workflows: ['workflow-runs'],
     agenten: ['agent-rights']
   }
-  it('nennt in jeder Antwort, wofür Minimap nötig ist', async () => {
+  it('nennt mit --json in jeder Antwort, wofür Minimap nötig ist, im Text nur in hilfe und stand', async () => {
     const root = await project('minimap')
     for (const { name } of commands) {
       const args = [name, ...(NEEDED_ARGS[name] ?? [])]
@@ -209,7 +209,9 @@ describe('Befehle des Projekt-Kits', () => {
         'harness'
       ])
       const { out } = await start(root, ...args)
-      expect(out).toMatch(/Minimap nötig für:\n- Sessions: .+\n- Terminals: .+\n- Autopilot: /)
+      const block = /Minimap nötig für:\n- Sessions: .+\n- Terminals: .+\n- Autopilot: /
+      if (name === 'hilfe' || name === 'stand') expect(out, name).toMatch(block)
+      else expect(out, name).not.toContain('Minimap nötig')
     }
     const asked = await start(root, 'sessions')
     expect(asked).toMatchObject({ code: 2, out: '' })
