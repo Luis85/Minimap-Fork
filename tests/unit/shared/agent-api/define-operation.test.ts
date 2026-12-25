@@ -71,6 +71,14 @@ describe('defineOperation (agenten-zugriff/14)', () => {
     expect(AGENT_API_VERSION).toMatch(/^\d+\.\d+$/)
   })
 
+  it('nur der Katalog selbst löst ohne Stufe keine Anfrage an den Nutzer aus (E184)', () => {
+    // Bewusst wörtlich: Wer still ablehnt, dem kann niemand Zugriff geben, denn der Nutzer erfährt nichts davon.
+    expect(AGENT_OPERATIONS.filter(({ asksForAccess }) => asksForAccess === false).map(({ id }) => id)).toEqual([
+      'catalog.list',
+      'catalog.describe'
+    ])
+  })
+
   it('jeder allgemeine Grund hat eine Klasse; Zugriff ist 3, Eingabe 2, App 5, Sonst 1', () => {
     expect(reasonClass(AGENT_OPERATIONS, 'invalid-input')).toBe('input')
     expect(reasonClass(AGENT_OPERATIONS, 'unknown-operation')).toBe('input')

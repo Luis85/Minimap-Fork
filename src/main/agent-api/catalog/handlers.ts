@@ -5,6 +5,7 @@
  * `not-found`. Kein Handler fragt das Register der Zugriffe.
  */
 import type { Caller } from '../../../shared/agent-api/caller'
+import { AGENT_OPERATIONS } from '../../../shared/agent-api/catalog'
 import {
   AGENT_API_REASONS,
   findOperation,
@@ -12,7 +13,7 @@ import {
   type AgentOperation,
   type OperationCatalog
 } from '../../../shared/agent-api/define-operation'
-import { catalogEntryOf, publishedSchemasOf } from '../../../shared/agent-api/mcp-face'
+import { catalogEntryOf, operationOfTool, publishedSchemasOf } from '../../../shared/agent-api/mcp-face'
 import type { catalogDescribe, catalogList } from '../../../shared/agent-api/operations/find-out-what-minimap-can-do'
 import { reasonWords } from '../../../shared/agent-api/reason-words'
 import { messages } from '../../../shared/i18n/current'
@@ -25,7 +26,18 @@ export interface CatalogHandlerParts {
   }
 }
 
-type Entry = ReturnType<typeof catalogEntryOf>
+/**
+ * Die Beschreibung mit Kennungen statt Namen von MCP-Werkzeugen (`view_show` → `view.show`): Nur eine Kennung nimmt
+ * `catalog.describe` an. Übersetzt wird nach dem ganzen Katalog, denn der Text steht fest und verrät keinen Zustand.
+ */
+const descriptionOf = ({ description }: AgentOperation): string =>
+  description.replace(/[a-z]+_[a-z-]+/g, (name) => operationOfTool(AGENT_OPERATIONS, name)?.id ?? name)
+
+const entryOf = (operation: AgentOperation) => ({
+  ...catalogEntryOf(operation),
+  description: descriptionOf(operation)
+})
+type Entry = ReturnType<typeof entryOf>
 
 /** Eine Operation als Text: Kennung, Art, Wirkung, Stufe und die Merkmale, die sie hat, darunter die Beschreibung. */
 function textOf(entry: Entry): string {
@@ -57,7 +69,7 @@ export function catalogHandlers({ catalog }: CatalogHandlerParts) {
   const list: OperationHandler<typeof catalogList> = {
     scope: callerScope,
     async run({ caller }) {
-      const operations = catalog.available(caller).map(catalogEntryOf)
+      const operations = catalog.available(caller).map(entryOf)
       return { ok: true, value: { operations }, text: operations.map(textOf).join('\n') }
     }
   }
@@ -66,7 +78,7 @@ export function catalogHandlers({ catalog }: CatalogHandlerParts) {
     async run({ caller, input }) {
       const operation = findOperation(catalog.available(caller), input.operation)
       if (!operation) return { reason: 'not-found' }
-      const entry = catalogEntryOf(operation)
+      const entry = entryOf(operation)
       const schemas = publishedSchemasOf(operation)
       const reasons = reasonsOf(operation)
       const words = reasonWords(messages())

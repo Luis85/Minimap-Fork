@@ -3,7 +3,7 @@
  * ein Aufrufer sieht, entscheidet `available`, und weder Liste noch Beschreibung legt eine Anfrage an.
  */
 import * as v from 'valibot'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   callerScope,
   createAccessRegister,
@@ -26,6 +26,7 @@ import { doorReplyOf, refusedReply } from '@src/shared/agent-api/door-frames'
 import { agentApiReply, agentApiTools } from '@src/shared/agent-api/mcp-face'
 import { catalogDescribe, catalogList } from '@src/shared/agent-api/operations/find-out-what-minimap-can-do'
 import { coreStatus } from '@src/shared/agent-api/operations/see-how-the-core-is'
+import { viewWindows } from '@src/shared/agent-api/operations/see-what-the-human-sees'
 import { useLanguage } from '@src/shared/i18n/current'
 import { recordingEvents } from '@tests/fakes/event-sink'
 import { agentId, codex, echo, follow, U } from '@tests/support/agent-api-example'
@@ -90,8 +91,9 @@ const handlersFor = (operations: OperationCatalog) => {
 
 /** Ein Tor mit `catalog.*`, den Beispielen und der Probe als eigener Erweiterung, die ausgehen kann. */
 function setup(running: OperationCatalog = RUNNING) {
+  const clock = { now: 1_000 }
   const access = createAccessRegister({
-    now: () => 1_000,
+    now: () => clock.now,
     timer: () => ({ dispose: () => {} }),
     events: recordingEvents(),
     platform: 'posix',
@@ -117,7 +119,7 @@ function setup(running: OperationCatalog = RUNNING) {
   }
   const describeOne = (operation: string, caller: Caller = codex) =>
     gate.answer({ operation: 'catalog.describe', caller, input: { operation } })
-  return { access, gate, grant, list, describeOne, probeOff: () => probe.dispose() }
+  return { access, clock, gate, grant, list, describeOne, probeOff: () => probe.dispose() }
 }
 
 describe('catalog.list (agenten-zugriff/39)', () => {
@@ -172,6 +174,50 @@ describe('catalog.list (agenten-zugriff/39)', () => {
     }
     expect(access.current()).toEqual(before)
     expect(access.overview(U).requests).toEqual([])
+  })
+
+  it('ohne Stufe und nach Ablauf eine Absage, aber keine Anfrage an den Nutzer (E184, KATALOG-1)', async () => {
+    const { access, clock, gate, grant, describeOne } = setup()
+    const asked = async () => [
+      await gate.answer({ operation: 'catalog.list', caller: codex, input: {} }),
+      await describeOne('demo.echo')
+    ]
+    expect(await asked()).toEqual([{ reason: 'no-access' }, { reason: 'no-access' }])
+    grant(codex, 'view')
+    expect(await asked()).toMatchObject([{ ok: true }, { ok: true }])
+    clock.now += 16 * 60_000
+    for (const answer of await asked()) expect(answer).toHaveProperty('reason')
+    expect(access.overview(U).requests).toEqual([])
+    // Zum Vergleich: Jede andere Operation fragt den Nutzer.
+    expect(await gate.answer({ operation: 'demo.echo', caller: viewer, input: { text: 'hi' } })).toEqual({
+      reason: 'access-pending'
+    })
+    expect(access.overview(U).requests).toHaveLength(1)
+  })
+
+  it('ohne die Prüfung ohne Wirkung antwortet das Tor nicht, statt doch zu fragen (KATALOG-1)', async () => {
+    const check = vi.fn(() => ({ ok: true, level: 'control' }) as const)
+    const gate = createAgentApiGate({
+      operations: KERNEL,
+      handlers: catalogHandlers({ catalog: { available: () => KERNEL } }),
+      access: { check }
+    })
+    expect(await gate.answer({ operation: 'catalog.list', caller: codex, input: {} })).toEqual({
+      reason: 'operation-failed'
+    })
+    expect(check).not.toHaveBeenCalled()
+  })
+
+  it('nennt in Beschreibungen die Kennung statt des MCP-Werkzeugs (KATALOG-3)', async () => {
+    const { grant, list, describeOne } = setup([viewWindows, ...RUNNING])
+    grant(codex, 'view')
+    const texts = [
+      ...(await list()).map(({ description }) => description),
+      ((await describeOne('view.windows')) as { value: { description: string } }).value.description
+    ]
+    expect(viewWindows.description).toContain('view_show')
+    for (const text of texts) expect(text).not.toMatch(/\bview_[a-z]+/)
+    expect(texts.at(-1)).toContain('view.show')
   })
 
   it('ohne eine Operation nur für eigene Läufe, außer für einen eigenen Lauf', async () => {
