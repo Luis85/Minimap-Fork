@@ -270,11 +270,16 @@ describe('lehnt ab, ohne Chat, Worktree oder Verknüpfung', () => {
     expect(await refused(({ state }) => void (state.on = false))).toEqual({ reason: 'no-pull' })
   })
 
-  it('ohne Worktree zu seinem Branch', async () => {
-    const none = refused(
-      ({ place }) => void place.mockResolvedValue({ value: { worktree: null, branch: 'csv', sessions: [] } })
-    )
-    expect(await none).toEqual({ reason: 'no-worktree' })
+  it('ohne Worktree, wenn der Branch aus einem Fork kommt oder GitHub ihn nicht hergibt', async () => {
+    const without = (more: { fork?: true }, fetch: () => Promise<string | undefined>) =>
+      refused(({ place, sources }) => {
+        place.mockResolvedValue({ value: { worktree: null, branch: 'csv', sessions: [], ...more } })
+        sources.branches = { advance: async () => true, pushed: async () => true, fetch }
+      })
+    const fetch = vi.fn(async () => 'c0ffee')
+    expect(await without({ fork: true }, fetch)).toEqual({ reason: 'no-worktree' })
+    expect(fetch).not.toHaveBeenCalled()
+    expect(await without({}, async () => undefined)).toEqual({ reason: 'github' })
   })
 
   it('in einem Ordner, der kein Worktree dieses Projekts ist, und bei widersprüchlichen Angaben', async () => {
@@ -285,6 +290,19 @@ describe('lehnt ab, ohne Chat, Worktree oder Verknüpfung', () => {
     const conflict = refused(({ place }) => void place.mockResolvedValue({ reason: 'conflict' }))
     expect(await conflict).toEqual({ reason: 'worktree' })
   })
+})
+
+it('legt für einen Pull Request ohne Worktree einen von seinem Branch an', async () => {
+  const { place, sources, begin, chat, pull, startIn, link, clock } = await computer()
+  place.mockResolvedValue({ value: { worktree: null, branch: 'csv', sessions: [] } })
+  sources.branches = { advance: async () => true, pushed: async () => true, fetch: async () => 'c0ffee' }
+  const create = vi.fn<typeof sources.start.worktrees.create>(async () => ({ path: ten, branch: 'csv' }))
+  sources.start.worktrees.create = create
+  clock.advance(10_000)
+  expect(await chat.pulls.sessions(pull)).toEqual({ sessions: [], worktree: false, startIn })
+  expect(await begin()).toHaveProperty('row')
+  expect(create.mock.calls[0]![1].pull).toEqual({ branch: 'csv', head: 'c0ffee' })
+  expect(link).toHaveBeenCalledOnce()
 })
 
 describe('über den Server', () => {

@@ -2,10 +2,10 @@ import type { RemoteRow } from '../../../shared/remote'
 import type { RemotePull } from '../../../shared/remote/pulls'
 
 /** Die Reiter am oberen Rand, in ihrer Reihenfolge. */
-export const tabs = ['idea', 'sessions', 'pulls', 'device'] as const
+export const tabs = ['chat', 'sessions', 'pulls', 'device'] as const
 export type Tab = (typeof tabs)[number]
 /** Womit die Seite beginnt. */
-export const home = (): Route => ({ tab: 'idea' })
+export const home = (): Route => ({ tab: 'chat' })
 
 /** Die Reiter eines Pull Requests. */
 export const pullTabs = ['overview', 'changes', 'checks', 'discussion'] as const
@@ -27,17 +27,20 @@ export interface Route {
   part?: PullTab
 }
 
-/** Woraus ein neuer Chat entsteht (remote-control/11). */
+/** Woraus ein neuer Chat entsteht: aus einer Session (remote-control/11) oder in einem Pull Request. */
 export interface Continuation {
-  /** Die Kennung des Projekts der Session; nur dort geht es weiter. */
+  /** Die Kennung seines Projekts; nur dort geht es weiter. */
   projectId: string
 }
 
+/** Der Hauptchat ist der Reiter selbst, nichts darüber Geöffnetes. */
+const openedIn = ({ tab, session }: Route) => (tab === 'chat' && session?.main ? undefined : session)
+
 /** Wie viel übereinander offen ist: die Liste 0, eine Session 1, ein neuer Chat über ihr 2. */
-export const depthOf = ({ pull, session, form }: Route): number => [pull, session, form].filter(Boolean).length
+export const depthOf = (route: Route): number => [route.pull, openedIn(route), route.form].filter(Boolean).length
 
 /** Ob zwei Stellen dasselbe zeigen; die Zeilen selbst können sich inzwischen geändert haben. */
 export function samePlace(one: Route, other: Route): boolean {
-  const key = ({ tab, session, form, pull }: Route): string => JSON.stringify([tab, session?.id, form, pull?.id])
+  const key = (route: Route): string => JSON.stringify([route.tab, openedIn(route)?.id, route.form, route.pull?.id])
   return key(one) === key(other)
 }

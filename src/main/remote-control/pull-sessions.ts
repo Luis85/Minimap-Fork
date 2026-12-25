@@ -18,7 +18,7 @@ import { shortMemory } from '../../shared/util/short-memory'
 import { worksIn } from '../../shared/remote/pull-rows'
 import type { Session } from '../../shared/session'
 import type { NativeSessions } from '../sessions'
-import type { PullSessions, RemoteSources } from './sources'
+import type { NewChatWorktree, PullBranch, PullSessions, RemoteSources } from './sources'
 import type { PullTarget, remotePulls } from './pulls'
 import type { remoteSessions, RemoteTarget } from './visible-sessions'
 
@@ -43,7 +43,10 @@ interface PullSessionsParts {
 
 /** Der Ordner einer Session, die in einem Pull Request beginnt, und ihre Verknüpfung mit ihm. */
 export interface PullStart {
-  find(): Promise<{ value: string } | RemoteStartRefusal>
+  /** `checkout` legt für seinen Branch einen Worktree an, wenn es hier noch keinen gibt. */
+  find(
+    checkout: (pull: PullBranch) => Promise<NewChatWorktree>
+  ): Promise<{ value: string } | (RemoteStartRefusal & { worktree?: string | undefined })>
   /** Die erste Nachricht zu einer Antwort, nur solange der Autopilot noch genau diese Frage stellt. */
   message(answer: string): Promise<{ value: string } | RemoteStartRefusal>
   /** Bis zum Aufruf des Ergebnisses bekommt der Autopilot den Pull Request nicht. */
@@ -104,12 +107,31 @@ export function pullSessionAccess(parts: PullSessionsParts) {
     if (!targetOf(id) || !source()) return
     if (!near) return 'reason' in place && place.reason === 'missing' ? undefined : { sessions: [] }
     const { tree, found } = near
-    const startIn = tree === undefined ? undefined : projectOf(target.root)
+    const startIn = tree !== undefined || fetchable(place) ? projectOf(target.root) : undefined
     return {
       sessions: found.map(idOf),
       worktree: tree !== undefined,
       ...(startIn !== undefined && { startIn })
     }
+  }
+
+  /** Ob sich sein Branch von GitHub holen lässt; der Branch eines Forks trägt fremde Arbeit und bleibt draußen. */
+  const fetchable = (place: Place): boolean =>
+    'value' in place &&
+    place.value.worktree === null &&
+    place.value.branch !== null &&
+    !place.value.fork &&
+    !!sources.branches
+
+  /** Ein Worktree für den Branch, den es hier noch nicht gibt. */
+  async function checkedOut(root: AbsolutePath, place: Place, checkout: Parameters<PullStart['find']>[0]) {
+    const branch = 'value' in place && fetchable(place) ? place.value.branch : null
+    if (branch === null) return { reason: 'no-worktree' as const }
+    const head = await sources.branches?.fetch(root, branch)
+    if (head === undefined) return { reason: 'github' as const }
+    const made = await checkout({ branch, head })
+    if ('path' in made) return { value: made.path }
+    return { reason: made.reason, ...(made.branch !== undefined && { worktree: made.branch }) }
   }
 
   /** Holt vor dem Schreiben, was der Autopilot inzwischen gepusht hat, nie unter jemandem, der dort arbeitet. */
@@ -212,7 +234,7 @@ export function pullSessionAccess(parts: PullSessionsParts) {
             else starting.delete(key)
           }
         },
-        async find() {
+        async find(checkout) {
           const refused = refusal()
           if (refused || !target) return refused ?? { reason: 'no-pull' }
           if (late) return { reason: 'handed' }
@@ -224,7 +246,7 @@ export function pullSessionAccess(parts: PullSessionsParts) {
             return { reason: gone ? 'no-pull' : 'worktree' }
           }
           const { worktree } = place.value
-          if (worktree === null) return { reason: 'no-worktree' }
+          if (worktree === null) return checkedOut(root, place, checkout)
           return (branch !== undefined && (await bringUp(root, worktree, branch))) || { value: worktree }
         },
         async link(session) {

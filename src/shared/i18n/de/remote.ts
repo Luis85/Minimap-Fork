@@ -129,7 +129,7 @@ export const remote = {
   checkThere: 'Session am Rechner prüfen',
   noRight: 'Gerät nicht freigeschaltet',
   toDevice: 'Rechte ansehen',
-  tabs: { idea: 'Idee', sessions: 'Sessions', pulls: 'Backlog', device: 'Gerät' },
+  tabs: { chat: 'Chat', sessions: 'Sessions', pulls: 'Backlog', device: 'Gerät' },
   connection: 'Verbindung',
   computer: 'Rechner',
   isConnected: 'Verbunden',
@@ -143,14 +143,12 @@ export const remote = {
     control: 'Freigaben und Terminaleingaben',
     start: 'Sessions starten'
   },
+  /** Der Hauptchat (remote-control/29). */
+  welcome: 'Was steht an?',
+  branchOff: 'Abzweigen',
   interruptRun: 'Unterbrechen',
   /** Aus einer Idee wird ein Draft-PR (remote-control/20). */
   idea: {
-    heading: 'Was soll entstehen?',
-    placeholder: 'Idee oder gewünschtes Ergebnis',
-    begin: 'Besprechen',
-    talking: 'Im Gespräch',
-    another: 'Neue Idee',
     noWriting: 'Kein Anbieter darf hier schreiben',
     /** Gespräch und Entwurf (remote-control/21). */
     view: 'Ansicht',
@@ -195,7 +193,14 @@ export const remote = {
   newSession: 'Neue Session',
   prompt: sessionStart.prompt,
   folder: 'Arbeitsordner',
-  folders: { main: sessionStart.mainFolder, worktree: 'Neuer Worktree', pull: 'Worktree des Pull Requests' },
+  folders: {
+    main: sessionStart.mainFolder,
+    worktree: 'Neuer Worktree',
+    pull: 'Worktree des Pull Requests',
+    idea: 'Idee mit Draft-PR'
+  },
+  /** Im Arbeitsordner arbeitet schon jemand. */
+  sharedFolder: (folder: string): string => `${folder} · geteilt`,
   provider: 'Anbieter',
   /** Zustand eines Anbieters, der sich nicht wählen lässt, hinter seinem Namen. */
   providerState: { 'signed-out': 'nicht angemeldet', unavailable: 'nicht verfügbar' },
@@ -263,7 +268,8 @@ export const remote = {
     one: 'Pull Request',
     // Sessions zu einem Pull Request (remote-control/13).
     sessions: 'Laufende Sessions',
-    start: 'Session zu diesem PR',
+    enter: 'Zur Session',
+    start: 'Session starten',
     noWorktree: 'Kein Worktree',
     unlinked: 'Session gestartet, aber nicht mit dem Pull Request verknüpft.',
     readRight: 'Sessions und Pull Requests lesen',

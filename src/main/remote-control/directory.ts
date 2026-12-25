@@ -12,6 +12,7 @@ import type { ContextGate } from '../work-contexts'
 import type { IdeaPublisher } from './idea-publisher'
 import { remoteIdeas } from './ideas'
 import { remoteContinuation } from './continuation'
+import { goesOn } from './main-chat'
 import { nativeAccess } from './native-chat'
 import { openProjectIds, sessionIds } from './phone-ids'
 import { pullSessionAccess } from './pull-sessions'
@@ -35,30 +36,28 @@ export function directory(
   const terminal = terminalAccess(sources, (session, environment) => reading.read({ session, environment, open: true }))
   const { idOf, targetOf, keepOnly } = sessionIds()
   const projects = openProjectIds(remote, current)
+  /** Die Zeile der Session; am Hauptchat steht, zu welchem Projekt er gehört. */
+  function ownRow(target: RemoteTarget): RemoteRow {
+    const row = rowOf(idOf(target), target, now())
+    const main = target.main && projects.idOf(target.environment.path)
+    return main ? { ...row, main } : row
+  }
   /** Die Zeile einer eben begonnenen Session, damit das Handy sie öffnet, ohne auf die Liste zu warten. */
   function begun(environment: OpenEnvironment, sessionId: SessionId): RemoteRow | undefined {
     const session = sessions.overview.list(environment.path).sessions.find(({ id }) => id === sessionId)
     const target = session && remote.chatOf(environment, true, session)
-    return target && rowOf(idOf(target), target, now())
+    return target && ownRow(target)
   }
   /** Nur dann darf vom Handy etwas ankommen: Die Freigabe läuft, und das Projekt der Session hat ein Fenster. */
   function writable({ open, environment }: RemoteTarget) {
     return open && current() && remote.isOpen(environment.path)
-  }
-  /** Eine Idee ist im Gespräch, bis ihr Draft-PR übergeben ist. */
-  async function rowNow(target: RemoteTarget): Promise<RemoteRow> {
-    const row = rowOf(idOf(target), target, now())
-    const pull = target.open && target.idea && ideaAt(target)?.entry.idea?.pull
-    if (!row.idea || !pull || !(await pulls.isHanded(target.environment.path, pull.number))) return row
-    return { ...row, idea: { ...row.idea, handed: true } }
   }
   async function list() {
     const forgetMissing = keepOnly()
     const found = await remote.collect()
     if (!current()) return []
     forgetMissing(found)
-    const rows = await Promise.all(inOrder([...found.values()]).map(rowNow))
-    return current() ? rows : []
+    return inOrder([...found.values()]).map(ownRow)
   }
   /** Die Session, an die eine Eingabe geht, oder warum es sie dafür nicht gibt. */
   function select(id: string, authorized = () => true) {
@@ -73,8 +72,8 @@ export function directory(
     if (session.kind !== 'native') return terminal(session, environment, valid)
     const find = () => sessions.find(environment.path, session.id)
     const found = find()
-    // Der Chat einer Idee geht auch nach seinem Ende weiter, etwa nach einem Neustart der App.
-    const over = ({ snapshot, entry }: NativeItem) => snapshot.phase === 'ended' && !entry.idea
+    // Der Hauptchat und der Chat einer Idee gehen auch nach ihrem Ende weiter, etwa nach einem Neustart der App.
+    const over = (item: NativeItem) => item.snapshot.phase === 'ended' && !goesOn(item)
     if ('reason' in found || over(found.value)) return { reason: 'gone' } as const
     return nativeAccess(
       sessions,
@@ -135,7 +134,7 @@ export function directory(
     current,
     gate,
     begun,
-    continued: remoteContinuation(sources, remote, targetOf),
+    continued: remoteContinuation(sources, remote, sessions, targetOf),
     inPull: pullSessions.startIn
   })
   async function readNow(id: string): Promise<RemoteView | undefined> {

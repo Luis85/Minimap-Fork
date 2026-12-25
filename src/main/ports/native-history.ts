@@ -29,6 +29,8 @@ export const nativeHistoryEntry = v.strictObject({
   parentLink: v.optional(parentLink),
   /** Eine Idee vom Handy (remote-control/20); ungültig ist der Chat ein gewöhnlicher. */
   idea: v.optional(v.fallback(v.optional(nativeIdea), undefined)),
+  /** Der Hauptchat seines Projekts (remote-control/29); er geht nach seinem Ende mit der nächsten Nachricht weiter. */
+  main: v.optional(v.fallback(v.optional(v.literal(true)), undefined)),
   refusals: v.optional(v.array(v.strictObject({ commandId: identifier, reason: nativeReason }))),
   lastActivity: v.optional(v.number()),
   folder: v.optional(v.pipe(v.string(), v.nonEmpty(), v.maxLength(200))),

@@ -20,6 +20,8 @@ export interface ChatWorktreeParts extends NewSessionDependencies {
 interface Provision {
   worktree: ChatWorktreeRequest['worktree']
   fromMain?: boolean
+  /** Der Branch eines Pull Requests, den er auscheckt; `base` ist dann dessen Commit und steht nicht zur Wahl. */
+  pullRequestBranch?: string
   /** Das Fenster, dem der Start gehört. */
   page: WindowConnection
   signal: AbortSignal
@@ -32,13 +34,15 @@ const invalid = (message: string) => ({ ok: false as const, failure: { kind: 'in
 export async function provisionShown(
   parts: ChatWorktreeParts,
   root: AbsolutePath,
-  { worktree, fromMain, page, signal, permitted }: Provision
+  { worktree, fromMain, pullRequestBranch, page, signal, permitted }: Provision
 ) {
   if (!permitted(worktree.expected.path)) return invalid(messages().failures.common.executionDenied)
   const form = await parts.worktrees.form(root, { ticket: worktree.ticket, feature: worktree.feature, fromMain })
-  if (!form.bases.includes(worktree.base) || !permitted(worktree.expected.path) || signal.aborted) {
+  const based = pullRequestBranch !== undefined || form.bases.includes(worktree.base)
+  if (!based || !permitted(worktree.expected.path) || signal.aborted) {
     const { worktreeFailed, worktreeReasons } = messages().failures.newSession
     return invalid(worktreeFailed(worktreeReasons.unavailable))
   }
-  return provisionChatWorktree(parts, root, worktree, page, signal, permitted)
+  const request = { ...worktree, ...(pullRequestBranch !== undefined && { pullRequestBranch }) }
+  return provisionChatWorktree(parts, root, request, page, signal, permitted)
 }

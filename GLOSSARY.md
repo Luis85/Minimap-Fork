@@ -191,7 +191,7 @@ _Avoid_: Fernzugriff, Remote (allein; das ist in Git die Gegenstelle)
 _English_: Remote Control
 
 **Handyseite** (_English_: phone page):
-Die Webseite, die der Rechner bei laufender *Remote Control* an gekoppelte Geräte ausliefert, mit *Idee im Gespräch*, Sessions, *Backlog* und den Angaben zum Gerät. Sie hat eigene Ansichten, aber die Wörter und Bausteine der App. Im Code `src/renderer/src/phone/`.
+Die Webseite, die der Rechner bei laufender *Remote Control* an gekoppelte Geräte ausliefert, mit *Hauptchat*, Sessions, *Backlog* und den Angaben zum Gerät. Sie hat eigene Ansichten, aber die Wörter und Bausteine der App. Im Code `src/renderer/src/phone/`.
 _Avoid_: App (allein), mobile App, Web-App
 
 **Kopplung** (_English_: pairing):
@@ -263,8 +263,13 @@ Der Anfang eines Vorhabens auf Ebene des Produkts (warum, für wen), vor jedem F
 _Avoid_: Vorhaben, Wunsch, Epic (für eine Idee)
 _English_: Idea
 
+**Hauptchat** (Handyseite, dort „Chat“):
+Der eine dauerhafte native Chat eines Projekts im Arbeitsordner, mit dem die *Handyseite* beginnt. Er geht nach seinem Ende weiter; aus ihm zweigen Sessions und *Ideen im Gespräch* ab. Am Rechner heißt er „Minimap“.
+_Avoid_: Startchat, Dauerchat; nicht der *Minimap-Agent*
+_English_: Main chat
+
 **Idee im Gespräch** (Handyseite, dort nur „Idee“):
-Ein nativer Chat, der vom Handy mit einer Idee oder einem gewünschten Ergebnis begann und sie im eigenen Worktree zu Plan und Tickets unter `.scratch/<bereich>/` klärt. Sie steht unter *Im Gespräch*, bis ihr Draft-PR übergeben ist. Eine Datei `.scratch/ideen/NN-slug.md` entsteht dabei nicht.
+Ein nativer Chat, der vom Handy mit einer Idee oder einem gewünschten Ergebnis begann und sie im eigenen Worktree zu Plan und Tickets unter `.scratch/<bereich>/` klärt. Sie steht bei den Sessions. Eine Datei `.scratch/ideen/NN-slug.md` entsteht dabei nicht.
 _Avoid_: Idee (allein, in Doku und Tickets), Grilling
 _English_: Idea in conversation
 

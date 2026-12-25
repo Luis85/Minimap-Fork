@@ -5,7 +5,8 @@
  */
 import type { AbsolutePath } from '../../shared/brands'
 import type { RemoteStart, RemoteStartRefusal } from '../../shared/remote'
-import { sessionHandover } from '../sessions'
+import { sessionHandover, type NativeSessions } from '../sessions'
+import { chatHistory } from '../../shared/remote/chat-history'
 import { steadyHistory } from './history'
 import type { RemoteSources } from './sources'
 import type { remoteSessions, RemoteTarget } from './visible-sessions'
@@ -15,6 +16,7 @@ type ContinuationSource = NonNullable<RemoteStart['source']>
 export function remoteContinuation(
   { list, promptText }: Pick<RemoteSources, 'list' | 'promptText'>,
   remote: Pick<ReturnType<typeof remoteSessions>, 'isOpen' | 'latest'>,
+  sessions: Pick<NativeSessions, 'find'>,
   /** Die Session, die der Rechner diesem Handy unter der Kennung gezeigt hat. */
   targetOf: (id: string) => RemoteTarget | undefined
 ) {
@@ -26,8 +28,9 @@ export function remoteContinuation(
     if (!target) return { reason: 'no-history' }
     const { path } = target.environment
     if (!remote.isOpen(path)) return { reason: 'closed' }
-    // In einen Chat schreibt das Handy selbst; und ein Verlauf wechselt nie das Projekt.
-    if (target.session.kind === 'native' || path !== root) return { reason: 'changed' }
+    // In einen Chat schreibt das Handy selbst, nur aus dem Hauptchat zweigt anderes ab. Ein Verlauf wechselt nie das Projekt.
+    if (path !== root || (target.session.kind === 'native' && !target.main)) return { reason: 'changed' }
+    if (target.main) return 'value' in sessions.find(root, target.session.id) ? undefined : { reason: 'no-history' }
     const latest = await remote.latest({ ...target, open: true }).catch(() => undefined)
     return latest ? undefined : { reason: 'no-history' }
   }
@@ -43,7 +46,12 @@ export function remoteContinuation(
     if (refused || !target) return refused ?? { reason: 'no-history' }
     const deps = {
       cwdInEnvironment: list.cwdInEnvironment,
-      historyOf: steadyHistory(list.sessionHistory),
+      historyOf: target.main
+        ? async () => {
+            const chat = sessions.find(root, target.session.id)
+            return { value: 'value' in chat ? chatHistory(chat.value, promptText) : [] }
+          }
+        : steadyHistory(list.sessionHistory),
       promptText
     }
     const text = await sessionHandover(deps, root, { sessionId: target.session.id, prompt, parts })

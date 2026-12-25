@@ -5,9 +5,10 @@
  */
 import { createHash } from 'node:crypto'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
-import { composeIdea } from '../../shared/prompts/idea'
-import type { RemoteOffer, RemoteRow, RemoteStart, RemoteStarted } from '../../shared/remote'
+import { composeIdea, composeMain } from '../../shared/prompts/idea'
+import type { RemoteOffer, RemoteRow, RemoteStart, RemoteStarted, RemoteStartRefusal } from '../../shared/remote'
 import { ideaArea, type NativeIdea } from '../../shared/sessions/native-idea'
+import { sameFolder } from '../../shared/path-containment'
 import { shortMemory } from '../../shared/util/short-memory'
 import type { RemoteStarts } from '../ports/remote-control'
 import type { OpenEnvironment } from '../ports/window-registry'
@@ -15,6 +16,7 @@ import type { NativeSessions } from '../sessions'
 import type { ContextGate } from '../work-contexts'
 import type { remoteContinuation } from './continuation'
 import type { RemoteSources } from './sources'
+import { mainChatOf } from './main-chat'
 import { remoteProviders } from './offer'
 import type { openProjectIds } from './phone-ids'
 import type { PullStart } from './pull-sessions'
@@ -44,6 +46,7 @@ const markOf = (idea: string): string => createHash('sha256').update(idea).diges
 
 function placeOf(folder: RemoteStart['folder'], idea: NativeIdea | undefined) {
   if (idea) return { kind: 'new-worktree', idea } as const
+  if (folder === 'chat') return { kind: 'main', chat: true } as const
   return { kind: folder === 'worktree' ? 'new-worktree' : 'main' } as const
 }
 
@@ -63,15 +66,25 @@ export function remoteStarts(parts: StartsParts): RemoteStarts {
   const reading = shortMemory<RemoteOffer>(() => FRESH_MS, sources.clock.now)
 
   async function read(root: AbsolutePath): Promise<RemoteOffer> {
-    const [worktree, offered] = await Promise.all([worktrees.available(root).catch(() => false), providers.list(root)])
-    return { worktree, providers: offered }
+    const [worktree, offered, folders] = await Promise.all([
+      worktrees.available(root).catch(() => false),
+      providers.list(root),
+      sessions.folders(root).catch(() => undefined)
+    ])
+    const listed = folders && 'value' in folders ? folders.value : []
+    const shared = listed.some(({ path, busy }) => busy && sameFolder(path, root, sources.pathPlatform))
+    return { worktree, ...(shared && { shared: true as const }), providers: offered }
   }
   const messageOf =
-    (root: AbsolutePath, { prompt, source }: RemoteStart, idea: NativeIdea | undefined, answers?: PullStart) =>
-    async () => {
+    (root: AbsolutePath, { prompt, source, folder }: RemoteStart, idea: NativeIdea | undefined, answers?: PullStart) =>
+    async (): Promise<{ value: string } | RemoteStartRefusal> => {
       if (answers) return answers.message(prompt)
-      if (idea) return { value: composeIdea(prompt, idea.area, sources.promptText) }
-      return source ? continued(source, root, prompt) : { value: prompt }
+      // Hier statt vor dem Start: Wer denselben Aufruf wiederholt, bekommt den Chat, den er begann.
+      if (folder === 'chat')
+        return mainChatOf(sessions, root) ? { reason: 'changed' } : { value: composeMain(prompt, sources.promptText) }
+      const first = source ? await continued(source, root, prompt) : { value: prompt }
+      if (!idea || 'reason' in first) return first
+      return { value: composeIdea(first.value, idea.area, sources.promptText) }
     }
 
   async function start(input: RemoteStart, authorized: () => boolean): Promise<RemoteStarted> {
@@ -84,7 +97,7 @@ export function remoteStarts(parts: StartsParts): RemoteStarts {
     const idea = folder === 'idea' ? { area: ideaArea(input.prompt, markOf(input.prompt)) } : undefined
     // Der Agent einer Idee schreibt Plan und Tickets, der einer Antwort das Ticket; nur lesend entstünde nichts.
     if ((idea || answers) && profile === 'read-only') return { reason: 'changed' }
-    const place = pull ? ({ kind: 'existing', find: pull.find } as const) : placeOf(folder, idea)
+    const place = pull ? ({ kind: 'existing', find: pull.find, alone: !!answers } as const) : placeOf(folder, idea)
     const prompt = messageOf(root, input, idea, answers)
     const order = { request, root, provider, model, effort, profile, place, prompt, link: pull?.link }
     const release = pull?.hold()

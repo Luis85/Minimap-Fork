@@ -9,7 +9,7 @@ import { click, open, openTab, pairedPage, settle } from './phone-page'
 const PULL = '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b20'
 const PROJECT = '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b21'
 const OTHER = '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b22'
-const action = 'Session zu diesem PR'
+const action = 'Session starten'
 const offer: RemoteOffer = {
   worktree: true,
   providers: [
@@ -68,7 +68,7 @@ async function openPull(part: Partial<RemotePullSessions> = {}): Promise<VueWrap
   return page
 }
 const field = (page: VueWrapper, name: string) => page.get<HTMLSelectElement>(`select[aria-label="${name}"]`)
-const dock = (page: VueWrapper) => page.find(`textarea[aria-label="${action}"]`)
+const starter = (page: VueWrapper) => page.findAll('button').find((item) => item.text() === action)
 const view = (page: VueWrapper) => page.get('.view')
 async function back(page: VueWrapper): Promise<void> {
   await view(page).get('.back').trigger('click')
@@ -143,20 +143,22 @@ describe('Neue Session', () => {
   it('fehlt ohne das Recht', async () => {
     computer.state.start = false
     const page = await openPull()
-    expect(dock(page).exists()).toBe(false)
+    expect(starter(page)).toBeUndefined()
     expect(page.text()).not.toContain('Kein Worktree')
   })
 
   it('fehlt ohne Worktree, und das steht da', async () => {
     const page = await openPull({ sessions: [], worktree: false, startIn: undefined })
     expect(page.get('.state').text()).toContain('Kein Worktree')
-    expect(dock(page).exists()).toBe(false)
+    expect(starter(page)).toBeUndefined()
   })
 
   it('nennt nur die Kennung, bleibt im Projekt und öffnet danach den Chat; Zurück führt zum Pull Request', async () => {
     computer.starts.push('pending', { row })
     computer.views.set('neu', { sequence: 1, status: 'running', writable: false })
     const page = await openPull()
+    expect(page.find('textarea').exists()).toBe(false)
+    await click(page, action)
     expect(field(page, 'Projekt').element.value).toBe(PROJECT)
     expect(field(page, 'Arbeitsordner').text()).toBe('Worktree des Pull Requests')
     for (const name of ['Projekt', 'Arbeitsordner']) expect(field(page, name).attributes('disabled')).toBeDefined()
@@ -186,13 +188,14 @@ describe('Neue Session', () => {
   ] as const)('behält nach „%s“ Auftrag und Auswahl und nennt den Grund', async (reason, text) => {
     computer.starts.push({ reason })
     const page = await openPull()
+    await click(page, action)
     await field(page, 'Berechtigungen').setValue('read-only')
     await submit(page)
     expect(page.get('[role="alert"]').text()).toBe(text)
     expect(page.get('textarea').element.value).toBe('Bau den Export')
     expect(field(page, 'Berechtigungen').element.value).toBe('read-only')
     await back(page)
-    await open(page)
+    await click(page, action)
     expect(page.get('textarea').element.value).toBe('Bau den Export')
   })
 
@@ -200,9 +203,23 @@ describe('Neue Session', () => {
     computer.starts.push({ row, unlinked: true })
     computer.views.set('neu', { sequence: 1, status: 'running', writable: false })
     const page = await openPull()
+    await click(page, action)
     await submit(page)
     expect(view(page).get('h1').text()).toBe('Bau den Export')
     expect(page.get('.notice').text()).toBe('Session gestartet, aber nicht mit dem Pull Request verknüpft.')
     expect(orders()).toHaveLength(1)
+  })
+
+  it('heißt „Zur Session“, sobald es einen Chat dazu gibt, und öffnet ihn', async () => {
+    const page = await openPull({ sessions: ['a', 'b'] })
+    expect(starter(page)).toBeUndefined()
+    await click(page, 'Zur Session')
+    expect(view(page).get('h1').text()).toBe('Etwas anderes')
+  })
+
+  it('steht nur in der Übersicht; die übrigen Reiter gehören dem Lesen', async () => {
+    const page = await openPull()
+    await click(page, 'Diskussion')
+    expect(starter(page)).toBeUndefined()
   })
 })

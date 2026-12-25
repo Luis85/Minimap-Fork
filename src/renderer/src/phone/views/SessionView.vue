@@ -5,8 +5,7 @@
  */
 import { computed, nextTick, ref, watch } from 'vue'
 import type { RemotePull } from '../../../../shared/remote/pulls'
-import { MESSAGE_LIMIT, type RemoteRow } from '../../../../shared/remote'
-import { shortened } from '../../../../shared/util/cut-text'
+import { MESSAGE_LIMIT, type RemoteProject, type RemoteRow } from '../../../../shared/remote'
 import { questionParts } from '../../../../shared/sessions/native-question'
 import AppIcon from '../../components/ui/AppIcon.vue'
 import NativeProviderMark from '../../components/sessions/NativeProviderMark.vue'
@@ -17,7 +16,9 @@ import { useRemoteText } from '../composables/use-remote-text'
 import { useChatScroll } from '../composables/use-chat-scroll'
 import { useIdeaDraft } from '../composables/use-idea-draft'
 import { useSession } from '../composables/use-session'
+import { useSpokenAnswer } from '../composables/use-spoken-answer'
 import ComposeDock from '../docks/ComposeDock.vue'
+import ComposerChoice from '../docks/ComposerChoice.vue'
 import DecisionDock from '../docks/DecisionDock.vue'
 import HandoverBar from '../docks/HandoverBar.vue'
 import PublishBar from '../docks/PublishBar.vue'
@@ -32,11 +33,10 @@ import RequestCard from './RequestCard.vue'
 import TerminalScreen from './TerminalScreen.vue'
 import ViewHeader from './ViewHeader.vue'
 
-/** So viel von einer Antwort liest der Bildschirmleser von selbst vor. */
-const ANNOUNCED_CHARS = 400
-
 const props = defineProps<{
   session: RemoteRow
+  /** Der Hauptchat: sein Projekt und die, zu denen man wechselt. */
+  home?: { project: string; projects: RemoteProject[] } | undefined
   /** Ein Text kam an. Als Funktion statt als Ereignis: Es gilt auch, wenn diese Ansicht dann schon zu ist. */
   delivered: (id: string, text: string) => void
 }>()
@@ -45,13 +45,14 @@ const emit = defineEmits<{
   gone: []
   device: []
   continue: [from: Continuation]
+  project: [id: string]
   pull: [number: number, known: RemotePull | undefined]
 }>()
 /** Der nicht abgeschickte Text; er überlebt den Wechsel zur Liste. */
 const draft = defineModel<string>('draft', { required: true })
 const t = useRemoteText()
 const messages = useMessages()
-const { online } = useConnection()
+const { online, device } = useConnection()
 const atEnd = ref(true)
 const {
   view,
@@ -126,13 +127,7 @@ const below = computed(() => {
   return unseen.value ? t.value.newBelow : messages.value.files.reading.toEnd
 })
 watch(requestKey, () => (choice.value = ''))
-/** Die fertige Antwort, einmal vorgelesen; während sie wächst, stünde sonst jedes Wort einzeln an. */
-const finished = ref('')
-watch(status, (now, before) => {
-  const last = history.value?.entries.at(-1)
-  const ends = before === 'running' && now !== 'running' && last?.kind === 'message' && last.role === 'assistant'
-  finished.value = ends ? shortened(last.text, ANNOUNCED_CHARS) : ''
-})
+const finished = useSpokenAnswer(status, history)
 watch(showsDraft, async (shown) => {
   if (shown) return
   await nextTick()
@@ -156,14 +151,34 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
 
 <template>
   <article>
-    <ViewHeader :title="session.title" @back="$emit('back')">
+    <ViewHeader :title="session.title" :root="!!home" @back="$emit('back')">
       <span class="status-label" :class="statusClass(status)" role="status"
         ><span class="status-dot" /><span class="status-word">{{ word }}</span
         ><span v-if="question" class="visually-hidden">: {{ question }}</span></span
       >
-      <span class="project"><NativeProviderMark :provider="session.provider" />{{ session.project }}</span>
-      <template v-if="number" #end>
+      <ComposerChoice
+        v-if="home && home.projects.length > 1"
+        :label="t.project"
+        :value="home.project"
+        :shown="session.project"
+        @pick="$emit('project', $event)"
+      >
+        <template #icon><NativeProviderMark :provider="session.provider" /></template>
+        <option v-for="item in home.projects" :key="item.id" :value="item.id">{{ item.name }}</option>
+      </ComposerChoice>
+      <span v-else class="project"><NativeProviderMark :provider="session.provider" />{{ session.project }}</span>
+      <template v-if="number || (home && device.start)" #end>
         <button
+          v-if="home"
+          type="button"
+          class="button quiet"
+          :disabled="!online || !view?.history?.entries.length"
+          @click="$emit('continue', { projectId: home.project })"
+        >
+          {{ t.branchOff }}
+        </button>
+        <button
+          v-else-if="number"
           type="button"
           class="button quiet pull"
           :aria-label="`${t.pulls.one} #${number}`"

@@ -1,10 +1,11 @@
 <script setup lang="ts">
 /**
- * Ein neuer Chat, noch leer: frei oder als Fortsetzung einer Session, die man nur liest. Mit der
- * ersten Nachricht beginnt die Session. Was zur Wahl steht, nennt der Rechner; er prüft es beim Start erneut.
+ * Ein neuer Chat, noch leer: der Hauptchat eines Projekts, eine freie Session, eine zu einem Pull Request oder eine, die
+ * eine andere fortsetzt. Mit der ersten Nachricht beginnt sie. Was zur Wahl steht, nennt der Rechner; er prüft es beim Start erneut.
  */
 import { computed, ref } from 'vue'
-import type { RemoteRow, RemoteStart } from '../../../../shared/remote'
+import type { RemoteProject, RemoteRow, RemoteStart } from '../../../../shared/remote'
+import type { RemotePull } from '../../../../shared/remote/pulls'
 import type { HandoverParts } from '../../../../shared/sessions/session-handover'
 import { useMessages } from '../../composables/use-i18n'
 import type { StartProblem } from '../api/starts'
@@ -14,7 +15,7 @@ import { useRemoteText } from '../composables/use-remote-text'
 import { useStartChoice } from '../composables/use-start-choice'
 import StartDock from '../docks/StartDock.vue'
 import type { Continuation } from '../route'
-import { startingWith, startProblemText } from '../start-choice'
+import { draftingWith, startingWith, startProblemText } from '../start-choice'
 import ChatMessage from './ChatMessage.vue'
 import HandoverFields from './HandoverFields.vue'
 import OfferState from './OfferState.vue'
@@ -27,34 +28,64 @@ const props = defineProps<{
   problem: StartProblem | undefined
   /** Die Session, die der neue Chat fortsetzt. */
   source?: (RemoteRow & Continuation) | undefined
+  /** Der Pull Request, zu dem sie gehört. */
+  pull?: (RemotePull & Continuation) | undefined
+  /** Der Hauptchat: sein Projekt und die zur Wahl. */
+  home?: { project: string; projects: RemoteProject[] } | undefined
 }>()
-const emit = defineEmits<{ start: [order: Omit<RemoteStart, 'request'>]; back: []; device: [] }>()
+const emit = defineEmits<{
+  start: [order: Omit<RemoteStart, 'request'>]
+  back: []
+  device: []
+  project: [id: string]
+}>()
 const prompt = defineModel<string>({ required: true })
 const t = useRemoteText()
 const messages = useMessages()
 const { online } = useConnection()
-const { allowed, projects, project, closed, offer, failed, hint, load, choose } = useOffer(props.source?.projectId)
+const { allowed, projects, project, closed, offer, failed, hint, load, choose } = useOffer(
+  props.source?.projectId ?? props.pull?.projectId ?? props.home?.project
+)
 
 const { choice, pick } = useStartChoice(offer, startingWith(props.source), !!props.source)
 const parts = ref<HandoverParts>({ ask: true, latest: true, files: false })
-const title = computed(() => (props.source ? messages.value.nativeContinuation.title : t.value.newSession))
+const title = computed(() => {
+  if (props.pull) return props.pull.title
+  // Aus dem Hauptchat zweigt etwas Neues ab; er selbst geht weiter.
+  return props.source && props.source.main === undefined ? messages.value.nativeContinuation.title : t.value.newSession
+})
+const drafting = computed(() => offer.value && draftingWith(offer.value, props.source?.provider))
+const shown = computed(() => (choice.value?.folder === 'idea' ? drafting.value : offer.value))
 /** Die Projekte zur Wahl; ist das der fortgesetzten Session geschlossen, keines. */
-const choices = computed(() => (closed.value ? [] : (projects.value ?? [])))
+const choices = computed(() => {
+  if (closed.value) return []
+  return props.home?.projects ?? projects.value ?? []
+})
+/** Der Ordner steht beim Hauptchat und in einem Pull Request fest. */
+const folder = computed(() => (props.home || props.pull ? undefined : choice.value?.folder))
 const ready = computed(() => online.value && !props.starting && !!choice.value && !!prompt.value.trim())
 
 function submit(): void {
   if (!ready.value || !choice.value) return
   const source = props.source && { source: { session: props.source.id, parts: parts.value } }
-  emit('start', { ...choice.value, project: project.value, prompt: prompt.value.trim(), ...source })
+  const place = props.pull ? { pull: props.pull.id } : props.home ? ('chat' as const) : choice.value.folder
+  emit('start', { ...choice.value, folder: place, project: project.value, prompt: prompt.value.trim(), ...source })
 }
 </script>
 
 <template>
   <article>
-    <ViewHeader :title="title" @back="$emit('back')" />
-    <div class="scroll">
+    <ViewHeader v-if="!home" :title="title" @back="$emit('back')" />
+    <div class="scroll" :class="{ chat: home }">
+      <h1 v-if="home && !starting" class="welcome" tabindex="-1">{{ t.welcome }}</h1>
       <template v-if="allowed">
-        <HandoverFields v-if="source" v-model="parts" :title="source.title" :disabled="starting" />
+        <HandoverFields
+          v-if="source"
+          v-model="parts"
+          :title="source.title"
+          :spoken="source.main !== undefined"
+          :disabled="starting"
+        />
         <OfferState :hint="hint" :offer="offer" :chosen="!!choice" :failed="failed" @retry="load" />
         <template v-if="starting">
           <ChatMessage :text="prompt.trim()" />
@@ -68,7 +99,7 @@ function submit(): void {
       :allowed="allowed"
       :ready="ready"
       :starting="starting"
-      :focused="!source"
+      :focused="!source && !home"
       @device="$emit('device')"
       @send="submit"
     >
@@ -76,20 +107,33 @@ function submit(): void {
         <StartPlace
           :projects="choices"
           :project="project"
-          :fixed="!!source"
-          :in-pull="false"
+          :fixed="!!source || !!pull"
+          :in-pull="!!pull"
           :worktree="!!offer?.worktree"
-          :folder="choice?.folder"
-          @choose="choose"
+          :drafts="!!drafting"
+          :shared="!!offer?.shared"
+          :folder="folder"
+          @choose="home ? $emit('project', $event) : choose($event)"
           @pick="pick"
         />
       </template>
-      <template v-if="offer" #options><StartOptions :offer="offer" :choice="choice" @pick="pick" /></template>
+      <template v-if="shown" #options><StartOptions :offer="shown" :choice="choice" @pick="pick" /></template>
     </StartDock>
   </article>
 </template>
 
 <style scoped>
+.scroll.chat {
+  display: flex;
+  flex-direction: column;
+}
+
+.welcome {
+  margin: auto 0;
+  font-size: var(--text-page);
+  text-align: center;
+}
+
 .state {
   margin: 12px 0 0;
   color: var(--muted);

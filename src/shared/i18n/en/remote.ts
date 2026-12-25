@@ -129,7 +129,7 @@ export const remote = {
   checkThere: 'Check the session on the PC',
   noRight: 'Device not enabled',
   toDevice: 'View permissions',
-  tabs: { idea: 'Idea', sessions: 'Sessions', pulls: 'Backlog', device: 'Device' },
+  tabs: { chat: 'Chat', sessions: 'Sessions', pulls: 'Backlog', device: 'Device' },
   connection: 'Connection',
   computer: 'Computer',
   isConnected: 'Connected',
@@ -143,14 +143,12 @@ export const remote = {
     control: 'Approvals and terminal input',
     start: 'Start sessions'
   },
+  /** Der Hauptchat (remote-control/29). */
+  welcome: 'What’s next?',
+  branchOff: 'Branch off',
   interruptRun: 'Interrupt',
   /** Aus einer Idee wird ein Draft-PR (remote-control/20). */
   idea: {
-    heading: 'What should come out of it?',
-    placeholder: 'Idea or desired outcome',
-    begin: 'Discuss',
-    talking: 'In discussion',
-    another: 'New idea',
     noWriting: 'No provider may write here',
     /** Gespräch und Entwurf (remote-control/21). */
     view: 'View',
@@ -194,7 +192,14 @@ export const remote = {
   newSession: 'New session',
   prompt: sessionStart.prompt,
   folder: 'Working folder',
-  folders: { main: sessionStart.mainFolder, worktree: 'New worktree', pull: 'Pull request worktree' },
+  folders: {
+    main: sessionStart.mainFolder,
+    worktree: 'New worktree',
+    pull: 'Pull request worktree',
+    idea: 'Idea with draft PR'
+  },
+  /** Im Arbeitsordner arbeitet schon jemand. */
+  sharedFolder: (folder: string): string => `${folder} · shared`,
   provider: 'Provider',
   providerState: { 'signed-out': 'not signed in', unavailable: 'unavailable' },
   noProvider: 'No provider enabled',
@@ -257,7 +262,8 @@ export const remote = {
     built: ({ built, total }: { built: number; total: number }): string => `${built} of ${total} tickets built`,
     one: 'Pull request',
     sessions: 'Running sessions',
-    start: 'Session for this PR',
+    enter: 'Go to session',
+    start: 'Start session',
     noWorktree: 'No worktree',
     unlinked: 'Session started but not linked to the pull request.',
     readRight: 'Read sessions and pull requests',

@@ -12,18 +12,23 @@ const props = defineProps<{
   projects: RemoteProject[]
   project: string
   /** Projekt der Session oder des Pull Requests, von dem der Chat ausgeht. */
-  fixed: boolean
+  fixed?: boolean
   /** Im Worktree eines Pull Requests: Der Ordner steht fest. */
-  inPull: boolean
-  /** Ob sich hier ein neuer Worktree anlegen lässt. */
-  worktree: boolean
+  inPull?: boolean
+  /** Ob sich hier ein neuer Worktree anlegen lässt, und einer für eine Idee. */
+  worktree?: boolean
+  drafts?: boolean
+  /** Im Arbeitsordner arbeitet schon jemand. */
+  shared?: boolean
   folder: StartChoice['folder'] | undefined
 }>()
 const emit = defineEmits<{ choose: [project: string]; pick: [part: Pick<StartChoice, 'folder'>] }>()
 const t = useRemoteText()
 const projectName = computed(() => props.projects.find(({ id }) => id === props.project)?.name ?? '')
 const place = computed(() => (props.inPull ? 'pull' : props.folder))
-const pickFolder = (value: string): void => emit('pick', { folder: value === 'worktree' ? 'worktree' : 'main' })
+const mainWord = computed(() => (props.shared ? t.value.sharedFolder(t.value.folders.main) : t.value.folders.main))
+const pickFolder = (value: string): void =>
+  emit('pick', { folder: value === 'worktree' || value === 'idea' ? value : 'main' })
 </script>
 
 <template>
@@ -42,15 +47,16 @@ const pickFolder = (value: string): void => emit('pick', { folder: value === 'wo
     v-if="place"
     :label="t.folder"
     :value="place"
-    :shown="t.folders[place]"
+    :shown="place === 'main' ? mainWord : t.folders[place]"
     :disabled="inPull"
     @pick="pickFolder"
   >
     <template #icon><GitBranch aria-hidden="true" /></template>
     <option v-if="inPull" value="pull">{{ t.folders.pull }}</option>
     <template v-else>
-      <option value="main">{{ t.folders.main }}</option>
+      <option value="main">{{ mainWord }}</option>
       <option v-if="worktree" value="worktree">{{ t.folders.worktree }}</option>
+      <option v-if="drafts" value="idea">{{ t.folders.idea }}</option>
     </template>
   </ComposerChoice>
 </template>

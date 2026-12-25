@@ -28,15 +28,27 @@ export type PullHandover = ImplOf<'pull-request-handover', 'main'>
 /** `setup`: Die Befehle der Vorbereitung brauchen eine Zustimmung. `branch`: der Worktree, der dabei entstand und bleibt. */
 export type NewChatWorktree = { path: string; branch: string } | { reason: 'setup' | 'worktree'; branch?: string }
 
+/** Der Branch eines Pull Requests auf GitHub und sein Commit. */
+export interface PullBranch {
+  branch: string
+  head: string
+}
+
 /**
  * Neue Worktrees für Starts ohne Dialog; gebunden an ein Fenster des Projekts, das der Aufrufer nennt. Der einer Idee
- * (`idea`) heißt nach ihrem Bereich und beginnt beim Hauptbranch.
+ * (`idea`) heißt nach ihrem Bereich und beginnt beim Hauptbranch, der eines Pull Requests (`pull`) checkt dessen Branch aus.
  */
 export interface ChatWorktrees {
   available(root: AbsolutePath): Promise<boolean>
   create(
     root: AbsolutePath,
-    start: { providerId: string; page: WindowConnection; current: () => boolean; idea?: NativeIdea | undefined }
+    start: {
+      providerId: string
+      page: WindowConnection
+      current: () => boolean
+      idea?: NativeIdea | undefined
+      pull?: PullBranch
+    }
   ): Promise<NewChatWorktree>
 }
 
@@ -76,8 +88,8 @@ export interface RemoteSources {
   files: Pick<EnvironmentFiles, 'list' | 'readText'>
   /** Legt aus einer Idee den Draft-PR an (remote-control/22); fehlt es, geht das hier nicht. */
   publish?: IdeaPublish | undefined
-  /** Gleicht den Worktree eines Pull Requests mit seinem Branch auf GitHub ab, bevor und nachdem jemand den Autopiloten berät (25). */
-  branches?: Pick<HandedPulls, 'advance' | 'pushed'> | undefined
+  /** Gleicht den Worktree eines Pull Requests mit seinem Branch auf GitHub ab, bevor und nachdem jemand den Autopiloten berät (25), und holt den Branch für einen neuen (29). */
+  branches?: Pick<HandedPulls, 'advance' | 'fetch' | 'pushed'> | undefined
   log: Pick<Logger, 'error'>
   list: Pick<
     Sessions,

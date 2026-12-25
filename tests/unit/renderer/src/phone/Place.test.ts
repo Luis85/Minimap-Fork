@@ -83,7 +83,7 @@ it('vergisst alles, sobald der Zugang nicht mehr gilt, und liest nichts Fremdes'
   locked.unmount()
   sessionStorage.setItem('minimap-place', '{"routes":[{"tab":"fremd"}]}')
   localStorage.setItem('minimap-profil', 'zugang')
-  expect((await openPage()).find('.view').exists()).toBe(false)
+  expect((await openPage()).find('nav.tabs [aria-current]').text()).toBe('Chat')
 })
 
 const view = {
@@ -118,8 +118,9 @@ it('steht nach dem Neuladen im Entwurf und kommt aus dem Pull Request der Idee d
   computer.pullViews.set('p', { row, view })
   const page = await pairedPage()
   await openTab(page, 'Backlog')
-  await openTab(page, 'Idee')
-  await open(page)
+  await openTab(page, 'Sessions')
+  await page.findAll('.row-button').at(-1)!.trigger('click')
+  await settle()
   await click(page, 'Entwurf')
   page.unmount()
   const again = await openPage()

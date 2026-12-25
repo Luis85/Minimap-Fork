@@ -40,6 +40,18 @@ describe('Neuer Worktree für einen Start vom Handy (remote-control/10)', () => 
     releaseNewSessionsOf(sender)
   })
 
+  it('checkt den Branch eines Pull Requests an seinem Commit aus', async () => {
+    const { trees, start, create, expected, sender } = prepared()
+    const pull = { branch: 'csv', head: 'c0ffee' }
+    expect(await trees.create(folder, { ...start, pull })).toEqual({ path: expected.path, branch: 'csv' })
+    expect(create).toHaveBeenCalledWith(
+      folder,
+      expect.objectContaining({ base: 'c0ffee', pullRequestBranch: 'csv' }),
+      expect.anything()
+    )
+    releaseNewSessionsOf(sender)
+  })
+
   it('stimmt Einrichtungsbefehlen nie zu und nennt den Branch, der bleibt', async () => {
     const { trees, start, expected, worktrees, sender } = prepared()
     const prepare = vi.mocked(worktrees.prepare)

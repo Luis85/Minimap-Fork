@@ -230,14 +230,13 @@ describe('Übergabe an den Autopiloten', () => {
     expect(renewed).not.toHaveBeenCalled()
   })
 
-  it('kennt übergebene an ihrer Nummer', async () => {
+  it('nennt, woran der Autopilot arbeitet', async () => {
     const { pulls, list, clock } = await ready()
     const root = absolutePath('/shop')
-    expect(await pulls.isHanded(root, 12)).toBe(false)
+    expect(await pulls.handedIn(root)).toEqual([])
     clock.advance(6_000)
     const items = [glance('x', { number: 12, handover: 'running' }), glance('y', { number: 13 })]
     list.mockResolvedValue({ value: { project: 'shop', items, syncedAt: 1 } })
-    expect([await pulls.isHanded(root, 12), await pulls.isHanded(root, 13)]).toEqual([true, false])
     expect(await pulls.handedIn(root)).toEqual(['x'])
   })
 })

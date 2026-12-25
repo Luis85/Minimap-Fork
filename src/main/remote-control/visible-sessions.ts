@@ -12,6 +12,7 @@ import type { Session } from '../../shared/session'
 import { startOf } from '../../shared/util/cut-text'
 import type { OpenEnvironment } from '../ports/window-registry'
 import type { NativeSessions } from '../sessions'
+import { mainChatOf } from './main-chat'
 import { ideaDraft } from './idea-draft'
 import type { RemoteSources } from './sources'
 
@@ -25,6 +26,8 @@ export interface RemoteTarget {
   session: Session
   /** Eine Idee (remote-control/20); sie bleibt auch stehen, wenn ihr Chat gerade nicht läuft. */
   idea?: RemoteRow['idea']
+  /** Der Hauptchat des Projekts. */
+  main?: true
 }
 
 export function remoteSessions(sessions: NativeSessions, sources: RemoteSources) {
@@ -43,17 +46,21 @@ export function remoteSessions(sessions: NativeSessions, sources: RemoteSources)
     return { path, name: known?.name ?? (basename(path) || path) }
   }
 
-  /** Ein nativer Chat, bei einer Idee mit ihrer offenen Frage. Ruht deren Chat, geht er mit der nächsten Nachricht weiter. */
+  /** Ein nativer Chat, bei einer Idee mit ihrer offenen Frage. Idee und Hauptchat gehen auch aus der Ruhe mit der nächsten Nachricht weiter. */
   function chatOf(environment: OpenEnvironment, open: boolean, session: Session): RemoteTarget {
     const found = sessions.find(environment.path, session.id)
-    if ('reason' in found || !found.value.entry.idea) return { environment, open, session }
-    const { snapshot } = found.value
+    if ('reason' in found) return { environment, open, session }
+    const { snapshot, entry } = found.value
+    const main = open && mainChatOf(sessions, environment.path) === session.id
+    if (!entry.idea && !main) return { environment, open, session }
     const asked = snapshot.phase === 'active' ? snapshot.pending.find(({ kind }) => kind === 'question') : undefined
     const resting = !session.status || session.status === 'ended'
+    const shown: Session = resting ? { ...session, status: 'free', location: 'app' } : session
+    if (main) return { environment, open, session: shown, main }
     return {
       environment,
       open,
-      session: resting ? { ...session, status: 'free', location: 'app' } : session,
+      session: shown,
       idea: asked ? { question: startOf(asked.subject.split('\n', 1)[0]!, QUESTION_CHARS) } : {}
     }
   }

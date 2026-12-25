@@ -1,0 +1,101 @@
+/** Der Hauptchat eines Projekts vom Handy (remote-control/29): einer je Projekt, geht weiter, anderes zweigt aus ihm ab. */
+import { expect, it, vi } from 'vitest'
+import { composeMain, ideaTask } from '@src/shared/prompts/idea'
+import { catalogueTexts } from '@src/shared/prompts/text-of'
+import type { RemoteStart } from '@src/shared/remote'
+import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
+import { root, shared, startable } from './computer'
+
+async function share() {
+  const provider = fakeNativeProvider('wait')
+  provider.capabilities = async () => ({ value: startable })
+  const start = vi.spyOn(provider, 'start')
+  const parts = await shared({ provider })
+  const { starts } = parts.chat
+  const project = starts.projects()[0]!.id
+  const order: RemoteStart = {
+    request: crypto.randomUUID(),
+    project,
+    provider: 'fake',
+    model: 'm',
+    effort: null,
+    profile: 'ask-first',
+    folder: 'chat',
+    prompt: 'Was ist offen?'
+  }
+  const begin = async (part: Partial<RemoteStart> = {}) => {
+    const started = await starts.start({ ...order, request: crypto.randomUUID(), ...part }, () => true)
+    if ('reason' in started) throw new Error(started.reason)
+    return started.row
+  }
+  const sessionId = () => {
+    const list = parts.sessions.list(root)
+    return 'value' in list ? list.value[0]!.sessionId : undefined!
+  }
+  /** Der Agent antwortet, und der Lauf endet. */
+  const answered = (text: string) => {
+    const { runId } = start.mock.calls.at(-1)![0]
+    provider.report(sessionId(), { kind: 'text-delta', runId, text })
+    provider.report(sessionId(), { kind: 'completed', runId })
+  }
+  return { ...parts, provider, start, starts, project, order, begin, answered, sessionId }
+}
+
+it('beginnt im Arbeitsordner, heißt nach dem Agenten und zeigt nur die Worte des Nutzers', async () => {
+  const { begin, chat, project, start } = await share()
+  const row = await begin()
+  expect(row).toMatchObject({ title: 'Minimap', main: project, status: 'running' })
+  expect(start.mock.calls[0]![0].config.cwd).toBe(root)
+  expect(start.mock.calls[0]![0].prompt).toMatch(/^Was ist offen\?\n\nSo ist dieses Gespräch gemeint/)
+  expect((await chat.read(row.id))?.history?.entries[0]).toMatchObject({ text: 'Was ist offen?' })
+})
+
+it('gibt es je Projekt einmal; derselbe Aufruf führt zum begonnenen', async () => {
+  const { begin, order, starts } = await share()
+  const first = await starts.start(order, () => true)
+  expect(await starts.start(order, () => true)).toEqual(first)
+  await expect(begin()).rejects.toThrow('changed')
+})
+
+it('bleibt nach seinem Ende stehen und geht mit der nächsten Nachricht weiter', async () => {
+  const { answered, begin, chat, project, provider, sessionId, start } = await share()
+  const { id } = await begin()
+  answered('Nichts.')
+  await provider.close(sessionId())
+  expect((await chat.list()).find((row) => row.id === id)).toMatchObject({ main: project, status: 'free' })
+  const view = await chat.read(id)
+  expect(view).toMatchObject({ writable: true, restarts: true })
+  expect(await chat.send(id, 'Weiter', view!.sequence)).toEqual({ value: true })
+  expect(start.mock.lastCall![0].prompt).toBe('Weiter')
+})
+
+it('beginnt neu, sobald der alte archiviert ist', async () => {
+  const { begin, sessions, sessionId } = await share()
+  const first = await begin()
+  const found = sessions.find(root, sessionId())
+  if ('reason' in found) throw new Error(found.reason)
+  found.value.entry.archived = true
+  expect((await begin()).id).not.toBe(first.id)
+})
+
+it('gibt einer abgezweigten Session seine letzte Antwort mit und läuft selbst weiter', async () => {
+  const { answered, begin, chat, start } = await share()
+  const main = await begin()
+  answered('Der Export fehlt.')
+  const source = { session: main.id, parts: { ask: true, latest: true, files: false } }
+  const row = await begin({ folder: 'main', prompt: 'Bau ihn', source })
+  expect(row.main).toBeUndefined()
+  const { prompt } = start.mock.lastCall![0]
+  expect(prompt).toMatch(/^Bau ihn/)
+  expect(prompt).toMatch(/^> .*Der Export fehlt\.$/m)
+  expect(prompt).toContain('> Was ist offen?')
+  expect(prompt).not.toContain('So ist dieses Gespräch gemeint')
+  expect((await chat.read(main.id))?.writable).toBe(true)
+})
+
+it('trennt die Worte des Nutzers in beiden Sprachen vom Rahmen', () => {
+  for (const language of ['de', 'en'] as const) {
+    const texts = catalogueTexts(language)
+    expect(ideaTask(composeMain(' Hallo ', texts), texts)).toBe('Hallo')
+  }
+})

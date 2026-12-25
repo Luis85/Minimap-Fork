@@ -5,15 +5,14 @@ import type { StartProblem } from './api/starts'
 
 export type StartChoice = Pick<RemoteStart, 'provider' | 'model' | 'effort' | 'profile'> & {
   /** Den Worktree eines Pull Requests wählt man nicht: Dort beginnt das Formular. */
-  folder: 'main' | 'worktree'
+  folder: 'main' | 'worktree' | 'idea'
 }
 
-/**
- * Womit das Formular beginnt: bei einer Fortsetzung mit dem Anbieter der Vorlage und getrennt von ihr. Das Handy zeigt
- * nur lebende Sessions, und auch eine freie belegt ihren Ordner.
- */
-export const startingWith = (source: { provider: string } | undefined): Partial<StartChoice> =>
-  source ? { provider: source.provider, folder: 'worktree' } : {}
+/** Womit das Formular beginnt: bei einer Fortsetzung mit dem Anbieter der Vorlage und, außer beim Hauptchat, getrennt von ihr. */
+export const startingWith = (
+  source: { provider: string; main?: string | undefined } | undefined
+): Partial<StartChoice> =>
+  source ? { provider: source.provider, ...(source.main === undefined && { folder: 'worktree' }) } : {}
 
 /**
  * Der gewählte Anbieter, solange er bereit ist, sonst der erste bereite. `bound`: ohne Ausweichen, damit ein Verlauf
@@ -30,7 +29,8 @@ function providerFor(
 
 /** Behält, was noch geht. Ohne bereiten Anbieter, mit `bound` ohne den gewählten, steht keine Wahl fest. */
 export function chosen(offer: RemoteOffer, wanted: Partial<StartChoice> = {}, bound = false): StartChoice | undefined {
-  const provider = providerFor(offer, wanted.provider, bound)
+  const drafting = wanted.folder === 'idea' ? draftingWith(offer, bound ? wanted.provider : undefined) : undefined
+  const provider = providerFor(drafting ?? offer, wanted.provider, bound)
   const model = provider?.models.find(({ id }) => id === wanted.model) ?? provider?.models[0]
   // Das Angebot nennt die Rechte aufsteigend; ohne Wahl gilt das letzte, das noch fragt. „Alles erlauben“ nie von selbst.
   const profile =
@@ -45,7 +45,7 @@ export function chosen(offer: RemoteOffer, wanted: Partial<StartChoice> = {}, bo
     model: model.id,
     effort: kept ? wanted.effort! : model.defaultEffort,
     profile,
-    folder: offer.worktree && wanted.folder === 'worktree' ? 'worktree' : 'main'
+    folder: drafting ? 'idea' : offer.worktree && wanted.folder === 'worktree' ? 'worktree' : 'main'
   }
 }
 
@@ -56,6 +56,13 @@ export const writing = (offer: RemoteOffer): RemoteOffer => ({
     .map((provider) => ({ ...provider, profiles: provider.profiles.filter((profile) => profile !== 'read-only') }))
     .filter(({ state, profiles }) => state !== 'ready' || profiles.length > 0)
 })
+
+/** Das Angebot für eine Idee, wenn hier eine entstehen kann; `provider`: nur mit diesem. */
+export function draftingWith(offer: RemoteOffer, provider?: string): RemoteOffer | undefined {
+  const open = writing(offer)
+  const ready = open.providers.some(({ id, state }) => state === 'ready' && (!provider || id === provider))
+  return offer.worktree && ready ? open : undefined
+}
 
 /** Der Grund als Satz, mit dem Worktree, der dabei entstand und bleibt. */
 export function startProblemText({ reason, worktree }: StartProblem, words: RemoteText): string {

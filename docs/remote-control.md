@@ -48,7 +48,7 @@ Der Reiter **Backlog** zeigt die offenen Pull Requests der offenen Projekte nach
 
 ### Session zu einem Pull Request
 
-Unter **Übersicht** stehen die laufenden Sessions des Pull Requests: die mit ihm verknüpften und die, die in seinem Worktree arbeiten. Ein Tipp öffnet sie, der Pfeil führt zurück zum Pull Request. Mit dem Recht **Sessions starten** steht darunter das Eingabefeld: Die erste Nachricht beginnt eine Session zu diesem Pull Request. Projekt und Arbeitsordner stehen fest.
+Unter **Übersicht** stehen die laufenden Sessions des Pull Requests: die mit ihm verknüpften und die, die in seinem Worktree arbeiten. Ein Tipp öffnet sie, der Pfeil führt zurück zum Pull Request. Mit dem Recht **Sessions starten** führt darunter **Zur Session** in den offenen Chat dazu, oder **Session starten** beginnt einen. Projekt und Arbeitsordner stehen fest. Liegt der Branch hier in keinem Worktree, holt Minimap ihn von GitHub und legt einen an, nie aus einem Fork.
 
 - Die neue Session arbeitet im Worktree, in dem der Branch des Pull Requests auf dem Rechner liegt, und ist mit dem Pull Request verknüpft. Ohne einen steht **Kein Worktree** da, und das Eingabefeld fehlt; das Handy legt keinen an. Einen Pull Request, den der Rechner nur aus GitHub kennt, findet er über den Namen seines Branches; bei einem aus einem Fork gilt das nicht.
 - Das Handy nennt nur die Kennung des Pull Requests und erfährt keinen Pfad. Beim Start prüft der Rechner zusätzlich zu den Regeln oben, dass der Pull Request offen ist und zum Projekt gehört und dass sein Branch gerade in einem Worktree dieses Projekts liegt.
@@ -56,13 +56,21 @@ Unter **Übersicht** stehen die laufenden Sessions des Pull Requests: die mit ih
 - Gelingt nur die Verknüpfung nicht, läuft die Session weiter, und das Handy sagt es. Solange sie im Worktree arbeitet, steht sie trotzdem beim Pull Request.
 - Hat der Autopilot den Pull Request, beginnt hier keine Session, außer der Antwort auf seine Frage. Dafür fragt der Rechner vor jedem Start GitHub; antwortet GitHub nicht, beginnt auch nichts. Ist `gh` am Rechner nicht angemeldet, entfällt die Frage. Eine schon bestehende Session des Pull Requests nimmt vom Handy solange keine Nachricht an.
 
+## Der Hauptchat
+
+Die Seite öffnet mit **Chat**: ein dauerhaftes Gespräch je Projekt, im Arbeitsordner. Die erste Nachricht beginnt es; endet es, geht es mit der nächsten weiter. Archivierst du es am Rechner, beginnt ein neues. Bei mehreren offenen Projekten wechselst du oben. Am Rechner steht es als Session „Minimap“.
+
+**Abzweigen** beginnt daraus eine Session oder Idee und gibt auf Wunsch die letzte Nachricht und Antwort mit. Der Hauptchat läuft weiter.
+
+Arbeitet im Arbeitsordner schon jemand, steht bei der Auswahl **geteilt**. Die neue Session beginnt trotzdem und teilt sich den Ordner. Nur solange dort gerade etwas startet oder stoppt, ist er gesperrt.
+
 ## Von der Idee zum Pull Request
 
-Die Seite öffnet mit **Idee**. Beschreibe unten, was entstehen soll; **Besprechen** legt vom Hauptbranch einen eigenen Worktree an und startet dort einen Chat. Der Agent hat den Auftrag, dort Plan und Tickets unter `.scratch/` zu schreiben. Dateien dieses Worktrees ändert er ohne Rückfrage, außer den Einstellungen von Git und Agenten; Befehle fragen weiter. Er klärt eine Frage nach der anderen, mit Antworten zum Antippen, eigenem Text oder beidem. **Entwurf** zeigt Ergebnis, Entscheidungen, offene Fragen und Tickets.
+Wähle unter **Neue Session** oder **Abzweigen** den Arbeitsordner **Idee mit Draft-PR** und beschreibe, was entstehen soll. Minimap legt vom Hauptbranch einen eigenen Worktree an und startet dort einen Chat. Der Agent hat den Auftrag, dort Plan und Tickets unter `.scratch/` zu schreiben. Dateien dieses Worktrees ändert er ohne Rückfrage, außer den Einstellungen von Git und Agenten; Befehle fragen weiter. Er klärt eine Frage nach der anderen, mit Antworten zum Antippen, eigenem Text oder beidem. **Entwurf** zeigt Ergebnis, Entscheidungen, offene Fragen und Tickets.
 
 - **Draft-PR anlegen** nennt vorher Repository und Sichtbarkeit. Minimap committet nur Plan und Tickets, pusht den Branch und legt genau einen Entwurf an. Danach führt es ihn von selbst nach, sobald der Agent etwas fragt oder fertig ist.
 - Verlangt das Projekt Git-Hooks oder Signaturen, oder enthält der Branch mehr als den Entwurf, geht das nur am Rechner.
-- Eine Idee steht unter **Im Gespräch**, bis ihr Pull Request übergeben ist.
+- Eine Idee steht bei den Sessions, mit ihrer offenen Frage.
 
 ## Autopilot auf einem anderen Rechner
 

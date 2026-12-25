@@ -236,8 +236,6 @@
   overflow-y: auto;
   box-sizing: border-box;
   padding: 8px 12px max(8px, var(--bottom-inset));
-  background: var(--sidebar);
-  border-top: 1px solid var(--line);
 }
 
 .remote .dock p {

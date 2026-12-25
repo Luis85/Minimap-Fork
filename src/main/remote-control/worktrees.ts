@@ -7,7 +7,7 @@ import type { AbsolutePath } from '../../shared/brands'
 import type { NativeIdea } from '../../shared/sessions/native-idea'
 import type { GitWorktrees, PrepareAgain, WorktreeActivity } from '../ports/git-worktrees'
 import { provisionShown, type ChatWorktreeParts } from '../sessions'
-import type { ChatWorktrees, NewChatWorktree } from './sources'
+import type { ChatWorktrees, NewChatWorktree, PullBranch } from './sources'
 
 /** Womit ein Start prüft, ob die Zustimmung fehlt, und einen früheren Worktree weiter vorbereitet. */
 interface SetupParts extends Pick<GitWorktrees, 'needsApproval' | 'details'> {
@@ -27,11 +27,12 @@ export function chatWorktrees(
   { needsApproval, details, prepareAgain, activity }: SetupParts
 ): ChatWorktrees {
   /**
-   * Je Projekt, bei Ideen je Bereich, der Worktree, dessen Vorbereitung nicht fertig wurde: Der nächste Start nimmt
+   * Je Projekt, bei Ideen je Bereich, bei Pull Requests je Branch, der Worktree, dessen Vorbereitung nicht fertig wurde: Der nächste Start nimmt
    * ihn, statt noch einen anzulegen.
    */
   const unfinished = new Map<string, Kept>()
-  const slot = (root: AbsolutePath, idea: NativeIdea | undefined): string => JSON.stringify([root, idea?.area])
+  const slot = (root: AbsolutePath, idea?: NativeIdea, pull?: PullBranch): string =>
+    JSON.stringify([root, idea?.area, pull?.branch])
   async function keep(root: AbsolutePath, key: string, path: string, branch: string): Promise<void> {
     const state = await details(root, path)
     if (state.ok && state.head) unfinished.set(key, { path, branch, head: state.head })
@@ -67,22 +68,30 @@ export function chatWorktrees(
   }
   return {
     available: async (root) => !!(await shown(root)),
-    async create(root, { providerId, page, current, idea }) {
-      const key = slot(root, idea)
+    async create(root, { providerId, page, current, idea, pull }) {
+      const key = slot(root, idea, pull)
       const allowed = (folder: string) => current() && !!parts.chatAllowed?.(root, folder, providerId)
       const earlier = await resumed(root, key, allowed)
       if (earlier) return earlier
       const form = await shown(root, idea)
       if (!form) return { reason: 'worktree' }
       const { base, short, names, dirty } = form
-      const { branch, path } = names
+      const { path } = names
+      const branch = pull?.branch ?? names.branch
       const permitted = (folder: string) => folder === path && allowed(folder)
       if (!permitted(path)) return { reason: 'worktree' }
       // Der neue Worktree beginnt beim Stand des Hauptordners; ohne offene Änderungen nennt er dieselben Befehle.
       if (!dirty && (await needsApproval(root))) return { reason: 'setup' }
       const result = await provisionShown(parts, root, {
-        worktree: { kind: 'new', short, base, expected: { branch, path }, ...(idea && { feature: idea.area }) },
+        worktree: {
+          kind: 'new',
+          short,
+          base: pull?.head ?? base,
+          expected: { branch: names.branch, path },
+          ...(idea && { feature: idea.area })
+        },
         ...(idea && { fromMain: true }),
+        ...(pull && { pullRequestBranch: pull.branch }),
         page,
         signal: new AbortController().signal,
         permitted

@@ -153,11 +153,11 @@ export const remoteRow = v.object({
   idea: v.optional(
     v.object({
       question: v.optional(v.string()),
-      complete: v.optional(v.literal(true)),
-      /** Ihr Draft-PR ist dem Autopiloten übergeben. */
-      handed: v.optional(v.literal(true))
+      complete: v.optional(v.literal(true))
     })
   ),
+  /** Der Hauptchat dieses offenen Projekts (`RemoteProject`). */
+  main: v.optional(v.string()),
   /** So lange liegt ihre letzte Aktivität zurück, in Millisekunden. */
   quietMs: v.optional(v.pipe(v.number(), v.minValue(0)))
 })
@@ -260,6 +260,8 @@ export type RemoteProvider = v.InferOutput<typeof remoteProvider>
 export const remoteOffer = v.object({
   /** Ob sich hier ein neuer Worktree anlegen lässt. */
   worktree: v.boolean(),
+  /** Im Arbeitsordner arbeitet schon jemand; ein Start teilt ihn (ADR 0024). */
+  shared: v.optional(v.literal(true)),
   providers: v.array(remoteProvider)
 })
 export type RemoteOffer = v.InferOutput<typeof remoteOffer>
@@ -273,12 +275,12 @@ export const remoteStart = v.strictObject({
   effort: v.nullable(name),
   profile: remoteProfile,
   /**
-   * `idea`: `prompt` ist eine Idee; sie bekommt einen eigenen Worktree vom Hauptbranch. `pull`: im Worktree dieses Pull
+   * `chat`: beginnt den Hauptchat des Projekts im Arbeitsordner. `idea`: `prompt` ist eine Idee; sie bekommt einen eigenen Worktree vom Hauptbranch. `pull`: im Worktree dieses Pull
    * Requests und mit ihm verknüpft. Den Ordner findet der Rechner. Mit `question` ist `prompt` die Antwort auf diese
    * Frage des Autopiloten, wie das Handy sie zeigte; leer, wenn er keine nannte.
    */
   folder: v.union([
-    v.picklist(['main', 'worktree', 'idea']),
+    v.picklist(['chat', 'main', 'worktree', 'idea']),
     v.strictObject({ pull: uuid, question: v.optional(v.pipe(v.string(), v.maxLength(4000))) })
   ]),
   prompt: text,
@@ -290,9 +292,9 @@ export type RemoteStart = v.InferOutput<typeof remoteStart>
 /**
  * Warum keine Session begann. `changed`: Anbieter, Modell, Aufwand oder Berechtigung stehen nicht mehr zur Wahl.
  * `busy`: Im Ordner schreibt schon jemand. `setup`: Die Befehle des neuen Worktrees brauchen eine Zustimmung am Rechner.
- * `no-pull`: Den Pull Request gibt es nicht mehr. `no-worktree`: Sein Branch liegt in keinem Worktree.
- * `handed`: Der Pull Request ist beim Autopiloten, oder der fragt nicht mehr dasselbe. `diverged`: Der Worktree lässt sich
- * nicht auf den Stand von GitHub bringen.
+ * `no-pull`: Den Pull Request gibt es nicht mehr. `no-worktree`: Sein Branch liegt hier in keinem
+ * Worktree und kommt aus einem Fork. `handed`: Der Pull Request ist beim Autopiloten, oder der fragt nicht mehr dasselbe.
+ * `diverged`: Der Worktree lässt sich nicht auf den Stand von GitHub bringen.
  * `empty`, `too-large`, `no-history`: Aus der Session, die der neue Chat fortsetzt, entsteht keine erste Nachricht.
  */
 const startRefusal = v.object({

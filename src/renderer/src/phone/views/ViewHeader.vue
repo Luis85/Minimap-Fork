@@ -4,17 +4,22 @@ import { onMounted, useTemplateRef } from 'vue'
 import AppIcon from '../../components/ui/AppIcon.vue'
 import { useRemoteText } from '../composables/use-remote-text'
 
-defineProps<{ title: string }>()
+const props = defineProps<{
+  title: string
+  /** Der Reiter selbst: nichts, wohin es zurückginge, und alles in einer Zeile. */
+  root?: boolean
+}>()
 defineEmits<{ back: [] }>()
 const slots = defineSlots<{ default?(): unknown; end?(): unknown }>()
 const t = useRemoteText()
 const heading = useTemplateRef('heading')
-onMounted(() => heading.value?.focus())
+// Der Reiter selbst öffnet sich nicht: Beim Laden der Seite bleibt der Fokus, wo er ist.
+onMounted(() => props.root || heading.value?.focus())
 </script>
 
 <template>
-  <header class="top sub">
-    <button type="button" class="icon-button back" :aria-label="t.back" @click="$emit('back')">
+  <header class="top sub" :class="{ root }">
+    <button v-if="!root" type="button" class="icon-button back" :aria-label="t.back" @click="$emit('back')">
       <AppIcon name="back" />
     </button>
     <div class="name">
@@ -34,6 +39,20 @@ onMounted(() => heading.value?.focus())
 /* Mit einem Stand darunter bleibt dem Namen eine Zeile. */
 .top .name:has(.line) h1 {
   -webkit-line-clamp: 1;
+}
+
+.root {
+  padding-left: 16px;
+}
+
+.root .name {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.top.root .name h1 {
+  flex: none;
 }
 
 .line {

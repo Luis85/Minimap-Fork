@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * Ein Pull Request zum Lesen: Stand, laufende Sessions, Beschreibung mit Tickets, Änderungen, Prüfungen und Diskussion.
- * Unten beginnt eine Session dazu, oder man beantwortet dort die Frage des Autopiloten.
+ * In der Übersicht führt ein Knopf in die Session dazu; fragt der Autopilot, antwortet man dort im Eingabefeld.
  */
 import { computed, ref, useId, watch } from 'vue'
 import type { RemoteRow, RemoteStart } from '../../../../shared/remote'
@@ -15,7 +15,7 @@ import { usePull } from '../composables/use-pull'
 import { usePullSessions } from '../composables/use-pull-sessions'
 import { useRemoteText } from '../composables/use-remote-text'
 import { ciOf, pullTabWord, stateWords } from '../pull-words'
-import type { PullTab } from '../route'
+import type { Continuation, PullTab } from '../route'
 import HandoverState from './HandoverState.vue'
 import PullDock from './PullDock.vue'
 import PullPanel from './PullPanel.vue'
@@ -40,6 +40,8 @@ const emit = defineEmits<{
   /** Übergeben oder zurückgenommen: Im Backlog steht er jetzt woanders. */
   handed: []
   open: [row: RemoteRow]
+  /** Eine neue Session dazu. */
+  session: [from: Continuation]
   start: [order: Omit<RemoteStart, 'request'>]
   device: []
 }>()
@@ -79,11 +81,12 @@ watch(
   () => row.value.question,
   () => (picked.value = '')
 )
-/** Beim Autopiloten beginnt hier nichts, außer der Antwort auf seine Frage. */
-const place = computed(() => {
-  const { handover } = row.value
-  return !handover || handover === 'question' ? startIn.value : undefined
-})
+/** Das Projekt, in dem die Antwort auf die Frage des Autopiloten eine Session beginnt. */
+const answerIn = computed(() => (row.value.handover === 'question' ? startIn.value : undefined))
+/** Solange der Autopilot ihn hat, beginnt hier sonst nichts. */
+const beginIn = computed(() => (row.value.handover ? undefined : startIn.value))
+/** Der Chat zu diesem Pull Request, in dem man weiterschreibt; was dich braucht, zuerst, wie in der Liste. */
+const chat = computed(() => sessions.value.find(({ kind, closed }) => kind === 'native' && !closed))
 const giving = computed(() => !!row.value.ready && mayHand.value)
 const locked = computed(() => handing.value || !online.value || working.value || props.starting)
 const states = computed(() => {
@@ -133,33 +136,37 @@ const unread = computed(() => {
       <PullPanel v-else-if="view" :tab="tab" :view="view" :project="row.project" />
     </div>
     <PullDock
-      v-if="place"
+      v-if="answerIn"
       v-model="prompt"
       :pull="row"
-      :project="place"
+      :project="answerIn"
       :answer="picked"
       :starting="starting"
       :problem="problem"
       @start="$emit('start', $event)"
       @device="$emit('device')"
-    >
-      <button v-if="giving" type="button" class="button give" :disabled="locked" @click="hand(row.id, 'give')">
+    />
+    <div v-else-if="tab === 'overview' && (giving || chat || beginIn)" class="dock choice">
+      <button v-if="giving" type="button" class="button" :disabled="locked" @click="hand(row.id, 'give')">
         {{ t.autopilot.give }}
       </button>
-    </PullDock>
-    <div v-else-if="giving" class="dock choice">
-      <button type="button" class="button" :disabled="locked" @click="hand(row.id, 'give')">
-        {{ t.autopilot.give }}
+      <button v-if="chat" type="button" class="button primary" @click="$emit('open', chat)">
+        {{ t.pulls.enter }}
+      </button>
+      <button
+        v-else-if="beginIn"
+        type="button"
+        class="button primary"
+        :disabled="!online || handing"
+        @click="$emit('session', { projectId: beginIn })"
+      >
+        {{ t.pulls.start }}
       </button>
     </div>
   </article>
 </template>
 
 <style scoped>
-.give {
-  width: 100%;
-}
-
 .state {
   display: flex;
   flex: none;

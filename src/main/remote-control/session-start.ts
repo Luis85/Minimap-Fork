@@ -15,17 +15,19 @@ import type { WindowConnection } from '../ports/connection'
 import type { Logger } from '../ports/logger'
 import { startNative, type NativeSessions } from '../sessions'
 import type { ContextGate } from '../work-contexts'
+import { MAIN_CHAT_TITLE } from './main-chat'
+import type { PullStart } from './pull-sessions'
 import type { ChatWorktrees } from './sources'
 import type { remoteProviders } from './offer'
 
 /**
  * Wo die Session arbeitet; `existing`: ein Worktree des Projekts, den es schon gibt. `find` nennt ihn erst unmittelbar
- * vor dem Öffnen.
+ * vor dem Öffnen; `alone`: nur ohne andere Schreiber. `chat`: Hieraus wird der Hauptchat des Projekts.
  */
 type StartPlace =
-  | { kind: 'main' }
+  | { kind: 'main'; chat?: true }
   | { kind: 'new-worktree'; idea?: NativeIdea }
-  | { kind: 'existing'; find: () => Promise<{ value: string } | RemoteStartRefusal> }
+  | { kind: 'existing'; alone?: boolean; find: PullStart['find'] }
 
 interface SessionStart extends RemoteChoice {
   /** Die Kennung des Aufrufs. Dieselbe beginnt nie eine zweite Session, auch nicht nach einem Neustart der App. */
@@ -105,7 +107,7 @@ export function sessionStarter({ sessions, providers, worktrees, platform, pageO
   ): Promise<Opened | RemoteStartRefusal> {
     if (place.kind === 'main') return { key: undefined }
     if (place.kind === 'existing') {
-      const found = await place.find()
+      const found = await place.find((pull) => worktrees.create(root, { ...start, pull }))
       if ('reason' in found) return found
       const key = await keyOf(root, found.value)
       return key ? { key } : { reason: 'worktree' }
@@ -134,6 +136,7 @@ export function sessionStarter({ sessions, providers, worktrees, platform, pageO
     const item = found.value
     // Vor dem ersten Auftrag: Er speichert den Chat, und ab da gilt die Regel der Idee.
     if (place.kind === 'new-worktree' && place.idea) item.entry.idea = place.idea
+    if (place.kind === 'main' && place.chat) Object.assign(item.entry, { main: true, title: MAIN_CHAT_TITLE })
     if (profile === 'allow-all') item.allowAll(true)
     const draft = {
       sessionId,
@@ -143,8 +146,9 @@ export function sessionStarter({ sessions, providers, worktrees, platform, pageO
       prompt,
       references: []
     }
-    // Vom Handy sieht niemand, wer im Ordner arbeitet: Der Start teilt ihn nie mit einem anderen Schreiber.
-    const shared = { gate, current: valid, permission: valid, attended: false }
+    // Ein Start von Hand teilt den Ordner wie am Rechner (ADR 0024); das Handy zeigt vorher, ob dort jemand arbeitet.
+    const attended = !(place.kind === 'existing' && place.alone)
+    const shared = { gate, current: valid, permission: valid, attended }
     const sent = await startNative(item, draft, shared).catch((error: unknown) => {
       const refusal = failed(error, prompt)
       // Der Auftrag steht im Verlauf, unmittelbar bevor er zum Anbieter geht: Dann ist der Ausgang ungewiss (D22).

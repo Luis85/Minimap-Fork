@@ -62,7 +62,7 @@ it('beginnt mit dem Auftrag und den gewählten Teilen; das Handy bekommt davon n
   expect(JSON.stringify([started, view, await chat.list()])).not.toMatch(/Zeig die Tabelle|Filter fehlt|tabelle\.ts/)
 })
 
-it('beginnt neben einer freien Vorlage nur in einem neuen Worktree; ihren Ordner belegt sie selbst', async () => {
+it('beginnt neben einer freien Vorlage in ihrem Ordner oder in einem neuen Worktree', async () => {
   const tree = '/other-tree'
   let active: Session[] = []
   const folders = createNativeFolders({
@@ -83,7 +83,7 @@ it('beginnt neben einer freien Vorlage nur in einem neuen Worktree; ihren Ordner
   rows[0]!.status = 'free'
   active = rows
   sources.start.worktrees.create = async () => ({ path: tree, branch: 'minimap/session-a' })
-  expect(await begin({ folder: 'main' })).toEqual({ reason: 'busy' })
+  expect(await begin({ folder: 'main' })).toHaveProperty('row')
   expect(await begin({ folder: 'worktree' })).toHaveProperty('row')
 })
 

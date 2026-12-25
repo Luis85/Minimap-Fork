@@ -75,7 +75,7 @@ describe('Auswahl', () => {
         .findAll('option')
         .map((item) => item.text())
     expect(options('Projekt')).toEqual(['minimap', 'shop'])
-    expect(options('Arbeitsordner')).toEqual(['Hauptordner', 'Neuer Worktree'])
+    expect(options('Arbeitsordner')).toEqual(['Hauptordner', 'Neuer Worktree', 'Idee mit Draft-PR'])
     expect(options('Modell')).toEqual(['opus', 'haiku', 'Codex nicht angemeldet', 'qwen3'])
     expect(options('Aufwand')).toEqual(['Niedrig', 'Hoch'])
     expect(page.text()).toContain('Erst fragen')

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * Der untere Rand eines neuen Chats: das Eingabefeld wie in jedem Chat, darüber der Ort, darunter Berechtigungen und
- * Modell (Slots); `before` steht über allem. Ohne das Recht zu starten steht dort der Weg zu den Rechten.
+ * Modell (Slots). Ohne das Recht zu starten steht dort der Weg zu den Rechten.
  */
 import { useRemoteText } from '../composables/use-remote-text'
 import PhoneComposer from './PhoneComposer.vue'
@@ -26,7 +26,6 @@ const t = useRemoteText()
     <button type="button" class="button" @click="$emit('device')">{{ t.toDevice }}</button>
   </div>
   <fieldset v-else class="dock" :disabled="starting">
-    <slot name="before" />
     <PhoneComposer
       v-model="prompt"
       :label="label ?? t.prompt"
@@ -46,6 +45,6 @@ const t = useRemoteText()
 fieldset {
   min-width: 0;
   margin: 0;
-  border-width: 1px 0 0;
+  border: 0;
 }
 </style>

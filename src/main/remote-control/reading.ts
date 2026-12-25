@@ -10,6 +10,7 @@ import { historyInEnvironment, type NativeSessions } from '../sessions'
 import { chatHistory } from '../../shared/remote/chat-history'
 import { historyPage } from '../../shared/remote/history-page'
 import { steadyHistory } from './history'
+import { goesOn } from './main-chat'
 import type { NativeItem, RemoteSources } from './sources'
 import { stateOf } from '../../shared/remote/rows'
 import type { remoteSessions, RemoteTarget } from './visible-sessions'
@@ -71,12 +72,11 @@ export function remoteReading(
     return read
   }
 
-  /** Der native Chat hinter einer Session; nach seinem Ende nur noch der einer Idee, wie beim Schreiben. */
+  /** Der native Chat hinter einer Session; nach seinem Ende nur noch der Hauptchat und der einer Idee, wie beim Schreiben. */
   function chatOf({ environment, session }: RemoteTarget): NativeItem | undefined {
     const found = sessions.find(environment.path, session.id)
     if ('reason' in found) return
-    const { snapshot, entry } = found.value
-    return snapshot.phase === 'ended' && !entry.idea ? undefined : found.value
+    return found.value.snapshot.phase === 'ended' && !goesOn(found.value) ? undefined : found.value
   }
 
   /** Ein nativer Chat, dessen Projekt kein Fenster hat. */

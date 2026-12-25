@@ -70,6 +70,16 @@ Aus dem Review vom 25.12.2026, das der Nutzer mit Verbesserung und Politur beauf
 18. **Ein Verlauf für alle Sessions:** Auch Chats, in die das Handy schreibt, zeigen Werkzeuge mit maskiertem Ziel und lassen Älteres nachladen; Ausgaben der Werkzeuge bleiben am Rechner.
 19. **Höhe zuerst für den Verlauf:** Der Status steht im Kopf neben dem Projekt. Beim Tippen entfallen die Reiter, bis die Tastatur zugeht; an schmalen Reitern steht nur die Zahl, das Wort als Überschrift der Liste.
 
+## Chat als Mittelpunkt
+
+Vom Nutzer am 25.12.2026.
+
+20. **Hauptchat:** Die Handyseite öffnet mit **Chat**, nicht mehr mit „Idee“: nur das Eingabefeld, dann ein dauerhaftes Gespräch je Projekt im Arbeitsordner. Es geht nach seinem Ende weiter; ein neues beginnt erst, wenn das alte archiviert ist. Ersetzt die Startseite aus 5.
+21. **Abzweigen:** Aus dem Hauptchat entstehen Sessions und Ideen, auf Wunsch mit seiner letzten Nachricht und Antwort. „Idee mit Draft-PR“ ist ein Arbeitsordner in „Neue Session“, kein eigener Reiter; Ideen stehen bei den Sessions. Ersetzt „Eine Idee bleibt unter ‚Im Gespräch‘“ aus dem Design-Review.
+22. **Arbeitsordner teilen:** Ein Start vom Handy gilt wie einer am Rechner (ADR 0024): Arbeitet dort schon jemand, steht „geteilt“ dabei, und der Start geht trotzdem. Nur die Antwort an den Autopiloten braucht den Ordner für sich.
+23. **Session am Pull Request:** Unter der Übersicht führt ein Knopf in die Session zu diesem Pull Request oder beginnt eine. Fehlt der Worktree, legt Minimap ihn vom Branch auf GitHub an, nie aus einem Fork. Das Eingabefeld bleibt nur für die Antwort an den Autopiloten. Ändert 10.
+24. **Eingabefeld im Seitenfluss:** Es steht ohne eigene Fläche und Trennlinie unter dem Verlauf.
+
 ## Beim Bau zu klären
 
 - Der unteilbare Anspruch zweier Rechner ist geklärt, siehe Ticket 24.

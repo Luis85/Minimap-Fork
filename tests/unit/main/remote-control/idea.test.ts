@@ -292,24 +292,6 @@ describe('Draft-PR', () => {
     expect(port.publish).not.toHaveBeenCalled()
   })
 
-  it('gilt in der Liste als übergeben, sobald ein Autopilot ihn hat', async () => {
-    const items: PrGlance[] = [
-      { id: 'g', number: 12, title: '', stage: null, draft: true, review: false, blocked: false, blockers: [] }
-    ]
-    const views: PullViews = {
-      list: async () => ({ value: { project: 'p', items: [...items], syncedAt: 1 } }),
-      refresh: async () => ({ value: {} }),
-      read: async () => ({ reason: 'missing' })
-    }
-    const { finish, publish, chat, clock } = await publishing({ pulls: () => views })
-    finish()
-    await publish()
-    expect((await chat.list())[0]?.idea).not.toHaveProperty('handed')
-    items[0]!.handover = 'queued'
-    clock.advance(6_000)
-    expect((await chat.list())[0]?.idea).toMatchObject({ handed: true })
-  })
-
   it('führt den Entwurf vor der Übergabe noch einmal nach und übergibt sonst nicht', async () => {
     const items: PrGlance[] = [
       { id: 'g', number: 12, title: '', stage: null, draft: true, review: false, blocked: false, blockers: [] }

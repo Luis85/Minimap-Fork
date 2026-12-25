@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Der untere Rand eines Pull Requests: Die Nachricht beginnt eine Session in seinem Worktree. Fragt der Autopilot, ist
- * sie die Antwort, gewählt, geschrieben oder beides; der Agent schreibt sie ins Ticket, nur lesen darf er dann nicht.
+ * Die Antwort auf die Frage des Autopiloten am unteren Rand eines Pull Requests. Sie beginnt eine Session in seinem
+ * Worktree: gewählt, geschrieben oder beides; der Agent schreibt sie ins Ticket, nur lesen darf er dann nicht.
  */
 import { computed } from 'vue'
 import type { RemoteStart } from '../../../../shared/remote'
@@ -32,16 +32,15 @@ const t = useRemoteText()
 const { online } = useConnection()
 const { allowed, projects, project, closed, offer: listed, failed, hint, load } = useOffer(props.project)
 
-const asked = computed(() => props.pull.handover === 'question')
-const offer = computed(() => listed.value && (asked.value ? writing(listed.value) : listed.value))
+const offer = computed(() => listed.value && writing(listed.value))
 const { choice, pick } = useStartChoice(offer)
 const missing = computed(() => hint.value ?? (offer.value?.providers.length ? undefined : t.value.idea.noWriting))
-const message = computed(() => [asked.value && props.answer, prompt.value.trim()].filter(Boolean).join('\n\n'))
+const message = computed(() => [props.answer, prompt.value.trim()].filter(Boolean).join('\n\n'))
 const ready = computed(() => online.value && !props.starting && !!choice.value && !!message.value)
 
 function submit(): void {
   if (!ready.value || !choice.value) return
-  const folder = { pull: props.pull.id, ...(asked.value && { question: props.pull.question ?? '' }) }
+  const folder = { pull: props.pull.id, question: props.pull.question ?? '' }
   emit('start', { ...choice.value, folder, project: project.value, prompt: message.value })
 }
 </script>
@@ -57,21 +56,13 @@ function submit(): void {
     :allowed="allowed"
     :ready="ready"
     :starting="starting"
-    :label="asked ? t.ownAnswer : t.pulls.start"
-    :action="asked ? t.reply : undefined"
+    :label="t.ownAnswer"
+    :action="t.reply"
     @device="$emit('device')"
     @send="submit"
   >
-    <template #before><slot /></template>
     <template #place>
-      <StartPlace
-        :projects="closed ? [] : (projects ?? [])"
-        :project="project"
-        fixed
-        in-pull
-        :worktree="false"
-        :folder="undefined"
-      />
+      <StartPlace :projects="closed ? [] : (projects ?? [])" :project="project" fixed in-pull :folder="undefined" />
     </template>
     <template v-if="offer" #options><StartOptions :offer="offer" :choice="choice" @pick="pick" /></template>
   </StartDock>

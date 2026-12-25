@@ -144,7 +144,7 @@ describe('Start', () => {
     expect(await begin({ provider: 'claude' })).toHaveProperty('row')
   })
 
-  it('schreibt nie in einen belegten Ordner, fragt ohne Teilen und lässt keinen leeren Chat zurück', async () => {
+  it('teilt den Ordner wie ein Start am Rechner; ist er gesperrt, bleibt kein leerer Chat zurück', async () => {
     const folders = fakeNativeFolders()
     const writers: (CheckoutWriter | undefined)[] = []
     folders.claim = async (path, _key, writer, owner) => {
@@ -154,8 +154,7 @@ describe('Start', () => {
     }
     const { begin, chats } = await share(undefined, undefined, folders)
     expect(await begin()).toEqual({ reason: 'busy' })
-    // `attended` hieße: Ein Mensch hat die Belegung gesehen und teilt den Ordner.
-    expect(writers).toEqual([undefined])
+    expect(writers).toMatchObject([{ kind: 'chat', attended: true }])
     expect(chats()).toEqual([])
     expect(await begin({ profile: 'read-only' })).toHaveProperty('row')
   })
@@ -174,6 +173,14 @@ describe('Start', () => {
     expect(start).not.toHaveBeenCalled()
     expect(parts.chats()).toEqual([])
   })
+})
+
+it('nennt vor dem Start, dass im Arbeitsordner schon jemand arbeitet', async () => {
+  const folders = fakeNativeFolders()
+  const list = vi.fn(async () => ({ value: [{ path: root, key: 'root', busy: true }] }))
+  folders.list = list
+  const { starts, project } = await share(undefined, undefined, folders)
+  expect((await starts.offer(project))?.shared).toBe(true)
 })
 
 describe('Ausnahmen beim Start', () => {

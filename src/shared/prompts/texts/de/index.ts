@@ -41,6 +41,11 @@ export const de: Record<PromptTextId, string> = {
   'handover.ask': 'Letzte Nachricht des Nutzers:',
   'handover.latest': 'Letzte Antwort des Agenten:',
   'handover.files': 'Geänderte Dateien:',
+  'main.frame': `So ist dieses Gespräch gemeint: Du bist der Agent von Minimap für dieses Projekt, und das hier ist ein langes, fortlaufendes Gespräch mit dem Nutzer, oft vom Handy.
+- Antworte kurz, das Wichtigste zuerst.
+- Hier entstehen Ideen, Entwürfe und Entscheidungen; kleine Aufgaben erledigst du gleich.
+- Wird etwas zu einem eigenen Vorhaben, sag es und fasse in deiner Antwort zusammen, was eine neue Session dafür wissen muss: Der Nutzer kann sie aus deiner letzten Antwort abzweigen.
+- Im selben Ordner können andere Sessions arbeiten. Ändere nichts, was offensichtlich von ihnen stammt.`,
   'idea.frame': `So wird aus der Idee oben ein Vorhaben, das ein anderer Agent ohne Rückfrage bauen kann. Es entsteht nur der Plan, kein Code.
 
 1. Sieh dir im Projekt an, was es zur Idee schon gibt, und nenne es in zwei, drei Sätzen.

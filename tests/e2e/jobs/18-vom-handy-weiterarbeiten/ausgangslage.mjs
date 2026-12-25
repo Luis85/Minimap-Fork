@@ -42,7 +42,7 @@ export async function shareComputer() {
 
 /**
  * Öffnet die Adresse auf dem Handy, koppelt es mit dem Code und wählt den Reiter „Sessions“; die Seite beginnt bei
- * „Idee“.
+ * „Chat“.
  * @param {{ url: string, code: string }} share
  */
 export async function pairPhone({ url, code }) {

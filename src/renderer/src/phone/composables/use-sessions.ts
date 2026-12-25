@@ -6,7 +6,7 @@ import { useConnection } from './use-connection'
 import { useLive } from './use-live'
 import { useNotifications } from './use-notifications'
 
-const isTalking = ({ idea }: RemoteRow): boolean => !!idea && !idea.handed
+const isMain = ({ main }: RemoteRow): boolean => main !== undefined
 
 export function useSessions(wanted: () => boolean) {
   const { send } = useConnection()
@@ -14,13 +14,12 @@ export function useSessions(wanted: () => boolean) {
   /** `undefined`, bis die erste Liste da ist. */
   const rows = shallowRef<RemoteRow[]>()
   const waiting = computed(() => rows.value?.filter((row) => row.status === 'needs-you') ?? [])
-  /** Ideen stehen im eigenen Reiter, bis sie übergeben sind, alles andere bei den Sessions. */
-  const ideas = computed(() => rows.value?.filter(isTalking) ?? [])
-  const others = computed(() => rows.value?.filter((row) => !isTalking(row)))
+  /** Hauptchats stehen im eigenen Reiter. */
+  const others = computed(() => rows.value?.filter((row) => !isMain(row)))
   /** Wie viele dich brauchen, je Reiter. */
   const counts = computed(() => {
-    const idea = waiting.value.filter(isTalking).length
-    return { idea, sessions: waiting.value.length - idea }
+    const chat = waiting.value.filter(isMain).length
+    return { chat, sessions: waiting.value.length - chat }
   })
 
   async function load(): Promise<void> {
@@ -34,5 +33,5 @@ export function useSessions(wanted: () => boolean) {
     )
   }
   useLive('', load, wanted)
-  return { rows, ideas, others, counts }
+  return { rows, others, counts }
 }

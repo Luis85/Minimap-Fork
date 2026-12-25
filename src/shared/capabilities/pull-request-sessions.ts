@@ -17,13 +17,14 @@ export const pullRequestSessions = defineCapability({
     methods: {
       /**
        * Der Stand jetzt, nur für offene Pull Requests. `worktree`: wo der Branch des Pull Requests gerade ausgecheckt
-       * ist, `branch`: wie er auf GitHub heißt. `conflict`: Seine Angaben auf dem Rechner widersprechen sich.
+       * ist, `branch`: wie er auf GitHub heißt, `fork`: dort in einem Fork. `conflict`: Seine Angaben auf dem Rechner widersprechen sich.
        */
       place: method({
         input: v.object(pull),
         output: v.object({
           worktree: v.nullable(v.string()),
           branch: v.nullable(v.string()),
+          fork: v.optional(v.literal(true)),
           sessions: v.array(v.string())
         }),
         reasons: ['busy', 'missing', 'conflict'],

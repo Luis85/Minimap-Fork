@@ -14,6 +14,7 @@ import { isUnattended } from '../../shared/sessions/native-values'
 import { startNative, type NativeSessions } from '../sessions'
 import type { ContextGate } from '../work-contexts'
 import { ideaDraft } from './idea-draft'
+import { goesOn } from './main-chat'
 import type { IdeaPublisher } from './idea-publisher'
 import type { NativeItem, RemoteSources } from './sources'
 
@@ -66,8 +67,8 @@ export function nativeAccess(
   { promptText, files, publisher }: Pick<RemoteSources, 'promptText' | 'files'> & { publisher: IdeaPublisher },
   gate?: ContextGate
 ) {
-  /** Beendet, aber nur bis zur nächsten Nachricht: der Chat einer Idee (remote-control/20). */
-  const resting = () => item.snapshot.phase === 'ended' && !!item.entry.idea
+  /** Beendet, aber nur bis zur nächsten Nachricht: der Hauptchat und der Chat einer Idee (remote-control/20). */
+  const resting = () => item.snapshot.phase === 'ended' && goesOn(item)
   const status = () => (resting() ? 'free' : nativeStatus(item.snapshot))
   const writable = () =>
     status() === 'free' ||

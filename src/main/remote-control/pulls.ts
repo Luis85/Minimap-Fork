@@ -84,13 +84,6 @@ export function remotePulls({ source, handover, renewed, handToAutopilot, remote
   const listAt = (offer: PullViews, root: AbsolutePath): Promise<Listed> =>
     memory.lists(root, () => offer.list({ root }).catch(() => unavailable))
 
-  /** Ob der Pull Request `number` im offenen Projekt `root` übergeben ist, nach dem Stand auf dem Rechner. */
-  async function isHanded(root: AbsolutePath, number: number): Promise<boolean> {
-    const offer = source()
-    const listed = offer && (await listAt(offer, root))
-    return !!listed && 'value' in listed && listed.value.items.some((pr) => pr.number === number && !!pr.handover)
-  }
-
   /** Die Pull Requests in `root`, an denen der Autopilot nach dem Stand auf dem Rechner arbeitet oder gleich arbeitet. */
   async function handedIn(root: AbsolutePath): Promise<string[]> {
     const offer = source()
@@ -190,7 +183,6 @@ export function remotePulls({ source, handover, renewed, handToAutopilot, remote
   }
 
   return {
-    isHanded,
     handedIn,
     hand({ pull, move }: Parameters<RemotePulls['hand']>[0], authorized: () => boolean): Promise<RemoteHanded> {
       const key = pull + move

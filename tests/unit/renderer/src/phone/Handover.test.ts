@@ -93,7 +93,7 @@ describe('im Gespräch', () => {
     computer.addPull({ id: 'fremd', number: 12, project: 'shop', handover: 'running' })
     computer.addPull({ id: 'a', number: 12, title: 'CSV-Export', ...part })
     const page = await pairedPage()
-    await openTab(page, 'Idee')
+    await openTab(page, 'Sessions')
     await open(page)
     await click(page, 'Entwurf')
     return page
@@ -134,13 +134,4 @@ describe('im Gespräch', () => {
     await click(page, 'Rechte ansehen')
     expect(page.text()).toContain('Rechte dieses Geräts')
   })
-})
-
-it('steht übergeben nicht mehr unter „Im Gespräch“, sondern bei den Sessions', async () => {
-  computer.add({ id: 'i', title: 'Export', idea: { handed: true } })
-  computer.add({ id: 'j', title: 'Suche', idea: {} })
-  const page = await pairedPage()
-  expect(page.findAll('.row-title').map((row) => row.text())).toEqual(['Export'])
-  await openTab(page, 'Idee')
-  expect(page.findAll('.row-title').map((row) => row.text())).toEqual(['Suche'])
 })
