@@ -385,7 +385,8 @@
       "id": "WB67-BEREIT",
       "text": "Darf ein Agent mit der Stufe „Steuern“ ein Ticket selbst auf „bereit für Agenten“ setzen?",
       "recommendation": "Ja. Die Stufe erteilt der Mensch, und den Autopiloten schaltet weiter nur er ein.",
-      "since": "2026-12-25"
+      "since": "2026-12-25",
+      "answer": "Empfehlung angenommen"
     }
   ]
 }
