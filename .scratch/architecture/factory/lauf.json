@@ -12,23 +12,23 @@
       "id": "art-director",
       "title": "Art-Director und Bau Umbau (#369)",
       "session": "https://claude.ai/code/session_012v81oWZc3816m3tsVVBcQk",
-      "updated": "2026-12-25T12:20:00Z",
+      "updated": "2026-12-25T12:33:00Z",
       "state": "arbeitet",
-      "doing": "gleicht den Umbau mit main ab und behebt, dass der Agent mit angemeldetem Claude nicht antwortet"
+      "doing": "holt #333 und #351 in den Umbau, behebt den mitgelieferten Agenten und schneidet den nächsten Meilenstein"
     },
     {
       "id": "rahmen",
       "title": "Bau App-Rahmen (#357)",
       "session": "https://claude.ai/code/session_012v81oW8Hn2UnceBbRaEzGo",
-      "updated": "2026-12-25T12:20:00Z",
-      "state": "wartet",
-      "doing": "für den Umbau ist nichts mehr offen; neue Tickets warten auf #351"
+      "updated": "2026-12-25T12:33:00Z",
+      "state": "arbeitet",
+      "doing": "erster Meilenstein in der CI grün; behebt jetzt Befunde zu Remote Control und Terminal"
     },
     {
       "id": "improvement",
       "title": "Improvement",
       "session": "https://claude.ai/code/session_012v81oVssNUTYMA7RQveDfx",
-      "updated": "2026-12-25T12:20:00Z",
+      "updated": "2026-12-25T12:33:00Z",
       "state": "arbeitet",
       "doing": "behebt die schweren Befunde an mitgeliefertem Agenten, Projekt-Kit und ECS-Befehlen"
     },
@@ -36,7 +36,7 @@
       "id": "review",
       "title": "Review",
       "session": "https://claude.ai/code/session_012v81oVgrL42mh2GoBjcod2",
-      "updated": "2026-12-25T12:20:00Z",
+      "updated": "2026-12-25T12:33:00Z",
       "state": "arbeitet",
       "doing": "prüft die letzten Behebungen nach"
     },
@@ -44,9 +44,9 @@
       "id": "release",
       "title": "Release Readiness",
       "session": "https://claude.ai/code/session_012v81oZqh1QauC4D2eqDhdo",
-      "updated": "2026-12-25T12:20:00Z",
+      "updated": "2026-12-25T12:33:00Z",
       "state": "arbeitet",
-      "doing": "Umbau vorab geprüft: noch kein Paket frei. Prüft jetzt den App-Rahmen"
+      "doing": "prüft den App-Rahmen und bereitet den Übertrag vor"
     }
   ],
   "packages": [
@@ -141,14 +141,24 @@
       "id": "ecs",
       "title": "ECS über den Katalog",
       "benefit": "Studio-Befehle laufen durch dieselbe Tür wie alles andere.",
-      "commit": "eecbab1fc",
+      "commit": "228ab20cb",
       "tickets": [
         "studio-ecs/33",
         "studio-ecs/35"
       ],
       "review": {
-        "verdict": "hält",
-        "commit": "eecbab1fc"
+        "verdict": "frei",
+        "commit": "228ab20cb"
+      }
+    },
+    {
+      "id": "rahmen-1",
+      "title": "App-Rahmen: Regeln, kleinere Module, Dialoge",
+      "benefit": "Der Rahmen darf nicht mehr dicker werden; in der CI grün.",
+      "commit": "f7e1724df",
+      "review": {
+        "verdict": "frei",
+        "commit": "f7e1724df"
       }
     },
     {
@@ -184,14 +194,6 @@
       "state": "in Arbeit"
     },
     {
-      "id": "ECS-1/2",
-      "package": "ecs",
-      "severity": "P1",
-      "title": "Einige ECS-Befehle umgehen noch die gemeinsame Tür",
-      "owner": "improvement",
-      "state": "in Arbeit"
-    },
-    {
       "id": "REL-3",
       "package": "agent",
       "severity": "P0",
@@ -218,38 +220,8 @@
   ],
   "questions": [
     {
-      "text": "Pull Request #351 mergen? Daran hängen die nächsten Tickets im Umbau und im App-Rahmen.",
-      "recommendation": "Ja. Er ist bereit und passt laut GitHub auch nach dem Merge der Autopiloten ohne Konflikt.",
-      "since": "2026-12-25"
-    },
-    {
-      "text": "App-Rahmen: Wann gehen wir die Tickets 12 bis 14 und dein Urteil zu 15 durch?",
-      "recommendation": "Sobald #351 gemergt ist, in einer kurzen eigenen Sitzung.",
-      "since": "2026-12-25"
-    },
-    {
-      "text": "Darf der Stand mit bekannten offenen Befunden schon auf den Prüfstand im Fork?",
-      "recommendation": "Ja. So sieht die CI den gebauten Code früher; Haken und Übertrag warten trotzdem auf null schwere Befunde.",
-      "since": "2026-12-25"
-    },
-    {
-      "text": "Soll der Ordner des mitgelieferten Agenten ganz außerhalb von Git bleiben?",
-      "recommendation": "Ja, er enthält nur Daten dieses Rechners. Ordner eigener Agenten bleiben versioniert.",
-      "since": "2026-12-25"
-    },
-    {
-      "text": "Soll die Oberfläche „Big-Brain“ sagen oder den Anbieter nennen, etwa „Claude Code anmelden“?",
-      "recommendation": "Den Anbieter nennen; das versteht jeder.",
-      "since": "2026-12-25"
-    },
-    {
-      "text": "Soll das Projekt-Kit unter jeder Antwort „Minimap nötig für …“ zeigen?",
-      "recommendation": "Nur in der Hilfe und beim Stand.",
-      "since": "2026-12-25"
-    },
-    {
-      "text": "Darf „Auftrag in jedes Terminal“ ohne Aufnahmen von Codex und Gemini übertragen werden?",
-      "recommendation": "Ja. Das Ticket bleibt offen, und dort tippt Minimap bis dahin nichts.",
+      "text": "App-Rahmen: Tickets 12 bis 14 und dein Urteil zu 15 in einer eigenen Sitzung durchgehen?",
+      "recommendation": "Ja, bald: 17 Tickets warten darauf. Der Prompt steht im Chat des Art-Directors.",
       "since": "2026-12-25"
     }
   ]

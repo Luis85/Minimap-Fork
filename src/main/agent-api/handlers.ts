@@ -5,6 +5,7 @@
  * Teile dieser Fabrik herein.
  */
 import type { AgentOperations } from '../../shared/agent-api/catalog'
+import { ecsDecisionHandlers } from './ecs/decision-handlers'
 import { ecsHandlers, type EcsHandlerParts } from './ecs/handlers'
 import type { OperationHandlers } from './gate'
 import { viewHandlers, type ViewHandlerParts } from './view/handlers'
@@ -16,5 +17,5 @@ import { viewHandlers, type ViewHandlerParts } from './view/handlers'
 export type AgentApiHandlerParts = ViewHandlerParts & EcsHandlerParts
 
 export function agentApiHandlers(parts: AgentApiHandlerParts): OperationHandlers<AgentOperations> {
-  return { ...viewHandlers(parts), ...ecsHandlers(parts) }
+  return { ...viewHandlers(parts), ...ecsHandlers(parts), ...ecsDecisionHandlers }
 }

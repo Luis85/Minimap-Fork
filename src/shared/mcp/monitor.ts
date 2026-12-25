@@ -5,7 +5,7 @@
  * zeigt das Bild.
  */
 import { AGENT_API_REASONS } from '../agent-api/define-operation'
-import { ECS_REASONS } from '../agent-api/operations/ecs-reasons'
+import { ECS_REASONS, ECS_REPLAY_REASONS } from '../agent-api/operations/ecs-reasons'
 import { GLANCE_REASONS, VIEW_REASONS } from '../agent-api/operations/see-what-the-human-sees'
 import { INBOX_TOOL_REASONS } from '../agent-inbox/reasons'
 import { EXTENSION_TOOL_REASONS } from '../extension-tools/tools'
@@ -37,7 +37,8 @@ export const MCP_CALL_REASONS = [
   ...AGENT_API_REASONS,
   ...VIEW_REASONS,
   ...GLANCE_REASONS,
-  ...ECS_REASONS
+  ...ECS_REASONS,
+  ...ECS_REPLAY_REASONS
 ] as const
 export type McpCallOutcome = 'ok' | (typeof MCP_CALL_REASONS)[number]
 

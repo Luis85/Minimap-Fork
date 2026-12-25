@@ -91,3 +91,5 @@ Geprüft und gegengeprüft am 25. Dezember 2026 durch die Review-Sitzung. Merge 
 ## Grenze mit eigenem Ticket
 
 Geprüft wird die leere Eingabe, nicht, ob sie zur gewählten Session gehört: Wer im selben Terminal über die Agent-Ansicht eine andere Session geöffnet hat, bekommt den Text dort, ohne Enter. Das war vorher auch so und hält das Paket nicht auf. Die Umbau-Sitzung sieht dafür ein eigenes Ticket vor.
+
+**Behebung von TERMINAL-N1 bis N3:** behoben mit `a7100a40c`, am Diff und mit den berührten Tests nachgeprüft (113 grün).

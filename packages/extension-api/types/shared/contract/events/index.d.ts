@@ -104,7 +104,7 @@ export declare const kernelEvents: readonly [CoreEventEntry<"session.status-chan
 }>, CoreEventEntry<"workflow.activation-changed", {
     environment: string & v.Brand<"AbsolutePath">;
     workflow: string & v.Brand<"WorkflowId">;
-    state: "off" | "paused" | "active";
+    state: "off" | "active" | "paused";
 }>, ...CoreEventEntry<"mcp-endpoint.token-renewed", Record<never, never>>[], CoreEventEntry<"access.requested", {
     level: "view" | "see" | "control";
     holder: {
@@ -267,7 +267,7 @@ export declare const coreEvents: (CoreEventEntry<"git.branch-changed", {
 }> | CoreEventEntry<"workflow.activation-changed", {
     environment: string & v.Brand<"AbsolutePath">;
     workflow: string & v.Brand<"WorkflowId">;
-    state: "off" | "paused" | "active";
+    state: "off" | "active" | "paused";
 }> | CoreEventEntry<"mcp-endpoint.token-renewed", Record<never, never>> | CoreEventEntry<"access.requested", {
     level: "view" | "see" | "control";
     holder: {

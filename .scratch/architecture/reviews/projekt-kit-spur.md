@@ -1,6 +1,6 @@
 # Befunde: Projekt-Kit, die Leser: Spur (geteilte-domaene/16)
 
-Geprüft und gegengeprüft am 25. Dezember 2026 durch die Review-Sitzung. Merge `b6d6a0824`, Branch `pr-369/stand`. Kein P0, ein P1. **Behebung:** offen. W- und A-Nummern im Text sind die Nummern der beiden Prüfer.
+Geprüft und gegengeprüft am 25. Dezember 2026 durch die Review-Sitzung. Merge `b6d6a0824`, Branch `pr-369/stand`. Kein P0, ein P1. **Behebung:** SPUR-1 bis 3 behoben mit `de3d09fc5`, nachgeprüft und gegengeprüft: 257 Pläne und Specs ergeben vorher und nachher dasselbe. Neu ist SPUR-N1 (P2). W- und A-Nummern im Text sind die Nummern der beiden Prüfer.
 
 **Kriterien:** Alle drei sind am Code belegt. Die Ausgabe für `zielarchitektur.md` ist alt gegen neu byte-gleich, mit allen Schaltern. Von 182 Plänen weicht einer ab, von 2337 Tickets fünf; so steht es im Ticket, und das Kriterium trägt es.
 
@@ -50,3 +50,11 @@ Das Verhalten ist gewollt (Test und Doc-Kommentar der Funktion, für die Konfigu
 ## Offene Frage
 
 Soll das Board einen Beleg mit stehen gebliebenem Platzhalter künftig auch nicht zählen, damit überall eine Regel gilt? Plan und Ticket sagen dazu nichts.
+
+## SPUR-N1. P2 · Ein Bereich ergibt je Kennung eine Lücke „unbekannt“, bei Tausenden Tickets bricht `--json` ab
+
+**Stelle:** src/shared/workflow/plan-gaps.ts, `ticketGaps`; die Grenze `MAX_RANGE_IDS` in plan-trace.ts gilt nur je Ticket.
+
+**Befund:** Ein Tippfehler wie `A1-A900` in einem Ticket ergibt bei drei Anforderungen im Plan 897 Lücken und einen Bericht von 917 Zeilen. 4000 Tickets mit `A1-A1000` und Link auf den Plan enden mit „Invalid string length“ ohne Ausgabe. Dasselbe erreicht ein Plan mit 100 000 Anforderungen und 200 Tickets (`linkRequirements`, `trace`). Alles nachgestellt, kein Rückschritt, das Wachstum ist linear.
+
+**Vorschlag:** Unbekannte Kennungen aus einem Bereich als eine Lücke melden, die den Bereich nennt. Den zweiten Weg deckt das nicht ab.
