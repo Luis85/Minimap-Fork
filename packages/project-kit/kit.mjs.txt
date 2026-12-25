@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 5c6ddaf8a4f7c7e50d026185df27645ef7ee97d5fe2d9380d67eb9c60dd754ba
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 96d7439fa38d82f6520326f88065040c4884aad09c46e3e5fc76a335e2e62fa2
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -1576,6 +1576,11 @@ function readCheckPlan(value) {
 	return result.success ? result.output : void 0;
 }
 
+/** Das Feld in `spec.md`, das das Feature „Ohne Feature“ kennzeichnet, in jeder Sprache der App. */
+const IMPORTED_BUCKET = "imported_bucket";
+/** Der Wert von `imported_bucket` am Feature „Ohne Feature“. */
+const WITHOUT_FEATURE_BUCKET = "without-feature";
+
 /**
 * Bilder an Bug-Tickets (workflow-board/42): was erlaubt ist, wo sie liegen und
 * woran man ihren Typ erkennt. Die Oberfläche prüft damit vor dem Anlegen,
@@ -1957,6 +1962,8 @@ function readTicket(path, text, hash) {
 		hash
 	};
 }
+/** Ist es das Feature „Ohne Feature“ (releases/09)? Der Wert von `imported_bucket` sagt es, nicht der Titel. */
+const bucketMark = (value) => value.trim() === "without-feature" ? { withoutFeature: true } : {};
 /**
 * `true` in YAML (Kernschema), auch mit einem YAML-Kommentar dahinter (`#` nach Leerraum); alles andere, auch `"true"`,
 * `yes` oder eine Liste, ist aus. Am Anfang verankert, damit viele Leerzeichen den Ausdruck nicht quadratisch bremsen.
@@ -1989,6 +1996,7 @@ function featureInfo(id, spec) {
 		epic,
 		...ideas.length && { ideas },
 		...studioLink(fieldText(frontmatter, "studio")),
+		...bucketMark(fieldText(frontmatter, IMPORTED_BUCKET)),
 		sessions,
 		autopilot: hasMark(frontmatter, "autopilot"),
 		fastlane: hasMark(frontmatter, "fastlane")
