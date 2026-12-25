@@ -95,7 +95,7 @@ Ein ausgelassenes Gate steht mit „übersprungen“ und Grund unter `## Gates`.
 | Requirements Engineering | `define-requirements`, `slice-tickets`, `trace-value` | Mensch: G3, G6 |
 | UX und UI | `map-user-journey`, `ui-clickdummy`, `design-system-audit`, `live-check` | Mensch: G4 |
 | Architektur | `technical-discovery`, `foundation-review` | Mensch: G5 |
-| Entwicklung | `implement-ticket`, `implement-feature` | keine |
+| Entwicklung | `implement-ticket`, `implement-feature`, `implement-large-pr` | keine |
 | Qualitätssicherung | `testing`, `review-plan`, `integration-review`, `product-review`, `prove-pr-done` | Mensch: G7, G8, G9 |
 | Sicherheit | `review-quality-attributes` | Mensch, zusammen mit G5, G9, G10 |
 | DevOps | `release-readiness`, `monitor-release`, `analyze-incident` | Mensch: G10, Hotfix |

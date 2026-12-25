@@ -1,6 +1,6 @@
 # Skills des Wertstroms
 
-47 Skills unter `.claude/skills/`: 32 kamen nicht aus dem Wertstrom, 15 sind neu. Neue entstanden nur, wo kein vorhandener die Fähigkeit abdeckte.
+53 Skills unter `.claude/skills/`: 37 kamen nicht aus dem Wertstrom, 16 sind neu. Neue entstanden nur, wo kein vorhandener die Fähigkeit abdeckte.
 
 ## Vertrag
 
@@ -20,6 +20,7 @@ Jeder neue Skill trägt oben eine Tabelle „Contract“: Auslöser, Voraussetzu
 | `review-plan` | Unabhängig gegenlesen | Plan, Modus | Befunde | Gate |
 | `review-quality-attributes` | ISO 25010, Sicherheit, Leistung | Plan oder Commits | Urteil je Merkmal | Gate |
 | `trace-value` | Lücken in der Spur | Plan | Abdeckung, Lücken | Gate |
+| `implement-large-pr` | Sehr großer Pull Request mit mehreren Orchestratoren: Bauen, Review und Nachbessern in eigenen Sitzungen nebeneinander | Pull Request oder Plan | Commits, Belege, Gesamt-Review | `final-check` |
 | `release-readiness` | Freigabe vorbereiten, Entwurf prüfen | Commit | Empfehlung, Notes | Mensch |
 | `monitor-release` | Signale nach dem Release | Version | Störung ja oder nein | `analyze-incident`, `evaluate-outcome` |
 | `analyze-incident` | Störung, Ursache, Nachbereitung | Meldung | Bug-Ticket | `implement-ticket` |
