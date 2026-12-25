@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T19:16:55Z",
+  "updated": "2026-12-25T19:48:29Z",
   "state": "arbeitet",
   "doing": "baut Stufe 1 deines App-Rahmens: das Verzeichnis der Ansichten und die 15 festen Erweiterungen mit der Gruppe „Immer an“",
   "session": "https://claude.ai/code/session_012v81oW8Hn2UnceBbRaEzGo",
@@ -111,12 +111,11 @@
   ],
   "questions": [],
   "handover": [
-    "Nächster Schritt: 21 und 26 abwarten, dann 22, danach 23, 24, 25, dann 34 bis 38, 27, 28 nach Blockern. Halt vor Ticket 39 (Urteil des Nutzers).",
-    "Ticket 21 gebaut (648a312ff); wf_f6f3ec89-ba5 hebt es auf 0c931073c und ergänzt files. wf_6a1176b1-0bb: Ticket 26, danach auf 0c931073c heben.",
-    "pr-357/main-336-entwurf 0c931073c ist laut Review mergebar; der Merge-Koordinator bringt es auf den Prüfstand #3 und danach in pr-357/stand.",
-    "wf_6c09e16d-238: agenten-zugriff/43 und 50. Danach die neueste freigegebene Fassung von 33 (404fecac9 oder neuer) mischen und in show-handlers.test.ts open.view und view.highlight mit Ticket für das Fenster ergänzen, dann ans Review. 36 baut die Bau-Sitzung.",
-    "Übergangsregeln für 22 bis 36 (altes Verhalten gilt, A6): Fokus, alte Wächter neben leave, Kopf der Vorschau, Merken beim Start, Vorrang rechts. Quelle: wf_368fdba0-c5d.",
-    "Beim Nutzer ist nichts offen. Entscheidungen 129 bis 131: pr-357/entscheidungen-129-131, beim Review. 23 darf nach 22 beginnen.",
-    "pr-357/nachtraege-g5 ist überholt und wird nicht gepusht; der Plan des Nutzers gilt."
+    "Nächster Schritt: 21 ans Review geben, 26 nach dem Review nachbessern, dann 22 bauen (Basis pr-357/stand mit 21), danach 23, 24, 25, dann 34 bis 38, 27, 28 nach Blockern. Halt vor Ticket 39 (Urteil des Nutzers).",
+    "Ticket 21: pr-357/oberflaechen-architektur-21-stand 9e442ca49 im Worktree e125, noch nicht gepusht; letzte Prüfungen laufen, dann als pr-357/oberflaechen-architektur-21 pushen.",
+    "Ticket 26: gepusht als e239607bc, wartet auf den Nutzer (kennung-terminal, listen-wachsen-mit, vergebene-namen, englische-namen, dazu das Dreieck an der Gruppe). wf_37657fb5-ab7 behebt RAHMEN26-1 bis -3 auf pr-357/oberflaechen-architektur-26-review.",
+    "wf_6c09e16d-238: 43 (33e0b86a5) und 50 (229ef2e7d) gebaut und gegengeprüft, Nachbesserung läuft. Danach die neueste freigegebene Fassung von 33 (404fecac9 oder neuer) mischen und in show-handlers.test.ts open.view und view.highlight mit Ticket für das Fenster ergänzen, dann ans Review. 36 baut die Bau-Sitzung.",
+    "Übergangsregeln für 22 bis 36 (altes Verhalten gilt, A6): Fokus, alte Wächter neben leave, Kopf der Vorschau, Merken beim Start, Vorrang rechts; sie stehen als Kommentare in den Tickets.",
+    "Für 35 aus 21: Vier Leser kennen nur paneKinds und müssen dann auch files lesen (scheme-parts.ts, leaving.ts, use-closing-pane-kinds.ts, use-extension-list.ts); steht im Ticketkommentar von 21."
   ]
 }
