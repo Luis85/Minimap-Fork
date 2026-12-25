@@ -6,6 +6,8 @@ import type { Release } from '@src/shared/releases/model'
 import type { RenderReply, RenderRequest } from '@src/renderer/src/preview/render-job'
 import { runJob } from '@src/renderer/src/preview/run-job'
 import { numbered, readFile, releaseFile } from '@tests/unit/release-builders'
+import { contract } from '@src/shared/contract'
+import { lineDiff } from '@src/shared/util/line-diff'
 import { answerSaves, boardTickets, openReleases } from './releases.testutil'
 
 /** Rechnet wie der Arbeits-Thread der Vorschau, nur ohne eigenen Thread. */
@@ -114,6 +116,31 @@ describe('Erzeugen', () => {
     expect(dialog().get('button[type="submit"]').attributes('disabled')).toBeDefined()
     await confirm()
     expect(saved).toEqual([])
+  })
+
+  it('faltet im Diff einer langen Datei, was vor dem Abschnitt gleich bleibt', async () => {
+    const { api, openDiff, dialog } = await openNotes()
+    const before = Array.from({ length: 40 }, (_, at) => `Zeile ${at + 1}\n`).join('')
+    api.answer(contract.releases.preview, ([change]) => ({
+      diffs: [{ fileName: '0.2.0.md', diff: lineDiff(before, `${before}${change?.releaseNotes ?? ''}\n`) }]
+    }))
+    await openDiff('Entwurf erzeugen')
+    const text = dialog().get('.release-diff').text()
+    expect(text).not.toContain('Zeile 20')
+    expect(text).toContain('Zeile 40')
+    expect(text).toContain('- Zaun fehlt')
+  })
+
+  it('nach dem Dialog hat der Knopf den Fokus wieder', async () => {
+    const { button, openDiff, confirm } = await openNotes()
+    const opener = button('Entwurf erzeugen')!.element as HTMLElement
+    opener.focus()
+    const closed = vi.spyOn(HTMLDialogElement.prototype, 'close')
+    await openDiff('Entwurf erzeugen')
+    await confirm()
+    // Den Fokus gibt der Browser zurück, wenn der Dialog schließt, statt nur zu verschwinden.
+    expect(closed).toHaveBeenCalledOnce()
+    closed.mockRestore()
   })
 
   it('ein neuer Stand der Datei bei offenem Dialog: gespeichert wird gegen ihn', async () => {

@@ -2,6 +2,7 @@
 /**
  * „Entwurf erzeugen“ und „Neu erzeugen …“ (D20): der Diff des Abschnitts `## Release Notes`, auch an einem
  * veröffentlichten Release (Festlegung 12). Schreibt nur ihn; Eingaben auf der Seite bleiben ungespeichert.
+ * Danach hat der Knopf den Fokus wieder, von dem der Dialog kam.
  */
 import { computed } from 'vue'
 import { releaseNotesChange } from '../../../../../shared/releases/notes-draft'
@@ -27,5 +28,5 @@ const changes = computed<readonly ReleaseChangeInput[]>((before) => {
 </script>
 
 <template>
-  <ReleaseDiffDialog :changes="changes" :title="words.tab" @close="emit('close')" />
+  <ReleaseDiffDialog :changes="changes" :title="words.tab" return-focus @close="emit('close')" />
 </template>

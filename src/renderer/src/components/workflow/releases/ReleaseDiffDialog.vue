@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /**
- * Der Diff vor jedem Schreiben an Release-Dateien (D8, D16): je betroffener Datei einer, erst „Speichern“ schreibt genau
+ * Der Diff vor jedem Schreiben an Release-Dateien (D8, D16): je betroffener Datei einer, lange gleiche Läufe gefaltet
+ * und mit der ersten Änderung in Sicht, erst „Speichern“ schreibt genau
  * das Gezeigte, alle Dateien in einem Aufruf. Hat sich eine Datei geändert, ist nichts geschrieben; der Dialog bleibt
  * offen und zeigt den neuen Diff, sobald der Aufrufer die Änderungen auf den neuen Stand bezieht. Benutzt von der
  * Planungsfläche (`SaveReleasesDialog`), der Seite eines Releases (`SaveReleaseDialog`), ihren Release Notes (`ReleaseNotesDialog`) und von „Veröffentlichen …“.
@@ -90,6 +91,7 @@ async function save(): Promise<void> {
         :failure="undefined"
         :words="{ binary: '', empty: words.empty, truncated: '' }"
         wrap
+        fold
       />
     </section>
     <p v-if="!changes.length">{{ words.empty }}</p>
