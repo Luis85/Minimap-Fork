@@ -60,6 +60,30 @@ it('trägt passende Antworten ein, auch auf die Frage eines Fachbereichs', async
   ])
 })
 
+it('trägt das Tempo ein, auch ohne eine Antwort', async () => {
+  const { answer, read } = inbox(STEER)
+  await answer()
+  expect(read()).toMatchObject({ pace: 'anhalten', questions: RUN.questions })
+})
+
+it('findet die Frage am Text wieder, wenn sie seit dem Klick eine andere Kennung bekam', async () => {
+  const click = line('drucker', 4, { question: 'Welcher?', choice: 'eigene', text: 'Den alten' })
+  const place = workshop({
+    ...RUN,
+    departments: [
+      { id: 'lager', updated, questions: [{ id: 'drucker', text: 'Wie viele?' }] },
+      { id: 'bau', updated, questions: [{ id: 'drucker', text: 'Welcher?' }] }
+    ]
+  })
+  writeFileSync(join(place.root, 'export.txt'), click)
+  const { out } = await place.call(['antworten', 'export.txt'])
+  expect(place.read().questions.at(-1)).toMatchObject({ text: 'Welcher?', answer: 'Den alten' })
+  expect(out).toContain('"path":"answers/drucker"')
+  // Nur die beantwortete ist weg.
+  const { questions } = JSON.parse((await place.call(['zeigen', '--json'])).out)
+  expect(questions.map(({ text }: { text: string }) => text)).toEqual(['Wie lange?', 'Neue Fassung?', 'Wie viele?'])
+})
+
 it('gibt die Quittungen als fertige ops für db_write aus, mit der gelesenen Version', async () => {
   const { answer } = inbox(ANSWERS, STEER)
   const ops = JSON.parse((await answer()).out.split('\n').at(-1) ?? '')

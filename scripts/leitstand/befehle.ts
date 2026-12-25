@@ -7,11 +7,12 @@ import { findBrowser } from '../diagrams/browser.mjs'
 import { applyAll, type Change, CHANGES, type Field } from './aendern.ts'
 import { readExport, sortInbox } from './antworten.ts'
 import { build } from './bauen.ts'
+import { TEXT } from './beschriftung.ts'
 import { findRun, readDepartment, readRun, Refusal, type RunFile, writeRun } from './dateien.ts'
 import { type Repository, repositoryAt } from './git.ts'
 import { overview } from './rechnen.ts'
 import { toText } from './text.ts'
-import { countTickets } from './zaehlen.ts'
+import { countStrands, standsOf, type StrandCount } from './zaehlen.ts'
 
 interface Result {
   out: string
@@ -59,8 +60,10 @@ function readAll({ file, run }: RunFile) {
 function look(context: Context) {
   const file = readRun(runPath(context))
   const { repository, departments } = readAll(file)
-  const { stand, main } = file.run
-  const behind = stand && main ? repository.behind(stand, main) : 0
+  const { main } = file.run
+  const behind = main
+    ? standsOf(file.run).map((one) => ({ ...one, main, commits: repository.behind(one.stand, main) }))
+    : []
   return { file, repository, departments, state: overview(file.run, departments, { now: context.now, behind }) }
 }
 
@@ -126,25 +129,72 @@ function create(context: Context): string {
 }
 
 const NO_TICKETS =
-  'Kein Meilenstein nennt seine Tickets. Setzen mit: meilenstein <strang>/<nummer> --tickets <bereich>/<nummer> …'
+  'Kein Strang und kein Meilenstein nennt seine Tickets. Setzen mit: meilenstein <strang>/<nummer> --tickets <bereich>/<nummer> …'
+
+const named = (what: string, ids: readonly string[]): string[] => (ids.length ? [`  ${what}: ${ids.join(', ')}`] : [])
+
+/** Trägt die Metriken eines Strangs ein. Der Satz dazu (`next`) und umbenannte Bereiche bleiben, alles Gezählte ist neu. */
+function writeMetrics(strand: Record<string, unknown>, { metrics }: StrandCount): string[] {
+  const { counting, text } = TEXT
+  if (!metrics) return [`  ${counting.partial}`]
+  const { ready, held, yours, criteria, areas } = metrics
+  const { ready: before, criteria: _, areas: old, ...rest } = asObject(strand['metrics'])
+  const title = (id: string): unknown =>
+    (Array.isArray(old) ? old : []).map(asObject).find((one) => one['id'] === id)?.['title']
+  strand['metrics'] = {
+    ...rest,
+    ready: ready.length,
+    yours: yours.length,
+    ...(criteria && { criteria }),
+    ...(areas.length && { areas: areas.map((area) => ({ ...area, title: title(area.id) ?? area.title })) })
+  }
+  const parts = [text.ready(ready.length), text.yours(yours.length)]
+  if (criteria) parts.push(text.criteria(criteria.done, criteria.total))
+  return [
+    counting.strand(String(strand['title']), parts),
+    ...named(counting.ready, ready),
+    ...named(counting.held, held),
+    ...named(counting.yours, yours),
+    ...(rest['next'] && before !== ready.length ? [`  ${counting.next}`] : [])
+  ]
+}
+
+function writeCounts({ raw, run }: RunFile, counted: StrandCount): string[] {
+  const { counting } = TEXT
+  const { strand: at, milestones, own } = counted
+  const strand = run.strands[at]
+  const lines = milestones.flatMap(({ milestone, counts, unknown, ambiguous }) => {
+    const one = strand?.milestones[milestone]
+    const item = { id: `${strand?.id ?? at + 1}/${milestone + 1}`, ...counts }
+    return [
+      ...applyAll(raw, { meilenstein: item }, '').map((line) => `${line} (${one?.title})`),
+      ...named(counting.missing(one?.stand ?? strand?.stand ?? run.stand ?? ''), unknown),
+      ...named(counting.ambiguous, ambiguous)
+    ]
+  })
+  const strands = raw['strands']
+  const target = asObject(Array.isArray(strands) ? strands[at] : undefined)
+  if (own) Object.assign(target, own.counts)
+  return [
+    ...lines,
+    ...writeMetrics(target, counted),
+    // Ohne Meilensteine sagt der Strang selbst, was fehlt; mit ihnen genügt, was in keinem steht.
+    ...(milestones.length ? named(counting.outside, own?.outside ?? []) : []),
+    ...(own && !milestones.length ? named(counting.missing(strand?.stand ?? run.stand ?? ''), own.unknown) : []),
+    ...(own && !milestones.length ? named(counting.ambiguous, own.ambiguous) : [])
+  ]
+}
 
 function count(context: Context): string {
   return edit(context, (file) => {
     const { repository, departments } = readAll(file)
     const { run } = file
-    requireBranches(repository, [run.stand, run.main])
-    const counted = countTickets(run, departments, repository)
-    if (!counted.length) return [NO_TICKETS]
-    return counted.flatMap(({ strand, milestone, title, counts, unknown }) => {
-      const id = run.strands[strand]?.id
-      const own = departments.some((one) => one.problem === undefined && one.progress && one.id === id)
-      const item = { id: `${id ?? strand + 1}/${milestone + 1}`, ...counts }
-      return [
-        ...applyAll(file.raw, { meilenstein: item }, '').map((line) => `${line} (${title})`),
-        ...(unknown.length ? [`  nicht auf ${run.stand}: ${unknown.join(', ')}`] : []),
-        ...(own ? ['  Die Seite zeigt, was der Fachbereich dafür selbst unter progress meldet.'] : [])
-      ]
-    })
+    requireBranches(repository, [
+      ...(standsOf(run).length ? standsOf(run).map(({ stand }) => stand) : [run.stand]),
+      run.main
+    ])
+    const counted = countStrands(run, departments, repository)
+    return counted.length ? counted.flatMap((one) => writeCounts(file, one)) : [NO_TICKETS]
   })
 }
 
@@ -167,8 +217,9 @@ function answers(context: Context): string {
   })
   const { file, state } = look(context)
   const inbox = sortInbox(documents, file.run, state.questions, iso(now))
-  if (inbox.answers.length) {
-    applyAll(file.raw, { frage: inbox.answers }, iso(now))
+  const { answers: entered, pace } = inbox
+  if (entered.length || (pace && pace !== file.run.pace)) {
+    applyAll(file.raw, { ...(pace && { vorhaben: { tempo: pace } }), frage: entered }, iso(now))
     writeRun(file.file, file.raw)
   }
   if (!inbox.lines.length) return `Nichts Neues in ${documents.length} Dokumenten.`
@@ -199,7 +250,7 @@ const COMMANDS: Readonly<Record<string, Command>> = {
   },
   zaehlen: {
     usage: 'zaehlen',
-    what: 'rechnet gebaut, belegt und im Hauptprojekt aus den Tickets der Meilensteine; vorher git fetch',
+    what: 'rechnet gebaut, belegt, baubar, Kriterien und Bereiche aus den Tickets der Stränge und Meilensteine; vorher git fetch',
     run: count
   },
   antworten: {

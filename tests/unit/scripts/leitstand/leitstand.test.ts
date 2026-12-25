@@ -4,13 +4,13 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { readDepartment } from '@scripts/leitstand/dateien.ts'
-import { overview as compute } from '@scripts/leitstand/rechnen.ts'
+import { type Distance, overview as compute } from '@scripts/leitstand/rechnen.ts'
 import type { Department } from '@scripts/leitstand/schema.ts'
 import { toHtml } from '@scripts/leitstand/seite.ts'
 import { toText } from '@scripts/leitstand/text.ts'
 import { file, NOW, runOf, tempFolder, updated } from './leitstand.testutil.ts'
 
-const overview = (run: object, departments: Department[], options: { now: number; behind?: number }) =>
+const overview = (run: object, departments: Department[], options: { now: number; behind?: Distance[] }) =>
   compute(runOf(run), departments, options)
 const summary = {
   updated,
@@ -88,14 +88,24 @@ describe('Auffälliges', () => {
         file('review', { findings: [{ id: 'K1', severity: 'P2' }] }),
         { id: 'release', title: 'release', problem: 'keine Laufdatei auf origin/x' }
       ],
-      { now: NOW, behind: 3 }
+      {
+        now: NOW,
+        behind: [
+          { stand: 'a', main: 'main', commits: 3 },
+          { stand: 'b', main: 'main', commits: 2, strand: 'Lager' },
+          { stand: 'c', main: 'main', commits: 0, strand: 'Bon' },
+          { stand: 'weg', main: 'main', commits: undefined }
+        ]
+      }
     )
     expect(warnings).toEqual([
       'release: keine Laufdatei auf origin/x',
       'bau: seit 4 Stunden kein neuer Stand',
       'Befund K1 hat keinen zuständigen Fachbereich',
       '5 gebaute Pakete warten auf Prüfung: erst prüfen und beheben, dann neu beginnen',
-      '3 neue Commits in main fehlen im Stand'
+      '3 neue Commits in main fehlen im Stand',
+      '2 neue Commits in main fehlen im Stand von Lager',
+      'Ob dem Stand Commits aus main fehlen, ist unbekannt: Git kennt weg oder main hier nicht'
     ])
   })
 
@@ -125,10 +135,51 @@ it('nennt einen schweren Befund ohne bekanntes Paket, statt ihn zu verschlucken'
   expect(see(file('review', lost)).warnings).toEqual(['Schwerer Befund ohne bekanntes Paket: Datenverlust (P0)'])
 })
 
-it('zeigt eine Frage mit gleicher Kennung einmal, in der Fassung des Art-Directors', () => {
-  const ask = (text: string) => ({ questions: [{ id: 'dauer', text }] })
-  const { questions } = overview({ ...RUN, ...ask('Wie lange?') }, [file('bau', ask('Kriterium 8?'))], { now: NOW })
-  expect(questions.map(({ text }) => text)).toEqual(['Wie lange?'])
+it('schließt einen Befund nicht aus lauf.json, solange ein Fachbereich ihn offen führt', () => {
+  const lost = { id: 'K5', package: 'offline', severity: 'P0', title: 'Kasse steht', owner: 'bau' }
+  const run = { ...RUN, findings: [{ id: 'K5', state: 'erledigt' }] }
+  expect(overview(run, [file('bau', { findings: [lost] })], { now: NOW }).summary.status).toBe('Hakt')
+  expect(overview({ ...RUN, findings: [{ ...lost, state: 'erledigt' }] }, [], { now: NOW }).findings).toEqual([])
+})
+
+it('meldet eine Stufe, die es nicht gibt, statt sie zu übergehen', () => {
+  const odd = { findings: [{ id: 'K6', severity: 'p0', owner: 'bau' }] }
+  expect(see(file('bau', odd)).warnings).toEqual(['Befund K6 hat eine unbekannte Stufe: p0'])
+})
+
+it('nennt unter „Wo es hakt“ die schweren Befunde, wenn der Art-Director dort nichts schreibt', () => {
+  const heavy = ['P1', 'P1', 'P2', 'P0', 'P1'].map((severity, i) => ({
+    id: `K${i}`,
+    title: `Fehler ${i}`,
+    severity,
+    package: 'offline',
+    owner: 'bau'
+  }))
+  const files = [file('bau', { findings: heavy })]
+  const silent = overview({ ...RUN, summary: { updated } }, files, { now: NOW })
+  expect(silent.summary).toMatchObject({
+    status: 'Hakt',
+    stuck: ['Fehler 3', 'Fehler 0', 'Fehler 1', 'und 1 weitere schwere Befunde']
+  })
+  expect(toHtml(silent)).toMatch(/Wo es hakt<\/h3><ul><li>Fehler 3/u)
+  expect(see(...files).summary.stuck).toEqual(['Der Drucker fehlt.'])
+})
+
+describe('Tempo', () => {
+  const held = file('bau', { state: 'angehalten', updated: '2026-01-05T08:00:00Z' })
+  const at = (pace?: string) => overview({ ...RUN, ...(pace && { pace }) }, [held], { now: NOW })
+
+  it('lässt einen angehaltenen Fachbereich schweigen, bis es wieder „weiter“ heißt', () => {
+    expect(at('anhalten').warnings).toEqual([])
+    expect(at().warnings).toEqual([])
+    expect(at('weiter').warnings).toEqual(['bau: seit 4 Stunden kein neuer Stand'])
+  })
+
+  it('steht als gedrückter Knopf auf der Seite und im Text', () => {
+    expect(toHtml(at('anhalten'))).toContain('data-steer="anhalten" aria-pressed="true"')
+    expect(toHtml(at('anhalten'))).toContain('data-steer="weiter" aria-pressed="false"')
+    expect(toText(at('anhalten'))).toContain('Tempo: Alles anhalten')
+  })
 })
 
 it('warnt nicht vor einem Befund, den das Review noch nicht eingestuft hat', () => {
@@ -159,8 +210,54 @@ describe('Das ganze Vorhaben', () => {
     ]
     expect(whole({ strands }).progress).toMatchObject({ total: 45, built: 11, proven: 7, delivered: 1 })
     const html = toHtml(whole({ strands }))
-    expect(html).toContain('24 %')
-    expect(html).toContain('gebaut: 11 von 45 Tickets')
+    expect(html).toContain('<b>45</b><span>Tickets insgesamt')
+    expect(html).toContain('<b>11</b><span>gebaut, das sind 24 %')
+    expect(html).toContain('<b>34</b><span>noch offen')
+  })
+
+  it('nennt je Pull Request Tickets, offene Tickets und gelieferte Metriken; ohne Angabe fehlt die Zahl', () => {
+    const metrics = {
+      ready: 0,
+      next: '2, sobald frei',
+      yours: 3,
+      criteria: { done: 4, total: 90 },
+      areas: [{ title: 'Git', total: 14, built: 1 }]
+    }
+    const state = whole({ strands: [{ title: 'Umbau', milestones, metrics }] })
+    const html = toHtml(state)
+    for (const part of [
+      '<b>40</b><span>Tickets<',
+      '<b>34</b><span>offen',
+      '<b>0</b><span>davon jetzt baubar',
+      '2, sobald frei',
+      '<b>3</b><span>Tickets für dich',
+      '4 von 90',
+      '1 von 14'
+    ])
+      expect(html).toContain(part)
+    expect(html).toContain('<td>10</td><td>6</td><td>2</td><td>4</td><td class="share">60 %</td><td>im Bau</td>')
+    expect(toText(state)).toContain('Umbau: 0 jetzt baubar, 3 für dich, 4 von 90 Kriterien abgehakt')
+    const bare = toHtml(whole({ strands: [{ title: 'Umbau', milestones }] }))
+    for (const part of ['jetzt baubar', 'Tickets für dich', 'Abnahmekriterien', 'nach Bereich'])
+      expect(bare).not.toContain(part)
+  })
+
+  it.each([
+    ['im Hauptprojekt', { delivered: 4 }],
+    ['belegt', { proven: 4 }],
+    ['gebaut, wird geprüft', { built: 4 }],
+    ['im Bau', { built: 1 }],
+    ['kommt noch', {}]
+  ])('nennt den Zustand eines Meilensteins: %s', (word, counts) => {
+    const html = toHtml(whole({ strands: [{ title: 'S', milestones: [{ title: 'M', total: 4, ...counts }] }] }))
+    expect(html).toContain(` %</td><td>${word}</td></tr></tbody>`)
+  })
+
+  it('zeigt einen Strang ohne Meilensteine mit seinen eigenen Zahlen, ohne Tabelle', () => {
+    const state = whole({ strands: [{ title: 'Beet', total: 8, built: 2 }] })
+    expect(state.progress).toMatchObject({ total: 8, built: 2 })
+    expect(toHtml(state)).toContain('aria-label="2 von 8 Tickets gebaut, 0 belegt"')
+    expect(toHtml(state)).not.toContain('<table')
   })
 
   it('stellt Kurzfassung und Eingriffe des Nutzers vor alles andere', () => {
@@ -199,6 +296,15 @@ it('maskiert fremde Werte in der Seite und verlinkt nur https', () => {
   expect(html).not.toContain('javascript:')
 })
 
+it('maskiert auch die Namen in den Zahlen eines Strangs', () => {
+  const x = '<img src=x>'
+  const metrics = { ready: 1, next: x, areas: [{ title: x, total: 2, built: 1 }] }
+  const strands = [{ title: x, benefit: x, metrics, milestones: [{ title: x, total: 2 }] }]
+  const html = toHtml(overview({ ...RUN, strands }, [], { now: NOW }))
+  expect(html).not.toContain('<img')
+  expect(html.match(/&lt;img src=x&gt;/gu)).toHaveLength(6)
+})
+
 describe('Ein winziges Vorhaben', () => {
   it('ergibt ohne Stränge, Kosten, Fragen, Pakete und Fachbereiche eine Seite ohne leere Abschnitte', () => {
     const html = toHtml(overview({ title: 'Garten' }, [], { now: NOW }))
@@ -218,7 +324,8 @@ describe('Ein winziges Vorhaben', () => {
   it('zeigt einen Meilenstein ohne Zahlen als noch nicht begonnen', () => {
     const strands = [{ title: 'Beet', milestones: [{ title: 'Säen' }] }]
     const html = toHtml(overview({ title: 'Garten', strands }, [], { now: NOW }))
-    expect(html).toContain('<span>Säen</span><span>0 von 0 Tickets</span><span>kommt noch</span>')
+    expect(html).toMatch(/<th scope="row">Säen<\/th><td>0<\/td>.*<td>kommt noch<\/td>/u)
+    expect(html).not.toContain('NaN')
   })
 })
 
@@ -249,15 +356,16 @@ describe('Fortschritt aus der Datei des Fachbereichs', () => {
     expect(warnings).toEqual(['bau: Fortschritt „M9“ passt zu keinem Meilenstein'])
   })
 
+  it('weicht den Zahlen, die aus Tickets gezählt sind', () => {
+    const milestones = [{ title: 'Eins', tickets: ['k/1', 'k/2'], total: 2, built: 1 }]
+    const run = { ...RUN, strands: [{ id: 'bau', title: 'Bau', milestones }] }
+    const files = [file('bau', { progress: { M1: { built: 2, proven: 1 } } })]
+    expect(overview(run, files, { now: NOW }).progress).toMatchObject({ built: 1, proven: 1 })
+  })
+
   it('gilt nur für den Strang mit der Kennung des Fachbereichs', () => {
     expect(see({ M1: { built: 17 } }, 'review').progress.built).toBe(7)
   })
-})
-
-it('zeigt eine in lauf.json beantwortete Frage nicht mehr, auch wenn der Fachbereich sie noch stellt', () => {
-  const run = { ...RUN, questions: [{ id: 'dauer', text: 'Wie lange?', answer: '30 Tage' }] }
-  const asked = file('bau', { questions: [{ id: 'dauer', text: 'Wie lange genau?' }] })
-  expect(overview(run, [asked], { now: NOW }).questions).toEqual([])
 })
 
 it('blendet Zugangsdaten aus, egal in welcher Datei sie stehen', () => {
@@ -270,6 +378,17 @@ describe('Druckfassung', () => {
   const questions = [{ text: 'Wie lange?', recommendation: '30 Tage', blocks: 'zwei Tickets' }]
   const state = overview({ ...RUN, questions }, [file('bau', { session: 'https://claude.ai/x' })], { now: NOW })
   const print = toHtml(state, { print: true, pdf: true })
+
+  it('lädt auch am Bildschirm nichts von außen nach', () => {
+    expect(toHtml(state)).not.toMatch(/<link|src=|@import|url\(/u)
+  })
+
+  it('verliert am schmalen Bildschirm nur den Anteil und auf Papier nichts', () => {
+    expect(print).toContain('@media screen and (max-width:760px)')
+    expect(print.match(/@media[^{]*max-width/gu)).toHaveLength(1)
+    expect(print).toContain('print-color-adjust:exact')
+    expect(print).not.toMatch(/nth-child/u)
+  })
 
   it('kommt ohne Skript, Steuerung, Verweise nach außen und fremde Quellen aus', () => {
     expect(print).not.toMatch(/<script|<link|https:|Steuern<|class="pdf"/u)

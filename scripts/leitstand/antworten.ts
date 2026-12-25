@@ -6,8 +6,8 @@ import * as v from 'valibot'
 import { isRecord } from '../../src/shared/util/as-object.ts'
 import { maskText } from '../../src/shared/util/mask-secrets.ts'
 import { TEXT } from './beschriftung.ts'
-import { type QuestionView, questionId } from './rechnen.ts'
-import type { Run } from './schema.ts'
+import { type QuestionView, questionId } from './fragen.ts'
+import { type Pace, PACES, type Question, type Run } from './schema.ts'
 
 const base = { at: v.optional(v.string()), gelesen: v.optional(v.unknown()) }
 const document = v.object({
@@ -21,7 +21,7 @@ const document = v.object({
       recommendation: v.optional(v.string()),
       ...base
     }),
-    v.object({ value: v.picklist(['weiter', 'abschliessen', 'anhalten']), ...base }),
+    v.object({ value: v.picklist(PACES), ...base }),
     v.object({ text: v.string(), ...base })
   ])
 })
@@ -56,6 +56,8 @@ interface Receipt {
 interface Inbox {
   /** Was in `lauf.json` einzutragen ist; die Frage eines Fachbereichs kommt mit ihrem Text dazu. */
   answers: { id: string; text?: string; answer: string }[]
+  /** Das neue Tempo, wenn der Nutzer eines gewählt hat. */
+  pace?: Pace
   lines: string[]
   receipts: Receipt[]
 }
@@ -65,6 +67,15 @@ const answerText = ({ choice, recommendation, text }: Answer): string =>
 
 /** Gleich ist eine Frage auch dann, wenn die Seite Zugangsdaten darin ausgeblendet hat. */
 const sameText = (shown: string, text: string): boolean => shown === text || shown === maskText(text)
+
+/** Die Frage zur Antwort: unter ihrer Kennung oder, wenn sie seit dem Klick eine andere bekam, die eine mit demselben Text. */
+function askedOf(id: string, text: string, run: Run, open: readonly QuestionView[]): Question | undefined {
+  const all: Question[] = [...open, ...run.questions]
+  const here = all.find((one) => questionId(one) === id)
+  if (here && sameText(text, here.text)) return here
+  const same = all.filter((one) => sameText(text, one.text))
+  return new Set(same.map(questionId)).size === 1 ? same[0] : here
+}
 
 /** Ordnet neue Dokumente den offenen Fragen zu. Was schon quittiert ist, kommt nicht noch einmal. */
 export function sortInbox(documents: readonly Document[], run: Run, open: readonly QuestionView[], at: string): Inbox {
@@ -78,22 +89,23 @@ export function sortInbox(documents: readonly Document[], run: Run, open: readon
     })
   }
   const answered = (doc: Document, data: Answer): void => {
-    const { id } = doc
     const answer = answerText(data)
-    const own = run.questions.find((one) => questionId(one) === id)
-    const asked = open.find((one) => one.id === id) ?? own
+    const asked = askedOf(doc.id, data.question, run, open)
     const matches = !!asked && sameText(data.question, asked.text)
+    const id = asked ? questionId(asked) : doc.id
+    const own = run.questions.find((one) => questionId(one) === id)
     const known = matches && own?.answer === answer
     const { entered, known: already, outdated, gone } = TEXT.answers
     const result = known ? already : matches ? entered : asked ? outdated : gone
     if (matches && !known) inbox.answers.push({ id, ...(own ? {} : { text: asked.text }), answer })
     inbox.lines.push(`Antwort „${id}“: ${maskText(answer)} (${result})`)
-    receipt(doc, `answers/${id}`, result)
+    receipt(doc, `answers/${doc.id}`, result)
   }
   for (const doc of documents.filter(({ data }) => !data.gelesen)) {
     const { data, id } = doc
     if ('question' in data) answered(doc, data)
     else if ('value' in data) {
+      inbox.pace = data.value
       inbox.lines.push(`Tempo: ${TEXT.page.pace[data.value]} (${data.value})`)
       receipt(doc, `steuerung/${id}`, TEXT.answers.read)
     } else {

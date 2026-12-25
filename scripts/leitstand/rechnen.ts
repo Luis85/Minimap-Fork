@@ -1,16 +1,19 @@
 /** Rechnet aus den gelesenen Laufdateien, wo das Vorhaben steht: Stufen, Fortschritt, Fragen und Auffälliges. Ohne Node. */
 import { maskText } from '../../src/shared/util/mask-secrets.ts'
 import { STAGES, type Stage, type Status, TEXT } from './beschriftung.ts'
-import type { Department, DepartmentFile, Finding, Pack, Question, Run, Strand } from './schema.ts'
+import { type QuestionView, questionsOf } from './fragen.ts'
+import type { Department, DepartmentFile, Finding, Pack, Run, Strand } from './schema.ts'
 
 const HOUR = 3_600_000
 const STALE_HOURS = 2
 const MAX_UNREVIEWED = 4
+const MOST_STUCK = 3
 const RELEASES = ['product', 'ux', 'architecture'] as const
 
 /** Ohne Stufe hat das Review den Befund noch nicht eingetragen; bis dahin kennt ihn nur, wer ihn behebt. */
 const severe = ({ severity }: Finding): boolean => severity === 'P0' || severity === 'P1'
 const isOpen = ({ state }: Finding): boolean => state !== 'erledigt'
+const SEVERITY = /^P[0-3]$/
 const sameCommit = (a?: string | null, b?: string | null): boolean => !!a && !!b && (a.startsWith(b) || b.startsWith(a))
 
 type WithFile = Extract<Department, DepartmentFile>
@@ -21,6 +24,14 @@ function merged<T extends { id: string }>(parts: readonly T[]): T[] {
   const byId = new Map<string, T>()
   for (const part of parts) byId.set(part.id, { ...byId.get(part.id), ...part })
   return [...byId.values()]
+}
+
+/** Die offenen Befunde aller Dateien. Führt ein Fachbereich den Befund, schließt nur er ihn, nicht `lauf.json`. */
+function openFindings(run: Run, files: readonly WithFile[]): Finding[] {
+  const theirs = files.flatMap((file) => file.findings)
+  const known = new Set(theirs.map(({ id }) => id))
+  const own = run.findings.map((one) => (known.has(one.id) && !isOpen(one) ? { ...one, state: undefined } : one))
+  return merged([...own, ...theirs]).filter(isOpen)
 }
 
 /** Die Stufe rechnet sich aus Belegen; ein Urteil gilt nur für den Commit, zu dem es gefällt wurde. */
@@ -53,19 +64,33 @@ interface PackView extends Pack {
   hold: string
 }
 
+/** Wie weit ein Stand-Branch hinter dem Haupt-Branch liegt. */
+export interface Distance {
+  stand: string
+  main: string
+  /** `undefined`: Git kennt einen der beiden nicht. */
+  commits: number | undefined
+  /** Der Strang, dem dieser Stand allein gehört. */
+  strand?: string | undefined
+}
+
 interface Situation {
   run: Run
   departments: readonly Department[]
   findings: readonly Finding[]
   packages: readonly PackView[]
+  clashes: readonly string[]
   now: number
-  behind: number
+  behind: readonly Distance[]
 }
 
 function departmentWarnings({ run, departments, now }: Situation): string[] {
   const hours = (one: WithFile): number => (now - Date.parse(one.updated)) / HOUR
   const files = departments.filter(readable)
-  const silent = files.filter((one) => one.state !== 'fertig' && hours(one) > (run.staleHours ?? STALE_HOURS))
+  // Wer auf Wunsch des Nutzers anhält, schweigt mit Recht, bis das Tempo wieder „weiter“ heißt.
+  const mayRest = ({ state }: WithFile): boolean =>
+    state === 'fertig' || (state === 'angehalten' && run.pace !== 'weiter')
+  const silent = files.filter((one) => !mayRest(one) && hours(one) > (run.staleHours ?? STALE_HOURS))
   return [
     ...departments.filter((one) => !readable(one)).map(({ title, problem }) => `${title}: ${problem ?? ''}`),
     ...files.flatMap(({ title, warnings = [] }) => warnings.map((warning) => `${title}: ${warning}`)),
@@ -77,6 +102,9 @@ function findingWarnings({ departments, findings, packages }: Situation): string
   const known = new Set<unknown>(departments.map(({ id }) => id))
   const ids = new Set<unknown>(packages.map(({ id }) => id))
   return [
+    ...findings.flatMap(({ id, severity }) =>
+      severity && !SEVERITY.test(severity) ? [TEXT.warnings.severity(id, severity)] : []
+    ),
     ...findings.filter((f) => f.severity && !known.has(f.owner)).map(({ id }) => TEXT.warnings.unowned(id)),
     ...findings
       .filter((f) => severe(f) && !ids.has(f.package))
@@ -85,7 +113,7 @@ function findingWarnings({ departments, findings, packages }: Situation): string
 }
 
 function warningsOf(situation: Situation): string[] {
-  const { run, packages, now, behind } = situation
+  const { run, packages, clashes, now, behind } = situation
   const fresh = Date.parse(run.summary?.updated ?? '') >= now - (run.staleHours ?? STALE_HOURS) * HOUR
   const unreviewed = packages.filter(
     (p) => p.stage === 'gebaut' && !(p.review?.verdict && !outdated(p.review, p.commit))
@@ -93,9 +121,13 @@ function warningsOf(situation: Situation): string[] {
   return [
     ...departmentWarnings(situation),
     ...(fresh ? [] : [TEXT.warnings.summary]),
+    ...clashes.map(TEXT.warnings.clash),
     ...findingWarnings(situation),
     ...(unreviewed.length > (run.maxUnreviewed ?? MAX_UNREVIEWED) ? [TEXT.warnings.waiting(unreviewed.length)] : []),
-    ...(behind ? [TEXT.warnings.behind(behind)] : [])
+    ...behind.flatMap(({ stand, main, commits, strand }) => {
+      if (commits === undefined) return [TEXT.warnings.unknownBranch(stand, main)]
+      return commits ? [TEXT.warnings.behind(commits, strand)] : []
+    })
   ]
 }
 
@@ -113,6 +145,7 @@ export interface MilestoneView extends Tally {
 export interface StrandView extends Tally {
   title: string
   benefit?: string | null | undefined
+  metrics: NonNullable<Strand['metrics']>
   milestones: MilestoneView[]
 }
 
@@ -146,12 +179,13 @@ function reported(strand: Strand, departments: readonly Department[]) {
   }
 }
 
-function milestoneView(
-  one: Milestone,
-  more: Partial<Pick<Milestone, 'built' | 'proven' | 'delivered'>> = {}
-): MilestoneView {
+type Counts = Partial<Pick<Milestone, 'built' | 'proven' | 'delivered'>>
+
+/** Wer seine Tickets nennt, dessen Zahlen sind gezählt; sie gehen dem vor, was der Fachbereich meldet. */
+function milestoneView(one: Milestone | Strand, more: Counts = {}): MilestoneView {
   const total = one.total ?? one.tickets?.length ?? 0
-  const capped = (key: 'built' | 'proven' | 'delivered'): number => Math.min(more[key] ?? one[key] ?? 0, total)
+  const [first, second] = one.tickets?.length ? [one, more] : [more, one]
+  const capped = (key: keyof Counts): number => Math.min(first[key] ?? second[key] ?? 0, total)
   const delivered = capped('delivered')
   const proven = Math.max(capped('proven'), delivered)
   return { title: one.title, total, built: Math.max(capped('built'), proven), proven, delivered }
@@ -161,7 +195,9 @@ function progressOf(run: Run, departments: readonly Department[]) {
   const read = run.strands.map((strand) => ({ strand, own: reported(strand, departments) }))
   const strands = read.map(({ strand, own }): StrandView => {
     const milestones = strand.milestones.map((one, at) => milestoneView(one, own.of.get(at)))
-    return { title: strand.title, benefit: strand.benefit, milestones, ...sums(milestones) }
+    const whole = strand.tickets?.length || !milestones.length ? milestoneView(strand) : sums(milestones)
+    const metrics = strand.metrics ?? { areas: [] }
+    return { ...whole, title: strand.title, benefit: strand.benefit, metrics, milestones }
   })
   return { progress: { strands, ...sums(strands) }, lost: read.flatMap(({ own }) => own.lost) }
 }
@@ -172,30 +208,12 @@ function statusOf(questions: readonly QuestionView[], findings: readonly Finding
   return findings.some(({ severity }) => severity === 'P0') ? 'Hakt' : 'Läuft'
 }
 
-/** Die Kennung einer Frage, wie sie auch die Datenbank der Seite benutzt. */
-export const questionId = ({ id, text }: { id?: string | null | undefined; text?: string }): string =>
-  (id ?? text ?? '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/gu, '-')
-    .slice(0, 60) || 'frage'
-
-export interface QuestionView extends Question {
-  id: string
-  /** Wer fragt. */
-  from: string
-}
-
-/** Offene Fragen, jede einmal: Bei gleicher Kennung gilt die Fassung in `lauf.json`, auch wenn sie dort beantwortet ist. */
-function questionsOf(run: Run, files: readonly WithFile[]): QuestionView[] {
-  const all = [
-    ...run.questions.map((one) => ({ ...one, from: TEXT.lead })),
-    ...files.flatMap(({ title, questions }) =>
-      questions.filter(({ answer }) => !answer).map((one) => ({ ...one, from: title }))
-    )
-  ].map((one) => ({ ...one, id: questionId(one) }))
-  const once = new Map<string, QuestionView>()
-  for (const one of all) if (!once.has(one.id)) once.set(one.id, one)
-  return [...once.values()].filter(({ answer }) => !answer)
+/** Was der Art-Director unter „Wo es hakt“ schreibt. Schweigt er, stehen dort die schweren Befunde, die schwersten zuerst. */
+function stuckOf(run: Run, findings: readonly Finding[]): string[] {
+  if (run.summary?.stuck.length) return run.summary.stuck
+  const heavy = findings.filter(severe).toSorted((a, b) => (a.severity ?? '').localeCompare(b.severity ?? ''))
+  const named = heavy.slice(0, MOST_STUCK).map(({ id, title }) => title || id)
+  return heavy.length > named.length ? [...named, TEXT.warnings.moreStuck(heavy.length - named.length)] : named
 }
 
 /** Zugangsdaten verlassen die Laufdateien nicht, egal wer sie hineingeschrieben hat. */
@@ -210,15 +228,15 @@ function safe<T>(value: T): T {
 export function overview(
   run: Run,
   departments: readonly Department[],
-  { now = Date.now(), behind = 0 }: { now?: number; behind?: number } = {}
+  { now = Date.now(), behind = [] }: { now?: number; behind?: readonly Distance[] } = {}
 ) {
   const files = departments.filter(readable)
-  const findings = merged([...run.findings, ...files.flatMap((file) => file.findings)]).filter(isOpen)
+  const findings = openFindings(run, files)
   const packages = merged([...run.packages, ...files.flatMap((file) => file.packages)]).map((pack): PackView => {
     const blocking = findings.filter((f) => f.package === pack.id && severe(f))
     return { ...pack, stage: stageOf(pack, blocking.length > 0), hold: holdOf(pack, blocking) }
   })
-  const questions = questionsOf(run, files)
+  const { questions, clashes } = questionsOf(run, files)
   const { progress, lost } = progressOf(run, departments)
   return safe({
     title: run.title,
@@ -227,9 +245,10 @@ export function overview(
     summary: {
       headline: run.summary?.headline || run.goal || run.title,
       where: run.summary?.where ?? [],
-      stuck: run.summary?.stuck ?? [],
+      stuck: stuckOf(run, findings),
       status: statusOf(questions, findings)
     },
+    pace: run.pace,
     progress,
     cost: run.cost,
     recent: run.recent,
@@ -243,7 +262,7 @@ export function overview(
       ...(readable(one) && { state: one.state, doing: one.doing, updated: one.updated, session: one.session })
     })),
     findings,
-    warnings: [...warningsOf({ run, departments, findings, packages, now, behind }), ...lost]
+    warnings: [...warningsOf({ run, departments, findings, packages, clashes, now, behind }), ...lost]
   })
 }
 export type Overview = ReturnType<typeof overview>

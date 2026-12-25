@@ -16,6 +16,15 @@ export function toText(state: Overview): string {
     `# ${line(state.title)}`,
     `${summary.status}. ${line(summary.headline)}`,
     ...(p.total ? [text.progress(p.total, p.built, p.proven, p.delivered)] : []),
+    ...(state.pace ? [text.pace(page.pace[state.pace])] : []),
+    ...p.strands.flatMap(({ title, metrics: { ready, yours, criteria } }) => {
+      const parts = [
+        typeof ready === 'number' ? text.ready(ready) : '',
+        yours ? text.yours(yours) : '',
+        criteria?.total ? text.criteria(criteria.done, criteria.total) : ''
+      ].filter(Boolean)
+      return parts.length ? [text.metrics(line(title), parts)] : []
+    }),
     ...section(page.where, rows(summary.where.slice(), page.whereNone, line)),
     ...section(page.stuck, rows(summary.stuck.slice(), page.nowhere, line)),
     ...section(

@@ -9,6 +9,10 @@ import { isRecord } from '../../src/shared/util/as-object.ts'
 const TIME = 'Zeitpunkt wie 2026-01-05T10:30:00Z'
 const COUNT = 'ganze Zahl ab 0'
 const FREE = '„frei“ oder „nicht frei“'
+const COMMIT = 'Commit mit mindestens sieben Hexzeichen'
+/** Die drei Schritte, die der Nutzer im Leitstand wählt. */
+export const PACES = ['weiter', 'abschliessen', 'anhalten'] as const
+export type Pace = (typeof PACES)[number]
 
 const text = v.string('Text')
 const name = v.pipe(v.string('Text'), v.minLength(1, 'Text, nicht leer'))
@@ -19,12 +23,16 @@ const time = v.pipe(
 const count = v.pipe(v.number(COUNT), v.integer(COUNT), v.minValue(0, COUNT))
 const object = <const T extends v.ObjectEntries>(entries: T) => v.looseObject(entries, 'Objekt')
 const list = <const T extends v.GenericSchema>(item: T) => v.nullish(v.array(item, 'Liste'), [])
+/** Kürzer passte ein Commit auf viele; die Meldung kommt beim Lesen, nicht erst beim Vergleich. */
+const commit = v.pipe(v.string(COMMIT), v.regex(/^[0-9a-f]{7,64}$/, COMMIT))
 const released = v.nullish(v.picklist(['frei', 'nicht frei'], FREE))
 
 const question = object({
   id: v.nullish(name),
   short: v.nullish(text),
   text: name,
+  /** In `lauf.json`: der Wortlaut des Fachbereichs, wenn der Art-Director die Frage umformuliert hat. */
+  asks: v.nullish(text),
   recommendation: v.nullish(text),
   why: v.nullish(text),
   blocks: v.nullish(text),
@@ -38,11 +46,11 @@ const pack = object({
   title: v.nullish(text),
   benefit: v.nullish(text),
   started: v.nullish(v.boolean('true oder false')),
-  commit: v.nullish(text),
+  commit: v.nullish(commit),
   tickets: v.nullish(v.array(ticket, 'Liste')),
-  review: v.nullish(object({ verdict: v.nullish(v.picklist(['frei', 'hält'], '„frei“ oder „hält“')), commit: text })),
-  release: v.nullish(object({ commit: text, product: released, ux: released, architecture: released })),
-  delivered: v.nullish(text)
+  review: v.nullish(object({ verdict: v.nullish(v.picklist(['frei', 'hält'], '„frei“ oder „hält“')), commit })),
+  release: v.nullish(object({ commit, product: released, ux: released, architecture: released })),
+  delivered: v.nullish(commit)
 })
 
 const finding = object({
@@ -67,15 +75,32 @@ const own = {
   progress: v.nullish(v.record(v.string(), object(counts), 'Objekt'))
 }
 
-const milestone = object({
-  id: v.nullish(name),
-  title: name,
+/** Zahlen in Tickets; mit `tickets` rechnet sie `zaehlen` von `stand` oder dem Stand-Branch darüber. */
+const counted = {
   total: v.nullish(count),
   ...counts,
-  tickets: v.nullish(v.array(name, 'Liste'))
+  tickets: v.nullish(v.array(name, 'Liste')),
+  stand: v.nullish(name)
+}
+
+const milestone = object({ id: v.nullish(name), title: name, ...counted })
+
+const metrics = object({
+  ready: v.nullish(count),
+  next: v.nullish(text),
+  yours: v.nullish(count),
+  criteria: v.nullish(object({ done: count, total: count })),
+  areas: list(object({ id: v.nullish(name), title: name, total: count, built: count }))
 })
 
-const strand = object({ id: v.nullish(name), title: name, benefit: v.nullish(text), milestones: list(milestone) })
+const strand = object({
+  id: v.nullish(name),
+  title: name,
+  benefit: v.nullish(text),
+  ...counted,
+  metrics: v.nullish(metrics),
+  milestones: list(milestone)
+})
 
 const entry = object({
   id: name,
@@ -99,6 +124,7 @@ export const runSchema = object({
   cost: v.nullish(object({ usd: v.pipe(v.number('Zahl ab 0'), v.minValue(0, 'Zahl ab 0')), note: v.nullish(text) })),
   recent: list(text),
   stand: v.nullish(name),
+  pace: v.nullish(v.picklist(PACES, PACES.map((one) => `„${one}“`).join(' oder '))),
   main: v.nullish(name),
   staleHours: v.nullish(v.pipe(v.number('Zahl ab 0'), v.minValue(0, 'Zahl ab 0'))),
   maxUnreviewed: v.nullish(count),

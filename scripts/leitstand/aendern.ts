@@ -5,12 +5,14 @@
  */
 import { asObject, isRecord } from '../../src/shared/util/as-object.ts'
 import { Refusal } from './dateien.ts'
-import { questionId } from './rechnen.ts'
+import { questionId } from './fragen.ts'
 
 type Raw = Record<string, unknown>
 export interface Field {
   /** Name in der Datei. */
   key: string
+  /** Das Objekt darin, in dem es steht. */
+  in?: string
   label: string
   type?: 'number' | 'list' | 'flag'
 }
@@ -56,11 +58,13 @@ function assign(target: Raw, fields: Fields, item: Raw): string[] {
     .flatMap(([option, value]) => {
       const field = fieldFor(fields, option)
       const { key, label, type } = field
-      const before = target[key]
+      const holder = field.in ? asObject(target[field.in]) : target
+      const before = holder[key]
       const after = empty(value) ? undefined : converted(option, field, value)
       if (JSON.stringify(before) === JSON.stringify(after)) return []
-      if (after === undefined) delete target[key]
-      else target[key] = after
+      if (after === undefined) delete holder[key]
+      else holder[key] = after
+      if (field.in) target[field.in] = holder
       return [type === 'number' ? `${label} ${before ?? 'leer'} → ${after ?? 'leer'}` : label]
     })
 }
@@ -137,6 +141,12 @@ const placeOf = (list: readonly unknown[], name: string): number => {
   return byId < 0 && /^\d+$/.test(name) && Number(name) <= list.length ? Number(name) - 1 : byId
 }
 
+/** Woraus `zaehlen` rechnet, an einem Strang wie an einem Meilenstein. */
+const ticketFields: Fields = {
+  tickets: { key: 'tickets', label: 'Tickets', type: 'list' },
+  stand: { key: 'stand', label: 'Stand-Branch' }
+}
+
 const milestone: Change = {
   usage: 'meilenstein <strang>/<nummer oder id>',
   what: 'Meilenstein eines Strangs anlegen, umbenennen oder mit Zahlen versehen; mit Tickets rechnet „zaehlen“ die Zahlen',
@@ -146,7 +156,7 @@ const milestone: Change = {
     gebaut: { key: 'built', label: 'gebaut', type: 'number' },
     belegt: { key: 'proven', label: 'belegt', type: 'number' },
     uebertragen: { key: 'delivered', label: 'im Hauptprojekt', type: 'number' },
-    tickets: { key: 'tickets', label: 'Tickets', type: 'list' }
+    ...ticketFields
   },
   apply(raw, item) {
     const values = asObject(item)
@@ -193,14 +203,15 @@ const stampOwn = (target: Raw, now: string): void => {
 export const CHANGES: Readonly<Record<string, Change>> = {
   vorhaben: partChange(
     'vorhaben',
-    'Titel, Ziel, Adresse der Seite und Branches des Vorhabens',
+    'Titel, Ziel, Adresse der Seite, Branches und Tempo (weiter, abschliessen, anhalten) des Vorhabens',
     'Vorhaben',
     {
       titel: { key: 'title', label: 'Titel' },
       ziel: { key: 'goal', label: 'Ziel' },
       seite: { key: 'page', label: 'Adresse der Seite' },
       stand: { key: 'stand', label: 'Stand-Branch' },
-      haupt: { key: 'main', label: 'Haupt-Branch' }
+      haupt: { key: 'main', label: 'Haupt-Branch' },
+      tempo: { key: 'pace', label: 'Tempo' }
     },
     (raw) => raw
   ),
@@ -221,11 +232,14 @@ export const CHANGES: Readonly<Record<string, Change>> = {
     empfehlung: { key: 'recommendation', label: 'Empfehlung' },
     warum: { key: 'why', label: 'Warum' },
     'haelt-auf': { key: 'blocks', label: 'Hält auf' },
-    antwort: { key: 'answer', label: 'Antwort' }
+    antwort: { key: 'answer', label: 'Antwort' },
+    wortlaut: { key: 'asks', label: 'Wortlaut des Fachbereichs' }
   }),
   strang: listChange('strang', 'Strang', 'strands', 'Strang des Vorhabens anlegen, umbenennen oder entfernen', {
     titel: { key: 'title', label: 'Titel' },
-    nutzen: { key: 'benefit', label: 'Nutzen' }
+    nutzen: { key: 'benefit', label: 'Nutzen' },
+    ...ticketFields,
+    'als-naechstes': { key: 'next', in: 'metrics', label: 'was als Nächstes frei wird' }
   }),
   meilenstein: milestone,
   fachbereich: listChange(
