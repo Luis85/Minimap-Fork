@@ -70,7 +70,9 @@ export const boardShow = defineOperation({
         revision: v.string()
       })
     ),
-    unreadable: v.array(v.string())
+    unreadable: v.array(v.string()),
+    /** Was über den Grenzen des Boards liegt und darum fehlt. */
+    truncated: v.strictObject({ features: v.boolean(), ticketsOf: v.array(v.string()) })
   }),
   reasons: {
     'not-found': BOARD_REASONS['not-found'],
@@ -80,7 +82,9 @@ export const boardShow = defineOperation({
     'The workflow board of your environment: its columns, features and tickets. Each ticket has its Markdown path ' +
     '("ticket"), status, column, "blockedBy" (04 in the same feature, area/04 in another), of these "openBlockers", ' +
     'and the "revision" that board.move-ticket needs; read the file itself for its text. With "feature" (its id) only ' +
-    'that feature. "unreadable" lists files that could not be read. Tickets changed in a Git worktree show that ' +
+    'that feature. "unreadable" lists files that could not be read. "truncated" says what the board leaves out: ' +
+    '"features" is true above 500 features, "ticketsOf" names the features with more than 2000 tickets. ' +
+    'Tickets changed in a Git worktree show that ' +
     'version only while a Minimap window has your environment open, otherwise the main folder counts. ' +
     'not-found: no such feature. board-unavailable: the folder of the tickets is missing or unreadable. ' +
     'reply-too-large: the board does not fit in one reply; ask for one feature.',

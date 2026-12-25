@@ -28,6 +28,7 @@ export interface Shown {
   features: { id: string }[]
   tickets: { ticket: string; revision: string; column: string; openBlockers: string[] }[]
   unreadable: string[]
+  truncated: { features: boolean; ticketsOf: string[] }
 }
 
 /** Tor und Fensterroute über einem Board; `ask` ruft als fremder Client mit `level` in `environment`. */

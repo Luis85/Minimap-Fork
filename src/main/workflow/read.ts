@@ -6,7 +6,7 @@
 import { type AbsolutePath, childEntry, type EntryPath } from '../../shared/brands'
 import { featureInfo, readTicket } from '../../shared/workflow/markdown'
 import { readIdea, type ProjectIdea } from '../../shared/workflow/project-ideas'
-import type { Feature, RootProblem, Ticket, WorkflowSnapshot } from '../../shared/workflow/model'
+import type { BoardTruncation, Feature, RootProblem, Ticket, WorkflowSnapshot } from '../../shared/workflow/model'
 import { relativePath } from '../../shared/workflow/paths'
 import { areaFolders, featureShape, ticketFiles, visibleEntries } from '../../shared/workflow/board-folders'
 import type { EnvironmentFiles, TextVersion } from '../ports/environment-files'
@@ -142,8 +142,14 @@ async function readFeature(
     specHash: spec?.version ?? ''
   }
   snapshot.features.push(feature)
+  if (ticketFiles(issueEntries).length > MAX_TICKETS) snapshot.truncated = withTicketsOf(snapshot.truncated, id)
   await readTickets(files, environmentPath, folder, issueEntries, snapshot, memo)
 }
+
+const withTicketsOf = (before: BoardTruncation | undefined, feature: string): BoardTruncation => ({
+  features: before?.features ?? false,
+  ticketsOf: [...(before?.ticketsOf ?? []), feature]
+})
 
 type Entries = NonNullable<Awaited<ReturnType<typeof entriesOf>>>
 
@@ -250,7 +256,9 @@ export function createWorkflowReader(): ReadWorkflow {
     const worktree = options.worktree ? environmentPath : undefined
     const key = `${environmentPath}\0${checked.root}${worktree === undefined ? '' : '\0worktree'}`
     const memo: Remembering = { before: remembered.get(key) ?? newMemo(), after: newMemo(), worktree }
-    for (const id of areaFolders(entries).slice(0, MAX_FEATURES)) {
+    const folders = areaFolders(entries)
+    if (folders.length > MAX_FEATURES) snapshot.truncated = { features: true, ticketsOf: [] }
+    for (const id of folders.slice(0, MAX_FEATURES)) {
       await readFeature(files, environmentPath, checked.root, id, snapshot, memo)
     }
     // Das jüngste Lesen gilt; der Schlüssel rückt ans Ende der Reihenfolge.

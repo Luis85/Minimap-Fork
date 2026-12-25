@@ -107,7 +107,11 @@ export function boardHandlers({ board }: BoardHandlerParts) {
         unreadable:
           feature === undefined
             ? snapshot.unreadable
-            : snapshot.unreadable.filter((path) => folders.some((folder) => path.startsWith(folder)))
+            : snapshot.unreadable.filter((path) => folders.some((folder) => path.startsWith(folder))),
+        truncated: {
+          features: snapshot.truncated?.features ?? false,
+          ticketsOf: (snapshot.truncated?.ticketsOf ?? []).filter(wanted)
+        }
       }
       // Die Gesichter wiesen sie genauso ab; hier kommt dazu, womit der Aufrufer weiterkommt.
       if (feature === undefined && agentApiReply({ ok: true, value }).isError)

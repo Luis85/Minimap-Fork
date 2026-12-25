@@ -10,6 +10,7 @@ import { environmentFiles } from '@src/main/adapters/node-files/text-files'
 import { workflow } from '@src/shared/contract/workflow'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import type { EnvironmentFiles } from '@src/main/ports/environment-files'
+import { memoryFiles } from '@tests/fakes/memory-files'
 import { boardGate } from '@tests/support/board-gate'
 
 const READY = '.scratch/terminal/issues/04-grundlage.md'
@@ -168,5 +169,28 @@ describe('die eigene Spalte (BOARD67-6)', () => {
     expect(await text(READY)).toBe(before)
     expect(await move(READY, { column: 'build' })).toMatchObject({ ok: true, value: { column: 'build' } })
     expect(await move(READY, { column: 'build' })).toMatchObject({ ok: true, value: { column: 'build' } })
+  })
+})
+
+describe('board.show sagt, was es weglässt (BOARD67-5)', () => {
+  const ALL = { features: false, ticketsOf: [] }
+
+  it('mehr als 2.000 Tickets eines Features oder 500 Features stehen in truncated', async () => {
+    expect((await setup().show()).truncated).toEqual(ALL)
+    const tickets = (feature: string, count: number) =>
+      Array.from({ length: count }, (_, at) => [`.scratch/${feature}/issues/${10_000 + at}-t.md`, '# T\n'])
+    const over = (entries: string[][]) =>
+      boardGate(absolutePath('/projekt'), { files: memoryFiles(Object.fromEntries(entries) as Record<string, string>) })
+    const full = over([...tickets('genau', 2_000), ...tickets('voll', 2_001)])
+    expect((await full.show({ feature: 'genau' })).truncated).toEqual(ALL)
+    const shown = await full.show()
+    expect(shown.tickets).toHaveLength(4_000)
+    expect(shown.truncated).toEqual({ features: false, ticketsOf: ['voll'] })
+    const features = (count: number) =>
+      Array.from({ length: count }, (_, at) => [`.scratch/f${1_000 + at}/spec.md`, '# F\n'])
+    expect((await over(features(500)).show()).truncated).toEqual(ALL)
+    const many = await over(features(501)).show()
+    expect(many.features).toHaveLength(500)
+    expect(many.truncated).toEqual({ features: true, ticketsOf: [] })
   })
 })
