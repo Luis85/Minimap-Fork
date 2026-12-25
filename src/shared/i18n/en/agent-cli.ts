@@ -40,6 +40,12 @@ export const agentCli: Messages['agentCli'] = {
     levels: { off: 'Off', view: 'View', see: 'See', control: 'Control' }
   },
   coreWindow: { open: 'window open', none: 'no window' },
+  causes: {
+    'claude-not-started': 'Claude Code does not start',
+    'claude-no-answer': 'Claude Code does not respond',
+    'claude-unreadable': 'cannot read the answer from Claude Code',
+    'sessions-unknown': 'cannot determine the sessions'
+  },
   reasons: {
     'out-failed': 'image not written',
     'app-not-running': 'Minimap is not running, start it with "minimap serve"',

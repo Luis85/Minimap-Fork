@@ -7,7 +7,7 @@
  * `app-not-running`, und `minimap serve` kann wieder starten.
  */
 import { cliOutput, type CliOutput } from '../../shared/agent-api/cli-face'
-import { doorReplyOfAsked, doorStopRequest } from '../../shared/agent-api/door-frames'
+import { doorReplyOfAsked, doorStopRequest, stopCauseOf } from '../../shared/agent-api/door-frames'
 import { doorListRequest } from '../../shared/agent-api/door-list'
 import type { AgentDoorClient } from '../ports/agent-api-door'
 import { ownRefusal, type Words } from './own-command'
@@ -34,9 +34,13 @@ async function closed(door: AgentDoorClient, withinMs: number): Promise<boolean>
 }
 
 export async function runStop({ door, closedWithinMs = 30_000 }: StopParts, words: Words): Promise<CliOutput> {
-  const reply = doorReplyOfAsked(await door.ask(doorStopRequest()))
-  // Auch ein Grund aus einer anderen Fassung der App bekommt sein Wort und seinen Exitcode.
-  if (!reply.ok) return cliOutput(reply, false, words)
+  const asked = await door.ask(doorStopRequest())
+  const reply = doorReplyOfAsked(asked)
+  if (!reply.ok) {
+    // Auch ein Grund aus einer anderen Fassung der App bekommt sein Wort und seinen Exitcode.
+    const cause = stopCauseOf(asked)
+    return cliOutput(reply, false, words, cause && [words.causes[cause]])
+  }
   if (!(await closed(door, closedWithinMs))) return ownRefusal('stop-timeout', words)
   return { stdout: `${words.stop.done}\n`, stderr: '', exitCode: 0 }
 }

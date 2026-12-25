@@ -73,7 +73,7 @@ export function claudeAgentsOn(platform: HostPlatform, shared: Shared): (account
     const calls = accounts.calls(plain, id)
     const agent = claudeProvider(
       calls,
-      answeringCli(claudeCli(calls), store?.answers),
+      answeringCli(claudeCli(calls, platform.id), store?.answers),
       preferences,
       claudeTurnSettings(place),
       promptText,

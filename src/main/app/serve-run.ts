@@ -1,6 +1,6 @@
 /** Was der Zusammenbau dem Kern ohne Fenster (`serve-core.ts`) meldet (agenten-zugriff/32, 33). */
 import type { AgentDoorState } from '../../shared/agent-api/door-state'
-import type { StopRefusal } from '../../shared/agent-api/own-commands'
+import type { NotCheckedCause, StopRefusal } from '../../shared/agent-api/own-commands'
 import type { CoreHeld } from '../quit'
 
 /** Der laufende Kern, sobald der Start durch ist. */
@@ -13,8 +13,8 @@ export interface RunningCore {
   serverOn: boolean
 }
 
-/** Was `minimap stop` an der Tür bekommt: ein Grund, oder der Kern endet gleich. */
-type StopAnswer = { ok: true } | { reason: StopRefusal }
+/** Was `minimap stop` an der Tür bekommt: ein Grund, bei `not-checked` vielleicht mit Ursache, oder der Kern endet gleich. */
+type StopAnswer = { ok: true } | { reason: StopRefusal; cause?: NotCheckedCause }
 
 /**
  * Der Start mit `minimap serve`. Anders als der Autopilot (`HeadlessRun`) geht er durch alle Phasen: Tür, Routen und

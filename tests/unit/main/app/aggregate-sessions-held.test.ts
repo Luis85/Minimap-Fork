@@ -57,6 +57,8 @@ function setup({ transcripts = [], answers = true }: { transcripts?: LocatedSess
     terminals: { anyStopping: () => false, isDirectTerminal: () => false, shellPrograms: async () => [] },
     nativeSessions: { runningCount: () => 0, outstanding: () => false, flushHistory: () => false },
     contributions: { running: () => 0 },
+    claude: { chosen: () => false, missing: async () => false },
+    claudeOn: () => true,
     environmentOpen: () => pages.length > 0,
     unsaved: async () => false,
     hasOpenWindow: () => false,

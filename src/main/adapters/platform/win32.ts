@@ -1,7 +1,7 @@
 import { messages } from '../../../shared/i18n/current'
 import { absolutePath } from '../../../shared/brands'
 import { layeredVariables } from '../../../shared/cli-calls/environment'
-import { Failed } from '../../../shared/failure'
+import { Failed, ProcessTimedOut } from '../../../shared/failure'
 import { homedir, hostname } from 'node:os'
 import { join } from 'node:path'
 import { Worker } from 'node:worker_threads'
@@ -49,7 +49,7 @@ export class ClaudeNotStarted extends Failed {
 }
 
 /** Der Befehl lief bis zum Zeitlimit. */
-export class CommandTimedOut extends Error {}
+export class CommandTimedOut extends ProcessTimedOut {}
 
 /** `git.exe` im PATH, wie es Git for Windows einträgt (`…\Git\cmd`). */
 function findGit(): string | undefined {

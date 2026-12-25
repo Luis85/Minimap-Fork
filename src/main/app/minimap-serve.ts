@@ -68,7 +68,8 @@ function heard(event: CoreEvent | undefined, watched: Watched, say: ServeParts['
     if (event.server === 'off') say.error(`${words.reasons['server-disabled'] ?? 'server-disabled'}\n`)
   } else if (event?.event === 'busy') {
     watched.stopping = false
-    say.error(`${words.serve.busy(words.reasons[event.reason] ?? event.reason)}\n`)
+    const reason = words.reasons[event.reason] ?? event.reason
+    say.error(`${words.serve.busy(event.cause ? `${reason} (${words.causes[event.cause]})` : reason)}\n`)
   } else if (event) watched.failed = event.reason
 }
 
