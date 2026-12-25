@@ -45,3 +45,14 @@ Lokal: Regeltests 1288 grün und 1 rot (M2-3), Typprüfung aller Teile, `quality
 - **M2-6:** *Der Kommentar verspricht Python `splitlines`.* `LINE_BREAK` in `src/shared/text-shape.ts` lässt U+001C bis U+001E stehen. Minimap selbst liest daran keine Zeile. Vorschlag: aufnehmen, Test ergänzen.
 - **M2-7:** *Fremder Text setzt keinen Status.* U+2028 in `sourcePath` beim Import und in der Beschreibung eines neuen Features setzt über das Frontmatter `resolved` oder `sunset`. Nachgestellt, besteht schon auf `stand-m2`, über `board.*` nicht erreichbar. Vorschlag: `jsonLine` nutzen.
 - **M2-8:** Namen, die Windows nicht kennt (`05-was?.md`), stehen in `board.show`, sind aber beim Verschieben `not-found`. Ist ein Feature-Ordner ein Link auf einen anderen, vergeben gleichzeitige Anlagen Nummern doppelt. Bei einem einzelnen zu großen Feature rät `reply-too-large` weiter zu „ask for one feature“.
+
+## Nachprüfung auf `4cecbb942fb6f7a0de2fde8fc41ba5598362e0f7`
+
+**Hält nur noch wegen M2-4.** Unterschied zu `e17a6c971` allein gelesen.
+
+- **M2-1 weg:** Keine Datei der Gesichter weicht von `stand-m2` `a676482a2` ab; `feature` ist wieder Pflichttext, `null` nimmt nur der Vertrag des Fensters. Kriterium 4 ist damit belegt.
+- **M2-3 weg:** Der Fall steht in `workflow.board-tickets.platform.test.ts`, 1 von 1 grün; keine Ausnahme im Regeltest.
+- **Neues Kriterium zu E275 belegt:** beide Wechsel mit „Steuern“ erlaubt, mit „Sehen“ abgewiesen und die Datei unverändert; die Beschreibung ist in CLI und MCP gleich.
+- **Umbenennung** `oneLine` in `singleLine` nur im Namen, Verhalten gleich. Handkonflikte des Merges nur in drei Tickets, beide Seiten geblieben.
+- Weggefallene Erwartungen gehören zum zurückgenommenen Weg mit `null`, der nie im Stand war.
+- Hier gefahren: 1296 Regeltests, 3034 Tests zu Board, Workflow und Agenten-API. Typen, `quality` und `check:push` laut Bau. Konfliktfrei gegen `stand-m2` `21c7251f8`. E2E nicht gefahren.
