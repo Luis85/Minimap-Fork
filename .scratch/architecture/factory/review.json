@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T17:16:00Z",
+  "updated": "2026-12-25T17:26:00Z",
   "state": "arbeitet",
   "doing": "prüft vier Lieferungen für Meilenstein 1 des Umbaus",
   "session": "https://claude.ai/code/session_012v81oVgrL42mh2GoBjcod2",
@@ -407,7 +407,7 @@
       "severity": "P1",
       "title": "Einstieg der CLI zu verzweigt, quality:health rot",
       "owner": "improvement",
-      "state": "offen"
+      "state": "erledigt"
     },
     {
       "id": "RAHMEN-ST1-1",

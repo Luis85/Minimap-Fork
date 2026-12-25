@@ -25,3 +25,5 @@
 
 **QUALITAET-3 (P1, owner improvement, hält den Schnitt M2):** *Regel: Eine Änderung darf keinen Befund hinzufügen, kein Wert über kognitiv 15.* `src/main/app/minimap-cli.ts:112` `runMinimapCli` liegt bei kognitiv 18, durch agenten-zugriff/38 (473224a58), auch auf 2db130cf5. Damit wären `quality:health` und die CI eines bereiten Pull Requests rot. Vorschlag: den Weg für Ströme in eine eigene Funktion ziehen, Ausgabe und Exit-Codes gleich lassen. Ich hatte 38 freigegeben, ohne das zu nennen; mein Fehler.
 
+
+**QUALITAET-3 weg auf `ebc5e41aa1f08d73d0cecf993a850651f340abe7`** (`pr-369/befunde-komplex-cli`, Basis `3ea4f1665`), mergebar für `pr-369/stand-m2`. Hilfe und Ausführung sind eigene Funktionen; Diff Zeile für Zeile gelesen, Verhalten und Reihenfolge gleich, `minimap-cli.ts` ohne Treffer in `fallow health`. 145 Tests der CLI, 625 Regeltests, Typprüfung der E2E grün, keine Erwartung geändert. Den Zufallsvergleich alt gegen neu nennt Improvement, ich habe ihn nicht wiederholt. Auf `stand-m2` bleiben `collect`, `inspect`, `apply` und die Vorlage von `InboxAgentWork.vue` über 15, bis `64f70a7b2` und `1fbc82dbc` dort sind.
