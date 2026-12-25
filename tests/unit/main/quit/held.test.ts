@@ -17,8 +17,8 @@ interface Over extends Partial<Omit<Parts, 'sessions'>> {
   sessions?: (options?: { fresh?: boolean }) => Promise<Session[]>
   /** Weiß Minimap, was die Sessions tun, und fragt es überhaupt danach? */
   known?: () => boolean
-  /** War ihr Stand schon bekannt und ging verloren? */
-  lost?: () => boolean
+  /** Was über sie nicht bekannt ist. */
+  gaps?: Parts['sessions']['statusGaps']
   asks?: boolean
   shells?: () => Promise<unknown[]>
 }
@@ -28,16 +28,17 @@ function setup(over: Over = {}) {
     sessions = async () => [],
     shells = async () => [program(false)],
     known = () => true,
-    lost = () => false,
+    gaps = () => ({ lost: false, unanswered: new Set() }),
     asks = true,
     ...rest
   } = over
   const log = { error: vi.fn() }
   const parts = {
-    sessions: { openWindowSessions: sessions, statusKnown: known, statusLost: lost, asksStatus: () => asks },
+    sessions: { openWindowSessions: sessions, statusKnown: known, statusGaps: gaps, asksStatus: () => asks },
     terminals: { anyStopping: () => false, isDirectTerminal: () => false, shellPrograms: shells },
     nativeSessions: { runningCount: () => 0, outstanding: () => false, flushHistory: () => false },
     contributions: { running: () => 0 },
+    environmentOpen: () => true,
     unsaved: async () => false,
     hasOpenWindow: () => false,
     log,
@@ -141,7 +142,7 @@ describe('was den Kern hält', () => {
       const { by } = setup({
         sessions: sessions.openWindowSessions,
         known: sessions.statusKnown,
-        lost: sessions.statusLost,
+        gaps: sessions.statusGaps,
         asks: sessions.asksStatus()
       })
       listAgents.mockRejectedValue(new Error('claude fehlt'))
@@ -177,8 +178,9 @@ describe('was den Kern hält', () => {
       const { by } = setup({
         sessions: sessions.openWindowSessions,
         known: sessions.statusKnown,
-        lost: sessions.statusLost,
-        asks: sessions.asksStatus()
+        gaps: sessions.statusGaps,
+        asks: sessions.asksStatus(),
+        environmentOpen: () => pages.length > 0
       })
       sessions.watchStatus()
       return { by, sessions, listAgents, pages }

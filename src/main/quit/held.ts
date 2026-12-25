@@ -9,7 +9,10 @@
  */
 import type { CoreHeldReason } from '../../shared/agent-api/own-commands'
 import type { Logger } from '../ports/logger'
+import { FIRST_ACCOUNT } from '../../shared/accounts/account'
+import { DEFAULT_PROVIDER_ID } from '../../shared/agent-provider'
 import type { Session } from '../../shared/session'
+import type { StatusGaps } from '../sessions'
 import { runningAmong, type CountedSessions } from './quit'
 import { runningShells } from './running-shells'
 
@@ -17,14 +20,15 @@ interface HeldParts {
   sessions: {
     openWindowSessions(options: { fresh: boolean }): Promise<Session[]>
     statusKnown(): boolean
-    /** War ihr Status schon bekannt und ging verloren, solange eine Umgebung offen ist? */
-    statusLost(): boolean
+    statusGaps(): StatusGaps | undefined
     asksStatus(): boolean
   }
   terminals: CountedSessions['terminals'] & Parameters<typeof runningShells>[0] & { anyStopping(): boolean }
   nativeSessions: { runningCount(): number; outstanding(): boolean; flushHistory(): boolean }
   /** Die laufende Arbeit der Erweiterungen. */
   contributions: { running(): number }
+  /** Ist eine Umgebung offen, auch hinter einem Fenster im Tray? Nur ihre Sessions zählen. */
+  environmentOpen(): boolean
   /** Hat eine Seite Ungespeichertes, auch hinter einem verborgenen Fenster? `unknown`: Eine antwortete nicht. */
   unsaved(): Promise<boolean | 'unknown'>
   hasOpenWindow(): boolean
@@ -49,20 +53,31 @@ export interface CoreHeld {
 const untold = ({ status, location }: Session): boolean =>
   status === undefined && (location === undefined || location === 'app')
 
+/** Eine Session eines Kontos von Claude, das nicht antwortet: Ihr Status „beendet“ heißt dann nur, dass niemand sie nannte. */
+const unanswered = ({ providerId, account }: Session, accounts: ReadonlySet<string>): boolean =>
+  (providerId ?? DEFAULT_PROVIDER_ID) === DEFAULT_PROVIDER_ID && accounts.has(account ?? FIRST_ACCOUNT.id)
+
 /**
  * Läuft eine Session der offenen Umgebungen? `unknown`: Von einer ist der Status nicht bekannt, etwa weil
- * `claude agents` scheitert (KERN33-4). War er bekannt und ging verloren, gilt das auch ohne gelistete Session: Eine
- * laufende im Hintergrund hat anfangs kein Transkript (KERN33-12). War er nie bekannt und gibt es keine Session, oder
- * fragt Minimap keinen Agenten, ist nichts unbekannt; sonst hielte ein Rechner ohne Claude den Kern für immer.
+ * `claude agents` scheitert (KERN33-4), auch wenn ein anderer Anbieter antwortet (M2-19). War er bekannt und ging
+ * verloren, gilt das auch ohne gelistete Session: Eine laufende im Hintergrund hat anfangs kein Transkript (KERN33-12).
+ * War er nie bekannt und gibt es keine Session, oder fragt Minimap keinen Agenten, ist nichts unbekannt; sonst hielte
+ * ein Rechner ohne Claude den Kern für immer.
  */
-async function sessionsRun({ sessions, terminals }: HeldParts, fresh: boolean): Promise<boolean | 'unknown'> {
+async function sessionsRun(
+  { sessions, terminals, environmentOpen }: HeldParts,
+  fresh: boolean
+): Promise<boolean | 'unknown'> {
   const all = await sessions.openWindowSessions({ fresh })
   if (runningAmong(all, terminals).length > 0) return true
   // Erst nach dem Lesen fragen: Währenddessen kann der Stand verloren gehen.
   if (!sessions.asksStatus()) return false
-  if (sessions.statusLost()) return 'unknown'
+  const gaps = sessions.statusGaps()
+  if (gaps?.lost && environmentOpen()) return 'unknown'
   const counted = all.filter(({ archived }) => !archived)
-  return counted.some((session) => !sessions.statusKnown() || untold(session)) && 'unknown'
+  const unclear = (session: Session) =>
+    !sessions.statusKnown() || untold(session) || (!!gaps && unanswered(session, gaps.unanswered))
+  return counted.some(unclear) && 'unknown'
 }
 
 export function coreHeld(parts: HeldParts): CoreHeld {
