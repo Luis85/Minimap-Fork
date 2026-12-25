@@ -70,7 +70,7 @@ flowchart LR
 
 | Modul | Inhalt | Wer es nutzt |
 | --- | --- | --- |
-| `src/shared/i18n/start.ts` (neu) | Texte der Startseite in beiden Sprachen, Typ `StartMessages`, `localeOf` | `use-start-i18n.ts` |
+| `src/shared/i18n/start.ts` (neu) | Texte der Startseite in beiden Sprachen, Typ `StartMessages`; Sprachen und `localeOf` stehen in `language.ts` daneben | `use-start-i18n.ts` |
 | `src/renderer/src/composables/use-start-i18n.ts` (neu) | die Sprache des Fensters, `setLanguage`, `currentLanguage`, `currentLocale`, Zugang zu den Texten der Startseite | alles, was der Einstieg statisch lädt |
 | `src/renderer/src/composables/use-i18n.ts` | `m()` und `useMessages()` wie heute, mit der Sprache aus `use-start-i18n.ts` | alles andere, unverändert |
 | `src/shared/i18n/index.ts` | voller Katalog, synchron, wie heute | Hauptprozess, Preload, Handyseite, Tests, `use-i18n.ts` |
@@ -92,9 +92,9 @@ flowchart LR
 ### Budget
 
 - **Stufen:** `eagerBytes` ist immer ein Vielfaches von 25.000. Wer die Grenze reißt, trägt die Stufe ein, die die Meldung nennt. Gleiche Werte vereint Git ohne Konflikt.
-- **Verbotene Module:** Neben `forbiddenPackages` steht eine Liste erlaubter Textmodule. Jedes andere Modul unter `src/shared/i18n/de/` oder `en/` im Einstieg ist ein Verstoß.
+- **Verbotene Module:** Neben `forbiddenPackages` stehen `startTexts` (erlaubte Textmodule) und `forbiddenModules`. Jedes andere Modul unter `src/shared/i18n/de/` oder `en/` im Einstieg ist ein Verstoß.
 - **Bericht:** `entry-report-index.json` nennt Bytes für Texte und Code getrennt. Eine Überschreitung zeigt damit gleich, woher sie kommt.
-- **Am Ende** sinkt die Stufe auf 400.000 (Grenze 440.000).
+- **Am Ende** sinkt die Stufe auf 375.000 (Grenze 412.500). Geplant waren 400.000; gemessen sind 362.237 Bytes.
 
 ### Probelauf
 
@@ -129,7 +129,7 @@ Der Nutzer hat am 24.12.2026 zuerst die Empfehlungen der Recherche übernommen (
 | Ticket | Inhalt | Wartet auf |
 | --- | --- | --- |
 | [07](../issues/07-budget-in-stufen.md) | Budget in Stufen | – |
-| [08](../issues/08-texte-mit-einem-leser.md) | Texte mit einem Leser auslagern | PR 333 |
+| [08](../issues/08-texte-mit-einem-leser.md) | Texte mit einem Leser auslagern (zurückgestellt, nicht in PR 373) | PR 333 |
 | [09](../issues/09-worker-nur-seine-texte.md) | Arbeits-Thread nur mit seinen Texten | – |
 | [10](../issues/10-texte-der-erweiterungen-loesen.md) | Texte der Erweiterungen aus ihren Daten lösen | – |
 | [11](../issues/11-startseite-eigener-textzugang.md) | Eigener Textzugang der Startseite | 10 |

@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 11: Die Startseite bekommt einen eigenen Zugang zu ihren Texten
 
 **What to build:** Vor dem ersten Bild lädt Minimap nur die Texte der Startseite. Alle übrigen Texte kommen mit der ersten nachgeladenen Ansicht, ohne dass jemand darauf warten oder etwas anstoßen muss.
@@ -23,17 +27,27 @@ Plan: [Einstieg der Oberfläche verkleinern](../specs/einstieg-verkleinern.md) �
 
 ## Abnahmekriterien
 
-- [ ] `eagerBytes` ist nach `npm run build` höchstens 425.000
+- [x] `eagerBytes` ist nach `npm run build` höchstens 425.000
   - Prüfung: standard · `out/renderer/.vite/entry-report-index.json` · manual
-- [ ] Code im Einstieg, der einen Text außerhalb der Startseite liest, scheitert an der Typprüfung
+  - Beleg: befehl · `npm run build`: `eagerBytes` 362.237 (vorher 992.963) · 9477f9015
+- [x] Code im Einstieg, der einen Text außerhalb der Startseite liest, scheitert an der Typprüfung
   - Prüfung: standard · Zugriff probeweise eingebaut · manual
-- [ ] Ein Sprachwechsel stellt Startseite, Umgebung, offene Dialoge und Menüs in beide Richtungen um
+  - Beleg: test · `@ts-expect-error` in `tests/unit/renderer/src/composables/use-i18n.test.ts`, Typprüfung grün · 9477f9015
+- [x] Ein Sprachwechsel stellt Startseite, Umgebung, offene Dialoge und Menüs in beide Richtungen um
   - Prüfung: critical · bestehende Journey zur Sprache, ergänzt um den Wechsel in einer offenen Umgebung · tests/e2e/
-- [ ] Startseite, Umgebung, Suche, Übersicht der Kürzel, Whiteboard und Fehlermeldungen beim Start zeigen in beiden Sprachen alle Texte
+  - Beleg: test · `node tests/e2e/run.mjs --stage=sprache`: 2 bestanden, dabei Wechsel in beide Richtungen mit offenem Dialog; Stufe `englisch`: 1 bestanden · 9477f9015
+- [x] Startseite, Umgebung, Suche, Übersicht der Kürzel, Whiteboard und Fehlermeldungen beim Start zeigen in beiden Sprachen alle Texte
   - Prüfung: critical · `npm run live`, Bildschirmfotos und Konsole ohne Fehler · manual
+  - Beleg: manuell · `npm run live` mit Beispielordner in Deutsch und Englisch: Startseite, Umgebung, Suche, Kürzel, Whiteboard, fehlender Ordner; kein leerer Name, keine Fehler im Protokoll · 9477f9015
 - [ ] Das erste Bild kommt auf einem ruhigen Rechner im Median von zehn Paaren höchstens 5 % später als vorher
   - Prüfung: critical · `node scripts/measure/measure-start.mjs`, Last des Rechners notiert · manual
-- [ ] Die Handyseite baut und zeigt ihre Texte in beiden Sprachen
+- [x] Die Handyseite baut und zeigt ihre Texte in beiden Sprachen
   - Prüfung: standard · `npm run build:phone` und ihre Tests · manual
+  - Beleg: befehl · `npm run build:phone` grün, `tests/unit/renderer/src/phone/` bestanden · 9477f9015
 
 ## Comments
+
+- 2026-12-25, umgesetzt (`7535cd5d3`, `b1748b855`, `9477f9015`). `Entwurf grün` auf `9477f9015`.
+- 2026-12-25, **Startzeit nicht belastbar gemessen, Kriterium offen.** Zwei Läufe mit je zehn Paaren, erstes Bild im Median: 10.589 → 10.346 ms (−2,3 %) und 10.010 → 10.311 ms (+3,0 %). Beide liegen unter der Grenze von 5 %, der Rechner war aber nie ruhig (Last 43 bis 100 %, Streuung der Vorher-Werte 27 bis 28 %). Im ersten Lauf lief zudem der Rest eines abgebrochenen E2E-Laufs mit. Auf ruhigem Rechner wiederholen: `node scripts/measure/measure-start.mjs --out=<vorher> --out=<nachher> --runs=10`.
+- 2026-12-25, `npm run check` endete lokal mit Exit 1: 34.914 Tests bestanden, 2 gescheitert (`plugin-area.test.ts`, `plugin-page-aside.test.ts`, `HookTimeoutError: Hook timed out in 10000ms`). Auf dem Stand vor dem Umbau (`2651bcbfe`) reißen sie dieselbe Frist, mit 120 s Frist bestehen alle vier Fälle. Die Schritte danach liefen deshalb nicht in diesem Lauf, aber einzeln grün: Build mit Budget, `quality:change`.
+- 2026-12-25, `node tests/e2e/run.mjs --affected` lokal nach 20 Fällen für die Startmessung abgebrochen. Bis dahin ein Fall rot (`raster-zwanzig-kacheln`, zwanzig Sessions), allein wiederholt 3 von 3 bestanden; in der CI lief die Auswahl vollständig grün.

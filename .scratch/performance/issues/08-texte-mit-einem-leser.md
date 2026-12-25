@@ -28,3 +28,5 @@ Wartet auf [PR 333](https://github.com/MichaelKayos/Minimap/pull/333), der diese
   - Prüfung: standard · Eintrag probeweise entfernt · manual
 
 ## Comments
+
+- 2026-12-25, aus PR 373 herausgenommen und zurückgestellt. Seit 11 liegen diese Texte ohnehin nicht mehr im Einstieg, das erste Kriterium ist damit nebenbei erfüllt. PR 333 ändert dieselben Dateien und ist noch offen.
