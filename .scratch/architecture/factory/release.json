@@ -1,12 +1,12 @@
 {
-  "updated": "2026-12-25T15:22:09Z",
+  "updated": "2026-12-25T16:03:10Z",
   "state": "wartet",
   "doing": "wartet auf den gemeinsamen Commit für den ersten Meilenstein des Umbaus; der des App-Rahmens ist freigegeben",
   "packages": [
     {
       "id": "rahmen-1",
       "release": {
-        "commit": "68afc9ecd",
+        "commit": "1e693326d",
         "product": "frei",
         "ux": "frei",
         "architecture": "frei"
