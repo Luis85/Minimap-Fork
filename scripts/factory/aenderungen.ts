@@ -138,7 +138,7 @@ const DISABLE =
 const RULE_FILES =
   /^(?:eslint-suppressions\.json|eslint\.config\.js|\.ox(?:lint|fmt)rc\.json|\.fallowrc(?:\.\w+)?\.jsonc|stryker\.config\.mjs|vitest(?:\.\w+)?\.config\.ts|(?:.*\/)?tsconfig[^/]*\.json|scripts\/quality\/(?:[^/]+\.json|quality\.mjs))$/
 /** In den Regeltests stehen Listen des Erlaubten: ein neuer Eintrag ist eine Zeile, die mit einem Text beginnt. */
-const LISTED = /^\s*(?:[[{(]\s*)*(?:\w+:\s*)?(?:[[{(]\s*)*(?:['"`]|\/\^)/
+const LISTED = /^[\s[{(]*(?:\w+:[\s[{(]*)?(?:['"`]|\/\^)/
 
 function isException({ file, text }: Place): boolean {
   if (!text.trim()) return false

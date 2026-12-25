@@ -3,7 +3,7 @@ import { TEXT } from './beschriftung.ts'
 import type { RunFile } from './dateien.ts'
 import { addToQuota, type Cost } from './kontingent.ts'
 import { type QuotaReading, sessionKey } from './kontingent-lesen.ts'
-import { costsByDepartment } from './kontingent-sicht.ts'
+import { costsByDepartment, weekLimitOf } from './kontingent-sicht.ts'
 import { quotaTexts } from './kontingent-text.ts'
 import { quotaForecast } from './prognose.ts'
 import type { Department } from './schema.ts'
@@ -12,9 +12,9 @@ import { usd } from './zahlen.ts'
 /** Die Kennung am Ende der Adresse einer Sitzung; `get_session` nennt dieselbe. */
 const idIn = (session: string): string =>
   session
-    .replace(/\/*(?:[?#].*)?$/u, '')
-    .split('/')
-    .at(-1) ?? ''
+    .split(/[?#]/u, 1)
+    .flatMap((path) => path.split('/'))
+    .findLast(Boolean) ?? ''
 
 /** Welchem Fachbereich eine Sitzung gehört, nach allem, was die Laufdateien nennen. */
 function ownersIn({ run }: RunFile, departments: readonly Department[]): Map<string, string> {
@@ -71,9 +71,9 @@ export function enterQuota(
   if (replaced) delete raw['cost']
   return [
     TEXT.quota.read(measurements.length, costs.length),
-    ...quotaForecast(quota, { now, built: [] }).map((state) => {
-      const { title, figures, forecast } = quotaTexts(state, now)
-      return `${title}: ${figures} ${forecast}`
+    ...quotaForecast(quota, { now, built: [], weekLimit: weekLimitOf(run) }).map((state) => {
+      const { title, figures, forecast, limit } = quotaTexts(state, now)
+      return [`${title}: ${figures}`, forecast, limit].filter(Boolean).join(' ')
     }),
     ...costLines(quota.costs, departments),
     ...(replaced ? [TEXT.quota.replaced(usd(replaced.usd))] : []),

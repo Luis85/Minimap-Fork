@@ -26,6 +26,8 @@ interface QuotaTexts {
   forecast: string
   /** Ob es reicht, in einem Satz. */
   verdict: string
+  /** Die vereinbarte Grenze der Woche und was daraus folgt. */
+  limit?: string
   basis?: string
   reach?: string
   /** Wie viele ganze Kontingente die offenen Tickets brauchen. */
@@ -191,19 +193,39 @@ const VERDICTS = {
   'runs-out': 'Reicht voraussichtlich nicht bis zum Zurücksetzen.',
   empty: 'Es ist nichts mehr übrig.'
 }
-const verdictOf = (forecast: Forecast): string =>
-  'reason' in forecast ? 'Ob es reicht, ist noch nicht zu sagen.' : VERDICTS[forecast.outcome]
+function verdictOf(forecast: Forecast): string {
+  if (!('reason' in forecast)) return VERDICTS[forecast.outcome]
+  return forecast.before
+    ? 'Reichte bei der letzten Messung voraussichtlich nicht bis zum Zurücksetzen.'
+    : 'Ob es reicht, ist noch nicht zu sagen.'
+}
+
+/** Ab der Grenze beginnt nichts Neues; davor steht da, ob und wann sie vor dem Zurücksetzen erreicht ist. */
+function limitSentence({ limit, basis }: QuotaState, now: number): string | undefined {
+  if (!limit) return undefined
+  const { share, state, from } = limit
+  const name = `Die vereinbarte Grenze von ${percent(share)} der Woche`
+  if (state === 'reached') return `${name} ist erreicht: Es beginnt nichts Neues, Begonnenes wird fertig.`
+  if (!from) return `Ab ${percent(share)} der Woche beginnt nichts Neues.`
+  const when = isPast(from, now)
+    ? `vielleicht schon jetzt, die letzte Messung ist von ${stamp(basis.to, now)}`
+    : `frühestens ${moment(from, now)}`
+  const what = state === 'ahead' ? 'ist voraussichtlich vor' : 'kann schon vor'
+  return `${name} ${what} dem Zurücksetzen erreicht${state === 'ahead' ? '' : ' sein'}, ${when}. Ab dann beginnt nichts Neues.`
+}
 
 /** Die Sätze eines Fensters, alle ohne Anrede. */
 export function quotaTexts(state: QuotaState, now: number): QuotaTexts {
   const basis = basisSentence(state, now)
   const reach = reachSentence(state.reach)
   const need = needSentence(state.reach)
+  const limit = limitSentence(state, now)
   return {
     title: titleOf(state),
     figures: figuresOf(state, now),
     forecast: forecastSentence(state, now),
     verdict: verdictOf(state.forecast),
+    ...(limit && { limit }),
     ...(basis && { basis }),
     ...(reach && { reach }),
     ...(need && { need })
@@ -211,25 +233,51 @@ export function quotaTexts(state: QuotaState, now: number): QuotaTexts {
 }
 
 /** Wie es hakt; `undefined`, solange das Kontingent wenigstens beim langsameren Tempo reicht. */
-function shortage({ forecast, used }: QuotaState, now: number): string | undefined {
-  if ('reason' in forecast) return undefined
+function shortage({ forecast, used, basis }: QuotaState, now: number): string | undefined {
+  if ('reason' in forecast)
+    return forecast.before && `reichte bei der letzten Messung ${moment(basis.to, now)} nicht, eine neuere fehlt`
   if (forecast.outcome === 'empty') return used < 100 ? 'ist ausgeschöpft' : 'ist leer'
   const { from, to } = forecast.empty ?? {}
-  if (!from || !to) return undefined
+  return from && to ? emptyBetween(from, to, now) : undefined
+}
+
+function emptyBetween(from: string, to: string, now: number): string {
   if (isPast(to, now)) return 'ist beim gemessenen Tempo schon leer'
   const when = isPast(from, now) ? `spätestens ${moment(to, now)}` : between(from, to, now)
   return `ist beim gemessenen Tempo ${when} leer`
 }
 
-/** Für „Wo es hakt“: jedes Fenster, das leer ist oder auch beim langsameren Tempo nicht bis zum Zurücksetzen reicht. */
+/**
+ * Für „Wo es hakt“: jedes Fenster, das leer ist, auch beim langsameren Tempo nicht bis zum Zurücksetzen reicht oder die
+ * vereinbarte Grenze erreicht hat.
+ */
 export function stuckSentences(states: readonly QuotaState[], now: number, voice: Voice): string[] {
   const whose = voice === 'du' ? 'Dein' : 'Das'
   return states.flatMap((state) => {
-    const what = shortage(state, now)
+    const isReached = state.limit?.state === 'reached'
+    const reached = isReached ? `ist zu ${percent(state.used)} verbraucht` : undefined
+    const what = shortage(state, now) ?? reached
     if (!what) return []
     const reset = state.resets ? `, zurückgesetzt wird es erst ${moment(state.resets, now)}` : ''
-    return [`${whose} Kontingent „${titleOf(state)}“ ${what}${reset}.${thinNote(state.forecast)}`]
+    const limit = isReached ? ` ${limitSentence(state, now)}` : ''
+    return [`${whose} Kontingent „${titleOf(state)}“ ${what}${reset}.${thinNote(state.forecast)}${limit}`]
   })
+}
+
+/** Warnt, wo die Prognose die Grenze vor dem Zurücksetzen erreicht. */
+export const limitWarnings = (states: readonly QuotaState[], now: number): string[] =>
+  states.flatMap((state) => (state.limit?.from ? [`Kontingent „${titleOf(state)}“: ${limitSentence(state, now)}`] : []))
+
+/** Ab diesem Teil der vereinbarten Kosten beginnt nichts Neues; bei der ganzen Summe hält alles an. */
+const COST_SHARE = 0.75
+
+/** Was die vereinbarten Kosten verlangen; `undefined`, solange weniger als drei Viertel verbraucht sind. */
+export function costStop(used: number, limit: number, voice: Voice): string | undefined {
+  const sums = `${number(used, 2, true)}${NB}$ von ${number(limit, 2, true)}${NB}$`
+  const who = voice === 'du' ? 'du im Chat entscheidest' : 'der Auftraggeber entscheidet'
+  if (used >= limit) return `Die vereinbarten Kosten sind erreicht, ${sums}: Alles hält an, bis ${who}.`
+  if (used < limit * COST_SHARE) return undefined
+  return `Drei Viertel der vereinbarten Kosten sind erreicht, ${sums}: Es beginnt nichts Neues, Begonnenes wird fertig.`
 }
 
 /** Steht immer neben dem Kontingent: Es misst nicht nur das Vorhaben. */
@@ -241,6 +289,7 @@ export const accountNote = (voice: Voice): string =>
 /** Wie nah ein Fenster am Ende ist: voraussichtlich beim Zurücksetzen, sonst jetzt. */
 const nearness = ({ used, forecast }: QuotaState): number => {
   if ('atReset' in forecast) return forecast.atReset.to
+  if ('reason' in forecast && forecast.before) return 100
   return 'outcome' in forecast ? 100 : used
 }
 

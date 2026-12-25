@@ -4,6 +4,7 @@ import { Refusal } from '../leitstand/dateien.ts'
 import { type Weakenings, weakenings } from './aenderungen.ts'
 import { type Check, judge, runStep } from './ausfuehren.ts'
 import { type Contained, containedBranches } from './fremde-branches.ts'
+import { githubName } from './ci.ts'
 import { type Git, short } from './git.ts'
 import { findingsOn, readState } from './laufdateien.ts'
 import { plan } from './pruefungen.ts'
@@ -118,11 +119,39 @@ function contained(request: DeliveryRequest, base: string, commit: string): Pick
 const quoted = (text: string): string =>
   /^[\w./:@+-]+$/.test(text) ? text : `'${text.replaceAll("'", String.raw`'\''`)}'`
 
-function pushCommand(git: Git, branch: string, commit: string): string {
-  const setting = (key: string): string => git.run(['config', '--get', `branch.${branch}.${key}`]).stdout.trim()
+/** So heißt das Ziel-Repository bei einem Vorhaben im Fork; es wird nur gelesen. */
+const TARGET = 'ziel'
+
+/**
+ * Wohin Git diesen Branch pusht, in dessen eigener Reihenfolge, aber nie ins Ziel-Repository. Das Remote des Branches zählt nur,
+ * wenn er dort unter seinem Namen liegt: Ein Branch von `ziel/main` nennt sonst, woher er kam.
+ */
+function pushRemote(git: Git, branch: string): string | undefined {
+  const setting = (key: string): string => git.run(['config', '--get', key]).stdout.trim()
   const remotes = git.lines('remote')
-  const remote = setting('pushRemote') || setting('remote') || (remotes.length === 1 ? remotes[0] : '') || '<remote>'
-  return `git push ${remote === '<remote>' ? remote : quoted(remote)} ${quoted(`${commit}:refs/heads/${branch}`)}`
+  /** Wohin ein Remote führt, auch wenn dort statt eines Namens gleich eine Adresse steht. */
+  const placesOf = (remote: string): string[] =>
+    [['--push'], []].map((how) => {
+      const url = git.run(['remote', 'get-url', ...how, remote]).stdout.trim() || remote
+      return githubName(url)?.toLowerCase() ?? url
+    })
+  const target = remotes.includes(TARGET) ? placesOf(TARGET) : []
+  const isAllowed = (remote: string): boolean =>
+    remote !== TARGET && !placesOf(remote).some((place) => target.includes(place))
+  const isOwn = setting(`branch.${branch}.merge`) === `refs/heads/${branch}`
+  const named = [
+    setting(`branch.${branch}.pushRemote`),
+    setting('remote.pushDefault'),
+    isOwn ? setting(`branch.${branch}.remote`) : ''
+  ].find(Boolean)
+  if (named) return isAllowed(named) ? named : undefined
+  const [only, ...more] = remotes.filter(isAllowed)
+  return more.length ? undefined : only
+}
+
+function pushCommand(git: Git, branch: string, commit: string): string {
+  const remote = pushRemote(git, branch)
+  return `git push ${remote ? quoted(remote) : '<remote>'} ${quoted(`${commit}:refs/heads/${branch}`)}`
 }
 
 function resultOf(problems: readonly string[], checks: readonly Check[]): Delivery['result'] {

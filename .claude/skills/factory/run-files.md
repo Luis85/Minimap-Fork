@@ -39,6 +39,7 @@ They name sessions, pages and cost, so they never enter `stand` or a pull reques
   "main": "origin/main",
   "staleHours": 2,
   "maxUnreviewed": 4,
+  "quotaLimit": 85,
   "departments": [
     { "id": "bau", "title": "Bau", "branch": "origin/factory/kasse/bau", "file": ".scratch/kasse/factory/bau.json" }
   ],
@@ -52,6 +53,7 @@ They name sessions, pages and cost, so they never enter `stand` or a pull reques
 - `main`: `main` of the target repository; in a fork `ziel/main`.
 - `processLimits` changes thresholds of the process block for this run. The block is computed from the commits of all run files, so commit yours at every change.
 - Only a command writes `quota` (`kontingent`) and `pace` (`antworten`; `vorhaben --tempo` when the user says it in the chat).
+- `quotaLimit` (percent of the week, default 85), `costLimit` (US dollars): the agreed limits; the page says when nothing new begins.
 - `departments`: when two files state the same field, the later one wins. Order: build, merge, improvement, review, release readiness.
 
 ## Department
@@ -85,7 +87,7 @@ Each writes only its part; the parts of a package are joined by `id`.
 | Department | Writes |
 | --- | --- |
 | Art-Director | everything in `lauf.json` but computed fields; `title` and `benefit` of a package |
-| Build | `started`; `tickets` begun, with empty `merges` |
+| Build | `started`; `tickets` begun, with empty `merges`; without any `schnitt` cannot pass |
 | Merge | `tickets` with every merge in order; `commit` once every ticket of the package is merged: its last merge, fixes included; `cut` |
 | Review | `review: { verdict, commit }` with `frei` or `hält`; `findings` |
 | Owner of a finding | `findings: [{ id, state, branch }]`, `state` `offen`, `in Arbeit` or `geliefert` |

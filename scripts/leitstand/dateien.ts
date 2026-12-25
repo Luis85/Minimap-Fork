@@ -14,9 +14,9 @@ import {
   writeFileSync
 } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
-import { asObject } from '../../src/shared/util/as-object.ts'
+import { asObject, isRecord } from '../../src/shared/util/as-object.ts'
 import { TEXT } from './beschriftung.ts'
-import { misnamedInDepartment } from './feldnamen.ts'
+import { hidesFindings, misnamedInDepartment } from './feldnamen.ts'
 import { type Repository, safePath, safeRef } from './git.ts'
 import { parseJson } from './json.ts'
 import {
@@ -150,6 +150,24 @@ function readFields(json: unknown, name: string) {
   return { value, warnings: said ? warnings : [`${name}: updated: fehlt, ist aber nötig`, ...warnings] }
 }
 
+/** Ein Befund ohne lesbare Kennung bekommt eine nach seinem Platz: Sonst fiele er mit seiner Schwere ganz heraus. */
+function withIds(json: unknown, department: string): unknown {
+  const { findings } = asObject(json)
+  if (!Array.isArray(findings)) return json
+  // Wer weder Titel noch Schwere nennt, sagt nichts, was zu retten wäre.
+  const isNameless = ({ id, title, severity }: Record<string, unknown>): boolean =>
+    (typeof id !== 'string' || !id) && (!!title || !!severity)
+  const named = findings.map((one: unknown, at) =>
+    isRecord(one) && isNameless(one) ? { ...one, id: TEXT.problems.noId(at + 1, department) } : one
+  )
+  return { ...asObject(json), findings: named }
+}
+
+/** Was einen Befund verschwinden oder leichter aussehen lässt, wenn der Leser es herausnimmt. */
+const LOST = /^findings(?:\[\d+\](?:\.(?:id|severity|title))?)?: /u
+const losesFindings = (warnings: readonly string[], name: string): boolean =>
+  warnings.some((one) => one.startsWith(`${name}: `) && LOST.test(one.slice(name.length + 2)))
+
 type Base = Pick<Department, 'id' | 'title'>
 /** Die Datei von ihrem Branch, geprüft; `base` geht dem vor, was sie selbst über sich sagt. */
 function departmentFile(base: Base, branch: string, file: string, read: Repository['read']): Department {
@@ -160,12 +178,14 @@ function departmentFile(base: Base, branch: string, file: string, read: Reposito
   const name = basename(file)
   const json = parseJson(text)
   if (json.problem !== undefined) return { ...base, problem: TEXT.problems.broken(branch, `${name}: ${json.problem}`) }
-  const { value, warnings } = readFields(json.value, name)
+  const { warnings } = readFields(json.value, name)
+  const { value } = readFields(withIds(json.value, base.id), name)
   if (!value) return { ...base, problem: TEXT.problems.broken(branch, warnings.at(-1) ?? '') }
   return {
     ...value,
     ...base,
     problem: undefined,
+    ...((losesFindings(warnings, name) || hidesFindings(json.value)) && { hidesFindings: true }),
     warnings: few([...misnamedInDepartment(json.value, name), ...warnings])
   }
 }
@@ -184,7 +204,11 @@ export function readDepartment(entry: Entry, read: Repository['read']): Departme
   // `problem` und `warnings` stellt nur dieser Leser fest, nie die Datei.
   if (!branch)
     return updated
-      ? { ...entry, updated, ...base, problem: undefined, warnings: misnamedInDepartment(entry, 'lauf.json') }
+      ? {
+          ...{ ...entry, updated, ...base, problem: undefined },
+          ...(hidesFindings(entry) && { hidesFindings: true }),
+          warnings: misnamedInDepartment(entry, 'lauf.json')
+        }
       : { ...base, problem: TEXT.problems.empty }
   const own: Department = file ? departmentFile(base, branch, file, read) : { ...base, problem: TEXT.problems.noFile }
   const warnings = [...leftWarnings(entry), ...(own.warnings ?? [])]

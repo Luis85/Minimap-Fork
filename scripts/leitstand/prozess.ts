@@ -11,7 +11,8 @@ import { type Point, type Spot, spotOf, type Spread, spreadOf, type Track, track
 import { type QuestionState, roundsOf, type Sight, sightsOf } from './prozess-zustaende.ts'
 import type { Department, Run } from './schema.ts'
 import type { Course, Gap, Moment } from './verlauf.ts'
-import { HOUR } from './zahlen.ts'
+import { hidesFindings } from './feldnamen.ts'
+import { HOUR, isAhead } from './zahlen.ts'
 
 /** Vorgaben wie in `rechnen.ts`, falls `lauf.json` nichts sagt. */
 const STALE_HOURS = 2
@@ -25,6 +26,8 @@ export type Voice =
   | { title: string; kind: 'rests' }
   /** Seine Datei ist nicht zu lesen. */
   | { title: string; kind: 'unreadable' }
+  /** Seine letzte Meldung liegt in der Zukunft: Ob er schweigt, ist nicht zu sehen. */
+  | { title: string; kind: 'misdated' }
   /** Hat keine eigene Datei; über ihn schreibt der Art-Director. */
   | { title: string; kind: 'told' }
 
@@ -56,6 +59,8 @@ export interface Process {
   rework: { rounds: number; held: number; perPackage: Spread; most?: { id: string; held: number } | undefined }
   findings: { open: Spot; inWork: Spot; delivered: Spot; all: Spot; done: number; p0: Spot; p1: Spot }
   departments: Voice[]
+  /** Was gerade nicht zu lesen ist: ganze Laufdateien, und damit oder darüber hinaus Befunde. */
+  missing: { files: boolean; findings: boolean }
   /** Auf Wunsch des Nutzers steht gerade alles. */
   paused: boolean
   limits: Limits
@@ -97,8 +102,14 @@ function voicesOf({ run, departments, at }: Moment): Voice[] {
     const rests = one.state === 'fertig' || (one.state === 'angehalten' && run.pace !== 'weiter')
     if (rests) return { title, kind: 'rests' }
     const age = at - Date.parse(one.updated ?? '')
+    if (isAhead(-age, 0)) return { title, kind: 'misdated' }
     return Number.isNaN(age) ? { title, kind: 'unreadable' } : { title, kind: 'reports', age: Math.max(0, age) }
   })
+}
+
+function missingIn({ run, departments }: Moment): Process['missing'] {
+  const files = departments.some(({ problem }) => problem !== undefined)
+  return { files, findings: files || hidesFindings(run) || departments.some((one) => one.hidesFindings) }
 }
 
 function reworkOf(sights: readonly Sight[]): Process['rework'] {
@@ -189,6 +200,7 @@ export function processOf(course: Course, run: Run, departments: readonly Depart
     rework: reworkOf(sights),
     findings: findingsOf(sights, since),
     departments: voicesOf(current),
+    missing: missingIn(current),
     paused: run.pace === 'anhalten',
     limits,
     ignoredLimits: ignored.map(maskText)

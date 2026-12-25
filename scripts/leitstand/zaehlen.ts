@@ -80,6 +80,8 @@ export function mergedTicket(subject: string): string | undefined {
 /** Unter welchen Namen ein Merge zählt. Bei doppelter Nummer gilt der ganze: `kasse/04-bon gemergt`. */
 const namesOf = (subject: Merge['subject']): string[] =>
   [mergedTicket(subject) ?? [], mergedName(subject).split('/').slice(-2).join('/')].flat()
+/** Die Tickets, die ein Betreff so nennt, ohne den Namen ihrer Datei. */
+export const namedTickets = (subject: string): string[] => namesOf(subject).flatMap((name) => ticketId(name) ?? [])
 
 /** Tickets, die eine Antwort oder ein Urteil bringen und keinen Code. */
 const DOCUMENT_TYPES: ReadonlySet<string> = new Set(['research', 'grilling', 'review'])

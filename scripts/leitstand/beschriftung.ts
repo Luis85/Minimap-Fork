@@ -248,6 +248,12 @@ export const TEXT = {
         : `${count(all)} schwere Befunde sind offen${worst ? `, davon ${count(worst)} sehr schwer` : ''}.`,
     unread: (titles: readonly string[]) =>
       `${titles.length === 1 ? 'Von einem Fachbereich' : `Von ${count(titles.length)} Fachbereichen`} fehlt der aktuelle Stand: ${titles.join(', ')}. Was dort hakt, ist hier nicht zu sehen.`,
+    unrated: (n: number) =>
+      n === 1
+        ? 'Von einem offenen Befund ist die Schwere nicht zu lesen; er gilt als schwer.'
+        : `Von ${count(n)} offenen Befunden ist die Schwere nicht zu lesen; sie gelten als schwer.`,
+    hidden: (titles: readonly string[]) =>
+      `Nicht jeder Befund ist ganz zu lesen (${titles.join(', ')}). Ob ein schwerer darunter ist, ist hier nicht zu sehen.`,
     byHand: (field: string, said: string) =>
       `Kurzfassung, ${field}: „${said}“ rechnet das Werkzeug selbst, von Hand veraltet es. Sag es ohne Zahl`
   },
@@ -276,6 +282,8 @@ export const TEXT = {
       `${file}: Es gibt ältere Ereignisse. Fehlt der Anfang des Zeitraums, hol sie mit before_id gleich first_id aus dieser Datei und trag sie dazu ein; eine Seite kann leer sein, dann weiterblättern.`,
     untimed: (n: number) =>
       `Zu ${n === 1 ? 'einem gebauten Ticket' : `${count(n)} gebauten Tickets`} fehlt die Merge-Zeit, sie zählen nicht zur Reichweite. Neu lesen mit: zaehlen`,
+    noWeek: 'Die Grenze des Kontingents ist nicht geprüft: Zur Woche fehlt eine Messung',
+    noCost: 'Die Grenze der Kosten ist nicht geprüft: Es sind keine Kosten eingetragen',
     costByHand: 'Von Hand geführte Kosten zählen nicht, es gelten die gemessenen'
   },
   releases: { product: 'Produkt', ux: 'UX', architecture: 'Architektur' },
@@ -313,12 +321,16 @@ export const TEXT = {
   problems: {
     empty: 'ohne Branch und ohne Stand',
     noFile: 'ohne Namen der Laufdatei',
+    /** Steht als Kennung da, darum ohne Satzzeichen. */
+    noId: (at: number, department: string) => `Befund ${at} von ${department} ohne lesbare Kennung`,
     missing: (branch: string) => `keine Laufdatei auf ${branch}`,
     name: (name: string) =>
       `„${name}“ ist als Name in Git nicht erlaubt; Pfade gehen vom Projekt aus und trennen mit /`,
     broken: (branch: string, why: string) => `Laufdatei auf ${branch} ist nicht lesbar. ${why}`
   },
   warnings: {
+    ahead: 'nennt als letzten Stand eine Uhrzeit in der Zukunft; ob noch jemand arbeitet, ist nicht zu sehen',
+    summaryAhead: 'Die Kurzfassung nennt eine Uhrzeit in der Zukunft; wie alt sie ist, ist nicht zu sehen',
     silent: (hours: number) => `seit ${hours} Stunden kein neuer Stand`,
     summary: 'Die Kurzfassung ist älter als erlaubt oder fehlt',
     unowned: (id: string) => `Befund ${id} hat keinen zuständigen Fachbereich`,

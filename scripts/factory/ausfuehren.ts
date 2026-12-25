@@ -45,8 +45,14 @@ const TAKEN =
   /\bsignal: \d+ \(SIG|\b(?:killed|terminated) (?:by|with) (?:signal )?SIG|JavaScript heap out of memory|Worker (?:exited unexpectedly|terminated due to reaching memory limit)|Cannot allocate memory|\bENOMEM\b/
 
 const MOST_FAILED = 30
-const failedIn = (out: string): string[] =>
-  [...new Set([...out.matchAll(/^\s*FAIL\s+(.+?)\s*$/gm)].map((match) => match[1] ?? ''))].slice(0, MOST_FAILED)
+/** Zeile für Zeile statt mit einem Muster über alles: Die Ausgabe ist fremd, und viel Leerraum kostete sonst Sekunden. */
+const failedIn = (out: string): string[] => {
+  const red = out.split(/[\n\r]/).flatMap((line) => {
+    const said = line.trim()
+    return /^FAIL\s/.test(said) ? said.slice(4).trimStart() : []
+  })
+  return [...new Set(red)].slice(0, MOST_FAILED)
+}
 
 const LAST_LINES = 60
 const tail = (out: string): string => out.trimEnd().split('\n').slice(-LAST_LINES).join('\n')

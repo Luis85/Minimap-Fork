@@ -3,7 +3,17 @@
  * nur an der Laufdatei und der übergebenen Zeit.
  */
 import type { Cost } from './kontingent.ts'
-import { accountNote, costSentence, costsUntil, quotaBrief, quotaTexts, stuckSentences } from './kontingent-text.ts'
+import {
+  accountNote,
+  costSentence,
+  costStop,
+  costsUntil,
+  limitWarnings,
+  quotaBrief,
+  quotaTexts,
+  stuckSentences
+} from './kontingent-text.ts'
+import { TEXT } from './beschriftung.ts'
 import { quotaForecast, type QuotaState } from './prognose.ts'
 import type { Run } from './schema.ts'
 
@@ -39,24 +49,44 @@ function costView({ quota, cost }: Run, now: number) {
   return { cost: { usd: measured.usd, sessions: measured.count }, sentence: costSentence(costs, now) }
 }
 
+/** Ab so viel Prozent der Woche beginnt nichts Neues, wenn `lauf.json` keine Grenze nennt (`shared-rules.md`). */
+const WEEK_LIMIT = 85
+export const weekLimitOf = ({ quotaLimit }: Pick<Run, 'quotaLimit'>): number => quotaLimit ?? WEEK_LIMIT
+
+/** Eine vereinbarte Grenze ohne Messung ist nicht eingehalten, sondern ungeprüft. */
+const unmeasured = ({ quotaLimit, costLimit }: Run, states: readonly QuotaState[], cost: unknown): string[] => [
+  ...(quotaLimit != null && !states.some(({ limit }) => limit) ? [TEXT.quota.noWeek] : []),
+  ...(costLimit != null && !cost ? [TEXT.quota.noCost] : [])
+]
+
 export function quotaView(run: Run, now: number, tickets: { total: number; built: number }) {
   const states = quotaForecast(run.quota ?? { measurements: [] }, {
     now,
     built: Object.values(run.builtAt ?? {}),
+    weekLimit: weekLimitOf(run),
     ...(tickets.total && { open: tickets.total - tickets.built })
   })
   // Hat `zaehlen` noch keine Zeiten eingetragen, hieße „bisher sind es 0“, dass nichts gebaut wurde.
   const timed = !tickets.built || Object.keys(run.builtAt ?? {}).length > 0
   const known = (state: QuotaState): boolean => timed || !('reason' in state.reach)
+  const costs = costView(run, now)
+  const stop = (voice: 'du' | 'neutral'): string[] => {
+    const said = costs.cost && run.costLimit != null && costStop(costs.cost.usd, run.costLimit, voice)
+    return said ? [said] : []
+  }
   return {
     windows: states.map((state) => {
       const { reach, need, ...texts } = quotaTexts(state, now)
       return { ...texts, ...(reach && known(state) && { reach }), ...(need && { need }), bar: barOf(state) }
     }),
     brief: quotaBrief(states, now),
-    stuck: { page: stuckSentences(states, now, 'du'), print: stuckSentences(states, now, 'neutral') },
+    stuck: {
+      page: [...stuckSentences(states, now, 'du'), ...stop('du')],
+      print: [...stuckSentences(states, now, 'neutral'), ...stop('neutral')]
+    },
+    warnings: [...limitWarnings(states, now), ...unmeasured(run, states, costs.cost)],
     note: { page: accountNote('du'), print: accountNote('neutral') },
-    ...costView(run, now)
+    ...costs
   }
 }
 export type QuotaView = ReturnType<typeof quotaView>

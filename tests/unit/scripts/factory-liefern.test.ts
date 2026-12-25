@@ -1,5 +1,6 @@
 // `npm run factory -- liefern`: Der Befehl läuft als Prozess in einem echten Repository, die schweren Programme sind Attrappen.
 import { describe, expect, it } from 'vitest'
+import { judge } from '@scripts/factory/ausfuehren.ts'
 import { type Endings, type Shop, shop } from './factory.testutil.ts'
 
 const BRANCH = 'pr-12/kasse-04'
@@ -227,6 +228,91 @@ describe('npm run factory -- liefern', { timeout: 60_000 }, () => {
     expect(json()).toMatchObject({ result: 'rot', problems: [expect.stringMatching(problem)], checks: [] })
     expect(json()).not.toHaveProperty('push')
     expect([exit, at.calls()]).toEqual([1, []])
+  })
+
+  it('ist rot ohne Push-Befehl, wenn sich der Arbeitsbaum während der Prüfungen ändert', () => {
+    const { at } = begun()
+    at.git('remote', 'add', 'fork', 'https://example.invalid/kasse.git')
+    const { exit, json } = deliver(at, { oxlint: { writes: 'src/nebenbei.ts' } })
+    expect(json()).toMatchObject({
+      result: 'rot',
+      problems: [expect.stringContaining('nicht sauber: ?? src/nebenbei.ts')]
+    })
+    expect(checksOf(json())).toMatchObject({ oxlint: 'bestanden' })
+    expect(json()).not.toHaveProperty('push')
+    expect(exit).toBe(1)
+  })
+
+  describe('Der Push-Befehl nennt nie das Ziel-Repository', () => {
+    const TARGET = 'https://github.com/acme/kasse.git'
+    const remoteFor = (setUp: (at: Shop) => void) => {
+      const { at } = begun({ 'docs/kasse.md': '# Kasse\n' })
+      at.git('remote', 'add', 'ziel', TARGET)
+      at.git('remote', 'add', 'origin', 'https://github.com/fork/kasse.git')
+      setUp(at)
+      return /^git push (\S+) /.exec(deliver(at).json().push)?.[1]
+    }
+    const config = (at: Shop, values: Record<string, string>) => {
+      for (const [key, value] of Object.entries(values)) at.git('config', key, value)
+    }
+    const from = (remote: string, name: string) => ({
+      [`branch.${BRANCH}.remote`]: remote,
+      [`branch.${BRANCH}.merge`]: `refs/heads/${name}`
+    })
+
+    it.each<[string, (at: Shop) => void, string]>([
+      ['von ziel/main abgezweigt', (at) => config(at, from('ziel', 'main')), 'origin'],
+      [
+        'von ziel/main abgezweigt, mit pushDefault',
+        (at) => {
+          at.git('remote', 'add', 'dritter', 'https://github.com/dritter/kasse.git')
+          config(at, { ...from('ziel', 'main'), 'remote.pushDefault': 'dritter' })
+        },
+        'dritter'
+      ],
+      [
+        'pushRemote geht pushDefault vor',
+        (at) => config(at, { [`branch.${BRANCH}.pushRemote`]: 'origin', 'remote.pushDefault': 'ziel' }),
+        'origin'
+      ],
+      ['pushDefault nennt das Ziel selbst', (at) => config(at, { 'remote.pushDefault': 'ziel' }), '<remote>'],
+      [
+        'ein anderer Name führt auch dorthin',
+        (at) => {
+          at.git('remote', 'add', 'oben', 'git@github.com:Acme/kasse')
+          config(at, from('oben', BRANCH))
+        },
+        '<remote>'
+      ],
+      [
+        'mehrere kämen infrage',
+        (at) => at.git('remote', 'add', 'dritter', 'https://github.com/dritter/kasse.git'),
+        '<remote>'
+      ],
+      [
+        'der Branch liegt dort unter seinem Namen',
+        (at) => {
+          at.git('remote', 'add', 'dritter', 'https://github.com/dritter/kasse.git')
+          config(at, from('dritter', BRANCH))
+        },
+        'dritter'
+      ]
+    ])('%s', (_, setUp, remote) => {
+      expect(remoteFor(setUp)).toBe(remote)
+    })
+  })
+
+  it('liest auch eine riesige Ausgabe voller Leerraum schnell', () => {
+    const blank = ' '.repeat(200_000)
+    const start = performance.now()
+    const { failed } = judge({
+      code: 1,
+      signal: null,
+      out: `${'\n'.repeat(200_000)} FAIL  a.test.ts > eins${blank}x\r\n${blank}\n  FAIL b.test.ts  \nFAILED c\n`
+    })
+    expect(failed).toEqual([`a.test.ts > eins${blank}x`, 'b.test.ts'])
+    // Quadratisch gelesen dauerte es ein Vielfaches davon.
+    expect(performance.now() - start).toBeLessThan(5000)
   })
 
   it.each([

@@ -5,9 +5,10 @@ import { NEEDS, takeTurn } from '../lib/machine-queue.mjs'
 import { Refusal } from '../leitstand/dateien.ts'
 import { join } from 'node:path'
 import { judge, runStep } from './ausfuehren.ts'
-import { ciOf, type Finding, type Gh, repositoriesOf } from './ci.ts'
+import { ciOf, type CiFinding, type Finding, type Gh, repositoriesOf } from './ci.ts'
 import { type Git, GitProblem, short } from './git.ts'
 import { holdingIn, readState, RUN_FILE, type RunState } from './laufdateien.ts'
+import { ticketsIn } from './tickets-im-schnitt.ts'
 
 interface CutCheck {
   name: string
@@ -116,16 +117,27 @@ function runFileChecks(git: Git, commit: string, base: string): CutCheck[] {
 }
 
 /** Der CI-Lauf für diesen Schnitt: Prüfte er nur Dokumente, der Schnitt bringt aber Code, sagt sein Grün nichts darüber. */
-function ciFor({ git, gh }: CutRequest, commit: string, base: string): Finding {
-  const { state, text, onlyDocs } = ciOf(commit, repositoriesOf(git), gh)
+function ciFor({ git, gh }: CutRequest, commit: string, base: string): CiFinding {
+  const ci = ciOf(commit, repositoriesOf(git), gh)
+  const { state, text, onlyDocs } = ci
   const files = git.text('diff', '--name-only', '--no-renames', '-z', `${base}...${commit}`, '--').split('\0')
-  if (state !== 'bestanden' || !onlyDocs || !touchesCode(files.filter(Boolean))) return { state, text }
+  if (state !== 'bestanden' || !onlyDocs || !touchesCode(files.filter(Boolean))) return ci
   return unknown(`${text}; der Lauf prüfte nur Dokumente, der Schnitt bringt aber Code`)
 }
 
-/** Ein grüner CI-Lauf fuhr die Regeltests auf diesem Commit; ohne ihn laufen sie hier, wenn genau er ausgecheckt ist. */
-async function ruleTests({ root, git }: CutRequest, commit: string, ci: Finding): Promise<Finding> {
-  if (ci.state === 'bestanden') return passed('im CI-Lauf dieses Commits gefahren')
+const FEW = RULE_TESTS.map((file) => file.replace(/^.*\/|\.test\.ts$/g, '')).join(', ')
+
+function ranIn({ onlyDocs, isFull }: CiFinding): string {
+  if (onlyDocs) return 'nur die, die Dokumente lesen'
+  return isFull ? 'alle' : `nur ${FEW}`
+}
+
+/**
+ * Ein grüner CI-Lauf fuhr Regeltests auf diesem Commit; ohne ihn laufen die von `check:push` hier, wenn genau er ausgecheckt
+ * ist. Nur „CI grün“ fährt sie alle, darum steht dabei, welche es waren.
+ */
+async function ruleTests({ root, git }: CutRequest, commit: string, ci: CiFinding): Promise<Finding> {
+  if (ci.state === 'bestanden') return passed(`im CI-Lauf dieses Commits gefahren: ${ranIn(ci)}`)
   const isHere = git.commit('HEAD') === commit && !git.text('status', '--porcelain').trim()
   if (!isHere) return unknown('ohne grünen CI-Lauf nur, wenn genau dieser Commit sauber ausgecheckt ist')
   const done = await takeTurn('factory -- schnitt', { need: NEEDS['check:push'] })
@@ -143,20 +155,33 @@ async function ruleTests({ root, git }: CutRequest, commit: string, ci: Finding)
   }
 }
 
+/** Was der Schnitt an Regeltests nicht belegt; der Entwurf fährt sie nicht, darum hält es nicht auf. */
+function otherRuleTests(ci: CiFinding, ran: Finding): CutCheck[] {
+  if (ran.state !== 'bestanden' || (ci.state === 'bestanden' && ci.isFull && !ci.onlyDocs)) return []
+  const which = ci.state === 'bestanden' && ci.onlyDocs ? 'die keine Dokumente lesen' : `außer ${FEW}`
+  return [
+    check('Übrige Regeltests', {
+      state: 'Hinweis',
+      text: `nicht gefahren, ${which}; alle fährt erst „CI grün“ bei Code`
+    })
+  ]
+}
+
 type Pack = RunState['state']['packages'][number]
 const FULL = /^[0-9a-f]{40}(?:[0-9a-f]{24})?$/
 
+/** Jeder Commit, den die Laufdateien zu einem Paket nennen. */
+const commitsOf = ({ commit, review, release, delivered, tickets }: Pack): string[] => [
+  ...[commit, review?.commit, release?.commit, delivered].flatMap((one) => one ?? []),
+  ...(tickets ?? []).flatMap((one) => (typeof one === 'string' ? [] : one.merges))
+]
+
 /**
- * Welche Commits eines Pakets im Schnitt stecken; `undefined`, wenn Git einen davon nicht kennt. Auch das Urteil nennt einen:
+ * Welche Commits eines Pakets im Schnitt stecken; `undefined`, wenn Git einen davon nicht kennt. Auch Urteil und Freigabe nennen einen:
  * Ist nur der geprüfte Stand darin und der letzte Merge nicht, steckt das Paket in altem Stand im Schnitt.
  */
 function mergesIn(git: Git, commit: string, pack: Pack): { all: boolean; some: boolean } | undefined {
-  const named = [
-    pack.commit ?? [],
-    pack.review?.commit ?? [],
-    ...(pack.tickets ?? []).map((one) => (typeof one === 'string' ? [] : one.merges))
-  ].flat()
-  const known = named.map((one) => git.commit(one))
+  const known = commitsOf(pack).map((one) => git.commit(one))
   if (known.includes(undefined)) return undefined
   const inside = known.map((one) => one !== undefined && git.contains(commit, one))
   return { all: !!pack.commit && inside.every(Boolean), some: inside.some(Boolean) }
@@ -172,24 +197,48 @@ function reviewOf(git: Git, { review, commit }: Pack): Finding {
   return failed(`„frei“ gilt ${short(review.commit)}, der letzte Merge ist ${short(last)}`)
 }
 
-/** Das Urteil über ein Paket im Schnitt; `undefined`, wenn nichts davon darin steckt. */
-function packCheck(git: Git, commit: string, pack: Pack): CutCheck | undefined {
-  const name = `Paket ${pack.id}`
+/** Ob ein Paket im Schnitt steckt, soweit es sich belegen lässt, und was dann dafür oder dagegen spricht. */
+interface Placed extends Finding {
+  place: 'im Schnitt' | 'nicht im Schnitt' | 'unbekannt'
+}
+const unplaced = (text: string): Placed => ({ place: 'unbekannt', ...unknown(text) })
+
+/** Die Laufdatei nennt keinen Commit des Pakets, der im Schnitt steckt. Das glaubt der Befehl nur, wenn auch Git nichts findet. */
+function byTickets({ commit, tickets }: Pack, isIn: ReturnType<typeof ticketsIn>): Placed {
+  const names = (tickets ?? []).map((one) => (typeof one === 'string' ? one : one.id))
+  const inside = names.filter((name) => isIn(name))
+  if (inside.length) {
+    const why = commit ? 'sein Commit in der Laufdatei nicht' : 'die Laufdatei nennt keinen Commit des Pakets'
+    return { place: 'im Schnitt', ...failed(`${inside.join(', ')} steckt im Schnitt, ${why}`) }
+  }
+  if (commit) return { place: 'nicht im Schnitt', ...passed('') }
+  if (!names.length) return unplaced('ohne Commit und ohne Ticket; ob es im Schnitt steckt, ist nicht zu sehen')
+  const strange = names.filter((name) => isIn(name) === undefined)
+  if (strange.length) return unplaced(`kein Name eines Tickets: ${strange.join(', ')}`)
+  return { place: 'nicht im Schnitt', ...passed('') }
+}
+
+function packCheck(git: Git, commit: string, pack: Pack, isIn: ReturnType<typeof ticketsIn>): Placed {
   const merged = mergesIn(git, commit, pack)
-  if (!merged) return check(name, unknown('Git kennt einen seiner Commits nicht. Erst git fetch'))
-  if (!merged.some) return undefined
-  return check(name, merged.all ? reviewOf(git, pack) : failed('steckt nur zum Teil im Schnitt'))
+  if (!merged) return unplaced('Git kennt einen seiner Commits nicht. Erst git fetch')
+  if (!merged.some) return byTickets(pack, isIn)
+  return { place: 'im Schnitt', ...(merged.all ? reviewOf(git, pack) : failed('steckt nur zum Teil im Schnitt')) }
 }
 
-function openVerdict(open: readonly string[], hasPackages: boolean): Finding {
+function openVerdict(open: readonly string[], hasPackages: boolean, unread: boolean): Finding {
   if (open.length) return failed(open.join('; '))
-  return hasPackages ? passed('keine zu den Paketen im Schnitt') : unknown('ohne Paket im Schnitt nicht zuzuordnen')
+  if (!hasPackages) return unknown('ohne Paket im Schnitt nicht zuzuordnen')
+  // Der fehlende Teil könnte gerade der mit dem Befund sein.
+  return unread
+    ? unknown('keine gelesen, aber nicht jede Laufdatei ist ganz zu lesen')
+    : passed('keine zu den Paketen im Schnitt')
 }
 
-function judged(git: Git, commit: string, run: RunState): CutCheck[] {
+function judged({ root, git }: CutRequest, commit: string, base: string, run: RunState): CutCheck[] {
   const { packages, departments } = run.state
-  const packs = packages.map((pack) => ({ id: pack.id, verdict: packCheck(git, commit, pack) }))
-  const outside = new Set(packs.filter(({ verdict }) => !verdict).map(({ id }) => id))
+  const isIn = ticketsIn(root, git, base, commit)
+  const packs = packages.map((pack) => ({ id: pack.id, verdict: packCheck(git, commit, pack, isIn) }))
+  const outside = new Set(packs.filter(({ verdict }) => verdict.place === 'nicht im Schnitt').map(({ id }) => id))
   // Ein Befund ohne bekanntes Paket könnte jedes treffen.
   const holding = holdingIn(run)
   const open = holding.filter((one) => !outside.has(one.package ?? ''))
@@ -198,7 +247,8 @@ function judged(git: Git, commit: string, run: RunState): CutCheck[] {
     return count ? `${id} (${count} P0 oder P1 offen)` : id
   })
   const said = open.map(({ id, severity, title }) => [severity, id, title].filter(Boolean).join(' '))
-  const checks = packs.flatMap(({ verdict }) => verdict ?? [])
+  const checks = packs.filter(({ id }) => !outside.has(id)).map(({ id, verdict }) => check(`Paket ${id}`, verdict))
+  const isAny = packs.some(({ verdict }) => verdict.place === 'im Schnitt')
   const dates = departments.flatMap(({ title, updated }) => (updated ? `${title} ${updated}` : []))
   return [
     ...(run.unread.length ? [check('Laufdateien', unknown(run.unread.join('; ')))] : []),
@@ -209,16 +259,16 @@ function judged(git: Git, commit: string, run: RunState): CutCheck[] {
     ...(checks.length ? checks : [check('Pakete', unknown('kein Paket der Laufdateien steckt in diesem Commit'))]),
     // Wer hier steht, zählt nicht mit; ob das stimmt, sieht nur, wer die Pakete kennt.
     ...(apart.length ? [check('Nicht in diesem Commit', { state: 'Hinweis', text: apart.join(', ') })] : []),
-    check('Offene P0 und P1', openVerdict(said, checks.length > 0))
+    check('Offene P0 und P1', openVerdict(said, isAny, run.unread.length > 0))
   ]
 }
 
-function verdictChecks(request: CutRequest, commit: string): CutCheck[] {
+function verdictChecks(request: CutRequest, commit: string, base: string): CutCheck[] {
   const { root, git, run, runFiles, now } = request
   const name = 'Urteile und Befunde'
   if (!runFiles) return [check(name, unknown('nur mit --laufdateien'))]
   try {
-    return judged(git, commit, readState(root, git, now, run))
+    return judged(request, commit, base, readState(root, git, now, run))
   } catch (error) {
     if (!(error instanceof Refusal)) throw error
     return [check(name, unknown(error.message))]
@@ -238,13 +288,15 @@ export async function checkCut(request: CutRequest): Promise<Cut> {
   const base = git.commit(basis)
   if (!base) throw new Refusal(`Die Basis „${basis}“ kennt Git hier nicht. Erst git fetch, dann noch einmal.`)
   const ci = ciFor(request, commit, base)
+  const rules = await ruleTests(request, commit, ci)
   const checks = [
     mainCheck(git, commit, base, basis),
     ...movedChecks(git, commit, base),
     check('CI-Lauf', ci),
-    check('Regeltests', await ruleTests(request, commit, ci)),
+    check('Regeltests', rules),
+    ...otherRuleTests(ci, rules),
     ...runFileChecks(git, commit, base),
-    ...verdictChecks(request, commit)
+    ...verdictChecks(request, commit, base)
   ]
   return {
     result: resultOf(checks),

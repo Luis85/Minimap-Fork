@@ -134,6 +134,7 @@ function departmentsOf({ departments }: Process, t: Phrases): Values {
     some.length ? [write(some.length)] : []
   const reports = of('reports')
   const unreadable = of('unreadable').map(({ title }) => title)
+  const misdated = of('misdated').map(({ title }) => title)
   const [quiet] = reports.toSorted((a, b) => b.age - a.age)
   const values = [
     ...said(reports, t.values.reporting),
@@ -144,6 +145,7 @@ function departmentsOf({ departments }: Process, t: Phrases): Values {
     value: values.join(', ') || t.values.none,
     details: [
       ...(quiet ? [t.values.lastReport(quiet.title, duration(quiet.age))] : []),
+      ...(misdated.length ? [t.values.misdated(misdated)] : []),
       ...(unreadable.length ? [t.values.unreadable(unreadable)] : [])
     ]
   }
@@ -283,13 +285,24 @@ function briefOf({ bottleneck, health, now }: Process, lines: readonly MetricLin
   return { runs: t.brief.runs(word, ''), jam: held.length ? t.brief.holds(word, held) : undefined }
 }
 
+/** Fachbereiche, die nichts Verlässliches von sich sagen; bei einem anderen Wort als „läuft“ genügt ihre Zeile. */
+function quietOnes({ health: { silent }, departments }: Process, t: Phrases): string[] {
+  const named = (kind: Voice['kind']): string[] => departments.flatMap((one) => (one.kind === kind ? [one.title] : []))
+  const [unread, misdated] = [named('unreadable'), named('misdated')]
+  return [
+    ...(silent.length ? [t.health.silent(silent)] : []),
+    ...(unread.length ? [t.health.unread(unread)] : []),
+    ...(misdated.length ? [t.health.misdated(misdated)] : [])
+  ]
+}
+
 function healthSentence(process: Process, lines: readonly MetricLine[], t: Phrases): string {
-  const { health, bottleneck, paused, departments, now, last = now } = process
-  const { word, because, open, doubt, silent } = health
+  const { health, bottleneck, paused, now, last = now } = process
+  const { word, because, open, doubt } = health
   const of = (ids: readonly MetricId[]): MetricLine[] => lines.filter(({ id }) => ids.includes(id))
   const holds = of(because).map(({ label }) => label)
-  const unread = departments.flatMap((one) => (one.kind === 'unreadable' ? [one.title] : []))
-  const isPartly = [open, silent, unread].some(({ length }) => length)
+  const quiet = quietOnes(process, t)
+  const isPartly = open.length > 0 || quiet.length > 0
   const calm = isPartly ? t.health.soFar : t.health.fine
   const fine = bottleneck.kind === 'found' ? t.health.but(t.help[bottleneck.at].place, isPartly) : calm
   const unknown = { idle: t.health.idle, quiet: t.health.quiet(dative(duration(now - last))) }
@@ -298,9 +311,7 @@ function healthSentence(process: Process, lines: readonly MetricLine[], t: Phras
     holds.length ? t.health.holds(holds) : main,
     ...(word === 'läuft' ? severeSentence(process, t) : []),
     ...(open.length && isKnown(word) ? [t.health.open(of(open).map(({ label }) => label))] : []),
-    // Bei einem anderen Wort genügt die Zeile der Fachbereiche; „läuft“ allein wäre zu viel gesagt.
-    ...(silent.length && word === 'läuft' ? [t.health.silent(silent)] : []),
-    ...(unread.length && word === 'läuft' ? [t.health.unread(unread)] : []),
+    ...(word === 'läuft' ? quiet : []),
     ...(paused ? [t.paused] : [])
   ].join(' ')
 }
@@ -347,6 +358,7 @@ export function viewOf(process: Process, { print = false } = {}): ProcessView {
     id,
     label: t.metrics[id].label,
     ...valuesOf(id, process, t),
+    ...(doubt === 'missing-source' && { value: t.values.unseen }),
     word,
     doubt: doubt ? DOUBTS[doubt] : ''
   })

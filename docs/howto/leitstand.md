@@ -17,7 +17,7 @@ Der Skill `factory` nutzt es für seine Läufe. Es geht auch ohne ihn.
 | Ändern | `aendern.ts` (eine Tabelle der Felder je Befehl), `antworten.ts` (Klicks des Nutzers) |
 | Ausgabe | `seite.ts`, `html.ts`, `schrift.ts` mit `schrift/` (Hanken Grotesk, OFL-1.1, samt Lizenz), `seite-stil.ts`, `seite-skript.mjs`, `text.ts`, `bauen.ts` (Seite und PDF) |
 
-Ein neues Feld steht im Schema, in der Tabelle seines Befehls und dort, wo es erscheint. `lauf.json` wird streng gelesen: Ein Fehler nennt Datei, Feld und was dort stehen soll. Die Datei eines Fachbereichs verliert nur den kaputten Teil; er steht als Warnung auf der Seite. Unbekannte Felder sind erlaubt; heißt eines fast wie ein bekanntes (`fragen`, `finding`, `schnitt`, `processLimit`) oder in einem Befund oder einer Frage wie die Option statt wie das Feld (`schwere` statt `severity`), melden es Seite und `pruefen`.
+Ein neues Feld steht im Schema, in der Tabelle seines Befehls und dort, wo es erscheint. `lauf.json` wird streng gelesen: Ein Fehler nennt Datei, Feld und was dort stehen soll. Die Datei eines Fachbereichs verliert nur den kaputten Teil; er steht als Warnung auf der Seite. Ein Befund ohne lesbare Kennung bekommt eine nach seinem Platz und zählt mit seiner Schwere. Unbekannte Felder sind erlaubt; heißt eines fast wie ein bekanntes (`fragen`, `finding`, `schnitt`, `processLimit`) oder in einem Befund oder einer Frage wie die Option statt wie das Feld (`schwere` statt `severity`), melden es Seite und `pruefen`.
 
 ## Eigenes Vorhaben ohne Factory
 
@@ -89,7 +89,7 @@ npm run leitstand -- zaehlen
 
 ## Kontingent und Kosten
 
-`kontingent <export> …` liest, was das Abo verbraucht und was jede Sitzung gekostet hat, und trägt beides ein. Danach stehen auf Seite, im PDF und im Text je Abo und Fenster Verbrauch, Rest, Prognose bis zum Zurücksetzen und Reichweite in Tickets. Reicht es voraussichtlich nicht, steht das von selbst unter „Wo es hakt“. Dieselbe Datei noch einmal ändert nichts.
+`kontingent <export> …` liest, was das Abo verbraucht und was jede Sitzung gekostet hat, und trägt beides ein. Danach stehen auf Seite, im PDF und im Text je Abo und Fenster Verbrauch, Rest, Prognose bis zum Zurücksetzen und Reichweite in Tickets. Reicht es voraussichtlich nicht oder ist eine vereinbarte Grenze erreicht, steht das von selbst unter „Wo es hakt“. Dieselbe Datei noch einmal ändert nichts.
 
 | Quelle | Aufruf |
 | --- | --- |
@@ -106,7 +106,8 @@ Die Antworten speicherst du unverändert als Dateien außerhalb des Repositorys.
 
 - **Mehrere Abos** eines Anbieters brauchen eigene Namen: `--abo "Zweites Abo"`, je Abo ein Aufruf.
 - **Kosten je Fachbereich** entstehen aus der Adresse seiner Sitzung (`fachbereich <id> --sitzung <adresse>`) und bleiben, wenn er eine neue beginnt. Gemessene Kosten ersetzen die Zahl aus `kosten`. Es sind Listenpreise, keine Rechnung.
-- **Prognose:** aus mindestens zwei Messungen mit 30 Minuten Abstand; eine Reichweite ab fünf gebauten Tickets im gemessenen Zeitraum. Ist die letzte Messung älter als zwei Stunden, rechnet nichts weiter.
+- **Grenzen:** `vorhaben --wochengrenze 85` (`quotaLimit`, ohne Angabe 85) sagt, ab wie viel Prozent der Woche nichts Neues beginnt, `vorhaben --kostengrenze 400` (`costLimit`, ohne Vorgabe) die vereinbarten Kosten in US-Dollar: Ab drei Vierteln beginnt nichts Neues, bei der ganzen Summe hält alles an. Erreicht die Prognose die Grenze der Woche vor dem Zurücksetzen, warnt „Auffällig“ mit dem frühesten Zeitpunkt. Fehlt zu einer gesetzten Grenze die Messung, heißt sie ungeprüft.
+- **Prognose:** aus mindestens zwei Messungen mit 30 Minuten Abstand; eine Reichweite ab fünf gebauten Tickets im gemessenen Zeitraum. Ist die letzte Messung älter als zwei Stunden, rechnet nichts weiter. Was da schon leer war, nicht reichte oder über der Grenze lag, bleibt es, bis das Fenster sich zurücksetzt.
 - Das Kontingent gilt für das ganze Konto, auch für Arbeit außerhalb des Vorhabens.
 
 ## Prozess und Gesundheit
@@ -122,11 +123,11 @@ Grundlage ist die Git-Geschichte: Jeder Commit von `lauf.json` auf dem Branch, d
 | Alter schwerer Befunde | wie lange der älteste offene P0 und P1 offen ist, nicht wie viele es sind |
 | Nacharbeit | Runden je Paket. Das Wort zählt nur Runden wegen eines Befunds oder Urteils; neue Stände nach bestandener Prüfung stehen als Zahl daneben |
 | Im Bau bis geprüft, bis freigegeben | Median und Spanne; unter drei Paketen nur die Werte |
-| Fachbereiche | Alter der letzten Meldung gegen `staleHours`; ohne eigene Datei „meldet nicht selbst“ |
+| Fachbereiche | Alter der letzten Meldung gegen `staleHours`; ohne eigene Datei „meldet nicht selbst“. Liegt sie mehr als 15 Minuten in der Zukunft, gibt es keine Aussage |
 | Im Bau, In Behebung, Freigabe, Übertragung | was dort liegt und am längsten wartet; steht beim Weg der Pakete und in der Tabelle je Stufe |
 | Alle Befunde | wie viele offen, in Arbeit, geliefert und erledigt sind |
 
-- **Worte:** „läuft“, „stockt“, „steht“ nach festen Schwellen, ohne genug Daten „noch keine Aussage“. Das Ganze ist das schlechteste Wort unter dem, was Arbeit aufhält: Antworten, Prüfung, schwere Befunde, Bau, Behebung, Freigabe, Übertragung.
+- **Worte:** „läuft“, „stockt“, „steht“ nach festen Schwellen, ohne genug Daten „noch keine Aussage“. Das gilt auch, wo nichts zu sehen ist, aber eine Laufdatei fehlt oder ein Befund nicht zu lesen ist: „keine“ steht nur mit Beleg da. Das Ganze ist das schlechteste Wort unter dem, was Arbeit aufhält: Antworten, Prüfung, schwere Befunde, Bau, Behebung, Freigabe, Übertragung.
 - **Schwellen** stehen mit Grund in `prozess-schwellen.ts` und auf der Seite. Je Vorhaben ändert sie `vorhaben --schwellen '{"review":{"slow":3,"stop":10}}'` (`processLimits`): ab `slow` stockt es, ab `stop` steht es, in Stunden, bei `rework` in Runden, bei `load` und `departments` als Vielfaches von `maxUnreviewed` und `staleHours`. Namen: `user`, `review`, `load`, `p0`, `p1`, `rework`, `lead`, `released`, `departments`, `build`, `fix`, `release`, `transfer`, `recheck`.
 - **Engpass** ist die Stelle, an der zusammen am längsten gewartet wird, wenn dort mehr kam als ging. „Kein Engpass“ ist eine gültige Antwort.
 
@@ -139,7 +140,7 @@ Grundlage ist die Git-Geschichte: Jeder Commit von `lauf.json` auf dem Branch, d
 Die drei Felder oben sind immer vollständig: Was weiter unten auf den Nutzer wartet oder den Prozess aufhält, rechnet das Werkzeug nach oben.
 
 - **Wo du eingreifen musst:** höchstens vier Fragen, zuerst die ältesten, die etwas aufhalten, dann die Tickets für den Nutzer (`yours`) und die belegten, noch nicht übertragenen Tickets, die auf seine Abnahme warten. Beginnt `blocks` mit „nichts“, hält die Frage nichts auf und zählt auch im Prozess nicht. Fehlt `short`, steht dort der gekürzte Fragesatz.
-- **Wo es hakt:** deine Sätze, die Zahl der offenen schweren Befunde, Fachbereiche, deren Stand hier fehlt, ein knappes Kontingent und der Engpass, außer er liegt beim Nutzer. Ohne deine Sätze stehen dort die schweren Befunde selbst.
+- **Wo es hakt:** deine Sätze, die Zahl der offenen schweren Befunde, Fachbereiche, deren Stand hier fehlt oder in deren Datei ein Befund nicht ganz zu lesen ist, erreichte Grenzen, ein knappes Kontingent und der Engpass, außer er liegt beim Nutzer. Ohne deine Sätze stehen dort die schweren Befunde selbst.
 - **Zustand im Kopf:** „Braucht dich“, wenn eine Frage oder ein Ticket für den Nutzer etwas aufhält, sonst „Angehalten“, sonst „Hakt“, sobald unter „Wo es hakt“ etwas steht, sonst „Läuft“.
 
 `pruefen` und `bauen` nennen, was die Sätze schwer lesbar macht: Anrede in Sätzen, die auch im Bericht stehen, Branchnamen im Stand zur Freigabe, Pakete ohne Titel und lange Fragen ohne `short`. Hinweise, die nur die Pflege der Laufdateien betreffen, stehen auf der Seite eingeklappt in einer Zeile.

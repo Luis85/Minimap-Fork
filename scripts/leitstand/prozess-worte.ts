@@ -66,7 +66,9 @@ export const DOUBTS: Record<Doubt, string> = {
   'before-start': 'wartet schon länger, als zu sehen ist',
   'few-values': `erst ab ${RULES.fewestValues} Werten`,
   'none-reporting': 'niemand schreibt eine eigene Laufdatei',
-  'unreadable-report': 'nicht jede Laufdatei ist zu lesen'
+  'unreadable-report': 'nicht jede Laufdatei ist zu lesen',
+  'missing-source': 'nicht jede Laufdatei ist ganz zu lesen',
+  'future-report': 'eine letzte Meldung liegt in der Zukunft'
 }
 
 /** Die Grenze zu einer Schwelle, in ihrer Einheit und mit dem, was `lauf.json` erlaubt, schon eingerechnet. */
@@ -220,6 +222,7 @@ const SCREEN = {
       `Seit ${since} hat sich in keiner Laufdatei etwas geändert. Ob noch gearbeitet wird, ist nicht zu sehen.`,
     silent: (names: readonly string[]) => `Zu lange still: ${names.join(', ')}.`,
     unread: (names: readonly string[]) => `Nicht zu lesen: ${names.join(', ')}.`,
+    misdated: (names: readonly string[]) => `Letzte Meldung in der Zukunft: ${names.join(', ')}.`,
     open: (what: readonly string[]) => `Noch keine Aussage zu: ${what.join(', ')}.`
   },
   paused: 'Du hast alles angehalten; die Wartezeiten laufen weiter.',
@@ -265,6 +268,9 @@ const SCREEN = {
     `Gerechnet aus ${many(snapshots, 'Änderung', 'Änderungen')} der Laufdateien seit ${from}. „Mindestens“ heißt: Es war schon so, als es zum ersten Mal zu sehen war.`,
   values: {
     none: 'keine',
+    /** Statt „keine“, solange eine Quelle fehlt. */
+    unseen: 'keine zu sehen',
+    misdated: (names: readonly string[]) => `Uhrzeit in der Zukunft: ${names.join(', ')}`,
     review: (n: number, allowed: number) => `${packs(n)}, erlaubt ${allowed === 1 ? 'ist' : 'sind'} ${allowed}`,
     severe: { p0: (n: number) => `${n} sehr schwer`, p1: (n: number) => `${n} schwer` },
     severeOpen: (counts: string) => `offen: ${counts}`,

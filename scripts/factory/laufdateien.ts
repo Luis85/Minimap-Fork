@@ -3,6 +3,7 @@
  * `lauf.json` vom Branch der Leitung, nie aus dem Arbeitsbaum: Dort liegt höchstens eine, die nicht hineingehört.
  */
 import { holding } from '../leitstand/befunde.ts'
+import { misnamedInRun } from '../leitstand/feldnamen.ts'
 import { readDepartment, readRun, Refusal } from '../leitstand/dateien.ts'
 import { repositoryAt } from '../leitstand/git.ts'
 import { parseJson } from '../leitstand/json.ts'
@@ -64,9 +65,13 @@ export function readState(root: string, git: Git, now: number, file?: string): R
   const departments = run.departments.map((entry) => readDepartment(entry, read))
   return {
     state: overview(run, departments, { now }),
-    unread: departments.flatMap(({ title, problem, warnings = [] }) =>
-      problem ? [`${title}: ${problem}`] : warnings.map((warning) => `${title}: ${warning}`)
-    ),
+    // Unter einem falschen Feldnamen zählt auch in `lauf.json` nichts, und gelesen ist es dann nicht.
+    unread: [
+      ...misnamedInRun(run),
+      ...departments.flatMap(({ title, problem, warnings = [] }) =>
+        problem ? [`${title}: ${problem}`] : warnings.map((warning) => `${title}: ${warning}`)
+      )
+    ],
     source
   }
 }

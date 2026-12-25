@@ -33,6 +33,12 @@ export interface Finding {
   text: string
 }
 
+/** `onlyDocs`: Der Lauf hat am Code nichts geprüft. `isFull`: Sein Tor war „CI grün“, nicht das des Entwurfs. */
+export interface CiFinding extends Finding {
+  onlyDocs?: boolean
+  isFull?: boolean
+}
+
 /** Der Workflow, dessen Tor zählt, und seine beiden Namen (.github/workflows/checks.yml). */
 const WORKFLOW = '.github/workflows/checks.yml'
 const READY = 'CI grün'
@@ -60,10 +66,13 @@ type Job = v.InferOutput<typeof jobsSchema>['jobs'][number]
 const GITHUB =
   /^(?:https:\/\/(?:[^/@]+@)?github\.com\/|(?:ssh:\/\/)?git@github\.com[:/])([\w.-]+\/[\w.-]+?)(?:\.git)?\/?$/
 
+/** `acme/kasse` aus einer Adresse auf GitHub, gleich über welchen Zugang; sonst `undefined`. */
+export const githubName = (url: string): string | undefined => GITHUB.exec(url)?.[1]
+
 /** Die GitHub-Repositorys unter den Remotes: Der Prüfstand liegt oft im Fork, nicht unter `origin`. */
 export const repositoriesOf = (git: Git): string[] => [
   ...new Set(
-    git.lines('remote').flatMap((name) => GITHUB.exec(git.run(['remote', 'get-url', name]).stdout.trim())?.[1] ?? [])
+    git.lines('remote').flatMap((name) => githubName(git.run(['remote', 'get-url', name]).stdout.trim()) ?? [])
   )
 ]
 
@@ -94,10 +103,9 @@ function besideGate(jobs: readonly Job[]): string {
 }
 
 /** `gate` und `ended`: welches Tor es war und womit es endete; beide fehlen, solange es kein Ergebnis gibt. */
-interface Verdict extends Finding {
+interface Verdict extends CiFinding {
   gate?: string
   ended?: string | undefined
-  onlyDocs?: boolean
 }
 
 /** Das Urteil über das Tor eines Laufs; übersprungen, abgebrochen oder unbekannt ist nicht grün. */
@@ -118,6 +126,7 @@ function gateOf(jobs: readonly Job[], where: string, isDone: boolean): Verdict {
   const draft = gate.name === DRAFT ? '; gibt keinen Merge frei, dafür braucht es „CI grün“' : ''
   return {
     ...{ gate: gate.name, ended: gate.conclusion },
+    isFull: gate.name === READY,
     onlyDocs: jobs.some(({ name, conclusion }) => name === CODE && conclusion === 'skipped'),
     state: 'bestanden',
     text: `${where}: „${gate.name}“${draft}${skipped ? `; nicht gefahren: ${skipped}` : ''}${besideGate(jobs)}`
@@ -126,10 +135,9 @@ function gateOf(jobs: readonly Job[], where: string, isDone: boolean): Verdict {
 
 /**
  * Das Urteil der CI über `commit` aus den Repositorys `repositories`; der jüngste Lauf zählt. Ist er ein grüner Entwurf, zählt
- * dazu der jüngste volle Lauf davor: Der Entwurf fuhr nur einen Teil und deckte sonst dessen Rot zu. `onlyDocs`: Der Lauf hat am
- * Code nichts geprüft.
+ * dazu der jüngste volle Lauf davor: Der Entwurf fuhr nur einen Teil und deckte sonst dessen Rot zu.
  */
-export function ciOf(commit: string, repositories: readonly string[], gh: Gh): Finding & { onlyDocs?: boolean } {
+export function ciOf(commit: string, repositories: readonly string[], gh: Gh): CiFinding {
   if (!repositories.length) return { state: 'nicht geprüft', text: 'kein Remote auf GitHub' }
   const silent: string[] = []
   const runs: (CiRun & { repository: string })[] = []
@@ -145,21 +153,27 @@ export function ciOf(commit: string, repositories: readonly string[], gh: Gh): F
     return { state: 'nicht geprüft', text: `kein Zugriff über gh auf ${silent.join(', ')} (angemeldet? Netz?)` }
   const [newest, ...older] = runs
     .toSorted((a, b) => b.created_at.localeCompare(a.created_at) || b.id - a.id)
-    .map((run) => () => verdictOf(run, gh))
+    .map((run) => ({ conclusion: run.conclusion, look: () => verdictOf(run, gh) }))
   if (!newest)
     return {
       state: 'nicht bestanden',
       text: `kein Lauf der Prüfungen auf genau diesem Commit in ${repositories.join(', ')}`
     }
-  const verdict = newest()
+  const verdict = newest.look()
   const isDraft = verdict.state === 'bestanden' && verdict.gate === DRAFT
   return (isDraft && lastFull(older)) || verdict
 }
 
-/** Das jüngste Ergebnis von „CI grün“; ein Lauf, den ein neuerer abbrach, hat keines. */
-function lastFull(runs: readonly (() => Verdict)[]): Verdict | undefined {
-  for (const look of runs) {
+/**
+ * Das jüngste Ergebnis von „CI grün“; ein Lauf, den ein neuerer abbrach, hat keines. Lässt sich davor ein Lauf nicht nachsehen
+ * oder läuft er noch, gilt er selbst als Antwort: Er könnte der rote volle sein.
+ */
+function lastFull(
+  runs: readonly { conclusion?: string | null | undefined; look: () => Verdict }[]
+): Verdict | undefined {
+  for (const { look } of runs.filter(({ conclusion }) => conclusion !== 'cancelled')) {
     const verdict = look()
+    if (verdict.state === 'nicht geprüft') return verdict
     if (verdict.gate === READY && ['success', 'failure'].includes(verdict.ended ?? '')) return verdict
   }
   return undefined

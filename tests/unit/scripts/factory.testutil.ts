@@ -12,6 +12,8 @@ export interface Ending {
   exit?: number
   out?: string
   killed?: boolean
+  /** Schreibt so nebenbei in den Arbeitsbaum, wie jemand, der während der Prüfung weiterarbeitet. */
+  writes?: string
 }
 
 /** Die Programme aus node_modules und dem Projekt, die eine Prüfung startet, mit dem Namen ihrer Attrappe. */
@@ -37,8 +39,9 @@ const endings = JSON.parse(process.env.ATTRAPPEN)
 if (args.includes('--listFilesOnly')) {
   for (const file of endings.liste ?? []) console.log(path.join(fs.realpathSync(process.cwd()), file).split(path.sep).join('/'))
 } else {
-  const { exit = 0, out = '', killed } = endings[args.join(' ').includes('--project lint') ? 'regeln' : ${JSON.stringify(name)}] ?? {}
+  const { exit = 0, out = '', killed, writes } = endings[args.join(' ').includes('--project lint') ? 'regeln' : ${JSON.stringify(name)}] ?? {}
   fs.writeSync(1, out)
+  if (writes) fs.writeFileSync(writes, '')
   if (killed) process.kill(process.pid, 'SIGKILL')
   else process.exitCode = exit
 }
