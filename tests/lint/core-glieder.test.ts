@@ -42,17 +42,22 @@ type Lookup = (name: string) => Found | undefined
 
 const fromDisk: ReadSource = (path) => (existsSync(path) ? readFileSync(path, 'utf8') : undefined)
 
+type Named = ts.ImportSpecifier | ts.ExportSpecifier
+
+/** Die Namen in den Klammern eines Imports oder weitergereichten Exports; sonst keine. */
+function namedElements(statement: ts.ImportDeclaration | ts.ExportDeclaration): readonly Named[] {
+  const named = ts.isImportDeclaration(statement) ? statement.importClause?.namedBindings : statement.exportClause
+  return named && (ts.isNamedImports(named) || ts.isNamedExports(named)) ? [...named.elements] : []
+}
+
 /** Unter welchem Namen und aus welchem Modul `name` nach `file` kommt, als Import oder weitergereichter Export. */
 function originOf(file: ts.SourceFile, name: string): { name: string; module: string } | undefined {
   for (const statement of file.statements) {
-    const imported = ts.isImportDeclaration(statement)
-    if (!imported && !ts.isExportDeclaration(statement)) continue
-    const named = imported ? statement.importClause?.namedBindings : statement.exportClause
+    if (!ts.isImportDeclaration(statement) && !ts.isExportDeclaration(statement)) continue
     const module = statement.moduleSpecifier
-    if (!module || !ts.isStringLiteral(module) || !named) continue
-    if (!ts.isNamedImports(named) && !ts.isNamedExports(named)) continue
-    for (const element of named.elements)
-      if (element.name.text === name) return { name: (element.propertyName ?? element.name).text, module: module.text }
+    if (!module || !ts.isStringLiteral(module)) continue
+    const element = namedElements(statement).find((one) => one.name.text === name)
+    if (element) return { name: (element.propertyName ?? element.name).text, module: module.text }
   }
   return undefined
 }
