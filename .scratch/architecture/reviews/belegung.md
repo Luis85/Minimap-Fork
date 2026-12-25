@@ -20,12 +20,6 @@ Stand: 25. Dezember 2026, 11:55 UTC, `pr-369/stand` auf `de3d09fc5` oder neuer, 
 | TERMINAL-1 | `src/renderer/src/composables/use-session-terminal.ts`, `src/renderer/src/stores/entry-menu.ts` | Rahmen | `pr-369/paket-terminal-befunde` | geliefert mit `c306fa646`, Nachprüfung läuft |
 | STATIK-1, Rest | `src/shared/agents/thought.ts`, `src/shared/agents/world.ts`, Exporte der Agenten-Dateien, `parseRecord` | Improvement | `pr-369/befunde-*` | in Arbeit; Teil des Umbaus gemergt mit `1d625b1fe`, `originOf` mit `e74ea3394`, beide noch nicht nachgeprüft |
 
-## Offen: hält den Rahmen (P1)
-
-| Befund | Dateien | Sitzung | Branch | Stand |
-| --- | --- | --- | --- | --- |
-| FORMAT-1 | `tests/lint/importeure-der-rahmen-stores.test.ts` | Rahmen | nicht gemeldet | offen |
-
 ## Offen: halten nichts auf (P2)
 
 | Befund | Dateien | Sitzung | Branch | Stand |
@@ -57,3 +51,4 @@ Stand: 25. Dezember 2026, 11:55 UTC, `pr-369/stand` auf `de3d09fc5` oder neuer, 
 | IMPORTEURE-1, 3 bis 6, NACHARBEIT-1 | `c4d295ffc` |
 | IMPORTEURE-2 | `d0f6c1f47` |
 | V4 | `b620a65c8` |
+| FORMAT-1 | `f7e1724df` |

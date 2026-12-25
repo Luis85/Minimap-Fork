@@ -1,6 +1,6 @@
 # Lokale Prüfungen: App-Rahmen M1 (Tickets 16 bis 20)
 
-Geprüfter Stand: `c4d295ffc`, Branch `pr-357/stand` (25. Dezember 2026). **Behebung:** FORMAT-1 offen, Rahmen-Sitzung.
+Geprüfter Stand: `c4d295ffc`, Branch `pr-357/stand` (25. Dezember 2026). **Behebung:** FORMAT-1 behoben mit `f7e1724df`, dem neuen Kandidaten. Er unterscheidet sich von `c4d295ffc` nur im Umbruch dieser einen Zeile; `format:check`, ESLint der Datei und der Regeltest (16 von 16) sind darauf grün, die übrigen Ergebnisse gelten weiter.
 
 ## FORMAT-1. P1 · Die Formatprüfung ist rot
 
