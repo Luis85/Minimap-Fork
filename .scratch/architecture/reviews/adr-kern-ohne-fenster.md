@@ -1,6 +1,6 @@
 # ADR „Kern ohne Fenster mit lokaler Tür“ (agenten-zugriff/31)
 
-Geprüft und gegengeprüft am 25. Dezember 2026. Commit `d8a4b4385`, Branch `pr-369/agenten-zugriff-31`, Basis `6e0c2ec4f`. Reine Dokumentation. **Hält wegen AZ31-1 und AZ31-2 (P1).**
+Geprüft und gegengeprüft am 25. Dezember 2026. Commit `d8a4b4385`, Branch `pr-369/agenten-zugriff-31`, Basis `6e0c2ec4f`. Reine Dokumentation. **Behebung:** AZ31-1 bis 5 und 7 bis 9 weg mit `eb604a478` (Kopf `838b88fab`), am Diff und am Plan nachgeprüft; AZ31-6 steht im ADR unter „Offen“ und wartet auf den Nutzer, AZ31-10 auf den Abgleich mit #351.
 
 **Kriterien:**
 
@@ -50,3 +50,9 @@ Nummer `0059` ist in allen Refs des Klons frei; `0057` und `0058` liegen laut `p
 3. Was tut `minimap serve`, wenn die Tür in den Einstellungen aus ist (`mcpServerMinimap`): starten, ablehnen oder darauf hinweisen? (vor 32)
 
 Widerlegt: Der Grund gegen „Tokens nur über Fenster oder Handy“ trägt (Koppeln braucht ein Fenster, E87). Nicht geprüft: offene Pull Requests auf GitHub, Laufzeitverhalten, der Inhalt von #351.
+
+## Nachprüfung, 25. Dezember 2026, 13:25 UTC
+
+`838b88fab`, von mir am Diff gelesen und gegen E13, E17, E22, E23, E70, E84, E85, E87, E97, E98, E105, E256, A3, A24 und A25 gehalten. Beide P1 sind weg: Die Frage nach der offenen Anfrage steht nicht mehr als offen da, und die Rahmen der Tür sind vollständig und ohne „nur“ genannt. Die Gründe sind als abgeleitet gekennzeichnet. Kein Kriterium geändert, kein Haken gesetzt.
+
+Rest für die Tickets, nicht für diesen Commit: Dass `minimap stop` ein interaktives Terminal verlangt, steht in keinem Kriterium von agenten-zugriff/33; `minimap token grant` steht in agenten-zugriff/45 nur im Kommentar. Kriterium 2 bis 4 bleiben offen bis zum Abgleich mit #351.
