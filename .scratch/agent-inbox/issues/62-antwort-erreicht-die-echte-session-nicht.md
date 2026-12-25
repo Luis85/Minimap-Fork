@@ -33,8 +33,9 @@ Die Ersatz-CLI der Tests meldete immer `stopped`.
 - [x] Lässt sie sich so nicht fortsetzen, hält Minimap sie nicht an, trennt kein Terminal und nennt den Grund am Lauf.
 - [x] Die Frist beginnt nach der Prüfung. Ein Aufruf darüber läuft weiter, und der Verlauf der Session entscheidet, ob die Nachricht ankam; gesendet wird höchstens einmal.
 - [x] Nennt Claude die Session drei Minuten ohne Prozess oder gar nicht, endet der Lauf mit dem Grund; ohne einen Zug heißt er „Session ohne Verlauf“.
-- [ ] Ein Lauf mit dem echten Claude setzt die Session mit der Antwort fort, je einmal nach `blocked` und nach `done`.
+- [x] Ein Lauf mit dem echten Claude setzt die Session mit der Antwort fort, je einmal nach `blocked` und nach `done`.
   - Prüfung: standard · Lauf von Hand · manual
+  - Beleg: manual · Lauf von Hand, Windows 11, Claude Code 2.1.355, 2026-12-25, Stand 2fc53de3a
 
 ## Comments
 
@@ -53,3 +54,8 @@ Die Ersatz-CLI der Tests meldete immer `stopped`.
 - 2026-12-25 · Drei Minuten statt einer, weil Claude eine Session nach 20 bis 80 s oft selbst neu startet.
 - 2026-12-25 · Noch mit echtem Claude zu prüfen: `get_response` nach dem Fortsetzen (die MCP-Datei bekommt kurz davor ein neues Token), und dass der Verlauf die gesendete Nachricht zeigt.
 - 2026-12-25 · CI des Entwurfs grün auf 749bbf945 (Lauf 51712684700).
+- 2026-12-25 · Nachgeprüft mit echtem Claude (Claude Code 2.1.355, Haiku, unveränderter Stand 2fc53de3a; Läufe von Hand in die Laufdatei eingetragen, Frage als Entscheidungsseite, Sessions ohne eigenen Modus gestartet). Drei Läufe: nach `blocked` und nach `done` mit offenem Terminal, dazu nach `blocked` ohne Terminal und nach einem Neustart der App. Jedes Mal ging dieselbe Session weiter, las die Antwort mit `get_response`, trug sie ins Ticket ein und setzte es auf `resolved`; der Lauf endete als „in-review“. Ohne Terminal hält Minimap schon vor der Antwort an.
+- 2026-12-25 · `claude --bg --resume` behält die Session-ID; eine Kopie entstand nicht, ihr Weg in der App ist also nicht mit echtem Claude geprüft.
+- 2026-12-25 · Die gesendete Nachricht steht im Verlauf als gewöhnliche Nutzernachricht (`type: user`, `message.content` als Text). `readHistoryFile` mit dem Vergleich aus `resume.ts` (im Test nachgestellt) findet sie an zwei echten Verläufen genau einmal, mit gleichem Text. Kein Aufruf überschritt 60 s; der Weg über die Frist ist nur so belegt.
+- 2026-12-25 · „Alles erlauben“: `savedBackgroundOptions` lehnt die Kopie eines echten Datensatzes mit diesem Modus in drei Schreibweisen mit `session-bypass` ab. Der Hinweis am Lauf ist in der laufenden App nicht geprüft: Das verlangte eine solche Session oder einen Eingriff in die Daten von Claude.
+- 2026-12-25 · Der Datensatz des Jobs führt weder `pid` noch `status`. Bei `done` nennt `savedBackgroundOptions` darum auch eine laufende Session angehalten; vor dem Senden entscheidet die Liste (`stillStopped`).
