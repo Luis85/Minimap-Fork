@@ -109,3 +109,14 @@ Neu, alle P2:
 - **TICKET-10.** Der Plan misst „nur weniger“ an 492, die Listen führen 499. Ein Satz in Ticket 25 genügt: beim Scharfstellen gegen 492 vergleichen.
 
 **Nachprüfung TICKET-8 bis 10:** `fefe1b8d2` (`pr-357/befunde-umweg`), von mir am Diff gelesen: **weg.** Folgeticket oberflaechen-architektur/78 nennt die sieben Module, `docs/architecture.md` die weitere Regel samt Ausnahmen und Lücke, Ticket 25 das Maß 492. Kein bestehendes Kriterium geändert, kein Haken gesetzt. Der Branch enthält `771c7c65b`; Merge also erst nach dem Urteil zu TICKET-4.
+
+## Nachprüfung TICKET-4 bis 7 auf `771c7c65b`, 25. Dezember 2026
+
+Ein Prüfer und ein Gegenprüfer, Proben in Kopien. **TICKET-4 (P1) ist weg, `fefe1b8d2` darf gemergt werden;** der Commit enthält auch `6b9e96ab1`, `52aae4540`, `771c7c65b` und `9edad43a5`.
+
+- **TICKET-4:** Eine neue Listendatei ist in beiden Ordnern rot, für `imports/` auch im Rahmen-Schritt von `quality:static` (Exit 1; mit dem alten Skript Exit 0). Unterordner, andere Endung oder Schreibweise, Symlink, BOM, CRLF, Kommentare und doppelte Zeilen umgehen die Sperre nicht. Aufräumen bleibt grün, für jede der 20 und 33 Listen einzeln geprüft.
+- **Grenze zu 17/4:** Wer Zahl und Zeile zusammen erhöht, bleibt grün und fällt nur im Diff auf, auch in einer geleerten, neu angelegten Liste. Das folgt aus der Zahl je Liste, die Entscheidung 81 (Punkt 4) annimmt. Ausdrücklich genannt war dem Nutzer nur der Tausch innerhalb einer Liste; ich berichte ihm die Grenze.
+- **TICKET-6, 7:** weg. **TICKET-5:** als Grenze in Ticket 18 festgehalten; dazu gehört auch ein ganz fehlender Ordner `store-importers/`. Rot wird beides erst mit der scharfen Sperre in Ticket 25.
+- Keine `expect`-Zeile entfernt, kein Kriterium geändert, kein Haken gesetzt. Nicht gelaufen: `quality:static` als Ganzes, `quality:change`, Typen, E2E; das folgt auf dem gemergten Stand.
+
+**TICKET-11 (P2, neu).** Zieht eine Datei in einen Ordner ohne Liste um (heute `mcp-server`, `diagrams`), widersprechen sich zwei Prüfungen: Eine verlangt die neue Liste, die andere verbietet sie und rät, Importe zu lösen, obwohl keiner dazukam. Vorschlag: In der Meldung und in `docs/architecture.md` sagen, dass der Name dann in `scripts/lib/app-frame.mjs` gehört und eine Entscheidung braucht; dort auch die Grenze der neu angelegten Liste nennen.
