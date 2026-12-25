@@ -60,7 +60,8 @@ Stand: 25. Dezember 2026, 12:30 UTC, `pr-369/stand` auf `cb70ecfb9`, `pr-357/sta
 | ABGLEICH-7 bis 9 (P2) | siehe `doku-buendel-und-einordnung-79.md` | Bau Umbau | `pr-369/agenten-zugriff-31` | nachgeprüft auf `654e9eefd`, darf gemergt werden |
 | ABGLEICH-6 (P2) | siehe `stroeme.md` | Bau Umbau | `pr-369/agenten-zugriff-38` | weg auf `e12eb6acc`, Merge mit dem Ticket nach M1 |
 | STROM-1 (P1, M2), STROM-2 bis 4 (P2) | siehe `stroeme.md` | Bau Umbau | `pr-369/agenten-zugriff-38` | offen |
-| DOKU-1 bis 3 (P2) | siehe `doku-buendel-und-einordnung-79.md` | Bau Umbau | `pr-369/git-21` | nachgeprüft auf `d0da9f065`, darf gemergt werden |
+| DOKU-1 bis 3 (P2) | siehe `doku-buendel-und-einordnung-79.md` | Bau Umbau | `pr-369/git-21` | nachgeprüft auf `b527017ff`, darf gemergt werden |
+| DOKU-4 (P2) | agenten-zugriff/43 | Bau Umbau | nicht gemeldet | offen, vor dem Bau von 43 |
 | TICKET-12 (P2) | siehe `ticket-urteile-rahmen-m1.md` | Rahmen | nicht gemeldet | offen, nach M1 |
 | EINORDNUNG79-1 bis 3 | siehe `doku-buendel-und-einordnung-79.md` | Art-Director | nicht gemeldet | offen, vor erweiterungen/57 |
 | vier P2 zum Abgleich mit #351 (Probe „Entfernen“, Aufzeichnung, `ecs.*`, Halt ohne Lauf), ABGLEICH-10 | siehe `abgleich-main-351.md` | Rahmen (Schreiber) | `pr-369/befunde-main-351`, `-nachtrag` | nachgeprüft auf `eb7704278` und `4cefb6702`, darf gemergt werden |
