@@ -1,12 +1,14 @@
 # 96: Entzogenes Vertrauen wirkt sofort
 
-**What to build:** Nimmt der Nutzer einem Ordner das Vertrauen, läuft danach kein Code seiner Erweiterungen mehr, auch nicht der schon geladene im Fenster. Entweder endet dieser Code, oder das Fenster lädt neu. Ein Wort sagt dem Nutzer, was geschieht.
+**What to build:** Nimmt der Nutzer einem Ordner das Vertrauen, lädt Minimap das Fenster neu; danach läuft kein Code seiner Erweiterungen mehr. Schaltet er eine Erweiterung nur aus, sagt ein Hinweis, dass geladener Code noch läuft, mit einem Knopf zum Neuladen.
 
 **Type:** bug
 
-**Status:** needs-triage
+**Blocked by:** –
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md), Entscheidung E86 · [ADR 0021](../../../docs/adr/0021-eine-plugin-api-fuer-kern-und-nutzer.md) · Vertrauensfrage: [11](11-vertrauensfrage-je-ordner.md)
+**Status:** ready-for-agent
+
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md), Schritt 3 · Entscheidungen 86, 272, 273 · [ADR 0021](../../../docs/adr/0021-eine-plugin-api-fuer-kern-und-nutzer.md) · Vertrauensfrage: [11](11-vertrauensfrage-je-ordner.md)
 
 ## Was passiert
 
@@ -50,30 +52,31 @@ Nachgestellt am 25. Dezember 2026 am Stand 7b67d62f4 in der echten App (E2E-Buil
 - Je Umgebung gibt es heute ein Fenster: `showEnvironmentWindow` in `src/main/windows/windows.ts` holt ein offenes nur nach vorn. Der Schalter (`pluginSwitches`) gilt dagegen für alle Fenster.
 - `docs/erweiterungs-api.md` sagt zum Zurücknehmen, die Erweiterungen des Ordners „hören auf“. Für den Fenster-Teil stimmt das nur für Angemeldetes.
 
-## Vor dem Bau zu entscheiden
+## Entschieden
 
-- Endet der Code, oder lädt das Fenster neu? Ein Neuladen half in der Probe.
-- Gilt dasselbe für das Abschalten und für geänderten Inhalt? Die Probe zeigt dort dieselbe Lücke. Abschalten ist kein entzogenes Vertrauen und soll bisher ohne Neustart gehen.
+- Das Fenster lädt neu, damit kein geladener Code weiterläuft; bei Ungespeichertem fragt Minimap vorher (E272).
+- Schaltet der Nutzer eine Erweiterung nur aus, lädt nichts von selbst neu: Ein Hinweis mit Knopf sagt es (E273).
+- Geänderter Inhalt einer vertrauten Erweiterung ist nicht Teil dieses Tickets. Dass dort der alte Code bis zum Neuladen weiterläuft, bleibt eine benannte Grenze.
 
 ## Abnahmekriterien
 
-- [ ] Nach „Vertrauen zurücknehmen“ läuft im Fenster kein Code einer Erweiterung dieses Ordners mehr: Ein Timer und ein Zuhörer ohne `own` stehen, und kein Aufruf über `window.minimap` oder die API v1 kommt mehr von ihr.
+- [ ] „Vertrauen zurücknehmen“ lädt das Fenster neu. Danach läuft darin kein Code einer Erweiterung dieses Ordners mehr: Ein Timer und ein Zuhörer ohne `own` stehen, und kein Aufruf über `window.minimap` oder die API v1 kommt mehr von ihr.
   - Prüfung: critical · E2E mit einer Probe-Erweiterung: Zähler und Aufrufe bleiben nach dem Entziehen stehen · manual
 - [ ] Der Haupt-Teil endet weiter mit dem Entziehen.
   - Prüfung: standard · Dieselbe Probe: Der Prozess des Haupt-Teils endet und startet nicht wieder · manual
-- [ ] Der Nutzer sieht ein Wort dazu, in beiden Sprachen aus dem Katalog. Die Liste zeigt „nicht vertraut“ erst, wenn kein Code mehr läuft, oder sie sagt daneben, dass noch welcher läuft und was ihn beendet.
+- [ ] Der Nutzer erfährt vorher, dass das Fenster neu lädt, in beiden Sprachen aus dem Katalog. Die Liste zeigt „nicht vertraut“ erst, wenn kein Code mehr läuft.
   - Prüfung: review · Text in beiden Sprachen; kein Zustand, in dem Code läuft und nichts es sagt · manual
-- [ ] Ungespeicherte Arbeit geht nicht still verloren: Muss das Fenster neu laden und ist etwas ungespeichert, fragt Minimap vorher. Bricht der Nutzer ab, sagt die Oberfläche, ob das Vertrauen entzogen ist und ob noch Code läuft.
-  - Prüfung: critical · Test mit geänderter Datei: bestätigen und abbrechen · manual
+- [ ] Ungespeicherte Arbeit geht nicht still verloren: Ist etwas ungespeichert, fragt Minimap, bevor es das Vertrauen entzieht und neu lädt. Bricht der Nutzer ab, bleibt alles, wie es war, und die Liste zeigt die Erweiterung weiter als vertraut.
+  - Prüfung: critical · Test mit geänderter Datei und mit ungespeichertem Whiteboard: bestätigen und abbrechen · manual
 - [ ] Laufende Sessions und Shells überstehen den Weg, oder Minimap nennt sie vorher.
   - Prüfung: critical · Test mit laufender Session und offener Shell; kein zweiter Prozess schreibt in dieselbe Session · manual
 - [ ] Der Entzug erreicht jedes Fenster, in dem Code dieses Ordners läuft, auch wenn es mehrere Fenster derselben Umgebung gibt. Fenster anderer Umgebungen bleiben, wie sie sind.
   - Prüfung: standard · Test mit zwei Umgebungen; der Fall mehrerer Fenster derselben Umgebung als Test oder mit Begründung, dass es ihn nicht gibt · manual
 - [ ] Lässt sich der Entzug nicht speichern, sagt die Oberfläche es, und sie behauptet nicht, das Vertrauen sei entzogen.
   - Prüfung: standard · Test mit gescheitertem Schreiben · manual
-- [ ] Für das Abschalten und für geänderten Inhalt einer vertrauten Erweiterung ist entschieden, ob dasselbe gilt. Das Ergebnis ist gebaut oder steht als Grenze in der Oberfläche oder der Dokumentation.
-  - Prüfung: review · Entscheidung unter `## Comments`; Probe je Lage · manual
-- [ ] `docs/erweiterungs-api.md` sagt, was beim Entziehen mit dem Fenster-Teil und dem Haupt-Teil geschieht.
+- [ ] Schaltet der Nutzer eine Erweiterung aus, deren Fenster-Teil geladen ist, lädt nichts von selbst neu. Ein Hinweis in beiden Sprachen sagt, dass geladener Code noch läuft, mit einem Knopf zum Neuladen; der Knopf fragt bei Ungespeichertem vorher. War der Fenster-Teil nie geladen, fehlt der Hinweis.
+  - Prüfung: standard · Test mit geladenem und mit nie geladenem Fenster-Teil; E2E: Nach dem Knopf steht der Zähler der Probe · manual
+- [ ] `docs/erweiterungs-api.md` sagt, was beim Entziehen und beim Abschalten mit dem Fenster-Teil und dem Haupt-Teil geschieht, und nennt die Grenze: Ändert sich der Inhalt einer vertrauten Erweiterung, läuft ihr alter Code bis zum Neuladen weiter.
   - Prüfung: review · Abschnitt „Vertrauen je Ordner“ gegen das Verhalten gelesen · manual
 
 ## Nicht geprüft
@@ -89,3 +92,4 @@ Nachgestellt am 25. Dezember 2026 am Stand 7b67d62f4 in der echten App (E2E-Buil
 
 - 2026-12-25: Kein älteres Ticket und keine Entscheidung dazu gefunden: gesucht in `.scratch/`, ADR 0021 und der Zielarchitektur. E86 regelt, wer `owner` ist, E164, wann die Vertrauensfrage kommt; beide sagen nichts über schon geladenen Code. Ticket 11 verlangt, dass sich das Vertrauen zurücknehmen lässt, prüft aber keinen Timer ohne `own`. [55](55-erweiterungen-nur-der-mensch-vertrauen-neustart-entwicklungs.md) macht aus dem Zurücknehmen eine Operation und ändert seine Wirkung nicht.
 - 2026-12-25 (Entscheidung des Nutzers): E272: Nach dem Entziehen lädt Minimap das Fenster neu und fragt vorher, wenn etwas ungespeichert ist. E273: Beim Abschalten lädt es nicht von selbst neu; ein Hinweis mit einem Knopf sagt, dass geladener Code noch läuft. Für geänderten Inhalt einer vertrauten Erweiterung ist nichts entschieden; das bleibt eine benannte Grenze.
+- 2026-12-25: Kriterien nach E272 und E273 geschärft, auf `ready-for-agent`. Zwei Folgerungen, keine eigenen Entscheidungen: Die Frage bei Ungespeichertem kommt vor dem Entziehen, damit ein Abbruch keinen halben Zustand lässt; der Hinweis beim Abschalten kommt nur, wenn Code geladen ist.
