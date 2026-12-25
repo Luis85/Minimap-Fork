@@ -276,6 +276,9 @@
       "tests/unit/shared/plugins/inbox.test.ts",
       "tests/unit/main/ipc/plugins/inbox.test.ts",
       "tests/unit/main/ipc/plugins/inbox/**",
+      "tests/unit/main/app/agent-answered.test.ts",
+      "tests/unit/main/app/agent-lock.real-git.test.ts",
+      "tests/unit/main/app/agent-pause.test.ts",
       "tests/unit/main/ipc/routes/inbox*.test.ts",
       "tests/unit/renderer/src/plugins/inbox.node.test.ts",
       "tests/unit/renderer/src/agent-inbox/**",
@@ -730,6 +733,13 @@
       "tests/unit/shared/plugins/pull-requests/**",
       "tests/unit/main/ipc/plugins/pull-request-view.test.ts",
       "tests/web/plugins/pull-requests.ts"
+    ],
+    "except": [
+      {
+        "pattern": ".scratch/azure-devops/prototype/*/**",
+        "why": "Clickdummys aus azure-devops/01 und 07 mit `contract.pullRequests` in den Beispieldaten (`daten.ts`); die Prototypen sind Prüfmittel",
+        "followUp": "42"
+      }
     ]
   },
   "github-control-center": {
@@ -742,6 +752,32 @@
       "src/renderer/src/composables/use-github-messages.ts",
       "src/renderer/src/components/github-center/**",
       "tests/unit/renderer/src/components/github-center/**"
+    ]
+  },
+  "azure-devops": {
+    "files": [
+      "src/shared/plugins/azure-devops/**",
+      "src/shared/contract/azure-devops.ts",
+      "src/shared/i18n/*/azure-devops.ts",
+      "src/shared/i18n/*/azure-devops-link.ts",
+      "src/renderer/src/composables/use-azure-messages.ts",
+      "src/main/ipc/plugins/azure-devops/**",
+      "src/main/azure-devops/**",
+      "src/renderer/src/plugins/azure-devops/**",
+      "src/renderer/src/stores/azure-devops.ts",
+      "src/renderer/src/stores/azure-backlog.ts",
+      "src/renderer/src/stores/azure-backlog-list.ts",
+      "src/renderer/src/azure-devops/**",
+      "src/renderer/src/components/azure-devops/**",
+      "tests/unit/shared/plugins/azure-devops.test.ts",
+      "tests/unit/main/ipc/plugins/azure-devops.test.ts",
+      "tests/unit/main/azure-devops/**",
+      "tests/unit/renderer/src/components/azure-devops/**",
+      "tests/unit/renderer/src/stores/azure-devops.test.ts",
+      "tests/unit/renderer/src/stores/azure-backlog.test.ts",
+      "tests/unit/renderer/src/stores/azure-backlog-list.test.ts",
+      "tests/unit/renderer/src/azure-devops/**",
+      "tests/web/plugins/azure-devops.ts"
     ]
   },
   "extension-development": {

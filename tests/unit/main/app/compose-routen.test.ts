@@ -15,6 +15,8 @@ import { explorer } from '@src/shared/contract/explorer'
 import { git } from '@src/shared/contract/git'
 import { preview } from '@src/shared/contract/preview'
 import { search } from '@src/shared/contract/search'
+import { view } from '@src/shared/contract/view'
+import { fakePage } from '@tests/fakes/connection'
 import { asContents, createFakeWebContents } from '@tests/unit/fake-window'
 import { fakeShell, host, parts, run, settle, started, useComposeFolder } from './compose-fakes'
 
@@ -137,6 +139,24 @@ describe('compose: Protokoll und Rechte', () => {
     // Unter Linux endet die App mit dem letzten Fenster, über den Ablauf zum Beenden.
     emit('window-all-closed')
     expect(spy.quit).toHaveBeenCalledOnce()
+    composed.dispose()
+  })
+})
+
+describe('compose: das Fenster am Tor (agenten-zugriff/43)', () => {
+  it('eine Route auf den Katalog kommt beim echten Tor an, auch ohne den MCP-Server von Minimap', async () => {
+    writeFileSync(join(run.folder, 'settings.json'), JSON.stringify({ mcpServerMinimap: false }))
+    const { shell, send, invoke } = fakeShell()
+    const composed = compose(parts(), shell)
+    await settle()
+    const page = fakePage(1)
+    const subject = { kind: 'page', page: 'archive' }
+    send(view.changed.channel, page, { subject, included: false })
+    // Dasselbe Tor (`agentGate`) nimmt der Verweis „Bild“; seinen Weg dorthin prüft `../ipc/routes/native-glance.test.ts`.
+    await expect(invoke(view.show.channel, page, {})).resolves.toMatchObject({
+      ok: true,
+      value: { environment: run.folder, subject }
+    })
     composed.dispose()
   })
 })

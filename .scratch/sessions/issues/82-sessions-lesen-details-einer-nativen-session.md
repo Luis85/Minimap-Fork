@@ -8,7 +8,7 @@
 
 **Status:** ready-for-agent
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 9 · Entscheidungen 76, 114, 146, 97, 107
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 9 · Entscheidungen 76, 114, 146, 97, 107, 267, 278
 
 **Anforderungen:** A2, A4, A5
 
@@ -32,5 +32,9 @@ Einträge (14): `native.mail`, `native.files`, `native.inventory`, `native.folde
   - Prüfung: standard · Test: `sessions.read` einer verdichteten Session nennt das Protokoll · manual
 - [ ] `native.inventory` nennt nur Bezeichner und nie den Wert eines Schlüssels. `native.files`, `native.folderFacts`, `native.changes` und `native.review` lesen nur im Arbeitsordner der Session; ein Pfad außerhalb antwortet mit einem geschlossenen Grund.
   - Prüfung: critical · Test sucht Muster von Schlüsseln in den Antworten; Test mit einem Pfad nach außen · manual
+- [ ] Für jeden anderen Aufrufer als `owner`, gleich mit welcher Stufe, geht jede Operation der Gruppe durch die Regel zu Minimaps Datenordner (agenten-zugriff/65; E267, E278), die Dateien nennt oder liest. `native.files` nennt keine Datei daraus, `native.changes` (auch mit `scope: 'worktree'`), `native.review`, `native.gitStatus` und `native.folderFacts` geben weder Namen noch Inhalt. Für `owner` bleibt es wie vorher.
+  - Prüfung: critical · Regeltest aus agenten-zugriff/65: je Operation eine Zeile mit Probe, `native.changes` je `scope` · manual
 
 ## Comments
+
+- 2026-12-25 (Art-Director, E278): Letztes Kriterium neu (PLAN79-8). Was vorher galt und was jetzt gilt, steht in [agenten-zugriff/65](../../agenten-zugriff/issues/65-minimaps-datenordner-bleibt-fuer-alle-ausser-dem-besitzer-zu.md). Es liegt über agenten-zugriff/54 vor diesem Ticket.

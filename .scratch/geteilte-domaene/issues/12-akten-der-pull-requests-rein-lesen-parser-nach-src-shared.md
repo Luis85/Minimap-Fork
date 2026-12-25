@@ -20,6 +20,8 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
   - Prüfung: standard · Lauf beider Testordner · manual
 - [ ] Ein Test liest dieselben Akten mit `scripts/lib/pr-record.mjs` und mit dem Parser der App und nennt jede Abweichung.
   - Prüfung: review · Test; Abweichungen als Kommentar im Ticket · manual
+- [ ] Der Parser liest den Block `azure_devops` und nennt die Plattform (`platform`) statt `github`. Fassung 4 gilt nur mit diesem Block und ohne `github`, die Fassungen 2 und 3 nur ohne ihn; alles andere ist ungültig, nie „ohne Plattform“.
+  - Prüfung: critical · Unit-Test je Fall, auch mit ungültigem Repository, Nummer und Commit · manual
 
 ## Comments
 
@@ -34,3 +36,5 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
   - Eigene Überschrift wie `## Kommentare der Leser`: Für die App beginnen damit die Abschnitte, für das Skript gehört sie zur Beschreibung.
   - Zeile mit der Kennung unter dem Titel: Das Skript erkennt sie nur mit `pr-` am Anfang, die App mit jeder Kennung.
 - Offen: ob das Skript auf den Parser der App umzieht (Erhebung, F1). Der Plan entscheidet es nicht; beide Parser verhalten sich hier wie vorher.
+- 2026-12-25 (Einordnung von #336): Pull Request #336 bringt Fassung 4 in `src/main/pull-requests/records.ts`, das der Umbau hierher gezogen hat (`src/shared/pull-request-record.ts`). Der Parser zieht beim Zusammenführen nach; das erste Kriterium verbietet ein zweites Schema unter `src/main`. Zweites Kriterium um Fassung 4 erweitert, letztes neu. `scripts/lib/pr-record.mjs` liest Fassung 4 mit Absicht nicht (`newerVersion`), damit kein Skript sie zurückstuft: Das ist eine weitere benannte Abweichung im Vergleichstest.
+- 2026-12-25 (Entscheidung der Leitung, EIN336-5): Mit `pr-369/main-336` verglichen. Der Parser dort liest Fassung 4 wie verlangt, und das letzte Kriterium bleibt im Wortlaut; je Fall belegt es `tests/unit/main/pull-requests/azure-records.test.ts` mit erzeugten Akten. Nicht gebaut ist nur die Form zweier Prüfungen: ein Test unter `tests/unit/shared/`, der Fassung 4 aus `fixtures/` liest, und die ungültigen Fälle mit Akten von dort. Die Akte `fixtures/pull-requests/fassung-4-azure.md` liest bisher nur der Vergleich der beiden Parser. Das zweite Kriterium hat darum wieder seinen Wortlaut von vor #336; die erweiterte Fassung und die Prüfung mit `fixtures/` stehen im vollen Wortlaut in [18](18-projekt-kit-liest-pull-requests-aus-azure-devops.md).

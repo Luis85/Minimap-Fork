@@ -8,7 +8,7 @@
 
 **Status:** ready-for-agent
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 9 · Entscheidungen 75, 76, 92, 114, 116, 117, 146, 97, 107
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 9 · Entscheidungen 75, 76, 92, 114, 116, 117, 146, 97, 107, 267, 278
 
 **Anforderungen:** A2, A4, A11, A24
 
@@ -30,5 +30,9 @@ Einträge (3): `native.transfer`, `native.teamLaunch`, `native.mailCommand`. Ein
   - Prüfung: standard · Test mit und ohne Fenster, je Art des Starts · manual
 - [ ] `native.mailCommand` wird je Aktion eine Operation (E116): `send`, `cancel`, `retry`, `resume` und `summarize` mit `control`; `send` mit dem Ziel `kind: new` legt die Session über `sessions.start` an. `grant` und `revoke` baut 91; bis dahin bleiben sie eine Route des Fensters.
   - Prüfung: critical · Test je Aktion und je Art von Aufrufer · manual
+- [ ] Für jeden anderen Aufrufer als `owner` gehen Verweise auf Dateien in `native.transfer`, `native.teamLaunch` und `native.mailCommand` durch die Regel zu Minimaps Datenordner (agenten-zugriff/65; E267, E278): Nennt der Auftrag eine Datei daraus, antwortet die Operation mit einem geschlossenen Grund; nichts startet, und nichts wird zugestellt oder vorgemerkt.
+  - Prüfung: critical · Regeltest aus agenten-zugriff/65: je Operation eine Zeile mit Probe; Test: Register und Post vorher und nachher gleich · manual
 
 ## Comments
+
+- 2026-12-25 (Art-Director, E278): Letztes Kriterium neu (PLAN79-8). Was vorher galt und was jetzt gilt, steht in [agenten-zugriff/65](../../agenten-zugriff/issues/65-minimaps-datenordner-bleibt-fuer-alle-ausser-dem-besitzer-zu.md). Es liegt über agenten-zugriff/54 vor diesem Ticket.

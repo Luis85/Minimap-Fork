@@ -32,7 +32,7 @@ Hängt an keinem anderen Ticket und nicht an PR #351. Vorarbeit: Spike [Kern unt
 - **Abweichung vom Spike:** Der Lauf nimmt keinen zweiten Bau mit eigenem Einstieg, sondern den unveränderten Build und `minimap autopilot <Ordner> --json`, mit nachgebautem Claude wie `tests/autopilot-cli/linux.mjs`. Beide teilen sich `tests/autopilot-cli/environment.mjs`.
 - **Neu gegenüber der Liste des Spikes:** `app.removeListener`, berührt beim Abbau.
 - **Dauer lokal** (Linux, 4 Kerne): „bereit“ nach rund 0,8 s, der ganze Lauf rund 6 s, davon 5 s Beobachten. Das System-Git war mit 2.43 zu alt für die Vorprüfung (ab 2.45); für die Messung meldete ein Ersatz im PATH des Laufs eine neuere Version.
-- **Dauer in der CI:** offen, erst nach dem ersten Lauf des Jobs „Build und PTY (Linux)“ hier eintragen.
+- **Dauer in der CI:** bereit nach 1026 ms, ganzer Lauf 6069 ms (Lauf 51816822153, Job „Build und PTY (Linux)“, Schritt „Kern unter reinem Node“, Commit `d26c234ad`).
 
 ### 2026-12-25: Befunde KERN-1 bis KERN-3 behoben
 

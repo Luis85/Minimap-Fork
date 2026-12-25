@@ -31,7 +31,7 @@ import { doorReplyOfAsked } from '@src/shared/agent-api/door-frames'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import { fakeAppData } from '@tests/fakes/app-data'
 import { memoryAgentDoor } from '@tests/fakes/agent-door'
-import { codex, echo, owner, ownAgent } from '@tests/support/agent-api-example'
+import { codex, echo, FIXED_TOOLS, owner, ownAgent } from '@tests/support/agent-api-example'
 import { look, operationProbe } from '@tests/support/operation-probe'
 import { routeHarness } from '@tests/support/route-harness'
 
@@ -208,8 +208,8 @@ describe('tools/list am HTTP-Server', () => {
     const here = await connect('hier')
     const there = await connect('anders')
     expect(here.client.getServerCapabilities()?.tools).toEqual({ listChanged: true })
-    expect(await here.names()).toEqual(['demo_echo', 'probe_look'])
-    expect(await there.names()).toEqual(['demo_echo', 'probe_look'])
+    expect(await here.names()).toEqual(['demo_echo', 'probe_look', ...FIXED_TOOLS])
+    expect(await there.names()).toEqual(['demo_echo', 'probe_look', ...FIXED_TOOLS])
     // Der Strom für Meldungen öffnet nach dem Anmelden; bis er steht, verfällt eine Meldung.
     await vi.waitFor(() => {
       turn('off')
@@ -221,8 +221,8 @@ describe('tools/list am HTTP-Server', () => {
     there.changed.mockClear()
     folders.turnOff(OTHER)
     await vi.waitFor(() => expect(there.changed).toHaveBeenCalled())
-    expect(await there.names()).toEqual(['demo_echo'])
-    expect(await here.names()).toEqual(['demo_echo', 'probe_look'])
+    expect(await there.names()).toEqual(['demo_echo', ...FIXED_TOOLS])
+    expect(await here.names()).toEqual(['demo_echo', 'probe_look', ...FIXED_TOOLS])
   })
 })
 
@@ -275,10 +275,10 @@ describe('Liste über die lokale Tür', () => {
     await client.connect(clientSide)
     closing.push(() => client.close())
     const names = async () => (await client.listTools()).tools.map(({ name }) => name)
-    expect(await names()).toEqual(['demo_echo', 'probe_look'])
+    expect(await names()).toEqual(['demo_echo', 'probe_look', ...FIXED_TOOLS])
     running.turn('off')
     await vi.waitFor(() => expect(changed).toHaveBeenCalledTimes(1))
-    expect(await names()).toEqual(['demo_echo'])
+    expect(await names()).toEqual(['demo_echo', ...FIXED_TOOLS])
     running.turn('on')
     await vi.waitFor(() => expect(changed).toHaveBeenCalledTimes(2))
   })

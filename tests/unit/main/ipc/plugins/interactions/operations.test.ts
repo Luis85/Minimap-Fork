@@ -289,7 +289,8 @@ describe('Wahl je Umgebung und Skill', () => {
     const door = await given.door()
     const told = async (agent: string) => {
       const reply = doorReplyOfAsked(await door.ask(doorListRequest({ agent })))
-      return { instructions: instructionsIn(reply), operations: offeredIn(reply)?.length }
+      const offered = offeredIn(reply)
+      return { instructions: instructionsIn(reply), operations: 'reason' in offered ? undefined : offered.length }
     }
     const { agentToken } = given.run()
     expect(await told(agentToken)).toEqual({ instructions: undefined, operations: 13 })

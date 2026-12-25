@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { parse } from 'yaml'
+import { describe, expect, it, vi } from 'vitest'
+import { Composer, Parser, parse } from 'yaml'
 import { readProfile } from '@src/shared/agent-profiles/read'
 import { withFields } from '@src/shared/environment-file/edit'
 import { readEnvironmentText } from '@src/shared/environment-file/read'
@@ -75,6 +75,30 @@ describe('readYamlHead', () => {
   ])('liest je nachdem, was der Leser übergeht: %s', (_, yaml, expected) => {
     const options = [{}, { ignore: 'warnings' }, { ignore: 'errors' }] as const
     expect(options.map((option) => readYamlHead(yaml, option) !== undefined)).toEqual(expected)
+  })
+
+  // Jedes Dokument bis zum Ende zu lesen und zu bauen kostete an der höchsten Grenze Sekunden, obwohl nur das erste
+  // zählt. Geprüft ist, dass es ausbleibt, nicht die Zeit.
+  it.each([
+    ['ohne Angabe', undefined],
+    ['mit Warnungen', 'warnings']
+  ] as const)('hört beim zweiten Dokument auf: %s', (_, ignore) => {
+    const lexemes = vi.spyOn(Parser.prototype, 'next')
+    const built = vi.spyOn(Composer.prototype, 'next')
+    expect(readYamlHead('[a]\n...\n'.repeat(1000), ignore && { ignore })).toBeUndefined()
+    expect(lexemes.mock.calls.length).toBeLessThan(30)
+    expect(built.mock.calls.filter(([token]) => token.type === 'document')).toHaveLength(1)
+    vi.restoreAllMocks()
+  })
+
+  it('baut nur das erste Dokument, wenn der Leser Fehler übergeht', () => {
+    const built = vi.spyOn(Composer.prototype, 'next')
+    expect(readYamlHead('a: 1\n...\nb: 2\n---\n[c', { ignore: 'errors' })).toMatchObject({
+      data: { a: 1 },
+      faulty: true
+    })
+    expect(built.mock.calls.filter(([token]) => token.type === 'document')).toHaveLength(1)
+    vi.restoreAllMocks()
   })
 
   // `{{path}}` ist in YAML ein Abschnitt mit einem Abschnitt als Schlüssel; `yaml` macht aus ihm Text.
@@ -194,8 +218,8 @@ describe('readYamlHead', () => {
     within(() => readYamlHead(yaml, { ignore: 'errors' }))
   })
 
-  // 512.000 Zeichen darf eine DESIGN.md haben, die höchste Grenze eines Lesers. Gemessen sind höchstens drei bis
-  // fünf, neben anderen Testläufen neun Sekunden. Was mit Ankern, Leer- oder Kommentarzeilen wuchs, schützt die
+  // 512.000 Zeichen darf eine DESIGN.md haben, die höchste Grenze eines Lesers. Gemessen sind höchstens zwei bis
+  // fünf Sekunden, neben anderen Testläufen. Was mit Ankern, Leer- oder Kommentarzeilen wuchs, schützt die
   // Ablehnung oder das Lesen als Text, nicht die Zeit. Folgen knapp unter ihrer Grenze sind erlaubt und dürfen darum
   // nicht aufhalten.
   it.each([
@@ -210,6 +234,7 @@ describe('readYamlHead', () => {
     ['Leerzeilen nach verschachtelten Listen', blankAfterLists(510_000), false],
     ['Leerzeilen nach verschachtelten Abschnitten', blankAfterMaps(510_000), false],
     ['Kommentare nach Leerzeilen', commentsAfterBlank(510_000), false],
+    ['viele Dokumente', `${'['.repeat(800)}${']'.repeat(800)}\n...\n`.repeat(317), false],
     ['erlaubte Leerzeilen nach vielen Ebenen', `${'- '.repeat(300)}a${'\n'.repeat(1000)}`.repeat(318), true],
     ['erlaubte Kommentare nach Leerzeilen', `- a${'\n'.repeat(500)}${' #\n'.repeat(166)}`.repeat(500), true]
   ])(
