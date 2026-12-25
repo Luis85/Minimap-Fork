@@ -20,9 +20,9 @@ Alle Kriterien sind sonst erfüllt. Kriterium 4 einzeln geprüft: Token, Erteilu
 
 Widerlegt: ein werfendes `enabled` lasse einen Abonnenten stehen. Nur mit künstlichem Fehler nachstellbar, kein heutiger Auslöser.
 
-## Fragen an den Bau
+## Fragen, beantwortet vom Art-Director (14:30 UTC)
 
-1. „What to build“ nennt auch das Fenster als Weg, kein Kriterium verlangt es. Welches Ticket baut ihn?
-2. „Seite mitsenden“ prüft das Tor nur beim Abonnieren. Schaltet der Nutzer es während eines Stroms aus, läuft er weiter. Soll er enden? Plan und Ticket sagen nichts; das ist eine Frage an den Nutzer, bevor der erste Strom mit Inhalt der Seite entsteht.
+1. Den Weg über das Fenster, den „What to build“ nennt, baut agenten-zugriff/43: Dort ruft das Fenster das Tor.
+2. Schaltet der Nutzer „Seite mitsenden“ aus, endet jeder laufende Strom, der Inhalt der Seite trägt, sofort mit einem geschlossenen Grund, wie beim Ende einer Erteilung. Das wird ein Kriterium im Ticket des ersten solchen Stroms, bis dahin ein Kommentar in agenten-zugriff/38. Der Art-Director hat es entschieden und berichtet es dem Nutzer.
 
 Nicht geprüft: Windows, macOS, SEA-Paket, E2E, voller Typecheck, `quality:change`.
