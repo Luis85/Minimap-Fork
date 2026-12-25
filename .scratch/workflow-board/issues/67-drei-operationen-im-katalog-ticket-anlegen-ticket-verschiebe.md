@@ -34,3 +34,5 @@ Baut auf Pull Request #351 auf (agenten-zugriff/24). Der Präfix ist `board.` (E
   - Prüfung: standard · Unit-Test des Katalogs: Kennungen, Stufen und Gründe; `AGENT_API_VERSION` ist um eine Nebennummer erhöht · manual
 
 ## Comments
+
+Erster Teil (25. Dezember 2026): Das Board hat einen Dienst ohne Fenster (`createBoardTickets`, Port `src/main/ports/board-tickets.ts`: lesen, anlegen, ändern), den auch die Fensterroute und die API v1 nehmen, dazu gemeinsame Eingabegrenzen (`src/shared/workflow/new-ticket.ts`) und eine Warteschlange der Nummern, die Groß und klein im Ordner nicht unterscheidet. Es fehlen die drei Operationen mit Katalog, Gründen, Handlern und Verdrahtung; ohne Fenster kennt das Board außerdem die Worktrees nicht und arbeitet nur im Hauptordner.
