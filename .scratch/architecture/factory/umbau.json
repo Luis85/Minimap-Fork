@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-25T13:12:18Z",
-  "state": "arbeitet",
-  "doing": "repariert die Skripte für Pull Requests; die Entscheidung zum Kern ohne Fenster ist geschrieben, minimap serve beginnt nach dem Abgleich mit #351",
+  "updated": "2026-12-25T13:14:45Z",
+  "state": "wartet",
+  "doing": "hat die Skripte für Pull Requests repariert; minimap serve beginnt, sobald der Abgleich mit #351 im Fork liegt",
   "session": "https://claude.ai/code/session_012v81oXW2WqCSNvmYufhLda",
   "progress": {
     "M1": {
@@ -42,8 +42,9 @@
   "findings": [
     {
       "id": "STATIK-N1",
-      "state": "in Arbeit",
-      "branch": "pr-369/geteilte-domaene-12"
+      "state": "geliefert",
+      "branch": "pr-369/geteilte-domaene-12",
+      "commit": "153188782"
     },
     {
       "id": "SPUR-N1",
