@@ -62,7 +62,7 @@ it('Teams und das gewählte überstehen einen Neustart (azure-devops/14)', async
   const start = () => {
     const extensions = jsonExtensions(
       createAppData((name) => absolutePath(join(temp, name))),
-      { error: vi.fn(), info: vi.fn(), warn: vi.fn() }
+      { error: vi.fn() }
     )
     return createTeamRecords(
       createFolderRecords({
