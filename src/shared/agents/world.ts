@@ -395,12 +395,13 @@ function keptMessages(
  */
 export function pruned(world: World): World {
   const left = { ...KEPT_BYTES }
-  function take(part: KeptPart, name: string, value: unknown, always = false): boolean {
-    const size = FRAME_BYTES + bytesOf(JSON.stringify([name, value]))
+  function fits(part: KeptPart, size: number, always = false): boolean {
     if (size > left[part] && !always) return false
     left[part] -= size
     return true
   }
+  const take = (part: KeptPart, name: string, value: unknown, always = false): boolean =>
+    fits(part, FRAME_BYTES + bytesOf(JSON.stringify([name, value])), always)
 
   const newest = Object.entries(world.chats).toReversed()
   const settled = keptMessages(newest, (name, message) => take('messages', name, message))
@@ -439,7 +440,14 @@ export function pruned(world: World): World {
   }
   share('undelivered', ({ ids, short }) => ({ all: ids.undelivered, kept: short.undelivered }))
   share('settled', ({ ids, short }) => ({ all: ids.settled, kept: short.settled }))
-  share('faults', ({ ids, short }) => ({ all: ids.faults, kept: short.faults }))
+  share('faults', ({ ids, short }) => ({ all: ids.faults.slice(ID_ROUNDS[0][0]), kept: short.faults }))
+  // Ein Grund wiegt mehr als eine Kennung: Die älteren kommen einzeln dazu, sonst fielen sie in einem Chat mit vielen
+  // zusammen weg.
+  for (const { ids, short } of chats)
+    for (const fault of short.faults.length ? ids.faults.slice(...ID_ROUNDS[1]).toReversed() : []) {
+      if (!fits('faults', bytesOf(JSON.stringify(fault)) + 1)) break
+      short.faults.unshift(fault)
+    }
 
   // Ein Chat ohne Inhalt sagt nichts mehr.
   const says = ({ messages, settled, undelivered, faults, session }: ChatWorld) =>

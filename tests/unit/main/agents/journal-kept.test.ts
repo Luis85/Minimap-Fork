@@ -101,6 +101,17 @@ describe('Stand von Erledigtem', () => {
     expect(JSON.stringify(short).length).toBeLessThan(512 * 1024)
   })
 
+  it.each([200, 400, 500])('füllt den Platz der Gründe auch bei %i Fehlschlägen in einem Chat', (count) => {
+    const ids = Array.from({ length: count }, (_, index) => `m${index}`.padEnd(36, '0'))
+    const faults = ids.map((message) => ({ message, fault: 'answer-unconfirmed' as const }))
+    const kept = pruned({ ...emptyWorld(), chats: { c1: chatOf({ undelivered: ids, faults }) } }).chats['c1']!.faults
+    const bytes = (part: unknown) => JSON.stringify(part).length
+    // Alle, oder so viele der jüngsten, dass keiner mehr passt.
+    expect(kept).toEqual(faults.slice(-kept.length))
+    expect(bytes(kept)).toBeLessThan(32 * 1024)
+    if (kept.length < count) expect(bytes(kept)).toBeGreaterThan(31 * 1024)
+  })
+
   it('liest ein Journal ohne Gründe aus einem früheren Stand', async () => {
     const { faults: _faults, ...old } = chatOf({ undelivered: ['m1'], settled: ['m2'] })
     const line = JSON.stringify({ kind: 'world', at: 1, world: { brain: true, chats: { c1: old } } })
