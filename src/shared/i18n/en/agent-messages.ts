@@ -37,7 +37,7 @@ export const agentMessages: typeof German = {
       'session-busy': 'Session in use',
       'permission-required': 'Permission needed',
       'invalid-result': 'Invalid result',
-      'invalid-input': 'Invalid input',
+      'invalid-input': 'Internal error',
       'model-missing': 'Model missing',
       'model-without-tools': 'Model without tools',
       timeout: 'Time limit reached',

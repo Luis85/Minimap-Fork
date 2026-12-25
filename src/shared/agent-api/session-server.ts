@@ -7,13 +7,10 @@
  */
 import { AGENT_TOKEN_VARIABLE } from './caller-tokens'
 import { AGENT_API_SERVER, AGENT_DOOR_VARIABLE } from './server-identity'
+import type { SessionServerCommand } from './session-server-command'
 import type { SessionId } from '../brands'
 
-/** Wie der Client den Prozess startet: das Programm der App mit dem Startschalter (`mcpServerArguments`). */
-export interface SessionServerCommand {
-  readonly command: string
-  readonly args: readonly string[]
-}
+export type { SessionServerCommand } from './session-server-command'
 
 /**
  * Was ein Anbieter für seine Sessions braucht: der Befehl, und ob eine Session in diesem Ordner den Server bekommt
