@@ -221,9 +221,10 @@ function migrateAssignments({ owner, ...rest }) {
   const next = { ...rest, schema_version: SCHEMA_VERSION }
   // Minimap schreibt in Fassung 2 auch `assignees` und lässt `owner` stehen.
   if (!rest.github) return { ...next, assignees: union(owner, rest.assignees ?? []) }
-  const assignees = listOf(rest.github.assignees, 'github.assignees')
+  const assignees = rest.github.assignees ?? []
   const github = { ...blockOf(rest.github, 'github'), assignees }
-  if (!owner || assignees.some((name) => lower(name) === lower(owner))) return { ...next, github }
+  const known = owner ? listOf(assignees, 'github.assignees') : []
+  if (!owner || known.some((name) => lower(name) === lower(owner))) return { ...next, github }
   const pending_assignees = union(owner, rest.claim?.pending_assignees ?? [])
   return { ...next, github, claim: { ...blockOf(rest.claim, 'claim'), pending_assignees } }
 }
@@ -516,7 +517,8 @@ function liftedRecord(head, rest) {
     const { description, sections } = splitBody(rest)
     return { version, meta: migrate(head, description), description, sections }
   } catch (error) {
-    const reason = `Fassung ${head.schema_version} lässt sich nicht auf Fassung ${SCHEMA_VERSION} heben (${error.message})`
+    const { message } = /** @type {Error} */ (error)
+    const reason = `Fassung ${head.schema_version} lässt sich nicht auf Fassung ${SCHEMA_VERSION} heben (${message})`
     return { reason, head, error }
   }
 }

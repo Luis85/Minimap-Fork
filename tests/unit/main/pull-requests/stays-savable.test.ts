@@ -16,12 +16,12 @@ import { github, head, id, setup } from './unsavable.testutil'
 const version = { repository: github.repository, number: 42, login: 'ann', head }
 
 describe('ein NUL im Text', () => {
-  const edit = { kind: 'edit', id, title: 'CSV', description: 'Export', tickets: [] } as const
-  it.each([
+  const edit = { kind: 'edit' as const, id, title: 'CSV', description: 'Export', tickets: [] }
+  it.each<[string, PrAction]>([
     ['Titel', { ...edit, title: 'CS\0V' }],
     ['Beschreibung', { ...edit, description: 'Ex\0port' }],
     ['Ticket', { ...edit, tickets: ['a\0'] }]
-  ] satisfies [string, PrAction][])('lehnt die App ab und behält die Akte: %s', async (_, action) => {
+  ])('lehnt die App ab und behält die Akte: %s', async (_, action) => {
     const { text, now, change, shown } = await setup('eigen: bleibt')
     expect(await change(action)).toEqual({ reason: 'invalid' })
     expect(await now()).toBe(text)

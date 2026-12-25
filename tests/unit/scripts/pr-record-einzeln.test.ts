@@ -48,10 +48,12 @@ describe('eine Akte mit unerwarteten Werten', () => {
     ['reviews mit null', 'sync', github(7, ', reviews: [null]'), {}],
     ['checks als Text', 'sync', github(7, ', checks: rot'), {}],
     ['Zuweisungen oben als Text', 'sync', `assignees: kim\n${github(7)}`, { assignees: 'kim' }],
+    ['Zuweisungen in github als Text', 'sync', 'github: {number: 7, assignees: kim}', {}],
     ['Zuweisungen oben als Text', 'triage', `assignees: kim\n${github(7)}`, { assignees: 'kim' }],
     ['Blocker als Text', 'triage', `blocked_by: wartet\n${github(7)}`, { blocked_by: 'wartet' }]
   ] as const)('schreibt sie weiter: %s bei --%s', (_, mode, lines, kept) => {
-    put('a', record('a', lines))
+    // Fassung 2 hebt das Skript dabei; was es dort nicht braucht, sperrt nicht.
+    put('a', record('a', lines, lines.includes('assignees: kim}') ? 2 : 3))
     put('b', record('b', github(8)))
     const ran = run([`--${mode}`], lists[mode])
     expect(ran.stderr).toBe('')
