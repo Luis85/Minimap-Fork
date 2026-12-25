@@ -46,3 +46,5 @@ Plan: [Azure DevOps lesen](../specs/azure-devops-lesen.md) · Entscheidungen 38 
 2026-12-25 · Vom Nutzer entschieden: „Abrufen“ holt weiter das ganze Projekt, Auswahlliste neben Typ und Status, Teil dieses Pull Requests, Testdaten im Testprojekt erlaubt. Dort gibt es jetzt drei Teams mit elf offenen Work Items.
 
 2026-12-25 · Gebaut in `60d0702e5`. Vom Nutzer bestätigt: Entscheidungen 39 bis 41 (alle Arten von Work Items, höchstens 50 Teams, nur auf diesem Rechner gemerkt). Die Liste der Teams kommt aus `az devops team list`; `invoke` nennt die Teams aller Projekte. Ein Projekt mit eigenem Feld statt Bereichen ist nur im Test geprüft.
+
+2026-12-25 · `Entwurf grün` für `32e4eb3e1` mit eingearbeitetem `main` (Lauf 51775426541), E2E unter Linux: 255 Fälle bestanden, darunter die Journey mit dem Umschalter. In der echten App nicht angesehen: Englisch und schmale Breite.

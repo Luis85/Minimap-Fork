@@ -13,7 +13,7 @@ branch: "feature/azure-devops"
 base: "main"
 worktree: ".claude/worktrees/feature-azure-devops"
 created_at: "2026-12-23T08:29:36.605Z"
-updated_at: "2026-12-25T10:21:46.051Z"
+updated_at: "2026-12-25T11:24:03.074Z"
 github:
   number: 336
   url: "https://github.com/MichaelKayos/Minimap/pull/336"
@@ -27,7 +27,7 @@ github:
     - "claimed"
     - "stage:in-development"
   milestone: null
-  head_sha: "83fafe796d1ec7c4990a50ad9d47c2700f0d77c6"
+  head_sha: "32e4eb3e121259904068094a3b1496699b212183"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
@@ -43,18 +43,18 @@ github:
     pending: 0
     skipped: 20
     failing_names: []
-  additions: 21478
+  additions: 22456
   deletions: 765
-  changed_files: 384
+  changed_files: 393
   commits: 100
   comments: 0
   closing_issues: []
   created_at: "2026-12-23T08:30:14Z"
-  updated_at: "2026-12-25T10:21:43Z"
+  updated_at: "2026-12-25T11:24:01Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-25T10:21:46.051Z"
+  synced_at: "2026-12-25T11:24:03.074Z"
 ---
 
 # Azure DevOps: Backlog lesen, Pull Requests wie bei GitHub
@@ -95,12 +95,12 @@ Minimap bindet ein Azure-DevOps-Projekt über die az CLI an, als eigene, abschal
 
 ## Prüfung
 
-Stand c92a2e390, danach nur Tickets und PR-Datensatz:
+Stand 32e4eb3e1 mit eingearbeitetem `main`, danach nur Ticket und PR-Datensatz:
 
-- [x] Typprüfung, 1.638 Tests rund um Pull Requests und App-Start, `npm run check:push`
-- [x] `npm run quality:change`
-- [x] `Entwurf grün` in der CI (Lauf 51751696294), E2E unter Linux: 255 Fälle bestanden
-- [x] Veröffentlichen und Merge nach dem Aufräumen noch einmal am Testprojekt mit echtem az, ohne `git push`
+- [x] Typprüfung, `npm run check:push` und 9.847 Tests rund um Azure DevOps und Pull Requests; zwei davon liefen unter Last in eine Zeitüberschreitung und bestanden allein
+- [x] `npm run quality:change` auf dem Stand vor `main`
+- [x] `Entwurf grün` in der CI (Lauf 51775426541), E2E unter Linux: 255 Fälle bestanden
+- [x] Veröffentlichen und Merge auf dem Stand c92a2e390 am Testprojekt mit echtem az, ohne `git push`
 - [ ] `CI grün` auf dem letzten Commit; läuft erst, wenn der PR kein Entwurf mehr ist
 - [ ] Regeln aus `DEFINITION_OF_DONE.md` erfüllt oder unten begründet
 
