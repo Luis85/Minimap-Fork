@@ -14,6 +14,12 @@ import type {
 import type { Logger } from './logger'
 import type { RemotePullAnswer, RemotePullList, RemotePullSessions } from '../../shared/remote/pulls'
 
+/**
+ * Vorgang der Fehlversuche, die keine Einladung beenden und die nichts begrenzt. Das Protokoll führt sie in einer
+ * eigenen Datei: Eine Flut verdrängte sonst alle übrigen Zeilen (agenten-zugriff/58).
+ */
+export const UNLIMITED_ATTEMPT = 'remote-control.pairing.unlimited'
+
 /** Neue Sessions vom Handy (remote-control/10). Das Recht dazu prüft der Server je Gerät, alles andere der Hauptprozess. */
 export interface RemoteStarts {
   projects(): RemoteProject[]
