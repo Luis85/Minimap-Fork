@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 02: Ordner mit einem Azure-DevOps-Projekt verbinden
@@ -36,7 +36,7 @@ Plan: [Azure DevOps lesen](../specs/azure-devops-lesen.md) · Entscheidungen 4, 
 - [x] Fehlendes az, fehlende Erweiterung, fehlende oder abgelaufene Anmeldung (401) und „nicht gefunden oder kein Recht“ stehen je als eigenes Wort da; Minimap installiert und meldet nichts an.
   - Prüfung: standard · Selbstinstallation ist im Prozess abgeschaltet · manual
   - Beleg: test · azure-cli.test.ts und refusal.test.ts: je Ursache ein Grund, Selbstinstallation aus · 0539658d2
-- [ ] az startet unter Windows, macOS und Linux ohne Shell, Umlaute bleiben erhalten, und Abbrechen oder Zeitgrenze beenden auch Kindprozesse.
+- [x] az startet unter Windows, macOS und Linux ohne Shell, Umlaute bleiben erhalten, und Abbrechen oder Zeitgrenze beenden auch Kindprozesse.
   - Prüfung: review · Test mit einem az-Ersatz; unter Windows und macOS in der Plattform-Suite, `tests/unit/main/adapters/azure-cli/process.platform.test.ts`, mit dem Label `alle-systeme` · manual
 - [x] Protokolle und Fehlertexte enthalten weder Token noch Umgebungsvariablen.
   - Prüfung: critical · Test mit gesetztem Beispielwert findet ihn nirgends · manual
@@ -63,3 +63,5 @@ Plan: [Azure DevOps lesen](../specs/azure-devops-lesen.md) · Entscheidungen 4, 
 2026-12-25 · Seite in der Dev-App angesehen (`c92a2e390`). Offen bleibt der Start von az auf macOS und Windows in der CI mit dem Label `alle-systeme`; das läuft erst, wenn der PR kein Entwurf mehr ist.
 
 2026-12-25 · Erster Lauf auf allen Systemen, [51804306099](https://github.com/MichaelKayos/Minimap/actions/runs/51804306099) auf `a60a712ec`: Die Journey „Backlog aus Azure DevOps abrufen“ ist unter macOS und Windows grün, der Start von az ist damit belegt. Umlaute, Abbruch und Zeitgrenze liefen dort noch nicht mit; diese Tests stehen jetzt in der Plattform-Suite, der nächste Lauf ist der Beleg. Rot war unter macOS nur `erweiterungen-vertrauen.e2e.mjs`, bekannt aus dem Nachtlauf auf `main` (Issue 366).
+
+2026-12-25 · Letztes Kriterium belegt, `27075a6f9`: `process.platform.test.ts` (Umlaute und Sonderzeichen, Abbruch, Zeitgrenze samt Kindprozess) ist unter macOS und Windows grün ([Lauf 51808791843](https://github.com/MichaelKayos/Minimap/actions/runs/51808791843)), unter Linux mit `CI grün` ([Lauf 51808791829](https://github.com/MichaelKayos/Minimap/actions/runs/51808791829)). `quality:change` ohne neuen Befund. Rot blieben im Lauf auf allen Systemen `erweiterungen-vertrauen.e2e.mjs` unter Windows (Issue 366) und 32 Rauchtests im Browser unter macOS; dieselben 32 sind im Nachtlauf 51693211050 auf `main` rot. Zwei der drei E2E-Teile unter Windows brachen danach ab, im Lauf 51804306099 waren sie grün. Nicht geprüft ist das echte az auf macOS (Ticket 16).
