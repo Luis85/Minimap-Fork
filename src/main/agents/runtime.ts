@@ -13,11 +13,12 @@
  *   Mal anlegt.
  * - **Ein Schreiber:** Die Session eines Chats gehört nur diesem Agenten, und ein Chat hat höchstens einen Gedanken
  *   (`think` in `tick.ts`). Je Chat-Ordner und Agent gibt es eine Instanz, auch wenn zwei Fenster ihn zeigen.
- * - **Umgebung geschlossen:** Ein laufender Gedanke geht zu Ende; neue Nachrichten liest der Agent erst wieder, wenn
- *   die Umgebung offen ist. Das Fenster im Tray ist offen (M11).
+ * - **Umgebung geschlossen (AGENT-7):** Ein laufender Gedanke geht zu Ende, und seine Antwort geht hinaus. Neue
+ *   Nachrichten liest der Agent erst wieder, wenn die Umgebung offen ist; ein vorgemerkter Gedanke bleibt beschlossen
+ *   und beginnt mit dem nächsten Öffnen. Das Fenster im Tray ist offen (M11).
  * - **Hauptordner und Worktree (E250):** Teilen sie sich einen Chat, handelt der Agent in der Umgebung des Fensters, in
  *   dem der Mensch schrieb: Von dort kommt die Ansicht, dort arbeitet der Gedanke. Ist sie geschlossen, wartet die
- *   Nachricht; eine andere Umgebung nimmt der Agent nie an ihrer Stelle.
+ *   Nachricht, auch eine schon beschlossene; eine andere Umgebung nimmt der Agent nie an ihrer Stelle.
  * - **Pause und Notstopp der Inbox (AGENT-3):** Ist die Inbox oder der Chat pausiert, liest der Agent dort keine neue
  *   Nachricht und beginnt weder Lesen noch Gedanken; beides wartet und läuft mit dem Fortsetzen von selbst, einmal.
  *   Kommt sie, während der Beginn eines Gedankens ins Journal geht, nimmt er ihn zurück und wartet ebenso (`think.ts`).
@@ -136,7 +137,7 @@ function createInstance(
       return openAgentJournal(parts.files, root, agent.id, name, agent.origin)
     }
   })
-  /** Beschlossene Wirkungen, die auf das Ende einer Pause oder eines Projektprofils mit derselben Kennung warten. */
+  /** Beschlossene Wirkungen, die warten: auf das Ende einer Pause oder eines Projektprofils oder auf ihre Umgebung. */
   const rested: Due[] = []
   /** Zählt Weckrufe und Notstopps: Kommt einer, während `perform` fragt, ob es warten muss, fragt es neu. */
   let news = 0
@@ -246,7 +247,16 @@ function createInstance(
     await take({ type: 'effect-ended', chat, effectId, ...end })
   }
 
-  /** Ein Ergebnis gibt es nur, wenn eine Pause dazwischenkam: die Session, mit der es weitergeht. */
+  /**
+   * Muss diese Wirkung warten, weil der Nutzer anhält oder die Umgebung ihrer Nachricht geschlossen ist? Eine Antwort
+   * wartet auf keines von beiden.
+   */
+  function waitsFor(chat: string, effect: PlannedEffect, paused: (chat: string) => boolean): boolean {
+    const from = messageOf(chat, effect.message)?.environment
+    return isHalted(chat, effect, paused) || (effect.kind !== 'write-reply' && !!from && !isOpen(from as AbsolutePath))
+  }
+
+  /** Ein Ergebnis gibt es nur, wenn eine Pause oder das Schließen dazwischenkam: die Session, mit der es weitergeht. */
   async function startThought(
     { chat, session: given }: Due,
     effect: Extract<PlannedEffect, { kind: 'start-thought' }>,
@@ -257,7 +267,7 @@ function createInstance(
       ...{ thoughts: parts.thoughts, agentId: agent.id, chat, now: parts.now, uuid: parts.uuid },
       known: () => memory.world.chats[chat],
       begun: (session: { id: SessionId; environment: AbsolutePath }) => begun(chat, effectId, { session }),
-      halted: async () => isHalted(chat, effect, await pauses()),
+      halted: async () => waitsFor(chat, effect, await pauses()),
       withdrawn: () => begun(chat, effectId, {})
     }
     const end = await think(thinking, effect, signal, given)
@@ -277,7 +287,7 @@ function createInstance(
     let seen: number
     do {
       seen = news
-      waits = !(await addressed()) || isHalted(chat, effect, await pauses())
+      waits = !(await addressed()) || waitsFor(chat, effect, await pauses())
     } while (seen !== news)
     if (waits) rest(due)
     else if (effect.kind === 'api-read') await read(chat, effect)
@@ -330,7 +340,7 @@ function createInstance(
       const paused = await pauses()
       news++
       for (const one of rested.splice(0)) {
-        if (isHalted(one.chat, one.effect, paused)) rested.push(one)
+        if (waitsFor(one.chat, one.effect, paused)) rested.push(one)
         else run(one)
       }
       const open = (await parts.chats()?.open(root, agent.id)) ?? []
