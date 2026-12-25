@@ -35,6 +35,8 @@ export interface StoredPage {
   kind: string
   path?: string | null
   epic?: string
+  releases?: 'open' | 'closed'
+  release?: string
   feature?: string
   id?: string
   definition?: string
@@ -74,6 +76,8 @@ const page = schemaOf<StoredPage>()(
     kind: v.pipe(v.string(), v.regex(/^[a-zA-Z][a-zA-Z0-9.-]*$/), v.maxLength(64)),
     path: v.exactOptional(v.nullable(text)),
     epic: v.exactOptional(name),
+    releases: v.exactOptional(v.picklist(['open', 'closed'])),
+    release: v.exactOptional(name),
     feature: v.exactOptional(name),
     id: v.exactOptional(name),
     definition: v.exactOptional(name),

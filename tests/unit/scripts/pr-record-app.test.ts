@@ -20,8 +20,10 @@ const inScript = (text: string): ParsedRecord | null | 'wirft' => {
 }
 
 /** Dieselben Angaben aus beiden Ergebnissen, unter dem Namen des Feldes in der Akte. */
-const ofApp = ({ meta, item, body, sections, claim }: RecordContent) => ({
+const ofApp = ({ meta, item, body, sections, claim, blockers }: RecordContent) => ({
   ...meta,
+  claim: claim && { status: claim.status, since: claim.since },
+  blockers,
   assignees: item.assignees,
   pending_assignees: claim?.pending_assignees ?? [],
   description: body,
@@ -29,6 +31,8 @@ const ofApp = ({ meta, item, body, sections, claim }: RecordContent) => ({
 })
 const ofScript = ({ meta, description, sections }: ParsedRecord) => ({
   ...meta,
+  claim: meta.claim && { status: meta.claim.status, since: meta.claim.since },
+  blockers: meta.blocked_by,
   assignees: meta.github?.assignees ?? meta.assignees ?? [],
   pending_assignees: meta.claim?.pending_assignees ?? [],
   description,
@@ -45,10 +49,8 @@ function differences(text: string) {
   if (!script) throw new Error('Das Skript findet keinen Kopf; dafür gibt es noch keine Akte.')
   if (!app) return 'nur das Skript liest'
   const [left, right]: Record<string, unknown>[] = [ofApp(app), ofScript(script)]
-  // `owner` und `claim` stecken in `assignees` und `pending_assignees`; ihr Rohtext ist je Fassung ein anderer.
-  const names = [...new Set([...Object.keys(left!), ...Object.keys(right!)])].filter(
-    (n) => n !== 'owner' && n !== 'claim'
-  )
+  // `owner` steckt in `assignees` und `pending_assignees`; sein Rohtext ist je Fassung ein anderer.
+  const names = [...new Set([...Object.keys(left!), ...Object.keys(right!)])].filter((n) => n !== 'owner')
   return names
     .filter((name) => !(missing(left![name]) && missing(right![name])))
     .filter((name) => !isDeepStrictEqual(left![name], right![name]))
@@ -61,12 +63,18 @@ const EXPECTED: Record<string, string | string[]> = {
   'abweichend-abschnitt.md': ['description', 'sections'],
   // Die App lehnt YAML mit Verweisen ab.
   'abweichend-anker.md': 'nur das Skript liest',
+  // Einen Anspruch mit unbekanntem Status verwirft die App, das Skript behält ihn.
+  'abweichend-anspruch.md': ['claim'],
+  // Dasselbe gilt für eine unbekannte Blockerart (App: `other`) und ein Datum, das kein Text ist (App: `null`).
+  'abweichend-blocker.md': ['blockers', 'claim'],
   // Das Skript prüft weder Fassung noch Stufe.
   'abweichend-fassung-7.md': 'nur das Skript liest',
   // Die Zeile mit der Kennung erkennt das Skript nur mit `pr-` am Anfang.
   'abweichend-kennung.md': ['description'],
   // Die App übergeht Fehler im YAML und nimmt, was sich lesen ließ.
   'abweichend-kaputtes-yaml.md': 'nur die App liest',
+  // Ebenso jeder andere Verstoß gegen das Schema der App, etwa ein fehlendes Pflichtfeld oder ein falscher Typ.
+  'abweichend-ohne-titel.md': 'nur das Skript liest',
   'abweichend-stufe.md': 'nur das Skript liest',
   // Nur das Skript hebt Fassung 1 auf Fassung 3.
   'fassung-1.md': 'nur das Skript liest',

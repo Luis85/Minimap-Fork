@@ -1,6 +1,10 @@
 // Ausdrücke im Hauptprozess eines Kerns, den die CLI gestartet hat (agenten-zugriff/32): Playwright hängt sich nur an
 // Prozesse, die es selbst startet. Der Weg ist der Inspektor von Node (`--inspect=<port>`); je Ausdruck eine
 // Verbindung, denn eine offene hielte das Ende des Prozesses auf.
+import * as v from 'valibot'
+
+/** Die Antwort auf `/json/list`: Gebraucht wird nur das erste Ziel, der Hauptprozess. */
+const targetsSchema = v.looseTuple([v.object({ webSocketDebuggerUrl: v.string() })])
 
 /** Vor jedem Ausdruck: `electron` und `inWindow`, ein Ausdruck in der Seite des einzigen Fensters. */
 const PRELUDE = `
@@ -16,7 +20,8 @@ const inWindow = (code) => windows()[0].webContents.executeJavaScript(code)
  * @returns {Promise<any>}
  */
 export async function inMain(port, body) {
-  const [target] = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()
+  const answer = await fetch(`http://127.0.0.1:${port}/json/list`)
+  const [target] = v.parse(targetsSchema, await answer.json())
   const socket = new WebSocket(target.webSocketDebuggerUrl)
   try {
     return await new Promise((done, failed) => {

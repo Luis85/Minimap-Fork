@@ -47,6 +47,7 @@ export async function serveProfile() {
     args: [join(out, 'main', 'index.js'), `--remote-debugging-port=${port}`, `--inspect=127.0.0.1:${inspector}`]
   }
   const { MINIMAP_AGENT_TOKEN: _agent, MINIMAP_CLIENT_TOKEN: _client, ...inherited } = definedEnvironment()
+  /** @type {Record<string, string>} */
   const env = {
     ...inherited,
     MINIMAP_LANGUAGE: 'de',
