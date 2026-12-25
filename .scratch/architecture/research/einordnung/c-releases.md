@@ -25,7 +25,7 @@ Daraus werden acht Operationen: fünf lesende, davon eine ein Strom, und drei sc
 
 Keiner der Einträge ist offen. Offen ist, wer ein Release veröffentlicht; der Plan sagt es nicht, und hier wird es nicht entschieden.
 
-- **R1 Wer ein Release veröffentlicht.** E124 behält dem Menschen Abnahme und Merge vor; E159 lässt das Schließen eines Tickets bei `control`. Ein Release nennen beide nicht. Für den Menschen spricht: „Ein veröffentlichtes Release öffnet die Oberfläche nicht wieder; das geht nur von Hand in der Datei“ (D9). Dagegen: „Veröffentlichen …“ schreibt nur Markdown und startet nichts (D25). **Empfehlung:** nur der Mensch. Bis zur Antwort gilt das Engere: Die Operation trägt das Merkmal; es fällt mit einer Zeile weg, falls der Nutzer anders entscheidet. Das Merkmal schließt den Weg über die Operation, nicht die Datei (Anmerkung „Andere Wege zur Datei“).
+- **R1 Wer ein Release veröffentlicht.** E124 behält dem Menschen Abnahme und Merge vor; E159 lässt das Schließen eines Tickets bei `control`. Ein Release nennen beide nicht. Für den Menschen spricht: „Ein veröffentlichtes Release öffnet die Oberfläche nicht wieder; das geht nur von Hand in der Datei“ (D9). Dagegen: „Veröffentlichen …“ schreibt nur Markdown und startet nichts (D25). **Entschieden (E281, Nutzer, 25.12.):** nur der Mensch im Fenster; ein Agent bereitet vor und liest die Vorschau. Die Operation trägt das Merkmal. Das Merkmal schließt den Weg über die Operation, nicht die Datei (Anmerkung „Andere Wege zur Datei“).
 
 ## Eingeordnet, mit Begründung
 
@@ -61,7 +61,7 @@ Die Kennungen der Operationen sind Vorschläge; entschieden ist nur, dass jeder 
 | `releases.previewCreate` | Diff eines neuen Releases zeigen | lesend | see | Ergebnis | jeder mit Stufe | `releases.preview-create` | Schreibt nichts |
 | `releases.create` | Release als neue Datei anlegen, samt Ordner | schreibend | control | Ergebnis | jeder mit Stufe (R2) | `releases.create` | Überschreibt nie (`exists`); der Aufrufer nennt Version, Name und Zieldatum, nie einen Pfad |
 | `releases.preview` | Diffs mehrerer Änderungen zeigen | lesend | see | Ergebnis | jeder mit Stufe | `releases.preview`; fürs Veröffentlichen `releases.preview-publish` (R3) | Schreibt nichts |
-| `releases.save` | Änderungen an mehreren Dateien gegen den gelesenen Stand schreiben | schreibend | control | Ergebnis | `releases.save`: jeder mit Stufe (R2); `releases.publish`: R1, bis zur Antwort nur der Mensch | `releases.save` und `releases.publish` (R3) | Höchstens 200 Dateien je Aufruf. Gründe: `changed`, `released`, `invalid-file`, `invalid-fields`, `refused`, `failed`. Löscht nichts, trägt „zerstörend“ nicht (E186) |
+| `releases.save` | Änderungen an mehreren Dateien gegen den gelesenen Stand schreiben | schreibend | control | Ergebnis | `releases.save`: jeder mit Stufe (R2); `releases.publish`: nur der Mensch (E281) | `releases.save` und `releases.publish` (R3) | Höchstens 200 Dateien je Aufruf. Gründe: `changed`, `released`, `invalid-file`, `invalid-fields`, `refused`, `failed`. Löscht nichts, trägt „zerstörend“ nicht (E186) |
 
 Das Ereignis `releases.state` ist keine Operation: Es wird das Element des Stroms.
 

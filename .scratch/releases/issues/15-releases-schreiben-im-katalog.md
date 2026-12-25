@@ -16,7 +16,7 @@ Die Anforderungen sind die des Plans der Zielarchitektur, nicht die der Spec [Re
 
 Einträge (2): `releases.create`, `releases.save` aus `src/shared/contract/releases.ts`. Einordnung je Eintrag: [Tabelle](../../architecture/research/einordnung/c-releases.md), Gruppe RE-2. Präfix der Operationen: `releases.*` (E146). `releases.save` wird geteilt (E116, Regel 2; R3 der Einordnung): Felder und Umfang ändern bleibt `releases.save`, das Veröffentlichen wird `releases.publish` mit eigener Vorschau.
 
-**Offene Frage an den Nutzer (R1):** Darf ein Agent ein Release veröffentlichen? Empfohlen ist: nur der Mensch. Sie hält den Bau nicht auf; ohne Antwort gilt das Engere. Anlegen, Ändern, Umplanen, Absagen und das Abhaken eines Kriteriums gehen mit `control` (A11; R2 der Einordnung).
+**Entschieden (R1, E281):** Ein Release veröffentlicht nur der Mensch im Fenster; ein Agent bereitet es vor und liest die Vorschau. Anlegen, Ändern, Umplanen, Absagen und das Abhaken eines Kriteriums gehen mit `control` (A11; R2 der Einordnung).
 
 agenten-zugriff/44 steht als Blocker, weil es das Merkmal „nur der Mensch“ am Tor durchsetzt. Geteilte Dateien mit 14: `src/main/releases/`, `src/shared/contract/releases.ts`, `src/main/ipc/routes/releases.ts`; dazu `src/shared/releases/`.
 
@@ -42,7 +42,7 @@ agenten-zugriff/44 steht als Blocker, weil es das Merkmal „nur der Mensch“ a
   - Prüfung: critical · Test: Ein nicht erledigtes Ticket kommt nie in `shipped`; Test mit einem Ziel, das schon veröffentlicht oder abgesagt ist; Test mit einem nicht genannten Ticket; Test mit offenem Fenster und einem Ticket, das nur im Worktree erledigt ist · manual
 - [ ] Die Vorschau zum Veröffentlichen schreibt nichts und nennt die Diffs, `shipped` und die nicht erfüllten Freigabekriterien (D29; sie sperren nicht). Hat sich seitdem eine Release-Datei oder der Stand eines betroffenen Tickets geändert, antwortet `releases.publish` mit `changed` und schreibt nichts (D8).
   - Prüfung: critical · Test: Ein Ticket wird nach der Vorschau wieder geöffnet; Test: Eine Ziel-Datei ändert sich nach der Vorschau · manual
-- [ ] `releases.publish` trägt das Merkmal „nur der Mensch“ (A23), solange R1 nicht anders beantwortet ist; ein anderer Aufrufer bekommt auch mit `control` einen geschlossenen Grund und keine Zugriffsanfrage. Die Antwort des Nutzers steht vor dem Bau unter `## Comments`.
+- [ ] `releases.publish` trägt das Merkmal „nur der Mensch“ (A23, E281); ein anderer Aufrufer bekommt auch mit `control` einen geschlossenen Grund und keine Zugriffsanfrage.
   - Prüfung: critical · Test je Art von Aufrufer; Kommentar im Ticket · manual
 - [ ] Geht das Ziel in Minimaps Datenordner, gilt die Regel aus agenten-zugriff/65 (E278): Für jeden Aufrufer außer `owner` antwortet die Operation wie bei einem Ordner außerhalb der Umgebung und schreibt nichts.
   - Prüfung: critical · Regeltest aus agenten-zugriff/65: je Operation eine Zeile mit Probe; Vergleich des Datenordners vorher und nachher · manual
@@ -51,4 +51,5 @@ agenten-zugriff/44 steht als Blocker, weil es das Merkmal „nur der Mensch“ a
 
 ## Comments
 
+- 2026-12-25: Der Nutzer hat R1 im Leitstand beantwortet (`release-veroeffentlichen`, Empfehlung angenommen): Nur er veröffentlicht, im Fenster. Entscheidung E281; das Kriterium zu `releases.publish` verweist darauf statt auf die offene Frage.
 - 2026-12-25: Angelegt nach Pull Request #284 (Einordnung der Releases). Ohne Fenster kennt das Board keine Worktrees (Grenze aus workflow-board/67): Was die CLI als erledigt zählt, kann weniger sein als im Fenster. Die Vorschau nennt `shipped`, damit das nicht still geschieht.

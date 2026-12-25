@@ -388,6 +388,7 @@ Diese Entscheidungen gehören nicht zum ersten Inkrement und haben kein Gate (E1
 | E278 | Minimap sperrt seinen eigenen Datenordner für alle außer dem Besitzer, in allen Dateibefehlen und Lesewerkzeugen, die es Agenten gibt, auch wenn eine Umgebung ihn enthält (etwa der Benutzerordner). Projekte, die absichtlich darin liegen, wie Sandboxes, bleiben offen. Ein Agent mit eigenem Terminal liest weiter, was das Benutzerkonto lesen darf; das kann Minimap nicht verhindern. | Nutzer, 25.12. (`profil-sperren`; im Leitstand) | ergänzt E84, E267 |
 | E279 | Ein P0 oder P1, der schon in `main` steckt, hält keinen Meilenstein auf: Er bekommt ein eigenes Ticket und steht in der Freigabe offen dabei. Was der Umbau verursacht oder verschlimmert, hält weiter auf. | Nutzer, 25.12. (`befund-schon-im-hauptprojekt`; im Leitstand) | – |
 | E280 | Kleine Behebungen (P2) und reine Dokumente dürfen mit grünen Prüfungen vor dem Urteil des Reviews in den Stand, außer während ein Schnitt geprüft wird, und nie, wenn sie Kriterien oder Entscheidungen ändern. Das Review prüft sie danach. | Nutzer, 25.12. (`kleines-vor-dem-urteil`; im Leitstand) | – |
+| E281 | Ein Release veröffentlicht nur der Mensch im Fenster. Ein Agent mit `control` darf es vorbereiten (anlegen, ändern, umplanen, Kriterien abhaken) und die Vorschau lesen. | Nutzer, 25.12. (`release-veroeffentlichen`, R1 der [Einordnung](../research/einordnung/c-releases.md); im Leitstand) | ergänzt E124 |
 
 ## Schichten
 
@@ -1425,7 +1426,6 @@ Recherche vom 24. Dezember 2026 (agent-harness/19), mit Quellen und Abrufdatum i
 
 ## Offen
 
-- Releases (Pull Request #284): ob ein Agent ein Release veröffentlichen darf (R1 der [Einordnung](../research/einordnung/c-releases.md)). Bis zur Antwort nur der Mensch; der Bau wartet nicht darauf.
 - ACP (E8): der Spike gegen `agy acp` steht aus (native-agent-sessions/14).
 - Zugriff ohne Fenster: Wie ein Aufrufer ohne interaktives Terminal (Container, CI) zu einem Token kommt, ist offen (E13).
 
