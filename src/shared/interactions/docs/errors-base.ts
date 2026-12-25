@@ -35,7 +35,7 @@ export const BASE_ERRORS = {
     {
       path: '/content/children/<i>/id',
       rule: 'invalid_value',
-      when: 'leaf id is a built-in object member or prototype'
+      when: 'node id is a built-in object member, or leaf id is prototype'
     },
     {
       path: '/content/children/<i>/steps/<i>/children/<i>/kind',
