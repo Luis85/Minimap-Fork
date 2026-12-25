@@ -1,13 +1,13 @@
 {
-  "updated": "2026-12-25T15:37:00Z",
+  "updated": "2026-12-25T16:18:21Z",
   "state": "wartet",
-  "doing": "prüft vorab, ob die letzten fünf Lieferungen für das erste Meilenstein-Paket zusammenpassen, und wartet auf das Urteil des Reviews",
+  "doing": "wartet auf die letzten Behebungen für das erste Meilenstein-Paket des Umbaus; Kit und Leitstand sind drin",
   "session": "https://claude.ai/code/session_012v81oZtAb8MVdqTe6VqRXa",
   "packages": [
     {
       "id": "abfragen",
       "started": true,
-      "commit": "8817b14c4",
+      "commit": "704b591b3",
       "tickets": [
         {
           "id": "geteilte-domaene/15",
@@ -22,7 +22,8 @@
           "merges": [
             "cc94c9a15",
             "c831562c4",
-            "8817b14c4"
+            "8817b14c4",
+            "704b591b3"
           ]
         }
       ],
@@ -139,7 +140,7 @@
     {
       "id": "kit",
       "started": true,
-      "commit": "1d84e3ee5",
+      "commit": "704b591b3",
       "tickets": [
         {
           "id": "geteilte-domaene/12",
@@ -147,14 +148,16 @@
           "merges": [
             "118e194cd",
             "86ed90958",
-            "1d84e3ee5"
+            "1d84e3ee5",
+            "704b591b3"
           ]
         },
         {
           "id": "geteilte-domaene/13",
           "file": ".scratch/geteilte-domaene/issues/13-agentenprofile-rein-lesen-und-auflisten.md",
           "merges": [
-            "3c6b97e67"
+            "3c6b97e67",
+            "704b591b3"
           ]
         },
         {
@@ -162,7 +165,8 @@
           "file": ".scratch/geteilte-domaene/issues/14-workflows-auflisten-ohne-port.md",
           "merges": [
             "2eb8fb58e",
-            "def528295"
+            "def528295",
+            "704b591b3"
           ]
         },
         {
@@ -172,7 +176,8 @@
             "b6d6a0824",
             "de3d09fc5",
             "e1c82e0bf",
-            "12514c962"
+            "12514c962",
+            "704b591b3"
           ]
         },
         {
@@ -180,7 +185,8 @@
           "file": ".scratch/geteilte-domaene/issues/17-projekt-kit-pull-requests-workflows-agenten-spur-und-umgebun.md",
           "merges": [
             "58267f116",
-            "de3d09fc5"
+            "de3d09fc5",
+            "704b591b3"
           ]
         }
       ],
@@ -249,7 +255,7 @@
     {
       "id": "rahmen-1",
       "started": true,
-      "commit": "1e693326d",
+      "commit": "76be9f239",
       "branch": "pr-357/stand"
     },
     {
@@ -303,6 +309,13 @@
           "branch": "pr-369/stand-m2"
         }
       ]
+    },
+    {
+      "id": "leitstand",
+      "started": true,
+      "branch": "pr-369/stand",
+      "commit": "1db700e7e",
+      "tickets": []
     }
   ],
   "findings": [],
@@ -320,16 +333,17 @@
   "cut": {
     "milestone": "M1",
     "commit": null,
-    "state": "offen: wartet auf befunde-agent-alles, befunde-kit-alles, befunde-komplex-src samt komplex-agent und komplex-kit, leitstand (Typprüfung rot)"
+    "state": "offen: wartet auf befunde-agent-alles mit AGENT-35, komplex-agent und komplex-kit"
   },
   "benches": {
     "#2": {
-      "commit": "2432590ad",
-      "run": 51806474832
+      "commit": "6cc51fc2f",
+      "run": 51810801170,
+      "result": "Entwurf grün"
     },
     "#3": {
-      "commit": "76be9f239",
-      "run": 51805946763
+      "commit": "7e6ae43cb",
+      "run": 51811967563
     }
   },
   "main": {
@@ -338,13 +352,12 @@
     "missing": []
   },
   "handover": [
-    "Nächster Schritt: Ausgabe der laufenden Prüfung ansehen; bei Grün pr-369/stand und pr-369/stand-m2 pushen und das Review benachrichtigen.",
-    "Lokal, ungepusht, in Prüfung: stand mit einordnung-79 (e15fed447), stand-m2 5ed0dd47a (38 aufgeteilt, 39, stand nachgeholt).",
-    "Danach auf das Ja des Reviews warten: befunde-agent-alles, befunde-kit-alles, befunde-komplex-src. Kit nach dem Merge neu bauen.",
-    "leitstand fa59d2a02 hält: 29-mal TS5097 in tests/unit/scripts/leitstand, liegt beim Art-Director.",
-    "Rahmen: 76be9f239 auf Prüfstand #3 grün; nach pr-357/stand erst nach dem Ja des Reviews (quality:change fehlt).",
-    "befunde-agent-einordnung 0f8bc28a2 (AGENT-10, P2) gehört nicht zum Schnitt M1: nach dem Ja des Reviews nach stand-m2.",
-    "pr-357/main-79 hält wegen eines Fokus-Rückschritts.",
-    "Am Schnitt: main holen, check:push, Proben „Entfernen“ für interactions und inbox, Prüfstand #2; cut erst nach grüner CI eintragen."
+    "Stände auf origin: pr-369/stand 1db700e7e, pr-369/stand-m2 5b5ff594e, pr-357/stand 76be9f239. Nichts ungepusht.",
+    "Nächster Schritt M1: agent-alles (AGENT-35), komplex-agent, komplex-kit nach dem Ja des Reviews mergen; dann main holen, check:push, Proben „Entfernen“, Prüfstand #2; cut erst nach grüner CI.",
+    "Rahmen: 7e6ae43cb (76be9f239 mit main-79) läuft auf Prüfstand #3; danach und nach dem Ja des Reviews genau diesen Commit nach pr-357/stand.",
+    "stand-m2: M2-TYPEN-1 (3 Fehler in tests/e2e, aus 32 und 34) liegt bei Improvement.",
+    "Agenten-API steht in stand-m2 auf 1.8 (Welle mit 39). Je Welle einmal heben, Literale in Tests und Journey nachziehen.",
+    "Hält: agenten-zugriff/41 (MCP41-1), workflow-board/67 (vier P1). Wartet auf Urteil: plan-e278 f59dcc369 nach stand-m2; Blocker 78 in app-rahmen/132 nur einmal.",
+    "KIT-18 kommt nach stand-m2: geänderte Erwartung in pr-record-app.test.ts in den Baubericht."
   ]
 }
