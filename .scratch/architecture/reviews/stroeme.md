@@ -32,3 +32,7 @@ Nicht geprüft: Windows, macOS, SEA-Paket, E2E, voller Typecheck, `quality:chang
 Prüfer und Gegenprüfer auf `ca59f519cdac3dfb9a558910a85e575d4b3832fe` (`pr-369/agenten-zugriff-38`). **STROM-1 bis 4 sind weg, der Branch darf nach `pr-369/stand-m2`.** Volle Pipe ohne Leser: Exitcode 0 nach rund 0,5 s, geschriebene Zeilen lückenlos. Mit dem alten `access-register.ts` werden die drei Tests zum Widerruf rot. 400 angefragte Ströme ohne Leser: 64 offen, Speicher +18 bis +72 MB statt +409 bis +484 MB. Kein Kriterium eingeschränkt. Nicht geprüft: Windows, macOS, das gebaute Paket.
 
 - **STROM-5 (P2, neu durch die Behebung von STROM-4).** `src/main/adapters/pipe-lines.ts:95-101`: Der Schreiber holt eine Zeile ab und wartet erst dann auf Platz. Endet die Erteilung in dieser Zeit, schreibt er sie danach noch, höchstens eine je Strom (64 Ströme: 63 Zeilen nach dem Widerruf, vorher 0). Der Inhalt stammt von vor dem Widerruf, darum P2; Kriterium 4 sagt aber „kein weiteres Element kommt an“. Vorschlag: nach dem Warten noch einmal prüfen, ob der Strom noch gilt, mit Test.
+
+## Nachprüfung STROM-5, 25. Dezember 2026
+
+`efdd9631bf55fe81969c4708901d1c63ebd6d50d`, von mir am Diff geprüft. **STROM-5 ist weg, darf nach `pr-369/stand-m2`.** Der Schreiber fragt direkt vor dem Schreiben, ob die Zeile noch gilt; danach kommt nur noch das Ende. 478 Tests in 39 Dateien grün; ohne die Abfrage in `pipe-lines.ts` ist der neue Test rot (39 statt 20 Zeilen). Keine bestehende Testzeile geändert.
