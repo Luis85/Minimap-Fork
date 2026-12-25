@@ -1,0 +1,69 @@
+# Befehle der Factory
+
+`npm run factory` prüft, was in einem großen Vorhaben sonst nur als Satz in einem Auftrag steht: einen Branch vor der Übergabe (`liefern`) und einen Commit vor der Freigabe (`schnitt`). Beide lesen nur. Sie pushen, mergen und schreiben nichts, und sie fragen nichts auf der Konsole. Der Code liegt unter `scripts/factory/`.
+
+| Exit | Heißt |
+| --- | --- |
+| 0 | bestanden |
+| 1 | nicht bestanden, oder etwas ließ sich nicht prüfen |
+| 2 | falscher Aufruf |
+
+`--json` gibt das Ergebnis als JSON auf stdout aus; der Fortschritt steht auf stderr. Alle Hashes darin sind voll.
+
+## liefern
+
+```sh
+npm run factory -- liefern pr-12/kasse-04 --basis origin/pr-12/stand
+```
+
+Der Branch ist ausgecheckt und committet. Als Erstes prüft der Befehl den Stand: Spitze des Branches ausgecheckt, Arbeitsbaum sauber, Basis enthalten, etwas Neues dabei. Stimmt das nicht, läuft nichts Schweres. Sonst laufen nacheinander:
+
+| Prüfung | Kommt aus |
+| --- | --- |
+| ESLint der geänderten Dateien, Format, oxlint | `check:push` |
+| `quality:static` | `npm run quality:static` |
+| Typprüfungen, die eine geänderte Datei lesen | `npm run typecheck`; welche das sind, sagt TypeScript selbst (`--listFilesOnly`) |
+| Betroffene Tests, Tests und Regeltests, die geänderte Dokumente lesen | die Prüfung eines Entwurfs in der CI (`scripts/lib/draft-tests.mjs`) |
+
+Ändert der Branch nur Text und Bilder, laufen nur die Tests. Der Befehl wartet in der Warteschlange der Maschine, bis er Platz hat. Danach sieht er noch einmal nach, ob Branch und Arbeitsbaum unverändert sind.
+
+**Wörter im Zettel**
+
+- `rot`: ein Befund. Rote Tests stehen einzeln da. Der Befehl zieht keine bekannt roten ab.
+- `abgebrochen`: Das System hat die Prüfung beendet, meist fehlte Speicher, oder das Werkzeug lief nicht. Das ist weder grün noch ein Befund: allein noch einmal starten.
+- `ausgelassen`: lief nicht und steht darum auch in der ersten Zeile. Immer `quality:change`; auf einem Rechner mit höchstens 12 GB die Typprüfung der Oberfläche; bei einer Änderung, die fast die ganze Suite trifft (`src/shared`, Abhängigkeiten), alle Tests außer den direkt betroffenen. Die letzten beiden holt die CI nach.
+- `nicht nötig`: Die Prüfung liest keine der geänderten Dateien.
+
+**Was er auflistet, ohne rot zu werden.** Wer übergibt, sagt zu jedem Punkt, warum er stimmt:
+
+- entfernte und geänderte Zeilen von Zusicherungen, auch die erwarteten Werte darunter. `verschoben` heißt nur, dass dieselbe Zeile in derselben Datei an anderer Stelle neu steht;
+- neue `skip`, `only`, `todo`, `fixme`, `skipIf`, `runIf`;
+- neue Zeilen in Regel- und Ausnahmedateien, neue Listeneinträge in `tests/lint/`, neue Abschaltungen im Quelltext;
+- offene Branches, die dieser enthält, auch in altem Stand, mit ihren offenen Befunden. Zweigen mehrere vom selben Commit ab und keiner endet dort, stehen alle da.
+
+`quality:change` läuft einmal je Paket statt je Ticket: `npm run quality:change -- --base <ref>`. Gemessen am 25. Dezember 2026 mit vier Kernen, 15 GB und einem Worker brauchten zwei Lieferungen auf frischem Arbeitsbaum ohne es 5:09 und rund 6:45 Minuten, die zweite beim nächsten Mal 4:09; allein kostet es 20 bis 26 Sekunden. E2E laufen in der CI.
+
+Bei Grün steht am Ende der Push-Befehl. Ausführen darf ihn nur, wer dorthin pushen darf.
+
+## schnitt
+
+```sh
+npm run factory -- schnitt <commit> --basis origin/main --laufdateien
+```
+
+Vorher `git fetch`. Der Commit muss nicht ausgecheckt sein.
+
+| Prüfung | Besteht, wenn |
+| --- | --- |
+| main enthalten | die Basis im Commit steckt; sonst nennt der Befehl die Merge-Probe. Lief `main` nach dem Schnitt weiter, nimm als `--basis` den Commit von `main`, den der Schnitt aufnahm: Dann hält nur eine Kollision auf |
+| CI-Lauf | der jüngste Lauf der Prüfungen auf genau diesem Commit sein Tor bestanden hat, in einem der GitHub-Remotes. `Entwurf grün` zählt für den Schnitt; der Text nennt, was der Entwurf nicht fuhr, und dass er keinen Merge freigibt |
+| Regeltests | sie in diesem CI-Lauf liefen, oder hier, wenn genau dieser Commit sauber ausgecheckt ist |
+| Keine Laufdatei | im Baum nichts unter `.scratch/*/factory/` liegt. Steht eine nur in der Geschichte, kommt ein Hinweis; das entscheidet der Nutzer |
+| Pakete | jedes Paket, das im Commit steckt, „frei“ ist, mit vollem Hash seines letzten Merges |
+| Offene P0 und P1 | keiner davon zu einem Paket im Schnitt offen ist |
+
+Die letzten beiden brauchen `--laufdateien`. Ohne das Wort heißt das Ergebnis `unvollständig`, nie `bestanden`. Die CI liest der Befehl über `gh api`; ohne Zugriff steht dort `nicht geprüft`.
+
+## Laufdateien
+
+Beide Befehle lesen `lauf.json` vom jüngsten Branch `factory/<vorhaben>/art-director` und die Dateien der Fachbereiche, mit den Lesern aus `scripts/leitstand/`. Eine andere nennt `--lauf <datei>`. Im Arbeitsbaum suchen sie nicht: Dort gehört keine hin.
