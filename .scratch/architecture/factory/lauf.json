@@ -555,7 +555,8 @@
       "text": "Öffnest du einen Ordner, in dem auch Minimaps eigene Daten liegen, etwa deinen Benutzerordner, erreichen Agenten sie über Minimaps Dateibefehle, auch Zugangsdaten im Klartext. Soll Minimap seinen Datenordner dort für alle außer dir sperren?",
       "recommendation": "Ja, für alle Dateibefehle und Lesewerkzeuge, die Minimap Agenten gibt. Projekte, die absichtlich darin liegen, wie Sandboxes, bleiben offen.",
       "why": "Bisher schützt der Plan nur deine persönlichen Whiteboards. Ein Agent mit eigenem Terminal liest weiter, was dein Benutzerkonto lesen darf; das kann Minimap nicht verhindern.",
-      "blocks": "nichts im Moment, aber vor den Tickets zu Dateien im Umbau"
+      "blocks": "nichts im Moment, aber vor den Tickets zu Dateien im Umbau",
+      "answer": "Empfehlung angenommen: Ja, für alle Dateibefehle und Lesewerkzeuge, die Minimap Agenten gibt. Projekte, die absichtlich darin liegen, wie Sandboxes, bleiben offen."
     },
     {
       "id": "befund-schon-im-hauptprojekt",
@@ -563,14 +564,16 @@
       "text": "Manche schweren Fehler, die wir finden, stecken schon länger im Hauptprojekt. Soll so ein Fehler die Freigabe eines Meilensteins aufhalten?",
       "recommendation": "Nein. Er bekommt ein eigenes Ticket und steht in der Freigabe offen dabei. Was der Umbau selbst verursacht oder verschlimmert, hält weiter auf.",
       "why": "Dazu gibt es bisher keine Regel. Zwei solche Fehler sind bekannt, einer ist schon behoben.",
-      "blocks": "eine klare Regel für die Freigabe des ersten Meilensteins"
+      "blocks": "eine klare Regel für die Freigabe des ersten Meilensteins",
+      "answer": "Empfehlung angenommen: Nein. Er bekommt ein eigenes Ticket und steht in der Freigabe offen dabei. Was der Umbau selbst verursacht oder verschlimmert, hält weiter auf."
     },
     {
       "id": "kleines-vor-dem-urteil",
       "short": "Kleines früher zusammenführen",
       "text": "Behebungen warten heute auf das Urteil des Reviews, bevor sie in den gemeinsamen Arbeitsstand kommen. Dürfen kleine Behebungen und reine Dokumente schon vorher hinein, wenn ihre Prüfungen grün sind?",
       "recommendation": "Ja, außer während ein Stand zur Freigabe geprüft wird, und nie, wenn sie Kriterien oder Entscheidungen ändern. Das Review prüft sie danach trotzdem.",
-      "why": "Fertige Arbeit wartet derzeit am längsten auf das Zusammenführen. Ins Hauptprojekt kommt dadurch nichts ungeprüft."
+      "why": "Fertige Arbeit wartet derzeit am längsten auf das Zusammenführen. Ins Hauptprojekt kommt dadurch nichts ungeprüft.",
+      "answer": "Empfehlung angenommen: Ja, außer während ein Stand zur Freigabe geprüft wird, und nie, wenn sie Kriterien oder Entscheidungen ändern. Das Review prüft sie danach trotzdem."
     },
     {
       "id": "geschichte-lauf-json",
@@ -578,18 +581,20 @@
       "text": "Eine interne Datei dieses Laufs ist früh in den Branch des Umbaus geraten. Wir nehmen sie heraus, in der Git-Geschichte bleibt sie. Darf diese Geschichte so ins Hauptprojekt?",
       "recommendation": "Ja. Sie verrät nur eine Kostensumme, Links zu den Sitzungen und die Adresse deines privaten Leitstands; öffnen kann das nur dein Konto.",
       "why": "Der Fork ist öffentlich, dort steht sie schon. Ohne diese Geschichte fehlten die Belege der einzelnen Tickets.",
-      "blocks": "nur die Übertragung, nicht den Bau"
+      "blocks": "nur die Übertragung, nicht den Bau",
+      "answer": "Empfehlung angenommen: Ja. Sie verrät nur eine Kostensumme, Links zu den Sitzungen und die Adresse deines privaten Leitstands; öffnen kann das nur dein Konto."
     },
     {
       "id": "anteil-kontingent",
       "short": "Anteil am Wochenkontingent",
       "text": "Wie viel von deinem Wochenkontingent darf diese Factory höchstens verbrauchen?",
       "recommendation": "85 %. Ab da beginnt nichts Neues ohne dein Wort, Begonnenes wird fertig. Der Rest bleibt für deine eigene Arbeit.",
-      "why": "Gemessen wird das ganze Konto, auch deine eigene Arbeit. Die nächste Woche beginnt heute um 18:00 UTC."
+      "why": "Gemessen wird das ganze Konto, auch deine eigene Arbeit. Die nächste Woche beginnt heute um 18:00 UTC.",
+      "answer": "Empfehlung angenommen: 85 %. Ab da beginnt nichts Neues ohne dein Wort, Begonnenes wird fertig. Der Rest bleibt für deine eigene Arbeit."
     }
   ],
   "summary": {
-    "updated": "2026-12-25T15:17:47Z",
+    "updated": "2026-12-25T15:26:06Z",
     "headline": "Der erste von sechs Meilensteinen ist gebaut, aber noch nicht freigegeben.",
     "where": [
       "Beide Pull Requests haben ihren ersten Meilenstein gebaut und liefen auf dem Prüfstand grün; der zweite hat begonnen.",
@@ -597,9 +602,9 @@
       "Dein Claude-Abo: 56 % der Woche verbraucht (15:14 UTC). Beim jetzigen Tempo sind es 70 bis 80 %, wenn es um 18:00 UTC neu beginnt."
     ],
     "stuck": [
-      "Pause und Notstopp des mitgelieferten Agenten greifen noch nicht in jedem Fall. In Arbeit.",
-      "Präparierte Dateien können das Projekt-Kit noch sekundenlang anhalten. In Arbeit.",
-      "Beim App-Rahmen warten alle 45 offenen Tickets auf dein Urteil in Ticket 15. Mit deinen Antworten entstehen jetzt die Nachträge zu deinem Entwurf; danach bist du dran."
+      "Pause und Notstopp des mitgelieferten Agenten greifen noch nicht in jedem Fall. Behoben, das Review prüft nach.",
+      "Präparierte Dateien können das Projekt-Kit noch sekundenlang anhalten. Behoben, das Review prüft nach.",
+      "Beim App-Rahmen warten alle 45 offenen Tickets auf dein Urteil in Ticket 15. Die Nachträge zu deinem Entwurf entstehen gerade; danach bist du dran."
     ]
   },
   "strands": [
@@ -637,7 +642,7 @@
         {
           "title": "2 · Minimap läuft ohne Fenster, Board über die Kommandozeile",
           "total": 37,
-          "built": 1,
+          "built": 2,
           "proven": 0,
           "delivered": 0,
           "tickets": [
@@ -908,7 +913,7 @@
         "ready": 0,
         "criteria": {
           "done": 0,
-          "total": 1444
+          "total": 1456
         },
         "areas": [
           {
@@ -921,7 +926,7 @@
             "id": "agenten-zugriff",
             "title": "Zugang für Agenten",
             "total": 33,
-            "built": 4
+            "built": 5
           },
           {
             "id": "sessions",
@@ -1050,7 +1055,7 @@
           "title": "1 · Regeln, kleinere Module, Dialoge",
           "total": 11,
           "built": 11,
-          "proven": 7,
+          "proven": 11,
           "delivered": 0,
           "tickets": [
             "oberflaechen-architektur/03",
@@ -1153,7 +1158,7 @@
         "next": "warten auf dein Urteil in Ticket 15",
         "ready": 0,
         "criteria": {
-          "done": 36,
+          "done": 45,
           "total": 262
         }
       },
@@ -1165,11 +1170,11 @@
     "note": "Verbrauch bisher, sieben Sitzungen, zu Listenpreisen"
   },
   "recent": [
+    "Alle sechs Sitzungen arbeiten nach den verbesserten Regeln aus der Recherche.",
+    "Fünf weitere Antworten von dir sind eingetragen.",
     "Der Plan schützt persönliche Whiteboards jetzt auf allen gefundenen Wegen, auch bei Bildschirmfoto, Git und Suche.",
     "Das Review nimmt grüne CI-Läufe jetzt als Beleg und prüft nichts mehr doppelt.",
     "Elf Antworten von dir sind im Plan eingetragen und an die Sitzungen gegeben.",
-    "Der Sammel-Branch für den zweiten Meilenstein steht, das Zusammenführen kann beginnen.",
-    "Der erste Meilenstein des App-Rahmens ist freigegeben.",
-    "Die neue Whiteboard-Bibliothek aus dem Hauptprojekt ist in den Umbauplan eingeordnet und gegengeprüft."
+    "Der Sammel-Branch für den zweiten Meilenstein steht, das Zusammenführen kann beginnen."
   ]
 }
