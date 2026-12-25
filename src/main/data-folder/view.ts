@@ -6,7 +6,7 @@
 import { join } from 'node:path'
 import type { AbsolutePath, EntryPath } from '../../shared/brands'
 import type { ClosedOptions, DataFolder, PathCaller } from '../ports/data-folder'
-import type { EnvironmentFiles, FolderEntry, Resolved } from '../ports/environment-files'
+import type { EnvironmentFiles, FolderEntry, Resolved, UpdateChange, UpdateOptions } from '../ports/environment-files'
 
 const outside = { reason: 'outside' } as const
 
@@ -33,6 +33,19 @@ function guards(files: EnvironmentFiles, rule: DataFolder, caller: PathCaller): 
     return (await closed(environment, entry)) ? { kind: 'link', path: found.path, to: 'outside' } : found
   }
 
+  /**
+   * Dieselbe Frage noch einmal, kurz bevor der Port schreibt: Tauscht jemand nach der ersten einen Verweis aus, hat der
+   * Port schon das neue Ziel aufgelöst. `swapped`: ob es jetzt zu ist.
+   */
+  function again(environment: AbsolutePath, entry: EntryPath) {
+    let found = false
+    const unlessSwapped = async () => {
+      found = await closed(environment, entry)
+      return !found
+    }
+    return { swapped: () => found, unlessSwapped }
+  }
+
   return {
     ...files,
     resolve,
@@ -53,10 +66,23 @@ function guards(files: EnvironmentFiles, rule: DataFolder, caller: PathCaller): 
       (await closed(environment, entry)) ? outside : files.readBytes(environment, entry, limit, options),
     writeText: async (environment, entry, text, expect) =>
       (await closed(environment, entry)) ? outside : files.writeText(environment, entry, text, expect),
-    update: async (environment: AbsolutePath, entry: EntryPath, ...rest: [never, never]) =>
-      (await closed(environment, entry)) ? outside : files.update(environment, entry, ...rest),
-    createExclusive: async (environment, entry, ...rest) =>
-      (await closed(environment, entry)) ? outside : files.createExclusive(environment, entry, ...rest),
+    async update(environment: AbsolutePath, entry: EntryPath, change: UpdateChange<never>, options?: UpdateOptions) {
+      if (await closed(environment, entry)) return outside
+      const { swapped, unlessSwapped } = again(environment, entry)
+      const checked: UpdateChange = async (text, version) => {
+        const next = await change(text as never, version as never)
+        return next === undefined || (await unlessSwapped()) ? next : undefined
+      }
+      const result = await files.update(environment, entry, checked, options ?? {})
+      return swapped() ? outside : result
+    },
+    async createExclusive(environment, entry, data, canPublish, mode) {
+      if (await closed(environment, entry)) return outside
+      const { swapped, unlessSwapped } = again(environment, entry)
+      const allowed = async () => (!canPublish || (await canPublish())) && (await unlessSwapped())
+      const result = await files.createExclusive(environment, entry, data, allowed, mode)
+      return swapped() ? outside : result
+    },
     makeFolder: async (environment, entry, options) =>
       (await closed(environment, entry)) ? outside : files.makeFolder(environment, entry, options),
     remove: async (environment, entry, options) =>

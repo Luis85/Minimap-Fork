@@ -31,6 +31,7 @@ import { fakeViewWindows } from '../fakes/views'
 import { fakeWindowCapture } from '../fakes/window-capture'
 import { workflowStores } from '../fakes/workflow-profile'
 import { SECRET_NAME, SECRET_TEXT, type DataFolderWorld } from './data-folder-world'
+import { boardOver } from '../fakes/agent-board'
 import { codex, ownAgent } from '../support/agent-api-example'
 import { done, workflow } from '../support/autopilot-world'
 import type { ProbeEntry } from './data-folder-probe'
@@ -94,6 +95,7 @@ export function gateOver({ environment, files }: GateWorld, more: Partial<AgentA
         { holder: holderOf(codex), environment, level: 'control', state: 'granted', until: 'app' }
       ]),
       catalog: { available: () => KERNEL_OPERATIONS },
+      board: boardOver(files),
       ...more
     }),
     access: { check: allowed, peek: allowed }
@@ -154,6 +156,30 @@ const placed = async (operation: string, input: object): Promise<ProbeEntry> => 
   }
 })
 
+const TICKET = `.scratch/bereich/issues/01-${SECRET_NAME}.md`
+const TICKET_TEXT = `# 01: ${SECRET_NAME}\n\n**What to build:** ${SECRET_TEXT}\n\n**Type:** task\n\n**Status:** ready-for-agent\n`
+
+/**
+ * Eine Operation des Boards. Sein Ordner ist eine Einstellung und darf auch über dem Datenordner in ihn zeigen. `inputOf` bekommt das abgelegte Ticket und seinen Stand, wie ihn der Besitzer liest.
+ */
+const onBoard = (operation: string, inputOf: (path: string, revision: string) => object): OperationRow => ({
+  files: 'rule',
+  probe: () => ({
+    stored: { [TICKET]: TICKET_TEXT },
+    callers: GATE_CALLERS,
+    async call(world, caller) {
+      const { environment, files } = world
+      const path = world.entry(TICKET)
+      const root = path.slice(0, path.indexOf('/bereich/'))
+      const board = boardOver(files, { root, environment })
+      const { dataFolder: _rule, ...raw } = files
+      const read = await raw.readText(environment, path)
+      const input = inputOf(path, 'version' in read ? read.version : '')
+      return gateOver(world, { board }).answer(operation, input, caller as (typeof GATE_CALLERS)[number])
+    }
+  })
+})
+
 export type OperationRow =
   | { files: 'none'; input: unknown }
   | { files: 'rule'; probe: () => Promise<ProbeEntry> | ProbeEntry }
@@ -198,6 +224,15 @@ export const KERNEL_ROWS: Readonly<Record<string, OperationRow>> = {
     trigger: { event: 'ticket.moved', where: { to: 'done' } }
   }),
   'autopilots.withdraw': none({ proposal: 'gibt-es-nicht' }),
+  'board.show': onBoard('board.show', () => ({})),
+  'board.create-ticket': onBoard('board.create-ticket', () => ({
+    ...{ feature: 'bereich', title: 'Neu', type: 'task', description: 'Neu' }
+  })),
+  'board.move-ticket': onBoard('board.move-ticket', (ticket, revision) => ({
+    ticket,
+    revision,
+    status: 'ready-for-human'
+  })),
   'core.status': none(),
   'catalog.list': none(),
   'catalog.describe': none({ operation: 'view.show' })
@@ -238,8 +273,6 @@ export function extensionApiOver(world: GateWorld, more: Partial<ExtensionApiPar
   }
 }
 
-const TICKET = `.scratch/bereich/issues/01-${SECRET_NAME}.md`
-const TICKET_TEXT = `# 01: ${SECRET_NAME}\n\n**What to build:** ${SECRET_TEXT}\n\n**Type:** task\n\n**Status:** ready-for-agent\n`
 const extension = 'probe'
 
 /** Eine Methode, der die Eingabe einen Pfad der Umgebung nennt oder die feste Orte darin liest. */

@@ -1,6 +1,6 @@
 // Der Datei-Port, wie ihn jeder außer dem Besitzer sieht (agenten-zugriff/65): je Handlung derselbe Grund, gleich ob es
 // das Ziel gibt, und nichts ändert sich.
-import { mkdir, writeFile } from 'node:fs/promises'
+import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
@@ -137,6 +137,39 @@ describe('Listen', () => {
         link: { kind: 'file', where: 'outside' }
       })
   })
+})
+
+it('schreibt auch dann nicht hinein, wenn ein Verweis zwischen Frage und Schreiben getauscht wird', async () => {
+  const world = await worldOf('above', { [FILE]: SECRET_TEXT })
+  const { data, environment, rule, root } = world
+  await mkdir(join(environment, 'offen'))
+  await writeFile(join(environment, 'offen', `${SECRET_NAME}.md`), 'offen')
+  const link = join(environment, 'weg')
+  const swap = async () => {
+    await rm(link)
+    await linkTo(join(data, 'ordner'), link)
+  }
+  // Der Tausch kommt nach der ersten Frage der Regel, vor dem Auflösen im Port.
+  const late = {
+    ...environmentFiles,
+    dataFolder: rule,
+    update: async (...args: Parameters<EnvironmentFiles['update']>) => {
+      await swap()
+      return environmentFiles.update(...args)
+    },
+    createExclusive: async (...args: Parameters<EnvironmentFiles['createExclusive']>) => {
+      await swap()
+      return environmentFiles.createExclusive(...args)
+    }
+  } as EnvironmentFiles
+  const before = [...(await contentsOf(root))].filter(([path]) => path.includes(`${DATA_NAME}/`))
+  const view = agentView(late)
+  await linkTo(join(environment, 'offen'), link)
+  expect(await view.update(environment, entryPath('weg', `${SECRET_NAME}.md`), () => 'neu')).toEqual(outside)
+  await rm(link)
+  await linkTo(join(environment, 'offen'), link)
+  expect(await view.createExclusive(environment, entryPath('weg', 'neu.md'), 'neu')).toEqual(outside)
+  expect([...(await contentsOf(root))].filter(([path]) => path.includes(`${DATA_NAME}/`))).toEqual(before)
 })
 
 it('arbeitet in einer Sandbox im Datenordner und in ihrem Worktree wie überall', async () => {

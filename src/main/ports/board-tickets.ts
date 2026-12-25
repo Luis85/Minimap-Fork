@@ -13,6 +13,7 @@ import type {
   WorkflowConfig,
   WorkflowSnapshot
 } from '../../shared/workflow/model'
+import type { PathCaller } from './data-folder'
 
 /** Ein gelesener Stand mit der Konfiguration, aus der sich Spalten und Zuordnung ergeben (`columnOf`). */
 interface BoardReading {
@@ -45,3 +46,9 @@ export interface BoardTickets {
     allowed?: (ticket: Ticket) => boolean
   ): Promise<TicketWriteResult>
 }
+
+/**
+ * Das Board, wie ein Aufrufer der Agenten-API es sieht: Ein Ticket in Minimaps Datenordner gibt es für ihn nicht
+ * (agenten-zugriff/65). Umgesetzt in `src/main/workflow/agent-board.ts`.
+ */
+export type AgentBoard = (caller: PathCaller) => BoardTickets

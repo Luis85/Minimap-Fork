@@ -6,8 +6,7 @@
  *
  * Die Angabe allein genügt nicht: `none` läuft bis zu seiner Antwort über Ports, die bei jedem Aufruf scheitern, `rule`
  * durch die gemeinsame Probe (`tests/files/data-folder-probe.ts`). Die Server
- * „inbox“ und „work-contexts“ und `report_result` rufen eigene Tests (`test` in der Zeile). Was eingeordnet, aber nicht
- * ausgeführt ist (`open`), nennt ein Fall unten; die Liste wächst nicht still, ein Eintrag mehr macht ihn rot.
+ * „inbox“ und „work-contexts“ und `report_result` rufen eigene Tests (`test` in der Zeile).
  */
 import { existsSync } from 'node:fs'
 import { toJsonSchema } from '@valibot/to-json-schema'
@@ -41,7 +40,6 @@ import {
 } from '@tests/files/data-folder-operations'
 import { probe, untouchable, type ProbeEntry } from '@tests/files/data-folder-probe'
 import {
-  CHECK_TAB_ROW,
   EXTENSION_ROWS,
   FOLDER_ROWS,
   folderRegistry,
@@ -50,9 +48,9 @@ import {
   OWN_ROWS,
   ownRegistry,
   STUDIO_ROWS,
-  WORK_CONTEXT_ROWS,
-  type ToolRow
+  WORK_CONTEXT_ROWS
 } from '@tests/files/data-folder-tools'
+import { studioOver } from '@tests/files/data-folder-studio'
 import { app, content, type Id } from '../../ipc/plugins/interactions/operations.testutil'
 import { INTERACTION_ROWS, type InteractionRun } from './interaction-rows'
 
@@ -114,8 +112,7 @@ describe('jeder Eintrag hat genau eine Angabe', () => {
     expect(gaps(names(inboxMcpTools), INBOX_ROWS)).toEqual(complete)
     expect(gaps(names(workContextTools), WORK_CONTEXT_ROWS)).toEqual(complete)
     const studio = [REPORT_RESULT, ...CHECK_TOOL_NAMES, ...DEV_TOOL_NAMES, ...ecsOperations.map(({ tool }) => tool)]
-    const checks = Object.fromEntries(CHECK_TOOL_NAMES.map((name) => [name, CHECK_TAB_ROW]))
-    expect(gaps(studio, { ...STUDIO_ROWS, ...checks })).toEqual(complete)
+    expect(gaps(studio, STUDIO_ROWS)).toEqual(complete)
   })
 
   it('ein Verweis auf einen eigenen Test führt zu ihm', () => {
@@ -125,16 +122,6 @@ describe('jeder Eintrag hat genau eine Angabe', () => {
 
   it('eine eigene Regel haben nur view.show und view.capture', () => {
     expect(ownRules({ ...KERNEL_ROWS, ...EXTENSION_API_ROWS })).toEqual(['view.show', 'view.capture'])
-  })
-
-  // Eingeordnet, aber nicht durch die Probe gelaufen.
-  it('nennt, was nicht ausgeführt ist', () => {
-    const open = (rows: Readonly<Record<string, ToolRow>>) =>
-      Object.entries(rows).flatMap(([name, row]) => ('open' in row ? [name] : []))
-    const checks = Object.fromEntries(CHECK_TOOL_NAMES.map((name) => [name, CHECK_TAB_ROW]))
-    expect(open({ ...STUDIO_ROWS, ...checks })).toEqual([...DEV_TOOL_NAMES, ...CHECK_TOOL_NAMES])
-    expect(open({ ...FOLDER_ROWS, ...OWN_ROWS, ...EXTENSION_ROWS, ...MAIL_ROWS })).toEqual([])
-    expect(open({ ...INBOX_ROWS, ...WORK_CONTEXT_ROWS })).toEqual([])
   })
 })
 
@@ -220,6 +207,17 @@ describe('„keine Dateien“ ruft keinen Port für Dateien', () => {
     expect(step.kind === 'result' ? step.result : await step.apply()).toEqual({ text: 'angenommen' })
   })
 
+  it.each(only(STUDIO_ROWS, 'none', 'dev'))('Studio: %s', async (name, row) => {
+    const touched: string[] = []
+    const studio = await studioOver({ environment: root, files: nowhere(touched) })
+    const reply = await studio.call(name, (row as { dev: object }).dev)
+    expect(reply).toMatchObject({ ok: true })
+    expect(touched).toEqual([])
+    // Gegenprobe: Mit derselben Verbindung fällt ein Werkzeug auf, das eine Datei liest.
+    await studio.call('open_dev_browser').catch(() => undefined)
+    expect(touched).toEqual(['files.readText'])
+  })
+
   it.each(only(STUDIO_ROWS, 'none', 'input'))('Studio: %s', async (name, row) => {
     const operation = ecsOperations.find(({ tool }) => tool === name)!
     const { input = { record } } = row as { input: unknown }
@@ -248,6 +246,7 @@ describe('„durch die Regel“ besteht die gemeinsame Probe', () => {
   it.each([
     ...only(FOLDER_ROWS, 'rule', 'probe').map(([name, row]) => [`folder: ${name}`, row] as const),
     ...only(OWN_ROWS, 'rule', 'probe').map(([name, row]) => [`eigene Schleife: ${name}`, row] as const),
+    ...only(STUDIO_ROWS, 'rule', 'probe').map(([name, row]) => [`Studio: ${name}`, row] as const),
     ...only(EXTENSION_ROWS, 'rule', 'probe').map(([name, row]) => [`extensions: ${name}`, row] as const)
   ])('%s', LIMIT, async (_name, row) => {
     expect(await probe((row as { probe: ProbeEntry }).probe)).toEqual([])

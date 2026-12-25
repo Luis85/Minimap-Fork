@@ -12,14 +12,13 @@ import type { ExtensionToolName } from '../../src/shared/extension-tools/tools'
 import { SECRET_NAME, SECRET_TEXT, type DataFolderWorld } from './data-folder-world'
 import type { ProbeEntry } from './data-folder-probe'
 import { succeeded } from './data-folder-operations'
+import { CHECK_TAB_ROWS, DEV_BROWSER_ROWS } from './data-folder-studio'
 
 export type ToolRow =
   | { files: 'none'; input: unknown }
   | { files: 'rule'; probe: ProbeEntry }
   /** Läuft in einem eigenen Test, der jedes Werkzeug des Servers ruft. */
   | { files: 'none' | 'rule'; test: string }
-  /** Eingeordnet, aber nicht ausgeführt: Der Test nennt sie in seiner Liste der Lücken. */
-  | { files: 'none' | 'rule'; open: string }
 
 const FILE = `ordner/${SECRET_NAME}.md`
 
@@ -140,7 +139,10 @@ export const INBOX_ROWS: Readonly<Record<string, ToolRow>> = Object.fromEntries(
   ].map((name) => [name, { files: 'rule', test: 'tests/unit/main/agent-inbox/data-folder.platform.test.ts' }])
 )
 
-/** Der Server „minimap-work-contexts“ liest den Bestand der Arbeitsstände in SQLite, keine Datei der Umgebung. */
+/**
+ * Der Server „minimap-work-contexts“ liest die Arbeitsstände aus SQLite. Welches Projekt gemeint ist, entscheidet aber
+ * `.git` der Umgebung (ein Ordner oder, in einem Worktree, der Text der Datei); darum geht jedes Werkzeug durch die Regel.
+ */
 export const WORK_CONTEXT_ROWS: Readonly<Record<string, ToolRow>> = Object.fromEntries(
   [
     'list_work_contexts',
@@ -149,17 +151,14 @@ export const WORK_CONTEXT_ROWS: Readonly<Record<string, ToolRow>> = Object.fromE
     'suggest_work_context_change',
     'report_work_context_progress',
     'work_context_history'
-  ].map((name) => [name, { files: 'none', test: 'tests/unit/main/work-contexts/mcp-data-folder.test.ts' }])
+  ].map((name) => [name, { files: 'rule', test: 'tests/unit/main/work-contexts/mcp-data-folder.test.ts' }])
 )
 
-const tab = 'steuert den Prüftab über den Gast-Host'
 /** Der Server „studio“ ohne die öffentlichen ECS-Werkzeuge, die gleich hier laufen. */
 export const STUDIO_ROWS: Readonly<Record<string, ToolRow>> = {
   report_result: { files: 'rule', test: 'tests/unit/main/studio/tool-data-folder.platform.test.ts' },
-  open_dev_browser: { files: 'none', open: 'öffnet eine Seite des Dev-Servers' },
-  dev_status: { files: 'none', open: 'nennt den Stand des Dev-Browsers' },
-  dev_close: { files: 'none', open: 'schließt den Dev-Browser' },
-  dev_feedback: { files: 'rule', open: 'liest Rückmeldungen unter `.minimap/studio`' },
+  ...DEV_BROWSER_ROWS,
+  ...CHECK_TAB_ROWS,
   ecs_list: { files: 'none', input: {} },
   ecs_inspect: { files: 'none', input: {} },
   ecs_draft: { files: 'none', input: { expectedRevision: 0, gap: 20 } },
@@ -167,4 +166,3 @@ export const STUDIO_ROWS: Readonly<Record<string, ToolRow>> = {
   ecs_explain: { files: 'none', input: { top: 95, second: 64, keyed: true } },
   ecs_replay: { files: 'none', input: undefined }
 }
-export const CHECK_TAB_ROW = { files: 'none', open: tab } as const satisfies ToolRow

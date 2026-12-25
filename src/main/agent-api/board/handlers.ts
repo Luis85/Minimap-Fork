@@ -1,6 +1,7 @@
 /**
  * Die Handler von „Mit dem Board arbeiten“ (workflow-board/67). Umgebung ist immer die des Aufrufers; gelesen und
- * geschrieben wird über den Port `BoardTickets`, denselben Weg wie das Fenster. An den Dienst gehen nur eine Spalte oder
+ * geschrieben wird über den Port `BoardTickets`, denselben Weg wie das Fenster, je Aufrufer ohne Minimaps Datenordner
+ * (`AgentBoard`, agenten-zugriff/65). An den Dienst gehen nur eine Spalte oder
  * ein Status, nie eine andere Änderung. In Antworten stehen nur Pfade relativ zur Umgebung.
  */
 import type { AbsolutePath } from '../../../shared/brands'
@@ -14,11 +15,11 @@ import { columnOf, moveRefusal, openBlockers } from '../../../shared/workflow/bo
 import { splitBlockerId, ticketLocation } from '../../../shared/workflow/markdown'
 import type { CreateResult, Feature, Ticket, TicketWriteResult, WorkflowSnapshot } from '../../../shared/workflow/model'
 import { relativePath } from '../../../shared/workflow/paths'
-import type { BoardTickets } from '../../ports/board-tickets'
+import type { AgentBoard, BoardTickets } from '../../ports/board-tickets'
 import { callerScope, type OperationHandler } from '../gate'
 
 export interface BoardHandlerParts {
-  board: BoardTickets
+  board: AgentBoard
 }
 
 /**
@@ -50,7 +51,8 @@ async function creationRefusal(
   result: Exclude<CreateResult, { kind: 'created' }>,
   after: () => Promise<{ snapshot: WorkflowSnapshot }>
 ) {
-  if (result.kind !== 'invalid') return 'write-failed'
+  // Führt der Ordner der Tickets hinaus, gibt es das Ziel für den Aufrufer nicht (agenten-zugriff/65).
+  if (result.kind === 'failed') return result.reason === 'outside' ? 'not-found' : 'write-failed'
   if (result.reason === 'sunset') return 'feature-sunset'
   if (result.reason !== 'root') return 'write-failed'
   return (await after()).snapshot.problem ? 'board-unavailable' : 'not-found'
@@ -96,7 +98,7 @@ export function boardHandlers({ board }: BoardHandlerParts) {
   const show: OperationHandler<typeof boardShow> = {
     scope: callerScope,
     async run({ caller, input: { feature } }) {
-      const { config, snapshot, worktreesKnown } = await board.read(caller.environment)
+      const { config, snapshot, worktreesKnown } = await board(caller).read(caller.environment)
       if (snapshot.problem) return { reason: 'board-unavailable' }
       const wanted = (id: string) => feature === undefined || id === feature
       const found = snapshot.features.filter(({ id }) => wanted(id))
@@ -132,13 +134,15 @@ export function boardHandlers({ board }: BoardHandlerParts) {
   }
   const create: OperationHandler<typeof boardCreateTicket> = {
     scope: callerScope,
-    async run({ caller: { environment }, input }) {
+    async run({ caller, input }) {
+      const { environment } = caller
+      const tickets = board(caller)
       // Nur in ein Feature des Boards: In einem anderen Ordner (etwa dem der Ideen) sähe das Ticket niemand.
-      const { snapshot, worktreesKnown } = await board.read(environment)
+      const { snapshot, worktreesKnown } = await tickets.read(environment)
       if (snapshot.problem) return { reason: 'board-unavailable' }
       if (!snapshot.features.some(({ id }) => id === input.feature)) return { reason: 'not-found' }
-      const made = await board.create(environment, input)
-      const read = () => board.read(environment)
+      const made = await tickets.create(environment, input)
+      const read = () => tickets.read(environment)
       if (made.kind !== 'created') return { reason: await creationRefusal(made, read) }
       const after = await read()
       const ticket = after.snapshot.tickets.find(({ path }) => path === made.path)
@@ -152,29 +156,31 @@ export function boardHandlers({ board }: BoardHandlerParts) {
    * kein Feature ist, ein Ticket über der Grenze, eine andere Schreibweise auf einem Dateisystem ohne Groß und klein),
    * gibt es hier nicht.
    */
-  async function onBoard(environment: AbsolutePath, named: string) {
+  async function onBoard(tickets: BoardTickets, environment: AbsolutePath, named: string) {
     const path = relativePath(named)
     if (path === undefined) return undefined
-    const { snapshot, worktreesKnown } = await board.read(environment)
+    const { snapshot, worktreesKnown } = await tickets.read(environment)
     const shown = snapshot.tickets.some((one) => one.path === path) || snapshot.unreadable.includes(path)
     return shown ? { path, worktreesKnown } : undefined
   }
   const move: OperationHandler<typeof boardMoveTicket> = {
     scope: callerScope,
-    async run({ caller: { environment }, input: { ticket: named, revision, column, status } }) {
-      const found = await onBoard(environment, named)
+    async run({ caller, input: { ticket: named, revision, column, status } }) {
+      const { environment } = caller
+      const tickets = board(caller)
+      const found = await onBoard(tickets, environment, named)
       if (!found) return { reason: 'not-found' }
       const { path, worktreesKnown } = found
       const change =
         status === undefined ? { kind: 'stage' as const, stage: column ?? '' } : { kind: 'status' as const, status }
       let declined = false
-      const result = await board.update(environment, path, revision, change, (ticket) => {
+      const result = await tickets.update(environment, path, revision, change, (ticket) => {
         // Ein abgelehntes Ticket (`wontfix`) nimmt nur der Mensch zurück. Es zählt der Stand, gegen den geschrieben wird.
         declined = status !== undefined && ticket.status === 'wontfix'
         return !declined
       })
       if (declined) return { reason: 'ticket-closed' }
-      const config = await board.config(environment)
+      const config = await tickets.config(environment)
       if (result.kind === 'saved') {
         const { ticket } = result
         const at = columnOf(ticket, config)
