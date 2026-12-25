@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: fa92a940c0979ed9b941a91ddc548b51b105022a27ef4f528ba269b42db7b722
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 1a553dfd5b589c1c06f3b75a8f85c41b0fef2d72e1c54d197a9ccdab6675aa2b
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -9189,28 +9189,33 @@ function hasDuplicates(items) {
 	const keys = items.flatMap((item) => (0, import_dist.isPair)(item) && (0, import_dist.isScalar)(item.key) ? [item.key.value] : []);
 	return new Set(keys).size < keys.length;
 }
+function childrenOf(node) {
+	if ((0, import_dist.isPair)(node)) return [node.key, node.value];
+	return (0, import_dist.isCollection)(node) ? node.items : [];
+}
 /**
-* Ob sich das Dokument ohne Verweise und abgelehnte Schlüssel umwandeln lässt, und ob es doppelte Schlüssel hat.
-* `undefined` beim ersten abgelehnten Fund. Ein eigener Gang statt `visit`, weil das je Ebene den ganzen Weg kopiert.
+* Alle Knoten des Dokuments. `undefined` beim ersten Verweis oder abgelehnten Schlüssel. Ein eigener Gang statt
+* `visit`, weil das je Ebene den ganzen Weg kopiert.
+*/
+function nodesOf(document) {
+	const nodes = [document.contents];
+	for (const node of nodes) {
+		if ((0, import_dist.isAlias)(node) || (0, import_dist.isPair)(node) && isRefused(node.key)) return void 0;
+		for (const child of childrenOf(node)) nodes.push(child);
+	}
+	return nodes;
+}
+const hasAnchor = (node) => ((0, import_dist.isScalar)(node) || (0, import_dist.isCollection)(node)) && Boolean(node.anchor);
+const hasWrittenKey = (node) => (0, import_dist.isPair)(node) && (0, import_dist.isCollection)(node.key);
+/**
+* Ob sich das Dokument ohne Verweise und abgelehnte Schlüssel und in höchstens `MAX_KEY_STEPS` umwandeln lässt, und ob
+* es doppelte Schlüssel hat. Sonst `undefined`.
 */
 function inspect(document) {
-	const nodes = [document.contents];
-	let anchors = 0;
-	let written = 0;
-	let duplicates = false;
-	for (const node of nodes) {
-		if ((0, import_dist.isAlias)(node)) return void 0;
-		if (((0, import_dist.isScalar)(node) || (0, import_dist.isCollection)(node)) && node.anchor) anchors++;
-		if ((0, import_dist.isPair)(node)) {
-			if (isRefused(node.key)) return void 0;
-			if ((0, import_dist.isCollection)(node.key)) written++;
-			nodes.push(node.key, node.value);
-		} else if ((0, import_dist.isCollection)(node)) {
-			duplicates ||= hasDuplicates(node.items);
-			for (const item of node.items) nodes.push(item);
-		}
-	}
-	return anchors * written <= MAX_KEY_STEPS ? { duplicates } : void 0;
+	const nodes = nodesOf(document);
+	if (!nodes) return void 0;
+	if (nodes.filter(hasAnchor).length * nodes.filter(hasWrittenKey).length > MAX_KEY_STEPS) return void 0;
+	return { duplicates: nodes.some((node) => (0, import_dist.isCollection)(node) && hasDuplicates(node.items)) };
 }
 /**
 * Das Dokument und seine Daten. `undefined`, wenn der Kopf zu lang oder fehlerhaft ist oder Direktiven, Verweise,
@@ -10976,42 +10981,48 @@ function readConfig(files) {
 		}]
 	};
 }
+/** Die Einträge eines Ordners; ein Verweis auf eine Datei an seiner Stelle ist kein Problem, sondern kein Ordner. */
+function entriesOf(files, path, problems) {
+	const read = files.entries(path);
+	if (!("reason" in read)) return read;
+	if (read.reason !== "not-folder") problems.push({
+		file: path,
+		reason: read.reason
+	});
+}
+/** Der Text einer Datei, die in der Auflistung stand. */
+function textOf(files, path, problems) {
+	const read = files.text(path);
+	if ("text" in read) return read.text;
+	problems.push({
+		file: path,
+		reason: read.reason
+	});
+}
+/** Ein Ticket aus `issues/`; `undefined` ohne gültigen Pfad, lesbaren Text oder Ticket darin. */
+function ticketIn(files, issues, name, problems) {
+	const path = childEntry(issues, name);
+	const text = path && textOf(files, path, problems);
+	return path && text !== void 0 ? readTicket(path, text, "") : void 0;
+}
 /** Liest einen Bereich in `board`; ein Ordner ohne `spec.md`, `map.md` und `issues/` ist keiner. */
 function readArea(files, folder, id, board) {
-	/** Die Einträge eines Ordners; ein Verweis auf eine Datei an seiner Stelle ist kein Problem, sondern kein Ordner. */
-	const entriesOf = (path) => {
-		const read = files.entries(path);
-		if (!("reason" in read)) return read;
-		if (read.reason !== "not-folder") board.problems.push({
-			file: path,
-			reason: read.reason
-		});
-	};
-	/** Der Text einer Datei, die in der Auflistung stand. */
-	const textOf = (path) => {
-		const read = files.text(path);
-		if ("text" in read) return read.text;
-		board.problems.push({
-			file: path,
-			reason: read.reason
-		});
-	};
-	const entries = entriesOf(folder);
+	const { problems } = board;
+	const entries = entriesOf(files, folder, problems);
 	if (!entries) return;
 	const issues = childEntry(folder, "issues");
-	const issueEntries = entries.folders.includes("issues") ? entriesOf(issues) : void 0;
+	const issueEntries = entries.folders.includes("issues") ? entriesOf(files, issues, problems) : void 0;
 	const shape = featureShape(entries, issueEntries);
 	if (!shape) return;
-	const { title, sunset } = featureInfo(id, shape.hasSpec ? textOf(childEntry(folder, "spec.md")) : void 0);
+	const spec = shape.hasSpec ? textOf(files, childEntry(folder, "spec.md"), problems) : void 0;
+	const { title, sunset } = featureInfo(id, spec);
 	board.areas.push({
 		id,
 		title,
 		sunset
 	});
 	for (const name of ticketFiles(issueEntries)) {
-		const path = childEntry(issues, name);
-		const text = path && textOf(path);
-		const ticket = path && text !== void 0 && readTicket(path, text, "");
+		const ticket = ticketIn(files, issues, name, problems);
 		if (ticket) board.tickets.push(ticket);
 	}
 }
@@ -11662,18 +11673,36 @@ function moment(value) {
 	const at = typeof value === "string" ? Date.parse(value) : NaN;
 	return Number.isNaN(at) ? null : new Date(at).toISOString();
 }
+const stateOf = ({ merged, closed }) => merged ? "merged" : closed ? "closed" : "open";
+/** Was der Abgleich von GitHub eintrug; ohne Pull Request dort die leeren Werte. */
+function githubInfo({ github }) {
+	if (!github) return {
+		number: null,
+		url: null,
+		draft: false,
+		markers: []
+	};
+	const { number, url, draft, labels } = github;
+	return {
+		number,
+		url: url || null,
+		draft,
+		markers: labels.filter((label) => !label.startsWith("stage:"))
+	};
+}
 function infoOf({ item, meta, blockers, claim }, path) {
+	const { number, url, draft, markers } = githubInfo(item);
 	return {
 		id: item.id,
 		title: item.title,
-		number: item.github?.number ?? null,
-		url: item.github?.url || null,
-		state: item.merged ? "merged" : item.closed ? "closed" : "open",
-		draft: item.github?.draft ?? false,
+		number,
+		url,
+		state: stateOf(item),
+		draft,
 		stage: item.stage,
 		assignees: item.assignees,
 		contributors: item.contributors ?? [],
-		markers: item.github?.labels.filter((label) => !label.startsWith("stage:")) ?? [],
+		markers,
 		claim,
 		branch: item.branch,
 		base: item.base,
@@ -11976,22 +12005,35 @@ const pullRequestsCommand = {
 		};
 	}
 };
-function detailText(one, board) {
-	const waiting = one.claim?.pending_assignees ?? [];
+/** Eine Zeile mit den Namen; keine, wenn es niemanden oder nichts zu nennen gibt. */
+const namesLine = (label, list) => list.length ? [listLine(`${label}: ${names(list)}`)] : [];
+/** Was die Akte über den Pull Request selbst sagt, von der Kennung bis zur Datei. */
+function factLines(one) {
 	return [
-		heading(1, pullRequestName(one)),
-		"",
 		listLine(`Kennung: ${one.id}`),
 		listLine(`Stufe: ${stageTitle(one.stage)}`),
 		listLine(`Zustand: ${stateText(one)}`),
 		listLine(`Stand: ${syncText(one)}; der lebende Stand von GitHub fehlt`),
 		listLine(`Zugewiesen: ${names(one.assignees) || "niemand"}`),
-		...waiting.length ? [listLine(`Zuweisung bei GitHub steht aus: ${names(waiting)}`)] : [],
-		...one.contributors.length ? [listLine(`Beteiligt: ${names(one.contributors)}`)] : [],
-		...one.markers.length ? [listLine(`Marker: ${names(one.markers)}`)] : [],
+		...namesLine("Zuweisung bei GitHub steht aus", one.claim?.pending_assignees ?? []),
+		...namesLine("Beteiligt", one.contributors),
+		...namesLine("Marker", one.markers),
 		listLine(`Branch: ${one.branch ?? "keiner"} → ${one.base ?? "offen"}`),
 		...one.url ? [listLine(`Adresse: ${one.url}`)] : [],
-		listLine(`Datei: ${one.path}`),
+		listLine(`Datei: ${one.path}`)
+	];
+}
+/** Ein Ticket aus der Beschreibung mit seinem Status auf dem Board. */
+function ticketLine(board, path) {
+	const { title, status, unreadable } = ticketAt(board, path);
+	const word = unreadable ? "nicht lesbar" : status === void 0 ? "nicht auf dem Board" : statusWord(status);
+	return listLine(path, title, word);
+}
+function detailText(one, board) {
+	return [
+		heading(1, pullRequestName(one)),
+		"",
+		...factLines(one),
 		"",
 		`## Blocker (${one.blockers.length})`,
 		"",
@@ -11999,11 +12041,7 @@ function detailText(one, board) {
 		"",
 		`## Tickets (${one.tickets.length})`,
 		"",
-		...one.tickets.length ? one.tickets.map((path) => {
-			const { title, status, unreadable } = ticketAt(board, path);
-			const word = unreadable ? "nicht lesbar" : status === void 0 ? "nicht auf dem Board" : statusWord(status);
-			return listLine(path, title, word);
-		}) : ["keine genannt"],
+		...one.tickets.length ? one.tickets.map((path) => ticketLine(board, path)) : ["keine genannt"],
 		...one.description ? [
 			"",
 			"## Beschreibung",
@@ -18048,9 +18086,18 @@ const ALWAYS_NEEDS = [
 		why: "sein Zustand liegt nicht im Projektordner"
 	}
 ];
+/** Fehlt der Wert? Hinter `--status --blockiert` ja; mit `--status=-x` ist er gemeint. */
+const lacksValue = ({ value, inlineValue }) => value === void 0 || !inlineValue && /^-./.test(value);
+/** Was an einer Option falsch ist, als Satz; `undefined`, wenn sie so gilt. */
+function optionMisuse(token, command, options) {
+	const { name, rawName, value } = token;
+	if (!Object.hasOwn(options, name)) return `Die Option ${rawName} gibt es bei ${command.name} nicht.`;
+	if (options[name]?.type === "string") return lacksValue(token) ? `Die Option ${rawName} braucht einen Wert.` : void 0;
+	return value === void 0 ? void 0 : `Die Option ${rawName} nimmt keinen Wert.`;
+}
 /**
-* Liest die Angaben hinter dem Befehl nach dessen Optionen. `strict` ist aus: Die Sätze von Node sind englisch, darum prüft
-* die Schleife dasselbe an den Teilen und sagt es auf Deutsch.
+* Liest die Angaben hinter dem Befehl nach dessen Optionen. `strict` ist aus: Die Sätze von Node sind englisch, darum
+* prüft `optionMisuse` dasselbe an den Teilen und sagt es auf Deutsch.
 */
 function readCall(command, args) {
 	const options = {
@@ -18065,12 +18112,8 @@ function readCall(command, args) {
 		tokens: true
 	});
 	for (const token of tokens) {
-		if (token.kind !== "option") continue;
-		const { name, rawName, value, inlineValue } = token;
-		if (!Object.hasOwn(options, name)) return { misuse: `Die Option ${rawName} gibt es bei ${command.name} nicht.` };
-		const takesText = options[name]?.type === "string";
-		if (!takesText && value !== void 0) return { misuse: `Die Option ${rawName} nimmt keinen Wert.` };
-		if (takesText && (value === void 0 || !inlineValue && /^-./.test(value))) return { misuse: `Die Option ${rawName} braucht einen Wert.` };
+		const misuse = token.kind === "option" ? optionMisuse(token, command, options) : void 0;
+		if (misuse !== void 0) return { misuse };
 	}
 	const [min, max] = command.arguments;
 	if (positionals.length < min || positionals.length > max) return { misuse: `Aufruf: ${callOf(command)}` };

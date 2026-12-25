@@ -88,28 +88,37 @@ function hasDuplicates(items: readonly unknown[]): boolean {
   return new Set(keys).size < keys.length
 }
 
+function childrenOf(node: unknown): readonly unknown[] {
+  if (isPair(node)) return [node.key, node.value]
+  return isCollection(node) ? node.items : []
+}
+
 /**
- * Ob sich das Dokument ohne Verweise und abgelehnte Schlüssel umwandeln lässt, und ob es doppelte Schlüssel hat.
- * `undefined` beim ersten abgelehnten Fund. Ein eigener Gang statt `visit`, weil das je Ebene den ganzen Weg kopiert.
+ * Alle Knoten des Dokuments. `undefined` beim ersten Verweis oder abgelehnten Schlüssel. Ein eigener Gang statt
+ * `visit`, weil das je Ebene den ganzen Weg kopiert.
+ */
+function nodesOf(document: Document): unknown[] | undefined {
+  const nodes: unknown[] = [document.contents]
+  for (const node of nodes) {
+    if (isAlias(node) || (isPair(node) && isRefused(node.key))) return undefined
+    for (const child of childrenOf(node)) nodes.push(child)
+  }
+  return nodes
+}
+
+const hasAnchor = (node: unknown): boolean => (isScalar(node) || isCollection(node)) && Boolean(node.anchor)
+const hasWrittenKey = (node: unknown): boolean => isPair(node) && isCollection(node.key)
+
+/**
+ * Ob sich das Dokument ohne Verweise und abgelehnte Schlüssel und in höchstens `MAX_KEY_STEPS` umwandeln lässt, und ob
+ * es doppelte Schlüssel hat. Sonst `undefined`.
  */
 function inspect(document: Document): { duplicates: boolean } | undefined {
-  const nodes: unknown[] = [document.contents]
-  let anchors = 0
-  let written = 0
-  let duplicates = false
-  for (const node of nodes) {
-    if (isAlias(node)) return undefined
-    if ((isScalar(node) || isCollection(node)) && node.anchor) anchors++
-    if (isPair(node)) {
-      if (isRefused(node.key)) return undefined
-      if (isCollection(node.key)) written++
-      nodes.push(node.key, node.value)
-    } else if (isCollection(node)) {
-      duplicates ||= hasDuplicates(node.items)
-      for (const item of node.items) nodes.push(item)
-    }
-  }
-  return anchors * written <= MAX_KEY_STEPS ? { duplicates } : undefined
+  const nodes = nodesOf(document)
+  if (!nodes) return undefined
+  const steps = nodes.filter(hasAnchor).length * nodes.filter(hasWrittenKey).length
+  if (steps > MAX_KEY_STEPS) return undefined
+  return { duplicates: nodes.some((node) => isCollection(node) && hasDuplicates(node.items)) }
 }
 
 /**
