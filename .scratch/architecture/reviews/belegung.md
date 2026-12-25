@@ -27,7 +27,7 @@ Stand: 25. Dezember 2026, 12:30 UTC, `pr-369/stand` auf `cb70ecfb9`, `pr-357/sta
 | REL-9 und REL-53, REL-10 (auch REL-24, 45, 54), REL-48 | Abgleich mit `main`, Typenpaket, Fassung 1.3 | Umbau | Abgleich mit `main` | #333 und #378 erledigt, `a3f19d531` nachgeprüft (`abgleich-main-333.md`); #351 liegt als `pr-369/main-351` vor (`0479da580`), Prüfung erst auf dem endgültigen Commit |
 | REL-26, REL-46 | Belege aus der CI: Lauf mit `::1`, Lauf `kern` samt Dauer | Umbau | Prüfstand #2 | erledigt: Lauf 51788858817 auf `f093c737e`; `loopback.platform.test.ts` 7 von 7, keiner übersprungen (die drei Fälle mit `::1` überspringen sich ohne IPv6 sichtbar); `kern` bereit nach 638 ms, Lauf 5666 ms |
 | REL-14 | `specs/baubericht.md` | Umbau | nicht gemeldet | offen |
-| TUEREN-1 (Rest von REL-29), dazu TUEREN-2 (P2) | `RemoteControl.vue`, `src/main/remote-control/shares.ts`, `identity.ts` | Rahmen | `pr-369/paket-rel-tueren` | nachgeprüft auf `10bc73259`, darf gemergt werden |
+| TUEREN-1 (Rest von REL-29), dazu TUEREN-2 (P2) | `RemoteControl.vue`, `src/main/remote-control/shares.ts`, `identity.ts` | Rahmen | `pr-369/paket-rel-tueren` | nachgeprüft auf `10bc73259`, gemergt `0f41309c5` |
 | AZ31-1, 2 (P1), 3 bis 10 (P2) | ADR 0059, `docs/architecture.md`, Glossar, siehe `adr-kern-ohne-fenster.md` | Bau Umbau | `pr-369/agenten-zugriff-31` | 1 bis 9 erledigt: `a8a555d4e` gemergt, AZ31-6 mit `960edace9` nachgeprüft, darf gemergt werden; AZ31-10 wartet auf #351 |
 | STATIK-N1 (P0) | `.claude/skills/claim-pr/pr-record.mjs`, siehe `statik-und-factory.md` | Bau Umbau | `pr-369/geteilte-domaene-12` | **weg**, gemergt `86ed90958` |
 | STATIK-N2, N3 (P2) | `tests/unit/scripts/skill-skripte.test.ts` | Bau Umbau | `pr-369/geteilte-domaene-12` | nachgeprüft auf `6ec3d18d8`, darf gemergt werden |
@@ -39,9 +39,9 @@ Stand: 25. Dezember 2026, 12:30 UTC, `pr-369/stand` auf `cb70ecfb9`, `pr-357/sta
 | Befund | Dateien | Sitzung | Branch | Stand |
 | --- | --- | --- | --- | --- |
 | TICKET-1, TICKET-2 | Ticket 07; Session-Baum, `use-session-tree-drag.ts` | Rahmen | Vorhaben #357 | TICKET-1 weg, nachgeprüft auf `68c54c1da`; TICKET-2 mit dem CI-Lauf auf `cda558bca` |
-| TICKET-3, TICKET-4 | `scripts/quality/app-frame/`, `scripts/lib/app-frame.mjs`, `rahmen-liste.test.ts`, `importeure-der-rahmen-stores.test.ts` | Rahmen | Vorhaben #357 | beide weg; TICKET-4 nachgeprüft auf `771c7c65b`, darf gemergt werden |
-| TICKET-5 bis 7 (P2) | `scripts/lib/app-frame.mjs`, siehe `ticket-urteile-rahmen-m1.md` | Rahmen | mit TICKET-4 | nachgeprüft auf `771c7c65b`, darf gemergt werden |
-| QUALITAET-1 | `scripts/quality/quality.mjs`, `scripts/lib/app-frame.mjs` | Rahmen | `pr-357/befunde-messung` | nachgeprüft auf `6b9e96ab1`, darf gemergt werden |
+| TICKET-3, TICKET-4 | `scripts/quality/app-frame/`, `scripts/lib/app-frame.mjs`, `rahmen-liste.test.ts`, `importeure-der-rahmen-stores.test.ts` | Rahmen | Vorhaben #357 | beide weg; TICKET-4 nachgeprüft auf `771c7c65b`, gemergt `9ee022b79` |
+| TICKET-5 bis 7 (P2) | `scripts/lib/app-frame.mjs`, siehe `ticket-urteile-rahmen-m1.md` | Rahmen | mit TICKET-4 | nachgeprüft auf `771c7c65b`, gemergt `9ee022b79` |
+| QUALITAET-1 | `scripts/quality/quality.mjs`, `scripts/lib/app-frame.mjs` | Rahmen | `pr-357/befunde-messung` | nachgeprüft auf `6b9e96ab1`, gemergt `9ee022b79` |
 
 ## Offen: halten nichts auf (P2)
 
@@ -60,7 +60,7 @@ Stand: 25. Dezember 2026, 12:30 UTC, `pr-369/stand` auf `cb70ecfb9`, `pr-357/sta
 | ECS-N1, ECS-N2 (Rest von ECS-7) | `docs/howto/ecs-cli-mcp.md`, `docs/breaking-changes.md`, Ticket studio-ecs/35 und ein Folgeticket | Improvement | `pr-369/befunde-ecs-hilfe` (mit REL-50, 51) | nachgeprüft auf `9f51945bf` mit REL-50, 51, erledigt, gemergt `35d27a999` |
 | ECS-N4 bis N6 | siehe `ecs-ueber-katalog.md` | Improvement | nicht gemeldet | offen |
 | SPUR-N1 | `src/shared/workflow/plan-gaps.ts` | Umbau | nicht gemeldet | erledigt, gemergt `e1c82e0bf` |
-| SPUR-N2 (P2) | `src/shared/workflow/plan-gaps.ts`, siehe `projekt-kit-spur.md` | Bau Umbau | `pr-369/geteilte-domaene-16` | nachgeprüft auf `9f703a751`, darf gemergt werden |
+| SPUR-N2 (P2) | `src/shared/workflow/plan-gaps.ts`, siehe `projekt-kit-spur.md` | Bau Umbau | `pr-369/geteilte-domaene-16` | nachgeprüft auf `9f703a751`, gemergt `12514c962` |
 | KOPPLUNG-N3 | `src/main/adapters/remote-control/pairing-log.ts`, `src/main/diagnostics/logger.ts` | Improvement | `pr-369/befunde-kopplung-absender` | erledigt, gemergt `c2d738441` |
 | REL-2, 5, 8, 11, 12 | `src/main/app/minimap-agents-parts.ts`, `src/main/agents/`, `src/shared/agents/`, `InboxAgentDetail.vue`, `src/shared/agent-profiles/shipped-agent.ts`, Ticket 71 | Improvement | nach AGENT-1 bis 3 | offen |
 | REL-16, 18 bis 23 | `scripts/project-kit/`, `docs/breaking-changes.md` | Improvement | nach `befunde-kit-akte` | `pr-369/befunde-kit-ausgabe` `67f1d772b` nachgeprüft, Merge mit kit-akte |
@@ -69,12 +69,12 @@ Stand: 25. Dezember 2026, 12:30 UTC, `pr-369/stand` auf `cb70ecfb9`, `pr-357/sta
 | REL-7 | `SidebarInboxList.vue`, `InboxDeliveryDialog.vue`, `InboxJobs.vue` | Umbau | mit REL-4 | erledigt, gemergt `94a3b0b9e`, nachgeprüft |
 | REL-27, 28, 30 bis 33 | wie TUEREN-1, `RemoteDevices.vue`, `McpEndpoint.vue` | Rahmen | `pr-369/paket-rel-tueren` | erledigt, gemergt `4a0d83b60` vor TUEREN-1 |
 | REL-36, 39 bis 43 | siehe `rel-tueren-terminal.md` | Rahmen | `pr-369/paket-rel-terminal` | erledigt, gemergt `870328d8b` |
-| STUDIO-1 | `StudioHandoffStrip.vue`, `src/renderer/src/stores/studio-handoffs.ts` | Rahmen | nicht gemeldet | nachgeprüft auf `73872cdf8` (`pr-369/paket-studio-1`), darf gemergt werden |
-| REL-58, REL-62 | `tests/lint/rahmen-liste.ts`, siehe `release-rahmen-regeln.md` | Rahmen | `pr-357/befunde-messung` | nachgeprüft auf `6b9e96ab1`, darf gemergt werden |
-| REL-56, 65, 66, 71 | siehe `release-rahmen-*.md` | Rahmen | `pr-357/befunde-doku` | nachgeprüft auf `9edad43a5`, darf gemergt werden |
-| REL-69, 74 bis 76 | siehe `release-rahmen-*.md` | Rahmen | Folgetickets | als Tickets angelegt auf `9edad43a5`, geprüft, darf gemergt werden |
-| TICKET-8 bis 10 (P2) | siehe `ticket-urteile-rahmen-m1.md` | Rahmen | `pr-357/befunde-umweg` | nachgeprüft auf `fefe1b8d2`, darf gemergt werden |
-| TICKET-11 (P2) | `scripts/lib/app-frame.mjs`, `docs/architecture.md` | Rahmen | `pr-357/befunde-listenname-umzug` | nachgeprüft auf `e8a11709b`, darf gemergt werden |
+| STUDIO-1 | `StudioHandoffStrip.vue`, `src/renderer/src/stores/studio-handoffs.ts` | Rahmen | nicht gemeldet | nachgeprüft auf `73872cdf8` (`pr-369/paket-studio-1`), gemergt `72fea9733` |
+| REL-58, REL-62 | `tests/lint/rahmen-liste.ts`, siehe `release-rahmen-regeln.md` | Rahmen | `pr-357/befunde-messung` | nachgeprüft auf `6b9e96ab1`, gemergt `9ee022b79` |
+| REL-56, 65, 66, 71 | siehe `release-rahmen-*.md` | Rahmen | `pr-357/befunde-doku` | nachgeprüft auf `9edad43a5`, gemergt `9ee022b79` |
+| REL-69, 74 bis 76 | siehe `release-rahmen-*.md` | Rahmen | Folgetickets | als Tickets angelegt auf `9edad43a5`, geprüft, gemergt `9ee022b79` |
+| TICKET-8 bis 10 (P2) | siehe `ticket-urteile-rahmen-m1.md` | Rahmen | `pr-357/befunde-umweg` | nachgeprüft auf `fefe1b8d2`, gemergt `9ee022b79` |
+| TICKET-11 (P2) | `scripts/lib/app-frame.mjs`, `docs/architecture.md` | Rahmen | `pr-357/befunde-listenname-umzug` | nachgeprüft auf `e8a11709b`, gemergt `68afc9ecd` |
 | REL-80 bis 83 | siehe `release-rahmen-module.md`, „Nachprüfung“ | Rahmen | Folgetickets | offen, älter als das Paket, von mir nicht gegengeprüft |
 | REL-63, 77 (P1) | Abgleich mit #351 | Rahmen | nach dem abgeglichenen Umbau | wartet |
 | REL-13, 15, 25, 34, 35, 37, 47 | `docs/architecture.md`, `docs/howto/`, ADR 0054, `specs/baubericht.md`, Ticket sessions/94 | Umbau | nach dem Abgleich mit `main` | offen |
