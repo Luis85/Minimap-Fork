@@ -6,6 +6,7 @@
 import { maskText } from '../../src/shared/util/mask-secrets.ts'
 import { textDigest } from '../../src/shared/util/text-digest.ts'
 import { TEXT } from './beschriftung.ts'
+import { NOTHING } from './fragen-worte.ts'
 import type { Question, Run } from './schema.ts'
 import { grouped } from './vereinen.ts'
 
@@ -31,6 +32,19 @@ export function questionId({ id, text }: { id?: string | null | undefined; text?
   const plain = spelled.replace(/[^a-z0-9]+/gu, '-')
   const complete = /[a-z0-9]/u.test(plain) && !/[^a-z0-9\s-]/u.test(spelled.replace(/\?$/u, ''))
   return complete && plain.length <= LONGEST ? plain : hashed(plain, given)
+}
+
+/** Ob an der Frage etwas hängt. „nichts, Ticket 25 baut danach“ sagt in Worten, dass nicht. */
+export const holdsUp = ({ blocks }: Pick<Question, 'blocks'>): boolean => !!blocks?.trim() && !NOTHING.test(blocks)
+
+/** So lang darf eine Frage in der Kurzfassung sein. */
+export const SHORT = 80
+/** Die Kurzform; ohne sie der eigentliche Fragesatz, am Wort gekürzt. */
+export function shortOf({ short, text }: Pick<Question, 'short' | 'text'>): string {
+  if (short) return short
+  const sentence = /[^.!?]+\?(?=\s*$)/u.exec(text)?.[0].trim() ?? text
+  if (sentence.length <= SHORT) return sentence
+  return `${sentence.slice(0, SHORT).replace(/\s+\S*$/u, '')} …`
 }
 
 /** Gleich ist eine Frage auch dann, wenn einer von beiden Zugangsdaten darin ausgeblendet hat. */
