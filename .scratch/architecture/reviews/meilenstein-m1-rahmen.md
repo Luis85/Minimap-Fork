@@ -93,3 +93,5 @@ Geprüft: `bee4e796d27995f3b5687cf65bb4d0de10d498bd` (`pr-357/main-381`), Merge 
 - **Erwartungen:** Außer dem Namen des Schritts in `check-push.test.ts` (zwei Zeilen) ändert der Merge keine bestehende.
 - **Selbst gefahren auf diesem Commit:** alle 1429 Regeltests (vier neue aus #381), 1494 Tests unter `tests/unit/scripts` und zur Umgebung, Format, oxlint, `quality:change` gegen `4881e884f`; Importe des Rahmens weiter 357 von 357. Kein Skript schreibt noch nach `dist/code-doku` oder `dist/metriken`. `npm run clean` ohne `--apply` läuft.
 - **Nicht geprüft:** #381 selbst (Inhalt von `main`), `npm run clean -- --apply`, macOS und Windows. `check:push -- --voll` meldet der Merge-Koordinator als grün.
+
+**Freigegeben als Schnitt:** `bee4e796d27995f3b5687cf65bb4d0de10d498bd`. Lauf 51856718776 endete auf genau diesem Commit mit „Entwurf grün“ (Linux: Typen, betroffene Unit-Tests, Build und PTY, betroffene E2E). Er ersetzt `4881e884f`.

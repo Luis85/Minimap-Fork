@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T22:24:00Z",
+  "updated": "2026-12-25T22:37:00Z",
   "state": "arbeitet",
   "doing": "prüft vier Lieferungen für Meilenstein 1 des Umbaus",
   "session": "https://claude.ai/code/session_012v81oVgrL42mh2GoBjcod2",
@@ -923,6 +923,6 @@
     "M2 des Umbaus führt seit 25.12., 18:15 UTC die zweite Review-Sitzung (review-m2.json auf pr-369/reviews-m2, übernommen in 31a3a2639). Bei mir: M1, App-Rahmen, Factory-Skill, Leitstand, Gesamt-Review.",
     "agenten-zugriff/33 ist mit Urteil an M2 übergeben (b3de201a5 auf pr-369/reviews-m2).",
     "M1 des Umbaus ist frei: 4576046ce, Lauf 51837270091. Offen aus main (E279, Behebung bei M2): KIT-27, AKTE-1, AKTE-2 (P0), KIT-15, KIT-23, KIT-24, AZURE-1, QUIZ-1 (P1).",
-    "App-Rahmen: Schnitt mit main #381 mergebar (bee4e796d), CI-Lauf 51856718776 läuft; danach rahmen-1 auf den Commit aus merge.json heben. Ticket 21 frei (d13fb11b0). Ticket 26 hält (RAHMEN26-1 bis 3, Belege). REL-126 bis 133 mergebar (8aab11b89), erst nach dem Übertrag."
+    "App-Rahmen: Schnitt mit main #381 frei (bee4e796d, Lauf 51856718776 grün); nach dem Übertrag rahmen-1 auf den Commit aus merge.json heben. Ticket 21 frei (d13fb11b0). Ticket 26 hält (RAHMEN26-1 bis 3, Belege). REL-126 bis 133 mergebar (8aab11b89), erst nach dem Übertrag."
   ]
 }
