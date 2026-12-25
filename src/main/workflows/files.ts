@@ -1,5 +1,5 @@
 import { childEntry, ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../../shared/brands'
-import { isFolderName } from '../../shared/workflow/write-plan'
+import { isFolderName } from '../../shared/workflow/board-folders'
 import type { EnvironmentFiles, Refused, TextVersion, UpdateResult } from '../ports/environment-files'
 
 const minimap = childEntry(ROOT_ENTRY, '.minimap')

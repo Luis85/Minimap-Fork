@@ -4,7 +4,7 @@ import type { WorkflowListing, LibraryProblem } from '../../../shared/contract/w
 import { calls, requirements, portable } from '../../../shared/workflows/portable'
 import type { Messages } from '../../../shared/i18n'
 import type { WorkflowDefinition, WorkflowNode } from '../../../shared/workflows/model'
-import { isFolderName } from '../../../shared/workflow/write-plan'
+import { isFolderName } from '../../../shared/workflow/board-folders'
 import { fileProblemMessage } from '../errors/readable-error'
 
 export type Entry = WorkflowListing['items'][number]
