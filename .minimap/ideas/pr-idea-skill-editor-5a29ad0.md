@@ -25,6 +25,7 @@ Alle drei Mängel kommen vor und sollen sich verbessern lassen:
 - **D1 Testen in zwei Stufen (25.12.2026):** Zuerst wertet Minimap echte Sessions aus: wo der Skill lief, wo er hakte, was er gekostet hat. Später wird aus einem solchen Fall eine feste Testaufgabe, mit der sich alte und neue Fassung vergleichen lassen. Nicht in der ersten Version: Testaufgaben.
 - **D2 Projekt-Skills bearbeiten, persönliche nur anzeigen (25.12.2026):** Die Übersicht zeigt beide, auch doppelte Namen. Minimap schreibt nur unter `.claude/skills/` und `.agents/skills/` im Projekt, nie im Benutzerordner. Dafür braucht es eine neue ADR, weil ADR 0035 nur selbst erzeugte Skill-Ordner erlaubt.
 - **D3 Verweise sind geprüfter Text, Werkzeuge lassen sich zusätzlich freigeben (25.12.2026):** Datei, Werkzeug und Workflow werden als normaler Text eingefügt, sind anklickbar und werden auf ihr Ziel geprüft. Ein Werkzeug kann zusätzlich in `allowed-tools` stehen. Zu beachten: Claude Code wendet `allowed-tools` eines Projekt-Skills auch in nicht vertrauten Ordnern an ([Recherche](../../.scratch/workflows/research/workflows-als-skills/agent-skills.md)). Verworfen: eigene Verweise, die nur mit Minimap funktionieren.
+- **D4 Freigaben sind ein eigener Schritt (25.12.2026):** Eigener Bereich „Läuft ohne Rückfrage“, eng vorbelegt, breite Freigaben nur mit zusätzlicher Bestätigung, Unterschied vor dem Speichern. Die Übersicht zeigt je Skill, ob er Freigaben hat. Verworfen: breite Freigaben ganz sperren; ein Haken direkt am Verweis.
 
 ## Was es schon gibt
 

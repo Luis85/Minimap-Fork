@@ -77,11 +77,10 @@ github:
 
 ## Offen
 
-1. Wie gibt man ein Werkzeug im Editor frei, und wie weit darf eine Freigabe reichen?
-2. Was heißt „verwalten“ in der ersten Version?
-3. Unter welchen Regeln ändert Minimap Projekt-Skills, die es nicht selbst erzeugt hat? ADR 0035 erlaubt das bisher nicht, D2 braucht dafür eine neue ADR.
-4. Wie grenzt sich der Editor von den Workflow-Skills ab, die aus einer veröffentlichten Fassung entstehen?
-5. Welche der drei Mängel lassen sich aus Session-Daten erkennen, und bei welchen Anbietern? (Recherche)
+1. Was heißt „verwalten“ in der ersten Version?
+2. Unter welchen Regeln ändert Minimap Projekt-Skills, die es nicht selbst erzeugt hat? ADR 0035 erlaubt das bisher nicht, D2 braucht dafür eine neue ADR.
+3. Wie grenzt sich der Editor von den Workflow-Skills ab, die aus einer veröffentlichten Fassung entstehen?
+4. Welche der drei Mängel lassen sich aus Session-Daten erkennen, und bei welchen Anbietern? (Recherche)
 
 ## Änderungen
 
@@ -92,6 +91,7 @@ github:
 - **D1 Testen in zwei Stufen:** Echte Sessions zeigen, was hakt. Später wird aus einem solchen Fall eine feste Testaufgabe. Grund: Skills werden aus der laufenden Arbeit heraus verbessert. Folge: Die erste Version enthält nur die Auswertung echter Sessions, keine Testaufgaben.
 - **D2 Projekt-Skills bearbeiten, persönliche nur anzeigen:** Die Übersicht zeigt beide. Bearbeiten lassen sich nur Skills unter `.claude/skills/` und `.agents/skills/` im Projekt. Grund: Man sieht alles, was der Agent kennt, und jede Änderung bleibt über Git nachvollziehbar. Folge: Minimap schreibt nichts in den Benutzerordner.
 - **D3 Verweise sind geprüfter Text, Werkzeuge lassen sich zusätzlich freigeben:** Der Editor fügt Datei, Werkzeug oder Workflow als normalen Text ein, macht ihn anklickbar und meldet fehlende Ziele. Ein Werkzeug kann er außerdem in `allowed-tools` eintragen. Grund: Der Skill läuft in jedem Agenten, und Rückfragen lassen sich sparen. Folge: Eine Freigabe gilt für alle, die das Projekt nutzen, und wirkt je nach Agent verschieden. Die neue ADR muss sie regeln, weil ADR 0035 `allowed-tools` in erzeugten Skills ausschließt.
+- **D4 Freigaben sind ein eigener Schritt:** Ein Verweis im Text gibt nie etwas frei. Freigaben stehen im Bereich „Läuft ohne Rückfrage“, eng vorbelegt (`Bash(npm test:*)` statt `Bash`). Breite Freigaben brauchen eine zusätzliche Bestätigung, und vor dem Speichern sieht man den Unterschied. Grund: Volle Kontrolle, ohne aus Versehen zu viel freizugeben. Folge: Die Übersicht zeigt je Skill, ob er etwas ohne Rückfrage ausführen darf.
 
 </details>
 
