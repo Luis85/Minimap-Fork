@@ -73,118 +73,72 @@
       "id": "abfragen",
       "title": "Projekt ohne Minimap abfragen",
       "benefit": "Ein Klon beantwortet Fragen zu Board und Tickets nur mit Node.",
-      "commit": "c831562c4",
       "tickets": [
         "geteilte-domaene/15",
         "geteilte-domaene/10"
-      ],
-      "review": {
-        "verdict": "frei",
-        "commit": "8817b14c4"
-      }
+      ]
     },
     {
       "id": "tueren",
       "title": "Sichere Türen",
       "benefit": "Fremde Seiten und Geräte kommen nicht an Minimaps Schnittstellen.",
-      "commit": "0ad887390",
       "tickets": [
         "mcp-server/18",
         "agenten-zugriff/58",
         "kosten/23"
-      ],
-      "review": {
-        "verdict": "frei",
-        "commit": "0f41309c5"
-      }
+      ]
     },
     {
       "id": "kern",
       "title": "Kern abgesichert",
       "benefit": "Der Kern läuft nachweislich ohne Electron.",
-      "commit": "b64833644",
       "tickets": [
         "agenten-zugriff/37"
-      ],
-      "review": {
-        "verdict": "frei",
-        "commit": "f8775a86c"
-      }
+      ]
     },
     {
       "id": "terminal",
       "title": "Auftrag in jedes Terminal",
       "benefit": "Minimap tippt nur, wo es die Eingabe sicher erkennt.",
-      "commit": "f8775a86c",
       "tickets": [
         "sessions/94",
         "erweiterungen/63"
-      ],
-      "review": {
-        "verdict": "frei",
-        "commit": "72fea9733"
-      }
+      ]
     },
     {
       "id": "agent",
       "title": "Mitgelieferter Agent antwortet im Composer",
       "benefit": "Nachrichten an den Agenten bekommen eine Antwort.",
-      "commit": "94a3b0b9e",
       "tickets": [
         "agents-actors-and-personas/71",
         "agenten-zugriff/22"
-      ],
-      "review": {
-        "verdict": "hält",
-        "commit": "3e109580a"
-      }
+      ]
     },
     {
       "id": "kit",
       "title": "Projekt-Kit vollständig",
       "benefit": "Auch Pull Requests, Agenten, Umgebung, Workflows und Spur ohne App lesen.",
-      "commit": "de3d09fc5",
       "tickets": [
         "geteilte-domaene/12",
         "geteilte-domaene/13",
         "geteilte-domaene/14",
         "geteilte-domaene/16",
         "geteilte-domaene/17"
-      ],
-      "review": {
-        "verdict": "hält",
-        "commit": "de3d09fc5"
-      }
+      ]
     },
     {
       "id": "ecs",
       "title": "ECS über den Katalog",
       "benefit": "Studio-Befehle laufen durch dieselbe Tür wie alles andere.",
-      "commit": "228ab20cb",
       "tickets": [
         "studio-ecs/33",
         "studio-ecs/35"
-      ],
-      "review": {
-        "verdict": "frei",
-        "commit": "35d27a999"
-      }
+      ]
     },
     {
       "id": "rahmen-1",
       "title": "App-Rahmen: Regeln, kleinere Module, Dialoge",
-      "benefit": "Der Rahmen darf nicht mehr dicker werden; in der CI grün.",
-      "commit": "f7e1724df",
-      "review": {
-        "verdict": "frei",
-        "commit": "68afc9ecd"
-      },
-      "release": {
-        "commit": "68afc9ecd",
-        "product": "frei",
-        "ux": "frei",
-        "architecture": "frei"
-      }
+      "benefit": "Der Rahmen darf nicht mehr dicker werden; in der CI grün."
     },
     {
       "id": "main",
@@ -243,10 +197,6 @@
     {
       "id": "agenten-zugriff-36",
       "title": "Der Kern läuft unter Linux ohne Anzeige, belegt am Paket"
-    },
-    {
-      "id": "einordnung-284",
-      "title": "Releases im Plan (aufgegangen in Azure DevOps, Releases und Datenordner)"
     },
     {
       "id": "main-336",
@@ -327,6 +277,18 @@
     {
       "id": "entscheidungen-295",
       "title": "Regeln für beschädigte Akten"
+    },
+    {
+      "id": "rahmen-dokumente",
+      "title": "App-Rahmen: Nachträge in den Dokumenten"
+    },
+    {
+      "id": "befunde-akten-gleichzeitig",
+      "title": "Gleichzeitige Änderungen an Akten gehen nicht verloren"
+    },
+    {
+      "id": "befunde-e2e-sandbox",
+      "title": "Rote Tests der App am zweiten Meilenstein"
     }
   ],
   "findings": [
@@ -996,11 +958,11 @@
     }
   ],
   "summary": {
-    "updated": "2026-12-25T22:17:16Z",
-    "headline": "Der App-Rahmen wird noch einmal mit dem Hauptprojekt abgeglichen, dann kann er übertragen werden.",
+    "updated": "2026-12-25T22:53:55Z",
+    "headline": "Der App-Rahmen ist mit dem Hauptprojekt abgeglichen und wird gerade ein zweites Mal freigegeben.",
     "where": [
       "Der Umbau ist mit seinem ersten Stand im Hauptprojekt.",
-      "Der freigegebene Stand des App-Rahmens konnte nicht übertragen werden, weil das Hauptprojekt inzwischen weitergelaufen ist. Neu hinzu kommen nur Werkzeuge und Dokumente.",
+      "Beim App-Rahmen sind CI und Review auch nach dem Abgleich grün. Es fehlen noch die drei Freigaben für den kleinen Unterschied.",
       "Am zweiten Meilenstein bauen beide Pull Requests weiter."
     ],
     "stuck": [
@@ -1043,7 +1005,7 @@
         {
           "title": "2 · Minimap läuft ohne Fenster, Board über die Kommandozeile",
           "total": 37,
-          "built": 8,
+          "built": 11,
           "proven": 0,
           "delivered": 0,
           "tickets": [
@@ -1327,7 +1289,7 @@
             "id": "agenten-zugriff",
             "title": "Zugang für Agenten",
             "total": 33,
-            "built": 11
+            "built": 13
           },
           {
             "id": "sessions",
@@ -1345,7 +1307,7 @@
             "id": "workflow-board",
             "title": "Board",
             "total": 24,
-            "built": 0
+            "built": 1
           },
           {
             "id": "git",
@@ -1567,12 +1529,12 @@
     }
   ],
   "recent": [
+    "Der App-Rahmen ist mit dem neuesten Hauptprojekt abgeglichen, CI und Review sind grün.",
     "Der überarbeitete Skill factory gilt jetzt für alle Sitzungen.",
     "Der erste Stand des App-Rahmens ist freigegeben: Produkt, Bedienung und Architektur sagen ja.",
     "Der erste Stand des App-Rahmens ist eingefroren, CI und Review sind grün.",
     "Der überarbeitete Skill factory ist vom Review freigegeben.",
-    "Der erste Stand des Umbaus ist ins Hauptprojekt übertragen.",
-    "Der erste Stand des Umbaus ist freigegeben: Produkt, Bedienung und Architektur sagen ja."
+    "Der erste Stand des Umbaus ist ins Hauptprojekt übertragen."
   ],
   "builtAt": {
     "agenten-zugriff/22": "2026-12-25T11:05:38Z",
@@ -1580,6 +1542,8 @@
     "agenten-zugriff/32": "2026-12-25T15:03:36Z",
     "agenten-zugriff/33": "2026-12-25T20:17:44Z",
     "agenten-zugriff/34": "2026-12-25T15:07:31Z",
+    "agenten-zugriff/35": "2026-12-25T21:12:06Z",
+    "agenten-zugriff/36": "2026-12-25T21:55:55Z",
     "agenten-zugriff/37": "2026-12-25T11:09:56Z",
     "agenten-zugriff/38": "2026-12-25T15:07:32Z",
     "agenten-zugriff/39": "2026-12-25T15:36:30Z",
@@ -1610,7 +1574,8 @@
     "oberflaechen-architektur/75": "2026-12-25T10:32:46Z",
     "sessions/94": "2026-12-25T11:05:10Z",
     "studio-ecs/33": "2026-12-25T11:24:59Z",
-    "studio-ecs/35": "2026-12-25T11:24:59Z"
+    "studio-ecs/35": "2026-12-25T11:24:59Z",
+    "workflow-board/67": "2026-12-25T21:36:33Z"
   },
   "quota": {
     "version": 1,
@@ -1639,13 +1604,6 @@
       {
         "account": "Claude",
         "minutes": 10080,
-        "at": "2026-12-25T18:01:21Z",
-        "used": 0,
-        "resets": "2027-01-01T18:00:00Z"
-      },
-      {
-        "account": "Claude",
-        "minutes": 10080,
         "at": "2026-12-25T18:50:18Z",
         "used": 3,
         "resets": "2027-01-01T18:00:00Z"
@@ -1655,6 +1613,13 @@
         "minutes": 10080,
         "at": "2026-12-25T20:49:31Z",
         "used": 10,
+        "resets": "2027-01-01T18:00:00Z"
+      },
+      {
+        "account": "Claude",
+        "minutes": 10080,
+        "at": "2026-12-25T22:43:01Z",
+        "used": 16,
         "resets": "2027-01-01T18:00:00Z"
       }
     ],
