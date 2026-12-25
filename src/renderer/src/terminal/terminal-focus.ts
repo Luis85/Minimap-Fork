@@ -69,7 +69,8 @@ export function focusStep(state: FocusState): 'blur' | 'focus' | 'none' {
 /**
  * Ob ⋯ des Feldes nach einem Dialog die Tastatur abgibt (oberflaechen-architektur/74): Der Dialog gibt den Fokus an
  * ⋯ zurück (`ModalDialog.vue`), und als Teil des Feldes hielte es ihn (`paneHolds`). Liefert den Knopf, wenn das
- * Terminal die Tastatur nehmen darf; wer den Dialog woanders öffnete, behält den Fokus.
+ * Terminal die Tastatur nehmen darf und ⋯ selbst den Fokus hat. Was bei jedem anderen Auslöser geschieht, sagt
+ * `focusStep`: Andere Teile des Feldes behalten den Fokus, einem Knopf außerhalb nimmt ihn das Terminal.
  */
 export function menuToRelease(
   { fullscreen, hasKeys, covered }: Pick<FocusState, 'fullscreen' | 'hasKeys' | 'covered'>,
