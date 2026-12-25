@@ -124,8 +124,9 @@ export interface PluginPage<M = CatalogPart> {
 
 /**
  * Ein Ribbon-Bereich (erweiterungen/18): ein Knopf im Ribbon mit Liste in der Seitenleiste, Befehl unter „Gehe zu“
- * (`go-<bereich>`, bei Nutzer-Erweiterungen `<id>.go-<bereich>`, `goCommandOf`, erweiterungen/29) und gemerkt wie die Bereiche des Kerns (`sidebarTabs`, `ribbonOrder`). Liste und Zähler bringt
- * der Renderer-Teil (`sidebarLists`, `ribbonCount`). Der Name liest nur den eigenen Katalog.
+ * (`go-<bereich>`, bei Nutzer-Erweiterungen `<id>.go-<bereich>`, `goCommandOf`, erweiterungen/29) und gemerkt wie die
+ * Bereiche des Kerns (`sidebarTabs`, `ribbonOrder`). Liste und Zähler bringt der Renderer-Teil (`sidebarLists`,
+ * `ribbonCount`). Der Name liest nur den eigenen Katalog.
  */
 type PluginRibbonArea<M, Page extends string> = {
   /** Sein Name im Ribbon, in der Kopfzeile der Seitenleiste und unter „Gehe zu“. */
@@ -157,7 +158,9 @@ type PluginRibbonArea<M, Page extends string> = {
   search?: { title(m: M): string }
 } & (
   | {
-      /** Hat eine Übersichtsseite: `page`, eine Seite der Erweiterung; zeigt der Hauptbereich sie, folgt der Bereich. */
+      /**
+       * Hat eine Übersichtsseite: `page`, eine Seite der Erweiterung; zeigt der Hauptbereich sie, folgt der Bereich.
+       */
       overview: true
       page: Page
     }
@@ -187,11 +190,17 @@ export interface PluginView<M = CatalogPart> {
   readonly stored: boolean
   /**
    * Ihr heutiger Name in Anordnung und Speicher, etwa `session`; ohne Angabe die Typ-ID. Teilen sich Ansichten einen
-   * Namen, sagt jede mit `takes` in ihrem Renderer-Teil, welche Angaben sie zeigt.
+   * Namen, sagt jede ohne `files` mit `takes` in ihrem Renderer-Teil, welche Angaben sie zeigt.
    */
   readonly name?: string
   /** Das Schema ihrer Angaben; ohne nimmt sie keine. */
   readonly params?: v.GenericSchema
+  /**
+   * Die Endungen der Dateien, die sie zeigt, klein und mit Punkt (`.canvas`), wie `paneKinds`. Sie trägt dann den
+   * gemerkten Namen der allgemeinen Ansicht für Dateien (`name: 'file'`) und gilt vor ihr, ohne `takes`; die Datei
+   * nennt die Angabe `path`. Läuft ihre Erweiterung nicht, zeigt die allgemeine Ansicht die Datei.
+   */
+  readonly files?: readonly `.${string}`[]
   /**
    * Gleich geladen statt erst beim Zeigen. Nur Kern-Erweiterungen (`pluginProblem`), und nur, was in der Liste von
    * `tests/unit/shared/plugins/views.test.ts` steht (Entscheidungen 71 und 101).
@@ -386,8 +395,8 @@ type Defined<
   ([keyof C] extends [never] ? unknown : { readonly contract: C })
 
 /**
- * Ohne `uiCommands` (oder `ribbonAreas`, `views`) bleibt der Parameter bei seiner Schranke (ein Index über `string`); dann
- * keine. Eine Vorgabe statt dieser Prüfung nähme den Titeln den Typ ihres Parameters (TS7006).
+ * Ohne `uiCommands` (oder `ribbonAreas`, `views`) bleibt der Parameter bei seiner Schranke (ein Index über `string`);
+ * dann keine. Eine Vorgabe statt dieser Prüfung nähme den Titeln den Typ ihres Parameters (TS7006).
  */
 type Given<UI> = string extends keyof UI ? Record<never, never> : UI
 
@@ -420,9 +429,10 @@ export const CLI_NAME = /^[a-z][a-z0-9-]*$/
 
 /**
  * Was der Typ nicht sagen kann, beim Eintrag in das Register: IDs für die CLI (Q24), die Kanäle einer
- * Nutzer-Erweiterung unter `ext.<id>.` (Q20) und dass keine Nutzer-Erweiterung eine Ansicht gleich laden lässt (`eager`). Eine Kennung statt eines Satzes, wie bei `plugin-duplicate`; ohne
- * Befund `undefined`. Für eine Nutzer-Erweiterung ist das ein Ergebnis (`registerPlugins`, erweiterungen/25), für
- * den Kern ein Programmierfehler (`checkedPlugins` wirft).
+ * Nutzer-Erweiterung unter `ext.<id>.` (Q20) und dass keine Nutzer-Erweiterung eine Ansicht gleich laden lässt
+ * (`eager`). Eine Kennung statt eines Satzes, wie bei `plugin-duplicate`; ohne Befund `undefined`. Für eine
+ * Nutzer-Erweiterung ist das ein Ergebnis (`registerPlugins`, erweiterungen/25), für den Kern ein Programmierfehler
+ * (`checkedPlugins` wirft).
  */
 export function pluginProblem(plugin: Plugin): string | undefined {
   if (!CLI_NAME.test(plugin.id)) return `plugin-id:${plugin.id}`

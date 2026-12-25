@@ -31,7 +31,15 @@ const core = definePlugin({
         limit: v.optional(v.number(), 5)
       })
     },
-    liste: { regions: ['left'], title: () => 'List', stored: false }
+    liste: { regions: ['left'], title: () => 'List', stored: false },
+    datei: {
+      regions: ['pane'],
+      title: () => 'File',
+      stored: true,
+      name: 'file',
+      params: v.object({ path: v.pipe(v.string(), v.maxLength(1000)) }),
+      files: ['.count', '.stand.json']
+    }
   }
 })
 

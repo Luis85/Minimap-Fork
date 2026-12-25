@@ -5,6 +5,7 @@
 import { createPinia, setActivePinia } from 'pinia'
 import * as v from 'valibot'
 import { beforeEach, describe, expect, it } from 'vitest'
+import { computed } from 'vue'
 import { usePluginStates } from '@src/renderer/src/composables/use-plugin-states'
 import { registerViews } from '@src/renderer/src/frame/view-register'
 import { defineRendererPlugin, slotsByPlugin } from '@src/renderer/src/plugins/define'
@@ -109,6 +110,97 @@ describe('registerViews', () => {
   })
 })
 
+const file = { regions: ['pane'], title: () => 'File', stored: true, name: 'file' } as const
+const path = v.object({ path: v.string() })
+
+/** Die allgemeine Ansicht für Dateien, ohne `files` und ohne `takes`. */
+const preview = defineRendererPlugin(
+  definePlugin({ ...base, id: 'vorschau', views: { file: { ...file, params: path } } }),
+  {
+    pages: {},
+    views: { file: { load } }
+  }
+)
+
+/** Eine Erweiterung mit einer Ansicht für Dateien dieser Endungen. */
+const forFiles = (id: string, ...files: `.${string}`[]) =>
+  defineRendererPlugin(definePlugin({ ...base, id, views: { own: { ...file, params: path, files } } }), {
+    pages: {},
+    views: { own: { load } }
+  })
+
+describe('Ansichten mit files', () => {
+  it('neben der allgemeinen für file gilt die mit files, gleich in welcher Folge, ohne takes', () => {
+    const drawing = forFiles('zeichnung', '.canvas')
+    for (const { failed, typeOf } of [register(preview, drawing), register(drawing, preview)]) {
+      expect(failed).toEqual(new Map())
+      expect(typeOf('file', { path: 'notizen/plan.canvas' })).toEqual({ type: 'zeichnung.own' })
+      expect(typeOf('file', { path: 'notizen/plan.md' })).toEqual({ type: 'vorschau.file' })
+      expect(typeOf('file', { path: 'plan.canvas.md' })).toEqual({ type: 'vorschau.file' })
+    }
+  })
+
+  it('die Endung gilt ohne Groß- und Kleinschreibung und darf mehrteilig sein, wie bei paneKinds', () => {
+    const { typeOf } = register(preview, forFiles('story', '.diagrams.json'))
+    expect(typeOf('file', { path: 'docs/Fluss.Diagrams.JSON' })).toEqual({ type: 'story.own' })
+    expect(typeOf('file', { path: 'docs/fluss.json' })).toEqual({ type: 'vorschau.file' })
+  })
+
+  it('belegen zwei dieselbe Endung, scheitert keine, und die frühere gilt, auch vor einer genaueren', () => {
+    const [first, second] = [forFiles('erste', '.count'), forFiles('zweite', '.count', '.stand.count')]
+    const { failed, typeOf } = register(first, second)
+    expect(failed).toEqual(new Map())
+    expect(typeOf('file', { path: 'a.stand.count' })).toEqual({ type: 'erste.own' })
+    expect(register(second, first).typeOf('file', { path: 'a.count' })).toEqual({ type: 'zweite.own' })
+  })
+
+  it('nennt eine mit files doch takes, gilt es: Sagt es nein, zeigt die allgemeine die Datei', () => {
+    const { plugin } = forFiles('zeichnung', '.canvas')
+    const picky = defineRendererPlugin(plugin, {
+      pages: {},
+      views: { own: { load, takes: ({ path: at }) => at.startsWith('plan') } }
+    })
+    const { typeOf } = register(picky, preview)
+    expect(typeOf('file', { path: 'plan.canvas' })).toEqual({ type: 'zeichnung.own' })
+    expect(typeOf('file', { path: 'alt.canvas' })).toEqual({ type: 'vorschau.file' })
+  })
+
+  it('läuft ihre Erweiterung nicht, gilt die nächste laufende, sonst die allgemeine', () => {
+    const parts = slotsByPlugin([forFiles('erste', '.count'), forFiles('zweite', '.count'), preview])
+    const typeOf = (...off: string[]) =>
+      registerViews(parts, (id) => !off.includes(id)).typeOf('file', { path: 'a.count' })
+    expect(typeOf('erste')).toEqual({ type: 'zweite.own' })
+    expect(typeOf('erste', 'zweite')).toEqual({ type: 'vorschau.file' })
+    // Ohne `files` behält eine abgeschaltete Erweiterung ihren Typ.
+    expect(typeOf('erste', 'zweite', 'vorschau')).toEqual({ type: 'vorschau.file' })
+  })
+
+  it('unter Ansichten ohne files gilt weiter takes: Fehlt es einer, scheitert die spätere', () => {
+    const drawing = forFiles('zeichnung', '.canvas')
+    const plugin = definePlugin({ ...base, id: 'andere', views: { file: { ...file, params: path } } })
+    const without = defineRendererPlugin(plugin, { pages: {}, views: { file: { load } } })
+    expect(register(drawing, preview, without).failed).toEqual(new Map([['andere', 'name-conflict']]))
+    const markdown = (yes: boolean) => ({
+      load,
+      takes: ({ path: at }: { path: string }) => at.endsWith('.md') === yes
+    })
+    const text = defineRendererPlugin(preview.plugin, { pages: {}, views: { file: markdown(false) } })
+    const reader = defineRendererPlugin(plugin, { pages: {}, views: { file: markdown(true) } })
+    const { failed, typeOf } = register(text, reader, drawing)
+    expect(failed).toEqual(new Map())
+    expect(typeOf('file', { path: 'a.md' })).toEqual({ type: 'andere.file' })
+    expect(typeOf('file', { path: 'a.txt' })).toEqual({ type: 'vorschau.file' })
+    expect(typeOf('file', { path: 'a.canvas' })).toEqual({ type: 'zeichnung.own' })
+  })
+
+  it('ohne path in den Angaben und ohne allgemeine Ansicht nimmt keine die Angaben', () => {
+    const { typeOf } = register(forFiles('zeichnung', '.canvas'))
+    expect(typeOf('file', { path: 'a.md' })).toEqual({ reason: 'invalid-params' })
+    expect(typeOf('file', { name: 'a.canvas' })).toEqual({ reason: 'invalid-params' })
+    expect(typeOf('file', undefined)).toEqual({ reason: 'invalid-params' })
+  })
+})
+
 describe('defineRendererPlugin mit views', () => {
   it('fehlt der Lader einer erklärten Ansicht, übersetzt die Datei nicht', () => {
     // @ts-expect-error `views` ist Pflicht, sobald die Daten Ansichten nennen.
@@ -154,6 +246,17 @@ describe('das Register im Fenster', () => {
     expect(running.value.has('canvas')).toBe(true)
     expect(running.value.has('inbox')).toBe(false)
     expect(states.value.get('inbox')).toEqual({ state: 'off' })
+  })
+
+  it('eine Ansicht mit files folgt dem Schalter: aus zeigt die allgemeine die Datei, wieder an wieder sie', () => {
+    usePluginSlotsStore().parts = slotsByPlugin([preview, forFiles('canvas', '.canvas')])
+    const plugins = usePluginRegisterStore()
+    const type = computed(() => plugins.views.typeOf('file', { path: 'plan.canvas' }))
+    expect(type.value).toEqual({ type: 'canvas.own' })
+    usePluginStates().setEnabled('canvas', false)
+    expect(type.value).toEqual({ type: 'vorschau.file' })
+    usePluginStates().setEnabled('canvas', true)
+    expect(type.value).toEqual({ type: 'canvas.own' })
   })
 
   it('teilen zwei Erweiterungen ihre ID, läuft die erste weiter und steht nicht als fehlgeschlagen', () => {

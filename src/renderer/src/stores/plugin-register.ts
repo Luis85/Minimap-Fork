@@ -2,8 +2,8 @@
  * Das Register der Erweiterungen im Fenster (erweiterungen/25, Q1, Q11): Kern- und Nutzer-Erweiterungen in einer
  * Liste (`registerPlugins`), mit einem Schalter für beide. Der Zustand jeder Erweiterung (läuft, aus, braucht X)
  * kommt aus derselben Folge `switchedOrder` über `pluginSwitches` mit der Vorgabe aus den Daten (`switchedOff`); was
- * im Hauptprozess beim Start fehlschlug (Store `plugin-failures`), zählt wie aus. Eine Nutzer-Erweiterung mit einem Namen, der schon im Register steht, steht in
- * `failed` (`name-conflict`), die übrigen laufen.
+ * im Hauptprozess beim Start fehlschlug (Store `plugin-failures`), zählt wie aus. Eine Nutzer-Erweiterung mit einem
+ * Namen, der schon im Register steht, steht in `failed` (`name-conflict`), die übrigen laufen.
  *
  * Die Nutzer-Erweiterungen meldet der Store `user-extensions` als Quelle an (`connectUsers`): nur die bereiten, als
  * `Plugin` aus dem Manifest (`manifestToPlugin`). Dieser Store importiert ihn nicht, sonst gäbe es einen Kreis (der
@@ -29,8 +29,10 @@ export const usePluginRegisterStore = defineStore('plugin-register', () => {
   const users = shallowRef<() => readonly Plugin[]>(() => [])
   const register = computed(() => registerPlugins(corePlugins, users.value()))
   const viewParts = shallowRef<() => readonly PluginPart[]>(() => [])
-  const views = computed(() => registerViews(viewParts.value()))
-  /** Ohne die `id`, unter der schon eine eingetragene läuft: Wie bei `registerPlugins` reißt die zweite sie nicht mit. */
+  /** Was läuft, liest erst `typeOf` (Ansichten mit `files`): `order` hängt selbst an diesem Register. */
+  const runs = (id: string): boolean => order.value.start.includes(id)
+  const views = computed(() => registerViews(viewParts.value(), runs))
+  /** Ohne die `id`, unter der schon eine eingetragene läuft: Die zweite reißt sie nicht mit, wie bei `registerPlugins`. */
   const viewFailures = computed(() => new Map([...views.value.failed].filter(([id]) => !views.value.entered.has(id))))
   const order = computed(() => {
     const off = switchedOff(register.value.plugins, settings.values.pluginSwitches)

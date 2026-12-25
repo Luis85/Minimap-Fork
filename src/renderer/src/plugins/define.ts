@@ -50,9 +50,9 @@ interface RendererPlugin<P extends Plugin = Plugin> {
    */
   readonly pageAside?: { readonly [K in keyof P['pages']]?: PageLoader }
   /**
-   * Je Ansicht aus den Daten (`views`, oberflaechen-architektur/21, `unstable`) ihr Lader und, teilt sie ihren gemerkten
-   * Namen, `takes`. Das Register (`frame/view-register.ts`) hält sie; gezeigt werden sie erst mit
-   * oberflaechen-architektur/22.
+   * Je Ansicht aus den Daten (`views`, oberflaechen-architektur/21, `unstable`) ihr Lader und, teilt sie ihren
+   * gemerkten Namen und nennt keine `files`, `takes`. Das Register (`frame/view-register.ts`) hält sie; gezeigt werden
+   * sie erst mit oberflaechen-architektur/22.
    */
   readonly views?: ViewsOf<P>
   /**
@@ -186,7 +186,10 @@ type OfferedPart<P extends Plugin> = [RendererOffered<P>] extends [never]
   ? { readonly capabilities?: never }
   : { readonly capabilities: { readonly [N in RendererOffered<P>]: ImplOf<N, 'renderer'> } }
 
-/** Nennen die Daten Ansichten, ist ihr Teil Pflicht; sonst gibt es keinen. Kennt der Typ die Namen nicht, bleibt er frei. */
+/**
+ * Nennen die Daten Ansichten, ist ihr Teil Pflicht; sonst gibt es keinen. Kennt der Typ die Namen nicht, bleibt er
+ * frei.
+ */
 type ViewedPart<P extends Plugin> = [keyof NonNullable<P['views']>] extends [never]
   ? { readonly views?: never }
   : string extends keyof NonNullable<P['views']>
@@ -290,8 +293,8 @@ const viewsOfOne = ({ plugin, views }: SlotPart): readonly RegisteredView[] =>
   })
 
 /**
- * Je Teil seine Erweiterung (`id`), seine Beiträge, seine Fähigkeiten und seine Ansichten: Der Store `plugin-slots` legt die Beiträge
- * der laufenden zusammen, der Store `capabilities` wählt die Anbieter.
+ * Je Teil seine Erweiterung (`id`), seine Beiträge, seine Fähigkeiten und seine Ansichten: Der Store `plugin-slots`
+ * legt die Beiträge der laufenden zusammen, der Store `capabilities` wählt die Anbieter.
  */
 export const slotsByPlugin = (list: readonly SlotPart[]) =>
   list.map((one) => ({

@@ -313,15 +313,24 @@ interface PaneKindRef {
 }
 
 /**
+ * Ob eine Datei (Name oder Pfad) auf eine der Endungen endet, ohne Groß- und Kleinschreibung; eine Endung darf
+ * mehrteilig sein (`.diagrams.json`). Dieselbe Rechnung für `paneKinds` und für `files` einer Ansicht
+ * (oberflaechen-architektur/21).
+ */
+export function hasEnding(name: string, endings: readonly string[]): boolean {
+  const lower = name.toLowerCase()
+  return endings.some((ending) => lower.endsWith(ending))
+}
+
+/**
  * Welche Erweiterung der Liste eine Datei in ihrer eigenen Ansicht zeigt (`paneKinds`, an der Endung, ohne
  * Groß- und Kleinschreibung); keine: `undefined`, das Feld zeigt sie als Text. Die erste gewinnt; wer fragt, welche
  * Ansicht gilt, gibt die laufenden in der Folge des Registers (erweiterungen/24: die frühere unter den laufenden).
  */
 export function paneKindOf(list: readonly Plugin[], name: string): PaneKindRef | undefined {
-  const lower = name.toLowerCase()
   for (const plugin of list)
     for (const [kind, { files }] of Object.entries(plugin.paneKinds ?? {}))
-      if (files.some((ending) => lower.endsWith(ending))) return { plugin: plugin.id, kind: nameIn(plugin, kind) }
+      if (hasEnding(name, files)) return { plugin: plugin.id, kind: nameIn(plugin, kind) }
   return undefined
 }
 

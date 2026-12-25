@@ -436,6 +436,11 @@ export interface ExtensionView {
   /** Unter welchem Namen, wenn nicht unter der Typ-ID. */
   readonly name?: string
   readonly params?: Readonly<Record<string, ExtensionViewParam>>
+  /**
+   * Die Endungen der Dateien, die sie zeigt, klein und mit Punkt, wie bei `contributes.paneKinds`; ihr `name` ist dann
+   * `file`, und die Datei nennt die Angabe `path`.
+   */
+  readonly files?: readonly string[]
 }
 
 /** Was ein Bündel einer Erweiterung exportiert (`export default defineExtension({ … })`). */

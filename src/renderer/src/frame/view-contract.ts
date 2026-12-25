@@ -16,8 +16,8 @@ export interface ViewPart<P = unknown> {
   /** Lädt ihre Komponente (`() => import(…)`), erst wenn eine Region sie zeigt. */
   readonly load: () => Promise<{ default: object }>
   /**
-   * Ob sie diese Angaben zeigt; Pflicht für alle, die sich einen gemerkten Namen teilen (`registerViews`). Sie bekommt
-   * die Angaben geprüft; was ihr Schema ablehnt, nimmt sie nie.
+   * Ob sie diese Angaben zeigt; Pflicht für alle ohne `files`, die sich einen gemerkten Namen teilen
+   * (`registerViews`). Sie bekommt die Angaben geprüft; was ihr Schema ablehnt, nimmt sie nie.
    */
   takes?(params: P): boolean
 }

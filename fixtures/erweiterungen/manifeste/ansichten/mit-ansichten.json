@@ -15,8 +15,16 @@
           "limit": { "type": "number", "default": 5 }
         }
       },
-      "liste": { "regions": ["left"], "title": "list", "stored": false }
+      "liste": { "regions": ["left"], "title": "list", "stored": false },
+      "datei": {
+        "regions": ["pane"],
+        "title": "file",
+        "stored": true,
+        "name": "file",
+        "params": { "path": { "type": "string" } },
+        "files": [".count", ".stand.json"]
+      }
     }
   },
-  "messages": { "en": { "count": "Count", "list": "List" } }
+  "messages": { "en": { "count": "Count", "list": "List", "file": "File" } }
 }

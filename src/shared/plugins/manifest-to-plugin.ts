@@ -8,9 +8,9 @@
  * (als Schemas, `settingSchemaOf`), `uses`, die angebotenen Fähigkeiten (`capabilities`, erweiterungen/26) und der
  * Katalog, dazu die Ribbon-Bereiche (`contributes.ribbonAreas`, erweiterungen/29). Den Vertrag `ext.<id>.*` bringt das
  * Bündel (`ExtensionModule.contract`), darum hier keiner. Die Inhaltsarten (`contributes.paneKinds`, erweiterungen/24)
- * tragen ihre Endungen; die Ansicht bringt das Bündel. Ansichten (`contributes.views`, oberflaechen-architektur/21) kann
- * er schon übersetzen, `readManifest` lehnt sie bis zum Plan der Nutzer-Erweiterungen ab. Nicht abgebildet: eigene Ereignisse (bleiben beim Manifest,
- * Q32), die Einstiege und die Versionen (Sache des Laders).
+ * tragen ihre Endungen; die Ansicht bringt das Bündel. Ansichten (`contributes.views`, oberflaechen-architektur/21)
+ * kann er schon übersetzen, `readManifest` lehnt sie bis zum Plan der Nutzer-Erweiterungen ab. Nicht abgebildet:
+ * eigene Ereignisse (bleiben beim Manifest, Q32), die Einstiege und die Versionen (Sache des Laders).
  *
  * Der Katalog: Jeder Text trägt seine Sprache (`LocalText`). `de` fällt Text für Text auf `en` zurück (Q19);
  * Schlüssel kommen nur aus `en`. Kataloge von Nutzer-Erweiterungen gehen nie in `messagesOf`.
@@ -155,11 +155,12 @@ function ribbonAreasOf({ contributes }: ExtensionManifest): NonNullable<Plugin['
   )
 }
 
-/** Eine Ansicht: Titel aus dem eigenen Katalog, die Feldliste der Angaben als Schema. */
-const viewOf = (name: string, { title, params, ...view }: ExtensionView): PluginView => ({
+/** Eine Ansicht: Titel aus dem eigenen Katalog, die Feldliste der Angaben als Schema, die Endungen wie `paneKinds`. */
+const viewOf = (name: string, { title, params, files, ...view }: ExtensionView): PluginView => ({
   ...view,
   title: titled(title, name),
-  ...(params && { params: viewParamsSchemaOf(params) })
+  ...(params && { params: viewParamsSchemaOf(params) }),
+  ...(files && { files: files.filter(isEnding) })
 })
 
 export function manifestToPlugin(manifest: ManifestWithViews): UserPlugin {

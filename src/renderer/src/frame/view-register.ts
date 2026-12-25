@@ -3,14 +3,20 @@
  * Daten und Lader, und zu gemerktem Namen und Angaben der Typ, der sie zeigt. Die App merkt weiter die heutigen Namen
  * (Entscheidung 51); teilen sich Ansichten einen, gilt die erste, deren `takes` ja sagt.
  *
- * Eine Erweiterung steht ganz oder gar nicht: Trägt eine ihrer Ansichten eine vergebene Typ-ID, oder teilt sie einen
- * Namen und fehlt einer der Ansichten `takes`, scheitert sie mit `name-conflict`, und was vor ihr steht, bleibt. Der
- * Store `plugin-register` rechnet damit und lässt sie nicht laufen. Ob die Erweiterung einer Ansicht gerade läuft, sagt
- * das Register nicht: Eine abgeschaltete behält ihre Typen, sonst zeigte eine andere ihren Inhalt.
+ * Eine Ansicht mit `files` kommt vor allen ohne, gleich in welcher Folge sie angemeldet sind, und braucht kein `takes`:
+ * Es gilt die Endung der Datei aus der Angabe `path`, der heutigen des Feldinhalts `file`, gerechnet wie bei
+ * `paneKinds` (`hasEnding`). Belegen zwei dieselbe, gilt die frühere unter den laufenden.
+ *
+ * Eine Erweiterung steht ganz oder gar nicht: Trägt eine ihrer Ansichten eine vergebene Typ-ID, oder teilen sich
+ * Ansichten ohne `files` einen Namen und fehlt einer `takes`, scheitert sie mit `name-conflict`, und was vor ihr steht,
+ * bleibt. Der Store `plugin-register` rechnet damit und lässt sie nicht laufen. Ob die Erweiterung einer Ansicht gerade
+ * läuft, sagt das Register nicht: Eine abgeschaltete behält ihre Typen, sonst zeigte eine andere ihren Inhalt. Nur
+ * eine Ansicht mit `files` fällt mit ihr weg, denn dann zeigt das Feld die Datei wie heute allgemein.
  */
 import * as v from 'valibot'
 import type { PluginView } from '../../../shared/plugins/define'
 import type { FailureReason } from '../../../shared/plugins/failure'
+import { hasEnding } from '../../../shared/plugins/registry'
 import type { ViewPart } from './view-contract'
 
 /** Eine Ansicht im Register: ihr Teil, ihre Typ-ID, ihre Erweiterung (`id`) und ihre Daten. */
@@ -28,7 +34,8 @@ interface ViewRegister {
   get(type: string): RegisteredView | undefined
   /**
    * Der Typ zu gemerktem Namen und Angaben. Ohne `takes` gilt der Name allein; ob die Angaben gültig sind, prüft dann,
-   * wer die Ansicht zeigt. Wirft ein `takes`, geht der Fehler an den Aufrufer.
+   * wer die Ansicht zeigt; ebenso bei `files`, dort zählt nur `path`. Wirft ein `takes`, geht der Fehler an den
+   * Aufrufer.
    */
   typeOf(name: string, params: unknown): ViewTypeRead
   /** Die Erweiterungen (`id`), deren Ansichten nicht eingetragen sind, mit Grund. */
@@ -43,11 +50,14 @@ interface ViewRegister {
 /** Der gemerkte Name, ohne eigenen die Typ-ID. */
 const nameOf = ({ spec, type }: RegisteredView): string => spec.name ?? type
 
-/** Ob `views` sich mit den eingetragenen oder untereinander stoßen: gleiche Typ-ID, oder ein Name ohne `takes`. */
+/**
+ * Ob `views` sich mit den eingetragenen oder untereinander stoßen: gleiche Typ-ID, oder ein Name ohne `takes`.
+ * Ansichten mit `files` teilen einen Namen frei.
+ */
 function clashes(taken: readonly RegisteredView[], views: readonly RegisteredView[]): boolean {
   const all = [...taken, ...views]
   return views.some((view) => {
-    const sharing = all.filter((one) => nameOf(one) === nameOf(view))
+    const sharing = all.filter((one) => !one.spec.files && nameOf(one) === nameOf(view))
     return (
       all.some((one) => one !== view && one.type === view.type) ||
       (sharing.length > 1 && sharing.some((one) => !one.takes))
@@ -62,9 +72,20 @@ function takes(view: RegisteredView, params: unknown): boolean {
   return read.success && view.takes(read.output)
 }
 
-/** Trägt die Ansichten jeder Erweiterung in der Folge der Liste ein; wirft nie. */
+/** Die Angabe, aus der die Datei einer Ansicht mit `files` kommt: `path`, wie im Feldinhalt `file`. */
+const fileParams = v.object({ path: v.string() })
+
+/** Ob die Datei aus den Angaben eine Endung der Ansicht trägt. */
+const showsFile = ({ spec }: RegisteredView, params: unknown): boolean =>
+  v.is(fileParams, params) && hasEnding(params.path, spec.files ?? [])
+
+/**
+ * Trägt die Ansichten jeder Erweiterung in der Folge der Liste ein; wirft nie. `runs` sagt, ob eine Erweiterung läuft;
+ * gefragt wird erst in `typeOf`, und nur für Ansichten mit `files`.
+ */
 export function registerViews(
-  parts: readonly { readonly id: string; readonly views?: readonly RegisteredView[] }[]
+  parts: readonly { readonly id: string; readonly views?: readonly RegisteredView[] }[],
+  runs: (plugin: string) => boolean = () => true
 ): ViewRegister {
   const registered: RegisteredView[] = []
   const failed = new Map<string, FailureReason>()
@@ -80,7 +101,9 @@ export function registerViews(
     get: (type) => registered.find((view) => view.type === type),
     typeOf(name, params) {
       const named = registered.filter((view) => nameOf(view) === name)
-      const found = named.find((view) => takes(view, params))
+      const found =
+        named.find((view) => showsFile(view, params) && runs(view.plugin) && takes(view, params)) ??
+        named.find((view) => !view.spec.files && takes(view, params))
       if (found) return { type: found.type }
       return { reason: named.length ? 'invalid-params' : 'unknown-type' }
     },
