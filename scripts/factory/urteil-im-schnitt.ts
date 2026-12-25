@@ -12,11 +12,11 @@ export const passed = (text: string): Finding => ({ state: 'bestanden', text })
 export const failed = (text: string): Finding => ({ state: 'nicht bestanden', text })
 export const unknown = (text: string): Finding => ({ state: 'nicht geprüft', text })
 
-export type Pack = RunState['state']['packages'][number]
+export type RunPack = RunState['state']['packages'][number]
 const FULL = /^[0-9a-f]{40}(?:[0-9a-f]{24})?$/
 
 /** Die Namen der Tickets eines Pakets. */
-export const ticketsOf = ({ tickets }: Pack): string[] =>
+export const ticketsOf = ({ tickets }: RunPack): string[] =>
   (tickets ?? []).map((one) => (typeof one === 'string' ? one : one.id))
 
 export const shorts = (commits: readonly string[]): string => commits.map(short).join(', ')
@@ -24,7 +24,7 @@ export const shorts = (commits: readonly string[]): string => commits.map(short)
 export const ONLY_NAMED = 'Nennen sie es nur, trag sie am Paket unter namedOnly ein'
 
 /** Jeder Commit, den die Laufdateien zu einem Paket nennen. */
-const commitsOf = ({ commit, review, cutReview, release, delivered, tickets }: Pack): string[] => [
+const commitsOf = ({ commit, review, cutReview, release, delivered, tickets }: RunPack): string[] => [
   ...[commit, review?.commit, cutReview?.commit, release?.commit, delivered].flatMap((one) => one ?? []),
   ...(tickets ?? []).flatMap((one) => (typeof one === 'string' ? [] : one.merges))
 ]
@@ -39,7 +39,7 @@ interface Merges {
  * Welche Commits eines Pakets im Schnitt stecken; `undefined`, wenn Git einen davon nicht kennt. Auch Urteil und Freigabe nennen einen:
  * Ist nur der geprüfte Stand darin und der letzte Merge nicht, steckt das Paket in altem Stand im Schnitt.
  */
-export function mergesIn(git: Git, commit: string, pack: Pack): Merges | undefined {
+export function mergesIn(git: Git, commit: string, pack: RunPack): Merges | undefined {
   const known = commitsOf(pack).map((one) => git.commit(one))
   if (known.includes(undefined)) return undefined
   const all = [...new Set(known.flatMap((one) => one ?? []))]
@@ -48,7 +48,7 @@ export function mergesIn(git: Git, commit: string, pack: Pack): Merges | undefin
 }
 
 /** Ob das Urteil des Reviews genau den letzten Merge des Pakets meint. */
-function reviewOf(git: Git, { review, commit }: Pack): Finding {
+function reviewOf(git: Git, { review, commit }: RunPack): Finding {
   if (!review?.verdict) return failed('ohne Urteil des Reviews')
   if (review.verdict !== 'frei') return failed('das Review hält es')
   if (!FULL.test(review.commit)) return failed(`„frei“ ohne vollen Hash (${review.commit})`)
@@ -58,11 +58,11 @@ function reviewOf(git: Git, { review, commit }: Pack): Finding {
 }
 
 /** Der volle Commit, den ein „frei“ nennt. */
-const freeFor = (verdict: Pack['review']): string | undefined =>
+const freeFor = (verdict: RunPack['review']): string | undefined =>
   verdict?.verdict === 'frei' && FULL.test(verdict.commit) ? verdict.commit : undefined
 
 /** Der Commit, mit dem das Paket übertragen ist, wenn alle drei Freigaben genau ihn nennen. */
-function deliveredWith({ delivered, release }: Pack): string | undefined {
+function deliveredWith({ delivered, release }: RunPack): string | undefined {
   const isReleased = [release?.product, release?.ux, release?.architecture].every((one) => one === 'frei')
   return isReleased && delivered && FULL.test(delivered) && release?.commit === delivered ? delivered : undefined
 }
@@ -73,7 +73,7 @@ interface Question {
   /** Die Kennungen aller Pakete. */
   packages: readonly string[]
   git: Git
-  pack: Pack
+  pack: RunPack
   merges: Merges
   evidence: Evidence
 }
@@ -100,7 +100,7 @@ function covered({ git, pack, merges, evidence, findings, packages }: Question, 
 }
 
 /** Tickets, zu denen noch kein Merge eingetragen ist: Dann ist das Paket nicht fertig. */
-const unmerged = ({ tickets }: Pack): string[] =>
+const unmerged = ({ tickets }: RunPack): string[] =>
   (tickets ?? []).flatMap((one) => {
     if (typeof one === 'string') return [one]
     return one.merges.length ? [] : [one.id]

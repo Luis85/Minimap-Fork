@@ -6,7 +6,7 @@ import {
   failed,
   mergesIn,
   ONLY_NAMED,
-  type Pack,
+  type RunPack,
   passed,
   shorts,
   ticketsOf,
@@ -32,14 +32,14 @@ interface Findings {
  * Ob schon jemand an dem Paket gearbeitet hat. `started` fehlt auch, wenn der Bau es zu setzen vergaß; dann verraten es Urteil,
  * Befunde, Freigabe und Übertragung, die erst nach dem Bau kommen.
  */
-const hasBegun = ({ started, review, release, delivered }: Pack, { all }: Findings): boolean =>
+const hasBegun = ({ started, review, release, delivered }: RunPack, { all }: Findings): boolean =>
   all.length > 0 || !!(started || review || release || delivered)
 
 /**
  * Ein Paket ohne Ticket braucht einen Eintrag von Hand. Er ist nur eine Aussage: Gegen einen offenen P0 oder P1 (`held`) zählt er
  * nicht. „Ohne Ticket“ sagt nichts darüber, wo das Paket steckt, und gilt darum nur vor seinem Beginn.
  */
-function doubtAboutNote(pack: Pack, found: Findings): string | undefined {
+function doubtAboutNote(pack: RunPack, found: Findings): string | undefined {
   const { tickets, cutNote } = pack
   if (tickets?.length) return undefined
   if (!cutNote)
@@ -51,19 +51,19 @@ function doubtAboutNote(pack: Pack, found: Findings): string | undefined {
 }
 
 /** Was ohne einen Commit in der Laufdatei fehlt, um das Paket in Git zu suchen. */
-function doubtByEntry(pack: Pack, strange: string, found: Findings): string | undefined {
+function doubtByEntry(pack: RunPack, strange: string, found: Findings): string | undefined {
   if (pack.commit) return undefined
   return strange ? `kein Name eines Tickets: ${strange}` : doubtAboutNote(pack, found)
 }
 
 /** Ob eine Spur seines Namens genügt: Ohne Ticket gibt es keine andere, und ein offener P0 oder P1 verlangt jede. */
-const needsName = ({ tickets, cutNote }: Pack, isHeld: boolean): boolean => isHeld || !!cutNote || !tickets?.length
+const needsName = ({ tickets, cutNote }: RunPack, isHeld: boolean): boolean => isHeld || !!cutNote || !tickets?.length
 
 /**
  * Ein Ticket aus einem Bereich, der wie das Paket heißt, nennt das Paket nicht. Weiß aber niemand, welche Tickets es hat, könnte es
  * eines davon sein, außer jemand setzt es für diesen Schnitt „außerhalb“; gegen einen offenen P0 oder P1 zählt auch das nicht.
  */
-function doubtByArea({ id, tickets, cutNote }: Pack, evidence: Evidence, isHeld: boolean): string | undefined {
+function doubtByArea({ id, tickets, cutNote }: RunPack, evidence: Evidence, isHeld: boolean): string | undefined {
   if (tickets?.length || (cutNote === 'außerhalb' && !isHeld) || !evidence.namesArea(id)) return undefined
   const way = isHeld ? '' : ', oder setz „paket --schnitt außerhalb“'
   return `ein Commit im Schnitt nennt Tickets aus ${id}; ob sie zum Paket gehören, ist nicht zu sehen. Trag seine Tickets ein${way}`
@@ -73,7 +73,7 @@ function doubtByArea({ id, tickets, cutNote }: Pack, evidence: Evidence, isHeld:
  * Spuren in Git, die auf das Paket deuten, ohne eines seiner Tickets zu nennen. Sie zählen auch, wenn die Laufdatei einen Commit
  * außerhalb des Schnitts nennt: Nach einem Squash oder Rebase ist das der alte.
  */
-function doubtByGit(pack: Pack, evidence: Evidence, isHeld: boolean): string | undefined {
+function doubtByGit(pack: RunPack, evidence: Evidence, isHeld: boolean): string | undefined {
   const { id } = pack
   if (needsName(pack, isHeld) && evidence.namesPackage(id, isHeld))
     return `ein Commit im Schnitt nennt ${id}; ob das Paket darin steckt, ist nicht zu sehen`
@@ -88,7 +88,7 @@ function doubtByGit(pack: Pack, evidence: Evidence, isHeld: boolean): string | u
 
 /** Warum sich nicht glauben lässt, dass das Paket außerhalb des Schnitts liegt; ohne Zweifel `undefined`. */
 function doubtOf(
-  pack: Pack,
+  pack: RunPack,
   { having, through }: Record<'having' | 'through', (which: Trace) => string>,
   evidence: Evidence,
   found: Findings
@@ -103,7 +103,7 @@ function doubtOf(
 }
 
 /** Der Eintrag trägt nur, wo Ticket und Commit fehlen; sonst steht dabei, dass er nichts zur Sache tut. */
-function noteText({ cutNote, commit, tickets }: Pack): string | undefined {
+function noteText({ cutNote, commit, tickets }: RunPack): string | undefined {
   if (!cutNote) return undefined
   if (!commit && !tickets?.length)
     return `laut Eintrag ${cutNote}${cutNote === 'ohne Ticket' ? '; laut Laufdatei nicht begonnen' : ''}`
@@ -111,9 +111,10 @@ function noteText({ cutNote, commit, tickets }: Pack): string | undefined {
 }
 
 /** Die Commits, die das Paket laut Eintrag nur nennen, soweit Git sie kennt. */
-const namedIn = (git: Git, { namedOnly }: Pack): string[] => (namedOnly ?? []).flatMap((one) => git.commit(one) ?? [])
+const namedIn = (git: Git, { namedOnly }: RunPack): string[] =>
+  (namedOnly ?? []).flatMap((one) => git.commit(one) ?? [])
 
-function namedText(git: Git, pack: Pack): string {
+function namedText(git: Git, pack: RunPack): string {
   const commits = namedIn(git, pack)
   return commits.length ? `laut Eintrag nur genannt in ${shorts(commits)}` : ''
 }
@@ -122,7 +123,7 @@ function namedText(git: Git, pack: Pack): string {
  * Die Laufdatei nennt keinen Commit des Pakets, der im Schnitt steckt. Das glaubt der Befehl nur, wenn auch Git nichts findet.
  * Wird ein Ticket nur nebenbei genannt, genügt ein Hinweis, außer an dem Paket hängt ein offener P0 oder P1 (`held`).
  */
-function byTickets(git: Git, pack: Pack, evidence: Evidence, found: Findings): Placed {
+function byTickets(git: Git, pack: RunPack, evidence: Evidence, found: Findings): Placed {
   const traces = ticketsOf(pack).map((name) => ({ name, ...evidence.traceOf(name) }))
   const having = (which: Trace): string =>
     traces.flatMap(({ name, trace }) => (trace === which ? [name] : [])).join(', ')
@@ -152,7 +153,7 @@ interface Cut {
 }
 
 /** Das Urteil über ein Paket. */
-export function packCheck({ git, commit, evidence: all, packages }: Cut, pack: Pack, found: Findings): Placed {
+export function packCheck({ git, commit, evidence: all, packages }: Cut, pack: RunPack, found: Findings): Placed {
   const merges = mergesIn(git, commit, pack)
   if (!merges) return unplaced('Git kennt einen seiner Commits nicht. Erst git fetch')
   const evidence = all.without(namedIn(git, pack))

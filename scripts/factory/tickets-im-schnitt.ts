@@ -42,7 +42,7 @@ export interface Evidence {
 }
 
 /** Woran ein Commit zu erkennen ist, der ein Paket betrifft. */
-export interface Sought {
+interface Sought {
   id: string
   /** Die Namen seiner Tickets. */
   tickets: readonly string[]
@@ -53,7 +53,7 @@ export interface Sought {
 }
 
 /** Spätere Commits zu einem Paket, je einmal. */
-export interface Later {
+interface Later {
   /** Laut Betreff bringen sie das Paket oder eines seiner Tickets. */
   brought: string[]
   /** Sie nennen ein Ticket, einen Befund oder das Paket nur lose. */

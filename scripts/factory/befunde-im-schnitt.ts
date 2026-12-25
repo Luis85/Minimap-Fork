@@ -10,7 +10,7 @@ import { isOpenWork } from '../../src/shared/workflow/board.ts'
 import { holdingIn, type RunState } from './laufdateien.ts'
 import type { Git } from './git.ts'
 import { boardAt, type Evidence } from './tickets-im-schnitt.ts'
-import { mergesIn, type Pack, shorts } from './urteil-im-schnitt.ts'
+import { mergesIn, type RunPack, shorts } from './urteil-im-schnitt.ts'
 
 /** Wo die Tickets gesucht werden: zuerst im Schnitt, dann auf den Branches, die die Laufdateien nennen. */
 type Place = readonly [name: string, board: () => ReturnType<typeof boardAt>]
@@ -64,7 +64,7 @@ interface Cut {
 }
 
 /** Ob das Paket dieses Ticket in den Schnitt bringt: Es steckt darin, und das Ticket hat keine Merges, die alle erst später kommen. */
-function brings({ git, commit }: Cut, pack: Pack, { id, title }: Name): boolean {
+function brings({ git, commit }: Cut, pack: RunPack, { id, title }: Name): boolean {
   const own = (pack.tickets ?? []).filter((one) => {
     const name = ticketIn(typeof one === 'string' ? one : one.id)
     return name?.id === id && (!title || !name.title || name.title === title)
@@ -77,7 +77,7 @@ function brings({ git, commit }: Cut, pack: Pack, { id, title }: Name): boolean 
 }
 
 /** Warum das Ticket zum Umbau gehört und nicht zu einem Fehler, der schon in `main` steckt. */
-function builtHere(text: string, name: Name, cut: Cut, packages: readonly Pack[]): string | undefined {
+function builtHere(text: string, name: Name, cut: Cut, packages: readonly RunPack[]): string | undefined {
   const pack = packages.find((one) => brings(cut, one, name))
   if (pack) return `das Ticket ${text} gehört zum Paket ${pack.id}, das im Schnitt steckt`
   const { trace, commits } = cut.evidence.traceOf(text)
@@ -86,7 +86,7 @@ function builtHere(text: string, name: Name, cut: Cut, packages: readonly Pack[]
 }
 
 /** Wo das Ticket eines Fehlers aus `main` offen steht, oder warum es den Befund nicht ausnimmt. */
-function inMainTicket(text: string, cut: Cut, places: readonly Place[], packages: readonly Pack[]) {
+function inMainTicket(text: string, cut: Cut, places: readonly Place[], packages: readonly RunPack[]) {
   const name = ticketIn(text)
   if (!name) return { why: `„${text}“ ist kein Ticket` }
   const open = openAt(name, places)
