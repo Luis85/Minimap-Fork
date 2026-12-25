@@ -170,7 +170,16 @@ describe.skipIf(process.platform === 'win32')('Pakete ohne eingetragenen Commit'
     ['K1 bis 3 in den Umbau gemergt', /nennen K2;/],
     ["Merge branch 'pr-12/drucker'", /nennt drucker;/],
     ['Bon drucken (#12)', /bringt einen Pull Request, der kein Ticket nennt/],
-    ['Merge pull request #12 from wer/bon-2', /bringt einen Pull Request, der kein Ticket nennt/]
+    ['Merge pull request #12 from wer/bon-2', /bringt einen Pull Request, der kein Ticket nennt/],
+    ['Umstieg auf node/24 (#12)', /bringt einen Pull Request, der kein Ticket nennt/],
+    ['Bon drucken (#12)\n\nSiehe docs/2 und kasse/04.', /bringt einen Pull Request, der kein Ticket nennt/],
+    ['K2/K3 in den Umbau gemergt', /nennen K2;/],
+    ['K1-3 gemergt', /nennen K2;/],
+    ['drucker gemergt', /nennt drucker;/],
+    ['fix(ci): Drucker', /nennt drucker;/],
+    ['kasse/04 (Bon) und 05 (Storno) gemergt', /nennen kasse\/05;/],
+    ['kasse/04, dann 05', /nennen kasse\/05;/],
+    ['kasse 05 gemergt', /nennen kasse\/05;/]
   ])('sagt „nicht geprüft“ zu einem offenen P0, wenn offen bleibt, ob das Paket darin ist: %s', (message, text) => {
     const { exit, pack } = after(message, CODE, HELD)
     expect([exit, pack]).toEqual([
@@ -196,7 +205,56 @@ describe.skipIf(process.platform === 'win32')('Pakete ohne eingetragenen Commit'
     expect(after(message, { '.scratch/kasse/plan.md': '# Plan\n' }, HELD).result).toBe('bestanden')
   })
 
+  it.each(['.claude/skills/x/SKILL.md', 'docs/b.md'])(
+    'übergeht einen Pull Request ohne Ticket nicht, der nur Text ändert: %s',
+    (file) => {
+      for (const message of ['Skill verbessert (#12)', 'Merge pull request #12 from wer/skill'])
+        expect(after(message, { [file]: '# Text\n' }, HELD).pack?.state).toBe('nicht geprüft')
+    }
+  )
+
+  it('erkennt am Stand, dass es ein Ticket nicht gibt', () => {
+    const files = { ...CODE, '.scratch/kasse/issues/04-bon.md': '# Bon\n' }
+    expect(after('Bon, kasse/04 (#12)', files, HELD).result).toBe('bestanden')
+    expect(after('Bon, kasse/09 (#12)', files, HELD).pack?.state).toBe('nicht geprüft')
+  })
+
+  describe('mit einem Commit außerhalb des Schnitts, etwa dem vor einem Squash', () => {
+    /** Wie `after`, das Paket nennt aber einen Commit auf einem anderen Branch. */
+    const stale = (message: string, pack: object, more: object = {}) => {
+      const { at } = cutWith(GREEN)
+      at.git('switch', '-q', '-c', 'pr-12/alt')
+      const old = at.commit({ 'src/alt.ts': 'export {}\n' }, 'Bon')
+      at.git('switch', '-q', 'pr-12/stand')
+      const commit = at.commit(CODE, message)
+      greenOn(at, commit)
+      lead(at, { ...withFree(commit, { id: 'drucker', commit: old, ...pack }), ...more })
+      return look(at, commit, ['--laufdateien'])
+    }
+
+    it.each([
+      ["Merge branch 'pr-12/drucker'", { cutNote: 'außerhalb' }],
+      ["Merge branch 'pr-12/drucker'", { tickets: ['kasse/05'] }],
+      ['Bon drucken (#12)', { tickets: ['kasse/05'] }]
+    ])('sucht es bei offenem P0 trotzdem in Git: %s, %j', (message, pack) => {
+      expect(stale(message, pack).of('Paket drucker')[0]?.state).toBe('nicht geprüft')
+    })
+
+    it('verlangt sonst keinen Eintrag, außer es hat kein Ticket und sein Branch steckt darin', () => {
+      const none = { findings: [] }
+      expect(stale('Bon drucken', {}, none).result).toBe('bestanden')
+      expect(stale("Merge branch 'pr-12/drucker-2'", {}, none).result).toBe('bestanden')
+      expect(stale("Merge branch 'pr-12/drucker'", {}, none).of('Paket drucker')[0]?.state).toBe('nicht geprüft')
+    })
+  })
+
   describe('mit einem Eintrag von Hand', () => {
+    it('sagt neben Tickets, dass er nicht zählt', () => {
+      expect(after('Bon', CODE, { ...HELD, cutNote: 'außerhalb' }).beyond).toBe(
+        'drucker (1 P0 oder P1 offen; der Eintrag „außerhalb“ zählt nicht, das Paket hat Tickets)'
+      )
+    })
+
     it.each(['ohne Ticket', 'außerhalb'])('glaubt „%s“ und nennt es im Hinweis', (cutNote) => {
       const { exit, beyond } = after('Bon', CODE, { cutNote }, { findings: [] })
       expect([exit, beyond]).toEqual([0, `drucker (laut Eintrag ${cutNote})`])

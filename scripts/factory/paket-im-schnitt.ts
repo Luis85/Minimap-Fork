@@ -11,6 +11,10 @@ export const unknown = (text: string): Finding => ({ state: 'nicht geprüft', te
 type Pack = RunState['state']['packages'][number]
 const FULL = /^[0-9a-f]{40}(?:[0-9a-f]{24})?$/
 
+/** Die Namen der Tickets eines Pakets. */
+export const ticketsOf = ({ tickets }: Pack): string[] =>
+  (tickets ?? []).map((one) => (typeof one === 'string' ? one : one.id))
+
 /** Jeder Commit, den die Laufdateien zu einem Paket nennen. */
 const commitsOf = ({ commit, review, release, delivered, tickets }: Pack): string[] => [
   ...[commit, review?.commit, release?.commit, delivered].flatMap((one) => one ?? []),
@@ -56,9 +60,22 @@ function doubtAboutNote({ tickets, cutNote }: Pack, held: readonly string[]): st
   return `der Eintrag „${cutNote}“ zählt nicht, solange ein P0 oder P1 offen ist (${held.join(', ')}); ob es im Schnitt steckt, ist nicht zu sehen`
 }
 
-/** Spuren in Git, die auf das Paket deuten, ohne eines seiner Tickets zu nennen. */
-function doubtByGit({ id, cutNote }: Pack, evidence: Evidence, isHeld: boolean): string | undefined {
-  if ((cutNote || isHeld) && evidence.namesPackage(id))
+/** Was ohne einen Commit in der Laufdatei fehlt, um das Paket in Git zu suchen. */
+function doubtByEntry(pack: Pack, strange: string, held: readonly string[]): string | undefined {
+  if (pack.commit) return undefined
+  return strange ? `kein Name eines Tickets: ${strange}` : doubtAboutNote(pack, held)
+}
+
+/** Ob eine Spur seines Namens genügt: Ohne Ticket gibt es keine andere, und ein offener P0 oder P1 verlangt jede. */
+const needsName = ({ tickets, cutNote }: Pack, isHeld: boolean): boolean => isHeld || !!cutNote || !tickets?.length
+
+/**
+ * Spuren in Git, die auf das Paket deuten, ohne eines seiner Tickets zu nennen. Sie zählen auch, wenn die Laufdatei einen Commit
+ * außerhalb des Schnitts nennt: Nach einem Squash oder Rebase ist das der alte.
+ */
+function doubtByGit(pack: Pack, evidence: Evidence, isHeld: boolean): string | undefined {
+  const { id } = pack
+  if (needsName(pack, isHeld) && evidence.namesPackage(id, isHeld))
     return `ein Commit im Schnitt nennt ${id}; ob das Paket darin steckt, ist nicht zu sehen`
   const nameless = isHeld ? evidence.nameless() : undefined
   return (
@@ -79,10 +96,14 @@ function doubtOf(
     return `ob ${unclear} im Schnitt steckt, ist nicht zu sehen: Mehrere Tickets kommen für die Nummer infrage`
   const beside = [having('genannt'), ...held.filter(evidence.namesFinding)].filter(Boolean).join(', ')
   if (beside && held.length) return `Commits im Schnitt nennen ${beside}; ob es damit gebaut ist, ist nicht zu sehen`
-  if (pack.commit) return undefined
-  const strange = having('kein Ticket')
-  const doubt = strange ? `kein Name eines Tickets: ${strange}` : doubtAboutNote(pack, held)
-  return doubt ?? doubtByGit(pack, evidence, held.length > 0)
+  return doubtByEntry(pack, having('kein Ticket'), held) ?? doubtByGit(pack, evidence, held.length > 0)
+}
+
+/** Der Eintrag trägt nur, wo Ticket und Commit fehlen; sonst steht dabei, dass er nichts zur Sache tut. */
+function noteText({ cutNote, commit, tickets }: Pack): string | undefined {
+  if (!cutNote) return undefined
+  if (!commit && !tickets?.length) return `laut Eintrag ${cutNote}`
+  return `der Eintrag „${cutNote}“ zählt nicht, das Paket hat ${commit ? 'einen Commit' : 'Tickets'}`
 }
 
 /**
@@ -90,8 +111,7 @@ function doubtOf(
  * Wird ein Ticket nur nebenbei genannt, genügt ein Hinweis, außer an dem Paket hängt ein offener P0 oder P1 (`held`).
  */
 function byTickets(pack: Pack, evidence: Evidence, held: readonly string[]): Placed {
-  const names = (pack.tickets ?? []).map((one) => (typeof one === 'string' ? one : one.id))
-  const traces = names.map((name) => ({ name, trace: evidence.traceOf(name) }))
+  const traces = ticketsOf(pack).map((name) => ({ name, trace: evidence.traceOf(name) }))
   const having = (which: Trace): string =>
     traces.flatMap(({ name, trace }) => (trace === which ? [name] : [])).join(', ')
   const inside = having('gebaut')
@@ -102,10 +122,7 @@ function byTickets(pack: Pack, evidence: Evidence, held: readonly string[]): Pla
   const doubt = doubtOf(pack, having, evidence, held)
   if (doubt) return unplaced(doubt)
   const beside = having('genannt')
-  const notes = [
-    beside && `Commits im Schnitt nennen ${beside}`,
-    pack.cutNote && !pack.commit && `laut Eintrag ${pack.cutNote}`
-  ]
+  const notes = [beside && `Commits im Schnitt nennen ${beside}`, noteText(pack)]
   return { place: 'nicht im Schnitt', ...passed(notes.filter(Boolean).join('; ')) }
 }
 

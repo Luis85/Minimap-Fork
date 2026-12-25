@@ -4,7 +4,7 @@
  */
 import { splitBlockerId } from '../../src/shared/workflow/markdown.ts'
 import { nameOf } from '../leitstand/zaehlen.ts'
-import { JOINING, nameIn, RANGE, through, wordsOf } from './aufzaehlung.ts'
+import { isAmount, JOINING, nameIn, paragraphsOf, RANGE, through, wordsOf } from './aufzaehlung.ts'
 
 /** Der Bereich einer Nummer, zu der keiner dasteht: `12 und 13 gemergt`, `Ticket 05`. */
 export const ANY_AREA = '_'
@@ -63,7 +63,7 @@ function inWord(word: string): Reading[] {
 /** Danach folgen Nummern von Tickets, auch ohne Bereich. */
 const TICKET = /^tickets?$/iu
 /** Was nach einer bloßen Zahl stehen darf, damit sie ein Ticket ist und keine Menge: `05 und 06 gemergt`, nicht `05, 12 Tests`. */
-const AFTER = /^(?:[,;/+&:(–—-]|und|sowie|oder|plus|and|bis|in|into|nach|gemergt|gebaut|merged)$/iu
+const AFTER = /^(?:[,;/+&:(–—-]|\.\.|und|sowie|oder|plus|and|bis|to|through|in|into|nach|gemergt|gebaut|merged)$/iu
 
 /** Das letzte Ticket, solange die Aufzählung läuft. */
 interface Last {
@@ -136,8 +136,8 @@ function readWord({ word, before, after }: Place, held: Last | undefined) {
   const { found, last, isBare } = step
   const goesOn = JOINING.test(before) && (!isBare || AFTER.test(after))
   // Ohne Bereich ist eine Zahl nur dann ein Ticket, wenn der Satz danach so klingt.
-  const isAmount = last.area === ANY_AREA && !goesOn && !last.isTicket
-  return { found: isAmount ? [] : found, last, goesOn }
+  const isCount = last.area === ANY_AREA && !goesOn && !last.isTicket
+  return { found: isCount ? [] : found, last, goesOn }
 }
 
 /** Die Wörter mit ihren Nachbarn, ohne was sie verbindet. Der Anfang zählt wie eine Aufzählung, das Ende wie ein `gemergt`. */
@@ -185,3 +185,47 @@ export function namedTickets(subject: string, body = ''): Named[] {
     ...inText(body, false)
   ]
 }
+
+/** Die Nummer des Pull Requests am Ende eines zusammengefassten Commits ist kein Ticket. */
+const PULL_NUMBER = /\(#\d+\)/gu
+
+const IS_NUMBER = /^#?\d/u
+
+/** Der Bereich, von dem ab `word` die Rede ist; ein Name, zu dem es keinen Bereich gibt, ändert nichts daran. */
+function areaAt(word: string, last: Last | undefined, isArea: (area: string) => boolean): Last | undefined {
+  if (TICKET.test(word)) return last ?? OPEN
+  const here = wholeName(word, '', undefined)?.last ?? { area: nameIn(word), number: 0 }
+  const area = here.area.toLowerCase()
+  return isArea(area) ? { ...here, area } : last
+}
+
+/** Eine Nummer im Bereich weiter vorn; eine Menge überspringt er. */
+function looseNumber({ word, before, after }: Place, last: Last | undefined): Pick<Step, 'found'> & { last?: Last } {
+  const step = isAmount(word, after) ? undefined : bareNumbers(word, before, last)
+  return step ?? { found: [], ...(last && { last }) }
+}
+
+function looseIn(text: string, isArea: (area: string) => boolean): Named[] {
+  const words = wordsOf(text)
+  const all: Named[] = []
+  const [first = '', second = ''] = words
+  // Beginnt der Text mit einer Nummer, steht der Bereich auch für die weiteren nicht da; `12 Tests dazu` ist keine.
+  let last = IS_NUMBER.test(first) && !isAmount(first, second) ? OPEN : undefined
+  for (const [at, word] of words.entries()) {
+    if (!IS_NUMBER.test(word)) {
+      last = areaAt(word, last, isArea)
+      continue
+    }
+    const step = looseNumber({ word, before: words[at - 1] ?? '', after: words[at + 1] ?? '' }, last)
+    all.push(...step.found.map((one) => ({ ...one, brings: false })))
+    last = step.last
+  }
+  return all
+}
+
+/**
+ * Nummern, die zu einem Bereich weiter vorn im selben Absatz gehören können: `kasse/04 (Bon) und 05`, `kasse/04, dann 05`,
+ * `kasse 05`. Das ist geraten, darum nennt der Commit sie nur.
+ */
+export const looselyNamed = (subject: string, body: string, isArea: (area: string) => boolean): Named[] =>
+  [subject.replaceAll(PULL_NUMBER, ' '), ...paragraphsOf(body)].flatMap((text) => looseIn(text, isArea))

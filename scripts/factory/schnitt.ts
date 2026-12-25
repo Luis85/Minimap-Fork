@@ -8,7 +8,7 @@ import { judge, runStep } from './ausfuehren.ts'
 import { ciOf, type CiFinding, type Finding, type Gh, repositoriesOf } from './ci.ts'
 import { type Git, GitProblem, short } from './git.ts'
 import { holdingIn, readState, RUN_FILE, type RunState } from './laufdateien.ts'
-import { failed, packCheck, passed, unknown } from './paket-im-schnitt.ts'
+import { failed, packCheck, passed, ticketsOf, unknown } from './paket-im-schnitt.ts'
 import { evidenceIn } from './tickets-im-schnitt.ts'
 
 interface CutCheck {
@@ -176,7 +176,7 @@ function openVerdict(open: readonly string[], hasPackages: boolean, unread: bool
 
 function judged({ root, git }: CutRequest, commit: string, base: string, run: RunState): CutCheck[] {
   const { packages, departments } = run.state
-  const evidence = evidenceIn(root, git, base, commit)
+  const evidence = evidenceIn(root, git, { base, commit, planned: packages.flatMap(ticketsOf) })
   const holding = holdingIn(run)
   const packs = packages.map((pack) => {
     const held = holding.filter((one) => one.package === pack.id).map(({ id }) => id)

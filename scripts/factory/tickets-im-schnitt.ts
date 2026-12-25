@@ -8,8 +8,8 @@ import { readTicket, splitBlockerId, ticketLocation } from '../../src/shared/wor
 import type { Ticket } from '../../src/shared/workflow/model.ts'
 import { grouped } from '../leitstand/vereinen.ts'
 import type { Git } from './git.ts'
-import { idsIn, sameId } from './kennungen-im-text.ts'
-import { ANY_AREA, type Named, namedTickets } from './tickets-im-betreff.ts'
+import { idsIn, sameId, wholeWordsIn } from './kennungen-im-text.ts'
+import { ANY_AREA, looselyNamed, type Named, namedTickets } from './tickets-im-betreff.ts'
 
 /**
  * `gebaut`: ein Commit bringt es, oder seine Stufe sagt es. `unklar`: Etwas mit seiner Nummer steckt darin, aber mehrere Tickets
@@ -23,9 +23,9 @@ export interface Evidence {
   traceOf: (name: string) => Trace
   /** Ob ein Commit diesen Befund nennt. */
   namesFinding: (id: string) => boolean
-  /** Ob ein Betreff einen Branch nennt, der wie das Paket heißt. */
-  namesPackage: (id: string) => boolean
-  /** Ein Commit, der einen Pull Request mit Code bringt und dabei kein Ticket nennt. */
+  /** Ob ein Betreff einen Branch nennt, der wie das Paket heißt; mit `anyWord` genügt der Name als ganzes Wort. */
+  namesPackage: (id: string, anyWord: boolean) => boolean
+  /** Ein Commit, der einen Pull Request bringt und im Betreff kein Ticket nennt, das es gibt. */
   nameless: () => string | undefined
 }
 
@@ -75,8 +75,10 @@ function changesSince(git: Git, base: string, commit: string): { changes: Change
   return { changes: all.filter((one) => !one.isUpkeep), upkeep: all.filter((one) => one.isUpkeep) }
 }
 
-const mentionsIn = (changes: readonly Change[]): Mention[] =>
-  changes.flatMap(({ subject, body, isText }) => namedTickets(subject, body).map((one) => ({ ...one, isText })))
+const mentionsIn = (changes: readonly Change[], isArea: (area: string) => boolean): Mention[] =>
+  changes.flatMap(({ subject, body, isText }) =>
+    [...namedTickets(subject, body), ...looselyNamed(subject, body, isArea)].map((one) => ({ ...one, isText }))
+  )
 
 /** So kommt ein Pull Request an: als Merge oder zusammengefasst in einem Commit, `Bon drucken (#12)`. */
 const PULL_REQUEST = /^Merge pull request #\d+ |\(#\d+\)$/u
@@ -172,24 +174,45 @@ function traceOf(text: string, mentions: readonly Mention[], upkeep: readonly Me
   return (['gebaut', 'unklar', 'genannt'] as const).find((one) => found.has(one)) ?? 'nicht zu finden'
 }
 
-/** Ob der Commit ein Ticket nennt; `bon-2` im Namen eines Branches ist nur eines, wenn es den Bereich gibt. */
-const namesTicket = ({ subject, body }: Change, board: Board): boolean =>
-  namedTickets(subject, body).some(
-    ({ id, isBranch }) => !isBranch || board.hasArea((splitBlockerId(id).feature ?? '').toLowerCase())
-  )
+/** Die Tickets, die es gibt: im Stand und in den Paketen der Laufdateien. */
+function ticketsOf(board: Board, planned: readonly string[]) {
+  const ids = new Set(planned.flatMap((one) => nameOf(one.toLowerCase())?.id ?? []))
+  const areas = new Set([...ids].map((id) => splitBlockerId(id).feature ?? ''))
+  return {
+    isArea: (area: string): boolean => board.hasArea(area) || areas.has(area),
+    /** Kennt der Stand den Bereich nicht, genügt er in den Laufdateien. */
+    has(id: string): boolean {
+      const area = splitBlockerId(id).feature ?? ''
+      if (ids.has(id)) return true
+      return board.hasArea(area) ? board.filesOf(id).length > 0 : areas.has(area)
+    }
+  }
+}
 
-/** Liest die Commits von `base` bis `commit` einmal und beantwortet daraus jede Frage zu einem Paket. */
-export function evidenceIn(root: string, git: Git, base: string, commit: string): Evidence {
+/** `Umstieg auf node/24` und `bon-2` nennen kein Ticket, und eines im Text darunter sagt nicht, was der Commit bringt. */
+const namesTicket = ({ subject }: Change, tickets: ReturnType<typeof ticketsOf>): boolean =>
+  namedTickets(subject).some(({ id }) => tickets.has(id.toLowerCase()))
+
+/**
+ * Liest die Commits von `base` bis `commit` einmal und beantwortet daraus jede Frage zu einem Paket. `planned` sind die Tickets aller
+ * Pakete.
+ */
+export function evidenceIn(
+  root: string,
+  git: Git,
+  { base, commit, planned }: { base: string; commit: string; planned: readonly string[] }
+): Evidence {
   const { changes, upkeep } = changesSince(git, base, commit)
   const board = boardAt(root, commit)
-  const [mentions, written] = [changes, upkeep].map((all) => mentionsIn(all).map(lowered))
+  const tickets = ticketsOf(board, planned)
+  const [mentions, written] = [changes, upkeep].map((all) => mentionsIn(all, tickets.isArea).map(lowered))
   const inSubjects = new Set(changes.flatMap(({ subject }) => idsIn(subject)))
+  const wordsInSubjects = new Set(changes.flatMap(({ subject }) => wholeWordsIn(subject)))
   const inBodies = new Set(changes.flatMap(({ body }) => idsIn(body)))
   return {
     traceOf: (name) => traceOf(name, mentions ?? [], written ?? [], board),
     namesFinding: (id) => inSubjects.has(sameId(id)) || inBodies.has(sameId(id)),
-    namesPackage: (id) => inSubjects.has(sameId(id)),
-    nameless: () =>
-      changes.find((one) => !one.isText && PULL_REQUEST.test(one.subject) && !namesTicket(one, board))?.hash
+    namesPackage: (id, anyWord) => (anyWord ? wordsInSubjects : inSubjects).has(sameId(id)),
+    nameless: () => changes.find((one) => PULL_REQUEST.test(one.subject) && !namesTicket(one, tickets))?.hash
   }
 }

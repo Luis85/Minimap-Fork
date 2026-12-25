@@ -1,7 +1,7 @@
 // Welche Tickets ein Commit nennt, und welche davon er bringt.
 import { expect, it } from 'vitest'
 import { idsIn, sameId } from '@scripts/factory/kennungen-im-text.ts'
-import { ANY_AREA, namedTickets } from '@scripts/factory/tickets-im-betreff.ts'
+import { ANY_AREA, looselyNamed, namedTickets } from '@scripts/factory/tickets-im-betreff.ts'
 
 /** Was der Betreff bringt, und was er nur nennt; Lesarten ohne den Bereich `kasse` oder `bon-druck` passen auf kein Paket. */
 const read = (subject: string, body?: string) => {
@@ -37,6 +37,9 @@ it.each<[string, string[], string[]]>([
   ['kasse/04 / 05 gemergt', ['kasse/04', 'kasse/05'], []],
   ['kasse/04; 05', ['kasse/04', 'kasse/05'], []],
   ['kasse/04-bon Und 05-rabatt gemergt', ['kasse/04 04-bon', 'kasse/05 05-rabatt'], []],
+  ['kasse/04..06 gemergt', ['kasse/04', 'kasse/05', 'kasse/06'], []],
+  ['kasse/04 to 06 merged', ['kasse/04', 'kasse/05', 'kasse/06'], []],
+  ['kasse/{04,05} gemergt', ['kasse/04', 'kasse/05'], []],
   ['kasse/05 – 07 Tests dazu', ['kasse/05'], ['kasse/06', 'kasse/07']],
   ['kasse\u201105 gemergt', ['kasse/05'], []],
   ["Merge branch 'pr-12/kasse-04-06'", ['kasse/04 04-06'], ['kasse/04', 'kasse/05', 'kasse/06']],
@@ -65,11 +68,35 @@ it.each<[string, string[], string[]]>([
   ['ECS-N3 bis N6 gemergt', ['ECS-N05'], ['ECS-5', 'ECS-N7']],
   ['m2-10: behoben', ['M2-10'], ['M2-1']],
   ["Merge branch 'pr-12/drucker'", ['drucker'], ['pr-12']],
-  ['Der drucker druckt 5 Bons', [], ['drucker', 'K5']]
+  ['Der drucker druckt 5 Bons', [], ['drucker', 'K5']],
+  ['K1/K2/K3 in den Umbau gemergt', ['K1', 'K2', 'K3'], ['K4']],
+  ['FACTORY-49/50 behoben', ['FACTORY-49', 'FACTORY-50'], ['FACTORY-51']],
+  ['FACTORY-49-55 behoben', ['FACTORY-49', 'FACTORY-52', 'FACTORY-55'], ['FACTORY-56']],
+  ['ECS-1, 4-6 und K1-K3', ['ECS-5', 'K2'], ['ECS-3']],
+  ['K1..K3 gemergt', ['K1', 'K2', 'K3'], ['K4']],
+  ['FACTORY-49 (Bon) und 50 (Storno) mit 12 Tests', ['FACTORY-49', 'FACTORY-50'], ['FACTORY-12']],
+  ['FACTORY-{49,50} und ECS 7', ['FACTORY-49', 'FACTORY-50', 'ECS-7'], []],
+  ['FACTORY-49\n\nIn Schritt 50 dazu', ['FACTORY-49'], ['FACTORY-50']]
 ])('findet Kennungen von Befunden und Paketen: „%s“', (text, inside, outside) => {
   const ids = idsIn(text)
   expect(inside.filter((id) => !ids.includes(sameId(id)))).toEqual([])
   expect(outside.filter((id) => ids.includes(sameId(id)))).toEqual([])
+})
+
+it.each<[string, string[]]>([
+  ['kasse/04 (Bon) und 05 (Storno) gemergt', ['kasse/05']],
+  ['kasse/04, dann 05', ['kasse/05']],
+  ['kasse/04 (Bon) bis 06 (Storno)', ['kasse/05', 'kasse/06']],
+  ['Kasse 05 gemergt', ['kasse/05']],
+  ['Bon für kasse: Ticket 12 fertig', ['kasse/12']],
+  ['04 (Bon) und 05 (Storno)', [`${ANY_AREA}/04`, `${ANY_AREA}/05`]],
+  ['kasse/04 (node/24), dann 05', ['kasse/05']],
+  ['kasse/04 mit 12 Tests (#13)', []],
+  ['12 Tests für den Bon, 5', []]
+])('ordnet Nummern dem Bereich weiter vorn zu: „%s“', (subject, ids) => {
+  const loose = looselyNamed(subject, '', (area) => area === 'kasse')
+  expect(loose.map(({ id }) => id)).toEqual(ids)
+  expect(loose.some(({ brings }) => brings)).toBe(false)
 })
 
 it('liest auch ein endloses Wort in einem fremden Commit, ohne dass Zeit oder Speicher davonlaufen', () => {
@@ -80,5 +107,6 @@ it('liest auch ein endloses Wort in einem fremden Commit, ohne dass Zeit oder Sp
     // Quadratisch gelesen wären es allein bei „-1“ zweihunderttausend Lesarten mit je bis zu 400 KB.
     if (part === '-1') expect(all.length).toBeLessThan(500)
     expect(idsIn(long)).toContain('06')
+    expect(looselyNamed(long, long, () => true).length).toBeLessThan(500_000)
   }
 }, 20_000)
