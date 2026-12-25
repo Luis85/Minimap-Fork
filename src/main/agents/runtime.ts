@@ -15,6 +15,9 @@
  *   (`think` in `tick.ts`). Je Chat-Ordner und Agent gibt es eine Instanz, auch wenn zwei Fenster ihn zeigen.
  * - **Umgebung geschlossen:** Ein laufender Gedanke geht zu Ende; neue Nachrichten liest der Agent erst wieder, wenn
  *   die Umgebung offen ist. Das Fenster im Tray ist offen (M11).
+ * - **Hauptordner und Worktree (E250):** Teilen sie sich einen Chat, handelt der Agent in der Umgebung des Fensters, in
+ *   dem der Mensch schrieb: Von dort kommt die Ansicht, dort arbeitet der Gedanke. Ist sie geschlossen, wartet die
+ *   Nachricht; eine andere Umgebung nimmt der Agent nie an ihrer Stelle.
  * - **Profil des Projekts:** Gehört die Adresse des Agenten inzwischen einem Profil des Projekts, ruht er ohne
  *   Neustart: Er liest nichts und beginnt keine Wirkung. Ein laufender Gedanke geht zu Ende, seine Antwort bleibt im
  *   Journal beschlossen. Fehlt das Profil wieder, holt der nächste Weckruf Zurückgehaltenes nach; hat das Profil die
@@ -97,7 +100,12 @@ function replyText(world: World, chat: string, effect: Extract<PlannedEffect, { 
 /** So lange gilt der Stand des Big-Brains für die Anzeige; vor jedem neuen Beschluss fragt die Laufzeit neu. */
 const BRAIN_SHOWN_MS = 60_000
 
-function createInstance(parts: AgentRuntimeParts, root: AbsolutePath, initial: AgentDefinition) {
+function createInstance(
+  parts: AgentRuntimeParts,
+  root: AbsolutePath,
+  initial: AgentDefinition,
+  isOpen: (environment: AbsolutePath) => boolean
+) {
   const { changed } = parts
   let agent = initial
   let behavior: BehaviorNode | undefined
@@ -302,7 +310,10 @@ function createInstance(parts: AgentRuntimeParts, root: AbsolutePath, initial: A
       changed()
     })
 
-  /** Die Umgebung, für die der Agent handelt: der Ordner der Chats, wenn er offen ist, sonst die zuerst geöffnete. */
+  /**
+   * Die Umgebung für eine Nachricht, die ihre eigene nicht nennt: der Ordner der Chats, wenn er offen ist, sonst die
+   * zuerst geöffnete.
+   */
   const environment = () => (environments.has(root) ? root : [...environments][0])
 
   /** Liest neue Nachrichten und taktet je eine; mehrfach gerufen schadet nicht. */
@@ -313,11 +324,12 @@ function createInstance(parts: AgentRuntimeParts, root: AbsolutePath, initial: A
       if (!at || hold() || !(await addressed())) return
       for (const { chat, effect, receipt } of rested.splice(0)) run(chat, effect, receipt)
       const open = (await parts.chats()?.open(root, agent.id)) ?? []
-      for (const { chat, id, text } of open) {
-        if (knowsMessage(world, chat, id)) continue
-        const brainAt = await askBrain(at)
+      for (const { chat, id, text, environment: writtenIn = at } of open) {
+        // Ist das Fenster, in dem der Mensch schrieb, geschlossen, wartet seine Nachricht, bis es wieder offen ist.
+        if (knowsMessage(world, chat, id) || !isOpen(writtenIn)) continue
+        const brainAt = await askBrain(writtenIn)
         // Fand sie keinen Platz, finden ihn auch die nächsten nicht; der nächste Weckruf beginnt wieder bei ihr.
-        if (!(await take({ type: 'message', chat, message: id, text, environment: at, brain: brainAt }))) return
+        if (!(await take({ type: 'message', chat, message: id, text, environment: writtenIn, brain: brainAt }))) return
       }
     })
 
@@ -362,6 +374,7 @@ export interface AgentRuntime extends Pick<MinimapAgents, 'overview'>, Disposabl
 export function createAgentRuntime(parts: AgentRuntimeParts): AgentRuntime {
   const instances = new Map<string, Instance>()
   const opened: { environment: AbsolutePath }[] = []
+  const isOpen = (environment: AbsolutePath) => opened.some((entry) => entry.environment === environment)
   const failed = (error: unknown) => parts.log.error('agents.runtime', error)
 
   /** Die Agenten zu einer offenen Umgebung; legt fehlende Instanzen an. */
@@ -369,9 +382,9 @@ export function createAgentRuntime(parts: AgentRuntimeParts): AgentRuntime {
     const found: Instance[] = []
     for (const agent of parts.definitions(environment)) {
       const root = await parts.chats()?.rootOf(environment, agent.id)
-      if (!root || !opened.some((entry) => entry.environment === environment)) continue
+      if (!root || !isOpen(environment)) continue
       const key = JSON.stringify([root, agent.id])
-      const instance = instances.get(key) ?? createInstance(parts, root, agent)
+      const instance = instances.get(key) ?? createInstance(parts, root, agent, isOpen)
       instances.set(key, instance)
       instance.adopt(agent)
       instance.environments.add(environment)
@@ -394,7 +407,7 @@ export function createAgentRuntime(parts: AgentRuntimeParts): AgentRuntime {
           const at = opened.indexOf(entry)
           if (at < 0) return
           opened.splice(at, 1)
-          if (opened.some((other) => other.environment === environment)) return
+          if (isOpen(environment)) return
           for (const instance of instances.values()) instance.environments.delete(environment)
         }
       }

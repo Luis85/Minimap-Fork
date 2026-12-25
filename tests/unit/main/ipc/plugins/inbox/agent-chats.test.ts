@@ -20,34 +20,47 @@ import { snapshot } from '@tests/fakes/inbox-snapshot'
 describe('Chats des mitgelieferten Agenten', () => {
   let base: string
   let root: AbsolutePath
+  let worktree: AbsolutePath
   let coordinator: ReturnType<typeof createInboxCoordinator>
   const writer = createInboxThreadWriter(files)
 
   beforeEach(async () => {
     base = await realpath(await mkdtemp(join(tmpdir(), 'agent-chats-')))
     root = absolutePath(join(base, 'projekt'))
-    await mkdir(join(root, '.git'), { recursive: true })
+    worktree = absolutePath(join(base, 'zweig'))
+    const admin = join(root, '.git', 'worktrees', 'zweig')
+    await mkdir(admin, { recursive: true })
+    await mkdir(worktree)
     await writeFile(join(root, '.git', 'HEAD'), 'ref: refs/heads/main\n')
-    coordinator = createInboxCoordinator({
+    await writeFile(join(worktree, '.git'), 'gitdir: ' + admin)
+    await writeFile(join(admin, 'commondir'), '../..')
+    await writeFile(join(admin, 'gitdir'), join(worktree, '.git'))
+    coordinator = createCoordinator()
+  })
+  const createCoordinator = () =>
+    createInboxCoordinator({
       host: inboxHost((...names) => absolutePath(join(base, 'userdata', ...names))),
       desktop: true,
       gitFiles,
       listWorktrees: async () => ({
-        value: `worktree ${root}\nHEAD ${'a'.repeat(40)}\nbranch refs/heads/main\n\n`
+        value: ['main', 'zweig']
+          .map(
+            (branch, at) => `worktree ${[root, worktree][at]}\nHEAD ${'a'.repeat(40)}\nbranch refs/heads/${branch}\n\n`
+          )
+          .join('')
       }),
       trackedInbox: async () => ({ value: '' }),
       writer,
       files
     })
-  })
   afterEach(async () => {
     await coordinator.dispose()
     await rm(base, { recursive: true, force: true })
   })
 
-  const post = async (change: Partial<NewChatInput> = {}, profiles: AgentProfile[] = []) => {
+  const post = async (change: Partial<NewChatInput> = {}, profiles: AgentProfile[] = [], context = root) => {
     const posted = await postFromInbox(
-      { context: root, writer, coordinator, snapshot: { ...snapshot([]), profiles }, live: () => true },
+      { context, writer, coordinator, snapshot: { ...snapshot([]), profiles }, live: () => true },
       {
         to: [SHIPPED_AGENT_ADDRESS],
         body: 'Was sehe ich?',
@@ -112,6 +125,33 @@ describe('Chats des mitgelieferten Agenten', () => {
     const text = await readFile(join(folder, `${message!.id}.md`), 'utf8')
     await writeFile(join(folder, `${foreign}.md`), text.replaceAll(message!.id, foreign))
     expect((await chats().open(root, SHIPPED_AGENT_ID)).map(({ id }) => id)).toEqual([message!.id])
+  })
+
+  it('nennt die Umgebung des Fensters, in dem der Mensch schrieb, auch nach einem Neustart', async () => {
+    // Den Stamm bestätigt der Hauptordner; danach darf auch das Fenster des Worktrees schreiben.
+    const here = await post()
+    const there = await post({}, [], worktree)
+    const windows = async () =>
+      new Map((await chats().open(root, SHIPPED_AGENT_ID)).map(({ chat, environment }) => [chat, environment]))
+    const expected = new Map([
+      [here, root],
+      [there, worktree]
+    ])
+    expect(await windows()).toEqual(expected)
+    await coordinator.dispose()
+    coordinator = createCoordinator()
+    expect(await windows()).toEqual(expected)
+    // Die Datei, die andere Programme lesen, nennt den Ordner nicht.
+    const [name] = await documents(there)
+    expect(await readFile(join(root, '.minimap', 'chats', there, name!), 'utf8')).not.toContain(worktree)
+  })
+
+  it('liest eine Nachricht ohne Angabe, etwa aus einer älteren Fassung', async () => {
+    const chat = await post()
+    await rm(join(base, 'userdata', 'inbox-environment'), { recursive: true, force: true })
+    const [message] = await chats().open(root, SHIPPED_AGENT_ID)
+    expect(message).toMatchObject({ chat })
+    expect(message).not.toHaveProperty('environment')
   })
 
   it('nennt, warum ein Chat die Antwort nicht nimmt', async () => {

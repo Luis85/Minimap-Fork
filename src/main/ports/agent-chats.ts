@@ -11,6 +11,11 @@ export interface AgentChatMessage {
   chat: string
   id: string
   text: string
+  /**
+   * Die Umgebung des Fensters, in dem der Mensch schrieb (E250); sie übersteht einen Neustart. Ein Worktree teilt sich
+   * den Chat mit seinem Hauptordner. Fehlt bei Nachrichten, zu denen Minimap sie nicht festhielt.
+   */
+  environment?: AbsolutePath
 }
 
 /** Eine Antwort; `key` ist je Antwort fest: Eine Wiederholung mit gleichem Inhalt legt keine zweite Nachricht an. */

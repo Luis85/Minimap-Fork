@@ -17,11 +17,14 @@ import type { AbsolutePath } from '../../../../shared/brands'
 import { measure } from '../../../../shared/prompts/clip'
 import type { InboxCoordinator } from '../../../agent-inbox'
 import { readAgentProfile } from '../../../agent-profiles'
-import type { AgentChats } from '../../../ports/agent-chats'
+import type { AgentChatMessage, AgentChats } from '../../../ports/agent-chats'
 import type { EnvironmentFiles } from '../../../ports/environment-files'
 
 interface ChatSources {
-  coordinator: Pick<InboxCoordinator, 'writable' | 'resolve' | 'inspectCurrent' | 'publish' | 'acknowledge'>
+  coordinator: Pick<
+    InboxCoordinator,
+    'writable' | 'resolve' | 'inspectCurrent' | 'publish' | 'acknowledge' | 'environmentsOf'
+  >
   files: Pick<EnvironmentFiles, 'kind' | 'makeFolder' | 'readText'>
 }
 
@@ -59,7 +62,7 @@ export function inboxAgentChats({ coordinator, files }: ChatSources): AgentChats
     const resolved = await coordinator.resolve(root)
     if ('reason' in resolved) return undefined
     const current = await coordinator.inspectCurrent(resolved.value)
-    return 'reason' in current ? undefined : { id: resolved.value.id, ...current.value }
+    return 'reason' in current ? undefined : { inbox: resolved.value, id: resolved.value.id, ...current.value }
   }
 
   return {
@@ -75,11 +78,19 @@ export function inboxAgentChats({ coordinator, files }: ChatSources): AgentChats
       if (!state) return []
       const verified = new Set(state.pending.flatMap(({ id, origin }) => (origin === 'verified' ? [id] : [])))
       const actor = address(agentId)
-      return state.inventory.threads.flatMap(({ id: chat, messages }) => {
+      const open: AgentChatMessage[] = state.inventory.threads.flatMap(({ id: chat, messages }) => {
         const answered = new Set(messages.flatMap(({ from, replyTo }) => (from === actor && replyTo ? [replyTo] : [])))
         const waits = ({ id, from, to }: Message) =>
           from === INBOX_OWNER && to.includes(actor) && verified.has(id) && !answered.has(id)
         return messages.filter(waits).map(({ id, body }) => ({ chat, id, text: body }))
+      })
+      if (!open.length) return open
+      const known = await coordinator.environmentsOf(state.inbox)
+      // Ohne diese Angaben sähe eine Nachricht aus einem Worktree aus wie eine ohne: lieber beim nächsten Mal lesen.
+      if ('reason' in known) return []
+      return open.map((message) => {
+        const environment = known.value.get(message.id)
+        return environment ? { ...message, environment } : message
       })
     },
     async reply(root, agentId, { chat, message, key, text, first }) {

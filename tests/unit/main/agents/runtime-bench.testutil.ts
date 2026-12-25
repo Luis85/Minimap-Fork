@@ -10,7 +10,7 @@ import type { AgentTurns } from '@src/main/ports/agent-provider'
 import type { TurnEvent, TurnInput } from '@src/shared/agent-provider'
 import type { AgentDefinition } from '@src/shared/agents/model'
 import { shippedAgent } from '@src/shared/agents/shipped'
-import { absolutePath } from '@src/shared/brands'
+import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import { catalogueTexts } from '@src/shared/prompts/text-of'
 import { memoryFiles } from '@tests/fakes/memory-files'
 
@@ -111,9 +111,9 @@ export function agentBench({
     get runtime() {
       return runtime
     },
-    /** Der Mensch schreibt; die Inbox meldet es. */
-    write(id: string, text = `Frage ${id}`, chat = 'c1') {
-      open.push({ chat, id, text })
+    /** Der Mensch schreibt; die Inbox meldet es. `environment`: aus welchem Fenster, wenn die Inbox es weiß. */
+    write(id: string, text = `Frage ${id}`, chat = 'c1', environment?: AbsolutePath) {
+      open.push({ chat, id, text, ...(environment && { environment }) })
       runtime.messageReceived(ROOT)
     },
     forget: (id: string) =>
