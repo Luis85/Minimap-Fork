@@ -163,6 +163,12 @@ it('Das Terminal sagt in Worten dasselbe wie die Seite', () => {
   }
 })
 
+it('Das Terminal setzt keinen Punkt vor ein Semikolon, wenn alle Fragen beantwortet sind', () => {
+  const asked = { id: 'q', text: 'Darf das?', blocks: 'x' }
+  const lead = [shot(0, {}), shot(1, { questions: [asked] }), shot(2, { questions: [{ ...asked, answer: 'Ja' }] })]
+  expect(lines({ now: at(3), lead })).toContain('Gerade hält keine Frage etwas auf; bis zur Antwort')
+})
+
 it('Das Aussehen nimmt nur Farben, die die Seite schon hat', () => {
   expect(processCss.replace(/var\(--(?:bg|ink|dim|plane|rest|built|proven|you|on)\)/gu, '')).not.toMatch(
     /#[0-9a-f]{3}|var\(|rgb/u
