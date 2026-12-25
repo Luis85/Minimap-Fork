@@ -150,7 +150,8 @@ export function gateWhileOn(gate: AgentApiGate, state: GateSwitch): AgentApiGate
 
 /** Das Tor für andere Gesichter (lokale Tür der CLI, Mini-Brain) und der eingehängte Server. */
 export function composeAgentApi(parts: AgentApiWiring): { gate: AgentApiGate } & Disposable {
-  const gate = createAgentApiGate({
+  // Ausdrücklich getypt: `catalog` fragt das Tor, zu dem es gehört.
+  const gate: AgentApiGate = createAgentApiGate({
     operations: KERNEL_OPERATIONS,
     handlers: agentApiHandlers({
       views: parts.views,
@@ -158,6 +159,7 @@ export function composeAgentApi(parts: AgentApiWiring): { gate: AgentApiGate } &
       ecsModel: parts.ecsModel,
       autopilots: parts.autopilots,
       core: parts.core,
+      catalog: { available: (caller) => gate.available(caller) },
       ...parts.show
     }),
     access: parts.access,

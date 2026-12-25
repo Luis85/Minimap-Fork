@@ -122,9 +122,20 @@ describe('Agenten-API gegen den Kern ohne Fenster (agenten-zugriff/34)', () => {
     for (const words of NEEDS_WINDOW) expect(await ask(...words), words.join(' ')).toEqual(refused('no-window'))
   })
 
+  it('catalog.list antwortet auch ohne Fenster, mit jeder Operation und ihrer Stufe (agenten-zugriff/39)', async () => {
+    const { ask } = await served('view')
+    const operations = expect.arrayContaining([
+      expect.objectContaining({ id: 'view.windows', access: 'view' }),
+      expect.objectContaining({ id: 'view.capture', access: 'see' }),
+      expect.objectContaining({ id: 'open.file', access: 'control' })
+    ])
+    expect(await ask('catalog', 'list')).toMatchObject({ ok: true, result: { operations } })
+  })
+
   it('ohne die Stufe der Grund des Registers, für jede gleich: ob es ein Fenster gibt, erfährt niemand', async () => {
     const { ask } = await served()
     for (const words of [['core', 'status'], ['view', 'windows'], ...NEEDS_WINDOW])
       expect(await ask(...words), words.join(' ')).toEqual(refused('access-pending'))
+    expect(await ask('catalog', 'list')).toEqual(refused('no-access'))
   })
 })
