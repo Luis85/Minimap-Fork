@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-25T13:14:45Z",
-  "state": "wartet",
-  "doing": "hat die Skripte für Pull Requests repariert; minimap serve beginnt, sobald der Abgleich mit #351 im Fork liegt",
+  "updated": "2026-12-25T13:17:36Z",
+  "state": "arbeitet",
+  "doing": "baut minimap serve: Minimap läuft damit im Terminal ohne Fenster; daneben verlangt das Lesen der Autopiloten-Liste künftig die Stufe „Sehen“",
   "session": "https://claude.ai/code/session_012v81oXW2WqCSNvmYufhLda",
   "progress": {
     "M1": {
@@ -34,6 +34,11 @@
         {
           "id": "agenten-zugriff/31",
           "file": ".scratch/agenten-zugriff/issues/31-adr-kern-ohne-fenster-mit-lokaler-tuer.md",
+          "merges": []
+        },
+        {
+          "id": "agenten-zugriff/32",
+          "file": ".scratch/agenten-zugriff/issues/32-minimap-serve-startet-den-kern-ohne-fenster.md",
           "merges": []
         }
       ]
