@@ -25,10 +25,12 @@ function setup(open: readonly (typeof path)[]) {
     terminals: { anyStopping: () => false, isDirectTerminal: () => false, shellPrograms: async () => [] },
     nativeSessions: { runningCount: () => 0, outstanding: () => false, flushHistory: () => false },
     contributions: { running: () => 0 },
+    claude: { chosen: () => false, missing: async () => false },
+    claudeOn: () => true,
     environmentOpen: () => open.length > 0,
     unsaved: async () => false,
     hasOpenWindow: () => false,
-    log: { error: vi.fn() }
+    log: { error: vi.fn(), info: vi.fn() }
   } as unknown as Parameters<typeof coreHeld>[0])
   return { sessions, by }
 }
