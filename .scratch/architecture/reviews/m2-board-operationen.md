@@ -15,3 +15,9 @@ Vorher: [board-operationen.md](board-operationen.md), Urteil auf `26e0fadf6303dd
 - **Regel:** Ein eingestelltes Feature nimmt keine neue Arbeit an, so wie das Board es zeigt (BOARD67-1).
 - **Beleg:** gemeldet von Improvement, am Code bestätigt, nicht nachgestellt: `src/main/workflow/write-ticket.ts:200` liest nur die `spec.md` des Ordners, in den geschrieben wird. Liegt das Feature im Hauptordner ohne `spec.md`, `map.md` und `issues/`, zeigt das Board es aus einem Worktree als eingestellt, und das Ticket entsteht trotzdem.
 - **Entscheidung:** ablehnen mit `feature-sunset`. Hält das Paket nicht auf.
+
+## M2-3 (P1, owner umbau): Regeltest zur Plattform-Suite ist rot
+
+- **Regel:** Ein Test, der nach dem echten Betriebssystem überspringt, steht in `*.platform.test.ts` (`AGENTS.md`, `tests/lint/plattform-suite.test.ts`).
+- **Beleg:** Projekt `lint` auf `e17a6c971d955871fec1349cc9adc14da3867c6f`: 1288 Tests grün, 1 rot. Genannt ist `tests/unit/main/ipc/routes/workflow.board-tickets.test.ts:187`, eine neue Datei dieses Pakets.
+- **Vorschlag:** diesen Fall in eine Datei `*.platform.test.ts` daneben legen. Keine Ausnahme im Regeltest.

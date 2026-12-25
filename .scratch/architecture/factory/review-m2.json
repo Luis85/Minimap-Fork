@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T18:20:38Z",
+  "updated": "2026-12-25T18:24:11Z",
   "state": "arbeitet",
   "doing": "prüft die Behebungen zu Tickets auf dem Board nach",
   "session": "https://claude.ai/code/session_012v81oZgi1TnNqAFCp8jAYm",
@@ -64,6 +64,17 @@
       ],
       "owner": "improvement",
       "decision": "Ablehnen mit feature-sunset, wie das Board es zeigt",
+      "state": "offen"
+    },
+    {
+      "id": "M2-3",
+      "package": "workflow-board-67",
+      "severity": "P1",
+      "title": "Regeltest rot: Ein Test zum Board überspringt je nach Betriebssystem in der falschen Datei",
+      "files": [
+        "tests/unit/main/ipc/routes/workflow.board-tickets.test.ts"
+      ],
+      "owner": "umbau",
       "state": "offen"
     },
     {
