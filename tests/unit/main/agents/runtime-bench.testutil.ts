@@ -79,10 +79,11 @@ export function agentBench({
         ? { reason: 'unavailable' }
         : open.filter(({ id }) => !state.hidesAnswered || !replies.some(({ message }) => message === id))
     ),
-    reply: vi.fn(async (_root: string, agentId: string, { first, ...reply }: AgentChatReply) => {
+    reply: vi.fn(async (_root: string, agentId: string, { earlier = [], ...reply }: AgentChatReply) => {
       if (state.refuse) return { reason: state.refuse }
-      if (first && replies.some(({ message }) => message === reply.message)) return { ok: true as const }
-      if (!replies.some(({ key }) => key === reply.key)) replies.push({ ...reply, agentId })
+      // Wie die Inbox: Eine eigene Antwort legt sie nicht noch einmal an, neben eine fremde schreibt sie keine.
+      const there = replies.filter(({ message }) => message === reply.message).map(({ key }) => key)
+      if (there.every((key) => earlier.includes(key))) replies.push({ ...reply, agentId })
       return { ok: true as const }
     }),
     paused: vi.fn<AgentChats['paused']>(async () => {

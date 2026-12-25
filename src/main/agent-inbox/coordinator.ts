@@ -5,7 +5,7 @@ import type { InboxConnection, InboxIdentity, InboxLease, InboxPeer, InboxResult
 import type { InboxJournal, JournalRefusal, OpenInboxJournal } from '../ports/inbox-journal'
 import type { GitInbox } from '../ports/git'
 import type { InboxThreadWriter } from './thread-writer'
-import type { PublicationRequest } from './publication'
+import { publishedUnder, type PublicationRequest } from './publication'
 import { sameBranch, resolveInboxRoot, type RootDependencies, type InboxRoot } from './inbox-root'
 import { createInboxScanner, hasDeliveryRequests, type InboxScan } from './scan'
 import { messageEnvironments, needsEnvironment } from './message-environments'
@@ -326,6 +326,20 @@ export function createInboxCoordinator(parts: Parts) {
     )
   }
 
+  /** Welche Nachrichten dieser Rechner für `actor` unter diesen Schlüsseln veröffentlichte oder zu schreiben begann. */
+  function published(root: InboxRoot, actor: string, keys: readonly string[]) {
+    return run(root.root, async () => {
+      const log = await publications(root.root)
+      if ('reason' in log) return log
+      try {
+        const requests = keys.map((idempotencyKey) => ({ inboxId: root.id, actor, idempotencyKey }))
+        return publishedUnder(log, parts.files.hash.sha256OfText, requests)
+      } finally {
+        await log.close()
+      }
+    })
+  }
+
   async function dispose() {
     closed = true
     await Promise.all(tails.values())
@@ -351,6 +365,7 @@ export function createInboxCoordinator(parts: Parts) {
     scan,
     inspectCurrent: (root: InboxRoot) => inspect(root.root, undefined, root.checkout, root.id),
     publish,
+    published,
     /** Aus welcher Umgebung der Mensch dem mitgelieferten Agenten schrieb, je Nachricht. */
     environmentsOf: (root: InboxRoot) => run(root.root, () => environments.read(root.root)),
     acknowledge,

@@ -191,7 +191,7 @@ describe('Chats des mitgelieferten Agenten', () => {
     const reply = { chat, message: message!.id, text: 'Vom Profil' }
     await chats().reply(root, SHIPPED_AGENT_ID, { ...reply, key: 'profil' })
     const late = { ...reply, key: 'spät', text: 'Vom mitgelieferten' }
-    expect(await chats().reply(root, SHIPPED_AGENT_ID, { ...late, first: true })).toEqual({ ok: true })
+    expect(await chats().reply(root, SHIPPED_AGENT_ID, late)).toEqual({ ok: true })
     expect(await documents(chat)).toHaveLength(2)
   })
 

@@ -27,7 +27,7 @@
  * - **Profil des Projekts:** Gehört die Adresse des Agenten inzwischen einem Profil des Projekts, ruht er ohne
  *   Neustart: Er liest nichts und beginnt keine Wirkung. Ein laufender Gedanke geht zu Ende, seine Antwort bleibt im
  *   Journal beschlossen. Fehlt das Profil wieder, holt der nächste Weckruf Zurückgehaltenes nach; hat das Profil die
- *   Nachricht schon beantwortet, schreibt der Chat keine zweite Antwort (`AgentChatReply.first`).
+ *   Nachricht schon beantwortet, schreibt der Chat keine zweite Antwort (`AgentChats.reply`).
  * - **Gerade nicht festzustellen (AGENT-N2):** Während eines Commits (`.git/index.lock`) ist nicht zu sagen, wem die
  *   Adresse gehört oder was offen ist. Der Agent wartet wie bei einem Profil, fragt aber von selbst bald erneut
  *   (`retry.ts`). Laufendes bleibt sichtbar und lässt sich stoppen; mit dem letzten Fenster endet auch das Fragen.
@@ -248,11 +248,14 @@ function createInstance(
   async function reply(chat: string, effect: Extract<PlannedEffect, { kind: 'write-reply' }>, text?: string) {
     const { effectId, message } = effect
     const body = text ?? replyText(world.chats[chat], effect)
-    const first = messageOf(chat, message)?.reply === undefined
+    const keyOf = (id: string) => `${agent.id}/${id}`
+    const earlier = Object.entries(world.chats[chat]?.receipts ?? {}).flatMap(([id, { effect: one, state }]) =>
+      one.kind === 'write-reply' && one.message === message && id !== effectId && state !== 'planned' ? [keyOf(id)] : []
+    )
     if (text === undefined && !(await begun(chat, effectId, { text: body }))) return
     const written = await parts
       .chats()
-      ?.reply(root, agent.id, { chat, message, key: `${agent.id}/${effectId}`, text: body, ...(first && { first }) })
+      ?.reply(root, agent.id, { chat, message, key: keyOf(effectId), text: body, earlier })
       .catch(() => undefined)
     const reason = !written ? 'answer-unconfirmed' : 'reason' in written ? written.reason : undefined
     await take({ type: 'effect-ended', chat, effectId, ...(reason && { reason }) })

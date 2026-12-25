@@ -1,6 +1,6 @@
 /** Die laufenden Gedanken eines Agenten, einzeln oder alle abzubrechen: Der Nutzer stoppt genau einen (REL-4). */
 
-export interface Halts {
+interface Halts {
   /** Führt `work` aus; bis zu dessen Ende bricht `stop` für diese Nachricht es ab, und `ending` immer. */
   during<T>(chat: string, message: string, work: (signal: AbortSignal) => Promise<T>): Promise<T>
   /** Bricht den Gedanken zu dieser Nachricht ab; `false`, wenn keiner läuft. */

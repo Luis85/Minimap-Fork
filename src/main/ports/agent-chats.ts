@@ -26,18 +26,15 @@ export interface AgentChatReply {
   message: string
   key: string
   text: string
-  /**
-   * Der Agent hat auf diese Nachricht noch nichts geschrieben. Steht im Chat trotzdem schon eine Antwort unter seiner
-   * Adresse, ist sie von einem Profil des Projekts, das inzwischen da war: Dann bleibt es bei dieser einen (`ok`).
-   */
-  first?: true
+  /** Die `key` seiner früheren Antworten auf dieselbe Nachricht, falls sein Baum mehrere vorsieht. */
+  earlier?: readonly string[]
 }
 
 /**
  * Gerade nicht festzustellen: Ein Commit läuft (`.git/index.lock`), oder etwas ließ sich nicht lesen. Bald erneut
  * fragen; es sagt nichts darüber, wem die Adresse gehört oder ob etwas offen ist.
  */
-export type AgentChatsUnsure = Refused<'unavailable'>
+type AgentChatsUnsure = Refused<'unavailable'>
 
 type AgentChatRefusal = 'chat-archived' | 'chat-missing' | 'answer-unconfirmed'
 
@@ -65,7 +62,11 @@ export interface AgentChats {
    * nennt.
    */
   open(root: AbsolutePath, agentId: string): Promise<readonly AgentChatMessage[] | AgentChatsUnsure>
-  /** Schreibt die Antwort in den Chat, oder sagt, warum er sie nicht annahm. */
+  /**
+   * Schreibt die Antwort in den Chat, oder sagt, warum er sie nicht annahm. Steht dort unter der Adresse des Agenten
+   * schon eine, die nicht von ihm ist, bleibt es bei dieser einen (`ok`): Ein Profil des Projekts war inzwischen da.
+   * Das zeigt immer der Chat, auch wenn der Agent nach einem Absturz nur weiß, dass er zu schreiben begann.
+   */
   reply(
     root: AbsolutePath,
     agentId: string,

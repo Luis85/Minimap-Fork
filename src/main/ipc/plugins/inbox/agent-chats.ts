@@ -9,6 +9,8 @@
  *   steht unverändert in ihr und entscheidet nur, ob Profile des Projekts starten.
  * - **Einmal:** Eine Nachricht, auf die der Agent im Chat schon geantwortet hat, ist nicht mehr offen, auch wenn sein
  *   Journal fehlt. Die Antwort trägt einen festen Schlüssel; der Schreiber der Inbox legt sie kein zweites Mal an.
+ *   Antwortete inzwischen ein Profil des Projekts unter seiner Adresse, bleibt es bei dessen Antwort. Wessen eine ist,
+ *   sagt das Journal der Veröffentlichungen, nicht der Agent.
  * - **Pause:** Pausen und Notstopp kommen aus der Zustellung der Inbox (`read`, `observe`); der Agent hält sich daran,
  *   auch an eine Pause unter seiner Kennung, obwohl ihm die Oberfläche keine anbietet.
  * - **Ganz:** Was nicht in eine Datei der Inbox passt, geht in mehreren Nachrichten in den Chat (`partsOf`).
@@ -25,7 +27,7 @@ import type { EnvironmentFiles } from '../../../ports/environment-files'
 interface ChatSources {
   coordinator: Pick<
     InboxCoordinator,
-    'owned' | 'resolve' | 'inspectCurrent' | 'publish' | 'acknowledge' | 'environmentsOf'
+    'owned' | 'resolve' | 'inspectCurrent' | 'publish' | 'published' | 'acknowledge' | 'environmentsOf'
   >
   files: Pick<EnvironmentFiles, 'kind' | 'makeFolder' | 'readText'>
   delivery: Pick<InboxDelivery, 'read' | 'observe'>
@@ -35,6 +37,8 @@ type Message = Pick<InboxMessage, 'id' | 'from' | 'to' | 'replyTo' | 'correlatio
 
 const address = (agentId: string) => `agent:${agentId}`
 const always = async () => true
+/** Unter welchem Schlüssel Teil `index` einer Antwort steht; der erste unter dem der Antwort. */
+const partKey = (key: string, index: number) => (index ? `${key}/${index + 1}` : key)
 const unavailable = { reason: 'unavailable' } as const
 
 /** So viele Bytes trägt eine Nachricht höchstens; der Rest der 64 KiB einer Datei der Inbox ist für ihren Kopf. */
@@ -69,6 +73,26 @@ export function inboxAgentChats({ coordinator, files, delivery }: ChatSources): 
     return 'reason' in current ? undefined : { inbox: resolved.value, id: resolved.value.id, ...current.value }
   }
 
+  /**
+   * Steht unter der Adresse schon eine Antwort, die nicht vom Agenten ist? Hat er mit dieser Antwort im Chat selbst
+   * schon begonnen, schreibt er sie zu Ende. `undefined`: gerade nicht festzustellen.
+   */
+  async function answeredByOther(
+    inbox: Parameters<typeof coordinator.published>[0],
+    agentId: string,
+    { key, earlier = [] }: { key: string; earlier: readonly string[] | undefined },
+    answers: readonly string[]
+  ): Promise<boolean | undefined> {
+    if (!answers.length) return false
+    const own = async (keys: readonly string[]) => {
+      const all = keys.flatMap((one) => answers.map((_, index) => partKey(one, index)))
+      return coordinator.published(inbox, address(agentId), all)
+    }
+    const [current, before] = [await own([key]), await own(earlier)]
+    if ('reason' in current || 'reason' in before) return undefined
+    return !answers.some((id) => current.value.has(id)) && !answers.every((id) => before.value.has(id))
+  }
+
   return {
     async rootOf(environment, agentId) {
       const found = await coordinator.owned(environment)
@@ -98,21 +122,24 @@ export function inboxAgentChats({ coordinator, files, delivery }: ChatSources): 
         return environment ? { ...message, environment } : message
       })
     },
-    async reply(root, agentId, { chat, message, key, text, first }) {
+    async reply(root, agentId, { chat, message, key, text, earlier }) {
       const state = await threadsOf(root)
       const thread = state?.inventory.threads.find(({ id }) => id === chat)
       const source = thread?.messages.find(({ id }: Message) => id === message)
       if (!state) return { reason: 'answer-unconfirmed' }
       if (!source) return { reason: 'chat-missing' }
-      const answers = ({ from, replyTo }: Message) => from === address(agentId) && replyTo === message
-      if (first && thread?.messages.some(answers)) return { ok: true }
+      const answers = thread?.messages.filter(({ from, replyTo }) => from === address(agentId) && replyTo === message)
+      const ids = (answers ?? []).map(({ id }) => id)
+      const other = await answeredByOther(state.inbox, agentId, { key, earlier }, ids)
+      if (other === undefined) return { reason: 'answer-unconfirmed' }
+      if (other) return { ok: true }
       for (const [index, body] of partsOf(text).entries()) {
         const receipt = await coordinator.publish(
           root,
           {
             inboxId: state.id,
             actor: address(agentId),
-            idempotencyKey: index ? `${key}/${index + 1}` : key,
+            idempotencyKey: partKey(key, index),
             threadId: chat,
             to: [INBOX_OWNER],
             kind: 'response',
