@@ -22,7 +22,7 @@ import { formatWhen } from '../../util/format'
 import { texts } from '../../workflows/autopilots/texts'
 import CostMachineDialog from '../costs/CostMachineDialog.vue'
 import AppIcon from '../ui/AppIcon.vue'
-import SwitchButton from '../ui/SwitchButton.vue'
+import PrStackActions from './PrStackActions.vue'
 import PrStackRow from './PrStackRow.vue'
 
 const SERVICE = 'GitHub'
@@ -73,7 +73,20 @@ const foreignLine = (row: ForeignRow) => ({
     (one) => typeof one === 'string'
   )
 })
-const canMark = ({ own, pull, repository }: StackRow) => own && (pull === undefined || repository !== undefined)
+const nameOf = (row: StackRow) => (row.pull === undefined ? featureName(row) : `PR ${row.pull}`)
+const actionsOf = (row: StackRow) => ({
+  name: nameOf(row),
+  fastlane: row.fastlane,
+  // Ohne gelesenes Repository lässt sich an einem Pull Request nichts ändern.
+  markable: row.own && (row.pull === undefined || row.repository !== undefined),
+  releasable: row.own ? row.claim?.number : undefined,
+  busy: store.pending.has(row.key)
+})
+const foreignActions = ({ key, own, claim }: ForeignRow) => ({
+  name: `PR ${claim.number}`,
+  releasable: own ? claim.number : undefined,
+  busy: store.pending.has(key)
+})
 
 function toggle(row: StackRow, on: boolean) {
   if (row.feature === undefined) void store.setFastlane(row, on)
@@ -110,41 +123,14 @@ async function release(row: StackRow | ForeignRow) {
     <p v-if="!store.stack.rows.length" class="empty" role="status">{{ nothing }}</p>
     <ol v-else class="rows" aria-labelledby="pr-stack-title">
       <PrStackRow v-for="row in store.stack.rows" :key="row.key" :data-stack="row.key" v-bind="lineOf(row)">
-        <SwitchButton
-          v-if="canMark(row)"
-          :on="row.fastlane"
-          :label="t.fastlane"
-          :name="row.pull === undefined ? featureName(row) : `PR ${row.pull}`"
-          :disabled="store.pending.has(row.key)"
-          @toggle="toggle(row, $event)"
-        />
-        <span v-else-if="row.fastlane" class="word">{{ t.fastlane }}</span>
-        <button
-          v-if="row.claim && row.own"
-          type="button"
-          class="button quiet"
-          :aria-label="t.releaseNamed(row.claim.number)"
-          :disabled="store.pending.has(row.key)"
-          @click="release(row)"
-        >
-          {{ t.release }}
-        </button>
+        <PrStackActions v-bind="actionsOf(row)" @fastlane="toggle(row, $event)" @release="release(row)" />
       </PrStackRow>
     </ol>
     <template v-if="store.stack.others.length">
       <h2 id="pr-stack-others">{{ t.others }}</h2>
       <ul class="rows" aria-labelledby="pr-stack-others">
         <PrStackRow v-for="row in store.stack.others" :key="row.key" :data-claim="row.key" v-bind="foreignLine(row)">
-          <button
-            v-if="row.own"
-            type="button"
-            class="button quiet"
-            :aria-label="t.releaseNamed(row.claim.number)"
-            :disabled="store.pending.has(row.key)"
-            @click="release(row)"
-          >
-            {{ t.release }}
-          </button>
+          <PrStackActions v-bind="foreignActions(row)" @release="release(row)" />
         </PrStackRow>
       </ul>
     </template>
@@ -184,10 +170,6 @@ h2 {
 .problem {
   margin: 0 0 10px;
   color: var(--red);
-}
-.word {
-  color: var(--muted);
-  font-size: var(--text-m);
 }
 .rows {
   margin: 0 0 24px;
