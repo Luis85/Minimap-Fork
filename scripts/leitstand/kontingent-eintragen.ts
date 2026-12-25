@@ -12,7 +12,7 @@ import { usd } from './zahlen.ts'
 /** Die Kennung am Ende der Adresse einer Sitzung; `get_session` nennt dieselbe. */
 const idIn = (session: string): string =>
   session
-    .replace(/[?#].*$/u, '')
+    .replace(/\/*(?:[?#].*)?$/u, '')
     .split('/')
     .at(-1) ?? ''
 
@@ -42,11 +42,13 @@ function costLines(costs: readonly Cost[], departments: readonly Department[]): 
   const rest = sums.get('')
   const titles = new Map(departments.map(({ id, title }) => [id, title]))
   // In der Reihenfolge der Laufdatei, danach, wen sie nicht mehr nennt.
+  const without = departments.filter(({ id }) => !sums.has(id)).map(({ title }) => title)
   const ids = [...new Set([...titles.keys(), ...[...sums.keys()].toSorted()])].filter((id) => id && sums.has(id))
   return [
     ...(ids.length
       ? [TEXT.quota.costs(ids.map((id) => `${titles.get(id) ?? id} ${usd(sums.get(id)?.usd ?? 0)}`))]
       : []),
+    ...(costs.length && without.length ? [TEXT.quota.without(without)] : []),
     ...(rest ? [TEXT.quota.unowned(rest.sessions, usd(rest.usd))] : [])
   ]
 }

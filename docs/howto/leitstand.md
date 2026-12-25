@@ -75,8 +75,8 @@ npm run leitstand -- zaehlen
 
 | Quelle | Aufruf |
 | --- | --- |
-| Verbrauch in der Cloud | `list_events` mit `session_id`, `kinds: ["rate_limit_event"]` und `limit: 100`, für eine oder mehrere Sitzungen; meldet `kontingent` ältere Ereignisse, noch einmal mit `before_id` gleich `first_id` der Antwort |
-| Kosten in der Cloud | `get_session` je Sitzung |
+| Verbrauch in der Cloud | `list_events` mit `session_id`, `kinds: ["rate_limit_event"]` und `limit: 100`, für eine oder mehrere Sitzungen. `limit` zählt alle Ereignisse vor dem Filter: Oft ist die erste Seite leer (ohne `data`). Dann noch einmal mit `before_id` gleich `first_id` der Antwort, bis eine Messung kommt. Für die Prognose genügen zwei mit 30 Minuten Abstand; frühere bleiben eingetragen |
+| Kosten in der Cloud | `get_session` je Sitzung; gelesen werden nur `id`, `updated_at` und `external_metadata.usage.cost_usd`, der Rest darf fehlen |
 | Verbrauch auf dem eigenen Rechner | der Befehl unten, danach gleich eintragen; sonst sagt `--jetzt <zeit>`, wann die Antwort kam |
 
 ```sh

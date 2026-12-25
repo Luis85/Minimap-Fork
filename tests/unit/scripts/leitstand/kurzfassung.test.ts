@@ -43,6 +43,13 @@ describe('Fortschritt und Übertragenes', () => {
   })
 })
 
+it('nennt 100 % erst, wenn alles gebaut ist, und zählt auch Meilensteine ohne Tickets', () => {
+  const [sentence] = whereOf([{ title: 'A', total: 1000, built: 999, proven: 0 }, { title: 'Später' }])
+  expect(sentence).toBe(
+    '999 von 1.000 Tickets sind gebaut, das sind 99\u00A0%, belegt ist noch keines. Von 2 Meilensteinen ist noch keiner fertig gebaut.'
+  )
+})
+
 describe('Der Satz zum Kontingent', () => {
   const RESETS = '2026-01-05T18:00:00Z'
   const brief = (first: number, last: number, more: object[] = [], now = NOW) => {

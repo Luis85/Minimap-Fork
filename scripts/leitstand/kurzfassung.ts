@@ -4,7 +4,7 @@
  */
 import { TEXT } from './beschriftung.ts'
 import type { Run } from './schema.ts'
-import { share } from './zahlen.ts'
+import { wholeShare } from './zahlen.ts'
 
 interface Tickets {
   total: number
@@ -19,11 +19,11 @@ interface Progress extends Tickets {
 /** Für „Wo wir stehen“, vor den Worten der Leitung; was sich nicht rechnen lässt, fehlt. */
 export function computedSentences(progress: Progress, quota: string | undefined): string[] {
   const { built, proven, milestones, delivered } = TEXT.computed
-  const all = progress.strands.flatMap((strand) => strand.milestones).filter(({ total }) => total > 0)
-  const finished = all.filter((one) => one.built >= one.total).length
+  const all = progress.strands.flatMap((strand) => strand.milestones)
+  const finished = all.filter((one) => one.total > 0 && one.built >= one.total).length
   const { total } = progress
   const begun = progress.built > 0
-  const counted = built(progress.built, total, Math.round(share(progress.built, total)))
+  const counted = built(progress.built, total, wholeShare(progress.built, total))
   return [
     ...(total
       ? [

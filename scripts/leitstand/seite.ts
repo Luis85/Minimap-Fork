@@ -9,7 +9,7 @@ import { quotaBlock } from './kontingent-seite.ts'
 import type { MilestoneView, Overview, StrandView, Tally } from './rechnen.ts'
 import { script } from './seite-skript.mjs'
 import { css } from './seite-stil.ts'
-import { dayAndTime, share } from './zahlen.ts'
+import { dayAndTime, share, wholeShare } from './zahlen.ts'
 
 /** Unter diesem Namen liegt das PDF neben der Seite. */
 export const PDF = 'leitstand.pdf'
@@ -40,7 +40,7 @@ function milestoneState(m: MilestoneView, { milestoneStates: words }: PageText):
 
 const figure = (value: Value, label: string, note: Value = ''): string =>
   `<div><b>${esc(value)}</b><span>${esc(label)}</span>${note ? `<small>${esc(note)}</small>` : ''}</div>`
-const builtShare = ({ built, total }: Tally, t: PageText): string => t.percent(Math.round(share(built, total)))
+const builtShare = ({ built, total }: Tally, t: PageText): string => t.percent(wholeShare(built, total))
 
 /** Die Zahlen eines Strangs: wie viele Tickets, wie viele davon gebaut, belegt und offen, und was gerade geht. */
 function figures(one: StrandView, t: PageText): string {

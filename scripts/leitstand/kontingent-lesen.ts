@@ -22,6 +22,7 @@ export type NoticeReason =
   | 'unknown-status'
   | 'not-available'
   | 'no-cost'
+  | 'empty-page'
   | 'nothing-found'
 
 /** Was in einer Datei nicht zu lesen war; `detail` ist der Name des Fensters, wenn er unverfänglich ist. */
@@ -80,6 +81,10 @@ function documents(text: string, found: Found): unknown[] {
   })
 }
 
+/** `list_events` filtert erst nach dem Lesen: Ohne Treffer auf der Seite fehlt `data`, die Marken zum Blättern bleiben. */
+const isEmptyPage = (value: Record<string, unknown>): boolean =>
+  value['data'] === undefined && typeof value['first_id'] === 'string' && typeof value['last_id'] === 'string'
+
 /** Packt Listen, Werkzeugantworten und Seiten aus, bis einzelne Datensätze übrig sind. */
 function records(value: unknown, found: Found): unknown[] {
   if (Array.isArray(value)) return value.flatMap((one) => records(one, found))
@@ -87,9 +92,11 @@ function records(value: unknown, found: Found): unknown[] {
   if (value['type'] === 'text' && typeof value['text'] === 'string')
     return documents(value['text'], found).flatMap((one) => records(one, found))
   if (value['ccr'] !== undefined) return records(value['ccr'], found)
-  if (Array.isArray(value['data'])) {
-    if (value['has_more'] === true) found.more()
-    return records(value['data'], found)
+  if (value['has_more'] === true) found.more()
+  if (Array.isArray(value['data'])) return records(value['data'], found)
+  if (isEmptyPage(value)) {
+    found.notice('empty-page')
+    return []
   }
   return Array.isArray(value['content']) ? records(value['content'], found) : [value]
 }

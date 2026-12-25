@@ -22,6 +22,10 @@ export function dayAndTime(iso: string): string {
 /** Anteil in Prozent, ungerundet; ohne Ganzes 0. */
 export const share = (part: number, of: number): number => (of > 0 ? (part / of) * 100 : 0)
 
+/** Anteil in ganzen Prozent; `100` heißt wirklich alles, darum steht 99 auch für 99,9. */
+export const wholeShare = (part: number, of: number): number =>
+  part < of ? Math.min(99, Math.round(share(part, of))) : Math.round(share(part, of))
+
 export const byText = (a: string, b: string): number => Number(a > b) - Number(a < b)
 
 const plain = (name: string): string => name.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase()

@@ -92,6 +92,28 @@ describe('Der Befehl kontingent', () => {
     expect(read().quota.measurements).toMatchObject([{ account: 'Zweites Abo', at: '2026-01-05T07:00:00Z' }])
   })
 
+  it('erkennt eine Seite ohne Treffer, wie list_events sie liefert, und sagt, wie es weitergeht', async () => {
+    const { call, put, text } = shop()
+    const before = text()
+    put('leer.json', { ccr: { has_more: true, first_id: 'a1', last_id: 'b2' } })
+    const { out, err, exitCode } = await call(['kontingent', 'leer.json'])
+    expect([err, exitCode]).toEqual(['leer.json: auf dieser Seite steht kein passendes Ereignis', 1])
+    expect(out).toContain('hol sie mit before_id gleich first_id')
+    expect(text()).toBe(before)
+  })
+
+  it('ordnet Kosten auch bei einem Schrägstrich am Ende der Adresse zu und nennt, wessen Kosten fehlen', async () => {
+    const departments = [
+      { id: 'bau', title: 'Bau', updated, session: 'https://claude.ai/code/session_eins/?x=1' },
+      { id: 'review', title: 'Review', updated }
+    ]
+    const { call, put } = shop({ ...RUN, departments })
+    put('sitzung.json', session('session_eins', 12.5))
+    const { out } = await call(['kontingent', 'sitzung.json'])
+    expect(out).toContain('Kosten je Fachbereich: Bau 12,50 $.')
+    expect(out).toContain('Noch ohne Kosten, die Summe ist darum zu klein: Review.')
+  })
+
   it('schreibt nichts und endet mit Exit 1, wenn keine Datei etwas nennt; ein falscher Aufruf mit 2', async () => {
     const { call, put, text } = shop()
     const before = text()

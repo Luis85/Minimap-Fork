@@ -201,7 +201,8 @@ function quota(context: Context): Result {
     .join('\n')
   const found = reading.measurements.length + reading.costs.length > 0
   const expected = reading.notices.some(({ reason }) => reason === 'not-available')
-  if (!found) return { out: TEXT.quota.none, err, exitCode: expected ? 0 : 1 }
+  if (!found)
+    return { out: [TEXT.quota.none, ...reading.more.map(TEXT.quota.more)].join('\n'), err, exitCode: expected ? 0 : 1 }
   const out = edit(context, (file) => {
     const { departments } = readAll(file)
     const lines = enterQuota(file, departments, reading, now)

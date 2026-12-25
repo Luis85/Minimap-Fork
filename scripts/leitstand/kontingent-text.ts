@@ -274,6 +274,7 @@ const NOTICES: Record<NoticeReason, string> = {
   'unknown-status': 'Status unbekannt, der Wert zählt trotzdem',
   'not-available': 'In der Cloud nennt get_usage kein Kontingent; nimm list_events mit kinds ["rate_limit_event"]',
   'no-cost': 'Sitzung ohne Kosten',
+  'empty-page': 'auf dieser Seite steht kein passendes Ereignis',
   'nothing-found': 'enthält weder Messungen noch Kosten'
 }
 

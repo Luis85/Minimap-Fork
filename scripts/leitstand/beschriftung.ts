@@ -215,11 +215,13 @@ export const TEXT = {
       `Gelesen: ${count(measurements)} ${measurements === 1 ? 'Messung' : 'Messungen'}, ${costs === 1 ? 'eine Sitzung' : `${count(costs)} Sitzungen`} mit Kosten.`,
     none: 'Nichts eingetragen: Keine Datei nennt eine Messung oder Kosten.',
     costs: (parts: readonly string[]) => `Kosten je Fachbereich: ${parts.join(', ')}.`,
+    without: (titles: readonly string[]) =>
+      `Noch ohne Kosten, die Summe ist darum zu klein: ${titles.join(', ')}. Dazu get_session ihrer Sitzung eintragen.`,
     unowned: (sessions: number, sum: string) =>
       `Ohne Fachbereich: ${sessions === 1 ? 'eine Sitzung' : `${count(sessions)} Sitzungen`} (${sum}). Nennen mit: fachbereich <id> --sitzung <adresse>, dann noch einmal kontingent mit derselben Datei.`,
     replaced: (sum: string) => `Von Hand geführte Kosten (${sum}) entfernt, es zählen die gemessenen.`,
     more: (file: string) =>
-      `${file}: Es gibt ältere Ereignisse. Fehlt der Anfang des Zeitraums, hol sie mit before_id gleich first_id aus dieser Datei und trag sie dazu ein.`,
+      `${file}: Es gibt ältere Ereignisse. Fehlt der Anfang des Zeitraums, hol sie mit before_id gleich first_id aus dieser Datei und trag sie dazu ein; eine Seite kann leer sein, dann weiterblättern.`,
     untimed: (n: number) =>
       `Zu ${n === 1 ? 'einem gebauten Ticket' : `${count(n)} gebauten Tickets`} fehlt die Merge-Zeit, sie zählen nicht zur Reichweite. Neu lesen mit: zaehlen`,
     costByHand: 'Von Hand geführte Kosten zählen nicht, es gelten die gemessenen'
