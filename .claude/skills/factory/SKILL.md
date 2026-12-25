@@ -1,6 +1,6 @@
 ---
 name: factory
-description: Runs a large undertaking as a non-blocking software factory. The session that runs it is the Art-Director; it starts one cloud session per department (build, merge, review, improvement, release readiness, and product, UX or architecture where a phase needs them), each an orchestrator with its own subagents, and gives the user a control room (Leitstand): an artifact with an executive summary, overall progress and buttons to decide and steer. Use for an undertaking with dozens of tickets, several areas or several linked pull requests ("factory", "Software-Fabrik", "sehr großes Vorhaben", "mehrere Orchestratoren"). Never for a single ticket or one small feature.
+description: Runs a large undertaking as a non-blocking software factory. The session that runs it is the Art-Director; it starts one cloud session per department (build, merge, review, improvement, release readiness, and product, UX or architecture where a phase needs them), each an orchestrator with its own subagents, and gives the user a control room (Leitstand), an artifact with an executive summary, overall progress and buttons to decide and steer. Use for an undertaking with dozens of tickets, several areas or several linked pull requests ("factory", "Software-Fabrik", "sehr großes Vorhaben", "mehrere Orchestratoren"). Never for a single ticket or one small feature.
 ---
 
 # Factory
