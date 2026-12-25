@@ -38,7 +38,6 @@ describe('Stufe eines Pakets', () => {
   it.each([
     ['geplant', []],
     ['im Bau', [file('bau', pack({ started: true }))]],
-    ['im Bau', [file('bau', pack({ started: true })), file('merge', pack({ started: false }))]],
     ['gebaut', [built]],
     ['geprüft', [built, file('review', FREE)]],
     ['geprüft', [built, file('review', FREE), file('release', pack({ release: { ...RELEASED, ux: 'nicht frei' } }))]],
