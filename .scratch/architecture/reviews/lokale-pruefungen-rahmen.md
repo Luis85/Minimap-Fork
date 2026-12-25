@@ -1,0 +1,20 @@
+# Lokale Prüfungen: App-Rahmen M1 (Tickets 16 bis 20)
+
+Geprüfter Stand: `c4d295ffc`, Branch `pr-357/stand` (25. Dezember 2026). **Behebung:** FORMAT-1 offen, Rahmen-Sitzung.
+
+## FORMAT-1. P1 · Die Formatprüfung ist rot
+
+**Stelle:** tests/lint/importeure-der-rahmen-stores.test.ts:26
+
+**Befund:** `npm run format:check` meldet diese eine Datei, auf `main` (`bd8fa8bdc`) ist die Prüfung grün. Ebenso rot auf `b620a65c8` und `931bd6965`. Die CI würde daran scheitern.
+
+**Vorschlag:** Ein Commit direkt auf `c4d295ffc`, der nur diese Datei mit oxfmt formatiert. Dann gelten die übrigen Ergebnisse weiter.
+
+## Ergebnisse
+
+| Prüfung | Ergebnis |
+| --- | --- |
+| `check:fast -- origin/main` | grün, 11 883 Tests in 1496 Dateien (mit Git 2.56) |
+| `check:push -- --voll` | nur `format:check` rot; ESLint, oxlint, Regeltests (97), `quality:static`, alle Typprüfungen samt vue-tsc, Build und Budget grün |
+| `quality:change` | kein sicherer neuer Befund; ein Wert aus geschätzter Coverage (`scripts/quality/quality.mjs:161` `frameBoundary`, CRAP 30), den die CI misst |
+| E2E | läuft: `--affected` wählt wegen `.fallowrc.frame.jsonc` die ganze erste Stufe |
