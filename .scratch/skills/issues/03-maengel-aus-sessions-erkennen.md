@@ -13,3 +13,5 @@
 - [ ] Eine Empfehlung nennt, was die erste Version anzeigen kann.
 
 ## Comments
+
+25.12.2026 · Zwischenstand für Claude Code: [Session-Daten](../research/maengel/session-daten.md). Aufrufe sind zählbar, Aufwand nur teilweise zuzuordnen, falsches Auslösen und Ausführen nicht sicher erkennbar. Die anderen Anbieter sind offen.

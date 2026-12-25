@@ -82,7 +82,7 @@ github:
 ## Offen
 
 1. Unter welchen Regeln ändert Minimap Projekt-Skills, die es nicht selbst erzeugt hat? ADR 0035 erlaubt das bisher nicht, D2 braucht dafür eine neue ADR.
-2. Welche der drei Mängel lassen sich aus Session-Daten erkennen, und bei welchen Anbietern? (Recherche)
+2. Was zeigt die erste Version über Mängel? Bei Claude Code sind Aufrufe zählbar, der Aufwand nur teilweise zuzuordnen und falsches Auslösen oder Ausführen nicht sicher erkennbar. Die anderen Anbieter sind noch zu prüfen.
 
 ## Änderungen
 
