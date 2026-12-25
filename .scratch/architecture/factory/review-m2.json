@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T19:45:10Z",
+  "updated": "2026-12-25T19:49:44Z",
   "state": "arbeitet",
   "doing": "prüft die Behebung der drei schwersten Fehler: Akten von Pull Requests verlieren keine Felder mehr",
   "session": "https://claude.ai/code/session_012v81oZgi1TnNqAFCp8jAYm",
@@ -72,6 +72,13 @@
       "review": {
         "verdict": "frei",
         "commit": "186f60f1ca59c2d0c9ddcbcddc7042f76ae8bf4b"
+      }
+    },
+    {
+      "id": "fehler-aus-main",
+      "review": {
+        "verdict": "frei",
+        "commit": "56b28ca0d3cfcb1763428a850eccf123031ed078"
       }
     }
   ],
@@ -288,13 +295,25 @@
       "id": "M2-20",
       "package": "befunde-agent-stand",
       "severity": "P1",
-      "title": "Notstopp vor dem Öffnen eines Ordners geht beim Neustart verloren (schon in main, Ticket fehlt noch)",
+      "title": "Notstopp vor dem Öffnen eines Ordners geht beim Neustart verloren (schon in main, Ticket agent-inbox/67)",
       "files": [
         "src/main/agent-inbox/delivery-service.ts",
         "src/main/agent-inbox/delivery-follow.ts"
       ],
       "owner": "improvement",
       "state": "offen"
+    },
+    {
+      "id": "M2-29",
+      "package": "befunde-notstopp",
+      "severity": "P1",
+      "title": "Notstopp aus einem Ordner mit laufendem Commit hält gar keinen Ordner an (schon in main, Ticket agent-inbox/67)",
+      "files": [
+        "src/main/ipc/routes/inbox.ts"
+      ],
+      "owner": "improvement",
+      "state": "in Arbeit",
+      "branch": "pr-369/befunde-notstopp"
     },
     {
       "id": "M2-21",

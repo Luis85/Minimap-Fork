@@ -22,3 +22,9 @@ Eine Zeile unter `## Comments` in agenten-zugriff/67, kein Kriterium und keine E
 - Die Aussagen zum Code (`aggregateSessionProviders`, `claudeMissing` mit `claudeChosen` in `sandbox-deletion-parts.ts`, `held.ts`) stimmen. M2-19 ist richtig 33 zugeordnet. Die Messungen mit bash habe ich nicht wiederholt.
 - Läufe: 627 Tests, die Dokumente, Tickets und Akten lesen, und 64 Regeltests grün. Kein volles `check:fast`.
 - **Offen für den Nutzer:** Die Ausnahme „keine bekannte Session und nie eine Antwort von `claude agents`: nichts hält“ schränkt den Wortlaut von E292 ein („Scheitert die Abfrage aus einem anderen Grund, hält er weiter“) und berührt E263. Das ist eine Entscheidung des Nutzers, keine Auslegung. Empfehlung: annehmen, so ist es in 33 schon gebaut. Bis dahin baut 68 diesen Teil nicht um. Der Merge wartet nicht darauf, weil Plan und Ticket die Festlegung als nicht gefragt kennzeichnen.
+
+## `pr-369/fehler-aus-main`: Ticket agent-inbox/67
+
+**Mergebar** auf `56b28ca0d3cfcb1763428a850eccf123031ed078` für `pr-369/stand-m2`, konfliktfrei gegen dessen Stand. Zwei Commits auf `e264dca2a`, nur das Ticket. Es deckt M2-20; die Nummer 67 ist auf keinem anderen Branch vergeben. 491 Tests, die Tickets und Dokumente lesen, und 64 Regeltests grün. Die Nachstellung in `main` habe ich nicht wiederholt.
+
+**Der zweite Fund gilt in `stand-m2` weiter:** `manageChain` in `src/main/ipc/routes/inbox.ts` holt zuerst den Stamm des eigenen Ordners und bricht bei einer Sperre ab, bevor es einen Ordner anhält (gelesen). `pr-369/befunde-notstopp` `e16a0bda7` behebt das schon mit `stopAll`: zuerst alle bekannten Ordner, danach der eigene. Als M2-29 bei Improvement, damit der Test an der Route mit zwei Ordnern und einer Sperre dazukommt.
