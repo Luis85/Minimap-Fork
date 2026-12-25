@@ -283,6 +283,10 @@
     {
       "id": "agenten-zugriff-35",
       "title": "Eigene Skripte bekommen Zugang im Terminal"
+    },
+    {
+      "id": "entscheidungen-291",
+      "title": "Drei Entscheidungen und ein kleines Ticket zum Kern"
     }
   ],
   "findings": [
@@ -890,6 +894,14 @@
       "text": "Dein Plan schreibt „Feature backlog“ und „Work contexts“, Ribbon und Menü schreiben „Feature Backlog“ und „Work Contexts“. Welche Schreibweise gilt in der neuen Liste?",
       "recommendation": "Wie in Ribbon und Menü, mit zwei großen Anfangsbuchstaben.",
       "why": "Sonst hieße dasselbe an zwei Stellen verschieden.",
+      "blocks": "nichts"
+    },
+    {
+      "id": "claude-nie-geantwortet",
+      "short": "Claude hat nie geantwortet",
+      "text": "Minimap ohne Fenster kennt im Projekt keine Session, und Claude hat auf Nachfrage noch nie geantwortet. Soll es sich dann beenden dürfen, statt vorsichtshalber an zu bleiben?",
+      "recommendation": "Ja, so ist es schon gebaut.",
+      "why": "Sonst bliebe Minimap auf einem Rechner, auf dem Claude nie antwortet, immer an. Der Preis: Startet dort gerade eine Session, die Minimap noch nicht kennt, endet Minimap trotzdem; die Session läuft in Claude Code weiter.",
       "blocks": "nichts"
     }
   ],
