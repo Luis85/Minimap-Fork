@@ -1,3 +1,4 @@
+Zeilen: 38
 src/renderer/src/App.vue → src/shared/sandbox/quitting.ts
 src/renderer/src/components/dialogs/ClaudeTroubleshootDialog.vue → src/shared/claude-check.ts
 src/renderer/src/components/dialogs/QuitDialogs.vue → src/shared/sandbox/quitting.ts

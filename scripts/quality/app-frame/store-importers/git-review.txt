@@ -1,3 +1,4 @@
+Zeilen: 6
 src/renderer/src/components/git-review/GitCenterNewTree.vue → src/renderer/src/stores/dialogs.ts
 src/renderer/src/components/git-review/GitCenterOrigins.vue → src/renderer/src/stores/right-sidebar.ts
 src/renderer/src/components/git-review/GitCenterRemotes.vue → src/renderer/src/stores/dialogs.ts

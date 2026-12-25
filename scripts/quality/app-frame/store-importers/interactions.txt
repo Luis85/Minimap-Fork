@@ -1,3 +1,4 @@
+Zeilen: 9
 src/renderer/src/components/interactions/InteractionToStudio.vue → src/renderer/src/stores/plugin-slots.ts
 src/renderer/src/components/interactions/InteractionVersions.vue → src/renderer/src/stores/plugin-slots.ts
 src/renderer/src/components/interactions/StudioOfferDialog.vue → src/renderer/src/stores/plugin-slots.ts

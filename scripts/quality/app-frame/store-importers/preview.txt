@@ -1,3 +1,4 @@
+Zeilen: 40
 src/renderer/src/components/preview/CodeBlockTools.vue → src/renderer/src/stores/settings.ts
 src/renderer/src/components/preview/DocumentLayout.vue → src/renderer/src/stores/reading-positions.ts
 src/renderer/src/components/preview/DocumentLayout.vue → src/renderer/src/stores/view-history.ts

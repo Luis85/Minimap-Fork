@@ -1,7 +1,3 @@
----
-stage: verify
----
-
 # 17: Die Zone des Rahmens mit Erlaubnisliste
 
 **What to build:** fallow prüft die Grenze des Rahmens nach der „Einteilung“; die heutigen Importe in Bereiche stehen auf einer Erlaubnisliste, die nur schrumpfen darf.
@@ -26,12 +22,10 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
 - [x] Ein neuer Import aus der Zone in eine Komponente, ein reines Modul, einen Store oder ein Composable eines Bereichs lässt `npm run quality:change` scheitern.
   - Prüfung: standard · Probe-Import in einem Wegwerf-Commit ist rot · manual
   - Beleg: befehl · Probe mit vier Importen: quality:change und quality:static Exit 1 (Kommentar); 356 Importe, 356 auf den Listen im CI-Lauf 51783498278 „Entwurf grün“ · f7e1724df
-- [x] Die Erlaubnisliste liegt je Zielbereich in einer eigenen Datei, ein Eintrag je Zeile: Umzüge verschiedener Bereiche laufen nebeneinander und ändern so nie dieselbe Datei.
+- [ ] Die Erlaubnisliste liegt je Zielbereich in einer eigenen Datei, ein Eintrag je Zeile: Umzüge verschiedener Bereiche laufen nebeneinander und ändern so nie dieselbe Datei.
   - Prüfung: standard · Ein Bereich, eine Datei; der Test liest alle Dateien des Ordners · test
-  - Beleg: commit · scripts/quality/app-frame/imports/<bereich>.txt · f7e1724df
-- [x] Die heutigen Importe (Nachzählung: 205 in 72 Dateien, dazu die 16 Fachdateien im Rahmen) stehen als Erlaubnisliste im Repo. Ein Test scheitert, wenn ein Eintrag dazukommt oder ein Eintrag bleibt, dessen Import es nicht mehr gibt.
+- [ ] Die heutigen Importe (Nachzählung: 205 in 72 Dateien, dazu die 16 Fachdateien im Rahmen) stehen als Erlaubnisliste im Repo. Ein Test scheitert, wenn ein Eintrag dazukommt oder ein Eintrag bleibt, dessen Import es nicht mehr gibt.
   - Prüfung: standard · Unit-Test, rot bei neuem und bei verwaistem Eintrag · test
-  - Beleg: test · rahmen-liste.test.ts, 53 Tests im CI-Lauf 51783498278 „Entwurf grün“ · f7e1724df
 - [x] Der Ausgangswert steht im Plan unter „Ziel“ mit dem Datum der Messung.
   - Prüfung: standard · Zeilen der Ziel-Tabelle nachgeführt · manual
   - Beleg: commit · Plan, Abschnitt „Ziel“ · f7e1724df
@@ -69,3 +63,9 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
 - 2026-12-25, Befunde aus dem Review behoben (V1, B1, B2): `rahmen-liste.test.ts` verlangt statt der Obergrenze 381 die genaue Zahl der Zeilen (`LINES`, heute 369), ein neuer Import samt Zeile ist rot. Beide Regeltests der Listen laufen in `check:push` und im Entwurf der CI. Ein unlesbarer Bericht von fallow endet mit Meldung und Exit 2. Grenze: Wer eine Zeile gegen eine andere tauscht, fällt nur im Diff auf.
 - 2026-12-25, `main` mit #333 und #378 gemergt: eine Zeile mehr nach Entscheidung 80 (`plugin-slots.ts` → `autopilot-template.ts`), `LINES` 370, 357 Importe. `SidebarWorkflowList.vue` fragt den Halt eines Laufs jetzt beim Store `workflow-runs` (`isHalted`), den es schon importierte.
 - 2026-12-25, Kriterien belegt auf `f7e1724df` (Prüfstand, Pull Request #3 im Fork, CI-Lauf 51783498278 „Entwurf grün“) und in die Prüfspalte gestellt. Nicht geprüft: macOS, Windows, Abdeckung und CRAP in der CI; `Entwurf grün` gibt keinen Merge frei. Abweichung: Die Zone steht in `.fallowrc.frame.jsonc`, nicht in `.fallowrc.jsonc`.
+- 2026-12-25, nach dem Review der Haken (`ticket-urteile-rahmen-m1.md`): Kriterien 3 und 4 wieder offen, zurück aus der Prüfspalte. `LINES` zählt über alle Listen, also ändern Umzüge verschiedener Bereiche doch dieselbe Datei (TICKET-3), und ein Tausch zwischen zwei Listen bleibt grün (TICKET-4). Offen für Luis: Kriterium 1 nennt `.fallowrc.jsonc`, gebaut ist `.fallowrc.frame.jsonc`.
+- 2026-12-25, TICKET-3 und TICKET-4 behoben: Jede Liste nennt in ihrer ersten Zeile, wie viele Einträge folgen (`Zeilen: <n>`); die Summe `LINES` im Test entfällt. Geprüft wird das an einer Stelle für beide Ordner (`scripts/lib/app-frame.mjs`), also in `rahmen-liste.test.ts` und in `quality:static` und `quality:change`. Rot sind eine fehlende oder unlesbare Zahl, mehr oder weniger Zeilen als die Zahl und eine leere Liste.
+  - **Proben von Hand, verworfen:** Der Tausch aus TICKET-4 (`MainPages.vue` importiert `SessionTile.vue` statt `CostsPage.vue`, Zeile in `costs.txt` gestrichen und gezählt, in `sessions.txt` neu) ist rot im Test und in `quality:static`. Zwei Wegwerf-Branches, die in verschiedenen Listen beider Ordner verschieden viele Zeilen streichen, mergen ohne Konflikt; danach sind beide Regeltests grün.
+  - **Grenze:** Ein Tausch innerhalb derselben Liste fällt nur im Diff auf, ebenso, wer Zahl und Zeile zusammen erhöht oder eine neue Liste anlegt. „Nur kleiner“ gegen die Merge-Basis mit `origin/main` ist nicht gebaut: Auf `main` gibt es die Listen noch nicht, der Vergleich hätte bis zum Merge nichts zu prüfen, und `quality:static` und die Unit-Tests laufen in der CI eines bereiten Pull Requests auf einem flachen Klon ohne Merge-Basis.
+  - **Offen aus TICKET-3:** Sechs der 13 Fachdateien stehen nach dem Review auch in Listen anderer Bereiche. Zieht eine davon um, ändert ihr Umzug auch diese Listen; das löst die Zahl je Liste nicht. Zu entscheiden: Kriterium 3 anpassen oder die Zeilen nach der Datei zuordnen.
+- 2026-12-25, der Merge mit #333 und der Stand mit der Zahl je Liste sind zusammengeführt: `imports/workflows.txt` nennt 11 Zeilen, eine mehr als davor, allein wegen Entscheidung 80.

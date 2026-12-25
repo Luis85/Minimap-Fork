@@ -4,19 +4,27 @@ interface FrameClasses {
   common: readonly string[]
   neutralShared: readonly string[]
 }
-type FrameLists = ReadonlyMap<string, readonly string[]>
+/** `count` ist die Zahl aus der ersten Zeile der Liste, null ohne lesbare Zahl; `lines` sind die Einträge danach. */
+interface FrameList {
+  count: number | null
+  lines: string[]
+}
+type FrameLists = ReadonlyMap<string, FrameList>
 interface Judgement {
   exit: 0 | 1
   added: string[]
   orphaned: { file: string; line: string }[]
+  /** Listen mit fehlender oder falscher Zahl, als `<Datei>: <was zu tun ist>`. */
+  miscounts: string[]
   message: string
 }
 
 export const FRAME_CONFIG: string
-export function readFrameLists(): Map<string, string[]>
+export function parseList(text: string): FrameList
+export function readFrameLists(): Map<string, FrameList>
 export function areaFilesOf(lists: FrameLists): string[]
 export function frameZones(classes: FrameClasses, areaFiles: readonly string[]): { name: string; patterns: string[] }[]
 export function frameConfig(): string
 export function judgeFrameImports(found: readonly string[], lists: FrameLists): Judgement
-export function readStoreImporterLists(): Map<string, string[]>
+export function readStoreImporterLists(): Map<string, FrameList>
 export function judgeStoreImporters(found: readonly string[], lists: FrameLists, enforced?: boolean): Judgement

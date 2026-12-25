@@ -1,3 +1,4 @@
+Zeilen: 10
 src/renderer/src/App.vue → src/renderer/src/stores/accounts.ts
 src/renderer/src/components/frame/EnvironmentStatusBar.vue → src/renderer/src/components/frame/ProviderQuota.vue
 src/renderer/src/components/frame/ProviderQuota.vue

@@ -1,3 +1,4 @@
+Zeilen: 19
 src/renderer/src/components/explorer/FileExplorer.vue → src/renderer/src/stores/drag.ts
 src/renderer/src/components/explorer/FileExplorer.vue → src/renderer/src/stores/start-report.ts
 src/renderer/src/components/explorer/FileExplorer.vue → src/renderer/src/stores/view-open.ts

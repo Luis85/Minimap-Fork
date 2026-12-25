@@ -1,3 +1,4 @@
+Zeilen: 7
 src/renderer/src/components/frame/MainPages.vue → src/renderer/src/components/settings/SettingsPage.vue
 src/renderer/src/components/frame/ProviderQuota.vue → src/renderer/src/settings/accounts.ts
 src/renderer/src/components/frame/SidePanel.vue → src/renderer/src/components/settings/SettingsNavigation.vue
