@@ -161,6 +161,8 @@ function createInstance(
   async function addressed(): Promise<boolean> {
     const found = await parts.chats()?.rootOf(root, agent.id)
     if (typeof found === 'object') unsure()
+    // Schreibt gerade ein anderer Prozess dort, fragt nur eine nicht angenommene Antwort weiter.
+    else if (found !== root && rested.some(({ again }) => again)) unsure(replies)
     return found === root
   }
 
@@ -303,6 +305,15 @@ function createInstance(
     perform(due).catch((error: unknown) => parts.log.error('agents.effect', error))
   }
 
+  /** Beginnt, was nicht mehr warten muss. */
+  function resume(paused: (chat: string) => boolean): void {
+    news++
+    for (const one of rested.splice(0)) {
+      if (waitsFor(one.chat, one.effect, paused)) rested.push(one)
+      else run(one)
+    }
+  }
+
   /** Nach dem Nachspielen: Offenes nachholen, einen begonnenen Gedanken nie wiederholen. */
   function recover(): void {
     for (const [chat, { receipts }] of Object.entries(memory.world.chats)) {
@@ -335,14 +346,9 @@ function createInstance(
     serially('wake', async () => {
       await start()
       const at = environment()
-      if (!at || hold() || !memory.opened()) return
-      if (!(await addressed())) return rested.some(({ again }) => again) ? unsure(replies) : undefined
+      if (!at || hold() || !memory.opened() || !(await addressed())) return
       const paused = await pauses()
-      news++
-      for (const one of rested.splice(0)) {
-        if (waitsFor(one.chat, one.effect, paused)) rested.push(one)
-        else run(one)
-      }
+      resume(paused)
       const open = (await parts.chats()?.open(root, agent.id)) ?? []
       if ('reason' in open) return unsure()
       retry.reset()
