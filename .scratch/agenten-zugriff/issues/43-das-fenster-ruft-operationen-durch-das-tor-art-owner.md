@@ -30,3 +30,5 @@ Stand nach Pull Request #351: `src/shared/agent-api/caller.ts` kennt `minimap-ag
   - Prüfung: critical · Test: `owner` ruft `interactions.create` und fragt die Liste · manual
 
 ## Comments
+
+- 2026-12-25 (Entscheidung des Art-Directors): Zum Umfang gehört auch der Weg eines Stroms über das Fenster (38, „What to build“): Es abonniert über dasselbe Tor (`gate.subscribe`), und mit der Verbindung des Fensters endet das Abonnement.
