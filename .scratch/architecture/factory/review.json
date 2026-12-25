@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T17:30:00Z",
+  "updated": "2026-12-25T17:36:00Z",
   "state": "arbeitet",
   "doing": "prüft vier Lieferungen für Meilenstein 1 des Umbaus",
   "session": "https://claude.ai/code/session_012v81oVgrL42mh2GoBjcod2",
@@ -583,7 +583,7 @@
       "severity": "P2",
       "title": "autopilots.propose lässt Bedingungen mit gesperrten Namen still fallen",
       "owner": "improvement",
-      "state": "offen"
+      "state": "erledigt"
     },
     {
       "id": "KIT-28",
@@ -639,6 +639,22 @@
       "severity": "P2",
       "title": "Rezept zu __proto__ zu weit gefasst",
       "owner": "bau",
+      "state": "erledigt"
+    },
+    {
+      "id": "QUIZ-1",
+      "package": "agenten-zugriff-41",
+      "severity": "P1",
+      "title": "Quiz verliert Antworten zu Kennungen wie constructor (schon in main)",
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "MCP41-6",
+      "package": "agenten-zugriff-41",
+      "severity": "P2",
+      "title": "Ereignisfilter verliert Bedingungen wie constructor (schon in main)",
+      "owner": "improvement",
       "state": "offen"
     }
   ],

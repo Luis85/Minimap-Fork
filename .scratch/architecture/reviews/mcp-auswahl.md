@@ -38,3 +38,14 @@ Prüfer und Gegenprüfer, Server als eigener Prozess an einer echten Tür. **MCP
 | --- | --- | --- | --- | --- | --- |
 | MCP41-4 | P2 | bau | Geänderte Erwartungen sind zu nennen (Abweichung 11) | `7caa19813` ändert Erwartungen in fünf Testdateien, Ticket 41 und Baubericht nennen sie nicht | Kommentar mit Dateien und Kriterium 1 |
 | MCP41-5 | P2 | bau | Dokumente stimmen mit dem Verhalten | `docs/howto/neue-operation-der-agenten-api.md:74`: nur 21 von 35 Operationen weisen `__proto__` mit `invalid-input` ab | Satz auf strenge Schemas einschränken |
+
+## `pr-369/befunde-mcp41-3`, `09f1eec80fb9b56b5374712b0baa3e4d14eb9547`: mergebar
+
+**MCP41-3 und MCP41-5 weg.** `wholeRecord` weist `__proto__`, `prototype` und `constructor` an ihrem Feld ab, in vier Feldern des Katalogs, über eigenes Werkzeug und `call-operation`. 2171 Unit-Tests, 625 Regeltests, Typprüfung node und E2E grün, keine bestehende Erwartung geändert. Den Zufallsvergleich nennt Improvement, ich habe ihn nicht wiederholt.
+
+Dieselbe Lücke an weiteren Stellen, alle unverändert aus `main` (E279, kein Halt):
+
+| ID | Stufe | Owner | Verletzte Regel | Beleg | Vorschlag |
+| --- | --- | --- | --- | --- | --- |
+| QUIZ-1 | P1 | improvement | Was der Nutzer antwortet, geht nie still verloren | `src/shared/interactions/quiz-run.ts:47`: Kennung `constructor` oder `prototype` ist gültig, der Eintrag der Antwort fehlt nach `quizActionSchema` ohne Fehler; nachgestellt am Schema | solche IDs beim Anlegen abweisen wie Grilling und Compose; gespeicherte Quizze weiter lösbar |
+| MCP41-6 | P2 | improvement | Eine Bedingung fällt nie still weg | `src/shared/contract/events/where.ts:31`: `{constructor:'x'}` wird `{}`, nachgestellt; dazu oberste Ebene von `content` (`interaction.ts:89`) und `toString` in `where` mit `operation-failed` statt `invalid-filter` (beide gemeldet, nicht nachgestellt) | an den Eingängen ablehnen, Gespeichertes bleibt lesbar |
