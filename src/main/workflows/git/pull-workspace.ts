@@ -13,7 +13,7 @@ import type { PullOrigin } from '../../../shared/workflows/pull-origin'
 import { checkout, type Checkout } from '../../ports/workflow-profile'
 import type { PrepareWorkspace } from '../executor'
 import { localTip, type PullTip, type ReadPullTips } from './pull-tip'
-import { output, read, refusal, save, text, verified, type Sources } from './slots'
+import { linkedCheckout, output, read, refusal, save, text, verified, type Sources } from './slots'
 
 export type PullInput = Parameters<PrepareWorkspace>[0] & { pull: PullOrigin }
 type Input = PullInput
@@ -119,6 +119,8 @@ async function take(parts: Sources, input: Input, slots: Slots, key: string, tip
   const { environment: root, pull } = input
   const found = await existing(parts, root, pull.branch)
   if (found && 'reason' in found) return found
+  const linked = found ? undefined : await linkedCheckout(parts, root)
+  if (linked) return linked
   const made = !!found && madeForRun(slots, found)
   if (tip.behind) {
     const own = made || (!!found && parts.automatic(root, found))

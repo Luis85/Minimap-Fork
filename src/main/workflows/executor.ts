@@ -34,6 +34,7 @@ type PullWorkspaceReason = Extract<
   HoldReason,
   | 'worktree-changed'
   | 'branch-in-main'
+  | 'linked-checkout'
   | 'worktree-missing'
   | 'git-config'
   | 'branch-behind'

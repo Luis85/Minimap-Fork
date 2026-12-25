@@ -70,6 +70,14 @@ export async function refusal(git: Pick<GitWorkflow, 'safe'>, repo: string) {
   return result.value ? undefined : ({ reason: 'git-config' } as const)
 }
 
+/** Der geöffnete Ordner ist selbst ein Worktree: Von dort legt Minimap keinen weiteren an. Git nennt den Hauptordner zuerst. */
+export async function linkedCheckout(parts: Pick<Sources, 'git' | 'real'>, root: AbsolutePath) {
+  const listed = text(await parts.git.listWorktrees(root))
+  const main = listed && parseWorktreeList(listed)?.[0]
+  if (!main || (await parts.real(main.path)) === (await parts.real(root))) return undefined
+  return { reason: 'linked-checkout' } as const
+}
+
 export async function verified(parts: Sources, root: AbsolutePath, entry: Checkout) {
   const listed = text(await parts.git.listWorktrees(root))
   const rows = listed && parseWorktreeList(listed)

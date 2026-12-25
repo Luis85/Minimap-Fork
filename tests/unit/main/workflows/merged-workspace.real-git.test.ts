@@ -81,13 +81,13 @@ async function setup(completion: unknown = opened) {
     settings: { prompt: 'Werte aus', completion, rights: 'workspace' }
   }
   const definition = definitionOf(node)
-  const prepare = (runId: string, kind: 'execute' | 'resume' = 'execute') => {
+  const prepare = (runId: string, kind: 'execute' | 'resume' = 'execute', environment = root) => {
     const start = startWorkflow(definition, runId, { 'start.pr': '2' })
     if ('reason' in start || !start.commands[0]) throw new Error('Testlauf fehlt')
     const issued = start.commands[0]
     const pull = v.parse(pullOriginSchema, { number: '2', branch: 'feature/2', mergedInto: target })
     return prepareWorkspace({
-      environment: root,
+      environment,
       node,
       command: { ...issued, kind } as typeof issued,
       run: {
@@ -98,7 +98,7 @@ async function setup(completion: unknown = opened) {
       }
     })
   }
-  return { git, target, head, origin, made, create, prepare, tipOf }
+  return { repo, git, target, head, origin, made, create, prepare, tipOf }
 }
 
 it('legt einen neuen Branch vom geholten Zielbranch an, auch wenn der lokale veraltet ist', async () => {
@@ -143,6 +143,13 @@ it('hält an, wenn origin nicht zu erreichen ist', async () => {
   const { git, origin, prepare, create } = await setup()
   await git('remote', 'set-url', 'origin', origin + '-fehlt')
   expect(await prepare('a')).toEqual({ reason: 'fetch-failed' })
+  expect(create).not.toHaveBeenCalled()
+})
+
+it('legt nichts an, wenn der geöffnete Ordner selbst ein Worktree ist', async () => {
+  const { repo, git, create, prepare } = await setup()
+  await git('worktree', 'add', '-b', 'anderer', repo + '-offen')
+  expect(await prepare('a', 'execute', absolutePath(repo + '-offen'))).toEqual({ reason: 'linked-checkout' })
   expect(create).not.toHaveBeenCalled()
 })
 

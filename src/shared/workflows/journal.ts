@@ -28,9 +28,11 @@ export const holdReasonSchema = v.picklist([
   // Eingriffe (architecture/136): ein Eingreifer lehnte die Aufgabe ab, oder er fiel aus (Prüfung ausgefallen).
   'rejected',
   'interceptor',
-  // Der Worktree des Pull Requests (workflows/74): fremde Änderungen, nur im Haupt-Checkout, oder keiner zu haben.
+  // Der Worktree des Pull Requests (workflows/74): fremde Änderungen, nur im Haupt-Checkout, der geöffnete Ordner ist selbst
+  // ein Worktree und kann keinen anlegen, oder keiner zu haben.
   'worktree-changed',
   'branch-in-main',
+  'linked-checkout',
   'worktree-missing',
   // Das Repo setzt Hooks, Filter oder andere eigene Programme, die Minimap nicht startet (ADR 0021).
   'git-config',

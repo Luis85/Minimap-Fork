@@ -31,10 +31,11 @@ const TICKET_STATES: Partial<Record<TicketRun['standing'], StackWork['state']>> 
   halted: 'halted'
 }
 
-/** Der Name des Schritts, der auf einen Menschen wartet. */
+/** Der Name des Schritts, der auf einen Menschen wartet; heißt er wie der Autopilot, stünde dasselbe zweimal da. */
 function stepOf({ definition, checkpoints }: WorkflowRun): string | undefined {
   const waits = checkpoints.at(-1)?.state.pending.at(0)
-  return waits && definition.nodes.find(({ id }) => id === waits.nodeId)?.name
+  const name = waits && definition.nodes.find(({ id }) => id === waits.nodeId)?.name
+  return name === definition.name ? undefined : name
 }
 
 const subjectOf = ({ place: { environment } }: Member, { key, pull, feature, marked }: Work) => ({

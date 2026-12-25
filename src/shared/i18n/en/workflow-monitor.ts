@@ -173,6 +173,7 @@ export const workflowMonitor = {
     interceptor: 'Check failed',
     'worktree-changed': "The pull request's worktree contains changes made by someone else.",
     'branch-in-main': "The pull request's branch is checked out in the main checkout.",
+    'linked-checkout': "The open folder is itself a worktree. Autopilots need the repository's main folder.",
     'worktree-missing': "The pull request's worktree is not available.",
     'git-config': "The project's Git settings start other programs, such as hooks. Autopilots do not run with them.",
     'branch-behind': 'The branch in your worktree is behind GitHub.',

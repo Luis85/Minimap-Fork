@@ -198,6 +198,7 @@ Vor dem ersten Schritt holt Minimap den Branch des Pull Requests von `origin`, n
 | vorhanden mit Änderungen von anderen | Nichts wird angefasst oder gesendet; der Lauf „braucht dich“. |
 | vorhanden, und darin steht noch die ruhende Session eines früheren Laufs | Der Lauf nimmt ihn (siehe unten). |
 | nur im Haupt-Checkout ausgecheckt | ebenso |
+| fehlt, und der geöffnete Ordner ist selbst ein Worktree | ebenso (`linked-checkout`): Autopiloten brauchen den Hauptordner des Repos. |
 | Ordner nicht lesbar | ebenso |
 
 Eine Session bleibt nach dem Ende ihres Schritts gelistet; Minimap beendet sie nicht. Sie belegt den Ordner für einen späteren Lauf nicht mehr, wenn das Laufjournal belegt, dass ein Lauf sie startete und ihr Schritt abgeschlossen ist, sie frei ist und seitdem in ihr niemand sprach (`src/main/workflows/settled-sessions.ts`). Es zählt die Zeit des letzten Beitrags, nicht die der Datei: Claude Code fasst eine ruhende Session nach drei Minuten von selbst zusammen. Jede andere Session belegt ihn: eine arbeitende, eine wartende, eine mit unbekanntem Stand und eine, in die danach jemand schrieb.

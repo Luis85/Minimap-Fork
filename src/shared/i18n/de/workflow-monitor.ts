@@ -175,6 +175,7 @@ export const workflowMonitor = {
     interceptor: 'Prüfung ausgefallen',
     'worktree-changed': 'Im Worktree des Pull Requests liegen fremde Änderungen.',
     'branch-in-main': 'Der Branch des Pull Requests ist im Haupt-Checkout ausgecheckt.',
+    'linked-checkout': 'Der geöffnete Ordner ist selbst ein Worktree. Autopiloten brauchen den Hauptordner des Repos.',
     'worktree-missing': 'Der Worktree des Pull Requests ist nicht verfügbar.',
     'git-config':
       'Die Git-Einstellungen des Projekts starten eigene Programme, etwa Hooks. Damit läuft kein Autopilot.',

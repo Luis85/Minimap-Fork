@@ -120,9 +120,16 @@ export function rechner() {
         run(runId: string, number?: number) {
           const nodes = [
             { id: 'start', kind: 'start', settings: { trigger } },
+            { id: 'job', kind: 'prompt', name: 'Umsetzen' },
             { id: 'pruefen', kind: 'human', name: 'Befund bestätigen' }
           ]
-          const run = { runId, definition: { id, nodes }, unattended: true, checkpoints: [], ...pullOf(number) }
+          const run = {
+            runId,
+            definition: { id, name: 'Umsetzen', nodes },
+            unattended: true,
+            checkpoints: [],
+            ...pullOf(number)
+          }
           journal.push({ environment, run: run as unknown as WorkflowRun })
           step(runId, 'running')
         }

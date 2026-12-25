@@ -80,13 +80,13 @@ async function setup() {
     status: async () => null,
     hash: sha256OfText
   })
-  const prepare = (runId: string, kind: 'execute' | 'resume' = 'execute') => {
+  const prepare = (runId: string, kind: 'execute' | 'resume' = 'execute', environment = root) => {
     const start = startWorkflow(definition, runId)
     if ('reason' in start || !start.commands[0]) throw new Error('Testlauf fehlt')
     const issued = start.commands[0]
     const pull = v.parse(pullOriginSchema, { number: '2', branch: 'feature/2' })
     return prepareWorkspace({
-      environment: root,
+      environment,
       node,
       command: { ...issued, kind } as typeof issued,
       run: {
@@ -119,6 +119,17 @@ it('rührt einen Branch im Haupt-Checkout nicht an', async () => {
   expect(await prepare('a')).toEqual({ reason: 'branch-in-main' })
   expect(create).not.toHaveBeenCalled()
   expect((await git('branch', '--show-current')).trim()).toBe('feature/2')
+})
+
+it('legt nichts an, wenn der geöffnete Ordner selbst ein Worktree ist, und nennt das als Grund', async () => {
+  const { repo, git, create, prepare } = await setup()
+  await git('worktree', 'add', '-b', 'anderer', repo + '-offen')
+  const opened = absolutePath(repo + '-offen')
+  expect(await prepare('a', 'execute', opened)).toEqual({ reason: 'linked-checkout' })
+  expect(create).not.toHaveBeenCalled()
+  // Einen vorhandenen nimmt der Lauf auch von dort.
+  await git('worktree', 'add', repo + '-da', 'feature/2')
+  expect(await prepare('a', 'execute', opened)).toEqual({ cwd: repo + '-da' })
 })
 
 it('legt einen fehlenden Worktree vom lokalen Branch an', async () => {

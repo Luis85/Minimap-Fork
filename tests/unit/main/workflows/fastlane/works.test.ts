@@ -50,6 +50,15 @@ it('nennt den Schritt, der auf einen Menschen wartet, sonst keinen', async () =>
   expect(found(1)).not.toHaveProperty('step')
 })
 
+it('nennt einen Schritt nicht, der wie der Autopilot heißt', async () => {
+  const { overview, right, step, tick } = await world()
+  step('eilig', 'waiting', undefined, [{ nodeId: 'job' }])
+  await tick(right)
+  const found = overview().works.find((one) => one.pull === 2)
+  expect(found).toMatchObject({ state: 'needs-you' })
+  expect(found).not.toHaveProperty('step')
+})
+
 it('nennt je Pull Request nur den letzten beendeten Lauf, mit seinem Ende', async () => {
   const { overview, left, slow, step, tick, world: clock } = await world()
   for (const [runId, status] of [
