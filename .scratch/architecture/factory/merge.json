@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-25T13:11:54Z",
+  "updated": "2026-12-25T13:20:07Z",
   "state": "wartet",
-  "doing": "hält die Behebung für den Ausfall des Agenten geprüft bereit und führt jetzt auch den App-Rahmen zusammen; beides wartet auf Urteile des Reviews",
+  "doing": "hat die Hilfe der Studio-Befehle und die Entscheidung zum Kern ohne Fenster zusammengeführt; die Behebungen am Agenten warten auf das Urteil des Reviews",
   "session": "https://claude.ai/code/session_012v81oZtAb8MVdqTe6VqRXa",
   "packages": [
     {
@@ -174,7 +174,7 @@
     {
       "id": "ecs",
       "started": true,
-      "commit": "0237ea555",
+      "commit": "35d27a999",
       "tickets": [
         {
           "id": "studio-ecs/33",
@@ -190,7 +190,21 @@
           "merges": [
             "eecbab1fc",
             "228ab20cb",
-            "0237ea555"
+            "0237ea555",
+            "35d27a999"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kern-ohne-fenster",
+      "started": true,
+      "tickets": [
+        {
+          "id": "agenten-zugriff/31",
+          "file": ".scratch/agenten-zugriff/issues/31-adr-kern-ohne-fenster-mit-lokaler-tuer.md",
+          "merges": [
+            "13eda53c6"
           ]
         }
       ]
