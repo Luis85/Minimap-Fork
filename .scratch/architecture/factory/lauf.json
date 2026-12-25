@@ -353,6 +353,11 @@
       "id": "soll-es-den-kern-beenden-wenn-das-terminal-zugeht-agenten-zu",
       "text": "(beantwortet)",
       "answer": "Empfehlung angenommen, 25.12.2026"
+    },
+    {
+      "id": "stop-tray-unsaved",
+      "text": "Darf minimap stop den Kern beenden, wenn ein Fenster im Tray noch ungespeicherte Änderungen hat?",
+      "answer": "in der Frage arbeit-schuetzen enthalten"
     }
   ],
   "summary": {
