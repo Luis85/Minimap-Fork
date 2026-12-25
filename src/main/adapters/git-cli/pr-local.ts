@@ -10,7 +10,11 @@ import { oid, type GitCall } from './publish-status'
 type BranchPair = PullRequest & { branch: string; base: string }
 
 /** `origin` mit der Plattform, die seine Adresse kennt; ohne eine solche `undefined`. */
-export async function remote(run: GitCall, env: string, platforms: readonly PullRequestPlatform[]) {
+export async function remote<P extends Pick<PullRequestPlatform, 'repositoryOf'>>(
+  run: GitCall,
+  env: string,
+  platforms: readonly P[]
+) {
   const url = (await run(env, ['remote', 'get-url', '--all', 'origin']))?.trim()
   if (!url) return
   for (const platform of platforms) {

@@ -1,5 +1,6 @@
 import type { WorkflowRequest, WorkflowReport } from '../../shared/pr-actions'
 import type { GitPublishRequest, GitPublishStatus, GitPublishOutcome } from '../../shared/sessions/native-git'
+import type { PullRequest } from '../../shared/pull-requests'
 import type { HandedPullsRemote } from './handed-pulls'
 import type { IdeaPulls } from './idea-publish'
 import type { ClaimRemote } from './pull-request-claims'

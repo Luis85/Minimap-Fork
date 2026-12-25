@@ -3,6 +3,7 @@ import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { expect, it } from 'vitest'
 import { handedPullsOf } from '@src/main/adapters/git-cli/handed-pulls'
+import { repositoryOf } from '@src/main/adapters/github-cli/pr-remote'
 import { spawnGit } from '@src/main/adapters/platform/git-launch'
 import { absolutePath } from '@src/shared/brands'
 import { realGitRepo } from './real-git'
@@ -27,7 +28,7 @@ async function setup() {
   await git('push', '-q', 'origin', 'minimap/csv')
   const pulls = handedPullsOf(
     { runGit: (args, options) => spawnGit('git', args, { ...options, env }) },
-    { handed: {} as never }
+    { handed: {} as never, repositoryOf }
   )!
   const base = await pulls.fetch(absolutePath(repo), 'minimap/csv')
   await git('worktree', 'add', '-q', '-b', 'minimap/autopilot', tree, base!)

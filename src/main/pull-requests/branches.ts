@@ -53,6 +53,8 @@ function fromBranches(catalog: Catalog, found: GitBranches | undefined): FromGit
       result.unrecorded.push(tip)
       continue
     }
+    // Die Datei geht dem Commit vor, auch wenn sie sich nicht lesen lässt: Sie kann mehr wissen als er.
+    if (catalog.unreadable.has(record.id)) continue
     if (seen.has(record.id)) {
       catalog.conflicts.add(record.id)
       continue
@@ -65,8 +67,7 @@ function fromBranches(catalog: Catalog, found: GitBranches | undefined): FromGit
       continue
     }
     catalog.records.delete(record.id)
-    // Eine unlesbare Kopie kann mehr wissen als der Commit: Der Widerspruch bleibt.
-    if (!catalog.unreadable.has(record.id)) catalog.conflicts.delete(record.id)
+    catalog.conflicts.delete(record.id)
     const updatedAt = Math.max(record.updatedAt ?? 0, tip.at)
     result.items.push({ ...record, local: false, worktree: checkout ?? null, commit: tip.commit, updatedAt })
   }

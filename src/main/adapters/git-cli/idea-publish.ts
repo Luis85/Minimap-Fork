@@ -51,13 +51,18 @@ interface Parts {
   run: GitCall
   policy: GitCall
   pulls: IdeaPulls
+  github: Pick<GitHubClient, 'repositoryOf'>
 }
 
 /** Der Stand, auf dem der Auftrag arbeitet, oder warum er nicht beginnt. */
-async function check({ run, policy, pulls }: Parts, cwd: string, order: IdeaOrder): Promise<PublishReply<BranchPlace>> {
+async function check(
+  { run, policy, pulls, github }: Parts,
+  cwd: string,
+  order: IdeaOrder
+): Promise<PublishReply<BranchPlace>> {
   const state = await identity(run, cwd)
   if (!state?.branch.startsWith(`minimap/${order.area}/`)) return { reason: 'branch' }
-  const origin = await remote(run, cwd)
+  const origin = await remote(run, cwd, [github])
   const push = (await run(cwd, ['remote', 'get-url', '--push', '--all', 'origin']))?.trim()
   if (!origin || push !== origin.url) return { reason: 'no-remote' }
   if (origin.repository !== order.repository) return { reason: 'changed' }
@@ -110,15 +115,16 @@ async function publish(parts: Parts, cwd: string, order: IdeaOrder): Promise<Pub
 
 export function ideaPublish(
   platform: Pick<HostPlatform, 'runGit'>,
-  { ideas }: Pick<GitHubClient, 'ideas'>
+  github: Pick<GitHubClient, 'ideas' | 'repositoryOf'>
 ): IdeaPublish | undefined {
+  const { ideas } = github
   if (!ideas) return
   const run = git(platform)
-  const parts: Parts = { run, policy: git(platform, true), pulls: ideas }
+  const parts: Parts = { run, policy: git(platform, true), pulls: ideas, github }
   return {
     async place(cwd: AbsolutePath) {
       try {
-        const origin = await remote(run, cwd)
+        const origin = await remote(run, cwd, [github])
         if (!origin) return { reason: 'no-remote' }
         const info = await ideas.repository(origin.repository)
         if ('reason' in info) return info

@@ -13,11 +13,12 @@ import { oid } from './publish-status'
 
 export function handedPullsOf(
   platform: Pick<HostPlatform, 'runGit'>,
-  { handed }: Pick<GitHubClient, 'handed'>
+  github: Pick<GitHubClient, 'handed' | 'repositoryOf'>
 ): HandedPulls | undefined {
+  const { handed } = github
   if (!handed) return undefined
   const run = git(platform)
-  const repositoryOf = async (root: AbsolutePath) => (await remote(run, root))?.repository
+  const repositoryOf = async (root: AbsolutePath) => (await remote(run, root, [github]))?.repository
   const refOf = (branch: string) => `refs/remotes/origin/${branch}`
 
   async function fetch(cwd: AbsolutePath, branch: string): Promise<string | undefined> {
