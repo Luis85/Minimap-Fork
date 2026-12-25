@@ -34,3 +34,5 @@ Befehle außerhalb des Katalogs zweigen vor `parseCli` ab wie `ecs` (`src/main/a
   - Prüfung: review · E2E je System mit einem Pseudo-Terminal, das geschlossen wird; Entscheidung des Nutzers im Kommentar des Tickets · manual
 
 ## Comments
+
+- 2026-12-25 (Entscheidung des Nutzers): E261: Ein Fenster, das nur noch im Tray liegt, zählt nicht als offen; `minimap stop` und das erste Strg+C beenden den Kern dann. E256 bestätigt das letzte Kriterium: Geht das Terminal zu, endet der Kern. In keinem Kriterium, aber im Plan und im ADR `0059-kern-ohne-fenster-mit-lokaler-tuer`: `minimap stop` verlangt ein interaktives Terminal.
