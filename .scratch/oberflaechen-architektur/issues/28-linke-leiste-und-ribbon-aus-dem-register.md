@@ -8,7 +8,7 @@
 
 **Status:** ready-for-agent
 
-Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 2 · Entscheidungen 1, 36, 58, 60, 124
+Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 2 · Entscheidungen 1, 36, 58, 60, 124, 131
 
 **Anforderungen:** A2, A4, A6, A21
 
@@ -51,3 +51,4 @@ Ausnahmen von der Testregel (Zeilen nach dem Stand `76be9f239`, beim Bau neu abg
 - 2026-12-25, nach dem Merge von #336: `ribbon-order.ts` nennt auch `azure-devops` beim Namen, also vier Bereiche, und führt sechs frühere Vorgaben. `CORE_PLUGIN_RIBBON_AREAS` hat damit sechs Einträge. Das Kriterium zu Entscheidung 124 gilt für alle vier.
 - 2026-12-25, Entscheidung 124: Kriterium zur Reihenfolge des Ribbons ergänzt. Vor #336 nannte `ribbon-order.ts` `whiteboards`, `projectMap` und `pull-requests`, seitdem auch `azure-devops`.
 - 2026-12-25, Abgleich mit `main` ([Bericht](../../../docs/review/abgleich-main-inhalte-app-rahmen-2026-12-25.md)), vor dem Bau zu klären: Der Kopf der Seitenleiste trägt heute auch Lupe, „+“ (ein Klick vor dem Laden wartet) und den Namen als Rückweg, der vorher das offene Board fragt (`overviewLink`). Für den Rückweg hat der Vertrag keinen Platz, und kein Kriterium nennt die drei. `sidebar-heading.ts` und `sidebar-heading-actions.ts` nennen Bereiche beim Namen, seit #284 auch die Releases. Betroffene Tests nennt der Bericht; Ausnahmen bestätigt der Nutzer. #336 (Azure DevOps) bringt einen weiteren Bereich in `ribbon-order.ts` und `core-ribbon-areas.ts`.
+- 2026-12-25, Entscheidung 131: Heißt der Ribbon-Bereich einer Nutzer-Erweiterung wie ihre Seite, bekommt er als Ansicht intern einen festen Zusatz; das Kriterium steht in Ticket 27.
