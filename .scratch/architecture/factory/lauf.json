@@ -211,7 +211,7 @@
       "package": "tueren",
       "severity": "P1",
       "title": "Der Test über die IPv6-Adresse dieses Rechners lief noch nirgends",
-      "owner": "art-director",
+      "owner": "merge",
       "state": "offen"
     }
   ],
@@ -265,10 +265,17 @@
       "text": "Nimmst du vier kleine Abweichungen vom Wortlaut der Rahmen-Tickets an?",
       "recommendation": "Ja zu allen vier.",
       "why": "1. Die Regel steht in einer eigenen Datei statt in der gemeinsamen (Ticket 17). 2. Drei von fünf Dateien sind umgestellt, den Rest holen die Tickets 66 und 28 nach (Ticket 20). 3. Ein Tausch innerhalb derselben Ausnahmeliste fällt nur beim Durchsehen auf, und sechs Dateien stehen in mehreren Listen (Ticket 17). 4. Jede Liste nennt oben ihre genaue Zahl statt einer Obergrenze (Ticket 25)."
+    },
+    {
+      "id": "skill-pr",
+      "short": "Wohin mit dem Skill factory",
+      "text": "Soll der Skill factory mit dem Leitstand in einem eigenen Pull Request kommen statt mit #369?",
+      "recommendation": "Ja, ein eigener. Er gehört zu keinem Ticket des Umbaus und lässt sich so einzeln ansehen und früher nutzen.",
+      "why": "Bis dahin bleibt er im Fork, der laufende Bau benutzt ihn dort."
     }
   ],
   "summary": {
-    "updated": "2026-12-25T13:06:55Z",
+    "updated": "2026-12-25T13:10:57Z",
     "headline": "Der erste von sechs Meilensteinen ist gebaut, aber noch nicht freigegeben.",
     "where": [
       "Beide Pull Requests haben ihren ersten Meilenstein gebaut: 28 von 304 Tickets.",
