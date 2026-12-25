@@ -57,6 +57,9 @@ export function matchesFilter(p: PullRequest, filter: Filter, login: string | nu
 export function nameOf(pr: Pick<PullRequest, 'title' | 'platform'>) {
   return (pr.platform ? prReference(pr.platform) + ' ' : '') + pr.title
 }
+/** Ob sich die Akte als Ganzes nicht lesen ließ; dann ist außer Titel, Stufe und Beschreibung nichts bekannt. */
+export const isUnread = (pr: PullRequest | undefined): pr is PullRequest & { damage: PrDamage } => !!pr?.damage?.unread
+
 /** Der Hinweis in einer Zeile; eine zu neue Fassung ist kein Schaden. */
 export const damageWord = ({ kind }: Pick<PrDamage, 'kind'>, { damage }: PullRequestsMessages): string =>
   kind === 'newer-version' ? damage.newer.short : damage.short
@@ -65,7 +68,7 @@ export const damageWord = ({ kind }: Pick<PrDamage, 'kind'>, { damage }: PullReq
 export function prState(pr: PullRequest) {
   if (pr.merged) return 'merged'
   if (pr.closed) return 'closed'
-  if (pr.damage?.unread) return 'unknown'
+  if (isUnread(pr)) return 'unknown'
   if (!pr.platform) return 'unpublished'
   return pr.platform.draft ? 'draft' : 'open'
 }

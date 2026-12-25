@@ -29,14 +29,13 @@ function stageChange(event: Event) {
       class="button quiet"
       :aria-pressed="pr.favorite"
       :aria-label="m.favorite"
-      :disabled="busy || pr.damage?.unread"
+      :disabled="busy"
       @click="store.change({ kind: 'favorite', id: pr.id })"
     >
       {{ pr.favorite ? '★' : '☆' }}
     </button>
   </div>
-  <p v-if="pr.damage?.unread" class="meta">{{ pr.stage ? m.stages[pr.stage] : m.unknown }}</p>
-  <div v-else class="pr-row meta">
+  <div class="pr-row meta">
     <label v-if="active(pr)"
       >{{ m.stageLocal }}
       <select :value="pr.stage ?? ''" @change="stageChange" :disabled="busy">

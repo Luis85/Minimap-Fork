@@ -6,6 +6,15 @@ import type { createPullRequests } from './index'
 
 type Service = Pick<ReturnType<typeof createPullRequests>, 'list' | 'change'>
 
+/** Warum mit einem Pull Request gerade nichts geht: Seine Akten widersprechen sich, oder sie ließ sich nicht lesen. */
+export function lockedBy(
+  { conflicts }: Pick<Catalog, 'conflicts'>,
+  { id, damage }: PullRequest
+): 'conflict' | 'damaged' | undefined {
+  if (conflicts.has(id)) return 'conflict'
+  return damage?.unread ? 'damaged' : undefined
+}
+
 /** `worktree` stammt aus `git worktree list` zum Branch des Datensatzes, nie aus dem Datensatz selbst. */
 export function placeOf(
   items: readonly PullRequest[],
@@ -14,8 +23,8 @@ export function placeOf(
 ): PrResult<{ worktree: string | null; sessions: string[] }> {
   const pr = items.find((item) => item.id === id)
   if (!pr || pr.closed || pr.merged) return { reason: 'missing' }
-  if (conflicts.has(id)) return { reason: 'conflict' }
-  if (pr.damage?.unread) return { reason: 'damaged' }
+  const reason = lockedBy({ conflicts }, pr)
+  if (reason) return { reason }
   return { value: { worktree: pr.worktree, sessions: pr.sessions ?? [] } }
 }
 

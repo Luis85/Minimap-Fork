@@ -44,9 +44,7 @@ async function save() {
 <template>
   <div class="pr-row">
     <h2>{{ m.description }}</h2>
-    <button v-if="pr.local && active(pr) && !pr.damage?.unread && !editing" class="button quiet" @click="edit">
-      {{ m.change }}
-    </button>
+    <button v-if="pr.local && active(pr) && !editing" class="button quiet" @click="edit">{{ m.change }}</button>
   </div>
   <form v-if="editing" @submit.prevent="save">
     <label>{{ m.name }}<input required maxlength="512" v-model="title" /></label>

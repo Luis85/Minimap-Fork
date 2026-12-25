@@ -74,7 +74,7 @@ const prDamageKinds = [
   'newer-version'
 ] as const
 /** `folder` nur, wenn die Datei nicht im geöffneten Ordner liegt, sondern in einer anderen Arbeitskopie. */
-export const prDamageSchema = v.object({
+const prDamageSchema = v.object({
   kind: v.picklist(prDamageKinds),
   file: v.string(),
   folder: v.exactOptional(v.string()),

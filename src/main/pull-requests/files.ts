@@ -59,6 +59,12 @@ function addSource(catalog: Catalog, next: Source) {
   if (prior.root !== here && prior.version !== next.version) catalog.conflicts.add(id)
 }
 
+/** Der Text einer Datei des Ordners; ein Name, den Minimap nicht öffnet, und ein Ordner sind kein Weg an der Liste vorbei. */
+function readFile(files: Pick<Files, 'readText'>, root: AbsolutePath, path: EntryPath | undefined, kind: string) {
+  if (!path) return { reason: 'failed' as const }
+  return kind === 'file' ? files.readText(root, path, { maxBytes: 1024 * 1024 }) : { reason: 'not-a-file' as const }
+}
+
 /** Der Datensatz einer Datei oder der Eintrag, wenn sie sich nicht als einer lesen ließ; `undefined`: Sie ist keiner. */
 async function readSource(
   files: Pick<Files, 'readText'>,
@@ -66,18 +72,15 @@ async function readSource(
   { name, kind }: { name: string; kind: string }
 ): Promise<Source | { unread: PullRequest } | undefined> {
   const path = childEntry(directory, name)
-  if (!path) return undefined
-  const place = { id: name.slice(0, -'.md'.length), file: path }
-  const read =
-    kind === 'file' ? await files.readText(root, path, { maxBytes: 1024 * 1024 }) : { reason: 'not-a-file' as const }
-  const content = 'reason' in read ? undefined : parseRecord(read.text)
-  if ('reason' in read || !content || place.id !== content.item.id) {
-    const unread = 'reason' in read ? unreadFile(read.reason, place) : unreadRecord(read.text, place)
-    return unread && { unread }
-  }
+  const place = { id: name.slice(0, -'.md'.length), file: path ?? `${directory}/${name}` }
+  const read = await readFile(files, root, path, kind)
+  if ('reason' in read) return asUnread(unreadFile(read.reason, place))
+  const content = parseRecord(read.text)
+  if (!path || content?.item.id !== place.id) return asUnread(unreadRecord(read.text, place))
   if (content.damage) content.item.damage = { ...content.damage, file: path }
   return { ...content, root, path, version: read.version }
 }
+const asUnread = (unread: PullRequest | undefined) => unread && { unread }
 
 /** Die Datensätze eines Ordners, deren Kennung `wanted` nimmt; `unread`: Mindestens einer ließ sich nicht lesen. */
 export async function recordsIn(

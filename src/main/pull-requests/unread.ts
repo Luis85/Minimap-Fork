@@ -4,7 +4,6 @@
  * auch wenn sie dastehen: Sonst könnte der Eintrag mit einem fremden Pull Request zusammenfallen.
  */
 import * as v from 'valibot'
-import type { EntryPath } from '../../shared/brands'
 import type { FileReason } from '../../shared/file-problem'
 import {
   lineAt,
@@ -21,7 +20,7 @@ import { MAX_HEAD } from '../../shared/yaml-head'
 /** Der Dateiname ohne Endung, unter dem eine Akte ihre ID führt, und ihr Ort. */
 interface Place {
   id: string
-  file: EntryPath
+  file: string
 }
 type Head = NonNullable<ReturnType<typeof recordHead>>
 

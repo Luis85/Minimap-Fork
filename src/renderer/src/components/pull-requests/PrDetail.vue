@@ -11,7 +11,6 @@ import { active } from '../../pull-requests/list'
 import PrDamage from './PrDamage.vue'
 import PrDetailHeading from './PrDetailHeading.vue'
 import PrNextStep from './PrNextStep.vue'
-import PrDescription from './PrDescription.vue'
 import PrOverview from './PrOverview.vue'
 import PrDevelopment from './PrDevelopment.vue'
 import PrChanges from './PrChanges.vue'
@@ -44,38 +43,34 @@ async function switchTab(tab: (typeof tabs)[number]) {
   <PrDetailHeading :pr="props.pr" />
   <PrDamage v-if="pr.damage" :damage="pr.damage" />
   <slot name="status" />
-  <!-- Zu einer Akte, die sich nicht lesen ließ, gibt es nichts zu vergleichen, zuzuordnen oder zu senden. -->
-  <PrDescription v-if="pr.damage?.unread" :pr="pr" />
-  <template v-else>
-    <nav class="pr-row" :aria-label="m.title">
-      <button
-        v-for="tab in tabs"
-        :key="tab"
-        class="button quiet"
-        :aria-current="store.tab === tab ? 'page' : undefined"
-        @click="switchTab(tab)"
-      >
-        {{ m.tabs[tab] }}
-      </button>
-    </nav>
-    <div v-if="store.inspecting" class="pr-row">
-      <span role="status">{{ m.loading }}</span>
-      <button class="button" @click="store.cancelInspection()">{{ m.cancel }}</button>
-    </div>
-    <p v-if="problem" class="pr-warning" role="alert">{{ m.errors[problem] }}</p>
-    <template v-if="store.tab === 'overview'">
-      <PrNextStep :pr="pr" @prepare="prepare" />
-      <PrOverview :pr="pr" />
-    </template>
-    <PrDevelopment v-else-if="store.tab === 'development'" :pr="pr" @prepare="prepare" />
-    <PrChanges v-else-if="store.tab === 'changes'" />
-    <section v-else ref="focusReview" tabindex="-1">
-      <PrSessionHistory v-if="store.tab === 'history'" :pr="pr" />
-      <PrRemote v-if="store.tab === 'discussion'" :pr="pr" />
-      <PrReview :pr="pr" @prepare="prepare" />
-    </section>
-    <PrComposer v-if="active(pr)" :pr="pr" :prompt="prompt" @created="store.load()" />
+  <nav class="pr-row" :aria-label="m.title">
+    <button
+      v-for="tab in tabs"
+      :key="tab"
+      class="button quiet"
+      :aria-current="store.tab === tab ? 'page' : undefined"
+      @click="switchTab(tab)"
+    >
+      {{ m.tabs[tab] }}
+    </button>
+  </nav>
+  <div v-if="store.inspecting" class="pr-row">
+    <span role="status">{{ m.loading }}</span>
+    <button class="button" @click="store.cancelInspection()">{{ m.cancel }}</button>
+  </div>
+  <p v-if="problem" class="pr-warning" role="alert">{{ m.errors[problem] }}</p>
+  <template v-if="store.tab === 'overview'">
+    <PrNextStep :pr="pr" @prepare="prepare" />
+    <PrOverview :pr="pr" />
   </template>
+  <PrDevelopment v-else-if="store.tab === 'development'" :pr="pr" @prepare="prepare" />
+  <PrChanges v-else-if="store.tab === 'changes'" />
+  <section v-else ref="focusReview" tabindex="-1">
+    <PrSessionHistory v-if="store.tab === 'history'" :pr="pr" />
+    <PrRemote v-if="store.tab === 'discussion'" :pr="pr" />
+    <PrReview :pr="pr" @prepare="prepare" />
+  </section>
+  <PrComposer v-if="active(pr)" :pr="pr" :prompt="prompt" @created="store.load()" />
 </template>
 <style scoped>
 nav {

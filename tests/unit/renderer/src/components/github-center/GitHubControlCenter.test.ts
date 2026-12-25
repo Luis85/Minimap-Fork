@@ -121,6 +121,10 @@ describe('GitHub-Kontrollzentrum', () => {
     const { wrapper } = await page([{ ...item, platform: null, branch: null, base: null, local: true, damage }])
     expect(wrapper.get('.request').text()).toContain('Unknown')
     expect(wrapper.get('.request').text()).not.toMatch(/→|Unpublished/)
+    await wrapper.get('.request').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('.content [role=note]').text()).toContain('.minimap/pull-requests/x.md')
+    expect(wrapper.find('.content nav').exists()).toBe(false)
   })
   it('lädt Actions auf Wunsch und wiederholt fehlgeschlagene Jobs nur nach Bestätigung', async () => {
     const { api, wrapper } = await page()

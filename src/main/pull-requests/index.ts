@@ -28,7 +28,7 @@ import { fastlaneAt, setFastlane } from './fastlane'
 import { LINK_ROOM, persist, recordText, scan } from './files'
 import { recordMerges } from './merged-records'
 import { markFavorite, sortFavorites, sortOpen } from './order'
-import { placeOf } from './place'
+import { lockedBy, placeOf } from './place'
 import { createProjectLock } from './project-lock'
 import { createSync } from './sync'
 import {
@@ -326,8 +326,8 @@ export function createPullRequests(parts: PrParts) {
   function found(w: Workspace, id: string): PrResult<PullRequest> {
     const pr = w.view.items.find((item) => item.id === id)
     if (!pr) return { reason: 'missing' }
-    if (pr.damage?.unread) return { reason: 'damaged' }
-    return w.catalog.conflicts.has(id) ? { reason: 'conflict' } : { value: pr }
+    const reason = lockedBy(w.catalog, pr)
+    return reason ? { reason } : { value: pr }
   }
 
   async function comparedLocally(root: AbsolutePath, pr: PullRequest): Promise<PrResult<PrInspection>> {
@@ -341,8 +341,8 @@ export function createPullRequests(parts: PrParts) {
     if (action.kind === 'rank') return sortOpen(w, action.ids)
     const p = w.view.items.find((item) => item.id === action.id)
     if (!p) return 'missing'
-    if (w.catalog.conflicts.has(p.id)) return 'conflict'
-    if (p.damage?.unread) return 'damaged'
+    const locked = lockedBy(w.catalog, p)
+    if (locked) return locked
     if (action.kind === 'schedule') return setSelection(w.state, p, action.tickets)
     // Vor jeder Wirkung: Danach stünde sie bei der Plattform oder an den Tickets, und die App meldete doch einen Fehler.
     const failure = refusalOf(w, p, action) ?? (await apply(w, p, action))

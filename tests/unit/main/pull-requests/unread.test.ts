@@ -7,7 +7,7 @@ import { jsonPullRequests } from '@src/main/adapters/app-data/pull-request-profi
 import { projectPullRequests, scan } from '@src/main/pull-requests/files'
 import { combine, loadState } from '@src/main/pull-requests/state'
 import { newRecord, writeRecord } from '@src/main/pull-requests/records'
-import type { EnvironmentFiles } from '@src/main/ports/environment-files'
+import type { EnvironmentFiles, FolderEntry } from '@src/main/ports/environment-files'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import { validDependencies } from '@src/shared/pr-dependencies'
 import type { PrAction, PullRequest } from '@src/shared/pull-requests'
@@ -176,6 +176,18 @@ describe('Zählen und Zuordnen', () => {
       expect(invalid).toBe(kind ? 1 : 0)
     }
   )
+
+  it('zeigt auch eine Akte, deren Namen Minimap nicht öffnet, und einen Ordner, der wie eine heißt', async () => {
+    const memory = memoryFiles({ [`${folder}/x.txt`]: '' })
+    const names: FolderEntry[] = [
+      { name: 'pr-a\\b.md', kind: 'file' },
+      { name: 'pr-ordner.md', kind: 'folder' },
+      { name: 'bilder.md', kind: 'folder' }
+    ]
+    const { unread, invalid } = await scan({ ...memory, list: async () => names }, root, fakeGit())
+    expect([[...unread.keys()], invalid]).toEqual([['pr-a\\b', 'pr-ordner'], 2])
+    expect(unread.get('pr-a\\b')?.item.damage?.kind).toBe('unreadable')
+  })
 
   it('zählt eine Akte einmal, auch wenn sie in jeder Arbeitskopie liegt, und nennt sonst den Ordner', async () => {
     const { unread, invalid } = await copies([
