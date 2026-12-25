@@ -108,6 +108,7 @@ Die Schlüssel in `userData/settings.json` sind die Schlüssel der Liste `SETTIN
   - **Gründe auf stderr, wenn es keinen Kern gibt:** `app-not-found` (Exitcode 4), dazu `start-failed`, `start-timeout`, `core-ended`, `listen-failed`, `access-list-failed` und `file-failed` (Exitcode 1). Nach `start-failed` folgt der Fehlertext.
   - **Ende:** geordnet mit Strg+C oder einem Signal an den Kern, Exitcode 0. Laufende Arbeit beendet keines von beiden; ist die CLI fort oder kommt SIGHUP, endet der Kern, sobald nichts mehr läuft.
   - **Geändert:** Ohne laufende App nennt der Text zu `app-not-running` jetzt „minimap serve“; Grund und Exitcode 5 bleiben. Wer den Text auswertet, nimmt den Grund aus `--json`.
+- **`ecs_edit` am Server `studio` heißt `ecs_draft`** (studio-ecs/33, Stand 25. Dezember 2026): Es gibt nur eine geänderte Kopie zurück; unter demselben Namen speichert das Werkzeug am Server `minimap` das Produktmodell. Eingabe, Antwort und Gründe bleiben, der alte Name ist dort `unknown-tool`. Das Werkzeug `ecs_edit` am Server `minimap` ändert sich nicht. Betroffen sind nur Sessions aus dem Studio, denn nur sie bekommen den Server. Weg: keiner nötig, der Agent liest die Werkzeugliste vom Server. Minimap gab das Werkzeug nie vorab frei (`STUDIO_ALLOWED_TOOLS`); eine Regel `mcp__studio__ecs_edit`, die jemand in Claude Code selbst gespeichert hat, wirkt nicht mehr, und Claude fragt einmal neu.
 
 ## Erweiterungs-API
 
