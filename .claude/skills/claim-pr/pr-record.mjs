@@ -142,10 +142,18 @@ function refuseSecond(locked, branch) {
   if (hit) fail(`${hit.file}: ${hit.reason}; für den Branch ${branch} entsteht keine zweite Akte`)
 }
 
-/** Dasselbe, wenn eine solche Akte keinen Branch verrät. Ein Text ohne Kopf zählt nur unter dem Namen einer Akte. */
+/** Ob die Datei eine Akte sein kann: nach ihrem Namen, ihrer Fassung oder ihrer ID. Eine README ist keine. */
+function maybeRecord({ file, head, error }) {
+  if (/^(pr|\d+)-/.test(basename(file))) return true
+  return head ? 'schema_version' in head || head.id === basename(file, '.md') : Boolean(error)
+}
+
+/** Ob der Kopf nicht sagt, zu welchem Pull Request er gehört. In Fassung 4 heißt kein Branch: Sie hat keinen. */
+const isSilent = (head) => !head || (head.schema_version !== 4 && branchOf(head) === undefined && !numberOf(head))
+
+/** Dasselbe, wenn eine solche Akte keinen Branch verrät. */
 function refuseUnknown(locked, branch) {
-  const silent = ({ file, head, error }) =>
-    head ? branchOf(head) === undefined && !numberOf(head) : error || /^(pr|\d+)-/.test(basename(file))
+  const silent = (one) => isSilent(one.head) && maybeRecord(one)
   const hit = locked.find(silent)
   if (hit) fail(`${hit.file}: ${hit.reason}; sie könnte die Akte für den Branch ${branch} sein, erst reparieren`)
 }

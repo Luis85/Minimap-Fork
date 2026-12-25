@@ -157,3 +157,30 @@ describe('ein Anspruch, der kein Abschnitt ist', () => {
     expect(headIn(get('a'))).toMatchObject({ stage: 'design', claim: { status: 'open', since: null } })
   })
 })
+
+describe('eine Datei im Ordner, die der neuen Akte nicht im Weg steht', () => {
+  it.each([
+    ['README.md', 'eine README mit Frontmatter', '---\ntitle: Akten\n---\n\n# Akten\n'],
+    [
+      'pr-csv.md',
+      'eine gekoppelte Akte der Fassung 4 ohne Branch',
+      '---\nschema_version: 4\nid: pr-csv\ntitle: T\nazure_devops: {repository: o/p/r, number: 12}\n---\nText\n'
+    ]
+  ])('%s: %s', (name, _, text) => {
+    writeFileSync(join(folder, name), text)
+    expect(run(['--sync'], [pull(8, 'b')]).status).toBe(0)
+    expect(readFileSync(join(folder, name), 'utf8')).toBe(text)
+    expect(get('b')).toContain('number: 8')
+  })
+  it.each([
+    ['pr-x.md', '---\ntitle: T\n---\nText\n'],
+    ['csv.md', '---\nid: csv\ntitle: T\n---\nText\n'],
+    ['csv.md', '---\nschema_version: neu\ntitle: T\n---\nText\n']
+  ])('sperrt weiter, wenn sie eine Akte sein kann: %s', (name, text) => {
+    writeFileSync(join(folder, name), text)
+    const ran = run(['--sync'], [pull(8, 'b')])
+    expect(ran.status).toBe(1)
+    expect(ran.stderr).toContain('erst reparieren')
+    expect(readdirSync(folder)).toEqual([name])
+  })
+})
