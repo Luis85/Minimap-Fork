@@ -1,10 +1,18 @@
-/** Was beim Koppeln misslang, im Protokoll der App: mit der Adresse des Absenders, nie mit dem Code. */
+/** Fehlversuche beim Koppeln und das Ende jeder Einladung, im Protokoll der App: nie mit dem Code. */
 import type { Logger } from '../../ports/logger'
 
 export type RemoteLog = Pick<Logger, 'info' | 'warn' | 'error'>
 
 /** `full`: der Code stimmt, aber es sind schon so viele Geräte gekoppelt, wie es höchstens geben darf. */
-type Refusal = 'no-invitation' | 'no-code' | 'full'
+type Failure = 'wrong-code' | 'no-code' | 'full'
+
+/**
+ * Womit eine Einladung endete. `not-saved`: der Code stimmte, das Gerät ließ sich aber nicht speichern und ist nicht
+ * gekoppelt. `forgotten`: Der Nutzer entfernte alle Geräte. `stopped`: Die Freigabe endete.
+ */
+export type InvitationEnd = 'wrong-codes' | 'paired' | 'not-saved' | 'expired' | 'replaced' | 'forgotten' | 'stopped'
+
+export type PairingLog = ReturnType<typeof pairingLog>
 
 const OPERATION = 'remote-control.pairing'
 const REFUSAL_EVERY_MS = 60_000
@@ -12,21 +20,22 @@ const REFUSAL_EVERY_MS = 60_000
 export function pairingLog(log?: RemoteLog) {
   const refusals = new Map<string, number>()
   return {
-    /** `left`: wie viele falsche Codes die Einladung noch erlaubt; mit dem letzten endet sie. */
-    wrongCode(sender: string, left: number) {
-      log?.warn(OPERATION, { reason: 'wrong-code', sender, left })
-      if (!left) log?.warn(OPERATION, { reason: 'invitation-ended', cause: 'wrong-codes', sender })
+    /** Ein Fehlversuch bei offener Einladung; jeder bekommt seine Zeile. `left`: wie viele falsche Codes sie noch erlaubt. */
+    failed(sender: string, reason: Failure, more: { left?: number } = {}) {
+      log?.warn(OPERATION, { reason, sender, ...more })
     },
-    paired(sender: string) {
-      log?.info(OPERATION, { reason: 'invitation-ended', cause: 'paired', sender })
+    /** `sender` fehlt, wo niemand anfragte. */
+    ended(cause: InvitationEnd, sender?: string) {
+      const level = cause === 'wrong-codes' ? 'warn' : 'info'
+      log?.[level](OPERATION, { reason: 'invitation-ended', cause, ...(sender !== undefined && { sender }) })
     },
-    /** Je Absender höchstens eine Zeile je Minute: Diese Versuche begrenzt keine Einladung. */
-    refused(sender: string, reason: Refusal) {
+    /** Ein Versuch ohne offene Einladung: je Absender höchstens eine Zeile je Minute, denn nichts begrenzt sie. */
+    uninvited(sender: string) {
       const now = Date.now()
       for (const [other, at] of refusals) if (now - at >= REFUSAL_EVERY_MS) refusals.delete(other)
       if (refusals.has(sender)) return
       refusals.set(sender, now)
-      log?.warn(OPERATION, { reason, sender })
+      log?.warn(OPERATION, { reason: 'no-invitation', sender })
     },
     unsaved(error: unknown) {
       log?.error('remote-control.devices.write', error)

@@ -58,7 +58,7 @@ describe('Entzug, wenn das Schreiben scheitert', () => {
     // Noch vor dem Ende des Schreibens.
     expect(devices.allows(lost)).toBe(false)
     expect(changed).toHaveLastReturnedWith(false)
-    await expect(removal).rejects.toThrow('Datenträger voll')
+    expect(await removal).toEqual({ reason: 'removal-unsaved' })
     expect(devices.allows(lost)).toBe(false)
     expect(devices.allows(kept)).toBe(true)
 
@@ -79,9 +79,9 @@ describe('Entzug, wenn das Schreiben scheitert', () => {
     const { devices, lost, kept, id } = await pairedPair()
     await devices.manage(id, { control: true, start: true })
     disk.broken = true
-    await expect(devices.manage(id, { control: false })).rejects.toThrow()
+    expect(await devices.manage(id, { control: false })).toEqual({ reason: 'right-unsaved' })
     expect([devices.controls(lost), devices.starts(lost)]).toEqual([false, true])
-    await expect(devices.forget()).rejects.toThrow()
+    expect(await devices.forget()).toEqual({ reason: 'removal-unsaved' })
     const again = await pairing(folder, 'profil')
     expect([devices, again].flatMap((store) => [store.allows(lost), store.allows(kept)])).not.toContain(true)
   })

@@ -8,6 +8,7 @@ import type {
   RemoteRow,
   RemoteStart,
   RemoteStarted,
+  RemoteUnsaved,
   RemoteView
 } from '../../shared/remote'
 import type { Logger } from './logger'
@@ -54,14 +55,15 @@ export interface RemoteShare {
   remembered(): boolean
   details(): RemoteDetails
   invite(): void
-  /** Ändert die genannten Rechte; ohne `rights` entfernt es das Gerät. */
-  manage(id: string, rights?: Partial<RemoteRights>): Promise<void>
-  forget(): Promise<void>
+  /** Ändert die genannten Rechte; ohne `rights` entfernt es das Gerät. Ein Entzug gilt mit dem Aufruf, auch ungespeichert. */
+  manage(id: string, rights?: Partial<RemoteRights>): Promise<RemoteUnsaved | undefined>
+  /** Entfernt alle Geräte; geht auch nach `dispose` und noch einmal, wenn es sich nicht speichern ließ. */
+  forget(): Promise<RemoteUnsaved | undefined>
   dispose(): void
 }
 
 /**
- * Beginnt die Freigabe. `log` nennt Fehlversuche beim Koppeln mit der Adresse des Absenders, nie mit dem Code.
+ * Beginnt die Freigabe. `log` nennt Fehlversuche beim Koppeln und das Ende jeder Einladung, nie den Code.
  * `unbuilt`: Die Handyseite fehlt in dieser Installation.
  */
 export type RemoteControl = (
