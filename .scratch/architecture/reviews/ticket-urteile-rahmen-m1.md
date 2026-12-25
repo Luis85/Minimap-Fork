@@ -130,10 +130,10 @@ CI-Lauf 51795536321 „Entwurf grün“ auf `68afc9ecd9849fea345002b5f8a559ef90a
 | Kriterium | Haken? | Grund |
 | --- | --- | --- |
 | 07/3 | ja | Beleg wie bei TICKET-1, `src/` unverändert |
-| 07/4 | noch nicht | `quality:change` und der volle `npm run check` auf diesem Commit fehlen noch |
+| 07/4 | ja (14:46 UTC) | `quality:change` grün, voller Check bis auf die 13 Fälle dieser Maschine grün, siehe `meilenstein-m1-rahmen.md` |
 | 17/3, 17/4 | ja | `rahmen-liste.test.ts`, 112 Tests im Lauf; Grenze zu 17/4 siehe oben |
 | 18/1 | ja | `importeure-der-rahmen-stores.test.ts`, 17 Tests im Lauf |
-| 74/1 bis 74/4 | noch nicht | in Prüfung |
+| 74/1 bis 74/4 | ja | siehe unten |
 
 **17/4, Frage der Release-Sitzung (14:24 UTC):** Der Haken bleibt erlaubt. Ein neuer Import ist rot, ebenso eine neue Zeile ohne neue Zahl; dass eine genaue Zahl je Liste genügt, hat der Nutzer mit Entscheidung 81, Punkt 4, angenommen. Wer Zahl und Zeile zusammen erhöht, fällt nur im Diff auf. Diese Folge stand nicht ausdrücklich in der Frage; sie ist dem Nutzer im Bericht genannt. Widerspricht er, geht der Haken zurück. Achtung für später: 25/3 verlangt, dass ein neuer Import samt neuer Zeile rot ist, und erklärt es mit derselben Zahl.
 

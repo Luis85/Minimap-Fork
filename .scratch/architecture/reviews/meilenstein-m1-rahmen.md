@@ -1,5 +1,30 @@
 # Belege zu Meilenstein M1: App-Rahmen (#357)
 
+## Urteil: M1 des Rahmens ist frei, 25. Dezember 2026, 14:46 UTC
+
+**Commit:** `68afc9ecd9849fea345002b5f8a559ef90aae82c`. Der Stand `d19043c2d7d8f398da8e0e167a336f6e40512d67` fügt nur zwei Textdateien hinzu (Idee Page Widgets) und ist ebenso frei: `check:fast` gegen `68afc9ecd` grün, 364 Tests, die Dokumente lesen, eingeschlossen.
+
+**Tickets:** 03, 04, 07, 16, 17, 18, 19, 20, 73, 74, 75. **Offene P0 oder P1:** keine.
+
+| Beleg | Ergebnis auf `68afc9ecd` |
+| --- | --- |
+| R-A13, Liste für Rahmen und gemeinsam; R-A1, Ratsche; R-A17, Importeure | 129 Tests grün. Importe 369 (356 und 13 Fachdateien) in 20 Listen, Importeure 499 in 33 Listen |
+| Gegenproben | rot bei gestrichener Zeile, bei neuer Zeile mit alter Zahl, bei gestrichenem Importeur und bei einem neuen Import aus `frame/` in einen Bereich; `quality:static` nennt ihn mit Exit 1 |
+| R-A21 | 0 `expect(`-Zeilen fehlen gegenüber `main` (`bd8fa8bdc`). Zwei erwartete Texte in `check-push.test.ts` sind geändert; der Nutzer hat das als einmalige Ausnahme angenommen (Entscheidung 92) |
+| voller `npm run check`, zwei Worker, 46 min | Abhängigkeiten, Format, alle Typen, ESLint, oxlint, Build und Budget grün. Tests: 35 837 grün, 13 rot, 79 übersprungen. **Endet darum mit Exit 1.** Es sind die 13 bekannten Fälle dieser Maschine (root, Git-Variablen); dieselben sechs Dateien sind im CI-Lauf auf diesem Commit vollständig grün |
+| `npm run quality` mit der Coverage dieses Laufs (einzeln, weil der volle Check nach roten Tests vorher endet) | grün, 0 Funktionen über einer Schwelle. QUALITAET-1 ist weg |
+| `quality:change` | grün, kein neuer Befund, auch kein geschätzter |
+| CI-Lauf 51795536321 | „Entwurf grün“; das ist nicht „CI grün“ und gibt keinen Merge nach `main` frei |
+| `npm run wertstrom:spur` | 21 von 21 Anforderungen mit Ticket; offen sind nur G2, G3 und G5, die erst ab Stufe 1 sperren (Entscheidung 59) |
+
+**Haken:** 07/3, 07/4, 17/3, 17/4, 18/1 und 74/1 bis 74/4 dürfen gesetzt werden.
+
+**Grenzen, die im Bericht stehen müssen:** 17/4 erkennt nicht, wenn jemand Zeile und Zahl zusammen erhöht. Nichts lief auf Windows oder macOS. #351, #333 und #79 aus `main` sind nicht enthalten; sie kommen mit dem nächsten Paket. Offene P2 stehen in `belegung.md`.
+
+---
+
+Älterer Stand:
+
 Stand: `f7e1724df0ce7358b2234a7c0308b0306aaebf17`, 25. Dezember 2026. `main` des Forks (`bd8fa8bdc`) ist ganz enthalten. Das neuere `main` des Hauptprojekts (#333, #378) ist es nicht; es kommt als eigenes Paket, danach ist R-A21 neu zu zählen.
 
 | Anforderung | Soll an M1 | Ist | Gegenprobe |
