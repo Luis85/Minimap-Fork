@@ -62,6 +62,14 @@ describe('Fenster schließen: Rückfrage an die Oberfläche', () => {
     expect(contents.send).not.toHaveBeenCalled()
   })
 
+  it('fragt auch, während nur ein Unterrahmen lädt: Die Änderungen der Seite sind noch da (KERN33-2)', async () => {
+    const contents = createFakeWebContents()
+    contents.frameLoading = true
+    const answer = askToLeave(asContents(contents), host.dialog, scopes.scopeOf)
+    answerLeave(requestId(contents), false, asContents(contents))
+    await expect(answer).resolves.toBe(false)
+  })
+
   it('erlaubt das Schließen, wenn der Inhalt untergeht, bevor er antwortet', async () => {
     const contents = createFakeWebContents()
     const answer = askToLeave(asContents(contents), host.dialog, scopes.scopeOf)

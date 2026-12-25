@@ -28,6 +28,8 @@ for n in <numbers>; do gh pr view $n --json "$(node $S --fields)" | node $S --sy
 
 The script finds each PR's record by GitHub number, then by branch among records not yet linked (a PR started locally with `start-pr`), then by the id marker in the description; otherwise it writes a new one. Stage and collaborators follow `stage:<stage>` and `contributor:<login>`. Read `github.assignees` directly from GitHub. Unchanged assignees keep `since`, the worktree stays, `## Kommentare`, `## Übergaben` and `## Mitarbeit` stay, `## Kommentare auf GitHub` is mirrored anew.
 
+A file the script cannot read, or whose schema it does not know (4 belongs to Minimap, coupled with Azure DevOps), stays byte for byte as it is: stderr names it with the reason, and a call that means it fails instead of writing a second record. Report it; never rewrite, rename or delete it to get past the message.
+
 Done when: every open PR has a record, and any PR that failed is named.
 
 ## 3. Refresh what closed

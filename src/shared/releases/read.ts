@@ -4,9 +4,9 @@
  * Dateizugriff.
  */
 import * as v from 'valibot'
-import { parseDocument } from 'yaml'
 import { splitHead } from '../frontmatter'
 import { isRecord } from '../util/as-object'
+import { readYamlHead } from '../yaml-head'
 import {
   RELEASE_SCHEMA,
   RELEASE_STATUSES,
@@ -35,20 +35,16 @@ const criterion = v.pipe(
   )
 )
 
-/** Die Daten der Frontmatter, oder warum nicht. Aliase und doppelte Schlüssel gelten als ungültiges YAML. */
+/** Die Daten der Frontmatter, oder warum nicht. Was `readYamlHead` ablehnt, gilt als ungültiges YAML. */
 function headOf(source: string): { data: Record<string, unknown>; body: string } | { reason: ReleaseInvalidReason } {
   const head = splitHead(source)
   if (!head) return { reason: 'no-frontmatter' }
   if (head.yaml.length > MAX_RELEASE_HEAD) return { reason: 'unreadable' }
-  try {
-    const document = parseDocument(head.yaml, { uniqueKeys: true })
-    if (document.errors.length) return { reason: 'invalid-yaml' }
-    // Eine leere Frontmatter ergibt `null`.
-    const data: unknown = document.toJS({ maxAliasCount: 0 }) ?? {}
-    return isRecord(data) ? { data, body: head.body } : { reason: 'invalid-yaml' }
-  } catch {
-    return { reason: 'invalid-yaml' }
-  }
+  const read = readYamlHead(head.yaml, { ignore: 'warnings', maxLength: MAX_RELEASE_HEAD })
+  if (!read) return { reason: 'invalid-yaml' }
+  // Eine leere Frontmatter ergibt `null`.
+  const data = read.data ?? {}
+  return isRecord(data) ? { data, body: head.body } : { reason: 'invalid-yaml' }
 }
 
 /** Liest Felder aus `data` und sammelt, was nicht taugt. */

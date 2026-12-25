@@ -8,6 +8,8 @@
  * nur mit den Ordnern eines Tokens mit Lauf (agenten-zugriff/25). Kein Token erscheint in
  * einer Antwort. Die Tür wirft nie.
  *
+ * Eigene Rahmen (ADR 0059) gehen nicht durch das Tor: heute `stop` (agenten-zugriff/33).
+ *
  * Eine Anfrage nach einem Strom (agenten-zugriff/38) abonniert ihn am Tor und ergibt seine Zeilen. Sie braucht eine
  * `id` (`door-connection.ts`); ohne ist sie `invalid-input`, bevor das Tor etwas prüft.
  */
@@ -15,12 +17,14 @@ import { findOperation, isStream } from '../../shared/agent-api/define-operation
 import { hasCallId } from '../../shared/agent-api/door-connection'
 import {
   doorReplyOf,
+  doorStopping,
   doorStreamReply,
   readDoorRequest,
   refusedReply,
   type DoorReply
 } from '../../shared/agent-api/door-frames'
 import { idsOf, LIST_WAIT_MS, sameList } from '../../shared/agent-api/door-list'
+import type { StopRefusal } from '../../shared/agent-api/own-commands'
 import { heldBy } from '../../shared/util/async-iterable'
 import type { PresentedTokens } from './callers'
 import type { AgentApiGate, NoCaller, RecognizedCaller } from './gate'
@@ -34,6 +38,11 @@ interface DoorParts {
   gate: Pick<AgentApiGate, 'answer' | 'available' | 'onAvailableChange' | 'instructions'> &
     Partial<Pick<AgentApiGate, 'operations' | 'subscribe'>>
   callerOf: DoorCallerOf
+  /**
+   * Beendet den Kern auf `minimap stop` (ADR 0059): `ok`, oder was ihn hält. Nur im Kern aus `minimap serve`; ohne
+   * antwortet die Tür `not-served`. `signal`: Der Fragende hat die Antwort oder ist fort.
+   */
+  stop?: ((signal?: AbortSignal) => Promise<{ ok: true } | { reason: StopRefusal }>) | undefined
 }
 
 async function* streamReplies(elements: AsyncIterable<StreamElement>): AsyncGenerator<DoorReply> {
@@ -71,6 +80,11 @@ export function createAgentDoor(parts: DoorParts): DoorAnswer {
     const request = readDoorRequest(frame)
     if ('reason' in request) return refusedReply(request.reason)
     try {
+      // Vor dem Aufrufer und am Schalter `mcpServerMinimap` vorbei: `stop` ist keine Operation und braucht kein Token.
+      if ('stop' in request) {
+        const answer = (await parts.stop?.(signal)) ?? { reason: 'not-served' }
+        return 'ok' in answer ? doorStopping() : refusedReply(answer.reason)
+      }
       const caller = parts.callerOf({ agentToken: request.tokens.agent, clientToken: request.tokens.client })
       if ('list' in request) return await offered(caller, request.list.known, signal)
       const { operation, input, folder } = request

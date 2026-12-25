@@ -3,7 +3,12 @@
  * und die Ereignisse des Katalogs. Der Gedanke bekommt den Server `minimap` und ein Token für genau diesen Agenten.
  * Das Mini-Brain liest über das echte Tor mit Register, Handlern und Ansicht je Fenster (agenten-zugriff/22).
  */
-import { describe, expect, it, vi } from 'vitest'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterAll, describe, expect, it, vi } from 'vitest'
+import { createAppData } from '@src/main/adapters/app-data'
+import { jsonProfile } from '@src/main/adapters/app-data/profile'
 import { claudeTurns } from '@src/main/adapters/claude-provider/turns'
 import {
   agentApiHandlers,
@@ -15,18 +20,23 @@ import {
   sessionVariables
 } from '@src/main/agent-api'
 import { agentApiHostParts } from '@src/main/app/agent-api-host-parts'
+import { rememberedAgentSessions } from '@src/main/app/agent-sessions'
 import { composeMinimapAgents, journalNames } from '@src/main/app/minimap-agents-parts'
 import { createPluginContributions } from '@src/main/ipc/plugins/contributions'
 import type { AppFiles } from '@src/main/host'
 import type { ClaudeProcess } from '@src/main/ports/claude-cli'
 import type { AgentChatReply } from '@src/main/ports/agent-chats'
 import { localEvents } from '@src/main/page/local-events'
-import { createSessionOwnership } from '@src/main/providers'
+import { createStateSource } from '@src/main/page/state-source'
+import { createSessionOwnership, type ProviderPolicy } from '@src/main/providers'
+import type { Logger } from '@src/main/ports/logger'
+import type { AutomaticSessionsStore } from '@src/main/ports/session-origins'
 import type { AccountHold } from '@src/main/ports/unattended-account'
 import * as v from 'valibot'
 import { agentIdSchema, type Caller } from '@src/shared/agent-api/caller'
 import { KERNEL_OPERATIONS } from '@src/shared/agent-api/kernel-operations'
 import type { SessionServerCommand } from '@src/shared/agent-api/session-server'
+import type { ProviderAuthStatus } from '@src/shared/agent-provider'
 import { SHIPPED_AGENT_ID } from '@src/shared/agent-profiles/shipped-agent'
 import { absolutePath, eventIdOf } from '@src/shared/brands'
 import { messages } from '@src/shared/i18n/current'
@@ -39,6 +49,7 @@ import { noEcsModel } from '@tests/fakes/ecs-model'
 import { recordingEvents } from '@tests/fakes/event-sink'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { memoryTokenFile } from '@tests/fakes/mcp-endpoint'
+import { sid } from '@tests/fakes/session-id'
 import { fakeViewWindows, noShow } from '@tests/fakes/views'
 import { fakeWindowCapture } from '@tests/fakes/window-capture'
 
@@ -84,8 +95,22 @@ const fakeServer: SessionServerCommand = { command: '/opt/minimap', args: ['--mi
 function setup({
   server = fakeServer,
   allowed = true,
-  held = Promise.resolve()
-}: { server?: SessionServerCommand | false; allowed?: boolean; held?: Promise<void> } = {}) {
+  stop = allowed ? undefined : 'not-permitted',
+  status = 'signed-in',
+  held = Promise.resolve(),
+  remembered,
+  inbox = true
+}: {
+  server?: SessionServerCommand | false
+  allowed?: boolean
+  /** Warum die Freigabe den Turn ablehnt, und der Stand der Anmeldung. */
+  stop?: ReturnType<ProviderPolicy['turnStop']>
+  status?: ProviderAuthStatus
+  held?: Promise<void>
+  /** Wo die Sessions der Agenten gemerkt sind; ohne merkt sie niemand. */
+  remembered?: AutomaticSessionsStore
+  inbox?: boolean
+} = {}) {
   const tokens = createSessionTokens()
   const { gate, ...api } = door()
   const presented: string[] = []
@@ -112,20 +137,23 @@ function setup({
   const contributions = createPluginContributions({ error: vi.fn() })
   const replies: AgentChatReply[] = []
   const open = [{ chat: 'c1', id: message, text: 'Was sehe ich?' }]
-  contributions.add('inbox', {
-    agentChats: {
-      rootOf: async () => root,
-      open: async () => open,
-      async reply(_root, _agentId, reply) {
-        replies.push(reply)
-        return { ok: true }
-      },
-      halt: async () => undefined,
-      paused: async () => () => false,
-      follow: () => ({ dispose: () => undefined })
-    }
-  })
+  if (inbox)
+    contributions.add('inbox', {
+      agentChats: {
+        rootOf: async () => root,
+        open: async () => open,
+        async reply(_root, _agentId, reply) {
+          replies.push(reply)
+          return { ok: true }
+        },
+        halt: async () => undefined,
+        paused: async () => () => false,
+        follow: () => ({ dispose: () => undefined })
+      }
+    })
   const events = localEvents(vi.fn())
+  const ownership = createSessionOwnership()
+  const logins = createStateSource<[]>()
   const agents = composeMinimapAgents({
     files: memoryFiles({}),
     log: { error: vi.fn() },
@@ -139,12 +167,16 @@ function setup({
       of: () => 'claude' as never,
       hold: async (): Promise<AccountHold | undefined> => undefined
     },
-    agentOf: () => ({ turns, authStatus: async () => 'signed-in' }),
-    policy: { turns: (given) => given, allows: () => allowed, accountStop: () => undefined },
-    ownership: createSessionOwnership(),
+    gitChecked: async () => undefined,
+    loginChanged: [(listener) => logins.on(listener)],
+    agentOf: () => ({ turns, authStatus: async () => status }),
+    policy: { turns: (given) => given, turnStop: () => stop, accountStop: () => undefined },
+    ownership: remembered
+      ? rememberedAgentSessions({ store: remembered, ownership, contributions, log: { error: vi.fn() } }).ownership
+      : ownership,
     gate
   })
-  return { agents, contributions, events, replies, seen, tokens, open, presented, gate, ...api }
+  return { agents, logins, contributions, events, replies, seen, tokens, open, presented, gate, ...api }
 }
 
 describe('Minimap-Agenten im Zusammenbau', () => {
@@ -215,6 +247,35 @@ describe('Minimap-Agenten im Zusammenbau', () => {
     expect(await agents.overview(root)).toMatchObject([{ id: SHIPPED_AGENT_ID, name: 'Minimap', brain: false }])
   })
 
+  it.each([
+    [{ stop: 'provider-off' }, 'provider-off'],
+    [{ stop: 'account-off' }, 'account-off'],
+    [{ stop: 'project-unknown' }, 'project-unknown'],
+    [{ stop: 'git-unusable' }, 'git-unusable'],
+    [{ status: 'signed-out' }, 'signed-out'],
+    [{ status: 'unavailable' }, 'unavailable'],
+    // Eine nicht lesbare Anmeldung prüft der Turn selbst.
+    [{ status: 'unknown' }, undefined]
+  ] as const)('gibt den Grund an Status und Antwort weiter: %j (REL-5)', async (given, brainStop) => {
+    const { agents, contributions, replies } = setup(given)
+    contributions.environmentOpened(root)
+    await vi.waitFor(() => expect(replies).toHaveLength(1))
+    const [agent] = await agents.overview(root)
+    expect(agent?.brainStop).toBe(brainStop)
+    if (brainStop) expect(replies[0]!.text).toBe(messages().agentMessages.shipped.replies.unavailable(brainStop))
+  })
+
+  it('meldet nach einer Änderung der Anmeldung einen neuen Stand, bis zum Abbau', () => {
+    const { agents, logins } = setup()
+    const changed = vi.fn()
+    agents.onChange(changed)
+    logins.emit()
+    expect(changed).toHaveBeenCalledTimes(1)
+    agents.dispose()
+    logins.emit()
+    expect(changed).toHaveBeenCalledTimes(1)
+  })
+
   it('hört auf Nachrichten des Menschen, nicht auf seine eigenen Antworten', async () => {
     const { contributions, events, open, replies } = setup({ allowed: false })
     contributions.environmentOpened(root)
@@ -243,7 +304,7 @@ describe('Das Mini-Brain am Tor der Agenten-API (agenten-zugriff/22)', () => {
     show()
     contributions.environmentOpened(root)
     await vi.waitFor(() => expect(replies).toHaveLength(1))
-    expect(replies[0]!.text).toBe(messages().agentMessages.shipped.replies.viewAndOffer(text))
+    expect(replies[0]!.text).toBe(messages().agentMessages.shipped.replies.viewAndOffer(text, 'not-permitted'))
     expect(answer).toHaveBeenCalledExactlyOnceWith({
       operation: 'view.show',
       caller: { kind: 'minimap-agent', agentId: SHIPPED_AGENT_ID, environment: root },
@@ -264,7 +325,7 @@ describe('Das Mini-Brain am Tor der Agenten-API (agenten-zugriff/22)', () => {
     show(false)
     contributions.environmentOpened(root)
     await vi.waitFor(() => expect(replies).toHaveLength(1))
-    expect(replies[0]!.text).toBe(messages().agentMessages.shipped.replies.offer)
+    expect(replies[0]!.text).toBe(messages().agentMessages.shipped.replies.unavailable('not-permitted'))
     await expect(answer.mock.results[0]!.value).resolves.toEqual({ reason: 'no-access' })
   })
 
@@ -295,19 +356,102 @@ describe('Das Mini-Brain am Tor der Agenten-API (agenten-zugriff/22)', () => {
   })
 })
 
+describe('Sessions des Agenten', () => {
+  const folder = mkdtempSync(join(tmpdir(), 'agent-sessions-'))
+  afterAll(() => rmSync(folder, { recursive: true, force: true }))
+  /** Der Speicher, wie ihn jeder Start der App neu aus derselben Datei liest. */
+  const stored = (): AutomaticSessionsStore => {
+    const log = { error: vi.fn(), info: vi.fn() } as unknown as Logger
+    return jsonProfile(
+      createAppData((file) => join(folder, file)),
+      log,
+      'posix'
+    ).origins.agents
+  }
+
+  it('bleiben verborgen, auch unterbrochen, ohne offene Umgebung und ohne Inbox (AGENT-8)', async () => {
+    let release = (): void => undefined
+    const held = new Promise<void>((resolve) => (release = resolve))
+    const { agents, contributions, open, replies, seen } = setup({ held, remembered: stored() })
+    contributions.environmentOpened(root)
+    await vi.waitFor(() => expect(seen).toHaveLength(1))
+    // Gestoppt und in einem anderen Chat noch laufend, als die App endet: Das Journal nennt die erste nicht mehr.
+    expect(agents.stop(root, { agent: SHIPPED_AGENT_ID, chat: 'c1', message })).toBe(true)
+    await vi.waitFor(() => expect(replies).toHaveLength(1))
+    open.push({ chat: 'c2', id: 'zwei', text: 'Und hier?' })
+    contributions.environmentOpened(root)
+    await vi.waitFor(() => expect(seen).toHaveLength(2))
+    const used = seen.map(({ args }) => args[args.indexOf('--session-id') + 1]!)
+    agents.dispose()
+    release()
+
+    const { contributions: later } = setup({ remembered: stored(), inbox: false })
+    expect([...(await later.ownSessions())].sort()).toEqual([...used].sort())
+  })
+
+  it('merkt keine, die ein anderer Prozess gerade hält, und meldet ein gescheitertes Speichern', () => {
+    const add = vi.fn(() => ({ reason: 'storage' as const }))
+    const log = { error: vi.fn() }
+    const ownership = createSessionOwnership()
+    const session = sid('aaaaaaaa-0000-4000-8000-000000000001')
+    const other = ownership.reserve(session)!
+    const contributions = createPluginContributions({ error: vi.fn() })
+    const own = rememberedAgentSessions({ store: { ids: () => new Set(), add }, ownership, contributions, log })
+    expect(own.ownership.reserve(session)).toBeUndefined()
+    expect(add).not.toHaveBeenCalled()
+    other.release(true)
+    expect(own.ownership.reserve(session)).toBeDefined()
+    expect(add).toHaveBeenCalledWith(session)
+    expect(log.error).toHaveBeenCalledWith('agents.sessions', 'storage')
+  })
+})
+
 describe('Namen der Journale', () => {
+  const silent = { error: () => undefined }
+
   it('hängen am Geheimnis des Rechners, am Ordner und am Agenten', async () => {
     const key = memoryTokenFile()
-    const name = await journalNames(key)(root, 'assistant')
+    const name = await journalNames(key, silent)(root, 'assistant')
     expect(name).toMatch(/^[0-9a-f]{32}$/)
-    expect(await journalNames(key)(root, 'assistant')).toBe(name)
-    expect(await journalNames(key)(root, 'helper')).not.toBe(name)
-    expect(await journalNames(memoryTokenFile())(root, 'assistant')).not.toBe(name)
+    expect(await journalNames(key, silent)(root, 'assistant')).toBe(name)
+    expect(await journalNames(key, silent)(root, 'helper')).not.toBe(name)
+    expect(await journalNames(memoryTokenFile(), silent)(root, 'assistant')).not.toBe(name)
   })
 
   it('gibt es nicht, wenn sich das Geheimnis nicht speichern lässt', async () => {
     const key = memoryTokenFile()
     key.failWrites = true
-    expect(await journalNames(key)(root, 'assistant')).toBeUndefined()
+    expect(await journalNames(key, silent)(root, 'assistant')).toBeUndefined()
+  })
+  // AGENT-12: Ein neues Geheimnis gäbe allen Journalen einen neuen Namen, und begonnene Gedanken liefen noch einmal.
+  it('lässt ein nicht lesbares Geheimnis stehen, nennt den Grund und nimmt es, sobald es sich lesen lässt', async () => {
+    const key = memoryTokenFile('a'.repeat(64))
+    const log = { error: vi.fn() }
+    const names = journalNames(key, log)
+    const before = await journalNames(key, silent)(root, 'assistant')
+
+    key.failReads = true
+    expect(await names(root, 'assistant')).toBeUndefined()
+    expect(await names(root, 'assistant')).toBeUndefined()
+    expect(key.writes).toEqual([])
+    // Derselbe Grund steht einmal im Protokoll, nicht mit jedem Versuch.
+    expect(log.error.mock.calls).toEqual([['agents.journal-key', 'unreadable']])
+
+    key.failReads = false
+    expect(await names(root, 'assistant')).toBe(before)
+    expect(key.writes).toEqual([])
+  })
+
+  it.each([
+    ['zu kurz', 'x'],
+    ['leer', ''],
+    ['kein Hex', 'g'.repeat(64)],
+    ['zu lang', 'a'.repeat(65)]
+  ])('nimmt ein beschädigtes Geheimnis nicht und ersetzt es nicht: %s', async (_name, content) => {
+    const key = memoryTokenFile(content)
+    const log = { error: vi.fn() }
+    expect(await journalNames(key, log)(root, 'assistant')).toBeUndefined()
+    expect(key.content).toBe(content)
+    expect(log.error.mock.calls).toEqual([['agents.journal-key', 'malformed']])
   })
 })

@@ -44,6 +44,8 @@ it('serve baut die App zusammen, aber als Kern ohne Fenster (agenten-zugriff/32)
   await import('@src/main/index')
   expect(compose).toHaveBeenCalledExactlyOnceWith(expect.anything(), expect.anything(), {
     quitAsked: expect.any(Function),
+    stopAsked: expect.any(Function),
+    isReady: expect.any(Function),
     doorChanged: expect.any(Function),
     ready: expect.any(Function)
   })
