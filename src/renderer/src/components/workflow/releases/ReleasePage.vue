@@ -3,7 +3,7 @@
  * Die Seite eines Releases: Kopf mit Version, Name, Status, Daten und Fortschritt, darunter die Reiter: „Umfang“ mit
  * Risiken und Tickets, „Freigabe“ mit den Kriterien, „Release Notes“ mit ihrem Abschnitt und nach dem
  * Veröffentlichen „Meldungen“. Ein offenes Release lässt sich hier ändern, ein abgesagtes wieder planen (`ReleaseForm`); „Veröffentlichen …“
- * hält ein offenes fest (D9), sobald weder Eingaben noch Züge der Planungsfläche an ihm warten, danach zeigt es die ausgelieferten Tickets. Eine ungültige Datei zeigt nur ihren Grund.
+ * hält ein offenes fest (D9), sobald weder Eingaben noch Züge der Planungsfläche an ihm warten, danach zeigt es die ausgelieferten Tickets. Eine ungültige Datei zeigt nur ihren Grund, ein Ordner, der sich nicht lesen lässt, den seinen.
  */
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { isOpenRelease } from '../../../../../shared/releases/model'
@@ -39,6 +39,8 @@ const props = defineProps<{
   entry: ShownRelease | InvalidRelease | undefined
   /** Das Board; fehlt es, wird noch gelesen. */
   source: ReleaseSource | undefined
+  /** Warum sich der Ordner nicht lesen lässt; dann gibt es keine Datei. */
+  problem: string | undefined
 }>()
 
 const navigation = useWorkflowNavigationStore()
@@ -116,7 +118,8 @@ watch(publishable, async (open) => {
       <ReleaseTabs v-if="scope" :model-value="tab" :tabs="tabs" @update:model-value="(key) => (chosenTab = key)" />
     </header>
     <div class="body">
-      <div v-if="invalid" class="invalid">
+      <p v-if="problem" class="notice" role="status"><AppIcon name="warning" /> {{ problem }}</p>
+      <div v-else-if="invalid" class="invalid">
         <p><AppIcon name="warning" />{{ words.invalid[invalid.reason] }}</p>
         <button type="button" class="button" @click="openFile(invalid.path)">{{ words.openFile }}</button>
       </div>
@@ -147,6 +150,7 @@ watch(publishable, async (open) => {
   margin: 0 0 10px;
 }
 
+.notice .ui-icon,
 .invalid .ui-icon {
   width: 14px;
   height: 14px;

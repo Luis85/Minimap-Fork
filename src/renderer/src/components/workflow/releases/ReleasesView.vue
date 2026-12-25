@@ -31,17 +31,27 @@ const entry = computed(() => {
   return [...open, ...closed, ...invalid].find((one) => one.fileName === fileName.value)
 })
 const source = useReleaseSource()
-const problem = computed(() => releases.folder?.problem)
+const problem = computed(() => {
+  const found = releases.folder?.problem
+  return found ? words.value.folder[found] : undefined
+})
 const filled = computed(() => !problem.value && !!releases.folder?.files.length)
 const newRelease = (): void => void dialogs.show({ kind: 'new-release' })
 </script>
 
 <template>
-  <ReleasePage v-if="fileName !== undefined" :key="fileName" :file-name="fileName" :entry="entry" :source="source" />
+  <ReleasePage
+    v-if="fileName !== undefined"
+    :key="fileName"
+    :file-name="fileName"
+    :entry="entry"
+    :source="source"
+    :problem="problem"
+  />
   <section v-else class="page releases" aria-labelledby="features-title">
     <ReleasesHeader :list="list" :filled="filled" @create="newRelease" />
     <div class="body">
-      <p v-if="problem" class="notice" role="status"><AppIcon name="warning" /> {{ words.folder[problem] }}</p>
+      <p v-if="problem" class="notice" role="status"><AppIcon name="warning" /> {{ problem }}</p>
       <LoadingNotice v-else-if="!releases.folder || !source" :label="words.loading" />
       <div v-else-if="!filled" class="empty">
         <button type="button" class="button primary" @click="newRelease">{{ words.newRelease }}</button>

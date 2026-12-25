@@ -212,6 +212,17 @@ describe('Seite eines Releases', () => {
     expect(wrapper.find('.closed-releases').exists()).toBe(true)
   })
 
+  it('nennt einen Ordner, der sich nicht lesen lässt, statt weiter zu laden, und zeigt danach wieder die Datei', async () => {
+    const { send, textOf, openPage, wrapper } = await openReleases([planned])
+    await openPage()
+    await send([], 'unreadable')
+    expect(textOf('.release-page .body')).toBe('Ordner der Releases nicht lesbar')
+    expect(wrapper.find('.back-link').exists()).toBe(true)
+    await send([planned])
+    expect(textOf('.release-page h1')).toBe('0.2.0 Bauernhof')
+    expect(textOf('.release-page .body')).not.toContain('nicht lesbar')
+  })
+
   it('zeigt von einer Datei, die ungültig wird, nur Grund und „Datei öffnen“, und geht zurück, wenn sie verschwindet', async () => {
     const { wrapper, send, textOf } = await openReleases([planned])
     await wrapper.get('.release-lane .version').trigger('click')
