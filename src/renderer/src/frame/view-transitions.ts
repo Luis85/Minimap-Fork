@@ -33,7 +33,7 @@ interface NavigationHost {
  * Ein Wechsel ohne den Nutzer (ein Agent zeigt etwas, agenten-zugriff/10): Er fragt nie und sichert nie. Müsste er das,
  * oder darf `mayShow` die Ansicht nicht, bleibt alles, und `refused` sagt es, statt dass es wie ein Fehlschlag aussieht.
  */
-export interface QuietSwitch {
+interface QuietSwitch {
   /** Darf die Ansicht `next` jetzt von selbst nach vorn? Gefragt unmittelbar vor dem Wechsel. */
   mayShow(next: View): boolean
   refused(): void

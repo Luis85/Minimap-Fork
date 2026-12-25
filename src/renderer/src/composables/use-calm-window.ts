@@ -9,9 +9,9 @@ import { useDomEvent } from './use-dom-event'
 import { useWindowKey } from './use-window-key'
 
 /** So lange nach der letzten Eingabe gilt der Nutzer als beschäftigt. */
-export const RECENT_INPUT_MS = 2_000
+const RECENT_INPUT_MS = 2_000
 /** So viel liegt mindestens zwischen zwei Wechseln, zwischen denen der Nutzer nichts tat. */
-export const SWITCH_INTERVAL_MS = 5_000
+const SWITCH_INTERVAL_MS = 5_000
 /** So lange gilt eine Zeigergeste im Hauptbereich noch der Ansicht davor. */
 const CLICKS_HELD_MS = 500
 /** So lange nimmt kein Feld von selbst die Tastatur; kürzer als der Abstand, damit es nie dauernd so bleibt. */
