@@ -42,3 +42,5 @@ Zweiter Teil (25. Dezember 2026): `board.show`, `board.create-ticket` und `board
 - `board.move-ticket` nimmt genau eins von `column` und `status`: Ein neues Ticket ist `needs-triage`, und das Ziehen verschiebt es nicht aus der Spalte dieses Status (`in-triage`).
 - Siebtes Kriterium, Fassung: Überholt ist nur die Zahl `1.3` im Text oben. `AGENT_API_VERSION` steigt mit dieser Welle (agenten-zugriff/39, 41 und dieses Ticket) einmal, von `1.7` auf `1.8`; der Orchestrator hebt sie, nicht jeder Schreiber (Plan, „Geteilte Dateien des Katalogs“).
 - Grenze: Ohne Fenster der Umgebung kennt das Board keine Worktrees und arbeitet nur im Hauptordner; das nennen die Beschreibung von `board.show` und das Rezept.
+- 2026-12-25 (Art-Director, WB67-WORKTREES): Benannte Grenze: Ohne offenes Fenster der Umgebung kennt das Board die Worktrees nicht. Die Operationen lehnen deswegen nicht ab; die Antwort und die Beschreibungen sagen es. Behoben wird es mit [71](71-board-lesen-board-konfiguration-vorlagen-und-projektkarte.md).
+- 2026-12-25 (Art-Director, WB67-WONTFIX): Ein abgelehntes Ticket (`wontfix`) nimmt nur der Mensch zurück. E159 spricht nur vom Schließen (`resolve`).
