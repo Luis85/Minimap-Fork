@@ -64,3 +64,15 @@ Befund 7 der [Prüfung](../../../docs/review/plan-komponenten-bibliothek-2026-12
 - 2026-12-25, Nachbefunde NACHARBEIT-N1 und N2 behoben: `terminal-focus.node.test.ts` prüft jede Bedingung von `menuToRelease`. Test und Kommentar sagen für die Shell nicht mehr zu, dass ein Knopf außerhalb des Feldes den Fokus behält; das Terminal nimmt ihn dort wie vor diesem Ticket.
 - 2026-12-25, Nachbefund NACHARBEIT-N3 behoben: Der Fall „anderer Knopf des Feldes“ in `ShellTerminal.dialog-focus.test.ts` prüft auch das Terminal. Probe: Mit `paneHolds: () => false` in `use-shell-terminal.ts` wird er rot.
 - 2026-12-25, Kriterien belegt auf `68afc9ecd` (Prüfstand, Pull Request #3 im Fork, CI-Lauf 51795536321 „Entwurf grün“), vom Review bestätigt, und in die Prüfspalte gestellt. Nicht geprüft: macOS, Windows, Abdeckung und CRAP in der CI; der Lauf fährt nur das Betroffene unter Linux. `Entwurf grün` gibt keinen Merge frei.
+- 2026-12-25, Rückschritt nach dem Merge von main mit #79 behoben: Nach „Neues Whiteboard …“ über das Plus der Seitenleiste lag der Fokus auf dem Plus statt auf `body`, und P erreichte das neue Board nicht. `WhiteboardCreateDialog.vue` kam mit #79 und kannte die Vorgabe nicht. Der Dialog wählt sie jetzt nach dem Anlegen ab und schließt einen Zug später (`nextTick`): `ModalDialog` liest `return-focus` erst beim Abbau, und ein Wechsel im selben Zug wie `close` kommt dort nicht an (Unit-Test ohne `nextTick` rot). Nach Abbrechen und Esc geht der Fokus weiter auf den Auslöser. Belegt unter Linux in `WhiteboardCreateDialog.test.ts` und in der Journey „Canvas bearbeiten“, der Weg nach dem Anlegen in beiden ohne die Behebung rot.
+
+  Die übrigen Dialoge, die seit `68afc9ecd` aus main kamen oder dort geändert wurden, bleiben, wie sie sind:
+
+  | Dialog | Grund |
+  | --- | --- |
+  | `WhiteboardTransferDialog` | Öffnet das Board, sein Auslöser (die Kachel) ist dann aber verborgen; in der E2E-App lag der Fokus nach Kopieren und Verschieben auf `body`, und P schaltete auf „Zeichnen“. |
+  | `WhiteboardGroupDialog` | Öffnet kein Board; Anlegen führt zur Übersicht, Bearbeiten und Zuordnen wechseln keine Ansicht. |
+  | `WhiteboardTemplateDialog` | Öffnet kein Board; Sichern zeigt die Vorlagen, Umbenennen bleibt dort. |
+  | `AutopilotDialog` (`workflows/autopilots/`), `CostMachineDialog`, `WorkflowActionDialog`, `TriggerActivation`, `ConfirmDialog` | Setzen `return-focus` auf main selbst, die Vorgabe ändert dort nichts. |
+
+  Nach jedem Merge von main neue Dialoge ohne `return-focus` so prüfen: Öffnet der Dialog danach eine Ansicht mit eigenen Tasten, während sein Auslöser sichtbar bleibt?

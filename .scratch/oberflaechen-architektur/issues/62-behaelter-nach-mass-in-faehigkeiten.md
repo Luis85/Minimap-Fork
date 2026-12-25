@@ -30,3 +30,9 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
 ## Comments
 
 - 2026-12-24, geschnitten mit `slice-tickets` aus dem Plan „App-Rahmen als reine Hülle“.
+- 2026-12-25, berichtigt nach dem Merge von #79 (MAIN333-2), gezählt auf `a8a312c26`: `plugins/define.ts` hat 28 Arten von Beiträgen statt 25, 14 davon nach Maß statt 11. Neu sind drei; jede liest genau ein Bereich, der Rahmen reicht sie nur durch (Entscheidung 20, A7):
+  - `autopilotTemplates` (#333): bietet Pull Requests an, liest nur Workflows (`composables/use-autopilot-templates.ts` für `AutopilotList.vue`).
+  - `autopilotStack` (#333): bietet Pull Requests an, liest nur Workflows (`components/workflows/autopilots/AutopilotList.vue`).
+  - `boardEditor` (#79): bietet die Canvas an, liest nur das Whiteboard (`components/whiteboard/WhiteboardHost.vue`, `composables/use-whiteboard-to-editor.ts`, „Im Editor öffnen“).
+  - Das erste Kriterium hier nennt noch 11; A7, Ticket 13, die Zeile „Offen“ oben und die offene Frage im Plan nennen noch 25. Entschieden ist „jede Art aus `define.ts`“ (Entscheidung 94); der Wortlaut kommt mit dem Entwurf.
+  - **Aufgefallen, nicht geändert:** Zwei der bisherigen elf liest mehr als ein Bereich, `ticketHints` (Board und Vorschau) und `studioFrame` (Design-Studio, Interaktionen und Browser, dazu `composables/use-right-draft.ts` und der Rahmen in `stores/right-sidebar.ts`). `settingsGroup` liest nur `SettingsSection.vue`, steht aber nicht bei den nach Maß. Ob sie nach A7 dazugehören, klärt der Entwurf aus Ticket 13.

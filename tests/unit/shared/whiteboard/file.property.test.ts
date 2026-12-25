@@ -4,8 +4,11 @@
  */
 import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
+import * as v from 'valibot'
 import { INKS } from '@src/shared/whiteboard/board'
 import { readWhiteboard, whiteboardText } from '@src/shared/whiteboard/file'
+import { boardSchema } from '@src/shared/whiteboard/schema'
+import { STROKE_TIPS, STROKE_TOOLS } from '@src/shared/whiteboard/stroke'
 
 const params = { seed: 338, numRuns: 200 }
 
@@ -14,11 +17,14 @@ const position = fc.integer({ min: -5000, max: 5000 })
 const strokes = fc.uniqueArray(
   fc.record({
     id,
-    tool: fc.constantFrom('pen' as const, 'arrow' as const),
+    tool: fc.constantFrom(...STROKE_TOOLS),
     points: fc
-      .array(fc.tuple(position, position), { minLength: 2, maxLength: 6 })
+      .array(fc.tuple(position, position), { minLength: 1, maxLength: 6 })
       .map((points): readonly number[] => points.flat()),
-    color: fc.constantFrom(...Object.values(INKS))
+    color: fc.constantFrom(...Object.values(INKS)),
+    width: fc.integer({ min: 1, max: 32 }),
+    opacity: fc.integer({ min: 10, max: 100 }),
+    tip: fc.constantFrom(...STROKE_TIPS)
   }),
   { selector: (stroke) => stroke.id, maxLength: 5 }
 )
@@ -53,6 +59,32 @@ describe('Whiteboard als .canvas', () => {
           (readWhiteboard(text) as { reason?: string }).reason
         )
         expect(whiteboardText({ strokes: [], notes: [] }, { current: text })).toHaveProperty('text')
+      }),
+      params
+    )
+  })
+
+  it('was sich als Strich liest, nimmt der Vertrag an, und Speichern lässt die Datei gleich', async () => {
+    const wild = fc.oneof(fc.jsonValue(), fc.double({ noNaN: true, noDefaultInfinity: true }), fc.constant('#abc'))
+    const entry = fc.record(
+      {
+        id: fc.oneof(id, fc.string()),
+        points: fc.oneof(fc.array(fc.double({ noNaN: true, min: -2e7, max: 2e7 })), wild),
+        tool: fc.oneof(fc.constantFrom(...STROKE_TOOLS), wild),
+        color: wild,
+        width: wild,
+        opacity: wild,
+        tip: fc.oneof(fc.constantFrom(...STROKE_TIPS), wild)
+      },
+      { requiredKeys: ['id', 'points'] }
+    )
+    await fc.assert(
+      fc.property(fc.array(entry, { maxLength: 5 }), (entries) => {
+        const text = JSON.stringify({ nodes: [], edges: [], metadata: { minimap: { version: 1, strokes: entries } } })
+        const read = readWhiteboard(text)
+        if ('reason' in read) throw new Error(read.reason)
+        expect(v.is(boardSchema, read.board)).toBe(true)
+        expect(textOf(read.board, { current: text })).toBe(text)
       }),
       params
     )

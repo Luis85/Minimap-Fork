@@ -95,7 +95,51 @@ describe('Leeres Whiteboard speichern (app-whiteboards/05)', () => {
     expect([strokes().length, word()]).toEqual([2, 'Nicht gespeichert'])
   })
 
-  it('außen geändert: erst die Rückfrage, „Abbrechen“ behält alles, „Überschreiben“ schreibt', async () => {
+  it('außen geändert ohne Konflikt: keine Frage, danach steht der gemeinsame Stand da, und nichts geht verloren', async () => {
+    const { answers, editing, press, saves, strokes, word, drag } = await changedAfterSave()
+    const [first] = saves
+    const foreign = { ...first!.board.strokes[0]!, id: 'fremd' }
+    const mine = () => saves.at(-1)!.board
+    answers.push({ reason: 'changed' }, file('v9'))
+    const both = { strokes: [...first!.board.strokes, foreign], notes: [] }
+    answers[1] = { ...file('v9'), merged: { board: both, cards: 2 } }
+    await press('s', { ctrlKey: true })
+    await flushPromises()
+    expect(editing.asking).toBeUndefined()
+    expect(saves.at(-1)!.target).toEqual({
+      kind: 'file',
+      path: 'Whiteboards/Skizze.canvas',
+      version: 'v1',
+      base: first!.board
+    })
+    expect([strokes().length, word()]).toEqual([2, 'Gespeichert'])
+    // „Rückgängig“ führt nicht hinter den gemeinsamen Stand zurück.
+    await press('z', { ctrlKey: true })
+    expect(strokes()).toHaveLength(2)
+    await drag([0, 0], [70, 70])
+    answers.push(file('v10'))
+    answers.splice(0, answers.length - 1)
+    await press('s', { ctrlKey: true })
+    await flushPromises()
+    expect(mine().strokes.map(({ id }) => id)).toContain('fremd')
+    expect(saves.at(-1)!.target).toMatchObject({ version: 'v9' })
+  })
+
+  it('wer während des Zusammenführens weiterzeichnet, behält beides und bleibt ungespeichert', async () => {
+    const { answers, press, saves, strokes, word, drag } = await changedAfterSave()
+    let finish = (_: unknown): void => undefined
+    answers.push({ reason: 'changed' }, new Promise((resolve) => (finish = resolve)))
+    await press('s', { ctrlKey: true })
+    await flushPromises()
+    await drag([0, 0], [30, 30])
+    const { board } = saves.at(-1)!
+    const foreign = { ...board.strokes[0]!, id: 'fremd' }
+    finish({ ...file('v9'), merged: { board: { ...board, strokes: [...board.strokes, foreign] } } })
+    await flushPromises()
+    expect([strokes().length, word()]).toEqual([4, 'Nicht gespeichert'])
+  })
+
+  it('Konflikt am selben Eintrag: erst die Rückfrage, „Abbrechen“ behält alles, „Überschreiben“ schreibt', async () => {
     const { answers, answer, editing, press, problem, saves, word } = await changedAfterSave()
     answers.push({ reason: 'changed' })
     await press('s', { ctrlKey: true })
@@ -103,15 +147,21 @@ describe('Leeres Whiteboard speichern (app-whiteboards/05)', () => {
     expect(editing.asking?.message).toContain('Skizze')
     await answer('cancel')
     expect([saves.length, problem().text(), word()]).toEqual([
-      2,
+      3,
       'Die Datei wurde inzwischen geändert.',
       'Nicht gespeichert'
     ])
-    answers.push(file('v9'))
     await press('s', { ctrlKey: true })
     await flushPromises()
+    answers.push(file('v9'))
+    answers.shift()
     await answer('overwrite')
-    expect(saves.at(-1)!.target).toEqual({ kind: 'file', path: 'Whiteboards/Skizze.canvas', version: null })
+    expect(saves.at(-1)!.target).toEqual({
+      kind: 'file',
+      path: 'Whiteboards/Skizze.canvas',
+      version: null,
+      base: saves[0]!.board
+    })
     expect(word()).toBe('Gespeichert')
   })
 

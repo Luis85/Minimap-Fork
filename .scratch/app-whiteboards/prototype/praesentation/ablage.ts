@@ -4,6 +4,7 @@
  */
 import { computed, ref, shallowRef } from 'vue'
 import { api } from '@src/renderer/src/app/api'
+import { QUICK_STYLE } from '@src/shared/whiteboard/board'
 import { emptyBoard, type Board } from './board'
 import type { Page, SavedBoard } from './seite'
 
@@ -32,7 +33,8 @@ export function createStorage() {
 
   async function write(name: string, board: Board, page?: Page): Promise<SavedBoard | undefined> {
     const path = `${location.value}/${name}.canvas`
-    const result = await api.whiteboards.save({ board, target: { kind: 'new', name } })
+    const styled = { ...board, strokes: board.strokes.map((stroke) => ({ ...stroke, ...QUICK_STYLE })) }
+    const result = await api.whiteboards.save({ board: styled, target: { kind: 'new', name } })
     if ('reason' in result) return undefined
     const saved = { path, name, board, page }
     files.value = [saved, ...files.value.filter((file) => file.path !== path)]

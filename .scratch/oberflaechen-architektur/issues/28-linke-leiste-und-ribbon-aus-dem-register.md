@@ -31,3 +31,8 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
 
 - 2026-12-24, geschnitten mit `slice-tickets` aus dem Plan „App-Rahmen als reine Hülle“.
 - 2026-12-25, nachgetragen: `frame/sidebar-activity-rows.ts` blieb in Ticket 20 liegen, weil `SidebarWorkflowList.vue` es noch im Rahmen nutzt. Es nutzen Workflows und Agenten-Postfach; wohin es zieht, entscheidet sich mit diesem Ticket.
+- 2026-12-25, Befund nach dem Merge von #79 (Whiteboards), nichts davon zurückgebaut:
+  - `CORE_PLUGIN_RIBBON_AREAS` (`src/shared/core-ribbon-areas.ts:22`) hat mit `whiteboards` fünf Einträge, das Kriterium nennt noch vier. `CORE_RIBBON_AREAS` ist unverändert; der Bereich selbst kommt aus den Daten der Erweiterung `canvas`.
+  - `src/renderer/src/frame/ribbon-order.ts:26` nennt `whiteboards` beim Namen, neben `projectMap` und `pull-requests`: Wer die frühere Vorgabe der Reihenfolge gespeichert hat, bekommt den neuen Platz. Jeder neue Bereich einer Erweiterung braucht so eine Zeile im Rahmen (A2, A14).
+  - Die Daten eines Bereichs kennen jetzt `search` und `add.popup: 'dialog'` (`src/shared/plugins/define.ts:151`, `:156`), seine Liste `search` und `overviewLink` (`src/renderer/src/composables/use-plugin-lists.ts:13`, `:14`). Beides steht jeder Erweiterung offen, genutzt wird es nur von den Whiteboards.
+  - Die Zeilen der Seitenleiste (`src/renderer/src/frame/sidebar-lists.ts:18`) haben eine feste Liste von Symbolen, um vier gewachsen; `RIBBON_ICONS` (`src/shared/search-icon.ts:39`) um `canvas`. Dazu können Listen Zweige, einen Knopf je Abschnitt und Abschnitte fester Höhe (`:38`, `:52`, `:59`).

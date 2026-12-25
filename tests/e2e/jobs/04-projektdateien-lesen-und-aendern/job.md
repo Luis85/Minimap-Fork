@@ -92,7 +92,7 @@ Datei: `datei-aendern-und-speichern.e2e.mjs`
 
 Datei: `canvas-bearbeiten.e2e.mjs`
 
-- **Auslöser:** In einer `.canvas` Knoten ziehen, per Doppelklick anlegen, vom Griff eine Kante ziehen; die Datei ändert sich von außen.
+- **Auslöser:** In einer `.canvas` Knoten ziehen, per Doppelklick anlegen, vom Griff eine Kante ziehen; in der Whiteboard-Bibliothek ein Board anlegen, darauf zeichnen, es als Vorlage sichern; die Datei ändert sich von außen.
 - **Ergebnis:** Jede Änderung steht in der Datei; eine Änderung von außen erscheint, ohne dass Knoten springen.
 - **Grenzen:** Maus im Fenster, Dateisystem (Schreiben über den Hauptprozess), Dateiwächter.
 
@@ -105,6 +105,20 @@ Datei: `canvas-bearbeiten.e2e.mjs`
 5. Vom rechten Griff an „Drei“ auf „Zwei“ ziehen → Datei: Kante `n3 → n2`.
 6. Die Datei ändert sich von außen → Knoten „Von außen geändert“.
 7. „Drei“ steht, wo er stand, auch in der Datei.
+
+### Journey (Abzweig, Dateien der Whiteboard-Bibliothek): Ein Board der Bibliothek behält Gruppe und Strich; als Vorlage gesichert, beginnt ein neues Board mit demselben Strich
+
+1. Umgebung Nordlicht öffnen, Ribbon „Whiteboards“ → Kachel „plan“.
+2. „Neue Gruppe“, „Planung“ → in der Seitenleiste, ohne Board.
+3. „Neues Whiteboard“, „Skizze“, die Gruppe steht schon da → der leere Editor, „Rückgängig“ gesperrt.
+4. P, einen Strich ziehen → Datei: ein Strich.
+5. M, den Strich mit Enter wählen, Pfeil rechts → Datei: 10 weiter rechts.
+6. „Alle Whiteboards“ → Kachel „Skizze“ mit „Planung“.
+7. Rechtsklick, „Als Vorlage sichern …“, „Ablauf“ → unter „Vorlagen“.
+8. Rechtsklick, „Verwenden …“, „Zweite“ → der Editor mit dem Strich.
+9. Beide Dateien haben denselben Strich.
+10. Plus der Seitenleiste, Esc → der Fokus steht wieder auf dem Plus.
+11. Plus der Seitenleiste, „Dritte“, P → der Stift ist an, ohne Klick auf die Fläche.
 
 ## 4. Dateien löschen
 

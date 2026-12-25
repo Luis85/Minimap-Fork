@@ -145,9 +145,15 @@ type PluginRibbonArea<M, Page extends string> = {
   titleKey?: string
   /**
    * Ein „+“ in seiner Kopfzeile (erweiterungen/30) mit diesem Namen: Es öffnet das Menü seiner Liste
-   * (`showAddMenu(opener)` und `addMenu` der Liste aus `sidebarLists`). Ohne Angabe hat die Kopfzeile keine Aktion.
+   * (`showAddMenu(opener)` und `addMenu` der Liste aus `sidebarLists`), mit `popup: 'dialog'` statt des Menüs einen
+   * Dialog (whiteboards/02). Ohne Angabe hat die Kopfzeile keines.
    */
-  add?: { title(m: M): string }
+  add?: { title(m: M): string; popup?: 'dialog' }
+  /**
+   * Eine Lupe in seiner Kopfzeile, vor dem „+“, mit diesem Namen (whiteboards/08): Sie öffnet und schließt die Suche
+   * seiner Liste (`search` der Liste aus `sidebarLists`: `{ open, toggle }`).
+   */
+  search?: { title(m: M): string }
 } & (
   | {
       /** Hat eine Übersichtsseite: `page`, eine Seite der Erweiterung; zeigt der Hauptbereich sie, folgt der Bereich. */
