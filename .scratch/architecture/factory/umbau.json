@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-25T13:38:51Z",
+  "updated": "2026-12-25T13:47:53Z",
   "state": "arbeitet",
-  "doing": "baut minimap serve, mit dem Minimap ohne Fenster im Terminal läuft, und daneben laufende Meldungen (Ströme) für Agenten",
+  "doing": "minimap serve ist gebaut: Minimap läuft im Terminal ohne Fenster; jetzt folgt die Abfrage, wie es dem Kern geht",
   "session": "https://claude.ai/code/session_012v81oXW2WqCSNvmYufhLda",
   "progress": {
     "M1": {
@@ -9,7 +9,7 @@
       "proven": 0
     },
     "M2": {
-      "built": 1,
+      "built": 2,
       "proven": 0
     },
     "M3": {
@@ -43,6 +43,11 @@
         {
           "id": "agenten-zugriff/32",
           "file": ".scratch/agenten-zugriff/issues/32-minimap-serve-startet-den-kern-ohne-fenster.md",
+          "merges": []
+        },
+        {
+          "id": "agenten-zugriff/34",
+          "file": ".scratch/agenten-zugriff/issues/34-core-status-ohne-fenster.md",
           "merges": []
         }
       ]
@@ -105,13 +110,15 @@
     },
     {
       "id": "STATIK-N2",
-      "state": "in Arbeit",
-      "branch": "pr-369/geteilte-domaene-12"
+      "state": "geliefert",
+      "branch": "pr-369/geteilte-domaene-12",
+      "commit": "6ec3d18d8"
     },
     {
       "id": "STATIK-N3",
-      "state": "in Arbeit",
-      "branch": "pr-369/geteilte-domaene-12"
+      "state": "geliefert",
+      "branch": "pr-369/geteilte-domaene-12",
+      "commit": "6ec3d18d8"
     }
   ],
   "questions": [
