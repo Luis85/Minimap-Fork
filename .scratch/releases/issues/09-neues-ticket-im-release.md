@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 09: „Neues Ticket …“ im Release
 
 **What to build:** „Neues Ticket …“ auf einer Bahn legt ein Ticket an und nimmt es in den Umfang des Releases; ein Feature ist möglich, aber nicht nötig: Ohne Feature liegt das Ticket im Sammel-Feature „Ohne Feature“.
@@ -38,3 +42,4 @@ Einstieg: `components/workflow/NewTicketDialog.vue` mit `use-ticket-create`, Op 
 ## Comments
 
 - 2026-12-24 · Geschnitten nach Runde 1 des Clickdummys (D14 bis D28); vom Nutzer zum Bau freigegeben („Alles Baubare“).
+- 2026-12-25 · gebaut in Welle 7 (Commits 541314faf, 587077da2), Prüfung am Ende. Auf 587077da2 grün: `check:fast -- b6e6cbf48` (25298 bestanden), `quality:change`, `check:push -- --voll`, Journey `release-anlegen` 1 von 1 mit dem Schritt „Neues Ticket …“ ohne Feature (nicht rot gezeigt). Vertrag `workflow.create-ticket`: `feature` ist `string | null`. Abweichungen vom Clickdummy: „ohne Feature #01“ ersetzt den Ordnernamen im Verweis (auch auf der Seite, bei den Risiken und bei „Veröffentlichen …“) statt einer Plakette; keine Typ- und Spaltenhinweise (Erklärtexte); kein „Session starten“ im Dialog. Zu wissen: der Eintrag im Umfang entsteht erst, wenn das Board die neue Datei gelesen hat; die Pfadvorschau kennt nur Feature-Ordner; lässt sich die `spec.md` von „Ohne Feature“ beim Import nicht schreiben, scheitern dessen Tickets mit dem Grund; englisch „no feature“ auf der Karte, „Without feature“ in der Auswahl. Offen: Live-Prüfung mit Bildern, CI.
