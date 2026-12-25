@@ -92,6 +92,12 @@ function missingIn({ unreadable, truncated }: WorkflowSnapshot, only: readonly F
   }
 }
 
+/** Lässt das Board das Ticket weg, weil es über einer seiner Grenzen liegt? Eine unlesbare Datei steht in `unreadable`. */
+function overLimit({ features, unreadable, truncated }: WorkflowSnapshot, feature: string, path: string): boolean {
+  if (!truncated || unreadable.includes(path)) return false
+  return truncated.ticketsOf.includes(feature) || (truncated.features && !features.some(({ id }) => id === feature))
+}
+
 export function boardHandlers({ board }: BoardHandlerParts) {
   const show: OperationHandler<typeof boardShow> = {
     scope: callerScope,
@@ -140,11 +146,13 @@ export function boardHandlers({ board }: BoardHandlerParts) {
       const made = await board.create(environment, input)
       const read = () => board.read(environment)
       if (made.kind !== 'created') return { reason: await creationRefusal(made, read) }
-      const after = await read()
-      const ticket = after.snapshot.tickets.find(({ path }) => path === made.path)
+      const { snapshot: after } = await read()
+      const ticket = after.tickets.find(({ path }) => path === made.path)
       const number = ticketLocation(made.path)?.number ?? ''
       const value = { ticket: made.path, feature: input.feature, number, worktreesKnown }
-      return { ok: true, value: { ...value, ...(ticket && { revision: ticket.hash }) } }
+      if (ticket) return { ok: true, value: { ...value, revision: ticket.hash } }
+      const over = overLimit(after, input.feature, made.path)
+      return { ok: true, value: { ...value, ...(over && { overLimit: true as const }) } }
     }
   }
   /**

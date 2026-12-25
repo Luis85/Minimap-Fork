@@ -196,6 +196,41 @@ describe('board.create-ticket', () => {
       reason: 'write-failed'
     })
   })
+
+  it('liegt das neue Ticket über der Grenze des Boards, sagt es die Antwort (M2-5)', async () => {
+    const full = (count: number) =>
+      memoryFiles(
+        Object.fromEntries(
+          Array.from({ length: count }, (_, at) => [`.scratch/voll/issues/${1_001 + at}-t.md`, '# 1: T\n'])
+        )
+      )
+    const { ask, show } = setup(absolutePath('/projekt'), { files: full(2_000) })
+    const input = { ...NEW, feature: 'voll' }
+    const ticket = '.scratch/voll/issues/3001-groesse-mass.md'
+    const value = { ticket, feature: 'voll', number: '3001', overLimit: true, worktreesKnown: false }
+    expect(await ask('board.create-ticket', input)).toEqual({ ok: true, value })
+    expect((await show()).truncated).toEqual({ features: false, ticketsOf: ['voll'] })
+    const below = await setup(absolutePath('/projekt'), { files: full(1_999) }).ask('board.create-ticket', input)
+    expect(below).toMatchObject({ ok: true, value: { number: '3000', revision: expect.any(String) } })
+    expect(below).not.toHaveProperty('value.overLimit')
+  })
+
+  it('lässt sich das neue Ticket nur nicht lesen, nennt die Antwort keine Grenze', async () => {
+    const files = memoryFiles({ [READY]: '# 04: A' })
+    const { readText } = files
+    files.readText = async (base, path, options) =>
+      path.includes('/05-') ? { reason: 'failed' } : readText.call(files, base, path, options)
+    const made = await setup(absolutePath('/projekt'), { files }).ask('board.create-ticket', NEW)
+    expect(made).toEqual({
+      ok: true,
+      value: {
+        ticket: '.scratch/terminal/issues/05-groesse-mass.md',
+        feature: 'terminal',
+        number: '05',
+        worktreesKnown: false
+      }
+    })
+  })
 })
 
 describe('board.move-ticket', () => {
