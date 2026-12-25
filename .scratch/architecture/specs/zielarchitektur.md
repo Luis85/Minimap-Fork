@@ -367,6 +367,9 @@ Diese Entscheidungen gehören nicht zum ersten Inkrement und haben kein Gate (E1
 | E257 | Welche Ereignisse Agenten mitlesen, gibt der Ereigniskatalog je Art einzeln frei; die Vorgabe ist nein. Ein Ereignis ohne Umgebung geht nie hinaus. | Nutzer, 25.12. (agenten-zugriff/42) | ergänzt E31 |
 | E258 | Die Marke `fastlane` setzt nur der Mensch, wie `autopilot`. Keine Operation für Agenten ändert sie. | Nutzer, 25.12. (workflow-board/80, 86) | ergänzt E124 |
 | E259 | `autopilots.list` verlangt die Stufe „Sehen“, wie andere Projektinhalte. `autopilots.events` bleibt bei „Ansicht“, weil es nur den öffentlichen Katalog nennt. | Nutzer, 25.12. (nach dem Merge von #333) | – |
+| E260 | Ist der Server `minimap` in den Einstellungen aus, startet `minimap serve` trotzdem, meldet sich bereit und sagt dazu deutlich, dass der Zugang aus ist. Die Einstellung bleibt unberührt. | Nutzer, 25.12. (agenten-zugriff/32) | – |
+| E261 | Ein Fenster, das nur noch als Symbol im Infobereich (Tray) liegt, zählt nicht als offen: `minimap stop` darf den Kern dann beenden. | Nutzer, 25.12. (agenten-zugriff/33, 34) | – |
+| E262 | `minimap token grant` ändert nichts und nennt den Grund, wenn schon mehr erlaubt ist, eine Anfrage offen ist oder der Zugriff auf „Aus“ steht. | Nutzer, 25.12. (agenten-zugriff/35) | – |
 
 ## Schichten
 
