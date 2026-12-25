@@ -217,7 +217,8 @@ describe('Befehle des Projekt-Kits', () => {
       expect(json.needsMinimap.map(({ what }: { what: string }) => what)).toEqual([
         'sessions',
         'terminals',
-        'autopilot'
+        'autopilot',
+        'harness'
       ])
       const { out } = await start(root, ...args)
       expect(out).toMatch(/Minimap nötig für:\n- Sessions: .+\n- Terminals: .+\n- Autopilot: /)
@@ -225,6 +226,7 @@ describe('Befehle des Projekt-Kits', () => {
     const asked = await start(root, 'sessions')
     expect(asked).toMatchObject({ code: 2, out: '' })
     expect(asked.err).toContain('Sessions: Minimap nötig')
+    expect((await start(root, 'harness')).err).toContain('Harness: Minimap nötig')
   }, 30_000)
 
   it('lässt das Projekt nach jedem Befehl unverändert', async () => {
@@ -313,11 +315,86 @@ describe('Das Projekt-Kit in einem schwierigen Projekt', () => {
     ])
   })
 
+  it('nennt eine kaputte workflow.json, statt Bereich, Spalte oder Ticket als falschen Aufruf abzuweisen', async () => {
+    const root = await project('kaputte-spalten')
+    await writeFile(join(root, '.minimap/workflow.json'), '{')
+    const calls = [
+      ['board', 'bestellung'],
+      ['tickets', 'bestellung'],
+      ['blocker', 'bestellung'],
+      ['ticket', 'bestellung/02']
+    ]
+    const missingBase = { file: '.scratch', reason: 'missing' }
+    for (const args of calls) {
+      const { code, json } = await ask(root, ...args)
+      expect(code, args.join(' ')).toBe(1)
+      expect(json.problems).toEqual([{ file: '.minimap/workflow.json', reason: 'invalid' }, missingBase])
+      expect(json.error).toContain('ist offen')
+      const text = await start(root, ...args)
+      expect(text).toMatchObject({ code: 1, err: '' })
+      expect(text.out).toContain('- .minimap/workflow.json ist nicht gültig')
+      expect(text.out).not.toContain('gibt es nicht')
+    }
+    await cp(join(root, 'arbeit'), join(root, '.scratch'), { recursive: true })
+    const column = await ask(root, 'board', '--spalte', 'bau')
+    expect(column).toMatchObject({ code: 1, json: { problems: [{ file: '.minimap/workflow.json' }] } })
+    expect(await ask(root, 'board', '--spalte', 'build')).toMatchObject({ code: 1, json: { source: 'default' } })
+  })
+
+  it('nennt einen Bereich, der aus dem Projekt führt, statt ihn als unbekannt abzuweisen', async () => {
+    const root = await project('bereich-draussen')
+    const outside = join(folder, 'draussen-bereich')
+    await mkdir(join(outside, 'issues'), { recursive: true })
+    await symlink(outside, join(root, 'arbeit/fremd'), 'junction')
+    await mkdir(join(root, 'arbeit/halb'))
+    await symlink(join(outside, 'issues'), join(root, 'arbeit/halb/issues'), 'junction')
+    const fremd = { file: 'arbeit/fremd', reason: 'outside' }
+    const halb = { file: 'arbeit/halb/issues', reason: 'outside' }
+    for (const args of [
+      ['tickets', 'fremd'],
+      ['board', 'halb'],
+      ['ticket', 'fremd/01'],
+      ['ticket', 'halb/01']
+    ])
+      expect(await ask(root, ...args), args.join(' ')).toMatchObject({ code: 1, json: { problems: [fremd, halb] } })
+    // Was mit dem Unlesbaren nichts zu tun hat, bleibt ein falscher Aufruf.
+    for (const args of [
+      ['tickets', 'x'],
+      ['ticket', 'lager/99'],
+      ['board', '--spalte', 'x']
+    ])
+      expect((await ask(root, ...args)).code, args.join(' ')).toBe(2)
+  })
+
+  it('unterscheidet einen unlesbaren Blocker von einem fehlenden', async () => {
+    const root = await project('blocker-unlesbar')
+    const issues = join(root, 'arbeit/lager/issues')
+    await writeFile(join(issues, '05-latin.md'), Buffer.from([0xff, 0xfe]))
+    await writeFile(join(issues, '04-wartet.md'), '# 04: Wartet\n\n**Blocked by:** 05, 06, fremd/01\n')
+    await symlink(folder, join(root, 'arbeit/fremd'), 'junction')
+    const { json } = await ask(root, 'ticket', 'lager/04')
+    expect(json.tickets[0].blockers).toEqual([
+      { id: 'lager/05', missing: false, unreadable: true },
+      { id: 'lager/06', missing: true, unreadable: false },
+      { id: 'fremd/01', missing: false, unreadable: true }
+    ])
+    const { out } = await start(root, 'blocker', 'lager')
+    expect(out).toContain('wartet auf lager/05 (nicht lesbar), lager/06 (fehlt), fremd/01 (nicht lesbar)')
+  })
+
   it('gibt keine Steuerzeichen aus dem Projekt ans Terminal weiter', async () => {
     const root = await project('steuerzeichen')
     await writeFile(join(root, 'arbeit/lager/issues/01-bestand.md'), '# 01: Rot\u001b[31m\u009b2J\n')
     const { out } = await start(root, 'tickets', 'lager')
     expect(out).toContain('- lager/01 Rot[31m2J · ohne Status')
+    const title = 'Rot\u001b[31m\u009b2J\u007f \u202etsok\u2066'
+    await writeFile(join(root, 'arbeit/lager/issues/01-bestand.md'), `# 01: ${title}\n`)
+    const shown = await start(root, 'tickets', 'lager')
+    expect(shown.out).toContain('- lager/01 Rot[31m2J tsok · ohne Status')
+    const raw = await start(root, 'tickets', 'lager', '--json')
+    for (const output of [shown.out, raw.out]) expect(output).not.toMatch(/[^\P{Cc}\n]|\p{Bidi_Control}/u)
+    expect(raw.out).toContain('\\u202etsok')
+    expect(JSON.parse(raw.out).tickets[0].title).toBe(title)
   })
 })
 

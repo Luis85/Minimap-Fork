@@ -127,6 +127,17 @@ export function splitBlockerId(id: string): { feature?: string | undefined; numb
   return slash < 0 ? { number: id } : { feature: id.slice(0, slash), number: id.slice(slash + 1) }
 }
 
+const BLOCKER_LINK = new RegExp(String.raw`\[(#?(?:${FEATURE_PREFIX}\/#?)?\d+)\]\([^)]*\)`, 'gi')
+
+/**
+ * Ersetzt `pattern`, dessen Treffer alle mit `)` enden. Hinter der letzten `)` kann keiner liegen; dort sucht der
+ * Ausdruck nicht erst, sonst liefe er von jeder offenen Klammer bis ans Ende.
+ */
+function replaceClosed(text: string, pattern: RegExp, replacement: string): string {
+  const end = text.lastIndexOf(')') + 1
+  return text.slice(0, end).replace(pattern, replacement) + text.slice(end)
+}
+
 /**
  * Die Abhängigkeiten aus `**Blocked by:** 02, 03` und ähnlichem: auch Links wie
  * `[02](…)`, Kommentare in Klammern oder hinter `;`, Bereiche wie `05 bis 09`
@@ -134,11 +145,7 @@ export function splitBlockerId(id: string): { feature?: string | undefined; numb
  */
 export function legacyBlockers(line = ''): string[] {
   const ids = new Set<string>()
-  const plain =
-    line
-      .replace(new RegExp(String.raw`\[(#?(?:${FEATURE_PREFIX}\/#?)?\d+)\]\([^)]*\)`, 'gi'), '$1')
-      .replace(/\([^)]*\)/g, '')
-      .split(';')[0] ?? ''
+  const plain = replaceClosed(replaceClosed(line, BLOCKER_LINK, '$1'), /\([^)]*\)/g, '').split(';')[0] ?? ''
   const range = /^\s*#?(\d+)\s*(?:bis|to|-|–)\s*#?(\d+)\s*$/i.exec(plain)
   if (range) {
     const first = Number(range[1])
