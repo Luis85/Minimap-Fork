@@ -184,7 +184,7 @@ it('nennt bei „braucht dich“ den Grund und öffnet den Lauf; wartende Ereign
   await Promise.all([runs.refresh(), runs.loadTriggers()])
   await vi.waitFor(() => expect(row('a').get('.status-word').text()).toBe('braucht dich'))
   expect(row('a').get('button.open').text()).toContain(messagesFor('de').workflows.monitor.errors['worktree-changed'])
-  expect(row('a').get('button.open').text()).toContain('2 in der Warteschlange')
+  expect(row('a').get('button.open').text()).toContain('2 im Stapel')
   const navigate = vi.spyOn(useViewStore(), 'navigate').mockResolvedValue(true)
   await row('a').get('[aria-label="Lauf von A öffnen"]').trigger('click')
   expect(navigate).toHaveBeenCalledWith({ type: 'workflows', run: 'r1' })

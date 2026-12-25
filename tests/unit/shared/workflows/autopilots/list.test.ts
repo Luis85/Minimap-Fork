@@ -94,12 +94,22 @@ it('ein Lauf, der nur auf das Fenster wartet, läuft; sein Pull Request steht am
   })
 })
 
-it('ein von Minimap angehaltener Lauf läuft weiter, ein von Hand pausierter braucht dich (workflows/84)', () => {
+it('ein von Minimap angehaltener Lauf ist angehalten, ein von Hand pausierter braucht dich (workflows/84, 90)', () => {
   const item = run('a', 'paused', 1)
   const paused = (extra: object) => {
     const checkpoints = item.run.checkpoints.map((point) => ({ ...point, kind: 'pause' as const, ...extra }))
     return listAutopilots([entry('a', 'v1')], [active('a')], [{ ...item, run: { ...item.run, checkpoints } }])[0]
   }
-  expect(paused({ halt: { reason: 'fastlane', phase: 'halted', sessions: [] } })?.state).toBe('running')
+  expect(paused({ halt: { reason: 'fastlane', phase: 'halted', sessions: [] } })?.state).toBe('halted')
   expect(paused({})?.state).toBe('needs-you')
+})
+
+it('nennt den laufenden Lauf vor dem angehaltenen (workflows/90)', () => {
+  const item = run('a', 'paused', 5)
+  const halt = { reason: 'fastlane' as const, phase: 'halted' as const, sessions: [] }
+  const checkpoints = item.run.checkpoints.map((point) => ({ ...point, halt }))
+  const halted = { ...item, run: { ...item.run, runId: 'alt', checkpoints } }
+  const stateWith = (...items: (typeof item)[]) => listAutopilots([entry('a', 'v1')], [active('a')], items)[0]?.state
+  expect(stateWith(halted, run('a', 'completed', 9))).toBe('halted')
+  expect(stateWith(halted, run('a', 'running', 1))).toBe('running')
 })

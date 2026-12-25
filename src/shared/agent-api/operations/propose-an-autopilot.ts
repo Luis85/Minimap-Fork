@@ -102,7 +102,7 @@ export const autopilotList = defineOperation({
       v.strictObject({
         id: v.string(),
         name: v.string(),
-        state: v.picklist(['waiting', 'running', 'needs-you', 'paused', 'off']),
+        state: v.picklist(['waiting', 'running', 'needs-you', 'halted', 'paused', 'off']),
         reason: v.optional(v.string()),
         trigger: anyTrigger,
         parallel: v.number(),

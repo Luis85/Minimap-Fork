@@ -19,6 +19,7 @@ import { createStack } from '../triggers/stack'
 import type { Activation } from '../triggers/storage'
 import { byEntry, holding, type Lane } from './lanes'
 import { ticketTurns } from './tickets'
+import { laneSubject, stackWorks } from './works'
 import { createSurvey, featureOfRun, firstAt, type Controls, type Member, type Place, type Seen } from './survey'
 
 /** So lange nach dem Start der App bleibt Angehaltenes, bis sich zeigt, ob seine Fastlane noch arbeitet. */
@@ -267,16 +268,21 @@ export function createFastlane(data: Pick<WorkflowProfile, 'runs' | 'triggers'>,
         const { environment, facts } = member.place
         return createStack({ environment, facts, lane: laneOf(member) })
           .ordered([row])
-          .map(({ id, item, rank }) => ({ rank, entry: entry(member, id, item.pull) }))
+          .map(({ item, rank }) => ({ rank, member, row, item }))
       })
+      const ordered = waiting.toSorted((a, b) => byRank(a.rank, b.rank))
+      const works = stackWorks(survey, ordered)
       const lead = survey.seen().find((one) => key !== undefined && survey.workOfRun(one)?.key === key)
       return {
         fastlane: lead && { ...entry(lead.member, lead.run.runId, lead.run.pull), feature: featureOfRun(lead.run) },
         halted: survey
           .seen()
           .flatMap(({ member, run, halted }) => (halted ? [entry(member, run.runId, run.pull)] : [])),
-        waiting: waiting.toSorted((a, b) => byRank(a.rank, b.rank)).map((one) => one.entry),
-        tickets: tickets.overview()
+        waiting: ordered.map(({ member, row, item }) => entry(member, row.id, item.pull)),
+        tickets: tickets.overview(),
+        /** Dasselbe je Arbeit, mit Zustand, Name und Zeit (`works.ts`); `lane`: worauf Angehaltenes wartet. */
+        lane: laneSubject(works, key),
+        works
       }
     }
   }

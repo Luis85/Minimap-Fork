@@ -42,8 +42,10 @@ export interface AutopilotTexts {
   readonly startsPerDay: string
   readonly cancel: string
   readonly tickets: string
-  readonly states: Readonly<Record<'waiting' | 'running' | 'needs-you' | 'paused' | 'off', string>>
+  readonly states: Readonly<Record<'waiting' | 'running' | 'needs-you' | 'halted' | 'paused' | 'off', string>>
   readonly paused: Readonly<Record<(typeof PAUSE_REASONS)[number] | 'check', string>>
+  /** Worauf Angehaltenes wartet: „PR 352“ oder der Name eines Features. */
+  readonly until: (what: string) => string
   readonly started: (when: string) => string
   readonly finished: (when: string) => string
   readonly stopped: (when: string) => string
@@ -86,7 +88,7 @@ export const autopilots: AutopilotTexts = {
   open: { name: 'Name fehlt', workflow: 'Workflow fehlt', none: 'Kein veröffentlichter Workflow' },
   openRun: 'Lauf öffnen',
   openRunNamed: (name) => `Lauf von ${name} öffnen`,
-  queued: (count) => `${count} in der Warteschlange`,
+  queued: (count) => `${count} im Stapel`,
   rights: 'Darf ohne Rückfrage',
   doneWhen: 'Fertig, wenn',
   proposedBy: (agent) => `Vorschlag von ${agent}`,
@@ -104,7 +106,14 @@ export const autopilots: AutopilotTexts = {
   startsPerDay: 'Starts am Tag',
   cancel: 'Abbrechen',
   tickets: 'Ticket-Autopilot',
-  states: { waiting: 'wartet', running: 'läuft', 'needs-you': 'braucht dich', paused: 'ausgesetzt', off: 'aus' },
+  states: {
+    waiting: 'wartet',
+    running: 'läuft',
+    'needs-you': 'braucht dich',
+    halted: 'angehalten',
+    paused: 'ausgesetzt',
+    off: 'aus'
+  },
   paused: {
     version: 'neue Fassung',
     rights: 'andere Rechte',
@@ -119,6 +128,7 @@ export const autopilots: AutopilotTexts = {
     provider: 'Anbieter nicht bereit',
     check: 'nicht startbar'
   },
+  until: (what) => `bis ${what} fertig ist`,
   started: (when) => `gestartet ${when}`,
   finished: (when) => `${when} fertig`,
   stopped: (when) => `${when} beendet`,

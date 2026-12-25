@@ -31,7 +31,13 @@ export function stateLine({ state, reason }: Pick<Autopilot, 'state' | 'reason'>
 function runLine({ phase, pull, at }: AutopilotRun, title: string | undefined, now: number): string {
   const t = texts()
   const when = formatWhen(at, now)
-  const words = { running: t.started, 'needs-you': t.started, finished: t.finished, stopped: t.stopped }
+  const words = {
+    running: t.started,
+    'needs-you': t.started,
+    halted: t.started,
+    finished: t.finished,
+    stopped: t.stopped
+  }
   return [pull && `PR ${pull}`, title, words[phase](when)].filter(Boolean).join(' · ')
 }
 
@@ -46,7 +52,8 @@ function claimLine({ pull, reason, machine }: ClaimWait): string {
 /** Was hinter dem Zustandswort steht: der Lauf, was dich braucht, warum ein Pull Request wartet und wie viele Starts warten. */
 export function detailsOf(
   row: Pick<Autopilot, 'run' | 'activation'>,
-  title: string | undefined,
+  /** Der Titel des Pull Requests und worauf ein angehaltener Lauf wartet (`useLaneUntil`). */
+  { title, until }: { title?: string | undefined; until?: string | undefined },
   now: number,
   monitor: Workflows['monitor']
 ) {
@@ -54,6 +61,7 @@ export function detailsOf(
   const missed = activation?.status === 'waiting' && `${monitor.triggers.missed} · ${activation.missed}`
   return [
     run && runLine(run, title, now),
+    run?.phase === 'halted' && until,
     run?.blockedBy && monitor.errors[run.blockedBy],
     missed,
     activation?.claim && claimLine(activation.claim),

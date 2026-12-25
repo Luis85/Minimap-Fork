@@ -11,6 +11,7 @@ import { claimWaitSchema } from '../pull-request-claim'
 import { providerTarget } from '../sessions/provider-target'
 import { MOST_PARALLEL, MOST_STARTS_PER_DAY } from '../workflows/autopilots/limits'
 import { interceptorIdSchema } from '../workflows/intercept'
+import { stackViewSchema } from '../workflows/autopilots/stack-view'
 
 /** Ein Anbieter, der jetzt eine Session starten kann; `unattended`, wenn auch ohne Menschen (workflows/77). */
 const startableAgent = v.strictObject({ ...providerTarget.entries, unattended: v.optional(v.literal(true)) })
@@ -173,6 +174,10 @@ export const workflowRuns = {
     out: v.union([v.object({ items: v.array(item), background: v.optional(v.array(backgroundStatus)) }), issue]),
     reads: true
   }),
+  /** Woran die Autopiloten dieses Rechners arbeiten und was wartet, über alle offenen Ordner (workflows/90). */
+  stack: request('workflow-runs.stack', { in: none, out: stackViewSchema, reads: true }),
+  /** Derselbe Stand, wenn er sich ändert, an jedes Fenster. */
+  stackChanged: event('workflow-runs.stack-changed', stackViewSchema, { role: 'state' }),
   /** Womit ein Auftrag gerade starten kann (workflows/82). */
   agents: request('workflow-runs.agents', { in: none, out: v.array(startableAgent), reads: true }),
   preview: request('workflow-runs.preview', {

@@ -49,8 +49,10 @@ export interface Member {
 }
 
 /** Woran ein Lauf arbeitet oder ein Wartendes arbeiten will: ein offener Pull Request oder ein Feature. */
-interface Work {
+export interface Work {
   readonly key: string
+  /** Die Nummer des Pull Requests; ohne sie ist es ein Feature. */
+  readonly pull?: number | undefined
   /** Ob es Vorrang hat und noch nicht abgenommen ist; ohne Wert ist es nicht lesbar. */
   readonly marked: boolean | undefined
   readonly github?: Lane['github']
@@ -117,7 +119,7 @@ export function createSurvey(data: Stored, now: () => number) {
       until: current.until,
       checking: found?.checks === 'running'
     }
-    return { key: keyOf(member, pull), marked, github: { reading } }
+    return { key: keyOf(member, pull), pull: Number(pull.number), marked, github: { reading } }
   }
 
   /** Nach dem Merge ist die Arbeit an der Fastlane getan: Ein Lauf danach gehört nicht mehr zu ihr. */
@@ -266,6 +268,9 @@ export function createSurvey(data: Stored, now: () => number) {
       member.looked && asked.has(featureKey(member, featureOfTicket(ticket))),
     worksOfTicket,
     rows: () => rows,
+    featureOfRow: (row: Row) => featureOf(row.trigger),
+    /** Der Lauf arbeitet nicht, sondern wartet auf einen Menschen; gefragt wird nur an einer Fastlane. */
+    awaitsHuman: (run: WorkflowRun) => resting.has(stampOf(run)),
     lanes,
     keyOf,
     workOfRun,

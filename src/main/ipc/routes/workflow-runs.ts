@@ -32,6 +32,7 @@ import {
 import type { Autopilot } from '../../autopilot'
 import type { AppRouter } from '../sender'
 import { environmentPathIn, windowStillIn } from './window'
+import { createStackViews } from './workflow-stack'
 import { createBackgroundChecks, fastlaneFeature, workflowConfigOf, type Board } from '../../workflow'
 import type { GitReview, GitWorkflow, GitWorktrees } from '../../ports/git'
 import { planIndexes, matchesRepeat, type RepeatInput } from '../../../shared/workflow/repeat-check'
@@ -135,6 +136,7 @@ export function routeWorkflowRuns(router: AppRouter, parts: Options) {
   >()
   /** Eine Stelle für alle Umgebungen: Eine Fastlane gilt auf dem ganzen Rechner (workflows/88). */
   const fastlane = createFastlane(parts.workflows)
+  const stack = createStackViews(() => fastlane.overview(), parts.registry)
   const pageOf = (environment: AbsolutePath) =>
     parts.registry.environmentPages().find((item) => item.environment.path === environment)?.page
   /** Das neueste Ereignis, das der Hauptprozess sah: Cursor neuer Aktivierungen und Warteknoten. */
@@ -225,6 +227,7 @@ export function routeWorkflowRuns(router: AppRouter, parts: Options) {
         if (live()) {
           ticks?.notify()
           await local.tick(page)
+          stack.tell()
         }
         return true
       },
@@ -279,6 +282,10 @@ export function routeWorkflowRuns(router: AppRouter, parts: Options) {
   const routes = router.area(workflowRuns, {
     basis: ({ runId, head }, sender) => monitor(sender).basis(runId, head),
     repeat: (input, sender) => repeat(path(sender), sender, input),
+    stack: (_, sender) => {
+      monitor(sender)
+      return stack.view(sender, path(sender))
+    },
     triggers: (_, sender) => monitor(sender).triggers.status(),
     activate: (input, sender) => monitor(sender).triggers.activate(input),
     deactivate: (input, sender) => monitor(sender).triggers.deactivate(input.file),

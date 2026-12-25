@@ -1,0 +1,26 @@
+import { computed } from 'vue'
+import type { StackSubject } from '../../../shared/workflows/autopilots/stack-view'
+import { useWorkflowRunsStore } from '../stores/workflow-runs'
+import { useWorkflowStateStore } from '../stores/workflow-state'
+import { texts } from '../workflows/autopilots/texts'
+
+/** Der Name eines Features aus seinem Ordner; sein Titel, sobald das Board ihn kennt. */
+export function useFeatureName() {
+  const board = useWorkflowStateStore()
+  return ({ feature = '', own }: Pick<StackSubject, 'feature' | 'own'>) => {
+    const id = feature.split('/').at(-1) ?? ''
+    return (own && board.snapshot?.features.find((one) => one.id === id)?.title) || id
+  }
+}
+
+/** Worauf Angehaltenes wartet (workflows/90): „bis PR 352 fertig ist“; in einem anderen Ordner mit seinem Namen. */
+export function useLaneUntil() {
+  const runs = useWorkflowRunsStore()
+  const nameOf = useFeatureName()
+  return computed(() => {
+    const lane = runs.stack?.lane
+    if (!lane) return undefined
+    const what = lane.pull === undefined ? nameOf(lane) : `PR ${lane.pull}`
+    return texts().until(lane.own ? what : `${what} (${lane.folder})`)
+  })
+}

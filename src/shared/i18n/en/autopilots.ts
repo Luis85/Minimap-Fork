@@ -16,7 +16,7 @@ export const autopilots: AutopilotTexts = {
   open: { name: 'Name is missing', workflow: 'Workflow is missing', none: 'No published workflow' },
   openRun: 'Open run',
   openRunNamed: (name) => `Open run of ${name}`,
-  queued: (count) => `${count} queued`,
+  queued: (count) => `${count} in the stack`,
   rights: 'May do without asking',
   doneWhen: 'Done when',
   proposedBy: (agent) => `Proposed by ${agent}`,
@@ -34,7 +34,14 @@ export const autopilots: AutopilotTexts = {
   startsPerDay: 'Starts per day',
   cancel: 'Cancel',
   tickets: 'Ticket autopilot',
-  states: { waiting: 'waiting', running: 'running', 'needs-you': 'needs you', paused: 'paused', off: 'off' },
+  states: {
+    waiting: 'waiting',
+    running: 'running',
+    'needs-you': 'needs you',
+    halted: 'halted',
+    paused: 'paused',
+    off: 'off'
+  },
   paused: {
     version: 'new version',
     rights: 'different rights',
@@ -49,6 +56,7 @@ export const autopilots: AutopilotTexts = {
     provider: 'provider is not ready',
     check: 'cannot start'
   },
+  until: (what) => `until ${what} is done`,
   started: (when) => `started ${when}`,
   finished: (when) => `finished ${when}`,
   stopped: (when) => `ended ${when}`,

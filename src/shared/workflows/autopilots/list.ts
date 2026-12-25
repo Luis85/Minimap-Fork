@@ -17,7 +17,7 @@ type Run = MonitoredRun['run']
 /** Der laufende oder letzte Lauf eines Autopiloten. */
 export interface AutopilotRun {
   readonly id: string
-  readonly phase: 'running' | 'needs-you' | 'finished' | 'stopped'
+  readonly phase: 'running' | 'needs-you' | 'halted' | 'finished' | 'stopped'
   /** Was den Lauf anhält, bis du dich kümmerst. */
   readonly blockedBy: HoldReason | undefined
   /** Die Nummer des Pull Requests, der ihn auslöste. */
@@ -33,7 +33,8 @@ export interface Autopilot {
   readonly trigger: Trigger
   readonly draft: Entry | undefined
   readonly activation: Activation | undefined
-  readonly state: 'waiting' | 'running' | 'needs-you' | 'paused' | 'off'
+  /** `halted`: Minimap hält seinen Lauf für eine Fastlane an (workflows/90); `paused` heißt ausgesetzt. */
+  readonly state: 'waiting' | 'running' | 'needs-you' | 'halted' | 'paused' | 'off'
   /** Warum er ausgesetzt ist; `check`, wenn die Aktivierung keinen Grund nennt. */
   readonly reason?: Activation['reason'] | 'check'
   readonly run: AutopilotRun | undefined
@@ -58,7 +59,8 @@ function pullOf({ definition, checkpoints, pull }: Run): number | undefined {
   return Number(field && checkpoints[0]?.state.initial['start.' + field]) || undefined
 }
 
-function phaseOf(run: Run): AutopilotRun['phase'] {
+/** Was ein Lauf gerade tut. */
+export function phaseOf(run: Run): AutopilotRun['phase'] {
   const last = run.checkpoints.at(-1)
   const state = last?.state
   if (state?.status === 'running') return 'running'
@@ -67,7 +69,7 @@ function phaseOf(run: Run): AutopilotRun['phase'] {
   // Der Takt setzt ihn fort, sobald das Fenster wieder da ist (workflows/74).
   if (last?.blockedBy === 'window') return 'running'
   // Minimap hält ihn an und setzt ihn selbst fort (workflows/84).
-  if (haltOf(run)) return 'running'
+  if (haltOf(run)) return 'halted'
   // Ein Warteknoten auf Zeit oder ein Ereignis braucht niemanden.
   const observed = state.pending.every(({ questionId }) => questionId && automaticQuestion(questionId))
   return state.status === 'waiting' && observed ? 'running' : 'needs-you'
@@ -86,13 +88,16 @@ function describeRun(run: Run): AutopilotRun {
   }
 }
 
-/** Was dich braucht, geht vor dem, was läuft, und das vor dem letzten beendeten Lauf. */
+const ORDER = ['needs-you', 'running', 'halted'] as const
+
+/** Was dich braucht, geht vor dem, was läuft, das vor dem Angehaltenen und das vor dem letzten beendeten Lauf. */
 function currentRun(id: string, items: readonly MonitoredRun[]): AutopilotRun | undefined {
   const runs = items
     .filter(({ run }) => run.occurrence && run.definition.id === id)
     .map(({ run }) => describeRun(run))
     .sort((a, b) => b.at - a.at)
-  return runs.find(({ phase }) => phase === 'needs-you') ?? runs.find(({ phase }) => phase === 'running') ?? runs.at(0)
+  const active = ORDER.map((wanted) => runs.find(({ phase }) => phase === wanted))
+  return active.find((run) => run !== undefined) ?? runs.at(0)
 }
 
 function stateOf(
@@ -104,7 +109,7 @@ function stateOf(
   if (activation.version !== entry.version) return { state: 'paused', reason: 'version' }
   if (activation.status === 'paused') return { state: 'paused', reason: activation.reason ?? 'check' }
   if (activation.status === 'waiting' || run?.phase === 'needs-you') return { state: 'needs-you' }
-  return { state: run?.phase === 'running' ? 'running' : 'waiting' }
+  return { state: run?.phase === 'running' || run?.phase === 'halted' ? run.phase : 'waiting' }
 }
 
 /**

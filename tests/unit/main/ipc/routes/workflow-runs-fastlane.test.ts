@@ -14,7 +14,11 @@ import { memoryFiles } from '@tests/fakes/memory-files'
 import { freeTickets } from '@tests/fakes/ticket-claims'
 import { routeHarness } from '@tests/support/route-harness'
 
-const seen = vi.hoisted(() => ({ created: 0, places: [] as { environment: string; open: () => boolean }[] }))
+const seen = vi.hoisted(() => ({
+  created: 0,
+  places: [] as { environment: string; open: () => boolean }[],
+  overview: {}
+}))
 vi.mock('@src/main/workflows', async (original) => {
   const real = await original<typeof Workflows>()
   const createFastlane: typeof real.createFastlane = (...input) => {
@@ -22,6 +26,7 @@ vi.mock('@src/main/workflows', async (original) => {
     const fastlane = real.createFastlane(...input)
     return {
       ...fastlane,
+      overview: () => ({ ...fastlane.overview(), ...seen.overview }),
       seat(place) {
         seen.places.push({ environment: place.environment, open: () => !!place.page() })
         return fastlane.seat(place)
@@ -36,7 +41,7 @@ afterEach(() => bound?.dispose())
 
 /** Zwei offene Umgebungen an den echten Routen der Läufe. */
 async function opened(more: object = {}) {
-  Object.assign(seen, { created: 0, places: [] })
+  Object.assign(seen, { created: 0, places: [], overview: {} })
   const pages = ['eins', 'zwei'].map((name, index) => ({
     environment: { name, path: absolutePath('/' + name) },
     page: fakePage(index + 1)
@@ -59,7 +64,7 @@ async function opened(more: object = {}) {
     } as unknown as Parameters<typeof routeWorkflowRuns>[1])
   })
   for (const { page } of [...pages]) await call(workflowRuns.list, undefined, page)
-  return pages
+  return Object.assign(pages, { stack: (at: number) => call(workflowRuns.stack, undefined, pages[at]!.page) })
 }
 
 it('nimmt je Umgebung einen Platz an der einen Fastlane und merkt, wenn ihr Fenster schließt', async () => {
@@ -92,4 +97,41 @@ it('setzt den Ticket-Autopiloten jeder Umgebung an die Fastlane (workflows/89)',
   expect(usable()).toBe(false)
   checking = false
   expect(usable()).toBe(true)
+})
+
+it('gibt jedem Fenster denselben Stapel und sagt, welche Arbeit in seinem Ordner liegt (workflows/90)', async () => {
+  const pages = await opened()
+  const work = {
+    environment: '/zwei',
+    key: 'org/demo#3',
+    state: 'running',
+    autopilot: 'Umsetzen',
+    fastlane: true,
+    at: 5
+  }
+  const halted = [{ environment: '/zwei', ticket: '.scratch/a/issues/01-a.md', feature: '.scratch/a' }]
+  seen.overview = {
+    lane: { environment: '/zwei', key: 'org/demo#3', pull: 3 },
+    works: [{ ...work, pull: 3 }],
+    tickets: { halted }
+  }
+  const [foreign, own] = [await pages.stack(0), await pages.stack(1)]
+  expect(foreign).toEqual({
+    lane: { key: 'org/demo#3', pull: 3, folder: 'zwei', own: false },
+    works: [
+      {
+        key: 'org/demo#3',
+        pull: 3,
+        folder: 'zwei',
+        own: false,
+        state: 'running',
+        autopilot: 'Umsetzen',
+        fastlane: true,
+        at: 5
+      }
+    ],
+    haltedTickets: []
+  })
+  expect(own.lane?.own).toBe(true)
+  expect(own.haltedTickets).toEqual(['.scratch/a/issues/01-a.md'])
 })

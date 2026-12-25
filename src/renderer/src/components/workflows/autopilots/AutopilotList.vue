@@ -4,6 +4,7 @@ import type { AutopilotSubject } from '../../../composables/use-autopilot-form'
 import { useAutopilotTemplates } from '../../../composables/use-autopilot-templates'
 import { useFollowers } from '../../../composables/use-followers'
 import { useMessages } from '../../../composables/use-i18n'
+import { useLaneUntil } from '../../../composables/use-lane-until'
 import { useNow } from '../../../composables/use-now'
 import { useProjectChoices } from '../../../composables/use-project-choices'
 import { usePullRequestsStore } from '../../../stores/pull-requests'
@@ -32,6 +33,7 @@ onMounted(() => void runs.loadTriggers())
 const t = useMessages()
 const l = computed(texts)
 const now = useNow()
+const until = useLaneUntil()
 const project = useProjectChoices(() => '')
 const templates = useAutopilotTemplates()
 const editing = shallowRef<AutopilotSubject>()
@@ -44,7 +46,7 @@ const lines = computed(() =>
     return {
       row,
       trigger: triggerLine(row.trigger, project.value, t.value.workflows.monitor.triggers),
-      details: detailsOf(row, title, now.value, t.value.workflows.monitor)
+      details: detailsOf(row, { title, until: until.value }, now.value, t.value.workflows.monitor)
     }
   })
 )
