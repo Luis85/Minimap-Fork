@@ -408,6 +408,20 @@
       "text": "Zwei bestehende Tests im App-Rahmen erwarten jetzt den neuen Namen eines Prüfschritts. Ist das als einmalige Ausnahme in Ordnung?",
       "recommendation": "Ja. Nur der Name hat sich geändert, weil die Prüfung strenger wurde; die App verhält sich wie vorher.",
       "why": "Der Plan erlaubt an bestehenden Tests sonst nur geänderte Importpfade."
+    },
+    {
+      "id": "vorschlag-im-stapel",
+      "short": "Leiser Vorschlag unten rechts",
+      "text": "Unten rechts stapeln sich die Freigabe-Anfragen deiner Agenten. Darf dort auch der leise Vorschlag eines Agenten stehen, dir eine Stelle zu zeigen?",
+      "recommendation": "Ja. Seit #351 steht er dort schon, und beides kommt aus demselben Bereich.",
+      "why": "Deine frühere Entscheidung zum App-Rahmen nennt für diesen Platz nur die Anfragen."
+    },
+    {
+      "id": "arten-statt-zahlen",
+      "short": "Feste Zahlen in den Rahmen-Tickets 13 und 62",
+      "text": "Die Rahmen-Tickets 13 und 62 nennen feste Zahlen von Ansichtsarten, die durch neue Funktionen im Hauptprojekt schon nicht mehr stimmen. Sollen sie stattdessen „jede vorhandene Art“ sagen?",
+      "recommendation": "Ja. Dann bleiben sie richtig, auch wenn wieder etwas dazukommt.",
+      "why": "Ticket 13 gehört zu deinem Entwurf; dort ändert ohne dich niemand etwas."
     }
   ],
   "summary": {
@@ -987,11 +1001,11 @@
     "note": "Verbrauch bisher, fünf Sitzungen, zu Listenpreisen"
   },
   "recent": [
+    "App-Rahmen: der Abgleich mit #351 ist geprüft, nichts ging verloren.",
     "App-Rahmen: erster Meilenstein von Produkt, UX und Architektur freigegeben.",
     "Der Leitstand ist jetzt ein eigenes Werkzeug: Er zählt selbst aus den Tickets und lädt sich als PDF.",
     "Minimap lässt sich unter Linux im Terminal ohne Fenster starten; das erste Ticket des zweiten Meilensteins ist geliefert und kommt in die Prüfung.",
     "Umbau: erster CI-Lauf mit dem neuen Code grün, samt den betroffenen E2E-Tests.",
-    "#351 aus dem Hauptprojekt liegt im Umbau, vom Review freigegeben und in der CI grün.",
-    "Eigene Bau-Sitzung für den Umbau und ein Merge-Koordinator: Gespräche mit dir halten den Bau nicht mehr auf."
+    "#351 aus dem Hauptprojekt liegt im Umbau, vom Review freigegeben und in der CI grün."
   ]
 }
