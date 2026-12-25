@@ -37,3 +37,8 @@ Erstes Ticket des Inkrements „Kern ohne Fenster mit lokaler Tür“ (E21). War
   - Kriterium 3: `src/main/agent-api/session-server-files.ts` gibt es erst mit #351; Pfad und Aussage (Token und Tür als Klartext) dann am Code prüfen.
   - Kriterium 4: In `GLOSSARY.md` bleibt der Eintrag Agenten-API in der Fassung aus #351; die neuen Einträge daneben gegen die aus #351 halten (Steuern, Vorschlag), damit kein zweites Wort für dieselbe Sache entsteht.
   - `docs/architecture.md`: Den Abschnitt „Zielarchitektur“ ändern beide; danach die Verweise des Abschnitts erneut prüfen.
+- 2026-12-25 (AZ31-10, nach dem Abgleich mit #351): Die vier Punkte sind am Stand mit #351 (`84c76d0be`) geprüft. Haken setzt das Review.
+  - Kriterium 2: Die Nachträge aus 31 stehen in `0024-ein-vertrag-ueber-jede-verbindung-kein-daemon`, `0034-agenten-api-nach-anwendungsfaellen` und `0030-minimap-ohne-fenster` als letzte, hinter denen aus #351. Den Rahmen `list` gibt es (`src/shared/agent-api/door-frames.ts`, `door-list.ts`), wie ADR, Nachtrag und Zielarchitektur ihn nennen.
+  - Kriterium 3: `src/main/agent-api/session-server-files.ts` gibt es; der Kopf der Datei sagt „mit Token und Tür als Klartext“, der Absatz unter den Folgen des ADR `0059` stimmt damit überein.
+  - Kriterium 4: Der Eintrag Agenten-API steht in der Fassung aus #351. „Tür“ meinte bei Aufrufer den MCP-Endpunkt und sonst die lokale Tür, und Steuern und Vorschlag beschrieben nur das Zeigen; beides ist mit ABGLEICH-9 im Glossar berichtigt.
+  - `docs/architecture.md`: Die Prüfung der Verweise (`.claude/skills/target-architecture/drift.mjs`) meldet „Links im Abschnitt: ok“. Die Zeile „Kern ohne Fenster mit API“ nennt die Tickets 31 bis 37.

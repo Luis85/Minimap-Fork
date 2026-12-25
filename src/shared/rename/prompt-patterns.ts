@@ -3,6 +3,7 @@
  * werden sie in `prompt-screen.ts`. Ohne Eintrag tippt Minimap in Sessions des Anbieters keinen Auftrag. Jedes Muster
  * belegt eine Aufnahme; neuer Anbieter: `docs/howto/eingabe-eines-anbieters.md`.
  */
+import type { StartingSession } from '../cli-calls/providers'
 import type { SessionLocation } from '../session'
 
 /** Die Muster gelten für Zeilen ohne Leerraum am Ende; schwach Gedrucktes ist in den Linien durch Leerzeichen ersetzt. */
@@ -48,4 +49,4 @@ export const claudePrompt: PromptPattern = {
 }
 
 /** Codex und Gemini fehlen, bis es Aufnahmen ihrer Eingabe gibt. */
-export const promptPatterns: PromptPatterns = { claude: claudePrompt }
+export const promptPatterns = { claude: claudePrompt } satisfies Partial<Record<StartingSession, PromptPattern>>

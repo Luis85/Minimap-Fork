@@ -52,6 +52,8 @@ export const FOLDER_RULES: Record<keyof typeof APP_FILES, Rule> = {
   cliCalls: GLOBAL,
   prompts: GLOBAL,
   inboxTemplates: GLOBAL,
+  /** Gruppen, Archiv und Vorlagen der persönlichen Whiteboards; ihre Pfade gelten ab dem Ordner im Profil. */
+  whiteboardsPersonal: GLOBAL,
   accounts: {
     fate: 'kept',
     because: 'nennt nur Konfigurationsordner der Anbieter; ein Konto entfernt nur der Nutzer (ADR 0037)'
@@ -104,6 +106,8 @@ export const FOLDER_RULES: Record<keyof typeof APP_FILES, Rule> = {
   environments: setting(listOf('entries', 'path')),
   workflowTriggers: setting(listOf('entries', 'environment')),
   workflowPolicy: setting(listOf('projects', 'environment')),
+  /** Je Umgebung ihr Pfad als Schlüssel; was unter `personal` steht, gehört keinem Ordner. */
+  whiteboardViews: setting(listOf('project')),
   extensionTools: setting(listOf('grants', 'environment')),
   /** Der Entwicklungsordner einer Erweiterung kann in einer Sandbox liegen. */
   extensionDevelopment: setting([{ at: [], isPath: true }]),

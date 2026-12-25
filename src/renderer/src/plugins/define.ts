@@ -11,6 +11,7 @@ import {
   mergeSlots,
   type AutopilotTemplatesLoader,
   type NativeChatParts,
+  type BoardEditor,
   type OpenQuestion,
   type PaneLoader,
   type PaneKindView,
@@ -85,6 +86,11 @@ interface RendererPlugin<P extends Plugin = Plugin> {
   readonly overviewButtons?: readonly object[]
   /** „Zur Frage“ am Lauf des Autopiloten, der auf eine Rückfrage wartet (agent-inbox/13); ohne Beitrag kein Knopf. */
   readonly openQuestion?: OpenQuestion
+  /**
+   * „Im Editor öffnen“ auf der leeren Fläche des Whiteboards (gemeinsames-system.md, Entscheidungen 5 und 6; die
+   * Canvas); ohne Beitrag kein Knopf. Es gilt die erste Erweiterung, die ihn bietet.
+   */
+  readonly boardEditor?: BoardEditor
   /**
    * Je Inhaltsart der Felder aus den Daten (`paneKinds`, erweiterungen/08) ihre Ansicht: Das Feld einer passenden
    * Datei zeigt sie statt des Textes (`FilePreview.vue`).
@@ -188,6 +194,7 @@ type SlotPart = Pick<
   | 'sessionOverviewItems'
   | 'overviewButtons'
   | 'openQuestion'
+  | 'boardEditor'
   | 'paneKinds'
   | 'dialogs'
   | 'ticketHints'
@@ -226,6 +233,7 @@ const slotsOfOne = (one: SlotPart): PluginSlots => ({
   sessionOverviewItems: orEmpty(one.sessionOverviewItems),
   overviewButtons: orEmpty(one.overviewButtons),
   openQuestion: one.openQuestion,
+  boardEditor: one.boardEditor,
   paneKinds: perName<PaneKindView>(one, byName(one.paneKinds)),
   dialogs: orEmpty(one.dialogs),
   ticketHints: orEmpty(one.ticketHints),

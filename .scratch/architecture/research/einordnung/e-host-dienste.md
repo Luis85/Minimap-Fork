@@ -20,7 +20,7 @@ Die Liste `ALLOWED` in `tests/lint/core-glieder-erlaubt.ts` hat auf diesem Branc
 
 Der Unterschied: Auf #351 gibt es `interactions.opener` und `interactions.worktrees` nicht mehr (beide Ziel „Operation“); neu sind `inbox.sessionServerFiles`, `interactions.agentRuns` und `interactions.sessionServerFiles`. Alle drei werden Operationen des Katalogs, weil Tokens und Läufe der Agenten-API dem Kern gehören (E209). Damit hat `inbox` dort 31 Einträge (16 statt 15 mit Ziel „Operation“), `interactions` weiter 13 (9 Host-Dienst, 4 Operation).
 
-**Regel für das Zählen (E209).** Die Zahlen gelten für die zwei genannten Stände, nicht für den Tag des Baus. Vor dem Bau von Schritt 10 wird die Liste gegen `main` neu gezählt (erweiterungen/63, erstes Kriterium). Jedes Bauticket vergleicht vor dem Bau seine Einträge mit der Liste auf `main`; ein Eintrag, der in den Tabellen von Abschnitt 1 kein Ziel hat, hält sein Ticket an, bis er eines hat. Das Glied `machine` aus Pull Request #333 bekommt sein Ziel, sobald #333 in `main` liegt; bis dahin steht es in keiner Zahl dieser Erhebung.
+**Regel für das Zählen (E209).** Die Zahlen gelten für die zwei genannten Stände, nicht für den Tag des Baus. Vor dem Bau von Schritt 10 wird die Liste gegen `main` neu gezählt (erweiterungen/63, erstes Kriterium). Jedes Bauticket vergleicht vor dem Bau seine Einträge mit der Liste auf `main`; ein Eintrag, der in den Tabellen von Abschnitt 1 kein Ziel hat, hält sein Ticket an, bis er eines hat. Die Glieder `machine` und `settings` aus Pull Request #333 haben ihr Ziel unter [Stand nach #333](#stand-nach-333); den heutigen Stand der Liste zählt [Nachgezählt auf dem Umbau](#nachgezählt-auf-dem-umbau-25-dezember-2026).
 
 **Nachgezählt gegen `main` (`bd8fa8bdc`, 25. Dezember 2026, erweiterungen/63).** Die Liste hat dort 123 Einträge, #351 und #333 fehlen noch. Die Zahlen je Ziel und je Erweiterung stimmen, bis auf einen neuen Eintrag aus #352: `inbox` `ports.inboxBundling` (kürzere Ruhefenster für den Testbuild, agent-inbox/55) stand in keiner Tabelle und hatte kein Ziel. Der Nutzer hat es am 25. Dezember 2026 entschieden (E249): ein eigener Port wie `ports.inboxHost`; gebaut wird er mit erweiterungen/71 (Zeile unter „Stand nach #352“). erweiterungen/63 streicht danach `git` `terminals` und `sessions` und trägt die neun Ports der Interaktionen ein (Ziel: eigener Port, Abschnitt 8): 130 Einträge.
 
@@ -332,6 +332,59 @@ Pull Request #352 bringt einen Eintrag dazu. Er zählt in keiner Summe der Tabel
 | --- | --- | --- | --- | --- | --- |
 | inbox | `core.ports.inboxBundling` | neu | keine; der Wert (`BundlePolicy`) geht an die Zustellung (`inbox/index.ts:205`) und kürzt die Ruhefenster im Testbuild (agent-inbox/55) | eigener Port | eigener Port wie `ports.inboxHost` (E249); baut erweiterungen/71 |
 
+### Stand nach #333
+
+Pull Request #333 (Autopiloten) bringt `pull-requests` zwei Einträge. Beide Ziele sind Vorschlag V23; sie zählen in keiner Summe der Tabellen oben, nur in der Nachzählung unten.
+
+| Erweiterung | Glied | Stand | Genutzte Methoden | Ziel | Wohin genau |
+| --- | --- | --- | --- | --- | --- |
+| pull-requests | `core.machine` | neu | `identity()` (`pull-requests/index.ts:73`): Kennung und Bezeichnung dieses Rechners, die `createPullRequestClaims` für seinen Anspruch braucht (workflows/85, ADR `0052`) | Operation | Git (Pull Requests) · die Handler von `pullRequests.claim`, `releaseClaim` und `claims` liegen beim Fachcode im Kern (E192) und lesen den Rechner dort, wie `prProfile`; die Erweiterung ruft dafür nichts. Entfernt erweiterungen/81 |
+| pull-requests | `core.settings` | neu | `get('pullRequestsAtOnce')` und `onSet` (`pull-requests/index.ts:75,85`), `get('pullRequestsInterval')` (`pull-requests/events.ts:71`); beide Schlüssel erklärt die Erweiterung selbst (`src/shared/plugins/pull-requests/index.ts:17,19`) | Host-Dienst | `settings`, `get` und `watch` für eigene Schlüssel, wie bei harness-details. Den Dienst baut erweiterungen/65; entfernt erweiterungen/81 |
+
+### Nachgezählt auf dem Umbau (25. Dezember 2026)
+
+Gezählt auf `84c76d0be`, nach #351, #352, #333 und erweiterungen/63. Jeder Eintrag der Liste steht in genau einer Tabelle dieses Abschnitts oder unter den sieben Ports der Interaktionen (Abschnitt 8); Zeilen ohne Eintrag sind nur die entfallenen (`git` `terminals` und `sessions`, `interactions` `opener` und `worktrees`).
+
+| Erweiterung | Einträge | Host-Dienst | Operation | eigene Operation | eigener Port | Fähigkeit |
+| --- | --- | --- | --- | --- | --- | --- |
+| harness-details | 3 | 2 | 1 | | | |
+| git | 14 | 5 | 9 | | | |
+| system-monitor | 6 | 3 | 1 | | 2 | |
+| canvas | 5 | 5 | | | | |
+| worktrees | 6 | 2 | 4 | | | |
+| extension-development | 11 | 6 | 3 | 2 | | |
+| design-studio | 17 | 10 | 3 | 2 | 1 | 1 |
+| studio-assistants | 4 | 3 | 1 | | | |
+| inbox | 32 | 10 | 16 | 3 | 3 | |
+| interactions | 20 | 9 | 4 | | 7 | |
+| pull-requests | 13 | 3 | 8 | | 2 | |
+| **Summe** | **131** | **58** | **50** | **7** | **15** | **1** |
+
+Mit Pull Request #79 kommen die zwei Einträge des nächsten Abschnitts dazu: 133 Einträge, `canvas` 7, davon 59 Host-Dienste und 16 eigene Ports.
+
+### Stand nach #79
+
+Pull Request #79 (Whiteboard-Bibliothek) bringt bei `canvas` zwei Einträge dazu, sieben statt fünf; die Liste hat auf `e4078a750` 133 Einträge. Sie zählen in keiner Summe der Tabellen oben. Beide fallen in erweiterungen/57.
+
+| Erweiterung | Glied | Stand | Genutzte Methoden | Ziel | Wohin genau |
+| --- | --- | --- | --- | --- | --- |
+| canvas | `core.ports.whiteboardProfile` | neu | Fabrik `whiteboardProfile(file, log)`; `index` und `views`, je `read` und `change` (`src/main/ports/whiteboard-profile.ts`) | Host-Dienst | `profile`, zwei Dokumente mit `per: 'app'`: `whiteboards-personal.json` und `whiteboard-views.json`. Den Teil des Dienstes baut erweiterungen/57 |
+| canvas | `core.appFiles` | neu | `file()`, `file('whiteboards')` | eigener Port | `ports.whiteboardStore` an `context.ports` (Name ist Vorschlag): ein Datei-Zugang, fest an `whiteboards/` im Profil gebunden. Baut erweiterungen/57 |
+
+**Warum `profile` und kein eigener Port für die zwei Dokumente.** Die Regel oben entscheidet: „Profil als Ablage für Dokumente, die nur die Erweiterung liest“ ist ein **Host-Dienst**. E137 nennt `profile` als Dienst, und E165 begrenzt ihn auf „Dokumente, die allein die Erweiterung liest und schreibt“. Das trifft zu: Im Hauptprozess liest und schreibt sie nur `src/main/ipc/plugins/canvas/library/`. Der Kern kennt ihre Namen nur in den Regeln beim Entfernen eines Ordners (`src/main/adapters/app-data/folder-rules.ts`), wie die Dokumente der Inbox und des Studios auch. Ihre Form ist die des Dienstes, `read` und `change`; der Grund, aus dem `InteractionStore` ein Port bleibt („Das passt nicht hinter `read` und `update`“), gilt hier nicht.
+
+**Warum in 57 und nicht in 68.** 68 hängt an 95, und 95 hängt an 57: 57 → 68 → 95 → 57 wäre ein Zirkel. Der Dienst muss aber nicht in einem Ticket entstehen. So ist es bei `files` („Anlegen, Löschen und Worktrees mit erweiterungen/67, gewählte Ordner und Dateien mit erweiterungen/66“) und bei `windows` („den Rest des Dienstes baut 65“, erweiterungen/95) schon geschnitten. Die übrigen Blocker von 68 (app-rahmen/122, 139, 140) betreffen Rolle, Vertrauen, Hintergrund und die Wahl der Interaktionen, also Werte mit Rechten; die zwei Dokumente tragen keine. Kein vorhandenes Kriterium von 57 oder 68 ändert seinen Sinn: 57 hält danach keinen Eintrag mehr und bekommt drei Kriterien dazu, und 68 prüft den ganzen Dienst.
+
+**Verworfen: ein Port für Dokumente und Ordner zusammen.** Er ginge auch ohne Zirkel, legte aber zwei Dokumente neben den Dienst, den E137 dafür nennt, und müsste das mit einer engen Lesart von E165 begründen.
+
+**Warum der Ordner ein eigener Port ist.** E138: „`files` erreicht nur Wurzeln, die der Host ausstellt: die Umgebung, ihre Worktrees und die Antwort eines Dialogs.“ Abschnitt 3 sagt dazu „Keine vierte Wurzel in den App-Daten“ und nennt für das, was Erweiterungen dort halten, „`appFiles` und ihre eigenen Ports, nicht über `files`“. Der Dienst `appFiles` gibt nur einen Pfad, mit dem `files` nichts anfangen kann, und kommt erst mit erweiterungen/66, das über 95 an 57 hängt. Nach der Regel oben bleibt der eigene Port: Nur `canvas` braucht ihn, und er hält keinen Zustand des Kerns.
+
+Dazu ändert #79:
+
+- `core.files` von `canvas` ruft auch `list`, `makeFolder`, `remove` mit `expect` und `checkReference`, in der Umgebung und (ohne `checkReference`) im Ordner der persönlichen Whiteboards; dieser zweite Teil geht an den Port. Bilder kommen immer aus der Umgebung, auch bei einem persönlichen Board (`library/watch.ts`).
+- `profile.update` muss eine abgewiesene Änderung kennen: Der Index antwortet dann mit einem Grund und schreibt nichts (`library/index-store.ts`). Gibt `change` den Inhalt unverändert zurück, schreibt der Dienst nicht, wie `unchanged` am Port (`stored-content.ts`).
+- Direkte Importe kommen aus `src/main/whiteboards` dazu (erweiterungen/90).
+
 ## 3 · Der kleinste Satz Host-Dienste
 
 Die Signaturen sind aus den Aufrufen abgeleitet, die die Erweiterungen heute machen; was kein Aufrufer nutzt, fehlt. `Refused<…>` und `{ value } | { reason }` folgen dem Muster des Projekts (Ergebnis statt Ausnahme). Die Typen der Ports stehen heute in `src/main/ports/` (`environment-files.ts:227`, `file-watcher.ts:103`, `host-dialog.ts:27`, `host-shell.ts:5`, `pty.ts:168`, `window-registry.ts:40`, `connection.ts:46`, `logger.ts`, `host-platform.ts:43`), `src/main/host/app-files.ts:41`, `src/main/page/connection-scope.ts` und `src/main/settings/settings.ts:87`.
@@ -501,7 +554,7 @@ interface FilesService {
   update(root: Root, entry: EntryPath, text: string, options: { expect: { version: string } | 'absent' }): Promise<{ version: string } | Refused<FileReason>>
   createExclusive(root: Root, entry: EntryPath, data: string | Uint8Array): Promise<{ version: string } | Refused<FileReason>>
   makeFolder(root: Root, entry: EntryPath, options?: { parents?: boolean }): Promise<'created' | 'exists' | Refused<FileReason>>
-  remove(root: Root, entry: EntryPath, options?: { recursive?: boolean }): Promise<void | Refused<FileReason>>
+  remove(root: Root, entry: EntryPath, options?: { recursive?: boolean; expect?: { version: string } }): Promise<void | Refused<FileReason>>
   removeEmptyFolder(root: Root, entry: EntryPath): Promise<void | Refused<FileReason>>
   /** Welche der genannten Kinder eines Ordners es gibt (inbox); im Port heute optional. */
   childNames(root: Root, folder: EntryPath, children: readonly string[]): Promise<Set<string> | Refused<FileReason>>
@@ -574,9 +627,9 @@ Die Sperre aus `src/shared/extension-api/guards.ts` hat sieben Namen (E191): die
 | (c) Weiterruf einer Kern-Erweiterung auf eine schreibende Dateioperation (E237) | Die Sperre der Operation gilt für jeden Aufruf, der aus einer Erweiterung kommt: für die Art `plugin` und für jeden Weiterruf über `context.call`, auch mit dem Aufrufer `owner`. So ist dieselbe Datei nicht über den Dienst gesperrt und über den Weiterruf offen. Das Tor kennt beim Weiterruf die rufende Erweiterung (Regel 2 prüft ihr `calls`). Test: erweiterungen/74, Kriterium 4. | Keine Erweiterung schreibt heute so. |
 | Lesen | Nicht gesperrt, wie heute. | gleich |
 
-Alle Fälle antworten mit `blocked`. Die Funktion und ihren Unit-Test je Zeile baut erweiterungen/57. Die Methoden, die die Zeilen am Dienst treffen, kommen später und bringen je einen Test am Dienst mit: Anlegen, Löschen und Worktrees mit erweiterungen/67, gewählte Ordner und Dateien mit erweiterungen/66. Die Dateioperationen für `plugin` prüft erweiterungen/74. Die Zeilen (a) bis (c) kommen aus Befund 8 der dritten Prüfung. Keine Entscheidung nennt ihre Regel; der Entwurf wählt je Fall die strengere (gesperrt) und führt sie als Vorschlag V19, der beim Nutzer liegt. Kein Ticket hängt an seiner Antwort: Lockert er eine Regel, fällt der Satz aus dem Kriterium.
+Alle Fälle antworten mit `blocked`. Die Funktion und ihren Unit-Test je Zeile baut erweiterungen/57. Die Methoden, die die Zeilen am Dienst treffen, kommen später und bringen je einen Test am Dienst mit: Anlegen, Löschen und Worktrees mit erweiterungen/67, gewählte Ordner und Dateien mit erweiterungen/66. Seit #79 bringt erweiterungen/57 Anlegen und Löschen in der Umgebung schon mit, weil die Whiteboard-Bibliothek beides ruft. Die Dateioperationen für `plugin` prüft erweiterungen/74. Die Zeilen (a) bis (c) kommen aus Befund 8 der dritten Prüfung. Keine Entscheidung nennt ihre Regel; der Entwurf wählt je Fall die strengere (gesperrt) und führt sie als Vorschlag V19, der beim Nutzer liegt. Kein Ticket hängt an seiner Antwort: Lockert er eine Regel, fällt der Satz aus dem Kriterium.
 
-Nutzer: canvas (`readText`, `kind`, `stat`, `readBytes`, `update`, `hash.sha1OfBytes`, `imageUrl`), design-studio (dazu `createExclusive`, `makeFolder`, `remove`, `removeEmptyFolder`, `list`, `watch` an 8 Stellen), studio-assistants (`list`, `readText`, `makeFolder`, `createExclusive`, `update`), extension-development (`readText` mit `maxBytes`), inbox (dazu `childNames`, `checkReference`, `watch`), interactions (`list`, `readText`, `update`, `makeFolder`, `createExclusive`, `remove`), pull-requests (`list`, `readText`, `kind`, `makeFolder`, `createExclusive`, `update`).
+Nutzer: canvas (`readText`, `kind`, `stat`, `readBytes`, `update`, `hash.sha1OfBytes`, `imageUrl`; seit #79 dazu `list`, `makeFolder`, `remove`, `checkReference`), design-studio (dazu `createExclusive`, `makeFolder`, `remove`, `removeEmptyFolder`, `list`, `watch` an 8 Stellen), studio-assistants (`list`, `readText`, `makeFolder`, `createExclusive`, `update`), extension-development (`readText` mit `maxBytes`), inbox (dazu `childNames`, `checkReference`, `watch`), interactions (`list`, `readText`, `update`, `makeFolder`, `createExclusive`, `remove`), pull-requests (`list`, `readText`, `kind`, `makeFolder`, `createExclusive`, `update`).
 
 ### `appFiles` (nur Kern)
 
@@ -616,6 +669,8 @@ Abgeleitet aus `FolderDocument` und `ProfileDocument` in `src/main/ports/interac
 | studio-assistants | `research` | Interviews, Recherche, Entwürfe, Belege (ältere Form mit `.value` und `.save()`, geht im Dienst auf) |
 | inbox | `inboxProfile` | Einrichtung, Vorlagen, Ansicht, Zurückgestelltes, Entwürfe, Sicherungen (12 der 18 Methoden). Nicht: Rolle, Vertrauen, Hintergrund (E214, E125). |
 | interactions | `interactionProfile` | fünf Dokumente: Vorlagen, Komponenten, Sessions, Pins, Verknüpfungen. Nicht: die Wahl je Umgebung (E214). |
+
+Seit #79 kommt `canvas` mit zwei Dokumenten dazu (Index und Ansichten der Whiteboards, `per: 'app'`). Diesen Teil des Dienstes baut erweiterungen/57, den Rest erweiterungen/68; Gründe unter [Stand nach #79](#stand-nach-79).
 
 **Was nicht hinter `profile` liegt (E214).** Rolle und Vertrauen der Inbox und der Schalter der Interaktionen tragen Rechte (E88, E132). app-rahmen/140 (Schritt 7, vor Schritt 10) macht `inbox-roles-<id>.json`, `trust` aus `inbox-access-<id>.json` und `interaction-settings.json` zu Definitionen der Einstellungsschicht und zieht die Dateien in deren Ablage ([Profildateien](d-profildateien.md), Zeilen zu diesen drei Dateien). Der Hintergrund der Inbox (`inbox-background.json`) ist nach E125 dieselbe Art; ihn zieht app-rahmen/139. Für diese vier Werte gilt:
 
@@ -785,11 +840,11 @@ Heute steht ein eigener Port im `Core` der Erweiterung unter `ports`; der Zusamm
 Nach dem Umbau:
 
 - Die Erweiterung nennt ihre Ports in ihren Daten unter `ports`, neben `services` und `calls`. Ihr Haupt-Teil bekommt sie als `context.ports`, nicht unter `core`. Den Weg bringt erweiterungen/57, zusammen mit `services`.
-- Ein Port, der im Umbau neu entsteht (`ports.gitHost`, `ports.interactionStore`, `ports.gitCli`, `ports.gitFiles`, der Zugang des Systemmonitors), hängt von Anfang an an `context.ports`. Er ist nie ein Glied von `core` und nie ein Eintrag der Liste.
+- Ein Port, der im Umbau neu entsteht (`ports.gitHost`, `ports.interactionStore`, `ports.gitCli`, `ports.gitFiles`, `ports.whiteboardStore`, der Zugang des Systemmonitors), hängt von Anfang an an `context.ports`. Er ist nie ein Glied von `core` und nie ein Eintrag der Liste.
 - Der Adapter bleibt im Zusammenbau (`pluginPorts`), bis die Grenzprüfung dem Ordner einer Erweiterung den Import von Electron oder Node erlaubt.
 - `CoreContext.core` wird entfernt, nicht geleert. Die Nachfolge-Regel vergleicht je Erweiterung die Namen unter `ports` mit den Adaptern in `pluginPorts`: Ein genannter Port ohne Adapter scheitert, ein Adapter ohne Nennung auch. Die sieben Einträge der Liste ziehen in erweiterungen/93 von `core.ports` nach `context.ports` um und fallen dort mit der Liste.
 
-Eigene Ports nach dem Umbau: die sieben der Liste, die neun der Interaktionen (auf #351 sieben; Abschnitt 8), dazu `ports.interactionStore`, `ports.gitCli`, `ports.gitFiles`, `ports.gitHost` und der Zugang des Systemmonitors zur Diagnose (erweiterungen/73).
+Eigene Ports nach dem Umbau: die sieben der Liste, die neun der Interaktionen (auf #351 sieben; Abschnitt 8), dazu `ports.interactionStore`, `ports.gitCli`, `ports.gitFiles`, `ports.gitHost`, `ports.whiteboardStore` (seit #79) und der Zugang des Systemmonitors zur Diagnose (erweiterungen/73).
 
 ### Die API v1 im Dienstmodell (E128, E162, E183)
 
@@ -982,7 +1037,7 @@ Die Lint-Regel liest nur `src/main/ipc/plugins/<id>/index.ts` und löst nur Schn
 | `systemMonitorMain(traces.openMonitor)` | `src/main/ipc/plugins/index.ts` | Ein Zugang zur Diagnose als Closure. |
 | Das Bündel `assistants` | `src/main/ipc/routes/all.ts:133-138` | Zehn Teile des Kerns unter einem Eintrag: Anbieter, `registry`, `files`, `dialog`, `scopeOf`, Leasing, Prompts, `providers`, `policy`, Konten. |
 | Ganze Objekte statt Teile | `core-fields.ts` | Ein Blatt `true` reicht das ganze Objekt durch; `Pick` im Typ gilt zur Laufzeit nicht. Beispiel: `guests.studio` ist das ganze `GuestTabs`. |
-| Direkte Importe von Kern-Modulen in Haupt-Teilen | u. a. `publish` und `broadcaster` (`src/main/page/publish`), `WindowPart`, `environmentPathIn` (`ipc/routes/window`), Vorschau-Funktionen aus `src/main/explorer` (canvas), `src/main/studio` (interactions: `createPrototype`, `prototypeEntry`), `src/main/workflow` (inbox), `windowQuestions`, `startCancels` (git) | Kopplung ohne Glied; die Probe „Entfernen“ sieht sie nicht, weil der Kern bleibt. |
+| Direkte Importe von Kern-Modulen in Haupt-Teilen | u. a. `publish` und `broadcaster` (`src/main/page/publish`), `WindowPart`, `environmentPathIn` (`ipc/routes/window`), Vorschau-Funktionen aus `src/main/explorer` (canvas), seit #79 `createCanvasFile`, `findBoards` und `whiteboardLocation` aus `src/main/whiteboards` (canvas), `src/main/studio` (interactions: `createPrototype`, `prototypeEntry`), `src/main/workflow` (inbox), `windowQuestions`, `startCancels` (git) | Kopplung ohne Glied; die Probe „Entfernen“ sieht sie nicht, weil der Kern bleibt. |
 | Der Behälter `contributions` | `src/main/ipc/plugins/contributions.ts` | Inbox und Interaktionen hängen über ihn in beide Richtungen aneinander. |
 | Zustand des Kerns, den eine Erweiterung ohne Methode ändert | harness-details kürzt Einträge, die `nativeSessions.relations()` liefert | Schreiben am Tor vorbei. |
 | `createPullRequests` an drei Stellen außerhalb der Erweiterung | `ipc/routes/pr-automation.ts:9`, `app/autopilot-parts.ts:65`, `app/pr-removal.ts:71`, dazu `project-map.ts:45` | Der Kern baut Fachliches der Erweiterung selbst; abgeschaltet lebt es weiter. |
@@ -1043,6 +1098,7 @@ Spalte „Weg“: **ruft** heißt, der Haupt-Teil ruft die Operation eines ander
 | interactions · `contributions` | `inbox.list` (Empfänger), `inbox.sendMessage` (zustellen); das Warten ist ein Ereignis der Interaktionen | ruft | agent-inbox/62, agent-inbox/63; agenten-zugriff/42 | erweiterungen/84 |
 | pull-requests · `git` | `git.watchWorktrees`, `git.watchBranch`, `native.folders`, `newSession.packageWorktree`; Arbeitskopie belegen: Lücke L1 | ruft | git/12; sessions/81, sessions/88; sessions/92 (neu) | erweiterungen/58 |
 | pull-requests · `prProfile` | `pullRequests.list`, `pullRequests.inspect`, `pullRequests.change`, `pullRequests.personal` | Handler | git/14, git/19 | erweiterungen/81 |
+| pull-requests · `machine` (seit #333) | `pullRequests.claim`, `pullRequests.releaseClaim`, `pullRequests.claims` (Vorschlag V23) | Handler | git/14 nennt sie unter `## Comments`; für `releaseClaim` noch kein Ticket | erweiterungen/81 |
 | pull-requests · `workflows` | `workflowRuns.list` | ruft | workflow-board/88 | erweiterungen/81 |
 | pull-requests · `workContexts` | `workContexts.read`, `workContexts.create`, `workContexts.assign`, `workContexts.assignments`, `workContexts.links` | ruft | native-agent-sessions/104, 105, 108 | erweiterungen/81 |
 | pull-requests · `board` | `workflow.show` | ruft | workflow-board/71 | erweiterungen/81 |
@@ -1234,6 +1290,7 @@ Was der Entwurf über die Entscheidungen hinaus festlegen musste. V8, V10, V12, 
 | V20 | `profile`: `read` und `update` antworten bei unlesbarem oder neuerem Inhalt mit den Gründen des Ports (`corrupt`, `io`, `unsupported-version`) statt mit der Vorgabe; `storage` geht in `io` auf | `StoredFailure` (`src/main/ports/stored-content.ts:9`); das Register der Erteilungen antwortet heute mit `unavailable` (`src/main/agent-inbox/access.ts:42-46`) | Abschnitt 3, `profile`; erweiterungen/68, Kriterium 1 | Entwurf (die Namen; dass nicht still neu begonnen wird, ist Befund 4) |
 | V21 | `events.on` und `events.since` der API v1 lesen aus dem Strom der Ereignisse des Katalogs, als `plugin`, ohne Eintrag in `calls` | `ExtensionEventsApi` (`src/shared/extension-api/api.ts:288-298`); erweiterungen/54 nennt den Umzug der Verbindung `extension-host`. Nicht geprüft: ob der Strom jede Art trägt, die `on` heute liefert; das Kriterium hält das Ticket sonst an | Abschnitt 3, „Die API v1 im Dienstmodell“; erweiterungen/62, Kriterium 8 | Entwurf |
 | V22 | Was „belegt“ in E226 heißt und wann der Kern von selbst „Zurückgehalten“ meldet: wie heute. Der Auftrag wartet, solange die Session nicht frei ist, ein anderer tippt oder die Eingabe nicht leer ist; getippt, aber Enter ging nicht hinaus, heißt zurückgehalten | `handoff-queue.ts:169-178,194,205`; E226 nennt die Fälle nicht | Abschnitt 10; sessions/93, Kriterien 3 und 4 | Entwurf (Auslegung von E226 am heutigen Verhalten) |
+| V23 | Ziele der zwei Glieder, die Pull Request #333 `pull-requests` gibt: `machine` geht in den Handlern im Kern auf, `settings` wird der Dienst `settings` | `pull-requests/index.ts:73,75,85`, `events.ts:71`; nur `createPullRequestClaims` liest den Rechner. E209 verlangt ein Ziel, nennt aber keines | Abschnitt 1, „Stand nach #333“; erweiterungen/81 | gilt (Art-Director, 25.12.; der Nutzer kann es bei der Abnahme ändern) |
 
 ## Befunde der zweiten Prüfung
 
@@ -1296,7 +1353,7 @@ Was der Entwurf über die Entscheidungen hinaus festlegen musste. V8, V10, V12, 
 - **Nicht verfolgt:** die Interna der Adapter; welche Methoden von `internals.cli` und `internals.files` unter `src/main/git/*` genutzt werden; die Aufrufer der Fähigkeiten `message-delivery` und `review-threads`; `policy.turns` im Einzelnen; die einzelnen Operationen von `InteractionStore`; wie der eigene Port `inboxHost` Stämme in `inbox-roots` bindet.
 - **Sperre am Dienst `files`:** gesucht mit `grep` nach den Namen, nicht jeder Schreibweg verfolgt; ein Pfad, der zur Laufzeit zusammengesetzt wird, fiele dabei nicht auf.
 - **Pull Request #351:** Gelesen sind auf `origin/feature/ein-server-minimap` (`256db9c39`): `gate.ts`, `caller.ts`, `token-hold.ts`, `define-operation.ts`, `contributed-operations.ts`, `environment-of.ts`, der Kopf von `session-server-files.ts`, `ports/session-server-files.ts`, `plugins/define.ts` (Feld `operations`), `core-operations.ts`, die Erlaubnisliste und die Haupt-Teile von `inbox` und `interactions` an den genannten Zeilen. Nicht gelesen: die übrigen Haupt-Teile auf #351. Die Spalte „Genutzte Methoden“ der 120 unveränderten Einträge gilt für diesen Branch; welche Dokumente `interactionProfile` auf #351 noch trägt, habe ich nicht je Dokument nachgezählt.
-- **Pull Requests #333 und #357:** nicht gelesen. Das Glied `machine` aus #333 hat kein Ziel (E209).
+- **Pull Requests #333 und #357:** nicht gelesen. Aus #333 sind nur die zwei neuen Glieder von `pull-requests` nachgetragen (`machine`, `settings`; Abschnitt 1, „Stand nach #333“).
 - **L9 je Feld:** stammt aus dem Bericht eines lesenden Unteragenten, der die Verträge unter `src/shared/contract/` statisch gelesen hat. „Kein Eintrag trägt es“ ruht auf einer Suche nach Namen. Selbst nachgeschlagen habe ich `git.ts:25-33,42-67,238,245,258`, `explorer.ts:50-54`, `providers.ts:15-19`, `git-cli.ts:225` und `worktrees/events.ts:84`.
 - **Nicht geprüft in dieser Fassung:** wer `sessionServerFiles.start` auf #351 ruft (gesucht nur unter `src/main/ipc/plugins` und `src/main/ipc/routes`); ob der Strom der Ereignisse (agenten-zugriff/42) jede Auswahl trägt, die `events.on` und `events.since` der API v1 heute kennen (V21); ob bei abgeschalteter Erweiterung `git` neben `git.fileReview` und `git.saveFileReview` weitere Operationen `git.*` unter E228 fallen. Drei Punkte der dritten Fassung sind geklärt: Die Schreibstellen von Rolle, Vertrauen und Hintergrund hat die dritte Prüfung verfolgt (Abschnitt 3, `profile`); die Prozessliste trägt unter macOS und Linux die ganze Befehlszeile (`src/main/adapters/node-pty/process-list.ts:31`), und der Kern kürzt sie künftig (E225); einen gehaltenen Auftrag meldet der Kern als Ereignis (E226). Die vierte Fassung hat #351 nicht neu gelesen; die dritte Prüfung fand den Zweig fünf Commits weiter auf `ea9aeed8d`, die genannten Dateien unverändert. Kein Test, keine Typprüfung und keine App sind für diese Fassung gelaufen.
 - **Nur in Auszügen gelesen:** `src/shared/extension-api/manifest.ts`, `api.ts`; ADR `0047` (Kopf und Entscheidung); der Plan `zielarchitektur.md` (Abschnitte „Ein Tor, ein Rechtemodell“ und „Plugin-Modell“, die Zeilen der genannten Entscheidungen, die Tabelle der Tickets), nicht der ganze Text. Von E172 bis E188 habe ich die Zeilen der Tabelle gelesen.

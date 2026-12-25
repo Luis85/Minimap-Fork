@@ -79,7 +79,12 @@ export const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
     { member: 'images', reason: 'Bild-Ressourcen der Seite (`image-resources`); die API v1 hat keine.' },
     { member: 'registry', reason: 'Ordner einer Verbindung (`environmentOf`); die API v1 kennt keine Fenster.' },
     { member: 'scopes', reason: 'Bereich je Verbindung (`scopeOf`) für die Wächter je Fenster.' },
-    { member: 'log', reason: 'Protokoll der App mit Fehlerobjekt; `api.logger` nimmt nur Text.' }
+    { member: 'log', reason: 'Protokoll der App mit Fehlerobjekt; `api.logger` nimmt nur Text.' },
+    {
+      member: 'ports.whiteboardProfile',
+      reason: 'Index und Ansichten der Whiteboards in den lokalen App-Daten (whiteboards/06).'
+    },
+    { member: 'appFiles', reason: 'Ordner der persönlichen Whiteboards im Profil; die API v1 kennt keinen.' }
   ],
   worktrees: [
     { member: 'worktrees', reason: 'Worktrees des Kerns anlegen und entfernen; rohes Git schließt Q21 aus.' },

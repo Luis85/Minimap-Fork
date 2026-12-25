@@ -1,6 +1,6 @@
 # 21: Pull Requests: genehmigen und mergen, nur der Mensch
 
-**What to build:** Einen Pull Request genehmigen und mergen sind Operationen, die das Tor nur vom Fenster annimmt.
+**What to build:** Einen Pull Request genehmigen und mergen und das Label `fastlane` setzen und entfernen sind Operationen, die das Tor nur vom Fenster annimmt.
 
 **Type:** task
 
@@ -32,5 +32,9 @@ Einträge (1): `pullRequests.change`. Einordnung je Eintrag: [Tabelle](../../arc
   - Prüfung: critical · Test: `integrated`, `push` und `publish` mergen nicht und erteilen keine Genehmigung · manual
 - [ ] Genehmigen und Mergen arbeiten im Fenster unverändert, jetzt durch das Tor als `owner`.
   - Prüfung: standard · Bestehende Tests der Pull Requests laufen; die betroffenen E2E-Journeys · manual
+- [ ] Das Label `fastlane` an einem Pull Request setzen und entfernen ist eine Operation mit dem Merkmal „nur der Mensch“ (E264): Jeder andere Aufrufer wird abgewiesen, auch mit `control`. Beide Wege des Fensters, `pull-requests.set-fastlane` und die Art `fastlane` von `pullRequests.change`, gehen durch sie.
+  - Prüfung: critical · Test je Art von Aufrufer; Test: beide Wege des Fensters rufen denselben Handler · manual
 
 ## Comments
+
+- 2026-12-25 (Entscheidung des Art-Directors nach E264): `fastlane` am Pull Request baut dieses Ticket; das letzte Kriterium ist dazugekommen, die übrigen sind unverändert.

@@ -6,14 +6,14 @@
 
 Was der Endpunkt heute schon gegen Browser tut:
 
-- Er bindet nur `127.0.0.1`, exklusiv (`src/shared/mcp/endpoint.ts:8`, `src/main/adapters/mcp-http/http-host.ts:89`).
-- `Host` muss `127.0.0.1:<Port>` oder `localhost:<Port>` sein; das schließt DNS-Rebinding aus (`src/shared/mcp/endpoint.ts:68-72`).
+- Er bindet nur `127.0.0.1`, exklusiv (`src/shared/mcp/endpoint.ts:8`, `src/main/adapters/mcp-http/http-host.ts:89`). (Überholt: Seit mcp-server/18 bindet er auch `::1`, `src/main/adapters/mcp-http/loopback.ts`.)
+- `Host` muss `127.0.0.1:<Port>` oder `localhost:<Port>` sein; das schließt DNS-Rebinding aus (`src/shared/mcp/endpoint.ts:68-72`). (Überholt: Seit mcp-server/18 gilt auch `[::1]:<Port>`.)
 - Jede Anfrage mit `Origin` fällt heraus (`src/main/mcp-endpoint/guard.ts:33`), also auch jede Vorabanfrage eines Browsers.
 - Das Token gilt nur als `Authorization: Bearer` und wird über Hashes in fester Zeit verglichen (`guard.ts:18-21`). Es gibt kein Cookie und keine Anmeldung, die ein Browser von selbst mitschickt.
 - Die Folge ist `Host`, `Origin`, Token, Pfad (`guard.ts:31-38`): Wer kein Token hat, erfährt keine Pfade.
 - Keine Antwort trägt eine Kopfzeile `Access-Control-*` (`http-host.ts:70-73`).
 
-Er setzt keine Grenze für Rumpf, Zeit oder Zahl der Verbindungen (`http-host.ts:178-210`) und prüft `Sec-Fetch-Site` nicht. Er bindet `::1` nicht: Unter Windows löst `localhost` zuerst auf `::1` auf, und dort lässt sich derselbe Port binden, während `127.0.0.1` gehalten wird (am 24. Dezember 2026 unter Windows 11 gemessen; macOS und Linux sind nicht gemessen).
+Er setzt keine Grenze für Rumpf, Zeit oder Zahl der Verbindungen (`http-host.ts:178-210`) und prüft `Sec-Fetch-Site` nicht. Er bindet `::1` nicht: Unter Windows löst `localhost` zuerst auf `::1` auf, und dort lässt sich derselbe Port binden, während `127.0.0.1` gehalten wird (am 24. Dezember 2026 unter Windows 11 gemessen; macOS und Linux sind nicht gemessen). (Überholt für `::1`: Seit mcp-server/18 hält der Endpunkt beide Adressen, siehe „Entscheidung“ unten.)
 
 **Entscheidung.**
 
