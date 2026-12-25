@@ -72,7 +72,7 @@ Stand: 25. Dezember 2026, 12:30 UTC, `pr-369/stand` auf `cb70ecfb9`, `pr-357/sta
 | REL-56, 65, 66, 71 | siehe `release-rahmen-*.md` | Rahmen | `pr-357/befunde-doku` | nachgeprüft auf `9edad43a5`, darf gemergt werden |
 | REL-69, 74 bis 76 | siehe `release-rahmen-*.md` | Rahmen | Folgetickets | als Tickets angelegt auf `9edad43a5`, geprüft, darf gemergt werden |
 | TICKET-8 bis 10 (P2) | siehe `ticket-urteile-rahmen-m1.md` | Rahmen | `pr-357/befunde-umweg` | nachgeprüft auf `fefe1b8d2`, darf gemergt werden |
-| TICKET-11 (P2) | `scripts/lib/app-frame.mjs`, `docs/architecture.md` | Rahmen | nicht gemeldet | offen |
+| TICKET-11 (P2) | `scripts/lib/app-frame.mjs`, `docs/architecture.md` | Rahmen | `pr-357/befunde-listenname-umzug` | nachgeprüft auf `e8a11709b`, darf gemergt werden |
 | REL-80 bis 83 | siehe `release-rahmen-module.md`, „Nachprüfung“ | Rahmen | Folgetickets | offen, älter als das Paket, von mir nicht gegengeprüft |
 | REL-63, 77 (P1) | Abgleich mit #351 | Rahmen | nach dem abgeglichenen Umbau | wartet |
 | REL-13, 15, 25, 34, 35, 37, 47 | `docs/architecture.md`, `docs/howto/`, ADR 0054, `specs/baubericht.md`, Ticket sessions/94 | Umbau | nach dem Abgleich mit `main` | offen |

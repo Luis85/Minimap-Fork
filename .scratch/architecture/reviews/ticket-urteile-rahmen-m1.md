@@ -120,3 +120,5 @@ Ein Prüfer und ein Gegenprüfer, Proben in Kopien. **TICKET-4 (P1) ist weg, `fe
 - Keine `expect`-Zeile entfernt, kein Kriterium geändert, kein Haken gesetzt. Nicht gelaufen: `quality:static` als Ganzes, `quality:change`, Typen, E2E; das folgt auf dem gemergten Stand.
 
 **TICKET-11 (P2, neu).** Zieht eine Datei in einen Ordner ohne Liste um (heute `mcp-server`, `diagrams`), widersprechen sich zwei Prüfungen: Eine verlangt die neue Liste, die andere verbietet sie und rät, Importe zu lösen, obwohl keiner dazukam. Vorschlag: In der Meldung und in `docs/architecture.md` sagen, dass der Name dann in `scripts/lib/app-frame.mjs` gehört und eine Entscheidung braucht; dort auch die Grenze der neu angelegten Liste nennen.
+
+**Nachprüfung TICKET-11:** `e8a11709b` (`pr-357/befunde-listenname-umzug`), am Diff gelesen: **weg, darf gemergt werden.** Meldung und `docs/architecture.md` nennen den Weg beim Umzug und die Grenze der neu angelegten Liste. Nur Text und eine zusätzliche `expect`-Zeile, die Regel ist unverändert.
