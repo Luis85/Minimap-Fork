@@ -40,7 +40,7 @@ onBeforeUnmount(() => observer.disconnect())
 }
 
 .clipped.long {
-  mask-image: linear-gradient(to bottom, #000 calc(100% - 3em), transparent);
+  mask-image: linear-gradient(to bottom, black calc(100% - 3em), transparent);
 }
 
 .more {
