@@ -174,8 +174,14 @@ export function syncSpan(pullRequests: readonly PullRequestInfo[]): {
 export const pullRequestName = ({ number, title }: PullRequestInfo): string =>
   number === null ? title : `#${number} ${title}`
 
+/** Der Beginn eines Blockers wie der Abgleich; ohne Uhrzeit oder als freier Text steht er da wie in der Akte. */
+function sinceText(since: string): string {
+  const at = /^\d{4}-\d{2}-\d{2}T/.test(since) ? moment(since) : null
+  return `seit ${at === null ? since : minute(at)}`
+}
+
 export const blockerLine = ({ ref, kind, reason, since }: RecordBlocker): string =>
-  listLine(ref, blockerWords[kind], reason, since && `seit ${since}`)
+  listLine(ref, blockerWords[kind], reason, since && sinceText(since))
 
 /** Die offenen Pull Requests, die laut Akte auf etwas warten. */
 export const blockedPullRequests = (pullRequests: readonly PullRequestInfo[]): PullRequestInfo[] =>

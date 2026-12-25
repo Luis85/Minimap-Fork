@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 26b7ae2f38cfefb704265a4a476523b6aa5d0d53c4de921df790467970ae6768
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 521c7abd6334e3419e61d776d9b617958a477670d62404bca83dcccbc9b48ace
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -11581,7 +11581,12 @@ function syncSpan(pullRequests) {
 }
 /** `#12 Titel`, ohne Nummer nur der Titel. */
 const pullRequestName = ({ number, title }) => number === null ? title : `#${number} ${title}`;
-const blockerLine = ({ ref, kind, reason, since }) => listLine(ref, blockerWords[kind], reason, since && `seit ${since}`);
+/** Der Beginn eines Blockers wie der Abgleich; ohne Uhrzeit oder als freier Text steht er da wie in der Akte. */
+function sinceText(since) {
+	const at = /^\d{4}-\d{2}-\d{2}T/.test(since) ? moment(since) : null;
+	return `seit ${at === null ? since : minute(at)}`;
+}
+const blockerLine = ({ ref, kind, reason, since }) => listLine(ref, blockerWords[kind], reason, since && sinceText(since));
 /** Die offenen Pull Requests, die laut Akte auf etwas warten. */
 const blockedPullRequests = (pullRequests) => pullRequests.filter(({ state, blockers }) => state === "open" && blockers.length > 0);
 
@@ -12480,7 +12485,9 @@ const withTexts = (result) => ({
 		text: words[gap.kind](gap)
 	}))
 });
-const open = ({ criteria }) => criteria.proven < criteria.total ? `Noch ohne Beleg: ${criteria.total - criteria.proven} Kriterien.` : "Alle Kriterien belegt.";
+/** Zahl und Wort, bei genau einem in der Einzahl. */
+const counted = (count, one, many) => `${count} ${count === 1 ? one : many}`;
+const open = ({ criteria }) => criteria.proven < criteria.total ? `Noch ohne Beleg: ${counted(criteria.total - criteria.proven, "Kriterium", "Kriterien")}.` : "Alle Kriterien belegt.";
 /** Die Ausgabe für das Terminal, als Markdown lesbar. */
 function report(result) {
 	const { requirements, gates, coverage, gaps } = result;
@@ -12497,7 +12504,7 @@ function report(result) {
 		`Gates: ${gates.map((g) => `${g.id} ${g.verdict}`).join(", ") || "keine eingetragen"}`,
 		`Wirkung: ${result.outcome ? "eingetragen" : "offen"}`,
 		"",
-		gaps.length ? `## ${gaps.length} Lücken` : `Keine Lücke in der Struktur. ${open(coverage)}`,
+		gaps.length ? `## ${counted(gaps.length, "Lücke", "Lücken")}` : `Keine Lücke in der Struktur. ${open(coverage)}`,
 		...gaps.length ? ["", ...gaps.map((g) => `- ${g.where.startsWith(".scratch/") ? short(g.where) : g.where}: ${g.text}`)] : [],
 		""
 	].join("\n");

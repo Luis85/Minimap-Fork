@@ -184,4 +184,15 @@ describe('Spur eines Plans', () => {
     expect(text).toContain('Kriterien mit Beleg: 1 von 1')
     expect(text).toMatch(/## \d+ Lücken/u)
   })
+
+  it('zählt im Bericht eine Lücke und ein Kriterium in der Einzahl', () => {
+    const result = run()
+    const [gap] = result.gaps
+    expect(report({ ...result, gaps: gap ? [gap] : [] })).toContain('\n## 1 Lücke\n')
+    const coverage = { ...result.coverage, criteria: { total: 3, proven: 2 } }
+    expect(report({ ...result, gaps: [], coverage })).toContain('Noch ohne Beleg: 1 Kriterium.')
+    expect(report({ ...result, gaps: [], coverage: { ...coverage, criteria: { total: 3, proven: 1 } } })).toContain(
+      'Noch ohne Beleg: 2 Kriterien.'
+    )
+  })
 })

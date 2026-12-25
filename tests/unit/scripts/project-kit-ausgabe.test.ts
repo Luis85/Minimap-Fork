@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { projectFiles } from '../../../scripts/project-kit/files.ts'
 import { runKit } from '../../../scripts/project-kit/run.ts'
+import { blockerLine } from '../../../scripts/project-kit/pull-requests.ts'
 import { FIXTURE } from './project-kit.testutil.ts'
 
 const run = (...args: string[]) => runKit(args, projectFiles(FIXTURE), '')
@@ -141,4 +142,11 @@ describe('Filter des Projekt-Kits', () => {
     // Den Status gibt es, nur kein blockiertes Ticket damit.
     expect(run('tickets', '--status', 'claimed', '--blockiert').out).toBe('# Tickets (0)')
   })
+})
+
+it('ein Blocker nennt seinen Zeitpunkt wie der Abgleich; was keiner ist, bleibt, wie es dasteht', () => {
+  const line = (since: string) => blockerLine({ ref: '#7', kind: 'pr', reason: '', since })
+  expect(line('2026-12-21T09:00:00+01:00')).toBe('- #7 · Pull Request · seit 2026-12-21 08:00 UTC')
+  for (const since of ['2026-12-21', 'Woche 3', '2026-99-99T08:00:00Z'])
+    expect(line(since)).toBe(`- #7 · Pull Request · seit ${since}`)
 })

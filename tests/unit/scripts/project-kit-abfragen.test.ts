@@ -61,7 +61,7 @@ describe('Pull Requests im Projekt-Kit', () => {
     const { out } = text('pr', '#12')
     expect(out).toContain('- Stand: Abgleich 2026-12-22 09:30 UTC; der lebende Stand von GitHub fehlt\n')
     expect(out).toContain(
-      '- arbeit/lager/issues/01-bestand.md · Ticket · Bestand muss stimmen · seit 2026-12-21T08:00:00.000Z\n- #7 · Pull Request\n'
+      '- arbeit/lager/issues/01-bestand.md · Ticket · Bestand muss stimmen · seit 2026-12-21 08:00 UTC\n- #7 · Pull Request\n'
     )
     expect(out).toContain(
       '- arbeit/bestellung/issues/02-kasse.md · Kasse · claimed\n- arbeit/bestellung/issues/09-trinkgeld.md · nicht auf dem Board\n'

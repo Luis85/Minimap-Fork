@@ -28,9 +28,12 @@ export const withTexts = (result) => ({
   gaps: result.gaps.map((gap) => ({ kind: gap.kind, where: gap.where, text: words[gap.kind](gap) }))
 })
 
+/** Zahl und Wort, bei genau einem in der Einzahl. */
+const counted = (count, one, many) => `${count} ${count === 1 ? one : many}`
+
 const open = ({ criteria }) =>
   criteria.proven < criteria.total
-    ? `Noch ohne Beleg: ${criteria.total - criteria.proven} Kriterien.`
+    ? `Noch ohne Beleg: ${counted(criteria.total - criteria.proven, 'Kriterium', 'Kriterien')}.`
     : 'Alle Kriterien belegt.'
 
 /** Die Ausgabe für das Terminal, als Markdown lesbar. */
@@ -56,7 +59,7 @@ export function report(result) {
     `Gates: ${gates.map((g) => `${g.id} ${g.verdict}`).join(', ') || 'keine eingetragen'}`,
     `Wirkung: ${result.outcome ? 'eingetragen' : 'offen'}`,
     '',
-    gaps.length ? `## ${gaps.length} Lücken` : `Keine Lücke in der Struktur. ${open(coverage)}`,
+    gaps.length ? `## ${counted(gaps.length, 'Lücke', 'Lücken')}` : `Keine Lücke in der Struktur. ${open(coverage)}`,
     ...(gaps.length
       ? ['', ...gaps.map((g) => `- ${g.where.startsWith('.scratch/') ? short(g.where) : g.where}: ${g.text}`)]
       : []),
