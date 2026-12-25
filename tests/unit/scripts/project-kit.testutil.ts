@@ -6,6 +6,9 @@ import { join, resolve } from 'node:path'
 import { KIT_FILE } from '@src/shared/project-kit/head'
 import { KIT_TEMPLATE } from '../../../scripts/project-kit/bundle.mjs'
 
+/** Die Wörter des Kits für die Aktivierung; der Test der Inbox vergleicht sie über `@tests` mit seinem Katalog. */
+export { ACTIVATION_WORDS } from '../../../scripts/project-kit/commands/agents.ts'
+
 export const FIXTURE = resolve('fixtures/project-kit')
 
 /** Eine Kopie des Projekts mit dem Kit unter `folder`, in einem Ordner ohne `node_modules`. */
