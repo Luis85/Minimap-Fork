@@ -14,6 +14,7 @@ Je Rezept die Dateien in der Reihenfolge, in der man sie ändert, mit einem Beis
 | [Profilspeicher wechseln](profilspeicher.md) | Je nach bestehendem Port und Adapter |
 | [Port mit Adapter](port-mit-adapter.md) | 5 bis 8 |
 | [Agentenanbieter ergänzen](agent-provider.md) | Zielrezept nach ADR 0020, abhängig von den Fähigkeiten |
+| [Eingabe eines Anbieters im Terminal](eingabe-eines-anbieters.md) | 1 Eintrag, dazu drei Aufnahmen |
 | [Prompttext oder Weg zum Modell](prompttext.md) | Text 3 (Kennung, de, en), dazu wörtlicher Test; Weg mit Kodierer 1 bis 2 mehr |
 | [Vorlagenvariable](vorlagenvariable.md) | 3 (Eintrag, Text in de und en), dazu Beispielwert in `kontext.json` |
 | [Ansicht im Hauptbereich](ansicht-im-hauptbereich.md) | 3 bis 6, mit „Gehe zu“ 7 bis 8 |
