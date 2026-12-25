@@ -1,6 +1,7 @@
 /** „Neues Ticket …“ auf der Bahn eines Releases (releases/09): Dialog, Zug im Umfang und die Karte danach. */
 import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
+import { entryPath } from '@src/shared/brands'
 import type { Language } from '@src/shared/i18n'
 import type { ScopeEntry } from '@src/shared/releases/model'
 import type { CreateResult, Feature, Ticket } from '@src/shared/workflow/model'
@@ -65,7 +66,7 @@ async function openDialog({ scope = [], language = 'de', result, features = [] }
 const farmPath = '.scratch/farm/issues/04-zaun.md'
 const fence = (): Ticket => ({
   ...numbered('farm/04', { title: 'Zaun', status: 'needs-triage' }),
-  path: farmPath as never
+  path: entryPath(farmPath)
 })
 const loosePath = '.scratch/ohne-feature/issues/01-x.md'
 const looseTicket = (): Ticket => numbered('ohne-feature/01', { title: 'Lose Schraube', status: 'needs-triage' })
@@ -96,7 +97,7 @@ describe('Dialog', () => {
   })
 
   it('zeigt den Ordner „Ohne Feature“, den es schon gibt, und bietet ihn nicht als Feature an', async () => {
-    const english = { ...bucket, id: 'without-feature', path: '.scratch/without-feature' as never }
+    const english = { ...bucket, id: 'without-feature', path: entryPath('.scratch/without-feature') }
     const { path, featureField } = await openDialog({ features: [english, feature({ id: 'alt', sunset: true })] })
     expect(path()).toBe('.scratch/without-feature/issues/01-ticket.md')
     expect(featureField().findAll('option')).toHaveLength(3)

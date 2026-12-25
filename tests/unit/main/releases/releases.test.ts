@@ -113,6 +113,17 @@ describe('Release-Dateien lesen', () => {
     expect(problem).toBe('truncated')
   })
 
+  it('über 500 Dateien: fehlt nur eine ohne Version im Namen, ist es dasselbe Problem', async () => {
+    const versions = Array.from({ length: 500 }, (_, at) => `0.${at + 1}.0`)
+    const parts = setUp({
+      ...Object.fromEntries(versions.map((version) => [`${PLAN}/${version}.md`, file(version)])),
+      [`${PLAN}/notizen.md`]: '# Notizen\n'
+    })
+    const { files, problem } = await parts.watched()
+    expect(files.map(({ fileName }) => fileName)).toEqual(versions.map((version) => `${version}.md`))
+    expect(problem).toBe('truncated')
+  })
+
   it('ein Basisordner außerhalb der Umgebung und eine Datei an der Stelle des Ordners sind ein Problem', async () => {
     const outside = setUp({})
     outside.board.root = '../fremd'

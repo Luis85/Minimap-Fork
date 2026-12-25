@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { contract } from '@src/shared/contract'
 import type { ReleaseChange, ReleaseFile } from '@src/shared/releases/change'
 import type { Release } from '@src/shared/releases/model'
-import { releaseFile } from '@tests/unit/release-builders'
+import { newer, releaseFile } from '@tests/unit/release-builders'
 import { useReleasePlanningStore } from '@src/renderer/src/stores/release-planning'
 import { useWorkflowDialogsStore } from '@src/renderer/src/stores/workflow-dialogs'
 import { useWorkflowNavigationStore } from '@src/renderer/src/stores/workflow-navigation'
@@ -13,7 +13,6 @@ import { answerSaves } from './releases.testutil'
 
 const fileOf = (fields: Partial<Release> = {}): ReleaseFile =>
   releaseFile({ version: '0.2.0', name: 'Bauernhof', plannedReleaseDate: '2027-01-15', ...fields })
-const newer = (file: ReleaseFile): ReleaseFile => ({ ...file, hash: `neu-${file.fileName}` })
 
 /** Die Seite von 0.2.0; die Vorschau zeigt die geänderten Felder als neue Zeilen. */
 async function openEdit(fields: Partial<Release> = {}) {

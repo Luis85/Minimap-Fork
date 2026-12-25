@@ -84,9 +84,9 @@ describe('Offen und Abgeschlossen', () => {
     expect(button('Neues Release')).toBeUndefined()
   })
 
-  it('zeigt die gelesenen Releases, wenn die ältesten fehlen, und nennt das', async () => {
+  it('zeigt die gelesenen Releases, wenn es zu viele Dateien sind, und nennt das', async () => {
     const { textOf, button, wrapper, openPage } = await openReleases([planned], { problem: 'truncated' })
-    expect(textOf('.body')).toContain('Zu viele Dateien: älteste Versionen fehlen')
+    expect(textOf('.body')).toContain('Zu viele Dateien: nur 500 gelesen')
     expect(button('Neues Release …')).toBeDefined()
     expect(wrapper.findAll('.release-lane')).toHaveLength(1)
     await openPage()

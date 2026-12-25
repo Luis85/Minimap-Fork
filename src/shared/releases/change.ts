@@ -19,8 +19,8 @@ export interface ReleaseFile {
 }
 
 /**
- * Was am Ordner nicht stimmt. `outside`: Er führt aus der Umgebung hinaus. `truncated`: Es sind zu viele Dateien, die
- * ältesten Versionen fehlen; die übrigen sind gelesen. Fehlt der Ordner, ist das kein Problem.
+ * Was am Ordner nicht stimmt. `outside`: Er führt aus der Umgebung hinaus. `truncated`: Es sind zu viele Dateien;
+ * gelesen sind die größten Versionen, es fehlen ältere oder Dateien ohne Version im Namen. Fehlt der Ordner, ist das kein Problem.
  */
 export const RELEASE_FOLDER_PROBLEMS = ['outside', 'unreadable', 'truncated'] as const
 export type ReleaseFolderProblem = (typeof RELEASE_FOLDER_PROBLEMS)[number]

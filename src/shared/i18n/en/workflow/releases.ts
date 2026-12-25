@@ -65,7 +65,7 @@ export const releases: Messages['workflow']['releases'] = {
     folder: {
       outside: 'Release folder is outside the environment',
       unreadable: 'Release folder not readable',
-      truncated: 'Too many files: oldest versions missing'
+      truncated: 'Too many files: only 500 read'
     },
     invalidFields: (fields) => `Invalid: ${fields}`,
     entry: (field, entry) => `${field} (entry ${entry})`,

@@ -35,6 +35,9 @@ export function releaseFile(fields: Partial<Release> = {}): ReleaseFile {
   return fileOf(`${one.version}.md`, { state: 'valid', release: one })
 }
 
+/** Dieselbe Datei mit neuem Stand auf der Platte. */
+export const newer = (file: ReleaseFile): ReleaseFile => ({ ...file, hash: `neu-${file.fileName}` })
+
 /** Eine Datei, gelesen wie in der App aus ihrer Frontmatter. */
 export const readFile = (fileName: string, head: string): ReleaseFile =>
   fileOf(fileName, readRelease(fileName, `---\n${head}\n---\n`))

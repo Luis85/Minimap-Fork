@@ -5,7 +5,7 @@ import { contract } from '@src/shared/contract'
 import type { ReleaseChange, ReleaseFile } from '@src/shared/releases/change'
 import type { ScopeEntry } from '@src/shared/releases/model'
 import { lineDiff } from '@src/shared/util/line-diff'
-import { readFile, releaseFile } from '@tests/unit/release-builders'
+import { newer, readFile, releaseFile } from '@tests/unit/release-builders'
 import { useReleasePlanningStore } from '@src/renderer/src/stores/release-planning'
 import { useWorkflowDialogsStore } from '@src/renderer/src/stores/workflow-dialogs'
 import { boardTickets } from './releases.testutil'
@@ -16,7 +16,6 @@ const updates: ScopeEntry = { kind: 'feature', id: 'updates' }
 const ticket: ScopeEntry = { kind: 'ticket', id: 'farm/02' }
 
 /** Eine Datei auf einem neueren Stand. */
-const newer = (file: ReleaseFile): ReleaseFile => ({ ...file, hash: `neu-${file.fileName}` })
 const first = (...scope: ScopeEntry[]) => releaseFile({ version: '0.1.0', scope })
 const second = (...scope: ScopeEntry[]) => releaseFile({ version: '0.2.0', scope })
 

@@ -78,7 +78,7 @@ export const releases = {
     folder: {
       outside: 'Ordner der Releases liegt außerhalb der Umgebung',
       unreadable: 'Ordner der Releases nicht lesbar',
-      truncated: 'Zu viele Dateien: älteste Versionen fehlen'
+      truncated: 'Zu viele Dateien: nur 500 gelesen'
     } satisfies Record<ReleaseFolderProblem, string>,
     invalidFields: (fields: string) => `Ungültig: ${fields}`,
     entry: (field: string, entry: number) => `${field} (Eintrag ${entry})`,

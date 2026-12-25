@@ -202,6 +202,15 @@ describe('Gesammelte Züge', () => {
     expect(wrapper.find('.pending-changes button').exists()).toBe(false)
   })
 
+  it('hat die Statuszeile schon vor dem ersten Zug, damit ihn ein Screenreader ansagt', async () => {
+    const { wrapper, lane } = await openPlanning([first(farm), second()])
+    const status = wrapper.get('.pending-changes [role="status"]')
+    expect(status.text()).toBe('')
+    await dragTo(lane(0).get('.scope-card'), lane(1))
+    expect(wrapper.get('.pending-changes [role="status"]').element).toBe(status.element)
+    expect(status.text()).toContain('2 Dateien')
+  })
+
   it('sperrt „Speichern …“ und nennt die Datei, solange ein Zug an einer ungültigen hängt', async () => {
     const { send, lane, textOf, button } = await openPlanning([first(farm), second()])
     await dragTo(lane(0).get('.scope-card'), lane(1))

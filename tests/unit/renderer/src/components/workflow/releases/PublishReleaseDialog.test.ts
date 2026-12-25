@@ -5,7 +5,7 @@ import { contract } from '@src/shared/contract'
 import type { ReleaseChange, ReleaseFile } from '@src/shared/releases/change'
 import type { Release, ScopeEntry } from '@src/shared/releases/model'
 import { lineDiff } from '@src/shared/util/line-diff'
-import { numbered, releaseFile } from '@tests/unit/release-builders'
+import { newer, numbered, releaseFile } from '@tests/unit/release-builders'
 import { useReleasePlanningStore } from '@src/renderer/src/stores/release-planning'
 import { useWorkflowDialogsStore } from '@src/renderer/src/stores/workflow-dialogs'
 import { useWorkflowNavigationStore } from '@src/renderer/src/stores/workflow-navigation'
@@ -16,7 +16,6 @@ const ticket = (id: string): ScopeEntry => ({ kind: 'ticket', id })
 const first = (fields: Partial<Release> = {}): ReleaseFile =>
   releaseFile({ version: '0.1.0', name: 'Anfang', scope: [launch], ...fields })
 const second = (...scope: ScopeEntry[]): ReleaseFile => releaseFile({ version: '0.2.0', scope })
-const newer = (file: ReleaseFile): ReleaseFile => ({ ...file, hash: `neu-${file.fileName}` })
 const released = { status: 'released', releaseDate: '2026-12-24', shipped: ['updates/01', 'farm/01'] } as const
 
 /** Alle Funktionen der API, die seit `vi.clearAllMocks` gerufen wurden: „releases.save“. */
