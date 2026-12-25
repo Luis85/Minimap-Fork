@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-25T21:39:50Z",
+  "updated": "2026-12-25T22:04:06Z",
   "state": "arbeitet",
-  "doing": "Der Kern ohne Claude, Minimaps Datenordner für Agenten zu, entzogenes Vertrauen wirkt sofort",
+  "doing": "Der Kern ohne Claude, Ordner ohne Fenster, Minimaps Datenordner für Agenten zu, entzogenes Vertrauen wirkt sofort",
   "session": "https://claude.ai/code/session_012v81oXW2WqCSNvmYufhLda",
   "progress": {
     "M1": {
@@ -107,16 +107,25 @@
         {
           "id": "agenten-zugriff/35",
           "file": ".scratch/agenten-zugriff/issues/35-client-tokens-an-der-cli.md",
-          "merges": []
+          "merges": [
+            "65fbe6e6ac"
+          ]
         },
         {
           "id": "agenten-zugriff/36",
           "file": ".scratch/agenten-zugriff/issues/36-linux-ohne-anzeige.md",
-          "merges": []
+          "merges": [
+            "baaf3a9a1f"
+          ]
         },
         {
           "id": "agenten-zugriff/68",
           "file": ".scratch/agenten-zugriff/issues/68-fehlt-claude-auf-dem-rechner-haelt-das-den-kern-nicht.md",
+          "merges": []
+        },
+        {
+          "id": "agenten-zugriff/47",
+          "file": ".scratch/agenten-zugriff/issues/47-umgebungen-ohne-fenster-serve-folder-und-ordner-aus-tokens.md",
           "merges": []
         }
       ]
@@ -129,7 +138,9 @@
         {
           "id": "workflow-board/67",
           "file": ".scratch/workflow-board/issues/67-drei-operationen-im-katalog-ticket-anlegen-ticket-verschiebe.md",
-          "merges": []
+          "merges": [
+            "a0a561d510"
+          ]
         }
       ]
     },
@@ -666,12 +677,12 @@
     }
   ],
   "handover": [
-    "33 ist in stand-m2 (e8b05e8e5). Neue Schreiber zweigen dort ab.",
+    "33, 35, 36 und 67 sind in stand-m2 (44192f946). Neue Schreiber zweigen dort ab.",
     "Grund für startTurn in 33: Electrons Einzelinstanz bekamen unter Linux 35 von 1057 Paaren doppelt. Mit startTurn 250 echte Doppelstarts ohne Fehler.",
-    "67 geliefert (4cecbb942), liegt beim zweiten Review.",
+    "agenten-zugriff/43 hält beim zweiten Review nur wegen M2-50 (fehlender Test, Bau App-Rahmen). 47 fasst gate.ts und phases/windows.ts erst danach an.",
     "AGENT_API_VERSION steht auf stand-m2 auf 1.8 und wird je Welle vom Merge-Koordinator gehoben, nicht mehr von mir.",
-    "35 ist frei (d0e40f1eb). 36 (7e6713a3f, M2-45 behoben) und 67 liegen beim zweiten Review; an 67 nur auf pr-369/befunde-board67-4 weiterbauen. 68 ist gebaut und wird geprüft, enthält 35. 45 wartet auf 43, 47 und 67.",
-    "Laufende Workflows: agenten-zugriff/65, erweiterungen/96; Aufträge auftrag-65.md, auftrag-e96.md im Scratchpad. Review für M2 ist Sitzung 8 (session_012v81oZgi1TnNqAFCp8jAYm). Vor jeder Lieferung die ganze Suite --project lint. Ungepusht: 68 bis zum Ende seiner Prüfung.",
+    "68 ist gebaut, enthält stand-m2 44192f946, wird geprüft (pruef68b.sh). 45 wartet auf 43 und 47. Grenze: vier begonnene Pakete, erreicht mit 65, 96, 68, 47.",
+    "Laufende Workflows: agenten-zugriff/65 (wf_71fe3dee-263), erweiterungen/96 (wf_43eb8bb6-d18), agenten-zugriff/47 (wf_341d517f-06a); Aufträge im Scratchpad. Review für M2 ist Sitzung 8 (session_012v81oZgi1TnNqAFCp8jAYm). Ungepusht: 68 bis zum Ende seiner Prüfung.",
     "whiteboards/12, 13, app-whiteboards/08, 09, erweiterungen/57, dateien/93, 94, 96, 97 sind ergänzt und warten auf agenten-zugriff/54 und workflow-board/68 (M3). 65 braucht nach dem Merge von 67 Zeilen für dessen drei Operationen, nach 43 den Durchlass für owner.",
     "Nach workflow-board/68 das Ergebnis melden, bevor M3 beginnt."
   ]
