@@ -60,18 +60,6 @@ const sourceBoard: Doc = {
   edges: [{ id: 'e1', fromNode: 'n1', toNode: 'n3' }] as Doc['edges']
 }
 
-async function canvasFiles(root: string): Promise<string[]> {
-  const entries = await readdir(root, { recursive: true, withFileTypes: true })
-  return entries
-    .filter((item) => item.isFile() && item.name.endsWith('.canvas'))
-    .map((item) =>
-      join(item.parentPath, item.name)
-        .slice(root.length + 1)
-        .replaceAll('\\', '/')
-    )
-    .sort()
-}
-
 /** Jede Datei unter `root`, relativ, sortiert. */
 async function allFiles(root: string): Promise<string[]> {
   const entries = await readdir(root, { recursive: true, withFileTypes: true })
@@ -84,6 +72,9 @@ async function allFiles(root: string): Promise<string[]> {
     )
     .sort()
 }
+
+const canvasFiles = async (root: string): Promise<string[]> =>
+  (await allFiles(root)).filter((path) => path.endsWith('.canvas'))
 
 /** Sichert das Board als Projektvorlage „Retro“ (ID `t1`). */
 async function retro(lib = library()) {
