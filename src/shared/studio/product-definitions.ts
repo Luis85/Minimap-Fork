@@ -93,30 +93,41 @@ function conflictingOwners(types: ObjectType[], entries: ObjectEntry[]) {
   return blocked
 }
 
-// Nur transitiv abhängige Zeilen ausblenden. Die Rückkanten werden einmal
-// verfolgt, auch bei zyklischen Verweisen und langen Ketten.
-function blockedIds(types: ObjectType[], entries: ObjectEntry[]) {
-  const waiting = new Map<string, string[]>()
-  const blocked = conflictingOwners(types, entries)
-  function depends(id: string, on: string) {
-    const list = waiting.get(on) ?? []
-    list.push(id)
-    waiting.set(on, list)
+// Sammelt je Kennung die Zeilen, die auf sie verweisen: Typen über die Ziele
+// ihrer Felder, Einträge über ihren Typ und ihre Werte. Dazu die ungültigen Zeilen.
+function readLinks(types: ObjectType[], entries: ObjectEntry[]) {
+  const followers = new Map<string, string[]>()
+  const invalid: string[] = []
+  function link(id: string, targets: string[]) {
+    for (const on of targets) {
+      const list = followers.get(on) ?? []
+      list.push(id)
+      followers.set(on, list)
+    }
   }
   const check = objectCheck(types, entries)
   for (const row of types) {
-    if (!check.type(row)) blocked.add(row.id)
-    for (const field of row.fields) if (field.target) depends(row.id, field.target)
+    if (!check.type(row)) invalid.push(row.id)
+    link(
+      row.id,
+      row.fields.map((field) => field.target).filter((target) => target !== '')
+    )
   }
   for (const row of entries) {
     const links = check.links(row)
-    if (!links) {
-      blocked.add(row.id)
-      continue
-    }
-    for (const on of [row.type, ...links]) depends(row.id, on)
+    if (links) link(row.id, [row.type, ...links])
+    else invalid.push(row.id)
   }
-  for (const id of blocked) for (const follower of waiting.get(id) ?? []) blocked.add(follower)
+  return { followers, invalid }
+}
+
+// Nur transitiv abhängige Zeilen ausblenden. Die Rückkanten werden einmal
+// verfolgt, auch bei zyklischen Verweisen und langen Ketten.
+function blockedIds(types: ObjectType[], entries: ObjectEntry[]) {
+  const { followers, invalid } = readLinks(types, entries)
+  const blocked = conflictingOwners(types, entries)
+  for (const id of invalid) blocked.add(id)
+  for (const id of blocked) for (const follower of followers.get(id) ?? []) blocked.add(follower)
   return blocked
 }
 

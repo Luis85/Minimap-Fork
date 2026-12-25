@@ -34,6 +34,7 @@ export const blockersCommand: Command = {
         text: [
           `# Blockierte Tickets (${blocked.length})`,
           '',
+          ...board.emptyNote,
           ...blocked.map((card) => cardLine(card, statusWord(card.status))),
           ...(waiting ? ['', `# Blockierte Pull Requests (${waiting.length})`, ...waiting.map(pullRequestText)] : [])
         ].join('\n'),

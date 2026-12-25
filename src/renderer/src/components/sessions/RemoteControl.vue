@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RemoteChoices from './RemoteChoices.vue'
 import RemotePanel from './RemotePanel.vue'
 import { computed, nextTick, onMounted, ref, useTemplateRef } from 'vue'
 import { useInterval } from '../../composables/use-dom-event'
@@ -107,21 +108,7 @@ async function keepFocus() {
     <p v-if="pending && !share" role="status">{{ t.pairing }}</p>
     <p v-if="error" role="alert">{{ error }}</p>
     <p v-if="unsaved" role="alert">{{ t[unsaved] }}</p>
-    <div class="choices">
-      <button
-        v-if="unsaved"
-        class="button"
-        type="button"
-        :aria-disabled="pending || undefined"
-        @click="change(!!share, { save: true })"
-      >
-        {{ t.retry }}
-      </button>
-      <button class="button" type="button" :aria-disabled="pending || undefined" @click="change(!share)">
-        {{ share ? t.stop : t.start }}
-      </button>
-      <button class="button quiet" type="button" @click="close">{{ t.close }}</button>
-    </div>
+    <RemoteChoices :shared="!!share" :pending="pending" :unsaved="!!unsaved" @change="change" @close="close" />
   </NativePopover>
 </template>
 <style scoped>
@@ -149,11 +136,6 @@ async function keepFocus() {
 }
 .remote [role='alert'] {
   font-weight: 600;
-}
-.choices {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
 }
 span {
   color: var(--accent);

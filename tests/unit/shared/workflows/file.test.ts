@@ -25,7 +25,7 @@ function xmlOf(definition: WorkflowDefinition): string {
   if ('reason' in xml) throw new Error(xml.reason)
   return xml.text
 }
-const read = (file: string, text: string) => readWorkflowFile(file, text, digestOf(text))
+const read = (file: string, text: string) => readWorkflowFile(file, text, digestOf)
 
 describe('Eine Workflow-Datei lesen', () => {
   it('liest einen Entwurf unter jedem Namen', () => {
@@ -34,6 +34,22 @@ describe('Eine Workflow-Datei lesen', () => {
 
   it('liest eine veröffentlichte Fassung unter ihrer Prüfsumme', () => {
     const text = xmlOf(published)
+    const file = publicationFile(digestOf(text))
+    expect(read(file, text)).toMatchObject({ file, definition: published })
+  })
+
+  // Git für Windows schreibt mit `core.autocrlf` jede Zeile mit CRLF.
+  it('liest eine veröffentlichte Fassung mit CRLF genau wie die mit LF', () => {
+    const prompt = 'Lies genau.\nDann antworte.'
+    const nodes = published.nodes.map((node) => (node.id === 's' ? { ...node, settings: { prompt } } : node))
+    const text = xmlOf({ ...published, nodes })
+    const file = publicationFile(digestOf(text))
+    expect(read(file, text.replaceAll('\n', '\r\n'))).toEqual(read(file, text))
+    expect(read(file, text.replaceAll('\n', '\r\n').replace('Lies', 'Schreib'))).toEqual({ reason: 'integrity' })
+  })
+
+  it('liest eine Fassung, die selbst mit CRLF veröffentlicht ist', () => {
+    const text = xmlOf(published).replaceAll('\n', '\r\n')
     const file = publicationFile(digestOf(text))
     expect(read(file, text)).toMatchObject({ file, definition: published })
   })
