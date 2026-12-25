@@ -34,3 +34,5 @@ Einträge (3): `pullRequests.create`, `pullRequests.personal`, `pullRequests.cha
   - Prüfung: standard · Test: zweiter Aufruf legt nichts an; Test in einer Sandbox · manual
 
 ## Comments
+
+- 2026-12-25 (ABGLEICH-4): Nach E264 setzt und entfernt das Label `fastlane` an einem Pull Request nur der Mensch; keine Operation für Agenten ändert es. „Die übrigen Arten gehen mit `control`“ (E124) gilt dafür nicht. Für dieses Ticket heißt das: Die Art `fastlane` von `pullRequests.change` (`src/shared/pull-requests.ts`) wird hier keine Operation mit `control`, und weder `edit` noch eine andere Art hier nimmt das Label als Feld. Dasselbe gilt für den zweiten Weg des Fensters, `pull-requests.set-fastlane` (workflows/90, mit #333 dazugekommen). Als Operation tragen beide das Merkmal „nur der Mensch“; welches Ticket sie baut, ist offen, am nächsten liegt 21.
