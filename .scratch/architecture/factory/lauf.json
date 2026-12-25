@@ -491,6 +491,20 @@
       "text": "Ein Agent kann einen Autopiloten vorschlagen und den eigenen Vorschlag wieder zurücknehmen, solange du ihn nicht eingeschaltet hast. Soll das als „löscht Daten endgültig“ gekennzeichnet sein?",
       "recommendation": "Nein. Es ist nur der eigene Entwurf des Agenten, deine Daten sind nicht betroffen.",
       "why": "Die Kennzeichnung sagt fremden Agentenprogrammen, wann sie dich selbst noch einmal fragen sollen. Ohne sie fragen manche hier wohl nicht nach; deine Freigabe „Steuern“ in Minimap brauchen sie weiterhin."
+    },
+    {
+      "id": "vertrauen-entzogen-neu-laden",
+      "short": "Vertrauen entzogen: Fenster neu laden",
+      "text": "Entziehst du einer selbst installierten Erweiterung das Vertrauen, läuft ihr Code im offenen Fenster heute weiter und kann lesen, bis du neu lädst. Soll Minimap das Fenster dann selbst neu laden?",
+      "recommendation": "Ja, und vorher fragen, wenn etwas ungespeichert ist. Anders lässt sich geladener Code nicht sicher beenden.",
+      "why": "Die Lücke besteht auch im Hauptprojekt. Wir haben sie in der App nachgestellt.",
+      "blocks": "die Behebung dieser Sicherheitslücke, nicht den ersten Meilenstein"
+    },
+    {
+      "id": "erweiterung-aus-neu-laden",
+      "short": "Erweiterung ausgeschaltet: Fenster neu laden",
+      "text": "Soll Minimap das Fenster auch neu laden, wenn du eine Erweiterung nur ausschaltest?",
+      "recommendation": "Nein. Ein Hinweis mit einem Knopf zum Neuladen genügt, denn du vertraust ihr ja weiter."
     }
   ],
   "summary": {
@@ -1070,11 +1084,11 @@
     "note": "Verbrauch bisher, sieben Sitzungen, zu Listenpreisen"
   },
   "recent": [
+    "Die neue Whiteboard-Bibliothek aus dem Hauptprojekt ist in den Umbauplan eingeordnet und gegengeprüft.",
     "App-Rahmen: Der erste Meilenstein ist ganz freigegeben, vom Review und von Produkt, UX und Architektur.",
     "App-Rahmen: Dein Entwurf zu den Tickets 12 bis 14 liegt im Fork.",
     "Neue Idee aufgenommen: Page Widgets, für die Zeit nach dem Umbau.",
     "App-Rahmen: der Abgleich mit #351 ist geprüft, nichts ging verloren.",
-    "App-Rahmen: erster Meilenstein von Produkt, UX und Architektur freigegeben.",
-    "Der Leitstand ist jetzt ein eigenes Werkzeug: Er zählt selbst aus den Tickets und lädt sich als PDF."
+    "App-Rahmen: erster Meilenstein von Produkt, UX und Architektur freigegeben."
   ]
 }
