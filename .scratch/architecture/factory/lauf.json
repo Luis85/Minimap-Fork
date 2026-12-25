@@ -54,10 +54,10 @@
     {
       "id": "review-m2",
       "title": "Review: zweiter Meilenstein des Umbaus",
-      "state": "arbeitet",
-      "doing": "richtet sich ein und übernimmt danach die Pakete des zweiten Meilensteins",
       "session": "https://claude.ai/code/session_012v81oZgi1TnNqAFCp8jAYm",
-      "updated": "2026-12-25T18:13:45Z"
+      "updated": "2026-12-25T18:13:45Z",
+      "branch": "fork/pr-369/reviews-m2",
+      "file": ".scratch/architecture/factory/review-m2.json"
     },
     {
       "id": "release",
