@@ -117,10 +117,7 @@ describe('Ereignisse der Pull Requests (workflows/71)', () => {
     activate()
     await settled()
     world.reply = pullsRead([pull(1, { draft: false })])
-    const listed = await route.call(pullRequests.list, undefined, fakePage(1))
-    if ('reason' in listed) throw new Error(listed.reason)
-    const { revision } = listed.value
-    const synced = await route.call(pullRequests.change, { revision, action: { kind: 'sync' } }, fakePage(1))
+    const synced = await route.call(pullRequests.sync, undefined, fakePage(1))
     expect(synced).toHaveProperty('value')
     await settled()
     expect(watched).toHaveBeenCalledTimes(2)

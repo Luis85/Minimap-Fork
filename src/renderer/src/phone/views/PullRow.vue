@@ -5,7 +5,7 @@ import type { RemotePull } from '../../../../shared/remote/pulls'
 import { usePrMessages } from '../../composables/use-pr-messages'
 import { useRemoteText } from '../composables/use-remote-text'
 import { useRowFocus } from '../composables/use-view-focus'
-import { stateWords } from '../pull-words'
+import { pullNumber, stateWords } from '../pull-words'
 import AgeWord from './AgeWord.vue'
 
 const props = defineProps<{ pull: RemotePull }>()
@@ -18,7 +18,7 @@ useRowFocus(useTemplateRef('button'), () => props.pull.id)
   <button ref="button" type="button" class="row-button">
     <span class="row-title">{{ pull.title }}</span>
     <span class="row-meta">
-      <span>{{ pull.number === undefined ? pull.project : `#${pull.number} ${pull.project}` }}</span>
+      <span>{{ [pullNumber(pull), pull.project].filter(Boolean).join(' ') }}</span>
       <span
         v-for="word in stateWords(pull, messages.pullRequests, t.pulls)"
         :key="word.text"

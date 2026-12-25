@@ -1,7 +1,8 @@
 /** Fastlane an einem Pull Request (workflows/87): erst GitHub, dann derselbe Stand in den Daten der App. */
 import { describe, expect, it, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
-import type { PrGithub, PullRequest } from '@src/shared/pull-requests'
+import type { PrPlatform } from '@src/shared/pr-platform'
+import type { PullRequest } from '@src/shared/pull-requests'
 import type { PullRequestGit } from '@src/main/ports/pull-request-git'
 import { setFastlane } from '@src/main/pull-requests/fastlane'
 import { newRecord } from '@src/main/pull-requests/records'
@@ -9,7 +10,8 @@ import { combine, type ProjectState } from '@src/main/pull-requests/state'
 import { memoryFiles } from '@tests/fakes/memory-files'
 
 const root = absolutePath('/test')
-const github: PrGithub = {
+const github: PrPlatform = {
+  kind: 'github',
   repository: 'org/demo',
   number: 12,
   url: 'https://github.com/org/demo/pull/12',
@@ -21,7 +23,7 @@ const github: PrGithub = {
 const draft = { contextId: 'work', title: 'CSV', description: '', branch: 'csv', base: 'main', tickets: [] }
 const record = (fields: Partial<PullRequest> = {}): PullRequest => ({
   ...newRecord('pr-csv', draft),
-  github,
+  platform: github,
   ...fields
 })
 
@@ -41,7 +43,7 @@ function setup(remote: PullRequest[] = [], definitions?: string) {
   }
   const fastlane = vi.fn<PullRequestGit['fastlane']>(async () => ({ value: true }))
   const set = (pr: PullRequest, on: boolean) => setFastlane({ files, remote: { fastlane } }, root, state, pr, on)
-  const labels = (pr: PullRequest) => combine(state, [pr])[0]?.github?.labels
+  const labels = (pr: PullRequest) => combine(state, [pr])[0]?.platform?.labels
   return { state, fastlane, set, labels }
 }
 
@@ -51,7 +53,7 @@ describe('Fastlane an einem Pull Request', () => {
     const { set, labels } = setup([record({ id: 'gh-12', local: false })])
     expect(await set(pr, true)).toBeUndefined()
     expect(labels(pr)).toEqual(['ui', 'fastlane'])
-    expect(pr.github?.labels).toEqual(['ui'])
+    expect(pr.platform?.labels).toEqual(['ui'])
     expect(await set(pr, false)).toBeUndefined()
     expect(labels(pr)).toEqual(['ui'])
   })
@@ -90,7 +92,7 @@ describe('Fastlane an einem Pull Request', () => {
   )
 
   it.each([
-    ['ohne GitHub', { github: null }, 'unsupported'],
+    ['ohne GitHub', { platform: null }, 'unsupported'],
     ['geschlossen', { closed: true }, 'blocked'],
     ['gemergt', { merged: true }, 'blocked']
   ])('fragt GitHub nicht: %s', async (_name, fields, reason) => {
