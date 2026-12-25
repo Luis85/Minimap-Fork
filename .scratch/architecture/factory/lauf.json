@@ -637,6 +637,14 @@
       "recommendation": "Ja. Sonst muss für jeden neuen Bereich mit eigenem Platz weiter der Rahmen geändert werden.",
       "why": "Dafür braucht es einen allgemeinen Weg, deine gemerkte Reihenfolge zu übernehmen.",
       "blocks": "ein Kriterium in Ticket 28"
+    },
+    {
+      "id": "release-veroeffentlichen",
+      "short": "Release veröffentlichen",
+      "text": "Darf ein Agent ein Release selbst als veröffentlicht festschreiben, oder nur du?",
+      "recommendation": "Nur du, im Fenster. Ein Agent darf das Release vorbereiten und die Vorschau lesen.",
+      "why": "Beim Veröffentlichen hält Minimap fest, welche Tickets im Release waren; zurücknehmen kannst du es in der App nicht. Die Sperre schützt vor Versehen: Wer Dateien im Projekt schreiben darf, könnte die Release-Datei trotzdem direkt ändern.",
+      "blocks": "nichts; bis zu deiner Antwort gilt „nur du“"
     }
   ],
   "summary": {
@@ -1210,12 +1218,12 @@
     }
   ],
   "recent": [
+    "Die neuen Releases aus dem Hauptprojekt sind in den Umbauplan eingeordnet.",
     "Du hast den App-Rahmen freigegeben, der Bau der ersten Stufe beginnt.",
     "Der Leitstand zeigt jetzt, wie viel von deinem Kontingent verbraucht ist und wie weit es reicht.",
     "Minimaps Datenordner ist im Plan an einer Stelle für Agenten gesperrt, statt in vielen einzelnen Tickets.",
     "Fünf Lieferungen für den ersten Meilenstein passen im Probelauf zusammen.",
-    "Alle sechs Sitzungen arbeiten nach den verbesserten Regeln aus der Recherche.",
-    "Fünf weitere Antworten von dir sind eingetragen."
+    "Alle sechs Sitzungen arbeiten nach den verbesserten Regeln aus der Recherche."
   ],
   "builtAt": {
     "agenten-zugriff/22": "2026-12-25T11:05:38Z",
