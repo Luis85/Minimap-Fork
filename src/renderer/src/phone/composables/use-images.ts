@@ -52,7 +52,7 @@ const without = <T>(list: readonly T[], index: number): T[] => list.filter((_, a
 /** `allowed`: ob das gewählte Modell Bilder liest; ohne Antwort ist es noch offen, und nur das Senden wartet. */
 export function useImages(place: () => string, allowed: () => boolean | undefined) {
   const store = inject(imagesKey)
-  if (!store) throw new Error('Keine Anhänge: PhoneApp.vue stellt sie bereit.')
+  if (!store) throw new Error('Keine Dateien: PhoneApp.vue stellt sie bereit.')
   const { images, files: texts, forget, era } = store
   const list = computed(() => images.get(place()) ?? [])
   const files = computed(() => texts.get(place()) ?? [])

@@ -116,13 +116,10 @@ function settle(from?: string): void {
 }
 /** Breit steht das Backlog daneben und zeigt den neuen Stand. */
 const handed = (): void => void (wide.value && pulls.refresh())
-function leave(): void {
-  go(origin())
-  news.value = t.value.gone
-}
-function leavePull(): void {
-  go({ tab: 'pulls' })
-  news.value = t.value.pulls.gone
+/** Das Geöffnete gibt es nicht mehr. */
+function lost(to: Route, text: string): void {
+  go(to)
+  news.value = text
 }
 usePageTitle(() => (locked.value ? undefined : t.value.tabs[route.value.tab]))
 // Die Erweiterung ging am Rechner aus: Den Bereich gibt es nicht mehr.
@@ -223,7 +220,7 @@ watch(paired, (now) => {
           @back="go(origin(), session.id)"
           @device="go({ tab: 'device' })"
           @continue="go({ ...origin(), session, form: true, from: $event })"
-          @gone="leave"
+          @gone="lost(origin(), t.gone)"
           @pull="(number, known) => openPull(session!.project, number, known)"
         />
         <PullView
@@ -245,7 +242,7 @@ watch(paired, (now) => {
           @ci="pulls.noteCi(pull.id, $event)"
           @handed="handed"
           @back="closePull(pull.id)"
-          @gone="leavePull"
+          @gone="lost({ tab: 'pulls' }, t.pulls.gone)"
         />
         <article v-else-if="route.tab === 'chat'" class="view">
           <ViewHeader :title="t.tabs.chat" root />

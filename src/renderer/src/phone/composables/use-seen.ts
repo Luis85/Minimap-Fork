@@ -26,7 +26,7 @@ export function provideSeen(): { forget(): void } {
 
 export function useSeen(id: string): { last: Seen | undefined; keep(seen: Seen): void } {
   const store = inject(seenKey)
-  if (!store) throw new Error('Kein Gedächtnis: PhoneApp.vue stellt es bereit.')
+  if (!store) throw new Error('Kein letzter Stand: PhoneApp.vue stellt ihn bereit.')
   // Nach dem Entzug des Zugangs gilt ein neuer Speicher; eine späte Antwort landet im alten.
   const own = store.current
   return { last: own.get(id), keep: (seen) => own.set(id, seen) }
