@@ -7,14 +7,13 @@ import { join } from 'node:path'
 import { expect, vi } from 'vitest'
 import { createAppData } from '@src/main/adapters/app-data'
 import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
+import type { HaltSessions, SessionStanding } from '@src/main/ports/halt-sessions'
 import type { FactsReading } from '@src/main/ports/pull-request-facts'
 import {
   createInteractiveExecutor,
   createRunMonitor,
   createServiceExecutor,
-  type HaltSessions,
-  type WorkflowOutcome,
-  type SessionStanding
+  type WorkflowOutcome
 } from '@src/main/workflows'
 import { catalogueTexts } from '@src/shared/prompts/text-of'
 import { targets } from '@src/shared/provider-settings'

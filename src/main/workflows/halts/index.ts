@@ -18,7 +18,7 @@ import type { createDispatch } from '../monitor/dispatch'
 import type { createWorkflowRuns } from '../runs'
 import { caller, descendants } from '../runs/family'
 import type { FactSources } from '../triggers/facts-wait'
-import type { HaltSessions } from './sessions'
+import type { HaltSessions } from '../../ports/halt-sessions'
 import { restingFamily, survey, type Survey } from './survey'
 
 interface Parts extends Pick<FactSources, 'sessionActivity'> {

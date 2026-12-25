@@ -1,6 +1,6 @@
-/** Was ein Halt von den Sessions eines Laufs braucht (workflows/84); umgesetzt in `app/workflow-session-halt.ts`. */
-import type { AbsolutePath, SessionId } from '../../../shared/brands'
-import type { HoldReason } from '../../../shared/workflows/journal'
+/** Was ein Halt von den Sessions eines Laufs braucht (workflows/84), auch am Ticket-Autopiloten (workflows/89); umgesetzt in `app/workflow-session-halt.ts`. */
+import type { AbsolutePath, SessionId } from '../../shared/brands'
+import type { HoldReason } from '../../shared/workflows/journal'
 
 /**
  * `taken-over`: Der Nutzer führt sie im Terminal weiter oder tippt gerade darin. `unsupported`: ein Chat, den Minimap

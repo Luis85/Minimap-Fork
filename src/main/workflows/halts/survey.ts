@@ -7,7 +7,7 @@ import { openCalls } from '../runs/family'
 import { questionSession } from '../settled-sessions'
 import type { FactSources } from '../triggers/facts-wait'
 import { idle } from '../triggers/idle'
-import type { HaltSessions } from './sessions'
+import type { HaltSessions } from '../../ports/halt-sessions'
 
 interface World extends Pick<FactSources, 'sessionActivity'> {
   environment: AbsolutePath

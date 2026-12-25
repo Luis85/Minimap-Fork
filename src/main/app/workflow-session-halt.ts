@@ -1,7 +1,7 @@
 /**
- * Beendet und weckt die Sessions angehaltener Läufe (workflows/84), auf denselben Wegen wie „Beenden“ und „Fortsetzen“:
+ * Beendet und weckt die Sessions angehaltener Läufe (workflows/84, workflows/89), auf denselben Wegen wie „Beenden“ und „Fortsetzen“:
  * nie zwei Prozesse in einer Session, nie eine Session im Terminal des Nutzers, und beim Wecken nur ihre gespeicherten
- * Rechte. Den Halt selbst führt `workflows/halts`.
+ * Rechte. Den Halt selbst führen `workflows/halts` und `autopilot/ticket-halt.ts`.
  */
 import { isAccountHold } from '../../shared/cli-calls/types'
 import type { SessionId } from '../../shared/brands'
@@ -11,11 +11,11 @@ import type { PromptTextOf } from '../../shared/prompts/text-of'
 import { sessionByAnyId } from '../../shared/session'
 import { uncertainLaunch } from '../../shared/sessions/background-writer'
 import type { InstanceId } from '../../shared/sessions/provider-target'
+import type { HaltSessions, SessionStanding, WakeOutcome } from '../ports/halt-sessions'
 import type { NativeFolders } from '../ports/native-folders'
 import { runningOf, stopRunning, type StopDependencies } from '../quit'
 import { resumeWithPrompt } from '../sessions'
 import type { Terminals } from '../terminal'
-import type { HaltSessions, SessionStanding, WakeOutcome } from '../workflows'
 import type { autopilotSessions } from './autopilot-parts'
 import type { WorkflowAccounts } from './workflow-account'
 

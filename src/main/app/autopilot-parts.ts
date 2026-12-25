@@ -27,6 +27,7 @@ import {
   noteLimit,
   resumedSessions,
   unsentDecisions,
+  withoutHalted,
   type UnattendedStart
 } from '../autopilot'
 import { stopRunning, type StopDependencies } from '../quit'
@@ -143,7 +144,7 @@ function autopilotOf({
     merged: automation.merged,
     afterFetch: async (root, remote, active) => {
       const cleanupEnabled = () => active() && (headless?.config ?? store.config(root)).cleanupMerged
-      const trees = ownedWorktrees(worktrees.viewsOf(root))
+      const trees = withoutHalted(ownedWorktrees(worktrees.viewsOf(root)), runs.runs(root), pathPlatform)
       const issues = await automation.advance(
         remote,
         trees,
