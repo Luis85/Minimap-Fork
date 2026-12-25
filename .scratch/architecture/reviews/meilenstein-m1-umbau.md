@@ -19,7 +19,7 @@
 
 **Offen mit Entscheidung:** sessions/94, Kriterium 2, die Aufnahmen von Codex und Gemini (E255). Bis dahin lehnt Minimap dort mit geschlossenem Grund ab und tippt nichts.
 
-**Nicht geprüft:** macOS, Windows, das gebaute Paket, eine echte Azure-DevOps-Organisation. Coverage, volles ESLint und die übrigen Proben „Entfernen“ laufen erst in der CI eines bereiten Pull Requests; hier liefen sie im vollen lokalen Lauf.
+**Nicht geprüft:** macOS, Windows, das gebaute Paket, eine echte Azure-DevOps-Organisation. Die Proben „Entfernen“ der übrigen Kern-Erweiterungen liefen auf diesem Stand nicht. Coverage und volles ESLint fährt die CI erst an einem bereiten Pull Request; belegt sind sie nur durch den vollen lokalen Lauf auf `c6cb93d23`.
 
 **Geänderte Erwartungen gegenüber `main` (Abweichung 11):** Gezählt mit `git diff b26e44f0d -- tests`. Der Baubericht nennt KIT-16, REL-49 und #336. Dort fehlen, alle gelesen, richtig und nicht schwächer (**BERICHT-1, P2, owner art-director**, nachzutragen):
 

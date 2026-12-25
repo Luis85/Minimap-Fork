@@ -852,7 +852,7 @@
   "handover": [
     "M2 des Umbaus führt seit 25.12., 18:15 UTC die zweite Review-Sitzung (review-m2.json auf pr-369/reviews-m2, übernommen in 31a3a2639). Bei mir: M1, App-Rahmen, Factory-Skill, Leitstand, Gesamt-Review.",
     "agenten-zugriff/33 ist mit Urteil an M2 übergeben (b3de201a5 auf pr-369/reviews-m2).",
-    "Bei der Freigabe von M1 als offen aus main zu nennen (E279, Behebung bei M2): KIT-27, AKTE-1, AKTE-2 (P0), KIT-15, KIT-23, KIT-24, AZURE-1, QUIZ-1 (P1).",
-    "Schnitt M1 d8695a76f hält wegen QUALITAET-4 (CRAP in run.ts und wertstrom-command.ts). CI, E2E und volle Tests sonst grün. App-Rahmen: pr-357/main-336-entwurf hält wegen RAHMEN336-1."
+    "M1 des Umbaus ist frei: 4576046ce, Lauf 51837270091. Offen aus main (E279, Behebung bei M2): KIT-27, AKTE-1, AKTE-2 (P0), KIT-15, KIT-23, KIT-24, AZURE-1, QUIZ-1 (P1).",
+    "App-Rahmen: pr-357/stand cbddabf52 geprüft. Ticket 26 hält (vier Antworten des Nutzers, RAHMEN26-1 bis 3). Factory-Skill hält wegen QUALITAET-5, neuer Commit mit FACTORY-49 bis 55 kommt."
   ]
 }
