@@ -16,7 +16,7 @@ Eine Orchestrator-Sitzung in der Cloud baut beide Vorhaben nebeneinander, in Pak
 | --- | --- | --- |
 | Pull Request | #369, Entwurf, Stufe `refinement`, `ready-for-dev` | #357, Entwurf, Stufe `refinement`, `ready-for-dev` |
 | Branch | `feature/zielarchitektur-umbau-tickets` | `feature/app-rahmen-als-huelle` |
-| Plan | [Zielarchitektur](zielarchitektur.md) (E1 bis E288, A1 bis A28) | `.scratch/oberflaechen-architektur/specs/app-rahmen-als-huelle.md` auf seinem Branch (Entscheidungen 1 bis 77, A1 bis A22) |
+| Plan | [Zielarchitektur](zielarchitektur.md) (E1 bis E290, A1 bis A28) | `.scratch/oberflaechen-architektur/specs/app-rahmen-als-huelle.md` auf seinem Branch (Entscheidungen 1 bis 77, A1 bis A22) |
 | Tickets | Tabelle „Tickets des Umbaus“ im Plan, in 24 Bereichen unter `.scratch/<bereich>/issues/` | `.scratch/oberflaechen-architektur/issues/` auf seinem Branch |
 | Bausatz | die 261 Zeilen der Tabelle „Tickets des Umbaus“ mit `ready-for-agent` (258 Aufgaben, 3 Fehler). Andere Tickets derselben Bereiche mit diesem Status gehören nicht dazu | 52 Tickets mit `ready-for-agent` unter `oberflaechen-architektur/issues/`: 54 ohne 02 und 76 |
 | Wo der Code liegt | Hauptprozess, `src/shared`, Vertrag, CLI; nur 3 Tickets nennen Dateien im Renderer | Renderer: Rahmen, Register, Kern-Erweiterungen der Oberfläche; kein Hauptprozess |
