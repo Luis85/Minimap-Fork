@@ -34,3 +34,4 @@ Größe: 233 Dateien im Bereich, 3 davon importieren den Store `view`; 6 Stores 
 ## Comments
 
 - 2026-12-24, geschnitten mit `slice-tickets` aus dem Plan „App-Rahmen als reine Hülle“.
+- 2026-12-25, Abgleich mit `main`: Seit #284 gehören die Releases zum Backlog. Offen: Umfang neu zählen (`WorkflowView.vue`, `BacklogViewSwitch.vue` und `ReleasesView.vue` importieren den Store `view`; `releasePlace` fehlt in der Tabelle der Wege). `workflow-navigation.ts` nutzt `onCommit` (Entscheidung 128). Ungespeicherte Eingaben an Releases gehen heute beim Schließen des Fensters verloren, siehe releases/26; ist das bis dahin gelöst, zieht der Wächter in `leave` um.

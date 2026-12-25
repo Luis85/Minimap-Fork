@@ -33,3 +33,4 @@ Ausnahmen von der Testregel: Prüft ein bestehender Test den Weg über `editing.
 
 - 2026-12-25, angelegt aus der Nachprüfung zu G3 (Entscheidung 118).
 - 2026-12-25, Befund RAHMEN121-1 aus dem Review: Kriterium zu den Entwürfen ergänzt. Es folgt aus Entscheidung 121; neben den Workflows (Ticket 50) fragen heute nur diese zwei Seiten über `guardPage`.
+- 2026-12-25, Abgleich mit `main` ([Bericht](../../../docs/review/abgleich-main-inhalte-app-rahmen-2026-12-25.md)), vor dem Bau zu klären: Der Umfang nennt für `canvas` einen Import, die Whiteboard-Bibliothek nutzt aber auch `view`, `drawer`, `sidebar`, `leave-guards` und `plugin-slots`. Neu zählen und die Bibliothek ausdrücklich nennen; `components/whiteboards/` hat noch keine Liste (Ticket 18).
