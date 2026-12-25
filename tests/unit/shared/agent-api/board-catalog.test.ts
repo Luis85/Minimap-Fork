@@ -1,0 +1,69 @@
+/** Der Anwendungsfall „Mit dem Board arbeiten“ im Katalog (workflow-board/67): Kennungen, Stufen, Eingaben, Gründe. */
+import { expect, it } from 'vitest'
+import { AGENT_OPERATIONS } from '@src/shared/agent-api/catalog'
+import { reasonClass, traitsOf } from '@src/shared/agent-api/define-operation'
+import { KERNEL_OPERATIONS } from '@src/shared/agent-api/kernel-operations'
+import { publishedSchemasOf } from '@src/shared/agent-api/mcp-face'
+import { reasonWords } from '@src/shared/agent-api/reason-words'
+import { de } from '@src/shared/i18n/de'
+import { en } from '@src/shared/i18n/en'
+
+const operations = KERNEL_OPERATIONS.flatMap((one) => (one.useCase === 'work-with-the-board' ? [one] : []))
+const descriptionOf = (id: string) => operations.find((one) => one.id === id)?.description ?? ''
+
+it('hat genau diese Operationen, Stufen, Wirkungen und Eingaben', () => {
+  // Bewusst wörtlich: Schließen, Archivieren und die Marken autopilot und fastlane (E258) dürfen hier nie dazukommen.
+  expect(
+    operations.map((one) => [one.id, one.access, one.effect, one.idempotent, Object.keys(one.input.entries)])
+  ).toEqual([
+    ['board.show', 'see', 'read', undefined, ['feature']],
+    ['board.create-ticket', 'control', 'write', false, ['feature', 'title', 'type', 'description']],
+    ['board.move-ticket', 'control', 'write', undefined, ['ticket', 'revision', 'column', 'status']]
+  ])
+  for (const one of operations) expect(traitsOf(one)).toMatchObject({ mcpTool: false, destructive: false })
+})
+
+it('jeder Grund hat seine Klasse, ein Wort in beiden Sprachen und steht in der Beschreibung', () => {
+  const classes = operations.map(({ id, reasons }) => [
+    id,
+    Object.fromEntries(Object.keys(reasons).map((reason) => [reason, reasonClass(AGENT_OPERATIONS, reason)]))
+  ])
+  expect(Object.fromEntries(classes)).toEqual({
+    'board.show': { 'not-found': 'absent', 'board-unavailable': 'absent' },
+    'board.create-ticket': {
+      'not-found': 'absent',
+      'board-unavailable': 'absent',
+      'feature-sunset': 'other',
+      'write-failed': 'other'
+    },
+    'board.move-ticket': {
+      'not-found': 'absent',
+      'revision-changed': 'conflict',
+      'column-refused': 'other',
+      'in-triage': 'other',
+      'ticket-closed': 'other',
+      'feature-sunset': 'other',
+      'write-failed': 'other'
+    }
+  })
+  for (const { reasons, description } of operations)
+    for (const reason of Object.keys(reasons)) {
+      expect(description).toContain(reason)
+      for (const messages of [de, en]) expect(reasonWords(messages)[reason]).toBeTruthy()
+    }
+})
+
+it('die Beschreibungen nennen, was ein Aufruf auslösen kann und wo die Grenze liegt', () => {
+  for (const id of ['board.create-ticket', 'board.move-ticket'])
+    expect(descriptionOf(id)).toContain('this can start an agent run')
+  expect(descriptionOf('board.show')).toContain('worktree')
+})
+
+it('das Schema von move-ticket verlangt genau eins von column und status, ohne wontfix', () => {
+  const { input } = publishedSchemasOf(operations.find(({ id }) => id === 'board.move-ticket')!)
+  expect(input).toMatchObject({
+    required: ['ticket', 'revision'],
+    properties: { status: { enum: ['needs-triage', 'needs-info', 'ready-for-agent', 'ready-for-human'] } },
+    oneOf: [{ required: ['column'] }, { required: ['status'] }]
+  })
+})

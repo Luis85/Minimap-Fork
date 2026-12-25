@@ -11,6 +11,7 @@ import type { McpHttpRequest } from '@src/main/ports/mcp-endpoint'
 import { AGENT_API_VERSION } from '@src/shared/agent-api/define-operation'
 import type { SettingKey } from '@src/shared/settings'
 import { fakeMcpHttpHost, memoryTokenFile } from '@tests/fakes/mcp-endpoint'
+import { noBoard } from '@tests/fakes/agent-board'
 import { windowlessCore } from '@tests/fakes/core-status'
 import { noEcsModel } from '@tests/fakes/ecs-model'
 import { look } from '@tests/support/operation-probe'
@@ -73,6 +74,7 @@ async function setup(on = true, more: Partial<Parameters<typeof composeAgentApi>
     views: noViews,
     ecsModel: noEcsModel,
     core: windowlessCore(),
+    board: noBoard,
     show: noShow,
     autopilots: noProposals,
     capture: fakeWindowCapture().capture,

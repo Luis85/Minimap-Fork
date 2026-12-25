@@ -1,0 +1,160 @@
+/**
+ * Anwendungsfall „Mit dem Board arbeiten“ (workflow-board/67): `board.show` liest Spalten, Features und Tickets der
+ * Umgebung, `board.create-ticket` legt ein Ticket an, `board.move-ticket` setzt Spalte oder Status. Sie laufen ohne
+ * Fenster und gehen über denselben Dienst wie das Board im Fenster (`src/main/ports/board-tickets.ts`).
+ *
+ * Keine Operation schließt, archiviert oder stellt ein, und keine ändert die Marken `autopilot` und `fastlane` eines
+ * Features (E258). Ein Wechsel kann trotzdem einen Lauf starten, wenn der Mensch einen Autopiloten oder Auslöser
+ * eingeschaltet hat; das sagen die Beschreibungen. Rein.
+ */
+import * as v from 'valibot'
+import { manualStatuses } from '../../workflow/model'
+import { newTicketFields } from '../../workflow/new-ticket'
+import { COMMON_REASONS, defineOperation } from '../define-operation'
+
+/** Die eigenen Gründe des Anwendungsfalls. */
+const BOARD_REASONS = {
+  'not-found': COMMON_REASONS['not-found'],
+  /** Der Ordner der Tickets fehlt oder lässt sich nicht lesen. */
+  'board-unavailable': 'absent',
+  /** Die Spalte gibt es nicht, oder es ist die geschlossene. */
+  'column-refused': 'other',
+  /** Ein ungeklärtes Ticket verschiebt nur ein neuer Status. */
+  'in-triage': 'other',
+  /** Geschlossen oder archiviert. */
+  'ticket-closed': 'other',
+  'feature-sunset': 'other',
+  'write-failed': 'other'
+} as const
+
+const useCase = 'work-with-the-board'
+/** Ein Pfad oder eine Kennung aus der Hand des Aufrufers. */
+const named = v.pipe(v.string(), v.nonEmpty(), v.maxLength(1_024))
+/** Wie `hash` in `workflow.update`. */
+const revision = v.pipe(v.string(), v.nonEmpty(), v.maxLength(128))
+/** Der Status, den ein Aufrufer setzen darf; `wontfix` entscheidet der Mensch. */
+const status = v.picklist(manualStatuses.filter((one) => one !== 'wontfix'))
+
+const MAY_START_RUNS =
+  ' If the human has switched on an autopilot or a trigger for the board, this can start an agent run.'
+
+export const boardShow = defineOperation({
+  id: 'board.show',
+  useCase,
+  access: 'see',
+  effect: 'read',
+  needsApp: true,
+  input: v.strictObject({ feature: v.optional(newTicketFields.feature) }),
+  output: v.strictObject({
+    columns: v.array(v.strictObject({ id: v.string(), title: v.string() })),
+    features: v.array(
+      v.strictObject({
+        id: v.string(),
+        title: v.string(),
+        sunset: v.boolean(),
+        autopilot: v.boolean(),
+        fastlane: v.boolean()
+      })
+    ),
+    tickets: v.array(
+      v.strictObject({
+        ticket: v.string(),
+        feature: v.string(),
+        number: v.string(),
+        title: v.string(),
+        type: v.string(),
+        status: v.string(),
+        column: v.string(),
+        blockedBy: v.array(v.string()),
+        openBlockers: v.array(v.string()),
+        revision: v.string()
+      })
+    ),
+    unreadable: v.array(v.string())
+  }),
+  reasons: {
+    'not-found': BOARD_REASONS['not-found'],
+    'board-unavailable': BOARD_REASONS['board-unavailable']
+  },
+  description:
+    'The workflow board of your environment: its columns, features and tickets. Each ticket has its Markdown path ' +
+    '("ticket"), status, column, "blockedBy" (04 in the same feature, area/04 in another), of these "openBlockers", ' +
+    'and the "revision" that board.move-ticket needs; read the file itself for its text. With "feature" (its id) only ' +
+    'that feature. "unreadable" lists files that could not be read. Tickets changed in a Git worktree show that ' +
+    'version only while a Minimap window has your environment open, otherwise the main folder counts. ' +
+    'not-found: no such feature. board-unavailable: the folder of the tickets is missing or unreadable. ' +
+    'reply-too-large: the board does not fit in one reply; ask for one feature.',
+  example: { feature: 'checkout' }
+})
+
+export const boardCreateTicket = defineOperation({
+  id: 'board.create-ticket',
+  useCase,
+  access: 'control',
+  effect: 'write',
+  idempotent: false,
+  needsApp: true,
+  input: v.strictObject(newTicketFields),
+  output: v.strictObject({
+    ticket: v.string(),
+    feature: v.string(),
+    number: v.string(),
+    /** Fehlt, wenn sich das neue Ticket danach nicht lesen ließ. */
+    revision: v.optional(v.string())
+  }),
+  reasons: {
+    'not-found': BOARD_REASONS['not-found'],
+    'board-unavailable': BOARD_REASONS['board-unavailable'],
+    'feature-sunset': BOARD_REASONS['feature-sunset'],
+    'write-failed': BOARD_REASONS['write-failed']
+  },
+  description:
+    'Creates a ticket in a feature of the board (its id from board.show) with the next free number, as a Markdown ' +
+    'file. "type" is a word like task or bug; "description" is Markdown. The ticket starts as needs-triage; give it ' +
+    'another status with board.move-ticket. Calling it again creates another ticket.' +
+    MAY_START_RUNS +
+    ' not-found: no such feature. board-unavailable: the folder of the tickets is missing or unreadable. ' +
+    'feature-sunset: the feature takes no new work. write-failed: the file could not be written.',
+  example: { feature: 'checkout', title: 'Pay by invoice', type: 'task', description: 'Offer invoices to companies.' }
+})
+
+export const boardMoveTicket = defineOperation({
+  id: 'board.move-ticket',
+  useCase,
+  access: 'control',
+  effect: 'write',
+  needsApp: true,
+  input: v.pipe(
+    v.strictObject({ ticket: named, revision, column: v.optional(named), status: v.optional(status) }),
+    v.forward(
+      v.check(({ column, status }) => (column === undefined) !== (status === undefined)),
+      ['column']
+    )
+  ),
+  // Dass es genau eins von beiden sein muss, trägt das abgeleitete Schema nicht.
+  publishedInput: (derived) => ({ ...derived, oneOf: [{ required: ['column'] }, { required: ['status'] }] }),
+  output: v.strictObject({ ticket: v.string(), status: v.string(), column: v.string(), revision: v.string() }),
+  reasons: {
+    ...COMMON_REASONS,
+    'column-refused': BOARD_REASONS['column-refused'],
+    'in-triage': BOARD_REASONS['in-triage'],
+    'ticket-closed': BOARD_REASONS['ticket-closed'],
+    'feature-sunset': BOARD_REASONS['feature-sunset'],
+    'write-failed': BOARD_REASONS['write-failed']
+  },
+  description:
+    'Moves a ticket like dragging its card, or sets its status. "ticket" is its path and "revision" its revision, ' +
+    'both from board.show. Give exactly one of "column" (a column id) and "status". A new status decides the column. ' +
+    'A ticket in needs-triage or needs-info stays in the column of that status (in-triage): set another status first. ' +
+    'Closing, archiving and wontfix are up to the human.' +
+    MAY_START_RUNS +
+    ' ready-for-agent says that an agent may build the ticket. ' +
+    'not-found: no such ticket. revision-changed: someone changed the file; read the board again and decide anew. ' +
+    'column-refused: no such column, or the one of closed tickets. ticket-closed: closed or archived. ' +
+    'feature-sunset: tickets of this feature keep their status. write-failed: the file could not be written.',
+  example: {
+    ticket: '.scratch/checkout/issues/04-pay-by-invoice.md',
+    revision: '9f86d081884c7d65',
+    status: 'ready-for-agent'
+  }
+})

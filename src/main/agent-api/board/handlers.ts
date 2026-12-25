@@ -1,0 +1,157 @@
+/**
+ * Die Handler von „Mit dem Board arbeiten“ (workflow-board/67). Umgebung ist immer die des Aufrufers; gelesen und
+ * geschrieben wird über den Port `BoardTickets`, denselben Weg wie das Fenster. An den Dienst gehen nur eine Spalte oder
+ * ein Status, nie eine andere Änderung. In Antworten stehen nur Pfade relativ zur Umgebung.
+ */
+import { agentApiReply } from '../../../shared/agent-api/mcp-face'
+import type {
+  boardCreateTicket,
+  boardMoveTicket,
+  boardShow
+} from '../../../shared/agent-api/operations/work-with-the-board'
+import { columnOf, moveRefusal, openBlockers } from '../../../shared/workflow/board'
+import { splitBlockerId, ticketLocation } from '../../../shared/workflow/markdown'
+import type { CreateResult, Ticket, TicketWriteResult, WorkflowSnapshot } from '../../../shared/workflow/model'
+import { relativePath } from '../../../shared/workflow/paths'
+import type { BoardTickets } from '../../ports/board-tickets'
+import { callerScope, type OperationHandler } from '../gate'
+
+export interface BoardHandlerParts {
+  board: BoardTickets
+}
+
+/**
+ * Die offenen Blocker je Ticket nach der Regel des Boards (`openBlockers`). Je Blocker bekommt sie nur die Tickets mit
+ * dieser Nummer, höchstens zwei: Mehr sieht sie nicht an, und so wächst die Arbeit nicht mit dem Quadrat des Boards.
+ */
+function blockersIn({ tickets, doneInMain = [] }: WorkflowSnapshot): (ticket: Ticket) => string[] {
+  const byNumber = new Map<string, Ticket[]>()
+  const keyOf = (feature: string, number: string) => `${feature}/${number}`
+  for (const ticket of tickets) {
+    const key = keyOf(ticket.feature, ticket.number)
+    const same = byNumber.get(key)
+    if (!same) byNumber.set(key, [ticket])
+    else if (same.length < 2) same.push(ticket)
+  }
+  return (ticket) =>
+    ticket.blockedBy.filter((id) => {
+      const { feature = ticket.feature, number } = splitBlockerId(id)
+      const candidates = byNumber.get(keyOf(feature, number)) ?? []
+      return openBlockers({ ...ticket, blockedBy: [id] }, candidates, doneInMain).length > 0
+    })
+}
+
+/** Warum nichts angelegt wurde. Das Feature gab es eben noch: Scheitert der Ordner jetzt, ist das Board nicht lesbar. */
+function creationRefusal(result: Exclude<CreateResult, { kind: 'created' }>) {
+  if (result.kind !== 'invalid') return 'write-failed'
+  if (result.reason === 'sunset') return 'feature-sunset'
+  return result.reason === 'root' ? 'board-unavailable' : 'write-failed'
+}
+
+/** Warum die Datei blieb, wie sie ist; `column` heißt beim Board auch „geschlossen“ und wird im Handler getrennt. */
+function moveRefusalOf(result: Exclude<TicketWriteResult, { kind: 'saved' }>) {
+  if (result.kind === 'changed') return result.ticket ? 'revision-changed' : 'not-found'
+  if (result.kind === 'failed') return result.reason === 'missing' ? 'not-found' : 'write-failed'
+  switch (result.reason) {
+    case 'outside':
+      return 'not-found'
+    case 'column':
+      return 'column'
+    case 'triage':
+      return 'in-triage'
+    case 'closed':
+      return 'ticket-closed'
+    case 'sunset':
+      return 'feature-sunset'
+    // Diese Gründe geben Spalte und Status nicht.
+    case 'blocked':
+    case 'criteria':
+    case 'unsupported':
+    case 'gone':
+    case 'limit':
+      return 'write-failed'
+  }
+}
+
+export function boardHandlers({ board }: BoardHandlerParts) {
+  const show: OperationHandler<typeof boardShow> = {
+    scope: callerScope,
+    async run({ caller, input: { feature } }) {
+      const { config, snapshot } = await board.read(caller.environment)
+      if (snapshot.problem) return { reason: 'board-unavailable' }
+      const wanted = (id: string) => feature === undefined || id === feature
+      const found = snapshot.features.filter(({ id }) => wanted(id))
+      if (feature !== undefined && found.length === 0) return { reason: 'not-found' }
+      const blockersOf = blockersIn(snapshot)
+      const folders = found.map(({ path }) => `${path}/`)
+      const value = {
+        columns: config.columns.map(({ id, title }) => ({ id, title })),
+        features: found.map(({ id, title, sunset, autopilot, fastlane }) => {
+          return { id, title, sunset, autopilot, fastlane }
+        }),
+        tickets: snapshot.tickets
+          .filter((ticket) => wanted(ticket.feature))
+          .map((ticket) => ({
+            ticket: ticket.path,
+            feature: ticket.feature,
+            number: ticket.number,
+            title: ticket.title,
+            type: ticket.type,
+            status: ticket.status,
+            column: columnOf(ticket, config),
+            blockedBy: ticket.blockedBy,
+            openBlockers: blockersOf(ticket),
+            revision: ticket.hash
+          })),
+        unreadable:
+          feature === undefined
+            ? snapshot.unreadable
+            : snapshot.unreadable.filter((path) => folders.some((folder) => path.startsWith(folder)))
+      }
+      // Die Gesichter wiesen sie genauso ab; hier kommt dazu, womit der Aufrufer weiterkommt.
+      if (feature === undefined && agentApiReply({ ok: true, value }).isError)
+        return { reason: 'reply-too-large', detail: { path: '/feature', rule: 'required' } }
+      return { ok: true, value }
+    }
+  }
+  const create: OperationHandler<typeof boardCreateTicket> = {
+    scope: callerScope,
+    async run({ caller: { environment }, input }) {
+      // Nur in ein Feature des Boards: In einem anderen Ordner (etwa dem der Ideen) sähe das Ticket niemand.
+      const { snapshot } = await board.read(environment)
+      if (snapshot.problem) return { reason: 'board-unavailable' }
+      if (!snapshot.features.some(({ id }) => id === input.feature)) return { reason: 'not-found' }
+      const made = await board.create(environment, input)
+      if (made.kind !== 'created') return { reason: creationRefusal(made) }
+      const after = await board.read(environment)
+      const ticket = after.snapshot.tickets.find(({ path }) => path === made.path)
+      const number = ticketLocation(made.path)?.number ?? ''
+      return {
+        ok: true,
+        value: { ticket: made.path, feature: input.feature, number, ...(ticket && { revision: ticket.hash }) }
+      }
+    }
+  }
+  const move: OperationHandler<typeof boardMoveTicket> = {
+    scope: callerScope,
+    async run({ caller: { environment }, input: { ticket: named, revision, column, status } }) {
+      const path = relativePath(named)
+      if (path === undefined) return { reason: 'not-found' }
+      const change =
+        status === undefined ? { kind: 'stage' as const, stage: column ?? '' } : { kind: 'status' as const, status }
+      const result = await board.update(environment, path, revision, change)
+      const config = await board.config(environment)
+      if (result.kind === 'saved') {
+        const { ticket } = result
+        const at = columnOf(ticket, config)
+        return { ok: true, value: { ticket: ticket.path, status: ticket.status, column: at, revision: ticket.hash } }
+      }
+      const reason = moveRefusalOf(result)
+      if (reason !== 'column') return { reason }
+      // Das Board nennt beides `column`; ohne Status am Ticket sagt die Regel, ob es an der Spalte liegt.
+      const refused = moveRefusal({ status: '' }, column ?? '', config)
+      return { reason: refused === 'column' ? 'column-refused' : 'ticket-closed' }
+    }
+  }
+  return { 'board.show': show, 'board.create-ticket': create, 'board.move-ticket': move } as const
+}

@@ -42,6 +42,12 @@ export const agentReasons: Messages['agentReasons'] = {
   'proposal-too-large': 'proposal too large',
   'not-own': 'proposal of another agent',
   unavailable: 'unavailable',
+  'board-unavailable': 'board not readable',
+  'column-refused': 'column not possible',
+  'in-triage': 'ticket still in triage',
+  'ticket-closed': 'ticket closed',
+  'feature-sunset': 'feature sunset',
+  'write-failed': 'not saved',
   'not-found': 'not found',
   'revision-changed': 'conflict'
 }

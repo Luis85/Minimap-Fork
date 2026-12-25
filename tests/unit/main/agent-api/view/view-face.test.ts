@@ -22,6 +22,7 @@ import { KERNEL_OPERATIONS } from '@src/shared/agent-api/kernel-operations'
 import { AGENT_API_VERSION } from '@src/shared/agent-api/define-operation'
 import { absolutePath } from '@src/shared/brands'
 import { de } from '@src/shared/i18n/de'
+import { noBoard } from '@tests/fakes/agent-board'
 import { noCatalog } from '@tests/fakes/agent-catalog'
 import { memoryClientTokenFile } from '@tests/fakes/client-tokens'
 import { windowlessCore } from '@tests/fakes/core-status'
@@ -66,6 +67,7 @@ async function setup() {
       capture: fakeWindowCapture({ 1: { width: 3262, height: 1958, scale: 2 } }).capture,
       ecsModel: noEcsModel,
       core: windowlessCore(),
+      board: noBoard,
       catalog: noCatalog,
       words: () => words
     }),
