@@ -394,6 +394,8 @@ export function createPullRequests(parts: PrParts) {
       handOver({ remote, live }, root, project, pr, order),
     /** Warum der jüngste Abgleich im Hintergrund scheiterte. */
     syncProblem: live.problem,
+    /** Auf GitHub nicht mehr offen, auch wenn der Datensatz auf dem Rechner das noch nicht weiß. */
+    isGone: live.isGone,
     /** Seine Tickets am Commit auf GitHub, sobald sie gelesen sind. */
     ticketsAt: live.tickets,
     place: (root: AbsolutePath, id: string) => using(root, false, async (w) => placeOf(w.view.items, w.catalog, id)),

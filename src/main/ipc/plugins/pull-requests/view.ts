@@ -21,7 +21,7 @@ import type { PackageSources } from '../../routes/package-sources'
 
 type Service = Pick<
   ReturnType<typeof createPullRequests>,
-  'list' | 'inspect' | 'refresh' | 'syncProblem' | 'ticketsAt' | 'handOver'
+  'list' | 'inspect' | 'refresh' | 'syncProblem' | 'isGone' | 'ticketsAt' | 'handOver'
 >
 type Parts = Pick<PrParts, 'git' | 'files'> &
   Pick<PackageSources, 'boardConfig'> & { workContexts: Pick<PrParts['workContexts'], 'projectId'> }
@@ -59,7 +59,7 @@ export function pullRequestViews(
       if ('reason' in listed) return refusal(listed.reason)
       const { items, syncedAt } = listed.value
       const problem = service.syncProblem(project.value)
-      const open = items.filter((pr) => !pr.closed && !pr.merged)
+      const open = items.filter((pr) => !pr.closed && !pr.merged && !service.isGone(project.value, pr))
       const glances = await Promise.all(
         open.map(async (pr) => glanceOf(pr, await ticketsOf(root, project.value, pr), config))
       )

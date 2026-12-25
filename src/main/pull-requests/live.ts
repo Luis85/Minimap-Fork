@@ -118,6 +118,17 @@ export function createLive(remote: Remote) {
       if (pull.github && signals) pull.github.signals = signals
       liveOf(project).written.set(pull.id, { pull, at: Date.now() })
     },
+    /**
+     * Ob GitHub ihn nicht mehr als offen nennt, obwohl sein Datensatz auf dem Rechner das noch sagt. Ein Datensatz, der
+     * jünger ist als der Abgleich, gilt weiter.
+     */
+    isGone(project: string, { github, updatedAt = 0 }: PullRequest): boolean {
+      const fresh = projects.get(project)?.fresh
+      if (!fresh || !github || updatedAt > fresh.syncedAt) return false
+      const repository = github.repository.toLowerCase()
+      const same = fresh.remote.filter((pull) => pull.github?.repository.toLowerCase() === repository)
+      return same.length > 0 && !same.some((pull) => pull.github?.number === github.number)
+    },
     problem: (project: string): SyncProblem | undefined => projects.get(project)?.problem,
     tickets(project: string, { github }: PullRequest): CommitTicket[] | undefined {
       return github ? projects.get(project)?.tickets.get(github.head) : undefined

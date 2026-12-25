@@ -18,6 +18,8 @@ const names = computed(() => [...new Set(props.list?.projects.map(({ name }) => 
 const project = useProjectFilter(() => names.value, chosen)
 const groups = computed(() => pullGroups(props.list?.rows ?? [], project.value))
 const states = computed(() => props.list?.projects.filter(({ name }) => !project.value || name === project.value) ?? [])
+/** Ohne jeden Abgleich ist offen, ob es welche gibt: Dann steht nur da, was im Weg ist. */
+const known = computed(() => states.value.every(({ syncedMs }) => syncedMs !== undefined))
 const tone: Partial<Record<Lane, string>> = { question: 'status-needs-you', running: 'status-running' }
 </script>
 
@@ -27,7 +29,7 @@ const tone: Partial<Record<Lane, string>> = { question: 'status-needs-you', runn
     <template v-if="list">
       <ProjectFilter v-model="project" class="project" :projects="names" />
       <PullSync :projects="states" />
-      <p v-if="!groups.length" class="empty">{{ list.projects.length ? t.pulls.empty : t.noProject }}</p>
+      <p v-if="!groups.length && known" class="empty">{{ list.projects.length ? t.pulls.empty : t.noProject }}</p>
       <section v-for="group in groups" :key="group.lane" :class="tone[group.lane]">
         <h2 class="status-label">
           <span v-if="tone[group.lane]" class="status-dot" /><span :class="{ 'status-word': tone[group.lane] }"

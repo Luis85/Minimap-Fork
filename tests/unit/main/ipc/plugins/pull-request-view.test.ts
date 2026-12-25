@@ -8,7 +8,7 @@ import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
 import { newRecord, writeRecord } from '@src/main/pull-requests/records'
 import { pullRequestSessions } from '@src/main/ipc/plugins/pull-requests/sessions'
 import type { PullRequestGit } from '@src/main/ports/pull-request-git'
-import { absolutePath } from '@src/shared/brands'
+import { absolutePath, entryPath } from '@src/shared/brands'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { fakeGit } from '@tests/fakes/git'
 import { memoryFiles } from '@tests/fakes/memory-files'
@@ -169,6 +169,47 @@ it('gleicht im Hintergrund ab, zählt die Tickets am Commit und lässt den Stand
     await view()!.refresh({ root })
     expect(await view()!.list({ root })).not.toHaveProperty('value.problem')
     expect(texts).toHaveBeenCalledTimes(2)
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+it('lässt weg, was GitHub nicht mehr als offen nennt, auch wenn der Datensatz hier das noch sagt', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  try {
+    const { view, remote, core } = setup()
+    const linked = (number: number, title: string) => ({
+      ...newRecord('pr-' + number, { title, description: '', branch: title, base: 'main', tickets: [], contextId: '' }),
+      github: {
+        number,
+        url: `https://github.com/org/shop/pull/${number}`,
+        draft: true,
+        head: 'c'.repeat(40),
+        labels: [],
+        author: 'kim',
+        repository: 'org/shop'
+      }
+    })
+    const save = async (number: number, title: string) => {
+      const path = entryPath(`.minimap/pull-requests/pr-${number}.md`)
+      await core.files.writeText(root, path, writeRecord(linked(number, title)), 'absent')
+    }
+    const shown = async () => {
+      const listed = await view()!.list({ root })
+      return 'value' in listed ? listed.value.items.map(({ title }) => title).sort() : listed
+    }
+    await save(3, 'Gemergt')
+    await save(7, 'Offen')
+    const items = [{ ...linked(7, 'Offen'), id: 'github-7', local: false }]
+    Object.assign(remote, { refresh: async () => ({ value: { items, login: 'kim' } }), texts: async () => [] })
+    expect(await shown()).toEqual(['CSV-Export', 'CSV-Export', 'Gemergt', 'Offen'])
+    vi.setSystemTime(Date.now() + 1000)
+    await view()!.refresh({ root })
+    expect(await shown()).toEqual(['CSV-Export', 'CSV-Export', 'Offen'])
+    // Nach dem Abgleich angelegt: Den kann GitHub noch nicht genannt haben.
+    vi.setSystemTime(Date.now() + 1000)
+    await save(9, 'Neu')
+    expect(await shown()).toEqual(['CSV-Export', 'CSV-Export', 'Neu', 'Offen'])
   } finally {
     vi.useRealTimers()
   }

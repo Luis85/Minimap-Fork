@@ -157,6 +157,9 @@ describe('Liste', () => {
     const page = await pairedPage()
     await click(page, 'Backlog')
     expect(page.text()).toContain('Eine andere Aktion läuft')
+    expect(page.text()).not.toContain('Keine Pull Requests')
+    computer.pulls.projects[0] = { name: 'minimap', syncedMs: 0 }
+    await settle(16_000)
     expect(page.text()).toContain('Keine Pull Requests in den offenen Projekten')
   })
 
