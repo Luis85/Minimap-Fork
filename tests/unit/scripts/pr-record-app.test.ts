@@ -7,19 +7,13 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { isDeepStrictEqual } from 'node:util'
 import { parseRecord as readInApp, type RecordContent } from '@src/shared/pull-request-record'
 import { describe, expect, it } from 'vitest'
-import { parseRecord as readInScript } from '../../../scripts/lib/pr-record.mjs'
+import { parseRecord as readInScript, type ParsedRecord } from '../../../scripts/lib/pr-record.mjs'
 
 const FOLDER = 'fixtures/pull-requests'
 
-interface ScriptRecord {
-  meta: Record<string, unknown> & { github?: { assignees?: string[] } | null; claim?: { pending_assignees?: string[] } }
-  description: string
-  sections: string
-}
-
-const inScript = (text: string): ScriptRecord | 'wirft' => {
+const inScript = (text: string): ParsedRecord | null | 'wirft' => {
   try {
-    return readInScript(text) as ScriptRecord
+    return readInScript(text)
   } catch {
     return 'wirft'
   }
@@ -33,9 +27,9 @@ const ofApp = ({ meta, item, body, sections, claim }: RecordContent) => ({
   description: body,
   sections: sections.trim()
 })
-const ofScript = ({ meta, description, sections }: ScriptRecord) => ({
+const ofScript = ({ meta, description, sections }: ParsedRecord) => ({
   ...meta,
-  assignees: meta.github?.assignees ?? meta['assignees'] ?? [],
+  assignees: meta.github?.assignees ?? meta.assignees ?? [],
   pending_assignees: meta.claim?.pending_assignees ?? [],
   description,
   sections
@@ -48,6 +42,7 @@ function differences(text: string) {
   const app = readInApp(text)
   const script = inScript(text)
   if (script === 'wirft') return app ? 'nur die App liest' : 'beide lehnen ab, das Skript wirft'
+  if (!script) throw new Error('Das Skript findet keinen Kopf; dafür gibt es noch keine Akte.')
   if (!app) return 'nur das Skript liest'
   const [left, right]: Record<string, unknown>[] = [ofApp(app), ofScript(script)]
   // `owner` und `claim` stecken in `assignees` und `pending_assignees`; ihr Rohtext ist je Fassung ein anderer.
