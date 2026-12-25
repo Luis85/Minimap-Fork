@@ -30,3 +30,4 @@ Erstes Ticket des Inkrements „Kern ohne Fenster mit lokaler Tür“ (E21). War
 ## Comments
 
 - 2026-12-24 (Zielarchitektur): Nach dem Abgleich mit Pull Request #351 (Stand `55827835a`) wartet das Ticket auf dessen Merge; die Kriterien nennen, was #351 an denselben Dateien schon ändert.
+- 2026-12-25 (Umsetzung): Der ADR trägt die Nummer `0059`, weil `0057` und `0058` auf einem offenen Branch liegen. Eine Stufe erteilt `minimap token grant` neu (für 35). Abweichungen: „startet die App nie“ steht im Nachtrag vom 20. Dezember zu `0024-ein-vertrag-ueber-jede-verbindung-kein-daemon`, nicht in `0034`; beide haben einen Nachtrag. `minimap auth` stand auch in `spec.md` (Q3) und ist dort mit berichtigt. E13, E17, E19 und E22 stehen im ADR in der Fassung nach E70, E85, E98 und E185.

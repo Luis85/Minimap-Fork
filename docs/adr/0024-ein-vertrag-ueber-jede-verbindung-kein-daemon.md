@@ -130,3 +130,10 @@ Der Abschnitt „Auth“ schloss TCP im ausgelieferten Build aus („Kein TCP im
     - libuv legt die erste Instanz mit `FILE_FLAG_FIRST_PIPE_INSTANCE` an, ein anderer Prozess kann den zufälligen Namen darum nicht vorher belegen. Nach einem Absturz nennt die liegen gebliebene Datei einen Namen, den ein anderer Prozess anlegen könnte; dafür müsste er die Datei unter `%APPDATA%` lesen können, also schon im Konto des Nutzers sein.
   - Damit gilt, was der Abschnitt „Auth“ verlangt, auf allen Systemen: Socket oder Pipe nur für den Nutzer. Ein eigenes Token der Tür braucht es weiter nicht.
 - **Programm.** `minimap` ist ein eigenes Node-SEA-Programm wie `inbox` (`npm run build:cli`, `bin/minimap` im Paket). Es kennt Katalog, Tür und Wörter. Befehle, Flags und Hilfe leitet es aus dem Katalog ab (`src/shared/agent-api/cli-face.ts`, `src/main/app/minimap-cli.ts`).
+
+## Nachtrag vom 25. Dezember 2026: Die Tür ohne Fenster
+
+[`0059-kern-ohne-fenster-mit-lokaler-tuer`](0059-kern-ohne-fenster-mit-lokaler-tuer.md) (agenten-zugriff/31) ergänzt den Nachtrag vom 20. Dezember. „Kein Daemon“ gilt weiter: Der Kern bleibt im Hauptprozess und startet nie von selbst.
+
+- **Wann sie offen ist.** Auch, solange ein Kern ohne Fenster aus `minimap serve` läuft. „Startet die App nie“ gilt für jeden anderen Befehl, der die Tür benutzt.
+- **Was sie spricht.** Neben dem Katalog eigene Rahmen für `minimap stop` und die Befehle unter `minimap token`. Sie gehen nicht durch das Tor.
