@@ -82,11 +82,11 @@ export type WhiteboardCreateResult = { board: WhiteboardSummary } | FileProblem
 /** Die Vorlage gibt es nicht mehr: kein Eintrag im Index oder keine Datei (whiteboard-vorlagen/02). */
 type TemplateGone = { refused: 'gone' }
 
-/** Das neue Board sähe anders aus als die Vorschau: Vorlage oder erreichbare Dateien haben sich geändert. */
-type TemplateChanged = { refused: 'changed' }
-
-/** Nach dem Anlegen aus einer Vorlage: wie `WhiteboardCreateResult`, oder die Vorlage fehlt oder ergibt anderes. */
-export type WhiteboardFromTemplateResult = WhiteboardCreateResult | TemplateGone | TemplateChanged
+/**
+ * Nach dem Anlegen aus einer Vorlage: wie `WhiteboardCreateResult`, oder die Vorlage fehlt (`gone`) oder ergäbe
+ * anderes als die Vorschau (`changed`), weil sie oder die erreichbaren Dateien sich geändert haben.
+ */
+export type WhiteboardFromTemplateResult = WhiteboardCreateResult | { refused: 'gone' | 'changed' }
 
 /**
  * Was ein Board aus der Vorlage enthielte, mit den Bezügen am Ziel geprüft: der Text der Kopie und
