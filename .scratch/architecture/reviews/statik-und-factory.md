@@ -51,3 +51,25 @@ Geprüft und gegengeprüft am 25. Dezember 2026 auf `pr-369/stand`, `6e0c2ec4f`.
 ## Nachtrag, 25. Dezember 2026, 13:20 UTC
 
 `c3b836332` nimmt die Laufdatei `.scratch/architecture/factory/lauf.json` aus dem Branch und streicht die Kostenangabe aus `SKILL.md`; der Code ist gegenüber `15831455a` gleich. In der Historie bleiben beide: fünf Commits auf `pr-369/stand` (`2c001753d` bis `6e0c2ec4f`) enthalten die Laufdatei mit Adressen der Sitzungen, der Adresse des Leitstands und Verbrauch in USD. Keine Zugangsdaten, keine E-Mail-Adresse; die Adressen öffnen nur für den Nutzer. Der Fork ist öffentlich, die Angaben sind es also schon. Mit einem gewöhnlichen Merge kämen sie auch in die Historie des Hauptprojekts. Ob der Übertrag das vermeiden soll, entscheidet der Nutzer.
+
+## Nachprüfung des Skills factory, 25. Dezember 2026
+
+Branch `pr-369/factory-skill`, `15831455a`; für `c3b836332` gilt dasselbe, der Code ist gleich. **FACTORY-1, 2 und 3 sind weg** (mit der echten `lauf.json` kommen vier Befunde an statt keiner). **Hält wegen FACTORY-9 (P1), neu aus `15831455a` und `e7885d065`.**
+
+### FACTORY-9. P1 · Eine neue Frage mit schon benutzter Kennung verschwindet ohne Hinweis
+
+**Stelle:** `.claude/skills/factory/leitstand.mjs`, `overview()`, Filter mit `once`
+
+**Befund:** Nachgestellt: `lauf.json` führt `{ id: 'dauer', answer: 'ja' }`, der Bau fragt unter `dauer` etwas anderes, das 17 Tickets aufhält. Vorher stand „Braucht dich“ samt Frage da, jetzt „Läuft“, ohne Frage und ohne Warnung. Stellen zwei Fachbereiche verschiedene Fragen unter einer Kennung, bleibt nur die erste. Steht `blocks` nur in der verdeckten Fassung, geht es auch dann verloren, wenn sich alle an die Regeln halten. `run-files.md` verlangt eine neue Kennung bei geänderter Frage, aber nichts meldet einen Verstoß. In den echten Daten ging bisher keine Frage verloren.
+
+**Vorschlag:** Gleiche Kennung mit anderem Text unter „Auffällig“ melden und die Frage zeigen; `blocks` übernehmen; je ein Test. Zusammen mit FACTORY-5.
+
+### Neu, P2
+
+| Nr. | Stelle | Befund | Vorschlag |
+| --- | --- | --- | --- |
+| FACTORY-10 | `leitstand.mjs`, `merged([run, ...files], 'findings')` | „erledigt“ in `lauf.json` verdeckt einen offenen P0 aus der Datei des Reviews, die kein `state` führt. Folgen nur, wenn das Review denselben Commit frei gemeldet hat. Der Vorrang ist nicht getestet | „erledigt“ aus `lauf.json` nicht gelten lassen, wenn ein Fachbereich die Kennung führt |
+| FACTORY-11 | `leitstand.mjs`, `severe()`, `warningsOf()` | Befunde ohne gültige Stufe („p0“, keine) halten nichts mehr auf und werden nicht gemeldet; das Verdikt „hält“ wirkt weiter | unbekannte Stufen melden |
+| FACTORY-12 | `departments.md`, gemeinsamer Kopf, Release-Prompt | Die Prompts knüpfen die Ausnahme von `check:push` nicht an das Ja; der Release-Prompt nennt `check:push` nicht | Platzhalter, nur bei Ja zu senden; `check:push` im Release-Prompt nennen |
+| FACTORY-13 | `run-files.md`, `SKILL.md` Abschnitt 4 bis 6 | Wie „Alles anhalten“ die Fachbereiche erreicht, steht nirgends; Abschnitt 6 startet angehaltene neu | Weg, Rückmeldung und Ausnahme beschreiben |
+| FACTORY-14 | `departments.md`, Merge | Begonnene Tickets bekommen kein `stage: build` mehr und sehen auf dem Board frei aus | der Bau meldet Begonnenes, der Merge-Koordinator setzt es gesammelt |
