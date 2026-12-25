@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Blocked by:** 51, 49, sessions/72, agent-harness/11, 45, git/14
+**Blocked by:** 51, 49, sessions/72, agent-harness/11, 45, git/14, 60
 
 **Status:** needs-info — der Entwurf hat die dritte Prüfung nicht bestanden (kein P0); offen sind nur Punkte zu Geräten am Tor
 
@@ -19,6 +19,8 @@ Abbildung der Routen: [Erhebung](../../architecture/research/einordnung/f-http.m
 **Zweite Prüfung nicht bestanden (24. Dezember 2026):** Fünf neue Befunde der Stufe P1, und zwei der ersten Prüfung sind nur zum Teil behoben (erster [Bericht](../../architecture/research/einordnung/j-pruefung-http-remote-control.md)). Die zweite Fassung des Entwurfs vom 25. Dezember 2026 (E195 bis E208) hat die dritte Prüfung nicht bestanden ([Bericht](../../architecture/research/einordnung/n-dritte-pruefung-http-remote-control.md)): kein P0; „HTTP auf Loopback“ ist ohne offenen P1, fünf P1 betreffen Geräte am Tor. Gebaut wird erst, wenn der Nutzer das Gate für dieses Ticket freigibt.
 
 **Zweite Fassung (25. Dezember 2026):** Die Kriterien sind nach den Befunden N1 bis N16 der [zweiten Prüfung](../../architecture/research/einordnung/l-zweite-pruefung-http-remote-control.md) und nach E195 bis E208 überarbeitet; welcher Befund wo steht, nennt die Erhebung in Teil 19. Die erneute Prüfung steht aus.
+
+Bildschirm und Änderungen eines Terminals kommen aus `remote.screen` (agenten-zugriff/60, letztes Kriterium); `sessions.timeline` weist Terminals ab.
 
 ## Abnahmekriterien
 

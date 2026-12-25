@@ -22,6 +22,8 @@ Heute: `src/main/remote-control/terminal.ts`. Ein Nachtrag zu ADR `0034-agenten-
 
 **Zweite Fassung (25. Dezember 2026):** Die Kriterien sind nach den Befunden N1 bis N16 der [zweiten Prüfung](../../architecture/research/einordnung/l-zweite-pruefung-http-remote-control.md) und nach E195 bis E208 überarbeitet; welcher Befund wo steht, nennt die Erhebung in Teil 19. Die erneute Prüfung steht aus.
 
+Aus der dritten Prüfung ([Bericht](../../architecture/research/einordnung/n-dritte-pruefung-http-remote-control.md), B1): Der Leseweg eines Terminals hatte kein Kriterium. Die Form als Strom ist ein Vorschlag des Entwurfs; das Ticket darf sie ändern, solange Fassung und Änderungen durch das Tor kommen.
+
 ## Abnahmekriterien
 
 - [ ] `defineOperation` bekommt ein Merkmal „nur diese Arten von Aufrufern“. `catalog.list` zeigt beide Operationen nur `owner`, MCP bietet sie nicht als Werkzeug an, und jede andere Art als `device` wird beim Aufruf abgewiesen.
@@ -38,5 +40,7 @@ Heute: `src/main/remote-control/terminal.ts`. Ein Nachtrag zu ADR `0034-agenten-
   - Prüfung: standard · Test je Fall · manual
 - [ ] Das Fenster nutzt weiter seinen privaten Vertrag für das Terminal; an einer Terminal-Session ist nichts eingeschränkt.
   - Prüfung: review · Der Diff ändert keinen Eintrag `terminal.*` des Fenstervertrags · manual
+- [ ] `remote.screen` ist eine Operation der Art Strom: Sie antwortet mit einer Momentaufnahme (Zeilen, Cursor, Fassung, ob ein Auftrag geschrieben werden kann) und meldet danach jede Änderung mit einer neuen Fassung. Die Fassung ist die, gegen die `remote.input` prüft. Die Adressen der Handyseite für den Bildschirm und die Änderungen eines Terminals lesen nur daraus; kein Weg von Remote Control ruft danach noch `connection.screen()` oder `terminals.observeOutput` direkt.
+  - Prüfung: critical · Test: Momentaufnahme, Änderung mit neuer Fassung, Eingabe gegen eine veraltete Fassung; Test: ohne Kopplung kein Rahmen; Suche nach den zwei direkten Aufrufen · manual
 
 ## Comments

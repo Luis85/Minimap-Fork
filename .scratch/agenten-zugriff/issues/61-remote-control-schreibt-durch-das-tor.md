@@ -22,6 +22,8 @@ Regeln, die heute im Adapter entschieden werden: [Erhebung](../../architecture/r
 
 **Zweite Fassung (25. Dezember 2026):** Die Kriterien sind nach den Befunden N1 bis N16 der [zweiten Prüfung](../../architecture/research/einordnung/l-zweite-pruefung-http-remote-control.md) und nach E195 bis E208 überarbeitet; welcher Befund wo steht, nennt die Erhebung in Teil 19. Die erneute Prüfung steht aus.
 
+Aus der dritten Prüfung ([Bericht](../../architecture/research/einordnung/n-dritte-pruefung-http-remote-control.md), B4): Die Suche nach einzelnen Namen belegt die Grenze nicht; die Regel über Importe ersetzt sie.
+
 ## Abnahmekriterien
 
 - [ ] Auftrag, Lenken, Unterbrechen, Antwort auf eine Freigabe, Start einer nativen Session und Eingabe ins Terminal rufen `sessions.send`, `steer`, `interrupt`, `answer`, `start` und `remote.input`. Was die Seite vor einem Start liest, kommt aus `remote.projects` (neu, nur für Geräte: Kennung und Name der offenen Projekte, ohne Pfad) und aus den Operationen der Einträge `native.connection` und `native.capabilities` aus sessions/81; alle drei verlangen „Sessions starten“ (E200). Kein Weg von Remote Control ruft `native.discover`, `native.folderFiles` oder `native.folderSkills`. `/pair`, `/health` und die Seite bleiben vor dem Tor (E206).
@@ -38,7 +40,7 @@ Regeln, die heute im Adapter entschieden werden: [Erhebung](../../architecture/r
   - Prüfung: standard · Test: Verbindung im Aufruf trennen, Reservierung danach frei · manual
 - [ ] `docs/remote-control.md` und ADR `0053` nennen die Folge aus E167: Ein Auftrag in eine Terminal-Session ohne Rückfragen führt Befehle im Konto des Nutzers aus, geschützt durch den Einmalcode und das Gerätetoken; er zählt als Eingabe des Nutzers, nicht als autonomer Lauf. Der Absatz „Offen“ von ADR `0053` nennt E149 und die Aufteilung aus E208: ADR `0054` trägt die Seite des Tors, ADR `0053` Server, Kopplung und Adressen.
   - Prüfung: review · Beide Dokumente im Diff · manual
-- [ ] Die Paketprobe für Remote Control läuft gegen die neuen Wege.
-  - Prüfung: standard · Lauf der Probe in der CI · manual
+- [ ] Eine Regel hält, dass hinter der Anmeldung kein Weg am Tor vorbeiführt (E167): `src/main/remote-control/` und `src/main/adapters/remote-control/` importieren aus dem Hauptprozess nur noch das Tor, den Gerätebestand, das Protokoll der Geräte und ihre eigenen Dateien. Jede Ausnahme steht einzeln und begründet in der Liste der Regel; erlaubt sind dort nur die Wege vor der Anmeldung (`/pair`, `/health`, die Seite, E206). Die Paketprobe für Remote Control läuft gegen die neuen Wege.
+  - Prüfung: critical · Regeltest mit Gegenprobe: Ein direkter Import eines Dienstes für Sessions, Terminals, Worktrees oder Pull Requests lässt ihn scheitern; Paketprobe · manual
 
 ## Comments
