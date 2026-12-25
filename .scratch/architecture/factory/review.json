@@ -570,14 +570,6 @@
       "state": "offen"
     },
     {
-      "id": "KIT-28",
-      "package": "kit",
-      "severity": "P2",
-      "title": "Release-Datei mit gefaltetem Text schreibt quadratisch langsam",
-      "owner": "improvement",
-      "state": "offen"
-    },
-    {
       "id": "AGENT-37",
       "package": "agent",
       "severity": "P2",
