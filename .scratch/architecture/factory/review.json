@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T19:23:00Z",
+  "updated": "2026-12-25T19:47:00Z",
   "state": "arbeitet",
   "doing": "prüft vier Lieferungen für Meilenstein 1 des Umbaus",
   "session": "https://claude.ai/code/session_012v81oVgrL42mh2GoBjcod2",
@@ -100,6 +100,13 @@
       "review": {
         "verdict": "hält",
         "commit": "d8695a76f9fe8188ac6ff147e421ca45c2f9df2f"
+      }
+    },
+    {
+      "id": "rahmen-26",
+      "review": {
+        "verdict": "hält",
+        "commit": "e239607bc78d814b598086dae6c278d34cfb0547"
       }
     }
   ],
@@ -806,6 +813,30 @@
       "severity": "P2",
       "title": "Drei Teile der Behebung ohne Test",
       "owner": "art-director",
+      "state": "offen"
+    },
+    {
+      "id": "RAHMEN26-1",
+      "package": "rahmen-26",
+      "severity": "P2",
+      "title": "Leere Kern-Hülle erfüllt uses einer ausgefallenen Nutzer-Erweiterung",
+      "owner": "rahmen",
+      "state": "offen"
+    },
+    {
+      "id": "RAHMEN26-2",
+      "package": "rahmen-26",
+      "severity": "P2",
+      "title": "Belege zu Tastatur, Bild und --list fehlen",
+      "owner": "rahmen",
+      "state": "offen"
+    },
+    {
+      "id": "RAHMEN26-3",
+      "package": "rahmen-26",
+      "severity": "P2",
+      "title": "Bruch-Eintrag nennt Daten, Vertrauen und uses nicht",
+      "owner": "rahmen",
       "state": "offen"
     }
   ],
