@@ -9,18 +9,26 @@
  *   steht unverändert in ihr und entscheidet nur, ob Profile des Projekts starten.
  * - **Einmal:** Eine Nachricht, auf die der Agent im Chat schon geantwortet hat, ist nicht mehr offen, auch wenn sein
  *   Journal fehlt. Die Antwort trägt einen festen Schlüssel; der Schreiber der Inbox legt sie kein zweites Mal an.
+ * - **Pause:** Pausen und Notstopp kommen aus der Zustellung der Inbox (`read`, `observe`); der Agent hält sich daran,
+ *   auch an eine Pause unter seiner Kennung, obwohl ihm die Oberfläche keine anbietet.
+ * - **Ganz:** Was nicht in eine Datei der Inbox passt, geht in mehreren Nachrichten in den Chat (`partsOf`).
  */
 import type { InboxMessage } from '../../../../shared/agent-inbox/model'
 import { INBOX_OWNER } from '../../../../shared/agent-inbox/questions'
 import type { AbsolutePath } from '../../../../shared/brands'
-import type { InboxCoordinator } from '../../../agent-inbox'
+import { measure } from '../../../../shared/prompts/clip'
+import type { InboxCoordinator, InboxDelivery } from '../../../agent-inbox'
 import { readAgentProfile } from '../../../agent-profiles'
-import type { AgentChats } from '../../../ports/agent-chats'
+import type { AgentChatMessage, AgentChats } from '../../../ports/agent-chats'
 import type { EnvironmentFiles } from '../../../ports/environment-files'
 
 interface ChatSources {
-  coordinator: Pick<InboxCoordinator, 'writable' | 'resolve' | 'inspectCurrent' | 'publish'>
+  coordinator: Pick<
+    InboxCoordinator,
+    'writable' | 'resolve' | 'inspectCurrent' | 'publish' | 'acknowledge' | 'environmentsOf'
+  >
   files: Pick<EnvironmentFiles, 'kind' | 'makeFolder' | 'readText'>
+  delivery: Pick<InboxDelivery, 'read' | 'observe'>
 }
 
 type Message = Pick<InboxMessage, 'id' | 'from' | 'to' | 'replyTo' | 'correlationId' | 'body'>
@@ -28,12 +36,36 @@ type Message = Pick<InboxMessage, 'id' | 'from' | 'to' | 'replyTo' | 'correlatio
 const address = (agentId: string) => `agent:${agentId}`
 const always = async () => true
 
-export function inboxAgentChats({ coordinator, files }: ChatSources): AgentChats {
+/** So viele Bytes trägt eine Nachricht höchstens; der Rest der 64 KiB einer Datei der Inbox ist für ihren Kopf. */
+const PART_BYTES = 60_000
+
+/** Der Text in Teilen, die je in eine Nachricht passen, möglichst am Ende einer Zeile getrennt. */
+function partsOf(text: string): string[] {
+  if (measure(text, 'bytes') <= PART_BYTES) return [text]
+  const parts: string[] = []
+  let start = 0
+  while (start < text.length) {
+    let end = start
+    for (let used = 0; end < text.length;) {
+      const point = String.fromCodePoint(text.codePointAt(end)!)
+      used += measure(point, 'bytes')
+      if (used > PART_BYTES) break
+      end += point.length
+    }
+    const line = text.lastIndexOf('\n', end - 1) + 1
+    if (end < text.length && line > (start + end) / 2) end = line
+    parts.push(text.slice(start, end))
+    start = end
+  }
+  return parts.filter((part) => part.trim())
+}
+
+export function inboxAgentChats({ coordinator, files, delivery }: ChatSources): AgentChats {
   async function threadsOf(root: AbsolutePath) {
     const resolved = await coordinator.resolve(root)
     if ('reason' in resolved) return undefined
     const current = await coordinator.inspectCurrent(resolved.value)
-    return 'reason' in current ? undefined : { id: resolved.value.id, ...current.value }
+    return 'reason' in current ? undefined : { inbox: resolved.value, id: resolved.value.id, ...current.value }
   }
 
   return {
@@ -49,39 +81,75 @@ export function inboxAgentChats({ coordinator, files }: ChatSources): AgentChats
       if (!state) return []
       const verified = new Set(state.pending.flatMap(({ id, origin }) => (origin === 'verified' ? [id] : [])))
       const actor = address(agentId)
-      return state.inventory.threads.flatMap(({ id: chat, messages }) => {
+      const open: AgentChatMessage[] = state.inventory.threads.flatMap(({ id: chat, messages }) => {
         const answered = new Set(messages.flatMap(({ from, replyTo }) => (from === actor && replyTo ? [replyTo] : [])))
         const waits = ({ id, from, to }: Message) =>
           from === INBOX_OWNER && to.includes(actor) && verified.has(id) && !answered.has(id)
         return messages.filter(waits).map(({ id, body }) => ({ chat, id, text: body }))
       })
+      if (!open.length) return open
+      const known = await coordinator.environmentsOf(state.inbox)
+      // Ohne diese Angaben sähe eine Nachricht aus einem Worktree aus wie eine ohne: lieber beim nächsten Mal lesen.
+      if ('reason' in known) return []
+      return open.map((message) => {
+        const environment = known.value.get(message.id)
+        return environment ? { ...message, environment } : message
+      })
     },
-    async reply(root, agentId, { chat, message, key, text }) {
+    async reply(root, agentId, { chat, message, key, text, first }) {
       const state = await threadsOf(root)
-      const source = state?.inventory.threads
-        .find(({ id }) => id === chat)
-        ?.messages.find(({ id }: Message) => id === message)
+      const thread = state?.inventory.threads.find(({ id }) => id === chat)
+      const source = thread?.messages.find(({ id }: Message) => id === message)
       if (!state) return { reason: 'answer-unconfirmed' }
       if (!source) return { reason: 'chat-missing' }
-      const receipt = await coordinator.publish(
-        root,
-        {
-          inboxId: state.id,
-          actor: address(agentId),
-          idempotencyKey: key,
-          threadId: chat,
-          to: [INBOX_OWNER],
-          kind: 'response',
-          body: text,
-          expectsResponse: false,
-          replyTo: message,
-          correlationId: source.correlationId,
-          references: []
+      const answers = ({ from, replyTo }: Message) => from === address(agentId) && replyTo === message
+      if (first && thread?.messages.some(answers)) return { ok: true }
+      for (const [index, body] of partsOf(text).entries()) {
+        const receipt = await coordinator.publish(
+          root,
+          {
+            inboxId: state.id,
+            actor: address(agentId),
+            idempotencyKey: index ? `${key}/${index + 1}` : key,
+            threadId: chat,
+            to: [INBOX_OWNER],
+            kind: 'response',
+            body,
+            expectsResponse: false,
+            replyTo: message,
+            correlationId: source.correlationId,
+            references: []
+          },
+          always
+        )
+        // Nach einem Absturz kennt der Agent eine sehr lange Antwort nur gekürzt: Ein späterer Teil, der schon im Chat
+        // steht, bleibt, wie er ist.
+        if (!('reason' in receipt) || (index && receipt.reason === 'conflict')) continue
+        return { reason: receipt.reason === 'archived' ? 'chat-archived' : 'answer-unconfirmed' }
+      }
+      // Beantwortet: Ein Profil mit seiner Kennung, das später entsteht, startet auf diese Nachricht nicht mehr. Ging
+      // sie auch an andere, bleibt sie für deren Zustellung vorgemerkt.
+      const pending = source.to.length === 1 ? state.pending.find(({ id }) => id === message) : undefined
+      if (pending) await coordinator.acknowledge(root, pending)
+      return { ok: true }
+    },
+    async paused(root, agentId) {
+      const { journalAvailable, settings, pausedThreads, pausedAgents } = await delivery.read(root)
+      const all = !journalAvailable || settings.paused || !!pausedAgents?.includes(agentId)
+      return (chat) => all || pausedThreads.includes(chat)
+    },
+    follow(listener) {
+      const known = new Map<AbsolutePath, string>()
+      return delivery.observe({
+        // Die Zustellung meldet auch jeden Fortschritt ihrer Turns; hier zählt nur, was `paused` liest.
+        changed(root, { journalAvailable, settings, pausedThreads, pausedAgents }) {
+          const state = JSON.stringify([journalAvailable, settings.paused, pausedThreads, pausedAgents])
+          if (known.get(root) === state) return
+          known.set(root, state)
+          listener.changed(root)
         },
-        always
-      )
-      if (!('reason' in receipt)) return { ok: true }
-      return { reason: receipt.reason === 'archived' ? 'chat-archived' : 'answer-unconfirmed' }
+        emergency: () => listener.emergency()
+      })
     }
   }
 }

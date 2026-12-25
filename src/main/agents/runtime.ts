@@ -15,6 +15,18 @@
  *   (`think` in `tick.ts`). Je Chat-Ordner und Agent gibt es eine Instanz, auch wenn zwei Fenster ihn zeigen.
  * - **Umgebung geschlossen:** Ein laufender Gedanke geht zu Ende; neue Nachrichten liest der Agent erst wieder, wenn
  *   die Umgebung offen ist. Das Fenster im Tray ist offen (M11).
+ * - **Hauptordner und Worktree (E250):** Teilen sie sich einen Chat, handelt der Agent in der Umgebung des Fensters, in
+ *   dem der Mensch schrieb: Von dort kommt die Ansicht, dort arbeitet der Gedanke. Ist sie geschlossen, wartet die
+ *   Nachricht; eine andere Umgebung nimmt der Agent nie an ihrer Stelle.
+ * - **Pause und Notstopp der Inbox (AGENT-3):** Ist die Inbox oder der Chat pausiert, liest der Agent dort keine neue
+ *   Nachricht und beginnt weder Lesen noch Gedanken; beides wartet und läuft mit dem Fortsetzen von selbst, einmal.
+ *   Was schon läuft, geht zu Ende, und seine Antwort geht hinaus. Der Notstopp bricht laufende Gedanken aller Ordner
+ *   ab; ihre Nachricht gilt wie nach „Stoppen“ als abgebrochen beantwortet, so wie ein Turn der Inbox dabei
+ *   abgebrochen endet und nicht von selbst wiederkehrt.
+ * - **Profil des Projekts:** Gehört die Adresse des Agenten inzwischen einem Profil des Projekts, ruht er ohne
+ *   Neustart: Er liest nichts und beginnt keine Wirkung. Ein laufender Gedanke geht zu Ende, seine Antwort bleibt im
+ *   Journal beschlossen. Fehlt das Profil wieder, holt der nächste Weckruf Zurückgehaltenes nach; hat das Profil die
+ *   Nachricht schon beantwortet, schreibt der Chat keine zweite Antwort (`AgentChatReply.first`).
  */
 import { readBehavior, type AgentDefinition, type BehaviorNode } from '../../shared/agents/model'
 import { agentStatus, agentWork, type Hold } from '../../shared/agents/overview'
@@ -93,7 +105,12 @@ function replyText(world: World, chat: string, effect: Extract<PlannedEffect, { 
 /** So lange gilt der Stand des Big-Brains für die Anzeige; vor jedem neuen Beschluss fragt die Laufzeit neu. */
 const BRAIN_SHOWN_MS = 60_000
 
-function createInstance(parts: AgentRuntimeParts, root: AbsolutePath, initial: AgentDefinition) {
+function createInstance(
+  parts: AgentRuntimeParts,
+  root: AbsolutePath,
+  initial: AgentDefinition,
+  isOpen: (environment: AbsolutePath) => boolean
+) {
   const { changed } = parts
   let agent = initial
   let behavior: BehaviorNode | undefined
@@ -110,6 +127,12 @@ function createInstance(parts: AgentRuntimeParts, root: AbsolutePath, initial: A
   let world: World = emptyWorld()
   let journal: AgentJournal | undefined
   let broken = false
+  /** Eine Nachricht fand im Journal keinen Platz und wartet im Chat (`record`, `freed`). */
+  let refused = false
+  /** Beschlossene Wirkungen, die auf das Ende einer Pause oder eines Projektprofils mit derselben Kennung warten. */
+  const rested: { chat: string; effect: PlannedEffect; receipt: Receipt | undefined }[] = []
+  /** Zählt Weckrufe und Notstopps: Kommt einer, während `perform` fragt, ob es warten muss, fragt es neu. */
+  let news = 0
   let brain = { connected: false, asked: -BRAIN_SHOWN_MS }
 
   async function askBrain(at: AbsolutePath): Promise<boolean> {
@@ -117,6 +140,17 @@ function createInstance(parts: AgentRuntimeParts, root: AbsolutePath, initial: A
     brain = { connected, asked: parts.now() }
     return connected
   }
+
+  /** Gehört die Adresse in den Chats noch diesem Agenten und keinem Profil des Projekts? */
+  const addressed = async () => (await parts.chats()?.rootOf(root, agent.id)) === root
+
+  /** Welche Chats der Nutzer in der Inbox anhält. */
+  const pauses = async () => (await parts.chats()?.paused(root, agent.id)) ?? (() => true)
+  /** Hält eine Pause diese Wirkung zurück? Eine Antwort nie: Sie beendet, was schon lief. */
+  const halted = (chat: string, { kind }: PlannedEffect, paused: (chat: string) => boolean) =>
+    kind !== 'write-reply' && paused(chat)
+  const rests = (chat: string, effectId: string) =>
+    rested.some((one) => one.chat === chat && one.effect.effectId === effectId)
 
   /** Die laufenden Gedanken, einzeln abzubrechen: Der Nutzer stoppt genau einen (REL-4). */
   const halts = new Map<string, AbortController>()
@@ -140,10 +174,20 @@ function createInstance(parts: AgentRuntimeParts, root: AbsolutePath, initial: A
     return broken ? 'journal-unavailable' : undefined
   }
 
-  /** Schreibt die Zeile, dann erst gilt sie; scheitert das, ruht der Agent, statt ohne Beleg zu handeln. */
+  /**
+   * Schreibt die Zeile, dann erst gilt sie; scheitert das, ruht der Agent, statt ohne Beleg zu handeln. Findet nur eine
+   * neue Nachricht keinen Platz, bleibt sie im Chat offen, bis Begonnenes erledigt ist (`freed`). Das Weltbild hier hält
+   * lange Texte ganz, das Journal gekürzt: Der Chat bekommt die ganze Antwort.
+   */
   async function record(entry: JournalEntry): Promise<boolean> {
     if (!journal || broken || stop.signal.aborted) return false
-    if (!(await journal.append(entry, world))) {
+    const written = await journal.append(entry, world)
+    if (written === 'full' && entry.kind === 'tick' && entry.input.type === 'message') {
+      refused = true
+      parts.log.error('agents.journal', 'journal-full')
+      return false
+    }
+    if (written !== 'written') {
       broken = true
       parts.log.error('agents.journal', 'journal-unavailable')
       changed()
@@ -152,6 +196,17 @@ function createInstance(parts: AgentRuntimeParts, root: AbsolutePath, initial: A
     world = apply(world, entry)
     changed()
     return true
+  }
+
+  /**
+   * Eine Zustellung ist zu Ende, gelungen oder nicht: Erst sie macht im Journal Platz, ein beendeter Gedanke belegt ihn
+   * noch bis dahin. Wartet eine abgewiesene Nachricht, liest der Agent die Chats einmal neu; findet sie wieder keinen
+   * Platz, wartet sie auf die nächste Zustellung. Ein Weckruf je Ende, also keine Schleife.
+   */
+  function freed({ chat, effectId }: Exclude<AgentInput, { type: 'message' }>): void {
+    if (!refused || world.chats[chat]?.receipts[effectId]?.effect.kind !== 'write-reply') return
+    refused = false
+    wake().catch((error: unknown) => parts.log.error('agents.runtime', error))
   }
 
   /** Ein Takt; `true`, wenn die Eingabe im Journal steht. Wirkungen laufen danach, ihr Ergebnis ist ein neuer Takt. */
@@ -166,6 +221,7 @@ function createInstance(parts: AgentRuntimeParts, root: AbsolutePath, initial: A
       const { effects, steps } = rests ? { effects: [], steps: [] } : tick(behavior, world, input)
       if (!(await record({ kind: 'tick', at: parts.now(), input, effects, steps }))) return false
       for (const effect of effects) run(input.chat, effect)
+      if (input.type !== 'message') freed(input)
       return true
     })
 
@@ -192,10 +248,11 @@ function createInstance(parts: AgentRuntimeParts, root: AbsolutePath, initial: A
   async function reply(chat: string, effect: Extract<PlannedEffect, { kind: 'write-reply' }>, text?: string) {
     const { effectId, message } = effect
     const body = text ?? replyText(world, chat, effect)
+    const first = messageOf(chat, message)?.reply === undefined
     if (text === undefined && !(await begun(chat, effectId, { text: body }))) return
     const written = await parts
       .chats()
-      ?.reply(root, agent.id, { chat, message, key: `${agent.id}/${effectId}`, text: body })
+      ?.reply(root, agent.id, { chat, message, key: `${agent.id}/${effectId}`, text: body, ...(first && { first }) })
       .catch(() => undefined)
     const reason = !written ? 'answer-unconfirmed' : 'reason' in written ? written.reason : undefined
     await take({ type: 'effect-ended', chat, effectId, ...(reason && { reason }) })
@@ -215,6 +272,8 @@ function createInstance(parts: AgentRuntimeParts, root: AbsolutePath, initial: A
 
     async function attempt(session: { kind: 'new' | 'resume'; id: SessionId }): Promise<ThoughtEnd | undefined> {
       if (!(await begun(chat, effectId, { session: { id: session.id, environment } }))) return undefined
+      // Gestoppt, bevor der Anbieter begann: Er wird gar nicht erst gerufen.
+      if (signal.aborted) return { fault: 'canceled', ...(session.kind === 'resume' && { session: session.id }) }
       const earlier = world.chats[chat]?.messages.filter(({ id, reply: answered }) => id !== effect.message && answered)
       const request = {
         ...{ agentId: agent.id, chat, effectId, environment, session, view },
@@ -243,15 +302,24 @@ function createInstance(parts: AgentRuntimeParts, root: AbsolutePath, initial: A
     })
   }
 
+  async function perform(chat: string, effect: PlannedEffect, receipt?: Receipt): Promise<void> {
+    let waits: boolean
+    let seen: number
+    do {
+      seen = news
+      waits = !(await addressed()) || halted(chat, effect, await pauses())
+    } while (seen !== news)
+    if (waits) {
+      rested.push({ chat, effect, receipt })
+      changed()
+    } else if (effect.kind === 'api-read') await read(chat, effect)
+    else if (effect.kind === 'write-reply') await reply(chat, effect, receipt?.text)
+    else await stoppable(chat, effect.message, (signal) => think(chat, effect, signal))
+  }
+
   /** Führt eine Wirkung aus, neben dem Takt: Er wartet nicht auf sie. */
   function run(chat: string, effect: PlannedEffect, receipt?: Receipt): void {
-    const work =
-      effect.kind === 'api-read'
-        ? read(chat, effect)
-        : effect.kind === 'write-reply'
-          ? reply(chat, effect, receipt?.text)
-          : stoppable(chat, effect.message, (signal) => think(chat, effect, signal))
-    work.catch((error: unknown) => parts.log.error('agents.effect', error))
+    perform(chat, effect, receipt).catch((error: unknown) => parts.log.error('agents.effect', error))
   }
 
   /** Nach dem Nachspielen: Offenes nachholen, einen begonnenen Gedanken nie wiederholen. */
@@ -272,7 +340,8 @@ function createInstance(parts: AgentRuntimeParts, root: AbsolutePath, initial: A
     serially('start', async () => {
       if (journal || broken || hold()) return
       const name = await parts.journalName(root, agent.id)
-      const opened = name === undefined ? undefined : await openAgentJournal(parts.files, root, agent.id, name)
+      const opened =
+        name === undefined ? undefined : await openAgentJournal(parts.files, root, agent.id, name, agent.origin)
       if (!opened || 'reason' in opened) {
         broken = true
         changed()
@@ -284,47 +353,69 @@ function createInstance(parts: AgentRuntimeParts, root: AbsolutePath, initial: A
       changed()
     })
 
-  /** Die Umgebung, für die der Agent handelt: der Ordner der Chats, wenn er offen ist, sonst die zuerst geöffnete. */
+  /**
+   * Die Umgebung für eine Nachricht, die ihre eigene nicht nennt: der Ordner der Chats, wenn er offen ist, sonst die
+   * zuerst geöffnete.
+   */
   const environment = () => (environments.has(root) ? root : [...environments][0])
+
+  /** Liest neue Nachrichten und taktet je eine; mehrfach gerufen schadet nicht. */
+  const wake = (): Promise<void> =>
+    serially('wake', async () => {
+      await start()
+      const at = environment()
+      if (!at || hold() || !(await addressed())) return
+      const paused = await pauses()
+      news++
+      for (const one of rested.splice(0)) {
+        if (halted(one.chat, one.effect, paused)) rested.push(one)
+        else run(one.chat, one.effect, one.receipt)
+      }
+      const open = (await parts.chats()?.open(root, agent.id)) ?? []
+      for (const { chat, id, text, environment: writtenIn = at } of open) {
+        // Ist das Fenster, in dem der Mensch schrieb, geschlossen, wartet seine Nachricht, bis es wieder offen ist.
+        if (knowsMessage(world, chat, id) || !isOpen(writtenIn) || paused(chat)) continue
+        const brainAt = await askBrain(writtenIn)
+        // Fand sie keinen Platz, finden ihn auch die nächsten nicht; der nächste Weckruf beginnt wieder bei ihr.
+        if (!(await take({ type: 'message', chat, message: id, text, environment: writtenIn, brain: brainAt }))) return
+      }
+    })
 
   return {
     root,
     id: initial.id,
     environments,
     adopt,
-    /** Liest neue Nachrichten und taktet je eine; mehrfach gerufen schadet nicht. */
-    wake: (): Promise<void> =>
-      serially('wake', async () => {
-        await start()
-        const at = environment()
-        if (!at || hold()) return
-        const open = (await parts.chats()?.open(root, agent.id)) ?? []
-        for (const { chat, id, text } of open) {
-          if (knowsMessage(world, chat, id)) continue
-          await take({ type: 'message', chat, message: id, text, environment: at, brain: await askBrain(at) })
-        }
-      }),
+    wake,
     /** Bricht den Gedanken zu dieser Nachricht ab; er endet mit `canceled`, danach ist die nächste dran. */
     stopThought(chat: string, message: string): boolean {
       const halt = halts.get(haltKey(chat, message))
       halt?.abort()
       return !!halt
     },
+    /** Bricht jeden laufenden Gedanken ab, wie `stopThought` einen. */
+    stopThoughts(): void {
+      news++
+      for (const halt of halts.values()) halt.abort()
+    },
     async overview(at: AbsolutePath): Promise<AgentOverview> {
       await start()
       if (parts.now() - brain.asked >= BRAIN_SHOWN_MS) await askBrain(at)
-      const work = agentWork(world, hold())
+      const work = agentWork(world, hold(), rests)
       return {
         id: agent.id,
         name: agent.name,
-        ...agentStatus(world, hold()),
+        ...agentStatus(world, hold(), rests),
         brain: brain.connected,
         ...(world.why && { why: world.why }),
         ...(work.length > 0 && { work })
       }
     },
+    /** Nur begonnene Gedanken: Ein zurückgehaltener (`rested`) läuft nicht. */
     thinking: () =>
-      Object.values(world.chats).filter(({ thoughts }) => thoughts.some(({ state }) => state === 'running')).length,
+      Object.values(world.chats).filter(({ thoughts, receipts }) =>
+        thoughts.some(({ state, effectId }) => state === 'running' && receipts[effectId]?.state === 'sent')
+      ).length,
     sessions: () => Object.values(world.chats).flatMap(({ session }) => (session ? [session.id] : [])),
     /** Die App endet: Laufende Gedanken brechen ab; ihr Ende steht nicht im Journal, beim Start gelten sie als unterbrochen. */
     dispose: () => stop.abort()
@@ -342,19 +433,39 @@ export interface AgentRuntime extends Pick<MinimapAgents, 'overview' | 'stop'>, 
   ownSessions(): ReadonlySet<SessionId>
 }
 
-export function createAgentRuntime(parts: AgentRuntimeParts): AgentRuntime {
+export function createAgentRuntime(given: AgentRuntimeParts): AgentRuntime {
   const instances = new Map<string, Instance>()
   const opened: { environment: AbsolutePath }[] = []
+  const isOpen = (environment: AbsolutePath) => opened.some((entry) => entry.environment === environment)
   const failed = (error: unknown) => parts.log.error('agents.runtime', error)
+
+  let followed: { chats: AgentChats; watch: Disposable } | undefined
+  /** Die Chats, und mit ihnen Pausen und Notstopp: Schaltet der Nutzer die Inbox aus und ein, sind es andere. */
+  function chats(): AgentChats | undefined {
+    const now = given.chats()
+    if (now === followed?.chats) return now
+    followed?.watch.dispose()
+    followed = now && {
+      chats: now,
+      watch: now.follow({
+        changed: messageReceived,
+        emergency() {
+          for (const instance of instances.values()) instance.stopThoughts()
+        }
+      })
+    }
+    return now
+  }
+  const parts: AgentRuntimeParts = { ...given, chats }
 
   /** Die Agenten zu einer offenen Umgebung; legt fehlende Instanzen an. */
   async function instancesFor(environment: AbsolutePath): Promise<Instance[]> {
     const found: Instance[] = []
     for (const agent of parts.definitions(environment)) {
       const root = await parts.chats()?.rootOf(environment, agent.id)
-      if (!root || !opened.some((entry) => entry.environment === environment)) continue
+      if (!root || !isOpen(environment)) continue
       const key = JSON.stringify([root, agent.id])
-      const instance = instances.get(key) ?? createInstance(parts, root, agent)
+      const instance = instances.get(key) ?? createInstance(parts, root, agent, isOpen)
       instances.set(key, instance)
       instance.adopt(agent)
       instance.environments.add(environment)
@@ -367,6 +478,15 @@ export function createAgentRuntime(parts: AgentRuntimeParts): AgentRuntime {
     for (const instance of await instancesFor(environment)) await instance.wake()
   }
 
+  function messageReceived(root: AbsolutePath): void {
+    const here = [...instances.values()].filter((instance) => instance.root === root && instance.environments.size)
+    for (const instance of here) void instance.wake().catch(failed)
+    // Ohne Instanz mit offener Umgebung schrieb die Inbox beim Öffnen vielleicht noch nicht selbst, oder ein Profil
+    // des Projekts hatte die Adresse: jede offene Umgebung fragt neu.
+    if (here.length) return
+    for (const environment of new Set(opened.map((entry) => entry.environment))) void wake(environment).catch(failed)
+  }
+
   return {
     environmentOpened(environment) {
       const entry = { environment }
@@ -377,18 +497,12 @@ export function createAgentRuntime(parts: AgentRuntimeParts): AgentRuntime {
           const at = opened.indexOf(entry)
           if (at < 0) return
           opened.splice(at, 1)
-          if (opened.some((other) => other.environment === environment)) return
+          if (isOpen(environment)) return
           for (const instance of instances.values()) instance.environments.delete(environment)
         }
       }
     },
-    messageReceived(root) {
-      const here = [...instances.values()].filter((instance) => instance.root === root)
-      for (const instance of here) void instance.wake().catch(failed)
-      // Ohne Instanz schrieb die Inbox beim Öffnen vielleicht noch nicht selbst: jede offene Umgebung fragt neu.
-      if (here.length) return
-      for (const environment of new Set(opened.map((entry) => entry.environment))) void wake(environment).catch(failed)
-    },
+    messageReceived,
     async overview(environment) {
       const found = await instancesFor(environment)
       return Promise.all(found.map((instance) => instance.overview(environment)))
@@ -400,6 +514,7 @@ export function createAgentRuntime(parts: AgentRuntimeParts): AgentRuntime {
     running: () => [...instances.values()].reduce((sum, instance) => sum + instance.thinking(), 0),
     ownSessions: () => new Set([...instances.values()].flatMap((instance) => instance.sessions())),
     dispose() {
+      followed?.watch.dispose()
       for (const instance of instances.values()) instance.dispose()
     }
   }
