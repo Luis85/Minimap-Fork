@@ -1,6 +1,7 @@
 /** Eine Idee vom Handy (remote-control/20): eigener Worktree, was der Agent darf, und wie sie in der Liste steht. */
 import { describe, expect, it, vi } from 'vitest'
 import type { IdeaPublish } from '@src/main/ports/idea-publish'
+import type { PullViews, RemoteSources } from '@src/main/remote-control/sources'
 import type { PrGlance } from '@src/shared/pull-request-view'
 import { absolutePath } from '@src/shared/brands'
 import type { RemoteStart } from '@src/shared/remote'
@@ -11,7 +12,7 @@ import { root, shared, startable } from './computer'
 
 const tree = absolutePath('/root-tree')
 
-async function share() {
+async function share(sources: Partial<RemoteSources> = {}) {
   const folders = fakeNativeFolders()
   folders.list = async () => ({ value: [root, tree].map((path) => ({ path, key: path, busy: false })) })
   folders.claim = async (_root, key) => ({
@@ -24,7 +25,7 @@ async function share() {
   /** Nur was unter `plan/` liegt, gilt hier als innen; die echte Regel prüft `native-idea.platform.test.ts`. */
   const checkReference = async (_cwd: string, path: string) => (path.startsWith('plan/') ? path : undefined)
   const files = { readText: vi.fn(), checkReference } as never
-  const parts = await shared({ folders, provider, files })
+  const parts = await shared({ folders, provider, files, sources })
   const create = vi.fn<typeof parts.sources.start.worktrees.create>(async () => ({ path: tree, branch: 'minimap/csv' }))
   parts.sources.start.worktrees.create = create
   const { starts } = parts.chat
@@ -159,8 +160,8 @@ describe('Entwurf', () => {
 
 describe('Draft-PR', () => {
   const place = { repository: 'example/buchungen', isPublic: true }
-  async function publishing() {
-    const parts = await share()
+  async function publishing(sources: Partial<RemoteSources> = {}) {
+    const parts = await share(sources)
     const port = {
       place: vi.fn<IdeaPublish['place']>(async () => ({ value: place })),
       publish: vi.fn<IdeaPublish['publish']>(async () => ({ value: 12 }))
@@ -246,16 +247,17 @@ describe('Draft-PR', () => {
   })
 
   it('gilt in der Liste als übergeben, sobald ein Autopilot ihn hat', async () => {
-    const { finish, publish, chat, sources, clock } = await publishing()
-    finish()
-    await publish()
-    const glance = { id: 'g', title: '', stage: null, draft: true, review: false, blocked: false, blockers: [] }
-    const items: PrGlance[] = [{ ...glance, number: 12 }]
-    sources.pulls = () => ({
+    const items: PrGlance[] = [
+      { id: 'g', number: 12, title: '', stage: null, draft: true, review: false, blocked: false, blockers: [] }
+    ]
+    const views: PullViews = {
       list: async () => ({ value: { project: 'p', items: [...items], syncedAt: 1 } }),
       refresh: async () => ({ value: {} }),
       read: async () => ({ reason: 'missing' })
-    })
+    }
+    const { finish, publish, chat, clock } = await publishing({ pulls: () => views })
+    finish()
+    await publish()
     expect((await chat.list())[0]?.idea).not.toHaveProperty('handed')
     items[0]!.handover = 'queued'
     clock.advance(6_000)
