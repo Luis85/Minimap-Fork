@@ -40,6 +40,7 @@ import {
   remember,
   saveState,
   snapshot,
+  unpaired,
   type Mirrored,
   type ProjectState
 } from './state'
@@ -230,11 +231,12 @@ export function createPullRequests(parts: PrParts) {
     if (request.op === 'pair' && alreadyLinked(w, p.id, request)) return 'conflict'
     const result = await remote.interact(w.root, p, request)
     if ('reason' in result) return result.reason
+    const parted = request.op === 'unpair' ? unpaired(w.state, p) : undefined
     if (request.op === 'comment' || request.op === 'push') return
     Object.assign(p, result.value)
     if (request.op === 'pair') joinIdentity(w.state, p)
     p.approval = null
-    return saveRecord(w, p, request.op === 'pull' ? {} : { platform: p.platform })
+    return saveRecord(w, p, parted ?? (request.op === 'pull' ? {} : { platform: p.platform }))
   }
   async function finishMerge(w: Workspace, p: PullRequest, head: string, base: string): Promise<PrReason | undefined> {
     if (!open(p) || p.platform || !p.local) return 'blocked'
