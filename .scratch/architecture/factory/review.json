@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T16:43:00Z",
+  "updated": "2026-12-25T16:47:00Z",
   "state": "arbeitet",
   "doing": "prüft vier Lieferungen für Meilenstein 1 des Umbaus",
   "session": "https://claude.ai/code/session_012v81oVgrL42mh2GoBjcod2",
@@ -425,6 +425,14 @@
       "severity": "P1",
       "title": "Typprüfung der E2E rot durch neue Fixtures",
       "owner": "umbau",
+      "state": "offen"
+    },
+    {
+      "id": "RAHMEN121-1",
+      "package": "rahmen-main",
+      "severity": "P1",
+      "title": "Entwürfe von Whiteboard-Bibliothek und Design-Studio beim Wechsel des Tabs: kein Kriterium in Ticket 84",
+      "owner": "rahmen",
       "state": "offen"
     }
   ],
