@@ -352,6 +352,7 @@ Diese Entscheidungen gehören nicht zum ersten Inkrement und haben kein Gate (E1
 | E242 | Ein Umzug der Stufe 5 des Rahmens beginnt je Bereich erst, wenn kein offenes Umbau-Ticket mehr Dateien dieses Bereichs im Renderer ändert. Fest: Ticket 53 des Rahmens nach app-rahmen/121, Ticket 29 nach app-rahmen/134. | Nutzer, 25.12. (Q232) | – |
 | E243 | Die Vorbereitung führt in #357 nach: eine Entscheidung 76 im Plan des Rahmens, „Wartet auf“ in seinen Tickets 21, 29 und 53, Hinweise in 26, 34 und 62 und die Beschreibung. | Nutzer, 25.12. (Q233) | – |
 | E244 | Gebaut wird in einer Cloud-Sitzung mit Ultracode; das erwartete Ergebnis sind beide Pull Requests, fertig gebaut. Weil die CI knapp ist, baut der Lauf in größeren Paketen und pusht je Paket einmal; die CI belegt das Paket, nicht jedes Ticket für sich. Der Orchestrator stellt an jedem Meilenstein fest, dass die Zielarchitektur erreicht wird. `main` bewegt sich während des Laufs und wird regelmäßig gemergt. | Nutzer, 25.12. (Auftrag) | – |
+| E245 | Drei Regeln des gemeinsamen Bauauftrags, bestätigt: (a) geprüft wird je Paket statt je Ticket: Schreiber fahren nur ihre eigenen Testdateien, E2E laufen lokal nur für eine geänderte Journey, sonst belegt sie die CI; das weicht für diese Sitzung von `AGENTS.md` ab. (b) Ein Kriterium, das Windows, macOS oder das Paket braucht, bleibt bis zum vollen Lauf an M6 offen; sein Ticket zählt trotzdem als erfüllter Blocker. (c) Die Tickets 02 und 76 des Rahmens baut die Sitzung nicht: 02 ist auf `main` gebaut, 76 ist zurückgezogen. Dazu trägt #369 das Label `ready-for-dev`. | Nutzer, 25.12. (Lesarten 1 bis 3) | – |
 
 ## Schichten
 
@@ -1010,7 +1011,7 @@ Welcher Schritt welche Anforderung trägt:
 
 ## Tickets des Umbaus
 
-Zweiter Schnitt vom 24. Dezember 2026, nach den Einordnungen (E114 bis E130), den Entwürfen (E131 bis E157) und den Runden 17 bis 22 (E158 bis E244). Die Tickets liegen im Bereich des Produkts, den sie ändern. 271 Tickets: 267 des Umbaus und vier bestehende, die der Lauf mitbaut (E144).
+Zweiter Schnitt vom 24. Dezember 2026, nach den Einordnungen (E114 bis E130), den Entwürfen (E131 bis E157) und den Runden 17 bis 22 (E158 bis E245). Die Tickets liegen im Bereich des Produkts, den sie ändern. 271 Tickets: 267 des Umbaus und vier bestehende, die der Lauf mitbaut (E144).
 
 | Stand | Tickets | Was das heißt |
 | --- | --- | --- |
@@ -1304,7 +1305,7 @@ Bestehende Tickets, die der Lauf mitbaut (E144):
 
 ## Bauauftrag
 
-Gebaut wird der Umbau zusammen mit Pull Request #357 (App-Rahmen als Hülle) in einer Sitzung; es gilt der [gemeinsame Bauauftrag](bauauftrag-umbau-und-rahmen.md) (E238 bis E244). Wo er von den Zeilen hier abweicht (Meilensteine statt zwei Phasen, Zahl der Schreiber, Pakete je Push), gilt er. Die Zeilen hier nennen weiter Bausatz, Blocker, geteilte Dateien des Katalogs und Wellen des Umbaus.
+Gebaut wird der Umbau zusammen mit Pull Request #357 (App-Rahmen als Hülle) in einer Sitzung; es gilt der [gemeinsame Bauauftrag](bauauftrag-umbau-und-rahmen.md) (E238 bis E245). Wo er von den Zeilen hier abweicht (Meilensteine statt zwei Phasen, Zahl der Schreiber, Pakete je Push), gilt er. Die Zeilen hier nennen weiter Bausatz, Blocker, geteilte Dateien des Katalogs und Wellen des Umbaus.
 
 Der ganze Umbau läuft als ein Lauf des Skills `implement-feature` auf diesem Pull Request, in zwei Phasen mit einem Halt dazwischen (E110). Der Bausatz und die Wellen sind mit den Regeln des Skills nachgerechnet (Stand dieses Commits).
 

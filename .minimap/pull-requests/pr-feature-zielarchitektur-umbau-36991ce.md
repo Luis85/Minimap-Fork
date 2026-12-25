@@ -13,7 +13,7 @@ branch: "feature/zielarchitektur-umbau-tickets"
 base: "main"
 worktree: ".claude/worktrees/feature-zielarchitektur-umbau-tickets"
 created_at: "2026-12-24T16:58:14.498Z"
-updated_at: "2026-12-25T09:13:19.834Z"
+updated_at: "2026-12-25T09:53:15.591Z"
 github:
   number: 369
   url: "https://github.com/MichaelKayos/Minimap/pull/369"
@@ -25,36 +25,37 @@ github:
     - "Luis85"
   labels:
     - "claimed"
+    - "ready-for-dev"
     - "stage:refinement"
   milestone: null
-  head_sha: "da01036de6588b4f314d7e7cd550091af67b0dcf"
+  head_sha: "6fa31f61b2ddbbf6677e1352ef4245525b871e36"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
   mergeable: "mergeable"
-  merge_state: "clean"
+  merge_state: "unstable"
   auto_merge: false
   review_decision: null
   review_requests: []
   reviews: []
   checks:
-    passing: 8
+    passing: 3
     failing: 0
-    pending: 0
-    skipped: 20
+    pending: 3
+    skipped: 17
     failing_names: []
-  additions: 20310
+  additions: 20685
   deletions: 158
-  changed_files: 317
-  commits: 69
+  changed_files: 320
+  commits: 72
   comments: 0
   closing_issues: []
   created_at: "2026-12-24T17:34:33Z"
-  updated_at: "2026-12-25T09:13:18Z"
+  updated_at: "2026-12-25T09:53:14Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-25T09:13:19.834Z"
+  synced_at: "2026-12-25T09:53:15.591Z"
 ---
 
 # Zielarchitektur: der Umbau in Tickets
