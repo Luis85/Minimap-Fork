@@ -157,7 +157,11 @@ const invalid = (issues: readonly v.BaseIssue<unknown>[]): AgentApiAnswer => {
   return { reason: 'invalid-input', detail: { ...(path && { path }), ...(rule && { rule }) } }
 }
 
-/** Die Eingabe der Operation, wie sie ankam: Welche Felder sie hat, prüft allein das Tor, wie beim direkten Aufruf. */
+/**
+ * Die Eingabe der Operation, wie sie ankam: Welche Felder sie hat, prüft allein das Tor, wie beim direkten Aufruf.
+ * Beim eigenen Werkzeug lässt das MCP-SDK ein Feld `__proto__` auf oberster Ebene fallen, bevor Minimap es sieht;
+ * `call-operation` lehnt es ab, wo das Schema fremde Felder ablehnt.
+ */
 const rawInput = (input: unknown): unknown => asObject(input)['input'] ?? {}
 
 async function answerSearch(input: unknown, face: ToolFace): Promise<AgentApiAnswer> {
