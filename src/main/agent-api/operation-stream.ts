@@ -82,7 +82,7 @@ function bytesOf(element: StreamElement): number | undefined {
  */
 export async function openStream<Refused extends { reason: string; detail?: RefusalDetail }>(
   parts: StreamParts<Refused>
-): Promise<HeldLines<StreamElement> | Refused | { reason: AgentApiReason }> {
+): Promise<HeldLines<StreamElement> | AsyncIterable<StreamElement> | Refused | { reason: AgentApiReason }> {
   const { operation, signal, bufferBytes } = parts
   const life = new AbortController()
   const watched: Disposable[] = []

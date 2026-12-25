@@ -163,7 +163,7 @@ describe('listenForLines', () => {
     let waiting = 0
     function revocable(name: unknown) {
       let told = false
-      async function* elements() {
+      async function* elements(): AsyncGenerator<object> {
         for (let n = 1; ; n += 1) {
           if (revoked) {
             told = true
