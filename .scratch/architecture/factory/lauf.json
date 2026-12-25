@@ -598,7 +598,8 @@
       "text": "Eine präparierte Pull-Request-Akte kann unser Skript für Akten fast zehn Sekunden aufhalten. Die Behebung liest Akten wie die App und lehnt dafür eine seltene YAML-Schreibweise ab (Verweise mit & und *). Einverstanden?",
       "recommendation": "Ja. Keine einzige echte Akte nutzt diese Schreibweise, nur ein Testbeispiel.",
       "why": "Ein bestehender Test erwartet danach etwas anderes, und der Plan regelt das nicht. Es betrifft nur das Skript, nicht die App.",
-      "blocks": "nur diese kleine Behebung"
+      "blocks": "nur diese kleine Behebung",
+      "answer": "Ja („ok“ im Chat, 25.12.)."
     }
   ],
   "summary": {
