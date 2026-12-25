@@ -37,4 +37,4 @@ Einträge (1): `workflow.update`. Einordnung je Eintrag: [Tabelle](../../archite
 
 ## Comments
 
-- 2026-12-25 (Einordnung von #284): Die zwei letzten Kriterien neu. Nimmt `feature` auch `null`, liest die CLI das Flag ohne die Regel aus agenten-zugriff/54 als JSON-Text, und `--feature checkout` wäre ungültig. 67 ist gebaut und nimmt nur ein vorhandenes Feature; hier ruft die Route des Fensters die Operation, und sie braucht `null` für „Neues Ticket …“ im Release (`NewReleaseTicketDialog.vue`).
+- 2026-12-25 (Einordnung von #284): Die zwei letzten Kriterien neu. Nimmt `feature` auch `null`, liest die CLI das Flag ohne die Regel aus agenten-zugriff/54 als JSON-Text, und `--feature checkout` wäre ungültig. 67 nimmt nur ein vorhandenes Feature (sein Paket `workflow-board-67` ist noch in Arbeit und nicht abgenommen); hier ruft die Route des Fensters die Operation, und sie braucht `null` für „Neues Ticket …“ im Release (`NewReleaseTicketDialog.vue`).

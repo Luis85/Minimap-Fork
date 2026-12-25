@@ -1,4 +1,4 @@
-# 62: Inbox lesen: Chats, Zustellungen, Profile und Aufträge
+# 70: Inbox lesen: Chats, Zustellungen, Profile und Aufträge
 
 **What to build:** Fenster, CLI und Agenten lesen Chats, Prüfgespräche, Zustellungen, Wiedervorlagen, Agentenprofile, Zugriffe und Aufträge der Inbox eines Ordners, vier davon als Strom.
 
@@ -36,3 +36,5 @@ Einträge (15): `inbox.reviewThread`, `inbox.reviewThreads`, `inbox.deferrals`, 
   - Prüfung: standard · Test gegen eine Inbox unter `fixtures/` · manual
 
 ## Comments
+
+- 2026-12-25: Bis dahin Nummer 62. `main` hat sie inzwischen für ein anderes Ticket vergeben; ältere Reviews und Commits meinen mit agent-inbox/62 zum Umbau dieses Ticket.
