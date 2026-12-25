@@ -16,7 +16,7 @@ Stand: 25. Dezember 2026, 12:30 UTC, `pr-369/stand` auf `cb70ecfb9`, `pr-357/sta
 | Kit-Leser 1, 2, KIT-2 | `src/shared/pull-request-record.ts`, `src/shared/agent-profiles/read.ts`, `src/shared/environment-file/read.ts` | Improvement | `pr-369/befunde-kit-yaml` | in Arbeit |
 | Kit-Leser 3 | `src/shared/workflows/file.ts`, `src/shared/workflows/bpmn/xml.ts` | Improvement | `pr-369/befunde-kit-xml` | gebaut, Nachprüfung bei Improvement |
 | KIT-1 | `src/shared/pull-request-record.ts`, `scripts/project-kit/pull-requests.ts` | Improvement | `pr-369/befunde-kit-akte` | offen, nach `befunde-kit-yaml` |
-| ECS-1, ECS-2 | `src/main/app/minimap-cli.ts`, `src/shared/studio/studio-mcp.ts`, `src/shared/agent-api/operations/ecs.ts`, `docs/breaking-changes.md` | Improvement | `pr-369/befunde-ecs` | geliefert `26806d1f6`, in Nachprüfung |
+| ECS-1, ECS-2 | `src/main/app/minimap-cli.ts`, `src/shared/studio/studio-mcp.ts`, `src/shared/agent-api/operations/ecs.ts`, `docs/breaking-changes.md` | Improvement | `pr-369/befunde-ecs` | gemergt `228ab20cb`, in Nachprüfung |
 | REL-3 (P0) | `src/shared/agent-provider.ts`, `src/main/agents/thought.ts` (Eingabe des Turns), `src/main/adapters/studio-tool/host.ts` | Umbau | `pr-369/rel-3` | in Arbeit; von mir nachgestellt auf `cb70ecfb9` |
 | REL-4 | `InboxConversation.vue`, `InboxComposer.vue` | Umbau | `pr-369/rel-4` | in Arbeit; am Code bestätigt. Den Stand je Chat liefert `runtime.ts`, dort baut Improvement (AGENT-2, 3) |
 | AGENT-6 (P1 wegen E250) | siehe `agent-im-composer.md` | Improvement | mit AGENT-1 bis 3 | offen |
