@@ -220,3 +220,12 @@ Lesart: „Ticket“ nennt das Bauticket. Bei „fensterprivat“ steht dort das
 | `workflow.forgetLink` | O3 | fensterprivat (Vormerkung der Oberfläche) | E122 | workflow-board/83 |
 | `workflowRuns.start` | O2 | Operation, schreibend mit `control`. Sie nimmt kein `keys` mehr und antwortet ohne Erteilung mit `denied`. Das Erteilen wird die neue Operation `workflowRuns.grant`: Operation, nur der Mensch. | E123 | workflow-board/90; das Erteilen workflow-board/89 |
 | `workflowRuns.control` | O2 | Operation, schreibend mit `control`, je Art eine: `pause`, `resume`, `stop`, `cancel`, `restart`, `fork`, `compensate`, `answer`, `retry`, `reconcile` und `intercept` mit `skip`. `intercept` mit `authorize` fällt auf `workflowRuns.grant`: Operation, nur der Mensch. | E116, E123 | workflow-board/91; das Erteilen workflow-board/89 |
+
+## Nachtrag: Stand nach #284
+
+Stand: 25. Dezember 2026, gelesen auf `e8add5436`. Pull Request #284 (Releases) ändert keine Zahl dieser Tabelle:
+
+- Der neue Bereich `releases` steht in einer [eigenen Tabelle](c-releases.md).
+- `workflow.createTicket` nimmt `feature: null`: Das Ticket kommt ins Feature „Ohne Feature“, das bei Bedarf entsteht. Einordnung und Stufe bleiben. Die Operation dazu ergänzt workflow-board/72.
+- `workflow.snapshot` nennt am Feature „Ohne Feature“ die Marke `withoutFeature` (workflow-board/71).
+- `workflowImport.run` legt dieses Feature über denselben Weg an (workflow-board/84).

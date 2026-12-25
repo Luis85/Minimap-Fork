@@ -34,3 +34,5 @@ Einträge (4): `workflowImport.choose`, `workflowImport.survey`, `workflowImport
   - Prüfung: critical · Test: Fortschritt im Strom, zweiter Start `busy`, Abbruch mitten im Lauf · manual
 
 ## Comments
+
+- 2026-12-25 (Einordnung von #284): Kein neues Kriterium. `run` legt „Ohne Feature“ jetzt über `ensureWithoutFeature` an, denselben Weg wie ein Ticket ohne Feature; dass beide zugleich nur einen Ordner ergeben, prüft 72. Name und Text kommen in der Sprache der App, die der Handler ohne Fenster selbst kennen muss.

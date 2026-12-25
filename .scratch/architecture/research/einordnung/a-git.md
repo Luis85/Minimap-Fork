@@ -157,3 +157,20 @@ Lesart: „Ticket“ nennt das Bauticket. Bei „fensterprivat“ steht dort das
 | `git.openWorktreeFile` | O1 | fensterprivat („im System öffnen“). Den Pfad eines Worktrees liefert der Strom der Worktrees. | E116 | git/13 |
 | `git.prepareWorktree` | O2 | Operation, schreibend mit `control`, als Strom mit den Schritten. Sie nimmt kein `approved` mehr und antwortet ohne Zustimmung mit `approval`. Das Zulassen wird die neue Operation `git.approveSetup`: Operation, nur der Mensch. | E123 | git/18; das Zulassen git/17; die Bindung an Fenster und `requestId` löst vorher git/11 |
 | `worktrees.openFolder` | O1 | fensterprivat („im Dateimanager zeigen“). Den Pfad eines Worktrees liefert der Strom der Worktrees. | E116 | git/13 |
+
+## Nachtrag: Stand nach #336
+
+Stand: 25. Dezember 2026, gelesen auf `origin/main` `b26e44f0d`. Pull Request #336 macht aus „Pull Request auf GitHub“ einen Pull Request mit einer Plattform (`PullRequest.platform`, `github` oder `azure-devops`; ADR `0058-pull-requests-ueber-eine-plattform`). Der Bereich `pullRequests` hat jetzt 15 Anfragen und 2 Ereignisse; davon stehen 6 Anfragen in der Tabelle oben, 6 brachte #333 (git/14, 20 und 21), 3 bringt #336. Für diese Zeilen gilt statt der Tabelle:
+
+| Kennung | Was sich ändert | Einordnung und Stufe | Ticket |
+| --- | --- | --- | --- |
+| `pullRequests.workflows` | wirkt weiter nur auf GitHub; bei Azure DevOps ein Grund | bleibt | git/14, git/20 |
+| `pullRequests.personal`, `pullRequests.create` | nichts; ein neuer Datensatz hat keine Plattform und Fassung 3 | bleibt | git/19 |
+| `pullRequests.list` | nennt je Pull Request die Plattform und die zu `origin` | bleibt | git/14 |
+| `pullRequests.inspect` | nimmt `local` und `call`; fragt GitHub oder über die Fähigkeit `pull-request-source` Azure DevOps | bleibt, `see` auf beiden Plattformen; an Azure DevOps nur über die bestätigte Verbindung (E288, Folgerung); `local` fragt keinen Dienst und braucht sie nicht | git/14 |
+| `pullRequests.change` | 19 Arten statt 20, ohne `sync`; Schreiben nennt die Kennung des Kontos; `fastlane` nur bei GitHub | bleibt je Art (E124), auch an Azure DevOps. Die bestätigte Verbindung (E288) brauchen dort nur `push`, `publish` und `remote` außer `unpair`, dazu `approve` und `merge` durch den Menschen; `unpair` und die Arten aus git/19 fragen den Dienst nicht und brauchen sie nicht. `approve` und `merge` nur der Mensch | git/19, 20, 21 |
+| `pullRequests.sync` | neu, vorher Art von `change`; schreibt bei Azure DevOps auch Datensätze | schreibend, `control`; an Azure DevOps nur über die bestätigte Verbindung (E288) | git/20 |
+| `pullRequests.fetchCommits` | neu; holt Commits mit Git, ohne einen Branch zu ändern | schreibend, `control`; an Azure DevOps für andere als `owner` nur mit bestätigter Verbindung (E288) | git/20 |
+| `pullRequests.cancel` | neu; bricht nur eigene Abrufe ab | keine Operation, Abbrechen des Aufrufs | git/14 |
+
+„Tiefe Bindung an ein Fenster“ gilt damit auch hier: `sync` und `inspect` enden mit dem Fenster, das sie begann. Begründungen und die Antworten zu AD2 und AD12 (E288): [Einordnung von Azure DevOps](c-azure-devops.md).
