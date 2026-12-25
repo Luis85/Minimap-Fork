@@ -845,3 +845,20 @@ Von den Vorschlägen aus 19.3 sind entschieden:
 - 12: Bei einem Entwurf in der Eingabe wird der Auftrag abgewiesen (E221).
 
 Vorschlag bleiben 5, 6, 13 und 14, die 10 s nach einem Abbruch (agenten-zugriff/56, Kriterium 7), dazu aus der dritten Prüfung die Form von `remote.screen` (B1), was als Auftrag für die Grenze je Minute zählt, die Antworten bei einem nicht abgeglichenen Lauf (P2-3) und die Kodierung von `X-Minimap-Folder` (P2-5). Dieselbe Liste führt ADR `0054` unter „Offen“.
+
+### 19.7 Schmale Nachprüfung (25. Dezember 2026)
+
+Die [schmale Nachprüfung](q-nachpruefung-http-remote-control.md) nach E230 ist bestanden: kein P0, kein P1, B1 bis B5 behoben. Ihre elf Hinweise der Stufe P2 sind ohne neue Entscheidung eingearbeitet:
+
+| Hinweis | Erledigt in |
+| --- | --- |
+| N1, N2 · die Importregel deckt nicht, was der Zusammenbau hineinreicht, und nennt die Ports nicht | agenten-zugriff/61, Kriterium 8: `import type` zählt, hineingereichte Felder sind geprüft, vier Ports ohne Fachdienst sind genannt, `worktrees.ts` zieht aus dem Ordner |
+| N3 · Lesen und Schreiben eines Terminals teilen die Fassung | agenten-zugriff/60, Kriterium 8 stellt den Schreibweg mit um; die Suche in 53, Kriterium 6, nimmt den Startweg aus, der mit 61 folgt |
+| N4 · Terminals lesen nicht aus `sessions.timeline` | agenten-zugriff/53, Kriterium 1 |
+| N5 · Tests von 49 gegen Stellvertreter | agenten-zugriff/49, Hinweis und ein Testfall mit Projekt-Kennung |
+| N6 · kein eigenes Recht des Auftrags; Neustart | agenten-zugriff/61, Kriterium 6: Token widerrufen; nach einem Neustart nichts vorgemerkt; die Kennung des Geräts nur im Speicher |
+| N7 · die drei Eingaben von `sessions.start` gibt es heute auch am Fenster | sessions/73, Kriterium 1: Quelle aus derselben Umgebung, geschlossene Gründe, `sessionHandover` wiederverwendet |
+| N8 · `/start` hat eigene Gründe | agenten-zugriff/61, Kriterium 4 |
+| N9 · E200 und A24 im Plan | Zeile E235 nennt E200 als geändert; A24 nennt den Verfall nach E234 |
+| N10 · abgewiesene lesende Aufrufe im Protokoll | agenten-zugriff/62, Kriterium 2: Sie schreiben nichts |
+| N11 · agenten-zugriff/51 verlangte eine volle Prüfung | Kriterium 5 folgt E230; das Ticket ist geschlossen (E112) |
