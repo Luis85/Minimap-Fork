@@ -66,6 +66,7 @@ export const workflowMonitor = {
   workspace: 'Open in workspace',
   allRights: 'All permissions',
   live: 'Live',
+  halted: 'Halted',
   snapshot: 'Checkpoint',
   source: 'Source version',
   open: 'Open tasks',

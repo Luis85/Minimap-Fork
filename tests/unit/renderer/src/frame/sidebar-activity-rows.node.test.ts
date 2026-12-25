@@ -13,7 +13,7 @@ const run = (runId: string, id: string, status: string) => ({
   checkpoints: [{ state: { status } }]
 })
 const states: Record<string, string> = { running: 'Läuft', waiting: 'Wartet' }
-const stateWords = { state: (status: string | undefined) => states[status ?? ''] ?? '?' }
+const stateWords = { state: (status: string | undefined) => states[status ?? ''] ?? '?', halted: 'Angehalten' }
 
 describe('Liste der Workflows in der Seitenleiste (app-rahmen/71)', () => {
   it('je Workflow eine Zeile mit Symbol, darunter eingerückt seine laufenden Läufe mit Wort', () => {
@@ -35,6 +35,15 @@ describe('Liste der Workflows in der Seitenleiste (app-rahmen/71)', () => {
     ])
     expect(list[0]).toMatchObject({ icon: 'workflow', title: 'Release' })
     expect(list[1]!.title).toBe('Lauf r1')
+  })
+
+  it('nennt einen angehaltenen Lauf angehalten, einen von Hand pausierten nicht (workflows/90)', () => {
+    const runs = [{ ...run('r1', 'wa', 'paused'), halted: true }, run('r2', 'wa', 'paused')]
+    const words = workflowRows([workflows[0]!], runs, undefined, stateWords).map(({ meta, tone }) => [meta, tone])
+    expect(words.slice(1)).toEqual([
+      ['Angehalten', undefined],
+      ['?', undefined]
+    ])
   })
 
   it('markiert den offenen Lauf oder den gewählten Workflow', () => {

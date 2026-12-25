@@ -66,6 +66,8 @@ export const workflowMonitor = {
   workspace: 'Im Arbeitsbereich öffnen',
   allRights: 'Alle Rechte',
   live: 'Live',
+  /** Minimap hält den Lauf für eine Fastlane an (workflows/90); von Hand pausiert heißt er „Pausiert“. */
+  halted: 'Angehalten',
   snapshot: 'Prüfpunkt',
   source: 'Quellfassung',
   open: 'Offene Aufgaben',
