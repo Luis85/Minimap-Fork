@@ -122,6 +122,13 @@
         "verdict": "frei",
         "commit": "4881e884f2cba18294066472a1aea9ae758363b2"
       }
+    },
+    {
+      "id": "rahmen-dokumente",
+      "review": {
+        "verdict": "hält",
+        "commit": "3aa0e57f2d7972cdc7aed15e13fe0a7905fd7f2e"
+      }
     }
   ],
   "findings": [
@@ -900,6 +907,15 @@
       "title": "Unbrauchbare Endungen in files wirken still",
       "owner": "rahmen",
       "state": "erledigt"
+    },
+    {
+      "id": "RELDOK-1",
+      "package": "rahmen-dokumente",
+      "severity": "P1",
+      "title": "Ticket 62: Wortlaut von Kriterium 1 ohne den Nutzer geändert",
+      "owner": "rahmen",
+      "rule": "Nur der Nutzer ändert den Wortlaut eines Kriteriums",
+      "state": "offen"
     }
   ],
   "questions": [],
