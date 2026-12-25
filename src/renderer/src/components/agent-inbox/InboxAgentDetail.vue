@@ -3,13 +3,14 @@
  * Das Profil eines Agenten aus dem Agentenverzeichnis. Hier steht auch seine Pause (app-rahmen/88): wie früher nur
  * für Profile, die Minimap startet, nicht für ein Postfach oder einen temporären Zugriff. Ein Minimap-Agent
  * (agents-actors-and-personas/71) zeigt den Status aus seiner Laufzeit und „Warum?“ zum letzten Beschluss; ohne
- * Big-Brain führt „Big-Brain verbinden“ zu den Konten. Seine Daten kommen mit der App, darum ohne „Bearbeiten“.
+ * Big-Brain führt „Claude Code anmelden“ zu den Konten. Seine Daten kommen mit der App, darum ohne „Bearbeiten“.
  */
 import { computed } from 'vue'
 import type { InboxGrant } from '../../../../shared/agent-inbox/access'
 import type { AgentOverview } from '../../../../shared/contract/minimap-agents'
 import type { AgentProfile } from '../../../../shared/agent-profiles/model'
 import { providerLimits, type displayState } from '../../agent-inbox/profiles'
+import { INBOX_OWNER } from '../../agent-inbox/threads'
 import { useInboxPause } from '../../composables/use-inbox-pause'
 import { useSidebarActions } from '../../composables/use-sidebar-actions'
 import { useInboxProfileMessages } from '../../composables/use-inbox-profile-messages'
@@ -36,6 +37,9 @@ const t = useInboxProfileMessages()
 const words = computed(() => t.value.inboxProfile)
 const { busy: pausing, failed: pauseFailed, agentPaused, toggleAgent } = useInboxPause()
 const pausable = computed(() => !props.row.mailbox && !props.row.temporary && !props.row.own)
+const targets = computed(() =>
+  props.row.agent.allowedTargets.map((target) => (target === INBOX_OWNER ? words.value.you : target)).join(', ')
+)
 const actions = useSidebarActions()
 function connect(): void {
   emit('close')
@@ -50,16 +54,20 @@ function connect(): void {
     </header>
     <section>
       <p class="meta">@{{ row.agent.id }} · {{ row.provider }}</p>
-      <p>{{ row.agent.description }}</p>
+      <p v-if="row.agent.description">{{ row.agent.description }}</p>
       <dl>
         <dt>{{ words.status }}</dt>
         <dd data-agent-status>{{ row.statusText }}</dd>
         <dt>{{ words.capability }}</dt>
         <dd>{{ [words.capabilities[row.agent.capabilityProfile], ...providerLimits(row.agent, t)].join(' · ') }}</dd>
-        <dt>{{ words.abilities }}</dt>
-        <dd>{{ row.agent.capabilities?.join(', ') || '–' }}</dd>
-        <dt>{{ words.targets }}</dt>
-        <dd>{{ row.agent.allowedTargets.join(', ') || '–' }}</dd>
+        <template v-if="row.agent.capabilities?.length">
+          <dt>{{ words.abilities }}</dt>
+          <dd>{{ row.agent.capabilities.join(', ') }}</dd>
+        </template>
+        <template v-if="targets">
+          <dt>{{ words.targets }}</dt>
+          <dd>{{ targets }}</dd>
+        </template>
         <dt>{{ words.work }}</dt>
         <dd>{{ row.count }}</dd>
       </dl>

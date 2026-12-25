@@ -14,6 +14,10 @@
  *   es nicht an; beides ist `invalid-input` vor jeder Frage an die App. Geschrieben wird in `minimap-cli.ts`.
  * - **Ausgabe:** `--json` gibt eine Zeile `{ apiVersion, ok, result | reason }` auf stdout; ohne die Textfassung auf
  *   stdout, einen Grund als Wort aus dem Katalog `src/shared/i18n/` auf stderr.
+ * - **Hilfe:** Form und Grenzen je Feld aus dem JSON-Schema, das Beispiel aus `example` der Operation. Namen von
+ *   MCP-Werkzeugen in der Beschreibung (`ecs_inspect`) werden zum Befehl (`minimap ecs inspect`).
+ * - **Falsches Feld:** Ohne `--json` nennt `invalid-input` die Felder, die nicht passen, mit dem Namen aus dem Katalog.
+ *   Werte und fremde Namen aus der Kommandozeile stehen nie im Text; die Hülle bleibt ohne sie.
  * - **Exitcode:** 0 bei Erfolg, sonst nach der Klasse des Grundes (`REASON_EXIT_CODES`).
  */
 import * as v from 'valibot'
@@ -23,6 +27,7 @@ import { isRecord } from '../util/as-object'
 import { AGENT_OPERATIONS } from './catalog'
 import { REASON_EXIT_CODES, reasonClass, type AgentOperation, type OperationCatalog } from './define-operation'
 import { envelopeOfReply, type DoorReply } from './door-frames'
+import { operationOfTool } from './mcp-face'
 import { reasonWords } from './reason-words'
 import type { RefusalDetail } from './refusal-detail'
 
@@ -67,13 +72,18 @@ function flagOf(key: string, schema: unknown, required: boolean): CliFlag {
   return { name: kebabOf(key), key, kind, required, ...(choices && { choices }) }
 }
 
-/** Die Flags einer Operation aus ihrem Eingabeschema. */
-function flagsOf(operation: AgentOperation): CliFlag[] {
-  const schema = toJsonSchema(operation.input, { errorMode: 'ignore' })
-  const properties = isRecord(schema.properties) ? schema.properties : {}
-  const required = new Set(Array.isArray(schema.required) ? schema.required : [])
-  return Object.entries(properties).map(([key, property]) => flagOf(key, property, required.has(key)))
+/** Die Felder eines JSON-Schemas mit Name, Schema und ob sie Pflicht sind. */
+function fieldsOf(schema: unknown): { key: string; property: unknown; required: boolean }[] {
+  if (!isRecord(schema) || !isRecord(schema['properties'])) return []
+  const required = new Set<unknown>(Array.isArray(schema['required']) ? schema['required'] : [])
+  return Object.entries(schema['properties']).map(([key, property]) => ({ key, property, required: required.has(key) }))
 }
+
+const inputFieldsOf = (operation: AgentOperation) => fieldsOf(toJsonSchema(operation.input, { errorMode: 'ignore' }))
+
+/** Die Flags einer Operation aus ihrem Eingabeschema. */
+const flagsOf = (operation: AgentOperation): CliFlag[] =>
+  inputFieldsOf(operation).map(({ key, property, required }) => flagOf(key, property, required))
 
 /** Je Operation des Katalogs ein Befehl, in der Reihenfolge des Katalogs. */
 export function cliCommands(catalog: OperationCatalog): CliCommand[] {
@@ -88,7 +98,9 @@ export function cliCommands(catalog: OperationCatalog): CliCommand[] {
 type CliRequest =
   | { kind: 'help'; command?: CliCommand }
   | { kind: 'run'; command: CliCommand; input: Record<string, unknown>; json: boolean; folder?: string; out?: string }
-  | { kind: 'refused'; reason: 'unknown-operation' | 'invalid-input'; json: boolean }
+  | { kind: 'refused'; reason: 'unknown-operation'; json: boolean }
+  /** `fields`: die Flags oder Felder, die nicht passen, mit Namen aus dem Katalog; leer, wenn es keinen gibt. */
+  | { kind: 'refused'; reason: 'invalid-input'; json: boolean; fields: readonly string[] }
 
 interface Scanned {
   words: string[]
@@ -169,37 +181,56 @@ function valueOf(flag: CliFlag, raw: string | true): unknown {
   return raw === true ? undefined : TEXT_VALUES[flag.kind](raw)
 }
 
-/** Die Eingabe aus den Flags, oder `undefined`, wenn eines fremd ist oder sein Wert nicht passt. */
-function flagInputOf(
-  command: CliCommand,
-  flags: readonly (readonly [string, string | true])[]
-): Record<string, unknown> | undefined {
+/** Eine gelesene Eingabe, oder die Felder, die nicht passen. */
+type InputRead = { input: Record<string, unknown> } | { wrong: readonly CliFlag[] }
+
+/** Die Eingabe aus den Flags; ein fremdes passt nicht, sein Name bleibt ungenannt. */
+function flagInputOf(command: CliCommand, flags: readonly (readonly [string, string | true])[]): InputRead {
   const input: Record<string, unknown> = {}
   for (const [name, raw] of flags) {
     const flag = command.flags.find((candidate) => candidate.name === name)
-    const value = flag && valueOf(flag, raw)
-    if (!flag || value === undefined) return undefined
+    if (!flag) return { wrong: [] }
+    const value = valueOf(flag, raw)
+    if (value === undefined) return { wrong: [flag] }
     input[flag.key] = value
   }
-  return input
+  return { input }
 }
 
 /** Die Eingabe aus dem JSON-Objekt; ein Feld, das es als Flag nicht gibt, passt auch hier nicht. */
-function jsonInputOf(command: CliCommand, body: string): Record<string, unknown> | undefined {
+function jsonInputOf(command: CliCommand, body: string): InputRead {
   const input = jsonOf(body)
   const known = (key: string) => command.flags.some((flag) => flag.key === key)
-  return isRecord(input) && Object.keys(input).every(known) ? input : undefined
+  return isRecord(input) && Object.keys(input).every(known) ? { input } : { wrong: [] }
+}
+
+/** Prüft die Eingabe nach dem Schema und nennt die Felder, an denen sie scheitert. */
+function checked(command: CliCommand, input: Record<string, unknown>): InputRead {
+  const { success, issues } = v.safeParse(command.operation.input, input)
+  if (success) return { input }
+  const keys = new Set(issues.map((issue) => issue.path?.[0]?.key))
+  return { wrong: command.flags.filter((flag) => keys.has(flag.key)) }
 }
 
 /** Die Eingabe eines Befehls aus den Flags oder dem JSON-Objekt, nie aus beiden, geprüft nach dem Schema. */
-function inputOf(command: CliCommand, { options, body }: Scanned): Record<string, unknown> | undefined {
+function inputOf(command: CliCommand, { options, body, broken }: Scanned): InputRead {
   const flags = [...options].filter(([name]) => !(CLI_FIXED_FLAGS as readonly string[]).includes(name))
-  if (body !== undefined && flags.length > 0) return undefined
-  const input = body === undefined ? flagInputOf(command, flags) : jsonInputOf(command, body)
-  return input && v.safeParse(command.operation.input, input).success ? input : undefined
+  if (broken || (body !== undefined && flags.length > 0)) return { wrong: [] }
+  const read = body === undefined ? flagInputOf(command, flags) : jsonInputOf(command, body)
+  return 'input' in read ? checked(command, read.input) : read
 }
 
 const textOption = (raw: string | true | undefined): string | undefined => (typeof raw === 'string' ? raw : undefined)
+
+/** Die festen Flags, die nicht passen: `--json` mit Wert, `--folder` ohne, `--out` ohne Wert oder ohne Bild. */
+function wrongFixedFlags(options: Scanned['options'], image: boolean): string[] {
+  const outFits = image ? Boolean(textOption(options.get('out'))) : !options.has('out')
+  return [
+    ...(options.has('json') && options.get('json') !== true ? ['--json'] : []),
+    ...(options.has('folder') && !textOption(options.get('folder')) ? ['--folder'] : []),
+    ...(outFits ? [] : ['--out'])
+  ]
+}
 
 /**
  * Die Kommandozeile ohne den Programmnamen. Reihenfolge: Hilfe, unbekannter Befehl (`unknown-operation`), dann die
@@ -216,18 +247,21 @@ export function parseCli(catalog: OperationCatalog, argv: readonly string[]): Cl
   const booleans = (name: string) =>
     SWITCHES.has(name) || guess?.flags.some((flag) => flag.name === name && flag.kind === 'boolean') === true
   const scanned = scan(argv, booleans)
-  const { words, options, broken } = scanned
+  const { words, options } = scanned
   const json = options.get('json') === true
   const command = find(words)
   if (options.get('help') === true || words.length === 0) return command ? { kind: 'help', command } : { kind: 'help' }
   if (!command || words.length > 2) return { kind: 'refused', reason: 'unknown-operation', json }
-  const input = broken || (options.has('json') && !json) ? undefined : inputOf(command, scanned)
+  const read = inputOf(command, scanned)
+  const fixed = wrongFixedFlags(options, command.operation.image === true)
+  if ('wrong' in read || fixed.length > 0) {
+    const wrong = 'wrong' in read ? read.wrong : []
+    const named = wrong.map((flag) => (scanned.body === undefined ? `--${flag.name}` : flag.key))
+    return { kind: 'refused', reason: 'invalid-input', json, fields: [...named, ...fixed] }
+  }
+  const { input } = read
   const folder = textOption(options.get('folder'))
   const out = textOption(options.get('out'))
-  const image = command.operation.image === true
-  if (!input || (options.has('folder') && !folder) || (options.has('out') && !out) || image !== (out !== undefined)) {
-    return { kind: 'refused', reason: 'invalid-input', json }
-  }
   return { kind: 'run', command, input, json, ...(folder && { folder }), ...(out && { out }) }
 }
 
@@ -237,7 +271,9 @@ interface CliWords {
   readonly commands: string
   readonly options: string
   readonly none: string
-  readonly fixed: { readonly json: string; readonly folder: string; readonly out: string; readonly help: string }
+  readonly input: string
+  readonly example: string
+  readonly fixed: Readonly<Record<'body' | 'json' | 'folder' | 'out' | 'help', string>>
   readonly reasons: Readonly<Partial<Record<string, string>>>
 }
 
@@ -267,29 +303,104 @@ const detailLines = (detail: RefusalDetail = {}): string[] =>
     ([name, value]) => `  ${name}: ${typeof value === 'string' ? value : JSON.stringify(value)}`
   )
 
-/** Die Ausgabe einer Antwort: mit `--json` die Hülle als eine Zeile, sonst die Textfassung oder das Wort. */
+/**
+ * Die Ausgabe einer Antwort: mit `--json` die Hülle als eine Zeile, sonst die Textfassung oder das Wort, dahinter die
+ * Felder, die nicht passen (`fields` aus `parseCli`), darunter die Einzelheit.
+ */
 export function cliOutput(
   reply: DoorReply,
   json: boolean,
   words: CliWords,
+  fields: readonly string[] = [],
   catalog: OperationCatalog = AGENT_OPERATIONS
 ): CliOutput {
   const exitCode = exitCodeOf(reply, catalog)
   if (json) return { stdout: `${JSON.stringify(envelopeOfReply(reply))}\n`, stderr: '', exitCode }
   if (!reply.ok) {
-    const lines = [`${reasonWord(words, reply.reason)} (${reply.reason})`, ...detailLines(reply.detail)]
+    const word = [reasonWord(words, reply.reason), ...(fields.length > 0 ? [fields.join(', ')] : [])].join(': ')
+    const lines = [`${word} (${reply.reason})`, ...detailLines(reply.detail)]
     return { stdout: '', stderr: `${lines.join('\n')}\n`, exitCode }
   }
   return { stdout: `${reply.text ?? JSON.stringify(reply.result)}\n`, stderr: '', exitCode }
 }
 
+/** Ein Flag im Aufruf; ein Schalter, der Pflicht ist, nimmt auch `false` an und steht darum mit Wert da. */
 function flagUsage(flag: CliFlag): string {
-  const value = flag.kind === 'boolean' ? '' : ` <${flag.choices?.join('|') ?? flag.kind}>`
-  return flag.required ? `--${flag.name}${value}` : `[--${flag.name}${value}]`
+  if (flag.kind === 'boolean') return flag.required ? `--${flag.name}=<true|false>` : `[--${flag.name}]`
+  const usage = `--${flag.name} <${flag.choices?.join('|') ?? flag.kind}>`
+  return flag.required ? usage : `[${usage}]`
 }
 
-function fixedLines(words: CliWords, image = false): string[] {
+/** Eine Grenze als ` 0..100`, ` 1..` oder ` ..64`; die größte sichere Ganzzahl ist keine, die jemand lesen will. */
+function rangeOf(low: unknown, high: unknown): string {
+  const from = typeof low === 'number' ? low : ''
+  const to = typeof high === 'number' && high !== Number.MAX_SAFE_INTEGER ? high : ''
+  return from === '' && to === '' ? '' : ` ${from}..${to}`
+}
+
+/** Ein Objekt mit seinen Feldern; eines, das fehlen darf, trägt ein `?`. */
+const objectForm = (schema: Readonly<Record<string, unknown>>): string =>
+  `{${fieldsOf(schema)
+    .map(({ key, property, required }) => `"${key}"${required ? '' : '?'}: ${formOf(property)}`)
+    .join(', ')}}`
+
+/** Die Form eines Werts je `type` des JSON-Schemas. */
+const FORMS: Readonly<Record<string, (schema: Readonly<Record<string, unknown>>) => string>> = {
+  boolean: () => 'true | false',
+  null: () => 'null',
+  integer: (schema) => `integer${rangeOf(schema['minimum'], schema['maximum'])}`,
+  number: (schema) => `number${rangeOf(schema['minimum'], schema['maximum'])}`,
+  string: (schema) => {
+    const length = rangeOf(schema['minLength'], schema['maxLength'])
+    return length ? `string (length${length})` : 'string'
+  },
+  array: (schema) => `[${formOf(schema['items'])}, ...]`,
+  object: objectForm
+}
+
+/** Form und Grenzen eines Felds aus seinem JSON-Schema, etwa `integer 0..100` oder `number 0..100 | null`. */
+function formOf(schema: unknown): string {
+  if (!isRecord(schema)) return 'json'
+  if (Array.isArray(schema['enum'])) return schema['enum'].map(String).join(' | ')
+  if ('const' in schema) return JSON.stringify(schema['const'])
+  if (Array.isArray(schema['anyOf'])) return schema['anyOf'].map(formOf).join(' | ')
+  return FORMS[String(schema['type'])]?.(schema) ?? 'json'
+}
+
+/** Je Feld eine Zeile mit Form und Grenzen. */
+function inputLines(operation: AgentOperation): string[] {
+  const fields = inputFieldsOf(operation).map(({ key, property }) => [`--${kebabOf(key)}`, formOf(property)] as const)
+  const width = Math.max(0, ...fields.map(([name]) => name.length))
+  return fields.map(([name, form]) => `  ${name.padEnd(width)}  ${form}`)
+}
+
+/** Ein Wert für die Shell: ohne Sonderzeichen wie er ist, sonst in einfachen Anführungszeichen. */
+const shellWord = (text: string): string => (/^[\w:./-]+$/.test(text) ? text : `'${text.replaceAll("'", `'\\''`)}'`)
+
+/** Das Beispiel der Operation als Kommandozeile, oder `undefined`. */
+function exampleOf({ words, flags, operation }: CliCommand): string | undefined {
+  const { example } = operation
+  if (!isRecord(example)) return undefined
+  const given = flags.filter((flag) => example[flag.key] !== undefined)
+  const parts = given.map((flag) => {
+    const value = example[flag.key]
+    const text = shellWord(flag.kind === 'string' ? String(value) : JSON.stringify(value))
+    return `--${flag.name}${flag.kind === 'boolean' ? '=' : ' '}${text}`
+  })
+  return ['minimap', ...words, ...parts].join(' ')
+}
+
+/** Die Beschreibung für die CLI: Namen von MCP-Werkzeugen des Katalogs werden zum Befehl. */
+const descriptionOf = (catalog: OperationCatalog, { description }: AgentOperation): string =>
+  description.replace(/[a-z]+_[a-z-]+/g, (name) => {
+    const operation = operationOfTool(catalog, name)
+    return operation ? `\`minimap ${commandWordsOf(operation.id).join(' ')}\`` : name
+  })
+
+/** Die Zeilen, die nicht aus dem Schema kommen: das JSON-Argument bei einem Befehl mit Feldern, dann die festen Flags. */
+function fixedLines(words: CliWords, { body = false, image = false } = {}): string[] {
   return [
+    ...(body ? [`  <json>           ${words.fixed.body}`] : []),
     `  --json           ${words.fixed.json}`,
     `  --folder <path>  ${words.fixed.folder}`,
     ...(image ? [`  --out <file|->   ${words.fixed.out}`] : []),
@@ -301,6 +412,8 @@ function fixedLines(words: CliWords, image = false): string[] {
 export function cliHelp(catalog: OperationCatalog, words: CliWords, command?: CliCommand): string {
   if (command) {
     const image = command.operation.image === true
+    const fields = inputLines(command.operation)
+    const example = exampleOf(command)
     const usage = [
       'minimap',
       ...command.words,
@@ -310,17 +423,21 @@ export function cliHelp(catalog: OperationCatalog, words: CliWords, command?: Cl
     return [
       `${words.usage}: ${usage}`,
       '',
-      command.operation.description,
+      descriptionOf(catalog, command.operation),
       '',
+      ...(fields.length > 0 ? [`${words.input}:`, ...fields, ''] : []),
+      ...(example ? [`${words.example}:`, `  ${example}`, ''] : []),
       `${words.options}:`,
-      ...fixedLines(words, image)
+      ...fixedLines(words, { body: command.flags.length > 0, image })
     ]
       .join('\n')
       .concat('\n')
   }
   const commands = cliCommands(catalog)
   const width = Math.max(0, ...commands.map((entry) => entry.words.join(' ').length))
-  const list = commands.map((entry) => `  ${entry.words.join(' ').padEnd(width)}  ${entry.operation.description}`)
+  const list = commands.map(
+    (entry) => `  ${entry.words.join(' ').padEnd(width)}  ${descriptionOf(catalog, entry.operation)}`
+  )
   return [
     `${words.usage}: minimap <area> <verb> [--json] [--folder <path>]`,
     '',

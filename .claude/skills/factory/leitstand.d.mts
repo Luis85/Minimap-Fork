@@ -1,5 +1,8 @@
 interface Overview {
   packages: { id: string; title?: string; stage: string; hold: string }[]
+  questions: { id: string; text: string }[]
+  summary: { status: string; headline: string; where: string[]; stuck: string[] }
+  progress: { total: number; built: number; proven: number; delivered: number }
   warnings: string[]
 }
 /** Der ganze Stand aus der Laufdatei des Art-Directors und denen der Fachbereiche. */
