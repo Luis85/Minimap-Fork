@@ -1,0 +1,10 @@
+# workflow-board/67, Nachprüfung durch das zweite Review
+
+Vorher: [board-operationen.md](board-operationen.md), Urteil auf `26e0fadf6303dd9993472a9c32e6b775da93a50a`. Die Nachprüfung läuft auf `e17a6c971d955871fec1349cc9adc14da3867c6f` (`pr-369/befunde-board67-2`, enthält `4ff1d3559824c701df35ff423d6d8dc55e6967ec` und `stand-m2` 3ea4f1665). Ein Urteil gibt es noch nicht.
+
+## M2-1 (P1, owner umbau): `board.create-ticket` ändert das CLI-Gesicht
+
+- **Regel:** Kriterium 4 des Tickets: Der Diff ändert keine Datei der Gesichter, `src/shared/agent-api/cli-face.ts` ist dort genannt. E97: Braucht ein Gesicht für die drei Operationen eigenen Code neben dem Katalogeintrag, halten die Schritte nach dem Board an, bis der Nutzer neu entschieden hat.
+- **Beleg:** `4ff1d3559824c701df35ff423d6d8dc55e6967ec` fügt in `cli-face.ts` `flagSchemaOf` ein. Anlass ist `feature: v.nullable(featureName)` in `src/shared/workflow/new-ticket.ts`; keine andere Operation des Katalogs unter `src/shared/agent-api/operations/` nutzt `nullable`. Ohne die Änderung gälte `--feature` als JSON, und `--feature checkout` wäre `invalid-input` (am Code gelesen, nicht nachgestellt). Die übrigen Gesichter aus dem Kriterium sind unverändert.
+- **Einordnung:** Die Funktion ist allgemein und nennt das Board nicht. Nach dem Wortlaut verfehlt sie das Kriterium trotzdem, und das Ergebnis des Hypothesentests (workflow-board/68) hängt daran.
+- **Vorschlag:** `cli-face.ts` zurücknehmen. Im Katalogeintrag wird `feature` ein optionaler Text; fehlt er, legt der Handler das Ticket mit `feature: null` an, und die Beschreibung sagt es. Der Vertrag des Fensters bleibt, wie er ist. Dann geht „Ohne Feature“ auch mit Flags statt nur über JSON.
