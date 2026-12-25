@@ -18,8 +18,10 @@
 // GitHub“ spiegelt die Kommentare neu.
 // Eine Datei, die sich nicht lesen lässt oder deren Fassung das Skript nicht kennt (4 schreibt nur Minimap), bleibt, wie
 // sie ist; stderr nennt sie mit Grund. Meint der Aufruf sie, scheitert er und legt keine zweite Akte daneben an.
+// Lesen und Schreiben einer Akte laufen unter einer Sperre für den Ordner (scripts/lib/record-file.mjs): Zwei Aufrufe
+// warten aufeinander. Ändert ein anderes Programm die Akte dazwischen, scheitert der Aufruf und lässt sie, wie sie ist.
 import { isUtf8 } from 'node:buffer'
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import {
   FIELDS,
@@ -37,6 +39,7 @@ import {
   triageMeta,
   updateMeta
 } from '../../../scripts/lib/pr-record.mjs'
+import { Refused, withRecordLock } from '../../../scripts/lib/record-file.mjs'
 
 const FLAGS = ['new', 'set', 'migrate', 'sync', 'fields', 'triage']
 const argv = process.argv.slice(2)
@@ -45,9 +48,6 @@ const args = Object.fromEntries(
 )
 const now = new Date().toISOString()
 const folder = join(args.dir ?? '.', '.minimap', 'pull-requests')
-
-/** Ein Aufruf, den das Skript ablehnt; die Meldung ist für den Aufrufer. */
-class Refused extends Error {}
 
 function fail(message) {
   throw new Refused(message)
@@ -74,6 +74,22 @@ function onRecord(name, step) {
   }
 }
 
+/** Schreibt eine Akte; gesetzt, solange `exclusively` läuft. */
+let save
+
+/**
+ * Fährt Lesen und Schreiben ohne ein anderes Skript dazwischen. Den Ordner legt nur an, wer eine neue Akte schreiben
+ * könnte (`creates`); ohne ihn gibt es nichts zu ändern.
+ */
+function exclusively(step, creates = false) {
+  if (creates) mkdirSync(folder, { recursive: true })
+  if (!existsSync(folder)) return step()
+  return withRecordLock(folder, (write) => {
+    save = write
+    return step()
+  })
+}
+
 function bytesOf(file) {
   try {
     return { bytes: readFileSync(file) }
@@ -86,7 +102,7 @@ function readFile(file) {
   const { bytes, reason } = bytesOf(file)
   if (!bytes) return { file, text: '', parsed: { reason } }
   const text = bytes.toString('utf8')
-  return { file, text, parsed: isUtf8(bytes) ? readRecord(text) : { reason: 'Die Datei ist kein UTF-8' } }
+  return { file, bytes, text, parsed: isUtf8(bytes) ? readRecord(text) : { reason: 'Die Datei ist kein UTF-8' } }
 }
 
 /** Die Akten im Ordner: `records` kann das Skript schreiben, `locked` nicht. */
@@ -113,7 +129,8 @@ function readable(file, text) {
 /** Ersetzt den Kopf einer gelesenen Akte in ihrer Datei; der Rest bleibt Zeichen für Zeichen. */
 function replaceHead(record, meta) {
   refuseLossy(record)
-  writeFileSync(record.file, readable(record.file, replaceFrontmatter(record.text, meta)))
+  const text = readable(record.file, replaceFrontmatter(record.text, meta))
+  save({ file: record.file, text, before: record.bytes })
 }
 
 function readRecords() {
@@ -170,9 +187,7 @@ function write(meta, description, sections, mirror, previous) {
   if (file !== previousFile && existsSync(file))
     fail(`${file}: ${readFile(file).parsed.reason ?? 'Hier steht schon eine andere Akte'}`)
   const text = readable(previousFile ?? file, renderRecord(meta, description, sections, mirror))
-  mkdirSync(folder, { recursive: true })
-  if (previousFile && previousFile !== file) renameSync(previousFile, file)
-  writeFileSync(file, text)
+  save({ file, text, before: previous?.bytes, from: previousFile })
   return file
 }
 
@@ -243,7 +258,6 @@ function triageOne(found, pr) {
   const meta = triageMeta(found.meta, pr, now)
   if (!meta) fail(`#${pr.number} separat prüfen`)
   if (meta === found.meta) return
-  if (readFileSync(found.file, 'utf8') !== found.text) fail(`#${pr.number} lokal geändert, Abgleich ausgesetzt`)
   replaceHead(found, meta)
   process.stdout.write(`${found.file}\n`)
 }
@@ -267,14 +281,14 @@ function fromGitHub(pr) {
 function main() {
   checkStage()
   if (args.fields) process.stdout.write(FIELDS)
-  else if (args.new) process.stdout.write(`${create()}\n`)
-  else if (args.set) process.stdout.write(`${update()}\n`)
-  else if (args.migrate) migrateAll()
+  else if (args.new) process.stdout.write(`${exclusively(create, true)}\n`)
+  else if (args.set) process.stdout.write(`${exclusively(update)}\n`)
+  else if (args.migrate) exclusively(migrateAll)
   else {
     const input = JSON.parse(readFileSync(0, 'utf8'))
     const list = Array.isArray(input) ? input : [input]
-    if (args.triage) triage(list)
-    else for (const pr of list) attempt(() => process.stdout.write(`${fromGitHub(pr)}\n`))
+    if (args.triage) exclusively(() => triage(list))
+    else for (const pr of list) attempt(() => process.stdout.write(`${exclusively(() => fromGitHub(pr), true)}\n`))
   }
 }
 

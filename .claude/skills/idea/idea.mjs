@@ -1,11 +1,12 @@
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, readdirSync, writeFileSync, unlinkSync } from 'node:fs'
-import { join, relative, resolve } from 'node:path'
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync, unlinkSync } from 'node:fs'
+import { dirname, join, relative, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { randomUUID } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import * as v from 'valibot'
 import { emptyDescription, newMeta, parseRecordFile, readRecord, renderRecord } from '../../../scripts/lib/pr-record.mjs'
+import { withRecordLock } from '../../../scripts/lib/record-file.mjs'
 import { parseWorktrees, worktreeFolder } from '../../../scripts/lib/worktree-plan.mjs'
 import { board, inside, line, read } from './board.mjs'
 import { value, withContexts } from './context.mjs'
@@ -95,13 +96,16 @@ function append(text, heading, lines) {
   return text.slice(0, pos) + label + '\n\n' + body + '\n\n' + text.slice(pos)
 }
 
-function writeChanged(path, original, next) {
-  if (next === original) return
-  if (original === undefined) writeFileSync(path, next, { flag: 'wx' })
-  else {
-    if (read(path) !== original) throw Error('Inzwischen geändert: ' + path)
-    writeFileSync(path, next)
-  }
+/** Die Bytes einer Datei, mit denen `writeChanged` vergleicht, und ihr Text; beides fehlt ohne die Datei. */
+function loaded(path) {
+  if (!existsSync(path)) return {}
+  const before = readFileSync(path)
+  return { before, text: before.toString('utf8').replaceAll('\r\n', '\n') }
+}
+
+function writeChanged(file, original, text) {
+  if (text === original.text) return
+  withRecordLock(dirname(file), (write) => write({ file, text, before: original.before }))
 }
 
 async function setup(contexts, root, state, input) {
@@ -113,7 +117,8 @@ async function setup(contexts, root, state, input) {
   const idea = '.minimap/ideas/' + meta.id + '.md'
   const path = inside(root, pr)
   const note = inside(root, idea)
-  const prior = existsSync(path) ? read(path) : undefined
+  const record = loaded(path)
+  const prior = record.text
   const parsed = prior && parseRecordFile(prior)
   if (
     prior !== undefined &&
@@ -139,17 +144,17 @@ async function setup(contexts, root, state, input) {
   for (const edit of plan.edits) edit()
   mkdirSync(inside(root, '.minimap/ideas'), { recursive: true })
   mkdirSync(inside(root, records), { recursive: true })
-  const oldNote = existsSync(note) ? read(note) : undefined
+  const oldNote = loaded(note)
   const refs = [plan.epic && '- Epic `' + plan.epic + '`', plan.feature && '- Feature `' + plan.feature + '`'].filter(
     Boolean
   )
   const tickets = plan.refs.filter((l) => l.kind === 'ticket').map((l) => '- `' + l.ref + '`')
   const initial = '# ' + title + '\n\n[Pull Request](../pull-requests/' + meta.id + '.md)\n\n## Bezüge\n'
-  writeChanged(note, oldNote, append(oldNote ?? initial, 'Bezüge', [...refs, ...tickets]))
+  writeChanged(note, oldNote, append(oldNote.text ?? initial, 'Bezüge', [...refs, ...tickets]))
   const description = emptyDescription(read(template)).replace('**Was:**', () => '**Was:** ' + title)
   const text = prior ?? renderRecord(meta, description, '')
   const linked = append(text, 'Änderungen', ['- Idee `' + idea + '`', ...refs])
-  writeChanged(path, prior, append(linked, 'Tickets', tickets))
+  writeChanged(path, record, append(linked, 'Tickets', tickets))
   const links = await value(contexts.links(root, ctx.id))
   for (const link of [
     { kind: 'branch', ref: branch },
