@@ -21,4 +21,4 @@ Plan: [Spezifikation](../spec.md) · [Nutzerweg](../research/nutzerweg/nutzerweg
 
 ## Comments
 
-25.12.2026 · Erste Runde: [Anleitung und Hash-Links](../prototype/skills/README.md). Wartet auf die Durchsicht des Nutzers. Neu vorgeschlagen und noch nicht entschieden: der Filter „Zu verbessern“ und dass eine abweichende Fassung bis zur Entscheidung nur lesbar ist. Entschieden: eigener Ribbon-Bereich (D14), Vergleich vor und nach der letzten Änderung (D15).
+25.12.2026 · Erste Runde: [Anleitung und Hash-Links](../prototype/skills/README.md). Wartet auf die Durchsicht des Nutzers. Neu vorgeschlagen und noch nicht entschieden: der Filter „Zu verbessern“. Entschieden: eigener Ribbon-Bereich (D14), Vergleich vor und nach der letzten Änderung (D15, D16), abweichende Fassungen bis zur Entscheidung nur lesbar (D17).

@@ -8,7 +8,7 @@
 
 **Status:** needs-triage
 
-Plan: [Spezifikation](../spec.md) · D6, D7, D8, D9
+Plan: [Spezifikation](../spec.md) · D6, D7, D8, D9, D17
 
 ## Abnahmekriterien
 
@@ -22,5 +22,7 @@ Plan: [Spezifikation](../spec.md) · D6, D7, D8, D9
   - Prüfung: standard · Agent hinzufügen, abbrechen · studio
 - [ ] Änderungen eines Agenten gleicht Minimap nie von selbst ab.
   - Prüfung: critical · Datei von außen ändern, nichts wird geschrieben · manual
+- [ ] Solange die Fassungen abweichen, ist der Skill im Editor nur lesbar; danach lässt er sich wieder bearbeiten.
+  - Prüfung: standard · vor und nach dem Übernehmen, Abweichung entsteht bei offenem Entwurf · studio
 
 ## Comments

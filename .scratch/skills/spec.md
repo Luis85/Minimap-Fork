@@ -34,6 +34,7 @@ Während der Arbeit legt der Agent Skills an, um Aufgaben zu automatisieren. Ver
 - **D14 Eigener Ribbon-Bereich „Skills“:** Die Übersicht bekommt einen eigenen Eintrag im Ribbon, ausblendbar wie die anderen. Verworfen: eine zweite Liste im Bereich „Workflows“, weil man Skills dort ohne Workflows kaum findet.
 - **D15 Vergleich vor und nach der letzten Änderung:** Der Editor zeigt Läufe und Notizen seit der letzten Änderung und davor. Verworfen: nur Gesamtzahlen; ein Verlauf über alle Fassungen.
 - **D16 Alles bis zum nächsten Lauf ist eine Änderung:** Mehrere Speicherungen ohne Lauf dazwischen zählen als eine, sonst begänne der Vergleich aus D15 bei jedem Speichern neu. Auch eine kleine Korrektur zwischen zwei Läufen beginnt ihn neu. Verworfen: von Hand markieren; jedes Speichern zählen.
+- **D17 Bei Abweichung erst entscheiden, dann bearbeiten:** Weichen beide Fassungen ab, ist der Skill im Editor nur lesbar, bis der Nutzer eine übernimmt oder beide zusammenführt. Bewusst verschiedene Fassungen pflegt man als Dateien über den Explorer. Verworfen: jede Fassung einzeln bearbeiten, weil sie dann weiter auseinanderlaufen.
 
 ## Entwurf
 
