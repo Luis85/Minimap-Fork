@@ -186,7 +186,7 @@ flowchart LR
 | Zusammenbau ohne Fachlogik, ohne Sammeldatei | `compose.ts` in Phasen geteilt; 26 Dateien mit Fachlogik und 10 gemischte liegen noch in `src/main/app/` | im Bau | prozesse-und-zusammenbau/16 bis 27 |
 | Routen reichen nur weiter | `routes/workflow.ts` entscheidet; drei Einmal-Freigaben mit eigener Uhr | im Bau | vertrag-und-ipc/04, 05 |
 | Je Aufgabe ein Store | `stores/view.ts` in vier Stores geteilt, höchstens 29 Glieder je Store | im Bau | oberflaechen-architektur/03 |
-| Domäne kennt den Vertrag nicht | 77 Dateien importieren in Gegenrichtung, 42 davon außerhalb der Ordner für Erweiterungen | im Bau | geteilte-domaene/04, 06 |
+| Domäne kennt den Vertrag nicht | 78 Dateien importieren in Gegenrichtung, 43 davon außerhalb der Ordner für Erweiterungen (`plugins/`, `capabilities/`, `extension-api/`, `extension-tools/`). Gezählt am 25. Dezember 2026 unter `src/shared/` ohne `contract/`, je Datei einmal, auch reine Typimporte: `git grep -lE "from '\.[./]*/contract/" -- src/shared ':!src/shared/contract'` | im Bau | geteilte-domaene/04, 06 |
 | Fachliche Ports je Bestand, sicheres Schreiben | Ports gebaut, Review offen; der Port `AppData` meldet Ergebnisse, `json-file.ts` schreibt mit `flush` | im Bau | architecture/166 |
 | Erweiterungs-Host übersteht Wechsel und Neustart | Host läuft; Lebenszyklus und Status im Fenster offen | im Bau | erweiterungen/48, 49 |
 | API v1 trägt auch die Kern-Erweiterungen | 131 begründete Freigaben auf `core`, die Ports der Interaktionen mitgezählt | im Bau | erweiterungen/38 |
