@@ -43,6 +43,21 @@ Beispiel: `view.show` (agenten-zugriff/08), Stufe Ansicht, Wirkung `read`, eigen
 
 Dateien ohne Tests: 2 bis 3 (Katalog, Handler; mit eigenen Gründen dazu die Wörter).
 
+## Operation mit Dateien (agenten-zugriff/65)
+
+Minimaps Datenordner (`userData`) bleibt für jeden Aufrufer außer dem Besitzer zu; darin stehen auch Schlüssel und Tokens. Dateien berührt, wer sie liest, schreibt, auflistet, sucht, kopiert oder ihren Namen nennt.
+
+1. **Lies und schreib über `agentView(files, caller)`** (`src/main/ports/data-folder.ts`). Das ist derselbe Port `EnvironmentFiles`; ein gesperrter Pfad ist darin `outside` und fehlt in Listen. Antworte mit dem Grund, mit dem die Operation einen Pfad nach außen schon abweist (`outside-scope`). Ein neuer Grund, ein Name oder ein Pfad aus dem Datenordner steht nie in Antwort oder Protokoll.
+2. **Geht es nicht über diesen Port**, frag die Regel selbst (`files.dataFolder`):
+   - `closed(path, caller)` für einen Pfad; mit `{ tree: true }` auch zu, wenn der Datenordner darunter liegt (Löschen, Verschieben oder Kopieren eines Ordners);
+   - `closedUnder(root, caller)` gibt für eine Suche oder einen Strom eine Frage je Treffer. Zähle gesperrte Treffer nicht mit;
+   - `closedInRepository(hauptordner, pfad, caller)` für Git, auch für einen früheren Stand und eine gelöschte Datei. Frag bei einer Umbenennung beide Namen.
+3. **Legst du einem Agenten etwas in Worktree, Auftrag oder Systemprompt**, ohne dass er ein Werkzeug ruft, zählt der Empfänger: `agentView(files)` ohne Aufrufer. Die Frage steht in der Funktion, die liest oder kopiert. Dazu kommt eine Zeile in `tests/lint/wege-in-den-auftrag.test.ts`.
+4. **Zeile im Regeltest**: Jede Operation, jedes Werkzeug und jede Methode der API v1 hat genau eine Angabe, sonst ist `tests/unit/main/data-folder/entries.platform.test.ts` rot. Bei einer Operation des Kerns steht sie in `KERNEL_ROWS` (`tests/support/data-folder-operations.ts`); hat ihre Eingabe oben mehrere `kind` oder `scope`, braucht jede eine Zeile `<id>#<art>`.
+   - `none(eingabe)`: berührt keine Dateien. Die Eingabe muss bis zur Antwort des Handlers kommen; jeder Aufruf eines Ports für Dateien macht den Test rot.
+   - `byName` und `byPlace`: durch die Regel. Der Eintrag läuft durch die gemeinsame Probe (`tests/support/data-folder-probe.ts`) und muss mit derselben Eingabe an gewöhnlichen Dateien wirken.
+   - `{ files: 'own' }` gibt es nur für `view.show` und `view.capture`.
+
 ## Operation einer Kern-Erweiterung (agenten-zugriff/24)
 
 Gehört die Operation zu einer Kern-Erweiterung, nennt nur sie sie ([ADR 0047](../adr/0047-ein-server-minimap-fuer-agenten-api-und-interaktionen.md)); keine Datei des Kerns ändert sich. `AGENT_OPERATIONS` (`src/shared/agent-api/catalog.ts`) ist die Vereinigung.
