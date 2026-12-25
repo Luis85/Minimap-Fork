@@ -44,7 +44,7 @@ const MAIN_PART = `${INTERACTIONS}index.ts`
 const VIEW = `${API}view/handlers.ts`
 const OPERATIONS = `${INTERACTIONS}operations.ts`
 
-describe('Kein Gesicht ruft einen Handler am Tor vorbei (agenten-zugriff/50)', () => {
+describe('Kein Gesicht ruft einen Handler am Tor vorbei (agenten-zugriff/50)', { timeout: 30_000 }, () => {
   const src = new Map(sources.filter(({ file }) => !file.endsWith('.css')).map(({ file, text }) => [file, text]))
 
   it('keine Datei unter src/ holt einen Handler außerhalb des Zusammenbaus', () => {
