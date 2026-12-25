@@ -28,7 +28,7 @@ const commitsOf = ({ commit, review, cutReview, release, delivered, tickets }: P
 ]
 
 /** Die Commits eines Pakets, voll und je einmal, danach geteilt, ob sie im Schnitt stecken. */
-export interface Merges {
+interface Merges {
   inside: string[]
   outside: string[]
 }
@@ -96,6 +96,17 @@ const unmerged = ({ tickets }: Pack): string[] =>
     return one.merges.length ? [] : [one.id]
   })
 
+/** Ohne eingetragenen letzten Merge zählt das „frei“ für den Commit, den es nennt, solange jedes Ticket einen Merge hat. */
+function withoutCommit(question: Question): Finding {
+  const { pack } = question
+  const free = freeFor(pack.review)
+  const missing = 'sein letzter Merge ist nicht eingetragen (commit)'
+  if (!free) return failed(`ohne „frei“ mit vollem Hash, ${missing}`)
+  const open = unmerged(pack)
+  if (open.length) return failed(`${missing}; ohne Merge: ${open.join(', ')}`)
+  return covered(question, free, `frei für ${short(free)}, ${missing}`)
+}
+
 /** Alles, was die Laufdateien vom Paket nennen, steckt im Schnitt. */
 function whole(question: Question): Finding {
   const { git, pack } = question
@@ -109,12 +120,7 @@ function whole(question: Question): Finding {
       delivered,
       `mit allen drei Freigaben übertragen (${short(delivered)}), ohne Urteil des Reviews dazu`
     )
-  if (pack.commit) return judged
-  const free = freeFor(pack.review)
-  if (free && !unmerged(pack).length)
-    return covered(question, free, `frei für ${short(free)}, sein letzter Merge ist nicht eingetragen`)
-  const why = pack.review?.verdict && !free ? judged.text : 'sein letzter Merge (commit) ist nicht eingetragen'
-  return failed(`${why}${unmerged(pack).length ? `; ohne Merge: ${unmerged(pack).join(', ')}` : ''}`)
+  return pack.commit ? judged : withoutCommit(question)
 }
 
 const WAY = 'dafür prüft das Review genau diesen Teil (cutReview)'

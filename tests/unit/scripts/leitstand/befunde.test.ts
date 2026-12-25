@@ -53,6 +53,22 @@ describe('Ein Befund in mehreren Dateien', () => {
   })
 })
 
+it('trägt die Angaben für den Schnitt mit den Befehlen ein', async () => {
+  const { call, read } = workshop({ title: 'Kasse' })
+  const free = { verdict: 'frei', commit: 'abc1234' }
+  for (const args of [
+    ['paket', 'bon', '--teilpruefung', JSON.stringify(free), '--nur-genannt', 'abc1235'],
+    ['befund', 'K7', '--schwere', 'P1', '--schon-in-main', 'kasse/09'],
+    ['vorhaben', '--schon-in-main', 'Hinweis']
+  ])
+    expect((await call(args)).exitCode, args.join(' ')).toBe(0)
+  expect(read()).toMatchObject({
+    packages: [{ cutReview: free, namedOnly: ['abc1235'] }],
+    findings: [{ id: 'K7', inMain: 'kasse/09' }],
+    inMainFindings: 'Hinweis'
+  })
+})
+
 it('nennt einen Fehler nur dann schon in main, wenn es jeder sagt, der ihn offen mit einer Schwere nennt', () => {
   const bug = { id: 'K7', package: 'offline', severity: 'P1', title: 'Bon doppelt', owner: 'bau' }
   const inMain = (...parts: object[]) =>

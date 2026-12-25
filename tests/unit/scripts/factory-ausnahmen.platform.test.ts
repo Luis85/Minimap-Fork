@@ -81,7 +81,7 @@ describe.skipIf(process.platform === 'win32')('Ausnahmen beim Schnitt', { timeou
       const { first, judge } = three()
       expect(judge({ review: free(first) })).toMatchObject({
         result: 'bestanden',
-        pack: { text: expect.stringMatching(/^frei für .*sein letzter Merge ist nicht eingetragen$/) }
+        pack: { text: expect.stringMatching(/^frei für .*sein letzter Merge ist nicht eingetragen \(commit\)$/) }
       })
       expect(judge({ review: free(first), tickets: [{ id: 'kasse/05', merges: [first] }] }).pack?.state).toBe(
         'bestanden'
