@@ -263,6 +263,14 @@
     {
       "id": "factory-skill-text",
       "title": "Skill factory, neu geschrieben"
+    },
+    {
+      "id": "rahmen-main-336",
+      "title": "App-Rahmen: Releases und Azure DevOps übernommen"
+    },
+    {
+      "id": "entscheidungen-289-hinweis",
+      "title": "Alle Entscheidungen von heute im Plan"
     }
   ],
   "findings": [
@@ -797,18 +805,26 @@
       "recommendation": "Ja, aber nur, wenn Claude wirklich nicht gefunden wird. Scheitert die Abfrage aus einem anderen Grund, bleibt Minimap an.",
       "why": "Sonst beendet es sich ohne installiertes Claude nie von selbst, solange ein Fenster im Infobereich liegt.",
       "blocks": "nichts, bis dahin bleibt Minimap vorsichtshalber an"
+    },
+    {
+      "id": "big-brain-wort",
+      "short": "Das Wort „Big-Brain“",
+      "text": "Ist kein Anbieter angemeldet, rät der mitgelieferte Agent heute: „Big-Brain verbinden“. Auf der Seite, zu der er schickt, kommt das Wort nicht vor. Soll die Oberfläche stattdessen den Anbieter nennen, etwa „Claude Code anmelden“?",
+      "recommendation": "Ja, in Antworten und Knöpfen steht der Anbieter. „Big-Brain“ bleibt ein Wort für Glossar und Entwickler.",
+      "why": "Wer das Wort nicht kennt, weiß sonst nicht, was zu tun ist.",
+      "blocks": "nichts, es käme mit dem zweiten Meilenstein"
     }
   ],
   "summary": {
-    "updated": "2026-12-25T18:35:23Z",
-    "headline": "Der erste Stand des Umbaus ist in der CI grün, jetzt prüfen Produkt, Bedienung und Architektur.",
+    "updated": "2026-12-25T18:40:43Z",
+    "headline": "Der erste Stand des Umbaus ist geprüft, es fehlen nur noch Dokumente und ein letzter CI-Lauf.",
     "where": [
       "Azure DevOps aus dem Hauptprojekt ist im Umbau enthalten.",
       "Am zweiten Meilenstein bauen beide Pull Requests weiter.",
       "Ins Hauptprojekt überträgt am Ende die lokale Sitzung, erst nach dem grünen Licht."
     ],
     "stuck": [
-      "Schwere Fehler, die schon im Hauptprojekt stecken, sind beschrieben, aber noch nicht behoben. Die Freigabe halten sie nicht auf."
+      "Schwere Fehler, die schon im Hauptprojekt stecken, sind beschrieben, aber noch nicht behoben. Die Freigabe nennt sie, sie halten sie nicht auf."
     ]
   },
   "strands": [
