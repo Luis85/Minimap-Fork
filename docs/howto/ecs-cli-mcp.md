@@ -3,7 +3,7 @@
 Die [Operationsliste](../../src/shared/studio/ecs-operations.ts) definiert Namen, Eingaben, Ausgabeprüfung, Version und Auswerter der öffentlichen Regel. Zwei Zugänge verwenden sie:
 
 - Der [Katalog der Agenten-API](#im-katalog-der-agenten-api) mit `minimap ecs …` und dem Server `minimap`. Jeder Aufruf geht durch das Tor.
-- Der stdio-Server [`studio`](../../src/shared/studio/studio-mcp.ts) (`--minimap-mcp-server=studio`) mit gleichnamigen Werkzeugen auf mitgelieferten Daten, siehe [Am Server studio](#am-server-studio).
+- Der stdio-Server [`studio`](../../src/shared/studio/studio-mcp.ts) (`--minimap-mcp-server=studio`) mit Werkzeugen `ecs_*` auf mitgelieferten Daten; statt `ecs_edit` heißt es dort `ecs_draft`, siehe [Am Server studio](#am-server-studio).
 
 | Kennung | CLI nach `minimap ecs` | MCP | Wirkung |
 | --- | --- | --- | --- |
@@ -29,7 +29,7 @@ Seit studio-ecs/33 und 35 stehen alle sechs Operationen im gemeinsamen Katalog (
 
 - **Ohne laufende App antwortet heute keine Operation:** Das Programm fragt immer die App und gibt sonst `app-not-running`. Dass vier Operationen nichts aus der App lesen (`needsApp: false` im Katalog), ändert daran nichts.
 - `ecs.list`, `ecs.simulate`, `ecs.explain`, `ecs.replay` und die öffentlichen Definitionen von `ecs.inspect` antworten mit demselben Auswerter wie der Server `studio`. `ecs.inspect` mit `id: "studio:model"` liest dazu das Produktmodell der Umgebung samt `expected` und aktiver Kopie.
-- **`ecs.edit` ist im Katalog eine andere Operation als `ecs_edit` am Server `studio`:** Sie speichert den Mindestabstand der Kopie als neue Revision im Produktmodell, über denselben Schreibweg wie das Studio. `expected` stammt aus `ecs.inspect` (`null`, solange es kein Modell gibt). Ein wiederholter oder veralteter Auftrag endet mit `revision-changed`, ein schon gespeicherter Wert mit `changed: false`. Beide schreiben nichts. Aktiviert wird nie.
+- **`ecs.edit` ist eine andere Operation als `ecs_draft` am Server `studio`:** Sie speichert den Mindestabstand der Kopie als neue Revision im Produktmodell, über denselben Schreibweg wie das Studio. `expected` stammt aus `ecs.inspect` (`null`, solange es kein Modell gibt). Ein wiederholter oder veralteter Auftrag endet mit `revision-changed`, ein schon gespeicherter Wert mit `changed: false`. Beide schreiben nichts. Aktiviert wird nie.
 - `ecs.replay` nimmt in `record` die Studio-Prüfspur als JSON-Text. Fällt die Entscheidung heute anders aus, ist der Grund `record-mismatch`.
 - Das Modell liefert das Design-Studio als Beitrag `ecsModel` (Port [`EcsModel`](../../src/main/ports/ecs-model.ts)). Ist es aus, antworten Lesen und Ändern des Modells `unavailable`.
 - **Ist das Design-Studio aus, bleiben alle sechs Operationen in der Liste:** `ecs.list`, `ecs.simulate`, `ecs.explain` und `ecs.replay` rechnen weiter, `ecs.inspect` zeigt weiter die öffentlichen Definitionen. Das weicht von den Operationen ab, die eine Kern-Erweiterung selbst beiträgt: Sie fehlen dann in der Liste, und ein Aufruf bekommt `extension-off` ([ADR 0047](../adr/0047-ein-server-minimap-fuer-agenten-api-und-interaktionen.md)). `ecs.*` steht im Katalog des Kerns, ohne Zuordnung zum Studio. Ob es bei der Abweichung bleibt, ist offen ([erweiterungen/83](../../.scratch/erweiterungen/issues/83-design-studio-report-result-als-operation-werkzeug-im-prozes.md)).
@@ -66,7 +66,7 @@ Jeder Aufruf braucht die laufende App und ein Token: ohne App `app-not-running` 
 
 ### Am Server studio
 
-Der Server `studio` bietet gleichnamige Werkzeuge `ecs_*` aus der Operationsliste. Sie rechnen nur auf mitgelieferten Definitionen und übergebenen Werten, ohne Datei, Projekt oder Tor. **`ecs_edit` speichert dort nichts:** Es nimmt `expectedRevision` und gibt eine Kopie als `source` zurück, die der Aufrufer im nächsten Aufruf wieder übergibt; eine falsche Revision ist `conflict`. Gleicher Name, andere Wirkung: Das ist eine bekannte Grenze. Auch mit dem einen Server `minimap` (agenten-zugriff/28) bleiben die Werkzeuge dort unverändert.
+Der Server `studio` bietet Werkzeuge `ecs_*` aus der Operationsliste. Sie rechnen nur auf mitgelieferten Definitionen und übergebenen Werten, ohne Datei, Projekt oder Tor. **`ecs_draft` speichert nichts:** Es nimmt `expectedRevision` und gibt eine Kopie als `source` zurück, die der Aufrufer im nächsten Aufruf wieder übergibt; eine falsche Revision ist `conflict`. Bis zum 25. Dezember 2026 hieß es dort `ecs_edit` wie das speichernde Werkzeug am Server `minimap` ([Bruch](../breaking-changes.md#liste-der-brüche)). Die übrigen fünf heißen an beiden Servern gleich und lesen nur; `ecs_inspect` kennt das Produktmodell (`studio:model`) nur am Server `minimap`.
 
 ### Bekannte Grenzen beim Ändern
 
