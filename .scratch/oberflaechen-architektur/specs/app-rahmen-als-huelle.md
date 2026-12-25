@@ -393,7 +393,7 @@ interface WindowPart {
 
 ### Antworten zu Ticket 13
 
-Die sieben offenen Fragen sind beantwortet: Whiteboard (83), Einrichtung (84), Startseite (85), Suche (86), Diff in `ui/` (87), neue Fähigkeiten und Nutzer-Erweiterungen (88), Grenze für Zeigen und Umhängen (89). Den Weg je Import nennt [Importe ohne klare Stufe](../research/importe-ohne-stufe.md).
+Die sieben offenen Fragen sind beantwortet: Whiteboard (83), Einrichtung (84), Startseite (85), Suche (86), Diff in `ui/` (87), neue Fähigkeiten und Nutzer-Erweiterungen (88), Grenze für Zeigen und Umhängen (89). Sechs weitere Wege nennt Entscheidung 90. Den Weg je Import nennt [Importe ohne klare Stufe](../research/importe-ohne-stufe.md).
 
 ### Ersetzen
 
@@ -501,6 +501,7 @@ Die Seite einer Kern-Erweiterung steht schon heute in ihren Daten (`docs/howto/n
 87. **Die drei Diff-Komponenten bleiben in `ui/`** (Luis, 25.12.2026); Faltregel und Zeilentyp ziehen zu ihnen. Verworfen: Umzug zu Git, weil fünf andere Bereiche und die Handyseite sie nutzen. · betrifft A1, Ticket 65
 88. **Nur die neuen Fähigkeiten bleiben Nutzer-Erweiterungen verschlossen** (Luis, 25.12.2026). Was dieser Umbau anlegt, bietet nur der Kern an (`OFFERED_BY: 'core'`). Die fünf bestehenden mit `'any'` (`message-delivery`, `agent-directory`, `worktree-view`, `visual-check`, `design-studio.tabs`) bleiben offen. Das stellt den Wortlaut von A20 und Entscheidung 54 klar. · betrifft A7, A20, Entscheidung 54, Tickets 62 und 79 bis 82
 89. **Eine geladene Ansicht erscheint in höchstens 100 ms** (Luis, 25.12.2026), beim Zeigen und beim Umhängen zwischen Regionen. Die Zahl ist gesetzt, nicht gemessen; ob die App sie heute einhält, ist unbekannt. Verworfen: höchstens 10 % langsamer als vor der Stufe; nur die gleiche Instanz prüfen. Dass Umhängen nicht neu aufbaut, verlangt A15 unabhängig davon. Messweise (Vorschlag der Sitzung, noch nicht entschieden): vom Auslösen bis zum ersten gezeichneten Bild, Ansicht schon geladen, in der echten App mit `npm run live`, ohne Sperre in der CI. · betrifft A9, A15, Tickets 22 und 39
+90. **Der Entwurf aus Ticket 13 ist angenommen, mit sechs Wegen für Importe ohne Art von Beitrag** (Luis, 25.12.2026, „ok“). Damit gilt auch der Weg je Import aus [Importe ohne klare Stufe](../research/importe-ohne-stufe.md); das Urteil zu G5 steht noch aus (Ticket 15). (1) Eine Ansicht nennt in `describe` den Ordner, in dem neue Arbeit startet (`folder`). (2) Eine Seite nennt in ihren Daten die Breite der Leisten (`sidebars`). (3) Der Prüf-Chat wird eine Ansicht der rechten Leiste, die den gemerkten Inhalt nur vorübergehend verdeckt. (4) Der Hinweis „wird beendet“ trägt sein Wort selbst. (5) Den Branch in der Titelzeile liefert Git über die Fähigkeit `checkout-branch`, nur für den Kern. (6) Der Sprung aus der Suche zu „Harness-Details“ läuft über `navigate`. · betrifft A1, A2, A7, A11, Tickets 36, 43, 52, 60, 66
 
 ## Stufen
 

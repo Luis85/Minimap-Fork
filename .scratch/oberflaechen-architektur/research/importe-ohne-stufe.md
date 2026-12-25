@@ -1,6 +1,6 @@
 # Importe ohne klare Stufe: Weg und Ticket
 
-Stand 25.12.2026, Ticket 13. Grundlage sind die Gruppen „Keine Stufe“ (25) und „Stufe unklar“ (23) der [Nachzählung](nachzaehlung-rahmen-plan.md), per Skript gegen den Code auf `52da713dd` geprüft: 13 sind weg, 35 stehen noch. E83 bis E87 sind Entscheidungen im [Plan](../specs/app-rahmen-als-huelle.md). Die Wege ohne Nummer sind Vorschläge des Entwurfs und gelten mit dem Urteil zu G5. Die Liste deckt diese 48 Zeilen und die unten genannten ab, nicht jede Zeile der Ausgangslisten.
+Stand 25.12.2026, Ticket 13. Grundlage sind die Gruppen „Keine Stufe“ (25) und „Stufe unklar“ (23) der [Nachzählung](nachzaehlung-rahmen-plan.md), per Skript gegen den Code auf `52da713dd` geprüft: 13 sind weg, 35 stehen noch. E83 bis E87 sind Entscheidungen im [Plan](../specs/app-rahmen-als-huelle.md). Die Wege ohne Nummer gelten mit Entscheidung 90. Die Liste deckt diese 48 Zeilen und die unten genannten ab, nicht jede Zeile der Ausgangslisten.
 
 ## Keine Stufe (25)
 

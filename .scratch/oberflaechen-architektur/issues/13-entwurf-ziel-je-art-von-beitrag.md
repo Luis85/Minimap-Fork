@@ -41,3 +41,4 @@ Skills: `technical-discovery`, danach `target-architecture` in Ticket 14. Grundl
   - Sieben offene Fragen hat Luis beantwortet: Entscheidungen 83 bis 89.
   - 62, 64 und 65 verlassen `needs-info`; 62 ist geteilt in 62 und 79 bis 82. 66 wartet noch auf das Ja zu den Wegen, die nur der Entwurf vorschlägt.
   - Offen: Messweise und heutiger Wert zur Grenze von 100 ms (Ticket 22). Für die Zone „neutral“ prüft kein Werkzeug, ob sie Bereiche importiert (Tickets 64 und 65 lösen die zwei neuen Fälle, das Werkzeug ist Ticket 78).
+- 2026-12-25, Person: Entwurf angenommen, sechs weitere Wege als Entscheidung 90; 66 verlässt damit `needs-info`.
