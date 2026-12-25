@@ -25,7 +25,7 @@ function setUp(answer: 'discard' | 'cancel') {
     })
   )!
   useWhiteboardEditorStore().register(leave.confirmLeave)
-  useLeaveGuardsStore().guardPage(() => (leave.hasUnsaved() ? leave.confirmLeave() : undefined))
+  useLeaveGuardsStore().guardPage(() => (leave.hasUnsaved() ? leave.confirmLeave() : undefined), leave.hasUnsaved)
   const library = useWhiteboardLibraryStore()
   library.open({ scope: 'project', path: 'plan.canvas', name: 'Plan' })
   return { ask, doc, edit, leave, library, navigation: useWhiteboardNavigation() }

@@ -89,7 +89,7 @@ describe('Felder vor dem Abschalten abschließen (erweiterungen/08)', () => {
     const view = useViewStore()
     await view.navigate({ type: 'page', kind: 'tafel' as never })
     const guard = vi.fn(() => Promise.resolve(wanted.allowed))
-    useLeaveGuardsStore().guardPage(guard)
+    useLeaveGuardsStore().guardPage(guard, () => true)
     const scope = ask(9)
     await vi.waitFor(() =>
       expect(api.app.answerPluginLeaving).toHaveBeenCalledWith({ requestId: 9, allowed: wanted.allowed })
@@ -103,7 +103,7 @@ describe('Felder vor dem Abschalten abschließen (erweiterungen/08)', () => {
   it('eine Seite ohne Ungespeichertes und eine fremde Seite halten das Abschalten nicht auf', async () => {
     const view = useViewStore()
     const guard = vi.fn(() => undefined)
-    useLeaveGuardsStore().guardPage(guard)
+    useLeaveGuardsStore().guardPage(guard, () => false)
     await view.navigate({ type: 'page', kind: 'tafel' as never })
     guard.mockClear()
     const own = ask(10)

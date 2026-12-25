@@ -69,12 +69,15 @@ describe('useWhiteboardSync: Board der Bibliothek und Hauptprozess (whiteboard-c
     const quiet = setup('project', false)
     quiet.sync.start()
     expect(useLeaveGuardsStore().confirmPage({ kind: 'grid' } as never)).toBeUndefined()
+    // Ein stiller Wechsel (Agent, Handy) fragt nur nach, ob es etwas zu schützen gibt.
+    expect(useLeaveGuardsStore().pageGuarded()).toBe(false)
     quiet.sync.stop()
 
     const busy = setup('project', true)
     busy.sync.start()
     expect(await useLeaveGuardsStore().confirmPage({ kind: 'grid' } as never)).toBe(true)
     expect(busy.leave.confirmLeave).toHaveBeenCalled()
+    expect(useLeaveGuardsStore().pageGuarded()).toBe(true)
     busy.sync.stop()
   })
 
