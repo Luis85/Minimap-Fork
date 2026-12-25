@@ -145,7 +145,7 @@ async function publicationProblem(
   if (thread.lifecycle === 'archived') return { reason: 'archived' } as const
   if (!recipientsAllowed(message, thread)) return { reason: 'invalid-recipients' } as const
   if (!(await safeReferences(files, root, message.references))) return { reason: 'unsafe-reference' } as const
-  if (message.replyTo && !(await hasReply(files, root, folder, message))) return { reason: 'invalid-fields' } as const
+  return message.replyTo ? sourceProblem(files, root, folder, message) : undefined
 }
 
 async function putMessageOnce(
@@ -164,14 +164,24 @@ async function putMessageOnce(
   return saved.text === messageText(message) ? { ok: true, id: message.id } : result
 }
 
-async function hasReply(files: Files, root: AbsolutePath, folder: EntryPath, message: Message): Promise<boolean> {
+function isSource(text: string, { replyTo, threadId }: Message): boolean {
+  const parsed = readMessage(text)
+  return !('reason' in parsed) && parsed.id === replyTo && parsed.threadId === threadId
+}
+
+/** So nennt der Datei-Port auch, was ein anderes Programm gerade festhält; beim Lesen kennt er nur `failed`. */
+const PASSING: readonly string[] = ['locked', 'failed']
+
+/** Was gegen die Antwort auf `replyTo` spricht; eine nur gerade nicht lesbare Quelle ist kein Ende (AGENT-31, M2-26). */
+async function sourceProblem(files: Files, root: AbsolutePath, folder: EntryPath, message: Message) {
+  const invalid = { reason: 'invalid-fields' } as const
   const path = childEntry(folder, `${message.replyTo}.md`)
-  if (!path || message.replyTo === message.id || (await files.kind(root, path, { follow: false })) !== 'file')
-    return false
-  const saved = await files.readText(root, path, { maxBytes })
-  if ('reason' in saved) return false
-  const parsed = readMessage(saved.text)
-  return !('reason' in parsed) && parsed.id === message.replyTo && parsed.threadId === message.threadId
+  if (!path || message.replyTo === message.id) return invalid
+  const kind = await files.kind(root, path, { follow: false })
+  if (typeof kind === 'string' && kind !== 'file') return invalid
+  const saved = kind === 'file' ? await files.readText(root, path, { maxBytes }) : kind
+  if ('reason' in saved) return PASSING.includes(saved.reason) ? ({ reason: 'unavailable' } as const) : invalid
+  return isSource(saved.text, message) ? undefined : invalid
 }
 
 async function ensureChatDirectory(

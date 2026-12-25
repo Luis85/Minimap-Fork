@@ -140,6 +140,33 @@ describe('Schreiben in die Inbox', () => {
     expect(await readdir(folder)).toHaveLength(3)
   })
 
+  it('nennt eine gerade nicht lesbare Quellnachricht nicht ungültig und schreibt danach (M2-26)', async () => {
+    const threadId = await create()
+    const folder = join(root, '.minimap', 'chats', threadId)
+    const first = (await readdir(folder)).find((name) => name !== 'thread.md')!.slice(0, -3)
+    const source = entryPath('.minimap', 'chats', threadId, `${first}.md`)
+    // Unter Windows hält sie etwa ein Virenscanner; der Port nennt das beim Lesen `failed`, bei `kind` `locked`.
+    let fails: 'failed' | 'missing' | undefined
+    let held = false
+    const flaky = createInboxThreadWriter({
+      ...environmentFiles,
+      readText: async (...given) =>
+        fails && given[1] === source ? { reason: fails } : environmentFiles.readText(...given),
+      kind: async (...given) => (held && given[1] === source ? { reason: 'locked' } : environmentFiles.kind(...given))
+    })
+    const answer = { ...input, threadId, replyTo: first, body: 'Danke' }
+    held = true
+    expect(await flaky.send(root, answer)).toEqual({ reason: 'unavailable' })
+    held = false
+    fails = 'failed'
+    expect(await flaky.send(root, answer)).toEqual({ reason: 'unavailable' })
+    fails = 'missing'
+    expect(await flaky.send(root, answer)).toEqual({ reason: 'invalid-fields' })
+    expect(await readdir(folder)).toHaveLength(2)
+    fails = undefined
+    expect(await flaky.send(root, answer)).toHaveProperty('ok', true)
+  })
+
   it('schreibt eine delegierte Übergabe unter der reservierten ID und mit derselben Kausalität', async () => {
     const created = await writer.create(root, { ...input, to: ['agent:reviewer', 'agent:implementer'] })
     if (!('ok' in created)) throw new Error(created.reason)
