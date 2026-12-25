@@ -11,7 +11,7 @@ import type { PaneId } from '../../../shared/pane'
 import * as layouts from './layout'
 import type { Content, Edge, Layout, Pane } from './layout'
 import { freeSlot, paneShowing } from './pane-showing'
-import type { CostScope, WorkflowTarget } from './pages'
+import { backlogPlace, type CostScope, type ReleaseList, type WorkflowTarget } from './pages'
 import type { PlaceEvent } from './place-events'
 import type { View } from './view-history'
 import type { SessionId } from '../../../shared/brands'
@@ -68,8 +68,14 @@ export type ViewEvent =
   /**
    * Features oder Board: unter einem Vollbild bleiben sie darunter liegen.
    * `epic`: in der Übersicht die Seite des Epics, im Board der Rückweg dorthin (workflow-board/49).
+   * `releases` und `release`: die Ansicht „Releases“ und die Seite eines Releases (`BacklogPlace`, releases/04).
    */
-  | { type: 'features'; epic?: string | undefined }
+  | {
+      type: 'features'
+      epic?: string | undefined
+      releases?: ReleaseList | undefined
+      release?: string | undefined
+    }
   | { type: 'board'; feature: string; epic?: string | undefined }
   /** Features und Board gehen; ein Vollbild bleibt, ohne etwas darunter. */
   | { type: 'closeBoard' }
@@ -258,7 +264,7 @@ export function next(view: View, event: ViewEvent, id: PaneId): View {
     case 'arrange':
       return withVia({ kind: 'open', layout: event.layout }, viaOf(view))
     case 'features':
-      return workflow(view, withEpic({ kind: 'features' as const }, event.epic))
+      return workflow(view, { kind: 'features', ...backlogPlace(event) })
     case 'board':
       return workflow(view, withEpic({ kind: 'board' as const, feature: event.feature }, event.epic))
     case 'closeBoard':
