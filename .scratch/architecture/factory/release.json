@@ -1,17 +1,17 @@
 {
-  "updated": "2026-12-25T20:58:48Z",
+  "updated": "2026-12-25T22:00:35Z",
   "state": "wartet",
-  "doing": "wartet auf den Schnitt des App-Rahmens nach dem Abgleich mit dem übertragenen Umbau",
+  "doing": "App-Rahmen M1 freigegeben, wartet auf das grüne Licht des Nutzers für den Übertrag",
   "packages": [
     {
       "id": "rahmen-1",
       "release": {
-        "commit": "1e693326d",
+        "commit": "4881e884f",
         "product": "frei",
         "ux": "frei",
         "architecture": "frei"
       },
-      "cut": "1e693326d"
+      "cut": "4881e884f"
     },
     {
       "id": "abfragen",
@@ -117,7 +117,7 @@
   "questions": [],
   "handover": [
     "M1 Umbau: übertragen, 4576046ce26124dd54c3928e0c73a1d461f89d09, Entwurf grün auf #369. Basis für den Schnitt M2.",
-    "M1 App-Rahmen: freigegeben als Zwischenstand 1e693326d. Für die Übergabe fehlen: Umbau 4576046ce im Stand, Listen neu gezählt (REL-63, REL-77), Schnitt, CI, Review, drei Urteile am Unterschied, Beschreibung und Anleitung für #357.",
+    "M1 App-Rahmen: freigegeben, 4881e884f2cba18294066472a1aea9ae758363b2, Branch pr-357/freigegeben. Wartet auf das grüne Licht des Nutzers; Anleitung uebertrag-357.md. Nach dem Übertrag delivered setzen.",
     "Vor jeder Übergabe auf genau dem Commit: check:push -- --voll (oxlint notfalls allein), Tests zu den Dokumenten, main und Branch im Hauptprojekt enthalten, keine Laufdateien, Nummern nicht doppelt.",
     "Kein Push ins Hauptprojekt; lokale Sitzung, je Übertrag eigenes grünes Licht des Nutzers."
   ]

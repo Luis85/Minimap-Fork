@@ -38,15 +38,11 @@ Geprüfter Stand: `68afc9ecd9849fea345002b5f8a559ef90aae82c` (25. Dezember 2026)
 
 **Gesamtbeschau:** Stimmig und der Zielarchitektur näher als `main`: Der Rahmen importiert 356-mal in Bereiche statt 395-mal, keine Liste ist gewachsen, neue Verflechtungen fallen auf. Für den Nutzer ändert sich nichts außer dem Fokus nach Dialogen, der jetzt öfter dort landet, wo er war.
 
-**Freigegeben ist der Zwischenstand `1e693326d`, übertragen wird erst ein neuer Schnitt.** Stand `cbddabf52` (25. Dezember 2026): `main` `b26e44f0d` und der Branch von #357 (`da8824a49`) sind enthalten. Es fehlt:
+**Freigegeben ist der Schnitt `4881e884f2cba18294066472a1aea9ae758363b2`** (25. Dezember 2026), Branch `pr-357/freigegeben`, Prüfstand #3: `Entwurf grün`, Lauf 51847586278 (Linux). Produkt, UX, Architektur und Review frei, kein P0 oder P1 aus Rahmen oder Umbau; acht kleine Befunde (REL-126 bis REL-133). Belege: [Prüfung am Schnitt](release-rahmen-m1-schnitt.md). Er bringt gegenüber dem Zwischenstand den Umbau `4576046ce`, `main` `b26e44f0d` und den Entwurf G5 mit ADR 0060 (vom Nutzer, nur Dokumente).
 
-1. der übertragene Umbau `4576046ce` im Rahmen (Konflikte nur in ADR 0021, `docs/architecture.md`, `docs/howto/entwicklungsbefehle.md`);
-2. die Listen des Rahmens danach neu gezählt, neue Importe gelöst oder vom Nutzer entschieden (REL-63, REL-77), A21 gegen den neuen Stand;
-3. ein fester Schnitt, `Entwurf grün`, „frei“ der Review-Sitzung;
-4. Produkt, UX und Architektur für den Unterschied zu `1e693326d`, darin auch der Entwurf G5 mit ADR 0060 (nur Dokumente) und die seit dem Zwischenstand behobenen Fokusfehler;
-5. Beschreibung und Anleitung für #357, Trockenprobe, grünes Licht des Nutzers.
+**Übertrag:** wartet auf das grüne Licht des Nutzers für genau diesen Commit. [Anleitung](uebertrag-357.md), [Beschreibung](pr-357-beschreibung.md).
 
-Der Entwurf G5 mit ADR 0060 stammt vom Nutzer (`aceba676f`, in `cbddabf52` enthalten) und liegt noch nicht auf dem Branch von #357 im Hauptprojekt. Er kommt mit dem Schnitt dorthin; Beschreibung und Anleitung nennen ihn. Laut Art-Director hat der Nutzer den App-Rahmen freigegeben; das ersetzt nicht das grüne Licht für den festen Commit.
+**Offen in `main`, hält nach E279 nicht auf:** dieselben acht Tickets wie beim Umbau.
 
 ## Übertrag ins Hauptprojekt
 
@@ -54,7 +50,7 @@ Entscheidung des Nutzers vom 25. Dezember 2026: Die Cloud-Sitzungen bekommen kei
 
 Die Idee „Page Widgets“ (`.scratch/page-widgets/`, nur Dokumente) geht mit #369 (Nutzer, 25. Dezember 2026); #357 enthält dieselben Dateien.
 
-Zwischenstand des Rahmens: `1e693326ddcdea2cac214b92d387f2ffd2b2636b`, Code gleich `68afc9ecd`.
+Früherer Zwischenstand des Rahmens: `1e693326ddcdea2cac214b92d387f2ffd2b2636b`, Code gleich `68afc9ecd`; überholt durch den Schnitt.
 
 Übertragen:
 
