@@ -22,7 +22,10 @@ interface PatchOptions extends Pick<NonNullable<Parameters<typeof readYamlHead>[
   restyle?: boolean
 }
 
-type Style = Required<Pick<PatchOptions, 'lineWidth' | 'restyle'>>
+interface Style extends Required<Pick<PatchOptions, 'lineWidth' | 'restyle'>> {
+  /** Ob ein mehrzeiliger Text als Blocktext (`|-`, `>-`) stehen darf, sonst nur in Anführungszeichen. */
+  blockQuote: boolean
+}
 
 /** `text` ersetzt die Zeichen von `from` bis vor `to`. */
 interface Edit {
@@ -48,8 +51,10 @@ const same = (a: unknown, b: unknown): boolean => a === b || JSON.stringify(a) =
 const rangeOf = (node: unknown): Range | undefined => (isNode(node) ? (node.range ?? undefined) : undefined)
 
 /** Ein Eintrag als YAML; in `{…}` in einer Zeile. */
-function entryText(key: string, value: unknown, flow: boolean, lineWidth: number): string {
-  if (!flow) return stringify({ [key]: value }, { lineWidth, aliasDuplicateObjects: false }).replace(/\n$/, '')
+function entryText(key: string, value: unknown, flow: boolean, { lineWidth, blockQuote }: Style): string {
+  if (!flow) {
+    return stringify({ [key]: value }, { lineWidth, blockQuote, aliasDuplicateObjects: false }).replace(/\n$/, '')
+  }
   const document = new Document({ [key]: value }, { aliasDuplicateObjects: false })
   if (isMap(document.contents)) document.contents.flow = true
   return document.toString({ lineWidth: 0, flowCollectionPadding: false }).trim().slice(1, -1)
@@ -65,6 +70,22 @@ function scalarLike(old: unknown, value: unknown): Scalar | undefined {
   if (old.type) scalar.type = old.type
   return scalar
 }
+
+/** So tief rückt Minimap einen Blocktext gegen seinen Schlüssel höchstens ein; darüber steht er in Anführungszeichen. */
+const MAX_BLOCK_INDENT = 16
+
+/** Der Eintrag mit seinem Blocktext um `indent` Zeichen eingerückt. Gibt YAML die Tiefe an (`|2`), bleibt er. */
+function deeperBlock(entry: string, indent: number): string {
+  if (indent <= 2 || indent > MAX_BLOCK_INDENT || !/^[^\n]*: [|>][-+]?\n/.test(entry)) return entry
+  return entry.replace(/\n(?!\n)/g, `\n${' '.repeat(indent - 2)}`)
+}
+
+/** Der Kommentar hinter `|` oder `>` am Anfang eines Blocktexts. */
+const blockNote = (value: string): string => /^[|>][-+\d]*([ \t]+#[^\r\n]*)/.exec(value)?.[1] ?? ''
+
+/** Der Wert mit diesem Kommentar: in einem Blocktext hinter dessen erster Zeile, sonst am Ende. */
+const withNote = (value: string, note: string): string =>
+  /^[|>]/.test(value) ? value.replace(/\n|$/, (end) => note + end) : value + note
 
 function placeOf({ key, value }: Pair): Place {
   const [from, keyEnd] = rangeOf(key) ?? [0, 0]
@@ -164,14 +185,27 @@ class MapPatch {
     return this.text.lastIndexOf('\n', at - 1) + 1
   }
 
-  /** Der Anfang der Zeile nach dem Eintrag. */
-  private lineAfter({ end }: Place): number {
-    if (this.text[end - 1] === '\n') return end
-    return this.text.indexOf('\n', end) + 1 || this.text.length
+  /** Der Anfang der nächsten Zeile, `at` selbst, wenn dort eine beginnt. */
+  private lineAfter(at: number): number {
+    if (this.text[at - 1] === '\n') return at
+    return this.text.indexOf('\n', at) + 1 || this.text.length
   }
 
   private entry(key: string, value: unknown): string {
-    return this.indented(entryText(key, value, this.flow, this.style.lineWidth))
+    return this.indented(entryText(key, value, this.flow, this.style))
+  }
+
+  /**
+   * So weit muss ein Blocktext vor den Leer- und Kommentarzeilen nach der Zeile von `at` eingerückt sein, damit keine zu
+   * ihm gehört: weiter als ein Kommentar oder Tabulator, so weit wie Leerzeichen allein.
+   */
+  private indentBefore(at: number): number {
+    const lines = /( *)([#\t][^\n]*)?\r?(?:\n|$)/gy
+    lines.lastIndex = this.lineAfter(at)
+    return [...this.text.matchAll(lines)].reduce(
+      (deepest, [, spaces, rest]) => Math.max(deepest, spaces!.length + (rest ? 1 : 0)),
+      0
+    )
   }
 
   private change(at: number, before: unknown, after: unknown): Edit[] {
@@ -187,16 +221,22 @@ class MapPatch {
   private replacement({ key = '', value, from, start, to, end }: Place, after: unknown): Edit {
     const scalar = this.style.restyle ? undefined : scalarLike(value, after)
     const at = scalar && start < to ? start : from
-    const old = this.text.slice(at, scalar ? to : end)
+    // `end` zählt auch Kommentare auf den Zeilen danach mit; die bleiben.
+    const line = isScalar(value) ? Math.min(end, this.lineAfter(to)) : end
+    const old = this.text.slice(at, scalar ? to : line)
     // Der Umbruch am Ende bleibt, und nach `name:` ohne Wert der Platz vor einem Kommentar.
     const replaced = start < to ? old.replace(/\r?\n$/, '') : old.trimEnd()
-    const text = this.entry(key, scalar ?? after)
-    return { from: at, to: at + replaced.length, text: at === from ? text : text.slice(`${key}: `.length) }
+    const until = at + replaced.length
+    // Eine Folgezeile, die so tief steht wie der neue Blocktext, gehörte sonst zu ihm.
+    const indent = this.indentBefore(until) - this.indent.length
+    const text = this.indented(deeperBlock(entryText(key, scalar ?? after, this.flow, this.style), indent))
+    if (at === from) return { from, to: until, text }
+    return { from: at, to: until, text: withNote(text.slice(`${key}: `.length), blockNote(old)) }
   }
 
   private removal(at: number): Edit {
     const place = this.places[at]!
-    if (!this.flow) return { from: this.lineStart(place.from), to: this.lineAfter(place), text: '' }
+    if (!this.flow) return { from: this.lineStart(place.from), to: this.lineAfter(place.end), text: '' }
     return { from: place.from, to: this.places[at + 1]?.from ?? this.closing(), text: '' }
   }
 
@@ -211,7 +251,7 @@ class MapPatch {
       const at = last && lastStays ? last.to : this.closing()
       return { from: at, to: at, text: (last && lastStays ? ', ' : '') + added.join(', ') }
     }
-    const at = last ? this.lineAfter(last) : this.text.length
+    const at = last ? this.lineAfter(last.end) : this.text.length
     const text = added.map((entry) => `${this.indent}${entry}\n`).join('')
     return { from: at, to: at, text, ...(last && last.start === last.to && { behind: last.from }) }
   }
@@ -282,7 +322,8 @@ export function rewriteYamlEntries(
   writers: ReadonlyMap<string, EntryWriter>
 ): string | undefined {
   const found = headIn(source, head)
-  const edits = found && new MapPatch(found.text, found.map, { lineWidth: 0, restyle: false }).rewritten(writers)
+  const edits =
+    found && new MapPatch(found.text, found.map, { lineWidth: 0, restyle: false, blockQuote: true }).rewritten(writers)
   return edits && withEdits(source, head, found.start, found.text, edits)
 }
 
@@ -291,7 +332,8 @@ export function rewriteYamlEntries(
  * wird ersetzt, ein Wert `undefined` entfernt seinen Schlüssel, neue Schlüssel stehen am Ende ihres Abschnitts.
  * `undefined`, wenn der Kopf kein Abschnitt ist, sich danach nicht genau so wieder liest (etwa über `maxLength`) oder
  * die Änderung über etwas geht, das der Leser ohne Meldung überging (`skipped`). Schlüssel und Zahlen, die `data` nur
- * anders nennt (`1.10`), bleiben im Text und halten nicht auf.
+ * anders nennt (`1.10`), bleiben im Text und halten nicht auf. Ein neuer Blocktext steht tiefer als die Kommentare
+ * danach, oder in Anführungszeichen, wo er sie sonst mitnähme.
  */
 export function patchYamlHead(
   source: string,
@@ -301,16 +343,22 @@ export function patchYamlHead(
 ): string | undefined {
   const found = headIn(source, head)
   if (!found) return undefined
-  const patch = new MapPatch(found.text, found.map, { lineWidth, restyle })
-  const edits = patch.edits(isRecord(head.data) ? head.data : {}, after)
-  if (!edits.length) return source
-  const written = withEdits(source, head, found.start, found.text, edits)
-  if (written === undefined) return undefined
-  const reread = readYamlHead(splitHead(written)?.yaml ?? '', reading)
-  if (!reread) return undefined
-  return same(reread.data, after) || same(reread.data, withLastBreak(source, reading, head.data, after))
-    ? written
-    : undefined
+  const before = isRecord(head.data) ? head.data : {}
+  const write = (blockQuote: boolean): string | undefined => {
+    const edits = new MapPatch(found.text, found.map, { lineWidth, restyle, blockQuote }).edits(before, after)
+    return edits.length ? withEdits(source, head, found.start, found.text, edits) : source
+  }
+  const isWanted = (written: string): boolean => {
+    if (written === source) return true
+    const reread = readYamlHead(splitHead(written)?.yaml ?? '', reading)
+    if (!reread) return false
+    return same(reread.data, after) || same(reread.data, withLastBreak(source, reading, head.data, after))
+  }
+  const written = write(true)
+  if (written === undefined || isWanted(written)) return written
+  // Ein Blocktext nimmt mit, was nach ihm tief genug steht, einer in Anführungszeichen nicht.
+  const quoted = write(false)
+  return quoted !== undefined && quoted !== written && isWanted(quoted) ? quoted : undefined
 }
 
 /** Tiefer verschachtelte Daten schreibt Minimap nicht neu. Die Köpfe dieses Repositorys sind höchstens vier Ebenen tief. */

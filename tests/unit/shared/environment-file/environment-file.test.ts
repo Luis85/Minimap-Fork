@@ -121,6 +121,11 @@ Text, der bleibt.
     )
   })
 
+  it('ändert einen Blocktext vor einer Zeile aus Leerzeichen (reliability/17, K2)', () => {
+    const source = (name: string): string => `---\nversion: 1\nname: |-\n${name}\n   \nx: 1\n---\n`
+    expect(withFields(source('    Alt'), { ...EMPTY_FIELDS, name: 'Neu' })).toBe(source('   Neu'))
+  })
+
   it('ohne lesbare Frontmatter schreibt es nicht', () => {
     expect(withFields('# Text\n', EMPTY_FIELDS)).toBeUndefined()
     expect(withFields('---\nname: [\n---\n', EMPTY_FIELDS)).toBeUndefined()

@@ -60,6 +60,31 @@ describe('patchYamlHead', () => {
     expect(patch('? a\n: 1', { b: 2 })).toBe('? a\n: 1\nb: 2')
   })
 
+  // Der neue Blocktext nahm eine tiefer eingerückte Folgezeile als seinen Inhalt auf (reliability/17, K2).
+  it.each([
+    ['a: |-\n    x\n    y\n  # K\nb: 1', 'c\nd', 'a: |-\n   c\n   d\n  # K\nb: 1'],
+    ['a: |-\n    x\n   \nb: 1', 'Neu', 'a: |-\n   Neu\n   \nb: 1'],
+    ['a: >-\n    x\n\n  # K\n# L\nb: 1', 'Neu', 'a: >-\n   Neu\n\n  # K\n# L\nb: 1'],
+    ['m:\n  a: |-\n      x\n    # K\n  b: 1', 'c\n\nd', 'm:\n  a: |-\n     c\n\n     d\n    # K\n  b: 1'],
+    ['a: |- # K\n  x\nb: 1', 'c\nd', 'a: |- # K\n  c\n  d\nb: 1']
+  ])('hält einen neuen Blocktext von den Zeilen danach getrennt: %j', (yaml, value, expected) => {
+    const change = yaml.startsWith('m:') ? { m: { a: value, b: 1 } } : { a: value }
+    expect(patch(yaml, change)).toBe(expected)
+    const crlf = (text: string): string => `---\n${text}\n---\n`.replaceAll('\n', '\r\n')
+    const head = readYamlHead(splitHead(crlf(yaml))!.yaml)!
+    expect(patchYamlHead(crlf(yaml), head, { ...(head.data as object), ...change })).toBe(crlf(expected))
+  })
+
+  it('trennt auch einen Text, der erst jetzt mehrere Zeilen hat, und nimmt sonst Anführungszeichen', () => {
+    const restyle = { restyle: true }
+    expect(patch('a: x\n  # K\nb: 1', { a: 'c\nd' }, restyle)).toBe('a: |-\n   c\n   d\n  # K\nb: 1')
+    expect(patch('a: x\n  # K\nb: 1', { a: ' c\nd' }, restyle)).toBe('a: " c\\nd"\n  # K\nb: 1')
+    expect(patch('a: x\n\nb: 1', { a: 'c\n\n' }, restyle)).toBe('a: "c\\n\\n"\n\nb: 1')
+    expect(patch('a: x\n    # K\nb: 1', { a: ['c\nd'] })).toBe('a:\n  - "c\\nd"\n    # K\nb: 1')
+    const far = ' '.repeat(5000)
+    expect(patch(`a: x\n${far}# K\nb: 1`, { a: 'c\nd' }, restyle)).toBe(`a: "c\\nd"\n${far}# K\nb: 1`)
+  })
+
   it('schreibt nichts, was sich danach nicht genau so liest', () => {
     // Das Tag bleibt stehen und macht aus der Zahl wieder Text.
     expect(patch('a: !!str x', { a: 3 })).toBeUndefined()

@@ -41,6 +41,22 @@ describe('Agentenprofile schreiben', () => {
     await rm(temp, { recursive: true, force: true })
   })
 
+  it('ändert eine Beschreibung als Blocktext vor einem eingerückten Kommentar (reliability/17, K2)', async () => {
+    const id = 'code-pruefer'
+    const plain = { ...fields, activation: 'manual' } as const
+    await saveInboxProfile(environmentFiles, root, { kind: 'new', fields: plain })
+    const source = (await readFile(profile, 'utf8')).replace(
+      /description: .*\n/,
+      'description: |-\n    a\n    b\n  # Hinweis\n'
+    )
+    await writeFile(profile, source)
+    const read = await environmentFiles.readText(root, entryPath('.minimap/agents/code-pruefer.md'))
+    if ('reason' in read) throw new Error(read.reason)
+    const edit = { kind: 'edit', id, version: read.version, fields: { ...plain, description: 'c\nd' } }
+    expect(await saveInboxProfile(environmentFiles, root, edit)).toEqual({ ok: true, id })
+    expect(await readFile(profile, 'utf8')).toBe(source.replace('    a\n    b\n', '   c\n   d\n'))
+  })
+
   // Dieselbe Regel wie KIT-24: Fremde Felder des Kopfs schrieb `stringify` neu.
   it.each(costlyValues(60_000))(
     'ändert ein Profil neben Fremdem, ohne es neu zu schreiben: %s',
