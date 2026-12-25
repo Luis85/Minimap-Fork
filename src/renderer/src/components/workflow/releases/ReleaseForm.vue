@@ -6,12 +6,12 @@
 import { computed, nextTick, ref, useTemplateRef } from 'vue'
 import { statusChoices, type ReleaseEdit } from '../../../../../shared/releases/details'
 import { isOpenRelease } from '../../../../../shared/releases/model'
-import { isReleaseDay } from '../../../../../shared/releases/values'
 import { useMessages } from '../../../composables/use-i18n'
 import { useReleaseEditsStore } from '../../../stores/release-edits'
 import { useReleasePlanningStore } from '../../../stores/release-planning'
 import { useWorkflowDialogsStore } from '../../../stores/workflow-dialogs'
 import type { ShownRelease } from '../../../workflow/releases-view'
+import ReleaseDateField from './ReleaseDateField.vue'
 
 const props = defineProps<{ entry: ShownRelease }>()
 
@@ -33,40 +33,32 @@ const status = computed({
   get: () => edit.value.status ?? release.value.status,
   set: (value) => change({ status: value })
 })
-const planned = computed(() => edit.value.plannedReleaseDate ?? release.value.plannedReleaseDate ?? '')
+const planned = computed({
+  get: () => edit.value.plannedReleaseDate ?? release.value.plannedReleaseDate ?? '',
+  set: (value) => change({ plannedReleaseDate: value })
+})
 const choices = computed(() => statusChoices(release.value))
 
-/** Ein halb getipptes Datum: Das Feld meldet dann `''`, als wäre es geleert. */
-const unfinished = ref(false)
-const invalidDate = computed(
-  () => open.value && (unfinished.value || (!!planned.value && !isReleaseDay(planned.value)))
-)
+const badDate = ref(false)
+const invalidDate = computed(() => open.value && badDate.value)
 /** Absagen schließt das Release: Züge, die es berühren, gingen verloren. */
 const blocked = computed(
   () => invalidDate.value || (edit.value.status === 'cancelled' && planning.touches(props.entry.fileName))
 )
-const dateProblem = computed(() => words.value.problems.invalidFields(words.value.fields.planned_release_date))
 
 const form = useTemplateRef('form')
 const plannedField = useTemplateRef('plannedField')
 /** „Verwerfen“ baut die Felder neu auf: Ein halb getipptes Datum ginge durch das Zuweisen von `''` nicht weg. */
 const round = ref(0)
 
-function readDate(): void {
-  if (!plannedField.value) return
-  unfinished.value = plannedField.value.validity.badInput
-  change({ plannedReleaseDate: plannedField.value.value })
-}
-
 function save(): void {
-  readDate()
+  if (plannedField.value?.read() === false) return
   if (!blocked.value && edits.isEdited(props.entry.fileName))
     dialogs.show({ kind: 'save-release', fileName: props.entry.fileName })
 }
 
 async function discard(): Promise<void> {
   edits.discard(props.entry.fileName)
-  unfinished.value = false
   round.value++
   await nextTick()
   form.value?.querySelector<HTMLElement>('input, select')?.focus()
@@ -85,23 +77,17 @@ async function discard(): Promise<void> {
         <option v-for="choice in choices" :key="choice" :value="choice">{{ words.common.status[choice] }}</option>
       </select>
     </label>
-    <label v-if="open">
-      <span class="caption">{{ words.fields.planned_release_date }}</span>
-      <input
-        ref="plannedField"
-        type="date"
-        :value="planned"
-        :aria-invalid="invalidDate"
-        :aria-describedby="invalidDate ? 'release-date-problem' : undefined"
-        @input="readDate"
-        @blur="readDate"
-      />
-    </label>
+    <ReleaseDateField
+      v-if="open"
+      ref="plannedField"
+      v-model="planned"
+      :caption="words.fields.planned_release_date"
+      @update:invalid="(invalid) => (badDate = invalid)"
+    />
     <div v-if="edits.isEdited(entry.fileName) || invalidDate" class="form-actions">
       <button type="button" class="button quiet" @click="discard">{{ words.common.discard }}</button>
       <button type="submit" class="button" :disabled="blocked">{{ words.common.save }}</button>
     </div>
-    <p v-if="invalidDate" id="release-date-problem" class="problem" role="alert">{{ dateProblem }}</p>
   </form>
 </template>
 
@@ -137,10 +123,10 @@ label {
   gap: 8px;
 }
 
-.problem {
+/* Unter den Feldern und Knöpfen, über die ganze Breite. */
+.release-form :deep(.release-date-problem) {
   flex: 1 0 100%;
-  margin: 0;
-  color: var(--red);
+  order: 1;
   font-size: var(--text-m);
 }
 </style>

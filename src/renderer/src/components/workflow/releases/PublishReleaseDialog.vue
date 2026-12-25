@@ -9,7 +9,6 @@ import { computed, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import { plannable } from '../../../../../shared/releases/planning'
 import { publishChanges, publishTargets, unfinishedTickets } from '../../../../../shared/releases/publish'
 import { releaseProgress, ticketEntry } from '../../../../../shared/releases/scope'
-import { isReleaseDay } from '../../../../../shared/releases/values'
 import { versionOfFile } from '../../../../../shared/releases/version'
 import { useMessages } from '../../../composables/use-i18n'
 import { useReleaseSource } from '../../../composables/use-release-source'
@@ -17,6 +16,7 @@ import { useToday } from '../../../composables/use-today'
 import { useReleasesStore } from '../../../stores/releases'
 import { ticketReference, ticketWord } from '../../../workflow/releases-view'
 import PublishTickets from './PublishTickets.vue'
+import ReleaseDateField from './ReleaseDateField.vue'
 import ReleaseProgress from './ReleaseProgress.vue'
 import ReleaseStepsDialog from './ReleaseStepsDialog.vue'
 
@@ -59,16 +59,9 @@ const chooseAll = (target: string | null): void =>
   void (choices.value = new Map(rows.value.map(({ id }) => [id, target])))
 
 const date = ref(useToday().value)
-/** Ein halb getipptes Datum: Das Feld meldet dann `''`, als wäre es geleert. */
-const unfinished = ref(false)
+const badDate = ref(false)
 const dateField = useTemplateRef('dateField')
-function readDate(): void {
-  if (!dateField.value) return
-  unfinished.value = dateField.value.validity.badInput
-  date.value = dateField.value.value
-}
-const validDate = computed(() => !unfinished.value && isReleaseDay(date.value))
-const ready = computed(() => !!release.value && !!source.value && validDate.value)
+const ready = computed(() => !!release.value && !!source.value && !badDate.value)
 
 const write = computed(() => {
   const publication = { fileName: props.fileName, releaseDate: date.value, targets: choices.value }
@@ -77,8 +70,7 @@ const write = computed(() => {
 
 const reviewing = ref(false)
 function showDiff(): void {
-  readDate()
-  if (!ready.value) return
+  if (!dateField.value?.read() || !ready.value) return
   choices.value = new Map(rows.value.map(({ id, target }) => [id, target]))
   reviewing.value = true
 }
@@ -103,23 +95,14 @@ watch(
     @close="emit('close')"
   >
     <ReleaseProgress v-if="progress" :progress="progress" :empty="empty" />
-    <label class="field">
-      <span class="caption">{{ words.fields.release_date }}</span>
-      <input
-        ref="dateField"
-        type="date"
-        required
-        autofocus
-        :value="date"
-        :aria-invalid="!validDate"
-        :aria-describedby="validDate ? undefined : 'publish-date-problem'"
-        @input="readDate"
-        @blur="readDate"
-      />
-    </label>
-    <p v-if="!validDate" id="publish-date-problem" class="error" role="alert">
-      {{ words.problems.invalidFields(words.fields.release_date) }}
-    </p>
+    <ReleaseDateField
+      ref="dateField"
+      v-model="date"
+      :caption="words.fields.release_date"
+      required
+      autofocus
+      @update:invalid="(invalid) => (badDate = invalid)"
+    />
     <PublishTickets v-if="rows.length" :rows="rows" :targets="targets" @choose="choose" @choose-all="chooseAll" />
   </ReleaseStepsDialog>
 </template>

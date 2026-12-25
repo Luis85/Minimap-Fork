@@ -71,6 +71,17 @@ describe('Neues Release …', () => {
     expect(asked).toEqual([])
   })
 
+  it('nimmt ein halb getipptes Zieldatum nicht als leeres', async () => {
+    const { dialog, version, planned, submit, alert, asked } = await openDialog()
+    await version.setValue('0.2.0')
+    Object.defineProperty(planned.element, 'validity', { value: { badInput: true }, configurable: true })
+    await planned.trigger('input')
+    expect(alert()).toBe('Ungültig: Zieldatum')
+    expect(dialog().get('.button.primary').attributes('disabled')).toBeDefined()
+    await submit()
+    expect(asked).toEqual([])
+  })
+
   it('nennt `exists` nach dem Diff und behält die Eingabe für „Zurück“', async () => {
     const { api, dialog, version, name, submit, alert, button } = await openDialog()
     api.answer(contract.releases.create, () => ({ reason: 'exists' }))
