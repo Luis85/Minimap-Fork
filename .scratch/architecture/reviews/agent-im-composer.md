@@ -185,3 +185,25 @@ Die fertige Antwort ist weg, eine zweite Nachricht bleibt liegen. Unter Windows 
 1. Kriterium 2: Der Haken bleibt offen, bis Ticket 77 gebaut ist; bis dahin „nicht belegt“.
 2. Pausieren und Notstopp der Inbox gelten auch für den mitgelieferten Agenten; ein laufender Gedanke endet mit dem Notstopp (AGENT-3).
 3. Die Ansicht kommt aus der Umgebung des schreibenden Fensters (AGENT-6). Wo der Gedanke arbeitet, fragt die Umbau-Sitzung den Nutzer; offen.
+
+## Nachprüfung von AGENT-2, AGENT-6, AGENT-N1 und REL-1, 25. Dezember 2026
+
+Branch `pr-369/befunde-agent-fenster`, `a8a26082f`, geprüft und gegengeprüft. **Alle vier sind weg, kein neuer P0 oder P1.** Der Branch enthält AGENT-1 und darf erst mit dessen Urteil gemergt werden.
+- **AGENT-2:** Der mitgelieferte Agent ruht sofort und ohne Neustart. Kein zweiter Schreiber in einer Session. Ruhende Antworten übersteht das gekürzte Journal: 12 von 12 kamen an.
+- **AGENT-6:** Die Umgebung kommt aus dem Hauptprozess. In keiner Probe landete eine Wirkung im falschen Ordner. `folder-data.ts` ist in Ordnung.
+- **REL-1:** `git status` bleibt leer, die Git-Dateien des Nutzers bleiben unberührt, wie E252 es verlangt.
+- **Erwartungen:** eine geändert, durch E252 gedeckt (`.gitignore` des Agenten); der Block zu AGENT-2 zog unverändert um.
+- **Nicht geprüft:** Typen, ESLint, E2E, Handy, die gebaute App, der echte Turn eines Projektprofils.
+
+Neue Befunde, alle P2 und nachgestellt:
+
+| Nr. | Stelle | Befund | Vorschlag |
+| --- | --- | --- | --- |
+| AGENT-N2 (neu durch die Behebung) | `src/main/agents/runtime.ts:289` und `:345` | Liegt gerade `.git/index.lock`, hält das der Agent für ein Projektprofil. Bei `git commit -a` dauert das den ganzen pre-commit-Hook. Gedanke oder Antwort bleiben liegen, bis eine neue Nachricht kommt; der Chat zeigt weiter „denkt“, Stoppen wirkt nicht | „Gehört einem Profil“ und „gerade nicht feststellbar“ trennen, beim zweiten bald erneut fragen |
+| AGENT-N3 (geerbt) | `src/main/agent-inbox/dispatch-plan.ts`, `candidates` | Ein neu angelegtes Profil `assistant` startet auf **alle** schon beantworteten Gruppennachrichten offener Chats zugleich | Ziel übergehen, wenn von dieser Adresse schon eine Antwort mit `replyTo` steht |
+| AGENT-N4 (geerbt) | `src/main/agents/runtime.ts:231`; `src/main/ipc/plugins/inbox/agent-chats.ts:107` | Absturz im Versand, Profil antwortet, Profil gelöscht: eine zweite Antwort erscheint. Kein neuer Turn | Fremde Antwort immer im Chat prüfen, nicht aus dem Weltbild ableiten |
+| AGENT-N5 | `src/main/agents/runtime.ts`, `wake()`; `src/renderer/src/agent-inbox/agent-work.ts`, `HELD` | Eine Nachricht aus einem geschlossenen Fenster wartet ohne ein Wort im Chat, bei gelöschtem Worktree für immer | Als wartend mit Grund zeigen; fehlt der Ordner, einmal darauf hinweisen. Nicht still den Ordner wechseln (E250) |
+| AGENT-N6 (mit AGENT-7) | `tests/unit/main/agents/runtime-worktree.test.ts`; Kopfkommentar in `runtime.ts` | Der neue Test schreibt fest, dass ein Gedanke im geschlossenen Worktree startet; der Kommentar sagt das Gegenteil | Mit AGENT-7 lösen und den Test umkehren |
+| AGENT-N7 (für Ticket 75) | `src/main/agents/journal.ts`, `prepared()` | Das `*` in der `.gitignore` würde ein eigenes Profil in Ordnerform vor Git verstecken. Diese Form liest Minimap heute noch nicht | Kriterium in Ticket 75: genau `*` bei Projektagenten zurücksetzen |
+
+Zu AGENT-8 mitnehmen: Wechselt ein Chat zwischen Hauptordner und Worktree, nennt `ownSessions()` nur die letzte Session. Zu AGENT-2 ohne Stufe: Nach dem Ende eines Profils kostet ein zurückgehaltener Gedanke noch einen Turn, auch wenn das Profil schon geantwortet hat.
