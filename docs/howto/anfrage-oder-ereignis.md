@@ -38,6 +38,8 @@ Ein Ereignis, das Fenster, Erweiterungen und später die CLI abonnieren (erweite
 
 Für alle drei: Name im Perfekt in kebab-case, ein Ereignis ist nur zum Lesen (kein Abonnent verhindert oder ändert etwas). Nutzlast nur Kennungen, Marken und Picklisten, kein Inhalt und keine Zahl.
 
+Dazu der Name für Menschen, mit Feldern und festen Werten, in `src/shared/i18n/de/event-names.ts` und `src/shared/i18n/en/event-names.ts` (workflows/75); `tests/unit/renderer/src/workflows/event-names.node.test.ts` scheitert ohne ihn. Eigene Ereignisse `ext.<id>.*` stehen mit ihrem technischen Namen zur Wahl.
+
 ### Ereignis des Kerns
 
 1. **Definition:** Eintrag `coreEvent('bereich.was-geschah', 'An English sentence on what happened.', { feld: schema }, { feld: 'beispiel' })` (`src/shared/contract/events/define.ts`); das vierte Argument ist eine Nutzlast als Beispiel (architecture/126) mit erfundenen Kennungen (`'/projects/demo'` als Umgebung), Marken als Text. Sie steht in `list_events` und im Katalog der Doku, der Lint-Test des Katalogs prüft sie gegen das Schema. Der Eintrag steht in der Datei des Bereichs unter `src/shared/contract/events/` (`session.ts`, `ticket.ts`, `environment.ts`, `terminal.ts`, `files.ts`, `extension-switch.ts`). Ein neuer Bereich ist eine neue Datei, eingetragen in `kernelEvents` in `src/shared/contract/events/index.ts`. Der Satz ist englisch (erweiterungen/20): nur druckbares ASCII, ein Punkt am Ende. Text nur als Marke (`v.brand`); fertige Felder in `define.ts`, etwa `environment`.

@@ -12,6 +12,7 @@ import type { SettingKey } from '@src/shared/settings'
 import { fakeMcpHttpHost, memoryTokenFile } from '@tests/fakes/mcp-endpoint'
 import { noViews } from '@tests/fakes/views'
 import { noEcsModel } from '@tests/fakes/ecs-model'
+import { noProposals } from '@tests/fakes/autopilot-proposals'
 import { fakeWindowCapture } from '@tests/fakes/window-capture'
 
 const VALID = 'mm_' + 'Q'.repeat(43)
@@ -54,7 +55,8 @@ async function setup(on = true) {
     callerOf: nobodyCalls,
     views: noViews,
     capture: fakeWindowCapture().capture,
-    ecsModel: noEcsModel
+    ecsModel: noEcsModel,
+    autopilots: noProposals
   })
   await endpoint.start()
   const admit = () => http.handlers()!.admit(request)
@@ -76,7 +78,11 @@ describe('Schalter des Servers minimap am MCP-Endpunkt (agenten-zugriff/14)', ()
         'ecs_edit',
         'ecs_simulate',
         'ecs_explain',
-        'ecs_replay'
+        'ecs_replay',
+        'autopilots_events',
+        'autopilots_list',
+        'autopilots_propose',
+        'autopilots_withdraw'
       ]
     })
   })

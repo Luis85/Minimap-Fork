@@ -1,7 +1,7 @@
 /**
  * Vertrag der Agenten-Verwaltung (agents-actors-and-personas/71): die Minimap-Agenten der Umgebung des Fensters mit
  * Status als Wort und dem „Warum?“ zum letzten Beschluss ihres Mini-Brains. Geschrieben wird ihnen über den Composer
- * der Inbox, nicht hier. Jede Änderung kommt über `changed` mit dem neuen Stand.
+ * der Inbox, nicht hier; `stop` bricht einen Gedanken ab. Jede Änderung kommt über `changed` mit dem neuen Stand.
  *
  * Die Wörter (Status, Prädikate, Schritte) stehen hier, weil Oberfläche und Agenten-Modul sie teilen, die Oberfläche
  * `src/shared/agents/` aber nicht importiert.
@@ -15,7 +15,7 @@ import { event, none, request } from './define'
  * Der Status eines Agenten. `brain-failed` und `delivery-failed` tragen einen Grund (E152), bis ein Gedanke bzw. eine
  * Antwort wieder gelingt; `inactive`: aus Projektdateien und auf diesem Rechner nicht für diesen Stand aktiviert (Z5).
  */
-export const AGENT_STATUSES = [
+const AGENT_STATUSES = [
   'waiting',
   'thinking',
   'brain-failed',
@@ -55,6 +55,23 @@ export const agentStepSchema = v.variant('kind', [
 ])
 export type AgentStep = v.InferOutput<typeof agentStepSchema>
 
+const workId = v.pipe(v.string(), v.nonEmpty(), v.maxLength(400))
+/** Ein Gedanke, wie der Chat ihn kennt: die Nachricht, über die der Agent nachdenkt. */
+const thoughtRefSchema = v.object({ agent: profileIdSchema, chat: workId, message: workId })
+export type AgentThoughtRef = v.InferOutput<typeof thoughtRefSchema>
+
+/** Höchstens so viele Einträge trägt ein Stand (`agentWork` in `src/shared/agents/overview.ts`). */
+export const MAX_AGENT_WORK = 1_000
+/** Der Stand einer Nachricht an den Agenten, mit den Wörtern einer Zustellung (`DeliveryStatus`). */
+const agentWorkSchema = v.object({
+  chat: workId,
+  message: workId,
+  state: v.picklist(['queued', 'running', 'failed', 'canceled']),
+  /** Nur bei `failed`, wenn der Grund bekannt ist. */
+  fault: v.optional(agentFaultSchema)
+})
+export type AgentWork = v.InferOutput<typeof agentWorkSchema>
+
 const agentOverviewSchema = v.object({
   id: profileIdSchema,
   name: v.pipe(v.string(), v.maxLength(1_000)),
@@ -64,7 +81,9 @@ const agentOverviewSchema = v.object({
   /** Kann der Agent gerade denken (Anbieter angemeldet und in dieser Umgebung erlaubt)? */
   brain: v.boolean(),
   /** Der letzte Beschluss: wann, und welche Schritte des Baums zu ihm führten. */
-  why: v.optional(v.object({ at: v.number(), steps: v.pipe(v.array(agentStepSchema), v.maxLength(200)) }))
+  why: v.optional(v.object({ at: v.number(), steps: v.pipe(v.array(agentStepSchema), v.maxLength(200)) })),
+  /** Der Stand je Nachricht, Offenes zuerst; Beantwortetes fehlt. */
+  work: v.optional(v.pipe(v.array(agentWorkSchema), v.maxLength(MAX_AGENT_WORK)))
 })
 export type AgentOverview = v.InferOutput<typeof agentOverviewSchema>
 
@@ -73,5 +92,10 @@ const agentOverviewsSchema = v.pipe(v.array(agentOverviewSchema), v.maxLength(1_
 export const minimapAgents = {
   /** Die Agenten der Umgebung dieses Fensters; ohne Umgebung oder ohne Inbox keine. */
   list: request('minimap-agents.list', { in: none, out: agentOverviewsSchema, reads: true }),
+  /** Bricht genau diesen Gedanken ab; die Nachricht bleibt im Chat, wartende kommen danach an die Reihe. */
+  stop: request('minimap-agents.stop', {
+    in: thoughtRefSchema,
+    out: v.union([v.object({ ok: v.literal(true) }), v.object({ reason: v.literal('not-running') })])
+  }),
   changed: event('minimap-agents.changed', agentOverviewsSchema, { role: 'state' })
 }

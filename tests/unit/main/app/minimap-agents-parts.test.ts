@@ -14,8 +14,10 @@ import {
   minimapAgentCaller,
   sessionVariables
 } from '@src/main/agent-api'
+import { agentApiHostParts } from '@src/main/app/agent-api-host-parts'
 import { composeMinimapAgents, journalNames } from '@src/main/app/minimap-agents-parts'
 import { createPluginContributions } from '@src/main/ipc/plugins/contributions'
+import type { AppFiles } from '@src/main/host'
 import type { ClaudeProcess } from '@src/main/ports/claude-cli'
 import type { AgentChatReply } from '@src/main/ports/agent-chats'
 import { localEvents } from '@src/main/page/local-events'
@@ -24,10 +26,12 @@ import type { AccountHold } from '@src/main/ports/unattended-account'
 import * as v from 'valibot'
 import { AGENT_OPERATIONS } from '@src/shared/agent-api/catalog'
 import { agentIdSchema, type Caller } from '@src/shared/agent-api/caller'
+import type { SessionServerCommand } from '@src/shared/agent-api/session-server'
 import { SHIPPED_AGENT_ID } from '@src/shared/agent-profiles/shipped-agent'
 import { absolutePath, eventIdOf } from '@src/shared/brands'
 import { messages } from '@src/shared/i18n/current'
 import { catalogueTexts } from '@src/shared/prompts/text-of'
+import { noProposals } from '@tests/fakes/autopilot-proposals'
 import { cliCallsOver } from '@tests/fakes/cli-calls'
 import { noEcsModel } from '@tests/fakes/ecs-model'
 import { recordingEvents } from '@tests/fakes/event-sink'
@@ -53,7 +57,7 @@ function door() {
   })
   const gate = createAgentApiGate({
     operations: AGENT_OPERATIONS,
-    handlers: agentApiHandlers({ views: windows.views, capture, ecsModel: noEcsModel }),
+    handlers: agentApiHandlers({ views: windows.views, capture, ecsModel: noEcsModel, autopilots: noProposals }),
     access
   })
   const answer = vi.spyOn(gate, 'answer')
@@ -65,7 +69,17 @@ function door() {
   return { access, gate, answer, show }
 }
 
-function setup({ server = true, allowed = true, held = Promise.resolve() } = {}) {
+const appFilesOf = (packaged: boolean) =>
+  ({ info: () => ({ packaged }), file: (...path: string[]) => ['/daten', ...path].join('/') }) as unknown as AppFiles
+
+const fakeServer: SessionServerCommand = { command: '/opt/minimap', args: ['--minimap-mcp-server=minimap'] }
+
+/** `server`: der Befehl, den der Zusammenbau dem Gedanken gibt; ohne ist der Schalter der Agenten-API aus. */
+function setup({
+  server = fakeServer,
+  allowed = true,
+  held = Promise.resolve()
+}: { server?: SessionServerCommand | false; allowed?: boolean; held?: Promise<void> } = {}) {
   const tokens = createSessionTokens()
   const { gate, ...api } = door()
   const presented: string[] = []
@@ -80,7 +94,10 @@ function setup({ server = true, allowed = true, held = Promise.resolve() } = {})
     const token = options.env?.['MINIMAP_AGENT_TOKEN']
     seen.push({ args, stdin: options.stdin, agent: token && tokens.recognize(token) })
     if (token) presented.push(token)
-    await held
+    const stopped = new Promise<'stopped'>((resolve) =>
+      options.signal.addEventListener('abort', () => resolve('stopped'), { once: true })
+    )
+    if ((await Promise.race([held, stopped])) === 'stopped') return { reason: 'canceled' }
     write({ type: 'system', subtype: 'init', session_id })
     write({ type: 'result', is_error: false, session_id, structured_output: { kind: 'reply', body: 'Das Board.' } })
     return { exitCode: 0, stderr: '' }
@@ -107,7 +124,7 @@ function setup({ server = true, allowed = true, held = Promise.resolve() } = {})
     prompts: { filled: catalogueTexts('de') },
     contributions,
     events,
-    server: () => (server ? { command: '/opt/minimap', args: ['--minimap-mcp-server=minimap'] } : undefined),
+    server: () => server || undefined,
     tokenOfAgent: (agentId) => sessionVariables(tokens, () => root, agentId),
     accounts: {
       of: () => 'claude' as never,
@@ -140,6 +157,37 @@ describe('Minimap-Agenten im Zusammenbau', () => {
     expect(contributions.runningWork()).toEqual([])
     opened.dispose()
     tokens.dispose()
+  })
+
+  it.each([true, false])(
+    'denkt mit dem Befehl, den die App selbst zusammenbaut (REL-3), ausgeliefert: %s',
+    async (packaged) => {
+      const server = agentApiHostParts('linux', '/app/out/main/index.js').agentApiServer!(appFilesOf(packaged))
+      const { contributions, replies, seen } = setup({ server })
+      contributions.environmentOpened(root)
+      await vi.waitFor(() => expect(replies).toHaveLength(1))
+      expect(replies[0]!.text).toBe('Das Board.')
+      const { args } = seen[0]!
+      expect(JSON.parse(args[args.indexOf('--mcp-config') + 1]!)).toMatchObject({
+        mcpServers: { minimap: { command: process.execPath, args: server.args } }
+      })
+    }
+  )
+
+  it('beendet mit „Stoppen“ nur den Prozess dieses Gedankens; der andere Chat bekommt seine Antwort (REL-4)', async () => {
+    let release = (): void => undefined
+    const held = new Promise<void>((resolve) => (release = resolve))
+    const { agents, contributions, open, replies, seen } = setup({ held })
+    open.push({ chat: 'c2', id: 'zwei', text: 'Und hier?' })
+    contributions.environmentOpened(root)
+    await vi.waitFor(() => expect(seen).toHaveLength(2))
+    expect(agents.stop(root, { agent: SHIPPED_AGENT_ID, chat: 'c1', message })).toBe(true)
+    await vi.waitFor(() => expect(replies).toHaveLength(1))
+    const { replies: texts, faults } = messages().agentMessages.shipped
+    expect(replies[0]).toMatchObject({ chat: 'c1', message, text: texts.thoughtFailed(faults.canceled) })
+    release()
+    await vi.waitFor(() => expect(replies).toHaveLength(2))
+    expect(replies[1]).toMatchObject({ chat: 'c2', text: 'Das Board.' })
   })
 
   it('denkt ohne Server und Token, wenn der Schalter der Agenten-API aus ist', async () => {

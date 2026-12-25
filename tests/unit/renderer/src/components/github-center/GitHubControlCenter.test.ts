@@ -48,6 +48,7 @@ async function page(
   items: PullRequest[] = [item, { ...item, id: 'only', title: 'Local work', branch: 'test', local: true, github: null }]
 ) {
   const api = createFakeApi()
+  api.answer(pullRequests.claim, () => ({ value: null }))
   const pinia = createPinia()
   setActivePinia(pinia)
   useWorkContextsStore().loaded = true

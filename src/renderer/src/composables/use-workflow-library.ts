@@ -6,7 +6,8 @@ import { useWorkflowsStore } from '../stores/workflows'
 import { useEditingStore } from '../stores/editing'
 import { useLeaveGuardsStore } from '../stores/leave-guards'
 import { useDialogsStore } from '../stores/dialogs'
-import { libraryError, libraryTemplates, workflowFile, type LibraryAction } from '../workflows/library'
+import { libraryError, libraryTemplates, type LibraryAction } from '../workflows/library'
+import { workflowFile } from '../../../shared/workflows/autopilots/library'
 import type { WorkflowDocument, LibraryProblem } from '../../../shared/contract/workflows'
 
 function useWorkflowLeave() {

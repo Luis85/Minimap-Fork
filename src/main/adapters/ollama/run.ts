@@ -127,7 +127,8 @@ async function round(setup: RunSetup, progress: Progress) {
       messages,
       ...(progress.tools.length && { tools: [...progress.tools] }),
       // Nur an Modelle mit `thinking`: Sonst lehnt Ollama mit 400 ab (Befund §4). Aus ist die Vorgabe (G20).
-      ...(setup.model.thinking && { think: setup.think }),
+      // Kennt das Modell kein Aus, stünden seine Gedanken mit `false` im Text der Antwort und blieben im Verlauf.
+      ...(setup.model.thinking && { think: setup.think || setup.model.thinksAlways === true }),
       contextLength: setup.contextLength
     },
     setup.signal,

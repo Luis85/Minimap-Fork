@@ -46,8 +46,15 @@ export function remoteShares(
         ...(control !== undefined && { control }),
         ...(starts !== undefined && { start: starts })
       }
-      const unsaved = await share.manage(device, Object.keys(rights).length ? rights : undefined)
-      if (unsaved) return unsaved
+      try {
+        const unsaved = await share.manage(device, Object.keys(rights).length ? rights : undefined)
+        if (unsaved) return unsaved
+      } catch (error) {
+        // Ein Recht gilt erst, wenn es gespeichert ist; ein Entzug scheitert daran nicht.
+        if (!control && !starts) throw error
+        sources?.log.error('remote-control.devices.write', error)
+        return { reason: 'right-not-granted' } as const
+      }
     }
     if (invite) share.invite()
     return inspect()

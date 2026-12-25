@@ -1,9 +1,10 @@
 import * as v from 'valibot'
 import { terminal } from '../../shared/contract/terminal'
+import { UNATTENDED_DENIED } from '../../shared/cli-calls/claude-runs'
 import { ptyText } from '../../shared/prompts/encode/terminal'
-import { isAccountHold } from '../../shared/cli-calls/types'
 import { targets } from '../../shared/provider-settings'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
+import { CLI_CALL_STOPS, isAccountHold } from '../../shared/cli-calls/types'
 import type { FailureKind } from '../../shared/failure'
 import type { WindowConnection } from '../ports/connection'
 import { publish } from '../page/publish'
@@ -24,6 +25,8 @@ interface Parts extends ConsentParts {
   permitted: (root: string, cwd: string, use?: PromptUse) => boolean
   /** Ob der Anbieter Modell und Aufwand des Auftrags kennt. */
   accepts: (request: PromptRequest, target: ProviderTarget) => Promise<boolean>
+  /** Ob die Konfiguration im Startordner den Modus `auto` ausblendet; im Zweifel ja. */
+  autoHidden: (folder: string) => Promise<boolean>
   native?: NativePrompts | undefined
   start: (request: PromptRequest, input: StartInput) => Promise<StartSessionResult>
   resume: (request: PromptRequest, id: SessionId) => Promise<ResumeSessionResult>
@@ -35,8 +38,15 @@ interface Parts extends ConsentParts {
 export type PromptUse = Pick<PromptRequest, 'model' | 'readOnly'> & { target: ProviderTarget }
 const failed = { reason: 'fail' } as const
 const uncertain = { reason: 'unknown' } as const
-/** Danach läuft sicher keine Session, etwa im Ordner ohne Vertrauen: Der Schritt ist gescheitert, nicht ungeklärt. */
-const neverStarted: readonly FailureKind[] = ['workspace-trust', 'bypass-disclaimer', 'not-started', 'invalid-input']
+/** Danach läuft sicher keine Session, etwa bei abgelehntem Aufruf: Der Schritt ist gescheitert, nicht ungeklärt. */
+const neverStarted: readonly FailureKind[] = [
+  'bypass-disclaimer',
+  'not-started',
+  'invalid-input',
+  // Jede Stelle des Starts meldet es vor dem Aufruf der CLI: keine Freigabe mehr, oder der Worktree fehlt.
+  'gone',
+  ...CLI_CALL_STOPS
+]
 
 /**
  * Der Text für die PTY über den Kodierer `terminal` (cli-aufrufe/20): ohne Rand, `!` und `/` am Anfang (Befehle der
@@ -89,7 +99,8 @@ async function sendExisting(parts: Parts, request: PromptRequest, session: Resol
   // Ohne Muster des Anbieters ließe sich nichts tippen, und einen Befehl schickt kein Workflow: dann auch weder
   // nachfragen noch die Session wecken.
   const input = promptReaderOf(session.account)
-  if (!input || input.refusesWorkflow(text)) return failed
+  if (!input) return { reason: 'unsupported-session' as const }
+  if (input.refusesWorkflow(text)) return failed
   const original = session.location === 'app' ? terminals.terminalForInput(id) : undefined
   if (session.location === 'app' && !original) return failed
   const instance = instanceOf(session.account)
@@ -148,6 +159,30 @@ async function existing(parts: Parts, request: PromptRequest, prompt: string, al
   }
 }
 
+/**
+ * Von Hand gestartet fragt eine Session vor dem Schreiben. Unbeaufsichtigt nimmt sie den Start ohne Klick des
+ * Autopiloten, höchstens mit der freigegebenen Stufe `workspace`, und darf nicht mergen (workflows/74).
+ */
+async function rightsOf(parts: Parts, request: PromptRequest): Promise<Pick<StartInput, 'profile' | 'unattended'>> {
+  if (!request.unattended) return { profile: request.readOnly ? 'read-only' : 'approval' }
+  const autoHidden = await parts.autoHidden(request.cwd ?? request.environment)
+  return {
+    profile: request.readOnly ? 'read-only' : 'workspace',
+    unattended: { autoHidden, denied: UNATTENDED_DENIED }
+  }
+}
+
+/**
+ * Was der Nutzer selbst beheben kann, nennt der Lauf als Grund, statt nur zu scheitern (workflows/74): ein eigenes
+ * Argument oder den Ordner, dem Claude Code noch nicht vertraut.
+ */
+function notStarted(kind: FailureKind) {
+  // Zwischen Prüfung und Start kann das Konto seinen Zustand wechseln.
+  if (isAccountHold(kind)) return { reason: kind }
+  if (kind === 'flag-locked' || kind === 'workspace-trust') return { reason: kind }
+  return neverStarted.includes(kind) ? failed : uncertain
+}
+
 /** Eine neue Session im Terminal, über den Start der manuellen Sessions. */
 async function startTerminal(
   parts: Parts,
@@ -167,14 +202,13 @@ async function startTerminal(
     model,
     effort,
     prompt,
-    profile: request.readOnly ? 'read-only' : 'approval'
+    ...(await rightsOf(parts, request))
   })
-  // Zwischen Prüfung und Start kann das Konto seinen Zustand wechseln.
-  if (!result.ok && isAccountHold(result.failure.kind)) return { reason: result.failure.kind }
-  if (!result.ok) return neverStarted.includes(result.failure.kind) ? failed : uncertain
+  if (!result.ok) return notStarted(result.failure.kind)
   if (!(await allowed(request, alive))) return uncertain
   parts.list.schedulePush()
-  publish(page, terminal.show, result.sessionId)
+  // Bei einem Autopiloten klickte niemand: Was der Nutzer gerade ansieht, bleibt vorn.
+  if (!request.unattended) publish(page, terminal.show, result.sessionId)
   return { sessionId: result.sessionId }
 }
 
@@ -232,6 +266,8 @@ export function createPromptPort(parts: Parts) {
       if (!prompt || !(await allowed(request, alive))) return failed
       const guarded = { ...request, stillAllowed: () => allowed(request, alive) }
       if (!target) return existing(parts, guarded, prompt, alive)
+      // Ein Chat hat keinen Start ohne Klick und keine Verweigerung.
+      if (request.unattended && target.kind === 'native') return failed
       if (target.kind === 'native') return sendNative(parts, guarded, target, session, prompt, alive)
       return startTerminal(parts, guarded, target, prompt, alive)
     }

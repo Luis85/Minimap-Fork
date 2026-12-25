@@ -16,6 +16,7 @@ import { agentId } from '@tests/support/agent-api-example'
 import { noEcsModel } from '@tests/fakes/ecs-model'
 import { recordingEvents } from '@tests/fakes/event-sink'
 import { fakeViewWindows } from '@tests/fakes/views'
+import { noProposals } from '@tests/fakes/autopilot-proposals'
 import { fakeWindowCapture } from '@tests/fakes/window-capture'
 
 const U = absolutePath('/u')
@@ -36,6 +37,7 @@ function setup() {
     preGranted: () => ({})
   })
   const handlers = agentApiHandlers({
+    autopilots: noProposals,
     views: windows.views,
     capture: fakeWindowCapture().capture,
     ecsModel: noEcsModel,

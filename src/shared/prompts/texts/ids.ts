@@ -31,6 +31,11 @@ const marker = (text: string): LockedPart => ({ kind: 'marker', text })
 export const PROMPT_TEXT_SPECS = {
   /** Schutz vor eingebetteten Anweisungen, als Baustein `{{block.untrusted}}` (Q14: gesperrt). */
   'block.untrusted': { placeholders: [], fixed: true },
+  /**
+   * Die Grenzen eines unbeaufsichtigten Auftrags an einem Pull Request (workflows/77), als Baustein: fremder Text
+   * erweitert ihn nicht, und kein Merge. Gesperrt, damit eine Abweichung sie nicht verliert.
+   */
+  'block.pull-request': { placeholders: [], fixed: true },
   /** Entscheidung des Agenten-Turns (`composeTurnPrompt`); das Schema geht als `--json-schema` mit (cli-aufrufe/17). */
   'turn.decision': {
     placeholders: [],
@@ -86,6 +91,16 @@ export const PROMPT_TEXT_SPECS = {
   },
   /** Bitte um die Ausgaben eines Workflow-Auftrags; den Block liest `shared/workflows/proposal.ts` (workflows/63). */
   'workflow.outputs': { placeholders: ['fields'], locked: [marker('```minimap-values')] },
+  /** Weckt eine angehaltene Session eines Laufs (workflows/84): erst der Stand des Worktrees, dann weiter. */
+  'workflow.resume': { placeholders: [] },
+  // Mitgelieferte Autopiloten an Pull Requests (workflows/77, `shared/plugins/pull-requests/autopilots.ts`). `start.*`
+  // sind Eingaben des Laufs und füllen sich erst beim Start. Gesperrt ist, was Minimap danach selbst prüft.
+  'autopilot.implement': { placeholders: ['start.pr', 'start.branch', 'block.pull-request'] },
+  'autopilot.review': { placeholders: ['start.pr', 'start.branch', 'block.pull-request'], locked: [marker('done')] },
+  'autopilot.retro': {
+    placeholders: ['start.pr', 'start.base', 'block.pull-request'],
+    locked: [marker('retro/pr-{{start.pr}}')]
+  },
   // Aus einer fremden Session in einen neuen Chat (remote-control/07, `shared/prompts/handover.ts`): Rahmen und Namen
   // der Teile; die Teile selbst folgen als Zitat mit `> ` je Zeile.
   'handover.frame': { placeholders: ['block.untrusted'], limit: 2000 },

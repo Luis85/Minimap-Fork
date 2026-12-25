@@ -358,7 +358,7 @@ export function updateMeta(previous, pr, options) {
 }
 
 /** Liest einen Datensatz: Frontmatter (als Fassung 3), Beschreibung und die behaltenen Abschnitte. */
-export function parseRecord(text) {
+export function parseRecordFile(text) {
   const normalized = text.replace(/\r\n/g, '\n')
   const match = /^---\n([\s\S]*?)\n---\n/.exec(normalized)
   if (!match) return null

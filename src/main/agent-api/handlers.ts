@@ -5,6 +5,7 @@
  * Teile dieser Fabrik herein.
  */
 import type { AgentOperations } from '../../shared/agent-api/catalog'
+import { autopilotHandlers, type AutopilotHandlerParts } from './autopilots/handlers'
 import { ecsDecisionHandlers } from './ecs/decision-handlers'
 import { ecsHandlers, type EcsHandlerParts } from './ecs/handlers'
 import type { OperationHandlers } from './gate'
@@ -12,10 +13,17 @@ import { viewHandlers, type ViewHandlerParts } from './view/handlers'
 
 /**
  * Was die Handler aus dem Kern brauchen: Anwendungsfall 1 den Stand der Ansicht je Fenster (agenten-zugriff/08), das
- * ECS das Produktmodell der Umgebung (studio-ecs/33).
+ * ECS das Produktmodell der Umgebung (studio-ecs/33), die Autopiloten den Dienst der Vorschläge (workflows/78).
  */
-export type AgentApiHandlerParts = ViewHandlerParts & EcsHandlerParts
+export interface AgentApiHandlerParts extends ViewHandlerParts, EcsHandlerParts {
+  autopilots: AutopilotHandlerParts
+}
 
 export function agentApiHandlers(parts: AgentApiHandlerParts): OperationHandlers<AgentOperations> {
-  return { ...viewHandlers(parts), ...ecsHandlers(parts), ...ecsDecisionHandlers }
+  return {
+    ...viewHandlers(parts),
+    ...ecsHandlers(parts),
+    ...ecsDecisionHandlers,
+    ...autopilotHandlers(parts.autopilots)
+  }
 }
