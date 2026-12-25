@@ -52,7 +52,7 @@ import { fakeWindowCapture } from '@tests/fakes/window-capture'
 import { cliCallsOn } from '@tests/fakes/cli-calls'
 
 /** Was beim Start geschieht, in dieser Reihenfolge: Hülle, Fenster, Menü und die Prüfung von Claude Code. */
-export const started = { order: [] as string[], pages: [] as unknown[], visible: true }
+export const started = { order: [] as string[], pages: [] as unknown[], visible: true, minimized: false }
 /** Was die Teile vom Zusammenbau bekommen: den Bereich der Fenster und wie viele Menüs gerade angemeldet sind. */
 export const host = { scopeOf: undefined as ScopeOf | undefined, menus: 0, windowParts: [] as WindowParts[] }
 
@@ -71,7 +71,8 @@ function fakeWindows(windowParts: WindowParts): AppWindows {
     showStartWindow: step('fenster.start'),
     bringAppToFront: step('fenster.nachVorn'),
     hasOpenWindow: () => started.visible,
-    hasVisibleWindow: () => started.visible,
+    // Wie Windows und macOS: Ein minimiertes Fenster ist offen, aber nicht sichtbar.
+    hasVisibleWindow: () => started.visible && !started.minimized,
     hidesOnClose: () => windowParts.hidesOnClose(),
     showEnvironmentWindow: vi.fn(),
     updateStartWindow: vi.fn(),
@@ -386,6 +387,7 @@ export function useComposeFolder(): void {
     started.order.length = 0
     started.pages = []
     started.visible = true
+    started.minimized = false
     host.scopeOf = undefined
     host.menus = 0
     host.windowParts = []

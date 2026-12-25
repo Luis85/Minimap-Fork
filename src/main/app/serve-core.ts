@@ -16,7 +16,9 @@
  *
  * Signale meldet er erst an, wenn Electron bereit ist, denn dessen eigene Handler verdrängten sie. Davor beendet ein
  * Signal den Prozess, solange Electron noch keine Handler hat und die Tür noch keine Datei; danach meldet Electron
- * `before-quit`. Dieses fremde Beenden kommt über `quitAsked` herein, auch später noch, etwa beim Abmelden. Öffnet die
+ * `before-quit`. Eine Lücke bleibt: Kommt dasselbe Signal kurz vor „bereit“ zweimal in wenigen Millisekunden, endet der
+ * Prozess hart und lässt die Datei liegen; es läuft dann noch nichts, die CLI meldet `app-not-running`, und der nächste
+ * Start schreibt sie neu. Das fremde Beenden kommt über `quitAsked` herein, auch später noch, etwa beim Abmelden. Öffnet die
  * Tür noch oder läuft etwas, gilt es wie eine Bitte, statt durchzugehen oder niemanden zu fragen; durchsetzen kann es
  * nichts.
  */

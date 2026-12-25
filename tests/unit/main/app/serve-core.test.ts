@@ -214,8 +214,12 @@ describe('Kern ohne Fenster', () => {
       app.dispose()
     })
 
-    it('bleibt alles beim Alten, wenn ein Fenster zu sehen ist: Der Ablauf fragt', async () => {
+    it.each([
+      ['zu sehen', false],
+      ['minimiert (STATUS-4)', true]
+    ])('bleibt alles beim Alten, wenn ein Fenster offen ist, %s: Der Ablauf fragt', async (_how, minimized) => {
       const { app, emit, events } = await working(true)
+      started.minimized = minimized
       const event = { preventDefault: vi.fn() }
       emit('before-quit', event)
       expect(event.preventDefault).toHaveBeenCalledOnce()
@@ -225,7 +229,7 @@ describe('Kern ohne Fenster', () => {
     })
   })
 
-  it('gibt allen Teilen Dialoge, die ohne sichtbares Fenster nicht aufgehen', async () => {
+  it('gibt allen Teilen Dialoge, die nur mit einem offenen Fenster aufgehen, auch einem minimierten (STATUS-4)', async () => {
     const given = parts()
     const { app } = serve(given)
     await settle()
@@ -237,6 +241,9 @@ describe('Kern ohne Fenster', () => {
     started.visible = true
     expect(await dialog?.message(null, question)).toBe(0)
     expect(given.system.dialog.message).toHaveBeenCalledOnce()
+    started.minimized = true
+    expect(await dialog?.message(null, question)).toBe(0)
+    expect(given.system.dialog.message).toHaveBeenCalledTimes(2)
     app.dispose()
   })
 
