@@ -1,4 +1,5 @@
 import * as v from 'valibot'
+import type { PrPlatform } from '../../shared/pr-platform'
 import { pullRequestSchema, type PullRequest, type PrSnapshot } from '../../shared/pull-requests'
 import type { PullRequestProfile } from '../ports/pull-request-profile'
 import { remoteToStore, storedOthers, storedRemote } from './stored-remote'
@@ -97,6 +98,25 @@ function linkKey({ platform }: PullRequest) {
   return platform?.repository
     ? [platform.kind, platform.repository.toLowerCase(), platform.number].join(' ')
     : undefined
+}
+
+/**
+ * Ändert die Labels im gemerkten Stand von GitHub, den `combine` dem Datensatz vorzieht; alles andere darin bleibt. Vor dem
+ * ersten Abgleich entsteht der Eintrag hier aus `p`, ohne Privates: Das steht unter `personal`.
+ */
+export function relabel(
+  state: ProjectState,
+  p: PullRequest & { platform: PrPlatform },
+  change: (labels: readonly string[]) => string[]
+) {
+  const changed = (platform: PrPlatform): PrPlatform => ({ ...platform, labels: change(platform.labels) })
+  const key = linkKey(p)
+  const known = state.remote.find((other) => linkKey(other) === key)
+  if (known?.platform) known.platform = changed(known.platform)
+  else {
+    const platform = changed(p.platform)
+    state.remote.push({ ...p, platform, local: false, worktree: null, favorite: false, notes: [], approval: null })
+  }
 }
 
 export function remember(state: ProjectState, p: PullRequest) {

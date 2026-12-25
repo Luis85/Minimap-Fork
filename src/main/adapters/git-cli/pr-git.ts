@@ -142,6 +142,26 @@ export function createPullRequestGit(
       }),
     platform: async (env) => (await originOf(env))?.platform.kind,
     withPlatform: (added) => createPullRequestGit(platform, gh, added),
+    async watched(env, known) {
+      try {
+        const origin = await remote(run, env, [gh])
+        if (!origin) return { reason: 'no-repository' }
+        return await gh.watched(origin.repository, known?.repository === origin.repository ? known : undefined)
+      } catch {
+        return { reason: 'unavailable' }
+      }
+    },
+    async claims(env) {
+      const origin = await remote(run, env, [gh])
+      return origin ? { value: gh.claims(origin.repository) } : { reason: 'no-repository' }
+    },
+    fastlane: (env, pr, change) =>
+      guard(async () => {
+        const origin = await remote(run, env, [gh])
+        // Dieselbe Nummer meint in einem anderen Repository einen anderen Pull Request.
+        if (!pr.github || !origin || !sameRepository(origin, pr.github)) return { reason: 'unsupported' }
+        return gh.fastlane(origin.repository, pr.github.number, change)
+      }),
     run: (env, pr, action) => guard(() => write(env, pr, action))
   }
 }

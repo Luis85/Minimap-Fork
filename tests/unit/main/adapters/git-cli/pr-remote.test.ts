@@ -1,6 +1,7 @@
 import { createGitHubClient } from '@src/main/adapters/github-cli'
 import { describe, it, expect, vi } from 'vitest'
 import { createPullRequestGit } from '@src/main/adapters/git-cli/pr-git'
+import { isFastlane } from '@src/shared/pr-labels'
 
 const repository = 'org/example'
 const head = 'a'.repeat(40)
@@ -101,6 +102,11 @@ describe('Bestätigte GitHub-Interaktion', () => {
   })
 })
 describe('GitHub-PRs ohne Arbeitskopie', () => {
+  it('erkennt das Label fastlane, das ein Agent mit gh gesetzt hat (workflows/87)', async () => {
+    const labels = [{ name: 'ui' }, { name: 'fastlane' }]
+    const { list } = await setup((path) => (path.includes('/pulls?') ? [{ ...entry(1), labels }, entry(2)] : undefined))
+    expect(list.items.map(({ platform }) => isFastlane(platform?.labels ?? []))).toEqual([true, false])
+  })
   it('lädt mehrere Seiten einschließlich fremder und gemergter PRs und liest den entfernten Prüfstand', async () => {
     const { git, pr, list, gh } = await setup()
     expect(list.items).toHaveLength(51)

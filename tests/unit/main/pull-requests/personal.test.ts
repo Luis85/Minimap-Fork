@@ -76,7 +76,17 @@ async function repo(path: string) {
     prProfile: jsonPullRequests(appData),
     workflows: jsonWorkflows(appData),
     workContexts,
-    ports: { prPersonalGit, pullRequestGit: { inspect: unavailable, run: unavailable, sync: unavailable } }
+    ports: {
+      prPersonalGit,
+      pullRequestGit: {
+        inspect: unavailable,
+        run: unavailable,
+        sync: unavailable,
+        watched: unavailable,
+        claims: unavailable,
+        fastlane: unavailable
+      }
+    }
   }
   const service = createPullRequests(parts)
   return { root, parts, run, folders, ensure: () => ensurePersonal(parts, root, service) }

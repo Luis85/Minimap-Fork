@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { isFastlane } from '../../../../shared/pr-labels'
+import { githubOf } from '../../../../shared/pr-platform'
 import type { PullRequest } from '../../../../shared/pull-requests'
 import { usePrMessages } from '../../composables/use-pr-messages'
 import type { usePrRanking } from '../../composables/use-pr-ranking'
@@ -29,9 +31,11 @@ const last = computed(() => busy.value || peers(props.pr).at(-1) === props.pr.id
 const subtitle = computed(() =>
   [props.context, props.pr.assignees.join(', ') || props.pr.platform?.author].filter(Boolean).join(' · ')
 )
+const fastlane = computed(() => isFastlane(githubOf(props.pr)?.labels ?? []))
 const status = computed(() => {
   const platform = props.pr.platform && m.value.platforms[props.pr.platform.kind]
-  return [platform, m.value[prState(props.pr)]].filter(Boolean).join(' · ')
+  const lane = fastlane.value && t.value.workflow.features.fastlane
+  return [platform, m.value[prState(props.pr)], lane].filter(Boolean).join(' · ')
 })
 </script>
 <template>

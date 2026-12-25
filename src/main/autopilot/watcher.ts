@@ -31,7 +31,7 @@ import { createPrSelection } from './pr-selection'
 import { selectionOffer, type AdoptOutcome } from '../../shared/autopilot/selection-offer'
 import { adoptSelection } from './adopt-selection'
 import { printOf, waitsOf, watcherRead } from './watcher-read'
-import { heldSessions, queueFor, selectedSettings, type Look } from './start-selection'
+import { queueFor, selectedSettings, type Look } from './start-selection'
 import type { TicketStartSettings } from './start-ticket'
 import { manualRetry } from './retry'
 import { timeLimit } from './time-limit'
@@ -48,7 +48,6 @@ import {
   SETTLE_MS,
   stillSettling,
   stillWaiting,
-  ticketsToStart,
   unknownState,
   unlistedWorktrees,
   watchState,
@@ -62,11 +61,14 @@ import type { Connection } from '../ports/connection'
 import { afterTimeout, syncSchedule, syncReader } from './sync'
 import type { AutopilotDependencies } from './watcher-dependencies'
 export type { AutopilotDependencies } from './watcher-dependencies'
-import { sameTarget, bindIncrement, limitQueue } from './rank-queue'
+import { sameTarget, bindIncrement } from './rank-queue'
 import { guardStore } from './guard-store'
 import { limitAlarm, limitStore } from './limit-store'
 import { cleanedWorktrees } from './cleaned-worktrees'
 import { accountWaits } from './account-wait'
+import { boundTo, laneStarts } from './lane-starts'
+import { ticketHalts } from './ticket-halt'
+import { ticketLanes } from './ticket-lanes'
 
 /** So lange sammelt der Wächter Meldungen, bevor er liest. */
 const COLLECT_MS = 150
@@ -121,6 +123,9 @@ export function createAutopilot(deps: AutopilotDependencies) {
   const checkGone = cleanedWorktrees(deps, startsOf, read)
   const look = watcherRead(deps, remember, (root) => folders.get(keyOf(root)))
   const enforceLimit = timeLimit(deps, store)
+  const lanes = ticketLanes({ ...deps, keyOf, startsOf, touch })
+  const laneOf = (root: AbsolutePath, { increments }: Look) => laneStarts((one) => lanes.turnOf(root, one), increments)
+  const halts = ticketHalts(deps, store, lanes, (root) => !!accounts.need(root))
 
   /** Der Stand mit den Läufen des Ordners, wie die Fenster ihn bekommen. */
   const withRuns = (environmentPath: AbsolutePath, state: AutopilotState): AutopilotView => ({
@@ -147,14 +152,13 @@ export function createAutopilot(deps: AutopilotDependencies) {
     if (store.refuses(environmentPath, path)) return undefined
     if (!fresh || !current.on || store.memory(environmentPath).paused) return undefined
     if (!sameTarget(path, prior.increments, fresh.increments)) return
+    const ticket = boundTo(path, fresh.increments)
+    if (lanes.refuses(environmentPath, ticket)) return undefined
     const runs = deps.runs.runs(environmentPath)
-    return limitQueue(
-      holdAtLimit(queueFor(fresh, current, path), runs),
-      fresh.increments,
-      runs,
-      startsOf(environmentPath).starting,
-      path
-    )
+    const queue = holdAtLimit(queueFor(fresh, current, path), runs)
+    const leads = lanes.turnOf(environmentPath, ticket) === 'first'
+    const work = { runs, starting: startsOf(environmentPath).starting }
+    return laneOf(environmentPath, fresh).limit(queue, leads, work, path)
   }
 
   function pendingTickets(folder: Folder | undefined, candidates: string[], synced: boolean) {
@@ -164,8 +168,10 @@ export function createAutopilot(deps: AutopilotDependencies) {
   /** Entscheidet nach einer Lesung: Gedächtnis aufräumen, starten, Stand melden. */
   function decide(environmentPath: AbsolutePath, found: Look | undefined, synced: boolean): void {
     const config = store.config(environmentPath)
-    if (store.busy(environmentPath))
+    if (store.busy(environmentPath)) {
+      lanes.ready(environmentPath, [])
       return show(environmentPath, unknownState(config, store.memory(environmentPath), new Set()))
+    }
     let memory = store.memory(environmentPath)
     const folder = folders.get(keyOf(environmentPath))
     folder?.alarm.set(memory.limit)
@@ -183,14 +189,16 @@ export function createAutopilot(deps: AutopilotDependencies) {
     const { snapshot, sessions, seenSince } = found
     // Erst die an der Grenze gestoppten Tickets zurückhalten: Sie sollen keinen Platz ihres PRs belegen.
     const before = deps.runs.runs(environmentPath)
-    const queue = limitQueue(holdAtLimit(queueFor(found, config), before), found.increments, before, starting)
+    const all = holdAtLimit(queueFor(found, config), before)
+    const lane = laneOf(environmentPath, found)
+    const queue = lane.limit(all, lane.leads(all, { ...starts, memory }), { runs: before, starting })
     const settling = stillSettling(starts.settling, queue, now(), { sessions, gone: [...starts.gone] })
     starts.settling = settling
     const waiting = stillWaiting(starts.waiting, queue, now())
     starts.waiting = waiting
     starts.held = starts.held.filter(({ until }) => now() < until)
-    if (folder)
-      wake.set(folder, [...settling, ...waiting, ...starts.held, ...(queue.remote ?? []), ...heldSessions(found)])
+    const waits = [...settling, ...waiting, ...starts.held, ...(queue.remote ?? [])]
+    if (folder) wake.set(folder, [...waits, ...halts.deadlines(environmentPath, found)])
     deps.runs.update(environmentPath, (runs) =>
       observedRuns(runs, {
         ...found,
@@ -227,14 +235,15 @@ export function createAutopilot(deps: AutopilotDependencies) {
     const holds = { limitReading: store.reading(environmentPath), account: accounts.need(environmentPath) }
     const claims = { settling, waiting, held: starts.held }
     const facts = { queue, config, memory, starting, ...claims, running, reserved, ...holds }
-    const candidates = ticketsToStart(facts)
-    for (const ticket of pendingTickets(folder, candidates, synced)) {
+    const next = lane.next(facts, { sessions, runs: deps.runs.runs(environmentPath) })
+    for (const ticket of pendingTickets(folder, next.starts, synced)) {
       const settings = selectedSettings(ticket, queue, config, () => currentQueue(environmentPath, found, ticket))
       if (settings)
         void store.writing(environmentPath, () =>
           bindIncrement(found.increments, ticket, settings, (options) => launch(environmentPath, ticket, options))
         )
     }
+    lanes.ready(environmentPath, next.ready)
     // Solange eine alte lokale Auswahl gespeichert ist, das Angebot, sie zu übernehmen (Q109).
     const offer = selectionOffer(config.scope, snapshot.features)
     // Die Starts eben riefen schon `reserveTicket`; `facts` hält noch die Liste davor.
@@ -288,6 +297,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
   async function launchReserved(environmentPath: AbsolutePath, ticket: string, { manual, settings }: Launch) {
     const starts = startsOf(environmentPath)
     starts.starting.add(ticket)
+    lanes.tell(environmentPath)
     read(environmentPath)
     starts.gone.delete(ticket)
     starts.checked.delete(ticket)
@@ -295,8 +305,9 @@ export function createAutopilot(deps: AutopilotDependencies) {
     const { result, held } = await accounts.start(environmentPath, ticket, manual, run)
     starts.starting.delete(ticket)
     const at = now()
-    // Hielten Konto oder Limit den Start an, lief nichts: kein Fehlstart, das Ticket bleibt für danach.
-    if ((!store.wasRefused(environmentPath, ticket) && !held) || !('reason' in result)) {
+    // Hielten Konto, Limit oder eine Fastlane den Start an, lief nichts: kein Fehlstart, das Ticket bleibt für danach.
+    const refused = [store, lanes].filter((one) => one.wasRefused(environmentPath, ticket)).length > 0
+    if ((!refused && !held) || !('reason' in result)) {
       store.saveMemory(environmentPath, afterStart(store.memory(environmentPath), ticket, result, { now: at, manual }))
       deps.runs.update(environmentPath, (runs) =>
         startedRun(runs, ticket, result, { now: at, manual, pullRequest: settings.pullRequest })
@@ -391,10 +402,9 @@ export function createAutopilot(deps: AutopilotDependencies) {
       follower: follow<Look | undefined>({
         read: async () => {
           synced = await sync.beforeRead(() => store.writing(environmentPath, reader.run), config)
-          return enforceLimit(environmentPath, await look(environmentPath, 'without-plan'), {
-            since: watchedSince,
-            live
-          })
+          const found = await look(environmentPath, 'without-plan')
+          const current = await enforceLimit(environmentPath, found, { since: watchedSince, live })
+          return halts.follow(environmentPath, current, live)
         },
         same: () => false,
         publish: (found) => decide(environmentPath, found, synced),
@@ -490,6 +500,8 @@ export function createAutopilot(deps: AutopilotDependencies) {
     },
     /** Wer hält das Ticket? Für den Anspruch der Workflow-Auslöser (workflows/28). */
     ticketHeld: ticketHolder(deps, { folder: (root) => folders.get(keyOf(root)), elsewhere: store.elsewhere }),
+    /** Der Platz des Ordners an der Fastlane des Rechners (workflows/89). */
+    ticketLane: lanes.connect,
     retry: manualRetry({ look, startsOf, launch, store, platform: deps.platform }),
     dispose(): void {
       for (const [key, folder] of [...folders]) close(key, folder)

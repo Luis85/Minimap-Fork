@@ -14,6 +14,8 @@ export function createProjectLock() {
   }
 
   return {
+    held: (project: string): boolean => held.has(project),
+
     /** `undefined`, wenn schon ein Vorgang läuft. */
     now: <T>(project: string, work: () => Promise<T>): Promise<T> | undefined =>
       held.has(project) ? undefined : hold(project, work),

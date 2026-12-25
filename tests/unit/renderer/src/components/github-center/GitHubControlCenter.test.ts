@@ -52,6 +52,7 @@ async function page(
   ]
 ) {
   const api = createFakeApi()
+  api.answer(pullRequests.claim, () => ({ value: null }))
   const pinia = createPinia()
   setActivePinia(pinia)
   useWorkContextsStore().loaded = true

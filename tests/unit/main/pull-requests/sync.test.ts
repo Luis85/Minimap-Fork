@@ -4,6 +4,7 @@ import { absolutePath } from '@src/shared/brands'
 import type { PrPlatform } from '@src/shared/pr-platform'
 import type { PrInspection, PrResult, PullRequest } from '@src/shared/pull-requests'
 import type { PrReply, PullRequestGit } from '@src/main/ports/pull-request-git'
+import { githubOnly } from '@tests/fakes/pull-request-git'
 import { jsonPullRequests } from '@src/main/adapters/app-data/pull-request-profile'
 import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
 import { createPullRequests } from '@src/main/pull-requests'
@@ -54,6 +55,7 @@ function setup() {
   const listed = deferred<List>()
   const published = deferred<PrReply<PullRequest>>()
   const remote = {
+    ...githubOnly,
     inspect: vi.fn<PullRequestGit['inspect']>(async () => ({ value: info })),
     sync: vi.fn<PullRequestGit['sync']>(() => listed.promise),
     run: vi.fn<PullRequestGit['run']>(() => published.promise)

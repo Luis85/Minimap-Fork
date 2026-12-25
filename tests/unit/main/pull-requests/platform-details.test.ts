@@ -4,6 +4,7 @@ import { jsonPullRequests } from '@src/main/adapters/app-data/pull-request-profi
 import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
 import { nodeGitFiles } from '@src/main/adapters/node-files/git-files'
 import type { PullRequestGit } from '@src/main/ports/pull-request-git'
+import { githubOnly } from '@tests/fakes/pull-request-git'
 import { createPullRequests } from '@src/main/pull-requests'
 import { newRecord, writeRecord } from '@src/main/pull-requests/records'
 import { createWorkContexts } from '@src/main/work-contexts'
@@ -49,6 +50,7 @@ async function setup() {
   workContexts.projectId = async () => ({ value: 'project' })
   const { appData } = memoryAppData()
   const remote = {
+    ...githubOnly,
     inspect: vi.fn<PullRequestGit['inspect']>(async () => ({ value: info })),
     sync: vi.fn<PullRequestGit['sync']>(async () => ({ value: { items: [foreign], login: 'Kim' } })),
     run: vi.fn<PullRequestGit['run']>(async () => ({ reason: 'unsupported' })),
