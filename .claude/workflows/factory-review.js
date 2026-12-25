@@ -17,10 +17,11 @@ export const meta = {
 //             Höchstens einer je Maschine; bei reinen Regeln und Listen weglassen.
 // Rückgabe: Mit Einträgen in failed oder open ist das Paket nicht frei. open: Kriterien, die nicht belegt sind, und Tickets,
 //   deren Kriterien niemand geprüft hat; belegen, als P1 eintragen oder als Grenze der Maschine benennen. severity in confirmed
-//   ist die gegengeprüfte Stufe. dropped: P2 über der Grenze, gesammelt für den Bericht zum Meilenstein. used: Beleg der Benutzung.
+//   ist die gegengeprüfte Stufe, verdict 'nicht gegengeprüft' lässt ihn stehen. used: Beleg der Benutzung.
 const FINDINGS = { type: 'object', required: ['findings', 'criteria'], properties: {
   findings: { type: 'array', items: { type: 'object', required: ['ticket', 'severity', 'place', 'problem', 'fix'], properties: {
-    ticket: { type: 'string' }, severity: { type: 'string', enum: ['P0', 'P1', 'P2'] }, place: { type: 'string' }, problem: { type: 'string' }, fix: { type: 'string' } } } },
+    ticket: { type: 'string' }, severity: { type: 'string', enum: ['P0', 'P1', 'P2'] }, place: { type: 'string' }, problem: { type: 'string' }, fix: { type: 'string' },
+    rule: { type: 'string', description: 'die verletzte Regel, nicht nur das Beispiel, an dem sie auffiel' } } } },
   used: { type: 'string', description: 'nur bei der Benutzung: der gegangene Weg und Pfad des Bilds oder Ausgabe des Befehls' },
   criteria: { type: 'array', items: { type: 'object', required: ['ticket', 'criterion', 'verdict', 'evidence'], properties: {
     ticket: { type: 'string' }, criterion: { type: 'string' }, verdict: { type: 'string', enum: ['belegt', 'teilweise', 'nicht belegt'] }, evidence: { type: 'string' } } } } } }
@@ -31,6 +32,8 @@ const EVIDENCE = { type: 'object', required: ['checked'], properties: { checked:
 const MOST_P2 = 5
 const given = args && typeof args === 'object' ? args : {}
 const isText = v => typeof v === 'string' && v.trim() !== ''
+/** Landet in Git-Befehlen des Auftrags: nichts, was eine Shell deutet oder Git für eine Option hält. */
+const isRef = v => isText(v) && /^[\p{L}\p{N}_][\p{L}\p{N}_./+#@-]*$/u.test(v) && !v.includes('..')
 /** Alles auf einmal, was am Aufruf fehlt. Ohne merges läse ein Prüfer irgendeinen Stand und gäbe ihn frei. */
 function problemsOf({ name, repo, scratch, tree, use, tickets }) {
   const texts = Object.entries({ name, repo, scratch }).filter(([, v]) => !isText(v)).map(([k]) => `${k} fehlt`)
@@ -39,18 +42,19 @@ function problemsOf({ name, repo, scratch, tree, use, tickets }) {
   return [...texts, ...using, ...tickets.flatMap((t, at) => [
     ...(isText(t?.id) ? [] : [`tickets[${at}]: id fehlt`]),
     ...(isText(t?.file) ? [] : [`${t?.id ?? `tickets[${at}]`}: file fehlt`]),
-    ...(Array.isArray(t?.merges) && t.merges.length && t.merges.every(isText) ? [] : [`${t?.id ?? `tickets[${at}]`}: merges fehlt oder ist leer`])
+    ...(Array.isArray(t?.merges) && t.merges.length && t.merges.every(isText) ? [] : [`${t?.id ?? `tickets[${at}]`}: merges fehlt oder ist leer`]),
+    ...(Array.isArray(t?.merges) && t.merges.some(m => isText(m) && !isRef(m)) ? [`${t?.id ?? `tickets[${at}]`}: merges nennt etwas, das kein Commit ist`] : [])
   ])]
 }
-const problems = problemsOf(given)
+const problems = typeof args === 'string' ? ['args ist ein Text, erwartet wird das Objekt selbst'] : problemsOf(given)
 if (problems.length) throw new Error(`factory-review, args stimmen nicht: ${problems.join('; ')}`)
 const { name, repo, tree, scratch, deviations, tickets, notes, use } = given
 const list = tickets.map(t => `- ${t.id}: Diff ${t.merges.map(m => `\`git diff ${m}^1 ${m}\``).join(', dann ')}, Ticket ${t.file} auf ${t.merges.at(-1)}`).join('\n')
-const common = `Nur lesen im Repository ${repo}: keine Datei ändern, nichts committen, keinen Branch wechseln. Dateien eines Stands liest du mit git show <commit>:<pfad>. Du hast keins dieser Tickets gebaut. Probedateien legst du nur in einem eigenen neuen Ordner unter ${scratch} an, nie im Repository.${tree ? ` Zum Nachstellen gibt es den Arbeitsbaum ${tree}: Dort darfst du einzelne Testdateien fahren (npx vitest run --maxWorkers=1 <datei>) und nichts ändern. Verboten sind npm run check, check:fast, build, E2E und npm install, sonst laufen mehrere schwere Läufe zugleich.` : ''}
+const common = `Nur lesen im Repository ${repo}: keine Datei ändern, nichts committen, keinen Branch wechseln. Dateien eines Stands liest du mit git show <commit>:<pfad>. Du hast keins dieser Tickets gebaut. Probedateien legst du nur in einem eigenen neuen Ordner unter ${scratch} an, nie im Repository.${tree ? ` Zum Nachstellen gibt es den Arbeitsbaum ${tree}: Dort darfst du einzelne Testdateien fahren (npx vitest run --maxWorkers=1 <datei>) und nichts ändern. Prüf vorher, dass er die Merge-Commits unten enthält (\`git merge-base --is-ancestor <commit> HEAD\`); sonst sagt ein Test dort nichts, und du meldest es als Befund. Verboten sind npm run check, check:fast, build, E2E und npm install, sonst laufen mehrere schwere Läufe zugleich.` : ''}
 Paket „${name}“:
 ${list}
 ${notes || ''}
-P0: Datenverlust, Sicherheit, zweiter Schreiber, kaputtes Verhalten. P1: verfehltes Kriterium, Verstoß gegen Entscheidung, Anforderung oder Regel. P2: Rest, der sich lohnt, höchstens fünf, jeder mit seiner Folge für Nutzer oder Wartung. Nur Befunde mit Stelle und Beleg. Fehlende Haken, CI, check:fast, E2E und quality:change sind kein Befund, sie laufen später.`
+P0: Datenverlust, Sicherheit, zweiter Schreiber, kaputtes Verhalten. P1: verfehltes Kriterium, Verstoß gegen Entscheidung, Anforderung oder Regel. P2: Rest, der sich lohnt, jeder mit seiner Folge für Nutzer oder Wartung. Nur Befunde mit Stelle und Beleg. Fehlende Haken, CI, check:fast, E2E und quality:change sind kein Befund, sie laufen später.`
 const LENSES = [
   ['waechter', `Wächter des Plans: Prüfe jedes Abnahmekriterium jedes Tickets einzeln am Code (criteria), dazu die Entscheidungen und Anforderungen, die die Tickets nennen (per grep nach Nummer im verlinkten Plan) und docs/architecture.md.${deviations ? ` Prüfe auch jede dieser Zeilen, die ein Schreiber leicht falsch baut: ${deviations}` : ''} Achte auf gelockerte Regeln, verlängerte Erlaubnislisten, geänderte expect-Zeilen.`],
   ['verhalten', 'Fehlersuche: Versuche, das Paket kaputt zu machen. Wettläufe, Abbruch und Neustart, Fehlerpfade, leere, riesige und fremde Daten (auch Eingaben, an denen die Laufzeit überlinear wächst), Windows und macOS, vergessene Importeure und Mocks, Sicherheit an jeder Grenze, Tests, die ihr Kriterium nicht wirklich belegen, Schnittstellen zwischen den Tickets des Pakets. criteria darf leer bleiben.'],
@@ -59,6 +63,7 @@ const LENSES = [
 const reviews = await parallel(LENSES.map(([key, text]) => () => agent(`${text}\n${common}`, { label: key, phase: 'Prüfen', schema: FINDINGS })))
 const findings = reviews.filter(Boolean).flatMap(r => r.findings)
 const failed = LENSES.filter((_, i) => !reviews[i]).map(l => l[0])
+if (use && reviews.at(-1) && !isText(reviews.at(-1).used)) failed.push('benutzung')
 const criteria = reviews.filter(Boolean).flatMap(r => r.criteria)
 const numbered = list => JSON.stringify(list.map((one, index) => ({ index, ...one })))
 const proven = criteria.filter(c => c.verdict === 'belegt')
@@ -72,13 +77,14 @@ if (findings.length) {
 } else if (reviews.some(Boolean)) {
   // Kein Befund heißt nicht, dass es keinen gibt: Dann muss der Beleg halten.
   const v = await second(`Zu diesem Paket gibt es keinen Befund. Such unter den als „belegt“ gemeldeten Kriterien die mit dem schwächsten Beleg, höchstens fünf, und prüf am Code und im Ticket, ob der Beleg das Kriterium wirklich trägt. Gib je geprüftem Index ein Urteil.\n${common}\nKriterien: ${numbered(proven)}`, EVIDENCE)
-  if (v) checked = v.checked
-  else failed.push('gegenprüfung')
+  checked = v ? v.checked.filter(c => proven[c.index]) : []
+  // Wer von belegten Kriterien keines nachsah, hat nichts gegengeprüft.
+  if (!v || (proven.length && !checked.length)) failed.push('gegenprüfung')
 }
 const judged = findings.map((f, i) => ({ ...f, verdict: verdicts.find(v => v.index === i) || null }))
 const real = judged.filter(f => !f.verdict || f.verdict.real).map(f => ({ ...f, severity: f.verdict ? f.verdict.severity : f.severity, verdict: f.verdict || 'nicht gegengeprüft' }))
-const dropped = real.filter(f => f.severity === 'P2').slice(MOST_P2)
-if (dropped.length) log(`${dropped.length} P2 über der Grenze von ${MOST_P2}, für den Bericht zum Meilenstein: ${dropped.map(f => `${f.place}: ${f.problem}`).join(' | ')}`)
+const minor = real.filter(f => f.severity === 'P2').length
+if (minor > MOST_P2) log(`${minor} P2: alle gehören in die Datei des Pakets, in eine Nachricht höchstens ${MOST_P2}.`)
 /** Prüfer schreiben die Kennung mal mit Schrägstrich, mal mit Strich, mal mit dem Titel dahinter. */
 const sameTicket = (id, said) => {
   const [short, words] = [id, String(said).trim()].map(one => one.replace('/', '-'))
@@ -86,13 +92,12 @@ const sameTicket = (id, said) => {
 }
 const open = [
   ...criteria.filter(c => c.verdict !== 'belegt'),
-  ...checked.filter(c => !c.holds && proven[c.index]).map(c => ({ ...proven[c.index], verdict: 'nicht belegt', evidence: `Beleg trägt nicht: ${c.why}` })),
+  ...checked.filter(c => !c.holds).map(c => ({ ...proven[c.index], verdict: 'nicht belegt', evidence: `Beleg trägt nicht: ${c.why}` })),
   ...tickets.filter(t => !criteria.some(c => sameTicket(t.id, c.ticket))).map(t => ({ ticket: t.id, criterion: 'alle', verdict: 'nicht belegt', evidence: 'kein Prüfer hat ein Kriterium dieses Tickets beurteilt' }))
 ]
 if (open.length) log(`${open.length} Kriterien offen: Das Paket ist nicht frei.`)
 return { name, failed, open,
-  confirmed: real.filter(f => !dropped.includes(f)),
-  dropped,
+  confirmed: real,
   refuted: judged.filter(f => f.verdict && !f.verdict.real).map(f => ({ place: f.place, problem: f.problem, why: f.verdict.why })),
   criteria,
   used: reviews.filter(Boolean).map(r => r.used).filter(isText).join('\n') }

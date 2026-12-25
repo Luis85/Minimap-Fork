@@ -63,6 +63,9 @@ describe('factory-build', () => {
     [{ tickets: [{ id: 'kasse/04' }] }, 'kasse/04: file fehlt'],
     [{ tickets: [{ file: 'x.md' }] }, 'tickets[0]: id fehlt'],
     [{ tickets: [TICKET, { ...TICKET, id: 'kasse-04' }] }, 'kasse-04 steht doppelt in tickets'],
+    [{ base: 'main; rm -rf ~' }, 'base ist kein Name für einen Branch'],
+    [{ tickets: [{ ...TICKET, id: 'kasse/04$(x)' }] }, 'tickets[0].id ist kein Name für einen Branch'],
+    [{ tickets: [{ ...TICKET, branch: '--force' }] }, 'tickets[0].branch ist kein Name für einen Branch'],
     [{ tickets: [{ ...TICKET, deps: ['kasse/03'] }] }, 'kasse/04: Vorgänger kasse/03 steht nicht davor in tickets']
   ])('lehnt %j ab', async (part, message) => {
     expect(await failure('factory-build', { ...BUILD, ...part })).toBe(`factory-build, args stimmen nicht: ${message}`)
@@ -96,6 +99,28 @@ describe('factory-build', () => {
     expect(most).toBe(1)
     expect(asked.find(({ label }) => label === 'kasse/05')?.prompt).toContain('git merge --no-edit pr-12/kasse-04-2')
     expect(logged[0]).toMatch(/^2 unabhängige Ketten in einem Lauf/)
+  })
+
+  it('sagt zu einem Aufruf, dessen args ein Text sind, genau das', async () => {
+    const message = 'args stimmen nicht: args ist ein Text, erwartet wird das Objekt selbst'
+    expect(await failure('factory-build', JSON.stringify(BUILD))).toBe(`factory-build, ${message}`)
+    expect(await failure('factory-review', JSON.stringify(REVIEW))).toBe(`factory-review, ${message}`)
+  })
+
+  it.each([
+    ['GRÜN, ausgelassen: quality:change', 'a', 'grün'],
+    ['ROT', 'a', 'rot'],
+    ['ABGEBROCHEN', 'a', 'abgebrochen'],
+    ['GRÜN', 'b', 'anderer Commit']
+  ])('liest aus dem Zettel „%s“ zu Commit %s…: %s', async (head, commit, checked) => {
+    const delivery = `> npm\n\n${head}\nBranch pr-12/kasse-04, Commit ${commit.repeat(40)}, Basis main (x)\n\nPrüfungen: 1\n`
+    const { result, logged } = await play('factory-build', BUILD, (one) => ({ ...built(one), delivery }))
+    expect(result[0]).toMatchObject({ built: true, checked })
+    expect(logged).toEqual([`kasse/04: gebaut, liefern: ${checked}`])
+  })
+
+  it('hält ein gebautes Ticket ohne Zettel nicht für geprüft', async () => {
+    expect((await play('factory-build', BUILD, built)).result[0].checked).toBe('nicht geprüft')
   })
 
   it('nennt das Repository, das im Aufruf steht, sonst Minimap', async () => {
@@ -136,6 +161,7 @@ describe('factory-review', () => {
     [undefined, 'name fehlt; repo fehlt; scratch fehlt; tickets fehlt oder ist leer'],
     [{ ...REVIEW, tickets: [TICKET] }, 'kasse/04: merges fehlt oder ist leer'],
     [{ ...REVIEW, tickets: [{ ...TICKET, merges: [] }] }, 'kasse/04: merges fehlt oder ist leer'],
+    [{ ...REVIEW, tickets: [{ ...TICKET, merges: ['abc; x'] }] }, 'kasse/04: merges nennt etwas, das kein Commit ist'],
     [{ ...REVIEW, tree: undefined, use: 'Bestellen' }, 'use braucht einen Satz und dazu tree']
   ])('lehnt %j ab', async (args, message) => {
     expect(await failure('factory-review', args)).toBe(`factory-review, args stimmen nicht: ${message}`)
@@ -181,7 +207,14 @@ describe('factory-review', () => {
     expect((await play('factory-review', REVIEW)).result.failed).toEqual(['waechter', 'verhalten'])
   })
 
-  it('behält höchstens fünf P2 nach gegengeprüfter Stufe, P0 und P1 immer, und verschweigt keinen', async () => {
+  it('hält eine Gegenprüfung, die keinen Beleg nachsah, und eine Benutzung ohne Beleg für ausgefallen', async () => {
+    const waechter = { findings: [], criteria: [criterion()] }
+    const answers = { waechter, gegenprüfung: { checked: [{ index: 9, holds: true, why: '' }] } }
+    const { result } = await play('factory-review', { ...REVIEW, use: 'Bestellen' }, reviewers(answers))
+    expect(result.failed).toEqual(['benutzung', 'gegenprüfung'])
+  })
+
+  it('gibt jeden bestätigten Befund mit gegengeprüfter Stufe zurück, auch mehr als fünf P2', async () => {
     const findings = [
       finding({ severity: 'P0', place: 'p0' }),
       ...Array.from({ length: 7 }, (_, at) => finding({ place: `p2-${at}` }))
@@ -197,14 +230,14 @@ describe('factory-review', () => {
     const { result, logged } = await play('factory-review', REVIEW, reviewers(answers))
     const places = (list: { place: string }[]) => list.map(({ place }) => place)
     expect(places(result.confirmed)).toEqual(['p0', 'p2-1', 'p2-2', 'p2-3', 'p2-4', 'p2-5', 'p2-6'])
-    expect([places(result.dropped), places(result.refuted)]).toEqual([[], ['p2-0']])
+    expect(places(result.refuted)).toEqual(['p2-0'])
     const more = {
       ...answers,
       gegenprüfung: { verdicts: verdicts.map((one) => ({ ...one, real: true, severity: 'P2' })) }
     }
     const second = await play('factory-review', REVIEW, reviewers(more))
-    expect(places(second.result.dropped)).toEqual(['p2-4', 'p2-5', 'p2-6'])
-    expect(second.logged[0]).toMatch(/^3 P2 über der Grenze von 5.*p2-6: P$/)
+    expect(second.result.confirmed).toHaveLength(8)
+    expect(second.logged[0]).toMatch(/^8 P2: alle gehören in die Datei/)
     expect(logged).toEqual([])
   })
 

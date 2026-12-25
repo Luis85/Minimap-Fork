@@ -1,4 +1,5 @@
 /** `schnitt`: ob ein Commit freigegeben werden darf. Er liest nur; der Commit muss nicht ausgecheckt sein. */
+import { touchesCode } from '../lib/change-scope.mjs'
 import { RULE_TESTS } from '../lib/check-push.mjs'
 import { NEEDS, takeTurn } from '../lib/machine-queue.mjs'
 import { Refusal } from '../leitstand/dateien.ts'
@@ -52,7 +53,14 @@ function conflicts(git: Git, commit: string, main: string): string[] {
 const probeText = (files: readonly string[]): string =>
   files.length ? `Konflikt in ${files.join(', ')}` : 'ohne Konflikt'
 
+/** Ob `base` zu einem Haupt-Branch gehört: Jeder andere Branch steckte im Schnitt, ohne dass `main` darin wäre. */
+const isOnMain = (git: Git, base: string): boolean =>
+  git.lines('for-each-ref', '--format=%(refname)', `--contains=${base}`, 'refs/heads/main', 'refs/remotes/*/main')
+    .length > 0
+
 function mainCheck(git: Git, commit: string, base: string, ref: string): CutCheck {
+  if (!isOnMain(git, base))
+    return check('main enthalten', unknown(`${ref} (${short(base)}) ist kein Stand von main, nenne als --basis einen`))
   if (git.contains(commit, base)) return check('main enthalten', passed(`${ref} (${short(base)}) ist enthalten`))
   const count = git.text('rev-list', '--count', `${commit}..${base}`).trim()
   const probe = probeText(conflicts(git, commit, base))
@@ -74,7 +82,8 @@ function movedChecks(git: Git, commit: string, base: string): CutCheck[] {
   )
   return refs.map((ref) => {
     const files = conflicts(git, commit, ref)
-    const text = `${ref} ist seither weiter: ${probeText(files)}`
+    const count = git.text('rev-list', '--count', `${commit}..${ref}`).trim()
+    const text = `${ref} ist seither ${count} Commits weiter: ${probeText(files)}`
     return check('Merge-Probe', files.length ? failed(text) : { state: 'Hinweis', text })
   })
 }
@@ -106,6 +115,14 @@ function runFileChecks(git: Git, commit: string, base: string): CutCheck[] {
   ]
 }
 
+/** Der CI-Lauf für diesen Schnitt: Prüfte er nur Dokumente, der Schnitt bringt aber Code, sagt sein Grün nichts darüber. */
+function ciFor({ git, gh }: CutRequest, commit: string, base: string): Finding {
+  const { state, text, onlyDocs } = ciOf(commit, repositoriesOf(git), gh)
+  const files = git.text('diff', '--name-only', '--no-renames', '-z', `${base}...${commit}`, '--').split('\0')
+  if (state !== 'bestanden' || !onlyDocs || !touchesCode(files.filter(Boolean))) return { state, text }
+  return unknown(`${text}; der Lauf prüfte nur Dokumente, der Schnitt bringt aber Code`)
+}
+
 /** Ein grüner CI-Lauf fuhr die Regeltests auf diesem Commit; ohne ihn laufen sie hier, wenn genau er ausgecheckt ist. */
 async function ruleTests({ root, git }: CutRequest, commit: string, ci: Finding): Promise<Finding> {
   if (ci.state === 'bestanden') return passed('im CI-Lauf dieses Commits gefahren')
@@ -129,10 +146,14 @@ async function ruleTests({ root, git }: CutRequest, commit: string, ci: Finding)
 type Pack = RunState['state']['packages'][number]
 const FULL = /^[0-9a-f]{40}(?:[0-9a-f]{24})?$/
 
-/** Welche Commits eines Pakets im Schnitt stecken; `undefined`, wenn Git einen davon nicht kennt. */
+/**
+ * Welche Commits eines Pakets im Schnitt stecken; `undefined`, wenn Git einen davon nicht kennt. Auch das Urteil nennt einen:
+ * Ist nur der geprüfte Stand darin und der letzte Merge nicht, steckt das Paket in altem Stand im Schnitt.
+ */
 function mergesIn(git: Git, commit: string, pack: Pack): { all: boolean; some: boolean } | undefined {
   const named = [
     pack.commit ?? [],
+    pack.review?.commit ?? [],
     ...(pack.tickets ?? []).map((one) => (typeof one === 'string' ? [] : one.merges))
   ].flat()
   const known = named.map((one) => git.commit(one))
@@ -160,12 +181,22 @@ function packCheck(git: Git, commit: string, pack: Pack): CutCheck | undefined {
   return check(name, merged.all ? reviewOf(git, pack) : failed('steckt nur zum Teil im Schnitt'))
 }
 
+function openVerdict(open: readonly string[], hasPackages: boolean): Finding {
+  if (open.length) return failed(open.join('; '))
+  return hasPackages ? passed('keine zu den Paketen im Schnitt') : unknown('ohne Paket im Schnitt nicht zuzuordnen')
+}
+
 function judged(git: Git, commit: string, run: RunState): CutCheck[] {
   const { packages, departments } = run.state
   const packs = packages.map((pack) => ({ id: pack.id, verdict: packCheck(git, commit, pack) }))
   const outside = new Set(packs.filter(({ verdict }) => !verdict).map(({ id }) => id))
   // Ein Befund ohne bekanntes Paket könnte jedes treffen.
-  const open = holdingIn(run).filter((one) => !outside.has(one.package ?? ''))
+  const holding = holdingIn(run)
+  const open = holding.filter((one) => !outside.has(one.package ?? ''))
+  const apart = [...outside].map((id) => {
+    const count = holding.filter((one) => one.package === id).length
+    return count ? `${id} (${count} P0 oder P1 offen)` : id
+  })
   const said = open.map(({ id, severity, title }) => [severity, id, title].filter(Boolean).join(' '))
   const checks = packs.flatMap(({ verdict }) => verdict ?? [])
   const dates = departments.flatMap(({ title, updated }) => (updated ? `${title} ${updated}` : []))
@@ -176,7 +207,9 @@ function judged(git: Git, commit: string, run: RunState): CutCheck[] {
       text: `${run.source}; ${dates.join(', ') || 'ohne Zeitangabe'}`
     }),
     ...(checks.length ? checks : [check('Pakete', unknown('kein Paket der Laufdateien steckt in diesem Commit'))]),
-    check('Offene P0 und P1', open.length ? failed(said.join('; ')) : passed('keine'))
+    // Wer hier steht, zählt nicht mit; ob das stimmt, sieht nur, wer die Pakete kennt.
+    ...(apart.length ? [check('Nicht in diesem Commit', { state: 'Hinweis', text: apart.join(', ') })] : []),
+    check('Offene P0 und P1', openVerdict(said, checks.length > 0))
   ]
 }
 
@@ -198,13 +231,13 @@ function resultOf(checks: readonly CutCheck[]): Cut['result'] {
 }
 
 export async function checkCut(request: CutRequest): Promise<Cut> {
-  const { git, gh, basis, now } = request
+  const { git, basis, now } = request
   const commit = git.commit(request.commit)
   if (!commit)
     throw new Refusal(`Den Commit „${request.commit}“ kennt Git hier nicht. Erst git fetch, dann noch einmal.`)
   const base = git.commit(basis)
   if (!base) throw new Refusal(`Die Basis „${basis}“ kennt Git hier nicht. Erst git fetch, dann noch einmal.`)
-  const ci = ciOf(commit, repositoriesOf(git), gh)
+  const ci = ciFor(request, commit, base)
   const checks = [
     mainCheck(git, commit, base, basis),
     ...movedChecks(git, commit, base),

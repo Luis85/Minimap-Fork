@@ -93,6 +93,9 @@ async function execute(command: Command, args: string[], folder: string, around:
   const { json, subject, basis, lauf, laufdateien = false } = parse(args)
   const root = gitAt(folder).run(['rev-parse', '--show-toplevel']).stdout.trim()
   if (!root) throw new Refusal('Hier ist kein Git-Repository.')
+  // Ohne die älteren Commits hält Git Enthaltenes für fehlend und findet alte Stände fremder Branches nicht.
+  if (gitAt(root).text('rev-parse', '--is-shallow-repository').trim() === 'true')
+    throw new Refusal('Diesem Klon fehlt die ältere Geschichte. Erst git fetch --unshallow, dann noch einmal.')
   const { gh = ghAt(root), now = Date.now, tell = (line) => console.error(line) } = around
   const { value, text, ok } = await command({
     ...{ root, git: gitAt(root), subject, basis, lauf, laufdateien },

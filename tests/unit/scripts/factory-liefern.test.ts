@@ -42,7 +42,8 @@ describe('npm run factory -- liefern', { timeout: 60_000 }, () => {
       'Typen: Oberfläche (vue-tsc)': 'bestanden',
       'Typen: scripts/': 'bestanden',
       'Betroffene Unit-Tests': 'bestanden',
-      Regeltests: 'bestanden'
+      Regeltests: 'bestanden',
+      'übrige Regeltests, Browser, E2E': 'ausgelassen'
     })
     expect(exit).toBe(0)
     // Vitest bekommt den Hash, nie den Namen: Es gibt ihn an Git weiter.
@@ -102,7 +103,9 @@ describe('npm run factory -- liefern', { timeout: 60_000 }, () => {
     const { at } = begun()
     const small = { MINIMAP_KLEINER_RECHNER: '1' }
     const { exit, out } = at.factory(['liefern', BRANCH, '--basis', 'main'], { liste: ['src/kasse.ts'] }, small)
-    expect(out).toMatch(/^GRÜN, ausgelassen: quality:change, Typen: Oberfläche \(vue-tsc\)\n/)
+    expect(out).toMatch(
+      /^GRÜN, ausgelassen: quality:change, Typen: Oberfläche \(vue-tsc\), übrige Regeltests, Browser, E2E\n/
+    )
     expect(out).toContain(
       'Typen: Oberfläche (vue-tsc): ausgelassen, zu wenig Speicher auf diesem Rechner, prüft die CI'
     )
@@ -230,6 +233,7 @@ describe('npm run factory -- liefern', { timeout: 60_000 }, () => {
     [['liefern', BRANCH, '--basis', 'gibt-es-nicht'], 1, /Die Basis „gibt-es-nicht“ kennt Git hier nicht/],
     [['liefern', 'gibt-es-nicht', '--basis', 'main'], 1, /Den Branch „gibt-es-nicht“ gibt es hier nicht/],
     [['liefern', BRANCH, '--basis=--output=schaden'], 1, /Die Basis „--output=schaden“ kennt Git hier nicht/],
+    [['liefern', `${BRANCH}~0`, '--basis', 'main'], 1, /Den Branch „pr-12\/kasse-04~0“ gibt es hier nicht/],
     [['liefern', BRANCH], 2, /Es fehlt --basis/],
     [['liefern', '--basis', 'main'], 2, /Es fehlt, was geprüft werden soll/],
     [['mergen', BRANCH], 2, /„mergen“ gibt es nicht/]
@@ -252,6 +256,88 @@ describe('npm run factory -- liefern', { timeout: 60_000 }, () => {
     )
     expect(json()).not.toHaveProperty('push')
     expect(exit).toBe(1)
+  })
+
+  it('nennt einen Lauf ohne einen einzigen Test „ausgelassen“, nicht bestanden', () => {
+    const { at } = begun()
+    const { json } = deliver(at, { vitest: { out: 'No affected test files found, exiting with code 0\n' } })
+    expect(json().checks).toContainEqual(
+      expect.objectContaining({ name: 'Betroffene Unit-Tests', state: 'ausgelassen', why: expect.any(String) })
+    )
+  })
+
+  it('fährt geänderte Regeltests und die, deren Liste sich änderte; was nur die CI fährt, nennt er beim Namen', () => {
+    const at = shop()
+    at.commit({
+      'tests/lint/glieder.test.ts': "import { ALLOWED } from './glieder-erlaubt'\n",
+      'tests/lint/anderer.test.ts': '// unberührt\n'
+    })
+    at.git('switch', '-q', '-c', BRANCH)
+    at.commit({
+      'tests/lint/glieder-erlaubt.ts': "export const ALLOWED = [\n  { member: 'settings' },\n]\n",
+      'tests/lint/neu.test.ts': '// neu\n',
+      'tests/e2e/jobs/kasse.e2e.mjs': '// neu\n'
+    })
+    const { json } = deliver(at, { regeln: { exit: 1, out: ' FAIL  |lint| tests/lint/neu.test.ts > neu\n' } })
+    expect(json().checks).toContainEqual(expect.objectContaining({ name: 'Geänderte Regeltests', state: 'rot' }))
+    expect(at.calls().find(([name, ...args]) => name === 'vitest' && args.includes('tests/lint/neu.test.ts'))).toEqual([
+      'vitest',
+      'run',
+      '--project',
+      'lint',
+      'tests/lint/glieder.test.ts',
+      'tests/lint/neu.test.ts'
+    ])
+    expect(json().checks.at(-1).why).toBe('fährt die CI, auch die hier geänderten: tests/e2e/jobs/kasse.e2e.mjs')
+    expect(json().tests.exceptions).toEqual([
+      { file: 'tests/lint/glieder-erlaubt.ts', line: 2, text: "{ member: 'settings' }," }
+    ])
+  })
+
+  it('fährt eine Typprüfung, deren Dateiliste nicht zum Projekt passt, statt sie für unnötig zu halten', () => {
+    const { at } = begun()
+    expect(checksOf(deliver(at, { liste: ['../anderswo/src/kasse.ts'] }).json())).toMatchObject({
+      'Typen: scripts/': 'bestanden'
+    })
+  })
+
+  it('nennt geänderte Fälle einer Tabelle, entfernte Regeln und Tests, die nur ihren Namen verloren', () => {
+    const at = shop()
+    const body = "import { it } from 'vitest'\nit('b', () => {\n  expect(b).toBe(1)\n})\n"
+    at.commit({
+      [TEST]: "it.each([\n  [1, 2],\n  [2, 4]\n])('a', (x, y) => {\n  const z = x\n  expect(z).toBe(y)\n})\n",
+      'tests/unit/alt.test.ts': body,
+      '.oxlintrc.json': '{\n  "no-var": "error",\n  "eqeqeq": "error"\n}\n'
+    })
+    at.git('switch', '-q', '-c', BRANCH)
+    at.git('mv', 'tests/unit/alt.test.ts', 'tests/unit/alt.ts')
+    at.commit({
+      [TEST]: "it.each([\n  [1, 2]\n])('a', (x, y) => {\n  const z = x + 0\n  expect(z).toBe(y)\n})\n",
+      '.oxlintrc.json': '{\n  "eqeqeq": "error"\n}\n'
+    })
+    expect(deliver(at).json().tests).toEqual({
+      expects: [
+        { file: TEST, line: 2, text: '[1, 2],' },
+        { file: TEST, line: 3, text: '[2, 4]' }
+      ],
+      skips: [{ file: 'tests/unit/alt.ts', line: 1, text: 'läuft nicht mehr als Test, hieß tests/unit/alt.test.ts' }],
+      exceptions: [{ file: '.oxlintrc.json', line: 2, text: 'entfernt: "no-var": "error",' }]
+    })
+  })
+
+  it('prüft in einem Klon ohne ältere Geschichte nichts', () => {
+    const { at } = begun()
+    at.write('.git/shallow', `${at.base}\n`)
+    expect(at.factory(['liefern', BRANCH, '--basis', 'main'])).toMatchObject({
+      exit: 1,
+      err: expect.stringContaining('git fetch --unshallow')
+    })
+  })
+
+  it('bleibt rot, wenn ein Test scheiterte und das System den Lauf danach beendete', () => {
+    const { at } = begun()
+    const out = ' FAIL  |node| tests/unit/kasse.test.ts > rechnet\n'
+    expect(deliver(at, { vitest: { exit: 137, out } }).json().result).toBe('rot')
   })
 
   it('bleibt rot, wenn neben einem weggenommenen Worker ein Test wirklich scheitert', () => {

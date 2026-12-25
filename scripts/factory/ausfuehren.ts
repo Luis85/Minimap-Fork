@@ -63,12 +63,16 @@ const signalOf = ({ code, signal }: Ending): string | undefined => {
  * mit dem das Programm sagt, dass es selbst nicht lief.
  */
 export function judge(ending: Ending, toolError?: number): Omit<Check, 'name' | 'seconds'> {
-  if (ending.code === 0) return { state: 'bestanden' }
   const out = plain(ending.out)
+  if (ending.code === 0) {
+    // Vitest endet mit `--passWithNoTests` auch dann mit 0, wenn es keine einzige Datei fand.
+    const empty = /^No (?:affected )?test files found/m.test(out)
+    return empty ? { state: 'ausgelassen', why: 'Vitest fand keinen Test dazu' } : { state: 'bestanden' }
+  }
   const failed = failedIn(out)
   const output = tail(out)
   const taken = signalOf(ending)
-  if (taken) return { state: 'abgebrochen', why: `vom System beendet (${taken})`, output }
+  if (taken && !failed.length) return { state: 'abgebrochen', why: `vom System beendet (${taken})`, output }
   if (ending.code === null) return { state: 'abgebrochen', why: 'startet nicht', output }
   if (!failed.length && TAKEN.test(out))
     return { state: 'abgebrochen', why: 'ein Teil wurde vom System beendet', output }

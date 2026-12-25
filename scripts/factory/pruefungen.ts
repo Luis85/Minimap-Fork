@@ -4,9 +4,9 @@
  * was davon die Änderung trifft und was ein kleiner Rechner auslässt.
  */
 import { existsSync, realpathSync } from 'node:fs'
-import { join, relative, sep } from 'node:path'
+import { join, posix, relative, sep } from 'node:path'
 import { touchesCode } from '../lib/change-scope.mjs'
-import { batches, checkPushLanes } from '../lib/check-push.mjs'
+import { batches, checkPushLanes, RULE_TESTS } from '../lib/check-push.mjs'
 import { docReaders, namedReaders, testSources } from '../lib/doc-readers.mjs'
 import { draftTestParts, draftTestSteps } from '../lib/draft-tests.mjs'
 import { FAST_PROJECTS, SKIPPED_WHEN_SMALL, type Step, typecheckSteps } from '../lib/parallel-steps.mjs'
@@ -51,7 +51,10 @@ async function reads(step: Step, { root, files }: Scope): Promise<boolean> {
   if (code !== 0) return true
   const real = realpathSync(root)
   const read = new Set(out.split(/\r?\n/).map((path) => relative(real, path).split(sep).join('/')))
-  return files.some((file) => read.has(file))
+  // Nennt sie keine Datei des Projekts, passen die Pfade nicht zusammen; daraus folgt nicht, dass sie nichts liest.
+  return (
+    ![...read].some((file) => /^(?:src|scripts|tests|packages)\//.test(file)) || files.some((file) => read.has(file))
+  )
 }
 
 async function typeSteps(scope: Scope): Promise<Planned[]> {
@@ -115,9 +118,7 @@ function directTests(files: readonly string[], sources: { path: string; text: st
  * Die Tests eines Entwurfs. Trifft die Änderung fast die ganze Suite (`draftTestParts`: `src/shared`, Abhängigkeiten, sehr
  * viele Dateien), laufen hier nur die direkt betroffenen: Mit einem Worker brauchte die Auswahl über eine Viertelstunde.
  */
-function testSteps({ root, git, base, files }: Scope): Planned[] {
-  const sources = testSources((args) => git.run(args), root)
-  if (!sources) throw new GitProblem('Die Testdateien ließen sich nicht auflisten.')
+function testSteps({ root, base, files }: Scope, sources: { path: string; text: string }[]): Planned[] {
   const steps = draftTestSteps(process.execPath, root, {
     files: [...files],
     sources,
@@ -138,11 +139,52 @@ function testSteps({ root, git, base, files }: Scope): Planned[] {
   return [{ ...affected, name: 'Übrige betroffene Unit-Tests', skip }, ...direct, rules]
 }
 
+const LINT_TEST = /^tests\/lint\/.+\.test\.ts$/
+/** Tests, die kein Schritt hier startet: im Browser, in Electron, am echten Terminal. */
+const ELSEWHERE = /^tests\/.+(?:\.(?:e2e|web)\.[cm]?js|\.pty\.test\.ts)$/
+
+/**
+ * Die geänderten Regeltests und jene, die eine geänderte Hilfe oder Liste neben sich importieren: Kein Projekt der betroffenen
+ * Tests enthält sie, ein roter bliebe sonst unbemerkt.
+ */
+function changedRuleTests({ root, files }: Scope, sources: { path: string; text: string }[]): Planned[] {
+  const helpers = files
+    .filter((file) => file.startsWith('tests/lint/'))
+    .map((file) => `'./${posix.basename(bare(file))}`)
+  const tests = sources
+    .filter(({ path }) => LINT_TEST.test(path) && !RULE_TESTS.includes(path))
+    .filter(
+      ({ path, text }) =>
+        files.includes(path) || helpers.some((name) => text.includes(`${name}'`) || text.includes(`${name}.ts'`))
+    )
+    .map(({ path }) => path)
+  if (!tests.length) return []
+  const args = [join(root, 'node_modules', 'vitest', 'vitest.mjs'), 'run', '--project', 'lint', ...tests]
+  return [{ name: 'Geänderte Regeltests', file: process.execPath, args }]
+}
+
+/** Was erst der bereite Pull Request ganz fährt, steht im Zettel, damit Grün nicht mehr sagt, als geprüft ist. */
+function leftToCi(files: readonly string[]): Planned {
+  const own = files.filter((file) => ELSEWHERE.test(file))
+  const why = `fährt die CI${own.length ? `, auch die hier geänderten: ${own.slice(0, MOST_NAMED).join(', ')}${own.length > MOST_NAMED ? ' …' : ''}` : ''}`
+  return {
+    name: 'übrige Regeltests, Browser, E2E',
+    file: process.execPath,
+    args: [],
+    skip: { state: 'ausgelassen', why }
+  }
+}
+const MOST_NAMED = 5
+
 /** Alle Prüfungen, die leichten zuerst. Ändert der Branch nur Text und Bilder, bleiben die Tests, die sie lesen. */
 export async function plan(scope: Scope): Promise<Planned[]> {
   const code = touchesCode([...scope.files])
+  const sources = testSources((args) => scope.git.run(args), scope.root)
+  if (!sources) throw new GitProblem('Die Testdateien ließen sich nicht auflisten.')
   return [
     ...(code ? [...lintSteps(scope), ...qualitySteps(scope), ...(await typeSteps(scope))] : []),
-    ...testSteps(scope)
+    ...testSteps(scope, sources),
+    ...changedRuleTests(scope, sources),
+    ...(code ? [leftToCi(scope.files)] : [])
   ]
 }

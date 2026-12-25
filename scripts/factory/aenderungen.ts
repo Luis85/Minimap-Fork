@@ -66,14 +66,21 @@ function hunksIn(diff: string): Hunk[] {
   return hunks
 }
 
+/** Dateien, die ein Lauf an ihrem Namen findet. */
+const RUNS = /\.(?:test|spec|e2e|web)\.[cm]?[jt]sx?$/
 const TEST = /^tests\/|\.(?:test|spec|e2e|web)\.[cm]?[jt]sx?$/
 /** `expect(…)`, `expect.soft(…)`, `expectTypeOf<…>`, auch eigene Helfer wie `expectClosed(…)`. */
 const EXPECT = /\bexpect\w*\s*(?:\.\s*\w+\s*)?[(<]/
+/** Die Tabelle von `it.each([…])`: Dort stehen die Fälle und oft auch das Erwartete. */
+const EACH = /\.\s*each\s*(?:<[^(]*>\s*)?\(/
 const MOST_LINES = 200
+
+const withoutTexts = (line: string): string =>
+  line.replaceAll(/'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|`(?:[^`\\]|\\.)*`/g, '')
 
 /** Wie viele Klammern die Zeile offen lässt, ohne die in einfachen Texten. */
 const openIn = (line: string): number => {
-  const bare = line.replaceAll(/'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|`(?:[^`\\]|\\.)*`/g, '')
+  const bare = withoutTexts(line)
   return (bare.match(/[([{]/g)?.length ?? 0) - (bare.match(/[)\]}]/g)?.length ?? 0)
 }
 
@@ -90,14 +97,31 @@ function endOf(lines: readonly string[], start: number): number {
   return last
 }
 
-/** Die Nummern aller Zeilen, die zu einer Zusicherung gehören, auch ihre erwarteten Werte in den Zeilen darunter. */
+/** Die Zeile (ab 0), in der sich die Klammer der Tabelle aus `start` schließt; der Test dahinter gehört nicht dazu. */
+function endOfTable(lines: readonly string[], start: number): number {
+  const last = Math.min(lines.length, start + MOST_LINES) - 1
+  let open = 0
+  for (let at = start; at < last; at += 1) {
+    const line = lines[at] ?? ''
+    const signs = withoutTexts(at === start ? line.slice(line.search(EACH)) : line).match(/[()[\]{}]/g) ?? []
+    for (const sign of signs) {
+      open += '([{'.includes(sign) ? 1 : -1
+      if (!open) return at
+    }
+  }
+  return last
+}
+
+/** Die Nummern aller Zeilen, die zu einer Zusicherung oder Tabelle gehören, auch die erwarteten Werte in den Zeilen darunter. */
 function expectLines(text: string): Set<number> {
   const lines = text.split('\n')
   const found = new Set<number>()
-  for (const [start, line] of lines.entries()) {
-    if (found.has(start + 1) || !EXPECT.test(line)) continue
-    const end = endOf(lines, start)
+  const add = (start: number, end: number): void => {
     for (let at = start; at <= end; at += 1) found.add(at + 1)
+  }
+  for (const [start, line] of lines.entries()) {
+    if (EACH.test(line)) add(start, endOfTable(lines, start))
+    if (!found.has(start + 1) && EXPECT.test(line)) add(start, endOf(lines, start))
   }
   return found
 }
@@ -112,9 +136,9 @@ const DISABLE =
   /\b(?:eslint|oxlint)-disable|@ts-(?:ignore|expect-error|nocheck)|\bfallow-ignore|\b(?:v8|c8|istanbul) ignore|\bStryker disable/
 /** Dateien, die Regeln, Schwellen oder Ausnahmen führen: Jede neue Zeile darin zählt. */
 const RULE_FILES =
-  /^(?:eslint-suppressions\.json|eslint\.config\.js|\.oxlintrc\.json|\.fallowrc(?:\.\w+)?\.jsonc|stryker\.config\.mjs|vitest\.config\.ts|scripts\/quality\/[^/]+\.json)$/
+  /^(?:eslint-suppressions\.json|eslint\.config\.js|\.ox(?:lint|fmt)rc\.json|\.fallowrc(?:\.\w+)?\.jsonc|stryker\.config\.mjs|vitest(?:\.\w+)?\.config\.ts|(?:.*\/)?tsconfig[^/]*\.json|scripts\/quality\/(?:[^/]+\.json|quality\.mjs))$/
 /** In den Regeltests stehen Listen des Erlaubten: ein neuer Eintrag ist eine Zeile, die mit einem Text beginnt. */
-const LISTED = /^\s*\[?\s*['"`]/
+const LISTED = /^\s*(?:[[{(]\s*)*(?:\w+:\s*)?(?:[[{(]\s*)*(?:['"`]|\/\^)/
 
 function isException({ file, text }: Place): boolean {
   if (!text.trim()) return false
@@ -146,6 +170,20 @@ function lostExpectations(hunks: readonly Hunk[], read: (file: string) => string
   })
 }
 
+/** Was in einer Regeldatei fehlt, war vielleicht die Regel selbst; aus der Liste der Unterdrückungen zu fallen ist ein Gewinn. */
+const isLostRule = ({ file, text }: Place): boolean =>
+  RULE_FILES.test(file) && file !== 'eslint-suppressions.json' && /\w/.test(text) && !/^\s*(?:\/\/|\*|\/\*)/.test(text)
+
+/** Tests, die nur ihren Namen verloren: Der Diff hat dafür keine Zeile, und kein Lauf findet sie mehr. */
+function renamedAway(git: Git, base: string, commit: string): Place[] {
+  const parts = git.text('diff', '--name-status', '-z', '-M', '--diff-filter=R', base, commit, '--').split('\0')
+  return parts.flatMap((_, at) => {
+    const [status, from = '', to = ''] = at % 3 ? [] : parts.slice(at, at + 3)
+    if (!status || !RUNS.test(from) || RUNS.test(to)) return []
+    return [{ file: to, line: 1, text: `läuft nicht mehr als Test, hieß ${from}` }]
+  })
+}
+
 export function weakenings(git: Git, base: string, commit: string): Weakenings {
   const hunks = hunksIn(
     git.text(
@@ -162,12 +200,19 @@ export function weakenings(git: Git, base: string, commit: string): Weakenings {
     )
   )
   const added = hunks.flatMap((hunk) => hunk.added)
+  const lost = hunks.flatMap((hunk) => hunk.removed).filter(isLostRule)
   const clean = (place: Place): Place => ({ ...place, text: trimmed(place) })
   return {
     expects: lostExpectations(hunks, (file) => git.run(['cat-file', 'blob', `${base}:${file}`]).stdout),
-    skips: added
-      .filter((place) => TEST.test(place.file) && isCode(place) && SKIP.some((one) => one.test(place.text)))
-      .map(clean),
-    exceptions: added.filter(isException).map(clean)
+    skips: [
+      ...renamedAway(git, base, commit),
+      ...added
+        .filter((place) => TEST.test(place.file) && isCode(place) && SKIP.some((one) => one.test(place.text)))
+        .map(clean)
+    ],
+    exceptions: [
+      ...added.filter(isException).map(clean),
+      ...lost.map((place) => ({ ...place, text: `entfernt: ${trimmed(place)}` }))
+    ]
   }
 }

@@ -132,7 +132,9 @@ function resultOf(problems: readonly string[], checks: readonly Check[]): Delive
 
 /** Commit und Basis des Auftrags; eine Angabe, die Git nicht kennt, ist eine `Refusal`. */
 function commitsOf({ git, branch, basis }: DeliveryRequest): { commit: string; base: string } {
-  const commit = git.commit(`refs/heads/${branch}`)
+  // `rev-parse` nähme auch `<branch>~1`; hier zählt nur der Name selbst.
+  const isBranch = git.run(['show-ref', '--verify', '--quiet', `refs/heads/${branch}`]).status === 0
+  const commit = isBranch ? git.commit(`refs/heads/${branch}`) : undefined
   if (!commit) throw new Refusal(`Den Branch „${branch}“ gibt es hier nicht.`)
   const base = git.commit(basis)
   if (!base) throw new Refusal(`Die Basis „${basis}“ kennt Git hier nicht. Erst git fetch, dann noch einmal.`)

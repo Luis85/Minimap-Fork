@@ -19,6 +19,8 @@ export const meta = {
 //                Der Branch heißt pr-<pr>/<bereich>-<NN>, wenn branch fehlt; auch '<bereich>-<NN>' gilt als id.
 //                resume: Der Branch hat einen Zwischenstand und ist in keinem Worktree mehr ausgecheckt. Nach einem Abbruch erst
 //                denselben Lauf fortsetzen (resumeFromRunId); resume ist für den Fall, dass es nichts fortzusetzen gibt.
+// Rückgabe je Ticket: der Bericht und checked, gelesen aus delivery: grün, rot, abgebrochen, anderer Commit oder nicht geprüft.
+//   built heißt nur, dass committet ist. Übergeben wird allein, was checked: 'grün' hat.
 const REPORT = { type: 'object', required: ['branch', 'commit', 'built', 'report', 'questions', 'surprises'], properties: {
   branch: { type: 'string' }, commit: { type: 'string', description: 'voller SHA des letzten Commits, leer ohne Commit' },
   built: { type: 'boolean', description: 'true, wenn der Auftrag committet ist' },
@@ -28,13 +30,16 @@ const REPORT = { type: 'object', required: ['branch', 'commit', 'built', 'report
   surprises: { type: 'array', maxItems: 3, items: { type: 'string' }, description: 'was anders war als im Auftrag und der nächste Schreiber wissen muss, sonst leer' } } }
 const given = args && typeof args === 'object' ? args : {}
 const isText = v => typeof v === 'string' && v.trim() !== ''
+/** Namen landen in Git-Befehlen des Auftrags: nichts, was eine Shell deutet oder Git für eine Option hält. */
+const isRef = v => isText(v) && /^[\p{L}\p{N}_][\p{L}\p{N}_./+#@-]*$/u.test(v) && !v.includes('..')
 /** Alles auf einmal, was am Aufruf fehlt: Ohne slots etwa startete kein Schreiber, und der Lauf endete nie. */
 function problemsOf({ name, slots, rules, main, base, pr, attribution, tickets }) {
   const texts = Object.entries({ name, rules, main, base, attribution }).filter(([, v]) => !isText(v)).map(([k]) => `${k} fehlt`)
   const count = Number.isInteger(Number(slots)) && Number(slots) >= 1 ? [] : ['slots muss eine ganze Zahl ab 1 sein']
   if (!Array.isArray(tickets) || !tickets.length) return [...texts, ...count, 'tickets fehlt oder ist leer']
   const number = /^\d+$/.test(String(pr)) || tickets.every(t => isText(t?.branch)) ? [] : ['pr muss die Nummer des Pull Requests sein']
-  return [...texts, ...count, ...number, ...tickets.flatMap(ticketProblems)]
+  const names = [...(isText(base) && !isRef(base) ? ['base'] : []), ...tickets.flatMap((t, at) => [isText(t?.branch) ? 'branch' : 'id'].filter(k => isText(t?.[k]) && !isRef(t[k])).map(k => `tickets[${at}].${k}`))]
+  return [...texts, ...count, ...number, ...names.map(one => `${one} ist kein Name für einen Branch`), ...tickets.flatMap(ticketProblems)]
 }
 /** `kasse/04` und `kasse-04` ergeben denselben Branch, sind also dasselbe Ticket. */
 const keyOf = id => id.replace('/', '-')
@@ -47,7 +52,7 @@ function ticketProblems(t, at, all) {
     ...(t.deps || []).filter(d => !before.includes(d)).map(d => `${t.id}: Vorgänger ${d} steht nicht davor in tickets`)
   ]
 }
-const problems = problemsOf(given)
+const problems = typeof args === 'string' ? ['args ist ein Text, erwartet wird das Objekt selbst'] : problemsOf(given)
 if (problems.length) throw new Error(`factory-build, args stimmen nicht: ${problems.join('; ')}`)
 const { name, slots, rules, main, base, pr, attribution, tickets, repo = 'Minimap' } = given
 /** Wie viele Ketten nichts miteinander zu tun haben. */
@@ -66,6 +71,13 @@ const queue = []
 const acquire = () => free > 0 ? (free--, Promise.resolve()) : new Promise(r => queue.push(r))
 const release = () => { const n = queue.shift(); if (n) n(); else free++ }
 const done = {}
+/** Was der Lieferzettel sagt; ein Zettel zu einem anderen Commit als dem gemeldeten sagt nichts über ihn. */
+function checkedOf({ commit, delivery }) {
+  const word = /^(GRÜN|ROT|ABGEBROCHEN)(?=,|\s|$)/m.exec(delivery || '')?.[1]
+  const about = /, Commit ([0-9a-f]{40,64}),/.exec(delivery || '')?.[1]
+  if (!word || !about) return 'nicht geprüft'
+  return about === commit ? word.toLowerCase() : 'anderer Commit'
+}
 async function build(t) {
   const deps = (await Promise.all((t.deps || []).map(d => done[d]))).filter(d => d && d.built).map(d => d.branch)
   const missing = (t.deps || []).length - deps.length
@@ -76,20 +88,21 @@ async function build(t) {
       ? `Dein Branch ${branch} gibt es schon mit einem ungeprüften Zwischenstand deines Vorgängers: \`git switch ${branch}\` statt \`switch -c\`, dann \`git merge --no-edit ${base}\`. Lies seinen Diff gegen ${base}, übernimm, was stimmt, und bring das Ticket zu Ende.`
       : `Branch: ${branch}
 Basis: ${base}
-Gibt es ${branch} schon, bist du der Neustart eines Schreibers, der hängen blieb: Statt \`git switch -c\` wechselst du darauf, liest seinen Diff gegen die Basis und machst dort weiter. Ist er in einem anderen Arbeitsbaum ausgecheckt, zweigst du ${branch}-2 davon ab (\`git switch -c ${branch}-2 ${branch}\`) und nennst diesen Namen als branch im Bericht. In fremde Arbeitsbäume greifst du nicht ein.`
+Gibt es ${branch} schon, bist du der Neustart eines Schreibers, der hängen blieb: Statt \`git switch -c\` wechselst du darauf, liest seinen Diff gegen die Basis und machst dort weiter. Ist er in einem anderen Arbeitsbaum ausgecheckt, zweigst du ${branch}-2 davon ab (\`git switch -c ${branch}-2 ${branch}\`, bei vergebenem Namen die nächste Zahl) und nennst diesen Namen als branch im Bericht. In fremde Arbeitsbäume greifst du nicht ein.`
     const r = await agent(`Du bist Schreiber für genau einen Auftrag im Repository ${repo} (Paket „${name}“). Lies zuerst ${rules} und halte dich daran.
 ${start}
 ${deps.length ? `Danach holst du die Vorgänger in deinen Branch (hier ist Merge erlaubt), einen nach dem anderen: ${deps.map(d => `git merge --no-edit ${d}`).join('; ')}` : ''}${missing ? `\nAchtung: ${missing} Vorgänger wurde nicht gebaut; baue nur, was ohne ihn geht, und sag es.` : ''}
-Vor \`npm run factory -- liefern\` holst du die Basis noch einmal, falls sie weiterlief: \`git merge --no-edit ${base}\` (hier ist Merge erlaubt).
+Vor \`npm run factory -- liefern\` holst du die Basis noch einmal, falls sie weiterlief: \`git merge --no-edit ${base}\` (hier ist Merge erlaubt). Kennt dein Branch den Befehl danach nicht („Missing script“), fährst du stattdessen \`npm run check:push -- --voll\` und deine Tests und sagst es im Bericht; delivery bleibt dann leer.
 Hauptklon: ${main}
 Zeilen am Ende jeder Commit-Nachricht:
 ${attribution}
 Ticket: ${t.file}
 ${t.extra || ''}
 Deine Rückgabe ersetzt den Bericht aus Regel 10; die Ausgabe von liefern kommt unverändert in delivery.`, { label: t.id, phase: 'Bauen', schema: REPORT, isolation: 'worktree' })
-    log(`${t.id}: ${r && r.built ? 'gebaut' : 'NICHT gebaut'}`)
-    return r ? { id: t.id, ...r } : { id: t.id, built: false }
-  } catch (e) { return { id: t.id, built: false, error: e.message } } finally { release() }
+    const checked = r ? checkedOf(r) : 'nicht geprüft'
+    log(`${t.id}: ${r && r.built ? 'gebaut' : 'NICHT gebaut'}, liefern: ${checked}`)
+    return r ? { id: t.id, ...r, checked } : { id: t.id, built: false, checked }
+  } catch (e) { return { id: t.id, built: false, checked: 'nicht geprüft', error: e.message } } finally { release() }
 }
 for (const t of tickets) done[t.id] = build(t)
 return await Promise.all(tickets.map(t => done[t.id]))

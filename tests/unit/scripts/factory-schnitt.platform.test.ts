@@ -77,6 +77,9 @@ describe.skipIf(process.platform === 'win32')('npm run factory -- schnitt', { ti
     expect(of('CI-Lauf')).toEqual([{ name: 'CI-Lauf', state: 'bestanden', text: 'Lauf 7 in acme/kasse: „CI grün“' }])
     expect(of('Paket offline')[0]?.state).toBe('bestanden')
     expect(of('Paket spaeter')).toEqual([])
+    expect(of('Nicht in diesem Commit')).toEqual([
+      { name: 'Nicht in diesem Commit', state: 'Hinweis', text: 'spaeter (1 P0 oder P1 offen)' }
+    ])
   })
 
   it('ist ohne --laufdateien nie bestanden, sondern unvollständig', () => {
@@ -131,6 +134,54 @@ describe.skipIf(process.platform === 'win32')('npm run factory -- schnitt', { ti
     const { at, commit } = cutWith(ci)
     const { exit, of } = look(at, commit)
     expect(of('CI-Lauf')).toEqual([{ name: 'CI-Lauf', state, text: expect.stringMatching(text) }])
+    expect(exit).toBe(1)
+  })
+
+  it('lässt einen grünen Entwurf nicht das Rot des vollen Laufs auf demselben Commit verdecken', () => {
+    const { at, commit } = cutWith({
+      runs: (c) => [run(c), run(c, { id: 8, created_at: NEW_RUN })]
+    })
+    const answer = (gate: string, conclusion: string) => {
+      at.gh({
+        [`${REPOSITORY}/actions/runs?head_sha=${commit}`]: {
+          workflow_runs: [run(commit), run(commit, { id: 8, created_at: NEW_RUN })]
+        },
+        [`${REPOSITORY}/actions/runs/8/jobs`]: { jobs: [job('Entwurf grün')] },
+        [`${REPOSITORY}/actions/runs/7/jobs`]: { jobs: [job(gate, conclusion)] }
+      })
+      return look(at, commit).of('CI-Lauf')[0]
+    }
+    expect(answer('CI grün', 'failure')).toMatchObject({
+      state: 'nicht bestanden',
+      text: 'Lauf 7 in acme/kasse: „CI grün“ endete mit failure'
+    })
+    expect(answer('CI grün', 'cancelled')?.text).toContain('Lauf 8')
+    expect(answer('Entwurf grün', 'failure')).toMatchObject({ state: 'bestanden' })
+  })
+
+  it('nennt rote und laufende Jobs, die das Tor nicht zählt', () => {
+    const jobs = [job('CI grün'), job('Plattform (macos)', 'failure'), job('Plattform (windows)', null)]
+    const { at, commit } = cutWith({ runs: (c) => [run(c)], jobs })
+    expect(look(at, commit).of('CI-Lauf')[0]?.text).toMatch(
+      /rot, ohne das Tor aufzuhalten: Plattform \(macos\); läuft noch: Plattform \(windows\)$/
+    )
+  })
+
+  it('hält einen Lauf, der nur Dokumente prüfte, bei Code für keinen Beleg', () => {
+    const ci: Ci = { runs: (c) => [run(c)], jobs: [job('CI grün'), job('Schnellprüfung', 'skipped')] }
+    const code = cutWith(ci)
+    expect(look(code.at, code.commit).of('CI-Lauf')[0]).toMatchObject({
+      state: 'nicht geprüft',
+      text: expect.stringContaining('prüfte nur Dokumente')
+    })
+    const text = cutWith(ci, { 'docs/kasse.md': '# Kasse\n' })
+    expect(look(text.at, text.commit).of('CI-Lauf')[0]?.state).toBe('bestanden')
+  })
+
+  it('nimmt als Basis nur einen Stand von main', () => {
+    const { at, commit } = cutWith(GREEN)
+    const { exit, json } = at.factory(['schnitt', commit, '--basis', 'pr-12/stand', '--json'])
+    expect(json().checks[0]).toMatchObject({ name: 'main enthalten', state: 'nicht geprüft' })
     expect(exit).toBe(1)
   })
 
@@ -224,6 +275,22 @@ describe.skipIf(process.platform === 'win32')('npm run factory -- schnitt', { ti
     const { of } = look(at, commit, ['--laufdateien'])
     expect(of('Paket offline')[0]).toMatchObject({ state: 'nicht bestanden', text: 'steckt nur zum Teil im Schnitt' })
     expect(of('Paket fremd')[0]?.state).toBe('nicht geprüft')
+  })
+
+  it('erkennt ein Paket in altem Stand am Commit seines Urteils und nennt seine offenen Befunde', () => {
+    const { at, commit } = cutWith(GREEN)
+    const later = at.commit({ 'src/spaeter.ts': 'export {}\n' })
+    const finding = { id: 'K1', package: 'offline', severity: 'P1', title: 'Drucker', state: 'offen' }
+    lead(at, { packages: [{ id: 'offline', commit: later, review: { verdict: 'frei', commit } }], findings: [finding] })
+    const { of } = look(at, commit, ['--laufdateien'])
+    expect(of('Paket offline')[0]).toMatchObject({ state: 'nicht bestanden', text: 'steckt nur zum Teil im Schnitt' })
+    expect(of('Offene P0 und P1')[0]).toMatchObject({ state: 'nicht bestanden', text: 'P1 K1 Drucker' })
+  })
+
+  it('sagt ohne ein Paket im Schnitt nicht, es gebe keinen offenen P0 oder P1', () => {
+    const { at, commit } = cutWith(GREEN)
+    lead(at, { packages: [{ id: 'offline', started: true }] })
+    expect(look(at, commit, ['--laufdateien']).of('Offene P0 und P1')[0]?.state).toBe('nicht geprüft')
   })
 
   it('hält bei offenem P0 oder P1 im Schnitt auf und sagt es, wenn eine Laufdatei nicht zu lesen ist', () => {
