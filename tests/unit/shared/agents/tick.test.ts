@@ -134,7 +134,7 @@ describe('Takt des mitgelieferten Agenten', () => {
       const settled = Array.from({ length: 50_000 }, (_, index) => `00000000-0000-4000-8000-${index}`)
       const short = pruned({
         ...emptyWorld(),
-        chats: { c1: { messages: [], thoughts: [], receipts: {}, settled, undelivered: [], session } }
+        chats: { c1: { messages: [], thoughts: [], receipts: {}, settled, undelivered: [], faults: [], session } }
       })
       expect(bytes(short)).toBeLessThan(LIMIT)
       expect(short.chats['c1']!.session).toEqual(session)

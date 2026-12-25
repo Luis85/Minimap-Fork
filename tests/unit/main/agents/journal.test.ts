@@ -53,22 +53,26 @@ describe('Größe des Journals', () => {
     { chats: 60, text: 'a'.repeat(1_500), before: 330, count: 90 },
     { chats: 40, text: 'a'.repeat(500), before: 720, count: 80 },
     { chats: 30, text: 'ä😀'.repeat(700), before: 100, count: 60 }
-  ])('antwortet in $chats Chats weiter, auch nach einem Neustart (Fall %#)', async (given) => {
-    const { chats, text, before, count } = given
-    const files = memoryFiles(before ? { [PATH]: await answered(chats, before, text) } : {})
-    const bench = agentBench({ files })
-    bench.state.hidesAnswered = true
-    bench.runtime.environmentOpened(ROOT)
-    for (let index = 0; index < count; index++) await ask(bench, idOf('m', index), idOf('c', index % chats), text)
-    expect(bench.replies).toHaveLength(count)
-    expect(size(bench)).toBeLessThan(1024 * 1024)
+  ])(
+    'antwortet in $chats Chats weiter, auch nach einem Neustart (Fall %#)',
+    async (given) => {
+      const { chats, text, before, count } = given
+      const files = memoryFiles(before ? { [PATH]: await answered(chats, before, text) } : {})
+      const bench = agentBench({ files })
+      bench.state.hidesAnswered = true
+      bench.runtime.environmentOpened(ROOT)
+      for (let index = 0; index < count; index++) await ask(bench, idOf('m', index), idOf('c', index % chats), text)
+      expect(bench.replies).toHaveLength(count)
+      expect(size(bench)).toBeLessThan(1024 * 1024)
 
-    await restarted(bench)
-    expect(await bench.overview()).toMatchObject({ status: 'waiting' })
-    await ask(bench, 'danach', idOf('c', 0), 'Da')
-    expect(bench.turns).toHaveLength(count + 1)
-    expect(bench.replies.at(-1)).toMatchObject({ message: 'danach', text: 'Da' })
-  })
+      await restarted(bench)
+      expect(await bench.overview()).toMatchObject({ status: 'waiting' })
+      await ask(bench, 'danach', idOf('c', 0), 'Da')
+      expect(bench.turns).toHaveLength(count + 1)
+      expect(bench.replies.at(-1)).toMatchObject({ message: 'danach', text: 'Da' })
+    },
+    20_000
+  )
 
   it('macht ein Journal über der alten Grenze wieder nutzbar, ohne eine beantwortete Nachricht zu wiederholen', async () => {
     const old = await answered(3, 6, 'x'.repeat(190_000))

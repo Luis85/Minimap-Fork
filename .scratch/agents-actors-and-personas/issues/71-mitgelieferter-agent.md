@@ -47,3 +47,12 @@
 - Unter der eigenen Nachricht steht der Stand des mitgelieferten Agenten mit den Wörtern der Zustellung („in Arbeit“ mit „Stoppen“, „wartet“, „gescheitert“ mit Grund, „abgebrochen“); ruht der Agent, „angehalten“ mit Grund. Quelle ist `AgentOverview.work`, aus ihr zählt auch „Offene Aufträge“ im Profil.
 - „Stoppen“ (`minimap-agents.stop`) bricht nur den Gedanken zu dieser Nachricht ab. Der Agent antwortet dann „Kein Ergebnis: Abgebrochen.“, die nächste wartende Nachricht kommt an die Reihe, und sein Status nennt keinen Ausfall.
 - Offen: Live-Prüfung in der App.
+
+**2026-12-25, Nachtrag zum Stand (REL-2):** Er ersetzt die Punkte oben, die inzwischen überholt sind.
+
+- agenten-zugriff/22 ist gemergt: Das Mini-Brain liest `view.show` über das Tor (`operationsAt` in `src/main/app/minimap-agents-parts.ts`), und der Agent antwortet mit der Ansicht. Nach E248 gilt das auch, wenn `mcpServerMinimap` aus ist; „Seite mitsenden“ schaltet die Ansicht ab.
+- Die Frage zu „Big-Brain verbunden“ ist mit E247 entschieden, so wie gebaut: Claude ist im Standardkonto des Ordners angemeldet und in der Umgebung erlaubt. Eine Nachricht darf dann ohne weiteren Klick Kontingent verbrauchen.
+- Teilen sich Hauptordner und Worktree einen Chat, handelt der Agent nach E250 in der Umgebung des Fensters, in dem der Mensch schreibt. Ist sie geschlossen, wartet die Nachricht.
+- Kriterium 2 ist hier nur zur Hälfte belegbar: Ein Agent aus Projektdateien bleibt untätig, weil es noch keine Aktivierung gibt (`activation` liefert im Zusammenbau immer nichts). Dass der Nutzer ihn aktiviert und ein geänderter Baum erneut fragt, kommt mit [77](77-aktivierung-eines-agenten-auf-diesem-rechner.md).
+- Bekannte Grenzen an diesem Stand: Gedanken sind nur je Chat begrenzt, nicht insgesamt (AGENT-13); ob eine Grenze je Agent gilt und welche, ist offen. Ein erreichtes Limit des Kontos fragt er nicht vorher ab, der Gedanke scheitert dann daran (AGENT-14). Ein vorgemerkter Gedanke aus einem geschlossenen Worktree-Fenster wartet, bis es wieder offen ist, und hält so lange auch die nächsten Nachrichten in seinem Chat auf (AGENT-N5). Behoben sind AGENT-7 (nach dem Schließen der Umgebung beginnt kein neuer Gedanke), AGENT-8 (die Liste der Sessions zeigt die des Agenten auch nach einem Neustart nicht) und AGENT-11 (ein Schreibfehler am Journal legt ihn nicht mehr still).
+- Offen: Live-Prüfung in der App.

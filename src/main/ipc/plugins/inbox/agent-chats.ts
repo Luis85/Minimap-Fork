@@ -9,29 +9,45 @@
  *   steht unverändert in ihr und entscheidet nur, ob Profile des Projekts starten.
  * - **Einmal:** Eine Nachricht, auf die der Agent im Chat schon geantwortet hat, ist nicht mehr offen, auch wenn sein
  *   Journal fehlt. Die Antwort trägt einen festen Schlüssel; der Schreiber der Inbox legt sie kein zweites Mal an.
+ *   Antwortete inzwischen ein Profil des Projekts unter seiner Adresse, bleibt es bei dessen Antwort. Wessen eine ist,
+ *   sagt das Journal der Veröffentlichungen, nicht der Agent.
+ * - **Pause:** Pausen und Notstopp kommen aus der Zustellung der Inbox (`read`, `observe`); der Agent hält sich daran,
+ *   auch an eine Pause unter seiner Kennung, obwohl ihm die Oberfläche keine anbietet. Ein Notstopp gilt sofort; bis
+ *   seine Pause gespeichert ist, hält die Sperre im Speicher (`stopping`).
+ * - **Gerade nicht (AGENT-31):** Ein Commit während des Schreibens (`.git/index.lock`, ein neuer HEAD), ein anderer
+ *   Schreiber oder eine gesperrte Datei ist kein Ende: `unavailable` heißt, dieselbe Antwort noch einmal zu schicken.
  * - **Ganz:** Was nicht in eine Datei der Inbox passt, geht in mehreren Nachrichten in den Chat (`partsOf`).
  */
 import type { InboxMessage } from '../../../../shared/agent-inbox/model'
 import { INBOX_OWNER } from '../../../../shared/agent-inbox/questions'
 import type { AbsolutePath } from '../../../../shared/brands'
 import { measure } from '../../../../shared/prompts/clip'
-import type { InboxCoordinator } from '../../../agent-inbox'
+import type { InboxCoordinator, InboxDelivery } from '../../../agent-inbox'
 import { readAgentProfile } from '../../../agent-profiles'
-import type { AgentChatMessage, AgentChats } from '../../../ports/agent-chats'
+import type { AgentChatMessage, AgentChatReply, AgentChats } from '../../../ports/agent-chats'
 import type { EnvironmentFiles } from '../../../ports/environment-files'
 
 interface ChatSources {
   coordinator: Pick<
     InboxCoordinator,
-    'writable' | 'resolve' | 'inspectCurrent' | 'publish' | 'acknowledge' | 'environmentsOf'
+    'owned' | 'resolve' | 'inspectCurrent' | 'publish' | 'published' | 'acknowledge' | 'environmentsOf'
   >
   files: Pick<EnvironmentFiles, 'kind' | 'makeFolder' | 'readText'>
+  delivery: Pick<InboxDelivery, 'read' | 'observe' | 'stopping' | 'journalFailed'>
 }
 
 type Message = Pick<InboxMessage, 'id' | 'from' | 'to' | 'replyTo' | 'correlationId' | 'body'>
 
 const address = (agentId: string) => `agent:${agentId}`
 const always = async () => true
+/** Unter welchem Schlüssel Teil `index` einer Antwort steht; der erste unter dem der Antwort. */
+const partKey = (key: string, index: number) => (index ? `${key}/${index + 1}` : key)
+const unavailable = { reason: 'unavailable' } as const
+const unconfirmed = { reason: 'answer-unconfirmed' } as const
+
+/** Gründe, die von selbst vergehen; `unauthorized` und `changed`: Der Stand von Git wechselte mitten im Schreiben. */
+const PASSING: readonly string[] = ['unavailable', 'busy', 'unauthorized', 'changed', 'locked']
+const refusalOf = (reason: string) => (PASSING.includes(reason) ? unavailable : unconfirmed)
 
 /** So viele Bytes trägt eine Nachricht höchstens; der Rest der 64 KiB einer Datei der Inbox ist für ihren Kopf. */
 const PART_BYTES = 60_000
@@ -57,25 +73,97 @@ function partsOf(text: string): string[] {
   return parts.filter((part) => part.trim())
 }
 
-export function inboxAgentChats({ coordinator, files }: ChatSources): AgentChats {
+export function inboxAgentChats({ coordinator, files, delivery }: ChatSources): AgentChats {
   async function threadsOf(root: AbsolutePath) {
     const resolved = await coordinator.resolve(root)
-    if ('reason' in resolved) return undefined
+    if ('reason' in resolved) return refusalOf(resolved.reason)
     const current = await coordinator.inspectCurrent(resolved.value)
-    return 'reason' in current ? undefined : { inbox: resolved.value, id: resolved.value.id, ...current.value }
+    // `conflict`: Der Commit endete zwischen den beiden Fragen.
+    if ('reason' in current) return current.reason === 'conflict' ? unavailable : refusalOf(current.reason)
+    return { inbox: resolved.value, id: resolved.value.id, ...current.value }
+  }
+
+  /**
+   * Steht unter der Adresse schon eine Antwort, die nicht vom Agenten ist? Hat er mit dieser Antwort im Chat selbst
+   * schon begonnen, schreibt er sie zu Ende.
+   */
+  async function answeredByOther(
+    inbox: Parameters<typeof coordinator.published>[0],
+    agentId: string,
+    { key, earlier = [] }: { key: string; earlier: readonly string[] | undefined },
+    answers: readonly string[]
+  ): Promise<boolean | ReturnType<typeof refusalOf>> {
+    if (!answers.length) return false
+    const own = async (keys: readonly string[]) => {
+      const all = keys.flatMap((one) => answers.map((_, index) => partKey(one, index)))
+      return coordinator.published(inbox, address(agentId), all)
+    }
+    const [current, before] = [await own([key]), await own(earlier)]
+    if ('reason' in current) return refusalOf(current.reason)
+    if ('reason' in before) return refusalOf(before.reason)
+    return !answers.some((id) => current.value.has(id)) && !answers.every((id) => before.value.has(id))
+  }
+
+  /** Steht eine der Nachrichten `ids` im Chat unter genau diesem Schlüssel des Agenten? Ein Grund heißt nein. */
+  async function isThere(
+    inbox: Parameters<typeof coordinator.published>[0],
+    agentId: string,
+    key: string,
+    ids: readonly string[]
+  ): Promise<{ reason?: string }> {
+    const own = await coordinator.published(inbox, address(agentId), [key])
+    if ('reason' in own) return own
+    return ids.some((id) => own.value.has(id)) ? {} : { reason: 'conflict' }
+  }
+
+  /** Schreibt die Antwort in Teilen in den Chat, in dem `answers` schon stehen; das Ergebnis sagt, warum es nicht ging. */
+  async function send(
+    root: AbsolutePath,
+    agentId: string,
+    inbox: Parameters<typeof coordinator.published>[0],
+    { chat, message, key, text, correlationId }: AgentChatReply & Pick<Message, 'correlationId'>,
+    answers: readonly string[]
+  ): Promise<{ reason: 'chat-archived' } | ReturnType<typeof refusalOf> | undefined> {
+    for (const [index, body] of partsOf(text).entries()) {
+      const receipt = await coordinator.publish(
+        root,
+        {
+          inboxId: inbox.id,
+          actor: address(agentId),
+          idempotencyKey: partKey(key, index),
+          threadId: chat,
+          to: [INBOX_OWNER],
+          kind: 'response',
+          body,
+          expectsResponse: false,
+          replyTo: message,
+          correlationId,
+          references: []
+        },
+        always
+      )
+      if (!('reason' in receipt)) continue
+      // Nach einem Absturz kennt der Agent eine sehr lange Antwort nur gekürzt: Ein Teil, der schon im Chat steht,
+      // bleibt, wie er ist. Der erste sagt, ob sie überhaupt hinausging; ihn belegt nur der Chat.
+      const { reason } =
+        receipt.reason === 'conflict' ? (index ? {} : await isThere(inbox, agentId, key, answers)) : receipt
+      if (reason) return reason === 'archived' ? { reason: 'chat-archived' } : refusalOf(reason)
+    }
+    return undefined
   }
 
   return {
     async rootOf(environment, agentId) {
-      const root = await coordinator.writable(environment)
-      if (!root) return undefined
+      const found = await coordinator.owned(environment)
+      if ('reason' in found) return found.reason === 'unavailable' ? unavailable : undefined
+      const root = found.value
       // Ein Profil mit dieser Kennung, auch ein unlesbares, gehört dem Projekt: Dann ruht der mitgelieferte Agent.
       const own = await readAgentProfile(files, root, agentId)
       return 'reason' in own && own.reason === 'missing' ? root : undefined
     },
     async open(root, agentId) {
       const state = await threadsOf(root)
-      if (!state) return []
+      if ('reason' in state) return unavailable
       const verified = new Set(state.pending.flatMap(({ id, origin }) => (origin === 'verified' ? [id] : [])))
       const actor = address(agentId)
       const open: AgentChatMessage[] = state.inventory.threads.flatMap(({ id: chat, messages }) => {
@@ -87,48 +175,53 @@ export function inboxAgentChats({ coordinator, files }: ChatSources): AgentChats
       if (!open.length) return open
       const known = await coordinator.environmentsOf(state.inbox)
       // Ohne diese Angaben sähe eine Nachricht aus einem Worktree aus wie eine ohne: lieber beim nächsten Mal lesen.
-      if ('reason' in known) return []
+      if ('reason' in known) return unavailable
       return open.map((message) => {
         const environment = known.value.get(message.id)
         return environment ? { ...message, environment } : message
       })
     },
-    async reply(root, agentId, { chat, message, key, text, first }) {
+    async reply(root, agentId, reply) {
+      const { chat, message, key, earlier } = reply
       const state = await threadsOf(root)
-      const thread = state?.inventory.threads.find(({ id }) => id === chat)
+      if ('reason' in state) return state
+      const thread = state.inventory.threads.find(({ id }) => id === chat)
       const source = thread?.messages.find(({ id }: Message) => id === message)
-      if (!state) return { reason: 'answer-unconfirmed' }
       if (!source) return { reason: 'chat-missing' }
-      const answers = ({ from, replyTo }: Message) => from === address(agentId) && replyTo === message
-      if (first && thread?.messages.some(answers)) return { ok: true }
-      for (const [index, body] of partsOf(text).entries()) {
-        const receipt = await coordinator.publish(
-          root,
-          {
-            inboxId: state.id,
-            actor: address(agentId),
-            idempotencyKey: index ? `${key}/${index + 1}` : key,
-            threadId: chat,
-            to: [INBOX_OWNER],
-            kind: 'response',
-            body,
-            expectsResponse: false,
-            replyTo: message,
-            correlationId: source.correlationId,
-            references: []
-          },
-          always
-        )
-        // Nach einem Absturz kennt der Agent eine sehr lange Antwort nur gekürzt: Ein späterer Teil, der schon im Chat
-        // steht, bleibt, wie er ist.
-        if (!('reason' in receipt) || (index && receipt.reason === 'conflict')) continue
-        return { reason: receipt.reason === 'archived' ? 'chat-archived' : 'answer-unconfirmed' }
-      }
+      const answers = thread?.messages.filter(({ from, replyTo }) => from === address(agentId) && replyTo === message)
+      const ids = (answers ?? []).map(({ id }) => id)
+      const other = await answeredByOther(state.inbox, agentId, { key, earlier }, ids)
+      if (typeof other === 'object') return other
+      if (other) return { ok: true }
+      const refused = await send(root, agentId, state.inbox, { ...reply, correlationId: source.correlationId }, ids)
+      if (refused) return refused
       // Beantwortet: Ein Profil mit seiner Kennung, das später entsteht, startet auf diese Nachricht nicht mehr. Ging
       // sie auch an andere, bleibt sie für deren Zustellung vorgemerkt.
       const pending = source.to.length === 1 ? state.pending.find(({ id }) => id === message) : undefined
       if (pending) await coordinator.acknowledge(root, pending)
       return { ok: true }
+    },
+    async paused(root, agentId) {
+      const { journalAvailable, settings, pausedThreads, pausedAgents } = await delivery.read(root)
+      const all = delivery.stopping(root) || !journalAvailable || settings.paused || !!pausedAgents?.includes(agentId)
+      return (chat) => all || pausedThreads.includes(chat)
+    },
+    async halt(root) {
+      return (await delivery.journalFailed(root)) ? 'delivery-journal-unavailable' : undefined
+    },
+    follow(listener) {
+      const known = new Map<AbsolutePath, string>()
+      return delivery.observe({
+        // Die Zustellung meldet auch jeden Fortschritt ihrer Turns; hier zählt nur, was `paused` liest.
+        changed(root, { journalAvailable, settings, pausedThreads, pausedAgents }) {
+          const stopping = delivery.stopping(root)
+          const state = JSON.stringify([stopping, journalAvailable, settings.paused, pausedThreads, pausedAgents])
+          if (known.get(root) === state) return
+          known.set(root, state)
+          listener.changed(root)
+        },
+        emergency: (root) => listener.emergency(root)
+      })
     }
   }
 }

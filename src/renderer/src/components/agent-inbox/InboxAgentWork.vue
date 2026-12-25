@@ -6,7 +6,7 @@
  */
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import type { InboxMessage } from '../../../../shared/agent-inbox/model'
-import { agentWorkLines, type AgentWorkLine } from '../../agent-inbox/agent-work'
+import { messageWorkLines, type AgentWorkLine } from '../../agent-inbox/agent-work'
 import type { InboxThread } from '../../agent-inbox/threads'
 import { announce } from '../../composables/use-announcer'
 import { useInboxProfileMessages } from '../../composables/use-inbox-profile-messages'
@@ -20,14 +20,13 @@ const list = useTemplateRef('list')
 const stopping = ref(new Set<string>())
 const failed = ref<string>()
 
-function reasonOf({ fault, held }: AgentWorkLine): string | undefined {
+function reasonOf({ fault, held, halted }: AgentWorkLine): string | undefined {
   if (fault) return t.value.agentMessages.shipped.faults[fault]
+  if (halted) return t.value.inboxProfile.minimapAgent.halts[halted]
   return held && t.value.inboxProfile.minimapAgent.status[held]
 }
 const lines = computed(() =>
-  agentWorkLines(props.thread, agents.agents)
-    .filter(({ message }) => message === props.message.id)
-    .map((line) => ({ ...line, reason: reasonOf(line) }))
+  messageWorkLines(props.message, props.thread, agents.agents).map((line) => ({ ...line, reason: reasonOf(line) }))
 )
 const spoken = computed(() =>
   lines.value

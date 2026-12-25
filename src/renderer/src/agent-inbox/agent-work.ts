@@ -5,7 +5,13 @@
 import type { DeliveryStatus } from '../../../shared/agent-inbox/delivery'
 import type { InboxMessage } from '../../../shared/agent-inbox/model'
 import { INBOX_OWNER } from '../../../shared/agent-inbox/questions'
-import type { AgentFault, AgentOverview, AgentStatus, AgentWork } from '../../../shared/contract/minimap-agents'
+import type {
+  AgentFault,
+  AgentHalt,
+  AgentOverview,
+  AgentStatus,
+  AgentWork
+} from '../../../shared/contract/minimap-agents'
 
 /** Eine Zeile unter der Nachricht: welcher Agent, sein Stand und beim Fehlschlag der Grund. */
 export interface AgentWorkLine {
@@ -17,6 +23,8 @@ export interface AgentWorkLine {
   fault?: AgentFault | undefined
   /** Der Agent ruht, darum bleibt die Nachricht liegen. */
   held?: AgentStatus
+  /** Die Inbox hält den Agenten an, darum wartet die Nachricht. */
+  halted?: AgentHalt
 }
 
 type ChatMessage = Pick<InboxMessage, 'id' | 'from' | 'to' | 'replyTo'>
@@ -26,20 +34,57 @@ const HELD: readonly AgentStatus[] = ['behavior-invalid', 'inactive', 'journal-u
 
 export const isOpenWork = ({ state }: AgentWork): boolean => state === 'running' || state === 'queued'
 
+type Chat = { id: string; messages: readonly ChatMessage[] }
+
+const addressOf = (agent: AgentOverview): string => `agent:${agent.id}`
+
+function lineOf(
+  message: ChatMessage,
+  agent: AgentOverview,
+  workFor: (message: string) => AgentWork | undefined,
+  isAnswered: (message: string) => boolean
+): AgentWorkLine[] {
+  if (message.from !== INBOX_OWNER || !message.to.includes(addressOf(agent))) return []
+  const line = { key: `${agent.id}/${message.id}`, agent: agent.id, name: agent.name, message: message.id }
+  const work = workFor(message.id)
+  if (agent.halted && (work ? work.state === 'queued' : !isAnswered(message.id)))
+    return [{ ...line, status: 'blocked', halted: agent.halted }]
+  if (work) return [{ ...line, status: work.state, fault: work.fault }]
+  if (!HELD.includes(agent.status) || isAnswered(message.id)) return []
+  return [{ ...line, status: 'blocked', held: agent.status }]
+}
+
 /** Die Zeilen eines Chats in der Reihenfolge seiner Nachrichten; Beantwortetes ohne Fehlschlag hat keine. */
-export function agentWorkLines(
-  { id: chat, messages }: { id: string; messages: readonly ChatMessage[] },
+export function agentWorkLines({ id: chat, messages }: Chat, agents: readonly AgentOverview[]): AgentWorkLine[] {
+  const known = agents.map((agent) => {
+    const work = new Map(agent.work?.flatMap((entry) => (entry.chat === chat ? [[entry.message, entry] as const] : [])))
+    const answered = new Set(messages.flatMap(({ from, replyTo }) => (from === addressOf(agent) ? [replyTo] : [])))
+    return { agent, work, answered }
+  })
+  return messages.flatMap((message) =>
+    known.flatMap(({ agent, work, answered }) =>
+      lineOf(
+        message,
+        agent,
+        (id) => work.get(id),
+        (id) => answered.has(id)
+      )
+    )
+  )
+}
+
+/** Die Zeilen unter einer Nachricht. Rechnet nur sie: Ein langer Chat ruft das je Nachricht auf. */
+export function messageWorkLines(
+  message: ChatMessage,
+  { id: chat, messages }: Chat,
   agents: readonly AgentOverview[]
 ): AgentWorkLine[] {
-  return messages.flatMap((message) =>
-    agents.flatMap((agent): AgentWorkLine[] => {
-      const address = `agent:${agent.id}`
-      if (message.from !== INBOX_OWNER || !message.to.includes(address)) return []
-      const line = { key: `${agent.id}/${message.id}`, agent: agent.id, name: agent.name, message: message.id }
-      const work = agent.work?.find((entry) => entry.chat === chat && entry.message === message.id)
-      if (work) return [{ ...line, status: work.state, fault: work.fault }]
-      const answered = messages.some(({ from, replyTo }) => from === address && replyTo === message.id)
-      return HELD.includes(agent.status) && !answered ? [{ ...line, status: 'blocked', held: agent.status }] : []
-    })
+  return agents.flatMap((agent) =>
+    lineOf(
+      message,
+      agent,
+      (id) => agent.work?.find((entry) => entry.chat === chat && entry.message === id),
+      (id) => messages.some(({ from, replyTo }) => from === addressOf(agent) && replyTo === id)
+    )
   )
 }

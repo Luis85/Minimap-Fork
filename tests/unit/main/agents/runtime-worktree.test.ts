@@ -58,7 +58,7 @@ describe('Hauptordner und Worktree teilen sich einen Chat (E250)', () => {
     expect(bench.read).toHaveBeenLastCalledWith('assistant', WORKTREE, 'view.show')
   })
 
-  it('holt einen beschlossenen Gedanken nach einem Neustart in der Umgebung seiner Nachricht nach', async () => {
+  it('holt einen beschlossenen Gedanken nach einem Neustart nach, sobald die Umgebung seiner Nachricht offen ist', async () => {
     const bench = agentBench()
     bench.runtime.environmentOpened(ROOT)
     bench.runtime.environmentOpened(WORKTREE)
@@ -71,7 +71,32 @@ describe('Hauptordner und Worktree teilen sich einen Chat (E250)', () => {
     await bench.files.update(ROOT, journal!.path as never, () => `${journal!.lines.slice(0, last + 1).join('\n')}\n`)
     bench.restart().environmentOpened(ROOT)
     await settle()
+    expect(cwds(bench)).toEqual([WORKTREE])
+    expect((await bench.overview())?.work).toEqual([{ chat: 'c1', message: 'm1', state: 'queued' }])
+    bench.runtime.environmentOpened(WORKTREE)
+    await settle()
     expect(cwds(bench)).toEqual([WORKTREE, WORKTREE])
+  })
+
+  it('beginnt nach dem Schließen des Worktrees keinen neuen Gedanken dort, auch nicht im Hauptordner', async () => {
+    const bench = agentBench()
+    bench.runtime.environmentOpened(ROOT)
+    const window = bench.runtime.environmentOpened(WORKTREE)
+    bench.write('m1', 'Eins', 'c1', WORKTREE)
+    bench.write('m2', 'Zwei', 'c1', WORKTREE)
+    await settle()
+    window.dispose()
+    bench.turns[0]!.finish(answer('Eins'))
+    await settle()
+    expect(bench.replies.map(({ text }) => text)).toEqual(['Eins'])
+    // Ein anderer Weckruf ändert daran nichts, und andere Chats laufen weiter.
+    bench.write('m3', 'Drei', 'c2', ROOT)
+    await settle()
+    expect(cwds(bench)).toEqual([WORKTREE, ROOT])
+    bench.runtime.environmentOpened(WORKTREE)
+    await settle()
+    expect(cwds(bench)).toEqual([WORKTREE, ROOT, WORKTREE])
+    expect(bench.turns[2]!.input.prompt).toContain('Zwei')
   })
 
   it('setzt eine Session nicht in einem anderen Ordner fort, sondern beginnt dort eine neue mit dem Verlauf', async () => {
@@ -88,5 +113,65 @@ describe('Hauptordner und Worktree teilen sich einen Chat (E250)', () => {
     expect(second).toMatchObject({ cwd: WORKTREE, session: { kind: 'new' } })
     expect(second!.session.id).not.toBe(first!.session.id)
     expect(second!.prompt).toContain('Im Hauptordner')
+  })
+})
+
+describe('Die Umgebung schließt (AGENT-7)', () => {
+  const opened = async () => {
+    const bench = agentBench()
+    const window = bench.runtime.environmentOpened(ROOT)
+    bench.write('m1')
+    bench.write('m2')
+    await settle()
+    window.dispose()
+    return bench
+  }
+
+  it.each(['beim nächsten Öffnen', 'nach einem Neustart'])(
+    'lässt eine vorgemerkte Nachricht beschlossen und denkt %s über sie nach, einmal',
+    async (when) => {
+      const bench = await opened()
+      bench.turns[0]!.finish(answer('Eins'))
+      await settle()
+      expect(bench.turns).toHaveLength(1)
+      expect(bench.replies.map(({ text }) => text)).toEqual(['Eins'])
+      // Auch eine Nachricht, die noch hereinkommt, weckt ihn nicht.
+      bench.runtime.messageReceived(ROOT)
+      await settle()
+      expect(bench.turns).toHaveLength(1)
+      if (when === 'nach einem Neustart') {
+        bench.runtime.dispose()
+        bench.restart()
+      }
+      bench.runtime.environmentOpened(ROOT)
+      await settle()
+      expect(bench.turns).toHaveLength(2)
+      expect(bench.turns[1]!.input.prompt).toContain('Frage m2')
+      bench.turns[1]!.finish(answer('Zwei'))
+      await settle()
+      expect(bench.replies.map(({ text }) => text)).toEqual(['Eins', 'Zwei'])
+      expect(bench.turns).toHaveLength(2)
+    }
+  )
+
+  it('liest nach einem Absturz auch die Ansicht erst, wenn die Umgebung der Nachricht offen ist', async () => {
+    const other = absolutePath('/projects/demo-worktree')
+    const bench = agentBench()
+    bench.runtime.environmentOpened(ROOT)
+    bench.runtime.environmentOpened(other)
+    bench.write('m1', 'Frage', 'c1', other)
+    await settle()
+    const [journal] = bench.journal()
+    bench.runtime.dispose()
+    const last = journal!.lines.findIndex((line) => line.includes('"kind":"api-read"'))
+    await bench.files.update(ROOT, journal!.path as never, () => `${journal!.lines.slice(0, last + 1).join('\n')}\n`)
+    bench.read.mockClear()
+    bench.restart().environmentOpened(ROOT)
+    await settle()
+    expect(bench.read).not.toHaveBeenCalled()
+    bench.runtime.environmentOpened(other)
+    await settle()
+    expect(bench.read.mock.calls.map(([, environment]) => environment)).toEqual([other])
+    expect(bench.turns).toHaveLength(2)
   })
 })
