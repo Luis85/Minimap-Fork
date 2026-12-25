@@ -83,6 +83,7 @@ Stand: 25. Dezember 2026, 12:30 UTC, `pr-369/stand` auf `cb70ecfb9`, `pr-357/sta
 | TICKET-8 bis 10 (P2) | siehe `ticket-urteile-rahmen-m1.md` | Rahmen | `pr-357/befunde-umweg` | nachgeprüft auf `fefe1b8d2`, gemergt `9ee022b79` |
 | TICKET-11 (P2) | `scripts/lib/app-frame.mjs`, `docs/architecture.md` | Rahmen | `pr-357/befunde-listenname-umzug` | nachgeprüft auf `e8a11709b`, gemergt `68afc9ecd` |
 | REL-80 bis 83 | siehe `release-rahmen-module.md`, „Nachprüfung“ | Rahmen | Folgetickets | offen, älter als das Paket, von mir nicht gegengeprüft |
+| REL-78, 85, 86 | Ticket 17 (Kommentar zu A21); `use-shell-terminal.ts` (eigenes Bug-Ticket); app-rahmen/144 (dritter Fall), siehe `release-rahmen-m1-nachpruefung.md` | Rahmen | Folgetickets und Doku | offen, 85 und 86 älter als das Paket, von mir nicht gegengeprüft |
 | REL-63, 77 (P1) | Abgleich mit #351 | Rahmen | nach dem abgeglichenen Umbau | wartet |
 | REL-13, 15, 25, 34, 35, 37, 47 | `docs/architecture.md`, `docs/howto/`, ADR 0054, `specs/baubericht.md`, Ticket sessions/94 | Umbau | nach dem Abgleich mit `main` | offen |
 | REL-1 (E252) | `src/main/agents/journal.ts` | Improvement | `pr-369/befunde-agent-fenster` | nachgeprüft auf `a8a26082f`, gemergt `2d25f322d` |
