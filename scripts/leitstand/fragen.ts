@@ -7,6 +7,7 @@ import { maskText } from '../../src/shared/util/mask-secrets.ts'
 import { textDigest } from '../../src/shared/util/text-digest.ts'
 import { TEXT } from './beschriftung.ts'
 import type { Question, Run } from './schema.ts'
+import { grouped } from './vereinen.ts'
 
 const SPELLED: Record<string, string> = { ä: 'ae', ö: 'oe', ü: 'ue', ß: 'ss' }
 const LONGEST = 60
@@ -42,6 +43,8 @@ export interface QuestionView extends Question {
   from: string
   /** Fachbereiche, in deren Datei die Frage noch ohne Antwort steht. */
   askedBy: string[]
+  /** Wer die Antwort gab, wenn sie nur einem früheren Wortlaut (`asks`) galt und nicht der Frage, wie sie hier steht. */
+  borrowed?: string | undefined
 }
 type Questions = Map<string, QuestionView>
 
@@ -62,13 +65,23 @@ interface Asked {
   by?: string
 }
 
-const FILLED = ['short', 'recommendation', 'why', 'blocks', 'answer'] as const
+/** Eine Antwort auf den Wortlaut, der hier steht, geht einer vor, die nur dem früheren galt. */
+function takeAnswer(held: QuestionView, { question, by }: Asked): void {
+  const fits = sameText(held.text, question.text)
+  if (!question.answer || (held.answer && !(held.borrowed && fits))) return
+  held.answer = question.answer
+  held.borrowed = fits ? undefined : (by ?? TEXT.lead)
+}
+
+const FILLED = ['short', 'recommendation', 'why', 'blocks'] as const
 /** Nimmt die Frage auf. Steht sie schon da, gilt die erste Fassung; was nur die zweite weiß, kommt dazu. */
-function add(questions: Questions, id: string, { question, by }: Asked): void {
+function add(questions: Questions, id: string, asked: Asked): void {
+  const { question, by } = asked
   const askedBy = by && !question.answer ? [by] : []
   const held = questions.get(id)
-  if (!held) questions.set(id, { ...question, id, from: by ?? TEXT.lead, askedBy })
+  if (!held) questions.set(id, { ...question, id, from: by ?? TEXT.lead, askedBy, borrowed: undefined })
   else {
+    takeAnswer(held, asked)
     for (const key of FILLED) held[key] ||= question[key]
     held.askedBy.push(...askedBy)
   }
@@ -79,7 +92,7 @@ function add(questions: Questions, id: string, { question, by }: Asked): void {
  * Kennung; formuliert er um, steht der Wortlaut des Fachbereichs in `asks`. Die Antwort nennt, was doppelt vergeben ist.
  */
 function addDepartments(questions: Questions, asked: readonly Asked[]): string[] {
-  const own = new Map<string, Asked[]>()
+  const fresh: Asked[] = []
   for (const one of asked) {
     const id = questionId(one.question)
     const known = [id, placeOf(one.question, questions, hashed(id, one.question.text))].find((at) => {
@@ -87,10 +100,10 @@ function addDepartments(questions: Questions, asked: readonly Asked[]): string[]
       return held && sameQuestion(held, one.question)
     })
     if (known) add(questions, known, one)
-    else own.set(id, [...(own.get(id) ?? []), one])
+    else fresh.push(one)
   }
-  return [...own].flatMap(([id, group]) => {
-    const clash = questions.has(id) || group.some(({ question }) => !sameText(group[0]?.question.text, question.text))
+  return [...grouped(fresh, ({ question }) => questionId(question))].flatMap(([id, group]) => {
+    const clash = questions.has(id) || new Set(group.map(({ question }) => maskText(question.text))).size > 1
     // Bei einem Streit trägt jede Fassung ihren Hash, sonst hinge die Kennung daran, wer zuerst gelesen wird.
     for (const one of group) {
       const place = clash ? placeOf(one.question, questions, hashed(id, one.question.text)) : id
@@ -116,6 +129,8 @@ export function questionsOf(run: Run, files: readonly { title: string; questions
     open: all.filter(({ answer }) => !answer),
     /** Kennungen, unter denen verschiedene Fragen stehen. */
     clashes: [...new Set(clashes)],
+    /** Nicht mehr offen, aber die Antwort galt nur dem früheren Wortlaut: ohne Hinweis bliebe die Frage verborgen. */
+    borrowed: all.flatMap(({ id, text, borrowed }) => (borrowed ? [{ id, text, from: borrowed }] : [])),
     /** Beantwortet, aber der Fachbereich weiß es noch nicht. */
     relay: all.filter(({ answer, askedBy }) => answer && askedBy.length).map(({ id, askedBy }) => ({ id, to: askedBy }))
   }

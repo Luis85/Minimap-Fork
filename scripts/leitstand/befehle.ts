@@ -10,6 +10,7 @@ import { build } from './bauen.ts'
 import { TEXT } from './beschriftung.ts'
 import { exclusive, findRun, readDepartment, readRun, Refusal, type RunFile, writeRun } from './dateien.ts'
 import { enterCounts } from './eintragen.ts'
+import { misnamedInRun } from './feldnamen.ts'
 import { type Repository, repositoryAt } from './git.ts'
 import { parseJson } from './json.ts'
 import { overview } from './rechnen.ts'
@@ -248,8 +249,9 @@ const COMMANDS: Readonly<Record<string, Command>> = {
     usage: 'pruefen',
     what: 'prüft alle Laufdateien und nennt Auffälliges; Exit 1 bei einer unlesbaren Datei oder kaputten Angabe',
     run(context) {
-      const { state, departments } = look(context)
-      const broken = departments.some((one) => one.problem !== undefined || one.warnings?.length)
+      const { file, state, departments } = look(context)
+      const broken =
+        misnamedInRun(file.run).length || departments.some((one) => one.problem !== undefined || one.warnings?.length)
       return done(state.warnings.join('\n') || 'Alles lesbar, nichts auffällig.', broken ? 1 : 0)
     }
   },

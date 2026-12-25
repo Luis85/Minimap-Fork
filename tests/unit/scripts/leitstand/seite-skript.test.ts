@@ -1,7 +1,9 @@
 // Das Skript der Seite in einem nachgebauten Fenster: Knöpfe mit und ohne die Fähigkeiten des Artefakts.
 import { Window } from 'happy-dom'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
+import { TEXT } from '@scripts/leitstand/beschriftung.ts'
 import { overview } from '@scripts/leitstand/rechnen.ts'
+import { control } from '@scripts/leitstand/seite-skript.mjs'
 import { toHtml } from '@scripts/leitstand/seite.ts'
 import { NOW, runOf } from './leitstand.testutil.ts'
 
@@ -76,5 +78,43 @@ describe('Antwort auf eine Frage', () => {
     find('#text-dauer').value = 'Ein Jahr'
     find('[data-choice=senden]').click()
     await vi.waitFor(() => expect(said()).toBe('Hier nicht gespeichert. Schreib das im Chat: „Wie lange? Ein Jahr“'))
+  })
+})
+
+describe('Was schon gespeichert ist', () => {
+  const at = '2026-01-05T11:00:00Z'
+  /** Ruft das Skript im selben Prozess auf; `stored` ist, was die Datenbank unter einem Pfad schon hat. */
+  function reopen(stored: Record<string, object>) {
+    const window = new Window({ url: 'https://seite.test/' })
+    onTestFinished(() => window.happyDOM.close())
+    onTestFinished(() => void vi.unstubAllGlobals())
+    window.document.write(toHtml(overview(run, [], { now: NOW })).split('<script>')[0] ?? '')
+    const doc = (path: string) => ({
+      onSnapshot: (tell: (snap: object) => void) => tell({ exists: path in stored, data: () => stored[path] })
+    })
+    vi.stubGlobal('document', window.document)
+    vi.stubGlobal('localStorage', window.localStorage)
+    vi.stubGlobal('claude', { use: async () => ({ doc }) })
+    control(TEXT.script)
+    const textOf = (selector: string) => window.document.querySelector(selector)?.textContent
+    return { said: () => textOf('.ask .said'), pressed: () => textOf('[aria-pressed=true]') }
+  }
+
+  it('steht nach dem Neuladen wieder da, mit der Quittung, und das Tempo ist gedrückt', async () => {
+    const { said, pressed } = reopen({
+      'answers/dauer': { at, question: 'Wie lange?', text: 'Ein Jahr', gelesen: at, ergebnis: 'Eingetragen.' },
+      'steuerung/tempo': { at, value: 'anhalten', text: 'Alles anhalten' }
+    })
+    await vi.waitFor(() => expect(said()).toMatch(/^Gespeichert .*: Ein Jahr\. Angekommen: Eingetragen\.$/u))
+    await vi.waitFor(() => expect(pressed()).toBe('Alles anhalten'))
+  })
+
+  it('zählt nicht, wenn die Antwort einer früheren Fassung der Frage galt', async () => {
+    const { said, pressed } = reopen({
+      'answers/dauer': { at, question: 'Früher?', text: 'Ein Jahr' },
+      'steuerung/tempo': { at, value: 'weiter', text: 'Weiter' }
+    })
+    await vi.waitFor(() => expect(pressed()).toBe('Weiter wie geplant'))
+    expect(said()).toBe('')
   })
 })

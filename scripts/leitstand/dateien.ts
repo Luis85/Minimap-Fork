@@ -3,10 +3,20 @@
  * ersetzt, Reihenfolge und unbekannte Felder bleiben. Die Dateien der Fachbereiche liest `readDepartment` nachsichtig.
  */
 import { randomUUID } from 'node:crypto'
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  renameSync,
+  rmSync,
+  writeFileSync
+} from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 import { asObject } from '../../src/shared/util/as-object.ts'
 import { TEXT } from './beschriftung.ts'
+import { misnamedInDepartment } from './feldnamen.ts'
 import { type Repository, safePath, safeRef } from './git.ts'
 import { parseJson } from './json.ts'
 import {
@@ -59,6 +69,9 @@ export function readRun(file: string): RunFile {
   return { file, raw: read.value as Record<string, unknown>, run: checked(read.value, file) }
 }
 
+/** Hinter einem symbolischen Link die Datei selbst: Sie wird ersetzt und gesperrt, der Link bleibt. */
+const target = (file: string): string => (existsSync(file) ? realpathSync(file) : file)
+
 const WAIT = 60_000
 const codeOf = (error: unknown): unknown => (error as NodeJS.ErrnoException).code
 
@@ -89,7 +102,7 @@ function held(lock: string): boolean {
 export function exclusive<T>(file: string, work: () => T): T {
   // Ohne Ordner gibt es nichts zu sperren; dass die Datei fehlt, sagt dann das Lesen.
   if (!existsSync(dirname(file))) return work()
-  const lock = `${file}.lock`
+  const lock = `${target(file)}.lock`
   const until = Date.now() + WAIT
   while (!held(lock)) {
     if (Date.now() > until) throw new Refusal(`${file} ist gesperrt. Läuft kein anderer Befehl, lösche ${lock}.`)
@@ -103,8 +116,9 @@ export function exclusive<T>(file: string, work: () => T): T {
 }
 
 /** Prüft und schreibt in einem Zug: Wer gleichzeitig liest, sieht die alte oder die neue Datei, nie eine halbe. */
-export function writeRun(file: string, raw: Record<string, unknown>): void {
-  checked(raw, file)
+export function writeRun(path: string, raw: Record<string, unknown>): void {
+  checked(raw, path)
+  const file = target(path)
   mkdirSync(dirname(file), { recursive: true })
   const draft = `${file}.${randomUUID()}.tmp`
   try {
@@ -135,6 +149,26 @@ function readFields(json: unknown, name: string) {
   return { value, warnings: said ? warnings : [`${name}: updated: fehlt, ist aber nötig`, ...warnings] }
 }
 
+type Base = Pick<Department, 'id' | 'title'>
+/** Die Datei von ihrem Branch, geprüft; `base` geht dem vor, was sie selbst über sich sagt. */
+function departmentFile(base: Base, branch: string, file: string, read: Repository['read']): Department {
+  const wrong = wrongName(branch, file)
+  if (wrong) return { ...base, problem: wrong }
+  const text = read(branch, file)
+  if (text === undefined) return { ...base, problem: TEXT.problems.missing(branch) }
+  const name = basename(file)
+  const json = parseJson(text)
+  if (json.problem !== undefined) return { ...base, problem: TEXT.problems.broken(branch, `${name}: ${json.problem}`) }
+  const { value, warnings } = readFields(json.value, name)
+  if (!value) return { ...base, problem: TEXT.problems.broken(branch, warnings.at(-1) ?? '') }
+  return {
+    ...value,
+    ...base,
+    problem: undefined,
+    warnings: few([...misnamedInDepartment(json.value, name), ...warnings])
+  }
+}
+
 /** Ein Fachbereich mit seinem Stand; ohne `branch` stehen seine Angaben in `lauf.json` selbst. */
 export function readDepartment(entry: Entry, read: Repository['read']): Department {
   const { id, title, branch, file, updated } = entry
@@ -142,17 +176,7 @@ export function readDepartment(entry: Entry, read: Repository['read']): Departme
   // `problem` und `warnings` stellt nur dieser Leser fest, nie die Datei.
   if (!branch)
     return updated
-      ? { ...entry, updated, ...base, problem: undefined, warnings: [] }
+      ? { ...entry, updated, ...base, problem: undefined, warnings: misnamedInDepartment(entry, 'lauf.json') }
       : { ...base, problem: TEXT.problems.empty }
-  if (!file) return { ...base, problem: TEXT.problems.noFile }
-  const wrong = wrongName(branch, file)
-  if (wrong) return { ...base, problem: wrong }
-  const text = read(branch, file)
-  if (text === undefined) return { ...base, problem: TEXT.problems.missing(branch) }
-  const json = parseJson(text)
-  if (json.problem !== undefined)
-    return { ...base, problem: TEXT.problems.broken(branch, `${basename(file)}: ${json.problem}`) }
-  const { value, warnings } = readFields(json.value, basename(file))
-  if (!value) return { ...base, problem: TEXT.problems.broken(branch, warnings.at(-1) ?? '') }
-  return { ...value, ...base, problem: undefined, warnings: few(warnings) }
+  return file ? departmentFile(base, branch, file, read) : { ...base, problem: TEXT.problems.noFile }
 }

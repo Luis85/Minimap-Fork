@@ -1,17 +1,11 @@
 /** Rechnet aus den gelesenen Laufdateien, wo das Vorhaben steht: Stufen, Fortschritt, Fragen und Auffälliges. Ohne Node. */
 import { maskText } from '../../src/shared/util/mask-secrets.ts'
+import { findingsOf, findingWarnings, holding, severe } from './befunde.ts'
 import { STAGES, type Stage, type Status, TEXT } from './beschriftung.ts'
+import { misnamedInRun } from './feldnamen.ts'
 import { type QuestionView, questionsOf } from './fragen.ts'
-import {
-  type Department,
-  type DepartmentFile,
-  type Finding,
-  FINDING_STATES,
-  type Pack,
-  type Run,
-  SEVERITIES,
-  type Strand
-} from './schema.ts'
+import type { Department, DepartmentFile, Finding, Pack, Run, Strand } from './schema.ts'
+import { grouped, joined } from './vereinen.ts'
 
 const HOUR = 3_600_000
 const STALE_HOURS = 2
@@ -19,73 +13,25 @@ const MAX_UNREVIEWED = 4
 const MOST_STUCK = 3
 const RELEASES = ['product', 'ux', 'architecture'] as const
 
-/** Ohne Stufe hat das Review den Befund noch nicht eingetragen; bis dahin kennt ihn nur, wer ihn behebt. */
-const severe = ({ severity }: Finding): boolean => severity === 'P0' || severity === 'P1'
-const among = (words: readonly string[], word: string | null | undefined): boolean => !word || words.includes(word)
-/** Eine Schwere, die es nicht gibt, hält das Paket auf: Lieber eine Prüfung zu viel als ein verschwiegener Fehler. */
-const holding = (finding: Finding): boolean => severe(finding) || !among(SEVERITIES, finding.severity)
-const isOpen = ({ state }: Finding): boolean => state !== 'erledigt'
 const sameCommit = (a?: string | null, b?: string | null): boolean => !!a && !!b && (a.startsWith(b) || b.startsWith(a))
 
 type WithFile = Extract<Department, DepartmentFile>
 const readable = (department: Department): department is WithFile => department.problem === undefined
 
-const isEmpty = (value: unknown): boolean => value === undefined || value === null || value === ''
+/** Alle Pakete, jedes aus den Teilen, die die Dateien dazu liefern. */
+const packsOf = (run: Run, files: readonly WithFile[]): Pack[] =>
+  [...grouped([...run.packages, ...files.flatMap((file) => file.packages)], ({ id }) => id).values()].map(joined)
 
-/** Alle Angaben zu einer Kennung aus allen Dateien; jede Datei liefert nur ihren Teil, eine leere Angabe löscht keine. */
-function merged<T extends { id: string }>(parts: readonly T[]): T[] {
-  const byId = new Map<string, T>()
-  for (const part of parts) {
-    const told = Object.fromEntries(Object.entries(part).filter(([, value]) => !isEmpty(value))) as T
-    byId.set(part.id, { ...byId.get(part.id), ...told })
-  }
-  return [...byId.values()]
-}
-
-/** Je kleiner, desto schwerer; ein unbekanntes Wort hält auf wie ein P1 und steht darum gleich dahinter. */
-const weight = ({ severity }: Finding): number => {
-  const at = SEVERITIES.findIndex((one) => one === severity)
-  return at < 0 ? 1.5 : at
-}
-
-/**
- * Nennen Dateien zu einer Kennung verschiedene Schweren, meinen sie womöglich Verschiedenes: Dann gilt, was der schwerste
- * offene Befund sagt, und keine andere Angabe mit Schwere schließt ihn. `named` nennt dann alle Schweren, die geltende
- * zuerst.
- */
-function settled(parts: readonly Finding[]): { parts: readonly Finding[]; named: string[] } {
-  const rated = parts.filter(({ severity }) => severity).toSorted((a, b) => weight(a) - weight(b))
-  const words = new Set(rated.map(({ severity }) => severity ?? ''))
-  const valid = rated.find(isOpen)?.severity
-  if (words.size < 2 || !valid) return { parts, named: [] }
-  const isOther = ({ severity }: Finding): boolean => !!severity && severity !== valid
-  const others = parts.filter(isOther).map((one) => ({ ...one, state: undefined }))
-  return { parts: [...others, ...parts.filter((one) => !isOther(one))], named: [...new Set([valid, ...words])] }
-}
-
-/** Die offenen Befunde aller Dateien. Führt ein Fachbereich den Befund, schließt nur er ihn, nicht `lauf.json`. */
-function findingsOf(run: Run, files: readonly WithFile[]) {
-  const theirs = files.flatMap((file) => file.findings)
-  const ids = new Set(theirs.map(({ id }) => id))
-  const own = run.findings.map((one) => (isOpen(one) || !ids.has(one.id) ? one : { ...one, state: undefined }))
-  const all = [...own, ...theirs]
-  const groups = [...new Set(all.map(({ id }) => id))].map((id) => settled(all.filter((one) => one.id === id)))
-  const findings = merged(groups.flatMap(({ parts }) => parts)).filter(isOpen)
-  /** Je offenem Befund, zu dem die Dateien verschiedene Schweren nennen: diese, die geltende zuerst. */
-  const disputed = groups.flatMap(({ parts, named }) => {
-    const id = parts[0]?.id
-    return id !== undefined && named.length && findings.some((one) => one.id === id) ? [{ id, named }] : []
-  })
-  return { findings, disputed }
-}
+const isApproved = ({ review, commit }: Pack): boolean =>
+  review?.verdict === 'frei' && sameCommit(review.commit, commit)
+const isReleased = ({ release, commit }: Pack): boolean =>
+  sameCommit(release?.commit, commit) && RELEASES.every((who) => release?.[who] === 'frei')
 
 /** Die Stufe rechnet sich aus Belegen; ein Urteil gilt nur für den Commit, zu dem es gefällt wurde. */
 function stageOf(pack: Pack, blocked: boolean): Stage {
   if (!pack.commit) return pack.started ? 'im Bau' : 'geplant'
-  if (blocked || pack.review?.verdict !== 'frei' || !sameCommit(pack.review.commit, pack.commit)) return 'gebaut'
-  const { release } = pack
-  const released = sameCommit(release?.commit, pack.commit) && RELEASES.every((who) => release?.[who] === 'frei')
-  if (!released) return 'geprüft'
+  if (blocked || !isApproved(pack)) return 'gebaut'
+  if (!isReleased(pack)) return 'geprüft'
   return sameCommit(pack.delivered, pack.commit) ? 'übertragen' : 'freigegeben'
 }
 
@@ -120,8 +66,9 @@ function packagesOf(
   const owner = (one: Finding): string => titles.get(one.owner ?? '') ?? one.owner ?? holds.unowned
   const short = (one: Finding): string => holds.finding(one.title ?? one.id, one.severity ?? '', owner(one))
   const printed = (one: Finding): string => holds.printed(one.title ?? one.id, one.severity ?? '', owner(one))
-  return merged([...run.packages, ...files.flatMap((file) => file.packages)]).map((pack) => {
-    const blocking = findings.filter((one) => one.package === pack.id && holding(one))
+  const held = grouped(findings.filter(holding), (one) => one.package)
+  return packsOf(run, files).map((pack) => {
+    const blocking = held.get(pack.id) ?? []
     return {
       ...pack,
       stage: stageOf(pack, blocking.length > 0),
@@ -150,8 +97,7 @@ export interface Distance {
 interface Situation {
   run: Run
   departments: readonly Department[]
-  findings: readonly Finding[]
-  disputed: ReturnType<typeof findingsOf>['disputed']
+  found: ReturnType<typeof findingsOf>
   packages: readonly PackView[]
   questions: ReturnType<typeof questionsOf>
   lost: readonly string[]
@@ -180,25 +126,6 @@ function departmentWarnings({ run, departments, now }: Situation): Warning[] {
   ]
 }
 
-function findingWarnings({ departments, findings, disputed, packages }: Situation): Warning[] {
-  const { severity: strange, state, unowned, lost, lostPrinted } = TEXT.warnings
-  const known = new Set<unknown>(departments.map(({ id }) => id))
-  const ids = new Set<unknown>(packages.map(({ id }) => id))
-  return [
-    ...disputed.map(({ id, named }) => ({ text: TEXT.warnings.disputed(id, named) })),
-    ...findings
-      .filter((f) => !among(SEVERITIES, f.severity))
-      .map(({ id, severity }) => ({ text: strange(id, severity ?? '') })),
-    ...findings
-      .filter((f) => !among(FINDING_STATES, f.state))
-      .map((f) => ({ text: state(f.id, f.state ?? '', FINDING_STATES.join(', ')) })),
-    ...findings.filter((f) => f.severity && !known.has(f.owner)).map(({ id }) => ({ text: unowned(id) })),
-    ...findings
-      .filter((f) => severe(f) && !ids.has(f.package))
-      .map((f) => ({ text: lost(f.title ?? f.id, f.severity ?? ''), printed: lostPrinted(f.title ?? f.id) }))
-  ]
-}
-
 /** Was dem Stand aus dem Haupt-Branch fehlt; kennt Git einen Branch nicht, ist das keine Null. */
 const behindWarnings = (behind: readonly Distance[]): Warning[] =>
   behind.flatMap(({ stand, main, commits, strand }): Warning[] => {
@@ -207,18 +134,29 @@ const behindWarnings = (behind: readonly Distance[]): Warning[] =>
     return commits ? [{ text: moved(commits, strand), printed: behindPrinted(commits, strand) }] : []
   })
 
+/** Antworten, die noch nicht überall stehen, und solche, die einer anderen Frage galten. */
+function answerWarnings({ relay, borrowed }: Situation['questions']): Warning[] {
+  const { relay: tell, borrowed: hint, borrowedPrinted } = TEXT.warnings
+  return [
+    ...borrowed.map(({ id, text, from }) => ({ text: hint(id, from), printed: borrowedPrinted(text) })),
+    ...relay.map(({ id, to }) => ({ text: tell(id, to.join(', ')) }))
+  ]
+}
+
 function warningsOf(situation: Situation): Warning[] {
-  const { run, packages, questions, lost, now, behind, shallow } = situation
-  const { summary, clash, relay, waiting, waitingPrinted } = TEXT.warnings
+  const { run, departments, found, packages, questions, lost, now, behind, shallow } = situation
+  const { summary, clash, waiting, waitingPrinted } = TEXT.warnings
+  const idsOf = (items: readonly { id: string }[]) => new Set(items.map(({ id }) => id))
   const { length: unreviewed } = packages.filter(
     (p) => p.stage === 'gebaut' && !(p.review?.verdict && !outdated(p.review, p.commit))
   )
   return [
+    ...misnamedInRun(run).map((text) => ({ text })),
     ...departmentWarnings(situation),
     ...(isStale(run, run.summary?.updated, now) ? [{ text: summary }] : []),
     ...questions.clashes.map((id) => ({ text: clash(id) })),
-    ...questions.relay.map(({ id, to }) => ({ text: relay(id, to.join(', ')) })),
-    ...findingWarnings(situation),
+    ...answerWarnings(questions),
+    ...findingWarnings(found, idsOf(departments), idsOf(packages)),
     ...(unreviewed > (run.maxUnreviewed ?? MAX_UNREVIEWED)
       ? [{ text: waiting(unreviewed), printed: waitingPrinted(unreviewed) }]
       : []),
@@ -321,34 +259,49 @@ function safe<T>(value: T): T {
   return Object.fromEntries(Object.entries(value).map(([key, part]) => [key, safe(part)])) as T
 }
 
+/** Die Sätze ganz oben. Schweigt der Art-Director, steht dort, was sich aus dem Übrigen ergibt. */
+function summaryOf(run: Run, questions: readonly QuestionView[], findings: readonly Finding[], now: number) {
+  const { headline, where = [], updated } = run.summary ?? {}
+  return {
+    headline: headline || run.goal || run.title,
+    where,
+    stuck: stuckOf(run, findings),
+    status: statusOf(run, questions, findings),
+    /** Nur wenn sie zu alt ist: von wann die Sätze stammen. */
+    outdated: isStale(run, updated, now) ? (updated ?? '') : ''
+  }
+}
+
+const departmentView = (one: Department) => ({
+  title: one.title,
+  problem: one.problem,
+  ...(readable(one) && { state: one.state, doing: one.doing, updated: one.updated, session: one.session })
+})
+
+interface Around {
+  now?: number
+  behind?: readonly Distance[]
+  shallow?: boolean
+}
+
 /** Der ganze Stand aus der Laufdatei und den gelesenen Fachbereichen. */
 export function overview(
   run: Run,
   departments: readonly Department[],
-  {
-    now = Date.now(),
-    behind = [],
-    shallow = false
-  }: { now?: number; behind?: readonly Distance[]; shallow?: boolean } = {}
+  { now = Date.now(), behind = [], shallow = false }: Around = {}
 ) {
   const files = departments.filter(readable)
-  const { findings, disputed } = findingsOf(run, files)
+  const found = findingsOf(run, files)
+  const { findings } = found
   const packages = packagesOf(run, files, findings, new Map(departments.map(({ id, title }) => [id, title])))
   const questions = questionsOf(run, files)
   const { progress, lost } = progressOf(run, departments)
-  const warnings = warningsOf({ run, departments, findings, disputed, packages, questions, lost, now, behind, shallow })
+  const warnings = warningsOf({ run, departments, found, packages, questions, lost, now, behind, shallow })
   return safe({
     title: run.title,
     goal: run.goal ?? '',
     page: run.page ?? '',
-    summary: {
-      headline: run.summary?.headline || run.goal || run.title,
-      where: run.summary?.where ?? [],
-      stuck: stuckOf(run, findings),
-      status: statusOf(run, questions.open, findings),
-      /** Nur wenn sie zu alt ist: von wann die Sätze stammen. */
-      outdated: isStale(run, run.summary?.updated, now) ? (run.summary?.updated ?? '') : ''
-    },
+    summary: summaryOf(run, questions.open, findings, now),
     progress,
     cost: run.cost,
     recent: run.recent,
@@ -358,11 +311,7 @@ export function overview(
     questions: questions.open,
     relay: questions.relay,
     pace: run.pace,
-    departments: departments.map((one) => ({
-      title: one.title,
-      problem: one.problem,
-      ...(readable(one) && { state: one.state, doing: one.doing, updated: one.updated, session: one.session })
-    })),
+    departments: departments.map(departmentView),
     findings,
     warnings: warnings.map(({ text }) => text),
     /** Was davon auch jemanden angeht, der nur den Bericht liest. */

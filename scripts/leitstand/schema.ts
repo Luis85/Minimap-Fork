@@ -201,7 +201,12 @@ function drop(root: unknown, keys: readonly (string | number)[]): boolean {
 
 const GONE = Symbol('entfernt')
 function compact(value: unknown): void {
-  if (Array.isArray(value)) value.splice(0, value.length, ...value.filter((one) => one !== GONE))
+  if (Array.isArray(value)) {
+    const kept = value.filter((one) => one !== GONE)
+    // Nicht als Argumente von `splice`: Sehr viele Einträge sprengten den Stapel.
+    for (const [at, one] of kept.entries()) value[at] = one
+    value.length = kept.length
+  }
   if (typeof value === 'object' && value !== null) for (const part of Object.values(value)) compact(part)
 }
 

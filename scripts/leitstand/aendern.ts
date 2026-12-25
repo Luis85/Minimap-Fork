@@ -132,12 +132,19 @@ interface Place {
   subject: string
 }
 
-/** Stellt den Eintrag nach vorn oder hinter einen anderen und sagt es; `undefined`, wenn er dort schon steht. */
-function move({ list, find }: Place, target: Raw, { zuerst, nach }: Raw): string | undefined {
-  if (!zuerst && empty(nach)) return undefined
-  const anchor = zuerst ? undefined : list[find(String(nach))]
-  if (!zuerst && !anchor) throw new Refusal(`nach: „${String(nach)}“ gibt es nicht.`)
+/** Der Eintrag, hinter dem `target` stehen soll. */
+function anchorOf({ list, find }: Place, target: Raw, name: string): unknown {
+  const anchor = list[find(name)]
+  if (!anchor) throw new Refusal(`nach: „${name}“ gibt es nicht.`)
   if (anchor === target) throw new Refusal('nach: Ein Eintrag kann nicht hinter sich selbst stehen.')
+  return anchor
+}
+
+/** Stellt den Eintrag nach vorn oder hinter einen anderen und sagt es; `undefined`, wenn er dort schon steht. */
+function move(place: Place, target: Raw, { zuerst, nach }: Raw): string | undefined {
+  if (!zuerst && empty(nach)) return undefined
+  const { list } = place
+  const anchor = zuerst ? undefined : anchorOf(place, target, String(nach))
   const from = list.indexOf(target)
   list.splice(from, 1)
   const to = anchor ? list.indexOf(anchor) + 1 : 0
@@ -205,10 +212,11 @@ const listChange = (
   }
 })
 
+const isNumber = (name: string): boolean => /^\d+$/.test(name)
 /** Eine Kennung oder die Nummer ab 1. */
 const placeOf = (list: readonly unknown[], name: string): number => {
   const byId = list.findIndex((one) => asObject(one)['id'] === name)
-  return byId < 0 && /^\d+$/.test(name) && Number(name) <= list.length ? Number(name) - 1 : byId
+  return byId < 0 && isNumber(name) && Number(name) <= list.length ? Number(name) - 1 : byId
 }
 
 /** Woraus `zaehlen` rechnet, an einem Strang wie an einem Meilenstein. */
@@ -231,6 +239,26 @@ const milestoneName = (id: string): string => `Meilenstein „${id}“`
 export const setCounts = (target: unknown, id: string, counts: Raw): string =>
   sentence(milestoneName(id), 'geändert', assign(asObject(target), MILESTONE, counts))
 
+/** Den Strang und den Namen des Meilensteins darin, aus `<strang>/<nummer oder id>`. */
+function strandAt(raw: Raw, id: string): { strand: Raw; strandName: string; name: string } {
+  const slash = id.lastIndexOf('/')
+  const [strandName, name] = [id.slice(0, Math.max(slash, 0)), id.slice(slash + 1)]
+  const strands = listIn(raw, 'strands')
+  const strand = strands[placeOf(strands, strandName)]
+  if (isRecord(strand)) return { strand, strandName, name }
+  throw new Refusal(`Den Strang „${strandName}“ gibt es nicht. Aufruf: ${milestone.usage}`)
+}
+
+/** Der Meilenstein mit diesem Namen in der Liste vor dem Aufruf, oder keiner, wenn er neu angelegt werden darf. */
+function milestoneIn(before: readonly unknown[], list: readonly unknown[], strandName: string, name: string): unknown {
+  const held = before[placeOf(before, name)]
+  const subject = milestoneName(`${strandName}/${name}`)
+  if (!held && isNumber(name) && Number(name) !== before.length + 1)
+    throw new Refusal(`${subject} gibt es nicht. Der nächste freie ist ${strandName}/${before.length + 1}.`)
+  if (held && !list.includes(held)) throw new Refusal(`${subject} ist schon entfernt.`)
+  return held
+}
+
 const milestone: Change = {
   usage: 'meilenstein <strang>/<nummer oder id>',
   what: 'Meilenstein eines Strangs anlegen, umbenennen oder mit Zahlen versehen; mit Tickets rechnet „zaehlen“ die Zahlen',
@@ -238,24 +266,16 @@ const milestone: Change = {
   apply(raw, item, _now, places: Places = new Map()) {
     const values = objectFor('meilenstein', item)
     const id = idOf(values, 'meilenstein')
-    const slash = id.lastIndexOf('/')
-    const [strandName, name] = [id.slice(0, Math.max(slash, 0)), id.slice(slash + 1)]
-    const strands = listIn(raw, 'strands')
-    const strand = strands[placeOf(strands, strandName)]
-    if (!isRecord(strand)) throw new Refusal(`Den Strang „${strandName}“ gibt es nicht. Aufruf: ${milestone.usage}`)
+    const { strand, strandName, name } = strandAt(raw, id)
     const list = listIn(strand, 'milestones')
     const before = places.get(strand) ?? [...list]
     places.set(strand, before)
-    const held = before[placeOf(before, name)]
-    const isNumber = /^\d+$/.test(name)
-    const subject = milestoneName(id)
-    if (!held && isNumber && Number(name) !== before.length + 1)
-      throw new Refusal(`${subject} gibt es nicht. Der nächste freie ist ${strandName}/${before.length + 1}.`)
-    if (held && !list.includes(held)) throw new Refusal(`${subject} ist schon entfernt.`)
-    const fresh = isNumber ? {} : { id: name }
+    const held = milestoneIn(before, list, strandName, name)
+    const fresh = isNumber(name) ? {} : { id: name }
     const find = (other: string): number =>
       list.indexOf(before[placeOf(before, other.slice(other.lastIndexOf('/') + 1))])
-    const line = change({ list, at: held ? list.indexOf(held) : -1, find, fresh, subject }, MILESTONE, values)
+    const place = { list, at: held ? list.indexOf(held) : -1, find, fresh, subject: milestoneName(id) }
+    const line = change(place, MILESTONE, values)
     if (!held) before.push(fresh)
     return line
   }
@@ -311,18 +331,28 @@ function stampOwn(target: Raw, { item, now }: { item: Raw; now: string }): strin
   return []
 }
 
+/** Ob der Aufruf dem Feld einen Wert gibt, unter dem Namen seiner Option oder dem in der Datei. */
+const isGiven = (item: Raw, option: 'antwort' | 'wortlaut'): boolean =>
+  !empty(item[option] ?? item[QUESTION[option].key])
+
+/** Ob die Frage jetzt anders lautet, ohne dass der Aufruf sie gleich beantwortet. */
+const isReworded = (item: Raw, changed: readonly string[]): boolean =>
+  changed.includes(QUESTION.text.label) && !isGiven(item, 'antwort')
+
 /**
- * Eine Antwort gilt nur für den Wortlaut, zu dem sie gegeben wurde. Mit ihr geht der Wortlaut des Fachbereichs: Über ihn
- * erbte die neue Frage sonst die alte Antwort aus dessen Datei.
+ * Eine Antwort gilt nur für den Wortlaut, zu dem sie gegeben wurde. Mit ihr geht der Wortlaut des Fachbereichs, auch wenn
+ * der Aufruf sie selbst leert: Über ihn erbte die neue Frage sonst die alte Antwort aus dessen Datei. Eine Frage, die hier
+ * nie eine Antwort hatte, behält ihn; hat nur der Fachbereich eine, meldet es `fragen.ts`.
  */
 function dropOldAnswer(target: Raw, { item, changed }: { item: Raw; changed: readonly string[] }): string[] {
-  const { text, antwort, wortlaut } = QUESTION
-  if (!changed.includes(text.label) || !target[antwort.key]) return []
-  if (!empty(item['antwort'] ?? item[antwort.key])) return []
+  const { antwort, wortlaut } = QUESTION
+  const cleared = changed.includes(antwort.label)
+  if (!isReworded(item, changed) || !(cleared || target[antwort.key])) return []
+  const dropsWording = !!target[wortlaut.key] && !isGiven(item, 'wortlaut')
+  const dropped = [...(cleared ? [] : ['alte Antwort']), ...(dropsWording ? ['Wortlaut des Fachbereichs'] : [])]
   delete target[antwort.key]
-  if (!target[wortlaut.key] || !empty(item['wortlaut'] ?? item[wortlaut.key])) return ['alte Antwort entfernt']
-  delete target[wortlaut.key]
-  return ['alte Antwort und Wortlaut des Fachbereichs entfernt']
+  if (dropsWording) delete target[wortlaut.key]
+  return dropped.length ? [`${dropped.join(' und ')} entfernt`] : []
 }
 
 const QUESTION = {

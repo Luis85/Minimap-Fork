@@ -153,3 +153,31 @@ it('sagt, wenn eine Antwort noch nicht beim Fachbereich steht, aber nicht im Ber
   expect(toHtml(state, { print: true })).not.toContain('weitergeben')
   expect(overview(runOf(run), [asked('30 Tage')], { now: NOW }).warnings).toEqual([])
 })
+
+describe('Eine Antwort, die nur dem früheren Wortlaut galt', () => {
+  const own = { id: 'dauer', text: 'Im Netzwerk?', asks: 'Kriterium 8?', blocks: 'alles' }
+  const old = asks('bau', { id: 'dauer', text: 'Kriterium 8?', answer: '30 Tage' })
+  const hint = 'Die Frage „dauer“ gilt nur als beantwortet, weil bau eine Antwort auf den früheren Wortlaut hat.'
+
+  it('verbirgt die Frage nicht ohne Hinweis, weder auf der Seite noch im Bericht', () => {
+    const state = see([own], old)
+    expect(state.warnings).toEqual([expect.stringContaining(hint)])
+    expect(toHtml(state)).toContain('gilt nur als beantwortet')
+    expect(toHtml(state, { print: true })).toContain('galt aber einem früheren Wortlaut: Im Netzwerk?')
+  })
+
+  it('braucht keinen Hinweis, sobald die Frage selbst beantwortet ist, hier oder von einem Fachbereich', () => {
+    expect(see([{ ...own, answer: 'Ja' }], old).warnings).toEqual([])
+    const direct = asks('lager', { id: 'dauer', text: 'Im Netzwerk?', answer: 'Ja' })
+    for (const files of [
+      [old, direct],
+      [direct, old]
+    ])
+      expect(see([own], ...files)).toMatchObject({ warnings: [], questions: [] })
+  })
+
+  it('lässt die Frage offen, wenn der Wortlaut herausgenommen ist', () => {
+    const { asks: _, ...reworded } = own
+    expect(see([reworded], old)).toMatchObject({ questions: [{ text: 'Im Netzwerk?' }], warnings: [] })
+  })
+})

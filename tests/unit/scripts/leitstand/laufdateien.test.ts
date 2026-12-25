@@ -83,6 +83,47 @@ describe('Datei eines Fachbereichs', () => {
   })
 })
 
+describe('Eine falsch benannte Liste', () => {
+  const says = (field: string, meant: string) =>
+    `${field}: Dieses Feld gibt es nicht, sein Inhalt zählt nicht. Gemeint ist wohl „${meant}“`
+
+  it('in der Datei eines Fachbereichs wird gemeldet, ein eigenes Feld nicht', () => {
+    const one = read({
+      fragen: [{ text: 'Was?' }],
+      finding: [{ id: 'K1' }],
+      Packages: [{ id: 'p' }],
+      checks: [1],
+      befunde: []
+    })
+    expect(one.warnings).toEqual([
+      says('bau.json: fragen', 'questions'),
+      says('bau.json: finding', 'findings'),
+      says('bau.json: Packages', 'packages')
+    ])
+  })
+
+  it('in lauf.json auch, und „pruefen“ endet mit 1', async () => {
+    const { call } = workshop({
+      title: 'K',
+      summary: { updated },
+      stand: 'stand',
+      eigenes: [1],
+      fragen: [{ text: 'Was?' }],
+      strands: [{ title: 'S', meilensteine: [{ title: 'M' }], milestones: [{ title: 'M', ticket: ['k/1'] }] }],
+      departments: [{ id: 'bau', updated, befunde: [{ id: 'K1' }] }]
+    })
+    expect(await call(['pruefen'])).toMatchObject({
+      out: [
+        says('lauf.json: fragen', 'questions'),
+        says('lauf.json: strands[0].meilensteine', 'milestones'),
+        says('lauf.json: strands[0].milestones[0].ticket', 'tickets'),
+        `bau: ${says('lauf.json: befunde', 'findings')}`
+      ].join('\n'),
+      exitCode: 1
+    })
+  })
+})
+
 describe('Datei eines Fachbereichs, die fast ganz kaputt ist', () => {
   const raw = (text: string) => readDepartment(ENTRY!, () => text)
 

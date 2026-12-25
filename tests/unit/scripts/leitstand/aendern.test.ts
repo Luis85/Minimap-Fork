@@ -223,6 +223,16 @@ describe('Fragen', () => {
     expect(read().questions).toEqual([{ id: 'dauer', text: 'Noch anders?', blocks: 'alles', asks: 'Neu?' }])
   })
 
+  it('verlieren den Wortlaut auch, wenn der Aufruf die alte Antwort selbst leert', async () => {
+    const departments = [{ id: 'bau', updated: now, questions: [{ id: 'dauer', text: 'Alt?', answer: '30 Tage' }] }]
+    const questions = [{ id: 'dauer', text: 'Wie lange?', asks: 'Alt?', answer: '30 Tage' }]
+    const { call, read } = workshop({ title: 'K', departments, questions })
+    const { out } = await call(['frage', 'dauer', '--text', 'Im Netz?', '--antwort', '', '--haelt-auf', 'alles'])
+    expect(out).toBe('Frage „dauer“ geändert: Text, Antwort, Hält auf, Wortlaut des Fachbereichs entfernt.')
+    expect(read().questions).toEqual([{ id: 'dauer', text: 'Im Netz?', blocks: 'alles' }])
+    expect((await call(['zeigen'])).out).toContain('Braucht dich')
+  })
+
   it('mit Zeichen, die aus der Kennung fallen, überschreiben einander nicht', async () => {
     const { call, read } = workshop({ title: 'K' })
     const ids = ['质量', '价格', 'größe', 'grüße', 'c++', 'c#', 'temp-5', 'temp.5']

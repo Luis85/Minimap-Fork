@@ -118,6 +118,12 @@ function branchOf(repository: Repository, ref: string, main: string, fileOf: Fil
     const names = subjects.map((subject) => mergedName(subject).split('/').slice(-2).join('/'))
     return new Set([...subjects.map(mergedTicket), ...names])
   })
+  /** Der volle Name eines Tickets, `kasse/04-bon`, wenn feststeht, welche Datei gemeint ist. */
+  const fullName = (id: string): string | undefined => {
+    const [path = '', ...others] = filesOf(id)
+    const file = fileOf(id) ?? (others.length ? undefined : ticketLocation(path)?.file)
+    return file && `${splitBlockerId(ticketId(id) ?? id).feature}/${file.replace(/\.md$/, '')}`
+  }
   const arrived = once(() => pullRequestsIn(repository.arrived(ref, main)))
   return {
     ticket: once((id) => {
@@ -127,7 +133,7 @@ function branchOf(repository: Repository, ref: string, main: string, fileOf: Fil
     }),
     files: filesOf,
     areaTitle: once((area) => featureInfo(area, repository.read(ref, `${FOLDER}/${area}/spec.md`)).title),
-    isMerged: (id) => merged('').has(id),
+    isMerged: (id) => merged('').has(id) || merged('').has(fullName(id)),
     hasPullRequest: (number) => arrived('').has(number)
   }
 }
@@ -326,6 +332,7 @@ export function countStrands(run: Run, departments: readonly Department[], repos
   const packages = departments.flatMap((one) => (one.problem === undefined ? one.packages : []))
   const { keyOf, fileOf } = keysOf(namedIn(run))
   const reported = reportedTickets([...run.packages, ...packages], keyOf)
+  const isReported = (key: string): boolean => reported.merged.has(key) || reported.begun.has(key)
   const branch = once((ref) => branchOf(repository, ref, main, fileOf))
   const factsOf = (tickets: readonly string[], stand: string): Fact[] =>
     [...new Set(tickets.map(keyOf))].map((id) => {
@@ -339,10 +346,14 @@ export function countStrands(run: Run, departments: readonly Department[], repos
     })
   const counted = (facts: readonly Fact[]): Counted => {
     const unread = facts.filter(({ ticket }) => !ticket).map(({ id, branch: on }) => ({ id, files: on.files(id) }))
-    // Ein Merge, der bei doppelter Nummer nur diese nennt, belegt keines der Tickets.
+    // Ein Merge oder Paket, das bei doppelter Nummer nur diese nennt, belegt keines der Tickets.
     const byNumber = facts.flatMap(({ id, built, branch: on }) => {
       const number = ticketId(id)
-      return !built && number && number !== id && on.isMerged(number) ? [TEXT.counting.mergeByNumber(id, number)] : []
+      if (built || !number || number === id) return []
+      return [
+        ...(on.isMerged(number) ? [TEXT.counting.mergeByNumber(id, number)] : []),
+        ...(isReported(number) ? [TEXT.counting.packageByNumber(id, number)] : [])
+      ]
     })
     return {
       counts: countsOf(facts),
