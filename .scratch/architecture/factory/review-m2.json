@@ -1,14 +1,14 @@
 {
-  "updated": "2026-12-25T21:05:43Z",
-  "state": "wartet",
-  "doing": "wartet auf die nächsten Lieferungen von Bau und Improvement",
+  "updated": "2026-12-25T21:25:43Z",
+  "state": "arbeitet",
+  "doing": "prüft agenten-zugriff/43",
   "session": "https://claude.ai/code/session_012v81oZgi1TnNqAFCp8jAYm",
   "packages": [
     {
       "id": "workflow-board-67",
       "review": {
-        "verdict": "hält",
-        "commit": "4cecbb942fb6f7a0de2fde8fc41ba5598362e0f7"
+        "verdict": "frei",
+        "commit": "2c4d4ec536fd62b64f1bad71acb7108cdb59459f"
       }
     },
     {
@@ -93,6 +93,27 @@
       "review": {
         "verdict": "frei",
         "commit": "3f5eefffbacc916441d8c47d27278d70cfbaf4d1"
+      }
+    },
+    {
+      "id": "befunde-quiz-antworten",
+      "review": {
+        "verdict": "frei",
+        "commit": "1a1247702120eeec4372011cfc3ed9257825aed4"
+      }
+    },
+    {
+      "id": "nachtrag-nach-m1",
+      "review": {
+        "verdict": "frei",
+        "commit": "034b30e73c34f3cd4ccfbe9ecc4fd47fc39a184c"
+      }
+    },
+    {
+      "id": "agenten-zugriff-43",
+      "review": {
+        "verdict": "offen",
+        "commit": "bc465a0e9420ded2a9be889ce01e5a833fcf4adc"
       }
     }
   ],
@@ -385,7 +406,8 @@
       ],
       "owner": "improvement",
       "decision": "Ablehnen mit feature-sunset, wie das Board es zeigt",
-      "state": "offen"
+      "state": "erledigt",
+      "commit": "2c4d4ec536fd62b64f1bad71acb7108cdb59459f"
     },
     {
       "id": "M2-3",
@@ -408,7 +430,8 @@
         "src/main/workflow/write-ticket.ts"
       ],
       "owner": "improvement",
-      "state": "offen"
+      "state": "erledigt",
+      "commit": "2c4d4ec536fd62b64f1bad71acb7108cdb59459f"
     },
     {
       "id": "M2-5",
@@ -758,7 +781,8 @@
       "severity": "P1",
       "title": "Quiz verliert Antworten zu Kennungen wie constructor (schon in main, Ticket agent-driven-interactions/82)",
       "owner": "improvement",
-      "state": "in Arbeit"
+      "state": "erledigt",
+      "commit": "1a1247702120eeec4372011cfc3ed9257825aed4"
     },
     {
       "id": "BOARD67-5",
@@ -823,7 +847,8 @@
         ".scratch/architecture/specs/zielarchitektur.md"
       ],
       "owner": "art-director",
-      "state": "offen"
+      "state": "erledigt",
+      "commit": "034b30e73c34f3cd4ccfbe9ecc4fd47fc39a184c"
     },
     {
       "id": "M2-42",
@@ -869,6 +894,44 @@
       ],
       "owner": "umbau",
       "state": "offen"
+    },
+    {
+      "id": "M2-46",
+      "package": "workflow-board-67",
+      "severity": "P2",
+      "title": "Ein einmaliger Lesefehler sperrt ein aktives Feature, wenn ein alter Worktree es einstellt",
+      "rule": "Ein eingestelltes Feature ist gesperrt, so wie das Board es zeigt (BOARD67-1)",
+      "files": [
+        "src/main/workflow/write-ticket.ts"
+      ],
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "M2-47",
+      "package": "workflow-board-67",
+      "severity": "P2",
+      "title": "Eine dauerhaft unlesbare spec.md sperrt ein Feature, das das Board aktiv zeigt",
+      "rule": "Ein eingestelltes Feature ist gesperrt, so wie das Board es zeigt (BOARD67-1)",
+      "files": [
+        "src/main/workflow/write-ticket.ts"
+      ],
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "M2-48",
+      "package": "befunde-quiz-antworten",
+      "severity": "P1",
+      "title": "Grilling, Compose und eigene Seiten verlieren Antworten zur Kennung prototype (schon in main)",
+      "rule": "Was der Nutzer antwortet, geht nie still verloren",
+      "files": [
+        "src/shared/interactions/branches.ts",
+        "src/shared/interactions/quick/compose-tree.ts",
+        "src/shared/interactions/guest-checkpoint.ts"
+      ],
+      "owner": "improvement",
+      "state": "offen"
     }
   ],
   "questions": [
@@ -892,10 +955,10 @@
     "Offene Belege M2: E2E „Stirbt die CLI“ unter Windows (SERVE-2), SYSTEMD_EXEC_PID nur laut Handbuch.",
     "KIT-27, AKTE-1 und AKTE-2 (P0) kommen von Improvement in einem Branch; die gehen vor.",
     "befunde-notstopp e16a0bda72b9e55c7757958f74d327e07c3cebe1 hält wegen M2-9 (m2-notstopp.md); Frage stopp-spaete-antwort beim Art-Director. Bei der Behebung die Probe wiederholen: Anbieter antwortet erst nach dem Abbruch, je für Stoppen, Kette beenden und Notstopp.",
-    "workflow-board/67 4cecbb942fb6f7a0de2fde8fc41ba5598362e0f7 hält nur noch wegen M2-4 (Improvement); danach allein die Behebung in write-ticket.ts prüfen.",
     "befunde-akten b334b0a577ffeb91090a74e82c096d72de635276 (P0) und befunde-azure-lesen 3f5eefffbacc916441d8c47d27278d70cfbaf4d1 sind mergebar gemeldet. Offen: M2-31, Kriterium 4 von azure-devops/20, Tickets für M2-33 bis 35 und M2-43, zwei Fragen zu Akten beim Art-Director.",
     "agenten-zugriff/33 und 35 (d0e40f1eb87434314a17ec5c03302ebbcf1d94f0) sind frei, stand-m2 e8b05e8e52701381c03068e75332014a76aca70b ohne Befund. agenten-zugriff/36 01f4f238e1b56f0b3788e05c680ab75edd2fe30c hält nur wegen M2-45; danach quality:health mit gemessener Coverage wiederholen (Weg im Bericht linux-ohne-anzeige.md). 43 (95d1fa043) ist ein Zwischenstand.",
-    "Für den Schnitt M2 fehlen agenten-zugriff/68 und electron-e2e.yml von Hand auf dem endgültigen stand-m2."
+    "Für den Schnitt M2 fehlen agenten-zugriff/68 und electron-e2e.yml von Hand auf dem endgültigen stand-m2.",
+    "workflow-board/67 2c4d4ec536fd62b64f1bad71acb7108cdb59459f, befunde-quiz-antworten 1a1247702120eeec4372011cfc3ed9257825aed4 und nachtrag-nach-m1 034b30e73c34f3cd4ccfbe9ecc4fd47fc39a184c sind mergebar gemeldet. In Prüfung: agenten-zugriff/43 bc465a0e9420ded2a9be889ce01e5a833fcf4adc."
   ],
   "checks": [
     {
@@ -957,6 +1020,22 @@
     {
       "commit": "e8b05e8e52701381c03068e75332014a76aca70b",
       "results": "Regeltests 1299, Typprüfungen, quality:static grün; Unit-Auswahl 4067 grün, 30 rot, bekannt; E2E und CI stehen aus"
+    },
+    {
+      "commit": "2c4d4ec536fd62b64f1bad71acb7108cdb59459f",
+      "results": "Regeltests 1299, Typprüfungen, quality:static und change grün; 6246 Tests grün, 2 rot, bekannt; E2E Board 20 von 20"
+    },
+    {
+      "commit": "1a1247702120eeec4372011cfc3ed9257825aed4",
+      "results": "Regeltests 1299, Typprüfungen, quality:static und change grün; 3439 Tests grün; alte Fassung 28 von 50 rot; E2E nicht gefahren"
+    },
+    {
+      "commit": "034b30e73c34f3cd4ccfbe9ecc4fd47fc39a184c",
+      "results": "Regeltests 1299, 3153 Tests zu Skripten und Workflow, Formatprüfung grün"
+    },
+    {
+      "commit": "e8b05e8e52701381c03068e75332014a76aca70b",
+      "results": "28 Tests zu gekoppelten Akten grün, gemeldet vom ersten Review mit Git 2.56.1"
     }
   ]
 }

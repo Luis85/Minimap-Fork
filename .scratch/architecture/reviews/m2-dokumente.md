@@ -41,3 +41,14 @@ Eine Zeile unter `## Comments` in agenten-zugriff/67, kein Kriterium und keine E
 
 - native-pull-requests/30, 31 und 32 decken M2-33, M2-34 und M2-35 und gehen in den Kriterien weiter als die Befunde. Die zwei offenen Punkte in 31 stehen dort richtig zur Triage.
 - releases/27 deckt M2-43. **Nachgemessen, wie erbeten:** Im Umbau mit der Behebung zu AZURE-1 (`3f5eefffb`) liest `readRelease` 16.000 Schlüssel in 0,27 s; das Lesen ist dort nicht betroffen. Speichern dauert bei 8.000 Schlüsseln 1,2 s und bleibt offen (ein Lauf, CPU-Zeit).
+
+## `nachtrag-nach-m1` auf `034b30e73c34f3cd4ccfbe9ecc4fd47fc39a184c`
+
+**Urteil: mergebar**, nach agenten-zugriff/35 und workflow-board/67. Zwei Commits auf `e8b05e8e5`, nur Dokumente und Tickets.
+
+- **Umnummerierung:** Alle Verweise des Umbaus zeigen auf 68, 69 und 70. Was noch `agent-inbox/60` bis `62` nennt, meint die Tickets aus `main` (Gemini, Ollama, Antwort an die echte Session).
+- **BERICHT-1:** Stichprobe an den genannten Commits richtig: workflows/78, sessions/94, studio-ecs/35, geteilte-domaene/15, STATIK-1.
+- **Kit:** Mit einer gekoppelten Akte der Fassung 4 nachgestellt: `stand`, `blocker` und `prs` nennen sie „hat eine unbekannte Fassung“ und enden mit 1.
+- **ADR 0059:** Die Sätze zu E270, E274, E284 bis E286, E289, E292 und E294 stimmen mit dem Plan überein. M2-41 ist weg.
+- **Läufe:** 1299 Regeltests, 3153 Tests zu Skripten und Workflow, Formatprüfung grün.
+- **Konflikte beim Merge:** der Kopf von ADR 0059 mit 35 (beide Seiten vereinigen) und eine Zeile in workflow-board/72 mit 67. Dort gilt die Seite von 67, denn „noch in Arbeit“ stimmt nach dem Merge nicht mehr.

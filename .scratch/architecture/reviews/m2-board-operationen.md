@@ -56,3 +56,14 @@ Lokal: Regeltests 1288 grün und 1 rot (M2-3), Typprüfung aller Teile, `quality
 - **Umbenennung** `oneLine` in `singleLine` nur im Namen, Verhalten gleich. Handkonflikte des Merges nur in drei Tickets, beide Seiten geblieben.
 - Weggefallene Erwartungen gehören zum zurückgenommenen Weg mit `null`, der nie im Stand war.
 - Hier gefahren: 1296 Regeltests, 3034 Tests zu Board, Workflow und Agenten-API. Typen, `quality` und `check:push` laut Bau. Konfliktfrei gegen `stand-m2` `21c7251f8`. E2E nicht gefahren.
+
+## Nachprüfung auf `2c4d4ec536fd62b64f1bad71acb7108cdb59459f`
+
+**Urteil: frei.** M2-4 und M2-2 sind weg; kein offener P0 oder P1 am Paket. Der Commit (`pr-369/befunde-board67-4`) enthält das Paket `4cecbb942`, `stand-m2` `e8b05e8e5` und vier Commits an `write-ticket.ts`; beide Merges gleichen dem automatischen Ergebnis.
+
+- **M2-4:** Gesperrt ist, was die `spec.md` im Hauptordner einstellt oder das Board als eingestellt zeigt. Der Hauptordner wird vor dem Board gelesen; damit sperrt die neue Regel alles, was `stand-m2` sperrt. Eigene Probe (`updateTicket` und `createTicket`, 14 Lagen je drei Änderungen) gegen `e8b05e8e5`: kein Fall wird erlaubt, der dort abgelehnt ist. Die fünf Lagen aus dem Befund lehnen alle ab.
+- **M2-2:** Anlegen in ein nur im Worktree eingestelltes Feature antwortet `sunset`, im Hauptordner entsteht nichts.
+- **Läufe hier:** 1299 Regeltests, alle Typprüfungen mit `vue-tsc`, `quality:static` und `quality:change` grün; 6246 Tests grün, 2 rot, beide vorher bekannt (`git-panel-native`, `package-sources`). E2E zu Tickets, Features und Backlog ordnen 20 von 20. Die eine geschätzte CRAP (`moveRefusalOf`) liegt gemessen unter der Schwelle. Keine Ausnahmeliste geändert.
+- **M2-46 (P2, owner improvement):** Scheitert das erste Lesen der `spec.md` im Hauptordner einmal, sperrt ein alter Worktree mit `sunset`, obwohl das zweite Lesen „aktiv“ sagt. Kommt mit M2-5 bis M2-8.
+- **M2-47 (P2, owner improvement):** Ist die `spec.md` im Hauptordner dauerhaft unlesbar, sperrt derselbe Worktree, auch wenn das Board das Feature aus einer gelesenen `spec.md` aktiv zeigt. Nach BOARD67-1 gilt, was das Board zeigt: Hat das Board eine `spec.md` wirklich gelesen, gilt sie; sonst bleibt gesperrt.
+- Nicht geprüft: Windows, macOS, Absturz mitten im Schreiben.
