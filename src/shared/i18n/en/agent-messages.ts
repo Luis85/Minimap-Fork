@@ -22,7 +22,8 @@ const brainWays: Partial<Record<BrainStop, string>> = {
   'account-off': 'Settings › Providers › Accounts'
 }
 
-function unavailable(stop: BrainStop): string {
+function unavailable(stop?: BrainStop): string {
+  if (!stop) return 'Claude Code was not available just now.'
   if (stop === 'signed-out') return 'Sign in to Claude Code for answers: Settings › Providers › Accounts.'
   const way = brainWays[stop]
   return `Claude Code is not available in this project: ${brainStops[stop]}.${way ? ` Change it: ${way}.` : ''}`

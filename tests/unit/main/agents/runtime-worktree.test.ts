@@ -4,6 +4,9 @@ import { absolutePath } from '@src/shared/brands'
 import { messages } from '@src/shared/i18n/current'
 import { agentBench, answer, ROOT } from './runtime-bench.testutil'
 
+const { replies: words, faults: reasons } = messages().agentMessages.shipped
+const INTERRUPTED = words.thoughtFailed(reasons.interrupted)
+
 /** Alles, was gerade ansteht, zu Ende bringen: Hier gibt es keine Zeitgeber, nur Promises. */
 const settle = async () => {
   for (let turn = 0; turn < 400; turn++) await Promise.resolve()
@@ -345,5 +348,75 @@ describe('Eine Nachricht aus einem geschlossenen Fenster (AGENT-N5)', () => {
     ])
     expect(bench.turns.at(-1)!.input).toMatchObject({ cwd: ROOT, prompt: expect.stringContaining('Frage m3') })
     expect((await work(bench))?.some(({ halted }) => halted)).toBe(false)
+  })
+})
+
+describe('Jede Nachricht nach dem Zustand ihrer Umgebung', () => {
+  const WORKTREE = absolutePath('/projects/demo-worktree')
+  const { replies } = messages().agentMessages.shipped
+
+  it.each([
+    ['zuerst aus dem Hauptordner', [ROOT, WORKTREE], ['c1', 'c2']],
+    ['zuerst aus dem Worktree', [WORKTREE, ROOT], ['c1', 'c2']],
+    ['zuerst aus dem Hauptordner, im selben Chat', [ROOT, WORKTREE], ['c1', 'c1']],
+    ['zuerst aus dem Worktree, im selben Chat', [WORKTREE, ROOT], ['c1', 'c1']]
+  ] as const)('denkt und antwortet mit einem Weckruf für beide richtig: %s', async (_name, order, chats) => {
+    const bench = agentBench()
+    bench.state.stops.set(WORKTREE, 'account-off')
+    for (const environment of order) bench.runtime.environmentOpened(environment)
+    for (const [at, environment] of order.entries()) bench.write(environment, 'Frage', chats[at], environment)
+    await settle()
+    expect(bench.turns.map(({ input }) => input.cwd)).toEqual([ROOT])
+    bench.turns[0]!.finish(answer('Eins'))
+    await settle()
+    expect(Object.fromEntries(bench.replies.map(({ message, text }) => [message, text]))).toEqual({
+      [ROOT]: 'Eins',
+      [WORKTREE]: replies.viewAndOffer('Board', 'account-off')
+    })
+  })
+
+  it('nennt den Grund, aus dem er nicht dachte, wenn der Anbieter bis zur Antwort wieder da ist, statt einen zu raten', async () => {
+    const bench = agentBench()
+    Object.assign(bench.state, { brain: false, stop: 'provider-off' })
+    bench.read.mockImplementationOnce(async () => {
+      bench.state.brain = true
+      bench.runtime.brainChanged()
+      return { reason: 'no-window' }
+    })
+    bench.runtime.environmentOpened(ROOT)
+    bench.write('m1')
+    await settle()
+    expect(bench.replies.map(({ text }) => text)).toEqual([replies.unavailable('provider-off')])
+  })
+
+  it('gilt für zufällige Mengen von Umgebungen, Chats und Gründen, auch nach einem Neustart mittendrin', async () => {
+    let state = 7
+    const next = (below: number) => (state = (state * 48_271) % 2_147_483_647) % below
+    const reasons = ['signed-out', 'provider-off', 'account-off', 'not-permitted'] as const
+    for (let run = 0; run < 60; run++) {
+      const bench = agentBench()
+      const all = [ROOT, WORKTREE, absolutePath('/projects/demo-zwei')]
+      for (const at of all) if (next(2)) bench.state.stops.set(at, reasons[next(4)]!)
+      for (const at of all) bench.runtime.environmentOpened(at)
+      const asked = Array.from({ length: 6 }, (_, index) => ({ id: `m${index}`, from: all[next(3)]! }))
+      for (const { id, from } of asked) bench.write(id, `Frage ${id}`, `c${next(4)}`, from)
+      if (next(2)) {
+        await settle()
+        bench.runtime.dispose()
+        bench.restart()
+        for (const at of all) bench.runtime.environmentOpened(at)
+      }
+      for (let turn = 0; turn < 8; turn++) {
+        await settle()
+        for (const { finish } of bench.turns) finish(answer('Gedacht'))
+      }
+      const texts = new Map(bench.replies.map(({ message, text }) => [message, text]))
+      for (const { id, from } of asked) {
+        const stop = bench.state.stops.get(from)
+        // Ein Gedanke, den der Neustart unterbrach, nennt das.
+        const expected = stop ? [replies.viewAndOffer('Board', stop)] : ['Gedacht', INTERRUPTED]
+        expect(expected, `Lauf ${run}, ${id}`).toContain(texts.get(id))
+      }
+    }
   })
 })

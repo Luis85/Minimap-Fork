@@ -52,6 +52,8 @@ export function agentBench({
     brain: true,
     /** Warum er ohne `brain` nicht denken kann. */
     stop: 'signed-out' as BrainStop,
+    /** Warum er in einzelnen Umgebungen nicht denken kann, auch wenn `brain` gilt. */
+    stops: new Map<AbsolutePath, BrainStop>(),
     view: 'Board' as string | undefined,
     refuse: undefined as 'chat-archived' | 'unavailable' | undefined,
     chats: true,
@@ -107,9 +109,9 @@ export function agentBench({
     state.view === undefined ? { reason: 'no-window' } : { text: state.view }
   )
   const changed = vi.fn()
+  const log = { error: vi.fn() }
   let ids = 0
   let runtime!: AgentRuntime
-  const log = { error: vi.fn() }
   function restart(): AgentRuntime {
     runtime = createAgentRuntime({
       chats: () => (state.chats ? chats : undefined),
@@ -117,7 +119,10 @@ export function agentBench({
       journalName: async () => state.journalName,
       operations: { read },
       thoughts: {
-        connected: async () => state.brain || { reason: state.stop },
+        async connected(at) {
+          const reason = state.stops.get(at) ?? (state.brain ? undefined : state.stop)
+          return reason ? { reason } : true
+        },
         turns: heldTurns(turns),
         reserve: () => (state.busy ? undefined : { dispose: () => undefined }),
         access: ({ sessionId, agentId }) => ({

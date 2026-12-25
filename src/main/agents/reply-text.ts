@@ -3,11 +3,14 @@ import type { ChatWorld, PlannedEffect } from '../../shared/agents/world'
 import type { BrainStop } from '../../shared/contract/minimap-agents'
 import { messages } from '../../shared/i18n/current'
 
-/** `stop`: warum der Agent gerade nicht denken kann; `folder-missing`, wenn der Ordner der Nachricht gelöscht ist. */
+/**
+ * `stop`: warum der Agent nicht denken kann; `folder-missing`, wenn der Ordner der Nachricht gelöscht ist. Ohne Grund,
+ * nur aus einem älteren Journal, nennt die Antwort keinen.
+ */
 export function replyText(
   chat: ChatWorld | undefined,
   effect: Extract<PlannedEffect, { kind: 'write-reply' }>,
-  stop: BrainStop | 'folder-missing'
+  stop: BrainStop | 'folder-missing' | undefined
 ): string {
   const { replies, faults } = messages().agentMessages.shipped
   const thought = chat?.thoughts.find(({ effectId }) => effectId === effect.thought)

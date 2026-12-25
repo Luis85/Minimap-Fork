@@ -86,7 +86,7 @@ export type AgentThoughtRef = v.InferOutput<typeof thoughtRefSchema>
  * im Projekt nicht (`ProjectStop`); `not-permitted`: Eine Regel des Ordners erlaubt es nicht; `unavailable`: Der Anbieter
  * antwortet nicht.
  */
-const brainStopSchema = v.picklist([
+export const brainStopSchema = v.picklist([
   'signed-out',
   'provider-off',
   'account-missing',

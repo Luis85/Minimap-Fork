@@ -25,7 +25,8 @@ const brainWays: Partial<Record<BrainStop, string>> = {
 }
 
 /** Ohne Claude Code antwortet nur die Vorlage; sie nennt Grund und Weg, nie das Big-Brain (E253). */
-function unavailable(stop: BrainStop): string {
+function unavailable(stop?: BrainStop): string {
+  if (!stop) return 'Claude Code war gerade nicht verfügbar.'
   if (stop === 'signed-out') return 'Für Antworten Claude Code anmelden: Einstellungen › Anbieter › Konten.'
   const way = brainWays[stop]
   return `Claude Code ist in diesem Projekt nicht verfügbar: ${brainStops[stop]}.${way ? ` Ändern: ${way}.` : ''}`

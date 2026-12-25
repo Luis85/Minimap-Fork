@@ -216,3 +216,37 @@ describe('Takt des mitgelieferten Agenten', () => {
     })
   })
 })
+
+describe('Verbindung je Umgebung', () => {
+  const ask = (chat: string, environment: string, stop?: 'account-off'): AgentInput => ({
+    ...{ type: 'message', chat, message: `m-${chat}`, text: 'Frage', environment, brain: !stop },
+    ...(stop && { stop })
+  })
+  const viewed = (chat: string, node: string): AgentInput => ({
+    ...{ type: 'effect-ended', chat, effectId: `${node}:m-${chat}`, value: 'Board' }
+  })
+  const { world } = play([
+    { input: ask('c1', '/haupt'), effects: [], status: '' },
+    { input: ask('c2', '/zweig', 'account-off'), effects: [], status: '' }
+  ])
+
+  it.each([
+    ['im Betrieb', world],
+    ['nach dem Kürzen des Journals', pruned(world)]
+  ])('entscheidet jede Nachricht nach ihrer eigenen, %s', (_name, known) => {
+    expect(tick(behavior, known, viewed('c1', 'context-view')).effects).toMatchObject([{ kind: 'start-thought' }])
+    expect(tick(behavior, known, viewed('c2', 'view')).effects).toEqual([
+      expect.objectContaining({ kind: 'write-reply', template: 'view-and-offer', stop: 'account-off' })
+    ])
+  })
+
+  it('gilt in einem älteren Journal, das sie nicht je Umgebung kennt, wie zuletzt gelesen', () => {
+    const { brains: _brains, ...older } = world
+    expect(tick(behavior, older, viewed('c1', 'context-view')).effects).toMatchObject([{ kind: 'write-reply' }])
+  })
+
+  it('behält beim Kürzen nur Umgebungen mit einer behaltenen Nachricht', () => {
+    const gone = { ...world, brains: { ...world.brains, '/weg': { brain: true } } }
+    expect(Object.keys(pruned(gone).brains!)).toEqual(['/haupt', '/zweig'])
+  })
+})

@@ -1,7 +1,8 @@
 /**
  * Kann der Agent in einer Umgebung gerade denken, und wenn nicht, warum (REL-5)? Vor jedem Beschluss fragt die Laufzeit
  * neu; für die Anzeige gilt ein Stand eine Minute lang, außer jemand öffnet das Verzeichnis oder die Anmeldung ändert sich
- * (`forget`). Den Grund nennen Status und Antwort (AGENT-30).
+ * (`forget`). Den Grund nennen Status und Antwort (AGENT-30); er wird nie geraten: Geht es bis zur Antwort wieder, nennt
+ * sie den, der beim Beschluss galt (`stop` in `src/shared/agents/world.ts`).
  */
 import type { AbsolutePath } from '../../shared/brands'
 import type { BrainStop } from '../../shared/contract/minimap-agents'
@@ -34,8 +35,6 @@ export function createBrain(
   return {
     ask,
     recent,
-    /** Warum es eben keinen Gedanken gab; geht es inzwischen wieder, war der Anbieter gerade nicht da. */
-    why: async (at: AbsolutePath): Promise<BrainStop> => (await recent(at)) ?? 'unavailable',
     forget(): void {
       known.clear()
       changed()

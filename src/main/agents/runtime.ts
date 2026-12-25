@@ -221,7 +221,7 @@ function createInstance(
     const from = waiting.environmentOf(due) ?? root
     const delivering: Parameters<typeof deliver>[0] = {
       ...{ chats: parts.chats(), root, agentId: agent.id, chat, known: memory.world.chats[chat] },
-      stop: async () => (waiting.isGone(from) ? 'folder-missing' : brain.why(from)),
+      stop: async () => (waiting.isGone(from) ? 'folder-missing' : brain.recent(from)),
       begun: (text: string) => begun(chat, effectId, { text })
     }
     const end = await deliver(delivering, effect, due.text)
@@ -342,9 +342,10 @@ function createInstance(
       )
       await waiting.look(fresh.map(({ environment: writtenIn }) => writtenIn))
       for (const { chat, id, text, environment: writtenIn } of waiting.readable(fresh, paused)) {
-        const brainAt = !(await brain.ask(waiting.isGone(writtenIn) ? at : writtenIn))
+        const stopped = await brain.ask(waiting.isGone(writtenIn) ? at : writtenIn)
+        const input = { chat, message: id, text, environment: writtenIn, brain: !stopped }
         // Fand sie keinen Platz, finden ihn auch die nächsten nicht; der nächste Weckruf beginnt wieder bei ihr.
-        if (!(await take({ type: 'message', chat, message: id, text, environment: writtenIn, brain: brainAt }))) return
+        if (!(await take({ type: 'message', ...input, ...(stopped && { stop: stopped }) }))) return
       }
       memory.idle()
     })
@@ -440,7 +441,6 @@ export function createAgentRuntime(given: AgentRuntimeParts): AgentRuntime {
       parts.changed()
     }
   })
-  const { isOpen } = windows
 
   let followed: { chats: AgentChats; watch: Disposable } | undefined
   /** Die Chats, und mit ihnen Pausen und Notstopp: Schaltet der Nutzer die Inbox aus und ein, sind es andere. */
@@ -477,9 +477,9 @@ export function createAgentRuntime(given: AgentRuntimeParts): AgentRuntime {
       if (typeof answer !== 'object') windows.settled(environment)
       else if (!known) unsure?.(environment)
       const root = typeof answer === 'object' ? known?.root : answer
-      if (!root || !isOpen(environment)) continue
+      if (!root || !windows.isOpen(environment)) continue
       const key = JSON.stringify([root, agent.id])
-      const instance = instances.get(key) ?? createInstance(parts, root, agent, brain, isOpen)
+      const instance = instances.get(key) ?? createInstance(parts, root, agent, brain, windows.isOpen)
       instances.set(key, instance)
       instance.adopt(agent)
       instance.environments.add(environment)

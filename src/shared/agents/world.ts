@@ -11,13 +11,15 @@
  * - **Nachricht:** `unanswered`, bis ein Gedanke sie bekommt (`in-thought`) oder eine Antwort beschlossen ist
  *   (`reply-planned`); dann `answered`. Scheitert die Zustellung, bleibt sie unbeantwortet (`undelivered`): Der Agent
  *   versucht es nicht erneut, sie hält die nächste Nachricht nicht auf, und der Status nennt den Grund.
+ * - **Verbindung je Umgebung:** Ob der Agent denken kann, hängt an der Umgebung einer Nachricht, nicht an der zuletzt
+ *   gelesenen (`connectionOf`); ohne Verbindung trägt die Antwort den Grund, der beim Beschluss galt.
  * - **Größe:** Lesen und Schreiben des Journals gehen durch dasselbe Schema (`journalEntrySchema`); es kürzt einen zu
  *   langen Text, statt die Zeile abzulehnen. Wie viel vom Erledigten bleibt, bestimmt `pruned`; Offenes bleibt immer
  *   und nimmt dem Erledigten keinen Platz.
  */
 import * as v from 'valibot'
 import { sessionIdSchema } from '../brands'
-import { agentFaultSchema, agentStepSchema, type AgentFault } from '../contract/minimap-agents'
+import { agentFaultSchema, agentStepSchema, brainStopSchema, type AgentFault } from '../contract/minimap-agents'
 import { clip } from '../prompts/clip'
 import { REPLY_TEMPLATES } from './model'
 
@@ -69,7 +71,9 @@ const effectSchema = v.variant('kind', [
     /** Der Gedanke, den die Antwort zustellt. */
     thought: v.optional(id),
     /** Die gelesene Ansicht für die Vorlage. */
-    view: v.optional(text)
+    view: v.optional(text),
+    /** Warum der Agent beim Beschluss nicht denken konnte, für die Vorlagen ohne Modell. */
+    stop: v.optional(brainStopSchema)
   }),
   v.object({ kind: v.literal('start-thought'), effectId: id, message: id, view: v.optional(text) })
 ])
@@ -105,8 +109,13 @@ const chatSchema = v.object({
 export type ChatWorld = v.InferOutput<typeof chatSchema>
 
 const whySchema = v.object({ at: v.number(), steps: v.array(agentStepSchema) })
+/** Kann der Agent in einer Umgebung denken, und wenn nicht, warum? */
+const connectionSchema = v.object({ brain: v.boolean(), stop: v.optional(brainStopSchema) })
 const worldSchema = v.object({
+  /** Der Stand der zuletzt gelesenen Nachricht; er zählt nur, wo `brains` nichts sagt (ältere Journale). */
   brain: v.boolean(),
+  /** Je Umgebung der Stand ihrer zuletzt gelesenen Nachricht. */
+  brains: v.optional(v.record(v.string(), connectionSchema)),
   chats: v.record(v.string(), chatSchema),
   fault: v.optional(v.object({ kind: v.picklist(['brain', 'delivery']), reason: agentFaultSchema })),
   why: v.optional(whySchema)
@@ -114,14 +123,14 @@ const worldSchema = v.object({
 export type World = v.InferOutput<typeof worldSchema>
 
 const inputSchema = v.variant('type', [
-  /** Eine Nachricht des Menschen; `brain`: Kann der Agent gerade denken? */
+  /** Eine Nachricht des Menschen; `brain`: Kann der Agent in ihrer Umgebung gerade denken? `stop`: warum nicht. */
   v.object({
     type: v.literal('message'),
     chat: id,
     message: id,
     text,
     environment: v.pipe(v.string(), v.nonEmpty()),
-    brain: v.boolean()
+    ...connectionSchema.entries
   }),
   /** Das Ergebnis von `read` oder `reply`; ohne Grund gelungen. */
   v.object({
@@ -191,6 +200,12 @@ export function knowsMessage(world: World, chat: string, message: string): boole
   )
 }
 
+/** Kann der Agent in der Umgebung dieser Nachricht denken? Ohne Nachricht gilt der zuletzt bekannte Stand. */
+export function connectionOf({ brain, brains }: World, chat: ChatWorld, message: string | undefined) {
+  const from = chat.messages.find((entry) => entry.id === message)?.environment
+  return (from !== undefined && brains?.[from]) || { brain }
+}
+
 /** Die Chats mit dem neuen Stand von `name` am Ende: Ihre Reihenfolge sagt, welcher am längsten ruht (`pruned`). */
 const withChat = (chats: World['chats'], name: string, chat: ChatWorld): World['chats'] => ({
   ...Object.fromEntries(Object.entries(chats).filter(([other]) => other !== name)),
@@ -238,7 +253,8 @@ export function applyInput(world: World, input: AgentInput): World {
         environment: input.environment,
         state: 'unanswered'
       })
-    return { ...world, chats, brain: input.brain }
+    const { environment, brain, stop } = input
+    return { ...world, chats, brain, brains: { ...world.brains, [environment]: { brain, ...(stop && { stop }) } } }
   }
   const { fault: before, ...rest } = world
   const fault =
@@ -468,5 +484,8 @@ export function pruned(world: World): World {
   const says = ({ messages, settled, undelivered, faults, session }: ChatWorld) =>
     messages.length || settled.length || undelivered.length || faults.length || session
   const kept = chats.filter(({ short }) => says(short)).map(({ name, short }) => [name, short] as const)
-  return { ...world, chats: Object.fromEntries(kept.toReversed()) }
+  // Gebraucht wird die Verbindung nur, solange eine Nachricht aus der Umgebung offen ist; die nächste nennt sie neu.
+  const from = new Set(chats.flatMap(({ short }) => short.messages.map(({ environment }) => environment)))
+  const brains = world.brains && Object.fromEntries(Object.entries(world.brains).filter(([name]) => from.has(name)))
+  return { ...world, ...(brains && { brains }), chats: Object.fromEntries(kept.toReversed()) }
 }
