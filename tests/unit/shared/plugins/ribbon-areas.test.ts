@@ -9,7 +9,7 @@ import { ribbonAreasOf, stoppedCommands } from '@src/shared/plugins/registry'
 import { CORE_PLUGIN_RIBBON_AREAS } from '@src/shared/core-ribbon-areas'
 import { areaRuns, inRibbonOrder, pluginRibbonAreas, RIBBON_AREAS, ribbonOrderWith } from '@src/shared/ribbon-areas'
 import mitRibbon from '@fixtures/erweiterungen/manifeste/gueltig/mit-ribbon.json'
-import { ribbonProbe } from '@tests/support/ribbon-probe'
+import { ribbonProbe, ribbonProbeMessages } from '@tests/support/ribbon-probe'
 import { userProbe } from '@tests/support/user-probe'
 
 const core = ['workspace', 'features', 'inbox', 'workflows', 'explorer', 'workContexts']
@@ -28,7 +28,7 @@ describe('Ribbon-Bereiche aus der Liste (erweiterungen/18)', () => {
       // Die Erweiterung, zu der er gehört: Ist sie aus, zeigt das Ribbon ihn nicht (erweiterungen/08).
       plugin: 'probe'
     })
-    expect(area?.title(ribbonProbe.messages.de)).toBe('Probe')
+    expect(area?.title(ribbonProbeMessages.de)).toBe('Probe')
     expect(ribbonAreasOf([])).toEqual([])
   })
 

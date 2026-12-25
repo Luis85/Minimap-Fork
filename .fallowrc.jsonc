@@ -156,7 +156,10 @@
       // `patterns` bleibt neben `autoDiscover`: Ohne Ordner (etwa im Stand vor erweiterungen/05, den `fallow audit --base`
       // liest) gäbe es die Zone sonst nicht, und die Regeln, die sie nennen, wären ungültig. Die Warnung „matched 0 files“
       // für den Namen ohne Ordner ist darum erwartet.
-      { "name": "shared-plugin-list", "patterns": ["src/shared/plugins/index.ts", "src/shared/plugins/contracts.ts"] },
+      {
+        "name": "shared-plugin-list",
+        "patterns": ["src/shared/plugins/index.ts", "src/shared/plugins/contracts.ts", "src/shared/plugins/messages.ts"]
+      },
       { "name": "core-plugin-shared", "patterns": ["src/shared/plugins/*/**"], "autoDiscover": ["src/shared/plugins"] },
       { "name": "shared", "patterns": ["src/shared/**"] },
       // Ein Weg zu Git (architecture/134, Plan E6): Die rohen Ports `GitCli` (mit `GitBarCli`) und `GitWriteCommands`
@@ -207,7 +210,10 @@
       { "name": "renderer-stores", "patterns": ["src/renderer/src/stores/**"] },
       // Die Sprache (m(), currentLocale()) ist das eine Composable, das reine Module importieren dürfen
       // (Ordnerregel der Oberfläche in docs/architecture.md, architecture/109).
-      { "name": "renderer-language", "patterns": ["src/renderer/src/composables/use-i18n.ts"] },
+      {
+        "name": "renderer-language",
+        "patterns": ["src/renderer/src/composables/use-i18n.ts", "src/renderer/src/composables/use-start-i18n.ts"]
+      },
       { "name": "renderer-composables", "patterns": ["src/renderer/src/composables/**"] },
       // Komponente ist nur eine .vue-Datei. Ein .ts unter components/ fällt in die Zone der reinen Module,
       // wie bei ESLint (allowedModules.vue): Dort gilt es als reines Modul (architecture/109).

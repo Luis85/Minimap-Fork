@@ -2,7 +2,7 @@
 import { useTemplateRef } from 'vue'
 import type { RecentEnvironment } from '../../../../shared/environment'
 import type { WindowNotice } from '../../../../shared/contract/app'
-import { useMessages } from '../../composables/use-i18n'
+import { useStartMessages } from '../../composables/use-start-i18n'
 import { failureText, type ActionFailure } from '../../start/start-page'
 import ErrorDetails from '../ui/ErrorDetails.vue'
 import LoadingNotice from '../ui/LoadingNotice.vue'
@@ -20,7 +20,7 @@ defineProps<{
 }>()
 defineEmits<{ closeNotice: []; closeFailure: []; undo: []; retry: [] }>()
 
-const t = useMessages()
+const t = useStartMessages()
 const undoButton = useTemplateRef<HTMLButtonElement>('undoButton')
 /** Nach dem letzten entfernten Eintrag landet der Fokus hier. */
 defineExpose({
