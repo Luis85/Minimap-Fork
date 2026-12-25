@@ -59,7 +59,7 @@ Stand: 25. Dezember 2026, 12:30 UTC, `pr-369/stand` auf `cb70ecfb9`, `pr-357/sta
 | ABGLEICH-2 bis 5 (P2) | siehe `abgleich-main-333.md` | Bau Umbau | nicht gemeldet | offen, nach #351 |
 | ABGLEICH-6 bis 9 (P2) | siehe `abgleich-main-351.md` | Bau Umbau | nicht gemeldet | offen; 9 gehört zu AZ31-10 |
 | vier P2 zum Abgleich mit #351 (Probe „Entfernen“, Aufzeichnung, `ecs.*`, Halt ohne Lauf), ABGLEICH-10 | siehe `abgleich-main-351.md` | Rahmen (Schreiber) | `pr-369/befunde-main-351`, `-nachtrag` | nachgeprüft auf `eb7704278` und `4cefb6702`, darf gemergt werden |
-| CALM-1 (P1, steckt in `main`) | `src/renderer/src/composables/use-window-key.ts`, siehe `rahmen-main-351.md` | Improvement | nicht gemeldet | offen, hält M1 nicht auf |
+| CALM-1 (P1, steckt in `main`) | `src/renderer/src/composables/use-window-key.ts`, siehe `rahmen-main-351.md` | Rahmen (Art-Director, 14:27 UTC) | `pr-369/paket-calm-1` | offen, hält M1 nicht auf |
 | SERVE-1, SERVE-2 (P1) | `src/main/adapters/core-channel.ts`, `core-launcher.ts`, `src/main/app/serve-core.ts`, siehe `minimap-serve.md` | Bau Umbau | `pr-369/agenten-zugriff-32` | **offen, hält den Merge von 32 und 34** |
 | SERVE-3 bis 6 (P2) | siehe `minimap-serve.md` | Bau Umbau | 32 oder 33 | offen |
 | STATUS-1 (P1) | `src/main/app/phases/windows.ts:69`, `src/main/adapters/electron/windows.ts:105`, siehe `core-status.md` | Bau Umbau | `pr-369/agenten-zugriff-34` | **offen, hält den Merge von 34** |
