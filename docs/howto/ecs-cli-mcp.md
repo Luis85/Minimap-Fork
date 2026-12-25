@@ -23,11 +23,28 @@ Die erste Erklärung liefert `attached`. Das Ergebnis von `edit` enthält `sourc
 
 Die CLI nimmt höchstens ein JSON-Argument und liefert ein Objekt mit `ok` und `result` oder einen geschlossenen `reason` mit Exitcode 1. Keine Geheimnisse in Kommandozeilen übergeben. MCP nutzt das normale Textformat des Studio-Servers und markiert Ablehnungen als Fehler. Der fachliche Erfolgswert ist identisch. Die Eingaben sind auf die eingebauten Definitionen und mitgelieferte Daten begrenzt. Es gibt keinen Dateizugriff. Die Revisionsprüfung gilt nur gegen die mitgelieferte Kopie. Sie ist keine Schreibfreigabe für ein Projekt. Der Aufruf ändert weder aktive Regeln noch die MCP-Konfiguration.
 
-## Übergang zu #280
+## Im Katalog der Agenten-API
 
-Stand der Prüfung ist [c25b1897](https://github.com/MichaelKayos/Minimap/tree/c25b1897/src/shared/agent-api). Der Entwurf bleibt separat. Nach seiner Abnahme wie folgt anbinden.
+Seit studio-ecs/33 stehen vier Operationen im gemeinsamen Katalog ([Definitionen](../../src/shared/agent-api/operations/ecs.ts), [Handler](../../src/main/agent-api/ecs/handlers.ts)). Der Server `minimap` bietet sie als Werkzeuge an, jeder Aufruf geht durch das Tor. Die Umgebung kommt aus dem Token, nie aus der Eingabe. Kein Aufruf braucht ein Fenster.
 
-1. In `src/shared/agent-api/catalog.ts` die Deskriptoren aus `ecsOperations` in den gemeinsamen Katalog aufnehmen. `id`, `input`, `output`, `effect`, `needsApp` und `description` übernehmen. Den Anwendungsfall, die zulässige Zugriffsstufe und die Gründe `invalid`, `conflict`, `mismatch` gemäß `define-operation.ts` ergänzen. Die öffentliche API-Version nach ADR 0034 fortschreiben.
-2. In `src/main/agent-api/handlers.ts` den vorhandenen Handler aufrufen. CLI und MCP aus `cli-face.ts` und `mcp-face.ts` erzeugen. Die öffentliche Standalone-CLI beim Umstieg auf dieselben Eingaben abbilden. Für den Studio-Server keine zweite Fachlogik anlegen.
-3. Private Modellabfragen und dauerhafte Änderungen bekommen eigene Rechte am Tor. Identität und Umgebung stammen ausschließlich aus der Session oder dem Client-Token. Vor jeder Wirkung Entzug, lokale Zustimmung, Ausgangsrevision und Auftragskennung prüfen. Ohne Freigabe mit Grund antworten. Bei Entzug Abos lösen. Leserechte gestatten keine Aktivierung.
-4. Die [Paritätsfälle](../../tests/unit/shared/studio/ecs-operations.test.ts) für beide authentifizierten Zugänge wiederholen. Zwei Clients, fremdes Projekt, widerrufenes Token, fehlendes Fenster und wiederholter Schreibauftrag sind eigene Gegenproben. Bis dahin bleiben die entsprechenden Kriterien in 33, 35 und 62 offen.
+| Kennung | Stufe | Wirkung | Ohne App möglich | Eigene Gründe |
+| --- | --- | --- | --- | --- |
+| ecs.list | Ansicht | lesend | ja | keine |
+| ecs.inspect | Sehen | lesend | nein | `unavailable`, `model-invalid` |
+| ecs.edit | Steuern | schreibend | nein | dazu `revision-changed`, `incompatible-version`, `model-full` |
+| ecs.simulate | Ansicht | lesend | ja | keine |
+
+- `ecs.list`, `ecs.simulate` und die öffentlichen Definitionen von `ecs.inspect` antworten mit demselben Auswerter wie oben. `ecs.inspect` mit `id: "studio:model"` liest dazu das Produktmodell der Umgebung samt `expected` und aktiver Kopie.
+- **`ecs.edit` ist im Katalog eine andere Operation als `minimap ecs edit`:** Sie speichert den Mindestabstand der Kopie als neue Revision im Produktmodell, über denselben Schreibweg wie das Studio. `expected` stammt aus `ecs.inspect` (`null`, solange es kein Modell gibt). Ein wiederholter oder veralteter Auftrag endet mit `revision-changed`, ein schon gespeicherter Wert mit `changed: false`. Beide schreiben nichts. Aktiviert wird nie.
+- Das Modell liefert das Design-Studio als Beitrag `ecsModel` (Port [`EcsModel`](../../src/main/ports/ecs-model.ts)). Ist es aus, antworten Lesen und Ändern des Modells `unavailable`.
+- Eine weitere Operation des Fachs folgt [Neue Operation der Agenten-API](neue-operation-der-agenten-api.md).
+
+Bis studio-ecs/35 beantwortet `minimap ecs …` weiter die öffentlichen Operationen dieser Seite, ohne Tor, auch wenn die Hilfe von `minimap` die Befehle des Katalogs nennt. `ecs.explain` und `ecs.replay` stehen nur dort und am Studio-Server.
+
+## Prüfweg
+
+```sh
+npx vitest run tests/unit/main/agent-api/ecs tests/unit/shared/agent-api tests/unit/main/studio/ecs-model.test.ts
+```
+
+Die [Tests am Tor](../../tests/unit/main/agent-api/ecs/ecs-handlers.test.ts) vergleichen Katalog und Handler (zur Laufzeit und beim Übersetzen), rufen eine unbekannte Operation, laufen ohne offenes Fenster und wiederholen einen Auftrag nacheinander und gleichzeitig. Offen bis 35: Aufruf über das Programm `minimap`, Parität aller Zugänge und Widerruf bei laufendem Abo.

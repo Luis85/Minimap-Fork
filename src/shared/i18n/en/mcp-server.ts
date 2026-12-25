@@ -151,7 +151,11 @@ export const mcpServer: McpServerMessages = {
       'operation-failed': 'failed',
       'no-window': 'no window',
       'window-hidden': 'window hidden',
-      'capture-failed': 'capture failed'
+      'capture-failed': 'capture failed',
+      'revision-changed': 'conflict',
+      'model-invalid': 'model unreadable',
+      'incompatible-version': 'version mismatch',
+      'model-full': 'model full'
     }
   }
 }
