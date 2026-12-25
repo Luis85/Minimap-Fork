@@ -30,4 +30,9 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
 ## Comments
 
 - 2026-12-24, geschnitten mit `slice-tickets` aus dem Plan „App-Rahmen als reine Hülle“.
-- 2026-12-25, Befund nach dem Merge von #79: ein weiterer Beitrag nach Maß, `boardEditor` (`src/renderer/src/plugins/define.ts:93`, `src/renderer/src/frame/plugin-slots.ts:129` und `:149`, `src/renderer/src/stores/plugin-slots.ts:153`). Die Canvas bietet ihn an (`src/renderer/src/plugins/canvas/index.ts:15`), nur das Whiteboard liest ihn („Im Editor öffnen“); der Rahmen reicht ihn durch, ohne einen Typ eines Bereichs zu importieren. Nach Entscheidung 20 und A7 wird er eine Fähigkeit. Die Zahl 11 im Kriterium und im Plan zählt ihn nicht mit, ebenso wenig `autopilotTemplates` und `autopilotStack` aus #333.
+- 2026-12-25, berichtigt nach dem Merge von #79 (MAIN333-2), gezählt auf `a8a312c26`: `plugins/define.ts` hat 28 Arten von Beiträgen statt 25, 14 davon nach Maß statt 11. Neu sind drei; jede liest genau ein Bereich, der Rahmen reicht sie nur durch (Entscheidung 20, A7):
+  - `autopilotTemplates` (#333): bietet Pull Requests an, liest nur Workflows (`composables/use-autopilot-templates.ts` für `AutopilotList.vue`).
+  - `autopilotStack` (#333): bietet Pull Requests an, liest nur Workflows (`components/workflows/autopilots/AutopilotList.vue`).
+  - `boardEditor` (#79): bietet die Canvas an, liest nur das Whiteboard (`components/whiteboard/WhiteboardHost.vue`, `composables/use-whiteboard-to-editor.ts`, „Im Editor öffnen“).
+  - **Offen für den Nutzer:** Das erste Kriterium hier nennt noch 11; A7, Ticket 13 und die Zeile „Offen“ oben nennen noch 25. Vorschlag: „jede Art aus `define.ts`“ statt einer Zahl.
+  - **Aufgefallen, nicht geändert:** Zwei der bisherigen elf liest mehr als ein Bereich, `ticketHints` (Board und Vorschau) und `studioFrame` (Design-Studio und Interaktionen, dazu der Rahmen in `stores/right-sidebar.ts`). `settingsGroup` liest nur `SettingsSection.vue`, steht aber nicht bei den nach Maß. Ob sie nach A7 dazugehören, klärt der Entwurf aus Ticket 13.
