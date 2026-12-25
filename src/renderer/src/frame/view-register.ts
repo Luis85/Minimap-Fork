@@ -23,7 +23,7 @@ export interface RegisteredView extends ViewPart {
 /** Der Typ zu Name und Angaben: niemand kennt den Namen, oder keine Ansicht des Namens nimmt die Angaben. */
 type ViewTypeRead = { readonly type: string } | { readonly reason: 'unknown-type' | 'invalid-params' }
 
-export interface ViewRegister {
+interface ViewRegister {
   /** Die Ansicht zu einer Typ-ID. */
   get(type: string): RegisteredView | undefined
   /**
