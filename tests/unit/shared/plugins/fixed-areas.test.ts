@@ -11,11 +11,11 @@ import { switchedOff } from '@src/shared/plugins/order'
 const NAMES: Readonly<Record<string, readonly [de: string, en: string]>> = {
   sessions: ['Sessions', 'Sessions'],
   terminal: ['Terminal', 'Terminal'],
-  board: ['Feature Backlog', 'Feature backlog'],
+  board: ['Feature Backlog', 'Feature Backlog'],
   workflows: ['Workflows', 'Workflows'],
   explorer: ['Dateien', 'Files'],
   preview: ['Vorschau', 'Preview'],
-  'work-contexts': ['Arbeitsstände', 'Work contexts'],
+  'work-contexts': ['Arbeitsstände', 'Work Contexts'],
   settings: ['Einstellungen', 'Settings'],
   costs: ['Kosten', 'Costs'],
   autopilot: ['Autopilot', 'Autopilot'],
