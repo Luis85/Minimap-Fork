@@ -69,7 +69,14 @@ describe('Eine Adresse, zwei Schreiber', () => {
       join(root, '.minimap', 'agents', `${id}.md`),
       `---\nschema_version: 2\nid: ${id}\nname: ${id}\nprovider: claude-code\nactivation: addressed\ncapability_profile: read-only\nallowed_targets: [human:owner]\n---\nPrüfe.\n`
     )
-  async function publish(input: { actor: string; to: string[]; body: string; threadId?: string; replyTo?: string }) {
+  async function publish(input: {
+    actor: string
+    to: string[]
+    body: string
+    threadId?: string
+    replyTo?: string
+    kind?: 'question'
+  }) {
     const published = await coordinator.publish(
       root,
       {
@@ -135,6 +142,16 @@ describe('Eine Adresse, zwei Schreiber', () => {
         [open.message, SHIPPED_AGENT_ADDRESS]
       ].sort()
     )
+  })
+
+  it('gibt einem gewöhnlichen Profil seinen Anspruch auch nach einer Rückfrage, die es vorher schrieb', async () => {
+    await profile('builder')
+    const { chat, message } = await ask([BUILDER])
+    await publish({
+      ...{ actor: BUILDER, to: ['human:owner'], body: 'Welches Board?', kind: 'question' },
+      ...{ threadId: chat, replyTo: message }
+    })
+    expect(await offered()).toEqual([[message, BUILDER]])
   })
 
   it('verfolgt einen schon angelegten Auftrag weiter, auch wenn seine Antwort im Chat steht', async () => {

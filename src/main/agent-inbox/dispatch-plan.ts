@@ -1,5 +1,6 @@
 import type { InboxSnapshot } from '../../shared/agent-inbox/model'
 import type { AgentProfile } from '../../shared/agent-profiles/model'
+import { SHIPPED_AGENT_ADDRESS } from '../../shared/agent-profiles/shipped-agent'
 import type { InboxAccessSnapshot } from '../../shared/agent-inbox/access'
 import type { Delivery } from '../../shared/agent-inbox/delivery'
 import type { InboxClaimRow } from './claim-ledger'
@@ -18,8 +19,9 @@ export type DispatchSource = {
   reviewRequired?: boolean
   resumeOf?: string
   /**
-   * Unter der Adresse des Empfängers steht im Chat schon eine Antwort auf die Nachricht. Ohne Anspruch ist sie nicht
-   * von ihm: Ein neues Profil mit der Kennung des mitgelieferten Agenten übernimmt nichts, was der beantwortet hat.
+   * Der Empfänger hat die Kennung des mitgelieferten Agenten, und unter seiner Adresse steht im Chat schon eine
+   * Antwort auf die Nachricht. Ohne Anspruch ist sie nicht von ihm: Ein neues Profil mit dieser Kennung übernimmt
+   * nichts, was der Agent beantwortet hat. Bei jedem anderen Profil ist sie seine eigene und hält keinen Anspruch auf.
    */
   answered?: boolean
 }
@@ -61,7 +63,9 @@ export function candidates(snapshot: InboxScan, publications: PendingPublication
       for (const target of message.to) {
         const choice = recipient(snapshot.profiles, message, target, access)
         if (!choice || !thread.participants.includes(target)) continue
-        const answered = thread.messages.some(({ from, replyTo }) => from === target && replyTo === message.id)
+        const answered =
+          target === SHIPPED_AGENT_ADDRESS &&
+          thread.messages.some(({ from, replyTo }) => from === target && replyTo === message.id)
         found.push({ ...choice, thread, message, publication, answered })
       }
     }
