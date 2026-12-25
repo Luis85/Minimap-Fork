@@ -1,5 +1,5 @@
 /** Die Chats des mitgelieferten Agenten über dem echten Koordinator: nur belegte Nachrichten, jede Antwort einmal. */
-import { mkdir, mkdtemp, readdir, realpath, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readdir, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -7,8 +7,12 @@ import { inboxHost } from '@src/main/adapters/app-data/inbox-host'
 import { nodeGitFiles as gitFiles } from '@src/main/adapters/node-files/git-files'
 import { environmentFiles as files } from '@src/main/adapters/node-files/text-files'
 import { createInboxCoordinator, createInboxThreadWriter, postFromInbox } from '@src/main/agent-inbox'
+import { reconcile } from '@src/main/agent-inbox/checkpoint'
+import { candidates } from '@src/main/agent-inbox/dispatch-plan'
 import { inboxAgentChats } from '@src/main/ipc/plugins/inbox/agent-chats'
-import { SHIPPED_AGENT_ADDRESS, SHIPPED_AGENT_ID } from '@src/shared/agent-profiles/shipped-agent'
+import { SHIPPED_AGENT_ADDRESS, SHIPPED_AGENT_ID, shippedAgentProfile } from '@src/shared/agent-profiles/shipped-agent'
+import type { NewChatInput } from '@src/shared/agent-inbox/chat-writes'
+import type { AgentProfile } from '@src/shared/agent-profiles/model'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import { snapshot } from '@tests/fakes/inbox-snapshot'
 
@@ -40,16 +44,17 @@ describe('Chats des mitgelieferten Agenten', () => {
     await rm(base, { recursive: true, force: true })
   })
 
-  const post = async (expectsResponse = true) => {
+  const post = async (change: Partial<NewChatInput> = {}, profiles: AgentProfile[] = []) => {
     const posted = await postFromInbox(
-      { context: root, writer, coordinator, snapshot: snapshot([]), live: () => true },
+      { context: root, writer, coordinator, snapshot: { ...snapshot([]), profiles }, live: () => true },
       {
         to: [SHIPPED_AGENT_ADDRESS],
         body: 'Was sehe ich?',
         kind: 'question',
         mode: 'addressed',
-        expectsResponse,
-        references: []
+        expectsResponse: true,
+        references: [],
+        ...change
       }
     )
     if ('reason' in posted) throw new Error(posted.reason)
@@ -78,7 +83,6 @@ describe('Chats des mitgelieferten Agenten', () => {
     const [message] = await chats().open(root, SHIPPED_AGENT_ID)
     const folder = join(root, '.minimap', 'chats', chat)
     const foreign = '11111111-1111-4111-8111-111111111111'
-    const { readFile } = await import('node:fs/promises')
     const text = await readFile(join(folder, `${message!.id}.md`), 'utf8')
     await writeFile(join(folder, `${foreign}.md`), text.replaceAll(message!.id, foreign))
     expect((await chats().open(root, SHIPPED_AGENT_ID)).map(({ id }) => id)).toEqual([message!.id])
@@ -98,5 +102,89 @@ describe('Chats des mitgelieferten Agenten', () => {
     await mkdir(join(root, '.minimap', 'agents'), { recursive: true })
     await writeFile(join(root, '.minimap', 'agents', `${SHIPPED_AGENT_ID}.md`), 'kein Profil')
     expect(await chats().rootOf(root, SHIPPED_AGENT_ID)).toBeUndefined()
+  })
+
+  const note = { kind: 'message', body: 'Nur zur Kenntnis', expectsResponse: false } as const
+  const builder: AgentProfile = { ...shippedAgentProfile, id: 'builder', name: 'Builder' }
+  const addProfile = async (id: string) => {
+    await mkdir(join(root, '.minimap', 'agents'), { recursive: true })
+    const fields = 'provider: claude-code\nmodel: default\neffort: default\nactivation: addressed'
+    const rest = 'allowed_targets: ["human:owner"]\ncapability_profile: read-only\nmax_concurrent_runs: 1'
+    const text = `---\nschema_version: 1\nid: ${id}\nname: ${id}\ndescription: Prüft\n${fields}\n${rest}\n---\nPrüfe.\n`
+    await writeFile(join(root, '.minimap', 'agents', `${id}.md`), text)
+  }
+  /** Wen die Zustellung der Inbox im Projekt starten würde. */
+  const started = async () => {
+    const resolved = await coordinator.resolve(root)
+    if ('reason' in resolved) throw new Error(resolved.reason)
+    const current = await coordinator.inspectCurrent(resolved.value)
+    if ('reason' in current) throw new Error(current.reason)
+    const { inventory, pending } = current.value
+    return {
+      profiles: inventory.profiles.map(({ id }) => id),
+      ids: candidates(inventory, pending, { trust: 'verified', grants: [] }).map(({ profile }) => profile.id)
+    }
+  }
+
+  it('liest auch eine schlichte erste Nachricht, die keine Antwort erwartet, und beantwortet sie einmal', async () => {
+    const chat = await post(note)
+    const [message, ...rest] = await chats().open(root, SHIPPED_AGENT_ID)
+    expect(rest).toEqual([])
+    expect(message).toMatchObject({ chat, text: expect.stringContaining('Nur zur Kenntnis') })
+    // Die gespeicherte Nachricht zeigt die Wahl des Nutzers.
+    const text = await readFile(join(root, '.minimap', 'chats', chat, `${message!.id}.md`), 'utf8')
+    expect(text).toContain('expects_response: false')
+    const reply = { chat, message: message!.id, key: `assistant/offer:${message!.id}`, text: 'Danke.' }
+    expect(await chats().reply(root, SHIPPED_AGENT_ID, reply)).toEqual({ ok: true })
+    expect(await chats().open(root, SHIPPED_AGENT_ID)).toEqual([])
+  })
+
+  it('liest eine schlichte Notiz an eine Gruppe, ohne dass der andere Empfänger startet', async () => {
+    await addProfile('builder')
+    const to = ['agent:builder', SHIPPED_AGENT_ADDRESS]
+    const chat = await post({ ...note, to }, [builder])
+    expect((await chats().open(root, SHIPPED_AGENT_ID)).map((entry) => entry.chat)).toEqual([chat])
+    expect(await started()).toEqual({ profiles: ['builder'], ids: [] })
+    await post({ to }, [builder])
+    expect((await started()).ids).toEqual(['builder'])
+  })
+
+  it('übergeht eine schlichte Notiz, die nur an einen anderen Agenten geht', async () => {
+    await addProfile('builder')
+    await post({ ...note, to: ['agent:builder'] }, [builder])
+    expect(await chats().open(root, SHIPPED_AGENT_ID)).toEqual([])
+    expect((await started()).ids).toEqual([])
+  })
+
+  it('startet auf Notizen an ein Projektprofil mit seiner Kennung nicht, auch nicht, wenn es später fehlt', async () => {
+    await addProfile(SHIPPED_AGENT_ID)
+    await post(note, [shippedAgentProfile])
+    await post(note, [shippedAgentProfile])
+    expect(await started()).toEqual({ profiles: [SHIPPED_AGENT_ID], ids: [] })
+    await rm(join(root, '.minimap', 'agents', `${SHIPPED_AGENT_ID}.md`))
+    expect(await chats().open(root, SHIPPED_AGENT_ID)).toEqual([])
+  })
+
+  it('holt eine schlichte Notiz nicht nach, die ein früherer Abgleich schon kannte', async () => {
+    await post(note)
+    const resolved = await coordinator.resolve(root)
+    if ('reason' in resolved) throw new Error(resolved.reason)
+    const current = await coordinator.inspectCurrent(resolved.value)
+    if ('reason' in current) throw new Error(current.reason)
+    const { inventory } = current.value
+    const [{ id, messages }] = inventory.threads as [(typeof inventory.threads)[number]]
+    // So stand der Abgleich vorher im Journal: bekannt, aber nicht vorgemerkt.
+    const known = messages.map((entry) => ({
+      id: entry.id,
+      threadId: id,
+      actor: entry.from,
+      fingerprint: entry.fingerprint
+    }))
+    const { checkout } = resolved.value
+    const old = { version: 1 as const, inboxId: resolved.value.id, checkout, known, receipts: [], pending: [] }
+    expect(reconcile(resolved.value, inventory, new Set(), old).pending).toEqual([])
+    expect(
+      reconcile(resolved.value, inventory, new Set(), { ...old, known: [], receipts: known }).pending
+    ).toHaveLength(1)
   })
 })
