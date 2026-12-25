@@ -3,7 +3,12 @@
  * nebeneinander, `cancel` und Ende der Verbindung brechen ab.
  */
 import { describe, expect, it } from 'vitest'
-import { doorAnswerWithin, doorConnection, hasCallId } from '@src/shared/agent-api/door-connection'
+import {
+  doorAnswerWithin,
+  doorConnection,
+  hasCallId,
+  STREAMS_PER_CONNECTION
+} from '@src/shared/agent-api/door-connection'
 import { readDoorRequest } from '@src/shared/agent-api/door-frames'
 import { isAsyncIterable } from '@src/shared/util/async-iterable'
 
@@ -125,6 +130,25 @@ describe('Verbindung zur lokalen Tür', () => {
       await start(2)
       connection.closed()
       expect(signals.map((signal) => signal.aborted)).toEqual([true, true])
+    })
+
+    it('über der Obergrenze je Verbindung kommt too-many-streams, und nichts bleibt abonniert (STROM-4)', async () => {
+      const { connection, signals, start } = streamingDoor()
+      const open = []
+      for (let id = 1; id <= STREAMS_PER_CONNECTION; id += 1) open.push(await start(id))
+      expect(await connection.receive({ id: 1_000 })).toMatchObject({
+        ok: false,
+        reason: 'too-many-streams',
+        id: 1_000
+      })
+      expect(signals.map((signal) => signal.aborted)).toEqual([...open.map(() => false), true])
+      // Ein Aufruf zählt nicht mit, und die abgelehnte id ist wieder frei.
+      expect(await connection.receive({ id: 1_000, kurz: true })).toEqual({ kurz: true, id: 1_000 })
+      const first = open[0]!
+      await connection.receive({ cancel: 1 })
+      while (!(await first.next()).done);
+      expect((await (await start(1_000)).next()).value).toEqual({ n: 1, id: 1_000 })
+      expect(await connection.receive({ id: 1_001 })).toMatchObject({ reason: 'too-many-streams' })
     })
 
     it('nur ein Rahmen mit gültiger id kann abonnieren', () => {
