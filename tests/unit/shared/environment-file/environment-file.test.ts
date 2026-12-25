@@ -126,6 +126,25 @@ Text, der bleibt.
     expect(withFields('---\n- a\n---\n', EMPTY_FIELDS)).toBeUndefined()
   })
 
+  // `yaml` rückt je Ebene neu ein: Zeit und Ausgabe wuchsen mit dem Quadrat der Tiefe.
+  it('schreibt einen Kopf nicht, der zu tief verschachtelt ist oder dabei zu groß wird, und hält nicht auf (KIT-15)', () => {
+    const nested = (depth: number, count: number): string =>
+      `---\nx: [${('['.repeat(depth) + 'a #c\n ' + ']'.repeat(depth) + ',').repeat(count)}]\n---\n`
+    const elapsed = (run: () => void): number => {
+      const start = performance.now()
+      run()
+      return performance.now() - start
+    }
+    for (const source of [nested(600, 26), nested(40, 340)]) {
+      const reading = elapsed(() => expect(readEnvironmentText(source)).toMatchObject({ kind: 'ok' }))
+      // Nicht den ganzen Text vergleichen: Die Meldung wäre viele Megabyte lang.
+      const writing = elapsed(() => expect(withFields(source, { ...EMPTY_FIELDS, name: 'B' }) === undefined).toBe(true))
+      // Am Lesen gemessen, weil auch das auf einem vollen Rechner Sekunden dauert.
+      expect(writing).toBeLessThan(5 * reading + 1000)
+    }
+    expect(withFields(nested(40, 1), { ...EMPTY_FIELDS, name: 'B' })).toContain('name: B')
+  }, 120_000)
+
   it('eine neue Datei liest sich wieder als dieselben Felder', () => {
     const wanted = {
       name: 'Nordlicht',

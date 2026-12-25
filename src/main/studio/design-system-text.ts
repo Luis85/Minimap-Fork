@@ -18,6 +18,7 @@ import {
 } from '../../shared/studio/design-system'
 import { hasConflictMarkers } from '../../shared/studio/prototype-file'
 import { readYamlHead } from '../../shared/yaml-head'
+import { writeYaml } from '../../shared/yaml-write'
 
 /**
  * So groß darf eine `DESIGN.md` werden. Der Kopf hat keine eigene Grenze: Importieren und Duplizieren schreiben jede
@@ -65,7 +66,8 @@ function scalarText(name: string): string {
  * schon ein Name als einfacher Wert, ändert sich nur dieser Wert, Zeichen für
  * Zeichen bleibt der Rest; sonst setzt das Dokument-API von `yaml` den
  * Schlüssel, Kommentare und andere Schlüssel bleiben. Ohne lesbares
- * Frontmatter oder mit Konfliktmarken: der Grund, nichts geändert.
+ * Frontmatter, mit Konfliktmarken oder wenn sich der Kopf so nicht schreiben
+ * lässt (`writeYaml`): der Grund, nichts geändert.
  */
 export function renameDesignText(
   text: string,
@@ -87,16 +89,9 @@ export function renameDesignText(
   return { text: text.slice(0, start) + yaml + text.slice(start + head.yaml.length) }
 }
 
-/**
- * Setzt `name` über das Dokument; die Zeilenenden folgen der Datei. `undefined`, wenn der Kopf zum Schreiben zu tief
- * verschachtelt ist: Das braucht je Ebene mehr vom Aufrufstapel als das Lesen.
- */
+/** Setzt `name` über das Dokument; die Zeilenenden folgen der Datei. `undefined`, wenn `writeYaml` ablehnt. */
 function renamedDocument(doc: Document, name: string, before: string): string | undefined {
   doc.set('name', name)
-  try {
-    const out = doc.toString({ lineWidth: 0, flowCollectionPadding: false }).replace(/\n$/u, '')
-    return before.includes('\r\n') ? out.replace(/\n/gu, '\r\n') : out
-  } catch {
-    return undefined
-  }
+  const out = writeYaml(doc, MAX_DESIGN_BYTES, { flowCollectionPadding: false })
+  return before.includes('\r\n') ? out?.replace(/\n/gu, '\r\n') : out
 }

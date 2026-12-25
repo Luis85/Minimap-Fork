@@ -6,7 +6,8 @@
 import { isMap, isSeq, type Document } from 'yaml'
 import { splitHead } from '../frontmatter'
 import { readYamlHead } from '../yaml-head'
-import { DOC_KEYS, ENVIRONMENT_VERSION, type EnvironmentFields, type FieldKey } from './model'
+import { writeYaml } from '../yaml-write'
+import { DOC_KEYS, ENVIRONMENT_VERSION, LIMITS, type EnvironmentFields, type FieldKey } from './model'
 
 const eolOf = (source: string): string => (source.includes('\r\n') ? '\r\n' : '\n')
 
@@ -50,8 +51,9 @@ function dropEmptyDocs(document: Document): void {
 }
 
 /**
- * Die Felder im YAML-Text. `undefined`, wenn der Text sich nicht als Dokument lesen lässt. Felder in `keep` bleiben,
- * wie sie stehen: ein ungültig gelesenes Feld, das der Nutzer nicht gesetzt hat, löscht Minimap nicht.
+ * Die Felder im YAML-Text. `undefined`, wenn der Text sich nicht als Dokument lesen lässt oder `writeYaml` ihn
+ * ablehnt. Felder in `keep` bleiben, wie sie stehen: ein ungültig gelesenes Feld, das der Nutzer nicht gesetzt hat,
+ * löscht Minimap nicht.
  */
 function editedYaml(yaml: string, fields: EnvironmentFields, keep: readonly FieldKey[] = []): string | undefined {
   const document = documentOf(yaml)
@@ -62,12 +64,12 @@ function editedYaml(yaml: string, fields: EnvironmentFields, keep: readonly Fiel
     if (value !== undefined && !keep.includes(key)) put(document, path, value)
   }
   dropEmptyDocs(document)
-  return document.toString({ lineWidth: 0 }).replace(/\n$/, '')
+  return writeYaml(document, LIMITS.head)
 }
 
 /**
- * Der Text der Datei mit diesen Feldern. `undefined`, wenn ihre Frontmatter fehlt oder sich nicht lesen lässt:
- * Dann schreibt Minimap nicht, damit nichts verloren geht.
+ * Der Text der Datei mit diesen Feldern. `undefined`, wenn ihre Frontmatter fehlt, sich nicht lesen lässt, zu
+ * tief verschachtelt ist oder zu groß würde: Dann schreibt Minimap nicht, damit nichts verloren geht.
  */
 export function withFields(
   source: string,

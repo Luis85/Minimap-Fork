@@ -72,6 +72,27 @@ describe('Name im Frontmatter umschreiben (design-systems/06, D8, D29)', () => {
     expect(results.at(-1)).toEqual({ reason: 'invalid-format' })
   }, 30_000)
 
+  // `yaml` rückt je Ebene neu ein: Die Ausgabe wuchs mit dem Quadrat der Tiefe, aus 64.000 Zeichen wurden 76 Millionen.
+  it('hält beim Ergänzen des Namens nicht auf, wenn das Schreiben je Ebene umbricht (KIT-15)', () => {
+    const commented = '['.repeat(600) + 'a #c\n ' + ']'.repeat(600) + ','
+    const lines = 'a\n\n '.repeat(100_000)
+    const start = performance.now()
+    for (const value of [`[${commented.repeat(52)}]`, `${'['.repeat(300)}"${lines}"${']'.repeat(300)}`]) {
+      const renamed = renameDesignText(`---\nx: ${value}\n---\n`, 'Kopie')
+      // Nicht den ganzen Text vergleichen: Die Meldung wäre viele Megabyte lang.
+      expect('reason' in renamed && renamed.reason).toBe('invalid-format')
+    }
+    expect(performance.now() - start).toBeLessThan(5000)
+  }, 120_000)
+
+  it('schreibt keinen Kopf, der über die Grenze des Lesens wächst (KIT-15)', () => {
+    const value = `${'['.repeat(40)}"${'a\n\n '.repeat(20_000)}"${']'.repeat(40)}`
+    const rest = `colors:\n  a: "#000"\nx: ${value}\n---\n`
+    expect(readDesignText(`---\nname: Marke\n${rest}`)).toHaveProperty('tokens')
+    const renamed = renameDesignText(`---\n${rest}`, 'Kopie')
+    expect('reason' in renamed && renamed.reason).toBe('invalid-format')
+  })
+
   it('sucht doppelte Schlüssel nicht je Schlüssel in allen vorigen', () => {
     const keys = Array.from({ length: 30_000 }, (_, index) => `s${index}: 1`).join('\n')
     const start = performance.now()
