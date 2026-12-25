@@ -72,7 +72,7 @@
       ],
       "review": {
         "verdict": "frei",
-        "commit": "c831562c4"
+        "commit": "8817b14c4"
       }
     },
     {
@@ -87,7 +87,7 @@
       ],
       "review": {
         "verdict": "frei",
-        "commit": "0ad887390"
+        "commit": "0f41309c5"
       }
     },
     {
@@ -100,7 +100,7 @@
       ],
       "review": {
         "verdict": "frei",
-        "commit": "b64833644"
+        "commit": "f8775a86c"
       }
     },
     {
@@ -114,7 +114,7 @@
       ],
       "review": {
         "verdict": "frei",
-        "commit": "f8775a86c"
+        "commit": "72fea9733"
       }
     },
     {
@@ -159,7 +159,7 @@
       ],
       "review": {
         "verdict": "frei",
-        "commit": "228ab20cb"
+        "commit": "35d27a999"
       }
     },
     {
@@ -186,13 +186,13 @@
       "severity": "P0",
       "title": "Agent fällt nach einigen hundert Nachrichten dauerhaft aus",
       "owner": "improvement",
-      "state": "in Arbeit"
+      "state": "erledigt"
     },
     {
       "id": "AGENT-2/3",
       "package": "agent",
       "severity": "P1",
-      "title": "Zwei Fehler im Ablauf des Agenten",
+      "title": "Pause und Notstopp des Agenten greifen noch nicht in jedem Fall",
       "owner": "improvement",
       "state": "in Arbeit"
     },
@@ -200,7 +200,7 @@
       "id": "KIT-1/2",
       "package": "kit",
       "severity": "P1",
-      "title": "Kaputte oder präparierte Dateien geben falsche Antworten oder halten auf",
+      "title": "Dateien mit sehr vielen Leerzeilen bremsen das Projekt-Kit aus",
       "owner": "improvement",
       "state": "in Arbeit"
     },
@@ -210,6 +210,14 @@
       "severity": "P1",
       "title": "Der Test über die IPv6-Adresse dieses Rechners lief noch nirgends",
       "owner": "merge",
+      "state": "erledigt"
+    },
+    {
+      "id": "KIT-14",
+      "package": "kit",
+      "severity": "P1",
+      "title": "Präparierte Tickets halten den Import auf, auch heute schon im Hauptprojekt",
+      "owner": "improvement",
       "state": "offen"
     }
   ],
@@ -390,7 +398,7 @@
     }
   ],
   "summary": {
-    "updated": "2026-12-25T14:19:42Z",
+    "updated": "2026-12-25T14:20:05Z",
     "headline": "Der erste von sechs Meilensteinen ist gebaut, aber noch nicht freigegeben.",
     "where": [
       "Beide Pull Requests haben ihren ersten Meilenstein gebaut, der zweite hat begonnen: 29 von 304 Tickets.",
@@ -398,8 +406,8 @@
       "Im Hauptprojekt ist noch nichts angekommen. Das überträgt am Ende deine lokale Sitzung."
     ],
     "stuck": [
-      "Der mitgelieferte Agent fiel nach vielen Nachrichten aus. Die Behebung ist fertig und wird geprüft.",
-      "Das Projekt-Kit antwortet bei kaputten Dateien falsch. Ein Teil ist behoben, der Rest wird nachgeprüft.",
+      "Pause und Notstopp des mitgelieferten Agenten greifen noch nicht in jedem Fall. In Arbeit.",
+      "Dateien mit sehr vielen Leerzeilen bremsen das Projekt-Kit noch aus. Der größte Teil ist behoben.",
       "Beim App-Rahmen warten alle 45 offenen Tickets auf den Entwurf. Du arbeitest schon daran; bis dahin ist dort nichts Neues zu bauen."
     ]
   },
