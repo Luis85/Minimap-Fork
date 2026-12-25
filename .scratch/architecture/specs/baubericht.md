@@ -62,6 +62,10 @@ Zahl der CI-Läufe: 2 (je einer pro Prüfstand, Stand von `main` und Doku).
 - **Übertrag ins Hauptprojekt (Nutzer, 25. Dezember):** Aus der Cloud gibt es keinen Zugriff. Die Release-Sitzung legt je freigegebenem Stand ein Übergabepaket im Fork ab: Branch `pr-<n>/freigegeben`, dazu auf `pr-369/release` Anleitung mit Prompt, fertige Beschreibung und die Liste der Prüfungen, die nur lokal gehen. Eine lokale Sitzung pusht danach.
 - **TERMINAL-1 bis 5 (`3f5019993`), KERN-N1 und N2 (`a7224967b`) gemergt:** 3042 von 3043 Tests der berührten Ordner grün, einer rot, weil dieser VM `ssh-keygen` fehlt. Nachprüfung steht aus. Folgeticket: sessions/96 (falsche Session im selben Terminal). `quality:static` meldet noch 9 Befunde, alle bei der Improvement-Sitzung.
 
+- **E2E, voller Lauf `--affected` auf `1780e4b0a`:** 247 von 254 grün. Sechs der sieben roten Fälle kommen vom root-Konto (Gegenprobe ohne `CAP_DAC_OVERRIDE` und mit `ELECTRON_DISABLE_SANDBOX=1`: alle 16 Fälle dieser Dateien grün); `erweiterungen-vertrauen:61` wackelt auch auf `main`. Aufruf hier: `ELECTRON_DISABLE_SANDBOX=1 setpriv --bounding-set -dac_override,-dac_read_search --inh-caps -dac_override,-dac_read_search node tests/e2e/run.mjs …`
+- **#333 und #378 liegen in `main`** (Autopiloten, Ollama): Der Abgleich hat 23 Konflikte und läuft als eigenes Paket. #333 öffnet ein Tor für M3.
+- **Leitstand:** `node .claude/skills/factory/leitstand.mjs .scratch/architecture/factory/lauf.json` rechnet den Stand; die Seite dazu ist ein privates Artefakt.
+
 ### Was der Skill unterwegs gelernt hat
 
 | Anlass | Änderung in `implement-large-pr` |
