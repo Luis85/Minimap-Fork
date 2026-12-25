@@ -49,7 +49,7 @@ describe('Reihenfolge', () => {
     await context.read(ready(2), pull(3))
     await context.tick()
     expect(context.row()?.queued ?? 0).toBe(0)
-    context.cancel()
+    await context.cancel()
     await context.tick()
     expect(started(context)).toEqual(['2'])
   })

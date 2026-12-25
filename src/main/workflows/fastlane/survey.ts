@@ -77,8 +77,8 @@ function featureOf(trigger: ReturnType<typeof triggerOf>): string | undefined {
   if (trigger?.kind === 'ticket') return trigger.path.split('/').slice(0, -2).join('/')
   return trigger?.kind === 'feature' ? trigger.path.split('/').slice(0, -1).join('/') : undefined
 }
-export const featureOfTicket = (path: string) => featureOf({ kind: 'ticket', path }) ?? ''
-export const featureOfRun = (run: WorkflowRun) => featureOf(triggerOf(run.definition))
+const featureOfTicket = (path: string) => featureOf({ kind: 'ticket', path }) ?? ''
+const featureOfRun = (run: WorkflowRun) => featureOf(triggerOf(run.definition))
 const featureKey = ({ place }: Member, folder: string) => `${place.environment}:${folder}`
 
 const NO_WORK: TicketWork = { runs: [], ready: [] }

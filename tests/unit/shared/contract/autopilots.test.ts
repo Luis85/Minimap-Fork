@@ -1,7 +1,7 @@
 import * as v from 'valibot'
 import { describe, expect, it } from 'vitest'
-import { autopilotProposals } from '../../../../src/shared/contract/autopilot-proposals'
-import { pullRequests } from '../../../../src/shared/contract/pull-requests'
+import { autopilotProposals } from '@src/shared/contract/autopilot-proposals'
+import { pullRequests } from '@src/shared/contract/pull-requests'
 
 // Grenzen der Eingaben, die Ansprüche, Fastlane und Vorschläge aus einem Fenster bekommen (workflows/90).
 const accepts = (entry: { input: v.GenericSchema }, value: unknown) => v.safeParse(entry.input, value).success
