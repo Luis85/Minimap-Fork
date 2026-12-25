@@ -169,7 +169,7 @@
       "commit": "f7e1724df",
       "review": {
         "verdict": "frei",
-        "commit": "f7e1724df"
+        "commit": "68afc9ecd"
       },
       "release": {
         "commit": "68afc9ecd",
@@ -461,6 +461,13 @@
       "text": "Ein Programm wurde abgewiesen, dadurch wartet eine Anfrage auf dich. Darf der Befehl am Terminal sie erfüllen, wenn sie nicht mehr verlangt als „Sehen“?",
       "recommendation": "Ja. Verlangt die Anfrage „Steuern“, darf das Programm schon mehr oder steht der Zugriff auf „Aus“, ändert der Befehl weiterhin nichts.",
       "why": "Nach deiner bisherigen Entscheidung sperrt jede offene Anfrage den Befehl. Weil schon der abgewiesene Aufruf eine anlegt, könntest du ohne Fenster nie Zugang geben."
+    },
+    {
+      "id": "eigener-vorschlag-weg",
+      "short": "Agent nimmt seinen Vorschlag zurück",
+      "text": "Ein Agent kann einen Autopiloten vorschlagen und den eigenen Vorschlag wieder zurücknehmen, solange du ihn nicht eingeschaltet hast. Soll das als „löscht Daten endgültig“ gekennzeichnet sein?",
+      "recommendation": "Nein. Es ist nur der eigene Entwurf des Agenten, deine Daten sind nicht betroffen.",
+      "why": "Die Kennzeichnung sagt fremden Agentenprogrammen, wann sie dich selbst noch einmal fragen sollen. Ohne sie fragen manche hier wohl nicht nach; deine Freigabe „Steuern“ in Minimap brauchen sie weiterhin."
     }
   ],
   "summary": {
@@ -1040,11 +1047,11 @@
     "note": "Verbrauch bisher, sieben Sitzungen, zu Listenpreisen"
   },
   "recent": [
+    "App-Rahmen: Der erste Meilenstein ist ganz freigegeben, vom Review und von Produkt, UX und Architektur.",
     "App-Rahmen: Dein Entwurf zu den Tickets 12 bis 14 liegt im Fork.",
     "Neue Idee aufgenommen: Page Widgets, für die Zeit nach dem Umbau.",
     "App-Rahmen: der Abgleich mit #351 ist geprüft, nichts ging verloren.",
     "App-Rahmen: erster Meilenstein von Produkt, UX und Architektur freigegeben.",
-    "Der Leitstand ist jetzt ein eigenes Werkzeug: Er zählt selbst aus den Tickets und lädt sich als PDF.",
-    "Minimap lässt sich unter Linux im Terminal ohne Fenster starten; das erste Ticket des zweiten Meilensteins ist geliefert und kommt in die Prüfung."
+    "Der Leitstand ist jetzt ein eigenes Werkzeug: Er zählt selbst aus den Tickets und lädt sich als PDF."
   ]
 }
