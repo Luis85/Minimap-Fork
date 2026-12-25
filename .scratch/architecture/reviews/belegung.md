@@ -30,9 +30,9 @@ Stand: 25. Dezember 2026, 12:30 UTC, `pr-369/stand` auf `cb70ecfb9`, `pr-357/sta
 
 | Befund | Dateien | Sitzung | Branch | Stand |
 | --- | --- | --- | --- | --- |
-| TICKET-1, TICKET-2 | Ticket 07; Session-Baum, `use-session-tree-drag.ts` | Rahmen | Vorhaben #357 | in Arbeit; TICKET-2 mit dem CI-Lauf auf `cda558bca` |
-| TICKET-3, TICKET-4 | `scripts/quality/app-frame/`, `scripts/lib/app-frame.mjs`, `rahmen-liste.test.ts`, `importeure-der-rahmen-stores.test.ts` | Rahmen | Vorhaben #357 | in Arbeit: Zahl je Liste |
-| QUALITAET-1 | `scripts/quality/quality.mjs`, `scripts/lib/app-frame.mjs` | Rahmen | Vorhaben #357 | offen, mit TICKET-3 |
+| TICKET-1, TICKET-2 | Ticket 07; Session-Baum, `use-session-tree-drag.ts` | Rahmen | Vorhaben #357 | TICKET-1 geliefert `68c54c1da`, in Nachprüfung; TICKET-2 mit dem CI-Lauf auf `cda558bca` |
+| TICKET-3, TICKET-4 | `scripts/quality/app-frame/`, `scripts/lib/app-frame.mjs`, `rahmen-liste.test.ts`, `importeure-der-rahmen-stores.test.ts` | Rahmen | Vorhaben #357 | geliefert `68c54c1da`, in Nachprüfung |
+| QUALITAET-1 | `scripts/quality/quality.mjs`, `scripts/lib/app-frame.mjs` | Rahmen | `pr-357/befunde-messung` | in Arbeit |
 
 ## Offen: halten nichts auf (P2)
 
@@ -52,7 +52,10 @@ Stand: 25. Dezember 2026, 12:30 UTC, `pr-369/stand` auf `cb70ecfb9`, `pr-357/sta
 | REL-27, 28, 30 bis 33 | wie TUEREN-1, `RemoteDevices.vue`, `McpEndpoint.vue` | Rahmen | `pr-369/paket-rel-tueren` | nachgeprüft auf `719c8f871`, Merge nach TUEREN-1 |
 | REL-36, 39 bis 43 | siehe `rel-tueren-terminal.md` | Rahmen | `pr-369/paket-rel-terminal` | nachgeprüft auf `c7e8429a2`, darf gemergt werden |
 | STUDIO-1 | `StudioHandoffStrip.vue`, `src/renderer/src/stores/studio-handoffs.ts` | Rahmen | nicht gemeldet | offen |
-| REL-62 | `tests/lint/rahmen-liste.ts` | Rahmen | mit TICKET-3 | bestätigt, enger als gemeldet, offen |
+| REL-58, REL-62 | `tests/lint/rahmen-liste.ts`, siehe `release-rahmen-regeln.md` | Rahmen | `pr-357/befunde-messung` | in Arbeit; REL-62 bestätigt, enger als gemeldet |
+| REL-56, 65, 66, 71 | siehe `release-rahmen-*.md` | Rahmen | `pr-357/befunde-doku` | in Arbeit |
+| REL-69, 74 bis 76 | siehe `release-rahmen-*.md` | Rahmen | Folgetickets | offen |
+| REL-63, 77 (P1) | Abgleich mit #351 | Rahmen | nach dem abgeglichenen Umbau | wartet |
 | REL-13, 15, 25, 34, 35, 37, 47 | `docs/architecture.md`, `docs/howto/`, ADR 0054, `specs/baubericht.md`, Ticket sessions/94 | Umbau | nach dem Abgleich mit `main` | offen |
 | REL-1 (E252), REL-6 (E253), REL-17 (E254) | `src/main/agents/journal.ts`, `src/shared/i18n/*/page-context.ts`, `src/shared/i18n/*/agent-messages.ts`, `scripts/project-kit/run.ts` | Improvement | nicht gemeldet | offen; vom Nutzer entschieden |
 | MAIN333-2 | Tickets 13, 62 und Plan des Rahmens | Rahmen (Entwurfs-Sitzung, Tickets 12 bis 15) | nicht gemeldet | offen |
