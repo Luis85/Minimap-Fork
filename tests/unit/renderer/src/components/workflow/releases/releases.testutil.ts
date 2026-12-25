@@ -69,6 +69,14 @@ export async function openReleases(
   return { ...mounted, send, showTickets, button, openPage, textOf }
 }
 
+/** Drückt die Maustaste auf jeden der Knöpfe; gibt zurück, ob das Feld davor den Fokus behält. */
+export const keepsFocus = (buttons: readonly { element: Element }[]): boolean[] =>
+  buttons.map(({ element }) => {
+    const press = new MouseEvent('mousedown', { bubbles: true, cancelable: true })
+    element.dispatchEvent(press)
+    return press.defaultPrevented
+  })
+
 /** Der Text der Blätter mit Leerzeichen dazwischen: Die Abstände der Zeilen setzt erst das CSS. */
 export function wordsOf(element: Element): string {
   const texts = document.createTreeWalker(element, NodeFilter.SHOW_TEXT)

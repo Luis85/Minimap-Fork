@@ -6,7 +6,7 @@ import { useSessionsStore } from '@src/renderer/src/stores/sessions'
 import { sids } from '@tests/fakes/session-id'
 import { session } from '@tests/unit/builders'
 import { numbered, readFile, releaseFile } from '@tests/unit/release-builders'
-import { answerSaves, boardTickets, openReleases, wordsOf } from './releases.testutil'
+import { answerSaves, boardTickets, keepsFocus, openReleases, wordsOf } from './releases.testutil'
 
 const manual: ReleaseCriterion = { title: 'Doku gelesen', done: false }
 const signed: ReleaseCriterion = { title: 'Recht geprüft', done: true }
@@ -162,6 +162,19 @@ describe('Hinzufügen und entfernen', () => {
     expect(wrapper.get('.workflow-dialog [role="combobox"]').attributes('aria-invalid')).toBe('true')
     expect(wrapper.get('.workflow-dialog [role="status"]').text()).toBe('Nichts gefunden')
     expect(panel().find('.rows').exists()).toBe(false)
+  })
+
+  it('der Klick auf einen Knopf nimmt der Suche nicht den Fokus, sonst rückte der Knopf unter ihm weg', async () => {
+    const { button, wrapper } = await openCriteria([])
+    await button('Kriterium hinzufügen …')!.trigger('click')
+    await vi.dynamicImportSettled()
+    await flushPromises()
+    const dialog = wrapper.get('.workflow-dialog')
+    const field = dialog.get('[role="combobox"]')
+    await field.trigger('focus')
+    await field.setValue('tiere')
+    expect(keepsFocus(dialog.findAll('button'))).toEqual([true, true, true])
+    expect(keepsFocus([field])).toEqual([false])
   })
 
   it('fügt ohne Titel nichts an', async () => {

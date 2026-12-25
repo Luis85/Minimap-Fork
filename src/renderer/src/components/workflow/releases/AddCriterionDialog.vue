@@ -37,7 +37,7 @@ function submit(): void {
 </script>
 
 <template>
-  <WorkflowDialog :title="words.criteria.add" @close="emit('close')" @submit="submit">
+  <WorkflowDialog :title="words.criteria.add" keep-focus @close="emit('close')" @submit="submit">
     <label class="field">
       <span class="caption">{{ t.workflow.newTicket.name }}</span>
       <input v-model="title" type="text" maxlength="200" required autofocus />

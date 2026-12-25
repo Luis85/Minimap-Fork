@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { Language } from '@src/shared/i18n'
 import type { Release } from '@src/shared/releases/model'
 import { numbered, releaseFile } from '@tests/unit/release-builders'
-import { answerSaves, boardTickets, openReleases, wordsOf } from './releases.testutil'
+import { answerSaves, boardTickets, keepsFocus, openReleases, wordsOf } from './releases.testutil'
 
 const RELEASED = { version: '0.2.0', name: 'Hof', status: 'released', releaseDate: '2026-12-01' } as const
 const fileWith = (followUps: string[], fields: Partial<Release> = {}) =>
@@ -115,12 +115,10 @@ describe('Zuordnen', () => {
     expect(saved).toEqual([])
   })
 
-  it('der Klick auf den Knopf nimmt dem Feld nicht den Fokus, sonst rückte der Knopf unter ihm weg', async () => {
+  it('der Klick auf einen Knopf nimmt dem Feld nicht den Fokus, sonst rückte der Knopf unter ihm weg', async () => {
     const { search, dialog } = await openFollowUps([])
     await search('zaun')
-    const press = new MouseEvent('mousedown', { bubbles: true, cancelable: true })
-    dialog().get('button[type="submit"]').element.dispatchEvent(press)
-    expect(press.defaultPrevented).toBe(true)
+    expect(keepsFocus(dialog().findAll('button'))).toEqual([true, true, true])
     expect(dialog().find('[role="listbox"]').exists()).toBe(true)
   })
 

@@ -19,6 +19,11 @@ const props = defineProps<{
   busy?: boolean
   /** Eine Rückfrage: Abbrechen, Bestätigen und `answer` zählen zusammen nur einmal (siehe `ModalDialog`). */
   once?: boolean
+  /**
+   * Ein Druck auf einen Knopf nimmt dem Feld nicht den Fokus. Für Dialoge, die mit der offenen Liste eines Suchfelds
+   * wachsen: Sonst ginge sie mit dem Druck zu, der Dialog schrumpfte, und der Klick ginge daneben.
+   */
+  keepFocus?: boolean
 }>()
 const emit = defineEmits<{ close: []; submit: [] }>()
 defineSlots<{
@@ -42,6 +47,10 @@ function submit(answer: (run: () => void) => void): void {
   else emit('submit')
 }
 
+function pressed(event: MouseEvent): void {
+  if (props.keepFocus && event.target instanceof Element && event.target.closest('button')) event.preventDefault()
+}
+
 function keydown(event: KeyboardEvent): void {
   submitOnShortcut(event, form.value, props.busy)
 }
@@ -58,7 +67,7 @@ function keydown(event: KeyboardEvent): void {
     @close="emit('close')"
     @keydown="keydown"
   >
-    <form ref="form" :aria-busy="busy || undefined" @submit.prevent="submit(answer)">
+    <form ref="form" :aria-busy="busy || undefined" @submit.prevent="submit(answer)" @mousedown="pressed">
       <header class="dialog-heading">
         <h1 :id="titleId">{{ title }}</h1>
         <button

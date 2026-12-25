@@ -91,17 +91,17 @@ describe('useReleasePlanningStore', () => {
     expect([planning.touches(first), planning.touches(second)]).toEqual([true, false])
   })
 
-  it.each([
-    { status: 'released', releaseDate: '2026-12-01' },
-    { status: 'cancelled' }
-  ] as const)('verwirft ein wartendes Ticket, wenn sein Release $status ist', async (fields) => {
-    showBoard()
-    const planning = useReleasePlanningStore()
-    await send(files())
-    planning.planCreated('.scratch/farm/issues/09-x.md', first)
-    await send([readFile(first, 'version: "0.1')])
-    expect(planning.count).toBe(1)
-    await send([releaseFile({ version: '0.1.0', ...fields })])
-    expect(planning.count).toBe(0)
-  })
+  it.each([{ status: 'released', releaseDate: '2026-12-01' }, { status: 'cancelled' }] as const)(
+    'verwirft ein wartendes Ticket, wenn sein Release $status ist',
+    async (fields) => {
+      showBoard()
+      const planning = useReleasePlanningStore()
+      await send(files())
+      planning.planCreated('.scratch/farm/issues/09-x.md', first)
+      await send([readFile(first, 'version: "0.1')])
+      expect(planning.count).toBe(1)
+      await send([releaseFile({ version: '0.1.0', ...fields })])
+      expect(planning.count).toBe(0)
+    }
+  )
 })

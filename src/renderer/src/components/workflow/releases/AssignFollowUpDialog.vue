@@ -38,7 +38,14 @@ function showDiff(): void {
     @back="reviewing = false"
     @close="emit('close')"
   />
-  <WorkflowDialog v-else :title="words.followUps.assign" return-focus @close="emit('close')" @submit="showDiff">
+  <WorkflowDialog
+    v-else
+    :title="words.followUps.assign"
+    keep-focus
+    return-focus
+    @close="emit('close')"
+    @submit="showDiff"
+  >
     <div v-if="source" class="field">
       <span class="caption">{{ words.kind.ticket }}</span>
       <ReleaseTicketSearch ref="search" v-model="ticket" :source="source" :except="assigned" required />
@@ -47,8 +54,7 @@ function showDiff(): void {
       <button type="button" class="button quiet" @click="emit('close')">
         {{ t.workflow.cancel }} <kbd>{{ keys.cancel }}</kbd>
       </button>
-      <!-- Ohne „prevent“ nähme der Klick dem Feld den Fokus: Die Liste ginge zu, der Dialog schrumpfte, und der Klick ginge daneben. -->
-      <button type="submit" class="button primary" :disabled="!source" @mousedown.prevent>
+      <button type="submit" class="button primary" :disabled="!source">
         {{ words.followUps.assign }} … <kbd>{{ keys.submit }}</kbd>
       </button>
     </template>
