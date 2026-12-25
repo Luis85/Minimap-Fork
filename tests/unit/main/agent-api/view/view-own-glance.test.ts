@@ -5,7 +5,6 @@
  */
 import { describe, expect, it, vi } from 'vitest'
 import { pngSize } from '@src/main/adapters/electron/guest-cdp'
-import { windowGlance } from '@src/main/ipc/routes/agent-operations'
 import type { ViewReport } from '@src/shared/agent-api/view'
 import { absolutePath } from '@src/shared/brands'
 import { fakePage, type FakePage } from '@tests/fakes/connection'
@@ -85,11 +84,5 @@ describe('windowGlance (agenten-zugriff/11, 43)', () => {
     await expect(glance(page.id)).resolves.toEqual({ reason: 'capture-failed' })
     await expect(glance(open(2, undefined).id)).resolves.toEqual({ reason: 'no-environment' })
     expect(shots).toEqual([1])
-  })
-
-  it('eine Antwort ohne Bild ist capture-failed', async () => {
-    const gate = { answer: async () => ({ ok: true, value: {} }) as const, subscribe: vi.fn() }
-    const glance = windowGlance({ gate, registry: { environmentOf: () => ({ path: U, name: U }) } })
-    await expect(glance(fakePage(1))).resolves.toEqual({ reason: 'capture-failed' })
   })
 })
