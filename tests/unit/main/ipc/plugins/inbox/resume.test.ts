@@ -1,10 +1,15 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { resumeQuestion } from '@src/main/ipc/plugins/inbox/resume'
 import type { AutopilotQuestionSessions } from '@src/main/agent-inbox'
 import type { AutopilotQuestionRun } from '@src/main/ports/autopilot-questions'
 import type { BackgroundTurnControl } from '@src/main/ports/agent-provider'
 import { absolutePath } from '@src/shared/brands'
 import { aid, sid } from '@tests/fakes/session-id'
+
+// Vitest stellt die Uhr von `node:timers/promises` nicht; die globale schon.
+vi.mock('node:timers/promises', () => ({
+  setTimeout: (ms: number) => new Promise((resolve) => globalThis.setTimeout(resolve, ms))
+}))
 
 const root = absolutePath('/a')
 const stoppedId = aid('stopped')
@@ -28,6 +33,12 @@ function setup(automation?: (root: string, cwd: string) => boolean, on = () => t
   const inspect = vi
     .fn<AutopilotQuestionSessions['inspect']>()
     .mockResolvedValue({ state: 'stopped', attachId: stoppedId })
+  const resumable = vi.fn<BackgroundTurnControl['resumable']>().mockResolvedValue({ value: true })
+  /** Was in der Unterhaltung steht; die Session schrieb „Antwort“ schon einmal. */
+  const texts = ['Antwort']
+  const sessionHistory = vi.fn(async () => ({
+    value: texts.map((text) => ({ kind: 'message' as const, role: 'user' as const, text }))
+  }))
   const stop = vi.fn<BackgroundTurnControl['stop']>().mockResolvedValue({ value: true })
   const resume = vi.fn<BackgroundTurnControl['resume']>(async (_id, _job, _cwd, _body, check) => {
     if (!(await check())) return { reason: 'unavailable' }
@@ -36,12 +47,12 @@ function setup(automation?: (root: string, cwd: string) => boolean, on = () => t
   const sessionIdOfAttachId = vi.fn(async () => sessionId)
   const start = resumeQuestion({
     accountStop: () => (on() ? undefined : 'account-off'),
-    sessions: () => ({ sessionIdOfAttachId }),
-    background: { stop, resume },
+    sessions: () => ({ sessionIdOfAttachId, sessionHistory }),
+    background: { resumable, stop, resume },
     automation,
     inspect
   })
-  return { start, stop, resume, sessionIdOfAttachId, inspect }
+  return { texts, sessionHistory, start, stop, resume, sessionIdOfAttachId, inspect }
 }
 
 describe('Antwort des Autopiloten an den angehaltenen Auftrag', () => {
@@ -107,5 +118,51 @@ describe('Antwort des Autopiloten an den angehaltenen Auftrag', () => {
     app.sessionIdOfAttachId.mockResolvedValueOnce(sid('other'))
     expect(await app.start(root, run, () => true)).toEqual({ reason: 'unclear' })
     expect(app.stop).toHaveBeenCalledExactlyOnceWith(aid('copy'), run.cwd)
+  })
+})
+
+describe('Bleibt offen, ob die Nachricht ankam, entscheidet der Verlauf der Session (agent-inbox/62)', () => {
+  beforeEach(() => void vi.useFakeTimers())
+  afterEach(() => void vi.useRealTimers())
+  type Outcome = Awaited<ReturnType<BackgroundTurnControl['resume']>>
+  /** Ein Fortsetzen, das nach der Prüfung startet und so endet. */
+  const ending = (outcome: Outcome): BackgroundTurnControl['resume'] =>
+    vi.fn<BackgroundTurnControl['resume']>(async (_id, _job, _cwd, _body, check) => {
+      await check()
+      return outcome
+    })
+  async function sent(app: ReturnType<typeof setup>, outcome: Outcome, after: () => unknown, ms = 70_000) {
+    app.resume.mockImplementation(ending(outcome))
+    const done = app.start(root, run, () => true)
+    await vi.advanceTimersByTimeAsync(5_000)
+    after()
+    await vi.advanceTimersByTimeAsync(ms)
+    return done
+  }
+
+  it('Frist überschritten, die Nachricht kommt danach an: fortgesetzt, nur einmal gesendet', async () => {
+    const app = setup()
+    expect(await sent(app, { reason: 'unclear' }, () => app.texts.push('Antwort'), 3_000)).toEqual({ value: true })
+    expect(app.resume).toHaveBeenCalledOnce()
+  })
+
+  it('kommt sie nicht an, bleibt es offen; dieselbe Antwort von früher und fremde Nachrichten zählen nicht', async () => {
+    const app = setup()
+    expect(await sent(app, { reason: 'unclear' }, () => app.texts.push('Etwas anderes'))).toEqual({ reason: 'unclear' })
+    expect(app.resume).toHaveBeenCalledOnce()
+  })
+
+  it('nennt die Liste die Session noch unter anderer ID, zählt ebenfalls der Verlauf', async () => {
+    const app = setup()
+    app.sessionIdOfAttachId.mockResolvedValue(sid('start'))
+    const outcome = { value: { attachId: stoppedId, copy: false } }
+    expect(await sent(app, outcome, () => app.texts.push('Antwort'), 3_000)).toEqual({ value: true })
+    expect(app.stop).not.toHaveBeenCalled()
+  })
+
+  it('ohne lesbaren Verlauf bleibt es offen', async () => {
+    const app = setup()
+    app.sessionHistory.mockRejectedValue(new Error('weg'))
+    expect(await sent(app, { reason: 'unclear' }, () => undefined)).toEqual({ reason: 'unclear' })
   })
 })

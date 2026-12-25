@@ -1,6 +1,6 @@
 import type { ProviderAuthStatus, TurnEvent, TurnInput } from '../../shared/agent-provider'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
-import type { CallRefusal } from '../../shared/cli-calls/types'
+import type { CallRefusal, SessionRefusal } from '../../shared/cli-calls/types'
 import type { Failure } from '../../shared/failure'
 import type { Refused } from '../../shared/file-problem'
 import type { AttachId, ListedAgent, ShellResult, StartInput } from '../../shared/sessions/provider-io'
@@ -48,10 +48,15 @@ export interface SessionListingOptions {
  * Ein Grund aus `CallRefusal` heißt, es lief kein Prozess: Die Antwort ist über ihrer Grenze (`too-large`, Q25) oder der
  * Startdienst hält an (cli-aufrufe/53).
  */
-type BackgroundTurnFailure = 'unavailable' | 'failed' | 'unclear' | CallRefusal
+type BackgroundTurnFailure = 'unavailable' | 'failed' | 'unclear' | CallRefusal | SessionRefusal
 export type BackgroundTurnResult<T> = { value: T } | Refused<BackgroundTurnFailure>
 
 export interface BackgroundTurnControl {
+  /**
+   * Ob sich die Session nach einem Halt fortsetzen ließe (agent-inbox/62), aus ihren gespeicherten Startoptionen und
+   * ohne Prozess. Vor jedem `stop` gefragt: Sonst bliebe sie angehalten stehen.
+   */
+  resumable(sessionId: SessionId, attachId: AttachId, cwd: string): Promise<BackgroundTurnResult<true>>
   stop(attachId: AttachId, cwd: string): Promise<BackgroundTurnResult<true>>
   /** Startet nie einen Prozess, bevor `stillStopped` unmittelbar davor zustimmte. */
   resume(

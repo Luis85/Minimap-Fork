@@ -17,6 +17,8 @@ export const prReasons = [
   'rate-limit',
   'dirty',
   'blocked',
+  /** Die Git-Konfiguration des Projekts startet beim Auschecken Programme oder verlegt den Ordner. */
+  'unsafe-config',
   'unapproved',
   'stale',
   'forbidden',

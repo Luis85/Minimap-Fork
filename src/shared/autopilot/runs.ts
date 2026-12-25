@@ -28,7 +28,7 @@ import { AUTOPILOT_LIMITS, sameRun, type RunLimit } from './run-limit'
 import { runClockSchema } from './run-clock'
 import { inHalt, runHaltSchema } from './run-halt'
 import type { AutopilotState } from './watch'
-import { askedLines, settledWaits, waitOutcome, type RunQuestion, type RunWaits } from './run-waits'
+import { askedLines, isWorking, settledWaits, waitOutcome, type RunQuestion, type RunWaits } from './run-waits'
 
 /**
  * Die Ergebnisse eines Laufs, die Wörter in `status.autopilotRun` der Kataloge:
@@ -242,7 +242,7 @@ export interface RunObservation extends RunWaits {
   workflow: WorkflowConfig
   /** Die geltenden Fassungen der Tickets, wie das Board sie zeigt; aus dem Worktree, wo der Orchestrator schreibt. */
   tickets: readonly Pick<Ticket, 'path' | 'title' | 'status' | 'stage' | 'comments'>[]
-  sessions: readonly (Pick<Session, 'id' | 'status'> & Partial<Pick<Session, 'replaces'>>)[]
+  sessions: readonly (Pick<Session, 'id' | 'status'> & Partial<Pick<Session, 'replaces' | 'waitingFor'>>)[]
   /** Tickets, deren Session die Lesung noch nicht sehen kann: startend, gerade gestartet, nicht lesbar. */
   pending: readonly string[]
   /** Die Tickets, die die Warteschlange als hängengeblieben sieht (`AutopilotQueue.stuck`). */
@@ -295,6 +295,8 @@ function sessionOutcome(
   if (!session) return stuck
   const { status } = session
   if (status === undefined) return unchanged
+  // Braucht der Lauf dich schon und wartet die Session nur auf eine Antwort, bleibt sein Grund stehen.
+  if (status === 'needs-you' && run.result === status && !isWorking(session)) return unchanged
   if (status === 'running' || status === 'needs-you') return { result: status, failure: undefined }
   // Frei: hängengeblieben nur, wenn die Warteschlange das Ticket so sieht (Q13); sonst hält es etwa eine
   // andere Session, oder es steht wieder in der Auslöserspalte. Einen roten Check ohne die feste Zeile

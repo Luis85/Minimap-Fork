@@ -10,7 +10,7 @@ import type { AgentSessions, BackgroundTurnControl } from '@src/main/ports/agent
 import { createTerminals } from '@src/main/terminal/terminals'
 import { QUIET_MS } from '@src/main/terminal/typed-input'
 import type { InboxMessage, InboxSnapshot } from '@src/shared/agent-inbox/model'
-import type { ListedNow } from '@src/shared/sessions/listed-activity'
+import { track, type ListedNow } from '@src/shared/sessions/listed-activity'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { fakePage } from '@tests/fakes/connection'
 import { fakePtyPort } from '@tests/fakes/pty'
@@ -45,10 +45,20 @@ const reply: InboxMessage = {
 }
 
 type Listed = ListedNow | undefined
-const running = (status: 'free' | 'running', id = attachId) =>
-  ({ location: 'background', status, attachId: id }) as Listed
+/** Ein Eintrag der Liste durch die echte Aktivitätserkennung, die Session steht schon länger so. */
+const seen = (fields: object, id = attachId): Listed => {
+  const entry = { sessionId, attachId: id, kind: 'background', pid: 7, ...fields }
+  return track(entry, track(entry, undefined, 0), 60_000)
+}
+const working = (id = attachId) => seen({ status: 'busy', state: 'working' }, id)
 
-async function setup() {
+/** Wie das echte Claude einen Zug beendet und was nach `claude stop` in der Liste bleibt (agent-inbox/62). */
+const SHAPES = [
+  { ends: 'done', rests: { status: 'idle', state: 'done' }, stopped: { state: 'done' } },
+  { ends: 'blocked', rests: { status: 'idle', state: 'blocked' }, stopped: { state: 'stopped' } }
+] as const
+
+async function setup({ rests, stopped }: (typeof SHAPES)[number], entryAfterStop: object = stopped) {
   /** Was in welcher Reihenfolge geschah. */
   const order: string[] = []
   const scopes = createConnectionScopes(vi.fn())
@@ -70,8 +80,9 @@ async function setup() {
       lookUp: async () => attachId,
       check: async () => ({ id: sessionId, attachId, cwd })
     })
-  const session = { listed: running('free') }
+  const session = { listed: seen(rests) }
   const background: BackgroundTurnControl = {
+    resumable: vi.fn(async () => ({ value: true as const })),
     stop: vi.fn(async () => {
       // Nie neben einem `claude attach` anhalten: Es weckte die Session wieder.
       expect(terminals.hasTerminalWork(sessionId)).toBe(false)
@@ -83,7 +94,7 @@ async function setup() {
       if (!(await stillStopped())) return { reason: 'failed' }
       expect(terminals.hasTerminalWork(sessionId)).toBe(false)
       order.push('fortsetzen')
-      session.listed = running('running', next)
+      session.listed = working(next)
       return { value: { attachId: next, copy: false } }
     })
   }
@@ -94,6 +105,7 @@ async function setup() {
     listedAfresh: async () => session.listed,
     whereabouts: async () => ({ running: !!session.listed, stoppedAttachId: attachId }),
     sessionIdOfAttachId: async () => sessionId,
+    sessionHistory: async () => ({ value: [] }),
     pushNow: async () => void order.push('melden'),
     forgetLocation: vi.fn(),
     schedulePush: vi.fn()
@@ -106,7 +118,7 @@ async function setup() {
     sessions: () => sessions,
     providerSessions: {
       backgroundTurns: background,
-      listAgents: async () => ({ ok: true, value: [{ sessionId, attachId, kind: 'background', state: 'stopped' }] })
+      listAgents: async () => ({ ok: true, value: [{ sessionId, attachId, kind: 'background', ...entryAfterStop }] })
     } as unknown as AgentSessions
   } as unknown as Omit<Parameters<typeof appAutopilotQuestions>[0], 'runs' | 'inbox'>
   const { appData } = memoryAppData()
@@ -163,9 +175,9 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-describe('Rückfrage eines Laufs, dessen Terminal ein Fenster zeigt', () => {
+describe.each(SHAPES)('Rückfrage, Zug endet als $ends: Ein Fenster zeigt das Terminal', (shape) => {
   it('lässt es bis zur Antwort stehen, trennt es dann, hält an und sendet genau einmal', async () => {
-    const world = await setup()
+    const world = await setup(shape)
     const run = await asked(world)
     await later(10 * TICK)
     expect(world.attached()).toBe(true)
@@ -185,7 +197,7 @@ describe('Rückfrage eines Laufs, dessen Terminal ein Fenster zeigt', () => {
   })
 
   it('hält die Session nicht an, solange ihr Konto im Projekt aus ist, und sendet danach (mehrere-konten/22)', async () => {
-    const world = await setup()
+    const world = await setup(shape)
     let off = true
     world.shared.accountStop = () => (off ? 'account-off' : undefined)
     const run = await asked(world)
@@ -201,7 +213,7 @@ describe('Rückfrage eines Laufs, dessen Terminal ein Fenster zeigt', () => {
   })
 
   it('trennt nicht unter einem Entwurf; schickt ihn der Nutzer ab, läuft erst sein Zug', async () => {
-    const world = await setup()
+    const world = await setup(shape)
     const run = await asked(world)
     world.type('Moment, erst')
     await run.answer()
@@ -210,19 +222,19 @@ describe('Rückfrage eines Laufs, dessen Terminal ein Fenster zeigt', () => {
     expect(world.attached()).toBe(true)
     expect(await run.phase()).toBe('active')
     world.type(' die Tests\r')
-    world.session.listed = running('running')
+    world.session.listed = working()
     await later(QUIET_MS + 2 * TICK)
     expect(world.order).toEqual([])
-    world.session.listed = running('free')
+    world.session.listed = seen(shape.rests)
     await later(6 * TICK)
     expect(world.order).toEqual(['melden', 'trennen', 'anhalten', 'fortsetzen'])
     expect(await run.phase()).toBe('resumed')
   })
 })
 
-describe('Entscheidungsseite eines Laufs, dessen Terminal ein Fenster zeigt', () => {
+describe.each(SHAPES)('Entscheidungsseite, Zug endet als $ends: Ein Fenster zeigt das Terminal', (shape) => {
   it('lässt es bis zur Freigabe stehen und setzt danach genau einmal fort', async () => {
-    const world = await setup()
+    const world = await setup(shape)
     const book = createFakeDecisions(String(root), 'release-1')
     const service = appAutopilotDecisions({
       ...world.shared,
@@ -247,5 +259,70 @@ describe('Entscheidungsseite eines Laufs, dessen Terminal ein Fenster zeigt', ()
     expect(world.order).toEqual(['melden', 'trennen', 'anhalten', 'fortsetzen'])
     expect((await world.decisions.list(root))[0]?.phase).toBe('resumed')
     expect(world.background.resume).toHaveBeenCalledOnce()
+  })
+})
+
+describe('Was nicht als beendeter Zug oder als gestoppt gilt (agent-inbox/62)', () => {
+  it.each([
+    ['eine offene Erlaubnis', { status: 'waiting', state: 'blocked', waitingFor: 'permission prompt' }],
+    ['ein laufender Zug', { status: 'busy', state: 'blocked' }]
+  ])('%s: Die Session bleibt unberührt', async (_what, fields) => {
+    const world = await setup(SHAPES[1])
+    const run = await asked(world)
+    world.session.listed = seen(fields)
+    await run.answer()
+    await later(100_000)
+    expect(world.order).toEqual([])
+    expect(world.attached()).toBe(true)
+    expect(await run.phase()).toBe('active')
+  })
+
+  it('blocked ohne Prozess: hält nicht an, der beantwortete Lauf endet nach drei Minuten mit dem Grund', async () => {
+    const world = await setup(SHAPES[1])
+    const run = await asked(world)
+    world.session.listed = seen({ state: 'blocked', pid: undefined })
+    await run.answer()
+    await later(100_000)
+    expect(await run.phase()).toBe('active')
+    await later(100_000)
+    expect(world.order).toEqual([])
+    expect((await world.questions.list(root))[0]).toMatchObject({ phase: 'uncertain', failure: 'session-unreachable' })
+  })
+
+  it('blocked ohne Prozess: startet Claude sie nach 80 s neu, geht die Antwort hinaus', async () => {
+    const world = await setup(SHAPES[1])
+    const run = await asked(world)
+    world.session.listed = seen({ state: 'blocked', pid: undefined })
+    await run.answer()
+    await later(80_000)
+    world.session.listed = seen(SHAPES[1].rests)
+    await later(10 * TICK)
+    expect(await run.phase()).toBe('resumed')
+  })
+
+  it('ohne einen Zug (kein Transkript): nicht angehalten, der Lauf nennt den Grund', async () => {
+    const world = await setup(SHAPES[1])
+    const run = await asked(world)
+    Object.assign(world.shared.sessions(), {
+      cwdInEnvironment: async () => undefined,
+      sessionHistory: async () => ({ reason: 'missing' })
+    })
+    await run.answer()
+    await later(200_000)
+    expect(world.order).toEqual([])
+    expect((await world.questions.list(root))[0]).toMatchObject({ phase: 'uncertain', failure: 'session-empty' })
+  })
+
+  it.each([
+    ['done mit Prozess', { state: 'done', pid: 7 }],
+    ['done mit Status', { state: 'done', status: 'idle' }],
+    ['working ohne Prozess', { state: 'working' }]
+  ])('%s: kein bestätigter Stopp, nichts wird gesendet', async (_what, entry) => {
+    const world = await setup(SHAPES[0], entry)
+    const run = await asked(world)
+    await run.answer()
+    await later(20 * TICK)
+    expect(world.background.stop).toHaveBeenCalledOnce()
+    expect(world.background.resume).not.toHaveBeenCalled()
   })
 })

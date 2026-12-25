@@ -23,7 +23,7 @@ function expectRecorded(name: string, value: unknown) {
   expect(bytes, 'Aufzeichnung ' + name).toBe(readFileSync(file, 'utf8'))
 }
 
-const KINDS: readonly McpServerKind[] = ['studio', 'extensions', 'minimap', 'work-contexts']
+const KINDS: readonly McpServerKind[] = ['studio', 'extensions', 'minimap', 'work-contexts', 'folder']
 const SYSTEMS = ['win32', 'darwin', 'linux'] as const
 
 it('MCP-Server der App wie aufgezeichnet: je Art, Paket oder Entwicklung und System', () => {

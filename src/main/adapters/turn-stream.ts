@@ -1,12 +1,12 @@
 import * as v from 'valibot'
-import { callRefusalReason, type TurnEvent, type TurnInput, type TurnFailureReason } from '../../shared/agent-provider'
+import { callRefusalReason, type TurnEvent, type TurnInput } from '../../shared/agent-provider'
 import { isStartRefusal, type PerCall } from '../../shared/cli-calls/types'
 import type { AgentCliOptions, AgentCliResult, CliCalls } from '../ports/agent-cli'
 import type { SessionId } from '../../shared/brands'
 import { parsedJson } from '../../shared/workflow/repo-config'
+import { failure, turnEvents } from './turn-events'
 
 const MAX_LINE_BYTES = 512 * 1024
-const MAX_TEXT_CHARS = 64 * 1024
 const MAX_DIAGNOSTIC_CHARS = 8192
 
 class TurnLineReader {
@@ -82,7 +82,6 @@ class TurnLineReader {
 
 const counter = v.pipe(v.number(), v.integer(), v.minValue(0))
 export const usageSchema = v.object({ input_tokens: counter, output_tokens: counter })
-export const failure = (reason: TurnFailureReason): TurnEvent => ({ kind: 'failure', reason })
 export type TurnExit = Extract<AgentCliResult, { exitCode: number }>
 
 export abstract class TurnOutputBase<Schema extends v.GenericSchema> {
@@ -96,11 +95,9 @@ export abstract class TurnOutputBase<Schema extends v.GenericSchema> {
     return this.binding !== undefined
   }
   protected invalid = false
-  private emittedText = 0
 
   protected readonly session: TurnInput['session']
-  private readonly events: TurnEvent[] = []
-  private wake: (() => void) | undefined
+  private readonly events = turnEvents()
   private readonly input: TurnInput
 
   constructor(input: TurnInput) {
@@ -109,39 +106,13 @@ export abstract class TurnOutputBase<Schema extends v.GenericSchema> {
   }
 
   protected emit(event: TurnEvent): void {
-    this.events.push(event)
-    this.wake?.()
+    this.events.emit(event)
   }
 
   /** Ein Ausgabestrom je Aufruf. Auch das Ende der Iteration beendet den Prozess. */
-  async *streamCliTurn(
-    calls: Pick<CliCalls, 'start'>,
-    request: PerCall,
-    signal: AbortSignal
-  ): AsyncGenerator<TurnEvent> {
-    yield { kind: 'started' }
+  streamCliTurn(calls: Pick<CliCalls, 'start'>, request: PerCall, signal: AbortSignal): AsyncGenerator<TurnEvent> {
     const { cwd, deadline } = this.input
-    const stop = new AbortController()
-    const finished = this.execute(calls, request, { cwd, deadline, signal: AbortSignal.any([signal, stop.signal]) })
-      .catch(() => failure('unclear'))
-      .then((terminal) => this.emit(terminal))
-    try {
-      for (;;) {
-        const event = this.events.shift()
-        if (!event) {
-          await new Promise<void>((ready) => {
-            this.wake = ready
-          })
-          this.wake = undefined
-          continue
-        }
-        yield event
-        if (event.kind === 'result' || event.kind === 'failure') break
-      }
-    } finally {
-      stop.abort()
-      await finished
-    }
+    return this.events.stream((stopped) => this.execute(calls, request, { cwd, deadline, signal: stopped }), signal)
   }
 
   protected abstract readonly path: 'claude.turn' | 'antigravity.turn'
@@ -181,8 +152,6 @@ export abstract class TurnOutputBase<Schema extends v.GenericSchema> {
   }
 
   protected emitTextDelta(delta: string): void {
-    const text = delta.slice(0, MAX_TEXT_CHARS - this.emittedText)
-    this.emittedText += text.length
-    if (text) this.emit({ kind: 'text-delta', text })
+    this.events.text(delta)
   }
 }

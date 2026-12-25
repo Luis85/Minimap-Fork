@@ -178,7 +178,8 @@ describe('paths schreiben (cli-aufrufe/08)', () => {
       'codex.terminal',
       'codex.quota',
       'codex.account',
-      'codex.sign-in'
+      'codex.sign-in',
+      'codex.turn'
     ])
     expect(pathsOf('claude')).toContain('claude.turn')
   })

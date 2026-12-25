@@ -3,7 +3,7 @@
  * Hauptprozess baut, vor allem `Failure.message`. Ausgaben von `claude` und
  * Meldungen eines `Error` hängt der Aufrufer roh an.
  */
-import { callRefusals } from './call-refusals'
+import { callRefusals, sessionRefusals } from './call-refusals'
 import type { HostApp } from '../../session'
 
 const hostApps: Record<HostApp, string> = {
@@ -13,7 +13,7 @@ const hostApps: Record<HostApp, string> = {
 
 export const failures = {
   /** Warum ein Lauf gar nicht erst begann, als Wort (cli-aufrufe/53). */
-  refusals: callRefusals,
+  refusals: { ...callRefusals, ...sessionRefusals },
   profileFileType: 'Unerwarteter Dateityp im Profil.',
   providerRegistry: {
     chat: 'Die Chat-Instanz fehlt.',

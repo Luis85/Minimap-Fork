@@ -72,6 +72,24 @@ export const CALL_REFUSALS = ['not-installed', 'too-large', ...CLI_CALL_STOPS, .
 export type CallRefusal = (typeof CALL_REFUSALS)[number]
 export const isCallRefusal = (reason: unknown): reason is CallRefusal => CALL_REFUSALS.some((known) => known === reason)
 
+/**
+ * Warum sich eine wartende Hintergrund-Session nicht fortsetzen lässt (agent-inbox/62): Ihr Datensatz mit den
+ * Startoptionen ist nicht lesbar oder gehört nicht zu ihr, sie liefe ohne Nutzer mit „Alles erlauben“, sie hat keinen
+ * Verlauf, oder Claude nennt sie zu lange ohne Prozess oder gar nicht.
+ */
+const SESSION_REFUSALS = [
+  'session-options-unreadable',
+  'session-bypass',
+  'session-empty',
+  'session-unreachable'
+] as const
+export type SessionRefusal = (typeof SESSION_REFUSALS)[number]
+
+/** Warum ein wartender Lauf des Autopiloten seine Antwort sicher nicht bekam: der Aufruf oder die Session. */
+export const RUN_REFUSALS = [...CALL_REFUSALS, ...SESSION_REFUSALS] as const
+export type RunRefusal = (typeof RUN_REFUSALS)[number]
+export const isRunRefusal = (reason: unknown): reason is RunRefusal => RUN_REFUSALS.some((known) => known === reason)
+
 /** Ein Grund als Grund eines Laufs: `program-missing` heißt dort `not-installed`, die übrigen behalten ihr Wort. */
 export const stopReasonOf = (reason: StartRefusal): CallStop | 'not-installed' =>
   reason === 'program-missing' ? 'not-installed' : reason

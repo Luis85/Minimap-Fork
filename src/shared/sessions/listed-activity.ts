@@ -44,11 +44,17 @@ export interface ListedNow {
   attachId?: AttachId | undefined
   /** Ob gerade ein Prozess läuft; ohne ihn weckt `claude attach` die Session (mehrere-konten/22). */
   hasProcess?: boolean | undefined
+  /**
+   * Der Zug endete mit einer Frage an den Nutzer (`idle` mit `blocked`): Sie braucht dich, arbeitet aber nicht und
+   * lässt sich anhalten (agent-inbox/62). Nie bei `waiting`, dort steht in Claude Code selbst eine Rückfrage offen.
+   */
+  endedAsking?: true | undefined
 }
 
 export interface TrackedActivity extends Activity, ListedDetails {
   attachId?: AttachId | undefined
   hasProcess?: boolean | undefined
+  endedAsking?: true | undefined
   /** Der Prozess, für den `hostApp` gilt. Fehlt, solange es nicht zu lesen war. */
   hostAppOfPid?: number
   /** Seit wann ohne Unterbrechung `idle` gemeldet wird. */
@@ -59,6 +65,13 @@ function locationOf(kind: unknown): SessionLocation | undefined {
   if (kind === 'interactive') return 'terminal'
   if (kind === 'background') return 'background'
   return undefined
+}
+
+/** `blocked` bei `idle`: Wie *frei* gilt der Zug erst nach `FREE_AFTER_MS` am Stück als beendet. */
+function restingOn(listed: ListedAgent, previous: TrackedActivity | undefined, now: number) {
+  if (listed.status !== 'idle') return {}
+  const idleSince = previous?.idleSince ?? now
+  return { idleSince, ...(now - idleSince >= FREE_AFTER_MS && { endedAsking: true as const }) }
 }
 
 export function track(listed: ListedAgent, previous: TrackedActivity | undefined, now: number): TrackedActivity {
@@ -80,7 +93,8 @@ export function track(listed: ListedAgent, previous: TrackedActivity | undefined
   // Im Hintergrund sagt `state` mehr: `blocked` auch ohne Prozess (der Supervisor
   // stoppt Sessions, die lange niemand ansieht), `working` auch bei `idle`
   // (`/loop` wartet). `done` ohne Prozess ist frei. `stopped` und `failed` bleiben ohne Status.
-  if (listed.state === 'blocked') return { ...known, status: 'needs-you', waitingFor }
+  if (listed.state === 'blocked')
+    return { ...known, status: 'needs-you', waitingFor, ...restingOn(listed, previous, now) }
   if (listed.state === 'working') return { ...known, status: 'running' }
   if (listed.status === undefined && listed.state === 'done') return { ...known, status: 'free' }
   if (listed.status !== 'idle') return known

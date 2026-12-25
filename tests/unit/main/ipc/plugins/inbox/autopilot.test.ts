@@ -15,6 +15,7 @@ const stopped = 'bg-1' as AttachId
 
 function background(order: string[]): BackgroundTurnControl {
   return {
+    resumable: async () => ({ value: true }),
     stop: async () => ({ value: true }),
     async resume(_id, _attach, _cwd, _answer, stillStopped) {
       if (!(await stillStopped())) return { reason: 'failed' }

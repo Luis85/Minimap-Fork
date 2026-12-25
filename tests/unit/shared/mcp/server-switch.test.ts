@@ -12,6 +12,8 @@ describe('Startschalter der MCP-Prozesse', () => {
     expect(mcpServerKind(['/opt/Minimap/minimap', `${MCP_SERVER_SWITCH}=minimap`])).toBe('minimap')
     // Der Zugang der Arbeitsstände (M15, Ticket 69) läuft über denselben Schalter.
     expect(mcpServerKind(['/opt/Minimap/minimap', `${MCP_SERVER_SWITCH}=work-contexts`])).toBe('work-contexts')
+    // Die Ordnerwerkzeuge eines Agenten-Turns (agent-inbox/17).
+    expect(mcpServerKind(['/opt/Minimap/minimap', `${MCP_SERVER_SWITCH}=folder`])).toBe('folder')
   })
 
   it('ohne Schalter, ohne Art oder mit fremder Art startet die App wie immer', () => {
