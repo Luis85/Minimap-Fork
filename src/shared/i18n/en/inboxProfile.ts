@@ -56,6 +56,7 @@ export const inboxProfile = {
     mailbox: 'Mailbox only'
   },
   minimapAgent: {
+    description: 'Answers questions about what you are looking at.',
     connect: 'Sign in to Claude Code',
     why: 'Why?',
     status: {
@@ -106,6 +107,7 @@ export const inboxProfile = {
   activation: 'Activation',
   capability: 'Permissions',
   targets: 'May write to',
+  you: 'you',
   models: { default: 'Default', fable: 'Fable 5.2', opus: 'Opus 5.5', sonnet: 'Sonnet 5.5', haiku: 'Haiku 5.5' },
   efforts: { default: 'Default', low: 'Low', medium: 'Medium', high: 'High', xhigh: 'Very high', max: 'Maximum' },
   capabilities: { 'read-only': 'read only', workspace: 'edit', full: 'own settings' },

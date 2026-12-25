@@ -63,6 +63,50 @@ describe('Mitgelieferter Agent im Verzeichnis', () => {
     expect(wrapper.find('.agent-detail').exists()).toBe(false)
   })
 
+  it('sagt, wofür er da ist, lässt leere Zeilen weg und nennt den Nutzer „dich“ (REL-8)', async () => {
+    const { wrapper, row } = await directory(waiting)
+    const purpose = 'Beantwortet Fragen zu dem, was du gerade siehst.'
+    expect(row().text()).toContain(purpose)
+    await row().get('button').trigger('click')
+    const detail = wrapper.get('.agent-detail')
+    expect(detail.text()).toContain(purpose)
+    expect(detail.findAll('dt').map((label, at) => [label.text(), detail.findAll('dd')[at]!.text()])).toEqual([
+      ['Status', 'Wartet'],
+      ['Rechte', 'nur lesen'],
+      ['Darf schreiben an', 'dich'],
+      ['Offene Aufträge', '0']
+    ])
+  })
+
+  it('lässt bei einem Profil ohne Beschreibung, Fähigkeiten und Ziele deren Zeilen weg, sonst stehen sie da', async () => {
+    const { wrapper, pinia } = await directory(waiting)
+    const store = useInboxStore(pinia)
+    const own = { ...shippedAgentProfile, name: 'Eigener', allowedTargets: [] as string[] }
+    const full = {
+      ...own,
+      id: 'full',
+      name: 'Voll',
+      capabilities: ['tests'],
+      allowedTargets: ['human:owner', 'agent:x']
+    }
+    store.snapshot = { ...snapshot([message(1)]), profiles: [own, full] }
+    await flushPromises()
+    const texts = async (name: string) => {
+      const row = wrapper.findAll('tbody tr').find((entry) => entry.text().includes(name))!
+      await row.get('button').trigger('click')
+      const detail = wrapper.get('.agent-detail')
+      const found = detail.findAll('p, dt, dd').map((part) => part.text())
+      await detail.get('header button').trigger('click')
+      return found
+    }
+    const bare = await texts('Eigener')
+    expect(bare).not.toContain('')
+    expect(bare).not.toContain('–')
+    expect(bare).not.toContain('Fähigkeiten')
+    expect(bare).not.toContain('Darf schreiben an')
+    expect(await texts('Voll')).toEqual(expect.arrayContaining(['Fähigkeiten', 'tests', 'dich, agent:x']))
+  })
+
   it('nennt nach einem Ausfall den Grund und folgt jeder Änderung', async () => {
     const { wrapper, row } = await directory({ ...waiting, brain: true, status: 'thinking' })
     expect(row().text()).toContain('Denkt')

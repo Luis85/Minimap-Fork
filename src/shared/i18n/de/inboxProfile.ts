@@ -62,6 +62,8 @@ export const inboxProfile = {
    * Die Oberfläche nennt den Anbieter, nie das Big-Brain (E253).
    */
   minimapAgent: {
+    /** Wofür der mitgelieferte Agent da ist; sein Profil im Kern hat keinen Text (REL-8). */
+    description: 'Beantwortet Fragen zu dem, was du gerade siehst.',
     connect: 'Claude Code anmelden',
     why: 'Warum?',
     status: {
@@ -112,6 +114,8 @@ export const inboxProfile = {
   activation: 'Aktivierung',
   capability: 'Rechte',
   targets: 'Darf schreiben an',
+  /** Der Nutzer als Ziel in „Darf schreiben an“. */
+  you: 'dich',
   models: { default: 'Standard', fable: 'Fable 5.2', opus: 'Opus 5.5', sonnet: 'Sonnet 5.5', haiku: 'Haiku 5.5' },
   efforts: { default: 'Standard', low: 'Niedrig', medium: 'Mittel', high: 'Hoch', xhigh: 'Sehr hoch', max: 'Maximal' },
   capabilities: { 'read-only': 'nur lesen', workspace: 'bearbeiten', full: 'eigene Einstellungen' },
