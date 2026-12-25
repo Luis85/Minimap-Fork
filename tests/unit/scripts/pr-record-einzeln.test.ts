@@ -112,3 +112,22 @@ describe('eine Akte mit unerwarteten Werten', () => {
     expect(ran.stderr).toContain('alt.md: Die Datei lässt sich nicht lesen')
   })
 })
+
+describe('ein fremder Schlüssel, den YAML nur in anderer Form schreibt', () => {
+  const long = `? ${'k'.repeat(1100)}\n: x`
+  it.each([
+    ['set', ['--set', '--id', 'a', '--stage', 'design'], '', 3],
+    ['sync', ['--sync'], lists.sync, 3],
+    ['triage', ['--triage'], lists.triage, 3],
+    ['migrate', ['--migrate'], '', 2]
+  ] as const)('lässt die Akte stehen, statt sie unlesbar zu schreiben: --%s', (mode, args, input, version) => {
+    const text = record('a', `${github(7)}\n${long}`, version)
+    put('a', text)
+    if (mode !== 'set') put('b', record('b', github(8), version))
+    const ran = run(args, input)
+    expect(ran.status).toBe(1)
+    expect(ran.stderr).toContain('a.md: Das Ergebnis ließe sich nicht wieder lesen')
+    expect(get('a')).toBe(text)
+    if (mode !== 'set') expect(ran.stdout.trim()).toBe(join(folder, 'b.md'))
+  })
+})

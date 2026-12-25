@@ -104,10 +104,16 @@ function refuseLossy({ file, text }) {
   if (isLossy(text)) fail(`${file}: Der Kopf lässt sich nicht ohne Verlust neu schreiben, die Datei bleibt unverändert`)
 }
 
+/** Gibt den Text einer Akte zurück; scheitert, wenn das Skript sie danach nicht lesen und wieder schreiben könnte. */
+function readable(file, text) {
+  if (readRecord(text).reason || isLossy(text)) fail(`${file}: Das Ergebnis ließe sich nicht wieder lesen, es wird nicht geschrieben`)
+  return text
+}
+
 /** Ersetzt den Kopf einer gelesenen Akte in ihrer Datei; der Rest bleibt Zeichen für Zeichen. */
 function replaceHead(record, meta) {
   refuseLossy(record)
-  writeFileSync(record.file, replaceFrontmatter(record.text, meta))
+  writeFileSync(record.file, readable(record.file, replaceFrontmatter(record.text, meta)))
 }
 
 function readRecords() {
@@ -155,7 +161,7 @@ function write(meta, description, sections, mirror, previous) {
   if (!/^[a-z0-9][\w.-]*$/i.test(meta.id ?? '')) fail(`${previousFile ?? file}: „${meta.id}“ ist keine ID einer Akte`)
   if (file !== previousFile && existsSync(file))
     fail(`${file}: ${readFile(file).parsed.reason ?? 'Hier steht schon eine andere Akte'}`)
-  const text = renderRecord(meta, description, sections, mirror)
+  const text = readable(previousFile ?? file, renderRecord(meta, description, sections, mirror))
   mkdirSync(folder, { recursive: true })
   if (previousFile && previousFile !== file) renameSync(previousFile, file)
   writeFileSync(file, text)
