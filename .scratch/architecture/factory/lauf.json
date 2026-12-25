@@ -232,7 +232,8 @@
       "text": "Dein Plan sagt, ein Wechsel des Tabs fragt nie nach. Heute fragen dabei Workflows, Whiteboard und Design-Studio, wenn etwas ungespeichert ist. Soll die Frage je Bereich erst wegfallen, wenn er umgezogen ist und seine Entwürfe selbst behält?",
       "recommendation": "Ja. Bis dahin fragt Minimap dort wie heute. Danach behält jeder Workflow seinen eigenen Entwurf, und nichts geht verloren.",
       "why": "Bei den Workflows gibt es heute nur einen Entwurf zur Zeit. Ohne Nachfrage überschriebe ihn der nächste Workflow still.",
-      "blocks": "Ticket 23, den übernächsten Schritt beim App-Rahmen"
+      "blocks": "Ticket 23, den übernächsten Schritt beim App-Rahmen",
+      "answer": "Empfehlung angenommen: Ja. Bis dahin fragt Minimap dort wie heute. Danach behält jeder Workflow seinen eigenen Entwurf, und nichts geht verloren."
     },
     {
       "id": "erwartungen-duerfen-sich-aendern",
@@ -621,14 +622,16 @@
       "text": "Dein Plan will im ersten Schritt eine Ausnahme streichen: Der Rahmen kennt noch die Vorlagen der Autopiloten. Das geht aber erst, wenn Ticket 62 diese Vorlagen in die Workflows verschiebt. Darf die Ausnahme bis dahin bleiben?",
       "recommendation": "Ja. Ticket 62 streicht sie dann, Ticket 21 wird ohne diesen Punkt fertig.",
       "why": "Deine Entscheidung 80 nennt den ersten Schritt, darum fragen wir.",
-      "blocks": "ein Kriterium in Ticket 21, nicht den Bau"
+      "blocks": "ein Kriterium in Ticket 21, nicht den Bau",
+      "answer": "Empfehlung angenommen: Ja. Ticket 62 streicht sie dann, Ticket 21 wird ohne diesen Punkt fertig."
     },
     {
       "id": "leiser-wechsel-im-vertrag",
       "short": "Leiser Wechsel im Vertrag",
       "text": "Zeigt dir ein Agent eine Stelle, wechselt Minimap leise dorthin, ohne deinen Fokus zu nehmen. Die Sitzung hat diese Möglichkeit in den Vertrag der Ansichten aufgenommen (quiet). Passt das so?",
       "recommendation": "Ja. Ohne sie verlöre der neue Rahmen ein Verhalten, das es im Hauptprojekt schon gibt.",
-      "blocks": "nichts, Ticket 25 baut danach"
+      "blocks": "nichts, Ticket 25 baut danach",
+      "answer": "Empfehlung angenommen: Ja. Ohne sie verlöre der neue Rahmen ein Verhalten, das es im Hauptprojekt schon gibt."
     },
     {
       "id": "ribbon-ohne-namen",
@@ -636,7 +639,8 @@
       "text": "Der Rahmen nennt in der Reihenfolge des Ribbons noch drei Bereiche beim Namen, die Whiteboards kamen gerade dazu. Soll Ticket 28 verlangen, dass dort keiner mehr steht?",
       "recommendation": "Ja. Sonst muss für jeden neuen Bereich mit eigenem Platz weiter der Rahmen geändert werden.",
       "why": "Dafür braucht es einen allgemeinen Weg, deine gemerkte Reihenfolge zu übernehmen.",
-      "blocks": "ein Kriterium in Ticket 28"
+      "blocks": "ein Kriterium in Ticket 28",
+      "answer": "Empfehlung angenommen: Ja. Sonst muss für jeden neuen Bereich mit eigenem Platz weiter der Rahmen geändert werden."
     },
     {
       "id": "release-veroeffentlichen",
@@ -644,7 +648,8 @@
       "text": "Darf ein Agent ein Release selbst als veröffentlicht festschreiben, oder nur du?",
       "recommendation": "Nur du, im Fenster. Ein Agent darf das Release vorbereiten und die Vorschau lesen.",
       "why": "Beim Veröffentlichen hält Minimap fest, welche Tickets im Release waren; zurücknehmen kannst du es in der App nicht. Die Sperre schützt vor Versehen: Wer Dateien im Projekt schreiben darf, könnte die Release-Datei trotzdem direkt ändern.",
-      "blocks": "nichts; bis zu deiner Antwort gilt „nur du“"
+      "blocks": "nichts; bis zu deiner Antwort gilt „nur du“",
+      "answer": "Empfehlung angenommen: Nur du, im Fenster. Ein Agent darf das Release vorbereiten und die Vorschau lesen."
     }
   ],
   "summary": {
@@ -1218,12 +1223,12 @@
     }
   ],
   "recent": [
+    "Fünf Antworten von dir sind eingetragen, damit ist auch der übernächste Schritt am App-Rahmen frei.",
     "Die neuen Releases aus dem Hauptprojekt sind in den Umbauplan eingeordnet.",
     "Du hast den App-Rahmen freigegeben, der Bau der ersten Stufe beginnt.",
     "Der Leitstand zeigt jetzt, wie viel von deinem Kontingent verbraucht ist und wie weit es reicht.",
     "Minimaps Datenordner ist im Plan an einer Stelle für Agenten gesperrt, statt in vielen einzelnen Tickets.",
-    "Fünf Lieferungen für den ersten Meilenstein passen im Probelauf zusammen.",
-    "Alle sechs Sitzungen arbeiten nach den verbesserten Regeln aus der Recherche."
+    "Fünf Lieferungen für den ersten Meilenstein passen im Probelauf zusammen."
   ],
   "builtAt": {
     "agenten-zugriff/22": "2026-12-25T11:05:38Z",
