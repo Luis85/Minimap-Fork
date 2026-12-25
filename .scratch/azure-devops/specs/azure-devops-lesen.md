@@ -148,9 +148,9 @@ Nennt eine Policy den Build eines Laufs, erscheint beides als ein Check.
 36. Geschrieben wird mit `az rest`, nicht mit `az devops invoke`: So schreibt immer das Konto, das Minimap direkt davor gelesen hat · am Testprojekt geprüft mit Thread, Antwort und Beschreibung · 24.12.2026 · betrifft A7
 37. Vor jedem Schreiben liest Minimap nach, ob der Text schon beim Dienst steht, wie bei GitHub; ein eigener Merker im Profil entfällt · gilt so auch nach einem Absturz · ändert ADR 0052 · Nutzer, 24.12.2026 · betrifft A7
 38. Die Backlog-Ansicht bekommt einen Umschalter für die Backlogs der Teams, als Auswahlliste „Team · Alle“ vor Typ und Status; „Abrufen“ holt weiter alle offenen Work Items des Projekts, höchstens 2000 · Umschalten geht so sofort und ohne az · Nutzer, 25.12.2026 · betrifft A4, A13 · Teil dieses Pull Requests
-39. Zum Backlog eines Teams gehört jedes offene Work Item aus seinen Bereichen und unter seiner Backlog-Iteration, gleich welcher Art. Azure DevOps blendet auf seiner Backlog-Seite zusätzlich Ebenen und Aufgaben aus; das macht Minimap nicht nach · sonst fehlten Work Items, die „Alle“ zeigt · Vorschlag, 25.12.2026 · betrifft A13
-40. Der Abruf liest höchstens 50 Teams, darüber nur „Alle“ mit dem Grund · jedes Team kostet zwei Aufrufe, drei Teams dauerten am Testprojekt 15 s · Vorschlag, 25.12.2026 · betrifft A13
-41. Teams und Wahl merkt sich Minimap je Ordner auf diesem Rechner, nicht im Repository. Wer das Backlog nur über Git bekommt, sieht den Umschalter nach dem ersten eigenen Abruf · Vorschlag, 25.12.2026 · betrifft A13
+39. Zum Backlog eines Teams gehört jedes offene Work Item aus seinen Bereichen und unter seiner Backlog-Iteration, gleich welcher Art. Azure DevOps blendet auf seiner Backlog-Seite zusätzlich Ebenen und Aufgaben aus; das macht Minimap nicht nach · sonst fehlten Work Items, die „Alle“ zeigt · Nutzer, 25.12.2026 · betrifft A13
+40. Der Abruf liest höchstens 50 Teams, darüber nur „Alle“ mit dem Grund · jedes Team kostet zwei Aufrufe, drei Teams dauerten am Testprojekt 15 s · Nutzer, 25.12.2026 · betrifft A13
+41. Teams und Wahl merkt sich Minimap je Ordner auf diesem Rechner, nicht im Repository. Wer das Backlog nur über Git bekommt, sieht den Umschalter nach dem ersten eigenen Abruf · Nutzer, 25.12.2026 · betrifft A13
 
 ## Gates
 
