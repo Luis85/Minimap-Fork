@@ -18,6 +18,7 @@ const PROCESSES = 30_000
 const SOURCES = {
   fixed: {
     'scripts/lib/pr-record.mjs': () => import('../../../scripts/lib/pr-record.mjs'),
+    'scripts/lib/record-file.mjs': () => import('../../../scripts/lib/record-file.mjs'),
     'scripts/lib/worktree-plan.mjs': () => import('../../../scripts/lib/worktree-plan.mjs')
   },
   // Ihre Pfade setzt idea/context.mjs erst im Lauf zusammen.
