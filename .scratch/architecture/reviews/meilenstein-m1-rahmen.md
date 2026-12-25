@@ -4,6 +4,8 @@
 
 **Commit:** `68afc9ecd9849fea345002b5f8a559ef90aae82c`. Der Stand `d19043c2d7d8f398da8e0e167a336f6e40512d67` fügt nur zwei Textdateien hinzu (Idee Page Widgets) und ist ebenso frei: `check:fast` gegen `68afc9ecd` grün, 364 Tests, die Dokumente lesen, eingeschlossen.
 
+**Schnitt:** `c51868eb37f631133276ec5955b489971acaa8d5` (Haken gesetzt, dazu die Idee Page Widgets) ist frei. Gegenüber `68afc9ecd` ändern sich nur acht Dateien unter `.scratch`; `check:fast` darauf grün.
+
 **Tickets:** 03, 04, 07, 16, 17, 18, 19, 20, 73, 74, 75. **Offene P0 oder P1:** keine.
 
 | Beleg | Ergebnis auf `68afc9ecd` |
