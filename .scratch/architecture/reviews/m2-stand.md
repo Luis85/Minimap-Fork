@@ -31,3 +31,14 @@
 - **Einordnung:** ein Fehler des Testgerüsts, nicht der App: Ein echtes Sandbox-Projekt ist ein Repository mit einem ersten Commit. Am echten Git ist das hier nicht nachgestellt.
 - **Vorschlag:** den Ersatz `worktree list` für Sandbox-Ordner beantworten lassen, passend zu `.git/HEAD` dort. Den Fehler im Test nicht erlauben und die Meldung nicht abschwächen.
 - **Übersehen:** Bei der Prüfung von `befunde-agent-stand` lief diese Journey nicht.
+
+## `84ffeda51711dbf2559484813db65912e0d17e7a`, mit `main` bis `b7c74b58d` (#381)
+
+**Merge von `main`: mergebar.** Der Handkonflikt in `entwicklungsbefehle.md` behält `kit:build` und nimmt die Zeilen aus #381. Der Folgecommit ändert ein Literal, weil `check:push` jetzt fünf Regeltests fährt; der Test bleibt gleich streng. Keine Laufdatei im Baum.
+
+- **Läufe hier:** 1303 Regeltests, darunter der neue zu erzeugten Dateien, alle Typprüfungen, `quality:static`, `check:push` und 2518 Tests zu Skripten grün.
+- **M2-59 (P2, owner improvement):** #381 nimmt `*.log` aus der `.gitignore`. `scripts/lib/record-file.mjs` (M2-33) nennt seine Sperr- und Hilfsdateien in `.minimap/pull-requests/` gerade deshalb `.log`, weil Git sie übergehe. Das stimmt nicht mehr: Bleibt nach einem harten Abbruch eine liegen, zeigt `git status` sie, und `git add -A` nähme sie mit (nachgestellt). Vorschlag: `.sperre-*` und `.akte-*` dort eng ausschließen und den Kommentar berichtigen.
+
+### M2-58 behoben, `b1a57187a6d03f539476c0a8f871bcd074ba23c8`: mergebar
+
+Der Ersatz für `git` nennt in einer Sandbox ihren Worktree mit Branch und Commit. Nur `tests/fakes/platform.ts`, keine Erwartung und keine Meldung geändert. Hier: die ganzen Ordner „Nichts verlieren“ und „Projekt aufnehmen“ 21 von 21, darunter der rote Fall und alle Sandbox-Journeys; Typprüfungen grün; 1507 Tests grün, 1 rot (ssh-keygen). Konfliktfrei gegen `84ffeda51`.
