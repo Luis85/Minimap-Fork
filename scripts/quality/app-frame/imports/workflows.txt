@@ -1,0 +1,3 @@
+src/renderer/src/components/frame/SidebarReviewList.vue → src/renderer/src/stores/workflow-runs.ts
+src/renderer/src/components/frame/SidebarWorkflowList.vue → src/renderer/src/stores/workflow-runs.ts
+src/renderer/src/components/frame/SidebarWorkflowList.vue → src/renderer/src/stores/workflows.ts
