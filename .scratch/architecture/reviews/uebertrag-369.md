@@ -24,7 +24,7 @@ Hol dazu den Branch pr-369/release aus https://github.com/Luis85/Minimap-Fork un
 .scratch/architecture/reviews/uebertrag-369.md ganz. Führ den Abschnitt „Ablauf“ Schritt für
 Schritt aus, mit dem Commit, der dort steht. Weicht ein Ergebnis vom erwarteten ab, halte an und
 melde es mir; löse keinen Konflikt, ändere keinen Code und pushe nie mit Gewalt. Zeig mir vor dem
-Push (Schritt 5) die Ergebnisse der Schritte 2 bis 4 und vor Schritt 7 die Beschreibung und warte
+Push (Schritt 5) die Ergebnisse der Schritte 2 bis 4 und den Punkt „In der Historie sichtbar“ und vor Schritt 7 die Beschreibung und warte
 jeweils auf mein Ja. Setz den Pull Request nicht bereit, merge nicht und schließ kein Ticket.
 ```
 
@@ -122,6 +122,8 @@ git worktree remove ../minimap-uebertrag-doku
 
 - **Skill `factory` samt Leitstand** (`.claude/skills/factory/`): gehört zu keinem Ticket des Umbaus. Der Nutzer hat am 25. Dezember 2026 entschieden, dass er mit #369 kommt und nicht als eigener Pull Request. Die Beschreibung nennt ihn eigens.
 - **Nicht dabei:** die Laufdateien der Sitzungen (Branches `factory/zielarchitektur/*` im Fork). Schritt 4 prüft das; das Hauptprojekt ist öffentlich.
+
+- **In der Historie sichtbar, vor dem Push dem Nutzer zeigen:** Frühere Commits des Stands enthalten weiter die Laufdatei `.scratch/architecture/factory/lauf.json` (Links auf seine Sitzungen und auf den Leitstand) und eine Kostenangabe zum ersten Lauf in `.claude/skills/factory/SKILL.md`. Beides ist aus dem Stand entfernt, bleibt aber in den alten Commits lesbar, sobald sie im öffentlichen Hauptprojekt liegen. Die Links öffnen die Sitzungen nur mit seinem Konto. Die Geschichte wird nicht umgeschrieben; will der Nutzer das nicht hinnehmen, anhalten und melden.
 
 ## Nur im Hauptprojekt möglich
 
