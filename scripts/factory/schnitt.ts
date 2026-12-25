@@ -8,7 +8,7 @@ import { judge, runStep } from './ausfuehren.ts'
 import { ciOf, type CiFinding, type Finding, type Gh, repositoriesOf } from './ci.ts'
 import { type Git, GitProblem, short } from './git.ts'
 import { holdingIn, readState, RUN_FILE, type RunState } from './laufdateien.ts'
-import { ticketsIn } from './tickets-im-schnitt.ts'
+import { ticketsIn, type Trace } from './tickets-im-schnitt.ts'
 
 interface CutCheck {
   name: string
@@ -203,25 +203,41 @@ interface Placed extends Finding {
 }
 const unplaced = (text: string): Placed => ({ place: 'unbekannt', ...unknown(text) })
 
-/** Die Laufdatei nennt keinen Commit des Pakets, der im Schnitt steckt. Das glaubt der Befehl nur, wenn auch Git nichts findet. */
-function byTickets({ commit, tickets }: Pack, isIn: ReturnType<typeof ticketsIn>): Placed {
-  const names = (tickets ?? []).map((one) => (typeof one === 'string' ? one : one.id))
-  const inside = names.filter((name) => isIn(name))
-  if (inside.length) {
-    const why = commit ? 'sein Commit in der Laufdatei nicht' : 'die Laufdatei nennt keinen Commit des Pakets'
-    return { place: 'im Schnitt', ...failed(`${inside.join(', ')} steckt im Schnitt, ${why}`) }
-  }
-  if (commit) return { place: 'nicht im Schnitt', ...passed('') }
-  if (!names.length) return unplaced('ohne Commit und ohne Ticket; ob es im Schnitt steckt, ist nicht zu sehen')
-  const strange = names.filter((name) => isIn(name) === undefined)
-  if (strange.length) return unplaced(`kein Name eines Tickets: ${strange.join(', ')}`)
-  return { place: 'nicht im Schnitt', ...passed('') }
+/** Warum sich nicht glauben lässt, dass das Paket außerhalb des Schnitts liegt; ohne Zweifel `undefined`. */
+function doubtOf({ commit, tickets }: Pack, having: (which: Trace) => string, isHeld: boolean): string | undefined {
+  const [unclear, beside, strange] = [having('unklar'), having('genannt'), having('kein Ticket')]
+  if (unclear)
+    return `ob ${unclear} im Schnitt steckt, ist nicht zu sehen: Mehrere Tickets kommen für die Nummer infrage`
+  if (beside && isHeld) return `Commits im Schnitt nennen ${beside}; ob es damit gebaut ist, ist nicht zu sehen`
+  if (commit) return undefined
+  if (!tickets?.length) return 'ohne Commit und ohne Ticket; ob es im Schnitt steckt, ist nicht zu sehen'
+  return strange ? `kein Name eines Tickets: ${strange}` : undefined
 }
 
-function packCheck(git: Git, commit: string, pack: Pack, isIn: ReturnType<typeof ticketsIn>): Placed {
+/**
+ * Die Laufdatei nennt keinen Commit des Pakets, der im Schnitt steckt. Das glaubt der Befehl nur, wenn auch Git nichts findet.
+ * Wird ein Ticket nur nebenbei genannt, genügt ein Hinweis, außer an dem Paket hängt ein offener P0 oder P1 (`isHeld`).
+ */
+function byTickets(pack: Pack, traceOf: (name: string) => Trace, isHeld: boolean): Placed {
+  const names = (pack.tickets ?? []).map((one) => (typeof one === 'string' ? one : one.id))
+  const traces = names.map((name) => ({ name, trace: traceOf(name) }))
+  const having = (which: Trace): string =>
+    traces.flatMap(({ name, trace }) => (trace === which ? [name] : [])).join(', ')
+  const inside = having('gebaut')
+  if (inside) {
+    const why = pack.commit ? 'sein Commit in der Laufdatei nicht' : 'die Laufdatei nennt keinen Commit des Pakets'
+    return { place: 'im Schnitt', ...failed(`${inside} steckt im Schnitt, ${why}`) }
+  }
+  const doubt = doubtOf(pack, having, isHeld)
+  if (doubt) return unplaced(doubt)
+  const beside = having('genannt')
+  return { place: 'nicht im Schnitt', ...passed(beside && `Commits im Schnitt nennen ${beside}`) }
+}
+
+function packCheck(git: Git, commit: string, pack: Pack, trace: () => Placed): Placed {
   const merged = mergesIn(git, commit, pack)
   if (!merged) return unplaced('Git kennt einen seiner Commits nicht. Erst git fetch')
-  if (!merged.some) return byTickets(pack, isIn)
+  if (!merged.some) return trace()
   return { place: 'im Schnitt', ...(merged.all ? reviewOf(git, pack) : failed('steckt nur zum Teil im Schnitt')) }
 }
 
@@ -236,15 +252,20 @@ function openVerdict(open: readonly string[], hasPackages: boolean, unread: bool
 
 function judged({ root, git }: CutRequest, commit: string, base: string, run: RunState): CutCheck[] {
   const { packages, departments } = run.state
-  const isIn = ticketsIn(root, git, base, commit)
-  const packs = packages.map((pack) => ({ id: pack.id, verdict: packCheck(git, commit, pack, isIn) }))
-  const outside = new Set(packs.filter(({ verdict }) => verdict.place === 'nicht im Schnitt').map(({ id }) => id))
-  // Ein Befund ohne bekanntes Paket könnte jedes treffen.
+  const traceOf = ticketsIn(root, git, base, commit)
   const holding = holdingIn(run)
+  const packs = packages.map((pack) => {
+    const isHeld = holding.some((one) => one.package === pack.id)
+    return { id: pack.id, verdict: packCheck(git, commit, pack, () => byTickets(pack, traceOf, isHeld)) }
+  })
+  const beyond = packs.filter(({ verdict }) => verdict.place === 'nicht im Schnitt')
+  const outside = new Set(beyond.map(({ id }) => id))
+  // Ein Befund ohne bekanntes Paket könnte jedes treffen.
   const open = holding.filter((one) => !outside.has(one.package ?? ''))
-  const apart = [...outside].map((id) => {
+  const apart = beyond.map(({ id, verdict }) => {
     const count = holding.filter((one) => one.package === id).length
-    return count ? `${id} (${count} P0 oder P1 offen)` : id
+    const notes = [count ? `${count} P0 oder P1 offen` : '', verdict.text].filter(Boolean)
+    return notes.length ? `${id} (${notes.join('; ')})` : id
   })
   const said = open.map(({ id, severity, title }) => [severity, id, title].filter(Boolean).join(' '))
   const checks = packs.filter(({ id }) => !outside.has(id)).map(({ id, verdict }) => check(`Paket ${id}`, verdict))

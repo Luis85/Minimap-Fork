@@ -201,15 +201,15 @@ function verdictOf(forecast: Forecast): string {
 }
 
 /** Ab der Grenze beginnt nichts Neues; davor steht da, ob und wann sie vor dem Zurücksetzen erreicht ist. */
-function limitSentence({ limit, basis }: QuotaState, now: number): string | undefined {
+function limitSentence({ limit, basis, forecast }: QuotaState, now: number): string | undefined {
   if (!limit) return undefined
   const { share, state, from } = limit
   const name = `Die vereinbarte Grenze von ${percent(share)} der Woche`
   if (state === 'reached') return `${name} ist erreicht: Es beginnt nichts Neues, Begonnenes wird fertig.`
   if (!from) return `Ab ${percent(share)} der Woche beginnt nichts Neues.`
-  const when = isPast(from, now)
-    ? `vielleicht schon jetzt, die letzte Messung ist von ${stamp(basis.to, now)}`
-    : `frühestens ${moment(from, now)}`
+  const measured = `die letzte Messung ist von ${stamp(basis.to, now)}`
+  const first = isPast(from, now) ? 'vielleicht schon jetzt' : `frühestens ${moment(from, now)}`
+  const when = isPast(from, now) || isOutdated(forecast) ? `${first}, ${measured}` : first
   const what = state === 'ahead' ? 'ist voraussichtlich vor' : 'kann schon vor'
   return `${name} ${what} dem Zurücksetzen erreicht${state === 'ahead' ? '' : ' sein'}, ${when}. Ab dann beginnt nichts Neues.`
 }
@@ -267,6 +267,14 @@ export function stuckSentences(states: readonly QuotaState[], now: number, voice
 /** Warnt, wo die Prognose die Grenze vor dem Zurücksetzen erreicht. */
 export const limitWarnings = (states: readonly QuotaState[], now: number): string[] =>
   states.flatMap((state) => (state.limit?.from ? [`Kontingent „${titleOf(state)}“: ${limitSentence(state, now)}`] : []))
+
+/** Nennt jedes Fenster der Woche, das seit seinem Zurücksetzen niemand gemessen hat: Ob die Grenze dort hält, weiß niemand. */
+export const unmeasuredLimits = (states: readonly QuotaState[]): string[] =>
+  states.flatMap((state) =>
+    state.limit?.state === 'unmeasured'
+      ? [`Die Grenze des Kontingents „${titleOf(state)}“ ist nicht geprüft: Seit dem Zurücksetzen fehlt eine Messung`]
+      : []
+  )
 
 /** Ab diesem Teil der vereinbarten Kosten beginnt nichts Neues; bei der ganzen Summe hält alles an. */
 const COST_SHARE = 0.75

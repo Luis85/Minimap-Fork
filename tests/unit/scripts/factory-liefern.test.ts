@@ -284,6 +284,34 @@ describe('npm run factory -- liefern', { timeout: 60_000 }, () => {
         },
         '<remote>'
       ],
+      ...[
+        'https://GitHub.com/acme/kasse.git',
+        'ssh://git@github.com:22/acme/kasse.git',
+        'git@ssh.github.com:acme/kasse.git',
+        'ssh://git@ssh.github.com:443/acme/kasse.git/',
+        'github-arbeit:acme/kasse.git'
+      ].map((address): [string, (at: Shop) => void, string] => [
+        `die Adresse ist anders geschrieben: ${address}`,
+        (at) => {
+          at.git('remote', 'add', 'oben', address)
+          at.git('remote', 'remove', 'origin')
+        },
+        '<remote>'
+      ]),
+      [
+        'eine von mehreren Push-Adressen führt dorthin',
+        (at) => {
+          at.git('remote', 'set-url', '--push', 'origin', 'https://github.com/fork/kasse.git')
+          at.git('remote', 'set-url', '--push', '--add', 'origin', TARGET)
+        },
+        '<remote>'
+      ],
+      [
+        'pushRemote ist eine Adresse mit Kürzel',
+        (at) =>
+          config(at, { 'url.https://github.com/acme/.insteadOf': 'a:', [`branch.${BRANCH}.pushRemote`]: 'a:kasse' }),
+        '<remote>'
+      ],
       [
         'mehrere kämen infrage',
         (at) => at.git('remote', 'add', 'dritter', 'https://github.com/dritter/kasse.git'),

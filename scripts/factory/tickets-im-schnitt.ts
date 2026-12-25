@@ -3,55 +3,114 @@
  * eingetragen hat, steckte sonst unbemerkt im Schnitt, samt seinen offenen Befunden.
  */
 import { repositoryAt } from '../leitstand/git.ts'
-import { isDocumentTicket, namedTickets, ticketId } from '../leitstand/zaehlen.ts'
+import { isDocumentTicket, isProven, nameOf } from '../leitstand/zaehlen.ts'
 import { readTicket, splitBlockerId, ticketLocation } from '../../src/shared/workflow/markdown.ts'
 import type { Ticket } from '../../src/shared/workflow/model.ts'
 import type { Git } from './git.ts'
+import { type Named, namedTickets } from './tickets-im-betreff.ts'
 
-const MARK = '\u0001'
-/** So trägt der Merge ein gemergtes Ticket ein; danach kommt die Prüfspalte. */
-const MERGED_STAGES: ReadonlySet<string> = new Set(['build', 'verify'])
+/**
+ * `gebaut`: ein Commit bringt es, oder seine Stufe sagt es. `unklar`: Etwas mit seiner Nummer steckt darin, aber mehrere Tickets
+ * kommen dafür infrage. `genannt`: Ein Commit mit Code nennt es nur nebenbei. `kein Ticket`: Der Name ist keines.
+ */
+export type Trace = 'gebaut' | 'unklar' | 'genannt' | 'nicht zu finden' | 'kein Ticket'
 
-/** Die Tickets, die ein Commit seit `base` im Betreff oder im Namen seines Branches nennt, geteilt nach Code und nur Text. */
-function namedSince(git: Git, base: string, commit: string): Record<'code' | 'text', Set<string>> {
-  const named = { code: new Set<string>(), text: new Set<string>() }
-  // Alle Commits, nicht nur Merges: Ein Ticket kommt auch als ein einzelner Commit oder ohne eigenen Merge an.
+interface Mention extends Named {
+  /** Der Commit ändert nur Markdown. */
+  isText: boolean
+}
+
+/** Trennen Commits und die Teile eines Commits; in Betreff, Text und Dateinamen kommen sie nicht vor. */
+const [COMMIT, PART] = ['\u0001', '\u0002']
+
+/** Was die Commits seit `base` an Tickets nennen. Alle Commits, nicht nur Merges: Ein Ticket kommt auch ohne eigenen Merge an. */
+function mentionsSince(git: Git, base: string, commit: string): Mention[] {
   const log = git.text(
     'log',
     '--no-show-signature',
     '--diff-merges=first-parent',
     '--no-renames',
     '--name-only',
-    '--format=%x01%s',
+    '--format=%x01%s%x02%b%x02',
     `${base}..${commit}`,
     '--'
   )
-  for (const block of log.split(MARK).slice(1)) {
-    const [subject = '', ...files] = block.split('\n')
-    const changed = files.filter(Boolean)
-    const isText = changed.length > 0 && changed.every((file) => /\.md"?$/iu.test(file))
-    for (const id of namedTickets(subject)) named[isText ? 'text' : 'code'].add(id)
-  }
-  return named
+  return log
+    .split(COMMIT)
+    .slice(1)
+    .flatMap((block) => {
+      const [subject = '', body = '', files = ''] = block.split(PART)
+      const changed = files.split('\n').filter(Boolean)
+      const isText = changed.length > 0 && changed.every((file) => /\.md"?$/iu.test(file))
+      return namedTickets(subject, body).map((one) => ({ ...one, isText }))
+    })
 }
 
-/** Sagt zu einem Ticket, ob es seit `base` in `commit` kam; `undefined` bei einem Namen, der kein Ticket ist. */
-export function ticketsIn(root: string, git: Git, base: string, commit: string): (text: string) => boolean | undefined {
-  const { code, text } = namedSince(git, base, commit)
+interface TicketFile {
+  /** Der Dateiname ohne Endung, `05-bon`. */
+  title: string
+  ticket: Ticket | undefined
+}
+
+/** Ein geschlossenes Ticket heißt auf dem Board `resolved`; diese Worte schreibt man leicht von Hand und meint dasselbe. */
+const CLOSED: ReadonlySet<string> = new Set(['done', 'closed', 'verify', 'build'])
+const isBuilt = ({ ticket }: TicketFile): boolean =>
+  !!ticket && (isProven(ticket) || CLOSED.has(ticket.stage) || CLOSED.has(ticket.status))
+
+/** Was die Stufen sagen: gelesen aus der gemeinten Datei; steht nicht fest, welche es ist, zählen alle mit der Nummer. */
+function byStage(files: readonly TicketFile[], title: string | undefined): Trace {
+  const own = files.filter((one) => one.title === title)
+  const meant = own.length ? own : files
+  if (!meant.some(isBuilt)) return 'nicht zu finden'
+  return meant.every(isBuilt) && (own.length || !title) ? 'gebaut' : 'unklar'
+}
+
+/** Ob ein Commit, der das Ticket mit `named` nennt, `title` meint, wenn im Stand die Dateien `titles` seine Nummer tragen. */
+function meansSame(named: string | undefined, title: string | undefined, titles: readonly string[]): Trace {
+  if (title && named === title) return 'gebaut'
+  const isKnown = (one: string | undefined): boolean => one !== undefined && titles.includes(one)
+  // Trägt nur ein Ticket die Nummer, genügt sie: Branches heißen oft anders als die Datei (`kasse-05-befunde`).
+  if (titles.length === 1) return !title || isKnown(title) ? 'gebaut' : 'unklar'
+  if (!titles.length) return named && title ? 'unklar' : 'gebaut'
+  return isKnown(named) && isKnown(title) ? 'nicht zu finden' : 'unklar'
+}
+
+/** Sagt zu dem Namen eines Tickets, ob und wie es seit `base` in `commit` kam. */
+export function ticketsIn(root: string, git: Git, base: string, commit: string): (text: string) => Trace {
+  const mentions = mentionsSince(git, base, commit)
   const repository = repositoryAt(root)
-  const ticketsAt = (id: string): Ticket[] => {
+  const filesIn = (area: string): string[] => repository.files(commit, `.scratch/${area}/issues`)
+  const filesOf = (id: string): TicketFile[] => {
     const { feature = '', number } = splitBlockerId(id)
-    return repository
-      .files(commit, `.scratch/${feature}/issues`)
-      .filter((file) => ticketLocation(file)?.number === number)
-      .flatMap((file) => readTicket(file as Ticket['path'], repository.read(commit, file) ?? '', '') ?? [])
+    return filesIn(feature).flatMap((path) => {
+      const at = ticketLocation(path)
+      if (at?.number !== number) return []
+      const ticket = readTicket(path as Ticket['path'], repository.read(commit, path) ?? '', '')
+      return [{ title: at.file.replace(/\.md$/iu, ''), ticket }]
+    })
   }
-  return (name) => {
-    const id = ticketId(name)
-    if (!id) return undefined
-    if (code.has(id)) return true
-    const tickets = ticketsAt(id)
-    // Ein Merge, der nur Text ändert, trägt meist das Ticket selbst nach; gebaut ist damit nur, was Text bringen soll.
-    return tickets.some((one) => MERGED_STAGES.has(one.stage) || (text.has(id) && isDocumentTicket(one)))
+  /** `befunde-kasse-05` nennt `kasse/05`, solange es keinen Bereich `befunde-kasse` gibt; das zählt nur als nebenbei. */
+  const isBeside = (one: Mention, id: string): boolean => {
+    const { feature = '' } = splitBlockerId(one.id)
+    return one.isBranch && one.id.endsWith(`-${id}`) && !filesIn(feature).length
+  }
+  return (text) => {
+    const name = nameOf(text)
+    if (!name) return 'kein Ticket'
+    const { id } = name
+    const title = name.file?.replace(/\.md$/u, '')
+    const files = filesOf(id)
+    const titles = files.map((one) => one.title)
+    const meant = files.filter((one) => !title || one.title === title)
+    // Ein Commit, der nur Text ändert, trägt meist das Ticket selbst nach; gebaut ist damit nur, was Text bringen soll.
+    const isDocument = meant.some(({ ticket }) => ticket && isDocumentTicket(ticket))
+    const counting = mentions.filter(({ isText }) => !isText || isDocument)
+    const traces = counting.flatMap((one): Trace[] => {
+      if (one.id !== id) return isBeside(one, id) ? ['genannt'] : []
+      const same = meansSame(one.title, title, titles)
+      return [one.brings || same === 'nicht zu finden' ? same : 'genannt']
+    })
+    const found = new Set([byStage(files, title), ...traces])
+    return (['gebaut', 'unklar', 'genannt'] as const).find((one) => found.has(one)) ?? 'nicht zu finden'
   }
 }

@@ -63,11 +63,12 @@ const jobsSchema = v.object({ jobs: v.array(v.object({ name: v.string(), status:
 type CiRun = v.InferOutput<typeof runsSchema>['workflow_runs'][number]
 type Job = v.InferOutput<typeof jobsSchema>['jobs'][number]
 
+/** Mit `ssh.github.com` und Port erreicht man GitHub, wo Port 22 gesperrt ist; der Rechnername kennt keine Großschreibung. */
 const GITHUB =
-  /^(?:https:\/\/(?:[^/@]+@)?github\.com\/|(?:ssh:\/\/)?git@github\.com[:/])([\w.-]+\/[\w.-]+?)(?:\.git)?\/?$/
+  /^(?:(?:https?|ssh):\/\/(?:[^/@]+@)?(?:(?:ssh|www)\.)?github\.com(?::\d+)?\/+|(?:[^/@:]+@)?(?:ssh\.)?github\.com:\/*)([\w.-]+\/[\w.-]+?)(?:\.git)?\/*$/i
 
 /** `acme/kasse` aus einer Adresse auf GitHub, gleich über welchen Zugang; sonst `undefined`. */
-export const githubName = (url: string): string | undefined => GITHUB.exec(url)?.[1]
+const githubName = (url: string): string | undefined => GITHUB.exec(url)?.[1]
 
 /** Die GitHub-Repositorys unter den Remotes: Der Prüfstand liegt oft im Fork, nicht unter `origin`. */
 export const repositoriesOf = (git: Git): string[] => [
@@ -165,15 +166,18 @@ export function ciOf(commit: string, repositories: readonly string[], gh: Gh): C
 }
 
 /**
- * Das jüngste Ergebnis von „CI grün“; ein Lauf, den ein neuerer abbrach, hat keines. Lässt sich davor ein Lauf nicht nachsehen
- * oder läuft er noch, gilt er selbst als Antwort: Er könnte der rote volle sein.
+ * Das jüngste Ergebnis von „CI grün“. Lässt sich davor ein Lauf nicht nachsehen oder läuft er noch, gilt er selbst als Antwort:
+ * Er könnte der rote volle sein. Ein abgebrochener zählt nur, wenn sein Tor vorher schon fertig war; das wartet nicht auf jeden Job.
  */
 function lastFull(
   runs: readonly { conclusion?: string | null | undefined; look: () => Verdict }[]
 ): Verdict | undefined {
-  for (const { look } of runs.filter(({ conclusion }) => conclusion !== 'cancelled')) {
+  for (const { conclusion, look } of runs) {
     const verdict = look()
-    if (verdict.state === 'nicht geprüft') return verdict
+    if (verdict.state === 'nicht geprüft') {
+      if (conclusion === 'cancelled') continue
+      return verdict
+    }
     if (verdict.gate === READY && ['success', 'failure'].includes(verdict.ended ?? '')) return verdict
   }
   return undefined

@@ -4,11 +4,11 @@
  */
 
 /** Eine Stunde in Millisekunden. */
+export const HOUR = 3_600_000
+
 /** So weit dürfen zwei Uhren auseinanderliegen; eine Meldung, die weiter in der Zukunft liegt, sagt nichts über ihr Alter. */
 const CLOCK_SKEW = 900_000
 export const isAhead = (moment: number, now: number): boolean => moment - now > CLOCK_SKEW
-
-export const HOUR = 3_600_000
 
 /** `1.500`, `4,8`, `57`: mit `places` Stellen, `fixed` auch dann, wenn dort Nullen stehen. */
 export function number(value: number, places = 0, fixed = false): string {

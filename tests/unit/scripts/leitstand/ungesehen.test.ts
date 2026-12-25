@@ -110,10 +110,14 @@ describe('Der Prozess ohne jede Quelle', () => {
       '- Alter schwerer Befunde: noch keine Aussage (nicht jede Laufdatei ist ganz zu lesen). keine zu sehen'
     )
     expect(process.health.open).toContain('severe')
+    expect(processLines(viewOf(process))).toContain('- Zurück in die Behebung: keine Runde zu sehen')
+    expect(viewOf(process, { print: true }).loop).toBe('Zurück in die Behebung: keine Runde zu sehen')
   })
 
   it('nennt die Null wieder, sobald jede Datei zu lesen ist', () => {
-    expect(metric(seen({ updated: at(1) }), 'severe')).toMatchObject({ word: 'läuft', empty: true })
+    const process = seen({ updated: at(1) })
+    expect(metric(process, 'severe')).toMatchObject({ word: 'läuft', empty: true })
+    expect(viewOf(process).loop).toBe('Bisher musste nichts zurück in die Behebung')
   })
 
   it('zweifelt nur an den Befunden, wenn nur einer davon nicht zu lesen ist', () => {
@@ -213,6 +217,30 @@ describe('Kontingent und vereinbarte Grenzen', () => {
     const text = `Kontingent „Claude, 7 Tage“: Die vereinbarte Grenze von 85 % der Woche ${sentence}. Ab dann beginnt nichts Neues.`
     expect(plain(state.warningsPrinted)).toContain(text)
     for (const shown of everywhere(state)) expect(shown.replaceAll('\u00A0', ' ')).toContain(text)
+  })
+
+  it.each([
+    ['12:00', ''],
+    ['12:02', ', die letzte Messung ist von 10:01 UTC']
+  ])('warnt weiter, wenn niemand mehr misst, und nennt dann die Messung: %s', (time, measured) => {
+    const points = [point('12:00', 10, { at: '2026-01-02T12:00:00Z' }), point('10:01', 51)]
+    const state = quota(points, {}, Date.parse(`2026-01-05T${time}:00Z`))
+    const text = `Kontingent „Claude, 7 Tage“: Die vereinbarte Grenze von 85 % der Woche ist voraussichtlich vor dem Zurücksetzen erreicht, frühestens am 7.1. um 17:51 UTC${measured}. Ab dann beginnt nichts Neues.`
+    expect(plain(state.warningsPrinted)).toEqual([text])
+    for (const shown of everywhere(state)) expect(shown.replaceAll('\u00A0', ' ')).toContain(text)
+  })
+
+  it.each([[RESETS], [null]])('nennt eine gesetzte Grenze nach dem Zurücksetzen ungeprüft (%s)', (resets) => {
+    const old = point('10:00', 92, { resets })
+    const warned = (points: object[], more: object, now: string) =>
+      plain(quota(points, more, Date.parse(now)).warningsPrinted).filter((one) => one.includes('Grenze'))
+    const text =
+      'Die Grenze des Kontingents „Claude, 7 Tage“ ist nicht geprüft: Seit dem Zurücksetzen fehlt eine Messung'
+    expect(warned([old], { quotaLimit: 85 }, '2026-01-12T10:00:00Z')).toEqual([text])
+    expect(warned([old], { quotaLimit: 85 }, '2026-01-08T11:59:00Z')).toEqual([])
+    expect(warned([old], {}, '2026-01-12T10:00:00Z')).toEqual([])
+    const other = point('10:00', 5, { account: 'Codex', at: '2026-01-12T09:59:00Z', resets: '2026-01-19T00:00:00Z' })
+    expect(warned([old, other], { quotaLimit: 85 }, '2026-01-12T10:00:00Z')).toEqual([text])
   })
 
   it('warnt nicht, wenn sie bis zum Zurücksetzen nicht erreicht wird, nennt sie aber', () => {

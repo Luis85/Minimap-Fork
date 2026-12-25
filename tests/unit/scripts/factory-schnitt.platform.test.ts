@@ -1,71 +1,8 @@
 // `npm run factory -- schnitt` als Prozess: `gh` ist ein Programm auf dem Pfad, das wie die REST-Schnittstelle antwortet.
 // Ein solches Programm ohne Endung startet nur unter POSIX, ebenso das Signal, das eine Prüfung wegnimmt.
 import { describe, expect, it } from 'vitest'
-import { type Shop, shop } from './factory.testutil.ts'
-
-const REPOSITORY = 'repos/acme/kasse'
-const OLD_RUN = '2026-01-05T10:00:00Z'
-const NEW_RUN = '2026-01-05T11:00:00Z'
-
-const run = (commit: string, part: object = {}) => ({
-  id: 7,
-  path: '.github/workflows/checks.yml',
-  head_sha: commit,
-  status: 'completed',
-  conclusion: 'success',
-  created_at: OLD_RUN,
-  ...part
-})
-const job = (name: string, conclusion: string | null = 'success') => ({
-  name,
-  status: conclusion ? 'completed' : 'in_progress',
-  conclusion
-})
-
-interface Ci {
-  runs: (commit: string) => object[]
-  jobs?: object[]
-}
-
-/** Ein Stand auf `main` mit Remote auf GitHub, dessen Läufe `ci` beschreibt. */
-function cutWith(ci: Ci, files: Record<string, string> = { 'src/kasse.ts': 'export const x = 2\n' }) {
-  const at = shop()
-  at.git('remote', 'add', 'fork', 'https://github.com/acme/kasse.git')
-  at.git('switch', '-q', '-c', 'pr-12/stand')
-  const commit = at.commit(files)
-  at.gh({
-    [`${REPOSITORY}/actions/runs?head_sha=${commit}`]: { workflow_runs: ci.runs(commit) },
-    [`${REPOSITORY}/actions/runs/7/jobs`]: { jobs: ci.jobs ?? [job('CI grün')] }
-  })
-  return { at, commit }
-}
-const GREEN: Ci = { runs: (commit) => [run(commit)] }
-
-function look(at: Shop, commit: string, more: string[] = []) {
-  const { exit, json } = at.factory(['schnitt', commit, '--basis', 'main', '--json', ...more])
-  const cut: { result: string; checks: { name: string; state: string; text: string }[] } = json()
-  return { exit, result: cut.result, of: (name: string) => cut.checks.filter((one) => one.name === name) }
-}
-
-/** Die Laufdatei der Leitung auf ihrem Branch; `git switch` führt danach zurück auf den Stand. */
-function lead(at: Shop, content: object) {
-  at.git('switch', '-q', '-c', 'factory/kasse/art-director', 'main')
-  at.commit({ '.scratch/kasse/factory/lauf.json': JSON.stringify({ title: 'Kasse', ...content }) })
-  at.git('switch', '-q', 'pr-12/stand')
-}
-
-/** Der grüne Lauf aus `GREEN`, auf einem späteren Commit. */
-const greenOn = (at: Shop, commit: string) =>
-  at.gh({
-    [`${REPOSITORY}/actions/runs?head_sha=${commit}`]: { workflow_runs: [run(commit)] },
-    [`${REPOSITORY}/actions/runs/7/jobs`]: { jobs: [job('CI grün')] }
-  })
-
-/** Ein freies Paket mit diesem Commit und daneben `pack` mit einem offenen P0. */
-const withFree = (commit: string, pack: { id: string; [field: string]: unknown }) => ({
-  packages: [{ id: 'offline', commit, review: { verdict: 'frei', commit } }, pack],
-  findings: [{ id: 'K2', package: pack.id, severity: 'P0', title: 'Bon weg', state: 'offen' }]
-})
+import { shop } from './factory.testutil.ts'
+import { type Ci, cutWith, GREEN, job, lead, look, NEW_RUN, REPOSITORY, run } from './factory-schnitt.testutil.ts'
 
 describe.skipIf(process.platform === 'win32')('npm run factory -- schnitt', { timeout: 60_000 }, () => {
   it('besteht mit main, grünem Lauf auf genau diesem Commit und freiem Paket mit vollem Hash', () => {
@@ -93,66 +30,6 @@ describe.skipIf(process.platform === 'win32')('npm run factory -- schnitt', { ti
     expect(of('Nicht in diesem Commit')).toEqual([
       { name: 'Nicht in diesem Commit', state: 'Hinweis', text: 'spaeter (1 P0 oder P1 offen)' }
     ])
-  })
-
-  it.each<[string, Record<string, string>, string]>([
-    ['als Merge seines Branches', { 'src/fuenf.ts': 'export {}\n' }, "Merge branch 'pr-12/kasse-05' into pr-12/stand"],
-    ['als einzelner Commit', { 'src/fuenf.ts': 'export {}\n' }, 'kasse/05-bon: gebaut'],
-    [
-      'als Textticket mit einem Merge, der nur Text ändert',
-      { '.scratch/kasse/issues/05-adr.md': '# ADR zum Bon\n', 'docs/bon.md': '# Bon\n' },
-      'kasse/05 gemergt'
-    ],
-    [
-      'laut Stufe im Ticket',
-      { '.scratch/kasse/issues/05-bon.md': '---\nstage: build\n---\n\n# Bon drucken\n' },
-      'Board nachgetragen'
-    ]
-  ])('findet ein Paket ohne eingetragenen Commit in Git: %s', (_, files, message) => {
-    const { at } = cutWith(GREEN)
-    const commit = at.commit(files, message)
-    greenOn(at, commit)
-    lead(at, withFree(commit, { id: 'drucker', started: true, tickets: ['kasse/05'] }))
-    const { exit, result, of } = look(at, commit, ['--laufdateien'])
-    expect([exit, result]).toEqual([1, 'nicht bestanden'])
-    expect(of('Paket drucker')[0]).toMatchObject({
-      state: 'nicht bestanden',
-      text: 'kasse/05 steckt im Schnitt, die Laufdatei nennt keinen Commit des Pakets'
-    })
-    expect(of('Offene P0 und P1')[0]).toMatchObject({ state: 'nicht bestanden', text: 'P0 K2 Bon weg' })
-  })
-
-  it('findet das Ticket auch in einem Merge, der über einen anderen Stand hineinkam', () => {
-    const { at } = cutWith(GREEN)
-    at.git('switch', '-q', '-c', 'pr-12/kasse-05')
-    at.commit({ 'src/fuenf.ts': 'export {}\n' }, 'Bon')
-    at.git('switch', '-q', '-c', 'pr-12/stand-m2', 'pr-12/stand')
-    at.commit({ 'src/zwei.ts': 'export {}\n' }, 'zwei')
-    const say = (from: string, message: string) =>
-      at.git('-c', 'user.name=t', '-c', 'user.email=t@t', 'merge', '-q', '--no-ff', '-m', message, from)
-    say('pr-12/kasse-05', 'kasse/05 gemergt')
-    at.git('switch', '-q', 'pr-12/stand')
-    say('pr-12/stand-m2', 'Stand m2 dazu')
-    const commit = at.git('rev-parse', 'HEAD')
-    greenOn(at, commit)
-    lead(at, withFree(commit, { id: 'drucker', tickets: [{ id: 'kasse/5', merges: [] }] }))
-    expect(look(at, commit, ['--laufdateien']).of('Paket drucker')[0]?.state).toBe('nicht bestanden')
-  })
-
-  it('sagt „nicht geprüft“ zu einem Paket ohne Commit und Ticket, und zählt nachgetragenen Tickettext nicht als gebaut', () => {
-    const { at } = cutWith(GREEN)
-    const commit = at.commit({ '.scratch/kasse/issues/05-bon.md': '# Bon drucken\n' }, 'kasse/05: Ticket')
-    greenOn(at, commit)
-    lead(at, withFree(commit, { id: 'drucker', started: true, tickets: ['kasse/05'] }))
-    const later = look(at, commit, ['--laufdateien'])
-    expect([later.result, later.of('Nicht in diesem Commit')[0]?.text]).toEqual([
-      'bestanden',
-      'drucker (1 P0 oder P1 offen)'
-    ])
-    at.git('branch', '-D', 'factory/kasse/art-director')
-    lead(at, { ...withFree(commit, { id: 'drucker', started: true }), findings: [] })
-    const { exit, result, of } = look(at, commit, ['--laufdateien'])
-    expect([exit, result, of('Paket drucker')[0]?.state]).toEqual([1, 'unvollständig', 'nicht geprüft'])
   })
 
   it('sagt ohne die Datei eines Fachbereichs nicht, es gebe keinen offenen P0 oder P1', () => {
@@ -281,6 +158,12 @@ describe.skipIf(process.platform === 'win32')('npm run factory -- schnitt', { ti
     })
     expect(behind({ status: 'in_progress', conclusion: null }, [job('Umfang')])?.state).toBe('nicht geprüft')
     expect(behind({ conclusion: 'cancelled' })?.state).toBe('bestanden')
+    const macos = job('Plattform (macos)', 'cancelled')
+    expect(behind({ conclusion: 'cancelled' }, [job('CI grün', 'failure'), macos])).toMatchObject({
+      state: 'nicht bestanden',
+      text: 'Lauf 7 in acme/kasse: „CI grün“ endete mit failure'
+    })
+    expect(behind({ conclusion: 'cancelled' }, [macos])?.state).toBe('bestanden')
   })
 
   it('nennt rote und laufende Jobs, die das Tor nicht zählt', () => {

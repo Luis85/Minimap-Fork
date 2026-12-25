@@ -31,7 +31,7 @@ interface Name {
 }
 
 /** `bereich/7` und `bereich/07` sind dasselbe Ticket, `bereich/07-titel` nennt dazu die Datei; ohne Bereich ist es keines. */
-function nameOf(text: string): Name | undefined {
+export function nameOf(text: string): Name | undefined {
   const { feature, number: rest } = splitBlockerId(text.trim().replace(/\.md$/, ''))
   const number = /^(\d+)(?:-.+)?$/.exec(rest)?.[1]
   if (!feature || !number || !/^[\w.-]+$/.test(feature)) return undefined
@@ -80,8 +80,6 @@ export function mergedTicket(subject: string): string | undefined {
 /** Unter welchen Namen ein Merge zählt. Bei doppelter Nummer gilt der ganze: `kasse/04-bon gemergt`. */
 const namesOf = (subject: Merge['subject']): string[] =>
   [mergedTicket(subject) ?? [], mergedName(subject).split('/').slice(-2).join('/')].flat()
-/** Die Tickets, die ein Betreff so nennt, ohne den Namen ihrer Datei. */
-export const namedTickets = (subject: string): string[] => namesOf(subject).flatMap((name) => ticketId(name) ?? [])
 
 /** Tickets, die eine Antwort oder ein Urteil bringen und keinen Code. */
 const DOCUMENT_TYPES: ReadonlySet<string> = new Set(['research', 'grilling', 'review'])
@@ -206,7 +204,9 @@ function reportedTickets(packages: readonly Pack[], keyOf: KeyOf): Reported {
 }
 
 const IN_REVIEW: ReadonlySet<string> = new Set(['verify', 'closed'])
-const isProven = (ticket: Ticket | undefined): boolean => !!ticket && (isDone(ticket) || IN_REVIEW.has(ticket.stage))
+/** Ob es belegt ist: in der Prüfspalte oder geschlossen, gleich ob es das mit der Stufe oder dem Status sagt. */
+export const isProven = (ticket: Ticket | undefined): boolean =>
+  !!ticket && (isDone(ticket) || IN_REVIEW.has(ticket.stage))
 
 /** Ein Ticket des Vorhabens mit dem, was der Stand-Branch darüber belegt. */
 interface Fact {

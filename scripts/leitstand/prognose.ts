@@ -63,9 +63,10 @@ interface QuotaLimit {
   share: number
   /**
    * `reached`: schon erreicht; `ahead`: auch beim langsameren Tempo vor dem Zurücksetzen; `possible`: nur beim schnelleren;
-   * `clear`: bis zum Zurücksetzen nicht; `unknown`: ohne Prognose nicht zu sagen.
+   * `clear`: bis zum Zurücksetzen nicht; `unknown`: ohne Prognose nicht zu sagen; `unmeasured`: Seit dem Zurücksetzen hat niemand
+   * gemessen.
    */
-  state: 'reached' | 'ahead' | 'possible' | 'clear' | 'unknown'
+  state: 'reached' | 'ahead' | 'possible' | 'clear' | 'unknown' | 'unmeasured'
   /** Wann sie frühestens erreicht ist, auf Minuten abgerundet; nur bei `ahead` und `possible`. */
   from?: string
 }
@@ -239,12 +240,24 @@ function fromPace(stretch: Stretch): Forecast {
   return last.resets ? projected(stretch, Date.parse(last.resets)) : { reason: 'no-reset' }
 }
 
-/** Wie das Fenster zur Grenze steht. Verbrauch fällt nicht: Einmal erreicht, gilt sie bis zum Zurücksetzen, auch ohne neue Messung. */
-function limitOf({ last }: Stretch, forecast: Forecast, share: number, now: number): QuotaLimit {
-  if (!isOver(last, now) && (last.used >= share || isEmpty(last))) return { share, state: 'reached' }
-  if (!('atReset' in forecast)) return { share, state: 'unknown' }
+/**
+ * Wie das Fenster zur Grenze steht. Verbrauch fällt nicht: Einmal erreicht, gilt sie bis zum Zurücksetzen, auch ohne neue Messung.
+ * Ebenso eine Warnung: Dass niemand mehr misst, entkräftet sie nicht. Nur „bis dahin nicht“ gilt bei alter Messung nicht mehr.
+ */
+function limitOf(stretch: Stretch, mixed: boolean, share: number, now: number): QuotaLimit {
+  const { last } = stretch
+  if (isOver(last, now)) return { share, state: 'unmeasured' }
+  if (last.used >= share || isEmpty(last)) return { share, state: 'reached' }
+  const forecast = fromPace(stretch)
+  if (mixed || !('atReset' in forecast)) return { share, state: 'unknown' }
+  const limit = aheadOf(last, forecast, share)
+  return limit.state === 'clear' && outdated(last, now) ? { share, state: 'unknown' } : limit
+}
+
+/** Ob und wann die Prognose die Grenze vor dem Zurücksetzen erreicht. */
+function aheadOf(last: Measurement, forecast: ReturnType<typeof projected>, share: number): QuotaLimit {
+  if (!('atReset' in forecast) || forecast.atReset.to < share) return { share, state: 'clear' }
   const { atReset } = forecast
-  if (atReset.to < share) return { share, state: 'clear' }
   const first = emptyAt(last, Math.max(0, share - last.used - above(last)), paces(forecast).fast) ?? atOf(last)
   return { share, state: atReset.from >= share ? 'ahead' : 'possible', from: onMinute(first, down) }
 }
@@ -311,8 +324,7 @@ function stateOf(all: readonly Measurement[], work: Work): QuotaState[] {
       dropped: stretches.length > 1,
       forecast,
       reach: reachOf(stretch, mixed, work),
-      ...(weekLimit !== undefined &&
-        last.minutes === WEEK && { limit: limitOf(stretch, forecast, weekLimit, work.now) })
+      ...(weekLimit !== undefined && last.minutes === WEEK && { limit: limitOf(stretch, mixed, weekLimit, work.now) })
     }
   ]
 }

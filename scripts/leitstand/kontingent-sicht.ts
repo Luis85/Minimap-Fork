@@ -11,7 +11,8 @@ import {
   limitWarnings,
   quotaBrief,
   quotaTexts,
-  stuckSentences
+  stuckSentences,
+  unmeasuredLimits
 } from './kontingent-text.ts'
 import { TEXT } from './beschriftung.ts'
 import { quotaForecast, type QuotaState } from './prognose.ts'
@@ -55,7 +56,7 @@ export const weekLimitOf = ({ quotaLimit }: Pick<Run, 'quotaLimit'>): number => 
 
 /** Eine vereinbarte Grenze ohne Messung ist nicht eingehalten, sondern ungeprüft. */
 const unmeasured = ({ quotaLimit, costLimit }: Run, states: readonly QuotaState[], cost: unknown): string[] => [
-  ...(quotaLimit != null && !states.some(({ limit }) => limit) ? [TEXT.quota.noWeek] : []),
+  ...(quotaLimit == null ? [] : states.some(({ limit }) => limit) ? unmeasuredLimits(states) : [TEXT.quota.noWeek]),
   ...(costLimit != null && !cost ? [TEXT.quota.noCost] : [])
 ]
 

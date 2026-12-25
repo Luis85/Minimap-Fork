@@ -256,6 +256,8 @@ const SCREEN = {
     rounds
       ? `Zurück in die Behebung: ${many(rounds, 'Runde', 'Runden')}`
       : 'Bisher musste nichts zurück in die Behebung',
+  /** Statt der Null, solange eine Laufdatei fehlt. */
+  loopUnseen: 'Zurück in die Behebung: keine Runde zu sehen',
   user: (n: number) => `${many(n, 'Frage hält', 'Fragen halten')} etwas auf`,
   userNone: 'Gerade hält keine Frage etwas auf',
   answered: (spread: string) => `bis zur Antwort: ${spread}`,

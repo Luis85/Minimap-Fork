@@ -365,7 +365,7 @@ export function viewOf(process: Process, { print = false } = {}): ProcessView {
   const [first, ...others] = process.metrics
   const user = lineOf(first)
   const lines = others.map(lineOf)
-  const { health, bottleneck, waits, rework, lead } = process
+  const { health, bottleneck, waits, rework, lead, missing } = process
   // Eine Kennzahl ohne einen einzigen Wert sagt vorn nichts.
   const isOpen = ({ id }: MetricLine): boolean => OPEN.includes(id) && (id !== 'lead' || lead.checked.values.length > 0)
   return {
@@ -377,7 +377,8 @@ export function viewOf(process: Process, { print = false } = {}): ProcessView {
     brief: briefOf(process, [user, ...lines], t),
     period: periodOf(process, t),
     stations: stationsOf(process, t),
-    loop: t.loop(rework.held),
+    // Ohne jede Laufdatei ist auch hier keine Null belegt.
+    loop: missing.files && !rework.held ? t.loopUnseen : t.loop(rework.held),
     user: {
       ...user,
       count: waits.user.waiting.length,
