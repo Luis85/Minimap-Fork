@@ -1,4 +1,16 @@
-import { appendFile, mkdir, mkdtemp, readdir, readFile, realpath, rm, rmdir, symlink, unlink } from 'node:fs/promises'
+import {
+  appendFile,
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  realpath,
+  rm,
+  rmdir,
+  symlink,
+  unlink,
+  writeFile
+} from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -10,6 +22,7 @@ import { agentProfileSchema } from '@src/shared/agent-profiles/model'
 import * as v from 'valibot'
 import { absolutePath, entryPath, type AbsolutePath } from '@src/shared/brands'
 import type { NewChatInput } from '@src/shared/agent-inbox/chat-writes'
+import { costlyValues, expectQuick } from '@tests/unit/shared/costly-yaml.testutil'
 
 const input: NewChatInput = {
   title: 'Erster Chat',
@@ -41,6 +54,27 @@ describe('Schreiben in die Inbox', () => {
     if (!('ok' in created)) throw new Error(created.reason)
     return created.id
   }
+
+  // Das ganze Dokument neu zu schreiben dauerte bei 55.213 Zeichen 8,3 Sekunden.
+  it.each(costlyValues(60_000))(
+    'benennt ein Gespräch neben Fremdem um, ohne es neu zu schreiben (KIT-24): %s',
+    async (_, value) => {
+      const threadId = await create()
+      const path = join(root, '.minimap', 'chats', threadId, 'thread.md')
+      const source = (await readFile(path, 'utf8')).replace('\ntitle:', () => `\nx: ${value}\ntitle:`)
+      await writeFile(path, source)
+      await expectQuick(
+        () => expect(readThread(source)).toHaveProperty('id', threadId),
+        async () => {
+          const change = { kind: 'rename', title: 'Neu' } as const
+          expect(await writer.change(root, { threadId, change })).toEqual({ ok: true, id: threadId })
+        }
+      )
+      // Nicht den ganzen Text vergleichen: Die Meldung wäre lang.
+      expect((await readFile(path, 'utf8')) === source.replace('title: Erster Chat', 'title: Neu')).toBe(true)
+    },
+    120_000
+  )
 
   it('schreibt Metadaten und eine unveränderliche Datei je Nachricht', async () => {
     const threadId = await create()
