@@ -96,13 +96,13 @@ export function coreHeld(parts: HeldParts): CoreHeld {
   }
 
   /**
-   * Fehlt `claude`, zählt, was seine Abfrage offen ließ, nicht mehr. Die Suche kann Sekunden dauern, darum danach alles
+   * Fehlt `claude`, zählt, was seine Abfrage offen ließ, nicht mehr; nur ein Stand, der noch gilt, geht vor. Die Suche kann Sekunden dauern, darum danach alles
    * noch einmal: Inzwischen kann etwas begonnen oder `claude` wieder geantwortet haben.
    */
   async function withoutClaude(why: HeldQuestion['why']): Promise<CoreHeldReason | undefined> {
     const seen = await look(true)
     if ('reason' in seen || !seen.sessions) return unchecked(seen, why)
-    const held = unchecked({ ...seen, sessions: { ...seen.sessions, claude: [] } }, why)
+    const held = unchecked({ ...seen, sessions: { ...seen.sessions, claude: seen.sessions.standing } }, why)
     if (!held && !noted) {
       noted = true
       log.info('core.held.sessions', { claude: 'missing' })
@@ -114,7 +114,10 @@ export function coreHeld(parts: HeldParts): CoreHeld {
     const seen = await look(fresh)
     if ('reason' in seen || !seen.sessions?.claude.length) return unchecked(seen, why)
     // Beim Warten sagt erst die frische Prüfung, ob `claude` fehlt, und nur, wenn sonst nichts offen ist.
-    if (!fresh) return !seen.rest && !seen.sessions.other && search.due() ? undefined : unchecked(seen, why)
+    if (!fresh) {
+      const { other, standing } = seen.sessions
+      return !seen.rest && !other && !standing.length && search.due() ? undefined : unchecked(seen, why)
+    }
     return (await search.isMissing()) ? withoutClaude(why) : unchecked(seen, why)
   }
 

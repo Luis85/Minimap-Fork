@@ -28,7 +28,7 @@ function setup(over: Over = {}) {
     sessions = async () => [],
     shells = async () => [program(false)],
     known = () => true,
-    gaps = () => ({ unanswered: new Set(), open: new Set(), causes: new Map() }),
+    gaps = () => ({ unanswered: new Set(), open: new Set(), unreadable: new Set(), causes: new Map() }),
     asks = true,
     ...rest
   } = over

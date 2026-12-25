@@ -44,6 +44,8 @@ export interface StatusGaps {
    * Antwort enthielt einen nicht lesbaren Eintrag.
    */
   open: ReadonlySet<string>
+  /** Die Konten, deren noch geltender Stand einen nicht lesbaren Eintrag enthält: Dahinter kann eine laufende Session stehen. */
+  unreadable: ReadonlySet<string>
   /** Woran es je Konto liegt; ohne Eintrag ist nichts über den Grund bekannt. */
   causes: ReadonlyMap<string, NotCheckedCause>
 }
@@ -156,6 +158,7 @@ export function accountGaps(cli: Pick<ClaudeCli, 'accountOf'>) {
         lost: lost.length > 0,
         unanswered: new Set(unanswered),
         open: new Set([...lost, ...partial]),
+        unreadable: partial,
         causes: causesOf(partial)
       }
     },

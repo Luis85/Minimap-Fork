@@ -138,6 +138,18 @@ describe('nicht lesbare Einträge', () => {
     sessions.dispose()
   })
 
+  it('halten auch ohne claude, solange der letzte Stand gilt, danach nicht mehr', async () => {
+    const { held, state, sessions } = heldCore({ first: { agents: withUnreadable(agents()) } })
+    await wait(5)
+    state.first.agents = exits(127)
+    state.missing = true
+    await wait(3)
+    expect(await held()).toEqual(['not-checked', 'claude-unreadable'])
+    await wait(120)
+    expect(await held()).toEqual([undefined])
+    sessions.dispose()
+  })
+
   it('eine laufende daneben bleibt der Grund', async () => {
     const { held, sessions } = heldCore({ first: { agents: withUnreadable(agents({ id: running })) } })
     await wait(5)

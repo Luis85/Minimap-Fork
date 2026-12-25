@@ -75,5 +75,5 @@ Rangfolge: Zeile 5 und 6 gehen den Zeilen 1 bis 3 und einer abgelehnten oder abg
   - Die Lücke unter Linux ist in `claudeMissing()` geschlossen (`claudeNowhere`): Nennt die Shell nichts, sieht Minimap in jedem Ordner ihres PATH selbst nach. Das macht auch das Löschen einer Sandbox strenger.
   - Bei `minimap stop` und Strg+C sucht der Kern auch dann nach `claude`, wenn daneben ein Programm, Ungespeichertes oder die Liste der Sessions ungeklärt ist: Sonst stünde bei fehlendem `claude` „Claude Code startet nicht“ statt der Ursache nach der Rangfolge. Beim Warten nach dem geschlossenen Terminal sucht er in diesen Fällen nicht.
   - Das Beenden wartet höchstens 10 s auf die Suche, dann hält der Kern; `minimap stop` wartet selbst nur 30 s. Beim Warten sucht der Kern höchstens alle 30 s.
-  - Ein nicht lesbarer Eintrag und ein seitdem sicher fehlendes `claude`: Zeile 5 geht vor, auch solange der letzte Stand noch gilt.
+  - Ein nicht lesbarer Eintrag und ein seitdem sicher fehlendes `claude`: Solange der letzte Stand gilt, zählt er, und der Kern hält (etwa während eines Updates; dahinter kann eine laufende Session stehen). Danach geht Zeile 5 vor.
   - Fällt Claude in der Liste der Sessions aus, stehen seine Konten jetzt auch neben Gemini unter `unreadAccounts`; mit mehreren Konten nennt die Session-Liste sie.

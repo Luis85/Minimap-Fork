@@ -21,6 +21,8 @@ interface OpenSessions {
         unanswered: ReadonlySet<string>
         /** Die Konten, bei denen auch ohne gelistete Session eine laufen kann. */
         open: ReadonlySet<string>
+        /** Die Konten, deren noch geltender Stand einen nicht lesbaren Eintrag enthält. */
+        unreadable: ReadonlySet<string>
         causes: ReadonlyMap<string, NotCheckedCause>
       }
     | undefined
@@ -43,6 +45,8 @@ export interface SessionParts {
 export interface Unclear {
   /** Woran die Abfrage von `claude` je Konto scheitert; gilt nicht, wenn `claude` sicher fehlt. */
   claude: readonly NotCheckedCause[]
+  /** Der Teil davon, der auch ohne `claude` gilt: Ein bekannter Stand mit einem nicht lesbaren Eintrag geht vor, solange er gilt. */
+  standing: readonly NotCheckedCause[]
   /** Offen auch ohne `claude`: Die Liste der Sessions ist nicht gelesen, oder ein anderer Anbieter antwortet nicht. */
   other: boolean
 }
@@ -76,9 +80,12 @@ function unclearAmong(all: readonly Session[] | undefined, parts: SessionParts):
   const unlisted = parts.environmentOpen() ? sessions.unlistedAccounts() : []
   if (parts.environmentOpen()) for (const account of gaps?.open ?? []) accounts.add(account)
   for (const account of gaps?.unanswered ?? []) if (!all || unlisted.includes(account)) accounts.add(account)
-  const claude = [...accounts].filter(claudeOn).map((account) => gaps?.causes.get(account) ?? 'sessions-unknown')
+  const causes = (among: readonly string[]) => among.map((account) => gaps?.causes.get(account) ?? 'sessions-unknown')
+  const open = [...accounts].filter(claudeOn)
+  const claude = causes(open)
+  const standing = causes(open.filter((account) => gaps?.unreadable.has(account)))
   const other = !all || unlisted.some(claudeOn) || counted.some((session) => !ofClaude(session) && unknown(session))
-  return claude.length || other ? { claude, other } : undefined
+  return claude.length || other ? { claude, standing, other } : undefined
 }
 
 /** `true`: Eine Session läuft. `undefined`: Es läuft keine. */
