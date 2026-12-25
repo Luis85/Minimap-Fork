@@ -1,8 +1,9 @@
 /**
  * Ein eingestelltes Feature bleibt geschützt, auch wenn das Board es nicht zeigt (workflow-board/67, M2-4): Eine
  * Auflistung scheitert, das Feature liegt über der Grenze, in einem Ordner, der kein Feature ist, oder heißt auf der
- * Platte anders geschrieben. Dann entscheidet die `spec.md` im Ordner des Tickets. Echte Dateien; was sich als root
- * nicht nachstellen lässt, stellt ein Port darüber nach. Ein neues Ticket nimmt ein Feature ebenso wenig an, wenn nur ein
+ * Platte anders geschrieben. Zuerst entscheidet die `spec.md` im Hauptordner, auch gegen das Board; gibt es dort keine
+ * lesbare, stellt jede aus einem Worktree oder dem Ordner des Tickets es ein. Echte Dateien; was sich als root nicht
+ * nachstellen lässt, stellt ein Port darüber nach. Ein neues Ticket nimmt ein Feature ebenso wenig an, wenn nur ein
  * Worktree es einstellt (M2-2).
  */
 import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
@@ -12,6 +13,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
 import type { EnvironmentFiles } from '@src/main/ports/environment-files'
 import { createSerially, type BoardWrite } from '@src/main/workflow/board'
+import { quickAcceptance } from '@src/main/workflow/quick-accept'
 import { createWorkflowReader } from '@src/main/workflow/read'
 import { createTicket, updateTicket, writeTicket } from '@src/main/workflow/write-ticket'
 import { absolutePath, sessionIdFrom, type AbsolutePath, type EntryPath } from '@src/shared/brands'
@@ -70,6 +72,22 @@ const caseless = (): EnvironmentFiles => {
       environmentFiles.update(base, onDisk(path), ...rest)) as EnvironmentFiles['update']
   }
 }
+
+/** Ein Dateisystem ohne Groß und klein, auf dem die Spezifikation `Spec.md` heißt: `spec.md` meint sie auch. */
+const upperSpec = (): EnvironmentFiles => ({
+  ...environmentFiles,
+  readText: (base, path, options) =>
+    environmentFiles.readText(base, entry(path.replace(/\/spec\.md$/, '/Spec.md')), options)
+})
+
+/** Nur das Board (es liest mit einer Grenze) kann `spec.md` nicht lesen; der Schreiber danach oder davor kann es. */
+const boardWithoutSpec = (): EnvironmentFiles => ({
+  ...environmentFiles,
+  readText: async (base, path, options) =>
+    path.endsWith('/spec.md') && options?.maxBytes !== undefined
+      ? { reason: 'failed' }
+      : environmentFiles.readText(base, path, options)
+})
 
 const writeWith = (files: EnvironmentFiles, worktrees: readonly BoardWorktree[] = []): BoardWrite => ({
   state: { readWorkflow: createWorkflowReader(), serially: createSerially(), worktreesOf: () => worktrees },
@@ -165,6 +183,75 @@ describe('das Board zeigt das eingestellte Feature nicht: Die spec.md entscheide
     const change: Change = { kind: 'linkSession', sessionId: SESSION, stage: 'build' }
     const linked = await writeTicket(writeWith(environmentFiles), ticketOf('f'), undefined, change, copy)
     expect(linked).toMatchObject({ kind: 'saved', ticket: { stage: 'verify' } })
+  })
+})
+
+describe('das Board zeigt das Feature aktiv, obwohl der Hauptordner es einstellt (M2-4)', () => {
+  /** `z` ist im Hauptordner das 501. und eingestellt; ein Worktree hat es aktiv. */
+  async function hiddenByWorktree(ticket: string) {
+    await putFeature('z', SUNSET, ticket)
+    for (let at = 0; at < 500; at++) await mkdir(join(environment, `.scratch/f${at}`))
+    await putFeature('z', ACTIVE, ticket, join(temp, 'w1'))
+  }
+
+  it('im Hauptordner das 501., im Worktree aktiv', async () => {
+    await hiddenByWorktree(REVIEW)
+    await expectProtected(environmentFiles, 'z', [worktreeAt('w1')])
+  })
+
+  it('ebenso durch das Tor und das Fenster', async () => {
+    await hiddenByWorktree(OPEN)
+    const worktrees = [{ ...worktreeAt('w1'), branch: null, base: null, state: null, since: 0 }]
+    const { move, route, page } = boardGate(environment, { files: environmentFiles, worktrees })
+    const path = ticketOf('z')
+    expect(await move(path, { column: 'build' })).toEqual({ reason: 'feature-sunset' })
+    expect(await move(path, { status: 'needs-info' })).toEqual({ reason: 'feature-sunset' })
+    const input = { path, hash: environmentFiles.hash.sha256OfText(OPEN), change: refusedChanges[0]![1] as never }
+    expect(await route.call(workflow.update, input, page)).toEqual({ kind: 'refused', reason: 'sunset' })
+  })
+
+  it('die Datei heißt Spec.md auf einem Dateisystem ohne Groß und klein', async () => {
+    await put('.scratch/f/Spec.md', SUNSET)
+    await put(ticketOf('f'), REVIEW)
+    await expectProtected(upperSpec(), 'f')
+  })
+
+  it('das Board kann die spec.md im Hauptordner nicht lesen', async () => {
+    await putFeature('f', SUNSET, REVIEW)
+    await expectProtected(boardWithoutSpec(), 'f')
+    await put(ticketOf('f'), REVIEW)
+    const hash = environmentFiles.hash.sha256OfText(REVIEW)
+    const accepted = await quickAcceptance().accept(
+      writeWith(boardWithoutSpec()),
+      ticketOf('f'),
+      hash,
+      async () => true
+    )
+    expect(accepted).toEqual({ reason: 'confirm' })
+    expect(await text(ticketOf('f'))).toBe(REVIEW)
+  })
+
+  it('das Board nimmt das Feature aus einem Worktree und kann dessen spec.md nicht lesen', async () => {
+    await put('.scratch/f/notiz.txt', 'x')
+    await put(ticketOf('f'), OPEN, join(temp, 'w1'))
+    await put('.scratch/f/spec.md', SUNSET, join(temp, 'w1'))
+    const hash = environmentFiles.hash.sha256OfText(OPEN)
+    const write = writeWith(boardWithoutSpec(), [worktreeAt('w1')])
+    for (const [, change] of refusedChanges.slice(0, 2))
+      expect(await updateTicket(write, ticketOf('f'), hash, change)).toEqual({ kind: 'refused', reason: 'sunset' })
+  })
+
+  it('auch der Schreiber kann sie im Hauptordner nicht lesen: Ein Worktree, der es einstellt, sperrt', async () => {
+    await putFeature('f', SUNSET, REVIEW)
+    await putFeature('f', SUNSET, REVIEW, join(temp, 'w1'))
+    const files: EnvironmentFiles = {
+      ...environmentFiles,
+      readText: async (base, path, options) =>
+        base === environment && path.endsWith('/spec.md')
+          ? { reason: 'failed' }
+          : environmentFiles.readText(base, path, options)
+    }
+    await expectProtected(files, 'f', [worktreeAt('w1')])
   })
 })
 
