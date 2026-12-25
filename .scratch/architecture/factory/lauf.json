@@ -528,7 +528,8 @@
       "recommendation": "Ja. „Steuern“ gibst nur du, und den Autopiloten schaltest nur du ein. Dazu ein eigenes Ticket: Die Grenze „Starts je Tag“ soll dann auch für Tickets gelten.",
       "why": "Heute ist begrenzt, wie viele Läufe zugleich arbeiten, für Tickets aber nicht, wie viele je Tag starten. Ohne dein Ja darf ein Agent ein Ticket nur auf „braucht Info“ oder „für Menschen“ setzen.",
       "blocks": "einen kleinen Teil des Tickets, mit dem Agenten Tickets verschieben",
-      "asks": "Darf ein Agent mit der Stufe „Steuern“ ein Ticket selbst auf „bereit für Agenten“ setzen?"
+      "asks": "Darf ein Agent mit der Stufe „Steuern“ ein Ticket selbst auf „bereit für Agenten“ setzen?",
+      "answer": "Empfehlung angenommen: Ja. „Steuern“ gibst nur du, und den Autopiloten schaltest nur du ein. Dazu ein eigenes Ticket: Die Grenze „Starts je Tag“ soll dann auch für Tickets gelten."
     },
     {
       "id": "werkzeug-ecs-draft",
@@ -536,7 +537,8 @@
       "text": "Zwei Werkzeuge für Agenten heißen gleich, tun aber Verschiedenes: Das eine speichert ins Projekt, das im Design-Studio gibt nur einen Entwurf zurück. Soll das im Studio künftig „ecs_draft“ heißen?",
       "recommendation": "Ja. Hast du für das alte Werkzeug selbst eine Erlaubnis angelegt, fragt Claude einmal neu.",
       "why": "Der alte Name steckt schon im Hauptprojekt, und zwei bestehende Tests erwarten danach den neuen Namen. Das trägt der Plan nicht.",
-      "blocks": "eine Behebung am Studio, nicht den ersten Meilenstein"
+      "blocks": "eine Behebung am Studio, nicht den ersten Meilenstein",
+      "answer": "Empfehlung angenommen: Ja. Hast du für das alte Werkzeug selbst eine Erlaubnis angelegt, fragt Claude einmal neu."
     },
     {
       "id": "ci-statt-lokal",
