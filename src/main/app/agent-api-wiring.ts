@@ -63,6 +63,8 @@ interface AgentApiSources {
   steering: ShowParts['steering']
   /** Fassung der App und ob ein Fenster offen ist, für `core.status` (agenten-zugriff/34). */
   core: Pick<Parameters<typeof composeAgentApi>[0]['core'], 'appVersion' | 'windowOpen'>
+  /** Das Board ohne Fenster für `board.*` (workflow-board/67). */
+  board: Parameters<typeof composeAgentApi>[0]['board']
   log: Pick<Logger, 'error'>
   /**
    * Die lokale Tür (`AppParts.agentDoorHost`) und der Ordner der Nutzerdaten, in dem ihre Datei liegt. Ohne Fenster
@@ -162,6 +164,7 @@ export function composeAgentApiWiring(
       views: api.views,
       capture: api.capture,
       ecsModel: api.ecsModel,
+      board: api.board,
       show: { steering: api.steering, files: sources.files, nameOf },
       autopilots: { proposals: () => proposals, nameOf },
       core: { ...api.core, platform, records: () => composed.access.current() }

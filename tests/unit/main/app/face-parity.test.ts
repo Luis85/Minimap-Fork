@@ -6,6 +6,7 @@
  */
 import { afterEach, describe, expect, it } from 'vitest'
 import { jsonStudio } from '@src/main/adapters/app-data/studio-profile'
+import { sha256OfText } from '@src/main/adapters/node-hash'
 import {
   agentApiHandlers,
   createAccessRegister,
@@ -21,6 +22,7 @@ import { AGENT_API_VERSION, findOperation, type OperationIdOf } from '@src/share
 import { KERNEL_OPERATIONS, type KernelOperations } from '@src/shared/agent-api/kernel-operations'
 import { absolutePath } from '@src/shared/brands'
 import { recordMarking } from '@src/shared/studio/marking-replay'
+import { boardOver } from '@tests/fakes/agent-board'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { oneProposal } from '@tests/fakes/autopilot-proposals'
 import { memoryClientTokenFile } from '@tests/fakes/client-tokens'
@@ -74,7 +76,13 @@ const examples: Record<Id, readonly [Input, ...Input[]]> = {
   'autopilots.withdraw': [{ proposal: 'vorschlag-1' }],
   'core.status': [{}],
   'catalog.list': [{}],
-  'catalog.describe': [{ operation: 'view.show' }, { operation: 'catalog.describe' }]
+  'catalog.describe': [{ operation: 'view.show' }, { operation: 'catalog.describe' }],
+  'board.show': [{}, { feature: 'alpha' }],
+  'board.create-ticket': [{ feature: 'alpha', title: 'Zwei', type: 'task', description: 'Etwas.' }],
+  'board.move-ticket': [
+    { ticket: TICKET, revision: sha256OfText('# A'), column: 'build' },
+    { ticket: TICKET, revision: sha256OfText('# A'), status: 'ready-for-agent' }
+  ]
 }
 const cases = KERNEL_OPERATIONS.flatMap(({ id }) => examples[id].map((input) => [id, input] as const))
 
@@ -101,6 +109,7 @@ async function setup() {
   })
   await clients.load()
   const ecsModel = createEcsModel(memoryFiles({}), jsonStudio(memoryAppData().appData))
+  const files = memoryFiles({ 'README.md': 'a', [TICKET]: '# A' })
   const gate: AgentApiGate = createAgentApiGate({
     operations: KERNEL_OPERATIONS,
     handlers: agentApiHandlers({
@@ -111,7 +120,8 @@ async function setup() {
       core: windowlessCore(() => access.current()),
       catalog: { available: (caller) => gate.available(caller) },
       steering: { steer: async () => 'shown' },
-      files: memoryFiles({ 'README.md': 'a', [TICKET]: '# A' }),
+      files,
+      board: boardOver(files),
       nameOf: () => 'Codex',
       now: () => new Date('2026-12-25T10:00:00Z')
     }),

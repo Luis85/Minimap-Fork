@@ -55,7 +55,7 @@ const PAGE_TOOLS = [
 const FIXED = ['search-catalog', 'call-operation']
 
 /** Aufrufe, die bewusst kein Werkzeug sind, mit ihrer Kennung; Ströme sind nie eines. */
-const WITHOUT_TOOL = ['catalog.list', 'catalog.describe']
+const WITHOUT_TOOL = ['catalog.list', 'catalog.describe', 'board.show', 'board.create-ticket', 'board.move-ticket']
 
 const ownRun: Caller = {
   kind: 'minimap-agent',
