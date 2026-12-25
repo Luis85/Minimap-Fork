@@ -80,7 +80,7 @@ it('zeigt einen Chat, in dem Minimap denkt, links unter „In Arbeit“ (AGENT-1
   expect(group()).toBe('In Arbeit')
 })
 it('nennt in der Zeile des Chats den Stand von Minimap, mit dem Vorrang der Zustellungen (AGENT-32)', async () => {
-  const asked = { to: ['agent:assistant'], kind: 'message', expectsResponse: false } as const
+  const asked = { to: ['agent:assistant'], kind: 'message' as const, expectsResponse: false }
   const [first, second] = [message(1, asked), message(2, asked)]
   const { wrapper, pinia } = await show(snapshot([first, second]))
   await wrapper
@@ -116,7 +116,7 @@ it('nennt in der Zeile des Chats den Stand von Minimap, mit dem Vorrang der Zust
 })
 it('liest für die Zeilen eines langen Chats jede Nachricht nur wenige Male (AGENT-32, AGENT-18)', async () => {
   let reads = 0
-  const asked = { to: ['agent:assistant'], kind: 'message', expectsResponse: false } as const
+  const asked = { to: ['agent:assistant'], kind: 'message' as const, expectsResponse: false }
   const data = snapshot(Array.from({ length: 600 }, (_, index) => message(index + 1, asked)))
   const thread = data.threads[0]!
   const messages = thread.messages.map(({ from, ...rest }) =>
