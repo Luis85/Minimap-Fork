@@ -49,3 +49,5 @@ Dieselbe Lücke an weiteren Stellen, alle unverändert aus `main` (E279, kein Ha
 | --- | --- | --- | --- | --- | --- |
 | QUIZ-1 | P1 | improvement | Was der Nutzer antwortet, geht nie still verloren | `src/shared/interactions/quiz-run.ts:47`: Kennung `constructor` oder `prototype` ist gültig, der Eintrag der Antwort fehlt nach `quizActionSchema` ohne Fehler; nachgestellt am Schema | solche IDs beim Anlegen abweisen wie Grilling und Compose; gespeicherte Quizze weiter lösbar |
 | MCP41-6 | P2 | improvement | Eine Bedingung fällt nie still weg | `src/shared/contract/events/where.ts:31`: `{constructor:'x'}` wird `{}`, nachgestellt; dazu oberste Ebene von `content` (`interaction.ts:89`) und `toString` in `where` mit `operation-failed` statt `invalid-filter` (beide gemeldet, nicht nachgestellt) | an den Eingängen ablehnen, Gespeichertes bleibt lesbar |
+
+**MCP41-4 weg.** Paket agenten-zugriff/41 frei auf `ba007e74e18b55771843444d87f5ca6e04b4f1ca` (seit `09f1eec80` nur der Kommentar im Ticket), 625 Regeltests grün.

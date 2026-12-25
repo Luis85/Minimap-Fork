@@ -50,7 +50,7 @@
       "id": "agenten-zugriff-41",
       "review": {
         "verdict": "frei",
-        "commit": "09f1eec80fb9b56b5374712b0baa3e4d14eb9547"
+        "commit": "ba007e74e18b55771843444d87f5ca6e04b4f1ca"
       }
     },
     {
@@ -631,7 +631,7 @@
       "severity": "P2",
       "title": "Geänderte Erwartungen nicht genannt (Ticket 41)",
       "owner": "bau",
-      "state": "offen"
+      "state": "erledigt"
     },
     {
       "id": "MCP41-5",
