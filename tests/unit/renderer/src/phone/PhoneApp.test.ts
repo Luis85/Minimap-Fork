@@ -262,6 +262,10 @@ describe('Freigaben und Rückfragen', () => {
   const change = { operation: 'edit', preview: '- alt\n+ neu' } as const
   const file = { ...request, kind: 'file', subject: '/p/quota.ts', canApprove: true, change } as const
 
+  /** Der Pfeil neben „Einmal erlauben“. */
+  const more = (page: Awaited<ReturnType<typeof pairedPage>>) =>
+    page.get<HTMLSelectElement>('select[aria-label="Weitere Freigaben"]')
+
   it('erteilt eine Freigabe mit einem Tipper, aber nicht in dem Augenblick, in dem sie erscheint', async () => {
     computer.state.control = true
     computer.add({ id: ID, status: 'needs-you' }, { sequence: 3, requests: [file] })
@@ -283,7 +287,7 @@ describe('Freigaben und Rückfragen', () => {
     const page = await pairedPage()
     await open(page)
     await settle(GUARD_MS)
-    await click(page, 'Für diese Session erlauben')
+    await more(page).setValue('session')
     expect(computer.actions()).toEqual([{ id: ID, sequence: 1, ...request, decision: 'approve-session' }])
   })
 
@@ -294,7 +298,7 @@ describe('Freigaben und Rückfragen', () => {
     const page = await pairedPage()
     await open(page)
     await settle(GUARD_MS)
-    await click(page, 'Alles erlauben')
+    await more(page).setValue('all')
     expect(page.text()).toContain('Alles Weitere in diesem Chat erlauben?')
     expect(computer.actions()).toEqual([])
     await settle(GUARD_MS)
@@ -319,6 +323,7 @@ describe('Freigaben und Rückfragen', () => {
     const page = await pairedPage()
     await open(page)
     expect(page.text()).not.toContain('Einmal erlauben')
+    expect(page.find('select[aria-label="Weitere Freigaben"]').exists()).toBe(false)
     await settle(GUARD_MS)
     await click(page, 'Ablehnen')
     expect(computer.actions()).toEqual([{ id: ID, sequence: 1, ...request, decision: 'deny' }])

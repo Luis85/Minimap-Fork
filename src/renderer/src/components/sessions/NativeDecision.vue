@@ -6,6 +6,8 @@ import { grantFor } from '../../../../shared/sessions/native-grants'
 import { useOverlaysStore } from '../../stores/overlays'
 import { useMessages } from '../../composables/use-i18n'
 import { useNativeDecisions } from '../../stores/native-decisions'
+import type { MenuItem } from '../../menus/menu-items'
+import MenuArrow from '../ui/MenuArrow.vue'
 import NativeQuestionInput from './NativeQuestionInput.vue'
 
 const props = defineProps<{ snapshot: NativeSnapshot }>()
@@ -45,7 +47,13 @@ const primary = computed(() => {
 const grant = computed(() =>
   primary.value?.decision === 'approve' && request.value ? grantFor(request.value) : undefined
 )
-const forSession = computed(() => !!grant.value)
+/** Was mehr erlaubt als diese eine Aktion, im Menü am Pfeil. */
+const wider = computed<MenuItem[]>(() => {
+  if (primary.value?.decision !== 'approve') return []
+  const { session, all } = t.value.nativeDecision
+  const once = { id: 'approve-session', label: session, run: () => void decide('approve-session') }
+  return [...(grant.value ? [once] : []), { id: 'allow-all', label: all, run: () => void allowAll() }]
+})
 const warning = computed(() => {
   const labels = t.value.nativeOptions
   if (command.value) return grant.value ? `${labels.shellWarning} ${labels.commandScope}` : labels.shellWarning
@@ -153,29 +161,25 @@ function rejected(decision: string, reason: NativeReason) {
       <button class="button" type="button" :disabled="locked" @click="decide('deny')">
         {{ t.nativeDecision.deny }}
       </button>
-      <button
-        v-if="primary"
-        type="button"
-        class="button primary"
-        :aria-describedby="description"
-        :disabled="primary.disabled"
-        @click="decide(primary.decision)"
-      >
-        {{ t.nativeDecision[primary.decision] }}
-      </button>
-      <button
-        v-if="forSession"
-        type="button"
-        class="button"
-        :aria-describedby="warningId"
-        :disabled="locked"
-        @click="decide('approve-session')"
-      >
-        {{ t.nativeDecision.session }}
-      </button>
-      <button v-if="primary?.decision === 'approve'" type="button" class="button" :disabled="locked" @click="allowAll">
-        {{ t.nativeDecision.all }}
-      </button>
+      <div v-if="primary" class="split-button">
+        <button
+          type="button"
+          class="button primary"
+          :class="{ main: wider.length }"
+          :aria-describedby="description"
+          :disabled="primary.disabled"
+          @click="decide(primary.decision)"
+        >
+          {{ t.nativeDecision[primary.decision] }}
+        </button>
+        <MenuArrow
+          v-if="wider.length"
+          :items="wider"
+          :label="t.nativeDecision.more"
+          :disabled="locked"
+          :aria-describedby="warningId"
+        />
+      </div>
     </div>
   </section>
 </template>

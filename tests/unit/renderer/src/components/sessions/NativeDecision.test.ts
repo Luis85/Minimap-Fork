@@ -149,32 +149,33 @@ function fileRequest(view: ReturnType<typeof setup>) {
     })
   })
 }
-it('bietet bei Dateiänderungen „Für diese Session erlauben“ nach „Einmal erlauben“ als normalen Knopf an', async () => {
+/** Was am Pfeil neben „Einmal erlauben“ steht; öffnet das Menü. */
+async function wider({ wrapper }: ReturnType<typeof setup>) {
+  await wrapper.get('button[aria-label="Weitere Freigaben"]').trigger('click')
+  const items = wrapper.findAll('[role=menuitem]')
+  return { names: items.map((item) => item.text()), choose: (at: number) => items[at]!.trigger('click') }
+}
+it('bietet bei Dateiänderungen „Für diese Session erlauben“ am Pfeil neben „Einmal erlauben“ an', async () => {
   const view = setup('approval')
   await fileRequest(view)
   const { wrapper, api } = view
-  const buttons = wrapper.findAll('.actions button')
-  expect(buttons.map((button) => button.text())).toEqual([
-    'Ablehnen',
-    'Einmal erlauben',
-    'Für diese Session erlauben',
-    'Alles erlauben'
-  ])
-  expect(wrapper.findAll('button.primary')).toHaveLength(1)
+  expect(wrapper.findAll('.actions button').map((button) => button.text())).toEqual(['Ablehnen', 'Einmal erlauben', ''])
+  const { names, choose } = await wider(view)
+  expect(names).toEqual(['Für diese Session erlauben', 'Alles erlauben'])
   expect(wrapper.text()).toContain('„Für diese Session erlauben“ für alle Dateiänderungen')
   expect(wrapper.text()).not.toContain('gilt nur für die angezeigte Aktion.')
-  await buttons[2]!.trigger('click')
-  await buttons[1]!.trigger('click')
+  await choose(0)
+  await wrapper.get('button.primary').trigger('click')
   expect(api.native.answer).toHaveBeenCalledOnce()
   expect(api.native.answer).toHaveBeenCalledWith(
     expect.objectContaining({ requestId: 'edit', subject: 'src/a.ts', decision: 'approve-session' })
   )
 })
 it('erlaubt einen Befehl für die Session und nennt die Reichweite, nur mit Befehlen im Lauf', async () => {
-  const { wrapper, api } = setup('approval')
+  const view = setup('approval')
+  const { wrapper, api } = view
   expect(wrapper.text()).toContain('gilt für genau diesen Befehl')
-  const session = wrapper.findAll('button').find((item) => item.text() === 'Für diese Session erlauben')
-  await session!.trigger('click')
+  await (await wider(view)).choose(0)
   expect(api.native.answer).toHaveBeenCalledWith(
     expect.objectContaining({ subject: 'git status', decision: 'approve-session' })
   )
@@ -232,15 +233,11 @@ it('bietet „Für diese Session erlauben“ je Werkzeug an und nennt seinen Nam
   const view = setup('approval')
   await toolRequest(view, 'docs__search')
   const { wrapper, api } = view
-  const buttons = wrapper.findAll('.actions button')
-  expect(buttons.map((button) => button.text())).toEqual([
-    'Ablehnen',
-    'Einmal erlauben',
-    'Für diese Session erlauben',
-    'Alles erlauben'
-  ])
+  expect(wrapper.findAll('.actions button').map((button) => button.text())).toEqual(['Ablehnen', 'Einmal erlauben', ''])
+  const { names, choose } = await wider(view)
+  expect(names).toEqual(['Für diese Session erlauben', 'Alles erlauben'])
   expect(wrapper.text()).toContain('„Für diese Session erlauben“ für alle Aufrufe von docs__search')
-  await buttons[2]!.trigger('click')
+  await choose(0)
   expect(api.native.answer).toHaveBeenCalledWith(
     expect.objectContaining({ requestId: 'tool', decision: 'approve-session' })
   )
@@ -248,11 +245,7 @@ it('bietet „Für diese Session erlauben“ je Werkzeug an und nennt seinen Nam
 it('bietet ohne Werkzeugnamen und im Profil „nur lesen“ keine Erlaubnis für die Session an', async () => {
   const unnamed = setup('approval')
   await toolRequest(unnamed)
-  expect(unnamed.wrapper.findAll('.actions button').map((button) => button.text())).toEqual([
-    'Ablehnen',
-    'Einmal erlauben',
-    'Alles erlauben'
-  ])
+  expect((await wider(unnamed)).names).toEqual(['Alles erlauben'])
   const reading = setup('read-only')
   await reading.wrapper.setProps({
     snapshot: parse(nativeSnapshot, {
@@ -261,5 +254,5 @@ it('bietet ohne Werkzeugnamen und im Profil „nur lesen“ keine Erlaubnis für
     })
   })
   expect(reading.wrapper.text()).not.toContain('Für diese Session erlauben')
-  expect(reading.wrapper.text()).not.toContain('Alles erlauben')
+  expect(reading.wrapper.find('button[aria-label="Weitere Freigaben"]').exists()).toBe(false)
 })

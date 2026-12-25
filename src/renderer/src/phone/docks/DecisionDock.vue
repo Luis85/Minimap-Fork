@@ -8,6 +8,7 @@ import type { RemoteRequest } from '../../../../shared/remote'
 import { useMessages } from '../../composables/use-i18n'
 import { useRemoteText } from '../composables/use-remote-text'
 import { useTapGuard } from '../composables/use-tap-guard'
+import ApproveButton from './ApproveButton.vue'
 import ConfirmDock from './ConfirmDock.vue'
 import PhoneComposer from './PhoneComposer.vue'
 
@@ -64,35 +65,15 @@ const guarded = useTapGuard()
     <button type="button" class="button" :disabled="locked" @click="guarded(() => $emit('decide', 'deny'))">
       {{ t.deny }}
     </button>
-    <button
+    <ApproveButton
       v-if="request.canApprove"
-      type="button"
-      class="button primary"
-      :disabled="locked"
-      @click="guarded(() => $emit('decide', 'approve'))"
-    >
-      {{ t.approve }}
-    </button>
-    <div v-if="request.canApprove && (request.forSession || allowable)" class="wider">
-      <button
-        v-if="request.forSession"
-        type="button"
-        class="button quiet"
-        :disabled="locked"
-        @click="guarded(() => $emit('decide', 'approve-session'))"
-      >
-        {{ messages.nativeDecision.session }}
-      </button>
-      <button
-        v-if="allowable"
-        type="button"
-        class="button quiet"
-        :disabled="locked"
-        @click="guarded(() => (confirming = true))"
-      >
-        {{ messages.nativeDecision.all }}
-      </button>
-    </div>
+      :locked="locked"
+      :for-session="!!request.forSession"
+      :allowable="allowable"
+      @approve="guarded(() => $emit('decide', 'approve'))"
+      @approve-session="guarded(() => $emit('decide', 'approve-session'))"
+      @allow-all="guarded(() => (confirming = true))"
+    />
   </div>
 </template>
 
@@ -101,17 +82,8 @@ const guarded = useTapGuard()
   margin-right: auto;
 }
 
-/* Was mehr erlaubt als diese eine Aktion, steht leiser und für sich. */
-.wider {
-  display: flex;
-  flex: 1 1 100%;
-  flex-wrap: wrap;
-  justify-content: space-between;
-}
-
-@media (min-width: 640px) {
-  .wider {
-    flex: 0 1 auto;
-  }
+/* „Ablehnen“ bleibt schmaler; beide stehen auch bei 320 px in einer Zeile. */
+.split-button {
+  flex: 2;
 }
 </style>

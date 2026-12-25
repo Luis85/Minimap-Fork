@@ -91,7 +91,10 @@ it('erlaubt alles aus der Anfrage, zeigt es und fragt auf Klick wieder', async (
       .trigger('click')
     await flushPromises()
   }
-  await press('Alles erlauben')
+  await wrapper.get('button[aria-label="Weitere Freigaben"]').trigger('click')
+  const items = [...document.querySelectorAll<HTMLElement>('[role=menuitem]')]
+  items.find((item) => item.textContent?.trim() === 'Alles erlauben')!.click()
+  await flushPromises()
   expect(allowAll).toHaveBeenLastCalledWith({ sessionId, on: true })
   Object.assign(api.native, {
     snapshot: vi.fn().mockResolvedValue({ value: { ...waiting, grants: [{ kind: 'all' }] } })
