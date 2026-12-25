@@ -1,6 +1,6 @@
 # Befunde: Rahmen 3, Nacharbeit zu oberflaechen-architektur/03 und 74
 
-Geprüft und gegengeprüft am 25. Dezember 2026 durch die Review-Sitzung. Merge `3418c964c`, Branch `pr-357/stand`. Kein P0, ein P1. **Behebung:** NACHARBEIT-1 behoben mit `c4d295ffc`; der Diff der Datei gegen den Stand vor Ticket 03 zeigt nur noch Importe und Store-Namen. NACHARBEIT-2 und 3 offen, 3 bleibt in Ticket 74. W- und A-Nummern im Text sind die Nummern der beiden Prüfer (Wächter, Angreifer).
+Geprüft und gegengeprüft am 25. Dezember 2026 durch die Review-Sitzung. Merge `3418c964c`, Branch `pr-357/stand`. Kein P0, ein P1. **Behebung:** NACHARBEIT-1 behoben mit `c4d295ffc`; der Diff der Datei gegen den Stand vor Ticket 03 zeigt nur noch Importe und Store-Namen. NACHARBEIT-2 (im Umfang des Mindestvorschlags) und 3 behoben mit `931bd6965`, nachgeprüft und gegengeprüft, nicht in der laufenden App. W- und A-Nummern im Text sind die Nummern der beiden Prüfer (Wächter, Angreifer).
 
 **Kriterien:** Ticket 03, Kriterium 3 ist im Wortlaut verfehlt (NACHARBEIT-1). Die Läufe zu 03 und 74 stehen aus. Der Rest ist am Code belegt, keine `expect(`-Zeile ist entfernt oder geändert.
 
@@ -37,3 +37,15 @@ Geprüft und gegengeprüft am 25. Dezember 2026 durch die Review-Sitzung. Merge 
 ## Nebenbefund, älter als dieser Merge
 
 Rechte Leiste mit Session B, Feld mit Session A: Liegt die Tastatur im Terminal B und öffnet und schließt sich „Umbenennen“ zu B, landet der Fokus danach im Terminal A. Weitertippen ginge in die falsche Session. Nur im Komponententest gesehen, nicht in der App. Ob dafür ein Bug-Ticket entsteht, entscheidet die Rahmen-Sitzung.
+
+## NACHARBEIT-N1. P2 · Die Bedingungen von menuToRelease sind nicht getestet
+
+**Stelle:** src/renderer/src/terminal/terminal-focus.ts:74-82. Streicht man die Zeile mit `fullscreen`, `hasKeys` und `covered`, bleiben alle Fokus-Tests grün, obwohl der Fokus dann auf `body` landen kann. Nachgestellt.
+
+**Vorschlag:** Fälle für diese drei Bedingungen in terminal-focus.node.test.ts.
+
+## NACHARBEIT-N2. P2 · Test und Kommentar sagen zu, ein Auslöser außerhalb des Feldes behalte den Fokus
+
+**Stelle:** ShellTerminal.dialog-focus.test.ts:92-108; Kommentar terminal-focus.ts:69-73. Mit einem Terminal, das wirklich fokussiert, nimmt es den Fokus; so war es auch vorher. Nachgestellt.
+
+**Vorschlag:** Den Fall streichen oder die Einschränkung wie in TerminalPane.dialog-focus.test.ts nennen, den Kommentar einschränken.
