@@ -68,6 +68,7 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
       clientTokenFile,
       views: windows.views,
       steering: windows.steering,
+      shownFiles: windows.shownFiles,
       core: { appVersion: () => appFiles.info().version, windowOpen: () => windows.hasOpenWindow() },
       capture: parts.windowCapture,
       ecsModel: core.contributions.ecsModel,

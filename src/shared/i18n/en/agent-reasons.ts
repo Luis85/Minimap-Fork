@@ -19,6 +19,7 @@ export const agentReasons: Messages['agentReasons'] = {
   'operation-failed': 'failed',
   'no-window': 'no window',
   'window-hidden': 'window hidden',
+  'private-files-shown': 'private files in the window',
   'capture-failed': 'capture failed',
   'not-visible': 'place not on screen',
   'no-previous-view': 'no previous view',

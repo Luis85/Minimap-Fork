@@ -1,0 +1,112 @@
+/**
+ * Welche Dateien dieses Fenster gerade nennt oder zeigt (agenten-zugriff/65): Der Hauptprozess fragt vor und nach einer
+ * Aufnahme für einen Agenten, denn ein Bild gibt es nicht, wenn etwas aus Minimaps Datenordner darin ist. Das
+ * entscheidet er; das Fenster nennt nur Pfade: Tabs und Felder, den Baum des Explorers und die Tickets des Boards. Eine
+ * andere Fläche, die Dateien nennen kann (Suche, Dialoge, Git, übrige Seiten), nennt es als `other`.
+ *
+ * Zwischen den beiden Fragen sammelt es, was dazukommt: Auch was nur kurz zu sehen war, kann im Bild sein.
+ */
+import { defineStore } from 'pinia'
+import { computed, watch } from 'vue'
+import { MAX_SHOWN_FILES, type ShownFiles } from '../../../shared/agent-api/view'
+import { api } from '../app/api'
+import { followOnce } from '../composables/use-followers'
+import type { Content } from '../frame/layout'
+import { contentsOf, type View } from '../frame/view-history'
+import { useDrawerStore } from './drawer'
+import { useEnvironmentStore } from './environment'
+import { useExplorerStore } from './explorer'
+import { useOverlaysStore } from './overlays'
+import { useSidebarStore } from './sidebar'
+import { useViewStore } from './view'
+import { useViewFrameStore } from './view-frame'
+import { useWorkflowStateStore } from './workflow-state'
+
+/** Seiten, die keine Dateien nennen, oder deren Dateien unten stehen. */
+const COUNTED: readonly View['kind'][] = ['open', 'grid', 'starting', 'costs', 'board', 'features', 'review']
+/** So lange sammelt das Fenster höchstens weiter, wenn die zweite Frage ausbleibt. */
+const KEEP_MS = 30_000
+/** So lange wartet es auf das nächste Bild; ein verdecktes Fenster zeichnet keines. */
+const PAINT_MS = 200
+
+const NONE: ShownFiles = { entries: [], other: false }
+const together = (a: ShownFiles, b: ShownFiles): ShownFiles => bounded([...a.entries, ...b.entries], a.other || b.other)
+
+function bounded(paths: readonly string[], other: boolean): ShownFiles {
+  const entries = [...new Set(paths)]
+  return { entries: entries.slice(0, MAX_SHOWN_FILES), other: other || entries.length > MAX_SHOWN_FILES }
+}
+
+/** Die Pfade eines Inhalts; ein Diff nennt auch den Namen davor. */
+function filesOf(content: Content): string[] {
+  if (content.kind === 'file' || content.kind === 'ticketCopy' || content.kind === 'worktreeFile') return [content.path]
+  if (content.kind !== 'gitDiff' && content.kind !== 'worktreeDiff') return []
+  const { path, from } = content.target
+  return from ? [path, from] : [path]
+}
+
+/** Bis das Fenster zeigt, was die Stores sagen: zwei Bilder, höchstens `PAINT_MS`. */
+const painted = (): Promise<void> =>
+  new Promise((resolve) => {
+    setTimeout(resolve, PAINT_MS)
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+  })
+
+export const useShownFilesStore = defineStore('shownFiles', () => {
+  const view = useViewStore()
+  const frame = useViewFrameStore()
+  const explorer = useExplorerStore()
+  const environment = useEnvironmentStore()
+  const sidebar = useSidebarStore()
+  const drawer = useDrawerStore()
+  const overlays = useOverlaysStore()
+  const board = useWorkflowStateStore()
+
+  const explorerShown = computed(
+    () =>
+      sidebar.areaOf(environment.environment?.path ?? '') === 'explorer' &&
+      (drawer.narrow ? drawer.visible : !sidebar.collapsed)
+  )
+  const boardShown = computed(() => ['board', 'features', 'review'].includes(view.view.kind))
+
+  const shown = computed<ShownFiles>(() => {
+    const tabs = frame.tabs.tabs.flatMap((tab) => contentsOf(tab.view).flatMap(filesOf))
+    const rows = explorerShown.value ? explorer.rows.map(({ path }) => path) : []
+    const tickets = boardShown.value ? board.tickets.map(({ path }) => path) : []
+    const covered = overlays.has('dialog', 'search', 'picker')
+    const git = drawer.rightContent === 'git' && drawer.rightExpanded
+    return bounded([...tabs, ...rows, ...tickets], covered || git || !COUNTED.includes(view.view.kind))
+  })
+
+  /** Je Aufnahme, was seit ihrer ersten Frage zu sehen war. */
+  const captures = new Map<number, ShownFiles>()
+  watch(
+    shown,
+    (now) => {
+      for (const [id, seen] of captures) captures.set(id, together(seen, now))
+    },
+    { flush: 'sync' }
+  )
+
+  async function answer({ capture, last }: { capture: number; last: boolean }): Promise<ShownFiles> {
+    if (last) {
+      const seen = together(captures.get(capture) ?? { ...NONE, other: true }, shown.value)
+      captures.delete(capture)
+      return seen
+    }
+    // Was der Stand vor dem nächsten Bild war, steht vielleicht noch im Fenster.
+    captures.set(capture, shown.value)
+    setTimeout(() => captures.delete(capture), KEEP_MS)
+    await painted()
+    captures.set(capture, shown.value)
+    return shown.value
+  }
+
+  const follow = followOnce(() => [
+    api.view.onAskShownFiles(({ requestId, ...question }) => {
+      void answer(question).then((files) => api.view.shownFiles({ requestId, shown: files }))
+    })
+  ])
+
+  return { shown, follow }
+})

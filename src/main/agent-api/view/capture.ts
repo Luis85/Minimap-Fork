@@ -6,6 +6,8 @@
  *    Unter macOS mit Cmd+H ausgeblendet ist es `unfocused`; dann antwortet der Port dasselbe, ohne aufzunehmen.
  * 2. Rohe Aufnahme über den Port (`WindowCapture`), dann rein die Gäste des Studios dazusetzen und auf die längste
  *    Kante 1568 px verkleinern (`shared/agent-api/glance.ts`). Fehlt ein Gast, nennt der Wert `partial: ['studio']`.
+ *    Zeigt das Fenster davor, danach oder dazwischen etwas aus Minimaps Datenordner, gibt es kein Bild:
+ *    `private-files-shown` (agenten-zugriff/65). Dafür antwortet die Seite selbst, auch für Explorer und Suche.
  * 3. PNG, im Wert nur Format und Maße, die Bytes als Bild daneben (`imageAnswer`).
  *
  * Denselben Blick hängt der Nutzer im Composer an (agenten-zugriff/11, `ownWindowGlance`): auf das eigene Fenster,
@@ -21,9 +23,10 @@ import type { Caller } from '../../../shared/agent-api/caller'
 import type { AbsolutePath } from '../../../shared/brands'
 import type { Refused } from '../../../shared/file-problem'
 import type { WindowCapture, WindowCaptureReason, WindowShot } from '../../ports/window-capture'
-import type { ViewState, Views } from '../../view'
+import type { ShownFilesQuestions, ViewState, Views } from '../../view'
 import type { OperationHandler } from '../gate'
 import { imageAnswer } from '../images'
+import type { privateFiles } from './private-files'
 
 interface CaptureParts {
   views: Pick<Views, 'pageOf'>
@@ -33,7 +36,10 @@ interface CaptureParts {
     environment: AbsolutePath,
     windowId: string | undefined
   ): ViewState | { reason: 'no-window' | 'outside-scope' }
-  snapshotOf(state: ViewState): ViewSnapshot
+  snapshotOf(state: ViewState, caller: Caller): Promise<ViewSnapshot>
+  /** Was aus Minimaps Datenordner im Bild wäre (agenten-zugriff/65); ohne gibt es keinen. */
+  hiddenFor?: ((caller: Caller) => ReturnType<typeof privateFiles>) | undefined
+  shownFiles?: Pick<ShownFilesQuestions, 'watchShown'> | undefined
   now: () => Date
 }
 
@@ -106,16 +112,38 @@ export function ownWindowGlance({
   }
 }
 
-export function captureHandler({ views, capture, stateFor, snapshotOf, now }: CaptureParts) {
+const privateShown = { reason: 'private-files-shown' } as const
+
+export function captureHandler({ views, capture, stateFor, snapshotOf, hiddenFor, shownFiles, now }: CaptureParts) {
+  /** Prüft das Fenster vor und nach der Aufnahme `take`; dazwischen merkt es sich selbst, was zu sehen war. */
+  async function guarded<T extends object>(caller: Caller, state: ViewState, take: () => Promise<T>) {
+    const hidden = hiddenFor?.(caller)
+    if (!hidden) return take()
+    const { environment } = state
+    if (await hidden.inView(state)) return privateShown
+    const watch = shownFiles?.watchShown(state.window.windowId)
+    async function clean(last: boolean) {
+      const shown = await watch?.next(last)
+      if (!shown) return { reason: 'capture-failed' } as const
+      return (await hidden?.inWindow(environment, shown)) ? privateShown : undefined
+    }
+    const before = await clean(false)
+    if (before) return before
+    const taken = await take()
+    return 'reason' in taken ? taken : ((await clean(true)) ?? taken)
+  }
+
   const handler: OperationHandler<typeof viewCapture> = {
     scope: windowScope(stateFor),
     async run({ caller, input }) {
       const state = stateFor(caller.environment, input.window)
       if ('reason' in state) return state
       const capturedAt = now().toISOString()
-      const image = await glanceOf(views, capture, state)
+      const hiddenWindow = state.visibility === 'tray' || state.visibility === 'minimized'
+      const take = () => glanceOf(views, capture, state)
+      const image = hiddenWindow ? await take() : await guarded(caller, state, take)
       if ('reason' in image) return image
-      const snapshot = snapshotOf(state)
+      const snapshot = await snapshotOf(state, caller)
       const value: Glance = {
         ...snapshot,
         capturedAt,

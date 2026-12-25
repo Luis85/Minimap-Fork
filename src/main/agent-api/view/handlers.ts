@@ -4,22 +4,31 @@
  * sonst das zuletzt fokussierte der Umgebung des Aufrufers; ein Fenster einer anderen Umgebung ist `outside-scope`.
  * Das Ziel trägt den Schalter „Seite mitsenden“ dieses Fensters (Q2), das Tor prüft damit den Zugriff.
  *
+ * Eine Fläche mit etwas aus Minimaps Datenordner nennt nur ihre Art (`./private-files.ts`, agenten-zugriff/65).
+ *
  * Der Text ist dieselbe Fassung wie das Zitat im Composer (`viewText`), in der Sprache der App.
  */
+import type { Caller } from '../../../shared/agent-api/caller'
 import type { ViewSnapshot } from '../../../shared/agent-api/view'
 import { viewText, type ViewWords } from '../../../shared/agent-api/view-text'
 import type { viewShow, viewWindows } from '../../../shared/agent-api/operations/see-what-the-human-sees'
 import { messages } from '../../../shared/i18n/current'
 import type { AbsolutePath } from '../../../shared/brands'
 import type { WindowCapture } from '../../ports/window-capture'
-import type { ViewState, Views } from '../../view'
+import type { KnowsDataFolder } from '../../ports/data-folder'
+import type { ShownFilesQuestions, ViewState, Views } from '../../view'
 import { callerScope, type OperationHandler } from '../gate'
 import { captureHandler, windowScope } from './capture'
+import { privateFiles } from './private-files'
 
 export interface ViewHandlerParts {
   views: Pick<Views, 'snapshotOf' | 'windowsOf' | 'windowFor' | 'pageOf'>
   /** Die Aufnahme des Fensters für den Blick (`view.capture`, agenten-zugriff/09). */
   capture: WindowCapture
+  /** Die Dateien der Umgebung; hier zählt nur, was sie vom Datenordner wissen. */
+  files?: KnowsDataFolder | undefined
+  /** Fragt das Fenster, welche Dateien es zeigt; ohne gibt es mit einem Datenordner kein Bild. */
+  shownFiles?: Pick<ShownFilesQuestions, 'watchShown'> | undefined
   /** Die Wörter des Textes; ohne Angabe die der App, bei jedem Aufruf neu (die Sprache kann wechseln). */
   words?: () => ViewWords
   /** Die Uhr für die Zeit der Aufnahme; nur Tests geben eine andere. */
@@ -29,12 +38,26 @@ export interface ViewHandlerParts {
 const appWords = (): ViewWords => ({ page: messages().sidebar.pageContext, status: messages().status })
 
 /** Die Ansicht als Antwort von `view.show`: der Stand ohne den Schalter, dazu der Text. */
-function snapshotOf(state: ViewState, words: ViewWords): ViewSnapshot {
-  const { included: _included, ...view } = state
-  return { ...view, text: viewText(state.subject, state.panes ?? [], words) }
+async function snapshotOf(
+  state: ViewState,
+  hidden: ReturnType<typeof privateFiles>,
+  words: ViewWords
+): Promise<ViewSnapshot> {
+  const { included: _included, panes: reported, ...view } = state
+  const { subject, panes } = await hidden.subjects(state)
+  return { ...view, subject, ...(reported && { panes }), text: viewText(subject, panes, words) }
 }
 
-export function viewHandlers({ views, capture, words = appWords, now = () => new Date() }: ViewHandlerParts) {
+export function viewHandlers({
+  views,
+  capture,
+  files,
+  shownFiles,
+  words = appWords,
+  now = () => new Date()
+}: ViewHandlerParts) {
+  const hiddenFor = (caller: Caller) => privateFiles(files?.dataFolder, caller)
+
   /** Der Stand des gemeinten Fensters, oder warum es keins gibt. */
   function stateFor(environment: AbsolutePath, windowId: string | undefined) {
     const which = views.windowFor(environment, windowId)
@@ -62,12 +85,19 @@ export function viewHandlers({ views, capture, words = appWords, now = () => new
     async run({ caller, input }) {
       const state = stateFor(caller.environment, input.window)
       if ('reason' in state) return state
-      const value = snapshotOf(state, words())
+      const value = await snapshotOf(state, hiddenFor(caller), words())
       return { ok: true, value, text: value.text }
     }
   }
 
-  const glance = captureHandler({ views, capture, stateFor, snapshotOf: (state) => snapshotOf(state, words()), now })
+  const glance = captureHandler({
+    views,
+    capture,
+    stateFor,
+    snapshotOf: (state, caller) => snapshotOf(state, hiddenFor(caller), words()),
+    ...(files?.dataFolder && { hiddenFor, shownFiles }),
+    now
+  })
 
   return { 'view.windows': windows, 'view.show': show, 'view.capture': glance } as const
 }

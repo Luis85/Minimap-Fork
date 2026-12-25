@@ -54,6 +54,8 @@ interface AgentApiSources {
   ecsModel: Parameters<typeof composeAgentApi>[0]['ecsModel']
   /** Der Weg einer Aktion des Steuerns zu einem Fenster (`AppWindows.steering`, agenten-zugriff/10). */
   steering: ShowParts['steering']
+  /** Was ein Fenster vor und nach einer Aufnahme zeigt (`AppWindows.shownFiles`, agenten-zugriff/65). */
+  shownFiles?: Parameters<typeof composeAgentApi>[0]['shownFiles']
   /** Fassung der App und ob ein Fenster offen ist, für `core.status` (agenten-zugriff/34). */
   core: Pick<Parameters<typeof composeAgentApi>[0]['core'], 'appVersion' | 'windowOpen'>
   log: Pick<Logger, 'error'>
@@ -147,6 +149,7 @@ export function composeAgentApiWiring(
       operations,
       views: api.views,
       capture: api.capture,
+      shownFiles: api.shownFiles,
       ecsModel: api.ecsModel,
       show: { steering: api.steering, files: sources.files, nameOf },
       autopilots: { proposals: () => proposals, nameOf },
