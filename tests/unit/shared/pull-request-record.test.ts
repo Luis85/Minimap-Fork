@@ -1,0 +1,76 @@
+import github2 from '@fixtures/pull-requests/fassung-2-github.md?raw'
+import lokal2 from '@fixtures/pull-requests/fassung-2-lokal.md?raw'
+import github3 from '@fixtures/pull-requests/fassung-3-github.md?raw'
+import lokal3 from '@fixtures/pull-requests/fassung-3-lokal.md?raw'
+import { parseRecord } from '@src/shared/pull-request-record'
+import { describe, expect, it } from 'vitest'
+
+describe('Akte eines Pull Requests aus dem Text (fixtures/pull-requests)', () => {
+  it('liest Fassung 2 ohne GitHub und nimmt den Besitzer als Zuweisung', () => {
+    const record = parseRecord(lokal2)
+    expect(record?.item).toMatchObject({
+      id: 'pr-feature-mahnung-1a2b3c4',
+      title: 'Mahnung per E-Mail',
+      stage: 'ideation',
+      assignees: ['kim'],
+      branch: 'feature/mahnung',
+      github: null,
+      merged: false,
+      description: '## Ziel\n\nLeser erfahren rechtzeitig vom Ende der Leihfrist.'
+    })
+    expect(record?.sections).toBe('## Kommentare')
+  })
+
+  it('nimmt in Fassung 2 mit GitHub die dort bestätigten Zuweisungen', () => {
+    expect(parseRecord(github2)?.item).toMatchObject({
+      stage: 'in-review',
+      assignees: ['kim'],
+      contributors: ['robin'],
+      github: { number: 8, repository: 'beispiel/buecherei', head: 'def456', draft: false }
+    })
+  })
+
+  it('liest Fassung 3 mit Tickets, Arbeitsstand und Abschnitten, aber nie den Worktree aus der Datei', () => {
+    const record = parseRecord(lokal3)
+    expect(record?.item).toMatchObject({
+      stage: 'design',
+      contextId: 'ausleihe',
+      worktree: null,
+      tickets: ['.scratch/ausleihe/issues/02-station.md', '.scratch/ausleihe/issues/03-beleg.md'],
+      blockers: ['.scratch/ausleihe/issues/01-leihfrist.md', '#8'],
+      updatedAt: Date.parse('2026-12-02T08:00:00.000Z')
+    })
+    expect(record?.sections).toContain('## Übergaben')
+  })
+
+  it('erkennt in Fassung 3 den Merge auf GitHub', () => {
+    expect(parseRecord(github3)?.item).toMatchObject({ merged: true, closed: true, assignees: ['kim', 'robin'] })
+  })
+
+  it('nennt zu jedem Blocker Art, Grund und Datum', () => {
+    expect(parseRecord(lokal3)?.blockers).toEqual([
+      {
+        ref: '.scratch/ausleihe/issues/01-leihfrist.md',
+        kind: 'ticket',
+        reason: 'Die Leihfrist fehlt noch',
+        since: '2026-12-02T07:00:00.000Z'
+      },
+      { ref: '#8', kind: 'pr', reason: null, since: '2026-12-02T07:30:00.000Z' }
+    ])
+  })
+
+  it('nennt den Anspruch samt ausstehender Übernahme', () => {
+    expect(parseRecord(github3)?.claim).toEqual({ status: 'claimed', since: null, pending_assignees: ['alex'] })
+    expect(parseRecord(lokal3)?.claim).toMatchObject({ status: 'claimed', since: '2026-12-01T09:00:00.000Z' })
+  })
+
+  it('verwirft wegen eines ungültigen Blockers oder Anspruchs nicht die Akte und lässt ihren Kopf unverändert', () => {
+    const source = lokal3
+      .replace('kind: "ticket"', 'kind: "wunsch"')
+      .replace('status: "claimed"', 'status: "vielleicht"')
+    const record = parseRecord(source)
+    expect(record?.blockers[0]).toMatchObject({ kind: 'other', reason: 'Die Leihfrist fehlt noch' })
+    expect(record?.claim).toBeNull()
+    expect(record?.meta).toMatchObject({ blocked_by: [{ kind: 'wunsch' }, {}], claim: { status: 'vielleicht' } })
+  })
+})
