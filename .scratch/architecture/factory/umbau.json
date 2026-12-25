@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-25T15:07:08Z",
+  "updated": "2026-12-25T15:22:05Z",
   "state": "arbeitet",
-  "doing": "Ein Kern je Profil, der laufende Arbeit schützt; daneben das Board ohne Fenster und die Werkzeuge für MCP",
+  "doing": "Ein Kern je Profil, der laufende Arbeit schützt; daneben Tickets ohne Fenster anlegen und verschieben, und die Werkzeuge für MCP",
   "session": "https://claude.ai/code/session_012v81oXW2WqCSNvmYufhLda",
   "progress": {
     "M1": {
@@ -336,6 +336,21 @@
       "id": "STATUS-4",
       "state": "in Arbeit",
       "branch": "pr-369/agenten-zugriff-33"
+    },
+    {
+      "id": "KATALOG-1",
+      "state": "in Arbeit",
+      "branch": "pr-369/agenten-zugriff-39"
+    },
+    {
+      "id": "KATALOG-2",
+      "state": "in Arbeit",
+      "branch": "pr-369/agenten-zugriff-39"
+    },
+    {
+      "id": "KATALOG-3",
+      "state": "in Arbeit",
+      "branch": "pr-369/agenten-zugriff-39"
     }
   ],
   "questions": [
@@ -388,5 +403,16 @@
       "since": "2026-12-25",
       "answer": "Empfehlung angenommen"
     }
+  ],
+  "handover": [
+    "Nächster Schritt: 39 mit KATALOG-1 bis 3 nach der Prüfung pushen (lokal aa1d7b9ca), Commit an Review, Merge-Koordinator und Rahmen.",
+    "Danach: Bericht zu 33 abwarten, STATUS-4 und SERVE-7 darin beheben, 34 (8bde9de70) und 38 (efdd9631b) hineinmergen, liefern.",
+    "35 beginnt nach 33 von pr-369/stand-m2 aus; E270 gilt für token grant.",
+    "Laufende Workflows: 33 wf_2ad79190-8b7, 41 wf_99e6d6f6-946, workflow-board/67 zweiter Teil wf_39920d5e-c3b.",
+    "Ungepusht: 39 aa1d7b9ca; workflow-board-67 5afe8ef34 (erster Teil); agenten-zugriff-33 nur lokal.",
+    "gate.ts: 39 geht vor, die Rahmen-Sitzung löst den Konflikt in 43 (Merkmal asksForAccess).",
+    "Neue Schreiber zweigen von pr-369/stand-m2 ab; kein neues Paket, solange eines mit „hält“ wartet.",
+    "Gesperrt bis die Tickets ergänzt sind: whiteboards/12, 13, app-whiteboards/08, 09, erweiterungen/57, dateien/93, 94, 96, 97.",
+    "Nach workflow-board/68 das Ergebnis melden, bevor M3 beginnt."
   ]
 }
