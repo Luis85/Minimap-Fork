@@ -30,6 +30,8 @@ Zur Stufe (E22): Sie hängt nicht am Token, sondern an einer Erteilung im Regist
   - Prüfung: critical · Test: Operation über `see` abgewiesen, Operation in `see` erlaubt; `--level control` an CLI und Tür abgewiesen · manual
 - [ ] Nach einem Neustart des Kerns gilt das Token weiter, die Erteilung nicht: Ein Aufruf antwortet mit dem Grund des Registers, und ein Befehl unter `minimap token` erteilt die Stufe am interaktiven Terminal neu, unter denselben Verweigerungen wie `create`.
   - Prüfung: critical · Test: Neustart, Aufruf abgewiesen, neu erteilt, Aufruf erlaubt · manual
+- [ ] Der Befehl, der eine Stufe neu erteilt (`minimap token grant`), erfüllt eine offene Anfrage bis „Sehen“ (E270). Verlangt die Anfrage „Steuern“, ist schon mehr erlaubt oder steht der Zugriff auf „Aus“, ändert er nichts und nennt je Fall einen eigenen geschlossenen Grund (E262).
+  - Prüfung: critical · Ein Test je Fall: offene Anfrage bis „Sehen“, offene Anfrage „Steuern“, schon mehr erlaubt, Zugriff „Aus“; in den drei letzten sind Register und Anfrage danach unverändert · manual
 - [ ] Durchstich ohne Fenster: `minimap serve`, dann `minimap token create` mit Stufe `see`, dann `minimap core status --json` mit dem Token antwortet `ok: true`, ohne dass je ein Fenster offen war.
   - Prüfung: critical · E2E der ganzen Folge gegen ein eigenes Profil · manual
 - [ ] Kein Token erscheint in Protokoll, Überwachung oder der Datei der Tür, nur gekürzt.
