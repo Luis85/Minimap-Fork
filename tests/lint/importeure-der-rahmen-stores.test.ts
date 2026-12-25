@@ -23,7 +23,8 @@ describe('Die Importeure der Rahmen-Stores (oberflaechen-architektur/18)', () =>
     if (added.length > 0) {
       console.warn(message)
       // Auf GitHub zusätzlich als Anmerkung am Lauf: Der Test bleibt grün, sein Log liest niemand.
-      if (process.env['GITHUB_ACTIONS']) for (const line of added) console.log(`::warning title=Neuer Importeur::${line}`)
+      if (process.env['GITHUB_ACTIONS'])
+        for (const line of added) console.log(`::warning title=Neuer Importeur::${line}`)
     }
     expect(exit, message).toBe(0)
   })
