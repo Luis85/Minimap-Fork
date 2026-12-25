@@ -1,8 +1,8 @@
 /**
  * Die Operationen des Kerns der Agenten-API (agenten-zugriff/14, ADR 0034), nach Anwendungsfällen: Anwendungsfall 1 mit
  * `view.windows` und `view.show` (agenten-zugriff/08) und `view.capture` (agenten-zugriff/09), Anwendungsfall 2 mit
- * `open.*`, `go.back` und `view.highlight` (agenten-zugriff/10). Den Handler je Operation
- * verlangt das Register im Hauptprozess (`src/main/agent-api/handlers.ts`) beim Übersetzen.
+ * `open.*`, `go.back` und `view.highlight` (agenten-zugriff/10), „Einen Autopiloten vorschlagen“ mit
+ * `autopilots.*` (workflows/78). Den Handler je Operation verlangt das Register im Hauptprozess (`src/main/agent-api/handlers.ts`) beim Übersetzen.
  *
  * Eine Kern-Erweiterung nennt ihre Operationen in `definePlugin`, nicht hier; der ganze Katalog steht in `./catalog.ts`.
  */
@@ -15,6 +15,7 @@ import {
   openView,
   viewHighlight
 } from './operations/show-the-human-something'
+import { autopilotEvents, autopilotList, autopilotPropose, autopilotWithdraw } from './operations/propose-an-autopilot'
 import { viewCapture, viewShow, viewWindows } from './operations/see-what-the-human-sees'
 
 /** Die Reihenfolge ist die von `tools/list`. */
@@ -27,7 +28,11 @@ export const KERNEL_OPERATIONS = [
   openSession,
   openTicket,
   goBack,
-  viewHighlight
+  viewHighlight,
+  autopilotEvents,
+  autopilotList,
+  autopilotPropose,
+  autopilotWithdraw
 ] as const satisfies readonly AgentOperation[]
 
 export type KernelOperations = typeof KERNEL_OPERATIONS

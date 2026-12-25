@@ -25,6 +25,7 @@ import { de } from '@src/shared/i18n/de'
 import { memoryClientTokenFile } from '@tests/fakes/client-tokens'
 import { recordingEvents } from '@tests/fakes/event-sink'
 import { fakeViewWindows, noShow } from '@tests/fakes/views'
+import { noProposals } from '@tests/fakes/autopilot-proposals'
 import { fakeWindowCapture } from '@tests/fakes/window-capture'
 
 const U = absolutePath('/u')
@@ -58,6 +59,7 @@ async function setup() {
     handlers: agentApiHandlers({
       ...noShow,
       views: windows.views,
+      autopilots: noProposals,
       capture: fakeWindowCapture({ 1: { width: 3262, height: 1958, scale: 2 } }).capture,
       words: () => words
     }),
@@ -81,7 +83,8 @@ async function setup() {
 describe('Anwendungsfall 1 über MCP (agenten-zugriff/08)', () => {
   it('nennt view_windows, view_show und view_capture als nur lesend, das Steuern nicht', async () => {
     const { client } = await setup()
-    const { tools } = await client.listTools()
+    const listed = await client.listTools()
+    const tools = listed.tools.filter((tool) => !tool.name.startsWith('autopilots_'))
     expect(tools.map((tool) => tool.name)).toEqual([
       'view_windows',
       'view_show',

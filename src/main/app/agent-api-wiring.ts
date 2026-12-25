@@ -28,6 +28,7 @@ import {
 import type { McpEndpoint } from '../mcp-endpoint'
 import type { AgentDoorHost } from '../ports/agent-api-door'
 import type { AbsolutePath } from '../../shared/brands'
+import type { AutopilotProposals } from '../ports/autopilot-proposals'
 import type { AgentDoorState } from '../../shared/agent-api/door-state'
 import type { ClientTokenFile } from '../ports/client-tokens'
 import type { Logger } from '../ports/logger'
@@ -101,6 +102,8 @@ export function composeAgentApiWiring(
 ): ReturnType<typeof composeAccess> & {
   gate: AgentApiGate
   clientTokens: ClientTokens
+  /** Nimmt den Dienst der Vorschläge an; er entsteht erst mit den Routen (workflows/78). */
+  connectProposals(service: AutopilotProposals): void
   doorVariables(): Record<string, string>
   /** Die Operationen, die ein eigener Lauf in dieser Umgebung jetzt hat; mit ausgeschaltetem Schalter keine. */
   operationsIn(environment: AbsolutePath): readonly string[]
@@ -114,6 +117,7 @@ export function composeAgentApiWiring(
   })
   const platform = pathPlatformFor(sources.platform)
   const nameOf = holderNameOf(() => clients.list(), holderId)
+  let proposals: AutopilotProposals | undefined
   const composed = composeAccess({
     ...sources,
     nameOf,
@@ -136,7 +140,8 @@ export function composeAgentApiWiring(
       operations,
       views: api.views,
       capture: api.capture,
-      show: { steering: api.steering, files: sources.files, nameOf }
+      show: { steering: api.steering, files: sources.files, nameOf },
+      autopilots: { proposals: () => proposals, nameOf }
     })
   )
   const doorAt = api.door
@@ -164,6 +169,7 @@ export function composeAgentApiWiring(
     ...composed,
     agentAccess: { ...composed.agentAccess, glance },
     gate,
+    connectProposals: (service) => void (proposals = service),
     clientTokens: announced(clients, composed, sources.registry, platform),
     doorVariables: () => door?.variables() ?? {},
     operationsIn: (environment) => operationsOfRun(gate, environment),

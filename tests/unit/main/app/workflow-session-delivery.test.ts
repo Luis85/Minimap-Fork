@@ -1,3 +1,4 @@
+import { UNATTENDED_DENIED } from '@src/shared/cli-calls/claude-runs'
 import { describe, it, expect, vi } from 'vitest'
 import { parse } from 'valibot'
 import { absolutePath } from '@src/shared/brands'
@@ -69,6 +70,7 @@ function setup(attach = true, { accounts } = accountsOf(), account?: string) {
     claimWriter,
     permitted,
     accepts: async () => true,
+    autoHidden: async () => false,
     platform: 'posix',
     dialog: { message: async () => 1 },
     start,
@@ -194,6 +196,21 @@ describe('Interaktive Zustellung im Fenster', () => {
     )
     expect(request.page.send).toHaveBeenCalledWith('terminal.show', sessionId)
   })
+  it('startet unbeaufsichtigt mit der freigegebenen Stufe und ohne Merge; ein Chat kann das nicht', async () => {
+    const { port, request, start } = setup()
+    const unattended = { ...request, readOnly: false, unattended: true }
+    expect(await port.send(unattended)).toEqual({ sessionId })
+    expect(start.mock.lastCall).toMatchObject([
+      {},
+      { profile: 'workspace', unattended: { autoHidden: false, denied: UNATTENDED_DENIED } }
+    ])
+    // Niemand klickte: Was der Nutzer gerade ansieht, bleibt vorn.
+    expect(request.page.send).not.toHaveBeenCalled()
+    expect(await port.send({ ...unattended, provider: targets.chat })).toEqual({
+      reason: 'fail'
+    })
+    expect(start).toHaveBeenCalledTimes(1)
+  })
   it('prüft vor dem Start und der Wiederverwendung einer Session die Automatisierungsregel erneut', async () => {
     const { port, request, start, terminals, permitted } = setup()
     permitted.mockReturnValue(false)
@@ -211,8 +228,11 @@ describe('Interaktive Zustellung im Fenster', () => {
     expect(terminals.beginPrompt).not.toHaveBeenCalled()
   })
   it.each([
-    ['workspace-trust', 'fail'],
+    ['workspace-trust', 'workspace-trust'],
     ['not-started', 'fail'],
+    ['gone', 'fail'],
+    ['flag-locked', 'flag-locked'],
+    ['flag-unknown', 'fail'],
     ['cli-failed', 'unknown']
   ] as const)('unterscheidet einen sicher nicht erfolgten Start vom ungeklärten (%s)', async (kind, reason) => {
     const { port, request, start } = setup()

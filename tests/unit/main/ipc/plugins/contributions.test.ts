@@ -93,6 +93,25 @@ describe('Beiträge je offenem Ordner beim Schalten (erweiterungen/07)', () => {
   })
 })
 
+it('der Stand der Pull Requests kommt von der Erweiterung, die ihn liest; ohne sie keiner (workflows/73)', () => {
+  const all = createPluginContributions({ error: vi.fn() })
+  expect(all.pullRequestFacts()).toBeUndefined()
+  const pullRequestFacts = { latest: () => undefined, read: async () => true }
+  const added = all.add('probe', { pullRequestFacts })
+  expect(all.pullRequestFacts()).toBe(pullRequestFacts)
+  added.dispose()
+  expect(all.pullRequestFacts()).toBeUndefined()
+})
+
+it('Vorlagen für Autopiloten kommen von jeder laufenden Erweiterung, die welche hat (workflows/78)', () => {
+  const all = createPluginContributions({ error: vi.fn() })
+  const of = () => []
+  const added = all.add('probe', { autopilotTemplates: { of } })
+  expect(all.autopilotTemplates()).toEqual([of])
+  added.dispose()
+  expect(all.autopilotTemplates()).toEqual([])
+})
+
 it('stellt Rückfragen des Autopiloten nur, solange eine Erweiterung dafür an ist (agent-inbox/13)', () => {
   const all = createPluginContributions({ error: vi.fn() })
   expect(all.asksAutopilotQuestions()).toBe(false)

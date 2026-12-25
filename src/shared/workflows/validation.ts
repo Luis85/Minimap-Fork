@@ -1,16 +1,18 @@
 import { observedWaitSchema, triggerSchema, waitSchema } from './triggers'
 import { unwatchedPath } from './trigger-events'
+import { fitsInputs } from './trigger-inputs'
 import * as v from 'valibot'
 import { parseCondition, templateReferences } from './bindings'
 import { decisionFields } from './decision'
 import { rowAction, rowFields } from './decision-row'
+import { factReferences, factsOf, meansFacts } from './facts'
 import { grantablePrompt, taskEffect } from './effects'
 import { blockedJoins } from './joins'
 import { readWorkflow, type WorkflowDefinition, type WorkflowNode, type WorkflowProblem } from './model'
 import {
   commandPrompt,
-  confirmedPrompt,
   definitionSettingsSchema,
+  promptCompletion,
   taskSettingsSchema,
   type TaskSettings,
   type WorkflowField
@@ -22,6 +24,7 @@ type FindingCode =
   | 'missingStart'
   | 'multipleStarts'
   | 'unsupportedCompletion'
+  | 'factsCompletion'
   | 'missingEnd'
   | 'unreachable'
   | 'openPath'
@@ -31,6 +34,7 @@ type FindingCode =
   | 'invalidCondition'
   | 'typeMismatch'
   | 'unwatchedPath'
+  | 'triggerInputs'
   | 'commandPrompt'
   | 'sessionRights'
   | 'blockedJoin'
@@ -158,13 +162,32 @@ function checkTask(node: WorkflowNode, settings: TaskSettings, report: Report) {
 }
 
 function checkTaskRules(node: WorkflowNode, settings: TaskSettings, sources: Map<string, string>, report: Report) {
-  if (node.kind === 'prompt' && settings.completion && !confirmedPrompt(settings.completion))
+  if (node.kind === 'prompt' && settings.completion && !promptCompletion(settings.completion))
     report(node.id, 'unsupportedCompletion')
   for (const field of ['onError', 'onTimeout']) {
     const flow = settings[field]
     if (flow !== undefined && (typeof flow !== 'string' || sources.get(flow) !== node.id))
       report(node.id, 'invalidReference')
   }
+}
+
+/**
+ * Geprüfte Bedingungen gehören zu einem Promptschritt (workflows/73). Ausgaben und Formularfelder füllt ein Mensch beim
+ * Bestätigen; ohne ihn blieben sie leer.
+ */
+function checkFacts(node: WorkflowNode, settings: TaskSettings, report: Report) {
+  if (!factsOf(settings.completion)) return
+  if (node.kind !== 'prompt' || settings.outputs.length || settings.humanFields?.length)
+    report(node.id, 'factsCompletion')
+}
+
+/** Der Pull Request und der Zweig kommen aus Werten, die der Lauf kennt. */
+function checkFactReferences(id: string, settings: TaskSettings, fields: Fields, report: Report) {
+  const facts = factsOf(settings.completion)
+  if (!facts) return
+  const { pull, branches } = factReferences(facts)
+  const number = pull === undefined || ['string', 'number'].includes(fields.get(pull) ?? '')
+  if (!number || branches.some((name) => fields.get(name) !== 'string')) report(id, 'factsCompletion')
 }
 
 /** Aufträge, die die App sicher nicht sendet (workflows/67). */
@@ -190,13 +213,15 @@ function readTasks(def: WorkflowDefinition, fields: Fields, report: Report) {
   for (const node of def.nodes) {
     const read = v.safeParse(taskSettingsSchema, node.settings ?? {})
     if (!read.success) {
-      report(node.id, 'invalidSettings')
+      const completion = node.settings?.['completion']
+      report(node.id, meansFacts(completion) && !factsOf(completion) ? 'factsCompletion' : 'invalidSettings')
       continue
     }
     const settings = read.output
     tasks.set(node.id, settings)
     checkTask(node, settings, report)
     checkTaskRules(node, settings, sources, report)
+    checkFacts(node, settings, report)
     checkPrompt(def, node, settings, report)
     checkRow(def, node, report)
     if (settings.outputs.length && ['start', 'vars'].includes(node.id)) report(node.id, 'invalidReference')
@@ -231,6 +256,13 @@ function checkConditions(def: WorkflowDefinition, fields: Fields, report: Report
   }
 }
 
+/** Die Zuordnung der Ereignisdaten zu den Startfeldern (workflows/72); die Form prüft `allowedEvents`. */
+function checkTriggerInputs(id: string, settings: TaskSettings, startFields: WorkflowField[], report: Report) {
+  const trigger = v.safeParse(triggerSchema, settings['trigger'])
+  if (trigger.success && trigger.output.kind === 'event' && !fitsInputs(trigger.output, startFields))
+    report(id, 'triggerInputs')
+}
+
 function checkSettings(def: WorkflowDefinition, report: Report) {
   const fields: Fields = new Map()
   const settings = v.safeParse(definitionSettingsSchema, def.settings ?? {})
@@ -243,7 +275,11 @@ function checkSettings(def: WorkflowDefinition, report: Report) {
     Array.from(tasks, ([id, task]) => ({ id, dependsOn: task.dependsOn })),
     report
   )
-  for (const [id, task] of tasks) checkInputs(id, task, fields, report)
+  for (const [id, task] of tasks) {
+    checkInputs(id, task, fields, report)
+    checkFactReferences(id, task, fields, report)
+    if (settings.success) checkTriggerInputs(id, task, settings.output.startFields, report)
+  }
   checkConditions(def, fields, report)
 }
 

@@ -219,6 +219,10 @@ const cases: Record<string, { path: string; run: (platform: Required<ClaudeProce
     path: 'claude-background',
     run: (p) => claudeCase.cli(p).resumeInBackground(sessionId, '/projekt', worktree)
   },
+  'background/fortsetzen-mit-auftrag': {
+    path: 'claude-background',
+    run: (p) => claudeCase.cli(p).resumeInBackground(sessionId, '/projekt', worktree, 'Mach weiter.')
+  },
   'terminal/start': { path: 'claude-terminal', run: async (p) => claudeCase.terminal(p, start) },
   'terminal/start-leer': { path: 'claude-terminal', run: async (p) => claudeCase.terminal(p, { folder: '' }) },
   'terminal/hinweis': { path: 'claude-terminal', run: async (p) => claudeCase.disclaimer(p) },

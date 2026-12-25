@@ -15,6 +15,7 @@ import { viewText } from '@src/shared/agent-api/view-text'
 import { agentId } from '@tests/support/agent-api-example'
 import { recordingEvents } from '@tests/fakes/event-sink'
 import { fakeViewWindows, noShow } from '@tests/fakes/views'
+import { noProposals } from '@tests/fakes/autopilot-proposals'
 import { fakeWindowCapture } from '@tests/fakes/window-capture'
 
 const U = absolutePath('/u')
@@ -36,6 +37,7 @@ function setup() {
   })
   const handlers = agentApiHandlers({
     ...noShow,
+    autopilots: noProposals,
     views: windows.views,
     capture: fakeWindowCapture().capture,
     words: () => words

@@ -197,7 +197,8 @@ export interface StuckRow {
 export interface WorkingRow {
   label: TicketLabel
   /** `deciding`: angehalten, bis der Nutzer die Entscheidung des Agenten beantwortet (Q94). */
-  status: 'needs-you' | 'deciding' | 'running' | 'starting' | 'free' | 'unknown'
+  /** `halted`: Seine Session ruht für eine Fastlane (workflows/90). */
+  status: 'needs-you' | 'deciding' | 'running' | 'halted' | 'starting' | 'free' | 'unknown'
   assigned?: true
   worktree: string | undefined
   session: Session | undefined
@@ -257,6 +258,7 @@ const WORKING_ORDER: readonly WorkingRow['status'][] = [
   'needs-you',
   'deciding',
   'running',
+  'halted',
   'starting',
   'free',
   'unknown'
@@ -264,6 +266,8 @@ const WORKING_ORDER: readonly WorkingRow['status'][] = [
 
 /** Was die Abschnitte außer Stand, Board und Sessions brauchen. */
 interface SectionContext {
+  /** Die Pfade der angehaltenen Tickets (`StackView.haltedTickets`). */
+  halted?: readonly string[] | undefined
   /** Für „gerade“ (Q45); ohne steht es nie da. */
   now?: number | undefined
   /** `WorkflowSnapshot.doneInMain`: Blocker zählen wie beim Wächter nur im Hauptordner als erledigt (Q50). */
@@ -384,13 +388,13 @@ function workingRows(
   view: AutopilotView,
   tickets: readonly Ticket[],
   sessions: readonly Session[],
-  { skip, now }: { skip: ReadonlySet<string>; now: number | undefined }
+  { skip, now, halted = [] }: { skip: ReadonlySet<string> } & Pick<SectionContext, 'now' | 'halted'>
 ): WorkingRow[] {
   const find = sessionLookup(sessions)
   const open = view.runs.filter((run) => run.end === undefined && !skip.has(run.ticket))
   const rows: WorkingRow[] = open.flatMap((run) => {
     const session = run.sessionId === undefined ? undefined : find(run.sessionId)
-    const status = workingStatus(session, run.result)
+    const status = halted.includes(run.ticket) ? 'halted' : workingStatus(session, run.result)
     if (!status) return []
     const label = ticketLabel(run.ticket, tickets, run.title)
     const fresh = now !== undefined && now - run.start < FRESH_MS
@@ -417,7 +421,7 @@ export function ticketSections(
   view: AutopilotView,
   tickets: readonly Ticket[],
   sessions: readonly Session[],
-  { now, doneInMain = [] }: SectionContext = {}
+  { now, halted, doneInMain = [] }: SectionContext = {}
 ): TicketSections {
   const stuck = stuckRows(view, tickets)
   const stuckPaths = new Set(stuck.map(({ label }) => label.path))
@@ -425,7 +429,7 @@ export function ticketSections(
     view.held.filter(({ reason }) => reason === wanted).map(({ ticket }) => ticketLabel(ticket, tickets))
   const missing = heldFor('worktree-missing').filter(({ path }) => !stuckPaths.has(path))
   const above = new Set([...stuckPaths, ...missing.map(({ path }) => path)])
-  const working = workingRows(view, tickets, sessions, { skip: above, now })
+  const working = workingRows(view, tickets, sessions, { skip: above, now, halted })
   const shown = new Set([...above, ...working.map(({ label }) => label.path)])
   const recent = view.runs
     .filter((run) => run.end !== undefined && !shown.has(run.ticket))

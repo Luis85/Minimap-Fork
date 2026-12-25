@@ -37,7 +37,8 @@ describe('defineOperation (agenten-zugriff/14)', () => {
     defineOperation({ ...peek, id: 'demo.off', access: 'off' })
   })
 
-  it('der Kern hat Anwendungsfall 1 und 2 (agenten-zugriff/08, 09, 10), die Fassung Hauptnummer.Nebennummer', () => {
+  it('der Kern hat Anwendungsfall 1, 2 und die Autopiloten (workflows/78), die Fassung Hauptnummer.Nebennummer', () => {
+    // Bewusst wörtlich: Eine neue Operation fällt hier auf, auch eine, die einschaltet oder Rechte erweitert.
     expect(KERNEL_OPERATIONS.map(({ id }) => id)).toEqual([
       'view.windows',
       'view.show',
@@ -47,7 +48,11 @@ describe('defineOperation (agenten-zugriff/14)', () => {
       'open.session',
       'open.ticket',
       'go.back',
-      'view.highlight'
+      'view.highlight',
+      'autopilots.events',
+      'autopilots.list',
+      'autopilots.propose',
+      'autopilots.withdraw'
     ])
     expect(AGENT_API_VERSION).toMatch(/^\d+\.\d+$/)
   })

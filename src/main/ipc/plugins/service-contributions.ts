@@ -2,14 +2,20 @@
  * Die Beiträge der Interaktionsseiten und der Inbox an den Kern (agent-driven-interactions), vor und nach dem Start
  * ihrer Erweiterung (erweiterungen/19, Regel in `./core-activation.ts`): Was nur fragt (`switchOffWork`, `isGuest`),
  * liest nur eine gestartete Erweiterung und bleibt sonst neutral; ohne Start gibt es weder Arbeit noch Gäste. Wer einen
- * Dienst braucht (`workflowDecisions`, `handoverInbox`), ein Warten
- * meldet (`decisionWaits`: die Inbox merkt es für ihren Autopilot-Lauf) oder fragt (`askAutopilotQuestion`), startet sie; startet sie nicht
+ * Dienst braucht (`workflowDecisions`, `pullRequestFacts`, `pullRequestClaims`, `autopilotTemplates`, `handoverInbox`),
+ * ein Warten meldet (`decisionWaits`: die Inbox merkt es für ihren Autopilot-Lauf) oder fragt (`askAutopilotQuestion`), startet sie; startet sie nicht
  * (abgeschaltet), fehlt der Dienst wie ohne die Erweiterung.
  */
 import type { Contributes } from './core-activation'
 import type { MainContributions } from './contributions'
 
-type ServiceKey = 'handoverInbox' | 'workflowDecisions'
+const SERVICES = [
+  'handoverInbox',
+  'workflowDecisions',
+  'pullRequestFacts',
+  'pullRequestClaims',
+  'autopilotTemplates'
+] as const
 
 export function serviceContributions<O>(
   contributes: Contributes<O>,
@@ -24,7 +30,7 @@ export function serviceContributions<O>(
   if (askAutopilotQuestion)
     facade.askAutopilotQuestion = (root, ask) =>
       withOwn(activate(), (own) => askAutopilotQuestion(own, root, ask), Promise.resolve('unavailable' as const))
-  for (const key of ['handoverInbox', 'workflowDecisions'] as const satisfies ServiceKey[]) {
+  for (const key of SERVICES) {
     const service = contributes[key] as ((own: O) => MainContributions[typeof key]) | undefined
     if (!service) continue
     // Gelesen erst, wenn der Kern den Dienst braucht: Der Behälter fragt `one.<key>` und startet so die Erweiterung.

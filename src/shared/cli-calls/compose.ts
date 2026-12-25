@@ -293,6 +293,8 @@ export function composeFilled(pathId: string, overrides: PathOverrides, perCall:
   const extra = overrides.extra ?? []
   const extraProblem = extraArgsProblem(path, extra, perCall.help)
   if (extraProblem) return refuse(extraProblem)
+  const set = path.entries.filter(({ id }) => (effective.get(id) ?? 'absent') !== 'absent')
+  if (extra.some((arg) => set.some(({ bars }) => bars?.includes(arg.split('=', 1)[0]!)))) return refuse('flag-locked')
   const variables = environment(path, overrides, perCall)
   if ('reason' in variables) return variables
   const { id, provider, mode } = path

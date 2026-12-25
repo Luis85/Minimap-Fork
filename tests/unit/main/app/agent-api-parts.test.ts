@@ -15,6 +15,7 @@ import { look } from '@tests/support/operation-probe'
 import { ownAgent } from '@tests/support/agent-api-example'
 import { absolutePath } from '@src/shared/brands'
 import { noShow, noViews } from '@tests/fakes/views'
+import { noProposals } from '@tests/fakes/autopilot-proposals'
 import { fakeWindowCapture } from '@tests/fakes/window-capture'
 
 vi.mock('@src/shared/plugins/contracts', async (original) => {
@@ -68,6 +69,7 @@ async function setup(on = true, more: Partial<Parameters<typeof composeAgentApi>
     callerOf: nobodyCalls,
     views: noViews,
     show: noShow,
+    autopilots: noProposals,
     capture: fakeWindowCapture().capture,
     ...more
   })
@@ -91,7 +93,11 @@ describe('Schalter des Servers minimap am MCP-Endpunkt (agenten-zugriff/14)', ()
         'open_session',
         'open_ticket',
         'go_back',
-        'view_highlight'
+        'view_highlight',
+        'autopilots_events',
+        'autopilots_list',
+        'autopilots_propose',
+        'autopilots_withdraw'
       ]
     })
   })
