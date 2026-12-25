@@ -265,7 +265,7 @@ export const app = {
    * agenten-zugriff/33). Anders als bei `leaveRequested` sieht der Nutzer nichts: Das Fenster fragt nicht, speichert
    * nicht und antwortet gleich mit `answerUnsaved`. Ohne Antwort gilt es als möglich.
    */
-  unsavedRequested: event('app.unsaved-requested', v.number(), { role: 'command' }),
+  unsavedQuestion: event('app.unsaved-question', v.number(), { role: 'command' }),
   answerUnsaved: message('app.answer-unsaved', { in: v.object({ requestId, unsaved: v.boolean() }) }),
   /**
    * Vor dem Abschalten einer Kern-Erweiterung (erweiterungen/07, 08): Jedes Fenster eines Ordners schließt erst

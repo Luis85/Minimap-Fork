@@ -44,17 +44,17 @@ export function coreHeld(parts: HeldParts): CoreHeld {
 
   async function by(): Promise<CoreHeldReason | undefined> {
     if (sessionRuns()) return 'session-running'
-    const unknown = (what: string) => (error: unknown) => {
-      log.error(what, error)
+    const unknown = (operation: string) => (error: unknown) => {
+      log.error(operation, error)
       return 'unknown' as const
     }
     const [running, programs, unsaved] = await Promise.all([
       runningSessions({ openSessions: sessions.openWindowSessions, terminals }).then(
         ({ length }) => length > 0,
-        unknown('Laufende Sessions vor dem Ende des Kerns lesen')
+        unknown('core.held.sessions')
       ),
-      runningShells(terminals).then((count) => count > 0, unknown('Laufende Programme vor dem Ende des Kerns lesen')),
-      parts.unsaved().catch(unknown('Ungespeichertes vor dem Ende des Kerns erfragen'))
+      runningShells(terminals).then((count) => count > 0, unknown('core.held.programs')),
+      parts.unsaved().catch(unknown('core.held.unsaved'))
     ])
     const held = now()
     if (running === true || held === 'session-running') return 'session-running'

@@ -1,4 +1,4 @@
-/** Das Fenster sagt ohne Rückfrage, ob es Ungespeichertes hat (`app.unsavedRequested`, agenten-zugriff/33). */
+/** Das Fenster sagt ohne Rückfrage, ob es Ungespeichertes hat (`app.unsavedQuestion`, agenten-zugriff/33). */
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, expect, it, vi } from 'vitest'
 import type { EditGuard } from '@src/renderer/src/explorer/edit-guard'
@@ -19,7 +19,7 @@ let requestId = 0
 /** Was das Fenster antwortet, gleich beim Ereignis. */
 function unsaved(): boolean | undefined {
   const api = fakeApi()
-  api.emit('app.unsavedRequested', ++requestId)
+  api.emit('app.unsavedQuestion', ++requestId)
   const answer = api.app.answerUnsaved.mock.lastCall?.[0]
   expect(answer?.requestId).toBe(requestId)
   return answer?.unsaved

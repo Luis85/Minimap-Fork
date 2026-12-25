@@ -21,7 +21,7 @@ function setup() {
     const connection = asContents(contents)
     app.emit('web-contents-created', {}, connection)
     contents.send.mockImplementation((channel: string, requestId: unknown) => {
-      expect(channel).toBe(appContract.unsavedRequested.channel)
+      expect(channel).toBe(appContract.unsavedQuestion.channel)
       if (unsaved !== undefined) leave.answerUnsaved(Number(requestId), unsaved, connection)
     })
     return { contents, connection }

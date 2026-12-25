@@ -32,7 +32,19 @@ Befehle außerhalb des Katalogs zweigen vor `parseCli` ab wie `ecs` (`src/main/a
   - Prüfung: critical · E2E je System: Signal bei laufender Session, zweites Signal; Exitcode und Datei der Tür geprüft · manual
 - [ ] Wird das Terminal geschlossen, in dem `minimap serve` läuft, endet der Kern. Das ist ein Vorschlag des Autors in A25; die Abnahme bestätigt oder ändert ihn.
   - Prüfung: review · E2E je System mit einem Pseudo-Terminal, das geschlossen wird; Entscheidung des Nutzers im Kommentar des Tickets · manual
+- [ ] (E263) Eine laufende Session, ungespeicherte Änderungen (auch in einem Fenster im Tray) und ein offenes Fenster halten den Kern bei `minimap stop`, beim ersten Strg+C, bei einem Signal und beim Schließen des Terminals. Die ersten drei nennen den Grund als Wort. Nach dem Schließen des Terminals läuft der Kern weiter und endet von selbst, sobald ihn nichts mehr hält; hält ihn nichts, endet er sofort. Was ihn hält, entscheidet eine Stelle.
+  - Prüfung: critical · Unit je Grund und je Weg; E2E mit Session, Programm, ungespeicherter Datei und offenem Fenster, je mit geschlossenem Terminal · manual
+- [ ] (SERVE-3) Ein zweites `minimap serve`, während der erste Kern noch startet, öffnet kein Fenster und meldet „Kern läuft schon“ mit Exitcode 0 statt `start-failed`.
+  - Prüfung: review · E2E mit zwei gleichzeitigen Starts, mehrfach; Unit: Die Tür antwortet erst später · manual
+- [ ] (SERVE-4) Läuft der Kern unter Linux ohne Anzeige, öffnet ein Start der App dort kein Fenster: Der Kern läuft weiter, und der zweite Start nennt den Grund als Wort.
+  - Prüfung: review · E2E ohne Anzeige: Prozesskennung des Kerns gleich, Tür antwortet, Text und Exitcode des zweiten Starts · manual
 
 ## Comments
 
 - 2026-12-25 (Entscheidung des Nutzers): E261: Ein Fenster, das nur noch im Tray liegt, zählt nicht als offen; `minimap stop` und das erste Strg+C beenden den Kern dann. E256 bestätigt das letzte Kriterium: Geht das Terminal zu, endet der Kern. In keinem Kriterium, aber im Plan und im ADR `0059-kern-ohne-fenster-mit-lokaler-tuer`: `minimap stop` verlangt ein interaktives Terminal.
+- 2026-12-25 (Entscheidung des Nutzers): E263 („laufende und ungespeicherte arbeit immer schützen“) ergänzt E256 und E261 und fasst das Kriterium zum geschlossenen Terminal neu; Wortlaut im Plan, Kriterium oben.
+- 2026-12-25 (Entscheidung des Art-Directors, folgt aus E261): Ein Fenster ist offen, wenn es nicht geschlossen und nicht im Tray ist, auf jedem System. Minimiert und unter macOS mit Cmd+H ausgeblendet zählen als offen. „Sichtbares Fenster“ in E263 meint genau das, nie `isVisible()`.
+- 2026-12-25 (Bau): Was den Kern hält, steht in `src/main/quit/held.ts`. Außer den drei Fällen aus E263 zählen ein Programm in einer Shell und die Arbeit einer Erweiterung, wie in der Rückfrage beim Beenden; lässt sich etwas nicht feststellen, hält es auch (`not-checked`). Nicht gezählt werden ein Autopilot, der gerade nichts startet, Sandboxes ohne Arbeit und Sessions aus `claude --bg` in Ordnern ohne Fenster; die beendet der Kern nicht.
+- 2026-12-25 (Bau): Eine mit der App gestartete Minimap beendet `minimap stop` nie, auch nicht im Tray (`not-served`). `minimap stop` setzt nichts durch; das kann nur ein zweites Strg+C oder Signal.
+- 2026-12-25 (Bau): Abmelden und Herunterfahren gehören nicht zu E263: Dort tut der Kern, was die App mit Fenster tut.
+- 2026-12-25 (Bau): Der Tray kommt im Kern aus `minimap serve` erst mit dem ersten Fenster; „Beenden“ dort fragt wie in der App.

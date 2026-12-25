@@ -84,7 +84,7 @@ export function createLeave(discard?: (root: AbsolutePath, draft: DraftReference
         unsavedQuestions.ask(
           page,
           scopeOf,
-          (requestId) => publish(page, app.unsavedRequested, requestId),
+          (requestId) => publish(page, app.unsavedQuestion, requestId),
           async () => 'unknown',
           UNSAVED_WITHIN_MS
         )

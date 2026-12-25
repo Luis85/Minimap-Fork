@@ -1,5 +1,6 @@
 // Eigenschaft: `minimap serve` startet den Kern ohne Fenster, die CLI erreicht ihn über die lokale Tür, und mit Strg+C
-// oder dem Ende der CLI endet er geordnet (agenten-zugriff/31, 32); `core.status` antwortet über CLI, HTTP und stdio
+// `minimap stop` oder dem Ende der CLI endet er geordnet, solange ihn nichts hält (agenten-zugriff/31 bis 33); App und
+// Kern teilen einen Prozess; `core.status` antwortet über CLI, HTTP und stdio
 // gleich, mit und ohne Fenster (agenten-zugriff/34). Den Auslöser setzt ein Terminal, kein Fenster
 // der App; darum hier und in keinem Job. Echt sind die CLI als Prozess, ein Terminal, das Programm der App mit seinem
 // ganzen Zusammenbau, die Pipes dazwischen, Pipe oder Socket der Tür und ihre Datei. Die App des Gerüsts läuft nicht
@@ -380,7 +381,7 @@ test.describe('Eigenschaft › Kern ohne Fenster', () => {
       })
     })
 
-  test('minimap stop aus einem zweiten Terminal beendet den Kern; ohne Terminal oder in einer Session nie', async () => {
+  test('minimap stop aus einem zweiten Terminal beendet den Kern; ohne Terminal nie', async () => {
     const terminal = profile.serve()
     await expect.poll(terminal.text, ready).toContain('Kern bereit')
     expect(await profile.run('stop')).toEqual({

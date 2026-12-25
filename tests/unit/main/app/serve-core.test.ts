@@ -152,7 +152,7 @@ describe('Kern ohne Fenster', () => {
         ...{ isClosed: () => false, isCrashed: () => false, isLoading: () => false },
         // Wie die Oberfläche: Sie antwortet gleich, ohne den Nutzer zu fragen.
         send(channel: string, requestId: number) {
-          if (channel === appContract.unsavedRequested.channel)
+          if (channel === appContract.unsavedQuestion.channel)
             core.send(appContract.answerUnsaved.channel, page, { requestId, unsaved: true })
         }
       }
