@@ -170,16 +170,14 @@ it('nennt unter „Wo es hakt“ die schweren Befunde, wenn der Art-Director dor
     package: 'offline',
     owner: 'bau'
   }))
-  const files = [file('bau', { findings: heavy })]
-  const silent = overview({ ...RUN, summary: { updated } }, files, { now: NOW })
+  const bau = file('bau', { findings: heavy })
+  const silent = overview({ ...RUN, summary: { updated } }, [bau], { now: NOW })
   expect(silent.summary).toMatchObject({
     status: 'Hakt',
     stuck: ['Fehler 3', 'Fehler 0', 'Fehler 1', 'und ein weiterer schwerer Befund']
   })
   expect(toHtml(silent)).toMatch(/Wo es hakt<\/h2><ul><li>Fehler 3/u)
-  // Seine Worte bleiben vorn; die Zahl zeigt, wenn er welche auslässt.
-  const all = '4 schwere Befunde sind offen, davon 1 sehr schwer.'
-  expect(see(...files).summary.stuck).toEqual(['Der Drucker fehlt.', all])
+  expect(see(bau).summary.stuck.join(' ')).toBe('Der Drucker fehlt. 4 schwere Befunde sind offen, davon 1 sehr schwer.')
 })
 
 describe('Tempo', () => {

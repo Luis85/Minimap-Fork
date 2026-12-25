@@ -124,6 +124,18 @@ describe('Der Prozess in der Kurzfassung', () => {
   })
 })
 
+it.each([
+  [['P1'], '1 schwerer Befund ist offen.'],
+  [['P0'], '1 sehr schwerer Befund ist offen.'],
+  [['P1', 'P0', 'P2'], '2 schwere Befunde sind offen, davon 1 sehr schwer.'],
+  [['P1', 'P1'], '2 schwere Befunde sind offen.'],
+  [['P2'], undefined]
+])('Neben den Sätzen der Leitung steht, was schwer ist: %j', (severities, said) => {
+  const findings = severities.map((severity, n) => ({ id: `F${n}`, title: `Fehler ${n}`, severity }))
+  const { stuck } = stateOf({ findings, summary: { updated, stuck: ['Der Drucker fehlt.'] } }).summary
+  expect(stuck).toEqual(['Der Drucker fehlt.', ...(said ? [said] : [])])
+})
+
 describe('Fehlt der Stand eines Fachbereichs,', () => {
   const read = (problems: readonly string[]) =>
     overview(
