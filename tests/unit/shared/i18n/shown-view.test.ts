@@ -81,6 +81,13 @@ describe('Angebot', () => {
       expect(unavailable(stop)).toContain('Claude Code')
       expect(unavailable(stop)).not.toContain('›')
     }
+    // Die Regel steht dort nur, solange ihr eigener Ordner geöffnet ist (M2-21).
+    expect(unavailable('not-permitted-above')).toContain(`${way('providers')} › ${settingsPage.rules}.`)
+    expect(unavailable('not-permitted-above')).toMatch(/Ordner öffnen|open that folder/)
+    const calls = [sidebar.ribbon.settings, settingsPage.groups.providers, settingsPage.sections.calls].join(' › ')
+    expect(unavailable('not-installed')).toContain(calls)
+    expect(unavailable('program-incompatible')).toContain(calls)
+    for (const stop of ['settings-locked', 'rules-unreadable'] as const) expect(unavailable(stop)).not.toContain('›')
     expect(unavailable('not-permitted')).not.toMatch(/anmelden|sign in|brain/i)
   })
 })

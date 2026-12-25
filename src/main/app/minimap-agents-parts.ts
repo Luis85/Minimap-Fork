@@ -51,7 +51,7 @@ interface MinimapAgentsSources {
   gitChecked(): Promise<void>
   /** Meldet, dass sich ein Konto oder seine Anmeldung geändert hat, und dass Git jetzt ein anderes ist. */
   loginChanged: readonly ((listener: () => void) => Disposable)[]
-  agentOf(id: string): Pick<AgentProvider, 'turns' | 'authStatus'> | undefined
+  agentOf(id: string): Pick<AgentProvider, 'turns' | 'authStatus' | 'gap'> | undefined
   policy: Pick<ProviderPolicy, 'turns' | 'turnStop' | 'accountStop'>
   ownership: Pick<SessionOwnership, 'reserve'>
   /** Das Tor der Agenten-API für das Mini-Brain, unabhängig vom Schalter `mcpServerMinimap`: Der gilt dem Server. */
@@ -125,7 +125,8 @@ export function composeMinimapAgents(sources: MinimapAgentsSources): MinimapAgen
     const agent = agentOf(account)
     if (!agent) return { reason: 'account-missing' }
     const status = agent.turns ? await agent.authStatus() : 'unavailable'
-    return status === 'signed-out' || status === 'unavailable' ? { reason: status } : true
+    if (status === 'unavailable') return { reason: (await agent.gap?.()) ?? status }
+    return status === 'signed-out' ? { reason: status } : true
   }
 
   const changes = createStateSource<[]>()

@@ -36,6 +36,7 @@ type Terminal = {
 export interface ProviderInstance {
   readonly instanceId: string
   readonly authStatus?: AgentProvider['authStatus']
+  readonly gap?: AgentProvider['gap']
   readonly terminal?: Terminal
   readonly catalogue?: Pick<AgentSessions, 'listAgents' | 'listSessions' | 'metadata'>
   readonly native?: NativeAgentProvider

@@ -149,9 +149,14 @@ export interface AgentTurns {
   startTurn(input: TurnInput, signal: AbortSignal): AsyncIterable<TurnEvent>
 }
 
+/** Warum ein Anbieter `unavailable` ist; `settings-locked`: Seine Einstellungen sind verwaltet oder nicht lesbar. */
+export type ProviderGap = 'not-installed' | 'program-incompatible' | 'settings-locked'
+
 export interface AgentProvider {
   readonly id: string
   readonly sessions?: AgentSessions
   readonly turns?: AgentTurns
   authStatus(): Promise<ProviderAuthStatus>
+  /** Der Grund zu `unavailable`; `undefined`: nicht feststellbar. Prüft neu, darum nur fragen, wenn er gebraucht wird. */
+  gap?(): Promise<ProviderGap | undefined>
 }

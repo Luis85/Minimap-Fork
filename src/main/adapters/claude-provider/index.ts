@@ -5,7 +5,7 @@ import type { ClaudeCli } from '../../ports/claude-cli'
 import type { CliCalls } from '../../ports/agent-cli'
 import type { ClaudeData } from '../../ports/claude-data'
 import { createBackgroundTurns } from './background-turns'
-import { claudeAuthStatus } from './auth'
+import { claudeAuthStatus, claudeGap } from './auth'
 import { claudeTurns } from './turns'
 import type { ClaudeTurnSettings } from './turn-settings'
 import type { PromptTextOf } from '../../../shared/prompts/text-of'
@@ -31,6 +31,7 @@ export function claudeProvider(
   return {
     id,
     authStatus: () => claudeAuthStatus(calls, turnSettings),
+    gap: () => claudeGap(calls, turnSettings),
     ...(print && turnSettings ? { turns: claudeTurns(calls, turnSettings, promptText) } : {}),
     sessions: {
       ...(print && turnSettings ? { backgroundTurns: createBackgroundTurns(calls, turnSettings, claudeDefaults) } : {}),

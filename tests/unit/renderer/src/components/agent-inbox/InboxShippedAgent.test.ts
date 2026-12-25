@@ -84,7 +84,15 @@ describe('Mitgelieferter Agent im Verzeichnis', () => {
     ['project-unknown', 'Projekt dieses Worktrees nicht feststellbar.'],
     ['not-permitted', 'Eine Regel des Ordners erlaubt es nicht. Ändern: Einstellungen › Anbieter › Vorgaben › Regeln.'],
     ['git-unusable', 'Git fehlt oder ist zu alt.'],
-    ['unavailable', 'Anbieter antwortet nicht.']
+    [
+      'not-permitted-above',
+      'Eine Regel eines übergeordneten Ordners erlaubt es nicht. Ändern: diesen Ordner öffnen, dann Einstellungen › Anbieter › Vorgaben › Regeln.'
+    ],
+    ['rules-unreadable', 'Die Regeln der Ordner sind nicht lesbar.'],
+    ['not-installed', 'Programm fehlt. Ändern: Einstellungen › Anbieter › Aufruf.'],
+    ['program-incompatible', 'Programm unpassend. Ändern: Einstellungen › Anbieter › Aufruf.'],
+    ['settings-locked', 'Seine Einstellungen sind verwaltet oder nicht lesbar.'],
+    ['unavailable', 'Grund nicht feststellbar.']
   ] as const)(
     'nennt den Grund, statt eine Anmeldung anzubieten, die nichts ändert: %s (AGENT-30)',
     async (brainStop, reason) => {

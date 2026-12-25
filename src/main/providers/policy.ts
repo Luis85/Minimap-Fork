@@ -13,23 +13,37 @@ import type { AgentTurns } from '../ports/agent-provider'
 import type { RuntimeObserver } from '../ports/runtime-observer'
 import type { ProviderProfile } from '../ports/provider-profile'
 
-/** Warum die Freigabe einen Turn ablehnt. */
-type TurnStop = ProjectStop | 'git-unusable' | 'provider-off' | 'not-permitted'
+/**
+ * Welche Regel ablehnt: die des Ordners selbst, nur dort steht sie in den Vorgaben; die eines Ordners darüber; eine, die
+ * sich nicht lesen lässt.
+ */
+type RuleStop = 'not-permitted' | 'not-permitted-above' | 'rules-unreadable'
 
-const denied: EnvironmentPolicy = { trusted: false }
+/** Warum die Freigabe einen Turn ablehnt. */
+type TurnStop = ProjectStop | 'git-unusable' | 'provider-off' | RuleStop
+
+/** Eine Regel und der Ordner, für den sie gilt; ohne ihn ist sie nicht lesbar und lehnt alles ab. */
+type LocalRule = { folder?: string; rule: EnvironmentPolicy }
+const unreadable: LocalRule = { rule: { trusted: false } }
 
 // Nur der Nutzerdatenordner der App darf Vertrauen erteilen. Eine unlesbare
 // Regel sperrt den Start, ohne das Öffnen des Projekts oder den Verlauf zu sperren.
-function localRules(data: ProviderProfile['rules'], platform: PathPlatform, root: string, cwd: string) {
+function localRules(data: ProviderProfile['rules'], platform: PathPlatform, root: string, cwd: string): LocalRule[] {
   const read = data()
-  if (!read) return [denied]
-  const rules: EnvironmentPolicy[] = []
+  if (!read) return [unreadable]
+  const rules: LocalRule[] = []
   for (const [folder, rule] of read) {
-    if (!containsPath(folder, folder, platform)) return [denied]
+    if (!containsPath(folder, folder, platform)) return [unreadable]
     if (!containsPath(folder, root, platform) && !containsPath(folder, cwd, platform)) continue
-    rules.push(rule ?? denied)
+    rules.push(rule ? { folder, rule } : unreadable)
   }
   return rules
+}
+
+/** Die Regel, an der es liegt: zuerst die des Ordners selbst. */
+function ruleStop(refusing: readonly LocalRule[], root: string): RuleStop {
+  if (refusing.some(({ folder }) => folder === root)) return 'not-permitted'
+  return refusing.some(({ folder }) => folder === undefined) ? 'rules-unreadable' : 'not-permitted-above'
 }
 
 export function createProviderPolicy(
@@ -48,7 +62,7 @@ export function createProviderPolicy(
   function accountStop(root: string, instanceId: string, cwd = root): ProjectStop | undefined {
     return choiceStop(choice(cwd === root ? [root] : [root, cwd]), instanceId)
   }
-  const rules = (root: string, cwd = root) => localRules(data, platform, root, cwd)
+  const rules = (root: string, cwd = root) => localRules(data, platform, root, cwd).map(({ rule }) => rule)
   const ruled = (root: string, use: ProviderUse, cwd = root) =>
     (!enabled || enabled(use)) &&
     rules(root, cwd).every((rule) => permitsProvider(rule, use, providerOfInstance(use.instanceId)))
@@ -126,7 +140,12 @@ export function createProviderPolicy(
     const use: ProviderUse = { instanceId, kind: 'turn', autonomous: true }
     if (!developmentReady()) return 'git-unusable'
     if (enabled && !enabled(use)) return 'provider-off'
-    return accountStop(root, instanceId) ?? (allows(root, use) ? undefined : 'not-permitted')
+    const account = accountStop(root, instanceId)
+    if (account) return account
+    const refusing = localRules(data, platform, root, root).filter(
+      ({ rule }) => !permitsProvider(rule, use, providerOfInstance(instanceId))
+    )
+    return refusing.length ? ruleStop(refusing, root) : undefined
   }
   return {
     accountStop,

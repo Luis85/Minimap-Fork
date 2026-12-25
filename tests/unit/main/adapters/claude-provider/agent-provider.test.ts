@@ -176,6 +176,25 @@ describe('Agent-Provider für Claude-Sessions', () => {
     expect(runClaude).not.toHaveBeenCalled()
   })
 
+  it('sagt, warum er nicht verfügbar ist: Programm fehlt oder passt nicht, Einstellungen gesperrt (M2-21)', async () => {
+    const { runClaude, claudeTerminal } = claude()
+    const printClaude = vi.fn<NonNullable<ClaudeProcess['printClaude']>>()
+    const platform = { runClaude, claudeTerminal, printClaude }
+    const available = vi.fn(async () => true)
+    const provider = claudeProvider(cliCallsOn(platform), claudeCli(cliCallsOn(platform)), fakeClaudeData().data, {
+      available,
+      permissions: async () => ({})
+    })
+    printClaude.mockResolvedValueOnce({ reason: 'not-installed' })
+    expect(await provider.gap?.()).toBe('not-installed')
+    printClaude.mockResolvedValueOnce({ reason: 'unsupported' })
+    expect(await provider.gap?.()).toBe('program-incompatible')
+    printClaude.mockResolvedValueOnce({ reason: 'timeout' })
+    expect(await provider.gap?.()).toBeUndefined()
+    available.mockResolvedValueOnce(false)
+    expect(await provider.gap?.()).toBe('settings-locked')
+  })
+
   it('liefert Ergebnisse, wenn der Prozess oder das Transkript nicht erreichbar ist', async () => {
     const { provider, runClaude } = claude()
     runClaude.mockRejectedValue(new Error('Datei fehlt'))

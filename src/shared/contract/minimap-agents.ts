@@ -83,8 +83,9 @@ export type AgentThoughtRef = v.InferOutput<typeof thoughtRefSchema>
 /**
  * Warum der Agent in dieser Umgebung nicht denken kann, eine geschlossene Menge (REL-5). Nur bei `signed-out` hilft die
  * Anmeldung. `provider-off`: Der Nutzer hat den Anbieter ausgeschaltet; `account-off` und `project-unknown`: Das Konto gilt
- * im Projekt nicht (`ProjectStop`); `not-permitted`: Eine Regel des Ordners erlaubt es nicht; `unavailable`: Der Anbieter
- * antwortet nicht.
+ * im Projekt nicht (`ProjectStop`); `not-permitted`: Eine Regel des Ordners erlaubt es nicht, `not-permitted-above`: die
+ * eines Ordners darüber; `settings-locked`: Die Einstellungen des Anbieters sind verwaltet oder nicht lesbar;
+ * `unavailable`: Der Grund lässt sich nicht feststellen.
  */
 export const brainStopSchema = v.picklist([
   'signed-out',
@@ -93,7 +94,12 @@ export const brainStopSchema = v.picklist([
   'account-off',
   'project-unknown',
   'not-permitted',
+  'not-permitted-above',
+  'rules-unreadable',
   'git-unusable',
+  'not-installed',
+  'program-incompatible',
+  'settings-locked',
   'unavailable'
 ])
 export type BrainStop = v.InferOutput<typeof brainStopSchema>

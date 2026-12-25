@@ -76,6 +76,21 @@ describe('Auswahl der Konten eines Projekts', () => {
     )
     expect(oldGit.turnStop('/alles', 'claude')).toBe('git-unusable')
   })
+  it('unterscheidet die eigene Regel, die eines Ordners darüber und eine unlesbare (M2-21)', () => {
+    const stop = (rules: Record<string, unknown>, root = '/oben/projekt') =>
+      policyOf({}, rules).turnStop(root, 'claude')
+    const no = { trusted: false }
+    expect(stop({ '/oben/projekt': no })).toBe('not-permitted')
+    expect(stop({ '/oben': no })).toBe('not-permitted-above')
+    // Zuerst die eigene: Sie steht in den Vorgaben dieses Ordners.
+    expect(stop({ '/oben': no, '/oben/projekt': no })).toBe('not-permitted')
+    expect(stop({ '/oben': no, '/oben/projekt': { trusted: true } })).toBe('not-permitted-above')
+    expect(stop({ '/oben': 'kaputt' })).toBe('rules-unreadable')
+    expect(stop({ relativ: no })).toBe('rules-unreadable')
+    expect(stop({ '/daneben': no })).toBeUndefined()
+    const unread = createProviderPolicy(() => undefined, 'posix', 'claude')
+    expect(unread.turnStop('/oben', 'claude')).toBe('rules-unreadable')
+  })
   it('hängt eine laufende Session eines ausgeschalteten Kontos weiter an', () => {
     expect(policy.attach('/kunde', '/kunde', undefined, 'codex')).toBe(true)
     expect(policy.terminal('/kunde', '/kunde', undefined, 'codex')).toBe(false)

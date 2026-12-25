@@ -14,6 +14,7 @@ export function backgroundInstance(
     instanceId: agent.id,
     ...(native && { native }),
     authStatus: () => agent.authStatus(),
+    gap: agent.gap,
     turns: agent.turns,
     terminal: {
       strategy: 'background',

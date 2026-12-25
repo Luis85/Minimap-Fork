@@ -11,13 +11,21 @@ const brainStops = {
   'account-off': callRefusals['account-off'],
   'project-unknown': callRefusals['project-unknown'],
   'not-permitted': 'A rule of the folder does not allow it',
+  'not-permitted-above': 'A rule of a parent folder does not allow it',
+  'rules-unreadable': 'The rules of the folders cannot be read',
   'git-unusable': 'Git is missing or too old',
-  unavailable: 'Provider does not respond'
+  'not-installed': callRefusals['not-installed'],
+  'program-incompatible': callRefusals['program-incompatible'],
+  'settings-locked': 'Its settings are managed or cannot be read',
+  unavailable: 'The reason could not be determined'
 } satisfies Record<Exclude<BrainStop, 'signed-out'>, string>
 
 const brainWays: Partial<Record<BrainStop, string>> = {
   'provider-off': 'Settings › Providers › Defaults',
   'not-permitted': 'Settings › Providers › Defaults › Rules',
+  'not-permitted-above': 'open that folder, then Settings › Providers › Defaults › Rules',
+  'not-installed': 'Settings › Providers › Invocation',
+  'program-incompatible': 'Settings › Providers › Invocation',
   'account-missing': 'Settings › Providers › Accounts',
   'account-off': 'Settings › Providers › Accounts'
 }

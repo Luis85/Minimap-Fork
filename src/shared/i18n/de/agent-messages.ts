@@ -12,14 +12,23 @@ const brainStops = {
   'account-off': callRefusals['account-off'],
   'project-unknown': callRefusals['project-unknown'],
   'not-permitted': 'Eine Regel des Ordners erlaubt es nicht',
+  'not-permitted-above': 'Eine Regel eines übergeordneten Ordners erlaubt es nicht',
+  'rules-unreadable': 'Die Regeln der Ordner sind nicht lesbar',
   'git-unusable': 'Git fehlt oder ist zu alt',
-  unavailable: 'Anbieter antwortet nicht'
+  'not-installed': callRefusals['not-installed'],
+  'program-incompatible': callRefusals['program-incompatible'],
+  'settings-locked': 'Seine Einstellungen sind verwaltet oder nicht lesbar',
+  unavailable: 'Grund nicht feststellbar'
 } satisfies Record<Exclude<BrainStop, 'signed-out'>, string>
 
 /** Wo der Nutzer den Grund aufhebt; ohne Eintrag hilft keine Einstellung. */
 const brainWays: Partial<Record<BrainStop, string>> = {
   'provider-off': 'Einstellungen › Anbieter › Vorgaben',
   'not-permitted': 'Einstellungen › Anbieter › Vorgaben › Regeln',
+  // Die Vorgaben zeigen nur die Regel des geöffneten Ordners (M2-21).
+  'not-permitted-above': 'diesen Ordner öffnen, dann Einstellungen › Anbieter › Vorgaben › Regeln',
+  'not-installed': 'Einstellungen › Anbieter › Aufruf',
+  'program-incompatible': 'Einstellungen › Anbieter › Aufruf',
   'account-missing': 'Einstellungen › Anbieter › Konten',
   'account-off': 'Einstellungen › Anbieter › Konten'
 }

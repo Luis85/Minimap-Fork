@@ -111,6 +111,7 @@ export function createProviderRegistry(
     return {
       id: instance.instanceId,
       authStatus: instance.authStatus,
+      ...(instance.gap && { gap: instance.gap }),
       ...(instance.turns && { turns: instance.turns }),
       ...(instance.catalogue && { sessions: instance.catalogue })
     }

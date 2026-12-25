@@ -37,6 +37,7 @@ import { agentIdSchema, type Caller } from '@src/shared/agent-api/caller'
 import { KERNEL_OPERATIONS } from '@src/shared/agent-api/kernel-operations'
 import type { SessionServerCommand } from '@src/shared/agent-api/session-server'
 import type { ProviderAuthStatus } from '@src/shared/agent-provider'
+import type { ProviderGap } from '@src/main/ports/agent-provider'
 import { SHIPPED_AGENT_ID } from '@src/shared/agent-profiles/shipped-agent'
 import { absolutePath, eventIdOf } from '@src/shared/brands'
 import { messages } from '@src/shared/i18n/current'
@@ -97,6 +98,7 @@ function setup({
   allowed = true,
   stop = allowed ? undefined : 'not-permitted',
   status = 'signed-in',
+  gap,
   held = Promise.resolve(),
   remembered,
   inbox = true
@@ -106,6 +108,8 @@ function setup({
   /** Warum die Freigabe den Turn ablehnt, und der Stand der Anmeldung. */
   stop?: ReturnType<ProviderPolicy['turnStop']>
   status?: ProviderAuthStatus
+  /** Warum der Anbieter nicht verfügbar ist. */
+  gap?: ProviderGap
   held?: Promise<void>
   /** Wo die Sessions der Agenten gemerkt sind; ohne merkt sie niemand. */
   remembered?: AutomaticSessionsStore
@@ -169,7 +173,7 @@ function setup({
     },
     gitChecked: async () => undefined,
     loginChanged: [(listener) => logins.on(listener)],
-    agentOf: () => ({ turns, authStatus: async () => status }),
+    agentOf: () => ({ turns, authStatus: async () => status, gap: async () => gap }),
     policy: { turns: (given) => given, turnStop: () => stop, accountStop: () => undefined },
     ownership: remembered
       ? rememberedAgentSessions({ store: remembered, ownership, contributions, log: { error: vi.fn() } }).ownership
@@ -254,6 +258,9 @@ describe('Minimap-Agenten im Zusammenbau', () => {
     [{ stop: 'git-unusable' }, 'git-unusable'],
     [{ status: 'signed-out' }, 'signed-out'],
     [{ status: 'unavailable' }, 'unavailable'],
+    [{ status: 'unavailable', gap: 'not-installed' }, 'not-installed'],
+    [{ status: 'unavailable', gap: 'settings-locked' }, 'settings-locked'],
+    [{ stop: 'not-permitted-above' }, 'not-permitted-above'],
     // Eine nicht lesbare Anmeldung prüft der Turn selbst.
     [{ status: 'unknown' }, undefined]
   ] as const)('gibt den Grund an Status und Antwort weiter: %j (REL-5)', async (given, brainStop) => {
