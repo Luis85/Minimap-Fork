@@ -13,7 +13,7 @@ Der Knopf **Prototyp** unten rechts (gestrichelt, nicht Teil der App) öffnet da
 
 | Hash | Was |
 |---|---|
-| `#heute` | Die Liste der App, seit Ticket 26 mit der gebauten Gruppe „Immer an“. Vorher: 14 Zeilen, die festen Kernteile in einer Zeile „Immer an: Sessions · Terminal · Dateien · Feature Backlog · Fenster · Einrichtung“ |
+| `#heute` | Die Liste der App, seit Ticket 26 mit der gebauten Gruppe „Immer an“. Ein kleines Dreieck vor ihrer Überschrift zeigt, ob sie offen oder zu ist (Entscheidung 136). Vorher: 14 Zeilen, die festen Kernteile in einer Zeile „Immer an: Sessions · Terminal · Dateien · Feature Backlog · Fenster · Einrichtung“ |
 | `#zeilen` | Entscheidung 8: jede feste Kern-Erweiterung als Zeile, 29 Zeilen im Abschnitt „Eingebaut“ |
 | `#gruppe` | Variante: die 16 festen unter der Überschrift „Immer an“, aufgeklappt |
 | `#eingeklappt` | Gewählt: dieselbe Gruppe zu, mit ihrer Zahl |

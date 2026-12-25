@@ -192,11 +192,11 @@ describe('Einträge der Kern-Erweiterungen für die Liste (erweiterungen/07)', (
       // Die Kernbereiche sind seit oberflaechen-architektur/26 feste Kern-Erweiterungen wie Git.
       fixedArea('sessions', 'Sessions', 'Sessions'),
       fixedArea('terminal', 'Terminal', 'Terminal'),
-      fixedArea('board', 'Feature Backlog', 'Feature backlog'),
+      fixedArea('board', 'Feature Backlog', 'Feature Backlog'),
       fixedArea('workflows', 'Workflows', 'Workflows'),
       fixedArea('explorer', 'Dateien', 'Files'),
       fixedArea('preview', 'Vorschau', 'Preview'),
-      fixedArea('work-contexts', 'Arbeitsstände', 'Work contexts'),
+      fixedArea('work-contexts', 'Arbeitsstände', 'Work Contexts'),
       fixedArea('settings', 'Einstellungen', 'Settings'),
       fixedArea('costs', 'Kosten', 'Costs'),
       fixedArea('autopilot', 'Autopilot', 'Autopilot'),
