@@ -33,7 +33,7 @@ Heute 10 Importe von Seiten aus 8 Bereichen. Kosten (`scope`) und Arbeitsstand (
 
 Ausnahmen von der Testregel:
 
-- `tests/unit/renderer/src/frame/tab-memory.node.test.ts`, Zeilen 225 bis 230 und 274: Sie prüfen, dass ein Tab mit unbekannter Seite wegfällt; A10 verlangt, dass er bleibt. Fehlende Dateien und Sessions in denselben Fällen fallen weiter weg. Zeilen nach dem Stand `9778abb16`, beim Bau neu abgleichen.
+- `tests/unit/renderer/src/frame/tab-memory.node.test.ts`, Zeilen 225 bis 230 und 274: Sie prüfen, dass ein Tab mit unbekannter Seite wegfällt; A10 verlangt, dass er bleibt. Fehlende Dateien und Sessions in denselben Fällen fallen weiter weg. Zeilen nach dem Stand `76be9f239`, beim Bau neu abgleichen.
 
 ## Comments
 

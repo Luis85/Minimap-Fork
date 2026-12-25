@@ -33,9 +33,9 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
 - [ ] Gegenüber `main` ist keine `expect(`-Zeile und keine Eingabe eines Falls in bestehenden Tests entfernt oder geändert, in Unit-Tests und E2E; erlaubt sind Importpfade und Mocks der Listen, dazu die Ausnahmen unten (Entscheidungen 95 und 116).
   - Prüfung: standard · `git diff main -- tests` zeigt keine entfernte oder geänderte `expect(`-Zeile oder Eingabe außer den genannten · manual
 
-Ausnahmen von der Testregel (Zeilen nach dem Stand `9778abb16`, beim Bau neu abgleichen):
+Ausnahmen von der Testregel (Zeilen nach dem Stand `76be9f239`, beim Bau neu abgleichen):
 
-- `tests/unit/renderer/src/plugins/git.node.test.ts` (26, 48), `slots.node.test.ts` (105, 108), `design-studio.node.test.ts` (27) und `plugin-page-aside.test.ts`: Die Namen `rightBars` und `pageAside` entfallen, derselbe Fall prüft danach die Ansicht mit Region `right`.
+- `tests/unit/renderer/src/plugins/git.node.test.ts` (26, 48), `slots.node.test.ts` (112, 115), `design-studio.node.test.ts` (27) und `plugin-page-aside.test.ts`: Die Namen `rightBars` und `pageAside` entfallen, derselbe Fall prüft danach die Ansicht mit Region `right`.
 - Weitere Zeilen zu den drei Fähigkeiten trägt dieses Ticket hier ein; der Nutzer bestätigt sie vor der Änderung.
 
 ## Comments

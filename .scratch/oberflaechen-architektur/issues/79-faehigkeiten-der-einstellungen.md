@@ -30,7 +30,7 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
 - [ ] Gegenüber `main` ist keine `expect(`-Zeile und keine Eingabe eines Falls in bestehenden Tests entfernt oder geändert, in Unit-Tests und E2E; erlaubt sind Importpfade und Mocks der Listen, dazu die Ausnahmen unten (Entscheidungen 95 und 116).
   - Prüfung: standard · `git diff main -- tests` zeigt keine entfernte oder geänderte `expect(`-Zeile oder Eingabe außer den genannten · manual
 
-Ausnahmen von der Testregel (Zeilen nach dem Stand `9778abb16`, beim Bau neu abgleichen):
+Ausnahmen von der Testregel (Zeilen nach dem Stand `76be9f239`, beim Bau neu abgleichen):
 
 - `tests/unit/renderer/src/plugins/inbox.node.test.ts` (19), `slots.node.test.ts` (44, 52, 97, 100) und `switched-slots.node.test.ts`: `stdioSettings` und `settingsGroups` entfallen.
 - Der Fall bleibt, nur der Name ändert sich: Geprüft wird dieselbe Zahl oder Komponente an der Fähigkeit. Fallen beim Bauen weitere Zeilen auf, bestätigt sie der Nutzer vor der Änderung.

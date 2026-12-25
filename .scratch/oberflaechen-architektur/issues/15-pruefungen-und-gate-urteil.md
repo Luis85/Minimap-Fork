@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 15: Prüfungen des Plans und Urteil zu G2, G3 und G5
 
 **What to build:** Der Plan wird ein drittes Mal unabhängig geprüft, dazu nach Qualitätsmerkmalen; danach gibt der Nutzer sein Urteil zu G2, G3 und G5.
@@ -24,10 +28,10 @@ Die Gates sind beim Schneiden offen (Entscheidung 59). Dieses Ticket blockiert j
   - Beleg: manuell · [Bericht](../../../docs/review/qualitaet-app-rahmen-als-huelle-2026-12-25.md) · 9778abb16
 - [x] Jeder Befund P0 ist mit einer Entscheidung des Nutzers beantwortet oder als Ticket geschnitten; betroffene Tickets sind nachgeführt.
   - Prüfung: review · Liste Befund → Entscheidung oder Ticket im Kommentar · manual
-  - Beleg: manuell · Der eine P0 (A21 gegen A10) → Entscheidungen 95, 115 und 116, Tickets 27, 29 und 34; Liste im Kommentar · c4557de83
+  - Beleg: manuell · Der eine P0 (A21 gegen A10) → Entscheidungen 95, 115 und 116, Tickets 27, 29 und 34; Liste im Kommentar · ecd07290e
 - [x] Unter `## Gates` des Plans stehen G2, G3 und G5 mit Urteil, Datum und dem Nutzer als Entscheider.
   - Prüfung: critical · Der Nutzer trägt das Urteil selbst ein oder bestätigt es im Kommentar · manual
-  - Beleg: manuell · G2, G3 und G5 am 25.12.2026 „erfüllt, mit Auflage“, vom Nutzer in der Sitzung bestätigt · c4557de83
+  - Beleg: manuell · G2, G3 und G5 am 25.12.2026 „erfüllt, mit Auflage“, vom Nutzer in der Sitzung bestätigt · ecd07290e
 
 ## Comments
 
@@ -40,3 +44,4 @@ Die Gates sind beim Schneiden offen (Entscheidung 59). Dieses Ticket blockiert j
 - 2026-12-25, Person: „ok“ zu sieben Lösungen (Entscheidungen 112 bis 118) und zum Urteil: G3 „erfüllt, mit Auflage“, G5 „nicht erfüllt“, bis ein frischer Prüfer die vier P1 aus G5 noch einmal angesehen hat. Befund → Stelle: G5-1 und Rückfrage → 113, Ticket 23 · G5-2 → 114, Tickets 34 und 36 · G5-3 und G3-4 → 117, 118, Tickets 25, 62, 63, 84 · G5-4, G3-1 und G3-2 → 115, 116, Tickets 28, 29, 34, 36, 48, 79, 80 · G3-3 → 112, Ticket 23. Die P2 sind im Plan, im ADR 0060 und in den Tickets berichtigt.
 - 2026-12-25, Person: „ok“ zur Regel für stilles Sichern, zu sechs kleineren Punkten (Entscheidungen 119 und 120) und zum Urteil G5 „erfüllt, mit Auflage“. Zweite Nachprüfung auf `c4557de83` ([Bericht](../../../docs/review/nachpruefung-g5-app-rahmen-als-huelle-2026-12-25.md)): kein P0, ein P1, damit beantwortet. Die Auflagen zu G2, G3 und G5 sind im Plan und in den Tickets eingetragen. Prüfspalte; schließen tut der Nutzer.
 - 2026-12-25, `pr-357/stand` (`76be9f239`, mit `main` samt #333, #351 und #378) gemergt; Konflikte in Plan, Zielarchitektur und den Tickets 21 und 25 mit beiden Seiten gelöst. Neu berücksichtigt: der leise Wechsel für Agenten (`quiet`) und 15 gemeldete Importe. Offen für den Nutzer, aus Ticket 21: ob die Zeile zu `autopilot-template.ts` erst mit Ticket 62 fällt.
+- 2026-12-25, Prüfspalte. Grenze: Alle drei Prüfungen liefen vor dem Merge von `main`. `main` änderte `view-transitions.ts` und `leave-guards.ts` (leiser Wechsel, `pageGuarded`); der Vertrag ist gegen diesen Stand nur von der Sitzung abgeglichen, nicht neu geprüft. Auch offen für den Nutzer: `quiet` in `navigate`, eine Ergänzung der Sitzung.

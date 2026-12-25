@@ -4,7 +4,7 @@ Für jeden Import eines Bereichs in einen Store des Rahmens der Ersatz (Entschei
 
 Das Skript liest nur Zugriffe über den Namen des Stores. Wo ein Bereich ein Mitglied nutzt, das hier fehlt, gilt der Weg der Gruppe; passt keiner, ist das eine Frage an den Nutzer, kein neues Mitglied auf Verdacht.
 
-Nachtrag vom 25.12.2026: Mit #333 und #351 aus `main` sind es 513 Importe, 498 auf den Listen und 15 nur gemeldet (Kommentar in Ticket 18). Die neuen gehen in Stores, die unten stehen, etwa `use-steered-views` in `view` (mit `quiet` in `navigate`). Ticket 25 zählt neu, bevor es die Sperre scharf stellt.
+Nachtrag vom 25.12.2026: Mit #333 und #351 aus `main` sind es 513 Importe, 498 auf den Listen und 15 nur gemeldet (Kommentar in Ticket 18). Von den 15 gehen fünf in die vier Dienste und bleiben. Drei gehören zu Ticket 50 (`AutopilotList.vue` in `view` und `plugin-slots`, `use-autopilot-templates.ts` in `plugin-slots`), sieben zu Ticket 55: `use-steered-views.ts` in `view` (mit `quiet` in `navigate`), `view-open`, `view-history` und `plugin-register`, `agent-steering.ts` in `view`, `drag` und `overlays`. Die Wege stehen unten; für `plugin-register` liest `use-steered-views` das Register über die Rahmen-API, das legt Ticket 55 fest. Ticket 25 zählt neu, bevor es die Sperre scharf stellt.
 
 | Store | Importe | Mitglieder | Weg |
 | --- | --- | --- | --- |

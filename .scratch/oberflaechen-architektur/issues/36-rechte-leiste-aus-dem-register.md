@@ -29,9 +29,9 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
 - [ ] Gegenüber `main` ist keine `expect(`-Zeile und keine Eingabe eines Falls in bestehenden Tests entfernt oder geändert, in Unit-Tests und E2E; erlaubt sind Importpfade und Mocks der Listen, dazu die Ausnahmen unten (Entscheidungen 95 und 116).
   - Prüfung: standard · `git diff main -- tests` zeigt keine entfernte oder geänderte `expect(`-Zeile oder Eingabe außer den genannten · manual
 
-Ausnahmen von der Testregel (Zeilen nach dem Stand `9778abb16`, beim Bau neu abgleichen):
+Ausnahmen von der Testregel (Zeilen nach dem Stand `76be9f239`, beim Bau neu abgleichen):
 
-- `rightBars` und `pageAside` bleiben als Schreibweise der Erweiterungen, bis Ticket 62 sie streicht; das Register übersetzt sie. Darum bleiben `tests/unit/renderer/src/plugins/git.node.test.ts` (26, 48), `slots.node.test.ts` (105, 108) und `design-studio.node.test.ts` (27) unverändert.
+- `rightBars` und `pageAside` bleiben als Schreibweise der Erweiterungen, bis Ticket 62 sie streicht; das Register übersetzt sie. Darum bleiben `tests/unit/renderer/src/plugins/git.node.test.ts` (26, 48), `slots.node.test.ts` (112, 115) und `design-studio.node.test.ts` (27) unverändert.
 - `tests/unit/main/windows/right-sidebar-store.test.ts`, Zeile 56: Die Eingabe `kind: 'file'` gilt dort als fremd und fällt weg. Sie bleibt: `file` ist eine heutige Art ohne Platz in der rechten Leiste und wird weiter streng abgelehnt.
 
 ## Comments

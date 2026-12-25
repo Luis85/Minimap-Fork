@@ -29,7 +29,7 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
 
 Ausnahmen von der Testregel:
 
-- `tests/unit/shared/settings.test.ts`, Zeilen 246, 261 bis 266, 278 und 288 bis 292, und `tests/unit/main/settings/settings.test.ts`, Zeile 149: Sie prüfen, dass ein unbekannter Bereich ohne Punkt (`fremd`, `probe`, `board`, `unbekannt`) wegfällt; A10 verlangt, dass er bleibt. Bereiche mit Punkt bleiben schon heute. Zeilen nach dem Stand `9778abb16`, beim Bau neu abgleichen.
+- `tests/unit/shared/settings.test.ts`, Zeilen 248, 263 bis 268, 280 und 290 bis 294, und `tests/unit/main/settings/settings.test.ts`, Zeile 151: Sie prüfen, dass ein unbekannter Bereich ohne Punkt (`fremd`, `probe`, `board`, `unbekannt`) wegfällt; A10 verlangt, dass er bleibt. Bereiche mit Punkt bleiben schon heute. Zeilen nach dem Stand `76be9f239`, beim Bau neu abgleichen.
 
 ## Comments
 
