@@ -38,7 +38,7 @@ const check = () => ({ ok: true as const, level: 'control' as const })
 const gate = createAgentApiGate({ operations: [], handlers: {}, access: { check, peek: check }, contributed })
 const server = minimapMcpServer({ gate, callerOf: () => ownRun })
 
-async function overTool(tool: string, input: unknown) {
+async function overTool(tool: string, input: Record<string, unknown>) {
   const client = { session: 's1', server: 'minimap' as const, name: undefined, version: undefined }
   const { signal } = new AbortController()
   const { structured, isError } = await server.call({ client, folder: U, tool, arguments: input, signal })
@@ -47,14 +47,14 @@ async function overTool(tool: string, input: unknown) {
 const fixed = (id: string, input: unknown) => overTool('call-operation', { operation: id, input })
 
 /** Der direkte Aufruf: das eigene Werkzeug, sonst das Tor wie von der CLI. */
-async function direct(id: string, input: unknown) {
+async function direct(id: string, input: Record<string, unknown>) {
   if (CALLS.some((operation) => operation.id === id && isMcpTool(operation))) return overTool(toolNameOf(id), input)
   const { structured, isError } = agentApiReply(await gate.answer({ operation: id, caller: ownRun, input }))
   return { structured, isError, ran: seen.splice(0) }
 }
 
 /** Ein Objekt wie vom Draht: `JSON.parse` legt auch `__proto__` als eigenes Feld an. */
-const wired = (...fields: (readonly [string, unknown])[]): unknown =>
+const wired = (...fields: (readonly [string, unknown])[]): Record<string, unknown> =>
   JSON.parse(`{${fields.map(([key, value]) => `${JSON.stringify(key)}:${JSON.stringify(value)}`).join()}}`)
 
 describe('call-operation wie der direkte Aufruf', () => {

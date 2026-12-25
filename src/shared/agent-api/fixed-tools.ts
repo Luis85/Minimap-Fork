@@ -160,21 +160,27 @@ const invalid = (issues: readonly v.BaseIssue<unknown>[]): AgentApiAnswer => {
 /** Die Eingabe der Operation, wie sie ankam: Welche Felder sie hat, prüft allein das Tor, wie beim direkten Aufruf. */
 const rawInput = (input: unknown): unknown => asObject(input)['input'] ?? {}
 
+async function answerSearch(input: unknown, face: ToolFace): Promise<AgentApiAnswer> {
+  const read = v.safeParse(searchInput, input)
+  if (!read.success) return invalid(read.issues)
+  const seen = await face.available()
+  return 'reason' in seen ? seen : { ok: true, value: search(seen, read.output.query) }
+}
+
+/** Fragt das Tor; ein Strom ist über MCP eine Operation, die es nicht gibt. */
+const askCall = (face: ToolFace, operation: AgentOperation | undefined, input: unknown): Promise<AgentApiAnswer> =>
+  face.ask(operation && isCall(operation) ? operation : undefined, input)
+
+async function answerCall(input: unknown, face: ToolFace): Promise<AgentApiAnswer> {
+  const read = v.safeParse(callInput, input)
+  if (!read.success) return invalid(read.issues)
+  return askCall(face, findOperation(face.operations, read.output.operation), rawInput(input))
+}
+
 async function answerOf(tool: string, input: unknown, face: ToolFace): Promise<AgentApiAnswer> {
-  if (tool === SEARCH) {
-    const read = v.safeParse(searchInput, input)
-    if (!read.success) return invalid(read.issues)
-    const seen = await face.available()
-    return 'reason' in seen ? seen : { ok: true, value: search(seen, read.output.query) }
-  }
-  if (tool === CALL) {
-    const read = v.safeParse(callInput, input)
-    if (!read.success) return invalid(read.issues)
-    const operation = findOperation(face.operations, read.output.operation)
-    return face.ask(operation && isCall(operation) ? operation : undefined, rawInput(input))
-  }
-  const operation = operationOfTool(face.operations, tool)
-  return face.ask(operation && isCall(operation) ? operation : undefined, input)
+  if (tool === SEARCH) return answerSearch(input, face)
+  if (tool === CALL) return answerCall(input, face)
+  return askCall(face, operationOfTool(face.operations, tool), input)
 }
 
 /** Die Antwort auf einen Werkzeugaufruf, gleich an welchem Zugang. */
