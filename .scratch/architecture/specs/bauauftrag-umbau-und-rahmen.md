@@ -38,14 +38,15 @@ Was die Doku der Cloud-Sitzungen sagt (Stand 25.12., [Umgebungen](https://code.c
 
 Der erste Schritt der Sitzung, als Prüfung, nicht als Annahme. Scheitert ein Punkt und lässt er sich nicht umgehen, berichtet die Sitzung und endet.
 
-1. **Klon:** `git rev-parse --is-shallow-repository`; ist er flach, vor jedem Merge und jedem Vergleich mit `main` vertiefen. `main` und beide Branches beim Namen holen.
-2. **Zwei Arbeitsbäume:** Die Sitzung startet auf `feature/zielarchitektur-umbau-tickets`. Für den Rahmen legt sie einen zweiten an (`npm run worktree:add -- feature/app-rahmen-als-huelle`) und wechselt mit `EnterWorktree` und seinem `path`.
-3. **Installation:** `npm ci`, danach ein Unit-Test einer Datei und `npm run check:push`. Fehlt ein Host (Electron, `node-pty`), ist das ein Halt für den Nutzer: Er öffnet das Netz der Umgebung.
-4. **Push:** `git push --dry-run` auf beide Branches.
+1. **Klon:** `git rev-parse --is-shallow-repository`; ist er flach, vor jedem Merge und jedem Vergleich mit `main` vertiefen. Dann `git fetch origin main` und `git fetch origin feature/app-rahmen-als-huelle:feature/app-rahmen-als-huelle`: `origin/main` muss sich auflösen lassen, und den Branch des Rahmens muss es **lokal** geben.
+2. **Installation:** `npm ci`, danach ein Unit-Test einer Datei und `npm run check:push`. Fehlt ein Host (Electron, `node-pty`), ist das ein Halt für den Nutzer: Er öffnet das Netz der Umgebung.
+3. **Zwei Arbeitsbäume:** Die Sitzung startet auf `feature/zielarchitektur-umbau-tickets`. Für den Rahmen legt sie nach Punkt 1 und 2 einen zweiten an (`npm run worktree:add -- feature/app-rahmen-als-huelle`) und wechselt mit `EnterWorktree` und seinem `path`. Ohne den lokalen Branch legte das Skript einen neuen Branch dieses Namens vom Umbau an; dann abbrechen und Punkt 1 nachholen.
+4. **Push, echt geprobt:** `git push origin HEAD:refs/heads/pr-369/stand` und aus dem Arbeitsbaum des Rahmens `git push origin HEAD:refs/heads/pr-357/stand`. Das startet keine CI. Ein `--dry-run` belegt nichts.
 5. **GitHub:** `gh api repos/MichaelKayos/Minimap/pulls/369` und `…/357`. Skills, die `gh pr …` rufen (Akte, Stufe, Beschreibung, Labels), ersetzt die Sitzung durch REST oder führt sie als „offen für den Nutzer“ im Bericht.
 6. **Budget:** `free -g`, `nproc`; ob die E2E starten (`xvfb-run`).
-7. **Tore:** ob #351, #333 und #352 in `main` liegen (`gh api …/pulls/<n>`, Feld `merged`). Die Sitzung fasst diese Pull Requests nie an und abonniert sie nicht; sie sieht einen Merge am geholten `main`.
-8. **Wiederanlauf:** Gibt es `pr-369/stand` oder `pr-357/stand` (Abschnitt „Pakete und CI“), setzt die Sitzung dort auf und liest den Baubericht.
+7. **`main` in den Rahmen:** Der Branch des Rahmens liegt weit hinter `main` und hat einen Konflikt; solange startet GitHub dort keinen Lauf. Die Sitzung mergt `origin/main` lokal in den Rahmen-Branch, bevor sie freie Tickets rechnet oder etwas zählt. Im Konflikt um eine Ticket-Datei gilt die Fassung von `main`. Der Merge fährt mit dem ersten Paket des Rahmens.
+8. **Tore:** ob #351, #333 und #352 in `main` liegen (`gh api …/pulls/<n>`, Feld `merged`). Die Sitzung fasst diese Pull Requests nie an und abonniert sie nicht; sie sieht einen Merge am geholten `main`.
+9. **Wiederanlauf:** Gibt es `pr-369/stand` oder `pr-357/stand` schon mit Arbeit, holt die Sitzung sie und den Branch des Pull Requests und mergt beide in den lokalen Stand, nie zurücksetzen. Der Baubericht sagt, was gemergt und was belegt ist.
 
 ## Integration: zwei Branches, der Rahmen folgt dem Umbau
 
@@ -61,12 +62,14 @@ Ein Meilenstein nennt, was mindestens gebaut sein muss, bevor abgeglichen und be
 
 | # | Umbau (#369) | Rahmen (#357) | Voraussetzung | Endet mit |
 | --- | --- | --- | --- | --- |
-| M1 Sofort | 17 Tickets ohne offenen Blocker: das Projekt-Kit (Schritt 12), agenten-zugriff/37 und 58, mcp-server/18, sessions/94 und was daran hängt | Lauf 1, 13 Tickets: 76, dann 02; 03, 04, 07; Stufe 0 (16 bis 20); 73 bis 75 | keine | Abgleich; Bericht |
+| M1 Sofort | 17 Tickets ohne offenen Blocker: das Projekt-Kit (Schritt 12), agenten-zugriff/37 und 58, mcp-server/18, sessions/94 und was daran hängt | 11 Tickets: 03, 04, 07; Stufe 0 (16 bis 20); 73 bis 75. Nicht 02 und 76 (siehe unten) | keine | Abgleich; Bericht |
 | M2 Ein Tor | 37 Tickets der Schritte 1 bis 4 bis zum Hypothesentest workflow-board/68 | Stufen 1 bis 3, 17 Tickets: 21 bis 28 und 30 bis 38 | #351 in `main`; für den Rahmen dazu das Gate-Urteil aus Ticket 15 (nach 12, 13, 14) | Halt nach workflow-board/68 (E97); Urteil „weiter oder parken“ (Ticket 39); Abgleich |
 | M3 Kern und Schichten | 51 Tickets: Schritte 5 (Session-Kern), 6 (Harness 1 und 2), 7 (Einstellungen) und die sechs Tickets aus Schritt 4, die auf #333 warten | Stufe 4, 5 Tickets (40 bis 43, 72), dazu 29 nach app-rahmen/134 | Hypothese trägt oder der Nutzer entscheidet weiter; #333 und #352 in `main` für die Tickets, die sie nennen; Ticket 39 sagt „weiter“ | Abgleich; Bericht |
 | M4 Bereiche | 104 Tickets: Schritte 8 (Harness 3 bis 7), 9 (übrige Bereiche in den Katalog) und 11 (HTTP und Remote Control) | Stufe 5, 17 Tickets: die Umzüge 45 bis 61; 45 bis 47 nach Ticket 44 | je Umzug: Regel „Umzug nach dem Umbau des Bereichs“ unten | Abgleich; Bericht |
 | M5 Sonderrechte | 39 Tickets des Schritts 10 (Host-Dienste); erweiterungen/86 nach Ticket 13 des Rahmens | Stufen 6 und 7 und die Importe ohne Stufe: 62 bis 66 | 62 und 64 bis 66 verlassen `needs-info` mit dem Entwurf aus Ticket 13 | Abgleich |
-| M6 Abschluss | volle Prüfung, `final-check`, Beschreibung; #369 wird bereit | nach dem Merge von #369: `main` mergen, volle Prüfung; #357 wird bereit | alle Tickets in der Prüfspalte | zwei bereite Pull Requests, #369 zuerst |
+| M6 Abschluss | volle lokale Prüfung, `final-check`, Beschreibung; der Nutzer setzt #369 bereit | nach dem Merge von #369: `main` mergen, volle Prüfung; der Nutzer setzt #357 bereit | jedes Ticket in der Prüfspalte oder nur noch mit Kriterien offen, die den vollen Lauf brauchen | zwei bereite Pull Requests, #369 zuerst; danach die letzten Haken aus `CI grün` |
+
+**Rahmen 02 und 76 baut die Sitzung nicht.** Ticket 02 (Store `view` teilen) ist auf `main` schon gebaut und steht dort in der Prüfspalte (Commit `45709bd52`); nach dem Merge von `main` gilt diese Fassung, und die Tickets 18 und 25 zählen gegen den geteilten Store. Ticket 76 (Entwurf des Schnitts) ist damit überholt; es parkt beim Nutzer, der es zurückzieht oder als erfüllt führt.
 
 ## Pakete und CI
 
@@ -83,14 +86,14 @@ Die CI ist knapp. Sie belegt Pakete, nicht einzelne Tickets. Die Zahlen stehen i
 
 Ein Paket sind die Tickets eines Pull Requests, die zwischen zwei Pushes gebaut werden: so viele, wie ohne Halt frei sind, in einer oder mehreren Wellen. Richtwert 10 bis 25 Tickets; ein Meilenstein hat wenige Pakete je Pull Request, nicht eins je Ticket.
 
-1. **Bauen:** je Ticket ein Schreiber im eigenen Teil-Worktree. Er prüft nur die eigenen Testdateien (`npx vitest run <datei>`). Der Orchestrator mergt ein Ticket nach dem anderen in den lokalen Branch des Pull Requests.
-2. **Sichern:** Nach jedem gemergten Ticket und vor jeder Pause oder Frage schiebt der Orchestrator den lokalen Stand auf den Sicherungs-Branch: `git push origin HEAD:refs/heads/pr-369/stand` (für den Rahmen `pr-357/stand`). Das startet keine CI und überlebt den Verfall der VM. Nur vorwärts, nie mit Gewalt.
+1. **Bauen:** je Ticket ein Schreiber im eigenen Teil-Worktree. Er prüft nur die eigenen Testdateien (`npx vitest run <datei>`); er setzt keinen Haken und kein `stage` und fährt weder `check:fast` noch E2E noch `quality:change`. Das steht in seinem Auftrag, weil `AGENTS.md` ihm sonst das Gegenteil sagt. Der Orchestrator mergt ein Ticket nach dem anderen in den lokalen Branch des Pull Requests. Ein Ticket, das `.github/workflows/` ändert, mergt er zuletzt im Paket und sichert sofort; lehnt GitHub den Push ab, nimmt er den Merge zurück (Revert), und das Ticket parkt beim Nutzer.
+2. **Sichern:** Nach jedem gemergten Ticket und vor jeder Pause oder Frage schiebt der Orchestrator den lokalen Stand auf den Sicherungs-Branch: `git push origin HEAD:refs/heads/pr-369/stand` (für den Rahmen `pr-357/stand`). Das startet keine CI und überlebt den Verfall der VM. Nur vorwärts, nie mit Gewalt. Der Baubericht fährt mit jeder Sicherung mit.
 3. **`main` holen:** vor den Prüfungen des Pakets (Abschnitt „`main` bewegt sich“).
-4. **Lokal prüfen, hintereinander:** `npm run check:fast -- origin/main`, `npm run check:push -- --voll`, `npm run quality:change`, dazu beim Namen jeder Regeltest, den ein Ticket des Pakets anlegt oder berührt (`npx vitest run --project lint tests/lint/<datei>`). E2E nur für eine Journey, die das Paket ändert, und nur, wenn sie in der VM startet; sonst belegt sie die CI.
+4. **Lokal prüfen, hintereinander:** `npm run check:fast -- origin/main`, `npm run check:push -- --voll`, `npm run quality:change`, dazu beim Namen jeder Regeltest, den ein Ticket des Pakets anlegt oder berührt (`npx vitest run --project lint tests/lint/<datei>`). E2E nur für eine Journey, die das Paket ändert, und nur, wenn sie in der VM startet; sonst belegt sie die CI. Das weicht von `AGENTS.md` ab (dort E2E `--affected` vor den Haken) und gilt für diese Sitzung (E244).
 5. **Wächter:** die Durchsicht aus dem Abschnitt „Wächter der Zielarchitektur“. P0 und P1 sind behoben, bevor gepusht wird.
-6. **Ein Push** auf den Branch des Pull Requests, und nur, wenn dort kein Lauf mehr läuft. Der Push trägt alles Wartende mit: den Merge von `main`, die Haken des vorigen Pakets, Akte und Baubericht. Nie ein Push nur mit Doku auf einen Pull Request mit Code.
-7. **Lesen:** `gh api repos/MichaelKayos/Minimap/commits/<sha>/check-runs`; der Job heißt `Entwurf grün`. Währenddessen baut die Sitzung am nächsten Paket weiter, pusht aber nicht.
-8. **Grün:** Die Tickets des Pakets bekommen ihre Haken und gehen in die Prüfspalte (`docs/agents/issue-tracker.md`, „Closing implementation tickets“), mit dem Commit des grünen Laufs als Beleg. Diese Änderung fährt mit dem nächsten Push.
+6. **Ein Push** auf den Branch des Pull Requests, und nur, wenn dort kein Lauf mehr läuft. Direkt davor holt die Sitzung `main` und den Branch selbst noch einmal: Auf den Branch schreiben auch andere (Sitzungen mit dem Nutzer zu den Tickets für Menschen, die Pflege der Akte); ihr Stand wird gemergt, nie überschrieben. Kollidiert das Neue, mergt sie und wiederholt `check:fast`. Der Push trägt alles Wartende mit: den Merge von `main`, die Haken des vorigen Pakets, Akte und Baubericht. Nie ein Push nur mit Doku auf einen Pull Request mit Code.
+7. **Lesen:** `gh api "repos/MichaelKayos/Minimap/commits/<sha>/check-runs?per_page=100"`; der Job heißt `Entwurf grün`. Erscheint kein Lauf, liest die Sitzung `mergeable` am Pull Request: Bei einem Konflikt mit `main` startet GitHub keinen. Währenddessen baut die Sitzung am nächsten Paket weiter, pusht aber nicht.
+8. **Grün:** Die Tickets des Pakets bekommen ihre Haken und gehen in die Prüfspalte (`stage: verify`; `docs/agents/issue-tracker.md`, „Closing implementation tickets“), mit dem Commit des grünen Laufs als Beleg. Diese Änderung fährt mit dem nächsten Push. Ein Kriterium, das Windows, macOS oder das Paket braucht, belegt kein Entwurfslauf: Es bleibt offen mit einer Notiz, und sein Ticket bleibt bis zum vollen Lauf an M6 vor der Prüfspalte; als Blocker zählt es trotzdem als erfüllt.
 9. **Rot:** Das Paket ist nicht belegt. Der Fehler wird behoben, bevor ein weiteres Ticket in diesen Branch gemergt wird; die Ausgabe steht unter `## Comments` des betroffenen Tickets. Ein Lauf, der ohne Runner scheitert, startet von selbst neu.
 
 **Je Meilenstein einmal, allein:** `npm run check` mit `MINIMAP_TEST_WORKERS=2`, kein Schreiber daneben. Er misst lokal, was der Entwurfslauf auslässt. Bricht die VM ihn ab, laufen an seiner Stelle einzeln die Regeltests (`npx vitest run --project lint`) und das ganze ESLint; der Bericht sagt, was nicht lief.
@@ -99,7 +102,7 @@ Ein Paket sind die Tickets eines Pull Requests, die zwischen zwei Pushes gebaut 
 
 Neben dem Bau läuft die Entwicklung weiter; `main` ändert sich täglich.
 
-- **Wann:** `origin/main` kommt vor den Prüfungen jedes Pakets in den Branch des Pakets, nicht zwischendurch und nie als eigener Push. Ein Schreiber, dessen Ticket noch läuft, holt den neuen Stand des Branches in seinen Teil-Branch (Merge, keine neue Geschichte).
+- **Wann:** `origin/main` kommt vor den Prüfungen jedes Pakets in den Branch des Pakets und noch einmal direkt vor dem Push, sonst nicht zwischendurch und nie als eigener Push. Der Abgleich am Meilenstein (auch Umbau in den Rahmen) fährt mit dem ersten Paket des nächsten Meilensteins. Ein Schreiber, dessen Ticket noch läuft, holt den neuen Stand des Branches in seinen Teil-Branch (Merge, keine neue Geschichte).
 - **Konflikte** löst der Orchestrator im Branch. Zieht `main` eine Datei um, die ein Ticket nennt, steht der neue Ort unter `## Comments` des Tickets; die Kriterien bleiben.
 - **`main` bricht eine Regel des Umbaus** (ein neuer Eintrag im Fenstervertrag ohne Operation, ein neuer Weg am Tor vorbei, ein neues `core`-Glied, eine Einstellung an der Schicht vorbei): Der Abgleich führt es so nach, wie das Ticket der Gruppe es für den Bereich vorgibt, und der Bericht nennt es. Braucht es eine Entscheidung, die der Plan nicht trägt, parkt es als Frage an den Nutzer; die Regel wird dafür nicht gelockert und keine Erlaubnisliste verlängert.
 - **`main` bringt neue Importe des Rahmens in einen Bereich:** dasselbe im Rahmen-Branch; die Listen aus Stufe 0 wachsen nur durch `main`, nie durch ein Ticket.
@@ -110,9 +113,9 @@ Neben dem Bau läuft die Entwicklung weiter; `main` ändert sich täglich.
 
 Der Orchestrator stellt fest, dass gebaut wird, was die Pläne entschieden haben, nicht nur, dass die Tests grün sind.
 
-- **Je Paket, vor dem Push:** Ein frischer, nur lesender Subagent, der keins der Tickets gebaut hat, liest den Diff des Pakets gegen die Entscheidungen und Anforderungen, die seine Tickets nennen, gegen `docs/architecture.md` und gegen die elf Abweichungen unten. Er meldet P0 bis P2 mit Stelle. P0 und P1 behebt ein Schreiber; der Orchestrator ändert dafür keine Regel und kein Kriterium.
+- **Je Paket, vor dem Push:** Ein frischer, nur lesender Subagent, der keins der Tickets gebaut hat, liest die Diffs der gemergten Tickets des Pakets (je Merge `git diff <merge>^1 <merge>`, nicht den Bereich seit dem letzten Push, der auch `main` enthält) gegen die Entscheidungen und Anforderungen, die seine Tickets nennen, gegen `docs/architecture.md` und gegen die elf Abweichungen unten. Er meldet P0 bis P2 mit Stelle. P0 und P1 behebt ein Schreiber; der Orchestrator ändert dafür keine Regel und kein Kriterium.
 - **Je Meilenstein:** Für jede Anforderung, deren Meilenstein erreicht ist, erbringt die Sitzung den Beleg aus der [Tabelle der Belege](../research/einordnung/r-belege-je-meilenstein.md) und schreibt ihn in den Baubericht: der Regeltest läuft und scheitert an seiner Gegenprobe, die Zählung ergibt die erwartete Zahl. Dazu `npm run wertstrom:spur` für beide Pläne und der volle lokale Lauf. Fehlt ein Beleg, ist der Meilenstein nicht erreicht; die Sitzung sagt das und baut nach.
-- **Listen schrumpfen nur:** `tests/lint/core-glieder-erlaubt.ts`, die Ausnahmelisten der Regeltests und die Listen aus Stufe 0 des Rahmens bekommen durch kein Ticket eine Zeile dazu. Ein Regeltest wird nicht abgeschwächt, übersprungen oder gelöscht, um ein Paket grün zu bekommen.
+- **Listen schrumpfen nur:** `tests/lint/core-glieder-erlaubt.ts`, die Ausnahmelisten der Regeltests und die Listen aus Stufe 0 des Rahmens bekommen durch kein Ticket eine Zeile dazu, außer ein Kriterium verlangt es ausdrücklich: erweiterungen/63 trägt die bisher unsichtbaren Ports der Interaktionen mit Grund in `core-glieder-erlaubt.ts` ein und zählt dafür vor dem Bau gegen `main` neu. Ein Regeltest wird nicht abgeschwächt, übersprungen oder gelöscht, um ein Paket grün zu bekommen.
 - **Doku:** `docs/architecture.md` (Abschnitt „Zielarchitektur“) und die ADRs sagen nach jedem Meilenstein, was gebaut ist.
 - **M6:** `final-check` über jeden der zwei Pull Requests, danach der volle Lauf der CI am bereiten Pull Request.
 
@@ -123,7 +126,7 @@ Der Orchestrator stellt fest, dass gebaut wird, was die Pläne entschieden haben
 3. Eine schreibende Operation unter `control`; eine Operation, die Zugriff, Token, Aktivierung, Kopplung oder Vertrauen erteilt, ohne das Merkmal „nur der Mensch“ (A11, A23).
 4. Ein zweiter Schreiber in eine Session: eine weitere Instanz der Schreibreservierungen, `write` an einem `PtyHandle` außerhalb von `src/main/terminal`, ein still verworfener Auftrag (A24).
 5. Ein Lauf zum Modell am Harness vorbei; oder umgekehrt eine Grenze, ein Hook oder eine geänderte Konfiguration im Weg der Terminal-Sessions (A6, A8, ADR `0028`).
-6. Ein neues `core`-Sonderrecht oder eine neue Zeile in seiner Erlaubnisliste (A10).
+6. Ein neues `core`-Sonderrecht oder eine neue Zeile in seiner Erlaubnisliste, die kein Kriterium verlangt (A10).
 7. Eine Einstellung an der Schicht vorbei; ein Schlüssel mit Rechten aus `.minimap/`; die Vorgabe statt des strengsten Werts; ein Umzug ohne Sicherung (A14, A28).
 8. `electron` außerhalb von `src/main/adapters/electron/`; ein Handler, der ein Fenster statt der Umgebung des Aufrufers nimmt; der Grund `no-window` fehlt (A1).
 9. Ein neuer Import des Rahmens in einen Fachbereich, auch aus einem Ticket des Umbaus; ein Bereich, der einen Store des Rahmens statt der schmalen API nimmt (Rahmen A1, A17).
@@ -141,18 +144,22 @@ Die Sitzung hält nie als Ganzes. Ein Halt parkt nur, was an ihm hängt; das and
 | Rahmen 12 (Terminal-Versuch), 13 (Entwurf), 14 (ADR), 44 (Invarianten der Sessions) | Sitzung mit dem Nutzer | Rahmen ab Stufe 1; 44 nur für 45 bis 47 |
 | Rahmen 15 (Gate-Urteil) und 39 („weiter oder parken“) | der Nutzer urteilt | Stufen 1 bis 3; Stufen 4 bis 7 |
 | workflow-board/68 (Hypothesentest, E97) | die Sitzung berichtet; scheitert er, entscheidet der Nutzer | Umbau ab M3 |
+| Rahmen 62 und 64 bis 66 verlassen `needs-info` | der Nutzer, nach dem Entwurf aus Ticket 13 | Stufen 6 und 7 des Rahmens |
+| Rahmen 76 (überholt, siehe „Meilensteine“) | der Nutzer | nichts |
+| Auswahl aus `final-check` (M6) | der Nutzer wählt, welche Befunde gebaut werden | der Schritt „bereit“ |
+| Bereit setzen und Label `alle-systeme` (M6) | der Nutzer: Aus der Cloud geht `gh pr ready` nicht, und der Lauf auf Windows und macOS kostet | `CI grün` und die Kriterien je System |
 | Rahmen 01, 09, 11 und die Bibliothek (67, 69 bis 71) | der Nutzer | nichts aus dem Bausatz |
 
-**Ausgang beim Parken.** Ist für beide Pull Requests kein Ticket mehr frei, wartet die Sitzung nicht: Sie sichert, pusht das offene Paket, schreibt den Baubericht, nennt je Halt die Person und was daran hängt, und beendet den Zug. Der Nutzer setzt sie mit einer Nachricht fort, sobald ein Halt fällt. Ein Start vor dem Merge von #351 endet darum nach M1: Der Umbau wartet dann auf #351, der Rahmen auf die Tickets 12 bis 15.
+**Ausgang beim Parken.** Ist für beide Pull Requests kein Ticket mehr frei, wartet die Sitzung nicht: Sie pusht das offene Paket, wartet auf seinen Lauf, setzt bei `Entwurf grün` die Haken, schreibt den Baubericht und schiebt Haken und Bericht nur auf den Sicherungs-Branch (kein Lauf für Doku allein); sie fahren mit dem nächsten Paket auf den Pull Request, und der Bericht sagt das. Dann nennt sie je Halt die Person und was daran hängt, und beendet den Zug. Der Nutzer setzt sie mit einer Nachricht fort, sobald ein Halt fällt. Ein Start vor dem Merge von #351 endet darum nach M1: Der Umbau wartet dann auf #351, der Rahmen auf die Tickets 12 bis 15. An M6 ist der letzte Push der, den der Nutzer bereit setzt.
 
 Die Sitzung schließt kein Ticket. Ein gebautes Ticket bekommt seine Haken und geht in die Prüfspalte, sobald sein Paket `Entwurf grün` hat; als Blocker zählt es innerhalb der Sitzung als erfüllt, sobald es in den Branch seines Pull Requests gemergt ist (für Blocker im anderen Branch: nach dem Abgleich).
 
 ## Schreiber und Worktrees
 
-- Je Ticket ein Schreiber in einem eigenen Teil-Worktree: `npm run worktree:add -- --pr 369 <name>` oder `--pr 357 <name>`; scheitert das in der Cloud an `gh`, dann `npm run worktree:add -- pr-369/<name> --from feature/zielarchitektur-umbau-tickets` (für den Rahmen entsprechend). Der Schreiber betritt ihn mit `EnterWorktree` und seinem `path`. Fertig mergt der Orchestrator mit `npm run worktree:merge -- pr-<n>/<name>` in den Branch des Pull Requests; ohne `gh pr …` nennt er das Ziel mit `--into <branch>`.
+- Je Ticket ein Schreiber in einem eigenen Teil-Worktree: `npm run worktree:add -- --pr 369 <name>` oder `--pr 357 <name>`; scheitert das in der Cloud an `gh`, dann `npm run worktree:add -- pr-369/<name> --from feature/zielarchitektur-umbau-tickets` (für den Rahmen entsprechend). `<name>` ist das Ticket: `<bereich>-<NN>`. Der Schreiber betritt ihn mit `EnterWorktree` und seinem `path`. Fertig mergt der Orchestrator mit `npm run worktree:merge -- pr-<n>/<name>` in den Branch des Pull Requests; ohne `gh pr …` nennt er das Ziel mit `--into <branch>`.
 - In einen Branch mergt immer nur der Orchestrator, ein Ticket nach dem anderen.
 - **Zahl der Schreiber:** höchstens drei je Pull Request, zusammen höchstens sechs, und nur mit getrennten Dateien (E241). Das ist die Obergrenze, nicht das Ziel: Vor jeder Welle misst die Sitzung freien Speicher und Kerne (`AGENTS.md`, „Resource budget“; ein Viertel des Speichers bleibt frei) und nimmt, was das Budget trägt. In der Cloud mit 4 Kernen und 16 GB sind das zwei bis drei Schreiber, solange sie nur ihre eigenen Testdateien fahren; die Prüfungen des Pakets und der volle Lauf stehen allein.
-- Gruppen eines Bereichs bauen nacheinander, Bereiche nebeneinander (wie im Bauauftrag des Umbaus). Wellen und Übergabe an die Schreiber wie in `implement-feature`, mit den Abweichungen dieses Auftrags: zwei Pull Requests, Pakete statt Prüfung je Ticket, kein Halt als Ganzes.
+- Gruppen eines Bereichs bauen nacheinander, Bereiche nebeneinander (wie im Bauauftrag des Umbaus). Wellen und Übergabe an die Schreiber wie in `implement-feature`, mit den Abweichungen dieses Auftrags: zwei Pull Requests, Pakete statt Prüfung je Ticket, kein Halt als Ganzes. Die zwei Fähigkeiten, die der Plan unter „Neu genutzte Fähigkeiten“ als `offen` führt, halten die erste Welle nicht: Ihr Probelauf ist je ein Ticket (agenten-zugriff/36 nach E157, agentenwerkzeuge/07 nach E156).
 - Je Welle ein Workflow: je Ticket ein Schreiber, der sein Ticket, die genannten Entscheidungen und die geteilten Dateien bekommt. Leser (Wächter, Erhebungen) zählen nicht als Schreiber.
 
 ## Geteilte Dateien
@@ -168,7 +175,7 @@ Die Sitzung schließt kein Ticket. Ein gebautes Ticket bekommt seine Haken und g
 | `src/shared/agent-api/view.ts` (`viewSubjectSchema`) | Umbau | Öffnet Rahmen 34 Felder und Seiten, führt der Rahmen die Menge der Subjekte nach |
 | erzeugte Typen von `packages/extension-api` | keiner | nach jedem Abgleich neu erzeugen |
 | `docs/architecture.md`, `GLOSSARY.md`, `docs/breaking-changes.md`, `docs/howto/neue-kern-erweiterung.md` | beide | je Ticket nur der eigene Absatz; Konflikte löst der Abgleich im Rahmen-Branch |
-| `docs/adr/` | beide | Nummer erst beim Schreiben vergeben; die ADRs des Umbaus beginnen bei `0054` |
+| `docs/adr/` | beide | Nummer erst beim Schreiben vergeben. `0054` bis `0056` sind auf dem Umbau-Branch belegt, die nächste freie ist `0057`; der Rahmen vergibt erst nach dem ersten Abgleich mit dem Umbau |
 
 Zwei Listen heißen „Erlaubnisliste“: `tests/lint/core-glieder-erlaubt.ts` gehört dem Umbau (Schritt 10), die Liste der Importe des Rahmens aus Ticket 17 dem Rahmen. Kein Schreiber leert die andere.
 
