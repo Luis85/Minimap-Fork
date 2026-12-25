@@ -461,6 +461,12 @@
       "state": "geliefert",
       "branch": "pr-369/agenten-zugriff-41",
       "commit": "e0b4dadd7"
+    },
+    {
+      "id": "MCP41-3",
+      "state": "geliefert",
+      "branch": "pr-369/agenten-zugriff-41",
+      "commit": "09f1eec80"
     }
   ],
   "questions": [
@@ -545,7 +551,7 @@
   "handover": [
     "33 hält (KERN33-2 ist ein P0: Ungespeichertes kann bei stop verloren gehen); Behebung läuft, Auftrag auftrag-33b.md. Nicht mergen.",
     "Grund für startTurn in 33: Electrons Einzelinstanz bekamen unter Linux 35 von 1057 Paaren doppelt. Mit startTurn 250 echte Doppelstarts ohne Fehler.",
-    "41 geliefert (e0b4dadd7, samt Behebung und stand-m2), wartet auf das Urteil. 67 wartet auf Improvement.",
+    "41 geliefert (09f1eec80, samt MCP41-1 bis 3 und stand-m2), wartet auf das Urteil. 67 wartet auf Improvement.",
     "AGENT_API_VERSION steht auf stand-m2 auf 1.8 und wird je Welle vom Merge-Koordinator gehoben, nicht mehr von mir.",
     "35 gebaut (lokal, samt stand-m2), 36 geliefert (00dca249b); beide enthalten 33 und warten auf dessen Behebung. 36 braucht danach einen CI-Lauf von Hand mit Link im Ticket.",
     "Laufender Workflow: wf_2479ee1b-257 (Behebung 33). Ungepusht: 35 und die Behebung 33 in ihren Worktrees.",
