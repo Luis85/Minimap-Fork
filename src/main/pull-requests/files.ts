@@ -1,9 +1,10 @@
 import { childEntry, ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../../shared/brands'
 import { parseWorktreeList } from '../../shared/git/worktree-output'
+import { parseRecord, type RecordContent } from '../../shared/pull-request-record'
 import type { PrResult, PullRequest } from '../../shared/pull-requests'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { Git } from '../ports/git'
-import { parseRecord, writeRecord, type RecordContent } from './records'
+import { writeRecord } from './records'
 
 const directory = childEntry(ROOT_ENTRY, '.minimap', 'pull-requests')
 type Files = Pick<EnvironmentFiles, 'readText' | 'list' | 'makeFolder' | 'writeText' | 'hash'>

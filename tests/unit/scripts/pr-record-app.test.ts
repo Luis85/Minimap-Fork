@@ -1,0 +1,92 @@
+/**
+ * Zwei Parser lesen die Akten eines Pull Requests: `scripts/lib/pr-record.mjs` für die Skills und
+ * `src/shared/pull-request-record.ts` für die App. Der Test liest jede Akte aus `fixtures/pull-requests/` mit beiden
+ * und hält jede Abweichung fest; eine neue muss hier erscheinen.
+ */
+import { readdirSync, readFileSync } from 'node:fs'
+import { isDeepStrictEqual } from 'node:util'
+import { parseRecord as readInApp, type RecordContent } from '@src/shared/pull-request-record'
+import { describe, expect, it } from 'vitest'
+import { parseRecord as readInScript } from '../../../scripts/lib/pr-record.mjs'
+
+const FOLDER = 'fixtures/pull-requests'
+
+interface ScriptRecord {
+  meta: Record<string, unknown> & { github?: { assignees?: string[] } | null; claim?: { pending_assignees?: string[] } }
+  description: string
+  sections: string
+}
+
+const inScript = (text: string): ScriptRecord | 'wirft' => {
+  try {
+    return readInScript(text) as ScriptRecord
+  } catch {
+    return 'wirft'
+  }
+}
+
+/** Dieselben Angaben aus beiden Ergebnissen, unter dem Namen des Feldes in der Akte. */
+const ofApp = ({ meta, item, body, sections, claim }: RecordContent) => ({
+  ...meta,
+  assignees: item.assignees,
+  pending_assignees: claim?.pending_assignees ?? [],
+  description: body,
+  sections: sections.trim()
+})
+const ofScript = ({ meta, description, sections }: ScriptRecord) => ({
+  ...meta,
+  assignees: meta.github?.assignees ?? meta['assignees'] ?? [],
+  pending_assignees: meta.claim?.pending_assignees ?? [],
+  description,
+  sections
+})
+
+const missing = (value: unknown) => value === undefined || value === null || (Array.isArray(value) && !value.length)
+
+/** Die Felder, in denen sich die Ergebnisse unterscheiden; `null`, eine leere Liste und ein fehlendes Feld gelten als gleich. */
+function differences(text: string) {
+  const app = readInApp(text)
+  const script = inScript(text)
+  if (script === 'wirft') return app ? 'nur die App liest' : 'beide lehnen ab, das Skript wirft'
+  if (!app) return 'nur das Skript liest'
+  const [left, right]: Record<string, unknown>[] = [ofApp(app), ofScript(script)]
+  // `owner` und `claim` stecken in `assignees` und `pending_assignees`; ihr Rohtext ist je Fassung ein anderer.
+  const names = [...new Set([...Object.keys(left!), ...Object.keys(right!)])].filter(
+    (n) => n !== 'owner' && n !== 'claim'
+  )
+  return names
+    .filter((name) => !(missing(left![name]) && missing(right![name])))
+    .filter((name) => !isDeepStrictEqual(left![name], right![name]))
+    .sort()
+}
+
+/** Je Akte die Abweichungen. Eine leere Liste heißt: beide lesen dasselbe. */
+const EXPECTED: Record<string, string | string[]> = {
+  // Die App zählt jede Überschrift, die mit `Kommentare` und einem Leerzeichen beginnt, zu den Abschnitten.
+  'abweichend-abschnitt.md': ['description', 'sections'],
+  // Die App lehnt YAML mit Verweisen ab.
+  'abweichend-anker.md': 'nur das Skript liest',
+  // Das Skript prüft weder Fassung noch Stufe.
+  'abweichend-fassung-7.md': 'nur das Skript liest',
+  // Die Zeile mit der Kennung erkennt das Skript nur mit `pr-` am Anfang.
+  'abweichend-kennung.md': ['description'],
+  // Die App übergeht Fehler im YAML und nimmt, was sich lesen ließ.
+  'abweichend-kaputtes-yaml.md': 'nur die App liest',
+  'abweichend-stufe.md': 'nur das Skript liest',
+  // Nur das Skript hebt Fassung 1 auf Fassung 3.
+  'fassung-1.md': 'nur das Skript liest',
+  // Das Skript hebt auf Fassung 3 und macht aus `owner` eine ausstehende Übernahme; die App lässt ihn weg.
+  'fassung-2-github.md': ['pending_assignees', 'schema_version'],
+  'fassung-2-lokal.md': ['schema_version'],
+  // Das Skript lässt den Spiegel der GitHub-Kommentare weg, die App behält ihn.
+  'fassung-3-github.md': ['sections'],
+  'fassung-3-lokal.md': []
+}
+
+describe('Akten mit dem Skript und mit der App gelesen (fixtures/pull-requests)', () => {
+  it('nennt jede Abweichung', () => {
+    const files = readdirSync(FOLDER)
+    const found = files.map((file) => [file, differences(readFileSync(`${FOLDER}/${file}`, 'utf8'))])
+    expect(Object.fromEntries(found)).toEqual(EXPECTED)
+  })
+})
