@@ -3,18 +3,28 @@
  * API v1 Teile des Kerns, die die API nicht deckt (Q21: PTY, Provider-Port, rohes Git, Fenster des Kerns). Damit das
  * nicht unbemerkt wächst, hält `ALLOWED` (`core-glieder-erlaubt.ts`) je Kern-Erweiterung fest, welche Glieder sie nutzen darf, jedes mit Grund.
  *
- * Gelesen werden je Haupt-Teil (`src/main/ipc/plugins/<id>/index.ts`) die Zugriffe auf `core`: `core.<glied>`, unter
- * `ports` je Port (`core.ports.<port>`), auch zerlegt (`const { glied } = core`, `({ core: { glied } })`). Geht
- * `core` als Ganzes weiter (Spread, Argument), zählt jedes Glied der Schnittstelle, die der Teil mit
- * `CoreContext<Name>` erklärt, auch wenn sie oder der Typ von `ports` aus einer anderen Datei importiert ist
- * (erweiterungen/63); lässt sich ein Teil nicht auflösen, scheitert die Prüfung. Ein neues Glied gibt es nur mit Eintrag und Grund hier; 30, 31, 32 und 36 pflegen ihre
- * Einträge, 38 hebt Glieder in die API und baut Einträge ab.
+ * Zwei Prüfungen, und nur die erste ist die Grenze:
+ *
+ * 1. `fields` des Haupt-Teils, zur Laufzeit gelesen, nennt genau die Glieder der Liste, unter `ports` je Port. Mehr
+ *    bekommt der Teil nicht: `coreFields` baut `core` allein daraus. Darum hält sie auch dort, wo sich im Quelltext
+ *    ein Typ nicht auflösen lässt oder `core` als Ganzes weitergeht (erweiterungen/63).
+ * 2. Die Zugriffe im Quelltext (`src/main/ipc/plugins/<id>/index.ts`) zeigen, ob jedes Glied noch gebraucht wird:
+ *    `core.<glied>`, `core.ports.<port>`, auch zerlegt (`const { glied } = core`, `({ core: { glied } })`). Geht `core`
+ *    als Ganzes weiter (Spread, Argument), zählt jedes Glied der Schnittstelle, die der Teil mit `CoreContext<Name>`
+ *    erklärt, auch aus einer importierten Datei. Das Lesen ist eine Näherung: Nicht jeder Typ, der sich nicht auflösen
+ *    lässt, fällt hier auf.
+ *
+ * Ein neues Glied gibt es nur mit Eintrag und Grund in der Liste; 30, 31, 32 und 36 pflegen ihre Einträge, 38 hebt
+ * Glieder in die API und baut Einträge ab.
  */
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
 
+import { createTraceStore } from '@src/main/diagnostics/trace-store'
+import { mainPlugins } from '@src/main/ipc/plugins'
+import { testGitMain } from '../unit/main/ipc/plugins/test-git-main'
 import { ALLOWED } from './core-glieder-erlaubt'
 
 /** Steht für `core` als Ganzes ohne Schnittstelle hinter `CoreContext<Name>`, die sich lesen lässt. */
@@ -231,6 +241,15 @@ function coreMembers(source: string, path = mainPart('probe'), readSource = from
   return [...new Set(used)]
 }
 
+/** Die Glieder, die `fields` eines Haupt-Teils auswählt; `ports` je Port, als Ganzes (`ports: true`) nie erlaubt. */
+function selectedMembers(fields: object = {}): readonly string[] {
+  return Object.entries(fields).flatMap(([name, selection]: [string, unknown]) =>
+    name === 'ports' && typeof selection === 'object' && selection
+      ? Object.keys(selection).map((port) => `ports.${port}`)
+      : [name]
+  )
+}
+
 /** Was in `members` nicht erlaubt ist, und was erlaubt, aber nicht genutzt ist. */
 function check(id: string, members: readonly string[]) {
   const allowed = ALLOWED[id] ?? []
@@ -250,6 +269,19 @@ describe('Glieder von core je Kern-Erweiterung (erweiterungen/19)', () => {
     if (ALLOWED[id]?.length) expect(members.length).toBeGreaterThan(0)
     else expect(members).toEqual([])
     expect(check(id, members)).toEqual({ forbidden: [], unused: [] })
+  })
+
+  it.each(ids)('%s bekommt über fields genau die erlaubten Glieder', (id) => {
+    const part = mainPlugins(createTraceStore().ports, testGitMain()).find(({ plugin }) => plugin.id === id)
+    expect(part).toBeDefined()
+    expect(check(id, selectedMembers(part?.fields))).toEqual({ forbidden: [], unused: [] })
+  })
+
+  it('ein Glied oder Port in fields ohne Eintrag scheitert, auch ports als Ganzes (Probe)', () => {
+    const given = { registry: { environmentOf: true }, shell: true, ports: { processMetrics: true, pty: true } }
+    expect(check('system-monitor', selectedMembers(given)).forbidden).toEqual(['shell', 'ports.pty'])
+    expect(check('system-monitor', selectedMembers({ ports: true })).forbidden).toEqual(['ports'])
+    expect(selectedMembers()).toEqual([])
   })
 
   it('jeder Eintrag hat einen Grund', () => {
