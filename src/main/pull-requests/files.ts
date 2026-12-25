@@ -120,18 +120,32 @@ export async function scan(files: Files, root: AbsolutePath, git: Git): Promise<
 function failure(reason: string): PrResult<PullRequest> {
   return { reason: reason === 'exists' || reason === 'changed' ? 'stale' : 'unavailable' }
 }
+
+/** So viele Zeichen kommen höchstens in den Kopf, wenn ein Pull Request gekoppelt wird: Repository, Adresse, Labels. */
+export const LINK_ROOM = 4096
+
+/**
+ * Der Text der Akte zu diesem Stand; `undefined`, wenn niemand sie so schreiben darf. Wer davor bei der Plattform oder an
+ * Tickets etwas ändert, fragt zuerst. `room`: So viele Zeichen müssen im Kopf noch Platz haben.
+ */
+export function recordText(item: PullRequest, original?: RecordContent, room = 0): string | undefined {
+  // Was der Leser nicht ganz versteht, überschreibt niemand: Der Rest des Kopfs ginge verloren.
+  if (original?.lossyYaml) return undefined
+  const text = writeRecord(item, original)
+  // Eine Akte, die sich nicht wieder läse, verschwände aus der Liste, etwa mit einem Kopf über der Grenze.
+  const probe = room ? text.replace('---\n', `---\n#${' '.repeat(room)}\n`) : text
+  return parseRecord(probe) ? text : undefined
+}
+
 export async function persist(
   files: Files,
   root: AbsolutePath,
   item: PullRequest,
   original?: Source
 ): Promise<PrResult<PullRequest>> {
-  // Was der Leser nicht ganz versteht, überschreibt niemand: Der Rest des Kopfs ginge verloren.
-  if (original?.lossyYaml) return { reason: 'invalid' }
   const path = original?.path ?? childEntry(directory, item.id + '.md')
-  const text = writeRecord(item, original)
-  // Eine Akte, die sich nicht wieder läse, verschwände aus der Liste, etwa mit einem Kopf über der Grenze.
-  if (!path || !parseRecord(text)) return { reason: 'invalid' }
+  const text = recordText(item, original)
+  if (!path || text === undefined) return { reason: 'invalid' }
   if (!original) {
     const made = await files.makeFolder(root, directory, { parents: true })
     if (typeof made !== 'string') return { reason: 'unavailable' }

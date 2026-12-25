@@ -146,7 +146,17 @@ describe('readYamlHead', () => {
     ['a: "x"#y\nb: 2', false],
     ['a: "C:\\q"\nb: 2', false],
     ['a: @b\nc: 2', false],
-    ['a: 1\na: 2', false],
+    ['a: 1\na: 2', true],
+    ['1: a\n"1": b', true],
+    ['x:\n  - {a: 1, a: 2}', true],
+    ['{a}: 1\n"{ a }": 2', true],
+    ['a: 12345678901234567890', true],
+    ['a: 1e400', true],
+    ['1.0: a', true],
+    ['a: 1\na: 1.0', false],
+    ['a: {b: [1, ], c: }\na: {c: null, b: [1]}', false],
+    ['1: a', false],
+    ['a: [-0.50, +1e3, 100000000000000000000, 0o17, 0x1F, .inf, .nan, 0.0]', false],
     ['a: |\nb: ""\nc: {d: , e}\nf: >-\n  "g"\n  h\ni:', false]
   ])('nennt, ob in den Daten Text aus dem Kopf fehlt oder verrutscht ist: %j', (yaml, lossy) => {
     expect(readYamlHead(yaml, { ignore: 'errors' })?.lossy).toBe(lossy)

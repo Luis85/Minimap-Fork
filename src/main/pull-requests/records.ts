@@ -3,7 +3,7 @@
  * `src/shared/pull-request-record.ts`; dort stehen die Fassungen und die Blöcke `github` und `azure_devops`.
  */
 import { stringify } from 'yaml'
-import { githubOf, prReference, samePullRequest } from '../../shared/pr-platform'
+import { githubOf, prReference, samePullRequest, type PrPlatform } from '../../shared/pr-platform'
 import { commitId, ticketsIn, type AzureBlock, type RecordContent } from '../../shared/pull-request-record'
 import type { PrCreate, PullRequest } from '../../shared/pull-requests'
 
@@ -48,7 +48,8 @@ function githubFields(item: PullRequest, original?: RecordContent) {
     ? {
         ...original?.meta.github,
         number: gh.number,
-        url: gh.url,
+        // Eine Adresse, die Minimap nicht kennt, bleibt stehen.
+        url: gh.url || (original?.meta.github?.url ?? ''),
         head_sha: gh.head,
         draft: gh.draft,
         author: gh.author,
@@ -60,15 +61,23 @@ function githubFields(item: PullRequest, original?: RecordContent) {
     : null
 }
 
-/** Nur, was zum Wiederfinden nötig ist: keine Namen von Personen und keine Adresse. */
+/** Aus dem bisherigen Block: die Zeit des Merges, wenn er denselben PR nennt, und alle übrigen Felder. */
+function keptFields(platform: PrPlatform, original?: RecordContent) {
+  const before = original?.meta.azure_devops
+  if (!before) return { fields: {} }
+  const { merged_at: mergedAt, ...fields } = before
+  return { known: samePullRequest(before, platform) ? mergedAt : undefined, fields }
+}
+
+/** Nur, was zum Wiederfinden nötig ist: keine Namen von Personen und keine Adresse. Fremde Felder bleiben. */
 function azureFields(item: PullRequest, original?: RecordContent): AzureBlock | undefined {
   const { platform } = item
   if (platform?.kind !== 'azure-devops') return
   const { repository, number, draft, head } = platform
-  const before = original?.meta.azure_devops
-  const known = before && samePullRequest(before, platform) ? before.merged_at : undefined
+  const { known, fields } = keptFields(platform, original)
   const merged = item.merged ? (known ?? item.mergedAt ?? new Date().toISOString()) : known
   return {
+    ...fields,
     repository,
     number,
     state: stateWord(item),
@@ -76,6 +85,14 @@ function azureFields(item: PullRequest, original?: RecordContent): AzureBlock | 
     head_sha: commitId.test(head) ? head : null,
     ...(merged !== undefined && { merged_at: merged })
   }
+}
+
+/** Die Blocker mit allem, was die Akte zu ihnen sagt, auch wenn sie einen Verweis zweimal nennt. */
+function blockersFor(item: PullRequest, original: RecordContent | undefined, now: string) {
+  return [...new Set(item.blockers)].flatMap((ref) => {
+    const known = original?.meta.blocked_by.filter((blocker) => blocker.ref === ref) ?? []
+    return known.length ? known : [{ ref, kind: /^[#!]/.test(ref) ? 'pr' : 'other', reason: null, since: now }]
+  })
 }
 
 /** Nach dem Lösen von Azure DevOps wieder 3; sonst bleibt die gelesene Fassung. */
@@ -97,15 +114,7 @@ export function writeRecord(item: PullRequest, original?: RecordContent) {
 
     worktree: null,
     ...(original && { ...original.meta, schema_version }),
-    blocked_by: item.blockers.map(
-      (ref) =>
-        original?.meta.blocked_by.find((b) => b.ref === ref) ?? {
-          ref,
-          kind: /^[#!]/.test(ref) ? 'pr' : 'other',
-          reason: null,
-          since: now
-        }
-    ),
+    blocked_by: blockersFor(item, original, now),
     id: item.id,
     title: item.title,
     stage: item.stage,
@@ -114,7 +123,7 @@ export function writeRecord(item: PullRequest, original?: RecordContent) {
     base: item.base,
     arbeitsstand: item.contextId,
     updated_at: now,
-    ...(item.merged && !item.platform ? { local_merged_at: now } : {}),
+    ...(item.merged && !item.platform ? { local_merged_at: original?.meta.local_merged_at ?? now } : {}),
     github: githubFields(item, original),
     azure_devops: azure
   }

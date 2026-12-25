@@ -11,13 +11,14 @@ import * as v from 'valibot'
 import { azureOriginOf, azurePullRequestUrl } from './azure-devops/origin'
 import type { PrPlatform } from './pr-platform'
 import { prStages, type PullRequest } from './pull-requests'
+import { isRecord } from './util/as-object'
 import { readYamlHead } from './yaml-head'
 
 const words = v.array(v.string())
 const nullable = v.nullish(v.string(), null)
 /** Die Kennung eines Commits, wie sie im Block `azure_devops` steht. */
 export const commitId = /^[0-9a-f]{40,64}$/i
-const azureBlock = v.object({
+const azureBlock = v.looseObject({
   /** `organisation/projekt/repository`; die Adresse entsteht nur daraus. */
   repository: v.pipe(
     v.string(),
@@ -29,7 +30,7 @@ const azureBlock = v.object({
   head_sha: v.nullable(v.pipe(v.string(), v.regex(commitId))),
   merged_at: v.exactOptional(v.string())
 })
-/** Der Block `azure_devops` im Kopf; nur, was zum Wiederfinden nötig ist. */
+/** Der Block `azure_devops` im Kopf: was zum Wiederfinden nötig ist, dazu fremde Felder. */
 export type AzureBlock = v.InferOutput<typeof azureBlock>
 
 const fields = v.looseObject({
@@ -101,7 +102,7 @@ export interface RecordContent {
   claim: RecordClaim | null
   /** Das YAML im Kopf hat Fehler oder doppelte Schlüssel, etwa nach einem Konflikt beim Mergen; gelesen ist nur der Rest. */
   faultyYaml: boolean
-  /** In `meta` fehlt Text aus dem Kopf oder steht an anderer Stelle: Eine solche Akte überschreibt niemand. */
+  /** In `meta` fehlt etwas aus dem Kopf oder steht anders darin: Eine solche Akte überschreibt niemand. */
   lossyYaml: boolean
 }
 
@@ -158,6 +159,25 @@ function claimOf(meta: RecordContent['meta']): RecordClaim | null {
   return claim.success ? claim.output : null
 }
 
+/** Ob in `kept` ein Schlüssel fehlt: Valibot lässt `constructor`, `prototype` und `__proto__` aus. */
+function omits(read: unknown, kept: unknown): boolean {
+  if (read === kept) return false
+  if (Array.isArray(read)) return !Array.isArray(kept) || read.some((item, at) => omits(item, kept[at]))
+  if (!isRecord(read)) return false
+  return !isRecord(kept) || Object.keys(read).some((key) => !Object.hasOwn(kept, key) || omits(read[key], kept[key]))
+}
+
+/** Ob beim Schreiben etwas aus dem Kopf fehlte, das der Leser kennt: Schlüssel, Tags oder Zuweisungen, die nicht gelten. */
+function losesFields(
+  { document, data }: NonNullable<ReturnType<typeof readYamlHead>>,
+  meta: RecordContent['meta']
+): boolean {
+  const assigned = assignments(meta)
+  return (
+    document.warnings.length > 0 || omits(data, meta) || (meta.assignees ?? []).some((name) => !assigned.includes(name))
+  )
+}
+
 /**
  * Liest eine Akte der Fassung 2, 3 oder 4. Kein Kopf, einer, den `readYamlHead` ablehnt, oder ein Verstoß gegen das Schema:
  * `undefined`. Fehler im YAML übergeht der Leser; dann gilt, was sich lesen ließ, und `faultyYaml` sagt es.
@@ -202,5 +222,6 @@ export function parseRecord(source: string): RecordContent | undefined {
     ...(!Number.isNaN(updatedAt) && { updatedAt })
   }
   const blockers = meta.blocked_by.map((blocker) => v.parse(blockerSchema, blocker))
-  return { meta, item, sections, body, blockers, claim: claimOf(meta), faultyYaml: head.faulty, lossyYaml: head.lossy }
+  const lossyYaml = head.lossy || losesFields(head, meta)
+  return { meta, item, sections, body, blockers, claim: claimOf(meta), faultyYaml: head.faulty, lossyYaml }
 }

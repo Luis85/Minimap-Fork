@@ -8,13 +8,16 @@ import {
   CST,
   isAlias,
   isCollection,
+  isMap,
   isPair,
   isScalar,
+  isSeq,
   Lexer,
+  Pair,
   Parser,
+  YAMLMap,
   type Document,
   type YAMLError,
-  type YAMLMap,
   type YAMLSeq
 } from 'yaml'
 
@@ -169,9 +172,74 @@ const isFlat = (key: YAMLMap | YAMLSeq): boolean =>
 /** Ein Schlüssel, den kein Kopf braucht: eine Sammlung, die nicht flach ist, oder das Zusammenführen mit `<<`. */
 const isRefused = (key: unknown): boolean => (isCollection(key) ? !isFlat(key) : isScalar(key) && key.tag === MERGE)
 
-function hasDuplicates(items: readonly unknown[]): boolean {
-  const keys = items.flatMap((item) => (isPair(item) && isScalar(item.key) ? [item.key.value] : []))
-  return new Set(keys).size < keys.length
+const valueOf = (node: unknown): unknown => (isScalar(node) ? node.value : null)
+
+/** Der Name, unter dem `toJS` einen Schlüssel ablegt: `1` und `"1"` heißen gleich, ein leerer und `null` heißen `''`. */
+function nameOf(key: unknown, document: Document): string {
+  if (!isCollection(key)) return String(valueOf(key) ?? '')
+  const alone = new YAMLMap()
+  alone.items.push(new Pair(key, null))
+  return Object.keys(alone.toJS(document) as object)[0] ?? ''
+}
+
+/** Die Werte unter ihrem Namen; von gleichen gilt wie bei `toJS` der letzte. */
+const valuesOf = ({ items }: YAMLMap, document: Document): ReadonlyMap<string, unknown> =>
+  new Map(items.map(({ key, value }) => [nameOf(key, document), value]))
+
+/** Ob `toJS` aus beiden Knoten dasselbe macht. Es vergleicht nur so weit, wie beide gleich sind. */
+function isSame(one: unknown, other: unknown, document: Document): boolean {
+  if (isMap(one) && isMap(other)) {
+    const [left, right] = [valuesOf(one, document), valuesOf(other, document)]
+    return (
+      left.size === right.size &&
+      [...left].every(([name, value]) => right.has(name) && isSame(value, right.get(name), document))
+    )
+  }
+  if (isSeq(one) && isSeq(other)) {
+    const { items } = other
+    return one.items.length === items.length && one.items.every((item, at) => isSame(item, items[at], document))
+  }
+  return !isCollection(one) && !isCollection(other) && Object.is(valueOf(one), valueOf(other))
+}
+
+/** Ob ein Abschnitt doppelte Schlüssel hat, und ob dabei ein Wert verloren geht, weil sie sich unterscheiden. */
+function duplicatesIn(map: YAMLMap, document: Document): { found: boolean; lost: boolean } {
+  const { items } = map
+  if (items.length < 2) return { found: false, lost: false }
+  const values = new Map<string, unknown>()
+  let lost = false
+  for (const { key, value } of items) {
+    const name = nameOf(key, document)
+    lost ||= values.has(name) && !isSame(values.get(name), value, document)
+    values.set(name, value)
+  }
+  return { found: values.size < items.length, lost }
+}
+
+/** Eine Dezimalzahl als Ziffern ohne Nullen am Rand und Exponent; `undefined` für jede andere, etwa `0x1F` und `.inf`. */
+function digitsOf(text: string): string | undefined {
+  const [, whole, fraction = '', exponent = '0'] = /^[-+]?(\d*)\.?(\d*)(?:e([-+]?\d+))?$/i.exec(text) ?? []
+  if (whole === undefined) return undefined
+  const digits = (whole + fraction).replace(/^0+/, '')
+  let end = digits.length
+  while (digits[end - 1] === '0') end--
+  return end ? `${digits.slice(0, end)}e${Number(exponent) - fraction.length + digits.length - end}` : '0'
+}
+
+/** Ob JavaScript die Zahl genau so hält, wie sie im Text steht; `12345678901234567890` würde beim Schreiben eine andere. */
+function isExact(value: number, source: string): boolean {
+  const digits = digitsOf(source)
+  if (digits === undefined) return !Number.isFinite(value) || Number.isSafeInteger(value)
+  return digits === digitsOf(String(value))
+}
+
+/** Eine Zahl, die JavaScript nicht genau hält, oder ein Schlüssel, der danach anders heißt (`1.10`, `null`, `True`). */
+function isAltered(node: unknown): boolean {
+  if (isPair(node)) {
+    const { key } = node
+    return isScalar(key) && typeof key.value !== 'string' && String(key.value ?? '') !== (key.source ?? '')
+  }
+  return isScalar(node) && typeof node.value === 'number' && !isExact(node.value, node.source ?? '')
 }
 
 function childrenOf(node: unknown): readonly unknown[] {
@@ -199,15 +267,18 @@ const hasWrittenKey = (node: unknown): boolean => isPair(node) && isCollection(n
 
 /**
  * Ob sich das Dokument ohne Verweise und abgelehnte Schlüssel und in höchstens `MAX_KEY_STEPS` umwandeln lässt, und ob
- * es doppelte Schlüssel hat. `scalars` zählt die Werte und Schlüssel aus dem Text. Sonst `undefined`.
+ * es doppelte Schlüssel hat. `scalars` zählt die Werte und Schlüssel aus dem Text, `altered` sagt, ob das Umwandeln
+ * einen davon ändert oder unter doppelten einen anderen auslässt. Sonst `undefined`.
  */
-function inspect(document: Document): { duplicates: boolean; scalars: number } | undefined {
+function inspect(document: Document): { duplicates: boolean; altered: boolean; scalars: number } | undefined {
   const nodes = nodesOf(document)
   if (!nodes) return undefined
   const steps = nodes.filter(hasAnchor).length * nodes.filter(hasWrittenKey).length
   if (steps > MAX_KEY_STEPS) return undefined
+  const duplicates = nodes.filter((node) => isMap(node)).map((map) => duplicatesIn(map, document))
   return {
-    duplicates: nodes.some((node) => isCollection(node) && hasDuplicates(node.items)),
+    duplicates: duplicates.some(({ found }) => found),
+    altered: duplicates.some(({ lost }) => lost) || nodes.some(isAltered),
     scalars: nodes.filter(isWritten).length
   }
 }
@@ -217,9 +288,10 @@ function inspect(document: Document): { duplicates: boolean; scalars: number } |
  * `!!merge`, eine zu lange Folge von Leer- und Kommentarzeilen (`MAX_TRIVIA`) oder als Schlüssel eine Sammlung
  * enthält, die nicht flach ist. Tags wie `!!omap`, `!!set` oder `!!binary` gelten als unbekannt: eine Warnung, ihr
  * Wert bleibt Liste, Abschnitt oder Text. `faulty` nennt mit `ignore: 'errors'`, dass der Leser Fehler oder doppelte
- * Schlüssel überging; so liest niemand den Kopf dafür ein zweites Mal. `lossy`: In `data` fehlt Text aus dem Kopf oder steht
- * an anderer Stelle, auch wo `yaml` das nicht meldet; wer den Kopf daraus neu schreibt, verlöre ihn. Doppelte Schlüssel
- * zählen nicht dazu; von ihnen gilt der letzte.
+ * Schlüssel überging; so liest niemand den Kopf dafür ein zweites Mal. `lossy`: In `data` fehlt Text aus dem Kopf, steht
+ * an anderer Stelle oder hat einen anderen Wert, auch wo `yaml` das nicht meldet; wer den Kopf daraus neu schreibt,
+ * verlöre ihn. Von doppelten Schlüsseln gilt der letzte; sie zählen nur dazu, wenn sich ihre Werte unterscheiden.
+ * Unbekannte Tags und Kommentare zählen nicht dazu.
  */
 export function readYamlHead(
   yaml: string,
@@ -245,7 +317,7 @@ export function readYamlHead(
     const faulty = first.more || document.errors.length > 0 || found.duplicates
     if (faulty && ignore !== 'errors') return undefined
     if (!ignore && document.warnings.length) return undefined
-    const lossy = found.scalars < first.scalars || losesContent(document.errors, yaml)
+    const lossy = found.altered || found.scalars < first.scalars || losesContent(document.errors, yaml)
     return { document, data: document.toJS({ maxAliasCount: 0 }), faulty, lossy }
   } catch {
     // Zu tief verschachtelt für den Aufrufstapel.

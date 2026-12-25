@@ -84,6 +84,7 @@ export declare function updateMeta(
   pr: Record<string, unknown> | null,
   options: UpdateOptions
 ): PrMeta
+export declare function isLossy(text: string): boolean
 export declare function newerVersion(text: string): number | null
 export declare function parseRecordFile(text: string): ParsedRecord | null
 export declare function addLine(sections: string, section: string, line: string): string

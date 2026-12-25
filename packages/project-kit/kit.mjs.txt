@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 21c395c53cd3b8b5996cddc14106296c64d2b481509dc8f55bbfa53ec7d55aa6
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: e7b517971b550efe51be20240e16d5f9c3c006d17aa045ef6c9072e0fbef8575
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -9262,9 +9262,69 @@ const isSimple = (node) => !node || (0, import_dist.isScalar)(node) && isBare(no
 const isFlat = (key) => isBare(key) && key.items.every((item) => (0, import_dist.isPair)(item) ? isSimple(item.key) && isSimple(item.value) : isSimple(item));
 /** Ein Schlüssel, den kein Kopf braucht: eine Sammlung, die nicht flach ist, oder das Zusammenführen mit `<<`. */
 const isRefused = (key) => (0, import_dist.isCollection)(key) ? !isFlat(key) : (0, import_dist.isScalar)(key) && key.tag === MERGE;
-function hasDuplicates(items) {
-	const keys = items.flatMap((item) => (0, import_dist.isPair)(item) && (0, import_dist.isScalar)(item.key) ? [item.key.value] : []);
-	return new Set(keys).size < keys.length;
+const valueOf = (node) => (0, import_dist.isScalar)(node) ? node.value : null;
+/** Der Name, unter dem `toJS` einen Schlüssel ablegt: `1` und `"1"` heißen gleich, ein leerer und `null` heißen `''`. */
+function nameOf(key, document) {
+	if (!(0, import_dist.isCollection)(key)) return String(valueOf(key) ?? "");
+	const alone = new import_dist.YAMLMap();
+	alone.items.push(new import_dist.Pair(key, null));
+	return Object.keys(alone.toJS(document))[0] ?? "";
+}
+/** Die Werte unter ihrem Namen; von gleichen gilt wie bei `toJS` der letzte. */
+const valuesOf = ({ items }, document) => new Map(items.map(({ key, value }) => [nameOf(key, document), value]));
+/** Ob `toJS` aus beiden Knoten dasselbe macht. Es vergleicht nur so weit, wie beide gleich sind. */
+function isSame(one, other, document) {
+	if ((0, import_dist.isMap)(one) && (0, import_dist.isMap)(other)) {
+		const [left, right] = [valuesOf(one, document), valuesOf(other, document)];
+		return left.size === right.size && [...left].every(([name, value]) => right.has(name) && isSame(value, right.get(name), document));
+	}
+	if ((0, import_dist.isSeq)(one) && (0, import_dist.isSeq)(other)) {
+		const { items } = other;
+		return one.items.length === items.length && one.items.every((item, at) => isSame(item, items[at], document));
+	}
+	return !(0, import_dist.isCollection)(one) && !(0, import_dist.isCollection)(other) && Object.is(valueOf(one), valueOf(other));
+}
+/** Ob ein Abschnitt doppelte Schlüssel hat, und ob dabei ein Wert verloren geht, weil sie sich unterscheiden. */
+function duplicatesIn(map, document) {
+	const { items } = map;
+	if (items.length < 2) return {
+		found: false,
+		lost: false
+	};
+	const values = /* @__PURE__ */ new Map();
+	let lost = false;
+	for (const { key, value } of items) {
+		const name = nameOf(key, document);
+		lost ||= values.has(name) && !isSame(values.get(name), value, document);
+		values.set(name, value);
+	}
+	return {
+		found: values.size < items.length,
+		lost
+	};
+}
+/** Eine Dezimalzahl als Ziffern ohne Nullen am Rand und Exponent; `undefined` für jede andere, etwa `0x1F` und `.inf`. */
+function digitsOf(text) {
+	const [, whole, fraction = "", exponent = "0"] = /^[-+]?(\d*)\.?(\d*)(?:e([-+]?\d+))?$/i.exec(text) ?? [];
+	if (whole === void 0) return void 0;
+	const digits = (whole + fraction).replace(/^0+/, "");
+	let end = digits.length;
+	while (digits[end - 1] === "0") end--;
+	return end ? `${digits.slice(0, end)}e${Number(exponent) - fraction.length + digits.length - end}` : "0";
+}
+/** Ob JavaScript die Zahl genau so hält, wie sie im Text steht; `12345678901234567890` würde beim Schreiben eine andere. */
+function isExact(value, source) {
+	const digits = digitsOf(source);
+	if (digits === void 0) return !Number.isFinite(value) || Number.isSafeInteger(value);
+	return digits === digitsOf(String(value));
+}
+/** Eine Zahl, die JavaScript nicht genau hält, oder ein Schlüssel, der danach anders heißt (`1.10`, `null`, `True`). */
+function isAltered(node) {
+	if ((0, import_dist.isPair)(node)) {
+		const { key } = node;
+		return (0, import_dist.isScalar)(key) && typeof key.value !== "string" && String(key.value ?? "") !== (key.source ?? "");
+	}
+	return (0, import_dist.isScalar)(node) && typeof node.value === "number" && !isExact(node.value, node.source ?? "");
 }
 function childrenOf(node) {
 	if ((0, import_dist.isPair)(node)) return [node.key, node.value];
@@ -9288,14 +9348,17 @@ const isWritten = (node) => (0, import_dist.isScalar)(node) && Boolean(node.rang
 const hasWrittenKey = (node) => (0, import_dist.isPair)(node) && (0, import_dist.isCollection)(node.key);
 /**
 * Ob sich das Dokument ohne Verweise und abgelehnte Schlüssel und in höchstens `MAX_KEY_STEPS` umwandeln lässt, und ob
-* es doppelte Schlüssel hat. `scalars` zählt die Werte und Schlüssel aus dem Text. Sonst `undefined`.
+* es doppelte Schlüssel hat. `scalars` zählt die Werte und Schlüssel aus dem Text, `altered` sagt, ob das Umwandeln
+* einen davon ändert oder unter doppelten einen anderen auslässt. Sonst `undefined`.
 */
 function inspect(document) {
 	const nodes = nodesOf(document);
 	if (!nodes) return void 0;
 	if (nodes.filter(hasAnchor).length * nodes.filter(hasWrittenKey).length > MAX_KEY_STEPS) return void 0;
+	const duplicates = nodes.filter((node) => (0, import_dist.isMap)(node)).map((map) => duplicatesIn(map, document));
 	return {
-		duplicates: nodes.some((node) => (0, import_dist.isCollection)(node) && hasDuplicates(node.items)),
+		duplicates: duplicates.some(({ found }) => found),
+		altered: duplicates.some(({ lost }) => lost) || nodes.some(isAltered),
 		scalars: nodes.filter(isWritten).length
 	};
 }
@@ -9304,9 +9367,10 @@ function inspect(document) {
 * `!!merge`, eine zu lange Folge von Leer- und Kommentarzeilen (`MAX_TRIVIA`) oder als Schlüssel eine Sammlung
 * enthält, die nicht flach ist. Tags wie `!!omap`, `!!set` oder `!!binary` gelten als unbekannt: eine Warnung, ihr
 * Wert bleibt Liste, Abschnitt oder Text. `faulty` nennt mit `ignore: 'errors'`, dass der Leser Fehler oder doppelte
-* Schlüssel überging; so liest niemand den Kopf dafür ein zweites Mal. `lossy`: In `data` fehlt Text aus dem Kopf oder steht
-* an anderer Stelle, auch wo `yaml` das nicht meldet; wer den Kopf daraus neu schreibt, verlöre ihn. Doppelte Schlüssel
-* zählen nicht dazu; von ihnen gilt der letzte.
+* Schlüssel überging; so liest niemand den Kopf dafür ein zweites Mal. `lossy`: In `data` fehlt Text aus dem Kopf, steht
+* an anderer Stelle oder hat einen anderen Wert, auch wo `yaml` das nicht meldet; wer den Kopf daraus neu schreibt,
+* verlöre ihn. Von doppelten Schlüsseln gilt der letzte; sie zählen nur dazu, wenn sich ihre Werte unterscheiden.
+* Unbekannte Tags und Kommentare zählen nicht dazu.
 */
 function readYamlHead(yaml, { ignore, schema = "core", maxLength = MAX_HEAD } = {}) {
 	if (yaml.length > maxLength) return void 0;
@@ -9324,7 +9388,7 @@ function readYamlHead(yaml, { ignore, schema = "core", maxLength = MAX_HEAD } = 
 		const faulty = first.more || document.errors.length > 0 || found.duplicates;
 		if (faulty && ignore !== "errors") return void 0;
 		if (!ignore && document.warnings.length) return void 0;
-		const lossy = found.scalars < first.scalars || losesContent(document.errors, yaml);
+		const lossy = found.altered || found.scalars < first.scalars || losesContent(document.errors, yaml);
 		return {
 			document,
 			data: document.toJS({ maxAliasCount: 0 }),
@@ -11773,7 +11837,7 @@ const words$1 = array(string());
 const nullable = nullish(string(), null);
 /** Die Kennung eines Commits, wie sie im Block `azure_devops` steht. */
 const commitId = /^[0-9a-f]{40,64}$/i;
-const azureBlock = object({
+const azureBlock = looseObject({
 	/** `organisation/projekt/repository`; die Adresse entsteht nur daraus. */
 	repository: pipe(string(), check((name) => azureOriginOf(name) !== void 0)),
 	number: pipe(number$1(), safeInteger(), minValue(1)),
@@ -11892,6 +11956,18 @@ function claimOf(meta) {
 	const claim = safeParse(claimSchema, meta["claim"]);
 	return claim.success ? claim.output : null;
 }
+/** Ob in `kept` ein Schlüssel fehlt: Valibot lässt `constructor`, `prototype` und `__proto__` aus. */
+function omits(read, kept) {
+	if (read === kept) return false;
+	if (Array.isArray(read)) return !Array.isArray(kept) || read.some((item, at) => omits(item, kept[at]));
+	if (!isRecord(read)) return false;
+	return !isRecord(kept) || Object.keys(read).some((key) => !Object.hasOwn(kept, key) || omits(read[key], kept[key]));
+}
+/** Ob beim Schreiben etwas aus dem Kopf fehlte, das der Leser kennt: Schlüssel, Tags oder Zuweisungen, die nicht gelten. */
+function losesFields({ document, data }, meta) {
+	const assigned = assignments(meta);
+	return document.warnings.length > 0 || omits(data, meta) || (meta.assignees ?? []).some((name) => !assigned.includes(name));
+}
 /**
 * Liest eine Akte der Fassung 2, 3 oder 4. Kein Kopf, einer, den `readYamlHead` ablehnt, oder ein Verstoß gegen das Schema:
 * `undefined`. Fehler im YAML übergeht der Leser; dann gilt, was sich lesen ließ, und `faultyYaml` sagt es.
@@ -11910,36 +11986,39 @@ function parseRecord(source) {
 	const sections = split < 0 ? "" : content.slice(split);
 	const merged = isMerged(meta);
 	const updatedAt = Date.parse(meta.updated_at ?? "");
+	const item = {
+		id: meta.id,
+		title: meta.title,
+		stage: meta.stage,
+		description: body,
+		assignees: assignments(meta),
+		contributors: meta.collaborators,
+		branch: meta.branch,
+		base: meta.base,
+		contextId: meta.arbeitsstand,
+		platform: platformOf(meta),
+		merged,
+		closed: merged || stateOf$1(meta) === "closed",
+		worktree: null,
+		local: true,
+		blockers: meta.blocked_by.map((b) => b.ref),
+		tickets: ticketsIn(body),
+		notes: [],
+		favorite: false,
+		approval: null,
+		...!Number.isNaN(updatedAt) && { updatedAt }
+	};
+	const blockers = meta.blocked_by.map((blocker) => parse(blockerSchema, blocker));
+	const lossyYaml = head.lossy || losesFields(head, meta);
 	return {
 		meta,
-		item: {
-			id: meta.id,
-			title: meta.title,
-			stage: meta.stage,
-			description: body,
-			assignees: assignments(meta),
-			contributors: meta.collaborators,
-			branch: meta.branch,
-			base: meta.base,
-			contextId: meta.arbeitsstand,
-			platform: platformOf(meta),
-			merged,
-			closed: merged || stateOf$1(meta) === "closed",
-			worktree: null,
-			local: true,
-			blockers: meta.blocked_by.map((b) => b.ref),
-			tickets: ticketsIn(body),
-			notes: [],
-			favorite: false,
-			approval: null,
-			...!Number.isNaN(updatedAt) && { updatedAt }
-		},
+		item,
 		sections,
 		body,
-		blockers: meta.blocked_by.map((blocker) => parse(blockerSchema, blocker)),
+		blockers,
 		claim: claimOf(meta),
 		faultyYaml: head.faulty,
-		lossyYaml: head.lossy
+		lossyYaml
 	};
 }
 

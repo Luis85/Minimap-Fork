@@ -24,6 +24,7 @@ import {
   emptyDescription,
   findRecord,
   idFromBody,
+  isLossy,
   mirrorOf,
   newMeta,
   newerVersion,
@@ -50,6 +51,8 @@ function fail(message) {
 /** Fassung 4 (mit Azure DevOps gekoppelt) schreibt nur Minimap. */
 const refusal = (file, version) => `${file}: Fassung ${version} ändert nur Minimap (mit Azure DevOps gekoppelt)`
 
+const lossy = (file) => `${file}: Der Kopf lässt sich nicht ohne Verlust neu schreiben, die Datei bleibt unverändert`
+
 function readRecords() {
   if (!existsSync(folder)) return []
   return readdirSync(folder)
@@ -65,13 +68,18 @@ function readRecords() {
     .map((r) => ({ ...r, meta: r.parsed.meta }))
 }
 
-/** Schreibt unter <id>.md; eine Datei unter altem Namen (Fassung 1) wird umbenannt, damit Git die Spur behält. */
-function write(meta, description, sections, mirror, previousFile) {
+/**
+ * Schreibt unter <id>.md; eine Datei unter altem Namen (Fassung 1) wird umbenannt, damit Git die Spur behält. `previous`:
+ * die gelesene Akte. Jede andere Datei unter diesem Namen bleibt stehen, auch eine, die sich nicht lesen ließ.
+ */
+function write(meta, description, sections, mirror, previous) {
   mkdirSync(folder, { recursive: true })
   const file = join(folder, `${meta.id}.md`)
   const newer = existsSync(file) && newerVersion(readFileSync(file, 'utf8'))
   if (newer) fail(refusal(file, newer))
-  if (previousFile && previousFile !== file) renameSync(previousFile, file)
+  if (previous && isLossy(previous.text)) fail(lossy(previous.file))
+  if (file !== previous?.file && existsSync(file)) fail(`${file}: Die Datei gibt es schon, sie bleibt unverändert`)
+  if (previous && previous.file !== file) renameSync(previous.file, file)
   writeFileSync(file, renderRecord(meta, description, sections, mirror))
   return file
 }
@@ -103,14 +111,15 @@ function update() {
   const found = findRecord(readRecords(), { id: args.id })
   if (!found) fail(`Kein Datensatz mit der ID ${args.id}`)
   const meta = updateMeta(found.meta, null, options())
-  return write(meta, found.parsed.description, withContributor(found.parsed.sections), '', found.file)
+  return write(meta, found.parsed.description, withContributor(found.parsed.sections), '', found)
 }
 
 function migrateAll() {
-  return readRecords().flatMap(({ file, meta, parsed }) => {
-    const text = readFileSync(file, 'utf8')
-    if (!file.endsWith(`${meta.id}.md`)) return [write(meta, parsed.description, parsed.sections, mirrorOf([]), file)]
+  return readRecords().flatMap((record) => {
+    const { file, meta, parsed, text } = record
+    if (!file.endsWith(`${meta.id}.md`)) return [write(meta, parsed.description, parsed.sections, mirrorOf([]), record)]
     if (/^---\r?\nschema_version: 3\r?$/m.test(text)) return []
+    if (isLossy(text)) fail(lossy(file))
     writeFileSync(file, replaceFrontmatter(text, meta))
     return [file]
   })
@@ -135,6 +144,7 @@ function triage(input) {
       process.exitCode = 1
       continue
     }
+    if (isLossy(text)) fail(lossy(found.file))
     writeFileSync(found.file, replaceFrontmatter(text, meta))
     process.stdout.write(`${found.file}\n`)
   }
@@ -145,7 +155,7 @@ function fromGitHub(pr) {
   const found = findRecord(records, { id: args.id, number: pr.number, branch: pr.headRefName, marker: idFromBody(pr.body) })
   const meta = updateMeta(found?.meta ?? null, pr, options())
   const description = (pr.body ?? '').trim()
-  return write(meta, description, withContributor(found?.parsed.sections ?? ''), mirrorOf(pr.comments), found?.file ?? null)
+  return write(meta, description, withContributor(found?.parsed.sections ?? ''), mirrorOf(pr.comments), found)
 }
 
 checkStage()
