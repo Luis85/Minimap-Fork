@@ -68,7 +68,7 @@ Erwartet: beide Male `0`.
 git worktree add --detach ../minimap-uebertrag-369 <COMMIT>
 cd ../minimap-uebertrag-369
 git rev-parse HEAD
-git ls-files .scratch/architecture/factory
+git ls-files ".scratch/*/factory/*"
 npm ci
 npm run check:push
 ```
