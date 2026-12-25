@@ -78,6 +78,8 @@ export interface WindowRegistry {
    * Umgebung hat das vor dem Öffnen getan (terminal/44, Entscheidung 18).
    */
   closePage(pageId: number, permission?: CloseAgreement): void
+  /** Lädt die Seite des Fensters neu, ohne zu fragen; gefragt hat `windows/reload-pages.ts`. */
+  reloadPage(pageId: number): void
   /** Fortschritt in Taskleiste und Titel des Fensters, etwa beim Beenden. `undefined` nimmt ihn weg. */
   setProgress(pageId: number, text: string | undefined): void
   /** Zeigt am Fenster und an der App, welche Sessions der Umgebung dich brauchen. */

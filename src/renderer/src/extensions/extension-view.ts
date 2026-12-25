@@ -67,6 +67,8 @@ export interface ExtensionEntry {
    * erweiterungen/29): Der Knopf „Einstellungen“ steht auch ohne Felder; der Abschnitt lädt beim Aufklappen.
    */
   section?: true
+  /** Sie läuft nicht, aber dieses Fenster hat ihren Code geladen (erweiterungen/96): Er endet erst mit dem Neuladen. */
+  codeStays?: true
 }
 
 /** Ob eine Erklärung `intercepts` eine Ebene nennt. */

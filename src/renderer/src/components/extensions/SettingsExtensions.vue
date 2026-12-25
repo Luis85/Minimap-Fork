@@ -36,6 +36,7 @@ const emit = defineEmits<{
   toggle: [id: string, on: boolean]
   setting: [id: string, key: string, value: boolean | string | number]
   reload: [id: string]
+  reloadWindow: []
   trust: []
   revokeTrust: []
   restart: []
@@ -120,11 +121,14 @@ const sections = computed(() =>
           type="button"
           :class="TRUST_BUTTONS[trust].class"
           :aria-haspopup="TRUST_BUTTONS[trust].popup"
+          :aria-describedby="trust === 'revokeTrust' ? `${headingId}-revoke` : undefined"
           @click="TRUST_BUTTONS[trust].press()"
         >
           {{ t[trust] }}
         </button>
       </div>
+      <!-- Vorher gesagt (erweiterungen/96): Zurücknehmen lädt das Fenster neu. -->
+      <p v-if="trust === 'revokeTrust'" :id="`${headingId}-revoke`" class="revoke-hint">{{ t.revokeHint }}</p>
       <ul v-if="list.length" class="switch-list">
         <ExtensionRow
           v-for="entry in list"
@@ -135,6 +139,7 @@ const sections = computed(() =>
           @toggle="(on) => emit('toggle', entry.id, on)"
           @setting="(key, value) => emit('setting', entry.id, key, value)"
           @reload="emit('reload', entry.id)"
+          @reload-window="emit('reloadWindow')"
         />
       </ul>
       <p v-else class="settings-empty">{{ t.none }}</p>
@@ -182,6 +187,11 @@ const sections = computed(() =>
 /* Der Abstand steht am Kopf; `h3` bringt aus settings-page.css eigene Ränder mit. */
 .section-head h3 {
   margin: 0;
+}
+
+.revoke-hint {
+  margin: 0 0 4px;
+  color: var(--muted);
 }
 
 .fixed {

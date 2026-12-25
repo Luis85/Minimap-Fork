@@ -159,6 +159,8 @@ interface EntryInput extends Switches {
   readonly language: Language
   /** Je Erweiterung die Kürzel, die nicht gelten, beschriftet für dieses System (erweiterungen/28). */
   readonly taken?: ReadonlyMap<string, readonly string[]>
+  /** Die Erweiterungen, deren Bündel dieses Fenster geladen hat (erweiterungen/96). */
+  readonly loadedCode?: ReadonlySet<string>
 }
 
 const partsOf = (manifest: ExtensionManifest | undefined): ExtensionEntry['parts'] =>
@@ -194,6 +196,7 @@ export function userEntries(list: readonly LoadedExtension[], input: EntryInput)
       parts: partsOf(manifest),
       ...marksOf(extension),
       ...(taken?.length && { keysTaken: taken }),
+      ...(state.kind !== 'on' && input.loadedCode?.has(id) && { codeStays: true as const }),
       ...(settings.length > 0 && { settings })
     }
   })
