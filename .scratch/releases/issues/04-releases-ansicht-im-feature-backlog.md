@@ -38,7 +38,7 @@ Einstieg: `src/renderer/src/components/workflow/WorkflowView.vue` und `FeatureLi
 - [x] Die Seite eines Releases öffnet sich aus Bahn und Liste und zeigt Felder, Status als Wort, Fortschritt mit dem Nenner nach D12 („2 verworfen“) und die aufgelösten Tickets des Umfangs mit Stand als Wort. Sie ändert in diesem Ticket nichts; ein veröffentlichtes Release bietet auch später kein Bearbeiten (D9).
   - Prüfung: standard · Komponententests für offenes und veröffentlichtes Release, mit `wontfix` im Umfang · manual
   - Beleg: test · tests/unit/renderer/src/components/workflow/releases/ReleasesView.test.ts › Seite eines Releases › öffnet sich aus der Bahn und zeigt Felder, Fortschritt und die Tickets des Umfangs mit Zustand · 64486a380
-  - Beleg: test · tests/unit/renderer/src/components/workflow/releases/ReleasesView.test.ts › Seite eines Releases › zählt veröffentlicht die ausgelieferten Tickets, verworfene nicht im Nenner; zurück geht es in die Liste · 64486a380
+  - Beleg: test · tests/unit/renderer/src/components/workflow/releases/ReleasesView.test.ts › Seite eines Releases › zählt veröffentlicht die ausgelieferten Tickets, ohne Balken; zurück geht es in die Liste · f8a61044f
   - Beleg: test · tests/unit/renderer/src/components/workflow/releases/ReleasePage.edit.test.ts › Ein offenes Release ändern › ein veröffentlichtes Release hat keine Felder · 64486a380
 - [x] Ein ungültiges Release steht mit seinem Grund da und lässt sich nur öffnen; ein teilweise ungültiges nennt seine Felder (D11).
   - Prüfung: standard · Komponententests je Zustand der Datei · manual
@@ -63,7 +63,7 @@ Einstieg: `src/renderer/src/components/workflow/WorkflowView.vue` und `FeatureLi
 - [x] Aussehen und schmale Breiten sind in der echten App gegen den Clickdummy geprüft (`docs/howto/live-pruefung.md`).
   - Prüfung: review · Screenshots von Bahnen, „Abgeschlossen“ und Seite bei 1280 und 1030 px unter `## Comments` · manual
   - Beleg: screenshot · ![Bahnen bei 1030 px](assets/04-releases-ansicht-im-feature-backlog-4.png) · 129982e1b
-  - Beleg: screenshot · ![Abgeschlossen bei 1030 px](assets/04-releases-ansicht-im-feature-backlog-5.png) · 129982e1b
+  - Beleg: screenshot · ![Abgeschlossen bei 1030 px](assets/04-releases-ansicht-im-feature-backlog-5.png) · f8a61044f
   - Beleg: screenshot · ![Seite 0.3.0 bei 1030 px](assets/04-releases-ansicht-im-feature-backlog-6.png) · 129982e1b
 - [x] `npm run check:fast`, `npm run quality:change` und die CI des Pull Requests sind grün.
   - Prüfung: standard · grüner CI-Lauf des Commits unter `## Comments` · manual

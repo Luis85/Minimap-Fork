@@ -44,8 +44,8 @@ Plan: [Releases](../spec.md), D4, D5, D9, D10, D13, D24, D25; Festlegungen 2, 7,
 - [x] Texte nur aus dem Katalog `src/shared/i18n/de/` und `src/shared/i18n/en/`, keine Erklärtexte; Aussehen in der echten App geprüft.
   - Prüfung: review · Screenshot des Dialogs unter `## Comments` · manual
   - Beleg: test · tests/lint/feste-texte.test.ts › Fester Text an der Oberfläche › kommt nur aus dem Katalog · 64486a380
-  - Beleg: screenshot · ![Dialog Veröffentlichen](assets/05-veroeffentlichen-mit-shipped-1.png) · 129982e1b
-  - Beleg: screenshot · ![Diff vor dem Veröffentlichen](assets/05-veroeffentlichen-mit-shipped-2.png) · 129982e1b
+  - Beleg: screenshot · ![Dialog Veröffentlichen](assets/05-veroeffentlichen-mit-shipped-1.png) · f8a61044f
+  - Beleg: screenshot · ![Diff vor dem Veröffentlichen](assets/05-veroeffentlichen-mit-shipped-2.png) · f8a61044f
 - [x] `npm run check:fast`, `npm run quality:change` und die CI des Pull Requests sind grün.
   - Prüfung: standard · grüner CI-Lauf des Commits unter `## Comments` · manual
   - Beleg: befehl · `npm run check:fast -- 893375eb1`: 250 Tests bestanden · 129982e1b
