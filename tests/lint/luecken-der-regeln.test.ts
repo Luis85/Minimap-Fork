@@ -116,6 +116,10 @@ describe('Lücken der Import- und Globals-Regeln (quality/29)', { timeout: 30_00
       expect(await findings(main, `${load}('electron-builder')\n`)).toEqual([])
       expect(await findings(main, 'export const x = (name: string) => import(`electron${name}`)\n')).toEqual([])
       expect(await findings(main, "export const x = new Set<string>().has('electron')\n")).toEqual([])
+      // Eine Methode lädt nichts, auch neben createRequire (KERN-N2).
+      expect(await findings(main, `${load}('./a.json')\nexport const y = new Set<string>().has('electron')\n`)).toEqual(
+        []
+      )
     })
   })
 

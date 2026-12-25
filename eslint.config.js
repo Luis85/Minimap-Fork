@@ -630,7 +630,8 @@ const sourceIn = (field, source) => [
 ]
 /**
  * Was `createRequire` liefert, kann jeden Namen tragen (`require`, `load`): In einer Datei, die es nennt, zählt darum
- * jeder Aufruf mit der Quelle als erstem Argument. `require` ohne `createRequire` meldet `no-require-imports`.
+ * jeder Aufruf eines Namens oder eines Aufrufs (`createRequire(…)('…')`) mit der Quelle als erstem Argument; Methoden
+ * wie `map.get('…')` laden nichts. `require` ohne `createRequire` meldet `no-require-imports`.
  */
 const sourcesOf = ({ source }) =>
   source
@@ -638,7 +639,8 @@ const sourcesOf = ({ source }) =>
         ...sourceIn('source', source).map((value) => `ImportExpression${value}`),
         `TSImportType[source.value=/${source}/]`,
         ...sourceIn('arguments.0', source).map(
-          (value) => `Program:has(Identifier[name='createRequire']) CallExpression${value}`
+          (value) =>
+            `Program:has(Identifier[name='createRequire']) CallExpression[callee.type=/^(Identifier|CallExpression)$/]${value}`
         )
       ]
     : []

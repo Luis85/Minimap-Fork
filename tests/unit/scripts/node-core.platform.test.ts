@@ -83,6 +83,13 @@ describe.skipIf(process.platform === 'win32')('Lauf kern unter reinem Node', { t
     expect(result.stdout).toContain('vertraut: true')
   })
 
+  it('ist rot, wenn createRequire einen Ordner als Anker hat, auch hinter einem leeren catch (KERN-N1)', async () => {
+    const extra = `try {
+  (await import('node:module')).createRequire(new URL('.', import.meta.url))('electron')
+} catch {}`
+    expect((await run(core(extra))).problems).toEqual([unknown('electron als ganzes Modul')])
+  })
+
   it('ist rot, wenn ein Modul electron als Ganzes lädt', async () => {
     const source = core('', 'process.exit(0)').replace(/^import .*$/m, "import app from 'electron'")
 
