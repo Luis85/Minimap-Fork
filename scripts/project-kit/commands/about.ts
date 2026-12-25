@@ -24,7 +24,8 @@ export const helpCommand: Command = {
   options: {},
   run: (_call, { commands }) => ({
     data: { commands: commands.map(({ name, usage, purpose }) => ({ name, usage, purpose })) },
-    text: helpText(commands)
+    text: helpText(commands),
+    showsNeeds: true
   })
 }
 

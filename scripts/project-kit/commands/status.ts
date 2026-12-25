@@ -4,7 +4,7 @@ import { prStages } from '../../../src/shared/pull-requests'
 import { countTickets } from '../../../src/shared/workflow/board'
 import { cardsOf, readBoard } from '../board'
 import type { Command } from '../command'
-import { lastSync, LIVE_GITHUB, readPullRequests, stageTitle, type PullRequestInfo } from '../pull-requests'
+import { LIVE_GITHUB, readPullRequests, stageTitle, syncSpan, type PullRequestInfo } from '../pull-requests'
 
 /** Die offenen Pull Requests je Stufe; „ohne Stufe“ nur, wenn es welche gibt. */
 const openByStage = (open: readonly PullRequestInfo[]) =>
@@ -31,14 +31,14 @@ export const statusCommand: Command = {
     const records = readPullRequests(files)
     const open = records.pullRequests.filter(({ state }) => state === 'open')
     const stages = openByStage(open)
-    const sync = lastSync(records.pullRequests)
+    const sync = syncSpan(records.pullRequests)
     return {
       data: {
         project: files.name,
         areas: { total: board.areas.length, sunset },
         tickets: counts,
         columns,
-        pullRequests: { open: open.length, syncedAt: sync.syncedAt, stages }
+        pullRequests: { open: open.length, syncedAt: sync.syncedAt, oldestSyncedAt: sync.oldestSyncedAt, stages }
       },
       text: [
         `# Stand: ${files.name}`,
@@ -58,7 +58,8 @@ export const statusCommand: Command = {
         sync.text
       ].join('\n'),
       problems: [...board.problems, ...records.problems],
-      needsMinimap: [...board.needsMinimap, LIVE_GITHUB]
+      needsMinimap: [...board.needsMinimap, LIVE_GITHUB],
+      showsNeeds: true
     }
   }
 }

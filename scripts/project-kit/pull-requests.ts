@@ -102,13 +102,18 @@ function infoOf({ item, meta, blockers, claim }: RecordContent, path: string): P
 
 const stageRank = ({ stage }: PullRequestInfo): number => (stage ? prStages.indexOf(stage) : prStages.length)
 
-/** Liest jede Akte, nach Stufe und Kennung sortiert. Eine Akte gilt wie in der App nur unter der Kennung, die ihr Dateiname nennt. */
+/**
+ * Liest jede Akte, nach Stufe und Kennung sortiert. Eine Akte gilt wie in der App nur unter der Kennung, die ihr
+ * Dateiname nennt. Anders als die App nimmt das Kit keine mit Fehlern im YAML: Aus dem lesbaren Rest käme eine falsche
+ * Antwort, etwa „nicht bei GitHub“.
+ */
 export function readPullRequests(files: ProjectFiles): { pullRequests: PullRequestInfo[]; problems: Problem[] } {
   const { found, problems } = folderFiles(files, RECORD_FOLDER, '.md')
   const pullRequests: PullRequestInfo[] = []
   for (const file of found) {
     const record = 'reason' in file ? file : (parseRecord(file.text) ?? { reason: 'invalid' as const })
     if ('reason' in record) problems.push({ file: file.path, reason: record.reason })
+    else if (record.faultyYaml) problems.push({ file: file.path, reason: 'invalid-frontmatter' })
     else if (`${record.item.id}.md` !== file.name) problems.push({ file: file.path, reason: 'id-mismatch' })
     else pullRequests.push(infoOf(record, file.path))
   }
@@ -131,17 +136,38 @@ export const syncText = ({ syncedAt, number }: PullRequestInfo): string =>
       ? 'nur im Projekt, nicht bei GitHub'
       : 'Abgleich ohne Datum'
 
+/** Die Zeitpunkte der Abgleiche, der älteste zuerst. */
+const syncTimes = (pullRequests: readonly PullRequestInfo[]): string[] =>
+  pullRequests.flatMap((one) => one.syncedAt ?? []).sort()
+
 /** Der jüngste Abgleich aller Akten. */
 export function lastSync(pullRequests: readonly PullRequestInfo[]): { syncedAt: string | null; text: string } {
-  const syncedAt =
-    pullRequests
-      .flatMap((one) => one.syncedAt ?? [])
-      .sort()
-      .at(-1) ?? null
+  const syncedAt = syncTimes(pullRequests).at(-1) ?? null
   if (!pullRequests.length)
     return { syncedAt, text: `Keine Akten unter ${RECORD_FOLDER}. Der lebende Stand von GitHub fehlt.` }
   const when = syncedAt ? `vom ${minute(syncedAt)}` : 'ohne Datum'
   return { syncedAt, text: `Letzter Abgleich mit GitHub ${when}. Der lebende Stand von GitHub fehlt.` }
+}
+
+/**
+ * Der jüngste Abgleich aller Akten und der älteste der offenen. Der Text nennt die Spanne der offenen: Ihre Zahlen je
+ * Stufe sind so alt wie die älteste, nicht wie die jüngste.
+ */
+export function syncSpan(pullRequests: readonly PullRequestInfo[]): {
+  syncedAt: string | null
+  oldestSyncedAt: string | null
+  text: string
+} {
+  const last = lastSync(pullRequests)
+  const times = syncTimes(pullRequests.filter(({ state }) => state === 'open'))
+  const [from, to] = [times[0], times.at(-1)]
+  if (from === undefined || to === undefined) return { ...last, oldestSyncedAt: null }
+  const when = from === to ? `am ${minute(from)}` : `zwischen ${minute(from)} und ${minute(to)}`
+  return {
+    syncedAt: last.syncedAt,
+    oldestSyncedAt: from,
+    text: `Offene Akten mit GitHub abgeglichen ${when}. Der lebende Stand von GitHub fehlt.`
+  }
 }
 
 /** `#12 Titel`, ohne Nummer nur der Titel. */

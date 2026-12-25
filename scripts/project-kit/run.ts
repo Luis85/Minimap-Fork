@@ -5,6 +5,7 @@ import type { Answer, Call, Command, Misuse, Need } from './command'
 import { helpText } from './commands/about'
 import { commands } from './commands/index'
 import { problemWords, type ProjectFiles } from './files'
+import { listLine } from './text'
 
 /** Was Zustand außerhalb des Projektordners hat; das fehlt jeder Antwort. */
 const ALWAYS_NEEDS: readonly Need[] = [
@@ -84,11 +85,13 @@ export function runKit(argv: readonly string[], files: ProjectFiles, kit: string
   const needsMinimap = [...ALWAYS_NEEDS, ...(answer.needsMinimap ?? [])]
   const exitCode = problems.length || answer.failed ? 1 : 0
   if (json) return { out: print({ ...answer.data, problems, needsMinimap }), err: '', exitCode }
-  const unread = problems.map(({ file, reason }) => `- ${file} ${problemWords[reason]}`)
+  const unread = problems.map(({ file, reason }) => listLine(`${file} ${problemWords[reason]}`))
   const text = [
     answer.text.trimEnd(),
     ...(unread.length ? ['## Nicht lesbar', unread.join('\n')] : []),
-    ['Minimap nötig für:', ...needsMinimap.map(({ name, why }) => `- ${name}: ${why}`)].join('\n')
+    ...(answer.showsNeeds
+      ? [['Minimap nötig für:', ...needsMinimap.map(({ name, why }) => `- ${name}: ${why}`)].join('\n')]
+      : [])
   ]
   return { out: printable(text.join('\n\n')), err: '', exitCode }
 }

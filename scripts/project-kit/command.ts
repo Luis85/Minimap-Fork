@@ -1,6 +1,6 @@
 /**
  * Was ein Befehl des Projekt-Kits ist (geteilte-domaene/10). Ein neuer Befehl ist ein Modul unter `commands/` und eine
- * Zeile in `commands/index.ts`; Aufruf, `--json`, Exit-Code und „Minimap nötig“ macht `run.ts` für alle gleich.
+ * Zeile in `commands/index.ts`; Aufruf, `--json`, Exit-Code und `needsMinimap` macht `run.ts` für alle gleich.
  */
 import type { ParseArgsConfig } from 'node:util'
 import type { Problem, ProjectFiles } from './files'
@@ -20,6 +20,8 @@ export interface Answer {
   problems?: Problem[]
   /** Was zu dem hinzukommt, das immer fehlt (`ALWAYS_NEEDS`). */
   needsMinimap?: Need[]
+  /** Nennt auch der Text, wofür Minimap nötig ist? `--json` nennt es immer (E254). */
+  showsNeeds?: boolean
   /** Endet auch ohne Unlesbares mit 1, etwa `spur --streng` bei einer Lücke. */
   failed?: boolean
 }

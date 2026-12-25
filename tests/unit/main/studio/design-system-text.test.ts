@@ -44,6 +44,14 @@ describe('Name im Frontmatter umschreiben (design-systems/06, D8, D29)', () => {
     expect(readDesignText(renamed.text)).toMatchObject({ tokens: { name: 'Marke', colors: { a: '#000' } } })
   })
 
+  it('liest eine importierte DESIGN.md mit großem Kopf unter dem neuen Namen', () => {
+    const colors = Array.from({ length: 4000 }, (_, index) => `  farbe-${index}: "#0b5fff"`).join('\n')
+    const renamed = renameDesignText(`---\nname: Marke\ncolors:\n${colors}\n---\nText\n`, 'Kopie')
+    if ('reason' in renamed) throw new Error(renamed.reason)
+    expect(renamed.text.length).toBeGreaterThan(65_536)
+    expect(readDesignText(renamed.text)).toMatchObject({ tokens: { name: 'Kopie' } })
+  })
+
   it('lehnt ohne lesbares Frontmatter oder mit Konfliktmarken ab', () => {
     expect(renameDesignText('# Nur Text\n', 'X')).toEqual({ reason: 'invalid-format' })
     expect(renameDesignText('---\n---\nText\n', 'X')).toEqual({ reason: 'invalid-format' })
