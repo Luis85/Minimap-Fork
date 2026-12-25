@@ -6,7 +6,7 @@
 
 **Blocked by:** 69, 77, agenten-zugriff/44, agenten-zugriff/48, erweiterungen/95
 
-**Status:** needs-info — wartet auf die dritte Prüfung des Entwurfs
+**Status:** needs-info — der Entwurf hat die dritte Prüfung nicht bestanden (kein P0, drei P1); offen sind Entscheidungen des Nutzers
 
 Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 10 · Entscheidungen 92, 117, 127, 161, 194, 200, 86, 211, 216, 218
 
@@ -14,7 +14,7 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 
 Lücke L3 in Abschnitt 9 und Abschnitt 10 der [Einordnung](../../architecture/research/einordnung/e-host-dienste.md). Belege am Code: `terminalForInput`, `beginPrompt` und `endPrompt` in `src/main/ipc/plugins/design-studio/studio-handoffs.ts:116-119`, das Tippen in `src/main/studio/handoff-queue.ts:162-180`. Kein Eintrag des Fenstervertrags: Die 17 Einträge von Terminal und Shell bleiben beim Fenster (E117). Entschieden ist: Mit `sessions.typePrompt` bekommt der Katalog die erste Operation, die in ein Terminal schreibt, mit dem Merkmal „nur der Mensch“ (E194); sie erreicht nur den Besitzer nach E86, nie ein Gerät (E211); der Kern hält den Auftrag, einen gespeicherten Aufrufer gibt es nicht (E216). ADR `0034` verbietet das Tippen Agenten weiter. Beim Nutzer liegt Vorschlag V12 der Einordnung: ob ein gehaltener Auftrag mit dem Fenster endet, das ihn gesendet hat. Es brauchen sie erweiterungen/78 und design-studio/39. `sessions.processes` stand bis zur dritten Fassung in diesem Ticket und ist jetzt 95, damit die zweite Probe nicht auf die erste Operation wartet, die in ein Terminal schreibt (E218).
 
-**Wartet auf die dritte Prüfung des Entwurfs:** zweiter [Bericht](../../architecture/research/einordnung/m-zweite-pruefung-host-dienste.md), Befunde N1 bis N21. Die dritte Fassung der [Einordnung](../../architecture/research/einordnung/e-host-dienste.md) arbeitet sie und die Entscheidungen E209 bis E218 ein; die Kriterien folgen ihr. Gebaut wird erst nach der dritten Prüfung.
+**Wartet auf die dritte Prüfung des Entwurfs:** zweiter [Bericht](../../architecture/research/einordnung/m-zweite-pruefung-host-dienste.md), Befunde N1 bis N21. Die dritte Fassung der [Einordnung](../../architecture/research/einordnung/e-host-dienste.md) arbeitet sie und die Entscheidungen E209 bis E218 ein; die Kriterien folgen ihr. Die dritte Prüfung vom 25. Dezember 2026 hat die dritte Fassung nicht bestanden: kein P0, drei P1 zur zweiten Probe und zu zwei Vorschlägen, die der Nutzer entscheidet ([Bericht](../../architecture/research/einordnung/o-dritte-pruefung-host-dienste.md)). Gebaut wird erst, wenn sie geklärt sind und der Nutzer das Gate freigibt.
 
 ## Abnahmekriterien
 

@@ -6,7 +6,7 @@
 
 **Blocked by:** 52, 43, app-rahmen/119, 33, mcp-server/18
 
-**Status:** needs-info — die zweite Fassung des Entwurfs wartet auf die erneute Prüfung
+**Status:** needs-info — der Entwurf hat die dritte Prüfung nicht bestanden (kein P0); offen sind nur Punkte zu Geräten am Tor
 
 Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 11 · Entscheidungen 4, 71, 150, 170, 171, 196, 197, 198, 202, 208
 
@@ -14,7 +14,7 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 
 Der Port `McpHttpHost` wird ein Host mit Familien; der MCP-Teil bleibt dahinter unverändert. Regeln, Zustände und Grenzwerte: ADR `0054`. Stand der Prüfungen heute: [Erhebung](../../architecture/research/einordnung/f-http.md), Teil 5.7; Fundstelle jeder Zahl: Teil 17. Ströme baut 56. Gegenüber der Fassung vom 24. Dezember: Die alten Kriterien 2 und 3 sind Kriterium 2, die Grenzen stehen in Kriterium 3, Kriterium 4 ist neu. Belege zu Kriterium 4: Der Leerlauf von Node trennt auch einen arbeitenden Handler (am 24. Dezember 2026 unter Windows 11 gemessen); die lokale Tür wartet `longestWaitMs` und 30 s (`doorAnswerWithin` in `src/shared/agent-api/door-connection.ts`, Pull Request #351), und das Schließen der Verbindung bricht dort jeden Aufruf ab. Kriterium 6 hängt an agenten-zugriff/33 (ein Kern je Profil). Vorschlag des Entwurfs, vom Nutzer nicht eigens entschieden (ADR `0054`, „Offen“): die Zahl je Aufrufer in Kriterium 3; der Zuschlag, die Vorgabe und der Name des Grundes in Kriterium 4; der Schlüssel der Einstellung (`agentApiHttp`) in Kriterium 5; die zwei letzten Sätze von Kriterium 6; die Wörter des Zustands in Kriterium 7. Stand je Befund der ersten und der zweiten Prüfung: [Erhebung](../../architecture/research/einordnung/f-http.md), Teil 18 und 19.
 
-**Zweite Prüfung nicht bestanden (24. Dezember 2026):** Fünf neue Befunde der Stufe P1, und zwei der ersten Prüfung sind nur zum Teil behoben (erster [Bericht](../../architecture/research/einordnung/j-pruefung-http-remote-control.md)). Der Entwurf ist am 25. Dezember 2026 überarbeitet (E195 bis E208); gebaut wird erst nach der erneuten Prüfung, oder wenn der Nutzer das Gate überspringt.
+**Zweite Prüfung nicht bestanden (24. Dezember 2026):** Fünf neue Befunde der Stufe P1, und zwei der ersten Prüfung sind nur zum Teil behoben (erster [Bericht](../../architecture/research/einordnung/j-pruefung-http-remote-control.md)). Die zweite Fassung des Entwurfs vom 25. Dezember 2026 (E195 bis E208) hat die dritte Prüfung nicht bestanden ([Bericht](../../architecture/research/einordnung/n-dritte-pruefung-http-remote-control.md)): kein P0; „HTTP auf Loopback“ ist ohne offenen P1, fünf P1 betreffen Geräte am Tor. Gebaut wird erst, wenn der Nutzer das Gate für dieses Ticket freigibt.
 
 **Zweite Fassung (25. Dezember 2026):** Die Kriterien sind nach den Befunden N1 bis N16 der [zweiten Prüfung](../../architecture/research/einordnung/l-zweite-pruefung-http-remote-control.md) und nach E195 bis E208 überarbeitet; welcher Befund wo steht, nennt die Erhebung in Teil 19. Die erneute Prüfung steht aus.
 

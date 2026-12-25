@@ -6,7 +6,7 @@
 
 **Blocked by:** 51, 39, workflow-board/68
 
-**Status:** needs-info — die zweite Fassung des Entwurfs wartet auf die erneute Prüfung
+**Status:** needs-info — der Entwurf hat die dritte Prüfung nicht bestanden (kein P0); offen sind nur Punkte zu Geräten am Tor
 
 Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 11 · Entscheidungen 71, 97, 150, 198, 202
 
@@ -14,7 +14,7 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 
 Entwurf: [HTTP und Remote Control](../../architecture/research/einordnung/f-http.md), Teil 5.2 bis 5.4. ADR `0054`. Grenzwerte, Fristen, Schalter und die Kriterien je Betriebssystem (A26) stehen beim Listener (55): Dieses Modul öffnet keinen Socket. Zu Kriterium 6: Das Tor aus Pull Request #351 nimmt den Ordner des Aufrufs schon als eigenes Feld (`GateCall.folder` in `src/main/agent-api/gate.ts`) und antwortet ohne ihn für ein Token mit Lauf `outside-scope` (`src/main/agent-api/token-hold.ts`); MCP über HTTP liest dieselbe Kopfzeile (`FOLDER_HEADER` in `src/main/adapters/mcp-http/http-host.ts`). Nicht geprüft: wie ein Pfad mit Zeichen außerhalb von ASCII in der Kopfzeile ankommt; das Ticket klärt es mit einem Test. Vorschlag des Entwurfs, vom Nutzer nicht eigens entschieden: die Namen der neuen Gründe in Kriterium 2 und die Zahl in Kriterium 7 (ADR `0054`, „Offen“). Stand je Befund der ersten und der zweiten Prüfung: [Erhebung](../../architecture/research/einordnung/f-http.md), Teil 18 und 19.
 
-**Zweite Prüfung nicht bestanden (24. Dezember 2026):** Fünf neue Befunde der Stufe P1, und zwei der ersten Prüfung sind nur zum Teil behoben (erster [Bericht](../../architecture/research/einordnung/j-pruefung-http-remote-control.md)). Der Entwurf ist am 25. Dezember 2026 überarbeitet (E195 bis E208); gebaut wird erst nach der erneuten Prüfung, oder wenn der Nutzer das Gate überspringt.
+**Zweite Prüfung nicht bestanden (24. Dezember 2026):** Fünf neue Befunde der Stufe P1, und zwei der ersten Prüfung sind nur zum Teil behoben (erster [Bericht](../../architecture/research/einordnung/j-pruefung-http-remote-control.md)). Die zweite Fassung des Entwurfs vom 25. Dezember 2026 (E195 bis E208) hat die dritte Prüfung nicht bestanden ([Bericht](../../architecture/research/einordnung/n-dritte-pruefung-http-remote-control.md)): kein P0; „HTTP auf Loopback“ ist ohne offenen P1, fünf P1 betreffen Geräte am Tor. Gebaut wird erst, wenn der Nutzer das Gate für dieses Ticket freigibt.
 
 **Zweite Fassung (25. Dezember 2026):** Die Kriterien sind nach den Befunden N1 bis N16 der [zweiten Prüfung](../../architecture/research/einordnung/l-zweite-pruefung-http-remote-control.md) und nach E195 bis E208 überarbeitet; welcher Befund wo steht, nennt die Erhebung in Teil 19. Die erneute Prüfung steht aus.
 

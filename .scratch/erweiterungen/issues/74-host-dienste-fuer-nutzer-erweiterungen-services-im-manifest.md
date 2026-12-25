@@ -6,7 +6,7 @@
 
 **Blocked by:** 57, 65, 66, 67, 68, 52, agenten-zugriff/48, 95
 
-**Status:** needs-info — wartet auf die dritte Prüfung des Entwurfs
+**Status:** needs-info — der Entwurf hat die dritte Prüfung nicht bestanden (kein P0, drei P1); offen sind Entscheidungen des Nutzers
 
 Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 10 · Entscheidungen 86, 128, 137, 138, 162, 163, 164, 183, 190, 212, 213, 189, 191
 
@@ -14,7 +14,7 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 
 Kein Eintrag der Erlaubnisliste. Entschieden ist: Ein Manifest ohne beide Felder behält genau die Fläche der API v1 (E162); über `services` kommen genau `settings.watch` und `platform.id` zu Nutzer-Plugins (E189); `publish` ist kein Dienst und hängt am Feld `events` (E190); die Sperre gilt am Dienst für jede Kern-Erweiterung und an den Dateioperationen für jeden Aufrufer der Art `plugin` (E191, E212). Die Wörter je Dienst und Operation legt dieses Ticket an (Befund 18 der ersten Prüfung). `loadData`, `saveData`, `log` und `publish` baut 75 (E128). Beim Nutzer liegt noch Vorschlag V10 der [Einordnung](../../architecture/research/einordnung/e-host-dienste.md): Heute gilt Vertrauen je Umgebung (`src/main/ipc/plugins/extension-trust.ts:38-47`) und wird nur für Erweiterungen aus dem Ordner einer Umgebung gefragt (`src/main/ipc/plugins/user-extensions.ts:185`).
 
-**Wartet auf die dritte Prüfung des Entwurfs:** zweiter [Bericht](../../architecture/research/einordnung/m-zweite-pruefung-host-dienste.md), Befunde N1 bis N21. Die dritte Fassung der [Einordnung](../../architecture/research/einordnung/e-host-dienste.md) arbeitet sie und die Entscheidungen E209 bis E218 ein; die Kriterien folgen ihr. Gebaut wird erst nach der dritten Prüfung.
+**Wartet auf die dritte Prüfung des Entwurfs:** zweiter [Bericht](../../architecture/research/einordnung/m-zweite-pruefung-host-dienste.md), Befunde N1 bis N21. Die dritte Fassung der [Einordnung](../../architecture/research/einordnung/e-host-dienste.md) arbeitet sie und die Entscheidungen E209 bis E218 ein; die Kriterien folgen ihr. Die dritte Prüfung vom 25. Dezember 2026 hat die dritte Fassung nicht bestanden: kein P0, drei P1 zur zweiten Probe und zu zwei Vorschlägen, die der Nutzer entscheidet ([Bericht](../../architecture/research/einordnung/o-dritte-pruefung-host-dienste.md)). Gebaut wird erst, wenn sie geklärt sind und der Nutzer das Gate freigibt.
 
 ## Abnahmekriterien
 

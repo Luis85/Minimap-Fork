@@ -6,7 +6,7 @@
 
 **Blocked by:** 69, 77, agenten-zugriff/44, agenten-zugriff/48, agenten-zugriff/54
 
-**Status:** needs-info — wartet auf die dritte Prüfung des Entwurfs
+**Status:** needs-info — der Entwurf hat die dritte Prüfung nicht bestanden (kein P0, drei P1); offen sind Entscheidungen des Nutzers
 
 Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 10 · Entscheidungen 80, 137, 146, 217, 218
 

@@ -6,7 +6,7 @@
 
 **Blocked by:** 43, 44
 
-**Status:** needs-info — wartet auf die dritte Prüfung des Entwurfs
+**Status:** needs-info — der Entwurf hat die dritte Prüfung nicht bestanden (kein P0, drei P1); offen sind Entscheidungen des Nutzers
 
 Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 3 · Entscheidungen 86, 107, 161, 162, 164, 183, 80, 210, 216, 217
 
@@ -14,7 +14,7 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 
 Stand nach Pull Request #351: `definePlugin` hat schon ein Feld `operations` (`src/shared/plugins/define.ts`). Es nennt die Operationen, die eine Kern-Erweiterung zum Katalog beiträgt, und ihr Haupt-Teil gibt unter demselben Namen die Handler (`defineMainPlugin`). Das Feld aus E162 (welche Operationen sie rufen darf) heißt darum `calls` (E183).
 
-**Wartet auf die dritte Prüfung des Entwurfs:** zweiter [Bericht](../../architecture/research/einordnung/m-zweite-pruefung-host-dienste.md), Befunde N1 bis N21. Die dritte Fassung der [Einordnung](../../architecture/research/einordnung/e-host-dienste.md) arbeitet sie und die Entscheidungen E209 bis E218 ein; die Kriterien folgen ihr. Gebaut wird erst nach der dritten Prüfung.
+**Wartet auf die dritte Prüfung des Entwurfs:** zweiter [Bericht](../../architecture/research/einordnung/m-zweite-pruefung-host-dienste.md), Befunde N1 bis N21. Die dritte Fassung der [Einordnung](../../architecture/research/einordnung/e-host-dienste.md) arbeitet sie und die Entscheidungen E209 bis E218 ein; die Kriterien folgen ihr. Die dritte Prüfung vom 25. Dezember 2026 hat die dritte Fassung nicht bestanden: kein P0, drei P1 zur zweiten Probe und zu zwei Vorschlägen, die der Nutzer entscheidet ([Bericht](../../architecture/research/einordnung/o-dritte-pruefung-host-dienste.md)). Gebaut wird erst, wenn sie geklärt sind und der Nutzer das Gate freigibt.
 
 Stand des Tors auf Pull Request #351 (`256db9c39`), an dem die Kriterien 4, 7 und 8 ansetzen: `Caller.environment` ist Pflicht (`src/shared/agent-api/caller.ts:45-47` auf #351); die Bindung an den Arbeitsordner prüft `admitted` und entfernt sie aus dem Aufrufer (`src/main/agent-api/gate.ts:142-154` auf #351); `open()` lässt `own-runs` zu, sobald `caller.run` gesetzt ist (`gate.ts:131-132`), und `access.check` legt eine Zugriffsanfrage an (`gate.ts:206,213`). Regeln und Vorschläge V1 bis V4: Abschnitt 3 der [Einordnung](../../architecture/research/einordnung/e-host-dienste.md), „Weiterruf durchs Tor“ und „Aufrufer ohne Umgebung“. Den Kontext der Erweiterung mit `call` baut erweiterungen/57; die Probe dafür ist erweiterungen/95 (E218).
 

@@ -6,7 +6,7 @@
 
 **Blocked by:** agenten-zugriff/48, workflow-board/71, workflow-board/72, workflow-board/73, always-on-agents/32, always-on-agents/33, native-agent-sessions/104, native-agent-sessions/105, 40, agenten-zugriff/42, workflow-board/88, workflow-board/79, workflow-board/82, workflow-board/81, native-agent-sessions/108, always-on-agents/35, git/14, git/19, 95
 
-**Status:** needs-info — wartet auf die dritte Prüfung des Entwurfs
+**Status:** needs-info — der Entwurf hat die dritte Prüfung nicht bestanden (kein P0, drei P1); offen sind Entscheidungen des Nutzers
 
 Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 10 · Entscheidungen 86, 137, 143, 161, 162, 165, 183, 192
 
@@ -16,7 +16,7 @@ Einträge, die dieses Ticket entfernt (10 von 122 in `tests/lint/core-glieder-er
 
 **Wartet auf:** Pull Request #333 in `main` (E143)
 
-**Wartet auf die dritte Prüfung des Entwurfs:** zweiter [Bericht](../../architecture/research/einordnung/m-zweite-pruefung-host-dienste.md), Befunde N1 bis N21. Die dritte Fassung der [Einordnung](../../architecture/research/einordnung/e-host-dienste.md) arbeitet sie und die Entscheidungen E209 bis E218 ein; die Kriterien folgen ihr. Gebaut wird erst nach der dritten Prüfung.
+**Wartet auf die dritte Prüfung des Entwurfs:** zweiter [Bericht](../../architecture/research/einordnung/m-zweite-pruefung-host-dienste.md), Befunde N1 bis N21. Die dritte Fassung der [Einordnung](../../architecture/research/einordnung/e-host-dienste.md) arbeitet sie und die Entscheidungen E209 bis E218 ein; die Kriterien folgen ihr. Die dritte Prüfung vom 25. Dezember 2026 hat die dritte Fassung nicht bestanden: kein P0, drei P1 zur zweiten Probe und zu zwei Vorschlägen, die der Nutzer entscheidet ([Bericht](../../architecture/research/einordnung/o-dritte-pruefung-host-dienste.md)). Gebaut wird erst, wenn sie geklärt sind und der Nutzer das Gate freigibt.
 
 ## Abnahmekriterien
 

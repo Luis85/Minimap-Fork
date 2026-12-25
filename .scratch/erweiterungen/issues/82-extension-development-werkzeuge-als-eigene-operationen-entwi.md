@@ -6,7 +6,7 @@
 
 **Blocked by:** agenten-zugriff/48, agenten-zugriff/41, 54, 55, app-rahmen/122, app-rahmen/140, 60, 61, 95
 
-**Status:** needs-info — wartet auf die dritte Prüfung des Entwurfs
+**Status:** needs-info — der Entwurf hat die dritte Prüfung nicht bestanden (kein P0, drei P1); offen sind Entscheidungen des Nutzers
 
 Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 10 · Entscheidungen 86, 88, 137, 161, 162, 165, 183, 213, 193
 
@@ -14,7 +14,7 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 
 Einträge, die dieses Ticket entfernt (5 von 122 in `tests/lint/core-glieder-erlaubt.ts`, Stand dieses Branches): `extension-development`: `ports.extensionTools`, `extensionToolAnswers`, `userExtensions`, `extensionHost`, `extensionProfile`. Ziel je Eintrag: [Tabelle der Einordnung](../../architecture/research/einordnung/e-host-dienste.md). Vor dem Bau wird gegen `main` neu gezählt; ein Eintrag ohne Ziel hält das Ticket an (E209). Nach Befund 16 der ersten Prüfung hat `trust-exemption` nur zwei Abfragen (`src/shared/capabilities/trust-exemption.ts`); den Wechsel trägt deshalb die Einstellung (E193, E213). Heute kommt der Ordner nur aus dem Dialog, „kein Pfad kommt über den Vertrag“ (`src/main/ipc/plugins/extension-development/development.ts:15-16`), und die Ausnahme gilt nur, solange die Erweiterung läuft (`development.ts:14`). Wie der Handler der Ordnerwahl schreibt, ist Vorschlag V6 der Einordnung (`settings.setChosen` mit einer Wurzel der Art `chosen`). Die Kennungen `extension-development.*` sind Vorschläge der Einordnung; eine beigetragene Operation muss mit der Kennung der Erweiterung beginnen (`src/shared/plugins/define.ts:255` auf #351). Den Wert zieht app-rahmen/140 in Schritt 7 aus `extension-development.json` in die Ablage der Schicht und legt die Definition dafür im Kern an; dieses Ticket zieht die Definition in die Daten von `extension-development`, sodass sie mit der abgeschalteten Erweiterung aus `settings.list` fällt und der Wert liegen bleibt (E213; so hält es 94 für die übrigen Kern-Erweiterungen). Die Ordnerwahl als Operation baut 55 in Schritt 9, dort noch unter dem Namen ihres Eintrags im Fenstervertrag; hier bekommt sie die Kennung mit dem Präfix der Erweiterung und schreibt in die Einstellung statt in die Datei.
 
-**Wartet auf die dritte Prüfung des Entwurfs:** zweiter [Bericht](../../architecture/research/einordnung/m-zweite-pruefung-host-dienste.md), Befunde N1 bis N21. Die dritte Fassung der [Einordnung](../../architecture/research/einordnung/e-host-dienste.md) arbeitet sie und die Entscheidungen E209 bis E218 ein; die Kriterien folgen ihr. Gebaut wird erst nach der dritten Prüfung.
+**Wartet auf die dritte Prüfung des Entwurfs:** zweiter [Bericht](../../architecture/research/einordnung/m-zweite-pruefung-host-dienste.md), Befunde N1 bis N21. Die dritte Fassung der [Einordnung](../../architecture/research/einordnung/e-host-dienste.md) arbeitet sie und die Entscheidungen E209 bis E218 ein; die Kriterien folgen ihr. Die dritte Prüfung vom 25. Dezember 2026 hat die dritte Fassung nicht bestanden: kein P0, drei P1 zur zweiten Probe und zu zwei Vorschlägen, die der Nutzer entscheidet ([Bericht](../../architecture/research/einordnung/o-dritte-pruefung-host-dienste.md)). Gebaut wird erst, wenn sie geklärt sind und der Nutzer das Gate freigibt.
 
 ## Abnahmekriterien
 

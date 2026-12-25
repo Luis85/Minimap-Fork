@@ -6,7 +6,7 @@
 
 **Blocked by:** 57, agenten-zugriff/48, agenten-zugriff/54, sessions/95
 
-**Status:** needs-info — wartet auf die dritte Prüfung des Entwurfs
+**Status:** needs-info — der Entwurf hat die dritte Prüfung nicht bestanden (kein P0, drei P1); offen sind Entscheidungen des Nutzers
 
 Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 10 · Entscheidungen 80, 86, 137, 161, 183, 209, 210, 217, 218
 
@@ -18,9 +18,9 @@ Einträge, die dieses Ticket entfernt (4 von 122 in `tests/lint/core-glieder-erl
 
 - [ ] Der Handler von „Zeigen“ (eine Anfrage des Fensters) ruft über `context.call` die Operation `sessions.showTerminal` (sessions/95) mit dem Aufrufer seiner Anfrage, also `owner`. `core.terminals` und `registry.focusPage` ruft der Monitor nicht mehr, und `terminal.show` und `shell.show` meldet er nicht mehr selbst.
   - Prüfung: critical · Test: Der Aufruf kommt mit dem Aufrufer `owner` am Tor an; Test von „Zeigen“ für eine Session, eine Shell und ein Terminal, das nicht mehr offen ist · manual
-- [ ] Das Messen gehört zu keiner Anfrage: Der Takt liest die Prozessbäume über dieselbe Operation als `plugin` mit der Kennung der Erweiterung und ohne Umgebung. `sessions.processes` ist profilweit und antwortet für die Terminals aller Fenster (E80, E217).
+- [ ] Das Messen gehört zu keiner Anfrage: Der Takt liest die Prozessbäume über die Operation `sessions.processes` als `plugin` mit der Kennung der Erweiterung und ohne Umgebung. `sessions.processes` ist profilweit und antwortet für die Terminals aller Fenster (E80, E217).
   - Prüfung: critical · Test: Der Aufruf kommt als `plugin` ohne Umgebung am Tor an und wird beantwortet; Test: Eine Operation eines Ordners antwortet demselben Aufruf mit einem geschlossenen Grund · manual
-- [ ] Die Daten von `system-monitor` nennen `sessions.processes` unter `calls`. Ein Aufruf einer Operation, die dort nicht steht, wird abgewiesen, legt keine Zugriffsanfrage an und antwortet mit dem Grund (E183, E210).
+- [ ] Die Daten von `system-monitor` nennen `sessions.processes` und `sessions.showTerminal` unter `calls`, sonst nichts. Ein Aufruf einer Operation, die dort nicht steht, wird abgewiesen, legt keine Zugriffsanfrage an und antwortet mit dem Grund (E183, E210).
   - Prüfung: critical · Test mit einer Operation außerhalb von `calls`: Grund, danach keine Zugriffsanfrage im Register · manual
 - [ ] `windows` trägt, was der Monitor braucht: `shown(page)` und `environmentOf(page)` für eine fremde Seite; den Rest des Dienstes baut 65. Die Seite eines Terminals kommt als `PageRef` aus `sessions.processes`, nicht als Objekt von Electron.
   - Prüfung: standard · Typtest; Test mit zwei Fenstern und zwei Umgebungen · manual
