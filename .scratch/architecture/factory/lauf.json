@@ -234,6 +234,10 @@
       "id": "einordnung-336",
       "title": "Azure DevOps im Plan",
       "started": true
+    },
+    {
+      "id": "agenten-zugriff-36",
+      "title": "Der Kern läuft unter Linux ohne Anzeige, belegt am Paket"
     }
   ],
   "findings": [
@@ -686,7 +690,8 @@
       "text": "Darf ein Agent ein Release absagen, oder an einem veröffentlichten noch Release Notes und Meldungen ändern?",
       "recommendation": "Nein, beides nur du im Fenster. Vorbereiten darf er weiter.",
       "why": "Du hast entschieden, dass nur du veröffentlichst. Absagen und nachträgliches Ändern wirken genauso nach außen.",
-      "blocks": "nichts, bis dahin gilt die Empfehlung"
+      "blocks": "nichts, bis dahin gilt die Empfehlung",
+      "answer": "Empfehlung angenommen („alles akzeptiert“ im Chat, 25.12.)."
     },
     {
       "id": "erweiterung-als-projekt",
@@ -694,7 +699,8 @@
       "text": "Wenn du den Ordner einer installierten Erweiterung aus Minimaps Datenordner selbst als Projekt öffnest: Dürfen Agenten dort arbeiten?",
       "recommendation": "Nein, er bleibt für Agenten gesperrt. Entwickelt wird eine Erweiterung in einem eigenen Ordner.",
       "why": "Sonst könnte ein Agent Code ändern, der danach mit deinen Rechten in Minimap läuft.",
-      "blocks": "nichts, bis dahin gilt die Empfehlung"
+      "blocks": "nichts, bis dahin gilt die Empfehlung",
+      "answer": "Empfehlung angenommen („alles akzeptiert“ im Chat, 25.12.)."
     },
     {
       "id": "abmelden-beendet-kern",
@@ -702,7 +708,8 @@
       "text": "Läuft Minimap ohne Fenster und du meldest dich am Rechner ab oder fährst ihn herunter: Darf Minimap dann enden, auch wenn unter Windows gerade noch ein Agent arbeitet oder etwas ungespeichert ist?",
       "recommendation": "Ja, so wie heute mit Fenster. Die Regel „laufende Arbeit immer schützen“ gilt für alles, was Minimap selbst beendet.",
       "why": "Beim Herunterfahren entscheidet das Betriebssystem; aufhalten lässt es sich dort nur kurz.",
-      "blocks": "nichts, bis dahin bleibt es wie gebaut"
+      "blocks": "nichts, bis dahin bleibt es wie gebaut",
+      "answer": "Empfehlung angenommen („alles akzeptiert“ im Chat, 25.12.)."
     },
     {
       "id": "autopilot-haelt-kern",
@@ -710,7 +717,8 @@
       "text": "Minimap läuft ohne Fenster, ein Autopilot ist eingeschaltet, startet aber gerade nichts. Soll Minimap weiterlaufen, wenn du das Terminal schließt?",
       "recommendation": "Nein. Es endet wie besprochen mit dem Terminal; wer es dauerhaft will, startet es über das System.",
       "why": "Sonst liefe Minimap unbemerkt weiter, nur weil irgendwo ein Autopilot an ist.",
-      "blocks": "nichts, bis dahin bleibt es wie gebaut"
+      "blocks": "nichts, bis dahin bleibt es wie gebaut",
+      "answer": "Empfehlung angenommen („alles akzeptiert“ im Chat, 25.12.)."
     },
     {
       "id": "serve-als-root",
@@ -718,7 +726,8 @@
       "text": "Soll Minimap ohne Fenster unter Linux auch als root starten, wie es in vielen Containern üblich wäre?",
       "recommendation": "Nein. Es lehnt ab wie heute, nennt künftig aber den Grund und sagt, dass man es als gewöhnlicher Nutzer startet.",
       "why": "Als root ginge es nur ohne Schutzschicht: Jede geöffnete Seite liefe mit vollen Rechten auf dem Rechner.",
-      "blocks": "nichts, bis dahin bleibt es wie gebaut"
+      "blocks": "nichts, bis dahin bleibt es wie gebaut",
+      "answer": "Empfehlung angenommen („alles akzeptiert“ im Chat, 25.12.)."
     },
     {
       "id": "azure-backlog-agent",
@@ -726,7 +735,8 @@
       "text": "Darf ein Agent mit „Steuern“ das Backlog aus Azure DevOps neu abrufen? Der Abruf schreibt die Work Items als Dateien ins Projekt und entfernt erledigte.",
       "recommendation": "Ja, aber nur über die Verbindung, die du auf diesem Rechner bestätigt hast. Von Hand geänderte Dateien bleiben immer stehen.",
       "why": "In Azure DevOps selbst ändert der Abruf nichts, im Projekt nur Dateien, die er selbst angelegt hat. Bisher gilt: Abruf nur auf Klick.",
-      "blocks": "nichts, bis dahin darf es nur der Mensch"
+      "blocks": "nichts, bis dahin darf es nur der Mensch",
+      "answer": "Empfehlung angenommen („alles akzeptiert“ im Chat, 25.12.)."
     },
     {
       "id": "azure-pull-requests-agent",
@@ -734,7 +744,8 @@
       "text": "Bei GitHub darf ein Agent mit „Steuern“ Pull Requests abgleichen, pushen, veröffentlichen und kommentieren. Soll das bei Azure DevOps genauso gelten?",
       "recommendation": "Ja, über die von dir bestätigte Verbindung. Genehmigen und Mergen bleiben bei dir.",
       "why": "Alles liefe mit deiner Anmeldung. Die Regel für GitHub entstand, bevor es Azure DevOps gab; dort verlangt Minimap bisher jedes Mal einen Klick.",
-      "blocks": "nichts, bis dahin darf es nur der Mensch"
+      "blocks": "nichts, bis dahin darf es nur der Mensch",
+      "answer": "Empfehlung angenommen („alles akzeptiert“ im Chat, 25.12.)."
     }
   ],
   "summary": {
@@ -1309,12 +1320,12 @@
     }
   ],
   "recent": [
+    "Sieben kleine Fragen sind beantwortet, damit ist im Plan nichts mehr offen, was auf eine Entscheidung wartet.",
     "Azure DevOps ist in den Umbauplan eingeordnet, mit drei neuen Tickets und geprüft von zwei unabhängigen Prüfern.",
     "Der Leitstand zeigt jetzt den Weg der Pakete, den Engpass und ob der Prozess gesund ist, geprüft von zwei unabhängigen Prüfern.",
     "Fünf Antworten zum Vorhaben sind eingetragen, damit ist auch der übernächste Schritt am App-Rahmen frei.",
     "Die neuen Releases aus dem Hauptprojekt sind in den Umbauplan eingeordnet.",
-    "Der App-Rahmen ist freigegeben, der Bau der ersten Stufe beginnt.",
-    "Der Leitstand zeigt jetzt, wie viel vom Kontingent verbraucht ist und wie weit es reicht."
+    "Der App-Rahmen ist freigegeben, der Bau der ersten Stufe beginnt."
   ],
   "builtAt": {
     "agenten-zugriff/22": "2026-12-25T11:05:38Z",
