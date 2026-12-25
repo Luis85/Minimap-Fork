@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T14:19:21Z",
+  "updated": "2026-12-25T14:20:30Z",
   "state": "wartet",
   "doing": "beide Prüfstände sind grün; die Whiteboards aus dem Hauptprojekt liegen fertig zusammengeführt beim Review",
   "session": "https://claude.ai/code/session_012v81oZtAb8MVdqTe6VqRXa",
@@ -247,8 +247,8 @@
       "id": "stand-m2",
       "short": "Wer den Sammel-Branch für den zweiten Meilenstein führt",
       "text": "Der zweite Meilenstein soll sich in einem eigenen Branch sammeln, bis der erste freigegeben ist. Soll der Merge-Koordinator diesen Branch (pr-369/stand-m2 im Fork) anlegen und dorthin pushen dürfen?",
-      "recommendation": "Nein, nicht nötig: Die Bau-Sitzung führt ihn selbst, der Merge-Koordinator übernimmt ihn nach der Freigabe des ersten Meilensteins.",
-      "why": "Der Auftrag des Merge-Koordinators zählt seine Push-Ziele auf, dieser Branch ist nicht dabei."
+      "recommendation": "Ja. Zusammenführen ist die Aufgabe des Merge-Koordinators, und auch die Bau-Sitzung hat dieses Ziel nicht im Auftrag.",
+      "why": "Der Auftrag des Merge-Koordinators zählt seine Push-Ziele auf, dieser Branch ist nicht dabei. Bis dahin liegen die Tickets auf einzelnen Branches."
     }
   ]
 }
