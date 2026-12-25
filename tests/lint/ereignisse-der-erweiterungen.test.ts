@@ -17,7 +17,9 @@ import { corePlugins } from '@src/shared/plugins'
 import { definePlugin } from '@src/shared/plugins/define'
 
 /** Was als `id` einer Kern-Erweiterung vergeben ist: die Bereiche des Kerns und die festen Wörter. */
-const RESERVED = [...new Set([...kernelEvents.map(({ name }) => name.split('.')[0]), 'workflow', 'ext', 'core'])]
+const RESERVED = [
+  ...new Set([...kernelEvents.map(({ name }) => name.slice(0, name.indexOf('.'))), 'workflow', 'ext', 'core'])
+]
 
 /**
  * Die eine vergebene `id`, die eine Kern-Erweiterung trotzdem trägt (oberflaechen-architektur, Entscheidung 132): Die
