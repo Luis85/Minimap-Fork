@@ -110,6 +110,8 @@ function createInstance(parts: AgentRuntimeParts, root: AbsolutePath, initial: A
   let world: World = emptyWorld()
   let journal: AgentJournal | undefined
   let broken = false
+  /** Eine Nachricht fand im Journal keinen Platz und wartet im Chat (`record`, `freed`). */
+  let refused = false
   let brain = { connected: false, asked: -BRAIN_SHOWN_MS }
 
   async function askBrain(at: AbsolutePath): Promise<boolean> {
@@ -126,10 +128,20 @@ function createInstance(parts: AgentRuntimeParts, root: AbsolutePath, initial: A
     return broken ? 'journal-unavailable' : undefined
   }
 
-  /** Schreibt die Zeile, dann erst gilt sie; scheitert das, ruht der Agent, statt ohne Beleg zu handeln. */
+  /**
+   * Schreibt die Zeile, dann erst gilt sie; scheitert das, ruht der Agent, statt ohne Beleg zu handeln. Findet nur eine
+   * neue Nachricht keinen Platz, bleibt sie im Chat offen, bis Begonnenes erledigt ist (`freed`). Das Weltbild hier hält
+   * lange Texte ganz, das Journal gekürzt: Der Chat bekommt die ganze Antwort.
+   */
   async function record(entry: JournalEntry): Promise<boolean> {
     if (!journal || broken || stop.signal.aborted) return false
-    if (!(await journal.append(entry, world))) {
+    const written = await journal.append(entry, world)
+    if (written === 'full' && entry.kind === 'tick' && entry.input.type === 'message') {
+      refused = true
+      parts.log.error('agents.journal', 'journal-full')
+      return false
+    }
+    if (written !== 'written') {
       broken = true
       parts.log.error('agents.journal', 'journal-unavailable')
       changed()
@@ -138,6 +150,17 @@ function createInstance(parts: AgentRuntimeParts, root: AbsolutePath, initial: A
     world = apply(world, entry)
     changed()
     return true
+  }
+
+  /**
+   * Eine Zustellung ist zu Ende, gelungen oder nicht: Erst sie macht im Journal Platz, ein beendeter Gedanke belegt ihn
+   * noch bis dahin. Wartet eine abgewiesene Nachricht, liest der Agent die Chats einmal neu; findet sie wieder keinen
+   * Platz, wartet sie auf die nächste Zustellung. Ein Weckruf je Ende, also keine Schleife.
+   */
+  function freed({ chat, effectId }: Exclude<AgentInput, { type: 'message' }>): void {
+    if (!refused || world.chats[chat]?.receipts[effectId]?.effect.kind !== 'write-reply') return
+    refused = false
+    wake().catch((error: unknown) => parts.log.error('agents.runtime', error))
   }
 
   /** Ein Takt; `true`, wenn die Eingabe im Journal steht. Wirkungen laufen danach, ihr Ergebnis ist ein neuer Takt. */
@@ -152,6 +175,7 @@ function createInstance(parts: AgentRuntimeParts, root: AbsolutePath, initial: A
       const { effects, steps } = rests ? { effects: [], steps: [] } : tick(behavior, world, input)
       if (!(await record({ kind: 'tick', at: parts.now(), input, effects, steps }))) return false
       for (const effect of effects) run(input.chat, effect)
+      if (input.type !== 'message') freed(input)
       return true
     })
 
@@ -269,22 +293,26 @@ function createInstance(parts: AgentRuntimeParts, root: AbsolutePath, initial: A
   /** Die Umgebung, für die der Agent handelt: der Ordner der Chats, wenn er offen ist, sonst die zuerst geöffnete. */
   const environment = () => (environments.has(root) ? root : [...environments][0])
 
+  /** Liest neue Nachrichten und taktet je eine; mehrfach gerufen schadet nicht. */
+  const wake = (): Promise<void> =>
+    serially('wake', async () => {
+      await start()
+      const at = environment()
+      if (!at || hold()) return
+      const open = (await parts.chats()?.open(root, agent.id)) ?? []
+      for (const { chat, id, text } of open) {
+        if (knowsMessage(world, chat, id)) continue
+        const brainAt = await askBrain(at)
+        // Fand sie keinen Platz, finden ihn auch die nächsten nicht; der nächste Weckruf beginnt wieder bei ihr.
+        if (!(await take({ type: 'message', chat, message: id, text, environment: at, brain: brainAt }))) return
+      }
+    })
+
   return {
     root,
     environments,
     adopt,
-    /** Liest neue Nachrichten und taktet je eine; mehrfach gerufen schadet nicht. */
-    wake: (): Promise<void> =>
-      serially('wake', async () => {
-        await start()
-        const at = environment()
-        if (!at || hold()) return
-        const open = (await parts.chats()?.open(root, agent.id)) ?? []
-        for (const { chat, id, text } of open) {
-          if (knowsMessage(world, chat, id)) continue
-          await take({ type: 'message', chat, message: id, text, environment: at, brain: await askBrain(at) })
-        }
-      }),
+    wake,
     async overview(at: AbsolutePath): Promise<AgentOverview> {
       await start()
       if (parts.now() - brain.asked >= BRAIN_SHOWN_MS) await askBrain(at)
