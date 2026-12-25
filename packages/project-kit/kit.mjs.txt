@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 02cc52a94f23232870619ec15a42f8832f30e6e8d40ca9d94d52a2f505bdb45b
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 5acd6c08b3c160cdf10c37807fc4db4e7966d0b1ff2023925b7958a43470185d
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -11556,19 +11556,32 @@ const noteSchema = object({
 const optionalText = nullable$1(string());
 /**
 * Warum sich am Datensatz nichts speichern lässt: ein Fehler im YAML, ein doppelter Schlüssel, ein zweites Dokument oder
-* eine Angabe, die beim Schreiben fehlte oder anders dastünde. `folder` nur, wenn die Datei nicht im geöffneten Ordner
-* liegt, sondern in einer anderen Arbeitskopie.
+* eine Angabe, die beim Schreiben fehlte oder anders dastünde. Die übrigen Arten machen ihn als Ganzes unlesbar.
 */
-const damageSchema = object({
-	kind: picklist([
-		"syntax",
-		"duplicate-key",
-		"second-document",
-		"not-kept"
-	]),
+const prDamageKinds = [
+	"syntax",
+	"duplicate-key",
+	"second-document",
+	"not-kept",
+	"no-head",
+	"too-large",
+	"unreadable",
+	"not-valid",
+	"other-id",
+	"newer-version"
+];
+/** `folder` nur, wenn die Datei nicht im geöffneten Ordner liegt, sondern in einer anderen Arbeitskopie. */
+const prDamageSchema = object({
+	kind: picklist(prDamageKinds),
 	file: string(),
 	folder: exactOptional(string()),
-	line: exactOptional(number$1())
+	line: exactOptional(number$1()),
+	field: exactOptional(string()),
+	/**
+	* Die Akte selbst ließ sich nicht lesen: Der Eintrag zeigt nur, dass es sie gibt. Branch, Plattform und Blocker sind
+	* nicht bekannt, und nichts lässt sich mit ihm tun.
+	*/
+	unread: exactOptional(literal(true))
 });
 const pullRequestSchema = object({
 	id: string(),
@@ -11601,7 +11614,7 @@ const pullRequestSchema = object({
 	}))),
 	local: boolean(),
 	/** Nur aus dem gelesenen Datensatz; im gemerkten Stand der Plattform steht es nie. */
-	damage: exactOptional(damageSchema),
+	damage: exactOptional(prDamageSchema),
 	/** Letzte bekannte Änderung (ms seit 1970), aus dem Datensatz oder von der Plattform. */
 	updatedAt: exactOptional(number$1())
 });
@@ -11958,7 +11971,35 @@ function damageOf(head, yaml, meta) {
 	const at = fault?.at ?? document.warnings[0]?.pos[0];
 	return {
 		kind: fault?.kind ?? "not-kept",
-		...at !== void 0 && { line: yaml.slice(0, at).split("\n").length + 1 }
+		...at !== void 0 && { line: lineAt(yaml, at) }
+	};
+}
+/** Die Zeile der Datei zu einer Stelle im Kopf; ihre erste ist `---`. */
+const lineAt = (yaml, at) => yaml.slice(0, at).split("\n").length + 1;
+/** Der Kopf als YAML und der Text darunter; `undefined` ohne Anfang oder Ende des Kopfs. */
+function recordParts(source) {
+	const parts = /^---\n([\s\S]+?\n)---\n([\s\S]*)$/.exec(source.replaceAll("\r\n", "\n"));
+	return parts ? {
+		yaml: parts[1],
+		text: parts[2]
+	} : void 0;
+}
+/** Der Kopf mit allem, was sich darin lesen ließ; `undefined`, wenn `readYamlHead` ihn ablehnt. */
+const recordHead = (yaml) => readYamlHead(yaml, {
+	ignore: "errors",
+	maxLength: MAX_HEAD + 1
+});
+/** Beschreibung und behaltene Abschnitte aus dem Text unter dem Kopf. */
+function recordTexts(text) {
+	const content = text.trim().replace(/^# [^\n]*(?:\n+|$)/, "").replace(/^`[a-zA-Z0-9._-]+` · [^\n]*\n+/, "");
+	const split = content.search(/^## (?:Kommentare|Übergaben|Mitarbeit)(?: |$)/m);
+	if (split < 0) return {
+		body: content.trim(),
+		sections: ""
+	};
+	return {
+		body: content.slice(0, split).trim(),
+		sections: content.slice(split)
 	};
 }
 /**
@@ -11967,20 +12008,14 @@ function damageOf(head, yaml, meta) {
 * sagen es.
 */
 function parseRecord(source) {
-	const parts = /^---\n([\s\S]+?\n)---\n([\s\S]*)$/.exec(source.replaceAll("\r\n", "\n"));
+	const parts = recordParts(source);
 	if (!parts) return;
-	const head = readYamlHead(parts[1], {
-		ignore: "errors",
-		maxLength: MAX_HEAD + 1
-	});
+	const head = recordHead(parts.yaml);
 	if (!head || !isRecord(head.data)) return;
 	const parsed = safeParse(recordSchema, head.data);
 	if (!parsed.success) return;
 	const meta = parsed.output;
-	const content = parts[2].trim().replace(/^# [^\n]*(?:\n+|$)/, "").replace(/^`[a-zA-Z0-9._-]+` · [^\n]*\n+/, "");
-	const split = content.search(/^## (?:Kommentare|Übergaben|Mitarbeit)(?: |$)/m);
-	const body = (split < 0 ? content : content.slice(0, split)).trim();
-	const sections = split < 0 ? "" : content.slice(split);
+	const { body, sections } = recordTexts(parts.text);
 	const merged = isMerged(meta);
 	const updatedAt = Date.parse(meta.updated_at ?? "");
 	const item = {
@@ -12006,7 +12041,7 @@ function parseRecord(source) {
 		...!Number.isNaN(updatedAt) && { updatedAt }
 	};
 	const blockers = meta.blocked_by.map((blocker) => parse(blockerSchema, blocker));
-	const damage = damageOf(head, parts[1], meta);
+	const damage = damageOf(head, parts.yaml, meta);
 	return {
 		meta,
 		head: head.data,

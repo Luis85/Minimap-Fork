@@ -1,6 +1,7 @@
 import { prReference } from '../../../shared/pr-platform'
 import { isBlocked, isInReview, isMine } from '../../../shared/pull-request-view'
-import type { PrInspection, PullRequest } from '../../../shared/pull-requests'
+import type { PullRequestsMessages } from '../../../shared/i18n/de/pull-requests'
+import type { PrDamage, PrInspection, PullRequest } from '../../../shared/pull-requests'
 
 export function shift(ids: readonly string[], id: string, to: number): string[] | undefined {
   const from = ids.indexOf(id)
@@ -56,10 +57,15 @@ export function matchesFilter(p: PullRequest, filter: Filter, login: string | nu
 export function nameOf(pr: Pick<PullRequest, 'title' | 'platform'>) {
   return (pr.platform ? prReference(pr.platform) + ' ' : '') + pr.title
 }
+/** Der Hinweis in einer Zeile; eine zu neue Fassung ist kein Schaden. */
+export const damageWord = ({ kind }: Pick<PrDamage, 'kind'>, { damage }: PullRequestsMessages): string =>
+  kind === 'newer-version' ? damage.newer.short : damage.short
+
 /** Einheitliche Zustandswörter auf der PR-Seite und in beiden Kontrollzentren. */
 export function prState(pr: PullRequest) {
   if (pr.merged) return 'merged'
   if (pr.closed) return 'closed'
+  if (pr.damage?.unread) return 'unknown'
   if (!pr.platform) return 'unpublished'
   return pr.platform.draft ? 'draft' : 'open'
 }

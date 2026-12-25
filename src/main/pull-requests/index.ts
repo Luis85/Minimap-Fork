@@ -126,15 +126,18 @@ export function createPullRequests(parts: PrParts) {
     if (!state) return { reason: 'unavailable' }
     const [catalog, platform] = await Promise.all([scan(files, root, git), remote.platform?.(root)])
     const records = [...catalog.records.values()].sort((a, b) => a.item.id.localeCompare(b.item.id))
+    const unread = [...catalog.unread.values()].map(({ item }) => item).sort((a, b) => a.id.localeCompare(b.id))
     const fingerprint = JSON.stringify([
       project,
       state.revision,
-      records.map((r) => [r.item.id, r.version, r.item.worktree])
+      records.map((r) => [r.item.id, r.version, r.item.worktree]),
+      unread
     ])
     const revision = Number.parseInt(files.hash.sha256OfText(fingerprint).slice(0, 12), 16)
     const items = combine(
       state,
-      records.map((r) => r.item)
+      records.map((r) => r.item),
+      unread
     )
     const view = { ...snapshot(state, items, catalog.invalid, revision), ...(platform && { platform }) }
     for (const item of items) if (catalog.conflicts.has(item.id)) delete item.scheduledTickets
@@ -323,6 +326,7 @@ export function createPullRequests(parts: PrParts) {
   function found(w: Workspace, id: string): PrResult<PullRequest> {
     const pr = w.view.items.find((item) => item.id === id)
     if (!pr) return { reason: 'missing' }
+    if (pr.damage?.unread) return { reason: 'damaged' }
     return w.catalog.conflicts.has(id) ? { reason: 'conflict' } : { value: pr }
   }
 
@@ -338,6 +342,7 @@ export function createPullRequests(parts: PrParts) {
     const p = w.view.items.find((item) => item.id === action.id)
     if (!p) return 'missing'
     if (w.catalog.conflicts.has(p.id)) return 'conflict'
+    if (p.damage?.unread) return 'damaged'
     if (action.kind === 'schedule') return setSelection(w.state, p, action.tickets)
     // Vor jeder Wirkung: Danach stünde sie bei der Plattform oder an den Tickets, und die App meldete doch einen Fehler.
     const failure = refusalOf(w, p, action) ?? (await apply(w, p, action))

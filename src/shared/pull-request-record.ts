@@ -10,7 +10,7 @@
 import * as v from 'valibot'
 import { azureOriginOf, azurePullRequestUrl } from './azure-devops/origin'
 import type { PrPlatform } from './pr-platform'
-import { prStages, type PullRequest } from './pull-requests'
+import { prStages, type PrDamage, type PullRequest } from './pull-requests'
 import { isRecord } from './util/as-object'
 import { MAX_HEAD, readYamlHead } from './yaml-head'
 
@@ -66,7 +66,7 @@ const fields = v.looseObject({
   updated_at: v.fallback(nullable, null)
 })
 /** Fassung 4 heißt: gekoppelt mit Azure DevOps und nur damit. */
-const recordSchema = v.pipe(
+export const recordSchema = v.pipe(
   fields,
   v.check(({ schema_version, azure_devops, github }) =>
     schema_version === 4 ? azure_devops !== undefined && github === null : azure_devops === undefined
@@ -107,7 +107,7 @@ export interface RecordContent {
   /** Warum niemand die Akte überschreibt, bis die Datei repariert ist (E290); fehlt bei einer Akte ohne Fehler. */
   damage?: RecordDamage
 }
-type RecordDamage = Omit<NonNullable<PullRequest['damage']>, 'file' | 'folder'>
+export type RecordDamage = Omit<PrDamage, 'file' | 'folder'>
 
 /** Wer den PR anlegte und seine Labels stehen nicht im Datensatz; der Abgleich bringt sie. */
 function azurePlatform({ repository, number, draft, head_sha }: AzureBlock): PrPlatform | null {
@@ -190,11 +190,31 @@ function damageOf(
   const { fault, lossy, document } = head
   if (!fault && !lossy && !losesFields(head, meta)) return undefined
   const at = fault?.at ?? document.warnings[0]?.pos[0]
-  // Die erste Zeile der Datei ist `---`.
-  return {
-    kind: fault?.kind ?? 'not-kept',
-    ...(at !== undefined && { line: yaml.slice(0, at).split('\n').length + 1 })
-  }
+  return { kind: fault?.kind ?? 'not-kept', ...(at !== undefined && { line: lineAt(yaml, at) }) }
+}
+
+/** Die Zeile der Datei zu einer Stelle im Kopf; ihre erste ist `---`. */
+export const lineAt = (yaml: string, at: number): number => yaml.slice(0, at).split('\n').length + 1
+
+/** Der Kopf als YAML und der Text darunter; `undefined` ohne Anfang oder Ende des Kopfs. */
+export function recordParts(source: string): { yaml: string; text: string } | undefined {
+  // Der letzte Umbruch gehört zum Kopf: Ohne ihn fehlte einem Wert mit `|+` am Ende eine Zeile.
+  const parts = /^---\n([\s\S]+?\n)---\n([\s\S]*)$/.exec(source.replaceAll('\r\n', '\n'))
+  return parts ? { yaml: parts[1]!, text: parts[2]! } : undefined
+}
+
+/** Der Kopf mit allem, was sich darin lesen ließ; `undefined`, wenn `readYamlHead` ihn ablehnt. */
+export const recordHead = (yaml: string) => readYamlHead(yaml, { ignore: 'errors', maxLength: MAX_HEAD + 1 })
+
+/** Beschreibung und behaltene Abschnitte aus dem Text unter dem Kopf. */
+export function recordTexts(text: string): { body: string; sections: string } {
+  const content = text
+    .trim()
+    .replace(/^# [^\n]*(?:\n+|$)/, '')
+    .replace(/^`[a-zA-Z0-9._-]+` · [^\n]*\n+/, '')
+  const split = content.search(/^## (?:Kommentare|Übergaben|Mitarbeit)(?: |$)/m)
+  if (split < 0) return { body: content.trim(), sections: '' }
+  return { body: content.slice(0, split).trim(), sections: content.slice(split) }
 }
 
 /**
@@ -203,21 +223,14 @@ function damageOf(
  * sagen es.
  */
 export function parseRecord(source: string): RecordContent | undefined {
-  // Der letzte Umbruch gehört zum Kopf: Ohne ihn fehlte einem Wert mit `|+` am Ende eine Zeile.
-  const parts = /^---\n([\s\S]+?\n)---\n([\s\S]*)$/.exec(source.replaceAll('\r\n', '\n'))
+  const parts = recordParts(source)
   if (!parts) return
-  const head = readYamlHead(parts[1]!, { ignore: 'errors', maxLength: MAX_HEAD + 1 })
+  const head = recordHead(parts.yaml)
   if (!head || !isRecord(head.data)) return
   const parsed = v.safeParse(recordSchema, head.data)
   if (!parsed.success) return
   const meta = parsed.output
-  const content = parts[2]!
-    .trim()
-    .replace(/^# [^\n]*(?:\n+|$)/, '')
-    .replace(/^`[a-zA-Z0-9._-]+` · [^\n]*\n+/, '')
-  const split = content.search(/^## (?:Kommentare|Übergaben|Mitarbeit)(?: |$)/m)
-  const body = (split < 0 ? content : content.slice(0, split)).trim()
-  const sections = split < 0 ? '' : content.slice(split)
+  const { body, sections } = recordTexts(parts.text)
   const merged = isMerged(meta)
   const updatedAt = Date.parse(meta.updated_at ?? '')
   const item: PullRequest = {
@@ -243,7 +256,7 @@ export function parseRecord(source: string): RecordContent | undefined {
     ...(!Number.isNaN(updatedAt) && { updatedAt })
   }
   const blockers = meta.blocked_by.map((blocker) => v.parse(blockerSchema, blocker))
-  const damage = damageOf(head, parts[1]!, meta)
+  const damage = damageOf(head, parts.yaml, meta)
   return {
     ...{ meta, head: head.data, item, sections, body, blockers, claim: claimOf(meta), faultyYaml: head.faulty },
     ...(damage && { damage })

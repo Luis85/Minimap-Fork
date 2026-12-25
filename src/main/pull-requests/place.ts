@@ -15,6 +15,7 @@ export function placeOf(
   const pr = items.find((item) => item.id === id)
   if (!pr || pr.closed || pr.merged) return { reason: 'missing' }
   if (conflicts.has(id)) return { reason: 'conflict' }
+  if (pr.damage?.unread) return { reason: 'damaged' }
   return { value: { worktree: pr.worktree, sessions: pr.sessions ?? [] } }
 }
 
