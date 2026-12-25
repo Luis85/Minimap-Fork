@@ -46,6 +46,7 @@ import {
   keptFailures,
   resumed,
   SETTLE_MS,
+  slotFree,
   stillSettling,
   stillWaiting,
   ticketsToStart,
@@ -67,6 +68,7 @@ import { guardStore } from './guard-store'
 import { limitAlarm, limitStore } from './limit-store'
 import { cleanedWorktrees } from './cleaned-worktrees'
 import { accountWaits } from './account-wait'
+import { handedWatch } from './handed-pulls'
 
 /** So lange sammelt der Wächter Meldungen, bevor er liest. */
 const COLLECT_MS = 150
@@ -121,6 +123,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
   const checkGone = cleanedWorktrees(deps, startsOf, read)
   const look = watcherRead(deps, remember, (root) => folders.get(keyOf(root)))
   const enforceLimit = timeLimit(deps, store)
+  const handed = deps.handed && handedWatch(deps.handed, { ...deps, store, later, touch })
 
   /** Der Stand mit den Läufen des Ordners, wie die Fenster ihn bekommen. */
   const withRuns = (environmentPath: AbsolutePath, state: AutopilotState): AutopilotView => ({
@@ -235,6 +238,13 @@ export function createAutopilot(deps: AutopilotDependencies) {
           bindIncrement(found.increments, ticket, settings, (options) => launch(environmentPath, ticket, options))
         )
     }
+    const free = !candidates.length && slotFree(facts)
+    handed?.look(environmentPath, {
+      config,
+      sessions,
+      free,
+      open: () => folders.get(keyOf(environmentPath)) === folder
+    })
     // Solange eine alte lokale Auswahl gespeichert ist, das Angebot, sie zu übernehmen (Q109).
     const offer = selectionOffer(config.scope, snapshot.features)
     // Die Starts eben riefen schon `reserveTicket`; `facts` hält noch die Liste davor.
@@ -492,6 +502,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
     ticketHeld: ticketHolder(deps, { folder: (root) => folders.get(keyOf(root)), elsewhere: store.elsewhere }),
     retry: manualRetry({ look, startsOf, launch, store, platform: deps.platform }),
     dispose(): void {
+      handed?.dispose()
       for (const [key, folder] of [...folders]) close(key, folder)
     }
   }

@@ -86,6 +86,7 @@ export function composeWorkPhase(
       {
         automation: gitService.automation,
         github: parts.github,
+        handedPulls: parts.handedPulls,
         increments: incrementsOf({ files, git, workContexts, ports: parts.pluginPorts }, profile),
         platform,
         cli,

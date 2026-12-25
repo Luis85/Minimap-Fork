@@ -45,6 +45,7 @@ import {
 export { projectPullRequests } from './files'
 export { ensurePersonal } from './personal'
 export { linkSession } from './place'
+export { listedTickets } from './records'
 export { glanceOf, MAX_TICKETS, prTickets, viewOf } from './view'
 export { incrementReader, prTarget } from './automatic'
 export interface PrParts {

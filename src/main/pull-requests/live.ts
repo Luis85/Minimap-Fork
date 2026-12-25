@@ -8,7 +8,7 @@ import type { SyncProblem } from '../../shared/pull-request-view'
 import { readTicket } from '../../shared/workflow/markdown'
 import type { Ticket } from '../../shared/workflow/model'
 import type { CommitFile, PullRequestGit } from '../ports/pull-request-git'
-import { parseRecord, ticketsIn } from './records'
+import { parseRecord, recordPath, ticketsIn } from './records'
 import type { ProjectState } from './state'
 import { MAX_TICKETS } from './view'
 
@@ -35,16 +35,10 @@ interface Live {
 type Remote = Pick<PullRequestGit, 'refresh' | 'texts'>
 type Texts = (files: CommitFile[]) => Promise<(string | undefined)[] | undefined>
 
-/** Der Datensatz des Pull Requests; seine Kennung steht als Marke am Ende der Beschreibung (`start-pr`). */
-const recordPath = ({ description }: PullRequest): string | undefined => {
-  const id = /<!-- minimap-pr: ([\w.-]+) -->/.exec(description)?.[1]
-  return id && `.minimap/pull-requests/${id}.md`
-}
-
 /** Erst die Datensätze, dann die Tickets, die sie nennen. Ohne Antwort bleibt der Commit für den nächsten Abgleich offen. */
 async function readCommits(pulls: { commit: string; pull: PullRequest }[], texts: Texts, known: Live['tickets']) {
   const records = pulls.flatMap(({ commit, pull }) => {
-    const path = recordPath(pull)
+    const path = recordPath(pull.description)
     return path ? [{ commit, path }] : []
   })
   const read = records.length ? await texts(records) : []

@@ -1,5 +1,6 @@
 import { workflows } from './actions'
 import type { GitHubClient } from '../../ports/github-client'
+import { handedPulls } from './handed-pulls'
 import { handOver } from './handover'
 import { ideaPulls } from './idea-pulls'
 import { systemGh, type GitHubCall } from './command'
@@ -12,6 +13,7 @@ import { githubAction, remotePulls } from './publish'
 export function createGitHubClient(gh: GitHubCall = systemGh): GitHubClient {
   return {
     ideas: ideaPulls(gh),
+    handed: handedPulls(gh),
     workflows: (repository, input) => workflows(gh, repository, input),
     login: () => loginOf(gh),
     remotePulls: (url, base) => remotePulls(url, base, gh),

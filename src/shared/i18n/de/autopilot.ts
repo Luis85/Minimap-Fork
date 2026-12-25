@@ -69,6 +69,8 @@ export const autopilot = {
     'Du arbeitest ohne Fenster. Bei einer offenen Frage warte nicht. Schreibe im Ticket unter ## Comments eine neue Zeile mit ' +
     marker +
     ' und der Frage. Committe und pushe, öffne oder ergänze den Draft-PR mit der Frage und beende den Lauf.',
+  pullNote: (number: number, branch: string) =>
+    `Dieses Ticket gehört zum bestehenden Pull Request #${number}. Lege keinen eigenen Branch und keinen eigenen Pull Request an, auch wenn oben etwas anderes steht. Committe alles und pushe nur mit \`git push origin HEAD:refs/heads/${branch}\`, nie mit --force. Nimmt GitHub den Push nicht an, führe \`git fetch origin\` und \`git merge origin/${branch}\` aus und pushe erneut. Bearbeite nur dieses Ticket.`,
   questionNote: (marker: string) =>
     'Kannst du ohne den Nutzer nicht weiter, warte nicht. Schreibe im Ticket unter ## Comments eine neue Zeile mit ' +
     marker +

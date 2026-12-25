@@ -161,6 +161,16 @@ function excluded({ starting, settling, memory, waiting = [], held = [] }: Watch
   )
 }
 
+/** So viele Sessions darf der Wächter jetzt beginnen; keine, solange ihn etwas anhält. */
+function freeSlots(facts: WatchFacts): number {
+  const { config, memory } = facts
+  if (memory.limit || facts.limitReading || facts.account || !config.on || memory.paused) return 0
+  return clamp(config.concurrency) - occupiedSlots(facts)
+}
+
+/** Ob ein übergebener Pull Request beginnen darf (remote-control/24). */
+export const slotFree = (facts: WatchFacts): boolean => freeSlots(facts) > 0
+
 /**
  * Die Tickets, die der Wächter jetzt startet, vorn zuerst: abholbare, die er
  * nicht ausnimmt, bis die Gleichzeitigkeit erreicht ist (Q8). Keine, wenn er
@@ -169,10 +179,9 @@ function excluded({ starting, settling, memory, waiting = [], held = [] }: Watch
  * nichts zu holen hat, startet nichts: kein Modellaufruf (Q28).
  */
 export function ticketsToStart(facts: WatchFacts): string[] {
-  const { queue, config, memory } = facts
-  if (memory.limit || facts.limitReading || facts.account) return []
-  if (queue.waitingReview || !config.on || memory.paused || queue.trigger.kind === 'none') return []
-  const free = clamp(config.concurrency) - occupiedSlots(facts)
+  const { queue } = facts
+  if (queue.waitingReview || queue.trigger.kind === 'none') return []
+  const free = freeSlots(facts)
   if (free <= 0) return []
   const skip = excluded(facts)
   return queue.pickable

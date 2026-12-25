@@ -64,6 +64,7 @@ import { usageTranscripts } from '../adapters/claude-data'
 import { fileWatcher, realPathOf } from '../adapters/chokidar/file-watcher'
 import { createWatchHubs } from '../environment'
 import { createGitHubClient } from '../adapters/github-cli'
+import { handedPullsOf } from '../adapters/git-cli/handed-pulls'
 import type { GitHubClient } from '../ports/github-client'
 import { createPersonalGit } from '../adapters/git-cli/personal'
 import { createPullRequestGit } from '../adapters/git-cli/pr-git'
@@ -139,6 +140,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     platform,
     claudeCalls: (stored, programs) => createCliCalls(claudeAgentCli(platform), stored, branches, programs, platform),
     github,
+    handedPulls: handedPullsOf(platform, github),
     autopilotLocks,
     // Der Katalog der Umgebungsvariablen (architecture/119): hier am Rand gelesen, `compose` schreibt die Befunde ins Protokoll.
     env: readEnv(process.env),

@@ -3,6 +3,7 @@ import type { PrRemote } from '../../shared/pr-remote'
 import type { PrInspection, PullRequest } from '../../shared/pull-requests'
 import type { GitPublishRequest, GitPublishStatus, GitPublishOutcome } from '../../shared/sessions/native-git'
 import type { CommitFile, HandoverOrder, HandoverReply, PrReply, PrWrite, PullRefresh } from './pull-request-git'
+import type { HandedPullsRemote } from './handed-pulls'
 import type { IdeaPulls } from './idea-publish'
 import type { NativeReply } from './native-agent-provider'
 
@@ -13,6 +14,8 @@ import type { NativeReply } from './native-agent-provider'
 export interface GitHubClient {
   /** Der Draft-PR einer Idee (remote-control/22). */
   ideas?: IdeaPulls
+  /** Übergebene Pull Requests für den Autopiloten (remote-control/24). */
+  handed?: HandedPullsRemote
   workflows?(repository: string, input: WorkflowRequest): Promise<PrReply<WorkflowReport>>
   login(): Promise<string | undefined>
   remotePulls(url: string, base: string): Promise<Map<string, string>>

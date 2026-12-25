@@ -63,7 +63,7 @@ Vom Nutzer am 24.12.2026 entschieden; gilt am Rechner und für Chats, die das Ha
 
 ## Beim Bau zu klären
 
-- Zwei Rechner können denselben Pull Request gleichzeitig beanspruchen; der Anspruch muss unteilbar sein.
+- Der unteilbare Anspruch zweier Rechner ist geklärt, siehe Ticket 24.
 - Das Label nur von Personen mit Schreibrecht im Repository gelten lassen: Tickets aus einem fremden Pull Request sind Anweisungen an einen Agenten ohne Aufsicht.
 - Abgleich ohne unnötige Last: nur offene Pull Requests, mit Grund bei erreichtem Limit.
 - Rückfragen von Claude lassen am Handy heute keinen Freitext zu, Rückfragen von Codex gar keine Antwort.

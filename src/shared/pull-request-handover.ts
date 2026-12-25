@@ -6,8 +6,8 @@ import type { PullRequest } from './pull-requests'
 import { readDraft } from './remote/draft'
 
 export const HANDOVER_LABEL = 'autopilot'
-const RUNNING_LABEL = 'autopilot:running'
-const QUESTION_LABEL = 'autopilot:question'
+export const RUNNING_LABEL = 'autopilot:running'
+export const QUESTION_LABEL = 'autopilot:question'
 
 /** `queued`: Noch kein Rechner arbeitet daran. `question`: Der Autopilot braucht eine Antwort. */
 export const handovers = ['queued', 'running', 'question'] as const

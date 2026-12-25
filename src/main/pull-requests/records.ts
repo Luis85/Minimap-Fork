@@ -83,11 +83,25 @@ function assignments(meta: RecordContent['meta']) {
   return meta.assignees ?? []
 }
 
+/** Der Datensatz eines Pull Requests; seine Kennung steht als Marke am Ende der Beschreibung (`start-pr`). */
+export const recordPath = (description: string): string | undefined => {
+  const id = /<!-- minimap-pr: ([\w.-]+) -->/.exec(description)?.[1]
+  return id && `.minimap/pull-requests/${id}.md`
+}
+
 /** Die Tickets, die ein Datensatz oder eine Beschreibung unter „Tickets“ nennt. */
 export function ticketsIn(body: string) {
   const section = body.match(/^## Tickets\s*$\n([\s\S]*?)(?=^## |(?![\s\S]))/m)?.[1] ?? ''
   const paths = section.matchAll(/(?:^|[\s(`])([\w.\-/]+\/issues\/[^\s`/]+\.md)(?=[\s)`]|$)/gm)
   return [...new Set(Array.from(paths, (match) => match[1]!))]
+}
+
+/** Die Tickets eines Pull Requests von GitHub, in der Reihenfolge ihrer Nummern: aus seinem Datensatz, sonst aus der Beschreibung. */
+export async function listedTickets(description: string, read: (path: string) => Promise<string | undefined>) {
+  const path = recordPath(description)
+  const record = path && parseRecord((await read(path)) ?? '')
+  const tickets = record ? record.item.tickets : ticketsIn(description)
+  return tickets.toSorted((a, b) => a.localeCompare(b, 'en', { numeric: true }))
 }
 
 /** Nur der lokale Git-Bestand darf einen Pfad liefern. Die Datei enthält ausschließlich den Verweis. */

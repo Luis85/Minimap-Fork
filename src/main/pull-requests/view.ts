@@ -56,13 +56,16 @@ export function glanceOf(pr: PullRequest, tickets: readonly PrTicket[], config: 
   const { github, updatedAt } = pr
   const ci = github?.signals?.ci
   const handover = handoverOf(pr)
+  const { progress } = progressOf(tickets, config)
+  // Alles gebaut und niemand mehr daran: Jetzt ist der Nutzer dran, auch wenn GitHub noch einen Entwurf zeigt.
+  const built = !!progress && progress.built === progress.total && !handover
   return {
     id: pr.id,
     ...(github && { number: github.number }),
     title: name(pr.title),
     stage: pr.stage,
     draft: github?.draft ?? false,
-    review: isInReview(pr),
+    review: isInReview(pr) || built,
     blocked: isBlocked(pr),
     // Ohne Datensatz steht nur das Label da, nicht der Grund.
     blockers: pr.blockers
@@ -70,9 +73,9 @@ export function glanceOf(pr: PullRequest, tickets: readonly PrTicket[], config: 
       .slice(0, 5)
       .map(name),
     ...(ci && ci !== 'unknown' && { ci }),
-    ...progressOf(tickets, config),
+    ...(progress && { progress }),
     ...(handover && { handover }),
-    ...(mayHandOver(pr, tickets.length) && { ready: true }),
+    ...(!built && mayHandOver(pr, tickets.length) && { ready: true }),
     ...(updatedAt !== undefined && { updatedAt })
   }
 }

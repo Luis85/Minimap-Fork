@@ -61,6 +61,8 @@ export const autopilot: AutopilotMessages = {
     'You are running without a window. If a question remains, do not wait. In the ticket under ## Comments write a new line starting with ' +
     marker +
     ' (exactly these words) followed by the question. Commit and push, open or update the draft PR with the question and end the run.',
+  pullNote: (number: number, branch: string) =>
+    `This ticket belongs to the existing pull request #${number}. Create no branch and no pull request of your own, even if something above says otherwise. Commit everything and push only with \`git push origin HEAD:refs/heads/${branch}\`, never with --force. If GitHub refuses the push, run \`git fetch origin\` and \`git merge origin/${branch}\` and push again. Work on this ticket only.`,
   questionNote: (marker: string) =>
     'If you cannot go on without the user, do not wait. In the ticket under ## Comments write a new line starting with ' +
     marker +
