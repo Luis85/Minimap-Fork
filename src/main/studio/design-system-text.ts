@@ -6,7 +6,7 @@
  * Umbenennen beim Importieren und Duplizieren (design-systems/06): nur `name`
  * im Frontmatter, Kommentare und andere Schlüssel bleiben.
  */
-import { isMap, isScalar, parseDocument, stringify } from 'yaml'
+import { isMap, isScalar, stringify, type Document } from 'yaml'
 import type { Refused } from '../../shared/file-problem'
 import { splitHead } from '../../shared/frontmatter'
 import {
@@ -34,12 +34,16 @@ interface DesignRead {
 /** Ungültig, mit dem Namen, wenn wenigstens er sich liest (die Liste zeigt ihn mit „Tokens ungültig“). */
 type DesignRefused = Refused<DesignReason> & { name?: string }
 
+/** Der Kopf für das Lesen und das Umbenennen: Was das eine ablehnt, nimmt auch das andere nicht. */
+const readDesignHead = (yaml: string): ReturnType<typeof readYamlHead> =>
+  readYamlHead(yaml, { ignore: 'warnings', maxLength: MAX_DESIGN_BYTES })
+
 /** Die Tokens und der Leitlinienteil, oder warum nicht. */
 export function readDesignText(text: string): DesignRead | DesignRefused {
   if (hasConflictMarkers(text)) return { reason: 'conflicted' }
   const head = splitHead(text)
   if (!head) return { reason: 'invalid-format' }
-  const yaml = readYamlHead(head.yaml, { ignore: 'warnings', maxLength: MAX_DESIGN_BYTES })
+  const yaml = readDesignHead(head.yaml)
   if (!yaml) return { reason: 'invalid-format' }
   const { data } = yaml
   const read = designTokensOf(data)
@@ -70,8 +74,8 @@ export function renameDesignText(
   if (hasConflictMarkers(text)) return { reason: 'conflicted' }
   const head = splitHead(text)
   if (!head || head.yaml.trim() === '') return { reason: 'invalid-format' }
-  const doc = parseDocument(head.yaml, { schema: 'core' })
-  if (doc.errors.length || !isMap(doc.contents)) return { reason: 'invalid-format' }
+  const doc = readDesignHead(head.yaml)?.document
+  if (!doc || !isMap(doc.contents)) return { reason: 'invalid-format' }
   // Der Kopf beginnt nach der ersten Zeile `---`.
   const start = text.indexOf('\n') + 1
   const node = doc.get('name', true)
@@ -79,12 +83,20 @@ export function renameDesignText(
     isScalar(node) && node.range
       ? head.yaml.slice(0, node.range[0]) + scalarText(name) + head.yaml.slice(node.range[1])
       : renamedDocument(doc, name, head.yaml)
+  if (yaml === undefined) return { reason: 'invalid-format' }
   return { text: text.slice(0, start) + yaml + text.slice(start + head.yaml.length) }
 }
 
-/** Setzt `name` über das Dokument; die Zeilenenden folgen der Datei. */
-function renamedDocument(doc: ReturnType<typeof parseDocument>, name: string, before: string): string {
+/**
+ * Setzt `name` über das Dokument; die Zeilenenden folgen der Datei. `undefined`, wenn der Kopf zum Schreiben zu tief
+ * verschachtelt ist: Das braucht je Ebene mehr vom Aufrufstapel als das Lesen.
+ */
+function renamedDocument(doc: Document, name: string, before: string): string | undefined {
   doc.set('name', name)
-  const out = doc.toString({ lineWidth: 0, flowCollectionPadding: false }).replace(/\n$/u, '')
-  return before.includes('\r\n') ? out.replace(/\n/gu, '\r\n') : out
+  try {
+    const out = doc.toString({ lineWidth: 0, flowCollectionPadding: false }).replace(/\n$/u, '')
+    return before.includes('\r\n') ? out.replace(/\n/gu, '\r\n') : out
+  } catch {
+    return undefined
+  }
 }
