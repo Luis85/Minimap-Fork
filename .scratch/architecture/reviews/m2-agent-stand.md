@@ -6,7 +6,7 @@ Geprüft: `git diff a676482a2 186f60f1c` auf `186f60f1ca59c2d0c9ddcbcddc7042f76a
 
 - **Weg:** AGENT-7, 28, 30, 31, N5, N6, REL-5, REL-6 (E291), REL-11. AGENT-29 und AGENT-32 stehen als Grenze ehrlich in Ticket 71; kein Kriterium geändert.
 - **AGENT-39 zum Teil:** Die Übersicht nennt den Grund, das Senden in einen gesperrten Ordner noch nicht (M2-25).
-- **AGENT-33 nicht prüfbar:** Zu dieser Kennung gibt es nirgends eine Beschreibung. Bleibt offen, bis Improvement Text und Stelle nennt.
+- **AGENT-33 weg:** Improvement hat die Beschreibung nachgereicht: `overview()` wartete auf das Journal der Zustellung, Minimap fehlte so lange im Verzeichnis. Behoben in `150210b87b` (enthalten); gelesen, der Test dazu in `runtime-pause.test.ts` ist grün.
 - **Standhaft:** 9.000 Zufallsläufe mit rund 81.000 Nachrichten ohne verlorene oder doppelte Antwort; 30 Läufe mit echtem Git und Commits, 15 mit Neustart, je genau eine Antwort; verschwindender Worktree 6 von 6.
 - **Erwartungen:** Gemeldet waren vier Dateien. Dazu geändert und nicht gemeldet sind `runtime-pause`, `agent-pause`, `agent-answered`, `runtime`, `minimap-agents-parts` und `runtime-worktree`, Eingaben in `tick` und `journal`, und `settle` wartet 400 statt 200 Runden. Alle decken ihre Befunde, keine ist abgeschwächt. Bitte künftig vollständig melden.
 - **Läufe:** 1296 Regeltests, alle Typprüfungen mit `vue-tsc`, `quality:static`, `health` und `change` grün; Unit-Tests 6655 grün, 3 rot, alle vorher schon rot. Geschätzte CRAP über der Schwelle: `lineOf` in `agent-work.ts`. E2E, echte App, Windows und macOS nicht geprüft.
@@ -30,3 +30,5 @@ Geprüft: `git diff a676482a2 186f60f1c` auf `186f60f1ca59c2d0c9ddcbcddc7042f76a
 - **M2-28:** Das Nachspielen des Journals wächst quadratisch mit der Länge eines Chats; am Rand von 512 KiB 1,2 s im Hauptprozess. Besteht schon.
 
 Das Token des Gedankens gilt heute aus jedem Ordner. Das ist bekannt und steht als Kriterium in agents-actors-and-personas/78 (E266), hier kein Befund.
+
+**Nachtrag zum Merge (09e022918, noch nicht gepusht):** `tests/unit/main/app/agent-lock-reply.real-git.test.ts` darf mit einer Zeile unter `inbox.files` in `scripts/quality/plugin-removal.json` stehen. Es ist ein eigener Test der Inbox, wie `agent-lock.real-git.test.ts` daneben; die Liste nennt, was mit der Erweiterung geht, und keine geduldete Ausnahme (`except` bleibt gleich lang). Die Probe „Entfernen“ für die Inbox belegt es.
