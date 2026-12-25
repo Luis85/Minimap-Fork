@@ -22,10 +22,12 @@ Die Gates sind beim Schneiden offen (Entscheidung 59). Dieses Ticket blockiert j
 - [x] `review-quality-attributes plan` läuft; der Bericht liegt unter `docs/review/`.
   - Prüfung: review · Bericht mit Befunden nach Schwere · manual
   - Beleg: manuell · [Bericht](../../../docs/review/qualitaet-app-rahmen-als-huelle-2026-12-25.md) · 9778abb16
-- [ ] Jeder Befund P0 ist mit einer Entscheidung des Nutzers beantwortet oder als Ticket geschnitten; betroffene Tickets sind nachgeführt.
+- [x] Jeder Befund P0 ist mit einer Entscheidung des Nutzers beantwortet oder als Ticket geschnitten; betroffene Tickets sind nachgeführt.
   - Prüfung: review · Liste Befund → Entscheidung oder Ticket im Kommentar · manual
-- [ ] Unter `## Gates` des Plans stehen G2, G3 und G5 mit Urteil, Datum und dem Nutzer als Entscheider.
+  - Beleg: manuell · Der eine P0 (A21 gegen A10) → Entscheidungen 95, 115 und 116, Tickets 27, 29 und 34; Liste im Kommentar · c4557de83
+- [x] Unter `## Gates` des Plans stehen G2, G3 und G5 mit Urteil, Datum und dem Nutzer als Entscheider.
   - Prüfung: critical · Der Nutzer trägt das Urteil selbst ein oder bestätigt es im Kommentar · manual
+  - Beleg: manuell · G2, G3 und G5 am 25.12.2026 „erfüllt, mit Auflage“, vom Nutzer in der Sitzung bestätigt · c4557de83
 
 ## Comments
 
@@ -36,3 +38,4 @@ Die Gates sind beim Schneiden offen (Entscheidung 59). Dieses Ticket blockiert j
 - 2026-12-25, Person: „ja“ zu den acht Vorschlägen (Entscheidungen 103 bis 110) und zum Merge von `pr-357/entscheidungen-91` (91 bis 94). Plan, ADR 0060, Zielarchitektur, Glossar und Tickets sind nachgezogen; neu ist Ticket 83. Von der Sitzung ergänzt, noch nicht einzeln bestätigt: die schmale API ohne Props (`frame-api.ts`) und die Plätze für „Alles einklappen“, „Neu“, „Im Explorer zeigen“ und die Reiter des Studios.
 - 2026-12-25, Nachprüfung auf `2de02e42a` ([Bericht](../../../docs/review/nachpruefung-app-rahmen-als-huelle-2026-12-25.md)): G3 Empfehlung „erfüllt“, kein P0, vier P1; G5 Empfehlung „nicht erfüllt“, kein P0, vier P1. Urteil der Person steht aus. Die zwei Ergänzungen der Sitzung sind bestätigt (Entscheidung 111).
 - 2026-12-25, Person: „ok“ zu sieben Lösungen (Entscheidungen 112 bis 118) und zum Urteil: G3 „erfüllt, mit Auflage“, G5 „nicht erfüllt“, bis ein frischer Prüfer die vier P1 aus G5 noch einmal angesehen hat. Befund → Stelle: G5-1 und Rückfrage → 113, Ticket 23 · G5-2 → 114, Tickets 34 und 36 · G5-3 und G3-4 → 117, 118, Tickets 25, 62, 63, 84 · G5-4, G3-1 und G3-2 → 115, 116, Tickets 28, 29, 34, 36, 48, 79, 80 · G3-3 → 112, Ticket 23. Die P2 sind im Plan, im ADR 0060 und in den Tickets berichtigt.
+- 2026-12-25, Person: „ok“ zur Regel für stilles Sichern, zu sechs kleineren Punkten (Entscheidungen 119 und 120) und zum Urteil G5 „erfüllt, mit Auflage“. Zweite Nachprüfung auf `c4557de83` ([Bericht](../../../docs/review/nachpruefung-g5-app-rahmen-als-huelle-2026-12-25.md)): kein P0, ein P1, damit beantwortet. Die Auflagen zu G2, G3 und G5 sind im Plan und in den Tickets eingetragen. Prüfspalte; schließen tut der Nutzer.

@@ -26,8 +26,8 @@ Größe: 327 Dateien im Bereich, 13 davon importieren den Store `view`. Muster: 
   - Prüfung: standard · Importe aus `components/frame` in Komponenten der Sessions: 0, außer den in Ticket 66 genannten · manual
 - [ ] Die Invarianten aus Ticket 44 halten: Die dort genannten Tests sind grün.
   - Prüfung: critical · Tests aus Ticket 44 · test
-- [ ] Gegenüber `main` ist keine `expect(`-Zeile in bestehenden Tests entfernt oder geändert, in Unit-Tests und E2E; erlaubt sind Importpfade und Mocks der Listen.
-  - Prüfung: standard · `git diff main -- tests` zeigt keine entfernte oder geänderte `expect(`-Zeile · manual
+- [ ] Gegenüber `main` ist keine `expect(`-Zeile und keine Eingabe eines Falls in bestehenden Tests entfernt oder geändert, in Unit-Tests und E2E; erlaubt sind Importpfade und Mocks der Listen.
+  - Prüfung: standard · `git diff main -- tests` zeigt keine entfernte oder geänderte `expect(`-Zeile oder Eingabe · manual
 
 ## Comments
 

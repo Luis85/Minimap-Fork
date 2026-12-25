@@ -22,14 +22,16 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
   - Prüfung: critical · Unit-Test: Wechsel ohne Frage; Schließen eines Tabs dahinter mit Entwurf fragt · test
 - [ ] Dieselbe Rückfrage gilt beim Ersetzen einer Seite im selben Tab (mit Kenntnis des Ziels), beim Schließen des Fensters und beim Beenden. Mehrere Inhalte einer Ansicht ergeben eine Frage; das erste „bleiben“ hält alles an.
   - Prüfung: critical · Unit-Test je Anlass und mit zwei Ansichten · test
-- [ ] Speichern und Verwerfen laufen erst, wenn alle Antworten feststehen (Entscheidung 113).
-  - Prüfung: critical · Unit-Test: Verwerfen bei der ersten Ansicht, Abbrechen bei der zweiten, beide Entwürfe sind noch da · test
+- [ ] Was der Nutzer in einer Rückfrage wählt, wirkt erst, wenn alle Antworten feststehen (Entscheidung 113). Was ein Bereich von selbst sichert, sichert er wie heute still in `leave` und fragt nur, wenn das scheitert (Entscheidung 119). Der Wechsel des Workspace ist ein eigener Anlass.
+  - Prüfung: critical · Unit-Test: Verwerfen bei der ersten Ansicht, Abbrechen bei der zweiten, beide Entwürfe sind noch da; stilles Sichern gelingt ohne Frage, scheitert es, gibt es die Frage mit „Verwerfen“; `editing.node.test.ts` und `CanvasView.keys.test.ts` unverändert grün · test
 - [ ] Beim Fensterschluss werden auch Ansichten ohne offenen Inhalt gefragt; eine neue Eingabe nach der Zustimmung hält das Fenster offen; `checkingLeave` und die `drafts` gehen wie heute an den Hauptprozess.
   - Prüfung: critical · Unit-Test je Fall; bestehende Tests von `editing` und `leave-guards` grün · test
 - [ ] Meldet eine Ansicht „braucht dich“, zeigt der Rahmen es am Tab als Wort, in beiden Sprachen.
   - Prüfung: standard · Komponententest liest das Wort aus dem Katalog · test
-- [ ] Gegenüber `main` ist keine `expect(`-Zeile in bestehenden Tests entfernt oder geändert, in Unit-Tests und E2E; erlaubt sind Importpfade und Mocks der Listen.
-  - Prüfung: standard · `git diff main -- tests` zeigt keine entfernte oder geänderte `expect(`-Zeile · manual
+- [ ] Gegenüber `main` ist keine `expect(`-Zeile und keine Eingabe eines Falls in bestehenden Tests entfernt oder geändert, in Unit-Tests und E2E; erlaubt sind Importpfade und Mocks der Listen.
+  - Prüfung: standard · `git diff main -- tests` zeigt keine entfernte oder geänderte `expect(`-Zeile oder Eingabe · manual
+
+Ausnahmen von der Testregel: Prüft ein bestehender Test den Weg über `editing.follow`, `addLeaveCheck` oder `registerLeaveGuard` selbst (`leave-guards.node.test.ts`, `studio-leave.test.ts`, `use-canvas-sync.node.test.ts`), trägt dieses Ticket die Zeile hier ein, und der Nutzer bestätigt sie, bevor sie sich ändert (Entscheidung 116).
 
 ## Comments
 

@@ -26,8 +26,8 @@ Größe: 6 Stores der Sessions unter den Importen des Rahmens. Muster: Ticket 31
   - Prüfung: standard · Erlaubnisliste ohne Stores der Sessions · test
 - [ ] Die Invarianten aus Ticket 44 halten.
   - Prüfung: critical · Tests aus Ticket 44 · test
-- [ ] Gegenüber `main` ist keine `expect(`-Zeile in bestehenden Tests entfernt oder geändert, in Unit-Tests und E2E; erlaubt sind Importpfade und Mocks der Listen.
-  - Prüfung: standard · `git diff main -- tests` zeigt keine entfernte oder geänderte `expect(`-Zeile · manual
+- [ ] Gegenüber `main` ist keine `expect(`-Zeile und keine Eingabe eines Falls in bestehenden Tests entfernt oder geändert, in Unit-Tests und E2E; erlaubt sind Importpfade und Mocks der Listen.
+  - Prüfung: standard · `git diff main -- tests` zeigt keine entfernte oder geänderte `expect(`-Zeile oder Eingabe · manual
 
 ## Comments
 

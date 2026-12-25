@@ -26,8 +26,8 @@ Kein Clickdummy (Entscheidung 61): Aussehen wie das heutige unbekannte Feld (`un
   - Prüfung: critical · Komponententest mit einer Shell, deren Ansicht beim Zeichnen wirft: kein Aufruf zum Beenden · test
 - [ ] Die Liste der Erweiterungen nennt den Grund der betroffenen Erweiterung.
   - Prüfung: standard · Komponententest der Zeile · test
-- [ ] Gegenüber `main` ist keine `expect(`-Zeile in bestehenden Tests entfernt oder geändert, in Unit-Tests und E2E; erlaubt sind Importpfade und Mocks der Listen.
-  - Prüfung: standard · `git diff main -- tests` zeigt keine entfernte oder geänderte `expect(`-Zeile · manual
+- [ ] Gegenüber `main` ist keine `expect(`-Zeile und keine Eingabe eines Falls in bestehenden Tests entfernt oder geändert, in Unit-Tests und E2E; erlaubt sind Importpfade und Mocks der Listen.
+  - Prüfung: standard · `git diff main -- tests` zeigt keine entfernte oder geänderte `expect(`-Zeile oder Eingabe · manual
 
 ## Comments
 

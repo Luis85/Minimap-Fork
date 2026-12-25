@@ -6,7 +6,7 @@ Das Skript liest nur Zugriffe über den Namen des Stores. Wo ein Bereich ein Mit
 
 | Store | Importe | Mitglieder | Weg |
 | --- | --- | --- | --- |
-| `view` | 79 | `navigate`, `navigatePluginPage` | `FrameApi.navigate` |
+| `view` | 79 | `navigate`, `navigatePluginPage` | `FrameApi.navigate`; ganze Anordnungen `openWorkspace` |
 | | | `view`, `page`, `activePane`, `activeFile`, `activeTerminal`, `panes`, `layout`, `arrangement`, `isSplit`, `terminalIds`, `contentOf`, `newSessionShown` | `FrameApi.shown` (Felder, Seiten, Tabs dahinter, was aktiv ist) |
 | | | `onNavigated`, `changed` | Beobachten von `FrameApi.shown` in einem Folger der Erweiterung |
 | | | `worktree`, `overviewWorktree` | `FrameApi.folder` |
@@ -26,8 +26,8 @@ Das Skript liest nur Zugriffe über den Namen des Stores. Wo ein Bereich ein Mit
 | | | `restore`, `balancePanes`, `isPaneLocked`, `setPaneLocked` | zieht in den Rahmen: Knöpfe und Menüeinträge für Größe und Sperre zeichnet der Kopf des Feldes |
 | `view-open` | 17 | `open`, `showFile`, `showFileBeside`, `showFileFromTerminal`, `showAlone`, `showOverlay` | `FrameApi.navigate` mit `at` |
 | | | `queueJump`, `takeJump`, `jumpOf` | `jump` in `navigate`; die Ansicht bekommt ihn mit den Angaben |
-| `view-tabs` | 16 | `openInNewTab`, `showTab`, `showWorkspace` | `FrameApi.navigate`; ein offener Inhalt führt zu seinem Tab |
-| | | `paneOfFile`, `paneOfSession`, `paneOfTerminal`, `sessionsInPanes`, `filesInPanes`, `tabPanes`, `frontTab`, `tabList` | `FrameApi.shown` |
+| `view-tabs` | 16 | `openInNewTab`, `showTab`, `showWorkspace` | `FrameApi.navigate` und `openWorkspace`; ein offener Inhalt führt zu seinem Tab |
+| | | `paneOfFile`, `paneOfSession`, `paneOfTerminal`, `sessionsInPanes`, `filesInPanes`, `tabPanes`, `frontTab`, `tabList` | `FrameApi.shown`, für den Workspace des vorderen Tabs `workspace` |
 | | | `refreshHidden` | `resolve` |
 | | | `canMoveToTab` | zieht in den Rahmen (Menü des Feldes) |
 | `right-sidebar` | 15 | `showSession`, `showShell`, `createChatShell` | `FrameApi.showRight` |
@@ -36,20 +36,20 @@ Das Skript liest nur Zugriffe über den Namen des Stores. Wo ein Bereich ein Mit
 | `overlays` | 11 | `covered`, `top`, `topAt`, `has`, `stack` | `FrameApi.covered` |
 | `drag` | 11 | `marks`, `dragging`, `fileDragStarted`, `contentDragStarted`, `fileDragEnded` | `FrameApi.drag` |
 | | | `picker`, `pickerOpen`, `pickerFor`, `openPicker`, `closePicker`, `shellAvailable` | zieht zu den Sessions, mit `SessionPicker.vue` (Ticket 45); ob das Popup offen ist, sagt `covered` |
-| `sidebar` | 9 | `setArea`, `setCollapsed` | `FrameApi.sidebars.openArea`, `close` |
-| | | `areaOf`, `collapsed`, `shown`, `right`, `windowWidth` | `FrameApi.sidebars` (lesen); Breiten über `sidebars` in `ViewSpec` |
+| `sidebar` | 9 | `setArea`, `setCollapsed` | `FrameApi.sidebars.openArea` (klappt nur mit `reveal` auf), `close` |
+| | | `areaOf`, `collapsed`, `shown`, `right`, `windowWidth` | `FrameApi.sidebars` (lesen, mit `widths`) |
 | `leave-guards` | 6 | `guardPage`, `registerLeaveGuard`, `unregisterLeaveGuard` | `unsaved` und `leave` im Renderer-Teil |
 | | | `hasGuardedUnsaved` | `FrameApi.unsaved` |
 | `document-focus` | 5 | `enter`, `exit`, `pane`, `active` | zieht in den Rahmen: Den Knopf für die Dokumentansicht zeichnet der Kopf des Feldes; `navigate` verlässt sie |
 | `plugin-register` | 4 | `plugins`, `running` | `capabilities.ts` und `leaving.ts` gehören zum Rahmen (Zuordnung in Ticket 84); `browser-tabs.ts` fragt die Fähigkeit |
 | | | `userAreas` | Daten der Bereiche aus dem Register, lesend in den Einstellungen (Ticket 53) |
 | `view-history` | 4 | `jump` | `jump` in `navigate` |
-| | | `previous`, `back` | Befehl „Zurück“ des Rahmens (`src/shared/commands.ts`), kein Zugriff auf den Verlauf |
+| | | `previous`, `back` | `FrameApi.previous` (nur lesen) und Befehl „Zurück“ des Rahmens (`src/shared/commands.ts`) |
 | `recent-items` | 2 | `note` | entfällt: Der Rahmen notiert beim `navigate` |
 | `reading-positions` | 2 | `attach`, `bindMode` | zieht zur Vorschau (Ticket 51); der Verlauf merkt je Eintrag nur eine Angabe der Ansicht |
 | `start-report` | 1 | `markUsable` | entfällt: Der Rahmen meldet „bedienbar“ mit der ersten gezeichneten Ansicht links |
 | `user-extensions` | 1 | `load` | Befehl des Rahmens „Erweiterungen neu laden“ |
-| `workspace-library` | 1 | `openView` | `FrameApi.navigate` |
+| `workspace-library` | 1 | `openView` | `FrameApi.openWorkspace` |
 
 Summe: 79 + 32 + 23 + 22 + 21 + 17 + 16 + 15 + 11 + 11 + 9 + 6 + 5 + 4 + 4 + 2 + 2 + 1 + 1 + 1 = 282.
 

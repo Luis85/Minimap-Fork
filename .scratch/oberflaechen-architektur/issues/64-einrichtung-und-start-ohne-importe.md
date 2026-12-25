@@ -33,8 +33,8 @@ Nach der Nachzählung: `setup` → `sessions/ProviderSegment.vue`, `workflow/Sta
   - Prüfung: standard · Erlaubnisliste ohne diese Zeilen · test
 - [ ] Einrichtung und Startseite verhalten sich wie vorher, auch ohne geöffnete Umgebung.
   - Prüfung: standard · Bestehende Tests grün; E2E `--affected` · test
-- [ ] Gegenüber `main` ist keine `expect(`-Zeile in bestehenden Tests entfernt oder geändert, in Unit-Tests und E2E; erlaubt sind Importpfade und Mocks der Listen.
-  - Prüfung: standard · `git diff main -- tests` zeigt keine entfernte oder geänderte `expect(`-Zeile · manual
+- [ ] Gegenüber `main` ist keine `expect(`-Zeile und keine Eingabe eines Falls in bestehenden Tests entfernt oder geändert, in Unit-Tests und E2E; erlaubt sind Importpfade und Mocks der Listen.
+  - Prüfung: standard · `git diff main -- tests` zeigt keine entfernte oder geänderte `expect(`-Zeile oder Eingabe · manual
 
 ## Comments
 

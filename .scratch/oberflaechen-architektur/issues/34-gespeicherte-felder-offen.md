@@ -24,7 +24,7 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
   - Prüfung: standard · Typ und Unit-Tests der Anordnung · test
 - [ ] Die heutigen Arten prüft das Schema weiter streng: Ein Pfad aus dem Ordner hinaus fällt weg wie heute (Entscheidung 115). Angaben einer unbekannten Art sind auf Form und Größe begrenzt.
   - Prüfung: critical · `layout-store.test.ts` und `stored-tabs.test.ts` unverändert grün; Unit-Test mit zu großen Angaben · test
-- [ ] Ob ein Inhalt noch gilt, sagt `resolve` der Ansicht: neue ID, Leseansicht, weg oder lädt noch (Entscheidung 114). „Weg“ schließt das Feld, die Nachbarn bekommen den Platz.
+- [ ] Ob ein Inhalt noch gilt, sagt `resolve` der Ansicht: neue ID, Leseansicht, weg oder lädt noch (Entscheidung 114). „Weg“ schließt das Feld, die Nachbarn bekommen den Platz; ein Feld mit Ungespeichertem schließt nie von selbst.
   - Prüfung: critical · `layout-memory.node.test.ts` unverändert grün; Unit-Test je Antwort und ohne `resolve` · test
 - [ ] Ein Feld mit unbekannter Art oder Angaben, die das Schema der Ansicht ablehnt, zeigt „nicht verfügbar“ und wird nie gelöscht; nach dem Einschalten der Erweiterung zeigt es wieder seinen Inhalt.
   - Prüfung: critical · Unit-Test vor und nach dem Anmelden · test

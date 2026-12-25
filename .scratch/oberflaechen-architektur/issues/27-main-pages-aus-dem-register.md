@@ -28,7 +28,7 @@ Heute 10 Importe von Seiten aus 8 Bereichen. Kosten (`scope`) und Arbeitsstand (
   - Prüfung: critical · Unit-Test: Lesen und Schreiben eines Tabs mit unbekannter Seite und fremden Angaben verliert nichts · test
 - [ ] Seiten aus dem Manifest einer Nutzer-Erweiterung stehen über denselben Weg im Register wie die des Kerns.
   - Prüfung: standard · Bestehende Tests der Nutzer-Seiten grün · test
-- [ ] Gegenüber `main` ist keine `expect(`-Zeile in bestehenden Tests entfernt oder geändert, in Unit-Tests und E2E; erlaubt sind Importpfade und Mocks der Listen, dazu die Ausnahmen unten (Entscheidung 95).
+- [ ] Gegenüber `main` ist keine `expect(`-Zeile und keine Eingabe eines Falls in bestehenden Tests entfernt oder geändert, in Unit-Tests und E2E; erlaubt sind Importpfade und Mocks der Listen, dazu die Ausnahmen unten (Entscheidung 95).
   - Prüfung: standard · `git diff main -- tests` zeigt keine entfernte oder geänderte `expect(`-Zeile außer den genannten · manual
 
 Ausnahmen von der Testregel:
