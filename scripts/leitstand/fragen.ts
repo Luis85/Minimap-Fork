@@ -45,6 +45,8 @@ export interface QuestionView extends Question {
   askedBy: string[]
   /** Wer die Antwort gab, wenn sie nur einem früheren Wortlaut (`asks`) galt und nicht der Frage, wie sie hier steht. */
   borrowed?: string | undefined
+  /** Jemand fragt wörtlich, was hier steht, und hat keine Antwort: Eine geborgte zählt dann nicht. */
+  asked?: boolean
 }
 type Questions = Map<string, QuestionView>
 
@@ -84,6 +86,7 @@ function add(questions: Questions, id: string, asked: Asked): void {
   if (!held) questions.set(id, { ...question, id, from: by ?? TEXT.lead, askedBy, borrowed: undefined })
   else {
     takeAnswer(held, asked)
+    if (!question.answer && sameText(held.text, question.text)) held.asked = true
     for (const key of FILLED) held[key] ||= question[key]
     held.askedBy.push(...askedBy)
   }
@@ -115,6 +118,10 @@ function addDepartments(questions: Questions, asked: readonly Asked[]): string[]
   })
 }
 
+/** Eine Antwort gilt nur dem Wortlaut, auf den sie gegeben wurde: Fragt jemand den neuen, bleibt die Frage offen. */
+const settled = ({ asked, ...question }: QuestionView): QuestionView =>
+  asked && question.borrowed ? { ...question, answer: undefined, borrowed: undefined } : question
+
 /** Die Fragen aller Dateien, jede einmal; eine andere Frage unter derselben Kennung verschwindet nie. */
 export function questionsOf(run: Run, files: readonly { title: string; questions: readonly Question[] }[]) {
   const questions: Questions = new Map()
@@ -126,7 +133,7 @@ export function questionsOf(run: Run, files: readonly { title: string; questions
   })
   const asked = files.flatMap(({ title, questions: own }) => own.map((question) => ({ question, by: title })))
   const clashes = [...twice, ...addDepartments(questions, asked)]
-  const all = [...questions.values()]
+  const all = [...questions.values()].map(settled)
   return {
     open: all.filter(({ answer }) => !answer),
     /** Kennungen, unter denen verschiedene Fragen stehen. */

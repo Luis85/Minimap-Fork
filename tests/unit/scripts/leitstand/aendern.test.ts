@@ -440,6 +440,18 @@ describe('Zwei Befunde unter einer Kennung', () => {
     expect(read().findings).toEqual([findings[0], { ...findings[1], state: 'erledigt' }])
   })
 
+  it('legt er in einem anderen Paket neu an, statt den offenen des ersten zu schließen', async () => {
+    const { call, read } = workshop({ title: 'K', findings: [findings[0]] })
+    await call(['befund', 'K1', '--paket', 'kasse', '--zustand', 'erledigt'])
+    expect(read().findings).toEqual([findings[0], { id: 'K1', package: 'kasse', state: 'erledigt' }])
+  })
+
+  it('gibt er einem Befund ohne Paket seines dazu', async () => {
+    const { call, read } = workshop({ title: 'K', findings: [{ id: 'K1', severity: 'P0' }] })
+    await call(['befund', 'K1', '--paket', 'kasse'])
+    expect(read().findings).toEqual([findings[1]])
+  })
+
   it('ändert er nicht, solange offen ist, welcher gemeint ist', async () => {
     const { call, read } = workshop({ title: 'K', findings })
     for (const more of [[], ['--paket', 'lager']])
