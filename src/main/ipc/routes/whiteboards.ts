@@ -16,6 +16,10 @@ export function routeWhiteboards(
       const environment = registry.environmentOf(sender)?.path
       return environment ? whiteboards.list(environment) : notOpen
     },
+    listProject: async (_input, sender) => {
+      const environment = registry.environmentOf(sender)?.path
+      return environment ? whiteboards.listProject(environment) : notOpen
+    },
     open: async ({ path }, sender) => {
       const environment = registry.environmentOf(sender)?.path
       return environment ? whiteboards.open(environment, path) : notOpen

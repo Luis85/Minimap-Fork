@@ -55,6 +55,8 @@ Zeichnen über der App mit einem eigenen Whiteboard je Seite und ein leeres Whit
 - Die Titelzeile bleibt frei, damit Umschalter und Fensterknöpfe erreichbar sind.
 - Die Datei nennt ihre Seite in `metadata.minimap.page`, Pfeile stehen als Strich mit `tool: "arrow"`. Beides kennt das Format aus PR #79 noch nicht.
 
+Format und Ablage gelten seit 24.12.2026 gemeinsam mit der Bibliothek: [Gemeinsames System](../../whiteboards/specs/gemeinsames-system.md).
+
 ## Technik
 
 - **Eingebauter Browser:** Die Gastseite ist eine eigene `WebContentsView` über der App (`browser-guest.ts`), Punkt und Zeichnung lägen darunter. Mit Stift und Pfeil friert sie über den Stapel der Overlays von selbst ein. Mit dem Laserpointer liegt kein Overlay im Stapel; dann friert sie über `coversGuest` ein, solange das Whiteboard an ist. Folge: Die Gastseite steht als Bild da und nimmt keine Klicks an, der Rest der App bleibt bedienbar (Ausnahme zu A10, aus dem Code gelesen, nicht ausprobiert).
