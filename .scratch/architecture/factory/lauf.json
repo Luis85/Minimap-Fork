@@ -259,6 +259,10 @@
     {
       "id": "entscheidungen-289",
       "title": "Dienst anhalten und beschädigte Akten im Plan"
+    },
+    {
+      "id": "factory-skill-text",
+      "title": "Skill factory, neu geschrieben"
     }
   ],
   "findings": [
@@ -796,8 +800,8 @@
     }
   ],
   "summary": {
-    "updated": "2026-12-25T18:13:45Z",
-    "headline": "Beim ersten Stand des Umbaus hat die CI kleine Fehler gefunden, nach der Behebung folgen die drei Freigaben.",
+    "updated": "2026-12-25T18:35:23Z",
+    "headline": "Der erste Stand des Umbaus ist in der CI grün, jetzt prüfen Produkt, Bedienung und Architektur.",
     "where": [
       "Azure DevOps aus dem Hauptprojekt ist im Umbau enthalten.",
       "Am zweiten Meilenstein bauen beide Pull Requests weiter.",
@@ -1366,12 +1370,12 @@
     }
   ],
   "recent": [
+    "Der erste Stand des Umbaus ist eingefroren und in der CI grün.",
     "Eine zweite Review-Sitzung nimmt dem Engpass beim Prüfen die Arbeit am zweiten Meilenstein ab.",
     "Der erste Stand des Umbaus ist zusammengestellt und eingefroren.",
     "Acht schwere Fehler, die schon im Hauptprojekt stecken, sind nachgestellt und als Tickets beschrieben.",
     "Der neue Text des Skills factory besteht alle 27 Testfälle, der alte bestand 19.",
-    "Alle Antworten der letzten Stunde stehen als Entscheidungen im Umbauplan, mit zwei neuen kleinen Tickets.",
-    "Die Entscheidungen zu Lebensdauer und Rückfragen im App-Rahmen sind da, die nächsten Schritte sind damit klar beschrieben."
+    "Alle Antworten der letzten Stunde stehen als Entscheidungen im Umbauplan, mit zwei neuen kleinen Tickets."
   ],
   "builtAt": {
     "agenten-zugriff/22": "2026-12-25T11:05:38Z",
@@ -1382,6 +1386,7 @@
     "agenten-zugriff/38": "2026-12-25T15:07:32Z",
     "agenten-zugriff/39": "2026-12-25T15:36:30Z",
     "agenten-zugriff/40": "2026-12-25T15:07:38Z",
+    "agenten-zugriff/41": "2026-12-25T18:03:38Z",
     "agenten-zugriff/58": "2026-12-25T10:46:03Z",
     "agents-actors-and-personas/71": "2026-12-25T11:05:06Z",
     "erweiterungen/63": "2026-12-25T11:05:11Z",
