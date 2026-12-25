@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-25T14:10:32Z",
+  "updated": "2026-12-25T14:12:24Z",
   "state": "arbeitet",
-  "doing": "Minimap läuft ohne Fenster und sagt, wie es ihm geht; jetzt kommt minimap stop, das laufende und ungespeicherte Arbeit schützt",
+  "doing": "sorgt dafür, dass minimap serve auch bei einem Signal des Systems laufende Arbeit schützt; danach kommt minimap stop",
   "session": "https://claude.ai/code/session_012v81oXW2WqCSNvmYufhLda",
   "progress": {
     "M1": {
@@ -171,6 +171,26 @@
       "id": "ABGLEICH-6",
       "state": "in Arbeit",
       "branch": "pr-369/agenten-zugriff-38"
+    },
+    {
+      "id": "SERVE-1",
+      "state": "in Arbeit",
+      "branch": "pr-369/agenten-zugriff-32"
+    },
+    {
+      "id": "SERVE-2",
+      "state": "in Arbeit",
+      "branch": "pr-369/agenten-zugriff-32"
+    },
+    {
+      "id": "SERVE-5",
+      "state": "in Arbeit",
+      "branch": "pr-369/agenten-zugriff-32"
+    },
+    {
+      "id": "SERVE-6",
+      "state": "in Arbeit",
+      "branch": "pr-369/agenten-zugriff-32"
     }
   ],
   "questions": [
