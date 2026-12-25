@@ -218,38 +218,8 @@
   ],
   "questions": [
     {
-      "text": "Pull Request #351 mergen? Daran hängen die nächsten Tickets im Umbau und im App-Rahmen.",
-      "recommendation": "Ja. Er ist bereit und passt laut GitHub auch nach dem Merge der Autopiloten ohne Konflikt.",
-      "since": "2026-12-25"
-    },
-    {
       "text": "App-Rahmen: Wann gehen wir die Tickets 12 bis 14 und dein Urteil zu 15 durch?",
-      "recommendation": "Sobald #351 gemergt ist, in einer kurzen eigenen Sitzung.",
-      "since": "2026-12-25"
-    },
-    {
-      "text": "Darf der Stand mit bekannten offenen Befunden schon auf den Prüfstand im Fork?",
-      "recommendation": "Ja. So sieht die CI den gebauten Code früher; Haken und Übertrag warten trotzdem auf null schwere Befunde.",
-      "since": "2026-12-25"
-    },
-    {
-      "text": "Soll der Ordner des mitgelieferten Agenten ganz außerhalb von Git bleiben?",
-      "recommendation": "Ja, er enthält nur Daten dieses Rechners. Ordner eigener Agenten bleiben versioniert.",
-      "since": "2026-12-25"
-    },
-    {
-      "text": "Soll die Oberfläche „Big-Brain“ sagen oder den Anbieter nennen, etwa „Claude Code anmelden“?",
-      "recommendation": "Den Anbieter nennen; das versteht jeder.",
-      "since": "2026-12-25"
-    },
-    {
-      "text": "Soll das Projekt-Kit unter jeder Antwort „Minimap nötig für …“ zeigen?",
-      "recommendation": "Nur in der Hilfe und beim Stand.",
-      "since": "2026-12-25"
-    },
-    {
-      "text": "Darf „Auftrag in jedes Terminal“ ohne Aufnahmen von Codex und Gemini übertragen werden?",
-      "recommendation": "Ja. Das Ticket bleibt offen, und dort tippt Minimap bis dahin nichts.",
+      "recommendation": "Jetzt möglich, seit #351 gemergt ist. Ich gebe dir einen Prompt für eine kurze eigene Sitzung.",
       "since": "2026-12-25"
     }
   ]
