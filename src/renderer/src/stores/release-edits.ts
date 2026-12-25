@@ -5,7 +5,7 @@
  */
 import { defineStore } from 'pinia'
 import { shallowRef, watch } from 'vue'
-import type { ReleaseFile } from '../../../shared/releases/change'
+import { isFolderRead, type ReleaseFile } from '../../../shared/releases/change'
 import type { Release, ReleaseCriterion } from '../../../shared/releases/model'
 import {
   detailChange,
@@ -25,7 +25,6 @@ export const useReleaseEditsStore = defineStore('release-edits', () => {
   const edits = shallowRef<ReadonlyMap<string, ReleaseEdit>>(new Map())
 
   const editOf = (fileName: string): ReleaseEdit => edits.value.get(fileName) ?? NO_EDIT
-  const isEdited = (fileName: string): boolean => Object.keys(editOf(fileName)).length > 0
 
   /** Merkt eine Eingabe an der Datei, die `release` zeigt. */
   function edit(fileName: string, step: ReleaseEdit, release: Release): void {
@@ -52,6 +51,9 @@ export const useReleaseEditsStore = defineStore('release-edits', () => {
     return change ? [change] : []
   }
 
+  /** Ob „Speichern …“ etwas zu schreiben hätte. */
+  const isEdited = (fileName: string): boolean => changesOf(fileName).length > 0
+
   /** Eine Datei, die gerade ungültig ist, behält ihre Eingaben; eine, die es nicht mehr gibt, nicht. */
   function settled(files: readonly ReleaseFile[]): ReadonlyMap<string, ReleaseEdit> {
     return new Map(
@@ -67,7 +69,7 @@ export const useReleaseEditsStore = defineStore('release-edits', () => {
   watch(
     () => releases.folder,
     (folder) => {
-      if (folder && !folder.problem && edits.value.size) edits.value = settled(folder.files)
+      if (folder && isFolderRead(folder) && edits.value.size) edits.value = settled(folder.files)
     }
   )
 

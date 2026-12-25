@@ -78,7 +78,7 @@ const { menu, row, items, label, open, close } = usePlanMenu({
         <span>{{ date }}</span>
         <RiskWord v-if="overdue" class="overdue" :risk="overdue" />
       </p>
-      <ReleaseProgress :progress="progress" :states="states" :empty="emptyWord(cards)" />
+      <ReleaseProgress :progress="progress" :states="states" :empty="emptyWord(release, cards)" />
       <ReleaseProblems :problems="entry.problems" />
     </header>
     <ul v-if="cards.length || landing" class="cards">

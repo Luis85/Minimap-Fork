@@ -81,7 +81,7 @@ async function save(): Promise<void> {
 </script>
 
 <template>
-  <WorkflowDialog :title="title ?? words.title" wide :busy="busy" @close="emit('close')" @submit="save">
+  <WorkflowDialog :title="title ?? words.title" wide :busy="busy" return-focus @close="emit('close')" @submit="save">
     <p v-if="held" class="error" role="alert">{{ held }}</p>
     <p v-else-if="refusalText" class="error" role="alert">{{ refusalText }}</p>
     <section v-for="{ fileName, diff } in shown?.diffs" :key="fileName" :aria-label="fileName">

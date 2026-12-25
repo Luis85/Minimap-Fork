@@ -6,7 +6,12 @@
 import { defineStore } from 'pinia'
 import { computed, shallowRef, watch as observe } from 'vue'
 import type { DiffView } from '../../../shared/git/diff-lines'
-import type { NewRelease, ReleaseFolder, ReleaseWriteReason } from '../../../shared/releases/change'
+import {
+  isFolderRead,
+  type NewRelease,
+  type ReleaseFolder,
+  type ReleaseWriteReason
+} from '../../../shared/releases/change'
 import { api } from '../app/api'
 import { reportError } from '../errors/report-error'
 import { releaseLists } from '../workflow/releases-view'
@@ -60,7 +65,7 @@ export const useReleasesStore = defineStore('releases', () => {
 
   /** Ob es die Datei noch gibt; solange der Stand fehlt oder der Ordner sich nicht lesen lässt, gilt sie. */
   const exists = (fileName: string): boolean =>
-    !folder.value || !!folder.value.problem || folder.value.files.some((file) => file.fileName === fileName)
+    !folder.value || !isFolderRead(folder.value) || folder.value.files.some((file) => file.fileName === fileName)
 
   /** Der Diff eines neuen Releases; schreibt nichts. */
   async function previewCreate(release: NewRelease): Promise<{ fileName: string; diff: DiffView } | Refused> {

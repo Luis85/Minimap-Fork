@@ -83,6 +83,18 @@ describe('Ein offenes Release ändern', () => {
     expect(name().element.value).toBe('Von außen')
   })
 
+  it('ein Leerzeichen am Ende des Namens ist keine Änderung, bleibt beim Tippen aber stehen', async () => {
+    const { name, button, send, openDiff, isOpen } = await openEdit()
+    await name().setValue('Bauernhof ')
+    expect(button('Speichern …')).toBeUndefined()
+    expect(button('Veröffentlichen …')?.attributes('disabled')).toBeUndefined()
+    await openDiff()
+    expect(isOpen()).toBe(false)
+    await name().setValue('Neuer ')
+    await send([newer(fileOf())])
+    expect(name().element.value).toBe('Neuer ')
+  })
+
   it('behält die Eingabe beim Wechsel zu den Bahnen und zurück', async () => {
     const { name, openPage, button } = await openEdit()
     await name().setValue('Hof')

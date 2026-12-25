@@ -62,7 +62,7 @@ const scope = computed(() => {
     cards,
     progress: releaseProgress(release.value, props.source),
     states: releaseStates(release.value, props.source),
-    empty: emptyWord(cards)
+    empty: emptyWord(release.value, cards)
   }
 })
 const criteria = computed(() =>
@@ -159,6 +159,11 @@ watch(
 </template>
 
 <style scoped>
+/* Der Fuß steht außerhalb von `.body` und bekommt dessen Rand. */
+.pending-changes.shown {
+  margin: 0 var(--page-inline) 18px;
+}
+
 .progress {
   width: min(100%, 520px);
 }

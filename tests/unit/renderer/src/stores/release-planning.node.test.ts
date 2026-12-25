@@ -68,6 +68,15 @@ describe('useReleasePlanningStore', () => {
     expect(planning.moves).toEqual([])
   })
 
+  it('bezieht die Züge auch dann auf den neuen Stand, wenn die ältesten Dateien fehlen', async () => {
+    showBoard()
+    const planning = useReleasePlanningStore()
+    await send(files(), 'truncated')
+    planning.move({ entry: farm, from: null, to: first })
+    await send(files(farm), 'truncated')
+    expect(planning.moves).toEqual([])
+  })
+
   it('behält einen Zug an einer Datei, die kurz ungültig ist, und nennt sie, bis sie wieder lesbar ist', async () => {
     showBoard()
     const planning = useReleasePlanningStore()

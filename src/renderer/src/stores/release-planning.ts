@@ -5,7 +5,7 @@
  */
 import { defineStore } from 'pinia'
 import { computed, reactive, ref, shallowRef, watch } from 'vue'
-import type { ReleaseFile } from '../../../shared/releases/change'
+import { isFolderRead, type ReleaseFile } from '../../../shared/releases/change'
 import type { ScopeEntry } from '../../../shared/releases/model'
 import {
   heldFiles,
@@ -142,7 +142,7 @@ export const useReleasePlanningStore = defineStore('release-planning', () => {
 
   // Ein neuer Stand der Dateien oder des Boards: Nach dem Speichern enthält er die Züge schon, und sie fallen weg (D8).
   watch([() => releases.folder, board], ([folder, shown]) => {
-    if (!folder || folder.problem) return
+    if (!folder || !isFolderRead(folder)) return
     // Ein Release, das inzwischen geschlossen oder weg ist, nimmt kein wartendes Ticket mehr.
     const open = new Set(folder.files.filter(mayTake).map(({ fileName }) => fileName))
     if (created.value.length) created.value = created.value.filter(({ fileName }) => open.has(fileName))

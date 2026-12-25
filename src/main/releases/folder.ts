@@ -7,7 +7,7 @@ import { compareVersions } from '../../shared/util/semver'
 import { relativePath } from '../../shared/workflow/paths'
 import type { EnvironmentFiles } from '../ports/environment-files'
 
-/** So viele Dateien liest die App höchstens. */
+/** So viele Dateien liest die App höchstens: die größten Versionen, und nur wenn Platz bleibt, die ohne Version im Namen. */
 const MAX_RELEASES = 500
 /** So viele zugleich. */
 const PARALLEL_READS = 32
@@ -20,12 +20,14 @@ export function planFolder(root: string): EntryPath | undefined {
   return base === undefined ? undefined : childEntry(base, 'releases', 'plan')
 }
 
-/** Nach SemVer; was keine Version im Namen trägt, steht danach. */
-function byVersion(a: string, b: string): number {
-  const [x, y] = [a.slice(0, -SUFFIX.length), b.slice(0, -SUFFIX.length)]
-  const [known, other] = [isReleaseVersion(x), isReleaseVersion(y)]
-  if (known !== other) return known ? -1 : 1
-  return known ? compareVersions(x, y) : compareText(x, y)
+const versionIn = (name: string): string => name.slice(0, -SUFFIX.length)
+
+/** Die Dateien, die gelesen werden, nach SemVer; was keine Version im Namen trägt, steht danach. */
+function chosen(names: readonly string[]): string[] {
+  const versions = names.filter((name) => isReleaseVersion(versionIn(name)))
+  const others = names.filter((name) => !versions.includes(name)).sort(compareText)
+  const kept = versions.sort((a, b) => compareVersions(versionIn(a), versionIn(b))).slice(-MAX_RELEASES)
+  return [...kept, ...others.slice(0, MAX_RELEASES - kept.length)]
 }
 
 async function readFile(
@@ -52,11 +54,10 @@ export async function readReleases(
     if (listed.reason === 'missing') return { files: [], problem: null }
     return { files: [], problem: listed.reason === 'outside' ? 'outside' : 'unreadable' }
   }
-  const names = listed
+  const found = listed
     .filter(({ name, kind }) => (kind === 'file' || kind === 'link') && !name.startsWith('.') && name.endsWith(SUFFIX))
     .map(({ name }) => name)
-    .sort(byVersion)
-    .slice(0, MAX_RELEASES)
+  const names = chosen(found)
   const read: ReleaseFile[] = []
   for (let next = 0; next < names.length; next += PARALLEL_READS) {
     const batch = names.slice(next, next + PARALLEL_READS).map((name) => {
@@ -65,5 +66,5 @@ export async function readReleases(
     })
     read.push(...(await Promise.all(batch.flat())))
   }
-  return { files: read, problem: null }
+  return { files: read, problem: names.length < found.length ? 'truncated' : null }
 }

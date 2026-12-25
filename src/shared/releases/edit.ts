@@ -80,9 +80,10 @@ function setText(document: Document, key: string, value: string): void {
   if (now.type !== 'QUOTE_SINGLE') now.type = 'QUOTE_DOUBLE'
 }
 
-/** Steht `value` schon da? Ein leerer Wert und ein fehlender Schlüssel sind gleich. */
-function isSet(now: unknown, value: HeadValue): boolean {
-  if (value.length === 0) return now === undefined || now === null || now === '' || (Array.isArray(now) && !now.length)
+/** Steht `value` schon da? Ein leerer Wert und ein fehlender Schlüssel sind gleich, außer mit `explicit`. */
+function isSet(now: unknown, value: HeadValue, explicit: boolean): boolean {
+  if (value.length === 0 && !explicit)
+    return now === undefined || now === null || now === '' || (Array.isArray(now) && !now.length)
   if (typeof value === 'string') return now === value
   return Array.isArray(now) && now.length === value.length && value.every((next, at) => sameEntry(now[at], next))
 }
@@ -122,10 +123,11 @@ function sectionOf(yaml: string, key: string): { from: number; to: number } | un
 /**
  * Der YAML-Text (Zeilenenden `\n`) mit `value` unter `key`; ein Schlüssel, den es noch nicht gibt, kommt ans Ende. Ist
  * der Wert schon gesetzt, bleibt der Text Zeichen für Zeichen gleich.
+ * @param explicit - Auch ein leerer Wert soll dastehen, statt dass der Schlüssel fehlt.
  */
-export function withHeadValue(yaml: string, key: string, value: HeadValue): string {
+export function withHeadValue(yaml: string, key: string, value: HeadValue, explicit = false): string {
   const data: unknown = parseDocument(yaml).toJS()
-  if (isRecord(data) && isSet(data[key], value)) return yaml
+  if (isRecord(data) && isSet(data[key], value, explicit)) return yaml
   const section = sectionOf(yaml, key)
   if (section)
     return (

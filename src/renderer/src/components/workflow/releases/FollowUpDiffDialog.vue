@@ -45,7 +45,6 @@ const changes = computed<readonly ReleaseChangeInput[]>(() => {
     :changes="changes"
     :title="title"
     :back="action === 'assign'"
-    return-focus
     @back="emit('back')"
     @close="emit('close')"
   />

@@ -24,17 +24,23 @@ const t = useMessages()
 
 const title = ref('')
 const type = ref('task')
-/** Der Ordnername; `null`: ohne Feature. */
-const feature = ref<string | null>(null)
-/** Eingestellte nehmen nichts Neues auf; „Ohne Feature“ ist die erste Wahl. */
+/** Eingestellte nehmen nichts Neues auf, auch „Ohne Feature“ nicht; sonst ist es die erste Wahl. */
 const features = computed(() => board.features.filter(({ sunset, withoutFeature }) => !sunset && !withoutFeature))
+const loose = computed(() => !board.features.some(({ sunset, withoutFeature }) => sunset && withoutFeature))
+const picked = ref<string | null>()
+/** Der Ordnername; `null`: ohne Feature; `undefined`: Es gibt keins, das ein Ticket nimmt. */
+const feature = computed({
+  get: () => (picked.value === undefined ? (loose.value ? null : features.value[0]?.id) : picked.value),
+  set: (id) => (picked.value = id)
+})
 const result = computed(() => {
+  if (feature.value === undefined) return ''
   const words = t.value.workflow.requirementsImport
   const folder = newTicketFolder(board.features, feature.value, board.snapshot?.root ?? '', words.withoutFeature)
   const numbers = board.ticketsOf(folder.id).map(({ number }) => number)
   return ticketResultPath(folder.path, numbers, title.value)
 })
-const ready = computed(() => !!title.value.trim())
+const ready = computed(() => !!title.value.trim() && feature.value !== undefined)
 const { busy, problem, create } = useTicketWrite(
   {
     bug: false,
@@ -56,6 +62,7 @@ const submit = (): Promise<void> =>
   <WorkflowDialog
     :title="t.workflow.releases.newTicketIn(fileName.replace(/\.md$/, ''))"
     :busy="busy"
+    return-focus
     @close="emit('close')"
     @submit="submit"
   >
@@ -64,7 +71,7 @@ const submit = (): Promise<void> =>
       <label class="field">
         <span class="caption">{{ t.workflow.releases.kind.feature }}</span>
         <select v-model="feature">
-          <option :value="null">{{ t.workflow.requirementsImport.withoutFeature }}</option>
+          <option v-if="loose" :value="null">{{ t.workflow.requirementsImport.withoutFeature }}</option>
           <option v-for="one in features" :key="one.id" :value="one.id">{{ one.title }}</option>
         </select>
       </label>

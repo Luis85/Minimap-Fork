@@ -24,6 +24,8 @@ const props = defineProps<{
    * wachsen: Sonst ginge sie mit dem Druck zu, der Dialog schrumpfte, und der Klick ginge daneben.
    */
   keepFocus?: boolean
+  /** Beim Verschwinden bekommt das Element den Fokus zurück, das ihn vorher hatte (siehe `ModalDialog`). */
+  returnFocus?: boolean
 }>()
 const emit = defineEmits<{ close: []; submit: [] }>()
 defineSlots<{
@@ -64,6 +66,7 @@ function keydown(event: KeyboardEvent): void {
     :aria-labelledby="titleId"
     :busy="busy"
     :once="once"
+    :return-focus="returnFocus"
     @close="emit('close')"
     @keydown="keydown"
   >

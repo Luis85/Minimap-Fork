@@ -75,7 +75,14 @@ const submit = (): Promise<void> => (preview.value ? create(preview.value.releas
 </script>
 
 <template>
-  <WorkflowDialog :title="words.create.title" :wide="!!preview" :busy="busy" @close="emit('close')" @submit="submit">
+  <WorkflowDialog
+    :title="words.create.title"
+    :wide="!!preview"
+    :busy="busy"
+    return-focus
+    @close="emit('close')"
+    @submit="submit"
+  >
     <template v-if="preview">
       <p class="path">{{ pathOf(preview.fileName) }}</p>
       <DiffBody

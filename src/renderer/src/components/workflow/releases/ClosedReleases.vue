@@ -22,7 +22,7 @@ const rows = computed(() =>
     release,
     problems,
     progress: releaseProgress(release, props.source),
-    empty: emptyWord(scopeCards(release, props.source))
+    empty: emptyWord(release, scopeCards(release, props.source))
   }))
 )
 </script>

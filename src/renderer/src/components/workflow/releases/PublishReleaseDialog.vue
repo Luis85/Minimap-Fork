@@ -100,7 +100,7 @@ watch(
     @back="reviewing = false"
     @close="emit('close')"
   />
-  <WorkflowDialog v-else :title="title" wide @close="emit('close')" @submit="showDiff">
+  <WorkflowDialog v-else :title="title" wide return-focus @close="emit('close')" @submit="showDiff">
     <ReleaseProgress v-if="progress" :progress="progress" :empty="empty" />
     <label class="field">
       <span class="caption">{{ words.page.released }}</span>
@@ -111,10 +111,14 @@ watch(
         autofocus
         :value="date"
         :aria-invalid="!validDate"
+        :aria-describedby="validDate ? undefined : 'publish-date-problem'"
         @input="readDate"
         @blur="readDate"
       />
     </label>
+    <p v-if="!validDate" id="publish-date-problem" class="error" role="alert">
+      {{ words.problems.invalidFields(words.page.released) }}
+    </p>
     <PublishTickets v-if="rows.length" :rows="rows" :targets="targets" @choose="choose" @choose-all="chooseAll" />
     <template #actions="{ keys }">
       <button type="button" class="button quiet" @click="emit('close')">

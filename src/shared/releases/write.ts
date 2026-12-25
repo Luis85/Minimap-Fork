@@ -42,12 +42,19 @@ function headValues({ scope, criteria, ...fields }: ReleaseChange['fields']): [R
   })
 }
 
-/** Der Text mit den neuen Werten in der Frontmatter; BOM, Linien und alles darunter bleiben. */
+/**
+ * Der Text mit den neuen Werten in der Frontmatter; BOM, Linien und alles darunter bleiben. Beim Veröffentlichen steht
+ * auch ein leeres `shipped` da: Nichts ausgeliefert ist eine Aussage, ein fehlender Schlüssel nicht.
+ */
 function withHead(source: string, values: readonly [ReleaseField, HeadValue][]): string {
   const yaml = splitHead(source)?.yaml
   if (yaml === undefined || values.length === 0) return source
   const before = yaml.replace(/\r\n/g, '\n')
-  const after = values.reduce((text, [key, value]) => withHeadValue(text, key, value), before)
+  const releasing = values.some(([key, value]) => key === 'status' && value === 'released')
+  const after = values.reduce(
+    (text, [key, value]) => withHeadValue(text, key, value, releasing && key === 'shipped'),
+    before
+  )
   if (after === before) return source
   const from = source.indexOf('\n') + 1
   const eol = source[from - 2] === '\r' ? '\r\n' : '\n'

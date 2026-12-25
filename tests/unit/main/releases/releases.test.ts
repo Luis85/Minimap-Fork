@@ -101,6 +101,18 @@ describe('Release-Dateien lesen', () => {
     expect(files[2]?.hash).toBeNull()
   })
 
+  it('über 500 Dateien: liest die größten Versionen und sagt, dass welche fehlen', async () => {
+    const versions = Array.from({ length: 502 }, (_, at) => `0.${at + 1}.0`)
+    const parts = setUp({
+      ...Object.fromEntries(versions.map((version) => [`${PLAN}/${version}.md`, file(version)])),
+      [`${PLAN}/notizen.md`]: '# Notizen\n'
+    })
+    const { files, problem } = await parts.watched()
+    expect(files).toHaveLength(500)
+    expect([files[0]?.fileName, files.at(-1)?.fileName]).toEqual(['0.3.0.md', '0.502.0.md'])
+    expect(problem).toBe('truncated')
+  })
+
   it('ein Basisordner außerhalb der Umgebung und eine Datei an der Stelle des Ordners sind ein Problem', async () => {
     const outside = setUp({})
     outside.board.root = '../fremd'

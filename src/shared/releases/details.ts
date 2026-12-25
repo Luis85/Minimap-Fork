@@ -42,14 +42,17 @@ export function withEdit(edit: ReleaseEdit, step: ReleaseEdit, release: Release)
   }
 }
 
-/** Was von den Eingaben gegen einen neuen Stand gilt: Was er schon enthält oder nicht mehr erlaubt, fällt weg (D8). */
+/**
+ * Was von den Eingaben gegen einen neuen Stand gilt: Was er schon enthält oder nicht mehr erlaubt, fällt weg (D8).
+ * Leerzeichen am Rand des Namens zählen beim Vergleich nicht, bleiben aber stehen: Es könnte gerade jemand tippen.
+ */
 export function settledEdit(edit: ReleaseEdit, release: Release): ReleaseEdit {
   const { name, plannedReleaseDate, status, criteria } = edit
   const open = isOpenRelease(release)
   return withEdit(
     {},
     {
-      ...(open && name !== undefined && { name: name.trim() }),
+      ...(open && name !== undefined && name.trim() !== (release.name ?? '') && { name }),
       ...(open && plannedReleaseDate !== undefined && { plannedReleaseDate }),
       ...(status && statusChoices(release).includes(status) && { status }),
       ...(open && criteria && { criteria: { from: release.criteria, to: rebasedCriteria(criteria, release.criteria) } })
@@ -63,7 +66,7 @@ export function detailChange({ fileName, hash, read }: ReleaseFile, edit: Releas
   if (hash === null || read.state === 'invalid') return undefined
   const { name, plannedReleaseDate, status, criteria } = settledEdit(edit, read.release)
   const fields = {
-    ...(name !== undefined && { name: name || null }),
+    ...(name !== undefined && { name: name.trim() || null }),
     ...(plannedReleaseDate !== undefined && { plannedReleaseDate: plannedReleaseDate || null }),
     ...(status && { status }),
     ...(criteria && { criteria: [...criteria.to] })

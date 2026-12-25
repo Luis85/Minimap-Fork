@@ -6,7 +6,7 @@ import type { EntryPath } from '../../../shared/brands'
 import type { Release } from '../../../shared/releases/model'
 import { blockedTickets, overdueDays, sharedTickets } from '../../../shared/releases/risks'
 import { openVersions, ticketEntry } from '../../../shared/releases/scope'
-import { blockerLabel } from '../../../shared/workflow/board'
+import { blockerLabel, type Blocker } from '../../../shared/workflow/board'
 import type { Ticket } from '../../../shared/workflow/model'
 import { m } from '../composables/use-i18n'
 import { ticketReference, type ReleaseSource } from './releases-view'
@@ -42,8 +42,12 @@ export function dateRisk(release: Release, today: string): ReleaseRisk | undefin
   return { key: 'date', icon: 'warning', word: m().workflow.releases.risks.overdue(days), tickets: [] }
 }
 
+/** „#04“ im selben Feature, sonst wie überall (`ticketReference`). */
+const blockerName = (blocker: Blocker, source: ReleaseSource): string =>
+  blocker.elsewhere ? ticketReference(blocker, source) : blockerLabel(blocker)
+
 /** Die blockierten Tickets, je mit dem, was sie blockiert. */
-export function blockedRisk(release: Release, source: ReleaseSource): ReleaseRisk | undefined {
+function blockedRisk(release: Release, source: ReleaseSource): ReleaseRisk | undefined {
   const blocked = blockedTickets(release, source)
   if (!blocked.length) return undefined
   return {
@@ -51,7 +55,7 @@ export function blockedRisk(release: Release, source: ReleaseSource): ReleaseRis
     icon: 'lock',
     word: m().workflow.releases.risks.blocked(blocked.length),
     tickets: blocked.map(({ ticket, blockers }) =>
-      riskTicket(ticket, source, m().workflow.board.blocked(blockers.map(blockerLabel)))
+      riskTicket(ticket, source, m().workflow.board.blocked(blockers.map((one) => blockerName(one, source))))
     )
   }
 }

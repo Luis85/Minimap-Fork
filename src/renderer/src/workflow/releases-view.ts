@@ -221,9 +221,9 @@ export function progressText({ done, total, discarded }: TicketProgress, empty: 
   return parts.filter(Boolean).join(' · ')
 }
 
-/** Was da steht, wenn ein Release keine Tickets zählt: ohne Einträge „Kein Umfang“. */
-export const emptyWord = (cards: readonly ScopeCard[]): string =>
-  cards.length ? m().workflow.releases.noTickets : m().workflow.releases.noScope
+/** Was da steht, wenn ein Release keine Tickets zählt: ohne Einträge „Kein Umfang“, veröffentlicht „Keine Tickets“. */
+export const emptyWord = ({ status }: Pick<Release, 'status'>, cards: readonly ScopeCard[]): string =>
+  cards.length || status === 'released' ? m().workflow.releases.noTickets : m().workflow.releases.noScope
 
 /** Die Felder, die an einer lesbaren Datei nicht taugen: „Ungültig: Zieldatum, Umfang (Eintrag 2)“. */
 export function problemText(problems: readonly ReleaseProblem[]): string {

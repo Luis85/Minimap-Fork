@@ -18,6 +18,10 @@ describe('Eingaben', () => {
     expect(settledEdit(edit, { ...one, name: 'Ende' })).toEqual({ plannedReleaseDate: '2027-02-01' })
   })
 
+  it('kürzt beim Tippen nicht: Das Leerzeichen vor dem nächsten Wort bleibt', () => {
+    expect(settledEdit({ name: 'Neuer ' }, one)).toEqual({ name: 'Neuer ' })
+  })
+
   it('lässt an einem abgesagten Release nur „geplant“ zu, an einem veröffentlichten nichts', () => {
     const edit = { name: 'Ende', status: 'planned' } as const
     expect(settledEdit(edit, { ...one, status: 'cancelled' })).toEqual({ status: 'planned' })

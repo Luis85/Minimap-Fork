@@ -102,6 +102,18 @@ describe('Dialog', () => {
     expect(featureField().findAll('option')).toHaveLength(3)
   })
 
+  it('bietet „Ohne Feature“ nicht an, wenn es eingestellt ist', async () => {
+    const { path, featureField, submit, create } = await openDialog({ features: [{ ...bucket, sunset: true }] })
+    expect(
+      featureField()
+        .findAll('option')
+        .map((one) => one.text())
+    ).toEqual(['Updates', 'Farm'])
+    expect(path()).toBe('.scratch/updates/issues/04-ticket.md')
+    await submit('Zaun')
+    expect(create).toHaveBeenCalledWith({ feature: 'updates', title: 'Zaun', type: 'task', description: '' })
+  })
+
   it('heißt auf Englisch „New ticket in 0.1.0“', async () => {
     const { dialog, path } = await openDialog({ language: 'en' })
     expect(dialog().get('h1').text()).toBe('New ticket in 0.1.0')

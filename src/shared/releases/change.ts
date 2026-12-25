@@ -18,8 +18,11 @@ export interface ReleaseFile {
   readonly read: ReadRelease
 }
 
-/** Warum der Ordner sich nicht lesen ließ. `outside`: Er führt aus der Umgebung hinaus. Fehlt er, ist das kein Problem. */
-export const RELEASE_FOLDER_PROBLEMS = ['outside', 'unreadable'] as const
+/**
+ * Was am Ordner nicht stimmt. `outside`: Er führt aus der Umgebung hinaus. `truncated`: Es sind zu viele Dateien, die
+ * ältesten Versionen fehlen; die übrigen sind gelesen. Fehlt der Ordner, ist das kein Problem.
+ */
+export const RELEASE_FOLDER_PROBLEMS = ['outside', 'unreadable', 'truncated'] as const
 export type ReleaseFolderProblem = (typeof RELEASE_FOLDER_PROBLEMS)[number]
 
 /** Der Stand des Ordners; die Dateien nach SemVer, die ohne Version im Namen am Ende. */
@@ -27,6 +30,9 @@ export interface ReleaseFolder {
   readonly files: readonly ReleaseFile[]
   readonly problem: ReleaseFolderProblem | null
 }
+
+/** Ob `files` gilt; sonst ist der Ordner nicht gelesen, und was es gibt, bleibt offen. */
+export const isFolderRead = ({ problem }: ReleaseFolder): boolean => problem === null || problem === 'truncated'
 
 /** Ein neues Release (UC1). */
 export interface NewRelease {

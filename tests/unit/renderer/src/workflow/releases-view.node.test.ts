@@ -1,5 +1,7 @@
 /** Listen, Einträge und Wörter der Ansicht „Releases“ (releases/04). */
 import { describe, expect, it } from 'vitest'
+import { de } from '@src/shared/i18n/de'
+import { en } from '@src/shared/i18n/en'
 import type { TicketSessionState } from '@src/shared/workflow/board'
 import type { Ticket } from '@src/shared/workflow/model'
 import {
@@ -42,6 +44,13 @@ describe('releaseLists', () => {
     expect(lists.closed.map((one) => one.release.version)).toEqual(['0.1.5', '0.1.0'])
     expect(lists.invalid.map(({ fileName, reason }) => [fileName, reason])).toEqual([['0.3.0.md', 'version-mismatch']])
   })
+})
+
+it.each([
+  ['de', de],
+  ['en', en]
+])('%s: „ohne Feature“ heißt an der Karte wie in der Auswahl', (_language, { workflow }) => {
+  expect(workflow.releases.withoutFeature.toLowerCase()).toBe(workflow.requirementsImport.withoutFeature.toLowerCase())
 })
 
 describe('countStates', () => {
@@ -121,7 +130,8 @@ describe('Wörter', () => {
     expect(progressText({ done: 12, total: 30, discarded: 2 }, 'x')).toBe('12 von 30 Tickets erledigt · 2 verworfen')
     expect(progressText({ done: 0, total: 1, discarded: 0 }, 'x')).toBe('0 von 1 Ticket erledigt')
     expect(progressText({ done: 0, total: 0, discarded: 1 }, 'x')).toBe('1 verworfen')
-    expect(progressText({ done: 0, total: 0, discarded: 0 }, emptyWord([]))).toBe('Kein Umfang')
+    expect(progressText({ done: 0, total: 0, discarded: 0 }, emptyWord(release(), []))).toBe('Kein Umfang')
+    expect(emptyWord(release({ status: 'released' }), [])).toBe('Keine Tickets')
   })
 
   it('nennt die Felder einer teilweise ungültigen Datei', () => {

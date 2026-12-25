@@ -7,7 +7,7 @@ export const releases: Messages['workflow']['releases'] = {
   loading: 'Reading releases …',
   newRelease: 'New release …',
   newTicketIn: (version) => `New ticket in ${version}`,
-  withoutFeature: 'no feature',
+  withoutFeature: 'without feature',
   lists: { open: 'Open', closed: 'Closed' },
   listLabel: 'Releases',
   kind: { epic: 'Epic', feature: 'Feature', ticket: 'Ticket' },
@@ -31,7 +31,8 @@ export const releases: Messages['workflow']['releases'] = {
   },
   folder: {
     outside: 'Release folder is outside the environment',
-    unreadable: 'Release folder not readable'
+    unreadable: 'Release folder not readable',
+    truncated: 'Too many files: oldest versions missing'
   },
   problems: {
     invalidFields: (fields) => `Invalid: ${fields}`,

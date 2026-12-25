@@ -201,6 +201,11 @@ describe('changedRelease: Ablehnungen', () => {
     expect(refused(RELEASED, fields)).toEqual({ reason: 'released' })
   })
 
+  it('schreibt beim Veröffentlichen auch eine leere Liste `shipped`: Nichts ausgeliefert ist eine Aussage', () => {
+    const fields = { status: 'released', releaseDate: '2027-01-20', shipped: [] }
+    expect(written(SOURCE, fields)).toBe(inFile(RELEASED, '# Ende\n---', '# Ende\nshipped: []\n---'))
+  })
+
   it('ein veröffentlichtes Release nimmt follow_ups und die Release Notes an (Festlegung 12)', () => {
     const after = written(RELEASED, { followUps: ['updates/07'] }, '- Neu')
     expect(after).toBe(
