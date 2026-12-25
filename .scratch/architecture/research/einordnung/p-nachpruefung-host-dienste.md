@@ -81,7 +81,7 @@ Geprüft ohne Befund:
   - Ob der Ereigniskatalog das neue Ereignis für Aufrufer von außen freigibt. Der Entwurf nennt das selbst ungeprüft (Z. 1159), und erweiterungen/78 trägt dafür einen Haltepunkt.
   - sessions/69, 78, 79 und 92; agenten-zugriff/47 und 54 (wann eine Umgebung „offen“ ist, kenne ich nur aus Entwurf Z. 389).
   - Die übrigen Tickets von Schritt 10 und die P2 der dritten Prüfung außerhalb der gelesenen Stellen.
-- **Hilfsskript** (nur lesend; Blocker, transitive Hülle, Kriterienzahl, Prüfzeilen): `C:\Users\LuisMendez\AppData\Local\Temp\claude\s\206793810441\scratchpad\nachpruefung-10\blocker.mjs`
+- **Hilfsskript** (nur lesend; Blocker, transitive Hülle, Kriterienzahl, Prüfzeilen): `nachpruefung-10/blocker.mjs` im Scratchpad der Sitzung
 
 ## Zweiter Blick auf die zwei neuen P1 (Stand `df74fc47b`)
 

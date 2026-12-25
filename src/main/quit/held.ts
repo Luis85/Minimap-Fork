@@ -12,7 +12,6 @@ import type { Logger } from '../ports/logger'
 import { FIRST_ACCOUNT } from '../../shared/accounts/account'
 import { DEFAULT_PROVIDER_ID } from '../../shared/agent-provider'
 import type { Session } from '../../shared/session'
-import type { StatusGaps } from '../sessions'
 import { runningAmong, type CountedSessions } from './quit'
 import { runningShells } from './running-shells'
 
@@ -20,7 +19,8 @@ interface HeldParts {
   sessions: {
     openWindowSessions(options: { fresh: boolean }): Promise<Session[]>
     statusKnown(): boolean
-    statusGaps(): StatusGaps | undefined
+    /** War der Status bekannt und ging verloren, und welche Konten von Claude antworten nicht? */
+    statusGaps(): { lost: boolean; unanswered: ReadonlySet<string> } | undefined
     asksStatus(): boolean
   }
   terminals: CountedSessions['terminals'] & Parameters<typeof runningShells>[0] & { anyStopping(): boolean }

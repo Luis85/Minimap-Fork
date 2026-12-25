@@ -74,7 +74,7 @@ github:
 
 ## Tickets
 
-285 Tickets in 24 Bereichen unter `.scratch/<bereich>/issues/`: 261 sind baubar (`ready-for-agent`), 23 sind Vorarbeiten und erledigt (`resolved`), eins wartet auf seine Triage. Gebaut ist noch keins. Die Liste mit Stand und Blockern je Ticket steht im Plan `.scratch/architecture/specs/zielarchitektur.md`, Abschnitt „Tickets des Umbaus“.
+286 Tickets in 24 Bereichen unter `.scratch/<bereich>/issues/`: 262 sind baubar (`ready-for-agent`), 23 sind Vorarbeiten und erledigt (`resolved`), eins wartet auf seine Triage. Gebaut ist noch keins. Die Liste mit Stand und Blockern je Ticket steht im Plan `.scratch/architecture/specs/zielarchitektur.md`, Abschnitt „Tickets des Umbaus“.
 
 | Schritt | Was |
 | --- | --- |
@@ -93,7 +93,7 @@ nichts
 
 ## Offen
 
-- **Wartet auf andere Pull Requests:** 37 Tickets der ersten vier Schritte bauen erst, wenn #351 in `main` liegt; weitere hängen an #333 und #352. 17 Tickets sind sofort frei.
+- **Wartet auf andere Pull Requests:** 38 Tickets der ersten vier Schritte bauen erst, wenn #351 in `main` liegt; weitere hängen an #333 und #352. 17 Tickets sind sofort frei.
 - **Gates:** Der Nutzer hat G1 bis G5 mit Grund übersprungen (Plan, Abschnitt „Gates“); die Prüfer hatten „nicht erfüllt“ empfohlen, ihre Befunde sind eingearbeitet.
 - **Prüfung im Entwurf:** Der Lauf der CI am Entwurf fährt nicht alle Regeltests und keine Coverage. Der volle Lauf kommt erst, wenn der Pull Request bereit ist; bis dahin prüft die bauende Sitzung lokal.
 - ADR `0054` steht noch auf „Vorgeschlagen“.
@@ -104,8 +104,8 @@ nichts
 <details>
 <summary>Für Reviewer</summary>
 
-- Plan `.scratch/architecture/specs/zielarchitektur.md`: Anforderungen A1 bis A28, Entscheidungen E1 bis E290, zwölf Schritte.
-- 285 Tickets im Format von `docs/agents/issue-tracker.md`, je mit `Plan:`, `**Anforderungen:**` und einer Zeile `Prüfung:` je Kriterium.
+- Plan `.scratch/architecture/specs/zielarchitektur.md`: Anforderungen A1 bis A28, Entscheidungen E1 bis E293, zwölf Schritte.
+- 286 Tickets im Format von `docs/agents/issue-tracker.md`, je mit `Plan:`, `**Anforderungen:**` und einer Zeile `Prüfung:` je Kriterium.
 - Gemeinsamer Bauauftrag mit #357 und Startprompt für die bauende Sitzung (`.scratch/architecture/specs/`).
 - Einordnungen, Entwürfe und Prüfberichte unter `.scratch/architecture/research/`, darunter die Belege je Meilenstein und die Kosten eines Pushes in der CI.
 - ADR `0054` bis `0056` und der Abschnitt „Zielarchitektur“ in `docs/architecture.md`.
