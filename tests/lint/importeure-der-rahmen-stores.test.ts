@@ -11,7 +11,7 @@ const imports = readImports()
 const lists = readStoreImporterLists()
 const entries = [...lists].flatMap(([area, lines]) => lines.map((line) => ({ area, line })))
 /** So viele Zeilen haben die Listen heute. Wer eine streicht, senkt die Zahl mit; sie wird nur kleiner. */
-const LINES = 500
+const LINES = 499
 
 const renderer = (path: string) => `src/renderer/src/${path}`
 const view = renderer('stores/view.ts')
