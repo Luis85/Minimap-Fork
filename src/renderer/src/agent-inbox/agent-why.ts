@@ -1,5 +1,6 @@
 /** „Warum?“ zum letzten Beschluss eines Minimap-Agenten: je Schritt des Astes, der entschied, eine Zeile. Rein. */
 import type { AgentOverview, AgentStep } from '../../../shared/contract/minimap-agents'
+import type { Messages } from '../../../shared/i18n'
 import type { InboxProfileTexts } from './profiles'
 
 type Words = InboxProfileTexts['minimapAgent']
@@ -19,7 +20,7 @@ export const whyLines = (why: AgentOverview['why'], words: Words): string[] =>
 export function agentStatusText(
   { status, fault, halted, brainStop }: Pick<AgentOverview, 'status' | 'fault' | 'halted' | 'brainStop'>,
   words: Words,
-  { faults, replies }: AgentMessages['shipped']
+  { faults, replies }: Messages['agentMessages']['shipped']
 ): string {
   if (status === 'halted' && halted) return words.step(words.status.halted, words.halts[halted])
   if (status === 'waiting' && brainStop && brainStop !== 'signed-out') return replies.unavailable(brainStop)
