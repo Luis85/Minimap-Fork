@@ -247,6 +247,25 @@ describe('Kern ohne Fenster', () => {
     app.dispose()
   })
 
+  it('fordert die Einzelinstanz an, während kein anderer Start dran ist', async () => {
+    const shell = fakeShell()
+    const steps: string[] = []
+    const { app } = serve(
+      {
+        startTurn(userData, run) {
+          steps.push(userData, `vorher ${shell.spy.requestSingleInstance.mock.calls.length}`)
+          const got = run()
+          steps.push(`nachher ${shell.spy.requestSingleInstance.mock.calls.length}`)
+          return got
+        }
+      },
+      shell
+    )
+    await settle()
+    expect(steps).toEqual([run.folder, 'vorher 0', 'nachher 1'])
+    app.dispose()
+  })
+
   describe('ein zweiter Start im selben Profil', () => {
     it.each([
       ['app', true, true],

@@ -12,6 +12,7 @@ import { createImportStore } from '../adapters/sqlite/import-store'
 import { importGit } from '../adapters/git-cli/import-git'
 import { autopilotLocks } from '../adapters/app-data/autopilot-locks'
 import { instanceLock } from '../adapters/app-data/instance-lock'
+import { startTurn } from '../adapters/app-data/start-turn'
 import { join } from 'node:path'
 import { app, MessageChannelMain, safeStorage } from 'electron'
 import { workflowHttp } from '../adapters/node-https/workflow-http'
@@ -175,6 +176,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
       data: (file, log, paths) => jsonFolderData(createAppData(file, log), file, log, paths),
       lock: instanceLock
     },
+    startTurn: (userData, run) => startTurn(join(userData, 'start.lock'), run),
     setupShell: setupShellOn(platform),
     pty: ptyOn(platform.id, processList),
     profile: (file, log, paths) => jsonProfile(createAppData(file, log), log, paths, projectPlaces),

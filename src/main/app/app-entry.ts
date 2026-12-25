@@ -32,7 +32,8 @@ export function appEntry(build: Build) {
     if (parts.platform.id === 'win32') shell.setAppUserModelId(APP_USER_MODEL_ID)
     // Nur eine Instanz je Profil: Zwei schrieben dieselben Dateien und öffneten
     // dieselben Sessions doppelt. Der zweite Start endet; kann der laufende Kern kein Fenster öffnen, sagt er das vorher.
-    if (!shell.requestSingleInstance(serve ? 'serve' : 'app')) {
+    const request = () => shell.requestSingleInstance(serve ? 'serve' : 'app')
+    if (!(parts.startTurn ? parts.startTurn(shell.info().userData, request) : request())) {
       const { runningCore } = parts
       if (serve || !runningCore) shell.exit(0)
       else void secondStart({ ...parts, runningCore }, shell)
