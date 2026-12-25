@@ -65,6 +65,8 @@ export async function serveProfile({ tray = false, display = canOpenWindows } = 
     ...inherited,
     MINIMAP_LANGUAGE: 'de',
     ...(tray && { MINIMAP_E2E_TRAY: '1' }),
+    // Wie in der App ist neben Claude immer ein Anbieter dabei, der auch ohne sein Programm antwortet.
+    MINIMAP_E2E_LEERER_ANBIETER: '1',
     MINIMAP_E2E_ROOT: root,
     MINIMAP_E2E_SERVE: JSON.stringify({ program, doorFile })
   }

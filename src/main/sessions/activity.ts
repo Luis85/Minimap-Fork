@@ -33,14 +33,21 @@ export type Whereabouts =
   /** Sie läuft nicht. `stoppedAttachId` hat sie, wenn sie im Hintergrund gestoppt wurde. */
   | { running: false; stoppedAttachId?: AttachId | undefined }
 
-export interface ActivityWatch {
-  /** Hat eine Abfrage gelungen, gilt ihr Stand noch? Vorher ist über keine Session etwas bekannt. */
-  known(): boolean
+export interface StatusGaps {
   /**
    * War der Stand schon bekannt und gilt nicht mehr, ganz oder für ein Konto? Dann kann eine Session laufen, von der
    * niemand mehr etwas weiß, auch eine ohne Transkript. Ein Rechner, auf dem `claude agents` nie antwortete, zählt nicht.
    */
-  lost(): boolean
+  lost: boolean
+  /** Die Konten, deren Liste sich nicht lesen ließ, während andere antworteten: Über ihre Sessions gilt nichts. */
+  unanswered: ReadonlySet<string>
+}
+
+export interface ActivityWatch {
+  /** Hat eine Abfrage gelungen, gilt ihr Stand noch? Vorher ist über keine Session etwas bekannt. */
+  known(): boolean
+  /** Was über die Sessions gerade nicht bekannt ist. */
+  gaps(): StatusGaps
   /**
    * Eine nicht gelistete Session ist beendet. Ohne eine gelungene Abfrage ist
    * über keine Session etwas bekannt.
@@ -424,7 +431,10 @@ export function watchActivity(
 
   return {
     known: () => sessions !== undefined,
-    lost: () => answered && (sessions === undefined || gaps.lost()),
+    gaps: () => ({
+      lost: answered && (sessions === undefined || gaps.lost()),
+      unanswered: gaps.unanswered()
+    }),
     activityOf(sessionId) {
       const activity = sessions?.get(sessionId)
       const known: Activity =
