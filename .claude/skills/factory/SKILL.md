@@ -96,7 +96,7 @@ The user should never have to ask where things stand, where it sticks, or what t
 
 Machines, subagents and messages vanish; pushed files stay.
 
-- **A department is silent:** read its run file and `get_session`, ask once, interrupt the old session, start a replacement with the same prompt plus "take over from your run file at commit …", send its ID to everyone. Never let both write. One that holds because the user stopped the run is not silent.
+- **A department is silent:** read its run file and `get_session`, ask once, interrupt the old session, start a replacement with the same prompt plus "take over from your run file at commit …", send its ID to everyone. Never let both write. The others go on meanwhile, build within `maxUnreviewed`. One that holds because the user stopped the run is not silent.
 - **You are the replacement:** read `absprache.md` and `lauf.json` on `factory/<undertaking>/art-director`, run `pruefen`, fetch all run files, send your ID to everyone, check that you can write to the control room, create the scheduled task anew and delete the old one, one line to the user. Build nothing.
 - **A usage limit:** fewer writers, and `send_later` to yourself for the time of the reset.
 
