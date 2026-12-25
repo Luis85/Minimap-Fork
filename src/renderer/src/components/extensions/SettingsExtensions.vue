@@ -146,6 +146,7 @@ const sections = computed(() =>
         v-if="fixed.length"
         :entries="fixed"
         :opened="opened"
+        :expand="expand"
         @update:opened="setOpen"
         @setting="(id, key, value) => emit('setting', id, key, value)"
       />

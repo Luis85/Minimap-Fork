@@ -24,6 +24,10 @@ const monitor: ExtensionEntry = {
   state: { kind: 'on' },
   parts: 'main'
 }
+const withSettings: ExtensionEntry = {
+  ...fixed('costs'),
+  settings: [{ key: 'budget', label: { en: 'Budget' }, kind: 'number', value: 200 }]
+}
 const crashed = fixed('sessions', { kind: 'failed', reason: 'crashed' })
 
 const show = (entries: ExtensionEntry[]) => mountWithApp(SettingsExtensions, { props: { entries } }).wrapper
@@ -80,6 +84,45 @@ describe('Gruppe „Immer an“ (oberflaechen-architektur/26)', () => {
     await group(wrapper).get('summary').trigger('click')
     await wrapper.setProps({ entries: [crashed, fixed('board')] })
     expect(group(wrapper).element.open).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('nach dem Schließen klappt nur ein weiterer Fehlschlag wieder auf, nicht das Beheben', async () => {
+    const failed = (id: string) => fixed(id, { kind: 'failed', reason: 'crashed' })
+    const wrapper = show([failed('board'), fixed('sessions')])
+    await group(wrapper).get('summary').trigger('click')
+    expect(group(wrapper).element.open).toBe(false)
+    await wrapper.setProps({ entries: [failed('board'), failed('sessions')] })
+    expect(group(wrapper).element.open).toBe(true)
+    await group(wrapper).get('summary').trigger('click')
+    await wrapper.setProps({ entries: [failed('board'), fixed('sessions')] })
+    expect(heading(wrapper)).toBe('Immer an 2 · 1 fehlgeschlagen')
+    expect(group(wrapper).element.open).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('Einstellungen einer festen klappen in der Gruppe auf und melden Kennung, Schlüssel und Wert nach oben', async () => {
+    const wrapper = show([fixed('board'), withSettings])
+    const button = group(wrapper).get('[data-extension="costs"] button[aria-expanded]')
+    await button.trigger('click')
+    expect(button.attributes('aria-expanded')).toBe('true')
+    await group(wrapper).get('input[name="costs.budget"]').setValue('150')
+    expect(wrapper.emitted('setting')).toEqual([['costs', 'budget', 150]])
+    await button.trigger('click')
+    expect(group(wrapper).find('.extension-settings-block').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('`expand` auf eine feste klappt auch die Gruppe auf, auf eine schaltbare nicht; jede Anfrage gilt neu', async () => {
+    const wrapper = show([withSettings, monitor])
+    await wrapper.setProps({ expand: { id: 'monitor' } })
+    expect(group(wrapper).element.open).toBe(false)
+    await wrapper.setProps({ expand: { id: 'costs' } })
+    expect(group(wrapper).element.open).toBe(true)
+    expect(group(wrapper).find('.extension-settings-block').exists()).toBe(true)
+    await group(wrapper).get('summary').trigger('click')
+    await wrapper.setProps({ expand: { id: 'costs' } })
+    expect(group(wrapper).element.open).toBe(true)
     wrapper.unmount()
   })
 

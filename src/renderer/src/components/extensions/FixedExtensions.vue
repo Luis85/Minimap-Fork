@@ -14,6 +14,8 @@ const props = defineProps<{
   entries: readonly ExtensionEntry[]
   /** Deren Einstellungen aufgeklappt sind. */
   opened: ReadonlySet<string>
+  /** Eine Anfrage, diese Zeile zu zeigen (`SettingsExtensions.vue`): Steht sie hier, klappt die Gruppe auf. */
+  expand?: { readonly id: string } | undefined
 }>()
 const emit = defineEmits<{
   'update:opened': [id: string, open: boolean]
@@ -29,6 +31,13 @@ watch(
   failed,
   (count, before = 0) => {
     if (count > before) open.value = true
+  },
+  { immediate: true }
+)
+watch(
+  () => props.expand,
+  (wanted) => {
+    if (props.entries.some((entry) => entry.id === wanted?.id)) open.value = true
   },
   { immediate: true }
 )
