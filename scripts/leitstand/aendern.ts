@@ -5,14 +5,22 @@
  */
 import { asObject, isRecord } from '../../src/shared/util/as-object.ts'
 import { Refusal } from './dateien.ts'
+import { safePath, safeRef } from './git.ts'
+import { parseJson } from './json.ts'
 import { questionId } from './rechnen.ts'
+import { FINDING_STATES, PACES, SEVERITIES } from './schema.ts'
 
 type Raw = Record<string, unknown>
 export interface Field {
   /** Name in der Datei. */
   key: string
   label: string
-  type?: 'number' | 'list' | 'flag'
+  /** `json` nimmt ein Objekt oder eine Liste ganz, `merge` ergänzt das Objekt, das schon da ist. */
+  type?: 'number' | 'list' | 'flag' | 'json' | 'merge' | 'branch' | 'path'
+  /** Die Wörter, die es gibt. */
+  oneOf?: readonly string[]
+  /** Wie der Wert aussieht, wenn die Art allein es nicht sagt. */
+  example?: string
 }
 type Fields = Readonly<Record<string, Field>>
 
@@ -21,30 +29,68 @@ export interface Change {
   what: string
   fields: Fields
   /** Ändert `raw` nach `item` und sagt in einer Zeile, was sich änderte. */
-  apply(raw: Raw, item: unknown, now: string): string
+  apply(raw: Raw, item: unknown, now: string, places?: Places): string
 }
+/** Die Meilensteine eines Strangs, wie sie vor dem Aufruf standen: Ihre Nummern rutschen während des Aufrufs nicht. */
+type Places = Map<unknown, unknown[]>
 
 const LAST_RECENT = 6
 
-function converted(option: string, { key, type }: Field, value: unknown): unknown {
-  if (type === 'number' && typeof value === 'string' && value.trim() && !Number.isNaN(Number(value)))
-    return Number(value)
-  if (type === 'number' && typeof value !== 'number') throw new Refusal(`${option}: erwartet eine Zahl`)
-  if (type !== 'list') return value
+/** `88,20` und `1.118,40` sind im Deutschen Zahlen, für JavaScript nicht. */
+function numberFrom(option: string, value: unknown): number {
+  const text = typeof value === 'string' ? value.trim() : value
+  const german = typeof text === 'string' && /^\d+(?:\.\d{3})*,\d+$/.test(text)
+  const read = german ? Number(text.replaceAll('.', '').replace(',', '.')) : text === '' ? NaN : Number(text)
+  if ((typeof value === 'string' || typeof value === 'number') && !Number.isNaN(read)) return read
+  throw new Refusal(`${option}: erwartet eine Zahl`)
+}
+
+function listFrom(option: string, key: string, value: unknown): unknown[] {
   const items = typeof value === 'string' ? [value] : value
-  // Tickets haben kein Komma im Namen, Sätze schon.
-  if (key === 'tickets' && Array.isArray(items))
-    return items.flatMap((one) => (typeof one === 'string' ? one.split(/[\s,]+/).filter(Boolean) : [one]))
   if (!Array.isArray(items)) throw new Refusal(`${option}: erwartet eine Liste`)
+  // Tickets haben kein Komma im Namen, Sätze schon.
+  if (key === 'tickets')
+    return items.flatMap((one) => (typeof one === 'string' ? one.split(/[\s,]+/).filter(Boolean) : [one]))
   return items.filter((one) => one !== '')
 }
 
+function jsonFrom(option: string, value: unknown): unknown {
+  const read = typeof value === 'string' ? parseJson(value) : { value }
+  if (read.problem !== undefined || typeof read.value !== 'object') throw new Refusal(`${option}: erwartet JSON`)
+  return read.value
+}
+
+function mergedJson(option: string, value: unknown, before: unknown): unknown {
+  const parts = Object.entries({ ...asObject(before), ...asObject(jsonFrom(option, value)) })
+  return Object.fromEntries(parts.filter(([, part]) => !empty(part)))
+}
+
+/** Ein Name, den Git nicht annimmt, fiele sonst erst beim Lesen auf, als fehlende Datei. */
+function gitName(option: string, value: unknown, allowed: (name: string) => boolean): string {
+  const name = String(value)
+  if (allowed(name)) return name
+  throw new Refusal(`${option}: „${name}“ ist als Name in Git nicht erlaubt`)
+}
+
+function converted(option: string, { key, type, oneOf }: Field, value: unknown, before: unknown): unknown {
+  if (oneOf && !oneOf.some((word) => word === value)) throw new Refusal(`${option}: möglich sind ${oneOf.join(', ')}`)
+  if (type === 'number') return numberFrom(option, value)
+  if (type === 'list') return listFrom(option, key, value)
+  if (type === 'json') return jsonFrom(option, value)
+  if (type === 'merge') return mergedJson(option, value, before)
+  if (type === 'branch') return gitName(option, value, safeRef)
+  if (type === 'path') return gitName(option, String(value).replaceAll('\\', '/'), safePath)
+  return value
+}
+
 /** Was der Aufrufer außer den Feldern nennen darf. */
-const CONTROL = new Set(['id', 'entfernen', 'zuerst'])
+const CONTROL = new Set(['id', 'entfernen', 'zuerst', 'nach'])
 const empty = (value: unknown): boolean => value === '' || value === null || value === undefined
 
 function fieldFor(fields: Fields, option: string): Field {
-  const field = fields[option] ?? Object.values(fields).find(({ key }) => key === option)
+  const field =
+    (Object.hasOwn(fields, option) ? fields[option] : undefined) ??
+    Object.values(fields).find(({ key }) => key === option)
   if (field) return field
   throw new Refusal(`„${option}“ gibt es hier nicht. Möglich: ${Object.keys(fields).join(', ')}`)
 }
@@ -57,7 +103,7 @@ function assign(target: Raw, fields: Fields, item: Raw): string[] {
       const field = fieldFor(fields, option)
       const { key, label, type } = field
       const before = target[key]
-      const after = empty(value) ? undefined : converted(option, field, value)
+      const after = empty(value) ? undefined : converted(option, field, value, before)
       if (JSON.stringify(before) === JSON.stringify(after)) return []
       if (after === undefined) delete target[key]
       else target[key] = after
@@ -79,13 +125,35 @@ interface Place {
   list: unknown[]
   /** Platz des Eintrags, -1, wenn es ihn noch nicht gibt. */
   at: number
+  /** Findet einen anderen Eintrag für `nach`. */
+  find: (name: string) => number
   /** Womit ein neuer Eintrag beginnt. */
   fresh: Raw
   subject: string
 }
 
+/** Stellt den Eintrag nach vorn oder hinter einen anderen und sagt es; `undefined`, wenn er dort schon steht. */
+function move({ list, find }: Place, target: Raw, { zuerst, nach }: Raw): string | undefined {
+  if (!zuerst && empty(nach)) return undefined
+  const anchor = zuerst ? undefined : list[find(String(nach))]
+  if (!zuerst && !anchor) throw new Refusal(`nach: „${String(nach)}“ gibt es nicht.`)
+  if (anchor === target) throw new Refusal('nach: Ein Eintrag kann nicht hinter sich selbst stehen.')
+  const from = list.indexOf(target)
+  list.splice(from, 1)
+  const to = anchor ? list.indexOf(anchor) + 1 : 0
+  list.splice(to, 0, target)
+  if (to === from) return undefined
+  return anchor ? `steht jetzt hinter „${String(nach)}“` : 'steht jetzt vorn'
+}
+
 /** Legt einen Eintrag einer Liste an, ändert, verschiebt oder entfernt ihn. */
-function change({ list, at, fresh, subject }: Place, fields: Fields, item: Raw): string {
+function change(
+  place: Place,
+  fields: Fields,
+  item: Raw,
+  also: (target: Raw, changed: readonly string[]) => string[] = () => []
+): string {
+  const { list, at, fresh, subject } = place
   const known = at >= 0
   if (item['entfernen']) {
     if (!known) throw new Refusal(`${subject} gibt es nicht.`)
@@ -93,11 +161,17 @@ function change({ list, at, fresh, subject }: Place, fields: Fields, item: Raw):
     return `${subject} entfernt.`
   }
   const target = known ? asObject(list[at]) : fresh
-  const changed = assign(target, fields, item)
+  const assigned = assign(target, fields, item)
+  const changed = [...assigned, ...also(target, assigned)]
   if (!known) list.push(target)
-  const moved = !!item['zuerst'] && list.indexOf(target) > 0
-  if (moved) list.unshift(...list.splice(list.indexOf(target), 1))
-  return sentence(subject, known ? 'geändert' : 'angelegt', moved ? [...changed, 'steht jetzt vorn'] : changed)
+  const moved = move(place, target, item)
+  return sentence(subject, known ? 'geändert' : 'angelegt', moved ? [...changed, moved] : changed)
+}
+
+/** Alles andere als ein Objekt verschwände sonst wortlos. */
+function objectFor(command: string, item: unknown): Raw {
+  if (isRecord(item)) return item
+  throw new Refusal(`${command}: erwartet ein Objekt wie {"${command === 'kurz' ? 'schlagzeile' : 'titel'}": …}`)
 }
 
 function idOf(item: Raw, command: string): string {
@@ -113,21 +187,21 @@ const listChange = (
   key: string,
   what: string,
   fields: Fields,
-  after: (target: Raw, now: string) => void = () => {}
+  /** Was die neuen Angaben am Eintrag sonst noch ändern, und wie die Meldung es nennt. */
+  also: (target: Raw, more: { item: Raw; changed: readonly string[]; now: string }) => string[] = () => []
 ): Change => ({
   usage: `${command} <id>`,
   what,
   fields,
   apply(raw, item, now) {
-    const values = asObject(item)
-    const id = key === 'questions' ? questionId({ id: idOf(values, command) }) : idOf(values, command)
+    const values = objectFor(command, item)
+    const asId = (id: string): string => (key === 'questions' ? questionId({ id }) : id)
+    const id = asId(idOf(values, command))
     const list = listIn(raw, key)
-    const same = (one: unknown): boolean =>
-      isRecord(one) && (key === 'questions' ? questionId(one) === id : one['id'] === id)
-    const line = change({ list, at: list.findIndex(same), fresh: { id }, subject: `${word} „${id}“` }, fields, values)
-    const target = list.find(same)
-    if (isRecord(target)) after(target, now)
-    return line
+    const find = (name: string): number =>
+      list.findIndex((one) => isRecord(one) && (key === 'questions' ? questionId(one) : one['id']) === asId(name))
+    const place = { list, at: find(id), find, fresh: { id }, subject: `${word} „${id}“` }
+    return change(place, fields, values, (target, changed) => also(target, { item: values, changed, now }))
   }
 })
 
@@ -137,19 +211,26 @@ const placeOf = (list: readonly unknown[], name: string): number => {
   return byId < 0 && /^\d+$/.test(name) && Number(name) <= list.length ? Number(name) - 1 : byId
 }
 
+const MILESTONE = {
+  titel: { key: 'title', label: 'Titel' },
+  gesamt: { key: 'total', label: 'gesamt', type: 'number' },
+  gebaut: { key: 'built', label: 'gebaut', type: 'number' },
+  belegt: { key: 'proven', label: 'belegt', type: 'number' },
+  uebertragen: { key: 'delivered', label: 'im Hauptprojekt', type: 'number' },
+  tickets: { key: 'tickets', label: 'Tickets', type: 'list', example: 'kasse/04,kasse/05' }
+} satisfies Fields
+const milestoneName = (id: string): string => `Meilenstein „${id}“`
+
+/** Setzt gezählte Zahlen an genau diesem Meilenstein; `id` ist nur sein Name in der Meldung. */
+export const setCounts = (target: unknown, id: string, counts: Raw): string =>
+  sentence(milestoneName(id), 'geändert', assign(asObject(target), MILESTONE, counts))
+
 const milestone: Change = {
   usage: 'meilenstein <strang>/<nummer oder id>',
   what: 'Meilenstein eines Strangs anlegen, umbenennen oder mit Zahlen versehen; mit Tickets rechnet „zaehlen“ die Zahlen',
-  fields: {
-    titel: { key: 'title', label: 'Titel' },
-    gesamt: { key: 'total', label: 'gesamt', type: 'number' },
-    gebaut: { key: 'built', label: 'gebaut', type: 'number' },
-    belegt: { key: 'proven', label: 'belegt', type: 'number' },
-    uebertragen: { key: 'delivered', label: 'im Hauptprojekt', type: 'number' },
-    tickets: { key: 'tickets', label: 'Tickets', type: 'list' }
-  },
-  apply(raw, item) {
-    const values = asObject(item)
+  fields: MILESTONE,
+  apply(raw, item, _now, places: Places = new Map()) {
+    const values = objectFor('meilenstein', item)
     const id = idOf(values, 'meilenstein')
     const slash = id.lastIndexOf('/')
     const [strandName, name] = [id.slice(0, Math.max(slash, 0)), id.slice(slash + 1)]
@@ -157,23 +238,41 @@ const milestone: Change = {
     const strand = strands[placeOf(strands, strandName)]
     if (!isRecord(strand)) throw new Refusal(`Den Strang „${strandName}“ gibt es nicht. Aufruf: ${milestone.usage}`)
     const list = listIn(strand, 'milestones')
-    const fresh = /^\d+$/.test(name) ? {} : { id: name }
-    return change({ list, at: placeOf(list, name), fresh, subject: `Meilenstein „${id}“` }, milestone.fields, values)
+    const before = places.get(strand) ?? [...list]
+    places.set(strand, before)
+    const held = before[placeOf(before, name)]
+    const isNumber = /^\d+$/.test(name)
+    const subject = milestoneName(id)
+    if (!held && isNumber && Number(name) !== before.length + 1)
+      throw new Refusal(`${subject} gibt es nicht. Der nächste freie ist ${strandName}/${before.length + 1}.`)
+    if (held && !list.includes(held)) throw new Refusal(`${subject} ist schon entfernt.`)
+    const fresh = isNumber ? {} : { id: name }
+    const find = (other: string): number =>
+      list.indexOf(before[placeOf(before, other.slice(other.lastIndexOf('/') + 1))])
+    const line = change({ list, at: held ? list.indexOf(held) : -1, find, fresh, subject }, MILESTONE, values)
+    if (!held) before.push(fresh)
+    return line
   }
 }
 
 /** Ein Befehl für ein einzelnes Objekt: das Vorhaben selbst, die Kurzfassung, die Kosten. */
 const partChange = (
+  command: string,
   usage: string,
   what: string,
   subject: string,
   fields: Fields,
-  target: (raw: Raw, now: string) => Raw
+  target: (raw: Raw, now: string, item: Raw) => Raw
 ): Change => ({
   usage,
   what,
   fields,
-  apply: (raw, item, now) => sentence(subject, 'geändert', assign(target(raw, now), fields, asObject(item)))
+  apply(raw, item, now) {
+    const values = objectFor(command, item)
+    const stray = Object.keys(values).find((option) => CONTROL.has(option))
+    if (stray) fieldFor(fields, stray)
+    return sentence(subject, 'geändert', assign(target(raw, now, values), fields, values))
+  }
 })
 
 function part(raw: Raw, key: string): Raw {
@@ -184,27 +283,68 @@ function part(raw: Raw, key: string): Raw {
   return fresh
 }
 
-/** Eigene Angaben eines Fachbereichs ohne Branch gelten ab jetzt. */
-const stampOwn = (target: Raw, now: string): void => {
-  if (!target['branch']) target['updated'] = now
+/** Was ein Fachbereich ohne Branch hier über sich sagt; mit Branch steht es in seiner eigenen Datei. */
+const OWN: Fields = {
+  zustand: { key: 'state', label: 'Zustand' },
+  tut: { key: 'doing', label: 'was er tut' },
+  sitzung: { key: 'session', label: 'Sitzung' },
+  pakete: { key: 'packages', label: 'Pakete', type: 'json' },
+  befunde: { key: 'findings', label: 'Befunde', type: 'json' },
+  fragen: { key: 'questions', label: 'Fragen', type: 'json' },
+  fortschritt: { key: 'progress', label: 'Fortschritt', type: 'json' }
 }
+
+/** Eigene Angaben eines Fachbereichs ohne Branch gelten ab jetzt. */
+function stampOwn(target: Raw, { item, now }: { item: Raw; now: string }): string[] {
+  const own = Object.entries(OWN).find(([option, { key }]) => !empty(item[option] ?? item[key]))
+  if (target['branch'] && own)
+    throw new Refusal(
+      `fachbereich: „${own[0]}“ gehört in die Laufdatei von „${String(target['id'])}“, hier zählt es nicht.`
+    )
+  if (!target['branch']) target['updated'] = now
+  return []
+}
+
+/** Eine Antwort gilt nur für den Wortlaut, zu dem sie gegeben wurde. */
+function dropOldAnswer(target: Raw, { item, changed }: { item: Raw; changed: readonly string[] }): string[] {
+  const { text, antwort } = QUESTION
+  if (!changed.includes(text.label) || !target[antwort.key]) return []
+  if (!empty(item['antwort'] ?? item[antwort.key])) return []
+  delete target[antwort.key]
+  return ['alte Antwort entfernt']
+}
+
+const QUESTION = {
+  text: { key: 'text', label: 'Text' },
+  kurz: { key: 'short', label: 'Kurzform' },
+  empfehlung: { key: 'recommendation', label: 'Empfehlung' },
+  warum: { key: 'why', label: 'Warum' },
+  'haelt-auf': { key: 'blocks', label: 'Hält auf' },
+  antwort: { key: 'answer', label: 'Antwort' },
+  wortlaut: { key: 'asks', label: 'Wortlaut des Fachbereichs' }
+} satisfies Fields
 
 /** Jeder Befehl, der `lauf.json` ändert, in der Reihenfolge, in der `aendern` sie anwendet. */
 export const CHANGES: Readonly<Record<string, Change>> = {
   vorhaben: partChange(
     'vorhaben',
-    'Titel, Ziel, Adresse der Seite und Branches des Vorhabens',
+    'vorhaben',
+    'Titel, Ziel, Adresse der Seite, Branches, Tempo und Grenzen des Vorhabens',
     'Vorhaben',
     {
       titel: { key: 'title', label: 'Titel' },
       ziel: { key: 'goal', label: 'Ziel' },
       seite: { key: 'page', label: 'Adresse der Seite' },
-      stand: { key: 'stand', label: 'Stand-Branch' },
-      haupt: { key: 'main', label: 'Haupt-Branch' }
+      stand: { key: 'stand', label: 'Stand-Branch', type: 'branch' },
+      haupt: { key: 'main', label: 'Haupt-Branch', type: 'branch' },
+      tempo: { key: 'pace', label: 'Tempo', oneOf: PACES },
+      'veraltet-nach': { key: 'staleHours', label: 'Stunden bis zur Warnung vor altem Stand', type: 'number' },
+      ungeprueft: { key: 'maxUnreviewed', label: 'so viele Pakete dürfen auf Prüfung warten', type: 'number' }
     },
     (raw) => raw
   ),
   kurz: partChange(
+    'kurz',
     'kurz',
     'Kurzfassung: Schlagzeile, wo wir stehen, wo es hakt; gilt ab jetzt als aktuell',
     'Kurzfassung',
@@ -213,19 +353,26 @@ export const CHANGES: Readonly<Record<string, Change>> = {
       wo: { key: 'where', label: 'wo wir stehen', type: 'list' },
       hakt: { key: 'stuck', label: 'wo es hakt', type: 'list' }
     },
-    (raw, now) => Object.assign(part(raw, 'summary'), { updated: now })
+    (raw, now, item) => Object.assign(part(raw, 'summary'), Object.keys(item).length ? { updated: now } : {})
   ),
-  frage: listChange('frage', 'Frage', 'questions', 'Frage an den Nutzer anlegen, ändern, beantworten oder entfernen', {
-    text: { key: 'text', label: 'Text' },
-    kurz: { key: 'short', label: 'Kurzform' },
-    empfehlung: { key: 'recommendation', label: 'Empfehlung' },
-    warum: { key: 'why', label: 'Warum' },
-    'haelt-auf': { key: 'blocks', label: 'Hält auf' },
-    antwort: { key: 'answer', label: 'Antwort' }
-  }),
+  frage: listChange(
+    'frage',
+    'Frage',
+    'questions',
+    'Frage an den Nutzer anlegen, ändern, beantworten oder entfernen',
+    QUESTION,
+    dropOldAnswer
+  ),
   strang: listChange('strang', 'Strang', 'strands', 'Strang des Vorhabens anlegen, umbenennen oder entfernen', {
     titel: { key: 'title', label: 'Titel' },
-    nutzen: { key: 'benefit', label: 'Nutzen' }
+    nutzen: { key: 'benefit', label: 'Nutzen' },
+    metriken: {
+      key: 'metrics',
+      label: 'Metriken',
+      type: 'merge',
+      example:
+        '{"ready":3,"next":"…","yours":1,"criteria":{"done":4,"total":90},"areas":[{"title":"…","total":5,"built":1}]}'
+    }
   }),
   meilenstein: milestone,
   fachbereich: listChange(
@@ -235,34 +382,50 @@ export const CHANGES: Readonly<Record<string, Change>> = {
     'Fachbereich anlegen: mit Branch und Laufdatei oder mit eigenen Angaben',
     {
       titel: { key: 'title', label: 'Titel' },
-      branch: { key: 'branch', label: 'Branch' },
-      datei: { key: 'file', label: 'Laufdatei' },
-      zustand: { key: 'state', label: 'Zustand' },
-      tut: { key: 'doing', label: 'was er tut' },
-      sitzung: { key: 'session', label: 'Sitzung' }
+      branch: { key: 'branch', label: 'Branch', type: 'branch' },
+      datei: { key: 'file', label: 'Laufdatei', type: 'path' },
+      ...OWN
     },
     stampOwn
   ),
-  paket: listChange('paket', 'Paket', 'packages', 'Paket mit Titel und Nutzen anlegen, ändern oder entfernen', {
+  paket: listChange('paket', 'Paket', 'packages', 'Paket anlegen, ändern oder entfernen', {
     titel: { key: 'title', label: 'Titel' },
     nutzen: { key: 'benefit', label: 'Nutzen' },
     begonnen: { key: 'started', label: 'begonnen', type: 'flag' },
     commit: { key: 'commit', label: 'Commit' },
-    tickets: { key: 'tickets', label: 'Tickets', type: 'list' }
+    tickets: { key: 'tickets', label: 'Tickets', type: 'list', example: 'kasse/04,kasse/05' },
+    pruefung: { key: 'review', label: 'Prüfung', type: 'json', example: '{"verdict":"frei","commit":"…"}' },
+    freigabe: {
+      key: 'release',
+      label: 'Freigabe',
+      type: 'json',
+      example: '{"commit":"…","product":"frei","ux":"frei","architecture":"frei"}'
+    },
+    uebertragen: { key: 'delivered', label: 'übertragener Commit' }
+  }),
+  befund: listChange('befund', 'Befund', 'findings', 'Befund, den kein Fachbereich führt, anlegen oder schließen', {
+    titel: { key: 'title', label: 'Titel' },
+    paket: { key: 'package', label: 'Paket' },
+    schwere: { key: 'severity', label: 'Schwere', oneOf: SEVERITIES },
+    wer: { key: 'owner', label: 'zuständiger Fachbereich' },
+    zustand: { key: 'state', label: 'Zustand', oneOf: FINDING_STATES }
   }),
   geschafft: {
     usage: 'geschafft "<satz>" …',
     what: `Zuletzt geschafft: neue Sätze stehen vorn, die neuesten ${LAST_RECENT} bleiben`,
     fields: {},
     apply(raw, item) {
-      const added = (Array.isArray(item) ? item : [item]).filter((one) => typeof one === 'string' && one.trim())
+      const said = Array.isArray(item) ? item : [item]
+      const added = said.filter((one) => typeof one === 'string' && one.trim())
       if (!added.length) throw new Refusal('geschafft: Es fehlt ein Satz.')
+      if (added.length < said.length) throw new Refusal('geschafft: erwartet nur Sätze')
       const kept = listIn(raw, 'recent').filter((one) => !added.includes(one))
       raw['recent'] = [...added, ...kept].slice(0, LAST_RECENT)
       return `Zuletzt geschafft: ${added.length} vorn angefügt.`
     }
   },
   kosten: partChange(
+    'kosten',
     'kosten <usd>',
     'Verbrauch bisher in US-Dollar',
     'Kosten',
@@ -280,6 +443,8 @@ export function applyAll(raw: Raw, changes: unknown, now: string): string[] {
     if (!Object.hasOwn(changes, name)) return []
     const value = changes[name]
     const items = Array.isArray(value) && name !== 'geschafft' ? value : [value]
-    return items.map((item) => apply(raw, item, now))
+    const places: Places = new Map()
+    // Wie in der Kommandozeile genügt für die Kosten die Zahl.
+    return items.map((item) => apply(raw, name === 'kosten' && !isRecord(item) ? { usd: item } : item, now, places))
   })
 }

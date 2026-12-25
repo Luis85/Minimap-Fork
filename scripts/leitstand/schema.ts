@@ -25,6 +25,8 @@ const question = object({
   id: v.nullish(name),
   short: v.nullish(text),
   text: name,
+  /** In `lauf.json`: der Wortlaut des Fachbereichs, wenn der Art-Director die Frage umformuliert hat. */
+  asks: v.nullish(text),
   recommendation: v.nullish(text),
   why: v.nullish(text),
   blocks: v.nullish(text),
@@ -44,6 +46,10 @@ const pack = object({
   release: v.nullish(object({ commit: text, product: released, ux: released, architecture: released })),
   delivered: v.nullish(text)
 })
+
+/** Schwere und Zustand prüft `rechnen.ts`: Ein unbekanntes Wort hält sicherheitshalber auf und wird gemeldet. */
+export const SEVERITIES = ['P0', 'P1', 'P2', 'P3'] as const
+export const FINDING_STATES = ['offen', 'in Arbeit', 'geliefert', 'erledigt'] as const
 
 const finding = object({
   id: name,
@@ -75,7 +81,22 @@ const milestone = object({
   tickets: v.nullish(v.array(name, 'Liste'))
 })
 
-const strand = object({ id: v.nullish(name), title: name, benefit: v.nullish(text), milestones: list(milestone) })
+/** Wie groß ein Strang ist, über die Meilensteine hinaus; was fehlt, steht nicht auf der Seite. */
+const metrics = object({
+  ready: v.nullish(count),
+  next: v.nullish(text),
+  yours: v.nullish(count),
+  criteria: v.nullish(object({ done: count, total: count })),
+  areas: list(object({ title: name, total: count, built: count }))
+})
+
+const strand = object({
+  id: v.nullish(name),
+  title: name,
+  benefit: v.nullish(text),
+  metrics: v.nullish(metrics),
+  milestones: list(milestone)
+})
 
 const entry = object({
   id: name,
@@ -87,6 +108,11 @@ const entry = object({
 })
 
 export const departmentSchema = object({ updated: time, ...own })
+/** Dieselbe Datei ohne lesbaren Zeitpunkt; was sie sonst sagt, zählt weiter. */
+export const undatedSchema = object({ updated: v.nullish(time), ...own })
+
+/** Die drei Schritte, die der Nutzer im Leitstand wählt. */
+export const PACES = ['weiter', 'abschliessen', 'anhalten'] as const
 
 export const runSchema = object({
   title: name,
@@ -100,6 +126,7 @@ export const runSchema = object({
   recent: list(text),
   stand: v.nullish(name),
   main: v.nullish(name),
+  pace: v.nullish(v.picklist(PACES, PACES.map((one) => `„${one}“`).join(' oder '))),
   staleHours: v.nullish(v.pipe(v.number('Zahl ab 0'), v.minValue(0, 'Zahl ab 0'))),
   maxUnreviewed: v.nullish(count),
   departments: list(entry),
@@ -114,7 +141,7 @@ export type Pack = v.InferOutput<typeof pack>
 export type Finding = v.InferOutput<typeof finding>
 export type Strand = v.InferOutput<typeof strand>
 export type Entry = v.InferOutput<typeof entry>
-export type DepartmentFile = v.InferOutput<typeof departmentSchema>
+export type DepartmentFile = v.InferOutput<typeof undatedSchema>
 
 /** Ein Fachbereich, wie der Leitstand ihn zeigt: seine Datei oder das, was sie unlesbar macht. */
 export type Department = { id: string; title: string; warnings?: string[] } & (

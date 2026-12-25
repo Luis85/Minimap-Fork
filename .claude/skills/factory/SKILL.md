@@ -19,7 +19,7 @@ Say yes only if all three hold: several areas or pull requests, or more than abo
 | one area, one session | `implement-feature` |
 | one subject through several phases, one session | `run-value-stream` |
 
-A factory costs a multiple of one session. The first run spent about 290 USD at list price in its first hour and a half with five sessions.
+A factory costs a multiple of one session. Say so before the start; what a run spends stands in its run file, never in the skill or a pull request.
 
 ## Contract
 
@@ -53,7 +53,7 @@ Done when: a push went through and a writer has committed.
 
 ## 3. Agree once
 
-One message, one question. Name: the departments with task and number of writers (two per machine with four cores), that each runs workflows with several subagents, the **test bench** (a second draft pull request only for CI, never ready, never merged, named to the user), branches each may push to, milestones and who lifts each stop, the releases a package needs, what the run may cost, and how the user follows it. Start small: build, merge, review, improvement, release readiness. What the user talks over with you must never hold the build, so neither building nor merging happens in this session, not even for a while. Release readiness first questions the cut of the first packages while build begins with one that raises no question. Add a second build session only when free packages wait and review keeps up. More than six sessions need a reason.
+One message, one question. Name: the departments with task and number of writers (two per machine with four cores), that each runs workflows with several subagents, the **test bench** (a second draft pull request only for CI, never ready, never merged, named to the user), branches each may push to, milestones and who lifts each stop, the releases a package needs, what the run may cost, how the user follows it, and two exceptions to `AGENTS.md` that need this yes: several sessions work on one pull request, one writer per branch; and `check:push` runs only before a push to a test bench or the pull request's branch, not for `stand`, run files, reviews and fixes. Start small: build, merge, review, improvement, release readiness. What the user talks over with you must never hold the build, so neither building nor merging happens in this session, not even for a while. Release readiness first questions the cut of the first packages while build begins with one that raises no question. Add a second build session only when free packages wait and review keeps up. More than six sessions need a reason.
 
 Departments come from the roles in `docs/wertstrom.md`; prompts are in [departments.md](departments.md). Start each with `create_session`: `source_url` is the repository the preflight pushed to, `source_revision` is `pr-<n>/stand` (the default branch lacks the plan), `title` names number, department and undertaking, `prompt` comes from there. Then send all of them the list of the others. The user never writes a prompt or a title. Write what was agreed, and every filled-in prompt, into `absprache.md` beside your run file.
 
@@ -70,7 +70,6 @@ Done when: `lauf.json` is pushed, every department shows in the control room, th
 - **CI is not a gate for review.** Merge pushes `stand` to the test bench whenever no run is active there and the merged checks are green, open findings or not, unless the user wants CI saved. Ticks need green CI, a free verdict and the line `Beleg:`. Green CI here means `Entwurf grün`: a draft runs what the change affects, not the full suite.
 - **Release** happens on a **cut**: one commit of `stand` that you name with merge. Until release readiness has released it, merge takes only fixes into `stand`, while writers go on in their branches. Each package in it needs the verdict „frei“ for its own last merge and no open P0 or P1; CI is green on the cut itself. Only then release readiness gives the final releases, always for the whole cut.
 - **`main`** is a daily job, not an afterthought: merge fetches it after every package and tries `git merge-tree`. A conflict becomes a package at once.
-- **Two rules of `AGENTS.md` read differently here.** One writer per pull request means one claim, the user's, and one writer per branch. `check:push` is due before a push to the test bench or the pull request's branch; `stand`, run files, reviews and fixes go without it.
 - **Backpressure:** more than four built packages without a verdict, or more open P0 and P1 than places to fix them: build takes findings instead of new packages. The same holds when more tickets wait for the user's acceptance than agreed.
 - **Two failures** on the same ticket or finding park it with the reason.
 
@@ -83,8 +82,8 @@ You wake up through messages, CI events and finished workflows. Do not poll. A c
 The user should never have to ask where things stand, where it sticks, or what they must do. Those three answers are the first thing the control room shows, before any detail.
 
 1. **Control room (Leitstand).** A private artifact, always at the same address; give it at the start and in every report. `npm run leitstand -- hilfe` lists the commands; they need only Node, Git and the clone. One round at every waking, when a milestone, a hold or a question changes, and before every report:
-   1. **Orders:** `git fetch`; `db_list` with `as_file: true` for `answers`, `steuerung` and `nachrichten`; `npm run leitstand -- antworten <files>` enters the answers and prints pace, messages and receipts. Act on them.
-   2. **Data:** `kurz` and `frage`, or everything at once as JSON through `aendern`; `zaehlen` counts the tickets. You write the words, for someone who has not followed the run: no finding numbers, no commits. Progress covers the **whole undertaking**. The rest is computed.
+   1. **Orders:** `git fetch`; `db_list` with `as_file: true` for `answers`, `steuerung` and `nachrichten`; `npm run leitstand -- antworten <files>` enters the answers and prints pace, messages, receipts and which department still needs an answer. Act on them: a changed pace goes to every department as a message and into `lauf.json` (`vorhaben --tempo`); each answers with its last commit and holds until you lift it.
+   2. **Data:** `kurz` and `frage`, or everything at once as JSON through `aendern`; `zaehlen` counts the tickets, `strang --metriken` takes the figures per pull request. You write the words, for someone who has not followed the run: no finding numbers, no commits. Progress covers the **whole undertaking**. The rest is computed; `pruefen` lists what is broken or still to pass on.
    3. **Page:** `bauen <folder outside the repository>`, push `lauf.json`, then `publish_files` with `index.html` and `leitstand.pdf`.
    4. **Receipts:** `db_write` with the printed ops, `ergebnis` in your words.
 
@@ -97,7 +96,7 @@ The user should never have to ask where things stand, where it sticks, or what t
 
 ## 6. When something dies
 
-Machines, subagents and messages vanish; pushed files stay. Read the run files, `list_sessions`, then each silent department with `get_session`. Restart it with its prompt plus "take over from your run file at commit …". The same holds for you: the branch `factory/<undertaking>/art-director` with `lauf.json` and `absprache.md` is enough to go on.
+Machines, subagents and messages vanish; pushed files stay. Read the run files, `list_sessions`, then each silent department with `get_session`. Not silent is one that holds because the user stopped the run: it stays stopped until the user says go on. Restart any other with its prompt plus "take over from your run file at commit …". The same holds for you: the branch `factory/<undertaking>/art-director` with `lauf.json` and `absprache.md` is enough to go on.
 
 ## 7. End
 

@@ -4,11 +4,12 @@ import { dirname, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { asObject } from '../../src/shared/util/as-object.ts'
 import { findBrowser } from '../diagrams/browser.mjs'
-import { applyAll, type Change, CHANGES, type Field } from './aendern.ts'
-import { readExport, sortInbox } from './antworten.ts'
+import { applyAll, type Change, CHANGES, type Field, setCounts } from './aendern.ts'
+import { isExport, readExport, sortInbox, strangeIn } from './antworten.ts'
 import { build } from './bauen.ts'
-import { findRun, readDepartment, readRun, Refusal, type RunFile, writeRun } from './dateien.ts'
+import { exclusive, findRun, readDepartment, readRun, Refusal, type RunFile, writeRun } from './dateien.ts'
 import { type Repository, repositoryAt } from './git.ts'
+import { parseJson } from './json.ts'
 import { overview } from './rechnen.ts'
 import { toText } from './text.ts'
 import { countTickets } from './zaehlen.ts'
@@ -65,19 +66,20 @@ function look(context: Context) {
 }
 
 function parsedInput(text: string): unknown {
-  try {
-    return JSON.parse(text)
-  } catch {
-    throw new Refusal('Die Eingabe ist kein gültiges JSON.')
-  }
+  const read = parseJson(text)
+  if (read.problem !== undefined) throw new Refusal(`Die Eingabe ist ${read.problem}.`)
+  return read.value
 }
 
 /** Ändert `lauf.json` in einem Zug und gibt die Zeilen aus, die sagen, was sich änderte. */
 function edit(context: Context, change: (file: RunFile) => string[]): string {
-  const file = readRun(runPath(context))
-  const lines = change(file)
-  writeRun(file.file, file.raw)
-  return lines.join('\n')
+  const path = runPath(context)
+  return exclusive(path, () => {
+    const file = readRun(path)
+    const lines = change(file)
+    writeRun(file.file, file.raw)
+    return lines.join('\n')
+  })
 }
 
 /** Der Eintrag für `Change.apply` aus der Kommandozeile; `-` nimmt weitere Felder als JSON von der Eingabe. */
@@ -99,10 +101,15 @@ const changeCommand = (name: string, { usage, what, fields, apply }: Change): Co
     ...fields,
     ...(/<(?:id|strang)>/.test(usage) && {
       entfernen: { key: '', label: 'nimmt den Eintrag heraus', type: 'flag' },
-      zuerst: { key: '', label: 'stellt den Eintrag an den Anfang', type: 'flag' }
+      zuerst: { key: '', label: 'stellt den Eintrag an den Anfang', type: 'flag' },
+      nach: { key: '', label: 'stellt den Eintrag hinter den mit dieser id' }
     })
   },
-  run: (context) => edit(context, ({ raw }) => [apply(raw, itemFrom(name, context), iso(context.now))])
+  run(context) {
+    // Erst die Eingabe, dann die Sperre: Wer tippt, hält niemanden auf.
+    const item = itemFrom(name, context)
+    return edit(context, ({ raw }) => [apply(raw, item, iso(context.now))])
+  }
 })
 
 function create(context: Context): string {
@@ -126,7 +133,9 @@ function create(context: Context): string {
 }
 
 const NO_TICKETS =
-  'Kein Meilenstein nennt seine Tickets. Setzen mit: meilenstein <strang>/<nummer> --tickets <bereich>/<nummer> …'
+  'Kein Meilenstein nennt seine Tickets. Setzen mit: meilenstein <strang>/<nummer> --tickets kasse/04,kasse/05'
+
+const asList = (value: unknown): unknown[] => (Array.isArray(value) ? value : [])
 
 function count(context: Context): string {
   return edit(context, (file) => {
@@ -138,9 +147,9 @@ function count(context: Context): string {
     return counted.flatMap(({ strand, milestone, title, counts, unknown }) => {
       const id = run.strands[strand]?.id
       const own = departments.some((one) => one.problem === undefined && one.progress && one.id === id)
-      const item = { id: `${id ?? strand + 1}/${milestone + 1}`, ...counts }
+      const target = asList(asObject(asList(file.raw['strands'])[strand])['milestones'])[milestone]
       return [
-        ...applyAll(file.raw, { meilenstein: item }, '').map((line) => `${line} (${title})`),
+        `${setCounts(target, `${id ?? strand + 1}/${milestone + 1}`, counts)} (${title})`,
         ...(unknown.length ? [`  nicht auf ${run.stand}: ${unknown.join(', ')}`] : []),
         ...(own ? ['  Die Seite zeigt, was der Fachbereich dafür selbst unter progress meldet.'] : [])
       ]
@@ -157,23 +166,49 @@ function requireBranches(repository: Repository, refs: readonly (string | null |
   }
 }
 
-function answers(context: Context): string {
-  const { root, words, now } = context
+function readExportFile(file: string, word: string): string {
+  try {
+    return readFileSync(file, 'utf8')
+  } catch (error) {
+    throw new Refusal(fileProblem(error, word) ?? `${word} lässt sich nicht lesen.`)
+  }
+}
+
+function exportsOf({ root, words }: Context) {
   if (!words.length) throw new Misuse('Es fehlt die Datei mit dem Export der Datenbank.')
-  const documents = words.flatMap((word) => {
+  const texts = words.map((word) => {
     const file = resolve(root, word)
     if (!existsSync(file)) throw new Refusal(`${word} gibt es nicht.`)
-    return readExport(readFileSync(file, 'utf8'))
+    const text = readExportFile(file, word)
+    if (!isExport(text))
+      throw new Refusal(`${word} enthält kein Dokument der Datenbank. Erwartet: db_list mit as_file.`)
+    return text
   })
-  const { file, state } = look(context)
-  const inbox = sortInbox(documents, file.run, state.questions, iso(now))
-  if (inbox.answers.length) {
-    applyAll(file.raw, { frage: inbox.answers }, iso(now))
-    writeRun(file.file, file.raw)
-  }
-  if (!inbox.lines.length) return `Nichts Neues in ${documents.length} Dokumenten.`
+  return { documents: texts.flatMap(readExport), strange: texts.flatMap(strangeIn) }
+}
+
+const strangeLine = (ids: readonly string[]): string[] =>
+  ids.length
+    ? [`${ids.length === 1 ? '1 Dokument' : `${ids.length} Dokumente`} nicht verstanden: ${ids.join(', ')}`]
+    : []
+
+function answers(context: Context): string {
+  const { documents, strange } = exportsOf(context)
+  const now = iso(context.now)
+  const inbox = exclusive(runPath(context), () => {
+    const { file, state } = look(context)
+    const sorted = sortInbox(documents, file.run, state, now)
+    if (sorted.answers.length) {
+      applyAll(file.raw, { frage: sorted.answers }, now)
+      writeRun(file.file, file.raw)
+    }
+    return sorted
+  })
+  if (!inbox.lines.length)
+    return [`Nichts Neues in ${documents.length} Dokumenten.`, ...strangeLine(strange)].join('\n')
   return [
     ...inbox.lines,
+    ...strangeLine(strange),
     '',
     'Quittungen für db_write, sobald lauf.json gepusht und Tempo und Nachrichten befolgt sind (ergebnis anpassen):',
     ...batches(inbox.receipts).map((ops) => JSON.stringify(ops))
@@ -195,7 +230,10 @@ const COMMANDS: Readonly<Record<string, Command>> = {
   aendern: {
     usage: 'aendern < änderungen.json',
     what: 'mehrere Änderungen auf einmal als JSON von der Eingabe: {"kurz": {…}, "frage": [{"id": …}], "geschafft": […]}; Felder heißen wie die Optionen',
-    run: (context) => edit(context, ({ raw }) => applyAll(raw, parsedInput(context.stdin()), iso(context.now)))
+    run(context) {
+      const changes = parsedInput(context.stdin())
+      return edit(context, ({ raw }) => applyAll(raw, changes, iso(context.now)))
+    }
   },
   zaehlen: {
     usage: 'zaehlen',
@@ -240,10 +278,40 @@ const COMMANDS: Readonly<Record<string, Command>> = {
 }
 
 const HEAD = 'Aufruf: npm run leitstand -- <befehl> [--lauf <lauf.json>]'
-const optionLine = ([name, { label, type }]: [string, Field]): string => {
-  const value = { text: ' <text>', number: ' <zahl>', list: ' <text> (mehrfach)', flag: '' }[type ?? 'text']
-  return `  --${name}${value}  ${label}`
+const SHAPES: Record<NonNullable<Field['type']> | 'text', string> = {
+  text: ' <text>',
+  number: ' <zahl>',
+  list: ' <text> (mehrfach)',
+  json: ' <json>',
+  merge: ' <json>',
+  branch: ' <branch>',
+  path: ' <pfad>',
+  flag: ''
 }
+const optionLine = ([name, { label, type, oneOf, example }]: [string, Field]): string => {
+  const value = oneOf
+    ? ` ${oneOf.map((word) => (word.includes(' ') ? `"${word}"` : word)).join('|')}`
+    : SHAPES[type ?? 'text']
+  return `  --${name}${value}  ${label}${example ? `, etwa ${example}` : ''}`
+}
+
+const EXAMPLE = `Beispiel:
+  npm run leitstand -- aendern <<'EOF'
+  {
+    "kurz": { "schlagzeile": "Die Kasse läuft ohne Netz.", "wo": ["12 von 40 Tickets."], "hakt": [] },
+    "frage": [{ "id": "dauer", "text": "Wie lange bleiben Bestellungen?", "empfehlung": "30 Tage" }],
+    "meilenstein": [{ "id": "kasse/1", "gebaut": 12 }],
+    "geschafft": ["Bestellen ohne Netz ist fertig."],
+    "kosten": 120.5
+  }
+  EOF`
+
+/** Felder je Befehl für `aendern`; wo Einträge eine Kennung haben, gehört `id` dazu. */
+const fieldLines = (): string[] =>
+  Object.entries(CHANGES).map(([name, { usage, fields }]) => {
+    const names = [...(usage.includes('<id>') || name === 'meilenstein' ? ['id'] : []), ...Object.keys(fields)]
+    return `  ${name}: ${names.join(', ') || 'Liste von Sätzen'}`
+  })
 
 function help(name?: string): string {
   const command = name === undefined ? undefined : COMMANDS[name]
@@ -257,6 +325,9 @@ function help(name?: string): string {
     `Aufruf: npm run leitstand -- ${command.usage}`,
     `  ${command.what}`,
     ...Object.entries(command.options ?? {}).map(optionLine),
+    ...(name === 'aendern'
+      ? ['Felder:', ...fieldLines(), 'Dazu bei Einträgen mit id: entfernen, zuerst, nach.', EXAMPLE]
+      : []),
     ...(isChange ? ['  -  weitere Felder als JSON von der Eingabe', '  Ein leerer Text nimmt die Angabe heraus.'] : []),
     '  --lauf <datei>  welche lauf.json; ohne Angabe die eine unter .scratch/*/factory/'
   ].join('\n')
@@ -291,6 +362,23 @@ async function execute(name: string, command: Command, args: string[], root: str
   return command.run({ root, words, values, stdin, now: now(), browser: () => browser() })
 }
 
+const FILE_PROBLEMS: Record<string, string> = {
+  ENOENT: 'gibt es nicht',
+  EISDIR: 'ist ein Ordner, keine Datei',
+  EEXIST: 'ist eine Datei, kein Ordner',
+  ENOTDIR: 'liegt unter einer Datei statt in einem Ordner',
+  EACCES: 'darf ich nicht öffnen',
+  EPERM: 'darf ich nicht öffnen',
+  ENOSPC: 'passt nicht mehr auf die Platte'
+}
+
+/** Ein Fehler des Dateisystems als Satz; alles andere bleibt ein Programmfehler. */
+function fileProblem(error: unknown, name?: string): string | undefined {
+  const { code, path = name } = asObject(error)
+  if (typeof code !== 'string' || typeof path !== 'string') return undefined
+  return `${path} ${FILE_PROBLEMS[code] ?? `lässt sich nicht lesen oder schreiben (${code})`}.`
+}
+
 export async function leitstand(args: string[], root: string, around: Surroundings = {}): Promise<Result> {
   const [name = 'hilfe', ...rest] = args
   if (['hilfe', '--hilfe', '--help'].includes(name)) return done(help(rest[0]), 0)
@@ -302,6 +390,8 @@ export async function leitstand(args: string[], root: string, around: Surroundin
   } catch (error) {
     if (error instanceof Misuse) return { out: '', err: `${error.message}\n\n${help(name)}`, exitCode: 2 }
     if (error instanceof Refusal) return { out: '', err: error.message, exitCode: 1 }
+    const failed = fileProblem(error)
+    if (failed) return { out: '', err: failed, exitCode: 1 }
     throw error
   }
 }

@@ -2,7 +2,7 @@
 
 The state of a run lives in small JSON files, not in messages. **One file, one writer, one branch**, so nobody waits and nothing collides. `npm run leitstand -- zeigen` reads them all and computes the overview; `pruefen` names every broken field.
 
-`lauf.json` belongs to the Art-Director, on the branch `factory/<undertaking>/art-director`, committed and pushed after every change. `npm run leitstand -- neu <file>` creates it, the other commands change it (`hilfe`). Beside it lies `absprache.md`: releases, stops, cost limit, push targets and test bench as agreed, and the filled-in prompt of every department.
+`lauf.json` belongs to the Art-Director, on the branch `factory/<undertaking>/art-director`, committed and pushed after every change. `npm run leitstand -- neu <file>` creates it, the other commands change it (`hilfe`). Run files name sessions, pages and cost, so they never go into the branch of a pull request, not even once: history keeps them. Beside it lies `absprache.md`: releases, stops, cost limit, push targets and test bench as agreed, and the filled-in prompt of every department.
 
 ```json
 {
@@ -48,11 +48,14 @@ The state of a run lives in small JSON files, not in messages. **One file, one w
 }
 ```
 
+- `summary` and `recent` are for someone who has not followed the run: plain sentences, no finding numbers, no commits. `stuck` says what is being done about it.
 - `strands` holds **every** milestone of the whole undertaking, also those not begun. Name all `tickets` of a milestone and `zaehlen` computes its numbers: `stage: build` on `stand` is built, `verify` is proven, closed on `main` is delivered; tickets a package reports as merged are built. Without `tickets` set the numbers yourself.
+- `metrics` of a strand (`strang <id> --metriken '{…}'`) tells the user how big the pull request is, beside the bar: `ready` (tickets whose blockers are all met), `next` (what frees more, as a short phrase), `yours` (tickets only the user can do), `criteria` (`{ done, total }`) and `areas` (`[{ title, total, built }]`, largest first). Count them from the tickets on `stand`, never estimate; a number you cannot prove is left out.
+- `pace` (`vorhaben --tempo`) is `weiter`, `abschliessen` or `anhalten`, as the user set it.
 - `cost` is the sum of `usage.cost_usd` from `get_session` over all departments.
 - A question with `blocks` turns the state to „Braucht dich“; without one an open P0 turns it to „Hakt“, else it reads „Läuft“.
 
-A department without `branch` carries the fields of its file right in `lauf.json`; the Art-Director then keeps them, for sessions started before this scheme.
+A department without `branch` carries the fields of its file right in `lauf.json`; the Art-Director then keeps them with `fachbereich` (`aendern` takes the lists), for sessions started before this scheme.
 
 A department's file, on the branch `factory/<undertaking>/<department>`:
 
@@ -68,11 +71,11 @@ A department's file, on the branch `factory/<undertaking>/<department>`:
 }
 ```
 
-`progress` is optional: `{ "M1": { "built": 17, "proven": 2 } }` for the strand whose `id` is the department's, milestones in order. It wins over the numbers in `lauf.json`. A broken part of the file becomes a warning on the page, the rest still counts.
+`progress` is optional: `{ "M1": { "built": 17, "proven": 2 } }` for the strand whose `id` is the department's, milestones in order. It wins over the numbers in `lauf.json`. A broken part of the file becomes a warning on the page, the rest still counts; without a readable `updated` too.
 
 `state`: `arbeitet`, `wartet`, `angehalten`, `fertig`. `doing` is one sentence the user understands.
 
-`questions`: `{ id, short, text, recommendation, why, blocks, answer }`, only what the user must decide, in the words the user should read. Change the `id` when the question changes; the same `id` in two files is one question, worded by the Art-Director. The Art-Director passes the answer on; whoever owns the file writes it into `answer` and pushes. Until then the question stays under „Wartet auf dich“.
+`questions`: `{ id, short, text, recommendation, why, blocks, answer }`, only what the user must decide, in the words the user should read. Change the `id` when the question changes; the same `id` in two files is one question, worded by the Art-Director, who then keeps the department's own `text` in `asks`. Without that a different text counts as a second question and is reported. The Art-Director passes the answer on; whoever owns the file writes it into `answer` and pushes. For the user the question is answered at once; until the department's file says so too, `pruefen` reminds you to pass it on. A changed `text` drops the old answer in `lauf.json`.
 
 Each department writes only its part of a package. The parts are joined by `id`:
 
@@ -82,7 +85,7 @@ Each department writes only its part of a package. The parts are joined by `id`:
 | Build | `started` |
 | Merge | `tickets` with every merge in order from the first one on (the `tickets` argument of `factory-review`); `commit` only once every ticket of the package is merged: its last merge, fixes included |
 | Review | `review: { "verdict": "frei" or "hält", "commit" }`; findings `{ id, package, severity, title, files, owner, decision }` with `owner` = id of a department and `package` = id of exactly one package; a finding that hits several is written once for each, every time with its own `id` (`K9-offline`, `K9-kasse`), because equal ids overwrite each other. `checks`: result per checked commit of `stand` |
-| Whoever owns a finding | `findings: [{ id, state, branch, commit }]` with `state` `offen`, `in Arbeit` or `geliefert`; only review sets `erledigt` |
+| Whoever owns a finding | `findings: [{ id, state, branch, commit }]` with `state` `offen`, `in Arbeit` or `geliefert`; only review sets `erledigt`. `severity` is `P0` to `P3`; any other word holds the package and is reported |
 | Release readiness | `release: { "commit", "product", "ux", "architecture" }`, each `frei` or `nicht frei`; `delivered`. Both commits repeat the package's own `commit`, never the head of `stand`; the cut they were judged on stands in `cut`. Set `delivered` for every package in a cut that reached the pull request or that the user confirmed as transferred |
 
 When two files state the same field, the department later in `departments` wins; put review behind build, merge and improvement, release readiness last.
@@ -101,4 +104,4 @@ The control room keeps orders in the database of its artifact, readable and writ
 | `steuerung/tempo` | `{ value: "weiter", "abschliessen" or "anhalten", text, at }` |
 | `nachrichten/<time>` | `{ text, at }` |
 
-`npm run leitstand -- antworten` enters the answers that fit the question as it stands and prints the receipts (`gelesen`, `ergebnis`) the page shows. `abschliessen`: no new packages, what is begun ends. `anhalten`: every department pushes its state and ends its turn.
+`npm run leitstand -- antworten` enters the answers that fit the question as it stands, never replaces a different one already entered, and prints the receipts (`gelesen`, `ergebnis`) the page shows. `abschliessen`: no new packages, what is begun ends. `anhalten`: every department pushes its state and ends its turn.

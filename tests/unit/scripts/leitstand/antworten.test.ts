@@ -60,6 +60,39 @@ it('trägt passende Antworten ein, auch auf die Frage eines Fachbereichs', async
   ])
 })
 
+it('sagt, welcher Fachbereich eine Antwort noch braucht, und mahnt es beim Prüfen an', async () => {
+  const { answer, call } = inbox(ANSWERS)
+  expect((await answer()).out).toContain('\nAn bau weitergeben: Antwort „drucker“\n')
+  expect((await call(['pruefen'])).out).toContain('Die Antwort auf „drucker“ fehlt noch in der Laufdatei von bau')
+})
+
+describe('Mehrere Fassungen einer Antwort', () => {
+  const own = (text: string, version: number, more: object = {}) =>
+    line('dauer', version, { question: 'Wie lange?', choice: 'eigene', text, ...more })
+
+  it('zählt nur die neueste, egal in welcher Reihenfolge, und quittiert sie einmal', async () => {
+    const { answer, read } = inbox(own('60 Tage', 3), own('10 Tage', 1), own('60 Tage', 3))
+    const { out } = await answer()
+    expect(read().questions[0].answer).toBe('60 Tage')
+    expect(JSON.parse(out.split('\n').at(-1) ?? '')).toMatchObject([{ path: 'answers/dauer', ifVersion: 3 }])
+  })
+
+  it('kommt nicht aus einem alten Export wieder, wenn die neue schon quittiert ist', async () => {
+    const { answer, read } = inbox(own('10 Tage', 1), own('10 Tage', 2, { gelesen }))
+    expect((await answer()).out).toBe('Nichts Neues in 2 Dokumenten.')
+    expect(read().questions[0]).not.toHaveProperty('answer')
+  })
+
+  it('ersetzt keine andere, die schon eingetragen ist, sondern nennt beide', async () => {
+    const { answer, call, read } = inbox(own('HP', 1))
+    await call(['frage', 'dauer', '--antwort', 'Im Chat: Epson'])
+    const { out } = await answer()
+    expect(read().questions[0].answer).toBe('Im Chat: Epson')
+    expect(out).toContain('Antwort „dauer“: HP (Nicht eingetragen, es gilt schon: Im Chat: Epson)')
+    expect(out).toContain('Soll die neue gelten: frage dauer --antwort')
+  })
+})
+
 it('gibt die Quittungen als fertige ops für db_write aus, mit der gelesenen Version', async () => {
   const { answer } = inbox(ANSWERS, STEER)
   const ops = JSON.parse((await answer()).out.split('\n').at(-1) ?? '')
@@ -97,6 +130,22 @@ describe('Export', () => {
     for (const text of [more, JSON.stringify([one]), JSON.stringify({ docs: [one] }), JSON.stringify(one)])
       expect(readExport(text)).toMatchObject([{ id: 'tempo', version: 1, data: { value: 'weiter' } }])
     expect(readExport('')).toEqual([])
+  })
+
+  it('nennt Dokumente, die es nicht versteht, statt sie zu verschweigen', async () => {
+    const noText = JSON.stringify({ id: 'dauer', data: { question: 'Wie lange?', at } })
+    const { out } = await inbox(`${STEER}${noText}\n${line('kaputt!', 1, { text: 'x' })}`).answer()
+    expect(out).toContain('Tempo: Alles anhalten')
+    expect(out).toContain('2 Dokumente nicht verstanden: dauer, kaputt!')
+  })
+
+  it('lehnt eine Datei ab, die nicht aus der Datenbank kommt, aber keine leere Sammlung', async () => {
+    for (const text of ['{"foo":1}', 'Hallo'])
+      expect(await inbox(text).answer()).toMatchObject({
+        err: expect.stringContaining('export-0.txt enthält kein Dokument der Datenbank'),
+        exitCode: 1
+      })
+    for (const text of ['[]', '{"docs":[]}', '{"count":0}']) expect((await inbox(text).answer()).exitCode).toBe(0)
   })
 
   it('sagt es, wenn nichts Neues da ist oder die Datei fehlt', async () => {

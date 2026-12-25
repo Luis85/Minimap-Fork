@@ -65,6 +65,19 @@ it('rechnet die Zahlen aus den Branches und lässt Meilensteine ohne Tickets ste
   ])
 }, 30_000)
 
+it('schreibt die Zahlen an den gezählten Meilenstein, auch wenn Kennungen Zahlen sind', async () => {
+  const milestones = [
+    { id: '2', title: 'Zwei', tickets: ['k/1'] },
+    { id: '3', title: 'Drei', tickets: ['k/2', 'k/3'] }
+  ]
+  const { call, read } = repository(run({ strands: [{ title: 'Ohne id', milestones }] }))
+  expect((await call(['zaehlen'])).exitCode).toBe(0)
+  expect(read().strands[0].milestones).toMatchObject([
+    { title: 'Zwei', total: 1 },
+    { title: 'Drei', total: 2, built: 2 }
+  ])
+}, 30_000)
+
 it('schreibt nichts, wenn Git einen Branch nicht kennt oder keiner genannt ist', async () => {
   for (const [part, says] of [
     [{ stand: 'fehlt' }, 'Den Branch „fehlt“ kennt Git hier nicht. Erst git fetch'],

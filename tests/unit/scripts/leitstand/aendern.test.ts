@@ -1,6 +1,8 @@
 // Die Befehle, die lauf.json ändern: was in der Datei steht, was sie dazu sagen und was sie nicht anfassen.
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { execFile } from 'node:child_process'
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
+import { promisify } from 'node:util'
 import { describe, expect, it } from 'vitest'
 import { leitstand } from '@scripts/leitstand/befehle.ts'
 import { NOW, tempFolder, workshop } from './leitstand.testutil.ts'
@@ -88,6 +90,31 @@ const cases: Case[] = [
     leaves: { packages: [{ id: 'bon', title: 'Bon', started: true }] }
   },
   {
+    args: ['paket', 'bon', '--titel', 'Bon', '--pruefung', '{"verdict":"frei","commit":"abc"}', '--uebertragen', 'abc'],
+    says: 'Paket „bon“ angelegt: Titel, Prüfung, übertragener Commit.',
+    leaves: { packages: [{ review: { verdict: 'frei', commit: 'abc' }, delivered: 'abc' }] }
+  },
+  {
+    args: ['befund', 'K1', '--titel', 'Bon fehlt', '--schwere', 'P1', '--wer', 'bau', '--zustand', 'in Arbeit'],
+    says: 'Befund „K1“ angelegt: Titel, Schwere, zuständiger Fachbereich, Zustand.',
+    leaves: { findings: [{ id: 'K1', title: 'Bon fehlt', severity: 'P1', owner: 'bau', state: 'in Arbeit' }] }
+  },
+  {
+    args: ['vorhaben', '--veraltet-nach', '24', '--ungeprueft', '9', '--tempo', 'anhalten'],
+    says: 'Vorhaben geändert: Stunden bis zur Warnung vor altem Stand leer → 24, so viele Pakete dürfen auf Prüfung warten leer → 9, Tempo.',
+    leaves: { staleHours: 24, maxUnreviewed: 9, pace: 'anhalten' }
+  },
+  {
+    args: ['fachbereich', 'bau', '--branch', 'origin/b', '--datei', '.scratch\\k\\bau.json'],
+    says: 'Fachbereich „bau“ angelegt: Branch, Laufdatei.',
+    leaves: { departments: [{ file: '.scratch/k/bau.json' }] }
+  },
+  {
+    args: ['kosten', '1.118,40'],
+    says: 'Kosten geändert: USD leer → 1118.4.',
+    leaves: { cost: { usd: 1118.4 } }
+  },
+  {
     args: ['geschafft', 'neu', 'c'],
     says: 'Zuletzt geschafft: 2 vorn angefügt.',
     leaves: { recent: ['neu', 'c', 'a', 'b', 'd', 'e'] }
@@ -146,7 +173,150 @@ describe('JSON von der Eingabe', () => {
   })
 })
 
+describe('Fragen', () => {
+  it('verlieren ihre Antwort, wenn sie anders lauten, und behalten sie sonst', async () => {
+    const { call, read } = workshop({ title: 'K', questions: [{ id: 'dauer', text: 'Wie lange?', answer: '30 Tage' }] })
+    await call(['frage', 'dauer', '--warum', 'Es klemmt.'])
+    expect(read().questions[0].answer).toBe('30 Tage')
+    const { out } = await call(['frage', 'dauer', '--text', 'Welcher Drucker?', '--haelt-auf', 'alles'])
+    expect(out).toBe('Frage „dauer“ geändert: Text, Hält auf, alte Antwort entfernt.')
+    expect(read().questions[0]).not.toHaveProperty('answer')
+    expect((await call(['zeigen'])).out).toContain('Braucht dich')
+    await call(['frage', 'dauer', '--text', 'Und jetzt?', '--antwort', 'ja'])
+    expect(read().questions[0]).toMatchObject({ text: 'Und jetzt?', answer: 'ja' })
+  })
+
+  it('mit Zeichen, die aus der Kennung fallen, überschreiben einander nicht', async () => {
+    const { call, read } = workshop({ title: 'K' })
+    for (const id of ['质量', '价格', 'größe', 'grüße']) await call(['frage', id, '--text', id])
+    expect(read().questions.map(({ text }: { text: string }) => text)).toEqual(['质量', '价格', 'größe', 'grüße'])
+  })
+})
+
+describe('Meilensteine nach Nummer', () => {
+  const three = ['Finden', 'Filtern', 'Vorschlagen'].map((title) => ({ title }))
+  const suche = () => workshop({ title: 'K', strands: [{ id: 'suche', title: 'Suche', milestones: three }] })
+  const titles = (read: () => { strands: { milestones: { title: string }[] }[] }) =>
+    read().strands[0]?.milestones.map(({ title }) => title)
+
+  it('meinen in einem „aendern“ den Stand davor', async () => {
+    const { call, read } = suche()
+    const drop = ['suche/1', 'suche/2'].map((id) => ({ id, entfernen: true }))
+    await call(['aendern'], JSON.stringify({ meilenstein: [...drop, { id: 'suche/3', titel: 'Drei' }] }))
+    expect(titles(read)).toEqual(['Drei'])
+    const twice = {
+      meilenstein: [
+        { id: 'suche/1', entfernen: true },
+        { id: 'suche/1', titel: 'x' }
+      ]
+    }
+    expect((await call(['aendern'], JSON.stringify(twice))).err).toContain('ist schon entfernt')
+  })
+
+  it('legen nur an der nächsten freien Stelle an', async () => {
+    const { call, text } = suche()
+    const before = text()
+    for (const number of [0, 5, 9])
+      expect((await call(['meilenstein', `suche/${number}`, '--titel', 'Lücke'])).err).toBe(
+        `Meilenstein „suche/${number}“ gibt es nicht. Der nächste freie ist suche/4.`
+      )
+    expect(text()).toBe(before)
+  })
+
+  it('lassen sich hinter einen anderen stellen', async () => {
+    const { call, read } = suche()
+    const { out } = await call(['meilenstein', 'suche/4', '--titel', 'Sortieren', '--nach', '1'])
+    expect(out).toBe('Meilenstein „suche/4“ angelegt: Titel, steht jetzt hinter „1“.')
+    expect(titles(read)).toEqual(['Finden', 'Sortieren', 'Filtern', 'Vorschlagen'])
+    expect((await call(['strang', 'suche', '--nach', 'weg'])).err).toBe('nach: „weg“ gibt es nicht.')
+  })
+})
+
+it('ergänzt die Metriken eines Strangs, statt sie zu ersetzen', async () => {
+  const { call, read } = workshop(RUN)
+  await call(['strang', 'bau', '--metriken', '{"ready":3,"yours":1}'])
+  await call(['aendern'], '{"strang":{"id":"bau","metriken":{"ready":2,"yours":null}}}')
+  expect(read().strands[0].metrics).toEqual({ ready: 2 })
+})
+
+it('nimmt für einen Fachbereich ohne Branch alles, was sonst in seiner Datei stünde, und mit Branch nichts davon', async () => {
+  const { call, read } = workshop(RUN)
+  const item = { id: 'alt', progress: { M1: { built: 2 } }, fragen: [{ text: 'Was?' }], findings: [{ id: 'K1' }] }
+  expect((await call(['aendern'], JSON.stringify({ fachbereich: item }))).exitCode).toBe(0)
+  expect(read().departments[0]).toMatchObject({ progress: item.progress, questions: item.fragen, updated: now })
+  expect((await call(['fachbereich', 'alt', '--branch', 'origin/x', '--tut', 'baut'])).err).toContain(
+    'gehört in die Laufdatei von „alt“'
+  )
+})
+
+it('nimmt die Kosten auch in „aendern“ als Zahl und stempelt eine leere Kurzfassung nicht als aktuell', async () => {
+  const { call, read } = workshop({ title: 'K', summary: { updated: '2026-01-01T08:00:00Z' } })
+  expect((await call(['aendern'], '{"kosten":"88,20","kurz":{}}')).out).toContain('USD leer → 88.2')
+  expect(read()).toMatchObject({ cost: { usd: 88.2 }, summary: { updated: '2026-01-01T08:00:00Z' } })
+})
+
+it('liest eine Datei und eine Eingabe, die mit dem unsichtbaren Zeichen von Windows beginnen', async () => {
+  const { root, call, read } = workshop(RUN)
+  writeFileSync(join(root, 'lauf.json'), `\uFEFF${JSON.stringify(RUN)}`)
+  expect((await call(['aendern'], '\uFEFF{"kosten":3}')).exitCode).toBe(0)
+  expect(read().cost.usd).toBe(3)
+})
+
+it('verliert nichts, wenn mehrere Befehle zugleich ändern', async () => {
+  const { root, read } = workshop({ title: 'K' })
+  const command = resolve('scripts/dev/leitstand.mjs')
+  const ask = (id: string) =>
+    promisify(execFile)(process.execPath, [command, 'frage', id, '--text', 'x', '--lauf', join(root, 'lauf.json')])
+  const ids = Array.from({ length: 6 }, (_, i) => `neu${i}`)
+  await Promise.all(ids.map(ask))
+  expect(
+    read()
+      .questions.map(({ id }: { id: string }) => id)
+      .toSorted()
+  ).toEqual(ids)
+}, 90_000)
+
+it('räumt die Sperre eines abgebrochenen Befehls weg', async () => {
+  const { root, call } = workshop(RUN)
+  // Diese Nummer vergibt kein System.
+  writeFileSync(join(root, 'lauf.json.lock'), `${2 ** 31 - 1}`)
+  expect((await call(['kosten', '1'])).exitCode).toBe(0)
+  expect(readdirSync(root)).toEqual(['lauf.json'])
+})
+
 describe('Fehler', () => {
+  it.each([
+    ['{"kosten":120,"vorhaben":"Neu"}', 'vorhaben: erwartet ein Objekt'],
+    ['{"kurz":"Alles steht"}', 'kurz: erwartet ein Objekt'],
+    ['{"frage":["dauer"]}', 'frage: erwartet ein Objekt'],
+    ['{"geschafft":["a",7]}', 'geschafft: erwartet nur Sätze'],
+    ['{"frage":{"id":"dauer","constructor":"x"}}', '„constructor“ gibt es hier nicht'],
+    ['{"frage":{"id":"dauer","__proto__":"x"}}', '„__proto__“ gibt es hier nicht'],
+    ['{"vorhaben":{"entfernen":true}}', '„entfernen“ gibt es hier nicht'],
+    ['{"befund":{"id":"K1","schwere":"p1"}}', 'schwere: möglich sind P0, P1, P2, P3'],
+    ['{"fachbereich":{"id":"x","branch":"--output=x"}}', 'ist als Name in Git nicht erlaubt'],
+    ['{"fachbereich":{"id":"x","datei":"../x"}}', 'ist als Name in Git nicht erlaubt'],
+    ['['.repeat(200) + ']'.repeat(200), 'tiefer geschachtelt als 50 Ebenen']
+  ])('aendern %s sagt, was falsch ist, und schreibt nichts', async (input, says) => {
+    const { call, text } = workshop(RUN)
+    const { err, exitCode } = await call(['aendern'], input)
+    expect([err, exitCode]).toEqual([expect.stringContaining(says), 1])
+    expect(text()).toBe(JSON.stringify(RUN))
+  })
+
+  it('nennt einen falschen Pfad beim Namen, ohne Stapel', async () => {
+    const { root, call } = workshop(RUN)
+    expect(await call(['bauen', 'lauf.json'])).toMatchObject({
+      err: `${join(root, 'lauf.json')} ist eine Datei, kein Ordner.`,
+      exitCode: 1
+    })
+    mkdirSync(join(root, 'ordner'))
+    expect(await call(['antworten', 'ordner'])).toMatchObject({
+      err: 'ordner ist ein Ordner, keine Datei.',
+      exitCode: 1
+    })
+  })
+
   it.each([
     [['frage', 'neu', '--kurz', 'x'], 1, 'lauf.json: questions[2].text: fehlt, ist aber nötig'],
     [['meilenstein', 'weg/1', '--titel', 'x'], 1, 'Den Strang „weg“ gibt es nicht'],
@@ -192,6 +362,9 @@ it('erklärt jeden Befehl und kennt keinen anderen', async () => {
   const { out } = await leitstand([], '.')
   const names = [...out.matchAll(/^ {2}(\w+)/gmu)].map(([, name]) => name ?? '')
   expect(names).toContain('zaehlen')
+  const { out: many } = await leitstand(['aendern', '--hilfe'], '.')
+  expect(many).toContain('kosten: usd, hinweis')
+  expect(many).toContain('"schlagzeile"')
   for (const name of names)
     expect(await leitstand([name, '--hilfe'], '.')).toMatchObject({ out: expect.stringContaining(name), exitCode: 0 })
   expect(await leitstand(['toString'], '.')).toMatchObject({ exitCode: 2 })

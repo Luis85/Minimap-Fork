@@ -9,15 +9,35 @@ export type Stage = (typeof STAGES)[number]
 
 export type Status = 'Braucht dich' | 'Hakt' | 'Läuft'
 
+const number = new Intl.NumberFormat('de-DE')
+/** `1.448` */
+const count = (n: number): string => number.format(n)
+const noun = (n: number): string => (n === 1 ? 'Ticket' : 'Tickets')
 /** `1 Ticket`, `2 Tickets`. */
-const tickets = (n: number): string => `${n} ${n === 1 ? 'Ticket' : 'Tickets'}`
+const tickets = (n: number): string => `${count(n)} ${noun(n)}`
+const cents = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+/** `505 $`, `1.118,40 $`. */
+const usd = (n: number): string => `${Number.isInteger(n) ? count(n) : cents.format(n)} $`
+const percent = (n: number): string => `${n} %`
+
+/** Was eine Stufe heißt, für jemanden, der den Ablauf nicht kennt. */
+const STAGE_MEANS: Record<Stage, string> = {
+  geplant: '',
+  'im Bau': '',
+  gebaut: ' (fertig, aber noch ungeprüft)',
+  geprüft: ' (kein schwerer Fehler offen)',
+  freigegeben: ' (Produkt, Bedienung und Architektur haben zugestimmt)',
+  übertragen: ' (im Pull Request angekommen)'
+}
 
 const PAGE = {
   documentTitle: (title: string) => `Leitstand ${title}`,
   search:
-    'Leitstand eines großen Bauvorhabens: Kurzfassung mit Stand, Hindernissen und offenen Entscheidungen, Fortschritt je Meilenstein als Balken, Fragen mit Knöpfen zum Antworten und Schalter zum Steuern. Weiß, schwarz und ein gelbes Feld für das, was der Nutzer tun muss.',
+    'Leitstand eines großen Bauvorhabens: Kurzfassung mit Stand, Hindernissen und offenen Entscheidungen, Fortschritt je Pull Request in Zahlen, als Balken und als Tabelle je Meilenstein, Fragen mit Knöpfen zum Antworten und Schalter zum Steuern. Weiß, schwarz und ein gelbes Feld für das, was der Nutzer tun muss.',
   status: (status: Status): string => status,
   updated: (when: string) => `Stand ${when}`,
+  /** Steht neben dem Stand, wenn die Sätze oben älter sind als erlaubt. */
+  written: (when: string) => `Kurzfassung vom ${when}`,
   savePdf: 'Als PDF laden',
   brief: 'Kurz gesagt',
   goal: 'Ziel:',
@@ -27,14 +47,43 @@ const PAGE = {
   you: 'Wo du eingreifen musst',
   nowhere: 'Gerade nirgends.',
   whole: 'Das ganze Vorhaben',
-  percent: (n: number) => `${n} %`,
-  builtOf: (built: number, total: number) => `gebaut: ${built} von ${total} Tickets`,
-  proven: 'Tickets belegt, warten auf deine Abnahme',
-  delivered: 'Tickets im Hauptprojekt',
-  usd: (usd: number) => `${usd} $`,
+  count,
+  percent,
+  total: (n: number) => `${noun(n)} insgesamt`,
+  built: (share: string) => `gebaut, das sind ${share}`,
+  proven: 'belegt, warten auf deine Abnahme',
+  open: 'noch offen',
+  delivered: 'im Hauptprojekt',
+  usd,
   costNote: 'Verbrauch zu Listenpreisen',
-  track: (built: number, total: number, proven: number) => `${built} von ${total} Tickets gebaut, ${proven} belegt`,
-  milestone: (built: number, total: number) => `${built} von ${total} Tickets`,
+  track: (built: number, total: number, proven: number) =>
+    `${count(built)} von ${tickets(total)} gebaut, ${count(proven)} belegt`,
+  /** Die Zahlenfelder eines Strangs, mit einer kleinen Zeile darunter, wo eine nötig ist. */
+  figures: {
+    total: noun,
+    built: 'gebaut',
+    proven: 'davon belegt',
+    inReview: (n: number) => `${count(n)} in Prüfung`,
+    open: 'offen',
+    ready: 'davon jetzt baubar',
+    yours: (n: number) => `${noun(n)} für dich`,
+    yoursNote: 'zusätzlich, geben Bautickets frei',
+    criteria: 'Abnahmekriterien abgehakt',
+    criteriaNote: 'erst nach grünem CI-Lauf'
+  },
+  outOf: (part: number, total: number) => `${count(part)} von ${count(total)}`,
+  columns: {
+    title: 'Meilenstein',
+    total: 'Tickets',
+    built: 'gebaut',
+    proven: 'belegt',
+    open: 'offen',
+    share: 'Anteil gebaut',
+    state: 'Zustand'
+  },
+  milestones: (strand: string) => `Meilensteine: ${strand}`,
+  sum: 'Zusammen',
+  areas: 'Tickets nach Bereich, gebaut von allen',
   milestoneStates: {
     delivered: 'im Hauptprojekt',
     proven: 'belegt',
@@ -65,7 +114,7 @@ const PAGE = {
   sendMessage: 'Nachricht speichern',
   recent: 'Zuletzt geschafft',
   packages: 'Woran gerade gearbeitet wird',
-  packagesMore: `Ein Paket durchläuft sechs Stufen: ${STAGES.join(', ')}.`,
+  packagesMore: `Ein Paket durchläuft sechs Stufen: ${STAGES.map((stage) => stage + STAGE_MEANS[stage]).join(', ')}.`,
   hold: (what: string) => `Hält: ${what}`,
   departments: 'Fachbereiche',
   warnings: 'Auffällig'
@@ -78,6 +127,8 @@ const PRINT_STATUS: Record<Status, string> = {
   Läuft: 'Läuft'
 }
 
+const SEVERITY_WORDS: Record<string, string> = { P0: 'sehr schwer', P1: 'schwer' }
+
 export const TEXT = {
   page: PAGE,
   /** Das PDF hängt an einem Bericht: Es spricht niemanden mit „du“ an. */
@@ -86,10 +137,12 @@ export const TEXT = {
     status: (status: Status) => PRINT_STATUS[status],
     you: 'Was zu entscheiden ist',
     nowhere: 'Gerade nichts.',
-    proven: 'Tickets belegt, warten auf die Abnahme',
+    proven: 'belegt, warten auf die Abnahme',
+    figures: { ...PAGE.figures, yours: (n: number) => `${noun(n)} für den Auftraggeber` },
     decisions: 'Offene Entscheidungen',
-    noDecisions: 'Gerade ist nichts zu entscheiden.'
-  } satisfies PageText,
+    noDecisions: 'Gerade ist nichts zu entscheiden.',
+    unread: 'kein aktueller Stand'
+  } satisfies PageText & { unread: string },
   pageNumber: { before: 'Seite ', between: ' von ' },
   /** Meldungen, die das Skript der Seite nach einem Klick zeigt; `{}` ist die Stelle für den Wert. */
   script: {
@@ -104,7 +157,12 @@ export const TEXT = {
   },
   text: {
     progress: (total: number, built: number, proven: number, delivered: number) =>
-      `${built} von ${total} Tickets gebaut, ${proven} belegt, ${delivered} im Hauptprojekt`,
+      `${count(built)} von ${tickets(total)} gebaut, ${count(proven)} belegt, ${count(delivered)} im Hauptprojekt`,
+    figures: (title: string, parts: readonly string[]) => `${title}: ${parts.join(', ')}`,
+    ready: (n: number) => `${count(n)} jetzt baubar`,
+    yours: (n: number) => `${count(n)} für dich`,
+    criteria: (done: number, total: number) => `${count(done)} von ${count(total)} Kriterien abgehakt`,
+    pace: (pace: string) => `Tempo: ${pace}`,
     waiting: 'Wartet auf dich',
     nothing: 'Nichts.',
     packages: (n: number, stages: string) => `${n} Pakete: ${stages}`,
@@ -115,6 +173,9 @@ export const TEXT = {
   releases: { product: 'Produkt', ux: 'UX', architecture: 'Architektur' },
   holds: {
     unowned: 'niemand',
+    finding: (title: string, severity: string, owner: string) => `${title} (${severity}, ${owner})`,
+    printed: (title: string, severity: string, owner: string) =>
+      `${title} (${SEVERITY_WORDS[severity] ?? 'Schwere noch unklar'}, zuständig: ${owner})`,
     review: 'neuer Stand, Prüfung steht aus',
     refused: 'die Prüfung hält es auf',
     release: 'neuer Stand, Freigabe steht aus',
@@ -125,6 +186,8 @@ export const TEXT = {
     empty: 'ohne Branch und ohne Stand',
     noFile: 'ohne Namen der Laufdatei',
     missing: (branch: string) => `keine Laufdatei auf ${branch}`,
+    name: (name: string) =>
+      `„${name}“ ist als Name in Git nicht erlaubt; Pfade gehen vom Projekt aus und trennen mit /`,
     broken: (branch: string, why: string) => `Laufdatei auf ${branch} ist nicht lesbar. ${why}`
   },
   warnings: {
@@ -132,8 +195,19 @@ export const TEXT = {
     summary: 'Die Kurzfassung ist älter als erlaubt oder fehlt',
     unowned: (id: string) => `Befund ${id} hat keinen zuständigen Fachbereich`,
     lost: (title: string, severity: string) => `Schwerer Befund ohne bekanntes Paket: ${title} (${severity})`,
+    lostPrinted: (title: string) => `Schwerer Fehler offen: ${title}`,
+    severity: (id: string, severity: string) => `Befund ${id} hat eine unbekannte Stufe: ${severity}`,
+    state: (id: string, state: string, known: string) =>
+      `Befund ${id} hat einen unbekannten Zustand: ${state}. Er gilt als offen; möglich: ${known}`,
+    clash: (id: string) => `Die Kennung ${id} steht für zwei verschiedene Fragen; beide sind zu sehen`,
+    relay: (id: string, to: string) => `Die Antwort auf „${id}“ fehlt noch in der Laufdatei von ${to}: weitergeben`,
     waiting: (n: number) => `${n} gebaute Pakete warten auf Prüfung: erst prüfen und beheben, dann neu beginnen`,
+    waitingPrinted: (n: number) => `${n} gebaute Pakete warten auf Prüfung`,
     behind: (n: number) => `${n} neue Commits in main fehlen im Stand`,
+    behindPrinted: (n: number) =>
+      n === 1
+        ? 'Eine neue Änderung aus dem Hauptprojekt ist noch nicht übernommen'
+        : `${count(n)} neue Änderungen aus dem Hauptprojekt sind noch nicht übernommen`,
     progress: (key: string) => `Fortschritt „${key}“ passt zu keinem Meilenstein`,
     more: (n: number) => `und ${n} weitere kaputte Angaben`
   },
@@ -143,7 +217,10 @@ export const TEXT = {
     known: 'Schon eingetragen.',
     outdated: 'Die Frage lautet inzwischen anders, bitte noch einmal antworten.',
     gone: 'Diese Frage gibt es nicht mehr.',
-    read: 'Gelesen.'
-  },
-  tickets
+    read: 'Gelesen.',
+    kept: (answer: string) => `Nicht eingetragen, es gilt schon: ${answer}`,
+    conflict: (id: string, held: string) =>
+      `Widerspruch: Eingetragen ist „${held}“. Soll die neue gelten: frage ${id} --antwort "…"`,
+    relay: (id: string, to: string) => `An ${to} weitergeben: Antwort „${id}“`
+  }
 }

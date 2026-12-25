@@ -10,7 +10,7 @@ Der Skill `factory` nutzt es für seine Läufe. Es geht auch ohne ihn.
 | --- | --- |
 | Inhalt | `lauf.json`, dazu je Fachbereich höchstens eine Datei auf seinem Branch. Felder: [run-files.md](../../.claude/skills/factory/run-files.md), Schemas: `scripts/leitstand/schema.ts` |
 | Beschriftungen | nur `scripts/leitstand/beschriftung.ts` |
-| Lesen und Schreiben | `dateien.ts`, `git.ts` |
+| Lesen und Schreiben | `dateien.ts`, `git.ts`, `json.ts` |
 | Rechnen | `rechnen.ts` (Stufen, Fortschritt, Warnungen), `zaehlen.ts` (Zahlen aus Tickets) |
 | Ändern | `aendern.ts` (eine Tabelle der Felder je Befehl), `antworten.ts` (Klicks des Nutzers) |
 | Ausgabe | `seite.ts`, `seite-stil.ts`, `seite-skript.mjs`, `text.ts`, `bauen.ts` (Seite und PDF) |
@@ -31,7 +31,7 @@ Mehr braucht es nicht: Fragen, Kosten, Pakete und Fachbereiche sind freiwillig, 
 
 ## Befehle
 
-`npm run leitstand -- hilfe` nennt alle, `<befehl> --hilfe` die Optionen. Mehrere Änderungen gehen in einem Aufruf, Anführungszeichen bleiben dabei erhalten; Felder heißen wie die Optionen:
+`npm run leitstand -- hilfe` nennt alle, `<befehl> --hilfe` die Optionen. Mehrere Änderungen gehen in einem Aufruf, Anführungszeichen bleiben dabei erhalten; Felder heißen wie die Optionen (`aendern --hilfe` nennt alle):
 
 ```sh
 npm run leitstand -- aendern <<'EOF'
@@ -43,12 +43,14 @@ npm run leitstand -- aendern <<'EOF'
 EOF
 ```
 
-Ist eine Angabe falsch, bleibt `lauf.json` ganz, wie sie war. `zaehlen` rechnet die Zahlen eines Meilensteins, der seine Tickets nennt (`meilenstein kasse/1 --tickets kasse/04,kasse/05`), aus den Branches `stand` und `haupt` (`vorhaben --stand … --haupt …`); vorher `git fetch`.
+Ist eine Angabe falsch, bleibt `lauf.json` ganz, wie sie war. Zwei Befehle zugleich kommen nacheinander dran. Nummern von Meilensteinen meinen den Stand vor dem Aufruf; `--zuerst` und `--nach <id>` ordnen um. `zaehlen` rechnet die Zahlen eines Meilensteins, der seine Tickets nennt (`meilenstein kasse/1 --tickets kasse/04,kasse/05`), aus den Branches `stand` und `haupt` (`vorhaben --stand … --haupt …`); vorher `git fetch`.
+
+`strang kasse --metriken '{"ready":3,"criteria":{"done":4,"total":90}}'` setzt die Zahlenfelder eines Strangs, `befund` führt einen Befund, den kein Fachbereich führt, `vorhaben --veraltet-nach 24` ändert, ab wann ein Stand als alt gilt.
 
 ## Als Artefakt
 
-`bauen` schreibt `index.html` und `leitstand.pdf` und nennt Adresse und Fähigkeiten. Beide Dateien gehen zusammen mit `publish_files` hinaus; die Adresse kommt einmal mit `vorhaben --seite <adresse>` in die Laufdatei. Der Nutzer antwortet mit Knöpfen, die Antworten liegen in der Datenbank des Artefakts: `db_list` mit `as_file` für `answers`, `steuerung` und `nachrichten`, dann `antworten <dateien>`, zuletzt die ausgegebenen Quittungen mit `db_write`.
+`bauen` schreibt `index.html` und `leitstand.pdf` und nennt Adresse und Fähigkeiten. Beide Dateien gehen zusammen mit `publish_files` hinaus; die Adresse kommt einmal mit `vorhaben --seite <adresse>` in die Laufdatei. Der Nutzer antwortet mit Knöpfen, die Antworten liegen in der Datenbank des Artefakts: `db_list` mit `as_file` für `answers`, `steuerung` und `nachrichten`, dann `antworten <dateien>`, zuletzt die ausgegebenen Quittungen mit `db_write`. Von mehreren Fassungen einer Antwort zählt die neueste. Steht in `lauf.json` schon eine andere, bleibt sie, und der Befehl nennt beide.
 
 ## PDF im Bericht
 
-`leitstand.pdf` ist dieselbe Seite auf A4, ohne Knöpfe und ohne Anrede, mit Ziel, Stand und Seitenzahlen. Es hängt sich an eine Mail oder einen Bericht wie jede Datei; aus dem Artefakt lädt der Nutzer es mit „Als PDF laden“. Die Sätze darin stammen aus `lauf.json`. Schreib sie darum so, dass sie auch jemand versteht, der das Vorhaben nicht kennt.
+`leitstand.pdf` ist dieselbe Seite auf A4, ohne Knöpfe, ohne Anrede und ohne Hinweise an den, der den Leitstand pflegt, mit Ziel, Stand und Seitenzahlen. Es hängt sich an eine Mail oder einen Bericht wie jede Datei; aus dem Artefakt lädt der Nutzer es mit „Als PDF laden“. Die Sätze darin stammen aus `lauf.json`. Schreib sie darum so, dass sie auch jemand versteht, der das Vorhaben nicht kennt.

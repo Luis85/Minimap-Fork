@@ -12,10 +12,20 @@ export function toText(state: Overview): string {
     items.length ? items.map((one) => `- ${write(one)}`) : [empty]
   const section = (title: string, body: string[]): string[] => (body.length ? ['', `## ${title}`, ...body] : [])
   const stages = state.counts.map(({ stage, count }) => `${count} ${stage}`).join(' · ')
+  const figures = p.strands.flatMap(({ title, metrics: m }) => {
+    const parts = [
+      m?.ready == null ? '' : text.ready(m.ready),
+      m?.yours ? text.yours(m.yours) : '',
+      m?.criteria?.total ? text.criteria(m.criteria.done, m.criteria.total) : ''
+    ].filter(Boolean)
+    return parts.length ? [text.figures(line(title), parts)] : []
+  })
   return [
     `# ${line(state.title)}`,
     `${summary.status}. ${line(summary.headline)}`,
     ...(p.total ? [text.progress(p.total, p.built, p.proven, p.delivered)] : []),
+    ...figures,
+    ...(state.pace ? [text.pace(page.pace[state.pace])] : []),
     ...section(page.where, rows(summary.where.slice(), page.whereNone, line)),
     ...section(page.stuck, rows(summary.stuck.slice(), page.nowhere, line)),
     ...section(

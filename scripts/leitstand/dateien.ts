@@ -5,8 +5,10 @@
 import { randomUUID } from 'node:crypto'
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
+import { asObject } from '../../src/shared/util/as-object.ts'
 import { TEXT } from './beschriftung.ts'
-import type { Repository } from './git.ts'
+import { type Repository, safePath, safeRef } from './git.ts'
+import { parseJson } from './json.ts'
 import {
   type Department,
   type Entry,
@@ -14,7 +16,8 @@ import {
   departmentSchema,
   readLenient,
   readStrict,
-  runSchema
+  runSchema,
+  undatedSchema
 } from './schema.ts'
 
 /** Ein Fehler, den der Aufrufer selbst beheben kann; `befehle.ts` gibt ihn ohne Stapel aus. */
@@ -45,14 +48,58 @@ function checked(raw: unknown, file: string): Run {
 }
 
 export function readRun(file: string): RunFile {
-  let raw: unknown
+  let text: string
   try {
-    raw = JSON.parse(readFileSync(file, 'utf8'))
-  } catch (error) {
-    const why = error instanceof SyntaxError ? 'ist kein gültiges JSON' : 'lässt sich nicht lesen'
-    throw new Refusal(`${file} ${why}`)
+    text = readFileSync(file, 'utf8')
+  } catch {
+    throw new Refusal(`${file} lässt sich nicht lesen`)
   }
-  return { file, raw: raw as Record<string, unknown>, run: checked(raw, file) }
+  const read = parseJson(text)
+  if (read.problem !== undefined) throw new Refusal(`${file} ist ${read.problem}`)
+  return { file, raw: read.value as Record<string, unknown>, run: checked(read.value, file) }
+}
+
+const WAIT = 60_000
+const codeOf = (error: unknown): unknown => (error as NodeJS.ErrnoException).code
+
+/** Eine Sperre nennt ihren Prozess; gibt es ihn nicht mehr, wurde er abgebrochen. */
+function abandoned(lock: string): boolean {
+  try {
+    const owner = Number(readFileSync(lock, 'utf8'))
+    // Noch leer: Der andere hat sie eben erst angelegt.
+    if (owner > 0) process.kill(owner, 0)
+    return false
+  } catch (error) {
+    return codeOf(error) === 'ESRCH'
+  }
+}
+
+function held(lock: string): boolean {
+  try {
+    writeFileSync(lock, `${process.pid}`, { flag: 'wx' })
+    return true
+  } catch (error) {
+    if (codeOf(error) !== 'EEXIST') throw error
+    if (abandoned(lock)) rmSync(lock, { force: true })
+    return false
+  }
+}
+
+/** Lesen, Ändern und Schreiben als Ganzes: Zwei Befehle zugleich kommen nacheinander dran, keine Änderung geht verloren. */
+export function exclusive<T>(file: string, work: () => T): T {
+  // Ohne Ordner gibt es nichts zu sperren; dass die Datei fehlt, sagt dann das Lesen.
+  if (!existsSync(dirname(file))) return work()
+  const lock = `${file}.lock`
+  const until = Date.now() + WAIT
+  while (!held(lock)) {
+    if (Date.now() > until) throw new Refusal(`${file} ist gesperrt. Läuft kein anderer Befehl, lösche ${lock}.`)
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 25)
+  }
+  try {
+    return work()
+  } finally {
+    rmSync(lock, { force: true })
+  }
 }
 
 /** Prüft und schreibt in einem Zug: Wer gleichzeitig liest, sieht die alte oder die neue Datei, nie eine halbe. */
@@ -73,12 +120,19 @@ const MOST = 5
 const few = (warnings: string[]): string[] =>
   warnings.length > MOST ? [...warnings.slice(0, MOST), TEXT.warnings.more(warnings.length - MOST)] : warnings
 
-function parse(text: string): unknown {
-  try {
-    return JSON.parse(text)
-  } catch {
-    return undefined
-  }
+/** Der Name in der Laufdatei ist nicht der, den Git kennt; „fehlt“ schickte den Leser auf die falsche Fährte. */
+function wrongName(branch: string, file: string): string | undefined {
+  if (!safeRef(branch)) return TEXT.problems.name(branch)
+  return safePath(file) ? undefined : TEXT.problems.name(file)
+}
+
+/** Ohne lesbaren Zeitpunkt zählt der Rest der Datei weiter, sofern sie sonst etwas sagt. */
+function readFields(json: unknown, name: string) {
+  const dated = readLenient(departmentSchema, json, name)
+  if (dated.value || !Object.keys(asObject(json)).some((key) => key !== 'updated')) return dated
+  const { value, warnings } = readLenient(undatedSchema, json, name)
+  const said = warnings.some((one) => one.startsWith(`${name}: updated:`))
+  return { value, warnings: said ? warnings : [`${name}: updated: fehlt, ist aber nötig`, ...warnings] }
 }
 
 /** Ein Fachbereich mit seinem Stand; ohne `branch` stehen seine Angaben in `lauf.json` selbst. */
@@ -91,12 +145,14 @@ export function readDepartment(entry: Entry, read: Repository['read']): Departme
       ? { ...entry, updated, ...base, problem: undefined, warnings: [] }
       : { ...base, problem: TEXT.problems.empty }
   if (!file) return { ...base, problem: TEXT.problems.noFile }
+  const wrong = wrongName(branch, file)
+  if (wrong) return { ...base, problem: wrong }
   const text = read(branch, file)
   if (text === undefined) return { ...base, problem: TEXT.problems.missing(branch) }
-  const json = parse(text)
-  if (json === undefined)
-    return { ...base, problem: TEXT.problems.broken(branch, `${basename(file)}: kein gültiges JSON`) }
-  const { value, warnings } = readLenient(departmentSchema, json, basename(file))
+  const json = parseJson(text)
+  if (json.problem !== undefined)
+    return { ...base, problem: TEXT.problems.broken(branch, `${basename(file)}: ${json.problem}`) }
+  const { value, warnings } = readFields(json.value, basename(file))
   if (!value) return { ...base, problem: TEXT.problems.broken(branch, warnings.at(-1) ?? '') }
   return { ...value, ...base, problem: undefined, warnings: few(warnings) }
 }

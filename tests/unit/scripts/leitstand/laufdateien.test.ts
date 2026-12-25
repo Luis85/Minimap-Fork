@@ -82,6 +82,42 @@ describe('Datei eines Fachbereichs', () => {
   })
 })
 
+describe('Datei eines Fachbereichs, die fast ganz kaputt ist', () => {
+  const raw = (text: string) => readDepartment(ENTRY!, () => text)
+
+  it('behält ohne lesbaren Zeitpunkt alles andere und meldet ihn', () => {
+    const questions = [{ id: 'a', text: 'Wichtig?', blocks: 'alles' }]
+    const why = {
+      quatsch: 'erwartet Zeitpunkt wie 2026-01-05T10:30:00Z, da steht ein anderer Text',
+      fehlt: 'fehlt, ist aber nötig'
+    }
+    for (const [when, says] of Object.entries(why))
+      expect(raw(JSON.stringify({ ...(when !== 'fehlt' && { updated: when }), questions }))).toMatchObject({
+        problem: undefined,
+        questions,
+        warnings: [`bau.json: updated: ${says}`]
+      })
+  })
+
+  it('gibt bei sehr tiefer Schachtelung eine Meldung statt eines Absturzes', () => {
+    expect(raw(`{"updated":"${updated}","x":${'['.repeat(20_000)}${']'.repeat(20_000)}}`)).toMatchObject({
+      problem: 'Laufdatei auf origin/x ist nicht lesbar. bau.json: tiefer geschachtelt als 50 Ebenen'
+    })
+  })
+
+  it('liest über das unsichtbare Zeichen von Windows am Anfang hinweg', () => {
+    expect(raw(`\uFEFF{"updated":"${updated}"}`)).toMatchObject({ problem: undefined, updated })
+  })
+
+  it('nennt einen Namen, den Git nicht annimmt, statt die Datei als fehlend zu melden', () => {
+    const named = (part: object) => readDepartment({ ...ENTRY!, ...part }, () => undefined).problem
+    expect(named({ file: 'a\\bau.json' })).toContain('„a\\bau.json“ ist als Name in Git nicht erlaubt')
+    expect(named({ file: '../x' })).toContain('nicht erlaubt')
+    expect(named({ branch: '--all' })).toContain('nicht erlaubt')
+    expect(named({})).toBe('keine Laufdatei auf origin/x')
+  })
+})
+
 describe('Git', () => {
   it('nimmt keinen Namen, der eine Option wäre oder das Repository verlässt', () => {
     for (const ref of ['--output=x', '-x', 'a..b', 'a:b', 'a b', '', '@{u}']) expect(safeRef(ref), ref).toBe(false)

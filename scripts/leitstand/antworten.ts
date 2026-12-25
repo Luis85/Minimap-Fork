@@ -6,8 +6,9 @@ import * as v from 'valibot'
 import { isRecord } from '../../src/shared/util/as-object.ts'
 import { maskText } from '../../src/shared/util/mask-secrets.ts'
 import { TEXT } from './beschriftung.ts'
-import { type QuestionView, questionId } from './rechnen.ts'
-import type { Run } from './schema.ts'
+import { parseJson } from './json.ts'
+import { type Overview, questionId, sameText } from './rechnen.ts'
+import { PACES, type Run } from './schema.ts'
 
 const base = { at: v.optional(v.string()), gelesen: v.optional(v.unknown()) }
 const document = v.object({
@@ -21,29 +22,61 @@ const document = v.object({
       recommendation: v.optional(v.string()),
       ...base
     }),
-    v.object({ value: v.picklist(['weiter', 'abschliessen', 'anhalten']), ...base }),
+    v.object({ value: v.picklist(PACES), ...base }),
     v.object({ text: v.string(), ...base })
   ])
 })
 type Document = v.InferOutput<typeof document>
 type Answer = Extract<Document['data'], { question: string }>
 
-/** Alle Dokumente der Datei. Zeilen, die keines sind (eine Zusammenfassung, eine Hülle), fallen heraus. */
-export function readExport(text: string): Document[] {
-  const parse = (part: string): unknown => {
-    try {
-      return JSON.parse(part)
-    } catch {
-      return undefined
-    }
-  }
-  const whole = parse(text)
+const parsed = (part: string): unknown => {
+  const read = parseJson(part)
+  return read.problem === undefined ? read.value : undefined
+}
+
+function linesOf(text: string): unknown[] {
+  const whole = parsed(text)
   const found =
-    whole === undefined ? text.split('\n').map(parse) : isRecord(whole) && 'docs' in whole ? whole['docs'] : whole
-  return (Array.isArray(found) ? found : [found]).flatMap((one) => {
+    whole === undefined ? text.split('\n').map(parsed) : isRecord(whole) && 'docs' in whole ? whole['docs'] : whole
+  return Array.isArray(found) ? found : [found]
+}
+
+/** Alle Dokumente der Datei. Zeilen, die keines sind (eine Zusammenfassung, eine Hülle), fallen heraus. */
+export const readExport = (text: string): Document[] =>
+  linesOf(text).flatMap((one) => {
     const read = v.safeParse(document, one)
     return read.success ? [read.output] : []
   })
+
+/** Die Kennungen der Dokumente, die nicht passen: Sie sehen sonst aus, als hätte der Nutzer nichts geklickt. */
+export const strangeIn = (text: string): string[] =>
+  linesOf(text).flatMap((one) =>
+    isRecord(one) && 'id' in one && 'data' in one && !v.is(document, one)
+      ? [maskText(String(one['id']).slice(0, 80))]
+      : []
+  )
+
+/** Ob die Datei aus der Datenbank stammt: Dokumente, eine leere Sammlung oder gar nichts. */
+export const isExport = (text: string): boolean =>
+  !text.trim() ||
+  readExport(text).length + strangeIn(text).length > 0 ||
+  linesOf(text).every((one) => isRecord(one) && one['count'] === 0)
+
+const collectionOf = ({ data }: Document): string =>
+  'question' in data ? 'answers' : 'value' in data ? 'steuerung' : 'nachrichten'
+
+/** Je Dokument die neueste Fassung, auch wenn es in mehreren Exporten steht; eine alte Antwort gewinnt nie. */
+function newest(documents: readonly Document[]): Document[] {
+  const byPath = new Map<string, Document>()
+  // Erst die Fassung, dann die Quittung, dann die Zeit; gleich breit geschrieben, damit der Vergleich als Text stimmt.
+  const age = ({ version = 0, data }: Document): string =>
+    `${String(version).padStart(16, '0')} ${data.gelesen ? 1 : 0} ${data.at ?? ''}`
+  for (const one of documents) {
+    const path = `${collectionOf(one)}/${one.id}`
+    const held = byPath.get(path)
+    if (!held || age(one) > age(held)) byPath.set(path, one)
+  }
+  return [...byPath.values()]
 }
 
 interface Receipt {
@@ -63,43 +96,59 @@ interface Inbox {
 const answerText = ({ choice, recommendation, text }: Answer): string =>
   choice === 'empfehlung' && recommendation ? TEXT.answers.accepted(recommendation) : text
 
-/** Gleich ist eine Frage auch dann, wenn die Seite Zugangsdaten darin ausgeblendet hat. */
-const sameText = (shown: string, text: string): boolean => shown === text || shown === maskText(text)
-
 /** Ordnet neue Dokumente den offenen Fragen zu. Was schon quittiert ist, kommt nicht noch einmal. */
-export function sortInbox(documents: readonly Document[], run: Run, open: readonly QuestionView[], at: string): Inbox {
+export function sortInbox(
+  documents: readonly Document[],
+  run: Run,
+  { questions: open, relay }: Pick<Overview, 'questions' | 'relay'>,
+  at: string
+): Inbox {
   const inbox: Inbox = { answers: [], lines: [], receipts: [] }
-  const receipt = ({ version }: Document, path: string, ergebnis: string): void => {
+  const relays: string[] = []
+  const receipt = (doc: Document, ergebnis: string): void => {
     inbox.receipts.push({
       op: 'merge',
-      path,
-      ...(version ? { ifVersion: version } : {}),
+      path: `${collectionOf(doc)}/${doc.id}`,
+      ...(doc.version ? { ifVersion: doc.version } : {}),
       data: { gelesen: at, ergebnis }
     })
   }
+  const { entered, known, outdated, gone, kept, conflict } = TEXT.answers
   const answered = (doc: Document, data: Answer): void => {
     const { id } = doc
     const answer = answerText(data)
     const own = run.questions.find((one) => questionId(one) === id)
     const asked = open.find((one) => one.id === id) ?? own
     const matches = !!asked && sameText(data.question, asked.text)
-    const known = matches && own?.answer === answer
-    const { entered, known: already, outdated, gone } = TEXT.answers
-    const result = known ? already : matches ? entered : asked ? outdated : gone
-    if (matches && !known) inbox.answers.push({ id, ...(own ? {} : { text: asked.text }), answer })
-    inbox.lines.push(`Antwort „${id}“: ${maskText(answer)} (${result})`)
-    receipt(doc, `answers/${id}`, result)
+    const said = (result: string): void => {
+      inbox.lines.push(`Antwort „${id}“: ${maskText(answer)} (${result})`)
+      receipt(doc, result)
+    }
+    if (!matches) return said(asked ? outdated : gone)
+    const to = [
+      ...(open.find((one) => one.id === id)?.askedBy ?? []),
+      ...relay.flatMap((one) => (one.id === id ? one.to : []))
+    ]
+    if (to.length) relays.push(TEXT.answers.relay(id, to.join(', ')))
+    if (own?.answer === answer) return said(known)
+    if (own?.answer) {
+      said(kept(maskText(own.answer)))
+      inbox.lines.push(`  ${conflict(id, maskText(own.answer))}`)
+      return
+    }
+    inbox.answers.push({ id, ...(own ? {} : { text: asked.text }), answer })
+    said(entered)
   }
-  for (const doc of documents.filter(({ data }) => !data.gelesen)) {
-    const { data, id } = doc
+  for (const doc of newest(documents).filter(({ data }) => !data.gelesen)) {
+    const { data } = doc
     if ('question' in data) answered(doc, data)
-    else if ('value' in data) {
-      inbox.lines.push(`Tempo: ${TEXT.page.pace[data.value]} (${data.value})`)
-      receipt(doc, `steuerung/${id}`, TEXT.answers.read)
-    } else {
-      inbox.lines.push(`Nachricht: ${maskText(data.text)}`)
-      receipt(doc, `nachrichten/${id}`, TEXT.answers.read)
+    else {
+      inbox.lines.push(
+        'value' in data ? `Tempo: ${TEXT.page.pace[data.value]} (${data.value})` : `Nachricht: ${maskText(data.text)}`
+      )
+      receipt(doc, TEXT.answers.read)
     }
   }
+  inbox.lines.push(...relays)
   return inbox
 }

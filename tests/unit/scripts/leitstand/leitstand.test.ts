@@ -4,7 +4,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { readDepartment } from '@scripts/leitstand/dateien.ts'
-import { overview as compute } from '@scripts/leitstand/rechnen.ts'
+import { overview as compute, questionId } from '@scripts/leitstand/rechnen.ts'
 import type { Department } from '@scripts/leitstand/schema.ts'
 import { toHtml } from '@scripts/leitstand/seite.ts'
 import { toText } from '@scripts/leitstand/text.ts'
@@ -66,6 +66,13 @@ describe('Stufe eines Pakets', () => {
     expect(see(file('bau', { packages: held })).warnings).toEqual([])
   })
 
+  it('zählt auch einen Befund, den der Art-Director in lauf.json führt', () => {
+    const findings = [{ id: 'K4', package: 'offline', severity: 'P0', title: 'Kasse stürzt ab', owner: 'bau' }]
+    const { packages, summary: brief } = overview({ ...RUN, findings }, [built, file('review', FREE)], { now: NOW })
+    expect(packages[0]).toMatchObject({ stage: 'gebaut', hold: 'Kasse stürzt ab (P0, bau)' })
+    expect(brief.status).toBe('Hakt')
+  })
+
   it('bleibt gebaut, solange ein P0 oder P1 offen ist; ein P2 hält nichts auf', () => {
     const finding = (severity: string) => ({
       findings: [{ id: 'K1', package: 'offline', severity, title: 'Bon fehlt', owner: 'bau' }]
@@ -125,10 +132,54 @@ it('nennt einen schweren Befund ohne bekanntes Paket, statt ihn zu verschlucken'
   expect(see(file('review', lost)).warnings).toEqual(['Schwerer Befund ohne bekanntes Paket: Datenverlust (P0)'])
 })
 
-it('zeigt eine Frage mit gleicher Kennung einmal, in der Fassung des Art-Directors', () => {
-  const ask = (text: string) => ({ questions: [{ id: 'dauer', text }] })
-  const { questions } = overview({ ...RUN, ...ask('Wie lange?') }, [file('bau', ask('Kriterium 8?'))], { now: NOW })
-  expect(questions.map(({ text }) => text)).toEqual(['Wie lange?'])
+describe('Fragen mit gleicher Kennung', () => {
+  const ask = (...questions: object[]) => ({ questions: questions.map((one) => ({ id: 'dauer', ...one })) })
+  const both = (own: object, theirs: object) =>
+    overview({ ...RUN, ...ask(own) }, [file('bau', ask(theirs))], { now: NOW })
+  const reworded = { text: 'Wie lange?', asks: 'Kriterium 8?' }
+
+  it('stehen einmal da, in der Fassung des Art-Directors, mit dem, was sie aufhalten', () => {
+    const { questions, warnings, summary: brief } = both(reworded, { text: 'Kriterium 8?', blocks: '17 Tickets' })
+    expect(questions).toMatchObject([{ id: 'dauer', text: 'Wie lange?', blocks: '17 Tickets' }])
+    expect(warnings).toEqual([])
+    expect(brief.status).toBe('Braucht dich')
+  })
+
+  it('bleiben beantwortet, auch wenn der Fachbereich sie noch führt', () => {
+    expect(both({ ...reworded, answer: '30 Tage' }, { text: 'Kriterium 8?' }).questions).toEqual([])
+  })
+
+  it('verschwinden nicht, wenn der Fachbereich etwas anderes fragt', () => {
+    const { questions, warnings } = both(
+      { text: 'Wie lange?', answer: 'ja' },
+      { text: 'Welcher Drucker?', blocks: '17 Tickets' }
+    )
+    expect(questions).toMatchObject([{ text: 'Welcher Drucker?', blocks: '17 Tickets' }])
+    expect(questions[0]?.id).not.toBe('dauer')
+    expect(warnings).toEqual(['Die Kennung dauer steht für zwei verschiedene Fragen; beide sind zu sehen'])
+  })
+})
+
+it('schließt einen Befund nicht aus lauf.json, solange ein Fachbereich ihn offen führt', () => {
+  const lost = { id: 'K5', package: 'offline', severity: 'P0', title: 'Kasse steht', owner: 'bau' }
+  const run = { ...RUN, findings: [{ id: 'K5', state: 'erledigt' }] }
+  expect(overview(run, [file('bau', { findings: [lost] })], { now: NOW }).summary.status).toBe('Hakt')
+  expect(overview({ ...RUN, findings: [{ ...lost, state: 'erledigt' }] }, [], { now: NOW }).findings).toEqual([])
+})
+
+it('meldet eine Stufe, die es nicht gibt, statt sie zu übergehen', () => {
+  const odd = { findings: [{ id: 'K6', severity: 'p0', owner: 'bau' }] }
+  expect(see(file('bau', odd)).warnings).toEqual(['Befund K6 hat eine unbekannte Stufe: p0'])
+})
+
+it.each(['p1', 'hoch'])('hält ein Paket mit einem Befund der unlesbaren Schwere %s auf und meldet sie', (severity) => {
+  const findings = [{ id: 'K7', package: 'offline', severity, title: 'Bon fehlt', owner: 'bau', state: 'erledgt' }]
+  const { packages, warnings } = see(file('bau', { ...pack({ commit: 'abc1234' }), findings }), file('review', FREE))
+  expect(packages[0]).toMatchObject({ stage: 'gebaut', hold: `Bon fehlt (${severity}, bau)` })
+  expect(warnings).toEqual([
+    `Befund K7 hat eine unbekannte Stufe: ${severity}`,
+    'Befund K7 hat einen unbekannten Zustand: erledgt. Er gilt als offen; möglich: offen, in Arbeit, geliefert, erledigt'
+  ])
 })
 
 it('warnt nicht vor einem Befund, den das Review noch nicht eingestuft hat', () => {
@@ -159,8 +210,34 @@ describe('Das ganze Vorhaben', () => {
     ]
     expect(whole({ strands }).progress).toMatchObject({ total: 45, built: 11, proven: 7, delivered: 1 })
     const html = toHtml(whole({ strands }))
-    expect(html).toContain('24 %')
-    expect(html).toContain('gebaut: 11 von 45 Tickets')
+    expect(html).toContain('<b>45</b><span>Tickets insgesamt')
+    expect(html).toContain('<b>11</b><span>gebaut, das sind 24 %')
+    expect(html).toContain('<b>34</b><span>noch offen')
+  })
+
+  it('nennt je Pull Request Tickets, offene Tickets und gelieferte Metriken; ohne Angabe fehlt die Zahl', () => {
+    const metrics = {
+      ready: 0,
+      next: '2, sobald frei',
+      yours: 3,
+      criteria: { done: 4, total: 90 },
+      areas: [{ title: 'Git', total: 14, built: 1 }]
+    }
+    const html = toHtml(whole({ strands: [{ title: 'Umbau', milestones, metrics }] }))
+    for (const part of [
+      '<b>40</b><span>Tickets<',
+      '<b>34</b><span>offen',
+      '<b>0</b><span>davon jetzt baubar',
+      '2, sobald frei',
+      '<b>3</b><span>Tickets für dich',
+      '4 von 90',
+      '1 von 14'
+    ])
+      expect(html).toContain(part)
+    expect(html).toContain('<td>10</td><td>6</td><td>2</td><td>4</td><td>60 %</td>')
+    const bare = toHtml(whole({ strands: [{ title: 'Umbau', milestones }] }))
+    for (const part of ['jetzt baubar', 'Tickets für dich', 'Abnahmekriterien', 'nach Bereich'])
+      expect(bare).not.toContain(part)
   })
 
   it('stellt Kurzfassung und Eingriffe des Nutzers vor alles andere', () => {
@@ -218,7 +295,9 @@ describe('Ein winziges Vorhaben', () => {
   it('zeigt einen Meilenstein ohne Zahlen als noch nicht begonnen', () => {
     const strands = [{ title: 'Beet', milestones: [{ title: 'Säen' }] }]
     const html = toHtml(overview({ title: 'Garten', strands }, [], { now: NOW }))
-    expect(html).toContain('<span>Säen</span><span>0 von 0 Tickets</span><span>kommt noch</span>')
+    expect(html).toContain(
+      '<th scope="row">Säen</th><td>0</td><td>0</td><td>0</td><td>0</td><td>0 %</td><td>kommt noch</td>'
+    )
   })
 })
 
@@ -256,7 +335,7 @@ describe('Fortschritt aus der Datei des Fachbereichs', () => {
 
 it('zeigt eine in lauf.json beantwortete Frage nicht mehr, auch wenn der Fachbereich sie noch stellt', () => {
   const run = { ...RUN, questions: [{ id: 'dauer', text: 'Wie lange?', answer: '30 Tage' }] }
-  const asked = file('bau', { questions: [{ id: 'dauer', text: 'Wie lange genau?' }] })
+  const asked = file('bau', { questions: [{ id: 'dauer', text: 'Wie lange?' }] })
   expect(overview(run, [asked], { now: NOW }).questions).toEqual([])
 })
 
@@ -266,7 +345,110 @@ it('blendet Zugangsdaten aus, egal in welcher Datei sie stehen', () => {
   expect(JSON.stringify(state) + toHtml(state) + toText(state)).not.toContain(secret)
 })
 
+describe('Kennung einer Frage', () => {
+  it('bleibt, was sie ist, wenn sie schon eine ist, und schreibt Umlaute um', () => {
+    const ids = ['dauer', 'Bon Papier', 'Welcher Drucker?', 'Größe', 'Grüße', 'a'.repeat(60)]
+    expect(ids.map((id) => questionId({ id }))).toEqual([
+      'dauer',
+      'bon-papier',
+      'welcher-drucker-',
+      'groesse',
+      'gruesse',
+      'a'.repeat(60)
+    ])
+  })
+
+  it('ist nie dieselbe für verschiedene Texte, auch wenn Zeichen oder das Ende wegfallen', () => {
+    const long = 'Wie lange bleiben Bestellungen auf dem Gerät, wenn das Netz ausfällt'
+    const ids = ['质量', '价格', '???', '!!!', `${long} und A?`, `${long} und B?`].map((text) => questionId({ text }))
+    expect(new Set(ids).size).toBe(ids.length)
+    for (const id of ids) {
+      expect(id).toMatch(/^[a-z0-9-]{1,60}$/u)
+      expect(questionId({ id })).toBe(id)
+    }
+  })
+
+  it('einer anderen Frage unter vergebener Kennung ändert sich nicht, wenn Fragen dazukommen', () => {
+    const asked = file('bau', { questions: [{ id: 'dauer', text: 'Welcher Drucker?' }] })
+    const idWith = (...more: object[]) => {
+      const run = { ...RUN, questions: [{ id: 'dauer', text: 'Wie lange?', answer: 'ja' }, ...more] }
+      return overview(run, [asked], { now: NOW }).questions.at(-1)?.id
+    }
+    expect(idWith({ id: 'x', text: 'X?' })).toBe(idWith())
+    // Und beantwortet verschwindet sie, obwohl der Fachbereich sie weiter unter der alten Kennung führt.
+    expect(idWith({ id: idWith(), text: 'Welcher Drucker?', answer: 'Der alte' })).toBeUndefined()
+  })
+})
+
+it('sagt, wenn eine Antwort noch nicht beim Fachbereich steht, aber nicht im Bericht', () => {
+  const run = { ...RUN, questions: [{ id: 'dauer', text: 'Wie lange?', answer: '30 Tage' }] }
+  const asked = (answer?: string) => file('bau', { questions: [{ id: 'dauer', text: 'Wie lange?', answer }] })
+  const state = overview(run, [asked()], { now: NOW })
+  expect(state.warnings).toEqual(['Die Antwort auf „dauer“ fehlt noch in der Laufdatei von bau: weitergeben'])
+  expect(toHtml(state, { print: true })).not.toContain('weitergeben')
+  expect(overview(run, [asked('30 Tage')], { now: NOW }).warnings).toEqual([])
+})
+
+it('nennt unter der Kurzform, dass es um etwas Aufgehaltenes geht', () => {
+  const questions = [{ id: 'bon', text: 'Welcher Drucker?', short: 'Drucker', blocks: 'das Verlängern' }]
+  expect(toHtml(overview({ ...RUN, questions }, [], { now: NOW }))).toContain('Drucker</a><br>Hält auf: das Verlängern')
+})
+
+it('zählt übertragene Tickets nicht als wartende Abnahme', () => {
+  const strands = [{ title: 'S', milestones: [{ title: 'M', total: 5, proven: 3, delivered: 2 }] }]
+  expect(toHtml(overview({ ...RUN, strands }, [], { now: NOW }))).toContain('<b>1</b><span>belegt, warten')
+})
+
+it('sagt neben dem Stand, von wann eine zu alte Kurzfassung ist', () => {
+  const headOf = (when: string) =>
+    toHtml(overview({ ...RUN, summary: { ...summary, updated: when } }, [], { now: NOW }), { print: true })
+  expect(headOf('2026-01-04T10:00:00Z')).toContain('12:00 UTC · Kurzfassung vom 04.01.2026, 10:00 UTC</span>')
+  expect(headOf(updated)).not.toContain('Kurzfassung vom')
+})
+
+it('macht den Balken bei sehr vielen Meilensteinen schmal genug', () => {
+  const strandsOf = (length: number) => [
+    { title: 'S', milestones: Array.from({ length }, (_, i) => ({ title: `${i}`, total: 1 })) }
+  ]
+  const classOf = (length: number) =>
+    /class="(track[^"]*)"/u.exec(toHtml(overview({ ...RUN, strands: strandsOf(length) }, [], { now: NOW })))?.[1]
+  expect([classOf(5), classOf(200)]).toEqual(['track', 'track many'])
+})
+
 describe('Druckfassung', () => {
+  it('sagt es ohne Kürzel, Kennungen und Hinweise an den, der den Leitstand pflegt', () => {
+    const findings = [
+      { id: 'K1', package: 'offline', severity: 'P1', title: 'Umlaute fehlen', owner: 'bau' },
+      { id: 'K2', severity: 'P2' }
+    ]
+    const bau = { ...file('bau', { findings }), title: 'Bau der Kasse' }
+    const run = { ...RUN, summary: { ...summary, updated: '2026-01-01T08:00:00Z' } }
+    const gone: Department = { id: 'x', title: 'Lager', problem: 'keine Laufdatei auf origin/x' }
+    const html = toHtml(overview(run, [bau, gone], { now: NOW }), { print: true })
+    expect(html).toContain('Hält: Umlaute fehlen (schwer, zuständig: Bau der Kasse)')
+    expect(html).toContain('<li>Lager: kein aktueller Stand</li>')
+    expect(html).toContain('geprüft (kein schwerer Fehler offen)')
+    expect(html).not.toMatch(/P1|K2|origin|älter als erlaubt/u)
+  })
+
+  it('schreibt Zahlen deutsch und ein Ticket in der Einzahl', () => {
+    const one = [{ title: 'S', milestones: [{ title: 'M', total: 1, built: 1 }] }]
+    const usd = (value: number, strands: object[] = one) =>
+      toHtml(overview({ ...RUN, strands, cost: { usd: value } }, [], { now: NOW }), { print: true })
+    expect(usd(1118.4)).toContain('<b>1.118,40 $</b>')
+    expect(usd(42.5)).toContain('<b>42,50 $</b>')
+    expect(usd(505)).toContain('<b>505 $</b>')
+    expect(usd(1)).toContain('<b>1</b><span>Ticket insgesamt')
+    expect(usd(1)).toContain('1 von 1 Ticket gebaut')
+    const metrics = { criteria: { done: 0, total: 1448 } }
+    expect(usd(1, [{ title: 'S', metrics }])).toContain('0 von 1.448')
+  })
+
+  it('kürzt einen langen Titel im Seitenrand', () => {
+    const html = toHtml(overview({ title: 'x'.repeat(300) }, [], { now: NOW }), { print: true })
+    expect(html).toContain(`@top-left{content:"${'x'.repeat(80)}\\2026 "`)
+  })
+
   const questions = [{ text: 'Wie lange?', recommendation: '30 Tage', blocks: 'zwei Tickets' }]
   const state = overview({ ...RUN, questions }, [file('bau', { session: 'https://claude.ai/x' })], { now: NOW })
   const print = toHtml(state, { print: true, pdf: true })

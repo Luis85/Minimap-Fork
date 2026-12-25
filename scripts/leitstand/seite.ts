@@ -4,7 +4,7 @@
  * mit Knöpfen, zuletzt die Einzelheiten. Alle Werte kommen aus fremden Dateien und werden darum maskiert.
  */
 import { type PageText, STAGES, TEXT } from './beschriftung.ts'
-import type { MilestoneView, Overview, StrandView } from './rechnen.ts'
+import type { MilestoneView, Overview, StrandView, Tally } from './rechnen.ts'
 import { script } from './seite-skript.mjs'
 import { css } from './seite-stil.ts'
 
@@ -31,7 +31,7 @@ function brief({ summary, questions }: Overview, t: PageText): string {
   const you = each(
     questions,
     (q) =>
-      `<li><a href="#frage-${esc(q.id)}">${esc(q.short ?? q.text)}</a>${q.blocks ? `<br>${esc(q.blocks)}` : ''}</li>`
+      `<li><a href="#frage-${esc(q.id)}">${esc(q.short ?? q.text)}</a>${q.blocks ? `<br>${esc(t.blocks(q.blocks))}` : ''}</li>`
   )
   return `<section class="brief" aria-label="${esc(t.brief)}">${block(t.where, summary.where.length ? bullets(summary.where) : '', t.whereNone)}
 ${block(t.stuck, summary.stuck.length ? bullets(summary.stuck) : '', t.nowhere)}
@@ -46,27 +46,72 @@ function milestoneState(m: MilestoneView, { milestoneStates: words }: PageText):
   return m.built ? words.started : words.later
 }
 
+const figure = (value: Value, label: string, note: Value = ''): string =>
+  `<div><b>${esc(value)}</b><span>${esc(label)}</span>${note ? `<small>${esc(note)}</small>` : ''}</div>`
+const builtShare = ({ built, total }: Tally, t: PageText): string => t.percent(Math.round(share(built, total)))
+
+/** Die Zahlen eines Strangs: wie viele Tickets, wie viele davon gebaut, belegt und offen, und was gerade geht. */
+function figures(one: StrandView, t: PageText): string {
+  const { figures: words, count, outOf } = t
+  const { ready, next, yours, criteria } = one.metrics ?? {}
+  const counted = one.total
+    ? figure(count(one.total), words.total(one.total)) +
+      figure(count(one.built), words.built, builtShare(one, t)) +
+      figure(count(one.proven), words.proven, words.inReview(one.built - one.proven)) +
+      figure(count(one.total - one.built), words.open)
+    : ''
+  const more = [
+    typeof ready === 'number' ? figure(count(ready), words.ready, next) : '',
+    yours ? figure(count(yours), words.yours(yours), words.yoursNote) : '',
+    criteria?.total ? figure(outOf(criteria.done, criteria.total), words.criteria, words.criteriaNote) : ''
+  ].join('')
+  return counted + more && `<div class="nums">${counted}${more}</div>`
+}
+
+const cells = (m: Tally, t: PageText): string =>
+  each(
+    [t.count(m.total), t.count(m.built), t.count(m.proven), t.count(m.total - m.built), builtShare(m, t)],
+    (one) => `<td>${esc(one)}</td>`
+  )
+
+function milestones(one: StrandView, t: PageText): string {
+  if (!one.milestones.length) return ''
+  const head = each(Object.values(t.columns), (word) => `<th scope="col">${esc(word)}</th>`)
+  const row = (m: MilestoneView): string =>
+    `<tr${m.built && m.delivered < m.total ? ' class="now"' : ''}><th scope="row">${esc(m.title)}</th>${cells(m, t)}<td>${esc(milestoneState(m, t))}</td></tr>`
+  return `<div class="wide" tabindex="0" role="region" aria-label="${esc(t.milestones(one.title))}"><table><thead><tr>${head}</tr></thead><tbody>${each(one.milestones, row)}</tbody><tbody class="all"><tr><th scope="row">${esc(t.sum)}</th>${cells(one, t)}<td></td></tr></tbody></table></div>`
+}
+
+const areas = ({ metrics }: StrandView, t: PageText): string =>
+  metrics?.areas.length
+    ? `<h4>${esc(t.areas)}</h4><ul class="where">${each(metrics.areas, (one) => `<li><span>${esc(one.title)}</span><span>${esc(t.outOf(one.built, one.total))}</span></li>`)}</ul>`
+    : ''
+
+/** Ab so vielen Meilensteinen passten die Lücken zwischen den Teilen des Balkens nicht mehr in ein schmales Fenster. */
+const MANY = 40
+
 function strand(one: StrandView, t: PageText): string {
   const bar = (m: MilestoneView): string =>
     `<div style="flex:${m.total} 1 0"><i class="b" style="width:${share(m.built, m.total)}%"></i><i class="p" style="width:${share(m.proven, m.total)}%"></i></div>`
-  const row = (m: MilestoneView): string =>
-    `<div${m.built && m.delivered < m.total ? ' class="now"' : ''}><span>${esc(m.title)}</span><span>${esc(t.milestone(m.built, m.total))}</span><span>${esc(milestoneState(m, t))}</span></div>`
   const label = esc(t.track(one.built, one.total, one.proven))
+  const many = one.milestones.length > MANY ? ' many' : ''
   return `<div class="strand"><h3>${esc(one.title)}</h3>${paragraph(one.benefit)}
-${one.total ? `<div class="track" role="img" aria-label="${label}">${each(one.milestones, bar)}</div>` : ''}
-<div class="miles">${each(one.milestones, row)}</div></div>`
+${figures(one, t)}${one.total ? `<div class="track${many}" role="img" aria-label="${label}">${each(one.milestones, bar)}</div>` : ''}
+${milestones(one, t)}${areas(one, t)}</div>`
 }
 
 function progress({ progress: p, cost }: Overview, t: PageText): string {
-  const figure = (value: Value, text: string): string => `<div><b>${esc(value)}</b><span>${esc(text)}</span></div>`
   const counted = p.total
-    ? figure(t.percent(Math.round(share(p.built, p.total))), t.builtOf(p.built, p.total)) +
-      figure(p.proven, t.proven) +
-      figure(p.delivered, t.delivered)
+    ? figure(t.count(p.total), t.total(p.total)) +
+      figure(t.count(p.built), t.built(builtShare(p, t))) +
+      // Was schon im Hauptprojekt ist, wartet auf keine Abnahme mehr.
+      figure(t.count(p.proven - p.delivered), t.proven) +
+      figure(t.count(p.total - p.built), t.open) +
+      figure(t.count(p.delivered), t.delivered)
     : ''
-  const figures = counted + (cost ? figure(t.usd(cost.usd), cost.note ?? t.costNote) : '')
+  const sum = counted + (cost ? figure(t.usd(cost.usd), cost.note ?? t.costNote) : '')
   const key = `<div class="key"><span><i class="p"></i>${esc(t.key.proven)}</span><span><i class="b"></i>${esc(t.key.built)}</span><span><i class="r"></i>${esc(t.key.rest)}</span></div>${paragraph(t.keyMore, 'paper')}`
-  const body = `${figures && `<div class="sum">${figures}</div>`}
+  const body = `${sum && `<div class="sum">${sum}</div>`}
 ${each(p.strands, (one) => strand(one, t))}${p.total ? key : ''}`
   return section(t.whole, body.trim())
 }
@@ -85,23 +130,27 @@ const steering = (t: PageText): string =>
 <div class="act" style="margin-top:14px">${each(Object.entries(t.pace), ([id, label]) => button(label, `data-steer="${id}" aria-pressed="false"`))}
 <textarea id="text-wunsch" aria-label="${esc(t.message)}" placeholder="${esc(t.messageHint)}"></textarea>${button(t.sendMessage, 'data-steer="wunsch"')}<p class="said" role="status"></p></div></section>`
 
-function pack(one: Overview['packages'][number], t: PageText): string {
+function pack(one: Overview['packages'][number], hold: string, t: PageText): string {
   const at = STAGES.indexOf(one.stage)
   const steps = each(STAGES, (_, i) => `<i${i <= at ? ' class="on"' : ''}></i>`)
-  const notes = paragraph(one.benefit) + (one.hold ? paragraph(t.hold(one.hold)) : '')
+  const notes = paragraph(one.benefit) + (hold ? paragraph(t.hold(hold)) : '')
   return `<div class="pack"><div><strong>${esc(one.title ?? one.id)}</strong>${notes}</div><span>${esc(one.stage)}<span class="steps" aria-hidden="true">${steps}</span></span></div>`
 }
 
-function packages({ packages: all }: Overview, t: PageText): string {
+function packages({ packages: all }: Overview, print: boolean, t: PageText): string {
   if (!all.length) return ''
   const heldFirst = all.toSorted((a, b) => Number(!a.hold) - Number(!b.hold))
-  return section(t.packages, paragraph(t.packagesMore, 'paper note') + each(heldFirst, (one) => pack(one, t)))
+  return section(
+    t.packages,
+    paragraph(t.packagesMore, 'paper note') + each(heldFirst, (one) => pack(one, print ? one.holdPrinted : one.hold, t))
+  )
 }
 
-function department(one: Overview['departments'][number], linked: boolean, t: PageText): string {
-  const url = linked && /^https:\/\/[\w.-]+\//u.test(one.session ?? '') ? one.session : undefined
+function department(one: Overview['departments'][number], print: boolean, t: PageText): string {
+  const url = !print && /^https:\/\/[\w.-]+\//u.test(one.session ?? '') ? one.session : undefined
   const title = url ? `<a href="${esc(url)}">${esc(one.title)}</a>` : esc(one.title)
-  const doing = one.problem ?? [one.state, one.doing].filter(Boolean).join(': ')
+  const problem = print && one.problem ? TEXT.print.unread : one.problem
+  const doing = problem ?? [one.state, one.doing].filter(Boolean).join(': ')
   const updated = one.updated ? `<small>${esc(t.updated(time(one.updated)))}</small>` : ''
   return `<div><h3>${title}</h3>${paragraph(doing)}${updated}</div>`
 }
@@ -126,8 +175,10 @@ const fonts =
  */
 export function toHtml(state: Overview, { print = false, pdf = false } = {}): string {
   const t = print ? TEXT.print : TEXT.page
-  const { summary, questions, recent, warnings } = state
-  const updated = t.updated(time(state.updated))
+  const { summary, questions, recent } = state
+  const warnings = print ? state.warningsPrinted : state.warnings
+  const written = summary.outdated && ` · ${t.written(time(summary.outdated))}`
+  const updated = t.updated(time(state.updated)) + written
   const save =
     pdf && !print ? ` <a class="pdf" href="${PDF}" download="${esc(fileName(state))}">${esc(t.savePdf)}</a>` : ''
   return `<!DOCTYPE html>
@@ -141,8 +192,8 @@ ${progress(state, t)}
 <h2>${esc(t.decisions)}</h2>${questions.length ? each(questions, (q) => question(q, t)) : paragraph(t.noDecisions)}
 ${print ? '' : steering(t)}
 ${recent.length ? section(t.recent, bullets(recent)) : ''}
-${packages(state, t)}
-${state.departments.length ? section(t.departments, `<div class="areas">${each(state.departments, (one) => department(one, !print, t))}</div>`) : ''}
+${packages(state, print, t)}
+${state.departments.length ? section(t.departments, `<div class="areas">${each(state.departments, (one) => department(one, print, t))}</div>`) : ''}
 ${warnings.length ? section(t.warnings, bullets(warnings)) : ''}
 </main>${print ? '' : script(TEXT.script)}</body></html>
 `
