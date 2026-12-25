@@ -31,6 +31,8 @@
 
 **Dazu, ohne Ticket des Umbaus:** der Skill `factory`. Mit ihm führt eine Sitzung ein sehr großes Vorhaben mit mehreren Sitzungen nebeneinander und zeigt den Stand auf einer Seite (Leitstand). Er ist beim Bau dieses Pull Requests entstanden und kommt auf Entscheidung des Nutzers hier mit. An der App ändert er nichts.
 
+**Außerdem als Idee, ohne Code:** „Page Widgets“, kleine Bausteine um eine Seite herum (`.scratch/page-widgets/`). Gebaut wird davon hier nichts.
+
 **Gebaut wird zusammen mit #357** (App-Rahmen als Hülle) in einer Sitzung, in Paketen und nach sechs Meilensteinen: `.scratch/architecture/specs/bauauftrag-umbau-und-rahmen.md`. Dieser Pull Request geht zuerst nach `main`, #357 danach.
 
 ## Von Hand prüfen

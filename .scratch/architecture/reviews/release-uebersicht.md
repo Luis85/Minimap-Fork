@@ -42,7 +42,7 @@ Geprüfter Stand: `68afc9ecd9849fea345002b5f8a559ef90aae82c` (25. Dezember 2026)
 
 Entscheidung des Nutzers vom 25. Dezember 2026: Die Cloud-Sitzungen bekommen keinen Zugriff auf das Hauptprojekt; eine lokale Sitzung überträgt den freigegebenen Stand. Diese Sitzung pusht darum nicht dorthin. Anleitung: [uebertrag-369.md](uebertrag-369.md), Beschreibung: [pr-369-beschreibung.md](pr-369-beschreibung.md).
 
-Offen vor der Übergabe von #369: ob die Idee „Page Widgets“ (`.scratch/page-widgets/`) mitgeht (Nutzer). #357 enthält dieselben Dateien und folgt dieser Antwort.
+Die Idee „Page Widgets“ (`.scratch/page-widgets/`, nur Dokumente) geht mit #369 (Nutzer, 25. Dezember 2026); #357 enthält dieselben Dateien.
 
 Zwischenstand des Rahmens: `1e693326ddcdea2cac214b92d387f2ffd2b2636b`, Code gleich `68afc9ecd`.
 

@@ -123,7 +123,7 @@ git worktree remove ../minimap-uebertrag-doku
 - **Skill `factory` samt Leitstand** (`.claude/skills/factory/`): gehört zu keinem Ticket des Umbaus. Der Nutzer hat am 25. Dezember 2026 entschieden, dass er mit #369 kommt und nicht als eigener Pull Request. Die Beschreibung nennt ihn eigens.
 - **Nicht dabei:** die Laufdateien der Sitzungen (Branches `factory/zielarchitektur/*` im Fork). Schritt 4 prüft das; das Hauptprojekt ist öffentlich.
 
-- **Offen, Entscheidung des Nutzers:** die Idee „Page Widgets“ (`.scratch/page-widgets/`, Idee und Plan ohne Code). Sie gehört zu keinem Ticket des Umbaus oder des Rahmens und liegt in beiden Ständen, käme also mit #369. Ohne seine Antwort nicht übertragen.
+- **Idee „Page Widgets“** (`.scratch/page-widgets/`, nur Dokumente, kein Code): gehört zu keinem Ticket. Der Nutzer hat am 25. Dezember 2026 entschieden, dass sie mit #369 kommt; die Beschreibung nennt sie eigens.
 - **In der Historie sichtbar, vor dem Push dem Nutzer zeigen:** Frühere Commits des Stands enthalten weiter die Laufdatei `.scratch/architecture/factory/lauf.json` (Links auf seine Sitzungen und auf den Leitstand) und eine Kostenangabe zum ersten Lauf in `.claude/skills/factory/SKILL.md`. Beides ist aus dem Stand entfernt, bleibt aber in den alten Commits lesbar, sobald sie im öffentlichen Hauptprojekt liegen. Ob die Links nur mit seinem Konto öffnen, hängt an der Freigabe der Sitzungen und der Seite; das ist hier nicht geprüft. Die Geschichte wird nicht umgeschrieben; will der Nutzer das nicht hinnehmen, anhalten und melden.
 
 ## Nur im Hauptprojekt möglich
