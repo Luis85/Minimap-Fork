@@ -47,6 +47,10 @@ export interface WindowConnection extends Connection {
   readonly kind: 'window'
   readonly pageId: number
   isCrashed(): boolean
+  /**
+   * Lädt die Seite selbst (ihr Hauptrahmen)? Dann hört ihre Oberfläche nicht zu. Ein ladender Unterrahmen zählt nicht:
+   * Die Oberfläche daneben lebt, antwortet und kann Ungespeichertes haben (KERN33-2).
+   */
   isLoading(): boolean
 }
 

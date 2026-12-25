@@ -185,6 +185,20 @@ test.describe('Eigenschaft › Kern ohne Fenster', () => {
         expect(stderr).toContain('Der laufende Kern hat keine Anzeige')
         expect(exitCode).toBe(1)
       })
+
+      test('Der Start nennt den Grund auch ohne Schalter für Electron, bevor es die Anzeige öffnet', async () => {
+        const terminal = profile.serve()
+        await expect.poll(terminal.text, ready).toContain('Kern bereit')
+        for (const DISPLAY of [undefined, '', ':7777'])
+          await test.step(`DISPLAY ${DISPLAY === undefined ? 'fehlt' : `„${DISPLAY}“`}`, async () => {
+            const { exitCode, stderr } = await profile.openApp({ ownDisplay: { DISPLAY } })
+            expect(stderr).toContain('Der laufende Kern hat keine Anzeige')
+            expect(stderr).not.toContain('Missing X server')
+            expect(exitCode).toBe(1)
+          })
+        expect(terminal.exitCode()).toBeUndefined()
+        expect((await profile.run('view', 'windows')).exitCode).toBe(3)
+      })
     })
 
   // Arbeit beginnt nur in einem Fenster; wo keines aufgehen kann, prüft serve-core.test.ts denselben Weg.
@@ -200,17 +214,36 @@ test.describe('Eigenschaft › Kern ohne Fenster', () => {
       }
       const endWork = () => profile.inCore('setTimeout(() => windows()[0].destroy(), 0)')
 
-      test('Stirbt die CLI, läuft sie weiter, und erst danach endet der Kern', async () => {
-        const terminal = profile.serve()
-        await expect.poll(terminal.text, ready).toContain('Kern bereit')
-        await profile.hiddenWork()
-        terminal.kill()
-        await expect.poll(terminal.exitCode, ready).toBeDefined()
-        await goesOn()
-        await endWork()
-        await expect.poll(profile.doorOpen, ready).toBe(false)
-        await expect.poll(() => profile.pages().catch(() => 'fort'), ready).toBe('fort')
-      })
+      for (const [gone, way] of /** @type {const} */ ([
+        ['Stirbt die CLI', 'kill'],
+        ['Schließt das Terminal', 'close']
+      ]))
+        test(`${gone}, läuft sie weiter, und erst danach endet der Kern`, async () => {
+          const terminal = profile.serve()
+          await expect.poll(terminal.text, ready).toContain('Kern bereit')
+          await profile.hiddenWork()
+          terminal[way]()
+          await expect.poll(terminal.exitCode, ready).toBeDefined()
+          await goesOn()
+          await endWork()
+          await expect.poll(profile.doorOpen, ready).toBe(false)
+          await expect.poll(() => profile.pages().catch(() => 'fort'), ready).toBe('fort')
+        })
+
+      for (const signal of coreSignals.filter((name) => name !== 'SIGHUP'))
+        test(`Ein zweites ${signal} binnen fünf Sekunden beendet den Kern geordnet`, async () => {
+          const terminal = profile.serve()
+          await expect.poll(terminal.text, ready).toContain('Kern bereit')
+          await profile.hiddenWork()
+          const core = await profile.inCore('return process.pid')
+          process.kill(core, signal)
+          await expect.poll(terminal.text, ready).toContain('Kern läuft weiter: in einem Terminal läuft ein Programm')
+          expect(alive(core)).toBe(true)
+          process.kill(core, signal)
+          await expect.poll(terminal.exitCode, ready).toBe(0)
+          expect(profile.doorOpen()).toBe(false)
+          await expect.poll(() => alive(core), ready).toBe(false)
+        })
 
       test('Kein einzelnes Signal und kein Beenden von anderer Seite beendet sie', async () => {
         const terminal = profile.serve()
@@ -318,6 +351,23 @@ test.describe('Eigenschaft › Kern ohne Fenster', () => {
         expect(profile.doorOpen()).toBe(true)
         await profile.typeInFile('Notiz')
         await expect.poll(profile.doorOpen, ready).toBe(false)
+      })
+
+      test('Auch neben einem Rahmen, der nie fertig lädt, gehen ungespeicherte Änderungen nicht verloren', async () => {
+        const terminal = profile.serve()
+        await expect.poll(terminal.text, ready).toContain('Kern bereit')
+        await profile.openProject()
+        await profile.openFile()
+        await profile.typeInFile('Notiz!')
+        await profile.hangFrame()
+        await profile.closeWindow()
+        await expect.poll(profile.windowsShown).toBe(0)
+        expect(await profile.runInTerminal('stop')).toEqual({
+          text: expect.stringContaining('ungespeicherte Änderungen (unsaved-changes)'),
+          exitCode: 1
+        })
+        expect(await profile.fileText()).toBe('Notiz!')
+        expect(terminal.exitCode()).toBeUndefined()
       })
 
       test('Ein Fenster im Tray ohne Arbeit hält nichts: stop beendet den Kern (E261)', async () => {
@@ -441,12 +491,40 @@ test.describe('Eigenschaft › Kern ohne Fenster', () => {
     }
   })
 
-  if (canOpenWindows)
-    test('serve und App zugleich ergeben einen Kern mit einer Tür', async () => {
-      const terminal = profile.serve({ watched: false })
-      void profile.openApp()
-      await expect.poll(terminal.text, ready).toMatch(/Kern (bereit|läuft schon)/)
-      await expect.poll(async () => (await profile.run('view', 'windows')).exitCode, ready).toBe(3)
+  if (canOpenWindows && canLackDisplay)
+    test('Eine liegen gebliebene Datei der Tür sagt nichts über die Anzeige: Zwei schnelle Starts öffnen ein Fenster', async () => {
+      await profile.leaveDoor({ address: '/tmp/minimap-door-fort/door.sock', windows: 'none' })
+      /** @type {Awaited<ReturnType<typeof profile.openApp>>[]} */
+      const ended = []
+      for (const _start of [1, 2]) void profile.openApp().then((end) => ended.push(end))
+      await expect.poll(() => ended.length, ready).toBe(1)
+      expect(ended[0]).toEqual({ exitCode: 0, stderr: expect.not.stringContaining('keine Anzeige') })
       await profile.expectOneCore()
+    })
+
+  if (canOpenWindows)
+    test('serve und App zugleich ergeben einen Kern mit einer Tür und immer ein Fenster', async () => {
+      for (const round of [1, 2, 3, 4, 5]) {
+        // Je Runde ein eigenes Profil: Welcher der beiden Starts der Kern wurde, entscheidet, wie er endet.
+        const own = await serveProfile({ display: true })
+        try {
+          await own.grant('see')
+          // Abwechselnd zuerst die App oder serve.
+          if (round % 2) void own.openApp()
+          const terminal = own.serve()
+          if (!(round % 2)) void own.openApp()
+          await expect.poll(terminal.text, ready).toMatch(/Kern (bereit|läuft schon)/)
+          const shown = async () => {
+            const { stdout } = await own.run('core', 'status', '--json')
+            return JSON.parse(stdout).result?.window
+          }
+          await expect.poll(shown, ready).toBe('open')
+          // Mit dem Token von `grant` antwortet die Tür, statt nach dem Aufrufer zu fragen.
+          expect((await own.run('view', 'windows')).exitCode).toBe(0)
+          await own.expectOneCore()
+        } finally {
+          await own.close()
+        }
+      }
     })
 })

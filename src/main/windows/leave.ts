@@ -10,7 +10,7 @@ import { messages } from '../../shared/i18n/current'
 import { publish } from '../page/publish'
 import type { WindowConnection } from '../ports/connection'
 import type { DialogHost } from '../ports/host-dialog'
-import { readyToAsk, windowQuestions } from '../page/window-question'
+import { windowQuestions } from '../page/window-question'
 import type { ScopeOf } from '../page/connection-scope'
 
 /** Antwortet die Oberfläche nicht, fragt das System, ob das Fenster trotzdem schließen soll. */
@@ -76,20 +76,21 @@ export function createLeave(discard?: (root: AbsolutePath, draft: DraftReference
 
   /**
    * Hat eine der Seiten Ungespeichertes, auch hinter einem Fenster im Tray? Der Nutzer sieht davon nichts. Eine
-   * abgestürzte oder ladende Seite hat nichts mehr zu verlieren, wie bei `askToLeave`; antwortet eine nicht: `unknown`.
+   * geschlossene oder abgestürzte Seite hat nichts mehr zu verlieren. `unknown`: Eine antwortet nicht, oder sie lädt
+   * gerade; was sie vorher hatte, ist erst mit der neuen Seite weg.
    */
   async function hasUnsaved(pages: readonly WindowConnection[], scopeOf: ScopeOf): Promise<boolean | 'unknown'> {
-    const answers = await Promise.all(
-      pages.filter(readyToAsk).map((page) =>
-        unsavedQuestions.ask(
-          page,
-          scopeOf,
-          (requestId) => publish(page, app.unsavedQuestion, requestId),
-          async () => 'unknown',
-          UNSAVED_WITHIN_MS
-        )
-      )
-    )
+    const ask = (page: WindowConnection): Promise<boolean | 'unknown'> | 'unknown' =>
+      page.isLoading()
+        ? 'unknown'
+        : unsavedQuestions.ask(
+            page,
+            scopeOf,
+            (requestId) => publish(page, app.unsavedQuestion, requestId),
+            async () => 'unknown',
+            UNSAVED_WITHIN_MS
+          )
+    const answers = await Promise.all(pages.filter((page) => !page.isClosed() && !page.isCrashed()).map(ask))
     return answers.includes(true) || (answers.includes('unknown') && 'unknown')
   }
 

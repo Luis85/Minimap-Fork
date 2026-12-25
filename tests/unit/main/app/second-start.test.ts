@@ -21,12 +21,13 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-type Windows = Awaited<ReturnType<NonNullable<AppParts['runningCore']>['windows']>>
+type Windows = ReturnType<NonNullable<AppParts['runningCore']>['windows']>
 
-function start(windows: () => Windows, display = true) {
+/** `display`: Electron lief an, eine Anzeige zu öffnen; `live`: Dort antwortet auch eine. */
+function start(windows: () => Windows, display = true, live = display) {
   const { shell, spy, registered } = fakeShell({ single: false, display })
   const tell = vi.fn()
-  compose({ ...parts(), runningCore: { windows: async () => windows(), tell } }, shell)
+  compose({ ...parts(), runningCore: { windows, seesDisplay: () => live, tell } }, shell)
   return { exit: spy.exit, tell, registered }
 }
 
@@ -61,4 +62,20 @@ it('startet der Kern noch, wartet der Start auf dessen Tür, aber nicht ewig', a
   const never = start(() => undefined)
   await vi.advanceTimersByTimeAsync(CORE_WITHIN_MS)
   expect(never.exit).toHaveBeenCalledExactlyOnceWith(0)
+})
+
+it.each([
+  ['headless gestartet', false],
+  ['ohne Schalter, DISPLAY fehlt, ist leer oder tot (KERN33-3)', true]
+])('ohne eigene Anzeige ist alles gesagt und zu Ende, bevor Electron sie öffnet: %s', (_how, display) => {
+  const { exit, tell } = start(() => 'none', display, false)
+  expect(said).toContain('Der laufende Kern hat keine Anzeige.')
+  expect(exit).toHaveBeenCalledExactlyOnceWith(1)
+  expect(tell).not.toHaveBeenCalled()
+})
+
+it('ohne eigene Anzeige wartet er auch im selben Zug auf die Tür des Kerns', () => {
+  const looks: Windows[] = [undefined, undefined, 'none']
+  expect(start(() => looks.shift(), true, false).exit).toHaveBeenCalledExactlyOnceWith(1)
+  expect(looks).toEqual([])
 })

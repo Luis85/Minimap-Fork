@@ -9,11 +9,16 @@
  */
 import type { CoreHeldReason } from '../../shared/agent-api/own-commands'
 import type { Logger } from '../ports/logger'
-import { runningSessions, type CountedSessions } from './quit'
+import type { Session } from '../../shared/session'
+import { runningAmong, type CountedSessions } from './quit'
 import { runningShells } from './running-shells'
 
 interface HeldParts {
-  sessions: { openWindowSessions: CountedSessions['openSessions'] }
+  sessions: {
+    openWindowSessions(options: { fresh: boolean }): Promise<Session[]>
+    statusKnown(): boolean
+    asksStatus(): boolean
+  }
   terminals: CountedSessions['terminals'] & Parameters<typeof runningShells>[0] & { anyStopping(): boolean }
   nativeSessions: { runningCount(): number; outstanding(): boolean; flushHistory(): boolean }
   /** Die laufende Arbeit der Erweiterungen. */
@@ -27,12 +32,37 @@ interface HeldParts {
 export interface CoreHeld {
   /** Was ohne Warten feststeht; `undefined` heißt noch nicht, dass nichts hält. */
   now(): CoreHeldReason | undefined
-  /** Alles, der wichtigste Grund zuerst. Vor dem Beenden noch einmal `now` fragen: Inzwischen kann etwas begonnen haben. */
-  by(): Promise<CoreHeldReason | undefined>
+  /**
+   * Alles, der wichtigste Grund zuerst. Vor dem Beenden noch einmal `now` fragen: Inzwischen kann etwas begonnen haben.
+   * `fresh: false` nimmt das vorhandene Inventar der Sessions statt alle Transkripte neu zu lesen: gut genug zum Warten,
+   * nie zum Beenden.
+   */
+  by(options?: { fresh?: boolean }): Promise<CoreHeldReason | undefined>
+}
+
+/**
+ * Sagte die Liste nichts über diese Session, etwa weil nur ihr Konto nicht antwortete? Steht sie darin ohne Status, ist
+ * sie gestoppt, gescheitert oder gerade fertig (`track` in `listed-activity.ts`); einen Ort hat sie dann.
+ */
+const untold = ({ status, location }: Session): boolean =>
+  status === undefined && (location === undefined || location === 'app')
+
+/**
+ * Läuft eine Session der offenen Umgebungen? `unknown`: Von einer ist der Status nicht bekannt, etwa weil
+ * `claude agents` scheitert (KERN33-4). Ohne Sessions oder ohne Agenten, nach dem Minimap fragt, gibt es nichts
+ * Unbekanntes; sonst hielte ein Rechner ohne Claude den Kern für immer.
+ */
+async function sessionsRun({ sessions, terminals }: HeldParts, fresh: boolean): Promise<boolean | 'unknown'> {
+  const all = await sessions.openWindowSessions({ fresh })
+  if (runningAmong(all, terminals).length > 0) return true
+  const counted = all.filter(({ archived }) => !archived)
+  // Erst nach dem Lesen fragen: Währenddessen kann der Stand verloren gehen.
+  const known = sessions.statusKnown() && !counted.some(untold)
+  return counted.length > 0 && sessions.asksStatus() && !known && 'unknown'
 }
 
 export function coreHeld(parts: HeldParts): CoreHeld {
-  const { sessions, terminals, nativeSessions, contributions, log } = parts
+  const { terminals, nativeSessions, contributions, log } = parts
   const sessionRuns = (): boolean => nativeSessions.runningCount() > 0 || terminals.anyStopping()
 
   function now(): CoreHeldReason | undefined {
@@ -42,17 +72,14 @@ export function coreHeld(parts: HeldParts): CoreHeld {
     return parts.hasOpenWindow() ? 'window-open' : undefined
   }
 
-  async function by(): Promise<CoreHeldReason | undefined> {
+  async function by({ fresh = true }: { fresh?: boolean } = {}): Promise<CoreHeldReason | undefined> {
     if (sessionRuns()) return 'session-running'
     const unknown = (operation: string) => (error: unknown) => {
       log.error(operation, error)
       return 'unknown' as const
     }
     const [running, programs, unsaved] = await Promise.all([
-      runningSessions({ openSessions: sessions.openWindowSessions, terminals }).then(
-        ({ length }) => length > 0,
-        unknown('core.held.sessions')
-      ),
+      sessionsRun(parts, fresh).catch(unknown('core.held.sessions')),
       runningShells(terminals).then((count) => count > 0, unknown('core.held.programs')),
       parts.unsaved().catch(unknown('core.held.unsaved'))
     ])

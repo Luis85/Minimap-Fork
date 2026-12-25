@@ -19,7 +19,7 @@ import type { Displaced } from './displaced'
 import { panes, type Layout } from './layout'
 import { fromStored, storedPaneCount, toStored, type Resolve } from './layout-memory'
 import type { Frame } from './main-view'
-import { isSimplePage } from './pages'
+import { backlogPlace, isSimplePage } from './pages'
 import { settleTabs, tabOfWorkspace, withoutHomesElsewhere, type Tab, type Tabs } from './tabs'
 import type { View } from './view-history'
 
@@ -103,7 +103,7 @@ const pagesWithFields: Record<string, (page: StoredPage) => View | undefined> = 
   review: ({ path }) => (typeof path === 'string' ? { kind: 'review', path } : undefined),
   costs: ({ scope }) => (scope ? { kind: 'costs', scope } : { kind: 'costs' }),
   workContext: ({ id }) => (id === undefined ? { kind: 'workContext' } : { kind: 'workContext', id }),
-  features: ({ epic }) => ({ kind: 'features', ...withEpic(epic) }),
+  features: (page) => ({ kind: 'features', ...backlogPlace(page) }),
   board: ({ feature, epic }) => (feature === undefined ? undefined : { kind: 'board', feature, ...withEpic(epic) }),
   workflows: workflowsPage
 }

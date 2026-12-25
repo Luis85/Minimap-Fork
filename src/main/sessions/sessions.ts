@@ -356,11 +356,11 @@ export function createSessions({
     )
   }
 
-  /** Die Sessions aller offenen Umgebungs-Fenster. */
-  async function openWindowSessions(): Promise<Session[]> {
+  /** Die Sessions aller offenen Umgebungs-Fenster; ohne `fresh` aus dem vorhandenen Inventar. */
+  async function openWindowSessions({ fresh = true }: { fresh?: boolean } = {}): Promise<Session[]> {
     const windows = registry.environmentPages()
     if (!windows.length) return []
-    const read = await readings(sessionList.fresh)
+    const read = await readings(fresh ? sessionList.fresh : sessionList.read)
     const lists = windows.map(({ environment }) => listedSessions(environment.path, ...read))
     return (await Promise.all(lists)).flat()
   }
@@ -563,6 +563,8 @@ export function createSessions({
     pushNow,
     onListed,
     statusKnown,
+    /** Fragt Minimap überhaupt nach dem Status? Ohne einen freigegebenen Agenten mit Sessions nicht. */
+    asksStatus: enabled,
     watchNative: sessionSource.watchNative
   }
 }
