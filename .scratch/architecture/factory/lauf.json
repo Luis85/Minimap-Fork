@@ -819,7 +819,7 @@
         {
           "title": "2 · Minimap läuft ohne Fenster, Board über die Kommandozeile",
           "total": 37,
-          "built": 6,
+          "built": 7,
           "proven": 0,
           "delivered": 0,
           "tickets": [
@@ -1103,7 +1103,7 @@
             "id": "agenten-zugriff",
             "title": "Zugang für Agenten",
             "total": 33,
-            "built": 9
+            "built": 10
           },
           {
             "id": "sessions",
