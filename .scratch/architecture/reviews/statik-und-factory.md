@@ -98,3 +98,5 @@ Vorschlag: nach dem Kürzen einen kurzen Hash des Textes anhängen und nie eine 
 
 - **STATIK-N2 (P2).** Der Test läuft am Entwurf nicht, wenn sich nur ein Modul ändert, das ein Skill importiert (`scripts/lib/worktree-plan.mjs`, vier Module in `src/main` über `context.mjs`). Am bereiten Pull Request laufen alle. Vorschlag: die Module im Test nennen, sonst die Grenze im Kopf der Datei festhalten.
 - **STATIK-N3 (P2).** Ein eingerücktes `return` auf oberster Ebene eines Ablaufs unter `.claude/workflows/` macht den Test fälschlich rot. Heute trifft es keine Datei.
+
+**Nachprüfung STATIK-N2 und N3:** `6ec3d18d8` (`pr-369/geteilte-domaene-12`), von mir geprüft, nur `skill-skripte.test.ts` geändert: **beide weg, darf gemergt werden.** `vitest related` wählt den Test jetzt für `scripts/lib/worktree-plan.mjs` und `src/main/work-contexts/work-contexts.ts`. Fehlt ein Modul in der Liste, ist er rot (Gegenprobe mit zwei gestrichenen Einträgen: zwei Fälle rot). Ein eingerücktes `return` in einem Ablauf ist erlaubt, außerhalb eines Ablaufs weiter rot. 7 von 7 grün. Die geänderte `expect`-Zeile prüft dieselbe Aussage und zusätzlich die geladenen Module.
