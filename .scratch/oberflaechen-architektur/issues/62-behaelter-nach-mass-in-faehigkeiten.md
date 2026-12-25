@@ -15,6 +15,8 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
 **Offen:** Welche der 25 Arten von Beiträgen Fähigkeit wird, nennt der Entwurf aus Ticket 13; danach in ein Ticket je Bereich teilen.
 
 **Geteilte Dateien:** `src/renderer/src/plugins/define.ts`, `frame/plugin-slots.ts`, Store `plugin-slots` (45 Importeure unter `src`, 21 Testdateien).
+**Hinweis (Entscheidung 76):** erweiterungen/86 aus Pull Request #369 macht `studioFrame` zur Fähigkeit und `openQuestion` zur Operation `inbox.question.show`. Dieses Ticket nimmt die übrigen Plätze nach Maß und baut nach dem Abgleich.
+
 
 ## Abnahmekriterien
 

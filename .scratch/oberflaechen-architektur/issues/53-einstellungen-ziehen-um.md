@@ -15,6 +15,8 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
 Größe: 75 Dateien im Bereich, dazu 2 in `environment-file`. Muster: Ticket 31 (Explorer) und das Rezept in `docs/howto/neue-kern-erweiterung.md`. Der Umzug läuft ohne Umstellung auf Basis-Komponenten (Entscheidung 62): Aussehen und Markup bleiben. Kein Clickdummy für den Ausfall (Entscheidung 61).
 
 **Geteilte Dateien:** Erlaubnisliste (Ticket 17), Zuordnung (Ticket 16) und Liste der Importeure (Ticket 18): nur die eigenen Zeilen ändern.
+**Wartet auf:** app-rahmen/121 aus Pull Request #369 und den Abgleich danach: Das Ticket stellt die Quelle der Einstellungsseite auf die Definitionen um; der Umzug folgt ihm (Entscheidung 76). Die Schicht der Einstellungen bleibt im Kern; diese Erweiterung ist nur die Seite.
+
 
 ## Abnahmekriterien
 

@@ -13,7 +13,7 @@ branch: "feature/app-rahmen-als-huelle"
 base: "main"
 worktree: ".claude/worktrees/feature-app-rahmen-als-huelle"
 created_at: "2026-12-24T10:07:28.115Z"
-updated_at: "2026-12-24T18:13:49.982Z"
+updated_at: "2026-12-25T08:28:30.313Z"
 github:
   number: 357
   url: "https://github.com/MichaelKayos/Minimap/pull/357"
@@ -28,7 +28,7 @@ github:
     - "ready-for-dev"
     - "stage:refinement"
   milestone: null
-  head_sha: "a1e62a826b0d0e8b3180077e91a8fcd5df2fec09"
+  head_sha: "c5fc91c2bb397fcaf25f91d6421c97e849216353"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
@@ -47,15 +47,15 @@ github:
   additions: 4491
   deletions: 13
   changed_files: 87
-  commits: 36
+  commits: 37
   comments: 1
   closing_issues: []
   created_at: "2026-12-24T10:18:26Z"
-  updated_at: "2026-12-24T18:13:48Z"
+  updated_at: "2026-12-25T08:28:28Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-24T18:13:49.982Z"
+  synced_at: "2026-12-25T08:28:30.313Z"
 ---
 
 # App-Rahmen als reine Hülle: Regionen, Ansichten und Beiträge über die Plugin-API
@@ -67,6 +67,8 @@ github:
 Der Rahmen der Oberfläche kennt heute seine Fachbereiche: `components/frame/` importiert 46 Komponenten anderer Bereiche, und Sessions, Board, Explorer, Einstellungen und Kosten umgehen die Plugin-API. Ziel ist ein Rahmen, der nur Regionen und Register kennt; die Kernbereiche melden sich als feste Kern-Erweiterungen an, und eine Erweiterung kann eine Ansicht je Typ ersetzen. Dieser PR hält in der Stufe `design` den Plan dazu; Code ändert er noch nicht.
 
 ## Tickets
+
+**Gebaut wird zusammen mit #369** (Umbau der Zielarchitektur, Entscheidung 76): eine Sitzung, beide Branches bleiben, an jedem Meilenstein kommt der Stand von #369 hierher. #369 geht zuerst nach `main`, dieser PR danach.
 
 Geschnitten am 24.12.2026 unter `.scratch/oberflaechen-architektur/issues/`, bei offenen Gates G2, G3 und G5 (Entscheidung 59). **Erster Schritt:** Lauf 1 einer Orchestrator-Sitzung mit `implement-feature` auf diesem PR (Entscheidung 75): die Tickets 03, 04, 07, 16 bis 20 und 73 bis 76. Daneben Ticket 12 (Terminal-Versuch) in einer Sitzung mit Luis.
 

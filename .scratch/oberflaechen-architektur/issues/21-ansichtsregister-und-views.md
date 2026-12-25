@@ -13,6 +13,8 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
 **Anforderungen:** A3, A9, A20, A21
 
 **Geteilte Dateien:** `src/shared/plugins/define.ts`, `src/shared/plugins/registry.ts`, `src/shared/plugins/manifest-to-plugin.ts`, `src/renderer/src/plugins/define.ts`, `packages/extension-api` (erzeugte Typen).
+**Wartet auf:** Pull Request #351 in `main` und den Abgleich danach: #351 gibt `src/shared/plugins/define.ts` das Feld `operations`; dieses Ticket ergänzt `views` daneben (Entscheidung 76).
+
 
 ## Abnahmekriterien
 

@@ -13,6 +13,8 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
 **Anforderungen:** A10, A21
 
 **Geteilte Dateien:** `src/shared/settings.ts`.
+**Wartet auf:** app-rahmen/134 aus Pull Request #369 und den Abgleich danach: Das Ticket zieht `sidebarTabs` aus `settings.json` um; dieses Ticket öffnet das Schema am neuen Ort. `ribbonOrder` ist eine Einstellung; hat app-rahmen/120 sie beim Bau schon zur Definition gemacht, öffnet dieses Ticket das Schema dort (Entscheidung 76).
+
 
 ## Abnahmekriterien
 

@@ -15,6 +15,8 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
 Abgenommener Clickdummy: [feste-erweiterungen](../prototype/feste-erweiterungen/README.md). Kennungen und Namen stehen im Plan, Abschnitt „Die neuen Kern-Erweiterungen“.
 
 **Geteilte Dateien:** die vier Listen der Erweiterungen (`src/shared/plugins/index.ts`, `src/shared/plugins/contracts.ts`, `src/main/ipc/plugins/index.ts`, `src/renderer/src/plugins/index.ts`) und `scripts/quality/plugin-removal.json`; kein anderes Ticket ändert sie zur selben Zeit.
+**Hinweis (Entscheidung 76):** Die Kennungen sind zugleich der Präfix der Operationen ihres Bereichs im Katalog von #369 (`sessions.*`, `board.*`, `settings.*`); Operationen legt dieses Ticket nicht an. erweiterungen/59 aus #369 ersetzt die vier Listen am Ende des Umbaus durch erzeugte Verzeichnisse; nach dem Abgleich werden sie hier neu erzeugt.
+
 
 ## Abnahmekriterien
 

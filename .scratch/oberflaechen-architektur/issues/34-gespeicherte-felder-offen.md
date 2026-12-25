@@ -13,6 +13,8 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
 **Anforderungen:** A10, A21
 
 **Geteilte Dateien:** `src/shared/contract/stored-layout.ts`, `src/renderer/src/frame/layout.ts`, `frame/layout-memory.ts`.
+**Hinweis (Entscheidung 76):** `viewSubjectSchema` in `src/shared/agent-api/view.ts` kennt eine geschlossene Menge dessen, was der Hauptbereich zeigt. Wird `Content` offen, führt dieses Ticket die Menge nach oder nennt unter `## Comments`, warum sie bleibt.
+
 
 ## Abnahmekriterien
 
