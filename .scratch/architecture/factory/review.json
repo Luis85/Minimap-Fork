@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T16:22:00Z",
+  "updated": "2026-12-25T16:26:00Z",
   "state": "arbeitet",
   "doing": "prüft vier Lieferungen für Meilenstein 1 des Umbaus",
   "session": "https://claude.ai/code/session_012v81oVgrL42mh2GoBjcod2",
@@ -338,7 +338,7 @@
       "severity": "P1",
       "title": "Typprüfung der E2E-Hilfen ist im Stand für Meilenstein 2 rot",
       "owner": "improvement",
-      "state": "offen"
+      "state": "erledigt"
     },
     {
       "id": "BOARD67-1",
