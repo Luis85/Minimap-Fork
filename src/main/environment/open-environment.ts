@@ -49,10 +49,9 @@ async function isFolderNow(path: string): Promise<boolean> {
 }
 
 /**
- * Der Ordner einer Umgebung, wie jedes Öffnen ihn nimmt, auch `minimap serve --folder` in der CLI (agenten-zugriff/47):
- * Verweise aufgelöst, ein Ordner, und lesbar. Wirft, wenn er sich nicht öffnen lässt; `claim` läuft vor der Prüfung.
+ * Der Ordner einer Umgebung, wie jedes Öffnen ihn nimmt: Verweise aufgelöst, ein Ordner, und lesbar. Wirft, wenn er sich nicht öffnen lässt; `claim` läuft vor der Prüfung.
  */
-export async function openableFolder(
+async function openableFolder(
   path: string,
   claim: (resolved: AbsolutePath) => Promise<void> = async () => {}
 ): Promise<AbsolutePath> {
