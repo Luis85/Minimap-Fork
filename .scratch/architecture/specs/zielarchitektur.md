@@ -401,6 +401,7 @@ Diese Entscheidungen gehören nicht zum ersten Inkrement und haben kein Gate (E1
 | E291 | Die Oberfläche nennt in Antworten und Knöpfen den Anbieter, etwa „Claude Code anmelden“, nicht „Big-Brain“. Das Wort bleibt im Glossar und für Entwickler. | Nutzer, 25.12. (`big-brain-wort`; „Empfehlung angenommen“ im Leitstand) | – |
 | E292 | Findet der Kern `claude` auf dem Rechner wirklich nicht, gilt das als keine laufende Session und hält ihn nicht. Scheitert die Abfrage aus einem anderen Grund, hält er weiter. Gebaut in agenten-zugriff/68. | Nutzer, 25.12. (`claude-fehlt-haelt`; „Empfehlung angenommen“ im Leitstand) | ergänzt E263 |
 | E293 | Kommt die Antwort eines Agenten erst nach dem Stoppen an, verwirft Minimap sie, und der Auftrag gilt als abgebrochen. Lag sie beim Stoppen schon vor, bleibt sie. | Nutzer, 25.12. (`stopp-spaete-antwort`; „Empfehlung angenommen“ im Leitstand) | ergänzt MI-10 der Spec [Agent Inbox](../../agent-inbox/spec.md) |
+| E294 | Kennt Minimap in den offenen Ordnern keine Session und hat `claude agents` nie geantwortet, hält eine gescheiterte Abfrage den Kern nicht. | Nutzer, 25.12. (`claude-nie-geantwortet`; „Empfehlung angenommen“ im Leitstand) | schränkt E292 ein |
 
 ## Schichten
 
