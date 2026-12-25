@@ -28,6 +28,7 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
   - Fassung 1: Das Skript hebt sie auf 3, die App lehnt sie ab.
   - Fassung 2: Das Skript hebt sie auf 3 und führt einen auf GitHub nicht zugewiesenen `owner` als ausstehende Übernahme (`pending_assignees`); die App liest sie als 2 und lässt ihn weg.
   - Unbekannte Fassung, unbekannte Stufe, YAML mit Verweisen (`&`, `*`) und jeder andere Verstoß gegen das Schema, etwa ohne `title` oder mit Text als Nummer: Das Skript liest sie, die App lehnt ab.
+  - Unbekannter Status des Anspruchs, unbekannte Blockerart, Datum des Anspruchs als Zahl: Das Skript gibt den Rohwert weiter, die App `null`, `other` und `null`.
   - Fehler im YAML: Das Skript wirft, die App nimmt, was sich lesen ließ.
   - Spiegel `## Kommentare auf GitHub`: Das Skript lässt ihn weg, die App behält ihn in den Abschnitten.
   - Eigene Überschrift wie `## Kommentare der Leser`: Für die App beginnen damit die Abschnitte, für das Skript gehört sie zur Beschreibung.
