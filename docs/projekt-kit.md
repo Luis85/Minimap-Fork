@@ -24,6 +24,8 @@ node .minimap/kit.mjs stand --json        # dieselbe Antwort für Skripte und Ag
 
 Exit-Code 0, 1 bei unlesbaren Dateien oder Lücken mit `spur … --streng`, 2 bei falschem Aufruf. Sessions, Terminals, Autopilot und Harness kennt das Kit nicht, ihr Zustand liegt nicht im Projektordner; die Antwort sagt das unter „Minimap nötig für“.
 
+**Nur GitHub:** Ist die Akte eines Pull Requests mit Azure DevOps gekoppelt (Fassung 4, [ADR 0058](adr/0058-pull-requests-ueber-eine-plattform.md)), liest das Kit sie noch nicht. `stand`, `blocker`, `prs` und `pr` nennen die Datei dann unter „Nicht lesbar“ mit „hat eine unbekannte Fassung“, zählen den Pull Request nicht mit und enden mit 1. Minimap selbst liest sie. Das Kit zieht mit geteilte-domaene/18 nach.
+
 ## In einem fremden Klon ist die Datei fremder Code
 
 `.minimap/kit.mjs` in einem Projekt, das jemand anders geschrieben hat, ist ein Programm von dort, auch wenn es wie das Kit aussieht. `node` führt es mit allen Rechten des eigenen Benutzerkontos aus. Die Prüfsumme in der ersten Zeile steht in der Datei selbst und beweist nicht, dass sie von Minimap stammt. Wer sicher gehen will, vergleicht sie mit der Vorlage aus diesem Repository oder ersetzt sie dadurch:

@@ -25,6 +25,21 @@ const MIRROR = '## Kommentare auf GitHub'
 const MARKER = /<!--\s*minimap-pr:\s*([\w-]+)\s*-->/
 const FAILING = ['failure', 'error', 'timed_out', 'action_required', 'startup_failure']
 
+const isBlock = (value) => typeof value === 'object' && value !== null && !Array.isArray(value)
+
+/** Ein Abschnitt der Akte; fehlt er oder ist er leer: `{}`. Wirft bei jedem anderen Wert: Kopiert zerfiele er in Zeichen. */
+function blockOf(value, name) {
+  if (isBlock(value)) return value
+  if (value === '' || same(value ?? [], [])) return {}
+  throw new Error(`${name} ist kein Abschnitt mit Feldern`)
+}
+
+/** Eine Liste der Akte; fehlt sie: `[]`. Wirft bei jedem anderen Wert. */
+function listOf(value, name) {
+  if (!Array.isArray(value ?? [])) throw new Error(`${name} ist keine Liste`)
+  return value ?? []
+}
+
 const login = (u) => u?.login ?? u?.name ?? u?.slug ?? null
 
 /** Kurzer Slug aus Titel oder Branch, höchstens `max` Zeichen, an einer Wortgrenze gekürzt. */
@@ -149,17 +164,20 @@ function prHistory(pr) {
 
 /**
  * Der Block `github` aus `gh pr view --json`, über dem vorhandenen: Was darin, in `checks` oder an einer wiedergefundenen
- * Review steht und nicht von hier kommt, bleibt.
+ * Review steht und nicht von hier kommt, bleibt. Sind `checks` oder `reviews` dort kein Abschnitt oder keine Liste, gelten
+ * die von GitHub.
  */
 function githubBlock(pr, now, previous) {
   const { checks, reviews, ...review } = prReview(pr)
-  const known = previous?.reviews ?? []
+  const stored = blockOf(previous, 'github')
+  const known = Array.isArray(stored.reviews) ? stored.reviews : []
+  const before = isBlock(stored.checks) ? stored.checks : {}
   return {
-    ...previous,
+    ...stored,
     ...prIdentity(pr),
     ...review,
-    reviews: reviews.map((r) => ({ ...known.find((k) => k.by === r.by && k.at === r.at), ...r })),
-    checks: { ...previous?.checks, ...checks },
+    reviews: reviews.map((r) => ({ ...known.find((k) => k?.by === r.by && k.at === r.at), ...r })),
+    checks: { ...before, ...checks },
     ...prHistory(pr),
     synced_at: now
   }
@@ -204,10 +222,11 @@ function migrateAssignments({ owner, ...rest }) {
   // Minimap schreibt in Fassung 2 auch `assignees` und lässt `owner` stehen.
   if (!rest.github) return { ...next, assignees: union(owner, rest.assignees ?? []) }
   const assignees = rest.github.assignees ?? []
-  const github = { ...rest.github, assignees }
-  if (!owner || assignees.some((name) => lower(name) === lower(owner))) return { ...next, github }
+  const github = { ...blockOf(rest.github, 'github'), assignees }
+  const known = owner ? listOf(assignees, 'github.assignees') : []
+  if (!owner || known.some((name) => lower(name) === lower(owner))) return { ...next, github }
   const pending_assignees = union(owner, rest.claim?.pending_assignees ?? [])
-  return { ...next, github, claim: { ...rest.claim, pending_assignees } }
+  return { ...next, github, claim: { ...blockOf(rest.claim, 'claim'), pending_assignees } }
 }
 
 /**
@@ -219,9 +238,9 @@ export function migrate(meta, body = '') {
   if (meta.schema_version === 2) return migrateAssignments(meta)
   if (meta.schema_version !== 1) throw new Error(unknownVersion(meta.schema_version))
   const { schema_version: _version, title, head, base, created_at, synced_at, claim, ...others } = meta
-  const { owner, worktree = null, ...claimed } = claim ?? {}
+  const { owner, worktree = null, ...claimed } = blockOf(claim, 'claim')
   const { github, collaborators, ...unknown } = omit(others, [...GITHUB_HEAD, ...GITHUB_TAIL])
-  const labels = meta.labels ?? []
+  const labels = listOf(meta.labels, 'labels')
   return migrateAssignments({
     schema_version: 2,
     id: idFromBody(body) ?? idFor(head ?? title, meta.node_id ?? meta.number),
@@ -238,7 +257,7 @@ export function migrate(meta, body = '') {
     updated_at: synced_at,
     ...unknown,
     ...(owner && { owner }),
-    github: { ...github, ...pick(meta, GITHUB_HEAD), labels, ...pick(meta, GITHUB_TAIL), synced_at }
+    github: { ...blockOf(github, 'github'), ...pick(meta, GITHUB_HEAD), labels, ...pick(meta, GITHUB_TAIL), synced_at }
   })
 }
 
@@ -297,9 +316,11 @@ function claimSince(previous, active, assignee, now) {
 
 /** Ausstehende Übernahmen bleiben erhalten, bis GitHub die Zuweisung bestätigt; andere Felder des Anspruchs immer. */
 export function claimOf(previous, { event = undefined, assignee = undefined, assignees, now }) {
-  const { pending_assignees, ...prior } = previous?.claim ?? {}
+  const { pending_assignees, ...prior } = blockOf(previous?.claim, 'claim')
   const confirmed = assignees.map(lower)
-  const pending = (pending_assignees ?? []).filter((name) => !confirmed.includes(lower(name)))
+  const pending = listOf(pending_assignees, 'claim.pending_assignees').filter(
+    (name) => !confirmed.includes(lower(name))
+  )
   const active = union(assignees, pending)
   if (!active.length) {
     const released = event === 'released' || prior.status === 'released'
@@ -317,7 +338,8 @@ const same = (one, other) => JSON.stringify(one) === JSON.stringify(other)
  */
 function withoutReplaced(kept, github) {
   const before = kept.github?.assignees
-  const listed = (kept.assignees ?? []).every((name) => before?.includes(name))
+  const known = [before ?? []].flat()
+  const listed = [kept.assignees ?? []].flat().every((name) => known.includes(name))
   const replaced = github && (!kept.github || (listed && !same(before, github.assignees)))
   return replaced ? omit(kept, ['assignees']) : kept
 }
@@ -354,7 +376,7 @@ export function blockerKind(ref) {
  */
 export function blockersOf(previous, { block, reason, unblock, now }) {
   if (unblock === 'all') return withBlock([], { block, reason, now })
-  const left = (previous ?? []).filter((b) => !unblock || b?.ref !== unblock)
+  const left = listOf(previous, 'blocked_by').filter((b) => !unblock || b?.ref !== unblock)
   return withBlock(left, { block, reason, now })
 }
 
@@ -404,7 +426,7 @@ export function updateMeta(previous, pr, options) {
   const remote = fromGitHub(pr, now, kept.github)
   const latest = (key) => remote[key] ?? kept[key] ?? null
   const github = latest('github')
-  const assignees = github?.assignees ?? localAssignees(kept, options)
+  const assignees = listOf(github?.assignees ?? localAssignees(kept, options), 'assignees')
   const next = {
     schema_version: SCHEMA_VERSION,
     id: kept.id ?? remote.id,
@@ -472,20 +494,32 @@ export function newerVersion(text) {
 /**
  * Liest eine Akte. Kennt das Skript ihre Fassung, trägt das Ergebnis `version`, wie sie in der Datei steht, `meta` in
  * Fassung 3, die Beschreibung und die behaltenen Abschnitte. Sonst nennt `reason`, warum niemand sie schreiben darf,
- * und `head`, was der Kopf sagt; ohne `head` ließ er sich nicht lesen, und bei einem Fehler darin steht dieser in `error`.
+ * und `head`, was der Kopf sagt; ohne `head` ließ er sich nicht lesen. Bei einem Fehler darin oder beim Heben einer
+ * älteren Fassung steht dieser in `error`.
  */
 export function readRecord(text) {
   const parts = partsOf(text)
   if (!parts) return { reason: 'Am Anfang steht kein Kopf zwischen zwei Zeilen „---“' }
+  let head
   try {
-    const head = dataOf(parts.head)
-    if (typeof head !== 'object' || head === null || Array.isArray(head)) return { reason: 'Der Kopf hat keine Felder' }
-    const version = head.schema_version
-    if (![1, 2, SCHEMA_VERSION].includes(version)) return { reason: unknownVersion(version), head }
-    const { description, sections } = splitBody(parts.rest)
-    return { version, meta: migrate(head, description), description, sections }
+    head = dataOf(parts.head)
   } catch (error) {
     return { reason: `Der Kopf lässt sich nicht lesen (${String(error).split('\n')[0]})`, error }
+  }
+  return liftedRecord(head, parts.rest)
+}
+
+function liftedRecord(head, rest) {
+  try {
+    if (!isBlock(head)) return { reason: 'Der Kopf hat keine Felder' }
+    const version = head.schema_version
+    if (![1, 2, SCHEMA_VERSION].includes(version)) return { reason: unknownVersion(version), head }
+    const { description, sections } = splitBody(rest)
+    return { version, meta: migrate(head, description), description, sections }
+  } catch (error) {
+    const { message } = /** @type {Error} */ (error)
+    const reason = `Fassung ${head.schema_version} lässt sich nicht auf Fassung ${SCHEMA_VERSION} heben (${message})`
+    return { reason, head, error }
   }
 }
 

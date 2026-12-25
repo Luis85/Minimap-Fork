@@ -154,8 +154,8 @@ Lesart: „Ticket“ nennt das Bauticket. Bei „fensterprivat“ steht dort das
 | Eintrag | Frage | Ausgang | Entscheidung | Ticket |
 | --- | --- | --- | --- | --- |
 | `inbox.background` | O3 | entfällt. Der Schalter wird eine Einstellung je Ordner, die Rechte trägt und im Profil bleibt. | E125, E132 | app-rahmen/139 |
-| `inbox.viewMemory` | O1 | fensterprivat (Ansichtsgedächtnis). Lesestand, Anheftung, Labels und gespeicherte Ansichten liest eine eigene Operation, lesend ab `see`. | E122 | agent-inbox/62; die lesende Operation agent-inbox/63 |
+| `inbox.viewMemory` | O1 | fensterprivat (Ansichtsgedächtnis). Lesestand, Anheftung, Labels und gespeicherte Ansichten liest eine eigene Operation, lesend ab `see`. | E122 | agent-inbox/70; die lesende Operation agent-inbox/63 |
 | `inbox.updateView` | O1 | geteilt nach Art. `read`, `pin`, `labels` und `saved`: Operation, schreibend mit `control`, wirksam für alle Fenster und Aufrufer. `preferences` und `position`: fensterprivat. `archiveDays` und `notices`: Einstellungen, die für die App gelten; bis dahin bleiben sie beim Eintrag des Fensters. | E122, E180 | agent-inbox/63; die beiden Einstellungen app-rahmen/141 |
-| `inbox.chatDraft` | O1 | fensterprivat (Entwurf) | E122 | agent-inbox/62 |
-| `inbox.saveChatDraft` | O1 | fensterprivat (Entwurf) | E122 | agent-inbox/62 |
+| `inbox.chatDraft` | O1 | fensterprivat (Entwurf) | E122 | agent-inbox/70 |
+| `inbox.saveChatDraft` | O1 | fensterprivat (Entwurf) | E122 | agent-inbox/70 |
 | `inboxExchange.run` | O2 | geteilt in fünf Operationen. `templates`: Operation, lesend ab `see`. Export (`markdown`, `folder`), `import` und `activate`: Operation, schreibend mit `control`. `share`: Operation, nur der Mensch, weil es ins Profil schreibt. | E125 | agent-inbox/64 |

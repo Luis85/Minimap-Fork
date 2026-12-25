@@ -13,6 +13,7 @@ import {
   MAX_WORKTREE_LOCATION,
   MAX_PROMPT_TEMPLATE
 } from '../workflow/config'
+import { newTicketFields } from '../workflow/new-ticket'
 import { MAX_FEATURE_ID, MAX_PRIORITY_FEATURES } from '../workflow/priority'
 import {
   columnColors,
@@ -202,6 +203,7 @@ const snapshot = schemaOf<PublishedWorkflowSnapshot>()(
     ),
     tickets: v.array(ticket),
     unreadable: v.array(v.string()),
+    truncated: v.optional(v.object({ features: v.boolean(), ticketsOf: v.array(v.string()) })),
     reviewSince: v.optional(v.record(v.string(), v.number())),
     doneInMain: v.optional(v.array(v.string()))
   })
@@ -314,11 +316,9 @@ export const workflow = {
   }),
   createTicket: request('workflow.create-ticket', {
     in: v.object({
-      /** Der Ordnername des Features; `null`: ohne Feature, dann im Feature „Ohne Feature“ (releases/09). */
-      feature: v.nullable(v.pipe(v.string(), v.nonEmpty(), v.maxLength(200))),
-      title: v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(200)),
-      type: v.pipe(v.string(), v.regex(/^[a-z][a-z-]{0,30}$/)),
-      description: text(5_000),
+      ...newTicketFields,
+      /** `null`: ohne Feature, dann im Feature „Ohne Feature“ (releases/09). */
+      feature: v.nullable(newTicketFields.feature),
       /** Die Angaben eines Bugs: je ein Abschnitt im Ticket, dazu Kriterien für die Behebung. */
       bug: v.optional(v.object({ actual: text(5_000), expected: text(5_000), steps: text(5_000) })),
       /** Nur mit `bug`: Bilder für „Was passiert“, etwa Screenshots (workflow-board/42). */

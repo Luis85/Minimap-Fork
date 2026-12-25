@@ -5,23 +5,39 @@
  */
 import * as v from 'valibot'
 import { isRecord } from '../../src/shared/util/as-object.ts'
+import { quotaSchema } from './kontingent.ts'
+import { limitsSchema } from './prozess-schwellen.ts'
 
 const TIME = 'Zeitpunkt wie 2026-01-05T10:30:00Z'
 const COUNT = 'ganze Zahl ab 0'
 const FREE = '„frei“ oder „nicht frei“'
+const SHARE = 'Prozent von 1 bis 100'
+const SUM = 'Zahl über 0'
 const COMMIT = 'Commit mit mindestens sieben Hexzeichen'
 
 const text = v.string('Text')
 const name = v.pipe(v.string('Text'), v.minLength(1, 'Text, nicht leer'))
+/** Ein Tag allein gilt überall ab Mitternacht UTC; eine Uhrzeit ohne Zone hinge am Rechner. */
+const ZONED = /^\d{4}-\d\d-\d\d(?:T.*(?:Z|[+-]\d\d:?\d\d))?$/u
 const time = v.pipe(
   v.string(TIME),
-  v.check((value) => !Number.isNaN(Date.parse(value)), TIME)
+  v.check((value) => ZONED.test(value) && !Number.isNaN(Date.parse(value)), TIME)
 )
 const count = v.pipe(v.number(COUNT), v.integer(COUNT), v.minValue(0, COUNT))
 const object = <const T extends v.ObjectEntries>(entries: T) => v.looseObject(entries, 'Objekt')
 const list = <const T extends v.GenericSchema>(item: T) => v.nullish(v.array(item, 'Liste'), [])
 /** Kürzer passte ein Commit auf viele; die Meldung kommt beim Lesen, nicht erst beim Vergleich. */
 const commit = v.pipe(v.string(COMMIT), v.regex(/^[0-9a-f]{7,64}$/, COMMIT))
+/** Die Übergabe an die nächste Sitzung: Text oder eine Liste von Zeilen. Länger liest sie niemand. */
+const HANDOVER = 'höchstens zehn Zeilen, als Text oder Liste von Texten'
+const LONGEST_HANDOVER = 10
+const isHandover = (value: unknown): value is string | string[] => {
+  const parts: unknown[] = Array.isArray(value) ? value : [value]
+  return (
+    parts.every((part) => typeof part === 'string') && parts.join('\n').trim().split('\n').length <= LONGEST_HANDOVER
+  )
+}
+const handover = v.nullish(v.custom<string | string[]>(isHandover, HANDOVER))
 const released = v.nullish(v.picklist(['frei', 'nicht frei'], FREE))
 
 const question = object({
@@ -44,6 +60,9 @@ const question = object({
 
 const ticket = v.union([name, object({ id: name, merges: list(text) })], 'Ticket als „bereich/07“ oder Objekt mit id')
 
+/** Warum an einem Paket weder Commit noch Ticket steht; von Hand gesetzt, gelesen von `npm run factory -- schnitt`. */
+export const CUT_NOTES = ['ohne Ticket', 'außerhalb'] as const
+
 const pack = object({
   id: name,
   title: v.nullish(text),
@@ -51,6 +70,7 @@ const pack = object({
   started: v.nullish(v.boolean('true oder false')),
   commit: v.nullish(commit),
   tickets: v.nullish(v.array(ticket, 'Liste')),
+  cutNote: v.nullish(v.picklist(CUT_NOTES, CUT_NOTES.map((one) => `„${one}“`).join(' oder '))),
   review: v.nullish(object({ verdict: v.nullish(v.picklist(['frei', 'hält'], '„frei“ oder „hält“')), commit })),
   release: v.nullish(object({ commit, product: released, ux: released, architecture: released })),
   delivered: v.nullish(commit)
@@ -66,10 +86,15 @@ const finding = object({
   severity: v.nullish(text),
   title: v.nullish(text),
   owner: v.nullish(text),
+  /** Gegen welche Regel er verstößt: So fällt auf, was sich wiederholt. */
+  rule: v.nullish(text),
   state: v.nullish(text)
 })
 
 const counts = { built: v.nullish(count), proven: v.nullish(count), delivered: v.nullish(count) }
+
+/** Der Stand, der zur Freigabe ansteht; der Commit fehlt, bis er feststeht. */
+const cut = v.nullish(object({ milestone: name, commit: v.nullish(commit), state: v.nullish(text) }))
 
 /** Was ein Fachbereich über sich schreibt, in seiner Datei oder direkt in `lauf.json`. */
 const own = {
@@ -79,7 +104,9 @@ const own = {
   packages: list(pack),
   findings: list(finding),
   questions: list(question),
-  progress: v.nullish(v.record(v.string(), object(counts), 'Objekt'))
+  progress: v.nullish(v.record(v.string(), object(counts), 'Objekt')),
+  cut,
+  handover
 }
 
 /** Zahlen in Tickets; mit `tickets` rechnet sie `zaehlen` von `stand` oder dem Stand-Branch darüber. */
@@ -136,20 +163,33 @@ export const runSchema = object({
   ),
   strands: list(strand),
   cost: v.nullish(object({ usd: v.pipe(v.number('Zahl ab 0'), v.minValue(0, 'Zahl ab 0')), note: v.nullish(text) })),
+  /** Messungen und Kosten je Sitzung; schreibt nur `kontingent`. */
+  quota: v.nullish(quotaSchema),
+  /** Wann jedes Ticket zuerst gemergt wurde; schreibt nur `zaehlen`. */
+  builtAt: v.nullish(v.record(v.string(), time, 'Objekt')),
   recent: list(text),
   stand: v.nullish(name),
   main: v.nullish(name),
   pace: v.nullish(v.picklist(PACES, PACES.map((one) => `„${one}“`).join(' oder '))),
   staleHours: v.nullish(v.pipe(v.number('Zahl ab 0'), v.minValue(0, 'Zahl ab 0'))),
   maxUnreviewed: v.nullish(count),
+  /** Ab so viel Prozent der Woche des Abos beginnt nichts Neues; ohne Angabe gilt die Vorgabe in `kontingent-sicht.ts`. */
+  quotaLimit: v.nullish(v.pipe(v.number(SHARE), v.minValue(1, SHARE), v.maxValue(100, SHARE))),
+  /** Vereinbarte Kosten in US-Dollar: Ab drei Vierteln beginnt nichts Neues, bei der ganzen Summe hält alles an. */
+  costLimit: v.nullish(v.pipe(v.number(SUM), v.finite(SUM), v.gtValue(0, SUM))),
+  /** Geänderte Schwellen der Prozessgesundheit; ohne sie gilt die Tabelle in `prozess-schwellen.ts`. */
+  processLimits: v.nullish(limitsSchema),
   departments: list(entry),
   packages: list(pack),
   findings: list(finding),
-  questions: list(question)
+  questions: list(question),
+  cut,
+  handover
 })
 
 export type Run = v.InferOutput<typeof runSchema>
 export type Question = v.InferOutput<typeof question>
+export type Cut = NonNullable<Run['cut']>
 export type Pack = v.InferOutput<typeof pack>
 export type Finding = v.InferOutput<typeof finding>
 export type Strand = v.InferOutput<typeof strand>
@@ -157,10 +197,13 @@ export type Entry = v.InferOutput<typeof entry>
 export type DepartmentFile = v.InferOutput<typeof undatedSchema>
 
 /** Ein Fachbereich, wie der Leitstand ihn zeigt: seine Datei oder das, was sie unlesbar macht. */
-export type Department = { id: string; title: string; warnings?: string[] } & (
-  | ({ problem?: undefined } & DepartmentFile)
-  | { problem: string }
-)
+export type Department = {
+  id: string
+  title: string
+  warnings?: string[]
+  /** In seiner Datei ist ein Befund nicht ganz zu lesen: Er könnte schwer sein. */
+  hidesFindings?: boolean
+} & (({ problem?: undefined } & DepartmentFile) | { problem: string })
 
 const kindOf = (value: unknown): string => {
   if (value === undefined || value === null) return 'nichts'
