@@ -66,9 +66,9 @@ it('zeigt Konfiguration und Kanten beider Fassungen und verwirft unsichere Datei
   expect(workflowFile('Review')).toBe('Review.bpmn')
 })
 it.each([
-  [de, 'Die Datei ist kein gültiges XML. Ein einzelnes & muss darin als &amp; stehen.'],
-  [en, 'This file is not valid XML. A single & must be written as &amp;.']
-])('sagt bei ungültigem XML, woran es liegt und wie ein loses & zu schreiben ist', (messages, sentence) => {
+  [de, 'Minimap kann das XML dieser Datei nicht lesen. Ein einzelnes & darin muss als &amp; stehen.'],
+  [en, 'Minimap cannot read the XML of this file. A single & in it must be written as &amp;.']
+])('sagt bei unlesbarem XML, woran es liegen kann und wie ein loses & zu schreiben ist', (messages, sentence) => {
   const t = messages.workflows.library
   expect(libraryError({ reason: 'xml', entry: 'a.bpmn' }, t)).toBe(sentence)
   expect(libraryError({ reason: 'unsupported', entry: 'a.bpmn' }, t)).toBe(t.invalid)

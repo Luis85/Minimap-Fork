@@ -5,7 +5,7 @@ import {
   type WorkflowFlow,
   type WorkflowProblem
 } from '../model'
-import { ns, tasks, type BpmnMetadata } from './xml'
+import { ns, screen, tasks, type BpmnMetadata } from './xml'
 
 type Attributes = Record<string, string | number | undefined>
 /**
@@ -145,6 +145,8 @@ export function writeBpmn(
       ) +
       '\n'
     if (/[^\t\n\r\u0020-\ud7ff\ue000-\ufffd\u{10000}-\u{10ffff}]/u.test(text)) return { reason: 'xml' }
+    // Tiefer verschachtelt, als der Leser annimmt: Das Speichern ergäbe eine Datei, die niemand mehr öffnen kann.
+    if (!screen(text)) return { reason: 'xml' }
     return { text }
   } catch {
     return { reason: 'xml' }

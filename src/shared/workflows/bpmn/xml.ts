@@ -43,7 +43,7 @@ const foreign = (name: string | undefined, names: number, depth: number, top: nu
  * Wurzel und kein `script`. Echte Dateien sind rund 5 Ebenen tief; jenseits von 500 sucht der Parser ein Präfix
  * je Element durch alle Ebenen und braucht Sekunden.
  */
-function screen(text: string) {
+export function screen(text: string) {
   const open: string[] = []
   const names = new Set<string>()
   let top = 0

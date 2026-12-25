@@ -153,3 +153,27 @@ describe('BPMN-Austausch', () => {
     expect(writeBpmn({ ...graph, settings: { bad: 1n } })).toEqual({ reason: 'xml' })
   })
 })
+
+describe('Tief verschachtelte Teilabläufe', () => {
+  const nested = (depth: number): WorkflowDefinition => ({
+    id: 'Tief',
+    name: 'Tief',
+    settings: {},
+    nodes: Array.from({ length: depth }, (_, i) => ({
+      ...box,
+      id: `N${i}`,
+      name: `N${i}`,
+      settings: {},
+      kind: 'subprocess' as const,
+      ...(i ? { parentId: `N${i - 1}` } : {})
+    })),
+    lanes: [],
+    flows: []
+  })
+
+  it('schreibt nur, was sich wieder lesen lässt', () => {
+    const shallow = writeBpmn(nested(400))
+    expect('text' in shallow && 'definition' in readBpmn(shallow.text)).toBe(true)
+    expect(writeBpmn(nested(500))).toEqual({ reason: 'xml' })
+  })
+})
