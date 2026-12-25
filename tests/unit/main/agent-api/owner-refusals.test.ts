@@ -1,0 +1,133 @@
+/**
+ * Welche Operationen das Fenster (`owner`) nicht rufen darf, wörtlich und über den ganzen Katalog (agenten-zugriff/43,
+ * E268, E145). Beide Listen sind geschlossen: Kommt eine Operation dazu oder fällt eine weg, braucht das eine
+ * Entscheidung, und erst danach ändert sich die Liste hier. Gefragt wird durch das Tor mit den echten Handlern des
+ * Kerns, je Operation mit einer gültigen Eingabe, damit auch eine Ablehnung nach der Eingabe auffällt.
+ */
+import { describe, expect, it, vi } from 'vitest'
+import {
+  agentApiHandlers,
+  callerScope,
+  createAgentApiGate,
+  createContributedOperations,
+  type AgentApiGate
+} from '@src/main/agent-api'
+import { AGENT_OPERATIONS } from '@src/shared/agent-api/catalog'
+import { KERNEL_OPERATIONS } from '@src/shared/agent-api/kernel-operations'
+import { de } from '@src/shared/i18n/de'
+import { recordMarking } from '@src/shared/studio/marking-replay'
+import { noCatalog } from '@tests/fakes/agent-catalog'
+import { oneProposal } from '@tests/fakes/autopilot-proposals'
+import { windowlessCore } from '@tests/fakes/core-status'
+import { noEcsModel } from '@tests/fakes/ecs-model'
+import { memoryFiles } from '@tests/fakes/memory-files'
+import { fakeViewWindows } from '@tests/fakes/views'
+import { fakeWindowCapture } from '@tests/fakes/window-capture'
+import { owner, U } from '@tests/support/agent-api-example'
+
+const TICKET = '.scratch/alpha/issues/01-a.md'
+const ranking = { top: 95, second: null, keyed: false }
+
+const trace = recordMarking([95, undefined, false], 5)
+const recorded = { record: 'value' in trace ? trace.value : '' }
+
+/** Je Operation des Kerns eine gültige Eingabe. */
+const INPUTS: Readonly<Record<string, object>> = {
+  'view.windows': {},
+  'view.show': {},
+  'view.capture': {},
+  'open.view': { view: 'archive' },
+  'open.file': { file: 'src/a.ts' },
+  'open.session': { session: '11111111-1111-4111-8111-111111111111' },
+  'open.ticket': { ticket: TICKET },
+  'go.back': {},
+  'view.highlight': { ticket: TICKET },
+  'ecs.list': {},
+  'ecs.inspect': {},
+  'ecs.edit': { expected: null, gap: 5 },
+  'ecs.simulate': ranking,
+  'ecs.explain': ranking,
+  'ecs.replay': recorded,
+  'autopilots.events': {},
+  'autopilots.list': {},
+  'autopilots.propose': { name: 'A', template: 't', trigger: { event: 'pull-requests.opened' } },
+  'autopilots.withdraw': { proposal: 'p-1' },
+  'core.status': {},
+  'catalog.list': {},
+  'catalog.describe': { operation: 'view.show' }
+}
+
+function kernelGate(): AgentApiGate {
+  const { open, views } = fakeViewWindows()
+  views.changed(open(1, U), { subject: { kind: 'page', page: 'archive' }, included: true })
+  const handlers = agentApiHandlers({
+    ecsModel: noEcsModel,
+    core: windowlessCore(),
+    catalog: noCatalog,
+    autopilots: oneProposal('p-1'),
+    views,
+    capture: fakeWindowCapture().capture,
+    words: () => ({ page: de.sidebar.pageContext, status: de.status }),
+    steering: { steer: async () => 'shown' },
+    files: memoryFiles({ 'src/a.ts': 'a', [TICKET]: '# A' }),
+    nameOf: () => 'Codex'
+  })
+  return createAgentApiGate({ operations: KERNEL_OPERATIONS, handlers, access: { check: vi.fn() } })
+}
+
+/** Der Grund, mit dem das Tor dem Fenster antwortet, sonst `ok`. */
+async function reasonFor(gate: AgentApiGate, operation: string, input: object): Promise<string> {
+  const answer = await gate.forWindow.answer({ operation, caller: owner, input })
+  return 'reason' in answer ? answer.reason : 'ok'
+}
+
+describe('Was das Tor dem Fenster (owner) verwehrt', () => {
+  it('sind vom Kern genau die acht Operationen aus E268', async () => {
+    expect(Object.keys(INPUTS).toSorted()).toEqual(KERNEL_OPERATIONS.map(({ id }) => id).toSorted())
+    const gate = kernelGate()
+    const refused: string[] = []
+    for (const [operation, input] of Object.entries(INPUTS)) {
+      const reason = await reasonFor(gate, operation, input)
+      // Eine ungültige Eingabe erreichte den Handler nicht und verdeckte seine Ablehnung.
+      expect(reason, operation).not.toBe('invalid-input')
+      if (reason === 'no-access') refused.push(operation)
+    }
+    expect(refused).toEqual([
+      'open.view',
+      'open.file',
+      'open.session',
+      'open.ticket',
+      'go.back',
+      'view.highlight',
+      'autopilots.propose',
+      'autopilots.withdraw'
+    ])
+  })
+
+  it('sind von den Kern-Erweiterungen genau die 13 interactions.*, die nur eigene Läufe rufen (E145)', async () => {
+    const contributed = createContributedOperations()
+    const run = async () => ({ reason: 'operation-failed' as const })
+    contributed.add({
+      handlers: Object.fromEntries(contributed.operations.map(({ id }) => [id, { scope: callerScope, run }]))
+    })
+    const gate = createAgentApiGate({ operations: [], handlers: {}, access: { check: vi.fn() }, contributed })
+    expect([...KERNEL_OPERATIONS, ...contributed.operations]).toEqual(AGENT_OPERATIONS)
+    const refused: string[] = []
+    for (const { id } of contributed.operations) if ((await reasonFor(gate, id, {})) === 'no-access') refused.push(id)
+    expect(refused).toEqual([
+      'interactions.capabilities',
+      'interactions.create',
+      'interactions.update',
+      'interactions.wait',
+      'interactions.responses',
+      'interactions.state',
+      'interactions.list',
+      'interactions.close',
+      'interactions.templates',
+      'interactions.template',
+      'interactions.create-from-template',
+      'interactions.docs',
+      'interactions.define-component'
+    ])
+  })
+})
