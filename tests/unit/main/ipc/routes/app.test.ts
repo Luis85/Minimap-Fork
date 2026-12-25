@@ -1,6 +1,7 @@
 import type { WindowConnection } from '@src/main/ports/connection'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { app } from '@src/shared/contract/app'
+import { operationStreams } from '@src/shared/contract/operation-streams'
 import { view } from '@src/shared/contract/view'
 import { absolutePath } from '@src/shared/brands'
 import { fakeSystemHost } from '../../../fake-system-host'
@@ -29,6 +30,7 @@ const dependencies = (windows: AppRouteDependencies['windows']): AppRouteDepende
   registry: { environmentOf: vi.fn(), focusPage: vi.fn(), reportView: vi.fn(), answerSteering: vi.fn() },
   scopes,
   shell: host.shell,
+  agentGate: { answer: vi.fn(), subscribe: vi.fn() },
   leave: { answerLeave: vi.fn(), answerUnsaved: vi.fn(), checkingLeave: vi.fn() },
   quit: { quitAnswerReceived: vi.fn(), quitQuestionShown: vi.fn() },
   switchOff: { mayDisable: vi.fn(async () => true), panesAnswered: vi.fn() },
@@ -260,4 +262,23 @@ it('gibt die Ansicht des Fensters (view.changed) an das Fenster-Register (agente
   const report = { subject: { kind: 'page' as const, page: 'archive' }, included: false }
   route.send(view.changed, report, sender)
   expect(deps.registry.reportView).toHaveBeenCalledWith(sender, report)
+})
+
+it('Der Abbau der Routen beendet auch die Ströme der Fenster (agenten-zugriff/43)', async () => {
+  const deps = dependencies({ showStartPage: vi.fn(), showMenu: vi.fn() })
+  const signals: (AbortSignal | undefined)[] = []
+  deps.registry.environmentOf = () => ({ path: absolutePath('/u'), name: 'u' })
+  deps.agentGate.subscribe = async ({ signal }) => {
+    signals.push(signal)
+    return (async function* () {
+      yield { seq: 0, snapshot: {} }
+    })()
+  }
+  const routed: { dispose(): void }[] = []
+  const route = routeHarness<WindowConnection>((router) => routed.push(routeApp(router, deps)))
+  const subscription = '11111111-1111-4111-8111-111111111111'
+  await route.call(operationStreams.subscribe, { subscription, operation: 'demo.follow', input: {} }, page())
+  expect(signals.map((signal) => signal?.aborted)).toEqual([false])
+  routed[0]?.dispose()
+  expect(signals.map((signal) => signal?.aborted)).toEqual([true])
 })

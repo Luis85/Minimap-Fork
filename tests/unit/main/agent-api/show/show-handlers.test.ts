@@ -6,13 +6,13 @@ import * as v from 'valibot'
 import { describe, expect, it, vi } from 'vitest'
 import { agentApiHandlers, createAccessRegister, createAgentApiGate } from '@src/main/agent-api'
 import { KERNEL_OPERATIONS } from '@src/shared/agent-api/kernel-operations'
-import { clientIdSchema, type Caller } from '@src/shared/agent-api/caller'
+import { clientIdSchema, type HeldCaller } from '@src/shared/agent-api/caller'
 import type { SteerAction, SteerAnswer } from '@src/shared/agent-api/steering'
 import { absolutePath } from '@src/shared/brands'
 import { de } from '@src/shared/i18n/de'
 import { noBoard } from '@tests/fakes/agent-board'
 import { noCatalog } from '@tests/fakes/agent-catalog'
-import { agentId } from '@tests/support/agent-api-example'
+import { agentId, owner } from '@tests/support/agent-api-example'
 import { noProposals } from '@tests/fakes/autopilot-proposals'
 import { windowlessCore } from '@tests/fakes/core-status'
 import { noEcsModel } from '@tests/fakes/ecs-model'
@@ -24,9 +24,9 @@ import { fakeWindowCapture } from '@tests/fakes/window-capture'
 const U = absolutePath('/u')
 const V = absolutePath('/v')
 const TICKET = '.scratch/alpha/issues/01-a.md'
-const agent: Caller = { kind: 'minimap-agent', agentId, environment: U }
+const agent: HeldCaller = { kind: 'minimap-agent', agentId, environment: U }
 const clientId = v.parse(clientIdSchema, 'codex-1')
-const codex: Caller = { kind: 'external', client: clientId, connection: 'mcp', environment: U }
+const codex: HeldCaller = { kind: 'external', client: clientId, connection: 'mcp', environment: U }
 const words = { page: de.sidebar.pageContext, status: de.status }
 
 function setup(answer: SteerAnswer | 'no-window' | 'unanswered' = 'shown') {
@@ -47,6 +47,8 @@ function setup(answer: SteerAnswer | 'no-window' | 'unanswered' = 'shown') {
         ? { kind: 'link', path: absolutePath('/u/verweis.md'), to: 'outside' }
         : memory.resolve(environment, entry)
   }
+  const nameOf = vi.fn(() => 'n'.repeat(300))
+  const resolve = vi.spyOn(files, 'resolve')
   const handlers = agentApiHandlers({
     ecsModel: noEcsModel,
     core: windowlessCore(),
@@ -58,14 +60,15 @@ function setup(answer: SteerAnswer | 'no-window' | 'unanswered' = 'shown') {
     words: () => words,
     steering: { steer },
     files,
-    nameOf: () => 'n'.repeat(300)
+    nameOf
   })
   const gate = createAgentApiGate({ operations: KERNEL_OPERATIONS, handlers, access })
   const page = windows.open(1, U)
   windows.views.changed(page, { subject: { kind: 'page', page: 'archive' }, included: true })
   access.grant({ kind: 'agent', agentId }, U, 'control')
   const call = (operation: string, input: unknown = {}, caller = agent) => gate.answer({ operation, caller, input })
-  return { ...windows, access, steer, call }
+  const asOwner = (operation: string, input: unknown = {}) => gate.forWindow.answer({ operation, caller: owner, input })
+  return { ...windows, access, asOwner, call, gate, nameOf, resolve, steer }
 }
 
 const CALLS: [string, object, SteerAction][] = [
@@ -142,6 +145,29 @@ describe('Dem Menschen etwas zeigen (agenten-zugriff/10)', () => {
     })
     await expect(setup('not-visible').call('go.back')).resolves.toMatchObject({ reason: 'operation-failed' })
     await expect(setup('unanswered').call('go.back')).resolves.toMatchObject({ reason: 'operation-failed' })
+  })
+
+  describe('Das Fenster (owner) bekommt no-access, vor Ziel und Zugriff und ohne Halter (agenten-zugriff/43, E268)', () => {
+    it.each([
+      ['open.view', { view: 'archive' }],
+      ['open.view', { view: 'review', ticket: TICKET }],
+      ['open.file', { file: 'src/a.ts' }],
+      ['open.file', { file: 'src/fehlt.ts' }],
+      ['open.file', { file: '../v/a.ts' }],
+      ['open.session', { session: '11111111-1111-4111-8111-111111111111' }],
+      ['open.ticket', { ticket: 'src/a.ts' }],
+      ['go.back', {}],
+      ['view.highlight', { ticket: TICKET }],
+      ['view.highlight', { file: 'src/a.ts', line: 3 }]
+    ])('%s %j', async (operation, input) => {
+      const { access, asOwner, nameOf, open, resolve, steer, views } = setup()
+      views.changed(open(2, V), { subject: { kind: 'page', page: 'archive' }, included: true })
+      // Ein Fenster, das es nicht gibt, und eins einer anderen Umgebung verrieten sonst no-window und outside-scope.
+      for (const window of [undefined, 'window-9', 'window-2'])
+        await expect(asOwner(operation, { ...input, window })).resolves.toEqual({ reason: 'no-access' })
+      for (const spy of [nameOf, resolve, steer]) expect(spy).not.toHaveBeenCalled()
+      expect(access.overview(U).requests).toEqual([])
+    })
   })
 
   it('unvollständige Eingaben erreichen das Fenster nicht', async () => {

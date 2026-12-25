@@ -31,7 +31,7 @@ import { doorReplyOfAsked } from '@src/shared/agent-api/door-frames'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import { fakeAppData } from '@tests/fakes/app-data'
 import { memoryAgentDoor } from '@tests/fakes/agent-door'
-import { codex, echo, FIXED_TOOLS, ownAgent } from '@tests/support/agent-api-example'
+import { codex, echo, FIXED_TOOLS, owner, ownAgent } from '@tests/support/agent-api-example'
 import { look, operationProbe } from '@tests/support/operation-probe'
 import { routeHarness } from '@tests/support/route-harness'
 
@@ -132,6 +132,16 @@ describe('Tor mit Operationen einer Erweiterung', () => {
     expect(check).not.toHaveBeenCalled()
     turn('on')
     await expect(ask()).resolves.toMatchObject({ ok: true })
+  })
+
+  it('das Fenster (owner) bekommt die Antwort ohne Frage an das Register, aus auch hier extension-off', async () => {
+    const { gate, turn, check } = app()
+    check.mockReturnValue({ reason: 'no-access', askable: true })
+    const ask = () => gate.forWindow.answer({ operation: 'probe.look', caller: owner, input: {} })
+    await expect(ask()).resolves.toEqual({ ok: true, value: { seen: 'Probe' } })
+    turn('off')
+    await expect(ask()).resolves.toEqual({ reason: 'extension-off' })
+    expect(check).not.toHaveBeenCalled()
   })
 
   it('aus nur für einen Ordner: dort nicht genannt und extension-off, im anderen unverändert', async () => {

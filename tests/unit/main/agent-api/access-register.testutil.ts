@@ -6,7 +6,7 @@
 import * as v from 'valibot'
 import { beforeEach } from 'vitest'
 import { createAccessRegister, type AccessRegister, type PreGrantedAccess } from '@src/main/agent-api'
-import { agentIdSchema, clientIdSchema, type AccessHolder, type Caller } from '@src/shared/agent-api/caller'
+import { agentIdSchema, clientIdSchema, type AccessHolder, type HeldCaller } from '@src/shared/agent-api/caller'
 import { absolutePath } from '@src/shared/brands'
 import { recordingEvents, type RecordingEvents } from '@tests/fakes/event-sink'
 
@@ -16,8 +16,8 @@ export const agentId = v.parse(agentIdSchema, 'minimap')
 export const clientId = v.parse(clientIdSchema, 'codex-1')
 export const agent: AccessHolder = { kind: 'agent', agentId }
 export const client: AccessHolder = { kind: 'client', clientId }
-export const ownAgent = (environment = U): Caller => ({ kind: 'minimap-agent', agentId, environment })
-export const codex = (environment = U): Caller => ({
+export const ownAgent = (environment = U): HeldCaller => ({ kind: 'minimap-agent', agentId, environment })
+export const codex = (environment = U): HeldCaller => ({
   kind: 'external',
   client: clientId,
   connection: 'cli',
@@ -60,7 +60,7 @@ export function register(): AccessRegister {
   })
 }
 
-export const ask = (access: AccessRegister, caller: Caller, required: 'view' | 'see' | 'control' = 'see') =>
+export const ask = (access: AccessRegister, caller: HeldCaller, required: 'view' | 'see' | 'control' = 'see') =>
   access.check({ caller, required, environment: U, pageIncluded: true })
 
 beforeEach(() => {

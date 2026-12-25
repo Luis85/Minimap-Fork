@@ -16,7 +16,7 @@
  */
 import type { AbsolutePath } from '../brands'
 import { sameFolder, type PathPlatform } from '../path-containment'
-import { holderOf, sameHolder, type AccessHolder, type Caller } from './caller'
+import { holderOf, sameHolder, type AccessHolder, type HeldCaller } from './caller'
 
 /** Die Stufen in ihrer Ordnung; jede schließt die vor ihr ein. */
 export const ACCESS_LEVELS = ['off', 'view', 'see', 'control'] as const
@@ -80,7 +80,8 @@ export type AccessRecord =
   | (RecordBase & { state: 'ended'; ending: AccessEnding })
 
 export interface AccessQuestion {
-  caller: Caller
+  /** Nur ein Aufrufer mit Halter: Für das Fenster (`owner`) fragt das Tor nicht (agenten-zugriff/43). */
+  caller: HeldCaller
   /** Die Stufe der Operation. */
   required: GrantLevel
   records: readonly AccessRecord[]
@@ -105,7 +106,7 @@ export function isRunning(record: AccessRecord, now: number): boolean {
 }
 
 /** Die Stufe, die der Aufrufer in der Umgebung hält: aus laufenden Zugriffen, bei eigenen Agenten mindestens Ansicht. */
-function heldLevel(caller: Caller, mine: readonly AccessRecord[], now: number): AccessLevel {
+function heldLevel(caller: HeldCaller, mine: readonly AccessRecord[], now: number): AccessLevel {
   const own: AccessLevel = caller.kind === 'minimap-agent' ? 'view' : 'off'
   return mine.filter((record) => isRunning(record, now)).reduce<AccessLevel>((held, r) => higher(held, r.level), own)
 }
