@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import SessionView from '@src/renderer/src/phone/views/SessionView.vue'
 import { connectionKey, createConnection } from '@src/renderer/src/phone/composables/use-connection'
 import { createImages, imagesKey } from '@src/renderer/src/phone/composables/use-images'
+import { createSeen, seenKey } from '@src/renderer/src/phone/composables/use-seen'
 import { createNotifications, notificationsKey } from '@src/renderer/src/phone/composables/use-notifications'
 import type { RemoteView } from '@src/shared/remote'
 import type { HistoryEntry } from '@src/shared/session'
@@ -42,6 +43,7 @@ async function open(history: HistoryEntry[] | undefined, view: Partial<RemoteVie
     global: {
       provide: {
         [imagesKey as symbol]: createImages(),
+        [seenKey as symbol]: createSeen(),
         [connectionKey as symbol]: connection,
         [notificationsKey as symbol]: createNotifications(() => 'Meldung')
       }

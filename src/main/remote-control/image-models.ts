@@ -10,7 +10,7 @@ import type { RemoteSources } from './sources'
 const FRESH_MS = 5 * 60_000
 const FAILED_MS = 60_000
 /** So lange wartet das Lesen eines Chats auf die erste Antwort. */
-const FIRST_MS = 1_000
+const FIRST_MS = 300
 
 /** Ohne Antwort ist es noch offen. */
 export type ReadsImages = (

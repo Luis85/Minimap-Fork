@@ -13,6 +13,7 @@ import {
   type RemoteRow,
   type RemoteView
 } from '../../../../shared/remote'
+import type { RemoteFile } from '../../../../shared/remote/images'
 import type { Answer } from './client'
 import { settled } from './outcome'
 
@@ -68,11 +69,16 @@ function delivered(answer: Answer): Delivery {
   return answer.status === 403 ? 'stale' : 'unconfirmed'
 }
 
+/** Was an einer Nachricht hängt: Bilder als `data:`-Adressen und Textdateien. */
+export interface Attached {
+  images: readonly string[]
+  files: readonly RemoteFile[]
+}
+
 /** Eine Nachricht; `request` bleibt, bis klar ist, dass sie ankam. */
-export interface Message {
+export interface Message extends Attached {
   request: string
   text: string
-  images: readonly string[]
 }
 
 /** So oft fragt das Handy nach einem Abriss nach, ob eine Nachricht ankam. */
@@ -82,9 +88,9 @@ const LOST_TRIES = 4
 export async function sendPrompt(
   send: Send,
   target: { id: string; sequence: number },
-  { request, text, images }: Message
+  { request, text, images, files }: Message
 ): Promise<Delivery> {
-  const order = { ...target, request, prompt: text, ...(images.length && { images }) }
+  const order = { ...target, request, prompt: text, ...(images.length && { images }), ...(files.length && { files }) }
   const result = delivered(await settled(send, remotePaths.prompt, order, LOST_TRIES))
   return result === 'offline' ? 'unconfirmed' : result
 }

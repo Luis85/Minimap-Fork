@@ -12,11 +12,13 @@ import { useMessages } from '../../composables/use-i18n'
 import { sessionStatusWord } from '../../sessions/status'
 import { useConnection } from '../composables/use-connection'
 import { useRemoteText } from '../composables/use-remote-text'
+import { useAsked } from '../composables/use-asked'
 import { useChatScroll } from '../composables/use-chat-scroll'
 import type { HomeProject } from '../composables/use-home'
 import { useIdeaDraft } from '../composables/use-idea-draft'
 import { useSession } from '../composables/use-session'
 import { useSpokenAnswer } from '../composables/use-spoken-answer'
+import ContextDock from '../docks/ContextDock.vue'
 import HandoverBar from '../docks/HandoverBar.vue'
 import PublishBar from '../docks/PublishBar.vue'
 import SessionDock from '../docks/SessionDock.vue'
@@ -49,19 +51,20 @@ const emit = defineEmits<{
   pull: [number: number | undefined, known: RemotePull | undefined]
   next: [row: RemoteRow]
   open: [row: RemoteRow]
-  idea: []
+  cleared: []
 }>()
 /** Der nicht abgeschickte Text; er überlebt den Wechsel zur Liste. */
 const draft = defineModel<string>('draft', { required: true })
 const t = useRemoteText()
 const messages = useMessages()
-const { online } = useConnection()
+const { online, device } = useConnection()
 const atEnd = ref(true)
-const { view, history, loading, loadEarlier, busy, refused, sending, carried, decided, ...orders } = useSession(
-  props.session.id,
-  () => emit('gone'),
-  () => atEnd.value
-)
+const { view, fresh, clear, history, loading, loadEarlier, busy, refused, sending, carried, decided, ...orders } =
+  useSession(
+    props.session.id,
+    () => emit('gone'),
+    () => atEnd.value
+  )
 
 /** Was aus dem Hauptchat abzweigte, in der Folge der Liste. */
 const branches = computed(() => {
@@ -73,14 +76,19 @@ const origin = computed(() => {
   const { from } = props.session
   return from === undefined ? undefined : props.rows?.find(({ main }) => main === from)
 })
+/** Der belegte Kontext steht mit Zahlen da; beim Hauptchat lässt er sich dort leeren. */
+const measuring = ref(false)
+async function clearChat(): Promise<void> {
+  if (await clear()) emit('cleared')
+  else measuring.value = false
+}
 const listing = ref(false)
 const listed = computed(() => listing.value && branches.value.length > 0)
 const status = computed(() => view.value?.status ?? props.session.status)
 const blank = computed(() => !view.value?.history?.entries.length)
 const locked = computed(() => busy.value || !online.value)
 /** Anfragen kommen nacheinander: Nach der Antwort steht die nächste da. */
-const request = computed(() => (view.value?.control ? view.value.requests?.[0] : undefined))
-const requestKey = computed(() => (request.value ? request.value.requestId + ' ' + request.value.actionId : ''))
+const { request, requestKey, answered } = useAsked(view, decided)
 /** Nach der letzten Antwort hier geht es bei der nächsten Session weiter. */
 const upcoming = computed(() => (decided.value && !request.value ? props.next : undefined))
 /** Die gewählte Antwort auf die offene Anfrage. */
@@ -150,7 +158,9 @@ watch([showsDraft, listed], async ([shown, open]) => {
       :branched="!!origin"
       @back="$emit('back')"
       @project="$emit('project', $event)"
-      @idea="$emit('idea')"
+      :context="view?.context"
+      :measuring="measuring"
+      @measure="measuring = !measuring"
       @list="listing = !listing"
       @origin="origin && $emit('next', origin)"
       @branch-off="$emit('continue', $event)"
@@ -226,7 +236,16 @@ watch([showsDraft, listed], async ([shown, open]) => {
       @device="$emit('device')"
     />
     <NextSession v-if="upcoming" :row="upcoming" @open="$emit('next', upcoming)" />
+    <ContextDock
+      v-if="measuring"
+      :context="view?.context"
+      :clears="!!home && device.start"
+      :locked="locked || occupied"
+      @close="measuring = false"
+      @clear="clearChat"
+    />
     <SessionDock
+      v-else
       v-model="draft"
       v-model:shows-draft="showsDraft"
       :session="session"
@@ -237,6 +256,8 @@ watch([showsDraft, listed], async ([shown, open]) => {
       :choice="choice"
       :sending="sending !== undefined"
       :locked="locked"
+      :fresh="fresh"
+      :settled="answered"
       :orders="orders"
       :delivered="delivered"
       @device="$emit('device')"

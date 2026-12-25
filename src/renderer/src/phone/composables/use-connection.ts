@@ -84,7 +84,14 @@ export function createConnection(scope: string) {
     token.value = storedToken(scope)
   }
 
+  /** Vergisst den Zugang in diesem Browser. */
+  function leave(): void {
+    storeToken(scope, '')
+    token.value = ''
+  }
+
   return {
+    leave,
     paired: computed(() => token.value !== ''),
     live: computed(() => streams.value > 0),
     problem,

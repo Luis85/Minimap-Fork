@@ -5,7 +5,7 @@
 import { computed, ref } from 'vue'
 import { isClaudeInstance } from '../../../shared/accounts/instance'
 import { targets } from '../../../shared/provider-settings'
-import { sessionRank } from '../../../shared/session'
+import { sessionRank, type Session } from '../../../shared/session'
 import type { NativeReason } from '../../../shared/sessions/native-values'
 import { api } from '../app/api'
 import { startReasonWord } from '../sessions/native-start-reason'
@@ -58,10 +58,21 @@ export function useMainChat() {
     opening.value = true
     const reason = await reach().catch((): NativeReason => 'unavailable')
     opening.value = false
-    if (!reason) return
+    if (reason) complain(reason)
+  }
+  function complain(reason: NativeReason): void {
     const claude = isClaudeInstance(main.value?.providerId ?? targets.claudeChat.instanceId)
     const text = startReasonWord(reason, t.value, claude) ?? t.value.nativeChat.error
     notices.show({ kind: 'window', tone: 'error', text, ttl: NOTICE_TTL.window })
   }
-  return { main, branches, open, opening, openSession: actions.open }
+  /** Leert den Hauptchat (remote-control/60): Das alte Gespräch bleibt als gewöhnliche Session, ein neues steht da. */
+  async function clear(session: Session): Promise<void> {
+    if (opening.value) return
+    opening.value = true
+    const reply = await starts.clearMain(session.id).catch(() => ({ reason: 'unavailable' as const }))
+    opening.value = false
+    if ('reason' in reply) complain(reply.reason)
+    else await open()
+  }
+  return { main, branches, open, opening, clear, openSession: actions.open }
 }

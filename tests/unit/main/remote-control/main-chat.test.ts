@@ -123,6 +123,33 @@ it('ist am Rechner derselbe: Wer dort beginnt, schreibt am Handy weiter', async 
   expect('value' in kept && kept.value[0]!.conversation.history[0]!.prompt).toBe('Hallo')
 })
 
+// remote-control/60
+it('beginnt nach dem Leeren neu; das alte Gespräch bleibt als gewöhnliche Session', async () => {
+  const { answered, begin, chat, project, sessions, sessionId } = await share()
+  const first = await begin()
+  const clear = async () => chat.act({ id: first.id, sequence: 0, decision: 'clear' }, () => true)
+  expect(await clear()).toEqual({ reason: 'busy' })
+  answered('Nichts.')
+  const old = sessionId()
+  expect(await clear()).toEqual({ value: true })
+  expect((await chat.list()).filter((row) => row.main !== undefined)).toEqual([])
+  const kept = sessions.overview.list(root).sessions.find(({ id }) => id === old)
+  expect(kept).toMatchObject({ title: 'Was ist offen?', status: 'ended' })
+  expect(kept?.main).toBeUndefined()
+  const second = await begin()
+  expect(second).toMatchObject({ main: project })
+  expect(second.id).not.toBe(first.id)
+  const said = JSON.stringify((await chat.read(second.id))?.history?.entries)
+  expect(said).not.toContain('Nichts.')
+})
+
+it('leert nur den Hauptchat', async () => {
+  const { answered, begin, chat } = await share()
+  const row = await begin({ folder: 'main' })
+  answered('Fertig.')
+  expect(await chat.act({ id: row.id, sequence: 0, decision: 'clear' }, () => true)).not.toEqual({ value: true })
+})
+
 it('entsteht auch bei gleichzeitigem Start an Rechner und Handy nur einmal', async () => {
   const { chat, order, sessions, starts } = await share()
   const open = () => openMainChat(sessions, root, 'fake' as never)

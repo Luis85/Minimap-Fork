@@ -14,7 +14,7 @@ import type { NativeAgentProvider, NativeReply } from '../../ports/native-agent-
 import type { Connection } from '../../ports/connection'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { NativeSessions, NativeAutomations } from '../../sessions'
-import { createNativeTeam, createNativeMail, openMainChat, startNative } from '../../sessions'
+import { createNativeTeam, createNativeMail, clearMainChat, openMainChat, startNative } from '../../sessions'
 import type { AppRouter } from '../sender'
 import type { ChatPreview } from '../../chat-preview'
 import type { NativeExtensions } from '../../ports/native-extensions'
@@ -294,6 +294,7 @@ export function routeNative(
       return within(page, (root) => sessions.open(root, folder, id))
     },
     openMain: (id, page) => within(page, (root) => openMainChat(sessions, root, id)),
+    clearMain: (id, page) => write(page, id, (item) => clearMainChat(sessions, item)),
     resume: (id, page) =>
       write(page, id, async (item) => {
         const resumed = await item.resume()

@@ -1,11 +1,11 @@
 <script setup lang="ts">
 /**
  * Der Kopf einer Session: ihr Name, Status und Projekt, rechts der Weg zu ihrem Pull Request. Beim Hauptchat steht statt
- * des Namens sein Projekt zur Wahl, rechts, was aus ihm abzweigte, der Weg in einen abgezweigten Chat und in eine neue Idee.
+ * des Namens sein Projekt zur Wahl, rechts, was aus ihm abzweigte, und der Weg in einen abgezweigten Chat. Ganz rechts steht, wie voll der Kontext ist.
  */
 import { GitBranchPlus, GitPullRequest, MessagesSquare } from '@lucide/vue'
 import { computed } from 'vue'
-import type { RemoteRow } from '../../../../shared/remote'
+import type { RemoteContext, RemoteRow } from '../../../../shared/remote'
 import type { RemotePull } from '../../../../shared/remote/pulls'
 import AppIcon from '../../components/ui/AppIcon.vue'
 import { useMessages } from '../../composables/use-i18n'
@@ -16,6 +16,7 @@ import type { HomeProject } from '../composables/use-home'
 import { useRemoteText } from '../composables/use-remote-text'
 import type { Continuation } from '../route'
 import { selectValue } from '../select-value'
+import ContextMeter from './ContextMeter.vue'
 import ViewHeader from './ViewHeader.vue'
 
 const props = defineProps<{
@@ -37,6 +38,10 @@ const props = defineProps<{
   branched: boolean
   /** Es gibt noch keinen Verlauf, aus dem etwas abzweigen könnte. */
   blank: boolean
+  /** Der belegte Kontext; fehlt, wo ihn niemand nennt. */
+  context: RemoteContext | undefined
+  /** Seine Zahlen stehen unten da. */
+  measuring: boolean
 }>()
 defineEmits<{
   back: []
@@ -44,7 +49,7 @@ defineEmits<{
   branchOff: [from: Continuation]
   list: []
   origin: []
-  idea: []
+  measure: []
   pull: [number: number | undefined, known: RemotePull | undefined]
 }>()
 const t = useRemoteText()
@@ -69,7 +74,9 @@ const reference = computed(() => (props.home ? undefined : props.linked))
       ><span class="status-dot" /><span class="status-word">{{ word }}</span
       ><span v-if="question" class="visually-hidden">: {{ question }}</span></span
     >
-    <span v-if="!home" class="project"><NativeProviderMark :provider="session.provider" />{{ session.project }}</span>
+    <span v-if="!home && !branched" class="project"
+      ><NativeProviderMark :provider="session.provider" />{{ session.project }}</span
+    >
     <button v-if="branched" type="button" class="origin" @click="$emit('origin')">
       <AppIcon name="chat" />{{ messages.sidebar.mainChat.from }}
     </button>
@@ -100,17 +107,7 @@ const reference = computed(() => (props.home ? undefined : props.linked))
         <GitBranchPlus :size="18" aria-hidden="true" />
       </button>
       <button
-        v-if="home"
-        type="button"
-        class="icon-button"
-        :aria-label="t.newIdea"
-        :disabled="!online"
-        @click="$emit('idea')"
-      >
-        <AppIcon name="plus" />
-      </button>
-      <button
-        v-else-if="reference"
+        v-if="reference"
         type="button"
         class="button pull"
         :aria-label="[t.pulls.one, reference.reference].filter(Boolean).join(' ')"
@@ -118,6 +115,7 @@ const reference = computed(() => (props.home ? undefined : props.linked))
       >
         <GitPullRequest :size="18" aria-hidden="true" />{{ reference.reference }}
       </button>
+      <ContextMeter v-if="context" :context="context" :open="measuring" @toggle="$emit('measure')" />
     </template>
   </ViewHeader>
 </template>

@@ -7,7 +7,7 @@ import { useTapGuard } from '../composables/use-tap-guard'
 defineProps<{ question: string; action: string; locked: boolean }>()
 defineEmits<{ confirm: []; cancel: [] }>()
 const t = useRemoteText()
-const guarded = useTapGuard()
+const waiting = useTapGuard()
 const group = useTemplateRef('group')
 // Der Knopf, der hierher führte, ist fort; ohne das begänne die Tastatur wieder oben auf der Seite.
 onMounted(() => group.value?.focus({ preventScroll: true }))
@@ -17,7 +17,7 @@ onMounted(() => group.value?.focus({ preventScroll: true }))
   <div ref="group" class="dock choice" role="group" tabindex="-1" :aria-label="question">
     <p>{{ question }}</p>
     <button type="button" class="button" @click="$emit('cancel')">{{ t.cancel }}</button>
-    <button type="button" class="button primary" :disabled="locked" @click="guarded(() => $emit('confirm'))">
+    <button type="button" class="button primary" :disabled="locked || waiting" @click="$emit('confirm')">
       {{ action }}
     </button>
   </div>

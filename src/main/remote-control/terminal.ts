@@ -3,7 +3,7 @@
  * Eingabe ist an einen gezeigten Stand gebunden; was sich inzwischen änderte, nimmt der Rechner nicht an.
  */
 import type { RemoteAction, RemoteReceipt, RemoteView } from '../../shared/remote'
-import type { RemoteImages } from '../../shared/remote/images'
+import type { RemoteAttached } from '../../shared/remote/images'
 import type { TerminalScreen } from '../../shared/terminal'
 import type { Session } from '../../shared/session'
 import type { OpenEnvironment } from '../ports/window-registry'
@@ -179,9 +179,9 @@ export function terminalAccess(
       prompt: string,
       version: number,
       _mayStart?: () => boolean,
-      images?: RemoteImages
+      attached?: RemoteAttached
     ): Promise<RemoteReceipt> {
-      if (images) return { reason: 'unsuited' }
+      if (attached) return { reason: 'unsuited' }
       if (!reader) return { reason: 'unsuited' }
       if (reader.readsAsCommand(prompt)) return { reason: 'command' }
       if (/\p{Cc}/u.test(prompt.replaceAll('\n', ' '))) return { reason: 'unsuited' }

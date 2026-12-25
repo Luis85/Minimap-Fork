@@ -1,6 +1,6 @@
 import { parse } from 'valibot'
 import { expect, it } from 'vitest'
-import { endingOf, messageVersion, runningState } from '@src/shared/remote/native-state'
+import { contextOf, endingOf, messageVersion, runningState } from '@src/shared/remote/native-state'
 import { nativeSnapshot } from '@src/shared/sessions/native-session'
 
 const running = (shell: boolean) =>
@@ -53,4 +53,14 @@ it('entwertet eine Nachricht nicht mit einer Anfrage, die Minimap selbst beantwo
   const own = [requested(2, 'a', true), { kind: 'resolved', sequence: 3, requestId: 'a' }]
   expect(messageVersion(chat(started, ...own))).toBe(1)
   expect(messageVersion(chat(started, ...own, requested(4, 'b')))).toBe(4)
+})
+
+// remote-control/60
+it('nennt den belegten Kontext, einen Anteil nur aus gemeldeten Werten', () => {
+  const usage = { used: 180_000, limit: 200_000, origin: 'reported' as const, model: 'm', current: true }
+  const at = (contextUsage: object) => contextOf({ ...running(true), contextUsage } as ReturnType<typeof running>)
+  expect(at(usage)).toEqual({ context: { used: 180_000, limit: 200_000, fraction: 0.9, level: 2, current: true } })
+  expect(at({ ...usage, current: false }).context).toMatchObject({ fraction: 0.9, level: 0, current: false })
+  expect(at({ ...usage, origin: 'estimated' }).context).not.toHaveProperty('fraction')
+  expect(contextOf(running(true))).toEqual({})
 })

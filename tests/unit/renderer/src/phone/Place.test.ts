@@ -42,7 +42,7 @@ it('schließt mit der Zurück-Geste die Session und setzt den Fokus auf ihre Zei
 
 it('führt aus einem Reiter erst zum Chat zurück, bevor die Seite endet', async () => {
   const page = await pairedPage()
-  await openTab(page, 'Gerät')
+  await openTab(page, 'Einstellungen')
   await gesture(0)
   expect(page.get('nav.tabs [aria-current]').text()).toBe('Chat')
   expect(document.title).toBe('Chat · Minimap')
@@ -52,7 +52,7 @@ it('führt auch aus einer Session über einen anderen Reiter gleich zum Chat zur
   const page = await pairedPage()
   await open(page)
   const back = vi.spyOn(history, 'go').mockImplementation(() => {})
-  await openTab(page, 'Gerät')
+  await openTab(page, 'Einstellungen')
   expect(back).toHaveBeenCalledWith(-1)
   await gesture(0)
   expect(page.get('nav.tabs [aria-current]').text()).toBe('Chat')
@@ -66,7 +66,7 @@ it('geht mit „Zurück“ im Verlauf zurück und legt beim Wechsel der Reiter n
   expect(back).toHaveBeenCalledWith(-1)
   expect(page.find('.view').exists()).toBe(false)
   const push = vi.spyOn(history, 'pushState')
-  await click(page, 'Gerät')
+  await click(page, 'Einstellungen')
   expect(push).not.toHaveBeenCalled()
 })
 

@@ -14,7 +14,8 @@ export const sessionHistorySchema = schemaOf<HistoryEntry[]>()(
         kind: v.literal('message'),
         role: v.picklist(['user', 'assistant']),
         text: v.string(),
-        images: v.optional(v.number())
+        images: v.optional(v.number()),
+        files: v.optional(v.array(v.string()))
       }),
       v.object({
         kind: v.literal('tool'),

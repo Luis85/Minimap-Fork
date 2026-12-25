@@ -32,6 +32,7 @@ import PhoneLists from './views/PhoneLists.vue'
 import PullView from './views/PullView.vue'
 import SessionView from './views/SessionView.vue'
 import TabBar from './views/TabBar.vue'
+import ViewHeader from './views/ViewHeader.vue'
 
 const t = useRemoteText()
 const { forget } = providePage()
@@ -53,7 +54,7 @@ const wide = useWide()
 const settleFocus = useViewFocus(useTemplateRef('panes'))
 // Hier statt in der Ansicht: Der Browser bietet den Dialog gleich nach dem Laden an.
 const { installed, needsHelp, install } = useInstall()
-const { rows, others, counts, nextAfter } = useSessions()
+const { rows, others, counts, nextAfter, cleared } = useSessions()
 const { projects, project, chat, choose } = useHome(rows, route)
 const pulls = usePulls(() => route.value.tab === 'pulls' && (wide.value || !route.value.pull))
 const waitingPulls = useWaitingPulls(pulls.read)
@@ -199,7 +200,6 @@ watch(paired, (now) => {
           @update:model-value="start.drafts.set(sheet, $event)"
           @start="start.start"
           @back="closeForm"
-          @idea="go({ tab: 'chat', form: true, idea: true })"
           @project="choose"
           @device="go({ tab: 'device' })"
         />
@@ -211,7 +211,7 @@ watch(paired, (now) => {
           :home="home"
           :rows="rows"
           :next="nextAfter(session.id)"
-          @idea="go({ tab: 'chat', form: true, idea: true })"
+          @cleared="(cleared(session.id), go({ tab: 'chat' }))"
           @open="openSession"
           @next="openNext"
           @project="choose"
@@ -247,7 +247,10 @@ watch(paired, (now) => {
           @back="closePull(pull.id)"
           @gone="leavePull"
         />
-        <LoadingState v-else-if="route.tab === 'chat'" class="view" />
+        <article v-else-if="route.tab === 'chat'" class="view">
+          <ViewHeader :title="t.tabs.chat" root />
+          <LoadingState />
+        </article>
       </main>
       <TabBar :tab="route.tab" :waiting="waiting" :pulls="device.pulls" @select="go({ tab: $event })" />
     </template>

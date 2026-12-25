@@ -178,6 +178,8 @@ export const native = {
   }),
   /** Der Hauptchat des Projekts, den auch das Handy führt; fehlt er, beginnt hier ein leerer (remote-control/43). */
   openMain: request('native.open-main', { in: providerId, out: reply(sessionId) }),
+  /** Leert den Hauptchat; das Gespräch bleibt als Session (remote-control/60). */
+  clearMain: request('native.clear-main', { in: sessionId, out: accepted }),
   saveTransfer: request('native.save-transfer', { in: handoffDraft, out: accepted }),
   transfer: request('native.transfer', { in: handoffRequest, out: reply(destination) }),
   transferInfo: request('native.transfer-info', { in: sessionId, out: reply(handoffInfo), reads: true }),

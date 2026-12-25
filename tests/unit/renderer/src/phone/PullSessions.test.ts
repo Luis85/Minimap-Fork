@@ -157,7 +157,6 @@ describe('Neue Session', () => {
     computer.starts.push('pending', { row })
     computer.views.set('neu', { sequence: 1, status: 'running', writable: false })
     const page = await openPull()
-    expect(page.find('textarea').exists()).toBe(false)
     await click(page, action)
     expect(field(page, 'Projekt').element.value).toBe(PROJECT)
     expect(field(page, 'Arbeitsordner').text()).toBe('Worktree des Pull Requests')

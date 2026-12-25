@@ -11,7 +11,7 @@ import type {
   RemoteUnsaved,
   RemoteView
 } from '../../shared/remote'
-import type { RemoteImages } from '../../shared/remote/images'
+import type { RemoteAttached } from '../../shared/remote/images'
 import type { RemoteTarget, RemotePublish, RemotePublished } from '../../shared/remote/publish'
 import type {
   RemoteHanded,
@@ -77,7 +77,7 @@ export interface RemoteChat {
     sequence: number,
     authorized?: () => boolean,
     mayStart?: () => boolean,
-    images?: RemoteImages
+    attached?: RemoteAttached
   ): Promise<RemoteReceipt>
   act(input: RemoteAction, authorized: () => boolean): Promise<RemoteReceipt>
   starts: RemoteStarts

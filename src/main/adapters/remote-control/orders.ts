@@ -10,19 +10,19 @@ import {
   remoteStart,
   type RemoteReceipt
 } from '../../../shared/remote'
-import { IMAGE_BODY_BYTES } from '../../../shared/remote/images'
+import { attachesFew, ATTACHED_BODY_BYTES } from '../../../shared/remote/images'
 import { remotePublish } from '../../../shared/remote/publish'
 import { remoteHandover } from '../../../shared/remote/pulls'
 import { withoutRequest } from './device-rights'
 import type { Outcome } from './outcomes'
 import { mayInterrupt, reply, soon, type RequestScope } from './scope'
 
-/** Größer als ein Text sind nur Nachrichten, die Bilder tragen können. */
+/** Größer als ein Text sind nur Nachrichten, die Bilder und Dateien tragen können. */
 const BODY_BYTES = 32_768
-const withImages: readonly (string | undefined)[] = [remotePaths.prompt, remotePaths.start]
+const attaching: readonly (string | undefined)[] = [remotePaths.prompt, remotePaths.start]
 
 async function body(request: IncomingMessage) {
-  const most = withImages.includes(request.url) ? IMAGE_BODY_BYTES : BODY_BYTES
+  const most = attaching.includes(request.url) ? ATTACHED_BODY_BYTES : BODY_BYTES
   const size = Number(request.headers['content-length'])
   if (!Number.isInteger(size) || size <= 0 || size > most) return
   const chunks: Buffer[] = []
@@ -85,7 +85,12 @@ async function act(input: unknown, scope: RequestScope) {
   const action = v.safeParse(remoteAction, input)
   if (!action.success) return finish(400)
   const { decision } = action.output
-  const authorized = () => allowed() && (decision === 'interrupt' ? mayInterrupt(scope) : devices.controls(token))
+  const may = () => {
+    if (decision === 'interrupt') return mayInterrupt(scope)
+    // Nach dem Leeren beginnt ein neuer Chat: Das darf, wer Sessions starten darf.
+    return decision === 'clear' ? devices.starts(token) : devices.controls(token)
+  }
+  const authorized = () => allowed() && may()
   if (!authorized()) return finish(403)
   received(scope, await chat.act(action.output, authorized))
 }
@@ -93,7 +98,7 @@ async function act(input: unknown, scope: RequestScope) {
 export async function post(request: IncomingMessage, scope: RequestScope) {
   const { chat, allowed, finish } = scope
   if (request.headers['content-type'] !== 'application/json') return finish(403)
-  // Vor dem Lesen: Ohne das Recht nimmt der Rechner auch keine Bilder entgegen.
+  // Vor dem Lesen: Ohne das Recht nimmt der Rechner auch keine Anhänge entgegen.
   if (request.url === remotePaths.start && !scope.devices.starts(scope.token)) return finish(403)
   const input = await body(request)
   if (!allowed()) return finish(401)
@@ -102,6 +107,7 @@ export async function post(request: IncomingMessage, scope: RequestScope) {
   if (request.url === remotePaths.sync) return syncPulls(scope)
   if (request.url === remotePaths.start)
     return begin(remoteStart, input, scope, async (order, authorized) => {
+      if (!attachesFew(order)) return { reason: 'changed' }
       const approves = () => order.profile !== 'allow-all' || scope.devices.controls(scope.token)
       const started = await chat.starts.start(order, () => authorized() && approves())
       return 'row' in started && !scope.devices.controls(scope.token)
@@ -117,11 +123,12 @@ export async function post(request: IncomingMessage, scope: RequestScope) {
 async function sendPrompt(input: unknown, scope: RequestScope) {
   const { chat, allowed, finish, token, outcomes: kept } = scope
   const parsed = v.safeParse(remoteCommand, input)
-  if (!parsed.success) return finish(400)
-  const { id, prompt, sequence, images, request = randomUUID() } = parsed.output
+  if (!parsed.success || !attachesFew(parsed.output)) return finish(400)
+  const { id, prompt, sequence, images, files, request = randomUUID() } = parsed.output
   const mayStart = () => scope.devices.starts(scope.token)
+  const attached = images || files ? { images, files } : undefined
   const deliver = async (): Promise<Outcome> => {
-    const receipt = await chat.send(id, prompt, sequence, allowed, mayStart, images)
+    const receipt = await chat.send(id, prompt, sequence, allowed, mayStart, attached)
     return 'value' in receipt ? { status: 204 } : { status: 409, data: JSON.stringify(receipt) }
   }
   await settle(scope, kept.find(token, request) ?? kept.keep(token, request, deliver()))

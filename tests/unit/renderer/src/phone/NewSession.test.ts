@@ -196,7 +196,7 @@ describe('Start', () => {
     expect(page.get('.notice').text()).toBe(text)
     expect(page.get('textarea').element.value).toBe(' Baue den Export ')
     expect(page.findAll('button').map((item) => item.text())).not.toContain('Zustimmen')
-    await click(page, 'Gerät')
+    await click(page, 'Einstellungen')
     expect(page.find('.notice').exists()).toBe(false)
   })
 })

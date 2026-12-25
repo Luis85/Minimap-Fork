@@ -52,7 +52,16 @@ function turnRows({ prompt, events, references = [] }: Turn, cwd: string, prompt
     else rows.push({ kind: 'message', role, text })
   }
   const images = references.filter((ref) => imageNameOf(ref) !== undefined).length
-  rows.push({ kind: 'message', role: 'user', text: taskOf(prompt, promptText), ...(images && { images }) })
+  const files = references.flatMap((ref) =>
+    ref.kind === 'attachment' && imageNameOf(ref) === undefined ? [ref.name] : []
+  )
+  rows.push({
+    kind: 'message',
+    role: 'user',
+    text: taskOf(prompt, promptText),
+    ...(images && { images }),
+    ...(files.length && { files })
+  })
   const calls = new Map<string, { status: Tool['status']; entries: HistoryEntry[]; targets: Set<string | undefined> }>()
   function use(tool: Tool): void {
     const { actionId, status, target } = tool

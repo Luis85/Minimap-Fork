@@ -3,30 +3,39 @@
  * Antwort auf die offene Anfrage: ablehnen, einmal, für die Session oder alles erlauben, eine Frage beantworten.
  * Nur „Alles erlauben“ fragt nach. Weil die Knöpfe von selbst erscheinen, gilt der erste Augenblick nicht (`useTapGuard`).
  */
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import type { RemoteRequest } from '../../../../shared/remote'
 import { useMessages } from '../../composables/use-i18n'
+import { usePressed } from '../composables/use-asked'
 import { useRemoteText } from '../composables/use-remote-text'
 import { useTapGuard } from '../composables/use-tap-guard'
 import ApproveButton from './ApproveButton.vue'
 import ConfirmDock from './ConfirmDock.vue'
 import PhoneComposer from './PhoneComposer.vue'
 
-defineProps<{
+const props = defineProps<{
   request: RemoteRequest
+  /** Eine Antwort ist unterwegs, oder diese Anfrage ist schon beantwortet. */
   locked: boolean
   /** Ob eine Antwort dasteht, gewählt, geschrieben oder beides. */
   answered: boolean
   /** Ob sich hier alles Weitere erlauben lässt. */
   allowable: boolean
 }>()
-defineEmits<{ decide: [decision: 'approve' | 'approve-session' | 'deny']; 'allow-all': []; reply: [] }>()
+const emit = defineEmits<{ decide: [decision: 'approve' | 'approve-session' | 'deny']; 'allow-all': []; reply: [] }>()
 /** Die eigene Antwort auf eine Frage oder was zur gewählten noch zu sagen ist. */
 const answer = defineModel<string>('answer', { required: true })
 const t = useRemoteText()
 const messages = useMessages()
 const confirming = ref(false)
-const guarded = useTapGuard()
+const waiting = useTapGuard()
+const pressed = usePressed<'deny' | 'approve'>(() => props.locked)
+const inert = computed(() => props.locked || waiting.value)
+
+function decide(decision: 'approve' | 'approve-session' | 'deny'): void {
+  pressed.value = decision === 'deny' ? 'deny' : 'approve'
+  emit('decide', decision)
+}
 </script>
 
 <template>
@@ -45,16 +54,17 @@ const guarded = useTapGuard()
       :placeholder="t.ownAnswer"
       :action="t.reply"
       labelled
-      :ready="answered"
+      :ready="answered && !waiting"
       :locked="locked"
-      @send="guarded(() => $emit('reply'))"
+      @send="$emit('reply')"
     >
       <template #options>
         <button
           type="button"
           class="button quiet deny"
-          :disabled="locked"
-          @click="guarded(() => $emit('decide', 'deny'))"
+          :disabled="inert"
+          :aria-busy="pressed === 'deny'"
+          @click="decide('deny')"
         >
           {{ t.deny }}
         </button>
@@ -62,17 +72,18 @@ const guarded = useTapGuard()
     </PhoneComposer>
   </div>
   <div v-else class="dock choice">
-    <button type="button" class="button" :disabled="locked" @click="guarded(() => $emit('decide', 'deny'))">
+    <button type="button" class="button" :disabled="inert" :aria-busy="pressed === 'deny'" @click="decide('deny')">
       {{ t.deny }}
     </button>
     <ApproveButton
       v-if="request.canApprove"
-      :locked="locked"
+      :locked="inert"
+      :busy="pressed === 'approve'"
       :for-session="!!request.forSession"
       :allowable="allowable"
-      @approve="guarded(() => $emit('decide', 'approve'))"
-      @approve-session="guarded(() => $emit('decide', 'approve-session'))"
-      @allow-all="guarded(() => (confirming = true))"
+      @approve="decide('approve')"
+      @approve-session="decide('approve-session')"
+      @allow-all="confirming = true"
     />
   </div>
 </template>

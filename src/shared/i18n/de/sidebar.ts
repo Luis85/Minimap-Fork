@@ -227,6 +227,7 @@ export const sidebar = {
   mainChat: {
     name: 'Chat',
     from: 'aus Chat',
+    clear: 'Chat leeren',
     branches: (count: number) => (count === 1 ? '1 Abzweigung' : `${count} Abzweigungen`)
   },
   loose: 'Ohne Ticket',

@@ -8,7 +8,7 @@ Eine Kopplung gilt für diesen Rechner und dieses Minimap-Profil. Gekoppelte Ger
 2. Den QR-Code mit der Handykamera scannen oder die Adresse im Browser öffnen und den sechsstelligen **Zugangscode** eintippen, der unter dem QR-Code steht. Auf dem iPhone fragt die Seite nach dem Scannen erst: **In Safari öffnen** meldet dich in Safari an, **Hier verbinden** in dem Browser, in dem die Seite gerade steht. Der Codescanner des Kontrollzentrums hat einen eigenen Speicher; wer dort koppelt, ist in Safari nicht angemeldet. Wer ihn sieht und Netzzugriff hat, kann alle laufenden Sessions des Rechners und die Pull Requests der offenen Projekte lesen und den Sessions der offenen Projekte Aufträge senden. Der Code gilt einmal für 30 Minuten und endet nach fünf falschen Eingaben; dann am Rechner einen neuen anfordern. Bei Bedarf Remote Control aus- und wieder einschalten.
 3. Sobald das Handy unter **Gekoppelte Geräte** erscheint, die Seite im Browser als Lesezeichen speichern. Beim nächsten Mal genügt das Lesezeichen, sobald Remote Control aktiv ist.
 4. Eine Session aus der Liste wählen. Über den Pfeil oben links zurückkehren. Die Seite hält nicht abgeschickte Texte pro Session getrennt, bis die Seite neu geladen wird.
-5. Über **Weiteres Gerät koppeln** für jedes weitere Handy einen eigenen Code anfordern. Es sind bis zu 16 Geräte möglich. Vergleiche die sechs Zeichen auf dem Handy unter **Gerät → Kennung** mit der Gerätezeile am Rechner, bevor du Rechte vergibst.
+5. Über **Weiteres Gerät koppeln** für jedes weitere Handy einen eigenen Code anfordern. Es sind bis zu 16 Geräte möglich. Vergleiche die sechs Zeichen auf dem Handy unter **Einstellungen → Kennung** mit der Gerätezeile am Rechner, bevor du Rechte vergibst.
 
 ## Zugriff verwalten
 
@@ -24,13 +24,13 @@ Eine Kopplung gilt 90 Tage für das jeweilige Browserprofil. Das Handy speichert
 
 ## Installation und Benachrichtigungen
 
-Beides steht auf dem Handy unter **Gerät**. **Installieren** öffnet den Installationsdialog, wenn der Browser ihn anbietet. Andernfalls im Browsermenü „Zum Home-Bildschirm“ verwenden. Bei getrenntem Speicher den Zugangscode aus dem Kopplungsdialog in der installierten App eingeben. Je nach Browser ist ein vertrauenswürdiges Zertifikat erforderlich. Der Service Worker speichert keine Sitzungsdaten und zeigt bei fehlender Verbindung einen Hinweis.
+Beides steht auf dem Handy unter **Einstellungen**. **Installieren** öffnet den Installationsdialog, wenn der Browser ihn anbietet. Andernfalls im Browsermenü „Zum Home-Bildschirm“ verwenden. Bei getrenntem Speicher den Zugangscode aus dem Kopplungsdialog in der installierten App eingeben. Je nach Browser ist ein vertrauenswürdiges Zertifikat erforderlich. Der Service Worker speichert keine Sitzungsdaten und zeigt bei fehlender Verbindung einen Hinweis.
 
 **Benachrichtigen** meldet Rückfragen aller Sessions und Fragen des Autopiloten, egal welche Ansicht offen ist, solange der Browser die Verbindung aufrechterhält. Die Benachrichtigung nennt keine Inhalte. Ein Tipp darauf öffnet die Session oder den Pull Request. Bei geschlossener App oder angehaltenem Browser gibt es keinen Zustelldienst im Hintergrund.
 
 ## Neue Session vom Handy
 
-Unter **Sessions** steht unten ein Eingabefeld; die erste Nachricht beginnt darin eine neue Session in einem offenen Projekt. Projekt, Arbeitsordner, Berechtigungen, Modell und Aufwand erscheinen, sobald du hineintippst. Ohne das Recht **Sessions starten** fehlt das Feld. Anbieter, Modelle und Aufwand nennt der Rechner; bei Claude gilt das Standardkonto des Ordners. Ein nicht angemeldeter Anbieter steht mit diesem Wort da und lässt sich nicht wählen. Zur Wahl stehen **Nur lesen**, **Erst fragen** (der Agent fragt vor jeder Dateiänderung und jedem Befehl) und, mit dem Recht für Freigaben, **Alles erlauben**. Kann ein Anbieter keine Befehle freigeben, steht dort **Mit Dateifreigabe**. Die übrigen Berechtigungen vergibt nur der Rechner. Die gewählte Berechtigung gilt auch für die nächsten Aufträge dieser Session. Freigaben erteilt das Handy nur mit dem Recht dafür.
+Unter **Sessions**, **Backlog** und **Einstellungen** steht unten ein Eingabefeld; die erste Nachricht beginnt darin eine neue Session in einem offenen Projekt. An einem Pull Request beginnt sie in dessen Worktree und ist mit ihm verknüpft. Projekt, Arbeitsordner, Berechtigungen, Modell und Aufwand erscheinen, sobald du hineintippst. Ohne das Recht **Sessions starten** fehlt das Feld. Anbieter, Modelle und Aufwand nennt der Rechner; bei Claude gilt das Standardkonto des Ordners. Ein nicht angemeldeter Anbieter steht mit diesem Wort da und lässt sich nicht wählen. Zur Wahl stehen **Nur lesen**, **Erst fragen** (der Agent fragt vor jeder Dateiänderung und jedem Befehl) und, mit dem Recht für Freigaben, **Alles erlauben**. Kann ein Anbieter keine Befehle freigeben, steht dort **Mit Dateifreigabe**. Die übrigen Berechtigungen vergibt nur der Rechner. Die gewählte Berechtigung gilt auch für die nächsten Aufträge dieser Session. Freigaben erteilt das Handy nur mit dem Recht dafür.
 
 - Der Rechner prüft jede Wahl beim Start erneut: Recht, offenes Projekt, Anbieter, Modell, Aufwand, Berechtigung und Vertrauen des Ordners. Schreibt im Ordner schon jemand, beginnt nur eine Session mit **Nur lesen**; dann einen neuen Worktree wählen.
 - Ein neuer Worktree entsteht vom ausgecheckten Branch. Brauchen seine Einrichtungsbefehle eine Zustimmung, führt Minimap sie nicht aus und startet keine Session. Zustimmen geht nur am Rechner. Steht das schon vorher fest, legt Minimap keinen Worktree an. Sonst nennt das Handy den Branch des Worktrees, der dabei entstand und bleibt; der nächste Versuch nimmt ihn weiter, solange Minimap läuft und er unberührt ist: kein neuer Commit, keine offene Änderung, und nichts anderes benutzt ihn. Sonst entsteht ein neuer.
@@ -38,12 +38,13 @@ Unter **Sessions** steht unten ein Eingabefeld; die erste Nachricht beginnt dari
 
 Die Session erscheint am Rechner sofort in der Übersicht. Während eines Laufs steht bei leerem Eingabefeld **Unterbrechen** statt **Senden**.
 
-## Bilder in Nachrichten
+## Bilder und Dateien in Nachrichten
 
-Im Chat, in einer neuen Session und in einer neuen Idee nimmt das Eingabefeld bis zu fünf Bilder an. Das Plus darin öffnet **Einfügen** (aus der Zwischenablage; das iPhone fragt dabei noch einmal nach) und **Foto**. Wo der Browser es anbietet, geht auch das gewöhnliche Einfügen im Text. Die Bilder stehen über dem Text und lassen sich einzeln entfernen; bis zum Senden bleiben sie beim jeweiligen Chat, bis die Seite neu geladen wird.
+Im Chat, in einer neuen Session und in einer neuen Idee nimmt das Eingabefeld zusammen bis zu fünf Bilder und Dateien an. Das Plus links darin öffnet **Einfügen** (aus der Zwischenablage; das iPhone fragt dabei noch einmal nach), **Foto** und **Datei**. Wo der Browser es anbietet, geht auch das gewöhnliche Einfügen im Text. Bilder und Dateien stehen über dem Text und lassen sich einzeln entfernen; bis zum Senden bleiben sie beim jeweiligen Chat, bis die Seite neu geladen wird.
 
 - Das Handy verkleinert jedes Bild auf höchstens 2.000 Pixel Kantenlänge und schickt es ohne Ort und Kameradaten. Minimap gibt es an den Agenten weiter und speichert es nicht; der Verlauf nennt nur, wie viele Bilder eine Nachricht hatte.
-- Zu einem Bild gehört ein Text. Während eines laufenden Auftrags wartet eine Nachricht mit Bild, bis er fertig ist.
+- Dateien gehen nur als Text: UTF-8, höchstens 200.000 Zeichen. Eine unbekannte Endung bekommt `.txt` dahinter; PDF und Office-Dateien lehnt das Handy ab. Der Verlauf nennt ihren Namen.
+- Zu einem Anhang gehört ein Text. Während eines laufenden Auftrags wartet eine Nachricht mit Anhang, bis er fertig ist.
 - Liest das gewählte Modell keine Bilder, steht das da; die Nachricht geht dann erst ohne sie hinaus. Antworten auf Rückfragen eines laufenden Auftrags und Terminals nehmen nur Text.
 
 ## Pull Requests auf dem Handy
@@ -70,11 +71,13 @@ Unter **Übersicht** stehen die Sessions des Pull Requests: die mit ihm verknüp
 
 ## Der Hauptchat
 
-Unten wechselst du zwischen **Chat**, **Sessions**, **Backlog** und **Gerät**; beim Tippen weicht die Leiste der Tastatur. Die Seite öffnet mit **Chat**: ein dauerhaftes Gespräch je Projekt, im Arbeitsordner. Die erste Nachricht beginnt es; endet es, geht es mit der nächsten weiter. Archivierst du es am Rechner, beginnt ein neues. Bei mehreren offenen Projekten wechselst du oben am Namen des Projekts; dort steht auch, in welchem der Hauptchat auf dich wartet. Am Rechner steht es als **Chat** fest über den Sessions.
+Unten wechselst du zwischen **Chat**, **Sessions**, **Backlog** und **Einstellungen**; beim Tippen weicht die Leiste der Tastatur. Die Seite öffnet mit **Chat**: ein dauerhaftes Gespräch je Projekt, im Arbeitsordner. Die erste Nachricht beginnt es; endet es, geht es mit der nächsten weiter. Archivierst du es am Rechner, beginnt ein neues. Bei mehreren offenen Projekten wechselst du oben am Namen des Projekts; dort steht auch, in welchem der Hauptchat auf dich wartet. Am Rechner steht es als **Chat** fest über den Sessions.
 
 **Abzweigen** beginnt daraus eine Session oder Idee und gibt auf Wunsch die letzte Nachricht und Antwort mit. Der Hauptchat läuft weiter. Die Zahl in seinem Kopf öffnet die Liste der Abzweigungen, die noch laufen; von dort führt **aus Chat** zurück.
 
-Unter **Gerät → Neue Chats** stehen Modell, Aufwand, Berechtigungen und Arbeitsordner, mit denen neue Chats auf diesem Gerät beginnen. Die Vorgaben bleiben im Browser des Geräts; ein laufender Chat behält seine Einstellungen.
+Oben rechts steht in jedem nativen Chat, wie viel vom Kontext belegt ist. Antippen nennt die Zahlen; im Hauptchat steht dort **Chat leeren**: Er beginnt neu, und das bisherige Gespräch bleibt als gewöhnliche Session am Rechner. Das braucht das Recht **Sessions starten** und geht nicht, solange der Agent arbeitet. Am Rechner steht **Chat leeren** im Kopf des Chats.
+
+Unter **Einstellungen → Neue Chats** stehen Modell, Aufwand, Berechtigungen und Arbeitsordner, mit denen neue Chats auf diesem Gerät beginnen. Die Vorgaben bleiben im Browser des Geräts; ein laufender Chat behält seine Einstellungen.
 
 Arbeitet im Arbeitsordner schon jemand, steht bei der Auswahl **geteilt**. Die neue Session beginnt trotzdem und teilt sich den Ordner. Nur solange dort gerade etwas startet oder stoppt, ist er gesperrt.
 

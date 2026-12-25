@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Wie der Hauptchat und was aus ihm abzweigte zueinander führen (remote-control/38): dort die Anzahl mit Menü, hier der Weg zurück. */
+/** Wie der Hauptchat und was aus ihm abzweigte zueinander führen (remote-control/38): dort die Anzahl mit Menü und das Leeren (60), hier der Weg zurück. */
 import { computed, useTemplateRef } from 'vue'
 import type { Session } from '../../../../shared/session'
 import { useMainChat } from '../../composables/use-main-chat'
@@ -10,11 +10,13 @@ import { sessionStatusWord, titleOf } from '../../sessions/status'
 import AppIcon from '../ui/AppIcon.vue'
 import ContextMenu from '../ui/ContextMenu.vue'
 
-defineProps<{ session: Session | undefined }>()
+const props = defineProps<{ session: Session | undefined }>()
 const t = useMessages()
-const { branches, open, openSession } = useMainChat()
+const { branches, open, opening, clear, openSession } = useMainChat()
 const button = useTemplateRef('button')
 const { at, toggle, close } = useButtonMenu(button)
+/** Im Lauf und bei einer offenen Anfrage bleibt der Chat, wie er ist. */
+const working = computed(() => props.session?.status === 'running' || props.session?.status === 'needs-you')
 const label = computed(() => t.value.sidebar.mainChat.branches(branches.value.length))
 const items = computed<MenuItem[]>(() =>
   branches.value.map((session) => ({
@@ -29,8 +31,12 @@ const items = computed<MenuItem[]>(() =>
   <button v-if="session?.fromMain" type="button" class="button quiet small origin" @click="open">
     <AppIcon name="chat" />{{ t.sidebar.mainChat.from }}
   </button>
-  <template v-else-if="session?.main && branches.length">
+  <template v-else-if="session?.main">
+    <button type="button" class="button quiet small origin" :disabled="opening || working" @click="clear(session)">
+      {{ t.sidebar.mainChat.clear }}
+    </button>
     <button
+      v-if="branches.length"
       ref="button"
       type="button"
       class="button quiet small origin"

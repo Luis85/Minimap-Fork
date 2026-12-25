@@ -1,13 +1,13 @@
 <script setup lang="ts">
 /**
  * Das Eingabefeld der Handyseite: der Composer der App (`native-composer.css`) mit fingerbreiten Knöpfen. Steht immer am
- * unteren Rand. Enter beginnt eine neue Zeile, gesendet wird mit dem Knopf. Ohne Auswahl (`options`) bleibt es einzeilig.
+ * unteren Rand, der Knopf zum Anhängen immer ganz links. Enter beginnt eine neue Zeile, gesendet wird mit dem Knopf. Ohne
+ * Auswahl (`options`) bleibt es einzeilig.
  */
 import { computed, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { ArrowUp, Plus, Square } from '@lucide/vue'
 import { MESSAGE_LIMIT } from '../../../../shared/remote'
 import { currentLocale } from '../../composables/use-i18n'
-import { isImage } from '../clipboard'
 import { useRemoteText } from '../composables/use-remote-text'
 import { useImageNote } from '../composables/use-image-note'
 import type { ImageInput } from '../composables/use-images'
@@ -28,17 +28,15 @@ const props = defineProps<{
   action?: string | undefined
   /** Der Knopf nennt sein Wort, statt nur den Pfeil zu zeigen. */
   labelled?: boolean
-  /** Bei wenig Höhe rückt die Auswahl neben den Text, neben der Tastatur entfällt sie (`phone.css`). */
-  folds?: boolean
   /** Leer und ohne Fokus steht nur eine Zeile da; Ort und Auswahl kommen mit dem Tippen. */
   rests?: boolean
   /** Ohne Sendeknopf, wo der Text einen anderen Weg nimmt. */
   silent?: boolean
   interruptible?: boolean
   focused?: boolean
-  /** Bilder an dieser Nachricht; ohne nimmt das Feld nur Text. */
+  /** Bilder und Dateien an dieser Nachricht; ohne nimmt das Feld nur Text. */
   images?: ImageInput | undefined
-  /** Bilder warten hier, bis der laufende Auftrag fertig ist. */
+  /** Anhänge warten hier, bis der laufende Auftrag fertig ist. */
   imagesWait?: boolean
 }>()
 const emit = defineEmits<{ send: []; interrupt: [] }>()
@@ -46,20 +44,20 @@ const slots = defineSlots<{ place?(): unknown; options?(): unknown }>()
 const text = defineModel<string>({ required: true })
 const t = useRemoteText()
 const field = useTemplateRef('field')
-/** Die Wege zu einem weiteren Bild stehen da. */
+/** Die Wege zu einem weiteren Anhang stehen da. */
 const adding = ref(false)
-/** Ein Bild kam in ein Feld, das nur Text nimmt. */
+/** Jemand wollte etwas an ein Feld hängen, das nur Text nimmt. */
 const refused = ref(false)
 const { problem, note, spoken } = useImageNote(
   () => props.images,
   () => !!props.imagesWait,
   () => refused.value
 )
-const attached = computed(() => !!props.images?.list.length)
+const attached = computed(() => !!props.images?.count)
 const ready = computed(
   () => props.ready && !props.locked && !props.images?.blocked && !(props.imagesWait && attached.value)
 )
-const showsWays = computed(() => adding.value && !!props.images?.allowed && !props.images.full)
+const showsWays = computed(() => adding.value && !!props.images && !props.images.full)
 const hint = computed(() => (attached.value ? t.value.images.ask : props.placeholder))
 const name = computed(() => props.action ?? t.value.send)
 const length = computed(() => {
@@ -68,13 +66,18 @@ const length = computed(() => {
 })
 /** Ohne Text gibt es im Lauf nur eins zu tun: „Unterbrechen“ steht dann, wo sonst „Senden“ steht. */
 const stopsOnly = computed(() => !!props.interruptible && !text.value.trim())
-const guarded = useTapGuard(() => stopsOnly.value)
+const waiting = useTapGuard(() => stopsOnly.value)
 function submit(): void {
   if (!ready.value) return
   // Der gesperrte Knopf verlöre den Fokus an die Seite.
   if (document.activeElement?.classList.contains('send')) field.value?.focus()
   adding.value = false
   emit('send')
+}
+/** Geht hier nichts dranzuhängen, sagt der Knopf es, statt zu fehlen. */
+function attach(): void {
+  if (props.images) adding.value = !adding.value
+  else refused.value = !refused.value
 }
 function added(): void {
   adding.value = false
@@ -83,7 +86,7 @@ function added(): void {
 /** Text geht vor: Wer aus einem Dokument kopiert, bekommt oft beides. */
 function receive(event: ClipboardEvent | DragEvent): void {
   const data = 'clipboardData' in event ? event.clipboardData : event.dataTransfer
-  const files = [...(data?.files ?? [])].filter(isImage)
+  const files = [...(data?.files ?? [])]
   if (!files.length || data?.getData('text/plain')) return
   event.preventDefault()
   refused.value = !props.images
@@ -98,7 +101,7 @@ onMounted(() => {
 <template>
   <form
     class="phone-composer"
-    :class="{ single: !slots.options && !slots.place, folds, rests: rests && !attached && !showsWays }"
+    :class="{ single: !slots.options && !slots.place, rests: rests && !attached && !showsWays }"
     @submit.prevent="submit"
     @paste="receive"
     @dragover.prevent
@@ -131,14 +134,13 @@ onMounted(() => {
     </div>
     <div class="actions">
       <button
-        v-if="images && (images.allowed || attached)"
         type="button"
         class="icon-button add"
         :aria-label="t.images.add"
         :aria-expanded="showsWays"
-        :disabled="locked || !images.allowed || images.full"
+        :disabled="locked || images?.full"
         @mousedown.prevent
-        @click="adding = !adding"
+        @click="attach"
       >
         <Plus aria-hidden="true" />
       </button>
@@ -150,9 +152,9 @@ onMounted(() => {
         class="button quiet interrupt"
         :aria-label="t.interruptRun"
         :title="t.interruptRun"
-        :disabled="locked"
+        :disabled="locked || (stopsOnly && waiting)"
         @mousedown.prevent
-        @click="guarded(() => $emit('interrupt'))"
+        @click="$emit('interrupt')"
       >
         <Square aria-hidden="true" />
       </button>
@@ -172,7 +174,14 @@ onMounted(() => {
   </form>
 </template>
 
-<style scoped src="../../components/sessions/native-composer.css"></style>
+<style scoped src="../../components/sessions/native-composer.css">
+/* Eine Zeile bleibt eine, auch auf dem schmalsten Handy. */
+textarea::placeholder {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+</style>
 <style scoped>
 .phone-composer {
   --composer-edge: var(--line-strong);
@@ -231,41 +240,36 @@ onMounted(() => {
   height: 18px;
 }
 
-/* Nur Text und Knopf: eine Zeile, damit der Verlauf Platz behält. */
-.single {
+/* Eine Zeile, damit der Verlauf Platz behält: ohne Auswahl immer, sonst leer und ohne Fokus. */
+.single,
+.rests:not(:focus-within):has(textarea:placeholder-shown) {
   display: flex;
+  gap: 4px;
   align-items: flex-end;
 }
 
-.single .editor {
+:is(.single, .rests:not(:focus-within):has(textarea:placeholder-shown)) .editor {
   flex: 1;
   min-width: 0;
 }
 
-.single .actions {
-  flex: none;
-  margin-top: 0;
+/* Die Knöpfe stehen dann einzeln in der Zeile, der zum Anhängen vor dem Text. */
+:is(.single, .rests:not(:focus-within):has(textarea:placeholder-shown)) .actions {
+  display: contents;
+}
+
+:is(.single, .rests:not(:focus-within):has(textarea:placeholder-shown)) .add {
+  order: -1;
+}
+
+:is(.single, .rests:not(:focus-within):has(textarea:placeholder-shown)) :is(.images, .refused) {
+  order: -2;
 }
 
 .place {
   display: flex;
   gap: 4px;
   min-width: 0;
-}
-
-.rests:not(:focus-within):has(textarea:placeholder-shown) {
-  display: flex;
-  align-items: flex-end;
-}
-
-.rests:not(:focus-within):has(textarea:placeholder-shown) .editor {
-  flex: 1;
-  min-width: 0;
-}
-
-.rests:not(:focus-within):has(textarea:placeholder-shown) .actions {
-  flex: none;
-  margin-top: 0;
 }
 
 .rests:not(:focus-within):has(textarea:placeholder-shown) :is(.place, .actions :deep(.choice)) {
@@ -278,7 +282,7 @@ onMounted(() => {
 
 .actions .add {
   flex: none;
-  margin-right: 0;
+  margin: 0;
   color: var(--composer-label);
   background: none;
   border: 0;
@@ -308,5 +312,12 @@ onMounted(() => {
   color: var(--muted);
   font-size: var(--text-s);
   font-variant-numeric: tabular-nums;
+}
+
+/* Eine Zeile bleibt eine, auch auf dem schmalsten Handy. */
+textarea::placeholder {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 </style>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** Die Navigation am unteren Rand, eine Kapsel über die Breite, immer sichtbar, Pull Requests nur mit der Erweiterung; an jedem steht, wie viele darin dich brauchen. */
 import { computed } from 'vue'
-import { GitPullRequest, MessageCircle, Smartphone } from '@lucide/vue'
+import { GitPullRequest, MessageCircle, Settings } from '@lucide/vue'
 import AppIcon from '../../components/ui/AppIcon.vue'
 import { statusCountWord } from '../../sessions/status'
 import { useRemoteText } from '../composables/use-remote-text'
@@ -24,7 +24,7 @@ const shown = computed(() => tabs.filter((item) => item !== 'pulls' || props.pul
         :aria-current="tab === item ? 'page' : undefined"
         @click="$emit('select', item)"
       >
-        <Smartphone v-if="item === 'device'" :size="20" :stroke-width="1.5" aria-hidden="true" />
+        <Settings v-if="item === 'device'" :size="20" :stroke-width="1.5" aria-hidden="true" />
         <MessageCircle v-else-if="item === 'chat'" :size="20" :stroke-width="1.5" aria-hidden="true" />
         <GitPullRequest v-else-if="item === 'pulls'" :size="20" :stroke-width="1.5" aria-hidden="true" />
         <AppIcon v-else name="cards" />
@@ -61,7 +61,7 @@ const shown = computed(() => tabs.filter((item) => item !== 'pulls' || props.pul
 button {
   position: relative;
   display: flex;
-  flex: 1 1 0;
+  flex: 1 1 auto;
   flex-direction: column;
   gap: 1px;
   align-items: center;

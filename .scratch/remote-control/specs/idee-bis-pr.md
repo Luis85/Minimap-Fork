@@ -41,7 +41,7 @@ Vom Nutzer am 24.12.2026 angenommen („wir nehmen auch alle drei, passt so weit
 9. **Frage des Autopiloten:** Sie steht am Pull Request. Die Antwort im Composer beginnt auf diesem Rechner eine Session dazu; das Handy schreibt keinen Kommentar.
 
 10. **Composer immer unten:** Auf der Startseite, im Gespräch, bei Fragen, in Chats und am Pull Request steht dasselbe Eingabefeld am unteren Rand. Freitext zu einer Frage gehört dorthin, nicht in die Karte.
-11. **Der Composer der App:** Handy und Rechner nutzen dieselbe Darstellung (Rahmen, Feld, Leiste, runder Sendeknopf, Zugriffs- und Modellwahl). Am Handy entfällt, was dort nicht geht: Dateien, Skills, Mail, Kontextanzeige.
+11. **Der Composer der App:** Handy und Rechner nutzen dieselbe Darstellung (Rahmen, Feld, Leiste, runder Sendeknopf, Zugriffs- und Modellwahl). Am Handy entfällt, was dort nicht geht: Skills und Mail. Textdateien nimmt es seit 59, die Kontextanzeige steht dort im Kopf (62).
 
 ## Festgelegt im Design-Review
 
@@ -78,7 +78,7 @@ Vom Nutzer am 25.12.2026.
 20. **Hauptchat:** Die Handyseite öffnet mit **Chat**, nicht mehr mit „Idee“: nur das Eingabefeld, dann ein dauerhaftes Gespräch je Projekt im Arbeitsordner. Es geht nach seinem Ende weiter; ein neues beginnt erst, wenn das alte archiviert ist. Ersetzt die Startseite aus 5.
 21. **Abzweigen:** Aus dem Hauptchat entstehen Sessions und Ideen, auf Wunsch mit seiner letzten Nachricht und Antwort. „Idee mit Draft-PR“ ist ein Arbeitsordner in „Neue Session“, kein eigener Reiter; Ideen stehen bei den Sessions. Ersetzt „Eine Idee bleibt unter ‚Im Gespräch‘“ aus dem Design-Review.
 22. **Arbeitsordner teilen:** Ein Start vom Handy gilt wie einer am Rechner (ADR 0024): Arbeitet dort schon jemand, steht „geteilt“ dabei, und der Start geht trotzdem. Nur die Antwort an den Autopiloten braucht den Ordner für sich.
-23. **Session am Pull Request:** Unter der Übersicht führt ein Knopf in die Session zu diesem Pull Request oder beginnt eine. Fehlt der Worktree, legt Minimap ihn vom Branch auf GitHub an, nie aus einem Fork. Das Eingabefeld bleibt nur für die Antwort an den Autopiloten. Ändert 10.
+23. **Session am Pull Request:** Unter der Übersicht führt ein Knopf in die Session zu diesem Pull Request oder beginnt eine. Fehlt der Worktree, legt Minimap ihn vom Branch auf GitHub an, nie aus einem Fork. Wartet eine Frage des Autopiloten, gilt das Eingabefeld ihr; sonst beginnt es seit 58 eine Session zum Pull Request. Ändert 10.
 24. **Eingabefeld im Seitenfluss:** Es steht ohne eigene Fläche und Trennlinie unter dem Verlauf.
 25. **Abgleich auf Knopfdruck:** Neben dem letzten Abgleich holt „GitHub abgleichen“ den Stand sofort. Der Knopf fehlt, wenn kein gezeigtes Projekt auf GitHub liegt.
 
@@ -108,16 +108,16 @@ Aus dem zweiten Review vom 25.12.2026, das der Nutzer mit Blick auf Bedienung un
 40. **Abzweigungen im Kopf:** Ein Knopf mit Zahl im Kopf des Hauptchats zeigt, was aus ihm entstand; eine abgezweigte Session führt mit „aus Chat“ zurück. Ergänzt 21.
 41. **Chat am Rechner:** „Chat“ steht fest über den Sessions und führt dasselbe Gespräch wie am Handy. In der Liste darunter fehlt er.
 42. **Freigabe in einer Zeile:** „Ablehnen“ und „Einmal erlauben“; was mehr erlaubt, steht am Pfeil daneben, am Handy wie am Rechner.
-43. **Vorgaben je Gerät:** Unter „Gerät“ stehen Modell, Aufwand, Berechtigungen und Arbeitsordner für neue Chats. Sie liegen im Browser des Geräts, neben seinem Zugang.
+43. **Vorgaben je Gerät:** Unter „Einstellungen“ stehen Modell, Aufwand, Berechtigungen und Arbeitsordner für neue Chats. Sie liegen im Browser des Geräts, neben seinem Zugang.
 
 ## Aufbau wie eine iOS-App
 
 Vom Nutzer am 25.12.2026: „We will have a title bar with a back button top left, page title, action buttons. Main Content, Composer, bottom navigation bar.“ Vorbilder: die Apps von Claude und GitHub für iOS.
 
 44. **Vier Teile je Ansicht:** Titelleiste, Inhalt, Eingabefeld, Navigation. In der Titelleiste stehen links „Zurück“, daneben Name und Stand, rechts die Aktionen in einer Kapsel. Ein Reiter selbst hat kein „Zurück“.
-45. **Navigation unten:** Chat, Sessions, Backlog, Gerät in einer Kapsel am unteren Rand. Beim Tippen weicht sie der Tastatur. Ersetzt die Reiter am oberen Rand.
+45. **Navigation unten:** Chat, Sessions, Backlog, Einstellungen (63) in einer Kapsel am unteren Rand. Beim Tippen weicht sie der Tastatur. Ersetzt die Reiter am oberen Rand.
 46. **Filter und Sortierung im Backlog:** in einer Zeile unter dem Titel, die seitlich rollt: Sortierung, Projekt, Status, Stufe, CI. Vorgabe bleibt die Gruppierung nach Status (19); jede andere Sortierung ist eine Liste, in der die Zeile den Status selbst nennt.
-47. **Plus heißt neue Idee:** oben rechts in Chat, Sessions und Backlog. „Idee mit Draft-PR“ ist vorgewählt und bleibt änderbar.
+47. **Plus heißt neue Idee:** oben rechts in Sessions und Backlog, seit 58 nicht mehr im Chat. „Idee mit Draft-PR“ ist vorgewählt und bleibt änderbar.
 48. **Neue Session ohne Umweg:** Unter der Liste der Sessions steht ein Eingabefeld; die erste Nachricht beginnt sie. Den Knopf „Neue Session“ gibt es nicht mehr. Das Projekt der Liste wechselt man am Titel, wie im Chat.
 49. **Eine Farbe bis zum Rand:** Statusleiste, Startbild und Seite tragen den Grund der App (`--base`).
 
@@ -127,8 +127,19 @@ Vom Nutzer am 25.12.2026: „We will have a title bar with a back button top lef
 53. **Nie ohne die Bilder:** Liest das Modell keine oder läuft ein Auftrag, wartet die Nachricht. Antworten auf Rückfragen und Terminals nehmen nur Text.
 
 54. **Eine Kennung je Nachricht:** Nach einem Abriss fragt das Handy mit ihr nach, wie die Nachricht ausging. Kommt sie zweimal an, gilt die erste. Der Rechner merkt sich den Ausgang zehn Minuten.
-55. **Auskunft über Modelle im Hintergrund:** Ob ein Modell Bilder liest, gilt fünf Minuten; das Lesen eines Chats wartet darauf höchstens beim ersten Mal, eine Sekunde lang. Solange es offen ist, nimmt das Feld Bilder an und sendet nicht.
+55. **Auskunft über Modelle im Hintergrund:** Ob ein Modell Bilder liest, gilt fünf Minuten; das Lesen eines Chats wartet darauf höchstens beim ersten Mal, 0,3 Sekunden lang. Solange es offen ist, nimmt das Feld Bilder an und sendet nicht.
 56. **Ein Zeichen, eine Bedeutung:** Pull Request und Backlog tragen das Zeichen des Pull Requests, die Abzweigungen das des Gesprächs; der Branch steht nur für Ordner und Worktree.
+
+### Rückmeldungen nach dem Ausprobieren (Nutzer am 25.12.2026)
+
+57. **Ein Abriss beendet den Chat nicht:** Verliert der Rechner die Verbindung zum Anbieter, steht der Ausgang da, und die nächste Nachricht setzt das Gespräch fort.
+58. **Eingabefeld auf jeder Seite:** leer und ohne Fokus eine Zeile, beim Antippen größer. Außerhalb eines Gesprächs beginnt die erste Nachricht eine neue Session, am Pull Request mit ihm verknüpft. Ändert 23, 47 und 48.
+59. **Anhängen immer links:** Der Knopf steht in jedem Eingabefeld ganz links und bietet „Einfügen“, „Foto“ und „Datei“. Dateien sind Text in UTF-8 bis 200.000 Zeichen, zusammen mit Bildern höchstens fünf je Nachricht. Wo nur Text geht, sagt er das. Ändert 11.
+60. **Ruhige Freigaben:** Was Minimap selbst erlaubt, erscheint nirgends als offen. Eine beantwortete Anfrage bleibt bis zur nächsten stehen, höchstens 1,2 Sekunden. Solange ein Tipper noch nicht gilt, sieht der Knopf gesperrt aus.
+61. **Hauptchat leeren:** „Chat leeren“ beginnt ihn neu, am Handy (mit dem Recht, Sessions zu starten) und am Rechner, nie im Lauf. Das alte Gespräch bleibt als gewöhnliche Session. Ändert 20.
+62. **Kontext im Kopf:** Jeder native Chat zeigt am Handy oben rechts den belegten Kontext in Prozent; Antippen nennt die Zahlen und bietet beim Hauptchat das Leeren an.
+63. **„Einstellungen“ statt „Gerät“:** Verbindung, Vorgaben für neue Chats, Benachrichtigungen, Rechte, Version und Abmelden.
+64. **Letzter Stand sofort:** Wer zurückkehrt, sieht, was zuletzt dastand; senden und antworten geht erst mit dem Stand vom Rechner. Es liegt nur im Speicher der Seite und verschwindet mit dem Zugang.
 
 ## Beim Bau zu klären
 

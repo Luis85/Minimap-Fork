@@ -1,16 +1,18 @@
 /**
- * Bilder, die an einer noch nicht abgeschickten Nachricht hängen (remote-control/51), je Eingabefeld. Sie leben so lange wie
- * die Seite, damit der Weg zur Liste und zurück sie nicht verliert; der Speicher des Browsers wäre für sie zu klein.
+ * Bilder und Textdateien an einer noch nicht abgeschickten Nachricht (remote-control/51, 52), je Eingabefeld. Sie leben so
+ * lange wie die Seite, damit der Weg zur Liste und zurück sie nicht verliert; der Speicher des Browsers wäre für sie zu klein.
  */
 import { computed, inject, provide, reactive, ref, shallowReactive, type InjectionKey } from 'vue'
-import { MAX_IMAGES } from '../../../../shared/remote/images'
+import { MAX_IMAGES, type RemoteFile } from '../../../../shared/remote/images'
 import { copiedImages, isImage, pastesImages } from '../clipboard'
+import { readTextFile } from '../read-text-file'
 import { shrinkImage } from '../shrink-image'
 
-type Problem = 'limit' | 'model' | 'unreadable' | 'none' | 'denied'
+type Problem = 'limit' | 'model' | 'unreadable' | 'none' | 'denied' | 'file' | 'large'
 interface Store {
   /** Die Bilder je Eingabefeld, als `data:`-Adressen. */
   images: Map<string, readonly string[]>
+  files: Map<string, readonly RemoteFile[]>
   /** Vergisst die eines Feldes, ohne Angabe alle. */
   forget(place?: string): void
   /** Zählt, wie oft alles vergessen wurde. */
@@ -23,13 +25,19 @@ export const startPlace = (form: string): string => `start ${form}`
 
 export function createImages(): Store {
   const images = shallowReactive(new Map<string, readonly string[]>())
+  const files = shallowReactive(new Map<string, readonly RemoteFile[]>())
   let era = 0
   function forget(place?: string): void {
-    if (place !== undefined) return void images.delete(place)
-    era += 1
-    images.clear()
+    if (place === undefined) {
+      era += 1
+      images.clear()
+      files.clear()
+      return
+    }
+    images.delete(place)
+    files.delete(place)
   }
-  return { images, forget, era: () => era }
+  return { images, files, forget, era: () => era }
 }
 
 /** Einmal je Seite (`use-page.ts`). */
@@ -39,36 +47,53 @@ export function provideImages(): Store {
   return store
 }
 
+const without = <T>(list: readonly T[], index: number): T[] => list.filter((_, at) => at !== index)
+
 /** `allowed`: ob das gewählte Modell Bilder liest; ohne Antwort ist es noch offen, und nur das Senden wartet. */
 export function useImages(place: () => string, allowed: () => boolean | undefined) {
   const store = inject(imagesKey)
-  if (!store) throw new Error('Keine Bilder: PhoneApp.vue stellt sie bereit.')
-  const { images, forget, era } = store
+  if (!store) throw new Error('Keine Anhänge: PhoneApp.vue stellt sie bereit.')
+  const { images, files: texts, forget, era } = store
   const list = computed(() => images.get(place()) ?? [])
+  const files = computed(() => texts.get(place()) ?? [])
+  const count = computed(() => list.value.length + files.value.length)
   const reading = ref(false)
   const problem = ref<Problem>()
 
-  async function add(files: readonly Blob[]): Promise<void> {
+  async function addImage(at: string, file: Blob, wanted: () => boolean): Promise<Problem | undefined> {
+    if (allowed() === false) return 'model'
+    const url = await shrinkImage(file)
+    if (!wanted()) return undefined
+    if (url === undefined) return 'unreadable'
+    const held = images.get(at) ?? []
+    if (!held.includes(url)) images.set(at, [...held, url])
+    return undefined
+  }
+  async function addFile(at: string, file: Blob, wanted: () => boolean): Promise<Problem | undefined> {
+    const held = texts.get(at) ?? []
+    const read = await readTextFile(file, held)
+    if (!wanted()) return undefined
+    if ('reason' in read) return read.reason
+    texts.set(at, [...held, read])
+    return undefined
+  }
+  async function add(found: readonly Blob[]): Promise<void> {
     if (reading.value) return
-    problem.value = undefined
+    problem.value = found.length ? undefined : 'none'
     const at = place()
     const began = era()
-    const found = files.filter(isImage)
-    if (allowed() === false) problem.value = 'model'
-    else if (!found.length) problem.value = 'none'
-    if (problem.value) return
+    // Inzwischen entkoppelt: Nichts davon bleibt.
+    const wanted = (): boolean => era() === began
+    const full = (): boolean => (images.get(at)?.length ?? 0) + (texts.get(at)?.length ?? 0) >= MAX_IMAGES
     reading.value = true
     try {
       for (const file of found) {
-        if ((images.get(at)?.length ?? 0) >= MAX_IMAGES) {
+        if (!wanted()) return
+        if (full()) {
           problem.value = 'limit'
           return
         }
-        const url = await shrinkImage(file)
-        // Inzwischen entkoppelt: Nichts davon bleibt.
-        if (era() !== began) return
-        if (url === undefined) problem.value = 'unreadable'
-        else if (!images.get(at)?.includes(url)) images.set(at, [...(images.get(at) ?? []), url])
+        problem.value = (await (isImage(file) ? addImage : addFile)(at, file, wanted)) ?? problem.value
       }
     } finally {
       reading.value = false
@@ -87,23 +112,29 @@ export function useImages(place: () => string, allowed: () => boolean | undefine
   }
   function remove(index: number): void {
     problem.value = undefined
-    const rest = list.value.filter((_, at) => at !== index)
-    if (rest.length) images.set(place(), rest)
-    else forget(place())
+    images.set(place(), without(list.value, index))
+  }
+  function removeFile(index: number): void {
+    problem.value = undefined
+    texts.set(place(), without(files.value, index))
   }
   return reactive({
     list,
+    files,
+    /** Bilder und Dateien zusammen. */
+    count,
     reading,
     problem,
     /** Hängen Bilder an einem Modell, das sie nicht liest, geht die Nachricht nicht hinaus. */
     blocked: computed(() => reading.value || (list.value.length > 0 && !allowed())),
     allowed: computed(allowed),
     /** Mehr nimmt eine Nachricht nicht. */
-    full: computed(() => list.value.length >= MAX_IMAGES),
+    full: computed(() => count.value >= MAX_IMAGES),
     pastes: pastesImages(),
     add,
     paste,
     remove,
+    removeFile,
     /** Vergisst, was gerade hinausging; auch wenn inzwischen ein anderes Feld dasteht. */
     clear: forget
   })

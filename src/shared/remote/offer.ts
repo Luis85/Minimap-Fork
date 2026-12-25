@@ -1,14 +1,13 @@
 /** Was von einem Anbieter fürs Handy zur Wahl steht (remote-control/10): Modelle, Aufwand und die Berechtigungen, die engste zuerst. */
 import { askingProfile, permittedNativeProfiles, type NativeCapabilities } from '../sessions/native-provider'
-import type { RemoteImages } from './images'
+import type { RemoteAttached } from './images'
 import type { RemoteProvider } from './index'
 
 /** Was ein Start wählt; geprüft gegen das Angebot. */
-export interface RemoteChoice {
+export interface RemoteChoice extends RemoteAttached {
   model: string
   effort: string | null
   profile: RemoteProvider['profiles'][number]
-  images?: RemoteImages
 }
 
 export const notOffered = (id: string, state: 'signed-out' | 'unavailable'): RemoteProvider => ({

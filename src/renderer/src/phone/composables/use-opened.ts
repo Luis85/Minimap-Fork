@@ -34,11 +34,11 @@ export function useOpened({ route, rows, pulls, home }: Listed) {
   const detail = computed(
     () => route.value.tab === 'chat' || form.value !== undefined || !!(session.value ?? pull.value)
   )
-  /** Das Formular, das gerade zu sehen ist: das des Hauptchats, solange er nicht begann, das unter den Sessions und das am Fuß eines Pull Requests. */
+  /** Das Formular, das gerade zu sehen ist: das des Hauptchats, solange er nicht begann, das unter jeder Liste und das am Fuß eines Pull Requests. */
   const writing = computed(() => {
     if (form.value !== undefined || session.value) return form.value
     const { tab } = route.value
-    return pull.value?.id ?? (tab === 'chat' ? mainForm : tab === 'sessions' ? '' : undefined)
+    return pull.value?.id ?? (tab === 'chat' ? mainForm : '')
   })
   /** Die Session, die der neue Chat fortsetzt. */
   const source = computed(() => {

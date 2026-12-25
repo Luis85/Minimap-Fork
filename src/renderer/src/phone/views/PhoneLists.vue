@@ -1,12 +1,12 @@
 <script setup lang="ts">
-/** Der gewählte Reiter neben dem Hauptchat: Sessions, Backlog oder Gerät. Breit steht er links, auf dem Handy verdeckt ihn das Geöffnete. */
+/** Der gewählte Reiter neben dem Hauptchat: Sessions, Backlog oder Einstellungen. Breit steht er links, auf dem Handy verdeckt ihn das Geöffnete. */
 import type { RemoteRow } from '../../../../shared/remote'
 import type { usePulls } from '../composables/use-pulls'
 import type { Route, Tab } from '../route'
-import DeviceView from './DeviceView.vue'
 import NoticeLine from './NoticeLine.vue'
 import PullList from './PullList.vue'
 import SessionList from './SessionList.vue'
+import SettingsView from './SettingsView.vue'
 
 defineProps<{
   tab: Exclude<Tab, 'chat'>
@@ -21,7 +21,7 @@ defineProps<{
   needsHelp: boolean
 }>()
 defineEmits<{ go: [next: Route]; install: [] }>()
-/** Das Eingabefeld unter der Liste. */
+/** Das Eingabefeld darunter. */
 defineSlots<{ default(): unknown }>()
 /** Das gewählte Projekt, dasselbe für Sessions und Backlog. */
 const project = defineModel<string>('project', { required: true })
@@ -52,7 +52,7 @@ const project = defineModel<string>('project', { required: true })
       @sync="pulls.sync"
       @retry="pulls.refresh"
     />
-    <DeviceView v-else :installed="installed" :needs-help="needsHelp" @install="$emit('install')" />
+    <SettingsView v-else :installed="installed" :needs-help="needsHelp" @install="$emit('install')" />
     <slot />
   </div>
 </template>

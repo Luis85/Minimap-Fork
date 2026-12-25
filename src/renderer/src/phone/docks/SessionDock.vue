@@ -29,6 +29,10 @@ const props = defineProps<{
   /** Eine Nachricht ist unterwegs und steht schon im Verlauf. */
   sending: boolean
   locked: boolean
+  /** Der gezeigte Stand kommt vom Rechner, nicht aus dem Gedächtnis der Seite. */
+  fresh: boolean
+  /** Die Anfrage ist schon beantwortet; sie steht nur da, bis die nächste kommt. */
+  settled: boolean
   /** Was sich an die Session schicken lässt. */
   orders: Pick<
     ReturnType<typeof useSession>,
@@ -44,7 +48,12 @@ const showsDraft = defineModel<boolean>('showsDraft', { required: true })
 const t = useRemoteText()
 const { online } = useConnection()
 
-const dock = computed(() => props.view && dockOf(props.session.kind, props.view))
+const dock = computed(() => {
+  if (props.settled) return 'decision'
+  return props.view && dockOf(props.session.kind, props.view)
+})
+/** Antworten gelten nur dem, was gerade wirklich offen ist. */
+const held = computed(() => props.locked || !props.fresh || props.settled)
 const readOnly = computed(() => readOnlyReason(dock.value))
 const place = computed(() => props.view?.place ?? props.session.place)
 /** Das Eingabefeld steht schon da, während der Chat noch lädt; sonst spränge er danach nach oben. */
@@ -54,7 +63,7 @@ const composes = computed(() => {
 })
 const composer = computed(() => ({
   text: props.sending ? '' : draft.value,
-  writable: !!props.view?.writable,
+  writable: props.fresh && !!props.view?.writable,
   interruptible: !!props.view?.runId,
   allowsAll: props.view?.allowsAll
 }))
@@ -77,9 +86,9 @@ function interrupt(): void {
 }
 function sendMessage(): Promise<void> {
   const { id } = props.session
-  const { list, clear } = images
+  const { list, files, clear } = images
   return sendDraft(async (text) => {
-    const sent = await props.orders.prompt(text, list)
+    const sent = await props.orders.prompt(text, { images: list, files })
     if (sent) clear(id)
     return sent
   })
@@ -103,7 +112,7 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
     v-model:answer="draft"
     :answered="answered"
     :allowable="view?.allowsAll === false"
-    :locked="locked"
+    :locked="held"
     @decide="orders.decide(request, $event)"
     @allow-all="orders.allowAll(true)"
     @reply="sendDraft(() => orders.reply(request!, answer))"
@@ -112,7 +121,7 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
     v-else-if="dock === 'terminal' && view"
     v-model="draft"
     :view="view"
-    :locked="locked"
+    :locked="held"
     @press="orders.press"
     @type="sendDraft(orders.type)"
     @send="sendDraft((text) => orders.prompt(text))"

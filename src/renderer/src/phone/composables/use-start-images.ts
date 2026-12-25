@@ -1,4 +1,4 @@
-/** Die Bilder einer Nachricht, die eine Session beginnt: ob das gewählte Modell sie liest, und wie sie im Auftrag stehen. */
+/** Was an einer Nachricht hängt, die eine Session beginnt: ob das gewählte Modell sie liest, und wie sie im Auftrag stehen. */
 import type { Ref } from 'vue'
 import type { RemoteOffer } from '../../../../shared/remote'
 import type { StartChoice } from '../start-choice'
@@ -18,5 +18,9 @@ export function useStartImages(
       return !!provider?.models.find(({ id }) => id === choice.value?.model)?.images
     }
   )
-  return { images, attached: () => (images.list.length ? { images: [...images.list] } : {}) }
+  const attached = () => ({
+    ...(images.list.length && { images: [...images.list] }),
+    ...(images.files.length && { files: [...images.files] })
+  })
+  return { images, attached }
 }

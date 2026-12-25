@@ -1,11 +1,12 @@
 <script setup lang="ts">
 /**
- * Die Bilder über dem Text eines Eingabefelds und, nach dem Plus, woher ein weiteres kommt: aus der Zwischenablage oder
- * aus den Fotos. „Einfügen“ braucht einen eigenen Knopf, weil iOS es im Textfeld bei einem Bild nicht anbietet.
+ * Bilder und Dateien über dem Text eines Eingabefelds und, nach dem Plus, woher Weiteres kommt: aus der Zwischenablage,
+ * den Fotos oder den Dateien. „Einfügen“ braucht einen eigenen Knopf, weil iOS es im Textfeld bei einem Bild nicht anbietet.
  */
-import { ClipboardPaste, Image } from '@lucide/vue'
+import { ClipboardPaste, FileText, Image } from '@lucide/vue'
 import type { ImageInput } from '../composables/use-images'
 import { useRemoteText } from '../composables/use-remote-text'
+import FileList from './FileList.vue'
 import ImageList from './ImageList.vue'
 
 const props = defineProps<{
@@ -34,13 +35,14 @@ function pick(event: Event): void {
 </script>
 
 <template>
-  <div v-if="images.list.length || images.reading || adding || note" class="images">
+  <div v-if="images.count || images.reading || adding || note" class="images">
     <ImageList
       v-if="images.list.length || images.reading"
       :images="images"
       :locked="locked"
       @emptied="$emit('emptied')"
     />
+    <FileList v-if="images.files.length" :images="images" :locked="locked" @emptied="$emit('emptied')" />
     <div v-if="adding" class="ways">
       <button
         v-if="images.pastes"
@@ -55,6 +57,10 @@ function pick(event: Event): void {
       <label class="button" :class="{ disabled: locked || images.reading }">
         <Image aria-hidden="true" />{{ t.images.pick }}
         <input type="file" accept="image/*" multiple :disabled="locked || images.reading" @change="pick" />
+      </label>
+      <label class="button" :class="{ disabled: locked || images.reading }">
+        <FileText aria-hidden="true" />{{ t.images.file }}
+        <input type="file" multiple :disabled="locked || images.reading" @change="pick" />
       </label>
     </div>
     <p v-if="note" :class="{ problem }">{{ note }}</p>
@@ -80,6 +86,7 @@ function pick(event: Event): void {
   flex: 1;
   justify-content: center;
   gap: 8px;
+  padding-inline: 8px;
 }
 
 .ways svg {

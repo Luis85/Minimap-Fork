@@ -7,7 +7,7 @@ import { ChevronDown } from '@lucide/vue'
 import { useMessages } from '../../composables/use-i18n'
 import { useRemoteText } from '../composables/use-remote-text'
 
-defineProps<{ locked: boolean; forSession: boolean; allowable: boolean }>()
+defineProps<{ locked: boolean; busy?: boolean; forSession: boolean; allowable: boolean }>()
 const emit = defineEmits<{ approve: []; 'approve-session': []; 'allow-all': [] }>()
 const t = useRemoteText()
 const messages = useMessages()
@@ -24,7 +24,7 @@ function pickWider(event: Event): void {
 
 <template>
   <div class="split-button">
-    <button type="button" class="button primary main" :disabled="locked" @click="$emit('approve')">
+    <button type="button" class="button primary main" :disabled="locked" :aria-busy="busy" @click="$emit('approve')">
       {{ t.approve }}
     </button>
     <span v-if="forSession || allowable" class="button primary split-arrow" :aria-disabled="locked">

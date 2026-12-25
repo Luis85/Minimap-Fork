@@ -56,3 +56,24 @@ export async function openMainChat(
   const other = mainChatOf(sessions, root)
   return other ? { value: other } : { reason: 'busy' }
 }
+
+/**
+ * Leert den Hauptchat (remote-control/60): Das Gespräch endet und bleibt als gewöhnliche Session stehen, benannt nach
+ * seinem ersten Auftrag; danach hat das Projekt keinen Hauptchat, bis der nächste beginnt. Nie mitten in einem Lauf.
+ */
+export async function clearMainChat(
+  sessions: Pick<NativeSessions, 'saveLinks' | 'overview'>,
+  item: Pick<NativeConversation, 'entry' | 'snapshot' | 'running' | 'close'>
+): Promise<NativeReply<true>> {
+  const { entry } = item
+  if (!entry.main) return { reason: 'wrong-session' }
+  if (item.running()) return { reason: 'busy' }
+  if (item.snapshot.phase !== 'ended') {
+    const closed = await item.close()
+    if ('reason' in closed) return closed
+  }
+  Object.assign(entry, { main: undefined, title: undefined })
+  const saved = sessions.saveLinks()
+  sessions.overview.changed(entry.environment)
+  return saved
+}

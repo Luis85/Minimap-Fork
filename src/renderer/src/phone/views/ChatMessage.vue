@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** Eine Nachricht wie im Chat der App: Antworten als Markdown, deine Aufträge (ohne `author`) rechts im Wortlaut. */
-import { Image } from '@lucide/vue'
+import { FileText, Image } from '@lucide/vue'
 import { useRemoteText } from '../composables/use-remote-text'
 import CopyAnswer from './CopyAnswer.vue'
 import MessageText from './MessageText.vue'
@@ -16,6 +16,8 @@ defineProps<{
   pending?: boolean
   /** So viele Bilder trägt deine Nachricht. */
   images?: number | undefined
+  /** Die Namen ihrer Dateien. */
+  files?: readonly string[] | undefined
 }>()
 const t = useRemoteText()
 </script>
@@ -27,6 +29,9 @@ const t = useRemoteText()
     <p v-else class="text">{{ text }}</p>
     <span v-if="images" class="quiet images"
       ><Image :size="14" aria-hidden="true" />{{ t.images.attached(images) }}</span
+    >
+    <span v-for="name in files" :key="name" class="quiet images"
+      ><FileText :size="14" aria-hidden="true" />{{ name }}</span
     >
     <span v-if="pending" class="quiet sending">{{ t.sending }}</span>
     <CopyAnswer v-if="author && copyable" :text="text" />
@@ -69,6 +74,7 @@ const t = useRemoteText()
 }
 
 .images {
+  overflow-wrap: anywhere;
   display: inline-flex;
   align-items: center;
   gap: 5px;

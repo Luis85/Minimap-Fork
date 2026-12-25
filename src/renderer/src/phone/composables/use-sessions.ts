@@ -37,5 +37,7 @@ export function useSessions() {
   /** Die nächste, der du hier antworten kannst, außer `id`. */
   const nextAfter = (id: string | undefined): RemoteRow | undefined =>
     waiting.value.find((row) => row.id !== id && !isReadOnly(row))
-  return { rows, others, counts, nextAfter }
+  /** Der Hauptchat ist geleert: Die nächste Liste kennt ihn nicht mehr als solchen. */
+  const cleared = (id: string): void => void (rows.value = rows.value?.filter((row) => row.id !== id))
+  return { rows, others, counts, nextAfter, cleared }
 }

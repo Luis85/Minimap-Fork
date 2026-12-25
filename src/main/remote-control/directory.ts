@@ -219,11 +219,11 @@ export function directory(
       const chosen = select(input.id, authorized)
       return 'reason' in chosen ? chosen : chosen.act(input)
     },
-    async send(id, prompt, sequence, authorized, mayStart, images) {
+    async send(id, prompt, sequence, authorized, mayStart, attached) {
       const target = targetOf(id)
       if (target?.open && (await pullSessions.isHeld(target))) return { reason: 'handed' }
       const chosen = select(id, authorized)
-      return 'reason' in chosen ? chosen : chosen.send(prompt, sequence, mayStart, images)
+      return 'reason' in chosen ? chosen : chosen.send(prompt, sequence, mayStart, attached)
     }
   }
 }

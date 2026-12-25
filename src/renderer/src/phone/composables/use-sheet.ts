@@ -38,7 +38,7 @@ export function useSheet({ route, rows, opened, filter, projects, project, start
   const startingHere = computed(() => own.value && start.starting.value)
   /** Der nicht abgeschickte Auftrag eines Formulars. */
   const written = (id: string): string => start.drafts.get(id) ?? ''
-  /** Das Eingabefeld unter der Liste der Sessions; mit ihr steht auch das Projekt fest, mit dem es beginnt. */
-  const composing = computed(() => !!rows.value && route.value.tab === 'sessions' && !opened.detail.value)
+  /** Das Eingabefeld unter jeder Liste; mit der der Sessions steht auch das Projekt fest, mit dem es beginnt. */
+  const composing = computed(() => !!rows.value && route.value.tab !== 'chat' && !opened.detail.value)
   return { composing, sheet, sheetKey, home, named, problemHere, startingHere, written }
 }

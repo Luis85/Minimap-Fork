@@ -1,7 +1,8 @@
 /** Der Stand eines nativen Chats, an den das Handy seine Eingaben bindet, und die Anfragen, die es beantworten kann. */
 import { grantFor } from '../sessions/native-grants'
 import { openRequests, type NativeEvent, type NativeSnapshot } from '../sessions/native-session'
-import { endingReasons, type RemoteEnding, type RemoteRequest } from './index'
+import { contextView, selectedModel } from '../sessions/native-context-usage'
+import { endingReasons, type RemoteContext, type RemoteEnding, type RemoteRequest } from './index'
 
 /** Was der Session-Manager von einem Chat führt, soweit es hier zählt. */
 interface Chat {
@@ -40,6 +41,18 @@ export function runningState(state: NativeSnapshot): { runId?: string; requests?
     return { ...request, runId, canApprove, forSession: canApprove && !!grantFor(request) }
   })
   return { runId, requests }
+}
+
+/** Wie voll der Kontext ist, wie ihn die Anzeige am Rechner liest; ohne Messung nichts. */
+export function contextOf(state: NativeSnapshot): { context?: RemoteContext } {
+  const usage = state.contextUsage
+  const view = contextView(usage, selectedModel(state, undefined))
+  if (view.used === undefined || view.limit === undefined) return {}
+  const { used, limit, level } = view
+  const fraction = usage?.origin === 'reported' ? used / limit : undefined
+  return {
+    context: { used, limit, level, current: view.state !== 'last-known', ...(fraction !== undefined && { fraction }) }
+  }
 }
 
 /** Wie der letzte Auftrag endete, wenn nicht wie gewünscht; solange einer läuft, nichts. */

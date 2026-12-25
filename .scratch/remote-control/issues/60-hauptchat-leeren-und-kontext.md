@@ -1,0 +1,30 @@
+# 60: Hauptchat leeren, und wie voll sein Kontext ist
+
+**What to build:** Oben rechts steht, wie viel vom Kontext belegt ist. Von dort lässt sich der Hauptchat leeren: Er beginnt frisch, das bisherige Gespräch bleibt als Session erhalten.
+
+**Type:** task
+
+**Blocked by:** None
+
+**Status:** ready-for-agent
+
+Plan: [Von der Idee zum Backlog](../specs/idee-bis-pr.md) · Entscheidungen 20, 61, 62
+
+**Anforderungen:** A1
+
+## Anlass
+
+Vom Nutzer am 25.12.2026: „ich brauche auch die möglichkeit einen hauptchat zu clearen, ich brauche auch eine context größen indikator oben rechts“
+
+## Abnahmekriterien
+
+- [ ] Am Handy steht in jedem nativen Chat oben rechts der belegte Kontext in Prozent, bernsteinfarben und rot ab denselben Schwellen wie am Rechner. Antippen nennt die Zahlen.
+  - Prüfung: standard · Unit- und Komponententest · manual
+- [ ] „Chat leeren“ beginnt den Hauptchat neu, am Handy und am Rechner. Das bisherige Gespräch geht nicht verloren: Es steht am Rechner als gewöhnliche Session da.
+  - Prüfung: critical · Unit-Test · manual
+- [ ] Solange ein Auftrag läuft oder eine Anfrage offen ist, leert nichts den Chat.
+  - Prüfung: critical · Unit-Test · manual
+- [ ] Am Handy braucht es das Recht, Sessions zu starten; der Rechner prüft es.
+  - Prüfung: critical · Unit-Test · manual
+
+## Comments

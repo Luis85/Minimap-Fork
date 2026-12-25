@@ -206,6 +206,7 @@ export const sidebar: SidebarMessages = {
   mainChat: {
     name: 'Chat',
     from: 'from Chat',
+    clear: 'Clear chat',
     branches: (count) => (count === 1 ? '1 branch-off' : `${count} branch-offs`)
   },
   loose: 'No ticket',

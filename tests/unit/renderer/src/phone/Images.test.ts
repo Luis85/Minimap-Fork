@@ -102,12 +102,12 @@ it('liest auf Knopfdruck die Zwischenablage, weil iOS dort kein „Einfügen“ 
   const read = vi.fn(async () => [{ types: ['image/png'], getType: async () => image('KOPIE') }])
   vi.spyOn(navigator.clipboard, 'read').mockImplementation(read as never)
   const page = await chat()
-  await click(page, 'Bild hinzufügen')
+  await click(page, 'Hinzufügen')
   await click(page, 'Einfügen')
   expect(shown(page)).toEqual([url('KOPIE')])
   expect(page.find('.ways').exists()).toBe(false)
   read.mockResolvedValueOnce([{ types: ['text/plain'], getType: async () => image('') }])
-  await click(page, 'Bild hinzufügen')
+  await click(page, 'Hinzufügen')
   await click(page, 'Einfügen')
   expect(page.get('.phone-composer > [role="status"]').text()).toBe('Kein Bild in der Zwischenablage.')
   read.mockRejectedValueOnce(new Error('verweigert'))
@@ -117,7 +117,7 @@ it('liest auf Knopfdruck die Zwischenablage, weil iOS dort kein „Einfügen“ 
 
 it('nimmt Fotos aus der Auswahl, höchstens fünf, und nennt ein unlesbares', async () => {
   const page = await chat()
-  await click(page, 'Bild hinzufügen')
+  await click(page, 'Hinzufügen')
   const input = page.get<HTMLInputElement>('input[type="file"]')
   const files = ['A', 'B', 'C', 'D', 'E', 'F'].map(image)
   Object.defineProperty(input.element, 'files', { value: files, configurable: true })
@@ -125,8 +125,8 @@ it('nimmt Fotos aus der Auswahl, höchstens fünf, und nennt ein unlesbares', as
   await input.trigger('change')
   await settle()
   expect(shown(page)).toHaveLength(5)
-  expect(page.text()).toContain('Höchstens 5 Bilder.')
-  expect(button(page, 'Bild hinzufügen').attributes('disabled')).toBeDefined()
+  expect(page.text()).toContain('Höchstens 5 Anhänge.')
+  expect(button(page, 'Hinzufügen').attributes('disabled')).toBeDefined()
   await click(page, 'Bild 1 entfernen')
   await paste(page, [image('kaputt')])
   expect(shown(page)).toHaveLength(4)
@@ -136,10 +136,31 @@ it('nimmt Fotos aus der Auswahl, höchstens fünf, und nennt ein unlesbares', as
 it('lässt Text vorgehen und sagt, wo keine Bilder gehen', async () => {
   const page = await chat({ images: false })
   expect((await paste(page, [image('EINS')], 'Tabelle')).defaultPrevented).toBe(false)
-  expect(page.find('[aria-label="Bild hinzufügen"]').exists()).toBe(false)
   await paste(page, [image('EINS')])
   expect(shown(page)).toEqual([])
   expect(page.text()).toContain('Dieses Modell liest keine Bilder.')
+})
+
+// remote-control/52
+it('hängt Textdateien mit ihrem Namen an, auch ohne Bilder zu lesen, und sagt bei anderen, warum nicht', async () => {
+  const page = await chat({ images: false })
+  await paste(page, [
+    new File(['# Notiz'], 'notiz.md', { type: 'text/markdown' }),
+    new File(['FROM node'], 'Dockerfile'),
+    new File([new Uint8Array([0xff, 0xfe, 0])], 'plan.pdf', { type: 'application/pdf' })
+  ])
+  expect(page.text()).toContain('Nur Textdateien und Bilder.')
+  await page.get('textarea').setValue('Lies das')
+  await page.get('form').trigger('submit')
+  await settle()
+  expect(computer.sent.at(-1)?.body).toMatchObject({
+    prompt: 'Lies das',
+    files: [
+      { name: 'notiz.md', text: '# Notiz' },
+      { name: 'Dockerfile.txt', text: 'FROM node' }
+    ]
+  })
+  expect(page.text()).not.toContain('Dockerfile.txt entfernen')
 })
 
 it('hält Bilder zurück, solange ein Auftrag läuft', async () => {

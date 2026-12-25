@@ -1,0 +1,67 @@
+<script setup lang="ts">
+/** Der belegte Kontext im Kopf eines Chats: ein Kreis, der sich füllt, und die Zahl daneben (remote-control/60). */
+import { computed } from 'vue'
+import type { RemoteContext } from '../../../../shared/remote'
+import { useMessages } from '../../composables/use-i18n'
+import { fractionPercent } from '../../util/format'
+
+const props = defineProps<{ context: RemoteContext; open: boolean }>()
+defineEmits<{ toggle: [] }>()
+const messages = useMessages()
+const percent = computed(() => fractionPercent(props.context.fraction))
+const label = computed(() => [messages.value.nativeOptions.usage, percent.value].filter(Boolean).join(' '))
+</script>
+
+<template>
+  <button
+    type="button"
+    class="button meter"
+    :class="{ filling: context.level === 2, full: context.level === 3, old: !context.current }"
+    :aria-label="label"
+    :aria-expanded="open"
+    @click="$emit('toggle')"
+  >
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      aria-hidden="true"
+    >
+      <circle cx="8" cy="8" r="6.5" opacity="0.3" />
+      <circle
+        v-if="context.fraction !== undefined"
+        cx="8"
+        cy="8"
+        r="6.5"
+        pathLength="100"
+        :stroke-dasharray="Math.min(100, 100 * context.fraction) + ' 100'"
+        transform="rotate(-90 8 8)"
+      />
+    </svg>
+    <span v-if="percent">{{ percent }}</span>
+  </button>
+</template>
+
+<style scoped>
+.meter {
+  gap: 6px;
+  padding-inline: 10px;
+  font-size: var(--text-m);
+  font-variant-numeric: tabular-nums;
+}
+
+.old {
+  color: var(--muted);
+}
+
+.filling svg {
+  color: var(--amber);
+}
+
+.full svg {
+  color: var(--red);
+}
+</style>

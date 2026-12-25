@@ -462,10 +462,10 @@ describe('Verbindung', () => {
   it('nennt Rechner, Kennung und Rechte des Geräts', async () => {
     computer.state.control = true
     const page = await pairedPage()
-    await click(page, 'Gerät')
+    await click(page, 'Einstellungen')
     expect(page.get('dl').text()).toContain('Verbunden')
-    expect(page.get('dl').text()).toContain('a7f31c')
     expect(page.findAll('li').map((row) => row.text())).toEqual([
+      'Kennunga7f31c',
       'Sessions lesenErlaubt',
       'Aufträge sendenErlaubt',
       'Freigaben und TerminaleingabenErlaubt',
@@ -475,7 +475,7 @@ describe('Verbindung', () => {
 
   it('hilft beim Installieren, wenn der Browser keinen Dialog anbietet, und nutzt ihn sonst', async () => {
     const page = await pairedPage()
-    await click(page, 'Gerät')
+    await click(page, 'Einstellungen')
     await click(page, 'Installieren')
     expect(page.text()).toContain('Im Browsermenü Installieren')
     const prompt = vi.fn(async () => undefined)

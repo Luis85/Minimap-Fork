@@ -11,6 +11,7 @@ import WaitingCard from '../../components/sessions/WaitingCard.vue'
 import { useMessages } from '../../composables/use-i18n'
 import { besideRequest, waitingRequest } from '../../sessions/reading'
 import { providerShortName } from '../../sessions/session-identity'
+import type { Attached } from '../api/sessions'
 import { chatRows } from '../chat-rows'
 import { useRemoteText } from '../composables/use-remote-text'
 import ChatActivity from './ChatActivity.vue'
@@ -26,8 +27,8 @@ const props = defineProps<{
   asked: boolean
   /** Dein Text, solange er unterwegs ist. */
   sending: string | undefined
-  /** So viele Bilder gehen mit ihm. */
-  carried: number
+  /** Was mit ihm geht. */
+  carried: Attached
 }>()
 defineEmits<{ earlier: [] }>()
 const t = useRemoteText()
@@ -59,10 +60,21 @@ const ending = computed(() => {
     <p v-if="!rows.length && !request && !asked && !running && sending === undefined" class="empty">{{ t.empty }}</p>
     <template v-for="row in rows" :key="row.key">
       <ReadingTools v-if="row.kind === 'tools'" :row="row" />
-      <ChatMessage v-else-if="row.entry.role === 'user'" :text="row.entry.text" :images="row.entry.images" />
+      <ChatMessage
+        v-else-if="row.entry.role === 'user'"
+        :text="row.entry.text"
+        :images="row.entry.images"
+        :files="row.entry.files"
+      />
       <ChatMessage v-else :text="row.entry.text" :author="author" :follows="!row.leads" :copyable="row.closes" />
     </template>
-    <ChatMessage v-if="sending !== undefined" :text="sending" :images="carried" pending />
+    <ChatMessage
+      v-if="sending !== undefined"
+      :text="sending"
+      :images="carried.images.length"
+      :files="carried.files.map(({ name }) => name)"
+      pending
+    />
     <p v-if="ending" class="ending" :class="{ bad: view.ending?.kind !== 'interrupted' }">{{ ending }}</p>
     <ChatActivity v-if="running && sending === undefined" :last="entries.at(-1)" :run-ms="view.runMs" />
     <WaitingCard v-if="request" :request="request" />

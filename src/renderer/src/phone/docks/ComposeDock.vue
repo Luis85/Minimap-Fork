@@ -35,7 +35,7 @@ const ready = computed(() => props.writable && !!draft.value.trim())
       :interruptible="interruptible"
       :images="images"
       :images-wait="running"
-      folds
+      rests
       @send="$emit('send')"
       @interrupt="$emit('interrupt')"
     >

@@ -1,11 +1,12 @@
 /** Eine geöffnete Session: ihr Stand, und was dieses Handy an sie schickt. Lebt so lange wie ihre Ansicht. */
 import { ref, shallowRef } from 'vue'
 import type { RemoteAction, RemoteRequest, RemoteView } from '../../../../shared/remote'
-import { readSession, sendAction, sendPrompt, type Delivery, type Message } from '../api/sessions'
+import { readSession, sendAction, sendPrompt, type Attached, type Delivery, type Message } from '../api/sessions'
 import { useConnection } from './use-connection'
 import { useHistory } from './use-history'
 import { useLive } from './use-live'
 import { useNotifications } from './use-notifications'
+import { useSeen } from './use-seen'
 
 export type TerminalKey = Extract<RemoteAction, { decision: 'key' }>['key']
 
@@ -13,8 +14,11 @@ export type TerminalKey = Extract<RemoteAction, { decision: 'key' }>['key']
 export function useSession(id: string, gone: () => void, following: () => boolean) {
   const { send } = useConnection()
   const { report } = useNotifications()
-  const view = shallowRef<RemoteView>()
-  const { history, loading, receive, loadEarlier } = useHistory(id, following)
+  const { last, keep } = useSeen(id)
+  /** Anfangs, was hier zuletzt stand; bis der Rechner antwortet, lässt sich darauf nichts tun (`fresh`). */
+  const view = shallowRef<RemoteView | undefined>(last?.view)
+  const fresh = ref(false)
+  const { history, loading, receive, loadEarlier } = useHistory(id, following, last?.history)
   /** Ein Auftrag ist unterwegs; bis der neue Stand da ist, geht kein zweiter. */
   const busy = ref(false)
   /** Warum der letzte Auftrag nicht sicher ankam. */
@@ -24,16 +28,20 @@ export function useSession(id: string, gone: () => void, following: () => boolea
   /** Der Auftrag, der gerade unterwegs ist: Er steht sofort im Verlauf. */
   const sending = ref<string>()
   /** So viele Bilder gehen mit ihm. */
-  const carried = ref(0)
+  const carried = shallowRef<Attached>({ images: [], files: [] })
+  /** Der Hauptchat ist geleert; dass es diese Session dann nicht mehr gibt, ist kein Verlust. */
+  let cleared = false
 
   const { refresh } = useLive(id, async () => {
     const read = await readSession(send, id)
     if ('reason' in read) {
-      if (read.reason === 'gone') gone()
+      if (read.reason === 'gone' && !cleared) gone()
       return
     }
     if (read.history) await receive(read.history)
     view.value = read
+    fresh.value = true
+    keep({ view: read, history: history.value })
     report([id], read.status === 'needs-you' ? [id] : [])
   })
 
@@ -54,18 +62,20 @@ export function useSession(id: string, gone: () => void, following: () => boolea
 
   /** Eine Nachricht, von der offen ist, ob sie ankam: Unverändert noch einmal geschickt, kommt sie nicht doppelt an. */
   let open: Message | undefined
-  function messageOf(text: string, images: readonly string[]): Message {
-    const same = open?.text === text && open.images.length === images.length
-    if (open && same && open.images.every((url, index) => url === images[index])) return open
-    return { request: crypto.randomUUID(), text, images: [...images] }
+  function messageOf(text: string, { images, files }: Attached): Message {
+    const now = [...images, ...files]
+    const before = open && [...open.images, ...open.files]
+    const same = before?.length === now.length && before.every((item, index) => item === now[index])
+    if (open?.text === text && same) return open
+    return { request: crypto.randomUUID(), text, images: [...images], files: [...files] }
   }
 
-  async function prompt(text: string, images: readonly string[] = []): Promise<boolean> {
+  async function prompt(text: string, attached: Attached = { images: [], files: [] }): Promise<boolean> {
     if (busy.value) return false
     decided.value = false
     sending.value = text
-    carried.value = images.length
-    const message = messageOf(text, images)
+    carried.value = attached
+    const message = messageOf(text, attached)
     const sent = await deliver((target) => sendPrompt(send, target, message))
     open = !sent && refused.value === 'unconfirmed' ? message : undefined
     sending.value = undefined
@@ -79,8 +89,22 @@ export function useSession(id: string, gone: () => void, following: () => boolea
   }
 
   const binding = ({ runId, requestId, actionId }: RemoteRequest) => ({ runId, requestId, actionId })
+  /** Leert den Hauptchat; `true`, sobald ein neuer beginnen kann. */
+  async function clear(): Promise<boolean> {
+    if (busy.value || !view.value) return false
+    busy.value = true
+    refused.value = undefined
+    const result = await sendAction(send, { id, sequence: view.value.sequence, decision: 'clear' })
+    cleared = result === 'done'
+    if (result !== 'done') refused.value = result
+    busy.value = false
+    return cleared
+  }
+
   return {
     view,
+    fresh,
+    clear,
     history,
     loading,
     loadEarlier,

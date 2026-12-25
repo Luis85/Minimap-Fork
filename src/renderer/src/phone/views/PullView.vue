@@ -17,6 +17,7 @@ import { useRemoteText } from '../composables/use-remote-text'
 import { ciOf, failedNames, pullNumber, pullTabWord, stateWords } from '../pull-words'
 import type { Continuation, PullTab } from '../route'
 import LoadingState from './LoadingState.vue'
+import SessionStart from '../docks/SessionStart.vue'
 import PullActions from './PullActions.vue'
 import PullDock from './PullDock.vue'
 import PullNow from './PullNow.vue'
@@ -175,17 +176,27 @@ const unread = computed(() => {
       @start="$emit('start', $event)"
       @device="$emit('device')"
     />
-    <PullActions
-      v-else-if="acts"
-      :giving="giving && overview"
-      :locked="locked"
-      :chat="chat"
-      :begin-in="beginIn"
-      :waits="!online || handing"
-      @give="hand(row.id, 'give')"
-      @open="$emit('open', $event, suggested)"
-      @begin="$emit('session', { projectId: $event }, suggested)"
-    />
+    <template v-else>
+      <PullActions
+        v-if="acts"
+        :giving="giving && overview"
+        :locked="locked"
+        :chat="chat"
+        :begin-in="beginIn"
+        :waits="!online || handing"
+        @give="hand(row.id, 'give')"
+        @open="$emit('open', $event, suggested)"
+        @begin="$emit('session', { projectId: $event }, suggested)"
+      />
+      <SessionStart
+        v-if="beginIn"
+        v-model="prompt"
+        :pull="{ id: pull.id, project: beginIn }"
+        :starting="starting"
+        :problem="problem"
+        @start="$emit('start', $event)"
+      />
+    </template>
   </article>
 </template>
 

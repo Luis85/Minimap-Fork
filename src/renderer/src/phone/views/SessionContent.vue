@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /** Was es in einer Session zu lesen gibt: den Bildschirm ihres Terminals oder den Verlauf. */
 import type { RemoteHistory, RemoteRow, RemoteView } from '../../../../shared/remote'
+import type { Attached } from '../api/sessions'
 import ChatHistory from './ChatHistory.vue'
 import LoadingState from './LoadingState.vue'
 import TerminalScreen from './TerminalScreen.vue'
@@ -16,8 +17,8 @@ defineProps<{
   asked: boolean
   /** Der eigene Text, solange er unterwegs ist. */
   sending: string | undefined
-  /** So viele Bilder gehen mit ihm. */
-  carried: number
+  /** Was mit ihm geht. */
+  carried: Attached
 }>()
 defineEmits<{ earlier: [] }>()
 </script>

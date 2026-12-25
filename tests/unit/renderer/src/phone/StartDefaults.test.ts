@@ -42,7 +42,7 @@ const value = (page: VueWrapper, name: string) => field(page, name, '.view').ele
 
 it('gilt sofort im unberührten Eingabefeld und nach dem Neuladen', async () => {
   const page = await pairedPage()
-  await openTab(page, 'Gerät')
+  await openTab(page, 'Einstellungen')
   await field(page, 'Aufwand', '.master').setValue('low')
   await field(page, 'Berechtigungen', '.master').setValue('allow-all')
   await openTab(page, 'Chat')
@@ -56,7 +56,7 @@ it('gilt sofort im unberührten Eingabefeld und nach dem Neuladen', async () => 
 
 it('zeigt den Aufwand nur, wo das Modell einen kennt, und merkt den Ordner', async () => {
   const page = await pairedPage()
-  await openTab(page, 'Gerät')
+  await openTab(page, 'Einstellungen')
   await field(page, 'Modell', '.master').setValue('claude haiku')
   expect(field(page, 'Aufwand', '.master').exists()).toBe(false)
   await field(page, 'Arbeitsordner', '.master').setValue('worktree')
@@ -70,11 +70,11 @@ it('zeigt den Aufwand nur, wo das Modell einen kennt, und merkt den Ordner', asy
 it('fehlt ohne das Recht zu starten und übergeht Unlesbares', async () => {
   localStorage.setItem('minimap-start-defaults', '{"profile":"alles"}')
   const page = await pairedPage()
-  await openTab(page, 'Gerät')
+  await openTab(page, 'Einstellungen')
   expect(field(page, 'Berechtigungen', '.master').element.value).toBe('ask-first')
   page.unmount()
   computer.state.start = false
   const reading = await pairedPage()
-  await openTab(reading, 'Gerät')
+  await openTab(reading, 'Einstellungen')
   expect(field(reading, 'Modell', '.master').exists()).toBe(false)
 })

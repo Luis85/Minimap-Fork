@@ -4,15 +4,15 @@
  */
 import type { RemoteAction, RemoteReceipt, RemoteView } from '../../shared/remote'
 import { chatHistory } from '../../shared/remote/chat-history'
-import { imageAttachments, type RemoteImages } from '../../shared/remote/images'
+import { attachmentsOf, type RemoteAttached } from '../../shared/remote/images'
 import { historyPage } from '../../shared/remote/history-page'
-import { endingOf, messageVersion, runningState } from '../../shared/remote/native-state'
+import { contextOf, endingOf, messageVersion, runningState } from '../../shared/remote/native-state'
 import type { NativeReason } from '../../shared/sessions/native-reason'
 import { askingProfile } from '../../shared/sessions/native-provider'
 import { allowsAll } from '../../shared/sessions/native-grants'
 import { nativeStatus } from '../../shared/sessions/native-session'
 import { isUnattended } from '../../shared/sessions/native-values'
-import { startNative, type NativeSessions } from '../sessions'
+import { clearMainChat, startNative, type NativeSessions } from '../sessions'
 import type { ContextGate } from '../work-contexts'
 import { ideaDraft } from './idea-draft'
 import { goesOn } from './main-chat'
@@ -102,6 +102,7 @@ export function nativeAccess(
         history: historyPage(chatHistory(item, promptText)),
         ...(ending && { ending }),
         ...(runMs !== undefined && { runMs }),
+        ...contextOf(item.snapshot),
         ...(options?.profile === 'approval' && options.shell && { allowsAll: allowsAll(item.grants()) }),
         ...(images !== undefined && { images }),
         ...(resting() && { restarts: true as const }),
@@ -113,6 +114,7 @@ export function nativeAccess(
       if (input.decision === 'key' || input.decision === 'type') return { reason: 'unsuited' }
       if (!current()) return { reason: 'gone' }
       // Eine Einstellung des Chats, keine Antwort: Sie hängt nicht am gezeigten Stand.
+      if (input.decision === 'clear') return receipt(await clearMainChat(sessions, item))
       if (input.decision === 'allow-all') return receipt(item.allowAll(input.on))
       if (state.phase !== 'active' || state.runId !== input.runId) return { reason: 'changed' }
       // Der Lauf genügt als Bindung: Was er inzwischen schrieb, ändert nichts daran, dass er anhalten soll.
@@ -133,12 +135,17 @@ export function nativeAccess(
       )
       return receipt(answer)
     },
-    async send(prompt: string, sequence: number, mayStart = () => true, images?: RemoteImages): Promise<RemoteReceipt> {
+    async send(
+      prompt: string,
+      sequence: number,
+      mayStart = () => true,
+      attached?: RemoteAttached
+    ): Promise<RemoteReceipt> {
       const state = item.snapshot
       if (!current()) return { reason: 'gone' }
       if (messageVersion(item) !== sequence) return { reason: 'changed' }
       // In einen laufenden Auftrag lässt sich nur Text nachreichen.
-      if (!writable() || (resting() && !mayStart()) || (images && state.phase === 'active'))
+      if (!writable() || (resting() && !mayStart()) || (attached && state.phase === 'active'))
         return { reason: 'unsuited' }
       const options = await optionsFor(item, sessions)
       const valid = () => current() && messageVersion(item) === sequence && writable()
@@ -155,19 +162,19 @@ export function nativeAccess(
             expectedSequence,
             options,
             prompt,
-            ...imageAttachments(images)
+            ...attachmentsOf(attached ?? {})
           },
           { gate, current: still, permission: still, promptText }
         )
-        // Vor der Übergabe abgelehnt: ein Bild, das der Anbieter oder das Modell nicht nimmt.
+        // Vor der Übergabe abgelehnt: ein Anhang, das der Anbieter oder das Modell nicht nimmt.
         const refused = 'reason' in started && (started.reason === 'unsupported' || started.reason === 'invalid')
-        return images && refused ? { reason: 'unsuited' } : receipt(started)
+        return attached && refused ? { reason: 'unsuited' } : receipt(started)
       }
       if (!resting()) return start(sequence, valid)
       const resumed = await item.resume()
       if ('reason' in resumed) return receipt(resumed)
-      const attached = messageVersion(item)
-      return start(attached, () => current() && mayStart() && messageVersion(item) === attached && writable())
+      const version = messageVersion(item)
+      return start(version, () => current() && mayStart() && messageVersion(item) === version && writable())
     }
   }
 }

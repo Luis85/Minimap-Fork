@@ -85,7 +85,10 @@ export function useChatScroll({ atEnd, view, history, requestKey, sending }: Sho
   })
   onBeforeUnmount(() => observer.disconnect())
 
+  /** Die Anfrage, zu der zuletzt gerollt wurde; wechselt sie, bestimmt sie allein, wohin es geht. */
+  let reached = requestKey.value
   watch(view, async (now, before) => {
+    if (requestKey.value !== reached) return
     const follows = !before || atEnd.value
     await nextTick()
     if (now?.terminal) return
@@ -111,6 +114,7 @@ export function useChatScroll({ atEnd, view, history, requestKey, sending }: Sho
     // Eine beantwortete Anfrage stand im Bild; danach geht es am Ende weiter.
     const follows = atEnd.value || (!!before && !requestBelow.value)
     await nextTick()
+    reached = key
     // Der untere Rand hat gewechselt. Stand der Fokus dort, geht er auf das, was jetzt zu lesen ist.
     if (document.activeElement === document.body)
       ((follows && card.value?.$el) || scroller.value)?.focus({ preventScroll: true })

@@ -3,7 +3,7 @@ import type { Answer } from '@src/renderer/src/phone/api/client'
 import { listSessions, readSession, sendPrompt } from '@src/renderer/src/phone/api/sessions'
 
 const answers = (answer: Answer) => async () => answer
-const message = { request: '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b11', text: 'Weiter', images: [] }
+const message = { request: '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b11', text: 'Weiter', images: [], files: [] }
 beforeEach(() => void vi.useFakeTimers())
 afterEach(() => void vi.useRealTimers())
 const row = { id: 'a', title: 'T', project: 'P', provider: 'codex', status: 'free', kind: 'native' }

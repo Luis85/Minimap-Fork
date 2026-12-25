@@ -5,7 +5,7 @@
  */
 import * as v from 'valibot'
 import { remoteDraft } from './draft'
-import { remoteImages } from './images'
+import { remoteFiles, remoteImages } from './images'
 import { remotePublication } from './publish'
 import { remotePull } from './pulls'
 import { sessionHistorySchema } from '../contract/session-history'
@@ -120,7 +120,8 @@ export const remoteCommand = v.strictObject({
   ...target,
   request: v.optional(v.pipe(v.string(), v.uuid())),
   prompt: text,
-  images: remoteImages
+  images: remoteImages,
+  files: remoteFiles
 })
 export const remoteOutcome = v.strictObject({ request: v.pipe(v.string(), v.uuid()) })
 const request = { ...target, requestId: v.string(), actionId: v.string(), runId: v.string() }
@@ -132,6 +133,8 @@ export const remoteAction = v.variant('decision', [
   v.strictObject({ ...request, decision: v.literal('reply'), text }),
   /** Ob ein nativer Chat ab jetzt alles ohne Freigabe tut, bis er schließt oder jemand es zurücknimmt. */
   v.strictObject({ ...target, decision: v.literal('allow-all'), on: v.boolean() }),
+  /** Leert den Hauptchat (remote-control/60). */
+  v.strictObject({ ...target, decision: v.literal('clear') }),
   v.strictObject({
     ...target,
     decision: v.literal('key'),
@@ -244,6 +247,16 @@ const remoteEnding = v.object({
 })
 export type RemoteEnding = v.InferOutput<typeof remoteEnding>
 
+/** `fraction` nur aus gemeldeten Werten; ohne `current` der zuletzt bekannte Stand. `level` wie am Rechner (`contextView`). */
+export const remoteContext = v.object({
+  used: v.number(),
+  limit: v.number(),
+  fraction: v.optional(v.number()),
+  current: v.boolean(),
+  level: v.picklist([0, 1, 2, 3])
+})
+export type RemoteContext = v.InferOutput<typeof remoteContext>
+
 export const remoteView = v.object({
   sequence: v.number(),
   status,
@@ -257,6 +270,8 @@ export const remoteView = v.object({
   terminal: v.optional(remoteFrame),
   /** Ob die nächste Nachricht Bilder tragen kann. */
   images: v.optional(v.boolean()),
+  /** Wie voll der Kontext eines nativen Chats ist (remote-control/60). */
+  context: v.optional(remoteContext),
   /** So lange läuft der Auftrag eines nativen Chats schon, in Millisekunden. */
   runMs: v.optional(v.pipe(v.number(), v.minValue(0))),
   /** Wie der letzte Auftrag eines nativen Chats endete, wenn nicht mit einer Antwort. */
@@ -334,6 +349,7 @@ export const remoteStart = v.strictObject({
   ]),
   prompt: text,
   images: remoteImages,
+  files: remoteFiles,
   /** Setzt diese Session fort: ihre Kennung und die Teile ihres Verlaufs. Den Text dazu liest nur der Rechner. */
   source: v.optional(v.strictObject({ session: uuid, parts: handoverParts }))
 })

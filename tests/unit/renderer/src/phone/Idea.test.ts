@@ -161,6 +161,7 @@ describe('Gespräch', () => {
 
   it('schickt Auswahl und eigenen Text zusammen und leert das Feld', async () => {
     const page = await talk({ status: 'needs-you', requests: [asked] })
+    await settle(GUARD_MS)
     await page.get('input[value="JSON"]').setValue()
     expect(answer(page).attributes('disabled')).toBeUndefined()
     await page.get('.view textarea').setValue(' Eine Zeile je Buchung ')

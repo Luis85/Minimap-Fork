@@ -1,7 +1,14 @@
 /** Bilder vom Handy im Vertrag (remote-control/51): was der Rechner annimmt, und wie sie im Auftrag heißen. */
 import * as v from 'valibot'
 import { expect, it } from 'vitest'
-import { IMAGE_CHARS, imageAttachments, MAX_IMAGES, remoteImages } from '@src/shared/remote/images'
+import {
+  attachmentsOf,
+  FILE_CHARS,
+  IMAGE_CHARS,
+  MAX_IMAGES,
+  remoteFiles,
+  remoteImages
+} from '@src/shared/remote/images'
 
 const png = 'data:image/png;base64,iVBORw0KGgo='
 
@@ -18,15 +25,25 @@ it.each([
 
 it('hängt sie mit einem Namen je Stelle an', () => {
   const jpeg = 'data:image/jpeg;base64,/9j/'
-  expect(imageAttachments([png, jpeg])).toEqual({
-    attachments: [
-      { name: 'bild-1.png', text: png },
-      { name: 'bild-2.jpeg', text: jpeg }
-    ],
+  const files = [{ name: 'notiz.md', text: '# Notiz' }]
+  expect(attachmentsOf({ images: [png, jpeg], files })).toEqual({
+    attachments: [{ name: 'bild-1.png', text: png }, { name: 'bild-2.jpeg', text: jpeg }, ...files],
     references: [
       { kind: 'attachment', name: 'bild-1.png' },
-      { kind: 'attachment', name: 'bild-2.jpeg' }
+      { kind: 'attachment', name: 'bild-2.jpeg' },
+      { kind: 'attachment', name: 'notiz.md' }
     ]
   })
-  expect(imageAttachments(undefined)).toEqual({ references: [] })
+  expect(attachmentsOf({})).toEqual({ references: [] })
 })
+
+// remote-control/52
+it.each([
+  ['eine Textdatei', [{ name: 'notiz.md', text: '# Notiz' }], true],
+  ['zweimal derselbe Name', Array(2).fill({ name: 'notiz.md', text: 'a' }), false],
+  ['ein Bild als Text', [{ name: 'bild.png', text: 'a' }], false],
+  ['ein Dokument, das erst umzuwandeln wäre', [{ name: 'plan.docx', text: 'a' }], false],
+  ['ein Pfad statt eines Namens', [{ name: '../geheim.md', text: 'a' }], false],
+  ['kein Text', [{ name: 'a.txt', text: 'a\0b' }], false],
+  ['eine zu große', [{ name: 'a.txt', text: 'a'.repeat(FILE_CHARS + 1) }], false]
+])('Datei: %s', (_name, files, valid) => expect(v.is(remoteFiles, files)).toBe(valid))
