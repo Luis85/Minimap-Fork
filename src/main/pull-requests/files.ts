@@ -126,6 +126,8 @@ export async function persist(
   item: PullRequest,
   original?: Source
 ): Promise<PrResult<PullRequest>> {
+  // Was der Leser nicht ganz versteht, überschreibt niemand: Der Rest des Kopfs ginge verloren.
+  if (original?.lossyYaml) return { reason: 'invalid' }
   const path = original?.path ?? childEntry(directory, item.id + '.md')
   const text = writeRecord(item, original)
   // Eine Akte, die sich nicht wieder läse, verschwände aus der Liste, etwa mit einem Kopf über der Grenze.

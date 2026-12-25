@@ -101,6 +101,8 @@ export interface RecordContent {
   claim: RecordClaim | null
   /** Das YAML im Kopf hat Fehler oder doppelte Schlüssel, etwa nach einem Konflikt beim Mergen; gelesen ist nur der Rest. */
   faultyYaml: boolean
+  /** In `meta` fehlt Text aus dem Kopf oder steht an anderer Stelle: Eine solche Akte überschreibt niemand. */
+  lossyYaml: boolean
 }
 
 /** Wer den PR anlegte und seine Labels stehen nicht im Datensatz; der Abgleich bringt sie. */
@@ -200,5 +202,5 @@ export function parseRecord(source: string): RecordContent | undefined {
     ...(!Number.isNaN(updatedAt) && { updatedAt })
   }
   const blockers = meta.blocked_by.map((blocker) => v.parse(blockerSchema, blocker))
-  return { meta, item, sections, body, blockers, claim: claimOf(meta), faultyYaml: head.faulty }
+  return { meta, item, sections, body, blockers, claim: claimOf(meta), faultyYaml: head.faulty, lossyYaml: head.lossy }
 }

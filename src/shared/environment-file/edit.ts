@@ -32,9 +32,10 @@ const placed = (fields: EnvironmentFields): [FieldKey, string[], unknown][] => [
   ...DOC_KEYS.map((key): [FieldKey, string[], unknown] => ['docs', ['docs', key], fields.docs[key] ?? null])
 ]
 
-/** Das Dokument, wenn es sich lesen lässt und ein Abschnitt (oder leer) ist. */
+/** Das Dokument, wenn es sich ganz lesen lässt und ein Abschnitt (oder leer) ist. */
 function documentOf(yaml: string): Document | undefined {
-  const document = readYamlHead(yaml, { ignore: 'warnings' })?.document
+  const head = readYamlHead(yaml, { ignore: 'warnings' })
+  const document = head?.lossy ? undefined : head?.document
   return document && (document.contents === null || isMap(document.contents)) ? document : undefined
 }
 

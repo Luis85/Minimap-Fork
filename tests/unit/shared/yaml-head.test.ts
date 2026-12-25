@@ -124,6 +124,34 @@ describe('readYamlHead', () => {
     expect(readYamlHead(yaml)?.data).toEqual(expected)
   })
 
+  // Danach entscheidet ein Schreiber, ob er den Kopf aus `data` neu schreiben darf (KIT-27).
+  it.each([
+    ['a: 1\n}\nb: 2', true],
+    ['a: 1\n--- \nb: 2', true],
+    ['a: [1], b', true],
+    ['a: "x" y\nb: 2', true],
+    ['a: | x\n  y\nb: 2', true],
+    ['a: "x\nb: 2', true],
+    ['a: "\\u12"\nb: 2', true],
+    ['a: x: y\nb: 2', true],
+    ['a:\n    b: 1\n  c: 2', true],
+    ['a: {\nb: 1\n}', true],
+    ['a:\n  - {b\n  - c\n  - d', true],
+    ['? a\n- b\nc: 1', true],
+    ['a: 1\n}', false],
+    ['a: 1\n--- ', false],
+    ['a: [1, 2\nb: 2', false],
+    ['a: {b: 1\nc: 2', false],
+    ['a: [1,, 2]\nb: 2', false],
+    ['a: "x"#y\nb: 2', false],
+    ['a: "C:\\q"\nb: 2', false],
+    ['a: @b\nc: 2', false],
+    ['a: 1\na: 2', false],
+    ['a: |\nb: ""\nc: {d: , e}\nf: >-\n  "g"\n  h\ni:', false]
+  ])('nennt, ob in den Daten Text aus dem Kopf fehlt oder verrutscht ist: %j', (yaml, lossy) => {
+    expect(readYamlHead(yaml, { ignore: 'errors' })?.lossy).toBe(lossy)
+  })
+
   it('liest eine Zeile mit % im Kopf, die nur ein Fehler ist, wenn der Leser Fehler übergeht', () => {
     expect(readYamlHead('a: 1\n%y', { ignore: 'errors' })?.data).toMatchObject({ a: 1 })
   })
