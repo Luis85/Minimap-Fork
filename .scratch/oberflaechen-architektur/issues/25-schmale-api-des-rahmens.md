@@ -18,6 +18,8 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
   - Prüfung: standard · Exporte der API gegen A17 abgeglichen; Unit-Tests · test
 - [ ] Die Sperre ist scharf: Der Test aus Ticket 18 scheitert, wenn eine Datei, die nicht auf der Liste steht, einen Rahmen-Store importiert.
   - Prüfung: standard · Probe-Import in einem Wegwerf-Commit ist rot · test
+- [ ] Die Listen aus Ticket 18 können nicht wachsen: Ein neuer Import samt neuer Zeile ist ebenso rot, etwa mit einer Obergrenze wie bei den Listen aus Ticket 17.
+  - Prüfung: standard · Probe mit Import und Zeile in einem Wegwerf-Commit ist rot · test
 - [ ] Mindestens eine bestehende Datei eines Bereichs ist auf die API umgestellt und von der Liste gestrichen; das Rezept für den Umstieg steht in `docs/howto/`.
   - Prüfung: standard · Diff der Liste zeigt die Streichung · manual
 - [ ] Gegenüber `main` ist keine `expect(`-Zeile in bestehenden Tests entfernt oder geändert, in Unit-Tests und E2E; erlaubt sind Importpfade und Mocks der Listen.
@@ -26,3 +28,4 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
 ## Comments
 
 - 2026-12-24, geschnitten mit `slice-tickets` aus dem Plan „App-Rahmen als reine Hülle“.
+- 2026-12-25, Kriterium zur Obergrenze ergänzt (Befund IMPORTEURE-3 aus dem Review von Ticket 18): Mit `STORE_IMPORTERS_ENFORCED` allein ließe sich die Sperre mit einer neuen Zeile umgehen, A17 verlangt eine Liste, die nur schrumpft.

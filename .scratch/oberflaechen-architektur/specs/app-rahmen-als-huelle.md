@@ -58,7 +58,7 @@ Die erste Zeile ist das Ergebnis, die übrigen sind Hilfsgrößen (Entscheidung 
 
 Zeilen mit dem 25.12.2026: gemessen auf `943adc28c` mit Ticket 17. Sie ersetzen die Werte vom 24.12.2026 (46 Komponenten, 21 von 41 Stores, 9 Importe aus `frame/`). Die 46 zählten drei Importe in andere Ordner des Rahmens mit, die 9 einen (`search/app-search`). Den Stand danach nennt die letzte Zeile von `npm run quality:static`.
 
-Die Zeile zu A17 ist gemessen auf `d1e1bb08a` mit Ticket 18 und nachgeführt für die Stores aus Entscheidung 79. `view` hat dort 79 statt der 142 aus der Nachzählung und der 115 aus A17: Die 142 zählten alle Dateien unter `src`, auch die des Rahmens; die 115 ließen nur `components/frame/` weg. Seitdem ist der Store geteilt (Ticket 02: `view`, `view-tabs`, `view-panes`, `view-open`, `view-frame`), und die Klassen aus A13 stehen fest. Heute importieren 115 Dateien `view`, davon 36 des Rahmens. `view` oder einen seiner Teile importieren außerhalb des Rahmens 98 Dateien, mit `view-history` 99.
+Die Zeile zu A17 ist gemessen auf `d1e1bb08a` mit Ticket 18 und nachgeführt für die Stores aus Entscheidung 79. `view` hat dort 79 statt der 142 aus der Nachzählung und der 115 aus A17: Die 142 zählten alle Dateien unter `src`, auch die des Rahmens; die 115 ließen nur `components/frame/` weg. Seitdem ist der Store geteilt (Ticket 02: `view`, `view-tabs`, `view-panes`, `view-open`, `view-frame`), und die Klassen aus A13 stehen fest. Heute importieren 115 Dateien `view`, davon 36 des Rahmens. `view` oder einen seiner Teile importieren außerhalb des Rahmens 97 Dateien, mit `view-history` 98.
 
 Ausgangswert der ersten Zeile (Entscheidung 38), nachgezählt am 24.12.2026 auf `d092cd228` durch Lesen der Quellen, ohne Versuch im Code:
 
