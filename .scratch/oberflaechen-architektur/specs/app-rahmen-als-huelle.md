@@ -375,7 +375,8 @@ interface ViewExposed {
   escape(): boolean // `true`: Die Ansicht hat Esc verbraucht; sonst entscheidet der Rahmen
   stage?(): HTMLElement | undefined // nur Terminal und Shell, bis Ticket 48: der Platz, den `EnvironmentTerminals.vue` füllt
 }
-// Ereignisse: `close`, dazu `unsupported` mit einem Hinweis (nur mit `files`).
+// Ereignisse: `close`; nur mit `files` dazu `unsupported` mit einem Hinweis und einer der sechs Stände der
+// Dateiansicht: loading, edit, readOnly, invalidAtStart, tooLarge, unavailable (Entscheidung 130).
 
 type ViewFailure =
   | 'load-failed' // „Erneut versuchen“
@@ -402,6 +403,7 @@ type ViewFailure =
 - **Ort der Typen:** `src/renderer/src/frame/view-contract.ts` als reines Modul. Komponenten stehen dort als `object`, wie heute in `plugins/define.ts`; `watch` steht nur in Stores. So braucht die ESLint-Regel für reine Module keine Ausnahme.
 - **Terminal im Übergang:** Bis Ticket 48 ist die Komponente von `terminal.session` und `terminal.shell` der heutige Platzhalter (`PaneTerminal.vue`, `ShellPane.vue`): Er meldet `EnvironmentTerminals.vue` nur den Platz. `moves` und `kept` setzt das Terminal erst mit Ticket 48.
 - **Gleich geladen** (`eager`) ist, was `LayoutPane.vue`, `MainPages.vue`, `SidePanel.vue` und `EnvironmentTerminals.vue` heute statisch importieren (Entscheidung 101): Terminal, Shell, Vorschau, Leseansicht, Archiv, Beendete, Einstellungen mit Navigation, Explorer, Session-Liste, Arbeitsstände und die Listen für Features, Workflows und Workspaces. Ihr Code kommt mit `EnvironmentView.vue`, nicht mit dem Einstieg, und das bleibt so.
+- **Gleiche Namen in einem Manifest** (Entscheidung 131): Heißen Seite, Ribbon-Bereich und Dateiansicht einer Nutzer-Erweiterung gleich, behält die Seite den Namen als Ansicht; die beiden anderen bekommen beim Übersetzen je einen festen Zusatz in der Typ-ID. Im Manifest und in dem, was gemerkt wird, ändert sich nichts.
 
 Deckung: A3 `regions`, `stored`, Typ-ID · A5 `replaceable`, `replaces` · A8 `focus`, `escape`, `navigate`, `describe`, `announce` · A15 `keep`, `moves`, `identity`, `kept` · A10 `stored`, `name`, `resolve` · A16 `unsaved`, `leave`, `attention` · A17 `FrameApi` · A18 `ViewFailure`.
 
@@ -605,6 +607,9 @@ Der mittlere Weg (Stufe 0, Register, Felder und rechte Leiste, Probe) ist nicht 
 126. **Der Import der Releases kommt einmalig auf die Ausgangsliste** (Luis, 25.12.2026): Mit #284 importiert `composables/use-page-exists.ts` (Rahmen) `stores/releases.ts`. Wer `main` mergt, trägt die Zeile ein und hebt die Zahl der Liste um eins. Ticket 27 streicht sie, weil die Seite dann über `resolve` antwortet. Sonst werden die Listen weiter nur kürzer (Entscheidung 80). · betrifft A1, Tickets 17, 27
 127. **Beim Scharfstellen kommen die Importe aus `main` einmalig auf die Listen** (Luis, 25.12.2026): Manche lassen sich erst in den Stufen 5 und 6 lösen. Aufgenommen wird nur, was mit einem Merge von `main` kam und in keinen der vier Dienste geht; Ticket 25 nennt jede Zeile. Danach werden die Listen nur noch kürzer. · betrifft A17, Tickets 18, 25
 128. **Die schmale API bekommt ein leises „Zurück“ und `onCommit`** (Luis, 25.12.2026): `back` nimmt `quiet` und sagt, ob der Schritt gelang; `onCommit` läuft, sobald ein Wechsel steht. Vor einem leisen Wechsel sieht der Aufrufer alle Inhalte, damit kein Terminal angehängt und keine Nachricht abgeschickt wird. Der Verlauf selbst bleibt verschlossen. Ergänzt Entscheidung 123. · betrifft A17, Tickets 25, 49, 55
+129. **Die Ausnahme aus Entscheidung 126 wird nicht eingetragen** (Luis, 25.12.2026, im Leitstand: „Empfehlung angenommen“): „Der strengere Weg ist schon gebaut, und das Verhalten ist laut Review gleich.“ Der Import der Releases ist beim Merge von #284 gelöst, die Liste bleibt bei 357, das Kriterium dazu in Ticket 27 entfällt. Ersetzt die Ausnahme aus Entscheidung 126; die Listen werden weiter nur kürzer. · betrifft A1, Tickets 17, 27
+130. **Eine Dateiansicht meldet der Vorschau ihren Stand** (Luis, 25.12.2026, im Leitstand: „Empfehlung angenommen“): „Ja, als zusätzliche Meldung im Vertrag der Ansichten. Die Vorschau verhält sich dann wie heute.“ Eine Ansicht mit `files` meldet einen der sechs heutigen Stände `loading`, `edit`, `readOnly`, `invalidAtStart`, `tooLarge` und `unavailable`. · betrifft A3, A6, Ticket 35
+131. **Minimap unterscheidet gleiche Namen einer Erweiterung selbst** (Luis, 25.12.2026, im Leitstand: „Empfehlung angenommen“): „Ja. Die Seite behält ihren Namen, die anderen zwei bekommen intern einen festen Zusatz.“ Gemeint sind Seite, Ribbon-Bereich und Dateiansicht aus einem Manifest. Bestehende Manifeste laufen weiter, gemerkte Tabs bleiben gültig. · betrifft A3, A20, Tickets 27, 28, 35
 
 ## Stufen
 
