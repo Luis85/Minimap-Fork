@@ -367,7 +367,8 @@
       "run": 51828361282
     },
     "#3": {
-      "commit": "158eec4c8"
+      "commit": "43b358e91",
+      "run": 51829941624
     }
   },
   "main": {
@@ -380,7 +381,7 @@
     "Nächster Schritt: Lauf 51828361282 grün → offene Befunde je Paket in review.json von Hand ansehen, main nachsehen, cut.commit eintragen, Review, Release, Art-Director melden.",
     "Proben „Entfernen“ für interactions und inbox auf d8695a76f grün.",
     "stand-m2 a676482a2 ist gepusht. Urteile zu M2 gibt Sitzung 8 (session_012v81oZgi1TnNqAFCp8jAYm).",
-    "Rahmen: 158eec4c8 (dc9ed45f5 mit main-336-entwurf 345d7c771) auf Prüfstand #3; nach pr-357/stand erst nach dem Ja des Reviews, genau dieser Commit.",
+    "Rahmen: 43b358e91 (dc9ed45f5 mit main-336-entwurf 345d7c771) auf Prüfstand #3; nach pr-357/stand erst nach dem Ja des Reviews, genau dieser Commit.",
     "Testlauf electron-e2e.yml (Linux) vom Nutzer erlaubt; erst mit neuem Commit von 36 auf 33 (643b505f5). Link an Bau Umbau und Review.",
     "Hält: 33 bis zum Ja, 36, workflow-board/67. Kommt noch: factory-skill-text, KIT-27, KIT-18 nach stand-m2.",
     "Nach dem letzten Commit immer quality:static und check:push auf genau diesem Commit; nie zwei schwere Prüfungen zugleich."
