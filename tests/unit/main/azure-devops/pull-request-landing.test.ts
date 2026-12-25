@@ -107,7 +107,7 @@ describe('Veröffentlichen eines lokalen PRs', () => {
     const setting = await setup()
     const { azure, pair, id, record } = setting
     const { head, base } = pair
-    const row = { ...(await rowOf(setting)), draft: true, author: { id: 'ich', name: 'Kim' } }
+    const row = { ...(await rowOf(setting)), description: 'Lokal', draft: true, author: { id: 'ich', name: 'Kim' } }
     azure.branchTip.mockImplementation(async (_at, _repository, branch) => ({ value: branch === 'main' ? base : head }))
     azure.pullRequests.mockResolvedValue({ value: [] })
     return {
@@ -131,6 +131,7 @@ describe('Veröffentlichen eines lokalen PRs', () => {
     const { azure, writes, open, root, change, record, before, row, publish } = await pushed()
     writes.create.mockImplementationOnce(async () => {
       azure.pullRequests.mockResolvedValue({ value: [row] })
+      azure.pullRequest.mockResolvedValue({ value: row })
       return { reason: 'maybe-written' }
     })
     expect(await change(publish)).toEqual({ reason: 'maybe-written' })

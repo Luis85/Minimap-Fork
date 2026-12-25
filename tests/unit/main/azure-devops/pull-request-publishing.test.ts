@@ -16,13 +16,15 @@ describe('Veröffentlichen', () => {
     const input = { source: 'feature/csv', target: 'main', title: 'CSV', description: 'Text' }
     expect(writes.create).toHaveBeenCalledExactlyOnceWith(at, input, signal)
   })
-  it('fragt den Dienst nicht bei fremdem Repository, ohne Konto, ohne Titel und über 4000 Zeichen', async () => {
+  it('fragt den Dienst nicht bei fremdem Repository, ohne Konto, ohne Titel und mit zu langem Text', async () => {
     const { order, publish } = setup()
     expect(await publish({ repository: 'nordlicht/Nordlicht App/anderes' })).toEqual({ reason: 'forbidden' })
     expect(await publish({ account: '' })).toEqual({ reason: 'forbidden' })
     expect(await publish({ title: ' ' })).toEqual({ reason: 'invalid' })
     expect(await publish({ description: 'x'.repeat(4001) })).toEqual({ reason: 'too-long' })
+    expect(await publish({ title: 'x'.repeat(401) })).toEqual({ reason: 'title-too-long' })
     expect(order).toEqual([])
+    expect(await publish({ title: 'x'.repeat(400) })).toMatchObject(published)
   })
   it.each([
     ['ein anderer Commit am Branch', { 'feature/csv': other, main: row.head! }],
@@ -66,11 +68,38 @@ describe('Ein PR zu denselben Branches', () => {
   it.each([
     ['von jemand anderem', { author: { id: 'jemand', name: 'Kim' } }],
     ['schon kein Entwurf mehr', { draft: false }],
-    ['bei einem anderen Commit', { head: other }]
+    ['bei einem anderen Commit', { head: other }],
+    ['mit anderem Titel', { title: 'CSV-Export' }],
+    ['mit anderer Beschreibung', { description: 'Text ' }],
+    ['ohne Beschreibung', { description: '' }]
   ])('wird nie übernommen: %s', async (_name, more) => {
     const { writes, service, publish } = setup()
     service.open = [{ ...draft, ...more }]
     expect(await publish()).toEqual({ reason: 'conflict' })
+    expect(writes.create).not.toHaveBeenCalled()
+  })
+  it('wird an der ganzen Beschreibung erkannt: Die Suche nennt nur ihre ersten 400 Zeichen', async () => {
+    const description = 'Zeile\r\n'.repeat(100)
+    const listed = { ...draft, description: description.slice(0, 400) }
+    for (const [text, expected] of [
+      [description, published],
+      [description + 'mehr', { reason: 'conflict' }]
+    ] as const) {
+      const { azure, writes, service, publish } = setup()
+      service.open = [listed]
+      azure.pullRequest.mockResolvedValue({ value: { ...listed, description: text } })
+      expect(await publish({ description })).toMatchObject(expected)
+      expect(writes.create).not.toHaveBeenCalled()
+    }
+    const empty = setup()
+    empty.service.open = [{ ...draft, description: '' }]
+    expect(await empty.publish({ description: '' })).toMatchObject(published)
+  })
+  it('wird nicht übernommen, wenn er sich nicht lesen lässt', async () => {
+    const { azure, writes, service, publish } = setup()
+    service.open = [draft]
+    azure.pullRequest.mockResolvedValue({ reason: 'timeout' })
+    expect(await publish()).toEqual({ reason: 'timeout' })
     expect(writes.create).not.toHaveBeenCalled()
   })
   it('zählt nicht aus einem Fork, einem anderen Repository oder zwischen anderen Branches', async () => {

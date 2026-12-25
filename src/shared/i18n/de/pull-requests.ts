@@ -180,6 +180,7 @@ export const pullRequests = {
     'other-project': 'origin gehört zu einem anderen Projekt als die Verbindung.',
     'switched-off': 'Erweiterung Azure DevOps ist aus.',
     'too-long': 'Beschreibung hat mehr als 4000 Zeichen.',
+    'title-too-long': 'Titel hat mehr als 400 Zeichen.',
     'maybe-written': 'Ausgang unbekannt. Erneut senden prüft zuerst nach.',
     'merge-pending': 'Merge beim Dienst noch nicht abgeschlossen.',
     'no-diff': 'Diff nicht verfügbar.'

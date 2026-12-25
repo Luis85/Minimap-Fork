@@ -48,7 +48,10 @@ export function setup(more: Partial<AzurePullRequest> = {}) {
   /** Die Uhr des Nachlesens; nur Warten und langsame Abrufe rücken sie vor. */
   const clock = { now: 0 }
   const log = (name: string) => void order.push(name)
-  azure.pullRequest.mockImplementation(async () => (log('pr'), { value: { ...service.row } }))
+  azure.pullRequest.mockImplementation(async (_at, number) => {
+    log('pr')
+    return { value: { ...(service.open.find((one) => one.number === number) ?? service.row) } }
+  })
   azure.pullRequests.mockImplementation(async () => (log('search'), { value: service.open }))
   azure.branchTip.mockImplementation(async (_at, _repository, branch) => {
     log('tip ' + branch)

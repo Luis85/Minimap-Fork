@@ -24,6 +24,7 @@ export const prReasons = [
   ...prSourceReasons,
   'switched-off',
   'too-long',
+  'title-too-long',
   'maybe-written',
   'merge-pending',
   'no-diff'

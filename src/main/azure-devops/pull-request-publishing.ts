@@ -1,14 +1,14 @@
 /**
  * Veröffentlichen bei Azure DevOps (azure-devops/11, ADR 0052): ein Entwurf aus dem gepushten Branch. Vor dem Anlegen
- * sucht es einen offenen PR zu denselben Branches. Übernommen wird nur der eigene Entwurf beim bestätigten Commit, also
- * was ein früherer Versuch ohne Antwort angelegt haben kann; jeder andere ist ein `conflict` und lässt sich nur
- * ausdrücklich koppeln.
+ * sucht es einen offenen PR zu denselben Branches. Übernommen wird nur der eigene Entwurf beim bestätigten Commit mit
+ * dem bestätigten Titel und der bestätigten Beschreibung, also was ein früherer Versuch ohne Antwort angelegt haben kann;
+ * jeder andere ist ein `conflict` und lässt sich nur ausdrücklich koppeln.
  */
 import type { AzureOrigin } from '../../shared/azure-devops/origin'
 import type { PrPublishing } from '../../shared/pr-remote'
 import type { PullRequest } from '../../shared/pull-requests'
 import { PULL_REQUESTS_AT_ONCE, type AzureDevOps, type AzurePullRequest } from '../ports/azure-devops'
-import { DESCRIPTION_LIMIT, type AzurePullRequestWrites } from '../ports/azure-pull-request-writes'
+import { DESCRIPTION_LIMIT, TITLE_LIMIT, type AzurePullRequestWrites } from '../ports/azure-pull-request-writes'
 import {
   accountProblem,
   belongs,
@@ -24,6 +24,7 @@ import {
 function refusalOf(origin: AzureOrigin, { title, description, ...request }: PrPublishing) {
   if (!sameOrigin(origin, request) || !request.account) return 'forbidden' as const
   if (!title.trim()) return 'invalid' as const
+  if (title.length > TITLE_LIMIT) return 'title-too-long' as const
   return description.length > DESCRIPTION_LIMIT ? ('too-long' as const) : undefined
 }
 
@@ -76,8 +77,14 @@ export async function publish(
     if (rows.value.length >= PULL_REQUESTS_AT_ONCE) return { reason: 'unavailable' }
     return { value: rows.value.filter((row) => between(row, origin, request)) }
   }
-  function adopted([row, ...more]: readonly AzurePullRequest[]): Written<PullRequest> {
-    return row && more.length === 0 && ownDraft(row, request) ? shown(row) : { reason: 'conflict' }
+  /** Der Dienst gibt Titel und Beschreibung unverändert zurück; die Liste kürzt die Beschreibung, darum ein eigener Abruf. */
+  async function adopted([row, ...more]: readonly AzurePullRequest[]): Promise<Written<PullRequest>> {
+    if (!row || more.length > 0 || !ownDraft(row, request)) return { reason: 'conflict' }
+    const whole = await azure.pullRequest(origin, row.number, signal)
+    if ('reason' in whole) return refused(whole.reason)
+    const { value } = whole
+    const same = value.title === title && value.description === description
+    return same && between(value, origin, request) && ownDraft(value, request) ? shown(value) : { reason: 'conflict' }
   }
   async function create() {
     try {

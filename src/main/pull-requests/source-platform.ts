@@ -15,7 +15,7 @@ import type { ImplOf } from '../../shared/capabilities'
 import { remoteProblems, type PrInspection, type PrReason, type PullRequest } from '../../shared/pull-requests'
 import type { PrSourceDetails } from '../../shared/capabilities/pull-request-source'
 import type { PullRequestPlatform } from '../ports/pull-request-platform'
-import { DESCRIPTION_LIMIT } from '../ports/azure-pull-request-writes'
+import { DESCRIPTION_LIMIT, TITLE_LIMIT } from '../ports/azure-pull-request-writes'
 import type { PrReply, PrWrite } from '../ports/pull-request-git'
 
 type Source = ImplOf<'pull-request-source', 'main'>
@@ -102,6 +102,7 @@ export function sourcePlatform(source: () => Source | undefined, environment: Ab
       return origin && azureRepository(origin)
     },
     descriptionLimit: DESCRIPTION_LIMIT,
+    titleLimit: TITLE_LIMIT,
     account: () => called(undefined, (provider, call) => provider.account({ environment, call })),
     tip: async () => undefined,
     list: (_repository, signal, numbers = []) =>

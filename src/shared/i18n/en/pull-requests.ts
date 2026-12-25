@@ -182,6 +182,7 @@ export const pullRequests: PullRequestsMessages = {
     'other-project': 'origin belongs to a different project than the connection.',
     'switched-off': 'The Azure DevOps extension is off.',
     'too-long': 'Description exceeds 4000 characters.',
+    'title-too-long': 'Title exceeds 400 characters.',
     'maybe-written': 'Outcome unknown. Sending again checks first.',
     'merge-pending': 'Merge not finished at the service yet.',
     'no-diff': 'Diff unavailable.'

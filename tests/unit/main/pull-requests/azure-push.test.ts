@@ -88,11 +88,14 @@ it('vergleicht das Konto über seine Kennung und nennt, warum es fehlt', async (
   expect(await push()).toEqual({ reason: 'switched-off' })
   expect(pushes).not.toHaveBeenCalled()
 })
-it('nennt eine Beschreibung über 4000 Zeichen vor dem Push und vor dem Anlegen', async () => {
+it('nennt zu lange Texte vor dem Push und vor dem Anlegen', async () => {
   const { pushes, source, push, publish } = setup()
   const long = { ...pr, description: 'x'.repeat(4001) }
   expect(await push(long)).toEqual({ reason: 'too-long' })
   expect(await publish(long)).toEqual({ reason: 'too-long' })
+  const titled = { ...pr, title: 'x'.repeat(401) }
+  expect(await push(titled)).toEqual({ reason: 'title-too-long' })
+  expect(await publish(titled)).toEqual({ reason: 'title-too-long' })
   expect(pushes).not.toHaveBeenCalled()
   expect(source.account).not.toHaveBeenCalled()
   expect(source.publish).not.toHaveBeenCalled()

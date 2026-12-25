@@ -20,6 +20,8 @@ export interface PullRequestPlatform {
   repositoryOf(url: string): string | undefined
   /** So lang darf eine Beschreibung sein, in UTF-16-Einheiten; ohne Angabe nennt die Plattform keine Grenze. */
   readonly descriptionLimit?: number
+  /** Dasselbe für den Titel. */
+  readonly titleLimit?: number
   /** Das angemeldete Konto, bei jedem Aufruf neu gelesen; ein Grund ohne belegte Anmeldung. */
   account(repository: string): Promise<PrReply<PrAccount>>
   /** Spitze eines Branches beim Dienst; `undefined`, wenn er dort fehlt oder nicht lesbar ist. */

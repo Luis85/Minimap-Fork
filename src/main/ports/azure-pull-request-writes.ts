@@ -19,6 +19,8 @@ export type AzureRejection = 'exists' | 'stale' | 'blocked'
 
 /** So viele UTF-16-Einheiten nimmt der Dienst als Beschreibung an. */
 export const DESCRIPTION_LIMIT = 4000
+/** So viele beim Titel; einen längeren kürzt der Dienst ohne Fehler. */
+export const TITLE_LIMIT = 400
 
 /** Was beim Anlegen feststeht; Branches ohne `refs/heads/`. */
 interface AzureNewPullRequest {

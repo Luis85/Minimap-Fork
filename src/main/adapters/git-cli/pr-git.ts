@@ -106,7 +106,8 @@ export function createPullRequestGit(
     if (action.kind === 'merge') return origin.platform.merge(origin.repository, pr, action)
     if (pr.platform) return { reason: 'unsupported' }
     // Schon vor dem Push: Sonst läge der Branch beim Dienst, und der PR ließe sich nicht anlegen.
-    if (pr.description.length > (origin.platform.descriptionLimit ?? Infinity)) return { reason: 'too-long' }
+    const long = tooLong(origin.platform, pr)
+    if (long) return { reason: long }
     if (action.kind === 'push') return push(run, policy, env, origin, pr, action, origin.platform)
     return origin.platform.publish(origin.repository, pr, action)
   }
@@ -144,6 +145,11 @@ export function createPullRequestGit(
     withPlatform: (added) => createPullRequestGit(platform, gh, added),
     run: (env, pr, action) => guard(() => write(env, pr, action))
   }
+}
+
+function tooLong({ titleLimit = Infinity, descriptionLimit = Infinity }: PullRequestPlatform, pr: PullRequest) {
+  if (pr.title.length > titleLimit) return 'title-too-long'
+  return pr.description.length > descriptionLimit ? 'too-long' : undefined
 }
 
 function inspectWrite({ head, base, dirty, commits }: PrInspection, action: PrWrite) {
