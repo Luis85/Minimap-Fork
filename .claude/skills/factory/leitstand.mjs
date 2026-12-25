@@ -95,7 +95,7 @@ const questionId = ({ id, text }) => String(id ?? text ?? '').toLowerCase().repl
 /** Der ganze Stand aus den gelesenen Dateien. `departments`: je Fachbereich seine Datei oder ein `problem`. */
 export function overview(run, departments, { now = Date.now(), git = {} } = {}) {
   const files = departments.filter((d) => !d.problem)
-  const findings = merged(files, 'findings')
+  const findings = merged([run, ...files], 'findings')
   const packages = merged([run, ...files], 'packages').map((pack) => {
     const blocking = findings.filter((f) => f.package === pack.id && f.state !== 'erledigt' && severe(f))
     return { ...pack, stage: stageOf(pack, blocking.length > 0), hold: holdOf(pack, blocking) }
