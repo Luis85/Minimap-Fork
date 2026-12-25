@@ -8,8 +8,10 @@ import { describe, expect, it, vi } from 'vitest'
 import { session, snapshot, feature } from '@tests/unit/builders'
 import { sid } from '@tests/fakes/session-id'
 import type { SteerAction } from '@src/shared/agent-api/steering'
+import { useAgentMarksStore } from '@src/renderer/src/stores/agent-marks'
 import { useLeaveGuardsStore } from '@src/renderer/src/stores/leave-guards'
 import { useNoticesStore } from '@src/renderer/src/stores/notices'
+import { useOverlaysStore } from '@src/renderer/src/stores/overlays'
 import { useSessionsStore } from '@src/renderer/src/stores/sessions'
 import { useTerminalsStore } from '@src/renderer/src/stores/terminals'
 import { useWorkflowStateStore } from '@src/renderer/src/stores/workflow-state'
@@ -17,6 +19,29 @@ import { grantOf, requestOf } from '../components/agent-access/access-builders'
 import { board, PATH, start, useSteeredWindow, wait } from './agent-steering.testutil'
 
 useSteeredWindow()
+
+describe('die Markierung', () => {
+  it('sagt, ob die Stelle im Bild steht, und wechselt keine Ansicht', async () => {
+    const { steer, view } = await start()
+    const before = view.view
+    const mark = vi.spyOn(useAgentMarksStore(), 'mark').mockResolvedValueOnce(true).mockResolvedValueOnce(false)
+    expect(await steer({ kind: 'highlight', ticket: PATH })).toBe('shown')
+    expect(mark).toHaveBeenLastCalledWith({ ticket: PATH })
+    expect(await steer({ kind: 'highlight', file: 'src/a.ts', line: 3 })).toBe('not-visible')
+    expect(mark).toHaveBeenLastCalledWith({ file: 'src/a.ts', line: 3 })
+    expect(view.view).toEqual(before)
+  })
+
+  it('markiert nichts, was es nicht gibt oder was ein Overlay verdeckt', async () => {
+    const { steer } = await start()
+    const mark = vi.spyOn(useAgentMarksStore(), 'mark')
+    expect(await steer({ kind: 'highlight', ticket: 'fehlt.md' })).toBe('not-found')
+    expect(await steer({ kind: 'highlight', session: sid('fehlt') })).toBe('not-found')
+    useOverlaysStore().open('menu')
+    expect(await steer({ kind: 'highlight', ticket: PATH })).toBe('not-visible')
+    expect(mark).not.toHaveBeenCalled()
+  })
+})
 
 describe('der Wechsel', () => {
   it('öffnet das Board mit einem Schritt im Verlauf; der Nutzer geht zurück', async () => {
