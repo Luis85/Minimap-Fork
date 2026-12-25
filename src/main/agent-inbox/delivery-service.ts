@@ -27,6 +27,13 @@ export const emptyDeliverySnapshot: DeliverySnapshot = {
 }
 
 type Listener = (snapshot: DeliverySnapshot) => void
+/** Wer nur zusieht (`observe`): Er hält keinen Ordner offen, und seinetwegen startet kein Turn. */
+interface DeliveryObserver {
+  /** Der neue Stand eines Ordners, auch ohne Fenster. */
+  changed(root: AbsolutePath, snapshot: DeliverySnapshot): void
+  /** Notstopp in diesem Ordner: Er hat seine Pause gespeichert oder konnte es nicht. Kein Ordner wartet auf andere. */
+  emergency(root: AbsolutePath): void
+}
 type WatchInbox = (
   root: AbsolutePath,
   listener: (snapshot: InboxSnapshot) => void
@@ -49,10 +56,17 @@ class EnvironmentDelivery {
 
   private readonly root: AbsolutePath
   private readonly parts: DeliveryServiceParts
+  private readonly observers: ReadonlySet<DeliveryObserver>
 
-  constructor(root: AbsolutePath, parts: DeliveryServiceParts, remember: (id: SessionId) => void) {
+  constructor(
+    root: AbsolutePath,
+    parts: DeliveryServiceParts,
+    remember: (id: SessionId) => void,
+    observers: ReadonlySet<DeliveryObserver>
+  ) {
     this.root = root
     this.parts = parts
+    this.observers = observers
     this.engine = this.open(remember).catch((error: unknown) => {
       this.parts.log.error('Inbox-Journal öffnen', error)
       return undefined
@@ -65,6 +79,7 @@ class EnvironmentDelivery {
     this.journal = journal
     const engine = new DeliveryEngine(this.root, journal, this.parts, (snapshot) => {
       for (const listener of this.listeners) listener(snapshot)
+      for (const observer of this.observers) observer.changed(this.root, snapshot)
     })
     await engine.initialize()
     this.current = engine
@@ -128,6 +143,7 @@ class EnvironmentDelivery {
 
 export function createInboxDelivery(parts: DeliveryServiceParts) {
   const environments = new Map<AbsolutePath, EnvironmentDelivery>()
+  const observers = new Set<DeliveryObserver>()
   let ending = false
   let shutdown: Promise<void> | undefined
   const sessionIds = new Set<SessionId>()
@@ -138,7 +154,7 @@ export function createInboxDelivery(parts: DeliveryServiceParts) {
 
   function subscribe(root: AbsolutePath, onChange: Listener): Disposable {
     if (ending) return { dispose() {} }
-    const entry = environments.get(root) ?? new EnvironmentDelivery(root, parts, remember)
+    const entry = environments.get(root) ?? new EnvironmentDelivery(root, parts, remember, observers)
     environments.set(root, entry)
     entry.listeners.add(onChange)
     entry.follow()
@@ -152,9 +168,13 @@ export function createInboxDelivery(parts: DeliveryServiceParts) {
 
   async function emergency(): Promise<DeliveryCommandResult> {
     const results = await Promise.all(
-      [...environments.values()].map(
-        async ({ engine }) => (await engine)?.manage({ action: 'emergency' }) ?? unavailable
-      )
+      [...environments].map(async ([root, { engine }]) => {
+        try {
+          return (await (await engine)?.manage({ action: 'emergency' })) ?? unavailable
+        } finally {
+          for (const observer of observers) observer.emergency(root)
+        }
+      })
     )
     return results.some((result) => 'reason' in result) ? unavailable : { ok: true }
   }
@@ -181,6 +201,10 @@ export function createInboxDelivery(parts: DeliveryServiceParts) {
       return count
     },
     subscribe,
+    observe(observer: DeliveryObserver): Disposable {
+      observers.add(observer)
+      return { dispose: () => void observers.delete(observer) }
+    },
     async read(root: AbsolutePath): Promise<DeliverySnapshot> {
       return (await environments.get(root)?.engine)?.snapshot() ?? emptyDeliverySnapshot
     },

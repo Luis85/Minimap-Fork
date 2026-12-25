@@ -17,6 +17,11 @@ export type DispatchSource = {
   manual: boolean
   reviewRequired?: boolean
   resumeOf?: string
+  /**
+   * Unter der Adresse des Empfängers steht im Chat schon eine Antwort auf die Nachricht. Ohne Anspruch ist sie nicht
+   * von ihm: Ein neues Profil mit der Kennung des mitgelieferten Agenten übernimmt nichts, was der beantwortet hat.
+   */
+  answered?: boolean
 }
 export type Candidate = DispatchSource & { claim: InboxClaimRow; blocker?: InboxClaimRow | undefined }
 type State = Pick<Delivery, 'status' | 'reason' | 'blockedBy'>
@@ -55,7 +60,9 @@ export function candidates(snapshot: InboxScan, publications: PendingPublication
       if (!eligiblePublication(publication, message, thread, access.trust)) continue
       for (const target of message.to) {
         const choice = recipient(snapshot.profiles, message, target, access)
-        if (choice && thread.participants.includes(target)) found.push({ ...choice, thread, message, publication })
+        if (!choice || !thread.participants.includes(target)) continue
+        const answered = thread.messages.some(({ from, replyTo }) => from === target && replyTo === message.id)
+        found.push({ ...choice, thread, message, publication, answered })
       }
     }
   }

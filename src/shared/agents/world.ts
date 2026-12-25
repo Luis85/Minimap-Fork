@@ -5,19 +5,33 @@
  *
  * - **Quittungsbuch:** Je Wirkung steht in `receipts` ihr Stand unter ihrem Schlüssel (Knoten und Nachricht).
  *   `planned`: beschlossen, noch nicht begonnen; `sent`: begonnen, Ausgang offen. An diesem Unterschied erkennt die
- *   Laufzeit nach einem Neustart, was sie nachholen darf und was nicht (`src/main/agents/runtime.ts`).
+ *   Laufzeit nach einem Neustart, was sie nachholen darf und was nicht (`src/main/agents/runtime.ts`). Kam eine Pause,
+ *   bevor der Turn eines begonnenen Gedankens startete, nimmt eine Zeile `sent` ohne Session den Beginn zurück.
  * - **`running` gilt je Chat:** Gedanken, Nachrichten und Quittungen liegen je Chat; zwei Chats halten sich nicht auf.
  * - **Nachricht:** `unanswered`, bis ein Gedanke sie bekommt (`in-thought`) oder eine Antwort beschlossen ist
  *   (`reply-planned`); dann `answered`. Scheitert die Zustellung, bleibt sie unbeantwortet (`undelivered`): Der Agent
  *   versucht es nicht erneut, sie hält die nächste Nachricht nicht auf, und der Status nennt den Grund.
+ * - **Größe:** Lesen und Schreiben des Journals gehen durch dasselbe Schema (`journalEntrySchema`); es kürzt einen zu
+ *   langen Text, statt die Zeile abzulehnen. Wie viel vom Erledigten bleibt, bestimmt `pruned`; Offenes bleibt immer
+ *   und nimmt dem Erledigten keinen Platz.
  */
 import * as v from 'valibot'
 import { sessionIdSchema } from '../brands'
 import { agentFaultSchema, agentStepSchema } from '../contract/minimap-agents'
+import { clip } from '../prompts/clip'
 import { REPLY_TEMPLATES } from './model'
 
 const id = v.pipe(v.string(), v.nonEmpty(), v.maxLength(400))
-const text = v.pipe(v.string(), v.maxLength(200_000))
+/** So viele Bytes behält das Journal je Text; jede Nachricht der Inbox passt ganz hinein. */
+const TEXT_BYTES = 200_000
+const encoder = new TextEncoder()
+const bytesOf = (value: string): number => encoder.encode(value).length
+/** Ein UTF-16-Zeichen hat höchstens drei Bytes: Ein kurzer Text braucht keine Messung. */
+const fitsText = (value: string) => value.length * 3 <= TEXT_BYTES || bytesOf(value) <= TEXT_BYTES
+const text = v.pipe(
+  v.string(),
+  v.transform((value) => (fitsText(value) ? value : clip(value, TEXT_BYTES, 'bytes')))
+)
 
 /** Die Session eines Chats; alle seine Gedanken laufen in ihr, nie zwei zugleich. */
 const sessionSchema = v.object({
@@ -79,7 +93,9 @@ const chatSchema = v.object({
   receipts: v.record(v.string(), receiptSchema),
   session: v.optional(sessionSchema),
   /** Erledigte Nachrichten, die nur noch als Kennung stehen (`pruned`). */
-  settled: v.array(id)
+  settled: v.array(id),
+  /** Ebenso, aber ohne zugestellte Antwort: Der Chat nennt sie weiter offen, nur das Journal hält sie zurück. */
+  undelivered: v.optional(v.array(id), [])
 })
 export type ChatWorld = v.InferOutput<typeof chatSchema>
 
@@ -132,7 +148,10 @@ export const journalEntrySchema = v.variant('kind', [
     effects: v.array(effectSchema),
     steps: v.array(agentStepSchema)
   }),
-  /** Vor dem Versand einer Antwort oder eines Gedankens. */
+  /**
+   * Vor dem Versand einer Antwort (mit `text`) oder eines Gedankens (mit `session`). Für einen Gedanken ohne `session`:
+   * Er begann doch nicht und ist wieder nur beschlossen.
+   */
   v.object({
     kind: v.literal('sent'),
     at,
@@ -147,13 +166,24 @@ export const journalEntrySchema = v.variant('kind', [
 export type JournalEntry = v.InferOutput<typeof journalEntrySchema>
 
 export const emptyWorld = (): World => ({ brain: false, chats: {} })
-const emptyChat = (): ChatWorld => ({ messages: [], thoughts: [], receipts: {}, settled: [] })
+const emptyChat = (): ChatWorld => ({ messages: [], thoughts: [], receipts: {}, settled: [], undelivered: [] })
 
 /** Kennt der Agent die Nachricht schon? Dann löst sie nichts mehr aus. */
 export function knowsMessage(world: World, chat: string, message: string): boolean {
   const known = world.chats[chat]
-  return !!known && (known.settled.includes(message) || known.messages.some((entry) => entry.id === message))
+  return (
+    !!known &&
+    (known.settled.includes(message) ||
+      known.undelivered.includes(message) ||
+      known.messages.some((entry) => entry.id === message))
+  )
 }
+
+/** Die Chats mit dem neuen Stand von `name` am Ende: Ihre Reihenfolge sagt, welcher am längsten ruht (`pruned`). */
+const withChat = (chats: World['chats'], name: string, chat: ChatWorld): World['chats'] => ({
+  ...Object.fromEntries(Object.entries(chats).filter(([other]) => other !== name)),
+  [name]: chat
+})
 
 type Fault = World['fault']
 
@@ -187,7 +217,7 @@ function applyThoughtEnd(chat: ChatWorld, input: Extract<AgentInput, { type: 'th
 /** Nur die Eingabe eines Takts, noch ohne seinen Beschluss: Damit wertet `tick` den Baum aus. */
 export function applyInput(world: World, input: AgentInput): World {
   const chat = structuredClone(world.chats[input.chat] ?? emptyChat())
-  const chats = { ...world.chats, [input.chat]: chat }
+  const chats = withChat(world.chats, input.chat, chat)
   if (input.type === 'message') {
     if (!knowsMessage(world, input.chat, input.message))
       chat.messages.push({
@@ -229,7 +259,7 @@ export function apply(world: World, entry: JournalEntry): World {
     const chat = structuredClone(world.chats[entry.chat] ?? emptyChat())
     const receipt = chat.receipts[entry.effectId]
     if (receipt) {
-      receipt.state = 'sent'
+      receipt.state = receipt.effect.kind === 'start-thought' && !entry.session ? 'planned' : 'sent'
       if (entry.text !== undefined) {
         receipt.text = entry.text
         const message = chat.messages.find((one) => one.id === receipt.effect.message)
@@ -237,7 +267,7 @@ export function apply(world: World, entry: JournalEntry): World {
       }
     }
     if (entry.session) chat.session = entry.session
-    return { ...world, chats: { ...world.chats, [entry.chat]: chat } }
+    return { ...world, chats: withChat(world.chats, entry.chat, chat) }
   }
   const next = applyInput(world, entry.input)
   const chat = next.chats[entry.input.chat]
@@ -250,26 +280,92 @@ export function apply(world: World, entry: JournalEntry): World {
 export const replay = (entries: readonly JournalEntry[]): World => entries.reduce(apply, emptyWorld())
 
 const KEPT_MESSAGES = 20
+/** So viele Kennungen erledigter Nachrichten bleiben je Chat; ältere schützt die Antwort, die im Chat steht. */
+const KEPT_IDS = 500
 const isSettled = (state: ChatWorld['messages'][number]['state']) => state === 'answered' || state === 'undelivered'
 
-function prunedChat(chat: ChatWorld): ChatWorld {
-  const recent = new Set(chat.messages.slice(-KEPT_MESSAGES).map((message) => message.id))
-  const messages = chat.messages.filter((message) => recent.has(message.id) || !isSettled(message.state))
-  const kept = new Set(messages.map((message) => message.id))
-  return {
-    ...chat,
-    messages,
-    thoughts: chat.thoughts.filter((thought) => kept.has(thought.message)),
-    receipts: Object.fromEntries(Object.entries(chat.receipts).filter(([, { effect }]) => kept.has(effect.message))),
-    settled: [...chat.settled, ...chat.messages.flatMap((message) => (kept.has(message.id) ? [] : [message.id]))]
-  }
+/** Die Nachrichten, zu denen noch etwas aussteht: eine Antwort, eine begonnene Wirkung oder ein Gedanke. */
+export function openMessages({ messages, receipts, thoughts }: ChatWorld): Set<string> {
+  return new Set([
+    ...messages.filter(({ state }) => !isSettled(state)).map((message) => message.id),
+    ...Object.values(receipts)
+      .filter(({ state }) => state === 'planned' || state === 'sent')
+      .map(({ effect }) => effect.message),
+    ...thoughts.filter(({ state, delivered }) => state === 'running' || !delivered).map(({ message }) => message)
+  ])
 }
 
 /**
- * Das Weltbild für den Anfang eines gekürzten Journals: Erledigtes steht nur noch als Kennung, die letzten Nachrichten
- * und alles Offene bleiben. Was der Agent schon kennt, bleibt bekannt.
+ * So viele Bytes behält das Erledigte aller Chats zusammen, je Teil für sich: Lange Nachrichten verdrängen keine
+ * Session, und viele beantwortete keine nicht zugestellte. Zusammen 384 KiB, also deutlich unter der Größe, ab der das
+ * Journal neu beginnt; Session und Kennungen reichen für mehrere Hundert Chats.
  */
-export const pruned = (world: World): World => ({
-  ...world,
-  chats: Object.fromEntries(Object.entries(world.chats).map(([name, chat]) => [name, prunedChat(chat)]))
-})
+const KEPT_BYTES = { messages: 128 * 1024, session: 128 * 1024, undelivered: 64 * 1024, settled: 64 * 1024 }
+type KeptPart = keyof typeof KEPT_BYTES
+/** So viele Bytes kostet ein Chat über seinen Namen und Inhalt hinaus. */
+const FRAME_BYTES = 128
+/** Erst die jüngsten Kennungen jedes Chats, dann die übrigen: Kein Chat mit vielen nimmt den anderen den Platz. */
+const ID_ROUNDS = [
+  [-20, undefined],
+  [-KEPT_IDS, -20]
+] as const
+
+/**
+ * Das Weltbild für den Anfang eines gekürzten Journals. Offenes bleibt immer ganz und zählt nicht mit. Das Erledigte
+ * (letzte Nachrichten, Session, Kennungen), auch das eines Chats mit Offenem, ist für jede Zahl von Chats begrenzt
+ * (`KEPT_BYTES`); es fällt vom Chat an weg, der am längsten ruht. Nur die Session eines Chats mit Offenem bleibt immer:
+ * In ihr läuft vielleicht gerade ein Gedanke. Eine vergessene beantwortete Nachricht löst nichts mehr aus, weil ihr Chat
+ * sie nicht mehr offen nennt (`AgentChats.open`).
+ */
+export function pruned(world: World): World {
+  const left = { ...KEPT_BYTES }
+  function take(part: KeptPart, name: string, value: unknown, always = false): boolean {
+    const size = FRAME_BYTES + bytesOf(JSON.stringify([name, value]))
+    if (size > left[part] && !always) return false
+    left[part] -= size
+    return true
+  }
+
+  const chats = Object.entries(world.chats)
+    .toReversed()
+    .map(([name, chat]) => {
+      const open = openMessages(chat)
+      const recent = chat.messages.slice(-KEPT_MESSAGES).filter((message) => !open.has(message.id))
+      const kept = new Set([
+        ...open,
+        ...(recent.length && take('messages', name, recent) ? recent.map((message) => message.id) : [])
+      ])
+      const gone = (state: 'answered' | 'undelivered') =>
+        chat.messages.filter((message) => message.state === state && !kept.has(message.id)).map(({ id: old }) => old)
+      const short: ChatWorld = {
+        messages: chat.messages.filter((message) => kept.has(message.id)),
+        // Zu Erledigtem sagt die Nachricht alles; Gedanke und Quittung hielten denselben Text noch zweimal.
+        thoughts: chat.thoughts.filter((thought) => open.has(thought.message)),
+        receipts: Object.fromEntries(
+          Object.entries(chat.receipts).filter(([, { effect }]) => open.has(effect.message))
+        ),
+        ...(chat.session && take('session', name, chat.session, open.size > 0) && { session: chat.session }),
+        ...{ settled: [], undelivered: [] }
+      }
+      const ids = {
+        settled: [...chat.settled, ...gone('answered')],
+        undelivered: [...chat.undelivered, ...gone('undelivered')]
+      }
+      return { name, short, ids }
+    })
+
+  for (const part of ['undelivered', 'settled'] as const)
+    for (const [from, to] of ID_ROUNDS)
+      for (const { name, short, ids } of chats) {
+        const more = ids[part].slice(from, to)
+        // Die älteren nur, wenn die jüngsten schon Platz fanden.
+        if (more.length && (!to || short[part].length) && take(part, name, more))
+          short[part] = [...more, ...short[part]]
+      }
+
+  // Ein Chat ohne Inhalt sagt nichts mehr.
+  const says = ({ messages, settled, undelivered, session }: ChatWorld) =>
+    messages.length || settled.length || undelivered.length || session
+  const kept = chats.filter(({ short }) => says(short)).map(({ name, short }) => [name, short] as const)
+  return { ...world, chats: Object.fromEntries(kept.toReversed()) }
+}

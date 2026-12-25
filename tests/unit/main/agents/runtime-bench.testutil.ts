@@ -5,12 +5,12 @@
  */
 import { vi } from 'vitest'
 import { createAgentRuntime, type AgentOperations, type AgentRuntime } from '@src/main/agents'
-import type { AgentChatMessage, AgentChatReply } from '@src/main/ports/agent-chats'
+import type { AgentChatMessage, AgentChatReply, AgentChats, AgentPauseListener } from '@src/main/ports/agent-chats'
 import type { AgentTurns } from '@src/main/ports/agent-provider'
 import type { TurnEvent, TurnInput } from '@src/shared/agent-provider'
 import type { AgentDefinition } from '@src/shared/agents/model'
 import { shippedAgent } from '@src/shared/agents/shipped'
-import { absolutePath } from '@src/shared/brands'
+import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import { catalogueTexts } from '@src/shared/prompts/text-of'
 import { memoryFiles } from '@tests/fakes/memory-files'
 
@@ -55,16 +55,45 @@ export function agentBench({
     journalName: 'j1',
     activation: undefined as string | undefined,
     agents,
-    busy: false
+    busy: false,
+    /** Das Projekt hat inzwischen ein eigenes Profil mit der Kennung des Agenten. */
+    profile: false,
+    /** Wem die Adresse gehört, ist gerade nicht zu sagen, etwa während eines Commits (`.git/index.lock`). */
+    unsure: false,
+    /** Ebenso, was offen ist: Der Commit begann erst nach der Frage nach der Adresse. */
+    unreadable: false,
+    /** `open` nennt wie die Inbox nur Nachrichten ohne Antwort; sonst alle, und nur das Journal schützt vor der zweiten. */
+    hidesAnswered: false,
+    /** Die Pause der ganzen Inbox und die einzelner Chats; der Test meldet eine Änderung mit `pause` oder `emergency`. */
+    paused: false,
+    pausedChats: [] as string[]
   }
+  const followers = new Set<AgentPauseListener>()
   const chats = {
-    rootOf: vi.fn(async () => ROOT),
-    open: vi.fn(async (): Promise<AgentChatMessage[]> => [...open]),
-    reply: vi.fn(async (_root: string, agentId: string, reply: AgentChatReply) => {
+    rootOf: vi.fn<AgentChats['rootOf']>(async () => {
+      if (state.unsure) return { reason: 'unavailable' }
+      return state.profile ? undefined : ROOT
+    }),
+    open: vi.fn<AgentChats['open']>(async () =>
+      state.unreadable
+        ? { reason: 'unavailable' }
+        : open.filter(({ id }) => !state.hidesAnswered || !replies.some(({ message }) => message === id))
+    ),
+    reply: vi.fn(async (_root: string, agentId: string, { earlier = [], ...reply }: AgentChatReply) => {
       if (state.refuse) return { reason: state.refuse }
-      if (!replies.some(({ key }) => key === reply.key)) replies.push({ ...reply, agentId })
+      // Wie die Inbox: Eine eigene Antwort legt sie nicht noch einmal an, neben eine fremde schreibt sie keine.
+      const there = replies.filter(({ message }) => message === reply.message).map(({ key }) => key)
+      if (there.every((key) => earlier.includes(key))) replies.push({ ...reply, agentId })
       return { ok: true as const }
-    })
+    }),
+    paused: vi.fn<AgentChats['paused']>(async () => {
+      const { paused, pausedChats } = state
+      return (chat) => paused || pausedChats.includes(chat)
+    }),
+    follow(listener: AgentPauseListener) {
+      followers.add(listener)
+      return { dispose: () => void followers.delete(listener) }
+    }
   }
   const read = vi.fn<AgentOperations['read']>(async () =>
     state.view === undefined ? { reason: 'no-window' } : { text: state.view }
@@ -104,11 +133,23 @@ export function agentBench({
     get runtime() {
       return runtime
     },
-    /** Der Mensch schreibt; die Inbox meldet es. */
-    write(id: string, text = `Frage ${id}`, chat = 'c1') {
-      open.push({ chat, id, text })
+    /** Der Mensch schreibt; die Inbox meldet es. `environment`: aus welchem Fenster, wenn die Inbox es weiß. */
+    write(id: string, text = `Frage ${id}`, chat = 'c1', environment?: AbsolutePath) {
+      open.push({ chat, id, text, ...(environment && { environment }) })
       runtime.messageReceived(ROOT)
     },
+    /** Pausieren oder Fortsetzen, ohne eine neue Nachricht: die ganze Inbox oder nur diese Chats. */
+    pause(what: boolean | string[]) {
+      if (typeof what === 'boolean') state.paused = what
+      else state.pausedChats = what
+      for (const { changed: notify } of followers) notify(ROOT)
+    },
+    /** „Notstopp in allen Ordnern“: Wie in der Inbox ist die Pause gespeichert, bevor laufende Arbeit abbricht. */
+    emergency() {
+      this.pause(true)
+      for (const { emergency } of followers) emergency(ROOT)
+    },
+    followers,
     forget: (id: string) =>
       void open.splice(
         open.findIndex((message) => message.id === id),
