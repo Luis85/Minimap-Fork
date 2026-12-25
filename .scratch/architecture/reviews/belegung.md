@@ -32,7 +32,6 @@ Stand: 25. Dezember 2026, 11:50 UTC, `pr-369/stand` auf `cdfa163de`, `pr-357/sta
 | KOPPLUNG-N1, KOPPLUNG-N2 | `src/main/adapters/remote-control/` | Improvement | `pr-369/befunde-kopplung-protokoll` | in Arbeit |
 | TERMINAL-2 bis TERMINAL-5 | siehe `auftrag-ins-terminal.md` | Rahmen | `pr-369/paket-terminal-befunde` | in Arbeit |
 | KERN-N1, KERN-N2 | `tests/node-core/register.mjs`, `eslint.config.js`, `tests/lint/luecken-der-regeln.test.ts` | Rahmen | nicht gemeldet | offen |
-| GLIEDER-N1 | `.scratch/architecture/research/einordnung/e-host-dienste.md` | Umbau | nicht gemeldet | offen |
 | NACHARBEIT-2 | `src/renderer/src/composables/use-session-terminal-focus.ts` | Rahmen | nicht gemeldet, Vorhaben #357 | in Arbeit, nächste Runde |
 | NACHARBEIT-3 | `src/renderer/src/composables/use-shell-terminal.ts` | Rahmen | Vorhaben #357 | bleibt in Ticket 74 |
 
@@ -48,6 +47,7 @@ Stand: 25. Dezember 2026, 11:50 UTC, `pr-369/stand` auf `cdfa163de`, `pr-357/sta
 | TYPEN-1, TYPEN-2 | `01813f234`, `b10edfa63` |
 | KERN-1 bis KERN-3 | `b64833644`; KERN-3 nicht auf einem Mac |
 | GLIEDER-1, GLIEDER-2 | `300bab218` |
+| GLIEDER-N1 | `c58a2588e` |
 | V1, B1, B2 | `9c4ade255` |
 | IMPORTEURE-1, 3 bis 6, NACHARBEIT-1 | `c4d295ffc` |
 | IMPORTEURE-2 | `d0f6c1f47` |
