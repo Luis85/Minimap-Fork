@@ -23,6 +23,7 @@ export const RULE_TESTS = [
   'typenpaket',
   'plugin-removal-list',
   'adr-nummern',
+  'erzeugte-dateien',
   'rahmen-liste',
   'importeure-der-rahmen-stores'
 ].map((name) => `tests/lint/${name}.test.ts`)
@@ -76,7 +77,7 @@ export function checkPushLanes(node, root, npmCli, changed, exists, { full = fal
   const npm = (script) => ({ name: `npm run ${script}`, file: node, args: [npmCli, 'run', script] })
   const eslint = eslintSteps(node, root, changed, exists).map((step) => [step])
   const ruleTests = {
-    name: 'Regeltests (feste Texte, Typenpaket, Liste der Kern-Erweiterungen, ADR-Nummern, App-Rahmen)',
+    name: 'Regeltests (feste Texte, Typenpaket, Liste der Kern-Erweiterungen, ADR-Nummern, erzeugte Dateien, App-Rahmen)',
     file: node,
     args: [join(root, 'node_modules', 'vitest', 'vitest.mjs'), 'run', '--project', 'lint', ...RULE_TESTS]
   }
