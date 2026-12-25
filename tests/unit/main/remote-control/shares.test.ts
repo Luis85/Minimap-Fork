@@ -123,7 +123,9 @@ it('nennt einen Entzug, der gilt, aber nicht gespeichert ist, und lässt die Fre
   expect(await shares.change({ enabled: true, device })).toHaveProperty('url')
   // Ein gescheitertes Erteilen gilt nicht und heißt nicht so.
   server.manage.mockRejectedValueOnce(Error('Datenträger voll'))
-  await expect(shares.change({ enabled: true, device, control: true })).rejects.toThrow('Datenträger voll')
+  expect(await shares.change({ enabled: true, device, control: true })).toEqual({ reason: 'right-not-granted' })
+  server.manage.mockRejectedValueOnce(Error('Fehler im Programm'))
+  await expect(shares.change({ enabled: true, device })).rejects.toThrow('Fehler im Programm')
 })
 
 it('versucht „Alle Geräte entfernen“ auch nach dem Ende der Freigabe noch einmal, bis es gespeichert ist', async () => {

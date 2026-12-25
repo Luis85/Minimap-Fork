@@ -15,7 +15,7 @@ import { event, none, request } from './define'
  * Der Status eines Agenten. `brain-failed` und `delivery-failed` tragen einen Grund (E152), bis ein Gedanke bzw. eine
  * Antwort wieder gelingt; `inactive`: aus Projektdateien und auf diesem Rechner nicht für diesen Stand aktiviert (Z5).
  */
-export const AGENT_STATUSES = [
+const AGENT_STATUSES = [
   'waiting',
   'thinking',
   'brain-failed',

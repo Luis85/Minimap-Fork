@@ -122,7 +122,10 @@ export const native = {
     out: v.union([
       remoteInfo,
       remoteUnsaved,
-      v.strictObject({ reason: v.picklist(['certificate', 'network', 'unbuilt', 'unavailable', 'off']) })
+      /** `right-not-granted`: Ein Recht ließ sich nicht speichern und gilt nicht; die Freigabe läuft weiter. */
+      v.strictObject({
+        reason: v.picklist(['certificate', 'network', 'unbuilt', 'unavailable', 'off', 'right-not-granted'])
+      })
     ])
   }),
 

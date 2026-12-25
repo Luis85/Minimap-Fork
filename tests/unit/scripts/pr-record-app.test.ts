@@ -7,7 +7,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { isDeepStrictEqual } from 'node:util'
 import { parseRecord as readInApp, type RecordContent } from '@src/shared/pull-request-record'
 import { describe, expect, it } from 'vitest'
-import { parseRecord as readInScript, type ParsedRecord } from '../../../scripts/lib/pr-record.mjs'
+import { parseRecordFile as readInScript, type ParsedRecord } from '../../../scripts/lib/pr-record.mjs'
 
 const FOLDER = 'fixtures/pull-requests'
 

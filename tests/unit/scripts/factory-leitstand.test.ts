@@ -9,7 +9,18 @@ import { overview, readDepartment, toText } from '../../../.claude/skills/factor
 
 const NOW = Date.parse('2026-01-05T12:00:00Z')
 const updated = '2026-01-05T11:30:00Z'
-const RUN = { title: 'Kasse', goal: 'Läuft ohne Netz.', packages: [{ id: 'offline', title: 'Bestellen ohne Netz' }] }
+const summary = {
+  updated,
+  headline: 'Der erste Meilenstein ist gebaut.',
+  where: ['Drei Tickets sind fertig.'],
+  stuck: ['Der Drucker fehlt.']
+}
+const RUN = {
+  title: 'Kasse',
+  goal: 'Läuft ohne Netz.',
+  summary,
+  packages: [{ id: 'offline', title: 'Bestellen ohne Netz' }]
+}
 const file = (id: string, part: object) => ({ id, title: id, updated, state: 'arbeitet', doing: 'baut', ...part })
 const pack = (part: object) => ({ packages: [{ id: 'offline', ...part }] })
 const FREE = pack({ review: { verdict: 'frei', commit: 'abc1234' } })
@@ -113,10 +124,58 @@ it('zeigt offene Fragen mit Empfehlung zuerst, beantwortete nicht', () => {
   expect(text).not.toContain('Erledigt?')
 })
 
+describe('Das ganze Vorhaben', () => {
+  const milestones = [
+    { title: 'M1', total: 10, built: 6, proven: 2 },
+    { title: 'M2', total: 30 }
+  ]
+  const whole = (run: object, ...files: object[]) => overview({ ...RUN, ...run }, files, { now: NOW })
+
+  it('zählt Tickets über alle Stränge; belegt gilt auch als gebaut, mehr als alle gibt es nicht', () => {
+    const strands = [
+      { title: 'Umbau', milestones },
+      { title: 'Rahmen', milestones: [{ title: 'R1', total: 5, proven: 9, delivered: 1 }] }
+    ]
+    expect(whole({ strands }).progress).toMatchObject({ total: 45, built: 11, proven: 7, delivered: 1 })
+    const html = toHtml(whole({ strands }))
+    expect(html).toContain('24 %')
+    expect(html).toContain('gebaut: 11 von 45 Tickets')
+  })
+
+  it('stellt Kurzfassung und Eingriffe des Nutzers vor alles andere', () => {
+    const questions = [{ id: 'Bon!', text: 'Welcher Drucker?', recommendation: 'Der alte', blocks: 'zwei Tickets' }]
+    const html = toHtml(whole({ questions }))
+    const order = [
+      'Der erste Meilenstein ist gebaut.',
+      'Wo wir stehen',
+      'Wo es hakt',
+      'Wo du eingreifen musst',
+      'Deine Entscheidungen'
+    ]
+    const places = order.map((text) => html.indexOf(text))
+    expect(places).toEqual([...places].sort((a, b) => a - b))
+    expect(html).toContain('href="#frage-bon-"')
+    expect(html).toContain('data-choice="empfehlung"')
+  })
+
+  it.each([
+    ['Braucht dich', { questions: [{ text: 'Was?', blocks: 'alles' }] }, []],
+    ['Läuft', { questions: [{ text: 'Was?' }] }, []],
+    ['Hakt', {}, [file('review', { findings: [{ id: 'K1', severity: 'P0', owner: 'review', package: 'offline' }] })]]
+  ])('nennt den Zustand als Wort: %s', (word, run, files) => expect(whole(run, ...files).summary.status).toBe(word))
+
+  it('meldet eine alte Kurzfassung', () => {
+    const old = { ...summary, updated: '2026-01-05T08:00:00Z' }
+    expect(whole({ summary: old }).warnings).toEqual(['Die Kurzfassung ist älter als erlaubt oder fehlt'])
+  })
+})
+
 it('maskiert fremde Werte in der Seite und verlinkt nur https', () => {
   const html = toHtml(see(file('bau', { doing: '<script>x</script>', session: 'javascript:alert(1)' })))
   expect(html).toContain('&lt;script&gt;')
-  expect(html).not.toMatch(/<script|javascript:/u)
+  // Nur das eigene Skript der Seite.
+  expect(html.match(/<script/gu)).toHaveLength(1)
+  expect(html).not.toContain('javascript:')
 })
 
 it('läuft als Befehl: Text auf der Ausgabe, Seite in die Datei, Exit 1 bei fehlender Laufdatei', () => {

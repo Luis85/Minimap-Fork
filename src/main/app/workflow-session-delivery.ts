@@ -99,7 +99,8 @@ async function sendExisting(parts: Parts, request: PromptRequest, session: Resol
   // Ohne Muster des Anbieters ließe sich nichts tippen, und einen Befehl schickt kein Workflow: dann auch weder
   // nachfragen noch die Session wecken.
   const input = promptReaderOf(session.account)
-  if (!input || input.refusesWorkflow(text)) return failed
+  if (!input) return { reason: 'unsupported-session' as const }
+  if (input.refusesWorkflow(text)) return failed
   const original = session.location === 'app' ? terminals.terminalForInput(id) : undefined
   if (session.location === 'app' && !original) return failed
   const instance = instanceOf(session.account)

@@ -14,7 +14,7 @@ import { AGENT_PREDICATES, type AgentPredicate } from '../contract/minimap-agent
 import { profileIdSchema } from '../agent-profiles/model'
 
 /** Je Prädikat, ob es eine Tatsache des Weltbilds ist oder ein Ereignis nur dieses Takts. */
-export const PREDICATE_KINDS: Readonly<Record<AgentPredicate, 'fact' | 'event'>> = {
+const PREDICATE_KINDS: Readonly<Record<AgentPredicate, 'fact' | 'event'>> = {
   'message-received': 'event',
   'message-unanswered': 'fact',
   'brain-connected': 'fact',

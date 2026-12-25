@@ -208,11 +208,11 @@ describe('Einmalige native Freigabe zur Session-Wiederverwendung', () => {
     async (id) => {
       const { session, send, write, dialog, resume, terminals } = setup()
       session.providerId = id
-      expect(await send()).toEqual({ reason: 'fail' })
+      expect(await send()).toEqual({ reason: 'unsupported-session' })
       session.location = 'nowhere'
       session.status = 'ended'
       terminals.terminalOwner = (() => undefined) as never
-      expect(await send()).toEqual({ reason: 'fail' })
+      expect(await send()).toEqual({ reason: 'unsupported-session' })
       expect(dialog.message).not.toHaveBeenCalled()
       expect(resume).not.toHaveBeenCalled()
       expect(write).not.toHaveBeenCalled()

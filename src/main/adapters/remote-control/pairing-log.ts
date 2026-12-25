@@ -34,13 +34,16 @@ export function pairingLog(log?: RemoteLog) {
       const level = cause === 'wrong-codes' ? 'warn' : 'info'
       log?.[level](OPERATION, { reason: 'invitation-ended', cause, ...(sender !== undefined && { sender }) })
     },
-    /** Ein Versuch ohne offene Einladung: je Absender höchstens eine Zeile je Minute, denn nichts begrenzt sie. */
+    /**
+     * Ein Versuch ohne offene Einladung: je Absender höchstens eine Zeile je Minute, denn nichts begrenzt sie. Auch die
+     * Zahl der Absender ist offen, deshalb in eigener Datei.
+     */
     uninvited(sender: string) {
       const now = Date.now()
       for (const [other, at] of refusals) if (now - at >= REFUSAL_EVERY_MS) refusals.delete(other)
       if (refusals.has(sender)) return
       refusals.set(sender, now)
-      log?.warn(OPERATION, { reason: 'no-invitation', sender })
+      log?.warn(UNLIMITED_ATTEMPT, { reason: 'no-invitation', sender })
     },
     unsaved(error: unknown) {
       log?.error('remote-control.devices.write', error)

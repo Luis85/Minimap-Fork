@@ -176,7 +176,8 @@ export function terminalAccess(
       return { reason: 'unsuited' }
     }
     async function send(prompt: string, version: number): Promise<RemoteReceipt> {
-      if (!reader || reader.readsAsCommand(prompt)) return { reason: 'unsuited' }
+      if (!reader) return { reason: 'unsuited' }
+      if (reader.readsAsCommand(prompt)) return { reason: 'command' }
       if (/\p{Cc}/u.test(prompt.replaceAll('\n', ' '))) return { reason: 'unsuited' }
       return apply(version, { prompt })
     }
