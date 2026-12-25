@@ -39,7 +39,7 @@ async function open(history: HistoryEntry[] | undefined, view: Partial<RemoteVie
   void connection.start({ code: '', ask: false })
   const page = mount(SessionView, {
     attachTo: document.body,
-    props: { session: computer.rows[0]!, draft: '', delivered: () => {} },
+    props: { session: computer.rows[0]!, draft: '', reply: '', delivered: () => {} },
     global: {
       provide: {
         [imagesKey as symbol]: createImages(),

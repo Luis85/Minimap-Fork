@@ -189,6 +189,7 @@ const keys = [
       :request="request"
       :answered="!!answer.trim()"
       :allowable="false"
+      :interruptible="false"
       :locked="offline"
       @decide="decide(session, $event)"
       @reply="decide(session, 'reply', answer)"

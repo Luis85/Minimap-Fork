@@ -101,7 +101,7 @@ describe('Lauf', () => {
       runId: 'r',
       requestId: 'q',
       actionId: 'x',
-      kind: 'command',
+      kind: 'command' as const,
       subject: 'npm test',
       canApprove: true
     }
