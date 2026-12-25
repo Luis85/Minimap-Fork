@@ -39,4 +39,51 @@ describe('Verhalten als Daten', () => {
     expect(readBehavior({ type: 'sequence', children: [received, reply] })).toMatchObject({ type: 'sequence' })
     expect(readBehavior({ type: 'sequence', children: [unanswered, read] })).toMatchObject({ type: 'sequence' })
   })
+  it('findet das Ereignis auch tiefer im Ast und nur in der Sequenz, in der danach etwas wartet', () => {
+    const received = { type: 'fact', predicate: 'message-received' }
+    const think = { type: 'think', id: 'x' }
+    const sequence = (...children: unknown[]) => ({ type: 'sequence', children })
+    const selector = (...children: unknown[]) => ({ type: 'selector', children })
+    expect(readBehavior(sequence(selector(received), selector(unanswered, think)))).toEqual(invalid)
+    expect(readBehavior(selector(unanswered, sequence(unanswered, sequence(received, think))))).toEqual(invalid)
+    expect(readBehavior(sequence(think, received))).toMatchObject({ type: 'sequence' })
+    expect(readBehavior(selector(received, think))).toMatchObject({ type: 'selector' })
+  })
+})
+
+/** AGENT-15: Ein Baum aus einem geklonten Projekt kommt vor der Aktivierung hierher; er darf den Hauptprozess nicht aufhalten. */
+describe('Grenzen des Baums', () => {
+  /** `levels` Ebenen: Sequenzen mit je einem Kind, zuletzt `wait`. */
+  function nested(levels: number): unknown {
+    let node: unknown = { type: 'wait' }
+    for (let level = 1; level < levels; level++) node = { type: 'sequence', children: [node] }
+    return node
+  }
+  /** Eine Wurzel mit Ästen zu je 100 Knoten; zusammen `count` Knoten. */
+  function wide(count: number): unknown {
+    const children: unknown[] = []
+    for (let left = count - 1; left > 0; left -= 100)
+      children.push({ type: 'selector', children: Array(Math.min(left, 100) - 1).fill({ type: 'wait' }) })
+    return { type: 'selector', children }
+  }
+
+  it('nimmt 64 Ebenen an und lehnt die 65. ab', () => {
+    expect(readBehavior(nested(64))).toMatchObject({ type: 'sequence' })
+    expect(readBehavior(nested(65))).toEqual(invalid)
+  })
+
+  it('nimmt 1000 Knoten an und lehnt mehr ab', () => {
+    expect(readBehavior(wide(1000))).toMatchObject({ type: 'selector' })
+    expect(readBehavior(wide(1001))).toEqual(invalid)
+  })
+
+  it.each([1_600, 100_000])('lehnt %i Ebenen ab, statt zu werfen', (levels) => {
+    expect(readBehavior(nested(levels))).toEqual(invalid)
+  })
+
+  it('lehnt einen Baum ab, der sich selbst enthält', () => {
+    const loop: { type: string; children: unknown[] } = { type: 'sequence', children: [] }
+    loop.children.push(loop)
+    expect(readBehavior(loop)).toEqual(invalid)
+  })
 })

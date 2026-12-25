@@ -86,7 +86,7 @@ describe('Commit hält die Sperre von Git', () => {
       journalName: async () => 'j1',
       operations: { read: async () => ({ text: 'Board' }) },
       thoughts: {
-        connected: async () => connected,
+        connected: async () => (connected ? true : ({ reason: 'signed-out' } as const)),
         turns: {
           async *startTurn(input) {
             turns.push(input)
@@ -179,7 +179,7 @@ describe('Commit hält die Sperre von Git', () => {
     const seen = new Set<unknown>()
     const asked = ask(SHIPPED_AGENT_ADDRESS)
     while (!turns.length) {
-      seen.add(await chats.halt(root))
+      seen.add((await chats.halt(root, SHIPPED_AGENT_ID))?.all)
       for (const { halted } of await runtime.overview(root)) seen.add(halted)
       await pause(1)
     }

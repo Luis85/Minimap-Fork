@@ -1,10 +1,31 @@
+import type { BrainStop } from '../../contract/minimap-agents'
 import type { agentMessages as German } from '../de/agent-messages'
 import { shownView } from '../shown-view'
 import { callRefusals } from './call-refusals'
 import { sessionDialogs } from './sessionDialogs'
 import { sidebar } from './sidebar'
 
-const offer = 'Sign in to Claude Code for answers: Settings › Providers › Accounts.'
+const brainStops = {
+  'provider-off': 'Provider disabled',
+  'account-missing': callRefusals['account-missing'],
+  'account-off': callRefusals['account-off'],
+  'project-unknown': callRefusals['project-unknown'],
+  'not-permitted': 'A rule of the folder does not allow it',
+  'git-unusable': 'Git is missing or too old',
+  unavailable: 'Provider does not respond'
+} satisfies Record<Exclude<BrainStop, 'signed-out'>, string>
+
+const brainWays: Partial<Record<BrainStop, string>> = {
+  'provider-off': 'Settings › Providers › Defaults',
+  'account-missing': 'Settings › Providers › Accounts',
+  'account-off': 'Settings › Providers › Accounts'
+}
+
+function unavailable(stop: BrainStop): string {
+  if (stop === 'signed-out') return 'Sign in to Claude Code for answers: Settings › Providers › Accounts.'
+  const way = brainWays[stop]
+  return `Claude Code is not available in this project: ${brainStops[stop]}.${way ? ` Change it: ${way}.` : ''}`
+}
 
 const shownWords = {
   page: sidebar.pageContext,
@@ -52,8 +73,9 @@ export const agentMessages: typeof German = {
   },
   shipped: {
     replies: {
-      viewAndOffer: (view: string) => `${shownView(view, shownWords)}\n\n${offer}`,
-      offer,
+      viewAndOffer: (view: string, stop?: BrainStop) =>
+        [shownView(view, shownWords), ...(stop ? [unavailable(stop)] : [])].join('\n\n'),
+      unavailable,
       thoughtFailed: (reason: string) => `No result: ${reason}.`
     },
     closing: (count: number) =>
@@ -75,6 +97,7 @@ export const agentMessages: typeof German = {
       failed: 'Turn failed',
       unclear: 'Outcome unclear',
       interrupted: 'Interrupted by a restart',
+      'folder-missing': 'Folder of the message is missing',
       'chat-archived': 'Chat archived',
       'chat-missing': 'Chat missing',
       'answer-unconfirmed': 'Not confirmed'
