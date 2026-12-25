@@ -35,14 +35,15 @@ const markup =
 const htmlText = /^(?:script|textarea)$/i
 
 const foreign = (name: string | undefined, names: number, depth: number, top: number) =>
-  names > 256 || depth > 5000 || top > 1000 || htmlText.test(name ?? '')
+  names > 256 || depth > 500 || top > 1000 || htmlText.test(name ?? '')
 
 /**
  * Lehnt in einem Durchgang ab, woran der Parser quadratisch hängt. `undefined`: kein wohlgeformtes XML.
  * `null`: vielleicht wohlgeformt, aber sicher kein Workflow, denn der kennt gut 20 Elementnamen, hat eine
- * Wurzel und kein `script`; tiefer als 5.000 Ebenen reicht dem Leser der Stapel nicht.
+ * Wurzel und kein `script`. Echte Dateien sind rund 5 Ebenen tief; jenseits von 500 sucht der Parser ein Präfix
+ * je Element durch alle Ebenen und braucht Sekunden.
  */
-function screen(text: string) {
+export function screen(text: string) {
   const open: string[] = []
   const names = new Set<string>()
   let top = 0

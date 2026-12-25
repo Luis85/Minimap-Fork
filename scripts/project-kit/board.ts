@@ -6,6 +6,8 @@
  * bedienbar; hier wäre eine stille Kürzung eine falsche Antwort.
  */
 import { childEntry, ROOT_ENTRY, type EntryPath } from '../../src/shared/brands'
+import { ENVIRONMENT_FILE } from '../../src/shared/environment-file/model'
+import { readEnvironmentText } from '../../src/shared/environment-file/read'
 import { isArchived, isClosed, columnOf, openBlockers } from '../../src/shared/workflow/board'
 import { areaFolders, featureShape, ticketFiles } from '../../src/shared/workflow/board-folders'
 import { defaultConfig } from '../../src/shared/workflow/config'
@@ -42,6 +44,8 @@ export interface Board {
   root: EntryPath
   areas: Area[]
   tickets: Ticket[]
+  /** Dass der vorgegebene Basisordner fehlt, wenn das kein Problem ist; Zeilen für den Text, sonst leer. */
+  emptyNote: string[]
   problems: Problem[]
   needsMinimap: Need[]
 }
@@ -65,38 +69,64 @@ function readConfig(files: ProjectFiles): Pick<Board, 'config' | 'source' | 'pro
     : { config, source: 'default', problems: [{ file: REPO_CONFIG_PATH, reason: parsed.problem }] }
 }
 
+/** Die Einträge eines Ordners; ein Verweis auf eine Datei an seiner Stelle ist kein Problem, sondern kein Ordner. */
+function entriesOf(files: ProjectFiles, path: EntryPath, problems: Problem[]) {
+  const read = files.entries(path)
+  if (!('reason' in read)) return read
+  if (read.reason !== 'not-folder') problems.push({ file: path, reason: read.reason })
+  return undefined
+}
+
+/** Der Text einer Datei, die in der Auflistung stand. */
+function textOf(files: ProjectFiles, path: EntryPath, problems: Problem[]): string | undefined {
+  const read = files.text(path)
+  if ('text' in read) return read.text
+  problems.push({ file: path, reason: read.reason })
+  return undefined
+}
+
+/** Ein Ticket aus `issues/`; `undefined` ohne gültigen Pfad, lesbaren Text oder Ticket darin. */
+function ticketIn(files: ProjectFiles, issues: EntryPath, name: string, problems: Problem[]): Ticket | undefined {
+  const path = childEntry(issues, name)
+  const text = path && textOf(files, path, problems)
+  return path && text !== undefined ? readTicket(path, text, '') : undefined
+}
+
 /** Liest einen Bereich in `board`; ein Ordner ohne `spec.md`, `map.md` und `issues/` ist keiner. */
 function readArea(files: ProjectFiles, folder: EntryPath, id: string, board: Board): void {
-  /** Die Einträge eines Ordners; ein Verweis auf eine Datei an seiner Stelle ist kein Problem, sondern kein Ordner. */
-  const entriesOf = (path: EntryPath) => {
-    const read = files.entries(path)
-    if (!('reason' in read)) return read
-    if (read.reason !== 'not-folder') board.problems.push({ file: path, reason: read.reason })
-    return undefined
-  }
-  /** Der Text einer Datei, die in der Auflistung stand. */
-  const textOf = (path: EntryPath): string | undefined => {
-    const read = files.text(path)
-    if ('text' in read) return read.text
-    board.problems.push({ file: path, reason: read.reason })
-    return undefined
-  }
-
-  const entries = entriesOf(folder)
+  const { problems } = board
+  const entries = entriesOf(files, folder, problems)
   if (!entries) return
   const issues = childEntry(folder, 'issues')
-  const issueEntries = entries.folders.includes('issues') ? entriesOf(issues) : undefined
+  const issueEntries = entries.folders.includes('issues') ? entriesOf(files, issues, problems) : undefined
   const shape = featureShape(entries, issueEntries)
   if (!shape) return
-  const { title, sunset } = featureInfo(id, shape.hasSpec ? textOf(childEntry(folder, 'spec.md')) : undefined)
+  const spec = shape.hasSpec ? textOf(files, childEntry(folder, 'spec.md'), problems) : undefined
+  const { title, sunset } = featureInfo(id, spec)
   board.areas.push({ id, title, sunset })
   for (const name of ticketFiles(issueEntries)) {
-    const path = childEntry(issues, name)
-    const text = path && textOf(path)
-    const ticket = path && text !== undefined && readTicket(path, text, '')
+    const ticket = ticketIn(files, issues, name, problems)
     if (ticket) board.tickets.push(ticket)
   }
 }
+
+/** Könnten die Tickets laut `ENVIRONMENT.md` woanders liegen? Auch eine unlesbare lässt das offen. */
+function mayNameOtherFolder(files: ProjectFiles, root: EntryPath): boolean {
+  const read = files.text(ENVIRONMENT_FILE)
+  if ('reason' in read) return read.reason !== 'missing' || files.isLink(ENVIRONMENT_FILE)
+  const parsed = readEnvironmentText(read.text)
+  if (parsed.kind === 'problem' || parsed.invalid.includes('backlog')) return true
+  const { backlog } = parsed.fields
+  return backlog !== null && relativePath(backlog) !== root
+}
+
+/** Fehlt nur der vorgegebene Basisordner, ist das kein Problem; einer, den das Projekt selbst nennt, müsste da sein. */
+const isFresh = (files: ProjectFiles, { root, source, problems }: Board, reason: Problem['reason']): boolean =>
+  reason === 'missing' &&
+  source === 'default' &&
+  !problems.length &&
+  ![root, REPO_CONFIG_PATH].some((path) => files.isLink(path)) &&
+  !mayNameOtherFolder(files, root)
 
 /** Liest das ganze Board; auch für einen Bereich, weil Blocker in anderen stehen können. */
 export function readBoard(files: ProjectFiles): Board {
@@ -107,11 +137,13 @@ export function readBoard(files: ProjectFiles): Board {
     root,
     areas: [],
     tickets: [],
+    emptyNote: [],
     needsMinimap: read.source === 'default' ? [LOCAL_COLUMNS] : []
   }
   const base = files.entries(root)
   if ('reason' in base) {
-    board.problems.push({ file: root, reason: base.reason })
+    if (isFresh(files, board, base.reason)) board.emptyNote.push(`Keine Tickets gefunden: Der Ordner ${root} fehlt.`)
+    else board.problems.push({ file: root, reason: base.reason })
     return board
   }
   for (const id of areaFolders(base)) {

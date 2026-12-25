@@ -3,7 +3,7 @@
  * Verweis darin (etwa auf einen Schlüssel im Benutzerordner) darf nicht in der Ausgabe landen. Darum gilt wie auf dem
  * Board der Pfad nach dem Auflösen aller Verweise. Schreibt nichts.
  */
-import { readdirSync, readFileSync, realpathSync, statSync } from 'node:fs'
+import { lstatSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { containsPath, pathPlatformFor } from '../../src/shared/path-containment'
 import { visibleEntries } from '../../src/shared/workflow/board-folders'
@@ -47,6 +47,8 @@ export interface ProjectFiles {
   text(path: string): { text: string } | Refused
   /** Ordner und Dateien ohne versteckte Einträge, sortiert; ein Verweis zählt zu beiden (`visibleEntries`). */
   entries(path: string): { folders: string[]; files: string[] } | Refused
+  /** Steht dort ein Verweis, auch einer ins Leere? Der ließe sich sonst nicht von einem fehlenden Ordner unterscheiden. */
+  isLink(path: string): boolean
 }
 
 function reasonOf(error: unknown): ProblemReason {
@@ -88,7 +90,8 @@ export function projectFiles(folder: string): ProjectFiles {
               readdirSync(target, { withFileTypes: true }).map((entry) => ({ name: entry.name, kind: kindOf(entry) }))
             )
           : { reason: 'not-folder' }
-      )
+      ),
+    isLink: (path) => lstatSync(join(root, path), { throwIfNoEntry: false })?.isSymbolicLink() ?? false
   }
 }
 
