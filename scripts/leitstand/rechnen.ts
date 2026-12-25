@@ -3,14 +3,13 @@ import { maskText } from '../../src/shared/util/mask-secrets.ts'
 import { findingsOf, findingWarnings, holding, severe } from './befunde.ts'
 import { STAGES, type Stage, type Status, TEXT } from './beschriftung.ts'
 import { misnamedInRun } from './feldnamen.ts'
-import { type QuestionView, questionsOf } from './fragen.ts'
+import { holdsUp, type QuestionView, questionsOf } from './fragen.ts'
 import { costsByDepartment, quotaView, type QuotaView } from './kontingent-sicht.ts'
 import { computedSentences } from './kurzfassung.ts'
-import type { Department, DepartmentFile, Finding, Pack, Run, Strand } from './schema.ts'
+import type { Cut, Department, DepartmentFile, Finding, Pack, Run, Strand } from './schema.ts'
 import { grouped, joined } from './vereinen.ts'
-import { byText } from './zahlen.ts'
+import { byText, HOUR } from './zahlen.ts'
 
-const HOUR = 3_600_000
 const STALE_HOURS = 2
 const MAX_UNREVIEWED = 4
 const MOST_STUCK = 3
@@ -29,6 +28,15 @@ const isApproved = ({ review, commit }: Pack): boolean =>
   review?.verdict === 'frei' && sameCommit(review.commit, commit)
 const isReleased = ({ release, commit }: Pack): boolean =>
   sameCommit(release?.commit, commit) && RELEASES.every((who) => release?.[who] === 'frei')
+
+/** Je Meilenstein der Stand zur Freigabe; nennen ihn mehrere Dateien, gilt je Feld die spätere. */
+const cutsOf = (run: Run, files: readonly WithFile[]): Cut[] =>
+  [
+    ...grouped(
+      [run, ...files].flatMap(({ cut }) => cut ?? []),
+      ({ milestone }) => milestone
+    ).values()
+  ].map(joined)
 
 /** Die Stufe rechnet sich aus Belegen; ein Urteil gilt nur für den Commit, zu dem es gefällt wurde. */
 function stageOf(pack: Pack, blocked: boolean): Stage {
@@ -85,6 +93,8 @@ function packagesOf(
 interface Warning {
   text: string
   printed?: string
+  /** Der Satz für den Bericht sagt nicht, was zu tun ist: Dann steht `text` auch unter den Hinweisen zur Pflege. */
+  isTask?: boolean
 }
 
 /** Wie weit ein Stand-Branch hinter dem Haupt-Branch liegt. */
@@ -124,7 +134,7 @@ function departmentWarnings({ run, departments, now }: Situation): Warning[] {
     ...departments
       .filter((one) => !readable(one))
       .map(({ title, problem }) => ({ text: `${title}: ${problem ?? ''}`, printed: `${title}: ${TEXT.print.unread}` })),
-    ...files.flatMap(({ title, warnings = [] }) => warnings.map((warning) => ({ text: `${title}: ${warning}` }))),
+    ...departments.flatMap(({ title, warnings = [] }) => warnings.map((warning) => ({ text: `${title}: ${warning}` }))),
     ...silent.map((one) => same(`${one.title}: ${TEXT.warnings.silent(hours(one.updated))}`))
   ]
 }
@@ -141,7 +151,7 @@ const behindWarnings = (behind: readonly Distance[]): Warning[] =>
 function answerWarnings({ relay, borrowed }: Situation['questions']): Warning[] {
   const { relay: tell, borrowed: hint, borrowedPrinted } = TEXT.warnings
   return [
-    ...borrowed.map(({ id, text, from }) => ({ text: hint(id, from), printed: borrowedPrinted(text) })),
+    ...borrowed.map(({ id, text, from }) => ({ text: hint(id, from), printed: borrowedPrinted(text), isTask: true })),
     ...relay.map(({ id, to }) => ({ text: tell(id, to.join(', ')) }))
   ]
 }
@@ -239,19 +249,37 @@ function progressOf(run: Run, departments: readonly Department[]) {
   return { progress: { strands, ...sums(strands) }, lost: read.flatMap(({ own }) => own.lost) }
 }
 
-/** Ein Wort für den Zustand: Wartet etwas nur auf den Nutzer, geht das vor, dann sein Halt. */
-function statusOf({ pace }: Run, questions: readonly QuestionView[], findings: readonly Finding[]): Status {
-  if (questions.some(({ blocks }) => blocks)) return 'Braucht dich'
+/** Ein Wort für den Zustand: Wartet etwas nur auf den Nutzer, geht das vor, dann sein Halt. „Läuft“ heißt, dass nichts hakt. */
+function statusOf(
+  { pace, strands }: Run,
+  questions: readonly QuestionView[],
+  findings: readonly Finding[],
+  stuck: readonly string[]
+): Status {
+  // Ein Ticket für den Nutzer hält Bautickets auf, wie eine Frage.
+  if (questions.some(holdsUp) || strands.some(({ metrics }) => metrics?.yours)) return 'Braucht dich'
   if (pace === 'anhalten') return 'Angehalten'
-  return findings.some(({ severity }) => severity === 'P0') ? 'Hakt' : 'Läuft'
+  return stuck.length || findings.some(({ severity }) => severity === 'P0') ? 'Hakt' : 'Läuft'
 }
 
-/** Was der Art-Director unter „Wo es hakt“ schreibt. Schweigt er, stehen dort die schweren Befunde, die schwersten zuerst. */
-function stuckOf(run: Run, findings: readonly Finding[]): string[] {
-  if (run.summary?.stuck.length) return run.summary.stuck
+/**
+ * Was der Art-Director unter „Wo es hakt“ schreibt, dazu die Zahl der schweren Befunde, falls er welche auslässt. Schweigt
+ * er, stehen dort die Befunde selbst, die schwersten zuerst.
+ */
+function heavyOf(run: Run, findings: readonly Finding[]): string[] {
   const heavy = findings.filter(severe).toSorted((a, b) => byText(a.severity ?? '', b.severity ?? ''))
+  if (run.summary?.stuck.length) {
+    const worst = heavy.filter(({ severity }) => severity === 'P0').length
+    return [...run.summary.stuck, ...(heavy.length ? [TEXT.computed.severe(heavy.length, worst)] : [])]
+  }
   const named = heavy.slice(0, MOST_STUCK).map(({ id, title }) => title || id)
   return heavy.length > named.length ? [...named, TEXT.warnings.moreStuck(heavy.length - named.length)] : named
+}
+
+/** Ohne die Datei eines Fachbereichs fehlen auch seine Befunde; „hakt nirgends“ wäre dann nur ungesehen. */
+function stuckOf(run: Run, findings: readonly Finding[], departments: readonly Department[]): string[] {
+  const unread = departments.flatMap((one) => (readable(one) ? [] : [one.title]))
+  return [...heavyOf(run, findings), ...(unread.length ? [TEXT.computed.unread(unread)] : [])]
 }
 
 /** Zugangsdaten verlassen die Laufdateien nicht, egal wer sie hineingeschrieben hat. */
@@ -271,25 +299,29 @@ function summaryOf(
   {
     questions,
     findings,
+    departments,
     now,
     quota,
     progress
   }: {
     questions: readonly QuestionView[]
     findings: readonly Finding[]
+    departments: readonly Department[]
     now: number
     quota: QuotaView
     progress: Parameters<typeof computedSentences>[0]
   }
 ) {
   const { headline, where = [], updated } = run.summary ?? {}
+  const said = stuckOf(run, findings, departments)
+  const stuck = [...said, ...quota.stuck.page]
   return {
     headline: headline || run.goal || run.title,
     where: [...computedSentences(progress, quota.brief), ...where],
-    stuck: [...stuckOf(run, findings), ...quota.stuck.page],
+    stuck,
     /** Dasselbe für den Bericht, ohne Anrede. */
-    stuckPrinted: [...stuckOf(run, findings), ...quota.stuck.print],
-    status: statusOf(run, questions, findings),
+    stuckPrinted: [...said, ...quota.stuck.print],
+    status: statusOf(run, questions, findings, stuck),
     /** Nur wenn sie zu alt ist: von wann die Sätze stammen. */
     outdated: isStale(run, updated, now) ? (updated ?? '') : ''
   }
@@ -325,13 +357,14 @@ export function overview(run: Run, departments: readonly Department[], { now, be
     title: run.title,
     goal: run.goal ?? '',
     page: run.page ?? '',
-    summary: summaryOf(run, { questions: questions.open, findings, now, quota, progress }),
+    summary: summaryOf(run, { questions: questions.open, findings, departments, now, quota, progress }),
     progress,
     quota,
     recent: run.recent,
     updated: new Date(now).toISOString(),
     counts: STAGES.map((stage) => ({ stage, count: packages.filter((pack) => pack.stage === stage).length })),
     packages,
+    cuts: cutsOf(run, files),
     questions: questions.open,
     relay: questions.relay,
     pace: run.pace,
@@ -339,7 +372,9 @@ export function overview(run: Run, departments: readonly Department[], { now, be
     findings,
     warnings: warnings.map(({ text }) => text),
     /** Was davon auch jemanden angeht, der nur den Bericht liest. */
-    warningsPrinted: warnings.flatMap(({ printed }) => printed ?? [])
+    warningsPrinted: warnings.flatMap(({ printed }) => printed ?? []),
+    /** Was nur angeht, wer die Laufdateien pflegt. */
+    upkeep: warnings.flatMap(({ text, printed, isTask }) => (printed && !isTask ? [] : text))
   })
 }
 export type Overview = ReturnType<typeof overview>

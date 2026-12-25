@@ -1,6 +1,6 @@
 /** Der Befehl `npm run leitstand` ohne Prozess und Ausgabe: liest die Argumente und ruft die Module. */
 import { existsSync, readFileSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
+import { basename, dirname, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { asObject } from '../../src/shared/util/as-object.ts'
 import { findBrowser } from '../diagrams/browser.mjs'
@@ -18,8 +18,14 @@ import { readQuota } from './kontingent-lesen.ts'
 import { noticeSentence } from './kontingent-text.ts'
 import { isAccount, momentOf } from './kontingent.ts'
 import { handNumbers } from './kurzfassung.ts'
+import { briefOf } from './kurzfassung-sicht.ts'
+import { readability } from './pflege.ts'
+import { type Process, processOf } from './prozess.ts'
+import { viewOf } from './prozess-saetze.ts'
 import { overview } from './rechnen.ts'
 import { toText } from './text.ts'
+import { type Course, courseOf } from './verlauf.ts'
+import { historyAt } from './verlauf-git.ts'
 import { builtTimes, countStrands, repeatedTickets, standsOf } from './zaehlen.ts'
 
 interface Result {
@@ -83,6 +89,20 @@ function look(context: Context) {
       ? standsOf(file.run).map((one) => ({ ...one, main, commits: repository.behind(one.stand, main) }))
       : []
   return { file, departments, state: overview(file.run, departments, { now: context.now, behind, shallow }) }
+}
+
+/**
+ * Der Prozess aus der Geschichte der Laufdateien, zum selben Zeitpunkt wie der Stand. Ohne Pakete gibt es keinen Weg, den
+ * er zeigen könnte.
+ */
+function processIn({ file, departments }: ReturnType<typeof look>, now: number): Process | undefined {
+  const folder = dirname(file.file)
+  const place = repositoryAt(folder).placeOf(basename(file.file))
+  const course: Course = place
+    ? courseOf(place, historyAt(folder), now)
+    : { moments: [], gaps: [{ reason: 'no-snapshots' }] }
+  const process = processOf(course, file.run, departments, now)
+  return process.names.packages.size ? process : undefined
 }
 
 function parsedInput(text: string): unknown {
@@ -181,9 +201,11 @@ function requireBranches(repository: Repository, refs: readonly (string | null |
   }
 }
 
-/** Was in der Kurzfassung von Hand steht und hier gerechnet wird; das sagt nur, wer den Leitstand führt, nicht die Seite. */
-const byHand = ({ file, state }: ReturnType<typeof look>): string[] =>
-  handNumbers(file.run, { tickets: state.progress.total > 0, quota: state.quota.windows.length > 0 })
+/** Hinweise zu den Sätzen selbst, für den, der den Leitstand führt; auf der Seite stehen sie nicht. */
+const byHand = ({ file, state }: ReturnType<typeof look>): string[] => [
+  ...handNumbers(file.run, { tickets: state.progress.total > 0, quota: state.quota.windows.length > 0 }),
+  ...readability(file.run, state)
+]
 
 /** Trägt ein, was die Exporte über Kontingent und Kosten sagen. In der Cloud kennt `get_usage` keines: kein Fehler. */
 function quota(context: Context): Result {
@@ -267,6 +289,15 @@ function answers(context: Context): string {
 const batches = <T>(items: readonly T[], size = 50): T[][] =>
   Array.from({ length: Math.ceil(items.length / size) }, (_, at) => items.slice(at * size, (at + 1) * size))
 
+/** Der Stand als JSON; vom Prozess, was die Seite sagt, ohne ihre festen Beschriftungen. */
+function asJson(state: ReturnType<typeof overview>, process: Process | undefined): string {
+  const said = process && viewOf(process)
+  const { text: _, ...view } = said ?? { text: undefined }
+  const { status, questions: _questions, ...brief } = briefOf(state, said, TEXT.page)
+  const summary = { ...state.summary, status, brief }
+  return JSON.stringify({ ...state, summary, ...(process && { process: view }) }, null, 2)
+}
+
 const COMMANDS: Readonly<Record<string, Command>> = {
   neu: {
     usage: 'neu <datei>',
@@ -319,8 +350,10 @@ const COMMANDS: Readonly<Record<string, Command>> = {
     what: 'der Stand als Text; Exit 1, wenn die Laufdatei eines Fachbereichs fehlt',
     options: { ...CLOCK, json: { key: '', label: 'alles als JSON', type: 'flag' } },
     run(context) {
-      const { state, departments } = look(context)
-      const out = context.values['json'] ? JSON.stringify(state, null, 2) : toText(state)
+      const seen = look(context)
+      const { state, departments } = seen
+      const process = processIn(seen, context.now)
+      const out = context.values['json'] ? asJson(state, process) : toText(state, process)
       return done(out, departments.some((one) => one.problem !== undefined) ? 1 : 0)
     }
   },
@@ -336,7 +369,8 @@ const COMMANDS: Readonly<Record<string, Command>> = {
       const built = await build(state, {
         folder: resolve(context.root, folder),
         browser: context.browser(),
-        source: context.source
+        source: context.source,
+        process: processIn(seen, context.now)
       })
       return [built, ...[...state.warnings, ...byHand(seen)].map((one) => `Auffällig: ${one}`)].join('\n')
     }

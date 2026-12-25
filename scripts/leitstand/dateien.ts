@@ -170,6 +170,13 @@ function departmentFile(base: Base, branch: string, file: string, read: Reposito
   }
 }
 
+/** Was in `lauf.json` noch über einen Fachbereich mit eigenem Branch steht; es zählt dort nicht mehr. */
+const LEFT = { packages: 'Pakete', findings: 'Befunde', questions: 'Fragen', progress: 'Fortschritt' } as const
+function leftWarnings(entry: Entry): string[] {
+  const left = (Object.keys(LEFT) as (keyof typeof LEFT)[]).filter((key) => Object.keys(entry[key] ?? {}).length)
+  return left.length ? [TEXT.warnings.left(left.map((key) => LEFT[key]))] : []
+}
+
 /** Ein Fachbereich mit seinem Stand; ohne `branch` stehen seine Angaben in `lauf.json` selbst. */
 export function readDepartment(entry: Entry, read: Repository['read']): Department {
   const { id, title, branch, file, updated } = entry
@@ -179,5 +186,7 @@ export function readDepartment(entry: Entry, read: Repository['read']): Departme
     return updated
       ? { ...entry, updated, ...base, problem: undefined, warnings: misnamedInDepartment(entry, 'lauf.json') }
       : { ...base, problem: TEXT.problems.empty }
-  return file ? departmentFile(base, branch, file, read) : { ...base, problem: TEXT.problems.noFile }
+  const own: Department = file ? departmentFile(base, branch, file, read) : { ...base, problem: TEXT.problems.noFile }
+  const warnings = [...leftWarnings(entry), ...(own.warnings ?? [])]
+  return warnings.length ? { ...own, warnings } : own
 }

@@ -1,6 +1,6 @@
 /** Der Block „Kontingent“ für Seite und PDF und seine Zeilen im Text. Ohne Messungen gibt es ihn nicht. */
 import type { PageText } from './beschriftung.ts'
-import { each, esc, paragraph } from './html.ts'
+import { each, esc, folded, paragraph } from './html.ts'
 import type { QuotaBar, QuotaView } from './kontingent-sicht.ts'
 
 type Words = PageText['quota']
@@ -34,21 +34,30 @@ function key(bars: readonly QuotaBar[], words: Words): string {
 
 export function quotaBlock({ windows, note }: QuotaView, print: boolean, words: Words): string {
   if (!windows.length) return ''
-  const one = ({ title, figures, forecast, basis, reach, bar }: QuotaView['windows'][number]): string =>
-    `<div class="window"><h4>${esc(title)}</h4><p><strong>${esc(figures)}</strong> ${esc(forecast)}</p>
-${gauge(title, bar, bar.from !== undefined, words)}${paragraph(reach)}${paragraph(basis, 'fine')}</div>`
+  const one = ({ title, verdict, figures, forecast, need, bar }: QuotaView['windows'][number]): string =>
+    `<div class="window"><h4>${esc(title)}</h4><p class="verdict"><strong>${esc(verdict)}</strong> ${esc(need)}</p>
+${gauge(title, bar, bar.from !== undefined, words)}<p>${esc(figures)} ${esc(forecast)}</p></div>`
   return `<div class="quota"><h3>${esc(words.title)}</h3>${each(windows, one)}
 ${key(
   windows.map(({ bar }) => bar),
   words
-)}${paragraph(print ? note.print : note.page, 'fine')}</div>`
+)}${print ? '' : folded(words.how, calculation(windows, note.page))}</div>`
 }
+
+const calculation = (windows: QuotaView['windows'], note: string): string =>
+  each(windows, ({ title, reach, basis }) =>
+    paragraph([windows.length > 1 && (reach || basis) ? `${title}:` : '', reach, basis].filter(Boolean).join(' '))
+  ) + paragraph(note)
+
+/** Dieselbe Rechnung am Ende des PDFs. */
+export const quotaAppendix = ({ windows, note }: QuotaView, words: Words): string =>
+  windows.length ? `<h2>${esc(words.appendix)}</h2><div class="quota">${calculation(windows, note.print)}</div>` : ''
 
 /** Dieselben Sätze für das Terminal. */
 export const quotaLines = ({ windows, note, sentence }: QuotaView): string[] => [
-  ...windows.flatMap(({ title, figures, forecast, basis, reach }) => [
+  ...windows.flatMap(({ title, verdict, figures, forecast, basis, reach, need }) => [
     `- ${title}: ${figures} ${forecast}`,
-    ...[reach, basis].flatMap((line) => (line ? [`  ${line}`] : []))
+    ...[[verdict, need].filter(Boolean).join(' '), reach, basis].flatMap((line) => (line ? [`  ${line}`] : []))
   ]),
   ...(windows.length ? [note.page] : []),
   ...(sentence ? [sentence] : [])

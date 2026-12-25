@@ -24,7 +24,9 @@ const point = (time: string, used: number, part: Partial<Measurement> = {}): Mea
 const texts = (measurements: Measurement[], built: string[] = [], open?: number, now = NOW) => {
   const [state] = quotaForecast({ measurements }, { now, built, ...(open !== undefined && { open }) })
   if (!state) throw new Error('kein Fenster')
-  return { state, ...quotaTexts(state, now) }
+  const said = quotaTexts(state, now)
+  // Die Reichweite in einem Zug: erst je Ticket, dann für alle offenen.
+  return { state, ...said, reach: [said.reach, said.need].filter(Boolean).join(' ') || undefined }
 }
 /** Feste Leerzeichen lesen sich im Test wie andere. */
 const plain = (text: string | undefined) => text?.replaceAll('\u00A0', ' ')
@@ -163,12 +165,12 @@ describe('Prognose als Satz', () => {
 
 describe('Reichweite als Satz', () => {
   const built = ['09:00', '09:10', '09:20', '09:30', '09:40'].map((time) => `${DAY}${time}:00Z`)
-  it('nennt sich grobe Schätzung, mit Tickets und vollen Fenstern', () => {
+  it('nennt sich grobe Schätzung, mit Tickets und vollen Kontingenten', () => {
     expect(plain(texts([point('08:00', 20), point('12:00', 40)], built, 1500).reach)).toBe(
-      'Grobe Schätzung aus 5 gebauten Tickets: 3,8 bis 4,2 Prozentpunkte je Ticket, samt allem, was sonst auf dem Konto lief. Bei gleichem Verbrauch trägt der Rest noch 14 bis 15 Tickets. Für die 1.500 offenen Tickets braucht es 57 bis 63 volle Fenster.'
+      'Grobe Schätzung aus 5 gebauten Tickets: 3,8 bis 4,2 Prozentpunkte je Ticket, samt allem, was sonst auf dem Konto lief. Bei gleichem Verbrauch trägt der Rest noch 14 bis 15 Tickets. Für die 1.500 offenen Tickets braucht es grob 57 bis 63 volle Kontingente.'
     )
     expect(plain(texts([point('08:00', 20), point('12:00', 21)], built, 1).reach)).toBe(
-      'Grobe Schätzung aus 5 gebauten Tickets: 0 bis 0,4 Prozentpunkte je Ticket, samt allem, was sonst auf dem Konto lief. Bei gleichem Verbrauch trägt der Rest noch mindestens 196 Tickets. Für das eine offene Ticket braucht es höchstens 0,1 volle Fenster.'
+      'Grobe Schätzung aus 5 gebauten Tickets: 0 bis 0,4 Prozentpunkte je Ticket, samt allem, was sonst auf dem Konto lief. Bei gleichem Verbrauch trägt der Rest noch mindestens 196 Tickets. Für das eine offene Ticket braucht es grob höchstens 0,1 volle Kontingente.'
     )
   })
   it('rundet nach außen, statt „0 Prozentpunkte je Ticket“ zu behaupten', () => {
@@ -177,7 +179,7 @@ describe('Reichweite als Satz', () => {
       '0 bis 0,1 Prozentpunkte je Ticket'
     )
     expect(plain(texts([point('08:00', 20), point('12:00', 20)], built, 500).reach)).toContain(
-      'höchstens 1 volles Fenster'
+      'höchstens 1 volles Kontingent'
     )
   })
   it('schweigt, wo schon die Prognose den Grund nennt, und wenn nichts offen ist', () => {

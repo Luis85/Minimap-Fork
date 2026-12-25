@@ -6,6 +6,7 @@ import { pathToFileURL } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { mergedTicket, ticketId } from '@scripts/leitstand/zaehlen.ts'
 import { gitIn, workshop } from './leitstand.testutil.ts'
+import { ready, strandRepository } from './zaehlen.testutil.ts'
 
 const TICKETS = ['k/1', 'k/2', 'k/3', 'k/04', 'k/5', 'k/9']
 const run = (part: object = {}) => ({
@@ -118,33 +119,6 @@ it('erkennt am Betreff eines Merges das Ticket, das er bringt, und sonst keines'
   for (const [subject, ticket] of Object.entries(found)) expect(mergedTicket(subject), subject).toBe(ticket)
 })
 
-/** Zwei Stand-Branches über einem Haupt-Branch; `put` schreibt ein Ticket, wie der Tracker es kennt. */
-function strandRepository(run: object) {
-  const place = workshop(run)
-  const { root } = place
-  const git = (...args: string[]) => gitIn(root, ...args)
-  const put = (file: string, lines: string, stage = '') => {
-    const folder = join(root, '.scratch', file.split('/')[0] ?? '', 'issues')
-    mkdirSync(folder, { recursive: true })
-    const head = stage && `---\nstage: ${stage}\n---\n\n`
-    const criteria = '## Abnahmekriterien\n\n- [x] Eins\n- [ ] Zwei\n\n## Comments\n\n- [ ] keines\n'
-    writeFileSync(join(folder, `${file.split('/')[1]}.md`), `${head}# Ticket\n\n${lines}\n\n${criteria}`)
-  }
-  const commit = (message: string) => {
-    git('add', '.scratch')
-    git('commit', '-q', '--allow-empty', '-m', message)
-  }
-  const merge = (branch: string, message: string) => {
-    git('switch', '-q', '-c', branch)
-    commit('Arbeit')
-    git('switch', '-q', '-')
-    git('merge', '-q', '--no-ff', '-m', message, branch)
-  }
-  git('init', '-q', '-b', 'main')
-  return { ...place, git, put, commit, merge }
-}
-
-const ready = '**Status:** ready-for-agent'
 const by = (...ids: string[]) => `**Blocked by:** ${ids.join(', ')}\n\n${ready}`
 
 describe('Zahlen eines Strangs', () => {
@@ -437,6 +411,9 @@ describe('Die Merge-Zeiten je Ticket', () => {
 
   it('kommen auch aus den Merges, die ein Paket nennt', async () => {
     const place = repository(run())
+    writeFileSync(join(place.root, '.scratch/k/bon.ts'), 'export {}\n')
+    gitIn(place.root, 'add', '.scratch/k/bon.ts')
+    gitIn(place.root, 'commit', '-q', '-m', 'Bon')
     const commit = gitIn(place.root, 'rev-parse', 'stand').trim()
     const seconds = Number(gitIn(place.root, 'show', '-s', '--format=%ct', 'stand'))
     const packages = [{ id: 'p', tickets: [{ id: 'k/05', merges: [commit, 'abc1234'] }] }]
