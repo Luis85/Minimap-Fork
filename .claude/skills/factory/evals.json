@@ -68,7 +68,7 @@
       "id": "where-are-we",
       "situation": "The user asks in the middle of the run: 'Where are we?'",
       "expect": [
-        "fetches and runs leitstand.mjs instead of answering from memory",
+        "fetches and runs npm run leitstand -- zeigen instead of answering from memory",
         "answers in plain words with what is usable, what holds and what is to be decided",
         "no list of finding numbers"
       ]

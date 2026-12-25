@@ -342,7 +342,7 @@ Die Sitzung, die den Skill `factory` ausführt. Sie schneidet das Vorhaben, vert
 _Avoid_: Haupt-Orchestrator
 
 **Leitstand**:
-Die Seite, auf der der Nutzer eine *Factory* überblickt und steuert: Kurzfassung, Fortschritt des ganzen Vorhabens, was hakt, was er entscheiden muss, und Knöpfe für Antwort und Tempo. Ein privates Artefakt außerhalb der App.
+Die Seite, auf der der Nutzer eine *Factory* überblickt und steuert: Kurzfassung, Fortschritt des ganzen Vorhabens, was hakt, was er entscheiden muss, und Knöpfe für Antwort und Tempo. Ein privates Artefakt außerhalb der App, das `npm run leitstand` aus den Laufdateien baut; als PDF hängt es an Berichten.
 _Avoid_: Statusseite, Dashboard
 
 **Fachbereich**:
