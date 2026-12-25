@@ -44,6 +44,18 @@ describe('Tempo und Stand beim Zurücksetzen', () => {
     })
   })
 
+  it('nimmt das jüngste Tempo auch, wenn es das langsamere ist', () => {
+    // Zuletzt 2 Punkte in 2 h: 0,5 bis 1,5; insgesamt 22 in 4 h: 5,25 bis 5,75. 31,5 + 3 = 34,5 und 32,5 + 34,5 = 67.
+    const { forecast } = one([point('08:00', 10), point('10:00', 30), point('12:00', 32)])
+    expect(forecast).toMatchObject({ recent: { from: 0.5, to: 1.5 }, atReset: { from: 34, to: 67 } })
+  })
+
+  it('nennt nie 100 %, solange es reicht', () => {
+    // 40 Punkte in 5 h: 7,8 bis 8,2. 50,5 + 49,2 = 99,7.
+    const { forecast } = one([point('07:00', 10), point('12:00', 50)])
+    expect(forecast).toMatchObject({ outcome: 'lasts', atReset: { from: 96, to: 99 } })
+  })
+
   it('sagt nichts doppelt, wenn alle Messungen in den letzten zwei Stunden liegen', () => {
     const { forecast } = one([point('11:00', 20), point('12:00', 22)])
     expect(forecast).toMatchObject({ recent: { reason: 'same' } })
