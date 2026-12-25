@@ -29,3 +29,12 @@ Abweichung 11, zu nennen: Listen der Werkzeuge in `mcp-server.test.ts`, `agent-a
 Nicht geprüft: echte Sessions mit Claude Code und Codex, E2E, Windows, macOS.
 
 **MCP41-3 (P2, owner improvement):** *Regel: Eine Bedingung fällt nie still weg.* `where` und `inputs` in `autopilots.propose` (`propose-an-autopilot.ts:48`) sind `v.record`; Schlüssel wie `__proto__` oder `constructor` verschwinden ohne Fehler. Gemeldet von Improvement, nicht nachgestellt. Vorschlag: mit `invalid-input` ablehnen.
+
+## Nachprüfung auf `e0b4dadd7d4b3fc63a435c09c563413dadb13fb2`: frei für `pr-369/stand-m2`
+
+Prüfer und Gegenprüfer, Server als eigener Prozess an einer echten Tür. **MCP41-1 weg:** Schalter aus `server-disabled`, App aus `app-not-running` (nach dem Neustart wieder Treffer), Tür hängt oder antwortet kaputt `operation-failed`, andere Hauptnummer `api-version-mismatch`, je gleich für `search-catalog`, `call-operation` und direktes Werkzeug; `tools/list` bleibt brauchbar. **MCP41-2 weg:** Eingabe geht roh ans Tor, Rechte und Tokens wirken wie beim direkten Aufruf. 654 Unit-Tests, 625 Regeltests, Typprüfung node und E2E, `quality:static` grün; Gegenproben rot; keine Erwartung geändert. Fragen 1, 2 und 4 hat der Art-Director im Ticket als Auslegung festgehalten, Frage 3 beantworten Rezept und `breaking-changes`. Nicht geprüft: echte Sessions mit Claude Code und Codex, E2E, Windows, macOS.
+
+| ID | Stufe | Owner | Verletzte Regel | Beleg | Vorschlag |
+| --- | --- | --- | --- | --- | --- |
+| MCP41-4 | P2 | bau | Geänderte Erwartungen sind zu nennen (Abweichung 11) | `7caa19813` ändert Erwartungen in fünf Testdateien, Ticket 41 und Baubericht nennen sie nicht | Kommentar mit Dateien und Kriterium 1 |
+| MCP41-5 | P2 | bau | Dokumente stimmen mit dem Verhalten | `docs/howto/neue-operation-der-agenten-api.md:74`: nur 21 von 35 Operationen weisen `__proto__` mit `invalid-input` ab | Satz auf strenge Schemas einschränken |

@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T17:26:00Z",
+  "updated": "2026-12-25T17:30:00Z",
   "state": "arbeitet",
   "doing": "prüft vier Lieferungen für Meilenstein 1 des Umbaus",
   "session": "https://claude.ai/code/session_012v81oVgrL42mh2GoBjcod2",
@@ -49,8 +49,8 @@
     {
       "id": "agenten-zugriff-41",
       "review": {
-        "verdict": "hält",
-        "commit": "4f770aacc5c865b5102116da5635ac18e9ccaf44"
+        "verdict": "frei",
+        "commit": "e0b4dadd7d4b3fc63a435c09c563413dadb13fb2"
       }
     },
     {
@@ -351,7 +351,7 @@
       "severity": "P1",
       "title": "Katalogsuche meldet Erfolg, obwohl der Server aus ist oder die App nicht antwortet",
       "owner": "improvement",
-      "state": "offen"
+      "state": "erledigt"
     },
     {
       "id": "M2-TYPEN-1",
@@ -623,6 +623,22 @@
       "severity": "P2",
       "title": "Wächter in delivery-follow ohne Test",
       "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "MCP41-4",
+      "package": "agenten-zugriff-41",
+      "severity": "P2",
+      "title": "Geänderte Erwartungen nicht genannt (Ticket 41)",
+      "owner": "bau",
+      "state": "offen"
+    },
+    {
+      "id": "MCP41-5",
+      "package": "agenten-zugriff-41",
+      "severity": "P2",
+      "title": "Rezept zu __proto__ zu weit gefasst",
+      "owner": "bau",
       "state": "offen"
     }
   ],
