@@ -2,7 +2,8 @@
  * Rechnet aus den Messungen des Kontingents Stand, Tempo, Prognose und Reichweite. Reine Funktionen mit übergebener Zeit;
  * was sich nicht rechnen lässt, trägt einen Grund aus einer festen Liste. Die Sätze dazu baut `kontingent-text.ts`.
  */
-import { HOUR, isoOf, type Measurement, MINUTE, momentOf, periodsOf, stretchesOf, windowsOf } from './kontingent.ts'
+import { isoOf, type Measurement, MINUTE, momentOf, periodsOf, stretchesOf, windowsOf } from './kontingent.ts'
+import { HOUR } from './zahlen.ts'
 
 export interface Span {
   from: number

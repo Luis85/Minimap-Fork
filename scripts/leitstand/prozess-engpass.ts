@@ -4,8 +4,9 @@
  * die Schwelle „stockt“ hinausgeht. Keiner ist eine gültige Antwort.
  */
 import type { Process } from './prozess.ts'
-import { HOUR, RULES } from './prozess-schwellen.ts'
+import { RULES } from './prozess-schwellen.ts'
 import type { Spot, Waiting } from './prozess-spuren.ts'
+import { HOUR } from './zahlen.ts'
 
 /**
  * Bei Gleichstand in dieser Reihenfolge: zuerst der Nutzer, weil ihn niemand vertreten kann, dann vom Ende des Flusses

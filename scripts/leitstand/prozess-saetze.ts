@@ -5,7 +5,7 @@
 import type { Stage } from './beschriftung.ts'
 import type { Process, Voice } from './prozess.ts'
 import type { Metric, MetricId } from './prozess-gesundheit.ts'
-import { HOUR, isKnown, type LimitId, LIMIT_IDS, LIMITS, RULES, type Word, worst } from './prozess-schwellen.ts'
+import { isKnown, type LimitId, LIMIT_IDS, LIMITS, RULES, type Word, worst } from './prozess-schwellen.ts'
 import type { Spot, Spread } from './prozess-spuren.ts'
 import {
   dative,
@@ -21,6 +21,7 @@ import {
   waitedFor,
   WORDS
 } from './prozess-worte.ts'
+import { HOUR } from './zahlen.ts'
 
 export interface Station {
   stage: Stage

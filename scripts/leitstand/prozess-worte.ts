@@ -5,9 +5,10 @@
 import { maskText } from '../../src/shared/util/mask-secrets.ts'
 import type { BottleneckId } from './prozess-engpass.ts'
 import type { Doubt, MetricId } from './prozess-gesundheit.ts'
-import { HOUR, type Limit, type LimitId, LIMITS, RULES, type Word } from './prozess-schwellen.ts'
+import { type Limit, type LimitId, LIMITS, RULES, type Word } from './prozess-schwellen.ts'
 import type { Spread, Waiting } from './prozess-spuren.ts'
 import type { Gap } from './verlauf.ts'
+import { HOUR } from './zahlen.ts'
 
 const MINUTE = 60_000
 const DAY = 24 * HOUR

@@ -3,6 +3,9 @@
  * `localeCompare` hingen an der Fassung der Sprachdaten, die das jeweilige Node mitbringt.
  */
 
+/** Eine Stunde in Millisekunden. */
+export const HOUR = 3_600_000
+
 /** `1.500`, `4,8`, `57`: mit `places` Stellen, `fixed` auch dann, wenn dort Nullen stehen. */
 export function number(value: number, places = 0, fixed = false): string {
   const [whole = '', rest = ''] = value.toFixed(places).split('.')

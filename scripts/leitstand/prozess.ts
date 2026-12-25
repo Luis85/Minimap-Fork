@@ -6,11 +6,12 @@ import { maskText } from '../../src/shared/util/mask-secrets.ts'
 import { STAGES, type Stage } from './beschriftung.ts'
 import { type Bottleneck, bottleneckOf } from './prozess-engpass.ts'
 import { type Health, healthOf, type Metrics, metricsOf } from './prozess-gesundheit.ts'
-import { HOUR, type Limits, limitsFrom, RULES } from './prozess-schwellen.ts'
+import { type Limits, limitsFrom, RULES } from './prozess-schwellen.ts'
 import { type Point, type Spot, spotOf, type Spread, spreadOf, type Track, tracksOf } from './prozess-spuren.ts'
 import { roundsOf, type Sight, sightsOf } from './prozess-zustaende.ts'
 import type { Department, Run } from './schema.ts'
 import type { Course, Gap, Moment } from './verlauf.ts'
+import { HOUR } from './zahlen.ts'
 
 /** Vorgaben wie in `rechnen.ts`, falls `lauf.json` nichts sagt. */
 const STALE_HOURS = 2

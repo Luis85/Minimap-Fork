@@ -5,8 +5,6 @@
 import * as v from 'valibot'
 import { isRecord } from '../../src/shared/util/as-object.ts'
 
-export const HOUR = 3_600_000
-
 /** Vom besten zum schlechtesten; „noch keine Aussage“ steht daneben, nicht dazwischen. */
 type Known = 'läuft' | 'stockt' | 'steht'
 export type Word = Known | 'noch keine Aussage'

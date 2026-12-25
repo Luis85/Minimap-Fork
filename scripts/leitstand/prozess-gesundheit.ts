@@ -1,7 +1,8 @@
 /** Aus den Zahlen des Prozesses je Kennzahl ein Wort und daraus das Wort für das Ganze. Kein Punktwert, keine Bewertung einzelner Agenten. */
 import type { Process } from './prozess.ts'
-import { HOUR, isKnown, type Limit, type Word, wordAbove, wordFor, worst } from './prozess-schwellen.ts'
+import { isKnown, type Limit, type Word, wordAbove, wordFor, worst } from './prozess-schwellen.ts'
 import type { Spot, Spread } from './prozess-spuren.ts'
+import { HOUR } from './zahlen.ts'
 
 export type MetricId =
   | 'user'

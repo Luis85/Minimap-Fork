@@ -4,9 +4,9 @@
  */
 import * as v from 'valibot'
 import { grouped as groupedBy } from './vereinen.ts'
+import { HOUR } from './zahlen.ts'
 
 export const MINUTE = 60_000
-export const HOUR = 60 * MINUTE
 
 const TIME = 'Zeitpunkt mit Zone wie 2026-01-05T10:30:00Z'
 const PERCENT = 'ganze Prozent von 0 bis 100'

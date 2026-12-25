@@ -8,9 +8,8 @@ import { costsByDepartment, quotaView, type QuotaView } from './kontingent-sicht
 import { computedSentences } from './kurzfassung.ts'
 import type { Cut, Department, DepartmentFile, Finding, Pack, Run, Strand } from './schema.ts'
 import { grouped, joined } from './vereinen.ts'
-import { byText } from './zahlen.ts'
+import { byText, HOUR } from './zahlen.ts'
 
-const HOUR = 3_600_000
 const STALE_HOURS = 2
 const MAX_UNREVIEWED = 4
 const MOST_STUCK = 3
