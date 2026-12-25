@@ -32,6 +32,8 @@ interface AgentApiWiring {
   views: AgentApiHandlerParts['views']
   /** Die Aufnahme des Fensters für den Blick (`AppParts.windowCapture`, agenten-zugriff/09). */
   capture: AgentApiHandlerParts['capture']
+  /** Das Produktmodell für `ecs.*`, solange das Design-Studio an ist (studio-ecs/33). */
+  ecsModel: AgentApiHandlerParts['ecsModel']
 }
 
 /**
@@ -46,7 +48,7 @@ export function gateWhileOn(gate: AgentApiGate, on: () => boolean): AgentApiGate
 export function composeAgentApi(parts: AgentApiWiring): { gate: AgentApiGate } & Disposable {
   const gate = createAgentApiGate({
     operations: AGENT_OPERATIONS,
-    handlers: agentApiHandlers({ views: parts.views, capture: parts.capture }),
+    handlers: agentApiHandlers({ views: parts.views, capture: parts.capture, ecsModel: parts.ecsModel }),
     access: parts.access
   })
   const mounted = mountWhileOn({

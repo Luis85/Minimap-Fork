@@ -52,7 +52,7 @@ async function licenses(modules) {
 /** Der Text der Vorlage und die Module, aus denen ihr Code stammt (Pfade mit `/`). */
 export async function bundleProjectKit() {
   const bundle = await rolldown({
-    input: 'scripts/package/project-kit-entry.mjs',
+    input: 'scripts/package/project-kit-entry.ts',
     platform: 'node',
     // Sonst steht vor jedem Modul sein Pfad: im Worktree ein anderer als in der CI, und er verriete den Baurechner.
     experimental: { attachDebugInfo: 'none' }

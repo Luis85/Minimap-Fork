@@ -30,3 +30,5 @@ Die Definitionen in den Katalog aus #280 eintragen. Zu jeder Operation Eingabe, 
 [Linux 2/3 auf 9b8fd71d7](https://github.com/MichaelKayos/Minimap/actions/runs/51118203311/job/157858813861) · tool-gateway.test.ts erwartete 15 statt 21 Werkzeuge. Die Vertragsprobe enthält jetzt die sechs neuen Namen.
 
 21.12.2026 · Übergabe an den Autopilot. Katalog und Zugriffsprüfung aus #280 abwarten.
+
+25.12.2026 · Vier Operationen im Katalog der Agenten-API, gebaut auf dem Stand ohne PR #351. [Verträge, Prüfweg und Grenzen](../../../docs/howto/ecs-cli-mcp.md#im-katalog-der-agenten-api). Abweichungen: `ecs.edit` schreibt im Katalog das Produktmodell und verlangt „Steuern“; das öffentliche `minimap ecs edit` gibt weiter nur eine Kopie zurück, bis 35 die CLI umstellt. `AGENT_API_VERSION` ist noch nicht erhöht, das geschieht beim Zusammenführen.

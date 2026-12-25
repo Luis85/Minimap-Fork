@@ -20,6 +20,8 @@ export interface Answer {
   problems?: Problem[]
   /** Was zu dem hinzukommt, das immer fehlt (`ALWAYS_NEEDS`). */
   needsMinimap?: Need[]
+  /** Endet auch ohne Unlesbares mit 1, etwa `spur --streng` bei einer Lücke. */
+  failed?: boolean
 }
 
 /** Ein falscher Aufruf, als Satz (Exit 2). */
@@ -37,7 +39,7 @@ export interface Call {
 }
 
 /** Was jeder Befehl bekommt. */
-export interface Context {
+interface Context {
   files: ProjectFiles
   /** Der Text der laufenden Datei, für `version`. */
   kit: string

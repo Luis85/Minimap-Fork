@@ -47,6 +47,7 @@ interface AgentApiSources {
   clientTokenFile: ClientTokenFile
   views: Parameters<typeof composeAgentApi>[0]['views']
   capture: Parameters<typeof composeAgentApi>[0]['capture']
+  ecsModel: Parameters<typeof composeAgentApi>[0]['ecsModel']
   log: Pick<Logger, 'error'>
   /**
    * Die lokale Tür (`AppParts.agentDoorHost`) und der Ordner der Nutzerdaten, in dem ihre Datei liegt. Ohne Fenster
@@ -126,7 +127,8 @@ export function composeAgentApiWiring(
       access: composed.access,
       callerOf,
       views: api.views,
-      capture: api.capture
+      capture: api.capture,
+      ecsModel: api.ecsModel
     })
   )
   const doorAt = api.door

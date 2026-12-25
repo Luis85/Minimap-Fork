@@ -1,5 +1,4 @@
 // Das Projekt-Kit (geteilte-domaene/10): die Vorlage mit Node allein in einer Kopie von `fixtures/project-kit`, dazu der Bau.
-import { execFile } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { cp, mkdir, mkdtemp, readdir, readFile, rm, stat, symlink, writeFile } from 'node:fs/promises'
 import { homedir, tmpdir } from 'node:os'
@@ -16,34 +15,13 @@ import { bundleProjectKit, KIT_TEMPLATE } from '../../../scripts/project-kit/bun
 import { commands } from '../../../scripts/project-kit/commands/index.ts'
 import { projectFiles } from '../../../scripts/project-kit/files.ts'
 import { runKit } from '../../../scripts/project-kit/run.ts'
+import { ask, FIXTURE, NEEDED_ARGS, projectIn, start } from './project-kit.testutil.ts'
 
-const FIXTURE = resolve('fixtures/project-kit')
 let folder: string
 let template: string
 let built: Awaited<ReturnType<typeof bundleProjectKit>>
 
-/** Eine Kopie des Projekts mit dem Kit, in einem Ordner ohne `node_modules`. */
-async function project(name: string): Promise<string> {
-  const root = join(folder, name)
-  await cp(FIXTURE, root, { recursive: true })
-  await writeFile(join(root, KIT_FILE), template)
-  return root
-}
-
-/** Startet das Kit wie ein Mensch; der Arbeitsordner ist absichtlich ein anderer. */
-function start(root: string, ...args: string[]): Promise<{ code: number; out: string; err: string }> {
-  return new Promise((done) => {
-    execFile(process.execPath, [join(root, KIT_FILE), ...args], { cwd: tmpdir() }, (error, out, err) =>
-      done({ code: typeof error?.code === 'number' ? error.code : error ? -1 : 0, out, err })
-    )
-  })
-}
-
-/** Startet das Kit mit `--json` und liest die Antwort. */
-async function ask(root: string, ...args: string[]) {
-  const { code, out } = await start(root, ...args, '--json')
-  return { code, json: JSON.parse(out) }
-}
+const project = (name: string): Promise<string> => projectIn(folder, name)
 
 /** Jede Datei mit Inhalt und Zeitstempel, jeder Ordner mit seinem. */
 async function snapshot(root: string): Promise<string[]> {
@@ -209,11 +187,21 @@ describe('Befehle des Projekt-Kits', () => {
       expect(out).toContain(`\n  ${name}`)
   })
 
+  const ownNeeds: Record<string, string[]> = {
+    stand: ['github'],
+    blocker: ['github'],
+    prs: ['github', 'pull-request-notes'],
+    pr: ['github', 'pull-request-notes'],
+    workflows: ['workflow-runs'],
+    agenten: ['agent-rights']
+  }
   it('nennt in jeder Antwort, wofür Minimap nötig ist', async () => {
     const root = await project('minimap')
     for (const { name } of commands) {
-      const args = name === 'ticket' ? [name, 'lager/01'] : [name]
+      const args = [name, ...(NEEDED_ARGS[name] ?? [])]
       const { json } = await ask(root, ...args)
+      // Hinter dem, was immer fehlt, steht, was nur diesem Befehl fehlt.
+      expect(json.needsMinimap.splice(4).map(({ what }: { what: string }) => what)).toEqual(ownNeeds[name] ?? [])
       expect(json.needsMinimap.map(({ what }: { what: string }) => what)).toEqual([
         'sessions',
         'terminals',
@@ -234,7 +222,7 @@ describe('Befehle des Projekt-Kits', () => {
     const before = await snapshot(root)
     for (const { name } of commands)
       for (const json of [[], ['--json']]) {
-        const { code } = await start(root, name, ...(name === 'ticket' ? ['bestellung/02'] : []), ...json)
+        const { code } = await start(root, name, ...(NEEDED_ARGS[name] ?? []), ...json)
         expect(code, name).toBe(0)
         expect(await snapshot(root), name).toEqual(before)
       }

@@ -62,6 +62,8 @@ export const remote = {
   instructions: 'Scan on the same Wi-Fi. Each code pairs one device.',
   certificate: 'Could not set up HTTPS. Check ~/.minimap-remote.',
   network: 'Could not start HTTPS. Check your network address and whether port 47831 is in use.',
+  'removal-unsaved': 'Disconnected, but not saved: access stays revoked only until Minimap restarts.',
+  'right-unsaved': 'Permission revoked, but not saved: it stays revoked only until Minimap restarts.',
   unbuilt: 'The phone page is missing from this installation. Please reinstall Minimap.',
   loadingHelp: 'Page keeps loading?',
   firewall:

@@ -355,6 +355,7 @@ export function listen(
   limitPerSender(server)
   server.setTimeout(15000)
   function dispose() {
+    devices.close()
     server.close()
     server.closeAllConnections()
   }

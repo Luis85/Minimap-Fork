@@ -13,6 +13,7 @@ import { absolutePath, sessionIdSchema } from '@src/shared/brands'
 import { de } from '@src/shared/i18n/de'
 import { viewText } from '@src/shared/agent-api/view-text'
 import { agentId } from '@tests/support/agent-api-example'
+import { noEcsModel } from '@tests/fakes/ecs-model'
 import { recordingEvents } from '@tests/fakes/event-sink'
 import { fakeViewWindows } from '@tests/fakes/views'
 import { fakeWindowCapture } from '@tests/fakes/window-capture'
@@ -34,7 +35,12 @@ function setup() {
     platform: 'posix',
     preGranted: () => ({})
   })
-  const handlers = agentApiHandlers({ views: windows.views, capture: fakeWindowCapture().capture, words: () => words })
+  const handlers = agentApiHandlers({
+    views: windows.views,
+    capture: fakeWindowCapture().capture,
+    ecsModel: noEcsModel,
+    words: () => words
+  })
   const gate = createAgentApiGate({ operations: AGENT_OPERATIONS, handlers, access })
   const show = (caller: Caller, input: unknown = {}) => gate.answer({ operation: 'view.show', caller, input })
   return { ...windows, access, gate, show }

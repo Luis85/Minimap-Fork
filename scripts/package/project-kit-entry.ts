@@ -1,4 +1,5 @@
-// Programmeinstieg des Projekt-Kits; `npm run kit:build` bündelt ihn zur Vorlage von `.minimap/kit.mjs`.
+// Programmeinstieg des Projekt-Kits; `npm run kit:build` bündelt ihn zur Vorlage von `.minimap/kit.mjs`. TypeScript, damit
+// `tsconfig.node.json` ihn prüft: Als `.mjs` zöge er über den XML-Leser die Typen des Browsers in `tsconfig.scripts.json`.
 import { readFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
