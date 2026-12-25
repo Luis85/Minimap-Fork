@@ -29,6 +29,7 @@ import type { AbsolutePath, ConnectionId } from '../../shared/brands'
 import type { AutopilotConfig } from '../../shared/autopilot/config'
 import { createPrSelection } from './pr-selection'
 import { selectionOffer, type AdoptOutcome } from '../../shared/autopilot/selection-offer'
+import { failureAdoption } from './adopt-failures'
 import { adoptSelection } from './adopt-selection'
 import { printOf, waitsOf, watcherRead } from './watcher-read'
 import { queueFor, selectedSettings, type Look } from './start-selection'
@@ -40,7 +41,7 @@ import { hasOpenRun, holdAtLimit } from '../../shared/autopilot/run-limit'
 import { folderStarts, reserveTicket, type LaunchOutcome } from './folder-starts'
 import { ticketHolder } from './ticket-held'
 import { observedRuns, runsView, startedRun, type AutopilotView } from '../../shared/autopilot/runs'
-import { adoptedFailures, occupyingSessions, reservedSlots } from '../../shared/autopilot/slots'
+import { occupyingSessions, reservedSlots } from '../../shared/autopilot/slots'
 import {
   afterStart,
   keptFailures,
@@ -52,11 +53,9 @@ import {
   unknownState,
   unlistedWorktrees,
   watchState,
-  type AutopilotMemory,
   type AutopilotState
 } from '../../shared/autopilot/watch'
 import { folderKey } from '../../shared/path-containment'
-import type { Session } from '../../shared/session'
 import { follow, type Follower } from '../../shared/util/follow'
 import type { Connection } from '../ports/connection'
 import { afterTimeout, syncSchedule, syncReader } from './sync'
@@ -125,6 +124,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
   const checkGone = cleanedWorktrees(deps, startsOf, read)
   const look = watcherRead(deps, remember, (root) => folders.get(keyOf(root)))
   const enforceLimit = timeLimit(deps, store)
+  const adopt = failureAdoption(deps, store)
   const handed = handedWork({ ...deps, store, later, touch }, startsOf)
   const lanes = ticketLanes({ ...deps, keyOf, startsOf, touch })
   const laneOf = (root: AbsolutePath, { increments }: Look) => laneStarts((one) => lanes.turnOf(root, one), increments)
@@ -272,26 +272,6 @@ export function createAutopilot(deps: AutopilotDependencies) {
     }
     void accounts.recheck(environmentPath)
     read(environmentPath)
-  }
-
-  /**
-   * Fehlstarts nach `launched` bekommen die Session, die im Worktree ihres
-   * Tickets auftaucht (`adoptedFailures`); sie trägt danach das Zeichen
-   * „automatisch“ und belegt ihren Platz, auch wenn der Fehlstart wegfällt (Q43).
-   */
-  function adopt(
-    environmentPath: AbsolutePath,
-    memory: AutopilotMemory,
-    sessions: readonly Session[]
-  ): AutopilotMemory {
-    const failures = adoptedFailures(memory.failures, sessions, { now: now(), platform: deps.platform })
-    if (failures === memory.failures) return memory
-    failures.forEach(({ sessionId }, at) => {
-      if (sessionId !== undefined && memory.failures[at]?.sessionId === undefined) deps.markAutomatic(sessionId)
-    })
-    const next = { ...memory, failures: [...failures] }
-    store.saveMemory(environmentPath, next)
-    return next
   }
 
   /** Startet ein Ticket, das kein Workflow hält; reserviert, bis Verlauf und Gedächtnis den Start kennen. */
