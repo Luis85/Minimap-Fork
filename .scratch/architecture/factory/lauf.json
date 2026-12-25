@@ -333,7 +333,8 @@
       "short": "Tempo bis zum Ende der Woche",
       "text": "Beim jetzigen Tempo ist die vereinbarte Grenze des Kontingents lange vor dem Zurücksetzen erreicht. Soll die Factory schnell weiterbauen und dann pausieren, oder langsamer über die Woche?",
       "recommendation": "Schnell weiter, aber nur am zweiten Meilenstein des Umbaus und am App-Rahmen. An der Grenze wird Begonnenes fertig, Neues wartet.",
-      "why": "Die Menge an Arbeit bleibt ungefähr gleich, du bekommst sie nur früher. Der Nachteil: Danach bleibt bis zum Zurücksetzen nur ein kleiner Rest, auch für deine eigene Arbeit."
+      "why": "Die Menge an Arbeit bleibt ungefähr gleich, du bekommst sie nur früher. Der Nachteil: Danach bleibt bis zum Zurücksetzen nur ein kleiner Rest, auch für deine eigene Arbeit.",
+      "answer": "Schnell weiter, nur am zweiten Meilenstein des Umbaus und am App-Rahmen."
     },
     {
       "id": "tabwechsel-ohne-frage",
