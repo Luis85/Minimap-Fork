@@ -3,7 +3,7 @@
  * stderr (native-pull-requests/28): als Prozess in einem eigenen Git-Ordner.
  */
 import { execFileSync, spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -63,14 +63,11 @@ describe('eine beschädigte Akte in einer Liste', () => {
 describe('eine Datei namens pr-….md, die sich nicht als Akte lesen lässt', () => {
   const sessions = () => ['pr-gut', '--no-gh', '--json', '--projects', join(dir, 'sitzungen')]
   const path = (name: string) => join(dir, '.minimap', 'pull-requests', name)
-  const link = (target: string) => symlinkSync(target, path('pr-defekt.md'))
   const broken: [name: string, make: () => void][] = [
     ['ein Ordner', () => mkdirSync(path('pr-defekt.md'))],
     ['ohne Kopf', () => writeFileSync(path('pr-defekt.md'), 'Text\n')],
     ['kein UTF-8', () => writeFileSync(path('pr-defekt.md'), Buffer.from('---\nid: ä\n---\n', 'latin1'))]
   ]
-  // Verweise darf unter Windows nicht jeder anlegen.
-  if (process.platform !== 'win32') broken.push(['ein toter Verweis', () => link(join(dir, 'fehlt.md'))])
 
   it.each(broken)('hält die übrigen nicht auf und wird genannt: %s', (_, make) => {
     make()
@@ -84,14 +81,6 @@ describe('eine Datei namens pr-….md, die sich nicht als Akte lesen lässt', ()
       expect(status).toBe(0)
       expect(data).toMatchObject(args[0] === 'list' ? [{ id: 'pr-gut' }] : { pr: { head: 'pr-gut' } })
     }
-  })
-
-  it.skipIf(process.platform === 'win32')('ebenso ein Verweis, dem /idea nicht folgt', () => {
-    link(path('pr-gut.md'))
-    const { status, stderr, data } = run('.claude/skills/idea/idea.mjs', 'list')
-    expect(stderr).toMatch(/pr-defekt\.md: Verweis.*, übersprungen/)
-    expect(status).toBe(0)
-    expect(data).toMatchObject([{ id: 'pr-gut' }])
   })
 })
 

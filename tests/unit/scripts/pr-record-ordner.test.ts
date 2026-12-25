@@ -2,7 +2,7 @@
  * Der Ordner der Akten nach einem Aufruf von `claim-pr/pr-record.mjs`, der nichts schreibt (native-pull-requests/30):
  * Ein gescheiterter legt keinen an, und wo sich nichts anlegen lässt, darf ein Aufruf noch lesen.
  */
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -88,16 +88,4 @@ describe('in einem nur lesbaren Ordner', () => {
       }
     }
   )
-
-  it.skipIf(process.platform === 'win32' || process.getuid?.() === 0)('ebenso mit echten Rechten', async () => {
-    const folder = recordFolder(dir, { 'a.md': record('a', 3) })
-    chmodSync(folder, 0o555)
-    try {
-      expect(await run(['--migrate'])).toMatchObject({ status: 0, stderr: '' })
-      expect((await run(['--set', '--id', 'a', '--stage', 'design'])).stderr).toContain('Nicht geschrieben (EACCES)')
-      expect(contents(folder)).toEqual({ 'a.md': record('a', 3) })
-    } finally {
-      chmodSync(folder, 0o755)
-    }
-  })
 })

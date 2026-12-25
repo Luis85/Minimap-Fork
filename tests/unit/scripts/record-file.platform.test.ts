@@ -162,3 +162,21 @@ describe.skipIf(!elsewhere)('als Verweis auf ein anderes Dateisystem', () => {
     expect(readdirSync(far).sort()).toEqual([name, 'ziel.md'])
   })
 })
+
+it.skipIf(process.platform === 'win32' || process.getuid?.() === 0)(
+  'in einem nur lesbaren Ordner liest das Skript noch, schreibt aber nichts',
+  async () => {
+    const project = join(folder, 'projekt')
+    const text = '---\nschema_version: 3\nid: a\ntitle: T\nbranch: a\n---\nText\n'
+    const records = recordFolder(project, { 'a.md': text })
+    const run = (...args: string[]) => start(RECORD_SCRIPT, [...args, '--dir', project]).ran
+    chmodSync(records, 0o555)
+    try {
+      expect(await run('--migrate')).toMatchObject({ status: 0, stderr: '' })
+      expect((await run('--set', '--id', 'a', '--stage', 'design')).stderr).toContain('Nicht geschrieben (EACCES)')
+      expect(contents(records)).toEqual({ 'a.md': text })
+    } finally {
+      chmodSync(records, 0o755)
+    }
+  }
+)
