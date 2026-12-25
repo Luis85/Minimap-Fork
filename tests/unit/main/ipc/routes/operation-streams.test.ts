@@ -7,11 +7,20 @@ import { EventEmitter } from 'node:events'
 import { randomUUID } from 'node:crypto'
 import { describe, expect, it, vi } from 'vitest'
 import type * as v from 'valibot'
-import { callerScope, createAgentApiGate, type StreamHandler } from '@src/main/agent-api'
+import {
+  callerScope,
+  createAgentApiGate,
+  type AgentApiGate,
+  type StreamElement,
+  type StreamHandler
+} from '@src/main/agent-api'
 import { routeOperationStreams } from '@src/main/ipc/routes/agent-operations'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
+import type { Disposable } from '@src/main/ports/disposable'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import { operationStreams } from '@src/shared/contract/operation-streams'
+import { Failed } from '@src/shared/failure'
+import { heldBy } from '@src/shared/util/async-iterable'
 import { counterStream } from '@tests/fakes/agent-stream'
 import { fakePage } from '@tests/fakes/connection'
 import { echo, follow, U } from '@tests/support/agent-api-example'
@@ -22,10 +31,14 @@ type Element = v.InferOutput<typeof operationStreams.element.value>
 const V = absolutePath('/v')
 const ENDINGS = ['destroyed', 'did-navigate', 'render-process-gone'] as const
 
-function world({
-  bufferBytes,
-  over = {}
-}: { bufferBytes?: number; over?: Partial<StreamHandler<typeof follow>> } = {}) {
+interface WorldOptions {
+  bufferBytes?: number
+  over?: Partial<StreamHandler<typeof follow>>
+  /** Statt des Stroms aus dem echten Tor. */
+  stream?: AsyncIterable<StreamElement>
+}
+
+function world({ bufferBytes, over = {}, stream }: WorldOptions = {}) {
   const source = counterStream()
   const check = vi.fn(() => ({ reason: 'no-access' as const, askable: true }))
   const peek = vi.fn(check)
@@ -53,9 +66,13 @@ function world({
       return path ? { path, name: path } : null
     }
   }
-  const route = routeHarness((router) =>
-    routeOperationStreams(router, { gate: gate.forWindow, registry, scopeOf: scopes.scopeOf })
-  )
+  const forWindow: AgentApiGate['forWindow'] = stream
+    ? { ...gate.forWindow, subscribe: async () => stream }
+    : gate.forWindow
+  let area: Disposable = { dispose: () => undefined }
+  const route = routeHarness((router) => {
+    area = routeOperationStreams(router, { gate: forWindow, registry, scopeOf: scopes.scopeOf })
+  })
 
   /** Ein Fenster, das jedes Element liest und quittiert, solange `reads` gilt. */
   function open(pageId: number, environment?: AbsolutePath) {
@@ -87,7 +104,7 @@ function world({
     })
     return window
   }
-  return { check, open, peek, source }
+  return { check, dispose: () => area.dispose(), log: route.log, open, peek, source }
 }
 
 /** Ein paar Runden der Warteschlange, damit ein Element zu viel auch ankäme. */
@@ -282,4 +299,77 @@ it('eine Seite, die schon geschlossen ist, bekommt kein Abonnement', async () =>
   await settled()
   expect(source.subscribers()).toBe(0)
   expect(window.elements()).toEqual([])
+})
+
+it('die Route wird abgebaut: 0 Abonnenten in jedem Fenster, und kein Element geht mehr hinaus', async () => {
+  const { dispose, open, source } = world()
+  const windows = [open(1, U), open(2, U)]
+  for (const window of windows) {
+    window.reads = false
+    await window.subscribe()
+    await vi.waitFor(() => expect(window.elements()).toHaveLength(1))
+  }
+  expect(source.subscribers()).toBe(2)
+  dispose()
+  expect(source.subscribers()).toBe(0)
+  source.add(1)
+  await settled()
+  for (const window of windows) expect(window.elements().filter((element) => 'change' in element)).toEqual([])
+})
+
+describe('Die Eingabe eines Abonnements ist begrenzt', () => {
+  /** Die Eingabe als JSON mit genau `length` Zeichen. */
+  const long = (length: number) => ({ text: 'a'.repeat(length - '{"text":""}'.length) })
+  const cyclic: Record<string, unknown> = {}
+  cyclic['self'] = cyclic
+
+  it('bis 100 000 Zeichen JSON und 128 Zeichen Operation kommt sie ans Tor', async () => {
+    const { open, source } = world()
+    const window = open(1, U)
+    expect(await window.subscribe(undefined, long(100_000))).toEqual({ ok: true })
+    expect(await window.subscribe(undefined, {}, 'x'.repeat(128))).toEqual({ reason: 'unknown-operation' })
+    expect(source.subscribers()).toBe(1)
+  })
+
+  it.each([
+    ['über 100 000 Zeichen', long(100_001), undefined],
+    ['mit BigInt', { a: 1n }, undefined],
+    ['zyklisch', cyclic, undefined],
+    ['mit zu langer Operation', {}, 'x'.repeat(129)]
+  ])('%s weist der Router sie ab und protokolliert es', async (_name, input, operation) => {
+    const { log, open, source } = world()
+    const window = open(1, U)
+    await expect(window.subscribe(undefined, input, operation)).rejects.toBeInstanceOf(Failed)
+    expect(log).toHaveBeenCalledOnce()
+    expect(source.subscribers()).toBe(0)
+  })
+})
+
+describe('Was der Strom des Tors sagt', () => {
+  it('ein Element, das beim Senden nicht mehr gilt, bleibt liegen; das letzte geht hinaus (STROM-5)', async () => {
+    let current = true
+    async function* elements(): AsyncGenerator<StreamElement> {
+      yield { seq: 0, snapshot: { count: 0 } }
+      current = false
+      yield { seq: 1, change: { added: 1 } }
+      current = true
+      yield { reason: 'access-revoked' }
+    }
+    const window = world({ stream: heldBy(elements(), { holds: () => current }) }).open(1, U)
+    expect(await window.subscribe()).toEqual({ ok: true })
+    await vi.waitFor(() => expect(window.elements().at(-1)).toEqual({ reason: 'access-revoked' }))
+    expect(window.elements()).toEqual([{ seq: 0, snapshot: { count: 0 } }, { reason: 'access-revoked' }])
+  })
+
+  it('wirft er, ist das letzte Element operation-failed, und die Kennung ist wieder frei', async () => {
+    // eslint-disable-next-line require-yield
+    async function* broken(): AsyncGenerator<StreamElement> {
+      throw new Error('kaputt')
+    }
+    const window = world({ stream: broken() }).open(1, U)
+    const id = randomUUID()
+    expect(await window.subscribe(id)).toEqual({ ok: true })
+    await vi.waitFor(() => expect(window.elements()).toEqual([{ reason: 'operation-failed' }]))
+    expect(await window.subscribe(id)).toEqual({ ok: true })
+  })
 })

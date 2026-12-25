@@ -401,6 +401,20 @@ describe('Das Fenster (owner, agenten-zugriff/43)', () => {
     expect([check, peek].map((spy) => spy.mock.calls.length)).toEqual([0, 0])
     expect(access.overview(U).requests).toEqual([])
   })
+
+  it('auch sein Strom sagt, ob ein abgeholtes Element noch hinaus darf (STROM-5)', async () => {
+    const { gate } = granted()
+    const gone = new AbortController()
+    const call = { operation: 'demo.follow', caller: owner, input: {}, signal: gone.signal }
+    const stream = await gate.forWindow.subscribe(call)
+    const { next } = await reading(Promise.resolve(stream))
+    expect(await next()).toEqual({ seq: 0, snapshot: { count: 0 } })
+    expect(holds(stream)).toBe(true)
+    gone.abort()
+    expect(holds(stream)).toBe(false)
+    expect(await next()).toEqual({ ended: true })
+    expect(holds(stream)).toBe(true)
+  })
 })
 
 describe('Abonnieren prüft wie ein Aufruf', () => {

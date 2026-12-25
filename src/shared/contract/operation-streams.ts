@@ -40,7 +40,14 @@ export const operationStreams = {
       operation: v.pipe(v.string(), v.maxLength(128)),
       input: v.pipe(
         v.record(v.string(), v.unknown()),
-        v.check((value) => JSON.stringify(value).length <= MAX_INPUT)
+        // Zyklische oder nicht serialisierbare Eingaben ablehnen, statt zu werfen.
+        v.check((value) => {
+          try {
+            return JSON.stringify(value).length <= MAX_INPUT
+          } catch {
+            return false
+          }
+        })
       )
     }),
     out: v.union([v.object({ ok: v.literal(true) }), v.object({ reason })]),

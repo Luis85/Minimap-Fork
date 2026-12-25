@@ -13,6 +13,7 @@ import type { AgentCall } from '../../../shared/agent-api/define-operation'
 import type { Owner } from '../../../shared/agent-api/caller'
 import type { OperationAnswer, OperationRequestEntry } from '../../../shared/contract/operation-request'
 import { operationStreams } from '../../../shared/contract/operation-streams'
+import { holds } from '../../../shared/util/async-iterable'
 import { untilAborted } from '../../../shared/util/until-aborted'
 import type { AgentApiGate, StreamElement } from '../../agent-api'
 import { WindowPart, type ConnectionScope, type ScopeOf } from '../../page/connection-scope'
@@ -111,7 +112,10 @@ class WindowStreams implements Disposable {
   }
 }
 
-/** Gibt einen Strom an sein Fenster weiter, ein Element nach dem anderen; an eine neu geladene Seite geht nichts. */
+/**
+ * Gibt einen Strom an sein Fenster weiter, ein Element nach dem anderen; an eine neu geladene Seite geht nichts. Endet
+ * der Strom zwischen Abholen und Senden, verwirft es das Element wie die Tür (`holds`, STROM-5) und holt das letzte.
+ */
 async function passOn(
   elements: AsyncIterable<StreamElement>,
   stream: WindowStream,
@@ -119,6 +123,7 @@ async function passOn(
 ): Promise<void> {
   try {
     for await (const element of elements) {
+      if (!holds(elements)) continue
       const taken = stream.whenTaken()
       emit(element)
       if ('ended' in element || 'reason' in element) return
