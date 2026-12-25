@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { newEnvironmentText, withFields } from '@src/shared/environment-file/edit'
 import { EMPTY_FIELDS } from '@src/shared/environment-file/model'
 import { fieldsValid, readEnvironmentText } from '@src/shared/environment-file/read'
+import { costlyValues, expectQuick } from '@tests/unit/shared/costly-yaml.testutil'
 
 const FILE = `---
 # Wer liest: Minimap
@@ -126,24 +127,27 @@ Text, der bleibt.
     expect(withFields('---\n- a\n---\n', EMPTY_FIELDS)).toBeUndefined()
   })
 
-  // `yaml` rückt je Ebene neu ein: Zeit und Ausgabe wuchsen mit dem Quadrat der Tiefe.
-  it('schreibt einen Kopf nicht, der zu tief verschachtelt ist oder dabei zu groß wird, und hält nicht auf (KIT-15)', () => {
-    const nested = (depth: number, count: number): string =>
-      `---\nx: [${('['.repeat(depth) + 'a #c\n ' + ']'.repeat(depth) + ',').repeat(count)}]\n---\n`
-    const elapsed = (run: () => void): number => {
-      const start = performance.now()
-      run()
-      return performance.now() - start
-    }
-    for (const source of [nested(600, 26), nested(40, 340)]) {
-      const reading = elapsed(() => expect(readEnvironmentText(source)).toMatchObject({ kind: 'ok' }))
-      // Nicht den ganzen Text vergleichen: Die Meldung wäre viele Megabyte lang.
-      const writing = elapsed(() => expect(withFields(source, { ...EMPTY_FIELDS, name: 'B' }) === undefined).toBe(true))
-      // Am Lesen gemessen, weil auch das auf einem vollen Rechner Sekunden dauert.
-      expect(writing).toBeLessThan(5 * reading + 1000)
-    }
-    expect(withFields(nested(40, 1), { ...EMPTY_FIELDS, name: 'B' })).toContain('name: B')
-  }, 120_000)
+  // Das ganze Dokument neu zu schreiben kostete 5 bis 12 Sekunden und wurde danach verworfen.
+  it.each(costlyValues(30_000))(
+    'schreibt neben Fremdem, ohne es neu zu schreiben (KIT-15): %s',
+    async (_, value) => {
+      const source = `---\nversion: 1\nname: A\nx: ${value}\n---\n`
+      const wanted = source.replace('name: A', 'name: B')
+      // Nicht den ganzen Text vergleichen: Die Meldung wäre lang.
+      await expectQuick(
+        () => expect(readEnvironmentText(source)).toMatchObject({ kind: 'ok' }),
+        () => expect(withFields(source, { ...EMPTY_FIELDS, name: 'B' }) === wanted).toBe(true)
+      )
+    },
+    120_000
+  )
+
+  it('schreibt keinen Kopf, der über die Grenze wächst (KIT-15)', () => {
+    const source = (length: number): string => `---\nversion: 1\nx: ${'a'.repeat(length)}\n---\n`
+    const full = 32 * 1024 - 'version: 1\nx: '.length - '\nname: B'.length
+    expect(withFields(source(full), { ...EMPTY_FIELDS, name: 'B' })).toContain('name: B')
+    expect(withFields(source(full + 1), { ...EMPTY_FIELDS, name: 'B' })).toBeUndefined()
+  })
 
   it('eine neue Datei liest sich wieder als dieselben Felder', () => {
     const wanted = {

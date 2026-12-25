@@ -6,7 +6,7 @@
  * Umbenennen beim Importieren und Duplizieren (design-systems/06): nur `name`
  * im Frontmatter, Kommentare und andere Schlüssel bleiben.
  */
-import { isMap, isScalar, stringify, type Document } from 'yaml'
+import { isMap, isScalar, stringify } from 'yaml'
 import type { Refused } from '../../shared/file-problem'
 import { splitHead } from '../../shared/frontmatter'
 import {
@@ -17,8 +17,9 @@ import {
   type DesignTokens
 } from '../../shared/studio/design-system'
 import { hasConflictMarkers } from '../../shared/studio/prototype-file'
+import { isRecord } from '../../shared/util/as-object'
 import { readYamlHead } from '../../shared/yaml-head'
-import { writeYaml } from '../../shared/yaml-write'
+import { patchYamlHead } from '../../shared/yaml-write'
 
 /**
  * So groß darf eine `DESIGN.md` werden. Der Kopf hat keine eigene Grenze: Importieren und Duplizieren schreiben jede
@@ -36,8 +37,8 @@ interface DesignRead {
 type DesignRefused = Refused<DesignReason> & { name?: string }
 
 /** Der Kopf für das Lesen und das Umbenennen: Was das eine ablehnt, nimmt auch das andere nicht. */
-const readDesignHead = (yaml: string): ReturnType<typeof readYamlHead> =>
-  readYamlHead(yaml, { ignore: 'warnings', maxLength: MAX_DESIGN_BYTES })
+const reading = { ignore: 'warnings', maxLength: MAX_DESIGN_BYTES } as const
+const readDesignHead = (yaml: string): ReturnType<typeof readYamlHead> => readYamlHead(yaml, reading)
 
 /** Die Tokens und der Leitlinienteil, oder warum nicht. */
 export function readDesignText(text: string): DesignRead | DesignRefused {
@@ -63,11 +64,10 @@ function scalarText(name: string): string {
 
 /**
  * Der Text mit `name` im Frontmatter (design-systems/06, D8, D29). Steht dort
- * schon ein Name als einfacher Wert, ändert sich nur dieser Wert, Zeichen für
- * Zeichen bleibt der Rest; sonst setzt das Dokument-API von `yaml` den
- * Schlüssel, Kommentare und andere Schlüssel bleiben. Ohne lesbares
- * Frontmatter, mit Konfliktmarken oder wenn sich der Kopf so nicht schreiben
- * lässt (`writeYaml`): der Grund, nichts geändert.
+ * schon ein Name als einfacher Wert, ändert sich nur dieser Wert; sonst setzt
+ * `patchYamlHead` den Schlüssel. Zeichen für Zeichen bleibt der Rest. Ohne
+ * lesbares Frontmatter, mit Konfliktmarken oder wenn sich der Kopf danach nicht
+ * mehr liest: der Grund, nichts geändert.
  */
 export function renameDesignText(
   text: string,
@@ -76,22 +76,14 @@ export function renameDesignText(
   if (hasConflictMarkers(text)) return { reason: 'conflicted' }
   const head = splitHead(text)
   if (!head || head.yaml.trim() === '') return { reason: 'invalid-format' }
-  const doc = readDesignHead(head.yaml)?.document
-  if (!doc || !isMap(doc.contents)) return { reason: 'invalid-format' }
+  const read = readDesignHead(head.yaml)
+  if (!read || !isMap(read.document.contents) || !isRecord(read.data)) return { reason: 'invalid-format' }
+  const node = read.document.get('name', true)
+  if (!isScalar(node) || node.value === null || !node.range) {
+    const patched = patchYamlHead(text, read, { ...read.data, name }, reading)
+    return patched === undefined ? { reason: 'invalid-format' } : { text: patched }
+  }
   // Der Kopf beginnt nach der ersten Zeile `---`.
   const start = text.indexOf('\n') + 1
-  const node = doc.get('name', true)
-  const yaml =
-    isScalar(node) && node.range
-      ? head.yaml.slice(0, node.range[0]) + scalarText(name) + head.yaml.slice(node.range[1])
-      : renamedDocument(doc, name, head.yaml)
-  if (yaml === undefined) return { reason: 'invalid-format' }
-  return { text: text.slice(0, start) + yaml + text.slice(start + head.yaml.length) }
-}
-
-/** Setzt `name` über das Dokument; die Zeilenenden folgen der Datei. `undefined`, wenn `writeYaml` ablehnt. */
-function renamedDocument(doc: Document, name: string, before: string): string | undefined {
-  doc.set('name', name)
-  const out = writeYaml(doc, MAX_DESIGN_BYTES, { flowCollectionPadding: false })
-  return before.includes('\r\n') ? out?.replace(/\n/gu, '\r\n') : out
+  return { text: text.slice(0, start + node.range[0]) + scalarText(name) + text.slice(start + node.range[1]) }
 }
