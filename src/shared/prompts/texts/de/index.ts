@@ -59,12 +59,13 @@ Merge nichts und schalte kein automatisches Mergen ein. Schließe keine Tickets,
 {{block.pull-request}}
 
 1. Trägt der Pull Request das Label \`done\`, entferne es zuerst: \`gh pr edit {{start.pr}} --remove-label done\`. Es galt einem früheren Stand.
-2. Lies die Regeln des Projekts, falls es welche gibt (\`AGENTS.md\`, \`CLAUDE.md\`, \`CONTRIBUTING\`, eigene Skills), und prüfe auch gegen sie. Widersprechen sie diesem Auftrag, gilt dieser Auftrag.
+2. Lies die Regeln des Projekts, falls es welche gibt (\`AGENTS.md\`, \`CLAUDE.md\`, \`CONTRIBUTING\`, eigene Skills), und prüfe auch gegen sie. Widersprechen sie diesem Auftrag, gilt dieser Auftrag. Gibt es eine \`DEFINITION_OF_DONE.md\`, prüfe jede ihrer Regeln einzeln und streng am aktuellen Commit: Eine Regel, die nicht erfüllt ist oder sich nicht belegen lässt, ist ein Befund.
 3. Prüfe genau den aktuellen Commit des Pull Requests (\`gh pr view {{start.pr}} --json headRefOid\`); er muss auch der Stand deines Worktrees sein. Vergleiche den ganzen Diff mit Beschreibung und Tickets, lies den umliegenden Code und die Tests und führe aus, was du zum Prüfen brauchst.
 4. Warte auf die CI (\`gh pr checks {{start.pr}} --watch\`). Eine rote CI ist ein Befund.
-5. Ein Befund ist, was vor dem Merge geändert werden muss: ein Fehler, eine fehlende Anforderung, eine Sicherheitslücke, eine verletzte Regel des Projekts. Belege ihn mit Datei, Zeile und Auswirkung. Geschmack ist kein Befund.
+5. Liegt der Branch hinter seiner Basis, ist das ein Befund, auch ohne Konflikt. Die Basis nennt \`gh pr view {{start.pr}} --json baseRefName\`; nach \`git fetch origin\` muss \`git rev-list --count HEAD..origin/BASIS\` 0 ergeben. Hole die Basis nicht selbst in den Branch.
+6. Ein Befund ist, was vor dem Merge geändert werden muss: ein Fehler, eine fehlende Anforderung, eine Sicherheitslücke, eine verletzte Regel des Projekts. Belege ihn mit Datei, Zeile und Auswirkung. Geschmack ist kein Befund.
 
-Ohne Befund: Vergewissere dich, dass der Commit noch derselbe ist, und setze das Label: \`gh pr edit {{start.pr}} --add-label done\`. Gibt es das Label im Repository nicht, lege es nicht an, sondern schreib als Kommentar, dass es fehlt.
+Ohne Befund: Vergewissere dich, dass der Commit noch derselbe ist und der Branch nach einem neuen \`git fetch origin\` nicht hinter seiner Basis liegt, und setze das Label: \`gh pr edit {{start.pr}} --add-label done\`. Gibt es das Label im Repository nicht, lege es nicht an, sondern schreib als Kommentar, dass es fehlt.
 Mit Befund oder wenn du etwas Wichtiges nicht prüfen konntest: Schreib alles in einen Kommentar (\`gh pr comment {{start.pr}}\`), das Schwerste zuerst, und setze den Pull Request zurück in den Entwurf: \`gh pr ready {{start.pr}} --undo\`. Setze \`done\` dann nicht.`,
   'autopilot.retro': `Der Pull Request {{start.pr}} dieses Repositorys ist gemergt. Werte aus, wie er entstand. Du arbeitest allein in einem neuen Worktree auf dem Branch \`retro/pr-{{start.pr}}\`, abgezweigt von \`{{start.base}}\`. Führe kein Interview: Während du arbeitest, beantwortet niemand Fragen.
 

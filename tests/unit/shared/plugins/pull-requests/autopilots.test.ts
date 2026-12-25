@@ -29,6 +29,15 @@ it('gibt es in beiden Sprachen, in der Folge der Phasen', () => {
   ])
 })
 
+it.each(all.filter(({ id }) => id === 'review'))(
+  'Review ($language) prüft jede Regel der Definition of Done und den Abstand zur Basis',
+  ({ definition }) => {
+    const prompt = String(definition.nodes.find(({ kind }) => kind === 'prompt')?.settings?.['prompt'])
+    expect(prompt).toContain('DEFINITION_OF_DONE.md')
+    expect(prompt).toContain('git rev-list --count HEAD..')
+  }
+)
+
 describe.each(all)('$language $name', ({ language, id, definition }) => {
   it('besteht die Modellprüfung und übersteht BPMN', () => {
     expect(validateWorkflow(definition)).toMatchObject({ canPublish: true, findings: [] })

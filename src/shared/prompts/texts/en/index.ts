@@ -57,12 +57,13 @@ Do not merge anything and do not enable auto-merge. Do not close tickets, issues
 {{block.pull-request}}
 
 1. If the pull request has the label \`done\`, remove it first: \`gh pr edit {{start.pr}} --remove-label done\`. It applied to an earlier state.
-2. Read the project's rules if there are any (\`AGENTS.md\`, \`CLAUDE.md\`, \`CONTRIBUTING\`, its own skills) and review against them too. Where they contradict this task, this task applies.
+2. Read the project's rules if there are any (\`AGENTS.md\`, \`CLAUDE.md\`, \`CONTRIBUTING\`, its own skills) and review against them too. Where they contradict this task, this task applies. If there is a \`DEFINITION_OF_DONE.md\`, check each of its rules one by one and strictly on the current commit: a rule that is not met or cannot be proven is a finding.
 3. Review exactly the current commit of the pull request (\`gh pr view {{start.pr}} --json headRefOid\`); it must also be the state of your worktree. Compare the whole diff with the description and tickets, read the surrounding code and the tests, and run what you need to check it.
 4. Wait for CI (\`gh pr checks {{start.pr}} --watch\`). Red CI is a finding.
-5. A finding is something that must change before the merge: a bug, a missing requirement, a security hole, a broken project rule. Support it with file, line and effect. Taste is not a finding.
+5. A branch behind its base is a finding, even without a conflict. \`gh pr view {{start.pr}} --json baseRefName\` names the base; after \`git fetch origin\`, \`git rev-list --count HEAD..origin/BASE\` must give 0. Do not bring the base into the branch yourself.
+6. A finding is something that must change before the merge: a bug, a missing requirement, a security hole, a broken project rule. Support it with file, line and effect. Taste is not a finding.
 
-Without a finding: make sure the commit is still the same and set the label: \`gh pr edit {{start.pr}} --add-label done\`. If the repository does not have the label, do not create it; write in a comment that it is missing.
+Without a finding: make sure the commit is still the same and, after another \`git fetch origin\`, the branch is not behind its base, and set the label: \`gh pr edit {{start.pr}} --add-label done\`. If the repository does not have the label, do not create it; write in a comment that it is missing.
 With a finding, or if you could not check something important: write everything in one comment (\`gh pr comment {{start.pr}}\`), the most serious first, and put the pull request back into draft: \`gh pr ready {{start.pr}} --undo\`. Do not set \`done\` then.`,
   'autopilot.retro': `Pull request {{start.pr}} of this repository is merged. Evaluate how it came about. You work alone in a new worktree on the branch \`retro/pr-{{start.pr}}\`, branched off \`{{start.base}}\`. Do not hold an interview: nobody answers questions while you work.
 
