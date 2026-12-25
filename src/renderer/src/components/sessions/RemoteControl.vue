@@ -19,21 +19,20 @@ const open = ref(false)
 const pending = ref(false)
 const share = ref<RemoteInfo>()
 const error = ref('')
-/** Der Entzug, der gilt, aber nicht gespeichert ist. Der Hinweis bleibt, bis eine Änderung am Bestand gespeichert ist. */
-const unsaved = ref<{ settings: RemoteSettings; reason: RemoteUnsaved['reason'] }>()
-/** Für ein einzelnes Gerät nimmt der Rechner nur bei laufender Freigabe etwas an. */
-const retryable = computed(() => !!unsaved.value && (!!share.value || !!unsaved.value.settings.forget))
-function show(next: RemoteInfo | undefined) {
-  share.value = next
-  // Eine neue Freigabe holt das Entfernen aller Geräte selbst nach; ein erneuter Versuch träfe ihre neuen Geräte.
-  if (next && unsaved.value?.settings.forget) unsaved.value = undefined
+/** Der Entzug, der gilt, aber nicht gespeichert ist: immer aus der letzten Antwort des Rechners, nie selbst gemerkt. */
+const unsaved = ref<RemoteUnsaved['reason']>()
+type Reply = Awaited<ReturnType<typeof store.remote>>
+function show(reply: Reply) {
+  unsaved.value = reply.unsaved
+  if ('url' in reply) share.value = reply
+  else if (reply.reason === 'off') share.value = undefined
 }
 async function inspect() {
   if (pending.value) return
   const before = share.value
   try {
     const reply = await store.remote({ enabled: true, inspect: true })
-    if (before === share.value && !pending.value) show('url' in reply ? reply : undefined)
+    if (before === share.value && !pending.value) show(reply)
   } catch {
     if (open.value) error.value = t.value.unavailable
   }
@@ -53,14 +52,14 @@ const isUnsaved = (reply: object): reply is RemoteUnsaved =>
   'reason' in reply && (reply.reason === 'removal-unsaved' || reply.reason === 'right-unsaved')
 async function change(enabled: boolean, options: Omit<RemoteSettings, 'enabled'> = {}) {
   if (pending.value) return
-  const settings = { enabled, ...options }
   pending.value = true
   error.value = ''
   let withdrawn = false
   try {
-    const reply = await store.remote(settings)
-    withdrawn = isUnsaved(reply)
-    accept(reply, settings)
+    const reply = await store.remote({ enabled, ...options })
+    show(reply)
+    if (isUnsaved(reply)) withdrawn = true
+    else if ('reason' in reply && reply.reason !== 'off') error.value = t.value[reply.reason]
   } catch {
     error.value = t.value.unavailable
   } finally {
@@ -69,18 +68,6 @@ async function change(enabled: boolean, options: Omit<RemoteSettings, 'enabled'>
   // Der Entzug gilt schon: Der Dialog zeigt den Stand ohne das Gerät oder das Recht.
   if (withdrawn) await inspect()
   await keepFocus()
-}
-function accept(reply: Awaited<ReturnType<typeof store.remote>>, settings: RemoteSettings) {
-  if (isUnsaved(reply)) {
-    unsaved.value = { settings, reason: reply.reason }
-  } else if ('url' in reply) {
-    // Jede Änderung an einem Gerät speichert den ganzen Bestand, also auch den Entzug von vorher.
-    if (settings.device) unsaved.value = undefined
-    show(reply)
-  } else if (reply.reason === 'off') {
-    if (settings.forget) unsaved.value = undefined
-    show(undefined)
-  } else error.value = t.value[reply.reason]
 }
 /** Verschwand der fokussierte Knopf mit der Antwort, bekommt der Dialog den Fokus: Esc schließt ihn weiter. */
 async function keepFocus() {
@@ -119,14 +106,14 @@ async function keepFocus() {
     <p v-else>{{ t.intro }}</p>
     <p v-if="pending && !share" role="status">{{ t.pairing }}</p>
     <p v-if="error" role="alert">{{ error }}</p>
-    <p v-if="unsaved" role="alert">{{ t[unsaved.reason] }}</p>
+    <p v-if="unsaved" role="alert">{{ t[unsaved] }}</p>
     <div class="choices">
       <button
-        v-if="unsaved && retryable"
+        v-if="unsaved"
         class="button"
         type="button"
         :aria-disabled="pending || undefined"
-        @click="change(unsaved.settings.enabled, unsaved.settings)"
+        @click="change(!!share, { save: true })"
       >
         {{ t.retry }}
       </button>

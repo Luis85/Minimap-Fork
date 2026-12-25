@@ -80,6 +80,21 @@ describe('Bereiche von Anforderungen', () => {
     expect(requirements).toHaveLength(1000)
     expect(unreadRanges).toEqual(['A601–A1200'])
   })
+
+  it('meldet unbekannte Kennungen eines Bereichs als eine Lücke, einzeln genannte je für sich', () => {
+    const unknown = (subject: string) => ({ kind: 'unbekannt', where: FILE, subject })
+    expect(gaps('A1-A900')).toEqual([unknown('A1-A900')])
+    expect(gaps('A7, A2 bis A4, A8, A1–A3, A7, A2 bis A4')).toEqual(['A7', 'A2 bis A4', 'A8'].map(unknown))
+    // Beide Nennungen stehen im Ticket, also nennt der Bericht beide.
+    expect(gaps('A5, A4–A6')).toEqual(['A5', 'A4–A6'].map(unknown))
+    expect(gaps('A1–A3')).toEqual([])
+  })
+
+  it('bleibt bei Tausenden Tickets mit einem zu weiten Bereich bei einer Lücke je Ticket', () => {
+    const tickets = Array.from({ length: 4000 }, () => named('A1-A1000'))
+    const found = trace(readPlan(planOf(3)), PLAN, tickets).gaps.filter(({ kind }) => kind === 'unbekannt')
+    expect(found).toHaveLength(tickets.length)
+  })
 })
 
 it.each([

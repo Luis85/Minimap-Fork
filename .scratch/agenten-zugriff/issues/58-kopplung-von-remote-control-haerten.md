@@ -50,3 +50,11 @@ Was #358 schon bringt und was bleibt: [Erhebung](../../architecture/research/ein
 - REL-31, REL-32: Die Knöpfe stehen in einer Zeile mit 8 px Abstand und Umbruch; das Ablaufdatum folgt der Sprache der App.
 - REL-33: „Token erneuern“ gibt den Fokus zurück (`return-focus` in `McpEndpoint.vue`).
 - Belegt mit `RemoteControl.test.ts`, `RemoteDevices.test.ts`, `McpEndpoint.test.ts` und `shares.test.ts` (vorher rot), dazu Fokus, Häkchen, Datum und Abstand in Chrome mit den echten Komponenten und nachgestelltem Rechner. Nicht geprüft: die laufende App und ein echter Schreibfehler auf der Platte.
+
+**Freigabe-Prüfung der Behebung (2026-12-25), TUEREN-1 und TUEREN-2:**
+
+- TUEREN-1: Der Hauptprozess ist die eine Quelle. Jede Antwort der Freigabe nennt in `unsaved` den Entzug, der gilt, aber nicht in der Datei steht (`removal-unsaved` oder `right-unsaved`), auch bei ausgeschalteter Freigabe, nach gescheitertem Einschalten und in jedem Fenster. Der Dialog zeigt nur noch die letzte Antwort. Damit fällt die Grenze unter REL-29 weg: Speichert eine neue Kopplung, das Einschalten oder ein anderes Fenster den Entzug mit, verschwindet der Hinweis.
+- „Erneut versuchen“ wiederholt nicht mehr die alte Aktion, sondern schreibt nur den ausstehenden Entzug (`save`). Es geht auch bei ausgeschalteter Freigabe, jetzt auch nach dem Entfernen eines einzelnen Geräts, und trifft keine neu gekoppelten Geräte.
+- Während ein Entzug noch geschrieben wird, gilt er ebenfalls als ungespeichert; ein Fenster, das genau dann fragt, zeigt den Hinweis bis zu seiner nächsten Abfrage.
+- TUEREN-2: Der Test zu REL-31 heißt nur noch nach der gemeinsamen Zeile. Den Abstand belegt kein Test.
+- Belegt mit `unsaved-withdrawal.test.ts` (echter Server, echte Kopplung, scheiterndes Schreiben) und `RemoteControl.test.ts`, vorher rot. Nicht geprüft: die laufende App und ein echter Schreibfehler auf der Platte.

@@ -119,6 +119,30 @@ describe('Spur eines Plans', () => {
     expect(gaps.filter((g) => g.kind === 'ticket').map((g) => g.where)).toEqual(['A3'])
   })
 
+  it('nennt einen Bereich mit unbekannten Kennungen in einer Zeile, so wie er im Ticket steht', () => {
+    const result = run(ticket('**Anforderungen:** A1-A900, A901\n\n- [ ] K'))
+    expect(result.gaps.filter((g) => g.kind === 'unbekannt').map((g) => g.text)).toEqual([
+      'nennt im Bereich A1-A900 Kennungen, die der Plan nicht kennt',
+      'nennt A901, die der Plan nicht kennt'
+    ])
+    expect(report(result)).toContain('- demo/01-x: nennt im Bereich A1-A900 Kennungen, die der Plan nicht kennt\n')
+  })
+
+  it('nennt einen Bereich mit gestrichenen Kennungen in einer Zeile, je Ticket und je Nennung', () => {
+    const dropped = Array.from({ length: 900 }, (_, i) => `- ~~**A${i + 1}** · muss · Alt~~ · entfallen: zu groß`)
+    const result = trace(readPlan(`# Alt\n\n## Anforderungen\n\n${dropped.join('\n')}\n`), PLAN, [
+      readTicket(ticket('**Anforderungen:** A1-A900, A7, A7\n\n- [ ] K'), '.scratch/demo/issues/01-x.md'),
+      readTicket(ticket('**Anforderungen:** A899 bis A901\n\n- [ ] K'), '.scratch/demo/issues/02-x.md')
+    ])
+    const mentions = result.gaps.filter((g) => g.kind === 'gestrichen' || g.kind === 'unbekannt')
+    expect(mentions.map((g) => `${g.where}: ${g.text}`)).toEqual([
+      '.scratch/demo/issues/01-x.md: nennt im Bereich A1-A900 gestrichene Kennungen',
+      '.scratch/demo/issues/01-x.md: nennt die gestrichene A7',
+      '.scratch/demo/issues/02-x.md: nennt im Bereich A899 bis A901 gestrichene Kennungen',
+      '.scratch/demo/issues/02-x.md: nennt im Bereich A899 bis A901 Kennungen, die der Plan nicht kennt'
+    ])
+  })
+
   it('nennt einen Plan ohne Anforderungen und Tickets ohne Kriterien', () => {
     const { gaps } = trace(readPlan('# Alt\n'), PLAN, [readTicket(ticket(''), '.scratch/demo/issues/01-x.md')])
     expect(gaps.map((g) => `${g.where}: ${g.text}`)).toEqual([
