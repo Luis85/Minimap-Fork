@@ -22,6 +22,7 @@ async function confirm() {
       head: content.head,
       base: content.base,
       ...(content.login ? { login: content.login } : {}),
+      ...(content.account ? { account: content.account } : {}),
       ...(content.repository ? { repository: content.repository } : {}),
       strategy: strategy.value
     })

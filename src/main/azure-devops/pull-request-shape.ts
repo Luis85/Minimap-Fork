@@ -4,23 +4,49 @@
  */
 import { azurePullRequestUrl, azureRepository, type AzureOrigin } from '../../shared/azure-devops/origin'
 import type { AzureReason } from '../../shared/azure-devops/reasons'
-import type { prSourceReasons } from '../../shared/pr-source'
+import { sameRepository } from '../../shared/pr-platform'
+import type { prMergeReasons, prSourceReasons } from '../../shared/pr-source'
 import { prStages, type PullRequest } from '../../shared/pull-requests'
 import type { AzureDevOps, AzurePerson, AzurePullRequest, AzureThread } from '../ports/azure-devops'
+import type { AzureRejection } from '../ports/azure-pull-request-writes'
 import { cleaned, oneLine, plainName } from './outside-text'
 
 type SourceReason = (typeof prSourceReasons)[number] | 'unavailable'
 export type Answer<T> = { value: T } | { reason: SourceReason }
 
+/** Antwort eines Schreibens; bei jedem Grund außer `maybe-written` und `merge-pending` ist nichts geschrieben. */
+export type Written<T> = { value: T } | { reason: (typeof prMergeReasons)[number] | 'unavailable' }
+
 export const refused = (reason: AzureReason): { reason: SourceReason } => ({
   reason: reason === 'too-many' ? 'unavailable' : reason
 })
+/** Warum ein Anlegen oder Abschließen nicht ging. */
+export function writeProblem(reason: AzureReason | AzureRejection | 'maybe-written') {
+  if (reason === 'exists') return { reason: 'conflict' as const }
+  return reason === 'maybe-written' || reason === 'stale' || reason === 'blocked' ? { reason } : refused(reason)
+}
 export const branchOf = (ref: string): string => ref.replace(/^refs\/heads\//, '')
 const sameName = (one: string, other: string): boolean => one.toLowerCase() === other.toLowerCase()
 
 /** Ob der PR im Repository aus `origin` liegt; die Nummer gilt für die ganze Organisation. */
 export const belongs = (row: AzurePullRequest, { project, repository }: AzureOrigin): boolean =>
   sameName(row.repository, repository) && (row.project === undefined || sameName(row.project, project))
+
+/** Ob die Anfrage das Repository aus `origin` meint; die Schreibweise zählt nicht. */
+export const sameOrigin = (origin: AzureOrigin, request: { repository: string }): boolean =>
+  sameRepository({ repository: azureRepository(origin) }, request)
+
+/** `undefined`, wenn das angemeldete Konto das bestätigte ist. */
+export async function accountProblem(
+  azure: Pick<AzureDevOps, 'account'>,
+  origin: AzureOrigin,
+  account: string | undefined,
+  signal: AbortSignal
+) {
+  const me = await azure.account(origin, signal)
+  if ('reason' in me) return refused(me.reason)
+  return me.value.id === account ? undefined : { reason: 'forbidden' as const }
+}
 
 function signalsOf(row: AzurePullRequest, me: AzurePerson | undefined, threads: readonly AzureThread[] | undefined) {
   return {
@@ -83,7 +109,10 @@ export const loginOf = (me: AzurePerson | undefined): string | null => (me ? pla
  * Der Anfang der Kennung, wenn die Rückfrage das Konto sonst nicht nennen könnte. Nur zum Zeigen: `loginOf` bleibt beim
  * Strich, damit `own` und die Liste nicht davon abhängen.
  */
-export const shortAccount = (id: string): string => (/^[\w-]{9,}$/.test(id) ? id.slice(0, 8) + '…' : '–')
+const shortAccount = (id: string): string => (/^[\w-]{9,}$/.test(id) ? id.slice(0, 8) + '…' : '–')
+
+/** Wie die Rückfrage das Konto nennt. */
+export const accountName = (me: AzurePerson): string => plainName(me.name) || shortAccount(me.id)
 
 export async function baseOf(
   azure: Pick<AzureDevOps, 'branchTip'>,

@@ -2,18 +2,20 @@
 import { copyTickets } from './package-tickets'
 import { localChange } from './notes'
 import type { AbsolutePath } from '../../shared/brands'
-import { checksBeforeResend, type PrRemote } from '../../shared/pr-remote'
+import type { PrRemote } from '../../shared/pr-remote'
 import { changeDependencies } from './dependencies'
 import { prChecks } from './checks'
 import { passed } from '../../shared/pr-checks'
-import type {
-  PrAction,
-  PrCreate,
-  PrInspection,
-  PrReason,
-  PrResult,
-  PrSnapshot,
-  PullRequest
+import { sameRepository, type PrPlatform } from '../../shared/pr-platform'
+import {
+  checksBeforeResend,
+  type PrAction,
+  type PrCreate,
+  type PrInspection,
+  type PrReason,
+  type PrResult,
+  type PrSnapshot,
+  type PullRequest
 } from '../../shared/pull-requests'
 import type { CheckoutLease } from '../ports/native-folders'
 import type { PrWrite } from '../ports/pull-request-git'
@@ -187,13 +189,9 @@ export function createPullRequests(parts: PrParts) {
     if ('reason' in result) return result.reason
   }
 
-  function alreadyLinked(w: Workspace, id: string, request: Extract<PrRemote, { op: 'pair' }>) {
+  function alreadyLinked(w: Workspace, id: string, at: Pick<PrPlatform, 'repository' | 'number'>) {
     return w.view.items.some(
-      (row) =>
-        row.local &&
-        row.id !== id &&
-        row.platform?.number === request.number &&
-        row.platform.repository.toLowerCase() === request.repository.toLowerCase()
+      (row) => row.local && row.id !== id && row.platform?.number === at.number && sameRepository(row.platform, at)
     )
   }
   async function interaction(w: Workspace, p: PullRequest, request: PrRemote): Promise<PrReason | undefined> {
@@ -251,10 +249,15 @@ export function createPullRequests(parts: PrParts) {
     if (action.kind === 'push') return
     if (action.kind === 'merge') {
       w.state.integrated.push(p.id)
+      // GitHub trägt der Abgleich nach. Scheitert der Eintrag, bleibt der PR trotzdem gemergt: Das steht im Profil.
+      if (p.local && p.platform?.kind === 'azure-devops') await saveRecord(w, { ...p, merged: true, closed: true })
       return
     }
+    const { platform } = result.value
+    if (platform && alreadyLinked(w, p.id, platform)) return 'conflict'
     Object.assign(p, result.value)
-    return saveRecord(w, p)
+    const failed = await saveRecord(w, p)
+    return failed && checksBeforeResend(action) ? 'maybe-written' : failed
   }
   function sortFavorites(w: Workspace, ids: string[]): PrReason | undefined {
     const sorted = reorder(w.view.favoriteOrder ?? [], ids)
@@ -325,7 +328,7 @@ export function createPullRequests(parts: PrParts) {
     try {
       const failed = await update(w, action)
       if (failed) return { reason: failed }
-      return action.kind === 'remote' && checksBeforeResend(action.request) ? await saveSent(w) : await save(w)
+      return checksBeforeResend(action) ? await saveSent(w) : await save(w)
     } finally {
       // Auch nach einem Fehler: Der Dienst kann schon geschrieben haben.
       if (['push', 'publish', 'merge', 'remote'].includes(action.kind)) synchronize.written(w.project)

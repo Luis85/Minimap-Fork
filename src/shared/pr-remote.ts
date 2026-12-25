@@ -35,12 +35,23 @@ export type PrRemote = v.InferOutput<typeof prRemoteSchema>
 export type PrPairing = Extract<PrRemote, { op: 'pair' }>
 export type PrInteraction = Exclude<PrRemote, { op: 'pair' | 'unpair' }>
 
+/** Was die Rückfrage beim Veröffentlichen und beim Merge bestätigt hat, wie es eine Erweiterung braucht (azure-devops/11). */
+interface PrConfirmed {
+  repository: string
+  head: string
+  base: string
+  branch: string
+  target: string
+  account: string
+}
+export interface PrPublishing extends PrConfirmed {
+  title: string
+  description: string
+}
+export interface PrMerging extends PrConfirmed {
+  number: number
+  strategy: 'squash' | 'merge'
+}
+
 /** Ob die Anfrage bei der Plattform schreibt: Bleibt dann die Antwort aus, ist der Ausgang unbekannt. */
 export const writesRemote = ({ op }: PrRemote): boolean => op === 'comment' || op === 'push'
-
-/**
- * Ob ein zweiter Versuch zuerst nachsieht, was schon ankam: nur, wo die Anfrage die Kennung des Kontos nennt (Azure
- * DevOps, ADR 0052). Nur dann darf nach einem Schreiben `maybe-written` stehen, denn dessen Text verspricht es.
- */
-export const checksBeforeResend = (request: PrRemote): boolean =>
-  writesRemote(request) && 'account' in request && request.account !== undefined

@@ -1,24 +1,24 @@
 /**
  * Die Plattform, die eine Erweiterung über `pull-request-source` anbindet (ADR 0052, azure-devops/06), in der Form des
  * Ports `PullRequestPlatform`. Der Anbieter wird bei jedem Aufruf neu gefragt: Ist seine Erweiterung aus, gilt
- * `switched-off`, und es geht nichts hinaus. Veröffentlichen und Merge kommen mit azure-devops/11.
+ * `switched-off`, und es geht nichts hinaus. Veröffentlichen und Merge (azure-devops/11) gehen nur mit der Kennung des
+ * bestätigten Kontos hinaus; der Anbieter vergleicht sie direkt vor dem Schreiben.
  */
 import { randomUUID } from 'node:crypto'
 import * as v from 'valibot'
 import { azureOrigin, azureRepository } from '../../shared/azure-devops/origin'
-import { writesRemote, type PrInteraction } from '../../shared/pr-remote'
+import { writesRemote } from '../../shared/pr-remote'
 import { allPassed } from '../../shared/pr-checks'
 import { sameRepository } from '../../shared/pr-platform'
 import type { AbsolutePath } from '../../shared/brands'
 import type { ImplOf } from '../../shared/capabilities'
-import { remoteProblems, type PrInspection, type PrReason } from '../../shared/pull-requests'
+import { remoteProblems, type PrInspection, type PrReason, type PullRequest } from '../../shared/pull-requests'
 import type { PrSourceDetails } from '../../shared/capabilities/pull-request-source'
 import type { PullRequestPlatform } from '../ports/pull-request-platform'
-import type { PrReply } from '../ports/pull-request-git'
+import { DESCRIPTION_LIMIT } from '../ports/azure-pull-request-writes'
+import type { PrReply, PrWrite } from '../ports/pull-request-git'
 
 type Source = ImplOf<'pull-request-source', 'main'>
-
-const unsupported = async () => ({ reason: 'unsupported' }) as const
 
 function ciOf({ items, complete }: PrSourceDetails['checks']) {
   if (items.some(({ state }) => state === 'failed')) return 'failed'
@@ -39,6 +39,9 @@ function inspectionOf(
     comments: messages.map(({ author, body }) => author + ' · ' + body),
     messages,
     ...(login !== null && { login }),
+    // Die Rückfrage nennt das Konto, das direkt vor dem Schreiben wieder gelesen wird.
+    ...(discussion && { login: discussion.login }),
+    ...(discussion?.account !== undefined && { account: discussion.account }),
     // Der Git-Adapter vergleicht mit der Schreibweise in `origin`, nicht mit der in der Verbindung.
     ...(discussion && { discussion: { ...discussion, repository } }),
     diff: '',
@@ -56,6 +59,11 @@ function onlyLocal(problem: PrReason | 'differs', local?: PrInspection): PrReply
   if (local && problem !== 'cancelled')
     return { value: { ...local, remoteProblem: v.is(remoteProblems, problem) ? problem : 'unavailable' } }
   return { reason: problem === 'differs' ? 'stale' : problem }
+}
+
+/** Was die Rückfrage bestätigt hat; ohne Branches oder Kennung des Kontos gibt es nichts zu bestätigen. */
+function confirmedBy({ branch, base: target }: PullRequest, { head, base, account }: PrWrite, repository: string) {
+  return branch && target && account ? { repository, head, base, branch, target, account } : undefined
 }
 
 export function sourcePlatform(source: () => Source | undefined, environment: AbsolutePath): PullRequestPlatform {
@@ -77,11 +85,14 @@ export function sourcePlatform(source: () => Source | undefined, environment: Ab
     }
   }
   /** Wirft der Anbieter, statt einen Grund zu nennen, kann schon etwas geschrieben sein. */
-  async function interacted(request: PrInteraction): Promise<PrReply<null>> {
+  async function written<T>(
+    run: (provider: Source, call: string) => Promise<PrReply<T>>,
+    thrown: PrReason = 'maybe-written'
+  ): Promise<PrReply<T>> {
     try {
-      return await called(undefined, (provider, call) => provider.interact({ environment, call, request }))
+      return await called(undefined, run)
     } catch {
-      return { reason: writesRemote(request) ? 'maybe-written' : 'unavailable' }
+      return { reason: thrown }
     }
   }
   return {
@@ -90,7 +101,8 @@ export function sourcePlatform(source: () => Source | undefined, environment: Ab
       const origin = azureOrigin(url)
       return origin && azureRepository(origin)
     },
-    account: async () => undefined,
+    descriptionLimit: DESCRIPTION_LIMIT,
+    account: () => called(undefined, (provider, call) => provider.account({ environment, call })),
     tip: async () => undefined,
     list: (_repository, signal, numbers = []) =>
       called(signal, (provider, call) => provider.list({ environment, call, numbers: [...numbers] })),
@@ -107,8 +119,25 @@ export function sourcePlatform(source: () => Source | undefined, environment: Ab
       const { diffMissing: _missing, diff: _diff, commits: _commits, dirty: _dirty, ...rest } = online
       return { value: { ...local, ...rest } }
     },
-    publish: unsupported,
-    merge: unsupported,
+    async publish(repository, pr, action) {
+      if (pr.platform || !pr.branch || !pr.base) return { reason: 'invalid' }
+      const confirmed = confirmedBy(pr, action, repository)
+      if (!confirmed) return { reason: 'forbidden' }
+      const { title, description } = pr
+      const request = { ...confirmed, title, description }
+      const made = await written((provider, call) => provider.publish({ environment, call, request }))
+      if ('reason' in made) return made
+      const { platform } = made.value
+      return platform ? { value: { ...pr, platform: { ...platform, repository } } } : { reason: 'maybe-written' }
+    },
+    async merge(repository, pr, action) {
+      if (!pr.platform || !sameRepository(pr.platform, { repository })) return { reason: 'stale' }
+      const confirmed = confirmedBy(pr, action, repository)
+      if (!confirmed) return { reason: 'forbidden' }
+      const request = { ...confirmed, number: pr.platform.number, strategy: action.strategy ?? 'squash' }
+      const done = await written((provider, call) => provider.merge({ environment, call, request }))
+      return 'reason' in done ? done : { value: { ...pr, merged: true, closed: true } }
+    },
     async pair(pr, request) {
       const { branch, base } = pr
       if (!branch || !base) return { reason: 'invalid' }
@@ -119,7 +148,10 @@ export function sourcePlatform(source: () => Source | undefined, environment: Ab
     },
     async interact(pr, request) {
       if (request.op !== 'comment' && (!pr.local || pr.description !== request.local)) return { reason: 'stale' }
-      const done = await interacted(request)
+      const done = await written(
+        (provider, call) => provider.interact({ environment, call, request }),
+        writesRemote(request) ? 'maybe-written' : 'unavailable'
+      )
       if ('reason' in done) return done
       return { value: request.op === 'pull' ? { ...pr, description: request.previous, approval: null } : pr }
     }

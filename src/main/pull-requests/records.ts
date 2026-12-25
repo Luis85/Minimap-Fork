@@ -222,7 +222,8 @@ function azureFields(item: PullRequest, original?: RecordContent): AzureBlock | 
   if (platform?.kind !== 'azure-devops') return
   const { repository, number, draft, head } = platform
   const before = original?.meta.azure_devops
-  const merged = before && sameRepository(before, platform) && before.number === number ? before.merged_at : undefined
+  const known = before && sameRepository(before, platform) && before.number === number ? before.merged_at : undefined
+  const merged = item.merged ? (known ?? new Date().toISOString()) : known
   return {
     repository,
     number,

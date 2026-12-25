@@ -4,30 +4,26 @@
  * Kennung. Steht der Text schon beim Dienst, gilt er als zugestellt; so entsteht nach einem unbekannten Ausgang kein
  * zweiter Kommentar, auch nach einem Neustart.
  */
-import { azureRepository, type AzureOrigin } from '../../shared/azure-devops/origin'
-import { sameRepository } from '../../shared/pr-platform'
+import type { AzureOrigin } from '../../shared/azure-devops/origin'
 import type { PrInteraction, PrPairing } from '../../shared/pr-remote'
 import type { prInteractionReasons } from '../../shared/pr-source'
 import type { PullRequest } from '../../shared/pull-requests'
 import type { AzureDevOps, AzurePullRequest, AzureThread } from '../ports/azure-devops'
-import type { AzurePullRequestWrites, AzureWritten } from '../ports/azure-pull-request-writes'
+import { DESCRIPTION_LIMIT, type AzurePullRequestWrites, type AzureWritten } from '../ports/azure-pull-request-writes'
 import { cleaned } from './outside-text'
-import { baseOf, belongs, branchOf, refused, shownPullRequest } from './pull-request-shape'
+import { accountProblem, baseOf, belongs, branchOf, refused, sameOrigin, shownPullRequest } from './pull-request-shape'
 
 type Reason = (typeof prInteractionReasons)[number] | 'unavailable'
 type Done<T> = { value: T } | { reason: Reason }
 type Comment = Extract<PrInteraction, { op: 'comment' }>
 type Description = Exclude<PrInteraction, { op: 'comment' }>
 
-/** So viele UTF-16-Einheiten nimmt der Dienst als Beschreibung an. */
-const DESCRIPTION_LIMIT = 4000
-
 const unix = (text: string): string => text.replaceAll('\r\n', '\n')
 const sameText = (one: string, other: string): boolean => unix(one) === unix(other)
 
 /** Was sich an der Anfrage ablehnen lässt, ohne den Dienst zu fragen. */
 function refusalOf(origin: AzureOrigin, request: PrInteraction): Reason | undefined {
-  if (!sameRepository({ repository: azureRepository(origin) }, request) || !request.account) return 'forbidden'
+  if (!sameOrigin(origin, request) || !request.account) return 'forbidden'
   if (request.op === 'comment') return request.body.trim() ? undefined : 'invalid'
   return request.op === 'push' && request.local.length > DESCRIPTION_LIMIT ? 'too-long' : undefined
 }
@@ -62,20 +58,13 @@ export function createInteractions(azure: AzureDevOps, writes: AzurePullRequestW
     return row.value.head === head ? row : { reason: 'stale' as const }
   }
 
-  /** `undefined`, wenn das angemeldete Konto das bestätigte ist. */
-  async function accountProblem(origin: AzureOrigin, account: string | undefined, signal: AbortSignal) {
-    const me = await azure.account(origin, signal)
-    if ('reason' in me) return refused(me.reason)
-    return me.value.id === account ? undefined : { reason: 'forbidden' as const }
-  }
-
   async function comment(origin: AzureOrigin, request: Comment, signal: AbortSignal): Promise<Done<null>> {
     const { number, reply, body, account } = request
     const threads = await azure.pullRequestThreads(origin, origin.repository, number, signal)
     if ('reason' in threads) return refused(threads.reason)
     const answered = threads.value.find(({ id }) => id === reply)
     if (reply !== null && !answered) return { reason: 'missing' }
-    const problem = await accountProblem(origin, account, signal)
+    const problem = await accountProblem(azure, origin, account, signal)
     if (problem) return problem
     if (delivered(threads.value, request)) return { value: null }
     const at = { connection: origin, repository: origin.repository, number }
@@ -98,7 +87,7 @@ export function createInteractions(azure: AzureDevOps, writes: AzurePullRequestW
     const there = op === 'push' && sameText(row.description, local)
     // `previous` ist der gezeigte Text, und der ging durch `cleaned`.
     if (!there && cleaned(row.description) !== previous) return { reason: 'conflict' }
-    const problem = await accountProblem(origin, request.account, signal)
+    const problem = await accountProblem(azure, origin, request.account, signal)
     if (problem) return problem
     if (there || op === 'pull') return { value: null }
     const at = { connection: origin, repository: origin.repository, number }
@@ -124,7 +113,7 @@ export function createInteractions(azure: AzureDevOps, writes: AzurePullRequestW
       names: { branch: string; base: string },
       signal: AbortSignal
     ): Promise<Done<PullRequest>> {
-      if (!sameRepository({ repository: azureRepository(origin) }, request)) return { reason: 'forbidden' }
+      if (!sameOrigin(origin, request)) return { reason: 'forbidden' }
       const row = await current(origin, request.number, request.head, signal)
       if ('reason' in row) return row
       const { status, fork, source, target } = row.value

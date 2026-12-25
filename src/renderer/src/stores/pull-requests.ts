@@ -3,8 +3,13 @@ import { computed, ref, shallowRef } from 'vue'
 import { defineStore } from 'pinia'
 import { api } from '../app/api'
 import { reportError } from '../errors/report-error'
-import type { PrSnapshot, PrAction, PrInspection, PrReason } from '../../../shared/pull-requests'
-import { checksBeforeResend } from '../../../shared/pr-remote'
+import {
+  checksBeforeResend,
+  type PrSnapshot,
+  type PrAction,
+  type PrInspection,
+  type PrReason
+} from '../../../shared/pull-requests'
 import { active, type Filter } from '../pull-requests/list'
 
 /** Ein eigener Abbruch ist kein Problem. */
@@ -151,7 +156,7 @@ export const usePullRequestsStore = defineStore('pull-requests', () => {
         void inspect()
       return true
     } catch {
-      problem.value = action.kind === 'remote' && checksBeforeResend(action.request) ? 'maybe-written' : 'unavailable'
+      problem.value = checksBeforeResend(action) ? 'maybe-written' : 'unavailable'
       return false
     } finally {
       saving.value = false

@@ -123,7 +123,7 @@ describe('Katalog der Fähigkeiten (erweiterungen/26)', () => {
     expect(Object.values(methods).map((one) => one.sync)).toEqual([false, false, false, false])
   })
 
-  it('nur deliver, link und interact schreiben, jede mit ihrem Grund für „vielleicht“ (erweiterungen/35)', () => {
+  it('nur diese Methoden schreiben, jede mit ihrem Grund für „vielleicht“ (erweiterungen/35)', () => {
     const writing = specs.flatMap((spec) =>
       [...Object.entries(spec.main?.methods ?? {}), ...Object.entries(spec.renderer?.methods ?? {})]
         .filter(([, method]) => method.writes)
@@ -132,7 +132,9 @@ describe('Katalog der Fähigkeiten (erweiterungen/26)', () => {
     expect(Object.fromEntries(writing)).toEqual({
       'message-delivery.deliver': 'uncertain',
       'pull-request-sessions.link': 'uncertain',
-      'pull-request-source.interact': 'maybe-written'
+      'pull-request-source.interact': 'maybe-written',
+      'pull-request-source.publish': 'maybe-written',
+      'pull-request-source.merge': 'maybe-written'
     })
   })
 

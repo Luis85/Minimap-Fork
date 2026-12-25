@@ -4,7 +4,7 @@ import { prDependencySchema } from './pr-dependencies'
 import { platformCheckSchema, prCheckSchema } from './pr-checks'
 import { prPlatformSchema, reviewSignals } from './pr-platform'
 import { prSourceReasons } from './pr-source'
-import { prDiscussionSchema, prRemoteSchema } from './pr-remote'
+import { prDiscussionSchema, prRemoteSchema, writesRemote } from './pr-remote'
 
 export const prStages = ['ideation', 'design', 'refinement', 'in-development', 'in-review'] as const
 
@@ -25,6 +25,7 @@ export const prReasons = [
   'switched-off',
   'too-long',
   'maybe-written',
+  'merge-pending',
   'no-diff'
 ] as const
 export type PrReason = (typeof prReasons)[number]
@@ -133,6 +134,8 @@ export const prInspectionSchema = v.object({
   dirty: v.boolean(),
   integrated: v.exactOptional(v.boolean()),
   login: v.exactOptional(v.string()),
+  /** Die Kennung des Kontos, wo `login` nur ein Anzeigename ist; der Schreibvorgang nennt sie mit. */
+  account: v.exactOptional(v.string()),
   /** Fehlt, wenn die Checks nicht oder nicht vollständig zu lesen waren. */
   checksPassed: v.exactOptional(v.boolean()),
   commits: v.array(v.string()),
@@ -203,9 +206,19 @@ export const prActionSchema = v.union([
     base: short,
     repository: v.exactOptional(short),
     login: v.exactOptional(short),
+    account: v.exactOptional(short),
     strategy: v.exactOptional(v.picklist(['squash', 'merge']))
   }),
   v.object({ kind: v.literal('assign'), id: short, contextId: v.nullable(short) }),
   v.object({ kind: v.literal('edit'), id: short, ...fields })
 ])
 export type PrAction = v.InferOutput<typeof prActionSchema>
+
+/**
+ * Ob ein zweiter Versuch zuerst nachsieht, was schon ankam: nur, wo die Aktion die Kennung des Kontos nennt (Azure
+ * DevOps, ADR 0052). Nur dann darf nach einem Schreiben `maybe-written` stehen, denn dessen Text verspricht es.
+ */
+export function checksBeforeResend(action: PrAction): boolean {
+  if (action.kind === 'remote') return writesRemote(action.request) && 'account' in action.request
+  return (action.kind === 'publish' || action.kind === 'merge') && action.account !== undefined
+}

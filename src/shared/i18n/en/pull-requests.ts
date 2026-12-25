@@ -183,6 +183,7 @@ export const pullRequests: PullRequestsMessages = {
     'switched-off': 'The Azure DevOps extension is off.',
     'too-long': 'Description exceeds 4000 characters.',
     'maybe-written': 'Outcome unknown. Sending again checks first.',
+    'merge-pending': 'Merge not finished at the service yet.',
     'no-diff': 'Diff unavailable.'
   },
   actions: 'Actions',

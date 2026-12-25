@@ -332,7 +332,7 @@ export function parts(id: PlatformId = 'linux', given: Partial<HostPlatform> = {
     github: {
       kind: 'github' as const,
       repositoryOf: () => undefined,
-      account: async () => undefined,
+      account: async () => ({ reason: 'forbidden' }),
       tip: async () => undefined,
       login: async () => undefined,
       remotePulls: async () => new Map<string, string>(),

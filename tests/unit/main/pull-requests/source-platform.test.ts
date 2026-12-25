@@ -43,6 +43,9 @@ function setup() {
     })),
     pair: vi.fn<Source['pair']>(async () => ({ value: pr })),
     interact: vi.fn<Source['interact']>(async () => ({ value: null })),
+    account: vi.fn<Source['account']>(async () => ({ value: { login: 'Kim', account: 'ich' } })),
+    publish: vi.fn<Source['publish']>(async () => ({ value: pr })),
+    merge: vi.fn<Source['merge']>(async () => ({ value: null })),
     cancel: vi.fn<Source['cancel']>(async () => ({ value: undefined }))
   }
   const current: { source: Source | undefined } = { source: provider }
@@ -190,9 +193,55 @@ it('behält die Antwort, wenn die Erweiterung während des Schreibens ausgeht', 
   })
   expect(await platform.interact(pr, comment)).toEqual({ reason: 'maybe-written' })
 })
-it('veröffentlicht und mergt noch nicht', async () => {
-  const { platform } = setup()
-  const action = { kind: 'merge', id: 'eins', head, base, strategy: 'merge' } as const
-  expect(await platform.merge(repository, pr, action)).toEqual({ reason: 'unsupported' })
-  expect(await platform.account(repository)).toBeUndefined()
+const confirmed = { id: 'eins', head, base, repository, login: 'Kim', account: 'ich' }
+const publish = { ...confirmed, kind: 'publish' } as const
+const merge = { ...confirmed, kind: 'merge', strategy: 'merge' } as const
+const own = { ...pr, id: 'lokal', platform: null, local: true, assignees: ['Kim'], approval: 'x' }
+
+it('veröffentlicht mit den bestätigten Angaben und nennt das Repository wie origin', async () => {
+  const { provider, platform } = setup()
+  const shown = { ...pr, platform: { ...pr.platform!, repository: 'Nordlicht/app/app', draft: true } }
+  provider.publish.mockResolvedValueOnce({ value: shown })
+  expect(await platform.publish(repository, own, publish)).toEqual({
+    value: { ...own, platform: { ...pr.platform, draft: true } }
+  })
+  const at = { repository, head, base, branch: pr.branch, target: 'main', account: 'ich' }
+  const request = { ...at, title: 'CSV', description: own.description }
+  expect(provider.publish).toHaveBeenCalledExactlyOnceWith({ environment: root, call: expect.any(String), request })
+  expect(await platform.publish(repository, pr, publish)).toEqual({ reason: 'invalid' })
+  const { account: _account, ...unnamed } = publish
+  expect(await platform.publish(repository, own, unnamed)).toEqual({ reason: 'forbidden' })
+  expect(provider.publish).toHaveBeenCalledOnce()
+})
+it('mergt nur den gekoppelten PR dieses Repositorys und gilt erst mit einem Wert als gemergt', async () => {
+  const { provider, platform } = setup()
+  expect(await platform.merge(repository, pr, merge)).toEqual({ value: { ...pr, merged: true, closed: true } })
+  const at = { repository, head, base, branch: pr.branch, target: 'main', account: 'ich' }
+  const request = { ...at, number: 12, strategy: 'merge' }
+  expect(provider.merge).toHaveBeenCalledExactlyOnceWith({ environment: root, call: expect.any(String), request })
+  provider.merge.mockResolvedValueOnce({ reason: 'merge-pending' })
+  const { strategy: _strategy, ...plain } = merge
+  expect(await platform.merge(repository, pr, plain)).toEqual({ reason: 'merge-pending' })
+  expect(provider.merge.mock.calls[1]?.[0].request.strategy).toBe('squash')
+  expect(await platform.merge('anders/App/app', pr, merge)).toEqual({ reason: 'stale' })
+  expect(await platform.merge(repository, own, merge)).toEqual({ reason: 'stale' })
+  expect(provider.merge).toHaveBeenCalledTimes(2)
+})
+it('nennt den Ausgang auch beim Veröffentlichen und beim Merge unbekannt, wenn der Anbieter wirft', async () => {
+  const { provider, current, platform } = setup()
+  provider.publish.mockRejectedValue(new Error('weg'))
+  provider.merge.mockRejectedValue(new Error('weg'))
+  expect(await platform.publish(repository, own, publish)).toEqual({ reason: 'maybe-written' })
+  expect(await platform.merge(repository, pr, merge)).toEqual({ reason: 'maybe-written' })
+  current.source = undefined
+  expect(await platform.publish(repository, own, publish)).toEqual({ reason: 'switched-off' })
+  expect(await platform.merge(repository, pr, merge)).toEqual({ reason: 'switched-off' })
+  expect(await platform.account(repository)).toEqual({ reason: 'switched-off' })
+})
+it('nennt Konto und Kennung, auch in den Einzelheiten eines gekoppelten PRs', async () => {
+  const { provider, platform } = setup()
+  expect(await platform.account(repository)).toEqual({ value: { login: 'Kim', account: 'ich' } })
+  const discussion = { ...version, login: '0123…', description: '', threads: [] }
+  provider.inspect.mockResolvedValueOnce({ value: { pr, base, messages: [], login: '–', checks, discussion } })
+  expect(await platform.inspect(repository, pr)).toMatchObject({ value: { login: '0123…', account: 'ich' } })
 })

@@ -1,0 +1,101 @@
+/**
+ * Veröffentlichen bei Azure DevOps (azure-devops/11, ADR 0052): ein Entwurf aus dem gepushten Branch. Vor dem Anlegen
+ * sucht es einen offenen PR zu denselben Branches. Übernommen wird nur der eigene Entwurf beim bestätigten Commit, also
+ * was ein früherer Versuch ohne Antwort angelegt haben kann; jeder andere ist ein `conflict` und lässt sich nur
+ * ausdrücklich koppeln.
+ */
+import type { AzureOrigin } from '../../shared/azure-devops/origin'
+import type { PrPublishing } from '../../shared/pr-remote'
+import type { PullRequest } from '../../shared/pull-requests'
+import { PULL_REQUESTS_AT_ONCE, type AzureDevOps, type AzurePullRequest } from '../ports/azure-devops'
+import { DESCRIPTION_LIMIT, type AzurePullRequestWrites } from '../ports/azure-pull-request-writes'
+import {
+  accountProblem,
+  belongs,
+  branchOf,
+  refused,
+  sameOrigin,
+  shownPullRequest,
+  writeProblem,
+  type Answer,
+  type Written
+} from './pull-request-shape'
+
+function refusalOf(origin: AzureOrigin, { title, description, ...request }: PrPublishing) {
+  if (!sameOrigin(origin, request) || !request.account) return 'forbidden' as const
+  if (!title.trim()) return 'invalid' as const
+  return description.length > DESCRIPTION_LIMIT ? ('too-long' as const) : undefined
+}
+
+/** Zwischen genau diesen Branches des Repositorys, nicht aus einem Fork. */
+const between = (row: AzurePullRequest, origin: AzureOrigin, { branch, target }: PrPublishing): boolean =>
+  row.status === 'active' &&
+  !row.fork &&
+  belongs(row, origin) &&
+  branchOf(row.source) === branch &&
+  branchOf(row.target) === target
+
+/** Nennt der Dienst noch keinen Commit, gilt die Spitze des Branches; die ist gerade geprüft. */
+const ownDraft = (row: AzurePullRequest, { account, head }: PrPublishing): boolean =>
+  row.draft && row.author.id === account && (row.head ?? head) === head
+
+export async function publish(
+  { azure, writes }: { azure: AzureDevOps; writes: Pick<AzurePullRequestWrites, 'create'> },
+  origin: AzureOrigin,
+  request: PrPublishing,
+  signal: AbortSignal
+): Promise<Written<PullRequest>> {
+  const { head, base, branch, target, title, description, account } = request
+  const { repository } = origin
+  const shown = (row: AzurePullRequest) => ({
+    value: shownPullRequest({ ...row, head }, origin, { id: account, name: '' })
+  })
+
+  async function open(): Promise<Answer<AzurePullRequest[]>> {
+    const page = { status: 'active', skip: 0, between: { source: branch, target } } as const
+    const rows = await azure.pullRequests(origin, repository, page, signal)
+    if ('reason' in rows) return refused(rows.reason)
+    if (rows.value.length >= PULL_REQUESTS_AT_ONCE) return { reason: 'unavailable' }
+    return { value: rows.value.filter((row) => between(row, origin, request)) }
+  }
+  function adopted([row, ...more]: readonly AzurePullRequest[]): Written<PullRequest> {
+    return row && more.length === 0 && ownDraft(row, request) ? shown(row) : { reason: 'conflict' }
+  }
+  async function create() {
+    try {
+      return await writes.create(
+        { connection: origin, repository },
+        { source: branch, target, title, description },
+        signal
+      )
+    } catch {
+      return { reason: 'maybe-written' as const }
+    }
+  }
+
+  const reason = refusalOf(origin, request)
+  if (reason) return { reason }
+  for (const [name, expected] of [
+    [branch, head],
+    [target, base]
+  ] as const) {
+    const tip = await azure.branchTip(origin, repository, name, signal)
+    if ('reason' in tip) return refused(tip.reason)
+    if (tip.value !== expected) return { reason: 'stale' }
+  }
+  const before = await open()
+  if ('reason' in before) return before
+  const problem = await accountProblem(azure, origin, account, signal)
+  if (problem) return problem
+  if (before.value.length > 0) return adopted(before.value)
+  const made = await create()
+  if ('value' in made)
+    return between(made.value, origin, request) && ownDraft(made.value, request)
+      ? shown(made.value)
+      : { reason: 'maybe-written' }
+  if (made.reason === 'exists') {
+    const now = await open()
+    return 'reason' in now ? now : adopted(now.value)
+  }
+  return writeProblem(made.reason)
+}

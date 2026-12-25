@@ -74,6 +74,9 @@ function setup(head: string, base: string, provided = true) {
     inspect: async () => ({ value: { pr, base, messages: [], login: 'Kim', checks: { items: [], complete: true } } }),
     pair: async () => ({ value: pr }),
     interact: async () => ({ value: null }),
+    account: async () => ({ value: { login: 'Kim', account: 'ich' } }),
+    publish: async () => ({ value: pr }),
+    merge: async () => ({ value: null }),
     cancel: async () => ({ value: undefined })
   }
   const port = createPullRequestGit(

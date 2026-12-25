@@ -78,7 +78,8 @@ describe('Datensatz mit Azure DevOps', () => {
     expect(writeRecord(read.item, read)).toContain('merged_at: 2026-12-24T10:00:00Z')
     expect(writeRecord(read.item, read)).not.toMatch(/local_merged_at: [^n]/)
     const other = { ...read.item, platform: { ...azure, number: 13 } }
-    expect(writeRecord(other, read)).not.toMatch(/^ +merged_at/m)
+    expect(writeRecord(other, read)).not.toContain('merged_at: 2026-12-24T10:00:00Z')
+    expect(writeRecord({ ...other, merged: false, closed: false }, read)).not.toMatch(/^ +merged_at/m)
   })
   it('schreibt einen unbekannten Commit so, dass der Datensatz lesbar bleibt', () => {
     const text = writeRecord({ ...local, platform: { ...azure, head: '' } })

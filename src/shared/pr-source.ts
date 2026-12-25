@@ -30,3 +30,9 @@ export const prInteractionReasons = [
   'too-long',
   'maybe-written'
 ] as const
+
+/**
+ * Warum Veröffentlichen oder Merge nicht ging (azure-devops/11). Bei `merge-pending` ist der Merge beim Dienst noch nicht
+ * abgeschlossen; ein neuer Versuch liest zuerst nach.
+ */
+export const prMergeReasons = [...prInteractionReasons, 'blocked', 'merge-pending'] as const

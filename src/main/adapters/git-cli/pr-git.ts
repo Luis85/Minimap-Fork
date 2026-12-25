@@ -3,7 +3,7 @@ import type { HostPlatform } from '../../ports/host-platform'
 import type { PullRequestGit, PrWrite, PrReply } from '../../ports/pull-request-git'
 import { git, ready } from './publish-access'
 import type { GitHubClient } from '../../ports/github-client'
-import type { PullRequestPlatform } from '../../ports/pull-request-platform'
+import type { PrAccount, PullRequestPlatform } from '../../ports/pull-request-platform'
 import { changesBetween, compare, compareKnown, localMerge, paired, remote } from './pr-local'
 import { fetchCommits, NETWORK } from './pr-commits'
 import { interact } from './pr-interact'
@@ -19,6 +19,11 @@ async function guard<T>(work: () => Promise<PrReply<T>>): Promise<PrReply<T>> {
   }
 }
 
+/** Nennt die Plattform eine Kennung, zählt nur sie; ein Anzeigename kann mehrmals vorkommen. */
+function sameAccount(me: PrAccount, { login, account }: PrWrite) {
+  return me.account === account && (account !== undefined || (!!login && me.login === login))
+}
+
 async function push(
   run: GitCall,
   policy: GitCall,
@@ -31,7 +36,9 @@ async function push(
   if (!(await ready(policy, env, true))) return { reason: 'forbidden' }
   if ((await run(env, ['remote', 'get-url', '--push', '--all', 'origin']))?.trim() !== url)
     return { reason: 'forbidden' }
-  if (!action.login || (await platform.account(repository)) !== action.login) return { reason: 'forbidden' }
+  const me = await platform.account(repository)
+  if ('reason' in me) return me
+  if (!sameAccount(me.value, action)) return { reason: 'forbidden' }
   const result = await run(env, [
     ...NETWORK,
     '-c',
@@ -95,10 +102,11 @@ export function createPullRequestGit(
     const origin = await originOf(env)
     if (!origin || origin.repository !== action.repository || origin.repository !== repository)
       return { reason: 'forbidden' }
-    // Azure DevOps schreibt erst mit azure-devops/11; bis dahin verlässt auch kein Push den Rechner.
-    if (origin.platform.kind !== 'github') return { reason: 'unsupported' }
+    if (pr.platform && pr.platform.kind !== origin.platform.kind) return { reason: 'stale' }
     if (action.kind === 'merge') return origin.platform.merge(origin.repository, pr, action)
     if (pr.platform) return { reason: 'unsupported' }
+    // Schon vor dem Push: Sonst läge der Branch beim Dienst, und der PR ließe sich nicht anlegen.
+    if (pr.description.length > (origin.platform.descriptionLimit ?? Infinity)) return { reason: 'too-long' }
     if (action.kind === 'push') return push(run, policy, env, origin, pr, action, origin.platform)
     return origin.platform.publish(origin.repository, pr, action)
   }
@@ -151,6 +159,6 @@ async function localAccount(
 ): Promise<PrReply<PrInspection>> {
   if (!local) return { reason: 'invalid' }
   if ('reason' in local || !local.value.repository || !platform) return local
-  const login = await platform.account(local.value.repository)
-  return login ? { value: { ...local.value, login } } : local
+  const me = await platform.account(local.value.repository)
+  return 'reason' in me ? local : { value: { ...local.value, ...me.value } }
 }

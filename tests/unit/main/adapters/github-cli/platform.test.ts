@@ -19,13 +19,13 @@ it('liest Konto und Spitze eines Branches beim Dienst', async () => {
     args.includes('user') ? { login: 'Kim' } : { object: { sha } }
   )
   const client = createGitHubClient(gh)
-  expect(await client.account('org/example')).toBe('Kim')
+  expect(await client.account('org/example')).toEqual({ value: { login: 'Kim' } })
   expect(await client.tip('org/example', 'feature/a b')).toBe(sha)
   expect(gh.mock.calls.at(-1)?.[0]).toContain('repos/org/example/git/ref/heads/feature/a%20b')
 })
 it('nennt ohne Antwort weder Konto noch Spitze', async () => {
   const client = createGitHubClient(async () => undefined)
-  expect(await client.account('org/example')).toBeUndefined()
+  expect(await client.account('org/example')).toEqual({ reason: 'forbidden' })
   expect(await client.tip('org/example', 'main')).toBeUndefined()
 })
 

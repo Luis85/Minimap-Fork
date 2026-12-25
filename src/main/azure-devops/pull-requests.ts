@@ -1,7 +1,7 @@
 /**
  * Pull Requests des Repositorys aus `origin` (azure-devops/06): die Umsetzung von `pull-request-source`. Ein Aufruf geht
  * nur hinaus, wenn die Verbindung auf diesem Rechner bestätigt ist und `origin` zu ihrem Projekt gehört. Was sie beim
- * Dienst ändert, steht in `pull-request-interactions.ts`.
+ * Dienst ändert, steht in `pull-request-interactions.ts`, `pull-request-publishing.ts` und `pull-request-merging.ts`.
  */
 import * as v from 'valibot'
 import type { AbsolutePath } from '../../shared/brands'
@@ -24,7 +24,9 @@ import type { Disposable } from '../ports/disposable'
 import { cleaned, oneLine, plainName } from './outside-text'
 import { readChecks } from './pull-request-checks'
 import { createInteractions } from './pull-request-interactions'
-import { baseOf, belongs, loginOf, refused, shortAccount, shownPullRequest, type Answer } from './pull-request-shape'
+import { merge } from './pull-request-merging'
+import { publish } from './pull-request-publishing'
+import { accountName, baseOf, belongs, loginOf, refused, shownPullRequest, type Answer } from './pull-request-shape'
 
 /** So viele abgeschlossene und verworfene PRs stehen in der Liste. */
 const CLOSED_LIMIT = 200
@@ -36,7 +38,10 @@ interface Parts {
   writes: AzurePullRequestWrites
   readOrigin: ReadOriginUrl
   confirmed: (root: AbsolutePath) => Promise<{ connection: AzureConnection } | undefined>
+  /** Nur für Tests: wartet zwischen zwei Abrufen, ob ein Merge abgeschlossen ist. */
+  pause?: (ms: number) => Promise<unknown>
 }
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 const closedLast = (one: AzurePullRequest, other: AzurePullRequest): number =>
   (Date.parse(other.closedAt ?? '') || 0) - (Date.parse(one.closedAt ?? '') || 0) || other.number - one.number
@@ -52,7 +57,7 @@ function discussionOf(
   threads: readonly AzureThread[]
 ): PrDiscussion | undefined {
   if (!me || !head) return
-  const login = plainName(me.name) || shortAccount(me.id)
+  const login = accountName(me)
   const discussion: PrDiscussion = {
     repository: azureRepository(origin),
     number,
@@ -69,7 +74,7 @@ function discussionOf(
   return v.is(prDiscussionSchema, discussion) ? discussion : undefined
 }
 
-export function createAzurePullRequests({ azure, writes, readOrigin, confirmed }: Parts) {
+export function createAzurePullRequests({ azure, writes, readOrigin, confirmed, pause = sleep }: Parts) {
   const interactions = createInteractions(azure, writes)
   const running = new Map<string, AbortController>()
 
@@ -203,6 +208,19 @@ export function createAzurePullRequests({ azure, writes, readOrigin, confirmed }
       ),
     interact: ({ environment, call, request }) =>
       changing(() => started(environment, call, (origin, signal) => interactions.interact(origin, request, signal))),
+    account: ({ environment, call }) =>
+      reading(environment, call, async (origin, signal) => {
+        const me = await azure.account(origin, signal)
+        return 'reason' in me ? refused(me.reason) : { value: { login: accountName(me.value), account: me.value.id } }
+      }),
+    publish: ({ environment, call, request }) =>
+      changing(() =>
+        started(environment, call, (origin, signal) => publish({ azure, writes }, origin, request, signal))
+      ),
+    merge: ({ environment, call, request }) =>
+      changing(() =>
+        started(environment, call, (origin, signal) => merge({ azure, writes, pause }, origin, request, signal))
+      ),
     async cancel({ call }) {
       running.get(call)?.abort()
       return { value: undefined }
