@@ -4,9 +4,10 @@
  * die Dateien gibt der Zusammenbau (Adapter `adapters/node-files/git-files.ts`).
  */
 import type { GitFacts } from '../../shared/git/git-location'
+import type { KnowsDataFolder } from './data-folder'
 
 /** Der Zugriff auf die Dateien außerhalb der App. */
-export interface GitFiles extends GitFacts {
+export interface GitFiles extends GitFacts, KnowsDataFolder {
   replaceConflict?(
     root: string,
     path: string,
@@ -41,7 +42,7 @@ export interface GitFiles extends GitFacts {
  * Pfad eines Ordners, ohne Verknüpfungen, damit der Ordner des Fensters und der
  * Hauptordner, den Git nennt, vergleichbar sind.
  */
-export interface WorktreeFiles extends Pick<GitFacts, 'kind'> {
+export interface WorktreeFiles extends Pick<GitFacts, 'kind'>, KnowsDataFolder {
   detachModules?(path: string): Promise<boolean>
   /** Liest die vollständige neue Datei im Worktree, ohne Verweisen nach außen zu folgen. */
   readReviewFile?(
@@ -86,7 +87,7 @@ export type PlainCopy = 'copied' | 'skipped' | 'failed'
  * Dateien des Projekts lesen, die sie steuern, und ignorierte Dateien aus dem
  * Hauptordner in den Worktree kopieren. Verknüpfungen folgt sie nie.
  */
-export interface PreparationFiles {
+export interface PreparationFiles extends KnowsDataFolder {
   /** Eine kleine Textdatei des Projekts (bis 256 KB); nichts, wenn sie fehlt, größer oder kein Text ist. */
   readConfig(file: string): Promise<string | undefined>
   /** Alle Dateien unter `folder`, relativ mit `/`, ohne Verknüpfungen; nichts, wenn der Ordner nicht lesbar ist. */

@@ -1,0 +1,120 @@
+/**
+ * Ob ein Pfad in Minimaps Datenordner liegt und für den Aufrufer zu ist (agenten-zugriff/65, E278): die eine
+ * Entscheidung dafür. Drei Ausnahmen, eine geschlossene Liste: der Besitzer, der Ordner der Sandboxes und, nur für den
+ * Werkzeugsatz „extensions“, der Ordner der einen Erweiterung, die er baut. Ist `extensions/<id>` selbst die Umgebung,
+ * bleibt er für jeden anderen zu (E283).
+ *
+ * Verglichen wird wie im Dateisystem: an den Kennungen der Ordner (`ports/real-places.ts`), nicht an der Schreibung.
+ * Nur was es noch nicht gibt, hat keine; dort zählt der Name, im Zweifel als gesperrt.
+ */
+import { join } from 'node:path'
+import { containsPath, entryInside, samePath, type PathPlatform } from '../../shared/path-containment'
+import { APP_FILES } from '../ports/app-data'
+import type { ClosedOptions, DataFolder, PathCaller } from '../ports/data-folder'
+import type { RealPlace, RealPlaces } from '../ports/real-places'
+import { viewOf } from './view'
+
+interface DataFolderParts {
+  places: RealPlaces
+  platform: PathPlatform
+  /** Der Datenordner der laufenden App (`userData`). */
+  folder: string
+  /** Der Ordner der Sandboxes (`SandboxPlace.root`), im Datenordner oder daneben. */
+  sandboxes: string
+}
+
+/** Die Whiteboards, die nur der Nutzer sieht: Ordner, Index und Ansichten; eine Sicherung hängt ihren Namen an. */
+const PERSONAL_FOLDER = 'whiteboards'
+const PERSONAL_FILES = [APP_FILES.whiteboardsPersonal, APP_FILES.whiteboardViews]
+
+/** Namen, unter denen Windows etwas anderes öffnet: ein Datenstrom, ein Punkt oder Leerzeichen am Ende. */
+const UNCLEAR_NAME = /:|[ .]$/
+
+/** Die letzten `count` Namen eines aufgelösten Pfads. */
+const lastNames = (path: string, count: number): string[] =>
+  count === 0
+    ? []
+    : path
+        .split(/[\\/]/)
+        .filter((name) => name !== '')
+        .slice(-count)
+
+/** Der Ordner darüber, in der Schreibung des Pfads. */
+const parentOf = (path: string): string => path.replace(/[\\/][^\\/]+$/, '')
+
+export function createDataFolder({ places, platform, folder, sandboxes }: DataFolderParts): DataFolder {
+  /** Ein Name, wie ihn das Dateisystem meist vergleicht; nur für Namen, zu denen es keine Kennung gibt. */
+  const plain = (name: string): string => (platform === 'posix' ? name : name.normalize('NFC').toLowerCase())
+
+  /** Liegt `place` in `outer` oder ist es? Gibt es `outer` noch nicht, zählt der Name ohne Groß und klein. */
+  function within(place: RealPlace, outer: RealPlace): boolean {
+    const [id] = outer.ids
+    if (outer.missing === 0 && id !== undefined && place.ids.includes(id)) return true
+    return containsPath(plain(outer.path), plain(place.path), platform)
+  }
+
+  /** Der Ordner, der dem Aufrufer im Datenordner offen steht, außer den Sandboxes; er ist nie selbst ein Verweis. */
+  async function ownFolder(caller: PathCaller, data: RealPlace): Promise<RealPlace | undefined> {
+    if (caller.kind !== 'extension-tools') return undefined
+    const own = await places.placeOf(caller.folder)
+    return own && samePath(parentOf(own.path), join(data.path, 'extensions'), platform) ? own : undefined
+  }
+
+  async function closed(path: string, caller: PathCaller, options: ClosedOptions = {}): Promise<boolean> {
+    if (caller.kind === 'owner') return false
+    const [place, data, sandbox] = await Promise.all([
+      places.placeOf(path, { follow: options.follow ?? true }),
+      places.placeOf(folder),
+      places.placeOf(sandboxes)
+    ])
+    if (!place || !data) return true
+    if (options.tree && within(data, place)) return true
+    if (!within(place, data))
+      return platform === 'win32' && lastNames(place.path, place.missing).some((name) => UNCLEAR_NAME.test(name))
+    if (sandbox && within(place, sandbox)) return false
+    const own = await ownFolder(caller, data)
+    return !(own && within(place, own))
+  }
+
+  async function closedUnder(root: string, caller: PathCaller): Promise<(entry: string) => boolean> {
+    if (caller.kind === 'owner') return () => false
+    const [place, data, sandbox] = await Promise.all([root, folder, sandboxes].map((path) => places.placeOf(path)))
+    if (!place || !data) return () => true
+    if (sandbox && within(place, sandbox)) return () => false
+    const inside = within(place, data)
+    if (!inside && !within(data, place)) return () => false
+    /** Wo `target` unter `root` liegt; nichts, wenn es nicht darunter liegt. */
+    const under = (target: RealPlace | undefined): string | undefined =>
+      target && entryInside(place.path, target.path, platform)
+    const [dataEntry, sandboxEntry] = [inside ? '' : under(data), under(sandbox)].map((entry) => entry && plain(entry))
+    // Derselbe Ordner unter einem Pfad, der sich nicht vergleichen lässt (ein zweites Laufwerk): lieber nichts.
+    if (dataEntry === undefined) return () => true
+    const isIn = (entry: string, outer: string | undefined): boolean =>
+      outer !== undefined && (outer === '' || entry === outer || entry.startsWith(`${outer}/`))
+    return (entry) => isIn(plain(entry), dataEntry) && !isIn(plain(entry), sandboxEntry)
+  }
+
+  const rule: DataFolder = {
+    closed,
+    closedUnder,
+    async closedInRepository(mainFolder, path, caller) {
+      const full = join(mainFolder, path)
+      // Git führt auch den Verweis selbst, und sein Inhalt nennt das Ziel: Beides zählt.
+      return (await closed(full, caller)) || closed(full, caller, { follow: false })
+    },
+    async personalWhiteboard(path) {
+      const [place, data] = await Promise.all([places.placeOf(path), places.placeOf(folder)])
+      if (!place || !data) return true
+      if (!within(place, data)) return false
+      const [id] = data.ids
+      const above = id === undefined ? -1 : place.ids.indexOf(id)
+      const depth =
+        above >= 0 ? above + place.missing : (entryInside(data.path, place.path, platform) ?? '').split('/').length
+      const [first] = lastNames(place.path, depth).map((name) => plain(name))
+      if (first === undefined) return false
+      return first === PERSONAL_FOLDER || PERSONAL_FILES.some((file) => first.startsWith(file))
+    },
+    view: (files, caller) => (caller.kind === 'owner' ? files : viewOf(files, rule, caller))
+  }
+  return rule
+}
