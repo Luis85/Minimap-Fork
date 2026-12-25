@@ -1,11 +1,23 @@
-/** `blocker`: worauf offene Tickets warten. */
+/** `blocker`: worauf offene Tickets und, ohne Bereich, offene Pull Requests warten. */
 import { cardLine, cardsOf, readBoard, statusWord, ticketsIn } from '../board'
 import type { Command } from '../command'
+import {
+  blockedPullRequests,
+  blockerLine,
+  LIVE_GITHUB,
+  pullRequestName,
+  readPullRequests,
+  type PullRequestInfo
+} from '../pull-requests'
+import { heading } from '../text'
+
+const pullRequestText = (one: PullRequestInfo): string =>
+  ['', heading(2, `${pullRequestName(one)} · ${one.id}`), '', ...one.blockers.map(blockerLine)].join('\n')
 
 export const blockersCommand: Command = {
   name: 'blocker',
   usage: '[<bereich>]',
-  purpose: 'Offene und fehlende Abhängigkeiten je Ticket',
+  purpose: 'Offene und fehlende Abhängigkeiten je Ticket, ohne Bereich auch je Pull Request',
   arguments: [0, 1],
   options: {},
   run(call, { files }) {
@@ -13,15 +25,22 @@ export const blockersCommand: Command = {
     const tickets = ticketsIn(board, call.args[0])
     if (!Array.isArray(tickets)) return tickets
     const blocked = cardsOf(tickets, board).filter(({ blockers }) => blockers.length > 0)
+    // Ein Pull Request gehört zu keinem Bereich.
+    const records = call.args[0] === undefined ? readPullRequests(files) : undefined
+    const waiting = records && blockedPullRequests(records.pullRequests)
     return {
-      data: { tickets: blocked },
+      data: {
+        tickets: blocked,
+        pullRequests: waiting?.map(({ id, number, title, blockers }) => ({ id, number, title, blockers })) ?? null
+      },
       text: [
         `# Blockierte Tickets (${blocked.length})`,
         '',
-        ...blocked.map((card) => cardLine(card, statusWord(card.status)))
+        ...blocked.map((card) => cardLine(card, statusWord(card.status))),
+        ...(waiting ? ['', `# Blockierte Pull Requests (${waiting.length})`, ...waiting.map(pullRequestText)] : [])
       ].join('\n'),
-      problems: board.problems,
-      needsMinimap: board.needsMinimap
+      problems: [...board.problems, ...(records?.problems ?? [])],
+      needsMinimap: [...board.needsMinimap, ...(records ? [LIVE_GITHUB] : [])]
     }
   }
 }

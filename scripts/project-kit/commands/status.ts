@@ -1,13 +1,21 @@
 /** `stand`: das Projekt auf einen Blick. */
 import { KIT_VERSION } from '../../../src/shared/project-kit/head'
+import { prStages } from '../../../src/shared/pull-requests'
 import { countTickets } from '../../../src/shared/workflow/board'
 import { cardsOf, readBoard } from '../board'
 import type { Command } from '../command'
+import { lastSync, LIVE_GITHUB, readPullRequests, stageTitle, type PullRequestInfo } from '../pull-requests'
+
+/** Die offenen Pull Requests je Stufe; „ohne Stufe“ nur, wenn es welche gibt. */
+const openByStage = (open: readonly PullRequestInfo[]) =>
+  [...prStages, null]
+    .map((id) => ({ id, title: stageTitle(id), pullRequests: open.filter(({ stage }) => stage === id).length }))
+    .filter(({ id, pullRequests }) => id !== null || pullRequests > 0)
 
 export const statusCommand: Command = {
   name: 'stand',
   usage: '',
-  purpose: 'Bereiche und Tickets je Spalte',
+  purpose: 'Bereiche, Tickets je Spalte und offene Pull Requests je Stufe',
   arguments: [0, 0],
   options: {},
   run(_call, { files }) {
@@ -20,8 +28,18 @@ export const statusCommand: Command = {
     }))
     const counts = countTickets(board.tickets, board.tickets, [])
     const sunset = board.areas.filter((area) => area.sunset).length
+    const records = readPullRequests(files)
+    const open = records.pullRequests.filter(({ state }) => state === 'open')
+    const stages = openByStage(open)
+    const sync = lastSync(records.pullRequests)
     return {
-      data: { project: files.name, areas: { total: board.areas.length, sunset }, tickets: counts, columns },
+      data: {
+        project: files.name,
+        areas: { total: board.areas.length, sunset },
+        tickets: counts,
+        columns,
+        pullRequests: { open: open.length, syncedAt: sync.syncedAt, stages }
+      },
       text: [
         `# Stand: ${files.name}`,
         '',
@@ -31,10 +49,16 @@ export const statusCommand: Command = {
         '',
         '## Tickets je Spalte',
         '',
-        ...columns.map(({ title, tickets }) => `- ${title}: ${tickets}`)
+        ...columns.map(({ title, tickets }) => `- ${title}: ${tickets}`),
+        '',
+        `## Offene Pull Requests je Stufe (${open.length})`,
+        '',
+        ...stages.map(({ title, pullRequests }) => `- ${title}: ${pullRequests}`),
+        '',
+        sync.text
       ].join('\n'),
-      problems: board.problems,
-      needsMinimap: board.needsMinimap
+      problems: [...board.problems, ...records.problems],
+      needsMinimap: [...board.needsMinimap, LIVE_GITHUB]
     }
   }
 }
