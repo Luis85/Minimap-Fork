@@ -1,4 +1,4 @@
-# 61: Inbox: Einträge des Fenstervertrags einordnen
+# 69: Inbox: Einträge des Fenstervertrags einordnen
 
 **What to build:** Der Nutzer ordnet die Einträge des Fenstervertrags im Bereich Inbox ein: Operation des Katalogs (lesend oder schreibend, mit Stufe), fensterprivat oder entfällt.
 
@@ -28,3 +28,4 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 ## Comments
 
 - 2026-12-24: Entschieden vom Nutzer am 24. Dezember 2026 (E122, E125); geschlossen nach E112.
+- 2026-12-25: Bis dahin Nummer 61. `main` hat sie inzwischen für ein anderes Ticket vergeben; ältere Reviews und Commits meinen mit agent-inbox/61 zum Umbau dieses Ticket.

@@ -43,3 +43,12 @@ Zur Stufe (E22): Sie hängt nicht am Token, sondern an einer Erteilung im Regist
 
 - 2026-12-25 (Entscheidung des Nutzers): E262: Der Befehl, der eine Stufe neu erteilt (`minimap token grant`, ADR `0059-kern-ohne-fenster-mit-lokaler-tuer`), ändert nichts und nennt den Grund, wenn schon mehr erlaubt ist, eine Anfrage offen ist oder der Zugriff auf „Aus“ steht.
 - 2026-12-25 (Entscheidung des Nutzers): E270 ergänzt E262: Eine offene Anfrage bis „Sehen“ erfüllt `minimap token grant`. Verlangt sie „Steuern“, ändert der Befehl weiter nichts und nennt den Grund.
+- 2026-12-25 (Umsetzung, Writer): Festgelegt beim Bau, wo Plan und ADR 0059 nichts sagen:
+  - `revoke` und `grant` nehmen `--name`, bei gleichen Namen dazu `--folder`, oder `--client=<Kennung>` aus `list` (mit `=`, weil eine Kennung mit `-` beginnen kann). Passen mehrere, ändert der Befehl nichts, antwortet `ambiguous-name` und nennt die Kandidaten auf stderr. Gleiche Namen bei `create` bleiben erlaubt wie im Fenster. Das Token selbst nimmt kein Befehl an.
+  - Ist der Server `minimap` aus, geht die Verwaltung trotzdem, mit einem Hinweis auf stderr (wie E260).
+  - `grant` nach „Beenden“ oder „Ablehnen“ erteilt; dieselbe Stufe mit Frist wird bis zum Ende des Kerns verlängert.
+  - Die Gründe von `grant`: `access-higher` (schon mehr erlaubt), `access-off` („Aus“ steht in den Einstellungen), `request-higher` (die offene Anfrage verlangt „Steuern“). Nicht `access-pending`: Das heißt an der CLI „Zugriff angefragt“.
+  - Scheitert beim Widerruf das Schreiben, antwortet er `revoke-not-saved`: Das Token ist bis zum Neustart ungültig und gilt danach wieder.
+  - `AGENT_API_VERSION` bleibt: Rahmen sind keine Operationen. Eine ältere laufende App antwortet auf sie `invalid-input`.
+- 2026-12-25 (Art-Director, token-stufe-view, M2-16): `--level view` gibt es an der CLI nicht. E13 nennt `see` und `control`, E85 streicht `control`; `view` weisen CLI und Kern als `invalid-input` ab wie jede unbekannte Stufe. `grant` erfüllt damit jede offene Anfrage bis „Sehen“.
+- 2026-12-25 (Bau, M2-10 bis M2-15): Ist die Datei der Tokens nicht lesbar, antworten alle vier Befehle `not-loaded`. Nach `revoke-not-saved` wiederholt `minimap token revoke --client=<Kennung>` das Speichern, und stderr nennt den Befehl. Kommt die Ausgabe von `create` nicht an, nennt stderr den Befehl, der das ungesehene Token widerruft. `list --json` gibt Format- und Bidi-Zeichen als Escape aus.

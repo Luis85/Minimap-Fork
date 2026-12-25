@@ -2,7 +2,7 @@
 import type { AbsolutePath } from '../../shared/brands'
 import { isSafeRefName } from '../../shared/git/ref-name'
 import type { PrCreate, PrReason, PrResult, PullRequest } from '../../shared/pull-requests'
-import { checkouts, persist } from './files'
+import { checkouts, persist, recordText } from './files'
 import { copyTickets } from './package-tickets'
 import { newRecord } from './records'
 import { saveState } from './state'
@@ -49,6 +49,8 @@ export function createCreation(parts: PrParts) {
   async function validate(w: Workspace, input: PrCreate): Promise<PrReason | undefined> {
     const { branch, base, contextId } = input
     if (!input.title.trim() || !isSafeRefName(branch) || !isSafeRefName(base) || branch === base) return 'invalid'
+    // Vor der Arbeitskopie: Danach bliebe sie ohne Akte stehen.
+    if ('reason' in recordText(newRecord('pr-neu', input))) return 'invalid'
     const context = await workContexts.as({ kind: 'user' }).read(w.root, contextId)
     if (!('value' in context)) return 'missing'
     if (context.value.state && context.value.state !== 'active') return 'blocked'

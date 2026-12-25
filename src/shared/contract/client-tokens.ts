@@ -1,8 +1,8 @@
 /**
  * Vertrag für die benannten Client-Tokens fremder Clients in den Einstellungen (agenten-zugriff/15, Q3): auflisten,
  * anlegen mit Name, widerrufen. Die Umgebung ist immer die des rufenden Fensters, nie eine Angabe der Oberfläche.
- * Ohne `clients`: Nur ein Fenster ruft diese Einträge, nie der Erweiterungs-Host oder ein lokaler Client, also nie
- * still aus der CLI. Den Klartext gibt nur `create` zurück, genau einmal; die Liste kennt nur die gekürzte Form.
+ * Ohne `clients`: Nur ein Fenster ruft diese Einträge, nie der Erweiterungs-Host oder ein lokaler Client. Die
+ * CLI geht einen eigenen Weg an der lokalen Tür (`minimap token`, ADR 0059). Den Klartext gibt nur `create` zurück, genau einmal; die Liste kennt nur die gekürzte Form.
  */
 import * as v from 'valibot'
 import { clientIdSchema } from '../agent-api/caller'
@@ -44,7 +44,7 @@ export const clientTokens = {
     out: v.union([v.object({ ok: v.literal(true) }), v.object({ reason: v.picklist(REVOKE_CLIENT_TOKEN_REASONS) })])
   }),
   /**
-   * Ein Token kam dazu oder ist widerrufen, auch aus einem anderen Fenster: die Liste der Umgebung dieses Fensters,
+   * Ein Token kam dazu oder ist widerrufen, auch aus einem anderen Fenster oder mit `minimap token`: die Liste der Umgebung dieses Fensters,
    * wie `list` sie gibt (Zustand, architecture/135).
    */
   changed: event('client-tokens.changed', v.array(clientTokenRowSchema), { role: 'state' })

@@ -6,7 +6,7 @@ Empfehlung: nicht erfüllt — Kein P0, aber drei P1: Die zweite Probe (erweiter
 
 ## Stand und Umfang der Prüfung
 
-Geprüft am 25. Dezember 2026 im Worktree `feature-zielarchitektur-umbau-tickets` auf `ca5517e0c`; `origin/main` auf `a708aa129`; `origin/feature/ein-server-minimap` (#351) auf `ea9aeed8d`. Der Entwurf nennt für #351 `256db9c39`; das ist ein Vorfahr, fünf Commits älter. Nur gelesen: keine Datei im Repository geändert, kein Commit, kein Test, keine App. Ein Hilfsskript liegt außerhalb des Repositorys: `C:\Users\LuisMendez\AppData\Local\Temp\claude\s\206793810441\scratchpad\pruefung-10\zaehlen.mjs`.
+Geprüft am 25. Dezember 2026 im Worktree `feature-zielarchitektur-umbau-tickets` auf `ca5517e0c`; `origin/main` auf `a708aa129`; `origin/feature/ein-server-minimap` (#351) auf `ea9aeed8d`. Der Entwurf nennt für #351 `256db9c39`; das ist ein Vorfahr, fünf Commits älter. Nur gelesen: keine Datei im Repository geändert, kein Commit, kein Test, keine App. Ein Hilfsskript liegt außerhalb des Repositorys: `pruefung-10/zaehlen.mjs` im Scratchpad der Sitzung.
 
 | Quelle | Umfang |
 | --- | --- |

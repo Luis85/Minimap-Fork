@@ -5,14 +5,14 @@
  */
 import { spawn, type ChildProcessByStdio } from 'node:child_process'
 import { messages } from '../../../shared/i18n/current'
-import { Failed } from '../../../shared/failure'
+import { Failed, ProcessTimedOut } from '../../../shared/failure'
 import { randomUUID } from 'node:crypto'
 import type { Readable } from 'node:stream'
 import { homedir, hostname } from 'node:os'
 import { join } from 'node:path'
 import type { ShellResult } from '../../ports/claude-cli'
 import type { HostPlatform, PlatformId } from '../../ports/host-platform'
-import { parseClaudeRuntime, saysClaudeMissing, type ClaudeRuntime } from './darwin-runtime'
+import { claudeNowhere, parseClaudeRuntime, type ClaudeRuntime } from './darwin-runtime'
 import { withoutForeignSession } from '../../../shared/cli-calls/foreign-session'
 import { findPosixGit, gitRunner, gitTerminalCommand, isFile, spawnGit } from './git-launch'
 import { runClaudePrint } from './claude-print-process'
@@ -185,7 +185,7 @@ export function createUnixPlatform(
     // Eigener Aufruf statt der gemerkten Auflösung: Seitdem kann es installiert worden sein.
     claudeMissing: () =>
       shell(flavor.resolveScript).then(
-        ({ stdout }) => saysClaudeMissing(stdout),
+        ({ stdout }) => claudeNowhere(stdout),
         () => false
       ),
     async runClaude(args, { program, ...given } = {}) {
@@ -292,7 +292,7 @@ function collect(
       kill()
       child.stdout.destroy()
       child.stderr.destroy()
-      reject(new Error(timeoutMessage))
+      reject(new ProcessTimedOut(timeoutMessage))
     }, SHELL_TIMEOUT_MS)
     // Nach dem ersten erfolgreichen Start ist ein Kanalfehler kein Beleg für das Ende.
     let started = false

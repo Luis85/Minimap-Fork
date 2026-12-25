@@ -32,6 +32,10 @@ interface AgentDoorWiring {
   onFailed?: (reason: AgentDoorClosedReason) => void
   /** Die Tür ist offen oder zu (nach `opening`); für die Fenster. */
   onStateChanged?: (state: AgentDoorState) => void
+  /** Nur im Kern aus `minimap serve`: `minimap stop`. */
+  stop?: Parameters<typeof createAgentDoor>[0]['stop']
+  /** `minimap token`: Nur die Tür bekommt die Verwaltung der Client-Tokens, nie das Tor. */
+  tokens?: Parameters<typeof createAgentDoor>[0]['tokens']
 }
 
 interface AgentDoorParts extends Disposable {
@@ -47,7 +51,9 @@ export function composeAgentDoor(parts: AgentDoorWiring): AgentDoorParts {
   const host = parts.host ?? agentDoorHost(agentDoorOptions(join(parts.userData, ...AGENT_DOOR_FILE), parts.system))
   const door = createAgentDoor({
     gate: parts.gate,
-    callerOf: (tokens) => callerOfTokens(parts, tokens, 'cli')
+    callerOf: (tokens) => callerOfTokens(parts, tokens, 'cli'),
+    stop: parts.stop,
+    tokens: parts.tokens
   })
   // Die Adresse steht vor dem Lauschen fest (P2-8): Eine Session, die startet, während die Tür noch öffnet, bekommt
   // sie trotzdem; bis die Tür lauscht, antwortet die CLI dort `app-not-running`. Scheitert das Öffnen, fällt sie weg.

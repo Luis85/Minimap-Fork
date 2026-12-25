@@ -1,6 +1,6 @@
 /**
- * Was keine Seite darf: weg von ihrer Seite, ein neues Fenster öffnen oder ein
- * `webview` einbetten (A2, A12). Der Schutz steht an einer Stelle, bei
+ * Was keine Seite darf: weg von ihrer Seite, ein neues Fenster öffnen, ein
+ * `webview` einbetten (A2, A12) oder ihr eigenes Gehen aufhalten (erweiterungen/96). Der Schutz steht an einer Stelle, bei
  * `web-contents-created` (security/07): So gilt er für jede Seite des Prozesses,
  * auch für eine, die nicht über `createWindows` entstand. Ohne Import von
  * Electron, damit er sich an einer falschen Hülle prüfen lässt.
@@ -45,6 +45,11 @@ export function guardEveryPage(app: GuardedApp, isGuest: (page: GuardedPage) => 
   return app.on('web-contents-created', (_event, page) => {
     page.on('will-navigate', (event) => {
       if (!isGuest(page) && !mayNavigate(event.url, page.getURL())) event.preventDefault()
+    })
+    // Kein `beforeunload` hält Neuladen oder Schließen auf, auch nicht das einer Erweiterung: Nach Ungespeichertem fragt
+    // vorher der Hauptprozess (`windows/leave.ts`). Für einen Gast entscheidet sein Host.
+    page.on('will-prevent-unload', (event) => {
+      if (!isGuest(page)) event.preventDefault()
     })
     page.setWindowOpenHandler(denyWindowOpen)
     // Die App bettet nie eine fremde Seite ein.

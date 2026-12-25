@@ -75,6 +75,19 @@ describe('Schutz für jede Seite an einer Stelle (security/07)', () => {
     expect(webview.preventDefault).toHaveBeenCalledOnce()
   })
 
+  it('kein `beforeunload` hält das Fenster auf, auch nicht das einer Erweiterung; einen Gast hält sein Host (erweiterungen/96)', () => {
+    const app = fakeApp()
+    const guest = createFakeWebContents({ url: 'http://localhost:5173/' })
+    guardEveryPage(app, (page) => page.pageId === guest.id)
+    const page = createFakeWebContents({ url: 'app://minimap/index.html' })
+    for (const one of [page, guest]) app.emitter.emit('web-contents-created', {}, asContents(one))
+    const [held, guestHeld] = [{ preventDefault: vi.fn() }, { preventDefault: vi.fn() }]
+    page.emit('will-prevent-unload', held)
+    guest.emit('will-prevent-unload', guestHeld)
+    expect(held.preventDefault).toHaveBeenCalledOnce()
+    expect(guestHeld.preventDefault).not.toHaveBeenCalled()
+  })
+
   it('hört nach dem Abbau auf neue Seiten nicht mehr', () => {
     const app = fakeApp()
     guardEveryPage(app).dispose()

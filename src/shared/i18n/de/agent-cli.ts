@@ -25,10 +25,33 @@ export const agentCli = {
     help: 'Minimap ohne Fenster starten, Ende mit Strg+C',
     ready: 'Kern bereit',
     running: 'Kern läuft schon',
-    busy: 'Es läuft noch etwas, der Kern läuft weiter'
+    busy: (reason: string) => `Kern läuft weiter: ${reason}. Noch einmal Strg+C beendet ihn trotzdem`
+  },
+  /** `minimap stop` (agenten-zugriff/33). */
+  stop: {
+    help: 'Kern aus „minimap serve“ beenden, wenn ihn nichts hält',
+    done: 'Kern beendet'
+  },
+  /** `minimap token` (agenten-zugriff/35). */
+  token: {
+    help: 'Client-Tokens für fremde Programme anlegen, auflisten, widerrufen und ihren Zugriff neu erteilen',
+    note: 'Nur an einem Terminal. Der Zugriff gilt, bis der Kern endet; er ist immer „see“, „control“ gibt es nur im Fenster.',
+    created: 'Client-Token angelegt',
+    revoked: 'Client-Token widerrufen',
+    granted: 'Zugriff erteilt, bis der Kern endet',
+    lost: (client: string) => `Token nicht ausgegeben, widerrufen mit: minimap token revoke --client=${client}`,
+    again: (client: string) => `Noch einmal versuchen: minimap token revoke --client=${client}`,
+    levels: { off: 'Aus', view: 'Ansicht', see: 'Sehen', control: 'Steuern' }
   },
   /** Das Fenster in der Textfassung von `core.status` (agenten-zugriff/34). */
   coreWindow: { open: 'Fenster offen', none: 'kein Fenster' },
+  /** Woran es bei `not-checked` liegt, neben dem Grund (agenten-zugriff/68). */
+  causes: {
+    'claude-not-started': 'Claude Code startet nicht',
+    'claude-no-answer': 'Claude Code antwortet nicht',
+    'claude-unreadable': 'Antwort von Claude Code nicht lesbar',
+    'sessions-unknown': 'Sessions nicht feststellbar'
+  },
   reasons: {
     /** Das Bild ließ sich nicht in die Datei aus `--out` schreiben. */
     'out-failed': 'Bild nicht geschrieben',
@@ -39,6 +62,26 @@ export const agentCli = {
     'core-ended': 'Kern unerwartet beendet',
     'listen-failed': 'lokale Tür nicht geöffnet',
     'access-list-failed': 'lokale Tür nicht geschützt',
-    'file-failed': 'Datei der lokalen Tür nicht geschrieben'
+    'file-failed': 'Datei der lokalen Tür nicht geschrieben',
+    'session-running': 'eine Session läuft',
+    'program-running': 'in einem Terminal läuft ein Programm',
+    'work-running': 'eine Erweiterung arbeitet noch',
+    'unsaved-changes': 'ungespeicherte Änderungen',
+    'not-checked': 'nicht feststellbar, ob noch etwas läuft',
+    'window-open': 'ein Fenster ist offen',
+    'start-pending': 'Kern startet noch',
+    'not-served': 'Kern nicht mit „minimap serve“ gestartet, Ende in der App',
+    'stop-timeout': 'Kern noch nicht beendet',
+    'no-terminal': 'nur an einem Terminal möglich',
+    'session-token': 'in einer Session von Minimap nicht möglich',
+    'level-too-high': '„control“ nur im Fenster',
+    'access-higher': 'schon mehr erlaubt, nichts geändert',
+    'access-off': 'Zugriff steht in den Einstellungen auf „Aus“, nichts geändert',
+    'request-higher': 'eine offene Anfrage verlangt mehr, nichts geändert',
+    'folder-not-found': 'Ordner nicht gefunden',
+    'ambiguous-name': 'mehrere Client-Tokens heißen so, --folder oder --client=<Kennung> ergänzen',
+    'not-loaded': 'Client-Tokens nicht gelesen',
+    'write-failed': 'nicht gespeichert',
+    'revoke-not-saved': 'widerrufen, aber nicht gespeichert: nach einem Neustart gilt das Client-Token wieder'
   }
 }
