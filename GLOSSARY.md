@@ -191,7 +191,7 @@ _Avoid_: Fernzugriff, Remote (allein; das ist in Git die Gegenstelle)
 _English_: Remote Control
 
 **Handyseite** (_English_: phone page):
-Die Webseite, die der Rechner bei laufender *Remote Control* an gekoppelte Geräte ausliefert, mit Sessions, Pull Requests und den Angaben zum Gerät. Sie hat eigene Ansichten, aber die Wörter und Bausteine der App. Im Code `src/renderer/src/phone/`.
+Die Webseite, die der Rechner bei laufender *Remote Control* an gekoppelte Geräte ausliefert, mit *Idee im Gespräch*, Sessions, *Backlog* und den Angaben zum Gerät. Sie hat eigene Ansichten, aber die Wörter und Bausteine der App. Im Code `src/renderer/src/phone/`.
 _Avoid_: App (allein), mobile App, Web-App
 
 **Kopplung** (_English_: pairing):
@@ -199,7 +199,7 @@ Die dauerhafte Zulassung eines Geräts für *Remote Control*, begonnen mit einem
 _Avoid_: Anmeldung, Login, Verbindung (die kann abreißen, die Kopplung bleibt)
 
 **Recht** (je Gerät, _English_: permission):
-Was ein gekoppeltes Gerät über Lesen und Aufträge hinaus darf, am Rechner je Gerät vergeben und anfangs aus: *Freigaben und Terminaleingaben* und *Sessions starten*. Es begrenzt das Gerät, nicht den Agenten; was der darf, sagt das *Berechtigungsprofil*. Auf der *Handyseite* steht es unter **Gerät**, ändern lässt es sich dort nicht.
+Was ein gekoppeltes Gerät über Lesen und Aufträge hinaus darf, am Rechner je Gerät vergeben und anfangs aus: *Freigaben und Terminaleingaben* und *Sessions starten*. Das zweite umfasst auch Ideen, ihren Draft-PR und die *Übergabe an den Autopiloten*. Es begrenzt das Gerät, nicht den Agenten; was der darf, sagt das *Berechtigungsprofil*. Auf der *Handyseite* steht es unter **Gerät**, ändern lässt es sich dort nicht.
 _Avoid_: Berechtigung (die gehört zur Session), Freigabe (die beantwortet eine einzelne Anfrage), Rolle
 
 **Beenden**:
@@ -245,8 +245,13 @@ _English_: Epic
 
 **Feature Backlog**:
 Die Seite mit allen Features und Epics eines Ordners, erreichbar über den gleichnamigen **Ribbon-Bereich**. Sie zeigt die Abschnitte **Epics** (je Epic eine Karte mit Stand und den Features, die dich brauchen oder laufen) und **Weitere Features** (Features ohne Epic), beide einklappbar; ein Klick auf ein Feature öffnet sein *Workflow-Board*. Früher hieß die Seite „Features“.
-_Avoid_: Features (als Name der Seite), Übersicht (im sichtbaren Text), Backlog (allein)
+_Avoid_: Features (als Name der Seite), Übersicht (im sichtbaren Text), Backlog (allein; das ist die Liste auf der *Handyseite*)
 _English_: Feature Backlog
+
+**Backlog** (Handyseite):
+Der Reiter mit den offenen Pull Requests der offenen Projekte, geordnet nach dem, was gerade geschieht: *Braucht dich*, *Autopilot arbeitet*, *Wartet auf Autopilot*, *Zur Prüfung*, *In Arbeit*. Er zeigt Pull Requests, keine Features.
+_Avoid_: Feature Backlog (die Seite am Rechner), PR-Liste
+_English_: Backlog
 
 **Ticket**:
 Eine Datei `issues/NN-slug.md` in einem Feature, im Format des lokalen Trackers (`docs/agents/issue-tracker.md`). Ihr Pfad relativ zur Umgebung identifiziert sie; der *Triage-Status* steht in `Status:`, die Spalte des Boards optional als `stage` im Frontmatter.
@@ -257,6 +262,11 @@ _English_: Ticket
 Der Anfang eines Vorhabens auf Ebene des Produkts (warum, für wen), vor jedem Feature: eine Datei `.scratch/ideen/NN-slug.md` mit Titel, Beschreibung und Status. Ein Feature nennt seine Ideen mit `ideas:` in seiner `spec.md`; die Idee listet nichts. Status als Wort: *offen*, *verfolgt* (ein Feature nennt sie), *umgesetzt* (alle ihre Features geschlossen), *verworfen*; geschrieben werden nur *offen* und *verworfen*. Eine Idee ohne Feature heißt auf der *Projektkarte* *unerkundet*. Was die Ideation des Studios erzeugt, heißt in Doku und Code *Entwurf*, auch wenn das Studio „Neue Idee“ anbietet. Siehe [ADR 0036](docs/adr/0036-ideen-und-pull-requests-in-markdown.md).
 _Avoid_: Vorhaben, Wunsch, Epic (für eine Idee)
 _English_: Idea
+
+**Idee im Gespräch** (Handyseite, dort nur „Idee“):
+Ein nativer Chat, der vom Handy mit einer Idee oder einem gewünschten Ergebnis begann und sie im eigenen Worktree zu Plan und Tickets unter `.scratch/<bereich>/` klärt. Sie steht unter *Im Gespräch*, bis ihr Draft-PR übergeben ist. Eine Datei `.scratch/ideen/NN-slug.md` entsteht dabei nicht.
+_Avoid_: Idee (allein, in Doku und Tickets), Grilling
+_English_: Idea in conversation
 
 **Projektkarte** (_English_: Project map):
 Die Seite, die den Ordner von der *Idee* bis zum Merge zeigt: je Idee eine Bahn, Spalten Idee, Feature, Ticket, Session, Worktree und Pull Request, in den Zoomstufen *Weit* und *Nah*; dazu die Liste mit denselben Daten. Eine Auswahl zeigt ihre *Herkunft* (links davon) und *Folgen* (rechts davon). Die Karte liest nur. Ihre kleine Übersicht mit Sichtfenster unten links heißt *Übersicht der Karte*. Spec `.scratch/projektkarte/spec.md`.
@@ -314,9 +324,14 @@ _Avoid_: Platzhalter (das ist die Schreibweise `{{…}}`, nicht die Variable), M
 _English_: template variable
 
 **Autopilot**:
-Setzt die freigegebenen Tickets eines Ordners selbständig um: Der *Wächter* holt sie aus der *Auslöserspalte*, Minimap legt je Ticket einen Worktree an und startet darin einen *Orchestrator*; der Lauf endet in der Prüfspalte, ohne Merge. Auswahl und Priorität der Features stehen im Repo. Der Schalter und das Holintervall gelten lokal je Ordner und Rechner. Plan in `.scratch/always-on-agents/spec.md`.
+Setzt die freigegebenen Tickets eines Ordners selbständig um: Der *Wächter* holt sie aus der *Auslöserspalte*, Minimap legt je Ticket einen Worktree an und startet darin einen *Orchestrator*; der Lauf endet in der Prüfspalte, ohne Merge. Auswahl und Priorität der Features stehen im Repo. Der Schalter und das Holintervall gelten lokal je Ordner und Rechner. Dazu nimmt er Draft-PRs aus der *Übergabe an den Autopiloten*; deren Tickets baut er nacheinander in einem Worktree und im selben Pull Request. Plan in `.scratch/always-on-agents/spec.md`.
 _Avoid_: Always on (in der Oberfläche), Dauerbetrieb, Automatik
 _English_: Autopilot
+
+**Übergabe an den Autopiloten**:
+Das Label `autopilot` an einem Draft-PR: Ein beliebiger Rechner mit eingeschaltetem *Autopiloten* soll alle offenen Tickets darin bauen. Der erste beansprucht ihn über die Referenz `refs/minimap/claims/<Nummer>`; bis dahin lässt sie sich zurücknehmen. Siehe [ADR 0054](docs/adr/0054-uebergabe-an-den-autopiloten-ueber-github.md).
+_Avoid_: Zuweisung, Delegation (die läuft zwischen Sessions)
+_English_: Handover to the Autopilot
 
 **Wächter**:
 Der Teil des *Autopilots* im Hauptprozess, der Tickets, Worktrees und Sessions eines Ordners beobachtet und abholbare Tickets startet, ohne ein Modell aufzurufen. Einer je Ordner, auch ohne Fenster über `minimap autopilot`. Nur in Code und Doku, nicht in der Oberfläche.

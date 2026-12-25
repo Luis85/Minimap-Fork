@@ -194,7 +194,7 @@ export default defineExtension({
 - **Nur Kern:** `review-threads` und Fähigkeiten mit synchronen Haupt-Methoden bleiben Kern-Erweiterungen vorbehalten, ebenso die drei, über die *Remote Control* Pull Requests aufs Handy bringt (heute aus der Erweiterung Pull Requests, je ein Anbieter):
   - `pull-request-view` (remote-control/12): `list({ root })` nennt die offenen Pull Requests eines Projekts aus dem Stand auf dem Rechner, `refresh({ root })` holt ihn im Hintergrund neu, `read({ root, id })` die Einzelheiten. Keine Methode ändert etwas. Nur Kern, weil Titel, Diffs und Kommentare von hier an gekoppelte Handys gehen.
   - `pull-request-sessions` (remote-control/13): `place({ root, id })` nennt den Worktree des Pull Requests und seine Sessions, `link({ root, id, session })` verknüpft eine Session mit ihm. Nur Kern, weil die Antwort den Ordner einer vom Handy gestarteten Session bestimmt; der Pfad bleibt auf dem Rechner.
-  - `pull-request-handover` (remote-control/23): `hand({ root, id, give })` übergibt einen Draft-PR dem Autopiloten oder nimmt das zurück. Nur Kern, weil danach auf irgendeinem Rechner ein Agent ohne Aufsicht arbeitet.
+  - `pull-request-handover` (remote-control/23): `hand({ root, id, move })` übergibt einen Draft-PR dem Autopiloten (`give`), nimmt das zurück (`take-back`) oder lässt ihn nach einer Frage weiterarbeiten (`resume`); `asked({ root, id })` nennt die Frage, auf die er wartet, frisch von GitHub. Nur Kern, weil danach auf irgendeinem Rechner ein Agent ohne Aufsicht arbeitet.
 
 ## Eigene Ereignisse (erweiterungen/16, Q32)
 

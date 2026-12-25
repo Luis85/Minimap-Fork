@@ -59,7 +59,7 @@ Unter **Übersicht** stehen die laufenden Sessions des Pull Requests: die mit ih
 
 ## Von der Idee zum Pull Request
 
-Die Seite öffnet mit **Idee**. Beschreibe unten, was entstehen soll; **Idee beginnen** legt vom Hauptbranch einen eigenen Worktree an und startet dort einen Chat. Der Agent schreibt darin Plan und Tickets unter `.scratch/`, ohne dafür zu fragen; Befehle fragen weiter. Er klärt eine Frage nach der anderen, mit Antworten zum Antippen, eigenem Text oder beidem. **Entwurf** zeigt Ergebnis, Entscheidungen, offene Fragen und Tickets.
+Die Seite öffnet mit **Idee**. Beschreibe unten, was entstehen soll; **Besprechen** legt vom Hauptbranch einen eigenen Worktree an und startet dort einen Chat. Der Agent hat den Auftrag, dort Plan und Tickets unter `.scratch/` zu schreiben. Dateien dieses Worktrees ändert er ohne Rückfrage, außer den Einstellungen von Git und Agenten; Befehle fragen weiter. Er klärt eine Frage nach der anderen, mit Antworten zum Antippen, eigenem Text oder beidem. **Entwurf** zeigt Ergebnis, Entscheidungen, offene Fragen und Tickets.
 
 - **Draft-PR anlegen** nennt vorher Repository und Sichtbarkeit. Minimap committet nur Plan und Tickets, pusht den Branch und legt genau einen Entwurf an. Danach führt es ihn von selbst nach, sobald der Agent etwas fragt oder fertig ist.
 - Verlangt das Projekt Git-Hooks oder Signaturen, oder enthält der Branch mehr als den Entwurf, geht das nur am Rechner.
