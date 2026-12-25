@@ -45,6 +45,19 @@ Gehört die Operation zu einer Kern-Erweiterung, nennt nur sie sie ([ADR 0047](.
 
 Ist die Erweiterung aus, global oder für die Umgebung des Aufrufers, fehlt die Operation in `tools/list` und in der Übersicht der CLI, und ein Aufruf bekommt `extension-off`. Laufende MCP-Sitzungen bekommen `tools/list_changed`.
 
+## Strom statt einer Antwort (agenten-zugriff/38)
+
+Ein Strom schickt erst den Stand, dann jede Änderung, bis er endet. Es gibt ihn ab Fassung 1.7 von `AGENT_API_VERSION`. Vorbild ist `follow` in `tests/support/agent-api-example.ts`.
+
+1. **Katalog**: `kind: 'stream'` und statt `output` je ein Schema für den Stand (`snapshot`) und die Änderung (`change`). `reasons`, `publishedInput` und `callers` gelten wie bei einem Aufruf; `image` und `longestWaitMs` gibt es nicht.
+2. **Handler**: `scope` wie oben, statt `run` ein `open({ caller, input, signal, scope })`. Es gibt einen eigenen Grund zurück oder eine Quelle (`StreamSource`, `src/main/agent-api/operation-stream.ts`):
+   - `snapshot()` ergibt `{ seq, value }`, den Stand mit jeder Änderung, die bis dahin gemeldet war.
+   - `subscribe(listener)` meldet jede Änderung als `{ seq, value }` und gibt ein `Disposable` zurück. `seq` steigt, darf aber Lücken haben.
+3. **Was das Tor übernimmt**: Es meldet sich an, liest den Stand und lässt Änderungen weg, die er schon enthält. Kommt der Leser nicht nach (1 MiB ungelesen), ersetzt es den Rückstand durch einen neuen Stand mit `missed: true`. Es beendet den Strom mit einem Grund, sobald Token, Erteilung, Erweiterung oder der Schalter `mcpServerMinimap` enden.
+4. **Nur beim Abonnieren geprüft** werden das Ziel, „Seite mitsenden“ und die Eingabe des Nutzers. Hängt der Inhalt davon ab, prüft ihn die Quelle selbst.
+
+An der lokalen Tür läuft er als Aufruf mit `id`, `{ cancel: <id> }` bestellt ihn ab. Eine Verbindung hält höchstens 64 Ströme zugleich offen (`STREAMS_PER_CONNECTION` in `src/shared/agent-api/door-connection.ts`); der nächste bekommt `too-many-streams` (Klasse `other`, Exitcode 1). Die CLI gibt je Element eine Zeile aus; Strg+C beendet sie mit Exitcode 0, auch wenn niemand die Ausgabe liest. Geht der Leser (`| head -1`), endet sie erst an der nächsten Zeile; bis dahin bleibt der Strom abonniert. MCP bietet Ströme nicht als Werkzeug an, und das Verhalten eines Minimap-Agenten kann sie nicht mit `read` lesen.
+
 ## Ohne Fenster
 
 Der Kern läuft auch ohne Fenster (`minimap serve`), und dieselben Operationen sind dann im Katalog. Was sie einem Aufrufer mit der Stufe antworten (agenten-zugriff/34):
@@ -65,4 +78,5 @@ Ein Aufrufer ohne die Stufe bekommt in jedem Fall den Grund des Registers, etwa 
 - Handler: `scope` und `run` mit Fakes der Ports, dann durch das Tor wie in `tests/unit/main/agent-api/gate.test.ts`: mit Zugriff der Wert, ohne Zugriff läuft `run` nie (ein Fake des Registers mit `{ reason: 'access-pending', askable: false }`).
 - Gesicht: ein Aufruf mit dem Client des MCP-SDK gegen den echten HTTP-Host wie in `tests/unit/main/agent-api/mcp-server.test.ts`. Der Client prüft `structuredContent` gegen das `outputSchema`, auch bei Gründen.
 - Erweiterung: an, global aus und aus für einen Ordner wie in `tests/unit/main/app/contributed-operations.test.ts`; Probe `tests/support/operation-probe.ts`.
+- Strom: durch das Tor mit einer Quelle im Speicher (`tests/fakes/agent-stream.ts`) wie in `tests/unit/main/agent-api/operation-stream.test.ts`; nach dem Ende ist die Zahl der Abonnenten 0.
 - Beispielkatalog für Tests ohne Fach: `tests/support/agent-api-example.ts`.

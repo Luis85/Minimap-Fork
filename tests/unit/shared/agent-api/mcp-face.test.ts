@@ -3,13 +3,19 @@ import { describe, expect, it } from 'vitest'
 import { AGENT_API_VERSION, toolNameOf } from '@src/shared/agent-api/define-operation'
 import { agentApiReply, agentApiTools, envelopeOf, operationOfTool } from '@src/shared/agent-api/mcp-face'
 import { MCP_REPLY_MAX_BYTES } from '@src/shared/mcp/tool-content'
-import { echo, EXAMPLE_OPERATIONS, peek } from '@tests/support/agent-api-example'
+import { echo, EXAMPLE_OPERATIONS, follow, peek } from '@tests/support/agent-api-example'
 
 describe('MCP-Gesicht der Agenten-API (agenten-zugriff/14)', () => {
   it('Werkzeugname aus der Kennung: Punkt wird Unterstrich, und zurück', () => {
     expect(toolNameOf('view.show')).toBe('view_show')
     expect(operationOfTool(EXAMPLE_OPERATIONS, 'demo_peek')).toBe(peek)
     expect(operationOfTool(EXAMPLE_OPERATIONS, 'demo.peek')).toBeUndefined()
+  })
+
+  it('ein Strom ist kein Werkzeug: nicht in der Liste, und sein Name ist unbekannt (agenten-zugriff/38)', () => {
+    const catalog = [echo, follow, peek]
+    expect(agentApiTools(catalog).map(({ name }) => name)).toEqual(['demo_echo', 'demo_peek'])
+    expect(operationOfTool(catalog, 'demo_follow')).toBeUndefined()
   })
 
   it('Werkzeuge mit Schemas aus Valibot und Annotationen aus der Wirkung', () => {

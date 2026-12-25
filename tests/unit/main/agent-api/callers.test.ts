@@ -76,7 +76,8 @@ describe('Token je Session', () => {
       kind: 'minimap-agent',
       agentId: SESSION_AGENT_ID,
       sessionId: 's1',
-      environment: U
+      environment: U,
+      hold: expect.anything()
     })
   })
 
@@ -130,7 +131,7 @@ describe('Token je Session', () => {
       agentId: SESSION_AGENT_ID,
       environment: U
     })
-    expect(inSession).toEqual(minimapAgentCaller(SESSION_AGENT_ID, U))
+    expect(inSession).toEqual({ ...minimapAgentCaller(SESSION_AGENT_ID, U), hold: expect.anything() })
   })
 })
 

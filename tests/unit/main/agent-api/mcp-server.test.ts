@@ -14,7 +14,8 @@ import type { McpListening } from '@src/main/ports/mcp-endpoint'
 import type { AccessVerdict } from '@src/shared/agent-api/access'
 import { AGENT_API_VERSION } from '@src/shared/agent-api/define-operation'
 import { MCP_REPLY_MAX_BYTES } from '@src/shared/mcp/tool-content'
-import { codex, EXAMPLE_OPERATIONS, U } from '@tests/support/agent-api-example'
+import { counterStream } from '@tests/fakes/agent-stream'
+import { codex, echo, EXAMPLE_OPERATIONS, follow, U } from '@tests/support/agent-api-example'
 import { deferred } from '@tests/support/deferred'
 
 const opened: McpListening[] = []
@@ -36,6 +37,16 @@ const gate = createAgentApiGate({
       scope: async () => ({ environment: U, pageIncluded: true }),
       run: async () => ({ ok: true, value: { width: 2 }, text: 'zwei' })
     }
+  },
+  access: { check: () => verdict }
+})
+
+/** Ein Katalog mit einem Aufruf und einem Strom. */
+const withStream = createAgentApiGate({
+  operations: [echo, follow] as const,
+  handlers: {
+    'demo.echo': { scope: callerScope, run: async () => ({ ok: true, value: { said: '' } }) },
+    'demo.follow': { scope: callerScope, open: async () => counterStream() }
   },
   access: { check: () => verdict }
 })
@@ -75,6 +86,13 @@ describe('Server minimap über HTTP (agenten-zugriff/14)', () => {
       outputSchema: { type: 'object' },
       annotations: { readOnlyHint: true, openWorldHint: false }
     })
+  })
+
+  it('bietet einen Strom nicht als Werkzeug an, obwohl das Tor ihn nennt (agenten-zugriff/38)', async () => {
+    const client = await connected(undefined, withStream)
+    expect(withStream.available(codex).map(({ id }) => id)).toEqual(['demo.echo', 'demo.follow'])
+    expect((await client.listTools()).tools.map(({ name }) => name)).toEqual(['demo_echo'])
+    expect(await client.callTool({ name: 'demo_follow', arguments: {} })).toEqual(refused('unknown-operation'))
   })
 
   it('Wert in structuredContent mit Fassung, daneben die Textfassung', async () => {
@@ -158,5 +176,22 @@ describe('Server minimap über stdio (agenten-zugriff/14)', () => {
     const big = { text: 'x', times: MCP_REPLY_MAX_BYTES }
     expect(await client.callTool({ name: 'demo_echo', arguments: big })).toEqual(refused('reply-too-large'))
     expect(asked).toEqual(['demo.echo', '', 'demo.echo'])
+  })
+
+  it('bietet einen Strom nicht an, auch wenn die App ihn in ihrer Liste nennt (agenten-zugriff/38)', async () => {
+    const asked: string[] = []
+    const server = agentApiStdioServer({
+      operations: withStream.operations,
+      list: { ask: async () => ['demo.echo', 'demo.follow'], ended: AbortSignal.abort() },
+      answer: async (operation) => (asked.push(operation), { reason: 'unknown-operation' })
+    })
+    const [clientSide, serverSide] = InMemoryTransport.createLinkedPair()
+    await server.connect(serverSide)
+    const client = new Client({ name: 'test', version: '1.0.0' })
+    await client.connect(clientSide)
+    clients.push(client)
+    expect((await client.listTools()).tools.map(({ name }) => name)).toEqual(['demo_echo'])
+    expect(await client.callTool({ name: 'demo_follow', arguments: {} })).toEqual(refused('unknown-operation'))
+    expect(asked).toEqual([''])
   })
 })

@@ -10,6 +10,7 @@
  */
 import * as v from 'valibot'
 import { AGENT_OPERATIONS } from '../agent-api/catalog'
+import { isCall } from '../agent-api/define-operation'
 import { AGENT_PREDICATES, type AgentPredicate } from '../contract/minimap-agents'
 import { profileIdSchema } from '../agent-profiles/model'
 
@@ -26,10 +27,18 @@ const PREDICATE_KINDS: Readonly<Record<AgentPredicate, 'fact' | 'event'>> = {
 export const REPLY_TEMPLATES = ['view-and-offer', 'offer', 'answer', 'thought-failed'] as const
 export type ReplyTemplate = (typeof REPLY_TEMPLATES)[number]
 
-/** Was `read` lesen darf: die lesenden Operationen der Agenten-API ohne Bild. */
-const readable: readonly string[] = AGENT_OPERATIONS.filter(({ effect, image }) => effect === 'read' && !image).map(
-  ({ id }) => id
-)
+/**
+ * Was `read` lesen darf: die lesenden Aufrufe der Agenten-API ohne Bild; ein Strom antwortet nicht einmal. Der Agent
+ * ruft ohne Lauf und mit der Eingabe `{}`; was nur eigene Läufe dürfen oder ein Feld verlangt, scheiterte immer.
+ */
+const readable: readonly string[] = AGENT_OPERATIONS.filter(
+  (operation) =>
+    isCall(operation) &&
+    operation.effect === 'read' &&
+    !operation.image &&
+    !operation.callers &&
+    v.is(operation.input, {})
+).map(({ id }) => id)
 
 export type BehaviorNode =
   | { type: 'selector' | 'sequence'; children: BehaviorNode[] }

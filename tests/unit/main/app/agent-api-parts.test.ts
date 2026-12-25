@@ -5,7 +5,7 @@
  */
 import { describe, expect, it, vi } from 'vitest'
 import { composeAgentApi, gateWhileOn, minimapSwitch, nobodyCalls } from '@src/main/app/agent-api-parts'
-import { callerScope, createContributedOperations } from '@src/main/agent-api'
+import { callerScope, createContributedOperations, type AgentApiGate } from '@src/main/agent-api'
 import { createMcpEndpoint } from '@src/main/mcp-endpoint'
 import type { McpHttpRequest } from '@src/main/ports/mcp-endpoint'
 import { AGENT_API_VERSION } from '@src/shared/agent-api/define-operation'
@@ -14,7 +14,8 @@ import { fakeMcpHttpHost, memoryTokenFile } from '@tests/fakes/mcp-endpoint'
 import { windowlessCore } from '@tests/fakes/core-status'
 import { noEcsModel } from '@tests/fakes/ecs-model'
 import { look } from '@tests/support/operation-probe'
-import { ownAgent } from '@tests/support/agent-api-example'
+import { follow, ownAgent } from '@tests/support/agent-api-example'
+import { counterStream } from '@tests/fakes/agent-stream'
 import { absolutePath } from '@src/shared/brands'
 import { noShow, noViews } from '@tests/fakes/views'
 import { noProposals } from '@tests/fakes/autopilot-proposals'
@@ -67,7 +68,7 @@ async function setup(on = true, more: Partial<Parameters<typeof composeAgentApi>
   const api = composeAgentApi({
     endpoint,
     settings,
-    access: { check },
+    access: { check, peek: check, onChange: () => ({ dispose() {} }) },
     callerOf: nobodyCalls,
     views: noViews,
     ecsModel: noEcsModel,
@@ -236,5 +237,95 @@ describe('Schalter an der lokalen Tür (agenten-zugriff/14, 29)', () => {
     await vi.waitFor(() => expect(started).toHaveBeenCalledOnce())
     stop.abort()
     await expect(waiting).resolves.toEqual({ reason: 'probe-gone' })
+  })
+})
+
+describe('Schalter und Ströme an der lokalen Tür (agenten-zugriff/38)', () => {
+  async function followed() {
+    const operations = createContributedOperations([follow])
+    const given = await setup(true, { operations })
+    const source = counterStream()
+    operations.add({ handlers: { 'demo.follow': { scope: callerScope, open: async () => source } } })
+    const call = (signal?: AbortSignal) => ({ operation: 'demo.follow', caller: ownAgent, input: {}, signal })
+    let watchers = 0
+    const own = minimapSwitch(given.settings)
+    const gate = gateWhileOn(given.api.gate, {
+      on: own.on,
+      onChange(listener) {
+        watchers += 1
+        const watched = own.onChange(listener)
+        let open = true
+        return {
+          dispose() {
+            if (open) watchers -= 1
+            open = false
+            watched.dispose()
+          }
+        }
+      }
+    })
+    return { ...given, gate, source, call, watchers: () => watchers }
+  }
+
+  async function reading(gate: Pick<AgentApiGate, 'subscribe'>, call: Parameters<AgentApiGate['subscribe']>[0]) {
+    const stream = await gate.subscribe(call)
+    if ('reason' in stream) throw new Error(stream.reason)
+    const elements = stream[Symbol.asyncIterator]()
+    expect(await elements.next()).toEqual({ done: false, value: { seq: 0, snapshot: { count: 0 } } })
+    return elements
+  }
+
+  it('aus: Der Strom endet mit server-disabled, ungelesene Änderungen fallen weg, und die Quelle ist abgemeldet', async () => {
+    const { gate, source, call, set, watchers } = await followed()
+    const elements = await reading(gate, call())
+    source.add(1)
+    expect(await elements.next()).toEqual({ done: false, value: { seq: 1, change: { added: 1 } } })
+    source.add(2)
+    set(false)
+    set(true)
+    expect(source.subscribers()).toBe(0)
+    expect(await elements.next()).toEqual({ done: false, value: { reason: 'server-disabled' } })
+    expect(await elements.next()).toEqual({ done: true, value: undefined })
+    expect(watchers()).toBe(0)
+  })
+
+  it('ein wartender Leser erfährt es sofort; ohne die eigene Fassung liefe der Strom am Schalter vorbei', async () => {
+    const { api, gate, source, call, set } = await followed()
+    const guarded = await reading(gate, call())
+    const bare = await reading(api.gate, call())
+    const waiting = guarded.next()
+    set(false)
+    expect(await waiting).toEqual({ done: false, value: { reason: 'server-disabled' } })
+    // Das Tor selbst kennt den Schalter nicht: Sein Strom läuft weiter.
+    source.add(5)
+    expect(await bare.next()).toEqual({ done: false, value: { seq: 1, change: { added: 5 } } })
+    expect(source.subscribers()).toBe(1)
+    await bare.return?.()
+  })
+
+  it('schon aus: kein Abonnement; geht er beim Öffnen aus, ist es derselbe Grund', async () => {
+    const { gate, source, call, set, watchers } = await followed()
+    const opening = gate.subscribe(call())
+    set(false)
+    const stream = await opening
+    if ('reason' in stream) expect(stream).toEqual({ reason: 'server-disabled' })
+    else for await (const element of stream) expect(element).toEqual({ reason: 'server-disabled' })
+    await expect(gate.subscribe(call())).resolves.toEqual({ reason: 'server-disabled' })
+    expect(source.subscribers()).toBe(0)
+    expect(watchers()).toBe(0)
+  })
+
+  it('Abbestellen bleibt Abbestellen, und niemand hört dem Schalter danach noch zu', async () => {
+    const { gate, source, call, watchers } = await followed()
+    const stop = new AbortController()
+    const elements = await reading(gate, call(stop.signal))
+    expect(watchers()).toBe(1)
+    stop.abort()
+    expect(watchers()).toBe(0)
+    expect(await elements.next()).toEqual({ done: false, value: { ended: true } })
+    const left = await reading(gate, call())
+    await left.return?.()
+    expect(watchers()).toBe(0)
+    expect(source.subscribers()).toBe(0)
   })
 })

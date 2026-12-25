@@ -144,3 +144,16 @@ Der Abschnitt „Auth“ schloss TCP im ausgelieferten Build aus („Kein TCP im
 
 - **Wann sie offen ist.** Auch, solange ein Kern ohne Fenster aus `minimap serve` läuft. „Startet die App nie“ gilt für jeden anderen Befehl, der die Tür benutzt.
 - **Was sie spricht.** Neben Aufruf und `list` hat die Tür eigene Rahmen für `minimap stop`, für die Befehle unter `minimap token` und für die Rückfrage zur Stufe im Terminal von `minimap serve` (agenten-zugriff/46). Diese Rahmen gehen nicht durch das Tor.
+
+## Nachtrag vom 25. Dezember 2026: Ströme an der Tür
+
+agenten-zugriff/38 ergänzt den Nachtrag vom 20. Dezember. Dort gehört zu jeder `id` genau eine Antwort. Das gilt weiter für einen Aufruf. Eine Operation der Art Strom schickt mehrere Zeilen (Fassung 1.7; die Hauptnummer bleibt, weil keine ältere Operation ein Strom ist).
+
+- **Anfrage.** Dieselbe wie für einen Aufruf, aber `id` ist Pflicht. Ohne sie antwortet die Tür `invalid-input`, sonst hielte der Strom alle folgenden Anfragen der Verbindung auf.
+- **Zeilen.** Jede trägt die `id` und die Hülle. `result` ist zuerst `{ seq, snapshot }`, dann `{ seq, change }`. Wer zu weit zurückliegt, bekommt `{ seq, missed: true, snapshot }` statt der verlorenen Änderungen. `seq` steigt, muss aber nicht lückenlos sein; einen Verlust meldet allein `missed`.
+- **Ende.** `{ cancel: <id> }` bestellt ab, die letzte Zeile ist `{ ended: true }`. Jedes andere Ende ist `ok: false` mit einem Grund, etwa `access-revoked`, `access-expired`, `extension-off` oder `server-disabled`. Erst nach der letzten Zeile ist die `id` wieder frei. Endet die App, schließt nur die Verbindung.
+- **Tempo.** Die App schreibt die nächste Zeile erst, wenn die Verbindung wieder Platz hat. Die Frist des Clients gilt nur bis zur ersten Zeile.
+- **Anzahl.** Eine Verbindung hält höchstens 64 Ströme zugleich offen. Der nächste bekommt als einzige Zeile `too-many-streams`; Aufrufe zählen nicht mit.
+- **Leser der CLI.** Strg+C beendet die CLI auch dann, wenn niemand ihre Ausgabe liest; eine angefangene Zeile hat noch 500 ms. Geht der Leser (`| head -1`), merkt die CLI es erst an der nächsten Zeile. Bis dahin behält die App den Abonnenten. Node zeigt das Ende einer Pipe, in die ein Programm nur schreibt, nicht von selbst, und eine Leerzeile zum Prüfen stünde in der Ausgabe.
+- **Schalter.** Die Tür folgt `mcpServerMinimap` auch während eines Stroms (`gateWhileOn` in `src/main/app/agent-api-parts.ts`): Geht er aus, endet der Strom mit `server-disabled`.
+- **MCP.** Weder der Endpunkt noch der Server über stdio bietet einen Strom als Werkzeug an. Der Rahmen `list` nennt ihn, denn die Hilfe der CLI liest daraus.

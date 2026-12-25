@@ -14,6 +14,7 @@
  *   es nicht an; beides ist `invalid-input` vor jeder Frage an die App. Geschrieben wird in `minimap-cli.ts`.
  * - **Ausgabe:** `--json` gibt eine Zeile `{ apiVersion, ok, result | reason }` auf stdout; ohne die Textfassung auf
  *   stdout, einen Grund als Wort aus dem Katalog `src/shared/i18n/` auf stderr.
+ * - **Strom** (agenten-zugriff/38): je Element eine Ausgabe wie oben, sofort, bis Strg+C (`minimap-cli-stream.ts`).
  * - **Hilfe:** Form und Grenzen je Feld aus dem JSON-Schema, das Beispiel aus `example` der Operation. Namen von
  *   MCP-Werkzeugen in der Beschreibung (`ecs_inspect`) werden zum Befehl (`minimap ecs inspect`).
  * - **Falsches Feld:** Ohne `--json` nennt `invalid-input` die Felder, die nicht passen, mit dem Namen aus dem Katalog.
@@ -27,7 +28,13 @@ import { toJsonSchema } from '@valibot/to-json-schema'
 import { messagesFor, systemLanguage, type Language } from '../i18n'
 import { isRecord } from '../util/as-object'
 import { AGENT_OPERATIONS } from './catalog'
-import { REASON_EXIT_CODES, reasonClass, type AgentOperation, type OperationCatalog } from './define-operation'
+import {
+  isStream,
+  REASON_EXIT_CODES,
+  reasonClass,
+  type AgentOperation,
+  type OperationCatalog
+} from './define-operation'
 import { envelopeOfReply, type DoorReply } from './door-frames'
 import { operationOfTool } from './mcp-face'
 import { reasonWords } from './reason-words'
@@ -281,7 +288,7 @@ interface CliWords {
   readonly example: string
   /** Für welche Shell die Anführungszeichen im Beispiel gelten und wie sie unter Windows heißen. */
   readonly quoting: string
-  readonly fixed: Readonly<Record<'body' | 'json' | 'folder' | 'out' | 'help', string>>
+  readonly fixed: Readonly<Record<'body' | 'json' | 'stream' | 'folder' | 'out' | 'help', string>>
   readonly serve: { readonly help: string; readonly ready: string; readonly running: string; readonly busy: string }
   readonly reasons: Readonly<Partial<Record<string, string>>>
 }
@@ -410,10 +417,10 @@ const descriptionOf = (catalog: OperationCatalog, { description }: AgentOperatio
   })
 
 /** Die Zeilen, die nicht aus dem Schema kommen: das JSON-Argument bei einem Befehl mit Feldern, dann die festen Flags. */
-function fixedLines(words: CliWords, { body = false, image = false } = {}): string[] {
+function fixedLines(words: CliWords, { body = false, image = false, stream = false } = {}): string[] {
   return [
     ...(body ? [`  <json>           ${words.fixed.body}`] : []),
-    `  --json           ${words.fixed.json}`,
+    `  --json           ${stream ? words.fixed.stream : words.fixed.json}`,
     `  --folder <path>  ${words.fixed.folder}`,
     ...(image ? [`  --out <file|->   ${words.fixed.out}`] : []),
     `  --help           ${words.fixed.help}`
@@ -451,7 +458,7 @@ export function cliHelp(
         ? [`${words.example}:`, `  ${example}`, ...(example.includes("'") ? [`  ${words.quoting}`] : []), '']
         : []),
       `${words.options}:`,
-      ...fixedLines(words, { body: command.flags.length > 0, image })
+      ...fixedLines(words, { body: command.flags.length > 0, image, stream: isStream(command.operation) })
     ]
       .join('\n')
       .concat('\n')

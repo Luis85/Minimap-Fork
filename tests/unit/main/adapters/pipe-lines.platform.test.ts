@@ -3,7 +3,7 @@
  * Zeile ohne JSON kommt als `undefined` an, eine zu lange Zeile beendet die Verbindung, `close` räumt auf.
  */
 import { existsSync } from 'node:fs'
-import { connect, type Socket } from 'node:net'
+import { connect, Socket } from 'node:net'
 import { dirname } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { listenForLines, reserveLineAddress } from '@src/main/adapters/pipe-lines'
@@ -16,13 +16,14 @@ afterEach(() => {
   for (const close of closers.splice(0)) close()
 })
 
-async function open(receive: (message: unknown) => unknown, maxLine = 1_000) {
+async function open(receive: (message: unknown) => unknown, maxLine = 1_000, ordered = true) {
   const listening = await listenForLines({
     system,
     pipeName: 'minimap-test-lines',
     folderPrefix: 'mm-lines',
     socketName: 'l.sock',
     maxLine,
+    ordered,
     accept: () => ({ receive })
   })
   if (!listening) throw new Error('Pipe nicht offen')
@@ -72,6 +73,88 @@ describe('listenForLines', () => {
     socket.write(`"${'x'.repeat(40)}"\n`)
     await closed
     expect(socket.destroyed).toBe(true)
+  })
+
+  it('schreibt je Element eines Stroms eine Zeile und zieht das nächste erst, wenn der Leser Platz macht (agenten-zugriff/38)', async () => {
+    let pulled = 0
+    let left = false
+    const pad = 'x'.repeat(64 * 1024)
+    async function* endless() {
+      try {
+        for (;;) yield { n: ++pulled, pad }
+      } finally {
+        left = true
+      }
+    }
+    const pipe = await open(() => endless())
+    const socket = await client(pipe.address)
+    socket.pause()
+    socket.write('"los"\n')
+    // Der Leser liest nicht: Der Strom bleibt stehen, sobald die Puffer des Systems voll sind.
+    let before = -1
+    await vi.waitFor(
+      () => {
+        const now = pulled
+        const still = now > 0 && now === before
+        before = now
+        expect(still).toBe(true)
+      },
+      { interval: 100, timeout: 5_000 }
+    )
+    expect(pulled).toBeLessThan(1_000)
+    const stopped = pulled
+    let text = ''
+    socket.on('data', (chunk: string) => {
+      if (!text.includes('\n')) text += chunk
+    })
+    socket.resume()
+    await vi.waitFor(() => expect(text).toContain('\n'))
+    expect(JSON.parse(text.slice(0, text.indexOf('\n')))).toEqual({ n: 1, pad })
+    await vi.waitFor(() => expect(pulled).toBeGreaterThan(stopped))
+    socket.destroy()
+    await vi.waitFor(() => expect(left).toBe(true))
+  })
+
+  it('viele Ströme einer Verbindung, die nicht liest, stauen zusammen höchstens eine Zeile über den Platz hinaus (STROM-4)', async () => {
+    const pad = 'x'.repeat(64 * 1024)
+    async function* endless(name: unknown) {
+      for (let n = 1; ; n += 1) yield { name, n, pad }
+    }
+    let queued = 0
+    const original = Reflect.get(Socket.prototype, 'write')
+    const write = vi.spyOn(Socket.prototype, 'write').mockImplementation(function (this: Socket, ...args: unknown[]) {
+      const more = Reflect.apply(original, this, args)
+      queued = Math.max(queued, this.writableLength)
+      return more
+    })
+    try {
+      const pipe = await open((name) => endless(name), 1_000, false)
+      const socket = await client(pipe.address)
+      socket.pause()
+      const names = Array.from({ length: 50 }, (_, index) => index)
+      socket.write(names.map((name) => `${name}\n`).join(''))
+      await vi.waitFor(() => expect(queued).toBeGreaterThan(pad.length), { timeout: 5_000 })
+      await new Promise((resolve) => setTimeout(resolve, 200))
+      expect(queued).toBeLessThan(3 * pad.length)
+      // Liest er wieder, kommt jeder Strom an die Reihe, und keiner verliert eine Zeile.
+      const last = new Map<number, number>()
+      let text = ''
+      socket.on('data', (chunk: string) => {
+        text += chunk
+        const whole = text.split('\n')
+        text = whole.pop() ?? ''
+        for (const line of whole) {
+          const { name, n } = JSON.parse(line) as { name: number; n: number }
+          expect(n).toBe((last.get(name) ?? 0) + 1)
+          last.set(name, n)
+        }
+      })
+      socket.resume()
+      await vi.waitFor(() => expect(names.filter((name) => (last.get(name) ?? 0) < 3)).toEqual([]), { timeout: 10_000 })
+      socket.destroy()
+    } finally {
+      write.mockRestore()
+    }
   })
 
   it('mit secure beantwortet die Pipe erst, wenn die Zugriffsliste steht (agenten-zugriff/16.4)', async () => {

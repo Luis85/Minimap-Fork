@@ -91,7 +91,7 @@ export declare const kernelEvents: readonly [CoreEventEntry<"session.status-chan
     run: string & v.Brand<"RunId">;
 }>, CoreEventEntry<"workflow.task-started", {
     task: string & v.Brand<"WorkflowTaskId">;
-    kind: "human" | "prompt" | "agent" | "service" | "call";
+    kind: "call" | "human" | "prompt" | "agent" | "service";
     environment?: (string & v.Brand<"AbsolutePath">) | undefined;
     run: string & v.Brand<"RunId">;
 }>, CoreEventEntry<"workflow.task-ended", {
@@ -293,7 +293,7 @@ export declare const coreEvents: (CoreEventEntry<"git.branch-changed", {
     run: string & v.Brand<"RunId">;
 }> | CoreEventEntry<"workflow.task-started", {
     task: string & v.Brand<"WorkflowTaskId">;
-    kind: "human" | "prompt" | "agent" | "service" | "call";
+    kind: "call" | "human" | "prompt" | "agent" | "service";
     environment?: (string & v.Brand<"AbsolutePath">) | undefined;
     run: string & v.Brand<"RunId">;
 }> | CoreEventEntry<"workflow.task-ended", {

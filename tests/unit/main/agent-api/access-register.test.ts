@@ -20,6 +20,8 @@ let timers: { at: number; done: () => void; disposed: boolean }[] = []
 let preGranted: PreGrantedAccess = {}
 let events: RecordingEvents
 let written: [string, string, string | undefined][] = []
+/** Was nach dem Schreiben der Einstellung geschieht, wie im Betrieb synchron. */
+let onWritten: () => void = () => {}
 let changes = 0
 
 /** Die Uhr läuft weiter; fällige Zeitgeber feuern. */
@@ -42,8 +44,10 @@ function register(): AccessRegister {
     events,
     platform: 'posix',
     preGranted: () => preGranted,
-    writePreGrant: (environment, holder, level) =>
+    writePreGrant: (environment, holder, level) => {
       written.push([environment, holder.kind === 'client' ? holder.clientId : holder.agentId, level])
+      onWritten()
+    }
   })
 }
 
@@ -55,6 +59,7 @@ beforeEach(() => {
   timers = []
   preGranted = {}
   written = []
+  onWritten = () => {}
   changes = 0
   events = recordingEvents('test', () => now)
 })
@@ -120,6 +125,83 @@ describe('Register der Zugriffe (agenten-zugriff/07)', () => {
     expect(ask(access, codex())).toEqual({ reason: 'access-expired', askable: true })
     expect(ask(access, codex())).toEqual({ reason: 'access-pending', askable: false })
     expect(events.names().at(-1)).toBe('access.requested')
+  })
+
+  it('peek entscheidet wie check, legt aber nie eine Anfrage an und meldet nichts (agenten-zugriff/38)', () => {
+    const access = register()
+    const question = { required: 'see', environment: U, pageIncluded: true } as const
+    const peek = (caller = codex()) => access.peek({ caller, ...question })
+    expect(peek()).toEqual({ reason: 'no-access', askable: true })
+    access.grant(client, U, 'see', '1h')
+    const names = events.names()
+    const heard: string[] = []
+    access.onChange(() => void heard.push('changed'))
+    expect(peek()).toEqual({ ok: true, level: 'see' })
+    // Die Frist ist um, der Zeitgeber kam noch nicht: Auch das sieht `peek` selbst und beendet nichts.
+    now += 60 * MINUTE
+    expect(peek()).toEqual({ reason: 'access-expired', askable: true })
+    expect(events.names()).toEqual(names)
+    expect(heard).toEqual([])
+    advance(1)
+    expect(peek()).toEqual({ reason: 'access-expired', askable: true })
+    expect(access.current()).toEqual([])
+  })
+
+  it('peek nennt das Ende auch dann, wenn schon wieder eine Anfrage offen ist', () => {
+    const access = register()
+    access.grant(client, U, 'view', '15m')
+    ask(access, codex())
+    advance(15 * MINUTE + 1)
+    expect(access.check({ caller: codex(), required: 'view', environment: U, pageIncluded: true })).toMatchObject({
+      reason: 'access-pending'
+    })
+    expect(access.peek({ caller: codex(), required: 'view', environment: U, pageIncluded: true })).toMatchObject({
+      reason: 'access-expired'
+    })
+  })
+
+  /** Der erste Grund, den ein laufender Strom mit der Stufe `required` hört, wenn die Einstellung gleich weitersagt. */
+  function streamEnd(access: AccessRegister, required: 'see' | 'control') {
+    const heard: string[] = []
+    onWritten = () => {
+      preGranted = {}
+      access.preGrantsChanged()
+    }
+    access.onChange(() => {
+      const verdict = access.peek({ caller: codex(), required, environment: U, pageIncluded: true })
+      if ('reason' in verdict) heard.push(verdict.reason)
+    })
+    return () => heard[0]
+  }
+
+  it.each([
+    ['Beenden', (access: AccessRegister) => access.revoke(client, U)],
+    ['Alle beenden', (access: AccessRegister) => access.revokeAllIn(U)],
+    ['Token widerrufen', (access: AccessRegister) => access.endAllOf(client)]
+  ])('%s: ein Strom mit vorab erteiltem Zugriff hört access-revoked, nie no-access (STROM-3)', (_name, stop) => {
+    preGranted = { '/u': { 'client:codex-1': 'control' } }
+    const alone = register()
+    const aloneEnd = streamEnd(alone, 'control')
+    stop(alone)
+    expect(aloneEnd()).toBe('access-revoked')
+    // Dazu ein erteilter Zugriff mit niedrigerer Stufe: Das Ende der höheren zählt.
+    preGranted = { '/u': { 'client:codex-1': 'control' } }
+    const both = register()
+    both.grant(client, U, 'see')
+    const bothEnd = streamEnd(both, 'control')
+    stop(both)
+    expect(bothEnd()).toBe('access-revoked')
+    expect(events.names().filter((name) => name === 'access.ended')).toHaveLength(3)
+  })
+
+  it('eine Herabstufung beendet einen Strom über der neuen Stufe mit no-access, einen darunter nicht (STROM-3)', () => {
+    const access = register()
+    access.grant(client, U, 'control')
+    const above = streamEnd(access, 'control')
+    const below = streamEnd(access, 'see')
+    access.grant(client, U, 'see')
+    expect(above()).toBe('no-access')
+    expect(below()).toBeUndefined()
   })
 
   it('kommt der Zeitgeber zu spät, beendet der nächste Aufruf den Zugriff selbst, und nur einmal', () => {
