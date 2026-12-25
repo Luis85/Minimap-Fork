@@ -17,7 +17,7 @@
  */
 import * as v from 'valibot'
 import { sessionIdSchema } from '../brands'
-import { agentFaultSchema, agentStepSchema } from '../contract/minimap-agents'
+import { agentFaultSchema, agentStepSchema, type AgentFault } from '../contract/minimap-agents'
 import { clip } from '../prompts/clip'
 import { REPLY_TEMPLATES } from './model'
 
@@ -95,7 +95,12 @@ const chatSchema = v.object({
   /** Erledigte Nachrichten, die nur noch als Kennung stehen (`pruned`). */
   settled: v.array(id),
   /** Ebenso, aber ohne zugestellte Antwort: Der Chat nennt sie weiter offen, nur das Journal hält sie zurück. */
-  undelivered: v.optional(v.array(id), [])
+  undelivered: v.optional(v.array(id), []),
+  /**
+   * Warum erledigte Nachrichten ohne Ergebnis endeten (gescheitert, abgebrochen, nicht zugestellt), seit ihre Gedanken
+   * und Quittungen weggekürzt sind: Kennung und Grund ohne Texte, für den Stand im Chat (`faultOf`).
+   */
+  faults: v.optional(v.array(v.object({ message: id, fault: agentFaultSchema })), [])
 })
 export type ChatWorld = v.InferOutput<typeof chatSchema>
 
@@ -166,7 +171,14 @@ export const journalEntrySchema = v.variant('kind', [
 export type JournalEntry = v.InferOutput<typeof journalEntrySchema>
 
 export const emptyWorld = (): World => ({ brain: false, chats: {} })
-const emptyChat = (): ChatWorld => ({ messages: [], thoughts: [], receipts: {}, settled: [], undelivered: [] })
+const emptyChat = (): ChatWorld => ({
+  messages: [],
+  thoughts: [],
+  receipts: {},
+  settled: [],
+  undelivered: [],
+  faults: []
+})
 
 /** Kennt der Agent die Nachricht schon? Dann löst sie nichts mehr aus. */
 export function knowsMessage(world: World, chat: string, message: string): boolean {
@@ -295,13 +307,42 @@ export function openMessages({ messages, receipts, thoughts }: ChatWorld): Set<s
   ])
 }
 
+/** Warum diese erledigte Nachricht ohne Ergebnis endete, auch nachdem ihr Gedanke und ihre Quittung weggekürzt sind. */
+export function faultOf(
+  { thoughts, receipts, faults }: ChatWorld,
+  { id: message, state }: Pick<ChatWorld['messages'][number], 'id' | 'state'>
+): AgentFault | undefined {
+  const known =
+    state === 'undelivered'
+      ? Object.values(receipts).find(({ effect, reason }) => effect.message === message && reason)?.reason
+      : thoughts.findLast((thought) => thought.message === message)?.fault
+  return known ?? faults.find((entry) => entry.message === message)?.fault
+}
+
+/** Die Gründe eines Chats, wenn nur die Quittungen und Gedanken zu `open` bleiben. */
+function shortFaults(chat: ChatWorld, open: ReadonlySet<string>): ChatWorld['faults'] {
+  const ended = chat.messages.flatMap((message) => {
+    const fault = open.has(message.id) ? undefined : faultOf(chat, message)
+    return fault ? [{ message: message.id, fault }] : []
+  })
+  const now = new Set(ended.map(({ message }) => message))
+  return [...chat.faults.filter(({ message }) => !now.has(message)), ...ended]
+}
+
 /**
  * So viele Bytes behält das Erledigte aller Chats zusammen, je Teil für sich: Lange Nachrichten verdrängen keine
- * Session, und viele beantwortete keine nicht zugestellte. Zusammen 384 KiB, also deutlich unter der Größe, ab der das
+ * Session, und viele beantwortete keine nicht zugestellte. Zusammen 416 KiB, also deutlich unter der Größe, ab der das
  * Journal neu beginnt; Session und Kennungen reichen für mehrere Hundert Chats.
  */
-const KEPT_BYTES = { messages: 128 * 1024, session: 128 * 1024, undelivered: 64 * 1024, settled: 64 * 1024 }
+const KEPT_BYTES = {
+  messages: 128 * 1024,
+  session: 128 * 1024,
+  undelivered: 64 * 1024,
+  settled: 64 * 1024,
+  faults: 32 * 1024
+}
 type KeptPart = keyof typeof KEPT_BYTES
+type IdPart = Exclude<KeptPart, 'messages' | 'session'>
 /** So viele Bytes kostet ein Chat über seinen Namen und Inhalt hinaus. */
 const FRAME_BYTES = 128
 /** Erst die jüngsten Kennungen jedes Chats, dann die übrigen: Kein Chat mit vielen nimmt den anderen den Platz. */
@@ -312,7 +353,7 @@ const ID_ROUNDS = [
 
 /**
  * Das Weltbild für den Anfang eines gekürzten Journals. Offenes bleibt immer ganz und zählt nicht mit. Das Erledigte
- * (letzte Nachrichten, Session, Kennungen), auch das eines Chats mit Offenem, ist für jede Zahl von Chats begrenzt
+ * (letzte Nachrichten, Session, Kennungen, Gründe), auch das eines Chats mit Offenem, ist für jede Zahl von Chats begrenzt
  * (`KEPT_BYTES`); es fällt vom Chat an weg, der am längsten ruht. Nur die Session eines Chats mit Offenem bleibt immer:
  * In ihr läuft vielleicht gerade ein Gedanke. Eine vergessene beantwortete Nachricht löst nichts mehr aus, weil ihr Chat
  * sie nicht mehr offen nennt (`AgentChats.open`).
@@ -339,33 +380,39 @@ export function pruned(world: World): World {
         chat.messages.filter((message) => message.state === state && !kept.has(message.id)).map(({ id: old }) => old)
       const short: ChatWorld = {
         messages: chat.messages.filter((message) => kept.has(message.id)),
-        // Zu Erledigtem sagt die Nachricht alles; Gedanke und Quittung hielten denselben Text noch zweimal.
+        // Zu Erledigtem genügt die Nachricht; Gedanke und Quittung hielten denselben Text noch zweimal. Ihren Grund
+        // hält `faults`.
         thoughts: chat.thoughts.filter((thought) => open.has(thought.message)),
         receipts: Object.fromEntries(
           Object.entries(chat.receipts).filter(([, { effect }]) => open.has(effect.message))
         ),
         ...(chat.session && take('session', name, chat.session, open.size > 0) && { session: chat.session }),
-        ...{ settled: [], undelivered: [] }
+        ...{ settled: [], undelivered: [], faults: [] }
       }
       const ids = {
         settled: [...chat.settled, ...gone('answered')],
-        undelivered: [...chat.undelivered, ...gone('undelivered')]
+        undelivered: [...chat.undelivered, ...gone('undelivered')],
+        faults: shortFaults(chat, open)
       }
       return { name, short, ids }
     })
 
-  for (const part of ['undelivered', 'settled'] as const)
+  function share<T>(part: IdPart, of: (chat: (typeof chats)[number]) => { all: readonly T[]; kept: T[] }): void {
     for (const [from, to] of ID_ROUNDS)
-      for (const { name, short, ids } of chats) {
-        const more = ids[part].slice(from, to)
+      for (const chat of chats) {
+        const { all, kept } = of(chat)
+        const more = all.slice(from, to)
         // Die älteren nur, wenn die jüngsten schon Platz fanden.
-        if (more.length && (!to || short[part].length) && take(part, name, more))
-          short[part] = [...more, ...short[part]]
+        if (more.length && (!to || kept.length) && take(part, chat.name, more)) kept.unshift(...more)
       }
+  }
+  share('undelivered', ({ ids, short }) => ({ all: ids.undelivered, kept: short.undelivered }))
+  share('settled', ({ ids, short }) => ({ all: ids.settled, kept: short.settled }))
+  share('faults', ({ ids, short }) => ({ all: ids.faults, kept: short.faults }))
 
   // Ein Chat ohne Inhalt sagt nichts mehr.
-  const says = ({ messages, settled, undelivered, session }: ChatWorld) =>
-    messages.length || settled.length || undelivered.length || session
+  const says = ({ messages, settled, undelivered, faults, session }: ChatWorld) =>
+    messages.length || settled.length || undelivered.length || faults.length || session
   const kept = chats.filter(({ short }) => says(short)).map(({ name, short }) => [name, short] as const)
   return { ...world, chats: Object.fromEntries(kept.toReversed()) }
 }

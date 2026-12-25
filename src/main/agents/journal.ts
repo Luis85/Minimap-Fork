@@ -25,7 +25,7 @@
  *   offen sind, stehen darin, und danach kommen nur noch Enden hinzu.
  * - 7 MiB (`RESERVED`): Was die Enden aller offenen Nachrichten höchstens brauchen (`endBytes`), auf 128 Zeichen
  *   gekürzt. Mehr offene Nachrichten nimmt das Journal nicht an.
- * - 1 MiB: das Erledigte (384 KiB, `pruned`) und die neue Zeile.
+ * - 1 MiB: das Erledigte (416 KiB, `pruned`) und die neue Zeile.
  */
 import * as v from 'valibot'
 import type { AgentDefinition } from '../../shared/agents/model'

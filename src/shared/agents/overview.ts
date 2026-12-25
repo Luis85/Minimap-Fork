@@ -3,7 +3,7 @@
  * Laufzeit über ihn weiß. Rein.
  */
 import { MAX_AGENT_WORK, type AgentFault, type AgentStatus, type AgentWork } from '../contract/minimap-agents'
-import type { ChatWorld, World } from './world'
+import { faultOf, type ChatWorld, type World } from './world'
 
 /** Was vor dem Weltbild zählt: warum der Agent gar nicht taktet. */
 export type Hold = 'behavior-invalid' | 'inactive' | 'journal-unavailable'
@@ -28,20 +28,29 @@ export function agentStatus(world: World, hold?: Hold, rests = never): { status:
 type Message = ChatWorld['messages'][number]
 
 function workOf(
-  { thoughts, receipts }: ChatWorld,
-  { id, state }: Message,
+  chat: ChatWorld,
+  message: Pick<Message, 'id' | 'state'>,
   rests: (effectId: string) => boolean
 ): Pick<AgentWork, 'state' | 'fault'> | undefined {
-  if (state === 'undelivered') {
-    const reason = Object.values(receipts).find(({ effect, reason }) => effect.message === id && reason)?.reason
-    return { state: 'failed', ...(reason && { fault: reason }) }
-  }
-  const thought = thoughts.findLast(({ message }) => message === id)
+  const { id, state } = message
+  const fault = faultOf(chat, message)
+  if (state === 'undelivered') return { state: 'failed', ...(fault && { fault }) }
+  const thought = chat.thoughts.findLast((entry) => entry.message === id)
   if (thought?.state === 'running') return { state: rests(thought.effectId) ? 'queued' : 'running' }
-  if (thought?.fault)
-    return thought.fault === 'canceled' ? { state: 'canceled' } : { state: 'failed', fault: thought.fault }
-  const waits = Object.values(receipts).some(({ effect }) => effect.message === id && rests(effect.effectId))
+  if (fault) return fault === 'canceled' ? { state: 'canceled' } : { state: 'failed', fault }
+  const waits = Object.values(chat.receipts).some(({ effect }) => effect.message === id && rests(effect.effectId))
   return state === 'unanswered' || state === 'in-thought' || waits ? { state: 'queued' } : undefined
+}
+
+/** Nachrichten, von denen das gekürzte Journal nur noch Kennung und Grund hält, die ältesten zuerst. */
+function forgotten({ messages, undelivered, faults }: ChatWorld): Pick<Message, 'id' | 'state'>[] {
+  const known = new Set(messages.map(({ id }) => id))
+  const open = new Set(undelivered)
+  const reasoned = new Set(faults.map(({ message }) => message))
+  // Ohne Grund steht eine Kennung nur aus einem Journal, das noch keine Gründe behielt, oder als eine der ältesten da.
+  return [...undelivered.filter((id) => !reasoned.has(id)), ...reasoned]
+    .filter((id) => !known.has(id))
+    .map((id) => ({ id, state: open.has(id) ? 'undelivered' : 'answered' }))
 }
 
 /**
@@ -52,7 +61,7 @@ function workOf(
 export function agentWork(world: World, hold?: Hold, rests = never): AgentWork[] {
   if (hold === 'journal-unavailable') return []
   const all = Object.entries(world.chats).flatMap(([chat, known]) =>
-    known.messages.flatMap((message) => {
+    [...forgotten(known), ...known.messages].flatMap((message) => {
       const work = workOf(known, message, (effectId) => rests(chat, effectId))
       return work ? [{ chat, message: message.id, ...work }] : []
     })
