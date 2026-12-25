@@ -135,3 +135,24 @@ Beim Merge gibt es genau einen Konflikt, in `packages/project-kit/kit.mjs.txt`: 
 ## Nachprüfung `pr-369/leitstand` auf `5be3dfe83e969b12d5c0125a065a84a4251b2553`, 25. Dezember 2026
 
 **Mergebar für den Schnitt M1.** FACTORY-33 ist weg: 60.000 Zufallsbelegungen, der alte Stand lässt 3208-mal eine unbeantwortete Frage als beantwortet stehen, der neue nie; die Reihenfolge der Dateien ändert nichts. FACTORY-34 ist weg: Ein anderes Paket legt einen neuen Befund an, der P0 im ersten bleibt offen, ein Aufruf ohne Paket wird bei zwei Treffern abgelehnt. 243 Tests des Leitstands und 617 Regeltests grün, kein Komplexitätsbefund, keine bestehende Erwartung geändert. Die Behebung habe ich allein geprüft (fünf Dateien, zwei Funktionen), ohne zweiten Prüfer. Offen, P2: FACTORY-35, 36.
+
+## Leitstand, Factory-Befehle und Skill-Text (`pr-369/factory-skill-text`), 25. Dezember 2026
+
+Geprüft von zwei Prüfern und einem Gegenprüfer auf `777934b7318d839848a756a012d0357b6ae91851`; `04b2d69434768f77c58127d3440e56370da24337` ändert nur zwei Erwartungen in `evals.json` (strenger, vom Nutzer am 25.12. um 17:47 UTC mit „passt“ angenommen, im Original gelesen). Ziel `stand-m2`. Alle Befunde: owner art-director.
+
+**Hält wegen FACTORY-37 und FACTORY-38 (P1).** FACTORY-35 und 36 sind weg. 662 Tests grün, Komplexität in den Grenzen. E275 bis E281 sind sonst eingehalten, die Maskierung hält, `scripts/factory` pusht, mergt und erzwingt nichts.
+
+- **FACTORY-37 (P1):** *Regel: Kein Schnitt mit offenem P0 oder P1; was sich nicht prüfen lässt, heißt „nicht geprüft“.* `scripts/factory/schnitt.ts:153–160, 180, 192–195`. Ein Paket ohne `commit` und ohne eingetragene `merges` gilt als „Nicht in diesem Commit“, auch wenn sein Ticket gemergt ist. Nachgestellt mit echtem Git: `kasse/05` in `stand`, Paket nur `{started, tickets}`, offener P0, daneben ein freies Paket: „BESTANDEN“, Exit 0. Vorschlag: in den Merges nach den Tickets suchen; ohne Commit und Ticket „nicht geprüft“. Der Test mit dem Paket „spaeter“ schreibt das heutige Verhalten fest.
+- **FACTORY-38 (P1):** *Regel: Fehlende neue Daten machen aus einem bekannten Halt kein Grün.* `scripts/leitstand/prognose.ts:174–194`, `kontingent-text.ts` (`shortage`). Wochenkontingent bei 100 %, zurückgesetzt in drei Tagen: Messung von 10:01 ergibt „Hakt“, von 09:59 (über zwei Stunden alt) „Läuft“ und „Gerade nirgends“. Bei leerem Kontingent misst niemand mehr, der Fall ist also wahrscheinlich. Vorschlag: `isEmpty` vor `stale`, nur `expired` hebt „leer“ auf.
+- **FACTORY-39 (P2):** *Die vereinbarte Grenze von 85 % der Woche ist sichtbar.* Kein Feld, kein Vergleich; bei 92 % heißt es „Läuft“. Ebenso die Kostengrenzen aus `shared-rules.md`.
+- **FACTORY-40 (P2):** *Ein schwerer Befund verschwindet nie still.* Ein P0 mit unlesbarer Kennung fällt weg, die Seite sagt „Läuft“, der Hinweis ist eingeklappt und fehlt im PDF. Vorher stand er offen.
+- **FACTORY-41 (P2):** *Grün sagt nicht mehr, als geprüft ist.* `schnitt.ts`, `ruleTests()`: „Regeltests: bestanden“ bei „Entwurf grün“, der nur vier davon fährt.
+- **FACTORY-42 (P2):** *Ins Ziel-Repository wird nie gepusht.* `liefern.ts:121–126` übergeht `remote.pushDefault`: Ein Branch von `ziel/main` ergibt den Push-Befehl nach `ziel`. Der Befehl wird nur gedruckt. Kein Test hält die Wahl des Remotes.
+- **FACTORY-43 (P2):** *Was sich nicht nachsehen lässt, heißt „nicht geprüft“.* `ci.ts:160–166`: Ein roter voller Lauf, dessen Jobs `gh` nicht liefert, wird vom grünen Entwurf verdeckt.
+- **FACTORY-44 (P2):** *Ohne Quelle keine Null.* `prozess-gesundheit.ts:61–63, 118–121` und `openVerdict` in `schnitt.ts`: Fehlt die Datei des Reviews, heißt es „Alter schwerer Befunde: läuft. keine“.
+- **FACTORY-45 (P2):** *Eine kaputte Uhrzeit gilt nicht als frisch.* `prozess.ts:100`, `rechnen.ts:122`: Ein `updated` aus der Zukunft macht einen stummen Fachbereich dauerhaft „läuft“.
+- **FACTORY-46 (P2):** *Fremde Ausgabe wird linear gelesen.* `ausfuehren.ts:48`, `failedIn`: 40.000 Leerzeilen 1,0 s, 40.000 Leerzeichen in einer FAIL-Zeile 3,3 s.
+- **FACTORY-47 (P2):** *Ein Test belegt das Versprechen.* Zwei Rücknahmen bleiben grün: die zweite Prüfung des Arbeitsbaums in `liefern.ts:150` und `esc` in `item()` (`seite.ts:26–28`), durch das Befundtitel und Fragen laufen.
+- **FACTORY-48 (P2):** *E279 im vollen Wortlaut.* `start.md:32` lässt weg: „Was der Umbau verursacht oder verschlimmert, hält weiter auf; der Befund belegt das am Stand von `main`.“
+
+Nicht bestätigt: abweichender Ort des Bauberichts (der Bauauftrag geht für dieses Vorhaben vor). Nicht geprüft: Windows, macOS, CRAP mit echter Coverage.

@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T18:01:00Z",
+  "updated": "2026-12-25T18:11:00Z",
   "state": "arbeitet",
   "doing": "prüft vier Lieferungen für Meilenstein 1 des Umbaus",
   "session": "https://claude.ai/code/session_012v81oVgrL42mh2GoBjcod2",
@@ -121,6 +121,13 @@
       "review": {
         "verdict": "frei",
         "commit": "dab53532f4c6777faf1d0cb45a3f5054d32399fc"
+      }
+    },
+    {
+      "id": "factory-skill-text",
+      "review": {
+        "verdict": "hält",
+        "commit": "04b2d69434768f77c58127d3440e56370da24337"
       }
     }
   ],
@@ -788,6 +795,102 @@
       "title": "Projekt-Kit liest Akten zu Azure DevOps nicht, niemand ist eingeteilt",
       "owner": "art-director",
       "state": "erledigt"
+    },
+    {
+      "id": "FACTORY-37",
+      "package": "factory-skill-text",
+      "severity": "P1",
+      "title": "Schnitt heißt bestanden, obwohl ein gemergtes Ticket einen offenen P0 hat",
+      "owner": "art-director",
+      "state": "offen"
+    },
+    {
+      "id": "FACTORY-38",
+      "package": "factory-skill-text",
+      "severity": "P1",
+      "title": "Leeres Kontingent heißt nach zwei Stunden ohne Messung wieder „Läuft“",
+      "owner": "art-director",
+      "state": "offen"
+    },
+    {
+      "id": "FACTORY-39",
+      "package": "factory-skill-text",
+      "severity": "P2",
+      "title": "Leitstand kennt die Grenze von 85 % der Woche nicht",
+      "owner": "art-director",
+      "state": "offen"
+    },
+    {
+      "id": "FACTORY-40",
+      "package": "factory-skill-text",
+      "severity": "P2",
+      "title": "Schwerer Befund mit kaputter Kennung verschwindet fast unbemerkt",
+      "owner": "art-director",
+      "state": "offen"
+    },
+    {
+      "id": "FACTORY-41",
+      "package": "factory-skill-text",
+      "severity": "P2",
+      "title": "Schnitt nennt alle Regeltests bestanden, gefahren sind vier",
+      "owner": "art-director",
+      "state": "offen"
+    },
+    {
+      "id": "FACTORY-42",
+      "package": "factory-skill-text",
+      "severity": "P2",
+      "title": "Befehl zum Liefern kann das Ziel-Repository als Push-Ziel nennen",
+      "owner": "art-director",
+      "state": "offen"
+    },
+    {
+      "id": "FACTORY-43",
+      "package": "factory-skill-text",
+      "severity": "P2",
+      "title": "Unlesbarer voller CI-Lauf wird vom grünen Entwurf verdeckt",
+      "owner": "art-director",
+      "state": "offen"
+    },
+    {
+      "id": "FACTORY-44",
+      "package": "factory-skill-text",
+      "severity": "P2",
+      "title": "Prozess meldet keine schweren Befunde, obwohl die Datei des Reviews fehlt",
+      "owner": "art-director",
+      "state": "offen"
+    },
+    {
+      "id": "FACTORY-45",
+      "package": "factory-skill-text",
+      "severity": "P2",
+      "title": "Zeitpunkt aus der Zukunft lässt einen stummen Fachbereich laufen",
+      "owner": "art-director",
+      "state": "offen"
+    },
+    {
+      "id": "FACTORY-46",
+      "package": "factory-skill-text",
+      "severity": "P2",
+      "title": "Lange Testausgabe wird quadratisch langsam gelesen",
+      "owner": "art-director",
+      "state": "offen"
+    },
+    {
+      "id": "FACTORY-47",
+      "package": "factory-skill-text",
+      "severity": "P2",
+      "title": "Zwei Versprechen der Factory-Befehle und der Seite ohne Test",
+      "owner": "art-director",
+      "state": "offen"
+    },
+    {
+      "id": "FACTORY-48",
+      "package": "factory-skill-text",
+      "severity": "P2",
+      "title": "Skill nennt E279 ohne die Einschränkung zu Verschlimmertem",
+      "owner": "art-director",
+      "state": "offen"
     }
   ],
   "questions": []
