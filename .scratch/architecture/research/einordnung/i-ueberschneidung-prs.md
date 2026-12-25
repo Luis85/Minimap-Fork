@@ -376,7 +376,7 @@ Branch `origin/feature/inbox-alltag`, gelesen auf `87aa2c901` (24.12., hat um 19
 - **CI auf `87aa2c901`:** **rot „Build und PTY (Linux)“ und damit „Entwurf grün“**; grün sind Schnellprüfung, betroffene Unit-Tests, E2E Electron (1/2, 2/2), Code-Dokumentation, Umfang. Das Log des roten Jobs habe ich nicht gelesen; bei #333 scheitert derselbe Job am Budget des Einstiegs.
 - **Tickets:** `agent-inbox/17`, `53`, `55`, `57` in `stage: verify`, kein offenes Kriterium. Die Beschreibung des PRs sagt noch „Noch kein Code“.
 - **Was fehlt bis zum Merge:** der rote Job, Beschreibung, Draft aufheben, `CI grün`, Review. Kurzer Rest.
-- **Nummern:** keine Kollision. Der Branch hat in `.scratch/agent-inbox/issues/` 50 bis 59, der Umbau legt 60 bis 63 an.
+- **Nummern:** beim Lesen keine Kollision: Der Branch hat in `.scratch/agent-inbox/issues/` 50 bis 59, der Umbau legte 60 bis 63 an. Danach vergab `main` 60 bis 62; diese drei Tickets des Umbaus heißen seit dem 25. Dezember 68 bis 70, 63 bleibt.
 - **Gegenseitige Kenntnis:** Der Plan führt #352 (Zeile 801: „Nichts, was den PR aufhält“; später „`AgentTurns` geht in der Harness-Laufzeit auf“). Der Branch nennt den Umbau nicht (Suche im Diff: 0 Treffer). E125 hat die Inbox inzwischen eingeordnet; #352 ändert weder `inbox.background` noch `inbox.updateView` (Suche im Diff unter `src`: 0 Treffer).
 
 ### Überschneidungen
