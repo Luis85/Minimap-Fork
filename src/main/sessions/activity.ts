@@ -33,7 +33,7 @@ export type Whereabouts =
   /** Sie läuft nicht. `stoppedAttachId` hat sie, wenn sie im Hintergrund gestoppt wurde. */
   | { running: false; stoppedAttachId?: AttachId | undefined }
 
-export interface StatusGaps {
+interface StatusGaps {
   /**
    * War der Stand schon bekannt und gilt nicht mehr, ganz oder für ein Konto? Dann kann eine Session laufen, von der
    * niemand mehr etwas weiß, auch eine ohne Transkript. Ein Rechner, auf dem `claude agents` nie antwortete, zählt nicht.
