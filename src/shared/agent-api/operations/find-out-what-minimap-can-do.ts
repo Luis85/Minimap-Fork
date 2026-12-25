@@ -35,8 +35,7 @@ export const catalogList = defineOperation({
   reasons: {},
   description:
     'Every operation of this API that exists for you right now, each with the access level it requires, also above ' +
-    'the level you hold, and with its effect and traits. Asks the human for nothing. `catalog.describe` gives the ' +
-    'schemas and reasons of one.'
+    'the level you hold, and with its effect and traits. `catalog.describe` gives the schemas and reasons of one.'
 })
 
 export const catalogDescribe = defineOperation({

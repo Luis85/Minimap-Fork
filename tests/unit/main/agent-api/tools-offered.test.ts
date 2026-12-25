@@ -53,7 +53,7 @@ const PAGE_TOOLS = [
 ]
 
 /** Aufrufe, die bewusst kein Werkzeug sind, mit ihrer Kennung; Ströme sind nie eines. */
-const WITHOUT_TOOL: string[] = []
+const WITHOUT_TOOL = ['catalog.list', 'catalog.describe']
 
 const ownRun: Caller = {
   kind: 'minimap-agent',
