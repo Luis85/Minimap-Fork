@@ -4,7 +4,7 @@
  */
 import * as v from 'valibot'
 import { handoverMoves, handoverRefusals } from '../pull-request-handover'
-import { prGlance, prView, syncProblems } from '../pull-request-view'
+import { branchGlance, prGlance, prView, syncProblems } from '../pull-request-view'
 
 const ago = v.optional(v.pipe(v.number(), v.minValue(0)))
 const { updatedAt: _updatedAt, ...glance } = prGlance.entries
@@ -18,11 +18,23 @@ export const remotePull = v.object({
 })
 export type RemotePull = v.InferOutput<typeof remotePull>
 
+const { updatedAt: _branchAt, ...branch } = branchGlance.entries
+const remoteBranch = v.object({ ...branch, project: v.string(), quietMs: ago })
+export type RemoteBranch = v.InferOutput<typeof remoteBranch>
+
 export const remotePullList = v.object({
   rows: v.array(remotePull),
-  /** Je offenem Projekt, wie alt sein Abgleich mit GitHub ist; ohne `syncedMs` gab es noch keinen. `problem`: warum kein neuerer da ist. */
+  /** Branches ohne Pull Request (remote-control/34). */
+  branches: v.optional(v.array(remoteBranch), []),
+  /** Je offenem Projekt, wie alt sein Abgleich mit GitHub ist; ohne `syncedMs` gab es noch keinen. `problem`: warum kein neuerer da ist. `fetchedMs` und `fetchFailed`: dasselbe für den Git-Server. */
   projects: v.array(
-    v.object({ name: v.string(), syncedMs: ago, problem: v.optional(v.picklist(['busy', ...syncProblems])) })
+    v.object({
+      name: v.string(),
+      syncedMs: ago,
+      problem: v.optional(v.picklist(['busy', ...syncProblems])),
+      fetchedMs: ago,
+      fetchFailed: v.optional(v.literal(true))
+    })
   )
 })
 export type RemotePullList = v.InferOutput<typeof remotePullList>

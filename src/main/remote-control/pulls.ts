@@ -5,9 +5,9 @@
  * Kennungen des Handys werden hier Projekte des Rechners, ohne ihm Pfade zu nennen.
  */
 import type { AbsolutePath } from '../../shared/brands'
-import { pullDetails, pullRow } from '../../shared/remote/pull-rows'
+import { branchRow, pullDetails, pullRow } from '../../shared/remote/pull-rows'
 import type { HandoverMove, HandoverRefusal } from '../../shared/pull-request-handover'
-import type { RemoteHanded, RemotePull } from '../../shared/remote/pulls'
+import type { RemoteBranch, RemoteHanded, RemotePull } from '../../shared/remote/pulls'
 import { shortMemory } from '../../shared/util/short-memory'
 import type { RemotePulls } from '../ports/remote-control'
 import type { PullHandover, PullViews } from './sources'
@@ -74,7 +74,7 @@ export function remotePulls({ source, handover, renewed, handToAutopilot, remote
     return target && current() && remote.isOpen(target.root) ? target : undefined
   }
 
-  /** Holt im Hintergrund Neues von GitHub; die nächste Liste nennt es. Ein Fehlschlag steht dann dort als Grund. */
+  /** Holt im Hintergrund Neues vom Git-Server und von GitHub; die nächste Liste nennt es. Ein Fehlschlag steht dann dort als Grund. */
   function refresh(): void {
     if (!current()) return
     for (const { path } of remote.openProjects())
@@ -108,7 +108,7 @@ export function remotePulls({ source, handover, renewed, handToAutopilot, remote
 
   async function list(): ReturnType<RemotePulls['list']> {
     const offer = source()
-    if (!offer || !current()) return { rows: [], projects: [] }
+    if (!offer || !current()) return { rows: [], branches: [], projects: [] }
     const read = await Promise.all(
       remote.openProjects().map(async ({ path, name }) => {
         const listed = await listAt(offer, path)
@@ -116,6 +116,7 @@ export function remotePulls({ source, handover, renewed, handToAutopilot, remote
       })
     )
     const rows = new Map<string, RemotePull>()
+    const unassigned: RemoteBranch[] = []
     const projects = new Map<string, Awaited<ReturnType<RemotePulls['list']>>['projects'][number]>()
     for (const { path, name, listed } of read) {
       if (!current() || !remote.isOpen(path)) continue
@@ -123,13 +124,16 @@ export function remotePulls({ source, handover, renewed, handToAutopilot, remote
         projects.set(path, { name, problem: listed.reason })
         continue
       }
-      const { project, items, syncedAt, problem } = listed.value
+      const { project, items, branches = [], syncedAt, problem, git } = listed.value
       if (projects.has(project)) continue
       projects.set(project, {
         name,
         ...(syncedAt !== null && { syncedMs: Math.max(0, now() - syncedAt) }),
-        ...(problem && { problem })
+        ...(problem && { problem }),
+        ...(git?.at !== undefined && { fetchedMs: Math.max(0, now() - git.at) }),
+        ...(git?.failed && { fetchFailed: true as const })
       })
+      unassigned.push(...branches.map((branch) => branchRow(name, branch, now())))
       for (const glance of items) {
         const id = idOf(JSON.stringify([project, glance.id]), {
           root: path,
@@ -140,7 +144,7 @@ export function remotePulls({ source, handover, renewed, handToAutopilot, remote
         rows.set(id, pullRow(id, name, glance, now()))
       }
     }
-    return { rows: [...rows.values()], projects: [...projects.values()] }
+    return { rows: [...rows.values()], branches: unassigned, projects: [...projects.values()] }
   }
 
   /**
@@ -208,7 +212,7 @@ export function remotePulls({ source, handover, renewed, handToAutopilot, remote
     at,
     available: () => current() && !!source(),
     sync: () => (syncing ??= syncNow().finally(() => (syncing = undefined))),
-    /** Fragt nur, wer die Liste gerade zeigt; daran hängt der Abgleich mit GitHub. */
+    /** Fragt nur, wer die Liste gerade zeigt; daran hängt der Abgleich. */
     list() {
       refresh()
       return list()

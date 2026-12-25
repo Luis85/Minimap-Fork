@@ -1,0 +1,80 @@
+/**
+ * Legt die Branches des Repositorys über die Datensätze der Arbeitskopien (remote-control/32, ADR 0055): Was nur in einem
+ * Branch liegt, kommt dazu, und was in main angekommen ist, gilt als erledigt. Rein; Git liest der Adapter.
+ */
+import type { PullRequest } from '../../shared/pull-requests'
+import type { BranchTip, GitBranches } from '../ports/pull-request-git'
+import type { Catalog } from './files'
+import { parseRecord } from './records'
+import { open } from './rules'
+
+interface FromGit {
+  /** Pull Requests, deren Datensatz aus einem Branch statt aus einer Arbeitskopie kommt. */
+  items: PullRequest[]
+  /** Kennungen der erledigten. */
+  landed: Set<string>
+  /** Branches ohne eigenen Datensatz. */
+  unrecorded: BranchTip[]
+}
+
+const read = (texts: readonly string[], branch: string): PullRequest[] =>
+  texts.flatMap((text) => parseRecord(text)?.item ?? []).filter((item) => item.branch === branch)
+
+const same = (a: PullRequest, b: PullRequest): boolean =>
+  JSON.stringify({ ...a, worktree: null }) === JSON.stringify({ ...b, worktree: null })
+
+/** Der gültige Datensatz des Branches; `done`, wenn er selbst oder main ihn als geschlossen nennt. */
+function recordOf(tip: BranchTip): PullRequest | 'done' | undefined {
+  const own = read(tip.records, tip.name)
+  const onMain = read(tip.onMain, tip.name)
+  const closed = new Set([...own, ...onMain].filter((item) => !open(item)).map(({ id }) => id))
+  const [newest] = (own.length ? own : onMain)
+    .filter(({ id }) => !closed.has(id))
+    .sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0))
+  return newest ?? (closed.size ? 'done' : undefined)
+}
+
+export function fromBranches(catalog: Catalog, found: GitBranches | undefined): FromGit {
+  const names = (found?.landed ?? []).map((path) => path.slice(path.lastIndexOf('/') + 1).replace(/\.md$/, ''))
+  const result: FromGit = { items: [], landed: new Set(names), unrecorded: [] }
+  const seen = new Set<string>()
+  for (const tip of found?.tips ?? []) {
+    const record = recordOf(tip)
+    if (record === 'done') continue
+    const checkout = catalog.branches.get(tip.name)
+    const own = [...catalog.records.values()].find(({ item, root }) => item.branch === tip.name && root === checkout)
+    if (own) {
+      if (tip.behindOrigin) own.item.commit = tip.commit
+      continue
+    }
+    if (!record) {
+      result.unrecorded.push(tip)
+      continue
+    }
+    if (seen.has(record.id)) {
+      catalog.conflicts.add(record.id)
+      continue
+    }
+    seen.add(record.id)
+    const copy = catalog.records.get(record.id)
+    // Eine fremde Arbeitskopie hat dieselbe Fassung: Dort bleibt er änderbar wie bisher.
+    if (copy && same(copy.item, record)) {
+      copy.item.commit = tip.commit
+      continue
+    }
+    catalog.records.delete(record.id)
+    catalog.conflicts.delete(record.id)
+    const updatedAt = Math.max(record.updatedAt ?? 0, tip.at)
+    result.items.push({ ...record, local: false, worktree: checkout ?? null, commit: tip.commit, updatedAt })
+  }
+  return result
+}
+
+/** Verbindet ihn mit seinem Pull Request auf GitHub, wenn der Datensatz ihn noch nicht nennt. */
+export function linkByBranch(items: readonly PullRequest[], remote: readonly PullRequest[]): void {
+  for (const item of items) {
+    if (item.github) continue
+    const [match, ...more] = remote.filter((pr) => open(pr) && !pr.github?.fork && pr.branch === item.branch)
+    if (match && !more.length) item.github = match.github
+  }
+}

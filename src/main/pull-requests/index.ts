@@ -1,4 +1,4 @@
-/** Der Dienst der Pull Requests eines Projekts: lesen, ändern, anlegen und mit GitHub abgleichen. */
+/** Der Dienst der Pull Requests eines Projekts: lesen, ändern, anlegen und mit Git und GitHub abgleichen. */
 import { copyTickets } from './package-tickets'
 import { localChange } from './notes'
 import type { AbsolutePath } from '../../shared/brands'
@@ -22,8 +22,9 @@ import type { EnvironmentFiles } from '../ports/environment-files'
 import type { Git } from '../ports/git'
 import type { CheckoutLease } from '../ports/native-folders'
 import type { PersonalGit } from '../ports/personal-git'
-import type { HandoverOrder, PullRequestGit, PrWrite } from '../ports/pull-request-git'
+import type { BranchTip, HandoverOrder, PullRequestGit, PrWrite } from '../ports/pull-request-git'
 import type { WorkContexts } from '../work-contexts'
+import { fromBranches, linkByBranch } from './branches'
 import { checkouts, persist, scan, type Catalog } from './files'
 import { handOver } from './hand-over'
 import { createLive } from './live'
@@ -63,6 +64,8 @@ interface Workspace {
   catalog: Catalog
   state: ProjectState
   view: PrSnapshot
+  /** Branches, zu denen kein offener Pull Request bekannt ist. */
+  unassigned: BranchTip[]
 }
 
 function priority(w: Workspace, ids: string[]): PrReason | undefined {
@@ -92,7 +95,8 @@ export function createPullRequests(parts: PrParts) {
     const state = loadState(prProfile, project)
     if (!state) return { reason: 'unavailable' }
     live.apply(project, state)
-    const catalog = await scan(files, root, git)
+    const [catalog, branches] = await Promise.all([scan(files, root, git), remote.branches?.(root)])
+    // Nur was in den Arbeitskopien liegt, zählt für die Fassung: Neues aus Git macht keine offene Ansicht veraltet.
     const records = [...catalog.records.values()].sort((a, b) => a.item.id.localeCompare(b.item.id))
     const fingerprint = JSON.stringify([
       project,
@@ -100,13 +104,15 @@ export function createPullRequests(parts: PrParts) {
       records.map((r) => [r.item.id, r.version, r.item.worktree])
     ])
     const revision = Number.parseInt(files.hash.sha256OfText(fingerprint).slice(0, 12), 16)
-    const items = combine(
-      state,
-      records.map((r) => r.item)
-    )
-    const view = snapshot(state, items, catalog.invalid, revision)
+    const found = fromBranches(catalog, branches)
+    linkByBranch(found.items, state.remote)
+    const items = combine(state, [...[...catalog.records.values()].map((r) => r.item), ...found.items])
+    for (const item of items) if (found.landed.has(item.id)) item.merged = item.closed = true
+    const view = snapshot(state, items, catalog.invalid + catalog.conflicts.size, revision)
     for (const item of items) if (catalog.conflicts.has(item.id)) delete item.scheduledTickets
-    return { value: { root, project, state, catalog, view } }
+    const taken = new Set(items.filter((item) => open(item) && !item.github?.fork).map(({ branch }) => branch))
+    const unassigned = found.unrecorded.filter(({ name }) => !taken.has(name))
+    return { value: { root, project, state, catalog, view, unassigned } }
   }
 
   async function using<T>(
@@ -221,6 +227,8 @@ export function createPullRequests(parts: PrParts) {
       const target = await workContexts.as({ kind: 'user' }).read(w.root, action.contextId)
       if (!('value' in target)) return 'missing'
     }
+    // Sein Datensatz liegt nur in einem Commit: Ändern lässt er sich erst in einer Arbeitskopie.
+    if (!p.local && p.commit && (action.kind === 'edit' || action.kind === 'stage')) return 'unsupported'
     if (!editable(p, action)) return localChange(p, action)
     if (!open(p)) return 'blocked'
     if (action.kind === 'edit') {
@@ -261,7 +269,10 @@ export function createPullRequests(parts: PrParts) {
     w.state.favoriteOrder = p.favorite ? [...order, p.id] : order.filter((id) => id !== p.id)
   }
   async function syncRemote(w: Workspace) {
+    const fetched = await remote.fetch?.(w.root)
     const result = await remote.sync(w.root)
+    // Ohne GitHub genügt, was der Git-Server nennt.
+    if ('reason' in result && result.reason === 'unsupported' && fetched && 'value' in fetched) return
     if ('reason' in result) return result.reason
     w.state.remote = result.value.items
     w.state.login = result.value.login
@@ -372,6 +383,11 @@ export function createPullRequests(parts: PrParts) {
 
   return {
     list: (root: AbsolutePath) => using<PrSnapshot>(root, false, async (w) => ({ value: w.view })),
+    /** Die Liste und dazu die Branches ohne Pull Request. */
+    backlog: (root: AbsolutePath) =>
+      using<PrSnapshot & { unassigned: BranchTip[] }>(root, false, async ({ view, unassigned }) => ({
+        value: { ...view, unassigned }
+      })),
     inspect: (root: AbsolutePath, id: string) =>
       using<PrInspection>(root, false, async (w) => {
         const pr = w.view.items.find((item) => item.id === id)
@@ -382,7 +398,7 @@ export function createPullRequests(parts: PrParts) {
         const workflows = await prChecks(parts, root, pr, result.value.head)
         return { value: { ...result.value, workflows } }
       }),
-    /** Holt den Stand von GitHub, ohne das Projekt zu sperren oder etwas zu speichern (`live.ts`). */
+    /** Holt den Stand vom Git-Server und von GitHub, ohne das Projekt zu sperren oder etwas zu speichern (`live.ts`). */
     async refresh(root: AbsolutePath, asked?: boolean): Promise<PrResult<object>> {
       const now = await using(root, false, async ({ project, state }) => ({ value: { project, known: state.remote } }))
       if ('reason' in now) return now
@@ -392,11 +408,13 @@ export function createPullRequests(parts: PrParts) {
     /** Übergibt ihn dem Autopiloten oder nimmt das zurück; die nächste Liste zeigt es sofort. `may`: gegen den frischen Stand. */
     handOver: (root: AbsolutePath, project: string, pr: PullRequest, order: Omit<HandoverOrder, 'number'>) =>
       handOver({ remote, live }, root, project, pr, order),
-    /** Warum der jüngste Abgleich im Hintergrund scheiterte. */
+    /** Warum der jüngste Abgleich mit GitHub im Hintergrund scheiterte. */
     syncProblem: live.problem,
+    /** Wann zuletzt vom Git-Server geholt wurde und ob der jüngste Versuch scheiterte. */
+    fetched: live.fetched,
     /** Auf GitHub nicht mehr offen, auch wenn der Datensatz auf dem Rechner das noch nicht weiß. */
     isGone: live.isGone,
-    /** Seine Tickets am Commit auf GitHub, sobald sie gelesen sind. */
+    /** Seine Tickets am Commit auf GitHub oder an der Spitze seines Branches. */
     ticketsAt: live.tickets,
     place: (root: AbsolutePath, id: string) => using(root, false, async (w) => placeOf(w.view.items, w.catalog, id)),
     change: (root: AbsolutePath, revision: number, action: PrAction) =>

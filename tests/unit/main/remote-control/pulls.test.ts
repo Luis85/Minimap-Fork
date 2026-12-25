@@ -93,12 +93,22 @@ describe('im Hauptprozess', () => {
   })
 
   it('gleicht nur ab, wenn jemand die Liste ansieht, und nennt Grund und Alter des letzten Stands', async () => {
-    const { pulls, list, open, refresh, state } = computer()
+    const { pulls, clock, list, open, refresh, state } = computer()
     open.splice(1)
     refresh.mockRejectedValueOnce(new Error('kaputt'))
     list.mockResolvedValue({ value: { project: 'shop', items: [], syncedAt: 400_000, problem: 'limited' } })
     expect((await pulls.list()).projects).toEqual([{ name: 'shop', syncedMs: 600_000, problem: 'limited' }])
     expect(refresh).toHaveBeenCalledExactlyOnceWith({ root: '/shop' })
+    clock.advance(6_000)
+    const branches = [{ name: 'alt', updatedAt: 940_000, ahead: 1, behind: 2 }]
+    const git = { at: 976_000, failed: true } as const
+    list.mockResolvedValue({ value: { project: 'shop', items: [], branches, syncedAt: null, git } })
+    refresh.mockClear()
+    expect(await pulls.list()).toEqual({
+      rows: [],
+      branches: [{ name: 'alt', project: 'shop', ahead: 1, behind: 2, quietMs: 66_000 }],
+      projects: [{ name: 'shop', fetchedMs: 30_000, fetchFailed: true }]
+    })
     await pulls.read('erfunden')
     state.current = false
     await pulls.list()
@@ -186,10 +196,10 @@ describe('im Hauptprozess', () => {
     expect(await pulls.read(blog)).toBeUndefined()
     state.on = false
     expect([pulls.available(), await pulls.read(shop)]).toEqual([false, undefined])
-    expect(await pulls.list()).toEqual({ rows: [], projects: [] })
+    expect(await pulls.list()).toEqual({ rows: [], branches: [], projects: [] })
     Object.assign(state, { on: true, current: false })
     expect([pulls.available(), await pulls.read(shop)]).toEqual([false, undefined])
-    expect(await pulls.list()).toEqual({ rows: [], projects: [] })
+    expect(await pulls.list()).toEqual({ rows: [], branches: [], projects: [] })
     expect(await pulls.read('erfunden')).toBeUndefined()
   })
 })

@@ -23,9 +23,16 @@ export function paired(pr: PullRequest): pr is BranchPair {
   return !!pr.branch && !!pr.base && pr.branch !== pr.base && isSafeRefName(pr.branch) && isSafeRefName(pr.base)
 }
 
-async function resolve(run: GitCall, env: string, branch: string) {
-  const value = (await run(env, ['rev-parse', '--verify', 'refs/heads/' + branch + '^{commit}']))?.trim()
+async function resolve(run: GitCall, env: string, branch: string, place = 'refs/heads/') {
+  const value = (await run(env, ['rev-parse', '--verify', place + branch + '^{commit}']))?.trim()
   return value && oid.test(value) ? value : undefined
+}
+
+/** Kopf und Basis; ein Pull Request aus einem nicht ausgecheckten Branch nennt seinen Kopf selbst (ADR 0055). */
+async function ends(run: GitCall, env: string, pr: BranchPair) {
+  const own = resolve(run, env, pr.base)
+  if (pr.local || !pr.commit) return Promise.all([resolve(run, env, pr.branch), own])
+  return [pr.commit, (await resolve(run, env, pr.base, 'refs/remotes/origin/')) ?? (await own)]
 }
 
 // Die Arbeitskopien stammen ausschließlich aus der bestätigten Git-Familie, nie aus dem Record.
@@ -65,9 +72,8 @@ async function integratedHead(run: GitCall, env: string, head: string, base: str
 const DIFF = ['--no-ext-diff', '--no-textconv', '--no-color', '--src-prefix=a/', '--dst-prefix=b/']
 
 export async function compare(run: GitCall, env: string, pr: BranchPair): Promise<PrReply<PrInspection>> {
-  const [head, base, folder, origin] = await Promise.all([
-    resolve(run, env, pr.branch),
-    resolve(run, env, pr.base),
+  const [[head, base], folder, origin] = await Promise.all([
+    ends(run, env, pr),
     tree(run, env, pr.branch),
     remote(run, env)
   ])

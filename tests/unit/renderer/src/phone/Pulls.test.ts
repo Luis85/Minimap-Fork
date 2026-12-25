@@ -85,7 +85,7 @@ describe('Liste', () => {
     const [first, second] = page.findAll('.row-meta').map((row) => row.text())
     expect(first).toMatch(/shop.*Blockiert durch #9.*vor 1 Min/)
     expect(second).toMatch(/#12 minimap.*GitHub-Draft.*CI läuft/)
-    expect(page.get('.synced').text()).toMatch(/minimap.*vor 5 Min.*shop.*Noch nicht mit GitHub abgeglichen/)
+    expect(page.get('.synced').text()).toMatch(/minimap.*vor 5 Min.*shop.*Noch nicht abgeglichen/)
     expect(computer.reads.filter((path) => path.startsWith('/pull/'))).toEqual([])
   })
 
@@ -122,7 +122,6 @@ describe('Liste', () => {
     ['offline', 'GitHub nicht erreichbar'],
     ['limited', 'GitHub-Limit erreicht'],
     ['signed-out', 'Nicht bei GitHub angemeldet'],
-    ['unsupported', 'Kein GitHub-Repository'],
     ['unavailable', 'Nicht verfügbar']
   ] as const)('nennt bei „%s“ den Grund neben dem Alter des letzten Abgleichs', async (problem, word) => {
     csv()
@@ -163,24 +162,52 @@ describe('Liste', () => {
     expect(page.text()).toContain('Keine Pull Requests in den offenen Projekten')
   })
 
-  it('gleicht auf Knopfdruck mit GitHub ab und zeigt danach den neuen Stand', async () => {
+  it('gleicht auf Knopfdruck ab und zeigt danach den neuen Stand', async () => {
     csv()
     const page = await pairedPage()
     await click(page, 'Backlog')
     expect(page.get('.synced').text()).toContain('vor 5 Min')
     computer.addPull({ id: 'neu', title: 'Druck' })
-    await click(page, 'GitHub abgleichen')
+    await click(page, 'Abgleichen')
     expect(computer.sent.at(-1)).toEqual({ path: '/sync', body: {} })
     expect(titles(page)).toContain('Druck')
     expect(page.get('.synced').text()).not.toContain('vor 5 Min')
-    expect(page.get('[aria-label="GitHub abgleichen"]').attributes('disabled')).toBeUndefined()
+    expect(page.get('[aria-label="Abgleichen"]').attributes('disabled')).toBeUndefined()
   })
 
-  it('bietet ohne Repository auf GitHub keinen Abgleich an', async () => {
-    computer.pulls.projects.push({ name: 'minimap', problem: 'unsupported' })
+  it.each([
+    [{ problem: 'unsupported', fetchedMs: 5 * 60_000 }, 'Letzter Abgleich vor 5 Min.'],
+    [{ problem: 'unsupported' }, 'Nur auf diesem Rechner'],
+    [{ problem: 'unsupported', fetchFailed: true }, 'Git-Server nicht erreichbar'],
+    [{ syncedMs: 0, fetchFailed: true }, 'Git-Server nicht erreichbar']
+  ] as const)('gleicht auch ohne GitHub ab und sagt, wie es Git geht: %j', async (state, words) => {
+    computer.pulls.projects.push({ name: 'minimap', ...state })
     const page = await pairedPage()
     await click(page, 'Backlog')
-    expect(page.find('[aria-label="GitHub abgleichen"]').exists()).toBe(false)
+    expect(page.get('.synced').text()).toBe(words)
+    expect(page.find('[aria-label="Abgleichen"]').exists()).toBe(true)
+    expect(page.text()).toContain('Keine Pull Requests')
+    expect(page.find('.branches').exists()).toBe(false)
+  })
+
+  it('nennt eingeklappt die Branches ohne Pull Request des gewählten Projekts, die jüngsten zuerst', async () => {
+    csv()
+    computer.addPull({ id: 'b', title: 'Import', project: 'shop' })
+    const branch = { project: 'minimap', ahead: 2, behind: 7 }
+    computer.pulls.branches.push(
+      { ...branch, name: 'alt', quietMs: 3 * 60_000 },
+      { ...branch, name: 'fremd', project: 'shop', quietMs: 2 * 60_000 },
+      { ...branch, name: 'neu', quietMs: 60_000 }
+    )
+    const page = await pairedPage()
+    await click(page, 'Backlog')
+    const group = page.get('.branches')
+    expect(group.attributes('open')).toBeUndefined()
+    expect(group.get('summary').text()).toBe('Branches ohne Pull Request · 3')
+    expect(group.findAll('.name').map((name) => name.text())).toEqual(['neu', 'fremd', 'alt'])
+    await page.get('.master select').setValue('minimap')
+    expect(group.findAll('.name').map((name) => name.text())).toEqual(['neu', 'alt'])
+    expect(group.get('li').text()).toMatch(/2 voraus, 7 zurück.*vor 1 Min/)
   })
 
   it('sieht mehrmals je Minute selbst nach, aber nur solange der Reiter offen ist', async () => {

@@ -15,7 +15,7 @@ export const pullRequests = {
   loading: 'Lädt …',
   saving: 'Speichert …',
   refresh: 'Neu laden',
-  sync: 'GitHub abgleichen',
+  sync: 'Abgleichen',
   synced: 'Letzter Abgleich',
   invalid: 'Nicht lesbare Datensätze',
   empty: 'Keine Pull Requests im Projekt',

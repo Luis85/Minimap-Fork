@@ -39,6 +39,7 @@ export const promptTexts = {
     review: 'Unabhängige Prüfung',
     delivery: 'Umsetzung',
     studio: 'Studio',
+    main: 'Hauptchat vom Handy',
     idea: 'Idee vom Handy',
     assistant: 'Workflow-Assistent',
     commit: 'Commit-Vorschlag',

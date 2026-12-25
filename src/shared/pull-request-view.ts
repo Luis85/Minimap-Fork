@@ -38,6 +38,10 @@ export const prGlance = v.object({
 })
 export type PrGlance = v.InferOutput<typeof prGlance>
 
+/** Ein Branch ohne Pull Request (remote-control/34): sein letzter Commit und sein Abstand zu main. */
+export const branchGlance = v.object({ name: v.string(), updatedAt: v.number(), ahead: count, behind: count })
+export type BranchGlance = v.InferOutput<typeof branchGlance>
+
 const checkStates = ['passed', 'failed', 'running', 'skipped', 'cancelled', 'unknown'] as const
 export type PrCheckState = (typeof checkStates)[number]
 

@@ -17,6 +17,7 @@ Ein klarer Weg auf der Handyseite: Idee oder gewünschtes Ergebnis beschreiben, 
 - **A3** · muss · Ein Autopilot auf einem anderen Rechner findet den übergebenen Draft-PR und arbeitet ihn ab. · Quelle: Auftrag
 - **A4** · muss · Das Backlog auf der Handyseite zeigt die Pull Requests von GitHub mit Fortschritt und aktualisiert sich selbst. · Quelle: Auftrag
 - **A5** · muss · Native Chats führen Befehle aus, auch vom Handy begonnene. · Quelle: Auftrag
+- **A6** · muss · Das Backlog beruht auf Git und seinen Branches; GitHub ergänzt es, ist aber nicht nötig. · Quelle: Nutzer am 25.12.2026
 
 ## Entscheidungen
 
@@ -80,6 +81,16 @@ Vom Nutzer am 25.12.2026.
 23. **Session am Pull Request:** Unter der Übersicht führt ein Knopf in die Session zu diesem Pull Request oder beginnt eine. Fehlt der Worktree, legt Minimap ihn vom Branch auf GitHub an, nie aus einem Fork. Das Eingabefeld bleibt nur für die Antwort an den Autopiloten. Ändert 10.
 24. **Eingabefeld im Seitenfluss:** Es steht ohne eigene Fläche und Trennlinie unter dem Verlauf.
 25. **Abgleich auf Knopfdruck:** Neben dem letzten Abgleich holt „GitHub abgleichen“ den Stand sofort. Der Knopf fehlt, wenn kein gezeigtes Projekt auf GitHub liegt.
+
+## Backlog aus Git
+
+Vom Nutzer am 25.12.2026: „The baseline of the backlog should be git, then on top what github offers.“ Begründung und Verworfenes in [ADR 0055](../../../docs/adr/0055-das-backlog-kommt-aus-git.md).
+
+26. **Datensätze aus allen Branches:** Das Backlog liest `.minimap/pull-requests/*.md` aus jedem Branch, der nicht in main ist, ohne ihn auszuchecken. Es gilt der Datensatz, der den Branch nennt, in dem er liegt; fehlt er dort, der auf main. Liegt der Branch in einer Arbeitskopie, gilt deren Datei. Das gilt auch für die Liste am Rechner.
+27. **Erledigt nach Git:** Liegt der Datensatz auf main und ist die Arbeit dort angekommen (der Branch oder der Kopf-Commit aus dem Datensatz ist in main enthalten), ist der Pull Request erledigt, auch wenn der Datensatz noch „open“ sagt. Nach einem Squash-Merge erkennt Git das nicht; dann muss der Datensatz auf main es sagen, oder GitHub.
+28. **Abgleichen:** erst `git fetch` von `origin`, dann GitHub, falls erreichbar. Scheitert eins, gilt das andere weiter. Der Knopf heißt „Abgleichen“ und fehlt nie. Ändert 25.
+29. **GitHub obendrauf:** Von dort kommen Nummer, Entwurf, CI, Reviews, Kommentare und die Übergabe an den Autopiloten. Ohne GitHub fehlen nur diese Angaben.
+30. **Branches ohne Pull Request:** eingeklappt unter dem Backlog, mit Namen, letztem Commit und Abstand zu main.
 
 ## Beim Bau zu klären
 

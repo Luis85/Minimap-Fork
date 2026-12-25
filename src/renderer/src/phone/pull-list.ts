@@ -2,7 +2,7 @@
  * Wie das Backlog geordnet ist (remote-control/19): nach dem, was gerade geschieht. Hier steht die ganze Regel: Wer die
  * Liste anders ordnen will, ändert nur diese Datei.
  */
-import type { RemotePull } from '../../../shared/remote/pulls'
+import type { RemoteBranch, RemotePull } from '../../../shared/remote/pulls'
 
 const lanes = ['question', 'running', 'queued', 'review', 'open'] as const
 export type Lane = (typeof lanes)[number]
@@ -19,4 +19,11 @@ export function pullGroups(rows: readonly RemotePull[], project: string): { lane
   return lanes
     .map((lane) => ({ lane, rows: shown.filter((pull) => laneOf(pull) === lane) }))
     .filter((group) => group.rows.length)
+}
+
+/** Die Branches ohne Pull Request dieses Projekts, der jüngste Commit zuerst. */
+export function looseBranches(branches: readonly RemoteBranch[], project: string): RemoteBranch[] {
+  return branches
+    .filter((branch) => !project || branch.project === project)
+    .toSorted((a, b) => (a.quietMs ?? 0) - (b.quietMs ?? 0))
 }

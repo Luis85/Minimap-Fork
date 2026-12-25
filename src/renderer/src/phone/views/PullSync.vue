@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Wie alt der Abgleich mit GitHub je Projekt ist und warum kein neuerer da ist; ein Knopf holt ihn sofort. */
+/** Wie alt der Abgleich je Projekt ist und was daran scheiterte; ein Knopf holt ihn sofort, erst aus Git, dann von GitHub. */
 import { RefreshCw } from '@lucide/vue'
 import { computed } from 'vue'
 import type { RemotePullList } from '../../../../shared/remote/pulls'
@@ -11,8 +11,16 @@ import AgeWord from './AgeWord.vue'
 const props = defineProps<{ projects: RemotePullList['projects']; syncing: boolean }>()
 defineEmits<{ sync: [] }>()
 const { online } = useConnection()
-/** Ohne Repository auf GitHub gibt es nichts abzugleichen. */
-const syncs = computed(() => props.projects.some(({ problem }) => problem !== 'unsupported'))
+/** Git ist die Grundlage: Sein Alter zählt, das von GitHub nur, solange noch nichts geholt ist. Kein GitHub ist kein Fehler. */
+const states = computed(() =>
+  props.projects.map(({ name, problem, fetchFailed, fetchedMs, syncedMs }) => ({
+    name,
+    problem: problem === 'unsupported' ? undefined : problem,
+    fetchFailed,
+    age: fetchedMs ?? (fetchFailed ? undefined : syncedMs),
+    local: problem === 'unsupported' && !fetchFailed && fetchedMs === undefined
+  }))
+)
 const t = useRemoteText()
 const messages = usePrMessages()
 </script>
@@ -20,17 +28,16 @@ const messages = usePrMessages()
 <template>
   <div class="sync">
     <ul class="synced">
-      <li v-for="(state, index) in projects" :key="index">
+      <li v-for="(state, index) in states" :key="index">
         <b v-if="projects.length > 1">{{ state.name }}</b>
+        <span v-if="state.fetchFailed">{{ t.pulls.fetchFailed }}</span>
         <span v-if="state.problem">{{ t.pulls.problem[state.problem] }}</span>
-        <span v-if="state.syncedMs === undefined && !state.problem">{{ t.pulls.neverSynced }}</span>
-        <span v-else-if="state.syncedMs !== undefined"
-          >{{ messages.pullRequests.synced }} <AgeWord :ms="state.syncedMs"
-        /></span>
+        <span v-if="state.age !== undefined">{{ messages.pullRequests.synced }} <AgeWord :ms="state.age" /></span>
+        <span v-else-if="state.local">{{ t.pulls.noServer }}</span>
+        <span v-else-if="!state.problem && !state.fetchFailed">{{ t.pulls.neverSynced }}</span>
       </li>
     </ul>
     <button
-      v-if="syncs"
       type="button"
       class="button quiet"
       :aria-label="messages.pullRequests.sync"

@@ -1,6 +1,6 @@
 /**
  * Die Fähigkeiten `pull-request-view` (remote-control/12), offene Pull Requests zum Lesen, und `pull-request-handover`
- * (remote-control/23). Die Liste kommt aus dem Stand auf dem Rechner; GitHub fragen nur `read`, `refresh`, `hand` und
+ * (remote-control/23). Die Liste kommt aus dem Stand auf dem Rechner; ins Netz gehen nur `read`, `refresh`, `hand` und
  * `asked`.
  */
 import type { ImplOf } from '../../../../shared/capabilities'
@@ -21,7 +21,7 @@ import type { PackageSources } from '../../routes/package-sources'
 
 type Service = Pick<
   ReturnType<typeof createPullRequests>,
-  'list' | 'inspect' | 'refresh' | 'syncProblem' | 'isGone' | 'ticketsAt' | 'handOver'
+  'list' | 'backlog' | 'inspect' | 'refresh' | 'syncProblem' | 'fetched' | 'isGone' | 'ticketsAt' | 'handOver'
 >
 type Parts = Pick<PrParts, 'git' | 'files'> &
   Pick<PackageSources, 'boardConfig'> & { workContexts: Pick<PrParts['workContexts'], 'projectId'> }
@@ -32,9 +32,9 @@ export function pullRequestViews(
   parts: Parts,
   service: Service
 ): { view: ImplOf<'pull-request-view', 'main'>; handover: ImplOf<'pull-request-handover', 'main'> } {
-  /** Vom Commit auf GitHub, sonst aus der Arbeitskopie: Gebaut wird vielleicht auf einem anderen Rechner. */
+  /** Vom Commit auf GitHub oder in seinem Branch, sonst aus der Arbeitskopie: Gebaut wird vielleicht auf einem anderen Rechner. */
   async function ticketsOf(root: AbsolutePath, project: string, pr: PullRequest) {
-    const published = service.ticketsAt(project, pr)
+    const published = await service.ticketsAt(root, project, pr)
     return published?.length ? published : prTickets(parts, root, pr, pr.tickets.slice(0, MAX_TICKETS))
   }
   /** Der Pull Request `id` im Stand auf dem Rechner. */
@@ -52,18 +52,29 @@ export function pullRequestViews(
     async list({ root }) {
       const [project, listed, config] = await Promise.all([
         parts.workContexts.projectId(root),
-        service.list(root),
+        service.backlog(root),
         workflowConfigOf(parts, root)
       ])
       if (!('value' in project)) return refusal('unavailable')
       if ('reason' in listed) return refusal(listed.reason)
-      const { items, syncedAt } = listed.value
+      const { items, syncedAt, unassigned } = listed.value
       const problem = service.syncProblem(project.value)
       const open = items.filter((pr) => !pr.closed && !pr.merged && !service.isGone(project.value, pr))
       const glances = await Promise.all(
         open.map(async (pr) => glanceOf(pr, await ticketsOf(root, project.value, pr), config))
       )
-      return { value: { project: project.value, items: glances, syncedAt, ...(problem && { problem }) } }
+      const git = service.fetched(project.value)
+      const branches = unassigned.map(({ name, at, ahead, behind }) => ({ name, updatedAt: at, ahead, behind }))
+      return {
+        value: {
+          project: project.value,
+          items: glances,
+          branches,
+          syncedAt,
+          ...(problem && { problem }),
+          ...(git && { git })
+        }
+      }
     },
     async refresh({ root, now }) {
       const done = await service.refresh(root, now)

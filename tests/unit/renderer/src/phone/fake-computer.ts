@@ -50,7 +50,7 @@ export function fakeComputer() {
     refuse: undefined as RemoteInputRefusal | undefined
   }
   const projects: RemoteProject[] = []
-  const pulls: RemotePullList = { rows: [], projects: [] }
+  const pulls: RemotePullList = { rows: [], branches: [], projects: [] }
   /** Einzelheiten je Pull Request; `pending`: Der Rechner liest noch. */
   const pullViews = new Map<string, RemotePullAnswer | 'pending'>()
   /** Sessions je Pull Request; ohne Eintrag kennt der Rechner ihn nicht. */
@@ -108,7 +108,7 @@ export function fakeComputer() {
   function receive(path: string, body: unknown): Response {
     sent.push({ path, body })
     if (path === remotePaths.sync) {
-      for (const project of pulls.projects) Object.assign(project, { syncedMs: 0 })
+      for (const project of pulls.projects) Object.assign(project, { syncedMs: 0, fetchedMs: 0 })
       return Response.json({})
     }
     if (path === remotePaths.handover) return hand(body as RemoteHandover)

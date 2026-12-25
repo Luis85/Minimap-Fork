@@ -22,7 +22,7 @@ export async function listPulls(send: Send): Promise<RemotePullList | Unread> {
   return read(remotePullList, await patient(() => send(remotePaths.pulls)))
 }
 
-/** Lässt den Rechner jetzt mit GitHub abgleichen und wartet darauf; wie es ausging, nennt die nächste Liste. */
+/** Lässt den Rechner jetzt mit Git und GitHub abgleichen und wartet darauf; wie es ausging, nennt die nächste Liste. */
 export async function syncPulls(send: Send): Promise<void> {
   await patient(() => send(remotePaths.sync, {}))
 }

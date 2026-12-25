@@ -83,6 +83,7 @@ it('liest die offenen Pull Requests vom Rechner, ohne GitHub zu fragen', async (
         expect.objectContaining({ id: 'pr-csv', title: 'CSV-Export', updatedAt: expect.any(Number) }),
         expect.objectContaining({ id: 'pr-ohne' })
       ],
+      branches: [],
       syncedAt: null
     }
   })

@@ -83,7 +83,6 @@ export async function scan(files: Files, root: AbsolutePath, git: Git): Promise<
   const others = [...new Set(branches.values())].filter((path) => path !== root)
   for (let i = 0; i < others.length; i += 4)
     await Promise.all(others.slice(i, i + 4).map((other) => collect(files, other, catalog)))
-  catalog.invalid += catalog.conflicts.size
   return catalog
 }
 

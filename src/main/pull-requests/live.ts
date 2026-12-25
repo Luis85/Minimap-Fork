@@ -1,5 +1,5 @@
 /**
- * Der frische Stand von GitHub, solange jemand die Liste ansieht (remote-control/19). Er liegt nur im Speicher: Ein
+ * Der frische Stand vom Git-Server und von GitHub, solange jemand die Liste ansieht (remote-control/19). Er liegt nur im Speicher: Ein
  * Abgleich im Hintergrund sperrt das Projekt nicht und macht keine offene Ansicht am Rechner veraltet.
  */
 import { childEntry, ROOT_ENTRY, type AbsolutePath } from '../../shared/brands'
@@ -25,17 +25,26 @@ interface CommitTicket {
 
 interface Live {
   startedAt: number
+  /** Wie es dem Holen vom Git-Server ging; fehlt ohne Git-Server. */
+  git?: { at?: number; failed?: true }
   running?: Promise<void> | undefined
   problem?: SyncProblem
   fresh?: Pick<ProjectState, 'remote' | 'login'> & { syncedAt: number }
   /** Je Commit: Er ändert sich nie, also wird jeder nur einmal gelesen. */
   tickets: Map<string, CommitTicket[]>
+  /** Dasselbe für Branches ohne Stand von GitHub, je Pull Request. */
+  tips: Map<string, { commit: string; tickets: CommitTicket[] }>
   /** Was Minimap selbst eben auf GitHub änderte, bis ein später begonnener Abgleich es auch nennt. */
   written: Map<string, { pull: PullRequest; at: number }>
 }
 
-type Remote = Pick<PullRequestGit, 'refresh' | 'texts'>
+type Remote = Pick<PullRequestGit, 'fetch' | 'refresh' | 'texts'>
 type Texts = (files: CommitFile[]) => Promise<(string | undefined)[] | undefined>
+
+function ticketAt({ commit, path }: CommitFile, text: string | undefined): CommitTicket {
+  const entry = childEntry(ROOT_ENTRY, ...path.split('/'))
+  return { path, ticket: entry && text !== undefined ? readTicket(entry, text, commit) : undefined }
+}
 
 /** Erst die Datensätze, dann die Tickets, die sie nennen. Ohne Antwort bleibt der Commit für den nächsten Abgleich offen. */
 async function readCommits(pulls: { commit: string; pull: PullRequest }[], texts: Texts, known: Live['tickets']) {
@@ -52,12 +61,7 @@ async function readCommits(pulls: { commit: string; pull: PullRequest }[], texts
   const contents = files.length ? await texts(files) : []
   if (!contents) return
   for (const { commit } of pulls) known.set(commit, [])
-  for (const [index, { commit, path }] of files.entries()) {
-    const text = contents[index]
-    const entry = childEntry(ROOT_ENTRY, ...path.split('/'))
-    const ticket = entry && text !== undefined ? readTicket(entry, text, commit) : undefined
-    known.get(commit)?.push({ path, ticket })
-  }
+  for (const [index, file] of files.entries()) known.get(file.commit)?.push(ticketAt(file, contents[index]))
 }
 
 export function createLive(remote: Remote) {
@@ -66,13 +70,22 @@ export function createLive(remote: Remote) {
     const live = projects.get(project) ?? {
       startedAt: -Infinity,
       tickets: new Map<string, CommitTicket[]>(),
+      tips: new Map<string, { commit: string; tickets: CommitTicket[] }>(),
       written: new Map<string, { pull: PullRequest; at: number }>()
     }
     projects.set(project, live)
     return live
   }
 
+  async function fetchGit(root: AbsolutePath, live: Live): Promise<void> {
+    const done = await remote.fetch?.(root)
+    if (!done || ('reason' in done && done.reason === 'none')) delete live.git
+    else live.git = 'value' in done ? { at: Date.now() } : { ...live.git, failed: true }
+  }
+
+  /** Erst Git, dann GitHub: Was schon geholt ist, muss GitHub nicht noch einmal nennen. Scheitert eins, gilt das andere. */
   async function run(root: AbsolutePath, live: Live, known: readonly PullRequest[]): Promise<void> {
+    await fetchGit(root, live)
     const answer = await remote.refresh?.(root, known)
     if (!answer || 'reason' in answer) {
       live.problem = answer?.reason ?? 'unsupported'
@@ -131,8 +144,20 @@ export function createLive(remote: Remote) {
       return same.length > 0 && !same.some((pull) => pull.github?.number === github.number)
     },
     problem: (project: string): SyncProblem | undefined => projects.get(project)?.problem,
-    tickets(project: string, { github }: PullRequest): CommitTicket[] | undefined {
-      return github ? projects.get(project)?.tickets.get(github.head) : undefined
+    fetched: (project: string): Live['git'] => projects.get(project)?.git,
+    async tickets(root: AbsolutePath, project: string, pr: PullRequest): Promise<CommitTicket[] | undefined> {
+      const { tickets, tips } = liveOf(project)
+      const published = pr.github && tickets.get(pr.github.head)
+      const { commit } = pr
+      if (published?.length || !commit) return published ?? undefined
+      const before = tips.get(pr.id)
+      if (before?.commit === commit) return before.tickets
+      const files = pr.tickets.slice(0, MAX_TICKETS).map((path) => ({ commit, path }))
+      const texts = files.length ? await remote.texts?.(root, files) : []
+      if (!texts) return undefined
+      const read = files.map((file, index) => ticketAt(file, texts[index]))
+      tips.set(pr.id, { commit, tickets: read })
+      return read
     }
   }
 }

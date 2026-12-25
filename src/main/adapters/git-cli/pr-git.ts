@@ -5,6 +5,7 @@ import { git, pushCommit, ready } from './publish-access'
 import type { GitHubClient } from '../../ports/github-client'
 import { compare, localMerge, paired, remote } from './pr-local'
 import { interact } from './pr-interact'
+import { branchReader, fetchOrigin, localTexts } from './pr-branches'
 
 import type { GitCall } from './publish-status'
 
@@ -38,7 +39,7 @@ export function createPullRequestGit(platform: Pick<HostPlatform, 'runGit'>, gh:
   const run = git(platform)
   const policy = git(platform, true)
   async function inspect(env: string, pr: PullRequest): Promise<PrReply<PrInspection>> {
-    const local = pr.local && paired(pr) ? await compare(run, env, pr) : undefined
+    const local = (pr.local || pr.commit) && paired(pr) ? await compare(run, env, pr) : undefined
     if (!pr.github) return localAccount(gh, local)
     const origin = await remote(run, env)
     if (!origin) return local ?? { reason: 'unsupported' }
@@ -77,6 +78,8 @@ export function createPullRequestGit(platform: Pick<HostPlatform, 'runGit'>, gh:
     return gh.publish(origin.repository, pr, action)
   }
   return {
+    branches: branchReader(run),
+    fetch: (env) => fetchOrigin(run, env),
     workflows: (env, input) =>
       guard(async () => {
         const origin = await remote(run, env)
@@ -100,8 +103,12 @@ export function createPullRequestGit(platform: Pick<HostPlatform, 'runGit'>, gh:
       }
     },
     async texts(env, files) {
+      const local = await localTexts(run, env, files)
+      const absent = files.filter((_, index) => !local[index])
+      if (!absent.length) return local.map((file) => file?.text)
       const origin = await remote(run, env)
-      return origin && gh.texts?.(origin.repository, files)
+      const fetched = origin && (await gh.texts?.(origin.repository, absent))
+      return fetched && local.map((file) => (file ? file.text : fetched.shift()))
     },
     async handOver(env, order) {
       try {

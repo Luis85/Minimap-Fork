@@ -1,6 +1,6 @@
 /**
  * Die Pull Requests der offenen Projekte, solange `wanted` gilt. Der Rechner antwortet mit seinem Stand und
- * gleicht ihn, weil jemand fragt, im Hintergrund mit GitHub ab; sein Strom
+ * gleicht ihn, weil jemand fragt, im Hintergrund mit Git und GitHub ab; sein Strom
  * meldet Änderungen an Sessions, nicht an Pull Requests, darum sieht die Liste hier selbst nach.
  */
 import { computed, onScopeDispose, reactive, ref, shallowRef, watch } from 'vue'
@@ -50,7 +50,7 @@ export function usePulls(wanted: () => boolean) {
     return (running ??= load())
   }
 
-  /** Jemand will den Stand von GitHub jetzt. */
+  /** Jemand will den neuesten Stand jetzt. */
   const syncing = ref(false)
   async function sync(): Promise<void> {
     if (syncing.value) return

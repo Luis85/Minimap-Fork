@@ -1,10 +1,11 @@
 <script setup lang="ts">
-/** Das Backlog: die Pull Requests der offenen Projekte nach Geschehen, und wie alt ihr Abgleich mit GitHub ist. */
+/** Das Backlog: die Pull Requests der offenen Projekte nach Geschehen, darunter die Branches ohne einen, und wie alt der Abgleich ist. */
 import { computed } from 'vue'
 import type { RemotePull, RemotePullList } from '../../../../shared/remote/pulls'
 import { useProjectFilter } from '../composables/use-project-filter'
 import { useRemoteText } from '../composables/use-remote-text'
-import { pullGroups, type Lane } from '../pull-list'
+import { looseBranches, pullGroups, type Lane } from '../pull-list'
+import BranchList from './BranchList.vue'
 import ProjectFilter from './ProjectFilter.vue'
 import PullRow from './PullRow.vue'
 import PullSync from './PullSync.vue'
@@ -23,9 +24,14 @@ const t = useRemoteText()
 const names = computed(() => [...new Set(props.list?.projects.map(({ name }) => name))])
 const project = useProjectFilter(() => names.value, chosen)
 const groups = computed(() => pullGroups(props.list?.rows ?? [], project.value))
+const branches = computed(() => looseBranches(props.list?.branches ?? [], project.value))
 const states = computed(() => props.list?.projects.filter(({ name }) => !project.value || name === project.value) ?? [])
 /** Ohne jeden Abgleich ist offen, ob es welche gibt: Dann steht nur da, was im Weg ist. */
-const known = computed(() => states.value.every(({ syncedMs }) => syncedMs !== undefined))
+const known = computed(() =>
+  states.value.every(
+    ({ syncedMs, fetchedMs, problem }) => (syncedMs ?? fetchedMs) !== undefined || problem === 'unsupported'
+  )
+)
 const tone: Partial<Record<Lane, string>> = { question: 'status-needs-you', running: 'status-running' }
 </script>
 
@@ -48,6 +54,7 @@ const tone: Partial<Record<Lane, string>> = { question: 'status-needs-you', runn
           </li>
         </ul>
       </section>
+      <BranchList v-if="branches.length" :branches="branches" :named="names.length > 1 && !project" />
     </template>
     <div v-else-if="failed" class="empty">
       <p role="alert">{{ t.pulls.unread }}</p>

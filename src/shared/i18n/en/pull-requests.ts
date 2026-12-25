@@ -17,7 +17,7 @@ export const pullRequests: PullRequestsMessages = {
   loading: 'Loading …',
   saving: 'Saving …',
   refresh: 'Reload',
-  sync: 'Sync GitHub',
+  sync: 'Sync',
   synced: 'Last sync',
   invalid: 'Unreadable records',
   empty: 'No pull requests in this project',
