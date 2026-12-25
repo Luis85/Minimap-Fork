@@ -4,6 +4,7 @@
  */
 import type { RemoteAction, RemoteReceipt, RemoteView } from '../../shared/remote'
 import { chatHistory } from '../../shared/remote/chat-history'
+import { imageAttachments, type RemoteImages } from '../../shared/remote/images'
 import { historyPage } from '../../shared/remote/history-page'
 import { endingOf, messageVersion, runningState } from '../../shared/remote/native-state'
 import type { NativeReason } from '../../shared/sessions/native-reason'
@@ -16,6 +17,7 @@ import type { ContextGate } from '../work-contexts'
 import { ideaDraft } from './idea-draft'
 import { goesOn } from './main-chat'
 import type { IdeaPublisher } from './idea-publisher'
+import type { ReadsImages } from './image-models'
 import type { NativeItem, RemoteSources } from './sources'
 
 async function optionsFor(item: NativeItem, sessions: NativeSessions) {
@@ -64,7 +66,12 @@ export function nativeAccess(
   sessions: NativeSessions,
   item: NativeItem,
   current: () => boolean,
-  { promptText, files, publisher }: Pick<RemoteSources, 'promptText' | 'files'> & { publisher: IdeaPublisher },
+  {
+    promptText,
+    files,
+    publisher,
+    readsImages
+  }: Pick<RemoteSources, 'promptText' | 'files'> & { publisher: IdeaPublisher; readsImages: ReadsImages },
   gate?: ContextGate
 ) {
   /** Beendet, aber nur bis zur nächsten Nachricht: der Hauptchat und der Chat einer Idee (remote-control/20). */
@@ -82,6 +89,8 @@ export function nativeAccess(
       const draft = idea && (await ideaDraft(files, cwd, idea))
       const before = messageVersion(item)
       const options = await optionsFor(item, sessions)
+      const provider = sessions.providerFor(item.snapshot.providerId)
+      const images = !!options && (await readsImages(provider, options.model))
       if (!current()) return
       const ending = endingOf(item.snapshot)
       const runMs = runningFor(item)
@@ -94,6 +103,7 @@ export function nativeAccess(
         ...(ending && { ending }),
         ...(runMs !== undefined && { runMs }),
         ...(options?.profile === 'approval' && options.shell && { allowsAll: allowsAll(item.grants()) }),
+        ...(images && { images }),
         ...(resting() && { restarts: true as const }),
         writable: !!options && writable() && before === messageVersion(item)
       }
@@ -123,19 +133,21 @@ export function nativeAccess(
       )
       return receipt(answer)
     },
-    async send(prompt: string, sequence: number, mayStart = () => true): Promise<RemoteReceipt> {
+    async send(prompt: string, sequence: number, mayStart = () => true, images?: RemoteImages): Promise<RemoteReceipt> {
       const state = item.snapshot
       if (!current()) return { reason: 'gone' }
       if (messageVersion(item) !== sequence) return { reason: 'changed' }
-      if (!writable() || (resting() && !mayStart())) return { reason: 'unsuited' }
+      // In einen laufenden Auftrag lässt sich nur Text nachreichen.
+      if (!writable() || (resting() && !mayStart()) || (images && state.phase === 'active'))
+        return { reason: 'unsuited' }
       const options = await optionsFor(item, sessions)
       const valid = () => current() && messageVersion(item) === sequence && writable()
       if (!options) return { reason: 'unsuited' }
       if (!valid()) return { reason: current() ? 'changed' : 'gone' }
       if (state.phase === 'active')
         return receipt(await item.steer({ sessionId: state.sessionId, runId: state.runId, text: prompt }))
-      const start = (expectedSequence: number, still: () => boolean) =>
-        startNative(
+      const start = async (expectedSequence: number, still: () => boolean): Promise<RemoteReceipt> => {
+        const started = await startNative(
           item,
           {
             sessionId: state.sessionId,
@@ -143,17 +155,19 @@ export function nativeAccess(
             expectedSequence,
             options,
             prompt,
-            references: []
+            ...imageAttachments(images)
           },
           { gate, current: still, permission: still, promptText }
         )
-      if (!resting()) return receipt(await start(sequence, valid))
+        // Vor der Übergabe abgelehnt: ein Bild, das der Anbieter oder das Modell nicht nimmt.
+        const refused = 'reason' in started && (started.reason === 'unsupported' || started.reason === 'invalid')
+        return images && refused ? { reason: 'unsuited' } : receipt(started)
+      }
+      if (!resting()) return start(sequence, valid)
       const resumed = await item.resume()
       if ('reason' in resumed) return receipt(resumed)
       const attached = messageVersion(item)
-      return receipt(
-        await start(attached, () => current() && mayStart() && messageVersion(item) === attached && writable())
-      )
+      return start(attached, () => current() && mayStart() && messageVersion(item) === attached && writable())
     }
   }
 }

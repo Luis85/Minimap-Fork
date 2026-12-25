@@ -91,7 +91,7 @@ describe('Handyseite vom lokalen Server', () => {
 
   it('antwortet immer mit genau dieser Inhaltsrichtlinie: ohne Skript und Stil in der Seite, ohne eval', async () => {
     const policy =
-      "default-src 'none'; manifest-src 'self'; worker-src 'self'; img-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+      "default-src 'none'; manifest-src 'self'; worker-src 'self'; img-src 'self' data:; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
     for (const path of ['/', '/assets/index-1.js', '/manifest.webmanifest', '/worker.js', '/sessions']) {
       const { headers } = await get(path)
       expect([path, headers['content-security-policy']]).toEqual([path, policy])

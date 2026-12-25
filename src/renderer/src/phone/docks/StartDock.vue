@@ -3,6 +3,7 @@
  * Der untere Rand eines neuen Chats: das Eingabefeld wie in jedem Chat, darüber der Ort, darunter Berechtigungen und
  * Modell (Slots). Ohne das Recht zu starten steht dort der Weg zu den Rechten.
  */
+import type { ImageInput } from '../composables/use-images'
 import { useRemoteText } from '../composables/use-remote-text'
 import PhoneComposer from './PhoneComposer.vue'
 
@@ -18,6 +19,7 @@ defineProps<{
   hint?: string
   /** Leer und ohne Fokus nur eine Zeile. */
   rests?: boolean
+  images: ImageInput
 }>()
 defineEmits<{ device: []; send: [] }>()
 const prompt = defineModel<string>({ required: true })
@@ -38,6 +40,8 @@ const t = useRemoteText()
       :action="action"
       :ready="ready"
       :focused="focused"
+      :images="images"
+      :locked="starting"
       @send="$emit('send')"
     >
       <template #place><slot name="place" /></template>

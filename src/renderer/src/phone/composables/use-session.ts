@@ -23,6 +23,8 @@ export function useSession(id: string, gone: () => void, following: () => boolea
   const decided = ref(false)
   /** Der Auftrag, der gerade unterwegs ist: Er steht sofort im Verlauf. */
   const sending = ref<string>()
+  /** So viele Bilder gehen mit ihm. */
+  const carried = ref(0)
 
   const { refresh } = useLive(id, async () => {
     const read = await readSession(send, id)
@@ -50,11 +52,12 @@ export function useSession(id: string, gone: () => void, following: () => boolea
     return result === 'done'
   }
 
-  async function prompt(text: string): Promise<boolean> {
+  async function prompt(text: string, images: readonly string[] = []): Promise<boolean> {
     if (busy.value) return false
     decided.value = false
     sending.value = text
-    const sent = await deliver((target) => sendPrompt(send, target, text))
+    carried.value = images.length
+    const sent = await deliver((target) => sendPrompt(send, target, text, images))
     sending.value = undefined
     return sent
   }
@@ -74,6 +77,7 @@ export function useSession(id: string, gone: () => void, following: () => boolea
     busy,
     refused,
     sending,
+    carried,
     decided,
     prompt,
     decide: (request: RemoteRequest, decision: 'approve' | 'approve-session' | 'deny') =>

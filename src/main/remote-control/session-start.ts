@@ -8,6 +8,7 @@ import type { AbsolutePath, SessionId } from '../../shared/brands'
 import { sameFolder, type PathPlatform } from '../../shared/path-containment'
 import type { RemoteStartRefusal } from '../../shared/remote'
 import { offers, runProfile, type RemoteChoice } from '../../shared/remote/offer'
+import { imageAttachments } from '../../shared/remote/images'
 import type { PromptTextOf } from '../../shared/prompts/text-of'
 import type { NativeIdea } from '../../shared/sessions/native-idea'
 import type { NativeSnapshot } from '../../shared/sessions/native-session'
@@ -150,7 +151,7 @@ export function sessionStarter({
     key: string | undefined,
     valid: () => boolean
   ) {
-    const { root, request, place, model, effort, profile } = input
+    const { root, request, place, model, effort, profile, images } = input
     const opened = await sessions.open(root, key, instance)
     if ('reason' in opened) return { reason: refusalOf(opened.reason) }
     const { sessionId, sequence } = opened.value.snapshot
@@ -170,7 +171,7 @@ export function sessionStarter({
       expectedSequence: sequence,
       options: { model, effort, ...runProfile(profile) },
       prompt,
-      references: []
+      ...imageAttachments(images)
     }
     // Ein Start von Hand teilt den Ordner wie am Rechner (ADR 0024); das Handy zeigt vorher, ob dort jemand arbeitet.
     const attended = !(place.kind === 'existing' && place.alone)

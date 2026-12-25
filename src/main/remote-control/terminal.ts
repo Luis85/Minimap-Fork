@@ -3,6 +3,7 @@
  * Eingabe ist an einen gezeigten Stand gebunden; was sich inzwischen änderte, nimmt der Rechner nicht an.
  */
 import type { RemoteAction, RemoteReceipt, RemoteView } from '../../shared/remote'
+import type { RemoteImages } from '../../shared/remote/images'
 import type { TerminalScreen } from '../../shared/terminal'
 import type { Session } from '../../shared/session'
 import type { OpenEnvironment } from '../ports/window-registry'
@@ -178,7 +179,13 @@ export function terminalAccess(
       if (input.decision === 'type') return apply(input.sequence, { keys: bracketedPaste(input.text) })
       return { reason: 'unsuited' }
     }
-    async function send(prompt: string, version: number): Promise<RemoteReceipt> {
+    async function send(
+      prompt: string,
+      version: number,
+      _mayStart?: () => boolean,
+      images?: RemoteImages
+    ): Promise<RemoteReceipt> {
+      if (images) return { reason: 'unsuited' }
       if (/^[!/#]|[\p{Cc}]/u.test(prompt.replaceAll('\n', ' '))) return { reason: 'unsuited' }
       return apply(version, { prompt })
     }

@@ -57,7 +57,7 @@ const t = useRemoteText()
 const messages = useMessages()
 const { online } = useConnection()
 const atEnd = ref(true)
-const { view, history, loading, loadEarlier, busy, refused, sending, decided, ...orders } = useSession(
+const { view, history, loading, loadEarlier, busy, refused, sending, carried, decided, ...orders } = useSession(
   props.session.id,
   () => emit('gone'),
   () => atEnd.value
@@ -178,6 +178,7 @@ watch([showsDraft, listed], async ([shown, open]) => {
           :provider="session.provider"
           :asked="!!request"
           :sending="sending"
+          :carried="carried"
           @earlier="loadEarlier"
         />
         <RequestCard

@@ -26,6 +26,8 @@ const props = defineProps<{
   asked: boolean
   /** Dein Text, solange er unterwegs ist. */
   sending: string | undefined
+  /** So viele Bilder gehen mit ihm. */
+  carried: number
 }>()
 defineEmits<{ earlier: [] }>()
 const t = useRemoteText()
@@ -57,10 +59,10 @@ const ending = computed(() => {
     <p v-if="!rows.length && !request && !asked && !running && sending === undefined" class="empty">{{ t.empty }}</p>
     <template v-for="row in rows" :key="row.key">
       <ReadingTools v-if="row.kind === 'tools'" :row="row" />
-      <ChatMessage v-else-if="row.entry.role === 'user'" :text="row.entry.text" />
+      <ChatMessage v-else-if="row.entry.role === 'user'" :text="row.entry.text" :images="row.entry.images" />
       <ChatMessage v-else :text="row.entry.text" :author="author" :follows="!row.leads" :copyable="row.closes" />
     </template>
-    <ChatMessage v-if="sending !== undefined" :text="sending" pending />
+    <ChatMessage v-if="sending !== undefined" :text="sending" :images="carried" pending />
     <p v-if="ending" class="ending" :class="{ bad: view.ending?.kind !== 'interrupted' }">{{ ending }}</p>
     <ChatActivity v-if="running && sending === undefined" :last="entries.at(-1)" :run-ms="view.runMs" />
     <WaitingCard v-if="request" :request="request" />

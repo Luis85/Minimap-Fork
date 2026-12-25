@@ -3,6 +3,7 @@
 import { computed } from 'vue'
 import { ShieldCheck } from '@lucide/vue'
 import { useMessages } from '../../composables/use-i18n'
+import type { ImageInput } from '../composables/use-images'
 import { useRemoteText } from '../composables/use-remote-text'
 import ComposerChoice from './ComposerChoice.vue'
 import PhoneComposer from './PhoneComposer.vue'
@@ -14,6 +15,7 @@ const props = defineProps<{
   locked: boolean
   /** Ob der Chat ohne Freigaben arbeitet; ohne Angabe steht es hier nicht zur Wahl. */
   allowsAll: boolean | undefined
+  images: ImageInput
 }>()
 defineEmits<{ send: []; interrupt: []; 'allow-all': [on: boolean] }>()
 const draft = defineModel<string>({ required: true })
@@ -31,6 +33,8 @@ const ready = computed(() => props.writable && !!draft.value.trim())
       :ready="ready"
       :locked="locked"
       :interruptible="interruptible"
+      :images="images"
+      :images-wait="running"
       folds
       @send="$emit('send')"
       @interrupt="$emit('interrupt')"

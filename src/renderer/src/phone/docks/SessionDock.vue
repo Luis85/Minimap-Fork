@@ -7,6 +7,7 @@ import { computed } from 'vue'
 import { MESSAGE_LIMIT, type RemoteRequest, type RemoteRow, type RemoteView } from '../../../../shared/remote'
 import { useConnection } from '../composables/use-connection'
 import { useRemoteText } from '../composables/use-remote-text'
+import { useImages } from '../composables/use-images'
 import type { useSession } from '../composables/use-session'
 import type { Continuation } from '../route'
 import { dockOf, readOnlyReason } from '../session-dock'
@@ -57,6 +58,10 @@ const composer = computed(() => ({
   interruptible: !!props.view?.runId,
   allowsAll: props.view?.allowsAll
 }))
+const images = useImages(
+  () => props.session.id,
+  () => !!props.view?.images
+)
 const toRequest = computed(() => (props.request?.kind === 'question' ? t.value.reply : t.value.toRequest))
 /** Die gewählte Antwort und der eigene Text gehen zusammen ab. */
 const answer = computed(() => [props.choice, draft.value.trim()].filter(Boolean).join('\n\n'))
@@ -69,6 +74,15 @@ function continueChat(): void {
 }
 function interrupt(): void {
   if (props.view?.runId) void props.orders.interrupt(props.view.runId)
+}
+function sendMessage(): Promise<void> {
+  const { id } = props.session
+  const { list, clear } = images
+  return sendDraft(async (text) => {
+    const sent = await props.orders.prompt(text, list)
+    if (sent) clear(id)
+    return sent
+  })
 }
 async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void> {
   const text = draft.value
@@ -101,7 +115,7 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
     :locked="locked"
     @press="orders.press"
     @type="sendDraft(orders.type)"
-    @send="sendDraft(orders.prompt)"
+    @send="sendDraft((text) => orders.prompt(text))"
   />
   <ComposeDock
     v-else-if="composes"
@@ -110,8 +124,9 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
     :running="status === 'running'"
     :interruptible="composer.interruptible"
     :allows-all="composer.allowsAll"
+    :images="images"
     :locked="locked"
-    @send="sendDraft(orders.prompt)"
+    @send="sendMessage"
     @update:model-value="draft = $event"
     @interrupt="interrupt"
     @allow-all="orders.allowAll"

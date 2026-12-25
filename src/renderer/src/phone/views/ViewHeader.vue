@@ -46,9 +46,9 @@ onMounted(() => props.root || heading.value?.focus())
   flex: none;
   gap: 10px;
   align-items: center;
-  min-height: 60px;
+  min-height: 54px;
   box-sizing: border-box;
-  padding: 6px 12px;
+  padding: 2px 12px 6px;
 }
 
 .root {

@@ -12,6 +12,7 @@ import {
   type RemoteReceipt,
   type RemoteView
 } from '../../../shared/remote'
+import { IMAGE_BODY_BYTES } from '../../../shared/remote/images'
 import { remotePublish } from '../../../shared/remote/publish'
 import { remoteHandover } from '../../../shared/remote/pulls'
 import { checkLocal, firewall } from './diagnostics'
@@ -33,15 +34,18 @@ type Icons = (size: number) => Buffer
 /** Der Port der Freigabe; Anleitung und Firewall-Hinweis nennen ihn. */
 const PORT = 47831
 
+/** So lange darf eine Anfrage brauchen, bis sie ganz da ist: Bilder über ein schwaches WLAN dauern. */
+const REQUEST_MS = 45_000
+
 /** Der Ordner der gebauten Handyseite, relativ zum Bündel des Hauptprozesses (out/main), nicht zu dieser Datei. */
 const PAGE_ROOT = join(import.meta.dirname, '../phone')
 
 /**
  * Die Handyseite lädt nur eigene Dateien: kein Skript und kein Stil in der Seite, kein eval, nichts aus dem Internet.
- * `style-src` und `font-src` gelten den Stilen und Schriften des Bündels.
+ * `data:` zeigt die Bilder, die man gerade anhängt; `style-src` und `font-src` gelten den Stilen und Schriften des Bündels.
  */
 const CONTENT_SECURITY_POLICY =
-  "default-src 'none'; manifest-src 'self'; worker-src 'self'; img-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+  "default-src 'none'; manifest-src 'self'; worker-src 'self'; img-src 'self' data:; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
 
 /**
  * So lange wartet eine Antwort auf Angebot oder Start; danach sagt 202, dass es noch läuft, und das Handy fragt mit
@@ -62,9 +66,14 @@ async function soon<T>({ patienceMs }: RequestScope, work: Promise<T>): Promise<
   }
 }
 
+/** Größer als ein Text sind nur Nachrichten, die Bilder tragen können. */
+const BODY_BYTES = 32_768
+const withImages: readonly (string | undefined)[] = [remotePaths.prompt, remotePaths.start]
+
 async function body(request: IncomingMessage) {
+  const most = withImages.includes(request.url) ? IMAGE_BODY_BYTES : BODY_BYTES
   const size = Number(request.headers['content-length'])
-  if (!Number.isInteger(size) || size <= 0 || size > 32768) return
+  if (!Number.isInteger(size) || size <= 0 || size > most) return
   const chunks: Buffer[] = []
   for await (const chunk of request) chunks.push(chunk)
   const parsed = v.safeParse(v.pipe(v.string(), v.parseJson()), Buffer.concat(chunks).toString())
@@ -331,8 +340,9 @@ async function post(request: IncomingMessage, scope: RequestScope) {
   if (request.url !== remotePaths.prompt) return finish(404)
   const parsed = v.safeParse(remoteCommand, input)
   if (!parsed.success) return finish(400)
-  const { id, prompt, sequence } = parsed.output
-  received(scope, await chat.send(id, prompt, sequence, allowed, () => scope.devices.starts(scope.token)))
+  const { id, prompt, sequence, images } = parsed.output
+  const mayStart = () => scope.devices.starts(scope.token)
+  received(scope, await chat.send(id, prompt, sequence, allowed, mayStart, images))
 }
 
 function trusted(request: IncomingMessage, host: string) {
@@ -404,7 +414,7 @@ export function listen(
   platform?: PlatformId
 ): ReturnType<RemoteControl> {
   const server = createServer(
-    { key, cert, minVersion: 'TLSv1.2', requestTimeout: 10000, headersTimeout: 5000, handshakeTimeout: 5000 },
+    { key, cert, minVersion: 'TLSv1.2', requestTimeout: REQUEST_MS, headersTimeout: 5000, handshakeTimeout: 5000 },
     (req, res) => {
       void respond(req, res, chat, devices, serving).catch(() => res.destroy())
     }

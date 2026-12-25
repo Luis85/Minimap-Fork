@@ -11,6 +11,7 @@ import { useConnection } from '../composables/use-connection'
 import { useOffer } from '../composables/use-offer'
 import { useRemoteText } from '../composables/use-remote-text'
 import { useStartChoice } from '../composables/use-start-choice'
+import { useStartImages } from '../composables/use-start-images'
 import StartDock from '../docks/StartDock.vue'
 import { startProblemText, writing } from '../start-choice'
 import OfferState from './OfferState.vue'
@@ -34,6 +35,7 @@ const { allowed, projects, project, closed, offer: listed, failed, hint, load } 
 
 const offer = computed(() => listed.value && writing(listed.value))
 const { choice, pick } = useStartChoice(offer)
+const { images, attached } = useStartImages(props.pull.id, offer, choice)
 const missing = computed(() => hint.value ?? (offer.value?.providers.length ? undefined : t.value.idea.noWriting))
 const message = computed(() => [props.answer, prompt.value.trim()].filter(Boolean).join('\n\n'))
 const ready = computed(() => online.value && !props.starting && !!choice.value && !!message.value)
@@ -41,7 +43,7 @@ const ready = computed(() => online.value && !props.starting && !!choice.value &
 function submit(): void {
   if (!ready.value || !choice.value) return
   const folder = { pull: props.pull.id, question: props.pull.question ?? '' }
-  emit('start', { ...choice.value, folder, project: project.value, prompt: message.value })
+  emit('start', { ...choice.value, folder, project: project.value, prompt: message.value, ...attached() })
 }
 </script>
 
@@ -54,6 +56,7 @@ function submit(): void {
   <StartDock
     v-model="prompt"
     :allowed="allowed"
+    :images="images"
     :ready="ready"
     :starting="starting"
     :label="t.ownAnswer"

@@ -12,6 +12,7 @@ import type { ContextGate } from '../work-contexts'
 import type { IdeaPublisher } from './idea-publisher'
 import { remoteIdeas } from './ideas'
 import { remoteContinuation } from './continuation'
+import { imageModels } from './image-models'
 import { goesOn } from './main-chat'
 import { nativeAccess } from './native-chat'
 import { openProjectIds, sessionIds } from './phone-ids'
@@ -37,6 +38,7 @@ export function directory(
   const terminal = terminalAccess(sources, (session, environment) => reading.read({ session, environment, open: true }))
   const { idOf, targetOf, keepOnly } = sessionIds()
   const projects = openProjectIds(remote, current)
+  const readsImages = imageModels(sources.clock)
   /** Die Zeile der Session; am Hauptchat und an dem, was aus ihm abzweigte, steht das Projekt. */
   function ownRow(target: RemoteTarget): RemoteRow {
     const row = rowOf(idOf(target), target, now())
@@ -91,7 +93,7 @@ export function directory(
         const latest = find()
         return 'value' in latest && latest.value === found.value && !over(latest.value)
       },
-      { ...sources, publisher },
+      { ...sources, publisher, readsImages },
       gate
     )
   }
@@ -217,11 +219,11 @@ export function directory(
       const chosen = select(input.id, authorized)
       return 'reason' in chosen ? chosen : chosen.act(input)
     },
-    async send(id, prompt, sequence, authorized, mayStart) {
+    async send(id, prompt, sequence, authorized, mayStart, images) {
       const target = targetOf(id)
       if (target?.open && (await pullSessions.isHeld(target))) return { reason: 'handed' }
       const chosen = select(id, authorized)
-      return 'reason' in chosen ? chosen : chosen.send(prompt, sequence, mayStart)
+      return 'reason' in chosen ? chosen : chosen.send(prompt, sequence, mayStart, images)
     }
   }
 }

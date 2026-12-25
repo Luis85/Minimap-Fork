@@ -10,6 +10,7 @@ import type { HandoverParts } from '../../../../shared/sessions/session-handover
 import AppIcon from '../../components/ui/AppIcon.vue'
 import { useMessages } from '../../composables/use-i18n'
 import type { StartProblem } from '../api/starts'
+import { mainForm } from '../composables/use-new-session'
 import { useRemoteText } from '../composables/use-remote-text'
 import { useStartForm } from '../composables/use-start-form'
 import StartDock from '../docks/StartDock.vue'
@@ -46,14 +47,16 @@ const emit = defineEmits<{
 const prompt = defineModel<string>({ required: true })
 const t = useRemoteText()
 const messages = useMessages()
-const { online, allowed, offer, failed, hint, load, choose, choice, pick, shown, place, ready, order } = useStartForm({
-  fixed: props.source?.projectId ?? props.pull?.projectId ?? props.home?.project,
-  named: props.named,
-  source: props.source,
-  idea: props.idea,
-  starting: () => props.starting,
-  prompt
-})
+const { online, allowed, offer, failed, hint, load, choose, choice, pick, shown, place, ready, order, images } =
+  useStartForm({
+    form: props.source?.id ?? props.pull?.id ?? (props.home ? mainForm : ''),
+    fixed: props.source?.projectId ?? props.pull?.projectId ?? props.home?.project,
+    named: props.named,
+    source: props.source,
+    idea: props.idea,
+    starting: () => props.starting,
+    prompt
+  })
 const parts = ref<HandoverParts>({ ask: true, latest: true, files: false })
 const ideal = computed(() => !props.home && !props.pull && !props.source && choice.value?.folder === 'idea')
 /** Der Name des Projekts, dessen Hauptchat hier beginnt. */
@@ -108,7 +111,7 @@ function submit(): void {
         />
         <OfferState :hint="hint" :offer="offer" :chosen="!!choice" :failed="failed" @retry="load" />
         <template v-if="starting">
-          <ChatMessage :text="prompt.trim()" />
+          <ChatMessage :text="prompt.trim()" :images="images.list.length" />
           <p class="state" role="status">{{ t.starting }}</p>
         </template>
       </template>
@@ -119,6 +122,7 @@ function submit(): void {
       :allowed="allowed"
       :ready="ready"
       :starting="starting"
+      :images="images"
       :focused="!source && !home"
       @device="$emit('device')"
       @send="submit"

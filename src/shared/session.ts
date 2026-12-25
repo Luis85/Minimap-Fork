@@ -184,7 +184,8 @@ export interface OpenQuestion {
 
 /** Ein Eintrag im Verlauf der Leseansicht. */
 export type HistoryEntry =
-  | { kind: 'message'; role: 'user' | 'assistant'; text: string }
+  /** `images`: so viele Bilder trug die Nachricht. */
+  | { kind: 'message'; role: 'user' | 'assistant'; text: string; images?: number | undefined }
   /**
    * Ein Werkzeug-Aufruf oder ein Subagent, eingeklappt mit seinem Namen. `target` nennt Datei, Befehl, Suchmuster oder
    * Adresse, maskiert und gekürzt, nur zur Anzeige; es fehlt, wenn der Anbieter oder der Aufruf keines nennt.

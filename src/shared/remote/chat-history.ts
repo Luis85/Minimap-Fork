@@ -6,12 +6,18 @@ import { handoverTask } from '../prompts/handover'
 import { ideaTask } from '../prompts/idea'
 import type { PromptTextOf } from '../prompts/text-of'
 import type { HistoryEntry } from '../session'
+import { imageNameOf } from '../sessions/native-context'
 import { toolTarget } from '../sessions/tool-target'
 import { withoutFullPaths } from './history-page'
 
+interface Turn {
+  prompt: string
+  events: readonly NativeEvent[]
+  references?: readonly { readonly kind: string; readonly name?: string }[] | undefined
+}
 /** Vom Chat genügen sein Ordner und seine Beiträge. */
 interface Item {
-  entry: { cwd: string; conversation: { history: readonly { prompt: string; events: readonly NativeEvent[] }[] } }
+  entry: { cwd: string; conversation: { history: readonly Turn[] } }
 }
 type Tool = Extract<NativeEvent, { kind: 'tool' }>['tool']
 
@@ -36,10 +42,8 @@ function toolEntry({ action, exploration, target }: Tool, cwd: string): HistoryE
 /** Die Worte des Nutzers in einer ersten Nachricht, ohne was Minimap dahinter schrieb. */
 const taskOf = (prompt: string, text: PromptTextOf): string => ideaTask(handoverTask(prompt, text), text)
 
-type Turn = Item['entry']['conversation']['history'][number]
-
 /** Ein Auftrag mit allem, was darauf folgte: nachgereichte Nachrichten, Antworten und Werkzeuge. */
-function turnRows({ prompt, events }: Turn, cwd: string, promptText: PromptTextOf): HistoryEntry[] {
+function turnRows({ prompt, events, references = [] }: Turn, cwd: string, promptText: PromptTextOf): HistoryEntry[] {
   /** Ein Aufruf kann mehrere Dateien nennen: Er steht als Gruppe an der Stelle, an der er begann. */
   const rows: (HistoryEntry | HistoryEntry[])[] = []
   function say(role: 'user' | 'assistant', text: string): void {
@@ -47,7 +51,8 @@ function turnRows({ prompt, events }: Turn, cwd: string, promptText: PromptTextO
     if (role === 'assistant' && last && 'role' in last && last.role === role) last.text += text
     else rows.push({ kind: 'message', role, text })
   }
-  say('user', taskOf(prompt, promptText))
+  const images = references.filter((ref) => imageNameOf(ref) !== undefined).length
+  rows.push({ kind: 'message', role: 'user', text: taskOf(prompt, promptText), ...(images && { images }) })
   const calls = new Map<string, { status: Tool['status']; entries: HistoryEntry[]; targets: Set<string | undefined> }>()
   function use(tool: Tool): void {
     const { actionId, status, target } = tool

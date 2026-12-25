@@ -59,8 +59,13 @@ function delivered(answer: Answer): Delivery {
 }
 
 /** `sequence` bindet an den gezeigten Stand: Hat sich die Session seither geändert, nimmt der Rechner nichts an. */
-export async function sendPrompt(send: Send, target: { id: string; sequence: number }, prompt: string) {
-  return delivered(await send(remotePaths.prompt, { ...target, prompt }))
+export async function sendPrompt(
+  send: Send,
+  target: { id: string; sequence: number },
+  prompt: string,
+  images: readonly string[] = []
+) {
+  return delivered(await send(remotePaths.prompt, { ...target, prompt, ...(images.length && { images }) }))
 }
 
 export async function sendAction(send: Send, action: RemoteAction): Promise<Delivery> {

@@ -3,12 +3,15 @@
  * Das Eingabefeld der Handyseite: der Composer der App (`native-composer.css`) mit fingerbreiten Knöpfen. Steht immer am
  * unteren Rand. Enter beginnt eine neue Zeile, gesendet wird mit dem Knopf. Ohne Auswahl (`options`) bleibt es einzeilig.
  */
-import { computed, onMounted, useTemplateRef } from 'vue'
-import { ArrowUp, Square } from '@lucide/vue'
+import { computed, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { ArrowUp, Plus, Square } from '@lucide/vue'
 import { MESSAGE_LIMIT } from '../../../../shared/remote'
 import { currentLocale } from '../../composables/use-i18n'
+import { isImage } from '../clipboard'
 import { useRemoteText } from '../composables/use-remote-text'
+import type { ImageInput } from '../composables/use-images'
 import { useTapGuard } from '../composables/use-tap-guard'
+import ComposerImages from './ComposerImages.vue'
 
 /** Ab hier steht die Länge da. */
 const NEAR_LIMIT = 3600
@@ -32,12 +35,25 @@ const props = defineProps<{
   silent?: boolean
   interruptible?: boolean
   focused?: boolean
+  /** Bilder an dieser Nachricht; ohne nimmt das Feld nur Text. */
+  images?: ImageInput | undefined
+  /** Bilder warten hier, bis der laufende Auftrag fertig ist. */
+  imagesWait?: boolean
 }>()
 const emit = defineEmits<{ send: []; interrupt: [] }>()
 const slots = defineSlots<{ place?(): unknown; options?(): unknown }>()
 const text = defineModel<string>({ required: true })
 const t = useRemoteText()
 const field = useTemplateRef('field')
+/** Die Wege zu einem weiteren Bild stehen da. */
+const adding = ref(false)
+/** Ein Bild kam in ein Feld, das nur Text nimmt. */
+const refused = ref(false)
+const attached = computed(() => !!props.images?.list.length)
+const ready = computed(
+  () => props.ready && !props.locked && !props.images?.blocked && !(props.imagesWait && attached.value)
+)
+const hint = computed(() => (attached.value ? t.value.images.ask : props.placeholder))
 const name = computed(() => props.action ?? t.value.send)
 const length = computed(() => {
   if (text.value.length < NEAR_LIMIT) return undefined
@@ -47,11 +63,26 @@ const length = computed(() => {
 const stopsOnly = computed(() => !!props.interruptible && !text.value.trim())
 const guarded = useTapGuard(() => stopsOnly.value)
 function submit(): void {
-  if (!props.ready || props.locked) return
+  if (!ready.value) return
   // Der gesperrte Knopf verlöre den Fokus an die Seite.
   if (document.activeElement?.classList.contains('send')) field.value?.focus()
+  adding.value = false
   emit('send')
 }
+function added(): void {
+  adding.value = false
+  field.value?.focus()
+}
+/** Text geht vor: Wer aus einem Dokument kopiert, bekommt oft beides. */
+function receive(event: ClipboardEvent | DragEvent): void {
+  const data = 'clipboardData' in event ? event.clipboardData : event.dataTransfer
+  const files = [...(data?.files ?? [])].filter(isImage)
+  if (!files.length || data?.getData('text/plain')) return
+  event.preventDefault()
+  refused.value = !props.images
+  if (!props.locked) void props.images?.add(files)
+}
+watch(text, () => (refused.value = false))
 onMounted(() => {
   if (props.focused) field.value?.focus()
 })
@@ -60,9 +91,20 @@ onMounted(() => {
 <template>
   <form
     class="phone-composer"
-    :class="{ single: !slots.options && !slots.place, folds, rests }"
+    :class="{ single: !slots.options && !slots.place, folds, rests: rests && !attached && !adding }"
     @submit.prevent="submit"
+    @paste="receive"
+    @drop="receive"
   >
+    <ComposerImages
+      v-if="images"
+      :images="images"
+      :adding="adding"
+      :locked="!!locked"
+      :waits="!!imagesWait"
+      @added="added"
+    />
+    <p v-else-if="refused" class="refused" role="status">{{ t.images.problem.here }}</p>
     <div v-if="slots.place" class="place"><slot name="place" /></div>
     <div class="editor">
       <textarea
@@ -70,12 +112,24 @@ onMounted(() => {
         v-model="text"
         rows="1"
         :maxlength="MESSAGE_LIMIT"
-        :placeholder="placeholder"
+        :placeholder="hint"
         :aria-label="label"
         :readonly="locked"
       />
     </div>
     <div class="actions">
+      <button
+        v-if="images?.allowed"
+        type="button"
+        class="icon-button add"
+        :aria-label="t.images.add"
+        :aria-expanded="adding"
+        :disabled="locked"
+        @mousedown.prevent
+        @click="adding = !adding"
+      >
+        <Plus aria-hidden="true" />
+      </button>
       <slot name="options" />
       <small v-if="length" class="length">{{ length }}</small>
       <button
@@ -96,7 +150,7 @@ onMounted(() => {
         :class="{ preview: labelled }"
         :aria-label="labelled ? undefined : name"
         :title="labelled ? undefined : name"
-        :disabled="!ready || locked"
+        :disabled="!ready"
         @mousedown.prevent
       >
         <template v-if="labelled">{{ name }}</template>
@@ -201,6 +255,37 @@ onMounted(() => {
 
 .rests:not(:focus-within):has(textarea:placeholder-shown) :is(.place, .actions :deep(.choice)) {
   display: none;
+}
+
+.phone-composer:has(> .images, > .refused) {
+  flex-wrap: wrap;
+}
+
+.actions .add {
+  flex: none;
+  margin-right: 0;
+  color: var(--composer-label);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-round);
+}
+
+.actions .add svg {
+  width: 22px;
+  height: 22px;
+}
+
+.actions .add[aria-expanded='true'] {
+  color: var(--text);
+  background: var(--composer-control);
+}
+
+.refused {
+  flex: 1 0 100%;
+  margin: 0;
+  padding: 6px 8px 0;
+  color: var(--muted);
+  font-size: var(--text-m);
 }
 
 .length {

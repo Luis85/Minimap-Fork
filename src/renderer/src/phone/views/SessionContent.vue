@@ -16,6 +16,8 @@ defineProps<{
   asked: boolean
   /** Der eigene Text, solange er unterwegs ist. */
   sending: string | undefined
+  /** So viele Bilder gehen mit ihm. */
+  carried: number
 }>()
 defineEmits<{ earlier: [] }>()
 </script>
@@ -31,6 +33,7 @@ defineEmits<{ earlier: [] }>()
     :provider="provider"
     :asked="asked"
     :sending="sending"
+    :carried="carried"
     @earlier="$emit('earlier')"
   />
 </template>

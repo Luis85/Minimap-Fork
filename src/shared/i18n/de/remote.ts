@@ -86,6 +86,25 @@ export const remote = {
   },
   working: 'Arbeitet',
   sending: 'Wird gesendet',
+  images: {
+    add: 'Bild hinzufügen',
+    paste: 'Einfügen',
+    pick: 'Foto',
+    one: (at: number): string => `Bild ${at}`,
+    remove: (at: number): string => `Bild ${at} entfernen`,
+    attached: (count: number): string => (count === 1 ? '1 Bild' : `${count} Bilder`),
+    ask: 'Was soll damit geschehen?',
+    reading: 'Bild wird vorbereitet',
+    waits: 'Geht nach dem laufenden Auftrag',
+    problem: {
+      limit: 'Höchstens 5 Bilder.',
+      model: 'Dieses Modell liest keine Bilder.',
+      unreadable: 'Bild nicht lesbar.',
+      none: 'Kein Bild in der Zwischenablage.',
+      denied: 'Kein Zugriff auf die Zwischenablage.',
+      here: 'Hier geht nur Text.'
+    }
+  },
   /** Unten kam etwas dazu, während man weiter oben liest. */
   newBelow: 'Neue Nachricht',
   copyAnswer: 'Antwort kopieren',

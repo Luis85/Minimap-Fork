@@ -88,3 +88,14 @@ it('liest frühere Aufträge nicht neu, den laufenden und nach einem Wechsel der
   useLanguage('en')
   expect(read()[2]).toMatchObject({ name: 'File' })
 })
+
+it('nennt zu einer Nachricht die Zahl ihrer Bilder, keine Namen und keine anderen Anhänge', () => {
+  const references = [
+    { kind: 'attachment', name: 'bild-1.png' },
+    { kind: 'attachment', name: 'geheim.txt' }
+  ]
+  const entry = { cwd: '/shop', conversation: { history: [{ prompt: 'Los', events: [], references }] } }
+  expect(chatHistory({ entry }, catalogueTexts('de'))).toEqual([
+    { kind: 'message', role: 'user', text: 'Los', images: 1 }
+  ])
+})

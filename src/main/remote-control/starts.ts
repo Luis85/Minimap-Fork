@@ -89,7 +89,7 @@ export function remoteStarts(parts: StartsParts): RemoteStarts {
   async function start(input: RemoteStart, authorized: () => boolean): Promise<RemoteStarted> {
     const environment = projects.projectOf(input.project)
     if (!environment) return { reason: 'closed' }
-    const { request, provider, model, effort, profile, folder } = input
+    const { request, provider, model, effort, profile, folder, images } = input
     const root = environment.path
     const pull = typeof folder === 'object' ? inPull(folder.pull, root, folder.question) : undefined
     const answers = typeof folder === 'object' && folder.question !== undefined ? pull : undefined
@@ -98,7 +98,7 @@ export function remoteStarts(parts: StartsParts): RemoteStarts {
     if ((idea || answers) && profile === 'read-only') return { reason: 'changed' }
     const place = pull ? ({ kind: 'existing', find: pull.find, alone: !!answers } as const) : placeOf(folder, idea)
     const prompt = messageOf(root, input, idea, answers)
-    const order = { request, root, provider, model, effort, profile, place, prompt, link: pull?.link }
+    const order = { request, root, provider, model, effort, profile, images, place, prompt, link: pull?.link }
     const release = pull?.hold()
     const started = await starter.begin(order, authorized).finally(() => release?.())
     if ('reason' in started) return started

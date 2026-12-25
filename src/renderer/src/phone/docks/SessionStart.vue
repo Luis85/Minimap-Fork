@@ -22,7 +22,8 @@ const props = defineProps<{
 const emit = defineEmits<{ start: [order: Omit<RemoteStart, 'request'>] }>()
 const prompt = defineModel<string>({ required: true })
 const t = useRemoteText()
-const { allowed, offer, failed, hint, load, choose, choice, pick, shown, place, ready, order } = useStartForm({
+const { allowed, offer, failed, hint, load, choose, choice, pick, shown, place, ready, order, images } = useStartForm({
+  form: '',
   named: props.named,
   starting: () => props.starting,
   prompt
@@ -40,7 +41,16 @@ function submit(): void {
     </div>
     <p v-if="problem" class="notice" role="alert">{{ startProblemText(problem, t) }}</p>
     <p v-if="starting" class="stand" role="status">{{ t.starting }}</p>
-    <StartDock v-model="prompt" allowed rests :ready="ready" :starting="starting" :hint="t.newSession" @send="submit">
+    <StartDock
+      v-model="prompt"
+      :images="images"
+      allowed
+      rests
+      :ready="ready"
+      :starting="starting"
+      :hint="t.newSession"
+      @send="submit"
+    >
       <template #place><StartPlace v-bind="place" @choose="choose" @pick="pick" /></template>
       <template v-if="shown" #options><StartOptions :offer="shown" :choice="choice" @pick="pick" /></template>
     </StartDock>

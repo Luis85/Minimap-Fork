@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** Eine Nachricht wie im Chat der App: Antworten als Markdown, deine Aufträge (ohne `author`) rechts im Wortlaut. */
 import { onBeforeUnmount, ref } from 'vue'
-import { Check, Copy } from '@lucide/vue'
+import { Check, Copy, Image } from '@lucide/vue'
 import { useMessages } from '../../composables/use-i18n'
 import { copyText } from '../clipboard'
 import { useRemoteText } from '../composables/use-remote-text'
@@ -16,6 +16,8 @@ const props = defineProps<{
   copyable?: boolean
   /** Dein Text ist noch unterwegs. */
   pending?: boolean
+  /** So viele Bilder trägt deine Nachricht. */
+  images?: number | undefined
 }>()
 const t = useRemoteText()
 const messages = useMessages()
@@ -34,6 +36,9 @@ async function copy(): Promise<void> {
     <h2 class="author" :class="{ 'visually-hidden': !author || follows }">{{ author ?? t.you }}</h2>
     <MessageText v-if="author" :text="text" :copyable="copyable" />
     <p v-else class="text">{{ text }}</p>
+    <span v-if="images" class="quiet images"
+      ><Image :size="14" aria-hidden="true" />{{ t.images.attached(images) }}</span
+    >
     <span v-if="pending" class="quiet sending">{{ t.sending }}</span>
     <button v-if="author && copyable" type="button" class="button quiet copy" @click="copy">
       <Check v-if="result === 'copied'" :size="16" aria-hidden="true" /><Copy v-else :size="16" aria-hidden="true" />
@@ -78,6 +83,14 @@ async function copy(): Promise<void> {
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-m);
   white-space: pre-wrap;
+}
+
+.images {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  justify-self: end;
+  font-size: var(--text-s);
 }
 
 .sending {

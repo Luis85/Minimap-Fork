@@ -3,9 +3,13 @@
  * `env(safe-area-inset-top)` dort oft 0, obwohl die Statusleiste über der Seite liegt (WebKit 301994).
  */
 
-/** So weit reicht der dunkle Verlauf unter der Statusleiste in die Seite, auch wenn sie erst darunter beginnt. */
-const FADE = 32
-/** Die Statusleiste neben Kamera oder Dynamic Island. */
+/** Beginnt die Seite schon unter der Statusleiste, dunkelt iOS nur ihren ersten Streifen ab. */
+const FADE = 16
+/** Um so viel niedriger als der Bildschirm ist die Seite mindestens, wenn sie erst unter der Statusleiste beginnt. */
+const BELOW = 32
+/** Die Statusleiste je Bildschirmhöhe: Neben der Kamera ist sie niedriger als neben der Dynamic Island. */
+const BARS: Readonly<Record<number, number>> = { 812: 50, 844: 47, 852: 59, 896: 48, 912: 68, 926: 47, 932: 59 }
+/** Die der neuesten Modelle, auch für unbekannte. */
 const BAR = 62
 /** Ab dieser Höhe hat ein iPhone eine Kamera im Bildschirm; darunter ist die Statusleiste kürzer als der Verlauf. */
 const TALL = 812
@@ -22,8 +26,8 @@ interface Page {
 /** Quer hat ein iPhone keine Statusleiste. */
 export function leastTop({ width, height, screen }: Page): number {
   if (width > height && height < PHONE) return 0
-  const covered = width < PHONE && screen >= TALL && height > screen - FADE
-  return covered ? BAR : FADE
+  const covered = width < PHONE && screen >= TALL && height > screen - BELOW
+  return covered ? (BARS[screen] ?? BAR) : FADE
 }
 
 /** Ob die Seite vom Home-Bildschirm eines iPhones oder iPads läuft; nur dort gibt es diese Angabe. */

@@ -8,6 +8,7 @@ import { draftingWith, startingWith, type StartChoice } from '../start-choice'
 import { useConnection } from './use-connection'
 import { useOffer } from './use-offer'
 import { useStartChoice } from './use-start-choice'
+import { useStartImages } from './use-start-images'
 
 interface Form {
   /** Nur dieses Projekt; ohne wählt der Nutzer, anfangs steht `named` da. */
@@ -19,9 +20,11 @@ interface Form {
   idea?: boolean | undefined
   starting: () => boolean
   prompt: Readonly<Ref<string>>
+  /** Zu welchem Formular die angehängten Bilder gehören (`use-new-session.ts`). */
+  form: string
 }
 
-export function useStartForm({ fixed, named, source, idea, starting, prompt }: Form) {
+export function useStartForm({ fixed, named, source, idea, starting, prompt, form }: Form) {
   const { online } = useConnection()
   const { allowed, projects, project, closed, offer, failed, hint, load, choose } = useOffer({ fixed, named })
   const begin: Partial<StartChoice> = idea ? { folder: 'idea' } : startingWith(source)
@@ -31,10 +34,13 @@ export function useStartForm({ fixed, named, source, idea, starting, prompt }: F
   const shown = computed(() => (choice.value?.folder === 'idea' ? drafting.value : offer.value))
   /** Die Projekte zur Wahl; ist das der fortgesetzten Session geschlossen, keines. */
   const choices = computed(() => (closed.value ? [] : (projects.value ?? [])))
+  const { images, attached } = useStartImages(form, offer, choice)
   const ready = computed(() => online.value && !starting() && !!choice.value && !!prompt.value.trim())
   /** Der Auftrag, wie er dasteht; nichts, solange etwas fehlt. */
-  const order = () =>
-    ready.value && choice.value ? { ...choice.value, project: project.value, prompt: prompt.value.trim() } : undefined
+  const order = () => {
+    if (!ready.value || !choice.value) return undefined
+    return { ...choice.value, project: project.value, prompt: prompt.value.trim(), ...attached() }
+  }
   /** Für `StartPlace.vue`. */
   const place = computed(() => ({
     projects: choices.value,
@@ -44,5 +50,5 @@ export function useStartForm({ fixed, named, source, idea, starting, prompt }: F
     shared: !!offer.value?.shared,
     folder: choice.value?.folder
   }))
-  return { online, allowed, offer, failed, hint, load, choose, choice, pick, shown, place, ready, order }
+  return { online, allowed, offer, failed, hint, load, choose, choice, pick, shown, place, ready, order, images }
 }

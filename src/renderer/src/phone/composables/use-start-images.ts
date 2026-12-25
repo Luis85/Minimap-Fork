@@ -1,0 +1,21 @@
+/** Die Bilder einer Nachricht, die eine Session beginnt: ob das gewählte Modell sie liest, und wie sie im Auftrag stehen. */
+import type { Ref } from 'vue'
+import type { RemoteOffer } from '../../../../shared/remote'
+import type { StartChoice } from '../start-choice'
+import { startPlace, useImages } from './use-images'
+
+/** `form`: das Formular, zu dem sie gehören (`use-new-session.ts`). */
+export function useStartImages(
+  form: string,
+  offer: Readonly<Ref<RemoteOffer | undefined>>,
+  choice: Readonly<Ref<StartChoice | undefined>>
+) {
+  const images = useImages(
+    () => startPlace(form),
+    () => {
+      const provider = offer.value?.providers.find(({ id }) => id === choice.value?.provider)
+      return !!provider?.models.find(({ id }) => id === choice.value?.model)?.images
+    }
+  )
+  return { images, attached: () => (images.list.length ? { images: [...images.list] } : {}) }
+}

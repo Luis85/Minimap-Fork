@@ -12,10 +12,10 @@ import { usePulls } from './composables/use-pulls'
 import { useInstall } from './composables/use-install'
 import { useRemoteText } from './composables/use-remote-text'
 import { useSessions } from './composables/use-sessions'
-import { provideStartDefaults } from './composables/use-start-defaults'
+import { startPlace } from './composables/use-images'
+import { providePage } from './composables/use-page'
 import { useSheet } from './composables/use-sheet'
 import { createRow, useViewFocus } from './composables/use-view-focus'
-import { useVisibleArea } from './composables/use-visible-area'
 import { useWaitingPulls } from './composables/use-waiting-pulls'
 import { useWays } from './composables/use-ways'
 import { useWide } from './composables/use-wide'
@@ -34,8 +34,7 @@ import SessionView from './views/SessionView.vue'
 import TabBar from './views/TabBar.vue'
 
 const t = useRemoteText()
-useVisibleArea()
-provideStartDefaults()
+const { forget } = providePage()
 const { paired, pairing, unsaved, device } = useConnection()
 // Ohne Zugang gibt es nichts, wohin es zurückginge.
 if (!paired.value && !pairing.value) forgetPlace()
@@ -68,6 +67,7 @@ const news = ref<string>()
 const filter = ref('')
 const { drafts, draftOf, clearDraft } = useDrafts(kept.drafts)
 const start = useNewSession((row, linked) => {
+  forget(startPlace(start.form.value))
   // Wer das Formular inzwischen verließ, findet die Session in der Liste.
   if (writing.value === start.form.value) go({ ...origin(), session: row })
   if (!linked) news.value = t.value.pulls.unlinked
@@ -149,6 +149,7 @@ watch(paired, (now) => {
   pulls.reset()
   drafts.clear()
   start.reset()
+  forget()
 })
 </script>
 

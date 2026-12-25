@@ -86,6 +86,25 @@ export const remote = {
   },
   working: 'Working',
   sending: 'Sending',
+  images: {
+    add: 'Add image',
+    paste: 'Paste',
+    pick: 'Photo',
+    one: (at: number): string => `Image ${at}`,
+    remove: (at: number): string => `Remove image ${at}`,
+    attached: (count: number): string => (count === 1 ? '1 image' : `${count} images`),
+    ask: 'What should happen with it?',
+    reading: 'Preparing image',
+    waits: 'Sends after the current run',
+    problem: {
+      limit: '5 images at most.',
+      model: 'This model does not read images.',
+      unreadable: 'Image not readable.',
+      none: 'No image in the clipboard.',
+      denied: 'No access to the clipboard.',
+      here: 'Text only here.'
+    }
+  },
   /** Unten kam etwas dazu, während man weiter oben liest. */
   newBelow: 'New message',
   copyAnswer: 'Copy answer',

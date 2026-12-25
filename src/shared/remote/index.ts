@@ -5,6 +5,7 @@
  */
 import * as v from 'valibot'
 import { remoteDraft } from './draft'
+import { remoteImages } from './images'
 import { remotePublication } from './publish'
 import { remotePull } from './pulls'
 import { sessionHistorySchema } from '../contract/session-history'
@@ -95,7 +96,7 @@ const target = { id: uuid, sequence: v.pipe(v.number(), v.safeInteger(), v.minVa
 /** So viele Zeichen nimmt der Rechner in einer Nachricht oder Antwort an. */
 export const MESSAGE_LIMIT = 4000
 const text = v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(MESSAGE_LIMIT))
-export const remoteCommand = v.strictObject({ ...target, prompt: text })
+export const remoteCommand = v.strictObject({ ...target, prompt: text, images: remoteImages })
 const request = { ...target, requestId: v.string(), actionId: v.string(), runId: v.string() }
 export const remoteAction = v.variant('decision', [
   /** Hält genau diesen Lauf eines nativen Chats an. */
@@ -227,6 +228,8 @@ export const remoteView = v.object({
   /** Das Ende des Verlaufs; fehlt bei einem Terminal und wo er sich nicht lesen ließ. */
   history: v.optional(remoteHistory),
   terminal: v.optional(remoteFrame),
+  /** Ob die nächste Nachricht Bilder tragen kann. */
+  images: v.optional(v.literal(true)),
   /** So lange läuft der Auftrag eines nativen Chats schon, in Millisekunden. */
   runMs: v.optional(v.pipe(v.number(), v.minValue(0))),
   /** Wie der letzte Auftrag eines nativen Chats endete, wenn nicht mit einer Antwort. */
@@ -263,7 +266,14 @@ export type RemoteProject = v.InferOutput<typeof remoteProjects>[number]
 const remoteProvider = v.object({
   id: v.string(),
   state: v.picklist(['ready', 'signed-out', 'unavailable']),
-  models: v.array(v.object({ id: v.string(), efforts: v.array(v.string()), defaultEffort: v.nullable(v.string()) })),
+  models: v.array(
+    v.object({
+      id: v.string(),
+      efforts: v.array(v.string()),
+      defaultEffort: v.nullable(v.string()),
+      images: v.optional(v.literal(true))
+    })
+  ),
   profiles: v.array(remoteProfile)
 })
 export type RemoteProvider = v.InferOutput<typeof remoteProvider>
@@ -296,6 +306,7 @@ export const remoteStart = v.strictObject({
     v.strictObject({ pull: uuid, question: v.optional(v.pipe(v.string(), v.maxLength(4000))) })
   ]),
   prompt: text,
+  images: remoteImages,
   /** Setzt diese Session fort: ihre Kennung und die Teile ihres Verlaufs. Den Text dazu liest nur der Rechner. */
   source: v.optional(v.strictObject({ session: uuid, parts: handoverParts }))
 })
