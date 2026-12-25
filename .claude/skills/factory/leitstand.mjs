@@ -103,8 +103,8 @@ export function overview(run, departments, { now = Date.now(), git = {} } = {}) 
   // Dieselbe Frage aus zwei Dateien steht einmal da, in der Fassung des Art-Directors.
   const once = new Set()
   const questions = [run, ...files].flatMap((file) =>
-    list(file.questions).filter((q) => !q.answer).map((q) => ({ ...q, id: questionId(q), from: file.title ?? 'Art-Director' }))
-  ).filter(({ id }) => !once.has(id) && once.add(id))
+    list(file.questions).map((q) => ({ ...q, id: questionId(q), from: file.title ?? 'Art-Director' }))
+  ).filter(({ id, answer }) => !once.has(id) && once.add(id) && !answer)
   const counts = Object.fromEntries(STAGES.map((stage) => [stage, packages.filter((p) => p.stage === stage).length]))
   return {
     title: run.title,
