@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T18:08:20Z",
+  "updated": "2026-12-25T18:34:27Z",
   "state": "arbeitet",
   "doing": "Der Kern verliert nie Ungespeichertes: Behebung zum Kern ohne Fenster",
   "session": "https://claude.ai/code/session_012v81oXW2WqCSNvmYufhLda",
@@ -476,6 +476,16 @@
       "state": "geliefert",
       "branch": "pr-369/agenten-zugriff-41",
       "commit": "09f1eec80"
+    },
+    {
+      "id": "M2-1",
+      "state": "in Arbeit",
+      "branch": "pr-369/workflow-board-67"
+    },
+    {
+      "id": "M2-3",
+      "state": "in Arbeit",
+      "branch": "pr-369/workflow-board-67"
     }
   ],
   "questions": [
@@ -560,10 +570,10 @@
   "handover": [
     "33 geliefert (643b505f5, KERN33-2 bis -8, -10, -11 behoben), Nachprüfung abwarten; der Merge-Koordinator nimmt es dann in stand-m2.",
     "Grund für startTurn in 33: Electrons Einzelinstanz bekamen unter Linux 35 von 1057 Paaren doppelt. Mit startTurn 250 echte Doppelstarts ohne Fehler.",
-    "41 frei und beim Merge-Koordinator (09f1eec80). 67 als Zwischenstand gepusht (4ff1d3559): wartet auf pr-369/befunde-board67-2 und die volle Prüfung, dann dem Review melden.",
+    "41 frei und beim Merge-Koordinator (09f1eec80). 67 lokal c60f0eb7b: alle BOARD67-Befunde, M2-1 (feature bleibt Pflicht und Text, Art-Director) und M2-3 behoben; volle Prüfung läuft, dann pushen und melden.",
     "AGENT_API_VERSION steht auf stand-m2 auf 1.8 und wird je Welle vom Merge-Koordinator gehoben, nicht mehr von mir.",
-    "35 und 36 enthalten 33 lokal und werden geprüft, dann pushen. 36: Den CI-Lauf startet der Merge-Koordinator (electron-e2e.yml, vom Nutzer erlaubt), Link ins Ticket. 45 wartet auf 43 und 67.",
-    "Kein Schreiber läuft. Prüfungen: pruef-35b.log, pruef-36b.log, pruef-67b.log im Scratchpad. Ungepusht: 35 und 36.",
+    "35 (db3cc9f2b) und 36 (a167a07dc) geliefert, beide enthalten 33 (643b505f5). 36: CI-Lauf startet der Merge-Koordinator (vom Nutzer erlaubt), Link ins Ticket. 45 wartet auf 43 und 67.",
+    "Review für M2 ist Sitzung 8 (session_012v81oZgi1TnNqAFCp8jAYm). Vor jeder Lieferung die ganze Suite --project lint und tests/e2e/tsconfig.e2e.json. Kein Schreiber läuft.",
     "Gesperrt bis die Tickets ergänzt sind: whiteboards/12, 13, app-whiteboards/08, 09, erweiterungen/57, dateien/93, 94, 96, 97.",
     "Nach workflow-board/68 das Ergebnis melden, bevor M3 beginnt."
   ]
