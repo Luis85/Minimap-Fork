@@ -22,3 +22,10 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
   - Prüfung: review · Vergleich im Kommentar des Tickets · manual
 
 ## Comments
+
+### 2026-12-25 · Umsetzung
+
+- Neuer Ort der Lesehelfer: `src/shared/workflow/board-folders.ts` (`ticketTarget`, `isFolderName`, `visibleEntries`, `areaFolders`, `featureShape`, `ticketFiles`). `areaFolders` nimmt den Ordner `ideen` aus, `ticketFiles` wählt `NN-slug.md`; beides stand vorher in `read.ts`.
+- Ein Bündel nur aus diesem Modul: 11 Module, 1,6 KB minifiziert, keines aus `src/shared/i18n/`.
+- Vergleich für dieses Repository (Basisordner `.scratch`, `leseBereiche` gegen `createWorkflowReader`): beide 74 Bereiche mit gleicher ID, gleichem Titel und Epic in gleicher Reihenfolge, beide 2337 Tickets mit gleichen Pfaden. Heute hat jeder Bereich eine `spec.md`; die Ausgabe von `npm run ueberblick -- --json` ist darum vor und nach der Änderung gleich (ohne GitHub gelesen).
+- Nur das Board begrenzt die Mengen (500 Bereiche, 2000 Tickets je Bereich) und weist Verweise ab, die aus der Umgebung führen; der Überblick tut beides wie bisher nicht.
