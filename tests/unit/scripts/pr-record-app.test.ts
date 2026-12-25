@@ -67,6 +67,8 @@ const EXPECTED: Record<string, string | string[]> = {
   'abweichend-kennung.md': ['description'],
   // Die App übergeht Fehler im YAML und nimmt, was sich lesen ließ.
   'abweichend-kaputtes-yaml.md': 'nur die App liest',
+  // Ebenso jeder andere Verstoß gegen das Schema der App, etwa ein fehlendes Pflichtfeld oder ein falscher Typ.
+  'abweichend-ohne-titel.md': 'nur das Skript liest',
   'abweichend-stufe.md': 'nur das Skript liest',
   // Nur das Skript hebt Fassung 1 auf Fassung 3.
   'fassung-1.md': 'nur das Skript liest',
