@@ -4,19 +4,21 @@
 
 **Type:** task
 
-**Status:** needs-info — der Entwurf hat die dritte Prüfung nicht bestanden (kein P0); offen sind nur Punkte zu Geräten am Tor
+**Status:** ready-for-agent
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 11 · Entscheidungen 149, 169
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 11 · Entscheidungen 149, 169, 229, 224
 
 **Anforderungen:** A11, A26
 
-Was #358 schon bringt und was bleibt: [Erhebung](../../architecture/research/einordnung/f-http.md), Teil 12. Kriterium 4 kennt die Zeit der Kopplung noch nicht und kürzt deshalb ab dem Lesen; 59 ersetzt es durch die Frist ab der Kopplung und bringt den Abgleich, sobald es das Journal gibt. Zu Kriterium 5: Der Server zählt Verbindungen vor der Anmeldung (`maxConnections = 64` in `src/main/adapters/remote-control/index.ts`); die Zahl 8 ist ein Vorschlag des Entwurfs. Stand je Befund der ersten und der zweiten Prüfung: [Erhebung](../../architecture/research/einordnung/f-http.md), Teil 18 und 19.
+Was #358 schon bringt und was bleibt: [Erhebung](../../architecture/research/einordnung/f-http.md), Teil 12. Kriterium 4 kennt die Zeit der Kopplung noch nicht und kürzt deshalb ab dem Lesen; 59 ersetzt es durch die Frist ab der Kopplung und bringt den Abgleich, sobald es das Journal gibt. Zu Kriterium 5: Der Server zählt Verbindungen vor der Anmeldung (`maxConnections = 64` in `src/main/adapters/remote-control/index.ts`); die Zahl 8 hat der Nutzer mit E224 als Startwert gesetzt. Stand je Befund der ersten und der zweiten Prüfung: [Erhebung](../../architecture/research/einordnung/f-http.md), Teil 18 und 19.
 
 **Baut auf:** Pull Request #358 (Remote Control), seit dem 24. Dezember in `main`
 
-**Zweite Prüfung nicht bestanden (24. Dezember 2026):** Fünf neue Befunde der Stufe P1, und zwei der ersten Prüfung sind nur zum Teil behoben (erster [Bericht](../../architecture/research/einordnung/j-pruefung-http-remote-control.md)). Die zweite Fassung des Entwurfs vom 25. Dezember 2026 (E195 bis E208) hat die dritte Prüfung nicht bestanden ([Bericht](../../architecture/research/einordnung/n-dritte-pruefung-http-remote-control.md)): kein P0; „HTTP auf Loopback“ ist ohne offenen P1, fünf P1 betreffen Geräte am Tor. Gebaut wird erst, wenn der Nutzer das Gate für dieses Ticket freigibt.
+**Zweite Prüfung nicht bestanden (24. Dezember 2026):** Fünf neue Befunde der Stufe P1, und zwei der ersten Prüfung sind nur zum Teil behoben (erster [Bericht](../../architecture/research/einordnung/j-pruefung-http-remote-control.md)). Die zweite Fassung des Entwurfs vom 25. Dezember 2026 (E195 bis E208) hat die dritte Prüfung nicht bestanden ([Bericht](../../architecture/research/einordnung/n-dritte-pruefung-http-remote-control.md)): kein P0; „HTTP auf Loopback“ ist ohne offenen P1, fünf P1 betreffen Geräte am Tor. Freigegeben am 25. Dezember 2026 (E229): HTTP auf Loopback ist nach der dritten Prüfung ohne offenen P1.
 
-**Zweite Fassung (25. Dezember 2026):** Die Kriterien sind nach den Befunden N1 bis N16 der [zweiten Prüfung](../../architecture/research/einordnung/l-zweite-pruefung-http-remote-control.md) und nach E195 bis E208 überarbeitet; welcher Befund wo steht, nennt die Erhebung in Teil 19. Die erneute Prüfung steht aus.
+**Zweite Fassung (25. Dezember 2026):** Die Kriterien sind nach den Befunden N1 bis N16 der [zweiten Prüfung](../../architecture/research/einordnung/l-zweite-pruefung-http-remote-control.md) und nach E195 bis E208 überarbeitet; welcher Befund wo steht, nennt die Erhebung in Teil 19.
+
+**Runde 21 (25. Dezember 2026):** Die Entscheidungen E219 bis E224 und E234 bis E236 sind eingearbeitet. Stand je Befund der dritten Prüfung: [Erhebung](../../architecture/research/einordnung/f-http.md), Teil 19.5.
 
 ## Abnahmekriterien
 
@@ -28,7 +30,7 @@ Was #358 schon bringt und was bleibt: [Erhebung](../../architecture/research/ein
   - Prüfung: review · Unit-Test; Suche nach `===` und `!==` auf Geheimnissen im Adapter · manual
 - [ ] Beim Lesen des Bestands wird ein Ablauf, der mehr als 90 Tage in der Zukunft liegt, auf 90 Tage ab dem Lesen gekürzt und so gespeichert (E169).
   - Prüfung: critical · Test mit einem Ablauf knapp unter und knapp über 90 Tagen; Test: Der gekürzte Wert steht danach in der Datei · manual
-- [ ] Von den 64 Verbindungen des Servers hält eine Absenderadresse höchstens 8 (Startwert, A26), vor wie nach der Anmeldung; jede weitere wird geschlossen. Ein Rechner ohne Kopplung kann so nicht alle Verbindungen belegen.
+- [ ] Von den 64 Verbindungen des Servers hält eine Absenderadresse höchstens 8 (Startwert, A26, E224), vor wie nach der Anmeldung; jede weitere wird geschlossen. Ein Rechner ohne Kopplung kann so nicht alle Verbindungen belegen.
   - Prüfung: standard · Test: acht offene Verbindungen einer Adresse, die neunte wird geschlossen, eine zweite Adresse wird bedient · manual
 
 ## Comments

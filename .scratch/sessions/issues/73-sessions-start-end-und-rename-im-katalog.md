@@ -8,14 +8,14 @@
 
 **Status:** ready-for-agent
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 5 · Entscheidungen 75, 92, 100, 117, 177
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 5 · Entscheidungen 75, 92, 100, 117, 177, 222, 236
 
 **Anforderungen:** A2, A4, A11, A24
 
 ## Abnahmekriterien
 
-- [ ] `sessions.start` startet eine Terminal-Session (Anbieter, Ordner, erster Prompt als Argument, wie der Autopilot heute) oder eine native Session und antwortet mit der Kennung; Stufe `control`.
-  - Prüfung: standard · Test mit Fakes der Anbieter · manual
+- [ ] `sessions.start` startet eine Terminal-Session (Anbieter, Ordner, erster Prompt als Argument, wie der Autopilot heute) oder eine native Session und antwortet mit der Kennung; Stufe `control`. `sessions.start` nimmt dazu drei Eingaben, die für jeden Aufrufer mit `control` gelten (E222, E236): einen neuen Worktree als Arbeitsordner; den Bezug auf einen Pull Request (die Session startet in dessen Worktree und ist mit ihm verknüpft); und `source` für „In neuem Chat fortsetzen“ (der Kern liest den Verlauf der genannten Session und stellt ihn der neuen als ersten Auftrag zu). `source` beginnt eine neue Session; das Fortsetzen einer Session über ihre Kennung (E114, 85) ist etwas anderes. Heute gibt es die drei nur am Weg des Handys (`src/main/remote-control/session-start.ts`, `continuation.ts`).
+  - Prüfung: standard · Test mit Fakes der Anbieter; Test je Eingabe: mit `control` startet die Session im neuen Worktree, im Worktree des Pull Requests mit Verknüpfung und mit dem Verlauf der Quelle als erstem Auftrag; ohne `control` weist das Tor ab · manual
 - [ ] `sessions.end` beendet eine Session, die Minimap hält; für `holder: 'external'` antwortet sie mit einem geschlossenen Grund. `sessions.rename` verlangt `control`.
   - Prüfung: standard · Test je Fall · manual
 - [ ] Kein Weg schreibt in eine laufende Terminal-Session: Für `minimap-agent` und `external` antwortet jeder Versuch mit `not-owner` (E92).

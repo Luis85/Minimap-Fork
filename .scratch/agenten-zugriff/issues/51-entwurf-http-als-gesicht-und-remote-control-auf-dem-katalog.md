@@ -6,11 +6,13 @@
 
 **Status:** ready-for-human
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 11 · Entscheidungen 71, 91, 95, 148, 149, 150, 167, 168, 169, 170, 171, 187, 188, 195, 196, 197, 198, 199, 200, 201, 202, 203, 205, 206, 207, 208
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 11 · Entscheidungen 71, 91, 95, 148, 149, 150, 167, 168, 169, 170, 171, 187, 188, 195, 196, 197, 198, 199, 200, 201, 202, 203, 205, 206, 207, 208, 219, 220, 221, 222, 223, 224, 229, 230, 234, 235, 236
 
 **Anforderungen:** A3, A11
 
 Ist-Stand: `src/main/adapters/remote-control/` (HTTPS im privaten Netz, Port 47831); kein Aufruf geht heute durch das Tor. `docs/remote-control.md` beschreibt das heutige Verhalten. Erster [Bericht](../../architecture/research/einordnung/j-pruefung-http-remote-control.md): kein P0, sieben P1, sechs P2. Zweiter [Bericht](../../architecture/research/einordnung/l-zweite-pruefung-http-remote-control.md): kein P0, fünf neue P1, elf P2; der Entwurf ist danach am 25. Dezember 2026 überarbeitet. Stand je Befund der ersten und der zweiten Prüfung: [Erhebung](../../architecture/research/einordnung/f-http.md), Teil 18 und 19.
+
+Dritter [Bericht](../../architecture/research/einordnung/n-dritte-pruefung-http-remote-control.md): kein P0, fünf P1, alle zu Geräten am Tor. Der Nutzer hat am 25. Dezember 2026 entschieden (E219 bis E224, E234 bis E236): Das Gate ist geteilt (E229), agenten-zugriff/52, 55 bis 59 und 63 sind freigegeben, 49, 53 und 60 bis 62 bleiben gesperrt, bis eine schmale Nachprüfung gegen B1 bis B5 besteht (E230). Stand je Befund: [Erhebung](../../architecture/research/einordnung/f-http.md), Teil 19.5.
 
 ## Abnahmekriterien
 

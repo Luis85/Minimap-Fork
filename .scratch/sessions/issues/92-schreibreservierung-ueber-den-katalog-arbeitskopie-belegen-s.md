@@ -6,7 +6,7 @@
 
 **Blocked by:** 71, 73, agenten-zugriff/48, erweiterungen/95
 
-**Status:** needs-info — der Entwurf hat die dritte Prüfung nicht bestanden (kein P0, drei P1); offen sind Entscheidungen des Nutzers
+**Status:** needs-info — die Antworten des Nutzers (E225 bis E233) sind eingearbeitet; die schmale Nachprüfung steht aus (E230)
 
 Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 10 · Entscheidungen 86, 116, 137, 161, 215, 218
 
@@ -14,7 +14,7 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 
 Lücken L1 und L2 in Abschnitt 9 der [Einordnung](../../architecture/research/einordnung/e-host-dienste.md). Belege am Code: `claimWriter` in `src/main/ipc/plugins/git/routes/git-writer.ts:60`, `withBackgroundLease` in `src/main/ipc/plugins/inbox/parts.ts:93`, `stopSession` mit `closeTerminal` und `forgetLocation` in `src/main/ipc/plugins/inbox/take-over.ts:22-30`. 71 reserviert je Session; dieses Ticket legt die Operationen darüber. Das Verhalten der Belegung ist entschieden (E215); ihre Form (Grund `sessions-active` mit Haltern und Stand, Ende mit dem Signal des Aufrufs) ist Vorschlag V5 der Einordnung, Abschnitt 3, „Belegen und Leihen“. Heute: Rückruf `confirmGitWrite` und Objekt mit `dispose` (`src/main/ipc/plugins/git/routes/git-writer.ts:31-47,60-84`). Die Kennungen sind Vorschläge nach E146. Es brauchen sie erweiterungen/58, erweiterungen/76, erweiterungen/78 und erweiterungen/79.
 
-**Wartet auf die dritte Prüfung des Entwurfs:** zweiter [Bericht](../../architecture/research/einordnung/m-zweite-pruefung-host-dienste.md), Befunde N1 bis N21. Die dritte Fassung der [Einordnung](../../architecture/research/einordnung/e-host-dienste.md) arbeitet sie und die Entscheidungen E209 bis E218 ein; die Kriterien folgen ihr. Die dritte Prüfung vom 25. Dezember 2026 hat die dritte Fassung nicht bestanden: kein P0, drei P1 zur zweiten Probe und zu zwei Vorschlägen, die der Nutzer entscheidet ([Bericht](../../architecture/research/einordnung/o-dritte-pruefung-host-dienste.md)). Gebaut wird erst, wenn sie geklärt sind und der Nutzer das Gate freigibt.
+**Wartet auf die dritte Prüfung des Entwurfs:** zweiter [Bericht](../../architecture/research/einordnung/m-zweite-pruefung-host-dienste.md), Befunde N1 bis N21. Die dritte Fassung der [Einordnung](../../architecture/research/einordnung/e-host-dienste.md) arbeitet sie und die Entscheidungen E209 bis E218 ein; die Kriterien folgen ihr. Die dritte Prüfung vom 25. Dezember 2026 hat die dritte Fassung nicht bestanden: kein P0, drei P1 ([Bericht](../../architecture/research/einordnung/o-dritte-pruefung-host-dienste.md)). Die Antworten des Nutzers stehen in E225 bis E233 und sind in der vierten Fassung eingearbeitet. Gebaut wird, wenn die schmale Nachprüfung gegen die drei P1 besteht (E230).
 
 ## Abnahmekriterien
 

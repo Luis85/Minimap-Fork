@@ -69,7 +69,7 @@ Je Gruppe höchstens etwa 15 Operationen. Offene Einträge stehen in keiner Grup
 | `sandbox.stopMoving` | Umzug beim Beenden abbrechen | offen | Besitzer oder control | Ergebnis | ohne Umgebung (Profil). Teil des Ablaufs zum Beenden. Frage U1 |
 | `monitor.watch` | Systemmonitor messen lassen und beobachten | lesend | see | Strom (`monitor.snapshot`) | ohne Umgebung (Profil); Kern-Erweiterung `system-monitor`. Antwort heute nur als Ereignis; gemessen wird nur, solange jemand beobachtet. Zeigt Prozesse und Terminals aller Fenster |
 | `monitor.unwatch` | Messen für dieses Fenster beenden | lesend | – | – | hängt am rufenden Fenster; Kern-Erweiterung `system-monitor`. Nachricht. Keine eigene Operation: das Ende des Stroms |
-| `monitor.show` | Fenster des Terminals nach vorn holen, Feld zeigen | fensterprivat | – | – | ohne Umgebung (Profil); Kern-Erweiterung `system-monitor`. Fokus; ruft im Fenster `terminal.show` oder `shell.show`. Gleich eingeordnet wie `terminal.focusElsewhere` im Teil Terminal (`b-terminal-shell.md`) |
+| `monitor.show` | Fenster des Terminals nach vorn holen, Feld zeigen | fensterprivat; sein Handler ruft seit E231 die Operation `sessions.showTerminal` (nur der Mensch) | – | – | ohne Umgebung (Profil); Kern-Erweiterung `system-monitor`. Fokus; ruft im Fenster `terminal.show` oder `shell.show`. Gleich eingeordnet wie `terminal.focusElsewhere` im Teil Terminal (`b-terminal-shell.md`) |
 
 ## Nachtrag: Ausgang der offenen Zeilen
 

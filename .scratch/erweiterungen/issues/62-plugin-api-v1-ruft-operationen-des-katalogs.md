@@ -4,9 +4,9 @@
 
 **Type:** task
 
-**Blocked by:** agenten-zugriff/48, 52, app-rahmen/122, sessions/72, workflow-board/67, workflow-board/68, dateien/93, dateien/94, workflow-board/72, git/08, agenten-zugriff/34, 95
+**Blocked by:** agenten-zugriff/48, 52, app-rahmen/122, sessions/72, workflow-board/67, workflow-board/68, dateien/93, dateien/94, workflow-board/72, git/08, agenten-zugriff/34, 95, 54
 
-**Status:** needs-info — der Entwurf hat die dritte Prüfung nicht bestanden (kein P0, drei P1); offen sind Entscheidungen des Nutzers
+**Status:** needs-info — die Antworten des Nutzers (E225 bis E233) sind eingearbeitet; die schmale Nachprüfung steht aus (E230)
 
 Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 10 · Entscheidungen 80, 86, 97, 121, 128, 190, 212
 
@@ -14,7 +14,9 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 
 Einträge (10): `extensionApi.active`, `extensionApi.readFile`, `extensionApi.updateFile`, `extensionApi.sessions`, `extensionApi.startSession`, `extensionApi.tickets`, `extensionApi.writeTicket`, `extensionApi.settings`, `extensionApi.setSetting`, `extensionApi.gitState`. Ziel je Eintrag: [Tabelle](../../architecture/research/einordnung/c-erweiterungen.md), Gruppe ER-4 und Frage E2. `extensionApi.runCommand` bleibt ein Dienst der Plugin-API am Fenster. `extensionApi.loadData`, `saveData` und `log` laufen über die Dienste `profile` und `log`, `extensionEvents.publish` über das Feld `events` des Manifests und nicht als Dienst (E190); alle vier baut 75, sie gehören nicht hierher. Dieses Ticket ist der eine Weg für `files.*`, `settings.get` und `settings.set` der API v1 (E212); `settings.watch` und `platform.id` kommen über `services` (74, E189). Die `navigate`-Operation „Dialog Neue Session öffnen“ baut kein Ticket der Sessions; dieses Ticket legt sie an (`sessions.*`, E146).
 
-**Wartet auf die dritte Prüfung des Entwurfs:** zweiter [Bericht](../../architecture/research/einordnung/m-zweite-pruefung-host-dienste.md), Befunde N1 bis N21. Die dritte Fassung der [Einordnung](../../architecture/research/einordnung/e-host-dienste.md) arbeitet sie und die Entscheidungen E209 bis E218 ein; die Kriterien folgen ihr. Die dritte Prüfung vom 25. Dezember 2026 hat die dritte Fassung nicht bestanden: kein P0, drei P1 zur zweiten Probe und zu zwei Vorschlägen, die der Nutzer entscheidet ([Bericht](../../architecture/research/einordnung/o-dritte-pruefung-host-dienste.md)). Gebaut wird erst, wenn sie geklärt sind und der Nutzer das Gate freigibt.
+**Wartet auf die dritte Prüfung des Entwurfs:** zweiter [Bericht](../../architecture/research/einordnung/m-zweite-pruefung-host-dienste.md), Befunde N1 bis N21. Die dritte Fassung der [Einordnung](../../architecture/research/einordnung/e-host-dienste.md) arbeitet sie und die Entscheidungen E209 bis E218 ein; die Kriterien folgen ihr. Die dritte Prüfung vom 25. Dezember 2026 hat die dritte Fassung nicht bestanden: kein P0, drei P1 ([Bericht](../../architecture/research/einordnung/o-dritte-pruefung-host-dienste.md)). Die Antworten des Nutzers stehen in E225 bis E233 und sind in der vierten Fassung eingearbeitet. Gebaut wird, wenn die schmale Nachprüfung gegen die drei P1 besteht (E230).
+
+Aus der dritten Prüfung von Schritt 10 (Befund 13): Das Lesen von Ereignissen der API v1 (`EventsApi` mit `on` und `since`, `src/shared/extension-api/api.ts:288-294`) hatte in der Tabelle „Die API v1 im Dienstmodell“ der [Einordnung](../../architecture/research/einordnung/e-host-dienste.md) keinen Weg. 54 hängt das Fenster an den Strom und nennt für den Umzug der Verbindung `extension-host` auf die Art `plugin` dieses Ticket (Kriterium 8 dort); Kriterium 8 hier baut ihn; der Weg ist Vorschlag V21 der Einordnung. Nicht geprüft ist, ob der Strom aus agenten-zugriff/42 (dort: nur Ereignisse des Ordners des Aufrufers und nur die Arten für Aufrufer von außen) jede Art trägt, die `on` und `since` heute liefern; das Kriterium hält das Ticket an, wenn nicht. Das Ticket hängt deshalb neu an 54.
 
 ## Abnahmekriterien
 
@@ -32,5 +34,7 @@ Einträge (10): `extensionApi.active`, `extensionApi.readFile`, `extensionApi.up
   - Prüfung: standard · Test im Zusammenbau ohne Fenster · manual
 - [ ] Die API v1 bleibt für bestehende Erweiterungen unverändert aufrufbar; die generierten Typen von `packages/extension-api` und `docs/erweiterungs-api.md` sind nachgezogen.
   - Prüfung: standard · Regeltest der generierten Typen; Test mit einer bestehenden Erweiterung unter `fixtures/` · manual
+- [ ] `events.on` und `events.since` der API v1 lesen aus dem Strom der Ereignisse des Katalogs (agenten-zugriff/42), abonniert als `plugin` mit der Kennung der Erweiterung; die Verbindung `extension-host` hat dafür keinen eigenen Weg mehr. Eine Erweiterung bekommt wie heute die Ereignisse des Kerns, ihre eigenen `ext.<id>.*` und die der Erweiterungen aus `uses`, nie die einer anderen (`src/shared/extension-api/api.ts:288-294`). `files.follow` folgt darüber `files.changed` und liest mit der Dateioperation; `files.poll` liest sie im Takt. Trägt der Strom für `plugin` eine Art nicht, die `on` heute liefert, hält das Ticket an und nennt sie unter `## Comments`.
+  - Prüfung: critical · Bestehende Tests der Ereignisse der API v1 laufen; Test: Ein Ereignis des Kerns, ein eigenes und eines aus `uses` kommen an, eines einer anderen Erweiterung nicht; Test: `files.follow` meldet eine Änderung der Datei; Liste der Arten, die `on` heute liefert, gegen den Strom unter `## Comments` · manual
 
 ## Comments

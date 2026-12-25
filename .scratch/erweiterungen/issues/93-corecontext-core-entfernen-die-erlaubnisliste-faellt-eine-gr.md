@@ -6,7 +6,7 @@
 
 **Blocked by:** 63, 57, 65, 66, 67, 68, 70, 71, 72, 73, 58, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 88, 89, 90, 91, 92, 95
 
-**Status:** needs-info — der Entwurf hat die dritte Prüfung nicht bestanden (kein P0, drei P1); offen sind Entscheidungen des Nutzers
+**Status:** needs-info — die Antworten des Nutzers (E225 bis E233) sind eingearbeitet; die schmale Nachprüfung steht aus (E230)
 
 Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 10 · Entscheidungen 86, 137, 140, 162, 183
 
@@ -14,7 +14,7 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 
 Einträge, die mit der Liste fallen (7 von 122 in `tests/lint/core-glieder-erlaubt.ts`, Stand dieses Branches): `system-monitor`: `ports.processMetrics`, `ports.systemProcesses`; `design-studio`: `ports.captureStore`; `inbox`: `ports.inboxHost`, `ports.inboxJournal`; `pull-requests`: `ports.pullRequestGit`, `ports.prPersonalGit`. Ziel je Eintrag: [Tabelle der Einordnung](../../architecture/research/einordnung/e-host-dienste.md). Vor dem Bau wird gegen `main` neu gezählt; ein Eintrag ohne Ziel hält das Ticket an (E209). Sie bleiben eigene Ports; die Lint-Regel zählt sie heute als Glieder `ports.<name>` von `core` (`tests/lint/core-glieder.test.ts:44-48`), deshalb fallen sie erst hier. Gemeint ist die Liste `tests/lint/core-glieder-erlaubt.ts`; Pull Request #357 führt eine eigene „Erlaubnisliste“ der Importe des Rahmens (seine Tickets 17 und 63), die dieses Ticket nicht berührt. Kommt mit Pull Request #333 das Glied `machine` von `pull-requests` dazu, braucht es vor diesem Ticket ein Ziel.
 
-**Wartet auf die dritte Prüfung des Entwurfs:** zweiter [Bericht](../../architecture/research/einordnung/m-zweite-pruefung-host-dienste.md), Befunde N1 bis N21. Die dritte Fassung der [Einordnung](../../architecture/research/einordnung/e-host-dienste.md) arbeitet sie und die Entscheidungen E209 bis E218 ein; die Kriterien folgen ihr. Die dritte Prüfung vom 25. Dezember 2026 hat die dritte Fassung nicht bestanden: kein P0, drei P1 zur zweiten Probe und zu zwei Vorschlägen, die der Nutzer entscheidet ([Bericht](../../architecture/research/einordnung/o-dritte-pruefung-host-dienste.md)). Gebaut wird erst, wenn sie geklärt sind und der Nutzer das Gate freigibt.
+**Wartet auf die dritte Prüfung des Entwurfs:** zweiter [Bericht](../../architecture/research/einordnung/m-zweite-pruefung-host-dienste.md), Befunde N1 bis N21. Die dritte Fassung der [Einordnung](../../architecture/research/einordnung/e-host-dienste.md) arbeitet sie und die Entscheidungen E209 bis E218 ein; die Kriterien folgen ihr. Die dritte Prüfung vom 25. Dezember 2026 hat die dritte Fassung nicht bestanden: kein P0, drei P1 ([Bericht](../../architecture/research/einordnung/o-dritte-pruefung-host-dienste.md)). Die Antworten des Nutzers stehen in E225 bis E233 und sind in der vierten Fassung eingearbeitet. Gebaut wird, wenn die schmale Nachprüfung gegen die drei P1 besteht (E230).
 
 ## Abnahmekriterien
 

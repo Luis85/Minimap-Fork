@@ -6,9 +6,9 @@
 
 **Blocked by:** agenten-zugriff/48, app-rahmen/126, dateien/93, dateien/94, agenten-zugriff/34, git/13, dateien/97, 95
 
-**Status:** needs-info — der Entwurf hat die dritte Prüfung nicht bestanden (kein P0, drei P1); offen sind Entscheidungen des Nutzers
+**Status:** needs-info — die Antworten des Nutzers (E225 bis E233) sind eingearbeitet; die schmale Nachprüfung steht aus (E230)
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 10 · Entscheidungen 86, 121, 137, 161, 162, 183, 209
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 10 · Entscheidungen 86, 121, 137, 161, 162, 183, 209, 232
 
 **Anforderungen:** A10
 
@@ -16,7 +16,7 @@ Einträge, die dieses Ticket entfernt (3 von 122 in `tests/lint/core-glieder-erl
 
 **Wartet auf:** Pull Request #351 in `main` (E143)
 
-**Wartet auf die dritte Prüfung des Entwurfs:** zweiter [Bericht](../../architecture/research/einordnung/m-zweite-pruefung-host-dienste.md), Befunde N1 bis N21. Die dritte Fassung der [Einordnung](../../architecture/research/einordnung/e-host-dienste.md) arbeitet sie und die Entscheidungen E209 bis E218 ein; die Kriterien folgen ihr. Die dritte Prüfung vom 25. Dezember 2026 hat die dritte Fassung nicht bestanden: kein P0, drei P1 zur zweiten Probe und zu zwei Vorschlägen, die der Nutzer entscheidet ([Bericht](../../architecture/research/einordnung/o-dritte-pruefung-host-dienste.md)). Gebaut wird erst, wenn sie geklärt sind und der Nutzer das Gate freigibt.
+**Wartet auf die dritte Prüfung des Entwurfs:** zweiter [Bericht](../../architecture/research/einordnung/m-zweite-pruefung-host-dienste.md), Befunde N1 bis N21. Die dritte Fassung der [Einordnung](../../architecture/research/einordnung/e-host-dienste.md) arbeitet sie und die Entscheidungen E209 bis E218 ein; die Kriterien folgen ihr. Die dritte Prüfung vom 25. Dezember 2026 hat die dritte Fassung nicht bestanden: kein P0, drei P1 ([Bericht](../../architecture/research/einordnung/o-dritte-pruefung-host-dienste.md)). Die Antworten des Nutzers stehen in E225 bis E233 und sind in der vierten Fassung eingearbeitet. Gebaut wird, wenn die schmale Nachprüfung gegen die drei P1 besteht (E230).
 
 ## Abnahmekriterien
 
@@ -24,9 +24,9 @@ Einträge, die dieses Ticket entfernt (3 von 122 in `tests/lint/core-glieder-erl
   - Prüfung: critical · Test je Operation mit dem Aufrufer der Anfrage (Fenster und `minimap-agent`) und mit einem Takt als `plugin`; Test: Eine Operation außerhalb von `calls` wird abgewiesen; Test: Ein Grund des Tors kommt unverändert beim Aufrufer an, und nichts ist halb geschrieben · manual
 - [ ] Git zeigt eine Datei eines Worktrees über `preview.show` nur lesend im Fenster; die Operation nimmt die Seite aus dem Aufrufer und antwortet ohne Fenster `no-window` (E121).
   - Prüfung: standard · Test mit und ohne Fenster · manual
-- [ ] Das Inventar der Laufzeit einer Umgebung ist die lesende Operation `app.inventory` (Stufe `see`). Dieses Ticket legt sie an, weil kein Eintrag des Fenstervertrags sie trägt (Lücke L6 der Einordnung).
+- [ ] Das Inventar der Laufzeit einer Umgebung ist die lesende Operation `app.inventory` (ab Stufe `see`, E232). Dieses Ticket legt sie an, weil kein Eintrag des Fenstervertrags sie trägt (Lücke L6 der Einordnung).
   - Prüfung: standard · Test der Operation; `catalog.list` nennt sie · manual
-- [ ] `interactions` liest die Läufe mit gültigem Token einer Umgebung über die lesende Operation `agentAccess.runs` (Stufe `see`; je Lauf Session, Anbieter, Arbeitsordner, Kennung des Laufs und letzter Aufruf, nie ein Tokenwert) und, ob der Build den Server `minimap` für eigene Sessions startet, aus dem Feld `sessionServer` von `core.status`. Dieses Ticket legt beide an (Lücke L11 der Einordnung, E209; die Kennungen sind Vorschläge nach E146). Die zuletzt geöffneten Umgebungen ruft keine Erweiterung mehr: Den Eintrag `opener` gibt es nach Pull Request #351 nicht.
+- [ ] `interactions` liest die Läufe mit gültigem Token einer Umgebung über die lesende Operation `agentAccess.runs` (ab Stufe `see`, E232; je Lauf Session, Anbieter, Arbeitsordner, Kennung des Laufs und letzter Aufruf, nie ein Tokenwert) und, ob der Build den Server `minimap` für eigene Sessions startet, aus dem Feld `sessionServer` von `core.status`. Dieses Ticket legt beide an (Lücke L11 der Einordnung, E209; die Kennungen sind Vorschläge nach E146). Die zuletzt geöffneten Umgebungen ruft keine Erweiterung mehr: Den Eintrag `opener` gibt es nach Pull Request #351 nicht.
   - Prüfung: critical · Test je Operation mit dem Aufrufer der Anfrage und mit einem Takt als `plugin`; Test: Die Antwort trägt keinen Tokenwert · manual
 - [ ] Die Einträge aus dem Hinweis stehen nicht mehr in `tests/lint/core-glieder-erlaubt.ts`, gezählt gegen `main` beim Start des Tickets; kein neuer kommt dazu. Hält die Erweiterung dann einen Eintrag, für den die Einordnung kein Ziel nennt, hält das Ticket an und nennt ihn unter `## Comments` (E209).
   - Prüfung: standard · Regeltest `tests/lint/core-glieder.test.ts` läuft mit der kürzeren Liste; Zählung je Erweiterung im Ticket · manual

@@ -16,6 +16,8 @@ Die erwartete Folgenummer braucht Remote Control ([Erhebung](../../architecture/
 
 Ein Gerät kommt erst mit Schritt 11 ans Tor und zählt bei der Reservierung wie der Besitzer (E168). Fenster und Geräte sind in einer Session derselbe Schreiber, zwei Geräte ebenso (E201); die Fälle je Halter, Rufendem und Operation stehen in ADR `0054`, „Fenster und Gerät in derselben Session“, und agenten-zugriff/60 und agenten-zugriff/61 prüfen sie. Dieses Ticket baut das Register so, dass „derselbe Schreiber“ eine Frage an eine Funktion ist und kein Vergleich von Art und Kennung; die Art `device` selbst kommt mit agenten-zugriff/49.
 
+Aus der dritten Prüfung von Schritt 11 ([Bericht](../../architecture/research/einordnung/n-dritte-pruefung-http-remote-control.md), P2-1), zu Kriterium 5: Die Folgenummer, die die Handyseite sendet, ist `messageVersion` (`src/shared/remote/native-state.ts`); laufender Text eines Laufs entwertet sie nicht. Den Vergleich für ein Gerät macht der Handler für `device` (agenten-zugriff/61, Kriterium 5), der `sessions.steer` die Kennung des laufenden Laufs gibt. Verglichen mit der Folgenummer des Schnappschusses wäre jeder Auftrag in einen laufenden Lauf veraltet.
+
 ## Abnahmekriterien
 
 - [ ] `sessions.send` stellt einen Prompt (`PromptInput`) in eine native Session zu; Stufe `control`. Der Composer des Fensters sendet über dieselbe Operation.

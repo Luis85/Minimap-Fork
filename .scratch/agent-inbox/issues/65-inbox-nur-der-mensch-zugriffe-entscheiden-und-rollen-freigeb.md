@@ -8,7 +8,7 @@
 
 **Status:** ready-for-agent
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 9 · Entscheidungen 76, 116, 125, 97, 107
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 9 · Entscheidungen 76, 116, 125, 97, 107, 233
 
 **Anforderungen:** A2, A4, A23
 
@@ -26,8 +26,8 @@ Einträge (2): `inboxAccess.decide`, `inbox.reviewRoles`. Einordnung je Eintrag:
   - Prüfung: critical · Test im Zusammenbau ohne Fenster und mit zwei Ordnern · manual
 - [ ] Jede Operation trägt das Merkmal „nur der Mensch“: Das Tor nimmt sie nur von `owner` an und weist jeden anderen Aufrufer ab, auch mit `control`.
   - Prüfung: critical · Test je Operation und je Art von Aufrufer · manual
-- [ ] `inbox.reviewRoles` wird geteilt (E116): Die Unterschiede der Rollen liest eine eigene Operation ab `see`; sie ist die einzige Operation dieses Tickets ohne das Merkmal. Die Freigabe (`decision`) trägt es.
-  - Prüfung: critical · Test je Art von Aufrufer für beide Operationen · manual
+- [ ] `inbox.reviewRoles` wird geteilt (E116): Die Unterschiede der Rollen liest eine eigene Operation ab `see`; sie ist die einzige Operation dieses Tickets ohne das Merkmal. Die Freigabe (`decision`) trägt es. Die Freigabe ist der einzige Weg, der die Rolle setzt, und sie setzt den Wert, den der Kern rechnet; `settings.set` schreibt die Rolle nicht (E233).
+  - Prüfung: critical · Test je Art von Aufrufer für beide Operationen; Test: `settings.set` auf die Rolle wird abgewiesen · manual
 - [ ] `inboxAccess.decide` wird je Art eine Operation (`trust`, `once`, `always`, `reject`, `revoke`), jede mit dem Merkmal.
   - Prüfung: critical · Test je Art und je Art von Aufrufer · manual
 - [ ] Eine Änderung der Rolle im Repository ersetzt die freigegebene Rolle nicht von selbst: Bis zur Freigabe durch den Menschen gilt die zuletzt freigegebene.
