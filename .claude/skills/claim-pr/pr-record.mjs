@@ -26,7 +26,7 @@ import {
   idFromBody,
   mirrorOf,
   newMeta,
-  parseRecord,
+  parseRecordFile,
   renderRecord,
   replaceFrontmatter,
   triageMeta,
@@ -53,7 +53,7 @@ function readRecords() {
     .map((name) => {
       const file = join(folder, name)
       const text = readFileSync(file, 'utf8')
-      return { file, text, parsed: parseRecord(text) }
+      return { file, text, parsed: parseRecordFile(text) }
     })
     .filter((r) => r.parsed)
     .map((r) => ({ ...r, meta: r.parsed.meta }))
