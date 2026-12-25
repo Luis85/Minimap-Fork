@@ -84,3 +84,12 @@ Stand: `f7e1724df0ce7358b2234a7c0308b0306aaebf17`, 25. Dezember 2026. `main` des
 **Befund:** CRAP 30, Komplexität 5, 0 % getestet. Die Funktion ist neu aus Ticket 17. Bisher stand sie nur als geschätzter Wert da, jetzt ist sie mit echter Coverage gemessen. „Entwurf grün“ misst das nicht, der volle Lauf eines bereiten Pull Requests schon.
 
 **Vorschlag:** Den Lauf von fallow und die Auswertung nach `scripts/lib/app-frame.mjs` ziehen und dort testen, oder die Funktion teilen.
+
+## Unterschied durch `main` mit #381: mergebar, 25. Dezember 2026
+
+Geprüft: `bee4e796d27995f3b5687cf65bb4d0de10d498bd` (`pr-357/main-381`), Merge von `4881e884f` mit `main` `b7c74b58d` (#381, feste Orte für erzeugte Dateien). Beurteilt ist nur dieser Unterschied: 31 Dateien, keine unter `src/`. **Mergebar.** Als Schnitt gilt er erst mit grünem CI-Lauf 51856718776 auf genau diesem Commit.
+
+- **Von Hand gelöst, richtig:** `check-push.mjs` führt die sieben Regeltests beider Seiten, sein Test nennt nur den neuen Namen des Schritts, `entwicklungsbefehle.md` beschreibt beides. Zeilenvergleich je Datei: Sonst ging nichts verloren und nichts kam zurück.
+- **Erwartungen:** Außer dem Namen des Schritts in `check-push.test.ts` (zwei Zeilen) ändert der Merge keine bestehende.
+- **Selbst gefahren auf diesem Commit:** alle 1429 Regeltests (vier neue aus #381), 1494 Tests unter `tests/unit/scripts` und zur Umgebung, Format, oxlint, `quality:change` gegen `4881e884f`; Importe des Rahmens weiter 357 von 357. Kein Skript schreibt noch nach `dist/code-doku` oder `dist/metriken`. `npm run clean` ohne `--apply` läuft.
+- **Nicht geprüft:** #381 selbst (Inhalt von `main`), `npm run clean -- --apply`, macOS und Windows. `check:push -- --voll` meldet der Merge-Koordinator als grün.
