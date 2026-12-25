@@ -15,7 +15,8 @@
  * 4. bei einer Operation einer Kern-Erweiterung zuerst der Zugriff in der Umgebung des Aufrufers: Ihr `scope` startet
  *    die Erweiterung, und das soll niemand ohne Stufe auslösen,
  *    dann das Ziel der Operation (`scope` des Handlers: Umgebung des Fensters, „Seite mitsenden“, Eingabe des Nutzers),
- * 5. Zugriff über das Register (`access.check`, Ticket 07), das bei fehlender Stufe die Anfrage anlegt; fehlt das Ziel
+ * 5. Zugriff über das Register (`access.check`, Ticket 07), das bei fehlender Stufe die Anfrage anlegt, außer bei
+ *    `asksForAccess: false` (Ticket 39); fehlt das Ziel
  *    oder liegt es in einer anderen Umgebung, zuerst der Zugriff in der Umgebung des Aufrufers (`unreachable`), damit
  *    ein Aufrufer ohne Stufe nicht erfährt, ob es das Fenster gibt,
  * 6. erst dann der Handler (`run`), und sein Wert nach dem Ausgabeschema (`operation-failed`).
@@ -31,6 +32,7 @@
  * `operation-failed`.
  */
 import * as v from 'valibot'
+import type { AccessVerdict } from '../../shared/agent-api/access'
 import type { Caller } from '../../shared/agent-api/caller'
 import {
   AGENT_API_REASONS,
@@ -129,7 +131,10 @@ export const callerScope = async ({ caller }: { caller: Caller }): Promise<Acces
 interface GateParts<C extends OperationCatalog> {
   operations: C
   handlers: OperationHandlers<C>
-  /** `peek` und `onChange` bewachen einen Strom; ohne sie öffnet das Tor keinen (`operation-failed`). */
+  /**
+   * `peek` und `onChange` bewachen einen Strom, `peek` prüft auch eine Operation, die nie anfragt (`asksForAccess`);
+   * ohne sie antwortet das Tor dort `operation-failed`.
+   */
   access: Pick<AccessRegister, 'check'> & Partial<Pick<AccessRegister, 'peek' | 'onChange'>>
   /** Die Operationen der Kern-Erweiterungen (`./contributed-operations.ts`); ohne nur die des Kerns. */
   contributed?: Pick<ContributedOperations, 'operations' | 'handlerFor' | 'onChange' | 'instructionsFor'> | undefined
@@ -204,8 +209,18 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
    * dann die Einzelheit dazu.
    */
   async function unreachable(operation: AgentOperation, caller: Caller, refused: Refused): Promise<Refused> {
-    const held = parts.access.check({ caller, required: operation.access, ...(await callerScope({ caller })) })
-    return 'reason' in held ? { reason: held.reason } : refusalFields(refused)
+    const verdict = held(operation, { caller, ...(await callerScope({ caller })) })
+    return 'reason' in verdict ? { reason: verdict.reason } : refusalFields(refused)
+  }
+
+  /**
+   * Die Entscheidung des Registers über die Stufe. Eine Operation mit `asksForAccess: false` fragt es ohne Wirkung, damit
+   * keine Anfrage an den Nutzer entsteht (E184), und fällt nie auf `check` zurück.
+   */
+  function held(operation: AgentOperation, at: AccessScope & { caller: Caller }): AccessVerdict | typeof failed {
+    const question = { ...at, required: operation.access }
+    if (operation.asksForAccess === false) return parts.access.peek?.(question) ?? failed
+    return parts.access.check(question)
   }
 
   /** Der Handler einer Operation einer Kern-Erweiterung, abgebrochen mit `extension-off`, sobald diese ausgeht. */
@@ -235,14 +250,14 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
   ): Promise<{ handler: AnyOperationHandler; scope: AccessScope } | Refused> {
     const { caller, signal } = request
     if (!kernel[operation.id]) {
-      const held = parts.access.check({ caller, required: operation.access, ...(await callerScope({ caller })) })
-      if ('reason' in held) return { reason: held.reason }
+      const verdict = held(operation, { caller, ...(await callerScope({ caller })) })
+      if ('reason' in verdict) return { reason: verdict.reason }
     }
     const handler = handlerFor(operation.id, caller.environment)
     if (!handler) return off
     const scope = await handler.scope(request)
     if ('reason' in scope) return unreachable(operation, caller, scope)
-    const verdict = parts.access.check({ caller, required: operation.access, ...scope })
+    const verdict = held(operation, { caller, ...scope })
     if ('reason' in verdict && verdict.reason === 'outside-scope') {
       return unreachable(operation, caller, { reason: verdict.reason })
     }

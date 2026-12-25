@@ -81,11 +81,15 @@ function inputSchemaOf({ input, publishedInput }: AgentOperation): JsonObject {
   return publishedInput ?? jsonSchema(input)
 }
 
+type PublishedSchemas = { readonly input: JsonObject } & Readonly<
+  Partial<Record<'output' | 'snapshot' | 'change', JsonObject>>
+>
+
 /**
  * Die Schemas einer Operation, so wie Aufrufer sie sehen: die Eingabe wie in `tools/list` (mit `publishedInput`), dazu
  * die Ausgabe oder bei einem Strom Stand und Änderung; ohne die Hülle, die mit jeder Fassung wechselt.
  */
-export function publishedSchemasOf(operation: AgentOperation): Readonly<Record<string, JsonObject>> {
+export function publishedSchemasOf(operation: AgentOperation): PublishedSchemas {
   const input = inputSchemaOf(operation)
   return isCall(operation)
     ? { input, output: jsonSchema(operation.output) }
