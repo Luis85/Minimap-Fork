@@ -26,3 +26,4 @@ stage: verify
 ## Comments
 
 - 2026-12-25 · Umgesetzt. Einstellungen des Nutzers und des Rechners prüft Minimap wie bisher nicht.
+- 2026-12-25 · Von Hand geprüft (Windows 11, Claude Code 2.1.355, Stand aa705176c): Repo mit `extensions.worktreeConfig`, „Claude Code · Terminal“ aus dem Dialog. Die Arbeitskopie entsteht, und Claude startet darin bis zu seiner Frage „Trust this repository?“. Dort abgebrochen, denn das Vertrauen gibt nur der Nutzer; eine laufende Session ist damit nicht belegt.
