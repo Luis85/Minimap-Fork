@@ -313,7 +313,7 @@
       "severity": "P1",
       "title": "Geänderte Erwartung eines Tests aus main ist nicht als Entscheidung festgehalten",
       "owner": "art-director",
-      "state": "offen"
+      "state": "erledigt"
     },
     {
       "id": "FACTORY-33",
