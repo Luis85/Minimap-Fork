@@ -52,6 +52,7 @@ flowchart LR
 
 - Der Kern bleibt im Hauptprozess, ohne eigenen Kern-Prozess und ohne Daemon; neue Prozesse entstehen nur als Client oder als Helfer hinter einem Port ([ADR 0024](adr/0024-ein-vertrag-ueber-jede-verbindung-kein-daemon.md); prüft: niemand).
 - Der Kern läuft auch ohne Fenster und bietet dabei seine API an; je Profil läuft genau einer, Clients verbinden sich mit ihm, und ohne Fenster startet ihn nur `minimap serve` (Nutzer, 24.12.2026; löst [ADR 0030](adr/0030-minimap-ohne-fenster.md) in „keine Verbindung von außen“ ab; prüft: niemand).
+- `electron` steht im Hauptprozess nur in `src/main/adapters/electron/`, dazu in den Dateien der Liste `electronExceptions`; so bleibt der Weg zu einem Kern unter reinem Node offen (Nutzer, 24.12.2026; prüft: ESLint, und der Lauf `kern` startet den Kern ohne Fenster unter Node).
 - HTTP lauscht ab Werk nur auf Loopback, im LAN nur nach Kopplung; Prompts senden verlangt die Stufe `control` (Nutzer, 24.12.2026; löst ADR 0024 in „kein TCP“ ab; prüft: niemand).
 - Der Router prüft bei jeder Nachricht erst die Art der Verbindung, dann die Eingabe (ADR 0024; prüft: Router).
 - Lokale Clients sprechen nur die versionierte Agenten-API, nie den internen Vertrag; ein neuer Fall wird eine Operation im Katalog (ADR 0034; Nutzer, 23.12.2026; prüft: lokale Tür).
@@ -209,7 +210,7 @@ flowchart LR
 | Frage | Empfehlung | Entscheidet |
 | --- | --- | --- |
 | Wie kommt ein Aufrufer ohne interaktives Terminal (Container, CI) zu einem Token, und wer beantwortet eine offene Anfrage, wenn kein Fenster offen ist? | Nicht im ersten Inkrement; am Terminal erteilt `minimap token create` Token und Stufe (Nutzer, 24.12.2026) | Nutzer |
-| Wann wird der Kern unter reinem Node gebaut? | Später, als zweiter Schritt (Nutzer, 24.12.2026); bis dahin sichern ihn eine Regel und ein Lauf der CI (agenten-zugriff/37): Der [Spike](../.scratch/architecture/research/spikes/kern-unter-node/README.md) zeigt, dass der Kern ohne Fenster unter Node läuft; zuerst Türen im Programm der App | Nutzer |
+| Wann wird der Kern unter reinem Node gebaut? | Später, als zweiter Schritt (Nutzer, 24.12.2026); bis dahin sichern ihn die Regel zu `electron` (Ebene 2) und der Lauf `kern` (`tests/node-core/run.mjs`, agenten-zugriff/37): Der [Spike](../.scratch/architecture/research/spikes/kern-unter-node/README.md) zeigt, dass der Kern ohne Fenster unter Node läuft; zuerst Türen im Programm der App | Nutzer |
 | Läuft das Programm der App unter Linux ohne Anzeige? | Prüfen, bevor ein Server-Einsatz zugesagt wird; der Schalter steht, kein Test nutzt ihn | agenten-zugriff/36 |
 | Sollen native Läufe, direkte PTYs und Shells das Beenden der App überdauern? | Erst mit dem Session-Kern entscheiden; ein Ja braucht einen Halterprozess | Nutzer |
 | Decken die Bedingungen der Hersteller `claude -p` und `codex app-server` in Minimap? | Vor einer Veröffentlichung klären | Nutzer |
@@ -485,7 +486,7 @@ Jede Regel hat genau ein Werkzeug (architecture/107). **fallow** (`boundaries` i
 | Funktionen importieren Adapter nur als Typ | ESLint (`allowedModules.adapters`), Ratsche | `tests/lint/grenzen.test.ts`, `tests/lint/unterdrueckungen.test.ts` |
 | Funktionen im Hauptprozess nur über ihre Einstiegsdatei `index.ts`; Ordner ohne Kreis; ein neuer Ordner braucht eine Zone | fallow (`.fallowrc.main.jsonc`) | `tests/lint/ordner-des-hauptprozesses.test.ts` |
 | Board und Einrichtung importieren nichts aus dem Explorer | fallow (`.fallowrc.main.jsonc`) | `tests/lint/ordner-des-hauptprozesses.test.ts` |
-| `electron` nur in `src/main/app/`, `src/main/adapters/electron/` und `src/preload/`; einzige Ausnahme der PTY-Helfer unter Windows (architecture/93) | ESLint (`allowedModules.electron`), Ratsche | `tests/lint/grenzen.test.ts`, `tests/lint/luecken-der-regeln.test.ts` |
+| `electron` nur in `src/main/adapters/electron/` und `src/preload/`; Ausnahmen sind fünf Dateien in `src/main/app/` und der PTY-Helfer unter Windows (agenten-zugriff/37) | ESLint (`allowedModules.electron`, Liste `electronExceptions`) | `tests/lint/grenzen.test.ts`, `tests/lint/luecken-der-regeln.test.ts` |
 | Node-Module nicht in shared, ports und Oberfläche; `node:fs`, `node:child_process` nur in adapters und app; Board und Einrichtung nur über den Port `environmentFiles` | ESLint (`node`, `fs`, `childProcess`) | `tests/lint/grenzen.test.ts`, `tests/lint/luecken-der-regeln.test.ts` |
 | `node-pty`, `chokidar`, Claude-Dateien, Plattform-Objekt nur in ihrem Adapter bzw. im Zusammenbau | ESLint (`allowedModules`) | `tests/lint/grenzen.test.ts`, `tests/lint/luecken-der-regeln.test.ts` |
 | `@vscode/ripgrep` nur im Adapter des Ports `TextSearch` (`src/main/adapters/ripgrep/`), auch in Tests ([ADR 0021](adr/0021-textsuche-mit-ripgrep.md)) | ESLint (`allowedModules.ripgrep`) | `tests/lint/grenzen.test.ts` |

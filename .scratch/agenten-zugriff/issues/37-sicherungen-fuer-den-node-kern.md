@@ -24,3 +24,12 @@ Hängt an keinem anderen Ticket und nicht an PR #351. Vorarbeit: Spike [Kern unt
   - Prüfung: standard · Abschnitt mit der Regel verglichen; Dauer aus dem Lauf · manual
 
 ## Comments
+
+### 25. Dezember 2026: gebaut
+
+- **Regel:** `allowedModules.electron` in `eslint.config.js` lässt `electron` nur noch in `src/main/adapters/electron/` und `src/preload/` zu, dazu in den sechs Dateien der Liste `electronExceptions`. Der PTY-Helfer unter Windows ist dafür aus `eslint-suppressions.json` in die Liste gezogen. Ein Eintrag, der `electron` nicht mehr importiert, scheitert im Test.
+- **Neuer Ort des Laufs:** `tests/node-core/` (`npm run build && npm run test:kern`). Die Liste der bekannten Glieder steht in `electron-stub.mjs`.
+- **Abweichung vom Spike:** Der Lauf nimmt keinen zweiten Bau mit eigenem Einstieg, sondern den unveränderten Build und `minimap autopilot <Ordner> --json`, mit nachgebautem Claude wie `tests/autopilot-cli/linux.mjs`. Beide teilen sich `tests/autopilot-cli/environment.mjs`.
+- **Neu gegenüber der Liste des Spikes:** `app.removeListener`, berührt beim Abbau.
+- **Dauer lokal** (Linux, 4 Kerne): „bereit“ nach rund 0,8 s, der ganze Lauf rund 6 s, davon 5 s Beobachten. Das System-Git war mit 2.43 zu alt für die Vorprüfung (ab 2.45); für die Messung meldete ein Ersatz im PATH des Laufs eine neuere Version.
+- **Dauer in der CI:** offen, erst nach dem ersten Lauf des Jobs „Build und PTY (Linux)“ hier eintragen.
