@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T15:27:13Z",
+  "updated": "2026-12-25T15:37:00Z",
   "state": "wartet",
   "doing": "prüft vorab, ob die letzten fünf Lieferungen für das erste Meilenstein-Paket zusammenpassen, und wartet auf das Urteil des Reviews",
   "session": "https://claude.ai/code/session_012v81oZtAb8MVdqTe6VqRXa",
@@ -281,7 +281,8 @@
           "file": ".scratch/agenten-zugriff/issues/38-stroeme-als-operationsart-im-katalog.md",
           "merges": [
             "90ab1a4ac",
-            "6195ca05c"
+            "6195ca05c",
+            "53009f896"
           ],
           "branch": "pr-369/stand-m2"
         },
@@ -290,6 +291,14 @@
           "file": ".scratch/agenten-zugriff/issues/40-merkmale-am-katalogeintrag-nur-der-mensch-mcp-werkzeug-stabi.md",
           "merges": [
             "66414a309"
+          ],
+          "branch": "pr-369/stand-m2"
+        },
+        {
+          "id": "agenten-zugriff/39",
+          "file": ".scratch/agenten-zugriff/issues/39-catalog-list-und-catalog-describe.md",
+          "merges": [
+            "8cf1e7e12"
           ],
           "branch": "pr-369/stand-m2"
         }
@@ -311,7 +320,7 @@
   "cut": {
     "milestone": "M1",
     "commit": null,
-    "state": "offen: wartet auf befunde-agent-alles, befunde-kit-alles, befunde-komplex-src samt komplex-agent und komplex-kit, leitstand, einordnung-79"
+    "state": "offen: wartet auf befunde-agent-alles, befunde-kit-alles, befunde-komplex-src samt komplex-agent und komplex-kit, leitstand (Typprüfung rot)"
   },
   "benches": {
     "#2": {
@@ -329,12 +338,13 @@
     "missing": []
   },
   "handover": [
-    "Nächster Schritt: nach dem Ja des Reviews die fünf Lieferungen je mit eigenem Merge in pr-369/stand, Kit neu bauen, einmal prüfen, Prüfstand #2.",
-    "Probe aller fünf auf 2432590ad: Konflikt nur in kit.mjs.txt; Prüfung läuft im Arbeitsbaum probe.",
-    "Rahmen: 76be9f239 liegt nur auf Prüfstand #3; nach pr-357/stand erst nach dem Ja des Reviews.",
-    "Ungepusht: stand-m2 4f9589956 (stand nachgeholt). check:push rot: access-register.test.ts hat 452 statt 450 Zeilen, seit agenten-zugriff/38 (90ab1a4ac); liegt bei der Bau-Sitzung.",
-    "agenten-zugriff/39 hält wegen KATALOG-1. pr-357/main-79 hält wegen eines Fokus-Rückschritts.",
-    "lauf.json verschwindet aus beiden Ständen mit dem Merge von leitstand.",
-    "Am Schnitt: main holen, check:push, Proben „Entfernen“ für interactions und inbox, dann cut eintragen, erst nach grüner CI."
+    "Nächster Schritt: Ausgabe der laufenden Prüfung ansehen; bei Grün pr-369/stand und pr-369/stand-m2 pushen und das Review benachrichtigen.",
+    "Lokal, ungepusht, in Prüfung: stand mit einordnung-79 (e15fed447), stand-m2 5ed0dd47a (38 aufgeteilt, 39, stand nachgeholt).",
+    "Danach auf das Ja des Reviews warten: befunde-agent-alles, befunde-kit-alles, befunde-komplex-src. Kit nach dem Merge neu bauen.",
+    "leitstand fa59d2a02 hält: 29-mal TS5097 in tests/unit/scripts/leitstand, liegt beim Art-Director.",
+    "Rahmen: 76be9f239 auf Prüfstand #3 grün; nach pr-357/stand erst nach dem Ja des Reviews (quality:change fehlt).",
+    "befunde-agent-einordnung 0f8bc28a2 (AGENT-10, P2) gehört nicht zum Schnitt M1: nach dem Ja des Reviews nach stand-m2.",
+    "pr-357/main-79 hält wegen eines Fokus-Rückschritts.",
+    "Am Schnitt: main holen, check:push, Proben „Entfernen“ für interactions und inbox, Prüfstand #2; cut erst nach grüner CI eintragen."
   ]
 }
