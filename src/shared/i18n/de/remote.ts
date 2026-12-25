@@ -323,19 +323,19 @@ export const remote = {
     noChecks: 'Keine Prüfungen',
     noComments: 'Keine Kommentare',
     noDiff: 'Kein Diff verfügbar',
-    noGithub: 'Kein Stand von GitHub',
+    notRead: 'Kein Stand der Plattform',
     /** Warum Angaben fehlen (`PrView.problem`). */
     problem: {
       limited: 'GitHub-Limit erreicht',
-      offline: 'GitHub nicht erreichbar',
-      'signed-out': 'Nicht bei GitHub angemeldet',
+      offline: 'Plattform nicht erreichbar',
+      'signed-out': 'Nicht angemeldet',
       unavailable: 'Nicht verfügbar',
       stale: 'Stand veraltet',
-      differs: 'Auf GitHub steht ein anderer Stand',
+      differs: 'Auf der Plattform steht ein anderer Stand',
       missing: 'Branch auf dem Rechner nicht gefunden',
       conflict: 'Angaben auf dem Rechner widersprechen sich',
       busy: 'Eine andere Aktion läuft',
-      unsupported: 'Kein GitHub-Repository'
+      unsupported: 'Repository nicht unterstützt'
     }
   }
 }

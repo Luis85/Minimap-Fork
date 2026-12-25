@@ -43,7 +43,7 @@ const unavailable = { reason: 'unavailable' } as const
 const LIST_FRESH_MS = 5_000
 /** So oft sieht der Rechner nach, solange das Handy das Backlog nicht zeigt; wie für die Autopiloten (ADR 0050). */
 const GLANCE_MS = 5 * 60_000
-/** Einzelheiten kosten mehrere Aufrufe bei GitHub. */
+/** Einzelheiten kosten mehrere Aufrufe bei der Plattform. */
 const VIEW_FRESH_MS = 30_000
 /** Kurz, damit ein neuer Versuch wirklich neu fragt, und lang genug, dass ein wartendes Handy die Antwort noch abholt. */
 const PROBLEM_FRESH_MS = 3_000

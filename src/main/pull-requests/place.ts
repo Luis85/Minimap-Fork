@@ -8,7 +8,7 @@ type Service = Pick<ReturnType<typeof createPullRequests>, 'list' | 'change'>
 
 /**
  * `worktree` stammt aus `git worktree list` zum Branch, nie aus dem Datensatz selbst. Das gilt auch für einen Pull Request,
- * den der Rechner nur von GitHub kennt, etwa aus einer Idee; der Branch eines Forks heißt hier nur zufällig gleich.
+ * den der Rechner nur von der Plattform kennt, etwa aus einer Idee; der Branch eines Forks heißt hier nur zufällig gleich.
  */
 export function placeOf(
   items: readonly PullRequest[],
@@ -18,10 +18,10 @@ export function placeOf(
   const pr = items.find((item) => item.id === id)
   if (!pr || pr.closed || pr.merged) return { reason: 'missing' }
   if (conflicts.has(id)) return { reason: 'conflict' }
-  const { branch, github, local, sessions = [] } = pr
-  const remote = !local && branch && github && !github.fork ? branches.get(branch) : undefined
+  const { branch, platform, local, sessions = [] } = pr
+  const remote = !local && branch && platform && !platform.fork ? branches.get(branch) : undefined
   return {
-    value: { worktree: pr.worktree ?? remote ?? null, branch, ...(github?.fork && { fork: true as const }), sessions }
+    value: { worktree: pr.worktree ?? remote ?? null, branch, ...(platform?.fork && { fork: true as const }), sessions }
   }
 }
 

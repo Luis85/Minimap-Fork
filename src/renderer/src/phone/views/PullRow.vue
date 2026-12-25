@@ -6,7 +6,7 @@ import { usePrMessages } from '../../composables/use-pr-messages'
 import { askedQuestion } from '../asked-question'
 import { useRemoteText } from '../composables/use-remote-text'
 import { useRowFocus } from '../composables/use-view-focus'
-import { stateWords } from '../pull-words'
+import { pullNumber, stateWords } from '../pull-words'
 import AgeWord from './AgeWord.vue'
 import TicketProgress from './TicketProgress.vue'
 
@@ -30,7 +30,7 @@ useRowFocus(useTemplateRef('button'), () => props.pull.id)
     <span v-if="question" class="ask">{{ question.subject }}</span>
     <TicketProgress v-if="pull.progress" :progress="pull.progress" />
     <span class="row-meta">
-      <span>{{ pull.number === undefined ? pull.project : `#${pull.number} ${pull.project}` }}</span>
+      <span>{{ [pullNumber(pull), pull.project].filter(Boolean).join(' ') }}</span>
       <span v-for="word in states" :key="word.text" :class="{ bad: word.bad }">{{ word.text }}</span>
       <AgeWord v-if="pull.quietMs !== undefined" class="age" :ms="pull.quietMs" />
     </span>

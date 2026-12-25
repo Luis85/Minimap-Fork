@@ -46,7 +46,7 @@ function github({ labels = [] as string[], refs = [] as string[], from = reposit
 describe('Übergeben', () => {
   it('setzt das Label und nennt den neuen Stand', async () => {
     const { hand, writes, state } = github()
-    expect(await hand('give')).toMatchObject({ value: { github: { number: 12, labels: ['autopilot'] } } })
+    expect(await hand('give')).toMatchObject({ value: { platform: { number: 12, labels: ['autopilot'] } } })
     expect([...state.labels]).toEqual(['autopilot'])
     expect(await hand('give')).toMatchObject({ value: {} })
     expect(writes()).toEqual(['POST issues/12/labels'])
@@ -80,7 +80,7 @@ describe('Übergeben', () => {
 describe('Zurücknehmen', () => {
   it('entfernt das Label; doppelt schadet nicht', async () => {
     const { hand, writes, state } = github({ labels: ['autopilot'], refs: ['refs/minimap/claims/pr-120'] })
-    expect(await hand('take-back')).toMatchObject({ value: { github: { labels: [] } } })
+    expect(await hand('take-back')).toMatchObject({ value: { platform: { labels: [] } } })
     expect(await hand('take-back')).toMatchObject({ value: {} })
     expect(writes()).toEqual(['DELETE issues/12/labels/autopilot'])
     expect(state.labels.size).toBe(0)
@@ -109,7 +109,7 @@ describe('Nach einer Frage', () => {
 
   it('macht der Autopilot weiter, sobald ihr Label weg ist; mehr ändert sich nicht', async () => {
     const { hand, writes, state } = github(asking)
-    expect(await hand('resume')).toMatchObject({ value: { github: { labels: ['autopilot'] } } })
+    expect(await hand('resume')).toMatchObject({ value: { platform: { labels: ['autopilot'] } } })
     expect(await hand('resume')).toMatchObject({ value: {} })
     expect(writes()).toEqual(['DELETE issues/12/labels/autopilot%3Aquestion'])
     expect([...state.refs]).toEqual([claim])
@@ -117,10 +117,10 @@ describe('Nach einer Frage', () => {
 
   it('zeigt das Nachsehen den frischen Stand und ändert nichts', async () => {
     const waiting = github(asking)
-    expect(await waiting.hand('check')).toMatchObject({ value: { github: { number: 12 } } })
+    expect(await waiting.hand('check')).toMatchObject({ value: { platform: { number: 12 } } })
     const working = github({ labels: ['autopilot', 'autopilot:running'], refs: [claim] })
     expect(await working.hand('check')).toMatchObject({
-      value: { github: { labels: ['autopilot', 'autopilot:running'] } }
+      value: { platform: { labels: ['autopilot', 'autopilot:running'] } }
     })
     expect([waiting.writes(), working.writes()]).toEqual([[], []])
   })

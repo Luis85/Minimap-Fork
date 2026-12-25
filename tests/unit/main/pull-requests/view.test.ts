@@ -5,11 +5,13 @@ import { glanceOf, viewOf } from '@src/main/pull-requests/view'
 import { entryPath } from '@src/shared/brands'
 import { messagesFor } from '@src/shared/i18n'
 import { defaultConfig } from '@src/shared/workflow/config'
+import type { PrPlatform } from '@src/shared/pr-platform'
 import { readTicket } from '@src/shared/workflow/markdown'
 import type { PrInspection, PullRequest } from '@src/shared/pull-requests'
 
 const input = { title: 'CSV', description: 'Export', branch: 'csv', base: 'main', tickets: [], contextId: 'a' }
-const github = {
+const platform: PrPlatform = {
+  kind: 'github',
   number: 12,
   url: '',
   draft: true,
@@ -38,11 +40,12 @@ const gitDiff = (path: string, patch: string) =>
 describe('Zeile', () => {
   it('nennt Nummer, Entwurf, CI und Blocker, ohne Arbeitskopie', () => {
     const signals = { ci: 'failed', requested: false, changesRequested: false, unresolved: 0, partial: false } as const
-    const pr = pull({ github: { ...github, signals }, blockers: ['#9'], worktree: '/home/ich/csv', updatedAt: 5 })
+    const pr = pull({ platform: { ...platform, signals }, blockers: ['#9'], worktree: '/home/ich/csv', updatedAt: 5 })
     const glance = glanceOf(pr, [], config)
     expect(glance).toEqual({
       id: 'csv',
       number: 12,
+      platform: 'github',
       title: 'CSV',
       stage: 'ideation',
       draft: true,
@@ -73,10 +76,10 @@ describe('Zeile', () => {
     [['autopilot', 'autopilot:running', 'autopilot:question'], 'question'],
     [['blocked'], undefined]
   ] as const)('liest aus den Labels %j die Übergabe „%s“', (labels, handover) => {
-    expect(glanceOf(pull({ github: { ...github, labels: [...labels] } }), [], config).handover).toBe(handover)
+    expect(glanceOf(pull({ platform: { ...platform, labels: [...labels] } }), [], config).handover).toBe(handover)
   })
   it('rät nichts, was es nicht weiß: unbekannte CI, Blocker nur als Label', () => {
-    const pr = pull({ github: { ...github, labels: ['blocked'] }, blockers: ['blocked'] })
+    const pr = pull({ platform: { ...platform, labels: ['blocked'] }, blockers: ['blocked'] })
     const glance = glanceOf(pr, [], config)
     expect(glance).toMatchObject({ blocked: true, blockers: [] })
     expect(glance).not.toHaveProperty('ci')
@@ -104,7 +107,7 @@ describe('Einzelheiten', () => {
     ['unavailable', 'unavailable'],
     ['invalid', 'unavailable']
   ] as const)('behält bei „%s“ die lokalen Angaben und nennt den Grund', (reason, problem) => {
-    const shown = viewOf(pull({ github }), [], config, { reason })
+    const shown = viewOf(pull({ platform }), [], config, { reason })
     expect(shown).toMatchObject({ description: 'Export', branch: 'csv', base: 'main', author: 'kim', problem })
     expect(shown.files ?? shown.checks ?? shown.comments).toBeUndefined()
   })
@@ -112,6 +115,34 @@ describe('Einzelheiten', () => {
     const shown = view({ diff: gitDiff('a.ts', patchOf(2)), remoteProblem: 'signed-out' })
     expect(shown).toMatchObject({ problem: 'signed-out', files: { total: 1, added: 2, removed: 0 } })
     expect(shown.checks).toBeUndefined()
+  })
+  it('nennt Gründe, die nur Azure DevOps kennt, als nicht verfügbar', () => {
+    expect(viewOf(pull(), [], config, { reason: 'not-connected' })).toMatchObject({ problem: 'unavailable' })
+    expect(view({ remoteProblem: 'timeout' })).toMatchObject({ problem: 'unavailable' })
+    expect(view({ remoteProblem: 'differs' })).toMatchObject({ problem: 'differs' })
+  })
+  it('zeigt ohne Diff keine leere Dateiliste', () => {
+    const shown = view({ diffMissing: true, commits: [], messages: [] })
+    expect(shown.files ?? shown.commits).toBeUndefined()
+    expect(shown.comments).toEqual({ items: [], total: 0 })
+  })
+  it('zeigt die volle Beschreibung der Plattform, die eigene eines Datensatzes aber zuerst', () => {
+    const result = { value: { ...inspection, description: 'Voll' } }
+    expect(viewOf(pull({ local: false }), [], config, result).description).toBe('Voll')
+    expect(viewOf(pull({ local: true }), [], config, result).description).toBe('Export')
+  })
+  it('zeigt die Checks von Azure DevOps; unvollständig gelesen gelten sie nicht als bestanden', () => {
+    const states = ['passed', 'stale', 'not-applicable', 'failed'] as const
+    const checks = states.map((state) => ({ name: state, state }))
+    expect(view({ checks, checksPassed: false }).checks?.map(({ state }) => state)).toEqual([
+      'passed',
+      'unknown',
+      'skipped',
+      'failed'
+    ])
+    expect(view({ checks }).checks).toHaveLength(4)
+    expect(view({ checks: [{ name: 'Build', state: 'passed' }] }).checks).toBeUndefined()
+    expect(view({ checks: [], checksPassed: false }).checks).toEqual([])
   })
   it('übersetzt Ergebnisse von Prüfungen und lässt Unbekanntes unbekannt', () => {
     const results = ['success', 'timed_out', 'in_progress', 'neutral', 'cancelled', 'erfunden']

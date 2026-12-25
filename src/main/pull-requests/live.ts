@@ -3,6 +3,7 @@
  * Abgleich im Hintergrund sperrt das Projekt nicht und macht keine offene Ansicht am Rechner veraltet.
  */
 import { childEntry, ROOT_ENTRY, type AbsolutePath } from '../../shared/brands'
+import { sameRepository } from '../../shared/pr-platform'
 import type { PullRequest } from '../../shared/pull-requests'
 import type { SyncProblem } from '../../shared/pull-request-view'
 import { readTicket } from '../../shared/workflow/markdown'
@@ -95,7 +96,7 @@ export function createLive(remote: Remote) {
     const { items, login } = answer.value
     live.fresh = { remote: items, login, syncedAt: live.startedAt }
     const open = items.flatMap((pull) =>
-      pull.github && !pull.closed && !pull.merged ? [{ commit: pull.github.head, pull }] : []
+      pull.platform && !pull.closed && !pull.merged ? [{ commit: pull.platform.head, pull }] : []
     )
     const heads = new Set(open.map(({ commit }) => commit))
     for (const commit of live.tickets.keys()) if (!heads.has(commit)) live.tickets.delete(commit)
@@ -128,26 +129,25 @@ export function createLive(remote: Remote) {
     },
     /** Merkt sich den Stand, den GitHub nach einer eigenen Änderung nannte; `before`: der bisher bekannte. */
     wrote(project: string, pull: PullRequest, before: PullRequest): void {
-      const signals = before.github?.head === pull.github?.head ? before.github?.signals : undefined
-      if (pull.github && signals) pull.github.signals = signals
+      const signals = before.platform?.head === pull.platform?.head ? before.platform?.signals : undefined
+      if (pull.platform && signals) pull.platform.signals = signals
       liveOf(project).written.set(pull.id, { pull, at: Date.now() })
     },
     /**
      * Ob GitHub ihn nicht mehr als offen nennt, obwohl sein Datensatz auf dem Rechner das noch sagt. Ein Datensatz, der
      * jünger ist als der Abgleich, gilt weiter.
      */
-    isGone(project: string, { github, updatedAt = 0 }: PullRequest): boolean {
+    isGone(project: string, { platform, updatedAt = 0 }: PullRequest): boolean {
       const fresh = projects.get(project)?.fresh
-      if (!fresh || !github || updatedAt > fresh.syncedAt) return false
-      const repository = github.repository.toLowerCase()
-      const same = fresh.remote.filter((pull) => pull.github?.repository.toLowerCase() === repository)
-      return same.length > 0 && !same.some((pull) => pull.github?.number === github.number)
+      if (!fresh || platform?.kind !== 'github' || updatedAt > fresh.syncedAt) return false
+      const same = fresh.remote.filter((pull) => pull.platform && sameRepository(pull.platform, platform))
+      return same.length > 0 && !same.some((pull) => pull.platform?.number === platform.number)
     },
     problem: (project: string): SyncProblem | undefined => projects.get(project)?.problem,
     fetched: (project: string): Live['git'] => projects.get(project)?.git,
     async tickets(root: AbsolutePath, project: string, pr: PullRequest): Promise<CommitTicket[] | undefined> {
       const { tickets, tips } = liveOf(project)
-      const published = pr.github && tickets.get(pr.github.head)
+      const published = pr.platform && tickets.get(pr.platform.head)
       const { commit } = pr
       if (published?.length || !commit) return published ?? undefined
       const before = tips.get(pr.id)

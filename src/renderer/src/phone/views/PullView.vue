@@ -14,7 +14,7 @@ import { useHandover } from '../composables/use-handover'
 import { usePull } from '../composables/use-pull'
 import { usePullSessions } from '../composables/use-pull-sessions'
 import { useRemoteText } from '../composables/use-remote-text'
-import { ciOf, failedNames, pullTabWord, stateWords } from '../pull-words'
+import { ciOf, failedNames, pullNumber, pullTabWord, stateWords } from '../pull-words'
 import type { Continuation, PullTab } from '../route'
 import FailedChecks from './FailedChecks.vue'
 import HandoverState from './HandoverState.vue'
@@ -125,7 +125,7 @@ const unread = computed(() => {
   <article>
     <ViewHeader :title="row.title" @back="$emit('back')" />
     <p class="state">
-      <span v-if="row.number !== undefined">#{{ row.number }}</span>
+      <span v-if="row.number !== undefined">{{ pullNumber(row) }}</span>
       <span v-for="word in states" :key="word.text" :class="{ bad: word.bad }">{{ word.text }}</span>
     </p>
     <PullTabs v-model="tab" :panel="panel" />

@@ -32,7 +32,7 @@ describe('offene Pull Requests', () => {
     })
     const known = [item(repository, entry(1)), item(repository, entry(2)), item(repository, entry(9, 'closed'))]
     const read = await refreshPulls(gh, repository, known)
-    expect('value' in read && read.value.items.map((pr) => [pr.github?.number, pr.merged])).toEqual([
+    expect('value' in read && read.value.items.map((pr) => [pr.platform?.number, pr.merged])).toEqual([
       [1, false],
       [3, false],
       [2, true],
@@ -48,10 +48,10 @@ describe('offene Pull Requests', () => {
     const signals = { ci: 'passed', requested: false, changesRequested: false, unresolved: 0, partial: false } as const
     const known = [1, 2].map((number) => {
       const pr = item(repository, entry(number))
-      return { ...pr, github: { ...pr.github!, signals } }
+      return { ...pr, platform: { ...pr.platform!, signals } }
     })
     const read = await refreshPulls(gh, repository, known)
-    expect('value' in read && read.value.items.map((pr) => pr.github?.signals?.ci)).toEqual(['passed', undefined])
+    expect('value' in read && read.value.items.map((pr) => pr.platform?.signals?.ci)).toEqual(['passed', undefined])
   })
 
   const limits = (core: number, graphql: number) => ({

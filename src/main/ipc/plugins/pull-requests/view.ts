@@ -5,6 +5,7 @@
  */
 import type { ImplOf } from '../../../../shared/capabilities'
 import type { AbsolutePath } from '../../../../shared/brands'
+import { githubOf } from '../../../../shared/pr-platform'
 import { handoverOf, mayHandOver } from '../../../../shared/pull-request-handover'
 import type { PrReason, PullRequest } from '../../../../shared/pull-requests'
 import {
@@ -110,7 +111,8 @@ export function pullRequestViews(
         workflowConfigOf(parts, root)
       ])
       if ('reason' in done) return done
-      const { title, branch, github } = done.value
+      const { title, branch } = done.value
+      const github = githubOf(done.value)
       if (!github || !branch) return { reason: 'github' }
       const handover = handoverOf(done.value) ?? null
       const asks = handover === 'question' && questionIn(await ticketsOf(root, project, done.value), config)

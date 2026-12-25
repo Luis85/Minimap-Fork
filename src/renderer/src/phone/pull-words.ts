@@ -1,5 +1,6 @@
 /** Zustände und Zeiten eines Pull Requests als Wörter. */
 import type { PrCheckState, PrView } from '../../../shared/pull-request-view'
+import { prReference } from '../../../shared/pr-platform'
 import type { RemotePull } from '../../../shared/remote/pulls'
 import type { RemoteText } from '../../../shared/i18n/remote'
 import type { PullRequestsMessages } from '../../../shared/i18n/de/pull-requests'
@@ -16,7 +17,7 @@ export function ciOf(checks: PrView['checks']): Ci | undefined {
   return has('passed') && !has('cancelled') && !has('unknown') ? 'passed' : undefined
 }
 
-/** Was schiefging, zuerst; dann, was noch läuft. Darin bleibt die Reihenfolge von GitHub. */
+/** Was schiefging, zuerst; dann, was noch läuft. Darin bleibt die Reihenfolge der Plattform. */
 const checkOrder: readonly PrCheckState[] = ['failed', 'running', 'cancelled', 'unknown', 'passed', 'skipped']
 export const inUrgency = (checks: NonNullable<PrView['checks']>): NonNullable<PrView['checks']> =>
   checks.toSorted((a, b) => checkOrder.indexOf(a.state) - checkOrder.indexOf(b.state))
@@ -24,6 +25,10 @@ export const inUrgency = (checks: NonNullable<PrView['checks']>): NonNullable<Pr
 /** Die Namen der fehlgeschlagenen Prüfungen. */
 export const failedNames = (checks: PrView['checks']): string[] =>
   (checks ?? []).filter(({ state }) => state === 'failed').map(({ name }) => name)
+
+/** Die Nummer, wie die Plattform sie schreibt; fehlt, solange der PR nur auf dem Rechner liegt. */
+export const pullNumber = ({ number, platform = 'github' }: Pick<RemotePull, 'number' | 'platform'>) =>
+  number === undefined ? undefined : prReference({ kind: platform, number })
 
 interface StateWord {
   text: string

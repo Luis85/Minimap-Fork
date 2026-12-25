@@ -2,6 +2,7 @@
 import { computed, type Ref } from 'vue'
 import type { RemoteRow, RemoteView } from '../../../../shared/remote'
 import { isComplete, isEmpty } from '../../../../shared/remote/draft'
+import { pullNumber } from '../pull-words'
 import { useConnection } from './use-connection'
 import { usePublish } from './use-publish'
 import { usePulls } from './use-pulls'
@@ -32,7 +33,9 @@ export function useIdeaDraft(session: () => RemoteRow, { view, shows, locked }: 
   /** Der Pull Request, zu dem die Session gehört, ob aus einer Idee oder nicht. */
   const linked = computed(() => {
     const known = pull.value ?? session().pull
-    return known || number.value ? { known, number: known?.number ?? number.value } : undefined
+    if (known) return { known, number: known.number, reference: pullNumber(known) }
+    // Aus dem Gespräch angelegt wird nur auf GitHub.
+    return number.value ? { known, number: number.value, reference: pullNumber({ number: number.value }) } : undefined
   })
   const unpublishable = computed(() => {
     const draft = view.value?.draft

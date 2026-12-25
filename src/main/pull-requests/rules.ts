@@ -2,6 +2,7 @@
 import type { PrAction, PrReason, PullRequest } from '../../shared/pull-requests'
 import type { PrWrite } from '../ports/pull-request-git'
 import type { ProjectState } from './state'
+import { open } from './workspace'
 
 export function setSelection(state: ProjectState, p: PullRequest, paths: string[]): PrReason | undefined {
   if (!p.local || !open(p) || !p.branch || !p.contextId) return 'unsupported'
@@ -12,10 +13,6 @@ export function setSelection(state: ProjectState, p: PullRequest, paths: string[
     paths: [...new Set(paths)],
     managed: [...p.tickets]
   }
-}
-
-export function open(p: PullRequest) {
-  return !p.merged && !p.closed
 }
 
 export function hasBlockers(p: PullRequest) {

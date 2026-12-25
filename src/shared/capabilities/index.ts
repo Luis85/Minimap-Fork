@@ -13,6 +13,7 @@ import { designStudioTabs } from './design-studio-tabs'
 import { messageDelivery } from './message-delivery'
 import type { CapabilityName, OFFERED_BY } from './names'
 import { pullRequestHandover } from './pull-request-handover'
+import { pullRequestSource } from './pull-request-source'
 import { pullRequestSessions } from './pull-request-sessions'
 import { pullRequestView } from './pull-request-view'
 import { reviewThreads } from './review-threads'
@@ -30,6 +31,7 @@ export const capabilities = {
   'session-tools': sessionTools,
   'visual-check': visualCheck,
   'design-studio.tabs': designStudioTabs,
+  'pull-request-source': pullRequestSource,
   'pull-request-view': pullRequestView,
   'pull-request-sessions': pullRequestSessions,
   'pull-request-handover': pullRequestHandover

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Die Prüfungen auf GitHub mit Ergebnis und Dauer, Fehlgeschlagene zuerst. */
+/** Die Prüfungen der Plattform mit Ergebnis und Dauer, Fehlgeschlagene zuerst. */
 import { computed } from 'vue'
 import type { RemotePullView } from '../../../../shared/remote/pulls'
 import { useRemoteText } from '../composables/use-remote-text'
@@ -11,7 +11,7 @@ const ordered = computed(() => inUrgency(props.checks ?? []))
 </script>
 
 <template>
-  <p v-if="!checks?.length" class="empty">{{ checks ? t.pulls.noChecks : t.pulls.noGithub }}</p>
+  <p v-if="!checks?.length" class="empty">{{ checks ? t.pulls.noChecks : t.pulls.notRead }}</p>
   <ul v-else class="rows">
     <li v-for="(check, index) in ordered" :key="index">
       <span class="name">{{ check.name }}</span>

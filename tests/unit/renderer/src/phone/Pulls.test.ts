@@ -84,10 +84,20 @@ describe('Liste', () => {
     expect(titles(page)).toEqual(['Neu', 'CSV-Export'])
     const [first, second] = page.findAll('.row-meta').map((row) => row.text())
     expect(first).toMatch(/shop.*Blockiert durch #9.*vor 1 Min/)
-    expect(second).toMatch(/#12 minimap.*GitHub-Draft.*CI läuft/)
+    expect(second).toMatch(/#12 minimap.*Draft.*CI läuft/)
     expect(page.get('.sync').text()).toBe('Letzter Abgleich vor 5 Min.')
     expect(page.get('.lines').text()).toMatch(/^shop.*Noch nicht abgeglichen$/)
     expect(computer.reads.filter((path) => path.startsWith('/pull/'))).toEqual([])
+  })
+
+  it('schreibt die Nummer wie die Plattform', async () => {
+    const row = computer.addPull({ id: 'b', number: 12, platform: 'azure-devops', title: 'Azure' })
+    computer.pullViews.set('b', { row, view: local })
+    const page = await pairedPage()
+    await openTab(page, 'Backlog')
+    expect(page.get('.row-meta').text()).toMatch(/!12 minimap/)
+    await open(page)
+    expect(page.get('.state').text()).toMatch(/^!12/)
   })
 
   it('ordnet nach Geschehen, mit gebauten Tickets, und behält das Projekt auf dem Weg in einen und zurück', async () => {
@@ -120,9 +130,9 @@ describe('Liste', () => {
   })
 
   it.each([
-    ['offline', 'GitHub nicht erreichbar'],
+    ['offline', 'Plattform nicht erreichbar'],
     ['limited', 'GitHub-Limit erreicht'],
-    ['signed-out', 'Nicht bei GitHub angemeldet'],
+    ['signed-out', 'Nicht angemeldet'],
     ['unavailable', 'Nicht verfügbar']
   ] as const)('nennt bei „%s“ den Grund neben dem Alter des letzten Abgleichs', async (problem, word) => {
     csv()
@@ -266,8 +276,8 @@ describe('Pull Request', () => {
   })
 
   it.each([
-    ['offline', 'GitHub nicht erreichbar'],
-    ['signed-out', 'Nicht bei GitHub angemeldet'],
+    ['offline', 'Plattform nicht erreichbar'],
+    ['signed-out', 'Nicht angemeldet'],
     ['unavailable', 'Nicht verfügbar'],
     ['stale', 'Stand veraltet']
   ] as const)('nennt bei „%s“ den Grund, zeigt Lokales und versucht es erneut', async (problem, word) => {
@@ -276,7 +286,7 @@ describe('Pull Request', () => {
     expect(page.get('.problem').text()).toContain(word)
     expect(page.get('[role="tabpanel"]').text()).toContain('export/04 CSV schreiben')
     await click(page, 'Prüfungen')
-    expect(page.get('[role="tabpanel"]').text()).toBe('Kein Stand von GitHub')
+    expect(page.get('[role="tabpanel"]').text()).toBe('Kein Stand der Plattform')
     csv()
     await click(page, 'Erneut versuchen')
     expect(page.find('.problem').exists()).toBe(false)

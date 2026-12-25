@@ -26,7 +26,7 @@ export const remotePullList = v.object({
   rows: v.array(remotePull),
   /** Branches ohne Pull Request (remote-control/34). */
   branches: v.optional(v.array(remoteBranch), []),
-  /** Je offenem Projekt, wie alt sein Abgleich mit GitHub ist; ohne `syncedMs` gab es noch keinen. `problem`: warum kein neuerer da ist. `fetchedMs` und `fetchFailed`: dasselbe für den Git-Server. */
+  /** Je offenem Projekt, wie alt sein Abgleich mit der Plattform ist; ohne `syncedMs` gab es noch keinen. `problem`: warum kein neuerer da ist. `fetchedMs` und `fetchFailed`: dasselbe für den Git-Server. */
   projects: v.array(
     v.object({
       name: v.string(),

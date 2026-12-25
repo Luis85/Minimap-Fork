@@ -23,3 +23,5 @@
 - Nach einem Squash-Merge fehlt der gemeinsame Commit. Dann muss der Datensatz auf main „erledigt“ sagen, oder GitHub.
 - Die Übergabe an den Autopiloten auf einem anderen Rechner braucht weiter GitHub (Label und Anspruch).
 - Es zählt nur der Git-Server `origin`.
+
+Nachtrag vom 25. Dezember 2026, mit [ADR 0058](0058-pull-requests-ueber-eine-plattform.md): „GitHub“ oben gilt für das Holen im Hintergrund, die Tickets am Commit und die Übergabe; das gibt es für Azure DevOps nicht. Abgleichen am Rechner holt auch dort erst vom Git-Server, dann von der Plattform. Über den Namen des Branches verbindet Minimap einen Datensatz nur mit GitHub, nie mit Azure DevOps.

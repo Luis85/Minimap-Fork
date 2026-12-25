@@ -9,6 +9,8 @@ import { newRecord, writeRecord } from '@src/main/pull-requests/records'
 import type { PullRequest } from '@src/shared/pull-requests'
 import { exec, ok, repo } from './repo'
 
+/** Ein Abgleich, den niemand abbricht. */
+const still = new AbortController().signal
 const ticket = (n: string) => `.scratch/shop/issues/${n}.md`
 const record = (id: string, branch: string, more: Partial<PullRequest> = {}): Record<string, string> => ({
   [`.minimap/pull-requests/${id}.md`]: writeRecord({
@@ -18,7 +20,8 @@ const record = (id: string, branch: string, more: Partial<PullRequest> = {}): Re
   })
 })
 const linked = (head: string): Partial<PullRequest> => ({
-  github: {
+  platform: {
+    kind: 'github',
     number: 7,
     url: 'https://github.com/org/shop/pull/7',
     repository: 'org/shop',
@@ -203,7 +206,7 @@ it('holt beim Abgleich, was ein anderer Rechner gepusht hat, ohne GitHub und ohn
   await git(other, 'switch', '-q', 'main')
   await commit(other, 'feature/spaet', record('pr-spaet', 'feature/spaet'))
   await git(other, 'push', '-q', 'origin', 'feature/spaet')
-  const synced = ok(await service.change(root, latest.revision, { kind: 'sync' }))
+  const synced = ok(await service.sync(root, still))
   expect(synced.items.map(({ id }) => id)).toContain('pr-spaet')
 
   // Der lokale Branch bleibt, wo er war; ein weggezogener Server ändert am Bekannten nichts.
@@ -235,7 +238,7 @@ it('zeigt ihn mit GitHub einmal und behält Favorit und Notizen', async ({ root,
   }
   Object.assign(far, { contextId: null, local: false, ...linked(head) })
   // Ohne Datensatz kennt ihn nur GitHub: Sein Branch zählt trotzdem nicht als einer ohne Pull Request.
-  const bare = { ...far, id: 'github-org--shop-8', branch: 'feature/b', github: { ...far.github!, number: 8 } }
+  const bare = { ...far, id: 'github-org--shop-8', branch: 'feature/b', platform: { ...far.platform!, number: 8 } }
   await commit(root, 'feature/b', {})
   await commit(root, 'feature/lose', {})
   const { pullRequestGit } = parts.ports
@@ -245,13 +248,32 @@ it('zeigt ihn mit GitHub einmal und behält Favorit und Notizen', async ({ root,
     fetch: undefined,
     sync: async () => ({ value: { items: [far, bare], login: 'kim' } })
   })
-  const synced = ok(await service.change(root, ok(await service.list(root)).revision, { kind: 'sync' }))
+  const synced = ok(await service.sync(root, still))
   ok(await service.change(root, synced.revision, { kind: 'favorite', id: far.id }))
   pullRequestGit.branches = branches!
   const { items, unassigned } = ok(await service.backlog(root))
   expect(items).toMatchObject([
-    { id: 'pr-a', title: 'Titel pr-a', favorite: true, github: { number: 7 } },
-    { id: 'github-org--shop-8', github: { number: 8 } }
+    { id: 'pr-a', title: 'Titel pr-a', favorite: true, platform: { number: 7 } },
+    { id: 'github-org--shop-8', platform: { number: 8 } }
   ])
   expect(unassigned.map(({ name }) => name)).toEqual(['feature/lose'])
+})
+
+it('koppelt mit Azure DevOps nur ausdrücklich, nie über den Namen des Branches', async ({
+  root,
+  parts,
+  commit,
+  service
+}) => {
+  await commit(root, 'feature/a', record('pr-a', 'feature/a'))
+  const input = { title: 'Fern', description: '', branch: 'feature/a', base: 'main', tickets: [], contextId: '' }
+  const { platform } = linked('c'.repeat(40))
+  const at = { ...platform!, kind: 'azure-devops' as const, repository: 'org/projekt/shop' }
+  const far = { ...newRecord('azure-7', input), local: false, platform: at }
+  Object.assign(parts.ports.pullRequestGit, { sync: async () => ({ value: { items: [far], login: 'kim' } }) })
+  const { items } = ok(await service.sync(root, still))
+  expect(items.map(({ id, platform: on }) => [id, on?.kind])).toEqual([
+    ['pr-a', undefined],
+    ['azure-7', 'azure-devops']
+  ])
 })

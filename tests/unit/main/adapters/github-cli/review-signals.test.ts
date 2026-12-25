@@ -16,7 +16,8 @@ function item(): PullRequest {
     local: false,
     closed: false,
     merged: false,
-    github: {
+    platform: {
+      kind: 'github',
       number: 1,
       head,
       repository,
@@ -64,12 +65,12 @@ it.each([
   const gh = vi.fn(async (args: string[]) => response('Ada', head, state, !args.includes('after=next')))
   await enrichReviews(gh, repository, 'Ada', [pr])
   expect(gh).toHaveBeenCalledTimes(2)
-  expect(pr.github?.signals).toEqual({ requested: true, changesRequested: true, unresolved: 1, partial: true, ci })
+  expect(pr.platform?.signals).toEqual({ requested: true, changesRequested: true, unresolved: 1, partial: true, ci })
 })
 it('behält bei fremdem Konto, veraltetem Kopf und Lesefehler den unbekannten Zustand', async () => {
   const pr = item()
   for (const value of [response('Lin', head, 'SUCCESS'), response('Ada', 'old', 'SUCCESS'), null]) {
     await enrichReviews(async () => value, repository, 'Ada', [pr])
-    expect(pr.github?.signals).toBeUndefined()
+    expect(pr.platform?.signals).toBeUndefined()
   }
 })

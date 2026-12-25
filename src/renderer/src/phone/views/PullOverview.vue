@@ -41,7 +41,7 @@ const size = computed(() => {
   </section>
   <section v-if="view.description.trim()">
     <h2>{{ messages.pullRequests.description }}</h2>
-    <!-- Der Text aus GitHub ist fremd: kleines Markdown ohne HTML, Verweise und Bilder inaktiv. -->
+    <!-- Der Text der Plattform ist fremd: kleines Markdown ohne HTML, Verweise und Bilder inaktiv. -->
     <ClippedText>
       <ChatMessage class="description" :text="view.description" :author="messages.pullRequests.description" />
       <p v-if="view.descriptionCut" class="quiet">{{ t.pulls.cut }}</p>

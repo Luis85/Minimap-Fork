@@ -112,7 +112,8 @@ it('gleicht im Hintergrund ab, zählt die Tickets am Commit und lässt den Stand
   vi.useFakeTimers({ toFake: ['Date'] })
   try {
     const { view, remote, core } = setup()
-    const github = {
+    const platform = {
+      kind: 'github' as const,
       number: 7,
       url: '',
       draft: true,
@@ -132,13 +133,13 @@ it('gleicht im Hintergrund ab, zählt die Tickets am Commit und lässt den Stand
       }),
       description: 'Text\n\n<!-- minimap-pr: pr-suche -->',
       local: false,
-      github
+      platform
     }
     const record = writeRecord({
       ...far,
       id: 'pr-suche',
       description: 'Suche',
-      github: null,
+      platform: null,
       tickets: [ticket, ticket.replace('04', '05')]
     })
     const refresh = vi.fn<NonNullable<PullRequestGit['refresh']>>(async () => ({
@@ -188,7 +189,8 @@ it('lässt weg, was GitHub nicht mehr als offen nennt, auch wenn der Datensatz h
     const { view, remote, core } = setup()
     const linked = (number: number, title: string) => ({
       ...newRecord('pr-' + number, { title, description: '', branch: title, base: 'main', tickets: [], contextId: '' }),
-      github: {
+      platform: {
+        kind: 'github' as const,
         number,
         url: `https://github.com/org/shop/pull/${number}`,
         draft: true,
@@ -225,7 +227,10 @@ it('lässt weg, was GitHub nicht mehr als offen nennt, auch wenn der Datensatz h
 
 it('übergibt an den Autopiloten, prüft den frischen Stand und zeigt es in der nächsten Liste', async () => {
   const { view, handover, remote } = setup()
-  const github = { number: 7, url: '', draft: true, head: 'c'.repeat(40), author: 'kim', repository: 'org/shop' }
+  const platform = {
+    ...{ kind: 'github' as const, number: 7, url: '', draft: true },
+    ...{ head: 'c'.repeat(40), author: 'kim', repository: 'org/shop' }
+  }
   const signals = { ci: 'passed', requested: false, changesRequested: false, unresolved: 0, partial: false } as const
   const base = newRecord('github-7', {
     title: 'Suche',
@@ -239,9 +244,9 @@ it('übergibt an den Autopiloten, prüft den frischen Stand und zeigt es in der 
     ...base,
     description,
     local: false,
-    github: { ...github, labels }
+    platform: { ...platform, labels }
   })
-  const known = { ...pull([]), github: { ...github, labels: [], signals } }
+  const known = { ...pull([]), platform: { ...platform, labels: [], signals } }
   const hand = vi.fn<NonNullable<PullRequestGit['handOver']>>(async (_env, { move, may }) => {
     if (move === 'give' && !may(pull([]))) return { reason: 'open' }
     return { value: pull(move === 'give' ? ['autopilot'] : []) }
@@ -284,7 +289,8 @@ it('nennt die Frage aus dem ersten ungebauten Ticket am Stand von GitHub, sonst 
       contextId: ''
     }),
     local: false,
-    github: {
+    platform: {
+      kind: 'github' as const,
       number: 7,
       url: '',
       draft: true,
@@ -316,7 +322,7 @@ it('nennt die Frage aus dem ersten ungebauten Ticket am Stand von GitHub, sonst 
     [['autopilot', 'autopilot:running'], 'running'],
     [[], null]
   ] as const) {
-    hand.mockResolvedValueOnce({ value: { ...pull, github: { ...pull.github, labels: [...labels] } } })
+    hand.mockResolvedValueOnce({ value: { ...pull, platform: { ...pull.platform, labels: [...labels] } } })
     expect(await handover()!.asked({ root, id: 'github-7' })).toMatchObject({
       value: { handover: state, question: '' }
     })
@@ -361,7 +367,8 @@ it('findet den Worktree auch für einen Pull Request, den der Rechner nur von Gi
       contextId: ''
     }),
     local: false,
-    github: {
+    platform: {
+      kind: 'github' as const,
       number,
       url: '',
       draft: true,

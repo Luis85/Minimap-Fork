@@ -2,12 +2,13 @@
  * Legt die Branches des Repositorys über die Datensätze der Arbeitskopien (remote-control/32, ADR 0055): Was nur in einem
  * Branch liegt, kommt dazu, und was in main angekommen ist, gilt als erledigt. Rein; Git liest der Adapter.
  */
+import { githubOf } from '../../shared/pr-platform'
 import type { PullRequest } from '../../shared/pull-requests'
 import type { BranchTip, GitBranches } from '../ports/pull-request-git'
 import type { Catalog } from './files'
 import { parseRecord } from './records'
-import { open } from './rules'
 import { combine, type ProjectState } from './state'
+import { open } from './workspace'
 
 interface FromGit {
   /** Pull Requests, deren Datensatz aus einem Branch statt aus einer Arbeitskopie kommt. */
@@ -64,28 +65,32 @@ function fromBranches(catalog: Catalog, found: GitBranches | undefined): FromGit
       continue
     }
     catalog.records.delete(record.id)
-    catalog.conflicts.delete(record.id)
+    // Eine unlesbare Kopie kann mehr wissen als der Commit: Der Widerspruch bleibt.
+    if (!catalog.unreadable.has(record.id)) catalog.conflicts.delete(record.id)
     const updatedAt = Math.max(record.updatedAt ?? 0, tip.at)
     result.items.push({ ...record, local: false, worktree: checkout ?? null, commit: tip.commit, updatedAt })
   }
   return result
 }
 
-/** Verbindet ihn mit seinem Pull Request auf GitHub, wenn der Datensatz ihn noch nicht nennt. */
+/** Verbindet ihn mit seinem Pull Request auf GitHub, wenn der Datensatz ihn noch nicht nennt. Azure DevOps koppelt nur ausdrücklich (ADR 0058). */
 function linkByBranch(items: readonly PullRequest[], remote: readonly PullRequest[]): void {
   for (const item of items) {
-    if (item.github) continue
-    const [match, ...more] = remote.filter((pr) => open(pr) && !pr.github?.fork && pr.branch === item.branch)
-    if (match && !more.length) item.github = match.github
+    if (item.platform) continue
+    const [match, ...more] = remote.filter((pr) => {
+      const github = githubOf(pr)
+      return open(pr) && github && !github.fork && pr.branch === item.branch
+    })
+    if (match && !more.length) item.platform = match.platform
   }
 }
 
-/** Alle Pull Requests aus Arbeitskopien, Branches und GitHub, und die Branches, zu denen kein offener bekannt ist. */
+/** Alle Pull Requests aus Arbeitskopien, Branches und von der Plattform, und die Branches, zu denen kein offener bekannt ist. */
 export function withBranches(state: ProjectState, catalog: Catalog, branches: GitBranches | undefined) {
   const found = fromBranches(catalog, branches)
   linkByBranch(found.items, state.remote)
   const items = combine(state, [...[...catalog.records.values()].map(({ item }) => item), ...found.items])
   for (const item of items) if (found.landed.has(item.id)) item.merged = item.closed = true
-  const taken = new Set(items.filter((item) => open(item) && !item.github?.fork).map(({ branch }) => branch))
+  const taken = new Set(items.filter((item) => open(item) && !item.platform?.fork).map(({ branch }) => branch))
   return { items, unassigned: found.unrecorded.filter(({ name }) => !taken.has(name)) }
 }

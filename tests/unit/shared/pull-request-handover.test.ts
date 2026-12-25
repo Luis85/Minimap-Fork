@@ -1,10 +1,20 @@
 /** Wann ein Draft-PR an den Autopiloten gehen darf (remote-control/23); im Gespräch und am Pull Request dieselbe Regel. */
 import { expect, it } from 'vitest'
+import type { PrPlatform } from '@src/shared/pr-platform'
 import { handoverOf, mayHandOver } from '@src/shared/pull-request-handover'
 
-const github = { number: 12, url: '', draft: true, head: 'a', labels: [] as string[], author: 'kim', repository: 'o/r' }
-const pr = { github, closed: false, merged: false, blockers: [] as string[], description: '## Ergebnis\n\nEine Datei' }
-const labelled = (...labels: string[]) => ({ ...pr, github: { ...github, labels } })
+const platform: PrPlatform = {
+  ...{ kind: 'github', number: 12, url: '', draft: true },
+  ...{ head: 'a', labels: [], author: 'kim', repository: 'o/r' }
+}
+const pr = {
+  platform,
+  closed: false,
+  merged: false,
+  blockers: [] as string[],
+  description: '## Ergebnis\n\nEine Datei'
+}
+const labelled = (...labels: string[]) => ({ ...pr, platform: { ...platform, labels } })
 
 it('braucht einen offenen Entwurf mit Tickets und ohne offene Frage', () => {
   expect(mayHandOver(pr, 2)).toBe(true)
@@ -15,11 +25,12 @@ it('braucht einen offenen Entwurf mit Tickets und ohne offene Frage', () => {
 })
 
 it.each([
-  ['zur Prüfung', { ...pr, github: { ...github, draft: false } }],
+  ['zur Prüfung', { ...pr, platform: { ...platform, draft: false } }],
   ['geschlossen', { ...pr, closed: true }],
   ['gemergt', { ...pr, merged: true }],
   ['blockiert', { ...pr, blockers: ['#9'] }],
-  ['nur auf dem Rechner', { ...pr, github: null }],
+  ['nur auf dem Rechner', { ...pr, platform: null }],
+  ['bei Azure DevOps', { ...pr, platform: { ...platform, kind: 'azure-devops' as const } }],
   ['schon übergeben', labelled('autopilot')],
   ['in Arbeit', labelled('autopilot:running')]
 ])('geht nicht: %s', (_name, other) => {

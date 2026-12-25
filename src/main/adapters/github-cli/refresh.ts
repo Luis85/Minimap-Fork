@@ -3,6 +3,7 @@
  * aus dem jeweiligen Commit. Der volle Abgleich bleibt `list` in `pr-remote.ts`.
  */
 import * as v from 'valibot'
+import { githubOf } from '../../../shared/pr-platform'
 import type { PullRequest } from '../../../shared/pull-requests'
 import type { SyncProblem } from '../../../shared/pull-request-view'
 import type { CommitFile, PullRefresh } from '../../ports/pull-request-git'
@@ -36,17 +37,18 @@ export async function refreshPulls(
   if ('reason' in read) return { reason: await problemOf(gh) }
   const { items, login } = read.value
   const before = new Map(known.map((pr) => [pr.id, pr]))
-  for (const { id, github } of items) {
-    const old = before.get(id)?.github
+  for (const { id, platform } of items) {
+    const old = before.get(id)?.platform
     // Fehlte nur die Abfrage der Prüfungen, gilt für denselben Commit der letzte Stand.
-    if (github && !github.signals && old?.signals && old.head === github.head) github.signals = old.signals
+    if (platform && !platform.signals && old?.signals && old.head === platform.head) platform.signals = old.signals
     before.delete(id)
   }
   const gone = await Promise.all(
     [...before.values()]
       .filter(isOpen)
+      .flatMap((pr) => githubOf(pr) ?? [])
       .slice(0, MAX_GONE)
-      .map(({ github }) => github && readPull(gh, repository, github.number))
+      .map(({ number }) => readPull(gh, repository, number))
   )
   for (const pull of gone) {
     if (!pull) continue

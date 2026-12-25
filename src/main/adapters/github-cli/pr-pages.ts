@@ -1,4 +1,5 @@
 import * as v from 'valibot'
+import { allPassed, type PlatformCheck } from '../../../shared/pr-checks'
 import type { PrFile, PrMessage, PrRun } from '../../../shared/pull-requests'
 import { oid } from '../git-cli/publish-status'
 
@@ -174,6 +175,29 @@ async function statusPages(read: Read, root: string, head: string) {
   )
   return data?.length === total ? data : undefined
 }
+type CheckState = PlatformCheck['state']
+const conclusions = new Map<string, CheckState>([
+  ['success', 'passed'],
+  ['failure', 'failed'],
+  ['timed_out', 'failed'],
+  ['startup_failure', 'failed'],
+  ['action_required', 'failed'],
+  ['cancelled', 'cancelled'],
+  ['stale', 'stale'],
+  ['skipped', 'skipped'],
+  ['neutral', 'skipped']
+])
+const contextStates = new Map<string, CheckState>([
+  ['success', 'passed'],
+  ['pending', 'running'],
+  ['failure', 'failed'],
+  ['error', 'failed']
+])
+function runState({ status, conclusion }: v.InferOutput<typeof run>): CheckState {
+  if (status !== 'completed') return 'running'
+  return conclusions.get(conclusion ?? '') ?? 'unknown'
+}
+
 function runOf({ name, status, conclusion, started_at, completed_at }: v.InferOutput<typeof run>): PrRun {
   const ms = Number(timeOf(completed_at)) - Number(timeOf(started_at))
   return { name, result: conclusion ?? status, ...(ms >= 0 && { ms }) }
@@ -182,14 +206,10 @@ export async function ciState(read: Read, root: string, head: string) {
   const path = root + 'commits/' + head
   const [jobs, contexts] = await Promise.all([checkPages(read, path, head), statusPages(read, path, head)])
   if (!jobs || !contexts) return
-  const checks = [
-    ...jobs.map((c) => c.name + ' · ' + (c.conclusion ?? c.status)),
-    ...contexts.map((c) => c.context + ' · ' + c.state)
+  const checks: PlatformCheck[] = [
+    ...jobs.map((c) => ({ name: c.name, state: runState(c) })),
+    ...contexts.map((c) => ({ name: c.context, state: contextStates.get(c.state) ?? 'unknown' }))
   ]
-  const checksPassed =
-    checks.length > 0 &&
-    jobs.every((c) => c.status === 'completed' && c.conclusion === 'success') &&
-    contexts.every((c) => c.state === 'success')
   const runs: PrRun[] = [...jobs.map(runOf), ...contexts.map((c) => ({ name: c.context, result: c.state }))]
-  return { checks, checksPassed, runs }
+  return { checks, checksPassed: allPassed(checks), runs }
 }

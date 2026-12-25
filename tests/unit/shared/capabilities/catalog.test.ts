@@ -29,6 +29,7 @@ describe('Katalog der Fähigkeiten (erweiterungen/26)', () => {
     for (const spec of specs) expect(spec.main ?? spec.renderer).toBeDefined()
     expect(capabilityRules).toEqual({
       'message-delivery': 'one',
+      'pull-request-source': 'one',
       'agent-directory': 'one',
       'worktree-view': 'one',
       'review-threads': 'one',
@@ -129,17 +130,20 @@ describe('Katalog der Fähigkeiten (erweiterungen/26)', () => {
     expect(Object.values(methods).map((one) => one.sync)).toEqual([false, false, false, false])
   })
 
-  it('nur deliver, link und hand schreiben; ihr Grund für „vielleicht“ ist uncertain (erweiterungen/35, remote-control/13)', () => {
+  it('nur diese Methoden schreiben, jede mit ihrem Grund für „vielleicht“ (erweiterungen/35)', () => {
     const writing = specs.flatMap((spec) =>
       [...Object.entries(spec.main?.methods ?? {}), ...Object.entries(spec.renderer?.methods ?? {})]
         .filter(([, method]) => method.writes)
         .map(([name, method]) => [`${spec.name}.${name}`, method.writes?.maybe])
     )
-    expect(writing).toEqual([
-      ['message-delivery.deliver', 'uncertain'],
-      ['pull-request-sessions.link', 'uncertain'],
-      ['pull-request-handover.hand', 'uncertain']
-    ])
+    expect(Object.fromEntries(writing)).toEqual({
+      'message-delivery.deliver': 'uncertain',
+      'pull-request-sessions.link': 'uncertain',
+      'pull-request-handover.hand': 'uncertain',
+      'pull-request-source.interact': 'maybe-written',
+      'pull-request-source.publish': 'maybe-written',
+      'pull-request-source.merge': 'maybe-written'
+    })
   })
 
   it('CAPABILITY_SIDES nennt je Fähigkeit genau die Seiten des Katalogs', () => {

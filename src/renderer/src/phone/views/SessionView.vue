@@ -185,10 +185,10 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
           v-else-if="linked"
           type="button"
           class="button quiet pull"
-          :aria-label="linked.number === undefined ? t.pulls.one : `${t.pulls.one} #${linked.number}`"
+          :aria-label="[t.pulls.one, linked.reference].filter(Boolean).join(' ')"
           @click="$emit('pull', linked.number, linked.known)"
         >
-          <AppIcon name="branch" /><template v-if="linked.number !== undefined">#{{ linked.number }}</template>
+          <AppIcon name="branch" /><template v-if="linked.reference">{{ linked.reference }}</template>
         </button>
       </template>
     </ViewHeader>

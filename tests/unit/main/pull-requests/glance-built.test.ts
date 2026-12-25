@@ -11,11 +11,19 @@ const config = defaultConfig(
   'F',
   'B'
 )
-const github = { number: 7, url: '', draft: true, head: 'a', author: 'kim', repository: 'org/shop' }
+const platform = {
+  kind: 'github' as const,
+  number: 7,
+  url: '',
+  draft: true,
+  head: 'a',
+  author: 'kim',
+  repository: 'org/shop'
+}
 const record = newRecord('x', { title: 'X', description: '', branch: 's', base: 'main', tickets: [], contextId: '' })
 const glance = (stages: string[], labels: string[] = []) =>
   glanceOf(
-    { ...record, github: { ...github, labels } },
+    { ...record, platform: { ...platform, labels } },
     stages.map((stage, index) => ({ path: `${index}`, ticket: ticket({ stage }) })),
     config
   )

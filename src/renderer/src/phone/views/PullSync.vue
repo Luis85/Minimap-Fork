@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Wie alt der Abgleich ist, bei mehreren Projekten der älteste; ein Knopf holt ihn sofort, erst aus Git, dann von GitHub. */
+/** Wie alt der Abgleich ist, bei mehreren Projekten der älteste; ein Knopf holt ihn sofort, erst aus Git, dann von der Plattform. */
 import { RefreshCw } from '@lucide/vue'
 import { computed } from 'vue'
 import type { RemotePullList } from '../../../../shared/remote/pulls'
@@ -26,7 +26,7 @@ const age = computed(() => {
     <button
       type="button"
       class="button quiet"
-      :aria-label="messages.pullRequests.sync"
+      :aria-label="messages.pullRequests.sync(undefined)"
       :aria-busy="syncing"
       :disabled="syncing || !online"
       @click="$emit('sync')"

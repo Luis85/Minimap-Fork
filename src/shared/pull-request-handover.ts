@@ -2,6 +2,7 @@
  * Die Übergabe eines Draft-PRs an den Autopiloten (remote-control/23). Sie steht als Label auf GitHub, damit jeder
  * Rechner sie liest (Entscheidung 1 in `idee-bis-pr.md`); hier steht die eine Regel, wann sie möglich ist.
  */
+import { githubOf } from './pr-platform'
 import type { PullRequest } from './pull-requests'
 import { readDraft } from './remote/draft'
 
@@ -17,7 +18,8 @@ export type Handover = (typeof handovers)[number]
 export const handoverMoves = ['give', 'take-back', 'resume'] as const
 export type HandoverMove = (typeof handoverMoves)[number]
 
-export function handoverOf({ github }: Pick<PullRequest, 'github'>): Handover | undefined {
+export function handoverOf(pr: Pick<PullRequest, 'platform'>): Handover | undefined {
+  const github = githubOf(pr)
   const has = (label: string): boolean => !!github?.labels.includes(label)
   if (has(QUESTION_LABEL)) return 'question'
   if (has(RUNNING_LABEL)) return 'running'
@@ -26,10 +28,10 @@ export function handoverOf({ github }: Pick<PullRequest, 'github'>): Handover | 
 
 /** Ein offener Entwurf mit Tickets, dessen Beschreibung keine Frage offen lässt und den niemand schon hat. */
 export function mayHandOver(
-  pr: Pick<PullRequest, 'github' | 'closed' | 'merged' | 'description' | 'blockers'>,
+  pr: Pick<PullRequest, 'platform' | 'closed' | 'merged' | 'description' | 'blockers'>,
   tickets: number
 ): boolean {
-  if (!pr.github?.draft || pr.closed || pr.merged || pr.blockers.length) return false
+  if (!githubOf(pr)?.draft || pr.closed || pr.merged || pr.blockers.length) return false
   return tickets > 0 && !handoverOf(pr) && !readDraft(pr.description, []).open.length
 }
 

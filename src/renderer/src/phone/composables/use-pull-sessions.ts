@@ -1,6 +1,6 @@
 /**
  * Die laufenden Sessions eines geöffneten Pull Requests (remote-control/13): Zeilen der Liste, die der Rechner ihm
- * zuordnet. Ändert sich die Liste, fragt die Ansicht nach. GitHub fragt der Rechner dafür nicht.
+ * zuordnet. Ändert sich die Liste, fragt die Ansicht nach. Die Plattform fragt der Rechner dafür nicht.
  */
 import { computed, onScopeDispose, shallowRef, watch } from 'vue'
 import type { RemoteRow } from '../../../../shared/remote'
