@@ -12,7 +12,8 @@ import {
   type QuotaState,
   type Reach,
   type Span,
-  up
+  up,
+  type WeekLimit
 } from './prognose.ts'
 import { number } from './zahlen.ts'
 
@@ -26,7 +27,7 @@ interface QuotaTexts {
   forecast: string
   /** Ob es reicht, in einem Satz. */
   verdict: string
-  /** Die vereinbarte Grenze der Woche und was daraus folgt. */
+  /** Die Grenze der Woche, vereinbart oder Vorgabe, und was daraus folgt. */
   limit?: string
   basis?: string
   reach?: string
@@ -200,13 +201,19 @@ function verdictOf(forecast: Forecast): string {
     : 'Ob es reicht, ist noch nicht zu sagen.'
 }
 
+/** „Vereinbart“ heißt nur, was in `lauf.json` steht; für alle anderen gilt eine Vorgabe, der niemand zugestimmt hat. */
+const limitName = ({ share, isAgreed }: WeekLimit): string =>
+  isAgreed
+    ? `Die vereinbarte Grenze von ${percent(share)} der Woche`
+    : `Die übliche Grenze von ${percent(share)} der Woche (Vorgabe, nicht vereinbart)`
+
 /** Ab der Grenze beginnt nichts Neues; davor steht da, ob und wann sie vor dem Zurücksetzen erreicht ist. */
 function limitSentence({ limit, basis, forecast }: QuotaState, now: number): string | undefined {
   if (!limit) return undefined
-  const { share, state, from } = limit
-  const name = `Die vereinbarte Grenze von ${percent(share)} der Woche`
+  const { state, from } = limit
+  const name = limitName(limit)
   if (state === 'reached') return `${name} ist erreicht: Es beginnt nichts Neues, Begonnenes wird fertig.`
-  if (!from) return `Ab ${percent(share)} der Woche beginnt nichts Neues.`
+  if (!from) return `Ab ${percent(limit.share)} der Woche beginnt nichts Neues.`
   const measured = `die letzte Messung ist von ${stamp(basis.to, now)}`
   const first = isPast(from, now) ? 'vielleicht schon jetzt' : `frühestens ${moment(from, now)}`
   const when = isPast(from, now) || isOutdated(forecast) ? `${first}, ${measured}` : first
@@ -249,7 +256,7 @@ function emptyBetween(from: string, to: string, now: number): string {
 
 /**
  * Für „Wo es hakt“: jedes Fenster, das leer ist, auch beim langsameren Tempo nicht bis zum Zurücksetzen reicht oder die
- * vereinbarte Grenze erreicht hat.
+ * Grenze der Woche erreicht hat.
  */
 export function stuckSentences(states: readonly QuotaState[], now: number, voice: Voice): string[] {
   const whose = voice === 'du' ? 'Dein' : 'Das'

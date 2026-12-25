@@ -1,4 +1,4 @@
-// Derselbe Befund in mehreren Laufdateien: Keine Angabe geht verloren, und ein schwerer verschwindet nie still.
+// Derselbe Befund oder dasselbe Paket in mehreren Laufdateien: Keine Angabe geht verloren, und ein schwerer verschwindet nie still.
 import { describe, expect, it } from 'vitest'
 import { overview } from '@scripts/leitstand/rechnen.ts'
 import { file, NOW, runOf, updated, workshop } from './leitstand.testutil.ts'
@@ -256,4 +256,11 @@ it('hält ein Paket mit einem beschriebenen Befund ohne Schwere auf und meldet i
   expect(packages[0]).toMatchObject({ stage: 'gebaut', hold: 'Bon fehlt (ohne Stufe, bau)' })
   expect(packages[0]?.holdPrinted).toBe('Bon fehlt (Schwere noch unklar, zuständig: bau)')
   expect(warnings).toEqual(['Befund K8 hat keine Stufe und hält sein Paket auf, bis er eine hat'])
+})
+
+describe('Ein Paket in mehreren Dateien', () => {
+  it('bleibt begonnen, wenn eine spätere Datei started:false sagt', () => {
+    const files = [file('bau', pack({ started: true })), file('merge', pack({ started: false }))]
+    expect(overview(RUN, files, { now: NOW }).packages[0]?.stage).toBe('im Bau')
+  })
 })

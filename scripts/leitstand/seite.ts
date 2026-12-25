@@ -9,7 +9,7 @@ import { bullets, each, esc, folded, paragraph, type Value } from './html.ts'
 import { quotaAppendix, quotaBlock } from './kontingent-seite.ts'
 import { type Brief, type BriefItem, briefOf, strandId } from './kurzfassung-sicht.ts'
 import type { Process } from './prozess.ts'
-import { viewOf } from './prozess-saetze.ts'
+import { type ProcessView, viewOf } from './prozess-saetze.ts'
 import { processAppendix, processHtml } from './prozess-seite.ts'
 import { processCss } from './prozess-stil.ts'
 import type { MilestoneView, Overview, StrandView, Tally } from './rechnen.ts'
@@ -165,14 +165,24 @@ const cuts = ({ cuts: all }: Overview, t: PageText): string =>
     )
   )
 
-function department(one: Overview['departments'][number], print: boolean, t: PageText): string {
-  const url = !print && /^https:\/\/[\w.-]+\//u.test(one.session ?? '') ? one.session : undefined
-  const title = url ? `<a href="${esc(url)}">${esc(one.title)}</a>` : esc(one.title)
-  const problem = print && one.problem ? TEXT.print.unread : one.problem
-  const doing = problem ?? [one.state, one.doing].filter(Boolean).join(': ')
+type DepartmentView = Overview['departments'][number]
+
+/** Der Name des Fachbereichs, am Bildschirm mit dem Link auf seine Sitzung. */
+function departmentTitle({ title, session }: DepartmentView, print: boolean): string {
+  const url = !print && /^https:\/\/[\w.-]+\//u.test(session ?? '') ? session : undefined
+  return url ? `<a href="${esc(url)}">${esc(title)}</a>` : esc(title)
+}
+
+/** Woran er arbeitet, oder warum seine Laufdatei nicht zu lesen ist. */
+function departmentDoing({ problem, state, doing }: DepartmentView, print: boolean): string {
+  if (print && problem) return TEXT.print.unread
+  return problem ?? [state, doing].filter(Boolean).join(': ')
+}
+
+function department(one: DepartmentView, print: boolean, t: PageText): string {
   const updated = one.updated ? `<small>${esc(t.updated(dayAndTime(one.updated)))}</small>` : ''
   const cost = one.usd === undefined ? '' : `<small>${esc(t.departmentCost(t.usd(one.usd)))}</small>`
-  return `<div><h3>${title}</h3>${paragraph(doing)}${cost}${updated}</div>`
+  return `<div><h3>${departmentTitle(one, print)}</h3>${paragraph(departmentDoing(one, print))}${cost}${updated}</div>`
 }
 
 /** Der Name, unter dem der Browser das PDF ablegt, aus Titel und Tag. */
@@ -218,6 +228,14 @@ ${section(t.departments, cards && `<div class="areas">${cards}</div>`)}
 ${section(t.warnings, strange)}`
 }
 
+/** Der Stand der Seite, und von wann die Kurzfassung ist, wenn sie älter ist. */
+const stamp = ({ updated, summary: { outdated } }: Overview, t: PageText): string =>
+  t.updated(dayAndTime(updated)) + (outdated && ` · ${t.written(dayAndTime(outdated))}`)
+
+/** Am Ende des PDFs: Zahlen und Regeln, die am Bildschirm eingeklappt sind. */
+const appendix = (view: ProcessView | undefined, { quota }: Overview, t: PageText): string =>
+  (view ? processAppendix(view) : '') + quotaAppendix(quota, t.quota)
+
 interface PageOptions {
   print?: boolean
   pdf?: boolean
@@ -232,10 +250,9 @@ interface PageOptions {
  */
 export function toHtml(state: Overview, { print = false, pdf = false, fonts = '', process }: PageOptions = {}): string {
   const t = print ? TEXT.print : TEXT.page
-  const { outdated } = state.summary
   const view = process && viewOf(process, { print })
   const said = briefOf(state, view, t, print)
-  const updated = t.updated(dayAndTime(state.updated)) + (outdated && ` · ${t.written(dayAndTime(outdated))}`)
+  const updated = stamp(state, t)
   return `<!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${esc(t.documentTitle(state.title))}</title>
 <meta name="claude:search" content="${esc(t.search)}">
@@ -247,7 +264,7 @@ ${decisions(said, t)}
 ${progress(state, print, t)}
 ${print ? '' : steering(state.pace, t)}
 ${details(state, print, t)}
-${print ? (view ? processAppendix(view) : '') + quotaAppendix(state.quota, t.quota) : ''}
+${print ? appendix(view, state, t) : ''}
 </main>${print ? '' : script(TEXT.script)}</body></html>
 `
 }

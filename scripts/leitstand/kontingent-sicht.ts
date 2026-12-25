@@ -15,7 +15,7 @@ import {
   unmeasuredLimits
 } from './kontingent-text.ts'
 import { TEXT } from './beschriftung.ts'
-import { quotaForecast, type QuotaState } from './prognose.ts'
+import { quotaForecast, type QuotaState, type WeekLimit } from './prognose.ts'
 import type { Run } from './schema.ts'
 
 /** Was der Balken eines Fensters zeigt, in Prozent; ohne `from` und `to` gibt es keine Prognose. */
@@ -52,7 +52,10 @@ function costView({ quota, cost }: Run, now: number) {
 
 /** Ab so viel Prozent der Woche beginnt nichts Neues, wenn `lauf.json` keine Grenze nennt (`shared-rules.md`). */
 const WEEK_LIMIT = 85
-export const weekLimitOf = ({ quotaLimit }: Pick<Run, 'quotaLimit'>): number => quotaLimit ?? WEEK_LIMIT
+export const weekLimitOf = ({ quotaLimit }: Pick<Run, 'quotaLimit'>): WeekLimit => ({
+  share: quotaLimit ?? WEEK_LIMIT,
+  isAgreed: quotaLimit != null
+})
 
 /** Eine vereinbarte Grenze ohne Messung ist nicht eingehalten, sondern ungeprüft. */
 const unmeasured = ({ quotaLimit, costLimit }: Run, states: readonly QuotaState[], cost: unknown): string[] => [

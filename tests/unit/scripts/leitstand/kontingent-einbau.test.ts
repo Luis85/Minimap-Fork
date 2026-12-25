@@ -114,6 +114,19 @@ describe('Der Befehl kontingent', () => {
     expect(out).toContain('Noch ohne Kosten, die Summe ist darum zu klein: Review.')
   })
 
+  it.each([
+    ['einer Abfrage mit Schrägstrichen', 'session_eins?von=/liste/'],
+    ['einem Anker', 'session_eins/#a/b'],
+    ['mehreren Schrägstrichen am Ende', 'session_eins//'],
+    // Wer an jedem Schrägstrich neu zu suchen beginnt, braucht hierfür viele Sekunden.
+    ['endlos vielen Schrägstrichen', `${'/'.repeat(200_000)}session_eins`]
+  ])('erkennt die Sitzung auch in einer Adresse mit %s', async (_, address) => {
+    const departments = [{ id: 'bau', title: 'Bau', updated, session: `https://claude.ai/code/${address}` }]
+    const { call, put } = shop({ ...RUN, departments })
+    put('sitzung.json', session('session_eins', 12.5))
+    expect((await call(['kontingent', 'sitzung.json'])).out).toContain('Kosten je Fachbereich: Bau 12,50 $.')
+  })
+
   it('schreibt nichts und endet mit Exit 1, wenn keine Datei etwas nennt; ein falscher Aufruf mit 2', async () => {
     const { call, put, text } = shop()
     const before = text()

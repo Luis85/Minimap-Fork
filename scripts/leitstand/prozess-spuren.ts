@@ -30,6 +30,14 @@ export interface Point<S extends string> {
   states: ReadonlyMap<string, S>
 }
 
+/** Trägt ein, dass etwas zu diesem Zeitpunkt in `state` war; derselbe Zustand läuft weiter, ein anderer beendet ihn. */
+function enter<S extends string>({ stays }: Track<S>, state: S, from: number, early: boolean): void {
+  const current = stays.at(-1)
+  if (current?.state === state) return
+  if (current) current.to = from
+  stays.push({ state, from, early, came: !early || !!current })
+}
+
 /**
  * Die Spuren über alle Zeitpunkte. Fehlt eine Kennung zwischendurch, läuft ihr Aufenthalt weiter: Sie ist nicht gegangen
  * und kommt darum auch nicht neu an. Erst ein anderer Zustand beendet ihn.
@@ -41,11 +49,7 @@ export function tracksOf<S extends string>(points: readonly Point<S>[]): Track<S
     for (const [id, state] of states) {
       const track = tracks.get(id) ?? { id, stays: [], present: !!last?.has(id) }
       tracks.set(id, track)
-      const current = track.stays.at(-1)
-      if (current?.state === state) continue
-      if (current) current.to = at
-      const early = index === 0 || late
-      track.stays.push({ state, from: at, early, came: !early || !!current })
+      enter(track, state, at, index === 0 || late)
     }
   return [...tracks.values()]
 }

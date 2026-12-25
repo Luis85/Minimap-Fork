@@ -59,7 +59,10 @@ const runsSchema = v.object({
     })
   )
 })
-const jobsSchema = v.object({ jobs: v.array(v.object({ name: v.string(), status: word, conclusion: word })) })
+const jobsSchema = v.object({
+  total_count: v.nullish(v.number()),
+  jobs: v.array(v.object({ name: v.string(), status: word, conclusion: word }))
+})
 type CiRun = v.InferOutput<typeof runsSchema>['workflow_runs'][number]
 type Job = v.InferOutput<typeof jobsSchema>['jobs'][number]
 
@@ -103,8 +106,12 @@ function besideGate(jobs: readonly Job[]): string {
   return `${red ? `; rot, ohne das Tor aufzuhalten: ${red}` : ''}${running ? `; läuft noch: ${running}` : ''}`
 }
 
-/** `gate` und `ended`: welches Tor es war und womit es endete; beide fehlen, solange es kein Ergebnis gibt. */
+/**
+ * `gate` und `ended`: welches Tor es war und womit es endete; beide fehlen, solange es kein Ergebnis gibt. `isUnread`: Seine Jobs
+ * waren nicht oder nicht alle zu lesen.
+ */
 interface Verdict extends CiFinding {
+  isUnread?: boolean
   gate?: string
   ended?: string | undefined
 }
@@ -134,14 +141,12 @@ function gateOf(jobs: readonly Job[], where: string, isDone: boolean): Verdict {
   }
 }
 
-/**
- * Das Urteil der CI über `commit` aus den Repositorys `repositories`; der jüngste Lauf zählt. Ist er ein grüner Entwurf, zählt
- * dazu der jüngste volle Lauf davor: Der Entwurf fuhr nur einen Teil und deckte sonst dessen Rot zu.
- */
-export function ciOf(commit: string, repositories: readonly string[], gh: Gh): CiFinding {
-  if (!repositories.length) return { state: 'nicht geprüft', text: 'kein Remote auf GitHub' }
+type FoundRun = CiRun & { repository: string }
+
+/** Die Läufe der Prüfungen auf genau diesem Commit, der jüngste zuerst; `silent` sind die Repositorys ohne Antwort. */
+function runsOn(commit: string, repositories: readonly string[], gh: Gh): { runs: FoundRun[]; silent: string[] } {
   const silent: string[] = []
-  const runs: (CiRun & { repository: string })[] = []
+  const runs: FoundRun[] = []
   for (const repository of repositories) {
     const answer = ask(gh, `repos/${repository}/actions/runs?head_sha=${commit}&per_page=100`, runsSchema)
     if (!answer) silent.push(repository)
@@ -149,12 +154,20 @@ export function ciOf(commit: string, repositories: readonly string[], gh: Gh): C
     const own = answer?.workflow_runs.filter((run) => run.head_sha === commit && run.path.split('@')[0] === WORKFLOW)
     runs.push(...(own ?? []).map((run) => ({ ...run, repository })))
   }
+  return { runs: runs.toSorted((a, b) => b.created_at.localeCompare(a.created_at) || b.id - a.id), silent }
+}
+
+/**
+ * Das Urteil der CI über `commit` aus den Repositorys `repositories`; der jüngste Lauf zählt. Ist er ein grüner Entwurf, zählt
+ * dazu der jüngste volle Lauf davor: Der Entwurf fuhr nur einen Teil und deckte sonst dessen Rot zu.
+ */
+export function ciOf(commit: string, repositories: readonly string[], gh: Gh): CiFinding {
+  if (!repositories.length) return { state: 'nicht geprüft', text: 'kein Remote auf GitHub' }
+  const { runs, silent } = runsOn(commit, repositories, gh)
   // Der jüngste Lauf könnte dort liegen, wo niemand antwortet.
   if (silent.length)
     return { state: 'nicht geprüft', text: `kein Zugriff über gh auf ${silent.join(', ')} (angemeldet? Netz?)` }
-  const [newest, ...older] = runs
-    .toSorted((a, b) => b.created_at.localeCompare(a.created_at) || b.id - a.id)
-    .map((run) => ({ conclusion: run.conclusion, look: () => verdictOf(run, gh) }))
+  const [newest, ...older] = runs.map((run) => ({ conclusion: run.conclusion, look: () => verdictOf(run, gh) }))
   if (!newest)
     return {
       state: 'nicht bestanden',
@@ -167,7 +180,7 @@ export function ciOf(commit: string, repositories: readonly string[], gh: Gh): C
 
 /**
  * Das jüngste Ergebnis von „CI grün“. Lässt sich davor ein Lauf nicht nachsehen oder läuft er noch, gilt er selbst als Antwort:
- * Er könnte der rote volle sein. Ein abgebrochener zählt nur, wenn sein Tor vorher schon fertig war; das wartet nicht auf jeden Job.
+ * Er könnte der rote volle sein. Ein abgebrochener zählt nur nicht, wenn seine Jobs zeigen, dass kein Tor fertig wurde.
  */
 function lastFull(
   runs: readonly { conclusion?: string | null | undefined; look: () => Verdict }[]
@@ -175,7 +188,7 @@ function lastFull(
   for (const { conclusion, look } of runs) {
     const verdict = look()
     if (verdict.state === 'nicht geprüft') {
-      if (conclusion === 'cancelled') continue
+      if (conclusion === 'cancelled' && !verdict.isUnread) continue
       return verdict
     }
     if (verdict.gate === READY && ['success', 'failure'].includes(verdict.ended ?? '')) return verdict
@@ -183,9 +196,12 @@ function lastFull(
   return undefined
 }
 
-function verdictOf(run: CiRun & { repository: string }, gh: Gh): Verdict {
+function verdictOf(run: FoundRun, gh: Gh): Verdict {
   const where = `Lauf ${run.id} in ${run.repository}`
   const jobs = ask(gh, `repos/${run.repository}/actions/runs/${run.id}/jobs?per_page=100`, jobsSchema)
-  if (!jobs) return { state: 'nicht geprüft', text: `${where}: seine Jobs lassen sich nicht lesen` }
+  if (!jobs) return { state: 'nicht geprüft', isUnread: true, text: `${where}: seine Jobs lassen sich nicht lesen` }
+  // Unter den fehlenden könnte das Tor sein, oder der Job, an dem ein reiner Dokumentenlauf zu erkennen ist.
+  if ((jobs.total_count ?? 0) > jobs.jobs.length)
+    return { state: 'nicht geprüft', isUnread: true, text: `${where}: nicht alle seine Jobs lassen sich lesen` }
   return gateOf(jobs.jobs, where, run.status === 'completed')
 }

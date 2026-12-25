@@ -14,6 +14,8 @@ import type { Git } from './git.ts'
 
 export interface RunState {
   state: Overview
+  /** Pakete, zu denen eine Datei einen Befund nennt, auch einen erledigten; `state` kennt nur die offenen. */
+  examined: ReadonlySet<string>
   /** Fachbereiche, deren Datei sich nicht ganz lesen ließ: Dann fehlt vielleicht ein Befund. */
   unread: string[]
   source: string
@@ -65,6 +67,11 @@ export function readState(root: string, git: Git, now: number, file?: string): R
   const departments = run.departments.map((entry) => readDepartment(entry, read))
   return {
     state: overview(run, departments, { now }),
+    examined: new Set(
+      [run, ...departments]
+        .flatMap((file) => ('findings' in file ? file.findings : []))
+        .flatMap((one) => one.package || [])
+    ),
     // Unter einem falschen Feldnamen zählt auch in `lauf.json` nichts, und gelesen ist es dann nicht.
     unread: [
       ...misnamedInRun(run),
