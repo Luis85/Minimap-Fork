@@ -18,7 +18,7 @@ type ClaimResult = { value: WaitingPull } | { reason: 'taken' | 'withdrawn' }
 type HandedState = 'running' | 'question' | 'ended'
 
 /** Der Commit, an dem ein Worktree für einen Branch beginnt. */
-export interface BranchStart {
+interface BranchStart {
   head: string
   existing?: true
   apart?: true

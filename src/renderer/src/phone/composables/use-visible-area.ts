@@ -5,6 +5,7 @@
  * Zustand stehen am Wurzelelement, `phone.css` richtet sich danach.
  */
 import { onScopeDispose } from 'vue'
+import { useDomEvent } from '../../composables/use-dom-event'
 
 /** So viel niedriger als sonst heißt: Die Tastatur ist offen. Die Leisten des Browsers machen weniger aus. */
 const KEYBOARD = 120
@@ -45,12 +46,11 @@ export function useVisibleArea(area = window.visualViewport): void {
     }, CLOSING_MS)
   }
   measure()
-  document.addEventListener('focusout', settle)
+  useDomEvent('document', 'focusout', settle)
   area.addEventListener('resize', measure)
   area.addEventListener('scroll', measure)
   onScopeDispose(() => {
     clearTimeout(closing)
-    document.removeEventListener('focusout', settle)
     area.removeEventListener('resize', measure)
     area.removeEventListener('scroll', measure)
   })
