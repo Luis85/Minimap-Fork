@@ -52,7 +52,7 @@ it('sendet nur an die noch geöffnete Eingabe und lehnt Befehle und doppelte Ein
   const { access, state, write, readOnly } = connected()
   const shown = await access.read()
   expect(shown?.writable).toBe(true)
-  expect(await access.send('/exit', shown!.sequence)).toEqual({ reason: 'unsuited' })
+  expect(await access.send('/exit', shown!.sequence)).toEqual({ reason: 'command' })
   expect(await access.send('Weiter', shown!.sequence)).toEqual({ value: true })
   expect(await access.send('Weiter', shown!.sequence)).toEqual({ reason: 'changed' })
   const next = await access.read()
@@ -139,3 +139,15 @@ describe('Strg+C meint das Laufende, nicht einen Bildschirm', () => {
     expect(await press(access, 'interrupt', now.sequence)).toEqual({ value: true })
   })
 })
+
+it.each(['# Titel', '!ls', '\n /exit'])(
+  'nennt den Anfang als Grund, wenn der Auftrag als Befehl gälte: %s',
+  async (text) => {
+    const { access, write } = connected()
+    const { sequence } = (await access.read())!
+    expect(await access.send(text, sequence)).toEqual({ reason: 'command' })
+    expect(write).not.toHaveBeenCalled()
+    // Der Stand bleibt gültig: Der verbesserte Auftrag geht gleich hinaus.
+    expect(await access.send('Weiter', sequence)).toEqual({ value: true })
+  }
+)

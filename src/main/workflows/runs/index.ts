@@ -31,8 +31,10 @@ interface Options {
   /** Meldet die Übergänge der Läufe nach jedem Prüfpunkt (architecture/128); ohne ihn meldet nichts. */
   events?: Pick<EventSink, 'publish'> | undefined
 }
+/** Ein Ereignis der Ausführung; ein gescheiterter Auftrag nennt fürs Journal vielleicht den Grund. */
+type Applied = EngineEvent & { blockedBy?: HoldReason | undefined }
 type Step =
-  | EngineEvent
+  | Applied
   | { kind: 'blocked'; blockedBy: HoldReason; invocationId: number }
   | { kind: 'start' | 'restart' | 'fork' | 'recover' | 'intercepted' }
 type Origin = Pick<WorkflowRun, 'definition' | 'source' | 'approved' | 'occurrence' | 'testNodeId' | 'review'>
@@ -85,7 +87,7 @@ function record(
     sequence: prior.length + 1,
     at,
     kind: step.kind,
-    blockedBy: step.kind === 'blocked' ? step.blockedBy : undefined,
+    blockedBy: 'blockedBy' in step ? step.blockedBy : undefined,
     ...(interventions.length ? { interventions } : {}),
     state,
     issued: commands.map((cmd) => cmd.invocationId),
@@ -217,7 +219,7 @@ export function createWorkflowRuns(data: WorkflowProfile, environment: AbsoluteP
     return { run: result.run, state: last.state }
   }
 
-  function apply(event: EngineEvent, expected: number, interventions?: Intervention[]): Change {
+  function apply(event: Applied, expected: number, interventions?: Intervention[]): Change {
     const last = latest(event.runId, expected)
     if ('reason' in last) return last
     const { testNodeId, definition } = last.run

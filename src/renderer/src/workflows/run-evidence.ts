@@ -22,6 +22,13 @@ function sessionOf(run: WorkflowRun, point: WorkflowCheckpoint, nodeId: string) 
   return undefined
 }
 
+/** Der offene Auftrag scheiterte mit einem Grund, der sagt: Es ging sicher nichts hinaus. */
+function neverSent(run: WorkflowRun, point: WorkflowCheckpoint, invocationId: number | undefined) {
+  return run.checkpoints
+    .slice(0, point.sequence)
+    .some((entry) => entry.invocationId === invocationId && entry.blockedBy === 'unsupported-session')
+}
+
 function candidate(run: WorkflowRun, node: WorkflowNode, sessions: Session[]) {
   const effect = taskEffect(run.definition, node)
   if ('reason' in effect) return undefined
@@ -75,6 +82,7 @@ export function evidenceAt(run: WorkflowRun, point: WorkflowCheckpoint, sessions
         id,
         session,
         confirmed: !!sessionId,
+        notSent: !!current && neverSent(run, point, current.invocationId),
         isolated: isolated(run, node),
         recovering: current?.status === 'unknown'
       }

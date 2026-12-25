@@ -41,9 +41,13 @@ interface Port {
   agentFor(environment: AbsolutePath, definition: WorkflowDefinition, node: WorkflowNode): ProviderTarget | undefined
   /** Die Prompttexte in der Sprache der App (ADR 0046). */
   text: PromptTextOf
+  /** `unsupported-session`: Die Eingabe der Session erkennt Minimap nicht; es hat nichts gesendet (sessions/94). */
   send(
     request: PromptRequest
-  ): Promise<{ sessionId: SessionId } | { reason: 'fail' | 'unknown' | 'checkout-busy' | AccountHoldReason }>
+  ): Promise<
+    | { sessionId: SessionId }
+    | { reason: 'fail' | 'unknown' | 'unsupported-session' | 'checkout-busy' | AccountHoldReason }
+  >
 }
 
 /** Nur bestätigte Promptaufgaben desselben Laufs zählen. Ein verworfener Zweig ist keine Vorgabe. */
@@ -137,6 +141,7 @@ function preparedPrompt(port: Port, input: WorkflowExecution, effect: TaskEffect
 }
 
 function notSent({ reason }: Extract<Awaited<ReturnType<Port['send']>>, { reason: string }>): WorkflowOutcome {
+  if (reason === 'unsupported-session') return { kind: 'fail', blockedBy: reason }
   return reason === 'fail' || reason === 'unknown' ? { kind: reason } : { kind: 'reject', blockedBy: reason }
 }
 

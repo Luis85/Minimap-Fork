@@ -6,7 +6,7 @@
 // Beispiel: node scripts/fixtures/record-prompt-screen.mjs fixtures/prompt-screen/codex/leer.json -- codex
 // `--text`: was beim Speichern in der Eingabe steht. `--name`: der Name der Session, wenn der Anbieter ihn zeigt.
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { spawn } from 'node-pty'
@@ -15,24 +15,55 @@ import { stopsRecording } from './stop-key.mjs'
 const [cols, rows] = [120, 30]
 const windows = process.platform === 'win32'
 
-const split = process.argv.indexOf('--')
-const [program, ...args] = split < 0 ? [] : process.argv.slice(split + 1)
-const { values, positionals } = parseArgs({
-  args: process.argv.slice(2, split < 0 ? undefined : split),
-  allowPositionals: true,
-  options: { text: { type: 'string' }, name: { type: 'string' } }
-})
-const [target] = positionals
-if (!program || !target || positionals.length !== 1) {
-  console.error(
-    'Aufruf: node scripts/fixtures/record-prompt-screen.mjs <Datei> [--text=<Auftrag>] [--name=<Session>] -- <Programm> [Argumente …]'
-  )
+const USAGE =
+  'Aufruf: node scripts/fixtures/record-prompt-screen.mjs <Datei> [--text=<Auftrag>] [--name=<Session>] -- <Programm> [Argumente …]'
+
+/** Ein falscher Aufruf: ein Satz, kein Stacktrace. */
+function misuse(message) {
+  console.error(message)
   process.exit(2)
 }
-const file = resolve(target)
 
-// Unter Windows ist das Programm oft ein `.cmd` von npm.
-const version = execFileSync(program, ['--version'], { shell: windows, encoding: 'utf8' }).trim()
+function readArgs(args) {
+  try {
+    return parseArgs({
+      args,
+      allowPositionals: true,
+      options: { text: { type: 'string' }, name: { type: 'string' }, help: { type: 'boolean', short: 'h' } }
+    })
+  } catch {
+    return misuse(`Unbekannter Schalter oder fehlender Wert. ${USAGE}`)
+  }
+}
+
+/** Die Version des Programms; damit steht auch fest, dass es sich starten lässt. */
+function versionOf(program) {
+  try {
+    // Unter Windows ist das Programm oft ein `.cmd` von npm.
+    return execFileSync(program, ['--version'], {
+      shell: windows,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore']
+    }).trim()
+  } catch {
+    return misuse(`„${program} --version“ ließ sich nicht ausführen. Ist das Programm installiert und im PATH?`)
+  }
+}
+
+const split = process.argv.indexOf('--')
+const [program, ...args] = split < 0 ? [] : process.argv.slice(split + 1)
+const { values: options, positionals } = readArgs(process.argv.slice(2, split < 0 ? undefined : split))
+const { help, ...values } = options
+if (help) {
+  console.log(`${USAGE}\nStrg+] speichert das Bild und beendet das Programm.`)
+  process.exit(0)
+}
+const [target] = positionals
+if (!program || !target || positionals.length !== 1) misuse(USAGE)
+const file = resolve(target)
+// Vor der Aufnahme geprüft: Beim Speichern wäre sie verloren.
+if (existsSync(file)) misuse(`${target} gibt es schon; eine Aufnahme wird nicht überschrieben.`)
+const version = versionOf(program)
 const terminal = windows
   ? spawn('cmd.exe', ['/c', program, ...args], { cols, rows, cwd: process.cwd() })
   : spawn(program, args, { cols, rows, cwd: process.cwd() })

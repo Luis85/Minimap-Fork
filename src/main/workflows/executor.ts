@@ -26,7 +26,9 @@ export interface WorkflowExecution {
 export type WorkflowOutcome =
   | { kind: 'complete'; outputs?: EngineValues }
   | { kind: 'ask'; questionId: string }
-  | { kind: 'fail' | 'unknown' | 'timeout' }
+  | { kind: 'unknown' | 'timeout' }
+  /** Ein Grund steht im Journal; der Fehlerpfad der Aufgabe gilt trotzdem. */
+  | { kind: 'fail'; blockedBy?: 'unsupported-session' }
   | { kind: 'reject'; blockedBy?: 'checkout-busy' | AccountHoldReason }
   | { kind: 'revise'; targetId: string; safeToRepeat: true }
 
