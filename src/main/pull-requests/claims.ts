@@ -34,7 +34,7 @@ interface Parts {
   /** Dieser Rechner; `undefined`, solange seine Kennung nicht gespeichert ist: Nach einem Neustart wäre er ein anderer. */
   machine(): MachineLabel | undefined
   /**
-   * Jede Umgebung, in der etwas auf Pull Requests hört, mit den zuletzt gelesenen; ohne sie, solange ihr erstes Lesen läuft.
+   * Jede Umgebung, in der etwas auf Pull Requests hört, mit den zuletzt gelesenen; ohne sie, solange keines gelang.
    */
   readings(): readonly (readonly [AbsolutePath, readonly WatchedPull[] | undefined])[]
   /** „Pull Requests zugleich“. */
@@ -49,6 +49,8 @@ interface Known extends ClaimsReading {
   repository?: string | undefined
   claims: PullClaim[]
   problems: Map<number, ClaimReason>
+  /** Alle Ansprüche waren einmal zu lesen, oder es gibt kein Repository; vorher ist unbekannt, was dieser Rechner hält. */
+  read?: boolean | undefined
 }
 
 export function createPullRequestClaims({ remote, machine, readings, limit, changed, now = Date.now }: Parts) {
@@ -95,7 +97,7 @@ export function createPullRequestClaims({ remote, machine, readings, limit, chan
   function held(): Set<string> | undefined {
     const keys = new Set<string>()
     for (const [root, pulls] of readings()) {
-      if (!pulls) return undefined
+      if (!pulls || (pulls.length && !stateOf(root).read)) return undefined
       const own = new Set(stateOf(root).claims.flatMap((claim) => (claim.own ? [claim.number] : [])))
       for (const pull of pulls) if (counts(pull) && own.has(pull.number)) keys.add(keyOf(root, pull.number))
     }
@@ -173,12 +175,19 @@ export function createPullRequestClaims({ remote, machine, readings, limit, chan
   async function refresh(root: AbsolutePath): Promise<void> {
     const started = stateOf(root).claims
     const reply = await using(root, (store) => store.list())
-    const { claims: before, repository } = stateOf(root)
+    const { claims: before, repository, read } = stateOf(root)
     // Was dieser Rechner während des Lesens nahm, fehlt in der Antwort vielleicht noch; ohne es wäre ein Platz zu viel frei.
     const taken = before.filter((claim) => claim.own && !started.includes(claim))
     const others = (claim: PullClaim) => !taken.some(({ number }) => number === claim.number)
     const claims = 'value' in reply ? [...viewsOf(reply.value).filter(others), ...taken] : before
-    known.set(root, { claims, repository, problems: new Map(), ...('reason' in reply && { problem: reply.reason }) })
+    const problem = 'reason' in reply ? reply.reason : undefined
+    known.set(root, {
+      claims,
+      repository,
+      problems: new Map(),
+      read: read || !problem || problem === 'no-repository',
+      ...(problem && { problem })
+    })
     changed?.()
   }
 
@@ -231,7 +240,7 @@ export function createPullRequestClaims({ remote, machine, readings, limit, chan
 
   /**
    * Was der Stapel zeigt (workflows/90): je Umgebung die Ansprüche auf Pull Requests, an denen noch zu arbeiten ist, und
-   * welche Fastlane sind. Solange das erste Lesen läuft, fehlt beides.
+   * welche Fastlane sind. Solange kein Lesen gelang, fehlt beides.
    */
   const stands = () =>
     readings().map(([root, pulls = []]) => {

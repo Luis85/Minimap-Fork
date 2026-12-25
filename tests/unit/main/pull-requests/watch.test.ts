@@ -218,6 +218,17 @@ describe('Regelmäßiges Lesen der Pull Requests', () => {
     expect(watch.readings()).toEqual([])
   })
 
+  it.each([
+    ['offline', undefined],
+    ['no-repository', []]
+  ] as const)('nennt nach einem ersten Lesen mit %s: %j', async (reason, expected) => {
+    const { watch, world, settled } = setUp()
+    world.reply = { reason }
+    watch.open(root)
+    await settled()
+    expect(watch.readings()).toEqual([[root, expected]])
+  })
+
   it('sagt jeden neuen Stand einmal: an, gelesen, gescheitert, aus (workflows/76)', async () => {
     const { watch, world, states, tick, settled } = setUp()
     world.needed = false

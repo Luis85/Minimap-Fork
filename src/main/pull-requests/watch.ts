@@ -253,11 +253,12 @@ export function createPullRequestWatch(parts: PullRequestWatchParts) {
     retime() {
       for (const entry of watched.values()) if (entry.cancel) schedule(entry)
     },
-    /** Jede Umgebung mit einem Takt und ihren zuletzt gelesenen Pull Requests; ohne sie, solange ihr erstes Lesen läuft. */
+    /** Jede Umgebung mit einem Takt und ihren zuletzt gelesenen Pull Requests; ohne sie, solange noch keines gelang. */
     readings: () =>
-      [...watched.values()].flatMap(({ root, on, latest: last, pulls }) =>
-        on ? [[root, pulls ?? (last ? [] : undefined)] as const] : []
-      ),
+      [...watched.values()].flatMap(({ root, on, latest: last, pulls }) => {
+        const none = last && 'reason' in last && last.reason === 'no-repository' ? [] : undefined
+        return on ? [[root, pulls ?? none] as const] : []
+      }),
     /** Liest jetzt, auch in der Pause nach einem Fehler; hört nichts zu, liest es nicht. */
     async readNow(root: AbsolutePath): Promise<PrWatchState> {
       const entry = watched.get(root)

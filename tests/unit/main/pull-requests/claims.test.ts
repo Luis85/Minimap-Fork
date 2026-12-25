@@ -6,7 +6,7 @@ import type { MachineLabel } from '@src/shared/costs/team-snapshot'
 import type { PullClaim } from '@src/shared/pull-request-claim'
 import { stackRank } from '@src/shared/workflows/autopilots/stack'
 import { fakeGitHubClaims } from '@tests/fakes/github-claims'
-import { repository } from '@tests/fakes/watched-pulls'
+import { pull, repository } from '@tests/fakes/watched-pulls'
 
 const root = absolutePath('/projects/demo')
 const now = 100 * 24 * 60 * 60_000
@@ -156,6 +156,47 @@ describe('Alle Ansprüche lesen', () => {
     await refresh(root)
     expect(latest()?.problem).toBe('offline')
     expect(known(12)).toMatchObject({ machine: 'Zuhause', own: false })
+  })
+})
+
+describe('Die Grenze des Rechners', () => {
+  const other = absolutePath('/projects/zweites')
+  const rank = stackRank([], 0)
+
+  function zwei(reason?: 'offline' | 'no-repository') {
+    const github = fakeGitHubClaims()
+    const remote = github.remote()
+    const world = { second: reason }
+    const claims = createPullRequestClaims({
+      remote: async (path) => (path === other && world.second ? { reason: world.second } : { value: remote }),
+      machine: () => ({ machineId: 'id-1', label: 'Büro' }),
+      readings: () => [root, other].map((path) => [path, [pull(1)]] as const),
+      limit: () => 5,
+      now: () => now
+    })
+    return { ...claims, world }
+  }
+
+  it('nimmt nichts Neues, solange eine Umgebung ihre Ansprüche noch nie lesen konnte', async () => {
+    const { port, refresh, world } = zwei('offline')
+    await refresh(root)
+    expect(port.place(root, 1, rank)).toBe('unread')
+    await refresh(other)
+    expect(port.place(root, 1, rank)).toBe('unread')
+    world.second = undefined
+    await refresh(other)
+    expect(port.place(root, 1, rank)).toBe('free')
+    // Danach gelten die bekannten auch über einen Fehler hinweg.
+    world.second = 'offline'
+    await refresh(other)
+    expect(port.place(root, 1, rank)).toBe('free')
+  })
+
+  it('wartet nicht auf eine Umgebung ohne Repository: Sie hat keine Ansprüche', async () => {
+    const { port, refresh } = zwei('no-repository')
+    await refresh(root)
+    await refresh(other)
+    expect(port.place(root, 1, rank)).toBe('free')
   })
 })
 
