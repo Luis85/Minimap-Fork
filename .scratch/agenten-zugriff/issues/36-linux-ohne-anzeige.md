@@ -21,6 +21,35 @@ Der Spike lief nur unter Windows; die E2E-Läufe unter Linux starten sich heute 
 - [ ] Die Antwort zieht die Folge aus dem Ergebnis. Läuft der Kern, nennt sie die Schalter, die Electron dafür braucht, und schlägt vor, wo der Lauf dauerhaft läuft (je Push oder im Nachtlauf). Scheitert der Start an Electron, nennen der Plan und der Abschnitt „Zielarchitektur“ in `docs/architecture.md` den Befund unter „Offen“ mit Verweis auf dieses Ticket.
   - Prüfung: review · Schalter und Laufzeit stehen im Lauf, oder der offene Punkt steht an beiden Stellen · manual
 
+## Answer
+
+**Ja, lokal am gebauten Paket gemessen: Der Kern läuft unter Linux ohne Anzeige und antwortet. Der Lauf in der CI steht noch aus; sein Link und sein Ergebnis fehlen hier noch.**
+
+**Gemessen** am 2026-12-25 in einem Linux-Container (x64, Kernel 6.18, Electron 45.7.0) ohne `DISPLAY`, `WAYLAND_DISPLAY` und `xvfb-run`, als gewöhnlicher Nutzer, mit dem Paket aus `electron-builder --linux` (`dist/linux-unpacked`). Der Lauf ist derselbe Befehl wie in der CI, `node scripts/package/serve-linux-package.mjs`:
+
+```
+minimap serve: Kern bereit nach 1254 ms
+Aufruf des Kerns: …/dist/linux-unpacked/minimap serve --ozone-platform=headless
+minimap core status --json (Exitcode 0):
+{"apiVersion":"1.8","ok":true,"result":{"appVersion":"0.1.0","apiVersion":"1.8","window":"none","access":"see"}}
+
+Kern ohne Anzeige gestartet, core.status beantwortet, mit Strg+C beendet.
+```
+
+Client-Token und Zugriff `see` legt das Skript vorab in ein frisches Profil, weil die CLI sie erst mit 35 erteilt.
+
+**Was Electron braucht:**
+
+- **`--ozone-platform=headless`**, sonst nichts. Die CLI setzt den Schalter selbst, wenn beide Variablen fehlen (`displaySwitches` in `src/main/adapters/core-launcher.ts`). Ohne ihn endet das Programm mit „Missing X server or $DISPLAY“. Fenster kann dieser Kern nicht öffnen.
+- **Nicht als root.** Dort endet `minimap serve` mit `start-failed` und „Running as root without --no-sandbox is not supported“. Das trifft viele Container; ob Minimap dort ohne Sandbox starten soll, ist nicht entschieden.
+- **Erlaubte User-Namespaces** für die Sandbox von Chromium. Ubuntu 24.04 sperrt sie; der Paketjob erlaubt sie schon für den Starttest mit Anzeige. Ob der Kern ohne Fenster auch mit der Sperre startet, ist nicht gemessen.
+
+**Wo der Lauf steht:** als Schritt „Starte den Kern ohne Anzeige“ im Job „Paket“ von `electron-e2e-plattform.yml`, nur unter Linux, nach dem Bau und dem Starttest.
+
+**Vorschlag für den dauerhaften Ort:** dort lassen, also bei jedem Push auf einen bereiten Pull Request und nachts. Der Schritt braucht lokal 1,4 bis 1,7 s (sechs Läufe) und baut nichts selbst. Im Entwurf läuft der Paketjob nicht. Von Hand startet ihn `gh workflow run electron-e2e.yml --ref <Branch>`.
+
+**Noch ausstehend:** Link zum CI-Lauf mit Ergebnis und Laufzeit des Schritts auf dem Runner.
+
 ## Comments
 
 - 2026-12-24: Von einer Recherche zu einer Aufgabe gemacht (E157), damit ein Orchestrator-Lauf das Ticket baut. Kriterien unverändert.
