@@ -51,7 +51,23 @@ describe('Haupt-Teil der Worktrees (erweiterungen/08)', () => {
       'interactions',
       'pull-requests',
       'github-control-center',
-      'extension-development'
+      'extension-development',
+      // Die festen Kernbereiche der Gruppe „Immer an“ (oberflaechen-architektur/26).
+      'sessions',
+      'terminal',
+      'board',
+      'workflows',
+      'explorer',
+      'preview',
+      'work-contexts',
+      'settings',
+      'costs',
+      'autopilot',
+      'agent-access',
+      'project-map',
+      'outside-import',
+      'whiteboard',
+      'accounts'
     ])
   })
 

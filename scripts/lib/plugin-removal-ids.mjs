@@ -73,8 +73,21 @@ export function listedIds(sharedListText) {
 
 /**
  * Ob die Daten einer Erweiterung (Text von `src/shared/plugins/<id>/index.ts`) sie fest machen (`switch: 'fixed'`,
- * architecture/130): Eine feste geht nie aus, die Probe „Entfernen“ prüft sie nicht (`--list` lässt sie weg).
+ * architecture/130). Die Probe „Entfernen“ läuft auch für feste (oberflaechen-architektur/26, Entscheidung 67).
  */
 export function isFixed(dataText) {
   return /\bswitch:\s*'fixed'/.test(dataText.replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g, ''))
+}
+
+/**
+ * Die festen Erweiterungen ohne Probe „Entfernen“, je mit ihrem Grund. Kein Platz für eine, die nur noch nicht
+ * umgezogen ist: Solange sie Hülle ist, besteht sie die Probe.
+ */
+const NOT_PROBED = new Map([
+  ['git', 'architecture/130: Kern, Zusammenbau und Tests nutzen Teile und Texte von Git direkt']
+])
+
+/** Die IDs, die die Probe prüft, in ihrer Folge; `dataOf` gibt den Text der Daten. Ausgenommen ist nur eine feste. */
+export function probedIds(ids, dataOf) {
+  return ids.filter((id) => !(NOT_PROBED.has(id) && isFixed(dataOf(id))))
 }

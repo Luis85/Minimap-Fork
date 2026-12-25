@@ -768,5 +768,98 @@
         "followUp": "32"
       }
     ]
+  },
+  "sessions": {
+    "files": [
+      "src/shared/plugins/sessions/**",
+      "src/main/ipc/plugins/sessions/**",
+      "src/renderer/src/plugins/sessions/**"
+    ]
+  },
+  "terminal": {
+    "files": [
+      "src/shared/plugins/terminal/**",
+      "src/main/ipc/plugins/terminal/**",
+      "src/renderer/src/plugins/terminal/**"
+    ]
+  },
+  "board": {
+    "files": ["src/shared/plugins/board/**", "src/main/ipc/plugins/board/**", "src/renderer/src/plugins/board/**"]
+  },
+  "workflows": {
+    "files": [
+      "src/shared/plugins/workflows/**",
+      "src/main/ipc/plugins/workflows/**",
+      "src/renderer/src/plugins/workflows/**"
+    ]
+  },
+  "explorer": {
+    "files": [
+      "src/shared/plugins/explorer/**",
+      "src/main/ipc/plugins/explorer/**",
+      "src/renderer/src/plugins/explorer/**"
+    ]
+  },
+  "preview": {
+    "files": ["src/shared/plugins/preview/**", "src/main/ipc/plugins/preview/**", "src/renderer/src/plugins/preview/**"]
+  },
+  "work-contexts": {
+    "files": [
+      "src/shared/plugins/work-contexts/**",
+      "src/main/ipc/plugins/work-contexts/**",
+      "src/renderer/src/plugins/work-contexts/**"
+    ]
+  },
+  "settings": {
+    "files": [
+      "src/shared/plugins/settings/**",
+      "src/main/ipc/plugins/settings/**",
+      "src/renderer/src/plugins/settings/**"
+    ]
+  },
+  "costs": {
+    "files": ["src/shared/plugins/costs/**", "src/main/ipc/plugins/costs/**", "src/renderer/src/plugins/costs/**"]
+  },
+  "autopilot": {
+    "files": [
+      "src/shared/plugins/autopilot/**",
+      "src/main/ipc/plugins/autopilot/**",
+      "src/renderer/src/plugins/autopilot/**"
+    ]
+  },
+  "agent-access": {
+    "files": [
+      "src/shared/plugins/agent-access/**",
+      "src/main/ipc/plugins/agent-access/**",
+      "src/renderer/src/plugins/agent-access/**"
+    ]
+  },
+  "project-map": {
+    "files": [
+      "src/shared/plugins/project-map/**",
+      "src/main/ipc/plugins/project-map/**",
+      "src/renderer/src/plugins/project-map/**"
+    ]
+  },
+  "outside-import": {
+    "files": [
+      "src/shared/plugins/outside-import/**",
+      "src/main/ipc/plugins/outside-import/**",
+      "src/renderer/src/plugins/outside-import/**"
+    ]
+  },
+  "whiteboard": {
+    "files": [
+      "src/shared/plugins/whiteboard/**",
+      "src/main/ipc/plugins/whiteboard/**",
+      "src/renderer/src/plugins/whiteboard/**"
+    ]
+  },
+  "accounts": {
+    "files": [
+      "src/shared/plugins/accounts/**",
+      "src/main/ipc/plugins/accounts/**",
+      "src/renderer/src/plugins/accounts/**"
+    ]
   }
 }

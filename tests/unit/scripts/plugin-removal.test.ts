@@ -24,6 +24,7 @@ import {
   isFixed,
   listedIds,
   PLUGIN_LISTS,
+  probedIds,
   SHARED_LIST
 } from '../../../scripts/lib/plugin-removal-ids.mjs'
 import { probeRemoval, releaseJunction, reportLines } from '../../../scripts/lib/plugin-removal-run.mjs'
@@ -120,6 +121,17 @@ describe('isFixed', () => {
     expect(isFixed(read(repo, 'src/shared/plugins/git/index.ts'))).toBe(true)
     expect(isFixed(read(repo, 'src/shared/plugins/canvas/index.ts'))).toBe(false)
     expect(isFixed("definePlugin({ id: 'a' }) // switch: 'fixed'")).toBe(false)
+  })
+})
+
+describe('probedIds (oberflaechen-architektur/26)', () => {
+  it('prüft auch feste Erweiterungen; ausgenommen ist nur Git, und nur, solange es fest ist', () => {
+    const fixed = "definePlugin({ switch: 'fixed' })"
+    expect(probedIds(['git', 'sessions', 'canvas'], (id) => (id === 'canvas' ? '' : fixed))).toEqual([
+      'sessions',
+      'canvas'
+    ])
+    expect(probedIds(['git'], () => 'definePlugin({})')).toEqual(['git'])
   })
 })
 
@@ -322,7 +334,7 @@ describe('Lauf in der Wegwerf-Kopie', { timeout: 120_000 }, () => {
 })
 
 describe('CLI', () => {
-  it('--list gibt die IDs aus corePlugins ohne die festen als JSON aus', () => {
+  it('--list gibt die IDs aus corePlugins ohne Git als JSON aus', () => {
     const out = execFileSync(process.execPath, [join(repo, 'scripts/quality/plugin-removal.mjs'), '--list'], {
       encoding: 'utf8'
     })

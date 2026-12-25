@@ -7,9 +7,8 @@ import type { FailureReason } from '../../plugins/failure'
 
 export const extensions = {
   origins: { core: 'Eingebaut', user: 'Für alle Ordner', folder: 'Aus diesem Ordner' },
-  /** Die festen Kernteile in einer Zeile (Q11): nicht schaltbar. */
+  /** Die Gruppe der festen Kern-Erweiterungen (Q11, oberflaechen-architektur/26): nicht schaltbar. */
   fixed: 'Immer an',
-  fixedParts: ['Sessions', 'Terminal', 'Dateien', 'Feature Backlog', 'Fenster', 'Einrichtung'],
   none: 'Keine Erweiterungen',
   /** Die ruhige Summenzeile über der Liste, wenn welche fehlgeschlagen sind (Abnahme 06). */
   failedCount: (count: number) => `${count} fehlgeschlagen`,

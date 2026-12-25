@@ -3,7 +3,6 @@ import type { ExtensionMessages } from '../de/extensions'
 export const extensions: ExtensionMessages = {
   origins: { core: 'Built in', user: 'For all folders', folder: 'From this folder' },
   fixed: 'Always on',
-  fixedParts: ['Sessions', 'Terminal', 'Files', 'Feature Backlog', 'Window', 'Setup'],
   none: 'No extensions',
   failedCount: (count: number) => `${count} failed`,
   state: {
