@@ -16,6 +16,7 @@ import {
   type AgentApiGate
 } from '@src/main/agent-api'
 import { runMinimapCli } from '@src/main/app/minimap-cli'
+import type { AgentDoorClient } from '@src/main/ports/agent-api-door'
 import { AGENT_TOKEN_HEADER, CLIENT_TOKEN_HEADER } from '@src/shared/agent-api/caller-tokens'
 import { AGENT_OPERATIONS } from '@src/shared/agent-api/catalog'
 import { kebabOf } from '@src/shared/agent-api/cli-face'
@@ -85,8 +86,8 @@ export async function facesOver(gate: AgentApiGate, known: Known, folder: string
 }
 
 /** Der Server `minimap` über stdio, wie ihn ein Client startet: Zeilen hinein, Zeilen heraus. */
-function stdioClient(
-  door: ReturnType<typeof memoryAgentDoor>['client'],
+export function stdioClient(
+  door: AgentDoorClient,
   env: Record<string, string>,
   cwd: string,
   ending: (() => unknown)[]

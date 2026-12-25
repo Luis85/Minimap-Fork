@@ -58,6 +58,7 @@ const scope = computed(() => {
     ? m.value.restricted
     : ''
 })
+const noAccount = computed(() => store.filter === 'mine' && !!store.snapshot?.syncedAt && store.snapshot.login === null)
 function reset() {
   store.filter = 'all'
   store.query = ''
@@ -69,6 +70,7 @@ function reset() {
 </script>
 <template>
   <PrFilters :names="names" />
+  <p v-if="noAccount" role="status">{{ m.noAccount }}</p>
   <p v-if="!store.items.length" role="status">{{ m.empty }}</p>
   <div v-else-if="!rows.length" class="pr-row">
     <p role="status">{{ m.noResults }}</p>

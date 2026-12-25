@@ -136,11 +136,11 @@ it.each([
     ...{ id, title: id, description: '', stage: null, assignees: [], branch: null, base: null, worktree: null },
     ...{ contextId: null, merged: false, closed: false, blockers: [], tickets: [], favorite: false, notes: [] },
     ...{ approval: null, local: false },
-    github: { number: 1, url: '', draft: true, head: '', author: '', repository: '', labels }
+    platform: { kind: 'github', number: 1, url: '', draft: true, head: '', author: '', repository: '', labels }
   })
   usePullRequestsStore().snapshot = {
     ...{ revision: 1, syncedAt: null, invalid: 0, login: null },
-    items: [pull('a', ['done', 'blocked']), pull('b', ['done']), { ...pull('c', []), github: null }]
+    items: [pull('a', ['done', 'blocked']), pull('b', ['done']), { ...pull('c', []), platform: null }]
   }
   const values = async (selector: string) => {
     await wrapper.vm.$nextTick()
