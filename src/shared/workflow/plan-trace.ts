@@ -46,11 +46,19 @@ interface TraceCriterion {
   evidence: number
 }
 
+/** Eine Stelle unter `**Anforderungen:**`, wie sie dasteht: eine Kennung oder ein Bereich mit allen seinen Kennungen. */
+interface RequirementMention {
+  subject: string
+  ids: string[]
+}
+
 export interface TraceTicket {
   file: string
   plans: string[]
+  /** Jede genannte Kennung einmal, Bereiche aufgezählt. */
   requirements: string[]
-  /** Bereiche, die sich nicht aufzählen lassen (zu groß oder rückwärts), wie sie dastehen; `requirements` zählt sie nicht. */
+  mentions: RequirementMention[]
+  /** Bereiche, die sich nicht aufzählen lassen (zu groß oder rückwärts), wie sie dastehen; `requirements` und `mentions` zählen sie nicht. */
   unreadRanges: string[]
   status: string
   criteria: TraceCriterion[]
@@ -159,21 +167,26 @@ function linkedPlans(body: string, file: string): string[] {
 const MAX_RANGE_IDS = 1000
 
 /** „A1, A3“, „A1–A3“ und „A1 bis A3“. Ein Bereich über der Grenze oder rückwärts kommt nach `unreadRanges`. */
-function idsOf(text: string): Pick<TraceTicket, 'requirements' | 'unreadRanges'> {
+function idsOf(text: string): Pick<TraceTicket, 'requirements' | 'mentions' | 'unreadRanges'> {
+  const mentions: RequirementMention[] = []
   const unreadRanges: string[] = []
   let left = MAX_RANGE_IDS
-  const spread = text.replace(/\bA(\d+)\s*(?:–|-|bis)\s*A(\d+)\b/gu, (range, from: string, to: string) => {
+  for (const [subject, from, to] of text.matchAll(/\bA(\d+)\s*(?:–|-|bis)\s*A(\d+)\b|\bA\d+\b/gu)) {
+    if (to === undefined) {
+      mentions.push({ subject, ids: [subject] })
+      continue
+    }
     const first = Number(from)
     const length = Number(to) - first + 1
     // Über den sicheren ganzen Zahlen zählt `Number` nicht mehr genau.
     if (!Number.isSafeInteger(Number(to)) || length < 1 || length > left) {
-      unreadRanges.push(range)
-      return ''
+      unreadRanges.push(subject)
+      continue
     }
     left -= length
-    return Array.from({ length }, (_, i) => `A${first + i}`).join(' ')
-  })
-  return { requirements: [...new Set(spread.match(/\bA\d+\b/gu) ?? [])], unreadRanges }
+    mentions.push({ subject, ids: Array.from({ length }, (_, i) => `A${first + i}`) })
+  }
+  return { requirements: [...new Set(mentions.flatMap(({ ids }) => ids))], mentions, unreadRanges }
 }
 
 /** Ein Ticket des Boards mit seinem Bezug zum Plan; den nennt nur, was vor `## Comments` steht. */

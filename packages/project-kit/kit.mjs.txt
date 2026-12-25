@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 584a79b1de7771bc1763bb36eb5a1b70c396b6813cb5672e62f687769a100f49
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 30dd683cd05370b72d461b3c807f5522d7b6fc623113aa6e5a379f97cbc51832
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -12263,20 +12263,32 @@ function linkedPlans(body, file) {
 const MAX_RANGE_IDS = 1e3;
 /** „A1, A3“, „A1–A3“ und „A1 bis A3“. Ein Bereich über der Grenze oder rückwärts kommt nach `unreadRanges`. */
 function idsOf(text) {
+	const mentions = [];
 	const unreadRanges = [];
 	let left = MAX_RANGE_IDS;
-	const spread = text.replace(/\bA(\d+)\s*(?:–|-|bis)\s*A(\d+)\b/gu, (range, from, to) => {
+	for (const [subject, from, to] of text.matchAll(/\bA(\d+)\s*(?:–|-|bis)\s*A(\d+)\b|\bA\d+\b/gu)) {
+		if (to === void 0) {
+			mentions.push({
+				subject,
+				ids: [subject]
+			});
+			continue;
+		}
 		const first = Number(from);
 		const length = Number(to) - first + 1;
 		if (!Number.isSafeInteger(Number(to)) || length < 1 || length > left) {
-			unreadRanges.push(range);
-			return "";
+			unreadRanges.push(subject);
+			continue;
 		}
 		left -= length;
-		return Array.from({ length }, (_, i) => `A${first + i}`).join(" ");
-	});
+		mentions.push({
+			subject,
+			ids: Array.from({ length }, (_, i) => `A${first + i}`)
+		});
+	}
 	return {
-		requirements: [...new Set(spread.match(/\bA\d+\b/gu) ?? [])],
+		requirements: [...new Set(mentions.flatMap(({ ids }) => ids))],
+		mentions,
 		unreadRanges
 	};
 }
@@ -12368,9 +12380,11 @@ function evidenceGaps({ file, criteria, status }) {
 		subject: c.text
 	}));
 }
+/** Nennungen mit Kennungen, die der Plan nicht kennt: ein Bereich ist eine Lücke, auch mit vielen unbekannten. */
+const unknownMentions = ({ mentions }, known) => [...new Set(mentions.filter(({ ids }) => ids.some((id) => !known.has(id))).map(({ subject }) => subject))];
 function ticketGaps(ticket, known) {
 	const { file: where, requirements, unreadRanges } = ticket;
-	const gaps = [...requirements.filter((id) => !known.has(id)).map((subject) => ({
+	const gaps = [...unknownMentions(ticket, known).map((subject) => ({
 		kind: "unbekannt",
 		where,
 		subject
@@ -12452,7 +12466,7 @@ const words = {
 	quelle: () => "hat keine Quelle",
 	rang: () => "hat keinen Rang (muss, soll, kann)",
 	ticket: () => "hat kein Ticket",
-	unbekannt: ({ subject }) => `nennt ${subject}, die der Plan nicht kennt`,
+	unbekannt: ({ subject }) => /^A\d+$/u.test(subject) ? `nennt ${subject}, die der Plan nicht kennt` : `nennt im Bereich ${subject} Kennungen, die der Plan nicht kennt`,
 	bereich: ({ subject }) => `nennt den Bereich ${subject}, der sich nicht aufzählen lässt (zu groß oder rückwärts)`,
 	ohneBezug: () => "nennt keine Anforderung",
 	kriterien: () => "hat keine Abnahmekriterien",
