@@ -1,5 +1,8 @@
 <script setup lang="ts">
-/** „Abgeschlossen“: veröffentlichte und abgesagte Releases als Liste; die Version öffnet die Seite. */
+/**
+ * „Abgeschlossen“: veröffentlichte und abgesagte Releases als Liste; die Version öffnet die Seite. Schmal bricht jede
+ * Zeile um; die Rollen stehen darum ausdrücklich da, sonst wäre es dann für Screenreader keine Tabelle mehr.
+ */
 import { computed } from 'vue'
 import { releaseProgress } from '../../../../../shared/releases/scope'
 import { useMessages } from '../../../composables/use-i18n'
@@ -26,29 +29,33 @@ const rows = computed(() =>
 </script>
 
 <template>
-  <table class="closed-releases">
-    <thead>
-      <tr>
-        <th scope="col">{{ words.fields.version }}</th>
-        <th scope="col">{{ words.fields.name }}</th>
-        <th scope="col">{{ words.fields.status }}</th>
-        <th scope="col">{{ words.fields.planned_release_date }}</th>
-        <th scope="col">{{ words.fields.release_date }}</th>
-        <th scope="col">{{ words.progress.label }}</th>
+  <table class="closed-releases" role="table">
+    <thead role="rowgroup">
+      <tr role="row">
+        <th scope="col" role="columnheader">{{ words.fields.version }}</th>
+        <th scope="col" role="columnheader">{{ words.fields.name }}</th>
+        <th scope="col" role="columnheader">{{ words.fields.status }}</th>
+        <th scope="col" role="columnheader">{{ words.fields.planned_release_date }}</th>
+        <th scope="col" role="columnheader">{{ words.fields.release_date }}</th>
+        <th scope="col" role="columnheader">{{ words.progress.label }}</th>
       </tr>
     </thead>
-    <tbody>
-      <tr v-for="row in rows" :key="row.fileName">
-        <td>
+    <tbody role="rowgroup">
+      <tr role="row" v-for="row in rows" :key="row.fileName">
+        <td role="cell">
           <button type="button" class="text-button version" @click="navigation.showRelease(row.fileName)">
             {{ row.release.version }}
           </button>
         </td>
-        <td class="name">{{ row.release.name }}<ReleaseProblems :problems="row.problems" /></td>
-        <td>{{ words.common.status[row.release.status] }}</td>
-        <td>{{ dayText(row.release.plannedReleaseDate) }}</td>
-        <td>{{ row.release.status === 'released' ? dayText(row.release.releaseDate) : '' }}</td>
-        <td><ReleaseProgress :progress="row.progress" :empty="row.empty" /></td>
+        <td class="name" role="cell">{{ row.release.name }}<ReleaseProblems :problems="row.problems" /></td>
+        <td role="cell">{{ words.common.status[row.release.status] }}</td>
+        <td role="cell" :data-label="words.fields.planned_release_date">
+          {{ dayText(row.release.plannedReleaseDate) }}
+        </td>
+        <td role="cell" :data-label="words.fields.release_date">
+          {{ row.release.status === 'released' ? dayText(row.release.releaseDate) : '' }}
+        </td>
+        <td role="cell"><ReleaseProgress :progress="row.progress" :empty="row.empty" /></td>
       </tr>
     </tbody>
   </table>
@@ -82,5 +89,54 @@ th {
 
 .name {
   overflow-wrap: anywhere;
+}
+
+@container workflow (max-width: 760px) {
+  .closed-releases,
+  tbody {
+    display: block;
+  }
+
+  thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 14px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  td {
+    padding: 0;
+    border: 0;
+  }
+
+  td:empty {
+    display: none;
+  }
+
+  .name {
+    flex: 1 1 200px;
+  }
+
+  /* Ohne Kopfzeile nennt sich jedes Datum selbst; Fortschritt steht in einer eigenen Zeile. */
+  td[data-label]::before {
+    margin-right: 6px;
+    color: var(--muted);
+    font-size: var(--text-s);
+    content: attr(data-label);
+  }
+
+  td:last-child {
+    flex: 1 0 100%;
+  }
 }
 </style>

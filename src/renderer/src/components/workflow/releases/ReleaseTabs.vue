@@ -27,7 +27,7 @@ const keydown = (event: KeyboardEvent): void =>
 </script>
 
 <template>
-  <div class="release-tabs segmented" role="tablist" :aria-label="t.workflow.releases.view.label" @keydown="keydown">
+  <div class="release-tabs segmented" role="tablist" :aria-label="t.workflow.releases.view.tabs" @keydown="keydown">
     <button
       v-for="{ key, label, open } in tabs"
       :id="`release-tab-${key}`"

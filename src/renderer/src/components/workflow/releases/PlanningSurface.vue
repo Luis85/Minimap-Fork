@@ -53,4 +53,25 @@ const planning = useReleasePlanningStore()
   padding-bottom: 4px;
   overflow-x: auto;
 }
+
+/* Bei 1030px Fenster und offener Seitenleiste bleiben gut 730px: Die Bahnen brechen um und rollen gemeinsam. */
+@container workflow (max-width: 760px) {
+  .lanes {
+    flex-wrap: wrap;
+    align-content: flex-start;
+    overflow: hidden auto;
+  }
+}
+
+/* Zu schmal für zwei Spalten: Der Backlog steht über den Bahnen, und die ganze Ansicht rollt. */
+@container workflow (max-width: 560px) {
+  .planning-surface {
+    flex: none;
+    flex-direction: column;
+  }
+
+  .lanes {
+    overflow: visible;
+  }
+}
 </style>

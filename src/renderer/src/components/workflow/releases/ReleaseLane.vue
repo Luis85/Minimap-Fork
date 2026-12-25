@@ -223,4 +223,12 @@ footer {
   border: 1px dashed var(--line-accent);
   border-radius: var(--radius-m);
 }
+
+/* Umgebrochen füllt eine Bahn die Zeile, siehe `PlanningSurface`. */
+@container workflow (max-width: 760px) {
+  .release-lane {
+    flex-shrink: 1;
+    max-width: none;
+  }
+}
 </style>

@@ -38,6 +38,8 @@ export const releases = {
   /** Der Umschalter des Feature Backlogs und der Kopf der Ansicht. */
   view: {
     label: 'Ansicht',
+    /** Die Reiter auf der Seite eines Releases. */
+    tabs: 'Bereiche des Releases',
     features: 'Features',
     releases: 'Releases',
     listLabel: 'Releases',

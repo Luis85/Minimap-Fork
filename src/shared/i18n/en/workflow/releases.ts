@@ -29,6 +29,7 @@ export const releases: Messages['workflow']['releases'] = {
   },
   view: {
     label: 'View',
+    tabs: 'Release sections',
     features: 'Features',
     releases: 'Releases',
     listLabel: 'Releases',

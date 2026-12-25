@@ -207,4 +207,11 @@ h3 {
   color: var(--muted);
   font-size: var(--text-m);
 }
+
+@container workflow (max-width: 560px) {
+  .release-backlog {
+    flex: none;
+    max-height: 280px;
+  }
+}
 </style>
