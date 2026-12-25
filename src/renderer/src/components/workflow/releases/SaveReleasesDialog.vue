@@ -12,5 +12,5 @@ const held = computed(() => heldText(planning.held))
 </script>
 
 <template>
-  <ReleaseDiffDialog :changes="planning.changes" :held="held" @close="emit('close')" />
+  <ReleaseDiffDialog :write="{ changes: planning.changes }" :held="held" @close="emit('close')" />
 </template>

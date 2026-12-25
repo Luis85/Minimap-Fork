@@ -1,51 +1,35 @@
 <script setup lang="ts">
 /**
- * Der Diff vor dem Zuordnen oder Entfernen einer Meldung (D8, D27). Schreibt nur `follow_ups`, das einzige Feld, das
- * ein veröffentlichtes Release noch nimmt (Festlegung 12).
+ * Der Diff vor dem Entfernen einer Meldung (D8, D27). Schreibt nur `follow_ups`, das einzige Feld, das ein
+ * veröffentlichtes Release noch nimmt (Festlegung 12).
  */
 import { computed } from 'vue'
-import type { ReleaseChange } from '../../../../../shared/releases/change'
-import { followUpChange, type FollowUpStep } from '../../../../../shared/releases/follow-ups'
+import { followUpChange } from '../../../../../shared/releases/follow-ups'
 import { useMessages } from '../../../composables/use-i18n'
 import { useReleaseSource } from '../../../composables/use-release-source'
 import { useReleasesStore } from '../../../stores/releases'
 import { chosenLabel } from '../../../workflow/release-tickets'
 import ReleaseDiffDialog from './ReleaseDiffDialog.vue'
 
-const props = withDefaults(
-  defineProps<{
-    fileName: string
-    /** `<bereich>/NN`. */
-    ticket: string
-    /** „Zurück“ zur Suche gibt es nur beim Zuordnen. */
-    action?: FollowUpStep['action']
-  }>(),
-  { action: 'remove' }
-)
-const emit = defineEmits<{ close: []; back: [] }>()
+const props = defineProps<{
+  fileName: string
+  /** `<bereich>/NN`. */
+  ticket: string
+}>()
+const emit = defineEmits<{ close: [] }>()
 
 const releases = useReleasesStore()
 const source = useReleaseSource()
 const t = useMessages()
-const words = computed(() => t.value.workflow.releases)
 
 const title = computed(() =>
-  props.action === 'assign'
-    ? words.value.followUps.assign
-    : words.value.common.remove(source.value ? chosenLabel(props.ticket, source.value) : props.ticket)
+  t.value.workflow.releases.common.remove(source.value ? chosenLabel(props.ticket, source.value) : props.ticket)
 )
-/** Hängt nur am gelesenen Stand der Dateien: Meldet sich das Board, bleibt es dieselbe Liste. */
-const changes = computed<readonly ReleaseChange[]>(() =>
-  followUpChange(releases.fileOf(props.fileName), { ticket: props.ticket, action: props.action })
-)
+const write = computed(() => ({
+  changes: followUpChange(releases.fileOf(props.fileName), { ticket: props.ticket, action: 'remove' })
+}))
 </script>
 
 <template>
-  <ReleaseDiffDialog
-    :changes="changes"
-    :title="title"
-    :back="action === 'assign'"
-    @back="emit('back')"
-    @close="emit('close')"
-  />
+  <ReleaseDiffDialog :write="write" :title="title" @close="emit('close')" />
 </template>

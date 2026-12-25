@@ -8,9 +8,9 @@ const props = defineProps<{ fileName: string }>()
 const emit = defineEmits<{ close: [] }>()
 
 const edits = useReleaseEditsStore()
-const changes = computed(() => edits.changesOf(props.fileName))
+const write = computed(() => ({ changes: edits.changesOf(props.fileName) }))
 </script>
 
 <template>
-  <ReleaseDiffDialog :changes="changes" @close="emit('close')" />
+  <ReleaseDiffDialog :write="write" @close="emit('close')" />
 </template>

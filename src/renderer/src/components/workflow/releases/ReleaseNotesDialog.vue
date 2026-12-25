@@ -4,7 +4,6 @@
  * veröffentlichten Release (Festlegung 12). Schreibt nur ihn; Eingaben auf der Seite bleiben ungespeichert.
  */
 import { computed } from 'vue'
-import type { ReleaseChange } from '../../../../../shared/releases/change'
 import { releaseNotesChange } from '../../../../../shared/releases/notes-draft'
 import { useMessages } from '../../../composables/use-i18n'
 import { useReleaseSource } from '../../../composables/use-release-source'
@@ -19,13 +18,11 @@ const source = useReleaseSource()
 const t = useMessages()
 const words = computed(() => t.value.workflow.releases.notes)
 
-/** Dieselbe Liste, solange sich am Entwurf nichts ändert: Das Board meldet sich auch ohne Änderung neu. */
-const changes = computed<readonly ReleaseChange[]>((before) => {
-  const next = source.value ? releaseNotesChange(releases.fileOf(props.fileName), source.value, words.value) : []
-  return before && JSON.stringify(before) === JSON.stringify(next) ? before : next
-})
+const write = computed(() => ({
+  changes: source.value ? releaseNotesChange(releases.fileOf(props.fileName), source.value, words.value) : []
+}))
 </script>
 
 <template>
-  <ReleaseDiffDialog :changes="changes" :title="words.tab" @close="emit('close')" />
+  <ReleaseDiffDialog :write="write" :title="words.tab" @close="emit('close')" />
 </template>

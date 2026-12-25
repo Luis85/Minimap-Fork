@@ -6,7 +6,6 @@
  * Wahl, die noch keiner getroffen hat, steht wieder die Auswahl da.
  */
 import { computed, ref, shallowRef, useTemplateRef, watch } from 'vue'
-import type { ReleaseChange } from '../../../../../shared/releases/change'
 import { plannable } from '../../../../../shared/releases/planning'
 import { publishChanges, publishTargets, unfinishedTickets } from '../../../../../shared/releases/publish'
 import { releaseProgress, ticketEntry } from '../../../../../shared/releases/scope'
@@ -17,10 +16,9 @@ import { useReleaseSource } from '../../../composables/use-release-source'
 import { useToday } from '../../../composables/use-today'
 import { useReleasesStore } from '../../../stores/releases'
 import { ticketReference, ticketWord } from '../../../workflow/releases-view'
-import WorkflowDialog from '../WorkflowDialog.vue'
 import PublishTickets from './PublishTickets.vue'
-import ReleaseDiffDialog from './ReleaseDiffDialog.vue'
 import ReleaseProgress from './ReleaseProgress.vue'
+import ReleaseStepsDialog from './ReleaseStepsDialog.vue'
 
 const props = defineProps<{ fileName: string }>()
 const emit = defineEmits<{ close: [] }>()
@@ -72,14 +70,11 @@ function readDate(): void {
 const validDate = computed(() => !unfinished.value && isReleaseDay(date.value))
 const ready = computed(() => !!release.value && !!source.value && validDate.value)
 
-/** Dieselbe Liste, solange sich an den Dateien nichts anderes ergibt: Das Board meldet sich auch ohne Änderung neu. */
-const changes = computed<readonly ReleaseChange[]>((before) => {
+const write = computed(() => {
   const publication = { fileName: props.fileName, releaseDate: date.value, targets: choices.value }
-  const next = source.value ? publishChanges(files.value, publication, source.value) : []
-  return before && JSON.stringify(before) === JSON.stringify(next) ? before : next
+  return { changes: source.value ? publishChanges(files.value, publication, source.value) : [] }
 })
 
-/** Ob der Diff zu sehen ist, sonst die Auswahl. */
 const reviewing = ref(false)
 function showDiff(): void {
   readDate()
@@ -96,16 +91,17 @@ watch(
 </script>
 
 <template>
-  <ReleaseDiffDialog
-    v-if="reviewing"
-    :changes="changes"
+  <ReleaseStepsDialog
+    v-model:reviewing="reviewing"
     :title="title"
+    :next="words.publish.open"
     :confirm="words.publish.confirm"
-    back
-    @back="reviewing = false"
+    :ready="ready"
+    :write="write"
+    wide
+    @review="showDiff"
     @close="emit('close')"
-  />
-  <WorkflowDialog v-else :title="title" wide return-focus @close="emit('close')" @submit="showDiff">
+  >
     <ReleaseProgress v-if="progress" :progress="progress" :empty="empty" />
     <label class="field">
       <span class="caption">{{ words.fields.release_date }}</span>
@@ -125,13 +121,5 @@ watch(
       {{ words.problems.invalidFields(words.fields.release_date) }}
     </p>
     <PublishTickets v-if="rows.length" :rows="rows" :targets="targets" @choose="choose" @choose-all="chooseAll" />
-    <template #actions="{ keys }">
-      <button type="button" class="button quiet" @click="emit('close')">
-        {{ t.workflow.cancel }} <kbd>{{ keys.cancel }}</kbd>
-      </button>
-      <button type="submit" class="button primary" :disabled="!ready">
-        {{ words.publish.open }} <kbd>{{ keys.submit }}</kbd>
-      </button>
-    </template>
-  </WorkflowDialog>
+  </ReleaseStepsDialog>
 </template>

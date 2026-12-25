@@ -1,31 +1,29 @@
 <script setup lang="ts">
 /**
  * Der Diff vor jedem Schreiben an Release-Dateien (D8, D16): je betroffener Datei einer, lange gleiche Läufe gefaltet
- * und mit der ersten Änderung in Sicht, erst „Speichern“ schreibt genau
- * das Gezeigte, alle Dateien in einem Aufruf. Hat sich eine Datei geändert, ist nichts geschrieben; der Dialog bleibt
- * offen und zeigt den neuen Diff, sobald der Aufrufer die Änderungen auf den neuen Stand bezieht. Benutzt von der
- * Planungsfläche (`SaveReleasesDialog`), der Seite eines Releases (`SaveReleaseDialog`), ihren Release Notes (`ReleaseNotesDialog`), ihren Meldungen (`FollowUpDiffDialog`) und von „Veröffentlichen …“.
+ * und mit der ersten Änderung in Sicht. Erst der Knopf schreibt genau das Gezeigte, alle Dateien in einem Aufruf. Geht
+ * es nicht, ist nichts geschrieben: Der Dialog bleibt offen, nennt den Grund und zeigt den neuen Diff, sobald der
+ * Aufrufer die Änderungen auf den neuen Stand bezieht. Braucht es vorher Eingaben, ist `ReleaseStepsDialog` davor.
  */
 import { computed, ref, shallowRef, watch } from 'vue'
-import type { DiffView } from '../../../../../shared/git/diff-lines'
-import type { ReleaseChange, ReleaseWriteReason } from '../../../../../shared/releases/change'
+import type { ReleaseWriteReason } from '../../../../../shared/releases/change'
 import { useMessages } from '../../../composables/use-i18n'
-import { useReleasesStore } from '../../../stores/releases'
+import { useReleasesStore, type ReleaseDiff, type ReleaseWrite } from '../../../stores/releases'
 import DiffBody from '../../ui/DiffBody.vue'
 import WorkflowDialog from '../WorkflowDialog.vue'
 
 const props = defineProps<{
-  /** Die Änderungen am gelesenen Stand; dieselbe Liste, solange sich nichts ändert. */
-  changes: readonly ReleaseChange[]
+  /** Was geschrieben wird, bezogen auf den gelesenen Stand. */
+  write: ReleaseWrite
   /** Statt „Änderungen speichern“ und „Speichern“. */
   title?: string
-  confirm?: string
+  confirm?: string | undefined
   /** Statt „Abbrechen“ steht „Zurück“ da und meldet `back`. */
   back?: boolean
   /** Warum sich gerade nichts speichern lässt; leer, wenn doch. */
   held?: string
 }>()
-const emit = defineEmits<{ close: []; back: [] }>()
+const emit = defineEmits<{ close: []; back: []; saved: [] }>()
 
 interface Refusal {
   reason: ReleaseWriteReason
@@ -35,11 +33,17 @@ interface Refusal {
 
 const releases = useReleasesStore()
 const t = useMessages()
-const words = computed(() => t.value.workflow.releases.save)
+const words = computed(() => t.value.workflow.releases)
+
+/** Dasselbe Objekt, solange sich nichts anderes ergibt: Board und Dateien melden sich auch ohne Änderung neu. */
+const wanted = computed<ReleaseWrite>((before) =>
+  before && JSON.stringify(before) === JSON.stringify(props.write) ? before : props.write
+)
+const unchanged = computed(() => 'changes' in wanted.value && !wanted.value.changes.length)
 
 const busy = ref(false)
-/** Die gezeigten Diffs mit genau den Änderungen, zu denen sie gehören. */
-const shown = shallowRef<{ changes: readonly ReleaseChange[]; diffs: { fileName: string; diff: DiffView }[] }>()
+/** Die gezeigten Diffs mit genau dem, was sie zeigen. */
+const shown = shallowRef<{ write: ReleaseWrite; diffs: ReleaseDiff[] }>()
 /** Warum sich kein Diff zeigen ließ, und warum das letzte „Speichern“ nicht ging. */
 const unread = shallowRef<Refusal>()
 const unsaved = shallowRef<Refusal>()
@@ -47,41 +51,48 @@ const refusal = computed(() => unsaved.value ?? unread.value)
 const refusalText = computed(() => {
   if (!refusal.value) return ''
   const { reason, fileName, written = [] } = refusal.value
-  const text = reason === 'failed' ? words.value.failed : t.value.workflow.releases.common.reasons[reason]
-  const parts = [
-    fileName ? `${fileName}: ${text}` : text,
-    written.length ? words.value.written(written.join(', ')) : ''
-  ]
+  const { common, create, save: saving } = words.value
+  const failed = 'create' in wanted.value ? create.failed : saving.failed
+  const text = reason === 'failed' ? failed : common.reasons[reason]
+  const parts = [fileName ? `${fileName}: ${text}` : text, written.length ? saving.written(written.join(', ')) : '']
   return parts.filter(Boolean).join(' · ')
 })
-/** Nur ein Diff der jetzigen Änderungen auf den jetzigen Stand lässt sich speichern. */
-const current = computed(() => (shown.value?.changes === props.changes ? shown.value : undefined))
+/** Schreiben lässt sich nur, was der Diff gerade zeigt. */
+const current = computed(() => (shown.value?.write === wanted.value ? shown.value : undefined))
 
-async function showDiffs(changes: readonly ReleaseChange[]): Promise<void> {
+async function showDiffs(write: ReleaseWrite): Promise<void> {
   unread.value = undefined
-  if (!changes.length) return void (shown.value = undefined)
-  const found = await releases.preview(changes)
+  if (unchanged.value) return void (shown.value = undefined)
+  const found = await releases.preview(write)
   // Inzwischen gilt ein neuer Stand; dessen Diff kommt noch.
-  if (changes !== props.changes) return
-  shown.value = 'diffs' in found ? { changes, diffs: found.diffs } : undefined
+  if (write !== wanted.value) return
+  shown.value = 'diffs' in found ? { write, diffs: found.diffs } : undefined
   if ('reason' in found) unread.value = found
 }
-watch(() => props.changes, showDiffs, { immediate: true })
+watch(wanted, showDiffs, { immediate: true })
 
 async function save(): Promise<void> {
   if (busy.value || props.held || !current.value) return
   busy.value = true
   unsaved.value = undefined
-  const result = await releases.save(current.value.changes)
+  const result = await releases.save(current.value.write)
   busy.value = false
   // Was der Aufrufer sammelt, bleibt stehen, bis der neue Stand es enthält: So springt die Ansicht nicht kurz zurück.
-  if ('ok' in result) emit('close')
-  else unsaved.value = result
+  if ('reason' in result) return void (unsaved.value = result)
+  emit('saved')
+  emit('close')
 }
 </script>
 
 <template>
-  <WorkflowDialog :title="title ?? words.title" wide :busy="busy" return-focus @close="emit('close')" @submit="save">
+  <WorkflowDialog
+    :title="title ?? words.save.title"
+    wide
+    :busy="busy"
+    return-focus
+    @close="emit('close')"
+    @submit="save"
+  >
     <p v-if="held" class="error" role="alert">{{ held }}</p>
     <p v-else-if="refusalText" class="error" role="alert">{{ refusalText }}</p>
     <section v-for="{ fileName, diff } in shown?.diffs" :key="fileName" :aria-label="fileName">
@@ -92,21 +103,21 @@ async function save(): Promise<void> {
         :view="diff"
         :truncated="false"
         :failure="undefined"
-        :words="{ binary: '', empty: t.workflow.releases.common.unchanged, truncated: '' }"
+        :words="{ binary: '', empty: words.common.unchanged, truncated: '' }"
         wrap
         fold
       />
     </section>
-    <p v-if="!changes.length">{{ t.workflow.releases.common.unchanged }}</p>
+    <p v-if="unchanged">{{ words.common.unchanged }}</p>
     <template #actions="{ keys }">
       <button v-if="back" type="button" class="button quiet" autofocus :disabled="busy" @click="emit('back')">
-        {{ t.workflow.releases.common.back }}
+        {{ words.common.back }}
       </button>
       <button v-else type="button" class="button quiet" autofocus :disabled="busy" @click="emit('close')">
         {{ t.workflow.cancel }} <kbd>{{ keys.cancel }}</kbd>
       </button>
       <button type="submit" class="button primary" :disabled="busy || !!held || !current">
-        {{ confirm ?? words.confirm }} <kbd v-if="!busy">{{ keys.submit }}</kbd>
+        {{ confirm ?? words.save.confirm }} <kbd v-if="!busy">{{ keys.submit }}</kbd>
       </button>
     </template>
   </WorkflowDialog>

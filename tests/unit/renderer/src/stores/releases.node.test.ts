@@ -4,7 +4,7 @@ import { nextTick } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { contract } from '@src/shared/contract'
 import { useEnvironmentStore } from '@src/renderer/src/stores/environment'
-import { useReleasesStore } from '@src/renderer/src/stores/releases'
+import { useReleasesStore, type ReleaseWrite } from '@src/renderer/src/stores/releases'
 import { useFakeApi } from '../../../api-module'
 import { createFakeApi, type FakeApi } from '../../../fake-api'
 import { releaseFile } from '../../../release-builders'
@@ -61,23 +61,18 @@ describe('useReleasesStore', () => {
   })
 
   it('nennt einen Grund, wenn der Hauptprozess nicht antwortet', async () => {
-    api.answer(contract.releases.previewCreate, () => {
-      throw new Error('weg')
-    })
-    api.answer(contract.releases.create, () => {
-      throw new Error('weg')
-    })
-    const release = { version: '0.1.0', name: null, plannedReleaseDate: null }
-    expect(await useReleasesStore().previewCreate(release)).toEqual({ reason: 'failed' })
-    expect(await useReleasesStore().create(release)).toEqual({ reason: 'failed' })
-    api.answer(contract.releases.preview, () => {
-      throw new Error('weg')
-    })
-    api.answer(contract.releases.save, () => {
-      throw new Error('weg')
-    })
-    const changes = [{ fileName: '0.1.0.md', hash: 'h', fields: { scope: [] } }]
-    expect(await useReleasesStore().preview(changes)).toEqual({ reason: 'failed', fileName: null })
-    expect(await useReleasesStore().save(changes)).toEqual({ reason: 'failed', fileName: null, written: [] })
+    const { previewCreate, create, preview, save } = contract.releases
+    for (const channel of [previewCreate, create, preview, save])
+      api.answer(channel, () => {
+        throw new Error('weg')
+      })
+    const writes: ReleaseWrite[] = [
+      { create: { version: '0.1.0', name: null, plannedReleaseDate: null } },
+      { changes: [{ fileName: '0.1.0.md', hash: 'h', fields: { scope: [] } }] }
+    ]
+    for (const write of writes) {
+      expect(await useReleasesStore().preview(write)).toEqual({ reason: 'failed', fileName: null })
+      expect(await useReleasesStore().save(write)).toEqual({ reason: 'failed', fileName: null, written: [] })
+    }
   })
 })

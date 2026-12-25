@@ -21,14 +21,15 @@ async function openDialog() {
   })
   await view.button('Neues Release')?.trigger('click')
   await flushPromises()
-  const dialog = view.wrapper.get('.workflow-dialog')
-  const [version, name, planned] = dialog.findAll('input')
+  // Eingaben und Diff sind zwei Dialoge nacheinander: Der jetzige zählt.
+  const dialog = () => view.wrapper.get('.workflow-dialog')
+  const [version, name, planned] = dialog().findAll('input')
   const submit = async (): Promise<void> => {
-    await dialog.get('form').trigger('submit')
+    await dialog().get('form').trigger('submit')
     await flushPromises()
   }
   const alert = (): string | undefined =>
-    dialog.find('[role="alert"]').exists() ? dialog.get('[role="alert"]').text() : undefined
+    dialog().find('[role="alert"]').exists() ? dialog().get('[role="alert"]').text() : undefined
   return { ...view, dialog, version: version!, name: name!, planned: planned!, submit, alert, asked }
 }
 
@@ -43,11 +44,12 @@ describe('Neues Release …', () => {
     await version.setValue('0.2.0')
     await name.setValue(' Bauernhof ')
     await planned.setValue('2027-01-15')
-    expect(dialog.text()).toContain('.scratch/releases/plan/0.2.0.md')
+    expect(dialog().text()).toContain('.scratch/releases/plan/0.2.0.md')
     await submit()
     expect(created).toEqual([])
-    expect(dialog.get('.diff').text()).toContain('planned_release_date: "2027-01-15"')
-    expect(document.activeElement?.textContent).toContain('Release anlegen')
+    expect(dialog().get('.diff').text()).toContain('planned_release_date: "2027-01-15"')
+    expect(document.activeElement?.textContent).toContain('Zurück')
+    expect(dialog().get('.button.primary').text()).toContain('Release anlegen')
 
     await submit()
     expect(created).toEqual(asked)
@@ -64,22 +66,23 @@ describe('Neues Release …', () => {
     await version.setValue(typed)
     expect(alert()).toBe(words)
     expect(version.attributes('aria-invalid')).toBe('true')
-    expect(dialog.get('.button.primary').attributes('disabled')).toBeDefined()
+    expect(dialog().get('.button.primary').attributes('disabled')).toBeDefined()
     await submit()
     expect(asked).toEqual([])
   })
 
-  it('behält bei `exists` nach dem Diff die Eingabe und nennt den Grund, bis sich etwas ändert', async () => {
-    const { api, dialog, version, name, submit, alert } = await openDialog()
+  it('nennt `exists` nach dem Diff und behält die Eingabe für „Zurück“', async () => {
+    const { api, dialog, version, name, submit, alert, button } = await openDialog()
     api.answer(contract.releases.create, () => ({ reason: 'exists' }))
     await version.setValue('0.2.0')
     await name.setValue('Bauernhof')
     await submit()
     await submit()
     expect(alert()).toBe('Version gibt es schon')
-    const inputs = dialog.findAll('input')
+    await button('Zurück')?.trigger('click')
+    await flushPromises()
+    const inputs = dialog().findAll('input')
     expect(inputs.map((one) => one.element.value)).toEqual(['0.2.0', 'Bauernhof', ''])
-    await inputs[0]!.setValue('0.3.0')
     expect(alert()).toBeUndefined()
   })
 
@@ -89,7 +92,7 @@ describe('Neues Release …', () => {
     await version.setValue('0.2.0')
     await submit()
     expect(alert()).toBe('Ordner liegt außerhalb der Umgebung')
-    expect(dialog.find('.diff').exists()).toBe(false)
+    expect(dialog().find('.diff').exists()).toBe(false)
   })
 
   it('führt vom Diff mit „Zurück“ zu den Feldern', async () => {
@@ -98,7 +101,7 @@ describe('Neues Release …', () => {
     await submit()
     await button('Zurück')?.trigger('click')
     await flushPromises()
-    expect(dialog.get('input').element.value).toBe('0.2.0')
-    expect(document.activeElement).toBe(dialog.get('input').element)
+    expect(dialog().get('input').element.value).toBe('0.2.0')
+    expect(document.activeElement).toBe(dialog().get('input').element)
   })
 })

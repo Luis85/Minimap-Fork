@@ -19,9 +19,16 @@ import { reportError } from '../errors/report-error'
 import { releaseLists } from '../workflow/releases-view'
 import { useEnvironmentStore } from './environment'
 
-type Refused = { reason: ReleaseWriteReason }
+/** Was ein Dialog erst als Diff zeigt und dann schreibt: Änderungen an Dateien oder ein neues Release. */
+export type ReleaseWrite = { readonly changes: readonly ReleaseChange[] } | { readonly create: NewRelease }
+
+export interface ReleaseDiff {
+  readonly fileName: string
+  readonly diff: DiffView
+}
+
 /** `fileName`: die Datei, an der es lag; `null`, wenn es an keiner einzelnen lag. */
-type FileRefused = Refused & { fileName: string | null }
+type Refused = { reason: ReleaseWriteReason; fileName: string | null }
 
 export const useReleasesStore = defineStore('releases', () => {
   const environment = useEnvironmentStore()
@@ -70,32 +77,12 @@ export const useReleasesStore = defineStore('releases', () => {
   /** Ob es die Datei noch gibt; solange der Stand fehlt oder der Ordner sich nicht lesen lässt, gilt sie. */
   const exists = (fileName: string): boolean => !folder.value || !isFolderRead(folder.value) || !!fileOf(fileName)
 
-  /** Der Diff eines neuen Releases; schreibt nichts. */
-  async function previewCreate(release: NewRelease): Promise<{ fileName: string; diff: DiffView } | Refused> {
+  /** Je Datei der Diff, wenn das so geschrieben würde; schreibt nichts. */
+  async function preview(write: ReleaseWrite): Promise<{ diffs: ReleaseDiff[] } | Refused> {
     try {
-      return await api.releases.previewCreate(release)
-    } catch (error) {
-      reportError('Release vergleichen', error)
-      return { reason: 'failed' }
-    }
-  }
-
-  /** Legt das Release nach dem gezeigten Diff an. */
-  async function create(release: NewRelease): Promise<{ ok: true; fileName: string } | Refused> {
-    try {
-      return await api.releases.create(release)
-    } catch (error) {
-      reportError('Release anlegen', error)
-      return { reason: 'failed' }
-    }
-  }
-
-  /** Je Datei der Diff, wenn diese Änderungen geschrieben würden; schreibt nichts. */
-  async function preview(
-    changes: readonly ReleaseChange[]
-  ): Promise<{ diffs: { fileName: string; diff: DiffView }[] } | FileRefused> {
-    try {
-      return await api.releases.preview([...changes])
+      if ('changes' in write) return await api.releases.preview([...write.changes])
+      const found = await api.releases.previewCreate(write.create)
+      return 'reason' in found ? { ...found, fileName: null } : { diffs: [found] }
     } catch (error) {
       reportError('Releases vergleichen', error)
       return { reason: 'failed', fileName: null }
@@ -103,16 +90,16 @@ export const useReleasesStore = defineStore('releases', () => {
   }
 
   /** Schreibt nach dem gezeigten Diff alle Dateien, oder keine. `written`: was nach einem Abbruch geschrieben blieb. */
-  async function save(
-    changes: readonly ReleaseChange[]
-  ): Promise<{ ok: true } | (FileRefused & { written: string[] })> {
+  async function save(write: ReleaseWrite): Promise<{ ok: true } | (Refused & { written: string[] })> {
     try {
-      return await api.releases.save([...changes])
+      if ('changes' in write) return await api.releases.save([...write.changes])
+      const made = await api.releases.create(write.create)
+      return 'reason' in made ? { ...made, fileName: null, written: [] } : { ok: true }
     } catch (error) {
       reportError('Releases speichern', error)
       return { reason: 'failed', fileName: null, written: [] }
     }
   }
 
-  return { folder, lists, fileOf, watch, exists, previewCreate, create, preview, save }
+  return { folder, lists, fileOf, watch, exists, preview, save }
 })
