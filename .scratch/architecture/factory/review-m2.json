@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-25T22:07:53Z",
+  "updated": "2026-12-25T22:15:47Z",
   "state": "wartet",
-  "doing": "wartet auf M2-50, M2-54, agenten-zugriff/68 und die CI",
+  "doing": "wartet auf M2-54, M2-57, agenten-zugriff/68 und die CI",
   "session": "https://claude.ai/code/session_012v81oZgi1TnNqAFCp8jAYm",
   "packages": [
     {
@@ -113,7 +113,7 @@
       "id": "agenten-zugriff-43",
       "review": {
         "verdict": "hält",
-        "commit": "bc465a0e9420ded2a9be889ce01e5a833fcf4adc"
+        "commit": "ca80138532da3985d8a21be3cd461811a9dd3f08"
       }
     },
     {
@@ -963,7 +963,8 @@
         "src/main/agent-api/needs-holder.ts"
       ],
       "owner": "rahmen",
-      "state": "offen"
+      "state": "erledigt",
+      "commit": "ca80138532da3985d8a21be3cd461811a9dd3f08"
     },
     {
       "id": "M2-51",
@@ -975,7 +976,8 @@
         "src/main/agent-api/gate.ts"
       ],
       "owner": "rahmen",
-      "state": "offen"
+      "state": "erledigt",
+      "commit": "ca80138532da3985d8a21be3cd461811a9dd3f08"
     },
     {
       "id": "M2-52",
@@ -1051,6 +1053,21 @@
       ],
       "owner": "improvement",
       "state": "offen"
+    },
+    {
+      "id": "M2-57",
+      "package": "agenten-zugriff-43",
+      "severity": "P1",
+      "title": "Zusammen mit den neuen Board-Operationen sind Typprüfung und ein Test rot",
+      "rule": "Eine Lieferung ist im Zielstand grün",
+      "files": [
+        "tests/support/window-glance.ts",
+        "tests/unit/main/agent-api/owner-refusals.test.ts",
+        "tests/unit/main/agent-api/gate-cost.test.ts",
+        "tests/unit/main/app/window-operations.test.ts"
+      ],
+      "owner": "rahmen",
+      "state": "offen"
     }
   ],
   "questions": [
@@ -1075,10 +1092,10 @@
     "Übernommen von Sitzung 4: workflow-board/67, agenten-zugriff/33 (18:32 UTC), 35, 36, 41, 43, stand-m2 und die Befunde in dieser Datei.",
     "Offene Belege M2: E2E „Stirbt die CLI“ unter Windows (SERVE-2), SYSTEMD_EXEC_PID nur laut Handbuch.",
     "Für den Schnitt M2 fehlen agenten-zugriff/68 und electron-e2e.yml von Hand auf dem endgültigen stand-m2.",
-    "Mergebar gemeldet: agenten-zugriff/35, 36 7e6713a3f67f92c144234f6c72204e784809ab72, workflow-board/67, befunde-quiz-antworten, nachtrag-nach-m1, entscheidungen-295, fehler-aus-main. agenten-zugriff/43 bc465a0e9420ded2a9be889ce01e5a833fcf4adc hält nur wegen M2-50 (Test zur Liste aus E268), danach nur den Unterschied prüfen.",
     "stand-m2 44192f946f7aa557868116bc084e4772cca665b6 ohne Befund, CI-Ergebnis zu 51853755300 und zum Folgelauf nachtragen.",
     "befunde-notstopp-merken 4813e030e788357d7c2632fa1c7c7243e36465a4 (enthält M2-9) hält nur wegen M2-54; danach nur den Test ansehen und mehrmals fahren.",
-    "Mergebar: befunde-akten-gleichzeitig 73df0fcf0075c6d02becfa9114bcfe870856526f. Beim Schnitt M2 quality:health mit Coverage genau dieses Stands fahren."
+    "Mergebar: befunde-akten-gleichzeitig 73df0fcf0075c6d02becfa9114bcfe870856526f. Beim Schnitt M2 quality:health mit Coverage genau dieses Stands fahren.",
+    "agenten-zugriff/43 ca80138532da3985d8a21be3cd461811a9dd3f08 ist inhaltlich frei, muss aber stand-m2 nachziehen (M2-57); danach nur den Merge und den Unterschied prüfen."
   ],
   "checks": [
     {
@@ -1176,6 +1193,10 @@
     {
       "commit": "44192f946f7aa557868116bc084e4772cca665b6",
       "results": "Merges nachgerechnet; Typen, quality:static, check:push und Regeltests laut Merge-Koordinator grün; CI-Lauf 51853755300 auf 55a91b315 lief noch"
+    },
+    {
+      "commit": "ca80138532da3985d8a21be3cd461811a9dd3f08",
+      "results": "Regeltests 1308, Typprüfungen, 374 Tests zu Tor und Fenster grün; Probe-Merge mit stand-m2 44192f946: Typen und owner-refusals rot"
     }
   ]
 }

@@ -34,3 +34,15 @@ Geprüft: `bc465a0e9420ded2a9be889ce01e5a833fcf4adc` (`pr-369/agenten-zugriff-43
 ## Läufe
 
 1308 Regeltests, alle Typprüfungen, `quality:static` und `quality:change` grün; 6016 Tests grün, 3 rot, alle vorher bekannt. Die Journey `erweiterungen-vertrauen` war neben anderen Läufen einmal rot (ein Fenster kam nicht rechtzeitig), allein zweimal grün. Nicht geprüft: Windows, macOS, echtes Neuladen und Abstürzen, CI.
+
+## Nachprüfung `ca80138532da3985d8a21be3cd461811a9dd3f08`
+
+**Urteil: inhaltlich frei, noch nicht mergebar wegen M2-57.**
+
+- **M2-50 weg:** `owner-refusals.test.ts` ruft jede Kernoperation mit gültiger Eingabe als `owner` durch das Tor und verlangt wörtlich die acht aus E268, dazu die 13 `interactions.*`. **M2-51 weg**, mit Test. M2-52 und M2-53 stehen offen im Ticket.
+- 1308 Regeltests, alle Typprüfungen und 374 Tests zu Tor und Fenster hier grün. Keine bestehende Erwartung geändert.
+
+### M2-57 (P1, owner rahmen): Im heutigen Stand sind Typen und ein Test rot
+
+- **Beleg:** Probe-Merge mit `stand-m2` `44192f946`, ohne Textkonflikt. Mit workflow-board/67 verlangt `agentApiHandlers` den Teil `board`: vier Testdateien übersetzen nicht. In `owner-refusals.test.ts` fehlen die drei Operationen `board.*`.
+- **Vorschlag:** den Stand hineinmergen, `tests/fakes/agent-board.ts` nutzen, drei Eingaben ergänzen. Die Liste der acht bleibt.
