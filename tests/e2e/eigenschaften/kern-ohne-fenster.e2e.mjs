@@ -185,6 +185,20 @@ test.describe('Eigenschaft › Kern ohne Fenster', () => {
         expect(stderr).toContain('Der laufende Kern hat keine Anzeige')
         expect(exitCode).toBe(1)
       })
+
+      test('Der Start nennt den Grund auch ohne Schalter für Electron, bevor es die Anzeige öffnet', async () => {
+        const terminal = profile.serve()
+        await expect.poll(terminal.text, ready).toContain('Kern bereit')
+        for (const DISPLAY of [undefined, '', ':7777'])
+          await test.step(`DISPLAY ${DISPLAY === undefined ? 'fehlt' : `„${DISPLAY}“`}`, async () => {
+            const { exitCode, stderr } = await profile.openApp({ ownDisplay: { DISPLAY } })
+            expect(stderr).toContain('Der laufende Kern hat keine Anzeige')
+            expect(stderr).not.toContain('Missing X server')
+            expect(exitCode).toBe(1)
+          })
+        expect(terminal.exitCode()).toBeUndefined()
+        expect((await profile.run('view', 'windows')).exitCode).toBe(3)
+      })
     })
 
   // Arbeit beginnt nur in einem Fenster; wo keines aufgehen kann, prüft serve-core.test.ts denselben Weg.
@@ -457,6 +471,17 @@ test.describe('Eigenschaft › Kern ohne Fenster', () => {
       await expect.poll(() => terminals.map((terminal) => terminal.exitCode()), ready).toEqual([0, 0])
     }
   })
+
+  if (canOpenWindows && canLackDisplay)
+    test('Eine liegen gebliebene Datei der Tür sagt nichts über die Anzeige: Zwei schnelle Starts öffnen ein Fenster', async () => {
+      await profile.leaveDoor({ address: '/tmp/minimap-door-fort/door.sock', windows: 'none' })
+      /** @type {Awaited<ReturnType<typeof profile.openApp>>[]} */
+      const ended = []
+      for (const _start of [1, 2]) void profile.openApp().then((end) => ended.push(end))
+      await expect.poll(() => ended.length, ready).toBe(1)
+      expect(ended[0]).toEqual({ exitCode: 0, stderr: expect.not.stringContaining('keine Anzeige') })
+      await profile.expectOneCore()
+    })
 
   if (canOpenWindows)
     test('serve und App zugleich ergeben einen Kern mit einer Tür', async () => {
