@@ -6,12 +6,14 @@
 import { computed, reactive, watch, type Ref } from 'vue'
 import type { OllamaModel } from '../../../shared/sessions/ollama'
 import { api } from '../app/api'
+import { learnCloudModels } from '../sessions/ollama-cloud'
 
 const known = reactive(new Map<string, boolean>())
 
-/** Merkt sich, welche Modelle Werkzeuge können. */
-export function learnOllamaModels(models: readonly Pick<OllamaModel, 'name' | 'tools'>[]): void {
+/** Merkt sich, welche Modelle Werkzeuge können und welche in der Cloud laufen. */
+export function learnOllamaModels(models: readonly Pick<OllamaModel, 'name' | 'tools' | 'cloud'>[]): void {
   for (const item of models) known.set(item.name, item.tools)
+  learnCloudModels(models)
 }
 
 /** `false` für ein Modell ohne Werkzeuge; `undefined`, solange es unbekannt ist oder kein Ollama gefragt ist. */

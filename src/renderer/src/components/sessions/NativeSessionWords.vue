@@ -8,6 +8,7 @@ import { targets } from '../../../../shared/provider-settings'
 import type { NativeGrant } from '../../../../shared/sessions/native-grants'
 import { currentLocale, useMessages } from '../../composables/use-i18n'
 import { useOllamaTools } from '../../composables/use-ollama-tools'
+import { isCloudModel } from '../../sessions/ollama-cloud'
 import type { RunTokens } from '../../sessions/native-run-tokens'
 
 // `tools` ohne Vorgabe wäre als Boolean `false` statt „unbekannt“.
@@ -42,7 +43,7 @@ const words = computed(() => {
     chatOnly.value ? facts.chatOnly : '',
     ...props.grants.map((grant) => grantWord(grant)),
     tokens ?? '',
-    ollama.value ? facts.local : ''
+    ollama.value ? (props.model && isCloudModel(props.model) ? facts.cloud : facts.local) : ''
   ].filter(Boolean)
 })
 </script>

@@ -35,12 +35,15 @@ export interface OllamaTag {
   size: number
   capabilities?: OllamaCapability[]
   contextLength?: number
+  /** Das Modell läuft in der Ollama-Cloud, nicht auf diesem Rechner. */
+  cloud?: true
 }
 
 /** Aus `POST /api/show`: maßgeblich für Fähigkeiten und Kontext laut Modell. */
 export interface OllamaShow {
   capabilities: OllamaCapability[]
   contextLength?: number
+  cloud?: true
 }
 
 /** Ein Werkzeugaufruf des Modells: vollständig in einem Stück, `arguments` als Objekt (Befund §3). */

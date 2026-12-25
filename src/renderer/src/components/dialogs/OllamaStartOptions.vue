@@ -29,6 +29,7 @@ const facts = computed(() => {
   if (!item) return []
   const context = ollamaContextOf(settings.values.ollamaContexts, item.name)
   return [
+    ...(item.cloud ? [{ text: t.value.abilities.cloud, strong: true }] : []),
     ...(item.tools ? [] : [{ text: t.value.abilities.chatOnly, strong: true }]),
     { text: memoryText(item.size), strong: false },
     { text: t.value.context(context.toLocaleString(currentLocale())), strong: false }
@@ -48,7 +49,8 @@ watch(canThink, (able) => {
 })
 
 function abilities(item: OllamaModel): string {
-  return item.tools ? t.value.abilities.tools : t.value.abilities.chatOnly
+  const { tools, chatOnly, cloud } = t.value.abilities
+  return [item.tools ? tools : chatOnly, ...(item.cloud ? [cloud] : [])].join(' · ')
 }
 </script>
 
@@ -59,6 +61,7 @@ function abilities(item: OllamaModel): string {
       <label class="field model">
         <span class="caption">{{ t.model }}</span>
         <select v-model="model" class="ollama-model" :disabled="locked">
+          <option v-if="model === ''" value="" disabled></option>
           <option v-for="item in models" :key="item.name" :value="item.name">
             {{ item.name }} — {{ abilities(item) }}
           </option>
