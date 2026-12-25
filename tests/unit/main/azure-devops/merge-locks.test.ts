@@ -52,19 +52,21 @@ function github(at: Remote) {
     ...{ id: 1, name: 'CI', status: 'completed', head_sha: at.head, started_at: date, completed_at: date },
     conclusion: at.checks === 'passed' ? 'success' : 'failure'
   })
-  const client = createGitHubClient(async (args): Promise<unknown> => {
-    const path = args[3] ?? ''
-    if (path === 'user') return { login: at.account }
-    if (path.includes('/pulls?')) return [entry()]
-    if (path.endsWith('/pulls/12')) return entry()
-    if (path.endsWith('/merge')) return (merged(), { merged: true })
-    if (path.includes('/check-runs'))
-      return at.checks === 'none' ? { total_count: 0, check_runs: [] } : { total_count: 1, check_runs: [run()] }
-    if (path.includes('/status?')) return { sha: at.head, total_count: 0, statuses: [] }
-    if (path.includes('/files')) return [{ filename: 'a', patch: '@@ -0,0 +1 @@\n+neu', additions: 1, deletions: 0 }]
-    if (path.includes('/commits?')) return [{ sha: at.head, commit: { message: 'CSV' } }]
-    return []
-  })
+  const runs = () => (at.checks === 'none' ? [] : [run()])
+  /** Die Antwort zum ersten Muster, auf das der Pfad passt. */
+  const answers: [RegExp, () => unknown][] = [
+    [/^user$/, () => ({ login: at.account })],
+    [/\/pulls\?/, () => [entry()]],
+    [/\/pulls\/12$/, entry],
+    [/\/merge$/, () => (merged(), { merged: true })],
+    [/\/check-runs/, () => ({ total_count: runs().length, check_runs: runs() })],
+    [/\/status\?/, () => ({ sha: at.head, total_count: 0, statuses: [] })],
+    [/\/files/, () => [{ filename: 'a', patch: '@@ -0,0 +1 @@\n+neu', additions: 1, deletions: 0 }]],
+    [/\/commits\?/, () => [{ sha: at.head, commit: { message: 'CSV' } }]]
+  ]
+  const client = createGitHubClient(
+    async ([, , , path = '']) => answers.find(([pattern]) => pattern.test(path))?.[1]() ?? []
+  )
   return { url: 'https://github.com/nordlicht/app.git', client, merged, other: undefined }
 }
 

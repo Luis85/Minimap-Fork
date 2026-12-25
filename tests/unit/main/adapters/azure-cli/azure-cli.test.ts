@@ -1,4 +1,4 @@
-/** Der Adapter mit einem Ersatz für `az` als echtem Prozess (`tests/fakes/azure-cli.mjs`); kein Aufruf verlässt den Rechner. */
+/** Der Adapter mit einem Ersatz für `az` als echtem Prozess (`tests/fakes/azure-cli.mjs`); kein Aufruf verlässt den Rechner. Start und Ende des Prozesses je System: `process.platform.test.ts`. */
 import {
   existsSync,
   mkdirSync,
@@ -57,13 +57,6 @@ function client(answers: Record<string, object>, options: Partial<AzureCliOption
   })
 }
 const never = () => new AbortController().signal
-const alive = (pid: number): boolean => {
-  try {
-    return process.kill(pid, 0)
-  } catch {
-    return false
-  }
-}
 
 describe('Port AzureDevOps über az (azure-devops/02)', () => {
   it('bietet nur benannte lesende Vorgänge', () => {
@@ -168,25 +161,6 @@ describe('Port AzureDevOps über az (azure-devops/02)', () => {
   it('über 32 MB Ausgabe gilt der Dienst als nicht erreichbar', async () => {
     const big = client({ devops: { bytes: 33 * 1024 * 1024 } })
     expect(await big.project(connection, never())).toEqual({ reason: 'unavailable' })
-  })
-
-  it('Abbrechen beendet az samt Kindprozess', async () => {
-    const controller = new AbortController()
-    const running = client({ devops: { hang: true } }).project(connection, controller.signal)
-    const file = join(home, 'child.pid')
-    await vi.waitFor(() => expect(Number(readFileSync(file, 'utf8'))).toBeGreaterThan(0), { timeout: 30_000 })
-    const pid = Number(readFileSync(file, 'utf8'))
-    expect(alive(pid)).toBe(true)
-    controller.abort()
-    expect(await running).toEqual({ reason: 'cancelled' })
-    await vi.waitFor(() => expect(alive(pid)).toBe(false), { timeout: 10_000 })
-  })
-
-  it('die Zeitgrenze beendet az samt Kindprozess', async () => {
-    const slow = client({ version: { hang: true } }, { timeoutMs: 3_000 })
-    expect(await slow.project(connection, never())).toEqual({ reason: 'timeout' })
-    const pid = Number(readFileSync(join(home, 'child.pid'), 'utf8'))
-    await vi.waitFor(() => expect(alive(pid)).toBe(false), { timeout: 10_000 })
   })
 
   it('ein schon abgebrochener Aufruf startet nichts', async () => {

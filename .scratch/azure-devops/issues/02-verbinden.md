@@ -37,7 +37,7 @@ Plan: [Azure DevOps lesen](../specs/azure-devops-lesen.md) · Entscheidungen 4, 
   - Prüfung: standard · Selbstinstallation ist im Prozess abgeschaltet · manual
   - Beleg: test · azure-cli.test.ts und refusal.test.ts: je Ursache ein Grund, Selbstinstallation aus · 0539658d2
 - [ ] az startet unter Windows, macOS und Linux ohne Shell, Umlaute bleiben erhalten, und Abbrechen oder Zeitgrenze beenden auch Kindprozesse.
-  - Prüfung: review · Test mit einem az-Ersatz; Beleg für macOS und Windows ist der CI-Lauf mit dem Label `alle-systeme` · manual
+  - Prüfung: review · Test mit einem az-Ersatz; unter Windows und macOS in der Plattform-Suite, `tests/unit/main/adapters/azure-cli/process.platform.test.ts`, mit dem Label `alle-systeme` · manual
 - [x] Protokolle und Fehlertexte enthalten weder Token noch Umgebungsvariablen.
   - Prüfung: critical · Test mit gesetztem Beispielwert findet ihn nirgends · manual
   - Beleg: test · azure-cli.test.ts: weder Token noch Umgebung in Ergebnis oder Protokoll · 0539658d2
@@ -61,3 +61,5 @@ Plan: [Azure DevOps lesen](../specs/azure-devops-lesen.md) · Entscheidungen 4, 
 2026-12-24 · Bleibt in dieser Spalte: Zwei Kriterien sind offen. Der Start von az auf macOS und Windows braucht einen CI-Lauf mit dem Label `alle-systeme`; die englische Seite beim Verbinden hat noch niemand in der echten App angesehen. Übriges belegt, `CI grün` auf `0539658d2`. Offen außerhalb dieser Änderung: `win32-command.ts` hat noch ein eigenes `killTree` mit `taskkill` über den PATH.
 
 2026-12-25 · Seite in der Dev-App angesehen (`c92a2e390`). Offen bleibt der Start von az auf macOS und Windows in der CI mit dem Label `alle-systeme`; das läuft erst, wenn der PR kein Entwurf mehr ist.
+
+2026-12-25 · Erster Lauf auf allen Systemen, [51804306099](https://github.com/MichaelKayos/Minimap/actions/runs/51804306099) auf `a60a712ec`: Die Journey „Backlog aus Azure DevOps abrufen“ ist unter macOS und Windows grün, der Start von az ist damit belegt. Umlaute, Abbruch und Zeitgrenze liefen dort noch nicht mit; diese Tests stehen jetzt in der Plattform-Suite, der nächste Lauf ist der Beleg. Rot war unter macOS nur `erweiterungen-vertrauen.e2e.mjs`, bekannt aus dem Nachtlauf auf `main` (Issue 366).
