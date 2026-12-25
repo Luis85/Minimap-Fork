@@ -36,3 +36,5 @@ Aus der dritten Prüfung (Befunde 8 und 14): Die drei Dialoge von `system`, die 
   - Prüfung: standard · betroffene E2E-Journeys · manual
 
 ## Comments
+
+- 2026-12-25 (Pull Request #79, E209): Mit den Whiteboards nutzt auch `canvas` das Glied `appFiles` (nur `file`). Sein Eintrag fällt hier, sobald der Dienst da ist. [Einordnung](../../architecture/research/einordnung/e-host-dienste.md), „Stand nach #79“ (Vorschlag V24).

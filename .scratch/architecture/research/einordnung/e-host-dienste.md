@@ -341,6 +341,15 @@ Pull Request #333 (Autopiloten) bringt `pull-requests` zwei Einträge. Beide Zie
 | pull-requests | `core.machine` | neu | `identity()` (`pull-requests/index.ts:73`): Kennung und Bezeichnung dieses Rechners, die `createPullRequestClaims` für seinen Anspruch braucht (workflows/85, ADR `0052`) | Operation | Git (Pull Requests) · die Handler von `pullRequests.claim`, `releaseClaim` und `claims` liegen beim Fachcode im Kern (E192) und lesen den Rechner dort, wie `prProfile`; die Erweiterung ruft dafür nichts. Entfernt erweiterungen/81 |
 | pull-requests | `core.settings` | neu | `get('pullRequestsAtOnce')` und `onSet` (`pull-requests/index.ts:75,85`), `get('pullRequestsInterval')` (`pull-requests/events.ts:71`); beide Schlüssel erklärt die Erweiterung selbst (`src/shared/plugins/pull-requests/index.ts:17,19`) | Host-Dienst | `settings`, `get` und `watch` für eigene Schlüssel, wie bei harness-details. Den Dienst baut erweiterungen/65; entfernt erweiterungen/81 |
 
+### Stand nach #79
+
+Pull Request #79 (Whiteboards) bringt `canvas` zwei Einträge, gelesen auf `e4078a750`. Beide Ziele sind Vorschlag V24, nach dem Muster gleicher Einträge anderer Erweiterungen; sie zählen in keiner Summe der Tabellen oben und nicht in der Nachzählung unten. Mit ihnen hat `canvas` 7 Einträge, die Liste 133.
+
+| Erweiterung | Glied | Stand | Genutzte Methoden | Ziel | Wohin genau |
+| --- | --- | --- | --- | --- | --- |
+| canvas | `core.ports.whiteboardProfile` | neu | Fabrik `whiteboardProfile(file, log)` (`canvas/index.ts:85`); das Ergebnis hält Index und Ansichten der Whiteboards im Profil (`src/main/ports/whiteboard-profile.ts`, whiteboards/06) | eigener Port | eigener Port (aus `appFiles` und `log` gebaut), wie `ports.captureStore`. Nur die Whiteboard-Bibliothek liest ihn, der Kern nicht; E165 greift darum nicht. Fällt aus der Liste mit 93, wie die übrigen `ports.*` |
+| canvas | `core.appFiles` | neu | `file()` und `file(<Ordner der persönlichen Boards>)` (`canvas/library/routes.ts:36,93`), `file` an die Fabrik des Ports (`canvas/index.ts:85`) | Host-Dienst | `appFiles`, wie bei extension-development. Den Dienst baut erweiterungen/66, nach dem Pilot 57; entfernt erweiterungen/66 |
+
 ### Nachgezählt auf dem Umbau (25. Dezember 2026)
 
 Gezählt auf `84c76d0be`, nach #351, #352, #333 und erweiterungen/63. Jeder Eintrag der Liste steht in genau einer Tabelle dieses Abschnitts oder unter den sieben Ports der Interaktionen (Abschnitt 8); Zeilen ohne Eintrag sind nur die entfallenen (`git` `terminals` und `sessions`, `interactions` `opener` und `worktrees`).
@@ -1264,6 +1273,7 @@ Was der Entwurf über die Entscheidungen hinaus festlegen musste. V8, V10, V12, 
 | V21 | `events.on` und `events.since` der API v1 lesen aus dem Strom der Ereignisse des Katalogs, als `plugin`, ohne Eintrag in `calls` | `ExtensionEventsApi` (`src/shared/extension-api/api.ts:288-298`); erweiterungen/54 nennt den Umzug der Verbindung `extension-host`. Nicht geprüft: ob der Strom jede Art trägt, die `on` heute liefert; das Kriterium hält das Ticket sonst an | Abschnitt 3, „Die API v1 im Dienstmodell“; erweiterungen/62, Kriterium 8 | Entwurf |
 | V22 | Was „belegt“ in E226 heißt und wann der Kern von selbst „Zurückgehalten“ meldet: wie heute. Der Auftrag wartet, solange die Session nicht frei ist, ein anderer tippt oder die Eingabe nicht leer ist; getippt, aber Enter ging nicht hinaus, heißt zurückgehalten | `handoff-queue.ts:169-178,194,205`; E226 nennt die Fälle nicht | Abschnitt 10; sessions/93, Kriterien 3 und 4 | Entwurf (Auslegung von E226 am heutigen Verhalten) |
 | V23 | Ziele der zwei Glieder, die Pull Request #333 `pull-requests` gibt: `machine` geht in den Handlern im Kern auf, `settings` wird der Dienst `settings` | `pull-requests/index.ts:73,75,85`, `events.ts:71`; nur `createPullRequestClaims` liest den Rechner. E209 verlangt ein Ziel, nennt aber keines | Abschnitt 1, „Stand nach #333“; erweiterungen/81 | Entwurf |
+| V24 | Ziele der zwei Glieder, die Pull Request #79 `canvas` gibt: `ports.whiteboardProfile` bleibt eigener Port, `appFiles` wird der Dienst `appFiles` | `canvas/index.ts:85`, `canvas/library/routes.ts:36,93` auf `e4078a750`; E209 verlangt ein Ziel, nennt aber keines | Abschnitt 1, „Stand nach #79“; erweiterungen/57, 66, 93 | Entwurf |
 
 ## Befunde der zweiten Prüfung
 

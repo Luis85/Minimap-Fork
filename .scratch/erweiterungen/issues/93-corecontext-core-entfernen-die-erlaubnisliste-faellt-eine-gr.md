@@ -34,3 +34,5 @@ Einträge, die mit der Liste fallen (7 von 122 in `tests/lint/core-glieder-erlau
   - Prüfung: standard · betroffene E2E-Journeys · manual
 
 ## Comments
+
+- 2026-12-25 (Pull Request #79, E209): Dazu fällt hier `canvas`: `ports.whiteboardProfile`, ein eigener Port wie die anderen `ports.*`. [Einordnung](../../architecture/research/einordnung/e-host-dienste.md), „Stand nach #79“ (Vorschlag V24).

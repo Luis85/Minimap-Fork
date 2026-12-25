@@ -36,3 +36,5 @@ Einträge, die dieses Ticket entfernt (5 von 122 in `tests/lint/core-glieder-erl
   - Prüfung: standard · Dokumente im Diff · manual
 
 ## Comments
+
+- 2026-12-25 (Pull Request #79, E209): Die Whiteboards geben `canvas` zwei weitere Einträge der Liste, `ports.whiteboardProfile` und `appFiles`. Ziele: [Einordnung](../../architecture/research/einordnung/e-host-dienste.md), „Stand nach #79“ (Vorschlag V24). Beide fallen nicht hier: Der Dienst `appFiles` kommt erst mit 66, der eigene Port bleibt bis 93 in der Liste. Das Kriterium „`canvas` hält keinen Eintrag der Erlaubnisliste mehr“ ist damit hier nicht erreichbar; es braucht vor dem Bau eine neue Fassung (fünf Einträge fallen, zwei bleiben).
