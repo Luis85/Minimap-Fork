@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-25T14:31:14Z",
+  "updated": "2026-12-25T14:39:10Z",
   "state": "arbeitet",
-  "doing": "behebt drei Lücken beim Kern ohne Fenster; laufende Meldungen für Agenten sind gebaut, der Katalog bekommt Merkmale",
+  "doing": "Operationen sagen jetzt selbst, ob sie stabil, zerstörend oder nur für den Menschen sind; die Lücken beim Kern ohne Fenster sind fast behoben",
   "session": "https://claude.ai/code/session_012v81oXW2WqCSNvmYufhLda",
   "progress": {
     "M1": {
@@ -9,7 +9,7 @@
       "proven": 0
     },
     "M2": {
-      "built": 4,
+      "built": 5,
       "proven": 0
     },
     "M3": {
@@ -234,17 +234,26 @@
     {
       "id": "DOKU-1",
       "state": "geliefert",
-      "branch": "pr-369/git-21"
+      "branch": "pr-369/git-21",
+      "commit": "8dcc0b6a3"
     },
     {
       "id": "DOKU-2",
       "state": "geliefert",
-      "branch": "pr-369/git-21"
+      "branch": "pr-369/git-21",
+      "commit": "8dcc0b6a3"
     },
     {
       "id": "DOKU-3",
       "state": "geliefert",
-      "branch": "pr-369/git-21"
+      "branch": "pr-369/git-21",
+      "commit": "8dcc0b6a3"
+    },
+    {
+      "id": "DOKU-4",
+      "state": "geliefert",
+      "branch": "pr-369/git-21",
+      "commit": "8dcc0b6a3"
     }
   ],
   "questions": [
