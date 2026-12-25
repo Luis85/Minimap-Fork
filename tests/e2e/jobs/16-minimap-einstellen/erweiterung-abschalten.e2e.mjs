@@ -1,11 +1,12 @@
 // Job 16 „Minimap einstellen“, Use Case 5 (job.md, erweiterungen/07). Echt sind das Menü des Hauptprozesses (der
-// Eintrag „Diagnose › Systemmonitor“ geht aus und an), die Routen der Erweiterung im Hauptprozess und
-// `settings.json` über einen Neustart; Liste, Status als Wort und Einstellungen aus dem Schema prüfen
+// Eintrag „Diagnose › Systemmonitor“ geht aus und an), die Routen der Erweiterung im Hauptprozess,
+// `settings.json` über einen Neustart und bei „Immer an“ (oberflaechen-architektur/26) Tab und Enter am nativen
+// `summary`, die happy-dom nicht kennt; Liste, Status als Wort und Einstellungen aus dem Schema prüfen
 // tests/unit/renderer/src/components/settings/SettingsExtensionsGroup.test.ts und
 // tests/unit/renderer/src/components/extensions/SettingsExtensions.test.ts. Den laufenden Turn der Inbox spielt die
 // Ersatz-CLI (`INBOX_WAIT` läuft bis zum Stopp, wie in Job 09); Profil und Chat räumt `useInboxTurnState` ab.
 import { projectName } from '../../fixtures/fixtures.mjs'
-import { byRole, expect, test } from '../../support/harness.mjs'
+import { byRole, expect, Key, keys, test } from '../../support/harness.mjs'
 import { host } from '../../support/driver.mjs'
 import { showInbox } from '../../support/inbox-fixture.mjs'
 import { approveInboxRole } from '../../support/inbox-role.mjs'
@@ -18,6 +19,16 @@ const monitorSwitch = () => byRole('checkbox', /^Systemmonitor/, group('Erweiter
 const inboxSwitch = () => byRole('checkbox', /^Inbox/, group('Erweiterungen'))
 /** Die Rückfrage vor dem Abschalten, wie beim Beenden (erweiterungen/08). */
 const switchOffQuestion = () => byRole('alertdialog', '1 Inbox-Turn wird beendet. Inbox abschalten?')
+/** Die Überschrift „Immer an“, der Umschalter ihrer Gruppe (oberflaechen-architektur/26). */
+const fixedToggle = () =>
+  // ohne Namen: Ein `summary` hat keine Rolle, nach der `byRole` findet.
+  group('Erweiterungen')
+    .locator('summary')
+    .filter({ hasText: /^\s*Immer an/ })
+/** Die Zeile der festen Erweiterung Git in dieser Gruppe. */
+const fixedGit = () =>
+  // ohne Namen: Eine feste Zeile hat keinen Schalter, ihr Name ist nur Text.
+  group('Erweiterungen').locator('[data-origin="core"] [data-extension="git"]')
 /** Ob „Diagnose › Systemmonitor“ im Menü wählbar ist. */
 const menuEnabled = () => host.menu.enabled('system-monitor')
 
@@ -67,6 +78,40 @@ nordlicht(({ openProject, restartAndOpenProject }) => {
       await test.step('„Diagnose › Systemmonitor“ öffnet die Seite', async () => {
         await host.menu.clickId('system-monitor', { window: projectName })
         await expect(byRole('heading', 'Systemmonitor')).toBeVisible()
+      })
+    })
+
+    // 1. Umgebung Nordlicht öffnen, „Einstellungen“, „Erweiterungen“ → unter den Schaltern steht „Immer an“ mit einer Zahl, zu: keine feste Erweiterung ist zu sehen.
+    // 2. Tab am letzten Schalter (Worktrees) → der Fokus steht auf der Überschrift „Immer an“.
+    // 3. Enter → die Gruppe ist offen, Git steht darin als „fest“.
+    // 4. Enter → die Gruppe ist wieder zu, der Fokus bleibt auf der Überschrift.
+    test('Tab erreicht „Immer an“, Enter klappt die festen Erweiterungen auf und wieder zu', async () => {
+      await test.step('Die Gruppe steht eingeklappt unter den Schaltern', async () => {
+        await openProject()
+        await settingsButton().click()
+        await outlineEntry('Erweiterungen').click()
+        await expect(byRole('heading', 'Erweiterungen')).toBeFocused()
+        await expect(fixedToggle()).toHaveText(/^Immer an\s*\d+$/)
+        await expect(fixedGit()).toBeHidden()
+      })
+
+      await test.step('Tab am letzten Schalter: Fokus auf „Immer an“', async () => {
+        await byRole('checkbox', /^Worktrees/, group('Erweiterungen')).focus()
+        await keys(Key.Tab)
+        await expect(fixedToggle()).toBeFocused()
+        await expect(fixedGit()).toBeHidden()
+      })
+
+      await test.step('Enter klappt die Gruppe auf', async () => {
+        await keys(Key.Enter)
+        await expect(fixedGit()).toBeVisible()
+        await expect(fixedGit().getByText('fest', { exact: true })).toBeVisible()
+      })
+
+      await test.step('Enter klappt sie wieder zu', async () => {
+        await keys(Key.Enter)
+        await expect(fixedGit()).toBeHidden()
+        await expect(fixedToggle()).toBeFocused()
       })
     })
   })

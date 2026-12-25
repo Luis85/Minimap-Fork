@@ -117,3 +117,20 @@ export function resolveExtensions(found: readonly FoundExtension[], rules: Rules
   ]
   return ordered.map((one) => resolveOne(one, rules))
 }
+
+/**
+ * Die Kennungen aus `uses`, die `one` fehlen, weil die Nutzer-Erweiterung dieses Namens mit `reserved-id` ausfiel (Q22,
+ * oberflaechen-architektur/26): Gemeint war sie, die gleichnamige Kern-Erweiterung erfüllt `uses` dann nicht. Aus den
+ * Nutzerdaten gilt das für alle, aus dem Ordner nur für Erweiterungen desselben Ordners: Ein geöffneter Ordner hält
+ * keine der Nutzerdaten auf. `all` ist eine Lesung beider Orte. Lader und Fenster rechnen mit dieser Funktion.
+ */
+export function lackedBy(
+  { place, manifest }: Pick<UserExtension, 'place' | 'manifest'>,
+  all: readonly Pick<UserExtension, 'id' | 'place' | 'state'>[]
+): string[] {
+  const reserved = all.filter(
+    (one) =>
+      one.state.kind === 'failed' && one.state.reason === 'reserved-id' && (one.place === 'user' || place === 'folder')
+  )
+  return (manifest?.uses ?? []).filter((used) => reserved.some(({ id }) => id === used))
+}
