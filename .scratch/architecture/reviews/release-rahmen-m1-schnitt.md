@@ -29,7 +29,7 @@ Geprüfter Commit: `4881e884f2cba18294066472a1aea9ae758363b2` (25. Dezember 2026
 | REL-130 | Akte sagt „Code ändert er noch nicht“, Stufe `refinement` | `.minimap/pull-requests/pr-feature-app-rahmen-als-huelle-6344940.md` |
 | REL-131 | Ticket 62 nennt `whiteboard.board-editor` nicht; Ticket 74 nennt nicht, dass N und / im Board nach einem Dialog aus der Seitenleiste nicht greifen | Tickets 62, 74 |
 | REL-132 | Fokus auf `body`: nach „Prototyp erstellen …“ im Studio (im Kommentar zu 74 offen) und nach dem ersten Release | Studio, Releases; der Rahmen ändert dort nichts |
-| REL-133 | Aktives Feld mit ✕ schließen: Fokus auf `body`, das nächste Zeichen geht verloren. Laut Codevergleich schon in `main`, ohne Ticket | `closePane`, jetzt in `view-panes.ts` |
+| REL-133 | Aktives Feld mit ✕ schließen: Fokus auf `body`, das nächste Zeichen geht verloren. Laut Codevergleich schon in `main`; Ticket app-rahmen/144 | `closePane`, jetzt in `view-panes.ts` |
 
 Bekannt und in `main`: Ticket 77 (Dialog aus einem Menü), terminal/82, terminal/83.
 
