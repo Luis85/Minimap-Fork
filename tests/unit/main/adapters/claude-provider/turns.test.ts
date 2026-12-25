@@ -87,6 +87,7 @@ describe('Claude-Turn mit Ersatz-CLI', () => {
       tools,
       settings: {
         disableAllHooks: true,
+        autoMemoryEnabled: false,
         permissions:
           capabilityProfile === 'full'
             ? await policy.permissions()
@@ -246,7 +247,7 @@ it('liest nur Freigaberegeln und verweigert umgedeutete oder verwaltete Regeln',
     if (result?.kind !== 'result' || result.decision.kind !== 'reply') throw new Error('Antwort erwartet')
     expect(JSON.parse(result.decision.body)).toMatchObject({
       mode: 'dontAsk',
-      settings: { disableAllHooks: true, permissions },
+      settings: { disableAllHooks: true, autoMemoryEnabled: false, permissions },
       badEnv: false
     })
     await writeFile(file, JSON.stringify({ permissions: { blockReadsOutsideWorkingDirectories: 'true' } }))

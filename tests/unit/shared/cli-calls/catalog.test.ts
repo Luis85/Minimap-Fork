@@ -44,6 +44,8 @@ it.each<[string, string, CallValue | undefined, string | undefined]>([
   ['claude.chat', 'auto-memory', { value: 'false' }, undefined],
   ['claude.chat', 'auto-memory', { value: 'true' }, 'reads-memory'],
   ['claude.sealed-review', 'auto-memory', 'absent', 'reads-memory'],
+  ['claude.turn', 'auto-memory', { value: 'false' }, undefined],
+  ['claude.turn', 'auto-memory', 'absent', 'reads-memory'],
   ['claude.turn', 'strict-mcp-config', 'present', undefined],
   ['claude.quota', 'strict-mcp-config', 'absent', 'own-servers'],
   ['claude.quota', 'mcp-config', { value: '{"mcpServers":{}}' }, undefined],

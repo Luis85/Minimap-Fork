@@ -31,9 +31,9 @@ Plan: [ADR 0047](../../../docs/adr/0047-ein-server-minimap-fuer-agenten-api-und-
 - [x] Geklärt, ob die lokale Tür heute mehrere Aufrufe einer Verbindung nebeneinander und einen Abbruch trägt (Warten bis 30 s wie `wait_for_response`, MCP `notifications/cancelled`), und was am Rahmen (`door-frames.ts`) fehlt.
   - Prüfung: review · Fundstellen und Vorschlag im Ergebnis · manual
   - Beleg: manuell · research/ein-server/ergebnis.md, „Lokale Tür“: Fundstellen und Vorschlag (Verbindung schließen heißt Abbruch, `door-frames.ts` bleibt dafür gleich)
-- [ ] Sicherheitsprüfung: Festgehalten ist, was in einem Turn von Claude nativ ohne `--safe-mode` zusätzlich wirkt (`CLAUDE.md`, Skills, Plugins, Agenten, Hooks, Slash-Befehle, verwaltete Richtlinien) und welche Argumente den Schutz ersetzen (`--setting-sources ''`, `--strict-mcp-config`, Hooks aus). Jeder Rest ist geschlossen oder als Risiko benannt. *(aus agentenwerkzeuge/04, umgezogen 2026-12-23)*
+- [x] Sicherheitsprüfung: Festgehalten ist, was in einem Turn von Claude nativ ohne `--safe-mode` zusätzlich wirkt (`CLAUDE.md`, Skills, Plugins, Agenten, Hooks, Slash-Befehle, verwaltete Richtlinien) und welche Argumente den Schutz ersetzen (`--setting-sources ''`, `--strict-mcp-config`, Hooks aus). Jeder Rest ist geschlossen oder als Risiko benannt. *(aus agentenwerkzeuge/04, umgezogen 2026-12-23)*
   - Prüfung: critical · Messung mit eigenen Dateien unter `~/.claude/commands` und `~/.claude/agents`, vom Nutzer gelesen und bestätigt · manual
-  - Offen: gemessen am 2026-12-25 (Kommentar unten), Bestätigung durch den Nutzer fehlt
+  - Beleg: manuell · gemessen am 2026-12-25 (Kommentar unten), vom Nutzer am 2026-12-25 bestätigt, mit den Lücken Firmenrichtlinien, `AGENTS.md`, macOS und Linux
 
 ## Comments
 
@@ -43,7 +43,7 @@ Plan: [ADR 0047](../../../docs/adr/0047-ein-server-minimap-fuer-agenten-api-und-
   - **Widersprüche zur ADR 0047:** Codex übernimmt eine geänderte `tools/list` auch beim nächsten Turn nicht (Entscheidung 4). Codex mischt gleichnamige Einträge Schlüssel für Schlüssel; ein `minimap` mit `url` in `.codex/config.toml` eines vertrauten Ordners, wie Ticket 12 ihn plant, verhindert den Start (Entscheidung 8).
   - **Grenzen:** Codex lief gegen ein Ersatzmodell, ohne Anmeldung; der echte Server von Minimap lief nicht mit; macOS und Linux nicht gemessen.
 - 2026-12-24 (Orchestrator): Kriterium 3 nachgeholt (B2 im Ergebnis): Die Datei kommt an, auch nach dem Wecken; die Umgebung des Aufrufs nicht. Offene Entscheidungen beantwortet, siehe Nachtrag in ADR 0047.
-- 2026-12-25 (Messung, letztes Kriterium; offen: vom Nutzer zu lesen und zu bestätigen): Einzelheiten unter [Was ohne `--safe-mode` wirkt](../research/ein-server/ergebnis.md#was-ohne---safe-mode-wirkt) (S0 bis S11). Echte CLI 2.1.355 mit den aufgezeichneten Argumenten von `lesen` und `voll`, Marken in einem eigenen `CLAUDE_CONFIG_DIR` statt unter `~/.claude`, Ersatz-API statt Modell. Die Kontrolle ohne Schutz zeigte jede Marke außer `AGENTS.md`.
+- 2026-12-25 (Messung, letztes Kriterium; vom Nutzer am 2026-12-25 bestätigt): Einzelheiten unter [Was ohne `--safe-mode` wirkt](../research/ein-server/ergebnis.md#was-ohne---safe-mode-wirkt) (S0 bis S11). Echte CLI 2.1.355 mit den aufgezeichneten Argumenten von `lesen` und `voll`, Marken in einem eigenen `CLAUDE_CONFIG_DIR` statt unter `~/.claude`, Ersatz-API statt Modell. Die Kontrolle ohne Schutz zeigte jede Marke außer `AGENTS.md`.
 
   **Ergebnis:** Mit den heutigen Argumenten wirkt keine der Marken, auch ohne `--safe-mode`. Die erste Anfrage ans Modell ist mit und ohne `--safe-mode` gleich; im `init` fehlt mit ihm nur der eingebaute Agent `statusline-setup`.
 
@@ -69,10 +69,10 @@ Plan: [ADR 0047](../../../docs/adr/0047-ein-server-minimap-fuer-agenten-api-und-
   5. Gemessen unter Windows mit `lesen` und `voll`; `freigabe` und `arbeitsordner` unterscheiden sich davon nur in Werkzeugen, Modus und Regeln. macOS und Linux nicht gemessen.
 
   **Widersprüche:**
-  - Offen, Frage an den Nutzer: Die Entscheidung vom 21. Dezember will die Vorgabe „aus“ „with a notice about the consequences“. Der Satz zur Folge ist seit 27 weg (er nannte den fehlenden Server `minimap`, das stimmte nicht mehr); die Zeile hat keinen Hinweis.
+  - Entschieden am 2026-12-25 (Nutzer): Der Schalter bleibt ohne Hinweis. Die Entscheidung vom 21. Dezember will die Vorgabe „aus“ „with a notice about the consequences“. Der Satz zur Folge ist seit 27 weg (er nannte den fehlenden Server `minimap`, das stimmte nicht mehr); die Zeile hat keinen Hinweis.
   - Behoben am 2026-12-25: Die Vorschau nannte als Folge eines entfernten `--setting-sources` nur „liest Hooks“ (`cliCalls`, `reads-hooks`). Gemessen laufen Hooks dann noch nicht, dafür wirken `CLAUDE.md`, Regeln, Modell und Ausgabestil (S5). Chat, werkzeuglose Prüfung und Agenten-Turn sagen jetzt „liest Claude-Konfiguration“ (`reads-config`); `reads-hooks` bleibt bei Proben und Kontingent, dort steht kein `disableAllHooks`.
   - Behoben am 2026-12-25: Der Katalog führte `auto-memory` als Eintrag, dessen Änderung nichts lockert (`loosens: false` in `src/shared/cli-calls/claude.ts`). Gemessen ist er der einzige Schutz vor dem Gedächtnis: Ohne ihn kommt `MEMORY.md` ans Modell (S9). Die Folge heißt jetzt „liest Gedächtnis“ (`reads-memory`).
-  - Neu gesehen, nicht geändert: Der Agenten-Turn (`claude.turn`) setzt `autoMemoryEnabled` nicht. Nach S2 hält `--setting-sources ''` das Gedächtnis nicht fern; dort kommt `MEMORY.md` also vermutlich ans Modell. Mit seinen Argumenten nicht gemessen.
+  - Behoben am 2026-12-25 (Entscheidung des Nutzers): Der Agenten-Turn (`claude.turn`, Inbox und Prüfungen des Autopiloten) setzte `autoMemoryEnabled` nicht. Gemessen mit seinen Argumenten kam `MEMORY.md` ans Modell (S13); mit `autoMemoryEnabled: false` wirkt keine Marke mehr (S12). Ticketläufe des Autopiloten (`claude --bg`) laufen weiter mit der Konfiguration des Nutzers, also auch mit dem Gedächtnis.
   - Kein Widerspruch: ADR 0034 und 0047, `docs/architecture.md`, die Kommentare in `access.ts` und `claude.ts`.
 
   Prüfen: `SPIKE_DIR=<leerer Ordner, nicht im Scratchpad> node .scratch/agenten-zugriff/research/ein-server/ohne-safe-mode.mjs` (je nach Last 5 bis 15 Minuten).

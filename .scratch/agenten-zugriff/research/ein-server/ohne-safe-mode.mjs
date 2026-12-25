@@ -173,6 +173,16 @@ const settings = (args, change) => {
 }
 const read = recorded('lesen-server')
 const full = recorded('voll-server')
+// Der Agenten-Turn (`claude.turn`, Inbox und Prüfungen des Autopiloten): sein Prompt kommt als Text, hier als stream-json,
+// und das Schema fehlt; sonst die aufgezeichneten Argumente.
+const turn = [
+  ...without(
+    JSON.parse(readFileSync(new URL('../claude-turn/lesen.json', fixtures), 'utf8')).at(-1).args,
+    '--json-schema',
+    2
+  ),
+  ...['--input-format', 'stream-json']
+]
 const bare = [
   ...['-p', '--verbose', '--input-format', 'stream-json', '--output-format', 'stream-json'],
   ...['--include-partial-messages', '--permission-prompt-tool', 'stdio', '--session-id', '']
@@ -200,6 +210,8 @@ const RUNS = {
   'lesen-ohne-sources': { args: without(read, '--setting-sources', 2) },
   'lesen-ohne-sources-und-hooks-aus': { args: hooksOn(without(read, '--setting-sources', 2)) },
   'lesen-ohne-sources-und-restricted': { args: without(without(read, '--setting-sources', 2), '--restricted', 1) },
+  turn: { args: turn },
+  'turn-ohne-gedaechtnis-aus': { args: settings(turn, (value) => delete value.autoMemoryEnabled) },
   'kontrolle-nur-sources': { args: ['--setting-sources', '', ...bare] },
   'richtlinie-ordner': { args: bare, env: managed },
   'richtlinie-datei': { args: bare, env: managedFile },

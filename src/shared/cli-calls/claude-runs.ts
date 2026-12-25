@@ -95,6 +95,8 @@ const turnEntries: CallEntry[] = [
   flag('--model', call('model')),
   flag('--effort', call('effort')),
   setting('disable-all-hooks', 'disableAllHooks', 'policy', true, 'hooks-run'),
+  // Wie im Chat: `--setting-sources ''` hält MEMORY.md nicht fern, nur dieser Schlüssel (agenten-zugriff/23).
+  setting('auto-memory', 'autoMemoryEnabled', 'policy', false, 'reads-memory'),
   setting('permissions', 'permissions', 'call', undefined),
   allowlist,
   ...endpoint,

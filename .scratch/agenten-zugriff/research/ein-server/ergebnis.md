@@ -95,6 +95,8 @@ Abweichungen vom echten Start: `ANTHROPIC_BASE_URL` und ein ausgedachter Schlüs
 | S9 `voll` ohne `autoMemoryEnabled: false` | das Gedächtnis |
 | S10 `lesen` ohne `--setting-sources ''`, auch ohne `disableAllHooks` | nichts |
 | S11 `lesen` ohne `--setting-sources ''` und ohne `--restricted` | wie S5; `--restricted` hält es in S10 also allein fern |
+| S12 `turn`: Agenten-Turn (`claude-turn/lesen.json`, ohne `--json-schema`, Eingabe als stream-json) | nichts |
+| S13 `turn` ohne `autoMemoryEnabled: false`, der Stand davor | das Gedächtnis |
 
 In S5 bis S7 startet kein fremder MCP-Server: `--strict-mcp-config` hält sie allein fern, `--setting-sources ''` ebenso (S2, S8).
 
