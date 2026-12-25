@@ -1,5 +1,30 @@
 # Belege zu Meilenstein M1: App-Rahmen (#357)
 
+## Schnitt des App-Rahmens mit M1 des Umbaus: freigegeben, 25. Dezember 2026
+
+**Commit:** `4881e884f2cba18294066472a1aea9ae758363b2` = `cbddabf527baea2c3b5509ba7d55026b4ea57781` (`pr-357/stand`) mit `4576046ce26124dd54c3928e0c73a1d461f89d09` (freigegebener Schnitt M1 des Umbaus). Kein offener P0 oder P1 aus Rahmen oder Umbau. Enthalten: die elf Tickets aus Stufe 0 (03, 04, 07, 16 bis 20, 73 bis 75), der Entwurf der Stufe 1 (G5), `main` bis `b26e44f0d`. Nicht enthalten: Ticket 21 (frei auf `d13fb11b0`) und 26 (hält).
+
+**Auflösung:** Konflikte nur in ADR 0021, `docs/architecture.md` und `docs/howto/entwicklungsbefehle.md`. Zeilenweise verglichen: Keine Zeile einer Seite ging verloren, der Absatz „Jede Regel hat genau ein Werkzeug“ trägt beide Ergänzungen. Vierzehn Dateien haben beide Seiten geändert, am Code sind es nur Importpfade neben neuer Logik.
+
+| Beleg | Ergebnis auf `4881e884f` |
+| --- | --- |
+| CI-Lauf 51847586278 | `Entwurf grün`: 39.503 Unit-Tests in zwei Teilen, dazu 157 und 59 (PTY), E2E 264 von 264, auch die auf der Prüfmaschine roten Dateien |
+| Regeltests, Typen, Statik | selbst gefahren: 1425 Regeltests, Typen (node, web, E2E), `quality:static` grün, Kit gleich der Vorlage |
+| Komplexität und CRAP | 0 Funktionen über einer Schwelle. Coverage zusammengesetzt aus dem vollen Lauf des Umbaus (`c6cb93d23`) und einer neuen Messung aller Oberflächentests samt `ssr` auf diesem Stand, nicht aus einem einzigen Lauf |
+| R-A13, R-A1, R-A17 | 129 Tests grün; Importe 357, Importeure 498 Zeilen. Gegenproben: gestrichener Import und gestrichener Importeur machen die Tests rot |
+| R-A1, Zählung | 357 statt 356 bei der ersten Freigabe: `plugin-slots.ts` → `autopilot-template.ts` kam mit #333 aus `main`, angenommen bis Ticket 62 (Entscheidungen 80 und 122) |
+| R-A21 | Der Rahmen entfernt gegenüber `main` keine `expect(`-Zeile. Es fehlen 18, alle aus dem Umbau; sie stehen in `meilenstein-m1-umbau.md` |
+| Proben „Entfernen“ | `inbox` und `interactions` grün, dieselben geduldeten Dateien wie im Umbau |
+| `npm run wertstrom:spur` | 21 von 21 Anforderungen mit Ticket; G1 bis G5 erfüllt, G2, G3 und G5 mit Auflage |
+
+**Schon in `main`, offen (E279):** dieselben acht Tickets wie beim Schnitt M1 des Umbaus, siehe `meilenstein-m1-umbau.md`.
+
+**Nicht geprüft:** macOS, Windows, das gebaute Paket, die übrigen Proben „Entfernen“, volles ESLint in einem Lauf auf diesem Commit.
+
+**Kleinigkeiten:** `.scratch/page-widgets/specs/page-widgets.md:71` nennt noch den „Entwurf der ADR“ auf `pr-357/entwurf-g5`; hier gilt ADR 0060. `TabBar.attention.test.ts` („ein später geöffneter Tab …“) war einmal unter Coverage-Last rot, danach dreimal allein und in der CI grün.
+
+---
+
 ## Urteil: M1 des Rahmens ist frei, 25. Dezember 2026, 14:46 UTC
 
 **Commit:** `68afc9ecd9849fea345002b5f8a559ef90aae82c`. Der Stand `d19043c2d7d8f398da8e0e167a336f6e40512d67` fügt nur zwei Textdateien hinzu (Idee Page Widgets) und ist ebenso frei: `check:fast` gegen `68afc9ecd` grün, 364 Tests, die Dokumente lesen, eingeschlossen.
