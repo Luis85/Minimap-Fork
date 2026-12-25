@@ -4,7 +4,7 @@ import { ArrowUp, Plus, Square, AtSign } from '@lucide/vue'
 import type { NativeMail } from '../../composables/use-native-mail'
 import type { SessionId } from '../../../../shared/brands'
 import type { NativeCapabilities } from '../../../../shared/sessions/native-provider'
-import type { NativeSnapshot } from '../../../../shared/sessions/native-session'
+import { openRequests, type NativeSnapshot } from '../../../../shared/sessions/native-session'
 import { useNativeChatStore } from '../../stores/native-chat'
 import { useNativeDecisions } from '../../stores/native-decisions'
 import { usePluginSlotsStore } from '../../stores/plugin-slots'
@@ -116,7 +116,7 @@ function picked() {
   }
   focus()
 }
-const waiting = computed(() => props.snapshot?.phase === 'active' && props.snapshot.pending.length > 0)
+const waiting = computed(() => !!props.snapshot && openRequests(props.snapshot).length > 0)
 const focus = () => field.value?.focus()
 watch(
   () => field.value && props.activePane && draft.review,

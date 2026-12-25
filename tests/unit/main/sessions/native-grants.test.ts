@@ -8,6 +8,7 @@ import { createSessionOwnership } from '@src/main/providers'
 import { fakeNativeFolders } from '@tests/fakes/native-folders'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
 import { nativeAppData } from '@tests/fakes/native-app-data'
+import { nativeStatus, openRequests } from '@src/shared/sessions/native-session'
 import type { ProviderAnswer } from '@src/shared/sessions/native-provider'
 
 const root = absolutePath('/a')
@@ -293,4 +294,34 @@ it('gibt mit „Alles erlauben“ keinen Befehl frei, wenn der Lauf keine Shell 
   barred.request('b', 'command')
   await barred.settled()
   expect(barred.answer).not.toHaveBeenCalled()
+})
+
+// remote-control/56: Eine schon erlaubte Anfrage erschien rund 100 ms als Frage, und die Knöpfe sprangen.
+it('stellt dem Nutzer keine Anfrage, die Minimap selbst beantwortet', async () => {
+  const { item, request, settled } = await approvalRun()
+  item.allowAll(true)
+  const seen: string[] = []
+  item.subscribe(() => seen.push(nativeStatus(item.snapshot)))
+  request('a', 'command')
+  await settled()
+  expect(new Set(seen)).toEqual(new Set(['running']))
+  expect(item.snapshot).toMatchObject({ pending: [] })
+})
+
+it('stellt sie doch, wenn die Freigabe scheitert, und lässt eine laufende Antwort des Nutzers gelten', async () => {
+  let allowed = true
+  const barred = await approvalRun(() => allowed)
+  allowed = false
+  barred.item.allowAll(true)
+  barred.request('a', 'command')
+  await barred.settled()
+  expect(openRequests(barred.item.snapshot)).toHaveLength(1)
+  expect(nativeStatus(barred.item.snapshot)).toBe('needs-you')
+
+  const { item, request, settled } = await approvalRun()
+  const answering = item.answer({ ...request('b', 'command'), decision: 'approve' })
+  item.allowAll(true)
+  expect(await answering).toEqual({ value: true })
+  await settled()
+  expect(item.snapshot).toMatchObject({ pending: [] })
 })

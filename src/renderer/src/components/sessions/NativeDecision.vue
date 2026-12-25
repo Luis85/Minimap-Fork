@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch, useId, useTemplateRef } from 'vue'
-import type { NativeSnapshot } from '../../../../shared/sessions/native-session'
+import { openRequests, type NativeSnapshot } from '../../../../shared/sessions/native-session'
 import type { NativeReason } from '../../../../shared/sessions/native-values'
 import { grantFor } from '../../../../shared/sessions/native-grants'
 import { useOverlaysStore } from '../../stores/overlays'
@@ -14,7 +14,7 @@ const props = defineProps<{ snapshot: NativeSnapshot }>()
 const store = useNativeDecisions()
 const t = useMessages()
 const active = computed(() => (props.snapshot.phase === 'active' ? props.snapshot : undefined))
-const request = computed(() => active.value?.pending[0])
+const request = computed(() => active.value && openRequests(active.value)[0])
 const binding = computed(() => JSON.stringify([active.value?.sessionId, active.value?.runId, request.value]))
 const text = ref('')
 const card = useTemplateRef('card')

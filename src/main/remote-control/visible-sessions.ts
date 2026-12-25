@@ -10,6 +10,7 @@ import type { RemoteRow } from '../../shared/remote'
 import { isComplete } from '../../shared/remote/draft'
 import { identityOf, visible } from '../../shared/remote/rows'
 import type { Session } from '../../shared/session'
+import { openRequests } from '../../shared/sessions/native-session'
 import { startOf } from '../../shared/util/cut-text'
 import type { OpenEnvironment } from '../ports/window-registry'
 import type { NativeSessions } from '../sessions'
@@ -55,7 +56,7 @@ export function remoteSessions(sessions: NativeSessions, sources: RemoteSources)
     if ('reason' in found) return { environment, open, session }
     const { snapshot, entry } = found.value
     const main = open && session.main
-    const pending = snapshot.phase === 'active' && !snapshot.control ? snapshot.pending : []
+    const pending = snapshot.phase === 'active' && !snapshot.control ? openRequests(snapshot) : []
     const [first] = pending
     const asks = first && { asks: { kind: first.kind, subject: lineOf(first.subject) } }
     const asked = pending.find(({ kind }) => kind === 'question')

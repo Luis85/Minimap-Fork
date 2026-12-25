@@ -100,6 +100,31 @@ export function nativeAnswers({
     return shown
   }
 
+  // Was der Nutzer gerade selbst beantwortet, bleibt unberührt: `recheckApproval` vergleicht die Anfrage selbst.
+  const untouched = ({ requestId }: Pending) => !followed.has(requestId) && !answering.has(requestId)
+  const marked = (request: Pending): Pending =>
+    untouched(request) && (granted(grants, request) || unasked.concerns(request))
+      ? { ...request, automatic: true }
+      : request
+
+  /** Eine Anfrage, die Minimap selbst beantwortet, kommt schon mit dem Vermerk an: Sonst blitzte sie überall auf. */
+  function arriving(event: NativeEvent): NativeEvent {
+    return event.kind === 'requested' ? { ...event, request: marked(event.request) } : event
+  }
+
+  /** Minimap durfte oder konnte sie nicht beantworten: Jetzt ist der Nutzer dran. */
+  function handOver({ requestId }: Pending) {
+    const state = current()
+    if (state.phase !== 'active' || !state.pending.some((item) => item.requestId === requestId && item.automatic))
+      return
+    const pending = state.pending.map((item) => {
+      if (item.requestId !== requestId) return item
+      const { automatic: _, ...asked } = item
+      return asked
+    })
+    refresh({ ...state, pending })
+  }
+
   /** Weitere erlaubte Anfragen nehmen denselben Weg wie ein Klick; scheitert er, bleibt die Karte stehen. */
   function follow(state: NativeSnapshot) {
     if (state.phase !== 'active') return
@@ -111,10 +136,13 @@ export function nativeAnswers({
       followed.add(requestId)
       const input = { sessionId, runId, requestId, actionId, subject }
       void (async () => {
+        if (!forAll && !(await unasked.allowed(request))) return false
         // Ein Werkzeug ohne Namen kennt keine eigene Erlaubnis; „Alles erlauben“ gilt auch dafür.
-        if (forAll) await answer({ ...input, decision: grantFor(request) ? 'approve-session' : 'approve' })
-        else if (await unasked.allowed(request)) await answer({ ...input, decision: 'approve' })
-      })().catch(() => undefined)
+        const decision = forAll && grantFor(request) ? 'approve-session' : 'approve'
+        return 'value' in (await answer({ ...input, decision }))
+      })()
+        .catch(() => false)
+        .then((done) => done || handOver(request))
     }
   }
 
@@ -126,10 +154,11 @@ export function nativeAnswers({
     if (current().phase === 'ended') return { reason: 'connection-lost' }
     if (on === allowsAll(grants)) return { value: true }
     grants = on ? [{ kind: 'all' }] : []
-    refresh(current())
-    if (!on) return { value: true }
     // Auch, was Minimap schon einmal selbst geprüft und dem Nutzer überlassen hat; `answering` verhindert Doppeltes.
-    followed.clear()
+    if (on) followed.clear()
+    const state = current()
+    refresh(on && state.phase === 'active' ? { ...state, pending: state.pending.map(marked) } : state)
+    if (!on) return { value: true }
     follow(current())
     return { value: true }
   }
@@ -137,6 +166,7 @@ export function nativeAnswers({
   return {
     /** Was der Chat nach außen gibt. */
     actions: { answer, allowAll, grants: () => grants },
+    arriving,
     settle,
     follow,
     reset() {

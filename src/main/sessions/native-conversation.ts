@@ -139,8 +139,9 @@ export function createNativeConversation(
     changed(entry.environment)
   }
 
-  function receive(event: NativeEvent, source = 0): void {
+  function receive(raw: NativeEvent, source = 0): void {
     if (!attached || source !== generation) return
+    const event = answers.arriving(raw)
     const state = current()
     if (event.kind === 'started' && event.runId !== expected) return
     if ('runId' in event && state.phase === 'active' && event.runId !== state.runId) return

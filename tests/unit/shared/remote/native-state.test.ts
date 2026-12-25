@@ -1,6 +1,6 @@
 import { parse } from 'valibot'
 import { expect, it } from 'vitest'
-import { endingOf, runningState } from '@src/shared/remote/native-state'
+import { endingOf, messageVersion, runningState } from '@src/shared/remote/native-state'
 import { nativeSnapshot } from '@src/shared/sessions/native-session'
 
 const running = (shell: boolean) =>
@@ -36,4 +36,21 @@ it('nennt das Ende eines Auftrags, den Grund nur, wo sich daraus etwas tun läss
   expect(ended({ kind: 'failed', reason: 'rate-limited' })).toEqual({ kind: 'failed', reason: 'rate-limited' })
   expect(ended({ kind: 'failed', reason: 'invalid-result' })).toEqual({ kind: 'failed' })
   expect(ended({ kind: 'interrupted' }, 'active')).toBeUndefined()
+})
+
+// remote-control/56: Sonst käme bei „Alles erlauben“ kaum eine Nachricht vom Handy an.
+it('entwertet eine Nachricht nicht mit einer Anfrage, die Minimap selbst beantwortet', () => {
+  const requested = (sequence: number, requestId: string, automatic?: true) => ({
+    kind: 'requested',
+    sequence,
+    request: { requestId, automatic }
+  })
+  const chat = (...events: object[]) =>
+    ({ snapshot: running(true), entry: { conversation: { history: [{ events }] } } }) as unknown as Parameters<
+      typeof messageVersion
+    >[0]
+  const started = { kind: 'started', sequence: 1 }
+  const own = [requested(2, 'a', true), { kind: 'resolved', sequence: 3, requestId: 'a' }]
+  expect(messageVersion(chat(started, ...own))).toBe(1)
+  expect(messageVersion(chat(started, ...own, requested(4, 'b')))).toBe(4)
 })
