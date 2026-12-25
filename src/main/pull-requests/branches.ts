@@ -1,12 +1,12 @@
 /**
- * Legt die Branches des Repositorys über die Datensätze der Arbeitskopien (remote-control/32, ADR 0055): Was nur in einem
+ * Legt die Branches des Repositorys über die Datensätze der Arbeitskopien (remote-control/32, ADR 0061): Was nur in einem
  * Branch liegt, kommt dazu, und was in main angekommen ist, gilt als erledigt. Rein; Git liest der Adapter.
  */
 import { githubOf } from '../../shared/pr-platform'
 import type { PullRequest } from '../../shared/pull-requests'
 import type { BranchTip, GitBranches } from '../ports/pull-request-git'
 import type { Catalog } from './files'
-import { parseRecord } from './records'
+import { parseRecord } from '../../shared/pull-request-record'
 import { combine, type ProjectState } from './state'
 import { open } from './workspace'
 

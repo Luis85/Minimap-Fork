@@ -28,7 +28,7 @@ export function paired(pr: PullRequest): pr is BranchPair {
   return !!pr.branch && !!pr.base && pr.branch !== pr.base && isSafeRefName(pr.branch) && isSafeRefName(pr.base)
 }
 
-/** Seine Commits liegen auf dem Rechner: in einer Arbeitskopie oder an der Spitze eines Branches (ADR 0055). */
+/** Seine Commits liegen auf dem Rechner: in einer Arbeitskopie oder an der Spitze eines Branches (ADR 0061). */
 export const readable = (pr: PullRequest): pr is BranchPair => (pr.local || pr.commit !== undefined) && paired(pr)
 
 async function resolve(run: GitCall, env: string, branch: string, space = 'refs/heads/') {
@@ -36,7 +36,7 @@ async function resolve(run: GitCall, env: string, branch: string, space = 'refs/
   return value && oid.test(value) ? value : undefined
 }
 
-/** Kopf und Basis; ein Pull Request aus einem nicht ausgecheckten Branch nennt seinen Kopf selbst (ADR 0055). */
+/** Kopf und Basis; ein Pull Request aus einem nicht ausgecheckten Branch nennt seinen Kopf selbst (ADR 0061). */
 async function ends(run: GitCall, env: string, pr: BranchPair) {
   const own = resolve(run, env, pr.base)
   if (pr.local || !pr.commit) return Promise.all([resolve(run, env, pr.branch), own])

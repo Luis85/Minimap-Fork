@@ -92,7 +92,7 @@ export interface RemoteSources {
   publish?: IdeaPublish | undefined
   /** Gleicht den Worktree eines Pull Requests mit seinem Branch auf GitHub ab, bevor und nachdem jemand den Autopiloten berät (25), und holt den Branch für einen neuen (29). */
   branches?: Pick<HandedPulls, 'advance' | 'pushed' | 'start'> | undefined
-  log: Pick<Logger, 'error'>
+  log: Pick<Logger, 'info' | 'warn' | 'error'>
   list: Pick<
     Sessions,
     | 'onListed'

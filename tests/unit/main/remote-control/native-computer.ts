@@ -71,7 +71,7 @@ export function nativeComputer({
     permitted: () => true,
     promptText: catalogueTexts('de'),
     files: { list: async () => ({ reason: 'missing' }), readText: async () => ({ reason: 'missing' }) },
-    log: { error: vi.fn() },
+    log: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
     start: {
       account: () => 'claude',
       worktrees: { available: async () => true, create: async () => ({ reason: 'worktree' }) }

@@ -22,7 +22,16 @@ export type Unread = { reason: 'offline' | 'gone' | 'failed' }
  * `stale`: Die Session hat sich geändert oder das Recht fehlt. `unconfirmed`: Ob es ankam, ist offen. Die übrigen Gründe
  * nennt der Rechner (`RemoteInputRefusal`).
  */
-export type Delivery = 'done' | 'stale' | 'unconfirmed' | 'offline' | 'closed' | 'busy' | 'unsuited' | 'handed'
+export type Delivery =
+  | 'done'
+  | 'stale'
+  | 'unconfirmed'
+  | 'offline'
+  | 'closed'
+  | 'busy'
+  | 'unsuited'
+  | 'command'
+  | 'handed'
 
 export function read<T>(schema: v.GenericSchema<unknown, T>, answer: Answer): T | Unread {
   if ('reason' in answer) return answer

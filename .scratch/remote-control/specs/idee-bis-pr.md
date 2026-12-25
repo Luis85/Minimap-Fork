@@ -84,7 +84,7 @@ Vom Nutzer am 25.12.2026.
 
 ## Backlog aus Git
 
-Vom Nutzer am 25.12.2026: „The baseline of the backlog should be git, then on top what github offers.“ Begründung und Verworfenes in [ADR 0055](../../../docs/adr/0055-das-backlog-kommt-aus-git.md).
+Vom Nutzer am 25.12.2026: „The baseline of the backlog should be git, then on top what github offers.“ Begründung und Verworfenes in [ADR 0061](../../../docs/adr/0061-das-backlog-kommt-aus-git.md).
 
 26. **Datensätze aus allen Branches:** Das Backlog liest `.minimap/pull-requests/*.md` aus jedem Branch, der nicht in main ist, ohne ihn auszuchecken. Es gilt der Datensatz, der den Branch nennt, in dem er liegt; fehlt er dort, der auf main. Liegt der Branch in einer Arbeitskopie, gilt deren Datei. Das gilt auch für die Liste am Rechner.
 27. **Erledigt nach Git:** Liegt der Datensatz auf main und ist die Arbeit dort angekommen (der Branch oder der Kopf-Commit aus dem Datensatz ist in main enthalten), ist der Pull Request erledigt, auch wenn der Datensatz noch „open“ sagt. Nach einem Squash-Merge erkennt Git das nicht; dann muss der Datensatz auf main es sagen, oder GitHub.

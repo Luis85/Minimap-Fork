@@ -24,6 +24,7 @@ export const PROMPT_GROUPS = [
   'workflow',
   'autopilot',
   'handover',
+  'agent',
   'mail',
   'ollama',
   'ollama-result',

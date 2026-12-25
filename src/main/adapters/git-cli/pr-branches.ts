@@ -1,5 +1,5 @@
 /**
- * Was die Branches eines Repositorys über seine Pull Requests sagen (remote-control/32 bis 34, ADR 0055): Datensätze und
+ * Was die Branches eines Repositorys über seine Pull Requests sagen (remote-control/32 bis 34, ADR 0061): Datensätze und
  * Tickets aus Commits, ohne auszuchecken. Nur `fetchOrigin` geht ins Netz und ändert etwas, nämlich `refs/remotes/origin`.
  */
 import type { BranchTip, CommitFile, GitBranches } from '../../ports/pull-request-git'

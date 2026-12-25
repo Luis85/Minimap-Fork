@@ -7,7 +7,7 @@ import { absolutePath } from '@src/shared/brands'
 import type { RemoteStart } from '@src/shared/remote'
 import { fakeNativeFolders } from '@tests/fakes/native-folders'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
-import { ticketsIn } from '@src/main/pull-requests/records'
+import { ticketsIn } from '@src/shared/pull-request-record'
 import { root, shared, startable } from './computer'
 
 const tree = absolutePath('/root-tree')

@@ -78,7 +78,7 @@ export const pullRequestSchema = v.object({
   assignments: v.exactOptional(v.array(v.object({ from: optionalText, to: optionalText, at: v.number() }))),
   /** Sein Datensatz liegt in einer Arbeitskopie und lässt sich dort ändern. */
   local: v.boolean(),
-  /** Der Commit seines Branches, wenn er hier in keiner Arbeitskopie liegt oder die zurückliegt (ADR 0055). */
+  /** Der Commit seines Branches, wenn er hier in keiner Arbeitskopie liegt oder die zurückliegt (ADR 0061). */
   commit: v.exactOptional(v.string()),
   /** Letzte bekannte Änderung (ms seit 1970), aus dem Datensatz oder von der Plattform. */
   updatedAt: v.exactOptional(v.number())

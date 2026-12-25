@@ -1,4 +1,4 @@
-// Das Backlog aus Git (remote-control/32 bis 34, ADR 0055), mit echtem Git: Datensätze und Tickets aus Branches, die hier
+// Das Backlog aus Git (remote-control/32 bis 34, ADR 0061), mit echtem Git: Datensätze und Tickets aus Branches, die hier
 // niemand ausgecheckt hat, der Stand eines zweiten Rechners über einen Git-Server und Branches ohne Pull Request.
 import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
