@@ -1,6 +1,6 @@
 # Von der Idee zum Backlog
 
-Stand 24.12.2026 · Clickdummy angenommen (auch nach dem Design-Review), Tickets 16 bis 25
+Stand 25.12.2026 · Clickdummy angenommen, Tickets 16 bis 25 gebaut und in der Prüfspalte
 
 ## Problem
 

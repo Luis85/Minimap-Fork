@@ -13,7 +13,9 @@ Plan: [Von der Idee zum Backlog](../specs/idee-bis-pr.md)
 ## Abnahmekriterien
 
 - [x] Der Nutzer hat den Entwurf angenommen.
+  - Beleg: manuell · Nutzer am 24.12.2026: „wir nehmen auch alle drei, passt so weit“, zur überarbeiteten Fassung „beides passt“
 - [x] Die Vorschläge 5 bis 9 des Plans sind entschieden und stehen dort.
+  - Beleg: manuell · Plan, Abschnitt „Entschieden am Clickdummy“
 
 ## Comments
 
