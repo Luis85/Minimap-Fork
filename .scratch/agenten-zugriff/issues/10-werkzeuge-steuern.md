@@ -50,7 +50,9 @@ stage: verify
   3. `CODEX_JS=<codex.js> node drive.mjs <policy> <label> [extra]` für diese sechs Fälle: `never` und `untrusted`, je ohne Zusatz, mit `'mcp_servers.minimap.default_tools_approval_mode="writes"'` und mit `…="approve"` (so setzt es Minimap im eigenen Chat).
   4. Je Fall aus `runs/<label>`: kam `mcpServer/elicitation/request` (`serverRequests`), Status und Fehler von `probe_navigate` (`mcpCalls`). Erwartet: mit `approve` läuft es in beiden Modi ohne Rückfrage; ohne Zusatz scheitert es unter `never`.
   5. Danach in Minimap: Codex-Chat, Profil mit Freigaben, Zugriff Steuern erteilt, „Öffne das Board <feature>“ → das Board steht da, keine hängende Rückfrage. Dasselbe in einer Codex-Session im Terminal.
-  6. Tabelle mit Version hier und in `ergebnis.md` eintragen, Kriterium 5 abhaken.
+  6. Schritt 5 belegt auch die Zusage im eigenen Chat: Sie hängt daran, dass Codex auf `mcpServerStatus/list` während eines Turns `minimap` als `connected` mit genau unseren Werkzeugen nennt. Wird `open_view` abgelehnt, zuerst diese Antwort ansehen.
+  7. Dasselbe in einem Ordner außerhalb jeder Umgebung oder mit ausgeschalteter Agenten-API und einem eigenen Server `minimap` in `.codex/config.toml`, der `probe_navigate` anbietet: Die Rückfrage wird abgelehnt, der Lauf geht weiter.
+  8. Tabelle mit Version hier und in `ergebnis.md` eintragen, Kriterium 5 abhaken.
 - 2026-12-25 (Nacharbeit zur Review von `256db9c39`): Wann ein Agent wechselt, ist enger gefasst; das ersetzt oben „Vorschlag statt Wechsel“, „Tastatur“ und die Zusage an Codex.
   - **Ruhe:** Zeiger (Druck, Bewegung), Rad oder Taste in den letzten 2 s oder eine gedrückte Maustaste → Vorschlag. Ebenso die Einstellungen und ein Feld, Terminal oder Rahmen mit dem Fokus, auch in einem Fenster ohne Fokus.
   - **Abstand:** Tat der Nutzer seit dem letzten Wechsel nichts, wechselt frühestens nach 5 s wieder ein Agent.

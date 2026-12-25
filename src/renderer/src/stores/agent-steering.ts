@@ -90,6 +90,14 @@ export const useAgentSteeringStore = defineStore('agent-steering', () => {
     return view.view.kind === 'starting' || view.page === 'settings' || !calm()
   }
 
+  /** Derselbe Vorschlag noch einmal bleibt, wie er steht: Sonst nähme „Öffnen“ bei jeder Wiederholung nichts an. */
+  function suggest(next: Suggestion): void {
+    const now = suggestion.value
+    const same =
+      now?.from === next.from && JSON.stringify([now.action, now.caller]) === JSON.stringify([next.action, next.caller])
+    if (!same) suggestion.value = next
+  }
+
   /** `until`: Danach wartet niemand mehr auf die Antwort, und nichts darf sich mehr von selbst ändern. */
   async function open(
     action: OpeningAction,
@@ -108,7 +116,7 @@ export const useAgentSteeringStore = defineStore('agent-steering', () => {
       dismiss()
     }
     if (answer !== 'needs-user') return answer
-    if (Date.now() < until) suggestion.value = { action, caller, from: view.view }
+    if (Date.now() < until) suggest({ action, caller, from: view.view })
     return 'suggested'
   }
 

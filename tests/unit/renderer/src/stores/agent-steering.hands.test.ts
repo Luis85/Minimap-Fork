@@ -150,6 +150,29 @@ describe('was mehr täte als zeigen', () => {
     expect(api.terminal.attach).not.toHaveBeenCalled()
   })
 
+  it('ein gemerkter Tab dahinter mit einem Terminal, das hier nicht hängt, kommt nicht von selbst nach vorn', async () => {
+    const { steer, view, api } = await start()
+    const root = {
+      kind: 'split' as const,
+      direction: 'row' as const,
+      children: [
+        { kind: 'pane' as const, content: { kind: 'file' as const, path: 'b.md' } },
+        { kind: 'pane' as const, content: { kind: 'session' as const, id: sid('s-1'), reading: false } }
+      ],
+      shares: [0.5, 0.5]
+    }
+    await view.navigate({ type: 'costs' })
+    view.offerRemembered(
+      { version: 2, tabs: [{ kind: 'workspace', layout: { root, active: 0 } }], front: 0 },
+      { resolve: (content) => content, saved: () => undefined }
+    )
+    expect(useViewTabsStore().sessionsInPanes).toContain(sid('s-1'))
+    expect(await steer({ kind: 'file', file: 'b.md' })).toBe('suggested')
+    expect(view.page).toBe('costs')
+    expect(useTerminalsStore().openIds).toEqual([])
+    expect(api.terminal.attach).not.toHaveBeenCalled()
+  })
+
   it('eine Session, die hier hängt, kommt nach vorn, und sonst geschieht nichts', async () => {
     const { steer, view, api } = await start()
     useSessionsStore().sessions = [session({ id: 's-1', location: 'background' })]
@@ -188,6 +211,16 @@ describe('gleich nach einem Wechsel', () => {
     point(allow(), 'pointerup', 'mouseup', 'click')
     expect(clicked).not.toHaveBeenCalled()
     point(allow())
+    expect(clicked).toHaveBeenCalledOnce()
+  })
+
+  it('nach der Geste gilt ein Druck mit der Tastatur wieder', async () => {
+    const { steer } = await start()
+    await steer(board('alpha'))
+    point(allow())
+    expect(clicked).not.toHaveBeenCalled()
+    await new Promise((resolve) => setTimeout(resolve, 5))
+    allow().dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 }))
     expect(clicked).toHaveBeenCalledOnce()
   })
 
@@ -261,6 +294,15 @@ describe('„Öffnen“', () => {
     point(openButton())
     await flushPromises()
     expect(view.view).toMatchObject({ feature: 'beta' })
+  })
+
+  it('nimmt einen Klick auch an, während der Agent dasselbe immer wieder will', async () => {
+    const { steer, focus, view } = await start()
+    focus('feld')
+    for (let turn = 0; turn < 4; turn++) await steer(board('alpha'), { rest: 300 })
+    point(openButton())
+    await flushPromises()
+    expect(view.view).toMatchObject({ feature: 'alpha' })
   })
 
   it('öffnet nichts mehr, wenn der Aufrufer zwischen Drücken und Loslassen nicht mehr steuern darf', async () => {

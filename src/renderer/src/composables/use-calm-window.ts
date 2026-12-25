@@ -59,7 +59,18 @@ export function useCalmWindow() {
         capture
       )
       for (const type of ['pointerup', 'pointercancel'] as const)
-        useDomEvent('window', type, () => void (pressed = false), capture)
+        useDomEvent(
+          'window',
+          type,
+          () => {
+            pressed = false
+            // Der Klick folgt noch im selben Zug; ein späterer, etwa mit Enter, gehört nicht mehr zur Geste.
+            setTimeout(() => {
+              if (!pressed) swallowed = false
+            })
+          },
+          capture
+        )
       for (const type of GESTURE) useDomEvent('window', type, (event) => swallowed && swallow(event), capture)
       useDomEvent(
         'window',
