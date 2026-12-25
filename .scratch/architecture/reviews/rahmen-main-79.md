@@ -17,7 +17,7 @@ Geprüft: `pr-357/main-79` `9f2e3c043d5e64a97d445d4de16bffe62fab6cfa`, eigene Co
 | RAHMEN79-3 | Eine genannte Entscheidung ist auf demselben Stand nachlesbar | Plan:18, Ticket 62:37 nennen Entscheidung 94, Ticket 17:92 die 92, 21:41 die 91, 72:33 die 93; der Plan endet hier bei 82 | `pr-357/entscheidungen-91` mitbringen oder den Ort nennen |
 | RAHMEN79-4 | Aufzählung in Ticket 62 vollständig (A7, Entscheidung 20) | Ticket 62:38: Auch `terminalSession` hat zwei Leser (`SessionPluginEntry.vue:14`, `use-session-terminal.ts:77`) | „drei der bisherigen elf“ |
 
-**Kommt aus `main`, eigenes Ticket wert (P2):** `groupRows` der Whiteboard-Bibliothek läuft ab 2000 verschachtelten Gruppen in einer präparierten `.minimap/whiteboards/index.json` in einen Stapelüberlauf, die Seitenleiste zeigt dann nichts.
+**Kommt aus `main`, eigenes Ticket wert (P2):** `groupRows` der Whiteboard-Bibliothek läuft bei einigen Tausend verschachtelten Gruppen (die Rahmen-Sitzung maß in Node 24: 2000 gehen, 3000 nicht; jetzt Ticket whiteboards/14) in einer präparierten `.minimap/whiteboards/index.json` in einen Stapelüberlauf, die Seitenleiste zeigt dann nichts.
 
 **Frage an den Nutzer über den Rahmen, hält nichts auf:** Soll Ticket 28 verlangen, dass `frame/ribbon-order.ts` keinen Bereich mehr beim Namen nennt? Heute stehen dort drei, der dritte (`whiteboards`) kommt aus main.
 
