@@ -17,7 +17,6 @@ export { fileEvidence } from './native-review'
 export { prune, retentionPlan } from './log-retention'
 // Mithören der technischen Ereignisse (M15, Ticket 62).
 export type { NativeObserver } from './native-observer'
-export type { StatusGaps } from './activity'
 export { createNativeAutomations, type NativeAutomations } from './native-automations'
 export { createNativeTeam } from './native-team'
 export { createNativeMail } from './native-mail'
