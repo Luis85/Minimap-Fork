@@ -24,7 +24,7 @@ const claimed: PullClaim = { number: 12, tag: commitOf('b'), machine: 'Zuhause',
 
 type Read = { value: PullClaim | null } | { reason: 'offline' }
 
-async function show(first: Read, sure = true) {
+async function show(first: Read, sure = true, attachTo?: HTMLElement) {
   setActivePinia(createPinia())
   const world = { read: first }
   const api = fakeApi()
@@ -39,7 +39,7 @@ async function show(first: Read, sure = true) {
     return { value: null }
   })
   const confirm = vi.spyOn(useDialogsStore(), 'confirm').mockResolvedValue(sure)
-  const view = mount(PrClaim, { props: { github } })
+  const view = mount(PrClaim, { props: { github }, ...(attachTo && { attachTo }) })
   await flushPromises()
   const release = async () => {
     await view.get('button').trigger('click')
@@ -92,6 +92,18 @@ describe('Anspruch in der Übersicht', () => {
     expect(yes.released).toEqual([{ repository: 'org/demo', number: 12, tag: claimed.tag }])
     expect(yes.view.text()).toBe('')
     yes.view.unmount()
+  })
+
+  it('gibt den Fokus nach dem Freigeben an die nächste Aktion der Übersicht', async () => {
+    const section = document.createElement('section')
+    section.innerHTML = '<button id="davor"></button><div></div><button id="danach"></button>'
+    document.body.append(section)
+    const { view, release } = await show({ value: claimed }, true, section.querySelector('div') ?? undefined)
+    view.get('button').element.focus()
+    await release()
+    expect(document.activeElement?.id).toBe('danach')
+    view.unmount()
+    section.remove()
   })
 
   it('nennt beim eigenen Anspruch einen Lauf, der noch nicht fertig ist', async () => {

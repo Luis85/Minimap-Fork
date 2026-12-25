@@ -3,7 +3,7 @@
  * Welcher Rechner den Pull Request beansprucht (workflows/85), mit „Freigeben“. Ohne Anspruch, und wenn GitHub beim Laden
  * nicht antwortet, steht hier nichts.
  */
-import { computed, ref, shallowRef, watch } from 'vue'
+import { computed, nextTick, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import type { PullClaim } from '../../../../shared/pull-request-claim'
 import type { PrGithub } from '../../../../shared/pull-requests'
 import { pullRequestClaimTexts } from '../../../../shared/i18n/pull-request-claims'
@@ -22,6 +22,7 @@ const t = computed(() => pullRequestClaimTexts[currentLanguage()])
 const claim = shallowRef<PullClaim | null>(null)
 const problem = ref('')
 const busy = ref(false)
+const row = useTemplateRef('row')
 
 const target = () => ({ repository: props.github.repository, number: props.github.number })
 const key = () => `${props.github.repository}#${props.github.number}`
@@ -54,6 +55,8 @@ async function release() {
   const shown = key()
   const pull = target()
   if (!(await sure(shown, found))) return
+  const buttons = [...(row.value?.closest('section')?.querySelectorAll('button') ?? [])]
+  const from = buttons.findIndex((one) => row.value?.contains(one))
   busy.value = true
   const reason = await store.releaseClaim({ ...pull, tag: found.tag })
   busy.value = false
@@ -61,10 +64,18 @@ async function release() {
   if (!reason) claim.value = null
   problem.value = reason ? claimProblem(reason, t.value) : ''
   if (reason === 'stale') await load()
+  await nextTick()
+  focusNear([...buttons.slice(from), ...buttons.slice(0, from).toReversed()])
+}
+/** Der Knopf war gesperrt oder ist weg: zurück zu ihm, sonst zur nächsten Aktion der Übersicht, sonst zur vorigen. */
+function focusNear(buttons: readonly HTMLButtonElement[]) {
+  const focused = document.activeElement
+  if (focused && focused !== document.body && focused.isConnected) return
+  buttons.find((one) => one.isConnected && !one.disabled)?.focus()
 }
 </script>
 <template>
-  <div v-if="claim || problem" class="pr-row">
+  <div v-if="claim || problem" ref="row" class="pr-row">
     <template v-if="claim">
       <span>{{ t.title }} {{ holder }}</span>
       <time v-if="claim.since !== null" :title="formatTime(claim.since)">{{ formatWhen(claim.since) }}</time>
