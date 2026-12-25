@@ -19,8 +19,8 @@ export type Trace = 'gebaut' | 'unklar' | 'genannt' | 'nicht zu finden' | 'kein 
 
 /** Was die Commits eines Schnitts über seine Pakete sagen. */
 export interface Evidence {
-  /** Sagt zu dem Namen eines Tickets, ob und wie es in den Schnitt kam. */
-  traceOf: (name: string) => Trace
+  /** Sagt zu dem Namen eines Tickets, ob und wie es in den Schnitt kam, und durch welche Commits; ohne einen sagt es seine Stufe. */
+  traceOf: (name: string) => { trace: Trace; commits: string[] }
   /** Ob ein Commit diesen Befund nennt. */
   namesFinding: (id: string) => boolean
   /**
@@ -32,6 +32,13 @@ export interface Evidence {
   namesArea: (id: string) => boolean
   /** Ein Commit, der einen Pull Request bringt und im Betreff kein Ticket nennt, das es gibt. */
   nameless: () => string | undefined
+  /**
+   * Dasselbe ohne die Commits, von denen jemand sagt, sie nennten das Paket nur. Bringt einer laut Betreff ein Ticket oder das Paket und
+   * ändert mehr als Markdown und Tests, zählt er trotzdem.
+   */
+  without: (commits: readonly string[]) => Evidence
+  /** Die Commits, die nach `commit` laut Betreff eines dieser Tickets oder das Paket `id` bringen. */
+  laterThan: (commit: string, names: readonly string[], id: string) => string[]
 }
 
 interface Change {
@@ -40,16 +47,17 @@ interface Change {
   body: string
   /** Er ändert nur Markdown. */
   isText: boolean
+  /** Er ändert höchstens Markdown und Tests. */
+  isHarmless: boolean
 }
-interface Mention extends Named {
-  isText: boolean
-}
+type Mention = Named & Pick<Change, 'hash' | 'isText' | 'isHarmless'>
 
 /** Trennen Commits und die Teile eines Commits; in Betreff, Text und Dateinamen kommen sie nicht vor. */
 const [COMMIT, PART] = ['\u0001', '\u0002']
 
 /** Git setzt Namen mit besonderen Zeichen in Anführungszeichen. */
 const isMarkdown = (file: string): boolean => /\.md"?$/iu.test(file)
+const isTextOrTest = (file: string): boolean => isMarkdown(file) || /^"?tests\//u.test(file)
 /** Tickets, Pläne und Berichte: Wer nur sie ändert, trägt etwas nach und bringt nichts. */
 const isUpkeep = (file: string): boolean => isMarkdown(file) && /^"?\.scratch\//u.test(file)
 
@@ -75,14 +83,26 @@ function changesSince(git: Git, base: string, commit: string): { changes: Change
       const [hash = '', subject = '', body = '', files = ''] = block.split(PART)
       const changed = files.split('\n').filter(Boolean)
       const only = (which: (file: string) => boolean): boolean => changed.length > 0 && changed.every(which)
-      return { hash, subject, body, isText: only(isMarkdown), isUpkeep: only(isUpkeep) }
+      return {
+        ...{ hash, subject, body },
+        ...{ isText: only(isMarkdown), isUpkeep: only(isUpkeep), isHarmless: changed.every(isTextOrTest) }
+      }
     })
   return { changes: all.filter((one) => !one.isUpkeep), upkeep: all.filter((one) => one.isUpkeep) }
 }
 
+const lowered = (one: Named): Named => ({
+  ...one,
+  id: one.id.toLowerCase(),
+  ...(one.title && { title: one.title.toLowerCase() })
+})
+
 const mentionsIn = (changes: readonly Change[], isArea: (area: string) => boolean): Mention[] =>
-  changes.flatMap(({ subject, body, isText }) =>
-    [...namedTickets(subject, body), ...looselyNamed(subject, body, isArea)].map((one) => ({ ...one, isText }))
+  changes.flatMap(({ hash, subject, body, isText, isHarmless }) =>
+    [...namedTickets(subject, body), ...looselyNamed(subject, body, isArea)].map((one) => ({
+      ...lowered(one),
+      ...{ hash, isText, isHarmless }
+    }))
   )
 
 /** So kommt ein Pull Request an: als Merge oder zusammengefasst in einem Commit, `Bon drucken (#12)`. */
@@ -124,8 +144,8 @@ function meansSame(named: string | undefined, title: string | undefined, titles:
   return others.length ? meansOneOf(named, title, titles) : meansOnly(title, first)
 }
 
-/** Die Tickets im Stand, gesucht ohne Groß- und Kleinschreibung: Im Betreff steht auch einmal `Kasse/05`. */
-function boardAt(root: string, commit: string) {
+/** Die Tickets im Stand `commit`, auch einem Branch, gesucht ohne Groß- und Kleinschreibung: Im Betreff steht auch einmal `Kasse/05`. */
+export function boardAt(root: string, commit: string) {
   const repository = repositoryAt(root)
   const areas = grouped(repository.files(commit, '.scratch'), (path) => ticketLocation(path)?.feature.toLowerCase())
   const placesOf = (id: string) => {
@@ -147,12 +167,6 @@ function boardAt(root: string, commit: string) {
 }
 type Board = ReturnType<typeof boardAt>
 
-const lowered = (one: Mention): Mention => ({
-  ...one,
-  id: one.id.toLowerCase(),
-  ...(one.title && { title: one.title.toLowerCase() })
-})
-
 /**
  * Ob ein Commit die Nummer nennt, ohne dass der Bereich feststeht: `12 gemergt`, oder `befunde-kasse-05` für `kasse/05`, solange es
  * keinen Bereich `befunde-kasse` gibt.
@@ -163,9 +177,20 @@ function isBeside(one: Mention, id: string, board: Board): boolean {
   return one.isBranch && one.id.endsWith(`-${id}`) && !board.hasArea(feature)
 }
 
-function traceOf(text: string, mentions: readonly Mention[], upkeep: readonly Mention[], board: Board): Trace {
+/** Commits mit ihren Nennungen; `upkeep` sind jene, die nur Tickets und Pläne ändern. */
+interface Mentions {
+  mentions: readonly Mention[]
+  upkeep: readonly Mention[]
+}
+
+function traceOf(
+  text: string,
+  { mentions, upkeep }: Mentions,
+  board: Board,
+  asksStage = true
+): ReturnType<Evidence['traceOf']> {
   const name = nameOf(text.toLowerCase())
-  if (!name) return 'kein Ticket'
+  if (!name) return { trace: 'kein Ticket', commits: [] }
   const { id } = name
   const title = name.file?.replace(/\.md$/u, '')
   const files = board.filesOf(id)
@@ -173,14 +198,18 @@ function traceOf(text: string, mentions: readonly Mention[], upkeep: readonly Me
   const meant = files.filter((one) => !title || one.title === title)
   // Ein Commit, der nur Text ändert, baut nur, was Text bringen soll; sonst nennt er das Ticket höchstens.
   const isDocument = meant.some(({ ticket }) => ticket && isDocumentTicket(ticket))
-  const traces = [...mentions, ...(isDocument ? upkeep : [])].flatMap((one): Trace[] => {
-    if (one.id !== id) return isBeside(one, id, board) ? ['genannt'] : []
+  const traces = [...mentions, ...(isDocument ? upkeep : [])].flatMap((one): { trace: Trace; hash?: string }[] => {
+    const { hash } = one
+    if (one.id !== id) return isBeside(one, id, board) ? [{ trace: 'genannt', hash }] : []
     const same = meansSame(one.title, title, titles)
     const counts = one.brings && (isDocument || !one.isText)
-    return [counts || same === 'nicht zu finden' ? same : 'genannt']
+    return [{ trace: counts || same === 'nicht zu finden' ? same : 'genannt', hash }]
   })
-  const found = new Set([byStage(files, title), ...traces])
-  return (['gebaut', 'unklar', 'genannt'] as const).find((one) => found.has(one)) ?? 'nicht zu finden'
+  if (asksStage) traces.push({ trace: byStage(files, title) })
+  const trace = (['gebaut', 'unklar', 'genannt'] as const).find((one) => traces.some((found) => found.trace === one))
+  if (!trace) return { trace: 'nicht zu finden', commits: [] }
+  const commits = traces.flatMap((one) => (one.trace === trace && one.hash) || [])
+  return { trace, commits: [...new Set(commits)] }
 }
 
 /** Die Tickets, die es gibt: im Stand und in den Paketen der Laufdateien. */
@@ -207,6 +236,52 @@ function ticketsOf(board: Board, planned: readonly string[]) {
 const namesTicket = ({ subject }: Change, tickets: ReturnType<typeof ticketsOf>): boolean =>
   namedTickets(subject).some(({ id }) => tickets.has(id.toLowerCase()))
 
+interface Read {
+  changes: readonly Change[]
+  told: Mentions
+  board: Board
+  tickets: ReturnType<typeof ticketsOf>
+  git: Git
+  commit: string
+}
+
+/** Beantwortet jede Frage aus den gelesenen Commits; `ignored` sind die, die das Paket laut Eintrag nur nennen. */
+function answers(read: Read, ignored: ReadonlySet<string> = new Set()): Evidence {
+  const { changes, told, board, tickets, git, commit } = read
+  const kept = changes.filter(({ hash }) => !ignored.has(hash))
+  // Wer Code unter dem Namen des Tickets oder Pakets bringt, nennt es nicht nur.
+  const counted = changes.filter(({ hash, isHarmless }) => !ignored.has(hash) || !isHarmless)
+  const mentioned = (all: readonly Mention[]): Mention[] =>
+    all.filter(({ hash, brings, isHarmless }) => !ignored.has(hash) || (brings && !isHarmless))
+  const mentions = { mentions: mentioned(told.mentions), upkeep: mentioned(told.upkeep) }
+  const wordsIn = (from: readonly Change[], words: (text: string) => string[]) =>
+    new Set(from.flatMap(({ subject }) => words(subject)))
+  const packagesOf = (from: readonly Change[]) => wordsIn(from, (text) => packagesIn(text, tickets.isTicket))
+  const [findings, words] = [wordsIn(kept, idsIn), wordsIn(kept, (text) => wholeWordsIn(text, tickets.isTicket))]
+  const refused = packagesOf(counted.filter(({ hash }) => ignored.has(hash)))
+  const [packages, areas] = [packagesOf(counted), wordsIn(counted, (text) => areasIn(text, tickets.isTicket))]
+  const inBodies = new Set(kept.flatMap(({ body }) => idsIn(body)))
+  return {
+    traceOf: (name) => traceOf(name, mentions, board),
+    namesFinding: (id) => findings.has(sameId(id)) || inBodies.has(sameId(id)),
+    namesPackage: (id, anyWord) => [...(anyWord ? [words, refused] : [packages])].some((all) => all.has(sameId(id))),
+    namesArea: (id) => areas.has(sameId(id)),
+    nameless: () => kept.find((one) => PULL_REQUEST.test(one.subject) && !namesTicket(one, tickets))?.hash,
+    without: (commits) => answers(read, new Set([...ignored, ...commits])),
+    laterThan(since, names, id) {
+      const later = new Set(git.lines('rev-list', `${since}..${commit}`))
+      const isLater = ({ hash }: { hash: string }): boolean => later.has(hash)
+      const after = { mentions: mentions.mentions.filter(isLater), upkeep: mentions.upkeep.filter(isLater) }
+      const brought = names.flatMap((name) => {
+        const { trace, commits } = traceOf(name, after, board, false)
+        return trace === 'gebaut' || trace === 'unklar' ? commits : []
+      })
+      const named = counted.filter((one) => isLater(one) && packagesOf([one]).has(sameId(id))).map(({ hash }) => hash)
+      return [...new Set([...brought, ...named])]
+    }
+  }
+}
+
 /**
  * Liest die Commits von `base` bis `commit` einmal und beantwortet daraus jede Frage zu einem Paket. `planned` sind die Tickets aller
  * Pakete.
@@ -219,20 +294,6 @@ export function evidenceIn(
   const { changes, upkeep } = changesSince(git, base, commit)
   const board = boardAt(root, commit)
   const tickets = ticketsOf(board, planned)
-  const [mentions, written] = [changes, upkeep].map((all) => mentionsIn(all, tickets.isArea).map(lowered))
-  const inSubjects = (read: (text: string) => string[]) => new Set(changes.flatMap(({ subject }) => read(subject)))
-  const [findings, packages, words, areas] = [
-    inSubjects(idsIn),
-    inSubjects((text) => packagesIn(text, tickets.isTicket)),
-    inSubjects((text) => wholeWordsIn(text, tickets.isTicket)),
-    inSubjects((text) => areasIn(text, tickets.isTicket))
-  ]
-  const inBodies = new Set(changes.flatMap(({ body }) => idsIn(body)))
-  return {
-    traceOf: (name) => traceOf(name, mentions ?? [], written ?? [], board),
-    namesFinding: (id) => findings.has(sameId(id)) || inBodies.has(sameId(id)),
-    namesPackage: (id, anyWord) => (anyWord ? words : packages).has(sameId(id)),
-    namesArea: (id) => areas.has(sameId(id)),
-    nameless: () => changes.find((one) => PULL_REQUEST.test(one.subject) && !namesTicket(one, tickets))?.hash
-  }
+  const told = { mentions: mentionsIn(changes, tickets.isArea), upkeep: mentionsIn(upkeep, tickets.isArea) }
+  return answers({ changes, told, board, tickets, git, commit })
 }

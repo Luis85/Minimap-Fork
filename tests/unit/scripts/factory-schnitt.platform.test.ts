@@ -4,6 +4,9 @@ import { describe, expect, it } from 'vitest'
 import { shop } from './factory.testutil.ts'
 import { type Ci, cutWith, GREEN, job, lead, look, NEW_RUN, REPOSITORY, run } from './factory-schnitt.testutil.ts'
 
+/** Danach stehen die fehlenden Commits und der Ausweg. */
+const PARTLY = /^steckt nur zum Teil im Schnitt, nicht darin: [0-9a-f]{10}; .*cutReview/
+
 describe.skipIf(process.platform === 'win32')('npm run factory -- schnitt', { timeout: 60_000 }, () => {
   it('besteht mit main, grünem Lauf auf genau diesem Commit und freiem Paket mit vollem Hash', () => {
     const { at, commit } = cutWith(GREEN)
@@ -302,7 +305,7 @@ describe.skipIf(process.platform === 'win32')('npm run factory -- schnitt', { ti
       ]
     })
     const { of } = look(at, commit, ['--laufdateien'])
-    expect(of('Paket offline')[0]).toMatchObject({ state: 'nicht bestanden', text: 'steckt nur zum Teil im Schnitt' })
+    expect(of('Paket offline')[0]).toMatchObject({ state: 'nicht bestanden', text: expect.stringMatching(PARTLY) })
     expect(of('Paket fremd')[0]?.state).toBe('nicht geprüft')
   })
 
@@ -312,7 +315,7 @@ describe.skipIf(process.platform === 'win32')('npm run factory -- schnitt', { ti
     const finding = { id: 'K1', package: 'offline', severity: 'P1', title: 'Drucker', state: 'offen' }
     lead(at, { packages: [{ id: 'offline', commit: later, review: { verdict: 'frei', commit } }], findings: [finding] })
     const { of } = look(at, commit, ['--laufdateien'])
-    expect(of('Paket offline')[0]).toMatchObject({ state: 'nicht bestanden', text: 'steckt nur zum Teil im Schnitt' })
+    expect(of('Paket offline')[0]).toMatchObject({ state: 'nicht bestanden', text: expect.stringMatching(PARTLY) })
     expect(of('Offene P0 und P1')[0]).toMatchObject({ state: 'nicht bestanden', text: 'P1 K1 Drucker' })
   })
 

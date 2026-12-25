@@ -38,7 +38,9 @@ describe.skipIf(process.platform === 'win32')('Pakete ohne eingetragenen Commit'
     expect([exit, result]).toEqual([1, 'nicht bestanden'])
     expect(of('Paket drucker')[0]).toMatchObject({
       state: 'nicht bestanden',
-      text: 'kasse/05 steckt im Schnitt, die Laufdatei nennt keinen Commit des Pakets'
+      text: expect.stringMatching(
+        /^kasse\/05 steckt im Schnitt, die Laufdatei nennt keinen Commit des Pakets(?:; Commits: |$)/
+      )
     })
     expect(of('Offene P0 und P1')[0]).toMatchObject({ state: 'nicht bestanden', text: 'P0 K2 Bon weg' })
   })
@@ -59,7 +61,9 @@ describe.skipIf(process.platform === 'win32')('Pakete ohne eingetragenen Commit'
     expect(held.exit).toBe(1)
     expect(held.of('Paket drucker')[0]).toMatchObject({
       state: 'nicht geprüft',
-      text: 'Commits im Schnitt nennen kasse/05; ob es damit gebaut ist, ist nicht zu sehen'
+      text: expect.stringMatching(
+        /^Commits im Schnitt nennen kasse\/05; ob es damit gebaut ist, ist nicht zu sehen; Commits: [0-9a-f]{10}\./
+      )
     })
     at.git('branch', '-D', 'factory/kasse/art-director')
     lead(at, { ...content, findings: [] })

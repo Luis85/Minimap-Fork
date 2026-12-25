@@ -19,6 +19,10 @@ export interface RunState {
   /** Fachbereiche, deren Datei sich nicht ganz lesen ließ: Dann fehlt vielleicht ein Befund. */
   unread: string[]
   source: string
+  /** Die Branches, die die Laufdateien nennen: Stände und Fachbereiche. */
+  branches: string[]
+  /** Ob ein P0 oder P1, der schon in `main` steckt und ein Ticket hat, nach Vereinbarung nicht aufhält. */
+  allowsInMain: boolean
 }
 
 /** Laufdateien unter `.scratch/<bereich>/factory/`; in den Branch eines Pull Requests gehört keine. */
@@ -60,6 +64,16 @@ function fromBranch(root: string, git: Git): { run: Run; source: string } {
   return { run: read.ok, source }
 }
 
+const branchesOf = ({ stand, strands, departments }: Run): string[] => [
+  ...new Set(
+    [
+      stand,
+      ...strands.flatMap((strand) => [strand.stand, ...strand.milestones.map((one) => one.stand)]),
+      ...departments.map(({ branch }) => branch)
+    ].flatMap((one) => one || [])
+  )
+]
+
 /** Liest den Lauf; was daran scheitert, sagt eine `Refusal`. */
 export function readState(root: string, git: Git, now: number, file?: string): RunState {
   const { run, source } = file ? { run: readRun(file).run, source: file } : fromBranch(root, git)
@@ -79,7 +93,9 @@ export function readState(root: string, git: Git, now: number, file?: string): R
         problem ? [`${title}: ${problem}`] : warnings.map((warning) => `${title}: ${warning}`)
       )
     ],
-    source
+    source,
+    branches: branchesOf(run),
+    allowsInMain: run.inMainFindings === 'Hinweis'
   }
 }
 

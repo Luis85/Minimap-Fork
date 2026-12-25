@@ -1,0 +1,146 @@
+/**
+ * Ob ein Paket, von dem etwas im Schnitt steckt, freigegeben ist: durch das Review seines letzten Merges, durch das Review genau des
+ * Teils, der darin steckt, oder weil es mit allen Freigaben schon übertragen ist. Jeder dieser Wege nennt einen vollen Commit; was am
+ * Paket danach noch kam, deckt er nicht.
+ */
+import type { Finding } from './ci.ts'
+import { type Git, short } from './git.ts'
+import type { RunState } from './laufdateien.ts'
+import type { Evidence } from './tickets-im-schnitt.ts'
+
+export const passed = (text: string): Finding => ({ state: 'bestanden', text })
+export const failed = (text: string): Finding => ({ state: 'nicht bestanden', text })
+export const unknown = (text: string): Finding => ({ state: 'nicht geprüft', text })
+
+export type Pack = RunState['state']['packages'][number]
+const FULL = /^[0-9a-f]{40}(?:[0-9a-f]{24})?$/
+
+/** Die Namen der Tickets eines Pakets. */
+export const ticketsOf = ({ tickets }: Pack): string[] =>
+  (tickets ?? []).map((one) => (typeof one === 'string' ? one : one.id))
+
+export const shorts = (commits: readonly string[]): string => commits.map(short).join(', ')
+
+/** Jeder Commit, den die Laufdateien zu einem Paket nennen. */
+const commitsOf = ({ commit, review, cutReview, release, delivered, tickets }: Pack): string[] => [
+  ...[commit, review?.commit, cutReview?.commit, release?.commit, delivered].flatMap((one) => one ?? []),
+  ...(tickets ?? []).flatMap((one) => (typeof one === 'string' ? [] : one.merges))
+]
+
+/** Die Commits eines Pakets, voll und je einmal, danach geteilt, ob sie im Schnitt stecken. */
+export interface Merges {
+  inside: string[]
+  outside: string[]
+}
+
+/**
+ * Welche Commits eines Pakets im Schnitt stecken; `undefined`, wenn Git einen davon nicht kennt. Auch Urteil und Freigabe nennen einen:
+ * Ist nur der geprüfte Stand darin und der letzte Merge nicht, steckt das Paket in altem Stand im Schnitt.
+ */
+export function mergesIn(git: Git, commit: string, pack: Pack): Merges | undefined {
+  const known = commitsOf(pack).map((one) => git.commit(one))
+  if (known.includes(undefined)) return undefined
+  const all = [...new Set(known.flatMap((one) => one ?? []))]
+  const inside = all.filter((one) => git.contains(commit, one))
+  return { inside, outside: all.filter((one) => !inside.includes(one)) }
+}
+
+/** Ob das Urteil des Reviews genau den letzten Merge des Pakets meint. */
+function reviewOf(git: Git, { review, commit }: Pack): Finding {
+  if (!review?.verdict) return failed('ohne Urteil des Reviews')
+  if (review.verdict !== 'frei') return failed('das Review hält es')
+  if (!FULL.test(review.commit)) return failed(`„frei“ ohne vollen Hash (${review.commit})`)
+  const last = git.commit(commit ?? '') ?? ''
+  if (review.commit === last) return passed(`frei für ${short(last)}`)
+  return failed(`„frei“ gilt ${short(review.commit)}, der letzte Merge ist ${short(last)}`)
+}
+
+/** Der volle Commit, den ein „frei“ nennt. */
+const freeFor = (verdict: Pack['review']): string | undefined =>
+  verdict?.verdict === 'frei' && FULL.test(verdict.commit) ? verdict.commit : undefined
+
+/** Der Commit, mit dem das Paket übertragen ist, wenn alle drei Freigaben genau ihn nennen. */
+function deliveredWith({ delivered, release }: Pack): string | undefined {
+  const isReleased = [release?.product, release?.ux, release?.architecture].every((one) => one === 'frei')
+  return isReleased && delivered && FULL.test(delivered) && release?.commit === delivered ? delivered : undefined
+}
+
+interface Question {
+  git: Git
+  pack: Pack
+  merges: Merges
+  evidence: Evidence
+}
+
+/**
+ * Was am Paket nach dem Commit `until` noch in den Schnitt kam: eingetragene Merges und Commits, die laut Betreff eines seiner Tickets
+ * oder das Paket bringen. Leer, wenn der geprüfte Stand alles deckt.
+ */
+function beyond({ git, pack, merges, evidence }: Question, until: string): string[] {
+  const entered = merges.inside.filter((one) => !git.contains(until, one))
+  return [...new Set([...entered, ...evidence.laterThan(until, ticketsOf(pack), pack.id)])]
+}
+
+/** Das Urteil gilt für den Stand `until`; kam danach noch etwas vom Paket in den Schnitt, deckt es das nicht. */
+function covered(question: Question, until: string, text: string): Finding {
+  const { git, evidence, pack, merges } = question
+  if (!merges.inside.includes(until)) return failed(`${text}; dieser Commit steckt nicht im Schnitt`)
+  const after = beyond({ git, pack, merges, evidence }, until)
+  return after.length ? failed(`${text}; danach kam vom Paket noch ${shorts(after)}, ungeprüft`) : passed(text)
+}
+
+/** Tickets, zu denen noch kein Merge eingetragen ist: Dann ist das Paket nicht fertig. */
+const unmerged = ({ tickets }: Pack): string[] =>
+  (tickets ?? []).flatMap((one) => {
+    if (typeof one === 'string') return [one]
+    return one.merges.length ? [] : [one.id]
+  })
+
+/** Alles, was die Laufdateien vom Paket nennen, steckt im Schnitt. */
+function whole(question: Question): Finding {
+  const { git, pack } = question
+  const judged = reviewOf(git, pack)
+  if (pack.commit && judged.state === 'bestanden') return judged
+  if (pack.review?.verdict === 'hält') return judged
+  const delivered = deliveredWith(pack)
+  if (delivered)
+    return covered(
+      question,
+      delivered,
+      `mit allen drei Freigaben übertragen (${short(delivered)}), ohne Urteil des Reviews dazu`
+    )
+  if (pack.commit) return judged
+  const free = freeFor(pack.review)
+  if (free && !unmerged(pack).length)
+    return covered(question, free, `frei für ${short(free)}, sein letzter Merge ist nicht eingetragen`)
+  const why = pack.review?.verdict && !free ? judged.text : 'sein letzter Merge (commit) ist nicht eingetragen'
+  return failed(`${why}${unmerged(pack).length ? `; ohne Merge: ${unmerged(pack).join(', ')}` : ''}`)
+}
+
+const WAY = 'dafür prüft das Review genau diesen Teil (cutReview)'
+
+/** Ein Teil steckt im Schnitt, der Rest nicht: Dafür braucht es ein eigenes Urteil des Reviews. */
+function part(question: Question): Finding {
+  const { pack, merges } = question
+  const missing = merges.outside.length
+    ? `nicht darin: ${shorts(merges.outside)}`
+    : 'sein letzter Merge ist nicht eingetragen'
+  const text = `steckt nur zum Teil im Schnitt, ${missing}`
+  if (!pack.cutReview?.verdict) return failed(`${text}; ${WAY}`)
+  if (pack.cutReview.verdict !== 'frei') return failed(`${text}; das Review hält den Teil`)
+  const free = freeFor(pack.cutReview)
+  if (!free) return failed(`${text}; „frei“ für den Teil ohne vollen Hash (${pack.cutReview.commit})`)
+  return covered(question, free, `${text}; der Teil ist frei für ${short(free)}`)
+}
+
+/** Ob das Review einen Stand hält, der im Schnitt steckt: Dagegen hilft kein Urteil über den Teil. */
+const isRefused = ({ git, pack: { review }, merges }: Question): boolean =>
+  review?.verdict === 'hält' && merges.inside.includes(git.commit(review.commit) ?? '')
+
+/** Das Urteil über ein Paket, von dem mindestens ein Commit im Schnitt steckt. */
+export function verdictOf(question: Question): Finding {
+  const { pack, merges } = question
+  if (isRefused(question)) return failed('das Review hält es')
+  if (merges.outside.length || (!pack.commit && pack.cutReview)) return part(question)
+  return whole(question)
+}
