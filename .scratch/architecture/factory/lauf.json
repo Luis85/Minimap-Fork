@@ -217,6 +217,27 @@
   ],
   "questions": [
     {
+      "id": "studio-aus",
+      "short": "Befehle des Design-Studios ausblenden",
+      "text": "Ist das Design-Studio ausgeschaltet, sollen Agenten dann auch seine sechs Befehle (ecs) nicht mehr sehen?",
+      "recommendation": "Ja. Alle sechs gehören zum Studio und fehlen, wenn es aus ist.",
+      "why": "Heute stehen sie weiter in der Liste, und einer davon antwortet nur mit „nicht verfügbar“."
+    },
+    {
+      "id": "agent-interaktionen",
+      "short": "Rechte des mitgelieferten Agenten",
+      "text": "Darf der mitgelieferte Agent, während er über eine Antwort nachdenkt, selbst Seiten zum Anklicken für dich erstellen und ändern?",
+      "recommendation": "Vorerst nein. Er liest nur, sein Zugang gilt nur im Projektordner und endet mit dem Gedanken.",
+      "why": "So ist es heute im Wesentlichen schon; nur die Bindung an Ordner und Ende fehlt noch."
+    },
+    {
+      "id": "kriterium-21",
+      "short": "Kriterium in Rahmen-Ticket 21 berichtigen",
+      "text": "Ein Kriterium in Ticket 21 des App-Rahmens nennt einen Zähler, den es nicht mehr gibt. Darf es stattdessen den neuen nennen?",
+      "recommendation": "Ja. Die Bedeutung bleibt gleich: Die erlaubte Zahl sinkt um eins.",
+      "why": "Kriterien ändern wir nicht ohne dich."
+    },
+    {
       "id": "arbeit-schuetzen",
       "short": "Laufende Arbeit beim Beenden schützen",
       "text": "Soll Minimap nie von selbst enden, solange etwas ungespeichert ist oder ein Agent arbeitet, auch wenn du das Terminal schließt oder „minimap stop“ aufrufst?",
@@ -363,7 +384,7 @@
     }
   ],
   "summary": {
-    "updated": "2026-12-25T14:03:19Z",
+    "updated": "2026-12-25T14:13:59Z",
     "headline": "Der erste von sechs Meilensteinen ist gebaut, aber noch nicht freigegeben.",
     "where": [
       "Beide Pull Requests haben ihren ersten Meilenstein gebaut, der zweite hat begonnen: 29 von 304 Tickets.",
