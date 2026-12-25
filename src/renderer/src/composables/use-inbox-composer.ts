@@ -10,7 +10,6 @@ import {
   recipientOptions,
   replyPatch
 } from '../agent-inbox/composer'
-import { SHIPPED_AGENT_ADDRESS } from '../../../shared/agent-profiles/shipped-agent'
 import type { InboxThread } from '../agent-inbox/threads'
 import { createBusy } from './use-busy'
 
@@ -40,11 +39,6 @@ export function useInboxComposer(
   const options = computed(() => recipientOptions(thread(), all.value))
   const draft = computed<ChatDraft>(() => services.get(thread().id) ?? emptyDraft(thread(), all.value))
   const receivers = computed(() => receiversOf(draft.value, all.value, options.value))
-  /**
-   * Wird eine Antwort erwartet? An den mitgelieferten Agenten immer: Er antwortet auf jede Nachricht, auch auf eine
-   * schlichte, die sonst niemanden startet.
-   */
-  const expectsReply = computed(() => draft.value.expectsResponse || receivers.value.includes(SHIPPED_AGENT_ADDRESS))
   const canSend = computed(() => !busy.value && !!draft.value.body.trim() && receivers.value.length > 0)
 
   function patch(change: Partial<ChatDraft>): void {
@@ -79,7 +73,6 @@ export function useInboxComposer(
     if (services.get(threadId) !== sent) return
     const result = await services.send({
       ...sent,
-      expectsResponse: expectsReply.value,
       to: receivers.value,
       threadId
     })
@@ -103,7 +96,6 @@ export function useInboxComposer(
     options,
     draft,
     receivers,
-    expectsReply,
     canSend,
     patch,
     removeRecipient,
