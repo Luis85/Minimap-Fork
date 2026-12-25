@@ -9,7 +9,7 @@
  * `Plugin` aus dem Manifest (`manifestToPlugin`). Dieser Store importiert ihn nicht, sonst gäbe es einen Kreis (der
  * Store `user-extensions` liest hier, welche laufen). Ebenso gibt der Store `plugin-slots` die Ansichten der
  * Renderer-Teile (`connectViews`, oberflaechen-architektur/21): Eine Erweiterung, deren Ansichten sich mit früheren
- * stoßen, zählt wie fehlgeschlagen. Die Schnittstelle für Aufrufer bleibt `usePluginStates`.
+ * stoßen, zählt wie fehlgeschlagen (`viewFailures`). Die Schnittstelle für Aufrufer bleibt `usePluginStates`.
  */
 import { defineStore } from 'pinia'
 import { computed, shallowRef } from 'vue'
@@ -30,10 +30,12 @@ export const usePluginRegisterStore = defineStore('plugin-register', () => {
   const register = computed(() => registerPlugins(corePlugins, users.value()))
   const viewParts = shallowRef<() => readonly PluginPart[]>(() => [])
   const views = computed(() => registerViews(viewParts.value()))
+  /** Ohne die `id`, unter der schon eine eingetragene läuft: Wie bei `registerPlugins` reißt die zweite sie nicht mit. */
+  const viewFailures = computed(() => new Map([...views.value.failed].filter(([id]) => !views.value.entered.has(id))))
   const order = computed(() => {
     const off = switchedOff(register.value.plugins, settings.values.pluginSwitches)
     // Fehlschläge getrennt: Eine feste Erweiterung (architecture/130) ist nie aus, fehlgeschlagen aber doch.
-    return switchedOrder(register.value.plugins, off, [...coreFailures.failures.keys(), ...views.value.failed.keys()])
+    return switchedOrder(register.value.plugins, off, [...coreFailures.failures.keys(), ...viewFailures.value.keys()])
   })
   return {
     /** Kern und eingetragene Nutzer-Erweiterungen. */
@@ -42,6 +44,8 @@ export const usePluginRegisterStore = defineStore('plugin-register', () => {
     failed: computed(() => register.value.failed),
     /** Das Ansichtsregister: Typ-ID → Ansicht, gemerkter Name und Angaben → Typ. */
     views: computed(() => views.value),
+    /** Die Erweiterungen, die an ihren Ansichten scheiterten und darum nicht laufen, mit Grund. */
+    viewFailures: computed(() => viewFailures.value),
     /** Je eingetragener Erweiterung ihr Zustand. */
     states: computed(() => order.value.states),
     /**

@@ -32,7 +32,7 @@ export function usePluginStates(): PluginStates {
   const failed = usePluginFailuresStore()
   return {
     states: computed(() => register.states),
-    failures: computed(() => new Map([...register.views.failed, ...failed.failures])),
+    failures: computed(() => new Map([...register.viewFailures, ...failed.failures])),
     running: computed(() => register.running),
     setEnabled: (id, on) => register.setEnabled(id, on)
   }

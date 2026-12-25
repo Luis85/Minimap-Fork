@@ -28,11 +28,16 @@ interface ViewRegister {
   get(type: string): RegisteredView | undefined
   /**
    * Der Typ zu gemerktem Namen und Angaben. Ohne `takes` gilt der Name allein; ob die Angaben gültig sind, prüft dann,
-   * wer die Ansicht zeigt.
+   * wer die Ansicht zeigt. Wirft ein `takes`, geht der Fehler an den Aufrufer.
    */
   typeOf(name: string, params: unknown): ViewTypeRead
   /** Die Erweiterungen (`id`), deren Ansichten nicht eingetragen sind, mit Grund. */
   readonly failed: ReadonlyMap<string, FailureReason>
+  /**
+   * Die Erweiterungen (`id`), die eingetragen sind, auch ohne Ansichten. Steht eine `id` auch in `failed`, trug eine
+   * zweite Erweiterung sie: Diese scheitert, die eingetragene läuft weiter.
+   */
+  readonly entered: ReadonlySet<string>
 }
 
 /** Der gemerkte Name, ohne eigenen die Typ-ID. */
@@ -63,9 +68,13 @@ export function registerViews(
 ): ViewRegister {
   const registered: RegisteredView[] = []
   const failed = new Map<string, FailureReason>()
+  const entered = new Set<string>()
   for (const { id, views = [] } of parts) {
     if (clashes(registered, views)) failed.set(id, 'name-conflict')
-    else registered.push(...views)
+    else {
+      entered.add(id)
+      registered.push(...views)
+    }
   }
   return {
     get: (type) => registered.find((view) => view.type === type),
@@ -75,6 +84,7 @@ export function registerViews(
       if (found) return { type: found.type }
       return { reason: named.length ? 'invalid-params' : 'unknown-type' }
     },
-    failed
+    failed,
+    entered
   }
 }

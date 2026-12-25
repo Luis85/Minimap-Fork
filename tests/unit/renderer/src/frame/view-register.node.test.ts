@@ -72,9 +72,10 @@ describe('registerViews', () => {
       pages: {},
       views: { terminal: { load, takes: () => true } }
     })
-    expect(register(greedy, sessions).typeOf('session', { id: 'a', reading: true })).toEqual({
-      type: 'schreiben.terminal'
-    })
+    const { failed, typeOf } = register(greedy, sessions)
+    expect(typeOf('session', { id: 'a', reading: true })).toEqual({ type: 'schreiben.terminal' })
+    // `takes` brauchen nur die Ansichten des geteilten Namens, nicht die übrigen der Erweiterung (`lesen.list`).
+    expect(failed).toEqual(new Map())
   })
 
   it('teilt die zweite einen Namen und fehlt einer takes, scheitert nur die zweite Erweiterung', () => {
@@ -153,5 +154,22 @@ describe('das Register im Fenster', () => {
     expect(running.value.has('canvas')).toBe(true)
     expect(running.value.has('inbox')).toBe(false)
     expect(states.value.get('inbox')).toEqual({ state: 'off' })
+  })
+
+  it('teilen zwei Erweiterungen ihre ID, läuft die erste weiter und steht nicht als fehlgeschlagen', () => {
+    const { running, failures, states } = usePluginStates()
+    const canvasPlugin = definePlugin({ ...base, id: 'canvas', views: { terminal: terminalPlugin.views.terminal } })
+    const first = defineRendererPlugin(canvasPlugin, { pages: {}, views: { terminal: { load } } })
+    const second = defineRendererPlugin(canvasPlugin, {
+      pages: {},
+      views: { terminal: { load: async () => ({ default: {} }) } }
+    })
+    usePluginSlotsStore().parts = slotsByPlugin([first, second])
+    const { views } = usePluginRegisterStore()
+    expect(views.failed).toEqual(new Map([['canvas', 'name-conflict']]))
+    expect(views.get('canvas.terminal')?.load).toBe(load)
+    expect(running.value.has('canvas')).toBe(true)
+    expect(states.value.get('canvas')).toEqual({ state: 'ready' })
+    expect(failures.value).toEqual(new Map())
   })
 })
