@@ -10,7 +10,7 @@
 
 Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 6 · Entscheidungen 27, 28, 31, 41
 
-**Anforderungen:** A16, A17, A22, A26
+**Anforderungen:** A2, A16, A17, A22, A26
 
 Ticket 71 baut den Agenten mit eigener Laufzeit (`tick`, Journal, Ausführer) und entstand vor E27; dieses Ticket hängt ihn an Harness und Register.
 
@@ -28,8 +28,8 @@ Ticket 71 baut den Agenten mit eigener Laufzeit (`tick`, Journal, Ausführer) un
   - Prüfung: critical · Test mit dem Token eines Gedankens: Aufruf aus einem fremden Ordner, aus einem Worktree und ohne Ordner; Ende während eines wartenden Aufrufs; Aufruf einer Operation `interactions.*` · manual
 - [ ] Das Fenster ruft `minimap-agents.list` (lesend, ab `see`), `minimap-agents.changed` (Strom) und `minimap-agents.stop` (schreibend, `control`) über Operationen des Katalogs; im Fenstervertrag bleibt dafür kein eigener Eintrag (Einordnung: [Inbox](../../architecture/research/einordnung/a-inbox.md)).
   - Prüfung: standard · Test: Das Fenster liest, beobachtet und bricht ab über die Operationen; Suche nach `minimap-agents` unter `src/shared/contract/` ohne aufrufbaren Eintrag und ohne Ereignis · manual
-- [ ] `AgentTurns.startTurn` hat außerhalb des Harness keinen Aufrufer mehr, auch nicht in `src/main/agents/`; agent-harness/13 wird damit belegt.
-  - Prüfung: review · Suche im Code, Ergebnis im Kommentar dieses Tickets und in agent-harness/13 · manual
+- [ ] In `src/main/agents/` ruft nichts mehr `AgentTurns.startTurn`; die übrigen Aufrufer außerhalb des Harness gehören zu agent-harness/13.
+  - Prüfung: review · Suche unter `src/main/agents/`, Ergebnis im Kommentar dieses Tickets und in agent-harness/13 · manual
 
 ## Comments
 
