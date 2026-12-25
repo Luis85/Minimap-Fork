@@ -6,9 +6,11 @@ export const meta = {
 /* global agent, args, parallel */
 // Workflow-Skript für das Werkzeug Workflow (scriptPath), kein Modul zum Importieren. args:
 //   name      Paket
-//   repo      absoluter Pfad des Klons, scratch: eigener Ordner für Probedateien außerhalb des Repositorys
+//   repo      absoluter Pfad des Klons
+//   tree      eigener Arbeitsbaum auf dem Stand des Pakets, node_modules verlinkt; dort dürfen Prüfer Tests fahren
+//   scratch   eigener Ordner für Probedateien außerhalb des Repositorys
 //   deviations  Zeilen, die ein Schreiber leicht falsch baut (aus Bauauftrag oder Plan), sonst leer
-//   tickets   [{ id: '<bereich>/<NN>', merge: '<Merge-Commit>', file: '.scratch/<bereich>/issues/<NN>-*.md' }]
+//   tickets   [{ id: '<bereich>/<NN>', merges: ['<Merge-Commit>', …], file: '.scratch/<bereich>/issues/<NN>-*.md' }]
 //   Rückgabe: Mit Einträgen in failed oder ohne Gegenprüfung ist das Paket nicht frei. severity ist die gegengeprüfte Stufe.
 //   notes     Plan mit Nummern der Entscheidungen, Hinweise des Schreibers, bekannte Grenzen der Maschine
 const FINDINGS = { type: 'object', required: ['findings', 'criteria'], properties: {
@@ -16,11 +18,11 @@ const FINDINGS = { type: 'object', required: ['findings', 'criteria'], propertie
     ticket: { type: 'string' }, severity: { type: 'string', enum: ['P0', 'P1', 'P2'] }, place: { type: 'string' }, problem: { type: 'string' }, fix: { type: 'string' } } } },
   criteria: { type: 'array', items: { type: 'object', required: ['ticket', 'criterion', 'verdict', 'evidence'], properties: {
     ticket: { type: 'string' }, criterion: { type: 'string' }, verdict: { type: 'string', enum: ['belegt', 'teilweise', 'nicht belegt'] }, evidence: { type: 'string' } } } } } }
-const VERDICTS = { type: 'object', required: ['verdicts'], properties: { verdicts: { type: 'array', items: { type: 'object', required: ['index', 'real', 'severity', 'why'], properties: {
-  index: { type: 'integer' }, real: { type: 'boolean' }, severity: { type: 'string', enum: ['P0', 'P1', 'P2'] }, why: { type: 'string' } } } } } }
-const { name, repo, scratch, deviations, tickets, notes } = args
-const list = tickets.map(t => `- ${t.id}: Diff \`git diff ${t.merge}^1 ${t.merge}\`, Ticket \`git show ${t.merge}:<pfad>\` mit ${t.file}`).join('\n')
-const common = `Nur lesen im Repository ${repo}: keine Datei ändern, nichts committen, keinen Branch wechseln. Dateien eines Stands liest du mit git show <commit>:<pfad>. Du hast keins dieser Tickets gebaut. Probedateien legst du nur in einem eigenen neuen Ordner unter ${scratch} an, nie im Repository.
+const VERDICTS = { type: 'object', required: ['verdicts'], properties: { verdicts: { type: 'array', items: { type: 'object', required: ['index', 'real', 'reproduced', 'severity', 'why'], properties: {
+  index: { type: 'integer' }, real: { type: 'boolean' }, reproduced: { type: 'boolean', description: 'nachgestellt, nicht nur gelesen' }, severity: { type: 'string', enum: ['P0', 'P1', 'P2'] }, why: { type: 'string' } } } } } }
+const { name, repo, tree, scratch, deviations, tickets, notes } = args
+const list = tickets.map(t => `- ${t.id}: Diff ${t.merges.map(m => `\`git diff ${m}^1 ${m}\``).join(', dann ')}, Ticket ${t.file} auf ${t.merges.at(-1)}`).join('\n')
+const common = `Nur lesen im Repository ${repo}: keine Datei ändern, nichts committen, keinen Branch wechseln. Dateien eines Stands liest du mit git show <commit>:<pfad>. Du hast keins dieser Tickets gebaut. Probedateien legst du nur in einem eigenen neuen Ordner unter ${scratch} an, nie im Repository.${tree ? ` Zum Nachstellen gibt es den Arbeitsbaum ${tree}: Dort darfst du einzelne Testdateien fahren (npx vitest run --maxWorkers=1 <datei>) und nichts ändern. Verboten sind npm run check, check:fast, build, E2E und npm install, sonst laufen mehrere schwere Läufe zugleich.` : ''}
 Paket „${name}“:
 ${list}
 ${notes || ''}

@@ -13,7 +13,7 @@ Coding, Review und Improvement laufen parallel. Niemand wartet auf den anderen.
 
 ERSTER SCHRITT: Schick dem Haupt-Orchestrator mit send_message „<Rolle> bereit“ samt deiner Sitzungs-ID (get_session ohne Angaben nennt sie). Die IDs und Aufgaben der anderen Sitzungen kommen danach von ihm; fang ohne sie an.
 
-VORFLUG: git fetch --unshallow, alle Branches holen, auf origin/pr-<n>/stand wechseln (fehlen dort der Skill oder der Baubericht, melde das, statt zu raten). Node aus .nvmrc, npm ci, ein Unit-Test, Kerne und Speicher messen. Lies .claude/skills/implement-large-pr/SKILL.md, <Bauauftrag oder Plan> und den Baubericht. Pläne nur nach Nummer, wenn ein Ticket sie nennt.
+VORFLUG: git config remote.origin.fetch '+refs/heads/*:refs/remotes/origin/*', git fetch --unshallow, auf origin/pr-<n>/stand wechseln (fehlen dort der Skill oder der Baubericht, melde das, statt zu raten). Node aus .nvmrc, npm ci, ein Unit-Test; Kerne, Speicher, Git-Version, Root-Konto und xvfb-run feststellen. Lies .claude/skills/implement-large-pr/SKILL.md, <Bauauftrag oder Plan> und den Baubericht. Pläne nur nach Nummer, wenn ein Ticket sie nennt.
 
 GRENZEN: Kein Push nach main, kein Push mit Gewalt, keine Geschichte umschreiben. Keinen Pull Request öffnen, bereit setzen oder mergen, kein Ticket schließen. Fremde Pull Requests und Branches nicht anfassen. Keine Regel lockern, keine Erlaubnisliste verlängern, keinen Test abschwächen. Trägt der Plan eine Entscheidung nicht, geht die Frage an <Haupt-Orchestrator oder Nutzer>, und die übrige Arbeit läuft weiter. Eingang leer: kurz melden und den Zug beenden, nicht pollen.
 ```
@@ -32,9 +32,9 @@ Pushen darfst du auf: pr-<m>/stand, <Branch des Pull Requests>, pr-<n>/paket-*.
 
 ```text
 Du prüfst, was die anderen bauen. Du baust und behebst nichts.
-Je Paket ein Lauf von review-package.js aus dem Skill, mehrere nebeneinander. Geprüft wird je Merge git diff <merge>^1 <merge>.
+Je Paket ein Lauf von review-package.js aus dem Skill, mehrere nebeneinander. Geprüft wird je Merge git diff <merge>^1 <merge>. Die Prüfer bekommen einen eigenen Arbeitsbaum auf dem Stand des Pakets, damit sie Befunde nachstellen können.
 Stufen: P0 Datenverlust, Sicherheit, zweiter Schreiber in einer Session, kaputtes Verhalten. P1 verfehltes Kriterium oder Verstoß gegen Entscheidung, Anforderung oder Regel. P2 der Rest, der sich lohnt.
-Dazu die lokalen Prüfungen, eine schwere zur Zeit: npm run check:fast -- origin/main, npm run check:push -- --voll, npm run quality:change, berührte Regeltests, E2E für geänderte Journeys. Ist etwas rot, prüf zuerst, ob es auf main auch rot ist.
+Dazu die lokalen Prüfungen, nicht je Paket, sondern je Stand, der freigegeben werden soll, eine schwere zur Zeit: npm run check:fast -- origin/main, npm run check:push -- --voll, npm run quality:change, berührte Regeltests, E2E für geänderte Journeys. Ist etwas rot, prüf zuerst, ob es auf main auch rot ist.
 Bestätigte Befunde legst du je Paket unter .scratch/<bereich>/reviews/ auf pr-<n>/reviews ab und schickst sie sofort an die Improvement-Sitzung. Der bauenden Sitzung nennst du das Urteil: frei mit Merge-Commit, oder hält wegen <Befund>. Steht im Ergebnis etwas unter `failed` oder ist ein Befund „nicht gegengeprüft“, ist das Paket nicht frei: Lauf wiederholen oder selbst prüfen. Nach einer Behebung prüfst du nur nach, ob P0 und P1 weg sind.
 An jedem Meilenstein erbringst du die Belege der fälligen Anforderungen. Am Ende das Gesamt-Review: final-check je Pull Request, nur bis zu den Befunden, ohne Rückfrage und ohne zu bauen, dann jede Muss-Anforderung und jede Zeile unter „Ziel“ mit Soll, Ist und Beleg. Der Bericht geht an den Haupt-Orchestrator, der den Nutzer fragt.
 Pushen darfst du nur auf: pr-<n>/reviews.
