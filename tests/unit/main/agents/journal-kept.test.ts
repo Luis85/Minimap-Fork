@@ -2,10 +2,12 @@
 import { describe, expect, it } from 'vitest'
 import { agentWork } from '@src/shared/agents/overview'
 import { emptyWorld, pruned, replay, type ChatWorld, type World } from '@src/shared/agents/world'
+import { absolutePath } from '@src/shared/brands'
 import { openAgentJournal } from '@src/main/agents/journal'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { agentBench, answer, ROOT } from './runtime-bench.testutil'
 
+const OTHER = absolutePath('/projects/demo-zweig')
 const PATH = '.minimap/agents/assistant/journal/j1.jsonl'
 const settle = async () => {
   for (let turn = 0; turn < 200; turn++) await Promise.resolve()
@@ -106,5 +108,32 @@ describe('Stand von Erledigtem', () => {
     if ('reason' in journal) throw new Error(journal.reason)
     expect(agentWork(journal.world)).toEqual([{ chat: 'c1', message: 'm1', state: 'failed' }])
     expect(replay([{ kind: 'world', at: 1, world: journal.world }])).toEqual(journal.world)
+  })
+})
+
+describe('Verlauf für eine neue Session', () => {
+  it.each([
+    { length: 7_500, chats: 1, asked: 20 },
+    { length: 7_500, chats: 12, asked: 60 },
+    { length: 150_000, chats: 2, asked: 8 }
+  ])('kennt nach Kürzen und Neustart die jüngsten von $asked Nachrichten in $chats Chats', async (given) => {
+    const { length, chats, asked } = given
+    const bench = agentBench()
+    bench.state.hidesAnswered = true
+    bench.runtime.environmentOpened(ROOT)
+    const text = (index: number) => `${'x'.repeat(length)} Ende der Antwort ${index}.`
+    for (let index = 0; index < asked; index++) await ask(bench, `m${index}`, `c${index % chats}`, text(index))
+    // Das Journal beginnt danach neu, und lange Antworten in einem jüngeren Chat nehmen nicht den ganzen Platz.
+    await crowd(bench)
+    await restarted(bench)
+    // Eine andere Umgebung: Dort beginnt der Chat eine neue Session und braucht den Verlauf.
+    bench.runtime.environmentOpened(OTHER)
+    const last = asked - 1
+    bench.write('neu', 'Und jetzt?', `c${last % chats}`, OTHER)
+    await settle()
+    const { session, prompt } = bench.turns.at(-1)!.input
+    expect(session.kind).toBe('new')
+    // Der Prompt kürzt einen langen Verlauf in der Mitte; das Ende der letzten Antwort steht immer darin.
+    expect(prompt).toContain(`Ende der Antwort ${last}.`)
   })
 })
