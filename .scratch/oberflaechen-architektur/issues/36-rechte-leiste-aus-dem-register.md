@@ -41,3 +41,5 @@ Ausnahmen von der Testregel (Zeilen nach dem Stand `76be9f239`, beim Bau neu abg
 - 2026-12-25, Person: Der Weg aus Ticket 13 ist angenommen (Entscheidung 90).
 - 2026-12-25, nachgezogen mit den Entscheidungen 95 bis 110 (dritte Prüfung, Ticket 15).
 - 2026-12-25, nachgezogen mit den Entscheidungen 112 bis 118 (Nachprüfung, Ticket 15).
+- 2026-12-25, vor dem Bau von Stufe 1 nachgelesen: Vorrang rechts wie heute: Prüf-Chat, Git-Leiste, eigene Leiste der Seite, dann die gemerkte Wahl. Im Studio folgt die Leiste dem Browser-Tab, die gemerkte Wahl bleibt; Belegen von Hand beendet das Folgen bis zum nächsten Wechsel des Tabs; bis zu einer anderen Entscheidung gilt das heutige Verhalten, A6. Test: `studio-sidebar.test.ts` und `plugin-page-aside.test.ts` unverändert grün, dazu ein Fall je Rang.
+- 2026-12-25, vor dem Bau von Stufe 1 nachgelesen: Ob die Spalte beim Zeigen aufgeht, bleibt je Weg wie heute: Git öffnet sie, das Folgen im Studio nicht. Die Kurzfassung des Arbeitsstands (`WorkContextBrief.vue`) steht weiter über der leeren Leiste; bis zu einer anderen Entscheidung gilt das heutige Verhalten, A6. Test je Fall.

@@ -51,6 +51,7 @@ describe('Haupt-Teil der Worktrees (erweiterungen/08)', () => {
       'interactions',
       'pull-requests',
       'github-control-center',
+      'azure-devops',
       'extension-development',
       // Die festen Kernbereiche der Gruppe „Immer an“ (oberflaechen-architektur/26).
       'sessions',

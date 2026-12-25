@@ -16,6 +16,7 @@ import { systemMonitorMessages } from './system-monitor/messages'
 import { harnessDetailsMessages } from './harness-details/messages'
 import { pullRequestsMessages } from './pull-requests/messages'
 import { githubControlCenterMessages } from './github-control-center/messages'
+import { azureDevOpsMessages } from './azure-devops/messages'
 import { worktreesMessages } from './worktrees/messages'
 import { sessionsMessages } from './sessions/messages'
 import { terminalMessages } from './terminal/messages'
@@ -49,6 +50,7 @@ export const coreMessages = {
   interactions: interactionsMessages,
   'pull-requests': pullRequestsMessages,
   'github-control-center': githubControlCenterMessages,
+  'azure-devops': azureDevOpsMessages,
   'extension-development': extensionDevelopmentMessages,
   sessions: sessionsMessages,
   terminal: terminalMessages,

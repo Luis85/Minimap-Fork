@@ -8,7 +8,7 @@
 
 **Status:** ready-for-agent
 
-Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 6 · Entscheidungen 20, 48, 76, 88
+Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 6 · Entscheidungen 20, 48, 76, 88, 122
 
 **Anforderungen:** A7
 
@@ -28,6 +28,8 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
   - Prüfung: standard · Diff der Listen zeigt nur Streichungen · test
 - [ ] `frame/plugin-slots.ts` importiert keinen Typ eines Fachbereichs.
   - Prüfung: standard · Importe der Datei in Bereiche: 0 · manual
+- [ ] Die Zeile `src/renderer/src/frame/plugin-slots.ts` → `src/shared/workflows/autopilot-template.ts` steht nicht mehr in `scripts/quality/app-frame/imports/workflows.txt`, die Zahl in der ersten Zeile ist mitgesunken (Entscheidungen 80, 91 und 122).
+  - Prüfung: standard · Diff der Ausgangsliste, `rahmen-liste.test.ts` grün · test
 - [ ] Alle in 62 und 79 bis 82 angelegten Fähigkeiten stehen in `OFFERED_BY` auf `core`: Ein Manifest, das eine anbietet, wird abgelehnt; die fünf offenen bleiben offen (Entscheidung 88).
   - Prüfung: standard · Unit-Test über alle Namen des Katalogs · test
 - [ ] Gegenüber `main` ist keine `expect(`-Zeile und keine Eingabe eines Falls in bestehenden Tests entfernt oder geändert, in Unit-Tests und E2E; erlaubt sind Importpfade und Mocks der Listen, dazu die Ausnahmen unten (Entscheidungen 95 und 116).
@@ -49,3 +51,5 @@ Ausnahmen von der Testregel (Zeilen nach dem Stand `76be9f239`, beim Bau neu abg
   - **Aufgefallen, nicht geändert:** Drei der bisherigen elf haben mehr als einen Leser: `ticketHints` (Board und Vorschau), `terminalSession` (`SessionPluginEntry.vue` und `use-session-terminal.ts`) und `studioFrame` (Design-Studio, Interaktionen und Browser, dazu `composables/use-right-draft.ts` und der Rahmen in `stores/right-sidebar.ts`). `settingsGroup` liest nur `SettingsSection.vue`, steht aber nicht bei den nach Maß. Ob sie nach A7 dazugehören, sagt der Entwurf unter „Ziel je Art von Beitrag“.
 - 2026-12-25, nach Ticket 13 auf den Rest beschränkt, `needs-info` aufgehoben; Kriterium 3 nach Entscheidung 88 neu gefasst, weil fünf Fähigkeiten Nutzern schon offenstehen.
 - 2026-12-25, nachgezogen mit den Entscheidungen 112 bis 118 (Nachprüfung, Ticket 15).
+- 2026-12-25: `boardEditor` (#79) wird die Fähigkeit `whiteboard.board-editor` mit genau einem Anbieter, der Canvas. Das folgt aus dem Plan `app-rahmen-als-huelle.md`, Abschnitt „Ziel je Art von Beitrag“: Behälter nach Maß werden in diesem Ticket Fähigkeiten, `autopilotTemplates` ist derselbe Fall. Der Nutzer wird darüber informiert und kann widersprechen.
+- 2026-12-25, Entscheidung 122: Das Kriterium zu `autopilot-template.ts` kommt aus Ticket 21. Ist die Zeile dort schon gefallen, ist es damit erfüllt.

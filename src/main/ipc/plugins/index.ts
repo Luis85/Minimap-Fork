@@ -6,6 +6,7 @@
  */
 import { corePluginsWithContract, type CorePluginsWithContract } from '../../../shared/plugins/contracts'
 import { inPluginOrder } from '../../../shared/plugins/parts-by-id'
+import { azureDevOpsMain } from './azure-devops'
 import { canvasMain } from './canvas'
 import type { MainPartsById, PortsOf } from './define'
 import { diagramsMain } from './diagrams'
@@ -51,6 +52,7 @@ export function mainPlugins(traces: TracePorts, gitMain: GitMain) {
     interactions: interactionsMain,
     'pull-requests': pullRequestsMain,
     'github-control-center': githubControlCenterMain,
+    'azure-devops': azureDevOpsMain,
     'extension-development': extensionDevelopmentMain,
     'design-studio': designStudioMain,
     'studio-assistants': studioAssistantsMain,

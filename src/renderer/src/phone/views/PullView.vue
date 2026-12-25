@@ -9,7 +9,7 @@ import { useConnection } from '../composables/use-connection'
 import { usePull } from '../composables/use-pull'
 import { usePullSessions } from '../composables/use-pull-sessions'
 import { useRemoteText } from '../composables/use-remote-text'
-import { ciOf, pullTabWord, stateWords } from '../pull-words'
+import { ciOf, pullNumber, pullTabWord, stateWords } from '../pull-words'
 import type { PullTab } from '../route'
 import PullPanel from './PullPanel.vue'
 import PullSessions from './PullSessions.vue'
@@ -58,7 +58,7 @@ const problem = computed(() => {
   <article>
     <ViewHeader :title="row.title" @back="$emit('back')" />
     <p class="state">
-      <span v-if="row.number !== undefined">#{{ row.number }}</span>
+      <span v-if="row.number !== undefined">{{ pullNumber(row) }}</span>
       <span v-for="word in states" :key="word.text" :class="{ bad: word.bad }">{{ word.text }}</span>
       <span v-if="noWorktree">{{ t.pulls.noWorktree }}</span>
     </p>

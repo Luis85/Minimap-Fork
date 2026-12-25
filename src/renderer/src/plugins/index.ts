@@ -13,6 +13,7 @@ import { usePluginStates } from '../composables/use-plugin-states'
 import { useCapabilitiesStore } from '../stores/capabilities'
 import { usePluginSlotsStore } from '../stores/plugin-slots'
 import { useViewStore } from '../stores/view'
+import { azureDevOpsRenderer } from './azure-devops'
 import { canvasRenderer } from './canvas'
 import { diagramsRenderer } from './diagrams'
 import { slotsByPlugin, type PageLoader, type RendererPartsById } from './define'
@@ -57,6 +58,7 @@ export const rendererPlugins = {
   interactions: interactionsRenderer,
   'pull-requests': pullRequestsRenderer,
   'github-control-center': githubControlCenterRenderer,
+  'azure-devops': azureDevOpsRenderer,
   'extension-development': extensionDevelopmentRenderer,
   'design-studio': designStudioRenderer,
   'studio-assistants': studioAssistantsRenderer,

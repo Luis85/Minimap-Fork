@@ -4,6 +4,7 @@
  * reicht es ans Handy.
  */
 import * as v from 'valibot'
+import { prPlatformSchema } from './pr-platform'
 import { prStages } from './pull-requests'
 import type { PullRequest } from './pull-requests'
 
@@ -13,6 +14,8 @@ export const prGlance = v.object({
   id: v.string(),
   /** Fehlt, solange der PR nur auf dem Rechner liegt. */
   number: v.exactOptional(count),
+  /** Wo er liegt; bestimmt, wie die Nummer aussieht. Ältere Fassungen schicken es nicht. */
+  platform: v.exactOptional(prPlatformSchema.entries.kind),
   title: v.string(),
   stage: v.nullable(v.picklist(prStages)),
   draft: v.boolean(),
@@ -29,7 +32,7 @@ export type PrGlance = v.InferOutput<typeof prGlance>
 const checkStates = ['passed', 'failed', 'running', 'skipped', 'cancelled', 'unknown'] as const
 export type PrCheckState = (typeof checkStates)[number]
 
-/** Warum Angaben fehlen; `differs`: Auf GitHub steht ein anderer Stand als auf dem Rechner. */
+/** Warum Angaben fehlen; `differs`: Auf der Plattform steht ein anderer Stand als auf dem Rechner. */
 const problems = [
   'offline',
   'signed-out',
@@ -43,7 +46,7 @@ const problems = [
 ] as const
 export type PrViewProblem = (typeof problems)[number]
 
-/** `none`: kein Diff (Bild, bei GitHub zu groß). `cut`: gekürzt. `large`: weggelassen, weil es insgesamt zu viel ist. */
+/** `none`: kein Diff (Bild, bei der Plattform zu groß). `cut`: gekürzt. `large`: weggelassen, weil es insgesamt zu viel ist. */
 const prFileView = v.object({
   path: v.string(),
   added: count,
@@ -78,7 +81,7 @@ export const prView = v.object({
   commits: v.exactOptional(v.object({ count, more: v.boolean() })),
   /** Fehlt, wenn sich kein Diff lesen ließ. `total`, `added` und `removed` zählen auch, was in `items` fehlt. */
   files: v.exactOptional(v.object({ items: v.array(prFileView), total: count, added: count, removed: count })),
-  /** Fehlt ohne Stand von GitHub, ebenso `comments`. */
+  /** Fehlt ohne Stand der Plattform, ebenso `comments`. */
   checks: v.exactOptional(
     v.array(v.object({ name: v.string(), state: v.picklist(checkStates), ms: v.exactOptional(count) }))
   ),
@@ -87,10 +90,10 @@ export const prView = v.object({
 })
 export type PrView = v.InferOutput<typeof prView>
 
-type Ownable = Pick<PullRequest, 'assignees' | 'github' | 'stage' | 'blockers'>
+type Ownable = Pick<PullRequest, 'assignees' | 'platform' | 'stage' | 'blockers'>
 
 export const isMine = (pr: Ownable, login: string | null): boolean =>
-  login !== null && (pr.assignees.includes(login) || pr.github?.author === login)
+  login !== null && (pr.assignees.includes(login) || (pr.platform?.own ?? pr.platform?.author === login))
 export const isInReview = (pr: Ownable): boolean =>
-  pr.stage === 'in-review' || !!pr.github?.labels.includes('ready-for-feedback')
-export const isBlocked = (pr: Ownable): boolean => pr.blockers.length > 0 || !!pr.github?.labels.includes('blocked')
+  pr.stage === 'in-review' || !!pr.platform?.labels.includes('ready-for-feedback')
+export const isBlocked = (pr: Ownable): boolean => pr.blockers.length > 0 || !!pr.platform?.labels.includes('blocked')

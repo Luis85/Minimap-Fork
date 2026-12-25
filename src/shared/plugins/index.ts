@@ -8,6 +8,7 @@
  * Das Design-Studio steht vor dem Systemmonitor: Beide Bereiche stehen ohne `before` am Ende des Ribbons, das Studio
  * wie früher zuerst. Die Assistenten des Studios (ohne eigenen Bereich) folgen dem Studio, das sie nutzen.
  */
+import { azureDevOpsPlugin } from './azure-devops'
 import { canvasPlugin } from './canvas'
 import { checkedPlugins, type Plugin } from './define'
 import { diagramsPlugin } from './diagrams'
@@ -53,6 +54,7 @@ export const corePlugins = checkedPlugins([
   interactionsPlugin,
   pullRequestsPlugin,
   githubControlCenterPlugin,
+  azureDevOpsPlugin,
   extensionDevelopmentPlugin,
   sessionsPlugin,
   terminalPlugin,

@@ -63,6 +63,8 @@ describe('die geschlossene Menge des Steuerns', () => {
 
   it('kennt jede Seite der Kern-Erweiterungen; eine neue ist erst zu prüfen: Führt sie zu mehr Zugriff?', () => {
     expect(pagesOf(corePlugins).toSorted()).toEqual([
+      // Öffnen liest nur Dateien und App-Daten; verbinden und abrufen kann nur ein Klick (azure-devops/05).
+      'azureDevOps',
       'decisions',
       'gitControlCenter',
       'githubControlCenter',
