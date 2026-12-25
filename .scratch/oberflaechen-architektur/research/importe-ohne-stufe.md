@@ -80,4 +80,4 @@ Ticket 63 verlangt leere Listen. Beim Abgleich fielen Zeilen auf, die kein Ticke
 
 ## Was die Einordnung als neutral nicht prüft
 
-Der Prüflauf (`.fallowrc.frame.jsonc`) hat für die Zone „neutral“ keine Regel: Ein neutrales Modul darf Bereiche importieren, ohne dass es auffällt. Das Werkzeug dafür ist Ticket 78 (Branch `pr-357/befunde-umweg`, `needs-triage`). Zwei der neuen täten das heute, `shared/agent-provider` (`cli-calls/types`, `provider-quota`) und `shared/git/diff-lines` (Typ `GitPatch` aus `git-bar`). Die Tickets 64 und 65 lösen diese Importe, bevor sie die Module eintragen.
+Der Prüflauf (`.fallowrc.frame.jsonc`) hat für die Zone „neutral“ keine Regel: Ein neutrales Modul darf Bereiche importieren, ohne dass es auffällt. Das Werkzeug dafür ist Ticket 78 (`needs-triage`). Zwei der neuen täten das heute, `shared/agent-provider` (`cli-calls/types`, `provider-quota`) und `shared/git/diff-lines` (Typ `GitPatch` aus `git-bar`). Die Tickets 64 und 65 lösen diese Importe, bevor sie die Module eintragen.

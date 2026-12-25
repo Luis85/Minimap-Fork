@@ -79,12 +79,25 @@ export function brokenEntries(
 
 const isArea = (zone: string | undefined): boolean => zone === 'area' || zone === 'frame-area-files'
 
-/** Importe einer als gemeinsam gelisteten Datei in einen Bereich, als `<von> → <nach>`. */
-export function commonIntoArea(classes: Classes, imports: Imports): string[] {
+/**
+ * Die zwei neutralen Dateien, die Bereiche importieren dürfen, weil sie die App zusammensetzen: der Einstieg und die Liste
+ * der Kern-Erweiterungen.
+ */
+export const NEUTRAL_INTO_AREA: ReadonlySet<string> = new Set([
+  'src/renderer/src/main.ts',
+  'src/renderer/src/plugins/index.ts'
+])
+
+/**
+ * Importe einer neutralen Datei der Oberfläche in einen Bereich, als `<von> → <nach>`: der als gemeinsam gelisteten und
+ * der Ordner für alle (`util/`, `menus/`, `errors/`, `app/` …). Über sie käme der Rahmen sonst ungesehen an einen Bereich;
+ * fallow prüft die Zone `neutral` nur als Ziel. Ausgenommen sind die Dateien aus `except`.
+ */
+export function neutralIntoArea(classes: Classes, imports: Imports, except = NEUTRAL_INTO_AREA): string[] {
   const zoneOf = zonesFor(classes)
-  return classes.common.flatMap((from) =>
-    (imports.get(from) ?? []).filter((to) => isArea(zoneOf(to))).map((to) => `${from} → ${to}`)
-  )
+  return [...imports]
+    .filter(([from]) => zoneOf(from) === 'neutral' && !except.has(from))
+    .flatMap(([from, targets]) => targets.filter((to) => isArea(zoneOf(to))).map((to) => `${from} → ${to}`))
 }
 
 /**
