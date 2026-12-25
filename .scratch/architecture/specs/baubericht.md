@@ -64,3 +64,7 @@ Zahl der CI-Läufe: 2 (je einer pro Prüfstand, Stand von `main` und Doku).
 | Vier Mal Leser fremder Dateien mit überlinearer Laufzeit | eigene Zeile in den Regeln für Schreiber und Prüfer |
 | SPUR fast doppelt gebaut | Vor dem Beginn sagen, wer ein Bündel nimmt |
 | `stand` läuft dem Review immer voraus | Gepusht wird der letzte freigegebene Merge-Commit |
+| SPUR und KERN in zwei Sitzungen begonnen (Rückmeldung Improvement) | Eine Belegungsliste, geschrieben nur von der Review-Sitzung, die jeden Befund gleich zuteilt |
+| Befunde ließen mehrere Wege offen (Rückmeldung Improvement) | Die Entscheidung steht im Befund, bevor er zugeteilt wird |
+| Automatische Folgerunden hätten das Schreiberlimit gesprengt | Funde des zweiten Blicks gehen in den Eingang zurück |
+| `vue-tsc` brach nach dem Zusammenführen am Speicher ab | Reicht der Speicher nicht, belegt es die CI des Prüfstands |
