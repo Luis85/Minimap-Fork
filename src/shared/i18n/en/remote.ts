@@ -164,7 +164,7 @@ export const remote = {
     empty: 'No pull requests in the open projects',
     unread: 'Pull requests could not be read',
     gone: 'This pull request is no longer available.',
-    neverSynced: 'Not synced with GitHub yet',
+    neverSynced: 'Not synced yet',
     ci: { passed: 'CI passed', failed: 'CI failed', pending: 'CI running' },
     blocked: 'Blocked',
     blockedBy: (refs: string): string => `Blocked by ${refs}`,
@@ -190,17 +190,17 @@ export const remote = {
     noChecks: 'No checks',
     noComments: 'No comments',
     noDiff: 'No diff available',
-    noGithub: 'Nothing read from GitHub',
+    notRead: 'Nothing read from the platform',
     problem: {
-      offline: 'GitHub not reachable',
-      'signed-out': 'Not signed in to GitHub',
+      offline: 'Platform not reachable',
+      'signed-out': 'Not signed in',
       unavailable: 'Unavailable',
       stale: 'Out of date',
-      differs: 'GitHub has a different version',
+      differs: 'The platform has a different version',
       missing: 'Branch not found on the PC',
       conflict: 'Conflicting records on the PC',
       busy: 'Another action is running',
-      unsupported: 'No GitHub repository'
+      unsupported: 'Repository not supported'
     }
   }
 }

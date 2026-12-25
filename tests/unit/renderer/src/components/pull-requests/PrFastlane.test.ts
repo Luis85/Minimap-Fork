@@ -25,7 +25,8 @@ function item(labels: string[], fields: Partial<PullRequest> = {}): PullRequest 
     merged: false,
     closed: false,
     local: true,
-    github: {
+    platform: {
+      kind: 'github',
       repository: 'org/demo',
       number: 12,
       url: 'https://github.com/org/demo/pull/12',
@@ -41,6 +42,15 @@ function item(labels: string[], fields: Partial<PullRequest> = {}): PullRequest 
     approval: null,
     ...fields
   }
+}
+const lane = {
+  repository: 'org/demo',
+  number: 12,
+  url: '',
+  head: 'abc',
+  labels: ['fastlane'],
+  draft: true,
+  author: 'Ada'
 }
 const snapshotOf = (pr: PullRequest): PrSnapshot => ({
   items: [pr],
@@ -90,8 +100,8 @@ describe('Fastlane in der Übersicht', () => {
   })
 
   it.each([
-    ['offline', 'GitHub nicht erreichbar.'],
-    ['signed-out', 'Nicht bei GitHub angemeldet.'],
+    ['offline', 'Plattform nicht erreichbar.'],
+    ['signed-out', 'Nicht angemeldet.'],
     ['rate-limit', 'Anfragegrenze von GitHub erreicht.']
   ] as const)('nennt den Grund, wenn es nicht geht: %s', async (reason, text) => {
     const { change, toggle, view } = await overview(item([]))
@@ -104,7 +114,8 @@ describe('Fastlane in der Übersicht', () => {
   })
 
   it.each([
-    ['ohne GitHub', { github: null }],
+    ['ohne Plattform', { platform: null }],
+    ['bei Azure DevOps', { platform: { ...lane, kind: 'azure-devops' as const } }],
     ['geschlossen', { closed: true }]
   ])('fehlt %s', async (_name, fields) => {
     const { toggle, view } = await overview(item(['fastlane'], fields))
