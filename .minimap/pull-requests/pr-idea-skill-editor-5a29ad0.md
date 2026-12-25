@@ -73,7 +73,7 @@ github:
 
 ## Tickets
 
-- `.scratch/skills/issues/01-abgleich-zwischen-agenten.md` · offen
+- `.scratch/skills/issues/01-abgleich-zwischen-agenten.md` · Fragen geklärt (D6 bis D9)
 - `.scratch/skills/issues/02-schreibregeln-und-freigaben.md` · offen
 - `.scratch/skills/issues/03-maengel-aus-sessions-erkennen.md` · offen
 
@@ -81,10 +81,9 @@ github:
 
 ## Offen
 
-1. Wann wird abgeglichen, und was sieht der Nutzer vor dem Schreiben?
-2. Unter welchen Regeln ändert Minimap Projekt-Skills, die es nicht selbst erzeugt hat? ADR 0035 erlaubt das bisher nicht, D2 braucht dafür eine neue ADR.
-3. Wie grenzt sich der Editor von den Workflow-Skills ab, die aus einer veröffentlichten Fassung entstehen?
-4. Welche der drei Mängel lassen sich aus Session-Daten erkennen, und bei welchen Anbietern? (Recherche)
+1. Unter welchen Regeln ändert Minimap Projekt-Skills, die es nicht selbst erzeugt hat? ADR 0035 erlaubt das bisher nicht, D2 braucht dafür eine neue ADR.
+2. Wie grenzt sich der Editor von den Workflow-Skills ab, die aus einer veröffentlichten Fassung entstehen?
+3. Welche der drei Mängel lassen sich aus Session-Daten erkennen, und bei welchen Anbietern? (Recherche)
 
 ## Änderungen
 
@@ -102,6 +101,7 @@ github:
 - **D6 Beim Abgleich gilt keine Fassung von selbst:** Beide Ordner sind gleichberechtigt. Waren sie gleich, schreibt Minimap beim Speichern beide. Weichen sie ab, zeigt es „abweichend“ und den Unterschied, und der Nutzer übernimmt eine Seite oder führt beide zusammen. Grund: Agenten schreiben selbst in beide Ordner. Folge: Abweichungen brauchen gelegentlich eine Entscheidung.
 - **D7 Abgeglichen wird nur, was der Nutzer auswählt:** Im Editor legt man je Skill fest, für welche Agenten er gilt. Kommt einer dazu, legt Minimap die zweite Fassung nach einer Vorschau an. Liegt ein Skill in beiden Ordnern, gilt er als verbunden. Grund: Viele Skills sind nur für einen Agenten geschrieben, auch in diesem Projekt. Folge: Der Ordner allein bestimmt die Zuordnung, Minimap speichert nichts zusätzlich.
 - **D8 Gemeinsamer Inhalt, eigene Angaben je Agent:** Name, Beschreibung, Anleitung und Begleitdateien sind in beiden Fassungen gleich. Freigaben und andere Sonderangaben bleiben beim jeweiligen Agenten, der Editor zeigt sie getrennt. Grund: Eine Freigabe wirkt nur dort, wo sie bewusst gesetzt wurde. Folge: „Abweichend“ meint nur den gemeinsamen Teil.
+- **D9 Speichern ohne Vorschau, heikle Schritte mit:** Textänderungen gehen beim Speichern sofort in alle verbundenen Fassungen, und Minimap nennt die Dateien. Eine Vorschau mit Bestätigung kommt bei geänderten Freigaben, einer neuen Fassung für einen weiteren Agenten, einer Abweichung sowie beim Umbenennen und Löschen. Grund: Beim Verfeinern speichert man oft, eine ständige Vorschau würde ungelesen weggeklickt. Folge: Minimap schreibt nur auf Klick; Änderungen eines Agenten gleicht es nie von selbst ab.
 
 </details>
 

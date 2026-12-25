@@ -26,12 +26,14 @@ Während der Arbeit legt der Agent Skills an, um Aufgaben zu automatisieren. Ver
 - **D6 Beim Abgleich gilt keine Fassung von selbst:** Beide Ordner sind gleichberechtigt. Waren sie gleich, schreibt Minimap beim Speichern beide. Weichen sie ab, zeigt es „abweichend“ und den Unterschied; der Nutzer übernimmt eine Seite oder führt beide zusammen. Verworfen: ein führender Ordner und „die neuere Fassung gewinnt“, weil dabei Änderungen verloren gehen.
 - **D7 Abgeglichen wird nur, was der Nutzer auswählt:** Je Skill legt man fest, für welche Agenten er gilt. Kommt einer dazu, entsteht die zweite Fassung nach einer Vorschau. Liegt ein Skill in beiden Ordnern, gilt er als verbunden; mehr speichert Minimap nicht. Später möglich: eine Vorgabe je Projekt für neue Skills.
 - **D8 Gemeinsamer Inhalt, eigene Angaben je Agent:** Name, Beschreibung, Anleitung und Begleitdateien sind in beiden Fassungen gleich. Freigaben und andere Sonderangaben (etwa `allowed-tools` oder `agents/openai.yaml`) bleiben beim jeweiligen Agenten und stehen im Editor getrennt. „Abweichend“ meint nur den gemeinsamen Teil. Verworfen: völlig gleiche Fassungen und ein Verbot von Sonderangaben.
+- **D9 Speichern ohne Vorschau, heikle Schritte mit:** Textänderungen gehen sofort in alle verbundenen Fassungen, Minimap nennt die Dateien. Eine Vorschau mit Bestätigung kommt bei geänderten Freigaben, einer neuen Fassung für einen weiteren Agenten, einer Abweichung sowie beim Umbenennen und Löschen. Geschrieben wird nur auf Klick; Änderungen eines Agenten gleicht Minimap nie von selbst ab.
 
 ## Offen
 
-- Abgleich zwischen den Ordnern: [01](issues/01-abgleich-zwischen-agenten.md)
 - Schreibregeln, Freigaben und Abgrenzung zu Workflow-Skills: [02](issues/02-schreibregeln-und-freigaben.md)
 - Erkennbare Mängel aus Session-Daten: [03](issues/03-maengel-aus-sessions-erkennen.md)
+
+Geklärt: Abgleich zwischen den Ordnern (D6 bis D9), [01](issues/01-abgleich-zwischen-agenten.md).
 
 ## Berührungspunkte
 

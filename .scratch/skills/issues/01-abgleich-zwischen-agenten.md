@@ -12,6 +12,7 @@
   - Beleg: manuell · D6 in der Spezifikation, vom Nutzer am 25.12.2026 entschieden
 - [x] Festgelegt ist, was mit Angaben geschieht, die nur ein Agent versteht, etwa allowed-tools.
   - Beleg: manuell · D8 in der Spezifikation, vom Nutzer am 25.12.2026 entschieden
-- [ ] Festgelegt ist, wann abgeglichen wird und was der Nutzer vorher sieht.
+- [x] Festgelegt ist, wann abgeglichen wird und was der Nutzer vorher sieht.
+  - Beleg: manuell · D7 und D9 in der Spezifikation, vom Nutzer am 25.12.2026 entschieden
 
 ## Comments
