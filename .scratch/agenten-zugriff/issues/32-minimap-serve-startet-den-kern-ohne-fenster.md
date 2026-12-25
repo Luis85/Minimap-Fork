@@ -32,3 +32,5 @@ Befehle außerhalb des Katalogs zweigen vor `parseCli` ab wie `ecs` (`src/main/a
   - Prüfung: review · Messung im E2E unter Windows, macOS und Linux, Wert im Kommentar des Tickets · manual
 
 ## Comments
+
+- 2026-12-25 (Entscheidung des Nutzers): E260: Ist der Server `minimap` in den Einstellungen aus, startet `minimap serve` trotzdem, meldet sich bereit und sagt deutlich, dass der Zugang aus ist. Die Einstellung bleibt unberührt.
