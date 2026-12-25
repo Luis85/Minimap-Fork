@@ -246,7 +246,8 @@ export function draftOfView(view: CheckpointView | undefined, questionId: string
     const step = view.step === undefined ? {} : { step: view.step }
     return { version, round: { branches: view.branches, skipped, ...step, ...(overview && { overview }) } }
   }
-  const branch = view?.branches.active[questionId]
+  const active = view?.branches.active ?? {}
+  const branch = Object.hasOwn(active, questionId) ? active[questionId] : undefined
   const read = v.safeParse(draftAnswersSchema, branch?.answers)
   if (!read.success || branch?.confirmed) return undefined
   const { version, option, values, recheck } = read.output
