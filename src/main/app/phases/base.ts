@@ -18,6 +18,7 @@ import { settingsParts } from '../prompt-parts'
 import type { HeadlessRun } from '../headless'
 import type { ServeRun } from '../serve-run'
 import type { StartFailure } from '../start-failure'
+import { uncaughtDialog, unseenDialogs } from '../unseen-dialog'
 import type { Late } from './late-parts'
 
 type Setup = Extract<ReturnType<typeof prepareProcess>, { locked: false }>
@@ -76,7 +77,7 @@ export function composeBase({ parts, shell, failure, headless, serve, late }: St
   const { mcpEndpoint, pty, sessionTokens } = endpointParts
   // Minimaps eigene Werkzeuge für Ollama (ollama-integration/10); ohne Fenster läuft kein Erweiterungs-Host.
   const { localTools, offers } = localToolsOf(() => (headless ? undefined : late.get('hosted').inProcess))
-  const loggedParts = parts.logged(
+  const systemParts = parts.logged(
     log,
     mcpEndpoint.environment,
     appFiles,
@@ -86,7 +87,12 @@ export function composeBase({ parts, shell, failure, headless, serve, late }: St
     programs,
     stored
   )
-  const { dialog, shell: systemShell, clipboard } = loggedParts
+  // Der Kern ohne Fenster zeigt keinen Dialog, solange keines zu sehen ist; für alle Teile hier an einer Stelle.
+  const seen = () => late.get('windows').hasVisibleWindow()
+  const dialog = serve ? unseenDialogs(systemParts.dialog, seen, log) : systemParts.dialog
+  if (serve) own(uncaughtDialog(process, dialog))
+  const loggedParts = serve ? { ...systemParts, dialog } : systemParts
+  const { shell: systemShell, clipboard } = loggedParts
   // Ein Dialog ohne Fenster bliebe ungesehen und hielte den Prozess; bei `minimap serve` nennt ihn die CLI.
   if (!serve)
     failure.report = (reason) =>

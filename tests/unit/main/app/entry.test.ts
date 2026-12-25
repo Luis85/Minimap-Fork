@@ -9,7 +9,7 @@ const { compose, exit } = vi.hoisted(() => ({ compose: vi.fn(), exit: vi.fn() })
 vi.mock('@src/main/app/compose', () => ({ compose }))
 vi.mock('@src/main/app/host-parts', () => ({
   hostParts: () => ({}),
-  hostShell: { info: () => ({ packaged: true }), exit },
+  hostShell: { info: () => ({ packaged: true }), exit, whenReady: async () => {} },
   prepareAutopilotProcess: () => {},
   prepareServeProcess: () => ({ onLine: () => {}, onEnd: () => {}, onSignal: () => {}, say: () => {} })
 }))
@@ -43,6 +43,7 @@ it('serve baut die App zusammen, aber als Kern ohne Fenster (agenten-zugriff/32)
   process.argv = ['Minimap', 'serve', '--ozone-platform=headless']
   await import('@src/main/index')
   expect(compose).toHaveBeenCalledExactlyOnceWith(expect.anything(), expect.anything(), {
+    quitAsked: expect.any(Function),
     doorChanged: expect.any(Function),
     ready: expect.any(Function)
   })

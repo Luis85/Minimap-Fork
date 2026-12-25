@@ -79,6 +79,11 @@ interface QuitFlowOptions {
   sessionEnds?(): void
   /** Nichts zu fragen: keine Umgebung offen, kein Stoppen im Gang. Dann hält nichts das Beenden an. */
   quiet(): boolean
+  /**
+   * Nur im Kern ohne Fenster (agenten-zugriff/32): `true`, wenn er dieses Beenden übernimmt. Dann hält der Ablauf es an,
+   * fragt nicht und bleibt `idle`. `quiet`: ob es sonst ohne Rückfrage durchginge.
+   */
+  takes?(quiet: boolean): boolean
   /** Die Schritte nach der Rückfrage, erst bei `will-quit` gefragt (`Lifecycle.quitSteps`). */
   steps(): readonly QuitStep[]
   log: Pick<Logger, 'error' | 'info'>
@@ -235,8 +240,15 @@ export function quitFlow(app: QuitApp, options: QuitFlowOptions): QuitFlow {
 
   app.on('before-quit', (event) => {
     if (phase !== 'idle' && phase !== 'asking') return
-    // Nichts offen: durchlassen, ohne Rückfrage.
-    if (phase === 'idle' && quiet()) return allow()
+    if (phase === 'idle') {
+      const nothingOpen = quiet()
+      if (options.takes?.(nothingOpen)) {
+        event.preventDefault()
+        return cancel()
+      }
+      // Nichts offen: durchlassen, ohne Rückfrage.
+      if (nothingOpen) return allow()
+    }
     // Electron wartet nicht. Der Ablauf beendet die App danach selbst noch einmal.
     event.preventDefault()
     if (phase === 'asking') again ||= !decided
@@ -255,7 +267,7 @@ export function quitFlow(app: QuitApp, options: QuitFlowOptions): QuitFlow {
   app.on('query-session-end', (event) => {
     if (phase === 'done' || (phase === 'idle' && quiet())) return
     event.preventDefault()
-    if (phase === 'idle') question()
+    if (phase === 'idle' && !options.takes?.(false)) question()
   })
 
   // Die Sitzung endet, ob die App will oder nicht: ohne Rückfrage sofort die Schritte.
@@ -273,6 +285,8 @@ export function quitFlow(app: QuitApp, options: QuitFlowOptions): QuitFlow {
     requestIfQuiet() {
       if (phase !== 'idle') return phase !== 'asking'
       if (!quiet()) return false
+      // Schon beschlossen, bevor Electron `before-quit` meldet: Dieses Beenden kommt vom Kern selbst (`takes`).
+      allow()
       quit()
       return true
     },

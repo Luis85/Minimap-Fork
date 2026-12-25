@@ -22,6 +22,7 @@ export const dialogs: DialogsMessages = {
     failed: 'Minimap could not start.',
     detail: (reason, logFolder) => `${reason}\n\nLog: ${logFolder}`
   },
+  uncaught: 'Unexpected error in the Minimap main process',
   quit: {
     nativeClosing: (count) =>
       count === 1 ? '1 agent task will be interrupted.' : count + ' agent tasks will be interrupted.',
