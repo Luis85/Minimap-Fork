@@ -51,6 +51,25 @@ describe('Die Zahl am Reiter', () => {
     expect(tab(page, 'Backlog')).toBe('Backlog')
   })
 
+  it('behält die neue Zahl, wenn die Einzelheiten eines Pull Requests nur dessen CI nachtragen', async () => {
+    const pull = computer.addPull({ id: 'p', title: 'Suche' })
+    const other = computer.addPull({ id: 'q', title: 'Druck' })
+    const checks = [{ name: 'Unit', state: 'failed' as const }]
+    const tickets = { items: [], total: 0 }
+    const view = { description: '', author: 'kim', assignees: [], branch: 'b', base: 'main', tickets, checks }
+    computer.pullViews.set('p', 'pending')
+    const page = await pairedPage()
+    await openTab(page, 'Backlog')
+    await open(page)
+    Object.assign(other, { handover: 'question' })
+    await settle(61_000)
+    expect(tab(page, 'Backlog')).toBe('Backlog1 braucht dich')
+    computer.pullViews.set('p', { row: pull, view })
+    await settle(5_000)
+    expect(page.find('.failed').exists()).toBe(true)
+    expect(tab(page, 'Backlog')).toBe('Backlog1 braucht dich')
+  })
+
   it('zählt über einer offenen Session weiter, auch nach dem Neuladen dort', async () => {
     computer.add({ id: 'a', title: 'Eins' }, { writable: true })
     computer.add({ id: 'b', title: 'Zwei' })
@@ -111,6 +130,37 @@ it('bietet nach einer Entscheidung die nächste wartende Session an, vorher nich
   await click(page, 'Einmal erlauben')
   await click(page, 'Nächste: Zwei')
   expect(page.get('.view h1').text()).toBe('Zwei')
+})
+
+describe('„Nächste“', () => {
+  /** Beantwortet die offene Session und gibt die Seite zurück. */
+  async function answered(page: Page): Promise<void> {
+    await settle(GUARD_MS)
+    Object.assign(computer.views.get('a')!, { status: 'running', requests: [], writable: true })
+    computer.rows[0]!.status = 'running'
+    await click(page, 'Einmal erlauben')
+  }
+  const asking = { status: 'needs-you' as const, runId: 'l', requests: [command] }
+
+  it('wechselt für einen Hauptchat auch das Projekt', async () => {
+    computer.add({ id: 'a', title: 'Chat A', main: 'A', status: 'needs-you' }, asking)
+    computer.add({ id: 'b', title: 'Chat B', main: 'B', project: 'shop', status: 'needs-you', quietMs: 9 })
+    const page = await pairedPage()
+    await openTab(page, 'Chat')
+    await answered(page)
+    await click(page, 'Nächste: Chat B')
+    expect(page.get<HTMLSelectElement>('.view select').element.value).toBe('B')
+  })
+
+  it('übergeht eine Session, der man hier nicht antworten kann', async () => {
+    computer.add({ id: 'a', title: 'Eins', status: 'needs-you' }, asking)
+    computer.add({ id: 'b', title: 'Zu', status: 'needs-you', closed: true })
+    computer.add({ id: 'c', title: 'Drei', status: 'needs-you' })
+    const page = await pairedPage()
+    await open(page)
+    await answered(page)
+    expect(button(page, 'Nächste: Drei').exists()).toBe(true)
+  })
 })
 
 it('zeigt am Entwurf keine Antwort ohne ihre Frage, sondern den Weg zu ihr', async () => {

@@ -2,6 +2,7 @@
 import { computed, shallowRef } from 'vue'
 import type { RemoteRow } from '../../../../shared/remote'
 import { listSessions } from '../api/sessions'
+import { isReadOnly } from '../session-groups'
 import { useConnection } from './use-connection'
 import { useLive } from './use-live'
 import { useNotifications } from './use-notifications'
@@ -33,7 +34,8 @@ export function useSessions() {
     )
   }
   useLive('', load)
-  /** Die nächste, die dich braucht, außer `id`. */
-  const nextAfter = (id: string | undefined): RemoteRow | undefined => waiting.value.find((row) => row.id !== id)
+  /** Die nächste, der du hier antworten kannst, außer `id`. */
+  const nextAfter = (id: string | undefined): RemoteRow | undefined =>
+    waiting.value.find((row) => row.id !== id && !isReadOnly(row))
   return { rows, others, counts, nextAfter }
 }

@@ -48,6 +48,16 @@ it('führt aus einem Reiter erst zum Chat zurück, bevor die Seite endet', async
   expect(document.title).toBe('Chat · Minimap')
 })
 
+it('führt auch aus einer Session über einen anderen Reiter gleich zum Chat zurück', async () => {
+  const page = await pairedPage()
+  await open(page)
+  const back = vi.spyOn(history, 'go').mockImplementation(() => {})
+  await openTab(page, 'Gerät')
+  expect(back).toHaveBeenCalledWith(-1)
+  await gesture(0)
+  expect(page.get('nav.tabs [aria-current]').text()).toBe('Chat')
+})
+
 it('geht mit „Zurück“ im Verlauf zurück und legt beim Wechsel der Reiter nichts an', async () => {
   const page = await pairedPage()
   await open(page)

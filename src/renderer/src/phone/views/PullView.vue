@@ -3,7 +3,7 @@
  * Ein Pull Request zum Lesen: Stand, laufende Sessions, Beschreibung mit Tickets, Änderungen, Prüfungen und Diskussion.
  * In der Übersicht führt ein Knopf in die Session dazu; fragt der Autopilot, antwortet man dort im Eingabefeld.
  */
-import { computed, ref, useId, watch } from 'vue'
+import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
 import type { RemoteRow, RemoteStart } from '../../../../shared/remote'
 import type { RemotePull } from '../../../../shared/remote/pulls'
 import { usePrMessages } from '../../composables/use-pr-messages'
@@ -70,6 +70,13 @@ const mayHand = computed(() => device.value.start)
 const working = computed(() => sessions.value.some(({ status }) => status === 'running' || status === 'needs-you'))
 
 const panel = useId()
+const shown = useTemplateRef('shown')
+/** Wechselt den Reiter von einem Knopf aus, der dabei verschwindet: Der Fokus geht auf den neuen Inhalt. */
+async function reveal(part: PullTab): Promise<void> {
+  tab.value = part
+  await nextTick()
+  shown.value?.focus()
+}
 const row = computed(() => answer.value?.row ?? props.pull)
 const view = computed(() => answer.value?.view)
 const checked = computed(() => ciOf(view.value?.checks))
@@ -129,6 +136,7 @@ const unread = computed(() => {
     <p v-if="unhanded" class="notice" role="alert">{{ t.autopilot.problem[unhanded] }}</p>
     <div
       :id="panel"
+      ref="shown"
       :key="tab"
       class="scroll"
       role="tabpanel"
@@ -145,13 +153,13 @@ const unread = computed(() => {
         />
       </div>
       <RequestCard v-if="tab === 'overview' && question" v-model="picked" :request="question" />
-      <FailedChecks v-if="tab === 'overview' && failedChecks.length" :names="failedChecks" @open="tab = 'checks'" />
+      <FailedChecks v-if="tab === 'overview' && failedChecks.length" :names="failedChecks" @open="reveal('checks')" />
       <PullSessions v-if="tab === 'overview' && sessions.length" :sessions="sessions" @open="$emit('open', $event)" />
       <PullPanel v-if="view" :tab="tab" :view="view" :row="row" :no-worktree="noWorktree" />
       <LoadingState v-else-if="loading" />
     </div>
     <div v-if="answerIn && tab !== 'overview'" class="dock choice">
-      <button type="button" class="button primary" @click="tab = 'overview'">{{ t.reply }}</button>
+      <button type="button" class="button primary" @click="reveal('overview')">{{ t.reply }}</button>
     </div>
     <PullDock
       v-else-if="answerIn"

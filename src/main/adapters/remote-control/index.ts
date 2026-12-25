@@ -9,13 +9,13 @@ import {
   remoteItems,
   remotePaths,
   remoteStart,
-  type RemoteOffer,
   type RemoteReceipt,
   type RemoteView
 } from '../../../shared/remote'
 import { remotePublish } from '../../../shared/remote/publish'
 import { remoteHandover } from '../../../shared/remote/pulls'
 import { checkLocal, firewall } from './diagnostics'
+import { asking, withoutRequest } from './device-rights'
 import { manifest, worker } from './install'
 import { stream } from './stream'
 import { addresses, identity, pairing, privateAddress } from './identity'
@@ -175,15 +175,6 @@ async function readSession(id: string, scope: RequestScope) {
   reply(scope, view && shownTo(scope, view))
 }
 
-/** Das Angebot für ein Gerät ohne das Recht für Freigaben: Es kann sie auch nicht im Voraus erteilen. */
-const asking = (offer: RemoteOffer): RemoteOffer => ({
-  ...offer,
-  providers: offer.providers.map((provider) => ({
-    ...provider,
-    profiles: provider.profiles.filter((profile) => profile !== 'allow-all')
-  }))
-})
-
 /** Die offenen Projekte oder das Angebot von `project` für eine neue Session: nur mit dem Recht dazu. */
 async function readStarts(scope: RequestScope, project?: string) {
   const { chat, allowed, devices, token, finish } = scope
@@ -220,8 +211,7 @@ async function readPulls(scope: RequestScope, id?: string) {
 /** Die Liste der Sessions; was eine gerade fragt, erfährt nur, wer antworten darf. */
 async function listSessions(scope: RequestScope) {
   const rows = await scope.chat.list()
-  const control = scope.devices.controls(scope.token)
-  reply(scope, control ? rows : rows.map(({ asks: _asks, ...row }) => row))
+  reply(scope, scope.devices.controls(scope.token) ? rows : rows.map(withoutRequest))
 }
 
 /** Wie viele Pull Requests auf eine Antwort warten. */
@@ -329,9 +319,12 @@ async function post(request: IncomingMessage, scope: RequestScope) {
   if (request.url === remotePaths.action) return act(input, scope)
   if (request.url === remotePaths.sync) return syncPulls(scope)
   if (request.url === remotePaths.start)
-    return begin(remoteStart, input, scope, (order, authorized) => {
+    return begin(remoteStart, input, scope, async (order, authorized) => {
       const approves = () => order.profile !== 'allow-all' || scope.devices.controls(scope.token)
-      return chat.starts.start(order, () => authorized() && approves())
+      const started = await chat.starts.start(order, () => authorized() && approves())
+      return 'row' in started && !scope.devices.controls(scope.token)
+        ? { ...started, row: withoutRequest(started.row) }
+        : started
     })
   if (request.url === remotePaths.publish) return begin(remotePublish, input, scope, chat.ideas.publish)
   if (request.url === remotePaths.handover) return begin(remoteHandover, input, scope, chat.pulls.hand)

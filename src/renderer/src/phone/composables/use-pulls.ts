@@ -30,6 +30,8 @@ export function usePulls(wanted: () => boolean) {
     })
     return { ...read, rows }
   })
+  /** Die Zeilen, wie der Rechner sie zuletzt schickte; sie ändern sich nur mit einer neuen Antwort. */
+  const read = () => answer.value?.list.rows
   /** Der letzte Versuch schlug fehl; eine ältere Liste bleibt stehen. */
   const failed = ref(false)
   let disposed = false
@@ -86,5 +88,5 @@ export function usePulls(wanted: () => boolean) {
     answer.value = undefined
     checked.clear()
   }
-  return { list, failed, refresh, syncing, sync, noteCi, reset }
+  return { list, read, failed, refresh, syncing, sync, noteCi, reset }
 }

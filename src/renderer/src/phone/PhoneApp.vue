@@ -56,20 +56,13 @@ const { rows, others, counts, nextAfter } = useSessions()
 const { projects, project, chat, choose } = useHome(rows, route)
 const home = computed(() => ({ projects: projects.value, project: project.value }))
 const pulls = usePulls(() => route.value.tab === 'pulls' && (wide.value || !route.value.pull))
-const waitingPulls = useWaitingPulls(() => pulls.list.value?.rows)
+const waitingPulls = useWaitingPulls(pulls.read)
 const waiting = computed(() => ({ ...counts.value, pulls: waitingPulls.value }))
 const { session, pull, selected, form, detail, writing, source, inPull } = useOpened({
   home: chat,
   route,
   rows,
   pulls: () => pulls.list.value?.rows
-})
-const { origin, show, closeForm, openPull, closePull } = useWays({
-  route,
-  trail,
-  move,
-  go,
-  pulls: computed(() => pulls.list.value?.rows)
 })
 const locked = computed(() => !paired.value || pairing.value)
 /** Was gerade geschah, bis man weitergeht: Das Geöffnete verschwand, oder eine neue Session blieb ohne Verknüpfung. */
@@ -84,6 +77,16 @@ const start = useNewSession((row, linked) => {
   if (writing.value === start.form.value) go({ ...origin(), session: row })
   if (!linked) news.value = t.value.pulls.unlinked
 }, kept.orders)
+const { origin, show, closeForm, openPull, closePull, openSession, openNext, openForm, withdraw } = useWays({
+  route,
+  trail,
+  move,
+  go,
+  choose,
+  drafts,
+  orders: start.drafts,
+  pulls: computed(() => pulls.list.value?.rows)
+})
 /** Der Grund steht im Formular, zu dem er gehört, sonst über der Liste. */
 const problemHere = computed(() => (writing.value === start.form.value ? start.problem.value : undefined))
 /** Ob der Reiter „Chat“ den Hauptchat zeigt und nichts, was aus ihm hervorging. */
@@ -107,11 +110,8 @@ function go(next: Route, from?: string, over = false): void {
 }
 function settle(from?: string): void {
   news.value = undefined
+  withdraw()
   void settleFocus(from)
-}
-/** Ein Vorschlag für die Nachricht; was schon dasteht, bleibt. */
-function suggest(texts: Map<string, string>, id: string, text: string | undefined): void {
-  if (text && !texts.get(id)?.trim()) texts.set(id, text)
 }
 function leave(): void {
   go(origin())
@@ -206,7 +206,7 @@ watch(paired, (now) => {
           :session="session"
           :home="atHome ? home : undefined"
           :next="nextAfter(session.id)"
-          @next="go({ tab: $event.main === undefined ? 'sessions' : 'chat', session: $event })"
+          @next="openNext"
           @project="choose"
           :draft="drafts.get(session.id) ?? ''"
           :delivered="clearDraft"
@@ -227,8 +227,8 @@ watch(paired, (now) => {
           :rows="rows"
           :tab="route.part ?? 'overview'"
           @update:tab="show({ part: $event })"
-          @open="(row, text) => (suggest(drafts, row.id, text), go({ ...origin(), session: row }))"
-          @session="(from, text) => (suggest(start.drafts, pull!.id, text), go({ ...origin(), form: true, from }))"
+          @open="openSession"
+          @session="openForm"
           :model-value="start.drafts.get(pull.id) ?? ''"
           :starting="start.starting.value && start.form.value === pull.id"
           :problem="problemHere"

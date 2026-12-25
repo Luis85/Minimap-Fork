@@ -12,7 +12,7 @@ import { useReturn } from './use-return'
 
 const EVERY_MS = 60_000
 
-/** `listed`: die Zeilen des Backlogs, solange es sie frisch hat; dann muss niemand fragen. */
+/** `listed`: die Zeilen der letzten Antwort fürs Backlog; jede neue zählt, dann muss niemand fragen. */
 export function useWaitingPulls(listed: () => readonly RemotePull[] | undefined) {
   const { send, paired, device } = useConnection()
   const { report } = useNotifications()

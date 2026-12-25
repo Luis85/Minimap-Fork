@@ -29,8 +29,12 @@ export function useRoute(restored: Route[], moved: (before: Route) => void) {
   /** Tiefer legt einen Eintrag an, ebenso `over`, was aus etwas anderem heraus aufgeht; ein Wechsel auf gleicher Höhe ersetzt ihn, der Weg zurück geht im Verlauf zurück. */
   function go(next: Route, over = false): void {
     const { routes, index } = trail.value
-    const before = routes.slice(0, index).findLastIndex((one) => samePlace(one, next))
-    if (before >= 0) {
+    const passed = routes.slice(0, index)
+    const same = passed.findLastIndex((one) => samePlace(one, next))
+    // Ein anderer Reiter liegt gleich über dem Chat, auch wenn im vorigen etwas offen war.
+    const besides = !over && depthOf(next) === 1 && depthOf(route.value) > 1
+    const before = same < 0 && besides ? passed.findLastIndex((one) => depthOf(one) === 0) + 1 : same
+    if (before >= 0 && before < index) {
       trail.value = { routes: routes.with(before, next), index: before }
       history.go(before - index)
     } else {

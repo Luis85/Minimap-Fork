@@ -56,6 +56,7 @@ it('führt von der Übersicht zu den fehlgeschlagenen Prüfungen und schlägt vo
   expect(failed.text()).toBe('2 Prüfungen fehlgeschlagenUnit, E2E')
   await failed.trigger('click')
   await settle()
+  expect(document.activeElement).toBe(page.get('[role=tabpanel]').element)
   expect(page.findAll('.view .name').map((item) => item.text())).toEqual(['CSV-Export', 'Unit', 'E2E', 'Build', 'Lint'])
   await click(page, 'Session starten')
   const field = page.get('textarea')
@@ -64,6 +65,21 @@ it('führt von der Übersicht zu den fehlgeschlagenen Prüfungen und schlägt vo
   await click(page, 'Zurück')
   await click(page, 'Session starten')
   expect(page.get('textarea').element.value).toBe('Nur Unit')
+})
+
+it('nimmt einen unveränderten Vorschlag zurück und legt ihn nie in ein Antwortfeld', async () => {
+  computer.add({ id: 's', title: 'Antwort', status: 'needs-you' }, { status: 'needs-you', writable: true })
+  const page = await openPull()
+  await click(page, 'Prüfungen')
+  await click(page, 'Session starten')
+  await click(page, 'Zurück')
+  expect(sessionStorage.getItem('minimap-place')).not.toContain('Behebe')
+  computer.pullSessions.set('p', { sessions: ['s'], worktree: true, startIn: PROJECT })
+  computer.changed()
+  await settle(16_000)
+  await click(page, 'Zur Session')
+  expect(page.get('.view h1').text()).toBe('Antwort')
+  expect(sessionStorage.getItem('minimap-place')).not.toContain('Behebe')
 })
 
 it('fragt nicht noch einmal, solange eine Session die Antwort umsetzt', async () => {

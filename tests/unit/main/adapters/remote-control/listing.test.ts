@@ -25,6 +25,15 @@ it('nennt die offene Anfrage einer Session nur dem Gerät, das sie beantworten d
   expect(await listed()).toEqual([{ ...row, asks }])
 })
 
+it('verschweigt die Anfrage auch in der Zeile einer Idee, nicht aber, was ihr Entwurf offen lässt', async () => {
+  const row = { id: 's', title: 'Export', project: 'A', provider: 'claude', kind: 'native' } as const
+  const asks = { kind: 'question', subject: 'Welches Format?' } as const
+  const asking = { ...row, status: 'needs-you', asks, idea: { question: 'Welches Format?' } } as const
+  const drafted = { ...row, status: 'free', idea: { question: 'Trennzeichen?' } } as const
+  const phone = await pairedDevice(fakeRemoteChat({ list: async () => [asking, drafted] }), cleanups)
+  expect(JSON.parse((await phone.call('/sessions')).data)).toEqual([{ ...row, status: 'needs-you', idea: {} }, drafted])
+})
+
 it('zählt wartende Pull Requests, solange es den Bereich gibt', async () => {
   const chat = fakeRemoteChat()
   let on = true
