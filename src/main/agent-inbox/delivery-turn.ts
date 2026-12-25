@@ -29,6 +29,11 @@ export async function runInboxTurn(
   } = turn
   // Der Notstopp kam zwischen Reservierung und Start: Der Turn endet abgebrochen, ohne dass der Anbieter ihn sieht.
   if (signal.aborted) return { reason: 'canceled' }
+  // Schon hier und nicht erst nach dem Aufräumen: Ab jetzt nimmt kein Stopp das Ergebnis mehr zurück.
+  const ended = (outcome: TurnOutcome): TurnOutcome => {
+    turn.ended = true
+    return outcome
+  }
   const bindSession = (sessionId: SessionId) => {
     turn.boundSessionId = sessionId
     callbacks.bound()
@@ -44,11 +49,14 @@ export async function runInboxTurn(
       },
       callbacks.rebuild,
       bindSession
-    )
+    ).then(ended)
   if (!runtime.managed) return { reason: 'permission-required' }
-  return runtime.managed.execute({ input, row, profile, signal, live: callbacks.live }, (candidate) =>
-    collectTurn(turns, candidate, signal, () => undefined, bindSession)
-  )
+  // Auch wer schon vor dem Anbieter scheitert, ist zu Ende.
+  return runtime.managed
+    .execute({ input, row, profile, signal, live: callbacks.live }, (candidate) =>
+      collectTurn(turns, candidate, signal, () => undefined, bindSession).then(ended)
+    )
+    .then(ended)
 }
 
 /**
@@ -213,6 +221,8 @@ export type ActiveTurn = {
   /** Der Turn setzt eine Session fort, die der Anbieter schon kennt. */
   resumes: boolean
   stop?: Stop
+  /** Das Ergebnis des Anbieters liegt vor; offen ist nur noch der Abschluss. */
+  ended?: true
   /** Wessen Aufträge ein Stopp zurücknimmt: die aller Nachrichten oder nur die der beendeten Ketten. */
   canceled?: ReadonlySet<string> | 'all'
   grace?: NodeJS.Timeout
@@ -239,8 +249,10 @@ export function settledRows(
   })
 }
 
-function turnStop(turn: ActiveTurn, now: number): Stop | undefined {
-  return turn.stop ?? (now >= turn.deadline.at ? turn.deadline.reason : undefined)
+/** Warum der Turn nicht gewöhnlich abschließt. Eine Entscheidung, die trotz des Stopps noch kam, geht nicht verloren. */
+function turnStop(turn: ActiveTurn, outcome: TurnOutcome, now: number): Stop | undefined {
+  const stop = turn.stop === 'user' && 'decision' in outcome ? undefined : turn.stop
+  return stop ?? (now >= turn.deadline.at ? turn.deadline.reason : undefined)
 }
 
 type FinalTurn = { status: DeliveryStatus; reason?: DeliveryReason }
@@ -402,7 +414,8 @@ export function turnTemplate(
 }
 
 /** V2 veröffentlicht den Abschluss mit dem reservierten Anspruch. Ein fehlender
- * Beleg nach möglicher Wirkung lässt keine automatische Wiederholung zu. */
+ * Beleg nach möglicher Wirkung lässt keine automatische Wiederholung zu. Ein bestätigter
+ * Abbruch bleibt einer, auch wenn die Quittung gerade nicht geht: Der Abgleich holt sie nach. */
 export async function completeTurn(
   runtime: DeliveryRuntime,
   journal: DeliveryJournal,
@@ -411,7 +424,7 @@ export async function completeTurn(
   now: () => number,
   details: Omit<FinishedTurn, 'row' | 'stop'>
 ) {
-  const stop = () => turnStop(turn, now())
+  const stop = () => turnStop(turn, details.outcome, now())
   const saved = await reserveApproval(journal, runtime.uuid, row, details.outcome, stop())
   if (!saved) return
   const managed = row.managed ? runtime.dispatch?.outcome(details.root, [...details.members, saved]) : undefined
@@ -423,6 +436,7 @@ export async function completeTurn(
   })
   if (!managed) return { row: saved, ...final }
   const receipt = await managed.confirm(final.status)
+  if (!receipt && final.status === 'canceled') return { row: saved, ...final }
   if (!receipt) return { row: saved, status: 'uncertain', reason: final.reason ?? 'interrupted' } as const
   return { row: { ...saved, responseId: receipt.resultId ?? saved.responseId }, ...final }
 }

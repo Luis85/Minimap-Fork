@@ -106,11 +106,25 @@ export function createDeliverySelection({ root, journal, runtime, input, enabled
   }
 
   /** Die Zeilen des Laufs, die führende zuletzt, solange er noch für alle gilt. */
-  function running(turn: ActiveTurn): [...DeliveryRecord[], DeliveryRecord] | undefined {
+  const running = (turn: ActiveTurn) => ownRows(turn, ({ status }) => status === 'running')
+
+  function ownRows(
+    turn: ActiveTurn,
+    fits: (row: DeliveryRecord) => boolean
+  ): [...DeliveryRecord[], DeliveryRecord] | undefined {
     const rows = rowsOf(turn).flatMap(({ id }) => journal.deliveries.get(id) ?? [])
-    if (rows.some((row) => row.status !== 'running' || row.runId !== turn.row.runId)) return undefined
+    if (rows.some((row) => !fits(row) || row.runId !== turn.row.runId)) return undefined
     const lead = rows.pop()
     return lead?.id === turn.row.id ? [...rows, lead] : undefined
+  }
+
+  /**
+   * Die Zeilen, die das Ende des Turns noch abschließt: die laufenden, und nach einem Stopp auch die, deren Anbieter ihn
+   * erst nach der Wartezeit bestätigt. Sonst bliebe der Empfänger belegt.
+   */
+  function finishing(turn: ActiveTurn) {
+    const late = ({ status, reason }: DeliveryRecord) => status === 'uncertain' && reason === 'interrupted'
+    return running(turn) ?? (turn.stop === 'user' ? ownRows(turn, late) : undefined)
   }
 
   const expired = (rows: readonly DeliveryRecord[], at: number) =>
@@ -139,5 +153,5 @@ export function createDeliverySelection({ root, journal, runtime, input, enabled
   const kindOf = (row: DeliveryRecord): AgentProfile['provider'] =>
     input().profile(row.recipient)?.provider ?? 'claude-code'
 
-  return { open, stopping, kindOf, refusal, next, refreshed, current, running, expired, deadline, begin }
+  return { open, stopping, kindOf, refusal, next, refreshed, current, running, finishing, expired, deadline, begin }
 }

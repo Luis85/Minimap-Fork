@@ -29,8 +29,12 @@ export function createDeliveryControls(parts: Controls) {
     turn.controller.abort()
   }
 
-  /** Beendet einen laufenden Turn; mit `chain` nimmt er nur deren Aufträge zurück. */
+  /**
+   * Beendet einen laufenden Turn; mit `chain` nimmt er nur deren Aufträge zurück. Hat der Anbieter schon geantwortet, gibt
+   * es nichts mehr abzubrechen: Der Turn schließt gewöhnlich ab, und sein Anspruch bekommt seine Quittung.
+   */
   function cancel(turn: ActiveTurn, chain?: string): void {
+    if (turn.ended && !turn.stop) return
     if (!chain) turn.canceled = 'all'
     else if (turn.canceled !== 'all') turn.canceled = new Set(turn.canceled).add(chain)
     abort(turn, 'user')

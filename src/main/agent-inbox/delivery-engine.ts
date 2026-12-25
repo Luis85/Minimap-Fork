@@ -406,7 +406,7 @@ export class DeliveryEngine {
 
   private async finish(turn: ActiveTurn, outcome: TurnOutcome, profile: AgentProfile, items: Bundle): Promise<void> {
     const session = endedSession(turn, outcome)
-    const running = this.select.running(turn)
+    const running = this.select.finishing(turn)
     if (!running) return
     const row = { ...leading(running), ...session }
     const members = running.slice(0, -1).map((member) => ({ ...member, ...session }))
