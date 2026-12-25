@@ -49,11 +49,13 @@ async function putFeature(feature: string, spec: string, ticket = OPEN, base: st
   await put(ticketOf(feature), ticket, base)
 }
 
-/** Der echte Port, nur scheitert das Auflisten von `folder`, solange `broken` es sagt. */
+/** Der echte Port, nur scheitert das Auflisten von `folder` im Hauptordner, solange `broken` es sagt. */
 const withoutList = (folder: string, broken: () => boolean = () => true): EnvironmentFiles => ({
   ...environmentFiles,
   list: async (base, listed, options) =>
-    listed === folder && broken() ? { reason: 'failed' } : environmentFiles.list(base, listed, options)
+    base === environment && listed === folder && broken()
+      ? { reason: 'failed' }
+      : environmentFiles.list(base, listed, options)
 })
 
 /** Ein Dateisystem ohne Groß und klein: `.scratch/F/…` meint den Ordner `f`, aufgelistet heißt er weiter `f`. */
@@ -148,6 +150,12 @@ describe('das Board zeigt das eingestellte Feature nicht: Die spec.md entscheide
     const change: Change = { kind: 'status', status: 'needs-info' }
     const hash = environmentFiles.hash.sha256OfText(OPEN)
     expect(await updateTicket(write, ticketOf('f'), hash, change)).toEqual({ kind: 'refused', reason: 'sunset' })
+  })
+
+  it('der Ordner im Hauptordner lässt sich nicht auflisten: Der aktive Stand eines Worktrees springt nicht ein', async () => {
+    await putFeature('f', SUNSET, REVIEW)
+    await putFeature('f', ACTIVE, REVIEW, join(temp, 'w1'))
+    await expectProtected(withoutList('.scratch/f'), 'f', [worktreeAt('w1')])
   })
 
   it('kein Fenster hat den Worktree des Tickets gemeldet: Es gilt dessen spec.md', async () => {

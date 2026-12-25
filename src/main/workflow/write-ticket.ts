@@ -72,13 +72,30 @@ async function boardFacts(
   const read = tickets ? state.readWorkflow : featureReader(feature)
   const worktrees = state.worktreesOf?.(environmentPath) ?? []
   // Ein Worktree, der sich nicht lesen lässt, zählt hier nicht; das Protokoll hat ihn schon beim Lesen des Boards.
-  const board = await readBoard(read, files, environmentPath, config.root, worktrees, { error: () => undefined })
-  const shown = board.problem === undefined ? board.features.find(({ id }) => id === feature) : undefined
+  const main = watchedList(files, environmentPath, feature)
+  const board = await readBoard(read, main.files, environmentPath, config.root, worktrees, { error: () => undefined })
+  const reliable = board.problem === undefined && !main.failed()
+  const shown = reliable ? board.features.find(({ id }) => id === feature) : undefined
   const featureSunset = shown ? shown.sunset : await isUnseenSunset(write, feature, copy)
   // Blocker zählen nur mit ihrem Stand im Hauptordner (Q58), wie auf den Karten.
   return tickets
     ? { featureSunset, boardTickets: board.tickets, boardDoneInMain: board.doneInMain ?? [] }
     : { featureSunset }
+}
+
+/**
+ * Der Datei-Port, der sich merkt, ob das Auflisten des Features im Hauptordner scheiterte. Das Board nähme es dann aus
+ * einem Worktree, der es anders halten kann als der Hauptordner. Fehlt der Ordner dort, ist das kein Fehler.
+ */
+function watchedList(files: EnvironmentFiles, environmentPath: AbsolutePath, feature: string) {
+  let failed = false
+  const list: EnvironmentFiles['list'] = async (base, folder, options) => {
+    const entries = await files.list(base, folder, options)
+    if (!Array.isArray(entries) && entries.reason !== 'missing' && base === environmentPath)
+      failed ||= folder.endsWith(`/${feature}`)
+    return entries
+  }
+  return { files: { ...files, list }, failed: () => failed }
 }
 
 /**
