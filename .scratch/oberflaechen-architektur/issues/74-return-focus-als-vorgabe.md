@@ -26,3 +26,16 @@ Befund 7 der [Prüfung](../../../docs/review/plan-komponenten-bibliothek-2026-12
 ## Comments
 
 - 2026-12-24, geschnitten mit `slice-tickets` aus dem Plan „Komponenten-Bibliothek des Rahmens“.
+- 2026-12-25, Befund in der laufenden App (`npm run live`, eigenes Profil, eigener Beispielordner, Linux unter Xvfb). Auslöser per Tastatur (Enter), geschlossen mit Esc:
+
+  | Dialog ohne `return-focus` | Auslöser | Fokus danach, vorher | Fokus danach, mit der Vorgabe |
+  | --- | --- | --- | --- |
+  | `AutopilotDialog` | „Autopilot off“ im Kopf von „Sessions“ | `body` | Auslöser |
+  | `ProviderQuickStart` | „Quick start“ an der Karte „New session“ | `body` | Auslöser |
+  | `CostPricesDialog` | „Configure prices“ auf der Kostenseite | `body` | Auslöser |
+  | `McpEndpoint` (Token erneuern) | „Renew token …“ in den Einstellungen | `body` | Auslöser, auch nach der Antwort Ja |
+  | `WorkflowDialog` (neues Feature, neues Epic, Projekt einrichten) | „New feature“, „New epic“, „Set Up Project …“ | `body` | Auslöser |
+  | `WorkspaceNameDialog` | „Save as layout preset …“ in der Auswahl der Workspaces | Knopf der Auswahl (setzt der Aufrufer) | unverändert |
+
+  Gegenprobe vor der Änderung: `NewSessionDialog` mit `return-focus`, geöffnet über „With options“, gab den Fokus zurück. Aus dem Studio („Create prototype …“, „From description …“) geöffnet blieb er auf `body`: Bei „Create prototype …“ verlor der Auslöser den Fokus schon vor `showModal`. Das löst die Vorgabe nicht; der Aufrufer müsste ihn setzen.
+  Setzt der Aufrufer den Fokus nach dem Schließen selbst, gilt weiter seine Stelle: Nach dem Anlegen eines Features steht er auf der Überschrift des Boards.
