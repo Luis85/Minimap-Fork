@@ -24,7 +24,7 @@ Zahl der CI-Läufe: 2 (je einer pro Prüfstand, Stand von `main` und Doku).
 | Paket | Tickets | Review |
 | --- | --- | --- |
 | Projekt ohne Minimap abfragen, erster nutzbarer Stand | geteilte-domaene/15, 10 | ein P1, sechs P2 bestätigt; in Behebung |
-| Projekt-Kit vollständig, die Leser | geteilte-domaene/12, 13 | offen |
+| Projekt-Kit vollständig, die Leser | geteilte-domaene/12, 13, 14 | drei P1, zwei P2 bestätigt; Behebung in der dritten Sitzung |
 | Sichere Türen | mcp-server/18, agenten-zugriff/58, kosten/23 | zwei P1, vier P2 bestätigt; Behebung in der dritten Sitzung |
 | Rahmen: Regel und Liste | oberflaechen-architektur/16 | drei P1, vier P2 bestätigt; Behebung in der zweiten Sitzung |
 | Rahmen-Module mit einer Aufgabe | oberflaechen-architektur/04, 03 | sechs P2; Behebung in der zweiten Sitzung |
