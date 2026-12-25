@@ -8,7 +8,7 @@
 
 **Status:** ready-for-agent
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 9 · Entscheidungen 76, 80, 87, 97, 107, 116, 122, 146, 186, 217, 267
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 9 · Entscheidungen 76, 80, 87, 97, 107, 116, 122, 146, 186, 217, 267, 278
 
 **Anforderungen:** A2, A4, A11, A23
 
@@ -32,11 +32,12 @@ Einträge (13): `save`, `create`, `createFromTemplate`, `setArchived`, `createGr
   - Prüfung: standard · Test am Katalog; Test: Dateien vor und nach dem Auflösen gleich · manual
 - [ ] `canvas.save` nimmt `scope`, schreibt nur eine `.canvas` innerhalb des Bereichs und nur gegen den gelesenen Stand. Ein geschriebenes Projektboard meldet `canvas.saved`, ein persönliches nicht.
   - Prüfung: critical · Test je Bereich; Test mit einem Pfad nach außen und einer anderen Endung · manual
-- [ ] Mit `scope: project` antwortet ein Pfad, der zu den persönlichen Whiteboards im Profil von Minimap führt, mit `outside`, und nichts wird geschrieben oder gelöscht. Es gilt die Regel aus 12: das aufgelöste Ziel, auch hinter einem Verweis, und auch für den Speicherort aus `ENVIRONMENT.md` und eine Vorlage aus dem Projektindex.
-  - Prüfung: critical · Test je Weg mit einer Umgebung, die das Profil enthält, und mit einem Verweis ins Profil; Vergleich des Profils vorher und nachher · manual
+- [ ] Mit `scope: project` geht jeder Weg zu einem Pfad durch die Regel zu Minimaps Datenordner (agenten-zugriff/65; E267, E278), wie in 12: Ein Pfad dorthin antwortet mit `outside`, auch über den Speicherort aus `ENVIRONMENT.md` und eine Vorlage aus dem Projektindex, und nichts wird geschrieben oder gelöscht. Auch `owner` ändert mit `scope: project` kein persönliches Whiteboard. In einer Sandbox lassen sich ihre eigenen Whiteboards ändern.
+  - Prüfung: critical · Regeltest aus agenten-zugriff/65: je Operation eine Zeile mit Probe, je Weg eine Eingabe; Test als `owner` mit dem Ordner `whiteboards/` des Datenordners als Umgebung; Test mit einer Sandbox im Datenordner; Vergleich des Datenordners vorher und nachher · manual
 - [ ] Neue Boards liegen im Projekt am Speicherort aus `ENVIRONMENT.md`; der Aufrufer nennt nur einen Namen, nie einen Pfad.
   - Prüfung: critical · Test mit eigenem und mit nicht lesbarem Speicherort · manual
 
 ## Comments
 
 25.12.2026 · Angelegt nach Pull Request #79. Dass Anheftungen und Reihenfolge eine Operation mit `control` sind, folgt aus A2, A11 und E122 (W4 der Einordnung).
+- 2026-12-25 (Art-Director, E278): Das Kriterium zu Pfaden mit `scope: project` verweist auf die eine Regel (PLAN79-7). Was vorher galt und was jetzt gilt, steht in [agenten-zugriff/65](../../agenten-zugriff/issues/65-minimaps-datenordner-bleibt-fuer-alle-ausser-dem-besitzer-zu.md). Es liegt über agenten-zugriff/54 vor diesem Ticket.

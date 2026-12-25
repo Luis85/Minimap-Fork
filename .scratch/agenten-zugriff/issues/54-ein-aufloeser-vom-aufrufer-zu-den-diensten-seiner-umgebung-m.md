@@ -4,11 +4,11 @@
 
 **Type:** task
 
-**Blocked by:** workflow-board/67, 43, 47
+**Blocked by:** workflow-board/67, 43, 47, 65
 
 **Status:** ready-for-agent
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 4 · Entscheidungen 76, 80, 97, 107, 199, 217
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 4 · Entscheidungen 76, 80, 97, 107, 199, 217, 278
 
 **Anforderungen:** A1, A2, A4
 
@@ -28,3 +28,5 @@ Die Art `device` kommt erst mit agenten-zugriff/49 dazu. Der Aufruf eines Gerät
   - Prüfung: review · Abschnitt im Rezept · manual
 
 ## Comments
+
+- 2026-12-25 (Art-Director, E278): [65](65-minimaps-datenordner-bleibt-fuer-alle-ausser-dem-besitzer-zu.md) ist neuer Blocker. Es baut die eine Regel zu Minimaps Datenordner und ihren Satz im Rezept; so liegt sie vor jeder Gruppe, die Dateien anfasst. Die Kriterien bleiben unverändert.

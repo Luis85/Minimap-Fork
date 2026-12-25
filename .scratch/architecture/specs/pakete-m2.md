@@ -106,13 +106,14 @@ Geschnitten am 25. Dezember 2026 von drei Lesern, einem Schnitt und einer Gegenp
 
 **Nutzen:** „Rückgängig“ nach der schnellen Abnahme und der Fortschritt eines Imports überstehen das Schließen des Fensters, und zwei Fenster stören sich dabei nicht mehr.
 
-**Tickets:** agenten-zugriff/54, workflow-board/74, workflow-board/75, workflow-board/76
+**Tickets:** agenten-zugriff/65, agenten-zugriff/54, workflow-board/74, workflow-board/75, workflow-board/76
 
 **Reihenfolge:**
 
 - workflow-board/67 -> agenten-zugriff/54: Blocker; die drei Operationen nutzen den Auflöser
 - agenten-zugriff/43 -> agenten-zugriff/54: Blocker; die Art `owner`
 - agenten-zugriff/47 -> agenten-zugriff/54: Blocker; dieselbe phases/base.ts
+- agenten-zugriff/65 -> agenten-zugriff/54: Blocker; die Regel zu Minimaps Datenordner (E278). 65 hat selbst keinen und beginnt, sobald ein Schreiber frei ist
 - agenten-zugriff/45 -> agenten-zugriff/54: beide ändern handlers.ts und agent-api-wiring.ts
 - agenten-zugriff/46 -> agenten-zugriff/54, nur der letzte Schritt: die Tür wird in agent-api-wiring.ts zusammengesetzt
 - agenten-zugriff/54 -> workflow-board/74: Blocker; Dienst über den Auflöser
