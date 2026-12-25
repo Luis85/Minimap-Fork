@@ -2,7 +2,8 @@
  * Ein Board in den anderen Speicherbereich kopieren oder verschieben (whiteboards/07, Spec
  * Entscheidungen 7, 8, 15 und 16; Clickdummy „Nach … kopieren“, „Nach … verschieben“).
  *
- * Vor dem Dialog: Ein offener Entwurf des Boards wird geschrieben (sonst sperrt der Dialog), die
+ * Vor dem Dialog: Ein offener Entwurf des Boards wird geschrieben (sonst sperrt der Dialog, ebenso
+ * bei Ungespeichertem aus dem schnellen Zeichnen, `use-whiteboard-settled.ts`), die
  * Bibliothek des Ziels gelesen (Namen und Gruppen) und die Vorschau geholt, die zeigt, welche
  * Bezüge im Ziel neutral werden. Abbruch schreibt nichts und lässt die Übersicht, wie sie ist.
  * Hat sich die Quelle seit der Vorschau geändert, lädt die Vorschau neu und der Dialog bleibt.
@@ -22,13 +23,13 @@ import { fileReasonText, type FileReason } from '../../../shared/file-problem'
 import { groupTree, parentChoices } from '../../../shared/whiteboards/group-tree'
 import { otherScope } from '../../../shared/whiteboards/transfer'
 import { api } from '../app/api'
-import { useCanvasDocumentsStore } from '../stores/canvas-documents'
 import { useNoticesStore } from '../stores/notices'
 import { useWhiteboardLibraryStore } from '../stores/whiteboard-library'
 import { useWhiteboardOverviewStore } from '../stores/whiteboard-overview'
 import { useWhiteboardScopeStore } from '../stores/whiteboard-scope'
 import { useWhiteboardWrites } from '../stores/whiteboard-writes'
 import { useMessages } from './use-i18n'
+import { useWhiteboardSettled } from './use-whiteboard-settled'
 
 /** Das Board, das übertragen wird. */
 interface TransferBoard {
@@ -58,7 +59,7 @@ export function useWhiteboardTransfer() {
   const writes = useWhiteboardWrites()
   const library = useWhiteboardLibraryStore()
   const overview = useWhiteboardOverviewStore()
-  const documents = useCanvasDocumentsStore()
+  const settled = useWhiteboardSettled()
   const notices = useNoticesStore()
 
   const request = shallowRef<TransferRequest>()
@@ -105,9 +106,9 @@ export function useWhiteboardTransfer() {
   /** Prüft Entwurf, Ziel und Bezüge; ohne gültige Vorschau bleibt Bestätigen gesperrt. */
   async function check(open: TransferRequest): Promise<void> {
     checking.value = true
-    const settled = await documents.settle({ scope: open.from, path: open.board.path })
+    const written = await settled({ scope: open.from, path: open.board.path })
     if (request.value !== open) return
-    if (!settled) {
+    if (!written) {
       error.value = t.value.whiteboardTransfer.problem.unsaved
       checking.value = false
       return
@@ -173,6 +174,11 @@ export function useWhiteboardTransfer() {
     if (!open || !seen || busy.value || checking.value) return
     busy.value = true
     error.value = ''
+    if (!(await settled({ scope: open.from, path: open.board.path }))) {
+      busy.value = false
+      error.value = t.value.whiteboardTransfer.problem.unsaved
+      return
+    }
     let result: WhiteboardTransferResult
     try {
       result = await writes.transfer({

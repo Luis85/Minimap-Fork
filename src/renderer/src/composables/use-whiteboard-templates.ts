@@ -9,13 +9,13 @@
 import { computed, ref, shallowRef } from 'vue'
 import type { WhiteboardGroupResult } from '../../../shared/contract/whiteboard-library'
 import { fileProblemText } from '../../../shared/file-problem'
-import { useCanvasDocumentsStore } from '../stores/canvas-documents'
 import { useDialogsStore } from '../stores/dialogs'
 import { useWhiteboardLibraryStore } from '../stores/whiteboard-library'
 import { useWhiteboardScopeStore } from '../stores/whiteboard-scope'
 import { useWhiteboardTemplatesStore } from '../stores/whiteboard-templates'
 import { useWhiteboardWrites } from '../stores/whiteboard-writes'
 import { useMessages } from './use-i18n'
+import { useWhiteboardSettled } from './use-whiteboard-settled'
 
 interface Named {
   id: string
@@ -37,7 +37,7 @@ export function useWhiteboardTemplates() {
   const view = useWhiteboardTemplatesStore()
   const dialogs = useDialogsStore()
   const writes = useWhiteboardWrites()
-  const documents = useCanvasDocumentsStore()
+  const settled = useWhiteboardSettled()
 
   const request = shallowRef<TemplateRequest>()
   const busy = ref(false)
@@ -55,7 +55,7 @@ export function useWhiteboardTemplates() {
   /** Sichert den geschriebenen Stand des Boards; `unsaved`, wenn sein offener Entwurf sich nicht schreiben lässt. */
   async function save(path: string, name: string): Promise<Sent> {
     const source = { scope: scope.scope, path }
-    return (await documents.settle(source)) ? writes.saveTemplate({ ...source, name }) : 'unsaved'
+    return (await settled(source)) ? writes.saveTemplate({ ...source, name }) : 'unsaved'
   }
 
   async function send(call: () => Promise<Sent>, done: () => void): Promise<void> {

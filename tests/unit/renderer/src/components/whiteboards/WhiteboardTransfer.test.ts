@@ -12,6 +12,7 @@ import type {
 } from '@src/shared/contract/whiteboard-library'
 import { useCanvasDocumentsStore } from '@src/renderer/src/stores/canvas-documents'
 import { useNoticesStore } from '@src/renderer/src/stores/notices'
+import { useWhiteboardStore } from '@src/renderer/src/stores/whiteboard'
 import { useWhiteboardLibraryStore } from '@src/renderer/src/stores/whiteboard-library'
 import { useWhiteboardOverviewStore } from '@src/renderer/src/stores/whiteboard-overview'
 import { useWhiteboardScopeStore } from '@src/renderer/src/stores/whiteboard-scope'
@@ -268,6 +269,57 @@ describe('Prüfen vor der Übertragung', () => {
     expect(confirmButton().disabled).toBe(true)
     await submit()
     expect(transfer).not.toHaveBeenCalled()
+  })
+})
+
+describe('Ungespeichertes aus dem schnellen Zeichnen', () => {
+  /** Auf einer Seite steht mehr, als in der Datei `path` steht; `saved` schreibt es hinein. */
+  function draw(path: string) {
+    const drawing = useWhiteboardStore().drawingAt('seite')
+    const file = { path: entryPath(path), name: 'Plan', version: 'v1' }
+    const board = { strokes: [], notes: [{ id: 'n', x: 0, y: 0, width: 9, height: 9, text: 'neu' }] }
+    drawing.saved = { file, board: { strokes: [], notes: [] } }
+    drawing.board = board as never
+    return { saved: () => (drawing.saved = { file, board: drawing.board! }) }
+  }
+
+  it('sperrt das Übertragen derselben Datei, bis es geschrieben ist', async () => {
+    const { wrapper, preview, transfer } = mount()
+    const drawing = draw('Docs/plan.canvas')
+    await open(wrapper, 'Nach „Persönlich“ verschieben …')
+
+    expect(preview).not.toHaveBeenCalled()
+    expect(dialog()!.textContent).toContain('Ungespeicherte Änderungen am Board')
+    expect(confirmButton().disabled).toBe(true)
+    await submit()
+    expect(transfer).not.toHaveBeenCalled()
+
+    dialog()!.querySelector<HTMLButtonElement>('.actions .button.quiet')!.click()
+    drawing.saved()
+    await open(wrapper, 'Nach „Persönlich“ verschieben …')
+    expect(confirmButton().disabled).toBe(false)
+  })
+
+  it('sperrt auch, was erst bei offenem Dialog gezeichnet wurde', async () => {
+    const { wrapper, transfer } = mount()
+    await open(wrapper, 'Nach „Persönlich“ kopieren …')
+    draw('docs/plan.canvas')
+    await submit()
+    expect(transfer).not.toHaveBeenCalled()
+    expect(dialog()!.textContent).toContain('Ungespeicherte Änderungen am Board')
+  })
+
+  it('stört weder eine andere Datei noch ein gleichnamiges persönliches Board', async () => {
+    const { wrapper, preview } = mount()
+    draw('Notizen.canvas')
+    await open(wrapper, 'Nach „Persönlich“ kopieren …')
+    expect(confirmButton().disabled).toBe(false)
+    dialog()!.querySelector<HTMLButtonElement>('.actions .button.quiet')!.click()
+
+    useWhiteboardScopeStore().choose('personal')
+    await open(wrapper, 'Nach „Projekt“ kopieren …', 'Notizen.canvas')
+    expect(preview).toHaveBeenLastCalledWith({ from: 'personal', path: 'Notizen.canvas', to: 'project' })
+    expect(confirmButton().disabled).toBe(false)
   })
 })
 

@@ -69,6 +69,7 @@ export const useWhiteboardStore = defineStore('whiteboard', () => {
   }
 
   const drawingOf = (page: string): Drawing | undefined => drawings.get(page)
+  const everyDrawing = (): Drawing[] => [...drawings.values()]
   const boardOf = (page: string): Board | undefined => drawings.get(page)?.board
 
   /** Die Zeichnung der Seite; hat sie noch keine, eine leere. */
@@ -124,6 +125,7 @@ export const useWhiteboardStore = defineStore('whiteboard', () => {
     returnFocus,
     drawingOf,
     drawingAt,
+    everyDrawing,
     boardOf,
     draw,
     today,

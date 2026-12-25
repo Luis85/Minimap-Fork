@@ -475,6 +475,7 @@
       "src/renderer/src/composables/use-whiteboard-groups.ts",
       "src/renderer/src/composables/use-whiteboard-navigation.ts",
       "src/renderer/src/composables/use-whiteboard-priority.ts",
+      "src/renderer/src/composables/use-whiteboard-settled.ts",
       "src/renderer/src/composables/use-whiteboard-sidebar.ts",
       "src/renderer/src/composables/use-whiteboard-sync.ts",
       "src/renderer/src/composables/use-whiteboard-templates.ts",
