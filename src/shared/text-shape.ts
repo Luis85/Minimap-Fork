@@ -76,6 +76,16 @@ export const joinLines = (text: string): string =>
     .replace(SPACES, (space) => (lfOnly(space).includes('\n') ? ' ' : space))
     .trim()
 
+/**
+ * JSON in einer Zeile, für fremden Text im Frontmatter: Diese drei Trenner aus `LINE_BREAK` lässt `JSON.stringify`
+ * stehen, und ein Leser endete an ihnen die Zeile; dahinter stünde ein eigenes Feld. Gelesen ergibt es denselben Wert.
+ */
+export const jsonLine = (value: string | object): string =>
+  JSON.stringify(value).replace(
+    /[\u0085\u2028\u2029]/g,
+    (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, '0')}`
+  )
+
 /** Das erste Zeilenende im Text; ohne eines LF. */
 function firstLineEnding(text: string): LineEnding {
   const found = /\r\n|\n|\r/.exec(text)

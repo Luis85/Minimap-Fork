@@ -4,7 +4,7 @@
  * würde, ohne dass es gemeint ist, wird entschärft.
  */
 import { planLine, type CheckPlan } from './check-plan'
-import { joinLines, lfOnly, singleLine } from '../text-shape'
+import { joinLines, jsonLine, lfOnly, singleLine } from '../text-shape'
 
 /** Eine Überschrift, die Markdown-Zeichen im Namen nicht auswertet. */
 export function headingText(title: string): string {
@@ -16,8 +16,8 @@ export function featureMarkdown(title: string, description: string, ticketsHeadi
   title = singleLine(title)
   const header = [
     '---',
-    `title: ${JSON.stringify(title)}`,
-    ...(description ? [`description: ${JSON.stringify(description)}`] : []),
+    `title: ${jsonLine(title)}`,
+    ...(description ? [`description: ${jsonLine(description)}`] : []),
     '---',
     ''
   ]

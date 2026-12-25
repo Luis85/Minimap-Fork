@@ -7,7 +7,7 @@
  * und die keine eigene Zeile davor schon belegt, werden unsichtbar entschärft
  * (`&#58;` statt `:`, gezeigt wird derselbe Doppelpunkt).
  */
-import { lfOnly, singleLine } from '../../text-shape'
+import { jsonLine, lfOnly, singleLine } from '../../text-shape'
 import { folderSlug, headingText } from '../new-markdown'
 import { IMPORTED_BUCKET } from './bucket'
 import type { PlannedFeature, PlannedTicket } from './plan-model'
@@ -26,7 +26,7 @@ export interface ImportFileLabels {
 }
 
 /** Ein Wert der Frontmatter in doppelten Anführungszeichen (JSON ist gültiges YAML). */
-const yaml = (key: string, value: string): string => `${key}: ${JSON.stringify(value)}`
+const yaml = (key: string, value: string): string => `${key}: ${jsonLine(value)}`
 
 const FENCE = /^[ \t]*(?:```|~~~)/
 /**

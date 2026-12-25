@@ -1,15 +1,17 @@
 /**
  * Fremder Text in einem neuen Ticket bleibt Text (BOARD67-2): Was auch in Titel, Beschreibung, den Abschnitten eines
  * Bugs oder einem Prüfplan steht, das gelesene Ticket ist `needs-triage`, ohne Blocker, ohne Haken und mit dem Typ
- * aus der Eingabe. Fester `seed`: Jeder Lauf prüft dieselben Fälle.
+ * aus der Eingabe. Ebenso setzt er in neuen Features, beim Import und in Vorlagen kein Feld im Kopf (M2-7). Fester `seed`: Jeder Lauf prüft dieselben Fälle.
  */
 import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { entryPath } from '@src/shared/brands'
-import { decodeText } from '@src/shared/text-shape'
+import { decodeText, singleLine } from '@src/shared/text-shape'
 import { newTicketText, type NewTicket } from '@src/shared/workflow/apply-change'
-import { importedBody } from '@src/shared/workflow/import/render'
-import { appendComment, readTicket } from '@src/shared/workflow/markdown'
+import { importedBody, importedSpecMarkdown, importedTicketMarkdown } from '@src/shared/workflow/import/render'
+import { appendComment, featureInfo, readTicket, setSunset } from '@src/shared/workflow/markdown'
+import { featureMarkdown } from '@src/shared/workflow/new-markdown'
+import { parseTemplate, serializeTemplate } from '@src/shared/workflow/templates'
 
 const params = { seed: 67, numRuns: 1_000 }
 /** Alles, woran ein Leser eine Zeile enden lässt: JavaScript, Python (`splitlines`) und YAML 1.1. */
@@ -110,6 +112,44 @@ describe('Ein neues Ticket mit fremdem Text', () => {
       }),
       params
     )
+  })
+})
+
+describe('Fremder Text im Kopf einer neuen Datei setzt kein Feld (M2-7)', () => {
+  const labels = { criteria: 'K', origin: 'Herkunft', partOf: String }
+  const plain = { sunset: false, title: 'F', epic: '', autopilot: false, fastlane: false, sessions: [] }
+  const lines = (text: string) => text.split(LINE_BREAK).length
+
+  /** Jeder Schreiber eines Kopfs mit `text` an jeder fremden Stelle; der Kopf hat so viele Zeilen wie mit `x`. */
+  function check(text: string) {
+    const created = featureMarkdown('F', text, 'Tickets')
+    expect(featureInfo('f', created)).toMatchObject(plain)
+    expect(featureInfo('f', created).description).toBe(text)
+    expect(lines(created)).toBe(lines(featureMarkdown('F', text && 'x', 'Tickets')))
+
+    const source = { sourcePath: text, sourceId: text, body: '', origin: [{ key: 'k', value: text }] }
+    const feature = { folder: 'f', title: 'F', description: text, sunset: false, tickets: [], ...source }
+    expect(featureInfo('f', importedSpecMarkdown(feature, labels))).toMatchObject(plain)
+    const base = { number: '07', title: 'T', description: text, ticketType: 'task', status: 'needs-triage' } as const
+    const ticket = importedTicketMarkdown({ ...base, ...source }, labels)
+    expect(read(ticket)).toMatchObject({ ...untouched, type: 'task', criteria: [] })
+    expect(ticket.split('\n---\n')[0]!.split(LINE_BREAK).length).toBe(text ? 3 : 2)
+
+    const template = { name: `n${text}`, description: text, entries: [], defaults: [], prompt: 'P' }
+    const saved = parseTemplate('t', 'repo', serializeTemplate(template))
+    expect(saved).toMatchObject({ entries: [], defaults: [], prompt: 'P' })
+    expect(saved?.target).toBeUndefined()
+
+    const reason = setSunset(featureMarkdown('F', '', 'Tickets'), text)
+    expect(lines(reason)).toBe(lines(setSunset(featureMarkdown('F', '', 'Tickets'), singleLine(text) && 'x')))
+  }
+
+  it.each(BREAKS.map((one) => [JSON.stringify(one), one]))('Trenner %s', (_name, one) => {
+    check(['a', 'status: resolved', 'status: sunset', 'stage: build', 'target: closed', 'epic: x'].join(one))
+  })
+
+  it('beliebiger Text', async () => {
+    await fc.assert(fc.property(foreign, check), params)
   })
 })
 
