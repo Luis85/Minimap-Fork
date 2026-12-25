@@ -27,7 +27,7 @@ Stand: 25. Dezember 2026, 12:30 UTC, `pr-369/stand` auf `cb70ecfb9`, `pr-357/sta
 | REL-14 | `specs/baubericht.md` | Umbau | nicht gemeldet | offen |
 | TUEREN-1 (Rest von REL-29), dazu TUEREN-2 (P2) | `RemoteControl.vue`, `src/main/remote-control/shares.ts`, `identity.ts` | Rahmen | `pr-369/paket-rel-tueren` | offen |
 | STATIK-N1 (P0) | `.claude/skills/claim-pr/pr-record.mjs`, siehe `statik-und-factory.md` | Bau Umbau | `pr-369/geteilte-domaene-12` | geliefert `153188782`, in Nachprüfung |
-| FACTORY-1 bis 3 (P1), 4 bis 8 (P2) | `.claude/skills/factory/`, siehe `statik-und-factory.md` | Art-Director | `pr-369/factory-skill` | in Arbeit; Nachprüfung, wenn er den Commit des Neubaus nennt |
+| FACTORY-1 bis 3 (P1), 4 bis 8 (P2) | `.claude/skills/factory/`, siehe `statik-und-factory.md` | Art-Director | `pr-369/factory-skill` | Der Skill kommt mit #369 (Nutzer, 13:15 UTC). 1 bis 3 geliefert `15831455a`, in Nachprüfung, halten den Umbau; 4 bis 8 folgen auf `pr-369/leitstand` |
 | STATIK-1, Rest | `src/shared/agents/thought.ts`, `src/shared/agents/world.ts`, Exporte der Agenten-Dateien, `parseRecord` | Umbau (von Improvement übernommen) | `pr-369/befunde-agent-pause`, eigener Commit; `collect` erst nach REL-3 | erledigt, gemergt `e1c750d84`, `f093c737e`; neu ist STATIK-N1 |
 
 ## Offen: halten den App-Rahmen (P1)
