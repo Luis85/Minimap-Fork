@@ -14,24 +14,31 @@ Auftrag: [Gemeinsamer Bauauftrag](bauauftrag-umbau-und-rahmen.md). Ein Abschnitt
 
 ## M1
 
-Zahl der CI-Läufe: 2 (je einer pro Prüfstand, Stand von `main` und Doku).
+Zahl der CI-Läufe mit gebautem Code: 4. Umbau (#2): `f093c737e` und `84c76d0be`; Rahmen (#3): `f7e1724df` und `68afc9ecd`; alle vier `Entwurf grün`. Davor je einer auf dem Stand von `main` und Doku:
 
 - #3 (Rahmen): `Entwurf grün`.
-- #2 (Umbau): rot, ein Fall von 34 (`ordner-oeffnen.e2e.mjs`), ohne Code dieses Umbaus. Ursache ist ein Wettlauf im Gerüst der E2E, der auch auf `main` steckt: Die App startet mit „claude fehlt“, das `beforeAll` von Nordlicht nimmt die Marke weg, und eine Abfrage, die davor scheiterte, galt danach als unerwartet. Behoben in `tests/e2e/support/logged-errors.mjs` mit Unit-Test; der Beleg im Lauf steht aus.
+- #2 (Umbau): rot, ein Fall von 34 (`ordner-oeffnen.e2e.mjs`), ohne Code dieses Umbaus. Ursache ist ein Wettlauf im Gerüst der E2E, der auch auf `main` steckt: Die App startet mit „claude fehlt“, das `beforeAll` von Nordlicht nimmt die Marke weg, und eine Abfrage, die davor scheiterte, galt danach als unerwartet. Behoben in `tests/e2e/support/logged-errors.mjs` mit Unit-Test; belegt im Lauf 51788858817, dort ist die ganze E2E-Stufe des Entwurfs grün.
 
-### Gebaut und gemergt, lokal geprüft, noch ohne Lauf der CI
+### Pakete in M1
 
-| Paket | Tickets | Review |
-| --- | --- | --- |
-| Projekt ohne Minimap abfragen, erster nutzbarer Stand | geteilte-domaene/15, 10 | ein P1, sechs P2; behoben und nachgeprüft, ein neuer P2 (KIT-N1) |
-| Projekt-Kit vollständig, die Leser | geteilte-domaene/12, 13, 14, 16 | drei P1, zwei P2 bestätigt; Behebung in der dritten Sitzung |
-| Projekt-Kit vollständig, die Befehle | geteilte-domaene/17 | vier P1, drei P2 bestätigt; zwei P1 erledigt die Behebung zu SPUR, eines die gemeinsame der YAML-Leser, KIT-1 ist eigenständig |
-| Sichere Türen | mcp-server/18, agenten-zugriff/58, kosten/23 | zwei P1, vier P2; behoben und gemergt, ein neuer P2 (KOPPLUNG-N1) |
-| Rahmen: Regel und Liste | oberflaechen-architektur/16 | drei P1, vier P2 bestätigt; Behebung in der zweiten Sitzung |
-| Rahmen-Module mit einer Aufgabe | oberflaechen-architektur/04, 03 | sechs P2; Behebung in der zweiten Sitzung |
-| Ansage, Ladezustand und Fokus der Dialoge | oberflaechen-architektur/73, 75, 74 | zwei P2; Behebung in der zweiten Sitzung |
-| Der mitgelieferte Agent antwortet im Composer | agents-actors-and-personas/71, agenten-zugriff/22 | an die vierte Sitzung übergeben |
-| Auftrag in jedes Terminal, Kern abgesichert | sessions/94, erweiterungen/63, agenten-zugriff/37 | an die vierte Sitzung übergeben |
+Stand vom 25. Dezember 2026, 14:55 UTC, geführt vom Merge-Koordinator. Im Umbau ist noch kein Paket freigegeben. Ein Lauf der CI meint `Entwurf grün`: nur Linux, nur Betroffenes.
+
+| Paket | Tickets | Letzter Merge | Review | Lauf der CI |
+| --- | --- | --- | --- | --- |
+| Projekt ohne Minimap abfragen | geteilte-domaene/15, 10 | `8817b14c4` | kein P0 oder P1 offen | 51796534037 |
+| Projekt-Kit, die Leser | geteilte-domaene/12, 13, 14, 16 | `1d84e3ee5` | Kit-Leser 3 behoben; Kit-Leser 1 und 2, KIT-2 und KIT-13 (P1) offen | 51796534037, ohne `1d84e3ee5` |
+| Projekt-Kit, die Befehle | geteilte-domaene/17 | `de3d09fc5` | KIT-3 und KIT-4 behoben; KIT-1 (P1) ist behoben, aber noch nicht gemergt, er wartet auf KIT-13 | 51796534037 |
+| Sichere Türen | mcp-server/18, agenten-zugriff/58, kosten/23 | `0f41309c5` | kein P0 oder P1 offen; `::1` ist in der CI belegt (Lauf 51788858817) | 51796534037 |
+| Mitgelieferter Agent im Composer | agents-actors-and-personas/71, agenten-zugriff/22 | `728804936` | P0 (AGENT-1, REL-3) behoben; AGENT-3, 24 und 25 (P1) offen | der letzte Lauf enthält `2d25f322d` und `728804936` noch nicht |
+| Auftrag in jedes Terminal, Kern abgesichert | sessions/94, erweiterungen/63, agenten-zugriff/37 | `72fea9733` | kein P0 oder P1 offen; Lauf `kern` in der CI: bereit nach 638 ms, 5,7 s im Ganzen | 51796534037 |
+| ECS über den Katalog | studio-ecs/33, 35 | `35d27a999` | kein P0 oder P1 offen | 51796534037 |
+| `main` übernommen | #333, #378 (`a3f19d531`), #351 (`84c76d0be`), E259 (`0566cb374`) | `0566cb374` | nachgeprüft, nichts verloren | 51796534037, ohne `0566cb374` |
+| App-Rahmen, alle Pakete | oberflaechen-architektur/03, 04, 07, 16 bis 20, 73 bis 75 | `1e693326d` | **frei** (Zwischenstand M1): voll geprüft auf `68afc9ecd`, danach nur Dateien unter `.scratch`; keine offenen P0 oder P1 | 51795536321, auf `68afc9ecd` |
+
+- **M1 des App-Rahmens ist frei, aber noch kein Übertrag:** Den gibt es erst nach dem Abgleich mit `main` (#333, #378, #351, #79) und nach dem freigegebenen Umbau (Release-Sitzung). Grenzen: nichts auf macOS und Windows; die CI fuhr nur das Betroffene unter Linux; im vollen lokalen Check waren 35 837 Tests grün und 13 rot, die 13 nur auf der Prüfmaschine. Wer in einer Liste des Rahmens Zahl und Zeile zusammen erhöht, fällt nur im Diff auf (17, Kriterium 4).
+- **Offen für den Schnitt von M1 im Umbau:** AGENT-3, 24 und 25, Kit-Leser 1 und 2, KIT-1, 2 und 13, FACTORY-21 bis 24 (alle P1) und QUALITAET-2 (P1, neun Funktionen über der Schwelle von `quality:health`, `npm run check` wäre rot). Die Proben „Entfernen“ für `interactions` und `inbox` sind auf `7b67d62f4` grün und laufen am Schnitt noch einmal. #79 (Whiteboards) ist in `pr-369/stand`; wie es eingeordnet ist, steht im nächsten Punkt. KIT-14 (P1) steckt auch in `main` und hält den Schnitt laut Review nicht auf. CALM-1 (P1, auch in `main`: ein Agent wechselte die Ansicht, obwohl der Nutzer tippt) ist hier behoben (`4a5357722`).
+- **Aus #79 eingeordnet (ABGLEICH79-1 und 2):** `main` brachte zwei `core`-Glieder für `canvas` mit (`ports.whiteboardProfile`, `appFiles`; 133 statt 131 Freigaben) und 21 aufrufbare Einträge im Fenstervertrag (18 Anfragen und 2 Nachrichten in `src/shared/contract/whiteboard-library.ts`, dazu `whiteboards.list-project`). Beides stand bis zum 25. Dezember in keinem Plan. Jetzt nennt `e-host-dienste.md` je Glied ein Ziel (gebaut in erweiterungen/57), und `c-whiteboards.md` ordnet die Einträge ein (whiteboards/12 und 13, app-whiteboards/08 und 09; E267). Der Umbau hat selbst keine Liste verlängert.
+- **Schon begonnen, nicht Teil von M1:** Der ADR zum Kern ohne Fenster (agenten-zugriff/31) ist in `pr-369/stand`; agenten-zugriff/32 und 34 warten auf ihren Branches bis nach dem Schnitt.
 
 - **Zweite Sitzung:** Seit dem 25. Dezember baut ein zweiter Orchestrator den Rahmen (17, 18, 19, 20, 07), auf Wunsch des Nutzers. Diese Sitzung führt zusammen und schreibt den Bericht.
 - **Dritte Sitzung:** Seit dem 25. Dezember behebt ein dritter Orchestrator die bestätigten Befunde der Reviews, mit bis zu drei Schreibern zusätzlich zu den sechs des Bauauftrags (Nutzer). Befunde je Paket: `.scratch/architecture/reviews/`.
@@ -42,8 +49,8 @@ Zahl der CI-Läufe: 2 (je einer pro Prüfstand, Stand von `main` und Doku).
 - **Grenzen dieser VM:** kein IPv6 (echte Fälle mit `::1` zu mcp-server/18 stehen aus); Git 2.43, die App verlangt 2.45: ein Test in `tests/unit/main/pull-requests/service.test.ts` ist darum hier rot, auch ohne die Änderung.
 - **E2E als root, nur diese VM (auf `main` genauso rot):** `eigene-komponente-beantworten:104`, weil Electron als MCP-Server ohne `--no-sandbox` als root abbricht; mit `ELECTRON_DISABLE_SANDBOX=1` in der Umgebung des Laufs grün. `dateien-loeschen:132`, `ticket-anlegen:79` und `ticket-weiterschieben:103` sperren einen Ordner mit `chmod`, was root nicht aufhält; hier zählt die CI.
 - **Fragen und Folgearbeit, nichts davon hält etwas auf:** Soll `scripts/lib/pr-record.mjs` auf den Parser der App umziehen (geteilte-domaene/12)? Aus dem Studio geöffnete Dialoge verlieren den Fokus weiter, und 81 Angaben `return-focus` sind überflüssig (oberflaechen-architektur/74).
-- **sessions/94, Kriterium 2 offen:** Es fehlen je drei Bildschirme von Codex und Gemini (leer, mit Text, laufender Zug), aufgenommen auf einem Rechner mit angemeldeten CLIs (`scripts/fixtures/record-prompt-screen.mjs`). Bis dahin tippt Minimap dort keine Aufträge.
-- **Nebenfragen:** Workflows sperren Aufträge mit `!` und `/`, Remote Control auch `#`; unverändert gelassen, weil sonst jeder Auftrag mit einer Markdown-Überschrift ausfiele. ADR `0033` (Zeile 37) widerspricht der Freigabe je Lauf aus ADR `0040`; ein Verweis fehlt.
+- **sessions/94, Kriterium 2 offen:** Es fehlen je drei Bildschirme von Codex und Gemini (leer, mit Text, laufender Zug), aufgenommen auf einem Rechner mit angemeldeten CLIs (`scripts/fixtures/record-prompt-screen.mjs`). Bis dahin tippt Minimap dort keine Aufträge; seit `3f5019993` gilt das auch für die Weitergabe von Prüfnotizen (TERMINAL-1, vom Review nachgeprüft).
+- **Nebenfragen:** Workflows sperren Aufträge mit `!` und `/`, Remote Control auch `#`; unverändert gelassen, weil sonst jeder Auftrag mit einer Markdown-Überschrift ausfiele. Laut Review bleibt `#` bei Workflows frei. ADR `0033` verweist seit `300bab218` auf ADR `0040` (REL-37).
 - **Skill `implement-large-pr`:** auf Wunsch des Nutzers angelegt; er macht diese Arbeitsweise wiederholbar und gehört zu keinem Ticket des Umbaus.
 - **Push je Paket:** Auf den Prüfstand geht der letzte Merge-Commit, bis zu dem die Review-Sitzung jedes Paket freigegeben hat, nicht die Spitze.
 - **Fünfte Sitzung, Release Readiness (Nutzer, 25. Dezember):** Ein Paket geht erst ins Hauptprojekt, wenn Produkt, UX und Architektur es für denselben Commit freigeben. Nur diese Sitzung pusht auf #369 und #357 im Hauptprojekt. Bereit setzen und mergen bleiben beim Nutzer.
@@ -52,7 +59,7 @@ Zahl der CI-Läufe: 2 (je einer pro Prüfstand, Stand von `main` und Doku).
 - **Rahmen, M1 gebaut (`pr-357/stand` `938fd3e47`):** 03, 04, 07, 16 bis 20, 73 bis 75. Paket 2 (19, 20) ohne P0 und P1; Paket 1 hält ein P1 zum Deckel der Listen, Paket 3 (18, Nacharbeit zu 03 und 74) wartet auf sein Review. Weiter geht es erst mit #351 und den Tickets 12 bis 15.
 - **agenten-zugriff/37:** Review ohne P0 und P1. Kriterium 4 braucht die Dauer aus dem ersten Lauf auf dem Prüfstand. Bekannte Grenze der Regel: Sie meldet den Import von `electron` selbst, nicht den eines Moduls, das `app` weiterexportiert (Wortlaut von E15).
 - **Git-Tests:** Die vier in dieser VM roten Dateien laufen mit Git 2.56 auf `main` und auf `26a9b9a3f` grün (vierte Sitzung).
-- **Alle 17 Tickets des Umbaus in M1 sind gebaut** (Stand vom 25. Dezember). Es fehlen die Behebungen zum mitgelieferten Agenten, zu sessions/94 und zu den Lesern des Kits, danach die Prüfungen je Paket, der Lauf der CI und die Belege.
+- **Alle 17 Tickets des Umbaus in M1 sind gebaut** (Stand vom 25. Dezember). Was noch fehlt, steht oben unter „Pakete in M1“.
 - **Entschieden zu KIT-1 (Haupt-Orchestrator, aus Kriterium 1 von geteilte-domaene/17):** Der Parser der Akten meldet Fehler im YAML mit. Das Kit führt eine solche Akte unter `problems` als `invalid-frontmatter`; die App nimmt weiter, was sich lesen ließ.
 - **Folgefrage aus der Kopplung:** Scheitert das Speichern beim Erteilen eines Rechts, sagt der Dialog weiter „Remote Control ist nicht verfügbar.“; agenten-zugriff/59 ändert dieselbe Stelle.
 
@@ -67,7 +74,6 @@ Zahl der CI-Läufe: 2 (je einer pro Prüfstand, Stand von `main` und Doku).
 - **Leitstand:** `node .claude/skills/factory/leitstand.mjs .scratch/architecture/factory/lauf.json` rechnet den Stand; die Seite dazu ist ein privates Artefakt.
 
 - **Vorabprüfung der Release-Sitzung (15 Prüfer, Stand `683a70344`):** kein Paket frei. Neu gefunden: REL-3 (P0, mit angemeldetem Claude scheitert jede Nachricht an den mitgelieferten Agenten) und REL-4 (P1, kein Stand im Chat); beide baut die Umbau-Sitzung. AGENT-6 gilt wegen E250 als P1. Übersicht: `release-uebersicht.md` auf `pr-369/release`.
-- **ADR `0033`:** Der oben genannte Widerspruch ist laut Release-Sitzung überholt (REL-37).
 
 - **Entschieden vom Nutzer:** E252 bis E255 (Ordner des Agenten außerhalb von Git, Anbieter statt „Big-Brain“, Hinweis des Kits nur in `hilfe` und `stand`, sessions/94 ohne Aufnahmen übertragen).
 - **Früher Lauf auf dem Prüfstand (Nutzer, 25. Dezember):** wo nötig auch mit offenen Befunden. Das weicht vom Bauauftrag ab („Ein Paket“, Schritt 5). Haken und Übertrag warten weiter auf null P0 und P1.

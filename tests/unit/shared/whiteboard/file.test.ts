@@ -1,14 +1,15 @@
 import * as v from 'valibot'
 import { describe, expect, it } from 'vitest'
-import { INKS, type Board, type Stroke } from '@src/shared/whiteboard/board'
+import { INKS, QUICK_STYLE, type Board } from '@src/shared/whiteboard/board'
 import { readWhiteboard, whiteboardText } from '@src/shared/whiteboard/file'
 import { BOARD_LIMITS, boardSchema } from '@src/shared/whiteboard/schema'
 import type { WhiteboardPage } from '@src/shared/whiteboard/saved'
+import type { Stroke } from '@src/shared/whiteboard/stroke'
 
 const board: Board = {
   strokes: [
-    { id: 's1', tool: 'pen', points: [1, 2, 30, 40], color: INKS.red },
-    { id: 's2', tool: 'arrow', points: [0, 0, 50, 50], color: INKS.white }
+    { id: 's1', tool: 'pen', points: [1, 2, 30, 40], color: INKS.red, ...QUICK_STYLE },
+    { id: 's2', tool: 'arrow', points: [0, 0, 50, 50], color: INKS.white, ...QUICK_STYLE }
   ],
   notes: [{ id: 'n1', x: 10, y: 20, text: 'Idee' }]
 }
@@ -62,7 +63,7 @@ describe('Whiteboard als .canvas', () => {
       edges: [],
       metadata: {
         version: '1.0-1.0',
-        minimap: { version: 1, page, strokes: board.strokes.map((stroke) => ({ ...stroke, width: 4 })) }
+        minimap: { version: 1, page, strokes: board.strokes }
       }
     })
   })
@@ -70,7 +71,7 @@ describe('Whiteboard als .canvas', () => {
   it('Speichern behält, was das Whiteboard nicht kennt', () => {
     const foreign = {
       card: { id: 'k', type: 'file', x: 0, y: 0, width: 9, height: 9, file: 'README.md' },
-      brush: { id: 'b', tool: 'brush', points: [0, 0, 1, 1], opacity: 50 },
+      kaputt: { id: 'b', tool: 'brush', points: 'keine' },
       edge: { id: 'e', fromNode: 'k', toNode: 'n1' }
     }
     const current = change(textOf(board, { page }), (data) => {
@@ -81,7 +82,7 @@ describe('Whiteboard als .canvas', () => {
       data.metadata.frontmatter = { a: 1 }
       data.metadata.minimap.groups = ['g']
       data.metadata.minimap.strokes[0]!['width'] = 9
-      data.metadata.minimap.strokes.unshift(foreign.brush)
+      data.metadata.minimap.strokes.unshift(foreign.kaputt)
     })
     const next = { strokes: [board.strokes[0]!], notes: [{ ...board.notes[0]!, text: 'Neu' }] }
     const data = JSON.parse(textOf(next, { current }))
@@ -91,7 +92,7 @@ describe('Whiteboard als .canvas', () => {
       edges: [foreign.edge],
       metadata: { frontmatter: { a: 1 }, minimap: { groups: ['g'], page } }
     })
-    expect(data.metadata.minimap.strokes).toEqual([foreign.brush, { ...board.strokes[0], width: 9 }])
+    expect(data.metadata.minimap.strokes).toEqual([foreign.kaputt, { ...board.strokes[0], width: 9 }])
     // Mit der Notiz geht nur ihre Kante.
     expect(JSON.parse(textOf({ strokes: [], notes: [] }, { current }))).toMatchObject({
       nodes: [foreign.card],
@@ -109,8 +110,8 @@ describe('Whiteboard als .canvas', () => {
     const text = change(textOf(board, { page }), (data) => {
       data.metadata.minimap.page.view = { kind: 'saved', workspace: '../x' }
       data.metadata.minimap.strokes.push(
-        { ...board.strokes[0], id: 's3', color: 'url(https://example.org)' },
-        { ...board.strokes[0], id: 's4', points: [1, 2, 3] },
+        { ...board.strokes[0], id: 's3', points: ['1', 2] },
+        { ...board.strokes[0], id: 's4', points: [1] },
         { ...board.strokes[0], points: [9, 9, 9, 9] },
         null
       )
@@ -143,7 +144,7 @@ describe('Whiteboard als .canvas', () => {
   it('über den Grenzen ist es zu groß, statt etwas wegzulassen', () => {
     const note = (text: string) => ({ strokes: [], notes: [{ id: 'n', x: 0, y: 0, text }] })
     const line = Array.from({ length: BOARD_LIMITS.points / 2 }, () => 1)
-    const long = (id: string): Stroke => ({ id, tool: 'pen', points: line, color: '#fff' })
+    const long = (id: string): Stroke => ({ id, tool: 'pen', points: line, color: '#fff', ...QUICK_STYLE })
     const dots = Array.from({ length: BOARD_LIMITS.strokes + 1 }, (_, at): Stroke => ({
       ...board.strokes[0]!,
       id: `${at}`
@@ -158,16 +159,137 @@ describe('Whiteboard als .canvas', () => {
     for (const one of over) expect(readWhiteboard(textOf(one))).toEqual({ reason: 'too-large' })
   })
 
-  it('Datei und Vertrag nehmen dieselben Striche und Notizen an', () => {
+  it('was aus der Datei gelesen ist, nimmt auch der Vertrag an', () => {
     const strokes = [
       { id: 'a', tool: 'pen', points: [0, 0, 1, 1], color: 'red' },
       { id: 'b', tool: 'pen', points: [0, 0, 1], color: '#fff' },
-      { id: 'c', tool: 'brush', points: [0, 0, 1, 1], color: '#fff' },
-      { id: 'd', tool: 'arrow', points: [0, 0, 1, 1], color: '#ffff' }
+      { id: 'c', tool: 'brush', points: [0, 0, 1, 1], width: 900, opacity: -1, tip: 'neu' },
+      { id: 'd', tool: 'lasso', points: [0, 0] },
+      { id: 'e', tool: 'pen', points: [0, 2e7] },
+      { id: '', tool: 'pen', points: [0, 0] }
     ]
-    const inContract = strokes.filter((one) => v.is(boardSchema, { strokes: [one], notes: [] })).map(({ id }) => id)
-    const text = change(textOf({ strokes: [], notes: [] }), (data) => (data.metadata.minimap.strokes = strokes))
-    expect(readWhiteboard(text)).toMatchObject({ board: { strokes: [{ id: 'd' }] } })
-    expect(inContract).toEqual(['d'])
+    const read = readWhiteboard(fileWith(strokes))
+    if ('reason' in read) throw new Error(read.reason)
+    const plain = { width: 2, opacity: 100, tip: 'round' }
+    expect(read.board.strokes).toStrictEqual([
+      { id: 'a', tool: 'pen', points: [0, 0, 1, 1], ...plain },
+      { id: 'b', tool: 'pen', points: [0, 0], color: '#fff', ...plain },
+      { id: 'c', tool: 'brush', points: [0, 0, 1, 1], width: 32, opacity: 10, tip: 'round' },
+      { id: 'd', points: [0, 0], ...plain }
+    ])
+    expect(v.is(boardSchema, read.board)).toBe(true)
+  })
+
+  it('der Vertrag nimmt keine Farbe an, die etwas anderes als ein Hexwert ist', () => {
+    const of = (color: string) => ({ strokes: [{ ...board.strokes[0], color }], notes: [] })
+    expect(v.is(boardSchema, of('#ffff'))).toBe(true)
+    for (const color of ['red', 'url(https://example.org)', '#fff;x', 'var(--x)'])
+      expect(v.is(boardSchema, of(color)), color).toBe(false)
+  })
+})
+
+/** Eine Datei mit diesen rohen Strichen. */
+const fileWith = (strokes: unknown[]): string =>
+  JSON.stringify({ nodes: [], edges: [], metadata: { minimap: { version: 1, strokes } } })
+
+describe('Was ein Whiteboard ist (whiteboards, Regeln für Schritt 2)', () => {
+  const empty = { board: { strokes: [], notes: [] } }
+
+  it('jede lesbare Canvas, auch leer oder ohne die Erweiterung von Minimap', () => {
+    for (const text of ['', ' \n', '{}', '{"nodes":[],"edges":[]}', '{"nodes":[],"edges":[],"metadata":{}}'])
+      expect(readWhiteboard(text), text).toEqual(empty)
+    const card = { id: 'k', type: 'text', x: 0, y: 0, width: 9, height: 9, text: 'Karte' }
+    // Was das schnelle Zeichnen nicht zeigt, zählt es.
+    expect(readWhiteboard(JSON.stringify({ nodes: [card] }))).toEqual({ ...empty, cards: 1 })
+  })
+
+  it('nicht: kein JSON, keine Canvas, eine unlesbare Erweiterung', () => {
+    const texts = ['{', '[]', '{"nodes":{}}', '{"metadata":{"minimap":7}}', '{"metadata":{"minimap":{"strokes":{}}}}']
+    for (const text of texts) expect(readWhiteboard(text), text).toEqual({ reason: 'not-a-whiteboard' })
+  })
+
+  it('ohne einen Strich entsteht keine leere Erweiterung', () => {
+    expect(JSON.parse(textOf(empty.board))).toEqual({ nodes: [], edges: [], metadata: { version: '1.0-1.0' } })
+    const plain = '{"nodes":[],"edges":[]}'
+    expect(textOf(empty.board, { current: plain })).toBe(plain)
+  })
+
+  it('auch über eine unlesbare Erweiterung oder Canvas geschrieben, bleibt das Übrige stehen', () => {
+    const current = '{"eigen":1,"nodes":7,"metadata":{"a":2,"minimap":{"strokes":{},"groups":["g"]}}}'
+    expect(JSON.parse(textOf(board, { current }))).toMatchObject({
+      eigen: 1,
+      nodes: [{ id: 'n1' }],
+      metadata: { a: 2, minimap: { version: 1, groups: ['g'], strokes: board.strokes } }
+    })
+  })
+})
+
+describe('Striche der anderen Art (whiteboards, Regeln für Schritt 2)', () => {
+  const card = { id: 'k', type: 'file', x: 0.5, y: 0, width: 9, height: 9, file: 'README.md', eigen: [1] }
+  const raw = {
+    nodes: [
+      card,
+      { id: 'n', type: 'text', x: 1.25, y: 2, width: 9, height: 9, text: 'Notiz', minimap: { kind: 'sticky', a: 1 } }
+    ],
+    edges: [{ id: 'e', fromNode: 'k', toNode: 'n', eigen: true }],
+    fremd: { a: 1 },
+    metadata: {
+      minimap: {
+        version: 1,
+        zukunft: 1,
+        strokes: [
+          ...['pen', 'arrow', 'brush', 'marker'].map((tool) => ({
+            id: tool,
+            tool,
+            points: [0.1, 0.25, 7, 8],
+            druck: [1]
+          })),
+          { id: 'fremd', tool: 'lasso', points: [1, 1, 2, 2, 3], color: 'url(#x)', width: 99, opacity: 0, tip: 'neu' },
+          'roh'
+        ]
+      }
+    }
+  }
+  const current = JSON.stringify(raw)
+  const opened = (): Board => {
+    const read = readWhiteboard(current)
+    if ('reason' in read) throw new Error(read.reason)
+    return read.board
+  }
+
+  it('unverändert gespeichert bleibt die Datei Zeichen für Zeichen gleich', () => {
+    expect(opened().strokes.map(({ id }) => id)).toEqual(['pen', 'arrow', 'brush', 'marker', 'fremd'])
+    expect(textOf(opened(), { current })).toBe(current)
+  })
+
+  it('ein neuer Strich kommt dazu, alles andere bleibt, wie es war', () => {
+    const drawn = { ...board.strokes[0]!, id: 'neu' }
+    const next = { ...opened(), strokes: [...opened().strokes, drawn] }
+    const data = JSON.parse(textOf(next, { current })) as typeof raw
+    expect(data).toEqual({
+      ...raw,
+      metadata: { minimap: { ...raw.metadata.minimap, strokes: [...raw.metadata.minimap.strokes, drawn] } }
+    })
+  })
+
+  it('„Alles löschen“ nimmt jeden sichtbaren Strich, auch fremde; Karten und Unlesbares bleiben', () => {
+    const data = JSON.parse(textOf({ strokes: [], notes: [] }, { current })) as typeof raw
+    expect(data.nodes).toEqual([card])
+    expect(data.metadata.minimap).toEqual({ version: 1, zukunft: 1, strokes: ['roh'] })
+  })
+
+  it('neu angelegt behält jeder Strich Werkzeug, Dicke, Deckkraft und Spitze', () => {
+    const marker = {
+      id: 'm',
+      tool: 'marker',
+      points: [1, 2, 3, 4],
+      color: '#ffd15c',
+      width: 22,
+      opacity: 42,
+      tip: 'flat'
+    }
+    const read = readWhiteboard(fileWith([marker]))
+    if ('reason' in read) throw new Error(read.reason)
+    expect(JSON.parse(textOf(read.board)).metadata.minimap.strokes).toEqual([marker])
   })
 })

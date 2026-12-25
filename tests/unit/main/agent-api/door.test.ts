@@ -13,7 +13,9 @@ import {
   type OperationHandlers
 } from '@src/main/agent-api'
 import { AGENT_API_VERSION, defineOperation } from '@src/shared/agent-api/define-operation'
+import { doorConnection } from '@src/shared/agent-api/door-connection'
 import { doorListRequest } from '@src/shared/agent-api/door-list'
+import { holds, isAsyncIterable } from '@src/shared/util/async-iterable'
 import { memoryAgentDoor } from '@tests/fakes/agent-door'
 import { counterStream } from '@tests/fakes/agent-stream'
 import { recordingEvents } from '@tests/fakes/event-sink'
@@ -267,6 +269,21 @@ describe('Lokale Tür der Agenten-API', () => {
       expect((await lines.next()).done).toBe(true)
       expect(source.subscribers()).toBe(0)
       expect(access.current()).toEqual([])
+    })
+
+    it('eine Zeile, die auf Platz wartet, gilt nach dem Widerruf nicht mehr; die letzte schon (STROM-5)', async () => {
+      const { access, door, source } = await streamingDoor()
+      const replies = await doorConnection(door).receive({ ...following(), id: 1 })
+      if (!isAsyncIterable<object>(replies)) throw new Error('kein Strom')
+      const lines = replies[Symbol.asyncIterator]()
+      await lines.next()
+      source.add(1)
+      expect((await lines.next()).value).toMatchObject({ id: 1, result: { change: { added: 1 } } })
+      expect(holds(replies)).toBe(true)
+      access.revoke({ kind: 'client', clientId }, U)
+      expect(holds(replies)).toBe(false)
+      expect((await lines.next()).value).toMatchObject({ id: 1, reason: 'access-revoked' })
+      expect(holds(replies)).toBe(true)
     })
 
     it('ohne id invalid-input, bevor das Tor etwas prüft; an einem Tor ohne Ströme unknown-operation', async () => {

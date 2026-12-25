@@ -117,6 +117,7 @@ function fillShapes({ data }: Stores, root: AbsolutePath, name: string) {
   list(f.researchPool, 'environments', { path: root })
   record(f.interactions, 'environments', root, { a: 1 })
   record(f.interactionTemplates, 'projects', root, [])
+  record(f.whiteboardViews, 'project', root, { all: { pinned: ['a'], order: [] } })
   record(f.interactionComponents, 'environments', root, [])
   data.setKey(f.sessionServerFiles, `session-${name}`, { key: 'a', cwd: root })
   data.setKey(f.interactionSessions, `session-${name}`, { key: 'a', cwd: root })
@@ -132,7 +133,7 @@ function fillShapes({ data }: Stores, root: AbsolutePath, name: string) {
 async function fillFiles(root: AbsolutePath, name: string) {
   for (const open of [
     inboxJournal(file),
-    ...['claims', 'publication', 'checkpoint'].map((kind) =>
+    ...['claims', 'publication', 'checkpoint', 'environment'].map((kind) =>
       inboxJournal((...parts) => file(`inbox-${kind}`, ...parts))
     )
   ]) {

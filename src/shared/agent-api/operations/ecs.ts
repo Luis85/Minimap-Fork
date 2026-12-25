@@ -37,6 +37,7 @@ export const ecsListOperation = defineOperation({
   access: 'view',
   effect: 'read',
   needsApp: false,
+  mcpTool: true,
   input: publicList.input,
   output: publicList.output,
   reasons: {},
@@ -51,6 +52,7 @@ export const ecsInspectOperation = defineOperation({
   access: 'see',
   effect: 'read',
   needsApp: true,
+  mcpTool: true,
   input: v.strictObject({
     ...publicInspect.input.entries,
     id: v.optional(v.picklist([...publicInspect.input.entries.id.wrapped.options, ECS_MODEL_ID]))
@@ -70,6 +72,7 @@ export const ecsEditOperation = defineOperation({
   access: 'control',
   effect: 'write',
   needsApp: true,
+  mcpTool: true,
   // `expected` ist Pflicht: `null` nur, solange es noch kein Modell gibt. So wirkt ein doppelter Auftrag nie zweimal.
   input: v.strictObject({ version, expected, gap: markingGapSchema }),
   output: v.strictObject({ ...modelMeta, changed: v.boolean(), expected, copy: model.entries.copy, active }),
@@ -90,12 +93,14 @@ export const ecsSimulateOperation = defineOperation({
   access: 'view',
   effect: 'read',
   needsApp: false,
+  mcpTool: true,
   input: publicSimulate.input,
   output: publicSimulate.output,
   reasons: {},
   example: { top: 95, second: 64, keyed: true },
   description:
     'Simulates the marking decision on the scores you pass, with the standard table or a draft in source, and ' +
-    'returns the matching row with the ordered checks. Isolated: reads no project and changes nothing. ' +
-    'Works without a window.'
+    'returns the matching row with the ordered checks. ' +
+    'second must not be greater than top; both take at most one decimal place. ' +
+    'Isolated: reads no project and changes nothing. Works without a window.'
 })

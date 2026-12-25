@@ -15,7 +15,7 @@ import { callerScope, type OperationHandler } from '../gate'
 export interface CoreHandlerParts {
   core: {
     appVersion(): string
-    /** Ist ein Fenster der App zu sehen? Ein minimiertes zählt, eins im Tray nicht (E261). */
+    /** Ist ein Fenster der App offen (`AppWindows.hasOpenWindow`)? Ein minimiertes zählt, eins im Tray nicht (E261). */
     windowOpen(): boolean
     /** Die Einträge des Registers (`AccessRegister.current`). */
     records(): AccessQuestion['records']

@@ -6,7 +6,7 @@
 // mit: Der Kern hat ein eigenes Profil. Reihenfolge, Gründe und Wörter prüfen tests/unit/main/app/serve-core.test.ts
 // und minimap-serve.test.ts.
 import { expect, test } from '@playwright/test'
-import { serveProfile } from '../support/serve-terminal.mjs'
+import { canOpenWindows, coreSignals, serveProfile } from '../support/serve-terminal.mjs'
 
 test.describe('Eigenschaft › Kern ohne Fenster', () => {
   /** @type {Awaited<ReturnType<typeof serveProfile>>} */
@@ -103,4 +103,81 @@ test.describe('Eigenschaft › Kern ohne Fenster', () => {
     await expect.poll(profile.doorOpen, ready).toBe(false)
     await expect.poll(() => profile.pages().catch(() => 'fort'), ready).toBe('fort')
   })
+
+  test('Eine nicht abgefangene Ausnahme öffnet ohne Fenster keinen Dialog: Der Kern antwortet weiter', async () => {
+    const terminal = profile.serve()
+    await expect.poll(terminal.text, ready).toContain('Kern bereit')
+    // Ein Dialog von Electron hielte den Kern an oder beendete ihn (Linux ohne Anzeige); darum erst danach fragen.
+    await profile.inCore(`setTimeout(() => { throw new Error('Probe') }, 0)`)
+    await new Promise((done) => setTimeout(done, 1_000))
+    expect((await profile.run('view', 'windows')).exitCode).toBe(3)
+    terminal.interrupt()
+    await expect.poll(terminal.exitCode, ready).toBe(0)
+  })
+
+  for (const signal of coreSignals.filter((name) => name !== 'SIGINT'))
+    test(`${signal} an den Kern ohne laufende Arbeit: Er endet geordnet`, async () => {
+      const terminal = profile.serve()
+      await expect.poll(terminal.text, ready).toContain('Kern bereit')
+      await terminal.signalCore(signal)
+      await expect.poll(terminal.exitCode, ready).toBe(0)
+      expect(profile.doorOpen()).toBe(false)
+    })
+
+  // Arbeit beginnt nur in einem Fenster; wo keines aufgehen kann, prüft serve-core.test.ts denselben Weg.
+  if (canOpenWindows)
+    test.describe('mit laufender Arbeit hinter einem verborgenen Fenster', () => {
+      /** Die Arbeit läuft auch nach zwei Sekunden noch, und die Tür ist offen. */
+      async function goesOn() {
+        await new Promise((done) => setTimeout(done, 2_000))
+        expect(await profile.workRuns()).toBe(true)
+        expect(profile.doorOpen()).toBe(true)
+      }
+      const endWork = () => profile.inCore('setTimeout(() => windows()[0].destroy(), 0)')
+
+      test('Stirbt die CLI, läuft sie weiter, und erst danach endet der Kern', async () => {
+        const terminal = profile.serve()
+        await expect.poll(terminal.text, ready).toContain('Kern bereit')
+        await profile.hiddenWork()
+        terminal.kill()
+        await expect.poll(terminal.exitCode, ready).toBeDefined()
+        await goesOn()
+        await endWork()
+        await expect.poll(profile.doorOpen, ready).toBe(false)
+        await expect.poll(() => profile.pages().catch(() => 'fort'), ready).toBe('fort')
+      })
+
+      test('Kein Signal und kein Beenden von anderer Seite beendet sie', async () => {
+        const terminal = profile.serve()
+        /** Wie oft die CLI schon sagte, dass noch etwas läuft. */
+        const refusals = () => terminal.text().split('Es läuft noch etwas').length - 1
+        await expect.poll(terminal.text, ready).toContain('Kern bereit')
+        await profile.hiddenWork()
+
+        await test.step('Strg+C und app.quit() von anderer Seite: Die CLI sagt es jedes Mal, niemand fragt', async () => {
+          terminal.interrupt()
+          await expect.poll(refusals).toBe(1)
+          await profile.inCore('setTimeout(() => electron.app.quit(), 0)')
+          await expect.poll(refusals).toBe(2)
+          expect(await profile.inCore('return windows()[0].isVisible()')).toBe(false)
+        })
+
+        await test.step('Signale an den Kern: ebenso; SIGHUP zählt wie das Ende der CLI und bleibt still', async () => {
+          let said = refusals()
+          for (const signal of coreSignals) {
+            await terminal.signalCore(signal)
+            if (signal !== 'SIGHUP') await expect.poll(refusals).toBe(++said)
+          }
+          await goesOn()
+          expect(refusals()).toBe(said)
+          expect(terminal.exitCode()).toBeUndefined()
+        })
+
+        await test.step('Ist die Arbeit zu Ende, endet auch der Kern, und seine Tür ist zu', async () => {
+          await endWork()
+          await expect.poll(terminal.exitCode, ready).toBe(0)
+          expect(profile.doorOpen()).toBe(false)
+        })
+      })
+    })
 })

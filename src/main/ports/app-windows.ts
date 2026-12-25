@@ -61,7 +61,15 @@ export interface AppWindow {
   close(): void
   /** Verbirgt das Fenster, ohne es zu schließen; Seite und Terminals laufen weiter (ADR 0025). */
   hide(): void
-  /** Verborgen oder nicht; ein minimiertes Fenster gilt als sichtbar. */
+  /**
+   * Liegt es im Tray: über `hide` verborgen und seitdem nicht wieder gezeigt, gleich auf welchem Weg? Ein festgehaltener
+   * Zustand, auf jedem System gleich; minimiert oder unter macOS mit Cmd+H ausgeblendet ist nicht im Tray.
+   */
+  isInTray(): boolean
+  /**
+   * Was das System dazu meldet. Minimiert heißt unter Windows und macOS `false`, unter Linux `true`; mit Cmd+H
+   * ausgeblendet `false`. Ob ein Fenster offen ist, folgt daraus nicht: Das sagt `isInTray`.
+   */
   isVisible(): boolean
   isMinimized(): boolean
   /** Fortschritt in der Taskleiste: unbestimmt an oder aus. */
@@ -93,7 +101,10 @@ interface OpenWindow {
 export interface WindowHost {
   /** Öffnet ein Fenster mit der Seite der App. */
   open(options: OpenWindow): AppWindow
-  /** Alle offenen Fenster, ohne zerstörte. */
+  /**
+   * Alle Fenster aus `open`, ohne zerstörte. Hilfsfenster, die der Nutzer nie sieht (Export als PDF oder PNG),
+   * gehören nicht dazu.
+   */
   all(): AppWindow[]
   /** Das Fenster mit dem Fokus. `null`: Kein Fenster der App hat ihn. */
   focused(): AppWindow | null

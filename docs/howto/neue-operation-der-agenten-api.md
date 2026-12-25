@@ -17,12 +17,19 @@ Beispiel: `view.show` (agenten-zugriff/08), Stufe Ansicht, Wirkung `read`, eigen
      input: v.object({ window: v.optional(windowIdSchema) }), // immer ein Objekt
      output: viewSnapshotSchema,
      reasons: { 'no-window': 'absent', 'window-hidden': 'absent' }, // nur die eigenen, je mit Klasse; die allgemeinen kommen von selbst
-     description: 'What the human sees in Minimap right now: …' // englisch, für das Modell
+     description: 'What the human sees in Minimap right now: …', // englisch, für das Modell
+     mcpTool: true,                    // Merkmal: ein eigenes Werkzeug in `tools/list`; ohne nur über CLI und Tür
+     // weitere Merkmale, alle freiwillig: stability: 'stable', destructive: true, callers: 'human' (siehe unten)
      // example: { … } // freiwillig: gültige Eingabe, die `minimap <bereich> <verb> --help` als Aufruf zeigt
    })
    ```
    Dann der Eintrag in `KERNEL_OPERATIONS` (`src/shared/agent-api/kernel-operations.ts`); seine Stelle ist die in `tools/list`. Eine Operation einer Kern-Erweiterung steht dort nicht, siehe unten. Eine neue Operation erhöht die Nebennummer von `AGENT_API_VERSION`; Entfernen oder Umbenennen die Hauptnummer, mit ADR.
    - **Klasse eines Grundes:** `absent` (nicht da, Exitcode 4), `conflict` (der Stand hat sich geändert, 6) oder `other` (1). Exitcode, Schema der Antwort und die Gründe der Überwachung folgen daraus. Derselbe Grund hat im ganzen Katalog eine Klasse, sonst scheitert das Laden. `not-found` und `revision-changed` nimmst du aus `COMMON_REASONS`.
+   - **Merkmale** (agenten-zugriff/40); ohne Angabe gilt keines, `traitsOf` nennt alle mit Vorgabe:
+     - `mcpTool: true`: Sie erscheint als eigenes Werkzeug in `tools/list`. Ohne ist sie über CLI und Tür erreichbar, nicht über MCP. Die Werkzeuge stehen wörtlich in `tests/unit/main/agent-api/tools-offered.test.ts`, ebenso jeder Aufruf ohne das Merkmal (`WITHOUT_TOOL`).
+     - `stability: 'stable'`: Schemas und eigene Gründe bleiben, sonst neue Hauptnummer mit ADR. Nimm sie auf mit `MINIMAP_STABLE_OPERATIONS=write npx vitest run tests/unit/shared/agent-api/stable-operations.test.ts`; danach scheitert derselbe Test an jeder Änderung. Ohne Angabe ist sie experimentell.
+     - `destructive: true`: Sie löscht Daten endgültig (E186). Nur daraus folgt `destructiveHint`, nicht aus der Wirkung `write`.
+     - `callers: 'human'`: Nur der Mensch löst sie aus. Das Tor weist damit noch niemanden ab (agenten-zugriff/44). Schließt `callers: 'own-runs'` aus.
 2. **Wort des Grundes** in `src/shared/i18n/de/agent-reasons.ts` und `en/agent-reasons.ts`: eine Tabelle für CLI und Einstellungen › MCP-Server. Fehlt eines, scheitert das Übersetzen.
 3. **Handler** im Register `agentApiHandlers(parts)` (`src/main/agent-api/handlers.ts`), je Anwendungsfall eine Datei unter `src/main/agent-api/<fall>/` (Vorbild `view/handlers.ts`). Fehlt er, scheitert das Übersetzen. Ports des Kerns kommen als Teile der Fabrik herein (`AgentApiHandlerParts`, im Zusammenbau `app/agent-api-wiring.ts`), nicht als Import aus einem anderen Ordner; nur Typen aus Ordnern, die `.fallowrc.main.jsonc` der Zone `agent-api` erlaubt (bisher `view`). Zwei Schritte:
    - `scope({ caller, input, signal })`: worauf die Operation zielt, `{ environment, pageIncluded, userActive? }`, oder ein eigener Grund (`no-window`). Ohne Fenster `callerScope` (Umgebung des Aufrufers). Hier geschieht nichts außer Nachsehen: Der Zugriff ist noch nicht geprüft. Ein eigener Grund geht nur an Aufrufer mit der Stufe in ihrer Umgebung hinaus; ohne sie antwortet das Tor wie für ein Ziel, das es gibt.
@@ -49,14 +56,14 @@ Ist die Erweiterung aus, global oder für die Umgebung des Aufrufers, fehlt die 
 
 Ein Strom schickt erst den Stand, dann jede Änderung, bis er endet. Es gibt ihn ab Fassung 1.7 von `AGENT_API_VERSION`. Vorbild ist `follow` in `tests/support/agent-api-example.ts`.
 
-1. **Katalog**: `kind: 'stream'` und statt `output` je ein Schema für den Stand (`snapshot`) und die Änderung (`change`). `reasons`, `publishedInput` und `callers` gelten wie bei einem Aufruf; `image` und `longestWaitMs` gibt es nicht.
+1. **Katalog**: `kind: 'stream'` und statt `output` je ein Schema für den Stand (`snapshot`) und die Änderung (`change`). `reasons`, `publishedInput`, `callers`, `stability` und `destructive` gelten wie bei einem Aufruf; `mcpTool`, `image` und `longestWaitMs` gibt es nicht.
 2. **Handler**: `scope` wie oben, statt `run` ein `open({ caller, input, signal, scope })`. Es gibt einen eigenen Grund zurück oder eine Quelle (`StreamSource`, `src/main/agent-api/operation-stream.ts`):
    - `snapshot()` ergibt `{ seq, value }`, den Stand mit jeder Änderung, die bis dahin gemeldet war.
    - `subscribe(listener)` meldet jede Änderung als `{ seq, value }` und gibt ein `Disposable` zurück. `seq` steigt, darf aber Lücken haben.
 3. **Was das Tor übernimmt**: Es meldet sich an, liest den Stand und lässt Änderungen weg, die er schon enthält. Kommt der Leser nicht nach (1 MiB ungelesen), ersetzt es den Rückstand durch einen neuen Stand mit `missed: true`. Es beendet den Strom mit einem Grund, sobald Token, Erteilung, Erweiterung oder der Schalter `mcpServerMinimap` enden.
 4. **Nur beim Abonnieren geprüft** werden das Ziel, „Seite mitsenden“ und die Eingabe des Nutzers. Hängt der Inhalt davon ab, prüft ihn die Quelle selbst.
 
-An der lokalen Tür läuft er als Aufruf mit `id`, `{ cancel: <id> }` bestellt ihn ab. Die CLI gibt je Element eine Zeile aus; Strg+C beendet sie mit Exitcode 0. MCP bietet Ströme nicht als Werkzeug an, und das Verhalten eines Minimap-Agenten kann sie nicht mit `read` lesen.
+An der lokalen Tür läuft er als Aufruf mit `id`, `{ cancel: <id> }` bestellt ihn ab. Eine Verbindung hält höchstens 64 Ströme zugleich offen (`STREAMS_PER_CONNECTION` in `src/shared/agent-api/door-connection.ts`); der nächste bekommt `too-many-streams` (Klasse `other`, Exitcode 1). Die CLI gibt je Element eine Zeile aus; Strg+C beendet sie mit Exitcode 0, auch wenn niemand die Ausgabe liest. Geht der Leser (`| head -1`), endet sie erst an der nächsten Zeile; bis dahin bleibt der Strom abonniert. MCP bietet Ströme nicht als Werkzeug an, und das Verhalten eines Minimap-Agenten kann sie nicht mit `read` lesen.
 
 ## Ohne Fenster
 
@@ -70,7 +77,7 @@ Der Kern läuft auch ohne Fenster (`minimap serve`), und dieselben Operationen s
 
 Ein Aufrufer ohne die Stufe bekommt in jedem Fall den Grund des Registers, etwa `access-pending`, und erfährt so nicht, ob es ein Fenster gibt. Eine neue Operation nimmt ohne Fenster `callerScope`, wenn sie keins braucht, sonst den Grund `no-window`; `tests/unit/main/app/serve-core.status.test.ts` prüft sie gegen den Kern ohne Fenster.
 
-`core.status` (`src/shared/agent-api/operations/see-how-the-core-is.ts`, Stufe Sehen) nennt `appVersion`, `apiVersion`, `window` (`open` oder `none`) und `access`, die Stufe des Aufrufers. `open` heißt: Irgendein Fenster der App ist offen, gleich mit welcher Umgebung, auch ein minimiertes. Eins, das nur noch im Tray liegt, zählt nicht. `view.show` kann darum `no-window` antworten, obwohl `core.status` `open` nennt: Es zählt nur Fenster der Umgebung des Aufrufers.
+`core.status` (`src/shared/agent-api/operations/see-how-the-core-is.ts`, Stufe Sehen) nennt `appVersion`, `apiVersion`, `window` (`open` oder `none`) und `access`, die Stufe des Aufrufers. `open` heißt: Irgendein Fenster der App ist offen, gleich mit welcher Umgebung, auch ein minimiertes oder unter macOS mit Cmd+H ausgeblendetes. Eins, das nur noch im Tray liegt, zählt nicht. `view.show` kann darum `no-window` antworten, obwohl `core.status` `open` nennt: Es zählt nur Fenster der Umgebung des Aufrufers. `view.windows` nennt ein unter macOS mit Cmd+H ausgeblendetes Fenster `unfocused`, nicht `tray`; `view.capture` antwortet dafür trotzdem `window-hidden`.
 
 ## Tests
 

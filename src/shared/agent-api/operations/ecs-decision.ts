@@ -16,13 +16,15 @@ export const ecsExplainOperation = defineOperation({
   access: 'view',
   effect: 'read',
   needsApp: false,
+  mcpTool: true,
   input: markingExplain.input,
   output: markingExplain.output,
   reasons: {},
   example: { top: 95, second: null, keyed: false },
   description:
     'Explains the marking decision on the scores you pass: the matching row and the ordered checks, with the ' +
-    'standard table or a draft in source. Isolated: reads no project and changes nothing. Works without a window.'
+    'standard table or a draft in source. second must not be greater than top; both take at most one decimal place. ' +
+    'Isolated: reads no project and changes nothing. Works without a window.'
 })
 
 export const ecsReplayOperation = defineOperation({
@@ -31,6 +33,7 @@ export const ecsReplayOperation = defineOperation({
   access: 'view',
   effect: 'read',
   needsApp: false,
+  mcpTool: true,
   input: markingReplay.input,
   output: markingReplay.output,
   reasons: ECS_REPLAY_REASONS,

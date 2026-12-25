@@ -6,9 +6,11 @@ import {
   defineOperation,
   findOperation,
   isCall,
+  isMcpTool,
   isStream,
   REASON_EXIT_CODES,
   reasonClass,
+  traitsOf,
   type AgentOperation,
   type OperationIdOf,
   type ReasonOf
@@ -76,6 +78,8 @@ describe('defineOperation (agenten-zugriff/14)', () => {
     expect(reasonClass(AGENT_OPERATIONS, 'api-version-mismatch')).toBe('app')
     expect(reasonClass(AGENT_OPERATIONS, 'extension-off')).toBe('app')
     expect(reasonClass(AGENT_OPERATIONS, 'reply-too-large')).toBe('other')
+    expect(AGENT_API_REASONS).toContain('too-many-streams')
+    expect(reasonClass(AGENT_OPERATIONS, 'too-many-streams')).toBe('other')
     expect(reasonClass(AGENT_OPERATIONS, 'operation-failed')).toBe('other')
     expect(AGENT_API_REASONS.map((reason) => REASON_EXIT_CODES[reasonClass(AGENT_OPERATIONS, reason)])).not.toContain(0)
   })
@@ -84,6 +88,41 @@ describe('defineOperation (agenten-zugriff/14)', () => {
     expect(reasonClass(AGENT_OPERATIONS, 'revision-changed')).toBe('conflict')
     expect(REASON_EXIT_CODES.conflict).toBe(6)
     expect(new Set(Object.values(REASON_EXIT_CODES)).size).toBe(Object.keys(REASON_EXIT_CODES).length)
+  })
+})
+
+describe('die Merkmale (agenten-zugriff/40)', () => {
+  it('ohne Angabe: nicht nur der Mensch, kein MCP-Werkzeug, experimentell, nicht zerstörend', () => {
+    const { mcpTool: _, ...bare } = echo
+    const none = { humanOnly: false, mcpTool: false, stability: 'experimental', destructive: false }
+    expect(traitsOf(defineOperation(bare))).toEqual(none)
+    expect(traitsOf(follow)).toEqual(none)
+    expect(traitsOf({ ...bare, callers: 'own-runs' })).toEqual(none)
+  })
+
+  it('jedes steht als Feld am Eintrag', () => {
+    const full = defineOperation({
+      ...echo,
+      callers: 'human',
+      mcpTool: true,
+      stability: 'stable',
+      destructive: true
+    })
+    expect(traitsOf(full)).toEqual({ humanOnly: true, mcpTool: true, stability: 'stable', destructive: true })
+  })
+
+  it('Typen: „nur der Mensch“ und „nur eigene Läufe“ schließen einander aus, ein Strom ist nie ein Werkzeug', () => {
+    // @ts-expect-error Beides zugleich geht nicht (E145)
+    defineOperation({ ...echo, callers: ['own-runs', 'human'] })
+    // @ts-expect-error Ein Strom ist nie ein MCP-Werkzeug
+    const stream: AgentOperation = { ...follow, mcpTool: true }
+    expect(isMcpTool(stream)).toBe(false)
+  })
+
+  it('im Katalog löscht noch keine Operation endgültig, und keine ist nur für den Menschen', () => {
+    // Bewusst wörtlich: Wer eins der Merkmale vergibt, trägt die Kennung hier ein.
+    expect(AGENT_OPERATIONS.filter((one) => traitsOf(one).destructive).map(({ id }) => id)).toEqual([])
+    expect(AGENT_OPERATIONS.filter((one) => traitsOf(one).humanOnly).map(({ id }) => id)).toEqual([])
   })
 })
 

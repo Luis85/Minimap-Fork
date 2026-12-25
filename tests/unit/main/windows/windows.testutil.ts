@@ -33,13 +33,6 @@ export function electronModule(electron: ElectronFake) {
     constructor(options: unknown) {
       electron.options.push(options)
       const window = Object.assign(createFakeWindow(), {
-        minimized: false,
-        isMinimized() {
-          return this.minimized
-        },
-        restore: vi.fn(function (this: { minimized: boolean }) {
-          this.minimized = false
-        }),
         maximize: vi.fn(),
         loadURL: vi.fn(() => Promise.resolve()),
         setTitleBarOverlay: vi.fn()

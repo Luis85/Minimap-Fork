@@ -59,6 +59,7 @@ function operationOf<const T extends InteractionTool, Output extends v.GenericSc
     callers: 'own-runs',
     effect,
     needsApp: true,
+    mcpTool: true,
     input: interactionInputSchemas[tool],
     output,
     reasons: INTERACTION_OPERATION_REASONS,

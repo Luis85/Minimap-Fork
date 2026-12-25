@@ -9,7 +9,8 @@
  *   noch, mit dem, was sein Handler dann sagt: Zu jeder `id` eines Aufrufs gehört genau eine Antwort.
  * - **Strom** (agenten-zugriff/38): Er läuft wie ein Aufruf mit `id`, schickt aber mehrere Zeilen, jede mit ihr. Die `id`
  *   ist erst nach seiner letzten Zeile wieder frei. `cancel` bestellt ihn ab; danach kommt nur noch diese letzte Zeile.
- *   Ohne `id` gibt es keinen Strom (`hasCallId`): Er hielte jeden späteren Aufruf der Verbindung auf.
+ *   Ohne `id` gibt es keinen Strom (`hasCallId`): Er hielte jeden späteren Aufruf der Verbindung auf. Mehr als
+ *   `STREAMS_PER_CONNECTION` zugleich gibt es nicht (`too-many-streams`).
  * - **Ende der Verbindung:** Jeder offene Aufruf bricht ab, ein noch wartender beginnt nicht mehr.
  *
  * Verträglich: Eine ältere App liest `id` nicht und antwortet ohne sie, in der Reihenfolge der Anfragen. Ein Client
@@ -17,7 +18,7 @@
  * bis dahin gilt eine Verbindung je Aufruf, und Schließen bricht ab (so macht es `agentDoorClient` heute immer).
  */
 import * as v from 'valibot'
-import { isAsyncIterable } from '../util/async-iterable'
+import { heldBy, isAsyncIterable } from '../util/async-iterable'
 import { refusedReply } from './door-frames'
 
 /** So lange wartet der Client auf eine Antwort, über die längste Wartezeit der Operation hinaus. */
@@ -29,6 +30,12 @@ export const doorAnswerWithin = (longestWaitMs = 0, spareMs = ANSWER_WITHIN_MS):
 const callId = v.pipe(v.number(), v.safeInteger(), v.minValue(1))
 const numbered = v.object({ id: callId })
 const cancelling = v.object({ cancel: callId })
+
+/**
+ * So viele Ströme hält eine Verbindung zugleich offen; der nächste bekommt `too-many-streams`. Ein Startwert: Jeder
+ * hält bis zu 1 MiB ungelesener Änderungen (`STREAM_BUFFER_BYTES`) und eine fertige Zeile, solange niemand liest.
+ */
+export const STREAMS_PER_CONNECTION = 64
 
 /** Trägt der Rahmen eine `id`? Nur dann kann er einen Strom abonnieren. */
 export const hasCallId = (frame: unknown): boolean => v.is(numbered, frame)
@@ -49,6 +56,7 @@ interface DoorConnection {
 export function doorConnection(answer: Answer): DoorConnection {
   const ended = new AbortController()
   const running = new Map<number, AbortController>()
+  let streams = 0
   let queue: Promise<unknown> = Promise.resolve()
 
   function inOrder(frame: unknown): Promise<Replies | undefined> {
@@ -62,6 +70,7 @@ export function doorConnection(answer: Answer): DoorConnection {
     try {
       for await (const line of lines) yield { ...line, id }
     } finally {
+      streams -= 1
       running.delete(id)
     }
   }
@@ -75,8 +84,14 @@ export function doorConnection(answer: Answer): DoorConnection {
     try {
       const replies = await answer(frame, call.signal)
       if (!isAsyncIterable<object>(replies)) return { ...replies, id }
+      if (streams >= STREAMS_PER_CONNECTION) {
+        // Er ist schon abonniert; der Abbruch meldet ihn gleich wieder ab.
+        call.abort()
+        return { ...refusedReply('too-many-streams'), id }
+      }
       streaming = true
-      return numberedLines(id, replies)
+      streams += 1
+      return heldBy(numberedLines(id, replies), replies)
     } finally {
       if (!streaming) running.delete(id)
     }

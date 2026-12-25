@@ -7,7 +7,7 @@ import type { WindowPresence } from '../ports/window-registry'
  * | --- | --- |
  * | verborgen (Tray, ADR 0025) oder nicht offen | `tray` |
  * | minimiert | `minimized` |
- * | ohne Fokus | `unfocused` |
+ * | ohne Fokus, auch unter macOS mit Cmd+H ausgeblendet | `unfocused` |
  * | sonst | `shown` |
  */
 export function visibilityOf(state: WindowPresence | null): Visibility {
