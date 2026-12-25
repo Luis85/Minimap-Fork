@@ -20,3 +20,20 @@ describe('Hilfe des Projekt-Kits', () => {
     expect(run()).toMatchObject({ exitCode: 2, out: '', err: expect.stringContaining('Der Befehl fehlt.') })
   })
 })
+
+describe('Falsche Optionen im Projekt-Kit', () => {
+  it.each([
+    [['board', '--quatsch'], 'Die Option --quatsch gibt es bei board nicht.'],
+    [['tickets', '--quatsch=1'], 'Die Option --quatsch gibt es bei tickets nicht.'],
+    [['stand', '-x'], 'Die Option -x gibt es bei stand nicht.'],
+    [['board', '--__proto__'], 'Die Option --__proto__ gibt es bei board nicht.'],
+    [['board', '--spalte'], 'Die Option --spalte braucht einen Wert.'],
+    [['tickets', '--status', '--blockiert'], 'Die Option --status braucht einen Wert.'],
+    [['prs', '--offen=ja'], 'Die Option --offen nimmt keinen Wert.']
+  ])('%j nennt den Fehler auf Deutsch', (args, sentence) => {
+    const { err, exitCode } = run(...args)
+    expect(exitCode).toBe(2)
+    expect(err.split('\n')[0]).toBe(sentence)
+    expect(JSON.parse(run(...args, '--json').out).error).toBe(sentence)
+  })
+})

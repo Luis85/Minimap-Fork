@@ -21,28 +21,40 @@ interface Output {
   exitCode: 0 | 1 | 2
 }
 
-/** Liest die Angaben hinter dem Befehl nach dessen Optionen. */
+/**
+ * Liest die Angaben hinter dem Befehl nach dessen Optionen. `strict` ist aus: Die Sätze von Node sind englisch, darum prüft
+ * die Schleife dasselbe an den Teilen und sagt es auf Deutsch.
+ */
 function readCall(command: Command, args: string[]): Call | Misuse {
-  try {
-    const { values, positionals } = parseArgs({
-      args,
-      options: { ...command.options, json: { type: 'boolean' } },
-      allowPositionals: true
-    })
-    const [min, max] = command.arguments
-    if (positionals.length < min || positionals.length > max)
-      return { misuse: `Aufruf: ${command.name} ${command.usage}`.trim() }
-    const given = new Map(Object.entries(values))
-    return {
-      args: positionals,
-      text: (option) => {
-        const value = given.get(option)
-        return typeof value === 'string' ? value : undefined
-      },
-      has: (option) => given.get(option) === true
-    }
-  } catch (error) {
-    return { misuse: `Falsche Option: ${error instanceof Error ? error.message : String(error)}` }
+  const options: Command['options'] = { ...command.options, json: { type: 'boolean' } }
+  const { values, positionals, tokens } = parseArgs({
+    args,
+    options,
+    allowPositionals: true,
+    strict: false,
+    tokens: true
+  })
+  for (const token of tokens) {
+    if (token.kind !== 'option') continue
+    const { name, rawName, value, inlineValue } = token
+    if (!Object.hasOwn(options, name)) return { misuse: `Die Option ${rawName} gibt es bei ${command.name} nicht.` }
+    const takesText = options[name]?.type === 'string'
+    if (!takesText && value !== undefined) return { misuse: `Die Option ${rawName} nimmt keinen Wert.` }
+    // Hinter `--status --blockiert` fehlt der Wert; mit `--status=-x` ist er gemeint.
+    if (takesText && (value === undefined || (!inlineValue && /^-./.test(value))))
+      return { misuse: `Die Option ${rawName} braucht einen Wert.` }
+  }
+  const [min, max] = command.arguments
+  if (positionals.length < min || positionals.length > max)
+    return { misuse: `Aufruf: ${command.name} ${command.usage}`.trim() }
+  const given = new Map(Object.entries(values))
+  return {
+    args: positionals,
+    text: (option) => {
+      const value = given.get(option)
+      return typeof value === 'string' ? value : undefined
+    },
+    has: (option) => given.get(option) === true
   }
 }
 

@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 660d978abf1cd91627192d593ec17cab625556c142e469149a030e684eaf662c
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 673f1fbe8aaf1687a108d051a7c640129bf6f63908b6c7dffa1d440e1e04f9eb
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -17940,31 +17940,41 @@ const ALWAYS_NEEDS = [
 		why: "sein Zustand liegt nicht im Projektordner"
 	}
 ];
-/** Liest die Angaben hinter dem Befehl nach dessen Optionen. */
+/**
+* Liest die Angaben hinter dem Befehl nach dessen Optionen. `strict` ist aus: Die Sätze von Node sind englisch, darum prüft
+* die Schleife dasselbe an den Teilen und sagt es auf Deutsch.
+*/
 function readCall(command, args) {
-	try {
-		const { values, positionals } = parseArgs({
-			args,
-			options: {
-				...command.options,
-				json: { type: "boolean" }
-			},
-			allowPositionals: true
-		});
-		const [min, max] = command.arguments;
-		if (positionals.length < min || positionals.length > max) return { misuse: `Aufruf: ${command.name} ${command.usage}`.trim() };
-		const given = new Map(Object.entries(values));
-		return {
-			args: positionals,
-			text: (option) => {
-				const value = given.get(option);
-				return typeof value === "string" ? value : void 0;
-			},
-			has: (option) => given.get(option) === true
-		};
-	} catch (error) {
-		return { misuse: `Falsche Option: ${error instanceof Error ? error.message : String(error)}` };
+	const options = {
+		...command.options,
+		json: { type: "boolean" }
+	};
+	const { values, positionals, tokens } = parseArgs({
+		args,
+		options,
+		allowPositionals: true,
+		strict: false,
+		tokens: true
+	});
+	for (const token of tokens) {
+		if (token.kind !== "option") continue;
+		const { name, rawName, value, inlineValue } = token;
+		if (!Object.hasOwn(options, name)) return { misuse: `Die Option ${rawName} gibt es bei ${command.name} nicht.` };
+		const takesText = options[name]?.type === "string";
+		if (!takesText && value !== void 0) return { misuse: `Die Option ${rawName} nimmt keinen Wert.` };
+		if (takesText && (value === void 0 || !inlineValue && /^-./.test(value))) return { misuse: `Die Option ${rawName} braucht einen Wert.` };
 	}
+	const [min, max] = command.arguments;
+	if (positionals.length < min || positionals.length > max) return { misuse: `Aufruf: ${command.name} ${command.usage}`.trim() };
+	const given = new Map(Object.entries(values));
+	return {
+		args: positionals,
+		text: (option) => {
+			const value = given.get(option);
+			return typeof value === "string" ? value : void 0;
+		},
+		has: (option) => given.get(option) === true
+	};
 }
 function answerOf(argv, files, kit) {
 	if (argv.some((part) => part === "--help" || part === "-h")) return answerOf(["hilfe"], files, kit);
