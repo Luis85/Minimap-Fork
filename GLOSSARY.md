@@ -524,6 +524,36 @@ Die Stufe, die ein **Aufrufer** für eine Umgebung hat: Aus, Ansicht, Sehen oder
 _Avoid_: Freigabe (die einer Session für Befehle und Dateien)
 _English_: access
 
+**Erteilung** (Agenten-API):
+Die Handlung des Nutzers, die einem **Aufrufer** einen **Zugriff** gibt, und ihr Eintrag im Register: Stufe, Umgebung und Frist. Sie endet mit der Frist, dem Widerruf oder dem Kern; das **Client-Token** überdauert sie. Ohne Frist stehen Erteilungen nur in den Einstellungen.
+_Avoid_: Freigabe
+_English_: grant
+
+**Client-Token** (Agenten-API):
+Der benannte Ausweis eines fremden **Aufrufers** für einen Ordner, angelegt und widerrufen im Fenster oder am Terminal mit `minimap token`. Es sagt, wer ruft, und trägt selbst keine Stufe. Minimap speichert nur den Hash.
+_Avoid_: Token (allein; das ist auch der Token des Rechners und das Token je Session), API-Schlüssel
+_English_: client token
+
+**Operationskatalog** (Agenten-API):
+Die eine Liste aller Operationen der **Agenten-API**, je mit Kennung, Schemas, Gründen, Stufe und Wirkung (`src/shared/agent-api/catalog.ts`). MCP-Werkzeuge und Befehle der CLI entstehen daraus. In der Agenten-API kurz „Katalog“.
+_Avoid_: Aufrufkatalog (das sind die Aufrufe, mit denen Minimap Agenten-CLIs startet)
+_English_: operation catalog
+
+**Tor** (Agenten-API):
+Die eine Stelle im Kern, die vor jeder Operation Aufrufer, Eingabe, Ziel und **Zugriff** prüft, gleich, ob der Aufruf über die CLI oder MCP kommt (`src/main/agent-api/gate.ts`).
+_Avoid_: Tür (die ist der Weg zum Tor), Router (der gehört zum Vertrag), Gate
+_English_: gate
+
+**Lokale Tür** (Agenten-API):
+Der Weg, auf dem die CLI `minimap` und der MCP-Server über stdio den laufenden Kern erreichen: eine Pipe oder ein Socket nur für den Nutzer dieses Rechners. Sie gibt selbst keinen **Zugriff**; den prüft das **Tor**. ADR 0024, ADR 0059.
+_Avoid_: Endpunkt (das ist der MCP-Endpunkt über HTTP), Socket (allein)
+_English_: local door
+
+**Kern ohne Fenster**:
+Minimap, mit `minimap serve` im Terminal gestartet: dasselbe Programm und derselbe Hauptprozess, ohne offenes Fenster, erreichbar über die **lokale Tür**. Je Profil läuft höchstens ein Kern; startet der Nutzer die App dazu, öffnet er das Fenster. Er läuft im Vordergrund bis Strg+C oder `minimap stop`. `minimap autopilot` ist ein eigener Prozess ohne Tür. ADR 0059.
+_Avoid_: Daemon, Dienst, Server, Headless-Modus
+_English_: windowless core
+
 **Agentenauftrag** (Agents):
 Eine abgegrenzte Aufgabe für einen Agenten in einem Projektordner. Der Auftrag kann auf eine Rückfrage oder Freigabe warten und umfasst gegebenenfalls mehrere Ausführungsversuche.
 _English_: Agent run
