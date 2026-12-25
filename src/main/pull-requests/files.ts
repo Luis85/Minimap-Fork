@@ -6,7 +6,7 @@ import type { PrResult, PullRequest } from '../../shared/pull-requests'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { Git } from '../ports/git'
 import { writeRecord } from './records'
-import { unreadFile, unreadRecord } from './unread'
+import { unreadFile, unreadRecord, type Unread } from './unread'
 
 const directory = childEntry(ROOT_ENTRY, '.minimap', 'pull-requests')
 type Files = Pick<EnvironmentFiles, 'readText' | 'list' | 'makeFolder' | 'writeText' | 'hash'>
@@ -15,6 +15,7 @@ interface Source extends RecordContent {
   path: EntryPath
   version: string
 }
+type UnreadFiles = Map<string, { item: PullRequest; root: AbsolutePath }>
 export interface Catalog {
   records: Map<string, Source>
   branches: Map<string, AbsolutePath>
@@ -24,7 +25,9 @@ export interface Catalog {
   /** Der geöffnete Ordner. */
   opened: AbsolutePath
   /** Je ID aus dem Dateinamen der Eintrag zu einer Datei, die sich in keiner Arbeitskopie als Datensatz lesen ließ. */
-  unread: Map<string, { item: PullRequest; root: AbsolutePath }>
+  unread: UnreadFiles
+  /** Dasselbe für Dateien, die eine Akte sein können, es aber nicht sagen: Sie zählen nur, solange keine Kopie es sagt. */
+  unsure: UnreadFiles
   /** Datensätze, die sich nicht lesen ließen oder von denen Kopien widersprechen, und Ordner, die sich nicht öffnen ließen. */
   invalid: number
 }
@@ -70,7 +73,7 @@ async function readSource(
   files: Pick<Files, 'readText'>,
   root: AbsolutePath,
   { name, kind }: { name: string; kind: string }
-): Promise<Source | { unread: PullRequest } | undefined> {
+): Promise<Source | { unread: Unread } | undefined> {
   const path = childEntry(directory, name)
   const place = { id: name.slice(0, -'.md'.length), file: path ?? `${directory}/${name}` }
   const read = await readFile(files, root, path, kind)
@@ -80,7 +83,7 @@ async function readSource(
   if (content.damage) content.item.damage = { ...content.damage, file: path }
   return { ...content, root, path, version: read.version }
 }
-const asUnread = (unread: PullRequest | undefined) => unread && { unread }
+const asUnread = (unread: Unread | undefined) => unread && { unread }
 
 /** Die Datensätze eines Ordners, deren Kennung `wanted` nimmt; `unread`: Mindestens einer ließ sich nicht lesen. */
 export async function recordsIn(
@@ -119,9 +122,19 @@ async function collect(files: Files, root: AbsolutePath, catalog: Catalog) {
  * Von mehreren Kopien, die sich nicht lesen ließen, gilt die im geöffneten Ordner, sonst die erste nach dem Pfad: Die
  * übrigen Arbeitskopien liest `scan` zugleich, und der Stand darf nicht davon abhängen, welche zuerst antwortet.
  */
-function addUnread({ unread, opened }: Catalog, item: PullRequest, root: AbsolutePath) {
-  const prior = unread.get(item.id)?.root
-  if (prior === undefined || (prior !== opened && root < prior)) unread.set(item.id, { item, root })
+function addUnread({ unread, unsure, opened }: Catalog, { item, sure }: Unread, root: AbsolutePath) {
+  const files = sure ? unread : unsure
+  const prior = files.get(item.id)?.root
+  if (prior === undefined || (prior !== opened && root < prior)) files.set(item.id, { item, root })
+}
+
+/** Nennt eine andere Kopie die Datei eine Akte, ist auch diese eine; sonst bleibt sie in `unsure`. */
+function settleUnsure({ records, unread, unsure }: Catalog) {
+  for (const [id, file] of unsure) {
+    if (!records.has(id) && !unread.has(id)) continue
+    unsure.delete(id)
+    if (!unread.has(id)) unread.set(id, file)
+  }
 }
 
 /** Ließ sich eine zweite Kopie nicht lesen, gilt die lesbare nicht: Sie kann älter sein und etwa eine Kopplung nicht kennen. */
@@ -140,18 +153,19 @@ export async function scan(files: Files, root: AbsolutePath, git: Git): Promise<
   const branches = await checkouts(root, git)
   const catalog: Catalog = {
     ...{ opened: root, records: new Map(), branches, invalid: 0 },
-    ...{ conflicts: new Set(), copied: new Set(), unread: new Map() }
+    ...{ conflicts: new Set(), copied: new Set(), unread: new Map(), unsure: new Map() }
   }
   // Erst die geöffnete Arbeitskopie, dann weitere bestätigte Quellen. Keine Pfade aus den Metadaten.
   await collect(files, root, catalog)
   const others = [...new Set(branches.values())].filter((path) => path !== root)
   for (let i = 0; i < others.length; i += 4)
     await Promise.all(others.slice(i, i + 4).map((other) => collect(files, other, catalog)))
+  settleUnsure(catalog)
   for (const { item, root: folder } of [...catalog.records.values(), ...catalog.unread.values()])
     if (item.damage && folder !== root) item.damage = { ...item.damage, folder }
   joinUnread(catalog)
   // Je Datensatz einmal, auch wenn seine Datei in jeder Arbeitskopie liegt.
-  catalog.invalid += catalog.conflicts.size + catalog.unread.size
+  catalog.invalid += catalog.conflicts.size + catalog.unread.size + catalog.unsure.size
   return catalog
 }
 
