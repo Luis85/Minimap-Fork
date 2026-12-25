@@ -20,13 +20,15 @@ interface WindowQuestions<T> {
   /**
    * Stellt die Frage; `send` schickt sie mit ihrer Nummer ans Fenster. Bleibt die
    * Antwort aus, gilt die der `unanswered`-Frage, etwa einer Meldung des Systems;
-   * ohne sie wartet die Frage ohne Grenze.
+   * ohne sie wartet die Frage ohne Grenze. `withinMs` statt `QUESTION_TIMEOUT_MS`, wenn die Seite selbst antwortet und
+   * niemand etwas zu lesen hat.
    */
   ask(
     owner: WindowConnection,
     scopeOf: ScopeOf,
     send: (requestId: number) => void,
-    unanswered?: () => Promise<T>
+    unanswered?: () => Promise<T>,
+    withinMs?: number
   ): Promise<T>
   /** Die Oberfläche zeigt die Rückfrage bereits an. Kein zweiter Systemdialog. */
   acknowledged(requestId: number, from: Pick<WindowConnection, 'id'>): void
@@ -47,7 +49,7 @@ export function windowQuestions<T>(cancelled: T): WindowQuestions<T> {
       const question = open.get(requestId)
       if (question?.ownerId === from.id) question.answer(value)
     },
-    ask(owner, scopeOf, send, unanswered) {
+    ask(owner, scopeOf, send, unanswered, withinMs = QUESTION_TIMEOUT_MS) {
       if (owner.isClosed()) return Promise.resolve(cancelled)
       const requestId = ++last
       return new Promise((resolve) => {
@@ -69,7 +71,7 @@ export function windowQuestions<T>(cancelled: T): WindowQuestions<T> {
         const timer = unanswered
           ? setTimeout(() => {
               if (finish()) resolve(unanswered())
-            }, QUESTION_TIMEOUT_MS)
+            }, withinMs)
           : undefined
         open.set(requestId, { ownerId: owner.id, answer: done, acknowledged: () => clearTimeout(timer) })
         scope.own(pending)

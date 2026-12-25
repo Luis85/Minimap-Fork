@@ -12,8 +12,11 @@ import {
   type DoorCallerOf,
   type OperationHandlers
 } from '@src/main/agent-api'
+import { AGENT_OPERATIONS } from '@src/shared/agent-api/catalog'
 import { AGENT_API_VERSION, defineOperation } from '@src/shared/agent-api/define-operation'
 import { doorConnection } from '@src/shared/agent-api/door-connection'
+import { doorStopRequest } from '@src/shared/agent-api/door-frames'
+import type { StopRefusal } from '@src/shared/agent-api/own-commands'
 import { doorListRequest } from '@src/shared/agent-api/door-list'
 import { holds, isAsyncIterable } from '@src/shared/util/async-iterable'
 import { memoryAgentDoor } from '@tests/fakes/agent-door'
@@ -36,7 +39,7 @@ function setup(check: AccessRegister['check'] = () => ({ ok: true, level: 'see' 
     agentToken === 'mma_gut' ? ownAgent : clientToken === 'mmc_gut' ? codex : { reason: 'no-caller' }
   )
   const gate = createAgentApiGate({ operations: EXAMPLE_OPERATIONS, handlers, access: { check } })
-  return { door: createAgentDoor({ gate, callerOf }), callerOf }
+  return { door: createAgentDoor({ gate, callerOf }), callerOf, gate }
 }
 
 const frame = (over: Record<string, unknown> = {}) => ({
@@ -46,6 +49,70 @@ const frame = (over: Record<string, unknown> = {}) => ({
   tokens: { agent: 'mma_gut' },
   folder: '/anderswo',
   ...over
+})
+
+describe('Der Rahmen stop (agenten-zugriff/33, ADR 0059)', () => {
+  const refused = (reason: string) => ({ apiVersion: AGENT_API_VERSION, ok: false, reason })
+
+  /** Eine Tür, deren Kern `stop` beantwortet; `answer` spricht für das Tor und den Aufrufer. */
+  function stoppable(answer: { ok: true } | { reason: StopRefusal } = { ok: true }) {
+    const { gate, callerOf } = setup()
+    const stop = vi.fn(async (_signal?: AbortSignal) => answer)
+    const asked = vi.spyOn(gate, 'answer')
+    return { door: createAgentDoor({ gate, callerOf, stop }), stop, callerOf, asked }
+  }
+
+  it('geht ohne Token und am Tor vorbei an den Kern, mit dem Signal des Fragenden', async () => {
+    const { door, stop, callerOf, asked } = stoppable()
+    const { signal } = new AbortController()
+    expect(await door(doorStopRequest(), signal)).toMatchObject({ ok: true, result: { stopping: true } })
+    expect(stop).toHaveBeenCalledExactlyOnceWith(signal)
+    expect(callerOf).not.toHaveBeenCalled()
+    expect(asked).not.toHaveBeenCalled()
+  })
+
+  it('nennt, was den Kern hält', async () => {
+    expect(await stoppable({ reason: 'session-running' }).door(doorStopRequest())).toEqual(refused('session-running'))
+  })
+
+  it('eine normal gestartete App beendet er nie', async () => {
+    expect(await setup().door(doorStopRequest())).toEqual(refused('not-served'))
+  })
+
+  it.each([
+    ['stop ist kein Objekt', { stop: true }],
+    ['stop trägt ein Feld', { stop: { force: true } }],
+    ['stop neben einem Aufruf', { ...frame(), stop: {} }],
+    ['falsches stop neben einem Aufruf', { ...frame(), stop: 1 }],
+    ['stop neben list', { ...doorListRequest({}), stop: {} }],
+    ['stop mit id', { stop: {}, id: 1 }],
+    ['stop mit Tokens', { stop: {}, tokens: { agent: 'mma_gut' } }]
+  ])('%s: invalid-input, nie eine Operation und kein Ende', async (_case, over) => {
+    const { door, stop, asked } = stoppable()
+    expect(await door({ apiVersion: AGENT_API_VERSION, ...over })).toEqual(refused('invalid-input'))
+    expect(stop).not.toHaveBeenCalled()
+    expect(asked).not.toHaveBeenCalled()
+  })
+
+  it('eine andere Hauptnummer ergibt zuerst api-version-mismatch', async () => {
+    const { door, stop } = stoppable()
+    expect(await door({ apiVersion: '9.0', stop: {} })).toEqual(refused('api-version-mismatch'))
+    expect(stop).not.toHaveBeenCalled()
+  })
+
+  it('ist keine Operation: Über MCP, HTTP und als Aufruf gibt es ihn nicht', async () => {
+    const { door, stop } = stoppable()
+    expect(await door(frame({ operation: 'stop' }))).toEqual(refused('unknown-operation'))
+    expect(await door(frame({ operation: 'core.stop' }))).toEqual(refused('unknown-operation'))
+    expect(AGENT_OPERATIONS.filter(({ id }) => id.includes('stop'))).toEqual([])
+    expect(stop).not.toHaveBeenCalled()
+  })
+
+  it('scheitert die Prüfung, bleibt der Kern', async () => {
+    const { gate, callerOf } = setup()
+    const door = createAgentDoor({ gate, callerOf, stop: () => Promise.reject(new Error('kaputt')) })
+    expect(await door(doorStopRequest())).toEqual(refused('operation-failed'))
+  })
 })
 
 describe('Lokale Tür der Agenten-API', () => {

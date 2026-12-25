@@ -226,6 +226,7 @@ Seit architecture/135 laufen diese Tatsachen über den Katalog statt über eigen
 | `extension-host.ping` | Bitte um ein Lebenszeichen; die Antwort `alive` ist die Auskunft. |
 | `app.command-requested` | Befehl aus dem Menü an das eine Fenster, das ihn ausführt. |
 | `app.leave-requested` | Frage an die Oberfläche, ob sie gehen darf, mit der Kennung der Antwort. |
+| `app.unsaved-question` | Stille Frage an die Oberfläche, ob sie Ungespeichertes hat, mit der Kennung der Antwort. |
 | `terminal.opened`, `git.looked` | Wie unter „Paare mit Grund“. |
 | `preview.link-requested` | Ein Link aus der HTML-Vorschau an das Fenster, das sie zeigt; das Fenster fragt erst. |
 | `studio-dev.released` | An das eine Fenster, das die Ansicht des Dev-Browsers hält: die Bindung ist frei, die Fassung nicht mehr gehalten. |

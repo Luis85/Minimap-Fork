@@ -5,8 +5,8 @@
  *
  * Ablauf: Hilfe; unbekannter Befehl und Eingabe nach dem Schema (Exitcode 2) ohne Frage an die App; dann die Tür.
  * Ohne laufende App antwortet eine Operation sofort `app-not-running` (Exitcode 5) und startet nichts. Nur
- * `minimap serve` startet den Kern (`minimap-serve.ts`, agenten-zugriff/31); es steht nicht im Katalog und zweigt vor
- * `parseCli` ab.
+ * `minimap serve` startet den Kern (`minimap-serve.ts`, agenten-zugriff/31), nur `minimap stop` beendet einen
+ * (`minimap-stop.ts`, agenten-zugriff/33); beide stehen nicht im Katalog und zweigen vor `parseCli` ab.
  * Tokens kommen aus `MINIMAP_AGENT_TOKEN` und `MINIMAP_CLIENT_TOKEN`, der Ordner aus `--folder` oder dem
  * Arbeitsordner, die Sprache aus dem System.
  *
@@ -32,7 +32,8 @@ import {
   cliOwnHelp,
   cliWordsOf,
   parseCli,
-  type CliOutput
+  type CliOutput,
+  type CliOwnCommand
 } from '../../shared/agent-api/cli-face'
 import { isStream, type OperationCatalog } from '../../shared/agent-api/define-operation'
 import {
@@ -51,6 +52,8 @@ import { tokensFromEnvironment } from '../agent-api'
 import type { AgentDoorClient, AgentDoorStreams } from '../ports/agent-api-door'
 import { followStream, type StreamOutlet } from './minimap-cli-stream'
 import { runServe, type ServeParts } from './minimap-serve'
+import { runStop } from './minimap-stop'
+import { ownRefusal, terminalRefusal } from './own-command'
 
 /** Eine Operation, die das Programm ohne App beantwortet (`needsApp: false`). */
 type LocalOperation = (input: unknown, folder: string) => Promise<AgentApiAnswer>
@@ -66,7 +69,9 @@ export interface MinimapCliRun {
   door?: AgentDoorClient & Partial<AgentDoorStreams>
   operations?: OperationCatalog
   local?: Readonly<Record<string, LocalOperation>>
-  /** Womit `minimap serve` den Kern startet; ohne Angabe kennt das Programm den Befehl nicht (`Minimap ecs`). */
+  /** Hängt die Eingabe an einem Terminal (`process.stdin.isTTY`)? Ohne beendet `minimap stop` nichts. */
+  interactive?: boolean
+  /** Für `minimap serve` und `minimap stop`; ohne Angabe kennt das Programm beide nicht (`Minimap ecs`). */
   serve?: ServeParts
   /** Wohin ein Strom Zeile für Zeile geht; ohne Angabe kann das Programm keinen abonnieren (`operation-failed`). */
   outlet?: StreamOutlet
@@ -97,22 +102,28 @@ async function offeredOf(
   return offered ? operations.filter(({ id }) => offered.includes(id)) : operations
 }
 
-/** `minimap serve`: nur mit `--help` oder ganz ohne Angaben. */
-async function serveCommand(
-  serve: ServeParts,
-  rest: readonly string[],
+/** Ein eigener Befehl (`minimap serve`, `minimap stop`): nur mit `--help` oder ganz ohne Angaben. */
+async function ownCommand(
+  name: CliOwnCommand,
+  { serve, ...run }: MinimapCliRun & { serve: ServeParts },
   words: ReturnType<typeof cliWordsOf>
 ): Promise<CliOutput> {
+  const rest = run.argv.slice(1)
   if (rest.some((argument) => argument === '--help' || argument === '-h'))
-    return { stdout: cliOwnHelp(words, 'serve'), stderr: '', exitCode: 0 }
-  return rest.length > 0 ? cliOutput(refusedReply('invalid-input'), false, words) : runServe(serve, words)
+    return { stdout: cliOwnHelp(words, name), stderr: '', exitCode: 0 }
+  if (rest.length > 0) return cliOutput(refusedReply('invalid-input'), false, words)
+  if (name === 'serve') return runServe(serve, words)
+  const refusal = terminalRefusal(run)
+  return refusal ? ownRefusal(refusal, words) : runStop(serve, words)
 }
 
 /** Ein Aufruf des Programms: was es ausgibt und mit welchem Exitcode es endet. */
 export async function runMinimapCli(run: MinimapCliRun): Promise<CliOutput> {
   const operations = run.operations ?? AGENT_OPERATIONS
   const words = cliWordsOf(cliLanguage(run.env, run.locale))
-  if (run.serve && run.argv[0] === 'serve') return serveCommand(run.serve, run.argv.slice(1), words)
+  const { serve } = run
+  const own = serve && CLI_OWN_COMMANDS.find((name) => name === run.argv[0])
+  if (own) return ownCommand(own, { ...run, serve }, words)
   const tokens = tokensFromEnvironment(run.env)
   const presented = { agent: tokens.agentToken, client: tokens.clientToken }
   const door = run.door ?? doorOf(run.env)

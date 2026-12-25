@@ -5,7 +5,9 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { AppParts } from '@src/main/app/app-parts'
 import { serveCore } from '@src/main/app/serve-core'
+import { app as appContract } from '@src/shared/contract/app'
 import { readCoreEvent } from '@src/shared/agent-api/core-events'
+import { doorStopRequest } from '@src/shared/agent-api/door-frames'
 import type { AgentDoorListener } from '@src/main/ports/agent-api-door'
 import { memoryAgentDoor } from '@tests/fakes/agent-door'
 import { fakeAppTray } from '@tests/fakes/app-tray'
@@ -37,6 +39,8 @@ function channel() {
 
 function serve(over: Partial<AppParts> = {}, shell = fakeShell()) {
   const cli = channel()
+  // Ohne Fenster ist keins offen; ein Test macht eins auf.
+  started.visible = false
   const app = serveCore({ ...parts(), ...over }, shell.shell, cli.port)
   /** Wie Electron nach `app.quit()`: erst fragen, dann abbauen. */
   shell.spy.quit.mockImplementation(() => {
@@ -94,6 +98,7 @@ describe('Kern ohne Fenster', () => {
     on.line('etwas anderes')
     expect(spy.quit).not.toHaveBeenCalled()
     on[way]('stop')
+    await settle()
     expect(spy.quit).toHaveBeenCalledOnce()
     expect(spy.exit).not.toHaveBeenCalled()
     expect(door.isOpen()).toBe(false)
@@ -138,14 +143,23 @@ describe('Kern ohne Fenster', () => {
     app.dispose()
   })
 
-  describe('mit laufender Arbeit', () => {
-    /** Eine offene Umgebung hält den Kern; ihr Fenster ist zu sehen oder nicht. */
-    async function working(visible: boolean) {
+  describe('mit ungespeicherten Änderungen', () => {
+    /** Die Seite einer Umgebung hat Ungespeichertes; ihr Fenster ist offen oder liegt im Tray. */
+    async function working(visible: boolean, door = memoryAgentDoor()) {
       const given = parts()
-      const page = { kind: 'window', id: 'seite', pageId: 1, isClosed: () => true, isCrashed: () => false }
+      const page = {
+        ...{ kind: 'window', id: 'seite', pageId: 1 },
+        ...{ isClosed: () => false, isCrashed: () => false, isLoading: () => false },
+        // Wie die Oberfläche: Sie antwortet gleich, ohne den Nutzer zu fragen.
+        send(channel: string, requestId: number) {
+          if (channel === appContract.unsavedQuestion.channel)
+            core.send(appContract.answerUnsaved.channel, page, { requestId, unsaved: true })
+        }
+      }
       const environment = { page, environment: { path: run.folder, name: 'Projekt' } }
       const core = serve({
         ...given,
+        agentDoorHost: () => door.host,
         windows: (windowParts) => {
           const windows = given.windows(windowParts)
           const registry = { ...windows.registry, environmentPages: () => [environment] }
@@ -167,7 +181,7 @@ describe('Kern ohne Fenster', () => {
           emit(name, event)
           expect(event.preventDefault).toHaveBeenCalledOnce()
           await settle()
-          expect(events).toEqual(Array(times).fill({ event: 'busy' }))
+          expect(events).toEqual(Array(times).fill({ event: 'busy', reason: 'unsaved-changes' }))
         }
         expect(spy.quit).not.toHaveBeenCalled()
         expect(dialog.message).not.toHaveBeenCalled()
@@ -175,17 +189,37 @@ describe('Kern ohne Fenster', () => {
       }
     )
 
-    it('meldet er auf jedes Signal busy und läuft weiter', async () => {
-      const { app, on, events, spy } = await working(false)
+    it('nennt er auf ein Signal den Grund und läuft weiter; ein zweites gleich danach beendet ihn', async () => {
+      const door = memoryAgentDoor()
+      const { on, events, spy } = await working(false, door)
       on.signal('stop')
+      await settle()
+      expect(events).toEqual([{ event: 'busy', reason: 'unsaved-changes' }])
+      expect(spy.quit).not.toHaveBeenCalled()
+      expect(door.isOpen()).toBe(true)
       on.signal('stop')
-      expect(events).toEqual([{ event: 'busy' }, { event: 'busy' }])
+      expect(spy.quit).toHaveBeenCalledOnce()
+      expect(spy.exit).not.toHaveBeenCalled()
+      expect(door.isOpen()).toBe(false)
+    })
+
+    it('nennt minimap stop an der Tür denselben Grund, auch mit ausgeschaltetem Server minimap', async () => {
+      writeFileSync(join(run.folder, 'settings.json'), JSON.stringify({ mcpServerMinimap: false }))
+      const door = memoryAgentDoor()
+      const { app, spy } = await working(false, door)
+      expect(await door.client.ask(doorStopRequest())).toMatchObject({
+        reply: { ok: false, reason: 'unsaved-changes' }
+      })
       expect(spy.quit).not.toHaveBeenCalled()
       app.dispose()
     })
 
-    it('bleibt alles beim Alten, wenn ein Fenster zu sehen ist: Der Ablauf fragt', async () => {
+    it.each([
+      ['zu sehen', false],
+      ['minimiert (STATUS-4)', true]
+    ])('bleibt alles beim Alten, wenn ein Fenster offen ist, %s: Der Ablauf fragt', async (_how, minimized) => {
       const { app, emit, events } = await working(true)
+      started.minimized = minimized
       const event = { preventDefault: vi.fn() }
       emit('before-quit', event)
       expect(event.preventDefault).toHaveBeenCalledOnce()
@@ -195,7 +229,7 @@ describe('Kern ohne Fenster', () => {
     })
   })
 
-  it('gibt allen Teilen Dialoge, die ohne sichtbares Fenster nicht aufgehen', async () => {
+  it('gibt allen Teilen Dialoge, die nur mit einem offenen Fenster aufgehen, auch einem minimierten (STATUS-4)', async () => {
     const given = parts()
     const { app } = serve(given)
     await settle()
@@ -207,7 +241,125 @@ describe('Kern ohne Fenster', () => {
     started.visible = true
     expect(await dialog?.message(null, question)).toBe(0)
     expect(given.system.dialog.message).toHaveBeenCalledOnce()
+    started.minimized = true
+    expect(await dialog?.message(null, question)).toBe(0)
+    expect(given.system.dialog.message).toHaveBeenCalledTimes(2)
     app.dispose()
+  })
+
+  it('fordert die Einzelinstanz an, während kein anderer Start dran ist', async () => {
+    const shell = fakeShell()
+    const steps: string[] = []
+    const { app } = serve(
+      {
+        startTurn(userData, run) {
+          steps.push(userData, `vorher ${shell.spy.requestSingleInstance.mock.calls.length}`)
+          const got = run()
+          steps.push(`nachher ${shell.spy.requestSingleInstance.mock.calls.length}`)
+          return got
+        }
+      },
+      shell
+    )
+    await settle()
+    expect(steps).toEqual([run.folder, 'vorher 0', 'nachher 1'])
+    app.dispose()
+  })
+
+  describe('ein zweiter Start im selben Profil', () => {
+    it.each([
+      ['app', true, true],
+      [undefined, true, true],
+      ['serve', true, false],
+      ['app', false, false]
+    ] as const)('als %s, mit Anzeige %s: Fenster %s', async (start, display, opens) => {
+      const { app, emit } = serve({}, fakeShell({ display }))
+      await settle()
+      emit('second-instance', start)
+      expect(started.order.includes('fenster.nachVorn')).toBe(opens)
+      app.dispose()
+    })
+
+    it('ohne Anzeige steht das in der Datei der Tür, damit der zweite Start es sagen kann', async () => {
+      const agentDoorHost = vi.fn(() => memoryAgentDoor().host)
+      const { app } = serve({ agentDoorHost }, fakeShell({ display: false }))
+      await settle()
+      expect(agentDoorHost).toHaveBeenCalledWith(expect.anything(), 'linux', true)
+      app.dispose()
+    })
+  })
+
+  it('minimap stop an der Tür beendet ihn geordnet: erst die Antwort, dann ist die Tür zu', async () => {
+    const door = memoryAgentDoor()
+    const { spy, registered } = serve({ agentDoorHost: () => door.host })
+    await settle()
+    expect(await door.client.ask(doorStopRequest())).toMatchObject({ reply: { ok: true, result: { stopping: true } } })
+    await settle()
+    expect(spy.quit).toHaveBeenCalledOnce()
+    expect(spy.exit).not.toHaveBeenCalled()
+    expect(door.isOpen()).toBe(false)
+    expect(registered().ipc).toBe(0)
+  })
+
+  it.each(['line', 'signal', 'door', 'end'] as const)(
+    'hält ihn ein offenes Fenster, endet er nicht (%s)',
+    async (way) => {
+      const door = memoryAgentDoor()
+      const { app, on, events, spy } = serve({ agentDoorHost: () => door.host })
+      await settle()
+      events.length = 0
+      started.visible = true
+      if (way === 'door')
+        expect(await door.client.ask(doorStopRequest())).toMatchObject({ reply: { ok: false, reason: 'window-open' } })
+      else on[way]('stop')
+      await settle()
+      expect(spy.quit).not.toHaveBeenCalled()
+      expect(events).toEqual(way === 'line' || way === 'signal' ? [{ event: 'busy', reason: 'window-open' }] : [])
+      app.dispose()
+    }
+  )
+
+  describe('wenn Fenster kommen und gehen', () => {
+    it.each(['linux', 'win32', 'darwin'] as const)('%s: Nach dem letzten Fenster läuft er weiter (E18)', async (id) => {
+      const tray = fakeAppTray({ available: false })
+      const { app, emit, spy } = serve({ ...parts(id), appTray: tray.port })
+      await settle()
+      emit('second-instance', 'app')
+      expect(spy.showInDock).toHaveBeenLastCalledWith(true)
+      emit('window-all-closed')
+      await settle()
+      expect(spy.quit).not.toHaveBeenCalled()
+      expect(spy.showInDock).toHaveBeenLastCalledWith(false)
+      app.dispose()
+    })
+
+    it('der Tray kommt mit dem ersten Fenster, einmal, und endet mit dem Kern', async () => {
+      const tray = fakeAppTray()
+      const { app, emit } = serve({ appTray: tray.port })
+      await settle()
+      expect(tray.created).toBe(0)
+      emit('second-instance', 'app')
+      emit('second-instance', 'app')
+      expect(tray.created).toBe(1)
+      app.dispose()
+      expect(tray.disposed).toBe(1)
+    })
+
+    it('activate (macOS) öffnet erst nach „bereit“ ein Fenster', async () => {
+      const opening = deferred<AgentDoorListener>()
+      const { app, emit } = serve({
+        ...parts('darwin'),
+        agentDoorHost: () => ({ address: 'spät', open: () => opening.promise })
+      })
+      await settle()
+      emit('activate')
+      expect(started.order).not.toContain('fenster.start')
+      opening.resolve({ address: 'spät', dispose: () => {} })
+      await settle()
+      emit('activate')
+      expect(started.order).toContain('fenster.start')
+      app.dispose()
+    })
   })
 
   it('bleibt die Tür zu, nennt er den Grund und endet', async () => {

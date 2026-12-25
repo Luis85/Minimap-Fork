@@ -22,7 +22,11 @@ import { AGENT_DOOR_FILE, AGENT_DOOR_MAX_LINE, doorStreamGoesOn } from '../../..
 import type { AgentDoorClient, AgentDoorStreamed, AgentDoorStreams } from '../../ports/agent-api-door'
 import type { PlatformId } from '../../ports/host-platform'
 
-const doorFileSchema = v.object({ address: v.pipe(v.string(), v.nonEmpty(), v.maxLength(1024)) })
+const doorFileSchema = v.object({
+  address: v.pipe(v.string(), v.nonEmpty(), v.maxLength(1024)),
+  /** Steht nur da, wenn der Kern kein Fenster öffnen kann. */
+  windows: v.optional(v.literal('none'))
+})
 
 /** Der Ordner der Profile, unter dem Electron `userData` anlegt; `undefined`, wenn er nicht bestimmbar ist. */
 function profileFolder(system: PlatformId, env: Readonly<Record<string, string | undefined>>): string | undefined {
@@ -39,16 +43,24 @@ export function defaultDoorFile(system: PlatformId, env: Readonly<Record<string,
   return base === undefined ? undefined : join(base, 'Minimap', ...AGENT_DOOR_FILE)
 }
 
-/** Die Adresse aus der Datei der Tür, oder `undefined`. */
-export async function doorAddressOf(file: string): Promise<string | undefined> {
+async function readDoorFile(file: string): Promise<v.InferOutput<typeof doorFileSchema> | undefined> {
   const text = await readFile(file, 'utf8').catch(() => undefined)
   if (text === undefined) return undefined
   try {
     const read = v.safeParse(doorFileSchema, JSON.parse(text))
-    return read.success ? read.output.address : undefined
+    return read.success ? read.output : undefined
   } catch {
     return undefined
   }
+}
+
+/** Die Adresse aus der Datei der Tür, oder `undefined`. */
+export const doorAddressOf = async (file: string): Promise<string | undefined> => (await readDoorFile(file))?.address
+
+/** Kann der Kern hinter dieser Datei Fenster öffnen? Ohne lesbare Datei `undefined`: Seine Tür ist noch zu. */
+export async function coreWindows(file: string): Promise<'any' | 'none' | undefined> {
+  const read = await readDoorFile(file)
+  return read && (read.windows ?? 'any')
 }
 
 interface AgentDoorClientOptions {

@@ -10,7 +10,7 @@ import { messages } from '../../shared/i18n/current'
 import { publish } from '../page/publish'
 import type { WindowConnection } from '../ports/connection'
 import type { DialogHost } from '../ports/host-dialog'
-import { windowQuestions } from '../page/window-question'
+import { readyToAsk, windowQuestions } from '../page/window-question'
 import type { ScopeOf } from '../page/connection-scope'
 
 /** Antwortet die Oberfläche nicht, fragt das System, ob das Fenster trotzdem schließen soll. */
@@ -27,12 +27,16 @@ async function askNatively(contents: WindowConnection, dialog: Pick<DialogHost, 
   return response === 0
 }
 
+/** So lange hat eine Seite, um zu sagen, ob sie Ungespeichertes hat; niemand muss dafür etwas lesen. */
+export const UNSAVED_WITHIN_MS = 2_000
+
 /**
  * Die Rückfrage vor dem Schließen mit ihren offenen Fragen: ein Zustand für alle Fenster, im Zusammenbau gebaut
  * (architecture/94). Ein Fenster, das schließt, abstürzt oder neu lädt, hat nichts mehr zu verlieren.
  */
 export function createLeave(discard?: (root: AbsolutePath, draft: DraftReference) => void) {
   const questions = windowQuestions<boolean | DraftReference[]>(true)
+  const unsavedQuestions = windowQuestions<boolean | 'unknown'>(false)
   const pending = new Map<ConnectionId, DraftReference[]>()
   const approvals = new Map<ConnectionId, { requestId: number; transition: symbol; valid: boolean }>()
 
@@ -70,7 +74,29 @@ export function createLeave(discard?: (root: AbsolutePath, draft: DraftReference
       })
   }
 
+  /**
+   * Hat eine der Seiten Ungespeichertes, auch hinter einem Fenster im Tray? Der Nutzer sieht davon nichts. Eine
+   * abgestürzte oder ladende Seite hat nichts mehr zu verlieren, wie bei `askToLeave`; antwortet eine nicht: `unknown`.
+   */
+  async function hasUnsaved(pages: readonly WindowConnection[], scopeOf: ScopeOf): Promise<boolean | 'unknown'> {
+    const answers = await Promise.all(
+      pages.filter(readyToAsk).map((page) =>
+        unsavedQuestions.ask(
+          page,
+          scopeOf,
+          (requestId) => publish(page, app.unsavedQuestion, requestId),
+          async () => 'unknown',
+          UNSAVED_WITHIN_MS
+        )
+      )
+    )
+    return answers.includes(true) || (answers.includes('unknown') && 'unknown')
+  }
+
   return {
+    hasUnsaved,
+    /** Nur das Fenster, das gefragt wurde, antwortet. */
+    answerUnsaved: unsavedQuestions.answer,
     /** Erst nach allen Rückfragen (andere Fenster, Shells, Sessions) ist die Entscheidung endgültig. */
     closed(id: ConnectionId, root: AbsolutePath | undefined) {
       approvals.delete(id)

@@ -31,7 +31,7 @@ const dependencies = (windows: AppRouteDependencies['windows']): AppRouteDepende
   scopes,
   shell: host.shell,
   agentGate: { answer: vi.fn(), subscribe: vi.fn() },
-  leave: { answerLeave: vi.fn(), checkingLeave: vi.fn() },
+  leave: { answerLeave: vi.fn(), answerUnsaved: vi.fn(), checkingLeave: vi.fn() },
   quit: { quitAnswerReceived: vi.fn(), quitQuestionShown: vi.fn() },
   switchOff: { mayDisable: vi.fn(async () => true), panesAnswered: vi.fn() },
   plugins: { failures: () => new Map([['inbox', 'load-failed' as const]]) },

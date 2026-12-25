@@ -8,6 +8,7 @@ import { localOwner } from './headless'
 import { failStart, type StartFailure } from './start-failure'
 import { createAppFiles } from '../host'
 import { processLog } from '../diagnostics'
+import { secondStart } from './second-start'
 import { createLifecycle } from './lifecycle'
 
 type Build = (
@@ -30,9 +31,12 @@ export function appEntry(build: Build) {
     // Vor jedem Fenster und vor allem Weiteren, wie vorher in index.ts.
     if (parts.platform.id === 'win32') shell.setAppUserModelId(APP_USER_MODEL_ID)
     // Nur eine Instanz je Profil: Zwei schrieben dieselben Dateien und öffneten
-    // dieselben Sessions doppelt. Der zweite Start endet sofort.
-    if (!shell.requestSingleInstance()) {
-      shell.exit(0)
+    // dieselben Sessions doppelt. Der zweite Start endet; kann der laufende Kern kein Fenster öffnen, sagt er das vorher.
+    const request = () => shell.requestSingleInstance(serve ? 'serve' : 'app')
+    if (!(parts.startTurn ? parts.startTurn(shell.info().userData, request) : request())) {
+      const { runningCore } = parts
+      if (serve || !runningCore) shell.exit(0)
+      else void secondStart({ ...parts, runningCore }, shell)
       return { dispose() {} }
     }
     const failure: StartFailure = {}

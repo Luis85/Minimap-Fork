@@ -87,8 +87,8 @@ export function composeBase({ parts, shell, failure, headless, serve, late }: St
     programs,
     stored
   )
-  // Der Kern ohne Fenster zeigt keinen Dialog, solange keines zu sehen ist; für alle Teile hier an einer Stelle.
-  const seen = () => late.get('windows').hasVisibleWindow()
+  // Der Kern ohne Fenster zeigt keinen Dialog, solange keines offen ist; für alle Teile hier an einer Stelle.
+  const seen = () => late.get('windows').hasOpenWindow()
   const dialog = serve ? unseenDialogs(systemParts.dialog, seen, log) : systemParts.dialog
   if (serve) own(uncaughtDialog(process, dialog))
   const loggedParts = serve ? { ...systemParts, dialog } : systemParts

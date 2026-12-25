@@ -1,8 +1,8 @@
 /**
- * Die Dialoge eines Kerns, der ohne Fenster läuft (`minimap serve`, agenten-zugriff/32): Solange kein Fenster zu sehen
+ * Die Dialoge eines Kerns, der ohne Fenster läuft (`minimap serve`, agenten-zugriff/32): Solange kein Fenster offen
  * ist, öffnet keiner. Niemand sähe ihn, er hielte den Vorgang auf, und unter Linux ohne Anzeige beendet er den Prozess.
  * Entschieden ist das nur hier, an der Naht des Zusammenbaus (`phases/base.ts`). Die Antwort ist der Knopf „Abbrechen“
- * oder keine Wahl; im Protokoll steht eine Zeile. Ist ein Fenster zu sehen, bleibt jeder Dialog, wie er ist.
+ * oder keine Wahl; im Protokoll steht eine Zeile. Ist ein Fenster offen, bleibt jeder Dialog, wie er ist.
  */
 import { messages } from '../../shared/i18n/current'
 import type { Disposable } from '../ports/disposable'

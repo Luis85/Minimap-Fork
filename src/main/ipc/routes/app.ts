@@ -53,7 +53,7 @@ export interface AppRouteDependencies {
   /** Das Tor der Agenten-API, wie ein Fenster es fragt (agenten-zugriff/43). */
   agentGate: AgentOperationParts['gate']
   /** Die Rückfragen mit ihrem Zustand aus dem Zusammenbau (architecture/94). */
-  leave: Pick<Leave, 'answerLeave' | 'checkingLeave'>
+  leave: Pick<Leave, 'answerLeave' | 'answerUnsaved' | 'checkingLeave'>
   quit: Pick<Quit, 'quitAnswerReceived' | 'quitQuestionShown'>
   /** Die Rückfragen vor dem Abschalten einer Kern-Erweiterung (erweiterungen/08). */
   switchOff: Pick<SwitchOff, 'mayDisable' | 'panesAnswered'>
@@ -150,6 +150,7 @@ export function routeApp(router: AppRouter, dependencies: AppRouteDependencies):
     checkingLeave: ({ requestId }, sender) => dependencies.leave.checkingLeave(requestId, sender),
     answerLeave: ({ requestId, allowed, drafts }, sender) =>
       dependencies.leave.answerLeave(requestId, allowed, sender, drafts),
+    answerUnsaved: ({ requestId, unsaved }, sender) => dependencies.leave.answerUnsaved(requestId, unsaved, sender),
     openExternal: ({ url }, sender) =>
       openOutside(
         url,
