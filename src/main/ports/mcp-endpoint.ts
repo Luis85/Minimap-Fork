@@ -136,7 +136,10 @@ export interface McpHttpHost {
 
 /** Die Datei mit dem Token in den Nutzerdaten, Rechte 0600 (Q9); nie unter dem Ordner einer Umgebung. */
 export interface McpTokenFile {
-  /** Der gespeicherte Text, oder `undefined`, wenn es keine Datei gibt oder sie sich nicht lesen lässt. */
-  read(): Promise<string | undefined>
+  /**
+   * Der gespeicherte Text, `undefined` nur, wenn es keine Datei gibt. `unreadable`: Es gibt sie, sie lässt sich aber
+   * gerade nicht lesen (Rechte, Sperre, zu viele offene Dateien); wer sie dann ersetzt, verliert ihren Inhalt.
+   */
+  read(): Promise<string | undefined | { reason: 'unreadable' }>
   write(token: string): Promise<{ ok: true } | { reason: 'write-failed' }>
 }
