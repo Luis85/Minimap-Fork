@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T22:12:00Z",
+  "updated": "2026-12-25T22:16:00Z",
   "state": "arbeitet",
   "doing": "prüft vier Lieferungen für Meilenstein 1 des Umbaus",
   "session": "https://claude.ai/code/session_012v81oVgrL42mh2GoBjcod2",
@@ -127,7 +127,7 @@
       "id": "rahmen-dokumente",
       "review": {
         "verdict": "frei",
-        "commit": "3dd4ac269f8072d6808cc9a69ceb0d16bbde1c52"
+        "commit": "8aab11b895c60d7fa8a57558d6708bfa2abacd44"
       }
     }
   ],

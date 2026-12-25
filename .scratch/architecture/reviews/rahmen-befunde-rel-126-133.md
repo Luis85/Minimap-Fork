@@ -10,3 +10,7 @@ Geprüft: `3aa0e57f2d7972cdc7aed15e13fe0a7905fd7f2e` (`pr-357/befunde-rel-126-13
 ## Nachprüfung: mergebar
 
 `3dd4ac269f8072d6808cc9a69ceb0d16bbde1c52` ist **mergebar**, aber erst, wenn Release den Übertrag bestätigt hat. **RELDOK-1 weg:** Kriterium 1 und seine Prüfung haben wieder den alten Wortlaut, sonst änderte sich nur der Kommentar dazu. Die Frage `kriterium-62-vier` steht in `rahmen.json` für den Nutzer. Alle 1425 Regeltests grün.
+
+## Zweite Nachprüfung: mergebar
+
+`8aab11b895c60d7fa8a57558d6708bfa2abacd44` ist **mergebar** und ersetzt `3dd4ac269`, weiter erst nach dem Übertrag. Kriterium 1 von Ticket 62 und seine Prüfung sagen „vier“. Der Nutzer hat das am 25. Dezember 2026 im Chat der Review-Sitzung bestätigt („Ja, Kriterium 1 in Ticket 62 soll „vier“ sagen“); die Prüfzeile stand in der Empfehlung zu `kriterium-62-vier`. Sonst änderte sich nur der Kommentar dazu. Alle 1425 Regeltests grün.
