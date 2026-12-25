@@ -78,6 +78,7 @@ export function composeSurface(
   // Was den Kern aus `minimap serve` hält, für jeden Weg dieselbe Prüfung (E263).
   const held = coreHeld({
     ...{ sessions, terminals, nativeSessions, contributions, log, hasOpenWindow: windows.hasOpenWindow },
+    environmentOpen: () => registry.environmentPages().length > 0,
     unsaved: () =>
       core.leave.hasUnsaved(
         registry.environmentPages().map(({ page }) => page),

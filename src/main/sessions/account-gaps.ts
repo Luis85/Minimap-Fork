@@ -43,10 +43,13 @@ export function accountGaps(cli: Pick<ClaudeCli, 'accountOf'>) {
     }
   }
 
+  /** Gilt noch, was dieses Konto ohne Antwort zuletzt sagte? */
+  const hasStand = (account: string): boolean => silent.has(account) && (failures.get(account) ?? 0) < MAX_FAILURES
+
   /** Gehört die Session einem Konto ohne Antwort, dessen letzter Stand noch gilt? */
   function stillShown(id: SessionId, unread: ReadonlySet<string>): boolean {
     const account = cli.accountOf?.(id)
-    return !!account && unread.has(account) && (failures.get(account) ?? 0) < MAX_FAILURES
+    return !!account && unread.has(account) && hasStand(account)
   }
 
   return {
@@ -66,8 +69,10 @@ export function accountGaps(cli: Pick<ClaudeCli, 'accountOf'>) {
     /** Die Konten, die in diesem Stand fehlen. */
     of: (snapshot: Snapshot) => missing.get(snapshot),
     unknown,
-    /** Antwortete ein Konto und tut es so lange nicht mehr, dass auch sein letzter Stand nicht mehr gilt? */
-    lost: () => [...silent].some((account) => (failures.get(account) ?? 0) >= MAX_FAILURES),
+    /** Die Konten, über deren Sessions nichts gilt: Sie antworteten noch nie, oder ihr letzter Stand ist zu alt. */
+    unanswered: (): ReadonlySet<string> => new Set([...failures.keys()].filter((account) => !hasStand(account))),
+    /** Antwortete eines davon schon einmal? */
+    lost: () => [...silent].some((account) => !hasStand(account)),
     /** Vor allem, was nur bei genau diesem Stand sicher ist. */
     refuse(sessionId: SessionId, unread: ReadonlySet<string> | undefined): void {
       if (unknown(sessionId, unread))

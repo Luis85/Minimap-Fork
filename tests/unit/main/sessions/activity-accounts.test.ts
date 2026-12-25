@@ -69,21 +69,21 @@ it('gibt über eine Session eines Kontos ohne Antwort keine frische Auskunft: So
 it('sagt, ob ein bekannter Stand verloren ging: erst nach mehreren Abfragen, und nie für ein Konto, das nie antwortete', async () => {
   const { state, watch } = setup()
   await vi.advanceTimersByTimeAsync(0)
-  expect(watch.lost()).toBe(false)
+  expect(watch.gaps().lost).toBe(false)
   state.unread = true
   await vi.advanceTimersByTimeAsync(2_000)
   // Noch gilt der letzte Stand des Kontos.
-  expect(watch.lost()).toBe(false)
+  expect(watch.gaps().lost).toBe(false)
   await vi.advanceTimersByTimeAsync(20_000)
-  expect(watch.lost()).toBe(true)
+  expect(watch.gaps().lost).toBe(true)
   state.unread = false
   await vi.advanceTimersByTimeAsync(5_000)
-  expect(watch.lost()).toBe(false)
+  expect(watch.gaps().lost).toBe(false)
   watch.dispose()
 
   const never = setup(true)
   await vi.advanceTimersByTimeAsync(30_000)
   expect(never.watch.known()).toBe(true)
-  expect(never.watch.lost()).toBe(false)
+  expect(never.watch.gaps().lost).toBe(false)
   never.watch.dispose()
 })
