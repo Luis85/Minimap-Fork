@@ -4,10 +4,11 @@
  */
 import { defineStore } from 'pinia'
 import { computed, shallowRef } from 'vue'
-import type { AgentOverview } from '../../../shared/contract/minimap-agents'
+import { minimapAgents, type AgentOverview, type AgentThoughtRef } from '../../../shared/contract/minimap-agents'
 import { shippedAgentProfile } from '../../../shared/agent-profiles/shipped-agent'
 import type { AgentProfile } from '../../../shared/agent-profiles/model'
 import { followValue } from '../../../shared/contract/follow-value'
+import { inboxRequest } from '../agent-inbox/ipc'
 import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
 
@@ -37,5 +38,14 @@ export const useInboxAgents = defineStore('inbox-agents', () => {
       )
     ]
   })
-  return { agents, profiles, of, follow }
+  /** Stoppt einen Gedanken; die Nachricht bleibt, und der neue Stand kommt über `changed`. */
+  function stop(thought: AgentThoughtRef): Promise<{ ok: true } | { reason: 'not-running' }> {
+    const refused = { reason: 'not-running' } as const
+    return inboxRequest(minimapAgents.stop.input, thought, api.minimapAgents.stop, {
+      invalid: refused,
+      failed: refused
+    })
+  }
+
+  return { agents, profiles, of, follow, stop }
 })

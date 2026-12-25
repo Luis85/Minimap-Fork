@@ -1,3 +1,4 @@
+import { factsSchema } from './facts'
 import { triggerSchema, waitSchema } from './triggers'
 import { secretName, usageSchema } from './effects'
 import { externalSchema, externalRequest } from './external'
@@ -42,7 +43,7 @@ const settings = v.object({
   humanFields: fields,
   dependsOn: v.optional(v.array(name)),
   taskList: v.optional(v.array(v.object({ id: name, dependsOn: v.optional(v.array(name)) }))),
-  completion: v.optional(v.union([completion, v.array(completion)])),
+  completion: v.optional(v.union([completion, v.array(completion), factsSchema])),
   rights: v.optional(storedCapabilityProfileSchema),
   isolation: v.optional(v.picklist(['worktree', 'workspace'])),
   onError: v.optional(name),

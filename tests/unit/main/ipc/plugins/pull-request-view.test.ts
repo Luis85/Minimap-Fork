@@ -56,6 +56,7 @@ function setup() {
     boardConfig: { read: (_root: string, defaults: unknown) => ({ value: defaults }) },
     ports: { pullRequestGit: remote },
     autopilot: { touch: vi.fn() },
+    settings: { get: () => 5, onSet: () => () => {} },
     registry: { environmentOf: () => null }
   }
   const capabilities = createCapabilities(() => ['pull-requests'])

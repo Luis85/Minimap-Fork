@@ -76,6 +76,22 @@ describe('Mitgelieferter Agent im Verzeichnis', () => {
     expect(wrapper.emitted('write')).toEqual([[SHIPPED_AGENT_ADDRESS]])
   })
 
+  it('zählt, woran er denkt und was wartet, als offene Aufträge; Gescheitertes nicht', async () => {
+    const entry = { chat: 'c1', message: 'm1' }
+    const { wrapper, row } = await directory({
+      ...waiting,
+      status: 'thinking',
+      work: [
+        { ...entry, state: 'running' },
+        { ...entry, message: 'm2', state: 'queued' },
+        { ...entry, message: 'm3', state: 'failed', fault: 'timeout' }
+      ]
+    })
+    await row().get('button').trigger('click')
+    const labels = wrapper.findAll('.agent-detail dt').map((label) => label.text())
+    expect(wrapper.findAll('.agent-detail dd')[labels.indexOf('Offene Aufträge')]!.text()).toBe('2')
+  })
+
   it('steht hinter einem Profil des Projekts mit derselben Kennung zurück', async () => {
     const { wrapper, pinia } = await directory(waiting)
     const store = useInboxStore(pinia)

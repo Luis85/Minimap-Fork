@@ -73,6 +73,8 @@ Zahl der CI-Läufe: 2 (je einer pro Prüfstand, Stand von `main` und Doku).
 - **Früher Lauf auf dem Prüfstand (Nutzer, 25. Dezember):** wo nötig auch mit offenen Befunden. Das weicht vom Bauauftrag ab („Ein Paket“, Schritt 5). Haken und Übertrag warten weiter auf null P0 und P1.
 - **#351 liegt in `main`** (`50b7e5796`, 12:05 UTC). Damit ist das Tor für M2 im Umbau und die nächste Stufe des Rahmens offen.
 
+- **Rahmen M1 grün:** `Entwurf grün` auf Prüfstand #3 für `f7e1724df`, Lauf [51783498278](https://github.com/Luis85/Minimap-Fork/actions/runs/51783498278), nur Linux: 34 504 Unit-Tests, E2E 254 von 254. Tickets 03, 04, 07, 16 bis 20, 73 und 75 in der Prüfspalte, 74 folgt. Belege: 356 Importe des Rahmens auf den Listen (R-A1, Ratsche), Klassen (R-A13), Listen der Rahmen-Stores (R-A17, Teil von M1), keine geänderte `expect`-Zeile (R-A21). Offen: macOS, Windows, Abdeckung; `frame/studio-layout.ts` hat noch kein Ticket. Das ist noch keine Freigabe der Release-Sitzung.
+
 ### Was der Skill unterwegs gelernt hat
 
 | Anlass | Änderung in `implement-large-pr` |

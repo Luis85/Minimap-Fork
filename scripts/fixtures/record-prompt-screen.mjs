@@ -51,7 +51,7 @@ terminal.onExit(() => {
 process.stdin.setRawMode?.(true)
 process.stdin.setEncoding('utf8')
 process.stdin.on('data', (data) => {
-  if (!stopsRecording(data)) return terminal.write(data)
+  if (!stopsRecording(String(data))) return terminal.write(data)
   const recording = { version, recorded: new Date().toISOString().slice(0, 10), platform: process.platform, ...values }
   mkdirSync(dirname(file), { recursive: true })
   // Ohne Überschreiben: Eine Aufnahme gehört zu ihrer Version.

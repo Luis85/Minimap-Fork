@@ -39,6 +39,21 @@ const reasons: Readonly<Record<AgentCliReason, string>> = {
   'incompatible-version': 'Fassung passt nicht',
   'model-full': 'Modell voll',
   'record-mismatch': 'Aufzeichnung weicht ab',
+  'unknown-source': 'Quelle unbekannt',
+  'unknown-event': 'Ereignis unbekannt',
+  'invalid-filter': 'Filter ungültig',
+  'invalid-inputs': 'Zuordnung ungültig',
+  'missing-inputs': 'Eingabe fehlt',
+  'invalid-pull-options': 'Angabe passt nicht zum Ereignis',
+  'invalid-workflow': 'Workflow ungültig',
+  'not-unattended': 'startet nicht unbeaufsichtigt',
+  'could-loop': 'könnte sich selbst auslösen',
+  sensitive: 'enthält ein Geheimnis',
+  'invalid-name': 'Name nicht möglich',
+  'name-taken': 'Name schon vergeben',
+  'too-many-proposals': 'zu viele Vorschläge',
+  'proposal-too-large': 'Vorschlag zu groß',
+  'not-own': 'fremder Vorschlag',
   'out-failed': 'Bild nicht geschrieben'
 }
 

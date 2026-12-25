@@ -15,6 +15,7 @@ import {
 } from '../../../shared/claude/claude-cli'
 import { AUTOPILOT_PATH, DEFAULT_AUTOPILOT_PROFILE } from '../../../shared/autopilot/autopilot-profile'
 import { backgroundStartCall } from '../../../shared/cli-calls/claude-runs'
+import { backgroundReply } from '../../../shared/prompts/encode/terminal'
 import type { PerCall, CallValues } from '../../../shared/cli-calls/types'
 import { Failed, failureOf } from '../../../shared/failure'
 import { refusalFailure } from '../../../shared/cli-calls/refusal'
@@ -33,7 +34,7 @@ export function checkedAttachId(value: string): AttachId {
   return attachId
 }
 
-type Calls = Pick<CliCalls, 'run' | 'profile'> & Partial<Pick<CliCalls, 'checkStart'>>
+type Calls = Pick<CliCalls, 'run' | 'profile'> & Partial<Pick<CliCalls, 'checkStart' | 'prepare'>>
 /** Den Startprompt weist nur Überlänge ab (Schutzsatz, cli-aufrufe/20); dann startet nichts. */
 const promptRefused = (): SessionResult<Backgrounded> => ({ ok: false, failure: refusalFailure('too-large') })
 
@@ -88,9 +89,11 @@ export function claudeCli(calls: Calls): ClaudeCli {
       if ('reason' in call) return Promise.resolve(promptRefused())
       return runInBackground(calls, call, cwd, commandNames.start, env)
     },
-    async resumeInBackground(sessionId, cwd, env) {
-      const resume = { values: { resume: { value: sessionId } }, input: { kind: 'argument', value: '' } } as const
-      const started = await runInBackground(calls, resume, cwd, commandNames.resume, env)
+    async resumeInBackground(sessionId, cwd, env, prompt) {
+      const started =
+        prompt === undefined
+          ? await runInBackground(calls, resumeCall(sessionId, ''), cwd, commandNames.resume, env)
+          : await resumeUnattended(calls, sessionId, prompt, cwd, env)
       if (!started.ok) return started
       const { value } = started
       return { ok: true, value: { ...value, copy: announcedCopy(value.output) === value.attachId } }
@@ -117,6 +120,34 @@ function startUnattended(
   return runInBackground(calls, request, cwd, commandNames.start, env, AUTOPILOT_PATH)
 }
 
+const resumeCall = (sessionId: string, prompt: string): PerCall => ({
+  values: { resume: { value: sessionId } },
+  input: { kind: 'argument', value: prompt }
+})
+
+/**
+ * Weckt eine Session ohne Nutzer mit einem Auftrag (workflows/84). Sie nimmt ihre gespeicherten Rechte mit; jedes
+ * weitere Argument startete stattdessen eine Kopie mit anderen. Darum muss der vorbereitete Aufruf genau dieser sein.
+ */
+async function resumeUnattended(
+  calls: Calls,
+  sessionId: string,
+  prompt: string,
+  cwd: string,
+  env: Readonly<Record<string, string>> | undefined
+): Promise<SessionResult<Backgrounded>> {
+  const reply = backgroundReply(prompt)
+  if ('reason' in reply) return promptRefused()
+  const request = resumeCall(sessionId, reply.value)
+  const plan = await calls.prepare?.('claude.background', { ...request, ...(env && { worktree: env }) }, cwd)
+  if (!plan) return { ok: false, failure: refusalFailure('path-unsupported') }
+  if ('reason' in plan) return { ok: false, failure: refusalFailure(plan.reason) }
+  const exact = ['--bg', '--resume', sessionId, '--', reply.value]
+  if (plan.args.length !== exact.length || plan.args.some((arg, index) => arg !== exact[index]))
+    return { ok: false, failure: refusalFailure('flag-locked') }
+  return runInBackground(calls, request, cwd, commandNames.resume, env, 'claude.background', true)
+}
+
 /** Führt ein `claude --bg …` aus und liest die kurze ID der Session. `name` nennt den Befehl in der Fehlermeldung. */
 async function runInBackground(
   calls: Calls,
@@ -124,12 +155,13 @@ async function runInBackground(
   cwd: string,
   name: string,
   worktree?: Readonly<Record<string, string>>,
-  path = 'claude.background'
+  path = 'claude.background',
+  unattended = path === AUTOPILOT_PATH
 ): Promise<SessionResult<Backgrounded>> {
   let result
   try {
     // Das Konto in genau dieser Umgebung (mehrere-konten/04, D14); ohne Nutzer muss es angemeldet sein.
-    const failure = await calls.checkStart?.({ path, cwd, unattended: path === AUTOPILOT_PATH })
+    const failure = await calls.checkStart?.({ path, cwd, unattended })
     if (failure) return { ok: false, failure }
     const ran = await calls.run(path, { ...request, ...(worktree && { worktree }) }, { cwd, timing: 'bg' })
     if ('reason' in ran) return { ok: false, failure: refusalFailure(ran.reason) }
