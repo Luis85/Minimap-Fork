@@ -1297,9 +1297,11 @@ Bestehende Tickets, die der Lauf mitbaut (E144):
 
 ## Bauauftrag
 
+Soll eine Sitzung den Umbau zusammen mit Pull Request #357 (App-Rahmen als Hülle) bauen, gilt der [gemeinsame Bauauftrag](bauauftrag-umbau-und-rahmen.md); er ist ein Vorschlag, bis der Nutzer Q228 bis Q233 beantwortet.
+
 Der ganze Umbau läuft als ein Lauf des Skills `implement-feature` auf diesem Pull Request, in zwei Phasen mit einem Halt dazwischen (E110). Der Bausatz und die Wellen sind mit den Regeln des Skills nachgerechnet (Stand dieses Commits).
 
-- **Bausatz:** die 196 Tickets mit `ready-for-agent` aus der Tabelle oben. Tickets mit `needs-info` und offene Entscheidungen baut der Lauf nicht; er nimmt sie auf, sobald ihr Status wechselt.
+- **Bausatz:** die 248 Tickets mit `ready-for-agent` aus der Tabelle oben; kein Bauticket trägt mehr `needs-info`.
 - **Blocker (E144):** Ein Blocker gilt als erfüllt, wenn sein Ticket `resolved` ist oder in der Prüfspalte steht und sein Code in `main` liegt. Der Lauf schließt kein Ticket.
 - **Phase 1** (Schritte 1 bis 4 und das Projekt-Kit, 54 Tickets): 17 sind sofort baubar (das Projekt-Kit, agenten-zugriff/37 mit dem, was an ihnen hängt, die zwei Tickets ohne Blocker aus Runde 19, mcp-server/18 und sessions/94, und seit E229 agenten-zugriff/58), 37 nach dem Merge von Pull Request #351 (darin jetzt agenten-zugriff/48); dazu gehört jetzt auch agenten-zugriff/31, weil #351 dieselben ADRs und das Glossar ändert. Die sechs Tickets des Schritts 4, die auf Pull Request #333 warten, gehören zu Phase 2 (E158).
 - **Halt:** nach workflow-board/68. Der Lauf berichtet das Ergebnis des Hypothesentests; scheitert er, entscheidet der Nutzer, bevor Phase 2 beginnt (E97).

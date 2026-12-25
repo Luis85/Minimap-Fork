@@ -19,7 +19,7 @@ ADR `0021-eine-plugin-api-fuer-kern-und-nutzer`. Bestehend: erweiterungen/38 (bl
   - Beleg: manuell · Plan, Abschnitt „Plugin-Modell“ (E137 bis E140, E161 bis E166, E189 bis E194); Schnittstellen je Dienst in Abschnitt 3 der [Erhebung](../../architecture/research/einordnung/e-host-dienste.md)
 - [x] Der Plan nennt, wie ein Manifest Rechte auf Operationen des Katalogs nennt (Art `plugin`), was aus den Einzweck-Plätzen (`studioFrame`, `openQuestion`, `askAutopilotQuestion`) wird und wie die Interzeptoren der Workflows ein Dienst des Hosts werden.
   - Prüfung: review · Abschnitt im Plan · manual
-  - Beleg: manuell · Plan, Abschnitt „Ein Tor, ein Rechtemodell“ (E161, E162, E183, E210, E217); Einzweck-Plätze und Interzeptoren in der Erhebung, Abschnitte 5 bis 8, mit E163, E164 und E166
+  - Beleg: manuell · Plan, Abschnitt „Ein Tor, ein Rechtemodell“ (E161, E162, E183, E210, E217); Einzweck-Plätze und Interzeptoren in der Erhebung, Abschnitte 5 bis 8, mit E163, E164 und E166; die Plätze der Oberfläche übernimmt 86 aus dem Entwurf von Pull Request #357, Ticket 13 (E147)
 - [x] Je Eintrag der Erlaubnisliste (`tests/lint/core-glieder-erlaubt.ts`, 122 Einträge auf diesem Branch, 123 nach Pull Request #351; vor dem Bau neu gezählt gegen `main`, E209) steht das Ziel: Operation, Host-Dienst oder bleibt mit Entscheidung des Nutzers.
   - Prüfung: review · Tabelle im Plan · manual
   - Beleg: manuell · Tabelle je Eintrag in Abschnitt 1 der [Erhebung](../../architecture/research/einordnung/e-host-dienste.md) für beide Stände (122 auf `main`, 123 nach Pull Request #351, E209); jedes Bauticket nennt seine Einträge
