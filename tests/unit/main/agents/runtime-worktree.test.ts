@@ -389,34 +389,47 @@ describe('Jede Nachricht nach dem Zustand ihrer Umgebung', () => {
     expect(bench.replies.map(({ text }) => text)).toEqual([replies.unavailable('provider-off')])
   })
 
+  /** Ein Lauf mit zufälligen Gründen, Chats und vielleicht einem Neustart; je Nachricht die Texte, die passen, und ihrer. */
+  async function randomRun(next: (below: number) => number) {
+    const bench = agentBench()
+    const all = [ROOT, WORKTREE, absolutePath('/projects/demo-zwei')]
+    const openAll = () => all.forEach((at) => bench.runtime.environmentOpened(at))
+    const causes = [
+      'signed-out',
+      'provider-off',
+      'account-off',
+      'not-permitted',
+      undefined,
+      undefined,
+      undefined
+    ] as const
+    const stops = new Map(all.map((at) => [at, causes[next(causes.length)]]))
+    for (const [at, stop] of stops) if (stop) bench.state.stops.set(at, stop)
+    openAll()
+    const asked = Array.from({ length: 6 }, (_, index) => ({ id: `m${index}`, from: all[next(3)]! }))
+    for (const { id, from } of asked) bench.write(id, `Frage ${id}`, `c${next(4)}`, from)
+    if (next(2)) {
+      await settle()
+      bench.runtime.dispose()
+      bench.restart()
+      openAll()
+    }
+    for (let turn = 0; turn < 8; turn++) {
+      await settle()
+      for (const { finish } of bench.turns) finish(answer('Gedacht'))
+    }
+    const texts = new Map(bench.replies.map(({ message, text }) => [message, text]))
+    return asked.map(({ id, from }) => {
+      const stop = stops.get(from)
+      // Ein Gedanke, den der Neustart unterbrach, nennt das.
+      return { text: texts.get(id), fits: stop ? [replies.viewAndOffer('Board', stop)] : ['Gedacht', INTERRUPTED] }
+    })
+  }
+
   it('gilt für zufällige Mengen von Umgebungen, Chats und Gründen, auch nach einem Neustart mittendrin', async () => {
     let state = 7
     const next = (below: number) => (state = (state * 48_271) % 2_147_483_647) % below
-    const reasons = ['signed-out', 'provider-off', 'account-off', 'not-permitted'] as const
-    for (let run = 0; run < 60; run++) {
-      const bench = agentBench()
-      const all = [ROOT, WORKTREE, absolutePath('/projects/demo-zwei')]
-      for (const at of all) if (next(2)) bench.state.stops.set(at, reasons[next(4)]!)
-      for (const at of all) bench.runtime.environmentOpened(at)
-      const asked = Array.from({ length: 6 }, (_, index) => ({ id: `m${index}`, from: all[next(3)]! }))
-      for (const { id, from } of asked) bench.write(id, `Frage ${id}`, `c${next(4)}`, from)
-      if (next(2)) {
-        await settle()
-        bench.runtime.dispose()
-        bench.restart()
-        for (const at of all) bench.runtime.environmentOpened(at)
-      }
-      for (let turn = 0; turn < 8; turn++) {
-        await settle()
-        for (const { finish } of bench.turns) finish(answer('Gedacht'))
-      }
-      const texts = new Map(bench.replies.map(({ message, text }) => [message, text]))
-      for (const { id, from } of asked) {
-        const stop = bench.state.stops.get(from)
-        // Ein Gedanke, den der Neustart unterbrach, nennt das.
-        const expected = stop ? [replies.viewAndOffer('Board', stop)] : ['Gedacht', INTERRUPTED]
-        expect(expected, `Lauf ${run}, ${id}`).toContain(texts.get(id))
-      }
-    }
+    for (let run = 0; run < 60; run++)
+      for (const { text, fits } of await randomRun(next)) expect(fits, `Lauf ${run}`).toContain(text)
   })
 })
