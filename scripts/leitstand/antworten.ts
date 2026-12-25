@@ -7,8 +7,9 @@ import { isRecord } from '../../src/shared/util/as-object.ts'
 import { maskText } from '../../src/shared/util/mask-secrets.ts'
 import { TEXT } from './beschriftung.ts'
 import { parseJson } from './json.ts'
-import { type Overview, questionId, sameText } from './rechnen.ts'
-import { PACES, type Run } from './schema.ts'
+import { questionId, sameText } from './fragen.ts'
+import type { Overview } from './rechnen.ts'
+import { type Pace, PACES, type Question, type Run } from './schema.ts'
 
 const base = { at: v.optional(v.string()), gelesen: v.optional(v.unknown()) }
 const document = v.object({
@@ -89,12 +90,22 @@ interface Receipt {
 interface Inbox {
   /** Was in `lauf.json` einzutragen ist; die Frage eines Fachbereichs kommt mit ihrem Text dazu. */
   answers: { id: string; text?: string; answer: string }[]
+  /** Das neue Tempo, wenn der Nutzer eines gewählt hat. */
+  pace?: Pace
   lines: string[]
   receipts: Receipt[]
 }
 
 const answerText = ({ choice, recommendation, text }: Answer): string =>
   choice === 'empfehlung' && recommendation ? TEXT.answers.accepted(recommendation) : text
+
+/** Die Frage zur Antwort: unter ihrer Kennung oder, wenn sie seit dem Klick eine andere bekam, die eine mit demselben Text. */
+function askedOf(id: string, text: string, all: readonly Question[]): Question | undefined {
+  const here = all.find((one) => questionId(one) === id)
+  if (here && sameText(text, here.text)) return here
+  const same = all.filter((one) => sameText(text, one.text))
+  return new Set(same.map(questionId)).size === 1 ? same[0] : here
+}
 
 /** Ordnet neue Dokumente den offenen Fragen zu. Was schon quittiert ist, kommt nicht noch einmal. */
 export function sortInbox(
@@ -115,10 +126,10 @@ export function sortInbox(
   }
   const { entered, known, outdated, gone, kept, conflict } = TEXT.answers
   const answered = (doc: Document, data: Answer): void => {
-    const { id } = doc
     const answer = answerText(data)
+    const asked = askedOf(doc.id, data.question, [...open, ...run.questions])
+    const id = asked ? questionId(asked) : doc.id
     const own = run.questions.find((one) => questionId(one) === id)
-    const asked = open.find((one) => one.id === id) ?? own
     const matches = !!asked && sameText(data.question, asked.text)
     const said = (result: string): void => {
       inbox.lines.push(`Antwort „${id}“: ${maskText(answer)} (${result})`)
@@ -143,6 +154,7 @@ export function sortInbox(
     const { data } = doc
     if ('question' in data) answered(doc, data)
     else {
+      if ('value' in data) inbox.pace = data.value
       inbox.lines.push(
         'value' in data ? `Tempo: ${TEXT.page.pace[data.value]} (${data.value})` : `Nachricht: ${maskText(data.text)}`
       )

@@ -4,15 +4,17 @@ import { dirname, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { asObject } from '../../src/shared/util/as-object.ts'
 import { findBrowser } from '../diagrams/browser.mjs'
-import { applyAll, type Change, CHANGES, type Field, setCounts } from './aendern.ts'
+import { applyAll, type Change, CHANGES, type Field } from './aendern.ts'
 import { isExport, readExport, sortInbox, strangeIn } from './antworten.ts'
 import { build } from './bauen.ts'
+import { TEXT } from './beschriftung.ts'
 import { exclusive, findRun, readDepartment, readRun, Refusal, type RunFile, writeRun } from './dateien.ts'
+import { enterCounts } from './eintragen.ts'
 import { type Repository, repositoryAt } from './git.ts'
 import { parseJson } from './json.ts'
 import { overview } from './rechnen.ts'
 import { toText } from './text.ts'
-import { countTickets } from './zaehlen.ts'
+import { countStrands, standsOf } from './zaehlen.ts'
 
 interface Result {
   out: string
@@ -60,8 +62,10 @@ function readAll({ file, run }: RunFile) {
 function look(context: Context) {
   const file = readRun(runPath(context))
   const { repository, departments } = readAll(file)
-  const { stand, main } = file.run
-  const behind = stand && main ? repository.behind(stand, main) : 0
+  const { main } = file.run
+  const behind = main
+    ? standsOf(file.run).map((one) => ({ ...one, main, commits: repository.behind(one.stand, main) }))
+    : []
   return { file, repository, departments, state: overview(file.run, departments, { now: context.now, behind }) }
 }
 
@@ -132,28 +136,14 @@ function create(context: Context): string {
   return `${words[0]} angelegt.`
 }
 
-const NO_TICKETS =
-  'Kein Meilenstein nennt seine Tickets. Setzen mit: meilenstein <strang>/<nummer> --tickets kasse/04,kasse/05'
-
-const asList = (value: unknown): unknown[] => (Array.isArray(value) ? value : [])
-
 function count(context: Context): string {
   return edit(context, (file) => {
     const { repository, departments } = readAll(file)
     const { run } = file
-    requireBranches(repository, [run.stand, run.main])
-    const counted = countTickets(run, departments, repository)
-    if (!counted.length) return [NO_TICKETS]
-    return counted.flatMap(({ strand, milestone, title, counts, unknown }) => {
-      const id = run.strands[strand]?.id
-      const own = departments.some((one) => one.problem === undefined && one.progress && one.id === id)
-      const target = asList(asObject(asList(file.raw['strands'])[strand])['milestones'])[milestone]
-      return [
-        `${setCounts(target, `${id ?? strand + 1}/${milestone + 1}`, counts)} (${title})`,
-        ...(unknown.length ? [`  nicht auf ${run.stand}: ${unknown.join(', ')}`] : []),
-        ...(own ? ['  Die Seite zeigt, was der Fachbereich dafür selbst unter progress meldet.'] : [])
-      ]
-    })
+    const stands = standsOf(run).map(({ stand }) => stand)
+    requireBranches(repository, [...(stands.length ? stands : [run.stand]), run.main])
+    const counted = countStrands(run, departments, repository)
+    return counted.length ? counted.flatMap((one) => enterCounts(file, one)) : [TEXT.counting.none]
   })
 }
 
@@ -198,8 +188,9 @@ function answers(context: Context): string {
   const inbox = exclusive(runPath(context), () => {
     const { file, state } = look(context)
     const sorted = sortInbox(documents, file.run, state, now)
-    if (sorted.answers.length) {
-      applyAll(file.raw, { frage: sorted.answers }, now)
+    const { answers: entered, pace } = sorted
+    if (entered.length || (pace && pace !== file.run.pace)) {
+      applyAll(file.raw, { ...(pace && { vorhaben: { tempo: pace } }), frage: entered }, now)
       writeRun(file.file, file.raw)
     }
     return sorted
@@ -237,12 +228,12 @@ const COMMANDS: Readonly<Record<string, Command>> = {
   },
   zaehlen: {
     usage: 'zaehlen',
-    what: 'rechnet gebaut, belegt und im Hauptprojekt aus den Tickets der Meilensteine; vorher git fetch',
+    what: 'rechnet gebaut, belegt, baubar, Kriterien und Bereiche aus den Tickets der Stränge und Meilensteine; vorher git fetch',
     run: count
   },
   antworten: {
     usage: 'antworten <export> …',
-    what: 'trägt Antworten aus dem Export der Artefakt-Datenbank ein, zeigt Tempo und Nachrichten und gibt die Quittungen aus',
+    what: 'trägt Antworten und Tempo aus dem Export der Artefakt-Datenbank ein, zeigt Nachrichten und gibt die Quittungen aus',
     run: answers
   },
   pruefen: {

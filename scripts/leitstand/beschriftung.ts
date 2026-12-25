@@ -182,6 +182,19 @@ export const TEXT = {
     notReleased: (who: string) => `ohne Freigabe: ${who}`
   },
   lead: 'Art-Director',
+  /** Was `zaehlen` zu einem Strang sagt. */
+  counting: {
+    none: 'Kein Strang und kein Meilenstein nennt seine Tickets. Setzen mit: meilenstein <strang>/<nummer> --tickets kasse/04,kasse/05',
+    strand: (title: string, parts: readonly string[]) => `Strang „${title}“: ${parts.join(', ')}.`,
+    ready: 'jetzt baubar',
+    yours: 'für den Nutzer',
+    held: 'Blocker erfüllt, wartet aber auf einen Pull Request oder den Nutzer',
+    missing: (stand: string) => `nicht auf ${stand}`,
+    ambiguous: 'Nummer mehrfach vergeben, nenne den Dateinamen (<bereich>/<nummer>-<titel>)',
+    outside: 'in keinem Meilenstein',
+    next: `Der Satz unter „jetzt baubar“ ist älter als diese Zahl. Neu setzen: strang <id> --metriken '{"next":"…"}'`,
+    partial: 'nur ein Teil der Meilensteine nennt Tickets, darum ohne Zahlen zum ganzen Strang'
+  },
   problems: {
     empty: 'ohne Branch und ohne Stand',
     noFile: 'ohne Namen der Laufdatei',
@@ -199,16 +212,21 @@ export const TEXT = {
     severity: (id: string, severity: string) => `Befund ${id} hat eine unbekannte Stufe: ${severity}`,
     state: (id: string, state: string, known: string) =>
       `Befund ${id} hat einen unbekannten Zustand: ${state}. Er gilt als offen; möglich: ${known}`,
-    clash: (id: string) => `Die Kennung ${id} steht für zwei verschiedene Fragen; beide sind zu sehen`,
+    clash: (id: string) => `Die Kennung ${id} steht für verschiedene Fragen; jede offene ist zu sehen`,
     relay: (id: string, to: string) => `Die Antwort auf „${id}“ fehlt noch in der Laufdatei von ${to}: weitergeben`,
     waiting: (n: number) => `${n} gebaute Pakete warten auf Prüfung: erst prüfen und beheben, dann neu beginnen`,
     waitingPrinted: (n: number) => `${n} gebaute Pakete warten auf Prüfung`,
-    behind: (n: number) => `${n} neue Commits in main fehlen im Stand`,
-    behindPrinted: (n: number) =>
-      n === 1
+    behind: (n: number, strand?: string) =>
+      `${n} neue Commits in main fehlen ${strand ? `im Stand von ${strand}` : 'im Stand'}`,
+    behindPrinted: (n: number, strand?: string) =>
+      (strand ? `${strand}: ` : '') +
+      (n === 1
         ? 'Eine neue Änderung aus dem Hauptprojekt ist noch nicht übernommen'
-        : `${count(n)} neue Änderungen aus dem Hauptprojekt sind noch nicht übernommen`,
+        : `${count(n)} neue Änderungen aus dem Hauptprojekt sind noch nicht übernommen`),
+    unknownBranch: (stand: string, main: string) =>
+      `Ob dem Stand Commits aus main fehlen, ist unbekannt: Git kennt ${stand} oder ${main} hier nicht`,
     progress: (key: string) => `Fortschritt „${key}“ passt zu keinem Meilenstein`,
+    moreStuck: (n: number) => (n === 1 ? 'und ein weiterer schwerer Befund' : `und ${n} weitere schwere Befunde`),
     more: (n: number) => `und ${n} weitere kaputte Angaben`
   },
   answers: {

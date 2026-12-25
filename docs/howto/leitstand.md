@@ -11,7 +11,7 @@ Der Skill `factory` nutzt es für seine Läufe. Es geht auch ohne ihn.
 | Inhalt | `lauf.json`, dazu je Fachbereich höchstens eine Datei auf seinem Branch. Felder: [run-files.md](../../.claude/skills/factory/run-files.md), Schemas: `scripts/leitstand/schema.ts` |
 | Beschriftungen | nur `scripts/leitstand/beschriftung.ts` |
 | Lesen und Schreiben | `dateien.ts`, `git.ts`, `json.ts` |
-| Rechnen | `rechnen.ts` (Stufen, Fortschritt, Warnungen), `zaehlen.ts` (Zahlen aus Tickets) |
+| Rechnen | `rechnen.ts` (Stufen, Fortschritt, Warnungen), `fragen.ts` (Fragen und ihre Kennungen), `zaehlen.ts` (Zahlen aus Tickets), `eintragen.ts` (schreibt sie nach `lauf.json`) |
 | Ändern | `aendern.ts` (eine Tabelle der Felder je Befehl), `antworten.ts` (Klicks des Nutzers) |
 | Ausgabe | `seite.ts`, `seite-stil.ts`, `seite-skript.mjs`, `text.ts`, `bauen.ts` (Seite und PDF) |
 
@@ -43,13 +43,32 @@ npm run leitstand -- aendern <<'EOF'
 EOF
 ```
 
-Ist eine Angabe falsch, bleibt `lauf.json` ganz, wie sie war. Zwei Befehle zugleich kommen nacheinander dran. Nummern von Meilensteinen meinen den Stand vor dem Aufruf; `--zuerst` und `--nach <id>` ordnen um. `zaehlen` rechnet die Zahlen eines Meilensteins, der seine Tickets nennt (`meilenstein kasse/1 --tickets kasse/04,kasse/05`), aus den Branches `stand` und `haupt` (`vorhaben --stand … --haupt …`); vorher `git fetch`.
+Ist eine Angabe falsch, bleibt `lauf.json` ganz, wie sie war. Zwei Befehle zugleich kommen nacheinander dran. Nummern von Meilensteinen meinen den Stand vor dem Aufruf; `--zuerst` und `--nach <id>` ordnen um.
 
-`strang kasse --metriken '{"ready":3,"criteria":{"done":4,"total":90}}'` setzt die Zahlenfelder eines Strangs, `befund` führt einen Befund, den kein Fachbereich führt, `vorhaben --veraltet-nach 24` ändert, ab wann ein Stand als alt gilt.
+`befund` führt einen Befund, den kein Fachbereich führt, `vorhaben --veraltet-nach 24` ändert, ab wann ein Stand als alt gilt. Ohne Tickets setzt `strang kasse --metriken '{"ready":3,"criteria":{"done":4,"total":90}}'` die Zahlenfelder eines Strangs von Hand.
+
+## Zahlen aus Tickets
+
+Wie groß ein Pull Request ist, sagt der Balken allein nicht. Darum steht je Strang daneben: Tickets, gebaut, belegt, offen, jetzt baubar, abgehakte Kriterien und eine Tabelle je Meilenstein. `zaehlen` rechnet das aus den Tickets, vorher `git fetch`:
+
+```sh
+npm run leitstand -- vorhaben --stand origin/pr-12/stand --haupt origin/main
+npm run leitstand -- meilenstein kasse/1 --tickets kasse/04,kasse/05
+npm run leitstand -- strang lager --stand origin/pr-13/stand --tickets lager/01,lager/02
+npm run leitstand -- zaehlen
+```
+
+- **Woher:** Ein Meilenstein nennt seine Tickets, oder der Strang alle auf einmal. Jeder Strang und jeder Meilenstein kann einen eigenen Stand-Branch haben; sonst gilt der des Strangs, dann der des Vorhabens. Tragen zwei Tickets eines Bereichs dieselbe Nummer, nennt die Laufdatei den Dateinamen: `kasse/04-bon-drucken`.
+- **Gebaut** ist ein Ticket mit einem Merge auf dem Stand-Branch, dessen Betreff mit ihm beginnt (`kasse/04 gemergt`) oder dessen Branch so heißt (`pr-12/kasse-04`), mit dem gemeldeten Merge eines Pakets oder mit `stage: build`. **Belegt** heißt `stage: verify` oder geschlossen, **im Hauptprojekt** heißt im Haupt-Branch geschlossen.
+- **Jetzt baubar** ist ein offenes Ticket mit `ready-for-agent`, dessen Blocker erfüllt sind: im selben Strang gebaut, sonst geschlossen oder in der Prüfspalte. Eine Zeile `**Wartet auf:**` hält es, bis der Stand-Branch jeden genannten Pull Request enthält.
+- **Tickets für dich** sind Tickets außerhalb des Strangs mit `ready-for-human` oder `needs-info`, an denen offene Tickets des Strangs hängen.
+- **Bereiche** heißen wie in ihrer `spec.md`. Ein in `lauf.json` geänderter `title` bleibt beim nächsten Zählen stehen.
+
+`zaehlen` nennt die Tickets hinter den Zahlen. Was sich nicht belegen lässt, fehlt: Gibt es ein Ticket auf dem Stand-Branch nicht, entfällt die Zahl der Kriterien; nennt nur ein Teil der Meilensteine Tickets, rechnet `zaehlen` die Zahlen neben dem Balken nicht. Gezählte Zahlen gehen denen vor, die ein Fachbereich unter `progress` meldet. Was als Nächstes frei wird, schreibst du selbst: `strang kasse --metriken '{"next":"drei, sobald der Drucker da ist"}'`.
 
 ## Als Artefakt
 
-`bauen` schreibt `index.html` und `leitstand.pdf` und nennt Adresse und Fähigkeiten. Beide Dateien gehen zusammen mit `publish_files` hinaus; die Adresse kommt einmal mit `vorhaben --seite <adresse>` in die Laufdatei. Der Nutzer antwortet mit Knöpfen, die Antworten liegen in der Datenbank des Artefakts: `db_list` mit `as_file` für `answers`, `steuerung` und `nachrichten`, dann `antworten <dateien>`, zuletzt die ausgegebenen Quittungen mit `db_write`. Von mehreren Fassungen einer Antwort zählt die neueste. Steht in `lauf.json` schon eine andere, bleibt sie, und der Befehl nennt beide.
+`bauen` schreibt `index.html` und `leitstand.pdf` und nennt Adresse und Fähigkeiten. Beide Dateien gehen zusammen mit `publish_files` hinaus; die Adresse kommt einmal mit `vorhaben --seite <adresse>` in die Laufdatei. Der Nutzer antwortet mit Knöpfen, die Antworten liegen in der Datenbank des Artefakts: `db_list` mit `as_file` für `answers`, `steuerung` und `nachrichten`, dann `antworten <dateien>` (trägt Antworten und Tempo ein), zuletzt die ausgegebenen Quittungen mit `db_write`. Von mehreren Fassungen einer Antwort zählt die neueste. Steht in `lauf.json` schon eine andere, bleibt sie, und der Befehl nennt beide.
 
 ## PDF im Bericht
 

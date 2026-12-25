@@ -7,7 +7,7 @@ import { asObject, isRecord } from '../../src/shared/util/as-object.ts'
 import { Refusal } from './dateien.ts'
 import { safePath, safeRef } from './git.ts'
 import { parseJson } from './json.ts'
-import { questionId } from './rechnen.ts'
+import { questionId } from './fragen.ts'
 import { FINDING_STATES, PACES, SEVERITIES } from './schema.ts'
 
 type Raw = Record<string, unknown>
@@ -211,13 +211,19 @@ const placeOf = (list: readonly unknown[], name: string): number => {
   return byId < 0 && /^\d+$/.test(name) && Number(name) <= list.length ? Number(name) - 1 : byId
 }
 
+/** Woraus `zaehlen` rechnet, an einem Strang wie an einem Meilenstein. */
+const COUNTED = {
+  tickets: { key: 'tickets', label: 'Tickets', type: 'list', example: 'kasse/04,kasse/05' },
+  stand: { key: 'stand', label: 'eigener Stand-Branch', type: 'branch' }
+} satisfies Fields
+
 const MILESTONE = {
   titel: { key: 'title', label: 'Titel' },
   gesamt: { key: 'total', label: 'gesamt', type: 'number' },
   gebaut: { key: 'built', label: 'gebaut', type: 'number' },
   belegt: { key: 'proven', label: 'belegt', type: 'number' },
   uebertragen: { key: 'delivered', label: 'im Hauptprojekt', type: 'number' },
-  tickets: { key: 'tickets', label: 'Tickets', type: 'list', example: 'kasse/04,kasse/05' }
+  ...COUNTED
 } satisfies Fields
 const milestoneName = (id: string): string => `Meilenstein „${id}“`
 
@@ -366,12 +372,13 @@ export const CHANGES: Readonly<Record<string, Change>> = {
   strang: listChange('strang', 'Strang', 'strands', 'Strang des Vorhabens anlegen, umbenennen oder entfernen', {
     titel: { key: 'title', label: 'Titel' },
     nutzen: { key: 'benefit', label: 'Nutzen' },
+    ...COUNTED,
     metriken: {
       key: 'metrics',
       label: 'Metriken',
       type: 'merge',
       example:
-        '{"ready":3,"next":"…","yours":1,"criteria":{"done":4,"total":90},"areas":[{"title":"…","total":5,"built":1}]}'
+        '{"next":"…"}; ohne Tickets auch {"ready":3,"yours":1,"criteria":{"done":4,"total":90},"areas":[{"title":"…","total":5,"built":1}]}'
     }
   }),
   meilenstein: milestone,

@@ -4,13 +4,13 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { readDepartment } from '@scripts/leitstand/dateien.ts'
-import { overview as compute, questionId } from '@scripts/leitstand/rechnen.ts'
+import { type Distance, overview as compute } from '@scripts/leitstand/rechnen.ts'
 import type { Department } from '@scripts/leitstand/schema.ts'
 import { toHtml } from '@scripts/leitstand/seite.ts'
 import { toText } from '@scripts/leitstand/text.ts'
 import { file, NOW, runOf, tempFolder, updated } from './leitstand.testutil.ts'
 
-const overview = (run: object, departments: Department[], options: { now: number; behind?: number }) =>
+const overview = (run: object, departments: Department[], options: { now: number; behind?: Distance[] }) =>
   compute(runOf(run), departments, options)
 const summary = {
   updated,
@@ -95,14 +95,24 @@ describe('Auffälliges', () => {
         file('review', { findings: [{ id: 'K1', severity: 'P2' }] }),
         { id: 'release', title: 'release', problem: 'keine Laufdatei auf origin/x' }
       ],
-      { now: NOW, behind: 3 }
+      {
+        now: NOW,
+        behind: [
+          { stand: 'a', main: 'main', commits: 3 },
+          { stand: 'b', main: 'main', commits: 2, strand: 'Lager' },
+          { stand: 'c', main: 'main', commits: 0, strand: 'Bon' },
+          { stand: 'weg', main: 'main', commits: undefined }
+        ]
+      }
     )
     expect(warnings).toEqual([
       'release: keine Laufdatei auf origin/x',
       'bau: seit 4 Stunden kein neuer Stand',
       'Befund K1 hat keinen zuständigen Fachbereich',
       '5 gebaute Pakete warten auf Prüfung: erst prüfen und beheben, dann neu beginnen',
-      '3 neue Commits in main fehlen im Stand'
+      '3 neue Commits in main fehlen im Stand',
+      '2 neue Commits in main fehlen im Stand von Lager',
+      'Ob dem Stand Commits aus main fehlen, ist unbekannt: Git kennt weg oder main hier nicht'
     ])
   })
 
@@ -132,34 +142,6 @@ it('nennt einen schweren Befund ohne bekanntes Paket, statt ihn zu verschlucken'
   expect(see(file('review', lost)).warnings).toEqual(['Schwerer Befund ohne bekanntes Paket: Datenverlust (P0)'])
 })
 
-describe('Fragen mit gleicher Kennung', () => {
-  const ask = (...questions: object[]) => ({ questions: questions.map((one) => ({ id: 'dauer', ...one })) })
-  const both = (own: object, theirs: object) =>
-    overview({ ...RUN, ...ask(own) }, [file('bau', ask(theirs))], { now: NOW })
-  const reworded = { text: 'Wie lange?', asks: 'Kriterium 8?' }
-
-  it('stehen einmal da, in der Fassung des Art-Directors, mit dem, was sie aufhalten', () => {
-    const { questions, warnings, summary: brief } = both(reworded, { text: 'Kriterium 8?', blocks: '17 Tickets' })
-    expect(questions).toMatchObject([{ id: 'dauer', text: 'Wie lange?', blocks: '17 Tickets' }])
-    expect(warnings).toEqual([])
-    expect(brief.status).toBe('Braucht dich')
-  })
-
-  it('bleiben beantwortet, auch wenn der Fachbereich sie noch führt', () => {
-    expect(both({ ...reworded, answer: '30 Tage' }, { text: 'Kriterium 8?' }).questions).toEqual([])
-  })
-
-  it('verschwinden nicht, wenn der Fachbereich etwas anderes fragt', () => {
-    const { questions, warnings } = both(
-      { text: 'Wie lange?', answer: 'ja' },
-      { text: 'Welcher Drucker?', blocks: '17 Tickets' }
-    )
-    expect(questions).toMatchObject([{ text: 'Welcher Drucker?', blocks: '17 Tickets' }])
-    expect(questions[0]?.id).not.toBe('dauer')
-    expect(warnings).toEqual(['Die Kennung dauer steht für zwei verschiedene Fragen; beide sind zu sehen'])
-  })
-})
-
 it('schließt einen Befund nicht aus lauf.json, solange ein Fachbereich ihn offen führt', () => {
   const lost = { id: 'K5', package: 'offline', severity: 'P0', title: 'Kasse steht', owner: 'bau' }
   const run = { ...RUN, findings: [{ id: 'K5', state: 'erledigt' }] }
@@ -180,6 +162,41 @@ it.each(['p1', 'hoch'])('hält ein Paket mit einem Befund der unlesbaren Schwere
     `Befund K7 hat eine unbekannte Stufe: ${severity}`,
     'Befund K7 hat einen unbekannten Zustand: erledgt. Er gilt als offen; möglich: offen, in Arbeit, geliefert, erledigt'
   ])
+})
+
+it('nennt unter „Wo es hakt“ die schweren Befunde, wenn der Art-Director dort nichts schreibt', () => {
+  const heavy = ['P1', 'P1', 'P2', 'P0', 'P1'].map((severity, i) => ({
+    id: `K${i}`,
+    title: `Fehler ${i}`,
+    severity,
+    package: 'offline',
+    owner: 'bau'
+  }))
+  const files = [file('bau', { findings: heavy })]
+  const silent = overview({ ...RUN, summary: { updated } }, files, { now: NOW })
+  expect(silent.summary).toMatchObject({
+    status: 'Hakt',
+    stuck: ['Fehler 3', 'Fehler 0', 'Fehler 1', 'und ein weiterer schwerer Befund']
+  })
+  expect(toHtml(silent)).toMatch(/Wo es hakt<\/h3><ul><li>Fehler 3/u)
+  expect(see(...files).summary.stuck).toEqual(['Der Drucker fehlt.'])
+})
+
+describe('Tempo', () => {
+  const held = file('bau', { state: 'angehalten', updated: '2026-01-05T08:00:00Z' })
+  const at = (pace?: string) => overview({ ...RUN, ...(pace && { pace }) }, [held], { now: NOW })
+
+  it('lässt einen angehaltenen Fachbereich schweigen, bis es wieder „weiter“ heißt', () => {
+    expect(at('anhalten').warnings).toEqual([])
+    expect(at().warnings).toEqual([])
+    expect(at('weiter').warnings).toEqual(['bau: seit 4 Stunden kein neuer Stand'])
+  })
+
+  it('steht als gedrückter Knopf auf der Seite und im Text', () => {
+    expect(toHtml(at('anhalten'))).toContain('data-steer="anhalten" aria-pressed="true"')
+    expect(toHtml(at('anhalten'))).toContain('data-steer="weiter" aria-pressed="false"')
+    expect(toText(at('anhalten'))).toContain('Tempo: Alles anhalten')
+  })
 })
 
 it('warnt nicht vor einem Befund, den das Review noch nicht eingestuft hat', () => {
@@ -223,7 +240,8 @@ describe('Das ganze Vorhaben', () => {
       criteria: { done: 4, total: 90 },
       areas: [{ title: 'Git', total: 14, built: 1 }]
     }
-    const html = toHtml(whole({ strands: [{ title: 'Umbau', milestones, metrics }] }))
+    const state = whole({ strands: [{ title: 'Umbau', milestones, metrics }] })
+    const html = toHtml(state)
     for (const part of [
       '<b>40</b><span>Tickets<',
       '<b>34</b><span>offen',
@@ -234,10 +252,29 @@ describe('Das ganze Vorhaben', () => {
       '1 von 14'
     ])
       expect(html).toContain(part)
-    expect(html).toContain('<td>10</td><td>6</td><td>2</td><td>4</td><td>60 %</td>')
+    expect(html).toContain('<td>10</td><td>6</td><td>2</td><td>4</td><td>60 %</td><td>im Bau</td>')
+    expect(toText(state)).toContain('Umbau: 0 jetzt baubar, 3 für dich, 4 von 90 Kriterien abgehakt')
     const bare = toHtml(whole({ strands: [{ title: 'Umbau', milestones }] }))
     for (const part of ['jetzt baubar', 'Tickets für dich', 'Abnahmekriterien', 'nach Bereich'])
       expect(bare).not.toContain(part)
+  })
+
+  it.each([
+    ['im Hauptprojekt', { delivered: 4 }],
+    ['belegt', { proven: 4 }],
+    ['gebaut, wird geprüft', { built: 4 }],
+    ['im Bau', { built: 1 }],
+    ['kommt noch', {}]
+  ])('nennt den Zustand eines Meilensteins: %s', (word, counts) => {
+    const html = toHtml(whole({ strands: [{ title: 'S', milestones: [{ title: 'M', total: 4, ...counts }] }] }))
+    expect(html).toContain(` %</td><td>${word}</td></tr></tbody>`)
+  })
+
+  it('zeigt einen Strang ohne Meilensteine mit seinen eigenen Zahlen, ohne Tabelle', () => {
+    const state = whole({ strands: [{ title: 'Beet', total: 8, built: 2 }] })
+    expect(state.progress).toMatchObject({ total: 8, built: 2 })
+    expect(toHtml(state)).toContain('aria-label="2 von 8 Tickets gebaut, 0 belegt"')
+    expect(toHtml(state)).not.toContain('<table')
   })
 
   it('stellt Kurzfassung und Eingriffe des Nutzers vor alles andere', () => {
@@ -276,6 +313,15 @@ it('maskiert fremde Werte in der Seite und verlinkt nur https', () => {
   expect(html).not.toContain('javascript:')
 })
 
+it('maskiert auch die Namen in den Zahlen eines Strangs', () => {
+  const x = '<img src=x>'
+  const metrics = { ready: 1, next: x, areas: [{ title: x, total: 2, built: 1 }] }
+  const strands = [{ title: x, benefit: x, metrics, milestones: [{ title: x, total: 2 }] }]
+  const html = toHtml(overview({ ...RUN, strands }, [], { now: NOW }))
+  expect(html).not.toContain('<img')
+  expect(html.match(/&lt;img src=x&gt;/gu)).toHaveLength(6)
+})
+
 describe('Ein winziges Vorhaben', () => {
   it('ergibt ohne Stränge, Kosten, Fragen, Pakete und Fachbereiche eine Seite ohne leere Abschnitte', () => {
     const html = toHtml(overview({ title: 'Garten' }, [], { now: NOW }))
@@ -301,92 +347,10 @@ describe('Ein winziges Vorhaben', () => {
   })
 })
 
-describe('Fortschritt aus der Datei des Fachbereichs', () => {
-  const strands = [
-    {
-      id: 'bau',
-      title: 'Bau',
-      milestones: [
-        { title: 'Eins', total: 17, built: 3, delivered: 1 },
-        { title: 'Zwei', total: 5, built: 4 }
-      ]
-    }
-  ]
-  const see = (progress: object, id = 'bau') => overview({ ...RUN, strands }, [file(id, { progress })], { now: NOW })
-
-  it('geht den Zahlen in lauf.json vor, Meilenstein für Meilenstein', () => {
-    const { progress } = see({ M1: { built: 17, proven: 2 }, M2: { built: 0, proven: 0 } })
-    expect(progress.strands[0]?.milestones).toMatchObject([
-      { built: 17, proven: 2, delivered: 1 },
-      { built: 0, proven: 0 }
-    ])
-  })
-
-  it('trifft auch allein den richtigen Meilenstein und meldet einen, den es nicht gibt', () => {
-    const { progress, warnings } = see({ M2: { built: 5 }, M9: { built: 1 } })
-    expect(progress.strands[0]?.milestones.map(({ built }) => built)).toEqual([3, 5])
-    expect(warnings).toEqual(['bau: Fortschritt „M9“ passt zu keinem Meilenstein'])
-  })
-
-  it('gilt nur für den Strang mit der Kennung des Fachbereichs', () => {
-    expect(see({ M1: { built: 17 } }, 'review').progress.built).toBe(7)
-  })
-})
-
-it('zeigt eine in lauf.json beantwortete Frage nicht mehr, auch wenn der Fachbereich sie noch stellt', () => {
-  const run = { ...RUN, questions: [{ id: 'dauer', text: 'Wie lange?', answer: '30 Tage' }] }
-  const asked = file('bau', { questions: [{ id: 'dauer', text: 'Wie lange?' }] })
-  expect(overview(run, [asked], { now: NOW }).questions).toEqual([])
-})
-
 it('blendet Zugangsdaten aus, egal in welcher Datei sie stehen', () => {
   const secret = 'ghp_abcdefghij0123456789abcdefghij012345'
   const state = see(file('bau', { doing: `baut mit ${secret}` }))
   expect(JSON.stringify(state) + toHtml(state) + toText(state)).not.toContain(secret)
-})
-
-describe('Kennung einer Frage', () => {
-  it('bleibt, was sie ist, wenn sie schon eine ist, und schreibt Umlaute um', () => {
-    const ids = ['dauer', 'Bon Papier', 'Welcher Drucker?', 'Größe', 'Grüße', 'a'.repeat(60)]
-    expect(ids.map((id) => questionId({ id }))).toEqual([
-      'dauer',
-      'bon-papier',
-      'welcher-drucker-',
-      'groesse',
-      'gruesse',
-      'a'.repeat(60)
-    ])
-  })
-
-  it('ist nie dieselbe für verschiedene Texte, auch wenn Zeichen oder das Ende wegfallen', () => {
-    const long = 'Wie lange bleiben Bestellungen auf dem Gerät, wenn das Netz ausfällt'
-    const ids = ['质量', '价格', '???', '!!!', `${long} und A?`, `${long} und B?`].map((text) => questionId({ text }))
-    expect(new Set(ids).size).toBe(ids.length)
-    for (const id of ids) {
-      expect(id).toMatch(/^[a-z0-9-]{1,60}$/u)
-      expect(questionId({ id })).toBe(id)
-    }
-  })
-
-  it('einer anderen Frage unter vergebener Kennung ändert sich nicht, wenn Fragen dazukommen', () => {
-    const asked = file('bau', { questions: [{ id: 'dauer', text: 'Welcher Drucker?' }] })
-    const idWith = (...more: object[]) => {
-      const run = { ...RUN, questions: [{ id: 'dauer', text: 'Wie lange?', answer: 'ja' }, ...more] }
-      return overview(run, [asked], { now: NOW }).questions.at(-1)?.id
-    }
-    expect(idWith({ id: 'x', text: 'X?' })).toBe(idWith())
-    // Und beantwortet verschwindet sie, obwohl der Fachbereich sie weiter unter der alten Kennung führt.
-    expect(idWith({ id: idWith(), text: 'Welcher Drucker?', answer: 'Der alte' })).toBeUndefined()
-  })
-})
-
-it('sagt, wenn eine Antwort noch nicht beim Fachbereich steht, aber nicht im Bericht', () => {
-  const run = { ...RUN, questions: [{ id: 'dauer', text: 'Wie lange?', answer: '30 Tage' }] }
-  const asked = (answer?: string) => file('bau', { questions: [{ id: 'dauer', text: 'Wie lange?', answer }] })
-  const state = overview(run, [asked()], { now: NOW })
-  expect(state.warnings).toEqual(['Die Antwort auf „dauer“ fehlt noch in der Laufdatei von bau: weitergeben'])
-  expect(toHtml(state, { print: true })).not.toContain('weitergeben')
-  expect(overview(run, [asked('30 Tage')], { now: NOW }).warnings).toEqual([])
 })
 
 it('nennt unter der Kurzform, dass es um etwas Aufgehaltenes geht', () => {
@@ -452,6 +416,18 @@ describe('Druckfassung', () => {
   const questions = [{ text: 'Wie lange?', recommendation: '30 Tage', blocks: 'zwei Tickets' }]
   const state = overview({ ...RUN, questions }, [file('bau', { session: 'https://claude.ai/x' })], { now: NOW })
   const print = toHtml(state, { print: true, pdf: true })
+
+  it('lädt auch am Bildschirm nichts von außen nach', () => {
+    expect(toHtml(state)).not.toMatch(/<link|src=|@import|url\(/u)
+  })
+
+  it('verliert am schmalen Bildschirm nur den Anteil und auf Papier nichts', () => {
+    expect(print).toContain('@media screen and (max-width:760px)')
+    expect(print.match(/@media[^{]*max-width/gu)).toHaveLength(1)
+    expect(print).toContain('print-color-adjust:exact')
+    expect(print).toContain('tr>:nth-child(6){display:none}')
+    expect(print).not.toContain('nth-child(n')
+  })
 
   it('kommt ohne Skript, Steuerung, Verweise nach außen und fremde Quellen aus', () => {
     expect(print).not.toMatch(/<script|<link|https:|Steuern<|class="pdf"/u)

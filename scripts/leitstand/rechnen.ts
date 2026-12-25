@@ -1,13 +1,13 @@
 /** Rechnet aus den gelesenen Laufdateien, wo das Vorhaben steht: Stufen, Fortschritt, Fragen und Auffälliges. Ohne Node. */
 import { maskText } from '../../src/shared/util/mask-secrets.ts'
 import { STAGES, type Stage, type Status, TEXT } from './beschriftung.ts'
+import { type QuestionView, questionsOf } from './fragen.ts'
 import {
   type Department,
   type DepartmentFile,
   type Finding,
   FINDING_STATES,
   type Pack,
-  type Question,
   type Run,
   SEVERITIES,
   type Strand
@@ -16,6 +16,7 @@ import {
 const HOUR = 3_600_000
 const STALE_HOURS = 2
 const MAX_UNREVIEWED = 4
+const MOST_STUCK = 3
 const RELEASES = ['product', 'ux', 'architecture'] as const
 
 /** Ohne Stufe hat das Review den Befund noch nicht eingetragen; bis dahin kennt ihn nur, wer ihn behebt. */
@@ -102,6 +103,16 @@ interface Warning {
   printed?: string
 }
 
+/** Wie weit ein Stand-Branch hinter dem Haupt-Branch liegt. */
+export interface Distance {
+  stand: string
+  main: string
+  /** `undefined`: Git kennt einen der beiden nicht. */
+  commits: number | undefined
+  /** Der Strang, dem dieser Stand allein gehört. */
+  strand?: string | undefined
+}
+
 interface Situation {
   run: Run
   departments: readonly Department[]
@@ -110,7 +121,7 @@ interface Situation {
   questions: ReturnType<typeof questionsOf>
   lost: readonly string[]
   now: number
-  behind: number
+  behind: readonly Distance[]
 }
 
 const isStale = (run: Run, updated: string | null | undefined, now: number): boolean =>
@@ -119,7 +130,10 @@ const same = (text: string): Warning => ({ text, printed: text })
 
 function departmentWarnings({ run, departments, now }: Situation): Warning[] {
   const files = departments.filter(readable)
-  const silent = files.filter((one) => one.state !== 'fertig' && one.updated && isStale(run, one.updated, now))
+  // Wer auf Wunsch des Nutzers anhält, schweigt mit Recht, bis das Tempo wieder „weiter“ heißt.
+  const mayRest = ({ state }: WithFile): boolean =>
+    state === 'fertig' || (state === 'angehalten' && run.pace !== 'weiter')
+  const silent = files.filter((one) => !mayRest(one) && one.updated && isStale(run, one.updated, now))
   const hours = (updated: string | null | undefined): number => Math.floor((now - Date.parse(updated ?? '')) / HOUR)
   return [
     ...departments
@@ -148,9 +162,17 @@ function findingWarnings({ departments, findings, packages }: Situation): Warnin
   ]
 }
 
+/** Was dem Stand aus dem Haupt-Branch fehlt; kennt Git einen Branch nicht, ist das keine Null. */
+const behindWarnings = (behind: readonly Distance[]): Warning[] =>
+  behind.flatMap(({ stand, main, commits, strand }): Warning[] => {
+    const { behind: moved, behindPrinted, unknownBranch } = TEXT.warnings
+    if (commits === undefined) return [{ text: unknownBranch(stand, main) }]
+    return commits ? [{ text: moved(commits, strand), printed: behindPrinted(commits, strand) }] : []
+  })
+
 function warningsOf(situation: Situation): Warning[] {
   const { run, packages, questions, lost, now, behind } = situation
-  const { summary, clash, relay, waiting, waitingPrinted, behind: moved, behindPrinted } = TEXT.warnings
+  const { summary, clash, relay, waiting, waitingPrinted } = TEXT.warnings
   const { length: unreviewed } = packages.filter(
     (p) => p.stage === 'gebaut' && !(p.review?.verdict && !outdated(p.review, p.commit))
   )
@@ -163,7 +185,7 @@ function warningsOf(situation: Situation): Warning[] {
     ...(unreviewed > (run.maxUnreviewed ?? MAX_UNREVIEWED)
       ? [{ text: waiting(unreviewed), printed: waitingPrinted(unreviewed) }]
       : []),
-    ...(behind ? [{ text: moved(behind), printed: behindPrinted(behind) }] : []),
+    ...behindWarnings(behind),
     ...lost.map((text) => ({ text }))
   ]
 }
@@ -199,7 +221,7 @@ function milestoneAt(key: string, place: number, milestones: readonly Milestone[
   return number === undefined ? place : Number(number) - 1
 }
 
-/** Die Zahlen, die der Fachbereich eines Strangs selbst meldet; sie gehen den Zahlen in `lauf.json` vor. */
+/** Die Zahlen, die der Fachbereich eines Strangs selbst meldet; sie gehen von Hand gesetzten in `lauf.json` vor. */
 function reported(strand: Strand, departments: readonly Department[]) {
   const own = departments.filter(readable).find(({ id }) => id === strand.id)
   const entries = Object.entries(own?.progress ?? {})
@@ -216,12 +238,13 @@ function reported(strand: Strand, departments: readonly Department[]) {
   }
 }
 
-function milestoneView(
-  one: Milestone,
-  more: Partial<Pick<Milestone, 'built' | 'proven' | 'delivered'>> = {}
-): MilestoneView {
+type Counts = Partial<Pick<Milestone, 'built' | 'proven' | 'delivered'>>
+
+/** Wer seine Tickets nennt, dessen Zahlen sind gezählt; sie gehen dem vor, was der Fachbereich meldet. */
+function milestoneView(one: Milestone | Strand, more: Counts = {}): MilestoneView {
   const total = one.total ?? one.tickets?.length ?? 0
-  const capped = (key: 'built' | 'proven' | 'delivered'): number => Math.min(more[key] ?? one[key] ?? 0, total)
+  const [first, second] = one.tickets?.length ? [one, more] : [more, one]
+  const capped = (key: keyof Counts): number => Math.min(first[key] ?? second[key] ?? 0, total)
   const delivered = capped('delivered')
   const proven = Math.max(capped('proven'), delivered)
   return { title: one.title, total, built: Math.max(capped('built'), proven), proven, delivered }
@@ -231,7 +254,8 @@ function progressOf(run: Run, departments: readonly Department[]) {
   const read = run.strands.map((strand) => ({ strand, own: reported(strand, departments) }))
   const strands = read.map(({ strand, own }): StrandView => {
     const milestones = strand.milestones.map((one, at) => milestoneView(one, own.of.get(at)))
-    return { title: strand.title, benefit: strand.benefit, metrics: strand.metrics, milestones, ...sums(milestones) }
+    const whole = strand.tickets?.length || !milestones.length ? milestoneView(strand) : sums(milestones)
+    return { ...whole, title: strand.title, benefit: strand.benefit, metrics: strand.metrics, milestones }
   })
   return { progress: { strands, ...sums(strands) }, lost: read.flatMap(({ own }) => own.lost) }
 }
@@ -242,75 +266,12 @@ function statusOf(questions: readonly QuestionView[], findings: readonly Finding
   return findings.some(({ severity }) => severity === 'P0') ? 'Hakt' : 'Läuft'
 }
 
-/** Ein kurzer Fingerabdruck; er muss nur unterscheiden, nicht schützen. */
-function fingerprint(text: string): string {
-  let sum = 5381
-  for (const char of text) sum = (Math.imul(sum, 33) ^ (char.codePointAt(0) ?? 0)) >>> 0
-  return sum.toString(36)
-}
-const SPELLED: Record<string, string> = { ä: 'ae', ö: 'oe', ü: 'ue', ß: 'ss' }
-const LONGEST = 60
-
-/**
- * Die Kennung einer Frage, wie sie auch die Datenbank der Seite benutzt. Ginge dabei ein Buchstabe oder das Ende verloren,
- * hängt ein Fingerabdruck daran, damit zwei Fragen nie dieselbe bekommen.
- */
-export const questionId = ({ id, text }: { id?: string | null | undefined; text?: string }): string => {
-  const given = (id ?? text ?? '').toLowerCase().normalize('NFC')
-  const spelled = given
-    .replace(/[äöüß]/gu, (char) => SPELLED[char] ?? char)
-    .normalize('NFKD')
-    .replace(/\p{M}/gu, '')
-  const plain = spelled.replace(/[^a-z0-9]+/gu, '-')
-  if (!given) return 'frage'
-  if (plain.length <= LONGEST && /[a-z0-9]/u.test(plain) && !/[^\P{L}a-z]|[^\P{N}0-9]/u.test(spelled)) return plain
-  return `${plain.slice(0, LONGEST - 8)}-${fingerprint(given)}`.replace(/-{2,}/gu, '-')
-}
-
-interface QuestionView extends Question {
-  id: string
-  /** Wer fragt. */
-  from: string
-  /** Fachbereiche, in deren Datei die Frage noch ohne Antwort steht. */
-  askedBy: string[]
-}
-
-/** Gleich ist eine Frage auch dann, wenn einer von beiden Zugangsdaten darin ausgeblendet hat. */
-export const sameText = (a: string | null | undefined, b: string): boolean =>
-  a === b || (!!a && maskText(a) === maskText(b))
-
-/**
- * Die Fragen aller Dateien. Dieselbe Frage steht einmal da, in der Fassung des Art-Directors; formuliert er um, steht der
- * Text des Fachbereichs in `asks`. Was eine Fassung unter `blocks` nennt, gilt für beide. Eine andere Frage unter derselben
- * Kennung verschwindet nie: Sie bekommt eine eigene, die sich aus ihrem Text ergibt, und wird gemeldet.
- */
-function questionsOf(run: Run, files: readonly WithFile[]) {
-  const byId = new Map<string, QuestionView>()
-  const clashes = new Map<string, string>()
-  const put = (one: Question, id: string, title?: string): void => {
-    const askedBy = title && !one.answer ? [title] : []
-    const held = byId.get(id)
-    if (!held) byId.set(id, { ...one, id, from: title ?? TEXT.lead, askedBy })
-    else if (sameText(held.text, one.text) || sameText(held.asks, one.text)) {
-      held.blocks ||= one.blocks
-      held.answer ||= one.answer
-      held.askedBy.push(...askedBy)
-    } else if (!one.answer) {
-      const own = `${id.slice(0, LONGEST - 8)}-${fingerprint(`${id} ${one.text}`)}`
-      clashes.set(own, id)
-      put(one, own, title)
-    }
-  }
-  for (const one of run.questions) put(one, questionId(one))
-  for (const { title, questions } of files) for (const one of questions) put(one, questionId(one), title)
-  const all = [...byId.values()]
-  const open = all.filter(({ answer }) => !answer)
-  return {
-    open,
-    clashes: [...new Set(open.flatMap(({ id }) => clashes.get(id) ?? []))],
-    /** Beantwortet, aber der Fachbereich weiß es noch nicht. */
-    relay: all.filter(({ answer, askedBy }) => answer && askedBy.length).map(({ id, askedBy }) => ({ id, to: askedBy }))
-  }
+/** Was der Art-Director unter „Wo es hakt“ schreibt. Schweigt er, stehen dort die schweren Befunde, die schwersten zuerst. */
+function stuckOf(run: Run, findings: readonly Finding[]): string[] {
+  if (run.summary?.stuck.length) return run.summary.stuck
+  const heavy = findings.filter(severe).toSorted((a, b) => (a.severity ?? '').localeCompare(b.severity ?? ''))
+  const named = heavy.slice(0, MOST_STUCK).map(({ id, title }) => title || id)
+  return heavy.length > named.length ? [...named, TEXT.warnings.moreStuck(heavy.length - named.length)] : named
 }
 
 /** Zugangsdaten verlassen die Laufdateien nicht, egal wer sie hineingeschrieben hat. */
@@ -325,7 +286,7 @@ function safe<T>(value: T): T {
 export function overview(
   run: Run,
   departments: readonly Department[],
-  { now = Date.now(), behind = 0 }: { now?: number; behind?: number } = {}
+  { now = Date.now(), behind = [] }: { now?: number; behind?: readonly Distance[] } = {}
 ) {
   const files = departments.filter(readable)
   const findings = findingsOf(run, files)
@@ -340,7 +301,7 @@ export function overview(
     summary: {
       headline: run.summary?.headline || run.goal || run.title,
       where: run.summary?.where ?? [],
-      stuck: run.summary?.stuck ?? [],
+      stuck: stuckOf(run, findings),
       status: statusOf(questions.open, findings),
       /** Nur wenn sie zu alt ist: von wann die Sätze stammen. */
       outdated: isStale(run, run.summary?.updated, now) ? (run.summary?.updated ?? '') : ''

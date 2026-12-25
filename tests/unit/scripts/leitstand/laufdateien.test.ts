@@ -25,7 +25,8 @@ describe('lauf.json', () => {
         'lauf.json: strands[0].milestones[0].total: erwartet ganze Zahl ab 0, da steht eine Zahl',
         'lauf.json: strands[0].milestones[1].title: fehlt, ist aber nötig',
         'lauf.json: staleHours: erwartet Zahl ab 0, da steht ein anderer Text',
-        'lauf.json: packages[0].review.verdict: erwartet „frei“ oder „hält“, da steht ein anderer Text'
+        'lauf.json: packages[0].review.verdict: erwartet „frei“ oder „hält“, da steht ein anderer Text',
+        'lauf.json: packages[0].review.commit: erwartet Commit mit mindestens sieben Hexzeichen, da steht ein anderer Text'
       ]
     })
     expect(text()).toBe(JSON.stringify(wrong))
@@ -66,7 +67,7 @@ describe('Datei eines Fachbereichs', () => {
       neu: { bleibt: true },
       warnings: [
         'bau.json: doing: erwartet Text, da steht eine Zahl',
-        'bau.json: packages[0].commit: erwartet Text, da steht eine Zahl',
+        'bau.json: packages[0].commit: erwartet Commit mit mindestens sieben Hexzeichen, da steht eine Zahl',
         'bau.json: packages[1].id: fehlt, ist aber nötig',
         'bau.json: questions: erwartet Liste, da steht ein anderer Text'
       ]
@@ -137,6 +138,7 @@ describe('Git', () => {
     expect(repository.read('main', 'a/bau.json')).toBe('alt')
     expect(repository.read('main', 'a/fehlt.json')).toBeUndefined()
     expect([repository.knows('main'), repository.knows('weg')]).toEqual([true, false])
-    expect(repository.behind('main', 'weg')).toBe(0)
+    expect(repository.behind('main', 'weg')).toBeUndefined()
+    expect(repository.behind('main', 'main')).toBe(0)
   }, 20_000)
 })

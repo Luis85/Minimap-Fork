@@ -65,6 +65,16 @@ const cases: Case[] = [
     leaves: { strands: [{ id: 'bau' }, { id: 'lager', title: 'Lager', benefit: 'Nichts fehlt.' }] }
   },
   {
+    args: ['strang', 'bau', '--stand', 'origin/s', '--tickets', 'k/1', '--metriken', '{"next":"zwei, sobald frei"}'],
+    says: 'Strang „bau“ geändert: eigener Stand-Branch, Tickets, Metriken.',
+    leaves: { strands: [{ stand: 'origin/s', tickets: ['k/1'], metrics: { next: 'zwei, sobald frei' } }] }
+  },
+  {
+    args: ['vorhaben', '--tempo', 'abschliessen'],
+    says: 'Vorhaben geändert: Tempo.',
+    leaves: { pace: 'abschliessen' }
+  },
+  {
     args: ['meilenstein', 'bau/1', '--titel', 'Erstens', '--gebaut', '4', '--tickets', 'k/1,k/2', '--tickets', 'k/3'],
     says: 'Meilenstein „bau/1“ geändert: Titel, gebaut 1 → 4, Tickets.',
     leaves: { strands: [{ milestones: [{ title: 'Erstens', total: 4, built: 4, tickets: ['k/1', 'k/2', 'k/3'] }] }] }
@@ -90,9 +100,18 @@ const cases: Case[] = [
     leaves: { packages: [{ id: 'bon', title: 'Bon', started: true }] }
   },
   {
-    args: ['paket', 'bon', '--titel', 'Bon', '--pruefung', '{"verdict":"frei","commit":"abc"}', '--uebertragen', 'abc'],
+    args: [
+      'paket',
+      'bon',
+      '--titel',
+      'Bon',
+      '--pruefung',
+      '{"verdict":"frei","commit":"abc1234"}',
+      '--uebertragen',
+      'abc1234'
+    ],
     says: 'Paket „bon“ angelegt: Titel, Prüfung, übertragener Commit.',
-    leaves: { packages: [{ review: { verdict: 'frei', commit: 'abc' }, delivered: 'abc' }] }
+    leaves: { packages: [{ review: { verdict: 'frei', commit: 'abc1234' }, delivered: 'abc1234' }] }
   },
   {
     args: ['befund', 'K1', '--titel', 'Bon fehlt', '--schwere', 'P1', '--wer', 'bau', '--zustand', 'in Arbeit'],
@@ -322,6 +341,7 @@ describe('Fehler', () => {
     [['meilenstein', 'weg/1', '--titel', 'x'], 1, 'Den Strang „weg“ gibt es nicht'],
     [['frage', 'weg', '--entfernen'], 1, 'Frage „weg“ gibt es nicht.'],
     [['meilenstein', 'bau/1', '--gebaut', 'viele'], 1, 'gebaut: erwartet eine Zahl'],
+    [['vorhaben', '--tempo', 'schnell'], 1, 'tempo: möglich sind weiter, abschliessen, anhalten'],
     [['aendern'], 1, 'Die Eingabe ist kein gültiges JSON.'],
     [['geschafft'], 1, 'Es fehlt ein Satz'],
     [['frage'], 1, 'Die Kennung (id) fehlt'],

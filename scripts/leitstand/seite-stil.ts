@@ -22,7 +22,7 @@ p{margin:0;max-width:70ch}ul{margin:0;padding-left:18px}li+li{margin-top:6px}
 .track div{position:relative;height:30px;background:var(--rest);min-width:6px}.many{gap:0}.many div{min-width:0;box-shadow:inset -1px 0 var(--bg)}
 .track i{position:absolute;inset:0 auto 0 0}.b{background:var(--built)}.p{background:var(--proven)}
 .key{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--dim);margin-top:14px}.key i{display:inline-block;width:12px;height:12px;margin-right:6px}.r{background:var(--rest)}
-.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:3px;margin:14px 0}.nums div{background:var(--plane);padding:12px 14px}.nums b{display:block;font-weight:500;font-size:26px;line-height:1.15;white-space:nowrap}.nums span,.nums small{display:block}.nums span{font-size:15px}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:3px;margin:14px 0}.nums div{background:var(--plane);padding:12px 14px}.nums b{display:block;font-weight:500;font-size:24px;line-height:1.2;white-space:nowrap}.nums span,.nums small{display:block}.nums span{font-size:15px}
 .wide{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{padding:8px 0 8px 16px;border-top:1px solid var(--rest);text-align:right;font-weight:400;vertical-align:top}th:first-child{text-align:left;padding-left:0;min-width:200px}td,thead th{white-space:nowrap}thead th{border:0;color:var(--dim);font-size:14px}.now>*,.all>tr>*{font-weight:600}.all>tr>*{border-top:2px solid var(--ink)}
 h4{font-weight:600;font-size:15px;margin:20px 0 6px}.where{list-style:none;padding:0;columns:3 230px;column-gap:28px;font-size:15px}.where li{display:flex;justify-content:space-between;gap:12px;margin:0;padding:4px 0;border-top:1px solid var(--rest);break-inside:avoid}.where span+span{white-space:nowrap;font-variant-numeric:tabular-nums}
 .ask{border-top:2px solid var(--ink);padding:16px 0 20px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:10px 28px}
@@ -37,7 +37,7 @@ textarea{width:100%;min-height:76px;font:16px/1.4 inherit;font-family:inherit;pa
 .pack p{color:var(--dim);font-size:15px}.pack strong{font-weight:600}.pack>span{text-align:right}.steps{display:flex;gap:3px;margin-top:6px}.steps i{flex:1;height:6px;background:var(--rest)}.steps .on{background:var(--proven)}
 .areas{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:3px}.areas div{background:var(--plane);padding:14px 16px}.areas p{font-size:15px}
 small{color:var(--dim);font-size:13px}a{color:inherit}
-@media screen and (max-width:760px){.pdf{margin-left:0}th,td{padding-left:12px;font-size:15px}thead th{font-size:13px}th:first-child{min-width:130px}tr>:nth-child(n+6){display:none}.brief,.ask{grid-template-columns:minmax(0,1fr)}.brief>div+div{border-left:0;border-top:1px solid var(--bg)}.pack{grid-template-columns:minmax(0,1fr) 110px}}`
+@media screen and (max-width:760px){.pdf{margin-left:0}th,td{padding-left:7px;font-size:14px}thead th{font-size:12px}th:first-child{min-width:104px}tr>:nth-child(6){display:none}td:last-child{white-space:normal;overflow-wrap:normal}.brief,.ask{grid-template-columns:minmax(0,1fr)}.brief>div+div{border-left:0;border-top:1px solid var(--bg)}.pack{grid-template-columns:minmax(0,1fr) 110px}}`
 
 /** Verkleinert, damit A4 dieselbe Anordnung zeigt wie ein breites Fenster. Was nur am Bildschirm hilft, fällt weg. */
 const PRINT = `
