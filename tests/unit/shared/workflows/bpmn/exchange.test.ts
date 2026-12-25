@@ -56,6 +56,32 @@ describe('BPMN-Austausch', () => {
     expect(xml).toContain('mm:settings')
     expect(readBpmn(xml)).toMatchObject({ definition: graph })
   })
+  it.each([
+    ['U+2028', '\u2028', '&#8232;'],
+    ['U+0085', '\u0085', '&#133;'],
+    ['einen Wagenrücklauf', '\r', '&#13;'],
+    ['Wagenrücklauf und U+0085', '\r\u0085', '&#13;&#133;'],
+    ['einen Zeilenumbruch', '\n', '&#10;'],
+    ['einen Tabulator', '\t', '&#9;']
+  ])('erhält %s in Namen, Einstellungen und Bedingungen', (_, char, written) => {
+    const text = `a${char}b`
+    const [flow] = graph.flows
+    if (!flow) throw new Error('Verbindung fehlt')
+    const definition = {
+      ...graph,
+      name: text,
+      settings: { note: text },
+      nodes: graph.nodes.map((node) => ({ ...node, name: text, settings: { note: text } })),
+      flows: [{ ...flow, name: text, condition: text }]
+    }
+    const xml = write(definition)
+    expect(xml).toContain(`name="a${written}b"`)
+    expect(readBpmn(xml)).toMatchObject({ definition })
+  })
+  it('schreibt Text ohne Zeilenzeichen zeichengleich, damit Prüfsummen veröffentlichter Fassungen gelten', () => {
+    const name = "Ä ß – „x“ \u00a0\u2029\u{1f600} 'y'"
+    expect(write({ ...graph, name })).toContain(` name="${name}" mm:version="v2"`)
+  })
   it('liest ein fremdes Modell, verschiebt eine Aufgabe und öffnet es erneut', () => {
     const imported = readBpmn(foreign)
     if ('reason' in imported) throw new Error(imported.reason)
