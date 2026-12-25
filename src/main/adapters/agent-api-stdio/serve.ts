@@ -1,6 +1,6 @@
 /**
  * Der Server `minimap` über stdio (agenten-zugriff/14): dieselben Werkzeuge und Antworten wie am Endpunkt, aus dem
- * Katalog (`shared/agent-api/mcp-face.ts`), mit derselben Obergrenze je Antwort (`agentApiReply`). Was ein Aufruf
+ * Katalog (`shared/agent-api/fixed-tools.ts`), mit derselben Obergrenze je Antwort (`agentApiReply`). Was ein Aufruf
  * ergibt, sagt `answer`. Nur diese Grenze kennt das MCP-SDK, wie `inbox-stdio/transport.ts`.
  *
  * Gestartet wird er als Programm der App mit `--minimap-mcp-server=minimap` (agenten-zugriff/11), von `claude` und
@@ -16,14 +16,15 @@ import { AGENT_TOKEN_VARIABLE, CLIENT_TOKEN_VARIABLE } from '../../../shared/age
 import { AGENT_OPERATIONS } from '../../../shared/agent-api/catalog'
 import type { OperationCatalog } from '../../../shared/agent-api/define-operation'
 import { answerOfDoorReply, doorReplyOfAsked, doorRequest } from '../../../shared/agent-api/door-frames'
-import { agentApiReply, agentApiTools, operationOfTool, type AgentApiAnswer } from '../../../shared/agent-api/mcp-face'
+import { answerTool, servedTools } from '../../../shared/agent-api/fixed-tools'
+import type { AgentApiAnswer } from '../../../shared/agent-api/mcp-face'
 import { doorListRequest, instructionsIn, LIST_WAIT_MS, offeredIn } from '../../../shared/agent-api/door-list'
 import { AGENT_API_SERVER, AGENT_DOOR_VARIABLE } from '../../../shared/agent-api/server-identity'
 import { mcpContent } from '../../../shared/mcp/tool-content'
 import type { AgentDoorClient } from '../../ports/agent-api-door'
 import { agentDoorClient, defaultDoorFile } from '../agent-api-door/client'
 import { platform } from '../platform'
-import { toldOperations, type OperationList } from './told-operations'
+import { seenNow, toldOperations, type OperationList } from './told-operations'
 
 /** Abbruch durch den Client und die längste Wartezeit der Operation; beides geht an die Tür. */
 interface CallOptions {
@@ -44,6 +45,18 @@ interface AgentApiStdioParts {
 /** So lange wartet der Start des Servers auf die Anweisung der App. */
 const INSTRUCTIONS_WITHIN_MS = 3_000
 
+/**
+ * Was die Suche durchsucht, oder warum sie es nicht kann. Bei ausgeschaltetem Schalter ist die Liste der Tür leer, ohne
+ * Grund, damit `tools/list` keine Operation nennt; den Grund nennt sie erst einem Aufruf. Einer ohne Kennung läuft nie
+ * und fragt nie nach dem Zugriff: Ist der Schalter an, ist er `unknown-operation`.
+ */
+async function searchable({ operations, list, answer }: AgentApiStdioParts, signal: AbortSignal) {
+  const seen = await seenNow(operations, list)
+  if ('reason' in seen || seen.length > 0) return seen
+  const asked = await answer('', {}, { signal })
+  return 'reason' in asked && asked.reason !== 'unknown-operation' ? asked : seen
+}
+
 /** Ein SDK-Server mit den Werkzeugen des Katalogs; ohne Transport, damit Tests ihn im Speicher verbinden. */
 export function agentApiStdioServer(parts: AgentApiStdioParts): Server {
   const server = new Server(AGENT_API_SERVER, {
@@ -52,16 +65,19 @@ export function agentApiStdioServer(parts: AgentApiStdioParts): Server {
   })
   const offered = toldOperations(parts.operations, parts.list, () => server.sendToolListChanged())
   server.setRequestHandler(ListToolsRequestSchema, async () => ({
-    tools: agentApiTools(await offered()).map((tool) => ({
+    tools: servedTools(await offered()).map((tool) => ({
       ...tool,
       inputSchema: { ...tool.inputSchema, type: 'object' as const },
       outputSchema: { ...tool.outputSchema, type: 'object' as const }
     }))
   }))
   server.setRequestHandler(CallToolRequestSchema, async ({ params }, { signal }) => {
-    const operation = operationOfTool(parts.operations, params.name)
-    const options = { signal, longestWaitMs: operation?.longestWaitMs }
-    const reply = agentApiReply(await parts.answer(operation?.id ?? '', params.arguments ?? {}, options))
+    const reply = await answerTool(params.name, params.arguments ?? {}, {
+      operations: parts.operations,
+      available: () => searchable(parts, signal),
+      ask: (operation, input) =>
+        parts.answer(operation?.id ?? '', input, { signal, longestWaitMs: operation?.longestWaitMs })
+    })
     return {
       isError: reply.isError,
       structuredContent: reply.structured,

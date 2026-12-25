@@ -6,7 +6,7 @@ import { promisify } from 'node:util'
 import * as v from 'valibot'
 import type { PrWatchReason } from '../../../shared/pull-request-watch'
 import type { GitHubAsk } from './pr-watch'
-export type GitHubCall = (args: string[]) => Promise<unknown>
+export type GitHubCall = (args: string[], signal?: AbortSignal) => Promise<unknown>
 // Nur feste Installationsorte. Das Projekt ist weder Suchpfad noch Arbeitsordner der CLI.
 function executable() {
   const paths = ['/usr/local/bin/gh', '/opt/homebrew/bin/gh', '/usr/bin/gh']
@@ -44,11 +44,12 @@ function cliEnvironment() {
   return env
 }
 
-async function run(path: string, args: string[]) {
+async function run(path: string, args: string[], signal?: AbortSignal) {
   const { stdout } = await promisify(execFile)(path, args, {
     cwd: homedir(),
     windowsHide: true,
     env: cliEnvironment(),
+    ...(signal && { signal }),
     timeout: 25000,
     maxBuffer: 2 * 1024 * 1024,
     encoding: 'utf8'
@@ -63,9 +64,9 @@ function response(args: string[], stdout: string): unknown {
   return JSON.parse(stdout)
 }
 
-export const systemGh: GitHubCall = async (args) => {
+export const systemGh: GitHubCall = async (args, signal) => {
   try {
-    const stdout = await runGh(args)
+    const stdout = await runGh(args, signal)
     return stdout === undefined ? undefined : response(args, stdout)
   } catch {
     return undefined
@@ -73,9 +74,9 @@ export const systemGh: GitHubCall = async (args) => {
 }
 
 /** Führt `gh` aus und wirft wie `execFile`; `undefined`, wenn es nicht installiert ist. */
-export async function runGh(args: string[]): Promise<string | undefined> {
+export async function runGh(args: string[], signal?: AbortSignal): Promise<string | undefined> {
   const path = executable()
-  return path && run(path, args)
+  return path && run(path, args, signal)
 }
 
 /** Was `execFile` zu einem gescheiterten Aufruf nennt. */

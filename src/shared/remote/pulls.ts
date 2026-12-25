@@ -19,7 +19,7 @@ export type RemotePull = v.InferOutput<typeof remotePull>
 
 export const remotePullList = v.object({
   rows: v.array(remotePull),
-  /** Je offenem Projekt, wie alt sein Abgleich mit GitHub ist; ohne `syncedMs` gab es noch keinen. */
+  /** Je offenem Projekt, wie alt sein Abgleich mit der Plattform ist; ohne `syncedMs` gab es noch keinen. */
   projects: v.array(
     v.object({ name: v.string(), syncedMs: ago, problem: v.optional(v.picklist(['busy', 'unavailable'])) })
   )

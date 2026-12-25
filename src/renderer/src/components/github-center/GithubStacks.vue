@@ -3,13 +3,14 @@ import { computed } from 'vue'
 import { useGithubMessages } from '../../composables/use-github-messages'
 import { usePullRequestsStore } from '../../stores/pull-requests'
 import { stackOrder } from '../../../../shared/pr-dependencies'
-import { active, nameOf } from '../../pull-requests/list'
+import { active, nameOf, forGithub } from '../../pull-requests/list'
 import { useRepositoryState } from '../../composables/use-repository-state'
 const { worktrees } = useRepositoryState()
 const store = usePullRequestsStore()
+const items = computed(() => store.items.filter(forGithub))
 const messages = useGithubMessages()
 const c = computed(() => messages.value.githubCenter)
-const rows = computed(() => stackOrder(store.items.filter(active)))
+const rows = computed(() => stackOrder(items.value.filter(active)))
 function checkout(branch: string | null) {
   if (!branch) return ''
   return worktrees.value
@@ -19,7 +20,7 @@ function checkout(branch: string | null) {
 }
 function parents(ids: string[]) {
   return ids
-    .map((id) => store.items.find((item) => item.id === id))
+    .map((id) => items.value.find((item) => item.id === id))
     .flatMap((item) => (item ? [nameOf(item)] : []))
     .join(', ')
 }

@@ -17,6 +17,8 @@ interface HeldParts {
   sessions: {
     openWindowSessions(options: { fresh: boolean }): Promise<Session[]>
     statusKnown(): boolean
+    /** War ihr Status schon bekannt und ging verloren, solange eine Umgebung offen ist? */
+    statusLost(): boolean
     asksStatus(): boolean
   }
   terminals: CountedSessions['terminals'] & Parameters<typeof runningShells>[0] & { anyStopping(): boolean }
@@ -49,16 +51,18 @@ const untold = ({ status, location }: Session): boolean =>
 
 /**
  * Läuft eine Session der offenen Umgebungen? `unknown`: Von einer ist der Status nicht bekannt, etwa weil
- * `claude agents` scheitert (KERN33-4). Ohne Sessions oder ohne Agenten, nach dem Minimap fragt, gibt es nichts
- * Unbekanntes; sonst hielte ein Rechner ohne Claude den Kern für immer.
+ * `claude agents` scheitert (KERN33-4). War er bekannt und ging verloren, gilt das auch ohne gelistete Session: Eine
+ * laufende im Hintergrund hat anfangs kein Transkript (KERN33-12). War er nie bekannt und gibt es keine Session, oder
+ * fragt Minimap keinen Agenten, ist nichts unbekannt; sonst hielte ein Rechner ohne Claude den Kern für immer.
  */
 async function sessionsRun({ sessions, terminals }: HeldParts, fresh: boolean): Promise<boolean | 'unknown'> {
   const all = await sessions.openWindowSessions({ fresh })
   if (runningAmong(all, terminals).length > 0) return true
-  const counted = all.filter(({ archived }) => !archived)
   // Erst nach dem Lesen fragen: Währenddessen kann der Stand verloren gehen.
-  const known = sessions.statusKnown() && !counted.some(untold)
-  return counted.length > 0 && sessions.asksStatus() && !known && 'unknown'
+  if (!sessions.asksStatus()) return false
+  if (sessions.statusLost()) return 'unknown'
+  const counted = all.filter(({ archived }) => !archived)
+  return counted.some((session) => !sessions.statusKnown() || untold(session)) && 'unknown'
 }
 
 export function coreHeld(parts: HeldParts): CoreHeld {

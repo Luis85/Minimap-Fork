@@ -385,6 +385,28 @@ Dazu ändert #79:
 - `profile.update` muss eine abgewiesene Änderung kennen: Der Index antwortet dann mit einem Grund und schreibt nichts (`library/index-store.ts`). Gibt `change` den Inhalt unverändert zurück, schreibt der Dienst nicht, wie `unchanged` am Port (`stored-content.ts`).
 - Direkte Importe kommen aus `src/main/whiteboards` dazu (erweiterungen/90).
 
+### Stand nach #336
+
+Pull Request #336 (Azure DevOps) bringt elf Einträge: neun für die neue Kern-Erweiterung `azure-devops`, zwei für `pull-requests`. Auf `origin/main` (`b26e44f0d`) hat die Liste 139 Einträge, davor 128 (dort fehlt erweiterungen/63); auf dem Umbau werden aus 133 nach dem Merge 144. Alle Ziele sind Vorschlag V24; sie zählen in keiner Summe der Tabellen oben.
+
+| Erweiterung | Glied | Genutzte Methoden | Ziel | Wohin genau |
+| --- | --- | --- | --- | --- |
+| azure-devops | `core.files` | `readText`, `update` und `remove` mit `expect`, `makeFolder`, `list` mit Stempel, `hash.sha256OfText` | Host-Dienst | `files` in der Umgebung; `.minimap/azure-devops/` ist kein gesperrter Pfad (E191). Entfernt azure-devops/19 |
+| azure-devops | `core.watcher` | `watch` auf `.minimap/azure-devops/` | Host-Dienst | `files` (`watch`). Entfernt azure-devops/19 |
+| azure-devops | `core.registry` | `environmentOf(sender)`, `environmentPages()` | Host-Dienst | Anfragekontext und `windows` (erweiterungen/65). Entfernt azure-devops/19 |
+| azure-devops | `core.scopes` | `scopeOf(sender)` | Host-Dienst | Anfragekontext. Entfernt azure-devops/19 |
+| azure-devops | `core.log` | `error(text, error)` | Host-Dienst | `log`. Entfernt azure-devops/19 |
+| azure-devops | `core.appFiles` | `file('azure-devops')`, an die zwei Ports gereicht | Host-Dienst | `appFiles` (erweiterungen/66), wie `extension-tools` bei extension-development. Entfernt azure-devops/19 |
+| azure-devops | `core.ports.azureDevOps` | lesende Vorgänge über `az` | eigener Port | `context.ports`; fällt mit erweiterungen/93 |
+| azure-devops | `core.ports.azurePullRequestWrites` | die feste Liste schreibender Vorgänge aus ADR `0058-pull-requests-ueber-eine-plattform` | eigener Port | `context.ports`, getrennt vom lesenden; fällt mit erweiterungen/93 |
+| azure-devops | `core.ports.azureOrigin` | Adresse von `origin` | eigener Port | `context.ports`; fällt mit erweiterungen/93. Eine Operation aus Git, die nur das nennt, gibt es nicht |
+| pull-requests | `core.scopes` | `scopeOf(sender)` | Host-Dienst | Anfragekontext. Entfernt erweiterungen/67 |
+| pull-requests | `core.capabilities` | `get('pull-request-source')` | Operation | Git (Pull Requests) · die Handler `pullRequests.*` liegen im Kern (E192) und fragen die Fähigkeit dort, wie `machine` in V23. Entfernt erweiterungen/81 |
+
+Nach Ziel (gerechnet aus der Nachzählung oben und diesen Zeilen): 66 Host-Dienste, 51 Operationen, 7 eigene Operationen, 19 eigene Ports, 1 Fähigkeit, zusammen 144. `core.ports.pullRequestGit` bleibt eigener Port; er führt jetzt Git, `gh` und die Plattform aus der Fähigkeit zusammen.
+
+Ist die Liste beim Bau anders als hier, gilt E209: neu zählen, und ein Eintrag ohne Ziel hält sein Ticket an.
+
 ## 3 · Der kleinste Satz Host-Dienste
 
 Die Signaturen sind aus den Aufrufen abgeleitet, die die Erweiterungen heute machen; was kein Aufrufer nutzt, fehlt. `Refused<…>` und `{ value } | { reason }` folgen dem Muster des Projekts (Ergebnis statt Ausnahme). Die Typen der Ports stehen heute in `src/main/ports/` (`environment-files.ts:227`, `file-watcher.ts:103`, `host-dialog.ts:27`, `host-shell.ts:5`, `pty.ts:168`, `window-registry.ts:40`, `connection.ts:46`, `logger.ts`, `host-platform.ts:43`), `src/main/host/app-files.ts:41`, `src/main/page/connection-scope.ts` und `src/main/settings/settings.ts:87`.
@@ -1291,6 +1313,7 @@ Was der Entwurf über die Entscheidungen hinaus festlegen musste. V8, V10, V12, 
 | V21 | `events.on` und `events.since` der API v1 lesen aus dem Strom der Ereignisse des Katalogs, als `plugin`, ohne Eintrag in `calls` | `ExtensionEventsApi` (`src/shared/extension-api/api.ts:288-298`); erweiterungen/54 nennt den Umzug der Verbindung `extension-host`. Nicht geprüft: ob der Strom jede Art trägt, die `on` heute liefert; das Kriterium hält das Ticket sonst an | Abschnitt 3, „Die API v1 im Dienstmodell“; erweiterungen/62, Kriterium 8 | Entwurf |
 | V22 | Was „belegt“ in E226 heißt und wann der Kern von selbst „Zurückgehalten“ meldet: wie heute. Der Auftrag wartet, solange die Session nicht frei ist, ein anderer tippt oder die Eingabe nicht leer ist; getippt, aber Enter ging nicht hinaus, heißt zurückgehalten | `handoff-queue.ts:169-178,194,205`; E226 nennt die Fälle nicht | Abschnitt 10; sessions/93, Kriterien 3 und 4 | Entwurf (Auslegung von E226 am heutigen Verhalten) |
 | V23 | Ziele der zwei Glieder, die Pull Request #333 `pull-requests` gibt: `machine` geht in den Handlern im Kern auf, `settings` wird der Dienst `settings` | `pull-requests/index.ts:73,75,85`, `events.ts:71`; nur `createPullRequestClaims` liest den Rechner. E209 verlangt ein Ziel, nennt aber keines | Abschnitt 1, „Stand nach #333“; erweiterungen/81 | gilt (Art-Director, 25.12.; der Nutzer kann es bei der Abnahme ändern) |
+| V24 | Ziele der elf Einträge, die Pull Request #336 bringt: sechs Host-Dienste und drei eigene Ports für `azure-devops`, für `pull-requests` `scopes` in den Anfragekontext und `capabilities` in die Handler im Kern | `src/main/ipc/plugins/azure-devops/index.ts`, `everyPlatform` in `pull-requests/index.ts` auf `main`. E209 verlangt ein Ziel, nennt aber keines | Abschnitt 1, „Stand nach #336“; azure-devops/19, erweiterungen/67, 81, 93 | Entwurf; der Nutzer kann ihn bei der Abnahme ändern |
 
 ## Befunde der zweiten Prüfung
 

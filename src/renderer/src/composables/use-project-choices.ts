@@ -1,5 +1,6 @@
 import { computed, shallowRef, watch } from 'vue'
 import { projectLabels } from '../../../shared/pr-labels'
+import { githubOf } from '../../../shared/pr-platform'
 import { filterFields } from '../../../shared/workflows/trigger-events'
 import type { ProjectChoices } from '../workflows/event-names'
 import { api } from '../app/api'
@@ -34,7 +35,7 @@ export function useProjectChoices(event: () => string, labels: () => boolean = (
     { immediate: true }
   )
   return computed((): ProjectChoices => {
-    const labels = new Set([...defined.value, ...requests.items.flatMap((item) => item.github?.labels ?? [])])
+    const labels = new Set([...defined.value, ...requests.items.flatMap((item) => githubOf(item)?.labels ?? [])])
     return {
       columns: (board.config?.columns ?? []).map(({ id, title }) => ({ value: id, label: title })),
       labels: [...labels].sort((a, b) => a.localeCompare(b)).map((value) => ({ value, label: value }))

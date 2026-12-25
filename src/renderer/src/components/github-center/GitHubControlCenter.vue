@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
+import { githubOf } from '../../../../shared/pr-platform'
 import { useInvestigation } from '../../composables/use-investigation'
 import { isFullHash } from '../../../../shared/git/history'
 import { usePageHeading } from '../../composables/use-page-heading'
@@ -13,6 +14,7 @@ import GithubOverview from './GithubOverview.vue'
 import GithubRuns from './GithubRuns.vue'
 import GithubChecks from './GithubChecks.vue'
 import '../pull-requests/pull-requests.css'
+import { forGithub } from '../../pull-requests/list'
 import type { QueueFilter } from '../../pull-requests/attention'
 defineEmits<{ back: [] }>()
 const messages = useGithubMessages()
@@ -24,9 +26,18 @@ const content = useTemplateRef<HTMLElement>('content')
 const queue = useTemplateRef<InstanceType<typeof GithubQueue>>('queue')
 const filter = ref<QueueFilter>('all')
 usePageHeading(title)
-const account = computed(() => (store.snapshot?.login ? '@' + store.snapshot.login : c.value.unlinked))
+const login = computed(() => (store.snapshot?.platform === 'azure-devops' ? null : store.snapshot?.login))
+const account = computed(() => (login.value ? '@' + login.value : c.value.unlinked))
 const accountHint = computed(() =>
-  store.snapshot?.login ? c.value.account : store.snapshot?.syncedAt ? c.value.signIn : c.value.syncFirst
+  login.value ? c.value.account : store.snapshot?.syncedAt ? c.value.signIn : c.value.syncFirst
+)
+/** Die Auswahl gilt auch auf der PR-Seite; hier endet sie bei einem PR einer anderen Plattform. */
+watch(
+  () => store.selected,
+  (pr) => {
+    if (pr && !forGithub(pr)) store.showList()
+  },
+  { immediate: true }
 )
 async function showQueue() {
   store.showList()
@@ -45,12 +56,12 @@ watch([() => store.id, () => store.creating], async () => {
 })
 const navigation = useInvestigation()
 const runs = computed(() => {
-  const remote = store.selected?.github
+  const remote = store.selected && githubOf(store.selected)
   const login = store.snapshot?.login
   return remote && login ? { remote, login } : undefined
 })
 const localHead = computed(() => {
-  const head = store.selected?.github?.head
+  const head = store.selected?.platform?.head
   return head && isFullHash(head) && navigation.available('gitControlCenter') ? head : undefined
 })
 navigation.receive(

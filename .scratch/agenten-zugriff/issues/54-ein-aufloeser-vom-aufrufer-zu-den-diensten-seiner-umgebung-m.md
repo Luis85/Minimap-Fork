@@ -4,11 +4,11 @@
 
 **Type:** task
 
-**Blocked by:** workflow-board/67, 43, 47
+**Blocked by:** workflow-board/67, 43, 47, 65
 
 **Status:** ready-for-agent
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 4 · Entscheidungen 76, 80, 97, 107, 199, 217
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 4 · Entscheidungen 76, 80, 97, 107, 199, 217, 278
 
 **Anforderungen:** A1, A2, A4
 
@@ -26,5 +26,10 @@ Die Art `device` kommt erst mit agenten-zugriff/49 dazu. Der Aufruf eines Gerät
   - Prüfung: standard · Dokument im Diff; der Regeltest der Dokumente läuft · manual
 - [ ] Das Rezept nennt, welche Dateien mehrere Gruppen eines Bereichs teilen (Vertrag des Bereichs, Routen, Liste der Operationen), damit Gruppen eines Bereichs nacheinander gebaut werden.
   - Prüfung: review · Abschnitt im Rezept · manual
+- [ ] Ein Feld, das Text oder `null` nimmt, bleibt in der CLI ein Flag mit einfachem Text, für jede Operation nach einer Regel im CLI-Gesicht, nicht je Operation: `--feature checkout` ist der Text „checkout“, und `null` gibt ein Aufrufer mit dem JSON-Argument. Hilfe und Beispiel nennen beides.
+  - Prüfung: standard · Unit-Test von `src/shared/agent-api/cli-face.ts` mit Text, mit dem Wort `null` als Text, mit dem JSON-Argument und ohne das Feld; die bestehenden Tests der CLI laufen unverändert · manual
 
 ## Comments
+
+- 2026-12-25 (Art-Director, E278): [65](65-minimaps-datenordner-bleibt-fuer-alle-ausser-dem-besitzer-zu.md) ist neuer Blocker. Es baut die eine Regel zu Minimaps Datenordner und ihren Satz im Rezept; so liegt sie vor jeder Gruppe, die Dateien anfasst. Die Kriterien bleiben unverändert.
+- 2026-12-25 (Prüfung der Einordnung von #284): Letztes Kriterium neu. `toJsonSchema` macht aus einem Feld mit Text oder `null` ein `anyOf`; `flagOf` erkennt darin keinen Text und liest das Flag als JSON, `--feature checkout` wäre `invalid-input`. Heute trägt keine Operation so ein Feld, die Gruppen des Fenstervertrags bringen viele (als erste workflow-board/72 und releases/15). Alle warten auf dieses Ticket, darum steht die Regel hier. Am Hypothesentest (E97) ändert sie nichts: Dessen drei Operationen brauchen sie nicht.

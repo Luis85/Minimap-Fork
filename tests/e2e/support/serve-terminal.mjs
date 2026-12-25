@@ -245,6 +245,9 @@ export async function serveProfile({ tray = false, display = canOpenWindows } = 
       ])
     )
 
+  /** Die Liste der Sessions von Claude ist nicht mehr lesbar: `claude agents` scheitert. */
+  const breakSessions = () => writeFile(join(root, 'agents.json'), 'kein JSON')
+
   /** Läuft das Programm in der Shell von `hiddenWork` noch? */
   const workRuns = () => inPage(`window.minimap.shell.program({ shellId: 'arbeit' }).then(({ running }) => running)`)
 
@@ -330,6 +333,7 @@ export async function serveProfile({ tray = false, display = canOpenWindows } = 
     fileText: () => inPage(`${field}.value`),
     hangFrame,
     setSession,
+    breakSessions,
     inCore,
     inPage,
     hiddenWork,

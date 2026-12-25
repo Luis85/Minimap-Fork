@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Ein Kommentar aus GitHub als reiner Text. */
+/** Ein Kommentar der Plattform als reiner Text. */
 import type { RemotePullView } from '../../../../shared/remote/pulls'
 import { useRemoteText } from '../composables/use-remote-text'
 import AgeWord from './AgeWord.vue'

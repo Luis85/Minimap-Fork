@@ -1,0 +1,62 @@
+// Eigenschaft: Eine laufende Session hinter einem Fenster im Tray hält den Kern aus `minimap serve`, auch wenn Minimap ihren
+// Stand nicht mehr erfährt (agenten-zugriff/33, E263, KERN33-12). Den Auslöser setzt ein Terminal, kein Fenster der App;
+// darum hier und in keinem Job. Gerüst und Grenzen wie in `kern-ohne-fenster.e2e.mjs`; `claude agents` ist das
+// Ersatzteil über `agents.json`. Alle Gründe und Wege prüfen tests/unit/main/quit/held.test.ts und
+// tests/unit/main/app/serve-core.busy.test.ts.
+import { expect, test } from '@playwright/test'
+import { canOpenWindows, serveProfile } from '../support/serve-terminal.mjs'
+
+const ready = { timeout: 30_000 }
+
+// Eine Umgebung öffnet nur ein Fenster.
+if (canOpenWindows)
+  test.describe('Eigenschaft › Sessions ohne Fenster', () => {
+    /** @type {Awaited<ReturnType<typeof serveProfile>>} */
+    let profile
+    test.beforeEach(async () => {
+      profile = await serveProfile({ tray: true })
+    })
+    test.afterEach(() => profile.close())
+
+    test('Eine laufende Session hält den Kern, eine ruhende nicht', async () => {
+      const terminal = profile.serve()
+      await expect.poll(terminal.text, ready).toContain('Kern bereit')
+      await profile.setSession('busy')
+      await profile.openProject()
+      await profile.closeWindow()
+      await expect.poll(profile.windowsShown).toBe(0)
+      // Der Kern kennt die Session, sobald er die Liste der CLI von Claude gelesen hat.
+      await expect
+        .poll(() => profile.inPage(`window.minimap.sessions.list().then(({ sessions }) => sessions[0]?.status)`), ready)
+        .toBe('running')
+      const refused = await profile.runInTerminal('stop')
+      expect(refused).toEqual({ text: expect.stringContaining('(session-running)'), exitCode: 1 })
+      terminal.interrupt()
+      await expect.poll(terminal.text, ready).toContain('Kern läuft weiter: eine Session läuft')
+      terminal.close()
+      await expect.poll(terminal.exitCode, ready).toBeDefined()
+      await new Promise((done) => setTimeout(done, 2_000))
+      expect(profile.doorOpen()).toBe(true)
+      await profile.setSession('idle')
+      await expect.poll(profile.doorOpen, ready).toBe(false)
+    })
+
+    test('Geht der Stand einer laufenden Session ohne Transkript verloren, hält sie den Kern trotzdem', async () => {
+      const terminal = profile.serve()
+      await expect.poll(terminal.text, ready).toContain('Kern bereit')
+      await profile.setSession('busy')
+      await profile.openProject()
+      await profile.closeWindow()
+      const listed = () => profile.inPage(`window.minimap.sessions.list().then(({ sessions }) => sessions.length)`)
+      await expect.poll(listed, ready).toBe(1)
+      await profile.breakSessions()
+      // Nach mehreren Abfragen ohne Antwort gilt auch der letzte Stand nicht mehr: Die Liste ist leer.
+      await expect.poll(listed, { timeout: 60_000 }).toBe(0)
+      const refused = await profile.runInTerminal('stop')
+      expect(refused).toEqual({ text: expect.stringContaining('(not-checked)'), exitCode: 1 })
+      expect(terminal.exitCode()).toBeUndefined()
+      await profile.setSession('idle')
+      await expect.poll(listed, { timeout: 60_000 }).toBe(1)
+      expect((await profile.runInTerminal('stop')).exitCode).toBe(0)
+    })
+  })

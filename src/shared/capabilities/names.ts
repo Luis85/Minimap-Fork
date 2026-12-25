@@ -15,6 +15,7 @@ export const CAPABILITY_NAMES = [
   'session-tools',
   'visual-check',
   'design-studio.tabs',
+  'pull-request-source',
   'pull-request-view',
   'pull-request-sessions'
 ] as const
@@ -43,6 +44,8 @@ export const OFFERED_BY = {
   'visual-check': 'any',
   // Reiter des Studios von anderen Erweiterungen, auch von Nutzern (erweiterungen/36, Entscheidung 5).
   'design-studio.tabs': 'any',
+  // Entscheidet, was als Pull Request gilt, geprüft und später gemergt wird (ADR 0058).
+  'pull-request-source': 'core',
   // Nur Kern: Titel, Diffs und Kommentare des Projekts gehen von hier an gekoppelte Handys (remote-control/12).
   'pull-request-view': 'core',
   // Nur Kern: Wer hier antwortet, bestimmt den Ordner einer vom Handy gestarteten Session (remote-control/13).
@@ -63,6 +66,7 @@ export const CAPABILITY_SIDES = {
   'session-tools': ['main'],
   'visual-check': ['renderer'],
   'design-studio.tabs': ['renderer'],
+  'pull-request-source': ['main'],
   'pull-request-view': ['main'],
   'pull-request-sessions': ['main']
 } as const satisfies Readonly<Record<CapabilityName, readonly ('main' | 'renderer')[]>>
