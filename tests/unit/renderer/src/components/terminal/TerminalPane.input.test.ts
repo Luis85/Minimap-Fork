@@ -2,7 +2,7 @@ import { xterm } from './terminal-pane.testutil'
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import TerminalPane from '@src/renderer/src/components/terminal/TerminalPane.vue'
-import { startFileDrag } from '@src/renderer/src/explorer/file-drag'
+import { useDragStore } from '@src/renderer/src/stores/drag'
 import { useEntryMenuStore } from '@src/renderer/src/stores/entry-menu'
 import { useSessionsStore } from '@src/renderer/src/stores/sessions'
 import { useSessionPanesStore } from '@src/renderer/src/stores/session-panes'
@@ -75,7 +75,7 @@ it('fügt Vortippen erst beim ersten Bild ein, auch wenn die Zwischenablage spä
 
 function fromTree(path: string): DataTransfer {
   const transfer = new DataTransfer()
-  startFileDrag(transfer, `@${path}`, path)
+  useDragStore().marks.startFileDrag(transfer, `@${path}`, path)
   return transfer
 }
 
