@@ -20,6 +20,10 @@ Alle drei Mängel kommen vor und sollen sich verbessern lassen:
 2. **Ausführen:** Der Agent lässt Schritte aus oder macht sie falsch.
 3. **Aufwand:** Das Ergebnis stimmt, aber der Weg ist zu lang oder zu teuer.
 
+## Entscheidungen
+
+- **D1 Testen in zwei Stufen (25.12.2026):** Zuerst wertet Minimap echte Sessions aus: wo der Skill lief, wo er hakte, was er gekostet hat. Später wird aus einem solchen Fall eine feste Testaufgabe, mit der sich alte und neue Fassung vergleichen lassen. Nicht in der ersten Version: Testaufgaben.
+
 ## Was es schon gibt
 
 - [harness-evaluation](../../.scratch/harness-evaluation/spec.md): Änderungen an Skills und Vorlagen an wiederholbaren Tickets messen. Idee, noch nicht gegrillt.

@@ -25,7 +25,7 @@ github: null
 
 ## Worum es geht
 
-**Was:** Skills in Minimap in einer eigenen Editor-Ansicht anlegen und bearbeiten und dabei Dateien, Tools und Workflows referenzieren. Eine Übersicht dient zum Verwalten der eigenen Skills.
+**Was:** Skills in Minimap in einer eigenen Editor-Ansicht anlegen und bearbeiten und dabei Dateien, Tools und Workflows referenzieren. Eine Übersicht dient zum Verwalten der eigenen Skills. Zuerst zeigt Minimap aus echten Sessions, wo ein Skill hakt; feste Testaufgaben folgen später.
 
 **Nutzen:** Wer mit Agenten arbeitet, lässt sich Skills nebenbei vom Agenten anlegen, sobald sich eine Aufgabe zum Automatisieren anbietet. Später möchte die Person diese Skills gezielt verfeinern und testen. Dafür gibt es in Minimap heute keinen eigenen Ort.
 
@@ -39,12 +39,12 @@ github: null
 
 ## Offen
 
-1. Wie testet die Person einen Skill: an echten Sessions, mit festen Testaufgaben oder beidem?
-2. Was heißt „verwalten“ in der ersten Version?
-3. Welche Skills gehören dazu: nur die des Projekts oder auch persönliche und mitgelieferte?
-4. Was bewirkt eine Referenz auf Datei, Tool oder Workflow in der `SKILL.md`?
-5. Darf Minimap fremde Skill-Ordner ändern? ADR 0035 erlaubt bisher nur selbst erzeugte Ordner mit Marker.
-6. Wie grenzt sich der Editor von den Workflow-Skills ab, die aus einer veröffentlichten Fassung entstehen?
+1. Was heißt „verwalten“ in der ersten Version?
+2. Welche Skills gehören dazu: nur die des Projekts oder auch persönliche und mitgelieferte?
+3. Was bewirkt eine Referenz auf Datei, Tool oder Workflow in der `SKILL.md`?
+4. Darf Minimap fremde Skill-Ordner ändern? ADR 0035 erlaubt bisher nur selbst erzeugte Ordner mit Marker.
+5. Wie grenzt sich der Editor von den Workflow-Skills ab, die aus einer veröffentlichten Fassung entstehen?
+6. Welche der drei Mängel lassen sich aus Session-Daten erkennen, und bei welchen Anbietern? (Recherche)
 
 ## Änderungen
 
@@ -52,6 +52,7 @@ github: null
 <summary>Für Reviewer</summary>
 
 - Idee `.minimap/ideas/pr-idea-skill-editor-5a29ad0.md`
+- **D1 Testen in zwei Stufen:** Echte Sessions zeigen, was hakt. Später wird aus einem solchen Fall eine feste Testaufgabe. Grund: Skills werden aus der laufenden Arbeit heraus verbessert. Folge: Die erste Version enthält nur die Auswertung echter Sessions, keine Testaufgaben.
 
 </details>
 
