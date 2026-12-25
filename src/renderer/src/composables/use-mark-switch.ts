@@ -32,6 +32,14 @@ export function useFastlaneSwitch() {
   }
 }
 
+/** „Fastlane“ eines Features aus dem Stapel aufheben (workflows/90); `folder` ist sein Ordner im Projekt. */
+export function useFeatureFastlaneOff() {
+  const board = useWorkflowStateStore()
+  const report = useReport()
+  return (folder: string): Promise<void> =>
+    report(board.fastlaneWork.switchFeatures([folder.split('/').at(-1) ?? folder], false))
+}
+
 export function useAutopilotSwitch() {
   const board = useWorkflowStateStore()
   const report = useReport()

@@ -7,6 +7,7 @@ import { useMessages } from '../../../composables/use-i18n'
 import { useLaneUntil } from '../../../composables/use-lane-until'
 import { useNow } from '../../../composables/use-now'
 import { useProjectChoices } from '../../../composables/use-project-choices'
+import { usePluginSlotsStore } from '../../../stores/plugin-slots'
 import { usePullRequestsStore } from '../../../stores/pull-requests'
 import { useViewStore } from '../../../stores/view'
 import { useWorkflowAutopilotsStore } from '../../../stores/workflow-autopilots'
@@ -22,11 +23,12 @@ import AutopilotRow from './AutopilotRow.vue'
 import AutopilotTemplates from './AutopilotTemplates.vue'
 import TicketAutopilotRow from './TicketAutopilotRow.vue'
 
-/** Der Reiter „Autopiloten“ (workflows/76): der Autopilot der Tickets, Vorschläge der Agenten, je Autopilot eine Zeile, darunter die Vorlagen. */
+/** Der Reiter „Autopiloten“ (workflows/76): der Autopilot der Tickets, Vorschläge der Agenten, je Autopilot eine Zeile, darunter der Stapel einer Erweiterung und die Vorlagen. */
 defineEmits<{ definitions: [] }>()
 const store = useWorkflowAutopilotsStore()
 const view = useViewStore()
 const requests = usePullRequestsStore()
+const slots = usePluginSlotsStore()
 const runs = useWorkflowRunsStore()
 useFollowers([{ follow: () => store.follow() }])
 onMounted(() => void runs.loadTriggers())
@@ -105,6 +107,7 @@ async function toggle(autopilot: Autopilot, on: boolean) {
         @toggle="toggle(row, $event)"
       />
     </ul>
+    <component :is="slots.autopilotStack" v-if="slots.autopilotStack" />
     <AutopilotTemplates
       v-if="open.length"
       :templates="open"

@@ -155,6 +155,8 @@ interface RendererPlugin<P extends Plugin = Plugin> {
    * „Umsetzen“, „Review“, „Retro“). Sie laden erst mit der Ansicht „Autopiloten“.
    */
   readonly autopilotTemplates?: AutopilotTemplatesLoader
+  /** Der Stapel in der Ansicht „Autopiloten“, unter den Zeilen (workflows/90; Pull Requests). Er lädt erst mit ihr. */
+  readonly autopilotStack?: PaneLoader
 }
 
 /** Die Renderer-Fähigkeiten, die die Daten nennen. */
@@ -201,6 +203,7 @@ type SlotPart = Pick<
   | 'settingsSections'
   | 'settingsGroup'
   | 'autopilotTemplates'
+  | 'autopilotStack'
 >
 
 /** Je Bereich oder Inhaltsart der Beitrag eines Teils, mit seinem Namen im Register (`nameIn`). */
@@ -240,7 +243,8 @@ const slotsOfOne = (one: SlotPart): PluginSlots => ({
   ),
   settingsGroups: one.settingsGroup ? { [one.plugin.id]: one.settingsGroup } : {},
   pageAsides: perName<PageLoader>(one, byName(one.pageAside)),
-  autopilotTemplates: listOf(one.autopilotTemplates)
+  autopilotTemplates: listOf(one.autopilotTemplates),
+  autopilotStack: one.autopilotStack
 })
 
 /**

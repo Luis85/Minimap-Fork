@@ -50,7 +50,7 @@ async function release() {
   const pull = target()
   const sure = await dialogs.confirm({
     title: t.value.question(pull.number),
-    body: holder.value,
+    body: found.own ? t.value.free : t.value.foreign(found.machine ?? t.value.unknown),
     action: t.value.release,
     preferCancel: true
   })

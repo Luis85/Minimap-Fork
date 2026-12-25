@@ -170,6 +170,8 @@ export interface PluginSlots {
   readonly pageAsides: readonly (readonly [page: string, aside: PageAside])[]
   /** Vorlagen für Autopiloten (workflows/77), je Erweiterung ein Lader; Nutzer-Erweiterungen bringen keine. */
   readonly autopilotTemplates?: readonly AutopilotTemplatesLoader[]
+  /** Der Stapel in der Ansicht „Autopiloten“ (workflows/90): der der ersten Erweiterung, die einen bietet. */
+  readonly autopilotStack?: PaneLoader | undefined
 }
 
 /** Die Beiträge mehrerer Erweiterungen in einem, in ihrer Folge. */
@@ -200,6 +202,7 @@ export function mergeSlots(list: readonly PluginSlots[]): PluginSlots {
     >,
     settingsGroups: Object.assign({}, ...list.map((one) => one.settingsGroups)) as Readonly<Record<string, PaneLoader>>,
     pageAsides: list.flatMap((one) => one.pageAsides),
-    autopilotTemplates: list.flatMap((one) => one.autopilotTemplates ?? [])
+    autopilotTemplates: list.flatMap((one) => one.autopilotTemplates ?? []),
+    autopilotStack: list.find((one) => one.autopilotStack)?.autopilotStack
   }
 }

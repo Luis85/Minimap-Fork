@@ -13,6 +13,18 @@ export interface PullRequestClaimTexts {
   readonly release: string
   /** Die Rückfrage vor dem Freigeben. */
   readonly question: (pull: number) => string
+  /** Was das Freigeben eines fremden Anspruchs bedeutet, und was das eines eigenen. */
+  readonly foreign: (machine: string) => string
+  readonly free: string
+  readonly releaseNamed: (pull: number) => string
+  /** Der Stapel in der Ansicht „Autopiloten“ (workflows/90). */
+  readonly stack: string
+  readonly others: string
+  readonly empty: string
+  readonly reading: string
+  readonly fastlane: string
+  readonly machineName: string
+  readonly renameNamed: (machine: string) => string
   readonly stale: string
   readonly reasons: Readonly<Record<ClaimReason, string>>
 }
@@ -25,7 +37,17 @@ export const pullRequestClaims: PullRequestClaimTexts = {
   limit: 'kein Platz frei',
   claimedByUnknown: 'beansprucht von unbekanntem Rechner',
   release: 'Freigeben',
-  question: (pull) => `Anspruch auf PR ${pull} freigeben?`,
+  question: (pull) => `PR ${pull} freigeben?`,
+  foreign: (machine) => `„${machine}“ arbeitet vielleicht noch daran. Danach kann ihn jeder Rechner nehmen.`,
+  free: 'Danach kann ihn jeder Rechner nehmen.',
+  releaseNamed: (pull) => `PR ${pull} freigeben`,
+  stack: 'Stapel',
+  others: 'Auf anderen Rechnern',
+  empty: 'Leer',
+  reading: 'Wird gelesen …',
+  fastlane: 'Fastlane',
+  machineName: 'Name dieses Rechners',
+  renameNamed: (machine) => `Rechner umbenennen, jetzt „${machine}“`,
   stale: 'Der Anspruch hat sich geändert',
   reasons: {
     offline: 'offline',

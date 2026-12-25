@@ -78,7 +78,11 @@ describe('Anspruch in der Übersicht', () => {
     const no = await show({ value: claimed }, false)
     await no.release()
     expect(no.confirm).toHaveBeenCalledWith(
-      expect.objectContaining({ title: 'Anspruch auf PR 12 freigeben?', body: 'Zuhause', action: 'Freigeben' })
+      expect.objectContaining({
+        title: 'PR 12 freigeben?',
+        body: '„Zuhause“ arbeitet vielleicht noch daran. Danach kann ihn jeder Rechner nehmen.',
+        action: 'Freigeben'
+      })
     )
     expect(no.released).toEqual([])
     no.view.unmount()
