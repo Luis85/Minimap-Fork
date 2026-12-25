@@ -39,6 +39,7 @@ describe('Pause und Notstopp erreichen den mitgelieferten Agenten', () => {
   const log = { error: vi.fn() }
   /** Wie das Journal der Zustellung eines Ordners seine nächste Zeile speichert; ohne Eintrag wie immer. */
   const saving = new Map<AbsolutePath, () => Promise<void>>()
+  const releases: (() => void)[] = []
   const openJournal: OpenInboxJournal = async (root) => {
     const journal = await coordinator.openDelivery(root)
     if ('reason' in journal) return journal
@@ -112,6 +113,7 @@ describe('Pause und Notstopp erreichen den mitgelieferten Agenten', () => {
     app = start()
   })
   afterEach(async () => {
+    for (const release of releases.splice(0)) release()
     app.runtime.dispose()
     await app.delivery.shutdown()
     await coordinator.dispose()
@@ -166,26 +168,74 @@ describe('Pause und Notstopp erreichen den mitgelieferten Agenten', () => {
     expect(app.turns.slice(2).map(({ input }) => input.cwd)).toEqual([here])
   })
 
-  it('stoppt mit dem Notstopp je Ordner, sobald dessen Pause steht, auch wenn ein anderer hängt', async () => {
+  /** Hält das Speichern in diesem Ordner an, bis der Test es freigibt, spätestens an seinem Ende. */
+  function hold(root: AbsolutePath) {
+    let release = (): void => undefined
+    const held = new Promise<void>((resolve) => (release = resolve))
+    saving.set(root, () => held)
+    releases.push(release)
+    return () => {
+      saving.delete(root)
+      release()
+    }
+  }
+  const running = () => app.turns.flatMap(({ input, signal }) => (signal.aborted ? [] : [input.cwd]))
+  /** Wie oft jeder Gedanke seinen Abbruch bekam. */
+  function countAborts() {
+    const counts = app.turns.map(() => 0)
+    for (const [at, { signal }] of app.turns.entries())
+      signal.addEventListener('abort', () => (counts[at] = counts[at]! + 1))
+    return counts
+  }
+
+  it('bricht mit dem Notstopp sofort überall ab, auch wenn ein Ordner beim Speichern hängt, und startet dort nichts', async () => {
     const [here, there] = [await open('eins'), await open('zwei')]
     await ask(here, 'Hier?')
     await ask(there, 'Dort?')
     await vi.waitFor(() => expect(app.turns).toHaveLength(2))
-    const running = () => app.turns.flatMap(({ input, signal }) => (signal.aborted ? [] : [input.cwd]))
-    let release = (): void => undefined
-    const held = new Promise<void>((resolve) => (release = resolve))
-    saving.set(there, () => held)
+    const aborts = countAborts()
+    const release = hold(there)
     const result = app.delivery.emergency()
-    await vi.waitFor(() => expect(running()).toEqual([there]))
-    await vi.waitFor(async () => expect(await answers(here)).toEqual([replies.thoughtFailed(faults.canceled)]))
-    expect(await answers(there)).toEqual([])
-    release()
-    expect(await result).toEqual({ ok: true })
     expect(running()).toEqual([])
-    await vi.waitFor(async () => expect(await answers(there)).toHaveLength(1))
+    const stopped = [replies.thoughtFailed(faults.canceled)]
+    await vi.waitFor(async () => expect([await answers(here), await answers(there)]).toEqual([stopped, stopped]))
+    await ask(there, 'Und jetzt?')
+    // Ein zweiter Druck auf den Knopf bricht nichts noch einmal ab.
+    const again = app.delivery.emergency()
+    await settled()
+    expect(app.turns).toHaveLength(2)
+    release()
+    expect([await result, await again]).toEqual([{ ok: true }, { ok: true }])
+    await settled()
+    expect(app.turns).toHaveLength(2)
+    expect(aborts).toEqual([1, 1])
+    await app.delivery.configure(there, defaultDeliverySettings)
+    await vi.waitFor(() => expect(running()).toEqual([there]))
   })
 
-  it('stoppt auch dort, wo sich die Pause nicht speichern lässt', async () => {
+  it('bricht mit dem Notstopp auch ab, bevor die eigene Warteschlange so weit ist, und setzt danach fort', async () => {
+    const root = await open('eins')
+    await ask(root, 'Hier?')
+    await vi.waitFor(() => expect(app.turns).toHaveLength(1))
+    const aborts = countAborts()
+    const release = hold(root)
+    const before = app.delivery.configure(root, { ...defaultDeliverySettings, concurrent: 1 })
+    const result = app.delivery.manage(root, { action: 'emergency' })
+    expect(running()).toEqual([])
+    await ask(root, 'Und jetzt?')
+    await settled()
+    expect(app.turns).toHaveLength(1)
+    // Das Fortsetzen wartet schon hinter dem Notstopp; die Sperre im Speicher darf es nicht überdauern.
+    const resumed = app.delivery.configure(root, defaultDeliverySettings)
+    release()
+    expect([await before, await result, await resumed]).toEqual([{ ok: true }, { ok: true }, { ok: true }])
+    await vi.waitFor(() => expect(running()).toEqual([root]))
+    await settled()
+    expect(app.turns).toHaveLength(2)
+    expect(aborts).toEqual([1])
+  })
+
+  it('stoppt auch dort, wo sich die Pause nicht speichern lässt, und beginnt dort nichts Neues', async () => {
     const root = await open('eins')
     await ask(root, 'Hier?')
     await vi.waitFor(() => expect(app.turns).toHaveLength(1))
@@ -193,6 +243,10 @@ describe('Pause und Notstopp erreichen den mitgelieferten Agenten', () => {
     expect(await app.delivery.emergency()).toEqual({ reason: 'unavailable' })
     expect(app.turns[0]!.signal.aborted).toBe(true)
     await vi.waitFor(async () => expect(await answers(root)).toHaveLength(1))
+    // Wie die Turns der Zustellung: Ohne ihr Journal beginnt nichts, bis die App neu startet.
+    await ask(root, 'Und jetzt?')
+    await settled()
+    expect(app.turns).toHaveLength(1)
   })
 
   it('bleibt nach einem Neustart pausiert, auch bevor die Zustellung den Ordner kennt, und setzt von selbst fort', async () => {

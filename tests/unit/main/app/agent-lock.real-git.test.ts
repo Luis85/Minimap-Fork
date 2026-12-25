@@ -41,7 +41,7 @@ it('antwortet nach einem Commit von selbst; ein Profil des Projekts bleibt davon
   const chats = inboxAgentChats({
     coordinator,
     files,
-    delivery: { read, observe: () => ({ dispose: () => undefined }) }
+    delivery: { read, stopping: () => false, observe: () => ({ dispose: () => undefined }) }
   })
   const log = { error: vi.fn() }
   const runtime = createAgentRuntime({

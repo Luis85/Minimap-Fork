@@ -31,7 +31,10 @@ type Listener = (snapshot: DeliverySnapshot) => void
 interface DeliveryObserver {
   /** Der neue Stand eines Ordners, auch ohne Fenster. */
   changed(root: AbsolutePath, snapshot: DeliverySnapshot): void
-  /** Notstopp in diesem Ordner: Er hat seine Pause gespeichert oder konnte es nicht. Kein Ordner wartet auf andere. */
+  /**
+   * Notstopp in diesem Ordner, sofort und vor jedem Speichern: Laufendes endet, und bis die Pause steht oder ihr
+   * Speichern scheiterte, sagt `stopping` ja. Danach kommt `changed`.
+   */
   emergency(root: AbsolutePath): void
 }
 type WatchInbox = (
@@ -144,6 +147,8 @@ class EnvironmentDelivery {
 export function createInboxDelivery(parts: DeliveryServiceParts) {
   const environments = new Map<AbsolutePath, EnvironmentDelivery>()
   const observers = new Set<DeliveryObserver>()
+  /** Ordner, deren Notstopp noch auf ihre Warteschlange oder das Speichern wartet, je mit der Zahl der Notstopps. */
+  const stopping = new Map<AbsolutePath, number>()
   let ending = false
   let shutdown: Promise<void> | undefined
   const sessionIds = new Set<SessionId>()
@@ -167,12 +172,19 @@ export function createInboxDelivery(parts: DeliveryServiceParts) {
   }
 
   async function emergency(): Promise<DeliveryCommandResult> {
+    const roots = [...environments]
+    for (const [root] of roots) stopping.set(root, (stopping.get(root) ?? 0) + 1)
+    for (const [root] of roots) for (const observer of observers) observer.emergency(root)
     const results = await Promise.all(
-      [...environments].map(async ([root, { engine }]) => {
+      roots.map(async ([root, { engine }]) => {
         try {
           return (await (await engine)?.manage({ action: 'emergency' })) ?? unavailable
         } finally {
-          for (const observer of observers) observer.emergency(root)
+          const left = (stopping.get(root) ?? 1) - 1
+          if (left) stopping.set(root, left)
+          else stopping.delete(root)
+          const now = (await engine)?.snapshot() ?? emptyDeliverySnapshot
+          for (const observer of observers) observer.changed(root, now)
         }
       })
     )
@@ -205,6 +217,8 @@ export function createInboxDelivery(parts: DeliveryServiceParts) {
       observers.add(observer)
       return { dispose: () => void observers.delete(observer) }
     },
+    /** Läuft hier ein Notstopp, dessen Pause noch nicht gespeichert ist? Dann beginnt nichts, was `read` nicht zeigt. */
+    stopping: (root: AbsolutePath): boolean => stopping.has(root),
     async read(root: AbsolutePath): Promise<DeliverySnapshot> {
       return (await environments.get(root)?.engine)?.snapshot() ?? emptyDeliverySnapshot
     },

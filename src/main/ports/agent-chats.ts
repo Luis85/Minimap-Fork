@@ -43,8 +43,8 @@ export interface AgentPauseListener {
   /** Die Pause unter diesem Ordner ist anders, oder ihr Stand ist erst jetzt lesbar. */
   changed(root: AbsolutePath): void
   /**
-   * Notstopp unter diesem Ordner: Laufendes endet. Seine Pause ist dann schon gespeichert, oder das scheiterte. „In
-   * allen Ordnern“ meldet jeden einzeln, sobald er so weit ist.
+   * Notstopp unter diesem Ordner: Laufendes endet, ohne auf das Speichern der Pause zu warten. Bis sie steht oder das
+   * Speichern scheiterte, hält `paused` hier schon alles an; danach kommt `changed`.
    */
   emergency(root: AbsolutePath): void
 }

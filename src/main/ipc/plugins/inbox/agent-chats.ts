@@ -12,7 +12,8 @@
  *   Antwortete inzwischen ein Profil des Projekts unter seiner Adresse, bleibt es bei dessen Antwort. Wessen eine ist,
  *   sagt das Journal der Veröffentlichungen, nicht der Agent.
  * - **Pause:** Pausen und Notstopp kommen aus der Zustellung der Inbox (`read`, `observe`); der Agent hält sich daran,
- *   auch an eine Pause unter seiner Kennung, obwohl ihm die Oberfläche keine anbietet.
+ *   auch an eine Pause unter seiner Kennung, obwohl ihm die Oberfläche keine anbietet. Ein Notstopp gilt sofort; bis
+ *   seine Pause gespeichert ist, hält die Sperre im Speicher (`stopping`).
  * - **Ganz:** Was nicht in eine Datei der Inbox passt, geht in mehreren Nachrichten in den Chat (`partsOf`).
  */
 import type { InboxMessage } from '../../../../shared/agent-inbox/model'
@@ -30,7 +31,7 @@ interface ChatSources {
     'owned' | 'resolve' | 'inspectCurrent' | 'publish' | 'published' | 'acknowledge' | 'environmentsOf'
   >
   files: Pick<EnvironmentFiles, 'kind' | 'makeFolder' | 'readText'>
-  delivery: Pick<InboxDelivery, 'read' | 'observe'>
+  delivery: Pick<InboxDelivery, 'read' | 'observe' | 'stopping'>
 }
 
 type Message = Pick<InboxMessage, 'id' | 'from' | 'to' | 'replyTo' | 'correlationId' | 'body'>
@@ -164,7 +165,7 @@ export function inboxAgentChats({ coordinator, files, delivery }: ChatSources): 
     },
     async paused(root, agentId) {
       const { journalAvailable, settings, pausedThreads, pausedAgents } = await delivery.read(root)
-      const all = !journalAvailable || settings.paused || !!pausedAgents?.includes(agentId)
+      const all = delivery.stopping(root) || !journalAvailable || settings.paused || !!pausedAgents?.includes(agentId)
       return (chat) => all || pausedThreads.includes(chat)
     },
     follow(listener) {
@@ -172,7 +173,8 @@ export function inboxAgentChats({ coordinator, files, delivery }: ChatSources): 
       return delivery.observe({
         // Die Zustellung meldet auch jeden Fortschritt ihrer Turns; hier zählt nur, was `paused` liest.
         changed(root, { journalAvailable, settings, pausedThreads, pausedAgents }) {
-          const state = JSON.stringify([journalAvailable, settings.paused, pausedThreads, pausedAgents])
+          const stopping = delivery.stopping(root)
+          const state = JSON.stringify([stopping, journalAvailable, settings.paused, pausedThreads, pausedAgents])
           if (known.get(root) === state) return
           known.set(root, state)
           listener.changed(root)

@@ -48,7 +48,11 @@ describe('Eine Adresse, zwei Schreiber', () => {
       writer: createInboxThreadWriter(files),
       files
     })
-    const delivery = { read: async () => emptyDeliverySnapshot, observe: () => ({ dispose: () => undefined }) }
+    const delivery = {
+      read: async () => emptyDeliverySnapshot,
+      stopping: () => false,
+      observe: () => ({ dispose: () => undefined })
+    }
     chats = inboxAgentChats({ coordinator, files, delivery })
     const resolved = await coordinator.resolve(root)
     if ('reason' in resolved) throw new Error(resolved.reason)

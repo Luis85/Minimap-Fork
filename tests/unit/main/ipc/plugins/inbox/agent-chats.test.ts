@@ -80,7 +80,11 @@ describe('Chats des mitgelieferten Agenten', () => {
     return posted.id
   }
   // Pausen prüft `tests/unit/main/app/agent-pause.test.ts` über der echten Zustellung.
-  const delivery = { read: async () => emptyDeliverySnapshot, observe: () => ({ dispose: () => undefined }) }
+  const delivery = {
+    read: async () => emptyDeliverySnapshot,
+    stopping: () => false,
+    observe: () => ({ dispose: () => undefined })
+  }
   const chats = () => {
     const port = inboxAgentChats({ coordinator, files, delivery })
     const open = async (...given: Parameters<typeof port.open>) => {

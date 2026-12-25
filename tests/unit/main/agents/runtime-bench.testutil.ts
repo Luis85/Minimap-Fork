@@ -144,7 +144,7 @@ export function agentBench({
       else state.pausedChats = what
       for (const { changed: notify } of followers) notify(ROOT)
     },
-    /** „Notstopp in allen Ordnern“: Wie in der Inbox ist die Pause gespeichert, bevor laufende Arbeit abbricht. */
+    /** „Notstopp in allen Ordnern“: Wie in der Inbox hält `paused` schon alles an, wenn laufende Arbeit abbricht. */
     emergency() {
       this.pause(true)
       for (const { emergency } of followers) emergency(ROOT)
