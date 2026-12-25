@@ -31,6 +31,10 @@ export const agentCli: Messages['agentCli'] = {
     'not-found': 'Not found',
     'capture-failed': 'Capture failed',
     'revision-changed': 'Conflict',
+    unavailable: 'Unavailable',
+    'model-invalid': 'Model unreadable',
+    'incompatible-version': 'Version does not match',
+    'model-full': 'Model full',
     'out-failed': 'Image not written'
   }
 }

@@ -188,7 +188,11 @@ export const mcpServer = {
       'operation-failed': 'fehlgeschlagen',
       'no-window': 'kein Fenster',
       'window-hidden': 'Fenster verborgen',
-      'capture-failed': 'Aufnahme fehlgeschlagen'
+      'capture-failed': 'Aufnahme fehlgeschlagen',
+      'revision-changed': 'Konflikt',
+      'model-invalid': 'Modell nicht lesbar',
+      'incompatible-version': 'Fassung passt nicht',
+      'model-full': 'Modell voll'
     } satisfies Record<McpCallOutcome, string>
   }
 }

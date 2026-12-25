@@ -66,6 +66,7 @@ export function composeWindowPhase({ parts, shell, headless, late }: Start, base
       clientTokenFile,
       views: windows.views,
       capture: parts.windowCapture,
+      ecsModel: core.contributions.ecsModel,
       log,
       door
     }
