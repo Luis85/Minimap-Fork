@@ -116,6 +116,8 @@ Klicks im Leitstand (13:08 bis 15:07) stehen mit Frage und Empfehlung in `lauf.j
 
 **Merges nach `main` (Nutzer, „ok“ im Chat, gegen 17:00 UTC):** Der Nutzer hält weitere Merges nach `main` zurück, bis der erste Meilenstein des Umbaus übertragen ist. Bezug für den Schnitt M1 ist `b26e44f0d` (#336 Azure DevOps); der Abgleich `pr-369/main-336` gehört in den Schnitt.
 
+**Testlauf von Hand (Nutzer, „ja, testlauf im fork erlauben“ im Chat, gegen 17:12 UTC):** Sitzung 7 darf `electron-e2e.yml` im Fork von Hand starten, nur unter Linux, immer nur einen Lauf zur gleichen Zeit. Andere Workflows, Systeme und das Hauptprojekt sind nicht erlaubt.
+
 ## 6. Prompts in der geltenden Fassung
 
 Verdichtet aus den ersten Prompts und allen späteren Änderungen. Eine Ersatzsitzung bekommt den **gemeinsamen Teil** und ihren Abschnitt, dazu „Übernimm ab deiner Laufdatei auf Commit …“. Repository `Luis85/Minimap-Fork`, Start auf `pr-369/stand` (Rahmen: `pr-357/stand`).
