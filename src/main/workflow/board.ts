@@ -39,7 +39,7 @@ export interface BoardState {
 /**
  * Was ein Schreiber im Board über seine Umgebung weiß: den Zustand des Boards, den Datei-Port, den Ordner der
  * Umgebung, ihre Konfiguration und die Sprache. Jeder Schreiber (`write-*.ts`) bekommt es als erstes Argument;
- * die Route baut es je Aufruf (`boardWriteOf` in `ipc/routes/workflow.ts`, architecture/98).
+ * Route und Dienst bauen es je Aufruf (`boardWriteOf` in `board-tickets.ts`, architecture/98).
  */
 export interface BoardWrite {
   state: BoardState
@@ -55,9 +55,15 @@ export interface BoardWrite {
  */
 export { createSerially }
 
-/** Der Schlüssel für `serially`: ein Eintrag einer Umgebung. */
+/**
+ * Der Schlüssel für `serially`: ein Eintrag einer Umgebung. Groß und klein sowie die Unicode-Form zählen nicht
+ * (workflow-board/67): Manche Dateisysteme halten beide Schreibweisen für denselben Ordner, und zwei Warteschlangen
+ * vergäben dort dieselbe Nummer. Sind es doch zwei Ordner, wartet nur einer auf den anderen.
+ */
 export const queueKey = (environmentPath: AbsolutePath, entry: string): string =>
   join(environmentPath, ...entry.split('/'))
+    .normalize('NFC')
+    .toLowerCase()
 
 interface BoardParts {
   boardConfig?: BoardConfig

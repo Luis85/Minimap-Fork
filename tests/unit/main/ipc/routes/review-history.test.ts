@@ -23,7 +23,7 @@ it('unterscheidet Wiederöffnen und Rückgabe und zählt keinen Schreibkonflikt'
   const parts = {
     files,
     ...workflowStores(appData),
-    registry: { environmentOf: () => ({ path: root, name: 'Test' }) },
+    registry: { environmentOf: () => ({ path: root, name: 'Test' }), environmentPages: () => [] },
     board: { state: { reviewHistory, readWorkflow: createWorkflowReader() }, watch: { refreshWorkflow: vi.fn() } }
   } as unknown as WorkflowParts
   const route = routeHarness<Page>((router) => routeWorkflow(router, parts))

@@ -1,0 +1,37 @@
+/**
+ * Port „Tickets des Boards“ (workflow-board/67): das Board einer Umgebung lesen, ein Ticket anlegen und eines ändern,
+ * ohne Fenster und ohne Verbindung; die Umgebung kommt als Wert. Umgesetzt in `src/main/workflow/board-tickets.ts`.
+ * Es ist derselbe Weg, den die Fensterroute und die API v1 der Erweiterungen gehen.
+ */
+import type { AbsolutePath, EntryPath } from '../../shared/brands'
+import type { NewTicket } from '../../shared/workflow/apply-change'
+import type {
+  BoardTicketChange,
+  CreateResult,
+  TicketWriteResult,
+  WorkflowConfig,
+  WorkflowSnapshot
+} from '../../shared/workflow/model'
+
+/** Ein gelesener Stand mit der Konfiguration, aus der sich Spalten und Zuordnung ergeben (`columnOf`). */
+interface BoardReading {
+  config: WorkflowConfig
+  snapshot: WorkflowSnapshot
+}
+
+export interface BoardTickets {
+  /**
+   * Der Stand, wie ihn die Karten zeigen. Welche Worktrees gelten, melden nur Fenster der Umgebung; ohne eines zählt
+   * allein der Hauptordner, beim Lesen wie beim Schreiben.
+   */
+  read(environment: AbsolutePath): Promise<BoardReading>
+  /** Legt ein Ticket mit der nächsten freien Nummer an und frischt die Fenster der Umgebung auf. */
+  create(environment: AbsolutePath, input: NewTicket): Promise<CreateResult>
+  /** Ändert ein Ticket, wenn die Datei noch den Stand `hash` hat, und frischt die Fenster der Umgebung auf. */
+  update(
+    environment: AbsolutePath,
+    path: EntryPath,
+    hash: string,
+    change: BoardTicketChange
+  ): Promise<TicketWriteResult>
+}
