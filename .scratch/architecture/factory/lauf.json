@@ -221,7 +221,8 @@
       "short": "Laufende Arbeit beim Beenden schützen",
       "text": "Soll Minimap nie von selbst enden, solange etwas ungespeichert ist oder ein Agent arbeitet, auch wenn du das Terminal schließt oder „minimap stop“ aufrufst?",
       "recommendation": "Ja. Minimap nennt dann den Grund und läuft weiter. Ist das Terminal zu, endet es von selbst, sobald nichts mehr offen ist. Zweimal Strg+C beendet es trotzdem.",
-      "why": "Bisher ginge Arbeit verloren, wenn du das Terminal schließt, und bei „minimap stop“ auch ungespeicherte Änderungen in einem Fenster, das nur noch im Infobereich liegt."
+      "why": "Bisher ginge Arbeit verloren, wenn du das Terminal schließt, und bei „minimap stop“ auch ungespeicherte Änderungen in einem Fenster, das nur noch im Infobereich liegt.",
+      "answer": "Ja, im Chat entschieden, E263"
     },
     {
       "id": "serve-door-off",
