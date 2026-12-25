@@ -1,14 +1,255 @@
 {
-  "updated": "2026-12-25T18:14:53Z",
+  "updated": "2026-12-25T18:15:42Z",
   "state": "arbeitet",
-  "doing": "übernimmt die Prüfung des zweiten Meilensteins des Umbaus vom ersten Review",
+  "doing": "prüft die Behebungen zu Tickets auf dem Board nach",
   "session": "https://claude.ai/code/session_012v81oZgi1TnNqAFCp8jAYm",
-  "packages": [],
-  "findings": [],
+  "packages": [
+    {
+      "id": "workflow-board-67",
+      "review": {
+        "verdict": "hält",
+        "commit": "26e0fadf6303dd9993472a9c32e6b775da93a50a"
+      }
+    },
+    {
+      "id": "agenten-zugriff-36",
+      "review": {
+        "verdict": "hält",
+        "commit": "00dca249b1740cc2e9f71de75f22d0c295f4d012"
+      }
+    },
+    {
+      "id": "agenten-zugriff-41",
+      "review": {
+        "verdict": "frei",
+        "commit": "ba007e74e18b55771843444d87f5ca6e04b4f1ca"
+      }
+    },
+    {
+      "id": "stand-m2",
+      "review": {
+        "verdict": "hält",
+        "commit": "5b5ff594e71e3e2a42a1c543bf7ead02ba1654ae"
+      }
+    }
+  ],
+  "findings": [
+    {
+      "id": "BOARD67-1",
+      "package": "workflow-board-67",
+      "severity": "P1",
+      "title": "Agent kann Tickets eines eingestellten Features verschieben",
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "BOARD67-2",
+      "package": "workflow-board-67",
+      "severity": "P1",
+      "title": "Beschreibung eines neuen Tickets kann es als geschlossen anlegen",
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "BOARD67-3",
+      "package": "workflow-board-67",
+      "severity": "P1",
+      "title": "Sperre für abgelehnte Tickets lässt sich umgehen",
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "MCP41-6",
+      "package": "agenten-zugriff-41",
+      "severity": "P2",
+      "title": "Ereignisfilter verliert Bedingungen wie constructor (schon in main)",
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "AGENT-37",
+      "package": "agent",
+      "severity": "P2",
+      "title": "Logik in weiteren Ports",
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "AGENT-38",
+      "package": "agent",
+      "severity": "P2",
+      "title": "Notstopp während des Wartens geht verloren",
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "AGENT-39",
+      "package": "agent",
+      "severity": "P2",
+      "title": "Gesperrter Ordner nennt keinen Grund",
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "AGENT-40",
+      "package": "agent",
+      "severity": "P2",
+      "title": "„Angehalten“ bleibt nach der Sperre kurz stehen",
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "AGENT-41",
+      "package": "agent",
+      "severity": "P2",
+      "title": "Wächter in delivery-follow ohne Test",
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "KIT-28",
+      "package": "kit",
+      "severity": "P2",
+      "title": "Release-Datei mit gefaltetem Text schreibt quadratisch langsam",
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "KIT-29",
+      "package": "main-336",
+      "severity": "P2",
+      "title": "Kit nennt bei Azure-Akten nicht den wahren Grund",
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "AKTE-3",
+      "package": "main-336",
+      "severity": "P2",
+      "title": "Unbekannte Felder im Block azure_devops fallen weg (schon in main)",
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "KIT-27",
+      "package": "kit",
+      "severity": "P0",
+      "title": "Speichern einer fehlerhaften Akte verliert Felder (schon in main, Ticket native-pull-requests/29)",
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "AKTE-1",
+      "package": "main-336",
+      "severity": "P0",
+      "title": "Skript für PR-Akten verliert Felder und den Vermerk zum lokalen Merge (schon in main, Ticket native-pull-requests/27)",
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "AKTE-2",
+      "package": "main-336",
+      "severity": "P0",
+      "title": "Skript stuft umgeschriebene Akten der Fassung 4 zurück (schon in main, Ticket native-pull-requests/28)",
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "KIT-15",
+      "package": "kit",
+      "severity": "P1",
+      "title": "DESIGN.md und ENVIRONMENT.md schreiben hält den Hauptprozess an (schon in main, Ticket reliability/17)",
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "KIT-23",
+      "package": "kit",
+      "severity": "P1",
+      "title": "Notiz mit tiefem Kopf speichern hält den Hauptprozess an (schon in main, Ticket design-studio/41)",
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "KIT-24",
+      "package": "kit",
+      "severity": "P1",
+      "title": "Titel eines Gesprächs mit tiefem Kopf ändern hält den Hauptprozess an (schon in main, Ticket agent-inbox/66)",
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "AZURE-1",
+      "package": "main-336",
+      "severity": "P1",
+      "title": "Backlog-Datei hält den Hauptprozess an (schon in main, Ticket azure-devops/20)",
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "QUIZ-1",
+      "package": "agenten-zugriff-41",
+      "severity": "P1",
+      "title": "Quiz verliert Antworten zu Kennungen wie constructor (schon in main, Ticket agent-driven-interactions/82)",
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "BOARD67-5",
+      "package": "workflow-board-67",
+      "severity": "P2",
+      "title": "board.show kürzt still ab 2000 Tickets je Feature und 500 Features",
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "BOARD67-6",
+      "package": "workflow-board-67",
+      "severity": "P2",
+      "title": "Die eigene Spalte schreibt trotzdem stage",
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "BOARD67-7",
+      "package": "workflow-board-67",
+      "severity": "P2",
+      "title": "Feature nur im Worktree ergibt board-unavailable statt not-found",
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "BOARD67-8",
+      "package": "workflow-board-67",
+      "severity": "P2",
+      "title": "Beschreibung nennt ticket-closed ohne Einschränkung auf den Status",
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "BOARD67-9",
+      "package": "workflow-board-67",
+      "severity": "P2",
+      "title": "NUL-Zeichen legt ein unlesbares Ticket an",
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "BOARD67-10",
+      "package": "workflow-board-67",
+      "severity": "P2",
+      "title": "Ohne Fenster fehlt der Hinweis auf unbekannte Worktrees beim Schreiben",
+      "owner": "improvement",
+      "state": "offen"
+    }
+  ],
   "questions": [],
   "handover": [
-    "Nächster Schritt: Sitzung 4 nennt, welche Pakete sie abgibt; P0 zuerst.",
-    "Vor der Übergabe wird kein Paket begonnen.",
-    "Ungepusht: nichts. Laufende Workflows: keine."
+    "Übernommen von Sitzung 4 (18:15 UTC): workflow-board/67, agenten-zugriff/35, 36, 41, 43, stand-m2, entscheidungen-289-hinweis und die Befunde in dieser Datei. agenten-zugriff/33 mit KERN33-* bleibt bis zum Urteil bei Sitzung 4.",
+    "Nächster Schritt: workflow-board/67 auf 4ff1d3559824c701df35ff423d6d8dc55e6967ec nachprüfen, daneben entscheidungen-289-hinweis 6f6858329b94c134ea7f63d1f96a1e8fbdad9f9c lesen.",
+    "Mergebar laut Sitzung 4, erst nach main-336 in stand-m2: entscheidungen-289 dab53532f4c6777faf1d0cb45a3f5054d32399fc, fehler-aus-main e264dca2a98d609b2defa2dbd86dba3344714236, befunde-komplex-cli ebc5e41aa1f08d73d0cecf993a850651f340abe7.",
+    "stand-m2 3ea4f1665b5f8adc3d14a07e5656945dcb7c4df4 hält, bis 64f70a7b236ce3c388752f2896567542b8195c8a (Kit) und 1fbc82dbc72908753cc51f36dc00811f52947cc9 (Agent) darin sind.",
+    "agenten-zugriff/36 wartet auf 33 und einen CI-Lauf des Paketjobs; 43 (95d1fa043) ist ein Zwischenstand; 35 ist nicht geliefert.",
+    "Offene Belege M2: E2E „Stirbt die CLI“ unter Windows (SERVE-2), SYSTEMD_EXEC_PID nur laut Handbuch."
   ]
 }
