@@ -162,9 +162,9 @@ describe('Zählen und Zuordnen', () => {
   })
 
   it.each([
-    ['denied', 'unreadable'],
+    ['outside', 'unreadable'],
     ['not-text', 'unreadable'],
-    ['locked', 'unreadable'],
+    ['failed', 'unreadable'],
     ['too-large', 'too-large'],
     ['missing', undefined]
   ] as const)(
