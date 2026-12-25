@@ -2,8 +2,8 @@
 // Der Datensatz ist der PR (lokal zuerst): eigene ID, Stufe, Zuweisungen, Mitarbeitende, Arbeitsstand, Branch, Basis,
 // Worktree, Kommentare; `github` bleibt null, bis der PR auf GitHub verknüpft ist. Das Kommandozeilenprogramm dazu ist
 // .claude/skills/claim-pr/pr-record.mjs. Fassung 1 (Datei <nummer>-<slug>.md, GitHub-Felder oben) wird beim Lesen
-// zu Fassung 3. Fassung 4 (mit Azure DevOps gekoppelt, ADR 0058) schreibt nur Minimap selbst: Hier gilt sie als nicht
-// lesbar, damit kein Schritt sie zurückstuft.
+// zu Fassung 3. Fassung 4 (mit Azure DevOps gekoppelt, ADR 0058) schreibt nur Minimap selbst: Hier gilt sie wie jede
+// unbekannte Fassung als nicht lesbar, damit kein Schritt sie zurückstuft.
 import { createHash } from 'node:crypto'
 import { parse } from 'yaml'
 import { readYamlHead } from '../../src/shared/yaml-head.ts'
@@ -147,9 +147,22 @@ function prHistory(pr) {
   }
 }
 
-/** Der Block `github` aus `gh pr view --json`. */
-function githubBlock(pr, now) {
-  return { ...prIdentity(pr), ...prReview(pr), ...prHistory(pr), synced_at: now }
+/**
+ * Der Block `github` aus `gh pr view --json`, über dem vorhandenen: Was darin, in `checks` oder an einer wiedergefundenen
+ * Review steht und nicht von hier kommt, bleibt.
+ */
+function githubBlock(pr, now, previous) {
+  const { checks, reviews, ...review } = prReview(pr)
+  const known = previous?.reviews ?? []
+  return {
+    ...previous,
+    ...prIdentity(pr),
+    ...review,
+    reviews: reviews.map((r) => ({ ...known.find((k) => k.by === r.by && k.at === r.at), ...r })),
+    checks: { ...previous?.checks, ...checks },
+    ...prHistory(pr),
+    synced_at: now
+  }
 }
 
 /** Ein neuer Datensatz ohne GitHub. */
@@ -185,59 +198,65 @@ export function newMeta({
 const contributors = (labels) => labels.filter((l) => l.startsWith('contributor:')).map((l) => l.slice(12))
 const union = (...lists) => [...new Set(lists.flat().filter(Boolean))]
 
-/** `next`, dazu die Felder aus `before`, die der Schritt nicht kennt; `dropped` nennt die, die er absichtlich weglässt. */
-function keepForeign(before, next, dropped = []) {
-  const foreign = Object.entries(before ?? {}).filter(([key]) => !Object.hasOwn(next, key) && !dropped.includes(key))
-  return { ...next, ...Object.fromEntries(foreign) }
-}
-
 /** Frühere Ansprüche getrennt von den auf GitHub bestätigten Zuweisungen aufbewahren. */
 function migrateAssignments({ owner, ...rest }) {
   const next = { ...rest, schema_version: SCHEMA_VERSION }
+  // Minimap schreibt in Fassung 2 auch `assignees` und lässt `owner` stehen.
   if (!rest.github) return { ...next, assignees: union(owner, rest.assignees ?? []) }
   const assignees = rest.github.assignees ?? []
   const github = { ...rest.github, assignees }
   if (!owner || assignees.some((name) => lower(name) === lower(owner))) return { ...next, github }
-  return { ...next, github, claim: { ...rest.claim, pending_assignees: [owner] } }
+  const pending_assignees = union(owner, rest.claim?.pending_assignees ?? [])
+  return { ...next, github, claim: { ...rest.claim, pending_assignees } }
 }
 
-/** Fassung 1 bündelt zuerst die GitHub-Felder wie Fassung 2. Beide übernehmen danach die Zuweisungen. */
+/**
+ * Fassung 1 bündelt zuerst die GitHub-Felder wie Fassung 2. Beide übernehmen danach die Zuweisungen. Felder, die
+ * Fassung 1 nicht kannte, bleiben oben und gehen einer Vorgabe vor.
+ */
 export function migrate(meta, body = '') {
   if (meta.schema_version === SCHEMA_VERSION) return meta
   if (meta.schema_version === 2) return migrateAssignments(meta)
+  if (meta.schema_version !== 1) throw new Error(unknownVersion(meta.schema_version))
+  const { schema_version: _version, title, head, base, created_at, synced_at, claim, ...others } = meta
+  const { owner, worktree = null, ...claimed } = claim ?? {}
+  const { github, collaborators, ...unknown } = omit(others, [...GITHUB_HEAD, ...GITHUB_TAIL])
   const labels = meta.labels ?? []
-  const { number, url, node_id, state, draft, author, assignees, milestone, head_sha, synced_at } = meta
-  const rest = { head_repository: meta.head_repository, cross_repository: meta.cross_repository }
-  const raised = {
+  return migrateAssignments({
     schema_version: 2,
-    id: idFromBody(body) ?? idFor(meta.head ?? meta.title, node_id ?? number),
-    title: meta.title,
+    id: idFromBody(body) ?? idFor(head ?? title, meta.node_id ?? meta.number),
+    title,
     stage: stageOf(labels),
-    owner: meta.claim?.owner ?? null,
-    collaborators: contributors(labels),
-    claim: keepForeign(
-      meta.claim,
-      { status: meta.claim?.status ?? 'open', since: meta.claim?.since ?? null },
-      V1_CLAIM
-    ),
+    collaborators: union(collaborators, contributors(labels)),
+    claim: { ...claimed, status: claimed.status ?? 'open', since: claimed.since ?? null },
     blocked_by: [],
     arbeitsstand: null,
-    branch: meta.head,
-    base: meta.base,
-    worktree: meta.claim?.worktree ?? null,
-    created_at: meta.created_at,
+    branch: head,
+    base,
+    worktree,
+    created_at,
     updated_at: synced_at,
-    github: {
-      ...{ number, url, node_id, state, draft, author, assignees, labels, milestone, head_sha, ...rest },
-      ...pick(meta, GITHUB_TAIL),
-      synced_at
-    }
-  }
-  return migrateAssignments(keepForeign(meta, raised, ['head', ...Object.keys(raised.github)]))
+    ...unknown,
+    ...(owner && { owner }),
+    github: { ...github, ...pick(meta, GITHUB_HEAD), labels, ...pick(meta, GITHUB_TAIL), synced_at }
+  })
 }
 
-/** Aus dem Anspruch der Fassung 1 stehen diese Felder danach oben im Kopf. */
-const V1_CLAIM = ['owner', 'worktree']
+/** Was Fassung 1 oben führte und seit Fassung 2 unter `github` steht. */
+const GITHUB_HEAD = [
+  'number',
+  'url',
+  'node_id',
+  'state',
+  'draft',
+  'author',
+  'assignees',
+  'labels',
+  'milestone',
+  'head_sha',
+  'head_repository',
+  'cross_repository'
+]
 
 const GITHUB_TAIL = [
   'maintainer_can_modify',
@@ -263,6 +282,10 @@ function pick(object, keys) {
   return Object.fromEntries(keys.filter((k) => k in object).map((k) => [k, object[k]]))
 }
 
+function omit(object, keys) {
+  return Object.fromEntries(Object.entries(object).filter(([k]) => !keys.includes(k)))
+}
+
 function claimSince(previous, active, assignee, now) {
   const before = previous?.github?.assignees ?? previous?.assignees ?? []
   const old = union(before, previous?.claim?.pending_assignees ?? []).map(lower)
@@ -272,19 +295,18 @@ function claimSince(previous, active, assignee, now) {
   return assignee && active.includes(assignee) ? now : null
 }
 
-/** Ausstehende Übernahmen bleiben erhalten, bis GitHub die Zuweisung bestätigt. */
+/** Ausstehende Übernahmen bleiben erhalten, bis GitHub die Zuweisung bestätigt; andere Felder des Anspruchs immer. */
 export function claimOf(previous, { event = undefined, assignee = undefined, assignees, now }) {
-  const prior = previous?.claim
+  const { pending_assignees, ...prior } = previous?.claim ?? {}
   const confirmed = assignees.map(lower)
-  const pending = (prior?.pending_assignees ?? []).filter((name) => !confirmed.includes(lower(name)))
+  const pending = (pending_assignees ?? []).filter((name) => !confirmed.includes(lower(name)))
   const active = union(assignees, pending)
   if (!active.length) {
-    const released = event === 'released' || prior?.status === 'released'
-    return keepForeign(prior, { status: released ? 'released' : 'open', since: null }, ['pending_assignees'])
+    const released = event === 'released' || prior.status === 'released'
+    return { ...prior, status: released ? 'released' : 'open', since: null }
   }
   const since = claimSince(previous, active, assignee, now)
-  const next = { status: 'claimed', since, ...(pending.length ? { pending_assignees: pending } : {}) }
-  return keepForeign(prior, next, ['pending_assignees'])
+  return { ...prior, status: 'claimed', since, ...(pending.length ? { pending_assignees: pending } : {}) }
 }
 
 /** Kleiner Abgleich aus der PR-Liste. Alle übrigen Felder bleiben beim letzten vollständigen Stand. */
@@ -314,21 +336,25 @@ export function blockerKind(ref) {
 }
 
 /**
- * Blocker nach einem Schritt: `block` fügt einen Verweis hinzu (derselbe Verweis bekommt nur den neuen Grund),
+ * Blocker nach einem Schritt: `block` fügt einen Verweis hinzu (derselbe Verweis bekommt nur einen neuen Grund),
  * `unblock` nimmt einen weg, `all` alle.
  */
 export function blockersOf(previous, { block, reason, unblock, now }) {
-  let list = (previous ?? []).filter((b) => unblock !== 'all' && b.ref !== unblock)
-  if (block) {
-    const old = list.find((b) => b.ref === block)
-    const next = { ...old, ref: block, kind: blockerKind(block), reason: reason ?? null, since: old?.since ?? now }
-    list = [...list.filter((b) => b !== old), next]
-  }
-  return list
+  if (unblock === 'all') return withBlock([], { block, reason, now })
+  const left = (previous ?? []).filter((b) => !unblock || b?.ref !== unblock)
+  return withBlock(left, { block, reason, now })
 }
 
-/** Was ein Schritt von GitHub übernimmt; ohne `pr` nichts. */
-function fromGitHub(pr, now) {
+function withBlock(list, { block, reason, now }) {
+  if (!block) return list
+  const known = list.find((b) => b?.ref === block)
+  const fresh = { ref: block, kind: blockerKind(block), reason: null, since: now }
+  // Steht derselbe Verweis zweimal da, bekommt nur der erste den Grund.
+  return [...list.filter((b) => b !== known), { ...fresh, ...known, ...(reason && { reason }) }]
+}
+
+/** Was ein Schritt von GitHub übernimmt, über dem vorhandenen Block `github`; ohne `pr` nichts. */
+function fromGitHub(pr, now, previous) {
   if (!pr) return {}
   return {
     labels: (pr.labels ?? []).map((l) => l.name),
@@ -337,12 +363,9 @@ function fromGitHub(pr, now) {
     branch: pr.headRefName,
     base: pr.baseRefName,
     created_at: pr.createdAt,
-    github: githubBlock(pr, now)
+    github: githubBlock(pr, now, previous)
   }
 }
-
-/** Der Block nach dem Schritt: der neue von GitHub mit den fremden Feldern des alten, sonst der alte. */
-const githubOf = (kept, remote) => (remote.github ? keepForeign(kept.github, remote.github) : (kept.github ?? null))
 
 function localAssignees(kept, { assignee, event }) {
   if (event === 'released') return []
@@ -350,23 +373,24 @@ function localAssignees(kept, { assignee, event }) {
 }
 
 /**
- * Fassung 3 nach einem Schritt. `pr`: die Ausgabe von `gh pr view --json` oder null (nur lokal). `options`: `assignee`,
- * `event`, `contributor`, `worktree`, `stage` (ausdrücklich gesetzt), `block`, `reason`, `unblock`, `now`. Die ID, das
- * Erstelldatum und alle Felder, die das Skript nicht kennt, bleiben.
+ * Fassung 3 nach einem Schritt: die vorhandenen Felder, auch unbekannte, und darüber nur, was der Schritt setzt oder
+ * berechnet. `pr`: die Ausgabe von `gh pr view --json` oder null (nur lokal). `options`: `assignee`,
+ * `event`, `contributor`, `worktree`, `stage` (ausdrücklich gesetzt), `block`, `reason`, `unblock`, `now`. Die ID und das
+ * Erstelldatum bleiben.
  */
 export function updateMeta(previous, pr, options) {
   const { now } = options
-  const remote = fromGitHub(pr, now)
   const kept = previous ?? {}
+  const remote = fromGitHub(pr, now, kept.github)
   const latest = (key) => remote[key] ?? kept[key] ?? null
-  const github = githubOf(kept, remote)
+  const github = latest('github')
   const assignees = github?.assignees ?? localAssignees(kept, options)
   const next = {
     schema_version: SCHEMA_VERSION,
     id: kept.id ?? remote.id,
     title: latest('title'),
     stage: options.stage ?? (remote.labels && stageOf(remote.labels)) ?? kept.stage ?? null,
-    ...(github ? {} : { assignees }),
+    ...(!github && { assignees }),
     claim: claimOf(previous, { ...options, assignees }),
     collaborators: union(kept.collaborators ?? [], contributors(remote.labels ?? []), options.contributor),
     blocked_by: blockersOf(kept.blocked_by, options),
@@ -378,40 +402,77 @@ export function updateMeta(previous, pr, options) {
     updated_at: now,
     github
   }
-  // Mit dem Koppeln gelten die Zuweisungen von GitHub statt der lokalen.
-  return keepForeign(kept, next, kept.github ? [] : ['assignees'])
+  // Mit dem Verknüpfen gelten die Zuweisungen unter `github` statt der lokalen.
+  const rest = github && !kept.github ? omit(kept, ['assignees']) : kept
+  // Erst die Felder des Skripts in ihrer Reihenfolge, dann die übrigen der Akte.
+  return { ...next, ...rest, ...next }
 }
 
-const headOf = (text) => /^---\r?\n([\s\S]*?)\r?\n---\r?\n/.exec(text)?.[1]
+/** Kopf und Rest einer Akte, oder null ohne Kopf. Ein BOM und CRLF ändern daran nichts. */
+function partsOf(text) {
+  const normalized = text.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n')
+  const match = /^---\n([\s\S]*?)\n---\n/.exec(normalized)
+  return match && { head: match[1], rest: normalized.slice(match[0].length) }
+}
+
+/** Der Kopf als Daten. Wirft bei Fehlern und doppelten Schlüsseln; ein Tag wie `!!set` macht aus dem Wert keine Klasse. */
+const dataOf = (head) => parse(head, { resolveKnownTags: false })
 
 /**
  * Ob beim Neuschreiben des Kopfs etwas verloren ginge (KIT-27): ein Wert unter doppelten Schlüsseln, eine zu große Zahl,
  * ein Tag oder Text, den der Leser nicht ganz versteht. Eine solche Akte schreibt kein Skript; ohne Kopf ist nichts zu lesen.
  */
 export function isLossy(text) {
-  const head = headOf(text)
-  if (head === undefined) return true
-  const read = readYamlHead(head.replaceAll('\r\n', '\n'), { ignore: 'errors', maxLength: Infinity })
+  const parts = partsOf(text)
+  if (!parts) return true
+  const read = readYamlHead(parts.head, { ignore: 'errors', maxLength: Infinity })
   return !read || read.faulty || read.lossy || read.document.warnings.length > 0
+}
+
+/** Warum das Skript diese Fassung nicht schreibt. */
+function unknownVersion(version) {
+  if (version === 4) return 'Fassung 4 ändert nur Minimap (mit Azure DevOps gekoppelt)'
+  return version === undefined || version === null
+    ? 'Der Kopf nennt keine Fassung'
+    : `Fassung ${JSON.stringify(version)} kennt dieses Skript nicht`
 }
 
 /** Die Fassung, wenn sie neuer ist, als dieses Skript kennt; sonst null. */
 export function newerVersion(text) {
-  const head = headOf(text) ?? ''
-  const version = Number(/^schema_version:\s*["']?(\d+)/m.exec(head)?.[1])
-  return version > SCHEMA_VERSION ? version : null
+  const parts = partsOf(text)
+  try {
+    const version = parts && dataOf(parts.head)?.schema_version
+    return typeof version === 'number' && version > SCHEMA_VERSION ? version : null
+  } catch {
+    return null
+  }
 }
 
 /**
- * Liest einen Datensatz: Frontmatter (als Fassung 3), Beschreibung und die behaltenen Abschnitte; null ohne Frontmatter
- * oder bei einer neueren Fassung.
+ * Liest eine Akte. Kennt das Skript ihre Fassung, trägt das Ergebnis `version`, wie sie in der Datei steht, `meta` in
+ * Fassung 3, die Beschreibung und die behaltenen Abschnitte. Sonst nennt `reason`, warum niemand sie schreiben darf,
+ * und `head`, was der Kopf sagt; ohne `head` ließ er sich nicht lesen, und bei einem Fehler darin steht dieser in `error`.
  */
+export function readRecord(text) {
+  const parts = partsOf(text)
+  if (!parts) return { reason: 'Am Anfang steht kein Kopf zwischen zwei Zeilen „---“' }
+  try {
+    const head = dataOf(parts.head)
+    if (typeof head !== 'object' || head === null || Array.isArray(head)) return { reason: 'Der Kopf hat keine Felder' }
+    const version = head.schema_version
+    if (![1, 2, SCHEMA_VERSION].includes(version)) return { reason: unknownVersion(version), head }
+    const { description, sections } = splitBody(parts.rest)
+    return { version, meta: migrate(head, description), description, sections }
+  } catch (error) {
+    return { reason: `Der Kopf lässt sich nicht lesen (${String(error).split('\n')[0]})`, error }
+  }
+}
+
+/** Wie `readRecord`, für Leser, die nichts schreiben: null ohne lesbare Akte; ein Fehler im Kopf wirft. */
 export function parseRecordFile(text) {
-  const normalized = text.replace(/\r\n/g, '\n')
-  const match = /^---\n([\s\S]*?)\n---\n/.exec(normalized)
-  if (!match || newerVersion(normalized)) return null
-  const { description, sections } = splitBody(normalized.slice(match[0].length))
-  return { meta: migrate(parse(match[1] ?? '') ?? {}, description), description, sections }
+  const record = readRecord(text)
+  if (record.error) throw record.error
+  return record.reason ? null : record
 }
 
 function splitBody(rest) {
@@ -455,20 +516,22 @@ export function mirrorOf(comments) {
   return `${MIRROR}\n\n${comments.map(line).join('\n')}`
 }
 
-/** Ein Schlüssel, den YAML ohne Anführungszeichen als denselben Text liest. */
-const isPlainKey = (key) => /^[A-Za-z_][\w-]*$/.test(key) && !/^(?:null|true|false|yes|no|on|off|y|n)$/i.test(key)
+/** Die Zahlen, die YAML anders schreibt als JavaScript. */
+const SPECIAL_NUMBERS = { Infinity: '.inf', '-Infinity': '-.inf', NaN: '.nan' }
 
-/** Zahlen und Wahrheitswerte, wie YAML sie schreibt. */
-function plainValue(value) {
-  if (Number.isNaN(value)) return '.nan'
-  return String(value).replace('Infinity', '.inf')
+function yamlScalar(value) {
+  if (value === null || value === undefined) return 'null'
+  if (typeof value === 'string') return JSON.stringify(value)
+  return SPECIAL_NUMBERS[value] ?? String(value)
 }
+
+/** Ein Schlüssel, in Anführungszeichen, wenn YAML ihn sonst anders läse; `yes` und `no` liest YAML 1.1 nicht als Text. */
+const yamlKey = (key) =>
+  /^(?!(?:null|true|false|yes|no|on|off|y|n)$)[a-z_][\w-]*$/i.test(key) ? key : JSON.stringify(key)
 
 /** Frontmatter als YAML; Zeichenketten als JSON-Zeichenketten, die gültiges YAML sind. */
 function yaml(value, indent = '') {
-  if (value === null || value === undefined) return 'null'
-  if (typeof value === 'string') return JSON.stringify(value)
-  if (typeof value !== 'object') return plainValue(value)
+  if (typeof value !== 'object' || value === null) return yamlScalar(value)
   if (Array.isArray(value)) {
     if (!value.length) return '[]'
     return value
@@ -481,7 +544,7 @@ function yaml(value, indent = '') {
     .map((k, i) => {
       const v = value[k]
       const nested = v && typeof v === 'object' && (Array.isArray(v) ? v.length : Object.keys(v).length)
-      return `${i || indent ? '\n' + indent : ''}${isPlainKey(k) ? k : JSON.stringify(k)}:${nested ? yaml(v, indent + '  ') : ' ' + yaml(v)}`
+      return `${i || indent ? '\n' + indent : ''}${yamlKey(k)}:${nested ? yaml(v, indent + '  ') : ' ' + yaml(v)}`
     })
     .join('')
 }
@@ -517,5 +580,5 @@ export function findRecord(records, { id, number, branch, marker }) {
 
 /** Nur das Frontmatter ersetzen, auch bei älteren Notizen mit eigenen Abschnitten. */
 export function replaceFrontmatter(text, meta) {
-  return text.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, () => ['---', yaml(meta), '---', ''].join('\n'))
+  return text.replace(/^\uFEFF?---\r?\n[\s\S]*?\r?\n---\r?\n/, () => ['---', yaml(meta), '---', ''].join('\n'))
 }
