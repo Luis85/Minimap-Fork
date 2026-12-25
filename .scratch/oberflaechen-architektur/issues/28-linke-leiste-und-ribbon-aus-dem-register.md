@@ -46,3 +46,4 @@ Ausnahmen von der Testregel (Zeilen nach dem Stand `76be9f239`, beim Bau neu abg
 - 2026-12-25, nachgezogen mit den Entscheidungen 95 bis 110 (dritte Prüfung, Ticket 15).
 - 2026-12-25, nachgezogen mit den Entscheidungen 112 bis 118 (Nachprüfung, Ticket 15).
 - 2026-12-25, vor dem Bau von Stufe 1 nachgelesen: Die Gliederung der Einstellungen steht links, solange die Seite offen ist, und der gewählte Bereich bleibt gemerkt; bis zu einer anderen Entscheidung gilt das heutige Verhalten, A6. Der Vertrag nennt dafür noch keinen Platz. Test: Einstellungen öffnen zeigt die Gliederung, Verlassen zeigt den vorigen Bereich, das Gemerkte ist unverändert.
+- 2026-12-25, nach dem Merge von #336: `ribbon-order.ts` nennt auch `azure-devops` beim Namen, also vier Bereiche, und führt sechs frühere Vorgaben. `CORE_PLUGIN_RIBBON_AREAS` hat damit sechs Einträge. Das Kriterium zu Entscheidung 124 gilt für alle vier.

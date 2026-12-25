@@ -34,3 +34,4 @@ Größe: 233 Dateien im Bereich, 3 davon importieren den Store `view`; 6 Stores 
 ## Comments
 
 - 2026-12-24, geschnitten mit `slice-tickets` aus dem Plan „App-Rahmen als reine Hülle“.
+- 2026-12-25, nach dem Merge von #284 (Releases) wird dieses Ticket größer: Dazu kommen `components/workflow/releases/`, die Stores `releases`, `release-edits` und `release-planning` und neun Dialogarten in `stores/dialogs.ts`. Releases ist eine Ansicht der Seite `features` (Felder `releases` und `release` in `frame/pages.ts`), keine eigene Seite und kein eigener Bereich im Ribbon. Der Rahmen kennt den Store nicht: Der Bereich meldet über `view.answerReleases`, ob es eine Release-Datei noch gibt; mit dem Umzug übernimmt das `resolve` der Ansicht. Die Zahl der Dateien oben vor dem Bau neu zählen.

@@ -41,3 +41,4 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
 - 2026-12-25, nachgezogen mit den Entscheidungen 95 bis 110 (dritte Prüfung, Ticket 15).
 - 2026-12-25, nachgezogen mit den Entscheidungen 112 bis 118 (Nachprüfung, Ticket 15).
 - 2026-12-25, vor dem Bau von Stufe 1 nachgelesen: Die schmale API nimmt keinen Fokus, wo es heute keiner tut (Fälle in Ticket 22), und `showRight` ändert die Spalte rechts nur so wie heute (Ticket 36); bis zu einer anderen Entscheidung gilt das heutige Verhalten, A6. Test je Fall.
+- 2026-12-25, nach dem Merge von #284 und #336 sind es 41 gemeldete Importe statt 34 (Liste im Kommentar von Ticket 18); drei der sieben neuen gehen in den Dienst `environment` und bleiben frei.
