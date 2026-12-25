@@ -28,7 +28,7 @@ const notes = ref('')
 const option = ref<number>()
 type Dialog = 'forward' | 'dismiss' | 'advice'
 const dialog = ref<Dialog>()
-const { busy, failed, runEnded, finished, act } = useQuestionAction(
+const { busy, failed, runEnded, locked, finished, act } = useQuestionAction(
   () => ({ threadId: props.thread.id, messageId: props.message.id }),
   () => {
     dialog.value = undefined
@@ -54,9 +54,10 @@ const answerLabel = computed(() => (isDecision.value ? words.value.decide : word
 const canDelegate = computed(
   () => recipients.value.length > 0 && !personalApproval(props.message, delivery.snapshot.deliveries)
 )
+const unsent = computed(() => t.value.inbox.chatWrites[locked.value ? 'locked' : 'failed'])
 const actionFailed = computed(() => {
   if (!failed.value || dialog.value) return undefined
-  return runEnded.value ? words.value.runEnded : t.value.inbox.chatWrites.failed
+  return runEnded.value ? words.value.runEnded : unsent.value
 })
 
 function show(next: Dialog): void {
@@ -181,7 +182,7 @@ useQuestionKeys(useTemplateRef('card'), {
       :recipients="recipients"
       :profiles="profiles"
       :busy="busy"
-      :failed="failed"
+      :failed="failed ? unsent : undefined"
       @close="dialog = undefined"
       @send="act($event)"
     />

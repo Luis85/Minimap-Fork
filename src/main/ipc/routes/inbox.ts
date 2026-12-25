@@ -1,6 +1,8 @@
 import type { ReviewProfile } from '../../ports/review-profile'
 import { inbox, type InboxTranscriptResult } from '../../../shared/contract/inbox'
 import type { AbsolutePath, SessionId } from '../../../shared/brands'
+import type { ChatWriteResult } from '../../../shared/agent-inbox/chat-writes'
+import type { QuestionAction } from '../../../shared/agent-inbox/questions'
 import type { Sessions } from '../../sessions'
 import {
   postFromInbox,
@@ -157,6 +159,15 @@ export function routeInbox(
     const live = () => !sender.isClosed() && registry.environmentOf(sender)?.path === context
     return postFromInbox({ context, snapshot: model.current(root), writer, coordinator, live, inboxProfile }, input)
   }
+  /** Nennt die Sperre des Ordners, wenn sie das Senden aufhält (M2-25). */
+  const sending =
+    <I>(send: (input: I, sender: Connection) => Promise<ChatWriteResult>) =>
+    async (input: I, sender: Connection): Promise<ChatWriteResult> => {
+      const result = await send(input, sender)
+      const context = registry.environmentOf(sender)?.path
+      if ('ok' in result || result.reason !== 'unavailable' || !context) return result
+      return (await coordinator?.locked(context)) ? { reason: 'locked' } : result
+    }
   const views = inboxViewRoutes(rootOf, registry, inboxProfile)
   // Dieselbe Umsetzung, die die Inbox dem Workflow anbietet (erweiterungen/27).
   const threads = inboxReviewThreads({ coordinator, model, data: reviewProfile })
@@ -277,8 +288,8 @@ export function routeInbox(
       const root = await followDelivery(sender)
       return root && delivery ? delivery.pauseThread(root, threadId, paused) : unavailable
     },
-    createChat: post,
-    sendMessage: post,
+    createChat: sending(post),
+    sendMessage: sending(post),
     archiveInactive: async (visible, sender) => {
       const context = registry.environmentOf(sender)?.path
       if (!context || !inboxProfile || !files || !coordinator || !writer || !delivery) return 0
@@ -310,7 +321,7 @@ export function routeInbox(
       const root = await rootOf(sender)
       return root && inboxProfile ? inboxProfile.draft(root, threadId) : null
     },
-    answerQuestion: async (input, sender) => {
+    answerQuestion: sending<QuestionAction>(async (input, sender) => {
       const context = registry.environmentOf(sender)?.path
       const root = await rootOf(sender)
       if (!context || !root || !writer) return { reason: 'unavailable' as const }
@@ -328,7 +339,7 @@ export function routeInbox(
         deliveries: status?.deliveries ?? [],
         live
       })
-    },
+    }),
     saveChatDraft: async ({ threadId, draft }, sender) => {
       const root = await rootOf(sender)
       if (!root || !inboxProfile) return { reason: 'unavailable' as const }

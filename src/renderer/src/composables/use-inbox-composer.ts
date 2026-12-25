@@ -35,6 +35,8 @@ export function useInboxComposer(
 ) {
   const { busy, run } = createBusy()
   const failed = ref(false)
+  /** Neben `failed`: Der Ordner ist nur gerade gesperrt. */
+  const locked = ref(false)
   const all = computed(() => activeRecipients(thread(), profiles()))
   const options = computed(() => recipientOptions(thread(), all.value))
   const draft = computed<ChatDraft>(() => services.get(thread().id) ?? emptyDraft(thread(), all.value))
@@ -76,6 +78,7 @@ export function useInboxComposer(
       to: receivers.value,
       threadId
     })
+    locked.value = 'reason' in result && result.reason === 'locked'
     if ('reason' in result) failed.value = true
     else if (services.get(threadId) === sent) await services.clear(threadId)
   }
@@ -92,6 +95,7 @@ export function useInboxComposer(
   return {
     busy,
     failed,
+    locked,
     all,
     options,
     draft,

@@ -14,7 +14,8 @@ const props = defineProps<{
   recipients: string[]
   profiles: AgentProfile[]
   busy: boolean
-  failed: boolean
+  /** Warum das Senden scheiterte. */
+  failed?: string | undefined
 }>()
 const emit = defineEmits<{ close: []; send: [action: QuestionAction['action']] }>()
 const t = useMessages()
@@ -72,7 +73,7 @@ function submit(): void {
       <label v-if="kind === 'dismiss'" class="checkbox"
         ><input v-model="inform" type="checkbox" />{{ words.inform }}</label
       >
-      <p v-if="failed" role="status">{{ t.inbox.chatWrites.failed }}</p>
+      <p v-if="failed" role="status">{{ failed }}</p>
       <div class="actions">
         <button type="button" class="button" :disabled="busy" @click="emit('close')">
           {{ t.sessionDialogs.cancel }}

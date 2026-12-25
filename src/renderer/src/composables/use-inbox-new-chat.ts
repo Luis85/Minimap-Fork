@@ -36,6 +36,8 @@ export function useInboxNewChat(state: NewChatState, services: NewChatServices) 
   const words = computed(() => t.value.inbox.chatWrites)
   const { busy, run } = createBusy()
   const failed = ref(false)
+  /** Neben `failed`: Der Ordner ist nur gerade gesperrt. */
+  const locked = ref(false)
   const canSend = computed(
     () => state.ready() && !busy.value && !!state.draft().body.trim() && state.draft().to.length > 0
   )
@@ -66,6 +68,7 @@ export function useInboxNewChat(state: NewChatState, services: NewChatServices) 
     if (!result) return
     if ('reason' in result) {
       failed.value = true
+      locked.value = result.reason === 'locked'
       return
     }
     await services.clearDraft()
@@ -73,5 +76,5 @@ export function useInboxNewChat(state: NewChatState, services: NewChatServices) 
     await offerIgnore(first)
   }
 
-  return { busy, failed, canSend, send }
+  return { busy, failed, locked, canSend, send }
 }

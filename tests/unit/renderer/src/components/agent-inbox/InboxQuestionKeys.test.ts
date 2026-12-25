@@ -3,6 +3,7 @@ import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { afterEach, expect, it, vi } from 'vitest'
 import InboxView from '@src/renderer/src/components/agent-inbox/InboxView.vue'
 import { useInboxStore } from '@src/renderer/src/stores/inbox'
+import { messages } from '@src/shared/i18n/current'
 import { message, snapshot } from '@tests/fakes/inbox-snapshot'
 import { mountWithApp } from '@tests/unit/mount'
 
@@ -100,4 +101,24 @@ it('sendet eine Antwort einmal, solange sie unterwegs ist; nach einem Fehler geh
   await flushPromises()
   await article.trigger('keydown', { key: 'Enter' })
   expect(answer).toHaveBeenCalledTimes(2)
+})
+
+it('nennt an der Frage, dass der Ordner gesperrt ist, auch im Dialog (M2-25)', async () => {
+  const { article, answer } = await show()
+  answer.mockResolvedValue({ reason: 'locked' })
+  await article.trigger('keydown', { key: '1' })
+  await article.trigger('keydown', { key: 'Enter' })
+  await flushPromises()
+  const text = messages().inbox.chatWrites.locked
+  expect(text).toContain('gesperrt')
+  expect(article.findAll('p[role="status"]').map((entry) => entry.text())).toContain(text)
+  await article
+    .findAll('button')
+    .find((button) => button.text() === messages().inbox.questions.dismiss)!
+    .trigger('click')
+  const dialog = article.get('.question-action-dialog')
+  await dialog.get('textarea').setValue('Hat sich erledigt')
+  await dialog.get('form').trigger('submit')
+  await flushPromises()
+  expect(dialog.get('p[role="status"]').text()).toBe(text)
 })

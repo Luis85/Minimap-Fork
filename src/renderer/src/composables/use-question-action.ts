@@ -15,6 +15,8 @@ export function useQuestionAction(
   const failed = ref(false)
   /** Der Lauf, der fragte, ist zu Ende: Die Antwort wurde nicht geschrieben (agent-inbox/13). */
   const runEnded = ref(false)
+  /** Der Ordner ist nur gerade gesperrt. */
+  const locked = ref(false)
   const finished = ref(false)
 
   function settle(kind: QuestionAction['action']['kind'], messageId: string, next: boolean): void {
@@ -35,8 +37,9 @@ export function useQuestionAction(
     const reason = 'reason' in result ? result.reason : undefined
     failed.value = reason !== undefined
     runEnded.value = reason === 'run-ended'
+    locked.value = reason === 'locked'
     if (reason === undefined) settle(action.kind, messageId, next)
     busy.value = false
   }
-  return { busy, failed, runEnded, finished, act }
+  return { busy, failed, runEnded, locked, finished, act }
 }

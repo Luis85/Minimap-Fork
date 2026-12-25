@@ -31,18 +31,31 @@ const advanced = ref(false)
 const expanded = ref(false)
 const mention = ref<number>()
 const emit = defineEmits<{ jump: [id: string] }>()
-const { busy, failed, all, options, draft, receivers, canSend, patch, removeRecipient, send, saveDraft, ...composer } =
-  useInboxComposer(
-    () => props.thread,
-    () => inbox.recipients,
-    {
-      get: (threadId) => store.values.get(threadId),
-      set: (threadId, value) => store.set(threadId, value),
-      save: (threadId) => store.save(threadId),
-      clear: (threadId) => store.clear(threadId),
-      send: (input) => writes.send(input)
-    }
-  )
+const {
+  busy,
+  failed,
+  locked,
+  all,
+  options,
+  draft,
+  receivers,
+  canSend,
+  patch,
+  removeRecipient,
+  send,
+  saveDraft,
+  ...composer
+} = useInboxComposer(
+  () => props.thread,
+  () => inbox.recipients,
+  {
+    get: (threadId) => store.values.get(threadId),
+    set: (threadId, value) => store.set(threadId, value),
+    save: (threadId) => store.save(threadId),
+    clear: (threadId) => store.clear(threadId),
+    send: (input) => writes.send(input)
+  }
+)
 const quote = computed(() => props.thread.messages.find((m) => m.id === draft.value.replyTo))
 
 const name = (id: string) => nameOf(id, inbox.recipients, t.value.inbox.owner)
@@ -208,7 +221,7 @@ const sendLabel = computed(() =>
         {{ sendLabel }} <kbd>{{ shortcut }}</kbd>
       </button>
     </div>
-    <p v-if="failed" role="status">{{ words.failed }}</p>
+    <p v-if="failed" role="status">{{ locked ? words.locked : words.failed }}</p>
   </form>
 </template>
 

@@ -69,6 +69,7 @@ export const chatWrites = {
   ignoreAction: 'Add entry',
   ignoreBody: 'Add /.minimap/chats/ to .gitignore.',
   failed: 'Change could not be saved',
+  locked: 'The folder is locked right now, for example during a commit. Send again in a moment.',
   archived: 'The chat is archived',
   unsafeReference: 'Reference is outside the environment',
   invalidRecipients: 'Recipients are outside this chat'

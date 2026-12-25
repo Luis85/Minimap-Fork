@@ -49,7 +49,7 @@ const kind = computed({
   get: () => draft.value.kind,
   set: (value: NewChatInput['kind']) => void Object.assign(draft.value, kindPatch(value))
 })
-const { busy, failed, canSend, send } = useInboxNewChat(
+const { busy, failed, locked, canSend, send } = useInboxNewChat(
   { draft: () => draft.value, key: () => key.value, title: () => title.value, ready: () => ready.value },
   {
     first: () => inbox.snapshot.threads.length === 0,
@@ -198,7 +198,7 @@ function shortcut(event: KeyboardEvent) {
             </div>
           </div>
         </details>
-        <p v-if="failed" role="status">{{ words.failed }}</p>
+        <p v-if="failed" role="status">{{ locked ? words.locked : words.failed }}</p>
       </div>
       <footer class="actions control-row">
         <InboxActivation :to="draft.to" :expects="draft.expectsResponse" />

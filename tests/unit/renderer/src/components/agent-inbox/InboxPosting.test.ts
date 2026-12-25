@@ -109,6 +109,41 @@ describe('Nachrichten veröffentlichen', () => {
     expect(api.inbox.sendMessage).toHaveBeenCalledWith(expect.objectContaining({ priority: 'urgent' }))
     expect(priority().element.value).toBe('normal')
   })
+  it.each([
+    ['de', 'Der Ordner ist gerade gesperrt, etwa während eines Commits. Sende gleich noch einmal.'],
+    ['en', 'The folder is locked right now, for example during a commit. Send again in a moment.']
+  ] as const)('nennt eine Sperre des Ordners, bis das Senden gelingt (%s, M2-25)', async (language, text) => {
+    const data = snapshot([message(1, { from: 'agent:tester', to: ['human:owner'], kind: 'status' })])
+    const write = () => vi.fn().mockResolvedValueOnce({ reason: 'locked' }).mockResolvedValue({ reason: 'failed' })
+    for (const [component, props] of [
+      [InboxComposer, { thread: data.threads[0]! }],
+      [InboxNewChat, { recipient: 'agent:tester' }]
+    ] as const) {
+      const { wrapper, pinia } = mountWithApp(component as typeof InboxComposer, {
+        language,
+        props: props as never,
+        api: {
+          inbox: {
+            chatDraft: vi.fn().mockResolvedValue(null),
+            saveChatDraft: vi.fn().mockResolvedValue({ ok: true }),
+            sendMessage: write(),
+            createChat: write()
+          }
+        }
+      })
+      useInboxStore(pinia).snapshot = data
+      await flushPromises()
+      await wrapper.get('textarea').setValue('Hier?')
+      await wrapper.get('form').trigger('submit')
+      await flushPromises()
+      expect(wrapper.get('p[role="status"]').text()).toBe(text)
+      expect(wrapper.get('textarea').element.value).toBe('Hier?')
+      await wrapper.get('form').trigger('submit')
+      await flushPromises()
+      expect(wrapper.get('p[role="status"]').text()).not.toBe(text)
+      wrapper.unmount()
+    }
+  })
   it('beginnt mit dem Text und adressiert ein externes Postfach ohne Aktivierung', async () => {
     const data = snapshot([message(1)])
     data.profiles[0]!.provider = 'mailbox'

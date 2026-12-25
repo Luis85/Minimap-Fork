@@ -6,7 +6,14 @@ import type { InboxJournal, JournalRefusal, OpenDeliveryJournal, OpenInboxJourna
 import type { GitInbox } from '../ports/git'
 import type { InboxThreadWriter } from './thread-writer'
 import { publishedUnder, type PublicationRequest } from './publication'
-import { placeInboxRoot, sameBranch, resolveInboxRoot, type RootDependencies, type InboxRoot } from './inbox-root'
+import {
+  isInboxLocked,
+  placeInboxRoot,
+  sameBranch,
+  resolveInboxRoot,
+  type RootDependencies,
+  type InboxRoot
+} from './inbox-root'
 import { createInboxScanner, hasDeliveryRequests, type InboxScan } from './scan'
 import { messageEnvironments, needsEnvironment } from './message-environments'
 import { appendReceipt, previousCheckpoint, reconcile, saveCheckpoint, type PendingPublication } from './checkpoint'
@@ -372,6 +379,8 @@ export function createInboxCoordinator(parts: Parts) {
     owned,
     writable,
     place,
+    /** Hält Git den Stamm dieses Ordners gerade gesperrt? */
+    locked: (context: AbsolutePath) => isInboxLocked(parts, context),
     journal,
     openDelivery,
     connect,

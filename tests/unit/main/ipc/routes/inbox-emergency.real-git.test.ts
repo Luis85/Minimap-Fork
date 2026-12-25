@@ -318,6 +318,25 @@ describe('Notstopp aus Fenster und Tray, mit echtem Git', { timeout: 60_000 }, (
     await release()
   })
 
+  it('nennt beim Senden, dass der Ordner gesperrt ist, und sendet danach (M2-25)', async () => {
+    const page = app.open(locked.root)
+    await app.opened(locked.root)
+    const chat = {
+      ...{ to: [SHIPPED_AGENT_ADDRESS], body: 'Hier?', kind: 'question' as const, mode: 'addressed' as const },
+      ...{ expectsResponse: true, references: [], idempotencyKey: uid(7) }
+    }
+    const action = { kind: 'answer' as const, note: 'Ja' }
+    const release = await commit(locked)
+    expect(await app.routes.call(inbox.createChat, chat, page)).toEqual({ reason: 'locked' })
+    expect(await app.routes.call(inbox.sendMessage, { ...chat, threadId: uid(8) }, page)).toEqual({ reason: 'locked' })
+    const answer = app.routes.call(inbox.answerQuestion, { threadId: uid(8), messageId: uid(9), action }, page)
+    expect(await answer).toEqual({ reason: 'locked' })
+    // Ein anderer Ordner ist nicht gesperrt, und ein Fenster ohne Umgebung hat einen anderen Grund.
+    expect(await app.routes.call(inbox.createChat, chat, fakePage(99))).toEqual(unavailable)
+    await release()
+    expect(await app.routes.call(inbox.createChat, chat, page)).toMatchObject(ok)
+  })
+
   describe.each([
     { from: 'Fenster', stop: (page: WindowConnection) => app.stopFrom(page), failed: unavailable },
     { from: 'Tray', stop: () => app.stopFromTray(free), failed: false }
