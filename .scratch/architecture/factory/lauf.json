@@ -217,6 +217,13 @@
   ],
   "questions": [
     {
+      "id": "terminal-zu-fenster-offen",
+      "short": "Terminal schließen bei offenem Fenster",
+      "text": "Du hast Minimap im Terminal gestartet und dazu ein Fenster mit ungespeicherten Änderungen offen. Was soll passieren, wenn du das Terminal schließt?",
+      "recommendation": "Minimap läuft weiter, solange ein Fenster offen ist, und endet mit dem letzten Fenster. Ohne Fenster endet es sofort, wie entschieden.",
+      "why": "Nach deiner bisherigen Entscheidung endet Minimap in jedem Fall mit dem Terminal; ungespeicherte Änderungen gingen dabei verloren."
+    },
+    {
       "id": "serve-door-off",
       "short": "Start ohne Fenster, Agenten-Zugang aus",
       "text": "Du startest Minimap ohne Fenster, hast den Zugang für Agenten in den Einstellungen aber ausgeschaltet. Was soll passieren?",
@@ -577,11 +584,11 @@
     "note": "Verbrauch bisher, fünf Sitzungen, zu Listenpreisen"
   },
   "recent": [
+    "Minimap lässt sich unter Linux im Terminal ohne Fenster starten; das erste Ticket des zweiten Meilensteins ist geliefert und kommt in die Prüfung.",
     "Umbau: erster CI-Lauf mit dem neuen Code grün, samt den betroffenen E2E-Tests.",
     "#351 aus dem Hauptprojekt ist eingearbeitet, eine erste Gegenprüfung fand keine Verluste. Das Urteil des Reviews steht noch aus.",
     "Eigene Bau-Sitzung für den Umbau und ein Merge-Koordinator: Gespräche mit dir halten den Bau nicht mehr auf.",
     "App-Rahmen: erster Meilenstein in der CI grün, 34 504 Unit-Tests und alle 254 E2E-Fälle.",
-    "Der mitgelieferte Agent antwortet jetzt auch mit angemeldetem Claude, und der Chat zeigt, woran er denkt.",
-    "Alle Befehle für ECS gehen durch dieselbe Tür wie der Rest."
+    "Der mitgelieferte Agent antwortet jetzt auch mit angemeldetem Claude, und der Chat zeigt, woran er denkt."
   ]
 }
