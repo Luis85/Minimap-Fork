@@ -57,14 +57,19 @@ export const inboxProfile = {
     disabled: 'Deaktiviert',
     mailbox: 'Nur Postfach'
   },
-  /** Ein Minimap-Agent (agents-actors-and-personas/71): sein Status und „Warum?“ zum letzten Beschluss. */
+  /**
+   * Ein Minimap-Agent (agents-actors-and-personas/71): sein Status und „Warum?“ zum letzten Beschluss.
+   * Die Oberfläche nennt den Anbieter, nie das Big-Brain (E253).
+   */
   minimapAgent: {
-    connect: 'Big-Brain verbinden',
+    /** Wofür der mitgelieferte Agent da ist; sein Profil im Kern hat keinen Text (REL-8). */
+    description: 'Beantwortet Fragen zu dem, was du gerade siehst.',
+    connect: 'Claude Code anmelden',
     why: 'Warum?',
     status: {
       waiting: 'Wartet',
       thinking: 'Denkt',
-      'brain-failed': 'Big-Brain ausgefallen',
+      'brain-failed': 'Claude Code ausgefallen',
       'delivery-failed': 'Antwort nicht zugestellt',
       'behavior-invalid': 'Verhalten fehlerhaft',
       inactive: 'Nicht aktiviert',
@@ -75,7 +80,7 @@ export const inboxProfile = {
     facts: {
       'message-received': 'Nachricht eingegangen',
       'message-unanswered': 'Nachricht unbeantwortet',
-      'brain-connected': 'Big-Brain verbunden',
+      'brain-connected': 'Claude Code verfügbar',
       'thought-ended': 'Gedanke beendet',
       'thought-succeeded': 'Gedanke mit Antwort'
     } satisfies Record<AgentPredicate, string>,
@@ -109,6 +114,8 @@ export const inboxProfile = {
   activation: 'Aktivierung',
   capability: 'Rechte',
   targets: 'Darf schreiben an',
+  /** Der Nutzer als Ziel in „Darf schreiben an“. */
+  you: 'dich',
   models: { default: 'Standard', fable: 'Fable 5.2', opus: 'Opus 5.5', sonnet: 'Sonnet 5.5', haiku: 'Haiku 5.5' },
   efforts: { default: 'Standard', low: 'Niedrig', medium: 'Mittel', high: 'Hoch', xhigh: 'Sehr hoch', max: 'Maximal' },
   capabilities: { 'read-only': 'nur lesen', workspace: 'bearbeiten', full: 'eigene Einstellungen' },
