@@ -3,9 +3,10 @@
  * bei `view.show`, das Ziel trägt denselben Schalter „Seite mitsenden“. Pfade prüft der Hauptprozess, bevor das Fenster
  * etwas erfährt: Nur eine Datei der Umgebung des Aufrufers zählt; ein absoluter Pfad, `..` und ein Verweis nach außen
  * sind `outside-scope`. Danach geht eine Nachricht an genau dieses Fenster (`Steering`), und seine Antwort wird die
- * der Operation. Kein Weg hier tippt, sendet, hängt an, setzt fort oder beantwortet etwas.
+ * der Operation. Kein Weg hier tippt, sendet, hängt an, setzt fort oder beantwortet etwas. Einen Aufruf aus einem
+ * Fenster (`owner`) weist `needsHolder` ab, bevor er etwas davon tut (`../needs-holder.ts`).
  */
-import { hasHolder, holderOf, type AccessHolder, type Caller } from '../../../shared/agent-api/caller'
+import { holderOf, type AccessHolder, type HeldCaller } from '../../../shared/agent-api/caller'
 import { MAX_CALLER_NAME, type SteerAction, type SteerRefusal } from '../../../shared/agent-api/steering'
 import type {
   goBack,
@@ -19,7 +20,7 @@ import type { AbsolutePath, EntryPath } from '../../../shared/brands'
 import { pathProblem, relativePath } from '../../../shared/workflow/paths'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { Steering, ViewState, Views } from '../../view'
-import type { OperationHandler } from '../gate'
+import { needsHolder } from '../needs-holder'
 import { windowScope } from '../view/capture'
 
 export interface ShowHandlerParts {
@@ -60,12 +61,11 @@ export function showHandlers({ views, steering, files, nameOf }: ShowHandlerPart
    * sie nennt; ein anderer der Oberfläche wäre ein Fehler und wird `operation-failed`.
    */
   async function show<R extends SteerRefusal>(
-    caller: Caller,
+    caller: HeldCaller,
     windowId: string | undefined,
     action: SteerAction,
     reasons: readonly R[]
   ) {
-    if (!hasHolder(caller)) return { reason: 'no-access' as const }
     const state = stateFor(caller.environment, windowId)
     if ('reason' in state) return state
     const { window, visibility } = state
@@ -79,7 +79,7 @@ export function showHandlers({ views, steering, files, nameOf }: ShowHandlerPart
     return { reason: reason ?? ('operation-failed' as const) }
   }
 
-  const view: OperationHandler<typeof openView> = {
+  const view = needsHolder<typeof openView>({
     scope,
     async run({ caller, input: { window, ticket, ...named } }) {
       if (ticket === undefined) return show(caller, window, { kind: 'view', ...named }, ['not-found'])
@@ -87,32 +87,32 @@ export function showHandlers({ views, steering, files, nameOf }: ShowHandlerPart
       if ('reason' in file) return file
       return show(caller, window, { kind: 'view', ...named, ticket: file.entry }, ['not-found'])
     }
-  }
-  const openedFile: OperationHandler<typeof openFile> = {
+  })
+  const openedFile = needsHolder<typeof openFile>({
     scope,
     async run({ caller, input: { window, ...named } }) {
       const file = await fileIn(files, caller.environment, named.file)
       if ('reason' in file) return file
       return show(caller, window, { kind: 'file', ...named, file: file.entry }, ['not-found'])
     }
-  }
-  const session: OperationHandler<typeof openSession> = {
+  })
+  const session = needsHolder<typeof openSession>({
     scope,
     run: ({ caller, input }) => show(caller, input.window, { kind: 'session', session: input.session }, ['not-found'])
-  }
-  const ticket: OperationHandler<typeof openTicket> = {
+  })
+  const ticket = needsHolder<typeof openTicket>({
     scope,
     async run({ caller, input }) {
       const file = await fileIn(files, caller.environment, input.ticket)
       if ('reason' in file) return file
       return show(caller, input.window, { kind: 'ticket', ticket: file.entry }, ['not-found'])
     }
-  }
-  const back: OperationHandler<typeof goBack> = {
+  })
+  const back = needsHolder<typeof goBack>({
     scope,
     run: ({ caller, input }) => show(caller, input.window, { kind: 'back' }, ['no-previous-view'])
-  }
-  const highlight: OperationHandler<typeof viewHighlight> = {
+  })
+  const highlight = needsHolder<typeof viewHighlight>({
     scope,
     async run({ caller, input: { window, ...place } }) {
       const reasons = ['not-found', 'not-visible'] as const
@@ -122,7 +122,7 @@ export function showHandlers({ views, steering, files, nameOf }: ShowHandlerPart
       const checked = place.ticket === undefined ? { ...place, file: file.entry } : { ticket: file.entry }
       return show(caller, window, { kind: 'highlight', ...checked }, reasons)
     }
-  }
+  })
 
   return {
     'open.view': view,

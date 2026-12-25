@@ -1,9 +1,10 @@
 /**
  * Die Handler von „Einen Autopiloten vorschlagen“ (workflows/78). Die Umgebung ist die des Aufrufers, der Name des
  * Vorschlagenden der, unter dem Minimap ihn kennt (`nameOf`), nie eine Angabe aus der Eingabe. Nennt der Aufruf einen
- * Vorschlag einer anderen Umgebung, weist das Tor ihn über `scope` als `outside-scope` ab.
+ * Vorschlag einer anderen Umgebung, weist das Tor ihn über `scope` als `outside-scope` ab. Ein Aufruf aus einem Fenster
+ * (`owner`) hat keinen Vorschlagenden; außer `events` weist `needsHolder` ihn ab (`../needs-holder.ts`).
  */
-import { hasHolder, holderOf, type AccessHolder, type Caller, type HeldCaller } from '../../../shared/agent-api/caller'
+import { holderOf, type AccessHolder, type Caller, type HeldCaller } from '../../../shared/agent-api/caller'
 import type {
   autopilotEvents,
   autopilotList,
@@ -12,6 +13,7 @@ import type {
 } from '../../../shared/agent-api/operations/propose-an-autopilot'
 import type { AutopilotProposals } from '../../ports/autopilot-proposals'
 import { callerScope, type OperationHandler } from '../gate'
+import { needsHolder } from '../needs-holder'
 
 export interface AutopilotHandlerParts {
   /** Der Dienst entsteht erst mit den Routen; bis dahin antwortet jede Operation `unavailable`. */
@@ -37,35 +39,32 @@ export function autopilotHandlers({ proposals, nameOf }: AutopilotHandlerParts) 
       return service ? { ok: true, value: service.events() } : unavailable
     }
   }
-  const list: OperationHandler<typeof autopilotList> = {
+  const list = needsHolder<typeof autopilotList>({
     scope: callerScope,
     async run({ caller }) {
-      if (!hasHolder(caller)) return { reason: 'no-access' }
       const value = await proposals()?.overview(caller.environment, holderOf(caller))
       if (!value) return unavailable
       return 'reason' in value ? value : { ok: true, value }
     }
-  }
-  const propose: OperationHandler<typeof autopilotPropose> = {
+  })
+  const propose = needsHolder<typeof autopilotPropose>({
     scope,
     async run({ caller, input }) {
-      if (!hasHolder(caller)) return { reason: 'no-access' }
       const made = await proposals()?.propose(caller.environment, proposerOf(caller), input)
       if (!made) return unavailable
       if ('reason' in made) return made
       const { id, trigger, parallel, startsPerDay, existing } = made
       return { ok: true, value: { proposal: id, trigger, parallel, startsPerDay, existing } }
     }
-  }
-  const withdraw: OperationHandler<typeof autopilotWithdraw> = {
+  })
+  const withdraw = needsHolder<typeof autopilotWithdraw>({
     scope,
     async run({ caller, input: { proposal } }) {
-      if (!hasHolder(caller)) return { reason: 'no-access' }
       const done = proposals()?.withdraw(caller.environment, proposerOf(caller), proposal)
       if (!done) return unavailable
       return 'reason' in done ? done : { ok: true, value: { proposal } }
     }
-  }
+  })
   return {
     'autopilots.events': events,
     'autopilots.list': list,

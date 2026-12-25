@@ -1,10 +1,10 @@
 /** Ein Agent schlägt einen Autopiloten vor (workflows/78): Der Vorschlag wirkt nicht, und jeder Grund ist behebbar. */
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { autopilotProposals as contract } from '@src/shared/contract/autopilot-proposals'
 import { buildDefinition } from '@src/shared/workflows/autopilots/form'
 import { MOST_PROPOSALS } from '@src/shared/workflows/autopilots/limits'
 import { done, workflow } from '@tests/support/autopilot-world'
-import { codex, elsewhere, gemini, onMoved, ours, proposalHarness, template } from './harness'
+import { codex, elsewhere, gemini, onMoved, OTHER, ours, proposalHarness, template } from './harness'
 
 const own = { name: 'Abnahme', template: 'pruefen' }
 const moved = { ticket: 'a.md', from: 'todo', to: 'done' }
@@ -34,6 +34,28 @@ describe('Lesen', () => {
       workflows: [{ id: 'bau', name: 'Bau' }],
       proposals: [{ name: 'Abnahme', proposer: 'Codex', own: false, template: 'pruefen', trigger: onMoved.trigger }]
     })
+  })
+})
+
+describe('Das Fenster (owner, vorläufig, agenten-zugriff/43)', () => {
+  it('liest die Ereignisse; list, propose und withdraw sind no-access, ohne Vorschlag, Namen oder Nachricht', async () => {
+    const all = proposalHarness()
+    const id = await all.proposed(own)
+    const before = await all.listed()
+    all.nameOf.mockClear()
+    all.page.send.mockClear()
+    const stored = vi.spyOn(all.workflows.proposals, 'change')
+    expect(await all.asOwner('autopilots.events')).toHaveProperty('ok', true)
+    for (const environment of [undefined, OTHER]) {
+      // Aus der anderen Umgebung wäre der Vorschlag sonst outside-scope.
+      expect(await all.asOwner('autopilots.list', {}, environment)).toEqual(refusal('no-access'))
+      expect(await all.asOwner('autopilots.propose', own, environment)).toEqual(refusal('no-access'))
+      const again = { ...own, proposal: id }
+      expect(await all.asOwner('autopilots.propose', again, environment)).toEqual(refusal('no-access'))
+      expect(await all.asOwner('autopilots.withdraw', { proposal: id }, environment)).toEqual(refusal('no-access'))
+    }
+    expect(await all.listed()).toEqual(before)
+    for (const spy of [stored, all.nameOf, all.page.send, all.foreign.send]) expect(spy).not.toHaveBeenCalled()
   })
 })
 

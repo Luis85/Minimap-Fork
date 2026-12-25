@@ -96,7 +96,7 @@ export function proposalHarness({
     platform: 'posix',
     preGranted: () => ({ [HERE]: granted, [OTHER]: granted })
   })
-  const nameOf = (holder: AccessHolder) => names[holderKey(holder)] ?? '?'
+  const nameOf = vi.fn((holder: AccessHolder) => names[holderKey(holder)] ?? '?')
   const gate = createAgentApiGate({
     operations: KERNEL_OPERATIONS,
     handlers: agentApiHandlers({
@@ -112,6 +112,9 @@ export function proposalHarness({
   })
   const answer = (operation: string, input: unknown = {}, caller: HeldCaller = codex) =>
     gate.answer({ operation, caller, input })
+  /** Derselbe Aufruf aus einem Fenster von `environment`. */
+  const asOwner = (operation: string, input: unknown = {}, environment = HERE) =>
+    gate.forWindow.answer({ operation, caller: { kind: 'owner', environment }, input })
   const propose = (input: object, caller?: HeldCaller) => answer('autopilots.propose', input, caller)
   /** Schlägt vor und gibt die Kennung; ein Grund lässt den Test scheitern. */
   async function proposed(input: object, caller?: HeldCaller): Promise<string> {
@@ -158,5 +161,5 @@ export function proposalHarness({
     return 'reason' in read ? read : (read.value?.entries ?? [])
   }
   const world = { workflows, files, library, page, foreign, route, access, gate, monitor }
-  return { ...world, answer, propose, proposed, listed, publish, deliver, runs, activations }
+  return { ...world, answer, asOwner, nameOf, propose, proposed, listed, publish, deliver, runs, activations }
 }
