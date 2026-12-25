@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-25T22:03:57Z",
+  "updated": "2026-12-25T22:36:04Z",
   "state": "wartet",
-  "doing": "hat den Schnitt des App-Rahmens eingetragen und führt das zweite Meilenstein-Paket des Umbaus zusammen",
+  "doing": "nimmt das neue main in den Schnitt des App-Rahmens auf und wartet auf die CI",
   "session": "https://claude.ai/code/session_012v81oZtAb8MVdqTe6VqRXa",
   "packages": [
     {
@@ -284,7 +284,8 @@
             "9134751b958ddf0b5e0a26ec9999ee1b4be9835c",
             "82aed5d8e86b344fe7e4a5ccfbe1510bbab023b2",
             "d26c234add0c4f2ea62edb7d7389046e901541cd",
-            "35d20d6d32b120fb1bb7d88afdb9cceb2ff8265c"
+            "35d20d6d32b120fb1bb7d88afdb9cceb2ff8265c",
+            "ae8be9a65015ab0dcfd61079e1ccfbc8d5117761"
           ]
         }
       ],
@@ -410,38 +411,32 @@
   ],
   "cut": {
     "milestone": "M1",
-    "commit": "4881e884f2cba18294066472a1aea9ae758363b2",
-    "state": "App-Rahmen: CI grün (Lauf 51847586278), Review frei, wartet auf Release und Übertrag. Vor der Regel mit „factory -- schnitt“ eingetragen; der Befehl besteht noch nicht, weil Laufdateien Angaben fehlen. M1 des Umbaus (4576046ce) ist übertragen."
+    "commit": null,
+    "state": "App-Rahmen: main ging weiter (#381). Neuer Kandidat bee4e796d27995f3b5687cf65bb4d0de10d498bd, vom Review mergebar, Lauf 51856718776. M1 des Umbaus (4576046ce) ist übertragen."
   },
   "benches": {
     "#2": {
       "commit": "55a91b315afe2be3404955a0b229f6fc401afa3b",
-      "run": 51853755300
+      "run": 51853755300,
+      "result": "rot: M2-58, Testgerüst, liegt bei Improvement"
     },
     "#3": {
-      "commit": "4881e884f2cba18294066472a1aea9ae758363b2",
-      "run": 51847586278,
-      "result": "Entwurf grün"
-    },
-    "testlauf-36": {
-      "commit": "a167a07dc40ce7b85dc10a60644cf45852158f61",
-      "run": 51830089495,
-      "result": "grün"
+      "commit": "bee4e796d27995f3b5687cf65bb4d0de10d498bd",
+      "run": 51856718776
     }
   },
   "main": {
-    "fetched": "2026-12-25T18:03Z",
-    "contained": "b26e44f0d",
+    "fetched": "2026-12-25T22:17Z",
+    "contained": "b7c74b58d7ba084c492bd6defbee4215484fe576",
     "missing": []
   },
   "handover": [
-    "Umbau: M1 ist im Hauptprojekt; pr-369/stand bleibt auf 4576046ce bis zum Schnitt M2. Arbeitsweise: shared-rules.md des Skills factory. Vor jedem cut: npm run factory -- schnitt <commit> --basis <main> --laufdateien, erst nach BESTANDEN eintragen. Hashes in dieser Datei immer voll. Lokale Remotes: fork, ziel (nur lesen).",
-    "Schnitt des App-Rahmens 4881e884f wartet auf den Übertrag; pr-357/stand eingefroren. Danach Ticket 21: 01a8a0ab3 (frei, auf dem Schnitt), auf #3, dann 26.",
-    "factory -- schnitt für den App-Rahmen besteht nicht; Gründe und Ausgabe in schnitt-rahmen-m1.md daneben (Art-Director und Reviews am Zug). Proben „Entfernen“ für interactions und inbox auf 55a91b315 grün.",
-    "stand-m2 44192f946 ist gepusht (35, 36, workflow-board/67, QUIZ-1, Nachtrag nach M1, E295, Tickets, Skill factory). Erster CI-Lauf für M2 auf #2: 55a91b315, 51853755300; danach 44192f946. Alte Dateien agent-inbox/60-adressen, 61-inbox-eintraege, 62-inbox-lesen dürfen nicht zurückkommen.",
-    "Der Test agent-lock.real-git (AGENT-35) wackelt hier unter Last, allein immer grün.",
-    "Testlauf 51830089495 belegt 36, Kriterium 1 (zweites Review). Vor dem Schnitt M2 noch einmal electron-e2e.yml von Hand auf dem endgültigen stand-m2, nur Linux, nie zwei zugleich (Erlaubnis des Nutzers, Frage testlauf-36).",
-    "Wartet: agenten-zugriff/43, befunde-notstopp und -merken, agent-gruende (Wackeltest agent-lock), KIT-18.",
-    "Nach dem letzten Commit immer quality:static und check:push auf genau diesem Commit; nie zwei schwere Prüfungen zugleich."
+    "Umbau: M1 ist im Hauptprojekt; pr-369/stand bleibt auf 4576046ce bis zum Schnitt M2. Arbeitsweise: shared-rules.md des Skills factory. Hashes hier immer voll. Lokale Remotes: fork, ziel (nur lesen).",
+    "Nächster Schritt: Lauf 51856718776 grün → pr-357/stand auf bee4e796d vorspulen, cut eintragen, Release Bescheid; main ruht laut Art-Director bis zum Übertrag des Rahmens (b7c74b58d).",
+    "factory -- schnitt kann hier noch nicht bestehen (schnitt-rahmen-m1.md); der Art-Director behebt es und lässt den cut des Rahmens gelten.",
+    "Nach dem Übertrag des Rahmens in pr-357/stand: befunde-rel-126-133 (8aab11b89, mergebar), Ticket 21 (01a8a0ab3, frei), dann 26.",
+    "stand-m2 84ffeda51 gepusht, mit main b7c74b58d. #2 erst wieder nach der Behebung von M2-58; E2E-Teil 1 ist auf M2 noch nie durchgelaufen.",
+    "Hält: agenten-zugriff/43 (M2-57), befunde-notstopp. Kommt: agent-gruende, KIT-18. Vor dem Schnitt M2 einmal electron-e2e.yml von Hand, nur Linux (Erlaubnis testlauf-36).",
+    "Gelernt: Push nur, wenn auch die Tests grün sind; ae8be9a65 ging mit einem roten Test hinaus, behoben in 84ffeda51."
   ]
 }
