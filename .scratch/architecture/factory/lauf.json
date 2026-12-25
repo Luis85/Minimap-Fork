@@ -556,6 +556,36 @@
       "recommendation": "Ja, für alle Dateibefehle und Lesewerkzeuge, die Minimap Agenten gibt. Projekte, die absichtlich darin liegen, wie Sandboxes, bleiben offen.",
       "why": "Bisher schützt der Plan nur deine persönlichen Whiteboards. Ein Agent mit eigenem Terminal liest weiter, was dein Benutzerkonto lesen darf; das kann Minimap nicht verhindern.",
       "blocks": "nichts im Moment, aber vor den Tickets zu Dateien im Umbau"
+    },
+    {
+      "id": "befund-schon-im-hauptprojekt",
+      "short": "Alte Fehler und Meilensteine",
+      "text": "Manche schweren Fehler, die wir finden, stecken schon länger im Hauptprojekt. Soll so ein Fehler die Freigabe eines Meilensteins aufhalten?",
+      "recommendation": "Nein. Er bekommt ein eigenes Ticket und steht in der Freigabe offen dabei. Was der Umbau selbst verursacht oder verschlimmert, hält weiter auf.",
+      "why": "Dazu gibt es bisher keine Regel. Zwei solche Fehler sind bekannt, einer ist schon behoben.",
+      "blocks": "eine klare Regel für die Freigabe des ersten Meilensteins"
+    },
+    {
+      "id": "kleines-vor-dem-urteil",
+      "short": "Kleines früher zusammenführen",
+      "text": "Behebungen warten heute auf das Urteil des Reviews, bevor sie in den gemeinsamen Arbeitsstand kommen. Dürfen kleine Behebungen und reine Dokumente schon vorher hinein, wenn ihre Prüfungen grün sind?",
+      "recommendation": "Ja, außer während ein Stand zur Freigabe geprüft wird, und nie, wenn sie Kriterien oder Entscheidungen ändern. Das Review prüft sie danach trotzdem.",
+      "why": "Fertige Arbeit wartet derzeit am längsten auf das Zusammenführen. Ins Hauptprojekt kommt dadurch nichts ungeprüft."
+    },
+    {
+      "id": "geschichte-lauf-json",
+      "short": "Alte Übersichtsdatei in der Geschichte",
+      "text": "Eine interne Datei dieses Laufs ist früh in den Branch des Umbaus geraten. Wir nehmen sie heraus, in der Git-Geschichte bleibt sie. Darf diese Geschichte so ins Hauptprojekt?",
+      "recommendation": "Ja. Sie verrät nur eine Kostensumme, Links zu den Sitzungen und die Adresse deines privaten Leitstands; öffnen kann das nur dein Konto.",
+      "why": "Der Fork ist öffentlich, dort steht sie schon. Ohne diese Geschichte fehlten die Belege der einzelnen Tickets.",
+      "blocks": "nur die Übertragung, nicht den Bau"
+    },
+    {
+      "id": "anteil-kontingent",
+      "short": "Anteil am Wochenkontingent",
+      "text": "Wie viel von deinem Wochenkontingent darf diese Factory höchstens verbrauchen?",
+      "recommendation": "85 %. Ab da beginnt nichts Neues ohne dein Wort, Begonnenes wird fertig. Der Rest bleibt für deine eigene Arbeit.",
+      "why": "Gemessen wird das ganze Konto, auch deine eigene Arbeit. Die nächste Woche beginnt heute um 18:00 UTC."
     }
   ],
   "summary": {
