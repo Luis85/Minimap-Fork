@@ -10,6 +10,8 @@ const classes = readClasses()
 const imports = readImports()
 const lists = readStoreImporterLists()
 const entries = [...lists].flatMap(([area, lines]) => lines.map((line) => ({ area, line })))
+/** So viele Zeilen haben die Listen heute. Wer eine streicht, senkt die Zahl mit; sie wird nur kleiner. */
+const LINES = 500
 
 const renderer = (path: string) => `src/renderer/src/${path}`
 const view = renderer('stores/view.ts')
@@ -18,8 +20,24 @@ const drawer = renderer('stores/drawer.ts')
 describe('Die Importeure der Rahmen-Stores (oberflaechen-architektur/18)', () => {
   it('stehen mit einer Zeile nur auf der Liste, solange es den Import gibt; ein neuer wird gemeldet', () => {
     const { exit, added, message } = judgeStoreImporters(frameStoreImporters(classes, imports), lists)
-    if (added.length > 0) console.warn(message)
+    if (added.length > 0) {
+      console.warn(message)
+      // Auf GitHub zusätzlich als Anmerkung am Lauf: Der Test bleibt grün, sein Log liest niemand.
+      if (process.env['GITHUB_ACTIONS']) for (const line of added) console.log(`::warning title=Neuer Importeur::${line}`)
+    }
     expect(exit, message).toBe(0)
+  })
+
+  it('haben genau so viele Zeilen wie festgehalten: Eine neue ist ein Fehler, eine gestrichene senkt die Zahl', () => {
+    const advice =
+      entries.length > LINES
+        ? 'Die Listen werden nur kürzer: die neue Zeile streichen; der Import wird bis oberflaechen-architektur/25 nur gemeldet.'
+        : `Zeilen gestrichen: LINES in dieser Datei auf ${entries.length} senken.`
+    expect(entries.length, advice).toBe(LINES)
+  })
+
+  it('haben je Zeile die Form <von> → <store>; eine andere überginge der Vergleich', () => {
+    expect(entries.filter(({ line }) => !/^src\/\S+ → src\/renderer\/src\/stores\/\S+\.ts$/.test(line))).toEqual([])
   })
 
   it('stehen auf genau einer Liste, sortiert', () => {
@@ -77,11 +95,11 @@ describe('Der Vergleich mit den Listen', () => {
   })
 
   it('erkennt beides an den echten Listen', () => {
-    const now = frameStoreImporters(classes, imports)
-    const [solved] = now
-    const { exit, added, orphaned } = judgeStoreImporters([...now.slice(1), fresh], lists)
+    // Die Listen als Fund, nicht die Importe: Ein neuer Import im Repo, den der erste Test nur meldet, bricht diesen nicht.
+    const [solved, ...rest] = entries.map(({ line }) => line)
+    const { exit, added, orphaned } = judgeStoreImporters([...rest, fresh], lists)
     expect(exit).toBe(1)
-    expect(added).toContain(fresh)
+    expect(added).toEqual([fresh])
     expect(orphaned.map(({ line }) => line)).toEqual([solved])
   })
 })

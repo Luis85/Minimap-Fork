@@ -40,3 +40,4 @@
   - **Tests:** vier neue Fälle für `resume` einer nativen Session in `terminals-resume.test.ts` (ohne Feld, mit Feld, Feld in einem Tab dahinter, mit Grund).
   - `docs/architecture.md`: Der Satz zu `session-panes.ts` steht hinter dem zu `view-frame.ts`, „nur diese vier“ meint wieder die vier Stores davor.
   - **Abweichung, nachgetragen:** In `terminals.sessions.test.ts` änderte sich beim Bauen nicht nur Import und Store: Die zwei `beforeEach` sind zu einem zusammengelegt (`api = fakeApi()` steht jetzt am Anfang des zweiten). Ablauf und Prüfungen sind gleich.
+- 2026-12-25, Befund NACHARBEIT-1 behoben: Die zwei `beforeEach` in `terminals.sessions.test.ts` sind wieder getrennt und stehen wie vorher; die Zeile, die für `max-lines` fehlte, spart ein zusammengelegter Import (`FakeApi` kommt jetzt über `api-module.ts`). Die Abweichung oben gilt damit nicht mehr, der Diff der Tests zeigt nur Importe und Store-Namen.

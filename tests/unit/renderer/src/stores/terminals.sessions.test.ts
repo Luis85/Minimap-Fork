@@ -1,7 +1,6 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fakeApi } from '../../../api-module'
-import type { FakeApi } from '../../../fake-api'
+import { fakeApi, type FakeApi } from '../../../api-module'
 import type { ResumeSessionResult, Session } from '@src/shared/session'
 import type { TerminalExit } from '@src/shared/terminal'
 import { useSessionPanesStore } from '@src/renderer/src/stores/session-panes'
@@ -21,6 +20,9 @@ import { terminalEnd } from '@tests/fakes/terminal-id'
 
 /** Die Fake-API dieses Tests (`tests/unit/setup-dom.ts` legt je Test eine frische an). */
 let api: FakeApi
+beforeEach(() => {
+  api = fakeApi()
+})
 
 const session = (id: string, location: Session['location'] = 'background', more: Partial<Session> = {}): Session =>
   buildSession({ id, location, title: `Titel ${id}`, ...more })
@@ -56,7 +58,6 @@ const dropAt = (edge: 'left' | 'right', dropped: { sessionId: SessionId } | { pa
   drag.dropAtEdge({ pane: mainView.activePane!, edge }, dropped)
 
 beforeEach(() => {
-  api = fakeApi()
   vi.clearAllMocks()
   api.terminal.showElsewhere.mockResolvedValue(false)
   setActivePinia(createPinia())

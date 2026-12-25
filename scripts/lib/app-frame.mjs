@@ -97,7 +97,7 @@ const report = (heading, { added, orphaned }) => [
   ...(added.length > 0 ? [heading, ...added.map((line) => `  ${line}`)] : []),
   ...(orphaned.length > 0
     ? [
-        `Diesen Import gibt es nicht mehr, die Zeile streichen (${orphaned.length}):`,
+        `Diesen Import gibt es nicht mehr, die Zeile streichen (${orphaned.length}); ist die Datei umgezogen, stattdessen ihren Pfad in der Zeile ändern:`,
         ...orphaned.map(({ file, line }) => `  ${file}: ${line}`)
       ]
     : [])
