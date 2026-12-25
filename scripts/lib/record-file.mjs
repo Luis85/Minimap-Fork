@@ -11,9 +11,9 @@
 // ihr Name den Ordner der Akten: Für den Ordner des Ziels gilt eine andere Sperre, und keiner räumt die des anderen weg.
 import { createHash, randomUUID } from 'node:crypto'
 import { accessSync, chmodSync, constants, lstatSync, readFileSync, readdirSync, readlinkSync } from 'node:fs'
-import { realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, realpathSync, renameSync, rmSync, rmdirSync, statSync, writeFileSync } from 'node:fs'
 import { hostname } from 'node:os'
-import { dirname, join } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { processAlive } from './file-lock.mjs'
 
 /** Ein Aufruf, den ein Skript ablehnt; die Meldung ist für den Aufrufer. */
@@ -142,11 +142,53 @@ function liveClaims(folder, own, place) {
   })
 }
 
-/** Wartet, bis die Sperre `own` die einzige lebende ist. @param {string} folder @param {string} own @param {string} place */
-function acquire(folder, own, place) {
+/** Legt den Ordner an und merkt sich in `made`, was dafür fehlte. @param {string} folder @param {Set<string>} made */
+function makeFolder(folder, made) {
+  const missing = []
+  for (let path = resolve(folder); !existsSync(path); path = dirname(path)) missing.push(path)
+  if (!missing.length) return
+  for (const path of missing) made.add(path)
+  mkdirSync(folder, { recursive: true })
+}
+
+/** Nimmt angelegte Ordner wieder weg; in welchem etwas liegt, der bleibt. @param {Set<string>} made */
+function removeFolders(made) {
+  // Von innen nach außen, auch wenn einer erst im zweiten Anlauf dazukam.
+  for (const path of [...made].sort((one, other) => other.length - one.length)) {
+    try {
+      rmdirSync(path)
+    } catch {
+      // Ein anderer Aufruf braucht ihn schon.
+    }
+  }
+}
+
+/** Legt die eigene Sperre an, mit `made` auch den Ordner. @param {string} folder @param {string} own @param {Set<string> | undefined} made */
+function claimFolder(folder, own, made) {
+  if (isThere(join(folder, own))) return
+  for (let left = 100; ; left--) {
+    try {
+      if (made) makeFolder(folder, made)
+      writeFileSync(join(folder, own), '', { flag: 'wx' })
+      return
+    } catch (error) {
+      // Ein gescheiterter Aufruf hat den Ordner, den er angelegt hatte, dazwischen weggenommen.
+      if (!made || codeOf(error) !== 'ENOENT' || !left) throw error
+    }
+  }
+}
+
+/**
+ * Wartet, bis die Sperre `own` die einzige lebende ist.
+ * @param {string} folder
+ * @param {string} own
+ * @param {string} place
+ * @param {Set<string> | undefined} made
+ */
+function acquire(folder, own, place, made) {
   const end = Date.now() + WAIT_MS
   for (;;) {
-    if (!isThere(join(folder, own))) writeFileSync(join(folder, own), '', { flag: 'wx' })
+    claimFolder(folder, own, made)
     const claims = liveClaims(folder, own, place)
     const others = claims.filter((name) => name !== own)
     // Fehlt die eigene, hat sie jemand für verwaist gehalten: von vorn.
@@ -220,24 +262,29 @@ function replace(claim, draft, { file, text, before, from = file }) {
 }
 
 /**
- * Fährt `step`, während kein anderes Skript Akten in `folder` schreibt; der Ordner ist vorhanden. `step` läuft synchron
+ * Fährt `step`, während kein anderes Skript Akten in `folder` schreibt. Der Ordner ist vorhanden; mit `creates` entsteht
+ * er, und scheitert der Aufruf, verschwindet er wieder. `step` läuft synchron
  * und bekommt die eine Funktion, die schreibt: `file` erhält `text`, wenn die Akte noch die gelesenen Bytes `before` hat
  * (ohne `before`: wenn es sie noch nicht gibt); `from` ist ihr bisheriger Name. Sie wirft `Refused` mit Datei und Grund,
  * und dann ist alles, wie es war. Nicht verschachteln: Je Prozess gibt es eine Sperre.
  * @template T
  * @param {string} folder
  * @param {(write: (change: { file: string, text: string, before?: Buffer, from?: string }) => void) => T} step
+ * @param {{ creates?: boolean }} [options]
  * @returns {T}
  */
-export function withRecordLock(folder, step) {
+export function withRecordLock(folder, step, { creates = false } = {}) {
   const place = placeOfPids()
   const own = `.sperre-${Date.now()}-${process.pid}-${place}-${randomUUID()}.log`
+  /** @type {Set<string>} */
+  const made = new Set()
+  let done = false
   try {
     reported(folder, () => {
-      acquire(folder, own, place)
+      acquire(folder, own, place, creates ? made : undefined)
       discardDrafts(folder)
     })
-    return step((change) => {
+    const result = step((change) => {
       let draft = ''
       try {
         reported(change.from ?? change.file, () => {
@@ -248,8 +295,11 @@ export function withRecordLock(folder, step) {
         if (draft) discard(draft)
       }
     })
+    done = true
+    return result
   } finally {
     discard(join(folder, own))
+    if (!done) removeFolders(made)
   }
 }
 

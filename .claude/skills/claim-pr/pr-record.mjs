@@ -24,7 +24,7 @@
 // GitHub legt dann gar keine neue Akte an; vorhandene, unbeschädigte gleicht er immer weiter ab.
 // Lesen und Schreiben einer Akte laufen unter einer Sperre für den Ordner (scripts/lib/record-file.mjs): Zwei Aufrufe
 // warten aufeinander. Ändert ein anderes Programm die Akte dazwischen, scheitert der Aufruf und lässt sie, wie sie ist.
-import { existsSync, mkdirSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
   FIELDS,
@@ -89,15 +89,15 @@ let save
 
 /**
  * Fährt Lesen und Schreiben ohne ein anderes Skript dazwischen. Den Ordner legt nur an, wer eine neue Akte schreiben
- * könnte (`creates`); ohne ihn gibt es nichts zu ändern.
+ * könnte (`creates`), und scheitert er, bleibt keiner zurück; ohne ihn gibt es nichts zu ändern.
  */
 function exclusively(step, creates = false) {
-  if (creates) mkdirSync(folder, { recursive: true })
-  if (!existsSync(folder)) return step()
-  return withRecordLock(folder, (write) => {
+  if (!creates && !existsSync(folder)) return step()
+  const locked = (write) => {
     save = write
     return step()
-  })
+  }
+  return withRecordLock(folder, locked, { creates })
 }
 
 /** Scheitert vor jedem Schreiben, wenn dabei etwas aus dem Kopf der gelesenen Akte verloren ginge. */
