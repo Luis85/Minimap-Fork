@@ -1,5 +1,6 @@
 import type { Messages } from '../../../shared/i18n'
 import type { MonitoredRun } from '../../../shared/contract/workflow-runs'
+import { haltOf } from '../../../shared/workflows/halt'
 import type { WorkflowCheckpoint, WorkflowRun } from '../../../shared/workflows/journal'
 import type { Intervention } from '../../../shared/workflows/intercept'
 import type { EngineState } from '../../../shared/workflows/engine'
@@ -8,6 +9,11 @@ import type { WorkflowUsage } from '../../../shared/workflows/effects'
 type Labels = Messages['workflows']
 export function taskName(run: WorkflowRun, id: string) {
   return run.definition.nodes.find((n) => n.id === id)?.name || id
+}
+/** Das Zustandswort eines Laufs an diesem Prüfpunkt: „Angehalten“, wenn Minimap ihn anhält, „Pausiert“ von Hand. */
+export function runWord({ checkpoints }: WorkflowRun, { sequence, state }: WorkflowCheckpoint, labels: Labels): string {
+  const until = checkpoints.filter((point) => point.sequence <= sequence)
+  return haltOf({ checkpoints: until }) ? labels.monitor.halted : labels.canvas.simulation.states[state.status]
 }
 export function activity(run: WorkflowRun, entry: WorkflowCheckpoint, labels: Labels) {
   const previous = run.checkpoints[entry.sequence - 2]

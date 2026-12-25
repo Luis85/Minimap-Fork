@@ -37,7 +37,16 @@ describe('defineOperation (agenten-zugriff/14)', () => {
   })
 
   it('der Katalog hat Anwendungsfall 1 (agenten-zugriff/08, 09), die Fassung Hauptnummer.Nebennummer', () => {
-    expect(AGENT_OPERATIONS.map(({ id }) => id)).toEqual(['view.windows', 'view.show', 'view.capture'])
+    // Bewusst wörtlich: Eine neue Operation fällt hier auf, auch eine, die einschaltet oder Rechte erweitert.
+    expect(AGENT_OPERATIONS.map(({ id }) => id)).toEqual([
+      'view.windows',
+      'view.show',
+      'view.capture',
+      'autopilots.events',
+      'autopilots.list',
+      'autopilots.propose',
+      'autopilots.withdraw'
+    ])
     expect(AGENT_API_VERSION).toMatch(/^\d+\.\d+$/)
   })
 

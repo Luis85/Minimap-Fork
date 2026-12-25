@@ -87,6 +87,34 @@ export const workflowInspector = {
     command: 'Command result',
     ticket: 'Ticket status'
   },
+  facts: {
+    title: 'Checked conditions',
+    pull: 'Pull request',
+    choose: 'Choose',
+    minutes: 'Deadline in minutes',
+    condition: 'Condition',
+    add: 'Add condition',
+    remove: 'Remove condition',
+    kinds: {
+      'checks-passed': 'CI green',
+      draft: 'Draft status',
+      label: 'Label set',
+      review: 'Review submitted',
+      opened: 'New pull request'
+    },
+    label: 'Label',
+    verdict: 'Verdict',
+    state: 'Status',
+    branch: 'Branch',
+    states: { draft: 'Draft', ready: 'Not a draft' },
+    verdicts: { approved: 'approved', changes: 'changes requested' },
+    words: {
+      checks: 'CI green',
+      label: (name: string, fresh: boolean) => `Label “${name}”${fresh ? ' newly set' : ''}`,
+      review: (verdict: string) => `Review: ${verdict}`,
+      opened: (branch: string, draft: boolean) => `New ${draft ? 'draft ' : ''}pull request from ${branch}`
+    }
+  },
   calledWorkflow: 'Workflow ID',
   version: 'Published version',
   invalidTask: 'Task settings are invalid.',

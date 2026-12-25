@@ -3,6 +3,27 @@ import { isRecord } from '../../../shared/util/as-object'
 import { workflowCall } from '../../../shared/workflows/service'
 import type { WorkflowExecution } from '../executor'
 
+/**
+ * Eine Frist, die sich um jeden Halt des Laufs verschiebt (workflows/84): `haltedFor` nennt dessen Dauer seit `since`.
+ * Solange er anhält, sieht sie höchstens jede Sekunde nach. Das Ergebnis hebt die Frist auf.
+ */
+export function startDeadline(
+  { since, ms, haltedFor }: { since: number; ms: number; haltedFor?: ((since: number) => number) | undefined },
+  expire: () => void
+): () => void {
+  const left = () => since + ms + (haltedFor?.(since) ?? 0) - Date.now()
+  let timer: NodeJS.Timeout
+  const arm = (delay: number) => {
+    timer = setTimeout(() => {
+      if (haltedFor?.(since) && left() > 0) arm(Math.max(1000, left()))
+      else expire()
+    }, delay)
+    timer.unref()
+  }
+  arm(Math.max(0, left()))
+  return () => clearTimeout(timer)
+}
+
 const integer = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
 const minutes = v.pipe(integer, v.minValue(1), v.maxValue(Math.floor(2147483647 / 60000)))
 

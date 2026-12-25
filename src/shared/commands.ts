@@ -175,6 +175,8 @@ export interface FeatureMenuState {
   startBlocked: string | undefined
   /** Im geöffneten Epic (workflow-board/50). */
   inOpenEpic: boolean
+  /** Ob es Fastlane trägt (workflows/87); `undefined` an einem eingestellten Feature, dort fehlt der Eintrag. */
+  fastlane?: boolean | undefined
   /** Wo die Karte in einer Liste steht, die sich ordnen lässt (workflow-board/61); sonst keine Einträge dafür. */
   place?: ListPlace | undefined
 }
@@ -219,6 +221,16 @@ export const featureMenuCommands = {
     reason: (_m, s) => s.startBlocked
   },
   'feature-edit': { title: (m) => m.workflow.features.menu.edit, section: 'edit' },
+  'feature-set-fastlane': {
+    title: (m) => m.workflow.features.menu.setFastlane,
+    visible: (s) => s.fastlane === false,
+    section: 'edit'
+  },
+  'feature-remove-fastlane': {
+    title: (m) => m.workflow.features.menu.removeFastlane,
+    visible: (s) => s.fastlane === true,
+    section: 'edit'
+  },
   'feature-epic': { title: (m) => m.workflow.features.menu.epic, enabled: configured, section: 'edit' },
   'feature-remove-from-epic': {
     title: (m) => m.workflow.features.menu.removeFromEpic,

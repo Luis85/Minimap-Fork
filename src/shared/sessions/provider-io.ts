@@ -40,14 +40,15 @@ export interface ListedAgent {
  * `account`: die Instanz des Kontos, in dem Claude startet (mehrere-konten/04); ohne Angabe das erste.
  * `template`: der Kontext der Vorlagenvariablen aus dem Schritt des Starts, mit dem der Aufruf Zusatzargumente und
  * Zusatzvariablen füllt (cli-aufrufe/35). `unattended`: der Start ohne Klick des Autopiloten (Q45) über seinen Weg
- * `claude.autopilot` mit dem Profil daraus; `autoHidden`: die Claude-Konfiguration blendet `auto` aus.
+ * `claude.autopilot` mit dem Profil daraus; `autoHidden`: die Claude-Konfiguration blendet `auto` aus;
+ * `denied`: Werkzeuge, die diese Session nicht nutzen darf (workflows/74).
  */
 export type StartInput = Omit<NewSessionChoices, 'providerId' | 'effort'> &
   Partial<Pick<NewSessionRequest, 'name' | 'prompt' | 'account' | 'studio' | 'workContexts' | 'extension'>> & {
     /** Die Instanz im Register und ihr Aufwand als Text: Beides kennt nur der Anbieter (workflows/82). */
     providerId?: string | undefined
     effort?: string | undefined
-    unattended?: { autoHidden: boolean } | undefined
+    unattended?: { autoHidden: boolean; denied?: readonly string[] | undefined } | undefined
     workContextConfig?: string | undefined
     toolConfigs?: readonly SessionToolConfig[] | undefined
     interactionsConfig?: string | undefined

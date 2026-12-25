@@ -2,6 +2,7 @@ import type { WorkflowHttp } from '../ports/workflow-http'
 import type { WorktreeFiles } from '../ports/git-files'
 import { permitsSessionReuse, promptLevel } from '../../shared/workflows/effects'
 import { targets } from '../../shared/provider-settings'
+import { folderKey, pathPlatformFor } from '../../shared/path-containment'
 import { gitAction } from '../../shared/workflows/git'
 import { writesCheckout } from '../../shared/workflows/checkout'
 import type { RouteDependencies } from '../ipc/routes/all'
@@ -10,6 +11,7 @@ import {
   createWorkflowGit,
   createExternalExecutor,
   createServiceExecutor,
+  refused,
   type WorkflowExecutor,
   type WorkflowExecution,
   type WorkflowOutcome,
@@ -17,6 +19,10 @@ import {
 } from '../workflows'
 import { serviceAction } from '../../shared/workflows/service'
 import { createWorkflowInteractive } from './workflow-interactive'
+import { sessionActivity } from './workflow-session-activity'
+import { workflowSessionHalt } from './workflow-session-halt'
+import { autopilotSessions } from './autopilot-parts'
+import { workflowAccounts } from './workflow-account'
 import { workflowAgents, type WorkflowAgents } from './workflow-agents'
 import { lendWriter } from '../sessions'
 
@@ -53,6 +59,7 @@ function localAuthority(parts: RouteDependencies, agents: WorkflowAgents): Workf
 
 function gitFor(parts: RouteDependencies, gitFiles: Pick<WorktreeFiles, 'realPath'>) {
   const { worktrees, list, terminals } = parts
+  const paths = pathPlatformFor(parts.platform.id)
   return createWorkflowGit({
     // Erst beim Schritt gelesen, wie jede Abhängigkeit der Routen.
     get git() {
@@ -65,8 +72,24 @@ function gitFor(parts: RouteDependencies, gitFiles: Pick<WorktreeFiles, 'realPat
       return 'value' in status ? status.value : null
     },
     real: (path) => gitFiles.realPath(path),
-    async create(root, base, short, signal) {
-      const tree = await worktrees.create(root, { kind: 'new', base, short }, signal)
+    adopt: (root, path) => worktrees.adopt(root, path),
+    automatic: (root, { path, branch }) =>
+      worktrees
+        .viewsOf(root)
+        .some(
+          (tree) =>
+            tree.automaticBranch === branch &&
+            !tree.lockedByOther &&
+            folderKey(tree.path, paths) === folderKey(path, paths)
+        ),
+    async occupy(root, path, runId) {
+      const claim = await parts.nativeSessions.claimWriter(root, path, { kind: 'workflow', label: runId })
+      if ('value' in claim) return claim.value
+      return { reason: claim.reason === 'busy' ? 'checkout-busy' : 'worktree-missing' }
+    },
+    async create(root, base, short, signal, pull) {
+      const named = pull && { pullRequestBranch: pull.branch, existingBranch: pull.existing }
+      const tree = await worktrees.create(root, { kind: 'new', base, short, ...named }, signal)
       return 'path' in tree ? tree : undefined
     },
     async remove(root, folder) {
@@ -106,11 +129,11 @@ function guarded(executor: WorkflowExecutor, parts: RouteDependencies, agents: W
       const hold = await reserveStep(input, parts, agents)
       if (hold === 'free') return executor.execute(input)
       if (hold === 'checkout-busy') return { value: { kind: 'reject', blockedBy: hold } }
-      if (!hold) return { value: { kind: 'reject' } }
+      if (!hold) return { value: refused(input) }
       const owner = lendWriter(hold)
       try {
         if (input.signal?.aborted) return { value: { kind: 'reject' } }
-        if (input.stillAllowed && !(await input.stillAllowed())) return { value: { kind: 'reject' } }
+        if (input.stillAllowed && !(await input.stillAllowed())) return { value: refused(input) }
         return await executor.execute(input.node.kind === 'prompt' ? { ...input, takeWriter: owner.take } : input)
       } finally {
         owner.dispose()
@@ -134,8 +157,16 @@ export function withWorkflowActors(
     model,
     id = targets.background.instanceId
   ) => parts.policy.allows(root, { instanceId: id, kind: 'terminal', autonomous: true, model }, cwd)
+  const resume = { ...parts.sessions.resume, terminalAllowed, holdBackground: list?.holdBackground }
   const interactive = createWorkflowInteractive({
     agents,
+    autoHidden: async (folder) => {
+      try {
+        return await data.autoModeHidden(folder, await platform.shellVariables(data.settingsVariables))
+      } catch {
+        return true
+      }
+    },
     allows: parts.policy.allows,
     accounts: parts.unattendedAccount,
     native: parts.nativeSessions,
@@ -154,23 +185,30 @@ export function withWorkflowActors(
       gitCli: parts.gitCli,
       callOverrides: parts.callOverrides
     },
-    resume: {
-      ...parts.sessions.resume,
-      terminalAllowed,
-      holdBackground: list?.holdBackground
-    },
+    resume,
     dialog: parts.system.dialog,
     list,
     terminals,
     scopeOf: scopes.scopeOf,
     text: (id) => parts.prompts.filled(id),
-    registry
+    registry,
+    // Erst beim Schritt gelesen, wie jede Abhängigkeit der Routen.
+    git: { head: (folder) => parts.git.workflow.head(folder) }
   })
   const services = createServiceExecutor({
     files,
     shell,
     message: (input) => localMessage(parts, input),
     workflow: async (input) => (input.callChild ? input.callChild(input) : { kind: 'reject' })
+  })
+  const haltSessions = workflowSessionHalt({
+    stop: parts.sessions.stop,
+    resume: { ...resume, terminals },
+    terminals,
+    sessionsOf: autopilotSessions(list, parts.nativeSessions?.overview).sessionsOf,
+    claimWriter: (...args) => parts.nativeSessions.claimWriter(...args),
+    accounts: parts.unattendedAccount && workflowAccounts(parts.unattendedAccount, resume.cli),
+    text: (id) => parts.prompts.filled(id)
   })
   const actors = [interactive, services, git.executor]
   if (http) actors.push(createExternalExecutor(http, (text) => files.hash.sha256OfText(text)))
@@ -180,7 +218,11 @@ export function withWorkflowActors(
       executors: actors.map((actor) => guarded(actor, parts, agents)),
       prepareWorkspace: git.prepareWorkspace,
       authority: localAuthority(parts, agents),
-      agents: agents.list
+      agents: agents.offered,
+      checking: parts.claudeReady.checking,
+      unattended: agents.unattended,
+      haltSessions,
+      sessionActivity: sessionActivity(list, parts.nativeSessions?.overview)
     }
   }
 }

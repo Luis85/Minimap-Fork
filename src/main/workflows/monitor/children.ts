@@ -2,7 +2,8 @@ import { caller } from '../runs/family'
 import type { WorkflowRun } from '../../../shared/workflows/journal'
 import type { EngineValues } from '../../../shared/workflows/engine'
 import { serviceAction, serviceInputs, serviceOutputs, workflowCall } from '../../../shared/workflows/service'
-import { serviceTiming } from '../services/timing'
+import { haltedFor } from '../../../shared/workflows/halt'
+import { serviceTiming, startDeadline } from '../services/timing'
 import type { WorkflowExecution, WorkflowOutcome } from '../executor'
 import type { createWorkflowLibrary } from '../library'
 import type { createWorkflowPolicy } from '../policy'
@@ -55,6 +56,11 @@ function recursive(runs: Parts['runs'], parent: WorkflowRun, child: string) {
     if ('reason' in prior) return true
     current = prior.run
   }
+}
+
+/** Der aufgerufene Lauf arbeitet im Worktree des ersten und startet Sessions wie er (workflows/74). */
+function inheritedFrom({ pull, runId, unattended }: WorkflowRun) {
+  return { pull: pull && { ...pull, owner: pull.owner ?? runId }, unattended }
 }
 
 export function createChildCalls(parts: Parts) {
@@ -126,7 +132,12 @@ export function createChildCalls(parts: Parts) {
     const issued = call?.run.checkpoints.find((point) => point.issued.includes(call.address.invocationId))
     if (!limit || !issued) return
     deadlines.add(child.runId)
-    setTimeout(() => cancel(child.runId, page), Math.max(0, issued.at + limit - Date.now())).unref()
+    const parent = call.run
+    const halted = (since: number) => {
+      const read = parts.runs.get(parent.runId)
+      return haltedFor('run' in read ? read.run : parent, since, Date.now())
+    }
+    startDeadline({ since: issued.at, ms: limit, haltedFor: halted }, () => cancel(child.runId, page))
   }
 
   /** Beim Öffnen eines Fensters: Ergebnisse und Fristen der Aufrufe, auf die nach einem Neustart niemand wartet. */
@@ -159,21 +170,18 @@ export function createChildCalls(parts: Parts) {
     const verdict = await parts.beforeRun({ ...subject, source: run.runId })
     if (signal?.aborted || !input.stillAllowed || !(await input.stillAllowed())) return { kind: 'reject' }
     if (signal?.aborted || !parts.policy.granted(approved.plan)) return { kind: 'reject' }
-    const start = parts.runs.start(
-      doc.definition,
-      runId,
-      verdict.values,
-      undefined,
-      approved.plan,
-      {
+    const start = parts.runs.start(doc.definition, runId, {
+      values: verdict.values,
+      approved: approved.plan,
+      source: {
         runId: run.runId,
         sequence: run.checkpoints.length,
         invocationId: input.command.invocationId
       },
-      undefined,
-      run.review,
-      verdict.gate
-    )
+      review: run.review,
+      gate: verdict.gate,
+      ...inheritedFrom(run)
+    })
     if ('reason' in start) return { kind: 'reject' }
     // Ein Eingang im Journal ist noch kein Abschluss. Ohne belegtes Ende bleibt
     // der übergeordnete Auftrag ungeklärt, auch bei Zeitablauf oder Abbruch.

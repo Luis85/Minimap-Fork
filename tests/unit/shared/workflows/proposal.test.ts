@@ -28,6 +28,7 @@ const read = (...history: HistoryEntry[]) => Object.fromEntries(proposedValues(n
 
 describe('Bitte um die Ausgaben', () => {
   it.each(['de', 'en'] as const)('hängt die Felder mit ihrem Typ an den Auftrag (%s)', (language) => {
+    expectGolden(`workflow/resume.${language}.txt`, catalogueTexts(language)('workflow.resume'))
     expectGolden(`workflow/outputs.${language}.txt`, withOutputRequest(node(), 'Prüfe', catalogueTexts(language)))
   })
   it('lässt einen Auftrag ohne Ausgaben und jede andere Aufgabe unverändert', () => {
