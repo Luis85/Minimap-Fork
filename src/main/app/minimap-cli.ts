@@ -8,9 +8,12 @@
  * Tokens kommen aus `MINIMAP_AGENT_TOKEN` und `MINIMAP_CLIENT_TOKEN`, der Ordner aus `--folder` oder dem
  * Arbeitsordner, die Sprache aus dem System.
  *
+ * `minimap ecs` (studio-ecs/35) kommt aus dem Katalog wie jeder Befehl. Daneben bleibt die öffentliche Form auf
+ * mitgelieferten Daten, ohne App und Aufrufer (`isPublicEcs`).
+ *
  * Nahtstellen für später:
- * - **Ohne App** (`needsApp: false`): `local` beantwortet eine Operation im Programm selbst; heute gibt es keine
- *   solche, darum geht jede über die Tür.
+ * - **Ohne App** (`needsApp: false`): `local` beantwortet eine Operation im Programm selbst; der Einstieg gibt heute
+ *   keine an, darum geht jede über die Tür und antwortet wie über MCP.
  *
  * Bilder (agenten-zugriff/09): Eine Operation mit Bild verlangt `--out <datei>|-` (`parseCli`). `--out <datei>` schreibt
  * das erste Bild der Antwort in die Datei (relativ zum Arbeitsordner), Text oder Hülle wie sonst auf stdout; `--out -`
@@ -18,8 +21,8 @@
  * schreibt sonst nichts auf die Platte, die App gar nichts.
  */
 import { writeFile } from 'node:fs/promises'
-import { ecsCli } from '../../shared/studio/ecs-operations'
 import { resolve } from 'node:path'
+import { presentedToken } from '../../shared/agent-api/caller-tokens'
 import { AGENT_OPERATIONS } from '../../shared/agent-api/catalog'
 import { cliHelp, cliLanguage, cliOutput, parseCli, type CliOutput } from '../../shared/agent-api/cli-face'
 import type { OperationCatalog } from '../../shared/agent-api/define-operation'
@@ -33,6 +36,7 @@ import {
 import type { AgentApiAnswer } from '../../shared/agent-api/mcp-face'
 import { AGENT_DOOR_VARIABLE } from '../../shared/agent-api/server-identity'
 import { messagesFor } from '../../shared/i18n'
+import { ecsCli } from '../../shared/studio/ecs-operations'
 import { agentDoorClient, defaultDoorFile } from '../adapters/agent-api-door/client'
 import { platform } from '../adapters/platform'
 import { tokensFromEnvironment } from '../agent-api'
@@ -65,11 +69,21 @@ async function askDoor(door: AgentDoorClient, frame: object): Promise<DoorReply>
   return doorReplyOfAsked(await door.ask(frame))
 }
 
+/**
+ * Die öffentliche Form von `minimap ecs` (`ecsCli`, wie am Einstieg der App): rechnet nur auf mitgelieferten und
+ * übergebenen Daten, fragt weder App noch Tor. Sie nimmt keine Flags, sondern ein JSON-Argument. Ein Verb des Katalogs
+ * ohne Argument gehört ihr nur ohne Token; mit Token gibt es einen Aufrufer, und das Tor antwortet wie über MCP.
+ */
+function isPublicEcs({ argv: [area, verb, ...rest], env }: MinimapCliRun): boolean {
+  if (area !== 'ecs' || [verb, ...rest].some((argument) => argument?.startsWith('-'))) return false
+  if (rest.length > 0 || !AGENT_OPERATIONS.some(({ id }) => id === `ecs.${verb}`)) return true
+  const { agentToken, clientToken } = tokensFromEnvironment(env)
+  return presentedToken(agentToken) === undefined && presentedToken(clientToken) === undefined
+}
+
 /** Ein Aufruf des Programms: was es ausgibt und mit welchem Exitcode es endet. */
 export async function runMinimapCli(run: MinimapCliRun): Promise<CliOutput> {
-  // Der bestehende öffentliche Studio-Befehl arbeitet ausschließlich auf gelieferten Daten.
-  // Auch das eigenständige Programm verwendet genau den Handler des App-Einstiegs.
-  if (!run.operations && run.argv[0] === 'ecs') {
+  if (!run.operations && isPublicEcs(run)) {
     const reply = ecsCli(run.argv.slice(1))
     return { stdout: JSON.stringify(reply) + '\n', stderr: '', exitCode: 'reason' in reply ? 1 : 0 }
   }
