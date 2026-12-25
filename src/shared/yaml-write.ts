@@ -103,13 +103,61 @@ class MapPatch {
       added.push(this.entry(key, after[key]))
       return []
     })
-    return added.length ? [...edits, this.insertion(added, after)] : edits
+    if (!added.length) return edits
+    const last = this.places.at(-1)
+    return [...edits, this.insertion(added, last?.key === undefined || after[last.key] !== undefined)]
   }
 
   /** Ein Schlüssel hinter `?` beginnt damit; sonst stünde sein neuer Eintrag im Schlüssel. */
   private explicit(place: Place): Place {
     const before = /\?\s+$/.exec(this.text.slice(this.lineStart(place.from), place.from))
     return before && !this.flow ? { ...place, from: place.from - before[0].length } : place
+  }
+
+  /** Die Einträge mit dem Text, den `write` zum bisherigen gibt; neue stehen am Ende des Kopfs. */
+  rewritten(writers: ReadonlyMap<string, EntryWriter>): Edit[] | undefined {
+    const edits: Edit[] = []
+    const added: string[] = []
+    for (const [key, write] of writers) {
+      const at = this.places.findIndex((place) => place.key === key)
+      const edit = at < 0 ? undefined : this.section(at)
+      const text = write(edit && this.unindented(edit.text), this.flow)
+      if (text === undefined) return undefined
+      if (edit) edits.push({ ...edit, text: this.indented(text) })
+      else added.push(this.indented(text))
+    }
+    return added.length ? [...edits, this.flow ? this.insertion(added, true) : this.appended(added)] : edits
+  }
+
+  private appended(added: string[]): Edit {
+    const end = this.text.length
+    return { from: end, to: end, text: added.map((entry) => `${this.indent}${entry}\n`).join('') }
+  }
+
+  private section(at: number): Edit {
+    const { from } = this.places[at]!
+    const to = this.sectionEnd(at)
+    return { from, to, text: this.text.slice(from, to) }
+  }
+
+  /** Das Ende eines Eintrags vor dem nächsten, ohne Leerzeilen und Kommentare, die zu diesem gehören. */
+  private sectionEnd(at: number): number {
+    const { from, to } = this.places[at]!
+    if (this.flow) return to
+    const next = this.places[at + 1]
+    const lines = this.text.slice(from, next ? this.lineStart(next.from) : this.text.length).split('\n')
+    const isOutside = (line: string): boolean =>
+      line.trim() === '' || (line.startsWith(`${this.indent}#`) && lines.length > 1)
+    while (isOutside(lines.at(-1) ?? 'x')) lines.pop()
+    return from + lines.join('\n').replace(/\r$/, '').length
+  }
+
+  private indented(text: string): string {
+    return text.replace(/\n(?!\n)/g, `\n${this.indent}`)
+  }
+
+  private unindented(text: string): string {
+    return text.replace(/\r\n/g, '\n').replaceAll(`\n${this.indent}`, '\n')
   }
 
   private lineStart(at: number): number {
@@ -123,7 +171,7 @@ class MapPatch {
   }
 
   private entry(key: string, value: unknown): string {
-    return entryText(key, value, this.flow, this.style.lineWidth).replace(/\n(?!\n)/g, `\n${this.indent}`)
+    return this.indented(entryText(key, value, this.flow, this.style.lineWidth))
   }
 
   private change(at: number, before: unknown, after: unknown): Edit[] {
@@ -156,19 +204,24 @@ class MapPatch {
     return (this.map?.range?.[1] ?? 1) - 1
   }
 
-  /** Neue Einträge hinter dem letzten; er kann im selben Zug wegfallen. */
-  private insertion(added: string[], after: Data): Edit {
+  /** Neue Einträge hinter dem letzten; ohne `lastStays` fällt er im selben Zug weg. */
+  private insertion(added: string[], lastStays: boolean): Edit {
     const last = this.places.at(-1)
     if (this.flow) {
-      const stays = last && !(last.key !== undefined && after[last.key] === undefined)
-      const at = stays ? last.to : this.closing()
-      return { from: at, to: at, text: (stays ? ', ' : '') + added.join(', ') }
+      const at = last && lastStays ? last.to : this.closing()
+      return { from: at, to: at, text: (last && lastStays ? ', ' : '') + added.join(', ') }
     }
     const at = last ? this.lineAfter(last) : this.text.length
     const text = added.map((entry) => `${this.indent}${entry}\n`).join('')
     return { from: at, to: at, text, ...(last && last.start === last.to && { behind: last.from }) }
   }
 }
+
+/**
+ * Der neue Text eines Eintrags `schlüssel: wert` zu seinem bisherigen, ohne die Einrückung des Abschnitts und mit
+ * Zeilenenden `\n`; `old` fehlt, wenn es ihn noch nicht gibt. `flow`: Er steht in `{…}`. `undefined`: Er bleibt nicht heil.
+ */
+export type EntryWriter = (old: string | undefined, flow: boolean) => string | undefined
 
 function applied(text: string, edits: readonly Edit[]): string {
   let at = 0
@@ -178,6 +231,59 @@ function applied(text: string, edits: readonly Edit[]): string {
     at = edit.to
   }
   return out + text.slice(at)
+}
+
+/** Der Kopf im Text der Datei, so weit ihn beide Schreiber brauchen: der Abschnitt, sein Text und wo er steht. */
+function headIn(source: string, { document: { contents } }: YamlHead) {
+  const yaml = splitHead(source)?.yaml
+  if (yaml === undefined || (contents !== null && !isMap(contents))) return undefined
+  const start = source.indexOf('\n') + 1
+  const eol = /^\r?\n/.exec(source.slice(start + yaml.length, start + yaml.length + 2))?.[0] ?? ''
+  // Mit dem Umbruch vor der Schlusslinie: So endet jeder Eintrag mit seiner Zeile.
+  return { map: contents ?? undefined, text: yaml + eol, start }
+}
+
+/** Die Datei mit den Änderungen, oder `undefined`, wenn eine über etwas geht, das der Leser ohne Meldung überging. */
+function withEdits(source: string, { skipped }: YamlHead, start: number, text: string, edits: readonly Edit[]) {
+  if (edits.some(({ from, to, behind = from }) => skipped.some((at) => behind <= at && at < to))) return undefined
+  const crlf = source[start - 2] === '\r'
+  const own = crlf ? edits.map((edit) => ({ ...edit, text: edit.text.replace(/\n/g, '\r\n') })) : edits
+  return source.slice(0, start) + applied(text, own) + source.slice(start + text.length)
+}
+
+/**
+ * Die Daten `after`, wie sie sich lesen, sobald etwas hinter dem Kopf der Datei `source` steht: Der Umbruch vor der
+ * Schlusslinie fehlt im gelesenen Kopf, zählt aber zu einem Text mit `|+` am Ende, sobald noch ein Eintrag folgt.
+ */
+export function withLastBreak(
+  source: string,
+  reading: Parameters<typeof readYamlHead>[1],
+  before: unknown,
+  after: Data
+): Data {
+  const yaml = splitHead(source)?.yaml ?? ''
+  if (!isRecord(before) || !/[|>]\d?\+/.test(yaml)) return after
+  const full = readYamlHead(`${yaml}\n`, reading)?.data
+  if (!isRecord(full)) return after
+  return Object.fromEntries(
+    Object.entries(after).map(([key, value]) => [key, same(value, before[key]) ? full[key] : value])
+  )
+}
+
+/**
+ * Der Text der Datei, in dem `writers` je Schlüssel des Kopfs seinen Eintrag neu schreibt, etwa eine Liste, deren
+ * Kommentare bleiben sollen. Alles andere bleibt Zeichen für Zeichen. `undefined`, wenn der Kopf kein Abschnitt ist,
+ * ein Eintrag sich nicht schreiben ließ oder etwas verloren ginge. Ob sich das Ergebnis wie gewollt liest, prüft der
+ * Aufrufer.
+ */
+export function rewriteYamlEntries(
+  source: string,
+  head: YamlHead,
+  writers: ReadonlyMap<string, EntryWriter>
+): string | undefined {
+  const found = headIn(source, head)
+  const edits = found && new MapPatch(found.text, found.map, { lineWidth: 0, restyle: false }).rewritten(writers)
+  return edits && withEdits(source, head, found.start, found.text, edits)
 }
 
 /**
@@ -193,22 +299,18 @@ export function patchYamlHead(
   after: Data,
   { lineWidth = 0, restyle = false, ...reading }: PatchOptions = {}
 ): string | undefined {
-  const { contents } = head.document
-  const yaml = splitHead(source)?.yaml
-  if (yaml === undefined || (contents !== null && !isMap(contents))) return undefined
-  const start = source.indexOf('\n') + 1
-  const eol = /^\r?\n/.exec(source.slice(start + yaml.length, start + yaml.length + 2))?.[0] ?? ''
-  // Mit dem Umbruch vor der Schlusslinie: So endet jeder Eintrag mit seiner Zeile.
-  const text = yaml + eol
-  const patch = new MapPatch(text, contents ?? undefined, { lineWidth, restyle })
+  const found = headIn(source, head)
+  if (!found) return undefined
+  const patch = new MapPatch(found.text, found.map, { lineWidth, restyle })
   const edits = patch.edits(isRecord(head.data) ? head.data : {}, after)
   if (!edits.length) return source
-  if (edits.some(({ from, to, behind = from }) => head.skipped.some((at) => behind <= at && at < to))) return undefined
-  const crlf = source[start - 2] === '\r'
-  const own = crlf ? edits.map((edit) => ({ ...edit, text: edit.text.replace(/\n/g, '\r\n') })) : edits
-  const written = source.slice(0, start) + applied(text, own) + source.slice(start + text.length)
+  const written = withEdits(source, head, found.start, found.text, edits)
+  if (written === undefined) return undefined
   const reread = readYamlHead(splitHead(written)?.yaml ?? '', reading)
-  return reread && same(reread.data, after) ? written : undefined
+  if (!reread) return undefined
+  return same(reread.data, after) || same(reread.data, withLastBreak(source, reading, head.data, after))
+    ? written
+    : undefined
 }
 
 /** Tiefer verschachtelte Daten schreibt Minimap nicht neu. Die Köpfe dieses Repositorys sind höchstens vier Ebenen tief. */

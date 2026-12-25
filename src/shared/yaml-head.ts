@@ -11,6 +11,7 @@ import {
   isMap,
   isPair,
   isScalar,
+  isSeq,
   Lexer,
   Pair,
   Parser,
@@ -197,6 +198,19 @@ function nodesOf(document: Document): unknown[] | undefined {
     for (const child of childrenOf(node)) nodes.push(child)
   }
   return nodes
+}
+
+/**
+ * Ob eine Liste mit dem Tag `!!omap` einen Schlüssel zweimal hat. `readYamlHead` liest sie als gewöhnliche Liste; wer
+ * den Kopf danach schreibt, lehnt sie damit ab, wie `yaml` selbst.
+ */
+export function repeatsOrderedKey(document: Document): boolean {
+  if (!document.warnings.length) return false
+  return (nodesOf(document) ?? []).some((node) => {
+    if (!isSeq(node) || node.tag !== 'tag:yaml.org,2002:omap') return false
+    const names = node.items.flatMap((item) => (isMap(item) ? item.items : [])).map(({ key }) => nameOf(key, document))
+    return new Set(names).size < names.length
+  })
 }
 
 const hasAnchor = (node: unknown): boolean => (isScalar(node) || isCollection(node)) && Boolean(node.anchor)
