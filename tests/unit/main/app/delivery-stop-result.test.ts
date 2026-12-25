@@ -1,6 +1,6 @@
 /**
  * Ein Stopp rund um das Ergebnis des Anbieters (AGENT-34, Nacharbeit): Liegt es vor, schließt der Turn gewöhnlich ab, mit
- * genau einer Antwort; sonst endet er abgebrochen. In beiden Fällen ist der Empfänger danach wieder frei. Koordiniert mit
+ * genau einer Antwort; sonst endet er abgebrochen, auch wenn der Anbieter danach noch antwortet (M2-9). In beiden Fällen ist der Empfänger danach wieder frei. Koordiniert mit
  * echtem Koordinator, echten Ansprüchen und dem echten Adapter jedes Anbieters, dazu der Weg ohne Anspruch.
  */
 import { randomUUID } from 'node:crypto'
@@ -17,11 +17,15 @@ import { createInboxScanner } from '@src/main/agent-inbox/scan'
 import { defaultDeliverySettings } from '@src/shared/agent-inbox/delivery'
 import { inboxSnapshotSchema, type InboxSnapshot } from '@src/shared/agent-inbox/model'
 import { absolutePath } from '@src/shared/brands'
-import { inboxProviders, type ModelStep, type ProviderBench } from '@tests/fakes/provider-turns'
+import { answersAfterAbort, inboxProviders, type ModelStep, type ProviderBench } from '@tests/fakes/provider-turns'
 import { accepted, actor, claimsBench, live, owner, type ClaimsBench } from '../agent-inbox/claims.testutil'
 import { deliveryBench, wait } from '../agent-inbox/delivery-bench.testutil'
 
 const reply = { kind: 'reply', body: 'Geprüft' }
+const delegate = { kind: 'delegate', target: 'agent:tester', body: 'Prüf du das' }
+const decisions = [reply, { kind: 'no_reply' }, delegate]
+/** Was zusammen eintrifft, läuft zusammen. */
+const together = { quietMs: 0, longestMs: 0, count: 20, bytes: 20_000 }
 const ways = ['emergency', 'stop', 'end'] as const
 type Way = (typeof ways)[number]
 
@@ -35,6 +39,8 @@ describe.each(inboxProviders)('Stopp eines koordinierten Turns mit $provider', (
   let bench: ClaimsBench
   let cli: ProviderBench
   let step: ModelStep
+  /** Der Anbieter antwortet erst nach dem Abbruch. */
+  let late: boolean
   let app: Awaited<ReturnType<typeof start>>
   /** Läuft an jeder Stelle; der Test entscheidet, ob er dort stoppt oder wartet. */
   let reached: (moment: Moment) => unknown
@@ -44,6 +50,7 @@ describe.each(inboxProviders)('Stopp eines koordinierten Turns mit $provider', (
   beforeEach(async () => {
     bench = await claimsBench()
     step = reply
+    late = false
     reached = () => undefined
     refuseReceipts = false
     refuseLaunch = false
@@ -53,9 +60,14 @@ describe.each(inboxProviders)('Stopp eines koordinierten Turns mit $provider', (
     })
     const agents = join(bench.context, '.minimap', 'agents')
     await mkdir(agents, { recursive: true })
-    const head = 'schema_version: 2\nid: reviewer\nname: Prüfung\nactivation: addressed\ncapability_profile: read-only'
-    const profile = `---\n${head}\nprovider: ${provider}\nallowed_targets: [human:owner]\n---\nPrüfe.\n`
-    await writeFile(join(agents, 'reviewer.md'), profile)
+    const head = 'schema_version: 2\nname: Prüfung\nactivation: addressed\ncapability_profile: read-only'
+    for (const [id, targets] of [
+      ['reviewer', 'human:owner, agent:tester'],
+      ['tester', 'human:owner, agent:reviewer']
+    ]) {
+      const profile = `---\n${head}\nid: ${id}\nprovider: ${provider}\nallowed_targets: [${targets}]\n---\nPrüfe.\n`
+      await writeFile(join(agents, id + '.md'), profile)
+    }
     app = await start()
   })
   afterEach(async () => {
@@ -107,10 +119,17 @@ describe.each(inboxProviders)('Stopp eines koordinierten Turns mit $provider', (
       },
       lease: async (_, work) => work()
     })
+    // Die Prüfung darf den nächsten Agenten von sich aus aktivieren.
+    const requested = {
+      ...{ provider, role: 'worker' as const, name: 'Prüfung', actor, capabilities: [] },
+      ...{ rights: ['activate' as const], targets: [delegate.target] }
+    }
+    const held = { client: 'Prüfung', persistent: true, canPersist: true, state: 'approved' as const }
+    const grants = [{ ...held, generation: randomUUID(), requested }]
     const policy = {
       roles: access.roles,
       classifyFile: () => ({ value: 'verified' as const }),
-      review: async () => ({ value: { trust: 'verified' as const, grants: [] } })
+      review: async () => ({ value: { trust: 'verified' as const, grants } })
     }
     let shown: InboxSnapshot | undefined
     let notify: (next: InboxSnapshot) => void = () => undefined
@@ -132,7 +151,8 @@ describe.each(inboxProviders)('Stopp eines koordinierten Turns mit $provider', (
         notify = listener
         return { read: async () => shown ?? look(), dispose: () => undefined }
       },
-      provider: { turns: cli.turns, authStatus: async () => 'signed-in' },
+      provider: { turns: late ? answersAfterAbort(cli.turns) : cli.turns, authStatus: async () => 'signed-in' },
+      bundling: together,
       managed,
       dispatch: createInboxDispatch(coordinator, receipts, policy, files),
       async sourceMatches() {
@@ -149,12 +169,28 @@ describe.each(inboxProviders)('Stopp eines koordinierten Turns mit $provider', (
     return { delivery, look }
   }
 
-  async function post() {
+  async function order(threadId?: string, patch: object = {}) {
     const { coordinator, context, inboxId } = bench
-    const order = { inboxId, actor: owner, to: [actor], body: 'Prüfen', kind: 'assignment' as const }
-    const request = { ...order, idempotencyKey: randomUUID(), expectsResponse: true, references: [] }
+    const letter = { inboxId, actor: owner, to: [actor], body: 'Prüfen', kind: 'assignment' as const }
+    const request = {
+      ...letter,
+      idempotencyKey: randomUUID(),
+      expectsResponse: true,
+      references: [],
+      threadId,
+      ...patch
+    }
     const posted = await coordinator.publish(context, request, live)
     if ('reason' in posted) throw new Error(posted.reason)
+    return posted
+  }
+  /** Ein Chat, an dem auch der zweite Agent teilnimmt; ohne das nähme niemand die Weitergabe an. */
+  async function shared() {
+    const opening = { to: [actor, delegate.target], kind: 'status', expectsResponse: false }
+    return (await order(undefined, opening)).threadId
+  }
+  async function post(threadId?: string) {
+    const posted = await order(threadId)
     await app.look()
     return posted
   }
@@ -186,14 +222,25 @@ describe.each(inboxProviders)('Stopp eines koordinierten Turns mit $provider', (
     })
     return stopped
   }
+  /** Ein neuer Zusteller, dessen Anbieter den Abbruch überhört. */
+  async function startLate() {
+    await app.delivery.shutdown()
+    late = true
+    app = await start()
+  }
   /** Nach dem Fortsetzen erreicht eine Nachricht aus einem anderen Chat denselben Agenten, genau einmal. */
-  async function reachable(before: string) {
+  async function reachable(...before: string[]) {
     const [seen, written] = [cli.seen.length, await answers()]
     step = reply
     reached = () => undefined
+    if (late) {
+      await app.delivery.shutdown()
+      late = false
+      app = await start()
+    }
     expect(await app.delivery.configure(bench.context, defaultDeliverySettings)).toEqual({ ok: true })
     await post()
-    await reaches([before, 'completed'])
+    await reaches([...before, 'completed'])
     expect(cli.seen).toHaveLength(seen + 1)
     expect(await answers()).toBe(written + 1)
   }
@@ -245,6 +292,56 @@ describe.each(inboxProviders)('Stopp eines koordinierten Turns mit $provider', (
     },
     60_000
   )
+
+  const lateEnds = ways.flatMap((way) => decisions.map((decision) => ({ way, decision, kind: decision.kind })))
+  it.each(lateEnds)(
+    'veröffentlicht nichts mehr, wenn der Anbieter erst nach dem Stopp antwortet ($way, $kind)',
+    async ({ way, decision }) => {
+      await startLate()
+      step = decision
+      await post(await shared())
+      await vi.waitFor(() => expect(cli.seen).toHaveLength(1), wait)
+      expect(await stop(way)).toEqual({ ok: true })
+      await reaches(['canceled:canceled'])
+      expect(await claimed()).toEqual(['failed'])
+      await app.look()
+      expect([cli.seen.length, await answers()]).toEqual([1, 0])
+      expect(await states()).toEqual(['canceled:canceled'])
+      await reachable('canceled:canceled')
+    },
+    60_000
+  )
+
+  it.each(ways)(
+    'verwirft auch die späte Antwort auf ein Bündel und quittiert jeden Anspruch darin (%s)',
+    async (way) => {
+      await startLate()
+      await order((await order()).threadId)
+      await app.look()
+      await vi.waitFor(() => expect(cli.seen).toHaveLength(1), wait)
+      expect(await stop(way)).toEqual({ ok: true })
+      // Mit einer Kette endet nur deren Auftrag; der andere bleibt sichtbar unterbrochen.
+      const other = way === 'end' ? 'uncertain:interrupted' : 'canceled:canceled'
+      await reaches(['canceled:canceled', other])
+      expect(await claimed()).toEqual(['failed', 'failed'])
+      expect(await answers()).toBe(0)
+      await reachable('canceled:canceled', way === 'end' ? 'failed:interrupted' : other)
+    },
+    60_000
+  )
+
+  it('gibt weiter und startet den nächsten Agenten, wenn die Weitergabe schon vor dem Stopp vorlag', async () => {
+    step = delegate
+    const stopped = stopAt('released', 'stop')
+    await post(await shared())
+    expect(await stopped).toEqual({ ok: true })
+    await reaches(['completed'])
+    step = reply
+    expect(await answers()).toBe(1)
+    await app.look()
+    await reaches(['completed', 'completed'])
+    expect(cli.seen).toHaveLength(2)
+  }, 60_000)
 
   it('gibt den Empfänger frei, wenn der Turn schon vor dem Anbieter scheiterte und der Notstopp danach kommt', async () => {
     refuseLaunch = true
@@ -331,6 +428,29 @@ describe.each(inboxProviders)('Stopp eines koordinierten Turns mit $provider', (
 
 describe.each(inboxProviders)('Stopp eines Turns ohne Anspruch mit $provider', (provider) => {
   const build = deliveryBench(provider)
+  const buildLate = deliveryBench({
+    ...provider,
+    bench(model: Parameters<typeof provider.bench>[0]) {
+      const cli = provider.bench(model)
+      return { ...cli, turns: answersAfterAbort(cli.turns) }
+    }
+  })
+
+  it.each(ways.flatMap((way) => decisions.map((decision) => ({ way, decision, kind: decision.kind }))))(
+    'verwirft die Antwort nach dem Stopp, auch für ein Bündel ($way, $kind)',
+    async ({ way, decision }) => {
+      const handed = decision === delegate ? { ...delegate, target: 'agent:pruefer' } : decision
+      const { cli, engine, answers, observe, states } = await buildLate([handed], { bundling: together })
+      await observe([1, 2])
+      await vi.waitFor(() => expect(cli.seen).toHaveLength(1), wait)
+      const { id, correlationId } = engine.snapshot().deliveries[0]!
+      if (way === 'stop') await engine.control({ id, action: way })
+      else await engine.manage(way === 'end' ? { action: way, correlationId: correlationId! } : { action: way })
+      const other = way === 'end' ? 'uncertain:interrupted' : 'canceled:canceled'
+      await vi.waitFor(() => expect(states()).toEqual(['canceled:canceled', other]), wait)
+      expect([answers.length, cli.seen.length, engine.runningCount()]).toEqual([0, 1, 0])
+    }
+  )
 
   it.each(['emergency', 'stop'] as const)(
     'schreibt eine vorliegende Antwort genau einmal und bleibt danach erreichbar (%s)',

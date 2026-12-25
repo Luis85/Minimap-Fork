@@ -249,10 +249,9 @@ export function settledRows(
   })
 }
 
-/** Warum der Turn nicht gewöhnlich abschließt. Eine Entscheidung, die trotz des Stopps noch kam, geht nicht verloren. */
-function turnStop(turn: ActiveTurn, outcome: TurnOutcome, now: number): Stop | undefined {
-  const stop = turn.stop === 'user' && 'decision' in outcome ? undefined : turn.stop
-  return stop ?? (now >= turn.deadline.at ? turn.deadline.reason : undefined)
+/** Warum der Turn nicht gewöhnlich abschließt. */
+function turnStop(turn: ActiveTurn, now: number): Stop | undefined {
+  return turn.stop ?? (now >= turn.deadline.at ? turn.deadline.reason : undefined)
 }
 
 type FinalTurn = { status: DeliveryStatus; reason?: DeliveryReason }
@@ -294,12 +293,16 @@ async function finishDecision(
 
 function stoppedTurn(stop: Stop, outcome: TurnOutcome): FinalTurn {
   if (stop === 'timeout' || stop === 'chain-timeout') return { status: 'uncertain', reason: stop }
-  if (stop === 'user' && wasCanceled(outcome)) return { status: 'canceled', reason: 'canceled' }
+  if (stop === 'user' && hasEnded(outcome)) return { status: 'canceled', reason: 'canceled' }
   return { status: 'uncertain', reason: 'interrupted' }
 }
 
-function wasCanceled(outcome: TurnOutcome): boolean {
-  return 'reason' in outcome && outcome.reason === 'canceled'
+/**
+ * Ob der Turn nach dem Stopp des Nutzers sicher zu Ende ist: Der Anbieter bestätigt den Abbruch, oder er hat danach noch
+ * entschieden. Diese Entscheidung erscheint nirgends mehr; jedes andere Ende bleibt unklar (MI-10).
+ */
+function hasEnded(outcome: TurnOutcome): boolean {
+  return 'decision' in outcome || outcome.reason === 'canceled'
 }
 
 async function requestApproval(
@@ -424,7 +427,7 @@ export async function completeTurn(
   now: () => number,
   details: Omit<FinishedTurn, 'row' | 'stop'>
 ) {
-  const stop = () => turnStop(turn, details.outcome, now())
+  const stop = () => turnStop(turn, now())
   const saved = await reserveApproval(journal, runtime.uuid, row, details.outcome, stop())
   if (!saved) return
   const managed = row.managed ? runtime.dispatch?.outcome(details.root, [...details.members, saved]) : undefined

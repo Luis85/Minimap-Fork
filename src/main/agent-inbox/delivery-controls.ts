@@ -34,7 +34,11 @@ export function createDeliveryControls(parts: Controls) {
    * es nichts mehr abzubrechen: Der Turn schließt gewöhnlich ab, und sein Anspruch bekommt seine Quittung.
    */
   function cancel(turn: ActiveTurn, chain?: string): void {
-    if (turn.ended && !turn.stop) return
+    if (!turn.ended || turn.stop) discard(turn, chain)
+  }
+
+  /** Wie `cancel`, auch wenn schon eine Antwort vorliegt: für einen Turn, der erst nach dem Stopp begann. */
+  function discard(turn: ActiveTurn, chain?: string): void {
     if (!chain) turn.canceled = 'all'
     else if (turn.canceled !== 'all') turn.canceled = new Set(turn.canceled).add(chain)
     abort(turn, 'user')
@@ -43,12 +47,29 @@ export function createDeliveryControls(parts: Controls) {
     turn.grace.unref()
   }
 
-  function control({ id, action }: DeliveryControl): Promise<DeliveryCommandResult> {
-    const active = turns.get(id) ?? [...turns.values()].find(({ members }) => members.some((row) => row.id === id))
-    if (action === 'stop' && active) {
+  const turnOf = (id: string): ActiveTurn | undefined =>
+    turns.get(id) ?? [...turns.values()].find(({ members }) => members.some((row) => row.id === id))
+
+  /** Stoppt den Turn sofort; war er nur reserviert, sobald der laufende Schritt der Warteschlange ihn begonnen hat. */
+  function stop(id: string): Command {
+    const active = turnOf(id)
+    if (active) {
       cancel(active)
       return Promise.resolve({ ok: true })
     }
+    return serial(async () => {
+      const started = turnOf(id)
+      if (started) {
+        discard(started)
+        return { ok: true }
+      }
+      if (journal.deliveries.has(id) && !journal.available) return { reason: 'unavailable' }
+      return { reason: journal.deliveries.has(id) ? 'invalid-transition' : 'missing' }
+    })
+  }
+
+  function control({ id, action }: DeliveryControl): Promise<DeliveryCommandResult> {
+    if (action === 'stop') return stop(id)
     return serial(async () => {
       const row = journal.deliveries.get(id)
       if (!row) return { reason: 'missing' }
@@ -61,18 +82,28 @@ export function createDeliveryControls(parts: Controls) {
     })
   }
 
+  /** Bricht die Turns der Kette ab und nennt sie. */
+  function cancelChain(chain: string): ReadonlySet<ActiveTurn> {
+    const affected = new Set([...turns.values()].filter((turn) => inChain(turn, chain)))
+    for (const turn of affected) cancel(turn, chain)
+    return affected
+  }
+
   /**
-   * Der Notstopp bricht ab, bevor er sich in die Warteschlange stellt: Sie kann Sekunden stehen (AGENT-34). Was sie bis
-   * dahin noch startet, hält `stopping` der Zustellung zurück.
+   * Notstopp und Kettenende brechen ab, bevor sie sich in die Warteschlange stellen: Sie kann Sekunden stehen (AGENT-34),
+   * und eine Antwort aus dieser Zeit kam nach dem Stopp. Was sie bis dahin noch startet, hält beim Notstopp `stopping`
+   * der Zustellung zurück; beim Kettenende endet es, sobald die Kette beendet ist.
    */
   function manage(command: ManageChain): Promise<DeliveryCommandResult> {
     if (command.action === 'emergency') for (const turn of turns.values()) cancel(turn)
+    const before = command.action === 'end' ? cancelChain(command.correlationId) : undefined
     return serial(async () => {
       const changes = controlChanges(journal, command, now())
       if (!changes) return { reason: 'invalid-transition' }
       const result = await saveChanges(changes)
       if (command.action === 'end')
-        for (const turn of turns.values()) if (inChain(turn, command.correlationId)) cancel(turn, command.correlationId)
+        for (const turn of turns.values())
+          if (!before?.has(turn) && inChain(turn, command.correlationId)) discard(turn, command.correlationId)
       return result
     })
   }
