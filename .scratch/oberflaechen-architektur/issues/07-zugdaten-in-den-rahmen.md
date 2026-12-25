@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 07: Daten des Ziehens aus `explorer/file-drag.ts` in den Rahmen
 
 **What to build:** Das Modul für die Daten beim Ziehen (Dateien, Sessions, Shells, Felder, neue Karten) zieht in den Bereich `frame`, und die Marken der letzten Züge liegen an einer Stelle statt in fünf `let` auf Modulebene.
@@ -20,10 +24,12 @@
 - [x] Die Marken der letzten Züge liegen an einer Stelle mit Besitzer (Store `drag` oder eine Fabrik, die ein Store hält); kein `let` mehr auf Modulebene in diesem Modul.
   - Prüfung: standard · Modul ohne Zustand auf Modulebene, Tests ohne Rücksetzen über Fälle hinweg · manual
   - Beleg: test · drag.marks.node.test.ts; kein let auf Modulebene in frame/drag-data.ts · f7e1724df
-- [ ] Ziehen aus Explorer, Raster-Popup, Seitenleiste und Kopfzeile eines Feldes wirkt wie vorher.
+- [x] Ziehen aus Explorer, Raster-Popup, Seitenleiste und Kopfzeile eines Feldes wirkt wie vorher.
   - Prüfung: standard · vier Wege in der echten App gezogen (`npm run live`, eigenes Profil) · manual
-- [ ] `npm run check:fast`, die betroffenen E2E (`node tests/e2e/run.mjs --affected`) und `npm run quality:change` sind grün, ohne neuen Befund; der CI-Lauf am Pull Request ist grün (`Entwurf grün`).
+  - Beleg: manual · vier Wege in der App gezogen, eigenes Profil, Vergleich mit main (Kommentar); src/ seit cda558bca unverändert; Session-Baum bis Randzone als Test im CI-Lauf 51795536321 „Entwurf grün“ · 68afc9ecd
+- [x] `npm run check:fast`, die betroffenen E2E (`node tests/e2e/run.mjs --affected`) und `npm run quality:change` sind grün, ohne neuen Befund; der CI-Lauf am Pull Request ist grün (`Entwurf grün`).
   - Prüfung: standard · Ergebnis der Läufe im Kommentar · manual
+  - Beleg: befehl · quality:change ohne neuen Befund; check:fast grün auf cda558bca; CI-Lauf 51795536321 „Entwurf grün“ mit 254 E2E-Fällen unter Linux; voller npm run check mit 35 837 grünen und 13 roten Tests, die 13 nur auf der Prüfmaschine (Kommentar) · 68afc9ecd
 
 ## Comments
 
@@ -58,3 +64,6 @@
   - **Vergleich:** dieselben Züge auf `f7e1724df` mit gleichem Ergebnis, laut Prüfer also kein Rückschritt durch `c1002a6df`. Mit `main` hat er sie nicht verglichen.
   - **Nicht geprüft:** macOS, Windows, zwei Felder nebeneinander; ein echter Anbieter.
   - **Folgetickets**, alle schon auf `f7e1724df`: native-agent-sessions/113 (Meldung beim Ordner, REL-80), 114 (keine Zielmarke, REL-81), 115 (verdeckte Randzonen, REL-82) und 116 (Aufwand ragt heraus, REL-83).
+- 2026-12-25, Kriterien 3 und 4 belegt auf `68afc9ecd` (Prüfstand, Pull Request #3 im Fork, CI-Lauf 51795536321 „Entwurf grün“), vom Review bestätigt, und in die Prüfspalte gestellt.
+  - Voller `npm run check` des Reviews auf diesem Commit: 35 837 Tests grün, 13 rot. Die 13 scheitern nur auf der Prüfmaschine (Lauf als root, gesetzte Git-Variablen) und sind im CI-Lauf grün. Der Lauf ist damit nicht als Ganzes grün.
+  - Nicht geprüft: macOS, Windows, Abdeckung und CRAP in der CI; der Lauf in der CI fährt nur das Betroffene unter Linux. `Entwurf grün` gibt keinen Merge frei.
