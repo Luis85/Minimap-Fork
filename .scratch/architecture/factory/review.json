@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T22:01:00Z",
+  "updated": "2026-12-25T22:04:00Z",
   "state": "arbeitet",
   "doing": "prüft vier Lieferungen für Meilenstein 1 des Umbaus",
   "session": "https://claude.ai/code/session_012v81oVgrL42mh2GoBjcod2",
@@ -8,42 +8,42 @@
       "id": "rahmen-1",
       "review": {
         "verdict": "frei",
-        "commit": "1e693326ddcdea2cac214b92d387f2ffd2b2636b"
+        "commit": "4881e884f2cba18294066472a1aea9ae758363b2"
       }
     },
     {
       "id": "main",
       "review": {
         "verdict": "frei",
-        "commit": "82aed5d8e"
+        "commit": "35d20d6d32b120fb1bb7d88afdb9cceb2ff8265c"
       }
     },
     {
       "id": "ecs",
       "review": {
         "verdict": "frei",
-        "commit": "3b99d1068"
+        "commit": "6c9baade4ea2c052a1bf422a2ab15d00c248a35f"
       }
     },
     {
       "id": "agent",
       "review": {
         "verdict": "frei",
-        "commit": "1fbc82dbc72908753cc51f36dc00811f52947cc9"
+        "commit": "052729db9de587f36ddcd936d3ca548bf59f3eb2"
       }
     },
     {
       "id": "kit",
       "review": {
         "verdict": "frei",
-        "commit": "64f70a7b236ce3c388752f2896567542b8195c8a"
+        "commit": "2e7face128c5dcd9e50352e36da565332e99bafa"
       }
     },
     {
       "id": "leitstand",
       "review": {
         "verdict": "frei",
-        "commit": "5be3dfe83e969b12d5c0125a065a84a4251b2553"
+        "commit": "1db700e7e8a5ee900bb9b32d814b7c665146d649"
       }
     },
     {
