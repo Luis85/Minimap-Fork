@@ -1,6 +1,6 @@
 # Befunde: Sichere Türen (mcp-server/18, agenten-zugriff/58, kosten/23)
 
-Gegengeprüft am 25. Dezember 2026. Geprüfter Stand: `d88a20d99`. **Behebung:** in Arbeit in der Improvement-Sitzung, Branch `pr-369/befunde-*`
+Gegengeprüft am 25. Dezember 2026. Geprüfter Stand: `d88a20d99`. **Behebung:** behoben und gemergt (`59ae3d42c`, `7581b96a2`); offen ist KOPPLUNG-N1 (P2).
 
 ## 1. P1 · agenten-zugriff/58
 

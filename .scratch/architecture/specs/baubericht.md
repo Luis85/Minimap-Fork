@@ -25,7 +25,7 @@ Zahl der CI-Läufe: 2 (je einer pro Prüfstand, Stand von `main` und Doku).
 | --- | --- | --- |
 | Projekt ohne Minimap abfragen, erster nutzbarer Stand | geteilte-domaene/15, 10 | ein P1, sechs P2; behoben und nachgeprüft, ein neuer P2 (KIT-N1) |
 | Projekt-Kit vollständig, die Leser | geteilte-domaene/12, 13, 14, 16 | drei P1, zwei P2 bestätigt; Behebung in der dritten Sitzung |
-| Sichere Türen | mcp-server/18, agenten-zugriff/58, kosten/23 | zwei P1, vier P2 bestätigt; Behebung in der dritten Sitzung |
+| Sichere Türen | mcp-server/18, agenten-zugriff/58, kosten/23 | zwei P1, vier P2; behoben und gemergt, ein neuer P2 (KOPPLUNG-N1) |
 | Rahmen: Regel und Liste | oberflaechen-architektur/16 | drei P1, vier P2 bestätigt; Behebung in der zweiten Sitzung |
 | Rahmen-Module mit einer Aufgabe | oberflaechen-architektur/04, 03 | sechs P2; Behebung in der zweiten Sitzung |
 | Ansage, Ladezustand und Fokus der Dialoge | oberflaechen-architektur/73, 75, 74 | zwei P2; Behebung in der zweiten Sitzung |
@@ -36,7 +36,7 @@ Zahl der CI-Läufe: 2 (je einer pro Prüfstand, Stand von `main` und Doku).
 - **Dritte Sitzung:** Seit dem 25. Dezember behebt ein dritter Orchestrator die bestätigten Befunde der Reviews, mit bis zu drei Schreibern zusätzlich zu den sechs des Bauauftrags (Nutzer). Befunde je Paket: `.scratch/architecture/reviews/`.
 - **Vierte Sitzung:** Seit dem 25. Dezember prüft ein vierter Orchestrator alle Pakete, fährt die lokalen Prüfungen und erbringt die Belege. Diese Sitzung baut und führt zusammen.
 - **Entschieden vom Nutzer während des Baus:** E246 (Sprache des Projekt-Kits); die vier Fragen aus oberflaechen-architektur/16 (Entscheidung 78 im Plan des Rahmens).
-- **Lokale Prüfungen auf `e918549b2`:** Typprüfung „Hauptprozess und Skripte der Tests“ rot (TYPEN-1: drei neue Testdateien, geteilte-domaene/12 und das E2E-Gerüst); Behebung in der dritten Sitzung, hält bis dahin jeden Push des Umbaus. Seitdem prüft jeder Schreiber vor der Abgabe die Typen.
+- **Typprüfung:** TYPEN-1 (drei neue Testdateien) und TYPEN-2 (der Einstieg des Kits zog Browser-Typen in die Prüfung der Skripte, 52 Fehler) sind behoben; `tsconfig.node.json` und `tsconfig.scripts.json` sind grün. Seitdem prüft jeder Schreiber vor der Abgabe die Typen.
 - **Rahmen, Stand der zweiten Sitzung (`ae74ef905`):** Entscheidung 79 des Nutzers (`sandbox`, `app-commands`, `recent-items`, `use-recent-opens` sind Rahmen). Ausgangslisten 357 Importe und 13 Fachdateien. Paket „Rahmen 1“ geprüft: ein P1 (Deckel im Regeltest), sieben P2; Behebung in der dritten Sitzung.
 - **Grenzen dieser VM:** kein IPv6 (echte Fälle mit `::1` zu mcp-server/18 stehen aus); Git 2.43, die App verlangt 2.45: ein Test in `tests/unit/main/pull-requests/service.test.ts` ist darum hier rot, auch ohne die Änderung.
 - **Fragen und Folgearbeit, nichts davon hält etwas auf:** Soll `scripts/lib/pr-record.mjs` auf den Parser der App umziehen (geteilte-domaene/12)? Aus dem Studio geöffnete Dialoge verlieren den Fokus weiter, und 81 Angaben `return-focus` sind überflüssig (oberflaechen-architektur/74).
@@ -49,3 +49,5 @@ Zahl der CI-Läufe: 2 (je einer pro Prüfstand, Stand von `main` und Doku).
 - **Rahmen, M1 gebaut (`pr-357/stand` `938fd3e47`):** 03, 04, 07, 16 bis 20, 73 bis 75. Paket 2 (19, 20) ohne P0 und P1; Paket 1 hält ein P1 zum Deckel der Listen, Paket 3 (18, Nacharbeit zu 03 und 74) wartet auf sein Review. Weiter geht es erst mit #351 und den Tickets 12 bis 15.
 - **agenten-zugriff/37:** Review ohne P0 und P1. Kriterium 4 braucht die Dauer aus dem ersten Lauf auf dem Prüfstand. Bekannte Grenze der Regel: Sie meldet den Import von `electron` selbst, nicht den eines Moduls, das `app` weiterexportiert (Wortlaut von E15).
 - **Git-Tests:** Die vier in dieser VM roten Dateien laufen mit Git 2.56 auf `main` und auf `26a9b9a3f` grün (vierte Sitzung).
+- **Alle 17 Tickets des Umbaus in M1 sind gebaut** (Stand vom 25. Dezember). Es fehlen die Behebungen zum mitgelieferten Agenten, zu sessions/94 und zu den Lesern des Kits, danach die Prüfungen je Paket, der Lauf der CI und die Belege.
+- **Folgefrage aus der Kopplung:** Scheitert das Speichern beim Erteilen eines Rechts, sagt der Dialog weiter „Remote Control ist nicht verfügbar.“; agenten-zugriff/59 ändert dieselbe Stelle.
