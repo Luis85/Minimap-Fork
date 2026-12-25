@@ -149,6 +149,8 @@ export const usePluginSlotsStore = defineStore('plugin-slots', () => {
     /** Knöpfe über dem Raster (`OverviewTop.vue`). */
     overviewButtons: computed(() => slots.value.overviewButtons),
     openQuestion: computed(() => slots.value.openQuestion),
+    /** „Im Editor öffnen“ auf der leeren Fläche des Whiteboards (die Canvas). */
+    boardEditor: computed(() => slots.value.boardEditor),
     /**
      * Die eigene Ansicht für eine Datei (`paneKinds`, erweiterungen/08), solange ihre Erweiterung läuft; sonst
      * `undefined`, das Feld zeigt sie als Text. Belegen zwei dieselbe Endung, gilt die frühere unter den laufenden

@@ -27,6 +27,8 @@ export interface HeadingView {
   id?: string | undefined
   /** Ein Feld zeigt eine Session, oder eine neue startet. */
   sessionOpen: boolean
+  /** Die Seite einer Erweiterung zeigt einen Eintrag statt ihrer Übersicht (`overviewLink` ihrer Liste, whiteboards/08). */
+  itemOpen?: boolean | undefined
 }
 
 /** Der Name als Knopf: `current` heißt, die Übersicht steht; `back`, ein Eintrag ist offen. */
@@ -63,7 +65,7 @@ const RULES: Partial<Record<HeadingArea, (view: HeadingView) => HeadingLink>> = 
 
 /**
  * Der Name als Weg zur Übersicht, oder `undefined`: Er bleibt Text. Ein Bereich einer Erweiterung mit Übersicht
- * wie die Inbox: aktuell, solange ihre Seite steht (erweiterungen/18).
+ * wie die Inbox: aktuell, solange ihre Seite steht (erweiterungen/18); zeigt sie einen Eintrag, führt der Name zurück.
  */
 export function headingLink(
   area: HeadingArea,
@@ -71,7 +73,9 @@ export function headingLink(
   users: readonly PluginAreaInfo[] = []
 ): HeadingLink | undefined {
   const page = pluginRibbonArea(area, users)?.page
-  return page ? { current: view.kind === page, back: false } : RULES[area]?.(view)
+  if (!page) return RULES[area]?.(view)
+  const here = view.kind === page
+  return { current: here && !view.itemOpen, back: here && !!view.itemOpen }
 }
 
 /** Was der Name als Knopf bindet: der Pfeil zurück nennt „Zurück zu …“, die stehende Übersicht `aria-current`. */

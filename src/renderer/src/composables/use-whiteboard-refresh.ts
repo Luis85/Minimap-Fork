@@ -1,5 +1,5 @@
 /** Holt das gespeicherte Whiteboard einer Seite (app-whiteboards/06), ohne Gezeichnetes zu verlieren (`page-file.ts`). */
-import type { WhiteboardList, WhiteboardReason } from '../../../shared/whiteboard/saved'
+import type { WhiteboardFile, WhiteboardList, WhiteboardReason } from '../../../shared/whiteboard/saved'
 import { api } from '../app/api'
 import { useEnvironmentStore } from '../stores/environment'
 import { useWhiteboardStore, type Drawing } from '../stores/whiteboard'
@@ -13,9 +13,22 @@ function withoutFile(drawing: Drawing, page: HeldPage, { unreadable: broken }: W
   const unreadable = unreadableOf(drawing, page.home.title, broken)
   drawing.loadProblem = unreadable?.reason
   if (unreadable?.blocks) return false
-  // Gelöscht oder an einem früheren Speicherort: Speichern legt sie neu an, außer sie taucht wieder auf.
+  // Gelöscht: Speichern legt sie neu an, außer sie taucht wieder auf.
   if (drawing.saved) drawing.saved = { ...drawing.saved, missing: true }
   return true
+}
+
+/**
+ * Die Liste, ergänzt um die Datei, aus der die Zeichnung kam: „Whiteboard öffnen“ erreicht auch Dateien außerhalb des
+ * Speicherorts, und eine Zeichnung bleibt in ihrer Datei.
+ */
+async function withOwn(listed: WhiteboardList, own: WhiteboardFile | undefined): Promise<WhiteboardList> {
+  if (!own || [...listed.files, ...listed.unreadable].some(({ path }) => path === own.path)) return listed
+  const { path, name } = own
+  const opened = await api.whiteboards.open({ path }).catch(failed)
+  if (!('reason' in opened)) return { ...listed, files: [opened.file, ...listed.files] }
+  if (opened.reason === 'missing') return listed
+  return { ...listed, unreadable: [{ path, name, reason: opened.reason }, ...listed.unreadable] }
 }
 
 export function useWhiteboardRefresh() {
@@ -40,7 +53,8 @@ export function useWhiteboardRefresh() {
   return async function refresh(waiting: Drawing, page: HeldPage): Promise<boolean> {
     const stillHere = environments.staysHere()
     const { saved } = waiting
-    const listed = await api.whiteboards.list().catch(failed)
+    const atLocation = await api.whiteboards.list().catch(failed)
+    const listed = 'reason' in atLocation ? atLocation : await withOwn(atLocation, saved?.file)
     if (!stillHere()) return false
     const drawing = store.today(waiting)
     if (drawing.saved !== saved) return true

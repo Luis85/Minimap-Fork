@@ -77,6 +77,7 @@ const ioSuites = [
   'app/session-migration',
   'explorer/watch',
   'interaction-frame/document-adoption-io',
+  'ipc/plugins/canvas/library/routes',
   'ipc/plugins/interactions/parts.codex.platform',
   'ipc/plugins/interactions/parts.two-sessions',
   'git/checkout-state.real-git.platform',
