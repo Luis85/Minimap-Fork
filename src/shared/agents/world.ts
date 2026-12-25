@@ -68,7 +68,9 @@ const receiptSchema = v.object({
   /** Der fertige Text einer Antwort, seit sie begonnen ist: Eine Wiederholung schreibt denselben. */
   text: v.optional(text),
   /** Was `read` las. */
-  value: v.optional(text)
+  value: v.optional(text),
+  /** Warum die Wirkung scheiterte; Zeilen vor REL-4 haben keinen Grund. */
+  reason: v.optional(agentFaultSchema)
 })
 export type Receipt = v.InferOutput<typeof receiptSchema>
 
@@ -161,6 +163,7 @@ function applyEffectEnd(chat: ChatWorld, input: Extract<AgentInput, { type: 'eff
   if (!receipt || receipt.state === 'ok' || receipt.state === 'failed') return fault
   receipt.state = input.reason ? 'failed' : 'ok'
   if (input.value !== undefined) receipt.value = input.value
+  if (input.reason) receipt.reason = input.reason
   if (receipt.effect.kind !== 'write-reply') return fault
   const message = chat.messages.find((entry) => entry.id === receipt.effect.message)
   if (message) message.state = input.reason ? 'undelivered' : 'answered'

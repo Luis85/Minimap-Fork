@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { revisionOf } from '@src/main/agents'
 import { shippedAgent } from '@src/shared/agents/shipped'
 import type { AgentDefinition } from '@src/shared/agents/model'
+import { absolutePath } from '@src/shared/brands'
 import { messages } from '@src/shared/i18n/current'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { agentBench, answer, ROOT, TOKEN } from './runtime-bench.testutil'
@@ -207,6 +208,77 @@ describe('Mit Big-Brain', () => {
     expect(bench.chats.reply).toHaveBeenCalledTimes(1)
     expect(bench.turns).toHaveLength(1)
     expect(await bench.overview()).toMatchObject({ status: 'delivery-failed', fault: 'chat-archived' })
+  })
+})
+
+describe('Stand je Nachricht und Stoppen (REL-4)', () => {
+  const thought = (message: string) => ({ agent: 'assistant', chat: 'c1', message })
+  const work = async (bench: ReturnType<typeof agentBench>) =>
+    (await bench.overview())?.work?.map(({ message, state, fault }) => [message, state, ...(fault ? [fault] : [])])
+
+  it('stoppt nur den laufenden Gedanken: Die Nachricht bleibt beantwortet im Chat, die wartende kommt an die Reihe', async () => {
+    const bench = agentBench()
+    bench.runtime.environmentOpened(ROOT)
+    bench.write('m1')
+    bench.write('m2')
+    await settle()
+    expect(await work(bench)).toEqual([
+      ['m1', 'running'],
+      ['m2', 'queued']
+    ])
+    expect(bench.runtime.stop(ROOT, thought('m2'))).toBe(false)
+    expect(bench.runtime.stop(absolutePath('/projects/other'), thought('m1'))).toBe(false)
+    expect(bench.turns[0]!.signal.aborted).toBe(false)
+
+    expect(bench.runtime.stop(ROOT, thought('m1'))).toBe(true)
+    await settle()
+    expect(bench.turns[0]!.signal.aborted).toBe(true)
+    expect(bench.replies.map(({ message, text }) => [message, text])).toEqual([
+      ['m1', words.replies.thoughtFailed(words.faults.canceled)]
+    ])
+    expect(bench.turns).toHaveLength(2)
+    expect(bench.turns[1]!.signal.aborted).toBe(false)
+    expect(await work(bench)).toEqual([
+      ['m2', 'running'],
+      ['m1', 'canceled']
+    ])
+    expect(bench.runtime.stop(ROOT, thought('m1'))).toBe(false)
+    bench.turns[1]!.finish(answer('Zwei'))
+    await settle()
+    expect(bench.replies.at(-1)).toMatchObject({ message: 'm2', text: 'Zwei' })
+  })
+
+  it('nennt ein Stoppen nicht Ausfall und wiederholt den Gedanken nach einem Neustart nicht', async () => {
+    const bench = agentBench()
+    bench.runtime.environmentOpened(ROOT)
+    bench.write('m1')
+    await settle()
+    bench.runtime.stop(ROOT, thought('m1'))
+    await settle()
+    expect(await bench.overview()).toMatchObject({ status: 'waiting' })
+    bench.runtime.dispose()
+    bench.restart().environmentOpened(ROOT)
+    await settle()
+    expect(bench.turns).toHaveLength(1)
+    expect(await work(bench)).toEqual([['m1', 'canceled']])
+  })
+
+  it('nennt je Nachricht den Grund, an dem der Gedanke oder die Zustellung scheiterte', async () => {
+    const bench = agentBench()
+    bench.runtime.environmentOpened(ROOT)
+    bench.write('m1')
+    await settle()
+    bench.turns[0]!.finish({ kind: 'failure', reason: 'rate-limited' })
+    await settle()
+    bench.state.refuse = 'chat-archived'
+    bench.write('m2')
+    await settle()
+    bench.turns[1]!.finish(answer('Zwei'))
+    await settle()
+    expect(await work(bench)).toEqual([
+      ['m2', 'failed', 'chat-archived'],
+      ['m1', 'failed', 'rate-limited']
+    ])
   })
 })
 

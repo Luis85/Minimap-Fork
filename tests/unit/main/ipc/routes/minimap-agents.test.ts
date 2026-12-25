@@ -24,6 +24,7 @@ describe('Route der Agenten-Verwaltung', () => {
     const overview = vi.fn(async () => [agent])
     const agents = {
       overview,
+      stop: () => false,
       onChange(listener: () => void) {
         listeners.add(listener)
         return { dispose: () => void listeners.delete(listener) }
@@ -46,6 +47,23 @@ describe('Route der Agenten-Verwaltung', () => {
     expect(start.send).not.toHaveBeenCalled()
     route!.dispose()
     expect(listeners.size).toBe(0)
+  })
+
+  it('stoppt einen Gedanken nur in der Umgebung des rufenden Fensters', async () => {
+    const shown = fakePage(1)
+    const start = fakePage(2)
+    const stop = vi.fn((_environment: string, { message }: { message: string }) => message === 'm1')
+    const agents = { overview: async () => [], stop, onChange: () => ({ dispose: () => undefined }) }
+    const registry = {
+      pages: () => [shown, start],
+      environmentOf: (page: { id: unknown }) => (page.id === shown.id ? { path: root } : null)
+    }
+    const harness = routeHarness((router) => routeMinimapAgents(router, agents, registry as never))
+    const thought = { agent: 'assistant', chat: 'c1', message: 'm1' }
+    expect(await harness.call(contract.stop, thought, shown)).toEqual({ ok: true })
+    expect(await harness.call(contract.stop, { ...thought, message: 'm2' }, shown)).toEqual({ reason: 'not-running' })
+    expect(await harness.call(contract.stop, thought, start)).toEqual({ reason: 'not-running' })
+    expect(stop.mock.calls.map(([environment]) => environment)).toEqual([root, root])
   })
 
   it('hat ohne Laufzeit keine Agenten', async () => {
