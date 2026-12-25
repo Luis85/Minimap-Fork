@@ -84,7 +84,7 @@ export function isFixed(dataText) {
  * umgezogen ist: Solange sie Hülle ist, besteht sie die Probe.
  */
 const NOT_PROBED = new Map([
-  ['git', 'architecture/130: Kern, Zusammenbau und Tests nutzen Teile und Texte von Git direkt']
+  ['git', 'architecture/130: `main/git/`, Zusammenbau und Workflows nutzen Dienst, Texte und Ereignisse direkt']
 ])
 
 /** Die IDs, die die Probe prüft, in ihrer Folge; `dataOf` gibt den Text der Daten. Ausgenommen ist nur eine feste. */
