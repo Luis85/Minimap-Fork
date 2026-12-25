@@ -30,6 +30,7 @@ function alternative() {
     v-slot="{ close, answer }"
     once
     required
+    return-focus
     class="modal-dialog question-dialog confirm-dialog"
     :class="props.question.name"
     role="alertdialog"
