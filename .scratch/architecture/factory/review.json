@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T21:32:00Z",
+  "updated": "2026-12-25T21:46:00Z",
   "state": "arbeitet",
   "doing": "prüft vier Lieferungen für Meilenstein 1 des Umbaus",
   "session": "https://claude.ai/code/session_012v81oVgrL42mh2GoBjcod2",
@@ -84,8 +84,8 @@
     {
       "id": "factory-skill-text",
       "review": {
-        "verdict": "hält",
-        "commit": "120e823798bd2464cb264284485289dec5adc862"
+        "verdict": "frei",
+        "commit": "50123b17e8dfc32fac9edff5b93e7fb82a2d6728"
       }
     },
     {
@@ -771,7 +771,7 @@
       "severity": "P1",
       "title": "Acht Skriptfunktionen über der CRAP-Grenze, die volle CI würde rot",
       "owner": "art-director",
-      "state": "offen"
+      "state": "erledigt"
     },
     {
       "id": "FACTORY-49",
@@ -867,7 +867,7 @@
       "severity": "P1",
       "title": "„ohne Ticket“ lässt ein ungeprüftes Paket im Schnitt auf BESTANDEN kommen",
       "owner": "art-director",
-      "state": "offen"
+      "state": "erledigt"
     },
     {
       "id": "FACTORY-57",
@@ -875,7 +875,7 @@
       "severity": "P2",
       "title": "„außerhalb“ zählt nie, wenn das Paket wie ein Bereich heißt",
       "owner": "art-director",
-      "state": "offen"
+      "state": "erledigt"
     },
     {
       "id": "RAHMEN21-1",
@@ -907,6 +907,6 @@
     "M2 des Umbaus führt seit 25.12., 18:15 UTC die zweite Review-Sitzung (review-m2.json auf pr-369/reviews-m2, übernommen in 31a3a2639). Bei mir: M1, App-Rahmen, Factory-Skill, Leitstand, Gesamt-Review.",
     "agenten-zugriff/33 ist mit Urteil an M2 übergeben (b3de201a5 auf pr-369/reviews-m2).",
     "M1 des Umbaus ist frei: 4576046ce, Lauf 51837270091. Offen aus main (E279, Behebung bei M2): KIT-27, AKTE-1, AKTE-2 (P0), KIT-15, KIT-23, KIT-24, AZURE-1, QUIZ-1 (P1).",
-    "App-Rahmen: Schnitt mit M1 des Umbaus frei (4881e884f, Lauf 51847586278). Ticket 21 frei (d13fb11b0). Ticket 26 hält (RAHMEN26-1 bis 3, Belege). Factory-Skill 50123b17e in Prüfung (QUALITAET-5, FACTORY-56, 57)."
+    "App-Rahmen: Schnitt mit M1 des Umbaus frei (4881e884f, Lauf 51847586278). Ticket 21 frei (d13fb11b0). Ticket 26 hält (RAHMEN26-1 bis 3, Belege). Factory-Skill frei (50123b17e, Ziel stand-m2)."
   ]
 }
