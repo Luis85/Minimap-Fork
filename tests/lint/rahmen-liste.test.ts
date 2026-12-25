@@ -25,8 +25,8 @@ const classes = readClasses()
 const imports = readImports()
 const lists = readFrameLists()
 const allowed = [...lists.values()].flat()
-/** Zeilen der Ausgangslisten bei der ersten Messung (25.12.2026). Die Zahl wird nur kleiner. */
-const START = 381
+/** So viele Zeilen haben die Ausgangslisten heute. Wer eine streicht, senkt die Zahl mit; sie wird nur kleiner. */
+const LINES = 352
 
 const renderer = (path: string) => `src/renderer/src/${path}`
 const view = renderer('stores/view.ts')
@@ -63,8 +63,12 @@ describe('Liste für Rahmen und gemeinsam (oberflaechen-architektur/16)', () => 
     expect(areaFilesOf(lists).filter((file) => !existsSync(file) || !inFrame.test(file))).toEqual([])
   })
 
-  it('wird nicht länger als am Tag der ersten Messung', () => {
-    expect(allowed.length).toBeLessThanOrEqual(START)
+  it('hat genau so viele Zeilen wie festgehalten: Eine neue ist ein Fehler, eine gestrichene senkt die Zahl', () => {
+    const advice =
+      allowed.length > LINES
+        ? 'Die Ausgangslisten werden nur kürzer: die neue Zeile streichen und den Import des Rahmens in den Bereich lösen.'
+        : `Zeilen gestrichen: LINES in dieser Datei auf ${allowed.length} senken.`
+    expect(allowed.length, advice).toBe(LINES)
   })
 
   it('führt jeden Import auf höchstens einer Ausgangsliste', () => {
