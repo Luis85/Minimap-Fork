@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T22:37:00Z",
+  "updated": "2026-12-25T23:57:00Z",
   "state": "arbeitet",
   "doing": "prüft vier Lieferungen für Meilenstein 1 des Umbaus",
   "session": "https://claude.ai/code/session_012v81oVgrL42mh2GoBjcod2",
@@ -105,8 +105,8 @@
     {
       "id": "rahmen-26",
       "review": {
-        "verdict": "hält",
-        "commit": "e239607bc78d814b598086dae6c278d34cfb0547"
+        "verdict": "frei",
+        "commit": "daad0694260f65ba3e7fa31fe984e39554f6aefa"
       }
     },
     {
@@ -842,7 +842,7 @@
       "severity": "P2",
       "title": "Leere Kern-Hülle erfüllt uses einer ausgefallenen Nutzer-Erweiterung",
       "owner": "rahmen",
-      "state": "offen"
+      "state": "erledigt"
     },
     {
       "id": "RAHMEN26-2",
@@ -850,7 +850,7 @@
       "severity": "P2",
       "title": "Belege zu Tastatur, Bild und --list fehlen",
       "owner": "rahmen",
-      "state": "offen"
+      "state": "erledigt"
     },
     {
       "id": "RAHMEN26-3",
@@ -858,7 +858,7 @@
       "severity": "P2",
       "title": "Bruch-Eintrag nennt Daten, Vertrauen und uses nicht",
       "owner": "rahmen",
-      "state": "offen"
+      "state": "erledigt"
     },
     {
       "id": "BERICHT-1",
@@ -916,6 +916,33 @@
       "owner": "rahmen",
       "rule": "Nur der Nutzer ändert den Wortlaut eines Kriteriums",
       "state": "erledigt"
+    },
+    {
+      "id": "RAHMEN26-4",
+      "package": "rahmen-26",
+      "severity": "P2",
+      "title": "Defekte Erweiterung mit vergebenem Namen: Wer sie nutzt, startet ohne ihren Dienst",
+      "owner": "rahmen",
+      "rule": "Q22: „braucht X“, wenn X nicht läuft",
+      "state": "offen"
+    },
+    {
+      "id": "RAHMEN26-5",
+      "package": "rahmen-26",
+      "severity": "P2",
+      "title": "Test der festen Erweiterungen wird beim ersten Umzug rot",
+      "owner": "rahmen",
+      "rule": "A21: Umzug ohne geänderte Erwartung",
+      "state": "offen"
+    },
+    {
+      "id": "RAHMEN26-6",
+      "package": "rahmen-26",
+      "severity": "P2",
+      "title": "Clickdummy zeigt das Dreieck nicht",
+      "owner": "rahmen",
+      "rule": "Entscheidung 136",
+      "state": "offen"
     }
   ],
   "questions": [],
@@ -923,6 +950,6 @@
     "M2 des Umbaus führt seit 25.12., 18:15 UTC die zweite Review-Sitzung (review-m2.json auf pr-369/reviews-m2, übernommen in 31a3a2639). Bei mir: M1, App-Rahmen, Factory-Skill, Leitstand, Gesamt-Review.",
     "agenten-zugriff/33 ist mit Urteil an M2 übergeben (b3de201a5 auf pr-369/reviews-m2).",
     "M1 des Umbaus ist frei: 4576046ce, Lauf 51837270091. Offen aus main (E279, Behebung bei M2): KIT-27, AKTE-1, AKTE-2 (P0), KIT-15, KIT-23, KIT-24, AZURE-1, QUIZ-1 (P1).",
-    "App-Rahmen: Schnitt mit main #381 frei (bee4e796d, Lauf 51856718776 grün); nach dem Übertrag rahmen-1 auf den Commit aus merge.json heben. Ticket 21 frei (d13fb11b0). Ticket 26 hält (RAHMEN26-1 bis 3, Belege). REL-126 bis 133 mergebar (8aab11b89), erst nach dem Übertrag."
+    "App-Rahmen: Schnitt M1 frei (bee4e796d), Übertrag wartet auf den Nutzer. Danach: rahmen-1 auf den Commit aus merge.json heben. Tickets 21 und 26 mergebar (daad06942 enthält beide), REL-126 bis 133 mergebar (8aab11b89), alle erst nach dem Übertrag. Läuft: Prüfung von factory schnitt (2a3dd8bb8)."
   ]
 }

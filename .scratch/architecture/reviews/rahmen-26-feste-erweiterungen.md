@@ -26,3 +26,26 @@ Vorab geprüft auf `e239607bc78d814b598086dae6c278d34cfb0547` gegen `f7c877740`,
 - Frage ohne Befund: Der zugeklappten Gruppe fehlt durch `display: flex` am `summary` vermutlich das Dreieck; der abgenommene Clickdummy hat denselben Stil. Im Bild aus `npm run live` ansehen.
 
 **Ausgeführt:** alle Regeltests (1391 grün, die zwei bekannten rot), rund 590 und 758 Testdateien der beiden Prüfer; rot nur drei, die ohne das Paket genauso scheitern oder denen hier `ssh-keygen` fehlt. **Nicht ausgeführt:** Build und Budget, E2E, Probe „Entfernen“ je Kennung, Live-App, Screenreader.
+
+## Nachprüfung: `daad0694260f65ba3e7fa31fe984e39554f6aefa` mergebar
+
+Am 26. Dezember 2026: zwei neue Prüfer und ein Gegenprüfer auf `eb4069828`; den Unterschied zu `daad06942` (Entscheidung 137, Vorlesetext) habe ich selbst geprüft. Der Branch enthält Ticket 21 (`d13fb11b0`) und den Schnitt `4881e884f`; die Merges sind richtig aufgelöst. **Kein P0, kein P1. Mergebar**, nach `pr-357/stand` erst, wenn Release den Übertrag bestätigt hat. „Frei“ folgt für den Merge auf `pr-357/stand` mit grünem CI-Lauf.
+
+**Antworten des Nutzers im Original gelesen:** Entscheidungen 132 bis 136 im Leitstand (25. Dezember, 19:51 bis 19:52 UTC), 137 als „ok“ im Chat des Art-Directors (23:33:42 UTC). Die geänderten Erwartungen sind genau die dort erlaubten, alle weiter volle Aufzählungen.
+
+**Erledigt:** RAHMEN26-1 (bis auf den Rest in RAHMEN26-4), RAHMEN26-2, RAHMEN26-3, RAHMEN26-W1. Die Rücknahmen machen Tests rot.
+
+| Kriterium | Urteil |
+| --- | --- |
+| 1, 3, 6 | erfüllt |
+| 2, 7 | erfüllt; Bild aus `npm run live` selbst aufgenommen: „▸ Immer an 16“ zu, „▾“ offen mit „fest“ je Zeile, ohne „Fenster“ und „Einrichtung“ |
+| 4 | erfüllt; Journey mit Tab und Enter selbst gefahren, 4 von 4 |
+| 5 | `--list` nennt alle 15; Probe für alle 15 grün, `terminal`, `explorer` und `accounts` selbst gefahren. Den Job „Probe Entfernen“ gibt es erst am bereiten Pull Request |
+
+### Befunde (P2, owner rahmen)
+
+- **RAHMEN26-4:** *Regel (Q22, A6): Wer eine Erweiterung nutzt, die nicht läuft, steht als „braucht X“.* Ist die gleichnamige Nutzer-Erweiterung defekt (`invalid-manifest`: kaputtes JSON, fehlende Datei, falsche `id`), steht die abhängige auf „an“ und startet ohne den Dienst; vorher startete sie nicht. Nachgestellt. `lackedBy` (`src/shared/extension-api/discover.ts`) zählt nur `reserved-id`. Vorschlag: für die 15 jede ausgefallene Nutzer-Erweiterung dieses Namens zählen, je ein Testfall. Dazu ist „wie bisher“ in `docs/breaking-changes.md` für die 15 falsch: Ohne eine Erweiterung dieses Namens startete die abhängige bisher nicht.
+- **RAHMEN26-5:** *Regel: Der Weg im Rezept muss ohne geänderte Erwartung gehen (A21, Entscheidung 116).* `tests/unit/shared/plugins/fixed-areas.test.ts:41` vergleicht das Ende der Liste mit `HULLS`. Zieht ein anderer Bereich als `sessions` zuerst um, wird er rot (mit `costs` nachgestellt). Vorschlag: gegen `Object.keys(NAMES)` vergleichen; so bleibt er grün. Jetzt ist der Test noch frei änderbar.
+- **RAHMEN26-6:** *Regel (Entscheidung 136): Der Clickdummy wird nachgezogen.* `#eingeklappt` zeigt weiter kein Dreieck (`Erweiterungen.vue`, `.always-on summary`), nur `#heute`. Ein Satz in der README genügt.
+
+**Lokal:** auf `eb4069828` alle 1481 Regeltests, Typen (node, web), Format, oxlint, `quality:static`, `quality:change`, Importe 357 von 357, 30.781 betroffene Tests; rot nur acht, die auf dieser Maschine auch sonst scheitern. Auf `daad06942` die Regeltests, Typen (web, E2E), 37 Tests der Gruppe, E2E. **Nicht geprüft:** macOS, Windows, CI, ein echtes Vorleseprogramm, Budget des Einstiegs.
