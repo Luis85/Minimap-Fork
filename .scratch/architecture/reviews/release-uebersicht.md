@@ -30,13 +30,13 @@ Geprüfter Stand: `68afc9ecd9849fea345002b5f8a559ef90aae82c` (25. Dezember 2026)
 
 | Paket | Produkt | UX | Architektur | Review | CI | Urteil |
 | --- | --- | --- | --- | --- | --- | --- |
-| [`regeln`](release-rahmen-regeln.md): Regel und Listen (16 bis 20) | frei | frei | frei | kein P0 oder P1 offen, Urteil angefragt | grün | wartet auf Review |
-| [`module`](release-rahmen-module.md): Module mit einer Aufgabe (03, 04, 07) | frei | frei | frei | kein P0 oder P1 offen, Urteil angefragt | grün | wartet auf Review |
-| [`dialoge`](release-rahmen-dialoge.md): Ansage, Ladezustand, Fokus (73 bis 75) | frei | frei | frei | kein P0 oder P1 offen, Urteil angefragt | grün | wartet auf Review |
+| [`regeln`](release-rahmen-regeln.md): Regel und Listen (16 bis 20) | frei | frei | frei | frei | grün | **frei** auf `68afc9ecd` |
+| [`module`](release-rahmen-module.md): Module mit einer Aufgabe (03, 04, 07) | frei | frei | frei | frei | grün | **frei** auf `68afc9ecd` |
+| [`dialoge`](release-rahmen-dialoge.md): Ansage, Ladezustand, Fokus (73 bis 75) | frei | frei | frei | frei | grün | **frei** auf `68afc9ecd` |
 
 **Gesamtbeschau:** Stimmig und der Zielarchitektur näher als `main`: Der Rahmen importiert 356-mal in Bereiche statt 395-mal, keine Liste ist gewachsen, neue Verflechtungen fallen auf. Für den Nutzer ändert sich nichts außer dem Fokus nach Dialogen, der jetzt öfter dort landet, wo er war.
 
-**Dieser Commit wird nicht übertragen:** `main` ab #333 fehlt, und #369 geht zuerst. Nach dem Abgleich mit `main` und dem Umbau gilt die Freigabe nicht mehr; dann wird der Abgleich geprüft, vor allem REL-63 und REL-77.
+**Freigegeben, aber dieser Commit wird nicht übertragen** (darum gibt es noch keinen Branch `pr-357/freigegeben`): `main` ab #333 fehlt, und #369 geht zuerst. Nach dem Abgleich mit `main` und dem Umbau gilt die Freigabe nicht mehr; dann wird der Abgleich geprüft, vor allem REL-63 und REL-77.
 
 ## Übertrag ins Hauptprojekt
 
