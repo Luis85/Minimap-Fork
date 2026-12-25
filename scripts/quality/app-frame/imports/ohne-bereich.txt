@@ -1,2 +1,11 @@
 src/renderer/src/components/dialogs/SandboxMovingDialog.vue → src/renderer/src/stores/sandbox.ts
 src/renderer/src/components/start/StartPage.vue → src/renderer/src/stores/sandbox.ts
+src/renderer/src/composables/use-environment-followers.ts → src/renderer/src/composables/use-recent-opens.ts
+src/renderer/src/composables/use-folder-actions.ts → src/renderer/src/stores/sandbox.ts
+src/renderer/src/composables/use-go-commands.ts → src/renderer/src/stores/app-commands.ts
+src/renderer/src/composables/use-recent-search.ts → src/renderer/src/stores/recent-items.ts
+src/renderer/src/composables/use-sandbox-removal.ts → src/renderer/src/stores/sandbox.ts
+src/renderer/src/composables/use-search-sources.ts → src/renderer/src/stores/app-commands.ts
+src/renderer/src/composables/use-show-alone.ts → src/renderer/src/stores/recent-items.ts
+src/renderer/src/composables/use-sidebar-actions.ts → src/renderer/src/stores/recent-items.ts
+src/renderer/src/composables/use-start-cards.ts → src/renderer/src/stores/sandbox.ts

@@ -1,0 +1,3 @@
+src/renderer/src/composables/use-environment-followers.ts → src/renderer/src/stores/provider-settings.ts
+src/renderer/src/composables/use-search-sources.ts → src/renderer/src/stores/settings-page.ts
+src/renderer/src/composables/use-sidebar-actions.ts → src/renderer/src/stores/settings-page.ts
