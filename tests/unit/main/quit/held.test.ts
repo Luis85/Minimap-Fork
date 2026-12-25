@@ -66,6 +66,10 @@ describe('was den Kern hält', () => {
     expect(await setup(parts).by()).toBe(reason)
   })
 
+  it('eine Shell, in der nichts läuft, hält nicht', async () => {
+    expect(await setup({ shells: async () => [program(false), program(false)] }).by()).toBeUndefined()
+  })
+
   it('eine beendete, archivierte oder ruhende Session hält nicht', async () => {
     const quiet = [session({ status: 'ended' }), session({ archived: true }), session({ status: 'waiting' as never })]
     expect(await setup({ sessions: async () => quiet }).by()).toBeUndefined()
