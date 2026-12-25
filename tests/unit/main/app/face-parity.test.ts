@@ -1,8 +1,8 @@
 /**
  * Dieselbe Antwort über alle Zugänge der Agenten-API (studio-ecs/35): Tor, CLI `minimap` und der Server `minimap` über
  * HTTP und stdio, mit echten Tokens, echtem Register und dem echten Katalog. `examples` verlangt je Operation des Kerns
- * eine Eingabe, `pageInputs` je Operation der Interaktionsseiten; eine neue ohne Beispiel scheitert beim Übersetzen.
- * Fenster gibt es nur, wo ein Test eines öffnet.
+ * eine Eingabe; eine neue ohne Beispiel scheitert beim Übersetzen. Die Operationen der Interaktionsseiten prüft ihre
+ * Erweiterung selbst. Fenster gibt es nur, wo ein Test eines öffnet.
  */
 import { afterEach, describe, expect, it } from 'vitest'
 import { jsonStudio } from '@src/main/adapters/app-data/studio-profile'
@@ -28,8 +28,7 @@ import { memoryFiles } from '@tests/fakes/memory-files'
 import { sid } from '@tests/fakes/session-id'
 import { fakeViewWindows } from '@tests/fakes/views'
 import { fakeWindowCapture } from '@tests/fakes/window-capture'
-import { app as pagesApp, content, IDS, P, type Id as PageId } from '../ipc/plugins/interactions/operations.testutil'
-import { allRefuse, FACES, facesOver, flagsOf, refused, type Input } from './faces.testutil'
+import { allRefuse, FACES, facesOver, flagsOf, refused, type Input } from '@tests/support/agent-api-faces'
 
 type Id = OperationIdOf<KernelOperations>
 
@@ -166,57 +165,6 @@ describe('Parität über Tor, CLI, HTTP-MCP und stdio-MCP', () => {
       for (const face of FACES) expect(await faces[face](id, input), `${face} ${id}`).toEqual(first)
     }
     await allRefuse(faces, 'ecs.inspect', model, 'access-pending')
-  })
-})
-
-/** Je Operation der Interaktionsseiten eine Eingabe, in dieser Folge an derselben Frage; `requestKey` macht sie wiederholbar. */
-const pageInputs = (interactionId: string): Record<PageId, Input> => ({
-  'interactions.capabilities': {},
-  'interactions.create': { requestKey: 'k1', content },
-  'interactions.update': {
-    ...{ requestKey: 'u1', interactionId, baseVersion: 1 },
-    content: { ...content, question: 'Wer?' }
-  },
-  'interactions.wait': { interactionId, afterSequence: 0 },
-  'interactions.responses': { interactionId, afterSequence: 0 },
-  'interactions.state': { interactionId },
-  'interactions.list': {},
-  'interactions.close': { requestKey: 'c1', interactionId, revision: 2, reason: 'cancelled' },
-  'interactions.templates': { kind: 'component' },
-  'interactions.template': { id: 'gibt-es-nicht', version: 1 },
-  'interactions.create-from-template': { requestKey: 't1', id: 'gibt-es-nicht', version: 1 },
-  'interactions.docs': { path: 'index' },
-  'interactions.define-component': {
-    ...{ requestKey: 'd1', action: 'validate' },
-    definition: {
-      ...{ id: 'temperatur', version: 1, title: 'Temperatur' },
-      fields: [{ id: 'wert', kind: 'number', label: 'Wert' }]
-    }
-  }
-})
-
-describe('Operationen der Interaktionsseiten, nur für eigene Läufe (agenten-zugriff/26)', () => {
-  it('derselbe Lauf bekommt über alle Zugänge dieselbe Antwort, auch einen Grund mit Einzelheit', async () => {
-    const { gate, tokens, run } = pagesApp()
-    const lauf = run()
-    const { facesOf } = await facesOver(gate, { sessions: tokens, clients: { recognize: () => undefined } }, P, ending)
-    const faces = await facesOf({ agentToken: lauf.agentToken })
-    const { interactionId } = await lauf.value('interactions.create', { requestKey: 'k1', content })
-    const inputs = pageInputs(String(interactionId))
-    for (const id of IDS) {
-      const first = await faces.gate(id, inputs[id])
-      const unknown = 'id' in inputs[id]
-      expect(first, id).toMatchObject(unknown ? { ok: false, detail: { path: '/id' } } : { ok: true })
-      for (const face of FACES) expect(await faces[face](id, inputs[id]), `${face} ${id}`).toEqual(first)
-    }
-  })
-
-  it('eine Session ohne Lauf bekommt überall no-access', async () => {
-    const { gate, tokens, run } = pagesApp()
-    const { facesOf } = await facesOver(gate, { sessions: tokens, clients: { recognize: () => undefined } }, P, ending)
-    const faces = await facesOf({ agentToken: run(undefined, null).agentToken })
-    const inputs = pageInputs('i1')
-    for (const id of IDS) await allRefuse(faces, id, inputs[id], 'no-access')
   })
 })
 
