@@ -49,7 +49,7 @@ export function invitations(notes: PairingLog) {
     },
     wrongCode(sender: string) {
       const left = MAX_WRONG_CODES - ++wrong
-      notes.failed(sender, 'wrong-code', { left })
+      notes.wrongCode(sender, left)
       if (!left) end('wrong-codes', sender)
     }
   }

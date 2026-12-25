@@ -197,9 +197,9 @@ export async function pairing(folder: string, id: string, log?: RemoteLog) {
     async exchange(input: string, name = '', sender = '') {
       const code = invitation.check()
       if (!code) return notes.uninvited(sender)
-      if (!input) return notes.failed(sender, 'no-code')
+      if (!input) return notes.uncounted(sender, 'no-code')
       if (!matches(input, digest(code))) return invitation.wrongCode(sender)
-      if (active().length >= MAX_DEVICES) return notes.failed(sender, 'full')
+      if (active().length >= MAX_DEVICES) return notes.uncounted(sender, 'full')
       // Vor dem Speichern: Derselbe Code koppelt währenddessen kein zweites Gerät.
       invitation.take()
       const token = randomBytes(32).toString('hex')
