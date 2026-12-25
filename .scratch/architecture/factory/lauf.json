@@ -444,14 +444,16 @@
       "text": "Einige Befehle sind dafür da, dass ein Agent dir etwas vorschlägt, etwa „Datei öffnen“ oder „Autopilot vorschlagen“. Sollen sie ablehnen, wenn das Fenster von Minimap selbst sie aufruft?",
       "recommendation": "Ja. Das Fenster hat eigene Wege dafür. Sonst stünde bei „… möchte öffnen“ kein Name.",
       "why": "Der Plan sagt bisher, dass jeder Befehl für alle Aufrufer offen ist. Das wäre eine benannte Ausnahme; du merkst im Alltag nichts davon.",
-      "blocks": "den Abschluss des Tickets, mit dem das Fenster dieselbe Tür wie die Agenten benutzt"
+      "blocks": "den Abschluss des Tickets, mit dem das Fenster dieselbe Tür wie die Agenten benutzt",
+      "answer": "Empfehlung angenommen: Ja. Das Fenster hat eigene Wege dafür. Sonst stünde bei „… möchte öffnen“ kein Name."
     },
     {
       "id": "erweiterung-ohne-vertrauensfrage",
       "short": "Erweiterungen ohne Vertrauensfrage",
       "text": "Eine selbst installierte Erweiterung startet heute ohne Rückfrage, solange sie keine besonderen Rechte nennt. Soll Minimap dich künftig auch bei ihr einmal fragen, ob du ihr vertraust?",
       "recommendation": "Ja. Ihr Code läuft im Fenster und könnte sonst handeln wie du.",
-      "why": "Du hast entschieden, dass nur vertraute Erweiterungen deine Rechte bekommen. Für diesen Fall fehlt die Frage noch. Es eilt nicht."
+      "why": "Du hast entschieden, dass nur vertraute Erweiterungen deine Rechte bekommen. Für diesen Fall fehlt die Frage noch. Es eilt nicht.",
+      "answer": "Empfehlung angenommen: Ja. Ihr Code läuft im Fenster und könnte sonst handeln wie du."
     }
   ],
   "summary": {
