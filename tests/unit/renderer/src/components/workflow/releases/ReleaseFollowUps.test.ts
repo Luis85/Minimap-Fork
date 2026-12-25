@@ -150,6 +150,7 @@ describe('Entfernen', () => {
     await send([fileWith(['farm/99'])])
     expect(document.activeElement).toBe(panel().get('button[aria-label="farm #99 entfernen"]').element)
     await remove('farm #99')
+    expect(dialog().get('h1').text()).toBe('farm #99 entfernen')
     // Diesmal kommt der neue Stand, bevor der Dialog zu ist.
     await send([fileWith([])])
     await dialog().get('button.quiet:not(.close)').trigger('click')

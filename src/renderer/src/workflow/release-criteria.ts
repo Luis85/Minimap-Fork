@@ -88,9 +88,9 @@ export function ticketChoices(
     .map((ticket) => choiceOf(ticket, source))
 }
 
-/** Das gewählte Ticket im Feld: „alpha #04 Titel“; `''` ohne Wahl. */
+/** Das gewählte Ticket im Feld: „alpha #04 Titel“, ohne Titel, wenn es das Ticket nicht gibt; `''` ohne Wahl. */
 export function chosenLabel(id: string | undefined, source: ReleaseSource): string {
   if (id === undefined) return ''
   const ticket = source.tickets.find((one) => ticketEntry(one).id === id)
-  return ticket ? `${ticketReference(ticket, source)} ${ticket.title}` : id
+  return ticket ? `${ticketReference(ticket, source)} ${ticket.title}` : referenceOf(id, source)
 }
