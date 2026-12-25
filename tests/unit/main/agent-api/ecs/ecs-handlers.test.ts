@@ -206,6 +206,19 @@ describe('Dieselbe Fachlogik wie die öffentlichen Zugänge, ohne Fenster', () =
     expect(update).not.toHaveBeenCalled()
   })
 
+  it('ein Abstand lässt sich mit der Tabelle aus inspect in simulate ausprobieren, ohne zu speichern', async () => {
+    const { access, ask, update } = setup()
+    access.grant(holder, U, 'see')
+    const inspected = await ask('ecs.inspect')
+    if ('reason' in inspected) throw new Error(inspected.reason)
+    const { operators, table } = inspected.value as { operators: number; table: { parameters: object } }
+    const tried = { ...table, parameters: { ...table.parameters, gap: 32 } }
+    const source = { revision: 0, draft: JSON.stringify({ version: 1, operators, table: tried }) }
+    await expect(ask('ecs.simulate', probe)).resolves.toMatchObject({ value: { decision: 'attached' } })
+    await expect(ask('ecs.simulate', { ...probe, source })).resolves.toMatchObject({ value: { decision: 'ambiguous' } })
+    expect(update).not.toHaveBeenCalled()
+  })
+
   it('unpassende Eingaben sind invalid-input: Entwurf ohne Inhalt, Modell mit fremder Quelle, zweiter Treffer darüber', async () => {
     const { access, ask } = setup()
     access.grant(holder, U, 'see')

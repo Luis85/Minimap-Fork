@@ -41,3 +41,7 @@ Auf `8e1d56769` 52 Fehler, auf `main` keiner. 50 davon stehen in unveränderten 
 - **`check:push -- --voll` auf `e918549b2`:** Format, Regeltests, ESLint, oxlint, vue-tsc, Build und Budget grün; rot nur TYPEN-1 und STATIK-1.
 - **`test:kern` auf `1780e4b0a`:** grün, bereit nach 742 ms. Gebraucht wird Git 2.45 oder neuer unter `/usr/bin`; mit 2.43 endet der Kern mit Exit 3.
 - **E2E auf `1780e4b0a`:** ordner-oeffnen und mcp-endpunkt-endet-mit-der-app, 3 von 3 Fällen grün.
+
+## E2E auf `1780e4b0a` (Lauf der Umbau-Sitzung)
+
+`--affected`: 247 von 254 grün, 7 rot. Laut Umbau-Sitzung geht keiner auf den Umbau zurück: Sechs kommen vom root-Konto der Maschine, ohne CAP_DAC_OVERRIDE und mit `ELECTRON_DISABLE_SANDBOX=1` sind alle 16 Fälle der sechs Dateien grün. `erweiterungen-vertrauen:61` wackelt auch auf `main` (je 1 von 3 rot). `abnahme-im-worktree`, Zeile 210, war 1 von 15 Mal rot; für `main` ist das nicht belegt. Diese Angaben habe ich nicht selbst nachgefahren.

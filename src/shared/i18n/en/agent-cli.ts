@@ -35,6 +35,7 @@ export const agentCli: Messages['agentCli'] = {
     'model-invalid': 'Model unreadable',
     'incompatible-version': 'Version does not match',
     'model-full': 'Model full',
+    'record-mismatch': 'Record differs',
     'out-failed': 'Image not written'
   }
 }

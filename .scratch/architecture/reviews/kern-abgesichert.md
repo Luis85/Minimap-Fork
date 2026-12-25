@@ -53,3 +53,5 @@ Exportiert eine der sechs Ausnahmedateien oder ein Modul aus `adapters/electron`
 **Befund:** Neben `createRequire` meldet ESLint nicht mehr: `(createRequire(…) as …)('electron')`, `load!('electron')`, `m.load('electron')`, `this.load('electron')`. Keine andere Regel fängt sie auf. Der Lauf `kern` sieht sie nur, wenn der Code dort durchlaufen wird, und nur für electron. Im Bestand kommt keine der Formen vor.
 
 **Vorschlag:** `TSAsExpression` und `TSNonNullExpression` in `callee.type` ergänzen, je mit einem Fall in luecken-der-regeln.test.ts (erprobt, die Fehlmeldungen aus KERN-N2 kommen nicht zurück). Für einen Lader als Eigenschaft: im Kommentar und im Ticket als nicht erkannt nennen.
+
+**Behebung von KERN-N3:** behoben mit `a7100a40c`, nachgeprüft: Cast und `!` sind wieder rot. Ein Lader als Eigenschaft bleibt unerkannt und ist im Kommentar so genannt.

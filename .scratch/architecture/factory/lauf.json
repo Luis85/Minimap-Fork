@@ -12,23 +12,23 @@
       "id": "art-director",
       "title": "Art-Director und Bau Umbau (#369)",
       "session": "https://claude.ai/code/session_012v81oWZc3816m3tsVVBcQk",
-      "updated": "2026-12-25T12:03:00Z",
+      "updated": "2026-12-25T12:33:00Z",
       "state": "arbeitet",
-      "doing": "holt die neuen Autopiloten aus main in den Umbau und führt Behebungen zusammen"
+      "doing": "holt #333 und #351 in den Umbau, behebt den mitgelieferten Agenten und schneidet den nächsten Meilenstein"
     },
     {
       "id": "rahmen",
       "title": "Bau App-Rahmen (#357)",
       "session": "https://claude.ai/code/session_012v81oW8Hn2UnceBbRaEzGo",
-      "updated": "2026-12-25T12:03:00Z",
+      "updated": "2026-12-25T12:33:00Z",
       "state": "arbeitet",
-      "doing": "behebt kleinere Befunde; neue Tickets warten auf #351"
+      "doing": "erster Meilenstein in der CI grün; behebt jetzt Befunde zu Remote Control und Terminal"
     },
     {
       "id": "improvement",
       "title": "Improvement",
       "session": "https://claude.ai/code/session_012v81oVssNUTYMA7RQveDfx",
-      "updated": "2026-12-25T12:03:00Z",
+      "updated": "2026-12-25T12:33:00Z",
       "state": "arbeitet",
       "doing": "behebt die schweren Befunde an mitgeliefertem Agenten, Projekt-Kit und ECS-Befehlen"
     },
@@ -36,7 +36,7 @@
       "id": "review",
       "title": "Review",
       "session": "https://claude.ai/code/session_012v81oVgrL42mh2GoBjcod2",
-      "updated": "2026-12-25T12:03:00Z",
+      "updated": "2026-12-25T12:33:00Z",
       "state": "arbeitet",
       "doing": "prüft die letzten Behebungen nach"
     },
@@ -44,9 +44,9 @@
       "id": "release",
       "title": "Release Readiness",
       "session": "https://claude.ai/code/session_012v81oZqh1QauC4D2eqDhdo",
-      "updated": "2026-12-25T12:03:00Z",
+      "updated": "2026-12-25T12:33:00Z",
       "state": "arbeitet",
-      "doing": "prüft Produkt, UX und Architektur vorab und bereitet den Übertrag vor"
+      "doing": "prüft den App-Rahmen und bereitet den Übertrag vor"
     }
   ],
   "packages": [
@@ -96,14 +96,14 @@
       "id": "terminal",
       "title": "Auftrag in jedes Terminal",
       "benefit": "Minimap tippt nur, wo es die Eingabe sicher erkennt.",
-      "commit": "3f5019993",
+      "commit": "f8775a86c",
       "tickets": [
         "sessions/94",
         "erweiterungen/63"
       ],
       "review": {
         "verdict": "frei",
-        "commit": "3f5019993"
+        "commit": "f8775a86c"
       }
     },
     {
@@ -117,7 +117,7 @@
       ],
       "review": {
         "verdict": "hält",
-        "commit": "2fa2cd20c"
+        "commit": "3e109580a"
       }
     },
     {
@@ -134,21 +134,31 @@
       ],
       "review": {
         "verdict": "hält",
-        "commit": "58267f116"
+        "commit": "de3d09fc5"
       }
     },
     {
       "id": "ecs",
       "title": "ECS über den Katalog",
       "benefit": "Studio-Befehle laufen durch dieselbe Tür wie alles andere.",
-      "commit": "eecbab1fc",
+      "commit": "228ab20cb",
       "tickets": [
         "studio-ecs/33",
         "studio-ecs/35"
       ],
       "review": {
-        "verdict": "hält",
-        "commit": "eecbab1fc"
+        "verdict": "frei",
+        "commit": "228ab20cb"
+      }
+    },
+    {
+      "id": "rahmen-1",
+      "title": "App-Rahmen: Regeln, kleinere Module, Dialoge",
+      "benefit": "Der Rahmen darf nicht mehr dicker werden; in der CI grün.",
+      "commit": "f7e1724df",
+      "review": {
+        "verdict": "frei",
+        "commit": "f7e1724df"
       }
     },
     {
@@ -184,28 +194,34 @@
       "state": "in Arbeit"
     },
     {
-      "id": "ECS-1/2",
-      "package": "ecs",
-      "severity": "P1",
-      "title": "Einige ECS-Befehle umgehen noch die gemeinsame Tür",
-      "owner": "improvement",
+      "id": "REL-3",
+      "package": "agent",
+      "severity": "P0",
+      "title": "Mit angemeldetem Claude scheitert jede Nachricht an den Agenten",
+      "owner": "art-director",
       "state": "in Arbeit"
+    },
+    {
+      "id": "REL-4",
+      "package": "agent",
+      "severity": "P1",
+      "title": "Im Chat ist nicht zu sehen, dass der Agent denkt",
+      "owner": "art-director",
+      "state": "in Arbeit"
+    },
+    {
+      "id": "REL-26",
+      "package": "tueren",
+      "severity": "P1",
+      "title": "Der Test über die IPv6-Adresse dieses Rechners lief noch nirgends",
+      "owner": "art-director",
+      "state": "offen"
     }
   ],
   "questions": [
     {
-      "text": "Pull Request #351 mergen? Daran hängen die nächsten Tickets im Umbau und im App-Rahmen.",
-      "recommendation": "Ja. Er ist bereit und passt laut GitHub auch nach dem Merge der Autopiloten ohne Konflikt.",
-      "since": "2026-12-25"
-    },
-    {
-      "text": "App-Rahmen: Wann gehen wir die Tickets 12 bis 14 und dein Urteil zu 15 durch?",
-      "recommendation": "Sobald #351 gemergt ist, in einer kurzen eigenen Sitzung.",
-      "since": "2026-12-25"
-    },
-    {
-      "text": "Darf der Stand mit bekannten offenen Befunden schon auf den Prüfstand im Fork?",
-      "recommendation": "Ja. So sieht die CI den gebauten Code früher; Haken und Übertrag warten trotzdem auf null schwere Befunde.",
+      "text": "App-Rahmen: Tickets 12 bis 14 und dein Urteil zu 15 in einer eigenen Sitzung durchgehen?",
+      "recommendation": "Ja, bald: 17 Tickets warten darauf. Der Prompt steht im Chat des Art-Directors.",
       "since": "2026-12-25"
     }
   ]

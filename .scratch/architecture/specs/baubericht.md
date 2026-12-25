@@ -66,6 +66,15 @@ Zahl der CI-Läufe: 2 (je einer pro Prüfstand, Stand von `main` und Doku).
 - **#333 und #378 liegen in `main`** (Autopiloten, Ollama): Der Abgleich hat 23 Konflikte und läuft als eigenes Paket. #333 öffnet ein Tor für M3.
 - **Leitstand:** `node .claude/skills/factory/leitstand.mjs .scratch/architecture/factory/lauf.json` rechnet den Stand; die Seite dazu ist ein privates Artefakt.
 
+- **Vorabprüfung der Release-Sitzung (15 Prüfer, Stand `683a70344`):** kein Paket frei. Neu gefunden: REL-3 (P0, mit angemeldetem Claude scheitert jede Nachricht an den mitgelieferten Agenten) und REL-4 (P1, kein Stand im Chat); beide baut die Umbau-Sitzung. AGENT-6 gilt wegen E250 als P1. Übersicht: `release-uebersicht.md` auf `pr-369/release`.
+- **ADR `0033`:** Der oben genannte Widerspruch ist laut Release-Sitzung überholt (REL-37).
+
+- **Entschieden vom Nutzer:** E252 bis E255 (Ordner des Agenten außerhalb von Git, Anbieter statt „Big-Brain“, Hinweis des Kits nur in `hilfe` und `stand`, sessions/94 ohne Aufnahmen übertragen).
+- **Früher Lauf auf dem Prüfstand (Nutzer, 25. Dezember):** wo nötig auch mit offenen Befunden. Das weicht vom Bauauftrag ab („Ein Paket“, Schritt 5). Haken und Übertrag warten weiter auf null P0 und P1.
+- **#351 liegt in `main`** (`50b7e5796`, 12:05 UTC). Damit ist das Tor für M2 im Umbau und die nächste Stufe des Rahmens offen.
+
+- **Rahmen M1 grün:** `Entwurf grün` auf Prüfstand #3 für `f7e1724df`, Lauf [51783498278](https://github.com/Luis85/Minimap-Fork/actions/runs/51783498278), nur Linux: 34 504 Unit-Tests, E2E 254 von 254. Tickets 03, 04, 07, 16 bis 20, 73 und 75 in der Prüfspalte, 74 folgt. Belege: 356 Importe des Rahmens auf den Listen (R-A1, Ratsche), Klassen (R-A13), Listen der Rahmen-Stores (R-A17, Teil von M1), keine geänderte `expect`-Zeile (R-A21). Offen: macOS, Windows, Abdeckung; `frame/studio-layout.ts` hat noch kein Ticket. Das ist noch keine Freigabe der Release-Sitzung.
+
 ### Was der Skill unterwegs gelernt hat
 
 | Anlass | Änderung in `implement-large-pr` |

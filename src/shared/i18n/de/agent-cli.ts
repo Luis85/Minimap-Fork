@@ -38,6 +38,7 @@ const reasons: Readonly<Record<AgentCliReason, string>> = {
   'model-invalid': 'Modell nicht lesbar',
   'incompatible-version': 'Fassung passt nicht',
   'model-full': 'Modell voll',
+  'record-mismatch': 'Aufzeichnung weicht ab',
   'out-failed': 'Bild nicht geschrieben'
 }
 

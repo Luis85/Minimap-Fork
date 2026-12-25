@@ -1,5 +1,5 @@
 /**
- * Die Erklärung der vier Operationen `ecs.*` im Katalog (studio-ecs/33): Stufe nach der Wirkung, Fassung in Ein- und
+ * Die Erklärung der Operationen `ecs.*` im Katalog (studio-ecs/33, 35): Stufe nach der Wirkung, Fassung in Ein- und
  * Ausgabe, geschlossene Gründe und keine Umgebung in der Eingabe.
  */
 import * as v from 'valibot'
@@ -13,7 +13,9 @@ const VALID: Readonly<Record<string, object>> = {
   'ecs.list': {},
   'ecs.inspect': { id: 'studio:model' },
   'ecs.edit': { expected: null, gap: 32 },
-  'ecs.simulate': { top: 95, second: 64, keyed: true }
+  'ecs.simulate': { top: 95, second: 64, keyed: true },
+  'ecs.explain': { top: 95, second: 64, keyed: true },
+  'ecs.replay': { record: '{}' }
 }
 
 describe('ecs.* im Katalog', () => {
@@ -22,7 +24,9 @@ describe('ecs.* im Katalog', () => {
       ['ecs.list', 'view', 'read', false],
       ['ecs.inspect', 'see', 'read', true],
       ['ecs.edit', 'control', 'write', true],
-      ['ecs.simulate', 'view', 'read', false]
+      ['ecs.simulate', 'view', 'read', false],
+      ['ecs.explain', 'view', 'read', false],
+      ['ecs.replay', 'view', 'read', false]
     ])
   })
 
@@ -45,6 +49,12 @@ describe('ecs.* im Katalog', () => {
     expect(v.is(edit!.input, { gap: 32 })).toBe(false)
     expect(edit!.reasons).toContain('revision-changed')
     expect(reasonClass('revision-changed')).toBe('conflict')
+  })
+
+  it('ecs.edit nennt die Grenze der Historie und empfiehlt ecs_simulate zum Ausprobieren', () => {
+    const edit = ecs.find(({ id }) => id === 'ecs.edit')
+    expect(edit!.description).toContain('model-full')
+    expect(edit!.description).toContain('ecs_simulate')
   })
 
   it('als Werkzeug ist nur ecs_edit schreibend', () => {

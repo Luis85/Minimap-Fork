@@ -17,4 +17,6 @@ Geprüfter Stand: `c4d295ffc`, Branch `pr-357/stand` (25. Dezember 2026). **Behe
 | `check:fast -- origin/main` | grün, 11 883 Tests in 1496 Dateien (mit Git 2.56) |
 | `check:push -- --voll` | nur `format:check` rot; ESLint, oxlint, Regeltests (97), `quality:static`, alle Typprüfungen samt vue-tsc, Build und Budget grün |
 | `quality:change` | kein sicherer neuer Befund; ein Wert aus geschätzter Coverage (`scripts/quality/quality.mjs:161` `frameBoundary`, CRAP 30), den die CI misst |
-| E2E | läuft: `--affected` wählt wegen `.fallowrc.frame.jsonc` die ganze erste Stufe |
+| E2E, ganze erste Stufe | 249 von 254 im ersten Lauf (als root). In der Wiederholung ohne CAP_DAC_OVERRIDE und mit `ELECTRON_DISABLE_SANDBOX=1` alle fünf grün: `dateien-loeschen:132`, `ticket-anlegen:79`, `ticket-weiterschieben:103`, `abnahme-im-worktree:168`, `erweiterungen-vertrauen:61`. `erweiterungen-vertrauen:61` wackelt auch auf `main` (Vergleich über je vier Läufe) |
+
+**Urteil:** Rahmen 1 bis 3 frei für den Prüfstand mit `f7e1724df0ce7358b2234a7c0308b0306aaebf17`. Kein offener P0 oder P1. Nicht geprüft: macOS, Windows.

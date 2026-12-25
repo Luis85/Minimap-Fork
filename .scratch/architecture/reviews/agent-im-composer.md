@@ -1,6 +1,6 @@
 # Befunde: Der mitgelieferte Agent antwortet im Composer (agents-actors-and-personas/71, agenten-zugriff/22)
 
-Geprüft und gegengeprüft am 25. Dezember 2026 durch die Review-Sitzung. Merges `2fa2cd20c` und `4b02f885b`, Branch `pr-369/stand`. Ein P0, drei P1. **Behebung:** offen. W- und A-Nummern im Text sind die Nummern der beiden Prüfer (Wächter, Angreifer).
+Geprüft und gegengeprüft am 25. Dezember 2026 durch die Review-Sitzung. Merges `2fa2cd20c` und `4b02f885b`, Branch `pr-369/stand`. Ein P0, drei P1. **Behebung:** AGENT-4 und 5 behoben mit `c154cc275`, nachgeprüft und gegengeprüft; neu ist AGENT-N1 (P2). Übrige offen. W- und A-Nummern im Text sind die Nummern der beiden Prüfer (Wächter, Angreifer).
 
 **Kriterien von Ticket 71:** 2 ist nicht belegt: Aktivierung durch den Nutzer und erneutes Fragen sind auf Ticket 77 verschoben, der Text des Kriteriums ist unverändert. 1 wartet auf `quality:change`, 6 auf die Live-Prüfung. Der Rest ist am Code belegt.
 
@@ -171,6 +171,14 @@ Die fertige Antwort ist weg, eine zweite Nachricht bleibt liegen. Unter Windows 
 **Gegenprüfung** (nachgestellt): Probe wiederholt: sequence Tiefe 200 114 ms, 400 963 ms, 800 9,4 s (Maschine unter Last), ab 1600 „Maximum call stack size exceeded“ statt behavior-invalid. createInstance und adopt rufen readBehavior vor der Aktivierung. Heute nicht erreichbar, weil definitions nur den mitgelieferten Agenten liefert; Ticket 75 nennt keine Grenze für Tiefe oder Größe. Darum höchstens P2, auch als Kriterium in 75 lösbar.
 
 **Vorschlag:** Tiefe und Knotenzahl vor dem Schema begrenzen und die Ereignisprüfung in einem Durchlauf rechnen. Spätestens als Kriterium in Ticket 75.
+
+## AGENT-N1. P2 · Eine unbeantwortete schlichte Nachricht geht verloren, wenn zwischendurch ein Projektprofil `assistant` auftaucht
+
+**Stelle:** src/main/agent-inbox/checkpoint.ts:117-131 (`forShippedAgent`, `eligible`) und 141-155, neu mit `c154cc275`.
+
+**Befund:** Solange das Profil da ist, lässt `eligible()` die Vormerkung fallen; danach ist die Nachricht bekannt und kommt nicht wieder. Nachgestellt: offene Nachrichten nach Senden, Profil anlegen, Profil löschen 1, 0, 0; vorher 1, 1, 1. Betroffen ist nur, was der Agent noch nicht im Journal hat. Selten; die Nachricht bleibt im Chat stehen.
+
+**Vorschlag:** `shippedRests && !waiting.has(row.id)` (erprobt), dazu ein Test mit dieser Folge. Zusammen mit AGENT-2 umsetzen.
 
 ## Antworten der Umbau-Sitzung (25. Dezember 2026)
 
