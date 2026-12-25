@@ -115,8 +115,7 @@ describe('eine Akte, die sich nicht ohne Verlust schreiben lässt', () => {
     for (const [args, input, status] of [
       [['--triage'], [row(7), row(8)], 1],
       [['--sync'], [pull(7, 'a'), pull(8, 'b')], 1],
-      // Was --migrate nicht liest, überspringt es und nennt es; gescheitert ist der Aufruf damit nicht.
-      [['--migrate'], '', 0]
+      [['--migrate'], '', 1]
     ] as const) {
       put('a', text)
       const other = record('b', github(8), `schema_version: ${args[0] === '--migrate' ? 2 : 3}\n`)
@@ -127,5 +126,29 @@ describe('eine Akte, die sich nicht ohne Verlust schreiben lässt', () => {
       expect(files()).toEqual([text, 'a.md', 'b.md'])
       expect(get('b')).not.toBe(other)
     }
+  })
+})
+
+describe('der Exit-Code von --migrate', () => {
+  const old = record('b', github(8), 'schema_version: 2\n')
+  it.each([
+    ['ein Fehler im YAML', 'a', record('a', '}\neigen: x'), 1],
+    ['ein Name wie eine Akte, aber ohne Kopf', 'pr-a', 'Text\n', 1],
+    ['kein UTF-8', 'pr-a', Buffer.from([0xff, 0xfe, 0x00]), 1],
+    ['Fassung 0', 'a', record('a', '', 'schema_version: 0\n'), 1],
+    ['eine neuere Fassung als Text', 'a', record('a', '', 'schema_version: "9"\n'), 1],
+    ['Fassung 4 mit unlesbarem Kopf', 'a', record('a', '}', 'schema_version: 4\n'), 1],
+    ['Fassung 4', 'a', record('a', '', 'schema_version: 4\n'), 0],
+    ['eine noch neuere Fassung', 'a', record('a', '', 'schema_version: 5\n'), 0],
+    ['eine README', 'README', '# Akten\n', 0],
+    ['eine README mit Kopf', 'README', '---\ntitle: Akten\n---\n', 0]
+  ])('ist bei einer Datei, die es nicht liest (%s)', (_, id, text, status) => {
+    writeFileSync(join(folder, `${id}.md`), text)
+    put('b', old)
+    const ran = run(['--migrate'])
+    expect(ran.status).toBe(status)
+    expect(ran.stderr).toMatch(new RegExp(`${id}\\.md: \\S.*, übersprungen`))
+    expect(readFileSync(join(folder, `${id}.md`))).toEqual(Buffer.from(text))
+    expect(headIn(get('b'))['schema_version']).toBe(3)
   })
 })
