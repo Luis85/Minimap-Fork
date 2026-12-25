@@ -210,6 +210,29 @@ describe('Kern ohne Fenster', () => {
     app.dispose()
   })
 
+  describe('ein zweiter Start im selben Profil', () => {
+    it.each([
+      ['app', true, true],
+      [undefined, true, true],
+      ['serve', true, false],
+      ['app', false, false]
+    ] as const)('als %s, mit Anzeige %s: Fenster %s', async (start, display, opens) => {
+      const { app, emit } = serve({}, fakeShell({ display }))
+      await settle()
+      emit('second-instance', start)
+      expect(started.order.includes('fenster.nachVorn')).toBe(opens)
+      app.dispose()
+    })
+
+    it('ohne Anzeige steht das in der Datei der Tür, damit der zweite Start es sagen kann', async () => {
+      const agentDoorHost = vi.fn(() => memoryAgentDoor().host)
+      const { app } = serve({ agentDoorHost }, fakeShell({ display: false }))
+      await settle()
+      expect(agentDoorHost).toHaveBeenCalledWith(expect.anything(), 'linux', true)
+      app.dispose()
+    })
+  })
+
   it('bleibt die Tür zu, nennt er den Grund und endet', async () => {
     const door = memoryAgentDoor()
     door.failOpen = 'file-failed'

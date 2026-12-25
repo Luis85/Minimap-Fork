@@ -12,8 +12,9 @@ import {
   type IpcMainInvokeEvent,
   type WebContents
 } from 'electron'
-import type { AppShell, AppShellEvents, RouterIpc } from '../../ports/app-shell'
+import type { AppShell, AppShellEvents, RouterIpc, StartKind } from '../../ports/app-shell'
 import type { Disposable } from '../../ports/disposable'
+import { isRecord } from '../../../shared/util/as-object'
 import { pageOf, type ElectronPage } from './window-connection'
 
 /** Ohne Rechte: nach dem Abbau. Ohne Handler gäbe Electron jedes Recht. */
@@ -45,9 +46,17 @@ function onEveryWindow(event: string, listener: Parameters<NodeJS.EventEmitter['
 
 type EmitterListener = Parameters<NodeJS.EventEmitter['on']>[1]
 
-/** Ereignisse, deren Seite der Adapter als Verbindung weitergibt (architecture/112). */
+/** Was der zweite Start mitgab; es kommt aus einem anderen Prozess, vielleicht einer anderen Fassung. */
+function startOf(data: unknown): StartKind | undefined {
+  const start = isRecord(data) ? data['start'] : undefined
+  return start === 'app' || start === 'serve' ? start : undefined
+}
+
+/** Ereignisse, deren Angaben der Adapter übersetzt: die Seite als Verbindung (architecture/112), die Art des Starts. */
 const translated: { [E in keyof AppShellEvents]?: (listener: AppShellEvents[E]) => EmitterListener } = {
-  'web-contents-created': (listener) => (event: unknown, contents: WebContents) => listener(event, pageOf(contents))
+  'web-contents-created': (listener) => (event: unknown, contents: WebContents) => listener(event, pageOf(contents)),
+  'second-instance': (listener) => (_event: unknown, _argv: unknown, _cwd: unknown, data: unknown) =>
+    listener(startOf(data))
 }
 
 /** Ein Ereignis von `ipcMain` mit der Seite als Verbindung (architecture/112). */
@@ -92,7 +101,9 @@ function pageIpc(): RouterIpc<PageIpcEvent> {
 
 export const electronAppShell: AppShell<PageIpcEvent> = {
   setAppUserModelId: (id) => app.setAppUserModelId(id),
-  requestSingleInstance: () => app.requestSingleInstanceLock(),
+  requestSingleInstance: (start) => app.requestSingleInstanceLock({ start }),
+  canShowWindows: () => app.commandLine.getSwitchValue('ozone-platform') !== 'headless',
+  showInDock: (shown) => void (shown ? app.dock?.show() : app.dock?.hide()),
   info: () => ({
     userData: app.getPath('userData'),
     logs: app.getPath('logs'),

@@ -1,5 +1,6 @@
 import { realpathSync } from 'node:fs'
 import { realpath } from 'node:fs/promises'
+import { join } from 'node:path'
 import { FIRST_ACCOUNT } from '../../shared/accounts/account'
 import type { AppFiles } from '../host'
 import type { CliCalls } from '../ports/agent-cli'
@@ -15,7 +16,10 @@ import { accountPlatform } from '../adapters/claude-account'
 import { nativeClaudeProvider } from '../adapters/claude-native'
 import { nodeClientTokenFile } from '../adapters/app-data/client-token-file'
 import { serverStart, toolConfigFiles } from '../adapters/studio-tool/host'
+import { coreWindows } from '../adapters/agent-api-door/client'
 import { agentDoorHost, agentDoorOptions } from '../adapters/agent-api-door/host'
+import { electronDialog } from '../adapters/electron/dialog'
+import { windowOfPage } from '../adapters/electron/windows'
 import { electronWindowCapture } from '../adapters/electron/window-capture'
 import { AGENT_DOOR_FILE } from '../../shared/agent-api/door-frames'
 import type { AppParts, ClaudeTurnParts } from './app-parts'
@@ -46,6 +50,7 @@ export function agentApiHostParts(
   | 'canonicalPathNow'
   | 'clientTokenFile'
   | 'agentDoorHost'
+  | 'runningCore'
   | 'windowCapture'
   | 'agentApiServer'
   | 'sessionServerFiles'
@@ -55,7 +60,14 @@ export function agentApiHostParts(
     canonicalPathNow,
     // Die Client-Tokens fremder Clients (agenten-zugriff/15): nur Hashes, unter den Nutzerdaten.
     clientTokenFile: (appFiles: AppFiles) => nodeClientTokenFile(appFiles.file('agent-api', 'clients.json')),
-    agentDoorHost: (appFiles, id) => agentDoorHost(agentDoorOptions(appFiles.file(...AGENT_DOOR_FILE), id)),
+    agentDoorHost: (appFiles, id, windowless = false) =>
+      agentDoorHost({ ...agentDoorOptions(appFiles.file(...AGENT_DOOR_FILE), id), windowless }),
+    ...(system === 'linux' && {
+      runningCore: {
+        windows: (userData) => coreWindows(join(userData, ...AGENT_DOOR_FILE)),
+        tell: electronDialog(windowOfPage).fatal
+      }
+    }),
     windowCapture: electronWindowCapture(),
     // Der Server `minimap` für eigene Sessions (agenten-zugriff/11): das Programm der App über stdio, eigenes Profil.
     agentApiServer: (appFiles) =>

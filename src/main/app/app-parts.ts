@@ -184,7 +184,14 @@ export interface AppParts {
   /** Das Geheimnis dieses Rechners für die Namen der Journale der Minimap-Agenten (agents-actors-and-personas/71). */
   agentJournalKey(appFiles: AppFiles): McpTokenFile
   /** Die lokale Tür der Agenten-API für die CLI (agenten-zugriff/16): Pipe oder Socket, Adresse unter den Nutzerdaten. */
-  agentDoorHost(appFiles: AppFiles, system: PlatformId): AgentDoorHost
+  agentDoorHost(appFiles: AppFiles, system: PlatformId, windowless?: boolean): AgentDoorHost
+  /** Nur unter Linux: was ein Start der App über den Kern erfährt, der ihr Profil schon hält (`second-start.ts`). */
+  runningCore?: {
+    /** Kann er Fenster öffnen? `undefined`: Seine Tür ist noch zu. */
+    windows(userData: string): Promise<'any' | 'none' | undefined>
+    /** Sagt es dem Nutzer am Bildschirm. */
+    tell(message: string, detail: string): void
+  }
   /** Die Aufnahme eines Fensters für den Blick der Agenten-API (agenten-zugriff/09); speichert nichts. */
   windowCapture: WindowCapture
   /** Wie Claude nativ und Codex den Server `minimap` für eigene Sessions starten (agenten-zugriff/11); ohne: nicht. */

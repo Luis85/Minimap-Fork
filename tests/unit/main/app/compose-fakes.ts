@@ -19,7 +19,7 @@ import type { ScopeOf } from '@src/main/page/connection-scope'
 import type { MenuParts } from '@src/main/menu/menu'
 import type { Diagnostics } from '@src/main/ports/diagnostics'
 import type { MenuHost } from '@src/main/ports/menu-host'
-import type { AppShell, AppShellEvents } from '@src/main/ports/app-shell'
+import type { AppShell, AppShellEvents, StartKind } from '@src/main/ports/app-shell'
 import type { ClaudeCli } from '@src/main/ports/claude-cli'
 import { fakeClaudeData } from '@tests/fakes/claude-data'
 import type { GitFiles, PreparationFiles, WorktreeFiles } from '@src/main/ports/git-files'
@@ -148,8 +148,9 @@ type Listener = (...args: never[]) => void
 /** Die Hülle als Fake: merkt sich, was angemeldet ist, und wann. */
 export function fakeShell({
   single = true,
-  ready = Promise.resolve()
-}: { single?: boolean; ready?: Promise<void> } = {}) {
+  ready = Promise.resolve(),
+  display = true
+}: { single?: boolean; ready?: Promise<void>; display?: boolean } = {}) {
   const { order } = started
   const handlers = new Map<string, unknown>()
   const listeners = new Map<string, unknown>()
@@ -159,10 +160,12 @@ export function fakeShell({
   let isReady = false
   const shell = {
     setAppUserModelId: vi.fn(() => void order.push('hülle.appId')),
-    requestSingleInstance: vi.fn(() => {
+    requestSingleInstance: vi.fn((_start: StartKind) => {
       order.push('hülle.einzigeInstanz')
       return single
     }),
+    canShowWindows: () => display,
+    showInDock: vi.fn(),
     info: vi.fn(() => {
       order.push('hülle.angaben')
       return {

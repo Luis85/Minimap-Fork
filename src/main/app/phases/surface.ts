@@ -74,8 +74,10 @@ export function composeSurface(
   )
   late.bind({ quitting })
 
-  // Ein zweiter Start holt das vorhandene Fenster nach vorn (F-2), nicht während des Beendens.
-  on('second-instance', () => {
+  // Ein zweiter Start der App holt das vorhandene Fenster nach vorn (F-2), nicht während des Beendens. Ein `minimap
+  // serve` wollte keins, und ohne Anzeige ginge keins auf: Dann sagt es der zweite Start selbst (`second-start.ts`).
+  on('second-instance', (start) => {
+    if (start === 'serve' || !shell.canShowWindows()) return
     if (shell.isReady() && !quitting.isQuitting()) windows.bringAppToFront()
   })
 

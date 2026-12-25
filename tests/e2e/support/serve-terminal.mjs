@@ -53,6 +53,8 @@ export async function serveProfile() {
     MINIMAP_E2E_ROOT: root,
     MINIMAP_E2E_SERVE: JSON.stringify({ program, doorFile })
   }
+  /** Was jeder weitere Start des Programms der App braucht; dem Kern gibt es die CLI (`core-launcher.ts`). */
+  const display = canOpenWindows ? [] : ['--ozone-platform=headless']
   /** @type {import('node-pty').IPty[]} */
   const terminals = []
   /** @type {import('node:child_process').ChildProcess[]} */
@@ -81,7 +83,7 @@ export async function serveProfile() {
       async stdio(tool) {
         const { address } = JSON.parse(await readFile(doorFile, 'utf8'))
         const client = new Client({ name: 'e2e-skript', version: '1.0.0' })
-        const args = [join(out, 'main', 'index.js'), '--minimap-mcp-server=minimap']
+        const args = [join(out, 'main', 'index.js'), '--minimap-mcp-server=minimap', ...display]
         const server = { command: program.file, args, env: { ...env, MINIMAP_AGENT_DOOR: address }, cwd: root }
         await client.connect(new StdioClientTransport(server))
         try {
@@ -93,9 +95,20 @@ export async function serveProfile() {
     }
   }
 
-  /** Startet die App ein zweites Mal im selben Profil: Der laufende Kern öffnet dann sein Fenster. */
+  /**
+   * Startet die App noch einmal im selben Profil, wie der Nutzer über ihr Symbol. Läuft schon ein Kern, öffnet er sein
+   * Fenster, und dieser Start endet; ergibt dessen Exitcode und Fehlerausgabe.
+   * @returns {Promise<{ exitCode: number | null, stderr: string }>}
+   */
   function openApp() {
-    children.push(spawn(program.file, [join(out, 'main', 'index.js')], { env, stdio: 'ignore' }))
+    const child = spawn(program.file, [join(out, 'main', 'index.js'), ...display], {
+      env,
+      stdio: ['ignore', 'ignore', 'pipe']
+    })
+    children.push(child)
+    let stderr = ''
+    child.stderr.setEncoding('utf8').on('data', (/** @type {string} */ chunk) => void (stderr += chunk))
+    return new Promise((done) => child.once('close', (exitCode) => done({ exitCode, stderr })))
   }
 
   /**

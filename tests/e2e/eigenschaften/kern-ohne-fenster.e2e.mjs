@@ -89,8 +89,9 @@ test.describe('Eigenschaft › Kern ohne Fenster', () => {
       expect(JSON.parse(said.stderr)).toMatchObject({ ok: false, reason: 'no-window' })
     })
 
+    if (!canOpenWindows) return
     await test.step('Ein zweiter Start der App öffnet das Fenster; dieselbe Abfrage nennt es', async () => {
-      profile.openApp()
+      void profile.openApp()
       await expect.poll(async () => (await status()).reply.result.window, ready).toBe('open')
       expect(await client.http('core_status')).toEqual((await status()).reply)
     })
@@ -122,6 +123,21 @@ test.describe('Eigenschaft › Kern ohne Fenster', () => {
       await terminal.signalCore(signal)
       await expect.poll(terminal.exitCode, ready).toBe(0)
       expect(profile.doorOpen()).toBe(false)
+    })
+
+  if (!canOpenWindows)
+    test('Ohne Anzeige öffnet ein Start der App kein Fenster: Der Kern läuft weiter, der Start nennt den Grund', async () => {
+      const terminal = profile.serve()
+      await expect.poll(terminal.text, ready).toContain('Kern bereit')
+      const core = await profile.inCore('return process.pid')
+      const { exitCode, stderr } = await profile.openApp()
+      await new Promise((done) => setTimeout(done, 2_000))
+      expect(terminal.exitCode()).toBeUndefined()
+      expect(await profile.inCore('return process.pid')).toBe(core)
+      expect(await profile.pages()).toBe(0)
+      expect((await profile.run('view', 'windows')).exitCode).toBe(3)
+      expect(stderr).toContain('Der laufende Kern hat keine Anzeige')
+      expect(exitCode).toBe(1)
     })
 
   // Arbeit beginnt nur in einem Fenster; wo keines aufgehen kann, prüft serve-core.test.ts denselben Weg.
