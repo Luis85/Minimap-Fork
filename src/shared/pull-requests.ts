@@ -128,14 +128,7 @@ export const prMessageSchema = v.object({
   place: v.exactOptional(v.string())
 })
 export type PrMessage = v.InferOutput<typeof prMessageSchema>
-export const remoteProblems = v.picklist([
-  'offline',
-  'unavailable',
-  'stale',
-  'differs',
-  'switched-off',
-  ...prSourceReasons
-])
+const remoteProblems = v.picklist(['offline', 'unavailable', 'stale', 'differs', 'switched-off', ...prSourceReasons])
 export const prInspectionSchema = v.object({
   head: v.string(),
   base: v.string(),

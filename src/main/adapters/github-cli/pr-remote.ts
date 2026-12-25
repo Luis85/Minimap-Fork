@@ -207,7 +207,7 @@ function sameReview(previous: Entry, latest: Entry) {
 }
 
 const refHash = v.object({ object: v.object({ sha }) })
-export async function tipOf(gh: GitHubCall, repository: string, branch: string) {
+async function tipOf(gh: GitHubCall, repository: string, branch: string) {
   const encoded = branch.split('/').map(encodeURIComponent).join('/')
   const result = v.safeParse(refHash, await api(gh, 'repos/' + repository + '/git/ref/heads/' + encoded))
   return result.success ? result.output.object.sha : undefined

@@ -28,10 +28,9 @@ async function push(
   run: GitCall,
   policy: GitCall,
   env: string,
-  { url, repository }: { url: string; repository: string },
+  { url, platform }: { url: string; platform: PullRequestPlatform },
   pr: PullRequest,
-  action: PrWrite,
-  platform: PullRequestPlatform
+  action: PrWrite
 ): Promise<PrReply<PullRequest>> {
   if (!(await ready(policy, env, true))) return { reason: 'forbidden' }
   if ((await run(env, ['remote', 'get-url', '--push', '--all', 'origin']))?.trim() !== url)
@@ -108,7 +107,7 @@ export function createPullRequestGit(
     // Schon vor dem Push: Sonst läge der Branch beim Dienst, und der PR ließe sich nicht anlegen.
     const long = tooLong(origin.platform, pr)
     if (long) return { reason: long }
-    if (action.kind === 'push') return push(run, policy, env, origin, pr, action, origin.platform)
+    if (action.kind === 'push') return push(run, policy, env, origin, pr, action)
     return origin.platform.publish(origin.repository, pr, action)
   }
   return {
