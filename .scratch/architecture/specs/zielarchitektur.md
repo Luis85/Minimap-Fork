@@ -370,6 +370,7 @@ Diese Entscheidungen gehören nicht zum ersten Inkrement und haben kein Gate (E1
 | E260 | Ist der Server `minimap` in den Einstellungen aus, startet `minimap serve` trotzdem, meldet sich bereit und sagt dazu deutlich, dass der Zugang aus ist. Die Einstellung bleibt unberührt. | Nutzer, 25.12. (agenten-zugriff/32) | – |
 | E261 | Ein Fenster, das nur noch als Symbol im Infobereich (Tray) liegt, zählt nicht als offen: `minimap stop` darf den Kern dann beenden. | Nutzer, 25.12. (agenten-zugriff/33, 34) | – |
 | E262 | `minimap token grant` ändert nichts und nennt den Grund, wenn schon mehr erlaubt ist, eine Anfrage offen ist oder der Zugriff auf „Aus“ steht. | Nutzer, 25.12. (agenten-zugriff/35) | – |
+| E263 | Laufende und ungespeicherte Arbeit hält den Kern immer: eine laufende Session, ungespeicherte Änderungen (auch in einem Fenster im Tray) und ein sichtbares Fenster. `minimap stop` und das erste Strg+C beenden dann nichts und nennen den Grund; das zweite Strg+C beendet trotzdem (A25). Schließt der Nutzer das Terminal, läuft der Kern weiter und endet von selbst, sobald ihn nichts mehr hält; hält ihn nichts, endet er sofort. | Nutzer, 25.12. (agenten-zugriff/33) | ergänzt E256, E261 |
 
 ## Schichten
 
