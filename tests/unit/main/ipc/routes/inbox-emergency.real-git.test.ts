@@ -302,6 +302,22 @@ describe('Notstopp aus Fenster und Tray, mit echtem Git', { timeout: 60_000 }, (
     })
   })
 
+  it('erreicht mit „Stoppen“ und dem Ende einer Kette auch während eines Commits sofort die Zustellung', async () => {
+    const page = app.open(locked.root)
+    await app.opened(locked.root)
+    await app.routes.call(inbox.deliveries, undefined, page)
+    const release = await commit(locked)
+    // Beides gibt es hier nicht; die Antwort kommt aus dem Journal des Ordners.
+    const stop = app.routes.call(inbox.controlDelivery, { id: uid(6), action: 'stop' }, page)
+    expect(await stop).toEqual({ reason: 'missing' })
+    const end = app.routes.call(inbox.manageChain, { action: 'end', correlationId: uid(5) }, page)
+    expect(await end).toEqual({ reason: 'invalid-transition' })
+    // Was etwas beginnen lässt, wartet weiter auf den Stamm.
+    const retry = app.routes.call(inbox.controlDelivery, { id: uid(6), action: 'retry' }, page)
+    expect(await retry).toEqual(unavailable)
+    await release()
+  })
+
   describe.each([
     { from: 'Fenster', stop: (page: WindowConnection) => app.stopFrom(page), failed: unavailable },
     { from: 'Tray', stop: () => app.stopFromTray(free), failed: false }

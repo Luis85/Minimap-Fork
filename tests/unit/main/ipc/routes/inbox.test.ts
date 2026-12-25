@@ -241,6 +241,29 @@ describe('Inbox-Routen am bestätigten Stamm', () => {
     expect(emergency).toHaveBeenCalledTimes(4)
   })
 
+  it.each([
+    { name: '„Stoppen“', entry: inbox.controlDelivery, command: { id: uid(6), action: 'stop' as const } },
+    { name: 'das Ende einer Kette', entry: inbox.manageChain, command: { action: 'end' as const, correlationId: id } }
+  ])('gibt $name ab dem Klick weiter, ohne auf den Stamm zu warten', async ({ entry, command }) => {
+    const { routes, sender, coordinator, delivery } = fx
+    const reached = [vi.spyOn(delivery, 'control'), vi.spyOn(delivery, 'manage')].map((one) =>
+      one.mockResolvedValue({ ok: true })
+    )
+    const calls = () => reached.flatMap(({ mock }) => mock.calls)
+    const send = () => routes.call(entry as typeof inbox.manageChain, command as never, sender)
+    // Verfolgt das Fenster den Ordner noch nicht, kommt zuerst der Stamm.
+    expect(await send()).toEqual({ ok: true })
+    vi.spyOn(coordinator, 'writable').mockReturnValue(new Promise(() => undefined))
+    void send()
+    await vi.waitFor(() => expect(calls()).toHaveLength(2))
+    expect(calls()[1]).toEqual([root, command])
+    // Der Stamm gehört dem Ordner, den das Fenster jetzt zeigt, nicht dem vorigen.
+    fx.switchRoot()
+    void send()
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(calls()).toHaveLength(2)
+  })
+
   it('meldet einem Fenster den Stand der Zustellung von selbst, wenn der Ordner erst gesperrt war (AGENT-35)', async () => {
     const { routes, sender, coordinator, delivery, status } = fx
     const locked = vi.spyOn(coordinator, 'holding').mockResolvedValue(unavailable)
