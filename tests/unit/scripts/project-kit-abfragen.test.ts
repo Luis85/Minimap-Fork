@@ -15,6 +15,8 @@ import { ask, FIXTURE, projectIn, start } from './project-kit.testutil.ts'
 
 const PLAN = 'arbeit/bestellung/specs/bestellen.md'
 const RECORDS = '.minimap/pull-requests'
+/** Gültiges YAML, dessen Umwandeln je Ebene ein Vielfaches kostet. Die Tests prüfen die Ablehnung, nicht die Zeit. */
+const NESTED_KEYS = `${'{'.repeat(400)}${'}'.repeat(400)}`
 let folder: string
 
 const project = (name: string): Promise<string> => projectIn(folder, name)
@@ -131,6 +133,16 @@ describe('Pull Requests im Projekt-Kit', () => {
       expect(json(root, ...args), args.join(' ')).toMatchObject({ code: 1, json: { problems } })
     expect(ids(json(root, 'prs').json.pullRequests)).toEqual(['pr-versand-9a8b7c6', 'pr-lager-5d6e7f8'])
     expect(json(root, 'pr', '12').json.error).toContain('ist offen')
+  })
+
+  // Rund 1 KB hielt `stand` und `blocker` sekundenlang auf und galt danach als gelesen.
+  it('stand und blocker lehnen eine Akte mit verschachtelten Schlüsseln ab, statt daran zu hängen', async () => {
+    const root = await project('akten-tief')
+    const file = `${RECORDS}/pr-tief.md`
+    const head = 'schema_version: 3\nid: pr-tief\ntitle: Tief\n'
+    await writeFile(join(root, file), `---\n${head}x: ${NESTED_KEYS}\n---\n\n# Tief\n`)
+    for (const command of ['stand', 'blocker'])
+      expect(json(root, command), command).toMatchObject({ code: 1, json: { problems: [{ file, reason: 'invalid' }] } })
   })
 
   it('kommt ohne Akten aus und schreibt jede Angabe in eine Zeile', async () => {
@@ -291,6 +303,12 @@ describe('Umgebung im Projekt-Kit', () => {
     expect(json(root, 'umgebung').json).toMatchObject({
       fields: { name: 'Laden', backlog: null },
       invalid: ['backlog']
+    })
+    // Hielt `umgebung` sekundenlang auf und galt danach als gültig.
+    await writeFile(join(root, file), `---\nname: Laden\nx: ${NESTED_KEYS}\n---\n`)
+    expect(json(root, 'umgebung')).toMatchObject({
+      code: 1,
+      json: { state: 'invalid', problems: [{ file, reason: 'invalid-frontmatter' }] }
     })
     await rm(join(root, file))
     expect(json(root, 'umgebung')).toMatchObject({ code: 0, json: { state: 'missing', problems: [] } })
