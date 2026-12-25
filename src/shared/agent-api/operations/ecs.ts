@@ -24,13 +24,13 @@ import { ECS_READ_REASONS, ECS_REASONS } from './ecs-reasons'
 const useCase = 'understand-and-change-the-product-model'
 
 /** Die Kennung des Produktmodells der Umgebung, neben den öffentlichen Definitionen. */
-export const ECS_MODEL_ID = 'studio:model'
+const ECS_MODEL_ID = 'studio:model'
 
 const version = v.optional(v.literal(1))
 const modelMeta = { version: v.literal(1), id: v.literal(ECS_MODEL_ID) }
 const { expected, active, model } = productViewSchema.entries
 
-export const ecsList = defineOperation({
+export const ecsListOperation = defineOperation({
   id: 'ecs.list',
   useCase,
   access: 'view',
@@ -44,7 +44,7 @@ export const ecsList = defineOperation({
     'Works without a window.'
 })
 
-export const ecsInspect = defineOperation({
+export const ecsInspectOperation = defineOperation({
   id: 'ecs.inspect',
   useCase,
   access: 'see',
@@ -62,7 +62,7 @@ export const ecsInspect = defineOperation({
     'revision for ecs_edit and the active copy. Does not accept source with studio:model. Works without a window.'
 })
 
-export const ecsEdit = defineOperation({
+export const ecsEditOperation = defineOperation({
   id: 'ecs.edit',
   useCase,
   access: 'control',
@@ -79,7 +79,7 @@ export const ecsEdit = defineOperation({
     'Works without a window.'
 })
 
-export const ecsSimulate = defineOperation({
+export const ecsSimulateOperation = defineOperation({
   id: 'ecs.simulate',
   useCase,
   access: 'view',
