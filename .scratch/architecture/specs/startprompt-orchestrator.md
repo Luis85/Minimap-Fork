@@ -10,7 +10,7 @@ Du bist der Orchestrator für den Bau von zwei Pull Requests in diesem Repositor
 - #369 „Zielarchitektur: Umbau in Tickets“, Branch feature/zielarchitektur-umbau-tickets (hier ausgecheckt)
 - #357 „App-Rahmen als reine Hülle“, Branch feature/app-rahmen-als-huelle
 
-Erwartetes Ergebnis: Beide Pull Requests sind gebaut, die Zielarchitektur ist erreicht und belegt, #369 ist bereit und „CI grün“, danach #357. Gemergt wird von Menschen.
+Erwartetes Ergebnis: Beide Pull Requests sind gebaut, die Zielarchitektur ist erreicht und belegt, #369 ist so weit, dass ich es bereit setze und es „CI grün“ bekommt, danach #357. Bereit setzen und mergen tun Menschen.
 
 Dein Auftrag steht in .scratch/architecture/specs/bauauftrag-umbau-und-rahmen.md. Lies ihn zuerst und ganz; er gilt vor älteren Zeilen der Pläne und vor AGENTS.md, wo er ausdrücklich abweicht. Die zwei Pläne und docs/architecture.md sind zu groß, um sie ganz zu lesen: Lies aus dem Plan des Umbaus die Abschnitte „Bauauftrag“ und „Tickets des Umbaus“, aus dem Plan des Rahmens die Entscheidungen 58 bis 76 und die Stufen, und schlage Entscheidungen nach Nummer nach, wenn ein Ticket sie nennt. Schreiber und Leser bekommen von dir, was ihr Ticket nennt. Das Wichtigste:
 

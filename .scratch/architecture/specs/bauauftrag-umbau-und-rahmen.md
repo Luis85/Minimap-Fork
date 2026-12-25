@@ -8,7 +8,7 @@ Eine Orchestrator-Sitzung in der Cloud baut beide Vorhaben nebeneinander, in Pak
 
 1. Beide Pull Requests sind gebaut: jedes Ticket beider Bausätze steht mit Haken in der Prüfspalte, oder es parkt mit einem genannten Grund bei einer genannten Person.
 2. Die Zielarchitektur ist erreicht und belegt: jede Muss-Anforderung beider Pläne hat an ihrem Meilenstein den Beleg aus der [Tabelle der Belege](../research/einordnung/r-belege-je-meilenstein.md).
-3. #369 ist bereit und `CI grün`, danach #357. Gemergt wird von Menschen.
+3. #369 ist so weit, dass der Nutzer es bereit setzt und `CI grün` bekommt, danach #357. Bereit setzen und mergen tun Menschen.
 
 ## Was gebaut wird
 
@@ -18,7 +18,7 @@ Eine Orchestrator-Sitzung in der Cloud baut beide Vorhaben nebeneinander, in Pak
 | Branch | `feature/zielarchitektur-umbau-tickets` | `feature/app-rahmen-als-huelle` |
 | Plan | [Zielarchitektur](zielarchitektur.md) (E1 bis E244, A1 bis A28) | `.scratch/oberflaechen-architektur/specs/app-rahmen-als-huelle.md` auf seinem Branch (Entscheidungen 1 bis 76, A1 bis A22) |
 | Tickets | Tabelle „Tickets des Umbaus“ im Plan, in 20 Bereichen unter `.scratch/<bereich>/issues/` | `.scratch/oberflaechen-architektur/issues/` auf seinem Branch |
-| Bausatz | 248 Tickets mit `ready-for-agent` (246 Aufgaben, 2 Fehler); nichts parkt | 54 Tickets mit `ready-for-agent` |
+| Bausatz | die 248 Zeilen der Tabelle „Tickets des Umbaus“ mit `ready-for-agent` (246 Aufgaben, 2 Fehler). Andere Tickets derselben Bereiche mit diesem Status gehören nicht dazu | 52 Tickets mit `ready-for-agent` unter `oberflaechen-architektur/issues/`: 54 ohne 02 und 76 |
 | Wo der Code liegt | Hauptprozess, `src/shared`, Vertrag, CLI; nur 3 Tickets nennen Dateien im Renderer | Renderer: Rahmen, Register, Kern-Erweiterungen der Oberfläche; kein Hauptprozess |
 | Stand des Branches | folgt `main`, noch kein Code | weit hinter `main` (329 Commits am 25.12.), noch kein Code |
 
@@ -89,7 +89,7 @@ Ein Paket sind die Tickets eines Pull Requests, die zwischen zwei Pushes gebaut 
 1. **Bauen:** je Ticket ein Schreiber im eigenen Teil-Worktree. Er prüft nur die eigenen Testdateien (`npx vitest run <datei>`); er setzt keinen Haken und kein `stage` und fährt weder `check:fast` noch E2E noch `quality:change`. Das steht in seinem Auftrag, weil `AGENTS.md` ihm sonst das Gegenteil sagt. Der Orchestrator mergt ein Ticket nach dem anderen in den lokalen Branch des Pull Requests. Ein Ticket, das `.github/workflows/` ändert, mergt er zuletzt im Paket und sichert sofort; lehnt GitHub den Push ab, nimmt er den Merge zurück (Revert), und das Ticket parkt beim Nutzer.
 2. **Sichern:** Nach jedem gemergten Ticket und vor jeder Pause oder Frage schiebt der Orchestrator den lokalen Stand auf den Sicherungs-Branch: `git push origin HEAD:refs/heads/pr-369/stand` (für den Rahmen `pr-357/stand`). Das startet keine CI und überlebt den Verfall der VM. Nur vorwärts, nie mit Gewalt. Der Baubericht fährt mit jeder Sicherung mit.
 3. **`main` holen:** vor den Prüfungen des Pakets (Abschnitt „`main` bewegt sich“).
-4. **Lokal prüfen, hintereinander:** `npm run check:fast -- origin/main`, `npm run check:push -- --voll`, `npm run quality:change`, dazu beim Namen jeder Regeltest, den ein Ticket des Pakets anlegt oder berührt (`npx vitest run --project lint tests/lint/<datei>`). E2E nur für eine Journey, die das Paket ändert, und nur, wenn sie in der VM startet; sonst belegt sie die CI. Das weicht von `AGENTS.md` ab (dort E2E `--affected` vor den Haken) und gilt für diese Sitzung (E244).
+4. **Lokal prüfen, hintereinander:** `npm run check:fast -- origin/main`, `npm run check:push -- --voll`, `npm run quality:change`, dazu beim Namen jeder Regeltest, den ein Ticket des Pakets anlegt oder berührt (`npx vitest run --project lint tests/lint/<datei>`). E2E nur für eine Journey, die das Paket ändert, und nur, wenn sie in der VM startet; sonst belegt sie die CI. Das weicht von `AGENTS.md` ab (dort E2E `--affected` vor den Haken, und die schnelle Schleife je Ticket). Es ist die Lesart dieser Vorbereitung von E244 („größere Pakete, die CI belegt“), dem Nutzer am 25.12. zur Bestätigung vorgelegt; sagt er nein, gilt `AGENTS.md`.
 5. **Wächter:** die Durchsicht aus dem Abschnitt „Wächter der Zielarchitektur“. P0 und P1 sind behoben, bevor gepusht wird.
 6. **Ein Push** auf den Branch des Pull Requests, und nur, wenn dort kein Lauf mehr läuft. Direkt davor holt die Sitzung `main` und den Branch selbst noch einmal: Auf den Branch schreiben auch andere (Sitzungen mit dem Nutzer zu den Tickets für Menschen, die Pflege der Akte); ihr Stand wird gemergt, nie überschrieben. Kollidiert das Neue, mergt sie und wiederholt `check:fast`. Der Push trägt alles Wartende mit: den Merge von `main`, die Haken des vorigen Pakets, Akte und Baubericht. Nie ein Push nur mit Doku auf einen Pull Request mit Code.
 7. **Lesen:** `gh api "repos/MichaelKayos/Minimap/commits/<sha>/check-runs?per_page=100"`; der Job heißt `Entwurf grün`. Erscheint kein Lauf, liest die Sitzung `mergeable` am Pull Request: Bei einem Konflikt mit `main` startet GitHub keinen. Währenddessen baut die Sitzung am nächsten Paket weiter, pusht aber nicht.
@@ -189,7 +189,7 @@ Zwei Listen heißen „Erlaubnisliste“: `tests/lint/core-glieder-erlaubt.ts` g
 
 ## Was die Sitzung nicht tut
 
-- Kein Ticket schließen, keinen Pull Request bereit setzen vor M6, nichts mergen nach `main`, keinen neuen Pull Request öffnen.
+- Kein Ticket schließen, keinen Pull Request bereit setzen (das tut der Nutzer an M6), nichts mergen nach `main`, keinen neuen Pull Request öffnen.
 - #351, #333, #352 und andere fremde Pull Requests und Branches nicht anfassen, auch nicht kommentieren.
 - Keine Geschichte umschreiben, kein Push mit Gewalt. Gepusht werden nur die zwei Branches der Pull Requests und ihre Sicherungs-Branches `pr-369/stand` und `pr-357/stand`; kein `claude/…`-Branch.
 - Keine Entscheidung treffen, die der Plan nicht trägt: Das Ticket parkt mit `needs-info` und der Frage im Baubericht.
