@@ -13,7 +13,7 @@ import { sameFolder } from '../../shared/path-containment'
 import { composeAnswer } from '../../shared/prompts/idea'
 import type { HandoverRefusal } from '../../shared/pull-request-handover'
 import type { RemoteStartRefusal } from '../../shared/remote'
-import type { RemotePullSessions } from '../../shared/remote/pulls'
+import type { RemoteHanded, RemotePullSessions } from '../../shared/remote/pulls'
 import { shortMemory } from '../../shared/util/short-memory'
 import { worksIn } from '../../shared/remote/pull-rows'
 import type { Session } from '../../shared/session'
@@ -33,8 +33,8 @@ interface PullSessionsParts {
   targetOf: (id: string) => PullTarget | undefined
   /** Fragt mit ihm; ging seine Arbeitskopie zu, in einer anderen offenen. */
   at: ReturnType<typeof remotePulls>['at']
-  /** Ob der Pull Request nach dem Stand auf dem Rechner beim Autopiloten ist. */
-  isHanded: ReturnType<typeof remotePulls>['isHanded']
+  /** Die Pull Requests eines Projekts, die der Autopilot gerade hat. */
+  handedIn: ReturnType<typeof remotePulls>['handedIn']
   /** Die Kennung, unter der das Handy eine Session kennt. */
   idOf: (target: RemoteTarget) => string
   /** Die Kennung des Projekts für einen Start. */
@@ -46,7 +46,7 @@ export interface PullStart {
   find(): Promise<{ value: string } | RemoteStartRefusal>
   /** Die erste Nachricht zu einer Antwort, nur solange der Autopilot noch genau diese Frage stellt. */
   message(answer: string): Promise<{ value: string } | RemoteStartRefusal>
-  /** Bis zum Aufruf des Ergebnisses macht der Autopilot nicht weiter. */
+  /** Bis zum Aufruf des Ergebnisses bekommt der Autopilot den Pull Request nicht. */
   hold(): () => void
   /** `false`: Die Verknüpfung gelang nicht. */
   link(session: SessionId): Promise<boolean>
@@ -57,23 +57,25 @@ const unavailable = { reason: 'unavailable' } as const
 const PLACE_FRESH_MS = 5_000
 
 export function pullSessionAccess(parts: PullSessionsParts) {
-  const { sources, sessions, remote, targetOf, at, isHanded, idOf, projectOf } = parts
+  const { sources, sessions, remote, targetOf, at, handedIn, idOf, projectOf } = parts
   const platform = sources.pathPlatform
   const { now } = sources.clock
   const source = () => sources.pullSessions()
   const places = shortMemory<Place>(() => PLACE_FRESH_MS, now)
   /** Je Projekt: Jedes Lesen der Ordner liest auch alle Sessions neu, wegen der Belegung. Ein Fehlschlag gilt nicht weiter. */
   const folders = shortMemory<Folders>((read) => ('value' in read ? PLACE_FRESH_MS : 0), now)
-  const placeOf = async ({ root, pull }: PullTarget): Promise<Place> =>
+  const placeOf = async ({ root, pull }: Pick<PullTarget, 'root' | 'pull'>): Promise<Place> =>
     (await source()
       ?.place({ root, id: pull })
       .catch(() => unavailable)) ?? unavailable
 
   /** Pull Requests, zu denen gerade eine Session beginnt, und wie viele. */
   const starting = new Map<string, number>()
-  const keyOf = ({ root, pull }: PullTarget) => JSON.stringify([root, pull])
+  /** Pull Requests, die gerade an den Autopiloten gehen. Von beidem kann je Pull Request nur eines beginnen. */
+  const handing = new Set<string>()
+  const keyOf = ({ root, pull }: Pick<PullTarget, 'root' | 'pull'>) => JSON.stringify([root, pull])
 
-  /** Worauf der Autopilot wartet, frisch von GitHub. */
+  /** Wie weit der Autopilot ist, frisch von GitHub. */
   const askedBy = async ({ root, pull }: PullTarget) =>
     (await sources
       .pullHandover()
@@ -120,26 +122,59 @@ export function pullSessionAccess(parts: PullSessionsParts) {
     const folder = 'value' in listed && listed.value.find(({ path }) => sameFolder(path, worktree, platform))
     if (!folder) return { reason: 'worktree' }
     if (folder.busy) return { reason: 'busy' }
-    return (await sources.branches?.advance(gitFolder(folder.path), branch)) ? undefined : { reason: 'diverged' }
+    const advanced = await sources.branches?.advance(gitFolder(folder.path), branch)
+    if (advanced) return undefined
+    return { reason: advanced === undefined ? 'github' : 'diverged' }
+  }
+
+  /** Warum der Autopilot noch nicht daran darf: Hier arbeitet jemand, oder auf GitHub fehlt etwas aus dem Worktree. */
+  async function unsettled(target: PullTarget): Promise<HandoverRefusal | undefined> {
+    const [place, listed] = await Promise.all([placeOf(target), sessions.folders(target.root).catch(() => unavailable)])
+    if ('reason' in place) return place.reason === 'busy' ? 'busy' : 'missing'
+    const { tree, found } = await around(place.value, listed)
+    if (found.some(({ session: { status } }) => status === 'running' || status === 'needs-you')) return 'busy'
+    const { branch } = place.value
+    if (tree === undefined || branch === null) return undefined
+    const pushed = await sources.branches?.pushed(gitFolder(tree), branch)
+    if (pushed) return undefined
+    return pushed === undefined ? 'github' : 'unpushed'
+  }
+
+  /** Warum hier keine gewöhnliche Session beginnt. Wer an diesem Rechner nicht angemeldet ist, arbeitet ohne GitHub. */
+  async function heldByAutopilot(target: PullTarget): Promise<RemoteStartRefusal | undefined> {
+    if (target.number === undefined || !sources.pullHandover()) return undefined
+    const now = await askedBy(target)
+    if ('value' in now) return now.value.handover ? { reason: 'handed' } : undefined
+    return now.reason === 'signed-out' ? undefined : { reason: now.reason === 'missing' ? 'no-pull' : 'github' }
   }
 
   return {
-    /** Warum der Autopilot nach einer Frage noch nicht weiterarbeiten darf. */
-    async unsettled(target: PullTarget): Promise<HandoverRefusal | undefined> {
-      if (starting.has(keyOf(target))) return 'busy'
-      const [place, listed] = await Promise.all([
-        placeOf(target),
-        sessions.folders(target.root).catch(() => unavailable)
-      ])
-      if ('reason' in place) return place.reason === 'busy' ? 'busy' : 'missing'
-      const { tree, found } = await around(place.value, listed)
-      if (found.some(({ session: { status } }) => status === 'running' || status === 'needs-you')) return 'busy'
-      if (tree === undefined) return undefined
-      const asked = await askedBy(target)
-      if ('reason' in asked) return asked.reason === 'unavailable' ? 'github' : asked.reason
-      const pushed = await sources.branches?.pushed(gitFolder(tree), asked.value.branch)
-      if (pushed) return undefined
-      return pushed === undefined ? 'github' : 'unpushed'
+    /** Führt `work` aus, wenn hier niemand mehr arbeitet und alles auf GitHub liegt; solange beginnt hier keine Session. */
+    async handToAutopilot(target: PullTarget, work: () => Promise<RemoteHanded>): Promise<RemoteHanded> {
+      const key = keyOf(target)
+      if (starting.has(key) || handing.has(key)) return { reason: 'busy' }
+      handing.add(key)
+      try {
+        const reason = await unsettled(target)
+        return reason ? { reason } : await work()
+      } finally {
+        handing.delete(key)
+      }
+    },
+    /** Ob die Session zu einem Pull Request gehört, den der Autopilot gerade hat. */
+    async isHeld({ session, environment: { path: root } }: RemoteTarget): Promise<boolean> {
+      const pulls = await handedIn(root)
+      if (!pulls.length) return false
+      const listed = await folders(root, () => sessions.folders(root).catch(() => unavailable))
+      const held = await Promise.all(
+        pulls.map(async (pull) => {
+          const place = await places(keyOf({ root, pull }), () => placeOf({ root, pull }))
+          return (
+            'value' in place && (await around(place.value, listed)).found.some((one) => one.session.id === session.id)
+          )
+        })
+      )
+      return held.includes(true)
     },
     /** Die laufenden Sessions des Pull Requests, von denen, die das Handy ohnehin sieht, und ob dort eine beginnen kann. */
     list: (id: string) => at(id, (target) => listAt(id, target)),
@@ -148,6 +183,8 @@ export function pullSessionAccess(parts: PullSessionsParts) {
       const target = targetOf(id)
       /** Der Branch auf GitHub, in den die Antwort gehört. */
       let branch: string | undefined
+      /** Als der Start begann, ging der Pull Request gerade an den Autopiloten. */
+      let late = false
       function refusal(): RemoteStartRefusal | undefined {
         if (!target || !targetOf(id)) return { reason: 'no-pull' }
         return target.root === root ? undefined : { reason: 'changed' }
@@ -158,16 +195,16 @@ export function pullSessionAccess(parts: PullSessionsParts) {
           if (refused || !target) return refused ?? { reason: 'no-pull' }
           const asked = await askedBy(target)
           if ('reason' in asked) {
-            if (asked.reason === 'missing') return { reason: 'no-pull' }
-            return { reason: asked.reason === 'started' ? 'handed' : 'github' }
+            return { reason: asked.reason === 'missing' ? 'no-pull' : 'github' }
           }
-          if (asked.value.question !== question) return { reason: 'handed' }
+          if (asked.value.handover !== 'question' || asked.value.question !== question) return { reason: 'handed' }
           branch = asked.value.branch
           return { value: composeAnswer(answer, asked.value, sources.promptText) }
         },
         hold() {
           if (!target) return () => {}
           const key = keyOf(target)
+          late = handing.has(key)
           starting.set(key, (starting.get(key) ?? 0) + 1)
           return () => {
             const left = (starting.get(key) ?? 1) - 1
@@ -178,8 +215,9 @@ export function pullSessionAccess(parts: PullSessionsParts) {
         async find() {
           const refused = refusal()
           if (refused || !target) return refused ?? { reason: 'no-pull' }
-          if (question === undefined && target.number !== undefined && (await isHanded(root, target.number)))
-            return { reason: 'handed' }
+          if (late) return { reason: 'handed' }
+          const held = question === undefined ? await heldByAutopilot(target) : undefined
+          if (held) return held
           const place = await placeOf(target)
           if ('reason' in place) {
             const gone = place.reason === 'missing' || !source()

@@ -3,15 +3,16 @@
  * Der untere Rand eines Pull Requests: Die Nachricht beginnt eine Session in seinem Worktree. Fragt der Autopilot, ist
  * sie die Antwort, gewählt, geschrieben oder beides; der Agent schreibt sie ins Ticket, nur lesen darf er dann nicht.
  */
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import type { RemoteStart } from '../../../../shared/remote'
 import type { RemotePull } from '../../../../shared/remote/pulls'
 import type { StartProblem } from '../api/starts'
 import { useConnection } from '../composables/use-connection'
 import { useOffer } from '../composables/use-offer'
 import { useRemoteText } from '../composables/use-remote-text'
+import { useStartChoice } from '../composables/use-start-choice'
 import StartDock from '../docks/StartDock.vue'
-import { chosen, startProblemText, writing, type StartChoice } from '../start-choice'
+import { startProblemText, writing } from '../start-choice'
 import OfferState from './OfferState.vue'
 import StartOptions from './StartOptions.vue'
 import StartPlace from './StartPlace.vue'
@@ -32,16 +33,12 @@ const { online } = useConnection()
 const { allowed, projects, project, closed, offer: listed, failed, hint, load } = useOffer(props.project)
 
 const asked = computed(() => props.pull.handover === 'question')
-const wanted = ref<Partial<StartChoice>>({})
 const offer = computed(() => listed.value && (asked.value ? writing(listed.value) : listed.value))
-const choice = computed(() => offer.value && chosen(offer.value, wanted.value))
+const { choice, pick } = useStartChoice(offer)
 const missing = computed(() => hint.value ?? (offer.value?.providers.length ? undefined : t.value.idea.noWriting))
 const message = computed(() => [asked.value && props.answer, prompt.value.trim()].filter(Boolean).join('\n\n'))
 const ready = computed(() => online.value && !props.starting && !!choice.value && !!message.value)
 
-function pick(part: Partial<StartChoice>): void {
-  wanted.value = { ...wanted.value, ...choice.value, ...part }
-}
 function submit(): void {
   if (!ready.value || !choice.value) return
   const folder = { pull: props.pull.id, ...(asked.value && { question: props.pull.question ?? '' }) }

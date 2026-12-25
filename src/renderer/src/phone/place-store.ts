@@ -3,11 +3,11 @@
  * für diesen Tab; mit dem Zugang verschwindet es.
  */
 import * as v from 'valibot'
-import { remoteRow } from '../../../shared/remote'
+import { MESSAGE_LIMIT, remoteRow } from '../../../shared/remote'
 import { remotePull } from '../../../shared/remote/pulls'
-import { tabs } from './route'
+import { pullTabs, tabs } from './route'
 
-const drafts = v.array(v.tuple([v.string(), v.pipe(v.string(), v.maxLength(4000))]))
+const drafts = v.array(v.tuple([v.string(), v.pipe(v.string(), v.maxLength(MESSAGE_LIMIT))]))
 const place = v.object({
   routes: v.array(
     v.object({
@@ -15,7 +15,9 @@ const place = v.object({
       session: v.exactOptional(remoteRow),
       form: v.exactOptional(v.literal(true)),
       from: v.exactOptional(v.object({ projectId: v.string() })),
-      pull: v.exactOptional(remotePull)
+      draft: v.exactOptional(v.literal(true)),
+      pull: v.exactOptional(remotePull),
+      part: v.exactOptional(v.picklist(pullTabs))
     })
   ),
   /** Je Session und je Formular. */

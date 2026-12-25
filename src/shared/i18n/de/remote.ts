@@ -81,7 +81,8 @@ export const remote = {
   inputRefused: {
     busy: 'Gerade belegt.',
     closed: 'Projekt nicht geöffnet.',
-    unsuited: 'Das nimmt die Session gerade nicht an.'
+    unsuited: 'Das nimmt die Session gerade nicht an.',
+    handed: 'Der Autopilot arbeitet daran.'
   },
   recent: 'Letzte Nachrichten · lange Texte gekürzt',
   you: 'Du',
@@ -209,7 +210,6 @@ export const remote = {
     unconfirmed: 'Start unbestätigt.'
   },
   worktreeKept: (branch: string): string => `Angelegt und noch da: ${branch}`,
-  /** Pull Requests auf dem Handy (remote-control/12); Stufen, Filter und Reiter stehen im Katalog der Pull Requests. */
   /** Die Übergabe eines Draft-PRs an den Autopiloten (remote-control/23). */
   autopilot: {
     give: 'An Autopilot geben',
@@ -232,6 +232,7 @@ export const remote = {
       uncertain: 'Unbestätigt.'
     }
   },
+  /** Pull Requests auf dem Handy (remote-control/12); Stufen und Reiter stehen im Katalog der Pull Requests. */
   pulls: {
     /** Wie ein PR im Backlog steht (`pull-list.ts`). */
     lanes: {

@@ -68,7 +68,7 @@ import { guardStore } from './guard-store'
 import { limitAlarm, limitStore } from './limit-store'
 import { cleanedWorktrees } from './cleaned-worktrees'
 import { accountWaits } from './account-wait'
-import { handedWatch } from './handed-pulls'
+import { handedWork } from './handed-starts'
 
 /** So lange sammelt der Wächter Meldungen, bevor er liest. */
 const COLLECT_MS = 150
@@ -123,7 +123,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
   const checkGone = cleanedWorktrees(deps, startsOf, read)
   const look = watcherRead(deps, remember, (root) => folders.get(keyOf(root)))
   const enforceLimit = timeLimit(deps, store)
-  const handed = deps.handed && handedWatch(deps.handed, { ...deps, store, later, touch })
+  const handed = handedWork({ ...deps, store, later, touch }, startsOf)
 
   /** Der Stand mit den Läufen des Ordners, wie die Fenster ihn bekommen. */
   const withRuns = (environmentPath: AbsolutePath, state: AutopilotState): AutopilotView => ({
@@ -230,7 +230,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
     const holds = { limitReading: store.reading(environmentPath), account: accounts.need(environmentPath) }
     const claims = { settling, waiting, held: starts.held }
     const facts = { queue, config, memory, starting, ...claims, running, reserved, ...holds }
-    const candidates = ticketsToStart(facts)
+    const candidates = ticketsToStart(facts).filter((ticket) => !handed?.holds(environmentPath, ticket))
     for (const ticket of pendingTickets(folder, candidates, synced)) {
       const settings = selectedSettings(ticket, queue, config, () => currentQueue(environmentPath, found, ticket))
       if (settings)

@@ -14,6 +14,7 @@ import { fakeRemoteChat } from '@tests/fakes/remote-chat'
 import { pairedDevice } from '../adapters/remote-control/paired-device'
 
 type Views = ImplOf<'pull-request-view', 'main'>
+type Parts = Parameters<typeof remotePulls>[0]
 type Handover = ImplOf<'pull-request-handover', 'main'>
 const cleanups: (() => unknown)[] = []
 afterEach(async () => {
@@ -44,7 +45,7 @@ const view: PrView = {
 /** `/shop` und seine Arbeitskopie `/shop-kopie` gehören zum selben Projekt, `/blog` steht für sich. */
 function computer() {
   const open = ['/shop', '/shop-kopie', '/blog'].map((path) => ({ name: path.slice(1), path: absolutePath(path) }))
-  const state = { on: true, current: true, preparing: false }
+  const state = { on: true, current: true }
   const clock = fakeClock(1_000_000)
   const list = vi.fn<Views['list']>(async ({ root }) => {
     const project = root === '/blog' ? 'blog' : 'shop'
@@ -53,18 +54,19 @@ function computer() {
   const read = vi.fn<Views['read']>(async ({ id }) => ({ value: { glance: glance(id), view } }))
   const refresh = vi.fn<Views['refresh']>(async () => ({ value: {} }))
   const hand = vi.fn<Handover['hand']>(async () => ({ value: true }))
-  const asked = vi.fn<Handover['asked']>(async () => ({ reason: 'started' }))
-  const unsettled = vi.fn<Parameters<typeof remotePulls>[0]['unsettled']>(async () => undefined)
+  const asked = vi.fn<Handover['asked']>(async () => ({ reason: 'github' }))
+  const renewed = vi.fn<Parts['renewed']>(async () => undefined)
+  const handToAutopilot = vi.fn<Parts['handToAutopilot']>(async (_target, work) => work())
   const pulls = remotePulls({
     source: () => (state.on ? { list, read, refresh } : undefined),
     handover: () => (state.on ? { hand, asked } : undefined),
-    preparing: () => state.preparing,
-    unsettled,
+    renewed,
+    handToAutopilot,
     current: () => state.current,
     now: clock.now,
     remote: { openProjects: () => [...open], isOpen: (path) => open.some((project) => project.path === path) }
   })
-  return { pulls, open, state, clock, list, read, refresh, hand, unsettled }
+  return { pulls, open, state, clock, list, read, refresh, hand, renewed, handToAutopilot }
 }
 
 describe('im Hauptprozess', () => {
@@ -196,12 +198,13 @@ describe('Übergabe an den Autopiloten', () => {
     expect(list).toHaveBeenCalled()
   })
 
-  it('geht nicht ohne Recht, in einem geschlossenen Projekt oder während der Agent noch vorbereitet', async () => {
-    const { ask, hand, state, open } = await ready()
+  it('geht nicht ohne Recht, in einem geschlossenen Projekt oder ohne den letzten Entwurf', async () => {
+    const { ask, hand, renewed, open } = await ready()
     expect(await ask('give', () => false)).toEqual({ reason: 'missing' })
-    state.preparing = true
+    expect(renewed).not.toHaveBeenCalled()
+    renewed.mockResolvedValueOnce('busy').mockResolvedValueOnce('unpushed')
     expect(await ask()).toEqual({ reason: 'busy' })
-    state.preparing = false
+    expect(await ask()).toEqual({ reason: 'unpushed' })
     open.splice(0)
     expect(await ask()).toEqual({ reason: 'missing' })
     expect(hand).not.toHaveBeenCalled()
@@ -217,14 +220,14 @@ describe('Übergabe an den Autopiloten', () => {
   })
 
   it('lässt ihn nach einer Frage erst weiterarbeiten, wenn hier niemand mehr daran sitzt', async () => {
-    const { ask, hand, unsettled, state } = await ready()
-    // Ob der Agent der Idee noch etwas tut, zählt hier nicht: Ihren Entwurf führt niemand mehr nach.
-    state.preparing = true
-    unsettled.mockResolvedValueOnce('busy')
+    const { ask, hand, renewed, handToAutopilot } = await ready()
+    handToAutopilot.mockResolvedValueOnce({ reason: 'busy' })
     expect(await ask('resume')).toEqual({ reason: 'busy' })
     expect(hand).not.toHaveBeenCalled()
     expect(await ask('resume')).toEqual({})
     expect(hand).toHaveBeenCalledExactlyOnceWith({ root: '/shop', id: 'github-org-shop', move: 'resume' })
+    // Den Entwurf der Idee führt nach einer Frage niemand mehr nach.
+    expect(renewed).not.toHaveBeenCalled()
   })
 
   it('kennt übergebene an ihrer Nummer', async () => {
@@ -235,6 +238,7 @@ describe('Übergabe an den Autopiloten', () => {
     const items = [glance('x', { number: 12, handover: 'running' }), glance('y', { number: 13 })]
     list.mockResolvedValue({ value: { project: 'shop', items, syncedAt: 1 } })
     expect([await pulls.isHanded(root, 12), await pulls.isHanded(root, 13)]).toEqual([true, false])
+    expect(await pulls.handedIn(root)).toEqual(['x'])
   })
 })
 

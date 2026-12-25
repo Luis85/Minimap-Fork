@@ -31,8 +31,11 @@ export interface HandedPulls {
   fetch(root: AbsolutePath, branch: string): Promise<string | undefined>
   /** Ob alles aus dem Worktree im Branch des Pull Requests auf GitHub liegt. */
   pushed(worktree: AbsolutePath, branch: string): Promise<boolean | undefined>
-  /** Bringt den Worktree auf den Stand des Branches, nur vorwärts; Git überschreibt dabei keine offene Änderung. */
-  advance(worktree: AbsolutePath, branch: string): Promise<boolean>
+  /**
+   * Bringt den Worktree auf den Stand des Branches, nur vorwärts; Git überschreibt dabei keine offene Änderung. `false`:
+   * Beide Seiten haben etwas, das der anderen fehlt.
+   */
+  advance(worktree: AbsolutePath, branch: string): Promise<boolean | undefined>
 }
 
 /** Die Seite von GitHub, je Repository. */

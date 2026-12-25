@@ -7,7 +7,6 @@
 import type { HandedPull, HandedRun } from '../../shared/autopilot/handed-pull'
 import { startSettingsOf, type AutopilotConfig } from '../../shared/autopilot/config'
 import { limitMs } from '../../shared/autopilot/run-limit'
-import type { UnattendedStartOutcome } from '../../shared/autopilot/unattended-start'
 import { questionCount } from '../../shared/autopilot/check-red'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import { folderKey, type PathPlatform } from '../../shared/path-containment'
@@ -17,6 +16,7 @@ import type { Ticket } from '../../shared/workflow/model'
 import type { AutopilotProfile } from '../ports/autopilot-profile'
 import type { HandedPulls } from '../ports/handed-pulls'
 import type { Logger } from '../ports/logger'
+import { heldLaunch, type LaunchOutcome } from './folder-starts'
 import type { TicketStartSettings } from './start-ticket'
 
 /** So oft fragt der Rechner GitHub, und nur, solange der Autopilot an ist. */
@@ -47,7 +47,7 @@ type Store = Pick<AutopilotProfile['store'], 'handed' | 'saveHanded'>
 
 interface WatcherParts {
   store: Store
-  start(root: AbsolutePath, ticket: string, settings: TicketStartSettings): Promise<UnattendedStartOutcome>
+  start(root: AbsolutePath, ticket: string, settings: TicketStartSettings): Promise<LaunchOutcome>
   stopSession(id: SessionId): Promise<StopSessionResult>
   now(): number
   later(ms: number, run: () => void): () => void
@@ -99,6 +99,9 @@ function handedPulls(deps: HandedPullDependencies, parts: WatcherParts) {
   const ask = (root: AbsolutePath, { run: _run, ...job }: HandedPull) =>
     save(root, job.number, { ...job, phase: 'question' })
 
+  /** Auf GitHub fehlt etwas von diesem Ticket: Nach der Antwort bringt es sein Agent dorthin. */
+  const askAgain = (root: AbsolutePath, job: HandedPull, ticket: string) => ask(root, { ...job, again: ticket })
+
   /** Beendet, was im Worktree noch lebt; `false`, solange dort noch jemand schreiben könnte. */
   async function quiet({ sessions }: HandedLook, { worktree, run }: HandedPull): Promise<boolean> {
     const found = run?.sessionId && sessionLookup(sessions)(run.sessionId)
@@ -149,7 +152,7 @@ function handedPulls(deps: HandedPullDependencies, parts: WatcherParts) {
     for (const path of tickets) {
       const read = await deps.ticket(root, worktree, path)
       if (!read) return ask(root, job)
-      if (read.built) continue
+      if (read.built && path !== job.again) continue
       if (!look.free || resting(root, number) || !look.active() || living(look.sessions, worktree).length) return false
       const run: HandedRun = { ticket: path, at: now(), asked: questionCount(read.ticket.comments) }
       if (!save(root, number, { ...job, run })) return false
@@ -159,6 +162,8 @@ function handedPulls(deps: HandedPullDependencies, parts: WatcherParts) {
         place: { worktree, branch, number }
       }
       const result = await parts.start(root, path, settings)
+      // Ein Workflow oder ein eigener Lauf hält das Ticket: kein Fehlstart, später noch einmal.
+      if (heldLaunch(result)) return save(root, number, job) && false
       if (result.sessionId !== undefined)
         return save(root, number, { ...job, prepared: true, failures: 0, run: { ...run, sessionId: result.sessionId } })
       // Lief der Start schon, taucht seine Session noch im Worktree auf.
@@ -166,7 +171,20 @@ function handedPulls(deps: HandedPullDependencies, parts: WatcherParts) {
       if ('failure' in result && result.failure === 'rate-limited') look.limited()
       return failed(root, job)
     }
-    return close(root, job, true)
+    return handBack(root, job, worktree, branch, tickets.at(-1))
+  }
+
+  /** Alles gebaut: Erledigt ist die Übergabe erst, wenn es auch auf GitHub liegt. */
+  async function handBack(
+    root: AbsolutePath,
+    job: HandedPull,
+    worktree: AbsolutePath,
+    branch: string,
+    last?: string
+  ): Step {
+    const pushed = await pulls.pushed(worktree, branch)
+    if (pushed === undefined) return false
+    return pushed || last === undefined ? close(root, job, true) : askAgain(root, job, last)
   }
 
   /** Die Session ist fertig oder am Limit: Was sagt der Branch auf GitHub zum Ticket? */
@@ -177,8 +195,9 @@ function handedPulls(deps: HandedPullDependencies, parts: WatcherParts) {
     if (pushed === undefined) return false
     const read = await deps.ticket(root, worktree, run.ticket)
     const asks = !read || questionCount(read.ticket.comments) > run.asked
-    if (!pushed || asks || !read.built) return ask(root, job)
-    const { run: _run, ...rest } = job
+    if (!pushed) return askAgain(root, job, run.ticket)
+    if (asks || !read.built) return ask(root, job)
+    const { run: _run, again: _again, ...rest } = job
     return save(root, number, rest)
   }
 
@@ -220,7 +239,8 @@ function handedPulls(deps: HandedPullDependencies, parts: WatcherParts) {
     const state = due ? await pulls.state(root, number) : undefined
     if (state === 'ended') return close(root, job, true)
     if (state !== 'running' || !free || !branch || !worktree) return false
-    if (!(await pulls.advance(worktree, branch))) return save(root, number, { ...rest, number, branch, worktree })
+    // Ist er auseinandergelaufen, führt der Agent des nächsten Tickets beide Seiten zusammen; so sagt es sein Auftrag.
+    if ((await pulls.advance(worktree, branch)) === undefined) return false
     return save(root, number, { ...rest, number, branch, worktree, phase: 'working', failures: 0 })
   }
 
@@ -312,6 +332,9 @@ export function handedWatch(deps: HandedPullDependencies, parts: WatcherParts & 
   return {
     ...work,
     /** `open`: Zeigt noch ein Fenster den Ordner? */
+    /** Ob ein übergebener Pull Request das Ticket baut: Dann beginnt es nicht auch aus dem Ordner. */
+    holds: (root: AbsolutePath, ticket: string): boolean =>
+      !!store.handed(root)?.some(({ tickets }) => tickets?.includes(ticket)),
     look(root: AbsolutePath, { open, ...found }: Omit<HandedLook, 'active' | 'limited'> & { open(): boolean }): void {
       const active = () => {
         const { paused, limit } = store.memory(root)

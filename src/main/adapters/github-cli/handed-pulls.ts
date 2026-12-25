@@ -7,6 +7,7 @@
 import * as v from 'valibot'
 import { HANDOVER_LABEL, handoverOf, QUESTION_LABEL, RUNNING_LABEL } from '../../../shared/pull-request-handover'
 import type { HandedPullsRemote, WaitingPull } from '../../ports/handed-pulls'
+import { claimOf, claimRef } from './claims'
 import type { GitHubCall } from './command'
 import { api, item, readPull } from './pr-remote'
 
@@ -22,23 +23,14 @@ const events = v.array(
   )
 )
 const permission = v.object({ permission: v.string() })
-const refs = v.array(v.object({ ref: v.string(), object: v.object({ sha: v.string() }) }))
 const commit = v.object({ sha: v.string(), message: v.string(), tree: v.object({ sha: v.string() }) })
 
 const messageOf = (claim: string): string => `Minimap ${claim}`
 
 export function handedPulls(gh: GitHubCall): HandedPullsRemote {
-  /** Der Commit des Anspruchs, `null` ohne einen, `undefined` ohne Antwort. */
-  async function claimOf(repository: string, number: number) {
-    const name = `minimap/claims/${number}`
-    const read = v.safeParse(refs, await api(gh, `repos/${repository}/git/matching-refs/${name}`))
-    if (!read.success) return undefined
-    return read.output.find(({ ref }) => ref === `refs/${name}`)?.object.sha ?? null
-  }
-
   /** Wem der Anspruch gehört: `null` niemandem, `undefined` ohne Antwort. */
   async function ownerOf(repository: string, number: number) {
-    const sha = await claimOf(repository, number)
+    const sha = await claimOf(gh, repository, number)
     if (!sha) return sha
     const read = v.safeParse(commit, await api(gh, `repos/${repository}/git/commits/${sha}`))
     return read.success ? read.output.message.trim() : undefined
@@ -78,8 +70,8 @@ export function handedPulls(gh: GitHubCall): HandedPullsRemote {
     const owner = await ownerOf(repository, number)
     if (owner === undefined) return false
     if (owner !== messageOf(claim)) return true
-    await api(gh, `repos/${repository}/git/refs/minimap/claims/${number}`, '-X', 'DELETE', '--silent')
-    return (await claimOf(repository, number)) === null
+    await api(gh, `repos/${repository}/git/${claimRef(number)}`, '-X', 'DELETE', '--silent')
+    return (await claimOf(gh, repository, number)) === null
   }
 
   async function createClaim(repository: string, { number, head }: WaitingPull, claim: string): Promise<void> {
@@ -95,7 +87,7 @@ export function handedPulls(gh: GitHubCall): HandedPullsRemote {
     ]
     const made = v.safeParse(commit, await api(gh, `repos/${repository}/git/commits`, '-X', 'POST', ...fields))
     if (!made.success) return
-    const target = ['-f', `ref=refs/minimap/claims/${number}`, '-f', `sha=${made.output.sha}`]
+    const target = ['-f', `ref=${claimRef(number)}`, '-f', `sha=${made.output.sha}`]
     await api(gh, `repos/${repository}/git/refs`, '-X', 'POST', ...target)
   }
 
@@ -128,7 +120,7 @@ export function handedPulls(gh: GitHubCall): HandedPullsRemote {
       const numbers: number[] = []
       for (const { number, pull_request: pull, labels } of read.output) {
         const begun = labels.some(({ name }) => name === RUNNING_LABEL || name === QUESTION_LABEL)
-        if (!pull || begun || (await claimOf(repository, number)) !== null) continue
+        if (!pull || begun || (await claimOf(gh, repository, number)) !== null) continue
         if (await startable(repository, number)) numbers.push(number)
       }
       return numbers

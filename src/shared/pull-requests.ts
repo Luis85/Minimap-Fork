@@ -39,7 +39,9 @@ const githubSchema = v.object({
   head: v.string(),
   labels: v.array(v.string()),
   author: v.string(),
-  repository: v.string()
+  repository: v.string(),
+  /** Sein Branch liegt in einem anderen Repository. */
+  fork: v.exactOptional(v.literal(true))
 })
 export type PrGithub = v.InferOutput<typeof githubSchema>
 const evidence = {

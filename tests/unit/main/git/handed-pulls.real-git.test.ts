@@ -65,6 +65,10 @@ it('holt die Antwort eines anderen Rechners nur vorwärts und überschreibt nich
   await commit('Fremdes', repo)
   await git('push', '-q', 'origin', 'minimap/csv')
   expect(await pulls.advance(tree, 'minimap/csv')).toBe(false)
+  // Ohne Antwort ist nichts gesagt: Es kann später gehen.
+  await inTree('config', '--unset-all', `url.${repo}/../hub.git.insteadOf`)
+  await inTree('config', `url./gibt/es/nicht.insteadOf`, url)
+  expect(await pulls.advance(tree, 'minimap/csv')).toBeUndefined()
 })
 
 it('kennt einen Branch nicht, der fehlt oder kein Name ist', async () => {

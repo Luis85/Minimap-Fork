@@ -55,7 +55,14 @@ export interface RemoteChat {
   read(id: string): Promise<RemoteView | undefined>
   /** Der Verlauf vor dem Eintrag `before`, für Sessions, die das Handy nur liest. */
   earlier(id: string, before: number): Promise<RemoteHistory | undefined>
-  send(id: string, prompt: string, sequence: number, authorized?: () => boolean): Promise<RemoteReceipt>
+  /** `mayStart`: ob das Gerät Sessions starten darf; der Chat einer Idee beginnt nach seinem Ende einen neuen Lauf. */
+  send(
+    id: string,
+    prompt: string,
+    sequence: number,
+    authorized?: () => boolean,
+    mayStart?: () => boolean
+  ): Promise<RemoteReceipt>
   act(input: RemoteAction, authorized: () => boolean): Promise<RemoteReceipt>
   starts: RemoteStarts
   ideas: RemoteIdeas

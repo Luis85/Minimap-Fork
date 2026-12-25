@@ -60,7 +60,7 @@ export function handedPullsOf(
       return missing === undefined ? undefined : missing.trim() === '0'
     },
     async advance(worktree, branch) {
-      if (!(await fetch(worktree, branch))) return false
+      if (!(await fetch(worktree, branch))) return undefined
       return (await run(worktree, ['merge', '--ff-only', '--quiet', refOf(branch)])) !== undefined
     }
   }

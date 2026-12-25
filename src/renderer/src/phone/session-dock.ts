@@ -2,7 +2,7 @@
 import type { RemoteRow, RemoteView } from '../../../shared/remote'
 
 /**
- * `right`: Das Recht für Freigaben und Terminaleingaben fehlt. `place`: Die Session nimmt hier nichts an, etwa weil sie
+ * `right`: Das Recht für Freigaben und Terminaleingaben fehlt, oder das zu starten, wo die Nachricht einen neuen Lauf begänne. `place`: Die Session nimmt hier nichts an, etwa weil sie
  * in einem fremden Terminal läuft. `closed`: Ihr Projekt ist in keinem Fenster offen, dort lässt sich nur lesen.
  */
 type SessionDock = 'compose' | 'decision' | 'terminal' | ReadOnlyReason
@@ -14,6 +14,7 @@ export function dockOf(kind: RemoteRow['kind'], view: RemoteView): SessionDock {
   if (view.terminal) return view.writable || (view.control && view.terminal.interactive) ? 'terminal' : 'right'
   if (view.writable) return 'compose'
   if (kind === 'terminal') return 'place'
+  if (view.restarts) return 'right'
   if (view.status === 'needs-you' && !view.control) return 'right'
   // Der Anbieter nimmt im Lauf nichts an: Das Feld bleibt für den nächsten Auftrag, senden geht danach.
   return view.status === 'running' ? 'compose' : 'place'

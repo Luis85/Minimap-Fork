@@ -87,7 +87,7 @@ export function remoteStarts(parts: StartsParts): RemoteStarts {
     const place = pull ? ({ kind: 'existing', find: pull.find } as const) : placeOf(folder, idea)
     const prompt = messageOf(root, input, idea, answers)
     const order = { request, root, provider, model, effort, profile, place, prompt, link: pull?.link }
-    const release = answers?.hold()
+    const release = pull?.hold()
     const started = await starter.begin(order, authorized).finally(() => release?.())
     if ('reason' in started) return started
     const row = begun(environment, started.value)

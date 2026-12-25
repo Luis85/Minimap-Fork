@@ -14,6 +14,8 @@ const props = defineProps<{
   pull: RemotePull | undefined
   /** Der Agent arbeitet oder fragt gerade. */
   busy: boolean
+  /** Der nächste Schritt; steht schon eine Nachricht da, ist es das Senden. */
+  main: boolean
   changed: () => Promise<void>
 }>()
 defineEmits<{ device: [] }>()
@@ -42,7 +44,14 @@ const shown = computed(() => !!props.pull?.handover || !!open.value || ready.val
     <template v-else-if="pull && ready">
       <span>{{ allowed ? t.autopilot.tickets(draft.tickets.length) : t.noRight }}</span>
       <button v-if="!allowed" type="button" class="button" @click="$emit('device')">{{ t.toDevice }}</button>
-      <button v-else type="button" class="button primary" :disabled="locked || busy" @click="hand(pull.id, 'give')">
+      <button
+        v-else
+        type="button"
+        class="button"
+        :class="{ primary: main }"
+        :disabled="locked || busy"
+        @click="hand(pull.id, 'give')"
+      >
         {{ t.autopilot.give }}
       </button>
     </template>

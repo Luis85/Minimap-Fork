@@ -19,7 +19,7 @@ function github({ labels = [] as string[], refs = [] as string[], from = reposit
     before.get(call)?.()
     calls.push(call)
     if (!state.online || !state.signedIn) return undefined
-    if (call.startsWith('GET git/matching-refs/')) return [...state.refs].map((ref) => ({ ref }))
+    if (call.startsWith('GET git/matching-refs/')) return [...state.refs].map((ref) => ({ ref, object: { sha: 'c' } }))
     if (call === 'GET pulls/12')
       return {
         number: 12,
@@ -115,11 +115,13 @@ describe('Nach einer Frage', () => {
     expect([...state.refs]).toEqual([claim])
   })
 
-  it('beantwortet man sie nur, solange er wartet, und das Nachsehen ändert nichts', async () => {
+  it('zeigt das Nachsehen den frischen Stand und ändert nichts', async () => {
     const waiting = github(asking)
     expect(await waiting.hand('check')).toMatchObject({ value: { github: { number: 12 } } })
     const working = github({ labels: ['autopilot', 'autopilot:running'], refs: [claim] })
-    expect(await working.hand('check')).toEqual({ reason: 'started' })
+    expect(await working.hand('check')).toMatchObject({
+      value: { github: { labels: ['autopilot', 'autopilot:running'] } }
+    })
     expect([waiting.writes(), working.writes()]).toEqual([[], []])
   })
 })

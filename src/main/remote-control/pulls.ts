@@ -1,6 +1,7 @@
 /**
  * Pull Requests auf dem Handy (remote-control/12): die der offenen Projekte, jeder einmal, auch wenn mehrere
- * Arbeitskopien seines Projekts offen sind. Der Kern kennt keinen Anbieter, nur die Fähigkeit `pull-request-view`. Aus
+ * Arbeitskopien seines Projekts offen sind. Der Kern kennt keinen Anbieter, nur die Fähigkeiten `pull-request-view` und
+ * `pull-request-handover`. Aus
  * Kennungen des Handys werden hier Projekte des Rechners, ohne ihm Pfade zu nennen.
  */
 import type { AbsolutePath } from '../../shared/brands'
@@ -18,10 +19,10 @@ type Read = Awaited<ReturnType<PullViews['read']>>
 interface PullsParts {
   source: () => PullViews | undefined
   handover: () => PullHandover | undefined
-  /** Ob der Agent, der ihn vorbereitet, gerade noch daran arbeitet. */
-  preparing: (target: PullTarget) => boolean
-  /** Warum der Autopilot nach einer Frage noch nicht weiterarbeiten darf (`pull-sessions.ts`). */
-  unsettled: (target: PullTarget) => Promise<HandoverRefusal | undefined>
+  /** Bringt den Entwurf der Idee dahinter auf GitHub auf den letzten Stand, oder nennt, was dem im Weg ist. */
+  renewed: (target: PullTarget) => Promise<HandoverRefusal | undefined>
+  /** Lässt den Autopiloten daran, wenn hier niemand mehr arbeitet (`pull-sessions.ts`). */
+  handToAutopilot: (target: PullTarget, work: () => Promise<RemoteHanded>) => Promise<RemoteHanded>
   remote: Pick<ReturnType<typeof remoteSessions>, 'openProjects' | 'isOpen'>
   /** Ob die Freigabe noch läuft. */
   current: () => boolean
@@ -44,7 +45,7 @@ const VIEW_FRESH_MS = 30_000
 /** Kurz, damit ein neuer Versuch wirklich neu fragt, und lang genug, dass ein wartendes Handy die Antwort noch abholt. */
 const PROBLEM_FRESH_MS = 3_000
 
-export function remotePulls({ source, handover, preparing, unsettled, remote, current, now }: PullsParts) {
+export function remotePulls({ source, handover, renewed, handToAutopilot, remote, current, now }: PullsParts) {
   const ids = new Map<string, string>()
   const targets = new Map<string, PullTarget>()
   const readAfresh = () => ({
@@ -88,6 +89,16 @@ export function remotePulls({ source, handover, preparing, unsettled, remote, cu
     const offer = source()
     const listed = offer && (await listAt(offer, root))
     return !!listed && 'value' in listed && listed.value.items.some((pr) => pr.number === number && !!pr.handover)
+  }
+
+  /** Die Pull Requests in `root`, an denen der Autopilot nach dem Stand auf dem Rechner arbeitet oder gleich arbeitet. */
+  async function handedIn(root: AbsolutePath): Promise<string[]> {
+    const offer = source()
+    const listed = offer && (await listAt(offer, root))
+    if (!listed || 'reason' in listed) return []
+    return listed.value.items
+      .filter(({ handover: state }) => state === 'queued' || state === 'running')
+      .map(({ id }) => id)
   }
 
   async function list(): ReturnType<RemotePulls['list']> {
@@ -159,11 +170,17 @@ export function remotePulls({ source, handover, preparing, unsettled, remote, cu
   async function handAt(id: string, move: HandoverMove, authorized: () => boolean): Promise<RemoteHanded> {
     const target = targetOf(id)
     if (!target || !authorized()) return { reason: 'missing' }
-    if (move !== 'resume' && preparing(target)) return { reason: 'busy' }
-    const waits = move === 'resume' ? await unsettled(target) : undefined
-    if (waits) return { reason: waits }
+    if (move === 'take-back') return order(target, move, authorized)
+    const waits = move === 'give' ? await renewed(target) : undefined
+    return waits ? { reason: waits } : handToAutopilot(target, () => order(target, move, authorized))
+  }
+
+  async function order(
+    { root, pull }: PullTarget,
+    move: HandoverMove,
+    authorized: () => boolean
+  ): Promise<RemoteHanded> {
     if (!authorized()) return { reason: 'missing' }
-    const { root, pull } = target
     const done = await handover()
       ?.hand({ root, id: pull, move })
       .catch(() => ({ reason: 'uncertain' }) as const)
@@ -174,6 +191,7 @@ export function remotePulls({ source, handover, preparing, unsettled, remote, cu
 
   return {
     isHanded,
+    handedIn,
     hand({ pull, move }: Parameters<RemotePulls['hand']>[0], authorized: () => boolean): Promise<RemoteHanded> {
       const key = pull + move
       const running = handing.get(key)

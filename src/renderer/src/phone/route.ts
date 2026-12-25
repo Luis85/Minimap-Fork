@@ -19,8 +19,12 @@ export interface Route {
   form?: true
   /** Der neue Chat setzt `session` fort. */
   from?: Continuation
+  /** Bei `session` steht der Entwurf der Idee da statt des Gesprächs. */
+  draft?: true
   /** Der geöffnete Pull Request. */
   pull?: RemotePull
+  /** Sein Reiter; ohne die Übersicht. */
+  part?: PullTab
 }
 
 /** Woraus ein neuer Chat entsteht (remote-control/11). */

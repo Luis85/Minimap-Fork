@@ -78,6 +78,7 @@ export function nativeAccess(
         ...(draft && { draft, publication: publisher.stateOf(item) }),
         status: status(),
         turns: recentTurns(item, promptText),
+        ...(resting() && { restarts: true as const }),
         writable: !!options && writable() && before === messageVersion(item)
       }
     },
@@ -104,11 +105,11 @@ export function nativeAccess(
       )
       return receipt(answer)
     },
-    async send(prompt: string, sequence: number): Promise<RemoteReceipt> {
+    async send(prompt: string, sequence: number, mayStart = () => true): Promise<RemoteReceipt> {
       const state = item.snapshot
       if (!current()) return { reason: 'gone' }
       if (messageVersion(item) !== sequence) return { reason: 'changed' }
-      if (!writable()) return { reason: 'unsuited' }
+      if (!writable() || (resting() && !mayStart())) return { reason: 'unsuited' }
       const options = await optionsFor(item, sessions)
       const valid = () => current() && messageVersion(item) === sequence && writable()
       if (!options) return { reason: 'unsuited' }
@@ -132,7 +133,9 @@ export function nativeAccess(
       const resumed = await item.resume()
       if ('reason' in resumed) return receipt(resumed)
       const attached = messageVersion(item)
-      return receipt(await start(attached, () => current() && messageVersion(item) === attached && writable()))
+      return receipt(
+        await start(attached, () => current() && mayStart() && messageVersion(item) === attached && writable())
+      )
     }
   }
 }

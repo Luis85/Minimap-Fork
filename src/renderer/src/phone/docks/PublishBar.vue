@@ -14,6 +14,8 @@ const props = defineProps<{
   problem: PublishProblem | undefined
   /** Der Entwurf ist leer, der Agent schreibt gerade daran, oder der Rechner fehlt. */
   locked: boolean
+  /** Der nächste Schritt; steht schon eine Nachricht da, ist es das Senden. */
+  main: boolean
 }>()
 defineEmits<{ publish: []; load: []; device: [] }>()
 const t = useRemoteText()
@@ -41,7 +43,7 @@ const shown = computed(() => props.running || !!props.problem || !props.exists)
         v-else
         type="button"
         class="button"
-        :class="{ primary: !problem }"
+        :class="{ primary: main && !problem }"
         :disabled="locked || !place"
         @click="$emit('publish')"
       >

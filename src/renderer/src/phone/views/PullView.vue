@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Ein Pull Request zum Lesen: Stand, laufende Sessions, Beschreibung mit Tickets, Änderungen, Prüfungen und Diskussion. Unten beginnt eine Session dazu,
- * oder man beantwortet dort die Frage des Autopiloten.
+ * Ein Pull Request zum Lesen: Stand, laufende Sessions, Beschreibung mit Tickets, Änderungen, Prüfungen und Diskussion.
+ * Unten beginnt eine Session dazu, oder man beantwortet dort die Frage des Autopiloten.
  */
 import { computed, ref, useId, watch } from 'vue'
 import type { RemoteRow, RemoteStart } from '../../../../shared/remote'
@@ -45,6 +45,7 @@ const emit = defineEmits<{
 }>()
 /** Die Nachricht im Eingabefeld. */
 const prompt = defineModel<string>({ required: true })
+const tab = defineModel<PullTab>('tab', { required: true })
 const t = useRemoteText()
 const messages = usePrMessages()
 const { online, device } = useConnection()
@@ -60,11 +61,10 @@ const {
   emit('handed')
 })
 const mayHand = computed(() => device.value.start)
-/** Solange hier jemand am Pull Request arbeitet, macht der Autopilot nicht weiter. */
+/** Solange hier jemand am Pull Request arbeitet, bekommt ihn der Autopilot nicht. */
 const working = computed(() => sessions.value.some(({ status }) => status === 'running' || status === 'needs-you'))
 
 const panel = useId()
-const tab = ref<PullTab>('overview')
 const row = computed(() => answer.value?.row ?? props.pull)
 const view = computed(() => answer.value?.view)
 const checked = computed(() => ciOf(view.value?.checks))
@@ -85,6 +85,7 @@ const place = computed(() => {
   return !handover || handover === 'question' ? startIn.value : undefined
 })
 const giving = computed(() => !!row.value.ready && mayHand.value)
+const locked = computed(() => handing.value || !online.value || working.value || props.starting)
 const states = computed(() => {
   const ci = checked.value ?? row.value.ci
   return stateWords({ ...row.value, ...(ci && { ci }) }, messages.value.pullRequests, t.value.pulls)
@@ -121,7 +122,7 @@ const unread = computed(() => {
         <HandoverState
           :state="row.handover"
           :allowed="mayHand"
-          :locked="handing || !online || working || starting"
+          :locked="locked"
           @back="hand(row.id, 'take-back')"
           @resume="hand(row.id, 'resume')"
         />
@@ -142,18 +143,12 @@ const unread = computed(() => {
       @start="$emit('start', $event)"
       @device="$emit('device')"
     >
-      <button
-        v-if="giving"
-        type="button"
-        class="button give"
-        :disabled="handing || !online"
-        @click="hand(row.id, 'give')"
-      >
+      <button v-if="giving" type="button" class="button give" :disabled="locked" @click="hand(row.id, 'give')">
         {{ t.autopilot.give }}
       </button>
     </PullDock>
     <div v-else-if="giving" class="dock choice">
-      <button type="button" class="button" :disabled="handing || !online" @click="hand(row.id, 'give')">
+      <button type="button" class="button" :disabled="locked" @click="hand(row.id, 'give')">
         {{ t.autopilot.give }}
       </button>
     </div>

@@ -4,20 +4,11 @@
  * das Label und sieht dann nach dem Anspruch; wer beansprucht, macht es umgekehrt. So bemerkt es immer einer von beiden.
  * Nach einer Frage arbeitet der Autopilot erst weiter, wenn ihr Label weg ist (remote-control/25).
  */
-import * as v from 'valibot'
 import { HANDOVER_LABEL, handoverOf, QUESTION_LABEL, type Handover } from '../../../shared/pull-request-handover'
 import type { HandoverOrder, HandoverReply } from '../../ports/pull-request-git'
+import { claimOf } from './claims'
 import type { GitHubCall } from './command'
 import { api, item, readPull, unreachable } from './pr-remote'
-
-const refs = v.array(v.object({ ref: v.string() }))
-
-/** Ob ein Rechner den Pull Request beansprucht; ohne Antwort `undefined`. */
-async function claimed(gh: GitHubCall, repository: string, number: number): Promise<boolean | undefined> {
-  const name = `minimap/claims/${number}`
-  const read = v.safeParse(refs, await api(gh, `repos/${repository}/git/matching-refs/${name}`))
-  return read.success ? read.output.some(({ ref }) => ref === `refs/${name}`) : undefined
-}
 
 export async function handOver(gh: GitHubCall, repository: string, order: HandoverOrder): Promise<HandoverReply> {
   const { number, move, may } = order
@@ -35,12 +26,12 @@ export async function handOver(gh: GitHubCall, repository: string, order: Handov
     return reached(handoverOf(after.pr)) ? { value: after.pr } : { reason: 'rights' }
   }
 
-  const [before, taken] = await Promise.all([read(), claimed(gh, repository, number)])
+  const [before, taken] = await Promise.all([read(), claimOf(gh, repository, number)])
   if (!before || taken === undefined)
     return { reason: (await unreachable(gh)) === 'signed-out' ? 'signed-out' : 'github' }
   const { pr, from } = before
   const now = handoverOf(pr)
-  if (move === 'check') return now === 'question' ? { value: pr } : { reason: 'started' }
+  if (move === 'check') return { value: pr }
   if (move === 'resume') {
     if (now !== 'question') return { value: pr }
     await remove(QUESTION_LABEL)
@@ -50,7 +41,7 @@ export async function handOver(gh: GitHubCall, repository: string, order: Handov
   if (move === 'take-back') {
     if (!now) return { value: pr }
     await remove(HANDOVER_LABEL)
-    if (await claimed(gh, repository, number)) {
+    if (await claimOf(gh, repository, number)) {
       await add()
       return { reason: 'started' }
     }

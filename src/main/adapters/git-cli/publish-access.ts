@@ -3,11 +3,17 @@ import { isAbsolute, join } from 'node:path'
 import type { HostPlatform } from '../../ports/host-platform'
 import type { GitCall } from './publish-status'
 
+const TIMEOUT_MS = 10_000
+/** Was übers Netz geht oder Dateien auscheckt: Bricht ein `merge` mittendrin ab, bliebe ein halber Worktree. */
+const SLOW_MS: Record<string, number> = { push: 60_000, fetch: 180_000, merge: 180_000 }
+
 export function git(platform: Pick<HostPlatform, 'runGit'>, check = false): GitCall {
   return async (cwd, args) => {
     const flags = ['--no-optional-locks', '--no-replace-objects', '--literal-pathspecs', '-c', 'core.fsmonitor=false']
     if (!check) flags.push('-c', 'core.hooksPath=/dev/null')
-    const result = await platform.runGit([...flags, ...args], { cwd, timeoutMs: args.includes('push') ? 60000 : 10000 })
+    const slow = args.find((arg) => Object.hasOwn(SLOW_MS, arg))
+    const timeoutMs = (slow !== undefined && SLOW_MS[slow]) || TIMEOUT_MS
+    const result = await platform.runGit([...flags, ...args], { cwd, timeoutMs })
     if (!('reason' in result) && result.exitCode === 0) return result.stdout
   }
 }

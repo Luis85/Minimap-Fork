@@ -5,7 +5,7 @@
  */
 import type { ImplOf } from '../../../../shared/capabilities'
 import type { AbsolutePath } from '../../../../shared/brands'
-import { mayHandOver } from '../../../../shared/pull-request-handover'
+import { handoverOf, mayHandOver } from '../../../../shared/pull-request-handover'
 import type { PrReason, PullRequest } from '../../../../shared/pull-requests'
 import {
   glanceOf,
@@ -101,8 +101,9 @@ export function pullRequestViews(
       if ('reason' in done) return done
       const { title, branch, github } = done.value
       if (!github || !branch) return { reason: 'github' }
-      const question = questionIn(await ticketsOf(root, project, done.value), config) ?? ''
-      return { value: { question, title, branch, number: github.number } }
+      const handover = handoverOf(done.value) ?? null
+      const asks = handover === 'question' && questionIn(await ticketsOf(root, project, done.value), config)
+      return { value: { handover, question: asks || '', title, branch, number: github.number } }
     }
   }
   return { view, handover }

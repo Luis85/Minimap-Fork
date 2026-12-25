@@ -34,3 +34,10 @@ it('nennt die Länge erst kurz vor der Grenze des Rechners', async () => {
   await view.setProps({ modelValue: 'x'.repeat(3900) })
   expect(view.text()).toBe('3.900 / 4.000')
 })
+
+it('lässt die Eingabetaste eine neue Zeile beginnen', async () => {
+  const view = composer()
+  const enter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })
+  view.get('textarea').element.dispatchEvent(enter)
+  expect([enter.defaultPrevented, view.emitted('send')]).toEqual([false, undefined])
+})

@@ -2,7 +2,7 @@
 import { enableAutoUnmount } from '@vue/test-utils'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { fakeComputer } from './fake-computer'
-import { click, narrow, open, openPage, pairedPage, settle } from './phone-page'
+import { click, narrow, open, openPage, openTab, pairedPage, settle } from './phone-page'
 
 let computer: ReturnType<typeof fakeComputer>
 enableAutoUnmount(afterEach)
@@ -84,4 +84,50 @@ it('vergisst alles, sobald der Zugang nicht mehr gilt, und liest nichts Fremdes'
   sessionStorage.setItem('minimap-place', '{"routes":[{"tab":"fremd"}]}')
   localStorage.setItem('minimap-profil', 'zugang')
   expect((await openPage()).find('.view').exists()).toBe(false)
+})
+
+const view = {
+  description: 'Export',
+  author: 'kim',
+  assignees: [],
+  branch: 'csv',
+  base: 'main',
+  tickets: { items: [], total: 0 }
+}
+
+it('steht nach dem Neuladen im selben Reiter des Pull Requests', async () => {
+  computer.pullViews.set('p', { row: computer.addPull({ id: 'p', number: 12, title: 'CSV-Export' }), view })
+  const page = await pairedPage()
+  await openTab(page, 'Backlog')
+  await open(page)
+  const push = vi.spyOn(history, 'pushState')
+  await page.findAll('.view [role="tab"]')[1]!.trigger('click')
+  await settle()
+  expect(push).not.toHaveBeenCalled()
+  const chosen = () => page.get('.view [role="tab"][aria-selected="true"]')
+  const name = chosen().text()
+  expect(page.find(`#${chosen().attributes('aria-controls')}`).exists()).toBe(true)
+  page.unmount()
+  expect((await openPage()).get('.view [role="tab"][aria-selected="true"]').text()).toBe(name)
+})
+
+it('steht nach dem Neuladen im Entwurf und kommt aus dem Pull Request der Idee dorthin zurück', async () => {
+  const draft = { outcome: 'Eine Datei', decisions: [], open: [], tickets: ['Export'] }
+  computer.add({ id: 'i', title: 'Export', idea: {} }, { writable: true, draft, publication: { number: 12 } })
+  const row = computer.addPull({ id: 'p', number: 12, title: 'CSV-Export', project: computer.rows.at(-1)!.project })
+  computer.pullViews.set('p', { row, view })
+  const page = await pairedPage()
+  await openTab(page, 'Backlog')
+  await openTab(page, 'Idee')
+  await open(page)
+  await click(page, 'Entwurf')
+  page.unmount()
+  const again = await openPage()
+  expect(again.get('.view .outcome').text()).toBe('Eine Datei')
+  await click(again, '#12')
+  expect(again.get('.view h1').text()).toBe('CSV-Export')
+  vi.spyOn(history, 'go').mockImplementation(() => {})
+  await click(again, 'Zurück')
+  expect(again.get('.view h1').text()).toBe('Export')
+  expect(again.find('.view .outcome').exists()).toBe(true)
 })

@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { createAutopilotStore } from '@src/main/adapters/app-data/autopilot-store'
 import { handedWatch, type HandedPullDependencies } from '@src/main/autopilot/handed-pulls'
 import type { HandedPulls } from '@src/main/ports/handed-pulls'
-import type { UnattendedStartOutcome } from '@src/shared/autopilot/unattended-start'
+import type { LaunchOutcome } from '@src/main/autopilot/folder-starts'
 import type { TicketStartSettings } from '@src/main/autopilot/start-ticket'
 import { DEFAULT_AUTOPILOT } from '@src/shared/autopilot/config'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
@@ -63,7 +63,7 @@ function computer(shared = hub(), appData = memoryAppData().appData) {
     },
     fetch: async () => answer('a'.repeat(40)),
     pushed: async () => answer(shared.pushed),
-    advance: vi.fn(async () => true)
+    advance: vi.fn<HandedPulls['advance']>(async () => true)
   }
   const deps = {
     pulls,
@@ -75,7 +75,7 @@ function computer(shared = hub(), appData = memoryAppData().appData) {
     }
   }
   const start = vi.fn(
-    async (_root: AbsolutePath, _path: string, _settings: TicketStartSettings): Promise<UnattendedStartOutcome> => {
+    async (_root: AbsolutePath, _path: string, _settings: TicketStartSettings): Promise<LaunchOutcome> => {
       const id = `s-${start.mock.calls.length}`
       sessions.push(session({ id, status: 'running', worktree: tree }))
       return { sessionId: sid(id), worktree: tree }
@@ -136,7 +136,8 @@ function computer(shared = hub(), appData = memoryAppData().appData) {
     finish,
     jobs,
     wakes,
-    reached: guarded.reached
+    reached: guarded.reached,
+    holds: (path: string) => watch.holds(root, path)
   }
 }
 const [first, second] = ['f/issues/01-t.md', 'f/issues/02-t.md'] as const
@@ -255,6 +256,56 @@ describe('Braucht dich', () => {
     local.finish(first)
     await local.read()
     expect(local.shared.shown.get(12)).toBe('question')
+  })
+
+  it('wenn der Push fehlt; danach bringt ihn dasselbe Ticket nach, auch wenn es gebaut ist', async () => {
+    const { read, finish, shared, start } = computer()
+    await read()
+    shared.pushed = false
+    finish(first)
+    await read()
+    expect(shared.shown.get(12)).toBe('question')
+    shared.shown.set(12, 'running')
+    await read(MINUTE)
+    expect(start.mock.calls.map(([, path]) => path)).toEqual([first, first])
+    shared.pushed = true
+    finish(first)
+    await read()
+    expect(start.mock.calls.map(([, path]) => path)).toEqual([first, first, second])
+  })
+
+  it('meldet nie fertig, solange auf GitHub etwas fehlt', async () => {
+    const { read, tickets, shared, start, jobs } = computer()
+    for (const one of tickets.values()) one.built = true
+    shared.pushed = false
+    await read()
+    expect([start.mock.calls.length, shared.shown.get(12), shared.waiting]).toEqual([0, 'question', [12]])
+    shared.shown.set(12, 'running')
+    await read(MINUTE)
+    expect(start.mock.calls[0]![1]).toBe(second)
+    expect(jobs()).toHaveLength(1)
+  })
+
+  it('arbeitet nach der Antwort auch weiter, wenn beide Seiten Neues haben, und wartet ohne Verbindung', async () => {
+    const { read, finish, shared, start, pulls } = computer()
+    await read()
+    finish(first, { comments: '**Frage:** Welches Format?' })
+    await read()
+    shared.shown.set(12, 'running')
+    vi.mocked(pulls.advance).mockResolvedValueOnce(undefined).mockResolvedValueOnce(false)
+    await read(MINUTE)
+    expect(start).toHaveBeenCalledOnce()
+    await read(MINUTE)
+    expect(start).toHaveBeenCalledTimes(2)
+  })
+
+  it('wartet ohne Fehlstart, solange ein Workflow oder ein eigener Lauf das Ticket hält', async () => {
+    const { read, start, shared, holds } = computer()
+    start.mockImplementation(async () => ({ reason: 'workflow' }))
+    for (let round = 0; round < 5; round++) await read(MINUTE)
+    expect(start.mock.calls.length).toBeGreaterThan(3)
+    expect(shared.shown.get(12)).toBe('running')
+    expect([holds(first), holds('f/issues/09-t.md')]).toEqual([true, false])
   })
 
   it('stoppt an der Zeitgrenze und erst nach längerer Ruhe, nie eine zweite Session daneben', async () => {

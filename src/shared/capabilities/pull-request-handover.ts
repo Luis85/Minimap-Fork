@@ -5,7 +5,7 @@
  */
 import * as v from 'valibot'
 import { MAX_PATH } from '../contract/values'
-import { handoverMoves, handoverRefusals } from '../pull-request-handover'
+import { handoverMoves, handovers, handoverRefusals } from '../pull-request-handover'
 import { defineCapability, method } from './define'
 
 const root = v.pipe(v.string(), v.nonEmpty(), v.maxLength(MAX_PATH), v.brand('AbsolutePath'))
@@ -24,12 +24,18 @@ export const pullRequestHandover = defineCapability({
         writes: { maybe: 'uncertain' }
       }),
       /**
-       * Worauf der Autopilot wartet, frisch von GitHub; `started`, wenn er es gerade nicht tut. `question` ist leer, wenn
-       * im Ticket keine Frage steht, etwa nach der Zeitgrenze.
+       * Wie weit der Autopilot ist, frisch von GitHub; `null`, wenn er den Pull Request nicht hat. `question` ist leer, wenn
+       * er nicht wartet oder im Ticket keine Frage steht, etwa nach der Zeitgrenze.
        */
       asked: method({
         input: v.object({ root, id: v.string() }),
-        output: v.object({ question: v.string(), title: v.string(), number: v.number(), branch: v.string() }),
+        output: v.object({
+          handover: v.nullable(v.picklist(handovers)),
+          question: v.string(),
+          title: v.string(),
+          number: v.number(),
+          branch: v.string()
+        }),
         reasons: handoverRefusals,
         sync: false
       })

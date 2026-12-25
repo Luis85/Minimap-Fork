@@ -260,11 +260,18 @@ it('nennt die Frage aus dem ersten ungebauten Ticket am Stand von GitHub, sonst 
   const listed = await view()!.list({ root })
   const row = 'value' in listed && listed.value.items.find(({ id }) => id === 'github-7')
   expect(row).toMatchObject({ handover: 'question', question })
-  const answer = { value: { question, title: 'Suche', branch: 's', number: 7 } }
+  const answer = { value: { handover: 'question', question, title: 'Suche', branch: 's', number: 7 } }
   expect(await handover()!.asked({ root, id: 'github-7' })).toEqual(answer)
   expect(hand.mock.calls.map(([, { move }]) => move)).toEqual(['check'])
-  hand.mockResolvedValueOnce({ reason: 'started' })
-  expect(await handover()!.asked({ root, id: 'github-7' })).toEqual({ reason: 'started' })
+  for (const [labels, state] of [
+    [['autopilot', 'autopilot:running'], 'running'],
+    [[], null]
+  ] as const) {
+    hand.mockResolvedValueOnce({ value: { ...pull, github: { ...pull.github, labels: [...labels] } } })
+    expect(await handover()!.asked({ root, id: 'github-7' })).toMatchObject({
+      value: { handover: state, question: '' }
+    })
+  }
   expect(await handover()!.asked({ root, id: 'fremd' })).toEqual({ reason: 'missing' })
 })
 
@@ -278,15 +285,52 @@ it('bietet nach dem Abschalten nichts mehr an', () => {
 it('nennt den Worktree, in dem der Branch jetzt liegt, und die verknüpften Sessions, ohne GitHub zu fragen', async () => {
   const { sessions, remote, git } = setup()
   const offer = sessions()!
-  expect(await offer.place({ root, id: 'pr-csv' })).toEqual({ value: { worktree: '/shop', sessions: [] } })
-  expect(await offer.place({ root, id: 'pr-ohne' })).toEqual({ value: { worktree: null, sessions: [] } })
+  expect(await offer.place({ root, id: 'pr-csv' })).toEqual({
+    value: { worktree: '/shop', branch: 'csv', sessions: [] }
+  })
+  expect(await offer.place({ root, id: 'pr-ohne' })).toEqual({
+    value: { worktree: null, branch: 'ohne', sessions: [] }
+  })
   for (const id of ['pr-alt', 'fremd']) expect(await offer.place({ root, id })).toEqual({ reason: 'missing' })
   // Derselbe Ordner, inzwischen auf einem anderen Branch.
   git.workflow.listWorktrees = async () => ({
     value: 'worktree /shop\nHEAD ' + 'a'.repeat(40) + '\nbranch refs/heads/anderer\n\n'
   })
-  expect(await offer.place({ root, id: 'pr-csv' })).toEqual({ value: { worktree: null, sessions: [] } })
+  expect(await offer.place({ root, id: 'pr-csv' })).toEqual({ value: { worktree: null, branch: 'csv', sessions: [] } })
   for (const call of Object.values(remote)) expect(call).not.toHaveBeenCalled()
+})
+
+it('findet den Worktree auch für einen Pull Request, den der Rechner nur von GitHub kennt, nie für einen Fork', async () => {
+  const { view, sessions, remote } = setup()
+  const known = (number: number, fork?: true) => ({
+    ...newRecord(`github-${number}`, {
+      title: 'Idee',
+      description: '',
+      branch: 'csv',
+      base: 'main',
+      tickets: [],
+      contextId: ''
+    }),
+    local: false,
+    github: {
+      number,
+      url: '',
+      draft: true,
+      head: 'c'.repeat(40),
+      labels: [],
+      author: 'kim',
+      repository: 'org/shop',
+      ...(fork && { fork })
+    }
+  })
+  Object.assign(remote, {
+    refresh: async () => ({ value: { items: [known(7), known(8, true)], login: 'kim' } }),
+    texts: async () => []
+  })
+  await view()!.refresh({ root })
+  const at = (id: string) => sessions()!.place({ root, id })
+  expect(await at('github-7')).toEqual({ value: { worktree: '/shop', branch: 'csv', sessions: [] } })
+  expect(await at('github-8')).toEqual({ value: { worktree: null, branch: 'csv', sessions: [] } })
 })
 
 it('verknüpft eine Session einmal, auch bei zwei Aufrufen, und keine mit einem fehlenden Pull Request', async () => {

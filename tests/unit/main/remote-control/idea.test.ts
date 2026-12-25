@@ -264,6 +264,46 @@ describe('Draft-PR', () => {
     expect((await chat.list())[0]?.idea).toMatchObject({ handed: true })
   })
 
+  it('führt den Entwurf vor der Übergabe noch einmal nach und übergibt sonst nicht', async () => {
+    const items: PrGlance[] = [
+      { id: 'g', number: 12, title: '', stage: null, draft: true, review: false, blocked: false, blockers: [] }
+    ]
+    const views: PullViews = {
+      list: async () => ({ value: { project: 'p', items, syncedAt: 1 } }),
+      refresh: async () => ({ value: {} }),
+      read: async () => ({ reason: 'missing' })
+    }
+    const hand = vi.fn(async () => ({ value: true as const }))
+    const { asks, answered, finish, publish, chat, port } = await publishing({
+      pulls: () => views,
+      pullSessions: () => ({
+        place: async () => ({ value: { worktree: null, branch: 'csv', sessions: [] } }),
+        link: async () => ({ value: true })
+      }),
+      pullHandover: () => ({ hand, asked: async () => ({ reason: 'github' }) })
+    })
+    asks()
+    await publish()
+    const pull = (await chat.pulls.list()).rows[0]!.id
+    const give = () => chat.pulls.hand({ pull, move: 'give' }, () => true)
+    expect(await give()).toEqual({ reason: 'busy' })
+    answered()
+    finish()
+    await vi.waitFor(() => expect(port.publish).toHaveBeenCalledTimes(2))
+    for (const [failed, reason] of [
+      ['push', 'unpushed'],
+      ['github', 'github'],
+      ['signed-out', 'signed-out']
+    ] as const) {
+      port.publish.mockResolvedValueOnce({ reason: failed })
+      expect(await give()).toEqual({ reason })
+    }
+    expect(hand).not.toHaveBeenCalled()
+    expect(await give()).toEqual({})
+    expect(port.publish.mock.lastCall![1]).toMatchObject({ create: false })
+    expect(hand).toHaveBeenCalledOnce()
+  })
+
   it('nennt den Grund, bis es gelingt', async () => {
     const { finish, port, publish, state } = await publishing()
     finish()
@@ -304,7 +344,17 @@ describe('Liste', () => {
     const [row] = await chat.list()
     expect(row).toMatchObject({ status: 'free', idea: {} })
     const view = await chat.read(row!.id)
-    expect(view?.writable).toBe(true)
+    expect(view).toMatchObject({ writable: true, restarts: true })
+    expect(
+      await chat.send(
+        row!.id,
+        'Weiter',
+        view!.sequence,
+        () => true,
+        () => false
+      )
+    ).toEqual({ reason: 'unsuited' })
+    expect(start).toHaveBeenCalledOnce()
     expect(await chat.send(row!.id, 'Weiter', view!.sequence)).toEqual({ value: true })
     expect(start).toHaveBeenCalledTimes(2)
     expect(start.mock.calls[1]![0].prompt).toBe('Weiter')

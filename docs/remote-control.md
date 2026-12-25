@@ -50,12 +50,11 @@ Der Reiter **Backlog** zeigt die offenen Pull Requests der offenen Projekte nach
 
 Unter **Übersicht** stehen die laufenden Sessions des Pull Requests: die mit ihm verknüpften und die, die in seinem Worktree arbeiten. Ein Tipp öffnet sie, der Pfeil führt zurück zum Pull Request. Mit dem Recht **Sessions starten** steht darunter das Eingabefeld: Die erste Nachricht beginnt eine Session zu diesem Pull Request. Projekt und Arbeitsordner stehen fest.
 
-- Die neue Session arbeitet im Worktree, in dem der Branch des Pull Requests auf dem Rechner liegt, und ist mit dem Pull Request verknüpft. Ohne einen steht **Kein Worktree** da, und das Eingabefeld fehlt; das Handy legt keinen an. Das gilt auch für Pull Requests, die der Rechner nur aus GitHub kennt und für die er keinen eigenen Datensatz hat.
+- Die neue Session arbeitet im Worktree, in dem der Branch des Pull Requests auf dem Rechner liegt, und ist mit dem Pull Request verknüpft. Ohne einen steht **Kein Worktree** da, und das Eingabefeld fehlt; das Handy legt keinen an. Einen Pull Request, den der Rechner nur aus GitHub kennt, findet er über den Namen seines Branches; bei einem aus einem Fork gilt das nicht.
 - Das Handy nennt nur die Kennung des Pull Requests und erfährt keinen Pfad. Beim Start prüft der Rechner zusätzlich zu den Regeln oben, dass der Pull Request offen ist und zum Projekt gehört und dass sein Branch gerade in einem Worktree dieses Projekts liegt.
 - Schreibt dort schon jemand, beginnt nur eine Session mit **Nur lesen**. Auftrag und Auswahl bleiben stehen, mit dem Grund darunter.
 - Gelingt nur die Verknüpfung nicht, läuft die Session weiter, und das Handy sagt es. Solange sie im Worktree arbeitet, steht sie trotzdem beim Pull Request.
-
-- Hat der Autopilot den Pull Request, beginnt hier keine Session, außer der Antwort auf seine Frage.
+- Hat der Autopilot den Pull Request, beginnt hier keine Session, außer der Antwort auf seine Frage. Dafür fragt der Rechner vor jedem Start GitHub; antwortet GitHub nicht, beginnt auch nichts. Ist `gh` am Rechner nicht angemeldet, entfällt die Frage. Eine schon bestehende Session des Pull Requests nimmt vom Handy solange keine Nachricht an.
 
 ## Von der Idee zum Pull Request
 
@@ -67,13 +66,15 @@ Die Seite öffnet mit **Idee**. Beschreibe unten, was entstehen soll; **Besprech
 
 ## Autopilot auf einem anderen Rechner
 
-**An Autopilot geben** setzt am Entwurf das Label `autopilot`. Das geht, sobald Tickets da sind und keine Frage offen ist. **Zurücknehmen** geht, bis ein Rechner angefangen hat.
+**An Autopilot geben** setzt am Entwurf das Label `autopilot`. Das geht, sobald Tickets da sind, keine Frage offen ist, hier keine Session am Pull Request arbeitet und alles gepusht ist. Stammt er aus einer Idee, führt Minimap ihn vorher ein letztes Mal nach. **Zurücknehmen** geht, bis ein Rechner angefangen hat.
 
-Ein Rechner nimmt übergebene Pull Requests an, wenn dort diese Fassung von Minimap läuft, das Projekt offen und sein Autopilot eingeschaltet ist und `gh` angemeldet ist. Er fragt GitHub höchstens einmal je Minute, beansprucht einen Pull Request über die Referenz `refs/minimap/claims/<Nummer>`, holt den Branch in einen eigenen Worktree und baut ein Ticket nach dem anderen. Die Commits landen im selben Pull Request. Sind alle Tickets gebaut, steht er im Backlog unter **Zur Prüfung**; auf GitHub bleibt er ein Entwurf.
+Ein Rechner nimmt übergebene Pull Requests an, wenn dort diese Fassung von Minimap läuft, das Projekt offen und sein Autopilot eingeschaltet ist und `gh` angemeldet ist. Er fragt GitHub höchstens einmal je Minute, beansprucht einen Pull Request über die Referenz `refs/minimap/claims/<Nummer>`, holt den Branch in einen eigenen Worktree und baut ein Ticket nach dem anderen. Die Commits landen im selben Pull Request. Sind alle Tickets gebaut, steht er im Backlog unter **Zur Prüfung**; auf GitHub bleibt er ein Entwurf. Fehlt ein Commit auf GitHub, meldet der Autopilot nicht fertig, sondern fragt.
 
 - Es zählt nur ein Label, das jemand mit Schreibrecht im Repository gesetzt hat. Pull Requests aus Forks startet Minimap nie.
 - Kommt der Autopilot nicht weiter, steht seine Frage oben am Pull Request und unter **Braucht dich**. Die Antwort im Eingabefeld beginnt auf diesem Rechner eine Session im Worktree des Pull Requests; ohne Worktree geht das vom Handy nicht. Der Agent hält die Antwort im Ticket fest und pusht sie, jeweils nach deiner Freigabe.
 - **Weiter mit Autopilot** lässt ihn danach weiterarbeiten. Das geht erst, wenn hier keine Session mehr am Pull Request arbeitet und alles gepusht ist. Nach **Weiter mit Autopilot** die Session nicht noch einmal anschreiben: Git lehnt ihren Push ab, sobald der Autopilot weiter ist.
+- Neue Dateien, die niemand zu Git hinzugefügt hat, bemerkt die Prüfung auf „alles gepusht“ nicht. Der Auftrag an den Agenten verlangt, selbst danach zu sehen.
+- Fällt ein Rechner mitten in der Arbeit dauerhaft aus, bleibt sein Anspruch bestehen, und kein anderer übernimmt. Dann auf GitHub die Referenz löschen (`gh api -X DELETE repos/<Besitzer>/<Repository>/git/refs/minimap/claims/<Nummer>`), die Labels `autopilot:running` und `autopilot:question` entfernen und `autopilot` neu setzen.
 
 ## Fremde Session in neuem Chat fortsetzen
 

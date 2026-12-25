@@ -4,8 +4,8 @@
  * was hier geht: schreiben, entscheiden, Tasten senden oder nur lesen.
  */
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
+import type { RemotePull } from '../../../../shared/remote/pulls'
 import { MESSAGE_LIMIT, type RemoteRow } from '../../../../shared/remote'
-import { isComplete } from '../../../../shared/remote/draft'
 import { questionParts } from '../../../../shared/sessions/native-question'
 import AppIcon from '../../components/ui/AppIcon.vue'
 import NativeProviderMark from '../../components/sessions/NativeProviderMark.vue'
@@ -14,8 +14,7 @@ import { isAtEnd } from '../../sessions/reading'
 import { sessionStatusWord, statusClass } from '../../sessions/status'
 import { useConnection } from '../composables/use-connection'
 import { useRemoteText } from '../composables/use-remote-text'
-import { usePublish } from '../composables/use-publish'
-import { usePulls } from '../composables/use-pulls'
+import { useIdeaDraft } from '../composables/use-idea-draft'
 import { useSession } from '../composables/use-session'
 import ComposeDock from '../docks/ComposeDock.vue'
 import DecisionDock from '../docks/DecisionDock.vue'
@@ -38,12 +37,18 @@ const props = defineProps<{
   /** Ein Text kam an. Als Funktion statt als Ereignis: Es gilt auch, wenn diese Ansicht dann schon zu ist. */
   delivered: (id: string, text: string) => void
 }>()
-const emit = defineEmits<{ back: []; gone: []; device: []; continue: [from: Continuation]; pull: [number: number] }>()
+const emit = defineEmits<{
+  back: []
+  gone: []
+  device: []
+  continue: [from: Continuation]
+  pull: [number: number, known: RemotePull | undefined]
+}>()
 /** Der nicht abgeschickte Text; er überlebt den Wechsel zur Liste. */
 const draft = defineModel<string>('draft', { required: true })
 const t = useRemoteText()
 const messages = useMessages()
-const { online, device } = useConnection()
+const { online } = useConnection()
 const atEnd = ref(true)
 const { view, history, loading, loadEarlier, busy, refused, prompt, decide, reply, interrupt, press, type } =
   useSession(
@@ -67,28 +72,17 @@ const choice = ref('')
 const answer = computed(() => [choice.value, draft.value.trim()].filter(Boolean).join('\n\n'))
 const answered = computed(() => !!answer.value && answer.value.length <= MESSAGE_LIMIT)
 /** Bei einer Idee: der Entwurf statt des Gesprächs. */
-const showsDraft = ref(false)
-const complete = computed(() => !!view.value?.draft && !request.value && isComplete(view.value.draft))
+const showsDraft = defineModel<boolean>('showsDraft', { default: false })
+const { publication, number, complete, publishes, pull, readPulls, unpublishable, handable } = useIdeaDraft(
+  () => props.session,
+  { view, shows: showsDraft, locked }
+)
 const word = computed(() =>
   complete.value && status.value === 'free' ? t.value.idea.complete : sessionStatusWord(status.value)
 )
 const heading = computed(() => {
   const left = view.value?.draft?.open.length
   return left ? t.value.idea.left(left) : undefined
-})
-const publication = usePublish(props.session.id, () => view.value?.publication)
-const { number, problem: publishProblem } = publication
-/** Beim Entwurf immer, sonst nur, wenn etwas schiefging. */
-const publishes = computed(() => !!view.value?.publication && (showsDraft.value || !!publishProblem.value))
-// Solange der Entwurf offen ist, gleicht der Rechner dafür mit GitHub ab.
-const { list: pulls, refresh: readPulls } = usePulls(() => !!number.value && showsDraft.value && device.value.pulls)
-const pull = computed(() =>
-  pulls.value?.rows.find((row) => row.number === number.value && row.project === props.session.project)
-)
-const unpublishable = computed(() => {
-  const plan = view.value?.draft
-  const empty = !plan || (!plan.outcome && !plan.decisions.length && !plan.open.length && !plan.tickets.length)
-  return empty || locked.value || status.value === 'running'
 })
 /** Vorgelesen, sobald sie dasteht, auch wenn der Fokus woanders ist. */
 const question = computed(() =>
@@ -168,7 +162,7 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
         type="button"
         class="button quiet pull"
         :aria-label="`${t.pulls.one} #${number}`"
-        @click="$emit('pull', number)"
+        @click="$emit('pull', number, pull)"
       >
         #{{ number }}
       </button>
@@ -210,17 +204,19 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
       :place="publication.place.value"
       :exists="!!number"
       :running="publication.running.value"
-      :problem="publishProblem"
+      :problem="publication.problem.value"
       :locked="unpublishable"
+      :main="!draft.trim()"
       @publish="publication.publish"
       @load="publication.load"
       @device="$emit('device')"
     />
     <HandoverBar
-      v-if="showsDraft && number && view?.draft && !publishProblem && !publication.running.value"
+      v-if="handable && view?.draft"
       :draft="view.draft"
       :pull="pull"
       :busy="status === 'running' || !!request"
+      :main="!draft.trim()"
       :changed="readPulls"
       @device="$emit('device')"
     />

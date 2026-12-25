@@ -54,7 +54,8 @@ export function item(repository: string, p: Entry): PullRequest {
       head: p.head.sha,
       draft: p.draft,
       labels,
-      author: p.user?.login ?? ''
+      author: p.user?.login ?? '',
+      ...(p.head.repo?.full_name.toLowerCase() !== repository.toLowerCase() && { fork: true as const })
     },
     merged: p.merged_at !== null,
     closed: p.state === 'closed',

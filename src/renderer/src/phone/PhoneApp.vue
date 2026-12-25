@@ -11,6 +11,7 @@ import { useInstall } from './composables/use-install'
 import { useRemoteText } from './composables/use-remote-text'
 import { useSessions } from './composables/use-sessions'
 import { useViewFocus } from './composables/use-view-focus'
+import { useWays } from './composables/use-ways'
 import { useWide } from './composables/use-wide'
 import { forgetPlace, storedPlace, storePlace } from './place-store'
 import type { Route } from './route'
@@ -54,6 +55,13 @@ const { session, pull, selected, form, detail, writing, source } = useOpened({
   rows,
   pulls: () => pulls.list.value?.rows
 })
+const { origin, show, closeForm, openPull, closePull } = useWays({
+  route,
+  trail,
+  move,
+  go,
+  pulls: computed(() => pulls.list.value?.rows)
+})
 const locked = computed(() => !paired.value || pairing.value)
 /** Was gerade geschah, bis man weitergeht: Das Geöffnete verschwand, oder eine neue Session blieb ohne Verknüpfung. */
 const news = ref<string>()
@@ -85,27 +93,15 @@ const notice = computed(() => {
 })
 
 /** `from`: die Kennung der Zeile, zu der es zurückgeht. */
-function go(next: Route, from?: string): void {
+function go(next: Route, from?: string, over = false): void {
   // Im Formular steht der Grund schon; endet der Start erst danach, sagt ihn die Liste.
   if (problemHere.value) start.problem.value = undefined
-  move(next)
+  move(next, over)
   settle(from)
 }
 function settle(from?: string): void {
   news.value = undefined
   void settleFocus(from)
-}
-/** Woher man eine Session öffnete: der Pull Request oder die Liste. */
-const origin = (): Route => ({ tab: route.value.tab, ...(route.value.pull && { pull: route.value.pull }) })
-/** Zurück zu dem, worüber das Formular liegt. */
-function closeForm(): void {
-  const { session: continued } = route.value
-  go({ ...origin(), ...(continued && { session: continued }) })
-}
-/** Der Draft-PR einer Idee; bis das Backlog ihn kennt, öffnet sich nur die Liste. */
-function openPull(project: string, number: number): void {
-  const row = pulls.list.value?.rows.find((item) => item.number === number && item.project === project)
-  go({ tab: 'pulls', ...(row && { pull: row }) })
 }
 function leave(): void {
   go(origin())
@@ -202,12 +198,14 @@ watch(paired, (now) => {
           :session="session"
           :draft="drafts.get(session.id) ?? ''"
           :delivered="clearDraft"
+          :shows-draft="!!route.draft"
+          @update:shows-draft="show($event ? { draft: true } : {})"
           @update:draft="drafts.set(session.id, $event)"
           @back="go(origin(), session.id)"
           @device="go({ tab: 'device' })"
           @continue="go({ ...origin(), session, form: true, from: $event })"
           @gone="leave"
-          @pull="openPull(session.project, $event)"
+          @pull="(number, known) => openPull(session!.project, number, known)"
         />
         <PullView
           v-else-if="pull"
@@ -215,7 +213,9 @@ watch(paired, (now) => {
           class="view"
           :pull="pull"
           :rows="rows"
-          @open="go({ tab: 'pulls', pull, session: $event })"
+          :tab="route.part ?? 'overview'"
+          @update:tab="show({ part: $event })"
+          @open="go({ ...origin(), session: $event })"
           :model-value="start.drafts.get(pull.id) ?? ''"
           :starting="start.starting.value && start.form.value === pull.id"
           :problem="problemHere"
@@ -224,7 +224,7 @@ watch(paired, (now) => {
           @device="go({ tab: 'device' })"
           @ci="pulls.noteCi(pull.id, $event)"
           @handed="wide && pulls.refresh()"
-          @back="go({ tab: 'pulls' }, pull.id)"
+          @back="closePull(pull.id)"
           @gone="leavePull"
         />
       </div>

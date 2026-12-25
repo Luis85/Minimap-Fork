@@ -39,7 +39,7 @@ async function computer() {
   const order: string[] = []
   const hand = vi.fn<Handover['hand']>(async () => ({ value: true }))
   const asked = vi.fn<Handover['asked']>(async () => ({
-    value: { question, title: 'CSV-Export', branch: 'minimap/csv/1', number: 12 }
+    value: { handover: glance.handover ?? null, question, title: 'CSV-Export', branch: 'minimap/csv/1', number: 12 }
   }))
   const advance = vi.fn<Branches['advance']>(async () => (order.push('holen'), true))
   const pushed = vi.fn<Branches['pushed']>(async () => true)
@@ -52,7 +52,10 @@ async function computer() {
         list: async ({ root: path }) => ({ value: { project: path, items: [glance], syncedAt: null } }),
         read: async () => ({ reason: 'busy' })
       }),
-      pullSessions: () => ({ place: async () => ({ value: { worktree: tree, sessions: [] } }), link }),
+      pullSessions: () => ({
+        place: async () => ({ value: { worktree: tree, branch: 'minimap/csv/1', sessions: [] } }),
+        link
+      }),
       pullHandover: () => ({ hand, asked }),
       branches: { advance, pushed }
     }
@@ -110,7 +113,6 @@ describe('Antworten', () => {
   })
 
   it.each([
-    ['handed', 'der Autopilot inzwischen wieder arbeitet', 'started'],
     ['github', 'GitHub nicht antwortet', 'github'],
     ['no-pull', 'es den Pull Request nicht mehr gibt', 'missing']
   ] as const)('beginnt nicht (%s), wenn %s', async (reason, _why, known) => {
@@ -120,6 +122,17 @@ describe('Antworten', () => {
     expect([chats(), advance.mock.calls]).toEqual([[], []])
   })
 
+  it.each(['queued', 'running', null] as const)(
+    'beginnt nicht, wenn der Autopilot inzwischen nicht mehr wartet: %s',
+    async (handover) => {
+      const { begin, chats, asked, advance } = await computer()
+      const value = { handover, question: '', title: 'CSV-Export', branch: 'minimap/csv/1', number: 12 }
+      asked.mockResolvedValue({ value })
+      expect(await begin()).toEqual({ reason: 'handed' })
+      expect([chats(), advance.mock.calls]).toEqual([[], []])
+    }
+  )
+
   it('beginnt nicht, wenn im Worktree jemand schreibt oder er einen anderen Stand hat', async () => {
     const { begin, chats, state, advance, link } = await computer()
     state.busy = true
@@ -128,6 +141,8 @@ describe('Antworten', () => {
     state.busy = false
     advance.mockResolvedValue(false)
     expect(await begin()).toEqual({ reason: 'diverged' })
+    advance.mockResolvedValue(undefined)
+    expect(await begin()).toEqual({ reason: 'github' })
     expect([chats(), link.mock.calls]).toEqual([[], []])
   })
 
@@ -141,13 +156,76 @@ describe('Antworten', () => {
   it.each(['queued', 'running', 'question'] as const)(
     'ist der einzige Weg in den Branch, solange ihn der Autopilot hat: %s',
     async (handover) => {
-      const { begin, chats, pull, glance, clock } = await computer()
+      // Der Rechner zeigt noch den alten Stand; gefragt wird GitHub.
+      const { begin, chats, pull, glance } = await computer()
       glance.handover = handover
-      clock.advance(10_000)
       expect(await begin({ folder: { pull } })).toEqual({ reason: 'handed' })
       expect(chats()).toEqual([])
     }
   )
+})
+
+describe('Ohne Frage', () => {
+  it('beginnt nur, wenn GitHub sagt, dass ihn der Autopilot nicht hat', async () => {
+    const { begin, chats, pull, glance, asked, advance } = await computer()
+    delete glance.handover
+    asked.mockResolvedValueOnce({ reason: 'github' }).mockResolvedValueOnce({ reason: 'missing' })
+    expect(await begin({ folder: { pull } })).toEqual({ reason: 'github' })
+    expect(await begin({ folder: { pull } })).toEqual({ reason: 'no-pull' })
+    expect(chats()).toEqual([])
+    expect(await begin({ folder: { pull } })).toHaveProperty('row')
+    expect(advance).not.toHaveBeenCalled()
+  })
+
+  it('geht auf einem Rechner, der bei GitHub nicht angemeldet ist', async () => {
+    const { begin, pull, glance, asked } = await computer()
+    delete glance.handover
+    asked.mockResolvedValue({ reason: 'signed-out' })
+    expect(await begin({ folder: { pull } })).toHaveProperty('row')
+  })
+})
+
+describe('Session am übergebenen Pull Request', () => {
+  it('nimmt keine Nachricht an, solange ihn der Autopilot hat, und danach wieder', async () => {
+    const { chat, rows, glance, clock } = await computer()
+    rows.push(inTerminal('darin', { cwd: tree, worktree: tree, location: 'terminal' }))
+    rows.push(inTerminal('daneben', { cwd: root, location: 'terminal' }))
+    const listed = await chat.list()
+    const [inside, beside] = ['darin', 'daneben'].map((title) => listed.find((row) => row.title === title)!.id)
+    glance.handover = 'running'
+    clock.advance(10_000)
+    expect(await chat.send(inside!, 'Weiter', 0)).toEqual({ reason: 'handed' })
+    expect(await chat.send(beside!, 'Weiter', 0)).not.toEqual({ reason: 'handed' })
+    glance.handover = 'question'
+    clock.advance(10_000)
+    expect(await chat.send(inside!, 'Weiter', 0)).not.toEqual({ reason: 'handed' })
+  })
+})
+
+describe.each(['give', 'resume'] as const)('An den Autopiloten: %s', (move) => {
+  it('beginnt solange keine Session, auch keine ohne Frage', async () => {
+    const { chat, pull, begin, pushed, chats, glance } = await computer()
+    if (move === 'give') delete glance.handover
+    let go = () => {}
+    pushed.mockImplementationOnce(() => new Promise((resolve) => (go = () => resolve(true))))
+    const given = chat.pulls.hand({ pull, move }, () => true)
+    await vi.waitFor(() => expect(pushed).toHaveBeenCalled())
+    expect(await begin({ folder: { pull } })).toEqual({ reason: 'handed' })
+    go()
+    expect(await given).toEqual({})
+    expect(chats()).toEqual([])
+  })
+
+  it('geht nicht, solange hier jemand arbeitet oder etwas fehlt', async () => {
+    const { chat, pull, rows, pushed, hand } = await computer()
+    const give = () => chat.pulls.hand({ pull, move }, () => true)
+    rows.push(inTerminal('darin', { cwd: tree, worktree: tree, location: 'terminal', status: 'running' }))
+    expect(await give()).toEqual({ reason: 'busy' })
+    rows[0]!.status = 'free'
+    pushed.mockResolvedValueOnce(false)
+    expect(await give()).toEqual({ reason: 'unpushed' })
+    expect(hand).not.toHaveBeenCalled()
+  })
 })
 
 describe('Weiter mit Autopilot', () => {

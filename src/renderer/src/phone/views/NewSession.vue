@@ -11,9 +11,10 @@ import type { StartProblem } from '../api/starts'
 import { useConnection } from '../composables/use-connection'
 import { useOffer } from '../composables/use-offer'
 import { useRemoteText } from '../composables/use-remote-text'
+import { useStartChoice } from '../composables/use-start-choice'
 import StartDock from '../docks/StartDock.vue'
 import type { Continuation } from '../route'
-import { chosen, startingWith, startProblemText, type StartChoice } from '../start-choice'
+import { startingWith, startProblemText } from '../start-choice'
 import ChatMessage from './ChatMessage.vue'
 import HandoverFields from './HandoverFields.vue'
 import OfferState from './OfferState.vue'
@@ -34,17 +35,13 @@ const messages = useMessages()
 const { online } = useConnection()
 const { allowed, projects, project, closed, offer, failed, hint, load, choose } = useOffer(props.source?.projectId)
 
-const wanted = ref(startingWith(props.source))
+const { choice, pick } = useStartChoice(offer, startingWith(props.source), !!props.source)
 const parts = ref<HandoverParts>({ ask: true, latest: true, files: false })
-const choice = computed(() => offer.value && chosen(offer.value, wanted.value, !!props.source))
 const title = computed(() => (props.source ? messages.value.nativeContinuation.title : t.value.newSession))
 /** Die Projekte zur Wahl; ist das der fortgesetzten Session geschlossen, keines. */
 const choices = computed(() => (closed.value ? [] : (projects.value ?? [])))
 const ready = computed(() => online.value && !props.starting && !!choice.value && !!prompt.value.trim())
 
-function pick(part: Partial<StartChoice>): void {
-  wanted.value = { ...wanted.value, ...choice.value, ...part }
-}
 function submit(): void {
   if (!ready.value || !choice.value) return
   const source = props.source && { source: { session: props.source.id, parts: parts.value } }

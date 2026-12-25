@@ -29,6 +29,8 @@ const handedPull = v.object({
   branch: orUndefined(text),
   worktree: orUndefined(absolutePathSchema),
   tickets: orUndefined(v.array(text)),
+  /** Dieses Ticket beginnt noch einmal, auch wenn es gebaut ist: Etwas davon fehlt auf GitHub. */
+  again: orUndefined(text),
   /** Was GitHub zuletzt sicher zeigt. */
   shown: orUndefined(v.picklist(['running', 'question'])),
   /** Der Worktree ist vorbereitet. */

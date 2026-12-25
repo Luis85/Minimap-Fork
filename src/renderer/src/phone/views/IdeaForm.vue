@@ -3,14 +3,15 @@
  * Eine Idee beschreiben, mit Projekt und Modell; sie bekommt immer einen eigenen Worktree. Auf dem Handy steht das
  * Eingabefeld unter der Liste der Ideen, auf breitem Bildschirm daneben.
  */
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import type { RemoteStart } from '../../../../shared/remote'
 import type { StartProblem } from '../api/starts'
 import { useConnection } from '../composables/use-connection'
 import { useOffer } from '../composables/use-offer'
 import { useRemoteText } from '../composables/use-remote-text'
+import { useStartChoice } from '../composables/use-start-choice'
 import StartDock from '../docks/StartDock.vue'
-import { chosen, startProblemText, writing, type StartChoice } from '../start-choice'
+import { startProblemText, writing } from '../start-choice'
 import EffortOption from './EffortOption.vue'
 import ModelOption from './ModelOption.vue'
 import OfferState from './OfferState.vue'
@@ -29,16 +30,12 @@ const t = useRemoteText()
 const { online } = useConnection()
 const { allowed, projects, project, offer: listed, failed, hint, load, choose } = useOffer()
 
-const wanted = ref<Partial<StartChoice>>({})
 const offer = computed(() => listed.value && writing(listed.value))
-const choice = computed(() => offer.value && chosen(offer.value, wanted.value))
+const { choice, pick } = useStartChoice(offer)
 const provider = computed(() => offer.value?.providers.find(({ id }) => id === choice.value?.provider))
 const missing = computed(() => hint.value ?? (offer.value?.providers.length ? undefined : t.value.idea.noWriting))
 const ready = computed(() => online.value && !props.starting && !!choice.value && !!idea.value.trim())
 
-function pick(part: Partial<StartChoice>): void {
-  wanted.value = { ...wanted.value, ...choice.value, ...part }
-}
 function submit(): void {
   if (!ready.value || !choice.value) return
   emit('start', { ...choice.value, folder: 'idea', project: project.value, prompt: idea.value.trim() })

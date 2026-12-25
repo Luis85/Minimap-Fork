@@ -104,12 +104,15 @@ export function directory(
   const pulls = remotePulls({
     source: sources.pulls,
     handover: sources.pullHandover,
-    preparing: ({ root, number }) =>
-      sessions.overview.list(root).sessions.some((session) => {
+    async renewed({ root, number }) {
+      for (const session of sessions.overview.list(root).sessions) {
         const item = ideaAt({ session, environment: { path: root, name: '' } })
-        return !!item && item.entry.idea?.pull?.number === number && publisher.isPreparing(item)
-      }),
-    unsettled: (target) => pullSessions.unsettled(target),
+        const pull = item?.entry.idea?.pull
+        if (item && pull && pull.number === number) return publisher.renew(item, pull)
+      }
+      return undefined
+    },
+    handToAutopilot: (target, work) => pullSessions.handToAutopilot(target, work),
     remote,
     current,
     now
@@ -120,7 +123,7 @@ export function directory(
     remote,
     targetOf: pulls.targetOf,
     at: pulls.at,
-    isHanded: pulls.isHanded,
+    handedIn: pulls.handedIn,
     idOf,
     projectOf: projects.idOf
   })
@@ -197,9 +200,11 @@ export function directory(
       const chosen = select(input.id, authorized)
       return 'reason' in chosen ? chosen : chosen.act(input)
     },
-    async send(id, prompt, sequence, authorized) {
+    async send(id, prompt, sequence, authorized, mayStart) {
+      const target = targetOf(id)
+      if (target?.open && (await pullSessions.isHeld(target))) return { reason: 'handed' }
       const chosen = select(id, authorized)
-      return 'reason' in chosen ? chosen : chosen.send(prompt, sequence)
+      return 'reason' in chosen ? chosen : chosen.send(prompt, sequence, mayStart)
     }
   }
 }

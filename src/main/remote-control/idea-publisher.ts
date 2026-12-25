@@ -5,6 +5,7 @@
 import type { SessionId } from '../../shared/brands'
 import { processLanguage } from '../../shared/i18n/current'
 import { remoteText } from '../../shared/i18n/remote'
+import type { HandoverRefusal } from '../../shared/pull-request-handover'
 import type { IdeaPlace, PublishReason, RemotePublication } from '../../shared/remote/publish'
 import { draftSection } from '../../shared/remote/pull-body'
 import { nativeStatus } from '../../shared/sessions/native-session'
@@ -119,10 +120,15 @@ export function ideaPublisher(
       if (running.has(sessionId)) return { ...(number && { number }), running: true }
       return { ...(number && { number }), ...(problem && { problem }) }
     },
-    /** Der Agent arbeitet, fragt gerade, oder der Pull Request hat noch nicht den letzten Stand. */
-    isPreparing({ snapshot }: NativeItem): boolean {
+    /** Führt den Pull Request ein letztes Mal nach, bevor ihn der Autopilot bekommt; auch, was vorher scheiterte. */
+    async renew(item: NativeItem, pull: IdeaPlace): Promise<HandoverRefusal | undefined> {
+      const { snapshot } = item
       const status = nativeStatus(snapshot)
-      return status === 'running' || status === 'needs-you' || running.has(snapshot.sessionId)
+      if (status === 'running' || status === 'needs-you' || running.has(snapshot.sessionId)) return 'busy'
+      const done = await queue(snapshot.sessionId, () => perform(item, pull, false, () => true))
+      // `handed`: Er ist schon übergeben, und das zweite Mal schadet nicht.
+      if ('value' in done || done.reason === 'handed') return undefined
+      return done.reason === 'signed-out' || done.reason === 'github' ? done.reason : 'unpushed'
     },
     onChanged(listener: () => void) {
       listeners.add(listener)

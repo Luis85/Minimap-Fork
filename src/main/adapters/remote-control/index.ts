@@ -159,7 +159,10 @@ function shownTo(scope: RequestScope, view: RemoteView): RemoteView {
   const shown: RemoteView = { ...view, control }
   if (!control) delete shown.requests
   if (!mayInterrupt(scope)) delete shown.runId
-  if (!devices.starts(token)) delete shown.continueIn
+  if (!devices.starts(token)) {
+    delete shown.continueIn
+    if (shown.restarts) shown.writable = false
+  }
   return shown
 }
 
@@ -292,7 +295,7 @@ async function post(request: IncomingMessage, scope: RequestScope) {
   const parsed = v.safeParse(remoteCommand, input)
   if (!parsed.success) return finish(400)
   const { id, prompt, sequence } = parsed.output
-  received(scope, await chat.send(id, prompt, sequence, allowed))
+  received(scope, await chat.send(id, prompt, sequence, allowed, () => scope.devices.starts(scope.token)))
 }
 
 function trusted(request: IncomingMessage, host: string) {

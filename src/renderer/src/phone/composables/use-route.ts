@@ -26,15 +26,15 @@ export function useRoute(restored: Route[], moved: (before: Route) => void) {
   const route = ref<Route>(trail.value.routes[trail.value.index] ?? home())
   if (!saved) history.replaceState({ place: 0 }, '')
 
-  /** Tiefer legt einen Eintrag an, ein Wechsel auf gleicher Höhe ersetzt ihn, der Weg zurück geht im Verlauf zurück. */
-  function go(next: Route): void {
+  /** Tiefer legt einen Eintrag an, ebenso `over`, was aus etwas anderem heraus aufgeht; ein Wechsel auf gleicher Höhe ersetzt ihn, der Weg zurück geht im Verlauf zurück. */
+  function go(next: Route, over = false): void {
     const { routes, index } = trail.value
     const before = routes.slice(0, index).findLastIndex((one) => samePlace(one, next))
     if (before >= 0) {
       trail.value = { routes: routes.with(before, next), index: before }
       history.go(before - index)
     } else {
-      const deeper = depthOf(next) > depthOf(route.value)
+      const deeper = over || depthOf(next) > depthOf(route.value)
       const at = deeper ? index + 1 : index
       trail.value = { routes: [...routes.slice(0, at), next], index: at }
       if (deeper) history.pushState({ place: at }, '')

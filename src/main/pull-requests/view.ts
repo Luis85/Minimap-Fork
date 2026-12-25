@@ -16,7 +16,7 @@ import { questionTexts } from '../../shared/autopilot/check-red'
 import { handoverOf, mayHandOver } from '../../shared/pull-request-handover'
 import type { PrInspection, PrMessage, PrReason, PrResult, PullRequest } from '../../shared/pull-requests'
 import type { Ticket, WorkflowConfig } from '../../shared/workflow/model'
-import { columnOf, isReviewColumn } from '../../shared/workflow/board'
+import { columnOf, isBuiltColumn } from '../../shared/workflow/board'
 import { startOf } from '../../shared/util/cut-text'
 import { changedFiles, type ChangedFile } from './changed-files'
 
@@ -44,10 +44,8 @@ interface PrTicket {
   ticket: Ticket | undefined
 }
 
-/** Gebaut ist, was in einer Prüfspalte steht oder geschlossen ist. */
 function isBuilt({ ticket }: PrTicket, config: WorkflowConfig): boolean {
-  const column = ticket && columnOf(ticket, config)
-  return !!column && (column === config.mapping.resolved || isReviewColumn(column, config))
+  return !!ticket && isBuiltColumn(columnOf(ticket, config), config)
 }
 function progressOf(tickets: readonly PrTicket[], config: WorkflowConfig): Pick<PrGlance, 'progress'> {
   if (!tickets.length) return {}

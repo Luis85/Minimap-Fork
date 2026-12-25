@@ -1,20 +1,15 @@
 <script setup lang="ts">
 /** Der Entwurf einer Idee, so weit er steht: nur, was es schon gibt. */
-import { computed } from 'vue'
-import type { RemoteDraft } from '../../../../shared/remote/draft'
+import { isEmpty, type RemoteDraft } from '../../../../shared/remote/draft'
 import { useRemoteText } from '../composables/use-remote-text'
 
-const props = defineProps<{ draft: RemoteDraft }>()
+defineProps<{ draft: RemoteDraft }>()
 const t = useRemoteText()
-const empty = computed(() => {
-  const { outcome, decisions, open, tickets } = props.draft
-  return !outcome && !decisions.length && !open.length && !tickets.length
-})
 </script>
 
 <template>
   <div class="scroll" tabindex="0" role="region" :aria-label="t.idea.draft">
-    <p v-if="empty" class="empty">{{ t.idea.noDraft }}</p>
+    <p v-if="isEmpty(draft)" class="empty">{{ t.idea.noDraft }}</p>
     <section v-if="draft.outcome">
       <h2>{{ t.idea.outcome }}</h2>
       <p class="outcome">{{ draft.outcome }}</p>

@@ -1,6 +1,6 @@
 /** Was der Autopilot für übergebene Pull Requests (remote-control/24) aus Git, Dateien und Board braucht. */
 import { gitFolder } from '../../shared/git/worktrees'
-import { columnOf, isReviewColumn } from '../../shared/workflow/board'
+import { columnOf, isBuiltColumn } from '../../shared/workflow/board'
 import { readTicket } from '../../shared/workflow/markdown'
 import { ticketTarget } from '../../shared/workflow/write-plan'
 import { relativePath } from '../../shared/workflow/paths'
@@ -43,8 +43,7 @@ export function handedPullsWith(
       const read = entry && (await text(worktree, entry))
       const ticket = read && readTicket(entry, read.text, read.version)
       if (!ticket) return undefined
-      const column = columnOf(ticket, config)
-      return { ticket, built: column === config.mapping.resolved || isReviewColumn(column, config) }
+      return { ticket, built: isBuiltColumn(columnOf(ticket, config), config) }
     }
   }
 }

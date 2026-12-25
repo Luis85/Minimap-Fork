@@ -81,7 +81,8 @@ export const remote = {
   inputRefused: {
     busy: 'Busy right now.',
     closed: 'Project not open.',
-    unsuited: 'The session does not accept this right now.'
+    unsuited: 'The session does not accept this right now.',
+    handed: 'Autopilot is working on it.'
   },
   recent: 'Recent messages · long texts shortened',
   you: 'You',
@@ -232,7 +233,7 @@ export const remote = {
     lanes: {
       question: 'Needs you',
       running: 'Autopilot working',
-      queued: 'Waiting for autopilot',
+      queued: 'Waiting for Autopilot',
       review: 'For review',
       open: 'In progress'
     },
