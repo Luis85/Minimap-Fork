@@ -8,7 +8,7 @@
 
 **Status:** ready-for-agent
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 9 · Entscheidungen 76, 121, 126, 97, 107
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 9 · Entscheidungen 76, 121, 126, 97, 107, 267
 
 **Anforderungen:** A2, A4, A5
 
@@ -32,5 +32,10 @@ Einträge (4): `explorer.showFolders`, `search.start`, `search.textStart`, `prev
   - Prüfung: standard · Test mit und ohne Fenster; Test je Stufe · manual
 - [ ] `explorer.showFolders` nimmt als Operation einen Ordner je Strom. `search.stop` und `search.textStop` sind kein eigener Eintrag mehr: Das Abmelden vom Strom beendet Liste und Suche (E126).
   - Prüfung: standard · Test: Abmelden beendet die Suche; kein Eintrag `search.stop` im Katalog · manual
+- [ ] Enthält die Umgebung das Profil von Minimap oder liegt sie darin, beobachtet und findet nur `owner` darin persönliche Whiteboards (E267). Für jeden anderen Aufrufer, auch `plugin` und gleich mit welcher Stufe, fehlen sie in `explorer.showFolders`, `search.start` und `search.textStart`, in der Momentaufnahme und in jeder Änderung; der Dateiinhalt nach Pfad und `preview.show` antworten darauf wie auf einen Pfad außerhalb des Ordners, auch hinter einem Verweis. Wird eine beobachtete Datei zu einem Verweis dorthin, liefert der Strom nichts daraus. Die Prüfung ist die Funktion aus 96.
+  - Prüfung: critical · Test je Operation, als Ergebnis und als Strom, und je Art von Aufrufer, die es beim Bau gibt, mit einer Umgebung, die das Profil enthält, mit dem Ordner `whiteboards/` des Profils als Umgebung und mit einem Verweis, auch einem, der während des Stroms entsteht · manual
 
 ## Comments
+
+- 2026-12-25 (Prüfung der Einordnung von #79, PLAN79-2): Das letzte Kriterium kam dazu. Bisher wies das Ticket nur Pfade außerhalb des Ordners ab; persönliche Whiteboards wären über ihren Pfad lesbar oder änderbar gewesen, sobald das Profil in der Umgebung liegt oder umgekehrt. Geschützt ist nur, was E267 nennt, nicht das übrige Profil. Die Prüfung baut 96, das vor 93, 97 und 94 kommt.
+- 2026-12-25 (zweite Prüfung der Einordnung von #79): Die Art `plugin` bringt erst agenten-zugriff/48, das hier kein Blocker ist. Die Regel fragt darum nur, ob der Aufrufer `owner` ist: Jede spätere Art ist ohne weitere Änderung ausgeschlossen, und der Test umfasst die Arten, die es beim Bau gibt.
