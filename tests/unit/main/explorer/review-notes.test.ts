@@ -126,7 +126,8 @@ describe('Rückmeldungen im Projekt (dateien/82)', () => {
     expect(await readReviewNotes(storage, root, path)).toMatchObject({ notes: [{ note: { anchor } }], invalid: 0 })
   })
 
-  // Der Kopf ist so lang, wie dieser Leser höchstens liest. Gemessen sind höchstens rund vier Sekunden.
+  // Der Kopf ist so lang, wie dieser Leser höchstens liest. Gemessen sind höchstens rund zwei
+  // Sekunden, neben anderen Testläufen sieben.
   it.each([
     ['verschachtelte Schlüssel', 'x: ' + '{'.repeat(184_990) + '}'.repeat(184_990)],
     ['viele Schlüssel', Array.from({ length: 34_000 }, (_, index) => `s${index}: 1`).join('\n')],

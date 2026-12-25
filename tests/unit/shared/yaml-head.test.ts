@@ -194,8 +194,8 @@ describe('readYamlHead', () => {
     within(() => readYamlHead(yaml, { ignore: 'errors' }))
   })
 
-  // 512.000 Zeichen darf eine DESIGN.md haben, die höchste Grenze eines Lesers. Gemessen sind höchstens rund drei,
-  // auf einem ausgelasteten Rechner sechs Sekunden. Was mit Ankern, Leer- oder Kommentarzeilen wuchs, schützt die
+  // 512.000 Zeichen darf eine DESIGN.md haben, die höchste Grenze eines Lesers. Gemessen sind höchstens drei bis
+  // fünf, neben anderen Testläufen neun Sekunden. Was mit Ankern, Leer- oder Kommentarzeilen wuchs, schützt die
   // Ablehnung oder das Lesen als Text, nicht die Zeit. Folgen knapp unter ihrer Grenze sind erlaubt und dürfen darum
   // nicht aufhalten.
   it.each([

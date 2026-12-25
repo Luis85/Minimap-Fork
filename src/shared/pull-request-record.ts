@@ -115,8 +115,7 @@ function claimOf(meta: RecordContent['meta']): RecordClaim | null {
 export function parseRecord(source: string): RecordContent | undefined {
   const parts = /^---\n([\s\S]+?)\n---\n([\s\S]*)$/.exec(source.replaceAll('\r\n', '\n'))
   if (!parts) return
-  const sound = readYamlHead(parts[1]!, { ignore: 'warnings' })
-  const head = sound ?? readYamlHead(parts[1]!, { ignore: 'errors' })
+  const head = readYamlHead(parts[1]!, { ignore: 'errors' })
   if (!head) return
   const parsed = v.safeParse(recordSchema, head.data)
   if (!parsed.success) return
@@ -154,5 +153,5 @@ export function parseRecord(source: string): RecordContent | undefined {
     ...(!Number.isNaN(updatedAt) && { updatedAt })
   }
   const blockers = meta.blocked_by.map((blocker) => v.parse(blockerSchema, blocker))
-  return { meta, item, sections, body, blockers, claim: claimOf(meta), faultyYaml: !sound }
+  return { meta, item, sections, body, blockers, claim: claimOf(meta), faultyYaml: head.faulty }
 }

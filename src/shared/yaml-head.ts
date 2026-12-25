@@ -28,8 +28,8 @@ interface YamlHeadOptions {
   ignore?: 'warnings' | 'errors'
   /**
    * Die Grenze in Zeichen, wenn Minimap selbst längere Köpfe schreibt. Die gemessenen Formen wachsen gleichmäßig mit
-   * der Länge: Die teuerste brauchte bei 512.000 Zeichen, der höchsten Grenze eines Lesers, rund drei Sekunden,
-   * auf einem ausgelasteten Rechner sechs.
+   * der Länge: Die teuerste brauchte bei 512.000 Zeichen, der höchsten Grenze eines Lesers, drei bis fünf Sekunden,
+   * neben anderen Testläufen neun.
    */
   maxLength?: number
 }
@@ -87,59 +87,61 @@ function hasDuplicates(items: readonly unknown[]): boolean {
 }
 
 /**
- * Ob sich das Dokument ohne Verweise und abgelehnte Schlüssel umwandeln lässt. Bricht beim ersten Fund ab. Ein
- * eigener Gang statt `visit`, weil das je Ebene den ganzen Weg kopiert.
+ * Ob sich das Dokument ohne Verweise und abgelehnte Schlüssel umwandeln lässt, und ob es doppelte Schlüssel hat.
+ * `undefined` beim ersten abgelehnten Fund. Ein eigener Gang statt `visit`, weil das je Ebene den ganzen Weg kopiert.
  */
-function isPlain(document: Document, uniqueKeys: boolean): boolean {
+function inspect(document: Document): { duplicates: boolean } | undefined {
   const nodes: unknown[] = [document.contents]
   let anchors = 0
   let written = 0
+  let duplicates = false
   for (const node of nodes) {
-    if (isAlias(node)) return false
+    if (isAlias(node)) return undefined
     if ((isScalar(node) || isCollection(node)) && node.anchor) anchors++
     if (isPair(node)) {
-      if (isRefused(node.key)) return false
+      if (isRefused(node.key)) return undefined
       if (isCollection(node.key)) written++
       nodes.push(node.key, node.value)
     } else if (isCollection(node)) {
-      if (uniqueKeys && hasDuplicates(node.items)) return false
+      duplicates ||= hasDuplicates(node.items)
       for (const item of node.items) nodes.push(item)
     }
   }
-  return anchors * written <= MAX_KEY_STEPS
+  return anchors * written <= MAX_KEY_STEPS ? { duplicates } : undefined
 }
 
 /**
  * Das Dokument und seine Daten. `undefined`, wenn der Kopf zu lang oder fehlerhaft ist oder Direktiven, Verweise,
  * `!!merge`, eine zu lange Folge von Leer- und Kommentarzeilen (`MAX_TRIVIA`) oder als Schlüssel eine Sammlung
  * enthält, die nicht flach ist. Tags wie `!!omap`, `!!set` oder `!!binary` gelten als unbekannt: eine Warnung, ihr
- * Wert bleibt Liste, Abschnitt oder Text.
+ * Wert bleibt Liste, Abschnitt oder Text. `faulty` nennt mit `ignore: 'errors'`, dass der Leser Fehler oder doppelte
+ * Schlüssel überging; so liest niemand den Kopf dafür ein zweites Mal.
  */
 export function readYamlHead(
   yaml: string,
   { ignore, maxLength = MAX_HEAD }: YamlHeadOptions = {}
-): { document: Document; data: unknown } | undefined {
+): { document: Document; data: unknown; faulty: boolean } | undefined {
   if (yaml.length > maxLength) return undefined
-  const lenient = ignore === 'errors'
   try {
     const tokens = tokensOf(yaml)
     if (!tokens) return undefined
     // Der `Composer` statt `parseDocument`, das den Text noch einmal läse; auch dort gilt das erste Dokument.
     const composer = new Composer({
-      // `yaml` sucht doppelte Schlüssel je Schlüssel in allen vorigen; das prüft `isPlain` in einem Gang.
+      // `yaml` sucht doppelte Schlüssel je Schlüssel in allen vorigen; das prüft `inspect` in einem Gang.
       uniqueKeys: false,
       // `!!omap` sucht doppelte Schlüssel schon beim Parsen je Schlüssel in allen vorigen.
       resolveKnownTags: false,
       prettyErrors: false,
       // `error` statt `warn`: Zu einem Platzhalter wie `{{path}}` schriebe `toJS` sonst eine Warnung auf die Konsole.
-      logLevel: lenient ? 'silent' : 'error'
+      logLevel: 'error'
     })
     const [document, ...more] = composer.compose(tokens, true, yaml.length)
-    if (!document || (!lenient && more.length)) return undefined
-    if (!lenient && document.errors.length) return undefined
+    const found = document && inspect(document)
+    if (!found) return undefined
+    const faulty = more.length > 0 || document.errors.length > 0 || found.duplicates
+    if (faulty && ignore !== 'errors') return undefined
     if (!ignore && document.warnings.length) return undefined
-    if (!isPlain(document, !lenient)) return undefined
-    return { document, data: document.toJS({ maxAliasCount: 0 }) }
+    return { document, data: document.toJS({ maxAliasCount: 0 }), faulty }
   } catch {
     // Zu tief verschachtelt für den Aufrufstapel.
     return undefined
