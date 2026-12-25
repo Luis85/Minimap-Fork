@@ -22,13 +22,14 @@ const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: { text: { type: 'string' }, name: { type: 'string' } }
 })
-if (!program || positionals.length !== 1) {
+const [target] = positionals
+if (!program || !target || positionals.length !== 1) {
   console.error(
     'Aufruf: node scripts/fixtures/record-prompt-screen.mjs <Datei> [--text=<Auftrag>] [--name=<Session>] -- <Programm> [Argumente …]'
   )
   process.exit(2)
 }
-const file = resolve(positionals[0])
+const file = resolve(target)
 
 // Unter Windows ist das Programm oft ein `.cmd` von npm.
 const version = execFileSync(program, ['--version'], { shell: windows, encoding: 'utf8' }).trim()
