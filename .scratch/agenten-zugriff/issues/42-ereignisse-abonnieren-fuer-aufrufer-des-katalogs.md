@@ -8,7 +8,7 @@
 
 **Status:** ready-for-agent
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 1 · Entscheidungen 31, 107, 161, 183, 226
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 1 · Entscheidungen 31, 107
 
 **Anforderungen:** A5, A22
 
@@ -16,8 +16,8 @@ Der Ereigniskatalog folgt ADR `0027-ereignisse-als-typisierter-strom-mit-journal
 
 ## Abnahmekriterien
 
-- [ ] Der Strom liefert nur Ereignisse des Ordners des Aufrufers und nur die Arten, die der Ereigniskatalog für Aufrufer von außen freigibt; Stufe `see`. Auch der Haupt-Teil einer Erweiterung abonniert so: als `plugin` mit seiner Kennung, je Umgebung, wenn der Strom in seinen `calls` steht (E161, E183); er bekommt dieselben Arten.
-  - Prüfung: critical · Test mit zwei Ordnern: kein Ereignis des anderen Ordners kommt an; Test: Ein Abonnent der Art `plugin` bekommt ein Ereignis seiner Umgebung, ohne den Strom in `calls` wird er abgewiesen · manual
+- [ ] Der Strom liefert nur Ereignisse des Ordners des Aufrufers und nur die Arten, die der Ereigniskatalog für Aufrufer von außen freigibt; Stufe `see`.
+  - Prüfung: critical · Test mit zwei Ordnern: kein Ereignis des anderen Ordners kommt an · manual
 - [ ] Mit einer Folgenummer holt der Aufrufer Verpasstes aus dem Journal nach; liegt sie zu weit zurück, antwortet der Strom mit `missed` und einer neuen Momentaufnahme.
   - Prüfung: standard · Test mit Journal aus `tests/fakes/` · manual
 - [ ] Das Abonnement läuft ohne Fenster; der leere Platzhalter für den Client `local` in `src/main/app/headless.ts` entfällt.

@@ -16,13 +16,13 @@ Lücke L3 in Abschnitt 9 der [Einordnung](../../architecture/research/einordnung
 
 ## Abnahmekriterien
 
-- [ ] `sessions.processes` liest je Terminal Kennung, Art, Beschriftung, Prozessbaum und die Seite, der es gehört, als `PageRef`; lesend. Wer sie erreicht, nennt Kriterium 2 (E225). Sie ist kein Strom: Der Systemmonitor ruft sie je Takt.
-  - Prüfung: standard · Test mit zwei Terminals in zwei Fenstern; Test je Art: Session, Shell, Start-Terminal · manual
+- [ ] `sessions.processes` liest je Terminal Kennung, Art, Beschriftung, Prozessbaum und die Seite, der es gehört, als `PageRef`; für eine Terminal-Session ohne Fenster (77) ist die Seite leer. Lesend. Wer sie erreicht, nennt Kriterium 2 (E225). Sie ist kein Strom: Der Systemmonitor ruft sie je Takt.
+  - Prüfung: standard · Test mit zwei Terminals in zwei Fenstern; Test je Art: Session, Shell, Start-Terminal, Terminal-Session ohne Fenster · manual
 - [ ] `sessions.processes` ist profilweit (E80) und erreicht genau zwei Aufrufer: den Besitzer und die Kern-Erweiterung `system-monitor`, die als `plugin` ohne Umgebung ruft (E217, E225). Ihnen nennt sie die Terminals aller Fenster. Jeden anderen Aufrufer weist das Tor mit einem geschlossenen Grund ab und nennt ihm kein Terminal: `minimap-agent` und `external`, auch mit `see`, ein Gerät, ein Nutzer-Plugin und jede andere Kern-Erweiterung. Der Kern kürzt jede Befehlszeile der Antwort auf 1 000 Zeichen (E225).
   - Prüfung: critical · Test je Art von Aufrufer: `owner` ohne Umgebung, `system-monitor` als `plugin` ohne Umgebung, eine andere Kern-Erweiterung als `plugin`, `minimap-agent` mit `see`, `external`; Test: Eine Befehlszeile mit 5 000 Zeichen kommt mit 1 000 Zeichen an · manual
-- [ ] `sessions.showTerminal` holt das Fenster eines Terminals nach vorn, auch aus dem Tray, und zeigt dort das Feld seiner Session oder Shell; bei einem Start-Terminal kommt nur das Fenster nach vorn. Ist das Terminal nicht mehr offen, antwortet sie mit einem geschlossenen Grund und ändert nichts. Sie ist profilweit und trägt das Merkmal „nur der Mensch“ und steht darum nicht an der CLI (A4, A23, E231). Für diese eine Operation ist Fokus nicht fensterprivat (E231 ändert darin E137 und A2); der Dienst `windows` holt kein Fenster nach vorn.
-  - Prüfung: critical · Test je Art: Session, Shell, Start-Terminal, geschlossenes Terminal, Fenster im Tray; Test je Art von Aufrufer; Test: Die CLI bietet die Operation nicht an · manual
-- [ ] Beide Operationen stehen im Katalog. Die Antwort von `sessions.processes` trägt kein Objekt von Electron und keinen Zugriff auf die PTY.
-  - Prüfung: standard · Test: `catalog.list` nennt sie; Typtest der Antwort · manual
+- [ ] `sessions.showTerminal` holt das Fenster eines Terminals nach vorn, auch aus dem Tray, und zeigt dort das Feld seiner Session oder Shell; bei einem Start-Terminal kommt nur das Fenster nach vorn. Ist das Terminal nicht mehr offen oder hat es kein Fenster, antwortet sie mit einem geschlossenen Grund und ändert nichts. Sie ist profilweit und trägt das Merkmal „nur der Mensch“ und steht darum nicht an der CLI (A4, A23, E231). Für diese eine Operation ist Fokus nicht fensterprivat (E231 ändert darin E137 und A2); der Dienst `windows` holt kein Fenster nach vorn.
+  - Prüfung: critical · Test je Art: Session, Shell, Start-Terminal, geschlossenes Terminal, Terminal-Session ohne Fenster, Fenster im Tray; Test je Art von Aufrufer; Test: Die CLI bietet die Operation nicht an · manual
+- [ ] Beide Operationen stehen im Katalog; `catalog.list` nennt jede nur den Aufrufern, die sie erreichen (Kriterien 2 und 3). `sessions.processes` steht nicht an der CLI (Ausnahme von A4 nach E225). Die Antwort von `sessions.processes` trägt kein Objekt von Electron und keinen Zugriff auf die PTY.
+  - Prüfung: standard · Test: `catalog.list` je Art von Aufrufer; Typtest der Antwort · manual
 
 ## Comments
