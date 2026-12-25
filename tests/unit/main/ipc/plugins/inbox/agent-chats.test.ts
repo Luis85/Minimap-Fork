@@ -14,39 +14,53 @@ import { SHIPPED_AGENT_ADDRESS, SHIPPED_AGENT_ID, shippedAgentProfile } from '@s
 import type { NewChatInput } from '@src/shared/agent-inbox/chat-writes'
 import type { AgentProfile } from '@src/shared/agent-profiles/model'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
+import { clip } from '@src/shared/prompts/clip'
 import { snapshot } from '@tests/fakes/inbox-snapshot'
 
 describe('Chats des mitgelieferten Agenten', () => {
   let base: string
   let root: AbsolutePath
+  let worktree: AbsolutePath
   let coordinator: ReturnType<typeof createInboxCoordinator>
   const writer = createInboxThreadWriter(files)
 
   beforeEach(async () => {
     base = await realpath(await mkdtemp(join(tmpdir(), 'agent-chats-')))
     root = absolutePath(join(base, 'projekt'))
-    await mkdir(join(root, '.git'), { recursive: true })
+    worktree = absolutePath(join(base, 'zweig'))
+    const admin = join(root, '.git', 'worktrees', 'zweig')
+    await mkdir(admin, { recursive: true })
+    await mkdir(worktree)
     await writeFile(join(root, '.git', 'HEAD'), 'ref: refs/heads/main\n')
-    coordinator = createInboxCoordinator({
+    await writeFile(join(worktree, '.git'), 'gitdir: ' + admin)
+    await writeFile(join(admin, 'commondir'), '../..')
+    await writeFile(join(admin, 'gitdir'), join(worktree, '.git'))
+    coordinator = createCoordinator()
+  })
+  const createCoordinator = () =>
+    createInboxCoordinator({
       host: inboxHost((...names) => absolutePath(join(base, 'userdata', ...names))),
       desktop: true,
       gitFiles,
       listWorktrees: async () => ({
-        value: `worktree ${root}\nHEAD ${'a'.repeat(40)}\nbranch refs/heads/main\n\n`
+        value: ['main', 'zweig']
+          .map(
+            (branch, at) => `worktree ${[root, worktree][at]}\nHEAD ${'a'.repeat(40)}\nbranch refs/heads/${branch}\n\n`
+          )
+          .join('')
       }),
       trackedInbox: async () => ({ value: '' }),
       writer,
       files
     })
-  })
   afterEach(async () => {
     await coordinator.dispose()
     await rm(base, { recursive: true, force: true })
   })
 
-  const post = async (change: Partial<NewChatInput> = {}, profiles: AgentProfile[] = []) => {
+  const post = async (change: Partial<NewChatInput> = {}, profiles: AgentProfile[] = [], context = root) => {
     const posted = await postFromInbox(
-      { context: root, writer, coordinator, snapshot: { ...snapshot([]), profiles }, live: () => true },
+      { context, writer, coordinator, snapshot: { ...snapshot([]), profiles }, live: () => true },
       {
         to: [SHIPPED_AGENT_ADDRESS],
         body: 'Was sehe ich?',
@@ -78,6 +92,31 @@ describe('Chats des mitgelieferten Agenten', () => {
     expect(await chats().open(root, SHIPPED_AGENT_ID)).toEqual([])
   })
 
+  it('stellt eine Antwort über der Grenze einer Nachricht ganz zu, in Teilen, und jeden Teil einmal', async () => {
+    const chat = await post()
+    const [message] = await chats().open(root, SHIPPED_AGENT_ID)
+    const text = Array.from({ length: 4_000 }, (_, line) => `Zeile ${line} mit Umlauten äöü und 😀 `.repeat(2)).join(
+      '\n'
+    )
+    const reply = { chat, message: message!.id, key: `assistant/answer:${message!.id}`, text }
+    expect(await chats().reply(root, SHIPPED_AGENT_ID, reply)).toEqual({ ok: true })
+    const count = (await documents(chat)).length
+    expect(await chats().reply(root, SHIPPED_AGENT_ID, reply)).toEqual({ ok: true })
+    // Nach einem Absturz kennt das Journal nur die gekürzte Fassung: Was schon im Chat steht, bleibt.
+    expect(await chats().reply(root, SHIPPED_AGENT_ID, { ...reply, text: clip(text, 200_000, 'bytes') })).toEqual({
+      ok: true
+    })
+    expect(await documents(chat)).toHaveLength(count)
+    const resolved = await coordinator.resolve(root)
+    if ('reason' in resolved) throw new Error(resolved.reason)
+    const state = await coordinator.inspectCurrent(resolved.value)
+    if ('reason' in state) throw new Error(state.reason)
+    const answers = state.value.inventory.threads[0]!.messages.filter(({ from }) => from === SHIPPED_AGENT_ADDRESS)
+    const written = answers.map(({ body }) => body.trim()).join('\n')
+    for (const line of [0, 1_999, 3_999]) expect(written).toContain(`Zeile ${line} mit`)
+    expect(written.length).toBeGreaterThan(text.length - 2 * answers.length)
+  })
+
   it('übergeht eine Datei, die nur den Menschen als Absender nennt', async () => {
     const chat = await post()
     const [message] = await chats().open(root, SHIPPED_AGENT_ID)
@@ -86,6 +125,33 @@ describe('Chats des mitgelieferten Agenten', () => {
     const text = await readFile(join(folder, `${message!.id}.md`), 'utf8')
     await writeFile(join(folder, `${foreign}.md`), text.replaceAll(message!.id, foreign))
     expect((await chats().open(root, SHIPPED_AGENT_ID)).map(({ id }) => id)).toEqual([message!.id])
+  })
+
+  it('nennt die Umgebung des Fensters, in dem der Mensch schrieb, auch nach einem Neustart', async () => {
+    // Den Stamm bestätigt der Hauptordner; danach darf auch das Fenster des Worktrees schreiben.
+    const here = await post()
+    const there = await post({}, [], worktree)
+    const windows = async () =>
+      new Map((await chats().open(root, SHIPPED_AGENT_ID)).map(({ chat, environment }) => [chat, environment]))
+    const expected = new Map([
+      [here, root],
+      [there, worktree]
+    ])
+    expect(await windows()).toEqual(expected)
+    await coordinator.dispose()
+    coordinator = createCoordinator()
+    expect(await windows()).toEqual(expected)
+    // Die Datei, die andere Programme lesen, nennt den Ordner nicht.
+    const [name] = await documents(there)
+    expect(await readFile(join(root, '.minimap', 'chats', there, name!), 'utf8')).not.toContain(worktree)
+  })
+
+  it('liest eine Nachricht ohne Angabe, etwa aus einer älteren Fassung', async () => {
+    const chat = await post()
+    await rm(join(base, 'userdata', 'inbox-environment'), { recursive: true, force: true })
+    const [message] = await chats().open(root, SHIPPED_AGENT_ID)
+    expect(message).toMatchObject({ chat })
+    expect(message).not.toHaveProperty('environment')
   })
 
   it('nennt, warum ein Chat die Antwort nicht nimmt', async () => {
@@ -102,6 +168,16 @@ describe('Chats des mitgelieferten Agenten', () => {
     await mkdir(join(root, '.minimap', 'agents'), { recursive: true })
     await writeFile(join(root, '.minimap', 'agents', `${SHIPPED_AGENT_ID}.md`), 'kein Profil')
     expect(await chats().rootOf(root, SHIPPED_AGENT_ID)).toBeUndefined()
+  })
+
+  it('schreibt keine zweite Antwort, wenn unter seiner Adresse schon ein Profil des Projekts antwortete', async () => {
+    const chat = await post()
+    const [message] = await chats().open(root, SHIPPED_AGENT_ID)
+    const reply = { chat, message: message!.id, text: 'Vom Profil' }
+    await chats().reply(root, SHIPPED_AGENT_ID, { ...reply, key: 'profil' })
+    const late = { ...reply, key: 'spät', text: 'Vom mitgelieferten' }
+    expect(await chats().reply(root, SHIPPED_AGENT_ID, { ...late, first: true })).toEqual({ ok: true })
+    expect(await documents(chat)).toHaveLength(2)
   })
 
   const note = { kind: 'message', body: 'Nur zur Kenntnis', expectsResponse: false } as const
@@ -163,6 +239,28 @@ describe('Chats des mitgelieferten Agenten', () => {
     expect(await started()).toEqual({ profiles: [SHIPPED_AGENT_ID], ids: [] })
     await rm(join(root, '.minimap', 'agents', `${SHIPPED_AGENT_ID}.md`))
     expect(await chats().open(root, SHIPPED_AGENT_ID)).toEqual([])
+  })
+
+  it('überlässt einem später angelegten Profil mit seiner Kennung keine Nachricht, die er schon beantwortet hat', async () => {
+    const chat = await post()
+    const [message] = await chats().open(root, SHIPPED_AGENT_ID)
+    await chats().reply(root, SHIPPED_AGENT_ID, { chat, message: message!.id, key: 'k', text: 'Das Board.' })
+    await addProfile(SHIPPED_AGENT_ID)
+    expect(await started()).toEqual({ profiles: [SHIPPED_AGENT_ID], ids: [] })
+    await post({}, [shippedAgentProfile])
+    expect((await started()).ids).toEqual([SHIPPED_AGENT_ID])
+  })
+
+  it('behält eine unbeantwortete schlichte Notiz, wenn zwischendurch ein Projektprofil da ist', async () => {
+    const chat = await post(note)
+    expect((await chats().open(root, SHIPPED_AGENT_ID)).map((entry) => entry.chat)).toEqual([chat])
+    await addProfile(SHIPPED_AGENT_ID)
+    // Das Profil startet auf sie nicht, und eine Notiz an das Profil bleibt auch danach liegen.
+    expect(await started()).toEqual({ profiles: [SHIPPED_AGENT_ID], ids: [] })
+    await post(note, [shippedAgentProfile])
+    expect((await started()).ids).toEqual([])
+    await rm(join(root, '.minimap', 'agents', `${SHIPPED_AGENT_ID}.md`))
+    expect((await chats().open(root, SHIPPED_AGENT_ID)).map((entry) => entry.chat)).toEqual([chat])
   })
 
   it('holt eine schlichte Notiz nicht nach, die ein früherer Abgleich schon kannte', async () => {
