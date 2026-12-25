@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T19:53:47Z",
+  "updated": "2026-12-25T20:17:33Z",
   "state": "wartet",
   "doing": "hat den Schnitt für das erste Meilenstein-Paket des Umbaus eingetragen und sammelt jetzt das zweite",
   "session": "https://claude.ai/code/session_012v81oZtAb8MVdqTe6VqRXa",
@@ -364,7 +364,7 @@
   "cut": {
     "milestone": "M1",
     "commit": "4576046ce26124dd54c3928e0c73a1d461f89d09",
-    "state": "CI grün (Lauf 51837270091), Release frei; Stand eingefroren bis zum bestätigten Übertrag"
+    "state": "CI grün (Lauf 51837270091), Review und Release frei; Stand eingefroren bis zum bestätigten Übertrag"
   },
   "benches": {
     "#2": {
@@ -392,7 +392,7 @@
     "cut M1 steht: 4576046ce26124dd54c3928e0c73a1d461f89d09, CI grün, Release frei. pr-369/stand und #2 bleiben eingefroren, bis Release den Übertrag bestätigt.",
     "Danach: stand-m2 als ein Merge in pr-369/stand, Prüfstand #2 für M2, Testlauf electron-e2e.yml auf dem endgültigen stand-m2.",
     "Proben „Entfernen“ für interactions und inbox auf d8695a76f grün.",
-    "stand-m2 auf origin 21c7251f8; lokal 09e022918 (186f60f1c) in Prüfung, dazu die Zeile agent-lock-reply in plugin-removal.json (Ja liegt vor) und 56b28ca0d. Urteile zu M2 gibt Sitzung 8.",
+    "stand-m2 9a7424280 ist gepusht, noch ohne CI. Darin seit dem Schnitt: befunde-agent-stand, KIT-27, AKTE-1 bis 3, AZURE-1, E294, Tickets. 28 Azure-Tests laufen hier nicht (Git 2.43), nur CI belegt sie. Urteile zu M2 gibt Sitzung 8.",
     "Rahmen: pr-357/stand cbddabf52, enthält da8824a49 aus dem Hauptprojekt; letzter grüner Lauf auf f7c877740, danach nur Dokumente.",
     "Testlauf 51830089495 belegt 36, Kriterium 1 (zweites Review). Vor dem Schnitt M2 noch einmal electron-e2e.yml von Hand auf dem endgültigen stand-m2, nur Linux, nie zwei zugleich (Erlaubnis des Nutzers, Frage testlauf-36).",
     "Hält: 33 bis zum Ja, 36, workflow-board/67. Kommt noch: factory-skill-text, KIT-27, KIT-18 nach stand-m2.",
