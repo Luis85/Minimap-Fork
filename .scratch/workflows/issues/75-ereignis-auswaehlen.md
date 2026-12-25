@@ -31,3 +31,5 @@ Plan: [Autopiloten](../specs/autopiloten.md)
 23.12.2026 · Gebaut (ab 981cb818c), Prüfung am Ende. Labels sind ein Textfeld mit Vorschlägen aus den Labels der gelesenen Pull Requests, keine geschlossene Auswahl: `.minimap/pr-labels.json` liest die App nicht.
 
 25.12.2026 · Fertig zur Prüfung. Für den Warteknoten prüft jetzt ein eigener Test, dass gespeicherte Werte bleiben. Labels sind Vorschläge an einem Textfeld, damit auch ein noch nicht benutztes geht. Geprüft mit `Entwurf grün` auf `82910aa67` und einer Durchsicht aller Kriterien gegen die Tests; für den Merge zählt `CI grün` auf dem letzten Commit.
+
+25.12.2026 · Stand nach dem Merge von `main` und dem Polierdurchgang, Commit `8f30559c2`: `check:push -- --voll` bestanden; `check:fast -- bd8fa8bdc` bestanden (35 733 Tests, 111 übersprungen); `quality:change` ohne neuen Befund (CRAP geschätzt, die CI misst). Die E2E-Suite läuft in der CI des Pull Requests, lokal auf diesem Stand nicht.

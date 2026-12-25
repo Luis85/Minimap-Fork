@@ -41,3 +41,5 @@ Plan: [Autopiloten](../specs/autopiloten.md)
 - Offen: derselbe Weg durch die App, mit Ticket 88.
 
 25.12.2026 · Fertig zur Prüfung. Der Prüfweg zum Wecken ist eingegrenzt, weil Claude Code auf diesem Rechner zurzeit nicht nutzbar ist (Vorgabe des Nutzers): Durch die App ist es nur mit gestellten Sessions geprüft, der geänderte Auftrag nicht erneut echt. Minimap gibt beim Wecken keine Rechte mit; die Session behält ihre gespeicherten. Geprüft mit `Entwurf grün` auf `82910aa67` und einer Durchsicht aller Kriterien gegen die Tests; für den Merge zählt `CI grün` auf dem letzten Commit.
+
+25.12.2026 · Stand nach dem Merge von `main` und dem Polierdurchgang, Commit `8f30559c2`: `check:push -- --voll` bestanden; `check:fast -- bd8fa8bdc` bestanden (35 733 Tests, 111 übersprungen); `quality:change` ohne neuen Befund (CRAP geschätzt, die CI misst). Die E2E-Suite läuft in der CI des Pull Requests, lokal auf diesem Stand nicht.

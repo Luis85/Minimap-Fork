@@ -41,3 +41,5 @@ Plan: [Autopiloten](../specs/autopiloten.md)
 - **Lücken:** `minimap autopilot` kennt keine Fastlane. Einen Pull Request mit Fastlane erkennt der Ticket-Autopilot nur, wenn Minimap GitHub für die Umgebung liest. Das Wort am Lauf bleibt während des Halts „läuft“, bis [90](90-ansicht-stapel-und-fastlane.md) ihn zeigt.
 
 25.12.2026 · Fertig zur Prüfung. Belegt in `tests/unit/main/autopilot/` und `tests/unit/main/app/ticket-fastlane.test.ts`. Mit echten Sessions nicht gelaufen. Geprüft mit `Entwurf grün` auf `82910aa67` und einer Durchsicht aller Kriterien gegen die Tests; für den Merge zählt `CI grün` auf dem letzten Commit.
+
+25.12.2026 · Stand nach dem Merge von `main` und dem Polierdurchgang, Commit `8f30559c2`: `check:push -- --voll` bestanden; `check:fast -- bd8fa8bdc` bestanden (35 733 Tests, 111 übersprungen); `quality:change` ohne neuen Befund (CRAP geschätzt, die CI misst). Die E2E-Suite läuft in der CI des Pull Requests, lokal auf diesem Stand nicht.

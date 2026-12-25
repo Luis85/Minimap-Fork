@@ -37,3 +37,5 @@ Plan: [Autopiloten](../specs/autopiloten.md)
 25.12.2026 · Zwei Kriterien sind mit dem Nutzer eingegrenzt. Die Kette in einem Zug mit echten Agenten ist nicht belegt: Claude Code ist auf diesem Rechner zurzeit nicht nutzbar, und der Lauf an Pull Request 349 brauchte einen Klick auf „Wiederholen“. Zum Merge gilt dieselbe Grenze wie in [74](74-unbeaufsichtigter-agentenschritt.md).
 
 25.12.2026 · Fertig zur Prüfung. Alle Kriterien in der eingegrenzten Fassung belegt; die Belege stehen oben und in `tests/unit/main/app/pull-request-autopilot/chain.test.ts`. Geprüft mit `Entwurf grün` auf `82910aa67` und einer Durchsicht aller Kriterien gegen die Tests; für den Merge zählt `CI grün` auf dem letzten Commit.
+
+25.12.2026 · Stand nach dem Merge von `main` und dem Polierdurchgang, Commit `8f30559c2`: `check:push -- --voll` bestanden; `check:fast -- bd8fa8bdc` bestanden (35 733 Tests, 111 übersprungen); `quality:change` ohne neuen Befund (CRAP geschätzt, die CI misst). Die E2E-Suite läuft in der CI des Pull Requests, lokal auf diesem Stand nicht.

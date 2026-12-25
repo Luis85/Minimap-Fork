@@ -46,3 +46,5 @@ Plan: [Autopiloten](../specs/autopiloten.md)
 25.12.2026 · Das letzte Kriterium ist mit dem Nutzer eingegrenzt, vorher hieß es „läuft einmal echt“: Claude Code ist auf diesem Rechner zurzeit nicht nutzbar. Echt geprüft sind nur Beenden und Wecken derselben Session von Hand (siehe [84](84-lauf-anhalten-und-fortsetzen.md)) und das Label auf GitHub.
 
 25.12.2026 · Fertig zur Prüfung. Belegt in `tests/unit/main/app/pull-request-autopilot/fastlane.test.ts` und `fastlane-places.test.ts`. Mit echten Sessions ist der ganze Weg nicht gelaufen. Umgebungen, die nicht geöffnet sind, hält Minimap nicht an. Geprüft mit `Entwurf grün` auf `82910aa67` und einer Durchsicht aller Kriterien gegen die Tests; für den Merge zählt `CI grün` auf dem letzten Commit.
+
+25.12.2026 · Stand nach dem Merge von `main` und dem Polierdurchgang, Commit `8f30559c2`: `check:push -- --voll` bestanden; `check:fast -- bd8fa8bdc` bestanden (35 733 Tests, 111 übersprungen); `quality:change` ohne neuen Befund (CRAP geschätzt, die CI misst). Die E2E-Suite läuft in der CI des Pull Requests, lokal auf diesem Stand nicht.

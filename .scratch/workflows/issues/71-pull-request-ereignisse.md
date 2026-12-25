@@ -35,3 +35,5 @@ Plan: [Autopiloten](../specs/autopiloten.md)
 23.12.2026 · Gebaut in Welle 1 (15b0a5837 bis f6e288d66), Prüfung am Ende. Offline, abgemeldet und Anfragegrenze liegen als Gründe vor (`PR_WATCH_REASONS`); das Wort dazu zeigt erst 76.
 
 25.12.2026 · Fertig zur Prüfung. Das Wort für die Anfragegrenze hat jetzt einen Test. „Genau ein Ereignis“ gilt je Änderung: Ein neuer Pull Request ohne Entwurfsstatus meldet mehrere. Was zwischen zwei Lesungen kommt und wieder geht, meldet nichts; endet die App genau zwischen Speichern und Melden, kann eines fehlen. Echt gelaufen: Lesen, Label und Merge an den Pull Requests 349, 376 und 377. Geprüft mit `Entwurf grün` auf `82910aa67` und einer Durchsicht aller Kriterien gegen die Tests; für den Merge zählt `CI grün` auf dem letzten Commit.
+
+25.12.2026 · Stand nach dem Merge von `main` und dem Polierdurchgang, Commit `8f30559c2`: `check:push -- --voll` bestanden; `check:fast -- bd8fa8bdc` bestanden (35 733 Tests, 111 übersprungen); `quality:change` ohne neuen Befund (CRAP geschätzt, die CI misst). Die E2E-Suite läuft in der CI des Pull Requests, lokal auf diesem Stand nicht.

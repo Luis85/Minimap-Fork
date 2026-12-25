@@ -2,7 +2,7 @@
 schema_version: 3
 id: "pr-feature-autopiloten-b630144"
 title: "Mehrere Autopiloten: Pull-Request-Ereignisse starten Workflows"
-stage: "in-development"
+stage: "in-review"
 claim:
   status: "claimed"
   since: "2026-12-23T07:29:18.661Z"
@@ -13,7 +13,7 @@ branch: "feature/autopiloten"
 base: "main"
 worktree: ".claude/worktrees/feature-autopiloten"
 created_at: "2026-12-23T07:29:18.661Z"
-updated_at: "2026-12-23T07:46:37.446Z"
+updated_at: "2026-12-25T10:13:29.521Z"
 github:
   number: 333
   url: "https://github.com/MichaelKayos/Minimap/pull/333"
@@ -25,41 +25,41 @@ github:
     - "Luis85"
   labels:
     - "claimed"
-    - "stage:in-development"
+    - "stage:in-review"
   milestone: null
-  head_sha: "8a1d0944f84bbedbcf9667f0bc47ad6804d273e4"
+  head_sha: "8f30559c2f9e218449932fe0326a238696f0ab09"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
   mergeable: "mergeable"
-  merge_state: "unstable"
+  merge_state: "clean"
   auto_merge: false
   review_decision: null
   review_requests: []
   reviews: []
   checks:
-    passing: 3
+    passing: 10
     failing: 0
-    pending: 15
-    skipped: 15
+    pending: 0
+    skipped: 20
     failing_names: []
-  additions: 1129
-  deletions: 1
-  changed_files: 21
-  commits: 2
-  comments: 0
+  additions: 32534
+  deletions: 1462
+  changed_files: 650
+  commits: 100
+  comments: 1
   closing_issues: []
   created_at: "2026-12-23T07:31:03Z"
-  updated_at: "2026-12-23T07:46:36Z"
+  updated_at: "2026-12-25T10:13:28Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-23T07:46:37.446Z"
+  synced_at: "2026-12-25T10:13:29.521Z"
 ---
 
 # Mehrere Autopiloten: Pull-Request-Ereignisse starten Workflows
 
-`pr-feature-autopiloten-b630144` · [#333](https://github.com/MichaelKayos/Minimap/pull/333) · Stufe: in-development
+`pr-feature-autopiloten-b630144` · [#333](https://github.com/MichaelKayos/Minimap/pull/333) · Stufe: in-review
 
 ## Worum es geht
 
@@ -127,7 +127,14 @@ github:
 <details>
 <summary>Checks auf dem letzten Commit</summary>
 
-Stehen in der Beschreibung auf GitHub.
+Code-Stand `8f30559c2` (danach nur Tickets und PR-Datensatz):
+
+- `npm run check:push -- --voll`: bestanden (Format, oxlint, ESLint, Regeltests, Typen, `quality:static`, Build mit Budget)
+- `npm run check:fast -- bd8fa8bdc`: bestanden, 35 733 Tests, 111 übersprungen
+- `npm run quality:change`: kein neuer Befund
+- E2E: die volle Suite läuft in der CI, lokal auf diesem Stand nicht
+- Echt gegen GitHub mit zwei Rechnerprofilen: Beide lasen dasselbe Label, genau eines startete; Freigeben, Umbenennen und Label `fastlane` gesehen
+- Durchsicht aller Kriterien und ein Polierdurchgang durch getrennte, nur lesende Agenten
 
 </details>
 
@@ -136,3 +143,7 @@ Stehen in der Beschreibung auf GitHub.
 <!-- minimap-pr: pr-feature-autopiloten-b630144 -->
 
 ## Kommentare
+
+## Kommentare auf GitHub
+
+- 2026-12-24 · Luis85 · **Zielarchitektur, Entwurf (G5 offen).** Plan: [zielarchitektur.md](https://github.com/MichaelKayos/Minimap/blob/be69ac9 ([Link](https://github.com/MichaelKayos/Minimap/pull/333#issuecomment-8028424266))
