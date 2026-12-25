@@ -9,6 +9,7 @@ import type { NativeGrant } from '../../../../shared/sessions/native-grants'
 import { currentLocale, useMessages } from '../../composables/use-i18n'
 import { useOllamaTools } from '../../composables/use-ollama-tools'
 import { isCloudModel } from '../../sessions/ollama-cloud'
+import { isCloudName } from '../../../../shared/sessions/ollama'
 import type { RunTokens } from '../../sessions/native-run-tokens'
 
 // `tools` ohne Vorgabe wäre als Boolean `false` statt „unbekannt“.
@@ -32,6 +33,11 @@ const ollama = computed(() => props.providerId === targets.ollama.instanceId)
 const ask = computed(() => ollama.value && props.tools === undefined)
 const known = useOllamaTools(ask, toRef(props, 'model'))
 const chatOnly = computed(() => ollama.value && (props.tools ?? known.value) === false)
+// Vor der Antwort des Servers zählt der Name; sie füllt `known` und damit auch, was `isCloudModel` weiß.
+const cloud = computed(() => {
+  if (props.cloud || !props.model) return props.cloud === true
+  return known.value === undefined ? isCloudName(props.model) : isCloudModel(props.model)
+})
 // Ein erlaubtes Werkzeug mit seinem Namen (ollama-integration/11).
 function grantWord(grant: NativeGrant): string {
   const granted = messages.value.nativeDecision.granted
@@ -45,7 +51,7 @@ const words = computed(() => {
     chatOnly.value ? facts.chatOnly : '',
     ...props.grants.map((grant) => grantWord(grant)),
     tokens ?? '',
-    ollama.value ? (props.cloud || (props.model && isCloudModel(props.model)) ? facts.cloud : facts.local) : ''
+    ollama.value ? (cloud.value ? facts.cloud : facts.local) : ''
   ].filter(Boolean)
 })
 </script>

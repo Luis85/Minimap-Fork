@@ -12,8 +12,9 @@ const known = reactive(new Map<string, boolean>())
 
 /** Merkt sich, welche Modelle Werkzeuge können und welche in der Cloud laufen. */
 export function learnOllamaModels(models: readonly Pick<OllamaModel, 'name' | 'tools' | 'cloud'>[]): void {
-  for (const item of models) known.set(item.name, item.tools)
+  // Zuerst die Cloud: Wer `known` liest, rechnet danach neu und findet beides vor.
   learnCloudModels(models)
+  for (const item of models) known.set(item.name, item.tools)
 }
 
 /** `false` für ein Modell ohne Werkzeuge; `undefined`, solange es unbekannt ist oder kein Ollama gefragt ist. */

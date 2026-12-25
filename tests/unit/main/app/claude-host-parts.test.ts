@@ -43,7 +43,7 @@ function setup(login: object = {}) {
     printClaude,
     runGit: async ([command]: string[]) => ({
       exitCode: 0,
-      stdout: command === 'config' ? '.githooks' : absolutePath('/repo')
+      stdout: command === 'config' ? '.githooks' : process.cwd()
     }),
     claudeDir: () => '/home/a/.claude',
     managedSettingsDir: () => '/gibt-es-nicht',
@@ -90,9 +90,9 @@ it('startet im ersten Konto ohne die Variable (D12)', async () => {
   expect(JSON.stringify(runClaude.mock.calls)).not.toContain('CLAUDE_CONFIG_DIR')
 })
 
-const turnOf = (capabilityProfile = 'read-only') =>
+const turnOf = (capabilityProfile = 'read-only', cwd = '/repo') =>
   parse(turnInputSchema, {
-    cwd: absolutePath('/repo'),
+    cwd: absolutePath(cwd),
     ...{ threadId: 't', agentId: 'a', deliveryId: 'd', runId: 'r', prompt: 'Los', capabilityProfile },
     session: { kind: 'new', id: sid('e27bedb3-e7c3-49ad-b11b-a1a8435f1072') },
     deadline: Date.now() + 60_000
@@ -100,7 +100,10 @@ const turnOf = (capabilityProfile = 'read-only') =>
 /** Startet einen Turn; nennt seine Fehlergründe und ob außer der Anmeldung ein Prozess lief. */
 async function turn({ agentOf, printClaude }: ReturnType<typeof setup>, place?: never, profile?: string) {
   const reasons = []
-  for await (const event of agentOf(place).turns!.startTurn(turnOf(profile), new AbortController().signal))
+  for await (const event of agentOf(place).turns!.startTurn(
+    turnOf(profile, profile && process.cwd()),
+    new AbortController().signal
+  ))
     if (event.kind === 'failure') reasons.push(event.reason)
   return { reasons, ran: printClaude.mock.calls.some(([args]) => !args.includes('auth')) }
 }
