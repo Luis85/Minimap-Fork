@@ -4,6 +4,8 @@
  * für Profile, die Minimap startet, nicht für ein Postfach oder einen temporären Zugriff. Ein Minimap-Agent
  * (agents-actors-and-personas/71) zeigt den Status aus seiner Laufzeit und „Warum?“ zum letzten Beschluss; ohne
  * Big-Brain führt „Claude Code anmelden“ zu den Konten. Seine Daten kommen mit der App, darum ohne „Bearbeiten“.
+ * Pausieren lässt er sich hier nicht. Besteht unter seiner Kennung aber eine Pause, etwa von einem gelöschten Profil
+ * des Projekts, hält sie auch ihn an: Nur dann steht „Fortsetzen“ da (AGENT-26).
  */
 import { computed } from 'vue'
 import type { InboxGrant } from '../../../../shared/agent-inbox/access'
@@ -36,7 +38,10 @@ const emit = defineEmits<{ close: []; edit: []; write: [] }>()
 const t = useInboxProfileMessages()
 const words = computed(() => t.value.inboxProfile)
 const { busy: pausing, failed: pauseFailed, agentPaused, toggleAgent } = useInboxPause()
-const pausable = computed(() => !props.row.mailbox && !props.row.temporary && !props.row.own)
+const pausable = computed(() => {
+  const { agent, mailbox, temporary, own } = props.row
+  return own ? agentPaused(agent.id) : !mailbox && !temporary
+})
 const targets = computed(() =>
   props.row.agent.allowedTargets.map((target) => (target === INBOX_OWNER ? words.value.you : target)).join(', ')
 )

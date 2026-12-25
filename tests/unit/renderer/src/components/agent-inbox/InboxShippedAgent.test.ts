@@ -32,9 +32,12 @@ const waiting: AgentOverview = {
   }
 }
 
-async function directory(agent: AgentOverview) {
+async function directory(agent: AgentOverview, api = {}) {
   const grants = vi.fn().mockResolvedValue({ value: { trust: 'approval', grants: [] } })
-  const { wrapper, pinia } = mountWithApp(InboxDirectory, { attach: true, api: { inboxAccess: { list: grants } } })
+  const { wrapper, pinia } = mountWithApp(InboxDirectory, {
+    attach: true,
+    api: { ...api, inboxAccess: { list: grants } }
+  })
   mounted = wrapper
   fakeApi().answer(minimapAgents.list, () => [agent])
   useInboxStore(pinia).follow()
@@ -147,6 +150,30 @@ describe('Mitgelieferter Agent im Verzeichnis', () => {
     await row().get('button').trigger('click')
     const labels = wrapper.findAll('.agent-detail dt').map((label) => label.text())
     expect(wrapper.findAll('.agent-detail dd')[labels.indexOf('Offene Aufträge')]!.text()).toBe('2')
+  })
+
+  it('lässt sich fortsetzen, solange eine Pause unter seiner Kennung besteht, und nur per Klick (AGENT-26)', async () => {
+    const manageChain = vi.fn().mockResolvedValue({ ok: true })
+    const { wrapper, pinia, row } = await directory(waiting, { inbox: { manageChain } })
+    const delivery = useInboxDelivery(pinia)
+    const pause = async (pausedAgents: string[], paused = false) => {
+      const settings = { ...delivery.snapshot.settings, paused }
+      delivery.snapshot = { ...delivery.snapshot, settings, pausedAgents }
+      await flushPromises()
+    }
+    await row().get('button').trigger('click')
+    const button = () => wrapper.find('.agent-detail [data-agent-pause]')
+    // Die Pause der ganzen Inbox oder eines anderen ist nicht seine.
+    await pause(['tester'], true)
+    expect(button().exists()).toBe(false)
+    await pause(['assistant'])
+    expect(button().text()).toBe('Fortsetzen')
+    expect(manageChain).not.toHaveBeenCalled()
+    await button().trigger('click')
+    await flushPromises()
+    expect(manageChain.mock.calls).toEqual([[{ action: 'agent', recipient: 'assistant', paused: false }]])
+    await pause([])
+    expect(button().exists()).toBe(false)
   })
 
   it('steht hinter einem Profil des Projekts mit derselben Kennung zurück', async () => {
