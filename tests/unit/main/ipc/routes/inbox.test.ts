@@ -224,6 +224,23 @@ describe('Inbox-Routen am bestätigten Stamm', () => {
     expect(current).toHaveBeenCalledWith(root)
   })
 
+  it('gibt den Notstopp weiter, ohne auf den Stamm zu warten; während eines Commits steht der nicht fest', async () => {
+    const { routes, sender, coordinator, delivery } = fx
+    const emergency = vi.spyOn(delivery, 'emergency').mockResolvedValue({ ok: true })
+    const stop = () => routes.call(inbox.manageChain, { action: 'emergency' }, sender)
+    // Ein Ordner, den das Fenster noch nicht verfolgt, kommt mit dem zweiten Griff dazu.
+    expect(await stop()).toEqual({ ok: true })
+    expect(emergency).toHaveBeenCalledTimes(2)
+    const writable = vi.spyOn(coordinator, 'writable').mockReturnValue(new Promise(() => undefined))
+    expect(await stop()).toEqual({ ok: true })
+    expect(emergency).toHaveBeenCalledTimes(3)
+    writable.mockResolvedValue(undefined)
+    expect(await stop()).toEqual({ ok: true })
+    fx.leave()
+    expect(await stop()).toEqual(unavailable)
+    expect(emergency).toHaveBeenCalledTimes(4)
+  })
+
   it('meldet einem Fenster den Stand der Zustellung von selbst, wenn der Ordner erst gesperrt war (AGENT-35)', async () => {
     const { routes, sender, coordinator, delivery, status } = fx
     const locked = vi.spyOn(coordinator, 'holding').mockResolvedValue(unavailable)
