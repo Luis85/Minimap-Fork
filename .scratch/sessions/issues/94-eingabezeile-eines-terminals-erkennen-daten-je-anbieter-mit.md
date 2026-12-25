@@ -24,3 +24,8 @@ Heute kennt der Kern nur die Eingabe von Claude Code (`src/shared/rename/prompt-
   - Prüfung: standard · Rezept; Test: Ein Anbieter nur aus Daten wird erkannt · manual
 
 ## Comments
+
+- 2026-12-25, Bau (Agent), Stand der Aufnahmen: Weder `fixtures/` noch `.scratch/` enthalten einen Bildschirm der interaktiven CLI von Codex oder Gemini (nur Aufrufe, Protokolle des App Servers und Bilder der Oberfläche von Minimap), und auf dem Rechner des Baus fehlen beide CLIs. Codex und Gemini bleiben darum beim geschlossenen Grund; Kriterium 2 ist offen. Aufnehmen: `scripts/fixtures/record-prompt-screen.mjs` nach `docs/howto/eingabe-eines-anbieters.md`.
+- Die Daten stehen in `src/shared/rename/prompt-patterns.ts`, gelesen über `promptReaderOf` in `prompt-screen.ts`. Der Grund je Weg: Workflow `fail` (bisher: Nachfrage, Warten, dann `unknown`), Studio `unsupported-session`, Remote Control `unsuited`. Tasten und Text vom Handy gehen für jeden Anbieter weiter.
+- Codex läuft im Terminal als Shell ohne Session; auch mit Muster erreicht es dort keiner dieser Wege. Unverändert Claude Code: `/rename` und die Prüfung in `session-input.ts`, ob ein Entwurf des Nutzers noch steht (sie tippt nichts).
+- Offen, Frage an den Nutzer: Workflows sperren für Claude Code weiter nur `!` und `/` am Anfang (`src/shared/prompts/guards.ts`), nicht `#`. Mit der Liste aus den Daten würde ein Auftrag abgewiesen, der mit einer Markdown-Überschrift beginnt und heute durchgeht.
