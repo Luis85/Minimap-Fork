@@ -27,10 +27,10 @@ export function ticketTurns(survey: ReturnType<typeof createSurvey>, standing: S
     survey.worksOfTicket(member, one).some((work) => work.key === key)
 
   function turnOf(member: Member, one: LaneTicket): ReturnType<LaneForTickets['turnOf']> {
-    if (!survey.knows(member, one)) return now() - member.since < UNKNOWN ? 'later' : 'free'
     const holder = standing.holder()
     if (isOn(member, one, holder ?? standing.next())) return 'first'
     if (holder !== undefined || standing.starting()) return 'later'
+    if (!survey.knows(member, one)) return now() - member.since < UNKNOWN ? 'later' : 'free'
     const marked = survey.worksOfTicket(member, one).some((work) => work.marked && !standing.stuck.has(work.key))
     return marked ? 'later' : 'free'
   }

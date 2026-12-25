@@ -176,6 +176,12 @@ describe('Was noch nicht feststeht', () => {
     expect(here.lane.turnOf(slow)).toBe('free')
   })
 
+  it('startet neben einer Fastlane nichts an einem Feature, nach dessen Marke noch niemand gefragt hat', async () => {
+    const { left, tick } = await held()
+    await tick(left, 5)
+    expect(left.lane.turnOf(ticketAt('neu', '01'))).toBe('later')
+  })
+
   it('lässt Angehaltenes nach einem Neustart eine Minute ruhen', async () => {
     const { restart, left, right, tick, world } = await held()
     left.state.tickets = { runs: [ticketRun('langsam', '01', 'halted', world.now)], ready: [] }

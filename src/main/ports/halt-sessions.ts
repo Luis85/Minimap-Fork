@@ -8,7 +8,7 @@ import type { HoldReason } from '../../shared/workflows/journal'
  */
 export type SessionStanding = 'running' | 'ended' | 'taken-over' | 'unsupported' | undefined
 
-export interface WakeRequest {
+interface WakeRequest {
   environment: AbsolutePath
   runId: string
   sessionId: SessionId
