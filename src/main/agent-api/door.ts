@@ -21,6 +21,7 @@ import {
   type DoorReply
 } from '../../shared/agent-api/door-frames'
 import { idsOf, LIST_WAIT_MS, sameList } from '../../shared/agent-api/door-list'
+import { heldBy } from '../../shared/util/async-iterable'
 import type { PresentedTokens } from './callers'
 import type { AgentApiGate, NoCaller, RecognizedCaller } from './gate'
 import type { StreamElement } from './operation-stream'
@@ -78,7 +79,7 @@ export function createAgentDoor(parts: DoorParts): DoorAnswer {
       if (!gate.subscribe || !named || !isStream(named)) return doorReplyOf(await gate.answer(call))
       if (!hasCallId(frame)) return refusedReply('invalid-input')
       const stream = await gate.subscribe(call)
-      return 'reason' in stream ? refusedReply(stream.reason, stream.detail) : streamReplies(stream)
+      return 'reason' in stream ? refusedReply(stream.reason, stream.detail) : heldBy(streamReplies(stream), stream)
     } catch {
       return refusedReply('operation-failed')
     }
