@@ -28,6 +28,8 @@ const WAIT_MS = 30_000
 const STALE_MS = 120_000
 /** So lange wiederholt ein Aufruf, was eine offene Datei unter Windows gerade verhindert. */
 const BUSY_MS = 1000
+/** Woran das Anlegen einer Sperre scheitert, wo sich nichts schreiben, aber vielleicht noch lesen lässt. */
+const READ_ONLY = new Set(['EACCES', 'EPERM', 'EROFS', 'ENOSPC', 'EDQUOT'])
 const BUSY = new Set(['EPERM', 'EACCES', 'EBUSY'])
 
 const CLAIM = /^\.sperre-(\d+)-(\d+)-([0-9a-f]{8})-[0-9a-f-]{36}\.log$/
@@ -163,23 +165,47 @@ function removeFolders(made) {
   }
 }
 
-/** Legt die eigene Sperre an, mit `made` auch den Ordner. @param {string} folder @param {string} own @param {Set<string> | undefined} made */
+/**
+ * Legt die eigene Sperre an, mit `made` auch den Ordner. Geht das nicht, der Ordner lässt sich aber lesen, kommt der
+ * Grund zurück.
+ * @param {string} folder
+ * @param {string} own
+ * @param {Set<string> | undefined} made
+ * @returns {string | undefined}
+ */
 function claimFolder(folder, own, made) {
-  if (isThere(join(folder, own))) return
-  for (let left = 100; ; left--) {
+  for (let left = 100; !isThere(join(folder, own)); left--) {
     try {
       if (made) makeFolder(folder, made)
       writeFileSync(join(folder, own), '', { flag: 'wx' })
-      return
     } catch (error) {
-      // Ein gescheiterter Aufruf hat den Ordner, den er angelegt hatte, dazwischen weggenommen.
-      if (!made || codeOf(error) !== 'ENOENT' || !left) throw error
+      // Ein gescheiterter Aufruf hat den Ordner, den er angelegt hatte, dazwischen weggenommen: noch einmal.
+      if (!made || !left || codeOf(error) !== 'ENOENT') return deniedBy(folder, error)
     }
+  }
+  return undefined
+}
+
+/** Warum sich im Ordner nichts anlegen lässt, wenn er noch lesbar ist; jeder andere Fehler bleibt einer. @param {string} folder @param {unknown} error */
+function deniedBy(folder, error) {
+  const code = codeOf(error) ?? ''
+  if (!READ_ONLY.has(code) || !isReadable(folder)) throw error
+  return code
+}
+
+/** @param {string} folder */
+function isReadable(folder) {
+  try {
+    readdirSync(folder)
+    return true
+  } catch {
+    return false
   }
 }
 
 /**
- * Wartet, bis die Sperre `own` die einzige lebende ist.
+ * Wartet, bis die Sperre `own` die einzige lebende ist. Lässt sich keine anlegen, kommt gleich der Grund zurück: Dann
+ * darf der Aufruf nur lesen.
  * @param {string} folder
  * @param {string} own
  * @param {string} place
@@ -188,11 +214,12 @@ function claimFolder(folder, own, made) {
 function acquire(folder, own, place, made) {
   const end = Date.now() + WAIT_MS
   for (;;) {
-    claimFolder(folder, own, made)
+    const denied = claimFolder(folder, own, made)
+    if (denied) return denied
     const claims = liveClaims(folder, own, place)
     const others = claims.filter((name) => name !== own)
     // Fehlt die eigene, hat sie jemand für verwaist gehalten: von vorn.
-    if (!others.length && claims.length) return
+    if (!others.length && claims.length) return undefined
     if (Date.now() > end)
       throw new Refused(`${folder}: Ein anderer Aufruf hält die Akten, nach ${WAIT_MS / 1000} s abgebrochen`)
     if (others.some((name) => name < own)) discard(join(folder, own))
@@ -263,10 +290,11 @@ function replace(claim, draft, { file, text, before, from = file }) {
 
 /**
  * Fährt `step`, während kein anderes Skript Akten in `folder` schreibt. Der Ordner ist vorhanden; mit `creates` entsteht
- * er, und scheitert der Aufruf, verschwindet er wieder. `step` läuft synchron
- * und bekommt die eine Funktion, die schreibt: `file` erhält `text`, wenn die Akte noch die gelesenen Bytes `before` hat
- * (ohne `before`: wenn es sie noch nicht gibt); `from` ist ihr bisheriger Name. Sie wirft `Refused` mit Datei und Grund,
- * und dann ist alles, wie es war. Nicht verschachteln: Je Prozess gibt es eine Sperre.
+ * er, und scheitert der Aufruf, verschwindet er wieder. `step` läuft synchron und bekommt die eine Funktion, die
+ * schreibt: `file` erhält `text`, wenn die Akte noch die gelesenen Bytes `before` hat (ohne `before`: wenn es sie noch
+ * nicht gibt); `from` ist ihr bisheriger Name. Sie wirft `Refused` mit Datei und Grund, und dann ist alles, wie es war.
+ * Lässt sich im Ordner keine Sperre anlegen, etwa weil er schreibgeschützt ist, läuft `step` ohne sie, und sie lehnt
+ * jedes Schreiben ab. Nicht verschachteln: Je Prozess gibt es eine Sperre.
  * @template T
  * @param {string} folder
  * @param {(write: (change: { file: string, text: string, before?: Buffer, from?: string }) => void) => T} step
@@ -280,20 +308,11 @@ export function withRecordLock(folder, step, { creates = false } = {}) {
   const made = new Set()
   let done = false
   try {
-    reported(folder, () => {
-      acquire(folder, own, place, creates ? made : undefined)
-      discardDrafts(folder)
-    })
+    const denied = reported(folder, () => acquire(folder, own, place, creates ? made : undefined))
+    if (!denied) reported(folder, () => discardDrafts(folder))
     const result = step((change) => {
-      let draft = ''
-      try {
-        reported(change.from ?? change.file, () => {
-          draft = draftFor(folder, change.from ?? change.file)
-          replace(join(folder, own), draft, change)
-        })
-      } finally {
-        if (draft) discard(draft)
-      }
+      if (denied) throw notWritten(change.from ?? change.file, denied)
+      writeUnder(folder, join(folder, own), change)
     })
     done = true
     return result
@@ -303,12 +322,35 @@ export function withRecordLock(folder, step, { creates = false } = {}) {
   }
 }
 
-/** Macht aus einem Fehler des Dateisystems eine Ablehnung, die Datei und Grund nennt. @param {string} path @param {() => void} step */
+/** Schreibt eine Akte unter der Sperre `claim` und lässt keine Hilfsdatei liegen. @param {string} folder @param {string} claim @param {Parameters<typeof replace>[2]} change */
+function writeUnder(folder, claim, change) {
+  const from = change.from ?? change.file
+  let draft = ''
+  try {
+    reported(from, () => {
+      draft = draftFor(folder, from)
+      replace(claim, draft, change)
+    })
+  } finally {
+    if (draft) discard(draft)
+  }
+}
+
+const notWritten = (/** @type {string} */ path, /** @type {string} */ reason) =>
+  new Refused(`${path}: Nicht geschrieben (${reason})`)
+
+/**
+ * Macht aus einem Fehler des Dateisystems eine Ablehnung, die Datei und Grund nennt.
+ * @template T
+ * @param {string} path
+ * @param {() => T} step
+ * @returns {T}
+ */
 function reported(path, step) {
   try {
-    step()
+    return step()
   } catch (error) {
     if (error instanceof Refused) throw error
-    throw new Refused(`${path}: Nicht geschrieben (${codeOf(error) ?? String(error)})`)
+    throw notWritten(path, codeOf(error) ?? String(error))
   }
 }

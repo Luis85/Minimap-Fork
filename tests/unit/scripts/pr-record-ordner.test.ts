@@ -2,11 +2,11 @@
  * Der Ordner der Akten nach einem Aufruf von `claim-pr/pr-record.mjs`, der nichts schreibt (native-pull-requests/30):
  * Ein gescheiterter legt keinen an, und wo sich nichts anlegen lässt, darf ein Aufruf noch lesen.
  */
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { RECORD_SCRIPT, start, type Intervention } from './pr-record-eingriff.testutil'
+import { RECORD_SCRIPT, contents, recordFolder, start, type Intervention } from './pr-record-eingriff.testutil'
 
 vi.setConfig({ testTimeout: 60_000 })
 let dir = ''
@@ -58,6 +58,46 @@ describe('ein gescheiterter Aufruf lässt den Ordner, wie er war', () => {
         Array.from({ length: 4 }, () => [0, ''])
       )
       expect(readdirSync(join(root, '.minimap', 'pull-requests'))).toHaveLength(1)
+    }
+  })
+})
+
+const record = (id: string, version: number, labels = '[]') =>
+  `---\nschema_version: ${version}\nid: ${id}\ntitle: T\nbranch: ${id}\n` +
+  `github: {number: 7, url: u7, state: open, labels: ${labels}, assignees: []}\n---\nText\n`
+const row = { number: 7, html_url: 'u7', state: 'open', labels: [], assignees: [] }
+const calls = [
+  ['--migrate', ['--migrate'], '', record('a', 3), record('a', 2)],
+  ['--triage', ['--triage'], [row], record('a', 3), record('a', 3, '[alt]')]
+] as const
+
+describe('in einem nur lesbaren Ordner', () => {
+  it.each(calls)(
+    'endet %s mit 0, wenn nichts zu ändern ist, sonst schreibt es nicht',
+    async (_, args, input, done, open) => {
+      for (const code of ['EACCES', 'EPERM', 'EROFS']) {
+        const plan: Intervention = { at: 'claim', code }
+        const folder = recordFolder(dir, { 'a.md': done })
+        expect(await run(args, input, plan)).toMatchObject({ status: 0, stdout: '', stderr: '' })
+        expect(contents(folder)).toEqual({ 'a.md': done })
+        recordFolder(dir, { 'a.md': open })
+        const ran = await run(args, input, plan)
+        expect(ran.stderr).toContain(`${join(folder, 'a.md')}: Nicht geschrieben (${code})`)
+        expect(ran).toMatchObject({ status: 1, stdout: '' })
+        expect(contents(folder)).toEqual({ 'a.md': open })
+      }
+    }
+  )
+
+  it.skipIf(process.platform === 'win32' || process.getuid?.() === 0)('ebenso mit echten Rechten', async () => {
+    const folder = recordFolder(dir, { 'a.md': record('a', 3) })
+    chmodSync(folder, 0o555)
+    try {
+      expect(await run(['--migrate'])).toMatchObject({ status: 0, stderr: '' })
+      expect((await run(['--set', '--id', 'a', '--stage', 'design'])).stderr).toContain('Nicht geschrieben (EACCES)')
+      expect(contents(folder)).toEqual({ 'a.md': record('a', 3) })
+    } finally {
+      chmodSync(folder, 0o755)
     }
   })
 })
