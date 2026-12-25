@@ -135,3 +135,27 @@ describe('nur Tickets des Boards, und wontfix nimmt nur ein Mensch zurück (BOAR
     expect(await text(READY)).toBe(DECLINED)
   })
 })
+
+describe('ok heißt ein lesbares Ticket (BOARD67-9)', () => {
+  const NUL = { feature: 'terminal', title: 'Neu\0es', type: 'task', description: '-\0 [x] Et\0was\0' }
+
+  it('ein NUL-Zeichen in Titel oder Beschreibung fällt weg, wie im Fenster', async () => {
+    const { ask, show, route, page } = setup()
+    const made = await ask('board.create-ticket', NUL)
+    expect(made).toMatchObject({ ok: true, value: { number: '13', revision: expect.any(String) } })
+    expect(await route.call(workflow.createTicket, NUL, page)).toMatchObject({ kind: 'created' })
+    const { tickets, unreadable } = await show({ feature: 'terminal' })
+    expect(unreadable).toEqual([])
+    expect(tickets.slice(2)).toMatchObject([{ title: 'Neues' }, { title: 'Neues' }])
+    expect(await text('.scratch/terminal/issues/13-neu-es.md')).toContain('**What to build:** - [x] Etwas\n')
+  })
+
+  it('ein Titel ohne sichtbares Zeichen ist invalid-input', async () => {
+    const { ask } = setup()
+    for (const title of ['\0', ' \0\u0085 '])
+      expect(await ask('board.create-ticket', { ...NUL, title })).toMatchObject({
+        reason: 'invalid-input',
+        detail: { path: '/title' }
+      })
+  })
+})

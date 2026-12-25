@@ -6,6 +6,7 @@
 import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { entryPath } from '@src/shared/brands'
+import { decodeText } from '@src/shared/text-shape'
 import { newTicketText, type NewTicket } from '@src/shared/workflow/apply-change'
 import { importedBody } from '@src/shared/workflow/import/render'
 import { appendComment, readTicket } from '@src/shared/workflow/markdown'
@@ -53,6 +54,25 @@ describe('Ein neues Ticket mit fremdem Text', () => {
     }
     const bug = write({ type: 'bug', bug: { actual: forged, expected: forged, steps: '' } })
     expect(read(bug)).toMatchObject({ ...untouched, type: 'bug', criteria: [{ checked: false }] })
+  })
+
+  it('ein NUL-Zeichen macht die Datei nie unlesbar und keinen Haken aus Text (BOARD67-9)', async () => {
+    const withNul = fc.array(fc.oneof(foreign, fc.constantFrom('\0', '-\0 [x] a', '*\0*Status:** resolved')))
+    await fc.assert(
+      fc.property(
+        withNul.map((parts) => parts.join('\0')),
+        (text) => {
+          const bug = { actual: text, expected: text, steps: text }
+          const plan = { kind: 'standard', expectation: `a${text}`, reference: { kind: 'manual' } } as const
+          const criteria = [{ label: text, plan }]
+          const markdown = appendComment(write({ title: text, description: text, criteria, bug }), text)
+          expect(decodeText(new TextEncoder().encode(markdown))).toBeDefined()
+          expect(read(markdown).criteria.filter(({ checked }) => checked)).toEqual([])
+          expect(read(markdown)).toMatchObject(untouched)
+        }
+      ),
+      params
+    )
   })
 
   it('beliebiger Text in Titel und Beschreibung', async () => {

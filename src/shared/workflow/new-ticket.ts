@@ -4,11 +4,19 @@
  * Eingabe überall dieselbe Datei ergibt.
  */
 import * as v from 'valibot'
+import { oneLine } from '../text-shape'
 
 /** Die Felder, die jedes neue Ticket trägt. Als Felder, nicht als Objekt: Wer sie nutzt, wählt `object` oder `strictObject`. */
 export const newTicketFields = {
   feature: v.pipe(v.string(), v.nonEmpty(), v.maxLength(200)),
-  title: v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(200)),
+  title: v.pipe(
+    v.string(),
+    v.trim(),
+    v.nonEmpty(),
+    v.maxLength(200),
+    // Was beim Schreiben wegfällt (NUL, ein Trenner), ergibt keinen Titel.
+    v.check((title) => oneLine(title) !== '')
+  ),
   type: v.pipe(v.string(), v.regex(/^[a-z][a-z-]{0,30}$/)),
   description: v.pipe(v.string(), v.maxLength(5_000))
 }

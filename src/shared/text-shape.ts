@@ -61,15 +61,20 @@ const LINE_BREAK = /\r\n|[\n\r\v\f\u0085\u2028\u2029]/g
 /** Leerraum mit U+0085, das `\s` nicht kennt. */
 const SPACES = /[\s\u0085]+/g
 
-/** Fremder Text für einen Abschnitt einer Datei: Jeder Trenner wird LF, damit Schreiber und Leser dieselben Zeilen sehen. */
-export const lfOnly = (text: string): string => text.replace(LINE_BREAK, '\n')
+/** Ohne NUL-Zeichen: Mit einem liest `decodeText` die ganze Datei nicht mehr. */
+const withoutNul = (text: string): string => text.replaceAll('\0', '')
 
-/** Fremder Text für eine Zeile: Jeder Leerraum darin wird ein Leerzeichen. */
-export const oneLine = (text: string): string => text.replace(SPACES, ' ').trim()
+/** Fremder Text für einen Abschnitt einer Datei: Jeder Trenner wird LF, damit Schreiber und Leser dieselben Zeilen sehen; NUL fällt weg. */
+export const lfOnly = (text: string): string => withoutNul(text).replace(LINE_BREAK, '\n')
+
+/** Fremder Text für eine Zeile: Jeder Leerraum darin wird ein Leerzeichen, NUL fällt weg. */
+export const oneLine = (text: string): string => withoutNul(text).replace(SPACES, ' ').trim()
 
 /** Wie `oneLine`, aber Leerraum ohne Zeilentrenner bleibt, wie er ist. */
 export const joinLines = (text: string): string =>
-  text.replace(SPACES, (space) => (lfOnly(space).includes('\n') ? ' ' : space)).trim()
+  withoutNul(text)
+    .replace(SPACES, (space) => (lfOnly(space).includes('\n') ? ' ' : space))
+    .trim()
 
 /** Das erste Zeilenende im Text; ohne eines LF. */
 function firstLineEnding(text: string): LineEnding {
