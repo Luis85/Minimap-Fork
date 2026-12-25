@@ -162,6 +162,33 @@ export const keyCatalog = {
     where: (m) => m.keyOverview.where.whiteboard,
     windows: both
   },
+  // Die Fläche eines Boards im Editor (`renderer/src/canvas/interaction.ts`, whiteboard-canvas/03).
+  'board-zoom': {
+    area: 'view',
+    keys: ['Plus', '-'],
+    title: (m) => m.keyOverview.actions.zoomSurface,
+    where: (m) => m.keyOverview.where.whiteboardEditor,
+    series: true
+  },
+  'board-fit': {
+    area: 'view',
+    keys: ['0'],
+    title: (m) => m.keyOverview.actions.fitSurface,
+    where: (m) => m.keyOverview.where.whiteboardEditor
+  },
+  'board-pan': {
+    area: 'view',
+    keys: ['Left', 'Up', 'Right', 'Down'],
+    title: (m) => m.keyOverview.actions.moveSurface,
+    where: (m) => m.keyOverview.where.whiteboardEditor,
+    series: true
+  },
+  'board-choose': {
+    area: 'view',
+    keys: ['Enter', 'Space'],
+    title: (m) => m.keyOverview.actions.chooseItem,
+    where: (m) => m.keyOverview.where.whiteboardEditor
+  },
   // Terminal unter Windows und Linux (`docs/user-flows.md`, Abschnitt 22); unter macOS gelten Cmd+C und Cmd+V wie überall.
   'terminal-paste': {
     area: 'terminal',

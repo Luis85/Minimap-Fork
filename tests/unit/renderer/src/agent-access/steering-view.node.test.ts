@@ -70,7 +70,8 @@ describe('die geschlossene Menge des Steuerns', () => {
       'inbox',
       'monitor',
       'pullRequests',
-      'studio'
+      'studio',
+      'whiteboards'
     ])
   })
 

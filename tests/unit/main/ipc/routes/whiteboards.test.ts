@@ -11,6 +11,7 @@ const save = { target: { kind: 'new' as const, name: 'Skizze' }, board: { stroke
 function routes(environment?: { name: string; path: string }) {
   const files = {
     list: vi.fn(async () => ({ files: [], unreadable: [] })),
+    listProject: vi.fn(async () => ({ files: [], unreadable: [] })),
     open: vi.fn(async () => ({ reason: 'gone' as const })),
     save: vi.fn(async () => file)
   }
@@ -26,6 +27,7 @@ describe('Routen der Whiteboards (app-whiteboards/05)', () => {
     const { files, call } = routes()
     const notOpen = { reason: 'folder-not-open' }
     expect(await call(contract.list, undefined, fakePage(1))).toEqual(notOpen)
+    expect(await call(contract.listProject, undefined, fakePage(1))).toEqual(notOpen)
     expect(await call(contract.open, { path: file.path }, fakePage(1))).toEqual(notOpen)
     expect(await call(contract.save, save, fakePage(1))).toEqual(notOpen)
     for (const one of Object.values(files)) expect(one).not.toHaveBeenCalled()

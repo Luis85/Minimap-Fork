@@ -13,10 +13,12 @@ import type {
 } from '../../../shared/whiteboard/saved'
 import type { WhiteboardView } from '../../../shared/whiteboard/view'
 
-/** Die Datei einer Zeichnung und der Stand, der darin steht. `missing`: Zuletzt gab es sie nicht. */
+/** Die Datei einer Zeichnung und der Stand, der darin steht. `missing`: Zuletzt gab es sie nicht oder nicht lesbar. */
 interface SavedBoard {
   file: WhiteboardFile
   board: Board
+  /** So viele Karten der Datei zeigt nur der Editor. */
+  cards?: number
   missing?: true
 }
 
@@ -79,9 +81,10 @@ export function linked(
   { path, name, version }: ListedWhiteboard
 ): { saved?: SavedBoard; load: boolean } {
   if (!state.saved) return { load: true }
-  const { board, file } = state.saved
+  const { missing: _found, ...saved } = state.saved
+  const { file } = saved
   return {
-    saved: { board, file: { path, name, version: file.version } },
+    saved: { ...saved, file: { path, name, version: file.version } },
     load: !isEdited(state) && file.version !== version
   }
 }
@@ -92,9 +95,9 @@ export function linked(
  */
 export function adopted(
   state: PageState,
-  { file, board }: { file: WhiteboardFile; board: Board }
+  read: { file: WhiteboardFile; board: Board; cards?: number }
 ): { board: Board; saved: SavedBoard } | undefined {
   if (isEdited(state)) return undefined
   const drawn = state.saved ? undefined : state.board
-  return { board: drawn && !isEmpty(drawn) ? united(board, drawn) : board, saved: { file, board } }
+  return { board: drawn && !isEmpty(drawn) ? united(read.board, drawn) : read.board, saved: read }
 }
