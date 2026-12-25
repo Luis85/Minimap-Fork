@@ -1,13 +1,13 @@
 {
-  "updated": "2026-12-25T19:16:30Z",
+  "updated": "2026-12-25T19:38:48Z",
   "state": "wartet",
-  "doing": "hält den Schnitt für das erste Meilenstein-Paket noch einmal offen: eine letzte Behebung am Kit und fehlende Dokumente",
+  "doing": "hat den endgültigen Schnitt für das erste Meilenstein-Paket auf dem Prüfstand und wartet auf die CI",
   "session": "https://claude.ai/code/session_012v81oZtAb8MVdqTe6VqRXa",
   "packages": [
     {
       "id": "abfragen",
       "started": true,
-      "commit": "945304cd9",
+      "commit": "2e7face12",
       "tickets": [
         {
           "id": "geteilte-domaene/15",
@@ -142,7 +142,7 @@
     {
       "id": "kit",
       "started": true,
-      "commit": "945304cd9",
+      "commit": "2e7face12",
       "tickets": [
         {
           "id": "geteilte-domaene/12",
@@ -152,7 +152,8 @@
             "86ed90958",
             "1d84e3ee5",
             "704b591b3",
-            "945304cd9"
+            "945304cd9",
+            "2e7face12"
           ]
         },
         {
@@ -161,7 +162,8 @@
           "merges": [
             "3c6b97e67",
             "704b591b3",
-            "945304cd9"
+            "945304cd9",
+            "2e7face12"
           ]
         },
         {
@@ -171,7 +173,8 @@
             "2eb8fb58e",
             "def528295",
             "704b591b3",
-            "945304cd9"
+            "945304cd9",
+            "2e7face12"
           ]
         },
         {
@@ -183,7 +186,8 @@
             "e1c82e0bf",
             "12514c962",
             "704b591b3",
-            "945304cd9"
+            "945304cd9",
+            "2e7face12"
           ]
         },
         {
@@ -193,7 +197,8 @@
             "58267f116",
             "de3d09fc5",
             "704b591b3",
-            "945304cd9"
+            "945304cd9",
+            "2e7face12"
           ]
         }
       ],
@@ -262,7 +267,7 @@
     {
       "id": "rahmen-1",
       "started": true,
-      "commit": "f7c877740",
+      "commit": "cbddabf52",
       "branch": "pr-357/stand"
     },
     {
@@ -359,13 +364,12 @@
   "cut": {
     "milestone": "M1",
     "commit": null,
-    "state": "d8695a76f ist grün, wird aber ersetzt: 82b638b07 (Dokumente, vom Review frei) und QUALITAET-4, das noch von Improvement kommt"
+    "state": "4576046ce26124dd54c3928e0c73a1d461f89d09 auf #2, Lauf 51837270091; gilt erst nach grüner CI"
   },
   "benches": {
     "#2": {
-      "commit": "d8695a76f",
-      "run": 51828361282,
-      "result": "Entwurf grün"
+      "commit": "4576046ce",
+      "run": 51837270091
     },
     "#3": {
       "commit": "f7c877740",
@@ -384,11 +388,11 @@
     "missing": []
   },
   "handover": [
-    "pr-369/stand eingefroren auf d8695a76f; 82b638b07 ist vom Review frei und liegt direkt darauf.",
-    "Nächster Schritt: nach dem Ja 82b638b07 vorspulen, QUALITAET-4 als eigener Merge mit kit:build, quality:static und check:push -- --voll auf dem letzten Commit, ein Push auf Stand und #2, nach grüner CI cut.",
+    "pr-369/stand und #2 eingefroren auf 4576046ce, bis das Review freigibt: nichts pushen, auch nichts Inhaltsgleiches (bricht den Lauf ab).",
+    "Nächster Schritt: Lauf 51837270091 grün → cut.commit eintragen, Release und Art-Director melden; main (b26e44f0d) und den Branch von #369 im Hauptprojekt (8627f3f87) noch einmal nachsehen.",
     "Proben „Entfernen“ für interactions und inbox auf d8695a76f grün.",
-    "stand-m2 a676482a2 ist gepusht; beim nächsten Nachholen Konflikt in baubericht.md (beide Seiten behalten, 41-Eintrag). Urteile zu M2 gibt Sitzung 8 (session_012v81oZgi1TnNqAFCp8jAYm).",
-    "Rahmen: pr-357/stand f7c877740 enthält main b26e44f0d (#284, #336) und die Behebung RAHMEN336-1, CI grün. #3 ist frei.",
+    "stand-m2 21c7251f8 ist gepusht und enthält den Schnitt. Urteile zu M2 gibt Sitzung 8 (session_012v81oZgi1TnNqAFCp8jAYm).",
+    "Rahmen: pr-357/stand cbddabf52, enthält da8824a49 aus dem Hauptprojekt; letzter grüner Lauf auf f7c877740, danach nur Dokumente.",
     "Testlauf 51830089495 belegt 36, Kriterium 1 (zweites Review). Vor dem Schnitt M2 noch einmal electron-e2e.yml von Hand auf dem endgültigen stand-m2, nur Linux, nie zwei zugleich (Erlaubnis des Nutzers, Frage testlauf-36).",
     "Hält: 33 bis zum Ja, 36, workflow-board/67. Kommt noch: factory-skill-text, KIT-27, KIT-18 nach stand-m2.",
     "Nach dem letzten Commit immer quality:static und check:push auf genau diesem Commit; nie zwei schwere Prüfungen zugleich."
