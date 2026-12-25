@@ -128,6 +128,8 @@ Klicks im Leitstand (13:08 bis 15:07) stehen mit Frage und Empfehlung in `lauf.j
 
 **Sieben Klicks im Leitstand, 18:14 bis 19:11 UTC, je Empfehlung angenommen:** Die Oberfläche nennt den Anbieter statt „Big-Brain“ (E291). Wird `claude` nicht gefunden, gilt das als keine laufende Session, andere Fehler halten weiter (E292). Eine Antwort nach dem Stoppen wird verworfen, der Auftrag gilt als abgebrochen (E293). `--level view` entfällt (folgt aus E85). Rahmen: Die Ausnahme aus 126 entfällt (129), Dateiansichten melden einen von sechs Ständen (130), gleiche Namen in Erweiterungen unterscheidet Minimap selbst (131).
 
+**M1 des Umbaus freigegeben (19:56 UTC):** `4576046ce26124dd54c3928e0c73a1d461f89d09`, Lauf 51837270091, `pr-369/freigegeben`. Dem Nutzer vorgelegt; das grüne Licht gibt er der lokalen Sitzung selbst.
+
 **Rahmen, Entscheidungen 125 bis 128 (Nutzer, auf `pr-357/entwurf-g5`, `aceba676f`; den Commit nannte der Nutzer laut Sitzung 2 dort selbst):** Abschalten einer Erweiterung fragt wie heute; der Import der Releases und die Importe aus `main` dürfen einmalig auf die Listen; `back` kennt `quiet`, dazu `onCommit`. Nächste freie Nummer: 132.
 
 ## 6. Prompts in der geltenden Fassung

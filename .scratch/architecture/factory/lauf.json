@@ -914,15 +914,16 @@
     }
   ],
   "summary": {
-    "updated": "2026-12-25T19:55:50Z",
-    "headline": "Der erste Stand des Umbaus ist geprüft und in der CI grün, jetzt fehlen nur noch die drei Freigaben.",
+    "updated": "2026-12-25T19:56:56Z",
+    "headline": "Der erste Stand des Umbaus ist freigegeben und wartet auf das grüne Licht zum Übertragen.",
     "where": [
-      "Azure DevOps aus dem Hauptprojekt ist im Umbau enthalten.",
+      "CI, Review und die drei Freigaben zu Produkt, Bedienung und Architektur sind grün.",
       "Am zweiten Meilenstein bauen beide Pull Requests weiter.",
-      "Ins Hauptprojekt überträgt am Ende die lokale Sitzung, erst nach dem grünen Licht."
+      "Ins Hauptprojekt überträgt die lokale Sitzung, erst nach dem grünen Licht."
     ],
     "stuck": [
-      "Schwere Fehler, die schon im Hauptprojekt stecken, sind beschrieben, aber noch nicht behoben. Die Freigabe nennt sie, sie halten sie nicht auf."
+      "Schwere Fehler, die schon im Hauptprojekt stecken, sind beschrieben, aber noch nicht behoben. Die Freigabe nennt sie, sie halten sie nicht auf.",
+      "Zwei offene Fragen halten den Abschluss des Tickets zur Gruppe „Immer an“ im App-Rahmen auf."
     ]
   },
   "strands": [
@@ -1231,7 +1232,7 @@
         "ready": 0,
         "criteria": {
           "done": 0,
-          "total": 1470
+          "total": 1499
         },
         "areas": [
           {
@@ -1477,19 +1478,19 @@
         "ready": 0,
         "criteria": {
           "done": 48,
-          "total": 293
+          "total": 298
         }
       },
       "stand": "fork/pr-357/stand"
     }
   ],
   "recent": [
+    "Der erste Stand des Umbaus ist freigegeben: Produkt, Bedienung und Architektur sagen ja.",
     "Das Review hat den ersten Stand des Umbaus als Ganzes freigegeben.",
     "Sieben Antworten sind eingetragen und verteilt, damit ist keine Frage mehr offen.",
     "Der erste Stand des Umbaus ist eingefroren und in der CI grün.",
     "Eine zweite Review-Sitzung nimmt dem Engpass beim Prüfen die Arbeit am zweiten Meilenstein ab.",
-    "Der erste Stand des Umbaus ist zusammengestellt und eingefroren.",
-    "Acht schwere Fehler, die schon im Hauptprojekt stecken, sind nachgestellt und als Tickets beschrieben."
+    "Der erste Stand des Umbaus ist zusammengestellt und eingefroren."
   ],
   "builtAt": {
     "agenten-zugriff/22": "2026-12-25T11:05:38Z",
