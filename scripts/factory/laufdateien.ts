@@ -58,12 +58,12 @@ function fromBranch(root: string, git: Git): { run: Run; source: string } {
 }
 
 /** Liest den Lauf; was daran scheitert, sagt eine `Refusal`. */
-export function readState(root: string, git: Git, file?: string): RunState {
+export function readState(root: string, git: Git, now: number, file?: string): RunState {
   const { run, source } = file ? { run: readRun(file).run, source: file } : fromBranch(root, git)
   const { read } = repositoryAt(root)
   const departments = run.departments.map((entry) => readDepartment(entry, read))
   return {
-    state: overview(run, departments),
+    state: overview(run, departments, { now }),
     unread: departments.flatMap(({ title, problem, warnings = [] }) =>
       problem ? [`${title}: ${problem}`] : warnings.map((warning) => `${title}: ${warning}`)
     ),

@@ -214,11 +214,11 @@ function judged(git: Git, commit: string, run: RunState): CutCheck[] {
 }
 
 function verdictChecks(request: CutRequest, commit: string): CutCheck[] {
-  const { root, git, run, runFiles } = request
+  const { root, git, run, runFiles, now } = request
   const name = 'Urteile und Befunde'
   if (!runFiles) return [check(name, unknown('nur mit --laufdateien'))]
   try {
-    return judged(git, commit, readState(root, git, run))
+    return judged(git, commit, readState(root, git, now, run))
   } catch (error) {
     if (!(error instanceof Refusal)) throw error
     return [check(name, unknown(error.message))]

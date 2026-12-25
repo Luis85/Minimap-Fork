@@ -92,10 +92,10 @@ async function runChecks(request: DeliveryRequest, base: string, commit: string)
 
 /** Die enthaltenen fremden Branches, mit ihren offenen Befunden, wenn die Laufdateien zu lesen sind. */
 function contained(request: DeliveryRequest, base: string, commit: string): Pick<Delivery, 'contains' | 'findings'> {
-  const { root, git, branch, run } = request
+  const { root, git, branch, run, now } = request
   const contains = containedBranches(git, base, commit, branch)
   try {
-    const state = readState(root, git, run)
+    const state = readState(root, git, now, run)
     const unread = state.unread.length ? `, unvollständig: ${state.unread.join('; ')}` : ''
     return {
       contains: contains.map((one) => ({
