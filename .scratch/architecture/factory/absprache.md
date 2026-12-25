@@ -114,6 +114,8 @@ Klicks im Leitstand (13:08 bis 15:07) stehen mit Frage und Empfehlung in `lauf.j
 
 **Beantwortet um 16:42 bis 16:43 UTC (Klicks, je Empfehlung angenommen):** Beim Wechsel des Tabs fragt Minimap je Bereich so lange wie heute, bis der Bereich umgezogen ist und seine Entwürfe selbst behält (Rahmen 121). Die Ausnahme für die Vorlagen der Autopiloten darf bis Ticket 62 bleiben (122). Der leise Wechsel (`quiet`) gehört in den Vertrag (123). Die Reihenfolge des Ribbons nennt keinen Bereich mehr beim Namen (124). Ein Release veröffentlicht nur der Nutzer im Fenster; ein Agent bereitet vor (E281).
 
+**Merges nach `main` (Nutzer, „ok“ im Chat, gegen 17:00 UTC):** Der Nutzer hält weitere Merges nach `main` zurück, bis der erste Meilenstein des Umbaus übertragen ist. Bezug für den Schnitt M1 ist `b26e44f0d` (#336 Azure DevOps); der Abgleich `pr-369/main-336` gehört in den Schnitt.
+
 ## 6. Prompts in der geltenden Fassung
 
 Verdichtet aus den ersten Prompts und allen späteren Änderungen. Eine Ersatzsitzung bekommt den **gemeinsamen Teil** und ihren Abschnitt, dazu „Übernimm ab deiner Laufdatei auf Commit …“. Repository `Luis85/Minimap-Fork`, Start auf `pr-369/stand` (Rahmen: `pr-357/stand`).
