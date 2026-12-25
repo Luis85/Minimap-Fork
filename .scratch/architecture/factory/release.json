@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T20:58:05Z",
+  "updated": "2026-12-25T20:58:48Z",
   "state": "wartet",
   "doing": "wartet auf den Schnitt des App-Rahmens nach dem Abgleich mit dem übertragenen Umbau",
   "packages": [
@@ -22,7 +22,7 @@
         "architecture": "frei"
       },
       "cut": "4576046ce",
-      "delivered": true
+      "delivered": "4576046ce26124dd54c3928e0c73a1d461f89d09"
     },
     {
       "id": "kit",
@@ -33,7 +33,7 @@
         "architecture": "frei"
       },
       "cut": "4576046ce",
-      "delivered": true
+      "delivered": "4576046ce26124dd54c3928e0c73a1d461f89d09"
     },
     {
       "id": "agent",
@@ -44,7 +44,7 @@
         "architecture": "frei"
       },
       "cut": "4576046ce",
-      "delivered": true
+      "delivered": "4576046ce26124dd54c3928e0c73a1d461f89d09"
     },
     {
       "id": "tueren",
@@ -55,7 +55,7 @@
         "architecture": "frei"
       },
       "cut": "4576046ce",
-      "delivered": true
+      "delivered": "4576046ce26124dd54c3928e0c73a1d461f89d09"
     },
     {
       "id": "terminal",
@@ -66,7 +66,7 @@
         "architecture": "frei"
       },
       "cut": "4576046ce",
-      "delivered": true
+      "delivered": "4576046ce26124dd54c3928e0c73a1d461f89d09"
     },
     {
       "id": "kern",
@@ -77,7 +77,7 @@
         "architecture": "frei"
       },
       "cut": "4576046ce",
-      "delivered": true
+      "delivered": "4576046ce26124dd54c3928e0c73a1d461f89d09"
     },
     {
       "id": "ecs",
@@ -88,7 +88,7 @@
         "architecture": "frei"
       },
       "cut": "4576046ce",
-      "delivered": true
+      "delivered": "4576046ce26124dd54c3928e0c73a1d461f89d09"
     },
     {
       "id": "main",
@@ -99,7 +99,7 @@
         "architecture": "frei"
       },
       "cut": "4576046ce",
-      "delivered": true
+      "delivered": "4576046ce26124dd54c3928e0c73a1d461f89d09"
     },
     {
       "id": "leitstand",
@@ -110,7 +110,7 @@
         "architecture": "frei"
       },
       "cut": "4576046ce",
-      "delivered": true
+      "delivered": "4576046ce26124dd54c3928e0c73a1d461f89d09"
     }
   ],
   "findings": [],

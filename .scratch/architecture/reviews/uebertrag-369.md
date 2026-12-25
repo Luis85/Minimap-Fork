@@ -103,7 +103,7 @@ gh pr checks 369 --repo MichaelKayos/Minimap --watch
 
 Erwartet: `Entwurf grün`. Bei Rot: Name und Ausgabe des Jobs melden, nichts selbst beheben.
 
-**7. Beschreibung setzen**, nach dem Ja des Nutzers. Zuerst die heutige Beschreibung ansehen: Hat sie jemand seit dem 25. Dezember 2026 geändert, seine Ergänzungen in die neue übernehmen.
+**7. Beschreibung setzen**, nach dem Ja des Nutzers. Zuerst die heutige Beschreibung ansehen: Weicht sie von der Fassung des vorigen Übertrags ab, die Ergänzungen in die neue übernehmen; der Nutzer überarbeitet sie auch selbst.
 
 ```sh
 gh pr view 369 --repo MichaelKayos/Minimap --json body --jq .body
