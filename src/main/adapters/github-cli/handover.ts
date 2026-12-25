@@ -31,14 +31,13 @@ export async function handOver(gh: GitHubCall, repository: string, order: Handov
     return { reason: (await unreachable(gh)) === 'signed-out' ? 'signed-out' : 'github' }
   const { pr, from } = before
   const now = handoverOf(pr)
-  if (move === 'check') return { value: pr }
-  if (move === 'resume') {
+
+  async function resume(): Promise<HandoverReply> {
     if (now !== 'question') return { value: pr }
     await remove(QUESTION_LABEL)
     return confirmed((state) => state !== 'question')
   }
-  if (taken || (now && now !== 'queued')) return { reason: 'started' }
-  if (move === 'take-back') {
+  async function takeBack(): Promise<HandoverReply> {
     if (!now) return { value: pr }
     await remove(HANDOVER_LABEL)
     if (await claimOf(gh, repository, number)) {
@@ -47,9 +46,16 @@ export async function handOver(gh: GitHubCall, repository: string, order: Handov
     }
     return confirmed((state) => !state)
   }
-  if (now) return { value: pr }
-  if (from !== repository.toLowerCase()) return { reason: 'fork' }
-  if (!may(pr)) return { reason: 'open' }
-  await add()
-  return confirmed((state) => !!state)
+  async function give(): Promise<HandoverReply> {
+    if (now) return { value: pr }
+    if (from !== repository.toLowerCase()) return { reason: 'fork' }
+    if (!may(pr)) return { reason: 'open' }
+    await add()
+    return confirmed((state) => !!state)
+  }
+
+  if (move === 'check') return { value: pr }
+  if (move === 'resume') return resume()
+  if (taken || (now && now !== 'queued')) return { reason: 'started' }
+  return move === 'take-back' ? takeBack() : give()
 }

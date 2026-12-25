@@ -15,6 +15,7 @@ import type { PullHandover, PullViews } from './sources'
 import type { remoteSessions } from './visible-sessions'
 
 type Listed = Awaited<ReturnType<PullViews['list']>>
+type ProjectRow = Awaited<ReturnType<RemotePulls['list']>>['projects'][number]
 type Read = Awaited<ReturnType<PullViews['read']>>
 
 interface PullsParts {
@@ -131,6 +132,20 @@ export function remotePulls(parts: PullsParts) {
       .map(({ id }) => id)
   }
 
+  /** Wie alt der Abgleich eines Projekts ist und was ihm im Weg steht. */
+  function projectRow(
+    name: string,
+    { syncedAt, problem, git }: Extract<Listed, { value: unknown }>['value']
+  ): ProjectRow {
+    return {
+      name,
+      ...(syncedAt !== null && { syncedMs: Math.max(0, now() - syncedAt) }),
+      ...(problem && { problem }),
+      ...(git?.at !== undefined && { fetchedMs: Math.max(0, now() - git.at) }),
+      ...(git?.failed && { fetchFailed: true as const })
+    }
+  }
+
   async function list(): ReturnType<RemotePulls['list']> {
     const offer = source()
     if (!offer || !current()) return { rows: [], branches: [], projects: [] }
@@ -142,22 +157,16 @@ export function remotePulls(parts: PullsParts) {
     )
     const rows = new Map<string, RemotePull>()
     const unassigned: RemoteBranch[] = []
-    const projects = new Map<string, Awaited<ReturnType<RemotePulls['list']>>['projects'][number]>()
+    const projects = new Map<string, ProjectRow>()
     for (const { path, name, listed } of read) {
       if (!current() || !remote.isOpen(path)) continue
       if ('reason' in listed) {
         projects.set(path, { name, problem: listed.reason })
         continue
       }
-      const { project, items, branches = [], syncedAt, problem, git } = listed.value
+      const { project, items, branches = [] } = listed.value
       if (projects.has(project)) continue
-      projects.set(project, {
-        name,
-        ...(syncedAt !== null && { syncedMs: Math.max(0, now() - syncedAt) }),
-        ...(problem && { problem }),
-        ...(git?.at !== undefined && { fetchedMs: Math.max(0, now() - git.at) }),
-        ...(git?.failed && { fetchFailed: true as const })
-      })
+      projects.set(project, projectRow(name, listed.value))
       unassigned.push(...branches.map((branch) => branchRow(name, branch, now())))
       for (const glance of items) {
         const row = rowOf(project, { path, name }, glance)

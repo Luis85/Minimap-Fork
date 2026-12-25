@@ -36,19 +36,35 @@ function recordOf(tip: BranchTip): PullRequest | 'done' | undefined {
   return newest ?? (closed.size ? 'done' : undefined)
 }
 
+/** Ob die eigene Arbeitskopie des Branches seinen Datensatz hält; liegt der Branch auf dem Server vorn, gilt dessen Commit. */
+function inOwnCheckout({ records, branches }: Catalog, tip: BranchTip): boolean {
+  const checkout = branches.get(tip.name)
+  const own = [...records.values()].find(({ item, root }) => item.branch === tip.name && root === checkout)
+  if (own && tip.behindOrigin) own.item.commit = tip.commit
+  return !!own
+}
+
+/** Nimmt den Datensatz aus dem Branch, wenn keine Arbeitskopie dieselbe Fassung hat. */
+function fromTip(catalog: Catalog, record: PullRequest, { name, commit, at }: BranchTip): PullRequest | undefined {
+  const copy = catalog.records.get(record.id)
+  // Eine fremde Arbeitskopie hat dieselbe Fassung: Dort bleibt er änderbar wie bisher.
+  if (copy && same(copy.item, record)) {
+    copy.item.commit = commit
+    return undefined
+  }
+  catalog.records.delete(record.id)
+  catalog.conflicts.delete(record.id)
+  const updatedAt = Math.max(record.updatedAt ?? 0, at)
+  return { ...record, local: false, worktree: catalog.branches.get(name) ?? null, commit, updatedAt }
+}
+
 function fromBranches(catalog: Catalog, found: GitBranches | undefined): FromGit {
   const names = (found?.landed ?? []).map((path) => path.slice(path.lastIndexOf('/') + 1).replace(/\.md$/, ''))
   const result: FromGit = { items: [], landed: new Set(names), unrecorded: [] }
   const seen = new Set<string>()
   for (const tip of found?.tips ?? []) {
     const record = recordOf(tip)
-    if (record === 'done') continue
-    const checkout = catalog.branches.get(tip.name)
-    const own = [...catalog.records.values()].find(({ item, root }) => item.branch === tip.name && root === checkout)
-    if (own) {
-      if (tip.behindOrigin) own.item.commit = tip.commit
-      continue
-    }
+    if (record === 'done' || inOwnCheckout(catalog, tip)) continue
     if (!record) {
       result.unrecorded.push(tip)
       continue
@@ -60,16 +76,8 @@ function fromBranches(catalog: Catalog, found: GitBranches | undefined): FromGit
       continue
     }
     seen.add(record.id)
-    const copy = catalog.records.get(record.id)
-    // Eine fremde Arbeitskopie hat dieselbe Fassung: Dort bleibt er änderbar wie bisher.
-    if (copy && same(copy.item, record)) {
-      copy.item.commit = tip.commit
-      continue
-    }
-    catalog.records.delete(record.id)
-    catalog.conflicts.delete(record.id)
-    const updatedAt = Math.max(record.updatedAt ?? 0, tip.at)
-    result.items.push({ ...record, local: false, worktree: checkout ?? null, commit: tip.commit, updatedAt })
+    const item = fromTip(catalog, record, tip)
+    if (item) result.items.push(item)
   }
   return result
 }

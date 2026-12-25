@@ -22,6 +22,8 @@ interface Kept {
   head: string
 }
 
+type Unprovisioned = Extract<Awaited<ReturnType<typeof provisionShown>>, { ok: false }>
+
 export function chatWorktrees(
   parts: ChatWorktreeParts,
   { needsApproval, details, prepareAgain, activity }: SetupParts
@@ -66,6 +68,26 @@ export function chatWorktrees(
     const { unavailable, base, names, short, dirty } = await parts.worktrees.form(root, subject)
     return unavailable || base === undefined || !names ? undefined : { base, names, short, dirty }
   }
+  type Form = NonNullable<Awaited<ReturnType<typeof shown>>>
+  /** Was entsteht: ein Worktree vom Stand des Hauptordners, für eine Idee oder im Branch eines Pull Requests. */
+  function orderOf({ base, names, short }: Form, idea?: NativeIdea, pull?: PullBranch) {
+    return {
+      worktree: {
+        kind: 'new' as const,
+        short,
+        base: pull?.head ?? base,
+        expected: { branch: names.branch, path: names.path },
+        ...(idea && { feature: idea.area })
+      },
+      ...(idea && { fromMain: true }),
+      ...(pull && { pullRequestBranch: pull.branch, existingBranch: !!pull.existing })
+    }
+  }
+  /** Warum er nicht fertig wurde; mit Branch, wenn etwas davon liegen blieb. */
+  function refusalOf(result: Unprovisioned, branch: string): NewChatWorktree {
+    const left = 'worktree' in result || 'incomplete' in result
+    return { reason: 'setup' in result ? 'setup' : 'worktree', ...(left && { branch }) }
+  }
   return {
     available: async (root) => !!(await shown(root)),
     async create(root, { providerId, page, current, idea, pull }) {
@@ -75,31 +97,21 @@ export function chatWorktrees(
       if (earlier) return earlier
       const form = await shown(root, idea)
       if (!form) return { reason: 'worktree' }
-      const { base, short, names, dirty } = form
-      const { path } = names
-      const branch = pull?.branch ?? names.branch
+      const { path } = form.names
+      const branch = pull?.branch ?? form.names.branch
       const permitted = (folder: string) => folder === path && allowed(folder)
       if (!permitted(path)) return { reason: 'worktree' }
       // Der neue Worktree beginnt beim Stand des Hauptordners; ohne offene Änderungen nennt er dieselben Befehle.
-      if (!dirty && (await needsApproval(root))) return { reason: 'setup' }
+      if (!form.dirty && (await needsApproval(root))) return { reason: 'setup' }
       const result = await provisionShown(parts, root, {
-        worktree: {
-          kind: 'new',
-          short,
-          base: pull?.head ?? base,
-          expected: { branch: names.branch, path },
-          ...(idea && { feature: idea.area })
-        },
-        ...(idea && { fromMain: true }),
-        ...(pull && { pullRequestBranch: pull.branch, existingBranch: !!pull.existing }),
+        ...orderOf(form, idea, pull),
         page,
         signal: new AbortController().signal,
         permitted
       })
       if (result.ok) return { path: result.path, branch }
       if ('worktree' in result && result.worktree) await keep(root, key, result.worktree, branch)
-      const left = 'worktree' in result || 'incomplete' in result
-      return { reason: 'setup' in result ? 'setup' : 'worktree', ...(left && { branch }) }
+      return refusalOf(result, branch)
     }
   }
 }

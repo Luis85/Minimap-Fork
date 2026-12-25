@@ -12,6 +12,24 @@ function github({ labels = [] as string[], refs = [] as string[], from = reposit
   const state = { labels: new Set(labels), refs: new Set(refs), online: true, signedIn: true, writable: true }
   const before = new Map<string, () => void>()
   const calls: string[] = []
+  const pull = () => ({
+    number: 12,
+    title: 'CSV',
+    body: null,
+    draft: true,
+    state: 'open',
+    merged_at: null,
+    user: { login: 'kim' },
+    labels: [...state.labels].map((name) => ({ name })),
+    head: { ref: 'csv', sha: 'a'.repeat(40), repo: { full_name: from } },
+    base: { ref: 'main', sha: 'f'.repeat(40), repo: { full_name: repository } }
+  })
+  function write(call: string) {
+    if (!state.writable) return undefined
+    if (call.startsWith('POST')) state.labels.add('autopilot')
+    if (call.startsWith('DELETE')) state.labels.delete(decodeURIComponent(call.split('/').at(-1)!))
+    return []
+  }
   const gh = vi.fn<GitHubCall>(async (args) => {
     if (args[0] === 'auth') return state.signedIn || undefined
     const at = args.indexOf('-X')
@@ -20,23 +38,7 @@ function github({ labels = [] as string[], refs = [] as string[], from = reposit
     calls.push(call)
     if (!state.online || !state.signedIn) return undefined
     if (call.startsWith('GET git/matching-refs/')) return [...state.refs].map((ref) => ({ ref, object: { sha: 'c' } }))
-    if (call === 'GET pulls/12')
-      return {
-        number: 12,
-        title: 'CSV',
-        body: null,
-        draft: true,
-        state: 'open',
-        merged_at: null,
-        user: { login: 'kim' },
-        labels: [...state.labels].map((name) => ({ name })),
-        head: { ref: 'csv', sha: 'a'.repeat(40), repo: { full_name: from } },
-        base: { ref: 'main', sha: 'f'.repeat(40), repo: { full_name: repository } }
-      }
-    if (!state.writable) return undefined
-    if (call.startsWith('POST')) state.labels.add('autopilot')
-    if (call.startsWith('DELETE')) state.labels.delete(decodeURIComponent(call.split('/').at(-1)!))
-    return []
+    return call === 'GET pulls/12' ? pull() : write(call)
   })
   const hand = (move: HandoverOrder['move'], may = () => true) => handOver(gh, repository, { number: 12, move, may })
   const writes = () => calls.filter((call) => !call.startsWith('GET'))

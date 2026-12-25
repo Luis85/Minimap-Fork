@@ -146,32 +146,45 @@ function handedPulls(deps: HandedPullDependencies, parts: WatcherParts) {
     return false
   }
 
-  async function startNext(root: AbsolutePath, job: HandedPull, look: HandedLook): Step {
-    const { number, branch, worktree, tickets = [] } = job
-    if (!worktree || !branch) return close(root, job, false)
+  /** Das nächste Ticket, das noch zu bauen ist; `unread`: Davor ließ sich eines nicht lesen. */
+  async function nextTicket(root: AbsolutePath, worktree: AbsolutePath, { tickets = [], again }: HandedPull) {
     for (const path of tickets) {
       const read = await deps.ticket(root, worktree, path)
-      if (!read) return ask(root, job)
-      if (read.built && path !== job.again) continue
-      if (!look.free || resting(root, number) || !look.active() || living(look.sessions, worktree).length) return false
-      const run: HandedRun = { ticket: path, at: now(), asked: questionCount(read.ticket.comments) }
-      if (!save(root, number, { ...job, run })) return false
-      const settings = {
-        ...startSettingsOf(look.config),
-        ...(!job.prepared && { prepare: true as const }),
-        place: { worktree, branch, number }
-      }
-      const result = await parts.start(root, path, settings)
-      // Ein Workflow oder ein eigener Lauf hält das Ticket: kein Fehlstart, später noch einmal.
-      if (heldLaunch(result)) return save(root, number, job) && false
-      if (result.sessionId !== undefined)
-        return save(root, number, { ...job, prepared: true, failures: 0, run: { ...run, sessionId: result.sessionId } })
-      // Lief der Start schon, taucht seine Session noch im Worktree auf.
-      if ('launched' in result && result.launched) return false
-      if ('failure' in result && result.failure === 'rate-limited') look.limited()
-      return failed(root, job)
+      if (!read) return 'unread'
+      if (!read.built || path === again) return { path, asked: questionCount(read.ticket.comments) }
     }
-    return handBack(root, job, worktree, branch, tickets.at(-1))
+    return undefined
+  }
+
+  async function startNext(root: AbsolutePath, job: HandedPull, look: HandedLook): Step {
+    const { number, branch, worktree } = job
+    if (!worktree || !branch) return close(root, job, false)
+    const next = await nextTicket(root, worktree, job)
+    if (next === 'unread') return ask(root, job)
+    if (!next) return handBack(root, job, worktree, branch, job.tickets?.at(-1))
+    if (!look.free || resting(root, number) || !look.active() || living(look.sessions, worktree).length) return false
+    const run: HandedRun = { ticket: next.path, at: now(), asked: next.asked }
+    if (!save(root, number, { ...job, run })) return false
+    const result = await parts.start(root, next.path, {
+      ...startSettingsOf(look.config),
+      ...(!job.prepared && { prepare: true as const }),
+      place: { worktree, branch, number }
+    })
+    return launched(root, job, run, result, look)
+  }
+
+  /** Was der Startversuch ergab. */
+  function launched(root: AbsolutePath, job: HandedPull, run: HandedRun, result: LaunchOutcome, look: HandedLook) {
+    // Ein Workflow oder ein eigener Lauf hält das Ticket: kein Fehlstart, später noch einmal.
+    if (heldLaunch(result)) return save(root, job.number, job) && false
+    if (result.sessionId !== undefined) {
+      const begun = { ...run, sessionId: result.sessionId }
+      return save(root, job.number, { ...job, prepared: true, failures: 0, run: begun })
+    }
+    // Lief der Start schon, taucht seine Session noch im Worktree auf.
+    if ('launched' in result && result.launched) return false
+    if ('failure' in result && result.failure === 'rate-limited') look.limited()
+    return failed(root, job)
   }
 
   /** Alles gebaut: Erledigt ist die Übergabe erst, wenn es auch auf GitHub liegt. */
@@ -201,6 +214,13 @@ function handedPulls(deps: HandedPullDependencies, parts: WatcherParts) {
     return save(root, number, rest)
   }
 
+  /** Die Session arbeitet: Erst über dem Zeitlimit braucht es den Nutzer. */
+  async function watchRunning(root: AbsolutePath, job: HandedPull, run: HandedRun, look: HandedLook): Step {
+    if (now() - run.at >= limitMs(look.config)) return (await quiet(look, job)) && ask(root, job)
+    if (run.idleSince !== undefined) save(root, job.number, { ...job, run: { ...run, idleSince: undefined } })
+    return false
+  }
+
   async function observe(root: AbsolutePath, job: HandedPull, run: HandedRun, look: HandedLook): Step {
     const find = sessionLookup(look.sessions)
     const session = run.sessionId ? find(run.sessionId) : living(look.sessions, job.worktree ?? '')[0]
@@ -208,11 +228,7 @@ function handedPulls(deps: HandedPullDependencies, parts: WatcherParts) {
     if (session && !run.sessionId) return keep({ ...run, sessionId: session.id })
     if (!session) return now() - run.at < APPEAR_MS ? false : settle(root, job, run, look)
     if (session.status === 'ended') return settle(root, job, run, look)
-    if (session.status === 'running') {
-      if (now() - run.at >= limitMs(look.config)) return (await quiet(look, job)) && ask(root, job)
-      if (run.idleSince !== undefined) keep({ ...run, idleSince: undefined })
-      return false
-    }
+    if (session.status === 'running') return watchRunning(root, job, run, look)
     if (run.idleSince === undefined) return keep({ ...run, idleSince: now() }) && false
     return now() - run.idleSince < IDLE_MS ? false : settle(root, job, run, look)
   }
