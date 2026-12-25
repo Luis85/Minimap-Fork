@@ -22,7 +22,7 @@ Plan: [whiteboard-canvas/spec.md](../spec.md), Entscheidungen 2, 6, 7, 18, 32, 4
 - [ ] Die rechte Leiste öffnet nur nach expliziter Wahl im Kontextmenü. Anklicken und Verbinden lassen sie geschlossen.
 - [ ] Der Inspektor zeigt je nach Auswahl Board, Mehrfachauswahl, Gruppe, Element oder Verbindung. Position und Größe lassen sich numerisch bearbeiten. Farben, Typ und weitere Aktionen passen zur Auswahl. Die ausgewählte Karte bleibt sichtbar.
 - [ ] Beim Öffnen und Schließen der rechten Leiste wird die verfügbare Fläche neu berechnet. Der Composer und sein Schalter folgen in 31.
-- [ ] Bei 700, 1030 und 1280 Pixeln bleiben Werkzeuge erreichbar und der Hintergrund ist auch mit geöffneten Aufträgen durchgehend.
+- [ ] Bei 700, 1030 und 1280 Pixeln bleiben Werkzeuge erreichbar und der Hintergrund ist durchgehend, auch mit geöffneter rechter Leiste.
 - [ ] Dateivorschau und Workflow-Editor bleiben bedienbar.
 - [ ] Oben links stehen Boardname und „Inhalt“. Kein zusätzlicher Zurück- oder Produktstudio-Button. Das Seitenpanel enthält keinen Agenten-Reiter. Die Grundansicht ist mit den vorhandenen Elementtypen prüfbar, weitere Typen ergänzen ihre Aktionen im jeweiligen Ticket.
 
@@ -33,3 +33,5 @@ Plan: [whiteboard-canvas/spec.md](../spec.md), Entscheidungen 2, 6, 7, 18, 32, 4
 15.12.2026 · Übergabe an den Autopilot. Randlose Fläche und kontextbezogener Inspektor.
 
 17.12.2026 · Gebaut in Welle 3 des Umsetzungslaufs (`feature/whiteboards`), Commits ed47da297,4a8111b63,a941be551,9410e8d02,3d7d9bc2e. Prüfung am Ende.
+
+25.12.2026 · Der Teil „Aufträge“ des siebten Kriteriums steht jetzt in [06](06-projektaktionen.md), das sie baut (Entscheidung des Nutzers).
