@@ -29,25 +29,37 @@ export function accountGaps(cli: Pick<ClaudeCli, 'accountOf'>) {
     const account = cli.accountOf?.(sessionId)
     return account !== undefined && unread.has(account)
   }
+
+  /** Zählt je Konto die Abfragen ohne Antwort; wer wieder antwortet, zählt von vorn. */
+  function count(unread: ReadonlySet<string>, answered: boolean): void {
+    for (const account of [...failures.keys()].filter((known) => !unread.has(known))) {
+      failures.delete(account)
+      silent.delete(account)
+    }
+    for (const account of unread) {
+      // Wer schon bei der ersten Antwort fehlte, zählt ab da mit und kommt hier nie dazu.
+      if (answered && !failures.has(account)) silent.add(account)
+      failures.set(account, (failures.get(account) ?? 0) + 1)
+    }
+  }
+
+  /** Gehört die Session einem Konto ohne Antwort, dessen letzter Stand noch gilt? */
+  function stillShown(id: SessionId, unread: ReadonlySet<string>): boolean {
+    const account = cli.accountOf?.(id)
+    return !!account && unread.has(account) && (failures.get(account) ?? 0) < MAX_FAILURES
+  }
+
   return {
     /** Ergänzt `found` um den letzten Stand der nicht gelesenen Konten. `answered`: Es gab schon eine Antwort. */
     keep(found: Snapshot, unread: ReadonlySet<string>, before: Snapshot | undefined, answered: boolean): Snapshot {
-      for (const account of failures.keys())
-        if (!unread.has(account)) {
-          failures.delete(account)
-          silent.delete(account)
-        }
+      count(unread, answered)
       if (!unread.size) return found
       missing.set(found, unread)
-      // Wer schon bei der ersten Antwort fehlte, zählt ab da mit und kommt hier nie dazu.
-      if (answered) for (const account of unread) if (!failures.has(account)) silent.add(account)
-      for (const account of unread) failures.set(account, (failures.get(account) ?? 0) + 1)
       for (const [id, tracked] of before ?? []) {
-        const account = cli.accountOf?.(id)
-        if (found.has(id) || !account || !unread.has(account)) continue
+        if (found.has(id) || !stillShown(id, unread)) continue
         // Die Zeit für *frei* beginnt neu, wie nach einer gescheiterten Abfrage.
         const { idleSince: _idleSince, ...rest } = tracked
-        if ((failures.get(account) ?? 0) < MAX_FAILURES) found.set(id, rest)
+        found.set(id, rest)
       }
       return found
     },
