@@ -222,49 +222,56 @@
       "text": "App-Rahmen: Gehst du die Tickets 12 bis 14 und dein Urteil zu 15 in einer eigenen Sitzung durch?",
       "recommendation": "Ja, bald. Der Prompt dafür steht im Chat.",
       "why": "Es geht um den Entwurf, nach dem alle Ansichten umziehen. Den kann nur du freigeben.",
-      "blocks": "die nächsten 17 Tickets des App-Rahmens"
+      "blocks": "die nächsten 17 Tickets des App-Rahmens",
+      "answer": "Empfehlung angenommen, 25.12.2026"
     },
     {
       "id": "serve-terminal",
       "short": "Kern ohne Fenster: Terminal zu",
       "text": "Minimap ohne Fenster: Soll der Kern enden, wenn du das Terminal schließt?",
       "recommendation": "Ja. Wer ihn dauerhaft will, startet ihn über das System.",
-      "why": "So bleibt nie unbemerkt ein Prozess übrig. Wir bauen es so und lassen das Kriterium offen, bis du zustimmst."
+      "why": "So bleibt nie unbemerkt ein Prozess übrig. Wir bauen es so und lassen das Kriterium offen, bis du zustimmst.",
+      "answer": "Empfehlung angenommen, 25.12.2026"
     },
     {
       "id": "ereignisse",
       "short": "Welche Ereignisse Agenten mitlesen dürfen",
       "text": "Welche Ereignisse dürfen Agenten mitlesen?",
       "recommendation": "Jede Art einzeln freigeben, Vorgabe ist nein. Ein Ereignis ohne Projekt geht nie hinaus.",
-      "why": "Betrifft ein Ticket im zweiten Meilenstein."
+      "why": "Betrifft ein Ticket im zweiten Meilenstein.",
+      "answer": "Empfehlung angenommen, 25.12.2026"
     },
     {
       "id": "fastlane",
       "short": "Fastlane und Autopilot-Marke",
       "text": "Darf ein Agent ein Feature für die Fastlane markieren?",
       "recommendation": "Nein, nur der Mensch, wie bei der Autopilot-Marke.",
-      "why": "Sonst könnte ein Agent fremde Autopiloten anhalten."
+      "why": "Sonst könnte ein Agent fremde Autopiloten anhalten.",
+      "answer": "Empfehlung angenommen, 25.12.2026"
     },
     {
       "id": "autopilots-list",
       "short": "Autopiloten auflisten",
       "text": "Darf jeder eigene Agent ohne Erlaubnis lesen, welche Autopiloten es gibt?",
       "recommendation": "Nein. Dafür soll er die Stufe „Sehen“ brauchen, wie bei anderen Projektinhalten.",
-      "why": "Heute genügt die niedrigste Stufe, die jeder Agent von selbst hat."
+      "why": "Heute genügt die niedrigste Stufe, die jeder Agent von selbst hat.",
+      "answer": "Empfehlung angenommen, 25.12.2026"
     },
     {
       "id": "seiten",
       "short": "Neue Seiten im App-Rahmen",
       "text": "Dürfen neue Seiten bis zum Ende der nächsten Stufe nur als Kern-Erweiterung entstehen?",
       "recommendation": "Ja. Sonst wächst der Rahmen, während wir ihn verkleinern.",
-      "why": "Vorschlag der Release-Sitzung für den App-Rahmen."
+      "why": "Vorschlag der Release-Sitzung für den App-Rahmen.",
+      "answer": "Empfehlung angenommen, 25.12.2026"
     },
     {
       "id": "rahmen-abweichungen",
       "short": "Vier kleine Abweichungen im App-Rahmen",
       "text": "Nimmst du vier kleine Abweichungen vom Wortlaut der Rahmen-Tickets an?",
       "recommendation": "Ja zu allen vier.",
-      "why": "1. Die Regel steht in einer eigenen Datei statt in der gemeinsamen (Ticket 17). 2. Drei von fünf Dateien sind umgestellt, den Rest holen die Tickets 66 und 28 nach (Ticket 20). 3. Ein Tausch innerhalb derselben Ausnahmeliste fällt nur beim Durchsehen auf, und sechs Dateien stehen in mehreren Listen (Ticket 17). 4. Jede Liste nennt oben ihre genaue Zahl statt einer Obergrenze (Ticket 25)."
+      "why": "1. Die Regel steht in einer eigenen Datei statt in der gemeinsamen (Ticket 17). 2. Drei von fünf Dateien sind umgestellt, den Rest holen die Tickets 66 und 28 nach (Ticket 20). 3. Ein Tausch innerhalb derselben Ausnahmeliste fällt nur beim Durchsehen auf, und sechs Dateien stehen in mehreren Listen (Ticket 17). 4. Jede Liste nennt oben ihre genaue Zahl statt einer Obergrenze (Ticket 25).",
+      "answer": "Empfehlung angenommen, 25.12.2026"
     },
     {
       "id": "skill-pr",
@@ -272,10 +279,23 @@
       "text": "Soll der Skill factory mit dem Leitstand in einem eigenen Pull Request kommen statt mit #369?",
       "recommendation": "Ja, ein eigener. Er gehört zu keinem Ticket des Umbaus und lässt sich so einzeln ansehen und früher nutzen.",
       "why": "Bis dahin bleibt er im Fork, der laufende Bau benutzt ihn dort."
+    },
+    {
+      "id": "rahmen-sitzung",
+      "short": "Entwurfs-Sitzung zum App-Rahmen starten",
+      "text": "Startest du die Sitzung zu den Tickets 12 bis 15 des App-Rahmens?",
+      "recommendation": "Ja, sobald du etwas Zeit am Stück hast. Der Prompt steht im Chat des Art-Directors.",
+      "why": "Es geht um den Entwurf, nach dem alle Ansichten umziehen. Den kann nur du freigeben.",
+      "blocks": "die nächsten 17 Tickets des App-Rahmens"
+    },
+    {
+      "id": "soll-es-den-kern-beenden-wenn-das-terminal-zugeht-agenten-zu",
+      "text": "(beantwortet)",
+      "answer": "Empfehlung angenommen, 25.12.2026"
     }
   ],
   "summary": {
-    "updated": "2026-12-25T13:10:57Z",
+    "updated": "2026-12-25T13:11:43Z",
     "headline": "Der erste von sechs Meilensteinen ist gebaut, aber noch nicht freigegeben.",
     "where": [
       "Beide Pull Requests haben ihren ersten Meilenstein gebaut: 28 von 304 Tickets.",
