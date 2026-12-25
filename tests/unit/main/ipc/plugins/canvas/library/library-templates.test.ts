@@ -205,6 +205,9 @@ describe('Vorlagen bearbeiten, umbenennen, entfernen', () => {
       name: 'Retro',
       environment: project
     })
+    await library.createFromTemplate(projectPlace(), 'Sprint', { id: 'p1-t1', environment: project })
+    const board = await readFile(join(project, 'Whiteboards/Sprint.canvas'), 'utf8')
+    expect(board).toContain('Ziele')
     const template = entryPath('.minimap/whiteboards/templates/Retro.canvas')
     const read = await library.read(projectPlace(), template)
     if (read.kind !== 'text') throw new Error('Vorlage nicht lesbar')
@@ -216,6 +219,7 @@ describe('Vorlagen bearbeiten, umbenennen, entfernen', () => {
       create: false
     })
     expect(saved).toMatchObject({ kind: 'saved' })
+    expect(await readFile(join(project, 'Whiteboards/Sprint.canvas'), 'utf8')).toBe(board)
     expect(await readFile(join(project, 'docs', 'plan.canvas'), 'utf8')).toBe(sourceText)
   })
 

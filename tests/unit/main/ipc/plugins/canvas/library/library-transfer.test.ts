@@ -164,6 +164,43 @@ describe('Kopieren', () => {
     expect((await library.library(personalPlace)).boards.map((entry) => entry.path)).toEqual(['Plan privat.canvas'])
   })
 
+  it('lässt die Quelle gleich, wenn die Kopie danach bearbeitet wird', async () => {
+    const library = setup()
+    const source = { id: 'docs/plan.canvas', path: entryPath('docs/plan.canvas') }
+    const hash = await hashOf(library, 'project', source.path)
+    await library.transfer(
+      { from: projectPlace(), to: personalPlace, source },
+      { name: 'Plan', hash, group: undefined, move: false }
+    )
+
+    const path = entryPath('Plan.canvas')
+    const read = await library.read(personalPlace, path)
+    if (read.kind !== 'text') throw new Error('Kopie nicht lesbar')
+    const text = '{"nodes":[],"edges":[]}\n'
+    expect(await library.save(personalPlace, { path, baseHash: read.hash, text, create: false })).toMatchObject({
+      kind: 'saved'
+    })
+
+    expect(await readFile(personalFile('Plan'), 'utf8')).toBe(text)
+    expect(await readFile(join(project, 'docs', 'plan.canvas'), 'utf8')).toBe(boardText)
+  })
+
+  it('macht einen Verweis auf eine vorhandene Unterhaltung der Inbox zum Platzhalter', async () => {
+    await mkdir(join(project, '.minimap/chats/t1'), { recursive: true })
+    await writeFile(join(project, '.minimap/chats/t1/m1.md'), 'privat')
+    const chat = { id: 'c', type: 'file', file: '.minimap/chats/t1/m1.md', x: 0, y: 0, width: 10, height: 10 }
+    await writeFile(join(project, 'chat.canvas'), JSON.stringify({ nodes: [chat], edges: [] }))
+
+    const preview = await setup().transferPreview({
+      from: projectPlace(),
+      to: personalPlace,
+      source: { id: 'chat.canvas', path: entryPath('chat.canvas') }
+    })
+
+    expect(preview).toMatchObject({ ok: true, replaced: [{ id: 'c', kind: 'file', label: 'm1.md' }] })
+    expect('ok' in preview && preview.text).not.toContain('chats')
+  })
+
   it('rechnet einen Bezug vom Vault des Projektboards auf die Umgebung um', async () => {
     await mkdir(join(project, 'vault', '.obsidian'), { recursive: true })
     await mkdir(join(project, 'vault', 'notes'), { recursive: true })

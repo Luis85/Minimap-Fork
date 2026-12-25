@@ -137,6 +137,23 @@ describe('Gruppenwechsel und Priorisierung', () => {
     expect((await library.library(projectPlace())).views).toEqual({ 'p1-g1': view })
   })
 
+  it('behält Anheftung und Reihenfolge, wenn die Gruppe umbenannt und verschoben wird', async () => {
+    const { library } = profile('p1')
+    await library.createGroup(projectPlace(), { name: 'Produkt' })
+    await library.createGroup(projectPlace(), { name: 'Technik' })
+    await library.setBoardGroup(projectPlace(), plan, 'p1-g1')
+    const view = { pinned: ['docs/plan.canvas'], order: ['docs/plan.canvas', 'docs/alt.canvas'] }
+    library.setView(projectPlace(), 'p1-g1', view)
+
+    await library.updateGroup(projectPlace(), 'p1-g1', { name: 'Konzept' })
+    await library.updateGroup(projectPlace(), 'p1-g1', { name: 'Konzept', parent: 'p1-g2' })
+
+    const { groups, views, boards } = await library.library(projectPlace())
+    expect(groups).toContainEqual({ id: 'p1-g1', name: 'Konzept', parent: 'p1-g2' })
+    expect(views).toEqual({ 'p1-g1': view })
+    expect(boards.find((board) => board.id === plan.id)?.group).toBe('p1-g1')
+  })
+
   it('nimmt ein Board ohne Gruppe aus „Ohne Gruppe“, wenn es einer Gruppe zugeordnet wird', async () => {
     const { library } = profile('p1')
     await library.createGroup(projectPlace(), { name: 'Produkt' })
