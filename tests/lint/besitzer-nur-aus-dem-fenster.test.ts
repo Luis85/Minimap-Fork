@@ -1,47 +1,75 @@
 // Der Nutzer als Aufrufer der Agenten-API (`owner`, agenten-zugriff/43) hat kein Token: Wer das Wort im Hauptprozess
 // schreibt, könnte jeden Aufruf zu seinem machen. Darum entsteht er nur in der Route eines Fensters, in einer Funktion,
-// die niemand sonst rufen kann; das Tor vergleicht ihn nur.
+// die niemand sonst rufen kann: Die Route gibt sie nicht heraus und nennt sie nur, um sie zu rufen. Das Tor vergleicht
+// ihn nur. In `src/shared` steht das Wort als Typ, dazu im Vergleich von `caller.ts`; ein Wert dort käme als Import in
+// den Hauptprozess.
+//
+// Grenzen: Ein zusammengesetzter Text (`['own', 'er'].join('')`) und eine exportierte Funktion der Route, die das
+// Ergebnis von `windowCaller` weitergibt, bleiben unerkannt.
 import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
 import { sources } from './quellen'
 
 const ROUTE = 'src/main/ipc/routes/agent-operations.ts'
 const GATE = 'src/main/agent-api/gate.ts'
+const CALLER = 'src/shared/agent-api/caller.ts'
+
+/** Hat ein Feld dieses Namens, das nichts mit dem Aufrufer zu tun hat. */
+const HANDOFF = 'src/shared/interactions/quick/handoff.ts'
 
 const COMPARISONS = new Set([ts.SyntaxKind.EqualsEqualsEqualsToken, ts.SyntaxKind.ExclamationEqualsEqualsToken])
 const compared = ({ parent }: ts.Node) => ts.isBinaryExpression(parent) && COMPARISONS.has(parent.operatorToken.kind)
 
-/** Die oberste Anweisung der Datei, in der `node` steht: eine Funktion, die sie nicht herausgibt. */
+/** Alle Knoten unter `root`, für die `wanted` gilt. */
+function nodesIn(root: ts.Node, wanted: (node: ts.Node) => boolean): ts.Node[] {
+  const found: ts.Node[] = []
+  const visit = (node: ts.Node): void => {
+    if (wanted(node)) found.push(node)
+    ts.forEachChild(node, visit)
+  }
+  visit(root)
+  return found
+}
+
+const isExported = (node: ts.FunctionDeclaration) =>
+  node.modifiers?.some(({ kind }) => kind === ts.SyntaxKind.ExportKeyword) === true
+
+/** Die oberste Anweisung der Datei, in der `node` steht: eine Funktion, die sonst nur gerufen wird, nie weitergegeben. */
 function inPrivateFunction(node: ts.Node): boolean {
   let top = node
   while (!ts.isSourceFile(top.parent)) top = top.parent
-  return (
-    ts.isFunctionDeclaration(top) &&
-    !top.modifiers?.some(({ kind }) => kind === ts.SyntaxKind.ExportKeyword) &&
-    !new RegExp(`export\\s*\\{[^}]*\\b${top.name?.text}\\b`).test(top.getSourceFile().text)
-  )
+  if (!ts.isFunctionDeclaration(top) || !top.name || isExported(top)) return false
+  const { name } = top
+  return nodesIn(top.parent, (one) => ts.isIdentifier(one) && one.text === name.text)
+    .filter((use) => use !== name)
+    .every((use) => ts.isCallExpression(use.parent) && use.parent.expression === use)
 }
+
+/** Kein Aufrufer, sondern der Name eines Felds der Übergabe (`fields` in `src/shared/interactions/quick/handoff.ts`). */
+const isFieldName = ({ parent }: ts.Node) =>
+  ts.isCallExpression(parent) && ts.isIdentifier(parent.expression) && parent.expression.text === 'lineField'
 
 /** Die Zeilen von `file`, in denen `'owner'` steht und nicht stehen darf; Kommentare zählen nicht. */
 function forbidden(file: string, text: string): number[] {
-  if (!file.startsWith('src/main/')) return []
+  const shared = file.startsWith('src/shared/')
+  if (!shared && !file.startsWith('src/main/')) return []
+  if (!text.includes('owner')) return []
   const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true)
-  const found: ts.Node[] = []
-  const visit = (node: ts.Node): void => {
-    if (ts.isStringLiteralLike(node) && node.text === 'owner') found.push(node)
-    ts.forEachChild(node, visit)
-  }
-  visit(source)
+  const found = nodesIn(source, (node) => ts.isStringLiteralLike(node) && node.text === 'owner')
   const [first] = found
   const allowed = (node: ts.Node) =>
-    (file === GATE && compared(node)) || (file === ROUTE && node === first && inPrivateFunction(node))
+    shared
+      ? ts.isLiteralTypeNode(node.parent) ||
+        (file === CALLER && compared(node)) ||
+        (file === HANDOFF && isFieldName(node))
+      : (file === GATE && compared(node)) || (file === ROUTE && node === first && inPrivateFunction(node))
   return found
     .filter((node) => !allowed(node))
     .map((node) => source.getLineAndCharacterOfPosition(node.getStart()).line + 1)
 }
 
 describe('`owner` entsteht nur in der Route eines Fensters (agenten-zugriff/43)', () => {
-  it('kein Modul im Hauptprozess schreibt ihn sonst', () => {
+  it('kein Modul im Hauptprozess und in src/shared schreibt ihn sonst', () => {
     expect(sources.flatMap(({ file, text }) => forbidden(file, text).map((line) => `${file}:${line}`))).toEqual([])
   })
 
@@ -68,5 +96,30 @@ describe('`owner` entsteht nur in der Route eines Fensters (agenten-zugriff/43)'
     expect(forbidden(ROUTE, `export ${own}`)).toEqual([2])
     expect(forbidden(ROUTE, `${own}export { windowCaller }`)).toEqual([2])
     expect(forbidden(ROUTE, "const windowCaller = () => ({ kind: 'owner' })")).toEqual([1])
+  })
+
+  it('meldet in der Route, dass die Funktion unter anderem Namen hinausgeht', () => {
+    const own = "function windowCaller() {\n  return { kind: 'owner' }\n}\n"
+    expect(forbidden(ROUTE, `${own}const caller = windowCaller()`)).toEqual([])
+    for (const leak of [
+      'export const leak = windowCaller',
+      'export const parts = { windowCaller }',
+      'export default windowCaller',
+      'const made = windowCaller\nexport { made }',
+      'register(windowCaller)'
+    ])
+      expect(forbidden(ROUTE, `${own}${leak}`), leak).toEqual([2])
+  })
+
+  it('meldet in src/shared einen Wert; ein Typ und der Vergleich in caller.ts sind erlaubt', () => {
+    expect(forbidden(CALLER, "export const OWNER = 'owner' as const")).toEqual([1])
+    expect(forbidden('src/shared/agent-api/kinds.ts', "export const caller = { kind: 'owner' }")).toEqual([1])
+    expect(forbidden('src/shared/agent-api/kinds.ts', "export const is = (kind: string) => kind === 'owner'")).toEqual([
+      1
+    ])
+    expect(forbidden('src/shared/agent-api/kinds.ts', "lineField('owner')")).toEqual([1])
+    expect(forbidden(HANDOFF, "const kind = 'owner'")).toEqual([1])
+    expect(forbidden(CALLER, "export type Caller = { kind: 'owner' }\nconst is = kind !== 'owner'")).toEqual([])
+    expect(forbidden('src/shared/git/worktree.ts', "type Row = Pick<Worktree, 'path' | 'owner'>")).toEqual([])
   })
 })

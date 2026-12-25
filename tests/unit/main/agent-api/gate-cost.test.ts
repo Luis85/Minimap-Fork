@@ -60,4 +60,5 @@ it('das Tor kostet einen Aufruf aus dem Fenster im Median höchstens 5 ms', asyn
   costs.sort((a, b) => a - b)
   const [median, p95] = [costs[MEASURED / 2]!, costs[MEASURED * 0.95]!]
   expect(median, `Median ${median} ms, p95 ${p95} ms`).toBeLessThan(5)
-})
+  // Genug für alle Aufrufe über der Grenze: Dann nennt der Test den Median, nicht eine Zeitüberschreitung.
+}, 30_000)

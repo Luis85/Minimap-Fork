@@ -6,6 +6,7 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { agentApiHandlers, createAccessRegister, createAgentApiGate, createSessionTokens } from '@src/main/agent-api'
+import { askGate } from '@src/main/ipc/routes/agent-operations'
 import { routeView } from '@src/main/ipc/routes/view'
 import { viewShow, viewWindows } from '@src/shared/agent-api/operations/see-what-the-human-sees'
 import { AGENT_API_VERSION } from '@src/shared/agent-api/define-operation'
@@ -22,7 +23,7 @@ import { noEcsModel } from '@tests/fakes/ecs-model'
 import { recordingEvents } from '@tests/fakes/event-sink'
 import { fakeViewWindows, noShow } from '@tests/fakes/views'
 import { fakeWindowCapture } from '@tests/fakes/window-capture'
-import { FACES, facesOver } from '@tests/support/agent-api-faces'
+import { allRefuse, FACES, facesOver } from '@tests/support/agent-api-faces'
 import { agentId, U } from '@tests/support/agent-api-example'
 import { routeHarness } from '@tests/support/route-harness'
 
@@ -60,12 +61,20 @@ function setup() {
     routeView(router, { ...views, steered: vi.fn() }, { gate: gate.forWindow, registry, scopeOf: scopes.scopeOf })
   )
   const show = (page: FakePage, input = {}) => route.call(viewContract.show, input, page)
-  return { ...windows, access, check, gate, route, run, show }
+  /** Jeder Zugang eines Minimap-Agenten mit der Stufe „Ansicht“ in `U`. */
+  async function agentFaces() {
+    access.grant({ kind: 'agent', agentId }, U, 'view')
+    const sessions = createSessionTokens()
+    const { token } = sessions.issue({ agentId, environment: U })
+    const { facesOf } = await facesOver(gate, { sessions, clients: { recognize: () => undefined } }, U, ending)
+    return facesOf({ agentToken: token })
+  }
+  return { ...windows, access, agentFaces, check, gate, registry, route, run, show }
 }
 
 describe('view.show aus dem Fenster (agenten-zugriff/43)', () => {
   it('ein Handler, zwei Wege: das Fenster und jeder Zugang eines Agenten bekommen dieselbe Ansicht', async () => {
-    const { access, check, gate, open, run, show, views } = setup()
+    const { access, agentFaces, check, open, run, show, views } = setup()
     const page = open(1, U)
     views.changed(page, { subject: { kind: 'file', entry: 'src/a.ts', line: 3 }, included: true })
     const own = await show(page)
@@ -74,12 +83,7 @@ describe('view.show aus dem Fenster (agenten-zugriff/43)', () => {
     expect(access.overview(U)).toEqual({ grants: [], requests: [] })
     if (!('ok' in own)) throw new Error(own.reason)
 
-    access.grant({ kind: 'agent', agentId }, U, 'view')
-    const sessions = createSessionTokens()
-    const { token } = sessions.issue({ agentId, environment: U })
-    const clients = { recognize: () => undefined }
-    const { facesOf } = await facesOver(gate, { sessions, clients }, U, ending)
-    const faces = await facesOf({ agentToken: token })
+    const faces = await agentFaces()
     for (const face of FACES)
       expect(await faces[face]('view.show', {}), face).toEqual({
         apiVersion: AGENT_API_VERSION,
@@ -87,6 +91,34 @@ describe('view.show aus dem Fenster (agenten-zugriff/43)', () => {
         result: own.value
       })
     expect(run.mock.calls.map(([{ caller }]) => caller.kind)).toEqual(['owner', ...FACES.map(() => 'minimap-agent')])
+  })
+
+  it('ein eigener Grund der Operation kommt auf jedem Weg gleich an: ohne Ansicht no-window', async () => {
+    const { agentFaces, open, show } = setup()
+    const page = open(1, U)
+    await expect(show(page)).resolves.toEqual({ reason: 'no-window' })
+    await allRefuse(await agentFaces(), 'view.show', {}, 'no-window')
+  })
+
+  it('zum Fenster geht nur, was der Vertrag nennt: Wert oder Grund, sonst operation-failed', async () => {
+    const { open, registry, run, scopes, show, views } = setup()
+    const page = open(1, U)
+    views.changed(page, { subject: { kind: 'page', page: 'archive' }, included: true })
+    const own = await show(page)
+    const made = await run.mock.results[0]!.value
+    // Der Handler gibt auch die Textfassung; sie bleibt im Hauptprozess.
+    expect(made).toHaveProperty('text')
+    expect(Object.keys(own)).toEqual(['ok', 'value'])
+
+    const answers = (answer: object) =>
+      askGate(
+        { gate: { answer: async () => answer as never, subscribe: vi.fn() }, registry, scopeOf: scopes.scopeOf },
+        viewContract.show
+      )({}, page)
+    expect(await answers({ ...own, images: [] })).toEqual(own)
+    expect(await answers({ reason: 'no-window', detail: { path: 'window' } })).toEqual({ reason: 'no-window' })
+    for (const wrong of [{ ok: true, value: { window: 7 } }, { ok: true }, { reason: 'erfunden' }, {}])
+      expect(await answers(wrong), JSON.stringify(wrong)).toEqual({ reason: 'operation-failed' })
   })
 
   it('die Umgebung ist die des Fensters: ein fremdes Fenster ist outside-scope, die Startseite no-environment', async () => {
