@@ -14,3 +14,17 @@ Selbst gelesen auf `00dca249b1740cc2e9f71de75f22d0c295f4d012` (Umfang `git diff 
 **Kein neuer Lauf je Lieferung.** Die Frage des Tickets, ob der Kern im gebauten Programm ohne Anzeige startet und antwortet, beantwortet dieser Lauf. Er gilt nach E277 aber nur für seinen Commit. KERN33-12 ändert, was den Kern hält, also den Weg über Strg+C. Darum vor dem Schnitt M2 einmal derselbe Lauf auf dem endgültigen `stand-m2`; der Entwurf fährt den Paketjob nicht mit.
 
 **Offen:** Link und Laufzeit in die Antwort des Tickets, und agenten-zugriff/33 muss frei sein.
+
+## Nachprüfung `01f4f238e1b56f0b3788e05c680ab75edd2fe30c`
+
+**Urteil: hält, wegen M2-45.** Die Kriterien 1 und 2 sind belegt: Link, Ausgabe, Schalter und Vorschlag stehen in der Antwort. Der Lauf auf `a167a07dc` trägt weiter, weil er die Frage des Tickets beantwortet; vor dem Schnitt M2 läuft er noch einmal auf dem endgültigen `stand-m2`.
+
+### M2-45 (P1, owner umbau): Das neue Skript macht `quality:health` in der vollen CI rot
+
+- **Regel:** `quality:health` erlaubt keine Funktion über der Schwelle (`MAX_HEALTH_FINDINGS` ist 0) und zählt `scripts/**/*.mjs` mit gemessener Coverage.
+- **Beleg:** `scripts/package/serve-linux-package.mjs` startet beim Laden und wird von keinem Test geladen, bleibt also bei 0 %. Mit einer echten Coverage-Datei gemessen: `exercise` 72, `serveOnce` 42, `askStatus` 30 (Schwelle 30, einschließlich). `quality:change` zeigt sie lokal nur als geschätzt, und ein Entwurf überspringt den Job.
+- **Folge:** Der bereite Pull Request bekäme kein „CI grün“.
+- **Vorschlag:** Die Funktionen so teilen, dass jede höchstens zyklomatisch 4 hat, oder die Teile mit Logik nach `scripts/lib/` legen und testen. Nicht `health.ignore` erweitern: Das wäre eine Ausnahme, die nur der Nutzer erlaubt.
+- **Übersehen:** In der ersten Prüfung stand der Hinweis nicht; dort galt `quality:change` als grün.
+
+**Läufe hier auf diesem Commit:** 1299 Regeltests, alle Typprüfungen, 1448 Tests unter `tests/unit/scripts`, `quality:change` ohne sicheren Befund. Konfliktfrei neben 35.

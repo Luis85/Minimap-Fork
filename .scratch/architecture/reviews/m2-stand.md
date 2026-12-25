@@ -11,3 +11,7 @@
 ## `21c7251f81bd0b91fe9b7d0e58b125ed7b35635b`, 25. Dezember 2026
 
 **Ohne Befund, kein Schnitt.** Vier Merges seit `a676482a2`: der Schnitt M1 bis `4576046ce` und `entscheidungen-291` bis `663bd6a5a`. Der eine Handkonflikt (`baubericht.md`) ist richtig gelöst, die übrigen gleichen dem automatischen Ergebnis. Code kommt nur aus M1 dazu (Projekt-Kit, `wertstrom-command.ts`); ihn prüft das erste Review. 1296 Regeltests hier grün; Typen, `check:push` und `quality:static` laut Merge-Koordinator. E2E und CI stehen aus.
+
+## `e8b05e8e52701381c03068e75332014a76aca70b`, 25. Dezember 2026
+
+**Ohne Befund, kein Schnitt.** Sieben Merges seit `21c7251f8`, alle gleich dem automatischen Ergebnis, alles vorher frei oder mergebar. Ein eigener Commit (`f22987ee0`) trägt einen Test der Inbox in `plugin-removal.json` ein, richtig. Keine Laufdatei im Baum. 1299 Regeltests, Typprüfungen und `quality:static` hier grün; Unit-Tests zu App, Pull Requests, Azure, Skripten und Beenden 4067 grün, 30 rot, alle auf dieser Maschine bekannt. E2E auf diesem Commit und CI stehen aus.

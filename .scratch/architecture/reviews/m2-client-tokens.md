@@ -42,3 +42,16 @@ Geprüft: `git diff 643b505f5 db3cc9f2b` auf `db3cc9f2bbcb640d143354aa6feb5a54cc
 ## Läufe
 
 Regeltests 1292, Typprüfungen, quality:static, quality:health und quality:change grün; Unit-Tests 1866 grün, 1 rot (ssh-keygen fehlt hier); geschätzte CRAP über der Schwelle nur src/main/app/minimap-token.ts readLine, misst die volle CI; E2E nicht gefahren. Keine bestehende `expect`-Zeile geändert, keine Regel gelockert. Nicht geprüft: Windows, macOS, gebautes Paket.
+
+## Nachprüfung `d0e40f1eb87434314a17ec5c03302ebbcf1d94f0`
+
+**Urteil: frei.** M2-10 bis M2-16 sind weg, agenten-zugriff/33 ist enthalten und frei. Selbst geprüft, ohne zweiten Prüfer: eigener Teil `git diff df2f35648 d0e40f1eb`.
+
+- **M2-10, M2-12:** Eigene Probe mit echter Tokendatei und der CLI. Datei abgeschnitten: `list`, `revoke` (Name und Kennung), `grant` und `create` antworten `not-loaded`, die Datei bleibt unberührt. Schreiben scheitert: `revoke-not-saved` mit dem Befehl zum Wiederholen, das Token gilt sofort nicht mehr. Geht das Schreiben wieder, speichert der zweite Widerruf, und nach einem Neustart gilt es nicht.
+- **M2-11:** Kriterien 4, 5 und 9 haben je einen Test mit echter Verwaltung und echter Tür, der erste mit Gegenprobe an der Tür.
+- **M2-13:** Gebündelte CLI als echter Prozess, Ausgabe nach `/dev/full` und in eine geschlossene Pipe: Exitcode 1, kein Stacktrace. Den Hinweis mit der Kennung belegt der Test.
+- **M2-14, 15, 16:** gelesen, richtig. Die geänderten Erwartungen folgen aus den Befunden und liegen nur in Tests dieses Tickets.
+- **Merges:** Der eine Handkonflikt (ADR 0059) ist richtig gelöst, die übrigen drei der letzten vier gleichen dem automatischen Ergebnis. Konfliktfrei gegen `stand-m2` `e8b05e8e5`.
+- **Läufe hier:** 1299 Regeltests, alle Typprüfungen, `quality:static` und `quality:change` grün. E2E 30 von 30, die Folge mit und ohne Anzeige. Unit 19754 grün, 61 rot; auf `stand-m2` `9a7424280` ohne 35 sind es in denselben Dateien dieselben 61, also die Umgebung.
+- **CRAP gemessen statt geschätzt:** `readLine` und die Verwaltung in `token-desk.ts` liegen mit der Abdeckung ihrer Tests unter der Schwelle. Dasselbe gilt für die drei Stellen aus 33.
+- **Nicht geprüft:** Liste im Fenster von Hand, Windows, macOS, gebautes Paket.

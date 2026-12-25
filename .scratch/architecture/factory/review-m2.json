@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T20:16:21Z",
+  "updated": "2026-12-25T21:05:43Z",
   "state": "wartet",
   "doing": "wartet auf die nächsten Lieferungen von Bau und Improvement",
   "session": "https://claude.ai/code/session_012v81oZgi1TnNqAFCp8jAYm",
@@ -15,7 +15,7 @@
       "id": "agenten-zugriff-36",
       "review": {
         "verdict": "hält",
-        "commit": "00dca249b1740cc2e9f71de75f22d0c295f4d012"
+        "commit": "01f4f238e1b56f0b3788e05c680ab75edd2fe30c"
       }
     },
     {
@@ -29,7 +29,7 @@
       "id": "stand-m2",
       "review": {
         "verdict": "frei",
-        "commit": "21c7251f81bd0b91fe9b7d0e58b125ed7b35635b"
+        "commit": "e8b05e8e52701381c03068e75332014a76aca70b"
       }
     },
     {
@@ -56,8 +56,8 @@
     {
       "id": "agenten-zugriff-35",
       "review": {
-        "verdict": "hält",
-        "commit": "db3cc9f2bbcb640d143354aa6feb5a54cc870356"
+        "verdict": "frei",
+        "commit": "d0e40f1eb87434314a17ec5c03302ebbcf1d94f0"
       }
     },
     {
@@ -281,7 +281,8 @@
         "src/main/agent-api/token-desk.ts"
       ],
       "owner": "umbau",
-      "state": "offen"
+      "state": "erledigt",
+      "commit": "d0e40f1eb87434314a17ec5c03302ebbcf1d94f0"
     },
     {
       "id": "M2-11",
@@ -293,7 +294,8 @@
         "tests/unit/main/app/serve-core.tokens.test.ts"
       ],
       "owner": "umbau",
-      "state": "offen"
+      "state": "erledigt",
+      "commit": "d0e40f1eb87434314a17ec5c03302ebbcf1d94f0"
     },
     {
       "id": "M2-16",
@@ -306,7 +308,8 @@
       ],
       "owner": "umbau",
       "decision": "Nutzer im Leitstand, 18:47 UTC, laut Art-Director: --level view streichen; zusammen mit M2-10 und M2-11",
-      "state": "offen"
+      "state": "erledigt",
+      "commit": "d0e40f1eb87434314a17ec5c03302ebbcf1d94f0"
     },
     {
       "id": "M2-12",
@@ -318,7 +321,8 @@
         "src/main/agent-api/callers-client-tokens.ts"
       ],
       "owner": "umbau",
-      "state": "offen"
+      "state": "erledigt",
+      "commit": "d0e40f1eb87434314a17ec5c03302ebbcf1d94f0"
     },
     {
       "id": "M2-13",
@@ -329,7 +333,8 @@
         "scripts/package/minimap-cli-entry.mjs"
       ],
       "owner": "umbau",
-      "state": "offen"
+      "state": "erledigt",
+      "commit": "d0e40f1eb87434314a17ec5c03302ebbcf1d94f0"
     },
     {
       "id": "M2-14",
@@ -340,7 +345,8 @@
         "src/main/app/minimap-token.ts"
       ],
       "owner": "umbau",
-      "state": "offen"
+      "state": "erledigt",
+      "commit": "d0e40f1eb87434314a17ec5c03302ebbcf1d94f0"
     },
     {
       "id": "M2-15",
@@ -352,7 +358,8 @@
         "src/main/agent-api/token-desk.ts"
       ],
       "owner": "umbau",
-      "state": "offen"
+      "state": "erledigt",
+      "commit": "d0e40f1eb87434314a17ec5c03302ebbcf1d94f0"
     },
     {
       "id": "M2-1",
@@ -850,6 +857,18 @@
       ],
       "owner": "improvement",
       "state": "offen"
+    },
+    {
+      "id": "M2-45",
+      "package": "agenten-zugriff-36",
+      "severity": "P1",
+      "title": "Neues Paketskript macht die Komplexitätsprüfung der vollen CI rot",
+      "rule": "quality:health: keine Funktion über der Schwelle, gemessen mit Coverage",
+      "files": [
+        "scripts/package/serve-linux-package.mjs"
+      ],
+      "owner": "umbau",
+      "state": "offen"
     }
   ],
   "questions": [
@@ -873,11 +892,10 @@
     "Offene Belege M2: E2E „Stirbt die CLI“ unter Windows (SERVE-2), SYSTEMD_EXEC_PID nur laut Handbuch.",
     "KIT-27, AKTE-1 und AKTE-2 (P0) kommen von Improvement in einem Branch; die gehen vor.",
     "befunde-notstopp e16a0bda72b9e55c7757958f74d327e07c3cebe1 hält wegen M2-9 (m2-notstopp.md); Frage stopp-spaete-antwort beim Art-Director. Bei der Behebung die Probe wiederholen: Anbieter antwortet erst nach dem Abbruch, je für Stoppen, Kette beenden und Notstopp.",
-    "agenten-zugriff/33 hält auf 643b505f5748a45351893dd2768a1e22806865a5 wegen KERN33-12 (kern-je-profil.md, letzter Abschnitt). agenten-zugriff/35 db3cc9f2bbcb640d143354aa6feb5a54cc870356 hält wegen M2-10 und M2-11 (m2-client-tokens.md). stand-m2 a676482a21dc210f73adba33b570a59ed44e9e7d ohne Befund (m2-stand.md).",
-    "agenten-zugriff/36: Kriterium 1 durch Lauf 51830089495 belegt, Link fehlt noch im Ticket; wartet auf 33. Vor dem Schnitt M2 einmal electron-e2e.yml von Hand auf dem endgültigen stand-m2. 43 (95d1fa043) ist ein Zwischenstand. Bau nennt für 33, 35, 36 und 67 neue Commits, die alten nicht mehr prüfen.",
     "workflow-board/67 4cecbb942fb6f7a0de2fde8fc41ba5598362e0f7 hält nur noch wegen M2-4 (Improvement); danach allein die Behebung in write-ticket.ts prüfen.",
     "befunde-akten b334b0a577ffeb91090a74e82c096d72de635276 (P0) und befunde-azure-lesen 3f5eefffbacc916441d8c47d27278d70cfbaf4d1 sind mergebar gemeldet. Offen: M2-31, Kriterium 4 von azure-devops/20, Tickets für M2-33 bis 35 und M2-43, zwei Fragen zu Akten beim Art-Director.",
-    "agenten-zugriff/33 df2f35648a1a304a4242a467de87c749faf37124 ist frei. Als Nächstes 35 (M2-10, 11, 12 bis 16 nachprüfen) und 36 (Link im Ticket) auf den neuen Commits des Baus. Für den Schnitt M2 fehlen agenten-zugriff/68 und ein CI-Lauf auf dem endgültigen stand-m2."
+    "agenten-zugriff/33 und 35 (d0e40f1eb87434314a17ec5c03302ebbcf1d94f0) sind frei, stand-m2 e8b05e8e52701381c03068e75332014a76aca70b ohne Befund. agenten-zugriff/36 01f4f238e1b56f0b3788e05c680ab75edd2fe30c hält nur wegen M2-45; danach quality:health mit gemessener Coverage wiederholen (Weg im Bericht linux-ohne-anzeige.md). 43 (95d1fa043) ist ein Zwischenstand.",
+    "Für den Schnitt M2 fehlen agenten-zugriff/68 und electron-e2e.yml von Hand auf dem endgültigen stand-m2."
   ],
   "checks": [
     {
@@ -927,6 +945,18 @@
     {
       "commit": "df2f35648a1a304a4242a467de87c749faf37124",
       "results": "Regeltests 1299, Typprüfungen, quality:static, health und change grün; Unit-Tests 2059 grün, 1 rot (ssh-keygen fehlt hier); E2E Kern und Sessions ohne Fenster 28 von 28; Windows und macOS nicht geprüft"
+    },
+    {
+      "commit": "d0e40f1eb87434314a17ec5c03302ebbcf1d94f0",
+      "results": "Regeltests 1299, Typprüfungen, quality:static und change grün; Unit 19754 grün, 61 rot, ohne 35 dieselben; E2E 30 von 30; CRAP der Stellen aus 33 und 35 gemessen, unter der Schwelle; Windows und macOS nicht geprüft"
+    },
+    {
+      "commit": "01f4f238e1b56f0b3788e05c680ab75edd2fe30c",
+      "results": "Regeltests 1299, Typprüfungen, 1448 Tests zu Skripten grün; quality:health mit gemessener Coverage: drei Funktionen über der Schwelle (M2-45)"
+    },
+    {
+      "commit": "e8b05e8e52701381c03068e75332014a76aca70b",
+      "results": "Regeltests 1299, Typprüfungen, quality:static grün; Unit-Auswahl 4067 grün, 30 rot, bekannt; E2E und CI stehen aus"
     }
   ]
 }
