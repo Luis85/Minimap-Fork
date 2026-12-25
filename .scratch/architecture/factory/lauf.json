@@ -422,152 +422,433 @@
           "total": 17,
           "built": 17,
           "proven": 0,
-          "delivered": 0
+          "delivered": 0,
+          "tickets": [
+            "geteilte-domaene/10",
+            "geteilte-domaene/12",
+            "geteilte-domaene/13",
+            "geteilte-domaene/14",
+            "geteilte-domaene/15",
+            "geteilte-domaene/16",
+            "geteilte-domaene/17",
+            "agenten-zugriff/37",
+            "agenten-zugriff/58",
+            "agenten-zugriff/22",
+            "mcp-server/18",
+            "sessions/94",
+            "kosten/23",
+            "erweiterungen/63",
+            "agents-actors-and-personas/71",
+            "studio-ecs/33",
+            "studio-ecs/35"
+          ]
         },
         {
           "title": "2 · Minimap läuft ohne Fenster, Board über die Kommandozeile",
           "total": 37,
           "built": 1,
           "proven": 0,
-          "delivered": 0
+          "delivered": 0,
+          "tickets": [
+            "agenten-zugriff/32",
+            "agenten-zugriff/31",
+            "agenten-zugriff/34",
+            "agenten-zugriff/36",
+            "agenten-zugriff/38",
+            "agenten-zugriff/40",
+            "agenten-zugriff/39",
+            "agenten-zugriff/41",
+            "agenten-zugriff/43",
+            "agenten-zugriff/50",
+            "agenten-zugriff/33",
+            "agenten-zugriff/35",
+            "agenten-zugriff/47",
+            "workflow-board/67",
+            "agenten-zugriff/45",
+            "agenten-zugriff/46",
+            "workflow-board/68",
+            "agenten-zugriff/54",
+            "workflow-board/74",
+            "workflow-board/75",
+            "workflow-board/76",
+            "agenten-zugriff/44",
+            "geteilte-domaene/11",
+            "workflow-board/71",
+            "workflow-board/79",
+            "workflow-board/73",
+            "agenten-zugriff/48",
+            "agenten-zugriff/42",
+            "workflow-board/72",
+            "workflow-board/80",
+            "workflow-board/81",
+            "workflow-board/82",
+            "workflow-board/83",
+            "workflow-board/84",
+            "workflow-board/85",
+            "workflow-board/86",
+            "workflow-board/87"
+          ]
         },
         {
           "title": "3 · Sessions und Einstellungen neu geordnet",
           "total": 51,
           "built": 0,
           "proven": 0,
-          "delivered": 0
+          "delivered": 0,
+          "tickets": [
+            "workflow-board/77",
+            "workflow-board/78",
+            "workflow-board/88",
+            "workflow-board/89",
+            "workflow-board/90",
+            "workflow-board/91",
+            "always-on-agents/30",
+            "sessions/68",
+            "sessions/69",
+            "sessions/70",
+            "sessions/71",
+            "sessions/72",
+            "sessions/73",
+            "sessions/74",
+            "sessions/76",
+            "sessions/77",
+            "sessions/78",
+            "sessions/79",
+            "agent-harness/10",
+            "agent-harness/11",
+            "agent-harness/12",
+            "agent-harness/13",
+            "agent-harness/14",
+            "agent-harness/15",
+            "agent-harness/17",
+            "agent-harness/18",
+            "agents-actors-and-personas/75",
+            "agents-actors-and-personas/76",
+            "agents-actors-and-personas/77",
+            "agents-actors-and-personas/78",
+            "app-rahmen/117",
+            "app-rahmen/118",
+            "app-rahmen/119",
+            "app-rahmen/120",
+            "app-rahmen/121",
+            "app-rahmen/122",
+            "app-rahmen/123",
+            "app-rahmen/124",
+            "app-rahmen/133",
+            "app-rahmen/134",
+            "app-rahmen/135",
+            "app-rahmen/136",
+            "app-rahmen/137",
+            "app-rahmen/138",
+            "app-rahmen/139",
+            "app-rahmen/140",
+            "app-rahmen/141",
+            "app-rahmen/142",
+            "app-rahmen/143",
+            "erweiterungen/52",
+            "erweiterungen/94"
+          ]
         },
         {
           "title": "4 · Alle übrigen Bereiche über dieselbe Tür",
           "total": 104,
           "built": 0,
           "proven": 0,
-          "delivered": 0
+          "delivered": 0,
+          "tickets": [
+            "agenten-zugriff/49",
+            "agent-inbox/60-adressen-in-der-inbox-nutzer-und-agenten",
+            "agent-providers/44",
+            "agent-providers/45",
+            "agent-providers/46",
+            "agentenwerkzeuge/06",
+            "agentenwerkzeuge/07",
+            "agents-actors-and-personas/79",
+            "agents-actors-and-personas/81",
+            "agents-actors-and-personas/82",
+            "agents-actors-and-personas/83",
+            "agents-actors-and-personas/84",
+            "workflow-board/69",
+            "agent-inbox/62-inbox-lesen-chats-zustellungen-profile-und-auftraege",
+            "agent-inbox/63",
+            "agent-inbox/64",
+            "agent-inbox/65",
+            "always-on-agents/32",
+            "always-on-agents/33",
+            "always-on-agents/34",
+            "app-rahmen/126",
+            "app-rahmen/127",
+            "app-rahmen/128",
+            "app-rahmen/129",
+            "app-rahmen/130",
+            "app-rahmen/131",
+            "app-rahmen/132",
+            "app-whiteboards/08",
+            "app-whiteboards/09",
+            "dateien/93",
+            "dateien/94",
+            "dateien/95",
+            "dateien/96",
+            "dateien/97",
+            "design-studio/30",
+            "design-studio/31",
+            "design-studio/32",
+            "design-studio/33",
+            "design-studio/34",
+            "design-studio/35",
+            "design-studio/36",
+            "design-studio/37",
+            "design-studio/38",
+            "design-studio/39",
+            "design-studio/40",
+            "erweiterungen/54",
+            "erweiterungen/55",
+            "erweiterungen/60",
+            "erweiterungen/61",
+            "git/08",
+            "git/09",
+            "git/10",
+            "git/11",
+            "git/12",
+            "git/13",
+            "git/14",
+            "git/15",
+            "git/16",
+            "git/17",
+            "git/18",
+            "git/19",
+            "git/20",
+            "git/21",
+            "kosten/21",
+            "kosten/22",
+            "kosten/24",
+            "kosten/25",
+            "mcp-server/15",
+            "mcp-server/16",
+            "mcp-server/17",
+            "native-agent-sessions/104",
+            "native-agent-sessions/105",
+            "native-agent-sessions/106",
+            "native-agent-sessions/107",
+            "native-agent-sessions/108",
+            "native-agent-sessions/109",
+            "native-agent-sessions/110",
+            "native-agent-sessions/111",
+            "native-agent-sessions/112",
+            "sessions/80",
+            "sessions/81",
+            "sessions/82",
+            "sessions/83",
+            "sessions/84",
+            "sessions/85",
+            "sessions/86",
+            "sessions/87",
+            "sessions/88",
+            "sessions/89",
+            "sessions/90",
+            "sessions/91",
+            "systemmonitor/12",
+            "systemmonitor/13",
+            "systemmonitor/14",
+            "agenten-zugriff/52",
+            "agenten-zugriff/53",
+            "agenten-zugriff/55",
+            "agenten-zugriff/56",
+            "agenten-zugriff/57",
+            "agenten-zugriff/59",
+            "agenten-zugriff/60",
+            "agenten-zugriff/61",
+            "agenten-zugriff/62",
+            "agenten-zugriff/63"
+          ]
         },
         {
           "title": "5 · Sonderrechte der Erweiterungen abgeschafft",
           "total": 39,
           "built": 0,
           "proven": 0,
-          "delivered": 0
+          "delivered": 0,
+          "tickets": [
+            "erweiterungen/57",
+            "erweiterungen/58",
+            "erweiterungen/59",
+            "erweiterungen/62",
+            "erweiterungen/64",
+            "erweiterungen/65",
+            "erweiterungen/66",
+            "erweiterungen/67",
+            "erweiterungen/68",
+            "erweiterungen/69",
+            "erweiterungen/70",
+            "erweiterungen/71",
+            "erweiterungen/72",
+            "erweiterungen/73",
+            "erweiterungen/74",
+            "erweiterungen/75",
+            "erweiterungen/76",
+            "erweiterungen/77",
+            "erweiterungen/78",
+            "erweiterungen/79",
+            "erweiterungen/80",
+            "erweiterungen/81",
+            "erweiterungen/82",
+            "erweiterungen/83",
+            "erweiterungen/84",
+            "erweiterungen/85",
+            "erweiterungen/86",
+            "erweiterungen/87",
+            "erweiterungen/88",
+            "erweiterungen/89",
+            "erweiterungen/90",
+            "erweiterungen/91",
+            "erweiterungen/92",
+            "erweiterungen/93",
+            "always-on-agents/35",
+            "sessions/92",
+            "sessions/93",
+            "erweiterungen/95",
+            "sessions/95"
+          ]
         }
       ],
       "metrics": {
-        "ready": 2,
+        "next": "zwei sind im Bau und geben die nächsten vier frei",
+        "ready": 0,
+        "yours": 0,
         "criteria": {
           "done": 0,
-          "total": 1448
+          "total": 1444
         },
         "areas": [
           {
+            "id": "erweiterungen",
             "title": "Erweiterungen",
             "total": 42,
             "built": 1
           },
           {
+            "id": "agenten-zugriff",
             "title": "Zugang für Agenten",
             "total": 33,
             "built": 4
           },
           {
+            "id": "sessions",
             "title": "Sessions",
             "total": 27,
             "built": 1
           },
           {
+            "id": "app-rahmen",
             "title": "Einstellungen und App",
             "total": 26,
             "built": 0
           },
           {
+            "id": "workflow-board",
             "title": "Board",
             "total": 24,
             "built": 0
           },
           {
+            "id": "git",
             "title": "Git",
             "total": 14,
             "built": 0
           },
           {
+            "id": "design-studio",
             "title": "Studio",
             "total": 11,
             "built": 0
           },
           {
+            "id": "agents-actors-and-personas",
             "title": "Mitgelieferter Agent",
             "total": 10,
             "built": 1
           },
           {
+            "id": "native-agent-sessions",
             "title": "Native Sessions",
             "total": 9,
             "built": 0
           },
           {
+            "id": "agent-harness",
             "title": "Agent Harness",
             "total": 8,
             "built": 0
           },
           {
+            "id": "geteilte-domaene",
             "title": "Projekt-Kit und geteilte Regeln",
             "total": 8,
             "built": 7
           },
           {
-            "title": "Dauerhafte Agenten",
-            "total": 5,
-            "built": 0
-          },
-          {
+            "id": "agent-inbox",
             "title": "Inbox",
             "total": 5,
             "built": 0
           },
           {
+            "id": "always-on-agents",
+            "title": "Dauerhafte Agenten",
+            "total": 5,
+            "built": 0
+          },
+          {
+            "id": "dateien",
             "title": "Dateien",
             "total": 5,
             "built": 0
           },
           {
+            "id": "kosten",
             "title": "Kosten",
             "total": 5,
             "built": 1
           },
           {
+            "id": "mcp-server",
             "title": "MCP-Server",
             "total": 4,
             "built": 1
           },
           {
+            "id": "agent-providers",
             "title": "Anbieter",
             "total": 3,
             "built": 0
           },
           {
+            "id": "systemmonitor",
             "title": "Systemmonitor",
             "total": 3,
             "built": 0
           },
           {
-            "title": "Agentenwerkzeuge",
-            "total": 2,
-            "built": 0
-          },
-          {
+            "id": "app-whiteboards",
             "title": "Whiteboards",
             "total": 2,
             "built": 0
           },
           {
+            "id": "studio-ecs",
             "title": "ECS im Studio",
             "total": 2,
             "built": 2
+          },
+          {
+            "id": "agentenwerkzeuge",
+            "title": "Agentenwerkzeuge",
+            "total": 2,
+            "built": 0
           }
-        ],
-        "next": "beide sind schon im Bau; sie geben die nächsten vier frei"
-      }
+        ]
+      },
+      "stand": "fork/pr-369/stand"
     },
     {
       "id": "rahmen",
@@ -579,46 +860,113 @@
           "total": 11,
           "built": 11,
           "proven": 7,
-          "delivered": 0
+          "delivered": 0,
+          "tickets": [
+            "oberflaechen-architektur/03",
+            "oberflaechen-architektur/04",
+            "oberflaechen-architektur/07",
+            "oberflaechen-architektur/16",
+            "oberflaechen-architektur/17",
+            "oberflaechen-architektur/18",
+            "oberflaechen-architektur/19",
+            "oberflaechen-architektur/20",
+            "oberflaechen-architektur/73",
+            "oberflaechen-architektur/74",
+            "oberflaechen-architektur/75"
+          ]
         },
         {
           "title": "2 · Ansichten melden sich selbst an",
           "total": 17,
           "built": 0,
           "proven": 0,
-          "delivered": 0
+          "delivered": 0,
+          "tickets": [
+            "oberflaechen-architektur/21",
+            "oberflaechen-architektur/22",
+            "oberflaechen-architektur/23",
+            "oberflaechen-architektur/24",
+            "oberflaechen-architektur/25",
+            "oberflaechen-architektur/26",
+            "oberflaechen-architektur/27",
+            "oberflaechen-architektur/28",
+            "oberflaechen-architektur/30",
+            "oberflaechen-architektur/31",
+            "oberflaechen-architektur/32",
+            "oberflaechen-architektur/33",
+            "oberflaechen-architektur/34",
+            "oberflaechen-architektur/35",
+            "oberflaechen-architektur/36",
+            "oberflaechen-architektur/37",
+            "oberflaechen-architektur/38"
+          ]
         },
         {
           "title": "3 · Weitere Ansichten umgestellt",
           "total": 6,
           "built": 0,
           "proven": 0,
-          "delivered": 0
+          "delivered": 0,
+          "tickets": [
+            "oberflaechen-architektur/40",
+            "oberflaechen-architektur/41",
+            "oberflaechen-architektur/42",
+            "oberflaechen-architektur/43",
+            "oberflaechen-architektur/72",
+            "oberflaechen-architektur/29"
+          ]
         },
         {
           "title": "4 · Umzüge der Bereiche",
           "total": 17,
           "built": 0,
           "proven": 0,
-          "delivered": 0
+          "delivered": 0,
+          "tickets": [
+            "oberflaechen-architektur/45",
+            "oberflaechen-architektur/46",
+            "oberflaechen-architektur/47",
+            "oberflaechen-architektur/48",
+            "oberflaechen-architektur/49",
+            "oberflaechen-architektur/50",
+            "oberflaechen-architektur/51",
+            "oberflaechen-architektur/52",
+            "oberflaechen-architektur/53",
+            "oberflaechen-architektur/54",
+            "oberflaechen-architektur/55",
+            "oberflaechen-architektur/56",
+            "oberflaechen-architektur/57",
+            "oberflaechen-architektur/58",
+            "oberflaechen-architektur/59",
+            "oberflaechen-architektur/60",
+            "oberflaechen-architektur/61"
+          ]
         },
         {
           "title": "5 · Letzte Ausnahmen abgeschafft",
           "total": 5,
           "built": 0,
           "proven": 0,
-          "delivered": 0
+          "delivered": 0,
+          "tickets": [
+            "oberflaechen-architektur/62",
+            "oberflaechen-architektur/63",
+            "oberflaechen-architektur/64",
+            "oberflaechen-architektur/65",
+            "oberflaechen-architektur/66"
+          ]
         }
       ],
       "metrics": {
+        "yours": 6,
+        "next": "du arbeitest am Entwurf (Tickets 12 bis 15)",
         "ready": 0,
         "criteria": {
           "done": 36,
           "total": 262
-        },
-        "yours": 6,
-        "next": "du arbeitest am Entwurf (Tickets 12 bis 15)"
-      }
+        }
+      },
+      "stand": "fork/pr-357/stand"
     }
   ],
   "cost": {
@@ -626,11 +974,11 @@
     "note": "Verbrauch bisher, fünf Sitzungen, zu Listenpreisen"
   },
   "recent": [
+    "Der Leitstand ist jetzt ein eigenes Werkzeug: Er zählt selbst aus den Tickets und lädt sich als PDF.",
     "Minimap lässt sich unter Linux im Terminal ohne Fenster starten; das erste Ticket des zweiten Meilensteins ist geliefert und kommt in die Prüfung.",
     "Umbau: erster CI-Lauf mit dem neuen Code grün, samt den betroffenen E2E-Tests.",
     "#351 aus dem Hauptprojekt liegt im Umbau, vom Review freigegeben und in der CI grün.",
     "Eigene Bau-Sitzung für den Umbau und ein Merge-Koordinator: Gespräche mit dir halten den Bau nicht mehr auf.",
-    "App-Rahmen: erster Meilenstein in der CI grün, 34 504 Unit-Tests und alle 254 E2E-Fälle.",
-    "Der mitgelieferte Agent antwortet jetzt auch mit angemeldetem Claude, und der Chat zeigt, woran er denkt."
+    "App-Rahmen: erster Meilenstein in der CI grün, 34 504 Unit-Tests und alle 254 E2E-Fälle."
   ]
 }
