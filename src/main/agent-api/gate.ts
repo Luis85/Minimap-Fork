@@ -311,6 +311,13 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
     })
   }
 
+  /** Warum der Aufrufer die Operation gar nicht erreicht. Hier öffnet der Kern ohne Fenster dessen Umgebung. */
+  async function barredFor(operation: AgentOperation, caller: Caller): Promise<Refused | undefined> {
+    if (!open(operation, caller)) return notYours
+    const opened = (await parts.environmentOpen?.(caller)) ?? true
+    return opened || operation.wholeProfile ? undefined : notOpen
+  }
+
   /**
    * Der gemeinsame Weg beider Arten: Operation, Aufrufer und Eingabe prüfen, dann `go`. Jeder Grund geht nur hinaus,
    * wenn die Operation ihn kennt, und ein Wurf ist `operation-failed`. Eine Operation der anderen Art gibt es hier nicht.
@@ -329,8 +336,8 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
     try {
       const caller = await admitted(operation, call.caller, call.folder, signal)
       if ('reason' in caller) return caller
-      if (!open(operation, caller)) return notYours
-      if ((await parts.environmentOpen?.(caller)) === false && !operation.wholeProfile) return notOpen
+      const barred = await barredFor(operation, caller)
+      if (barred) return barred
       if (!handlerFor(operation.id, caller.environment)) return off
       const input = v.safeParse(operation.input, call.input)
       if (!input.success) {
