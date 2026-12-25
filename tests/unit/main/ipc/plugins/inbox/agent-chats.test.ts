@@ -211,6 +211,18 @@ describe('Chats des mitgelieferten Agenten', () => {
     expect((await started()).ids).toEqual([SHIPPED_AGENT_ID])
   })
 
+  it('behält eine unbeantwortete schlichte Notiz, wenn zwischendurch ein Projektprofil da ist', async () => {
+    const chat = await post(note)
+    expect((await chats().open(root, SHIPPED_AGENT_ID)).map((entry) => entry.chat)).toEqual([chat])
+    await addProfile(SHIPPED_AGENT_ID)
+    // Das Profil startet auf sie nicht, und eine Notiz an das Profil bleibt auch danach liegen.
+    expect(await started()).toEqual({ profiles: [SHIPPED_AGENT_ID], ids: [] })
+    await post(note, [shippedAgentProfile])
+    expect((await started()).ids).toEqual([])
+    await rm(join(root, '.minimap', 'agents', `${SHIPPED_AGENT_ID}.md`))
+    expect((await chats().open(root, SHIPPED_AGENT_ID)).map((entry) => entry.chat)).toEqual([chat])
+  })
+
   it('holt eine schlichte Notiz nicht nach, die ein früherer Abgleich schon kannte', async () => {
     await post(note)
     const resolved = await coordinator.resolve(root)
