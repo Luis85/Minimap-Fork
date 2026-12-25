@@ -34,3 +34,7 @@ Ein gekoppeltes Gerät ruft von den Operationen dieses Tickets nur `pullRequests
   - Prüfung: standard · Test mit dem Schalter der Erweiterung; Test ohne Netz · manual
 
 ## Comments
+
+- 2026-12-25 (ABGLEICH-4): Pull Request #333 hat dem Fenstervertrag weitere lesende Einträge gegeben, die dieses Ticket noch nicht nennt: `pull-requests.claims` (die bekannten Ansprüche aller offenen Ordner für den Stapel, ohne GitHub neu zu lesen, workflows/90) mit dem Ereignis `pull-requests.claims-changed`. Es gehört zu den Einträgen, die das zweite Kriterium vor dem Bau einordnet, neben `watch-state`, `read-now` und `claim`. Zu klären ist dabei: Die Antwort geht heute über den Ordner des Aufrufers hinaus, das dritte Kriterium verlangt Daten nur dieses Ordners.
+- 2026-12-25 (ABGLEICH-4): Das Label `fastlane` liest dieses Ticket nur, etwa in `pullRequests.list`. Setzen und Entfernen ist dem Menschen vorbehalten (E264, ergänzt E124 und E258); keine Operation dieses Tickets ändert es.
+- 2026-12-25 (Entscheidung des Art-Directors): `pull-requests.claims` geklärt. Für Agenten filtert die Operation auf den Ordner des Aufrufers, wie das dritte Kriterium es verlangt; das Fenster behält die ganze Sicht. Dazu ein Test: Ein Agent mit Freigabe für Ordner A sieht nichts aus Ordner B.

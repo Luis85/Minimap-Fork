@@ -31,6 +31,7 @@ describe('Einträge, die das Menü der App nachschaltet (user-interface/05)', ()
       'go-splitDown',
       'go-splitRight',
       'go-studio',
+      'go-whiteboards',
       'go-workContexts',
       'go-workflows',
       'go-workspace',

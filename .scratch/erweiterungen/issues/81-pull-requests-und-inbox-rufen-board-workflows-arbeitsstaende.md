@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Blocked by:** agenten-zugriff/48, workflow-board/71, workflow-board/72, workflow-board/73, always-on-agents/32, always-on-agents/33, native-agent-sessions/104, native-agent-sessions/105, 40, agenten-zugriff/42, workflow-board/88, workflow-board/79, workflow-board/82, workflow-board/81, native-agent-sessions/108, always-on-agents/35, git/14, git/19, 95
+**Blocked by:** agenten-zugriff/48, workflow-board/71, workflow-board/72, workflow-board/73, always-on-agents/32, always-on-agents/33, native-agent-sessions/104, native-agent-sessions/105, 40, agenten-zugriff/42, workflow-board/88, workflow-board/79, workflow-board/82, workflow-board/81, native-agent-sessions/108, always-on-agents/35, git/14, git/19, 65, 95
 
 **Status:** ready-for-agent
 
@@ -38,3 +38,5 @@ Einträge, die dieses Ticket entfernt (10 von 122 in `tests/lint/core-glieder-er
   - Prüfung: standard · Test der Operation mit dem Aufrufer der Anfrage · manual
 
 ## Comments
+
+- 2026-12-25 (ABGLEICH-2): `machine` und `settings`, die Pull Request #333 `pull-requests` gegeben hat, haben jetzt ein Ziel in der [Einordnung](../../architecture/research/einordnung/e-host-dienste.md#stand-nach-333) (Vorschlag V23): `machine` geht mit `pullRequests.claim`, `releaseClaim` und `claims` in den Handlern im Kern auf (E192), `settings` wird der Host-Dienst `settings` aus erweiterungen/65. Dieses Ticket entfernt damit 12 Einträge statt 10 und braucht zusätzlich erweiterungen/65; V23 gilt (Entscheidung des Art-Directors, 25. Dezember 2026; der Nutzer kann sie bei der Abnahme ändern). Gezählt auf `84c76d0be` hat die Liste 131 Einträge, `pull-requests` 13. Die drei Beiträge an den Kern (`pullRequestFacts`, `pullRequestClaims`, `autopilotTemplates`) sind keine Glieder von `core` und stehen weiter ohne Ziel.

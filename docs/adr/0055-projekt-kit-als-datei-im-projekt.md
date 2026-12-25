@@ -11,7 +11,7 @@
 - **Deutsch.** Das Kit antwortet auf Deutsch, passend zu den Namen seiner Befehle; die Schlüssel in `--json` bleiben englisch (E246).
 - **Lesbar, mit Kopf.** Die Datei ist nicht minifiziert. Ihr Kopf trägt Fassung, Prüfsumme und die Lizenzen der gebündelten Pakete. Sie enthält keinen Pfad des Baurechners.
 - **Nur auf Klick, mit Diff.** Minimap schreibt und aktualisiert die Datei nur, wenn der Mensch es im Fenster auslöst, nach einem Diff. Es kennt vier Zustände, je als Wort: nicht eingerichtet, aktuell, veraltet, abweichend. Eine abweichende Datei überschreibt es nie still; „Entfernen“ löscht nur eine Datei mit dem Marker des Kits.
-- **Minimap führt das Kit nie aus.** Auch nicht das eigene. In einem fremden Klon ist die Datei fremder Code, und die Dokumentation sagt das.
+- **Minimap führt das Kit nie aus.** Auch nicht das eigene. In einem fremden Klon ist die Datei fremder Code, und die [Dokumentation](../projekt-kit.md) sagt das.
 - **Was unberührt bleibt.** Kein Eintrag in `package.json`, `.mcp.json`, `AGENTS.md` oder unter `.claude/`. Kein MCP-Server ohne die App.
 
 **Warum.** Ein Projekt soll ohne Minimap nutzbar bleiben (A13): Ein Kollege oder ein Agent ohne die App sieht Board, Blocker und Spur mit einem Befehl. Eine einzelne lesbare Datei lässt sich prüfen, vergleichen und löschen. Weil sie aus denselben Funktionen gebündelt ist wie die App, liest sie die Formate gleich.
