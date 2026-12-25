@@ -33,7 +33,7 @@
 
 **Außerdem als Idee, ohne Code:** „Page Widgets“, kleine Bausteine um eine Seite herum (`.scratch/page-widgets/`). Gebaut wird davon hier nichts.
 
-**Gebaut wird zusammen mit #357** (App-Rahmen als Hülle) in einer Sitzung, in Paketen und nach sechs Meilensteinen: `.scratch/architecture/specs/bauauftrag-umbau-und-rahmen.md`. Dieser Pull Request geht zuerst nach `main`, #357 danach.
+**Gebaut wird zusammen mit #357** (App-Rahmen als Hülle) in mehreren Sitzungen nebeneinander, in Paketen und nach sechs Meilensteinen: `.scratch/architecture/specs/bauauftrag-umbau-und-rahmen.md`. Dieser Pull Request geht zuerst nach `main`, #357 danach.
 
 ## Von Hand prüfen
 
@@ -45,9 +45,9 @@
 
 ## Offen
 
-- **Wartet auf andere Pull Requests:** 37 Tickets der ersten vier Schritte bauen erst, wenn #351 in `main` liegt. #333 und #352 sind in `main`.
+- **Als Nächstes:** der zweite Meilenstein (Schritte 1 bis 4) mit dem Test der Hypothese. #333, #351 und #352, auf die er wartete, sind in `main`.
 - **Codex und Gemini im Terminal:** Es fehlen aufgenommene Bildschirme (sessions/94, Kriterium 2); bis dahin tippt Minimap dort keine Aufträge.
-- **Fehler, die schon in `main` stecken** und hier gleich geblieben sind, je mit Ticket. Drei verlieren Daten: native-pull-requests/27 (Skript verliert Felder einer Akte), 28 (Skript stuft eine neuere Akte zurück), 29 (App speichert eine beschädigte Akte und verliert Felder). Fünf weitere schwere: azure-devops/20, reliability/17, design-studio/41 und agent-inbox/66 (eine präparierte Datei oder ein langer Name hält Minimap an), agent-driven-interactions/82 (Quiz verliert Antworten).
+- **Fehler, die schon in `main` stecken** und hier gleich geblieben sind, je mit Ticket. Drei verlieren Daten: native-pull-requests/27 (Skript verliert Felder einer Akte), 28 (Skript stuft eine neuere Akte zurück), 29 (App speichert eine beschädigte Akte und verliert Felder). Fünf weitere schwere: azure-devops/20, reliability/17, design-studio/41 und agent-inbox/66 (eine präparierte Datei hält Minimap für Sekunden an), agent-driven-interactions/82 (Quiz verliert Antworten).
 - **Mitgelieferter Agent:** Beliebig viele Chats denken zugleich; nach dem Anmelden steht bis zur nächsten Nachricht noch „Claude Code anmelden“.
 - **Studio:** Ändert ein Agent das Produktmodell, während ein Entwurf offen ist, lässt sich der Entwurf nur verwerfen (studio-ecs/67).
 - **Projekt-Kit:** Minimap legt es noch nicht selbst ins Projekt (geteilte-domaene/11); Akten aus Azure DevOps liest es nicht.
@@ -62,11 +62,11 @@
 <details>
 <summary>Für Reviewer</summary>
 
-- Plan `.scratch/architecture/specs/zielarchitektur.md`: Anforderungen A1 bis A28, Entscheidungen E1 bis E251, zwölf Schritte.
+- Plan `.scratch/architecture/specs/zielarchitektur.md`: Anforderungen A1 bis A28, Entscheidungen E1 bis E288, zwölf Schritte.
 - 271 Tickets im Format von `docs/agents/issue-tracker.md`, je mit `Plan:`, `**Anforderungen:**` und einer Zeile `Prüfung:` je Kriterium.
 - Gemeinsamer Bauauftrag mit #357 und Startprompt für die bauende Sitzung (`.scratch/architecture/specs/`).
 - Einordnungen, Entwürfe und Prüfberichte unter `.scratch/architecture/research/`, darunter die Belege je Meilenstein und die Kosten eines Pushes in der CI.
-- ADR `0054` bis `0056` und der Abschnitt „Zielarchitektur“ in `docs/architecture.md`.
+- ADR `0054` bis `0056` und `0059` und der Abschnitt „Zielarchitektur“ in `docs/architecture.md`.
 - Brechende Änderungen und neue Dateien: `docs/breaking-changes.md` (der mitgelieferte Agent, MCP-Endpunkt auf `::1`).
 - Skill `factory` samt Leitstand: `.claude/skills/factory/`; gehört zu keinem Ticket des Umbaus.
 - Befunde und Behebungen je Paket: `.scratch/architecture/reviews/`; Verlauf: `.scratch/architecture/specs/baubericht.md`.
