@@ -3,7 +3,7 @@ import { parseArgs } from 'node:util'
 import { KIT_FILE, KIT_VERSION } from '../../src/shared/project-kit/head'
 import { callOf, type Answer, type Call, type Command, type Misuse, type Need } from './command'
 import { commands } from './commands/index'
-import { problemWords, type ProjectFiles } from './files'
+import { problemWords, type Problem, type ProjectFiles } from './files'
 import { listLine } from './text'
 
 /** Was Zustand außerhalb des Projektordners hat; das fehlt jeder Antwort. */
@@ -94,30 +94,46 @@ const printableJson = (data: Record<string, unknown>): string =>
     char === '\n' ? char : `\\u${char.charCodeAt(0).toString(16).padStart(4, '0')}`
   )
 
+/** Die Antwort für `--json`, mit der Fassung des Kits voran. */
+const jsonOut = (data: Record<string, unknown>): string => printableJson({ kit: KIT_VERSION, ...data })
+
+/** Die Ausgabe zu einem falschen Aufruf: der Satz für Menschen auf `err`, mit `--json` auch als Daten auf `out`. */
+function misuseOutput({ misuse, call }: Misuse, json: boolean): Output {
+  const usage = call === undefined ? [] : [`Aufruf: ${call}`]
+  // Bei falscher Zahl der Angaben ist der Aufruf schon der ganze Satz.
+  const said = usage.includes(misuse) ? [] : [misuse, '']
+  const err = printable([...said, ...usage, `Alle Befehle: node ${KIT_FILE} hilfe`].join('\n'))
+  const out = json ? jsonOut({ error: misuse, problems: [], needsMinimap: ALWAYS_NEEDS }) : ''
+  return { out, err, exitCode: 2 }
+}
+
+/** Die Antwort für Menschen: ihr Text, darunter das Unlesbare und, wenn sie es zeigt, wofür Minimap nötig ist. */
+function textOut(answer: Answer, problems: readonly Problem[], needsMinimap: readonly Need[]): string {
+  const parts = [answer.text.trimEnd()]
+  if (problems.length)
+    parts.push(
+      '## Nicht lesbar',
+      problems.map(({ file, reason }) => listLine(`${file} ${problemWords[reason]}`)).join('\n')
+    )
+  if (answer.showsNeeds)
+    parts.push(['Minimap nötig für:', ...needsMinimap.map(({ name, why }) => `- ${name}: ${why}`)].join('\n'))
+  return printable(parts.join('\n\n'))
+}
+
+/** Die Ausgabe zu einer Antwort; Unlesbares und `failed` enden mit 1. */
+function answerOutput(answer: Answer, json: boolean): Output {
+  const problems = answer.problems ?? []
+  const needsMinimap = [...ALWAYS_NEEDS, ...(answer.needsMinimap ?? [])]
+  return {
+    out: json ? jsonOut({ ...answer.data, problems, needsMinimap }) : textOut(answer, problems, needsMinimap),
+    err: '',
+    exitCode: problems.length || answer.failed ? 1 : 0
+  }
+}
+
 /** Führt einen Aufruf aus; `kit` ist der Text der laufenden Datei. */
 export function runKit(argv: readonly string[], files: ProjectFiles, kit: string): Output {
   const json = argv.includes('--json')
-  const print = (data: Record<string, unknown>): string => printableJson({ kit: KIT_VERSION, ...data })
   const answer = answerOf(argv, files, kit)
-  if ('misuse' in answer) {
-    const usage = answer.call === undefined ? [] : [`Aufruf: ${answer.call}`]
-    // Bei falscher Zahl der Angaben ist der Aufruf schon der ganze Satz.
-    const said = usage.includes(answer.misuse) ? [] : [answer.misuse, '']
-    const err = printable([...said, ...usage, `Alle Befehle: node ${KIT_FILE} hilfe`].join('\n'))
-    const out = json ? print({ error: answer.misuse, problems: [], needsMinimap: ALWAYS_NEEDS }) : ''
-    return { out, err, exitCode: 2 }
-  }
-  const problems = answer.problems ?? []
-  const needsMinimap = [...ALWAYS_NEEDS, ...(answer.needsMinimap ?? [])]
-  const exitCode = problems.length || answer.failed ? 1 : 0
-  if (json) return { out: print({ ...answer.data, problems, needsMinimap }), err: '', exitCode }
-  const unread = problems.map(({ file, reason }) => listLine(`${file} ${problemWords[reason]}`))
-  const text = [
-    answer.text.trimEnd(),
-    ...(unread.length ? ['## Nicht lesbar', unread.join('\n')] : []),
-    ...(answer.showsNeeds
-      ? [['Minimap nötig für:', ...needsMinimap.map(({ name, why }) => `- ${name}: ${why}`)].join('\n')]
-      : [])
-  ]
-  return { out: printable(text.join('\n\n')), err: '', exitCode }
+  return 'misuse' in answer ? misuseOutput(answer, json) : answerOutput(answer, json)
 }
