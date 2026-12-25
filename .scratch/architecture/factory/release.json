@@ -1,116 +1,106 @@
 {
-  "updated": "2026-12-25T22:00:35Z",
+  "updated": "2026-12-25T22:03:46Z",
   "state": "wartet",
   "doing": "App-Rahmen M1 freigegeben, wartet auf das grüne Licht des Nutzers für den Übertrag",
   "packages": [
     {
       "id": "rahmen-1",
       "release": {
-        "commit": "4881e884f",
+        "commit": "4881e884f2cba18294066472a1aea9ae758363b2",
         "product": "frei",
         "ux": "frei",
         "architecture": "frei"
-      },
-      "cut": "4881e884f"
+      }
     },
     {
       "id": "abfragen",
       "release": {
-        "commit": "2e7face12",
+        "commit": "2e7face128c5dcd9e50352e36da565332e99bafa",
         "product": "frei",
         "ux": "frei",
         "architecture": "frei"
       },
-      "cut": "4576046ce",
-      "delivered": "4576046ce26124dd54c3928e0c73a1d461f89d09"
+      "delivered": "2e7face128c5dcd9e50352e36da565332e99bafa"
     },
     {
       "id": "kit",
       "release": {
-        "commit": "2e7face12",
+        "commit": "2e7face128c5dcd9e50352e36da565332e99bafa",
         "product": "frei",
         "ux": "frei",
         "architecture": "frei"
       },
-      "cut": "4576046ce",
-      "delivered": "4576046ce26124dd54c3928e0c73a1d461f89d09"
+      "delivered": "2e7face128c5dcd9e50352e36da565332e99bafa"
     },
     {
       "id": "agent",
       "release": {
-        "commit": "052729db9",
+        "commit": "052729db9de587f36ddcd936d3ca548bf59f3eb2",
         "product": "frei",
         "ux": "frei",
         "architecture": "frei"
       },
-      "cut": "4576046ce",
-      "delivered": "4576046ce26124dd54c3928e0c73a1d461f89d09"
+      "delivered": "052729db9de587f36ddcd936d3ca548bf59f3eb2"
     },
     {
       "id": "tueren",
       "release": {
-        "commit": "0f41309c5",
+        "commit": "0f41309c55f9c06ca4295aa3de256dd6640a500e",
         "product": "frei",
         "ux": "frei",
         "architecture": "frei"
       },
-      "cut": "4576046ce",
-      "delivered": "4576046ce26124dd54c3928e0c73a1d461f89d09"
+      "delivered": "0f41309c55f9c06ca4295aa3de256dd6640a500e"
     },
     {
       "id": "terminal",
       "release": {
-        "commit": "72fea9733",
+        "commit": "72fea9733b15fecf6a34b9e99d6064968c48f762",
         "product": "frei",
         "ux": "frei",
         "architecture": "frei"
       },
-      "cut": "4576046ce",
-      "delivered": "4576046ce26124dd54c3928e0c73a1d461f89d09"
+      "delivered": "72fea9733b15fecf6a34b9e99d6064968c48f762"
     },
     {
       "id": "kern",
       "release": {
-        "commit": "489728563",
+        "commit": "489728563eb75b7a4d46f8ffe0a9afda18970e65",
         "product": "frei",
         "ux": "frei",
         "architecture": "frei"
       },
-      "cut": "4576046ce",
-      "delivered": "4576046ce26124dd54c3928e0c73a1d461f89d09"
+      "delivered": "489728563eb75b7a4d46f8ffe0a9afda18970e65"
     },
     {
       "id": "ecs",
       "release": {
-        "commit": "6c9baade4",
+        "commit": "6c9baade4ea2c052a1bf422a2ab15d00c248a35f",
         "product": "frei",
         "ux": "frei",
         "architecture": "frei"
       },
-      "cut": "4576046ce",
-      "delivered": "4576046ce26124dd54c3928e0c73a1d461f89d09"
+      "delivered": "6c9baade4ea2c052a1bf422a2ab15d00c248a35f"
     },
     {
       "id": "main",
       "release": {
-        "commit": "35d20d6d3",
+        "commit": "35d20d6d32b120fb1bb7d88afdb9cceb2ff8265c",
         "product": "frei",
         "ux": "frei",
         "architecture": "frei"
       },
-      "cut": "4576046ce",
-      "delivered": "4576046ce26124dd54c3928e0c73a1d461f89d09"
+      "delivered": "35d20d6d32b120fb1bb7d88afdb9cceb2ff8265c"
     },
     {
       "id": "leitstand",
       "release": {
-        "commit": "1db700e7e",
+        "commit": "1db700e7e8a5ee900bb9b32d814b7c665146d649",
         "product": "frei",
         "ux": "frei",
         "architecture": "frei"
       },
-      "cut": "4576046ce",
-      "delivered": "4576046ce26124dd54c3928e0c73a1d461f89d09"
+      "delivered": "1db700e7e8a5ee900bb9b32d814b7c665146d649"
     }
   ],
   "findings": [],
@@ -118,6 +108,9 @@
   "handover": [
     "M1 Umbau: übertragen, 4576046ce26124dd54c3928e0c73a1d461f89d09, Entwurf grün auf #369. Basis für den Schnitt M2.",
     "M1 App-Rahmen: freigegeben, 4881e884f2cba18294066472a1aea9ae758363b2, Branch pr-357/freigegeben. Wartet auf das grüne Licht des Nutzers; Anleitung uebertrag-357.md. Nach dem Übertrag delivered setzen.",
+    "Seit 22:03 UTC gelten shared-rules.md, run-files.md und departments.md auf stand-m2 (44192f946). Nach jedem Verdichten neu lesen.",
+    "Nächste UX-Prüfung zusätzlich hell und dunkel mit Bildern; am Schnitt des Rahmens nicht eigens belegt.",
+    "Nach dem Übertrag von #357: Commit im Hauptprojekt selbst nachsehen, delivered setzen, Merge und Art-Director Bescheid geben (pr-357/stand und #3 warten darauf).",
     "Vor jeder Übergabe auf genau dem Commit: check:push -- --voll (oxlint notfalls allein), Tests zu den Dokumenten, main und Branch im Hauptprojekt enthalten, keine Laufdateien, Nummern nicht doppelt.",
     "Kein Push ins Hauptprojekt; lokale Sitzung, je Übertrag eigenes grünes Licht des Nutzers."
   ]
