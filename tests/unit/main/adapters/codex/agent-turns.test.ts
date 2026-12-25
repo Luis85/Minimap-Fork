@@ -179,8 +179,27 @@ it('gilt die Schicht des Projekts nach dem Öffnen des Threads, beginnt kein Tur
   expect(server.paramsOf('turn/start')).toEqual([])
 })
 
-it.each(['workspace', 'full'] as const)('%s schreibt nur im Ordner, ohne Netz', async (capabilityProfile) => {
-  const { server } = await run({ model: decides({ kind: 'no_reply' }) }, { capabilityProfile })
+it('workspace schreibt mit Minimaps Werkzeugen; Codex selbst liest nur', async () => {
+  const { server } = await run({ model: decides({ kind: 'no_reply' }) }, { capabilityProfile: 'workspace' })
+  expect(server.paramsOf('turn/start')[0]).toMatchObject({ sandboxPolicy: { type: 'readOnly', networkAccess: false } })
+  expect(server.paramsOf('thread/start')[0]).toMatchObject({
+    config: { mcp_servers: { minimap_folder: { env: { MINIMAP_TURN_WRITES: '[]' } } } }
+  })
+  const reading = await run({ model: decides({ kind: 'no_reply' }) })
+  expect(JSON.stringify(reading.server.paramsOf('thread/start')[0])).not.toContain('MINIMAP_TURN_WRITES')
+})
+
+it('nennt dem Server die Ordner, in denen Git seine Hooks sucht', async () => {
+  const server = fakeCodexTurnServer({ model: decides({ kind: 'no_reply' }) })
+  const turns = server.turns({ hooksFolders: async () => ['.githooks'] })
+  await collect(turns.startTurn(turnInput({ capabilityProfile: 'workspace' }), new AbortController().signal))
+  expect(server.paramsOf('thread/start')[0]).toMatchObject({
+    config: { mcp_servers: { minimap_folder: { env: { MINIMAP_TURN_WRITES: '[".githooks"]' } } } }
+  })
+})
+
+it('full schreibt nur im Ordner, ohne Netz', async () => {
+  const { server } = await run({ model: decides({ kind: 'no_reply' }) }, { capabilityProfile: 'full' })
   // Der Thread liest nur; so trägt Codex den Ordner auch ohne Entscheidung nicht als vertraut ein.
   expect(server.paramsOf('thread/start')[0]).toMatchObject({ sandbox: 'read-only' })
   expect(server.paramsOf('turn/start')[0]).toMatchObject({
@@ -243,15 +262,57 @@ it('lehnt die Rückfrage eines MCP-Servers ab und verlangt die Berechtigung', as
 
 it.each([
   ['read-only', { kind: 'result' }],
-  ['workspace', { kind: 'failure', reason: 'permission-required' }],
+  ['workspace', { kind: 'result' }],
   ['full', { kind: 'failure', reason: 'permission-required' }]
 ] as const)('eine abgelehnte Dateiänderung in %s ergibt %o', async (capabilityProfile, end) => {
-  // Nur lesend gibt es das Werkzeug wie bei Claude nicht: abgelehnt, und der Turn antwortet weiter.
+  // Ohne Shell gibt es das Werkzeug wie bei Claude nicht: abgelehnt, und der Turn antwortet weiter.
   const model: FakeTurnServerOptions['model'] = async (turn) => {
     expect(await turn.ask('item/fileChange/requestApproval')).toEqual({ decision: 'decline' })
     decides({ kind: 'reply', body: 'nicht geändert' })(turn)
   }
   expect((await run({ model }, { capabilityProfile })).last).toMatchObject(end)
+})
+
+it('nennt nach einem Versuch mit apply_patch einmal die richtigen Werkzeuge; nur lesend nichts', async () => {
+  const model: FakeTurnServerOptions['model'] = async (turn) => {
+    await turn.ask('item/fileChange/requestApproval')
+    await turn.ask('item/fileChange/requestApproval')
+    decides({ kind: 'no_reply' })(turn)
+  }
+  const { server } = await run({ model }, { capabilityProfile: 'workspace' })
+  const steered = server.paramsOf('turn/steer')
+  expect(steered).toHaveLength(1)
+  expect(steered[0]).toMatchObject({ threadId: [...server.threads][0], expectedTurnId: expect.any(String) })
+  for (const word of ['minimap_folder', 'edit_file', 'write_file', 'apply_patch'])
+    expect(JSON.stringify(steered[0])).toContain(word)
+  expect((await run({ model })).server.paramsOf('turn/steer')).toEqual([])
+})
+
+it.each(['read-only', 'workspace'] as const)(
+  '%s hält an, wenn Codex trotz abgeschalteter Shell einen Befehl nimmt',
+  async (capabilityProfile) => {
+    const ran = await run(
+      { model: (turn) => turn.notify('item/started', { item: { type: 'commandExecution', id: 'b' } }) },
+      { capabilityProfile }
+    )
+    expect(ran.last).toEqual({ kind: 'failure', reason: 'program-incompatible' })
+    expect(ran.server.paramsOf('turn/interrupt')).toHaveLength(1)
+    const asked = await run(
+      { model: async (turn) => void (await turn.ask('item/commandExecution/requestApproval')) },
+      { capabilityProfile }
+    )
+    expect(asked.last).toEqual({ kind: 'failure', reason: 'program-incompatible' })
+  }
+)
+
+it('baut eine Session neu auf, wenn Codex das Fortsetzen mit unbekanntem Wortlaut ablehnt', async () => {
+  const replies = {
+    'thread/resume': () => {
+      throw { code: -32600, message: 'conversation unavailable' }
+    }
+  }
+  const { last } = await run({ replies }, { session: { kind: 'resume', id: NEW } })
+  expect(last).toEqual({ kind: 'failure', reason: 'session-not-found' })
 })
 
 it('ein eigenes Programm in environments.toml startet nicht', async () => {
@@ -265,14 +326,17 @@ it('ein eigenes Programm in environments.toml startet nicht', async () => {
 
 it('lehnt jede Freigabe ab, lässt den Turn auslaufen und verlangt dann die Berechtigung', async () => {
   const replies: unknown[] = []
-  const { last, events } = await run({
-    async model(turn) {
-      replies.push(await turn.ask('item/commandExecution/requestApproval'))
-      replies.push(await turn.ask('item/fileChange/requestApproval'))
-      replies.push(await turn.ask('item/permissions/requestApproval'))
-      decides({ kind: 'reply', body: 'ohne' })(turn)
-    }
-  })
+  const { last, events } = await run(
+    {
+      async model(turn) {
+        replies.push(await turn.ask('item/commandExecution/requestApproval'))
+        replies.push(await turn.ask('item/fileChange/requestApproval'))
+        replies.push(await turn.ask('item/permissions/requestApproval'))
+        decides({ kind: 'reply', body: 'ohne' })(turn)
+      }
+    },
+    { capabilityProfile: 'full' }
+  )
   expect(replies).toEqual([{ decision: 'decline' }, { decision: 'decline' }, { error: expect.anything() }])
   expect(events.filter(({ kind }) => kind === 'permission-required')).toHaveLength(1)
   expect(last).toEqual({ kind: 'failure', reason: 'permission-required' })

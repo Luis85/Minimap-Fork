@@ -227,7 +227,11 @@ export class DeliveryEngine {
     if (!(await this.canStart(rowsIn(items), profile, bound))) return
     const id = bound ?? sessionIdFrom(this.runtime.uuid())
     if (!id) return
-    const reservation = await this.reserve(items, id, account)
+    const reservation = await this.reserve(items, {
+      sessionId: id,
+      sessionState: bound ? undefined : 'pending',
+      account
+    })
     // Den Grund, etwa einen belegten Empfänger, kennt nur der gemeinsame Anspruch.
     if (!reservation) return this.reproject(!!row.managed)
     const template = !bound ? await turnTemplate(this.runtime, this.root, profile) : undefined
@@ -283,8 +287,7 @@ export class DeliveryEngine {
   /** Alle Nachrichten des Bündels gehen in einer Zeile des Journals an den Lauf, oder keine. */
   private async reserve(
     items: Bundle,
-    sessionId: SessionId,
-    account: DeliveryRecord['account']
+    session: Omit<Parameters<typeof reserveBundle>[1], 'runId'>
   ): Promise<ReservedBundle | undefined> {
     const now = this.now()
     const rows = rowsIn(items)
@@ -296,7 +299,7 @@ export class DeliveryEngine {
     const begun = await this.select.begin(rows, now)
     if (!begun) return undefined
     const included = items.filter(({ row }) => begun.ids.has(row.id))
-    const reserved = reserveBundle(included, { sessionId, account, runId: begun.runId }, now)
+    const reserved = reserveBundle(included, { ...session, runId: begun.runId }, now)
     const lead = reserved.at(-1)
     if (!lead || !(await this.setAll(rowsIn(reserved), 'running'))) return undefined
     return [...reserved.slice(0, -1), lead]
@@ -378,7 +381,7 @@ export class DeliveryEngine {
     const live = () =>
       !turn.controller.signal.aborted && this.now() < input.deadline && this.select.current(rows, turn.profile)
     if (!(await sourceIsCurrent(this.runtime, this.root, rows, live))) return undefined
-    const reservation = await this.reserve(items, id, place.account)
+    const reservation = await this.reserve(items, { sessionId: id, sessionState: 'pending', account: place.account })
     if (!reservation) return undefined
     turn.row = leading(reservation).row
     turn.resumes = false

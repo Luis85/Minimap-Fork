@@ -5,7 +5,10 @@ import { turnEventSchema, type TurnDecision, type TurnEvent, type TurnInput } fr
 import type { SessionId } from '../../shared/brands'
 import type { AgentTurns } from '../ports/agent-provider'
 
-export type TurnOutcome = { decision: TurnDecision } | { reason: DeliveryReason }
+/** `sessionEnded`: Der Anbieter hat die Session nach dem Turn verworfen (agent-inbox/61). */
+export type TurnOutcome = ({ decision: TurnDecision } | { reason: DeliveryReason }) & {
+  sessionEnded?: true | undefined
+}
 
 /** Liest einen Turn des Anbieters bis zu seinem Ergebnis; ohne eindeutiges Ende bleibt er `unclear`. */
 export async function collectTurn(
@@ -39,9 +42,10 @@ export async function collectTurn(
 function terminalOutcome(event: TurnEvent, id: SessionId, permissionRequired: boolean): TurnOutcome | undefined {
   if (event.kind === 'session-bound' && event.sessionId !== id) return { reason: 'unclear' }
   if (event.kind === 'result') {
-    return permissionRequired ? { reason: 'permission-required' } : { decision: event.decision }
+    const { decision, sessionEnded } = event
+    return { ...(permissionRequired ? { reason: 'permission-required' } : { decision }), sessionEnded }
   }
-  if (event.kind === 'failure') return { reason: event.reason }
+  if (event.kind === 'failure') return { reason: event.reason, sessionEnded: event.sessionEnded }
   return undefined
 }
 

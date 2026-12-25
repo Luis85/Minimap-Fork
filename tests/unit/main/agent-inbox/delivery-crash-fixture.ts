@@ -19,14 +19,14 @@ const writer = createInboxThreadWriter(environmentFiles)
 export type CrashProvider = 'claude-code' | 'codex' | 'ollama' | 'gemini'
 
 /** Der echte Adapter des Anbieters über seiner simulierten Gegenseite, mit demselben Modell wie der Ersatz. */
-function turnsOf(provider: CrashProvider, act: (agentId: string) => TurnEvent) {
+function turnsOf(provider: CrashProvider, folder: string, act: (agentId: string) => TurnEvent) {
   let current = ''
   const { turns } = inboxProviders
     .find((entry) => entry.provider === provider)!
     .bench(() => {
       const event = act(current)
       return event.kind === 'result' ? { ...event.decision } : 'permission'
-    })
+    }, folder)
   return (input: TurnInput, signal: AbortSignal) => {
     current = input.agentId
     return turns.startTurn(input, signal)
@@ -50,7 +50,7 @@ export async function crashFixture(directory: string, boundary?: string, provide
         const { deliveries } = JSON.parse(line) as { deliveries?: { status: string; approvalId?: string }[] }
         const row = deliveries?.[0]
         if (row?.status === 'running' && !row.approvalId) running++
-        // Die zweite Zeile „running“ hält die Session fest, die der Anbieter vergeben hat (`noteSession`).
+        // Die zweite Zeile „running“ hält die Session fest, die der Anbieter bestätigt hat (`noteSession`).
         const noted = row?.status === 'running' && running > 1 ? 'session' : row?.status
         const phase = row?.status === 'running' && row.approvalId ? 'approval' : noted
         if (cut === 'torn-' + phase) {
@@ -75,7 +75,7 @@ export async function crashFixture(directory: string, boundary?: string, provide
     if (agentId === 'relay') return { kind: 'result', decision: { kind: 'no_reply' } }
     return { kind: 'result', decision: { kind: 'reply', body: 'Gespeicherte Antwort' } }
   }
-  const turns = provider === 'claude-code' ? undefined : turnsOf(provider, act)
+  const turns = turnsOf(provider, join(directory, 'verläufe'), act)
   const runtime: DeliveryRuntime = {
     now: Date.now,
     uuid: randomUUID,
@@ -86,8 +86,7 @@ export async function crashFixture(directory: string, boundary?: string, provide
       turns: {
         async *startTurn(input, signal) {
           starts.push(input.deliveryId)
-          if (turns) yield* turns(input, signal)
-          else yield act(input.agentId)
+          yield* turns(input, signal)
         }
       }
     },

@@ -33,7 +33,7 @@ export const STEP_LIMIT = 25
  * Nachrichten weg, bis der Rest passt; der gekürzte Prompt liegt darum nahe an der Grenze (gemessen mit 0.40.24 bei
  * `num_ctx` 2048: 1790 und 1800 Tokens).
  */
-const WINDOW_FULL = 0.85
+export const WINDOW_FULL = 0.85
 
 /** Dieselbe Grenze wie bei Claude und Codex: so viel Überlegung je Lauf hält das Journal, der Rest fällt weg. */
 const REASONING_LIMIT = 256 * 1024
@@ -81,8 +81,6 @@ export interface RunSetup {
   signal: AbortSignal
   /** So viele Werkzeugaufrufe statt `STEP_LIMIT`; ein Agenten-Turn hat dazu seine Frist. */
   steps?: number | undefined
-  /** Erfährt den Namen eines Werkzeugs, das das Modell rief, obwohl es nicht angeboten war. */
-  unoffered?: ((name: string) => void) | undefined
 }
 
 // Der Server brach weg (G18): kein Wiederholen, das eigene Wort statt „Verbindung verloren“.
@@ -104,8 +102,11 @@ function failureOf(reason: OllamaReason, setup: RunSetup, progress: Progress): L
   const lacking = (progress.tools.length > 0 && !setup.model.tools) || (setup.think && !setup.model.thinking)
   if (reason === 'rejected' && lacking) return 'unsupported'
   if (reason === 'server-unreachable' && progress.answered) return 'server-crashed'
-  return failures[reason] ?? 'failed'
+  return loopReason(reason)
 }
+
+/** Der Grund der API in einem Lauf, ohne Blick auf Fähigkeiten und Verlauf. */
+export const loopReason = (reason: OllamaReason): LoopReason => failures[reason] ?? 'failed'
 
 async function round(setup: RunSetup, progress: Progress) {
   const { context, emit } = setup
@@ -176,7 +177,6 @@ async function callTool(
   setup.emit({ kind: 'tool', tool: running })
   // Ein Aufruf eines nicht angebotenen Werkzeugs (etwa Schreiben im Profil „nur lesen“) läuft nie.
   if (!offered.has(call.name)) {
-    setup.unoffered?.(call.name)
     const text = toolReasonMessage('unknown-tool', setup.text)
     setup.emit({ kind: 'tool', tool: finishedTool(running, 'failed', text) })
     return { text }

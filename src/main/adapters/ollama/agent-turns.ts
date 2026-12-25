@@ -18,18 +18,20 @@ import {
 import type { SessionId } from '../../../shared/brands'
 import { OLLAMA_TURN_PROFILES, profileList } from '../../../shared/cli-calls/profiles'
 import type { Refused } from '../../../shared/file-problem'
+import { FORBIDDEN_REASONS } from '../../../shared/local-agent/tools'
 import { composeTurnPrompt, DECISION_SCHEMA, turnRefusal } from '../../../shared/prompts/compose'
-import { catalogueTexts, type PromptTextOf } from '../../../shared/prompts/text-of'
+import { catalogueTexts, fillPlaceholders, type PromptTextOf } from '../../../shared/prompts/text-of'
 import type { AgentTurns } from '../../ports/agent-provider'
 import type { EnvironmentFiles } from '../../ports/environment-files'
-import type { ToolRegistry, TurnToolSource } from '../../ports/local-tools'
+import type { ToolRegistry, ToolResult, TurnToolSource } from '../../ports/local-tools'
 import type { OllamaApi, OllamaCapability, OllamaMessage } from '../../ports/ollama-api'
 import { readableText, readDecision } from '../decision-text'
 import { failure, turnEvents, type TurnEvents } from '../turn-events'
 import type { ContextStore, OllamaContext } from './context-store'
 import { chatModel } from './models'
 import { systemPrompt } from './prompt'
-import { runLoop, type LoopReason, type RunBody, type RunSetup } from './run'
+import { resultBudget, type ResultBudget } from './result-budget'
+import { loopReason, runLoop, windowFull, type LoopReason, type RunBody, type RunSetup } from './run'
 
 export interface OllamaTurnsDeps {
   api: Pick<OllamaApi, 'show' | 'chat'>
@@ -66,9 +68,9 @@ const reasons: Readonly<Record<LoopReason, TurnFailureReason>> = {
   failed: 'failed'
 }
 
-/** Diese Gründe eines Werkzeugs heißen: Das Profil deckt den Aufruf nicht. */
-const FORBIDDEN: readonly string[] = ['outside', 'denied']
-const WRITES: readonly string[] = ['edit_file', 'write_file']
+const FORBIDDEN: readonly string[] = FORBIDDEN_REASONS
+/** So lang darf der Hinweis sein, mit dem ein Werkzeug seine eigene Kürzung nennt. */
+const NOTE_CHARS = 300
 /** Ein lokales Modell denkt oder denkt nicht. */
 const THINKS: readonly string[] = ['high', 'xhigh', 'max']
 
@@ -88,18 +90,37 @@ interface Ready {
   save: () => Promise<boolean>
 }
 
-/** Das Register des Turns: mit Abbruch, ohne Bilder für ein Modell, das keine sieht, und mit Blick auf Verbotenes. */
-function watchedRegistry(
-  registry: ToolRegistry,
-  { sees, signal, forbidden }: { sees: boolean; signal: AbortSignal; forbidden: () => void }
-): ToolRegistry {
+interface Watch {
+  sees: boolean
+  signal: AbortSignal
+  budget: ResultBudget
+  text: PromptTextOf
+  forbidden: () => void
+}
+
+/**
+ * Das Register des Turns: mit Abbruch, ohne Bilder für ein Modell, das keine sieht, mit Blick auf Verbotenes und mit
+ * Ergebnissen, die ins Fenster passen. Ein Werkzeug der Inbox kennt die Grenze nicht; sein Text endet dann mittendrin.
+ */
+function watchedRegistry(registry: ToolRegistry, { sees, signal, budget, text, forbidden }: Watch): ToolRegistry {
+  const cut = (result: ToolResult, most: number): ToolResult => {
+    if ('reason' in result || result.text.length <= most + NOTE_CHARS) return result
+    const note = fillPlaceholders(text('ollama.result.cut'), { count: String(most) })
+    return { ...result, text: `${result.text.slice(0, most)}\n${note}` }
+  }
   return {
     list: () => registry.list().filter(({ name }) => sees || name !== 'view_image'),
     async call(name, input, context) {
-      const step = await registry.call(name, input, { ...context, signal })
-      if (step.kind === 'approval') forbidden()
-      else if ('reason' in step.result && FORBIDDEN.includes(step.result.reason)) forbidden()
-      return step
+      const most = budget.most()
+      const step = await registry.call(name, input, { ...context, signal, maxChars: most })
+      if (step.kind === 'approval') {
+        forbidden()
+        return step
+      }
+      const result = cut(step.result, most)
+      if ('text' in result) budget.gave(result.text.length)
+      else if (FORBIDDEN.includes(result.reason)) forbidden()
+      return { ...step, result }
     }
   }
 }
@@ -111,7 +132,7 @@ const withoutImages = (messages: readonly OllamaMessage[]) => messages.map(({ im
 const lastText = ({ messages }: OllamaContext) => messages.findLast(({ role }) => role === 'assistant')?.content
 
 /** Der laufende Text eines Turns; je Antwort des Modells beginnt das Lesen neu. */
-function readableRuns(events: Pick<TurnEvents, 'emit' | 'text'>) {
+function readableRuns(events: Pick<TurnEvents, 'emit' | 'text'>, budget: ResultBudget) {
   let read = readableText()
   let used = 0
   return {
@@ -122,6 +143,7 @@ function readableRuns(events: Pick<TurnEvents, 'emit' | 'text'>) {
       if (body.kind !== 'context-usage') return
       read = readableText()
       used = body.usage?.used ?? 0
+      budget.measured(used)
     },
     used: () => used
   }
@@ -129,12 +151,15 @@ function readableRuns(events: Pick<TurnEvents, 'emit' | 'text'>) {
 
 /**
  * Die Entscheidung: aus der letzten Antwort, sonst aus einer weiteren Anfrage ohne Werkzeuge, deren Form Ollama
- * erzwingt (`format`). Kleine Modelle antworten nach Werkzeugen oft in Prosa.
+ * erzwingt (`format`). Kleine Modelle antworten nach Werkzeugen oft in Prosa. Scheitert die Anfrage, sagt der Grund es.
  */
-async function decide(setup: RunSetup): Promise<TurnDecision | undefined> {
+async function decide(
+  setup: RunSetup,
+  events: Pick<TurnEvents, 'emit'>
+): Promise<{ decision: TurnDecision; used?: number } | Refused<TurnFailureReason>> {
   const { api, context, system, model, contextLength, signal } = setup
   const read = readDecision(lastText(context))
-  if (read) return read
+  if (read) return { decision: read }
   const ask: OllamaMessage = { role: 'user', content: setup.text('turn.decision') }
   let answer = ''
   const reply = await api.chat(
@@ -150,9 +175,20 @@ async function decide(setup: RunSetup): Promise<TurnDecision | undefined> {
       if (part.kind === 'text') answer += part.text
     }
   )
-  const decision = 'reason' in reply ? undefined : readDecision(answer)
-  if (decision) context.messages.push(ask, { role: 'assistant', content: answer })
-  return decision
+  if ('reason' in reply) {
+    if (reply.reason === 'canceled') return { reason: 'canceled' }
+    // Die Schleife hatte schon Antworten: Ein Server, der jetzt fehlt, brach mitten im Turn weg.
+    return { reason: reply.reason === 'server-unreachable' ? 'unclear' : reasons[loopReason(reply.reason)] }
+  }
+  const { promptTokens, outputTokens, doneReason } = reply.value
+  events.emit({ kind: 'usage', inputTokens: promptTokens, outputTokens })
+  const decision = readDecision(answer)
+  if (!decision) {
+    const full = doneReason === 'length' || windowFull(promptTokens, contextLength)
+    return { reason: full ? 'too-large' : 'invalid-result' }
+  }
+  context.messages.push(ask, { role: 'assistant', content: answer })
+  return { decision, used: promptTokens + outputTokens }
 }
 
 export function ollamaTurns(deps: OllamaTurnsDeps): AgentTurns {
@@ -199,16 +235,17 @@ export function ollamaTurns(deps: OllamaTurnsDeps): AgentTurns {
     const { cwd, session, managedMcp } = input
     const model = chatModel({ name: prepared.model, size: 0, contextLength: null }, capabilities)
     if (!model) return failure('model-without-tools')
+    const origin = { cwd, threadId: input.threadId }
     const save = () => {
       // Eine Session der Version 2 setzt niemand fort.
       if (managedMcp) return Promise.resolve(true)
-      return store.write(session.id, { ...context, messages: withoutImages(context.messages) })
+      return store.write(session.id, { ...context, messages: withoutImages(context.messages), origin })
     }
     context.model = model.name
     if (!(await save())) return failure('failed')
     events.emit({ kind: 'session-bound', sessionId: session.id })
-    const tools = await deps.tools({ folder: cwd, writes, handle: managedMcp?.handle })
-    if ('reason' in tools) return failure(tools.reason)
+    const tools = await deps.tools({ folder: cwd, writes, handle: managedMcp?.handle, signal })
+    if ('reason' in tools) return failure(tools.reason === 'aborted' ? 'canceled' : tools.reason)
     try {
       return await loop({ prepared, model, registry: tools.registry, save }, events, signal)
     } finally {
@@ -224,17 +261,20 @@ export function ollamaTurns(deps: OllamaTurnsDeps): AgentTurns {
       if (!seen.forbidden) events.emit({ kind: 'permission-required' })
       seen.forbidden = true
     }
-    const watched = watchedRegistry(registry, { sees: capabilities.includes('vision'), signal, forbidden: forbid })
+    const contextLength = deps.contextLength(model.name)
+    const budget = resultBudget(contextLength)
+    const sees = capabilities.includes('vision')
+    const watched = watchedRegistry(registry, { sees, signal, budget, text: promptText, forbidden: forbid })
     const names = watched.list().map(({ name }) => name)
     const system = await systemPrompt(deps.files, { cwd, tools: names, writes: writes ? 'free' : 'none' }, promptText)
-    const text = readableRuns(events)
+    const text = readableRuns(events, budget)
     const setup: RunSetup = {
       api,
       registry: watched,
       readOnly: !writes,
       model,
       think: model.thinking && THINKS.includes(input.effort ?? ''),
-      contextLength: deps.contextLength(model.name),
+      contextLength,
       system,
       text: promptText,
       cwd,
@@ -246,16 +286,30 @@ export function ollamaTurns(deps: OllamaTurnsDeps): AgentTurns {
       },
       ask: async () => 'deny',
       signal,
-      steps: TURN_STEPS,
-      unoffered: (name) => WRITES.includes(name) && forbid()
+      steps: TURN_STEPS
     }
     const failed = await stopped(await runLoop(setup, prepared.text), input.session, seen)
-    if (failed) return failure(failed)
-    const decision = await decide(setup)
+    if (failed) return failed
+    const decided = await decide(setup, events)
     if (signal.aborted) return failure('canceled')
-    if (text.used() >= setup.contextLength * KEEP_BELOW) await store.remove(input.session.id)
-    else await save()
-    return decision ? ({ kind: 'result', decision } as const) : failure('invalid-result')
+    if ('reason' in decided) {
+      if (decided.reason !== 'too-large') return failure(decided.reason)
+      return ended(input.session, failure(decided.reason))
+    }
+    const { decision, used = text.used() } = decided
+    const result = { kind: 'result', decision } as const
+    if (used >= contextLength * KEEP_BELOW) return ended(input.session, result)
+    await save()
+    return result
+  }
+
+  /** Der Verlauf ist weg; die Inbox soll die Session vergessen, statt sie erst vergeblich fortzusetzen. */
+  async function ended<E extends Extract<TurnEvent, { kind: 'result' | 'failure' }>>(
+    { id }: TurnInput['session'],
+    outcome: E
+  ): Promise<E> {
+    await store.remove(id)
+    return { ...outcome, sessionEnded: true }
   }
 
   /** Warum nach der Schleife keine Entscheidung kommt; ohne Grund ist sie zu Ende gelaufen. */
@@ -263,15 +317,13 @@ export function ollamaTurns(deps: OllamaTurnsDeps): AgentTurns {
     end: Awaited<ReturnType<typeof runLoop>>,
     session: TurnInput['session'],
     { forbidden, called }: { forbidden: boolean; called: boolean }
-  ): Promise<TurnFailureReason | undefined> {
-    if (end.kind === 'failed' && end.reason === 'context-full') {
-      await store.remove(session.id)
-      // Schon der alte Verlauf füllte das Fenster, und nichts ist geschehen: neu aufbauen statt scheitern.
-      if (session.kind === 'resume' && !called) return 'session-not-found'
-    }
-    if (forbidden) return 'permission-required'
-    if (end.kind === 'failed') return reasons[end.reason]
-    return end.kind === 'interrupted' ? 'canceled' : undefined
+  ): Promise<TurnEvent | undefined> {
+    const full = end.kind === 'failed' && end.reason === 'context-full'
+    // Schon der alte Verlauf füllte das Fenster, und nichts ist geschehen: neu aufbauen statt scheitern.
+    if (full && session.kind === 'resume' && !called) return ended(session, failure('session-not-found'))
+    const reason = forbidden ? 'permission-required' : end.kind === 'failed' ? reasons[end.reason] : 'canceled'
+    if (full) return ended(session, failure(reason))
+    return forbidden || end.kind !== 'completed' ? failure(reason) : undefined
   }
 
   /** Mit der Frist des Turns; eine abgelaufene Frist ist kein Abbruch durch den Nutzer. */

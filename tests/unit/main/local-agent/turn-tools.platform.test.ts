@@ -5,9 +5,13 @@
 import { mkdir, mkdtemp, readdir, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, beforeEach, expect, it } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { realFolder } from '@src/main/adapters/node-files/real-folder'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
+import { ripgrepFolderSearch } from '@src/main/adapters/ripgrep/folder-search'
+import { turnTools } from '@src/main/local-agent'
 import { folderWriteTools } from '@src/main/local-agent/write-tools'
+import { managedInboxTools } from '@src/shared/agent-provider'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import { catalogueTexts } from '@src/shared/prompts/text-of'
 
@@ -54,10 +58,71 @@ it.each([
   'harmlos/hooks/pre-commit',
   'unter/.claude/settings.json',
   '.mcp.json',
-  '.vscode/tasks.json'
+  '.vscode/tasks.json',
+  '.husky/pre-commit',
+  '.config/git/config',
+  '.cargo/config.toml',
+  'paket/.npmrc',
+  'gradle/wrapper/gradle-wrapper.properties',
+  '.minimap/agents/tester.md',
+  '.Minimap/Chats/a/001.md',
+  '.minimap/templates/a.md',
+  'src/../.minimap/agents/tester.md'
 ])('schreibt nicht, was Werkzeuge steuert: %s', async (path) => {
-  expect(await use('write_file', { path, content: 'x' })).toMatchObject({ reason: 'denied' })
+  expect(await use('write_file', { path, content: 'x' })).toMatchObject({ reason: 'protected' })
   expect(await readdir(join(folder, '.git'))).toEqual(['config'])
+})
+
+it('schreibt in den übrigen Dateien von Minimap', async () => {
+  const path = '.minimap/pull-requests/a.md'
+  expect(await use('write_file', { path, content: 'x' })).not.toHaveProperty('reason')
+})
+
+it('schreibt nicht dort, wo Git seine Hooks sucht', async () => {
+  const [, write] = folderWriteTools(environmentFiles, ['.githooks'])
+  const context = { folder, callId: 'c', text: catalogueTexts('en') }
+  const step = (path: string) => write!.call({ path, content: 'x' }, context)
+  expect(await step('.githooks/post-commit')).toEqual({ kind: 'result', result: { reason: 'protected' } })
+  expect(await step('andere/.githooks/a')).toMatchObject({ kind: 'result', result: { text: expect.any(String) } })
+})
+
+it('schützt auch ein Projekt, das selbst hinter einem Verweis liegt', async () => {
+  const named = absolutePath(join(folder, '..', 'verweis'))
+  await symlink(folder, named, kind)
+  const source = turnTools({
+    files: environmentFiles,
+    search: ripgrepFolderSearch,
+    realFolder,
+    clients: { connect: async () => ({ reason: 'failed' }) as never },
+    inboxProgram: async () => undefined
+  })
+  const tools = await source({ folder: named, writes: true, handle: undefined, signal: new AbortController().signal })
+  if ('reason' in tools) throw new Error(tools.reason)
+  const call = (path: string) =>
+    tools.registry.call('write_file', { path, content: 'x' }, { folder: named, callId: 'c' } as never)
+  expect(await call('harmlos/pre-commit')).toMatchObject({ result: { reason: 'protected' } })
+  expect(await call(join(named, 'neu.md'))).toMatchObject({ result: { text: expect.any(String) } })
+  expect(await readFile(join(folder, 'neu.md'), 'utf8')).toBe('x')
+})
+
+it('wartet beim Abbruch nicht auf das Programm der Inbox und beendet es, wenn es doch noch kommt', async () => {
+  const stop = new AbortController()
+  let ready: (value: unknown) => void = () => {}
+  const close = vi.fn(async () => {})
+  const source = turnTools({
+    files: environmentFiles,
+    search: ripgrepFolderSearch,
+    realFolder,
+    clients: { connect: () => new Promise((resolve) => (ready = resolve as never)) } as never,
+    inboxProgram: async () => 'C:/Minimap/minimap-inbox.exe'
+  })
+  const tools = source({ folder, writes: false, handle: 'a'.repeat(64), signal: stop.signal })
+  await vi.waitFor(() => expect(ready.length).toBeGreaterThan(0))
+  stop.abort()
+  expect(await tools).toEqual({ reason: 'aborted' })
+  const listed = managedInboxTools.map((name) => ({ name, description: name, inputSchema: {} }))
+  ready({ value: { tools: async () => ({ value: listed }), close } })
+  await vi.waitFor(() => expect(close).toHaveBeenCalledOnce())
 })
 
 it('schreibt nach einem Abbruch nicht mehr', async () => {

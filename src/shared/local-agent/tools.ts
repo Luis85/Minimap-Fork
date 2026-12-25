@@ -49,6 +49,7 @@ export type OwnToolName = (typeof OWN_TOOL_NAMES)[number]
  * - `search-unavailable`: Die Textsuche läuft auf diesem Rechner nicht (kein ripgrep).
  * - `not-granted`: Die Session hat das Recht des Werkzeugs (nicht mehr), etwa keine Erweiterung im Arbeitsordner
  *   oder kein Grant des Studios (G28: wirksam ist die Schnittmenge aus Werkzeug und Session).
+ * - `protected`: Ein Agenten-Turn wollte etwas ändern, das ohne Aufsicht niemand ändert (`protected-entries.ts`).
  * - `not-an-image`: `view_image` an einer Datei, die kein Bild ist.
  * - die Gründe eines fremden MCP-Servers (`MCP_REASONS`, ollama-integration/11).
  */
@@ -63,10 +64,17 @@ export const TOOL_REASONS = [
   'no-change',
   'search-unavailable',
   'not-granted',
+  'protected',
   'not-an-image',
   ...MCP_REASONS
 ] as const
 export type ToolReason = (typeof TOOL_REASONS)[number]
+
+/**
+ * Diese Gründe heißen in einem Agenten-Turn: Das Profil deckt den Aufruf nicht, der Turn braucht einen Menschen. Alles
+ * andere, auch eine Datei ohne Leserecht des Systems (`denied`), ist ein gewöhnlicher Fehler des Werkzeugs.
+ */
+export const FORBIDDEN_REASONS = ['outside', 'protected'] as const satisfies readonly ToolReason[]
 
 /** Die Grenzen der eigenen Werkzeuge (G14): knappe Ausgaben für kleine Modelle. */
 export const OWN_TOOL_LIMITS = {
@@ -118,6 +126,9 @@ const readFileDescription = (lines: number): string =>
 const pattern = (what: string) =>
   v.pipe(v.string(), v.minLength(1), v.maxLength(FOLDER_TOOL_LIMITS.patternLength), v.description(what))
 
+const writeFileInput = (what: string) =>
+  v.strictObject({ path: path(what), content: text('Full content of the new file.') })
+
 /** Die Eingaben der eigenen Werkzeuge (G14). Pfade relativ zum Arbeitsordner, mit `/`. */
 export const ownToolInputs = {
   read_file: readFileInput(OWN_TOOL_LIMITS.readLines),
@@ -143,10 +154,7 @@ export const ownToolInputs = {
     ),
     new: text('Replacement text.')
   }),
-  write_file: v.strictObject({
-    path: path('Path of the new file relative to the working folder. Its folder must exist.'),
-    content: text('Full content of the new file.')
-  }),
+  write_file: writeFileInput('Path of the new file relative to the working folder. Its folder must exist.'),
   find_files: v.strictObject({
     pattern: pattern('Glob pattern such as **/*.ts or src/**/*.{js,json}.'),
     path: v.optional(path('Only look in this folder, relative to the working folder.'))
@@ -172,7 +180,7 @@ export const ownToolDescriptions: Readonly<Record<OwnToolName, string>> = {
   edit_file:
     'Replace text in an existing file. old must occur exactly once; include enough surrounding lines to make it unique. The user approves the change first.',
   write_file:
-    'Create a new file with the given content, along with missing folders. Fails if the file exists; use edit_file to change it. The user approves the file first.',
+    'Create a new file with the given content. Fails if the file exists; use edit_file to change it. The user approves the file first.',
   find_files: `Find files by name with a glob pattern. Returns at most ${FOLDER_TOOL_LIMITS.files} paths. Leaves out .git and node_modules unless path names them.`,
   grep: `Find lines with a regular expression in the files of the working folder. Returns at most ${FOLDER_TOOL_LIMITS.matches} matches as path:line: text. Leaves out what .gitignore excludes unless path names it.`,
   view_image: 'Look at an image file of the working folder.'
@@ -201,5 +209,9 @@ export const toolResultText = (
 export const folderWriteDescriptions = {
   edit_file:
     'Replace text in an existing file. old must occur exactly once; include enough surrounding lines to make it unique.',
-  write_file: 'Create a new file with the given content. Fails if the file exists; use edit_file to change it.'
+  write_file:
+    'Create a new file with the given content, along with missing folders. Fails if the file exists; use edit_file to change it.'
 } as const
+
+/** `write_file` eines Agenten-Turns legt fehlende Ordner mit an; im Chat muss der Ordner da sein. */
+export const folderWriteFileInput = writeFileInput('Path of the new file relative to the working folder.')

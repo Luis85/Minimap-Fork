@@ -2,13 +2,14 @@
  * Was die suchenden Werkzeuge teilen (`search`, `grep`, `find_files`): wo sie suchen, wie viele Funde sie behalten und
  * unter welchem Pfad sie sie nennen. ripgrep folgt beim Gehen keinem Verweis, darum sucht es am aufgelösten Eintrag.
  */
-import type { AbsolutePath, EntryPath } from '../../shared/brands'
+import type { EntryPath } from '../../shared/brands'
 import type { Refused } from '../../shared/file-problem'
 import type { ToolReason } from '../../shared/local-agent/tools'
 import type { TextLineMatch } from '../../shared/text-search'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import { said } from './own-tool'
-import { entryOf, targetEntry } from './paths'
+import { entryIn, targetEntry } from './paths'
+import { fitting } from './text'
 import { resultStep, type ToolContext, type ToolStep } from './registry'
 
 interface SearchPlace {
@@ -21,10 +22,11 @@ interface SearchPlace {
 /** Der Ort einer Suche; draußen, auch über einen Verweis, `outside` und nie eine Suche dort (G4). */
 export async function searchPlace(
   files: EnvironmentFiles,
-  folder: AbsolutePath,
+  context: Pick<ToolContext, 'folder' | 'alias'>,
   path: string
 ): Promise<SearchPlace | Refused<ToolReason>> {
-  const named = entryOf(folder, path, true)
+  const { folder } = context
+  const named = entryIn(context, path, true)
   if (typeof named !== 'string') return named
   if (!named) return { named, scope: '' }
   const kind = await files.kind(folder, named)
@@ -73,6 +75,8 @@ export const matchLine = (match: TextLineMatch): string => `${match.path}:${matc
 /** Die Funde als Text; `stopped`: nach so vielen hielt die Suche an. */
 export function foundStep(context: ToolContext, lines: readonly string[], stopped: number | false): ToolStep {
   if (!lines.length) return resultStep({ text: said(context, 'ollama.result.no-matches') })
-  const note = stopped ? [said(context, 'ollama.result.stopped', { count: String(stopped) })] : []
-  return resultStep({ text: [...lines, ...note].join('\n') })
+  const shown = fitting(lines, context.maxChars)
+  const count = shown.length < lines.length ? shown.length : stopped
+  const note = count === false ? [] : [said(context, 'ollama.result.stopped', { count: String(count) })]
+  return resultStep({ text: [...shown, ...note].join('\n') })
 }

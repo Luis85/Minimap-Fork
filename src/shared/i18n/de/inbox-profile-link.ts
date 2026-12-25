@@ -4,6 +4,7 @@ export const inboxProfileLink = {
   external: 'Extern · MCP',
   claude: 'Claude Code',
   unmeasured: 'Schutz nicht geprüft',
+  cloud: 'Cloud',
   codexLimits: {
     readsOutside: 'Liest auch außerhalb',
     silentSandbox: 'Sperren ohne Rückfrage'

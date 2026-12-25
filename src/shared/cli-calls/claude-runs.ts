@@ -22,7 +22,8 @@ import {
   CLAUDE_BACKGROUND_START_PROFILES,
   CLAUDE_MODES,
   CLAUDE_TURN_PROFILES,
-  CLAUDE_UNATTENDED
+  CLAUDE_UNATTENDED,
+  workspacePermissions
 } from './profiles'
 import type { CallEntry, CallPath, CallValues, ChosenProfile, PathCall, PerCall } from './types'
 import { placeholder, variable } from './values'
@@ -309,7 +310,9 @@ export function claudeTurnCall(
   input: TurnInput,
   permissions: object,
   schema: string,
-  inbox?: { command: string; args: readonly string[] }
+  inbox?: { command: string; args: readonly string[] },
+  /** Die Ordner aus `core.hooksPath`; nur `workspace` könnte dort schreiben. */
+  hooks: readonly string[] = []
 ) {
   const { capabilityProfile: profile, model, effort, session } = input
   const configs: string[] = []
@@ -331,6 +334,7 @@ export function claudeTurnCall(
     ...(configs.length
       ? { 'mcp-config': { value: configs }, 'allowed-tools': text(allowed.join(',')) }
       : { 'disallowed-tools': text('mcp__*') }),
+    ...(profile === 'workspace' && hooks.length && { permissions: workspacePermissions(hooks) }),
     'json-schema': text(schema),
     [session.kind === 'new' ? 'session-id' : 'resume']: text(session.id),
     ...(model && { model: text(model) }),

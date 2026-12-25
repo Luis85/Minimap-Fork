@@ -80,6 +80,10 @@ export function codexNeedsFolderTools(profile: ProfileId): boolean {
   return shell !== undefined && parsed(shell) === false
 }
 
+/** Ob Codex in diesem Profil mit Minimaps Ordnerwerkzeugen schreibt, statt mit `apply_patch` in seiner Sandbox. */
+export const codexWritesWithTools = (profile: ProfileId): boolean =>
+  profile === 'workspace' && codexNeedsFolderTools(profile)
+
 /** Der Ordner und alle darüber; Codex sucht das Vertrauen je Ordner zuerst unter dessen eigenem Pfad. */
 function foldersUpward(cwd: string): string[] {
   const folders: string[] = []

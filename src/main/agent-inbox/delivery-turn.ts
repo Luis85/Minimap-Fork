@@ -50,25 +50,31 @@ export async function runInboxTurn(
 }
 
 /**
- * Hält eine Session fest, deren ID der Anbieter selbst vergibt (Codex, Gemini), noch vor der Antwort: Nach einem
- * Absturz belegt eine Weitergabe den Auftrag nur mit derselben Session (agent-inbox/17). `rows`: was davon noch läuft.
+ * Hält die bestätigte Session fest, noch vor der Antwort: Codex und Gemini vergeben ihre ID selbst, und nach einem Absturz
+ * belegt eine Weitergabe den Auftrag nur mit derselben Session (agent-inbox/17). `rows`: was davon noch läuft.
  */
 export async function noteSession(
   journal: DeliveryJournal,
   { row, boundSessionId: sessionId }: ActiveTurn,
   rows: readonly DeliveryRecord[] | undefined
 ): Promise<void> {
-  if (!rows || row.managed || !sessionId || sessionId === row.sessionId) return
-  await journal.append({ deliveries: rows.map((running) => ({ ...running, sessionId })) })
+  if (!rows || row.managed || !sessionId || (sessionId === row.sessionId && !row.sessionState)) return
+  await journal.append({ deliveries: rows.map((running) => ({ ...running, sessionId, sessionState: undefined })) })
 }
 
 /**
  * Die Session im Ergebnis des Turns. Scheitert ein neuer Turn, bevor der Anbieter sie bestätigt hat, bleibt keine: Der
- * nächste Auftrag setzte sonst eine fort, die es nicht gibt, und verbrauchte dafür einen Start (agent-inbox/17).
+ * nächste Auftrag setzte sonst eine fort, die es nicht gibt, und verbrauchte dafür einen Start (agent-inbox/17). Hat der
+ * Anbieter sie danach verworfen, bleibt nur ihre ID am Auftrag: Eine Weitergabe belegt ihn damit (agent-inbox/61).
  */
-export function endedSession(turn: ActiveTurn, outcome: TurnOutcome): { sessionId?: SessionId | undefined } {
-  if (turn.boundSessionId) return { sessionId: turn.boundSessionId }
-  return turn.resumes || turn.row.managed || !('reason' in outcome) ? {} : { sessionId: undefined }
+export function endedSession(
+  turn: ActiveTurn,
+  outcome: TurnOutcome
+): Partial<Pick<DeliveryRecord, 'sessionId' | 'sessionState'>> {
+  const sessionState = outcome.sessionEnded ? ('ended' as const) : undefined
+  if (turn.boundSessionId) return { sessionId: turn.boundSessionId, sessionState }
+  if (turn.resumes || turn.row.managed || !('reason' in outcome)) return { sessionState }
+  return { sessionId: undefined, sessionState: undefined }
 }
 
 export async function withinTurnDeadline<T>(remaining: number, expire: () => void, run: () => Promise<T>): Promise<T> {

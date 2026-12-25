@@ -49,6 +49,18 @@ describe('Antworten von Ollama', () => {
     expect(parseShow(fixture('show-gemma3_1b.json'))).toEqual({ capabilities: ['completion'], contextLength: 32768 })
   })
 
+  it('erkennt ein Modell der Ollama-Cloud an seinem entfernten Server, auch unter eigenem Namen', () => {
+    const remote = { remote_model: 'gpt-oss:120b', remote_host: 'https://ollama.com:443' }
+    expect(parseTags({ models: [{ name: 'meins', size: 300, ...remote }] })).toEqual([
+      { name: 'meins', size: 300, cloud: true }
+    ])
+    expect(parseShow({ ...remote, capabilities: ['completion'] })).toEqual({
+      capabilities: ['completion'],
+      cloud: true
+    })
+    expect(parseTags({ models: [{ name: 'lokal', size: 1, remote_host: '' }] })).toEqual([{ name: 'lokal', size: 1 }])
+  })
+
   it('setzt ohne Familie oder gültigen Kontext keine Länge und ohne Fähigkeiten keine', () => {
     expect(parseShow({ model_info: { 'qwen3.context_length': 4096 } })).toEqual({ capabilities: [] })
     expect(parseShow({ model_info: { 'general.architecture': 'x', 'x.context_length': -1 } })).toEqual({

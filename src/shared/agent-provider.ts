@@ -135,7 +135,10 @@ export type TurnInput = v.InferOutput<typeof turnInputSchema>
 
 const countedTokens = v.pipe(v.number(), v.integer(), v.minValue(0))
 
-/** `limit`: was der Anbieter in diesem Turn über das Limit des Kontos meldete (mehrere-konten/10). */
+/**
+ * `limit`: was der Anbieter in diesem Turn über das Limit des Kontos meldete (mehrere-konten/10). `sessionEnded`: Die
+ * Session gibt es nach diesem Turn nicht mehr; der nächste beginnt eine neue (agent-inbox/61).
+ */
 export const turnEventSchema = v.variant('kind', [
   v.object({ kind: v.literal('started') }),
   v.object({ kind: v.literal('session-bound'), sessionId: sessionIdSchema }),
@@ -146,7 +149,17 @@ export const turnEventSchema = v.variant('kind', [
     inputTokens: countedTokens,
     outputTokens: countedTokens
   }),
-  v.object({ kind: v.literal('result'), decision: turnDecisionSchema, limit: v.optional(limitReport) }),
-  v.object({ kind: v.literal('failure'), reason: turnFailureReasonSchema, limit: v.optional(limitReport) })
+  v.object({
+    kind: v.literal('result'),
+    decision: turnDecisionSchema,
+    limit: v.optional(limitReport),
+    sessionEnded: v.optional(v.literal(true))
+  }),
+  v.object({
+    kind: v.literal('failure'),
+    reason: turnFailureReasonSchema,
+    limit: v.optional(limitReport),
+    sessionEnded: v.optional(v.literal(true))
+  })
 ])
 export type TurnEvent = v.InferOutput<typeof turnEventSchema>

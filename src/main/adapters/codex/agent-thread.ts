@@ -138,6 +138,10 @@ export async function openThread(
   const opened = await (session.kind === 'new'
     ? rpc.call('thread/start', params, false, OPEN_MS)
     : rpc.call('thread/resume', { ...params, threadId: session.id, excludeTurns: true }, false, OPEN_MS))
+  // Codex antwortete, nennt aber keinen bekannten Grund: Sein Wortlaut für einen verlorenen Thread kann sich ändern. Ein
+  // neuer Thread ist dann höchstens ein vergeblicher Versuch; ohne ihn bliebe das Gespräch für immer stehen.
+  if ('reason' in opened && opened.reason === 'failed' && session.kind === 'resume')
+    return { reason: 'session-not-found' }
   if ('reason' in opened) return { reason: turnReason(opened.reason) }
   const reply = v.safeParse(threadReply(policy), opened.value)
   if (!reply.success) return incompatible

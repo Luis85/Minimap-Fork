@@ -41,7 +41,10 @@ it('bietet nur Modelle mit Werkzeugen und kein „eigene Einstellungen“ an', a
     models: [model('gemma3:1b', false), model('qwen3:1.7b', true)]
   })
   const options = wrapper.findAll('[name=local-model] option').map((option) => option.attributes('value'))
-  expect(options).toEqual(['qwen3:1.7b'])
+  // Vorgewählt ist nichts: Der Nutzer wählt selbst.
+  expect(options).toEqual(['', 'qwen3:1.7b'])
+  expect((wrapper.get('[name=local-model]').element as HTMLSelectElement).value).toBe('')
+  await wrapper.get('[name=local-model]').setValue('qwen3:1.7b')
   expect(wrapper.find('[name=inbox-capability][value=workspace]').exists()).toBe(true)
   expect(wrapper.find('[name=inbox-capability][value=full]').exists()).toBe(false)
   await wrapper.get('form').trigger('submit')
@@ -55,4 +58,12 @@ it('nennt ein fehlendes Ollama beim Namen', async () => {
   const { wrapper } = await open({ availability: { state: 'not-installed' }, models: [] })
   expect(wrapper.find('.ollama-state').text()).toContain('Nicht installiert')
   expect(wrapper.find('[name=local-model]').exists()).toBe(false)
+})
+
+it('nennt ein Modell der Cloud beim Namen und wählt es nie selbst', async () => {
+  const { wrapper } = await open({ ...ready, models: [{ ...model('meins', true), cloud: true }] })
+  expect(wrapper.findAll('[name=local-model] option').at(-1)!.text()).toBe('meins · Cloud')
+  expect(wrapper.find('[data-provider-limits]').exists()).toBe(false)
+  await wrapper.get('[name=local-model]').setValue('meins')
+  expect(wrapper.get('[data-provider-limits]').text()).toBe('Cloud')
 })

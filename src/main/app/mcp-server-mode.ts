@@ -8,7 +8,7 @@ import { app } from 'electron'
 import { serveMcpOnProcess } from '../adapters/mcp-server-process'
 import { environmentFiles } from '../adapters/node-files/text-files'
 import { ripgrepFolderSearch } from '../adapters/ripgrep/folder-search'
-import { createToolRegistry, folderTools } from '../local-agent'
+import { createToolRegistry, folderTools, folderWriteTools } from '../local-agent'
 import type { McpServerKind } from '../../shared/mcp/server-switch'
 
 /**
@@ -26,8 +26,11 @@ export async function runMcpServer(kind: McpServerKind): Promise<number> {
   // Kein Symbol im Dock, keine GPU: Der Prozess zeigt nichts.
   app.dock?.hide()
   app.disableHardwareAcceleration()
-  await serveMcpOnProcess(kind, () =>
-    createToolRegistry(folderTools({ files: environmentFiles, search: ripgrepFolderSearch }))
+  await serveMcpOnProcess(kind, (hooks) =>
+    createToolRegistry([
+      ...folderTools({ files: environmentFiles, search: ripgrepFolderSearch }),
+      ...(hooks ? folderWriteTools(environmentFiles, hooks) : [])
+    ])
   )
   return 0
 }

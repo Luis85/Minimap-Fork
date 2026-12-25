@@ -3,6 +3,7 @@ export const inboxProfileLink = {
   external: 'External · MCP',
   claude: 'Claude Code',
   unmeasured: 'protection not verified',
+  cloud: 'Cloud',
   codexLimits: {
     readsOutside: 'reads outside too',
     silentSandbox: 'blocks without asking'

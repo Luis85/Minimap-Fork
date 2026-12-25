@@ -18,6 +18,8 @@ import { parsedJson } from '../../../shared/workflow/repo-config'
 import type { HostPlatform } from '../../ports/host-platform'
 import type { ClaudeDefaults } from '../../../shared/new-session'
 import { savedBackgroundOptions, type BackgroundJob, type SavedOptions } from './background-options'
+import type { HooksFolders } from '../../ports/local-tools'
+import { hooksFoldersOn } from '../git-cli/hooks-folders'
 
 const rules = optional(array(pipe(string(), maxLength(2048))))
 const userPolicy = object({
@@ -35,7 +37,7 @@ const userPolicy = object({
 })
 
 type Places = Pick<HostPlatform, 'claudeDir' | 'managedSettingsDir'> &
-  Partial<Pick<HostPlatform, 'shellVariables' | 'id'>>
+  Partial<Pick<HostPlatform, 'shellVariables' | 'id' | 'runGit'>>
 
 /** Was in `folder` nach den Einstellungen von Claude Code gilt (`SessionPreferences.claudeDefaults`). */
 export type ClaudeDefaultsOf = (
@@ -50,6 +52,8 @@ export interface ClaudeTurnSettings {
   permissions(): Promise<object | undefined>
   /** Ob sich die Hintergrund-Session mit ihren gespeicherten Startoptionen fortsetzen ließe (agent-inbox/62). */
   savedBackgroundOptions?(job: BackgroundJob, defaults?: ClaudeDefaultsOf): Promise<SavedOptions>
+  /** Die Ordner aus `core.hooksPath` im Arbeitsordner; dort schreibt kein Turn mit `workspace`. */
+  hooksFolders?: HooksFolders
 }
 
 async function absent(file: string): Promise<boolean> {
@@ -92,6 +96,7 @@ export function claudeTurnSettings(platform: Places): ClaudeTurnSettings {
   }
 
   return {
+    ...(platform.runGit && { hooksFolders: hooksFoldersOn({ runGit: platform.runGit }) }),
     managedMcpCommand: () => inboxProgram(platform.id),
     async savedBackgroundOptions(job, defaults) {
       const folder = await configDir()

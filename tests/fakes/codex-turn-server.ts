@@ -10,6 +10,7 @@ import type { ServerStart, Pipe } from '@src/main/adapters/codex/process'
 import { codexTurns, type CodexTurnsDeps } from '@src/main/adapters/codex/agent-turns'
 import { qualified } from '@src/main/adapters/codex/protocol'
 import { asObject } from '@src/shared/util/as-object'
+import { folderCall } from './folder-server'
 import { CODEX, codexCalls } from './codex-calls'
 import { programsOver } from './programs'
 
@@ -33,6 +34,8 @@ type Turn = {
   ask(method: string, params?: Params): Promise<Params>
   /** Ein Aufruf eines Ordnerwerkzeugs, das den Pfad außerhalb abweist, wie Codex ihn meldet. */
   reachOutside(server?: string): void
+  /** Ruft ein Ordnerwerkzeug über den echten Server auf, gestartet mit der Umgebung, die der Thread ihm gibt. */
+  useFolder(tool: string, input: Params): Promise<void>
   /** Die Antwort des Modells, erst als Teile, dann ganz. */
   say(text: string): void
   complete(error?: Params): void
@@ -185,6 +188,13 @@ export function fakeCodexTurnServer(options: FakeTurnServerOptions = {}) {
           reachOutside(server = 'minimap_folder') {
             const result = { isError: true, content: [], structuredContent: { reason: 'outside' } }
             const item = { type: 'mcpToolCall', id: 'ruf', server, tool: 'read_file', status: 'failed', result }
+            turn.notify('item/completed', { item })
+          },
+          async useFolder(tool, input) {
+            const servers = asObject(asObject(thread['config'])['mcp_servers'])
+            const env = asObject(asObject(servers['minimap_folder'])['env']) as Record<string, string>
+            const result = await folderCall(env, tool, input)
+            const item = { type: 'mcpToolCall', id: 'ruf', server: 'minimap_folder', tool, status: 'completed', result }
             turn.notify('item/completed', { item })
           },
           say(text) {

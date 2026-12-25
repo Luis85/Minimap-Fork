@@ -16,6 +16,7 @@ import { modelAliases, models } from '../../../shared/new-session'
 import { FILE_REASONS, fileReasonText } from '../../../shared/file-problem'
 import type { Messages } from '../../../shared/i18n'
 import type { inboxProfile } from '../../../shared/i18n/de/inboxProfile'
+import { isCloudModel } from '../sessions/ollama-cloud'
 import { confirmsProfile } from '../sessions/native-options'
 
 /** Die Texte der Profile; sie laden erst mit der Inbox (`use-inbox-profile-messages.ts`). */
@@ -43,11 +44,17 @@ export function providerName(provider: ProfileProvider | undefined, t: Messages)
 
 /** Worin sich der Anbieter bei diesen Rechten von Claude Code unterscheidet (agent-inbox/17), als kurze Wörter. */
 export function providerLimits(
-  { provider, capabilityProfile }: Pick<InboxProfileFields, 'provider' | 'capabilityProfile'>,
+  {
+    provider,
+    capabilityProfile,
+    model
+  }: Pick<InboxProfileFields, 'provider' | 'capabilityProfile'> & { model?: string | undefined },
   t: Messages
 ): string[] {
   // Was `agy` je Modus wirklich begrenzt, ist nicht gemessen (agent-inbox/60).
   if (provider === 'gemini') return [t.inboxProfile.unmeasured]
+  // Verlauf und gelesene Dateien verlassen den Rechner, anders als der Name „Ollama“ sagt.
+  if (provider === 'ollama') return model && isCloudModel(model) ? [t.inboxProfile.cloud] : []
   if (provider !== 'codex' || capabilityProfile !== 'full') return []
   const { readsOutside, silentSandbox } = t.inboxProfile.codexLimits
   return [readsOutside, silentSandbox]
