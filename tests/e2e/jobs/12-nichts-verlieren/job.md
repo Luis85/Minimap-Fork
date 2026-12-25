@@ -162,7 +162,7 @@ Datei: `beenden-mit-sandbox-projekten.e2e.mjs` (sandbox-projekt/09, ADR 0048)
 
 Datei: `whiteboard-schliessen.e2e.mjs` (app-whiteboards/05)
 
-- **Auslöser:** Ein neues Whiteboard oder das Fenster schließen, während darauf Ungespeichertes steht.
+- **Auslöser:** Ein neues Whiteboard oder das Fenster schließen oder es im Editor öffnen, während darauf Ungespeichertes steht.
 - **Ergebnis:** Die App fragt „Speichern, Verwerfen, Abbrechen“. „Abbrechen“ lässt Fenster und Zeichnung stehen; „Verwerfen“ schließt, die Datei hat den Stand vom letzten Speichern.
 - **Grenzen:** Schließen aus dem Hauptprozess (`host.window.close`), Zahl der Fenster, `Whiteboards/Ablauf.canvas` in einem Ordner, den die App anlegt.
 
@@ -177,6 +177,16 @@ Datei: `whiteboard-schliessen.e2e.mjs` (app-whiteboards/05)
 7. Startseite in einem zweiten Fenster → beide Fenster sind da.
 8. Fenster der Umgebung schließen, „Verwerfen“ → nur die Startseite bleibt.
 9. → die Datei hat einen Strich.
+
+### Journey (Abzweig): „Im Editor öffnen“ speichert zuerst; danach zeigt der Editor dieselbe Zeichnung
+
+Andere Grenze: Die Fläche übergibt die eben geschriebene Datei an den nachgeladenen Editor der Bibliothek, der sie selbst von der Platte liest.
+
+1. Umgebung Nordlicht öffnen, „Neues Whiteboard“ → „Im Editor öffnen“ ist noch gesperrt.
+2. Einen Strich ziehen, „Im Editor öffnen“ → der Dialog mit dem Namen.
+3. Esc → die Zeichnung bleibt.
+4. Noch einmal, Name „Entwurf“ → die Fläche ist zu, der Editor „Entwurf“ zeigt den Strich.
+5. → `Whiteboards/Entwurf.canvas` hat einen Strich.
 
 ## 10. Whiteboard einer Seite über einen Neustart
 

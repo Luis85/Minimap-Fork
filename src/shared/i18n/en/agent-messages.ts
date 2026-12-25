@@ -26,7 +26,8 @@ const shownWords = {
     inbox: 'Inbox',
     monitor: 'System monitor',
     pullRequests: 'Pull requests',
-    studio: 'Studio'
+    studio: 'Studio',
+    whiteboards: 'Whiteboards'
   }
 }
 

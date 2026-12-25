@@ -32,7 +32,8 @@ const shownWords = {
     inbox: 'Inbox',
     monitor: 'Systemmonitor',
     pullRequests: 'Pull Requests',
-    studio: 'Studio'
+    studio: 'Studio',
+    whiteboards: 'Whiteboards'
   }
 }
 
