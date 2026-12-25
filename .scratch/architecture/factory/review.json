@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T19:47:00Z",
+  "updated": "2026-12-25T19:55:00Z",
   "state": "arbeitet",
   "doing": "prüft vier Lieferungen für Meilenstein 1 des Umbaus",
   "session": "https://claude.ai/code/session_012v81oVgrL42mh2GoBjcod2",
@@ -98,8 +98,8 @@
     {
       "id": "schnitt-m1",
       "review": {
-        "verdict": "hält",
-        "commit": "d8695a76f9fe8188ac6ff147e421ca45c2f9df2f"
+        "verdict": "frei",
+        "commit": "4576046ce26124dd54c3928e0c73a1d461f89d09"
       }
     },
     {
@@ -837,6 +837,14 @@
       "severity": "P2",
       "title": "Bruch-Eintrag nennt Daten, Vertrauen und uses nicht",
       "owner": "rahmen",
+      "state": "offen"
+    },
+    {
+      "id": "BERICHT-1",
+      "package": "schnitt-m1",
+      "severity": "P2",
+      "title": "Baubericht nennt nicht alle geänderten Erwartungen, die PR-Akte „noch keins gebaut“",
+      "owner": "art-director",
       "state": "offen"
     }
   ],

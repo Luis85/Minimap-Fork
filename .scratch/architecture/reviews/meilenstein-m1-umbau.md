@@ -1,16 +1,37 @@
 # Meilenstein M1, Umbau: Belege
 
-Wird laufend geführt. **M1 ist noch nicht erreicht**; es zählt nur, was auf dem Commit des Schnitts belegt ist.
+**Freigegeben: `4576046ce26124dd54c3928e0c73a1d461f89d09`**, 25. Dezember 2026. Kein offener P0 oder P1, den der Umbau verursacht. Der Baum ist gleich `2e7face128c5dcd9e50352e36da565332e99bafa` (= `d8695a76f` + `82b638b07` + `e2ce81ffa`); der letzte Commit verbindet nur den Stand von #369 im Hauptprojekt (`8627f3f87`). `main` ist mit `b26e44f0d` enthalten.
 
-| Beleg | Stand | Commit |
-| --- | --- | --- |
-| Probe „Entfernen“ für `interactions` und `inbox` | Vorlauf grün laut Merge-Koordinator, Ausgabe nicht von mir gesehen. Selbst nachgesehen: Die Listen der geduldeten Dateien sind in `plugin-removal.json` für keine Erweiterung länger als auf `main` (`inbox`: dieselben 32) | `7b67d62f4a1fb740351e6385447ff826cba43c5d`; auf dem Schnitt noch einmal |
-| U-A1, U-A8, U-A11, U-A13, U-A24 | offen | Schnitt |
-| `npm run wertstrom:spur` für den Plan | offen | Schnitt |
-| voller `npm run check` | offen | Schnitt |
-| CI-Lauf | offen | Schnitt |
+**Tickets (17):** geteilte-domaene/10, 12 bis 17; mcp-server/18; agenten-zugriff/22, 37, 58; kosten/23; agents-actors-and-personas/71; sessions/94; erweiterungen/63; studio-ecs/33, 35.
 
-## Schnitt M1 auf `d8695a76f9fe8188ac6ff147e421ca45c2f9df2f`, 25. Dezember 2026, 18:45 UTC
+| Beleg | Ergebnis auf dem Schnitt |
+| --- | --- |
+| CI-Lauf 51837270091 | `Entwurf grün`: 39.434 Unit-Tests in zwei Teilen, E2E 264 von 264, Build, PTY, Lauf `kern` (59 grün). Auch die 13 Fälle, die auf der Prüfmaschine rot sind, sind dort grün |
+| Volle Prüfung (`npm run check`) | auf `c6cb93d23` bis auf die 13 Fälle und QUALITAET-4 bestanden; danach änderten sich nur Dokumente, drei Zeilen in `plugin-removal.json` und die Behebung. Auf dem Schnitt neu: `quality:static`, `quality:health` mit der Coverage jenes Laufs (0 Funktionen über einer Schwelle), alle 1296 Regeltests, E2E-Typen |
+| Probe „Entfernen“ | `inbox` und `interactions` selbst gefahren, grün. Geduldet sind bei `inbox` dieselben 32 Dateien wie auf `main`, bei `interactions` keine |
+| U-A1 (Anteil M1) | Lauf `kern` in der CI grün; Gegenprobe: `electron` in `src/main/agents` macht ESLint rot |
+| U-A8, U-A24 (Anteil M1) | Gegenprobe: `PtyHandle.write` außerhalb von `src/main/terminal` macht ESLint rot; Tests aus sessions/94 grün |
+| U-A11 (Anteil M1) | mcp-server/18 und agenten-zugriff/58: Tests grün, `::1` in der CI belegt. Einen Regeltest für die Zählung der schreibenden Operationen gibt es noch nicht (Anforderung insgesamt erst M4) |
+| U-A13 (Anteil M1) | Vorlage des Kits gleich dem Bündel, 615.800 Bytes; 118 Tests; mit Node allein in fremden Ordnern gefahren, auch mit einer Akte der Fassung 4 |
+| `npm run wertstrom:spur` | 28 von 28 Anforderungen mit Ticket; drei Lücken: erweiterungen/96, 97 und sessions/96 nennen keine Anforderung (alle später) |
+
+**Schon in `main`, offen, je mit Ticket (E279):** P0: native-pull-requests/27, 28, 29 (KIT-27, AKTE-1, AKTE-2: PR-Akten verlieren Felder oder werden zurückgestuft). P1: azure-devops/20, reliability/17, design-studio/41, agent-inbox/66 (vier Stellen halten Minimap beim Lesen fremder Dateien an), agent-driven-interactions/82 (Quiz verliert Antworten).
+
+**Offen mit Entscheidung:** sessions/94, Kriterium 2, die Aufnahmen von Codex und Gemini (E255). Bis dahin lehnt Minimap dort mit geschlossenem Grund ab und tippt nichts.
+
+**Nicht geprüft:** macOS, Windows, das gebaute Paket, eine echte Azure-DevOps-Organisation. Coverage, volles ESLint und die übrigen Proben „Entfernen“ laufen erst in der CI eines bereiten Pull Requests; hier liefen sie im vollen lokalen Lauf.
+
+**Geänderte Erwartungen gegenüber `main` (Abweichung 11):** Gezählt mit `git diff b26e44f0d -- tests`. Der Baubericht nennt KIT-16, REL-49 und #336. Dort fehlen, alle gelesen, richtig und nicht schwächer (**BERICHT-1, P2, owner art-director**, nachzutragen):
+
+- `endpoint.test.ts`: `[::1]` mit eigenem Port ist erlaubt (mcp-server/18).
+- `minimap-cli.test.ts`: `minimap ecs` fragt immer die App, ohne sie `app-not-running` (studio-ecs/35, steht in `breaking-changes.md`); Agenten-API 1.6, auch in `interaction-operations.test.ts`.
+- `remote-control/terminal.test.ts`: Grund `command` statt `unsuited`, wenn ein Auftrag als Befehl gälte (sessions/94).
+- `grenzen.test.ts`, `luecken-der-regeln.test.ts`: `electron` auch im Zusammenbau nur noch für die Ausnahmeliste, strenger (agenten-zugriff/37).
+- `write-plan.test.ts`: Fälle nach `board-folders.test.ts` umgezogen (geteilte-domaene/15). `pr-record.test.ts`, `pr-record-fassung-4.test.ts`: `parseRecord` heißt `parseRecordFile`.
+
+**Weitere P2 für nach dem Übertrag:** Die PR-Akte sagt noch „Gebaut ist noch keins“ (Hinweis der Release-Sitzung).
+
+## Verlauf: Schnitt M1 auf `d8695a76f9fe8188ac6ff147e421ca45c2f9df2f`, 25. Dezember 2026, 18:45 UTC
 
 **Hält wegen QUALITAET-4 (P1, owner improvement).** CI-Lauf 51828361282 grün (Entwurf: Schnellprüfung, Build, betroffene Unit-Tests, E2E: die ganze erste Stufe, 264 von 264 Fällen, auch `vorschlag-einschalten` und `dev-browser-fassung:85`).
 
