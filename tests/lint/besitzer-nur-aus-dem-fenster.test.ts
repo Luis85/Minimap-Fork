@@ -49,6 +49,10 @@ function inPrivateFunction(node: ts.Node): boolean {
 const isFieldName = ({ parent }: ts.Node) =>
   ts.isCallExpression(parent) && ts.isIdentifier(parent.expression) && parent.expression.text === 'lineField'
 
+/** In `src/shared` ein Typ, der Vergleich in `caller.ts` oder der Name jenes Felds. */
+const allowedInShared = (file: string, node: ts.Node) =>
+  ts.isLiteralTypeNode(node.parent) || (file === CALLER && compared(node)) || (file === HANDOFF && isFieldName(node))
+
 /** Die Zeilen von `file`, in denen `'owner'` steht und nicht stehen darf; Kommentare zählen nicht. */
 function forbidden(file: string, text: string): number[] {
   const shared = file.startsWith('src/shared/')
@@ -57,12 +61,10 @@ function forbidden(file: string, text: string): number[] {
   const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true)
   const found = nodesIn(source, (node) => ts.isStringLiteralLike(node) && node.text === 'owner')
   const [first] = found
-  const allowed = (node: ts.Node) =>
-    shared
-      ? ts.isLiteralTypeNode(node.parent) ||
-        (file === CALLER && compared(node)) ||
-        (file === HANDOFF && isFieldName(node))
-      : (file === GATE && compared(node)) || (file === ROUTE && node === first && inPrivateFunction(node))
+  const allowed = shared
+    ? (node: ts.Node) => allowedInShared(file, node)
+    : (node: ts.Node) =>
+        (file === GATE && compared(node)) || (file === ROUTE && node === first && inPrivateFunction(node))
   return found
     .filter((node) => !allowed(node))
     .map((node) => source.getLineAndCharacterOfPosition(node.getStart()).line + 1)
