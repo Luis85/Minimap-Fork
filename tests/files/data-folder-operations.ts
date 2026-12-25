@@ -30,11 +30,11 @@ import { sid } from '../fakes/session-id'
 import { fakeViewWindows } from '../fakes/views'
 import { fakeWindowCapture } from '../fakes/window-capture'
 import { workflowStores } from '../fakes/workflow-profile'
-import { SECRET_NAME, SECRET_TEXT, type DataFolderWorld } from '../files/data-folder-world'
-import { codex, ownAgent } from './agent-api-example'
-import { done, workflow } from './autopilot-world'
+import { SECRET_NAME, SECRET_TEXT, type DataFolderWorld } from './data-folder-world'
+import { codex, ownAgent } from '../support/agent-api-example'
+import { done, workflow } from '../support/autopilot-world'
 import type { ProbeEntry } from './data-folder-probe'
-import { routeHarness } from './route-harness'
+import { routeHarness } from '../support/route-harness'
 
 /** Die Aufrufer, die das Tor kennt. */
 const GATE_CALLERS = ['minimap-agent', 'external'] as const

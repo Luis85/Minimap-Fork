@@ -9,7 +9,7 @@ import { ripgrepTextSearch } from '../../src/main/adapters/ripgrep/text-search'
 import { createToolRegistry, folderTools, folderWriteTools, ownTools } from '../../src/main/local-agent'
 import type { ToolRegistry } from '../../src/main/ports/local-tools'
 import type { ExtensionToolName } from '../../src/shared/extension-tools/tools'
-import { SECRET_NAME, SECRET_TEXT, type DataFolderWorld } from '../files/data-folder-world'
+import { SECRET_NAME, SECRET_TEXT, type DataFolderWorld } from './data-folder-world'
 import type { ProbeEntry } from './data-folder-probe'
 import { succeeded } from './data-folder-operations'
 

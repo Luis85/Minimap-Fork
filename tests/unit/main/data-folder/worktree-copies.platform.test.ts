@@ -30,7 +30,7 @@ import {
   type DataFolderWorld,
   type Situation
 } from '@tests/files/data-folder-world'
-import { probe, type ProbeEntry } from '@tests/support/data-folder-probe'
+import { probe, type ProbeEntry } from '@tests/files/data-folder-probe'
 import { started, startDependencies, ticketText } from '../autopilot/start-ticket-world'
 import { dependencies, noWorktrees, pageId, releaseNewSessionsOf } from '../sessions/new-session-fakes'
 

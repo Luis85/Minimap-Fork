@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { expect, it } from 'vitest'
 import { agentView } from '@src/main/ports/data-folder'
 import { SECRET_NAME, SECRET_TEXT } from '@tests/files/data-folder-world'
-import { probe, untouchable, type ProbeEntry } from '@tests/support/data-folder-probe'
+import { probe, untouchable, type ProbeEntry } from '@tests/files/data-folder-probe'
 
 const FILE = `ordner/${SECRET_NAME}.md`
 const stored = { [FILE]: SECRET_TEXT }

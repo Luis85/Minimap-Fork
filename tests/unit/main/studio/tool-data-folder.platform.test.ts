@@ -4,7 +4,7 @@ import { agentView } from '@src/main/ports/data-folder'
 import { reportResult } from '@src/main/studio/tool-report'
 import { sid } from '@tests/fakes/session-id'
 import { SECRET_TEXT } from '@tests/files/data-folder-world'
-import { probe } from '@tests/support/data-folder-probe'
+import { probe } from '@tests/files/data-folder-probe'
 import { documentWords } from '@tests/support/studio-document'
 
 const words = documentWords('de')

@@ -27,7 +27,7 @@ import {
   type DataFolderWorld,
   type Situation
 } from '@tests/files/data-folder-world'
-import { probe, type ProbeEntry } from '@tests/support/data-folder-probe'
+import { probe, type ProbeEntry } from '@tests/files/data-folder-probe'
 import { answeredRound, pilot, pilotAnswers } from '../../interaction-frame/adoption-harness'
 import { ticket as builtTicket } from '../../../builders'
 

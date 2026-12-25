@@ -51,6 +51,12 @@ describe('Welche Dateien das Fenster zeigt', () => {
     expect((await ask(false)).entries).toEqual(expect.arrayContaining(['neu.md', 'alt.md']))
   })
 
+  it('nennt einen Diff aus einem Worktree auch mit seinem Ort dort', async () => {
+    const target = { worktree: 'C:/baum', comparison: 'base', path: 'a.md' }
+    await useViewStore().navigate({ type: 'show', content: { kind: 'worktreeDiff', target } as never })
+    expect((await ask(false)).entries).toEqual(expect.arrayContaining(['a.md', 'C:/baum/a.md']))
+  })
+
   it('ein Dialog, die Suche oder eine Auswahl darüber ist eine andere Fläche', async () => {
     const overlays = useOverlaysStore()
     expect(useShownFilesStore().shown.other).toBe(false)

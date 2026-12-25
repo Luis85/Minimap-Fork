@@ -2,7 +2,7 @@
 import { expect, it } from 'vitest'
 import { openAgentJournal } from '@src/main/agents/journal'
 import { SECRET_NAME, SECRET_TEXT } from '@tests/files/data-folder-world'
-import { probe } from '@tests/support/data-folder-probe'
+import { probe } from '@tests/files/data-folder-probe'
 import { agentBench, answer, ROOT } from './runtime-bench.testutil'
 
 const settle = async () => {

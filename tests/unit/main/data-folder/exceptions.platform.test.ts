@@ -21,7 +21,7 @@ import {
   SECRET_TEXT,
   type DataFolderWorld
 } from '@tests/files/data-folder-world'
-import { folderRegistry, ownRegistry } from '@tests/support/data-folder-tools'
+import { folderRegistry, ownRegistry } from '@tests/files/data-folder-tools'
 import * as v from 'valibot'
 
 const LIMIT = { timeout: 60_000 }

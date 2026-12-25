@@ -17,7 +17,7 @@ import {
   SITUATIONS,
   type DataFolderWorld,
   type Situation
-} from '../files/data-folder-world'
+} from './data-folder-world'
 
 type OtherCaller = (typeof OTHER_CALLERS)[number]
 

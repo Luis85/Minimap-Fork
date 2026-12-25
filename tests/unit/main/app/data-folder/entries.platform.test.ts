@@ -5,7 +5,7 @@
  * Werkzeuglisten und Vertrag; hat ein Eintrag oben in seiner Eingabe mehrere `kind` oder `scope`, braucht jede ihre Zeile.
  *
  * Die Angabe allein genügt nicht: `none` läuft bis zu seiner Antwort über Ports, die bei jedem Aufruf scheitern, `rule`
- * durch die gemeinsame Probe (`tests/support/data-folder-probe.ts`). Die Server
+ * durch die gemeinsame Probe (`tests/files/data-folder-probe.ts`). Die Server
  * „inbox“ und „work-contexts“ und `report_result` rufen eigene Tests (`test` in der Zeile). Was eingeordnet, aber nicht
  * ausgeführt ist (`open`), nennt ein Fall unten; die Liste wächst nicht still, ein Eintrag mehr macht ihn rot.
  */
@@ -38,8 +38,8 @@ import {
   record,
   succeeded,
   type OperationRow
-} from '@tests/support/data-folder-operations'
-import { probe, untouchable, type ProbeEntry } from '@tests/support/data-folder-probe'
+} from '@tests/files/data-folder-operations'
+import { probe, untouchable, type ProbeEntry } from '@tests/files/data-folder-probe'
 import {
   CHECK_TAB_ROW,
   EXTENSION_ROWS,
@@ -52,7 +52,7 @@ import {
   STUDIO_ROWS,
   WORK_CONTEXT_ROWS,
   type ToolRow
-} from '@tests/support/data-folder-tools'
+} from '@tests/files/data-folder-tools'
 import { app, content, type Id } from '../../ipc/plugins/interactions/operations.testutil'
 import { INTERACTION_ROWS, type InteractionRun } from './interaction-rows'
 

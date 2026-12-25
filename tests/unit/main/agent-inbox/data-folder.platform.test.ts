@@ -20,7 +20,7 @@ import { agentView } from '@src/main/ports/data-folder'
 import { absolutePath } from '@src/shared/brands'
 import { asObject } from '@src/shared/util/as-object'
 import { dataFolderWorld, SECRET_NAME, SECRET_TEXT, type DataFolderWorld } from '@tests/files/data-folder-world'
-import { probe } from '@tests/support/data-folder-probe'
+import { probe } from '@tests/files/data-folder-probe'
 import { humanAssignment } from './mcp-fixture'
 
 const profile = (id: string, target: string) =>

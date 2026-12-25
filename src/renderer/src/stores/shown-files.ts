@@ -37,12 +37,16 @@ function bounded(paths: readonly string[], other: boolean): ShownFiles {
   return { entries: entries.slice(0, MAX_SHOWN_FILES), other: other || entries.length > MAX_SHOWN_FILES }
 }
 
-/** Die Pfade eines Inhalts; ein Diff nennt auch den Namen davor. */
+/** Die Pfade eines Inhalts; ein Diff nennt auch den Namen davor, einer aus einem Worktree auch den Ort dort. */
 function filesOf(content: Content): string[] {
   if (content.kind === 'file' || content.kind === 'ticketCopy' || content.kind === 'worktreeFile') return [content.path]
-  if (content.kind !== 'gitDiff' && content.kind !== 'worktreeDiff') return []
-  const { path, from } = content.target
-  return from ? [path, from] : [path]
+  if (content.kind === 'gitDiff') {
+    const { path, from } = content.target
+    return from ? [path, from] : [path]
+  }
+  if (content.kind !== 'worktreeDiff') return []
+  const { path, worktree } = content.target
+  return worktree ? [path, `${worktree}/${path}`] : [path]
 }
 
 /** Bis das Fenster zeigt, was die Stores sagen: zwei Bilder, höchstens `PAINT_MS`. */
