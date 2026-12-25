@@ -22,3 +22,9 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
   - Prüfung: review · Messung im Test, Wert im Kommentar des Tickets · manual
 
 ## Comments
+
+### 2026-12-25 · Umsetzung
+
+- Neuer Ort: `src/shared/workflows/file.ts` (`readWorkflowFile`, `workflowSummary`, `frozenName`, `archived`, `publicationFile`). `boundDefinition` und `uniqueVersion` bleiben in `src/main/workflows/publications.ts`.
+- Die Prüfsumme ist der SHA-256 des Textes in UTF-8, hex; der Aufrufer rechnet sie. Die Bibliothek rechnet sie jetzt auch für Entwürfe, dort entscheidet sie nichts.
+- Bündel nur aus `readWorkflowFile` und `readBpmn`: 78.402 Bytes minifiziert (15 Module), Grenze im Test 80.000 Bytes. Davon `readBpmn` allein 78.053 Bytes (die Erhebung maß 72,5 KB); der Abstand zur Grenze ist klein.
