@@ -1,7 +1,7 @@
 /**
  * Die Interaktionsseiten als Kern-Erweiterung (agent-driven-interactions, wie die Inbox in erweiterungen/08): der
  * Bereich `interactions` des Vertrags mit seinen alten Kanälen, ihr Katalog und die Seite `decisions`
- * („Entscheidungen“). Abgeschaltet bekommt kein Lauf den MCP-Server `minimap-interactions`, es gibt weder Seite
+ * („Entscheidungen“). Abgeschaltet bekommt kein Lauf die Operationen `interactions.*`, es gibt weder Seite
  * noch Knopf über dem Raster noch Gäste; gespeicherte Fragen bleiben unberührt in den App-Daten. Haupt- und
  * Renderer-Teil stehen in `src/main/ipc/plugins/interactions/` und `src/renderer/src/plugins/interactions/`; ihre
  * übrigen Dateien bleiben, wo sie waren.
@@ -18,12 +18,17 @@ export const interactionsPlugin = definePlugin({
   // Jedes Fenster liest seinen Stand selbst neu (architecture/135, statt der Kanäle `*.changed`).
   events: defineEvents('interactions', {
     changed: { summary: 'Interaction pages of some environment changed; each window reads its own again.' },
-    'access-changed': { summary: 'The choice whether runs get the interactions server changed for some environment.' },
+    'access-changed': {
+      summary:
+        'The choice whether runs get the interaction operations of the minimap server changed for some environment.'
+    },
     'library-changed': { summary: 'Own templates or components of the interaction pages changed.' },
     'links-changed': { summary: 'A manual link of an interaction page with a feature or ticket changed.' },
     'pins-changed': { summary: 'An interaction page was pinned, made a tool or unpinned.' }
   }),
   catalog: catalogType<typeof interactionsMessages>(),
+  // Die Operationen dazu stehen in `./operations.ts` und kommen erst in `./contract.ts` dazu.
+  reasonWords: (m) => m.interactionReasons,
   // Die globale Vorgabe der Aktivierung (Q75); eine Umgebung kann sie überschreiben (Ticket 10, Q92).
   // Der Skill `minimap-interactions` (Ticket 14, Q49): ausdrücklich einzuschalten, wirkt ab dem nächsten Lauf.
   settings: {

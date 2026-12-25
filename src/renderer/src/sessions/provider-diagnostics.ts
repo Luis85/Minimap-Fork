@@ -61,6 +61,7 @@ export function failureHint(t: Messages, provider: string | undefined, reason: N
   if (reason === 'signed-out' || reason === 'revoked' || reason === 'not-entitled')
     return claude ? labels.claude.login : t.providerSettings[recovery(reason)]
   if (reason === 'wrong-account') return t.providerSettings.wrongAccount
+  if (reason === 'server-conflict') return labels.serverConflict
   if (reason === 'incompatible' || reason === 'unsupported-version' || reason === 'invalid-result')
     return t.providerSettings.protocol
 }

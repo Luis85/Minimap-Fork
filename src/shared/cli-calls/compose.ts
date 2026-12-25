@@ -182,6 +182,15 @@ function rpcValues(path: CallPath, effective: Map<string, CallValue>): Record<st
   )
 }
 
+/** Was auf stdin geht: die Zeilen der Einträge `stdin`, dann die Eingabe; nimmt ein Eintrag die Eingabe, nichts davon. */
+function stdinText(path: CallPath, effective: Map<string, CallValue>, input: string): string {
+  const lines = path.entries.flatMap((entry) => {
+    const line = entry.kind === 'stdin' ? textValue(effective.get(entry.id)) : undefined
+    return line === undefined ? [] : [line + '\n']
+  })
+  return lines.join('') + (path.entries.some((entry) => entry.takes === 'input') ? '' : input)
+}
+
 /** Die Argumente der Einträge; die Eingabe (`takes: 'input'`) steht hinten, nach den Zusatzargumenten. */
 function entryArgs(path: CallPath, effective: Map<string, CallValue>): Composed<{ head: string[]; tail: string[] }> {
   const settings = settingsJson(path, effective)
@@ -289,8 +298,7 @@ export function composeFilled(pathId: string, overrides: PathOverrides, perCall:
   const variables = environment(path, overrides, perCall)
   if ('reason' in variables) return variables
   const { id, provider, mode } = path
-  // Nimmt ein Eintrag die Eingabe, geht nichts auf stdin.
-  const stdin = path.entries.some((entry) => entry.takes === 'input') ? '' : (input?.value ?? '')
+  const stdin = stdinText(path, effective, input?.value ?? '')
   const rpc = rpcValues(path, effective)
   const plan = { path: id, provider, mode, args: [...args.head, ...extra, ...args.tail], env: variables.env, stdin }
   return rpc ? { ...plan, rpc } : plan

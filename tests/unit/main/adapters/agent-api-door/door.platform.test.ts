@@ -9,7 +9,7 @@ import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { agentDoorClient, defaultDoorFile, doorAddressOf } from '@src/main/adapters/agent-api-door/client'
 import { agentDoorHost } from '@src/main/adapters/agent-api-door/host'
-import type { AgentDoorListener } from '@src/main/ports/agent-api-door'
+import type { AgentDoorAnswer, AgentDoorListener } from '@src/main/ports/agent-api-door'
 import { agentDoorConformance } from '@tests/agent-door/conformance'
 import type { PlatformId } from '@src/main/ports/host-platform'
 
@@ -33,7 +33,7 @@ agentDoorConformance('agentDoorHost', () => ({
   client: agentDoorClient({ file: doorFile() })
 }))
 
-async function openDoor(answer: (frame: unknown) => Promise<object>) {
+async function openDoor(answer: AgentDoorAnswer) {
   const listener = await agentDoorHost({ file: doorFile(), system: platform.id }).open(answer)
   if ('reason' in listener) throw new Error('Tür nicht offen')
   listeners.push(listener)
@@ -95,6 +95,23 @@ describe('agentDoorHost', () => {
     expect(replies.map((line) => JSON.parse(line))).toEqual([{ echo: { wait: 30, n: 1 } }, { echo: { n: 2 } }])
   })
 
+  it('mit id nebeneinander auf einer Verbindung, und cancel kommt an, während der Aufruf läuft (agenten-zugriff/30)', async () => {
+    const listener = await openDoor(async (frame, signal) => {
+      const { wait } = frame as { wait?: true }
+      if (wait) await new Promise((done) => signal.addEventListener('abort', done, { once: true }))
+      return { aborted: signal.aborted }
+    })
+    const replies = await rawLines(listener.address, '{"id":1,"wait":true}\n{"id":2}\n{"cancel":1}\n', 2)
+    expect(
+      replies
+        .map((line) => JSON.parse(line) as object)
+        .toSorted((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)))
+    ).toEqual([
+      { aborted: false, id: 2 },
+      { aborted: true, id: 1 }
+    ])
+  })
+
   it('gibt eine Zeile, die kein JSON ist, als undefined an die Tür', async () => {
     const seen: unknown[] = []
     const listener = await openDoor(async (frame) => {
@@ -144,6 +161,16 @@ describe('agentDoorClient', () => {
     const listener = await openDoor(() => new Promise(() => {}))
     const client = agentDoorClient({ address: listener.address, answerWithinMs: 50 })
     expect(await client.ask({})).toEqual({ reason: 'no-answer' })
+  })
+
+  it('wartet über die längste Wartezeit der Operation hinaus (agenten-zugriff/30)', async () => {
+    const listener = await openDoor(async () => {
+      await new Promise((done) => setTimeout(done, 400))
+      return { waited: true }
+    })
+    const client = agentDoorClient({ address: listener.address, answerWithinMs: 100 })
+    expect(await client.ask({})).toEqual({ reason: 'no-answer' })
+    expect(await client.ask({}, { longestWaitMs: 5_000 })).toEqual({ reply: { waited: true } })
   })
 
   it('lässt sich die Datei der Tür nicht schreiben, bleibt sie mit file-failed zu', async () => {

@@ -78,7 +78,7 @@ async function knownRun(runsFile, cwd) {
 async function askInTicket(cwd, state) {
   await mkdir(join(jobFile, '..'), { recursive: true })
   // Claude schreibt den Datensatz schon beim Start; Minimap liest ihn, bevor es die Session anhält.
-  // Wie der Autopilot startet (fixtures/cli-aufrufe/claude-autopilot/start-entscheidungen.json); das Modell ergänzt Claude.
+  // Wie der Autopilot startet (fixtures/cli-aufrufe/claude-autopilot/start-server.json); das Modell ergänzt Claude.
   const mcpFile = join(e2eRoot, 'interactions-mcp', 'session.json')
   const respawnFlags = ['--permission-mode=acceptEdits', `--mcp-config=${mcpFile}`, '--model', 'haiku']
   await writeFile(

@@ -20,6 +20,8 @@ import { terminal } from '@src/shared/contract/terminal'
 import { aid } from '@tests/fakes/session-id'
 import { deferred } from '@tests/support/deferred'
 
+export { deferred }
+
 export const ENVIRONMENT = absolutePath('/umgebung')
 
 const id = aid

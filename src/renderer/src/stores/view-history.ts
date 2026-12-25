@@ -2,6 +2,7 @@ import { useReadingPositionsStore } from './reading-positions'
 import { defineStore } from 'pinia'
 import { computed, shallowRef } from 'vue'
 import { historyOf, keepTabs, withHistory, type TabHistories, type TabStep } from '../frame/tab-history'
+import type { NavigateHow } from '../frame/view-transitions'
 import {
   remember,
   restoredReading,
@@ -29,7 +30,7 @@ export interface ViewHistoryHost {
    * Zeigt die Ansicht, so wie es sie heute noch gibt. `true`: Der Wechsel ist
    * durch; `false`: Er kam nicht zustande, etwa nach „Abbrechen“ in der Rückfrage.
    */
-  show(view: ViewHistoryEntry): Promise<boolean>
+  show(view: ViewHistoryEntry, how?: NavigateHow): Promise<boolean>
   /** Die Ansicht, die jetzt zu sehen ist. */
   current(): View | undefined
 }
@@ -118,31 +119,33 @@ export const useViewHistoryStore = defineStore('viewHistory', () => {
     showTab(change.tab, change.type === 'front' ? change.view : undefined)
   }
 
-  async function step(direction: -1 | 1): Promise<void> {
+  /** `false`: Es gab keinen Schritt, oder er kam nicht zustande. */
+  async function step(direction: -1 | 1, how?: NavigateHow): Promise<boolean> {
     const attached = host.value
-    if (!attached || restoring) return
+    if (!attached || restoring) return false
     const tab = front.value
     const before = snapshot()
     const target = go(before, direction, resolves)
-    if (!target) return
+    if (!target) return false
     const pending = { before, tab }
     write(tab, target.history)
     restoring = pending
     let shown = false
     let current: boolean
     try {
-      shown = await attached.show(target.view)
+      shown = await (how ? attached.show(target.view, how) : attached.show(target.view))
     } finally {
       current = restoring === pending
       if (current) restoring = undefined
     }
-    if (!current) return
+    if (!current) return false
     // Der Wechsel kam nicht zustande, etwa weil eine Datei mit Änderungen „Abbrechen“ hörte: alles bleibt.
     if (!shown) {
       write(tab, before)
-      return
+      return false
     }
     settle(tab, target.view, attached.current(), direction)
+    return true
   }
 
   /** Behalte nur die tatsächlich wiederhergestellten Inhalte und ihre Lesestelle (app-rahmen/44). */
@@ -163,9 +166,9 @@ export const useViewHistoryStore = defineStore('viewHistory', () => {
   }
 
   /** Ein Schritt zurück. */
-  const back = (): Promise<void> => step(-1)
+  const back = (how?: NavigateHow): Promise<boolean> => step(-1, how)
   /** Ein Schritt vor. */
-  const forward = (): Promise<void> => step(1)
+  const forward = (): Promise<boolean> => step(1)
 
   function reset(): void {
     restoring = undefined

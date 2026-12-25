@@ -59,12 +59,13 @@ export function composeWindowPhase({ parts, shell, headless, late }: Start, base
   // Ohne Fenster keine Tür: Der Autopilot teilt das Profil mit der App und überschriebe ihre Datei.
   const door = headless ? undefined : { host: parts.agentDoorHost(appFiles, platform.id), userData: appFiles.file() }
   const agentApi = composeAgentApiWiring(
-    { events, settings, files, registry, own, platform: platform.id },
+    { events, settings, files, registry, own, platform: platform.id, operations: core.contributions.operations },
     {
       endpoint: base.mcpEndpoint,
       sessionTokens: base.sessionTokens,
       clientTokenFile,
       views: windows.views,
+      steering: windows.steering,
       capture: parts.windowCapture,
       log,
       door
@@ -90,6 +91,7 @@ export function composeWindowPhase({ parts, shell, headless, late }: Start, base
       stop: late.get('actions').stop
     })
   )
+  late.bind({ opener })
   const diagnostics = parts.diagnostics(appFiles, log)
   // Vor `ready`; die Berichte bleiben auf dem Rechner (reliability/11).
   if (!headless) diagnostics.startCrashReports()

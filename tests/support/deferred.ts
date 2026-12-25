@@ -1,6 +1,6 @@
-/** Ein Versprechen, das der Test selbst einlöst, etwa für eine verzögerte Antwort. */
+/** Ein Versprechen, das der Test erfüllt. */
 export function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
-  let resolve: (value: T) => void = () => {}
-  const promise = new Promise<T>((settle) => (resolve = settle))
+  let resolve!: (value: T) => void
+  const promise = new Promise<T>((done) => (resolve = done))
   return { promise, resolve }
 }
