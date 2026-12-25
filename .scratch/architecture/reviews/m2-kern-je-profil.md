@@ -26,3 +26,14 @@ Vorher: [kern-je-profil.md](kern-je-profil.md). Geprüft: `404fecac961d5c8bd4124
 ## M2-17 (P2, owner umbau): Ein später ergänztes Konto, das nie antwortet
 
 `count` in `src/main/sessions/account-gaps.ts` zählt jedes Konto als verstummt, das nach der ersten Antwort zum ersten Mal fehlt, auch eines, das neu dazukam und nie antwortete. Der Kern hält dann mit `not-checked`. Nur gelesen; die vorsichtige Seite.
+
+## Nachprüfung `df2f35648a1a304a4242a467de87c749faf37124`
+
+**Urteil: frei.** M2-19 ist weg; kein offener P0 oder P1 am Paket.
+
+- **M2-19:** Ein Ausfall von Claude wird als nicht gelesenes Konto gemeldet, die Listen der anderen Anbieter bleiben. Eigene Probe mit echtem `coreHeld`, `createSessions`, `aggregateSessionProviders` und `listGeminiAgents` in acht Fällen richtig: mit und ohne Gemini, mit und ohne Transkript, Claude vorher bekannt oder nie, danach wieder da. E294 eingehalten. Die E2E kennt jetzt einen leer antwortenden Anbieter und ist laut Bau mit der alten Datei rot.
+- **Abwägung zu unlesbaren Einträgen:** In 33 vertretbar. agenten-zugriff/68 verlangt, dass sie halten (Tabelle, Zeile 3), und kommt vor dem Schnitt M2.
+- **Erwartungen:** Fünf Zeilen in `activity-accounts.test.ts` ändern die Form (`lost()` wird `gaps().lost`), der Wert ist gleich. Keine Regel gelockert, keine Ausnahmeliste geändert.
+- **Läufe hier auf diesem Commit:** 1299 Regeltests, alle Typprüfungen, `quality:static`, `health` und `change`, 2059 Unit-Tests (1 rot, `ssh-keygen` fehlt), E2E Kern und Sessions ohne Fenster 28 von 28. Geschätzte CRAP über der Schwelle: `listAgents` in `aggregate-sessions.ts`, `before-quit` in `quit-flow.ts`, `by` in `held.ts`; die volle CI misst sie.
+- **Grenze der Maschine:** Die Kriterien 3, 7 und 8 verlangen die E2E je System. Belegt ist nur Linux; Windows und macOS stehen aus, ebenso die Prüfungen von Hand.
+- **Offen:** M2-17 (P2). M2-18 (E292) hält nur den Schnitt.

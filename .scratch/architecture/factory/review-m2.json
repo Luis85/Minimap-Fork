@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-25T20:09:54Z",
-  "state": "arbeitet",
-  "doing": "schließt die Prüfung des Kerns ohne Fenster ab",
+  "updated": "2026-12-25T20:16:21Z",
+  "state": "wartet",
+  "doing": "wartet auf die nächsten Lieferungen von Bau und Improvement",
   "session": "https://claude.ai/code/session_012v81oZgi1TnNqAFCp8jAYm",
   "packages": [
     {
@@ -49,8 +49,8 @@
     {
       "id": "agenten-zugriff-33",
       "review": {
-        "verdict": "hält",
-        "commit": "404fecac961d5c8bd41243501a097513dc30ac7d"
+        "verdict": "frei",
+        "commit": "df2f35648a1a304a4242a467de87c749faf37124"
       }
     },
     {
@@ -233,7 +233,8 @@
         "src/main/app/aggregate-sessions.ts"
       ],
       "owner": "umbau",
-      "state": "offen"
+      "state": "erledigt",
+      "commit": "df2f35648a1a304a4242a467de87c749faf37124"
     },
     {
       "id": "KERN33-12",
@@ -874,10 +875,9 @@
     "befunde-notstopp e16a0bda72b9e55c7757958f74d327e07c3cebe1 hält wegen M2-9 (m2-notstopp.md); Frage stopp-spaete-antwort beim Art-Director. Bei der Behebung die Probe wiederholen: Anbieter antwortet erst nach dem Abbruch, je für Stoppen, Kette beenden und Notstopp.",
     "agenten-zugriff/33 hält auf 643b505f5748a45351893dd2768a1e22806865a5 wegen KERN33-12 (kern-je-profil.md, letzter Abschnitt). agenten-zugriff/35 db3cc9f2bbcb640d143354aa6feb5a54cc870356 hält wegen M2-10 und M2-11 (m2-client-tokens.md). stand-m2 a676482a21dc210f73adba33b570a59ed44e9e7d ohne Befund (m2-stand.md).",
     "agenten-zugriff/36: Kriterium 1 durch Lauf 51830089495 belegt, Link fehlt noch im Ticket; wartet auf 33. Vor dem Schnitt M2 einmal electron-e2e.yml von Hand auf dem endgültigen stand-m2. 43 (95d1fa043) ist ein Zwischenstand. Bau nennt für 33, 35, 36 und 67 neue Commits, die alten nicht mehr prüfen.",
-    "agenten-zugriff/33 404fecac961d5c8bd41243501a097513dc30ac7d hält wegen M2-19 (m2-kern-je-profil.md). befunde-agent-stand 186f60f1ca59c2d0c9ddcbcddc7042f76ae8bf4b ist mergebar (m2-agent-stand.md); M2-20 braucht ein Ticket und ist bei Improvement als Nächstes.",
     "workflow-board/67 4cecbb942fb6f7a0de2fde8fc41ba5598362e0f7 hält nur noch wegen M2-4 (Improvement); danach allein die Behebung in write-ticket.ts prüfen.",
     "befunde-akten b334b0a577ffeb91090a74e82c096d72de635276 (P0) und befunde-azure-lesen 3f5eefffbacc916441d8c47d27278d70cfbaf4d1 sind mergebar gemeldet. Offen: M2-31, Kriterium 4 von azure-devops/20, Tickets für M2-33 bis 35 und M2-43, zwei Fragen zu Akten beim Art-Director.",
-    "agenten-zugriff/33 df2f35648a1a304a4242a467de87c749faf37124: M2-19 weg (Probe in acht Fällen), lokale Läufe und E2E laufen; bei Grün frei melden, danach 35 und 36."
+    "agenten-zugriff/33 df2f35648a1a304a4242a467de87c749faf37124 ist frei. Als Nächstes 35 (M2-10, 11, 12 bis 16 nachprüfen) und 36 (Link im Ticket) auf den neuen Commits des Baus. Für den Schnitt M2 fehlen agenten-zugriff/68 und ein CI-Lauf auf dem endgültigen stand-m2."
   ],
   "checks": [
     {
@@ -923,6 +923,10 @@
     {
       "commit": "3f5eefffbacc916441d8c47d27278d70cfbaf4d1",
       "results": "Regeltests 1296, Typen, quality:static und change grün; 850 Tests grün, 28 rot, auf stand-m2 hier ebenso (Git 2.43); E2E nicht gefahren"
+    },
+    {
+      "commit": "df2f35648a1a304a4242a467de87c749faf37124",
+      "results": "Regeltests 1299, Typprüfungen, quality:static, health und change grün; Unit-Tests 2059 grün, 1 rot (ssh-keygen fehlt hier); E2E Kern und Sessions ohne Fenster 28 von 28; Windows und macOS nicht geprüft"
     }
   ]
 }
