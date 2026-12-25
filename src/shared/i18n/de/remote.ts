@@ -62,6 +62,9 @@ export const remote = {
   instructions: 'Im selben WLAN scannen. Jeder Code koppelt ein Gerät.',
   certificate: 'HTTPS konnte nicht eingerichtet werden. Bitte ~/.minimap-remote prüfen.',
   network: 'HTTPS konnte nicht starten. Netzwerkadresse prüfen und sicherstellen, dass Port 47831 frei ist.',
+  /** Ein Entzug, der gilt, aber nicht gespeichert ist (`RemoteUnsaved`). */
+  'removal-unsaved': 'Getrennt, aber nicht gespeichert: Der Entzug gilt nur bis zum Neustart von Minimap.',
+  'right-unsaved': 'Recht entzogen, aber nicht gespeichert: Der Entzug gilt nur bis zum Neustart von Minimap.',
   unbuilt: 'Die Handyseite fehlt in dieser Installation. Bitte Minimap neu installieren.',
   loadingHelp: 'Die Seite lädt endlos?',
   firewall:
