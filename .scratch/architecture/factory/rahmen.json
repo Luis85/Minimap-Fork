@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T18:23:39Z",
+  "updated": "2026-12-25T18:54:49Z",
   "state": "arbeitet",
   "doing": "baut Stufe 1 deines App-Rahmens: das Verzeichnis der Ansichten und die 15 festen Erweiterungen mit der Gruppe „Immer an“",
   "session": "https://claude.ai/code/session_012v81oW8Hn2UnceBbRaEzGo",
@@ -70,7 +70,7 @@
       "id": "rahmen-main",
       "title": "App-Rahmen: #284 und #336 aus dem Hauptprojekt und dein Entwurf",
       "started": true,
-      "commit": "345d7c771"
+      "commit": "0c931073c"
     },
     {
       "id": "fenster-tuer",
@@ -112,11 +112,11 @@
   "questions": [],
   "handover": [
     "Nächster Schritt: 21 und 26 abwarten, dann 22, danach 23, 24, 25, dann 34 bis 38, 27, 28 nach Blockern. Halt vor Ticket 39 (Urteil des Nutzers).",
-    "wf_25029ee6-173: Ticket 21, gebaut (c60b9d5b9), Gegenprüfung läuft. wf_6a1176b1-0bb: Ticket 26. Basis pr-357/main-284; danach auf 345d7c771 heben.",
-    "pr-357/main-336-entwurf 345d7c771 ist geprüft und beim Review; danach mergt der Merge-Koordinator.",
+    "wf_25029ee6-173: Ticket 21, gebaut (c60b9d5b9), Gegenprüfung läuft. wf_6a1176b1-0bb: Ticket 26. Basis pr-357/main-284; danach auf 0c931073c heben.",
+    "pr-357/main-336-entwurf 0c931073c ist beim Review: RAHMEN336-1 (Fokus nach 19 Dialogen) und drei P2 behoben. Danach mergt der Merge-Koordinator.",
     "wf_6c09e16d-238: agenten-zugriff/43 fertig bauen (4e4fe11bd), dann 50. Danach 33 in der Fassung 643b505f5 mischen und in show-handlers.test.ts open.view und view.highlight mit Ticket für das Fenster ergänzen, dann ans Review. 36 baut die Bau-Sitzung.",
     "Übergangsregeln für 22 bis 36 (altes Verhalten gilt, A6): Fokus, alte Wächter neben leave, Kopf der Vorschau, Merken beim Start, Vorrang rechts. Quelle: wf_368fdba0-c5d.",
-    "Beim Nutzer ist nichts offen. 23 darf nach 22 beginnen.",
+    "Beim Nutzer offen, ohne etwas zu blockieren: Gilt statt der Ausnahme aus Entscheidung 126 der gelöste Import, und entfällt damit das Kriterium in 27? Empfehlung: ja. 23 darf nach 22 beginnen.",
     "pr-357/nachtraege-g5 ist überholt und wird nicht gepusht; der Plan des Nutzers gilt."
   ]
 }
