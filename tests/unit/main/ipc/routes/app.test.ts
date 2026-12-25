@@ -26,7 +26,7 @@ const dependencies = (windows: AppRouteDependencies['windows']): AppRouteDepende
   providersStatus: { status: vi.fn(), recheck: vi.fn() },
   windows,
   commands: { run: vi.fn(), recording: vi.fn(() => false) },
-  registry: { environmentOf: vi.fn(), focusPage: vi.fn(), reportView: vi.fn() },
+  registry: { environmentOf: vi.fn(), focusPage: vi.fn(), reportView: vi.fn(), answerSteering: vi.fn() },
   scopes,
   shell: host.shell,
   leave: { answerLeave: vi.fn(), checkingLeave: vi.fn() },

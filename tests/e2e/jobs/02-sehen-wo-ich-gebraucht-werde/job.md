@@ -246,21 +246,21 @@ Datei: `fragerunde-uebernehmen.e2e.mjs` (agent-driven-interactions/16). Der Test
 
 ## 10. Eine eigene Komponente beantworten
 
-Datei: `eigene-komponente-beantworten.e2e.mjs` (agent-driven-interactions/60). In der ersten Journey ist der Agent nachgebaut (`tests/fakes/mcp-agent.ts`, docs/electron-testing.md „Agent mit MCP-Werkzeugen“): `interaction-settings.json` im Profil schaltet die Interaktionen für Nordlicht ein, eine Terminal-Session mit Claude bekommt dann `minimap-interactions` über `--mcp-config` (Q96), und der Agent ruft `define_component`, `create_interaction` und `get_response`. Die zweite Journey spielt den Agenten über die App-Daten im Profil: `seedComponents` legt in `interaction-components.json` an, was `define_component` speicherte, `componentUse` die Verwendung mit `create_interaction` in `interactions.json`, wie der Speicher sie nach der Auflösung hinter dem Katalog hält. Auflösung, Feldprüfung und Versionen im Einzelnen prüfen `component.test.ts`, `component-use.test.ts` und `quick-component.test.ts`, den Baustein und den Katalog `ComponentBlock.test.ts`. `afterEach` beendet den Agenten und löscht `interaction-settings.json` und beide Dateien, `afterAll` startet die App neu.
+Datei: `eigene-komponente-beantworten.e2e.mjs` (agent-driven-interactions/60). In der ersten Journey ist der Agent nachgebaut (`tests/fakes/mcp-agent.ts`, docs/electron-testing.md „Agent mit MCP-Werkzeugen“): `interaction-settings.json` im Profil schaltet die Interaktionen für Nordlicht ein, eine Terminal-Session mit Claude bekommt dann im Server `minimap` (`--mcp-config`, Q96, ADR 0047) auch die Interaktionsseiten, und der Agent ruft `interactions_define-component`, `interactions_create` und `interactions_responses`. Die zweite Journey spielt den Agenten über die App-Daten im Profil: `seedComponents` legt in `interaction-components.json` an, was `interactions_define-component` speicherte, `componentUse` die Verwendung mit `interactions_create` in `interactions.json`, wie der Speicher sie nach der Auflösung hinter dem Katalog hält. Auflösung, Feldprüfung und Versionen im Einzelnen prüfen `component.test.ts`, `component-use.test.ts` und `quick-component.test.ts`, den Baustein und den Katalog `ComponentBlock.test.ts`. `afterEach` beendet den Agenten und löscht `interaction-settings.json` und beide Dateien, `afterAll` startet die App neu.
 
 - **Auslöser:** Im Katalog „Komponenten“ die eigene Komponente aufklappen; auf der Seite „Entscheidungen“ ihre Frage wählen, Felder ausfüllen, „Senden“; oder abbrechen und nach dem Neustart wieder öffnen.
 - **Ergebnis:** Der Katalog nennt die Definition mit „Eigene · Version 1“ und ihren Feldern. Die Frage zeigt Titel und Version und die Felder ohne Vorauswahl; ein Text, der keine Zahl ist, heißt „Keine Zahl“ und sperrt das Senden, „0“ bleibt 0. Gesendet wird genau einmal, mit ID, Version und nur den Werten der Definition. Abgebrochene Werte stehen nach dem Neustart wieder da, gesendet ist nichts.
-- **Grenzen:** Start über `claude --bg` mit `--mcp-config` (nachgebaut), MCP-Prozess `minimap-interactions` über stdio und Pipe, `interaction-components.json` und `interactions.json` im Profil über Hauptprozess und IPC, Fenster, Neustart der App.
+- **Grenzen:** Start über `claude --bg` mit `--mcp-config` (nachgebaut), MCP-Prozess `minimap` über stdio und die lokale Tür, `interaction-components.json` und `interactions.json` im Profil über Hauptprozess und IPC, Fenster, Neustart der App.
 
 ### Journey: Die Definition des Agenten steht im Katalog und als Frage; gesendet wird genau einmal, was sie erlaubt
 
-1. Interaktionen für Nordlicht an, „Mit Optionen“, Session-Art „Terminal“, „Starten“ → der Agent hat `minimap-interactions`.
-2. Der Agent ruft `define_component` für „Release-Check“ und `create_interaction` damit → der Kopf der neuen Session zeigt „Entscheidung Offen“; unter „Entscheidungen · 1 offen“ im Katalog „Eigene · Version 1“ mit fünf Feldern.
+1. Interaktionen für Nordlicht an, „Mit Optionen“, Session-Art „Terminal“, „Starten“ → der Agent hat `minimap` mit den Interaktionsseiten.
+2. Der Agent ruft `interactions_define-component` für „Release-Check“ und `interactions_create` damit → der Kopf der neuen Session zeigt „Entscheidung Offen“; unter „Entscheidungen · 1 offen“ im Katalog „Eigene · Version 1“ mit fünf Feldern.
 3. Die Frage wählen → Kopf „Release-Check · Version 1“, keine Vorauswahl, „Senden“ gesperrt.
 4. „Noch warten“, Grund, „viel“ als Mehrkosten → „Keine Zahl“, „Senden“ gesperrt.
 5. „0“ als Mehrkosten → das Wort verschwindet, „Senden“ frei; im Profil noch kein Ereignis.
 6. „Senden“ → im Profil genau eine Antwort mit ID, Version und `decision`, `reason`, `cost: 0`.
-7. Der Agent liest die Antwort mit `get_response` und bestätigt sie → „Zugestellt“, kein zweites Ereignis.
+7. Der Agent liest die Antwort mit `interactions_responses` und bestätigt sie → „Zugestellt“, kein zweites Ereignis.
 
 ### Journey: Abgebrochen und nach dem Neustart wieder aufgenommen: die Werte stehen noch, gesendet ist nichts
 

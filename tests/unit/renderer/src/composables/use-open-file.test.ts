@@ -24,9 +24,10 @@ function drawPaneOnShow(before?: (shown: ReturnType<typeof paneElement>) => void
   const show = mainViewOpen.showFile
   let drawn: ReturnType<typeof paneElement> | undefined
   vi.spyOn(mainViewOpen, 'showFile').mockImplementation(async (path, target) => {
-    await show(path, target)
+    const shown = await show(path, target)
     drawn = paneElement(mainView.activePane!)
     before?.(drawn)
+    return shown
   })
   return () => drawn!
 }

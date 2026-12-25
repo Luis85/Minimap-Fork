@@ -255,9 +255,13 @@ export const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
       reason: 'Schalter `mcpServerInbox` des Kerns (mcp-server/05); `api.settings` liest nur eigene Einstellungen.'
     },
     {
+      member: 'sessionServerFiles',
+      reason: 'Neues Token vor dem Wecken einer Session (agenten-zugriff/27); die API v1 weckt keine Sessions so.'
+    },
+    {
       member: 'contributions',
       reason:
-        'Entscheidungen der Workflows und Tokens von `minimap-interactions` vor dem Wecken (agent-driven-interactions/22, Q96); Dienste einer anderen Kern-Erweiterung, die API v1 kennt sie nicht.'
+        'Entscheidungen der Workflows (agent-driven-interactions/22); Dienste einer anderen Kern-Erweiterung, die API v1 kennt sie nicht.'
     },
     {
       member: 'autopilot',
@@ -282,7 +286,7 @@ export const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
     {
       member: 'interactionProfile',
       reason:
-        'Fragen, Wahl je Umgebung, Vorlagen, Komponenten, Verknüpfungen und Dateien der Sessions (Port `InteractionProfile`); die API v1 hat nur eigene Einstellungen.'
+        'Fragen, Wahl je Umgebung, Vorlagen, Komponenten und Verknüpfungen (Port `InteractionProfile`); die API v1 hat nur eigene Einstellungen.'
     },
     {
       member: 'studioProfile',
@@ -291,15 +295,23 @@ export const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
     {
       member: 'appFiles',
       reason:
-        'Ordner des MCP-Servers `minimap-interactions` und der Dateien für `--mcp-config`; die API v1 schreibt keine Dateien der App.'
+        'Ordner der vorbereiteten Pakete und der eingefrorenen Stände der Seiten; die API v1 schreibt keine Dateien der App.'
     },
     { member: 'log', reason: 'Protokoll der App mit Fehlerobjekt; `api.logger` nimmt nur Text.' },
     {
       member: 'registry',
       reason: 'Fenster und Ordner der Umgebungen für Läufe und Gäste; die API v1 kennt keine Fenster.'
     },
-    { member: 'opener', reason: 'Zuletzt geöffnete Umgebungen für die Zuordnung eines Laufs; Innenleben des Kerns.' },
-    { member: 'worktrees', reason: 'Worktrees je Umgebung für die Zuordnung eines Laufs; rohes Git schließt Q21 aus.' },
+    {
+      member: 'agentRuns',
+      reason:
+        'Laufende eigene Agenten aus den Tokens der Agenten-API (agenten-zugriff/27); die API v1 kennt keine Läufe.'
+    },
+    {
+      member: 'sessionServerFiles',
+      reason:
+        'Ob dieser Build den Server `minimap` für eigene Sessions startet (agenten-zugriff/27); Innenleben des Kerns.'
+    },
     { member: 'scopes', reason: 'Bereich je Verbindung (`scopeOf`) für die Gäste eines Fensters.' },
     {
       member: 'settings',

@@ -119,6 +119,7 @@ function fillShapes({ data }: Stores, root: AbsolutePath, name: string) {
   record(f.interactionTemplates, 'projects', root, [])
   record(f.whiteboardViews, 'project', root, { all: { pinned: ['a'], order: [] } })
   record(f.interactionComponents, 'environments', root, [])
+  data.setKey(f.sessionServerFiles, `session-${name}`, { key: 'a', cwd: root })
   data.setKey(f.interactionSessions, `session-${name}`, { key: 'a', cwd: root })
   data.update('extension-data/probe/data.json', (current) => ({
     data: { ...asObject(asObject(current)['data']), [root]: 1 }

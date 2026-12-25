@@ -4,6 +4,7 @@
  */
 import { messages } from '../../../shared/i18n/current'
 import { pathPlatformFor } from '../../../shared/path-containment'
+import { placesOf } from '../../agent-api'
 import { logUncaught } from '../../diagnostics'
 import type { AppIpcEvent } from '../../ipc/sender'
 import { broadcaster } from '../../page/publish'
@@ -53,19 +54,21 @@ export function composeBase({ parts, shell, failure, headless, late }: Start, se
   // Angemeldet vor den Bereichen der Fenster: Die Liste endet rückwärts, die Terminals darin enden so vor dem Port.
   // Der Abbau beendet jedes Terminal (und unter Windows den Helfer).
   // Der MCP-Endpunkt (mcp-server/03), ab Werk aus; jede PTY und jeder Agent bekommt MINIMAP_MCP_TOKEN und _PORT (Q9),
-  // jede Session dazu ihr Token je Session für die Agenten-API (agenten-zugriff/15), gebunden an ihre offene Umgebung.
+  // jede Session dazu ihr Token je Session für die Agenten-API (agenten-zugriff/15), gebunden an ihre Umgebung.
   const endpointParts = composeMcpEndpoint(parts, { appFiles, log, own, headless: !!headless }, () => ({
     settings,
     broadcast,
     get events() {
       return late.get('events')
     },
-    openEnvironments: () =>
-      late
-        .get('windows')
-        .registry.environmentPages()
-        .map(({ environment }) => environment.path),
-    doorVariables: () => late.get('agentApi').doorVariables()
+    places: () =>
+      placesOf({
+        registry: late.get('windows').registry,
+        opener: late.get('opener'),
+        worktrees: late.get('git').worktrees
+      }),
+    doorVariables: () => late.get('agentApi').doorVariables(),
+    operationsIn: (environment) => late.get('agentApi').operationsIn(environment)
   }))
   const { mcpEndpoint, pty, sessionTokens } = endpointParts
   // Minimaps eigene Werkzeuge für Ollama (ollama-integration/10); ohne Fenster läuft kein Erweiterungs-Host.

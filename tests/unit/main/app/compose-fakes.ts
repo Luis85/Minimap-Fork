@@ -281,10 +281,11 @@ export function parts(id: PlatformId = 'linux', given: Partial<HostPlatform> = {
     systemProcesses: { list: async () => undefined },
     inboxJournal: () => async () => ({ reason: 'unavailable' as const }),
     captureStore: () => fakeCaptureStore(),
-    whiteboardProfile: (...parts: Parameters<typeof createAppData>) => jsonWhiteboards(createAppData(...parts)),
-    canonicalPath: async (path: string) => path
+    whiteboardProfile: (...parts: Parameters<typeof createAppData>) => jsonWhiteboards(createAppData(...parts))
   }
   return {
+    canonicalPath: async (path: string) => path,
+    canonicalPathNow: (path: string) => path,
     system,
     pty: vi.fn(() => pty),
     platform,

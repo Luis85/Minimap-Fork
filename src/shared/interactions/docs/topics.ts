@@ -103,6 +103,7 @@ export const COMPONENT_DOCS = {
 
 export const QUICKSTART = `Ask in one call: create_interaction with requestKey and content, e.g. {"requestKey":"release-1","content":{"type":"choice","question":"Who tests first?","options":[{"id":"pilot","label":"Pilot team"},{"id":"all","label":"All users"}]}}.
 Minimap adds title, purpose, mode and level and binds the page to this session. waitMs (0 to ${MAX_WAIT_MS}) waits for the first answer; without it you get the id at once.
+If interactions are turned off while the call waits, it answers extension-off, but the page may already exist: retry with the same requestKey or call list_interactions once they are back.
 The result carries link (minimap://interaction/<id>): in a terminal session print it with the title, and a click opens the page; the link holds no credentials and grants nothing.
 state pending means the user has not answered yet: call wait_for_response with the same interactionId and cursor. Never create the same question again; reuse the requestKey only to retry the same call.
 After you processed an event, call get_response with ackThrough set to its sequence. Reading alone confirms nothing.

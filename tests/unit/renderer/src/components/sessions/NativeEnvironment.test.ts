@@ -119,7 +119,7 @@ it('Anweisungen: CLAUDE.md, wenn AGENTS.md fehlt, im Ordner der Session', async 
   mounted.push(wrapper)
   expect(existingFiles).toHaveBeenLastCalledWith(['.wt/a/AGENTS.md', '.wt/a/CLAUDE.md'])
   expect(rows('instructions')[0]!.text()).toBe('AnweisungenCLAUDE.md')
-  const show = vi.spyOn(useViewOpenStore(), 'showFile').mockResolvedValue()
+  const show = vi.spyOn(useViewOpenStore(), 'showFile').mockResolvedValue(true)
   await rows('instructions')[0]!.trigger('click')
   await flushPromises()
   expect(show).toHaveBeenCalledWith('.wt/a/CLAUDE.md', undefined)
@@ -128,7 +128,7 @@ it('Anweisungen: CLAUDE.md, wenn AGENTS.md fehlt, im Ordner der Session', async 
 it('Hinzufügen öffnet eine neue AGENTS.md, ohne etwas zu schreiben', async () => {
   const { wrapper, api } = await setup({ cwd: root + '/.wt/a' })
   mounted.push(wrapper)
-  const show = vi.spyOn(useViewOpenStore(), 'showFile').mockResolvedValue()
+  const show = vi.spyOn(useViewOpenStore(), 'showFile').mockResolvedValue(true)
   vi.spyOn(useViewTabsStore(), 'paneOfFile').mockReturnValue('p1')
   await wrapper.get('[data-action=add]').trigger('click')
   await flushPromises()
@@ -181,7 +181,7 @@ it('Dateien: aus dem Umfang „Session“, mit Statuswort und Zeilen; gelöschte
     'alt.ts · srcGelöscht+0 −2'
   ])
   expect(files[2]!.attributes('disabled')).toBeDefined()
-  const show = vi.spyOn(useViewOpenStore(), 'showFile').mockResolvedValue()
+  const show = vi.spyOn(useViewOpenStore(), 'showFile').mockResolvedValue(true)
   await files[0]!.trigger('click')
   await flushPromises()
   expect(show).toHaveBeenCalledWith('src/neu.ts', undefined)
@@ -250,7 +250,7 @@ it('verborgen liest der Reiter nichts, auch nicht nach einem neuen Ordner; beim 
 it('nach dem ersten Speichern der neuen AGENTS.md zeigt die Zeile die Datei statt „Hinzufügen“', async () => {
   const { wrapper, existingFiles, folderFacts, changes, rows } = await setup({ cwd: root + '/.wt/a' })
   mounted.push(wrapper)
-  vi.spyOn(useViewOpenStore(), 'showFile').mockResolvedValue()
+  vi.spyOn(useViewOpenStore(), 'showFile').mockResolvedValue(true)
   vi.spyOn(useViewTabsStore(), 'paneOfFile').mockReturnValue('p1')
   await wrapper.get('[data-action=add]').trigger('click')
   await flushPromises()
@@ -271,7 +271,7 @@ it('nach dem ersten Speichern der neuen AGENTS.md zeigt die Zeile die Datei stat
 it('ohne Feld für die neue Datei bleibt sie nicht „neu“', async () => {
   const { wrapper } = await setup({ cwd: root + '/.wt/a' })
   mounted.push(wrapper)
-  vi.spyOn(useViewOpenStore(), 'showFile').mockResolvedValue()
+  vi.spyOn(useViewOpenStore(), 'showFile').mockResolvedValue(true)
   vi.spyOn(useViewTabsStore(), 'paneOfFile').mockReturnValue(undefined)
   await wrapper.get('[data-action=add]').trigger('click')
   await flushPromises()

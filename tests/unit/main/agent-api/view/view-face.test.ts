@@ -18,13 +18,13 @@ import {
 } from '@src/main/agent-api'
 import type { McpListening } from '@src/main/ports/mcp-endpoint'
 import { CLIENT_TOKEN_HEADER } from '@src/shared/agent-api/caller-tokens'
-import { AGENT_OPERATIONS } from '@src/shared/agent-api/catalog'
+import { KERNEL_OPERATIONS } from '@src/shared/agent-api/kernel-operations'
 import { AGENT_API_VERSION } from '@src/shared/agent-api/define-operation'
 import { absolutePath } from '@src/shared/brands'
 import { de } from '@src/shared/i18n/de'
 import { memoryClientTokenFile } from '@tests/fakes/client-tokens'
 import { recordingEvents } from '@tests/fakes/event-sink'
-import { fakeViewWindows } from '@tests/fakes/views'
+import { fakeViewWindows, noShow } from '@tests/fakes/views'
 import { noProposals } from '@tests/fakes/autopilot-proposals'
 import { fakeWindowCapture } from '@tests/fakes/window-capture'
 
@@ -55,8 +55,9 @@ async function setup() {
   if ('reason' in created) throw new Error(created.reason)
   const words = { page: de.sidebar.pageContext, status: de.status }
   const gate = createAgentApiGate({
-    operations: AGENT_OPERATIONS,
+    operations: KERNEL_OPERATIONS,
     handlers: agentApiHandlers({
+      ...noShow,
       views: windows.views,
       autopilots: noProposals,
       capture: fakeWindowCapture({ 1: { width: 3262, height: 1958, scale: 2 } }).capture,
@@ -65,7 +66,7 @@ async function setup() {
     access
   })
   const callerOf = createCallerOf({ sessions: createSessionTokens(), clients: clientTokens })
-  const server = minimapMcpServer({ operations: AGENT_OPERATIONS, gate, callerOf })
+  const server = minimapMcpServer({ gate, callerOf })
   const bound = await nodeMcpHttpHost().listen(0, { admit: () => ({ server: 'minimap', handler: server }) })
   if ('reason' in bound) throw new Error(`Binden scheiterte: ${bound.reason}`)
   opened.push(bound)
@@ -80,12 +81,27 @@ async function setup() {
 }
 
 describe('Anwendungsfall 1 über MCP (agenten-zugriff/08)', () => {
-  it('nennt view_windows, view_show und view_capture als nur lesend', async () => {
+  it('nennt view_windows, view_show und view_capture als nur lesend, das Steuern nicht', async () => {
     const { client } = await setup()
     const listed = await client.listTools()
-    const tools = listed.tools.filter((tool) => tool.name.startsWith('view_'))
-    expect(tools.map((tool) => tool.name)).toEqual(['view_windows', 'view_show', 'view_capture'])
-    for (const tool of tools) expect(tool.annotations).toMatchObject({ readOnlyHint: true, openWorldHint: false })
+    const tools = listed.tools.filter((tool) => !tool.name.startsWith('autopilots_'))
+    expect(tools.map((tool) => tool.name)).toEqual([
+      'view_windows',
+      'view_show',
+      'view_capture',
+      'open_view',
+      'open_file',
+      'open_session',
+      'open_ticket',
+      'go_back',
+      'view_highlight'
+    ])
+    for (const { annotations } of tools.slice(0, 3))
+      expect(annotations).toMatchObject({ readOnlyHint: true, openWorldHint: false })
+    for (const { annotations } of tools.slice(3)) {
+      expect(annotations).toMatchObject({ destructiveHint: false, openWorldHint: false })
+      expect(annotations).not.toHaveProperty('readOnlyHint')
+    }
   })
 
   it('fremder Client: erst access-pending, nach der Erteilung die Ansicht, nach dem Widerruf access-revoked', async () => {

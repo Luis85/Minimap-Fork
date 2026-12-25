@@ -7,7 +7,6 @@ import { jsonFolderData } from '../adapters/app-data/folder-data'
  * Aufzeichnung, Dialoge, Shell und Zwischenablage von Electron, dazu die Hülle der App (`hostShell`).
  * Nur hier werden Adapter für den Zusammenbau gewählt (architecture/92).
  */
-import { realpath } from 'node:fs/promises'
 import { outsideFiles } from '../adapters/node-files/outside-files'
 import { createImportStore } from '../adapters/sqlite/import-store'
 import { importGit } from '../adapters/git-cli/import-git'
@@ -51,7 +50,6 @@ import { createDenyProxy } from '../adapters/electron/guest-proxy'
 import { createInteractionPolicy } from '../adapters/electron/interaction-policy'
 import { frozenSnapshots, interactionPackages, packageFiles } from '../adapters/node-files/interaction-packages'
 import { interactionFileCopies, readFileCopy } from '../adapters/node-files/interaction-file-copies'
-import { interactionsToolHost } from '../adapters/interactions-mcp/host'
 import { electronClipboard } from '../adapters/electron/clipboard'
 import { electronDialog } from '../adapters/electron/dialog'
 import { electronExportRenderer } from '../adapters/electron/export-renderer'
@@ -221,7 +219,6 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     menu: installMenu,
     diagnostics: electronDiagnostics,
     pluginPorts: pluginPortsOn(platform.id, processList, mainEntry, platform, github, host === systemPlatform),
-    interactionsTool: interactionsToolOn(platform.id, mainEntry),
     logged: (log, environment = noEndpointVariables, appFiles, settings, localTools, prompts, programs, stored) => {
       // Die Entscheidung der Turns in der Sprache der App (cli-aufrufe/17); der Dienst entsteht nach diesen Teilen.
       const promptText = promptsOf(prompts)
@@ -268,7 +265,7 @@ export function directTerminalOn(
 ): Pick<AppParts, 'directTerminal' | 'codexAgent'> {
   if (platform.id === 'win32' && arch !== 'x64') return {}
   return {
-    directTerminal: (settings, calls) => codexTerminal(settings, calls, platform.id),
+    directTerminal: (settings, calls, server) => codexTerminal(settings, calls, platform.id, server),
     codexAgent: (calls, promptText, appFiles) =>
       codexAgent(calls, platform.id, promptText, codexTurnPlace(appFiles, platform, mainEntry))
   }
@@ -337,12 +334,12 @@ function pluginPortsOn(
     inboxHost,
     inboxHttpServer,
     systemNotice: showSystemNotice,
-    ...interactionPorts(system, mainEntry)
+    ...interactionPorts()
   }
 }
 
-/** Die Interaktionsseiten (agent-driven-interactions/02–04): Speicher, eigener Gast-Host, eigene Pipe. */
-function interactionPorts(system: PlatformId, mainEntry: string) {
+/** Die Interaktionsseiten (agent-driven-interactions/02–04): Speicher, eigener Gast-Host. */
+function interactionPorts() {
   type Proposals = (instance: string, proposal: GuestProposal) => void
   type Restore = (instance: string) => SavedGuestState | undefined
   type Network = {
@@ -359,7 +356,6 @@ function interactionPorts(system: PlatformId, mainEntry: string) {
   let currentRestore: Restore = () => undefined
   let currentNetwork: Network | undefined
   return {
-    canonicalPath: (path: string) => realpath(path).catch(() => undefined),
     interactionGuests(
       log: Pick<Logger, 'error'>,
       proposals: Proposals,
@@ -397,24 +393,8 @@ function interactionPorts(system: PlatformId, mainEntry: string) {
     interactionSnapshots: (appFiles: AppFiles) => frozenSnapshots(appFiles.file('interaction-packages')),
     interactionFileCopies: (appFiles: AppFiles) => interactionFileCopies(appFiles.file('interaction-packages')),
     interactionExportRenderer: electronExportRenderer,
-    interactionExportFiles: () => exportFiles(),
-    interactionsTool: interactionsToolOn(system, mainEntry)
+    interactionExportFiles: () => exportFiles()
   }
-}
-
-/**
- * Pipe und Dateien für `--mcp-config` des Servers `minimap-interactions`: für die Erweiterung (`pluginPorts`) und für
- * den Kern, der damit bei abgeschalteter Erweiterung die Datei einer Session vor dem Wecken leert (R5).
- */
-function interactionsToolOn(system: PlatformId, mainEntry: string) {
-  return (appFiles: AppFiles) =>
-    interactionsToolHost({
-      folder: appFiles.file('interactions-tool'),
-      packaged: appFiles.info().packaged,
-      system,
-      execPath: process.execPath,
-      entry: mainEntry
-    })
 }
 
 export function systemProcessesOn(system: PlatformId, processList: SharedProcessList): SystemProcesses {
