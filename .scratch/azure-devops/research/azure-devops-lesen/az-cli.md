@@ -65,3 +65,17 @@ Quellen: Quelltext der installierten Erweiterung 1.0.3 („Quelltext“) und Mic
 - **Labels:** Der PR hat ein Feld `labels`; eigene Aufrufe gibt es im SDK (`create_pull_request_label`).
 
 Am echten Dienst zu klären: Konto über `invoke`, Ablehnung eines veralteten Commits, Dauer und Zustände des Abschlusses, Fehlertexte bei abgelehnter Policy.
+
+## Antworten vom echten Dienst (25.12.2026)
+
+Gelesen an einem privaten Testprojekt mit `az rest` und REST 7.1, unter Windows.
+
+- **Work Items im Batch:** `multilineFieldsFormat` kommt zusammen mit `fields` und ist bei HTML-Feldern ein leeres Objekt. `System.Parent` kommt als Zahl und fehlt ohne übergeordnetes Work Item. Ein Feld mit Markdown gab es dort nicht.
+- **Fehlendes Work Item:** `errorPolicy: omit` lässt es still weg, `fail` lehnt den ganzen Aufruf mit `TF401232` ab („does not exist, or you do not have permissions“).
+- **Grenze von `$top` bei Pull Requests:** 1000, 1001 und 5000 nimmt der Dienst ohne Fehler an. Ob er kürzt, zeigen 7 PRs nicht; Minimap blättert mit festen Seiten.
+- **`context` einer Policy:** bei „Minimum number of reviewers“ fehlt es. Die Form bei einer Build-Policy ist nicht gesehen.
+- **Adressen:** Bei gleichem Namen von Projekt und Repository nennt der Dienst für `origin` die lange Form `https://{org}@dev.azure.com/{org}/{projekt}/_git/{repo}` und `git@ssh.dev.azure.com:v3/{org}/{projekt}/{repo}`.
+- **Konto:** `az rest` auf `connectionData` nennt es (Entscheidung 34).
+- **Merge:** Einen veralteten Commit lehnt der Dienst mit `GitPullRequestStaleException` ab, eine fehlende Pflicht-Freigabe mit `GitPullRequestUpdateRejectedByPolicyException`. Angenommen antwortet er mit `active` und `queued`, `completed` folgt beim Nachlesen.
+
+Weiter offen: Verhalten ohne Leserecht (die Prüfung lief mit einem Konto mit vollen Rechten), Markdown-Felder, Build-Policy.

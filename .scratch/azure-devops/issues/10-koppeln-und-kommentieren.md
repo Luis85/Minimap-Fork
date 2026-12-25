@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 10: Azure-PRs koppeln, kommentieren und Beschreibung übertragen
@@ -40,8 +40,10 @@ Plan: [Azure DevOps lesen](../specs/azure-devops-lesen.md) · Entscheidungen 26,
 - [x] Koppeln und Lösen gehen wie bei GitHub, nicht bei Forks; lokale Zuweisungen bleiben erhalten.
   - Prüfung: standard · Datensatz vor und nach dem Koppeln · manual
   - Beleg: test · pull-request-pairing.test.ts: Datensatz vor, nach und nach dem Lösen, Fork abgelehnt; azure-records.test.ts · e03bba293
-- [ ] Eine Fassung ohne dieses Ticket meldet einen mit Azure DevOps gekoppelten Datensatz als ungültig und kann ihn nicht mergen (Entscheidung 31).
+- [x] Eine Fassung ohne dieses Ticket meldet einen mit Azure DevOps gekoppelten Datensatz als ungültig und kann ihn nicht mergen (Entscheidung 31). Hingenommene Grenze: Liegt in einem anderen Worktree noch eine ungekoppelte Kopie, nimmt sie diese (ADR 0052).
   - Prüfung: critical · Mit dem Leser von `main` geprüft · manual
+  - Beleg: test · azure-records.test.ts: ist für eine Fassung ungültig, die nur 2 und 3 kennt · e03bba293
+  - Beleg: manuell · Der Nutzer hat die Grenze am 25.12.2026 angenommen
 - [x] Nennt ein Datensatz ein anderes Repository als `origin`, ein nicht bestätigtes Projekt oder ungültige Werte, geht kein Aufruf hinaus; der PR bleibt gekoppelt und lässt sich nicht lokal mergen.
   - Prüfung: critical · Test je Fall, auch bösartige Namen, Nummern und Adressen · manual
   - Beleg: test · pull-request-pairing.test.ts: fremdes origin, unbestätigtes Projekt, bösartige Angaben, unlesbare Kopie; azure-records.test.ts je Feld · e03bba293
@@ -70,3 +72,5 @@ Lokal: `check:fast` mit 34.521 bestandenen Tests und Exit 1, weil `EnvironmentVi
 Offen ist nur das Kriterium zu früheren Fassungen. Der Leser von `main` weist den gekoppelten Datensatz zurück. Liegt in einer anderen Arbeitskopie noch eine ältere, ungekoppelte Kopie, nimmt eine frühere Fassung aber diese und kann lokal mergen. In diesem Branch ist das nicht zu beheben; der Nutzer entscheidet.
 
 Nicht geprüft: eine Antwort auf einen gelöschten ersten Kommentar am echten Dienst.
+
+2026-12-25 · Der Nutzer nimmt die Grenze bei früheren Fassungen hin; sie steht in ADR 0052 und bei Entscheidung 31. Das Kriterium nennt sie jetzt und ist abgehakt.

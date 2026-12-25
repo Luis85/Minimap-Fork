@@ -138,7 +138,7 @@ Nennt eine Policy den Build eines Laufs, erscheint beides als ein Check.
 28. Ein lokaler PR wird wie bei GitHub ausdrücklich gekoppelt; „ungeklärt“ und die Sperre des lokalen Merges entfallen · Nutzer, 24.12.2026 · betrifft A5, A8
 29. Gezeigt werden nur PRs des Repositorys aus `origin`, wie bei GitHub · Nutzer, 24.12.2026 · betrifft A5
 30. Der Pull Request wird erst gemergt, wenn das Schreiben an einem echten Testprojekt geprüft ist · Nutzer, 24.12.2026 · betrifft A7, Ticket 08
-31. Ein mit Azure DevOps gekoppelter Datensatz bekommt `schema_version: 4` · ältere Fassungen würden ihn sonst für ungekoppelt halten und lokal mergen · Nutzer, 24.12.2026 · betrifft A7, A8
+31. Ein mit Azure DevOps gekoppelter Datensatz bekommt `schema_version: 4` · ältere Fassungen würden ihn sonst für ungekoppelt halten und lokal mergen · hingenommene Grenze: Liegt in einem anderen Worktree noch eine ungekoppelte Kopie, nimmt eine ältere Fassung diese und kann lokal mergen (Nutzer, 25.12.2026, ADR 0052) · Nutzer, 24.12.2026 · betrifft A7, A8
 32. Fehlen Commits lokal, holt Minimap sie auf Klick mit Git; ohne Diff keine Freigabe · sonst ließen sich PRs von anderen nicht prüfen · Nutzer, 24.12.2026 · betrifft A5, A12
 33. Eine Beschreibung über 4000 Zeichen lehnt Minimap vor dem Senden ab, statt sie zu kürzen · Nutzer, 24.12.2026 · betrifft A7, A12
 34. Das Konto liest Minimap mit `az rest` (`connectionData`) und nur, wenn dieselbe Anmeldung ein Projekt lesen kann: Genau dann nimmt auch `az devops` sie. Wer nur ein persönliches Zugriffstoken nutzt, kann lesen, aber nicht schreiben · `az devops invoke` findet `connectionData` nicht (am Dienst geprüft) · Nutzer, 24.12.2026 · betrifft A7, A8

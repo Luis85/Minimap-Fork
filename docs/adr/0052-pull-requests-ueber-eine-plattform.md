@@ -24,4 +24,5 @@
 
 - Der Umbau berührt schreibende Wege von GitHub. Er kommt zuerst, allein und ohne sichtbare Änderung, mit den bestehenden Tests als Beleg; Abbruch, Sperre und Kennung folgen als eigener Schritt.
 - Wie bei GitHub kann ein nicht gekoppelter lokaler PR lokal gemergt werden, auch wenn es in Azure DevOps einen PR zu seinem Branch gibt.
+- Eine schon veröffentlichte Fassung kann einen mit Azure DevOps gekoppelten PR trotzdem lokal mergen, wenn in einem anderen Worktree noch eine ältere, ungekoppelte Kopie seines Datensatzes liegt: Sie verwirft die Kopie mit `schema_version: 4` und nimmt die ältere. Der PR in Azure DevOps bleibt dabei unverändert. Neue Fassungen lesen beide Kopien: Es gilt die im Worktree des PR-Branchs, sonst sind verschiedene Kopien ein Konflikt. Diese Grenze ist hingenommen (Nutzer, 25. Dezember 2026), weil sich veröffentlichte Fassungen nicht nachträglich ändern lassen.
 - Bis zur Prüfung an einem echten Projekt ist kein Schreibvorgang am Dienst belegt. Der Pull Request wird vorher nicht gemergt.

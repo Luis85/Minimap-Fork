@@ -16,8 +16,9 @@ Braucht ein Testprojekt, das es noch nicht gibt. Verbindung und Backlog lassen s
 
 ## Abnahmekriterien
 
-- [ ] Es gibt eine Organisation mit Projekt, Work Items, Pull Request und Pipeline zum Prüfen.
+- [x] Es gibt eine Organisation mit Projekt, Work Items, Pull Request und Pipeline zum Prüfen.
   - Prüfung: critical · Zugang ist vorhanden · manual
+  - Beleg: manuell · Privates Testprojekt mit fünf Work Items, Pull Requests, Pflicht-Policy und Pipeline
 - [ ] Die Punkte unter „Am echten Dienst zu klären“ im Dossier sind beantwortet, Abweichungen von den Fixtures sind Tickets.
   - Prüfung: critical · Jeder Punkt hat eine Antwort · manual
 - [ ] Verbinden, Abrufen und Checks gelingen unter Windows und macOS mit echtem az.
@@ -32,3 +33,7 @@ Braucht ein Testprojekt, das es noch nicht gibt. Verbindung und Backlog lassen s
 ## Comments
 
 2026-12-24 · Es gibt jetzt ein privates Testprojekt mit Work Items, PR und Pipeline. Alle lesenden Vorgänge des Adapters liefen dort einmal unter Windows; ein fehlender PR meldete den falschen Grund und ist behoben.
+
+2026-12-25 · Die Punkte im Dossier sind beantwortet, soweit das Testprojekt es zulässt (Abschnitt „Antworten vom echten Dienst“); keine Abweichung verlangt eine Änderung am Code. Offen sind dort das Verhalten ohne Leserecht, Markdown-Felder und eine Build-Policy.
+
+2026-12-25 · Unter Windows gingen Kommentar, Antwort, Beschreibung, Entwurf anlegen und Merge einmal durch, die Ablehnungen auch (Tickets 10 und 11). Der Abgleich im Browser, macOS, der echte `git push` und der Nutzer für die Hypothese fehlen.
