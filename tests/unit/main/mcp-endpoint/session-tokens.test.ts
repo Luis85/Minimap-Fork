@@ -57,7 +57,13 @@ describe('Token je Session in der PTY', () => {
     const spawned = port.spawned.at(-1)
     const token = spawned?.request.env[AGENT_TOKEN_VARIABLE]
     expect(spawned?.request).not.toHaveProperty('agentSession')
-    expect(callerFor(token)).toEqual({ kind: 'minimap-agent', agentId: 'minimap', sessionId: 's1', environment: U })
+    expect(callerFor(token)).toEqual({
+      kind: 'minimap-agent',
+      agentId: 'minimap',
+      sessionId: 's1',
+      environment: U,
+      hold: expect.anything()
+    })
     spawned?.exit({ kind: 'exited', code: 0 })
     expect(handle).toBeDefined()
     expect(callerFor(token)).toEqual({ reason: 'access-revoked' })

@@ -227,6 +227,16 @@ export function createAccessRegister(parts: AccessRegisterParts) {
       return verdict.reason === 'no-access' ? { reason: 'access-pending', askable: false } : verdict
     },
 
+    /**
+     * Gilt der Zugriff eines laufenden Stroms noch (agenten-zugriff/38)? Dieselbe Entscheidung wie `check`, ohne jede
+     * Wirkung: keine Anfrage, kein Ende, kein Ereignis. Darum darf auch ein Zuhörer von `onChange` hier fragen. Eine
+     * offene Anfrage zählt nicht mit: Sie erklärt nicht, warum der Zugriff endete.
+     */
+    peek(question: AccessCheck): AccessVerdict {
+      const settled = records().filter(({ state }) => state !== 'pending')
+      return accessFor({ ...question, records: settled, now: now(), platform })
+    },
+
     /** „Erteilen“: die Stufe für die Frist; eine offene Anfrage, die sie deckt, ist damit erledigt. */
     grant(
       holder: AccessHolder,

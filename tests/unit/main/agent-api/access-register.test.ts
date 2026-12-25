@@ -122,6 +122,39 @@ describe('Register der Zugriffe (agenten-zugriff/07)', () => {
     expect(events.names().at(-1)).toBe('access.requested')
   })
 
+  it('peek entscheidet wie check, legt aber nie eine Anfrage an und meldet nichts (agenten-zugriff/38)', () => {
+    const access = register()
+    const question = { required: 'see', environment: U, pageIncluded: true } as const
+    const peek = (caller = codex()) => access.peek({ caller, ...question })
+    expect(peek()).toEqual({ reason: 'no-access', askable: true })
+    access.grant(client, U, 'see', '1h')
+    const names = events.names()
+    const heard: string[] = []
+    access.onChange(() => void heard.push('changed'))
+    expect(peek()).toEqual({ ok: true, level: 'see' })
+    // Die Frist ist um, der Zeitgeber kam noch nicht: Auch das sieht `peek` selbst und beendet nichts.
+    now += 60 * MINUTE
+    expect(peek()).toEqual({ reason: 'access-expired', askable: true })
+    expect(events.names()).toEqual(names)
+    expect(heard).toEqual([])
+    advance(1)
+    expect(peek()).toEqual({ reason: 'access-expired', askable: true })
+    expect(access.current()).toEqual([])
+  })
+
+  it('peek nennt das Ende auch dann, wenn schon wieder eine Anfrage offen ist', () => {
+    const access = register()
+    access.grant(client, U, 'view', '15m')
+    ask(access, codex())
+    advance(15 * MINUTE + 1)
+    expect(access.check({ caller: codex(), required: 'view', environment: U, pageIncluded: true })).toMatchObject({
+      reason: 'access-pending'
+    })
+    expect(access.peek({ caller: codex(), required: 'view', environment: U, pageIncluded: true })).toMatchObject({
+      reason: 'access-expired'
+    })
+  })
+
   it('kommt der Zeitgeber zu spät, beendet der nächste Aufruf den Zugriff selbst, und nur einmal', () => {
     const access = register()
     access.grant(client, U, 'see', '1h')
