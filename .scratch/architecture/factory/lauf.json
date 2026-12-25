@@ -235,6 +235,10 @@
     {
       "id": "agenten-zugriff-36",
       "title": "Der Kern läuft unter Linux ohne Anzeige, belegt am Paket"
+    },
+    {
+      "id": "einordnung-284",
+      "title": "Releases im Plan (aufgegangen in Azure DevOps, Releases und Datenordner)"
     }
   ],
   "findings": [
