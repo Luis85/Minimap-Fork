@@ -13,7 +13,7 @@ branch: "feature/azure-devops"
 base: "main"
 worktree: ".claude/worktrees/feature-azure-devops"
 created_at: "2026-12-23T08:29:36.605Z"
-updated_at: "2026-12-25T11:24:03.074Z"
+updated_at: "2026-12-25T12:22:37.753Z"
 github:
   number: 336
   url: "https://github.com/MichaelKayos/Minimap/pull/336"
@@ -27,7 +27,7 @@ github:
     - "claimed"
     - "stage:in-development"
   milestone: null
-  head_sha: "32e4eb3e121259904068094a3b1496699b212183"
+  head_sha: "868cecd4ddbd81458293027278ceafc8c04579f0"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
@@ -43,18 +43,18 @@ github:
     pending: 0
     skipped: 20
     failing_names: []
-  additions: 22456
-  deletions: 765
-  changed_files: 393
+  additions: 22621
+  deletions: 870
+  changed_files: 410
   commits: 100
   comments: 0
   closing_issues: []
   created_at: "2026-12-23T08:30:14Z"
-  updated_at: "2026-12-25T11:24:01Z"
+  updated_at: "2026-12-25T12:22:36Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-25T11:24:03.074Z"
+  synced_at: "2026-12-25T12:22:37.753Z"
 ---
 
 # Azure DevOps: Backlog lesen, Pull Requests wie bei GitHub
@@ -95,12 +95,13 @@ Minimap bindet ein Azure-DevOps-Projekt über die az CLI an, als eigene, abschal
 
 ## Prüfung
 
-Stand 32e4eb3e1 mit eingearbeitetem `main`, danach nur Ticket und PR-Datensatz:
+Stand 868cecd4d mit eingearbeitetem `main` (443633fac), danach nur Ticket und PR-Datensatz:
 
-- [x] Typprüfung, `npm run check:push` und 9.847 Tests rund um Azure DevOps und Pull Requests; zwei davon liefen unter Last in eine Zeitüberschreitung und bestanden allein
-- [x] `npm run quality:change` auf dem Stand vor `main`
-- [x] `Entwurf grün` in der CI (Lauf 51775426541), E2E unter Linux: 255 Fälle bestanden
-- [x] Veröffentlichen und Merge auf dem Stand c92a2e390 am Testprojekt mit echtem az, ohne `git push`
+- [x] Typprüfung, `npm run check:push`, `npm run quality:change` (vor den letzten Korrekturen an Tests und ADR-Nummern)
+- [x] Rund 28.000 Unit-Tests; vier rote lagen am Testaufbau, sind behoben und einzeln wiederholt
+- [x] `Entwurf grün` in der CI (Lauf 51781269228, zweiter Versuch): Im ersten scheiterte ein Fall in `ticket-pruefen.e2e.mjs` am Warten auf ein neues Ticket, einzeln wiederholt bestand er
+- [x] Umschalter in der Dev-App unter Windows am Testprojekt: drei Teams, 700 bis 280 px Breite, Englisch, Wahl nach Neustart
+- [x] Veröffentlichen und Merge auf dem Stand c92a2e390 am Testprojekt mit echtem az, ohne `git push`; seit dem Einarbeiten von `main` nicht wiederholt
 - [ ] `CI grün` auf dem letzten Commit; läuft erst, wenn der PR kein Entwurf mehr ist
 - [ ] Regeln aus `DEFINITION_OF_DONE.md` erfüllt oder unten begründet
 
@@ -117,6 +118,7 @@ Stand 32e4eb3e1 mit eingearbeitetem `main`, danach nur Ticket und PR-Datensatz:
 - „Commits holen“ lässt sich nicht abbrechen und nennt bei jedem Fehler nur „Diff nicht verfügbar“.
 - Speichert eine ältere Fassung von Minimap das Profil, fehlen die Azure-PRs bis zum nächsten Abgleich.
 - Der Abruf holt weiter das ganze Projekt, höchstens 2.000 offene Work Items, und liest höchstens 50 Teams. Trennt ein Projekt seine Teams über ein eigenes Feld, steht das Team als „nicht lesbar“ da.
+- Regelmäßiges Lesen, Anspruch eines Rechners und Fastlane aus `main` gibt es nur bei GitHub; an einem Azure-PR fehlen Schalter und Anzeige, und Autopiloten starten dort nicht.
 - Die Gates G1 bis G5 sind nicht erfüllt; ein Nutzer mit Azure-Projekt fehlt.
 - Nicht in diesem Inkrement: Work Items ändern, Pipelines starten, Azure DevOps Server.
 
