@@ -20,7 +20,7 @@ Größe: 18 der 40 fachlichen Dialoge. Muster: Ticket 31 (Explorer) und das Reze
 
 - [ ] Die Erlaubnisliste aus Ticket 17 hat keine Zeile mehr, die in den Bereich Sessions zeigt: Komponenten, reine Module, Stores und Composables erreicht der Rahmen nur noch über die Beiträge der Erweiterung `sessions`.
   - Prüfung: standard · Diff der Erlaubnisliste zeigt nur Streichungen · test
-- [ ] Die Dateien des Bereichs, die einen Rahmen-Store außer den vier Diensten (Entscheidung 97) importieren, nutzen die schmale API und sind von der Liste aus Ticket 18 gestrichen; eine Ansicht des Bereichs spricht keine andere direkt an.
+- [ ] Die Dateien des Bereichs, die einen Rahmen-Store außer den vier Diensten (Entscheidung 97) und `plugin-slots` (bis Stufe 6, Entscheidung 118) importieren, nutzen die schmale API und sind von der Liste aus Ticket 18 gestrichen; eine Ansicht des Bereichs spricht keine andere direkt an.
   - Prüfung: standard · Diff der Liste zeigt die Streichungen · test
 - [ ] Die 18 Dialoge sind über den Behälter `dialogs` angemeldet; ihre Dateien bleiben in `components/dialogs/` und stehen in der Zuordnung als Bereich Sessions.
   - Prüfung: standard · Der Wirt importiert keinen dieser Dialoge · manual

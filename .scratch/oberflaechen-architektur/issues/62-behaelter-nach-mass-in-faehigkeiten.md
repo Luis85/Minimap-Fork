@@ -24,14 +24,22 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
   - Prüfung: standard · Bestehende Tests der drei Bereiche grün · test
 - [ ] `plugins/define.ts` enthält keinen Beitrag nach Maß mehr: Jede Art mit dem Ziel „Fähigkeit“ oder „entfällt“ ist dort gestrichen.
   - Prüfung: standard · Tabelle „Ziel je Art von Beitrag“ gegen den Code abgeglichen · manual
+- [ ] Kein Bereich importiert mehr den Store `plugin-slots`; seine Zeilen sind aus den Listen von Ticket 18 gestrichen. `rightBars` und `pageAside` sind durch `views` ersetzt.
+  - Prüfung: standard · Diff der Listen zeigt nur Streichungen · test
 - [ ] `frame/plugin-slots.ts` importiert keinen Typ eines Fachbereichs.
   - Prüfung: standard · Importe der Datei in Bereiche: 0 · manual
 - [ ] Alle in 62 und 79 bis 82 angelegten Fähigkeiten stehen in `OFFERED_BY` auf `core`: Ein Manifest, das eine anbietet, wird abgelehnt; die fünf offenen bleiben offen (Entscheidung 88).
   - Prüfung: standard · Unit-Test über alle Namen des Katalogs · test
-- [ ] Gegenüber `main` ist keine `expect(`-Zeile in bestehenden Tests entfernt oder geändert, in Unit-Tests und E2E; erlaubt sind Importpfade und Mocks der Listen.
-  - Prüfung: standard · `git diff main -- tests` zeigt keine entfernte oder geänderte `expect(`-Zeile · manual
+- [ ] Gegenüber `main` ist keine `expect(`-Zeile und keine Eingabe eines Falls in bestehenden Tests entfernt oder geändert, in Unit-Tests und E2E; erlaubt sind Importpfade und Mocks der Listen, dazu die Ausnahmen unten (Entscheidungen 95 und 116).
+  - Prüfung: standard · `git diff main -- tests` zeigt keine entfernte oder geänderte `expect(`-Zeile oder Eingabe außer den genannten · manual
+
+Ausnahmen von der Testregel:
+
+- `tests/unit/renderer/src/plugins/git.node.test.ts` (26, 48), `slots.node.test.ts` (105, 108), `design-studio.node.test.ts` (27) und `plugin-page-aside.test.ts`: Die Namen `rightBars` und `pageAside` entfallen, derselbe Fall prüft danach die Ansicht mit Region `right`.
+- Weitere Zeilen zu den drei Fähigkeiten trägt dieses Ticket hier ein; der Nutzer bestätigt sie vor der Änderung.
 
 ## Comments
 
 - 2026-12-24, geschnitten mit `slice-tickets` aus dem Plan „App-Rahmen als reine Hülle“.
 - 2026-12-25, nach Ticket 13 auf den Rest beschränkt, `needs-info` aufgehoben; Kriterium 3 nach Entscheidung 88 neu gefasst, weil fünf Fähigkeiten Nutzern schon offenstehen.
+- 2026-12-25, nachgezogen mit den Entscheidungen 112 bis 118 (Nachprüfung, Ticket 15).

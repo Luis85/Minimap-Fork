@@ -20,7 +20,7 @@ Größe: 18 Dateien im Bereich; 1 Store unter den Importen des Rahmens. Muster: 
 
 - [ ] Die Erlaubnisliste aus Ticket 17 hat keine Zeile mehr, die in den Bereich Agentenzugriff zeigt: Komponenten, reine Module, Stores und Composables erreicht der Rahmen nur noch über die Beiträge der Erweiterung `agent-access`.
   - Prüfung: standard · Diff der Erlaubnisliste zeigt nur Streichungen · test
-- [ ] Die Dateien des Bereichs, die einen Rahmen-Store außer den vier Diensten (Entscheidung 97) importieren, nutzen die schmale API und sind von der Liste aus Ticket 18 gestrichen; eine Ansicht des Bereichs spricht keine andere direkt an.
+- [ ] Die Dateien des Bereichs, die einen Rahmen-Store außer den vier Diensten (Entscheidung 97) und `plugin-slots` (bis Stufe 6, Entscheidung 118) importieren, nutzen die schmale API und sind von der Liste aus Ticket 18 gestrichen; eine Ansicht des Bereichs spricht keine andere direkt an.
   - Prüfung: standard · Diff der Liste zeigt die Streichungen · test
 - [ ] Freigaben und Tokens verhalten sich wie vorher. `OperationStack.vue` → `agent-access/AccessRequests.vue` löst Ticket 72 (Stapel des Fensters).
   - Prüfung: critical · Bestehende Tests der Freigaben grün · test

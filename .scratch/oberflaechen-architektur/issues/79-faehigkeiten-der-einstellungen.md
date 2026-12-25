@@ -27,9 +27,15 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
   - Prüfung: standard · `git grep` nach den alten Namen ohne Treffer · manual
 - [ ] Die Einstellungen zeigen dieselben Gruppen in derselben Reihenfolge wie vorher; fehlt eine Erweiterung, fehlt nur ihre Gruppe.
   - Prüfung: standard · Bestehende Tests grün; E2E `--affected` · test
-- [ ] Gegenüber `main` ist keine `expect(`-Zeile in bestehenden Tests entfernt oder geändert, in Unit-Tests und E2E; erlaubt sind Importpfade und Mocks der Listen.
-  - Prüfung: standard · `git diff main -- tests` zeigt keine entfernte oder geänderte `expect(`-Zeile · manual
+- [ ] Gegenüber `main` ist keine `expect(`-Zeile und keine Eingabe eines Falls in bestehenden Tests entfernt oder geändert, in Unit-Tests und E2E; erlaubt sind Importpfade und Mocks der Listen, dazu die Ausnahmen unten (Entscheidungen 95 und 116).
+  - Prüfung: standard · `git diff main -- tests` zeigt keine entfernte oder geänderte `expect(`-Zeile oder Eingabe außer den genannten · manual
+
+Ausnahmen von der Testregel:
+
+- `tests/unit/renderer/src/plugins/inbox.node.test.ts` (19), `slots.node.test.ts` (44, 52, 97, 100) und `switched-slots.node.test.ts`: `stdioSettings` und `settingsGroups` entfallen.
+- Der Fall bleibt, nur der Name ändert sich: Geprüft wird dieselbe Zahl oder Komponente an der Fähigkeit. Fallen beim Bauen weitere Zeilen auf, bestätigt sie der Nutzer vor der Änderung.
 
 ## Comments
 
 - 2026-12-25, aus Ticket 62 geteilt (Ticket 13).
+- 2026-12-25, nachgezogen mit den Entscheidungen 112 bis 118 (Nachprüfung, Ticket 15).

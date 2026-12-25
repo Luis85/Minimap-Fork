@@ -18,7 +18,7 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
 
 ## Abnahmekriterien
 
-- [ ] `definePlugin` und `defineRendererPlugin` nehmen `views`: Typ-ID, Lader, Schema der Angaben und `stored`: den Namen, unter dem die App die Ansicht merkt, oder `false`. Das Register gibt zu einer Typ-ID die Ansicht und zu gemerktem Namen und Angaben den Typ.
+- [ ] `definePlugin` und `defineRendererPlugin` nehmen `views`: Typ-ID, Lader, Schema der Angaben und `stored`: ob die App die Ansicht merkt, dazu `name`, wenn sie heute anders heißt als ihre Typ-ID. Das Register gibt zu einer Typ-ID die Ansicht und zu gemerktem Namen und Angaben den Typ.
   - Prüfung: standard · Unit-Tests für Anmelden und Nachschlagen; ohne `stored` übersetzt die Datei nicht · test
 - [ ] Tragen mehrere Ansichten denselben gemerkten Namen, brauchen alle `takes`; fehlt es einer, scheitert der Start der zweiten Erweiterung mit Grund.
   - Prüfung: standard · Unit-Test mit zwei Ansichten eines Namens, mit und ohne `takes` · test
@@ -37,3 +37,4 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
 
 - 2026-12-24, geschnitten mit `slice-tickets` aus dem Plan „App-Rahmen als reine Hülle“.
 - 2026-12-25, nachgezogen mit den Entscheidungen 95 bis 110 (dritte Prüfung, Ticket 15).
+- 2026-12-25, nachgezogen mit den Entscheidungen 112 bis 118 (Nachprüfung, Ticket 15).

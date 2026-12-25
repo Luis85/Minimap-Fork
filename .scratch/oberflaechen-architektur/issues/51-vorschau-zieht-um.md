@@ -20,7 +20,7 @@ Größe: 122 Dateien im Bereich, 3 davon importieren den Store `view`. Muster: T
 
 - [ ] Die Erlaubnisliste aus Ticket 17 hat keine Zeile mehr, die in den Bereich Vorschau zeigt: Komponenten, reine Module, Stores und Composables erreicht der Rahmen nur noch über die Beiträge der Erweiterung `preview`.
   - Prüfung: standard · Diff der Erlaubnisliste zeigt nur Streichungen · test
-- [ ] Die Dateien des Bereichs, die einen Rahmen-Store außer den vier Diensten (Entscheidung 97) importieren, nutzen die schmale API und sind von der Liste aus Ticket 18 gestrichen; eine Ansicht des Bereichs spricht keine andere direkt an.
+- [ ] Die Dateien des Bereichs, die einen Rahmen-Store außer den vier Diensten (Entscheidung 97) und `plugin-slots` (bis Stufe 6, Entscheidung 118) importieren, nutzen die schmale API und sind von der Liste aus Ticket 18 gestrichen; eine Ansicht des Bereichs spricht keine andere direkt an.
   - Prüfung: standard · Diff der Liste zeigt die Streichungen · test
 - [ ] Vorschau und Bearbeiten einer Datei in Feld und rechter Leiste verhalten sich wie vorher; die Rückfrage bei ungespeicherten Änderungen kommt über `unsaved` und `leave` des Renderer-Teils, auch für Entwürfe in Tabs dahinter (Entscheidung 103; `frame/view-transitions.ts` importiert `explorer/edit-guard` nicht mehr, oder der Import steht in Ticket 66).
   - Prüfung: critical · Bestehende Tests des Bearbeitens grün; E2E `--affected` · test

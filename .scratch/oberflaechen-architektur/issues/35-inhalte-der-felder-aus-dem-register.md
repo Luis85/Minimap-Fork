@@ -22,6 +22,8 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
   - Prüfung: standard · Import entfällt; bestehende Tests des Teilens grün · test
 - [ ] Bis Ticket 48 baut nur `EnvironmentTerminals.vue` Terminals und Shells auf; die Ansichten `terminal.session` und `terminal.shell` melden ihr nur den Platz.
   - Prüfung: critical · Komponententest: Session zugleich in Kachel, Feld und rechter Leiste ergibt eine Instanz · test
+- [ ] `paneKinds` aus dem Manifest einer Nutzer-Erweiterung stehen als Ansichten mit `files` im Register.
+  - Prüfung: standard · `user-pane-kinds.node.test.ts` unverändert grün · test
 - [ ] Das Raster ist eine Ansicht der Sessions, keine Region.
   - Prüfung: standard · Der Rahmen importiert keine Datei des Rasters · manual
 - [ ] Die App schreibt weiter die heutigen Namen der Feldarten; teilen, verschieben, schließen und ein gemerkter Stand verhalten sich wie vorher.
@@ -34,3 +36,4 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
 - 2026-12-24, geschnitten mit `slice-tickets` aus dem Plan „App-Rahmen als reine Hülle“.
 - 2026-12-25, aus Ticket 13: `StartOverlay` und die vorab getippten Tasten zeichnet die Ansicht des Terminals selbst, nicht `LayoutPane.vue`. `unfinishedBuild` aus `frame/workspace-view.ts` zieht zu den Sessions, `SplitSessionButton.vue` kommt über `head` der Ansicht ([Importe ohne klare Stufe](../research/importe-ohne-stufe.md)).
 - 2026-12-25, nachgezogen mit den Entscheidungen 95 bis 110 (dritte Prüfung, Ticket 15).
+- 2026-12-25, nachgezogen mit den Entscheidungen 112 bis 118 (Nachprüfung, Ticket 15).

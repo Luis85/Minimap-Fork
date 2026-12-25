@@ -14,10 +14,12 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
 
 ## Abnahmekriterien
 
-- [ ] Eine API des Rahmens bietet Lesen (was gezeigt wird) und `navigate`; sie gibt keinen Zugriff auf Fokus, Esc, Verlauf oder Tabs. Ansichten bekommen sie als Prop, Stores und reine Module über `src/renderer/src/frame/frame-api.ts`.
+- [ ] Eine API des Rahmens bietet Lesen (was gezeigt wird) und `navigate`; sie gibt keinen Zugriff auf Fokus, Esc, Verlauf oder Tabs. Ansichten bekommen sie als Prop, Stores über den Store `frame-api`; Typ und reine Rechnung liegen in `src/renderer/src/frame/frame-api.ts`, reine Module bekommen sie als Argument.
   - Prüfung: standard · Exporte der API gegen A17 abgeglichen; Unit-Tests · test
 - [ ] Die Sperre ist scharf: Der Test aus Ticket 18 scheitert, wenn eine Datei, die nicht auf der Liste steht, einen Rahmen-Store importiert. Frei bleiben `environment`, `settings`, `dialogs` und `notices` als gemeinsame Dienste, benannt an einer Stelle in `scripts/lib/app-frame.mjs`; ihre 217 Zeilen entfallen aus den Listen.
   - Prüfung: standard · Probe-Import in einem Wegwerf-Commit ist rot, ein Import eines Dienstes grün · test
+- [ ] Gebaut sind die Mitglieder, die die Stufen 1 und 3 und Ticket 83 brauchen, in der Form des Entwurfs. Die Tabelle [Wege der Importe in Rahmen-Stores](../research/wege-rahmen-stores.md) stimmt mit den Listen überein: kein Store ohne Weg.
+  - Prüfung: standard · Tabelle gegen die Listen nachgezählt · manual
 - [ ] Die Listen aus Ticket 18 können nicht wachsen: Ein neuer Import samt neuer Zeile ist ebenso rot, wie bei den Listen aus Ticket 17 über die Zahl in der ersten Zeile jeder Liste (`Zeilen: <n>`).
   - Prüfung: standard · Probe mit Import und Zeile in einem Wegwerf-Commit ist rot · test
 - [ ] Mindestens eine bestehende Datei eines Bereichs ist auf die API umgestellt und von der Liste gestrichen; das Rezept für den Umstieg steht in `docs/howto/`.
@@ -34,3 +36,4 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
 - 2026-12-25, Vorschlag zu Kriterium 3 angenommen (Entscheidung 81), Wortlaut geändert.
 - 2026-12-25, Maß beim Scharfstellen (TICKET-10 aus dem Review): Die Listen führen 499 Importe, `main` hatte vor dem Umbau 492 (`bd8fa8bdc`, Tabelle im Plan). „Nur weniger“ misst sich an 492. Beim Scharfstellen also beide Zahlen nennen: Eine Summe unter 499 allein belegt noch keinen Fortschritt gegenüber `main`.
 - 2026-12-25, nachgezogen mit den Entscheidungen 95 bis 110 (dritte Prüfung, Ticket 15).
+- 2026-12-25, nachgezogen mit den Entscheidungen 112 bis 118 (Nachprüfung, Ticket 15).

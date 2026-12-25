@@ -1,8 +1,8 @@
 # Der App-Rahmen ist eine Hülle, Bereiche melden Ansichten an
 
-25. Dezember 2026 · Vorgeschlagen; gilt mit dem Urteil zu G5. Plan: [App-Rahmen als reine Hülle](../../.scratch/oberflaechen-architektur/specs/app-rahmen-als-huelle.md), dort die Entscheidungen 1, 2, 17 bis 19, 26, 36, 40, 58, 66, 83, 88, 90, 93 und 95 bis 110. Ergänzt [ADR 0021](0021-eine-plugin-api-fuer-kern-und-nutzer.md) und lässt [ADR 0049](0049-tabs-im-hauptbereich.md) unverändert.
+25. Dezember 2026 · Vorgeschlagen; gilt mit dem Urteil zu G5. Plan: [App-Rahmen als reine Hülle](../../.scratch/oberflaechen-architektur/specs/app-rahmen-als-huelle.md), dort die Entscheidungen 1, 2, 17 bis 19, 26, 36, 40, 58, 66, 83, 88, 90, 93 und 95 bis 118. Ergänzt [ADR 0021](0021-eine-plugin-api-fuer-kern-und-nutzer.md) und lässt [ADR 0049](0049-tabs-im-hauptbereich.md) unverändert.
 
-**Ausgangslage.** Der Rahmen (Titelzeile, Leisten, Felder, Tabs, Statusleiste) importiert die Fachbereiche direkt, am 25. Dezember 2026 an 356 Stellen. Eine neue Ansicht in Feld und rechter Leiste ändert neun Dateien des Rahmens und zwei der Host-API. Kern-Erweiterungen wie Git und die Inbox melden sich an, Sessions, Terminal, Board, Explorer und Einstellungen nicht. Der Versuch mit dem Terminal, dem schwersten Fall, ist bestanden: Es zieht zwischen Kachel, Feld und rechter Leiste um, ohne neu aufzubauen und ohne einen Behälter eigens dafür. Belegt ist das Umhängen; Auswahl, Titel, Status und Startanzeige lagen im Versuch noch im Rahmen und werden erst im ersten Inkrement erprobt.
+**Ausgangslage.** Der Rahmen (Titelzeile, Leisten, Felder, Tabs, Statusleiste) importiert die Fachbereiche direkt, am 25. Dezember 2026 an 356 Stellen. Eine neue Ansicht in Feld und rechter Leiste ändert neun Dateien des Rahmens und eine der Host-API. Kern-Erweiterungen wie Git und die Inbox melden sich an, Sessions, Terminal, Board, Explorer und Einstellungen nicht. Der Versuch mit dem Terminal, dem schwersten Fall, ist bestanden: Es zieht zwischen Kachel, Feld und rechter Leiste um, ohne neu aufzubauen und ohne einen Behälter eigens dafür. Belegt ist das Umhängen; Auswahl, Titel, Status und Startanzeige lagen im Versuch noch im Rahmen und werden erst im ersten Inkrement erprobt.
 
 **Entscheidung.**
 
@@ -10,10 +10,11 @@
 - **Regionen sind eine geschlossene Menge:** Ribbon, linke Leiste, Hauptbereich, rechte Leiste, Statusleiste, Titelzeile, Überlagerungen, Stapel des Fensters. Das Raster ist eine Ansicht der Sessions, keine Region.
 - **Eine Ansicht hat eine Typ-ID `<erweiterung>.<name>` und steht im Register.** Eine Region zeigt sie nur über ID und Angaben. Das Register löst `pages`, `pageAside`, `paneKinds`, `sidebarLists` und `rightBars` ab.
 - **Ansicht und Rahmen sprechen nur über einen Vertrag:** Fokus, Esc, Verlauf, Titel, Statuswort, Ansage, Rückfrage. Was die Hülle steuert, erreicht eine Ansicht nur über eine schmale API, nie über Stores des Rahmens. Umgebung, Einstellungen, Dialoge und Hinweise bleiben gemeinsame Dienste, die ein Bereich direkt nutzt.
-- **Die Rückfrage beantwortet der Bereich,** nicht die gezeigte Komponente: So zählt auch ein Entwurf in einem Tab, den gerade niemand zeichnet.
+- **Die Rückfrage beantwortet der Bereich,** nicht die gezeigte Komponente: So zählt auch ein Entwurf in einem Tab, den gerade niemand zeichnet. Gespeichert und verworfen wird erst, wenn alle Antworten feststehen.
+- **Ob ein gemerkter Inhalt noch gilt, sagt der Bereich:** Er kennt archivierte Sessions, beendete Shells und gelöschte Dateien, der Rahmen nicht mehr.
 - **Ersetzt wird je Ansicht, nie eine ganze Region,** und nur, wenn die Ansicht sich ersetzbar erklärt.
 - **Was nur ein Bereich liest, wird eine Fähigkeit** dieses Bereichs und verlässt die Host-API.
-- **Der Vertrag `stored-layout` wird offen.** Der Hauptprozess speichert weiter nur. Was niemand mehr anmeldet, bleibt erhalten und steht als „nicht verfügbar“ da. Fällt eine Ansicht aus, endet dadurch nie ein Prozess.
+- **Die Verträge `stored-layout` und `stored-tabs` und die gemerkten Bereiche in den Einstellungen werden offen,** aber nur für Arten, die der Hauptprozess nicht kennt; die heutigen prüft er weiter streng. Er speichert weiter nur. Was niemand mehr anmeldet, bleibt erhalten und steht als „nicht verfügbar“ da. Fällt eine Ansicht aus, endet dadurch nie ein Prozess.
 - **Die Invarianten der Sessions gehören den Sessions,** nicht dem Rahmen. Der Rahmen setzt nur „ein Zuhause je Inhalt“ durch.
 - **Jede Stufe meldet zuerst an und zieht dann um:** Die Kern-Erweiterungen entstehen als Hülle, melden die Ansichten je Region an, und erst danach ziehen Stores, Composables und Dialoge um.
 

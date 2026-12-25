@@ -26,14 +26,17 @@ Heute 10 Importe von Seiten aus 8 Bereichen. Kosten (`scope`) und Arbeitsstand (
   - Prüfung: critical · Unit-Test liest einen gespeicherten Stand von vor der Änderung · test
 - [ ] Fehlt die Erweiterung einer Seite, steht dort „nicht verfügbar“ (Ticket 24); der gemerkte Tab bleibt mit allen Angaben der Seite erhalten und zeigt nach dem Einschalten wieder die Seite.
   - Prüfung: critical · Unit-Test: Lesen und Schreiben eines Tabs mit unbekannter Seite und fremden Angaben verliert nichts · test
+- [ ] Seiten aus dem Manifest einer Nutzer-Erweiterung stehen über denselben Weg im Register wie die des Kerns.
+  - Prüfung: standard · Bestehende Tests der Nutzer-Seiten grün · test
 - [ ] Gegenüber `main` ist keine `expect(`-Zeile in bestehenden Tests entfernt oder geändert, in Unit-Tests und E2E; erlaubt sind Importpfade und Mocks der Listen, dazu die Ausnahmen unten (Entscheidung 95).
   - Prüfung: standard · `git diff main -- tests` zeigt keine entfernte oder geänderte `expect(`-Zeile außer den genannten · manual
 
 Ausnahmen von der Testregel:
 
-- `tests/unit/renderer/src/frame/tab-memory.node.test.ts`, Zeilen 225 bis 230 und 274: Sie prüfen, dass ein Tab mit unbekannter Seite wegfällt; A10 verlangt, dass er bleibt. Zeilen nach dem Stand `9778abb16`, beim Bau neu abgleichen.
+- `tests/unit/renderer/src/frame/tab-memory.node.test.ts`, Zeilen 225 bis 230 und 274: Sie prüfen, dass ein Tab mit unbekannter Seite wegfällt; A10 verlangt, dass er bleibt. Fehlende Dateien und Sessions in denselben Fällen fallen weiter weg. Zeilen nach dem Stand `9778abb16`, beim Bau neu abgleichen.
 
 ## Comments
 
 - 2026-12-24, geschnitten mit `slice-tickets` aus dem Plan „App-Rahmen als reine Hülle“.
 - 2026-12-25, nachgezogen mit den Entscheidungen 95 bis 110 (dritte Prüfung, Ticket 15).
+- 2026-12-25, nachgezogen mit den Entscheidungen 112 bis 118 (Nachprüfung, Ticket 15).

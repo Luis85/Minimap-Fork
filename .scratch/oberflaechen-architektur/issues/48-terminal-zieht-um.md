@@ -20,7 +20,7 @@ Größe: 36 Dateien im Bereich, dazu 1 Dialog. Muster: Ticket 31 (Explorer) und 
 
 - [ ] Die Erlaubnisliste aus Ticket 17 hat keine Zeile mehr, die in den Bereich Terminal zeigt: Komponenten, reine Module, Stores und Composables erreicht der Rahmen nur noch über die Beiträge der Erweiterung `terminal`.
   - Prüfung: standard · Diff der Erlaubnisliste zeigt nur Streichungen · test
-- [ ] Die Dateien des Bereichs, die einen Rahmen-Store außer den vier Diensten (Entscheidung 97) importieren, nutzen die schmale API und sind von der Liste aus Ticket 18 gestrichen; eine Ansicht des Bereichs spricht keine andere direkt an.
+- [ ] Die Dateien des Bereichs, die einen Rahmen-Store außer den vier Diensten (Entscheidung 97) und `plugin-slots` (bis Stufe 6, Entscheidung 118) importieren, nutzen die schmale API und sind von der Liste aus Ticket 18 gestrichen; eine Ansicht des Bereichs spricht keine andere direkt an.
   - Prüfung: standard · Diff der Liste zeigt die Streichungen · test
 - [ ] `EnvironmentTerminals.vue` und die vier Bühnen-Props von `EnvironmentView.vue` gibt es nicht mehr; Terminal und Shell laufen über den Ansichts-Vertrag, wie im Versuch aus Ticket 12 gezeigt.
   - Prüfung: standard · Dateien und Props entfallen; kein Behälter eigens für das Terminal im Rahmen · manual
@@ -36,9 +36,10 @@ Größe: 36 Dateien im Bereich, dazu 1 Dialog. Muster: Ticket 31 (Explorer) und 
 Ausnahmen von der Testregel:
 
 - `tests/unit/renderer/src/components/frame/EnvironmentTerminals.test.ts`, `EnvironmentTerminals.tabs.test.ts` und `tests/unit/renderer/src/composables/use-terminal-slots.node.test.ts` entfallen mit ihrem Gegenstand. Der Kommentar nennt je Fall, wo er danach geprüft wird; kein Fall fällt ersatzlos weg.
-- Der Versuch (Ticket 12) nennt sechs weitere Unit-Testdateien, die den alten Aufbau prüfen. Ihre Zeilen trägt dieses Ticket hier ein, bevor es sie ändert.
+- Der Versuch (Ticket 12) nennt sechs weitere Unit-Testdateien, die den alten Aufbau prüfen. Ihre Zeilen trägt dieses Ticket hier ein, und der Nutzer bestätigt sie, bevor es sie ändert (Entscheidung 116).
 
 ## Comments
 
 - 2026-12-24, geschnitten mit `slice-tickets` aus dem Plan „App-Rahmen als reine Hülle“.
 - 2026-12-25, nachgezogen mit den Entscheidungen 95 bis 110 (dritte Prüfung, Ticket 15).
+- 2026-12-25, nachgezogen mit den Entscheidungen 112 bis 118 (Nachprüfung, Ticket 15).

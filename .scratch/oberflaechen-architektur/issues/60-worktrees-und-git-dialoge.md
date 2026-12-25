@@ -20,7 +20,7 @@ Größe: 5 der 40 fachlichen Dialoge, Store `git-bar`. Muster: Ticket 31 (Explor
 
 - [ ] Die Erlaubnisliste aus Ticket 17 hat keine Zeile mehr, die in den Bereich Worktrees und Git zeigt: Komponenten, reine Module, Stores und Composables erreicht der Rahmen nur noch über die Beiträge der Erweiterung `worktrees`.
   - Prüfung: standard · Diff der Erlaubnisliste zeigt nur Streichungen · test
-- [ ] Die Dateien des Bereichs, die einen Rahmen-Store außer den vier Diensten (Entscheidung 97) importieren, nutzen die schmale API und sind von der Liste aus Ticket 18 gestrichen; eine Ansicht des Bereichs spricht keine andere direkt an.
+- [ ] Die Dateien des Bereichs, die einen Rahmen-Store außer den vier Diensten (Entscheidung 97) und `plugin-slots` (bis Stufe 6, Entscheidung 118) importieren, nutzen die schmale API und sind von der Liste aus Ticket 18 gestrichen; eine Ansicht des Bereichs spricht keine andere direkt an.
   - Prüfung: standard · Diff der Liste zeigt die Streichungen · test
 - [ ] Die 5 Dialoge kommen über den Behälter `dialogs` der Erweiterung `worktrees`; `git-bar` steht in der Zuordnung als Bereich Git und nicht mehr unter den Importen des Rahmens.
   - Prüfung: standard · Erlaubnisliste ohne diese Zeilen · test

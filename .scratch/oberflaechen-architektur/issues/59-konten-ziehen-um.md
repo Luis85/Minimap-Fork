@@ -20,7 +20,7 @@ Größe: 2 Dialoge, `settings/SettingsAccounts.vue`, `stores/accounts`, `use-pro
 
 - [ ] Die Erlaubnisliste aus Ticket 17 hat keine Zeile mehr, die in den Bereich Konten zeigt: Komponenten, reine Module, Stores und Composables erreicht der Rahmen nur noch über die Beiträge der Erweiterung `accounts`.
   - Prüfung: standard · Diff der Erlaubnisliste zeigt nur Streichungen · test
-- [ ] Die Dateien des Bereichs, die einen Rahmen-Store außer den vier Diensten (Entscheidung 97) importieren, nutzen die schmale API und sind von der Liste aus Ticket 18 gestrichen; eine Ansicht des Bereichs spricht keine andere direkt an.
+- [ ] Die Dateien des Bereichs, die einen Rahmen-Store außer den vier Diensten (Entscheidung 97) und `plugin-slots` (bis Stufe 6, Entscheidung 118) importieren, nutzen die schmale API und sind von der Liste aus Ticket 18 gestrichen; eine Ansicht des Bereichs spricht keine andere direkt an.
   - Prüfung: standard · Diff der Liste zeigt die Streichungen · test
 - [ ] Die zwei Dialoge kommen über den Behälter `dialogs`, der Abschnitt über den Behälter der Einstellungen; `App.vue` importiert `stores/accounts` nicht mehr, die Konten folgen als Mitläufer in `windowParts`.
   - Prüfung: standard · Erlaubnisliste ohne `accounts` · test

@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Blocked by:** 26, 34
+**Blocked by:** 23, 26, 34
 
 **Status:** ready-for-agent
 
@@ -22,10 +22,17 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
   - Prüfung: standard · Unit-Test · test
 - [ ] `RightSidebarReading.vue` und `RightSidebarComposer.vue` liegen bei den Sessions; `RightSidebarContent.vue` importiert keinen Inhalt eines Bereichs.
   - Prüfung: standard · Importe von `RightSidebarContent.vue` in Komponenten von Bereichen: 0 · manual
+- [ ] `pageAside` einer Seite steht als Ansicht rechts; bis Ticket 27 übersetzt das Register es je Seite.
+  - Prüfung: standard · `plugin-page-aside.test.ts` unverändert grün · test
 - [ ] Ein gewählter Inhalt, den niemand mehr anmeldet, bleibt gemerkt; die Leiste zeigt „nicht verfügbar“ und nach dem Einschalten wieder den Inhalt.
   - Prüfung: critical · Unit-Test vor und nach dem Anmelden · test
-- [ ] Gegenüber `main` ist keine `expect(`-Zeile in bestehenden Tests entfernt oder geändert, in Unit-Tests und E2E; erlaubt sind Importpfade und Mocks der Listen.
-  - Prüfung: standard · `git diff main -- tests` zeigt keine entfernte oder geänderte `expect(`-Zeile · manual
+- [ ] Gegenüber `main` ist keine `expect(`-Zeile und keine Eingabe eines Falls in bestehenden Tests entfernt oder geändert, in Unit-Tests und E2E; erlaubt sind Importpfade und Mocks der Listen, dazu die Ausnahmen unten (Entscheidungen 95 und 116).
+  - Prüfung: standard · `git diff main -- tests` zeigt keine entfernte oder geänderte `expect(`-Zeile oder Eingabe außer den genannten · manual
+
+Ausnahmen von der Testregel:
+
+- `rightBars` und `pageAside` bleiben als Schreibweise der Erweiterungen, bis Ticket 62 sie streicht; das Register übersetzt sie. Darum bleiben `tests/unit/renderer/src/plugins/git.node.test.ts` (26, 48), `slots.node.test.ts` (105, 108) und `design-studio.node.test.ts` (27) unverändert.
+- `tests/unit/main/windows/right-sidebar-store.test.ts`, Zeile 56: Die Eingabe `kind: 'file'` gilt dort als fremd und fällt weg. Sie bleibt: `file` ist eine heutige Art ohne Platz in der rechten Leiste und wird weiter streng abgelehnt.
 
 ## Comments
 
@@ -33,3 +40,4 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
 - 2026-12-25, aus Ticket 13: Git-Leiste (`rightBars`) und Prüf-Chat (`workflow/ReviewChat.vue`) werden Ansichten in `right`, gezeigt mit `showRight(…, { remember: false })`; der gemerkte Inhalt bleibt darunter montiert. Startanzeige und vorab getippte Tasten verlassen `RightSidebarContent.vue` ([Importe ohne klare Stufe](../research/importe-ohne-stufe.md)).
 - 2026-12-25, Person: Der Weg aus Ticket 13 ist angenommen (Entscheidung 90).
 - 2026-12-25, nachgezogen mit den Entscheidungen 95 bis 110 (dritte Prüfung, Ticket 15).
+- 2026-12-25, nachgezogen mit den Entscheidungen 112 bis 118 (Nachprüfung, Ticket 15).
