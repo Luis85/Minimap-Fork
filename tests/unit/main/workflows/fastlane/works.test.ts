@@ -41,6 +41,15 @@ it('nennt einen Lauf der Fastlane, der auf einen Menschen wartet', async () => {
   expect(overview().lane).toBeUndefined()
 })
 
+it('nennt den Schritt, der auf einen Menschen wartet, sonst keinen', async () => {
+  const { overview, right, step, tick } = await world()
+  step('eilig', 'waiting', undefined, [{ nodeId: 'pruefen' }])
+  await tick(right)
+  const found = (number: number) => overview().works.find((one) => one.pull === number)
+  expect(found(2)).toMatchObject({ state: 'needs-you', step: 'Befund bestätigen' })
+  expect(found(1)).not.toHaveProperty('step')
+})
+
 it('nennt je Pull Request nur den letzten beendeten Lauf, mit seinem Ende', async () => {
   const { overview, left, slow, step, tick, world: clock } = await world()
   for (const [runId, status] of [

@@ -1,3 +1,4 @@
+/** Der Weg des Stapels (workflows/90) aus der Durchsicht der Fastlane in die Fenster. */
 import { workflowRuns } from '../../../shared/contract/workflow-runs'
 import { createWindowViews } from '../../page/window-views'
 import type { WindowRegistry } from '../../ports/window-registry'

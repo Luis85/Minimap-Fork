@@ -42,13 +42,13 @@ export function rechner() {
   const create = () => createFastlane(data as unknown as Parameters<typeof createFastlane>[0], () => world.now)
   let fastlane = create()
 
-  function step(runId: string, status: string, own?: typeof halt) {
+  function step(runId: string, status: string, own?: typeof halt, pending: { nodeId: string }[] = []) {
     const entry = journal.find(({ run }) => run.runId === runId)
     if (!entry) throw new Error('Lauf fehlt: ' + runId)
     const point = {
       sequence: entry.run.checkpoints.length + 1,
       at: world.now,
-      state: { status, pending: [] },
+      state: { status, pending },
       halt: own
     }
     entry.run = { ...entry.run, checkpoints: [...entry.run.checkpoints, point as never] }
@@ -112,7 +112,10 @@ export function rechner() {
         item: (number?: number) =>
           ({ key: String(number), at: world.now, values: {}, ...pullOf(number) }) as unknown as Item,
         run(runId: string, number?: number) {
-          const nodes = [{ id: 'start', kind: 'start', settings: { trigger } }]
+          const nodes = [
+            { id: 'start', kind: 'start', settings: { trigger } },
+            { id: 'pruefen', kind: 'human', name: 'Befund bestätigen' }
+          ]
           const run = { runId, definition: { id, nodes }, unattended: true, checkpoints: [], ...pullOf(number) }
           journal.push({ environment, run: run as unknown as WorkflowRun })
           step(runId, 'running')

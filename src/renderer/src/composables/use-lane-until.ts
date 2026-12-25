@@ -1,3 +1,4 @@
+/** Worauf Angehaltenes wartet, in Worten (workflows/90): für die Autopiloten, den Laufmonitor, die Tickets und den Stapel. */
 import { computed } from 'vue'
 import type { StackSubject } from '../../../shared/workflows/autopilots/stack-view'
 import { useWorkflowRunsStore } from '../stores/workflow-runs'
