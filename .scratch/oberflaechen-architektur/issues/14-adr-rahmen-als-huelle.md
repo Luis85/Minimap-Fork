@@ -41,3 +41,4 @@ Skill: `target-architecture`. Die nächste freie ADR-Nummer gilt beim Schreiben 
 - 2026-12-25, geschrieben mit `target-architecture`, Umfang vorher von Luis bestätigt („ja“). Das ADR ist „vorgeschlagen“, bis G5 ein Urteil hat (Ticket 15).
   - Nicht gemacht: Der übrige Abschnitt „Zielarchitektur“ ist nicht aufgefrischt (seit `3777d5512` kamen etwa Konten, Whiteboards und Diagramme dazu), darum bleibt sein geprüfter Stand. Eine eigene Zeichnung außerhalb des Dokuments gibt es nicht, nur das Mermaid-Bild im Abschnitt.
   - Die vier Ausnahmen nur für Kern-Erweiterungen prüft noch kein Werkzeug; die Tests dafür stehen in den Tickets 41, 62 und 72.
+- 2026-12-25, Person: ADR, Zielarchitektur und Glossar angenommen („ja“); das Urteil zu G5 folgt mit Ticket 15.
