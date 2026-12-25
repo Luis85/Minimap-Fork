@@ -9,13 +9,17 @@ const props = defineProps<{ release: Release }>()
 
 const t = useMessages()
 const facts = computed(() => {
-  const { page, noDate, status: names } = t.value.workflow.releases
+  const { fields, common } = t.value.workflow.releases
   const { status, plannedReleaseDate, releaseDate } = props.release
   if (isOpenRelease(props.release)) return []
-  const day = (value: string | undefined): string => (value ? formatDay(value, 'long') : noDate)
-  const planned = { term: page.planned, text: day(plannedReleaseDate) }
+  const day = (value: string | undefined): string => (value ? formatDay(value, 'long') : common.noDate)
+  const planned = { term: fields.planned_release_date, text: day(plannedReleaseDate) }
   if (status !== 'released') return [planned]
-  return [{ term: page.status, text: names[status] }, planned, { term: page.released, text: day(releaseDate) }]
+  return [
+    { term: fields.status, text: common.status[status] },
+    planned,
+    { term: fields.release_date, text: day(releaseDate) }
+  ]
 })
 </script>
 

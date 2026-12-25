@@ -32,7 +32,7 @@ const words = computed(() => t.value.workflow.releases)
 const title = computed(() =>
   props.action === 'assign'
     ? words.value.followUps.assign
-    : words.value.criteria.remove(source.value ? chosenLabel(props.ticket, source.value) : props.ticket)
+    : words.value.common.remove(source.value ? chosenLabel(props.ticket, source.value) : props.ticket)
 )
 /** Hängt nur am gelesenen Stand der Dateien: Meldet sich das Board, bleibt es dieselbe Liste. */
 const changes = computed<readonly ReleaseChange[]>(() =>

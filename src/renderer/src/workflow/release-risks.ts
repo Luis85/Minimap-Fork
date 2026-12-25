@@ -78,7 +78,7 @@ export function releaseRisks(
   const date = dateRisk(release, today)
   return [
     // Hier steht das Datum nicht daneben wie auf der Bahn.
-    date && { ...date, word: `${m().workflow.releases.page.planned} ${date.word}` },
+    date && { ...date, word: `${m().workflow.releases.fields.planned_release_date} ${date.word}` },
     blockedRisk(release, source),
     ...shared
   ].filter((risk) => risk !== undefined)

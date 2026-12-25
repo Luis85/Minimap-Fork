@@ -16,14 +16,14 @@ const t = useMessages()
     <li v-for="file in files" :key="file.fileName">
       <AppIcon name="warning" />
       <code>{{ file.fileName }}</code>
-      <span class="reason">{{ t.workflow.releases.invalid[file.reason] }}</span>
+      <span class="reason">{{ t.workflow.releases.problems.file[file.reason] }}</span>
       <button
         type="button"
         class="text-button"
-        :aria-label="`${t.workflow.releases.openFile}: ${file.fileName}`"
+        :aria-label="`${t.workflow.releases.common.openFile}: ${file.fileName}`"
         @click="openFile(file.path)"
       >
-        {{ t.workflow.releases.openFile }}
+        {{ t.workflow.releases.common.openFile }}
       </button>
     </li>
   </ul>

@@ -55,13 +55,13 @@ const lifted = computed(() => {
       v-if="card.found && card.kind !== 'ticket'"
       :progress="card.progress"
       :states="card.states"
-      :empty="t.workflow.releases.noTickets"
+      :empty="t.workflow.features.noTickets"
     />
     <ScopeCardFacts :card="card" :unsaved="unsaved" />
     <ul v-if="open && card.members.length" class="members">
       <li v-for="member in card.members" :key="member.id">
         <ScopeTitle kind="feature" :id="member.id" :title="member.title" />
-        <ReleaseProgress :progress="member.progress" :states="member.states" :empty="t.workflow.releases.noTickets" />
+        <ReleaseProgress :progress="member.progress" :states="member.states" :empty="t.workflow.features.noTickets" />
       </li>
     </ul>
   </li>

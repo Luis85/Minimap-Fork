@@ -45,7 +45,7 @@ const invalidDate = computed(
 const blocked = computed(
   () => invalidDate.value || (edit.value.status === 'cancelled' && planning.touches(props.entry.fileName))
 )
-const dateProblem = computed(() => words.value.problems.invalidFields(words.value.page.planned))
+const dateProblem = computed(() => words.value.problems.invalidFields(words.value.fields.planned_release_date))
 
 const form = useTemplateRef('form')
 const plannedField = useTemplateRef('plannedField')
@@ -76,17 +76,17 @@ async function discard(): Promise<void> {
 <template>
   <form :key="round" ref="form" class="release-form" novalidate @submit.prevent="save">
     <label v-if="open" class="name">
-      <span class="caption">{{ words.page.name }}</span>
+      <span class="caption">{{ words.fields.name }}</span>
       <input v-model="name" type="text" maxlength="200" />
     </label>
     <label>
-      <span class="caption">{{ words.page.status }}</span>
+      <span class="caption">{{ words.fields.status }}</span>
       <select v-model="status">
-        <option v-for="choice in choices" :key="choice" :value="choice">{{ words.status[choice] }}</option>
+        <option v-for="choice in choices" :key="choice" :value="choice">{{ words.common.status[choice] }}</option>
       </select>
     </label>
     <label v-if="open">
-      <span class="caption">{{ words.page.planned }}</span>
+      <span class="caption">{{ words.fields.planned_release_date }}</span>
       <input
         ref="plannedField"
         type="date"
@@ -98,8 +98,8 @@ async function discard(): Promise<void> {
       />
     </label>
     <div v-if="edits.isEdited(entry.fileName) || invalidDate" class="form-actions">
-      <button type="button" class="button quiet" @click="discard">{{ words.planning.discard }}</button>
-      <button type="submit" class="button" :disabled="blocked">{{ words.planning.save }}</button>
+      <button type="button" class="button quiet" @click="discard">{{ words.common.discard }}</button>
+      <button type="submit" class="button" :disabled="blocked">{{ words.common.save }}</button>
     </div>
     <p v-if="invalidDate" id="release-date-problem" class="problem" role="alert">{{ dateProblem }}</p>
   </form>

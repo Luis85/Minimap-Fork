@@ -37,13 +37,17 @@ const tree = computed(() =>
 )
 const groups = computed(() => [
   { id: 'epics', title: '', rows: tree.value.epics },
-  { id: 'loose', title: tree.value.epics.length ? words.value.looseFeatures : '', rows: tree.value.loose }
+  {
+    id: 'loose',
+    title: tree.value.epics.length ? t.value.workflow.features.epics.looseTitle : '',
+    rows: tree.value.loose
+  }
 ])
 const rows = computed(() => [...tree.value.epics, ...tree.value.loose])
 const nothing = computed(() => {
   if (rows.value.length) return ''
   if (planning.query.trim()) return words.value.noMatches
-  return planning.unplannedOnly ? words.value.allPlanned : t.value.workflow.releases.noTickets
+  return planning.unplannedOnly ? words.value.allPlanned : t.value.workflow.features.noTickets
 })
 
 const drop = usePlanDrop(() => null)

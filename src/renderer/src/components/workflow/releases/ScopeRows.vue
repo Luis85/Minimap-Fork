@@ -18,17 +18,22 @@ const icons = { epic: 'layers', feature: 'board', ticket: 'ticket' } as const
 <template>
   <ul class="scope-rows">
     <li v-for="card in cards" :key="card.key">
-      <ScopeRow v-if="!card.found" missing icon="warning" :title="card.title" :kind="words.kind[card.kind]">
-        <span class="quiet-badge">{{ words.notFound }}</span>
+      <ScopeRow v-if="!card.found" missing icon="warning" :title="card.title" :kind="words.common.kind[card.kind]">
+        <span class="quiet-badge">{{ words.common.notFound }}</span>
       </ScopeRow>
       <ScopeRow
         v-else-if="card.kind !== 'ticket'"
         :icon="icons[card.kind]"
         :title="card.title"
-        :kind="words.kind[card.kind]"
+        :kind="words.common.kind[card.kind]"
       >
         <template #title><ScopeTitle :kind="card.kind" :id="card.id" :title="card.title" /></template>
-        <ReleaseProgress class="stand" :progress="card.progress" :states="card.states" :empty="words.noTickets" />
+        <ReleaseProgress
+          class="stand"
+          :progress="card.progress"
+          :states="card.states"
+          :empty="t.workflow.features.noTickets"
+        />
       </ScopeRow>
       <ul v-if="card.tickets.length" class="tickets" :class="{ nested: card.kind !== 'ticket' }">
         <li v-for="ticket in card.tickets" :key="ticket.path">

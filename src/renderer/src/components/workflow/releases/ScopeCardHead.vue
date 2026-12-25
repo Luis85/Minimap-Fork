@@ -17,7 +17,7 @@ const words = computed(() => t.value.workflow.releases)
 const reference = computed(() => (props.card.kind === 'ticket' ? props.card.tickets[0]?.reference : undefined))
 const icons = { epic: 'layers', feature: 'board', ticket: 'ticket' } as const
 const icon = computed(() => (props.card.found ? icons[props.card.kind] : 'warning'))
-const features = computed(() => words.value.featureCount(props.card.members.length))
+const features = computed(() => t.value.workflow.features.count(props.card.members.length))
 </script>
 
 <template>
@@ -27,8 +27,8 @@ const features = computed(() => words.value.featureCount(props.card.members.leng
       <span v-if="reference" class="reference">{{ reference }}</span>
       <ScopeTitle v-if="card.found && card.kind !== 'ticket'" :kind="card.kind" :id="card.id" :title="card.title" />
       <strong v-else :class="{ id: !card.found }">{{ card.title }}</strong>
-      <span v-if="!card.found" class="kind">{{ words.kind[card.kind] }}</span>
-      <span v-else-if="card.kind === 'epic'" class="kind">{{ words.kind.epic }} · {{ features }}</span>
+      <span v-if="!card.found" class="kind">{{ words.common.kind[card.kind] }}</span>
+      <span v-else-if="card.kind === 'epic'" class="kind">{{ words.common.kind.epic }} · {{ features }}</span>
     </span>
     <button
       v-if="card.found && card.kind === 'epic'"

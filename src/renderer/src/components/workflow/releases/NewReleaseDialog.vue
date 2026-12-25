@@ -91,13 +91,13 @@ const submit = (): Promise<void> => (preview.value ? create(preview.value.releas
         :view="preview.diff"
         :truncated="false"
         :failure="undefined"
-        :words="{ binary: '', empty: words.create.empty, truncated: '' }"
+        :words="{ binary: '', empty: words.common.unchanged, truncated: '' }"
         wrap
       />
     </template>
     <template v-else>
       <label class="field">
-        <span class="caption">{{ words.page.version }}</span>
+        <span class="caption">{{ words.fields.version }}</span>
         <input
           ref="versionField"
           v-model="version"
@@ -112,22 +112,26 @@ const submit = (): Promise<void> => (preview.value ? create(preview.value.releas
         />
       </label>
       <label class="field">
-        <span class="caption">{{ words.page.name }} <small>{{ words.create.optional }}</small></span>
+        <span class="caption">{{ words.fields.name }} <small>{{ t.workflow.newTicket.optional }}</small></span>
         <input v-model="name" type="text" maxlength="200" @input="refused = undefined" />
       </label>
       <label class="field">
-        <span class="caption">{{ words.page.planned }} <small>{{ words.create.optional }}</small></span>
+        <span class="caption"
+          >{{ words.fields.planned_release_date }} <small>{{ t.workflow.newTicket.optional }}</small></span
+        >
         <input v-model="planned" type="date" @input="refused = undefined" />
       </label>
       <div v-if="typed && !invalid" class="field">
         <span class="caption">{{ words.create.file }}</span>
         <p class="path">{{ pathOf(releaseFileName(typed)) }}</p>
       </div>
-      <p v-if="reason" id="release-problem" class="error" role="alert">{{ words.create.reasons[reason] }}</p>
+      <p v-if="reason" id="release-problem" class="error" role="alert">
+        {{ reason === 'failed' ? words.create.failed : words.common.reasons[reason] }}
+      </p>
     </template>
     <template #actions="{ keys }">
       <button v-if="preview" type="button" class="button quiet" :disabled="busy" @click="backToFields">
-        {{ words.create.back }}
+        {{ words.common.back }}
       </button>
       <button v-else type="button" class="button quiet" :disabled="busy" @click="emit('close')">
         {{ t.workflow.cancel }} <kbd>{{ keys.cancel }}</kbd>

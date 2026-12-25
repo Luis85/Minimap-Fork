@@ -27,10 +27,10 @@ export interface CriteriaView {
 }
 
 function wordOf(stand: CriterionStand, source: ReleaseSource): TicketWord {
-  const { criteria, notFound } = m().workflow.releases
+  const { counts, releases } = m().workflow
   if (stand.state === 'ticket') return ticketWord(stand.ticket, source)
-  if (stand.state === 'met') return { word: criteria.met, icon: 'check' }
-  return { word: stand.state === 'open' ? criteria.open : notFound }
+  if (stand.state === 'met') return { word: releases.criteria.met, icon: 'check' }
+  return { word: stand.state === 'open' ? counts.open : releases.common.notFound }
 }
 
 /** Die Zeilen in der Reihenfolge der Liste, mit der Summe. */

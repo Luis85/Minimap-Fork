@@ -78,11 +78,11 @@ const followUps = computed(() =>
 
 const chosenTab = ref<'scope' | 'criteria' | 'notes' | 'followUps'>('scope')
 const tabs = computed(() => [
-  { key: 'scope' as const, label: words.value.page.scope },
+  { key: 'scope' as const, label: words.value.fields.scope },
   { key: 'criteria' as const, label: words.value.criteria.tab, open: criteria.value?.open ?? 0 },
   { key: 'notes' as const, label: words.value.notes.tab },
   ...(release.value?.status === 'released'
-    ? [{ key: 'followUps' as const, label: words.value.followUps.tab, open: followUps.value?.open ?? 0 }]
+    ? [{ key: 'followUps' as const, label: words.value.fields.follow_ups, open: followUps.value?.open ?? 0 }]
     : [])
 ])
 /** Der gewählte Reiter, solange es ihn gibt: Nur ein veröffentlichtes Release hat „Meldungen“. */
@@ -116,7 +116,7 @@ watch(
   <section class="page has-back release-page" aria-labelledby="features-title">
     <header>
       <button type="button" class="button quiet back-link" @click="navigation.showReleases()">
-        <AppIcon name="back" />{{ words.page.back }}
+        <AppIcon name="back" />{{ words.view.releases }}
       </button>
       <div class="title-row">
         <h1 id="features-title" ref="heading" tabindex="-1" class="page-title">{{ version }} {{ release?.name }}</h1>
@@ -141,8 +141,8 @@ watch(
     <div class="body">
       <p v-if="problem" class="notice" role="status"><AppIcon name="warning" /> {{ problem }}</p>
       <div v-else-if="invalid" class="invalid">
-        <p><AppIcon name="warning" />{{ words.invalid[invalid.reason] }}</p>
-        <button type="button" class="button" @click="openFile(invalid.path)">{{ words.openFile }}</button>
+        <p><AppIcon name="warning" />{{ words.problems.file[invalid.reason] }}</p>
+        <button type="button" class="button" @click="openFile(invalid.path)">{{ words.common.openFile }}</button>
       </div>
       <ReleasePanel
         v-else-if="shown && source && scope && criteria && followUps"
@@ -153,7 +153,7 @@ watch(
         :criteria="criteria"
         :follow-ups="followUps"
       />
-      <LoadingNotice v-else :label="words.loading" />
+      <LoadingNotice v-else :label="words.common.loading" />
     </div>
     <PendingChanges :file-name="fileName" />
   </section>

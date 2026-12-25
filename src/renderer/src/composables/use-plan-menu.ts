@@ -56,7 +56,7 @@ export function usePlanMenu({ rows, from, fallback }: PlanMenuOptions) {
   }
 
   const items = computed(() => (anchored.menuRow.value ? itemsOf(anchored.menuRow.value.entry) : []))
-  const label = computed(() => t.value.workflow.releases.planning.menu(anchored.menuRow.value?.title ?? ''))
+  const label = computed(() => t.value.workflow.features.menu.label(anchored.menuRow.value?.title ?? ''))
 
   function open(id: string, place: PlanMenuPlace): void {
     opener = place.opener

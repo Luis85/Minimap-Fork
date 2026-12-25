@@ -14,7 +14,7 @@ const t = useMessages()
 <template>
   <ReleaseRisks :release="release" :source="source" />
   <section v-if="cards.length" class="scope" aria-labelledby="release-scope">
-    <h2 id="release-scope">{{ t.workflow.releases.page.scope }}</h2>
+    <h2 id="release-scope">{{ t.workflow.releases.fields.scope }}</h2>
     <ScopeRows :cards="cards" />
   </section>
 </template>

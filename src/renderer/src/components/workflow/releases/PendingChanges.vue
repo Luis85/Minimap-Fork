@@ -33,14 +33,16 @@ const held = computed(() => heldText(planning.held))
       </template>
     </p>
     <template v-if="pending">
-      <button type="button" class="button quiet" @click="planning.discard">{{ words.discard }}</button>
+      <button type="button" class="button quiet" @click="planning.discard">
+        {{ t.workflow.releases.common.discard }}
+      </button>
       <button
         type="button"
         class="button primary"
         :disabled="!!held || !planning.changes.length"
         @click="dialogs.show({ kind: 'save-releases' })"
       >
-        {{ words.save }}
+        {{ t.workflow.releases.common.save }}
       </button>
     </template>
   </div>

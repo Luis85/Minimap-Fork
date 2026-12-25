@@ -44,7 +44,7 @@ function submit(): void {
       <input v-model="title" type="text" maxlength="200" required autofocus />
     </label>
     <div v-if="source" class="field">
-      <span class="caption">{{ words.kind.ticket }} <small>{{ words.create.optional }}</small></span>
+      <span class="caption">{{ words.common.kind.ticket }} <small>{{ t.workflow.newTicket.optional }}</small></span>
       <ReleaseTicketSearch ref="search" v-model="ticket" :source="source" />
     </div>
     <template #actions="{ keys }">

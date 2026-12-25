@@ -77,10 +77,12 @@ export function releaseLists(files: readonly ReleaseFile[]): ReleaseLists {
 
 /** „0.2.0.md: Datei nicht lesbar“: die Dateien, an denen das Speichern der Züge hängt, je mit ihrem Zustand. */
 export function heldText(files: readonly ReleaseFile[]): string {
-  const { invalid, status } = m().workflow.releases
+  const { problems, common } = m().workflow.releases
   return files
     .map(({ fileName, read }) =>
-      read.state === 'invalid' ? `${fileName}: ${invalid[read.reason]}` : `${fileName}: ${status[read.release.status]}`
+      read.state === 'invalid'
+        ? `${fileName}: ${problems.file[read.reason]}`
+        : `${fileName}: ${common.status[read.release.status]}`
     )
     .join(' · ')
 }
@@ -104,15 +106,15 @@ export interface TicketWord {
 
 /** Erledigt und archiviert gehen vor, dann die Session, offene Abhängigkeiten und der Status, wie auf dem Board. */
 export function ticketWord(ticket: Ticket, source: ReleaseSource): TicketWord {
-  const words = m().workflow.releases.ticketState
-  if (isDone(ticket)) return { word: words.done, icon: 'check' }
-  if (isArchived(ticket)) return { word: words.archived }
+  const { board, counts } = m().workflow
+  if (isDone(ticket)) return { word: statusLabel('resolved'), icon: 'check' }
+  if (isArchived(ticket)) return { word: counts.archived }
   if (isOpenWork(ticket)) {
     const session = source.sessionState(ticket)
     if (session === 'needs-you' || session === 'running') return { word: sessionStatusWord(session), session }
-    if (openBlockers(ticket, source.tickets, source.doneInMain).length) return { word: words.blocked, icon: 'lock' }
+    if (openBlockers(ticket, source.tickets, source.doneInMain).length) return { word: counts.blocked, icon: 'lock' }
   }
-  return { word: ticket.status ? statusLabel(ticket.status) : words.none }
+  return { word: ticket.status ? statusLabel(ticket.status) : board.noStatus }
 }
 
 /** Wie viele offene Tickets dich brauchen, laufen und blockiert sind (UC4); ein blockiertes mit Session zählt in beidem. */
@@ -168,7 +170,7 @@ export function ticketReference(
   { features }: Pick<ReleaseSource, 'features'>
 ): string {
   const loose = features.some(({ id, withoutFeature }) => withoutFeature && id === feature)
-  return `${loose ? m().workflow.releases.withoutFeature : feature} #${number}`
+  return `${loose ? m().workflow.releases.common.withoutFeature : feature} #${number}`
 }
 
 const scopeTicket = (ticket: Ticket, source: ReleaseSource): ScopeTicket => ({
@@ -214,25 +216,25 @@ export function scopeCards(release: Release, source: ReleaseSource): ScopeCard[]
 export function progressText({ done, total, discarded }: TicketProgress, empty: string): string {
   const words = m().workflow.releases
   const parts = [
-    total ? words.progress(done, total) : discarded ? '' : empty,
-    discarded ? words.discarded(discarded) : ''
+    total ? words.progress.done(done, total) : discarded ? '' : empty,
+    discarded ? words.progress.discarded(discarded) : ''
   ]
   return parts.filter(Boolean).join(' · ')
 }
 
 /** Was da steht, wenn ein Release keine Tickets zählt: ohne Einträge „Kein Umfang“, veröffentlicht „Keine Tickets“. */
 export const emptyWord = ({ status }: Pick<Release, 'status'>, cards: readonly ScopeCard[]): string =>
-  cards.length || status === 'released' ? m().workflow.releases.noTickets : m().workflow.releases.noScope
+  cards.length || status === 'released' ? m().workflow.features.noTickets : m().workflow.releases.common.noScope
 
 /** Die Felder, die an einer lesbaren Datei nicht taugen: „Ungültig: Zieldatum, Umfang (Eintrag 2)“. */
 export function problemText(problems: readonly ReleaseProblem[]): string {
-  const { fields, entry, missing, invalidFields } = m().workflow.releases.problems
+  const { fields, problems: words } = m().workflow.releases
   const names = problems.map((one) => {
     const field = fields[one.field]
-    if (one.problem === 'invalid-entry') return entry(field, one.entry + 1)
-    return one.problem === 'missing' ? missing(field) : field
+    if (one.problem === 'invalid-entry') return words.entry(field, one.entry + 1)
+    return one.problem === 'missing' ? words.missing(field) : field
   })
-  return names.length ? invalidFields([...new Set(names)].join(', ')) : ''
+  return names.length ? words.invalidFields([...new Set(names)].join(', ')) : ''
 }
 
 /** Warum eine neue Version nicht geht, schon vor der Vorschau; `undefined`, wenn sie passt. Leer ist noch kein Fehler. */

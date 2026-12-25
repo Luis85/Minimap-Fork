@@ -34,7 +34,7 @@ const entry = computed(() => {
 const source = useReleaseSource()
 const problem = computed(() => {
   const found = releases.folder?.problem
-  return found ? words.value.folder[found] : undefined
+  return found ? words.value.problems.folder[found] : undefined
 })
 const unread = computed(() => !!releases.folder && !isFolderRead(releases.folder))
 const filled = computed(() => !unread.value && !!releases.folder?.files.length)
@@ -55,9 +55,9 @@ const newRelease = (): void => void dialogs.show({ kind: 'new-release' })
     <div class="body">
       <p v-if="problem" class="notice" role="status"><AppIcon name="warning" /> {{ problem }}</p>
       <template v-if="!unread">
-        <LoadingNotice v-if="!releases.folder || !source" :label="words.loading" />
+        <LoadingNotice v-if="!releases.folder || !source" :label="words.common.loading" />
         <div v-else-if="!filled" class="empty">
-          <button type="button" class="button primary" @click="newRelease">{{ words.newRelease }}</button>
+          <button type="button" class="button primary" @click="newRelease">{{ words.create.open }}</button>
         </div>
         <ReleaseLists v-else :list="list" :source="source" />
       </template>

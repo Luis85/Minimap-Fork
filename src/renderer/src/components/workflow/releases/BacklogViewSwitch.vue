@@ -10,12 +10,12 @@ const t = useMessages()
 </script>
 
 <template>
-  <div class="segmented" role="group" :aria-label="t.workflow.releases.viewLabel">
+  <div class="segmented" role="group" :aria-label="t.workflow.releases.view.label">
     <button type="button" :aria-pressed="!view.releasePlace" @click="view.releasePlace && navigation.showFeatures()">
-      {{ t.workflow.releases.views.features }}
+      {{ t.workflow.releases.view.features }}
     </button>
     <button type="button" :aria-pressed="!!view.releasePlace" @click="view.releasePlace || navigation.showReleases()">
-      {{ t.workflow.releases.views.releases }}
+      {{ t.workflow.releases.view.releases }}
     </button>
   </div>
 </template>

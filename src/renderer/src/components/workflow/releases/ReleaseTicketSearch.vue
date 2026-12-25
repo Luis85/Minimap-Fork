@@ -66,20 +66,20 @@ defineExpose({ settle })
       v-bind="binding"
       :value="fieldText(query, label)"
       :required="required"
-      :aria-label="words.kind.ticket"
+      :aria-label="words.common.kind.ticket"
     />
     <button
       v-if="ticket !== undefined && query === undefined"
       type="button"
       class="icon-button clear"
-      :aria-label="words.criteria.remove(label)"
+      :aria-label="words.common.remove(label)"
       @click="clear"
     >
       <AppIcon name="close" />
     </button>
     <!-- Ohne „prevent“ nähme der Klick dem Feld den Fokus, und die Liste ginge zu. -->
     <div v-if="listOpen" class="combobox-results" @mousedown.prevent>
-      <ul id="release-ticket-hits" role="listbox" :aria-label="words.kind.ticket">
+      <ul id="release-ticket-hits" role="listbox" :aria-label="words.common.kind.ticket">
         <li
           v-for="(hit, index) in hits"
           :id="`release-ticket-hit-${index}`"

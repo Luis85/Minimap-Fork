@@ -34,7 +34,9 @@ const files = computed(() => releases.folder?.files ?? [])
 const release = computed(() => plannable(releases.fileOf(props.fileName))?.release)
 const title = computed(() => words.value.publish.title(versionOfFile(props.fileName)))
 const progress = computed(() => release.value && source.value && releaseProgress(release.value, source.value))
-const empty = computed(() => (release.value?.scope.length ? words.value.noTickets : words.value.noScope))
+const empty = computed(() =>
+  release.value?.scope.length ? t.value.workflow.features.noTickets : words.value.common.noScope
+)
 
 const targets = computed(() => publishTargets(files.value, props.fileName))
 /** Je Ticket `<bereich>/NN` die gewählte Datei; `null`: weglassen. Ohne Wahl gilt das erste andere Release. */
@@ -106,7 +108,7 @@ watch(
   <WorkflowDialog v-else :title="title" wide return-focus @close="emit('close')" @submit="showDiff">
     <ReleaseProgress v-if="progress" :progress="progress" :empty="empty" />
     <label class="field">
-      <span class="caption">{{ words.page.released }}</span>
+      <span class="caption">{{ words.fields.release_date }}</span>
       <input
         ref="dateField"
         type="date"
@@ -120,7 +122,7 @@ watch(
       />
     </label>
     <p v-if="!validDate" id="publish-date-problem" class="error" role="alert">
-      {{ words.problems.invalidFields(words.page.released) }}
+      {{ words.problems.invalidFields(words.fields.release_date) }}
     </p>
     <PublishTickets v-if="rows.length" :rows="rows" :targets="targets" @choose="choose" @choose-all="chooseAll" />
     <template #actions="{ keys }">

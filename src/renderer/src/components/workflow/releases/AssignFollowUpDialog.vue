@@ -46,7 +46,7 @@ function showDiff(): void {
     @submit="showDiff"
   >
     <div v-if="source" class="field">
-      <span class="caption">{{ words.kind.ticket }}</span>
+      <span class="caption">{{ words.common.kind.ticket }}</span>
       <ReleaseTicketSearch ref="search" v-model="ticket" :source="source" :except="assigned" required />
     </div>
     <template #actions="{ keys }">

@@ -28,15 +28,15 @@ const words = computed(() => t.value.workflow.releases)
         <BacklogViewSwitch />
       </div>
       <div v-if="filled" class="actions">
-        <div class="segmented lists" role="group" :aria-label="words.listLabel">
+        <div class="segmented lists" role="group" :aria-label="words.view.listLabel">
           <button type="button" :aria-pressed="list === 'open'" @click="navigation.showReleases('open')">
-            {{ words.lists.open }} <span class="count">{{ releases.lists.open.length }}</span>
+            {{ words.view.open }} <span class="count">{{ releases.lists.open.length }}</span>
           </button>
           <button type="button" :aria-pressed="list === 'closed'" @click="navigation.showReleases('closed')">
-            {{ words.lists.closed }} <span class="count">{{ releases.lists.closed.length }}</span>
+            {{ words.view.closed }} <span class="count">{{ releases.lists.closed.length }}</span>
           </button>
         </div>
-        <button type="button" class="button" @click="emit('create')">{{ words.newRelease }}</button>
+        <button type="button" class="button" @click="emit('create')">{{ words.create.open }}</button>
       </div>
     </div>
   </header>

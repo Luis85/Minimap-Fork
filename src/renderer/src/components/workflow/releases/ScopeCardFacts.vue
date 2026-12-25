@@ -16,7 +16,7 @@ const state = computed(() => (props.card.kind === 'ticket' ? props.card.tickets[
 const badges = computed(() => {
   const count = state.value ? planning.versionsOf(props.card).length : 0
   return [
-    ...(props.card.found ? [] : [words.value.notFound]),
+    ...(props.card.found ? [] : [words.value.common.notFound]),
     ...(count > 1 ? [words.value.planning.inReleases(count)] : [])
   ]
 })

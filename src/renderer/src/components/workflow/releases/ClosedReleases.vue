@@ -15,7 +15,7 @@ const navigation = useWorkflowNavigationStore()
 const t = useMessages()
 const words = computed(() => t.value.workflow.releases)
 
-const day = (value: string | undefined): string => (value ? formatDay(value, 'long') : words.value.noDate)
+const day = (value: string | undefined): string => (value ? formatDay(value, 'long') : words.value.common.noDate)
 const rows = computed(() =>
   props.releases.map(({ fileName, release, problems }) => ({
     fileName,
@@ -31,12 +31,12 @@ const rows = computed(() =>
   <table class="closed-releases">
     <thead>
       <tr>
-        <th scope="col">{{ words.page.version }}</th>
-        <th scope="col">{{ words.page.name }}</th>
-        <th scope="col">{{ words.page.status }}</th>
-        <th scope="col">{{ words.page.planned }}</th>
-        <th scope="col">{{ words.page.released }}</th>
-        <th scope="col">{{ words.page.progress }}</th>
+        <th scope="col">{{ words.fields.version }}</th>
+        <th scope="col">{{ words.fields.name }}</th>
+        <th scope="col">{{ words.fields.status }}</th>
+        <th scope="col">{{ words.fields.planned_release_date }}</th>
+        <th scope="col">{{ words.fields.release_date }}</th>
+        <th scope="col">{{ words.progress.label }}</th>
       </tr>
     </thead>
     <tbody>
@@ -47,7 +47,7 @@ const rows = computed(() =>
           </button>
         </td>
         <td class="name">{{ row.release.name }}<ReleaseProblems :problems="row.problems" /></td>
-        <td>{{ words.status[row.release.status] }}</td>
+        <td>{{ words.common.status[row.release.status] }}</td>
         <td>{{ day(row.release.plannedReleaseDate) }}</td>
         <td>{{ row.release.status === 'released' ? day(row.release.releaseDate) : '' }}</td>
         <td><ReleaseProgress :progress="row.progress" :empty="row.empty" /></td>

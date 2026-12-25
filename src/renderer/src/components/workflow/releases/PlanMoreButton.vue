@@ -37,7 +37,7 @@ defineExpose({ openAt })
     ref="button"
     type="button"
     class="icon-button plan-more"
-    :aria-label="t.workflow.releases.planning.menu(title)"
+    :aria-label="t.workflow.features.menu.label(title)"
     aria-haspopup="menu"
     :aria-expanded="open"
     :disabled="disabled"

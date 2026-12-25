@@ -27,7 +27,7 @@ const keydown = (event: KeyboardEvent): void =>
 </script>
 
 <template>
-  <div class="release-tabs segmented" role="tablist" :aria-label="t.workflow.releases.viewLabel" @keydown="keydown">
+  <div class="release-tabs segmented" role="tablist" :aria-label="t.workflow.releases.view.label" @keydown="keydown">
     <button
       v-for="{ key, label, open } in tabs"
       :id="`release-tab-${key}`"
@@ -42,7 +42,7 @@ const keydown = (event: KeyboardEvent): void =>
     >
       {{ label }}
       <span v-if="open" class="open">
-        {{ open }} <span class="visually-hidden">{{ t.workflow.releases.criteria.open }}</span>
+        {{ open }} <span class="visually-hidden">{{ t.workflow.counts.open }}</span>
       </span>
     </button>
   </div>

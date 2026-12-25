@@ -50,7 +50,9 @@ it.each([
   ['de', de],
   ['en', en]
 ])('%s: „ohne Feature“ heißt an der Karte wie in der Auswahl', (_language, { workflow }) => {
-  expect(workflow.releases.withoutFeature.toLowerCase()).toBe(workflow.requirementsImport.withoutFeature.toLowerCase())
+  expect(workflow.releases.common.withoutFeature.toLowerCase()).toBe(
+    workflow.requirementsImport.withoutFeature.toLowerCase()
+  )
 })
 
 describe('countStates', () => {

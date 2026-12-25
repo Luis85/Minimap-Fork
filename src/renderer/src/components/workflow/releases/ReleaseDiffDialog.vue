@@ -47,7 +47,7 @@ const refusal = computed(() => unsaved.value ?? unread.value)
 const refusalText = computed(() => {
   if (!refusal.value) return ''
   const { reason, fileName, written = [] } = refusal.value
-  const text = reason === 'failed' ? words.value.failed : t.value.workflow.releases.create.reasons[reason]
+  const text = reason === 'failed' ? words.value.failed : t.value.workflow.releases.common.reasons[reason]
   const parts = [
     fileName ? `${fileName}: ${text}` : text,
     written.length ? words.value.written(written.join(', ')) : ''
@@ -92,15 +92,15 @@ async function save(): Promise<void> {
         :view="diff"
         :truncated="false"
         :failure="undefined"
-        :words="{ binary: '', empty: words.empty, truncated: '' }"
+        :words="{ binary: '', empty: t.workflow.releases.common.unchanged, truncated: '' }"
         wrap
         fold
       />
     </section>
-    <p v-if="!changes.length">{{ words.empty }}</p>
+    <p v-if="!changes.length">{{ t.workflow.releases.common.unchanged }}</p>
     <template #actions="{ keys }">
       <button v-if="back" type="button" class="button quiet" autofocus :disabled="busy" @click="emit('back')">
-        {{ t.workflow.releases.create.back }}
+        {{ t.workflow.releases.common.back }}
       </button>
       <button v-else type="button" class="button quiet" autofocus :disabled="busy" @click="emit('close')">
         {{ t.workflow.cancel }} <kbd>{{ keys.cancel }}</kbd>

@@ -19,18 +19,18 @@ const t = useMessages()
     <button
       type="button"
       class="icon-button"
-      :aria-label="t.workflow.releases.criteria.remove(`${row.reference} ${row.found.title}`)"
+      :aria-label="t.workflow.releases.common.remove(`${row.reference} ${row.found.title}`)"
       @click="emit('remove')"
     >
       <AppIcon name="close" />
     </button>
   </ScopeRow>
   <ScopeRow v-else icon="warning" :title="row.reference">
-    <span class="quiet-badge">{{ t.workflow.releases.notFound }}</span>
+    <span class="quiet-badge">{{ t.workflow.releases.common.notFound }}</span>
     <button
       type="button"
       class="icon-button"
-      :aria-label="t.workflow.releases.criteria.remove(row.reference)"
+      :aria-label="t.workflow.releases.common.remove(row.reference)"
       @click="emit('remove')"
     >
       <AppIcon name="close" />

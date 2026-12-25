@@ -32,7 +32,7 @@ const t = useMessages()
       v-if="editable"
       type="button"
       class="icon-button"
-      :aria-label="t.workflow.releases.criteria.remove(row.title)"
+      :aria-label="t.workflow.releases.common.remove(row.title)"
       @click="emit('remove')"
     >
       <AppIcon name="close" />

@@ -41,7 +41,7 @@ const progress = computed(() => releaseProgress(release.value, props.source))
 const date = computed(() =>
   release.value.plannedReleaseDate
     ? formatDay(release.value.plannedReleaseDate, 'long')
-    : t.value.workflow.releases.noDate
+    : t.value.workflow.releases.common.noDate
 )
 const today = useToday()
 const overdue = computed(() => dateRisk(release.value, today.value))
@@ -71,7 +71,7 @@ const { menu, row, items, label, open, close } = usePlanMenu({
         <button ref="version" type="button" class="version" @click="navigation.showRelease(entry.fileName)">
           {{ release.version }}<AppIcon name="arrow" class="go" />
         </button>
-        <span class="status">{{ t.workflow.releases.status[release.status] }}</span>
+        <span class="status">{{ t.workflow.releases.common.status[release.status] }}</span>
       </div>
       <p v-if="release.name" class="name">{{ release.name }}</p>
       <p class="date">

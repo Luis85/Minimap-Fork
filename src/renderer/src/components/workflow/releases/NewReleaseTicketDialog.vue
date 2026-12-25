@@ -61,7 +61,7 @@ const submit = (): Promise<void> =>
 
 <template>
   <WorkflowDialog
-    :title="t.workflow.releases.newTicketIn(versionOfFile(fileName))"
+    :title="t.workflow.releases.planning.newTicketIn(versionOfFile(fileName))"
     :busy="busy"
     return-focus
     @close="emit('close')"
@@ -70,7 +70,7 @@ const submit = (): Promise<void> =>
     <NewTicketTitle v-model="title" :result="result">
       <NewTicketType v-model="type" />
       <label class="field">
-        <span class="caption">{{ t.workflow.releases.kind.feature }}</span>
+        <span class="caption">{{ t.workflow.releases.common.kind.feature }}</span>
         <select v-model="feature">
           <option v-if="loose" :value="null">{{ t.workflow.requirementsImport.withoutFeature }}</option>
           <option v-for="one in features" :key="one.id" :value="one.id">{{ one.title }}</option>

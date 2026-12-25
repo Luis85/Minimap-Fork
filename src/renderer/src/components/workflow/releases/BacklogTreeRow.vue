@@ -65,7 +65,7 @@ const plannable = computed(() => planning.targetsOf(props.row.entry).length > 0)
           <span class="reference">#{{ row.stand.number }}</span>
           <ScopeTicketState :state="row.stand.state" />
         </template>
-        <template v-else>{{ progressText(row.stand.progress, words.noTickets) }}</template>
+        <template v-else>{{ progressText(row.stand.progress, t.workflow.features.noTickets) }}</template>
       </span>
     </span>
     <span v-if="badge" class="quiet-badge version">{{ badge }}</span>
