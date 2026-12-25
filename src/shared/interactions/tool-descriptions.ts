@@ -25,7 +25,7 @@ const TYPE_LINES = {
   handoff: 'prepare a handoff, sends nothing',
   style: 'compare visual directions',
   architecture: 'show a C4 model, informational',
-  quiz: 'practice locally, informational',
+  quiz: 'practice locally, informational; item, prompt and gap ids never constructor, prototype, toString etc.',
   api: 'compare contract changes and consumers',
   grilling: 'linked questions one at a time',
   report: 'publish findings with evidence, compare versions, informational',

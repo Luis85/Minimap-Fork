@@ -26,6 +26,13 @@ describe('Beschreibungen der Werkzeuge', () => {
     expect(create.length).toBeLessThan(2_000)
   })
 
+  it('nennt die Regel für Kennungen eines Quiz in der Werkzeugliste und in get_docs quick/quiz (Ticket 82)', () => {
+    expect(TOOL_DESCRIPTIONS.create_interaction).toMatch(/item, prompt and gap ids never constructor, prototype/)
+    const doc = readDoc('quick/quiz')
+    if (!('value' in doc)) throw new Error('kein Abschnitt quick/quiz')
+    expect(JSON.stringify(doc.value)).toMatch(/such as constructor, toString or prototype are refused/)
+  })
+
   it('beschreibt das Blatt compare mit zwei Fassungen und der gewählten ID als Wert in get_docs (Ticket 36)', () => {
     const doc = readDoc('quick/compose')
     if (!('value' in doc)) throw new Error('kein Abschnitt quick/compose')
