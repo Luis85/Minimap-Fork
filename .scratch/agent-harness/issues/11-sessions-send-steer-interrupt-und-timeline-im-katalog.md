@@ -4,11 +4,11 @@
 
 **Type:** task
 
-**Blocked by:** 10, sessions/73, sessions/71, agenten-zugriff/38
+**Blocked by:** 10, sessions/73, sessions/71, agenten-zugriff/38, agenten-zugriff/65
 
 **Status:** ready-for-agent
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 6 · Entscheidungen 75, 92, 148, 168, 201, 267
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 6 · Entscheidungen 75, 92, 148, 168, 201, 267, 278
 
 **Anforderungen:** A4, A6, A17, A24
 
@@ -34,9 +34,10 @@ Aus der dritten Prüfung von Schritt 11 ([Bericht](../../architecture/research/e
   - Prüfung: standard · E2E gegen `minimap serve` mit dem Fake-Anbieter · manual
 - [ ] Ein Nachtrag zu ADR `0034-agenten-api-nach-anwendungsfaellen` hält fest, dass Operationen mit `control` in eine native Session schreiben; der Satz „nothing writes into a session“ in `PRODUCT.md` gilt danach nur noch für Terminal-Sessions.
   - Prüfung: review · ADR und `PRODUCT.md` im Diff; der Nutzer hat den Nachtrag angenommen · manual
-- [ ] Enthält die Umgebung das Profil von Minimap oder liegt sie darin, liest der Kern für `sessions.send` und `sessions.steer` ein persönliches Whiteboard nur ein, wenn `owner` sendet (E267). Nennt ein anderer Aufrufer, auch mit `control`, eines als Verweis, bekommt er einen geschlossenen Grund, und nichts wird zugestellt oder vorgemerkt. Die Prüfung ist die Funktion aus dateien/96; wer zuerst drankommt, baut sie.
-  - Prüfung: critical · Test je Art von Aufrufer, die es beim Bau gibt, mit einer Umgebung, die das Profil enthält, und mit dem Ordner `whiteboards/` des Profils als Umgebung; Test: Zeitleiste und Vormerkung bleiben unverändert · manual
+- [ ] Für jeden anderen Aufrufer als `owner` gehen die Verweise von `sessions.send` und `sessions.steer` durch die Regel zu Minimaps Datenordner (agenten-zugriff/65; E267, E278): Nennt einer eine Datei daraus, antwortet die Operation mit einem geschlossenen Grund, und nichts wird zugestellt oder vorgemerkt.
+  - Prüfung: critical · Regeltest aus agenten-zugriff/65: je Operation eine Zeile mit Probe; Test: Zeitleiste und Vormerkung bleiben unverändert · manual
 
 ## Comments
 
 - 2026-12-25 (zweite Prüfung der Einordnung von #79): Letztes Kriterium neu. Heute setzt der Kern beim Senden den Inhalt einer Datei für ihren Verweis ein (`fileContent` in `src/main/sessions/native-context.ts`), während `PromptInput` den Inhalt schon mitbringt (`content` in `src/shared/prompts/input.ts`). Bleibt das Einlesen im Kern, läse ein Aufrufer über die Zeitleiste sonst ein persönliches Whiteboard.
+- 2026-12-25 (Art-Director, E278): Letztes Kriterium auf die eine Regel umgestellt (E278). Was vorher galt und was jetzt gilt, steht in [agenten-zugriff/65](../../agenten-zugriff/issues/65-minimaps-datenordner-bleibt-fuer-alle-ausser-dem-besitzer-zu.md). Es ist hier eigener Blocker, weil dieses Ticket nicht an agenten-zugriff/54 hängt.

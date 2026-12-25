@@ -7,7 +7,9 @@
  *   Liste des Fragenden, antwortet sie, sobald ihre Liste davon abweicht, spätestens nach `LIST_WAIT_MS`.
  * - **Antwort:** die Hülle mit `{ operations: [<kennung>, …], instructions? }`; `instructions` ist, was der Server
  *   `minimap` in seiner Anweisung sagt (agenten-zugriff/26, ab 1.3).
- * - Eine App vor 1.2 kennt die Frage nicht und antwortet `invalid-input`; dann gilt der eigene Katalog ganz.
+ * - Eine App vor 1.2 kennt die Frage nicht und antwortet `invalid-input`.
+ * - Ohne Liste gilt für `tools/list` und die Hilfe der CLI der eigene Katalog ganz, denn beide können keinen Grund
+ *   nennen. `search-catalog` nennt den Grund (agenten-zugriff/41).
  *
  * Die Frage legt nie eine Anfrage auf Zugriff an.
  */
@@ -26,10 +28,17 @@ export const doorListRequest = (
   known?: readonly string[]
 ): object => ({ apiVersion: AGENT_API_VERSION, list: known ? { known } : {}, tokens })
 
-/** Die Kennungen aus der Antwort, oder `undefined`, wenn die Gegenseite die Frage nicht beantwortet. */
-export function offeredIn(reply: DoorReply): readonly string[] | undefined {
-  const read = v.safeParse(offeredSchema, reply.ok ? reply.result : undefined)
-  return read.success ? read.output.operations : undefined
+/** Die Kennungen der Operationen, die der Aufrufer sieht, oder warum es keine Liste gibt. */
+export type Offered = readonly string[] | { readonly reason: string }
+
+const noList = { reason: 'operation-failed' } as const
+
+/** Die Kennungen aus der Antwort, oder der Grund, wenn die Gegenseite die Frage nicht beantwortet. */
+export function offeredIn(reply: DoorReply): Offered {
+  // `invalid-input` gilt dieser Frage, nicht der Eingabe des Aufrufers.
+  if (!reply.ok) return reply.reason === 'invalid-input' ? noList : { reason: reply.reason }
+  const read = v.safeParse(offeredSchema, reply.result)
+  return read.success ? read.output.operations : noList
 }
 
 /** Die Anweisung aus der Antwort, wenn die App eine nennt. */

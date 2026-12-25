@@ -34,3 +34,4 @@ Einträge (7): `workflow.createFeature`, `workflow.editFeature`, `workflow.linkF
 ## Comments
 
 - 2026-12-25 (ABGLEICH-4): Die Marke `fastlane` setzt nur der Mensch, wie `autopilot` (E258; für Pull Requests E264). `workflow.editFeature` nimmt seit #333 auch das Feld `fastlane` (`src/shared/contract/workflow.ts`). Für die Operation gilt dasselbe wie im fünften Kriterium für `autopilot`: Sie nimmt es nicht; die Marke setzt nur `workflow.setFeatureFastlane` (86).
+- 2026-12-25 (Einordnung von #284): Kein neues Kriterium. Das Feature „Ohne Feature“ ist ein gewöhnlicher Ordner mit `imported_bucket: "without-feature"` in `spec.md`; Bearbeiten, Epic und Einstellen gehen im Fenster wie bei jedem anderen, und die Operationen halten es ebenso. Beim Vergleich der Dateien gehört ein solches Feature dazu: Das Feld muss jede Änderung überstehen, sonst legt das nächste Ticket ohne Feature einen zweiten Ordner an.

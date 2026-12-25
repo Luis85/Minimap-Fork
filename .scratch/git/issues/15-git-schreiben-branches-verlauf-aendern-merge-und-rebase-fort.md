@@ -8,7 +8,7 @@
 
 **Status:** ready-for-agent
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 9 · Entscheidungen 76, 116, 146, 97, 107
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 9 · Entscheidungen 76, 116, 146, 97, 107, 267, 278
 
 **Anforderungen:** A2, A4, A11
 
@@ -30,5 +30,9 @@ Einträge (1): `gitActions.run`. Einordnung je Eintrag: [Tabelle](../../architec
   - Prüfung: critical · Test je Art ohne Bestätigung: Branches und Verlauf unverändert; Test mit einer Session im Hauptordner · manual
 - [ ] Ein abgebrochener oder gescheiterter Lauf lässt das Repository in einem gültigen Zustand: Ein begonnener Merge oder Rebase steht als solcher im Stand und lässt sich mit `continue` oder `abort` beenden.
   - Prüfung: critical · Test mit einem Abbruch mitten im Rebase · manual
+- [ ] Für jeden anderen Aufrufer als `owner`, gleich mit welcher Stufe, geht jede Operation der Gruppe durch die Regel zu Minimaps Datenordner (agenten-zugriff/65; A11, E267, E278). Würde eine Art, auch `abort` und `continue`, dort eine Datei anlegen, überschreiben oder löschen, antwortet sie mit einem geschlossenen Grund, bevor sie beginnt; Arbeitsordner, Index und Branches bleiben unverändert. Für `owner` bleibt es wie vorher.
+  - Prüfung: critical · Regeltest aus agenten-zugriff/65: je Art eine Zeile mit Probe; Test mit einem Whiteboard, das der andere Stand anders enthält, und einem, das er nicht enthält · manual
 
 ## Comments
+
+- 2026-12-25 (Art-Director, E278): Letztes Kriterium neu (PLAN79-9). Was vorher galt und was jetzt gilt, steht in [agenten-zugriff/65](../../agenten-zugriff/issues/65-minimaps-datenordner-bleibt-fuer-alle-ausser-dem-besitzer-zu.md). Es liegt über agenten-zugriff/54 vor diesem Ticket.

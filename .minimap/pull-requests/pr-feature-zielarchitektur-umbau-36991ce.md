@@ -74,7 +74,7 @@ github:
 
 ## Tickets
 
-273 Tickets in 22 Bereichen unter `.scratch/<bereich>/issues/`: 250 sind baubar (`ready-for-agent`), 23 sind Vorarbeiten und erledigt (`resolved`). Gebaut ist noch keins. Die Liste mit Stand und Blockern je Ticket steht im Plan `.scratch/architecture/specs/zielarchitektur.md`, Abschnitt „Tickets des Umbaus“.
+285 Tickets in 24 Bereichen unter `.scratch/<bereich>/issues/`: 261 sind baubar (`ready-for-agent`), 23 sind Vorarbeiten und erledigt (`resolved`), eins wartet auf seine Triage. Gebaut ist noch keins. Die Liste mit Stand und Blockern je Ticket steht im Plan `.scratch/architecture/specs/zielarchitektur.md`, Abschnitt „Tickets des Umbaus“.
 
 | Schritt | Was |
 | --- | --- |
@@ -104,8 +104,8 @@ nichts
 <details>
 <summary>Für Reviewer</summary>
 
-- Plan `.scratch/architecture/specs/zielarchitektur.md`: Anforderungen A1 bis A28, Entscheidungen E1 bis E277, zwölf Schritte.
-- 273 Tickets im Format von `docs/agents/issue-tracker.md`, je mit `Plan:`, `**Anforderungen:**` und einer Zeile `Prüfung:` je Kriterium.
+- Plan `.scratch/architecture/specs/zielarchitektur.md`: Anforderungen A1 bis A28, Entscheidungen E1 bis E290, zwölf Schritte.
+- 285 Tickets im Format von `docs/agents/issue-tracker.md`, je mit `Plan:`, `**Anforderungen:**` und einer Zeile `Prüfung:` je Kriterium.
 - Gemeinsamer Bauauftrag mit #357 und Startprompt für die bauende Sitzung (`.scratch/architecture/specs/`).
 - Einordnungen, Entwürfe und Prüfberichte unter `.scratch/architecture/research/`, darunter die Belege je Meilenstein und die Kosten eines Pushes in der CI.
 - ADR `0054` bis `0056` und der Abschnitt „Zielarchitektur“ in `docs/architecture.md`.

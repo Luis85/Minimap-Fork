@@ -8,7 +8,7 @@
 
 **Status:** ready-for-agent
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 9 · Entscheidungen 76, 97, 107, 267
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 9 · Entscheidungen 76, 97, 107, 267, 278
 
 **Anforderungen:** A2, A4, A5
 
@@ -30,12 +30,11 @@ Einträge (3): `whiteboards.list`, `whiteboards.listProject` (seit Pull Request 
   - Prüfung: standard · Test gegen einen Ordner unter `fixtures/` mit einer unlesbaren Datei · manual
 - [ ] `whiteboards.listProject` nennt die Whiteboards des ganzen Projekts ohne Vorlagen, mit `folder` nur für eine Datei außerhalb des Speicherorts, und meldet mit `truncated`, wenn die Suche an ihre Grenze stieß. Was sich nicht lesen lässt, steht mit seinem Grund daneben.
   - Prüfung: standard · Test mit Dateien am Speicherort, in einem anderen Ordner und im Ordner der Vorlagen und mit einer unlesbaren Datei; Test an der Grenze der Suche · manual
-- [ ] Enthält die Umgebung das Profil von Minimap, nennen `whiteboards.list` und `whiteboards.listProject` keine Datei aus dem Profil, und `whiteboards.open` antwortet darauf mit `outside`, auch hinter einem Verweis: Persönliche Whiteboards liest nur der Besitzer über die Bibliothek (E267, whiteboards/12).
-  - Prüfung: critical · Test mit einer Umgebung, die das Profil enthält, und mit einem Verweis ins Profil · manual
-- [ ] Liegt die Umgebung selbst im Profil von Minimap, gilt derselbe Schutz: `whiteboards.list` und `whiteboards.listProject` nennen kein persönliches Whiteboard, und `whiteboards.open` antwortet darauf mit `outside`, auch hinter einem Verweis (E267). Die eigenen Whiteboards einer Sandbox, deren Ordner im Profil liegt, bleiben lesbar.
-  - Prüfung: critical · Test mit dem Ordner `whiteboards/` des Profils und einem Ordner darunter als Umgebung: Listen leer, `open` antwortet `outside`; Test mit einer Sandbox im Profil: ihre Whiteboards stehen in der Liste, ein Verweis zu einem persönlichen nicht · manual
+- [ ] `whiteboards.list`, `whiteboards.listProject` und `whiteboards.open` gehen durch die Regel zu Minimaps Datenordner (agenten-zugriff/65; E267, E278): Die Listen nennen keine Datei daraus, `whiteboards.open` antwortet mit `outside`. Auch `owner` erreicht hier kein persönliches Whiteboard (`outside`): Das geht über die Bibliothek (whiteboards/12, 13). Die eigenen Whiteboards einer Sandbox bleiben lesbar.
+  - Prüfung: critical · Regeltest aus agenten-zugriff/65: je Operation eine Zeile mit Probe; Test als `owner` mit dem Ordner `whiteboards/` des Datenordners als Umgebung; Test mit einer Sandbox im Datenordner: ihre Whiteboards stehen in der Liste, ein Verweis zu einem persönlichen nicht · manual
 
 ## Comments
 
 - 2026-12-25 (Prüfung der Einordnung, PLAN79-3): Der Fall „die Umgebung liegt selbst im Profil“ kam als letztes Kriterium dazu. Die Sandbox ist genannt, weil ihr Ordner unter macOS und mit eigenem `--user-data-dir` im Profil liegt (`src/main/sandbox/place.ts`).
 - 2026-12-25 (zweite Prüfung der Einordnung von #79): Ob ein Ziel zu den persönlichen Whiteboards gehört, beantwortet dieselbe Funktion wie in dateien/96 (letztes Kriterium dort). Wer zuerst drankommt, baut sie; 09 ruft sie.
+- 2026-12-25 (Art-Director, E278): Die zwei letzten Kriterien sind eins und verweisen auf die eine Regel (PLAN79-11). Was vorher galt und was jetzt gilt, steht in [agenten-zugriff/65](../../agenten-zugriff/issues/65-minimaps-datenordner-bleibt-fuer-alle-ausser-dem-besitzer-zu.md). Es liegt über agenten-zugriff/54 vor diesem Ticket.

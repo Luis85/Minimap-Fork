@@ -111,7 +111,7 @@ export function createMcpMonitor(): McpMonitor {
         async call(call) {
           const at = Date.now()
           const entry = (outcome: McpCallOutcome): McpCallEntry => ({
-            tool: clip(call.tool),
+            tool: clip(handler.shownTool?.(call) ?? call.tool),
             at,
             durationMs: Date.now() - at,
             outcome

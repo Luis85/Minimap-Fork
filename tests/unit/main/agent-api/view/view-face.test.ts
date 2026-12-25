@@ -90,7 +90,9 @@ describe('Anwendungsfall 1 über MCP (agenten-zugriff/08)', () => {
   it('nennt view_windows, view_show und view_capture als nur lesend, das Steuern nicht', async () => {
     const { client } = await setup()
     const listed = await client.listTools()
-    const tools = listed.tools.filter((tool) => !/^(autopilots|core|ecs)_/.test(tool.name))
+    const tools = listed.tools.filter(
+      (tool) => !/^((autopilots|core|ecs)_|search-catalog$|call-operation$)/.test(tool.name)
+    )
     expect(tools.map((tool) => tool.name)).toEqual([
       'view_windows',
       'view_show',

@@ -37,6 +37,7 @@ Stand nach Pull Request #351: `src/shared/agent-api/caller.ts` kennt `minimap-ag
 
 - 2026-12-25 (Entscheidung des Art-Directors): Zum Umfang gehört auch der Weg eines Stroms über das Fenster (38, „What to build“): Es abonniert über dasselbe Tor (`gate.subscribe`), und mit der Verbindung des Fensters endet das Abonnement.
 - 2026-12-25 (Prüfung der Einordnung von #79, PLAN79-5): E268 stand im Plan, aber nicht hier. Das letzte Kriterium trägt es nach; die übrigen bleiben unverändert.
+- 2026-12-25 (E278): Ist [65](65-minimaps-datenordner-bleibt-fuer-alle-ausser-dem-besitzer-zu.md) schon gebaut, lässt dieses Ticket `owner` durch die Regel zu Minimaps Datenordner; sonst tut es 65.
 - 2026-12-25 (Umsetzung, Branch `pr-369/agenten-zugriff-43-fertig`, Stand `4e4fe11bd`):
   - **Messwert (Kriterium 4, A26), gemessen auf `95d1fa043`:** Aufschlag des Tors für `view.show` aus dem Fenster in drei Läufen mit je 1000 Aufrufen: Median 0,004 bis 0,005 ms, p95 0,016 bis 0,020 ms. Rechner: Intel Xeon 2,30 GHz, 4 Kerne, 15 GB, Linux, Node 24.24, mit anderen Läufen geteilt. Grenze: 5 ms im Median (`tests/unit/main/agent-api/gate-cost.test.ts`).
   - **Ablehnung nach E268:** `open.*`, `go.back`, `view.highlight`, `autopilots.propose` und `autopilots.withdraw` antworten dem Fenster `no-access`, nach der Prüfung der Eingabe und vor Ziel und Zugriff. `autopilots.list` ist offen: Es nennt alle Vorschläge der Umgebung des Fensters, keinen aus einer anderen, und keiner ist `own`.

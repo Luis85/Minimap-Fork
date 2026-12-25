@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Blocked by:** 63, 57, 65, 66, 67, 68, 70, 71, 72, 73, 58, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 88, 89, 90, 91, 92, 95
+**Blocked by:** 63, 57, 65, 66, 67, 68, 70, 71, 72, 73, 58, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 88, 89, 90, 91, 92, 95, azure-devops/19
 
 **Status:** ready-for-agent
 
@@ -34,3 +34,5 @@ Einträge, die mit der Liste fallen (7 von 122 in `tests/lint/core-glieder-erlau
   - Prüfung: standard · betroffene E2E-Journeys · manual
 
 ## Comments
+
+- 2026-12-25 (Einordnung von #336): Drei eigene Ports mehr fallen mit der Liste: `azure-devops`: `ports.azureDevOps`, `ports.azurePullRequestWrites`, `ports.azureOrigin`. Auch sie nennt die Erweiterung unter `ports` (Kriterium 2). azure-devops/19 ist neuer Blocker. Das Glied `capabilities` von `pull-requests` ist kein Port; es fällt in 81.
