@@ -47,8 +47,9 @@ Plan: [Azure DevOps lesen](../specs/azure-devops-lesen.md) · Entscheidungen 4, 
 - [x] Während der Prüfung steht „Verbindung wird geprüft“ mit „Abbrechen“ da; nach Abbruch oder Fehler gibt es weder Datei noch Bestätigung.
   - Prüfung: standard · Test mit verzögertem az-Ersatz · manual
   - Beleg: test · service.test.ts und AzureDevOpsPage.test.ts: Abbruch oder Fehler lässt weder Datei noch Bestätigung · 0539658d2
-- [ ] Die Seite „Azure DevOps“ steht im Ribbon und entspricht beim Verbinden und Trennen dem Clickdummy, per Tastatur bedienbar, auf Deutsch und Englisch.
+- [x] Die Seite „Azure DevOps“ steht im Ribbon und entspricht beim Verbinden und Trennen dem Clickdummy, per Tastatur bedienbar, auf Deutsch und Englisch.
   - Prüfung: review · Abgleich je Zustand · manual
+  - Beleg: manuell · In der Dev-App unter Windows mit echtem az: Verbinden mit Rückfrage, Prüfung und Abbruch auf Englisch, Trennen auf Deutsch, Verbinden und Trennen per Tastatur
 - [x] Eine unbestätigte Verbindung aus dem Repository lässt sich mit „Trennen“ verwerfen, ohne Aufruf an den Dienst (Entscheidung 25).
   - Prüfung: standard · Datei weg, kein az-Aufruf · manual
   - Beleg: test · service.test.ts und AzureDevOpsPage.laden.test.ts: „Trennen“ verwirft sie ohne Aufruf · 0539658d2
@@ -58,3 +59,5 @@ Plan: [Azure DevOps lesen](../specs/azure-devops-lesen.md) · Entscheidungen 4, 
 2026-12-23 · Gebaut in `0f80643e0` bis `b74948dca`, Prüfung am Ende des Laufs. Lokal: Typen und `quality:change` grün, Probe „Entfernen“ grün. Der einzige volle `check:fast` war rot (69 Tests, Rechner unter Volllast); Ursachen behoben oder einzeln nachgeprüft, `plugin-area.test.ts` scheitert lokal an der Hook-Grenze von 10 s. Offen: Lauf auf macOS und Linux, Fehlertexte von az am echten Dienst.
 
 2026-12-24 · Bleibt in dieser Spalte: Zwei Kriterien sind offen. Der Start von az auf macOS und Windows braucht einen CI-Lauf mit dem Label `alle-systeme`; die englische Seite beim Verbinden hat noch niemand in der echten App angesehen. Übriges belegt, `CI grün` auf `0539658d2`. Offen außerhalb dieser Änderung: `win32-command.ts` hat noch ein eigenes `killTree` mit `taskkill` über den PATH.
+
+2026-12-25 · Seite in der Dev-App angesehen (`c92a2e390`). Offen bleibt der Start von az auf macOS und Windows in der CI mit dem Label `alle-systeme`; das läuft erst, wenn der PR kein Entwurf mehr ist.

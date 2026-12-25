@@ -13,7 +13,7 @@ branch: "feature/azure-devops"
 base: "main"
 worktree: ".claude/worktrees/feature-azure-devops"
 created_at: "2026-12-23T08:29:36.605Z"
-updated_at: "2026-12-25T08:21:46.763Z"
+updated_at: "2026-12-25T08:34:54.851Z"
 github:
   number: 336
   url: "https://github.com/MichaelKayos/Minimap/pull/336"
@@ -27,34 +27,34 @@ github:
     - "claimed"
     - "stage:in-development"
   milestone: null
-  head_sha: "c92a2e3900fc0ca46abf8df510006fe0f4f32720"
+  head_sha: "40636b7e0194a9e2c6c18891acd79e4729568fbf"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
   mergeable: "mergeable"
-  merge_state: "clean"
+  merge_state: "unstable"
   auto_merge: false
   review_decision: null
   review_requests: []
   reviews: []
   checks:
-    passing: 10
+    passing: 6
     failing: 0
-    pending: 0
-    skipped: 20
+    pending: 3
+    skipped: 17
     failing_names: []
-  additions: 21469
+  additions: 21472
   deletions: 765
   changed_files: 384
   commits: 100
   comments: 0
   closing_issues: []
   created_at: "2026-12-23T08:30:14Z"
-  updated_at: "2026-12-25T08:21:43Z"
+  updated_at: "2026-12-25T08:34:52Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-25T08:21:46.763Z"
+  synced_at: "2026-12-25T08:34:54.851Z"
 ---
 
 # Azure DevOps: Backlog lesen, Pull Requests wie bei GitHub
@@ -68,7 +68,7 @@ Minimap bindet ein Azure-DevOps-Projekt über die az CLI an, als eigene, abschal
 ## Tickets
 
 - `.scratch/azure-devops/issues/01-clickdummy.md` fertig, vom Nutzer abgenommen
-- `.scratch/azure-devops/issues/02-verbinden.md` gebaut, offen: Nachweis auf macOS und Windows, englische Seite
+- `.scratch/azure-devops/issues/02-verbinden.md` gebaut, offen: Start von az auf macOS und Windows in der CI
 - `.scratch/azure-devops/issues/03-backlog-abrufen.md` gebaut, zur Abnahme
 - `.scratch/azure-devops/issues/04-backlog-aktualisieren.md` gebaut, zur Abnahme
 - `.scratch/azure-devops/issues/05-backlog-seite.md` gebaut, zur Abnahme
@@ -104,13 +104,12 @@ Stand c92a2e390, danach nur Tickets und PR-Datensatz:
 
 ## Von Hand prüfen
 
-- PR-Liste und Details in der laufenden App; bisher nur im Clickdummy der gebauten Seite angesehen.
-- Verbindungsseite auf Englisch.
+- Koppeln, Kommentieren, Veröffentlichen und Merge über die Oberfläche; am Testprojekt liefen sie nur über den Dienst im Hauptprozess. Verbinden, Backlog, PR-Liste und Details sind in der Dev-App unter Windows angesehen.
 
 ## Offen
 
 - Ticket 08: Verhalten ohne Leserecht, Markdown-Felder und eine Build-Policy sind am Dienst nicht gesehen; macOS, Vergleich im Browser und ein Nutzer mit Azure-Projekt fehlen; gemergt wird erst danach.
-- `git push` zu Azure DevOps ist nur mit gefälschtem Dienst geprüft.
+- `git push` zu Azure DevOps ist nur mit gefälschtem Dienst geprüft; ein weiterer Login zum Prüfen steht nicht bereit.
 - Bereits veröffentlichte Fassungen können einen gekoppelten Azure-PR lokal mergen, wenn in einem anderen Worktree noch eine ältere, ungekoppelte Kopie des Datensatzes liegt. Der PR beim Dienst bleibt unverändert. Der Nutzer nimmt diese Grenze hin (ADR 0052).
 - Bewegt sich das Ziel zwischen dem letzten Abruf und dem Merge, lehnt Azure DevOps das nicht ab (ADR 0052).
 - „Commits holen“ lässt sich nicht abbrechen und nennt bei jedem Fehler nur „Diff nicht verfügbar“.

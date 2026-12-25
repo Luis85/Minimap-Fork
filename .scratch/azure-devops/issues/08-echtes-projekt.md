@@ -37,3 +37,7 @@ Braucht ein Testprojekt, das es noch nicht gibt. Verbindung und Backlog lassen s
 2026-12-25 · Die Punkte im Dossier sind beantwortet, soweit das Testprojekt es zulässt (Abschnitt „Antworten vom echten Dienst“); keine Abweichung verlangt eine Änderung am Code. Offen sind dort das Verhalten ohne Leserecht, Markdown-Felder und eine Build-Policy.
 
 2026-12-25 · Unter Windows gingen Kommentar, Antwort, Beschreibung, Entwurf anlegen und Merge einmal durch, die Ablehnungen auch (Tickets 10 und 11). Der Abgleich im Browser, macOS, der echte `git push` und der Nutzer für die Hypothese fehlen.
+
+2026-12-25 · Der Nutzer kann keine weiteren Logins stellen. Ohne sie nicht prüfbar: der echte `git push` zu Azure DevOps und ein Konto ohne Leserecht. Es bleibt bei höchstens zwei Aufrufen von az zugleich; die langsameren Zeiten im letzten Lauf können an der Auslastung des Rechners liegen.
+
+2026-12-25 · In der Dev-App unter Windows mit echtem az durchgegangen: verbinden, abbrechen, Backlog abrufen, Pull Requests abgleichen, zwei PRs mit Diskussion und Checks öffnen, trennen. Alles wie vorgesehen; ohne lokale Commits steht „Diff nicht verfügbar“ da, und die Freigabe ist gesperrt. „Commits holen“, Koppeln und Schreiben über die Oberfläche waren nicht Teil davon.
