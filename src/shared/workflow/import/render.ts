@@ -7,7 +7,7 @@
  * und die keine eigene Zeile davor schon belegt, werden unsichtbar entschärft
  * (`&#58;` statt `:`, gezeigt wird derselbe Doppelpunkt).
  */
-import { lfOnly, oneLine } from '../../text-shape'
+import { lfOnly, singleLine } from '../../text-shape'
 import { folderSlug, headingText } from '../new-markdown'
 import { IMPORTED_BUCKET } from './bucket'
 import type { PlannedFeature, PlannedTicket } from './plan-model'
@@ -64,7 +64,7 @@ export function importedBody(body: string, criteria: string, guarded: readonly s
 function originSection(origin: readonly ImportOriginField[], heading: string): string[] {
   const filled = origin.filter(({ value }) => value.trim())
   if (!filled.length) return []
-  return [`## ${heading}`, '', ...filled.map(({ key, value }) => oneLine(`- ${key}: ${value}`)), '']
+  return [`## ${heading}`, '', ...filled.map(({ key, value }) => singleLine(`- ${key}: ${value}`)), '']
 }
 
 const bodySection = (body: string | undefined, criteria: string, guarded?: readonly string[]): string[] => {
@@ -74,14 +74,14 @@ const bodySection = (body: string | undefined, criteria: string, guarded?: reado
 
 /** `spec.md` eines neuen Features. */
 export function importedSpecMarkdown(feature: PlannedFeature, labels: ImportFileLabels, links?: LinkTargets): string {
-  const title = oneLine(feature.title)
+  const title = singleLine(feature.title)
   return [
     '---',
     yaml('title', title),
-    yaml('description', oneLine(feature.description)),
+    yaml('description', singleLine(feature.description)),
     ...(feature.epic ? [yaml('epic', feature.epic)] : []),
     ...(feature.sourcePath ? [yaml(IMPORTED_FROM, feature.sourcePath)] : []),
-    ...(feature.sourceId ? [yaml(SOURCE_ID, oneLine(feature.sourceId))] : []),
+    ...(feature.sourceId ? [yaml(SOURCE_ID, singleLine(feature.sourceId))] : []),
     ...(feature.bucket ? [yaml(IMPORTED_BUCKET, feature.bucket)] : []),
     '---',
     '',
@@ -103,11 +103,11 @@ export function importedTicketMarkdown(
   labels: ImportFileLabels,
   at?: { folder: string; links: LinkTargets }
 ): string {
-  const description = oneLine(ticket.description)
+  const description = singleLine(ticket.description)
   return [
     '---',
     yaml(IMPORTED_FROM, ticket.sourcePath),
-    ...(ticket.sourceId ? [yaml(SOURCE_ID, oneLine(ticket.sourceId))] : []),
+    ...(ticket.sourceId ? [yaml(SOURCE_ID, singleLine(ticket.sourceId))] : []),
     ...(ticket.sunsetFrom ? [yaml('sunset_from', ticket.sunsetFrom)] : []),
     '---',
     '',
