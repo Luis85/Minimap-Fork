@@ -26,3 +26,5 @@ stage: ready
   - Prüfung: standard · Lauf von Hand · manual
 
 ## Comments
+
+- 2026-12-25 · Fehler aus der Prüfung mit echtem Claude: B in [agent-inbox/62](../../agent-inbox/issues/62-antwort-erreicht-die-echte-session-nicht.md), C in [65](65-grund-beim-anhalten-geht-verloren.md), A in [native-pull-requests/26](../../native-pull-requests/issues/26-persoenliche-kopie-bei-worktree-konfiguration.md).

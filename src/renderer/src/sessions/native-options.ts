@@ -118,9 +118,7 @@ export function sessionModel(snapshot: OptionsState | undefined): string | undef
  * Vor dem ersten Lauf, und bei Anbietern ohne Angabe, `undefined`.
  */
 export function sessionTools(snapshot: OptionsState | undefined): boolean | undefined {
-  if (!snapshot || snapshot.phase === 'draft') return undefined
-  const config = snapshot.phase === 'active' ? snapshot.config : snapshot.lastRun?.config
-  return config?.abilities?.tools
+  return sessionAbilities(snapshot)?.tools
 }
 
 /** Die Optionen eines neuen Chats: das erste Modell und die Vorgabe „Erst fragen“, soweit der Anbieter sie kann. */
@@ -128,6 +126,21 @@ export function firstOptions(data: NativeCapabilities): NativeDraft['options'] |
   const options = nextOptions(data)
   return options && { ...options, ...askingProfile(data) }
 }
+
+function sessionAbilities(snapshot: OptionsState | undefined) {
+  if (!snapshot || snapshot.phase === 'draft') return undefined
+  return (snapshot.phase === 'active' ? snapshot.config : snapshot.lastRun?.config)?.abilities
+}
+
+/** Ob das Modell der Session in der Cloud läuft: `true` aus der Laufkonfiguration, sonst unbekannt. */
+const sessionCloud = (snapshot: OptionsState | undefined): true | undefined => sessionAbilities(snapshot)?.cloud
+
+/** Was die Zeile unter dem Eingabefeld über das Modell sagt; vor dem ersten Lauf gilt die Wahl im Entwurf (`chosen`). */
+export const modelFacts = (snapshot: OptionsState | undefined, chosen: string | undefined) => ({
+  model: sessionModel(snapshot) ?? chosen,
+  tools: sessionTools(snapshot),
+  cloud: sessionCloud(snapshot)
+})
 
 export function nextOptions(data: NativeCapabilities, previous?: NativeDraft['options']) {
   const model = data.models.find((item) => item.id === previous?.model) ?? data.models[0]

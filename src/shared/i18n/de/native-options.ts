@@ -84,6 +84,7 @@ export const nativeOptions = {
   // (G21) und „Nur Chat“ bei einem Modell ohne Werkzeuge (G6).
   facts: {
     local: 'lokal',
+    cloud: 'Cloud',
     chatOnly: 'Nur Chat',
     tokens: (input: string, output: string) => `${input} ein · ${output} aus`
   },

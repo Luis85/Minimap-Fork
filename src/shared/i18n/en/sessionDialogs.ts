@@ -76,7 +76,7 @@ export const sessionDialogs: SessionDialogsMessages = {
         'no-tools': 'No model with tools',
         ready: 'Ready'
       },
-      abilities: { tools: 'Tools', chatOnly: 'Chat only' },
+      abilities: { tools: 'Tools', chatOnly: 'Chat only', cloud: 'Cloud' },
       context: (tokens: string) => `Context ${tokens}`,
       copy: 'Copy',
       copied: 'Copied',

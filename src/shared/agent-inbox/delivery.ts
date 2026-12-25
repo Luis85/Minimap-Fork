@@ -61,7 +61,9 @@ export const deliverySettingsSchema = v.object({
   delegations: count(0, 100),
   chainMinutes: count(1, 1_440),
   concurrent: count(1, 32),
-  turnMinutes: count(1, 1_440)
+  turnMinutes: count(1, 1_440),
+  /** Nach so vielen Minuten hängt ein Auftrag, den niemand abholt oder freigibt (`stuck.ts`). */
+  stuckMinutes: v.optional(count(1, 1_440), 15)
 })
 
 export const defaultDeliverySettings: DeliverySettings = {
@@ -70,7 +72,8 @@ export const defaultDeliverySettings: DeliverySettings = {
   delegations: 4,
   chainMinutes: 30,
   concurrent: 2,
-  turnMinutes: 10
+  turnMinutes: 10,
+  stuckMinutes: 15
 }
 
 export const deliverySchema = v.object({
@@ -88,6 +91,10 @@ export const deliverySchema = v.object({
   reason: v.optional(deliveryReasonSchema),
   /** Der Auftrag, der den Empfänger belegt, zum Grund `recipient-busy`. */
   blockedBy: v.optional(v.object({ threadId: inboxIdSchema, messageId: inboxIdSchema })),
+  /** Die führende Zustellung, wenn diese Nachricht in deren Turn mitlief (agent-inbox/55). */
+  bundle: v.optional(inboxIdSchema),
+  /** Der Auftrag hängt; nur in der Ansicht, das Journal hält es nicht fest. */
+  stuck: v.optional(v.boolean()),
   attempt: timestamp,
   updatedAt: instant,
   sessionId: v.optional(sessionIdSchema),

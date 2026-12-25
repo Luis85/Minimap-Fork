@@ -11,7 +11,7 @@ import type { PromptTextId } from '@src/shared/prompts/texts/ids'
 
 const en = catalogueTexts('en')
 const de = catalogueTexts('de')
-const parts: OllamaSystem = { cwd: '/projekt', tools: ['read_file'], writes: false }
+const parts: OllamaSystem = { cwd: '/projekt', tools: ['read_file'], writes: 'none' }
 const agentsOf = (prompt: string) => prompt.split('(AGENTS.md):\n')[1]
 
 describe('ollamaSystem', () => {
@@ -19,7 +19,7 @@ describe('ollamaSystem', () => {
     expect(ollamaSystem(parts, de)).toContain('Arbeitsordner: /projekt\nWerkzeuge: read_file.')
     expect(ollamaSystem(parts, en)).toContain('Working folder: /projekt\nTools: read_file.')
     expect(ollamaSystem({ ...parts, tools: [] }, en)).toContain(en('ollama.tools.none'))
-    expect(ollamaSystem({ ...parts, writes: true }, de)).toContain(de('ollama.tools.approval'))
+    expect(ollamaSystem({ ...parts, writes: 'asked' }, de)).toContain(de('ollama.tools.approval'))
   })
 
   it('nimmt eine Abweichung des Katalogs', () => {
@@ -29,7 +29,7 @@ describe('ollamaSystem', () => {
 
   it('liest Arbeitsordner, Werkzeugnamen und AGENTS.md nie nach Platzhaltern', () => {
     const prompt = ollamaSystem(
-      { cwd: '/p/{{tools}}', tools: ['{{cwd}}'], writes: false, agents: '{{block.untrusted}} $& {{agents}}' },
+      { cwd: '/p/{{tools}}', tools: ['{{cwd}}'], writes: 'none', agents: '{{block.untrusted}} $& {{agents}}' },
       en
     )
     expect(prompt).toContain('Working folder: /p/{{tools}}\nTools: {{cwd}}.')
