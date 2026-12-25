@@ -4,7 +4,12 @@
  * zielt auf die Umgebung des Aufrufers (`callerScope`), nie auf eine aus der Eingabe, und läuft ohne Fenster. Der
  * Zugriff ist geprüft, bevor hier etwas gelesen wird (`../gate.ts`).
  */
-import type { ecsEdit, ecsInspect, ecsList, ecsSimulate } from '../../../shared/agent-api/operations/ecs'
+import type {
+  ecsEditOperation,
+  ecsInspectOperation,
+  ecsListOperation,
+  ecsSimulateOperation
+} from '../../../shared/agent-api/operations/ecs'
 import {
   ecsInspect as publicInspect,
   ecsList as publicList,
@@ -41,7 +46,7 @@ const EDIT_REASONS = {
 const meta = { version: 1, id: 'studio:model' } as const
 
 export function ecsHandlers({ ecsModel }: EcsHandlerParts) {
-  const list: OperationHandler<typeof ecsList> = {
+  const list: OperationHandler<typeof ecsListOperation> = {
     scope: callerScope,
     async run({ input }) {
       const answer = publicList.call(input)
@@ -49,7 +54,7 @@ export function ecsHandlers({ ecsModel }: EcsHandlerParts) {
     }
   }
 
-  const inspect: OperationHandler<typeof ecsInspect> = {
+  const inspect: OperationHandler<typeof ecsInspectOperation> = {
     scope: callerScope,
     async run({ caller, input }) {
       if (input.id !== 'studio:model') {
@@ -63,7 +68,7 @@ export function ecsHandlers({ ecsModel }: EcsHandlerParts) {
     }
   }
 
-  const edit: OperationHandler<typeof ecsEdit> = {
+  const edit: OperationHandler<typeof ecsEditOperation> = {
     scope: callerScope,
     async run({ caller, input: { expected, gap } }) {
       const saved = await ecsModel()?.setGap(caller.environment, { expected, gap })
@@ -77,7 +82,7 @@ export function ecsHandlers({ ecsModel }: EcsHandlerParts) {
     }
   }
 
-  const simulate: OperationHandler<typeof ecsSimulate> = {
+  const simulate: OperationHandler<typeof ecsSimulateOperation> = {
     scope: callerScope,
     async run({ input }) {
       const answer = publicSimulate.call(input)

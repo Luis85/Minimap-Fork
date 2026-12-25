@@ -25,6 +25,7 @@ Zahl der CI-Läufe: 2 (je einer pro Prüfstand, Stand von `main` und Doku).
 | --- | --- | --- |
 | Projekt ohne Minimap abfragen, erster nutzbarer Stand | geteilte-domaene/15, 10 | ein P1, sechs P2; behoben und nachgeprüft, ein neuer P2 (KIT-N1) |
 | Projekt-Kit vollständig, die Leser | geteilte-domaene/12, 13, 14, 16 | drei P1, zwei P2 bestätigt; Behebung in der dritten Sitzung |
+| Projekt-Kit vollständig, die Befehle | geteilte-domaene/17 | vier P1, drei P2 bestätigt; zwei P1 erledigt die Behebung zu SPUR, eines die gemeinsame der YAML-Leser, KIT-1 ist eigenständig |
 | Sichere Türen | mcp-server/18, agenten-zugriff/58, kosten/23 | zwei P1, vier P2; behoben und gemergt, ein neuer P2 (KOPPLUNG-N1) |
 | Rahmen: Regel und Liste | oberflaechen-architektur/16 | drei P1, vier P2 bestätigt; Behebung in der zweiten Sitzung |
 | Rahmen-Module mit einer Aufgabe | oberflaechen-architektur/04, 03 | sechs P2; Behebung in der zweiten Sitzung |
@@ -39,15 +40,37 @@ Zahl der CI-Läufe: 2 (je einer pro Prüfstand, Stand von `main` und Doku).
 - **Typprüfung:** TYPEN-1 (drei neue Testdateien) und TYPEN-2 (der Einstieg des Kits zog Browser-Typen in die Prüfung der Skripte, 52 Fehler) sind behoben; `tsconfig.node.json` und `tsconfig.scripts.json` sind grün. Seitdem prüft jeder Schreiber vor der Abgabe die Typen.
 - **Rahmen, Stand der zweiten Sitzung (`ae74ef905`):** Entscheidung 79 des Nutzers (`sandbox`, `app-commands`, `recent-items`, `use-recent-opens` sind Rahmen). Ausgangslisten 357 Importe und 13 Fachdateien. Paket „Rahmen 1“ geprüft: ein P1 (Deckel im Regeltest), sieben P2; Behebung in der dritten Sitzung.
 - **Grenzen dieser VM:** kein IPv6 (echte Fälle mit `::1` zu mcp-server/18 stehen aus); Git 2.43, die App verlangt 2.45: ein Test in `tests/unit/main/pull-requests/service.test.ts` ist darum hier rot, auch ohne die Änderung.
+- **E2E als root, nur diese VM (auf `main` genauso rot):** `eigene-komponente-beantworten:104`, weil Electron als MCP-Server ohne `--no-sandbox` als root abbricht; mit `ELECTRON_DISABLE_SANDBOX=1` in der Umgebung des Laufs grün. `dateien-loeschen:132`, `ticket-anlegen:79` und `ticket-weiterschieben:103` sperren einen Ordner mit `chmod`, was root nicht aufhält; hier zählt die CI.
 - **Fragen und Folgearbeit, nichts davon hält etwas auf:** Soll `scripts/lib/pr-record.mjs` auf den Parser der App umziehen (geteilte-domaene/12)? Aus dem Studio geöffnete Dialoge verlieren den Fokus weiter, und 81 Angaben `return-focus` sind überflüssig (oberflaechen-architektur/74).
 - **sessions/94, Kriterium 2 offen:** Es fehlen je drei Bildschirme von Codex und Gemini (leer, mit Text, laufender Zug), aufgenommen auf einem Rechner mit angemeldeten CLIs (`scripts/fixtures/record-prompt-screen.mjs`). Bis dahin tippt Minimap dort keine Aufträge.
 - **Nebenfragen:** Workflows sperren Aufträge mit `!` und `/`, Remote Control auch `#`; unverändert gelassen, weil sonst jeder Auftrag mit einer Markdown-Überschrift ausfiele. ADR `0033` (Zeile 37) widerspricht der Freigabe je Lauf aus ADR `0040`; ein Verweis fehlt.
 - **Skill `implement-large-pr`:** auf Wunsch des Nutzers angelegt; er macht diese Arbeitsweise wiederholbar und gehört zu keinem Ticket des Umbaus.
-- **Push je Paket:** Gepusht wird der letzte Merge-Commit, bis zu dem jedes Paket freigegeben ist, nicht die Spitze.
+- **Push je Paket:** Auf den Prüfstand geht der letzte Merge-Commit, bis zu dem die Review-Sitzung jedes Paket freigegeben hat, nicht die Spitze.
+- **Fünfte Sitzung, Release Readiness (Nutzer, 25. Dezember):** Ein Paket geht erst ins Hauptprojekt, wenn Produkt, UX und Architektur es für denselben Commit freigeben. Nur diese Sitzung pusht auf #369 und #357 im Hauptprojekt. Bereit setzen und mergen bleiben beim Nutzer.
 - **Entschieden vom Nutzer:** E247 bis E251 (Big-Brain, Ansicht ohne MCP-Server, Ziel von `inboxBundling`, Umgebung des Agenten, Weitergabe von Prüfnotizen).
 - **Tore, 25. Dezember, 11:08 UTC:** #351 und #333 sind offen, beide ohne Konflikt mit `main`. `main` hat seit dem Vorflug nichts Neues.
 - **Rahmen, M1 gebaut (`pr-357/stand` `938fd3e47`):** 03, 04, 07, 16 bis 20, 73 bis 75. Paket 2 (19, 20) ohne P0 und P1; Paket 1 hält ein P1 zum Deckel der Listen, Paket 3 (18, Nacharbeit zu 03 und 74) wartet auf sein Review. Weiter geht es erst mit #351 und den Tickets 12 bis 15.
 - **agenten-zugriff/37:** Review ohne P0 und P1. Kriterium 4 braucht die Dauer aus dem ersten Lauf auf dem Prüfstand. Bekannte Grenze der Regel: Sie meldet den Import von `electron` selbst, nicht den eines Moduls, das `app` weiterexportiert (Wortlaut von E15).
 - **Git-Tests:** Die vier in dieser VM roten Dateien laufen mit Git 2.56 auf `main` und auf `26a9b9a3f` grün (vierte Sitzung).
 - **Alle 17 Tickets des Umbaus in M1 sind gebaut** (Stand vom 25. Dezember). Es fehlen die Behebungen zum mitgelieferten Agenten, zu sessions/94 und zu den Lesern des Kits, danach die Prüfungen je Paket, der Lauf der CI und die Belege.
+- **Entschieden zu KIT-1 (Haupt-Orchestrator, aus Kriterium 1 von geteilte-domaene/17):** Der Parser der Akten meldet Fehler im YAML mit. Das Kit führt eine solche Akte unter `problems` als `invalid-frontmatter`; die App nimmt weiter, was sich lesen ließ.
 - **Folgefrage aus der Kopplung:** Scheitert das Speichern beim Erteilen eines Rechts, sagt der Dialog weiter „Remote Control ist nicht verfügbar.“; agenten-zugriff/59 ändert dieselbe Stelle.
+
+- **SPUR-1 bis 3, KIT-3, KIT-4 gemergt (`de3d09fc5`):** `spur` liest präparierte Tickets in linearer Zeit; Bereiche über 1000 Kennungen je Ticket oder rückwärts sind die Lücke `bereich`. Die Nachprüfung steht aus. Offene Frage: Soll auch das Board einen Beleg mit stehen gebliebenem Platzhalter nicht zählen?
+- **Skill (Nutzer, 25. Dezember):** Er heißt künftig `factory`, die ausführende Sitzung Art-Director, jede Untersitzung ist der Orchestrator eines Fachbereichs. Gedacht nur für größere Vorhaben, nicht für einzelne Tickets.
+
+### Was der Skill unterwegs gelernt hat
+
+| Anlass | Änderung in `implement-large-pr` |
+| --- | --- |
+| Push ins Hauptprojekt gab 403, Lesen ging | Vorflug verlangt einen echten Push |
+| Schreiber konnten nicht in ihren Worktree wechseln | Schreiber arbeiten im eigenen isolierten Worktree, ohne `EnterWorktree` |
+| Prüfung hielt den nächsten Schreiber auf | Bauen und Review sind eigene Läufe |
+| 58 Typfehler und 22 Befunde der statischen Prüfung erst im Review entdeckt | Schreiber fahren `tsc` und `quality:static` vor der Abgabe |
+| Vier Mal Leser fremder Dateien mit überlinearer Laufzeit | eigene Zeile in den Regeln für Schreiber und Prüfer |
+| SPUR fast doppelt gebaut | Vor dem Beginn sagen, wer ein Bündel nimmt |
+| `stand` läuft dem Review immer voraus | Gepusht wird der letzte freigegebene Merge-Commit |
+| SPUR und KERN in zwei Sitzungen begonnen (Rückmeldung Improvement) | Eine Belegungsliste, geschrieben nur von der Review-Sitzung, die jeden Befund gleich zuteilt |
+| Befunde ließen mehrere Wege offen (Rückmeldung Improvement) | Die Entscheidung steht im Befund, bevor er zugeteilt wird |
+| Automatische Folgerunden hätten das Schreiberlimit gesprengt | Funde des zweiten Blicks gehen in den Eingang zurück |
+| `vue-tsc` brach nach dem Zusammenführen am Speicher ab | Reicht der Speicher nicht, belegt es die CI des Prüfstands |

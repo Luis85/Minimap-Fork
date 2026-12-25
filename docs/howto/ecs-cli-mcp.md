@@ -65,11 +65,11 @@ In einer Session mit Token ändert sich damit `minimap ecs inspect` ohne Argumen
 ## Prüfweg
 
 ```sh
-npx vitest run tests/unit/main/agent-api/ecs tests/unit/main/agent-api/face-parity.test.ts tests/unit/shared/agent-api tests/unit/main/studio/ecs-model.test.ts
+npx vitest run tests/unit/main/agent-api/ecs tests/unit/main/app/face-parity.test.ts tests/unit/shared/agent-api tests/unit/main/studio/ecs-model.test.ts
 ```
 
 Die [Tests am Tor](../../tests/unit/main/agent-api/ecs/ecs-handlers.test.ts) vergleichen Katalog und Handler (zur Laufzeit und beim Übersetzen), rufen eine unbekannte Operation, laufen ohne offenes Fenster und wiederholen einen Auftrag nacheinander und gleichzeitig.
 
-Die [Parität der Zugänge](../../tests/unit/main/agent-api/face-parity.test.ts) ruft jede Operation des Katalogs über alle vier Zugänge, mit echten Tokens und offenen MCP-Verbindungen: zwei Clients mit verschiedenen Rechten, Widerruf zwischen Abfrage und Aktion (`no-caller`, bei beendeter Session `access-revoked`, nichts geschrieben), Gründe im JSON-Modus.
+Die [Parität der Zugänge](../../tests/unit/main/app/face-parity.test.ts) ruft jede Operation des Katalogs über alle vier Zugänge, mit echten Tokens und offenen MCP-Verbindungen: zwei Clients mit verschiedenen Rechten, Widerruf zwischen Abfrage und Aktion (`no-caller`, bei beendeter Session `access-revoked`, nichts geschrieben), Gründe im JSON-Modus.
 
 Grenzen: Die CLI läuft im Test im selben Prozess über eine Tür im Speicher. Das gebaute Programm ist unter Linux nur ohne laufende App probiert (öffentliche Form, `app-not-running`, `invalid-input`). Der Katalog kennt noch keine Abos; dass ein Widerruf sie beendet, gehört zu agenten-zugriff/38 und 42.

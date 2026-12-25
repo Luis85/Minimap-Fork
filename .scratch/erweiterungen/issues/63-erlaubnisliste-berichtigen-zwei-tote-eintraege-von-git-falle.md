@@ -45,3 +45,10 @@ Einträge, die dieses Ticket entfernt (2 von 122 in `tests/lint/core-glieder-erl
 | **Summe** | **123** | **57** | **48** | **7** | **7** | **1** | **2** | **1** | **130** |
 
 **Ein Eintrag ohne Ziel:** `inbox` `ports.inboxBundling` (kürzere Ruhefenster für den Testbuild, agent-inbox/55, mit #352 in `main`). Er hält erweiterungen/71 an, das `inbox` umstellt (E209). Alle anderen Einträge stehen in der Tabelle der Einordnung genau einmal; keine Zeile dort ist zu viel. Die neun Ports der Interaktionen kommen mit diesem Ticket dazu (Ziel: eigener Port, erweiterungen/72).
+
+25.12.2026 · **Ziel von `inbox` `ports.inboxBundling` entschieden** (Nutzer, E249): ein eigener Port wie `ports.inboxHost`. Damit ist kein Eintrag mehr ohne Ziel (eigener Port 8 statt 7, ohne Ziel 0), und erweiterungen/71 ist dafür nicht mehr angehalten. Gebaut wird der Port erst mit erweiterungen/71; die Liste ändert sich hier nicht. Eingetragen in der [Einordnung](../../architecture/research/einordnung/e-host-dienste.md) unter „Stand nach #352“.
+
+25.12.2026 · **Befunde GLIEDER-1 und GLIEDER-2 der Review behoben.**
+
+- **GLIEDER-1:** `tests/lint/core-glieder.test.ts` vergleicht jetzt zusätzlich je Haupt-Teil `fields` zur Laufzeit mit der Liste, in beide Richtungen und unter `ports` je Port. Aus `fields` allein baut `coreFields` das `core` des Teils, darum hängt die Grenze nicht mehr davon ab, ob sich ein Typ im Quelltext auflösen lässt. Der Kopfkommentar sagt das so zu und nennt das Lesen der Zugriffe eine Näherung. Beleg: drei vorübergehende Änderungen am `system-monitor`, je mit einem Glied ohne Eintrag (Typalias mit `core.ports` als Ganzem, `CoreContext<MonitorCore & { … }>` neben einem lesbaren Kontext, zwei gleichnamige Schnittstellen). Die alte Regel blieb jedes Mal grün (22 von 22), die neue scheitert jedes Mal am `system-monitor`. Dazu eine Probe in der Datei. Die Liste ist unverändert.
+- **GLIEDER-2:** `docs/ereignisse.md` nennt statt „Wer Ereignisse der Workflows lesen darf, darf eingreifen“ die Freigabe je Lauf (ADR `0040`). Derselbe Satz stand auch im Nachtrag von ADR `0033` und ist dort mit Verweis berichtigt. Weitere Stellen in `docs/` fanden sich nicht.
