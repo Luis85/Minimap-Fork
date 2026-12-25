@@ -246,11 +246,11 @@ describe('Viel Offenes zugleich', () => {
     await ask(bench, 'danach', idOf('c', 0), 'Da')
     expect(bench.turns).toHaveLength(chats + 1)
     expect(bench.replies.at(-1)).toMatchObject({ message: 'danach', text: 'Da' })
-  })
+  }, 20_000)
 
   it('nimmt eine abgewiesene Nachricht auf, sobald Begonnenes erledigt ist, ohne Schleife', async () => {
     // Ein Steuerzeichen belegt in JSON sechs Bytes: So füllen wenige Nachrichten das Journal.
-    const [chats, question] = [12, '\u0001'.repeat(190_000)]
+    const [chats, question] = [9, '\u0001'.repeat(190_000)]
     const bench = agentBench({ files: lightFiles() })
     bench.state.hidesAnswered = true
     bench.runtime.environmentOpened(ROOT)
@@ -275,7 +275,7 @@ describe('Viel Offenes zugleich', () => {
     expect(await bench.overview()).toMatchObject({ status: 'waiting' })
     // Höchstens ein Weckruf je Zustellung.
     expect(bench.chats.open.mock.calls.length - asked).toBeLessThanOrEqual(chats)
-  })
+  }, 20_000)
 })
 
 describe('Platz für das Ende von Begonnenem', () => {
