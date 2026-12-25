@@ -10,7 +10,7 @@
 
 Ändert jemand einen Datensatz unter `.minimap/pull-requests/`, während `pr-record.mjs` ihn bearbeitet, schreibt das Skript seinen älteren Stand darüber. Die andere Änderung ist weg, und das Skript meldet Erfolg.
 
-Es trifft zwei Aufrufe des Skripts zugleich, etwa aus zwei Sessions im selben Worktree, und ebenso eine Änderung durch Minimap, einen Agenten oder einen Editor. `--set` und `--sync` verlieren die ganze fremde Änderung, `--migrate` die im Kopf der Akte. Nur `--triage` vergleicht vor dem Schreiben und bricht ab.
+Es trifft zwei Aufrufe des Skripts zugleich, etwa aus zwei Sessions im selben Worktree, und ebenso eine Änderung durch Minimap, einen Agenten oder einen Editor. `--set` und `--sync` verlieren die ganze fremde Änderung, `--migrate` die im Kopf der Akte und, wenn es die Datei dabei umbenennt, ebenfalls die ganze. Nur `--triage` vergleicht vor dem Schreiben und bricht ab.
 
 Scheitert das Schreiben mittendrin, etwa bei voller Platte, meldet das Skript zwar einen Fehler, aber die Akte ist abgeschnitten und der Rest verloren.
 
@@ -46,6 +46,6 @@ Kein Skript überschreibt still eine fremde Änderung an einer Akte. Entweder st
 
 25.12.2026 · Aus dem Review des Umbaus der Zielarchitektur (`.scratch/architecture/reviews/m2-akten.md` auf PR #369), dort Befund M2-33 (P1). Der Fehler steckt schon in `main` (nachgestellt auf `b26e44f0d`) und bekommt nach Entscheidung E279 ein eigenes Ticket. Im Umbau (PR #369) ist die Behebung unter dieser Kennung vorgesehen und stand am 25.12.2026 dort noch auf „offen“; vor eigener Arbeit dort nachsehen, damit sie nicht doppelt entsteht. Die Freigabe des Tickets bleibt beim Nutzer.
 
-25.12.2026 · Selbst nachgestellt: Bei 30 Paaren von `--set --block` meldeten beide Aufrufe jedes Mal Erfolg, in 16 Paaren fehlte danach ein Blocker (im Review 26 von 30). Mit einer fremden Änderung in Kopf und Text gleich nach dem ersten Lesen: `--set` und `--sync` verloren beide, `--migrate` die im Kopf, jeweils mit Exit 0; `--triage` brach mit Exit 1 ab und ließ die Datei stehen. Mit `ulimit -f 2` wurde aus einer Akte von 5 KB eine von 2048 Byte. Dass `idea.mjs` vergleicht, aber direkt schreibt, ist nur gelesen, nicht ausgeführt.
+25.12.2026 · Selbst nachgestellt: Bei 30 Paaren von `--set --block` meldeten beide Aufrufe jedes Mal Erfolg, in 16 Paaren fehlte danach ein Blocker (im Review 26 von 30). Mit einer fremden Änderung in Kopf und Text gleich nach dem ersten Lesen: `--set` und `--sync` verloren beide, `--migrate` die im Kopf (bei einer Datei, die noch nicht `<id>.md` heißt, auch die im Text), jeweils mit Exit 0; `--triage` brach mit Exit 1 ab und ließ die Datei stehen. Mit `ulimit -f 2` wurde aus einer Akte von 5 KB eine von 2048 Byte. Dass `idea.mjs` vergleicht, aber direkt schreibt, ist nur gelesen, nicht ausgeführt.
 
 25.12.2026 · Vorschlag aus dem Review: in eine Temp-Datei schreiben und umbenennen, davor mit dem gelesenen Inhalt vergleichen, gegen zwei Skripte eine Sperrdatei. Minimap selbst schreibt nur auf die gelesene Version (`persist` in `src/main/pull-requests/files.ts`) und braucht hier keine Änderung.
