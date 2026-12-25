@@ -13,19 +13,17 @@ import { jsonInbox } from '@src/main/adapters/app-data/inbox-profile'
 import { nodeGitFiles as gitFiles } from '@src/main/adapters/node-files/git-files'
 import { environmentFiles as files } from '@src/main/adapters/node-files/text-files'
 import { createInboxBackground, postFromInbox, type AppTrayInbox } from '@src/main/agent-inbox'
-import { createAgentRuntime } from '@src/main/agents'
 import { inboxAgentChats } from '@src/main/ipc/plugins/inbox/agent-chats'
 import { standaloneGitInbox } from '@src/main/ipc/plugins/git-inbox'
 import { createAppInbox } from '@src/main/ipc/plugins/inbox/parts'
 import { routeInbox } from '@src/main/ipc/routes/inbox'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
+import type { AgentChats } from '@src/main/ports/agent-chats'
 import type { WindowConnection } from '@src/main/ports/connection'
 import { defaultDeliverySettings } from '@src/shared/agent-inbox/delivery'
-import { SHIPPED_AGENT_ADDRESS } from '@src/shared/agent-profiles/shipped-agent'
-import { shippedAgent } from '@src/shared/agents/shipped'
+import { SHIPPED_AGENT_ADDRESS, SHIPPED_AGENT_ID } from '@src/shared/agent-profiles/shipped-agent'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import { inbox } from '@src/shared/contract/inbox'
-import { catalogueTexts } from '@src/shared/prompts/text-of'
 import { fakePage } from '@tests/fakes/connection'
 import { fakeFileWatcher } from '@tests/fakes/file-watcher'
 import { uid } from '@tests/fakes/inbox-snapshot'
@@ -37,6 +35,33 @@ const ok = { ok: true }
 const unavailable = { reason: 'unavailable' }
 const later = { timeout: 15_000, interval: 25 }
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+/**
+ * Ein Agent am echten Port `AgentChats`: Er denkt je Ordner über eine offene Frage nach, bis ihn ein Stopp abbricht, und
+ * beginnt nur, wo der Port ihn nicht anhält. Die echte Laufzeit prüft `tests/unit/main/app/agent-pause.test.ts`.
+ */
+function thinker(chats: AgentChats) {
+  const turns: { cwd: AbsolutePath; signal: AbortSignal }[] = []
+  const running = new Map<AbsolutePath, AbortController>()
+  async function think(root: AbsolutePath) {
+    if ((await chats.rootOf(root, SHIPPED_AGENT_ID)) !== root) return
+    const open = await chats.open(root, SHIPPED_AGENT_ID)
+    const paused = await chats.paused(root, SHIPPED_AGENT_ID)
+    if ('reason' in open || running.has(root) || !open.some(({ chat }) => !paused(chat))) return
+    const turn = new AbortController()
+    running.set(root, turn)
+    turns.push({ cwd: root, signal: turn.signal })
+  }
+  const wake = (root: AbsolutePath) => void think(root)
+  const followed = chats.follow({
+    changed: wake,
+    emergency(root) {
+      running.get(root)?.abort()
+      running.delete(root)
+    }
+  })
+  return { turns, wake, dispose: () => followed.dispose() }
+}
 
 describe('Notstopp aus Fenster und Tray, mit echtem Git', { timeout: 60_000 }, () => {
   type Repo = Awaited<ReturnType<typeof repo>>
@@ -117,34 +142,8 @@ describe('Notstopp aus Fenster und Tray, mit echtem Git', { timeout: 60_000 }, (
     )
     const { inboxDelivery: delivery, inboxWriter: writer } = services
     const coordinator = services.inboxCoordinator!
-    const turns: { cwd: AbsolutePath; signal: AbortSignal }[] = []
     const chats = inboxAgentChats({ coordinator, files, delivery })
-    const runtime = createAgentRuntime({
-      chats: () => chats,
-      files,
-      journalName: async () => 'j1',
-      operations: { read: async () => ({ text: 'Board' }) },
-      thoughts: {
-        connected: async () => true,
-        turns: {
-          async *startTurn({ cwd }, signal) {
-            turns.push({ cwd, signal })
-            if (!signal.aborted)
-              await new Promise((resolve) => signal.addEventListener('abort', resolve, { once: true }))
-            yield { kind: 'failure', reason: 'canceled' }
-          }
-        },
-        reserve: () => ({ dispose: () => undefined }),
-        access: () => undefined,
-        promptText: catalogueTexts('de')
-      },
-      definitions: () => [shippedAgent],
-      activation: () => undefined,
-      changed: () => undefined,
-      now: Date.now,
-      uuid: () => crypto.randomUUID(),
-      log
-    })
+    const { turns, wake, dispose } = thinker(chats)
     let tray: (AppTrayInbox & { emergency(): Promise<boolean> }) | undefined
     const background = createInboxBackground({
       data,
@@ -184,8 +183,8 @@ describe('Notstopp aus Fenster und Tray, mit echtem Git', { timeout: 60_000 }, (
       open(root: AbsolutePath) {
         const page = fakePage(++pages)
         environments.set(page, root)
-        runtime.environmentOpened(root)
         services.watchInbox(root, () => undefined)
+        wake(root)
         return page
       },
       stopFrom: (page: WindowConnection) => routes.call(inbox.manageChain, { action: 'emergency' }, page),
@@ -211,10 +210,10 @@ describe('Notstopp aus Fenster und Tray, mit echtem Git', { timeout: 60_000 }, (
           }
         )
         if ('reason' in posted) throw new Error(posted.reason)
-        runtime.messageReceived(root)
+        wake(root)
       },
       async end() {
-        runtime.dispose()
+        dispose()
         background.dispose()
         scopes.dispose()
         await delivery.shutdown()
