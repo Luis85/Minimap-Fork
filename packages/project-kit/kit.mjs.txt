@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 1a553dfd5b589c1c06f3b75a8f85c41b0fef2d72e1c54d197a9ccdab6675aa2b
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 9bbd17fd342303ab05a21a4ce9ba13c3e9ec48e3227730298e01136d3d44d51b
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -9158,23 +9158,45 @@ const MERGE = "tag:yaml.org,2002:merge";
 const MAX_TRIVIA = 1e3;
 const isTrivia = (lexeme) => /^[ \t\r\n#]/.test(lexeme);
 /**
-* Was der Parser liest, in einem Gang. `undefined` bei einer zu langen Folge von Leer- und Kommentarzeilen und bei
-* einer Direktive (`%TAG`, `%YAML`): Ein Kopf braucht keine, und je Tag und Dokument ginge `yaml` alle `%TAG` durch.
-* Leerzeilen und `%` in einem Wert gehören für den Lexer zum Wert.
+* Eine Direktive steht am Anfang einer Zeile oder hinter einem BOM. Hat ein Fehler wie eine einzelne `}` das Dokument
+* beendet, hält der Parser auch das `%` in `b: > %5` für eine.
 */
-function tokensOf(yaml) {
+const isDirective = (token, yaml) => token.type === "directive" && /^[\n\uFEFF]?$/.test(yaml.charAt(token.offset - 1));
+/**
+* Was der Parser liest, Stück für Stück. Zuletzt `undefined` bei einer zu langen Folge von Leer- und Kommentarzeilen
+* und bei einer Direktive (`%TAG`, `%YAML`): Ein Kopf braucht keine, und je Tag und Dokument ginge `yaml` alle `%TAG`
+* durch. Leerzeilen und `%` in einem Wert gehören für den Lexer zum Wert.
+*/
+function* tokensOf(yaml) {
 	const parser = new import_dist.Parser();
-	const tokens = [];
 	let trivia = 0;
 	for (const lexeme of new import_dist.Lexer().lex(yaml)) {
 		trivia = isTrivia(lexeme) ? trivia + 1 : 0;
-		if (trivia > MAX_TRIVIA) return void 0;
+		if (trivia > MAX_TRIVIA) return yield void 0;
 		for (const token of parser.next(lexeme)) {
-			if (token.type === "directive") return void 0;
-			tokens.push(token);
+			if (isDirective(token, yaml)) return yield void 0;
+			yield token;
 		}
 	}
-	return [...tokens, ...parser.end()];
+	yield* parser.end();
+}
+/**
+* Das erste Dokument, und ob weitere folgen; die baut es nicht. `undefined`, wenn `tokensOf` ablehnt, mit `single` auch
+* schon beim zweiten Dokument: Jedes bis zum Ende zu lesen und zu bauen kostete bei 512.000 Zeichen Sekunden.
+*/
+function firstDocument(yaml, composer, single) {
+	let documents = 0;
+	for (const token of tokensOf(yaml)) {
+		if (!token) return void 0;
+		if (token.type === "document") documents++;
+		if (documents > 1 && single) return void 0;
+		if (documents <= 1) composer.next(token).next();
+	}
+	const [document] = composer.end(true, yaml.length);
+	return {
+		document,
+		more: documents > 1
+	};
 }
 const isBare = (node) => !node.tag && !node.anchor;
 const isSimple = (node) => !node || (0, import_dist.isScalar)(node) && isBare(node);
@@ -9227,18 +9249,17 @@ function inspect(document) {
 function readYamlHead(yaml, { ignore, schema = "core", maxLength = MAX_HEAD } = {}) {
 	if (yaml.length > maxLength) return void 0;
 	try {
-		const tokens = tokensOf(yaml);
-		if (!tokens) return void 0;
-		const [document, ...more] = new import_dist.Composer({
+		const first = firstDocument(yaml, new import_dist.Composer({
 			schema,
 			uniqueKeys: false,
 			resolveKnownTags: false,
 			prettyErrors: false,
 			logLevel: "error"
-		}).compose(tokens, true, yaml.length);
+		}), ignore !== "errors");
+		const document = first?.document;
 		const found = document && inspect(document);
 		if (!found) return void 0;
-		const faulty = more.length > 0 || document.errors.length > 0 || found.duplicates;
+		const faulty = first.more || document.errors.length > 0 || found.duplicates;
 		if (faulty && ignore !== "errors") return void 0;
 		if (!ignore && document.warnings.length) return void 0;
 		return {
