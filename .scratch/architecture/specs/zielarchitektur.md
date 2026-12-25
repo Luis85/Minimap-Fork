@@ -404,6 +404,7 @@ Diese Entscheidungen gehören nicht zum ersten Inkrement und haben kein Gate (E1
 | E294 | Kennt Minimap in den offenen Ordnern keine Session und hat `claude agents` nie geantwortet, hält eine gescheiterte Abfrage den Kern nicht. | Nutzer, 25.12. (`claude-nie-geantwortet`; „Empfehlung angenommen“ im Leitstand) | schränkt E292 ein |
 | E295 | Ist die Akte eines Pull Requests beschädigt, legt das Skript für denselben Branch keine zweite an, auch nicht auf ausdrücklichen Wunsch. Erst wird die beschädigte repariert. | Nutzer, 25.12. (`akte-gesperrter-branch`; „Empfehlung angenommen“ im Leitstand) | ergänzt E290 |
 | E296 | Ist von einer beschädigten Akte nicht einmal der Branch lesbar, legt der Abgleich mit GitHub vorerst gar keine neuen Akten an. Ist der Branch lesbar, bleibt nur dieser gesperrt. Vorhandene, unbeschädigte Akten gleicht er immer weiter ab. | Nutzer, 25.12. (`akte-unlesbar-abgleich`; „Empfehlung angenommen“ im Leitstand) | ergänzt E290 und E295 |
+| E297 | Lädt das Fenster neu, weil der Nutzer dem Ordner das Vertrauen entzogen hat, stellt Minimap die Vertrauensfrage dabei nicht gleich wieder. „Vertrauen…“ in den Einstellungen bleibt. | Nutzer, 25.12. (`E96-FRAGE-DANACH` zu erweiterungen/96; „ok“ zur Empfehlung im Chat) | ergänzt E272 |
 
 ## Schichten
 
