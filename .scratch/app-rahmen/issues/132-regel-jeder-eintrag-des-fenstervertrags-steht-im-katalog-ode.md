@@ -30,3 +30,5 @@ Das Kriterium stand im ersten Schnitt am Ticket „App, Fenster, Layout und Brow
   - Prüfung: standard · Zeile in der Tabelle · manual
 
 ## Comments
+
+- 2026-12-25 (Abgleich mit `main`, #79, ABGLEICH79-2): 21 neue aufrufbare Einträge im Fenstervertrag haben noch keine Einordnung und kein Ticket: aus `src/shared/contract/whiteboard-library.ts` die Anfragen `library`, `read`, `save`, `create`, `preview-from-template`, `create-from-template`, `create-group`, `update-group`, `dissolve-group`, `set-board-group`, `set-view`, `set-archived`, `transfer-preview`, `transfer`, `preview-template`, `save-template`, `rename-template` und `remove-template` und die Nachrichten `show` und `watch-files`, dazu `whiteboards.list-project`. Vor dem Bau dieses Tickets braucht jeder eine Einordnung (Art-Director).
