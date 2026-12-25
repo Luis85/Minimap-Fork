@@ -23,7 +23,7 @@ describe('Hilfe des Projekt-Kits', () => {
     const { out } = run('hilfe')
     expect(out.split('\n').filter((line) => line.length > 80)).toEqual([])
     expect(out).toContain(
-      '\n  spur <plan.md> [--streng]\n      Anforderungen eines Plans mit Tickets, Belegen und Lücken; --streng endet bei\n      Lücken mit 1\n'
+      '\n  spur <plan.md> [--streng]\n      Anforderungen eines Plans mit Tickets, Belegen und Lücken; --streng endet\n      bei Lücken mit 1\n'
     )
   })
 
