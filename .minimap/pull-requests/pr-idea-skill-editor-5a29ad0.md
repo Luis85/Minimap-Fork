@@ -79,7 +79,7 @@ github:
 
 - `.scratch/skills/issues/01-abgleich-zwischen-agenten.md` · Fragen geklärt (D6 bis D9)
 - `.scratch/skills/issues/02-schreibregeln-und-freigaben.md` · Fragen geklärt (ADR 0056)
-- `.scratch/skills/issues/03-maengel-aus-sessions-erkennen.md` · Claude Code untersucht, andere Anbieter offen
+- `.scratch/skills/issues/03-maengel-aus-sessions-erkennen.md` · untersucht, nur Gemini braucht noch einen echten Lauf
 - `.scratch/skills/issues/04-clickdummy.md` · abgenommen
 - `.scratch/skills/issues/05-uebersicht.md` · offen
 - `.scratch/skills/issues/06-editor.md` · offen
@@ -97,7 +97,8 @@ github:
 
 ## Offen
 
-1. Welche Zahlen lassen sich für Codex, Gemini und Ollama zeigen? (Recherche)
+1. Für welche Anbieter zeigt die erste Version Zahlen? Sicher zählbar sind Skills nur bei Claude Code, bei Codex nur vom Nutzer genannte.
+2. Was protokolliert die Antigravity CLI (Gemini) über Skills? Braucht einen Lauf mit Google-Konto.
 
 ## Änderungen
 

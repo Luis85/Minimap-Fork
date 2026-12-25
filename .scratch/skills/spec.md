@@ -55,7 +55,8 @@ Vorlage: [04 Clickdummy](issues/04-clickdummy.md).
 
 ## Offen
 
-- Erkennbare Mängel aus Session-Daten: [03](issues/03-maengel-aus-sessions-erkennen.md), [Zwischenstand](research/maengel/session-daten.md) für Claude Code
+- Für welche Anbieter die erste Version Zahlen zeigt: [12](issues/12-nutzung.md), [Recherche](research/maengel/session-daten.md)
+- Was die Antigravity CLI über Skills protokolliert: [03](issues/03-maengel-aus-sessions-erkennen.md)
 
 Geklärt: Abgleich zwischen den Ordnern (D6 bis D9), [01](issues/01-abgleich-zwischen-agenten.md); Schreibregeln und Freigaben in [ADR 0056](../../docs/adr/0056-projekt-skills-bearbeiten.md), [02](issues/02-schreibregeln-und-freigaben.md).
 

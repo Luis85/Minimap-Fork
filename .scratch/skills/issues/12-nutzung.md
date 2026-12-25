@@ -12,8 +12,8 @@ Plan: [Spezifikation](../spec.md) · D1, D12, D15, D16 · [Session-Daten](../res
 
 ## Abnahmekriterien
 
-- [ ] Für Claude Code stehen Aufrufe und letzte Nutzung in der Übersicht.
-  - Prüfung: standard · Fixtures aus echten Sessions ohne private Inhalte · manual
+- [ ] Für Claude Code stehen Aufrufe und letzte Nutzung in der Übersicht. Gezählt werden vom Agenten gewählte und mit `/name` getippte Skills, auch in Subagenten; eingebaute Befehle zählen nicht.
+  - Prüfung: review · Fixtures aus echten Sessions ohne private Inhalte, je Art ein Aufruf · manual
 - [ ] Aufwand erscheint nur, soweit er dem Skill zuzuordnen ist, und ist als Teilwert erkennbar.
   - Prüfung: review · Session mit mehreren Skills · manual
 - [ ] Fehlen Daten eines Anbieters, steht das als Wort da und nicht als Null.
