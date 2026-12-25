@@ -55,3 +55,4 @@ Stand nach Pull Request #351: Die Gesichter sind der Server am Endpunkt (`src/ma
     - `scope` neben `open` oder `run` gilt als Handler, wenn die Werte Variablen oder Funktionen sind, auch in `gate.ts` am Aufruf von `openStream`.
     - Eine Hülle zählt nur dann nicht als Handler-Datei, wenn sie direkt in `src/main/agent-api/` liegt und die Felder zerlegt hereinbekommt (`({ scope, run }) => …`).
     - Unter `operations` sind `function () { … }`, `switch`, `try` und `await` Funde. Ebenso ein Feld in einem Interface, das wie der Import heißt, `createAgentApiGate` als Pfeilfunktion und ein Haupt-Teil, den eine Fabrik über eine Variable zurückgibt.
+  - **Prüfung auf `28adb5c32`** (danach änderte sich nur dieses Ticket): Auf dem echten Baum findet die Regel nichts, ohne neue Ausnahme. Projekt `lint`, `check:push -- --voll`, Typen aller Teile samt Oberfläche und `quality:change` gegen `stand-m2` sind grün. Ein CI-Lauf steht aus.
