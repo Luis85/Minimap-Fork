@@ -7,6 +7,7 @@ import type { BranchTip, GitBranches } from '../ports/pull-request-git'
 import type { Catalog } from './files'
 import { parseRecord } from './records'
 import { open } from './rules'
+import { combine, type ProjectState } from './state'
 
 interface FromGit {
   /** Pull Requests, deren Datensatz aus einem Branch statt aus einer Arbeitskopie kommt. */
@@ -34,7 +35,7 @@ function recordOf(tip: BranchTip): PullRequest | 'done' | undefined {
   return newest ?? (closed.size ? 'done' : undefined)
 }
 
-export function fromBranches(catalog: Catalog, found: GitBranches | undefined): FromGit {
+function fromBranches(catalog: Catalog, found: GitBranches | undefined): FromGit {
   const names = (found?.landed ?? []).map((path) => path.slice(path.lastIndexOf('/') + 1).replace(/\.md$/, ''))
   const result: FromGit = { items: [], landed: new Set(names), unrecorded: [] }
   const seen = new Set<string>()
@@ -71,10 +72,20 @@ export function fromBranches(catalog: Catalog, found: GitBranches | undefined): 
 }
 
 /** Verbindet ihn mit seinem Pull Request auf GitHub, wenn der Datensatz ihn noch nicht nennt. */
-export function linkByBranch(items: readonly PullRequest[], remote: readonly PullRequest[]): void {
+function linkByBranch(items: readonly PullRequest[], remote: readonly PullRequest[]): void {
   for (const item of items) {
     if (item.github) continue
     const [match, ...more] = remote.filter((pr) => open(pr) && !pr.github?.fork && pr.branch === item.branch)
     if (match && !more.length) item.github = match.github
   }
+}
+
+/** Alle Pull Requests aus Arbeitskopien, Branches und GitHub, und die Branches, zu denen kein offener bekannt ist. */
+export function withBranches(state: ProjectState, catalog: Catalog, branches: GitBranches | undefined) {
+  const found = fromBranches(catalog, branches)
+  linkByBranch(found.items, state.remote)
+  const items = combine(state, [...[...catalog.records.values()].map(({ item }) => item), ...found.items])
+  for (const item of items) if (found.landed.has(item.id)) item.merged = item.closed = true
+  const taken = new Set(items.filter((item) => open(item) && !item.github?.fork).map(({ branch }) => branch))
+  return { items, unassigned: found.unrecorded.filter(({ name }) => !taken.has(name)) }
 }

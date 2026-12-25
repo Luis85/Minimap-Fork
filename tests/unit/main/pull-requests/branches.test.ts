@@ -199,6 +199,13 @@ it('holt beim Abgleich, was ein anderer Rechner gepusht hat, ohne GitHub und ohn
     reason: 'unsupported'
   })
 
+  // Auch am Rechner genügt beim Abgleichen der Git-Server.
+  await git(other, 'switch', '-q', 'main')
+  await commit(other, 'feature/spaet', record('pr-spaet', 'feature/spaet'))
+  await git(other, 'push', '-q', 'origin', 'feature/spaet')
+  const synced = ok(await service.change(root, latest.revision, { kind: 'sync' }))
+  expect(synced.items.map(({ id }) => id)).toContain('pr-spaet')
+
   // Der lokale Branch bleibt, wo er war; ein weggezogener Server ändert am Bekannten nichts.
   expect(await git(root, 'rev-parse', 'feature/a')).not.toBe(newer)
   await rm(server, { recursive: true, force: true })
@@ -210,7 +217,7 @@ it('holt beim Abgleich, was ein anderer Rechner gepusht hat, ohne GitHub und ohn
     vi.useRealTimers()
   }
   expect(service.fetched(await project())).toEqual({ at: expect.any(Number), failed: true })
-  expect(await opened()).toHaveLength(2)
+  expect(await opened()).toHaveLength(3)
 })
 
 it('zeigt ihn mit GitHub einmal und behält Favorit und Notizen', async ({ root, parts, git, commit, service }) => {

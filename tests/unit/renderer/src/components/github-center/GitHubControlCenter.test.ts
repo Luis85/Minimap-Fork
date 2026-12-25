@@ -135,7 +135,7 @@ describe('GitHub-Kontrollzentrum', () => {
     await wrapper.get('input[type=search]').setValue('niemand')
     await button('Reset filters').trigger('click')
     expect(wrapper.findAll('.request')).toHaveLength(2)
-    await button('Sync GitHub').trigger('click')
+    await button('Sync').trigger('click')
     expect(change).toHaveBeenCalledWith({ revision: 7, action: { kind: 'sync' } })
   })
   it('behält Auswahl und Entwurf bei Dateidiff, Diskussion und Vorschau', async () => {
@@ -181,7 +181,7 @@ describe('GitHub-Kontrollzentrum', () => {
   })
   it('zeigt auch ohne PR den Entwurf und erlaubt die Rückkehr zur Liste', async () => {
     const { wrapper, store, button } = await page([])
-    expect(wrapper.text()).toContain('Sync GitHub')
+    expect(wrapper.text()).toContain('Sync')
     await button('New PR').trigger('click')
     await flushPromises()
     expect(store.creating).toBe(true)

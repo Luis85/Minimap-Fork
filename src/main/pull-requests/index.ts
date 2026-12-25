@@ -24,7 +24,7 @@ import type { CheckoutLease } from '../ports/native-folders'
 import type { PersonalGit } from '../ports/personal-git'
 import type { BranchTip, HandoverOrder, PullRequestGit, PrWrite } from '../ports/pull-request-git'
 import type { WorkContexts } from '../work-contexts'
-import { fromBranches, linkByBranch } from './branches'
+import { withBranches } from './branches'
 import { checkouts, persist, scan, type Catalog } from './files'
 import { handOver } from './hand-over'
 import { createLive } from './live'
@@ -34,7 +34,6 @@ import { newRecord } from './records'
 import {
   pruneSelection,
   joinIdentity,
-  combine,
   loadState,
   remember,
   reorder,
@@ -104,14 +103,9 @@ export function createPullRequests(parts: PrParts) {
       records.map((r) => [r.item.id, r.version, r.item.worktree])
     ])
     const revision = Number.parseInt(files.hash.sha256OfText(fingerprint).slice(0, 12), 16)
-    const found = fromBranches(catalog, branches)
-    linkByBranch(found.items, state.remote)
-    const items = combine(state, [...[...catalog.records.values()].map((r) => r.item), ...found.items])
-    for (const item of items) if (found.landed.has(item.id)) item.merged = item.closed = true
+    const { items, unassigned } = withBranches(state, catalog, branches)
     const view = snapshot(state, items, catalog.invalid + catalog.conflicts.size, revision)
     for (const item of items) if (catalog.conflicts.has(item.id)) delete item.scheduledTickets
-    const taken = new Set(items.filter((item) => open(item) && !item.github?.fork).map(({ branch }) => branch))
-    const unassigned = found.unrecorded.filter(({ name }) => !taken.has(name))
     return { value: { root, project, state, catalog, view, unassigned } }
   }
 
@@ -268,21 +262,20 @@ export function createPullRequests(parts: PrParts) {
     const order = w.view.favoriteOrder ?? []
     w.state.favoriteOrder = p.favorite ? [...order, p.id] : order.filter((id) => id !== p.id)
   }
-  async function syncRemote(w: Workspace) {
-    const fetched = await remote.fetch?.(w.root)
+  async function syncRemote(w: Workspace, fetched: boolean) {
     const result = await remote.sync(w.root)
     // Ohne GitHub genügt, was der Git-Server nennt.
-    if ('reason' in result && result.reason === 'unsupported' && fetched && 'value' in fetched) return
+    if ('reason' in result && result.reason === 'unsupported' && fetched) return
     if ('reason' in result) return result.reason
     w.state.remote = result.value.items
     w.state.login = result.value.login
     w.state.syncedAt = Date.now()
   }
 
-  async function update(w: Workspace, action: PrAction): Promise<PrReason | undefined> {
+  async function update(w: Workspace, action: PrAction, fetched: boolean): Promise<PrReason | undefined> {
     if (action.kind === 'favorite-order') return sortFavorites(w, action.ids)
     if (action.kind === 'rank') return priority(w, action.ids)
-    if (action.kind === 'sync') return syncRemote(w)
+    if (action.kind === 'sync') return syncRemote(w, fetched)
     const p = w.view.items.find((item) => item.id === action.id)
     if (!p) return 'missing'
     if (w.catalog.conflicts.has(p.id)) return 'conflict'
@@ -294,9 +287,14 @@ export function createPullRequests(parts: PrParts) {
     remember(w.state, p)
   }
 
-  async function change(w: Workspace, revision: number, action: PrAction): Promise<PrResult<PrSnapshot>> {
+  async function change(
+    w: Workspace,
+    revision: number,
+    action: PrAction,
+    fetched: boolean
+  ): Promise<PrResult<PrSnapshot>> {
     if (w.view.revision !== revision) return { reason: 'stale' }
-    const failed = await update(w, action)
+    const failed = await update(w, action, fetched)
     if (failed) return { reason: failed }
     if (!saveState(prProfile, w.project, w.state)) return { reason: 'stale' }
     const updated = await read(w.root, w.project)
@@ -417,8 +415,11 @@ export function createPullRequests(parts: PrParts) {
     /** Seine Tickets am Commit auf GitHub oder an der Spitze seines Branches. */
     ticketsAt: live.tickets,
     place: (root: AbsolutePath, id: string) => using(root, false, async (w) => placeOf(w.view.items, w.catalog, id)),
-    change: (root: AbsolutePath, revision: number, action: PrAction) =>
-      using<PrSnapshot>(root, true, (w) => change(w, revision, action)),
+    async change(root: AbsolutePath, revision: number, action: PrAction): Promise<PrResult<PrSnapshot>> {
+      // Vor der Sperre: Ein Git-Server, der nicht antwortet, hält sonst jede andere Aktion auf.
+      const done = action.kind === 'sync' ? await remote.fetch?.(root) : undefined
+      return using<PrSnapshot>(root, true, (w) => change(w, revision, action, !!done && 'value' in done))
+    },
     create: (root: AbsolutePath, input: PrCreate) => using<PullRequest>(root, true, (w) => create(w, input))
   }
 }
