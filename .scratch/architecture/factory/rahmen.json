@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-25T15:21:58Z",
+  "updated": "2026-12-25T16:04:44Z",
   "state": "arbeitet",
-  "doing": "bereitet die Nachträge zu deinem Rahmen-Entwurf vor; daneben kommen die Whiteboards in den App-Rahmen, und das Fenster bekommt dieselbe Tür wie die Agenten",
+  "doing": "bereitet die Nachträge zu deinem Rahmen-Entwurf vor; die Whiteboards im App-Rahmen sind gebaut und werden geprüft; das Fenster bekommt dieselbe Tür wie die Agenten",
   "session": "https://claude.ai/code/session_012v81oW8Hn2UnceBbRaEzGo",
   "packages": [
     {
@@ -99,11 +99,11 @@
   ],
   "questions": [],
   "handover": [
-    "Nächster Schritt: die drei Workflows abwarten, Ergebnis lesen, liefern.",
+    "Nächster Schritt: Nachträge zum Entwurf und 43 abwarten, Ergebnis lesen, liefern.",
     "wf_4feecc2b-a4b: Nachträge zum Entwurf auf pr-357/nachtraege-g5 (Basis a82b1954c, ungepusht). Danach an Art-Director und Review.",
-    "wf_2f9f8921-8d7: Fokus nach „Neues Whiteboard“ und Zahlen im Plan. Danach in pr-357/main-79 (a8a312c26, ungepusht) mergen und pushen.",
-    "wf_f43e2feb-7ba: agenten-zugriff/43, Branch pr-369/agenten-zugriff-43 (ungepusht).",
-    "43 danach: 38 auf efdd9631b hineinmergen, holds() durchreichen; 39 geht vor, Konflikt in gate.ts löst 43 (denied bleibt, ask nach asksForAccess); E268 mit Test je Operation, autopilots.list bleibt offen; Schritt 6 erst auf dem Commit von 33.",
+    "pr-357/main-79 9f2e3c043 (#79 samt Fokus) ist gepusht, wartet auf das Review, danach merged der Merge-Koordinator.",
+    "wf_78f0487f-983: agenten-zugriff/43 mit 38, 39, 40 zusammenführen, E268 und kleine Befunde (ungepusht).",
+    "43 danach: pushen, Commit an Review und Bau Umbau; Schritt 6 (Blick) erst auf dem Commit von 33.",
     "Danach agenten-zugriff/50 von derselben Spitze, später 36 (braucht 32 und 34 mit Urteil).",
     "entwurf-g5 geht erst in pr-357/stand, wenn der Nutzer es sagt; Stufe 1 des Rahmens erst nach dem Urteil zu Ticket 15."
   ]
