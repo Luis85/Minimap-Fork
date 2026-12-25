@@ -131,3 +131,29 @@ describe('ein fremder Schlüssel, den YAML nur in anderer Form schreibt', () => 
     if (mode !== 'set') expect(ran.stdout.trim()).toBe(join(folder, 'b.md'))
   })
 })
+
+describe('ein Anspruch, der kein Abschnitt ist', () => {
+  const first = (claim: string) =>
+    `---\nschema_version: 1\nnumber: 7\ntitle: T\nhead: a\nlabels: []\nassignees: []\n${claim}\n---\nText\n`
+  it.each([
+    ['set', ['--set', '--id', 'a', '--stage', 'design'], '', record('a', 'claim: offen')],
+    ['set mit Liste', ['--set', '--id', 'a', '--assignee', 'kim'], '', record('a', 'claim: [offen]')],
+    ['set mit Ja/Nein', ['--set', '--id', 'a', '--stage', 'design'], '', record('a', 'claim: false')],
+    ['sync', ['--sync'], [pull(7, 'a')], record('a', `claim: offen\n${github(7)}`)],
+    ['triage', ['--triage'], [row(7)], record('a', `claim: offen\n${github(7)}`)],
+    ['migrate aus Fassung 2', ['--migrate'], '', record('a', `owner: kim\nclaim: offen\n${github(7)}`, 2)],
+    ['migrate aus Fassung 1', ['--migrate'], '', first('claim: offen')]
+  ])('bleibt stehen, statt in Zeichen zu zerfallen: --%s', (_, args, input, text) => {
+    put('a', text)
+    const ran = run(args, input)
+    expect(get('a')).toBe(text)
+    expect(ran.status).toBe(1)
+    expect(ran.stderr).toContain('a.md: ')
+    expect(ran.stderr).toContain('claim ist kein Abschnitt mit Feldern')
+  })
+  it.each(['claim:', 'claim: ""', 'claim: []', 'claim: {}'])('sperrt nicht, wenn er leer ist: %s', (claim) => {
+    put('a', record('a', claim))
+    expect(run(['--set', '--id', 'a', '--stage', 'design']).status).toBe(0)
+    expect(headIn(get('a'))).toMatchObject({ stage: 'design', claim: { status: 'open', since: null } })
+  })
+})

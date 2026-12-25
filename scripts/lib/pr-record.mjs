@@ -225,7 +225,7 @@ function migrateAssignments({ owner, ...rest }) {
   const github = { ...blockOf(rest.github, 'github'), assignees }
   if (!owner || assignees.some((name) => lower(name) === lower(owner))) return { ...next, github }
   const pending_assignees = union(owner, rest.claim?.pending_assignees ?? [])
-  return { ...next, github, claim: { ...rest.claim, pending_assignees } }
+  return { ...next, github, claim: { ...blockOf(rest.claim, 'claim'), pending_assignees } }
 }
 
 /**
@@ -237,7 +237,7 @@ export function migrate(meta, body = '') {
   if (meta.schema_version === 2) return migrateAssignments(meta)
   if (meta.schema_version !== 1) throw new Error(unknownVersion(meta.schema_version))
   const { schema_version: _version, title, head, base, created_at, synced_at, claim, ...others } = meta
-  const { owner, worktree = null, ...claimed } = claim ?? {}
+  const { owner, worktree = null, ...claimed } = blockOf(claim, 'claim')
   const { github, collaborators, ...unknown } = omit(others, [...GITHUB_HEAD, ...GITHUB_TAIL])
   const labels = listOf(meta.labels, 'labels')
   return migrateAssignments({
@@ -315,7 +315,7 @@ function claimSince(previous, active, assignee, now) {
 
 /** Ausstehende Übernahmen bleiben erhalten, bis GitHub die Zuweisung bestätigt; andere Felder des Anspruchs immer. */
 export function claimOf(previous, { event = undefined, assignee = undefined, assignees, now }) {
-  const { pending_assignees, ...prior } = previous?.claim ?? {}
+  const { pending_assignees, ...prior } = blockOf(previous?.claim, 'claim')
   const confirmed = assignees.map(lower)
   const pending = listOf(pending_assignees, 'claim.pending_assignees').filter(
     (name) => !confirmed.includes(lower(name))
