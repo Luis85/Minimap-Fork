@@ -223,6 +223,8 @@ Du bist die einzige Sitzung, die in pr-369/stand, pr-369/stand-m2 und pr-357/sta
 
 Den Prompt dafür gab die Leitung dem Nutzer um 12:08; er steht im Chat der Sitzung 1, eine Fassung ohne Vorbereitung in `uebertrag-369.md`.
 
+**Ab 25.12.2026, 22:05 UTC** arbeiten alle Sitzungen nach dem überarbeiteten Skill `factory`, Text auf `pr-369/stand-m2` ab 44192f946. Diese Absprache geht vor, wo der Nutzer etwas anderes gesagt hat. Rechte wie das grüne Licht stehen im Leitstand nur unter „wo es hakt“, gefragt wird im Chat.
+
 **Stand 25.12.2026, 20:57 UTC:** M1 des Umbaus ist übertragen. Der Nutzer: „grünes licht wurde erteilt, m1 ist gepushed“. Nachgeprüft: `feature/zielarchitektur-umbau-tickets` im Hauptprojekt steht auf 4576046ce26124dd54c3928e0c73a1d461f89d09, „Entwurf grün“ besteht dort, #369 bleibt Entwurf. Damit endet die Ruhe für `main`, den Branch von #369 und `pr-369/stand`. Für den App-Rahmen und jeden weiteren Schnitt braucht es ein eigenes grünes Licht.
 
 ## 8. Leitstand und Laufdateien
