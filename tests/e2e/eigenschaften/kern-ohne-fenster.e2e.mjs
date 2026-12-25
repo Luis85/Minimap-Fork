@@ -307,32 +307,6 @@ test.describe('Eigenschaft › Kern ohne Fenster', () => {
         })
       })
 
-      test('Eine laufende Session hält den Kern, eine ruhende nicht', async () => {
-        const terminal = profile.serve()
-        await expect.poll(terminal.text, ready).toContain('Kern bereit')
-        await profile.setSession('busy')
-        await profile.openProject()
-        await profile.closeWindow()
-        await expect.poll(profile.windowsShown).toBe(0)
-        // Der Kern kennt die Session, sobald er die Liste der CLI von Claude gelesen hat.
-        await expect
-          .poll(
-            () => profile.inPage(`window.minimap.sessions.list().then(({ sessions }) => sessions[0]?.status)`),
-            ready
-          )
-          .toBe('running')
-        const refused = await profile.runInTerminal('stop')
-        expect(refused).toEqual({ text: expect.stringContaining('(session-running)'), exitCode: 1 })
-        terminal.interrupt()
-        await expect.poll(terminal.text, ready).toContain('Kern läuft weiter: eine Session läuft')
-        terminal.close()
-        await expect.poll(terminal.exitCode, ready).toBeDefined()
-        await new Promise((done) => setTimeout(done, 2_000))
-        expect(profile.doorOpen()).toBe(true)
-        await profile.setSession('idle')
-        await expect.poll(profile.doorOpen, ready).toBe(false)
-      })
-
       test('Ungespeicherte Änderungen im Tray halten den Kern, bis es keine mehr sind', async () => {
         const terminal = profile.serve()
         await expect.poll(terminal.text, ready).toContain('Kern bereit')

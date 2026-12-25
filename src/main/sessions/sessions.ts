@@ -398,9 +398,10 @@ export function createSessions({
   }
 
   /** Kennt die App den Status der Sessions schon? Vor der ersten gelungenen Abfrage gilt keine als lebend. */
-  function statusKnown(): boolean {
-    return activity?.known() ?? false
-  }
+  const statusKnown = (): boolean => activity?.known() ?? false
+
+  /** Ging der Status verloren, solange eine Umgebung offen ist (`ActivityWatch.lost`)? */
+  const statusLost = (): boolean => registry.environmentPages().length > 0 && (activity?.lost() ?? false)
 
   // Ohne Vergleich: Jeder gelesene Stand geht an alle offenen Fenster (sessions/49).
   // `follow` schiebt bei neuen Änderungen nicht auf, liest nie zweimal zugleich
@@ -563,6 +564,7 @@ export function createSessions({
     pushNow,
     onListed,
     statusKnown,
+    statusLost,
     /** Fragt Minimap überhaupt nach dem Status? Ohne einen freigegebenen Agenten mit Sessions nicht. */
     asksStatus: enabled,
     watchNative: sessionSource.watchNative

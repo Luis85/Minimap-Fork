@@ -37,6 +37,11 @@ export interface ActivityWatch {
   /** Hat eine Abfrage gelungen, gilt ihr Stand noch? Vorher ist über keine Session etwas bekannt. */
   known(): boolean
   /**
+   * War der Stand schon bekannt und gilt nicht mehr, ganz oder für ein Konto? Dann kann eine Session laufen, von der
+   * niemand mehr etwas weiß, auch eine ohne Transkript. Ein Rechner, auf dem `claude agents` nie antwortete, zählt nicht.
+   */
+  lost(): boolean
+  /**
    * Eine nicht gelistete Session ist beendet. Ohne eine gelungene Abfrage ist
    * über keine Session etwas bekannt.
    */
@@ -158,6 +163,8 @@ export function watchActivity(
   const firstStarts = new Map<SessionId, number>()
   /** Fehlgeschlagene Abfragen am Stück. */
   let failures = 0
+  /** Mindestens eine Abfrage ist gelungen. */
+  let answered = false
   /** Sessions, deren Ort veraltet ist, mit dem Zeitpunkt, seit dem er das ist. */
   const forgotten = new Map<SessionId, number>()
 
@@ -241,7 +248,7 @@ export function watchActivity(
       const current = newer()
       if (current) return current
       const released = confirmedStarts(agents)
-      const found = gaps.keep(await trackedAgents(agents, released, startedAt), unread, sessions)
+      const found = gaps.keep(await trackedAgents(agents, released, startedAt), unread, sessions, answered)
       return newer() ?? acceptSnapshot(order, found, released)
     } catch (error) {
       const current = newer()
@@ -398,6 +405,7 @@ export function watchActivity(
     try {
       const reconcile = sources.background?.begin()
       sessions = await query(startedAt)
+      answered = true
       if (!disposed && reconcile) await reconcile(sessions, () => list(true, new Set()))
       failures = 0
       return settle(startedAt)
@@ -416,6 +424,7 @@ export function watchActivity(
 
   return {
     known: () => sessions !== undefined,
+    lost: () => answered && (sessions === undefined || gaps.lost()),
     activityOf(sessionId) {
       const activity = sessions?.get(sessionId)
       const known: Activity =

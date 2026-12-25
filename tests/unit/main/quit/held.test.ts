@@ -1,5 +1,5 @@
 /** Was einen Kern aus `minimap serve` hält (E261, E263, agenten-zugriff/33): je Fall ein Grund, der wichtigste zuerst. */
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { coreHeld } from '@src/main/quit'
 import { absolutePath } from '@src/shared/brands'
 import type { Session } from '@src/shared/session'
@@ -17,6 +17,8 @@ interface Over extends Partial<Omit<Parts, 'sessions'>> {
   sessions?: (options?: { fresh?: boolean }) => Promise<Session[]>
   /** Weiß Minimap, was die Sessions tun, und fragt es überhaupt danach? */
   known?: () => boolean
+  /** War ihr Stand schon bekannt und ging verloren? */
+  lost?: () => boolean
   asks?: boolean
   shells?: () => Promise<unknown[]>
 }
@@ -26,12 +28,13 @@ function setup(over: Over = {}) {
     sessions = async () => [],
     shells = async () => [program(false)],
     known = () => true,
+    lost = () => false,
     asks = true,
     ...rest
   } = over
   const log = { error: vi.fn() }
   const parts = {
-    sessions: { openWindowSessions: sessions, statusKnown: known, asksStatus: () => asks },
+    sessions: { openWindowSessions: sessions, statusKnown: known, statusLost: lost, asksStatus: () => asks },
     terminals: { anyStopping: () => false, isDirectTerminal: () => false, shellPrograms: shells },
     nativeSessions: { runningCount: () => 0, outstanding: () => false, flushHistory: () => false },
     contributions: { running: () => 0 },
@@ -138,6 +141,7 @@ describe('was den Kern hält', () => {
       const { by } = setup({
         sessions: sessions.openWindowSessions,
         known: sessions.statusKnown,
+        lost: sessions.statusLost,
         asks: sessions.asksStatus()
       })
       listAgents.mockRejectedValue(new Error('claude fehlt'))
@@ -155,6 +159,56 @@ describe('was den Kern hält', () => {
         sessions.dispose()
         vi.useRealTimers()
       }
+    })
+  })
+
+  describe('wenn eine laufende Session noch kein Transkript hat (KERN33-12)', () => {
+    /** Die echten Sessions über einem leeren Inventar; `claude agents` nennt trotzdem eine im Hintergrund. */
+    function running(failing = false) {
+      const path = absolutePath('/projekte/nordlicht')
+      const page = { ...fakePage(1), isClosed: () => false }
+      const pages = [{ environment: { path, name: 'nordlicht' }, page } as unknown as EnvironmentPage]
+      const { sessions, listAgents } = sessionsWithFakes(
+        () => pages,
+        async () => []
+      )
+      // Die erste Abfrage beginnt sofort.
+      if (failing) listAgents.mockRejectedValue(new Error('claude fehlt'))
+      const { by } = setup({
+        sessions: sessions.openWindowSessions,
+        known: sessions.statusKnown,
+        lost: sessions.statusLost,
+        asks: sessions.asksStatus()
+      })
+      sessions.watchStatus()
+      return { by, sessions, listAgents, pages }
+    }
+    beforeEach(() => void vi.useFakeTimers())
+    afterEach(() => void vi.useRealTimers())
+
+    it('hält der Kern, sobald die Liste verloren geht, bis sie wieder antwortet', async () => {
+      const { by, sessions, listAgents, pages } = running()
+      await vi.advanceTimersByTimeAsync(10_000)
+      expect(await by()).toBeUndefined()
+      listAgents.mockRejectedValue(new Error('claude antwortet nicht'))
+      await vi.advanceTimersByTimeAsync(60_000)
+      expect(await by()).toBe('not-checked')
+      // Ohne offene Umgebung zählt keine Session, auch keine unbekannte.
+      const [window] = pages.splice(0)
+      expect(await by()).toBeUndefined()
+      pages.push(window!)
+      listAgents.mockResolvedValue([])
+      await vi.advanceTimersByTimeAsync(120_000)
+      expect(await by()).toBeUndefined()
+      sessions.dispose()
+    })
+
+    it('hält ein Rechner ohne Claude den Kern nicht: Die Liste war nie bekannt', async () => {
+      const { by, sessions, listAgents } = running(true)
+      await vi.advanceTimersByTimeAsync(60_000)
+      expect(listAgents.mock.calls.length).toBeGreaterThanOrEqual(5)
+      expect(await by()).toBeUndefined()
+      sessions.dispose()
     })
   })
 
