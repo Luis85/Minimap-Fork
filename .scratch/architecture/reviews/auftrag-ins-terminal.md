@@ -58,8 +58,8 @@ Geprüft und gegengeprüft am 25. Dezember 2026 durch die Review-Sitzung. Merge 
 
 - Die Daten können eine Eingabe im Rahmen mit rechtem Rand nicht beschreiben; das Rezept verlangt dann Code. Die Mechanik stimmt: In einer eigenen Probe liefert '│ >    │' false, ohne rechten Rand true. Ein Mangel folgt daraus nicht. Dass Gemini oder ein anderer Anbieter so zeichnet, belegt keine Aufnahme, auch der Befund räumt das ein. Ein Feld auf Verdacht widerspräche der Regel, Muster nur aus Aufnahmen zu bilden. Das Rezept nennt die Grenze offen, und die Folge ist sicher: Es wird nichts getippt. Kriterium 4 verlangt den Test eines Anbieters nur aus Daten, und den gibt es. Der Text "Claude-Code-Session" stimmt heute und wird erst mit einem zweiten Eintrag falsch. Zu klären mit der ersten Aufnahme (Kriterium 2 ist offen).
 
-## Offene Fragen an die Umbau-Sitzung
+## Antworten der Umbau-Sitzung (25. Dezember 2026)
 
-1. Zählt das Einfügen von Prüfnotizen (Klick des Menschen, kein Enter) nach Kriterium 3? Dem Wortlaut nach ja; eine Ausnahme müsste der Nutzer festhalten.
-2. Sollen Workflows für Claude Code auch `#` am Anfang sperren? Kriterium 1 sagt beides: Der Anfang ist verboten, und für Claude Code ändert sich nichts.
-3. Bekommen die Aufnahmen für Kriterium 2 ein eigenes Ticket?
+1. Prüfnotizen: keine Ausnahme, TERMINAL-1 gilt nach dem Wortlaut. Die Frage liegt beim Nutzer, bis dahin wird nach dem Kriterium gebaut.
+2. `#` am Anfang bleibt bei Workflows für Claude Code frei.
+3. Kein eigenes Ticket für die Aufnahmen: Kriterium 2 bleibt offen, bis sie da sind.

@@ -172,8 +172,8 @@ Die fertige Antwort ist weg, eine zweite Nachricht bleibt liegen. Unter Windows 
 
 **Vorschlag:** Tiefe und Knotenzahl vor dem Schema begrenzen und die Ereignisprüfung in einem Durchlauf rechnen. Spätestens als Kriterium in Ticket 75.
 
-## Offene Fragen an die Umbau-Sitzung
+## Antworten der Umbau-Sitzung (25. Dezember 2026)
 
-1. Kriterium 2: Bleibt der Haken offen, bis Ticket 77 gebaut ist?
-2. Gelten Pausieren und Notstopp der Inbox auch für den mitgelieferten Agenten? Plan und Tickets schweigen, der Text des Schalters verspricht es.
-3. Für welche Umgebung handelt der Agent, wenn Hauptordner und Worktree offen sind und sich einen Chat teilen? E35 sagt „genau eine Umgebung“, aber nicht welche.
+1. Kriterium 2: Der Haken bleibt offen, bis Ticket 77 gebaut ist; bis dahin „nicht belegt“.
+2. Pausieren und Notstopp der Inbox gelten auch für den mitgelieferten Agenten; ein laufender Gedanke endet mit dem Notstopp (AGENT-3).
+3. Die Ansicht kommt aus der Umgebung des schreibenden Fensters (AGENT-6). Wo der Gedanke arbeitet, fragt die Umbau-Sitzung den Nutzer; offen.
