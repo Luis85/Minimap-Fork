@@ -18,3 +18,7 @@ Nicht geprüft: Typen, Build, E2E, `quality:change`, ein echter Lauf mit Claude.
 | ABGLEICH-7 | `tests/unit/shared/agent-api/ecs-catalog.test.ts:33`, Plan A11 | Die Ausnahme beruft sich auf E145, das nur A4 ausnimmt | ADR 0047, Entscheidung 3 nennen, auch bei A11 |
 | ABGLEICH-8 | `zielarchitektur.md:255, 681, 934`; agenten-zugriff/41 und 45 | beschreiben #351 als offen, Fassung 1.3 und 16 Operationen | auf 1.6 und 32 nachführen |
 | ABGLEICH-9 | `GLOSSARY.md`: Aufrufer, Steuern, Vorschlag, Lokale Tür | „Tür“ meint zwei Dinge, „Steuern“ nur das Zeigen | bei Aufrufer „MCP-Endpunkt“ schreiben, „Steuern“ und „Vorschlag“ weiter fassen; Kriterium 4 von agenten-zugriff/31 |
+
+## Merge in den Stand
+
+`84c76d0be0620399c41a3cc6886cea679286f464`: Die Lösung der sieben Konflikte habe ich am Diff gelesen, sie ist **richtig.** Beide Nachträge in ADR 0034 stehen da, `example` und `reasons: {}` gelten zusammen, `cliOutput` nennt erst die falschen Felder, dann die Einzelheit, und jeder Aufrufer übergibt den Katalog an der neuen Stelle. Keine `expect`-Zeile geändert. Der Prüfstand läuft auf diesem Commit noch ohne E259.
