@@ -3,7 +3,7 @@ import { onWindowNotice } from '../../frame/window-notices'
 import { computed, defineAsyncComponent, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue'
 import type { WindowNotice } from '../../../../shared/contract/app'
 import { api } from '../../app/api'
-import { useMessages } from '../../composables/use-i18n'
+import { useStartMessages } from '../../composables/use-start-i18n'
 import { useStartActions } from '../../composables/use-start-actions'
 import { useStartCards } from '../../composables/use-start-cards'
 import { useStartEnvironments } from '../../composables/use-start-environments'
@@ -62,7 +62,7 @@ watch([environments, failure], ([list, error]) => {
   if (recent.current.value?.state === 'running' && (list || error)) recent.end('recent', error ? 'failed' : 'done')
 })
 const unsubscribe: (() => void)[] = []
-const t = useMessages()
+const t = useStartMessages()
 const shortcut = shortcutsFor(api.host)
 /** Eine Meldung des Hauptprozesses für dieses Fenster, etwa ein Ordner, der sich nicht öffnen ließ (U8). */
 const notice = ref<WindowNotice>()

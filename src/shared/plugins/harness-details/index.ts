@@ -1,12 +1,11 @@
 import { logRules } from '../../sessions/log-policy'
-import { definePlugin } from '../define'
+import { catalogType, definePlugin } from '../define'
+import type { harnessDetailsMessages } from './messages'
 import * as v from 'valibot'
-import { harnessDetailsLink as de } from '../../i18n/de/harness-details-link'
-import { harnessDetailsLink as en } from '../../i18n/en/harness-details-link'
 export const harnessDetailsPlugin = definePlugin({
   id: 'harness-details',
   title: (m) => m.harnessDetails.title,
-  messages: { de: { harnessDetails: de }, en: { harnessDetails: en } },
+  catalog: catalogType<typeof harnessDetailsMessages>(),
   settings: {
     alwaysSaveLogs: v.optional(v.boolean(), false),
     harnessRules: v.optional(logRules, () => ({ global: [], projects: [] }))

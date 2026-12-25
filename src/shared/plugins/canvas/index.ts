@@ -13,49 +13,13 @@
  */
 import { coreEvent, environment } from '../../contract/events/define'
 import { entry } from '../../contract/values'
-import { canvas as canvasDe } from '../../i18n/de/canvas'
-import { canvasSources as canvasSourcesDe } from '../../i18n/de/canvas-sources'
-import { whiteboards as whiteboardsDe } from '../../i18n/de/whiteboards'
-import { whiteboardCreate as whiteboardCreateDe } from '../../i18n/de/whiteboard-create'
-import { whiteboardEditor as whiteboardEditorDe } from '../../i18n/de/whiteboard-editor'
-import { whiteboardInk as whiteboardInkDe } from '../../i18n/de/whiteboard-ink'
-import { whiteboardTemplates as whiteboardTemplatesDe } from '../../i18n/de/whiteboard-templates'
-import { whiteboardTransfer as whiteboardTransferDe } from '../../i18n/de/whiteboard-transfer'
-import { canvas as canvasEn } from '../../i18n/en/canvas'
-import { canvasSources as canvasSourcesEn } from '../../i18n/en/canvas-sources'
-import { whiteboards as whiteboardsEn } from '../../i18n/en/whiteboards'
-import { whiteboardCreate as whiteboardCreateEn } from '../../i18n/en/whiteboard-create'
-import { whiteboardEditor as whiteboardEditorEn } from '../../i18n/en/whiteboard-editor'
-import { whiteboardInk as whiteboardInkEn } from '../../i18n/en/whiteboard-ink'
-import { whiteboardTemplates as whiteboardTemplatesEn } from '../../i18n/en/whiteboard-templates'
-import { whiteboardTransfer as whiteboardTransferEn } from '../../i18n/en/whiteboard-transfer'
-import { definePlugin } from '../define'
+import { catalogType, definePlugin } from '../define'
+import type { canvasMessages } from './messages'
 
 export const canvasPlugin = definePlugin({
   id: 'canvas',
   title: (m) => m.canvas.label,
-  messages: {
-    de: {
-      canvas: canvasDe,
-      canvasSources: canvasSourcesDe,
-      whiteboards: whiteboardsDe,
-      whiteboardCreate: whiteboardCreateDe,
-      whiteboardEditor: whiteboardEditorDe,
-      whiteboardInk: whiteboardInkDe,
-      whiteboardTemplates: whiteboardTemplatesDe,
-      whiteboardTransfer: whiteboardTransferDe
-    },
-    en: {
-      canvas: canvasEn,
-      canvasSources: canvasSourcesEn,
-      whiteboards: whiteboardsEn,
-      whiteboardCreate: whiteboardCreateEn,
-      whiteboardEditor: whiteboardEditorEn,
-      whiteboardInk: whiteboardInkEn,
-      whiteboardTemplates: whiteboardTemplatesEn,
-      whiteboardTransfer: whiteboardTransferEn
-    }
-  },
+  catalog: catalogType<typeof canvasMessages>(),
   settings: {},
   menuCommands: {},
   // Die Übersicht der Whiteboards (whiteboards/02), erst beim Öffnen geladen.

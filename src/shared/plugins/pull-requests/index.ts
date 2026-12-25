@@ -1,6 +1,5 @@
-import { pullRequestsLink as de } from '../../i18n/de/pull-requests-link'
-import { pullRequestsLink as en } from '../../i18n/en/pull-requests-link'
-import { definePlugin } from '../define'
+import { catalogType, definePlugin } from '../define'
+import type { pullRequestsMessages } from './messages'
 
 export const pullRequestsPlugin = definePlugin({
   id: 'pull-requests',
@@ -9,7 +8,7 @@ export const pullRequestsPlugin = definePlugin({
   capabilities: ['pull-request-view', 'pull-request-sessions'],
   events: [],
   // Die Fachtexte lädt usePrMessages erst mit der jeweiligen Ansicht.
-  messages: { de: { pullRequests: de }, en: { pullRequests: en } },
+  catalog: catalogType<typeof pullRequestsMessages>(),
   settings: {},
   menuCommands: {
     'new-pr-work-context': {
