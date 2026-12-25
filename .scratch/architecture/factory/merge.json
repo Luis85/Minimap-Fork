@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T18:42:43Z",
+  "updated": "2026-12-25T19:01:29Z",
   "state": "wartet",
   "doing": "hält den Schnitt für das erste Meilenstein-Paket noch einmal offen: eine letzte Behebung am Kit und fehlende Dokumente",
   "session": "https://claude.ai/code/session_012v81oZtAb8MVdqTe6VqRXa",
@@ -359,7 +359,7 @@
   "cut": {
     "milestone": "M1",
     "commit": null,
-    "state": "d8695a76f ist grün, wird aber ersetzt: pr-369/m1-dokumente 82b638b07 (Release) und QUALITAET-4 (Review), beides wartet auf das Ja des Reviews"
+    "state": "d8695a76f ist grün, wird aber ersetzt: 82b638b07 (Dokumente, vom Review frei) und QUALITAET-4, das noch von Improvement kommt"
   },
   "benches": {
     "#2": {
@@ -368,12 +368,13 @@
       "result": "Entwurf grün"
     },
     "#3": {
-      "commit": "43b358e91",
-      "run": 51829941624
+      "commit": "f7c877740",
+      "run": 51833186241
     },
     "testlauf-36": {
       "commit": "a167a07dc",
-      "run": "51830089495"
+      "run": 51830089495,
+      "result": "grün"
     }
   },
   "main": {
@@ -382,12 +383,12 @@
     "missing": []
   },
   "handover": [
-    "pr-369/stand eingefroren auf d8695a76f. Arbeitsbaum probe steht auf 82b638b07 (Art-Director, direkt auf dem Stand); eigene Fassung 0b889b77d verworfen.",
+    "pr-369/stand eingefroren auf d8695a76f; 82b638b07 ist vom Review frei und liegt direkt darauf.",
     "Nächster Schritt: nach dem Ja 82b638b07 vorspulen, QUALITAET-4 als eigener Merge mit kit:build, quality:static und check:push -- --voll auf dem letzten Commit, ein Push auf Stand und #2, nach grüner CI cut.",
     "Proben „Entfernen“ für interactions und inbox auf d8695a76f grün.",
     "stand-m2 a676482a2 ist gepusht; beim nächsten Nachholen Konflikt in baubericht.md (beide Seiten behalten, 41-Eintrag). Urteile zu M2 gibt Sitzung 8 (session_012v81oZgi1TnNqAFCp8jAYm).",
-    "Rahmen: 43b358e91 auf #3 geht nicht in den Stand (RAHMEN336-1); neuer Commit folgt von der Rahmen-Sitzung.",
-    "Testlauf electron-e2e.yml (Linux) für 36 läuft: 51830089495 auf a167a07dc. Danach Link, Ergebnis und Dauer des Schritts „Starte den Kern ohne Anzeige“ an Bau Umbau und Review M2. Nie zwei zugleich.",
+    "Rahmen: f7c877740 (43b358e91 mit 0c931073c) auf #3, Lauf 51833186241; mit „Entwurf grün“ genau diesen Commit nach pr-357/stand vorspulen, das Ja liegt vor.",
+    "Testlauf 51830089495 für 36 ist grün und gemeldet; ein neuer nur, wenn das zweite Review ihn nach KERN33-12 verlangt (Erlaubnis des Nutzers gilt, immer nur einer).",
     "Hält: 33 bis zum Ja, 36, workflow-board/67. Kommt noch: factory-skill-text, KIT-27, KIT-18 nach stand-m2.",
     "Nach dem letzten Commit immer quality:static und check:push auf genau diesem Commit; nie zwei schwere Prüfungen zugleich."
   ]
