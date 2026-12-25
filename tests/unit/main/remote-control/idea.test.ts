@@ -306,6 +306,7 @@ describe('Draft-PR', () => {
       pulls: () => views,
       pullSessions: () => ({
         place: async () => ({ value: { worktree: null, branch: 'csv', sessions: [] } }),
+        places: async () => ({ value: [] }),
         link: async () => ({ value: true })
       }),
       pullHandover: () => ({ hand, asked: async () => ({ reason: 'github' }) })

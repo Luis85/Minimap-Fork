@@ -7,12 +7,14 @@ import { useHome } from './composables/use-home'
 import { mainForm, useNewSession } from './composables/use-new-session'
 import { useOpened } from './composables/use-opened'
 import { useRoute } from './composables/use-route'
+import { usePageTitle } from './composables/use-page-title'
 import { usePulls } from './composables/use-pulls'
 import { useInstall } from './composables/use-install'
 import { useRemoteText } from './composables/use-remote-text'
 import { useSessions } from './composables/use-sessions'
-import { useViewFocus } from './composables/use-view-focus'
+import { createRow, useViewFocus } from './composables/use-view-focus'
 import { useVisibleArea } from './composables/use-visible-area'
+import { useWaitingPulls } from './composables/use-waiting-pulls'
 import { useWays } from './composables/use-ways'
 import { useWide } from './composables/use-wide'
 import { forgetPlace, storedPlace, storePlace } from './place-store'
@@ -20,6 +22,7 @@ import type { Route } from './route'
 import { startProblemText } from './start-choice'
 import DisconnectedBanner from './views/DisconnectedBanner.vue'
 import DeviceView from './views/DeviceView.vue'
+import LoadingState from './views/LoadingState.vue'
 import NewSession from './views/NewSession.vue'
 import NoticeLine from './views/NoticeLine.vue'
 import PairingView from './views/PairingView.vue'
@@ -42,20 +45,19 @@ const {
   reset: startOver
 } = useRoute(kept.routes, (before) => {
   // Die Zurück-Geste: Der Fokus geht auf die Zeile, die offen war.
-  settle(before.form ? undefined : (before.session?.id ?? before.pull?.id))
+  const over = before.session?.id ?? before.pull?.id
+  settle(before.form ? (over ? undefined : createRow) : over)
 })
 const wide = useWide()
 const settleFocus = useViewFocus(useTemplateRef('panes'))
 // Hier statt in der Ansicht: Der Browser bietet den Dialog gleich nach dem Laden an.
 const { installed, needsHelp, install } = useInstall()
-// Über einer Session fragt nur das Formular nichts von selbst: Dann merkt die Liste, dass der Rechner wieder antwortet.
-const { rows, others, counts } = useSessions(() => {
-  const { session: open, form: writes } = route.value
-  return wide.value || !open || open.main !== undefined || !!writes
-})
+const { rows, others, counts, nextAfter } = useSessions()
 const { projects, project, chat, choose } = useHome(rows, route)
 const home = computed(() => ({ projects: projects.value, project: project.value }))
 const pulls = usePulls(() => route.value.tab === 'pulls' && (wide.value || !route.value.pull))
+const waitingPulls = useWaitingPulls(() => pulls.list.value?.rows)
+const waiting = computed(() => ({ ...counts.value, pulls: waitingPulls.value }))
 const { session, pull, selected, form, detail, writing, source, inPull } = useOpened({
   home: chat,
   route,
@@ -72,8 +74,10 @@ const { origin, show, closeForm, openPull, closePull } = useWays({
 const locked = computed(() => !paired.value || pairing.value)
 /** Was gerade geschah, bis man weitergeht: Das Geöffnete verschwand, oder eine neue Session blieb ohne Verknüpfung. */
 const news = ref<string>()
-/** Das gewählte Projekt im Backlog; es überlebt den Weg in einen Pull Request und zurück. */
-const backlog = ref('')
+/** Das gewählte Projekt, dasselbe für Sessions und Backlog; es überlebt den Weg ins Geöffnete und zurück. */
+const filter = ref('')
+/** Womit „Neue Session“ beginnt: dem gewählten Projekt, sonst dem des Hauptchats. */
+const named = computed(() => filter.value || projects.value.find(({ id }) => id === project.value)?.name)
 const { drafts, clearDraft } = useDrafts(kept.drafts)
 const start = useNewSession((row, linked) => {
   // Wer das Formular inzwischen verließ, findet die Session in der Liste.
@@ -105,6 +109,10 @@ function settle(from?: string): void {
   news.value = undefined
   void settleFocus(from)
 }
+/** Ein Vorschlag für die Nachricht; was schon dasteht, bleibt. */
+function suggest(texts: Map<string, string>, id: string, text: string | undefined): void {
+  if (text && !texts.get(id)?.trim()) texts.set(id, text)
+}
 function leave(): void {
   go(origin())
   news.value = t.value.gone
@@ -113,6 +121,7 @@ function leavePull(): void {
   go({ tab: 'pulls' })
   news.value = t.value.pulls.gone
 }
+usePageTitle(() => (locked.value ? undefined : t.value.tabs[route.value.tab]))
 // Die Erweiterung ging am Rechner aus: Den Bereich gibt es nicht mehr.
 watch(
   () => device.value.pulls,
@@ -145,14 +154,15 @@ watch(paired, (now) => {
   <div class="remote">
     <PairingView v-if="locked" />
     <template v-else>
-      <TabBar :tab="route.tab" :waiting="counts" :pulls="device.pulls" @select="go({ tab: $event })" />
+      <TabBar :tab="route.tab" :waiting="waiting" :pulls="device.pulls" @select="go({ tab: $event })" />
       <DisconnectedBanner />
       <NoticeLine :text="banner" />
-      <div ref="panes" class="panes" :class="{ detail, home: route.tab === 'chat' }">
+      <main ref="panes" class="panes" :class="{ detail, home: route.tab === 'chat' }">
         <div v-if="route.tab !== 'chat'" class="master">
           <NoticeLine :text="notice" />
           <SessionList
             v-if="route.tab === 'sessions'"
+            v-model:project="filter"
             :rows="others"
             :selected="selected"
             :creating="form === ''"
@@ -161,7 +171,7 @@ watch(paired, (now) => {
           />
           <PullList
             v-else-if="route.tab === 'pulls'"
-            v-model:project="backlog"
+            v-model:project="filter"
             :list="pulls.list.value"
             :failed="pulls.failed.value"
             :selected="selected"
@@ -179,6 +189,7 @@ watch(paired, (now) => {
           class="view"
           :source="source"
           :pull="inPull"
+          :named="named"
           :home="sheet === mainForm ? home : undefined"
           :starting="start.starting.value"
           :problem="problemHere"
@@ -194,6 +205,8 @@ watch(paired, (now) => {
           class="view"
           :session="session"
           :home="atHome ? home : undefined"
+          :next="nextAfter(session.id)"
+          @next="go({ tab: $event.main === undefined ? 'sessions' : 'chat', session: $event })"
           @project="choose"
           :draft="drafts.get(session.id) ?? ''"
           :delivered="clearDraft"
@@ -214,8 +227,8 @@ watch(paired, (now) => {
           :rows="rows"
           :tab="route.part ?? 'overview'"
           @update:tab="show({ part: $event })"
-          @open="go({ ...origin(), session: $event })"
-          @session="go({ ...origin(), form: true, from: $event })"
+          @open="(row, text) => (suggest(drafts, row.id, text), go({ ...origin(), session: row }))"
+          @session="(from, text) => (suggest(start.drafts, pull!.id, text), go({ ...origin(), form: true, from }))"
           :model-value="start.drafts.get(pull.id) ?? ''"
           :starting="start.starting.value && start.form.value === pull.id"
           :problem="problemHere"
@@ -227,8 +240,8 @@ watch(paired, (now) => {
           @back="closePull(pull.id)"
           @gone="leavePull"
         />
-        <p v-else-if="route.tab === 'chat'" class="view empty" role="status">{{ t.loading }}</p>
-      </div>
+        <LoadingState v-else-if="route.tab === 'chat'" class="view" />
+      </main>
     </template>
   </div>
 </template>

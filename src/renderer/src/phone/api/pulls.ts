@@ -10,16 +10,23 @@ import {
   remotePullAnswer,
   remotePullList,
   remotePullSessions,
+  remoteWaiting,
   type RemoteHandover,
   type RemotePullAnswer,
   type RemotePullList,
-  type RemotePullSessions
+  type RemotePullSessions,
+  type RemoteWaiting
 } from '../../../../shared/remote/pulls'
 import { read, type Send, type Unread } from './sessions'
 import { patient } from './starts'
 
 export async function listPulls(send: Send): Promise<RemotePullList | Unread> {
   return read(remotePullList, await patient(() => send(remotePaths.pulls)))
+}
+
+/** Welche auf eine Antwort warten; dafür liest der Rechner kaum etwas von GitHub. */
+export async function listWaiting(send: Send): Promise<RemoteWaiting | Unread> {
+  return read(remoteWaiting, await patient(() => send(remotePaths.waiting)))
 }
 
 /** Lässt den Rechner jetzt mit Git und GitHub abgleichen und wartet darauf; wie es ausging, nennt die nächste Liste. */

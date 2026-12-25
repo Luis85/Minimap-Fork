@@ -34,7 +34,7 @@ import { fastlaneAt, setFastlane } from './fastlane'
 import { handOver } from './hand-over'
 import { createLive } from './live'
 import { markFavorite, sortFavorites, sortOpen } from './order'
-import { placeOf } from './place'
+import { placeOf, placesOf } from './place'
 import { editable, hasBlockers, open, reviewed, setSelection } from './rules'
 import { newRecord } from './records'
 import { pruneSelection, joinIdentity, loadState, remember, saveState, snapshot, type ProjectState } from './state'
@@ -403,6 +403,7 @@ export function createPullRequests(parts: PrParts) {
     /** Seine Tickets am Commit auf GitHub oder an der Spitze seines Branches. */
     ticketsAt: live.tickets,
     place: (root: AbsolutePath, id: string) => using(root, false, async (w) => placeOf(w.view.items, w.catalog, id)),
+    places: (root: AbsolutePath) => using(root, false, async (w) => ({ value: placesOf(w.view.items, w.catalog) })),
     async change(root: AbsolutePath, revision: number, action: PrAction): Promise<PrResult<PrSnapshot>> {
       // Vor der Sperre: Ein Git-Server, der nicht antwortet, hält sonst jede andere Aktion auf.
       const done = action.kind === 'sync' ? await remote.fetch?.(root) : undefined

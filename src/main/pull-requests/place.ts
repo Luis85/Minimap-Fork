@@ -25,6 +25,13 @@ export function placeOf(
   }
 }
 
+/** Wo jeder offene Pull Request liegt; was sich widerspricht, fehlt. */
+export const placesOf = (items: readonly PullRequest[], catalog: Pick<Catalog, 'conflicts' | 'branches'>) =>
+  items.flatMap(({ id }) => {
+    const place = placeOf(items, catalog, id)
+    return 'value' in place ? [{ id, worktree: place.value.worktree, sessions: place.value.sessions }] : []
+  })
+
 /** Verknüpft die Session, wenn der Pull Request noch `same` ist; sonst der Grund. */
 export async function linkSession(
   prs: Service,

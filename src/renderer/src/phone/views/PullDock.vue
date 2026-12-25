@@ -30,7 +30,7 @@ const emit = defineEmits<{ start: [order: Omit<RemoteStart, 'request'>]; device:
 const prompt = defineModel<string>({ required: true })
 const t = useRemoteText()
 const { online } = useConnection()
-const { allowed, projects, project, closed, offer: listed, failed, hint, load } = useOffer(props.project)
+const { allowed, projects, project, closed, offer: listed, failed, hint, load } = useOffer({ fixed: props.project })
 
 const offer = computed(() => listed.value && writing(listed.value))
 const { choice, pick } = useStartChoice(offer)

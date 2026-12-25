@@ -19,6 +19,8 @@ export function useSession(id: string, gone: () => void, following: () => boolea
   const busy = ref(false)
   /** Warum der letzte Auftrag nicht sicher ankam. */
   const refused = ref<Exclude<Delivery, 'done'>>()
+  /** Hier wurde gerade eine Anfrage beantwortet; mit der nächsten Nachricht ist das vorbei. */
+  const decided = ref(false)
   /** Der Auftrag, der gerade unterwegs ist: Er steht sofort im Verlauf. */
   const sending = ref<string>()
 
@@ -50,10 +52,17 @@ export function useSession(id: string, gone: () => void, following: () => boolea
 
   async function prompt(text: string): Promise<boolean> {
     if (busy.value) return false
+    decided.value = false
     sending.value = text
     const sent = await deliver((target) => sendPrompt(send, target, text))
     sending.value = undefined
     return sent
+  }
+
+  async function answer(order: (target: { id: string; sequence: number }) => Promise<Delivery>): Promise<boolean> {
+    const done = await deliver(order)
+    decided.value ||= done
+    return done
   }
 
   const binding = ({ runId, requestId, actionId }: RemoteRequest) => ({ runId, requestId, actionId })
@@ -65,12 +74,13 @@ export function useSession(id: string, gone: () => void, following: () => boolea
     busy,
     refused,
     sending,
+    decided,
     prompt,
     decide: (request: RemoteRequest, decision: 'approve' | 'approve-session' | 'deny') =>
-      deliver((target) => sendAction(send, { ...target, ...binding(request), decision })),
+      answer((target) => sendAction(send, { ...target, ...binding(request), decision })),
     reply: (request: RemoteRequest, text: string) =>
-      deliver((target) => sendAction(send, { ...target, ...binding(request), decision: 'reply', text })),
-    allowAll: (on: boolean) => deliver((target) => sendAction(send, { ...target, decision: 'allow-all', on })),
+      answer((target) => sendAction(send, { ...target, ...binding(request), decision: 'reply', text })),
+    allowAll: (on: boolean) => answer((target) => sendAction(send, { ...target, decision: 'allow-all', on })),
     interrupt: (runId: string) => deliver((target) => sendAction(send, { ...target, decision: 'interrupt', runId })),
     press: (key: TerminalKey, sequence: number) =>
       deliver((target) => sendAction(send, { ...target, decision: 'key', key }), sequence),

@@ -35,9 +35,17 @@ it('schließt mit der Zurück-Geste die Session und setzt den Fokus auf ihre Zei
   await open(page)
   expect(push).toHaveBeenCalledOnce()
   expect(page.find('.view h1').text()).toBe('Suchindex')
-  await gesture(0)
+  await gesture(1)
   expect(page.find('.view').exists()).toBe(false)
   expect(document.activeElement?.textContent).toContain('Suchindex')
+})
+
+it('führt aus einem Reiter erst zum Chat zurück, bevor die Seite endet', async () => {
+  const page = await pairedPage()
+  await openTab(page, 'Gerät')
+  await gesture(0)
+  expect(page.get('nav.tabs [aria-current]').text()).toBe('Chat')
+  expect(document.title).toBe('Chat · Minimap')
 })
 
 it('geht mit „Zurück“ im Verlauf zurück und legt beim Wechsel der Reiter nichts an', async () => {
@@ -60,7 +68,7 @@ it('steht nach dem Neuladen in derselben Session mit dem angefangenen Text', asy
   const again = await openPage()
   expect(again.get('.view h1').text()).toBe('Suchindex')
   expect(again.get('textarea').element.value).toBe('Angefangen')
-  await gesture(0)
+  await gesture(1)
   expect(again.find('.view').exists()).toBe(false)
 })
 

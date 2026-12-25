@@ -16,6 +16,15 @@ export function ciOf(checks: PrView['checks']): Ci | undefined {
   return has('passed') && !has('cancelled') && !has('unknown') ? 'passed' : undefined
 }
 
+/** Was schiefging, zuerst; dann, was noch läuft. Darin bleibt die Reihenfolge von GitHub. */
+const checkOrder: readonly PrCheckState[] = ['failed', 'running', 'cancelled', 'unknown', 'passed', 'skipped']
+export const inUrgency = (checks: NonNullable<PrView['checks']>): NonNullable<PrView['checks']> =>
+  checks.toSorted((a, b) => checkOrder.indexOf(a.state) - checkOrder.indexOf(b.state))
+
+/** Die Namen der fehlgeschlagenen Prüfungen. */
+export const failedNames = (checks: PrView['checks']): string[] =>
+  (checks ?? []).filter(({ state }) => state === 'failed').map(({ name }) => name)
+
 interface StateWord {
   text: string
   bad?: true

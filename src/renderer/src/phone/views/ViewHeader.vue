@@ -6,11 +6,11 @@ import { useRemoteText } from '../composables/use-remote-text'
 
 const props = defineProps<{
   title: string
-  /** Der Reiter selbst: nichts, wohin es zurückginge, und alles in einer Zeile. */
+  /** Der Reiter selbst: nichts, wohin es zurückginge, und alles in einer Zeile. Mit `pick` wechselt der Name auf Tippen. */
   root?: boolean
 }>()
 defineEmits<{ back: [] }>()
-const slots = defineSlots<{ default?(): unknown; end?(): unknown }>()
+const slots = defineSlots<{ default?(): unknown; pick?(): unknown; end?(): unknown }>()
 const t = useRemoteText()
 const heading = useTemplateRef('heading')
 // Der Reiter selbst öffnet sich nicht: Beim Laden der Seite bleibt der Fokus, wo er ist.
@@ -24,7 +24,10 @@ onMounted(() => props.root || heading.value?.focus())
     </button>
     <div class="name">
       <h1 ref="heading" tabindex="-1">{{ title }}</h1>
+      <AppIcon v-if="slots.pick" class="picks" name="down" />
       <div v-if="slots.default" class="line"><slot /></div>
+      <!-- Ein Auswahlfeld, unsichtbar über Name und Stand: Es öffnet die Liste des Handys. -->
+      <slot name="pick" />
     </div>
     <slot name="end" />
   </header>
@@ -41,18 +44,43 @@ onMounted(() => props.root || heading.value?.focus())
   -webkit-line-clamp: 1;
 }
 
-.root {
+.top.sub.root {
   padding-left: 16px;
 }
 
 .root .name {
+  position: relative;
   display: flex;
-  gap: 12px;
+  gap: 4px;
   align-items: center;
+  min-height: 44px;
 }
 
 .top.root .name h1 {
+  flex: 0 1 auto;
+}
+
+.root .line {
   flex: none;
+  margin-left: 8px;
+}
+
+.picks {
+  color: var(--muted);
+}
+
+.name :slotted(select) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.name:has(select:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  border-radius: var(--radius-m);
 }
 
 .line {

@@ -14,9 +14,11 @@ import { useHandover } from '../composables/use-handover'
 import { usePull } from '../composables/use-pull'
 import { usePullSessions } from '../composables/use-pull-sessions'
 import { useRemoteText } from '../composables/use-remote-text'
-import { ciOf, pullTabWord, stateWords } from '../pull-words'
+import { ciOf, failedNames, pullTabWord, stateWords } from '../pull-words'
 import type { Continuation, PullTab } from '../route'
+import FailedChecks from './FailedChecks.vue'
 import HandoverState from './HandoverState.vue'
+import LoadingState from './LoadingState.vue'
 import PullDock from './PullDock.vue'
 import PullPanel from './PullPanel.vue'
 import PullSessions from './PullSessions.vue'
@@ -39,9 +41,10 @@ const emit = defineEmits<{
   ci: [ci: NonNullable<RemotePull['ci']>]
   /** Übergeben oder zurückgenommen: Im Backlog steht er jetzt woanders. */
   handed: []
-  open: [row: RemoteRow]
+  /** `suggested`: ein Vorschlag für die Nachricht. */
+  open: [row: RemoteRow, suggested?: string]
   /** Eine neue Session dazu. */
-  session: [from: Continuation]
+  session: [from: Continuation, suggested?: string]
   start: [order: Omit<RemoteStart, 'request'>]
   device: []
 }>()
@@ -74,7 +77,19 @@ const checked = computed(() => ciOf(view.value?.checks))
 watch(answer, () => {
   if (checked.value) emit('ci', checked.value)
 })
-const question = computed(() => (row.value.question ? askedQuestion(row.value.question) : undefined))
+const failedChecks = computed(() => failedNames(view.value?.checks))
+/** Wer von den Prüfungen aus beginnt, will meist, dass sie bestehen. */
+const suggested = computed(() =>
+  tab.value === 'checks' && failedChecks.value.length
+    ? t.value.pulls.fixChecks(failedChecks.value.join(', '))
+    : undefined
+)
+/** Arbeitet hier schon eine Session daran, steht die Frage nur noch zum Lesen da. */
+const question = computed(() => {
+  if (!row.value.question) return undefined
+  const asked = askedQuestion(row.value.question)
+  return working.value ? { ...asked, choices: [] } : asked
+})
 /** Die gewählte Antwort; sie gilt nur für diese Frage. */
 const picked = ref('')
 watch(
@@ -82,7 +97,7 @@ watch(
   () => (picked.value = '')
 )
 /** Das Projekt, in dem die Antwort auf die Frage des Autopiloten eine Session beginnt. */
-const answerIn = computed(() => (row.value.handover === 'question' ? startIn.value : undefined))
+const answerIn = computed(() => (row.value.handover === 'question' && !working.value ? startIn.value : undefined))
 /** Solange der Autopilot ihn hat, beginnt hier sonst nichts. */
 const beginIn = computed(() => (row.value.handover ? undefined : startIn.value))
 /** Der Chat zu diesem Pull Request, in dem man weiterschreibt; was dich braucht, zuerst, wie in der Liste. */
@@ -94,7 +109,7 @@ const states = computed(() => {
   return stateWords({ ...row.value, ...(ci && { ci }) }, messages.value.pullRequests, t.value.pulls)
 })
 const unread = computed(() => {
-  if (failed.value) return t.value.pulls.unread
+  if (failed.value) return t.value.pulls.oneUnread
   return view.value?.problem && t.value.pulls.problem[view.value.problem]
 })
 </script>
@@ -105,7 +120,6 @@ const unread = computed(() => {
     <p class="state">
       <span v-if="row.number !== undefined">#{{ row.number }}</span>
       <span v-for="word in states" :key="word.text" :class="{ bad: word.bad }">{{ word.text }}</span>
-      <span v-if="noWorktree">{{ t.pulls.noWorktree }}</span>
     </p>
     <PullTabs v-model="tab" :panel="panel" />
     <div v-if="unread" class="notice problem" role="status">
@@ -131,12 +145,16 @@ const unread = computed(() => {
         />
       </div>
       <RequestCard v-if="tab === 'overview' && question" v-model="picked" :request="question" />
+      <FailedChecks v-if="tab === 'overview' && failedChecks.length" :names="failedChecks" @open="tab = 'checks'" />
       <PullSessions v-if="tab === 'overview' && sessions.length" :sessions="sessions" @open="$emit('open', $event)" />
-      <p v-if="!view && loading" class="empty" role="status">{{ t.loading }}</p>
-      <PullPanel v-else-if="view" :tab="tab" :view="view" :project="row.project" />
+      <PullPanel v-if="view" :tab="tab" :view="view" :row="row" :no-worktree="noWorktree" />
+      <LoadingState v-else-if="loading" />
+    </div>
+    <div v-if="answerIn && tab !== 'overview'" class="dock choice">
+      <button type="button" class="button primary" @click="tab = 'overview'">{{ t.reply }}</button>
     </div>
     <PullDock
-      v-if="answerIn"
+      v-else-if="answerIn"
       v-model="prompt"
       :pull="row"
       :project="answerIn"
@@ -146,11 +164,17 @@ const unread = computed(() => {
       @start="$emit('start', $event)"
       @device="$emit('device')"
     />
-    <div v-else-if="tab === 'overview' && (giving || chat || beginIn)" class="dock choice">
-      <button v-if="giving" type="button" class="button" :disabled="locked" @click="hand(row.id, 'give')">
+    <div v-else-if="(tab === 'overview' || suggested) && (giving || chat || beginIn)" class="dock choice">
+      <button
+        v-if="giving && tab === 'overview'"
+        type="button"
+        class="button"
+        :disabled="locked"
+        @click="hand(row.id, 'give')"
+      >
         {{ t.autopilot.give }}
       </button>
-      <button v-if="chat" type="button" class="button primary" @click="$emit('open', chat)">
+      <button v-if="chat" type="button" class="button primary" @click="$emit('open', chat, suggested)">
         {{ t.pulls.enter }}
       </button>
       <button
@@ -158,7 +182,7 @@ const unread = computed(() => {
         type="button"
         class="button primary"
         :disabled="!online || handing"
-        @click="$emit('session', { projectId: beginIn })"
+        @click="$emit('session', { projectId: beginIn }, suggested)"
       >
         {{ t.pulls.start }}
       </button>

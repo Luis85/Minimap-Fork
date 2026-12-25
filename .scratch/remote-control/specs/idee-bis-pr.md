@@ -1,6 +1,6 @@
 # Von der Idee zum Backlog
 
-Stand 25.12.2026 · Clickdummy angenommen, Tickets 16 bis 25 gebaut und in der Prüfspalte
+Stand 25.12.2026 · Clickdummy angenommen, Tickets 16 bis 37 gebaut und in der Prüfspalte, 38 offen
 
 ## Problem
 
@@ -91,6 +91,17 @@ Vom Nutzer am 25.12.2026: „The baseline of the backlog should be git, then on 
 28. **Abgleichen:** erst `git fetch` von `origin`, dann GitHub, falls erreichbar. Scheitert eins, gilt das andere weiter. Der Knopf heißt „Abgleichen“ und fehlt nie. Ändert 25.
 29. **GitHub obendrauf:** Von dort kommen Nummer, Entwurf, CI, Reviews, Kommentare und die Übergabe an den Autopiloten. Ohne GitHub fehlen nur diese Angaben.
 30. **Branches ohne Pull Request:** eingeklappt unter dem Backlog, mit Namen, letztem Commit und Abstand zu main.
+
+## Wege zwischen Chat, Sessions und Backlog
+
+Aus dem zweiten Review vom 25.12.2026, das der Nutzer mit Blick auf Bedienung und Informationsarchitektur beauftragt hat. Vorbilder: das Postfach nach Dringlichkeit bei Linear, die Freigaben vom Handy bei Claude Code und Codex.
+
+31. **Was dich braucht, ist überall zu sehen:** Auch am Reiter Backlog steht, wie viele Pull Requests auf eine Antwort warten, und die Zahlen laufen über einer geöffneten Session weiter. Der Rechner holt dafür höchstens alle fünf Minuten einen neuen Stand. Ergänzt 8.
+32. **Die Zeile nennt den Wunsch:** Eine wartende Session zeigt Frage, Befehl oder Datei, aber nur einem Gerät mit dem Recht für Freigaben. Nach einer Antwort führt „Nächste“ zur nächsten wartenden Session.
+33. **Session und Pull Request kennen sich gegenseitig:** Jede Session nennt ihren Pull Request, in der Liste und als Knopf im Kopf.
+34. **Der Pull Request beginnt mit der Arbeit:** Frage, fehlgeschlagene Prüfungen, Sessions, Tickets, dann die gekürzte Beschreibung und die Details. Von roten Prüfungen aus steht in der Session schon ein Vorschlag für die Nachricht. Die übrigen Reiter gehören dem Lesen.
+35. **Ein Projekt für beide Listen:** Die Wahl gilt für Sessions und Backlog und ist in „Neue Session“ vorgewählt. Im Hauptchat ist der Name des Projekts zugleich die Auswahl.
+36. **Zurück führt zum Chat:** Ein anderer Reiter liegt über dem Chat; erst von dort verlässt „Zurück“ die Seite. Ein Reiter öffnet immer seine Liste, nie das zuletzt Geöffnete: Dort steht oben, was dich braucht.
 
 ## Beim Bau zu klären
 

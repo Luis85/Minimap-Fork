@@ -91,12 +91,12 @@ it('nimmt den Fokus nicht weg, wenn man inzwischen woanders ist', async () => {
   expect(document.activeElement).toBe(tab)
 })
 
-it('steht nach „Neue Session“ im Eingabefeld und zurück auf der Liste', async () => {
+it('steht nach „Neue Session“ im Eingabefeld und zurück auf seinem Knopf', async () => {
   const page = await pairedPage()
   await click(page, 'Neue Session')
   expect(document.activeElement?.tagName).toBe('TEXTAREA')
   await back(page)
-  expect(focused()).toBe('H1 Sessions')
+  expect(focused()).toBe('BUTTON Neue Session')
 })
 
 it('steht auf der Liste, wenn die geöffnete Session endet', async () => {

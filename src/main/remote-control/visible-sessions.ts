@@ -17,6 +17,7 @@ import { ideaDraft } from './idea-draft'
 import type { RemoteSources } from './sources'
 
 const QUESTION_CHARS = 200
+const lineOf = (subject: string): string => startOf(subject.split('\n', 1)[0]!, QUESTION_CHARS)
 
 export interface RemoteTarget {
   /** Das Projekt der Session. */
@@ -26,6 +27,8 @@ export interface RemoteTarget {
   session: Session
   /** Eine Idee (remote-control/20); sie bleibt auch stehen, wenn ihr Chat gerade nicht läuft. */
   idea?: RemoteRow['idea']
+  /** Die offene Anfrage eines nativen Chats. */
+  asks?: RemoteRow['asks']
   /** Der Hauptchat des Projekts. */
   main?: true
 }
@@ -52,16 +55,20 @@ export function remoteSessions(sessions: NativeSessions, sources: RemoteSources)
     if ('reason' in found) return { environment, open, session }
     const { snapshot, entry } = found.value
     const main = open && mainChatOf(sessions, environment.path) === session.id
-    if (!entry.idea && !main) return { environment, open, session }
-    const asked = snapshot.phase === 'active' ? snapshot.pending.find(({ kind }) => kind === 'question') : undefined
+    const pending = snapshot.phase === 'active' && !snapshot.control ? snapshot.pending : []
+    const [first] = pending
+    const asks = first && { asks: { kind: first.kind, subject: lineOf(first.subject) } }
+    if (!entry.idea && !main) return { environment, open, session, ...asks }
+    const asked = pending.find(({ kind }) => kind === 'question')
     const resting = !session.status || session.status === 'ended'
     const shown: Session = resting ? { ...session, status: 'free', location: 'app' } : session
-    if (main) return { environment, open, session: shown, main }
+    if (main) return { environment, open, session: shown, main, ...asks }
     return {
       environment,
       open,
       session: shown,
-      idea: asked ? { question: startOf(asked.subject.split('\n', 1)[0]!, QUESTION_CHARS) } : {}
+      ...asks,
+      idea: asked ? { question: lineOf(asked.subject) } : {}
     }
   }
 

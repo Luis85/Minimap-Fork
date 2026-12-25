@@ -1,12 +1,20 @@
 <script setup lang="ts">
-/** Beschreibung, Tickets mit ihrem Stand und die Eckdaten eines Pull Requests. */
+/** Die Tickets eines Pull Requests mit ihrem Stand, der Anfang seiner Beschreibung und die Eckdaten. */
 import { computed } from 'vue'
-import type { RemotePullView } from '../../../../shared/remote/pulls'
+import type { RemotePull, RemotePullView } from '../../../../shared/remote/pulls'
 import { usePrMessages } from '../../composables/use-pr-messages'
 import { useRemoteText } from '../composables/use-remote-text'
 import ChatMessage from './ChatMessage.vue'
+import ClippedText from './ClippedText.vue'
+import TicketProgress from './TicketProgress.vue'
 
-const props = defineProps<{ view: RemotePullView['view']; project: string }>()
+const props = defineProps<{
+  view: RemotePullView['view']
+  project: string
+  progress?: RemotePull['progress']
+  /** Sein Branch liegt auf dem Rechner in keinem Worktree. */
+  noWorktree?: boolean
+}>()
 const t = useRemoteText()
 const messages = usePrMessages()
 const size = computed(() => {
@@ -19,14 +27,9 @@ const size = computed(() => {
 </script>
 
 <template>
-  <section v-if="view.description.trim()">
-    <h2>{{ messages.pullRequests.description }}</h2>
-    <!-- Der Text aus GitHub ist fremd: kleines Markdown ohne HTML, Verweise und Bilder inaktiv. -->
-    <ChatMessage class="description" :text="view.description" :author="messages.pullRequests.description" />
-    <p v-if="view.descriptionCut" class="quiet">{{ t.pulls.cut }}</p>
-  </section>
   <section v-if="view.tickets.items.length">
     <h2>{{ t.pulls.tickets }}</h2>
+    <TicketProgress v-if="progress" :progress="progress" />
     <ul class="rows">
       <li v-for="(ticket, index) in view.tickets.items" :key="index" class="pairs">
         <span>{{ ticket.name }}</span><span class="quiet">{{ ticket.state ?? t.pulls.ticketUnread }}</span>
@@ -35,6 +38,14 @@ const size = computed(() => {
     <p v-if="view.tickets.total > view.tickets.items.length" class="quiet">
       {{ t.pulls.first(view.tickets.items.length, view.tickets.total) }}
     </p>
+  </section>
+  <section v-if="view.description.trim()">
+    <h2>{{ messages.pullRequests.description }}</h2>
+    <!-- Der Text aus GitHub ist fremd: kleines Markdown ohne HTML, Verweise und Bilder inaktiv. -->
+    <ClippedText>
+      <ChatMessage class="description" :text="view.description" :author="messages.pullRequests.description" />
+      <p v-if="view.descriptionCut" class="quiet">{{ t.pulls.cut }}</p>
+    </ClippedText>
   </section>
   <section>
     <h2>{{ t.pulls.details }}</h2>
@@ -48,6 +59,10 @@ const size = computed(() => {
       <template v-if="view.branch">
         <dt>{{ t.pulls.branch }}</dt>
         <dd>{{ view.branch }}<template v-if="view.base"> → {{ view.base }}</template></dd>
+      </template>
+      <template v-if="noWorktree">
+        <dt>{{ t.pulls.worktree }}</dt>
+        <dd>{{ t.pulls.noWorktree }}</dd>
       </template>
       <template v-if="size">
         <dt>{{ messages.pullRequests.changes }}</dt>

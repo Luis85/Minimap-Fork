@@ -66,7 +66,7 @@ it('beginnt mit dem Eingabefeld; die erste Nachricht eröffnet den Hauptchat an 
   const push = vi.spyOn(history, 'pushState')
   await send(page, 'Was ist offen?')
   expect(order()).toMatchObject({ folder: 'chat', project: A, prompt: 'Was ist offen?', profile: 'ask-first' })
-  expect(page.get('.view h1').text()).toBe('Minimap')
+  expect(page.get('.view h1').text()).toBe('minimap')
   expect(page.find('.back').exists()).toBe(false)
   expect(push).not.toHaveBeenCalled()
 })
@@ -93,7 +93,7 @@ it('wechselt zwischen den Projekten und bleibt, wo man ist', async () => {
   expect(field(page, 'Projekt').element.value).toBe(B)
   await field(page, 'Projekt').setValue(A)
   await settle()
-  expect(page.get('.view h1').text()).toBe('Minimap')
+  expect(page.get('.view h1').text()).toBe('minimap')
 })
 
 it('zweigt eine Session ab, auf Wunsch im geteilten Arbeitsordner; Zurück führt in den Chat', async () => {
@@ -104,7 +104,7 @@ it('zweigt eine Session ab, auf Wunsch im geteilten Arbeitsordner; Zurück führ
   computer.views.set('neu', { sequence: 1, status: 'running', writable: false })
   const page = await openPage()
   await click(page, 'Abzweigen')
-  expect(page.get('.view h1').text()).toBe('Neue Session')
+  expect(page.get('.view h1').text()).toBe('Abzweigen')
   const folders = field(page, 'Arbeitsordner')
   expect(folders.element.value).toBe('main')
   expect(folders.findAll('option').map((item) => item.text())).toEqual([
@@ -120,7 +120,7 @@ it('zweigt eine Session ab, auf Wunsch im geteilten Arbeitsordner; Zurück führ
   expect(page.get('.view h1').text()).toBe('Bau ihn')
   vi.spyOn(history, 'go').mockImplementation(() => {})
   await click(page, 'Zurück')
-  expect(page.get('.view h1').text()).toBe('Minimap')
+  expect(page.get('.view h1').text()).toBe('minimap')
 })
 
 it('zeigt ohne das Recht den Weg zu den Rechten', async () => {

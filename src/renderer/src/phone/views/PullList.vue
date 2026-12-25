@@ -6,9 +6,11 @@ import { useProjectFilter } from '../composables/use-project-filter'
 import { useRemoteText } from '../composables/use-remote-text'
 import { looseBranches, pullGroups, type Lane } from '../pull-list'
 import BranchList from './BranchList.vue'
+import LoadingState from './LoadingState.vue'
 import ProjectFilter from './ProjectFilter.vue'
 import PullRow from './PullRow.vue'
 import PullSync from './PullSync.vue'
+import SyncProblems from './SyncProblems.vue'
 
 /** Ohne `list` ist die erste noch unterwegs, mit `failed` ließ sie sich nicht lesen. */
 const props = defineProps<{
@@ -36,11 +38,16 @@ const tone: Partial<Record<Lane, string>> = { question: 'status-needs-you', runn
 </script>
 
 <template>
-  <h1 class="visually-hidden" tabindex="-1">{{ t.tabs.pulls }}</h1>
+  <header class="top">
+    <h1 class="visually-hidden" tabindex="-1">{{ t.tabs.pulls }}</h1>
+    <template v-if="list">
+      <ProjectFilter v-model="project" :projects="names" />
+      <PullSync :projects="states" :syncing="syncing" @sync="$emit('sync')" />
+    </template>
+  </header>
   <div class="scroll">
     <template v-if="list">
-      <ProjectFilter v-model="project" class="project" :projects="names" />
-      <PullSync :projects="states" :syncing="syncing" @sync="$emit('sync')" />
+      <SyncProblems :projects="states" :named="names.length > 1" />
       <p v-if="!groups.length && known" class="empty">{{ list.projects.length ? t.pulls.empty : t.noProject }}</p>
       <section v-for="group in groups" :key="group.lane" :class="tone[group.lane]">
         <h2 class="status-label">
@@ -60,7 +67,7 @@ const tone: Partial<Record<Lane, string>> = { question: 'status-needs-you', runn
       <p role="alert">{{ t.pulls.unread }}</p>
       <button type="button" class="button" @click="$emit('retry')">{{ t.retry }}</button>
     </div>
-    <p v-else class="empty" role="status">{{ t.loading }}</p>
+    <LoadingState v-else />
   </div>
 </template>
 

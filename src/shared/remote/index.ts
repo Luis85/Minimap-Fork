@@ -6,6 +6,7 @@
 import * as v from 'valibot'
 import { remoteDraft } from './draft'
 import { remotePublication } from './publish'
+import { remotePull } from './pulls'
 import { sessionHistorySchema } from '../contract/session-history'
 import { sessionStatuses } from '../session'
 import { handoverParts } from '../sessions/session-handover'
@@ -17,6 +18,8 @@ export const remotePaths = {
   sessions: '/sessions',
   projects: '/projects',
   pulls: '/pulls',
+  /** Welche Pull Requests auf eine Antwort warten, für die Zahl am Reiter. */
+  waiting: '/waiting',
   /** Gleicht das Backlog sofort mit GitHub ab. */
   sync: '/sync',
   prompt: '/prompt',
@@ -143,6 +146,7 @@ const sessionState = {
   waitingFor: v.optional(v.string()),
   limitUntil: v.optional(v.number())
 }
+const requestKind = v.picklist(['question', 'command', 'file', 'tool'])
 export const remoteRow = v.object({
   id: v.string(),
   title: v.string(),
@@ -158,6 +162,10 @@ export const remoteRow = v.object({
       complete: v.optional(v.literal(true))
     })
   ),
+  /** Die Anfrage, die gerade offen ist, in einer Zeile; nur für Geräte, die sie beantworten dürfen. */
+  asks: v.optional(v.object({ kind: requestKind, subject: v.string() })),
+  /** Der offene Pull Request, zu dem sie gehört. */
+  pull: v.optional(remotePull),
   /** Der Hauptchat dieses offenen Projekts (`RemoteProject`). */
   main: v.optional(v.string()),
   /** So lange liegt ihre letzte Aktivität zurück, in Millisekunden. */
@@ -180,7 +188,7 @@ const remoteRequest = v.object({
   requestId: v.string(),
   actionId: v.string(),
   runId: v.string(),
-  kind: v.picklist(['question', 'command', 'file', 'tool']),
+  kind: requestKind,
   subject: v.string(),
   canApprove: v.boolean(),
   /** Ob sich die Aktion auch für die ganze Session erlauben lässt. */

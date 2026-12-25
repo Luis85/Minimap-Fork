@@ -13,6 +13,7 @@ export const manifest = JSON.stringify({
 export function worker(message: string) {
   return `self.addEventListener('install',()=>self.skipWaiting())
  self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()))
+ self.addEventListener('notificationclick',event=>{event.notification.close();event.waitUntil(self.clients.matchAll({type:'window'}).then(([open])=>open?open.focus():self.clients.openWindow('/')))})
  self.addEventListener('fetch',event=>{
  if(event.request.mode==='navigate')event.respondWith(fetch(event.request).catch(()=>new Response(${JSON.stringify(message)},{headers:{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'}})))
  })`

@@ -43,7 +43,7 @@ describe('Koppeln', () => {
     await settle()
     expect(page.find('form').exists()).toBe(false)
     await openTab(page, 'Sessions')
-    expect(page.text()).toContain('Keine laufenden Sessions')
+    expect(page.text()).toContain('Keine Sessions')
   })
 
   it('löst den Code auf dem iPhone erst nach der Wahl ein und führt mit ihm nach Safari', async () => {
@@ -85,7 +85,7 @@ describe('Sessionliste', () => {
     computer.add({ id: 'b', title: 'Wartet', status: 'needs-you', project: 'shop' })
     const page = await pairedPage()
     expect(page.findAll('.row-title').map((row) => row.text())).toEqual(['Wartet', 'Frei'])
-    expect(page.findAll('h2').map((row) => row.text())).toEqual(['1 braucht dich', '1 frei'])
+    expect(page.findAll('h2').map((row) => row.text())).toEqual(['Braucht dich · 1', 'Frei · 1'])
     expect(page.get('nav').text()).toContain('1 braucht dich')
     expect(page.get('.row-meta').text()).toContain('shop')
   })

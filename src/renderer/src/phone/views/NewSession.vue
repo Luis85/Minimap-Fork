@@ -30,6 +30,8 @@ const props = defineProps<{
   source?: (RemoteRow & Continuation) | undefined
   /** Der Pull Request, zu dem sie gehört. */
   pull?: (RemotePull & Continuation) | undefined
+  /** Der Name des Projekts, das die Liste gerade zeigt; leer: alle. */
+  named?: string | undefined
   /** Der Hauptchat: sein Projekt und die zur Wahl. */
   home?: { project: string; projects: RemoteProject[] } | undefined
 }>()
@@ -43,16 +45,18 @@ const prompt = defineModel<string>({ required: true })
 const t = useRemoteText()
 const messages = useMessages()
 const { online } = useConnection()
-const { allowed, projects, project, closed, offer, failed, hint, load, choose } = useOffer(
-  props.source?.projectId ?? props.pull?.projectId ?? props.home?.project
-)
+const { allowed, projects, project, closed, offer, failed, hint, load, choose } = useOffer({
+  fixed: props.source?.projectId ?? props.pull?.projectId ?? props.home?.project,
+  named: props.named
+})
 
 const { choice, pick } = useStartChoice(offer, startingWith(props.source), !!props.source)
 const parts = ref<HandoverParts>({ ask: true, latest: true, files: false })
 const title = computed(() => {
   if (props.pull) return props.pull.title
+  if (!props.source) return t.value.newSession
   // Aus dem Hauptchat zweigt etwas Neues ab; er selbst geht weiter.
-  return props.source && props.source.main === undefined ? messages.value.nativeContinuation.title : t.value.newSession
+  return props.source.main === undefined ? messages.value.nativeContinuation.title : t.value.branchOff
 })
 const drafting = computed(() => offer.value && draftingWith(offer.value, props.source?.provider))
 const shown = computed(() => (choice.value?.folder === 'idea' ? drafting.value : offer.value))

@@ -10,6 +10,9 @@ export function sessionGroups(rows: readonly RemoteRow[]): { status: SessionStat
     .filter((group) => group.rows.length > 0)
 }
 
+/** Ein Statuswort am Anfang einer Zeile; im Satz steht es klein. */
+export const leading = (word: string): string => word.charAt(0).toUpperCase() + word.slice(1)
+
 /** Die Projekte der Liste nach dem Alphabet, für den Filter. */
 export const projectsOf = (rows: readonly RemoteRow[]): string[] =>
   [...new Set(rows.map((row) => row.project))].sort((a, b) => a.localeCompare(b))

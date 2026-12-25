@@ -2,7 +2,7 @@ import { sessionStart } from './session-start'
 
 export const remote = {
   tool: 'Werkzeug',
-  notification: 'Eine Session braucht deine Aufmerksamkeit.',
+  notification: 'Minimap braucht deine Aufmerksamkeit.',
   notifications: 'Benachrichtigen',
   reconnecting: 'Verbinde erneut',
   installHelp:
@@ -58,7 +58,7 @@ export const remote = {
     'Das Handy darf alle laufenden Sessions dieses Rechners und die Pull Requests der offenen Projekte lesen und Sessions der offenen Projekte anschreiben, auch spätere. Der Zugriff endet beim Ausschalten oder Beenden von Minimap.',
   start: 'Remote Control aktivieren',
   stop: 'Remote Control beenden',
-  noSessions: 'Keine laufenden Sessions',
+  noSessions: 'Keine Sessions',
   gone: 'Diese Session ist nicht mehr verfügbar.',
   followUp: 'Nachricht nachreichen',
   instructions: 'Im selben WLAN scannen. Jeder Code koppelt ein Gerät.',
@@ -123,6 +123,11 @@ export const remote = {
   },
   project: 'Projekt',
   allProjects: 'Alle Projekte',
+  /** Eine Anfrage in der Zeile ihrer Session. */
+  asks: (kind: string, subject: string): string => `${kind}: ${subject}`,
+  toRequest: 'Anfrage ansehen',
+  /** Die nächste Session, die wartet. */
+  next: (title: string): string => `Nächste: ${title}`,
   closedProject: 'Projekt nicht geöffnet',
   readOnly: 'Nur lesen',
   earlier: 'Ältere laden',
@@ -149,6 +154,7 @@ export const remote = {
   interruptRun: 'Unterbrechen',
   /** Aus einer Idee wird ein Draft-PR (remote-control/20). */
   idea: {
+    one: 'Idee',
     noWriting: 'Kein Anbieter darf hier schreiben',
     /** Gespräch und Entwurf (remote-control/21). */
     view: 'Ansicht',
@@ -207,6 +213,10 @@ export const remote = {
   noProvider: 'Kein Anbieter freigegeben',
   noProject: 'Kein Projekt geöffnet',
   loading: 'Lädt …',
+  /** Der Rechner antwortet nicht, und es gibt keinen früheren Stand. */
+  notLoaded: 'Nicht geladen',
+  more: 'Mehr',
+  less: 'Weniger',
   unread: 'Angebot nicht lesbar',
   retry: 'Erneut versuchen',
   starting: sessionStart.starting,
@@ -267,14 +277,16 @@ export const remote = {
     built: ({ built, total }: { built: number; total: number }): string => `${built} von ${total} Tickets gebaut`,
     one: 'Pull Request',
     // Sessions zu einem Pull Request (remote-control/13).
-    sessions: 'Laufende Sessions',
+    sessions: 'Sessions',
     enter: 'Zur Session',
     start: 'Session starten',
-    noWorktree: 'Kein Worktree',
+    noWorktree: 'Keiner',
     unlinked: 'Session gestartet, aber nicht mit dem Pull Request verknüpft.',
     readRight: 'Sessions und Pull Requests lesen',
     empty: 'Keine Pull Requests in den offenen Projekten',
     unread: 'Pull Requests nicht lesbar',
+    oneUnread: 'Pull Request nicht lesbar',
+    worktree: 'Worktree',
     gone: 'Dieser Pull Request ist nicht mehr verfügbar.',
     neverSynced: 'Noch nicht abgeglichen',
     noServer: 'Nur auf diesem Rechner',
@@ -304,6 +316,10 @@ export const remote = {
     gap: { none: 'Ohne Diff', cut: 'Diff gekürzt', large: 'Diff zu groß', same: 'Ohne geänderte Zeilen' },
     newest: (shown: number, total: number): string => `Die jüngsten ${shown} von ${total}`,
     first: (shown: number, total: number): string => `Die ersten ${shown} von ${total}`,
+    failedChecks: (count: number): string =>
+      count === 1 ? '1 Prüfung fehlgeschlagen' : `${count} Prüfungen fehlgeschlagen`,
+    /** Vorschlag für die erste Nachricht; der Nutzer sieht und ändert ihn vor dem Senden. */
+    fixChecks: (names: string): string => `Behebe die fehlgeschlagenen Prüfungen: ${names}`,
     noChecks: 'Keine Prüfungen',
     noComments: 'Keine Kommentare',
     noDiff: 'Kein Diff verfügbar',

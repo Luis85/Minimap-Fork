@@ -25,8 +25,9 @@ describe('die Route mit gültigem Zugang und allen Rechten', () => {
     const { chat, windows, provider } = await computer({ mode: 'question' })
     const answer = vi.spyOn(provider, 'answer')
     const phone = await route(chat)
-    const [{ id }] = (await phone.rows()) as [RemoteRow]
+    const [{ id, asks }] = (await phone.rows()) as [RemoteRow]
     const { sequence, requests } = await phone.read(id)
+    expect(asks).toEqual({ kind: requests![0]!.kind, subject: requests![0]!.subject.split('\n', 1)[0] })
     const { requestId, actionId, runId } = requests![0]!
     const pages = windows.splice(0, 2)
     const target = { id, sequence, ...action }

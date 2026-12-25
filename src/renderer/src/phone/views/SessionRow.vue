@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Eine Session als Zeile, überall gleich: Titel, worauf sie wartet oder, bei einer Idee, was sie fragt, Projekt, Ort und wie lange sie ruht. */
+/** Eine Session als Zeile, überall gleich: Titel, was sie gerade will, Projekt, ihr Pull Request, Ort und wie lange sie ruht. */
 import { computed, useTemplateRef } from 'vue'
 import { Lock } from '@lucide/vue'
 import type { RemoteRow } from '../../../../shared/remote'
@@ -7,13 +7,13 @@ import NativeProviderMark from '../../components/sessions/NativeProviderMark.vue
 import { sessionStatusWord, statusClass, waitingWord } from '../../sessions/status'
 import { useRemoteText } from '../composables/use-remote-text'
 import { useRowFocus } from '../composables/use-view-focus'
-import { isReadOnly } from '../session-groups'
+import { isReadOnly, leading } from '../session-groups'
 import AgeWord from './AgeWord.vue'
 
 const props = defineProps<{
   row: RemoteRow
   selected?: boolean
-  /** Nennt den Status selbst, wo ihn keine Überschrift nennt. */
+  /** Am Pull Request: Die Zeile nennt den Status selbst, weil ihn keine Überschrift nennt, und den Pull Request nicht. */
   stated?: boolean
 }>()
 defineEmits<{ open: [] }>()
@@ -23,10 +23,18 @@ const locked = computed(() => isReadOnly(props.row))
 const word = computed(() =>
   props.row.idea?.complete && props.row.status === 'free' ? t.value.idea.complete : sessionStatusWord(props.row.status)
 )
+/** Der Chat selbst ist der Normalfall und braucht kein Wort. */
+const place = computed(() => {
+  const { idea, place: where } = props.row
+  if (idea) return t.value.idea.one
+  return where && where !== 'chat' ? t.value.place[where] : undefined
+})
 const waiting = computed(() => {
-  if (props.row.idea?.question) return props.row.idea.question
+  const { asks, idea } = props.row
+  if (asks) return asks.kind === 'question' ? asks.subject : t.value.asks(t.value[asks.kind], asks.subject)
+  if (idea?.question) return idea.question
   const word = waitingWord(props.row)
-  return word && word.charAt(0).toUpperCase() + word.slice(1)
+  return word && leading(word)
 })
 </script>
 
@@ -39,10 +47,9 @@ const waiting = computed(() => {
         ><span class="status-dot" /><span class="status-word">{{ word }}</span></span
       >
       <span class="word"><NativeProviderMark :provider="row.provider" />{{ row.project }}</span>
-      <span v-if="(row.place && !row.idea) || locked" class="word"
-        ><Lock v-if="locked" :size="13" role="img" :aria-label="t.readOnly" />{{
-          row.place && t.place[row.place]
-        }}</span
+      <span v-if="!stated && row.pull?.number !== undefined">#{{ row.pull.number }}</span>
+      <span v-if="place || locked" class="word"
+        ><Lock v-if="locked" :size="13" role="img" :aria-label="t.readOnly" />{{ place }}</span
       >
       <AgeWord v-if="row.quietMs !== undefined" class="age" :ms="row.quietMs" />
     </span>
@@ -51,8 +58,12 @@ const waiting = computed(() => {
 
 <style scoped>
 .waiting {
-  display: block;
+  display: -webkit-box;
   margin-top: 2px;
+  overflow: hidden;
   font-size: var(--text-m);
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 </style>

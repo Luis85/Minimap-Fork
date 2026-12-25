@@ -16,7 +16,8 @@ import type {
   RemoteHandover,
   RemotePullAnswer,
   RemotePullList,
-  RemotePullSessions
+  RemotePullSessions,
+  RemoteWaiting
 } from '../../shared/remote/pulls'
 
 /** Neue Sessions vom Handy (remote-control/10). Das Recht dazu prüft der Server je Gerät, alles andere der Hauptprozess. */
@@ -36,6 +37,8 @@ export interface RemotePulls {
   /** Ob eine Erweiterung sie anbietet; ohne sie gibt es den Bereich auf dem Handy nicht. */
   available(): boolean
   list(): Promise<RemotePullList>
+  /** Welche auf eine Antwort warten. Dafür sieht der Rechner nur alle paar Minuten auf GitHub nach. */
+  waiting(): Promise<RemoteWaiting>
   /** Gleicht jetzt mit GitHub ab; die nächste Liste nennt den Stand oder den Grund. */
   sync(): Promise<object>
   /** Ohne diesen Pull Request in einem offenen Projekt nichts. */

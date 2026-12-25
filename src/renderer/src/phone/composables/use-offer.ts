@@ -5,14 +5,21 @@ import { listProjects, readOffer } from '../api/starts'
 import { useConnection } from './use-connection'
 import { useRemoteText } from './use-remote-text'
 
-/** Das feste Projekt, sonst das gewählte, sonst das erste; leer, wenn keines davon offen ist. */
-function projectIn(listed: RemoteProject[], chosen: string, fixed: string | undefined): string {
-  const found = listed.find(({ id }) => id === (fixed ?? chosen))
+interface Wanted {
+  /** Nur dieses Projekt; ohne wählt der Nutzer. */
+  fixed?: string | undefined
+  /** Der Name des Projekts, das zur Wahl schon dasteht. */
+  named?: string | undefined
+}
+
+/** Das feste Projekt, sonst das gewählte, sonst das der Liste davor, sonst das erste; leer, wenn keines davon offen ist. */
+function projectIn(listed: RemoteProject[], chosen: string, { fixed, named }: Wanted): string {
+  const found =
+    listed.find(({ id }) => id === (fixed ?? chosen)) ?? (fixed ? undefined : listed.find(({ name }) => name === named))
   return (found ?? (fixed ? undefined : listed[0]))?.id ?? ''
 }
 
-/** `fixed`: nur dieses Projekt, sonst wählt der Nutzer. */
-export function useOffer(fixed?: string) {
+export function useOffer({ fixed, named }: Wanted) {
   const { send, device, online } = useConnection()
   /** `undefined`, bis der Rechner geantwortet hat. */
   const projects = shallowRef<RemoteProject[]>()
@@ -44,7 +51,7 @@ export function useOffer(fixed?: string) {
       return
     }
     projects.value = listed
-    project.value = projectIn(listed, project.value, fixed)
+    project.value = projectIn(listed, project.value, { fixed, named })
     if (!project.value) return
     const read = await readOffer(send, project.value)
     if (own !== round) return

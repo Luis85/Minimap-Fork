@@ -29,11 +29,16 @@ export function useIdeaDraft(session: () => RemoteRow, { view, shows, locked }: 
   const pull = computed(() =>
     list.value?.rows.find((row) => row.number === number.value && row.project === session().project)
   )
+  /** Der Pull Request, zu dem die Session gehört, ob aus einer Idee oder nicht. */
+  const linked = computed(() => {
+    const known = pull.value ?? session().pull
+    return known || number.value ? { known, number: known?.number ?? number.value } : undefined
+  })
   const unpublishable = computed(() => {
     const draft = view.value?.draft
     return !draft || isEmpty(draft) || locked.value || view.value?.status === 'running'
   })
   /** Übergeben lässt sich nur, was auf GitHub den letzten Stand hat. */
   const handable = computed(() => shows.value && !!number.value && !problem.value && !running.value)
-  return { publication, number, complete, publishes, pull, readPulls, unpublishable, handable }
+  return { publication, number, complete, publishes, pull, linked, readPulls, unpublishable, handable }
 }

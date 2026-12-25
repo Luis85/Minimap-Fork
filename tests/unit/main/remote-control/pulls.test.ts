@@ -92,6 +92,23 @@ describe('im Hauptprozess', () => {
     expect(read).not.toHaveBeenCalled()
   })
 
+  it('nennt, welche auf eine Antwort warten, und lässt dafür nur alle fünf Minuten abgleichen', async () => {
+    const { pulls, clock, list, refresh, open } = computer()
+    open.splice(1)
+    const items = [glance('a', { handover: 'question' }), glance('b', { handover: 'running' })]
+    list.mockResolvedValue({ value: { project: 'shop', items, syncedAt: 400_000 } })
+    const [asking] = (await pulls.list()).rows
+    refresh.mockClear()
+    expect(await pulls.waiting()).toEqual({ pulls: [asking!.id] })
+    clock.advance(4 * 60_000)
+    await pulls.waiting()
+    expect(refresh).not.toHaveBeenCalled()
+    clock.advance(60_000)
+    await pulls.waiting()
+    await pulls.waiting()
+    expect(refresh).toHaveBeenCalledOnce()
+  })
+
   it('gleicht nur ab, wenn jemand die Liste ansieht, und nennt Grund und Alter des letzten Stands', async () => {
     const { pulls, clock, list, open, refresh, state } = computer()
     open.splice(1)

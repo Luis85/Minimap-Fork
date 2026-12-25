@@ -35,6 +35,10 @@ async function computer() {
   }))
   const rows: Session[] = []
   const place = vi.fn<Source['place']>(async () => ({ value: { worktree: one, branch: 'csv', sessions: [] } }))
+  const places = vi.fn<Source['places']>(async (input) => {
+    const found = await place({ ...input, id: glance.id })
+    return 'value' in found ? { value: [{ id: glance.id, ...found.value }] } : { reason: 'unavailable' }
+  })
   const link = vi.fn<Source['link']>(async () => ({ value: true }))
   const state = { on: true }
   const views: ImplOf<'pull-request-view', 'main'> = {
@@ -46,7 +50,7 @@ async function computer() {
     folders,
     sources: {
       pulls: () => (state.on ? views : undefined),
-      pullSessions: () => (state.on ? { place, link } : undefined)
+      pullSessions: () => (state.on ? { place, places, link } : undefined)
     }
   })
   const { sources, sessions, provider, chat } = parts
@@ -104,6 +108,16 @@ describe('Laufende Sessions', () => {
       'tiefer',
       'verknüpft'
     ])
+  })
+
+  it('nennen in der Liste ihren Pull Request, sonst keine, und ohne die Erweiterung auch sie nicht', async () => {
+    const { rows, chat, pull, state, clock } = await computer()
+    clock.advance(10_000)
+    rows.push(at('darin', one, { worktree: one }), at('nachbar', ten, { worktree: ten }), at('haupt', '/root'))
+    const linked = async () => Object.fromEntries((await chat.list()).map(({ title, pull: of }) => [title, of?.id]))
+    expect(await linked()).toEqual({ darin: pull, nachbar: undefined, haupt: undefined })
+    state.on = false
+    expect((await linked())['darin']).toBeUndefined()
   })
 
   it('zählen im Hauptordner nicht mit, was in einem Worktree darunter läuft', async () => {

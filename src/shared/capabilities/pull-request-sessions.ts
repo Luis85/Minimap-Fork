@@ -30,6 +30,13 @@ export const pullRequestSessions = defineCapability({
         reasons: ['busy', 'missing', 'conflict'],
         sync: false
       }),
+      /** Alle offenen auf einmal, für die Zeile jeder Session; was sich nicht zuordnen lässt, fehlt. */
+      places: method({
+        input: v.object({ root }),
+        output: v.array(v.object({ id: v.string(), worktree: v.nullable(v.string()), sessions: v.array(v.string()) })),
+        reasons: ['busy'],
+        sync: false
+      }),
       /** Verknüpft eine Session wie der Rechner beim Start aus einem Pull Request; doppelt schadet nicht. */
       link: method({
         input: v.object({ ...pull, session: v.string() }),

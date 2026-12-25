@@ -1,17 +1,19 @@
 <script setup lang="ts">
-/** Die Prüfungen auf GitHub mit Ergebnis und Dauer. */
+/** Die Prüfungen auf GitHub mit Ergebnis und Dauer, Fehlgeschlagene zuerst. */
+import { computed } from 'vue'
 import type { RemotePullView } from '../../../../shared/remote/pulls'
 import { useRemoteText } from '../composables/use-remote-text'
-import { durationWord } from '../pull-words'
+import { durationWord, inUrgency } from '../pull-words'
 
-defineProps<{ checks: RemotePullView['view']['checks'] }>()
+const props = defineProps<{ checks: RemotePullView['view']['checks'] }>()
 const t = useRemoteText()
+const ordered = computed(() => inUrgency(props.checks ?? []))
 </script>
 
 <template>
   <p v-if="!checks?.length" class="empty">{{ checks ? t.pulls.noChecks : t.pulls.noGithub }}</p>
   <ul v-else class="rows">
-    <li v-for="(check, index) in checks" :key="index">
+    <li v-for="(check, index) in ordered" :key="index">
       <span class="name">{{ check.name }}</span>
       <span class="result"
         ><span :class="{ bad: check.state === 'failed' }">{{ t.pulls.check[check.state] }}</span

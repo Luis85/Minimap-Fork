@@ -3,6 +3,7 @@ import type { Ref } from 'vue'
 import type { RemotePull } from '../../../../shared/remote/pulls'
 import type { Route } from '../route'
 import type { useRoute } from './use-route'
+import { createRow } from './use-view-focus'
 
 interface Ways extends Pick<ReturnType<typeof useRoute>, 'route' | 'trail'> {
   /** Ohne Fokussprung. */
@@ -26,11 +27,11 @@ export function useWays({ route, trail, move, go, pulls }: Ways) {
   }
   /** Zurück zu dem, worüber das Formular liegt. */
   function closeForm(): void {
-    const { session } = route.value
-    go({ ...origin(), ...(session && { session }) })
+    const { session, pull } = route.value
+    go({ ...origin(), ...(session && { session }) }, session || pull ? undefined : createRow)
   }
-  /** Der Draft-PR einer Idee; bis ihn jemand gelesen hat (`known`: die Idee selbst), öffnet sich nur die Liste. */
-  function openPull(project: string, number: number, known?: RemotePull): void {
+  /** Der Pull Request einer Session; bis ihn jemand gelesen hat (`known`: die Session selbst), öffnet sich nur die Liste. */
+  function openPull(project: string, number: number | undefined, known?: RemotePull): void {
     const pull = known ?? pulls.value?.find((item) => item.number === number && item.project === project)
     if (pull) go({ tab: 'pulls', pull }, undefined, true)
     else go({ tab: 'pulls' })

@@ -144,12 +144,12 @@ describe('Neue Session', () => {
     computer.state.start = false
     const page = await openPull()
     expect(starter(page)).toBeUndefined()
-    expect(page.text()).not.toContain('Kein Worktree')
+    expect(page.text()).not.toContain('Keiner')
   })
 
-  it('fehlt ohne Worktree, und das steht da', async () => {
+  it('fehlt ohne Worktree, und das steht bei den Details', async () => {
     const page = await openPull({ sessions: [], worktree: false, startIn: undefined })
-    expect(page.get('.state').text()).toContain('Kein Worktree')
+    expect(page.get('.facts').text()).toContain('WorktreeKeiner')
     expect(starter(page)).toBeUndefined()
   })
 

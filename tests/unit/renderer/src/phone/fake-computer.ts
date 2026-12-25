@@ -129,6 +129,8 @@ export function fakeComputer() {
     const ofPull = idIn(remoteItems.pullSessions, path)
     if (state.pulls && ofPull !== undefined) return readPullSessions(ofPull)
     if (state.pulls && path === remotePaths.pulls) return Response.json(pulls)
+    if (state.pulls && path === remotePaths.waiting)
+      return Response.json({ pulls: pulls.rows.flatMap(({ id, handover }) => (handover === 'question' ? [id] : [])) })
     const view = state.pulls && pullViews.get(idIn(remoteItems.pull, path) ?? '')
     if (view === 'pending') return new Response('', { status: 202 })
     return view ? Response.json(view) : new Response('', { status: 404 })

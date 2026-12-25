@@ -397,7 +397,7 @@ it('verknüpft eine Session einmal, auch bei zwei Aufrufen, und keine mit einem 
 it('wartet mit der Verknüpfung, solange eine andere Aktion läuft, aber nicht endlos', async () => {
   const list = vi.fn(async () => ({ reason: 'busy' as const }))
   const wait = vi.fn(async () => undefined)
-  const offer = pullRequestSessions({ list, change: vi.fn(), place: vi.fn() }, wait)
+  const offer = pullRequestSessions({ list, change: vi.fn(), place: vi.fn(), places: vi.fn() }, wait)
   expect(await offer.link({ root, id: 'pr-csv', session: 's1' })).toEqual({ reason: 'busy' })
   expect(list).toHaveBeenCalledTimes(4)
   expect(wait.mock.calls).toEqual([[200], [600], [1500]])

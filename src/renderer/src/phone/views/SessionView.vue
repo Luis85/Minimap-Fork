@@ -5,7 +5,7 @@
  */
 import { computed, nextTick, ref, watch } from 'vue'
 import type { RemotePull } from '../../../../shared/remote/pulls'
-import { MESSAGE_LIMIT, type RemoteProject, type RemoteRow } from '../../../../shared/remote'
+import { MESSAGE_LIMIT, type RemoteRow } from '../../../../shared/remote'
 import { questionParts } from '../../../../shared/sessions/native-question'
 import AppIcon from '../../components/ui/AppIcon.vue'
 import NativeProviderMark from '../../components/sessions/NativeProviderMark.vue'
@@ -14,21 +14,24 @@ import { sessionStatusWord, statusClass } from '../../sessions/status'
 import { useConnection } from '../composables/use-connection'
 import { useRemoteText } from '../composables/use-remote-text'
 import { useChatScroll } from '../composables/use-chat-scroll'
+import type { HomeProject } from '../composables/use-home'
 import { useIdeaDraft } from '../composables/use-idea-draft'
 import { useSession } from '../composables/use-session'
 import { useSpokenAnswer } from '../composables/use-spoken-answer'
 import ComposeDock from '../docks/ComposeDock.vue'
-import ComposerChoice from '../docks/ComposerChoice.vue'
 import DecisionDock from '../docks/DecisionDock.vue'
 import HandoverBar from '../docks/HandoverBar.vue'
 import PublishBar from '../docks/PublishBar.vue'
 import ReadOnlyDock from '../docks/ReadOnlyDock.vue'
 import TerminalDock from '../docks/TerminalDock.vue'
 import type { Continuation } from '../route'
+import { selectValue } from '../select-value'
 import { dockOf, readOnlyReason } from '../session-dock'
 import ChatHistory from './ChatHistory.vue'
 import DraftSwitch from './DraftSwitch.vue'
 import DraftView from './DraftView.vue'
+import LoadingState from './LoadingState.vue'
+import NextSession from './NextSession.vue'
 import RequestCard from './RequestCard.vue'
 import TerminalScreen from './TerminalScreen.vue'
 import ViewHeader from './ViewHeader.vue'
@@ -36,7 +39,9 @@ import ViewHeader from './ViewHeader.vue'
 const props = defineProps<{
   session: RemoteRow
   /** Der Hauptchat: sein Projekt und die, zu denen man wechselt. */
-  home?: { project: string; projects: RemoteProject[] } | undefined
+  home?: { project: string; projects: HomeProject[] } | undefined
+  /** Die nächste Session, die wartet. */
+  next?: RemoteRow | undefined
   /** Ein Text kam an. Als Funktion statt als Ereignis: Es gilt auch, wenn diese Ansicht dann schon zu ist. */
   delivered: (id: string, text: string) => void
 }>()
@@ -46,7 +51,8 @@ const emit = defineEmits<{
   device: []
   continue: [from: Continuation]
   project: [id: string]
-  pull: [number: number, known: RemotePull | undefined]
+  pull: [number: number | undefined, known: RemotePull | undefined]
+  next: [row: RemoteRow]
 }>()
 /** Der nicht abgeschickte Text; er überlebt den Wechsel zur Liste. */
 const draft = defineModel<string>('draft', { required: true })
@@ -62,6 +68,7 @@ const {
   busy,
   refused,
   sending,
+  decided,
   prompt,
   decide,
   reply,
@@ -94,7 +101,7 @@ const answer = computed(() => [choice.value, draft.value.trim()].filter(Boolean)
 const answered = computed(() => !!answer.value && answer.value.length <= MESSAGE_LIMIT)
 /** Bei einer Idee: der Entwurf statt des Gesprächs. */
 const showsDraft = defineModel<boolean>('showsDraft', { default: false })
-const { publication, number, complete, publishes, pull, readPulls, unpublishable, handable } = useIdeaDraft(
+const { publication, number, complete, publishes, pull, linked, readPulls, unpublishable, handable } = useIdeaDraft(
   () => props.session,
   { view, shows: showsDraft, locked }
 )
@@ -151,23 +158,20 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
 
 <template>
   <article>
-    <ViewHeader :title="session.title" :root="!!home" @back="$emit('back')">
+    <ViewHeader :title="home ? session.project : session.title" :root="!!home" @back="$emit('back')">
       <span class="status-label" :class="statusClass(status)" role="status"
         ><span class="status-dot" /><span class="status-word">{{ word }}</span
         ><span v-if="question" class="visually-hidden">: {{ question }}</span></span
       >
-      <ComposerChoice
-        v-if="home && home.projects.length > 1"
-        :label="t.project"
-        :value="home.project"
-        :shown="session.project"
-        @pick="$emit('project', $event)"
-      >
-        <template #icon><NativeProviderMark :provider="session.provider" /></template>
-        <option v-for="item in home.projects" :key="item.id" :value="item.id">{{ item.name }}</option>
-      </ComposerChoice>
-      <span v-else class="project"><NativeProviderMark :provider="session.provider" />{{ session.project }}</span>
-      <template v-if="number || (home && device.start)" #end>
+      <span v-if="!home" class="project"><NativeProviderMark :provider="session.provider" />{{ session.project }}</span>
+      <template v-if="home && home.projects.length > 1" #pick>
+        <select :aria-label="t.project" :value="home.project" @change="$emit('project', selectValue($event))">
+          <option v-for="item in home.projects" :key="item.id" :value="item.id">
+            {{ item.waits ? `${item.name} · ${sessionStatusWord('needs-you')}` : item.name }}
+          </option>
+        </select>
+      </template>
+      <template v-if="(linked && !home) || (home && device.start)" #end>
         <button
           v-if="home"
           type="button"
@@ -178,13 +182,13 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
           {{ t.branchOff }}
         </button>
         <button
-          v-else-if="number"
+          v-else-if="linked"
           type="button"
           class="button quiet pull"
-          :aria-label="`${t.pulls.one} #${number}`"
-          @click="$emit('pull', number, pull)"
+          :aria-label="linked.number === undefined ? t.pulls.one : `${t.pulls.one} #${linked.number}`"
+          @click="$emit('pull', linked.number, linked.known)"
         >
-          #{{ number }}
+          <AppIcon name="branch" /><template v-if="linked.number !== undefined">#{{ linked.number }}</template>
         </button>
       </template>
     </ViewHeader>
@@ -202,7 +206,7 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
         :aria-label="session.title"
         @scroll.passive="onScroll"
       >
-        <p v-if="!view" class="empty loading">{{ t.loading }}</p>
+        <LoadingState v-if="!view" class="loading" />
         <TerminalScreen v-else-if="view.terminal" :frame="view.terminal" />
         <ChatHistory
           v-else
@@ -227,7 +231,7 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
         </button>
       </div>
       <button
-        v-if="!atEnd"
+        v-if="!atEnd && (requestBelow || !request)"
         type="button"
         class="button to-end"
         :class="{ waits: requestBelow }"
@@ -264,8 +268,14 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
       :changed="readPulls"
       @device="$emit('device')"
     />
+    <NextSession v-if="decided && !request && next" :row="next" @open="$emit('next', next)" />
+    <div v-if="showsDraft && request" class="dock choice">
+      <button type="button" class="button primary" @click="showsDraft = false">
+        {{ request.kind === 'question' ? t.reply : t.toRequest }}
+      </button>
+    </div>
     <DecisionDock
-      v-if="dock === 'decision' && request"
+      v-else-if="dock === 'decision' && request"
       :key="requestKey"
       :request="request"
       v-model:answer="draft"

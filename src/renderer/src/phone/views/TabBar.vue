@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Die Reiter am oberen Rand, immer sichtbar, Pull Requests nur mit der Erweiterung; an Chat und Sessions steht, wie viele dich brauchen. */
+/** Die Reiter am oberen Rand, immer sichtbar, Pull Requests nur mit der Erweiterung; an jedem steht, wie viele darin dich brauchen. */
 import { computed } from 'vue'
 import { MessageCircle, Smartphone } from '@lucide/vue'
 import AppIcon from '../../components/ui/AppIcon.vue'
@@ -7,10 +7,10 @@ import { statusCountWord } from '../../sessions/status'
 import { useRemoteText } from '../composables/use-remote-text'
 import { tabs, type Tab } from '../route'
 
-const props = defineProps<{ tab: Tab; waiting: { chat: number; sessions: number }; pulls: boolean }>()
+const props = defineProps<{ tab: Tab; waiting: { chat: number; sessions: number; pulls: number }; pulls: boolean }>()
 defineEmits<{ select: [tab: Tab] }>()
 const t = useRemoteText()
-const waitingAt = (item: Tab): number => (item === 'chat' || item === 'sessions' ? props.waiting[item] : 0)
+const waitingAt = (item: Tab): number => (item === 'device' ? 0 : props.waiting[item])
 const shown = computed(() => tabs.filter((item) => item !== 'pulls' || props.pulls))
 </script>
 

@@ -217,6 +217,22 @@ async function readPulls(scope: RequestScope, id?: string) {
   reply(scope, pulls.available() ? answer?.value : undefined)
 }
 
+/** Die Liste der Sessions; was eine gerade fragt, erfährt nur, wer antworten darf. */
+async function listSessions(scope: RequestScope) {
+  const rows = await scope.chat.list()
+  const control = scope.devices.controls(scope.token)
+  reply(scope, control ? rows : rows.map(({ asks: _asks, ...row }) => row))
+}
+
+/** Wie viele Pull Requests auf eine Antwort warten. */
+async function readWaiting(scope: RequestScope) {
+  const { pulls } = scope.chat
+  if (!pulls.available()) return scope.finish(404)
+  const answer = await soon(scope, pulls.waiting())
+  if (!answer && scope.allowed()) return scope.finish(202)
+  reply(scope, pulls.available() ? answer?.value : undefined)
+}
+
 /** Gleicht das Backlog sofort ab. Es ändert auf GitHub nichts, darum genügt wie beim Lesen die Kopplung. */
 async function syncPulls(scope: RequestScope) {
   const { pulls } = scope.chat
@@ -282,9 +298,10 @@ async function readItem(url: string, response: ServerResponse, scope: RequestSco
 }
 
 async function read(url: string, response: ServerResponse, scope: RequestScope) {
-  if (url === remotePaths.sessions) return reply(scope, await scope.chat.list())
+  if (url === remotePaths.sessions) return listSessions(scope)
   if (url === remotePaths.projects) return readStarts(scope)
   if (url === remotePaths.pulls) return readPulls(scope)
+  if (url === remotePaths.waiting) return readWaiting(scope)
   return readItem(url, response, scope)
 }
 

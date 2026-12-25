@@ -6,6 +6,7 @@
  */
 import type { AbsolutePath } from '../../shared/brands'
 import { branchRow, pullDetails, pullRow } from '../../shared/remote/pull-rows'
+import type { PrGlance } from '../../shared/pull-request-view'
 import type { HandoverMove, HandoverRefusal } from '../../shared/pull-request-handover'
 import type { RemoteBranch, RemoteHanded, RemotePull } from '../../shared/remote/pulls'
 import { shortMemory } from '../../shared/util/short-memory'
@@ -40,6 +41,8 @@ export interface PullTarget {
 const unavailable = { reason: 'unavailable' } as const
 
 const LIST_FRESH_MS = 5_000
+/** So oft sieht der Rechner nach, solange das Handy das Backlog nicht zeigt; wie für die Autopiloten (ADR 0050). */
+const GLANCE_MS = 5 * 60_000
 /** Einzelheiten kosten mehrere Aufrufe bei GitHub. */
 const VIEW_FRESH_MS = 30_000
 /** Kurz, damit ein neuer Versuch wirklich neu fragt, und lang genug, dass ein wartendes Handy die Antwort noch abholt. */
@@ -56,6 +59,8 @@ export function remotePulls({ source, handover, renewed, handToAutopilot, remote
     }, now)
   })
   let memory = readAfresh()
+  /** Wann zuletzt jemand Neues holen ließ. */
+  let refreshedAt = -Infinity
   /** Der Abgleich, den gerade jemand verlangt; wer auch fragt, wartet auf denselben. */
   let syncing: Promise<object> | undefined
   /** Übergaben, die gerade laufen: Wer erneut fragt, wartet auf dieselbe. */
@@ -68,6 +73,13 @@ export function remotePulls({ source, handover, renewed, handToAutopilot, remote
     return id
   }
 
+  /** Die Zeile eines Pull Requests, unter der Kennung, die er in jeder Arbeitskopie seines Projekts hat. */
+  function rowOf(identity: string, { path, name }: { path: AbsolutePath; name: string }, glance: PrGlance): RemotePull {
+    const { id: pull, number } = glance
+    const id = idOf(JSON.stringify([identity, pull]), { root: path, project: name, pull, number })
+    return pullRow(id, name, glance, now())
+  }
+
   /** Was das Handy unter dieser Kennung sah, solange die Freigabe läuft und das Projekt offen ist. */
   function targetOf(id: string): PullTarget | undefined {
     const target = targets.get(id)
@@ -77,6 +89,7 @@ export function remotePulls({ source, handover, renewed, handToAutopilot, remote
   /** Holt im Hintergrund Neues vom Git-Server und von GitHub; die nächste Liste nennt es. Ein Fehlschlag steht dann dort als Grund. */
   function refresh(): void {
     if (!current()) return
+    refreshedAt = now()
     for (const { path } of remote.openProjects())
       void source()
         ?.refresh({ root: path })
@@ -95,6 +108,15 @@ export function remotePulls({ source, handover, renewed, handToAutopilot, remote
 
   const listAt = (offer: PullViews, root: AbsolutePath): Promise<Listed> =>
     memory.lists(root, () => offer.list({ root }).catch(() => unavailable))
+
+  /** Die Zeilen der Pull Requests in `root`, nach der Kennung auf dem Rechner. */
+  async function rowsIn({ path, name }: { path: AbsolutePath; name: string }): Promise<Map<string, RemotePull>> {
+    const offer = source()
+    const listed = offer && (await listAt(offer, path))
+    if (!listed || 'reason' in listed) return new Map()
+    const { project, items } = listed.value
+    return new Map(items.map((glance) => [glance.id, rowOf(project, { path, name }, glance)]))
+  }
 
   /** Die Pull Requests in `root`, an denen der Autopilot nach dem Stand auf dem Rechner arbeitet oder gleich arbeitet. */
   async function handedIn(root: AbsolutePath): Promise<string[]> {
@@ -135,13 +157,8 @@ export function remotePulls({ source, handover, renewed, handToAutopilot, remote
       })
       unassigned.push(...branches.map((branch) => branchRow(name, branch, now())))
       for (const glance of items) {
-        const id = idOf(JSON.stringify([project, glance.id]), {
-          root: path,
-          project: name,
-          pull: glance.id,
-          number: glance.number
-        })
-        rows.set(id, pullRow(id, name, glance, now()))
+        const row = rowOf(project, { path, name }, glance)
+        rows.set(row.id, row)
       }
     }
     return { rows: [...rows.values()], branches: unassigned, projects: [...projects.values()] }
@@ -208,6 +225,7 @@ export function remotePulls({ source, handover, renewed, handToAutopilot, remote
       handing.set(key, work)
       return work
     },
+    rowsIn,
     targetOf,
     at,
     available: () => current() && !!source(),
@@ -216,6 +234,11 @@ export function remotePulls({ source, handover, renewed, handToAutopilot, remote
     list() {
       refresh()
       return list()
+    },
+    async waiting(): ReturnType<RemotePulls['waiting']> {
+      if (now() - refreshedAt >= GLANCE_MS) refresh()
+      const { rows } = await list()
+      return { pulls: rows.filter(({ handover: state }) => state === 'question').map(({ id }) => id) }
     },
     read: (id: string) => at(id, (target) => readAt(id, target))
   }

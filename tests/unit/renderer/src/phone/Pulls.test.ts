@@ -3,7 +3,7 @@ import { enableAutoUnmount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { RemotePullView } from '@src/shared/remote/pulls'
 import { fakeComputer } from './fake-computer'
-import { click, narrow, open, pairedPage, settle } from './phone-page'
+import { click, narrow, open, openTab, pairedPage, settle } from './phone-page'
 
 let computer: ReturnType<typeof fakeComputer>
 enableAutoUnmount(afterEach)
@@ -85,7 +85,8 @@ describe('Liste', () => {
     const [first, second] = page.findAll('.row-meta').map((row) => row.text())
     expect(first).toMatch(/shop.*Blockiert durch #9.*vor 1 Min/)
     expect(second).toMatch(/#12 minimap.*GitHub-Draft.*CI läuft/)
-    expect(page.get('.synced').text()).toMatch(/minimap.*vor 5 Min.*shop.*Noch nicht abgeglichen/)
+    expect(page.get('.sync').text()).toBe('Letzter Abgleich vor 5 Min.')
+    expect(page.get('.lines').text()).toMatch(/^shop.*Noch nicht abgeglichen$/)
     expect(computer.reads.filter((path) => path.startsWith('/pull/'))).toEqual([])
   })
 
@@ -96,7 +97,7 @@ describe('Liste', () => {
     computer.addPull({ id: 'd', title: 'Druck', handover: 'queued' })
     computer.addPull({ id: 'e', title: 'Hilfe', review: true })
     const page = await pairedPage()
-    await click(page, 'Backlog')
+    await openTab(page, 'Backlog')
     expect(page.findAll('.master h2').map((group) => group.text())).toEqual([
       'Braucht dich · 1',
       'Autopilot arbeitet · 1',
@@ -128,8 +129,8 @@ describe('Liste', () => {
     computer.pulls.projects[0] = { name: 'minimap', syncedMs: 5 * 60_000, problem }
     const page = await pairedPage()
     await click(page, 'Backlog')
-    expect(page.get('.synced').text()).toContain(word)
-    expect(page.get('.synced').text()).toMatch(/Letzter Abgleich vor 5 Min/)
+    expect(page.get('.lines').text()).toBe(word)
+    expect(page.get('.sync').text()).toMatch(/Letzter Abgleich vor 5 Min/)
     expect(titles(page)).toEqual(['CSV-Export'])
   })
 
@@ -166,12 +167,13 @@ describe('Liste', () => {
     csv()
     const page = await pairedPage()
     await click(page, 'Backlog')
-    expect(page.get('.synced').text()).toContain('vor 5 Min')
+    expect(page.get('.sync').text()).toContain('vor 5 Min')
+    expect(page.find('.lines').exists()).toBe(false)
     computer.addPull({ id: 'neu', title: 'Druck' })
     await click(page, 'Abgleichen')
     expect(computer.sent.at(-1)).toEqual({ path: '/sync', body: {} })
     expect(titles(page)).toContain('Druck')
-    expect(page.get('.synced').text()).not.toContain('vor 5 Min')
+    expect(page.get('.sync').text()).not.toContain('vor 5 Min')
     expect(page.get('[aria-label="Abgleichen"]').attributes('disabled')).toBeUndefined()
   })
 
@@ -184,7 +186,7 @@ describe('Liste', () => {
     computer.pulls.projects.push({ name: 'minimap', ...state })
     const page = await pairedPage()
     await click(page, 'Backlog')
-    expect(page.get('.synced').text()).toBe(words)
+    expect(page.get('fetchedMs' in state ? '.sync' : '.lines').text()).toBe(words)
     expect(page.find('[aria-label="Abgleichen"]').exists()).toBe(true)
     expect(page.text()).toContain('Keine Pull Requests')
     expect(page.find('.branches').exists()).toBe(false)
@@ -256,7 +258,7 @@ describe('Pull Request', () => {
     csv()
     const page = await openPull()
     await click(page, 'Prüfungen')
-    expect(page.findAll('.rows li').at(-2)!.text()).toMatch(/Unit-Tests\s*Bestanden · 2 min 30 s/)
+    expect(page.findAll('.rows li').at(-1)!.text()).toMatch(/Unit-Tests\s*Bestanden · 2 min 30 s/)
     await click(page, 'Diskussion')
     const panel = page.get('[role="tabpanel"]')
     expect(panel.get('.body').text()).toBe('<b>Bitte</b> **prüfen**')

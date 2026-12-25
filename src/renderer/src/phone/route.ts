@@ -36,8 +36,12 @@ export interface Continuation {
 /** Der Hauptchat ist der Reiter selbst, nichts darüber Geöffnetes. */
 const openedIn = ({ tab, session }: Route) => (tab === 'chat' && session?.main ? undefined : session)
 
-/** Wie viel übereinander offen ist: die Liste 0, eine Session 1, ein neuer Chat über ihr 2. */
-export const depthOf = (route: Route): number => [route.pull, openedIn(route), route.form].filter(Boolean).length
+/**
+ * Wie viel übereinander offen ist. Der Chat ist der Boden: Ein anderer Reiter liegt über ihm, darauf eine Session und ein
+ * neuer Chat. So führt „Zurück“ erst zum Chat, bevor es die Seite verlässt.
+ */
+export const depthOf = (route: Route): number =>
+  [route.tab !== 'chat', route.pull, openedIn(route), route.form].filter(Boolean).length
 
 /** Ob zwei Stellen dasselbe zeigen; die Zeilen selbst können sich inzwischen geändert haben. */
 export function samePlace(one: Route, other: Route): boolean {

@@ -5,15 +5,22 @@ import { listProjects } from '../api/starts'
 import type { Route } from '../route'
 import { useConnection } from './use-connection'
 
+/** Ein Projekt zur Wahl; `waits`: Sein Hauptchat braucht dich. */
+export type HomeProject = RemoteProject & { waits: boolean }
+
 export function useHome(rows: Readonly<Ref<RemoteRow[] | undefined>>, route: Readonly<Ref<Route>>) {
   const { send, device, online } = useConnection()
   const listed = shallowRef<RemoteProject[]>([])
   const picked = ref('')
   const chats = computed(() => rows.value?.filter(({ main }) => main !== undefined) ?? [])
   /** Die offenen Projekte; ohne das Recht zu starten nur die, in denen schon ein Hauptchat besteht. */
-  const projects = computed<RemoteProject[]>(() => {
+  const projects = computed<HomeProject[]>(() => {
     const known = chats.value.map(({ main = '', project }) => ({ id: main, name: project }))
-    return [...new Map([...listed.value, ...known].map((item) => [item.id, item])).values()]
+    const waits = new Set(chats.value.filter(({ status }) => status === 'needs-you').map(({ main }) => main))
+    return [...new Map([...listed.value, ...known].map((item) => [item.id, item])).values()].map((item) => ({
+      ...item,
+      waits: waits.has(item.id)
+    }))
   })
   /** Das gewählte Projekt, sonst das des letzten Gesprächs, sonst das erste. */
   const project = computed(() => {

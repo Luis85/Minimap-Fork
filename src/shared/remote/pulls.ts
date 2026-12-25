@@ -56,6 +56,10 @@ const remotePullView = v.object({
 })
 export type RemotePullView = v.InferOutput<typeof remotePullView>
 
+/** Die Kennungen der Pull Requests, an denen der Autopilot auf eine Antwort wartet. */
+export const remoteWaiting = v.object({ pulls: v.array(v.string()) })
+export type RemoteWaiting = v.InferOutput<typeof remoteWaiting>
+
 /** Die laufenden Sessions eines Pull Requests als Kennungen aus der Liste der Sessions (`RemoteRow`). */
 export const remotePullSessions = v.object({
   sessions: v.array(v.string()),

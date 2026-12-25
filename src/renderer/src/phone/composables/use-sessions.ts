@@ -1,4 +1,4 @@
-/** Die Liste der laufenden Sessions, solange `wanted` gilt: für die Ansicht und die Zahl am Reiter. */
+/** Die Liste der Sessions, auch über einer geöffneten: für die Ansicht, die Zahl am Reiter und die nächste, die wartet. */
 import { computed, shallowRef } from 'vue'
 import type { RemoteRow } from '../../../../shared/remote'
 import { listSessions } from '../api/sessions'
@@ -8,7 +8,7 @@ import { useNotifications } from './use-notifications'
 
 const isMain = ({ main }: RemoteRow): boolean => main !== undefined
 
-export function useSessions(wanted: () => boolean) {
+export function useSessions() {
   const { send } = useConnection()
   const { report } = useNotifications()
   /** `undefined`, bis die erste Liste da ist. */
@@ -32,6 +32,8 @@ export function useSessions(wanted: () => boolean) {
       waiting.value.map((row) => row.id)
     )
   }
-  useLive('', load, wanted)
-  return { rows, others, counts }
+  useLive('', load)
+  /** Die nächste, die dich braucht, außer `id`. */
+  const nextAfter = (id: string | undefined): RemoteRow | undefined => waiting.value.find((row) => row.id !== id)
+  return { rows, others, counts, nextAfter }
 }

@@ -57,7 +57,13 @@ export function directory(
     const found = await remote.collect()
     if (!current()) return []
     forgetMissing(found)
-    return inOrder([...found.values()]).map(ownRow)
+    const targets = inOrder([...found.values()])
+    const linked = await pullSessions.pullsOf(targets)
+    if (!current()) return []
+    return targets.map((target) => {
+      const pull = linked.get(target)
+      return { ...ownRow(target), ...(pull && { pull }) }
+    })
   }
   /** Die Session, an die eine Eingabe geht, oder warum es sie dafür nicht gibt. */
   function select(id: string, authorized = () => true) {
@@ -123,6 +129,7 @@ export function directory(
     targetOf: pulls.targetOf,
     at: pulls.at,
     handedIn: pulls.handedIn,
+    rowsIn: pulls.rowsIn,
     idOf,
     projectOf: projects.idOf
   })
@@ -168,6 +175,7 @@ export function directory(
     pulls: {
       available: pulls.available,
       list: pulls.list,
+      waiting: pulls.waiting,
       sync: pulls.sync,
       read: pulls.read,
       sessions: pullSessions.list,
