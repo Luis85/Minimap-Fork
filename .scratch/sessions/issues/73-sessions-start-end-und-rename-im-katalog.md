@@ -4,11 +4,11 @@
 
 **Type:** task
 
-**Blocked by:** 72, 71, agenten-zugriff/47
+**Blocked by:** 72, 71, agenten-zugriff/47, agenten-zugriff/65
 
 **Status:** ready-for-agent
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 5 · Entscheidungen 75, 92, 100, 117, 177, 222, 236
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 5 · Entscheidungen 75, 92, 100, 117, 177, 222, 236, 267, 278
 
 **Anforderungen:** A2, A4, A11, A24
 
@@ -28,5 +28,9 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
   - Prüfung: review · Test mit einem gesperrten Konto · manual
 - [ ] Ohne Fenster: starten, in der Liste sehen, beenden. Für Anbieter mit direktem Start (`strategy: 'direct'`, heute Codex und Gemini) antwortet `sessions.start` ohne Fenster mit `no-window`, bis 79 gebaut ist (E117).
   - Prüfung: standard · E2E gegen `minimap serve`; Test: direkter Anbieter ohne Fenster antwortet `no-window`; die betroffenen E2E-Journeys · manual
+- [ ] Für jeden anderen Aufrufer als `owner` geht `sessions.start` durch die Regel zu Minimaps Datenordner (agenten-zugriff/65; E267, E278): Der neue Worktree bekommt über `.worktreeinclude` keine Datei daraus; die übrigen kopiert es.
+  - Prüfung: critical · Regeltest aus agenten-zugriff/65: Zeile mit Probe; Test: `.worktreeinclude` nennt ein ignoriertes Whiteboard, im Worktree entsteht keine Kopie · manual
 
 ## Comments
+
+- 2026-12-25 (E278): Letztes Kriterium neu. Der Start bereitet einen Worktree mit derselben Kopie vor wie `git.prepareWorktree` (`prepare` in `src/main/sessions/new-session.ts`; PLAN79-9). agenten-zugriff/65 ist eigener Blocker, weil dieses Ticket nicht an agenten-zugriff/54 hängt.

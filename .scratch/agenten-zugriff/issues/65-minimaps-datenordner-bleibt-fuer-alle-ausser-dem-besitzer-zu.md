@@ -16,10 +16,14 @@ Der Datenordner ist der Ordner, den `appFiles.file()` nennt (`userData`). Darin 
 
 **Die Regel**
 
+- Sie gilt für jeden Pfad, den ein Aufrufer nennt oder der beim Lesen einer Umgebung herauskommt. Was Minimaps Dienste über ihre Ports selbst im Datenordner lesen oder speichern (Einstellungen, Sessions, Vorschläge), ist kein solcher Weg.
 - Gesperrt ist der Datenordner selbst und alles darin, auch jede Sicherung (`.corrupt-…`, `session-backup-*`). Es zählt das aufgelöste Ziel. Bei Git zählt der Pfad im Repository, bezogen auf den Hauptordner, auch für einen früheren Stand und eine gelöschte Datei.
-- Zwei Ausnahmen, beide geschlossen: der Besitzer (Art `owner`: das Fenster samt vertrauten Erweiterungen, E86) und der Sandbox-Ordner (`SandboxPlace.root`, `src/main/sandbox/place.ts`) mit den Sandboxes und ihren Worktrees. Er liegt nur unter macOS und mit eigenem `--user-data-dir` im Datenordner; die Ausnahme hängt am Pfad, nicht an der Umgebung, damit sich die Systeme gleich verhalten.
+- Drei Ausnahmen, eine geschlossene Liste:
+  - der Besitzer (Art `owner`: das Fenster samt vertrauten Erweiterungen, E86);
+  - der Sandbox-Ordner (`SandboxPlace.root`, `src/main/sandbox/place.ts`) mit den Sandboxes und ihren Worktrees. Er liegt nur unter macOS und mit eigenem `--user-data-dir` im Datenordner; die Ausnahme hängt am Pfad, nicht an der Umgebung, damit sich die Systeme gleich verhalten;
+  - nur für den Werkzeugsatz `extensions` der Ordner der einen Erweiterung, die er baut (`extensions/<id>`). Den setzt die App, kein Werkzeug nimmt einen Pfad ([Erweiterungs-API](../../../docs/erweiterungs-api.md), „Grenzen“).
 - Ein gesperrter Pfad ist für den Aufrufer einer außerhalb seines Ordners. Darum gibt es keinen neuen Grund: `outside` im Datei-Port und an den Werkzeugen, an einer Operation der Grund, mit dem sie einen Pfad nach außen schon abweist (heute `outside-scope`).
-- Gefragt wird nur, ob der Aufrufer `owner` ist. Diese Art bringt erst [43](43-das-fenster-ruft-operationen-durch-das-tor-art-owner.md); bis dahin ist jeder Aufrufer des Tors gesperrt, und das Fenster geht nicht durchs Tor.
+- Gefragt wird nur, ob der Aufrufer `owner` ist. Diese Art bringt erst [43](43-das-fenster-ruft-operationen-durch-das-tor-art-owner.md); bis dahin ist jeder Aufrufer des Tors gesperrt, und das Fenster geht nicht durchs Tor. Wer von beiden später gebaut wird, lässt `owner` durch.
 
 **Wege, die es heute gibt** (am Code gelesen, 25. Dezember 2026)
 
@@ -30,48 +34,52 @@ Der Datenordner ist der Ordner, den `appFiles.file()` nennt (`userData`). Darin 
 | dieselben Ordnerwerkzeuge im MCP-Server `folder` (Codex) | `src/main/app/mcp-server-mode.ts`, `src/main/adapters/folder-tools/server-run.ts` |
 | `open.file`, `open.ticket`, `open.view` mit Ticket, `view.highlight` | `fileIn` in `src/main/agent-api/show/handlers.ts` |
 | `files.read` und `files.update` der API v1 aus dem Haupt-Teil einer Nutzer-Erweiterung | `readFile`, `updateFile` in `src/main/ipc/routes/extension-api.ts` |
+| Werkzeugsatz `extensions`: schreibt, prüft und baut in `extensions/<id>` des Datenordners oder `.minimap/extensions/<id>` der Umgebung | `src/main/adapters/extension-tools/folder.ts`; dritte Ausnahme |
 | Produktmodell für `ecs.*`, an festem Ort in der Umgebung | `src/main/agent-api/ecs/handlers.ts` (`ecsModel`) |
 | Dateikopien für eine Interaktionsseite | `src/main/adapters/node-files/interaction-file-copies.ts` |
 | Pfade in `view.show` und `view.capture`, dazu das Bild | `src/main/agent-api/view/`; kein Dateiweg, eigenes Kriterium |
 
-Die übrigen MCP-Server (`studio`, `extensions`, `work-contexts`, die Inbox) sind hier nicht gelesen; der Regeltest ordnet auch sie ein. Der MCP-Server `folder` ist ein eigener Prozess mit eigenem Profil (`serverStart` in `src/main/adapters/studio-tool/host.ts`): Fragt er selbst nach `userData`, bekommt er den falschen Ordner. Den richtigen muss ihm der Kern mitgeben, wie heute den Arbeitsordner (`MINIMAP_TURN_FOLDER`).
+Die Server `studio`, `work-contexts` und die Inbox reichen Aufrufe an Dienste des Kerns weiter; welche ihrer Werkzeuge Dateien der Umgebung anfassen, ist nicht einzeln gelesen, der Regeltest ordnet jedes ein. Der MCP-Server `folder` ist ein eigener Prozess mit eigenem Profil (`serverStart` in `src/main/adapters/studio-tool/host.ts`): Fragt er selbst nach `userData`, bekommt er den falschen Ordner. Den richtigen muss ihm der Kern mitgeben, wie heute den Arbeitsordner (`MINIMAP_TURN_FOLDER`).
 
-**Wer die Regel danach ruft:** dateien/93, 94, 96, 97, git/08, 09, 12, 15, 16, 18, sessions/81, 82, 86, 88, agent-inbox/63, agent-harness/11, app-whiteboards/08, 09, whiteboards/12, 13 und erweiterungen/57, dazu jede spätere Operation mit Dateien. 54 wartet auf dieses Ticket und mit ihm die Gruppen; agent-harness/11, das nicht an 54 hängt, nennt es selbst als Blocker. Geteilte Dateien: `src/shared/agent-api/define-operation.ts` mit 38, 39, 42, 44 und 47, das Rezept mit 34, 38 und 54.
+**Wer die Regel danach ruft:** dateien/93, 94, 96, 97, git/08, 09, 12, 15, 16, 18, sessions/73, 81, 82, 86, 88, agent-inbox/63, agent-harness/11, app-whiteboards/08, 09, whiteboards/12, 13 und erweiterungen/57, dazu jede andere Operation mit Dateien, auch ohne eigenes Kriterium in ihrem Ticket, etwa design-studio/34: Ohne Zeile ist der Regeltest rot. 54 wartet auf dieses Ticket und mit ihm die Gruppen; sessions/73 und agent-harness/11, die nicht an 54 hängen, nennen es selbst als Blocker. Die Zeilen stehen im Regeltest, nicht im Katalog; geteilt ist darum nur das Rezept, mit 34, 38 und 54.
 
 ## Abnahmekriterien
 
 - [ ] Eine Funktion im Kern beantwortet die Frage für einen Pfad und einen Aufrufer. Es zählt das aufgelöste Ziel, auch hinter einem Verweis; gibt es das Ziel noch nicht, sein tiefster vorhandener Ordner. Groß und Klein, Kurznamen und die Schreibung von Umlauten vergleicht sie wie das Dateisystem. Lässt sich nicht feststellen, wohin ein Pfad führt, gilt er als gesperrt. Dieselbe Funktion sagt ohne Aufrufer, ob ein Ziel zu den persönlichen Whiteboards gehört (`whiteboards/`, `whiteboards-personal.json`, `whiteboard-views.json`, samt Sicherungen); die Whiteboards brauchen das auch für den Besitzer.
   - Prüfung: critical · Unit-Test: der Datenordner selbst, eine Datei, eine Sicherung, ein noch fehlendes Ziel, ein Verweis und eine Kette von Verweisen, ein Nachbar mit gleichem Namensanfang, ein Pfad eines früheren Stands in Git; die Frage nach den persönlichen Whiteboards je Datei; Plattformtest unter Windows und macOS mit anderer Schreibweise · manual
-- [ ] Die Funktion antwortet gleich, ob die Umgebung über dem Datenordner liegt, in ihm liegt oder daneben mit einem Verweis hinein. Offen bleiben nur der Besitzer und der Sandbox-Ordner; aus einer Sandbox führt ein Verweis in den übrigen Datenordner nicht hinaus.
-  - Prüfung: critical · Test je Lage der Umgebung und je Art von Aufrufer; Test mit einer Sandbox und einem ihrer Worktrees im Datenordner: Lesen, Schreiben und Suchen gehen, ein Verweis zu `whiteboards/` nicht · manual
+- [ ] Die Funktion antwortet gleich, ob die Umgebung über dem Datenordner liegt, in ihm liegt oder daneben mit einem Verweis hinein. Offen bleiben nur die drei Ausnahmen; aus einer Sandbox führt ein Verweis in den übrigen Datenordner nicht hinaus.
+  - Prüfung: critical · Test je Lage der Umgebung und je Art von Aufrufer; Test mit einer Sandbox und einem ihrer Worktrees im Datenordner: Lesen, Schreiben und Suchen gehen, ein Verweis zu `whiteboards/` nicht; Test: Der Werkzeugsatz `extensions` legt eine Erweiterung in `extensions/<id>` an und baut sie, `read_file` und ein Ordner daneben bleiben zu · manual
 - [ ] Lesen, Schreiben, Anlegen, Löschen, Verschieben und Kopieren eines gesperrten Pfads antworten mit dem Grund für einen Pfad außerhalb des Ordners, gleich ob es dort etwas gibt, und ändern nichts. Dasselbe gilt für eine Handlung an einem Ordner darüber, die den Datenordner mit träfe, etwa Löschen oder Kopieren.
-  - Prüfung: critical · Test je Handlung; Test: vorhandene und fehlende Datei ergeben dieselbe Antwort; Vergleich des Datenordners vorher und nachher · manual
+  - Prüfung: critical · Test je Handlung; Test: vorhandene und fehlende Datei ergeben dieselbe Antwort; Vergleich der Dateien im Datenordner vorher und nachher, ohne das, was Minimaps Dienste selbst speichern · manual
 - [ ] Listen, Suchen und Ströme nennen aus dem Datenordner keinen Namen, keinen Pfad, keinen Treffer und keine Zahl, auch nicht den Namen des Datenordners. Ein Verweis hinein erscheint wie ein Verweis nach außen. Liegt der Sandbox-Ordner darin, erscheinen die Dateien unter ihm mit ihrem Pfad.
   - Prüfung: critical · Test je Art der Antwort mit einem eindeutigen Namen und Inhalt im Datenordner, der nirgends vorkommt; Test: Die Angabe „abgebrochen nach …“ zählt gesperrte Treffer nicht mit · manual
-- [ ] Alle Wege der Tabelle oben gehen durch die Funktion, bis auf die letzte Zeile. Der Fenster-Teil einer vertrauten Erweiterung liest weiter wie der Besitzer, ihr Haupt-Teil nicht (E86).
+- [ ] Alle Wege der Tabelle oben gehen durch die Funktion, bis auf die letzte Zeile, die ihre eigene Regel hat. Der Fenster-Teil einer vertrauten Erweiterung liest weiter wie der Besitzer, ihr Haupt-Teil nicht (E86).
   - Prüfung: critical · Test je Werkzeug und Operation, im Prozess und über den MCP-Server `folder` als echter Prozess; Test der API v1 je Teil einer Erweiterung · manual
 - [ ] Der MCP-Server `folder` bekommt Datenordner und Sandbox-Ordner der laufenden App vom Kern. Fehlt eine der Angaben oder ist sie nicht lesbar, endet er vor der ersten Antwort, wie heute ohne Arbeitsordner.
   - Prüfung: critical · Test mit dem Server als eigenem Prozess mit eigenem Profil: gesperrt ist der Datenordner der App, nicht sein eigener; Test ohne die Angabe · manual
-- [ ] Ein Regeltest führt jede Operation des Katalogs, jedes Werkzeug, das Minimap einem Agenten gibt, jeden MCP-Server und jede Dateimethode der API v1 entweder als „berührt keine Dateien“ oder als „geht durch die Regel“. Er scheitert, wenn ein Eintrag fehlt; wenn einer ohne Dateien einen Zugang zu Dateien oder Git bekommt; und wenn einer mit Dateien keine eigene Probe hat. Dateien berührt, wer sie liest, schreibt, auflistet, sucht, kopiert oder ihren Namen nennt.
-  - Prüfung: critical · Der Regeltest mit je einer Gegenprobe: neuer Eintrag ohne Angabe, falsche Angabe „keine Dateien“, Eintrag ohne Probe, ein Weg an der Funktion vorbei · manual
-- [ ] Die Probe ist für alle dieselbe: Sie ruft einen Eintrag als jeder andere Aufrufer als der Besitzer gegen eine Umgebung über dem Datenordner, eine darin und eine mit Verweis und scheitert, wenn Name oder Inhalt einer Datei daraus in der Antwort steht oder sich dort etwas ändert. Ein neuer Eintrag ergänzt nur seine Zeile und seine Eingabe.
-  - Prüfung: critical · Test der Probe selbst mit einem undichten Eintrag je Art: Inhalt, Name, Änderung · manual
+- [ ] Ein Regeltest führt jede Operation des Katalogs, jedes Werkzeug jedes MCP-Servers und der Schleife lokaler Modelle und jede Methode der API v1 mit genau einer Angabe: „keine Dateien“, „durch die Regel“ oder „eigene Regel“ (nur `view.show` und `view.capture`). Die Namen liest er aus Katalog, Werkzeuglisten und Vertrag, nicht aus einer zweiten Liste; fehlt eine Angabe, scheitert er. Hat ein Eintrag mehrere Arten oder Bereiche (`scope`), braucht jede ihre Zeile. Dateien berührt, wer sie liest, schreibt, auflistet, sucht, kopiert oder ihren Namen nennt.
+  - Prüfung: critical · Der Regeltest mit je einer Gegenprobe: neuer Eintrag ohne Angabe, neue Art ohne Zeile, „eigene Regel“ an einem dritten Eintrag · manual
+- [ ] Die Angabe allein genügt nicht, jede Zeile wird ausgeführt. „Keine Dateien“ läuft mit einer gültigen Eingabe bis zu seiner Antwort und scheitert, sobald er einen Port für Dateien, Suche oder Git ruft. „Durch die Regel“ läuft durch die gemeinsame Probe.
+  - Prüfung: critical · Gegenprobe: falsche Angabe „keine Dateien“; eine Eingabe, die schon am Schema scheitert; ein Weg an der Funktion vorbei · manual
+- [ ] Die Probe ist für alle dieselbe: Sie legt im Datenordner Dateien mit eindeutigem Namen und Inhalt ab und ruft den Eintrag mit jeder Art von Aufrufer außer `owner`, gegen eine Umgebung über dem Datenordner, eine darin und eine mit Verweis. Sie scheitert, wenn Name oder Inhalt in der Antwort steht oder sich eine dieser Dateien ändert, eine neue daneben oder eine Kopie anderswo entsteht. Dieselbe Eingabe muss an einer gleichen Datei neben dem Datenordner wirken, sonst scheitert die Probe auch: Eine Eingabe, die nichts trifft, belegt nichts. Eine neue Art von Aufrufer ohne Probe lässt der Typ nicht zu.
+  - Prüfung: critical · Test der Probe selbst: je ein undichter Eintrag mit Inhalt, Name, Änderung und Kopie; ein Eintrag, dessen Eingabe nichts trifft · manual
 - [ ] `view.show` und `view.capture` haben eine eigene Regel, weil sie zeigen, was der Mensch geöffnet hat, und keinen Pfad entgegennehmen: Zeigt eine Fläche des Fensters eine gesperrte Datei oder ihren Diff, nennen `subject`, `panes` und `text` keinen Namen und keinen Pfad, nur die Art der Fläche. `view.capture` gibt davon kein Bild: Es lehnt mit einem eigenen geschlossenen Grund ab, oder die Fläche fehlt im Bild und steht in `partial`. Das gilt für jede Fläche, die Namen, Vorschau oder Inhalt daraus zeigt (Explorer, Suche, Vorschau, Diff, geteilte Ansicht), und auch, wenn sie erst während der Aufnahme erscheint. Ohne eine solche Fläche antworten beide wie vorher.
   - Prüfung: critical · Test je Operation mit Datei, Diff und geteilter Ansicht, mit `view`, `see` und `control`; Test: Wechsel zwischen Anfrage und Aufnahme ergibt kein Bild davon; Sichtprüfung des Bildes in der laufenden App · manual
 - [ ] Der Besitzer und Minimaps eigene Dienste arbeiten wie vorher: Explorer, Vorschau und Suche des Fensters zeigen den Datenordner weiter, und der Kern schreibt seine Daten über seine Ports.
-  - Prüfung: standard · Bestehende Tests laufen unverändert; Test: Die Probe als Besitzer liefert Namen und Inhalt · manual
-- [ ] `docs/architecture.md` nennt die Regel in der Tabelle „welches Werkzeug prüft welche Regel“; `docs/howto/neue-operation-der-agenten-api.md` sagt, was eine Operation mit Dateien tun muss.
+  - Prüfung: standard · Bestehende Tests laufen unverändert; Test: Die Funktion lässt den Besitzer durch, mit dem Benutzerordner als Umgebung und mit dem Datenordner selbst · manual
+- [ ] `docs/architecture.md` nennt die Regel im Abschnitt „Richtung → Werkzeug“; `docs/howto/neue-operation-der-agenten-api.md` sagt, was eine Operation mit Dateien tun muss.
   - Prüfung: standard · Dokumente im Diff; Regeltest der Dokumente · manual
 
 ## Nicht abgedeckt
 
-- Ein Agent mit eigenem Terminal oder eigenen Lesewerkzeugen liest, was das Benutzerkonto lesen darf. Das kann Minimap nicht verhindern (E278).
+- Ein Agent mit eigenem Terminal oder eigenen Lesewerkzeugen liest, was das Benutzerkonto lesen darf. Das kann Minimap nicht verhindern (E278). Hat er es gelesen, steht es im Verlauf seiner Session, und wer den Verlauf lesen darf, sieht es dort.
+- Gesperrt ist der Datenordner der laufenden App. Der einer zweiten Minimap mit anderem Profil (etwa der Entwicklungs-App) ist für sie ein gewöhnlicher Ordner.
 - Was jemand außerhalb von Minimap aus dem Datenordner herauskopiert oder in Git eingecheckt und in einem Worktree ausgecheckt hat, ist am neuen Ort eine gewöhnliche Datei. Dasselbe gilt für einen harten Link.
 
 ## Comments
 
 - 2026-12-25: Angelegt nach E278 und dem Rat des Reviews (PLAN79-7 bis 12): eine Sperre an einer Stelle mit Regeltest statt eines Schutzes je Ticket. Schritt 3, ohne Blocker, damit es vor 54 und den Gruppen fertig ist.
-- 2026-12-25 (Auslegung, keine neue Entscheidung): „Projekte, die absichtlich darin liegen, wie Sandboxes“ ist hier der Sandbox-Ordner. Einen anderen Ort für Projekte im Datenordner legt Minimap nicht an. Wer dort von Hand einen Ordner öffnet, etwa `extensions/<id>` für eine eigene Erweiterung, arbeitet darin selbst weiter; Agenten kommen über Minimaps Werkzeuge nicht hinein. Soll das anders sein, entscheidet der Nutzer.
+- 2026-12-25 (Auslegung, keine neue Entscheidung): „Projekte, die absichtlich darin liegen, wie Sandboxes“ sind hier der Sandbox-Ordner und `extensions/<id>` für den Werkzeugsatz `extensions`, der dort heute schon arbeitet. Öffnet der Nutzer `extensions/<id>` selbst als Umgebung, arbeitet er darin weiter; Agenten kommen über die übrigen Werkzeuge von Minimap nicht hinein. Soll das anders sein, entscheidet der Nutzer.
 - 2026-12-25 (Auslegung): Eine Datei für eine Interaktionsseite gibt der Nutzer einzeln frei. Die Seite gehört aber dem Agenten; eine Datei im Datenordner lässt sich darum nicht freigeben.
 - 2026-12-25 (Gegenüberstellung): Was die Kriterien je Ticket vorher verlangten und was jetzt gilt.
 
@@ -84,6 +92,7 @@ Die übrigen MCP-Server (`studio`, `extensions`, `work-contexts`, die Inbox) sin
 | dateien/97 | Ergebnis, Momentaufnahme und Änderung; Verweis, der im Strom entsteht | bleibt, Probe je Operation und Strom |
 | git/08, 09, 12 | keine Namen, kein Patch, früherer Stand; Grund statt Wirkung; nichts ans Modell | bleibt, Probe je Art |
 | git/15, 16 | kein Kriterium (PLAN79-9) | keine Art überschreibt oder löscht dort etwas |
+| sessions/73 | kein Kriterium | der neue Worktree bekommt über `.worktreeinclude` nichts daraus |
 | git/18 | kein Kriterium (PLAN79-9) | Vorbereiten kopiert nichts daraus; Aufräumen löscht nichts daraus |
 | sessions/81 | kein Name in `native.folderFiles` | bleibt |
 | sessions/82, 86, 88 | kein Kriterium (PLAN79-8) | Lesen, Übergeben und Vormerken abgewiesen |
