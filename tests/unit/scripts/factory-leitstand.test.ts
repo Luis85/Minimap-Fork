@@ -64,6 +64,13 @@ describe('Stufe eines Pakets', () => {
     expect(see(file('bau', { packages: held })).warnings).toEqual([])
   })
 
+  it('zählt auch einen Befund, den der Art-Director in lauf.json führt', () => {
+    const findings = [{ id: 'K4', package: 'offline', severity: 'P0', title: 'Kasse stürzt ab', owner: 'bau' }]
+    const { packages, summary: brief } = overview({ ...RUN, findings }, [built, file('review', FREE)], { now: NOW })
+    expect(packages[0]).toMatchObject({ stage: 'gebaut', hold: 'Kasse stürzt ab (P0, bau)' })
+    expect(brief.status).toBe('Hakt')
+  })
+
   it('bleibt gebaut, solange ein P0 oder P1 offen ist; ein P2 hält nichts auf', () => {
     const finding = (severity: string) => ({
       findings: [{ id: 'K1', package: 'offline', severity, title: 'Bon fehlt', owner: 'bau' }]
