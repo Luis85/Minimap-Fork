@@ -26,7 +26,7 @@ export const folderPaths: Record<Folder, string> = { claude: '.claude/skills', a
 export function referencesIn(text: string): Reference[] {
   const links = [...text.matchAll(/\]\(([^)]+)\)/g)].map((m) => m[1] ?? '')
   const found = links.map((path): Reference => {
-    const workflow = /^\.minimap\/workflows\/(.+)\.json$/.exec(path)?.[1]
+    const workflow = /^\.minimap\/workflows\/(.+)\.bpmn$/.exec(path)?.[1]
     if (workflow) return { kind: 'workflow', target: workflow, missing: !workflows.includes(workflow) }
     return { kind: 'file', target: path, missing: !projectFiles.includes(path) }
   })

@@ -23,7 +23,7 @@ const groups = computed(() => {
 function confirm() {
   const [kind = '', target = ''] = chosen.value.split('|')
   if (kind === 'tool') model.insert('`' + target + '`')
-  else model.insert(kind === 'file' ? `[${target}](${target})` : `[${target}](.minimap/workflows/${target}.json)`)
+  else model.insert(kind === 'file' ? `[${target}](${target})` : `[${target}](.minimap/workflows/${target}.bpmn)`)
   emit('close')
 }
 </script>

@@ -97,7 +97,7 @@ github:
 
 ## Offen
 
-1. Wie steht ein Verweis auf einen Workflow im Text des Skills?
+1. Wo liegen die Notizen zu einem Skill unter `.minimap/`?
 2. Welche Zahlen lassen sich für Codex, Gemini und Ollama zeigen? (Recherche)
 
 ## Änderungen
@@ -129,6 +129,7 @@ github:
 - **D17 Bei Abweichung erst entscheiden, dann bearbeiten:** Weichen beide Fassungen ab, ist der Skill im Editor nur lesbar, bis man eine übernimmt oder beide zusammenführt. Grund: So geht keine Änderung verloren. Folge: Bewusst verschiedene Fassungen pflegt man als Dateien über den Explorer.
 - **D18 Seitenleiste mit zwei kurzen Gruppen:** „Zu verbessern“ und „Zuletzt bearbeitet“. Grund: Man sieht auch im Editor, was als Nächstes dran ist. Folge: Die vollständige Liste gibt es nur in der Übersicht.
 - **D19 Umbenennen passt Entwürfe an, Veröffentlichtes wird genannt:** Verweise in Skills und Workflow-Entwürfen ändern sich nach der Vorschau mit, veröffentlichte Fassungen nicht. Grund: Veröffentlichte Fassungen sind unveränderlich, und der alte Name soll nicht als zweiter Skill liegen bleiben. Folge: Ein veröffentlichter Workflow findet den Skill erst wieder mit einer neuen Fassung; die Vorschau sagt das vorher.
+- **D20 Workflow als Link auf den Entwurf:** `[Name](.minimap/workflows/<name>.bpmn)`. Grund: Normales Markdown, das jeder Agent öffnen kann. Folge: Der Entwurf kann weiter sein als die veröffentlichte Fassung.
 
 </details>
 

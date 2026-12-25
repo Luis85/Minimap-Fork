@@ -51,7 +51,7 @@ const releaseText = `# Release Notes schreiben
 4. Schreibe den Eintrag in [CHANGELOG.md](CHANGELOG.md).
 5. Prüfe den Ton gegen [docs/tonfall.md](docs/tonfall.md).
 
-Danach geht es im Workflow [release-vorbereiten](.minimap/workflows/release-vorbereiten.json) weiter.
+Danach geht es im Workflow [release-vorbereiten](.minimap/workflows/release-vorbereiten.bpmn) weiter.
 `
 
 const testText = `# Tests ergänzen
@@ -126,7 +126,7 @@ export function sampleSkills(): Skill[] {
       id: 'pr-pruefen',
       name: 'pr-pruefen',
       description: 'Prüft einen Pull Request gegen die Projektregeln.',
-      text: { claude: '# Pull Request prüfen\n\nErzeugt aus dem Workflow [pull-request-pruefen](.minimap/workflows/pull-request-pruefen.json).\n' },
+      text: { claude: '# Pull Request prüfen\n\nErzeugt aus dem Workflow [pull-request-pruefen](.minimap/workflows/pull-request-pruefen.bpmn).\n' },
       place: 'workflow',
       grants: [],
       hooks: [],
