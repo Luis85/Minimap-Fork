@@ -1,10 +1,16 @@
 // Wer außerhalb des App-Rahmens einen seiner Stores importiert (oberflaechen-architektur/18, A17): Die Listen unter
 // `scripts/quality/app-frame/store-importers/`, eine je Bereich der importierenden Datei, nennen den Stand und schrumpfen
-// nur. Eine Zeile ohne ihren Import ist rot, ebenso eine Liste, deren Zahl in der ersten Zeile nicht stimmt (Proben dazu in
-// `rahmen-liste.test.ts`, für beide Ordner). Ein Import ohne Zeile steht in Stufe 0 nur in der Ausgabe; scharf stellt ihn
+// nur. Eine Zeile ohne ihren Import ist rot, ebenso eine Liste, deren Zahl in der ersten Zeile nicht stimmt, und eine Datei,
+// die keine der erlaubten Listen ist (Proben dazu in `rahmen-liste.test.ts`, für beide Ordner). Ein Import ohne Zeile steht in Stufe 0 nur in der Ausgabe; scharf stellt ihn
 // oberflaechen-architektur/25 mit `STORE_IMPORTERS_ENFORCED` in `scripts/lib/app-frame.mjs`.
 import { describe, expect, it } from 'vitest'
-import { judgeStoreImporters, parseList, readStoreImporterLists } from '../../scripts/lib/app-frame.mjs'
+import {
+  areaFilesOf,
+  judgeStoreImporters,
+  parseList,
+  readFrameLists,
+  readStoreImporterLists
+} from '../../scripts/lib/app-frame.mjs'
 import { frameStoreImporters, readClasses, readImports } from './rahmen-liste'
 
 const classes = readClasses()
@@ -54,10 +60,14 @@ describe('Die Rechnung findet als Importeur', () => {
     ['einen fachlichen Dialog', 'components/dialogs/AutopilotDialog.vue'],
     ['den Renderer-Teil einer Erweiterung', 'plugins/git/probe.ts'],
     ['den Host der Erweiterungen', 'plugins/index.ts'],
-    ['eine gemeinsame Datei', 'composables/use-busy.ts'],
-    ['eine Fachdatei im Ordner des Rahmens', 'components/frame/EnvironmentTerminals.vue']
+    ['eine gemeinsame Datei', 'composables/use-busy.ts']
   ])('%s', (_name, path) => {
     expect(found(renderer(path))).toEqual([`${renderer(path)} → ${view}`])
+  })
+
+  // Die erste Fachdatei der Ausgangslisten; ist die letzte umgezogen, entfällt der Fall.
+  it.each(areaFilesOf(readFrameLists()).slice(0, 1))('eine Fachdatei im Ordner des Rahmens: %s', (areaFile) => {
+    expect(found(areaFile)).toEqual([`${areaFile} → ${view}`])
   })
 
   it('keine Datei des Rahmens und keinen Import eines anderen Stores', () => {
@@ -86,7 +96,19 @@ describe('Der Vergleich mit den Listen', () => {
     expect(judgeStoreImporters([listed, fresh], own, true)).toMatchObject({ exit: 1, added: [fresh] })
   })
 
-  it('erkennt beides an den echten Listen', () => {
+  it('ist bei einer neuen Zeile in einer neuen Liste rot, auch solange ein neuer Import nur gemeldet wird', () => {
+    const given = new Map([...own, ['neuer-bereich', parseList(`Zeilen: 1\n${fresh}`)]])
+    expect(judgeStoreImporters([listed, fresh], given, false)).toMatchObject({ exit: 1, added: [fresh] })
+  })
+
+  it('lässt eine gelöschte Liste bis zur scharfen Sperre grün, nennt aber ihren Import und die fehlende Datei', () => {
+    const { exit, added, message } = judgeStoreImporters([listed], new Map(), false)
+    expect({ exit, added }).toEqual({ exit: 0, added: [listed] })
+    expect(message).toContain('scripts/quality/app-frame/store-importers/costs.txt')
+    expect(judgeStoreImporters([listed], new Map(), true).exit).toBe(1)
+  })
+
+  it.skipIf(entries.length === 0)('erkennt beides an den echten Listen', () => {
     // Die Listen als Fund, nicht die Importe: Ein neuer Import im Repo, den der erste Test nur meldet, bricht diesen nicht.
     const [solved, ...rest] = entries.map(({ line }) => line)
     const { exit, added, orphaned } = judgeStoreImporters([...rest, fresh], lists)
