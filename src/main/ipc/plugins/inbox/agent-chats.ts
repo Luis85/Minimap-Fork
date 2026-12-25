@@ -150,7 +150,7 @@ export function inboxAgentChats({ coordinator, files, delivery }: ChatSources): 
           known.set(root, state)
           listener.changed(root)
         },
-        emergency: () => listener.emergency()
+        emergency: (root) => listener.emergency(root)
       })
     }
   }

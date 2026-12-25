@@ -146,7 +146,7 @@ export function agentBench({
     /** „Notstopp in allen Ordnern“: Wie in der Inbox ist die Pause gespeichert, bevor laufende Arbeit abbricht. */
     emergency() {
       this.pause(true)
-      for (const { emergency } of followers) emergency()
+      for (const { emergency } of followers) emergency(ROOT)
     },
     followers,
     forget: (id: string) =>

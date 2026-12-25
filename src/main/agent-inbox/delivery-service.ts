@@ -31,8 +31,8 @@ type Listener = (snapshot: DeliverySnapshot) => void
 interface DeliveryObserver {
   /** Der neue Stand eines Ordners, auch ohne Fenster. */
   changed(root: AbsolutePath, snapshot: DeliverySnapshot): void
-  /** Notstopp in allen Ordnern, nachdem jeder seine Pause gespeichert hat oder es nicht konnte. */
-  emergency(): void
+  /** Notstopp in diesem Ordner: Er hat seine Pause gespeichert oder konnte es nicht. Kein Ordner wartet auf andere. */
+  emergency(root: AbsolutePath): void
 }
 type WatchInbox = (
   root: AbsolutePath,
@@ -168,12 +168,14 @@ export function createInboxDelivery(parts: DeliveryServiceParts) {
 
   async function emergency(): Promise<DeliveryCommandResult> {
     const results = await Promise.all(
-      [...environments.values()].map(
-        async ({ engine }) => (await engine)?.manage({ action: 'emergency' }) ?? unavailable
-      )
-    ).finally(() => {
-      for (const observer of observers) observer.emergency()
-    })
+      [...environments].map(async ([root, { engine }]) => {
+        try {
+          return (await (await engine)?.manage({ action: 'emergency' })) ?? unavailable
+        } finally {
+          for (const observer of observers) observer.emergency(root)
+        }
+      })
+    )
     return results.some((result) => 'reason' in result) ? unavailable : { ok: true }
   }
   const unavailable: DeliveryCommandResult = { reason: 'unavailable' }

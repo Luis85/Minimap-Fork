@@ -45,8 +45,11 @@ type AgentChatRefusal = 'chat-archived' | 'chat-missing' | 'answer-unconfirmed'
 export interface AgentPauseListener {
   /** Die Pause unter diesem Ordner ist anders, oder ihr Stand ist erst jetzt lesbar. */
   changed(root: AbsolutePath): void
-  /** Notstopp in allen Ordnern: Laufendes endet. Die Pause ist dann schon gespeichert. */
-  emergency(): void
+  /**
+   * Notstopp unter diesem Ordner: Laufendes endet. Seine Pause ist dann schon gespeichert, oder das scheiterte. „In
+   * allen Ordnern“ meldet jeden einzeln, sobald er so weit ist.
+   */
+  emergency(root: AbsolutePath): void
 }
 
 export interface AgentChats {
@@ -73,6 +76,6 @@ export interface AgentChats {
    * nicht lesbar, gelten alle als pausiert, wie bei der Zustellung der Inbox.
    */
   paused(root: AbsolutePath, agentId: string): Promise<(chat: string) => boolean>
-  /** Meldet Pausen und den Notstopp aller Ordner; das Ergebnis meldet ab. */
+  /** Meldet Pausen und Notstopps aller Ordner; das Ergebnis meldet ab. */
   follow(listener: AgentPauseListener): Disposable
 }

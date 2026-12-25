@@ -21,8 +21,8 @@
  * - **Pause und Notstopp der Inbox (AGENT-3):** Ist die Inbox oder der Chat pausiert, liest der Agent dort keine neue
  *   Nachricht und beginnt weder Lesen noch Gedanken; beides wartet und läuft mit dem Fortsetzen von selbst, einmal.
  *   Was schon läuft, geht zu Ende, und seine Antwort geht hinaus. Der Notstopp bricht laufende Gedanken aller Ordner
- *   ab; ihre Nachricht gilt wie nach „Stoppen“ als abgebrochen beantwortet, so wie ein Turn der Inbox dabei
- *   abgebrochen endet und nicht von selbst wiederkehrt.
+ *   ab, je Ordner sobald dessen Pause steht; ihre Nachricht gilt wie nach „Stoppen“ als abgebrochen beantwortet, so wie
+ *   ein Turn der Inbox dabei abgebrochen endet und nicht von selbst wiederkehrt.
  * - **Profil des Projekts:** Gehört die Adresse des Agenten inzwischen einem Profil des Projekts, ruht er ohne
  *   Neustart: Er liest nichts und beginnt keine Wirkung. Ein laufender Gedanke geht zu Ende, seine Antwort bleibt im
  *   Journal beschlossen. Fehlt das Profil wieder, holt der nächste Weckruf Zurückgehaltenes nach; hat das Profil die
@@ -437,8 +437,8 @@ export function createAgentRuntime(given: AgentRuntimeParts): AgentRuntime {
       chats: now,
       watch: now.follow({
         changed: messageReceived,
-        emergency() {
-          for (const instance of instances.values()) instance.stopThoughts()
+        emergency(root) {
+          for (const instance of instances.values()) if (instance.root === root) instance.stopThoughts()
         }
       })
     }

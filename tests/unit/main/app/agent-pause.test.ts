@@ -18,6 +18,7 @@ import {
   type InboxDelivery
 } from '@src/main/agent-inbox'
 import { createAgentRuntime, type AgentRuntime } from '@src/main/agents'
+import type { InboxJournal, OpenInboxJournal } from '@src/main/ports/inbox-journal'
 import { inboxAgentChats } from '@src/main/ipc/plugins/inbox/agent-chats'
 import type { TurnInput } from '@src/shared/agent-provider'
 import { defaultDeliverySettings } from '@src/shared/agent-inbox/delivery'
@@ -36,12 +37,27 @@ describe('Pause und Notstopp erreichen den mitgelieferten Agenten', () => {
   let app: ReturnType<typeof start>
   const writer = createInboxThreadWriter(files)
   const log = { error: vi.fn() }
+  /** Wie das Journal der Zustellung eines Ordners seine nächste Zeile speichert; ohne Eintrag wie immer. */
+  const saving = new Map<AbsolutePath, () => Promise<void>>()
+  const openJournal: OpenInboxJournal = async (root) => {
+    const journal = await coordinator.openDelivery(root)
+    if ('reason' in journal) return journal
+    const append: InboxJournal['append'] = async (...line) => {
+      try {
+        await saving.get(root)?.()
+      } catch {
+        return { reason: 'unavailable' }
+      }
+      return journal.append(...line)
+    }
+    return { lines: journal.lines, append, close: () => journal.close() }
+  }
 
   /** Zustellung und Laufzeit wie nach einem Start der App, über denselben Dateien. */
   function start() {
     const turns: { input: TurnInput; signal: AbortSignal; finish(body: string): void }[] = []
     const delivery: InboxDelivery = createInboxDelivery({
-      openJournal: coordinator.openDelivery,
+      openJournal,
       watchInbox: () => ({ read: async () => snapshot([message(1)]), dispose: () => undefined }),
       provider: { authStatus: async () => 'signed-in' },
       now: Date.now,
@@ -82,6 +98,7 @@ describe('Pause und Notstopp erreichen den mitgelieferten Agenten', () => {
   }
 
   beforeEach(async () => {
+    saving.clear()
     base = await realpath(await mkdtemp(join(tmpdir(), 'agent-pause-')))
     coordinator = createInboxCoordinator({
       host: inboxHost((...names) => absolutePath(join(base, 'userdata', ...names))),
@@ -146,6 +163,33 @@ describe('Pause und Notstopp erreichen den mitgelieferten Agenten', () => {
     await vi.waitFor(() => expect(app.turns).toHaveLength(3))
     await settled()
     expect(app.turns.slice(2).map(({ input }) => input.cwd)).toEqual([here])
+  })
+
+  it('stoppt mit dem Notstopp je Ordner, sobald dessen Pause steht, auch wenn ein anderer hängt', async () => {
+    const [here, there] = [await open('eins'), await open('zwei')]
+    await ask(here, 'Hier?')
+    await ask(there, 'Dort?')
+    await vi.waitFor(() => expect(app.turns).toHaveLength(2))
+    const running = () => app.turns.flatMap(({ input, signal }) => (signal.aborted ? [] : [input.cwd]))
+    let release = (): void => undefined
+    const held = new Promise<void>((resolve) => (release = resolve))
+    saving.set(there, () => held)
+    const result = app.delivery.emergency()
+    await vi.waitFor(() => expect(running()).toEqual([there]))
+    await vi.waitFor(async () => expect(await answers(here)).toEqual([replies.thoughtFailed(faults.canceled)]))
+    expect(await answers(there)).toEqual([])
+    release()
+    expect(await result).toEqual({ ok: true })
+    expect(running()).toEqual([])
+  })
+
+  it('stoppt auch dort, wo sich die Pause nicht speichern lässt', async () => {
+    const root = await open('eins')
+    await ask(root, 'Hier?')
+    await vi.waitFor(() => expect(app.turns).toHaveLength(1))
+    saving.set(root, () => Promise.reject(new Error('Kein Platz')))
+    expect(await app.delivery.emergency()).toEqual({ reason: 'unavailable' })
+    expect(app.turns[0]!.signal.aborted).toBe(true)
   })
 
   it('bleibt nach einem Neustart pausiert, auch bevor die Zustellung den Ordner kennt, und setzt von selbst fort', async () => {
