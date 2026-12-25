@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 import type { NativeEvent, NativeSnapshot } from './native-session'
-import { identifier, subject } from './native-values'
+import { identifier, requestSubject } from './native-values'
 
 /**
  * Eine Erlaubnis „Für diese Session erlauben“ (G15): gilt bis zum Schließen der Session und wird nie gespeichert.
@@ -15,7 +15,7 @@ import { identifier, subject } from './native-values'
 export const nativeGrant = v.variant('kind', [
   v.strictObject({ kind: v.literal('all') }),
   v.strictObject({ kind: v.literal('file') }),
-  v.strictObject({ kind: v.literal('command'), command: subject }),
+  v.strictObject({ kind: v.literal('command'), command: requestSubject }),
   v.strictObject({ kind: v.literal('tool'), name: identifier, serverEntry: v.optional(identifier) })
 ])
 export type NativeGrant = v.InferOutput<typeof nativeGrant>

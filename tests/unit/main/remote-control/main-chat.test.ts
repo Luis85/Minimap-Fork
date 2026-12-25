@@ -70,6 +70,20 @@ it('bleibt nach seinem Ende stehen und geht mit der nächsten Nachricht weiter',
   expect(start.mock.lastCall![0].prompt).toBe('Weiter')
 })
 
+it.each([
+  ['der Hauptchat', {}],
+  ['ein gewöhnlicher Chat', { folder: 'main' as const }]
+])('geht nach einem Abriss mit der nächsten Nachricht weiter: %s', async (_name, part) => {
+  const { begin, chat, provider, sessionId, start } = await share()
+  const { id } = await begin(part)
+  provider.report(sessionId(), { kind: 'connection-lost' })
+  const view = await chat.read(id)
+  expect(view).toMatchObject({ writable: true, restarts: true, ending: { kind: 'unknown' } })
+  expect((await chat.list()).find((row) => row.id === id)).toMatchObject({ status: 'free' })
+  await vi.waitFor(async () => expect(await chat.send(id, 'Weiter', view!.sequence)).toEqual({ value: true }))
+  expect(start.mock.lastCall![0].prompt).toBe('Weiter')
+})
+
 it('beginnt neu, sobald der alte archiviert ist', async () => {
   const { begin, sessions, sessionId } = await share()
   const first = await begin()

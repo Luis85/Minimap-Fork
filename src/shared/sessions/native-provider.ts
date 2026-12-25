@@ -15,6 +15,7 @@ import {
   runId,
   sequence,
   nativeSessionId as sessionId,
+  requestSubject,
   subject,
   threadId
 } from './native-values'
@@ -161,7 +162,7 @@ export type NativeSteer = v.InferOutput<typeof nativeSteer>
 export const nativeStart = v.strictObject({ ...nativeInterrupt.entries, config, contents, ...nativeMessage })
 export type NativeStart = v.InferOutput<typeof nativeStart>
 
-const target = { ...nativeInterrupt.entries, requestId, actionId, subject }
+const target = { ...nativeInterrupt.entries, requestId, actionId, subject: requestSubject }
 const replied = v.strictObject({ ...target, decision: v.literal('reply'), text: subject })
 const decided = v.strictObject({ ...target, decision: v.picklist(['approve', 'deny']) })
 /**

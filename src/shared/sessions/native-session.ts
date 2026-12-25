@@ -10,6 +10,7 @@ import {
   nativeReason,
   providerId,
   nativeRequestId as requestId,
+  requestSubject,
   runId,
   sequence,
   nativeSessionId as sessionId,
@@ -28,7 +29,7 @@ const request = v.strictObject({
   requestId,
   actionId,
   kind: v.picklist(['question', 'command', 'file', 'tool']),
-  subject,
+  subject: requestSubject,
   tool: v.optional(identifier),
   serverEntry: v.optional(identifier),
   change: v.optional(

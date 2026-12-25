@@ -10,7 +10,7 @@ collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "feature/idee-bis-backlog"
-base: "main"
+base: "feature/zielarchitektur-umbau-tickets"
 worktree: ".claude/worktrees/feature-idee-bis-backlog"
 created_at: "2026-12-24T20:37:01.593Z"
 updated_at: "2026-12-25T17:31:24.494Z"

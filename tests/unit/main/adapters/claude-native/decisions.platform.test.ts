@@ -115,12 +115,20 @@ describe('Einmalige Dateifreigaben', () => {
     expect(channel.denied('other')).toBe(true)
     expect(channel.write).toHaveBeenCalledTimes(2)
   })
+  it('legt auch einen langen Befehl ganz zur Freigabe vor', async () => {
+    const channel = setup('approval', true)
+    const input = { command: 'x'.repeat(65_536) }
+    channel.control(request('Bash', input))
+    expect(await channel.answer(answer(channel.card(), 'approve'))).toEqual({ value: true })
+    expect(channel.response()).toEqual(allowed(input))
+  })
   it.each([
     { command: 'pwd', run_in_background: true },
     { command: 'pwd', dangerouslyDisableSandbox: true },
     { command: 'pwd', cwd: '/tmp' },
     { command: ' ' },
-    { command: 'pwd\u202e' }
+    { command: 'pwd\u202e' },
+    { command: 'x'.repeat(65_537) }
   ])('verweigert verdeckte oder erweiterte Shell-Aufrufe %#', (input) => {
     const channel = setup('approval', true)
     channel.control(request('Bash', input))

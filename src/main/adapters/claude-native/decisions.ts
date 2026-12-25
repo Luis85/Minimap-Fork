@@ -4,7 +4,7 @@ import * as v from 'valibot'
 import { entryInside, type PathPlatform, sameFolder } from '../../../shared/path-containment'
 import { catalogueTexts, type PromptTextOf } from '../../../shared/prompts/text-of'
 import type { ProviderAnswer, NativeStart } from '../../../shared/sessions/native-provider'
-import { actionId, identifier, nativeRequestId, subject } from '../../../shared/sessions/native-values'
+import { actionId, identifier, nativeRequestId, requestSubject, subject } from '../../../shared/sessions/native-values'
 import type { NativeEvent } from '../../../shared/sessions/native-session'
 import { questionCard } from '../../../shared/sessions/native-question'
 import type { NativeReply } from '../../ports/native-agent-provider'
@@ -62,7 +62,7 @@ function ask(item: Question, id: string, action: Command['tool_use_id']): Card |
 }
 
 const bash = v.strictObject({
-  command: subject,
+  command: requestSubject,
   description: v.optional(v.string()),
   timeout: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(1), v.maxValue(600000))),
   run_in_background: v.optional(v.literal(false)),
