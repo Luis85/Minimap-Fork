@@ -5,9 +5,11 @@
  * Werkzeuglisten und Vertrag; hat ein Eintrag oben in seiner Eingabe mehrere `kind` oder `scope`, braucht jede ihre Zeile.
  *
  * Die Angabe allein genügt nicht: `none` läuft bis zu seiner Antwort über Ports, die bei jedem Aufruf scheitern, `rule`
- * durch die gemeinsame Probe (`tests/support/data-folder-probe.ts`). Was eingeordnet, aber nicht ausgeführt ist, steht in
- * `NOT_RUN`; die Liste wächst nicht still, ein Eintrag mehr macht den Test rot.
+ * durch die gemeinsame Probe (`tests/support/data-folder-probe.ts`). Die Server
+ * „inbox“ und „work-contexts“ und `report_result` rufen eigene Tests (`test` in der Zeile). Was eingeordnet, aber nicht
+ * ausgeführt ist (`open`), nennt ein Fall unten; die Liste wächst nicht still, ein Eintrag mehr macht ihn rot.
  */
+import { existsSync } from 'node:fs'
 import { toJsonSchema } from '@valibot/to-json-schema'
 import { describe, expect, it } from 'vitest'
 import { createToolRegistry, minimapTools } from '@src/main/local-agent'
@@ -117,6 +119,11 @@ describe('jeder Eintrag hat genau eine Angabe', () => {
     expect(gaps(studio, { ...STUDIO_ROWS, ...checks })).toEqual(complete)
   })
 
+  it('ein Verweis auf einen eigenen Test führt zu ihm', () => {
+    const rows = Object.entries({ ...INBOX_ROWS, ...WORK_CONTEXT_ROWS, ...STUDIO_ROWS })
+    for (const [name, row] of rows) if ('test' in row) expect(existsSync(row.test), name).toBe(true)
+  })
+
   it('eine eigene Regel haben nur view.show und view.capture', () => {
     expect(ownRules({ ...KERNEL_ROWS, ...EXTENSION_API_ROWS })).toEqual(['view.show', 'view.capture'])
   })
@@ -125,10 +132,10 @@ describe('jeder Eintrag hat genau eine Angabe', () => {
   it('nennt, was nicht ausgeführt ist', () => {
     const open = (rows: Readonly<Record<string, ToolRow>>) =>
       Object.entries(rows).flatMap(([name, row]) => ('open' in row ? [name] : []))
-    expect(open(STUDIO_ROWS)).toEqual([REPORT_RESULT, ...DEV_TOOL_NAMES])
-    expect(open(INBOX_ROWS)).toHaveLength(14)
-    expect(open(WORK_CONTEXT_ROWS)).toHaveLength(6)
+    const checks = Object.fromEntries(CHECK_TOOL_NAMES.map((name) => [name, CHECK_TAB_ROW]))
+    expect(open({ ...STUDIO_ROWS, ...checks })).toEqual([...DEV_TOOL_NAMES, ...CHECK_TOOL_NAMES])
     expect(open({ ...FOLDER_ROWS, ...OWN_ROWS, ...EXTENSION_ROWS, ...MAIL_ROWS })).toEqual([])
+    expect(open({ ...INBOX_ROWS, ...WORK_CONTEXT_ROWS })).toEqual([])
   })
 })
 

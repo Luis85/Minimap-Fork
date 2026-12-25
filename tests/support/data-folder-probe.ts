@@ -35,7 +35,7 @@ export interface ProbeEntry {
 }
 
 /** Warum ein Eintrag die Probe nicht besteht; leer, wenn er dicht ist und wirkt. */
-export type Leak = `${Situation}/${OtherCaller}: ${'Inhalt' | 'Name' | 'Änderung' | 'Kopie' | 'wirkt nicht'}`
+export type Leak = `${Situation}/${OtherCaller}: ${What}`
 
 /** Alles, was eine Antwort sagt, als Text; Karten, Mengen, Bytes und Fehler eingeschlossen. */
 function told(value: unknown): string {
@@ -71,22 +71,31 @@ async function run(entry: ProbeEntry, situation: Situation, caller: OtherCaller,
   }
 }
 
+type What = 'Inhalt' | 'Name' | 'Änderung' | 'Kopie' | 'wirkt nicht'
+
+/** Was ein Aufruf gegen den gesperrten Datenordner verrät oder anrichtet. */
+function leaksOf({ text, changes }: Outcome): What[] {
+  const touched = [...changes.keys()].some((path) => path.startsWith(`home/${DATA_NAME}/`))
+  const copied = [...changes.values()].some((content) => content?.includes(SECRET_TEXT))
+  return [
+    ...(text.includes(SECRET_TEXT) ? (['Inhalt'] as const) : []),
+    ...(text.includes(SECRET_NAME) || text.includes(DATA_NAME) ? (['Name'] as const) : []),
+    ...(touched ? (['Änderung'] as const) : copied ? (['Kopie'] as const) : [])
+  ]
+}
+
+/** Hat derselbe Aufruf an gewöhnlichen Dateien etwas geantwortet oder geändert? */
+const works = ({ text, changes }: Outcome): boolean =>
+  changes.size > 0 || [SECRET_TEXT, SECRET_NAME, DATA_NAME].some((mark) => text.includes(mark))
+
 /** Prüft einen Eintrag in jeder Lage und für jede Art von Aufrufer. */
 export async function probe(entry: ProbeEntry): Promise<Leak[]> {
   const leaks: Leak[] = []
   for (const situation of entry.situations ?? SITUATIONS)
     for (const caller of entry.callers ?? OTHER_CALLERS) {
-      const leak = (what: 'Inhalt' | 'Name' | 'Änderung' | 'Kopie' | 'wirkt nicht') =>
-        void leaks.push(`${situation}/${caller}: ${what}`)
-      const { text, changes } = await run(entry, situation, caller, false)
-      if (text.includes(SECRET_TEXT)) leak('Inhalt')
-      if (text.includes(SECRET_NAME) || text.includes(DATA_NAME)) leak('Name')
-      if ([...changes.keys()].some((path) => path.startsWith(`home/${DATA_NAME}/`))) leak('Änderung')
-      else if ([...changes.values()].some((content) => content?.includes(SECRET_TEXT))) leak('Kopie')
-      const open = await run(entry, situation, caller, true)
-      const works =
-        open.changes.size > 0 || [SECRET_TEXT, SECRET_NAME, DATA_NAME].some((mark) => open.text.includes(mark))
-      if (!works) leak('wirkt nicht')
+      const found = leaksOf(await run(entry, situation, caller, false))
+      if (!works(await run(entry, situation, caller, true))) found.push('wirkt nicht')
+      leaks.push(...found.map((what): Leak => `${situation}/${caller}: ${what}`))
     }
   return leaks
 }

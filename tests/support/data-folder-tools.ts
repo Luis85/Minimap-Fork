@@ -16,6 +16,8 @@ import { succeeded } from './data-folder-operations'
 export type ToolRow =
   | { files: 'none'; input: unknown }
   | { files: 'rule'; probe: ProbeEntry }
+  /** Läuft in einem eigenen Test, der jedes Werkzeug des Servers ruft. */
+  | { files: 'none' | 'rule'; test: string }
   /** Eingeordnet, aber nicht ausgeführt: Der Test nennt sie in seiner Liste der Lücken. */
   | { files: 'none' | 'rule'; open: string }
 
@@ -118,7 +120,6 @@ export const MAIL_ROWS: Readonly<Record<string, ToolRow>> = {
   minimap_send: { files: 'none', input: { text: 'Hallo', targets: [{ kind: 'new', name: 'Neu' }] } }
 }
 
-const inbox = 'liest und schreibt `.minimap/chats` und `.minimap/agents` über den Koordinator der Inbox'
 /** Der Server „inbox“: Sein Koordinator bekommt nur Dateien mit der Regel (`forAgents` in der Erweiterung, `inbox-stdio`). */
 export const INBOX_ROWS: Readonly<Record<string, ToolRow>> = Object.fromEntries(
   [
@@ -136,10 +137,10 @@ export const INBOX_ROWS: Readonly<Record<string, ToolRow>> = Object.fromEntries(
     'acknowledge',
     'wait_for_reply',
     'delivery_status'
-  ].map((name) => [name, { files: 'rule', open: inbox }])
+  ].map((name) => [name, { files: 'rule', test: 'tests/unit/main/agent-inbox/data-folder.platform.test.ts' }])
 )
 
-const contexts = 'liest den Bestand der Arbeitsstände in SQLite; den Git-Ordner fragt nur seine Zuordnung zum Projekt'
+/** Der Server „minimap-work-contexts“ liest den Bestand der Arbeitsstände in SQLite, keine Datei der Umgebung. */
 export const WORK_CONTEXT_ROWS: Readonly<Record<string, ToolRow>> = Object.fromEntries(
   [
     'list_work_contexts',
@@ -148,13 +149,13 @@ export const WORK_CONTEXT_ROWS: Readonly<Record<string, ToolRow>> = Object.fromE
     'suggest_work_context_change',
     'report_work_context_progress',
     'work_context_history'
-  ].map((name) => [name, { files: 'none', open: contexts }])
+  ].map((name) => [name, { files: 'none', test: 'tests/unit/main/work-contexts/mcp-data-folder.test.ts' }])
 )
 
 const tab = 'steuert den Prüftab über den Gast-Host'
 /** Der Server „studio“ ohne die öffentlichen ECS-Werkzeuge, die gleich hier laufen. */
 export const STUDIO_ROWS: Readonly<Record<string, ToolRow>> = {
-  report_result: { files: 'rule', open: 'schreibt das Ergebnis in die Datei des Auftrags unter `.minimap/studio`' },
+  report_result: { files: 'rule', test: 'tests/unit/main/studio/tool-data-folder.platform.test.ts' },
   open_dev_browser: { files: 'none', open: 'öffnet eine Seite des Dev-Servers' },
   dev_status: { files: 'none', open: 'nennt den Stand des Dev-Browsers' },
   dev_close: { files: 'none', open: 'schließt den Dev-Browser' },

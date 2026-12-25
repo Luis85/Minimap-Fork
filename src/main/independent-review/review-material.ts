@@ -55,6 +55,16 @@ function* reviewFiles(files: CommittedFile[], uncommitted: UncommittedFile[]) {
   }
 }
 
+/** Ohne die Dateien aus Minimaps Datenordner; bei einer Umbenennung zählen beide Namen. */
+async function openFiles(files: ReturnType<typeof reviewFiles>, closed: Trees['closed']) {
+  const listed = [...files]
+  if (!closed) return listed
+  const hidden = await Promise.all(
+    listed.map(async ({ entry }) => (await closed(entry.path)) || (!!entry.from && (await closed(entry.from))))
+  )
+  return listed.filter((_file, index) => !hidden[index])
+}
+
 type Listing = Extract<Read['details'], { ok: true }>
 
 /** Binäre Dateien stehen ohne Inhalt in der Liste; die Review nennt sie als ungeprüft. */
@@ -69,8 +79,7 @@ async function changesOf(
   if (!files || !uncommitted || files.length !== details.fileCount) return
   const changes = []
   let remaining = room
-  for (const { source, entry } of reviewFiles(files, uncommitted)) {
-    if ((await closed?.(entry.path)) || (entry.from && (await closed?.(entry.from)))) continue
+  for (const { source, entry } of await openFiles(reviewFiles(files, uncommitted), closed)) {
     const patch = await diff({ path, source, file: entry.path })
     const binary = 'reason' in patch ? patch.reason === 'binary' : patch.binary
     if ('reason' in patch && !binary) return
