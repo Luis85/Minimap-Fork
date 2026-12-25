@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T17:00:00Z",
+  "updated": "2026-12-25T17:02:00Z",
   "state": "arbeitet",
   "doing": "prüft vier Lieferungen für Meilenstein 1 des Umbaus",
   "session": "https://claude.ai/code/session_012v81oVgrL42mh2GoBjcod2",
@@ -86,6 +86,13 @@
       "review": {
         "verdict": "hält",
         "commit": "90e50b3f9e697bfa19293b9e71380ed74c29f430"
+      }
+    },
+    {
+      "id": "agenten-zugriff-36",
+      "review": {
+        "verdict": "hält",
+        "commit": "00dca249b1740cc2e9f71de75f22d0c295f4d012"
       }
     }
   ],
@@ -560,6 +567,30 @@
       "severity": "P2",
       "title": "Warten ohne Terminal liest jede Sekunde alle Transkripte",
       "owner": "umbau",
+      "state": "offen"
+    },
+    {
+      "id": "KIT-28",
+      "package": "kit",
+      "severity": "P2",
+      "title": "Release-Datei mit gefaltetem Text schreibt quadratisch langsam",
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "AGENT-37",
+      "package": "agent",
+      "severity": "P2",
+      "title": "Logik in weiteren Ports",
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "MCP41-3",
+      "package": "agenten-zugriff-41",
+      "severity": "P2",
+      "title": "autopilots.propose lässt Bedingungen mit gesperrten Namen still fallen",
+      "owner": "improvement",
       "state": "offen"
     }
   ],

@@ -27,3 +27,5 @@ Geprüft: `git diff ad0b51aed..eab512fce` und Merge c9935769b auf `4f770aacc5c86
 Abweichung 11, zu nennen: Listen der Werkzeuge in `mcp-server.test.ts`, `agent-api-parts.test.ts` (beide auch auf main), `contributed-operations.test.ts`, `tools-offered.test.ts` um die zwei festen Namen länger, `view-face.test.ts` filtert sie heraus. Kriterium 1 trägt das.
 
 Nicht geprüft: echte Sessions mit Claude Code und Codex, E2E, Windows, macOS.
+
+**MCP41-3 (P2, owner improvement):** *Regel: Eine Bedingung fällt nie still weg.* `where` und `inputs` in `autopilots.propose` (`propose-an-autopilot.ts:48`) sind `v.record`; Schlüssel wie `__proto__` oder `constructor` verschwinden ohne Fehler. Gemeldet von Improvement, nicht nachgestellt. Vorschlag: mit `invalid-input` ablehnen.

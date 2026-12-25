@@ -308,3 +308,5 @@ Umfang: a69807198 und b21d7680a. Ein Prüfer, ein Gegenprüfer.
 | AGENT-36 | P1 | improvement | `docs/architecture.md:314` und der Absatz „Geprüfter Client im Port“: Mehr Laufzeit gehört nicht in einen Port | `src/main/ports/turn-reader.ts:33-71`: `readTurn` ruft den Port auf, führt Zustand, fängt Würfe und entscheidet fachlich über das Ende. Kein Werkzeug prüft das. Ohne Wirkung für den Nutzer | nach `src/shared/` legen und den Strom übergeben statt des Ports; ein Wurf beim Start muss weiter als `unclear` enden. Den Ort in agent-harness/13 nachziehen |
 
 Verworfen: fehlender Test für einen Fehlschlag mit verworfener Session (Lücke stimmt, die behauptete Folge nicht). Nicht geprüft: CRAP mit gemessener Abdeckung.
+
+**AGENT-37 (P2, owner improvement, auch auf `main`, kein Halt):** *Regel, docs/architecture.md, Tabelle „Hauptprozess“: In `src/main/ports/` stehen nur Schnittstellen und Daten.* Gemeldet beim Beheben von AGENT-36, am Code nachgelesen: `settledLongAgo` (`interaction-store.ts`), `toChoices` und `storedProfile` (`session-choices.ts`), `ruleKeeps` (`file-watcher.ts`). Ein Ticket für alle.
