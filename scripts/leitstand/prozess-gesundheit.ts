@@ -47,6 +47,10 @@ export interface Health {
   because: MetricId[]
   /** Was den Fluss aufhalten könnte, aber noch keine Aussage hat. */
   open: MetricId[]
+  /** Es wartet zwar nichts zu lange, aber das belegt nicht, dass etwas fließt. */
+  doubt?: 'idle' | 'quiet' | undefined
+  /** Fachbereiche, die länger still sind als erlaubt: Von ihnen fehlt vielleicht, was wartet. */
+  silent: string[]
 }
 
 type Facts = Omit<Process, 'metrics' | 'health' | 'bottleneck'>
@@ -111,18 +115,32 @@ export function metricsOf(facts: Facts): Metrics {
   ]
 }
 
+/** Warum aus „es wartet nichts zu lange“ kein „läuft“ folgt: Es ist nichts da, oder seit Langem ändert niemand etwas. */
+function doubtOf(flow: readonly Metric[], { now, last, limits, staleHours }: Facts): Health['doubt'] {
+  if (flow.every(({ empty }) => empty)) return 'idle'
+  const allowed = times(limits.departments, staleHours)
+  return last !== undefined && wordAbove((now - last) / HOUR, allowed) !== 'läuft' ? 'quiet' : undefined
+}
+
 /**
  * Das Ganze ist das schlechteste belegte Wort unter den Kennzahlen, die den Fluss aufhalten. Ist überall, wo etwas wartet,
- * noch nichts zu sagen, gilt das auch für das Ganze.
+ * noch nichts zu sagen, gilt das auch für das Ganze, ebenso wenn nichts in Arbeit ist oder alle schweigen.
  */
-export function healthOf(metrics: readonly Metric[]): Health {
+export function healthOf(metrics: readonly Metric[], facts: Facts): Health {
   const flow = metrics.filter((one) => one.flow)
   const isOpen = flow.some((one) => !isKnown(one.word))
-  const word = worst(flow.filter((one) => !(isOpen && one.empty)).map((one) => one.word))
+  const known = worst(flow.filter((one) => !(isOpen && one.empty)).map((one) => one.word))
+  const doubt = known === 'läuft' ? doubtOf(flow, facts) : undefined
+  const word = doubt ? 'noch keine Aussage' : known
+  const allowed = times(facts.limits.departments, facts.staleHours)
   const ids = (some: readonly Metric[]): MetricId[] => some.map(({ id }) => id)
   return {
     word,
     because: word === 'läuft' || !isKnown(word) ? [] : ids(flow.filter((one) => one.word === word)),
-    open: ids(flow.filter((one) => !isKnown(one.word)))
+    open: ids(flow.filter((one) => !isKnown(one.word))),
+    doubt,
+    silent: facts.departments.flatMap((one) =>
+      one.kind === 'reports' && wordAbove(one.age / HOUR, allowed) !== 'läuft' ? [one.title] : []
+    )
   }
 }

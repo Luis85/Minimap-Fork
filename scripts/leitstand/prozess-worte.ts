@@ -36,6 +36,8 @@ export function moment(ms: number): string {
 const many = (n: number, one: string, more: string): string => `${n} ${n === 1 ? one : more}`
 export const packs = (n: number): string => many(n, 'Paket', 'Pakete')
 const hours = (n: number): string => duration(n * HOUR)
+/** Nach „seit“, „ab“ und „mehr als“: `2 Tagen 3 Std.`, `4 Paketen`. */
+export const dative = (text: string): string => text.replace(/(Tage|Pakete)(?=\s|$)/gu, '$1n')
 
 /** Wie lange etwas wartet; ohne Verlauf gibt es keine Dauer. */
 export function waitedFor({ since, atLeast }: Waiting, now: number): string {
@@ -60,7 +62,7 @@ export const WORDS: Record<Word, string> = {
 
 export const DOUBTS: Record<Doubt, string> = {
   'no-history': 'ohne Verlauf ist keine Dauer bekannt',
-  'before-start': 'wartet schon seit vor der Beobachtung',
+  'before-start': 'wartet schon länger, als zu sehen ist',
   'few-values': `erst ab ${RULES.fewestValues} Werten`,
   'none-reporting': 'niemand schreibt eine eigene Laufdatei',
   'unreadable-report': 'nicht jede Laufdatei ist zu lesen'
@@ -69,11 +71,11 @@ export const DOUBTS: Record<Doubt, string> = {
 /** Die Grenze zu einer Schwelle, in ihrer Einheit und mit dem, was `lauf.json` erlaubt, schon eingerechnet. */
 export function limitText(id: LimitId, { slow, stop }: Limit, allowed: { maxUnreviewed: number; staleHours: number }) {
   const { unit } = LIMITS[id]
-  if (unit === 'hours') return `Ab ${hours(slow)} stockt es, ab ${hours(stop)} steht es.`
+  if (unit === 'hours') return `Ab ${dative(hours(slow))} stockt es, ab ${dative(hours(stop))} steht es.`
   if (unit === 'rounds')
     return `Ab ${many(slow, 'Runde', 'Runden')} stockt es, ab ${many(stop, 'Runde', 'Runden')} steht es.`
   const { [unit]: factor } = allowed
-  const unitText = unit === 'maxUnreviewed' ? packs : hours
+  const unitText = (n: number): string => dative(unit === 'maxUnreviewed' ? packs(n) : hours(n))
   return `Bei mehr als ${unitText(slow * factor)} stockt es, bei mehr als ${unitText(stop * factor)} steht es.`
 }
 
@@ -198,6 +200,11 @@ const SCREEN = {
     soFar: 'Soweit zu sehen, wartet nichts länger, als es soll.',
     holds: (what: readonly string[]) => `Es hält auf: ${what.join(', ')}.`,
     none: 'Dafür reicht die Beobachtung noch nicht.',
+    idle: 'Gerade ist nichts in Arbeit.',
+    quiet: (since: string) =>
+      `Seit ${since} hat sich in keiner Laufdatei etwas geändert. Ob noch gearbeitet wird, ist nicht zu sehen.`,
+    silent: (names: readonly string[]) => `Zu lange still: ${names.join(', ')}.`,
+    unread: (names: readonly string[]) => `Nicht zu lesen: ${names.join(', ')}.`,
     open: (what: readonly string[]) => `Noch keine Aussage zu: ${what.join(', ')}.`
   },
   paused: 'Du hast alles angehalten; die Wartezeiten laufen weiter.',
@@ -216,7 +223,9 @@ const SCREEN = {
   /** Was „gebaut“ teilt: wartet auf das Urteil, oder wird danach behoben. */
   split: { review: (n: number) => `${n} in Prüfung`, fix: (n: number) => `${n} in Behebung` },
   loop: (rounds: number) =>
-    rounds ? `Zurück in die Behebung: ${many(rounds, 'Runde', 'Runden')}` : 'Bisher musste nichts zurück',
+    rounds
+      ? `Zurück in die Behebung: ${many(rounds, 'Runde', 'Runden')}`
+      : 'Bisher musste nichts zurück in die Behebung',
   user: (n: number) => `${many(n, 'Frage hält', 'Fragen halten')} etwas auf`,
   userNone: 'Gerade hält keine Frage etwas auf.',
   answered: (spread: string) => `bis zur Antwort: ${spread}`,
@@ -226,7 +235,7 @@ const SCREEN = {
       ? `Dazu und weg: seit Beginn der Beobachtung am ${from}.`
       : `Dazu und weg: in den letzten ${RULES.windowHours} Stunden.`,
   source: (snapshots: number, from: string) =>
-    `Gerechnet aus ${many(snapshots, 'Änderung', 'Änderungen')} der Laufdateien seit ${from}. „Mindestens“ heißt: Es war schon so, als die Beobachtung begann.`,
+    `Gerechnet aus ${many(snapshots, 'Änderung', 'Änderungen')} der Laufdateien seit ${from}. „Mindestens“ heißt: Es war schon so, als es zum ersten Mal zu sehen war.`,
   values: {
     none: 'keine',
     review: (n: number, allowed: number) => `${packs(n)}, erlaubt ${allowed === 1 ? 'ist' : 'sind'} ${allowed}`,
@@ -235,6 +244,11 @@ const SCREEN = {
       p0: (since: string) => `der älteste sehr schwere: ${since}`,
       p1: (since: string) => `der älteste schwere: ${since}`
     },
+    because: (held: number, renewed: number) =>
+      [
+        ...(held ? [`${held} wegen eines Befunds oder Urteils`] : []),
+        ...(renewed ? [`${renewed} durch einen neuen Stand nach bestandener Prüfung`] : [])
+      ].join(', '),
     rounds: (n: number) => many(n, 'Runde', 'Runden'),
     most: (title: string, n: number) => `die meisten bei „${title}“: ${n}`,
     perPackage: (median: number) => `Median je Paket ${String(median).replace('.', ',')}`,
@@ -260,9 +274,9 @@ const SCREEN = {
   },
   unknownDwell: (n: number) => `${n} mit unbekanntem Beginn`,
   definitions: 'Was die Kennzahlen bedeuten',
-  neckRule: `Engpass ist die Stelle, an der zusammen am längsten gewartet wird, wenn dort seit der Ankunft des Ältesten mehr kam als ging und dieses schon ${hours(RULES.bottleneckHours)} wartet. Bei Gleichstand zählt das Älteste, dann die Antworten des Nutzers, dann die Stelle näher am Ende.`,
+  neckRule: `Engpass ist die Stelle, an der zusammen am längsten gewartet wird, wenn dort seit der Ankunft des Ältesten mehr kam als ging und dieses schon ${hours(RULES.bottleneckHours)} wartet. Im Bau wird gearbeitet; dort zählt nur die Zeit, ab der es stockt. Bei Gleichstand zählt das Älteste, dann die Antworten des Nutzers, dann die Stelle näher am Ende.`,
   healthRule:
-    'Das Wort oben ist das schlechteste unter den Kennzahlen, die Arbeit aufhalten: Antworten, Prüfung, schwere Befunde, Bau, Behebung, Freigabe und Übertragung.',
+    'Das Wort oben ist das schlechteste unter den Kennzahlen, die Arbeit aufhalten: Antworten, Prüfung, schwere Befunde, Bau, Behebung, Freigabe und Übertragung. „Läuft“ steht dort nur, wenn etwas in Arbeit ist und sich in den Laufdateien noch etwas ändert.',
   ignoredLimits: (keys: readonly string[]) =>
     `Diese Schwellen aus der Laufdatei passen nicht, es gelten die Vorgaben: ${keys.join(', ')}.`
 }

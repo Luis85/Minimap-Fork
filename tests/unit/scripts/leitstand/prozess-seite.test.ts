@@ -9,7 +9,18 @@ import { processHtml } from '@scripts/leitstand/prozess-seite.ts'
 import { processCss } from '@scripts/leitstand/prozess-stil.ts'
 import { duration, gapText, limitText, moment, spreadText } from '@scripts/leitstand/prozess-worte.ts'
 import { LIMITS } from '@scripts/leitstand/prozess-schwellen.ts'
-import { at, building, delivered, example, processIn, reviewed, type Scene, shot } from './prozess.testutil.ts'
+import {
+  at,
+  BUILD,
+  BUILD_KEY,
+  building,
+  delivered,
+  example,
+  processIn,
+  reviewed,
+  type Scene,
+  shot
+} from './prozess.testutil.ts'
 import { tempFolder } from './leitstand.testutil.ts'
 
 const plain = (text: string): string => text.replace(/\u00A0/gu, ' ')
@@ -55,9 +66,12 @@ describe('Worte', () => {
   it('rechnen in den Schwellen ein, was die Laufdatei erlaubt', () => {
     const allowed = { maxUnreviewed: 1, staleHours: 1.5 }
     expect(limitText('load', LIMITS.load, allowed)).toBe(
-      'Bei mehr als 1 Paket stockt es, bei mehr als 2 Pakete steht es.'
+      'Bei mehr als 1 Paket stockt es, bei mehr als 2 Paketen steht es.'
     )
     expect(plain(limitText('departments', LIMITS.departments, allowed))).toContain('mehr als 1 Std. 30 Min. stockt')
+    expect(plain(limitText('released', { slow: 24, stop: 51 }, allowed))).toBe(
+      'Ab 1 Tag stockt es, ab 2 Tagen 3 Std. steht es.'
+    )
     expect(limitText('rework', { slow: 1, stop: 5 }, allowed)).toBe('Ab 1 Runde stockt es, ab 5 Runden steht es.')
   })
   it('sagen zu jeder Lücke, was sie bedeutet', () => {
@@ -77,7 +91,8 @@ describe('Die Seite', () => {
     )
     expect(html).toContain('<strong>Engpass: Prüfung.</strong> 3 gelieferte Pakete warten auf die Prüfung')
     expect(html.match(/class="station tight"/gu)).toHaveLength(1)
-    expect(html).toContain('Zurück in die Behebung: 3 Runden')
+    expect(html).toContain('Zurück in die Behebung: 2 Runden')
+    expect(html).toContain('2 wegen eines Befunds oder Urteils, 1 durch einen neuen Stand')
     expect(html.match(/<li class="station/gu)).toHaveLength(6)
     expect(html).not.toMatch(/undefined|NaN|\.\. /u)
   })
@@ -93,6 +108,27 @@ describe('Die Seite', () => {
     expect(html).toContain('Beantworte zuerst „Darf &lt;b&gt;das&lt;/b&gt;?“. Am Zug: du.')
     expect(html).toContain('<a href="#frage-q">1 Frage hält etwas auf</a> <strong class="chip">')
     expect(html).not.toContain('<b>das')
+  })
+  it('sagt neben „läuft“, von wem etwas fehlt, und sagt es nicht, wenn alle schweigen', () => {
+    const departments = [
+      { id: 'bau', title: 'Bau <i>', ...BUILD },
+      { id: 'weg', title: 'Weg', branch: 'beispiel/weg', file: 'factory/weg.json' }
+    ]
+    const files = { [BUILD_KEY]: [{ at: at(0), content: { updated: at(0) } }] }
+    const lead = [shot(0, { departments }), shot(3, { departments, packages: [building('a')] })]
+    const said = page({ now: at(4), lead, files })
+    expect(said).toContain('<strong>Läuft.</strong> Soweit zu sehen, wartet nichts länger, als es soll.')
+    expect(said).toContain('Zu lange still: Bau &lt;i&gt;. Nicht zu lesen: Weg.')
+    expect(page({ now: at(8), lead, files })).toContain(
+      '<strong>Noch keine Aussage.</strong> Seit 5 Std. hat sich in keiner Laufdatei etwas geändert.'
+    )
+    expect(page({ now: at(1), lead: [shot(0, {})] })).toContain('Gerade ist nichts in Arbeit.')
+  })
+  it('schreibt keine Steuerzeichen ins Terminal', () => {
+    const packages = [{ ...building('a'), title: 'Rot \u001b[31m' }]
+    expect(lines({ now: at(9), lead: [shot(0, {}), shot(1, { packages }), shot(2, { packages })] })).toMatch(
+      /„Rot \[31m/u
+    )
   })
   it('spricht im Bericht niemanden an', () => {
     for (const scene of [asking(), asking({ pace: 'anhalten' }), example()])

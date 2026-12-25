@@ -10,8 +10,10 @@ interface Stay<S extends string> {
   from: number
   /** Fehlt, solange er andauert. */
   to?: number
-  /** War schon so, als die Beobachtung begann: `from` heißt dann „mindestens seit“. */
+  /** War schon so, als es zum ersten Mal zu sehen war: `from` heißt dann „mindestens seit“. */
   early: boolean
+  /** Kam aus einem anderen Zustand oder tauchte unter Beobachtung auf; nur das ist ein Zugang. */
+  came: boolean
 }
 
 export interface Track<S extends string> {
@@ -21,8 +23,10 @@ export interface Track<S extends string> {
   present: boolean
 }
 
-interface Point<S extends string> {
+export interface Point<S extends string> {
   at: number
+  /** Was hier neu dasteht, war womöglich schon lange vorher so. */
+  late: boolean
   states: ReadonlyMap<string, S>
 }
 
@@ -33,14 +37,15 @@ interface Point<S extends string> {
 export function tracksOf<S extends string>(points: readonly Point<S>[]): Track<S>[] {
   const tracks = new Map<string, Track<S>>()
   const last = points.at(-1)?.states
-  for (const [index, { at, states }] of points.entries())
+  for (const [index, { at, late, states }] of points.entries())
     for (const [id, state] of states) {
       const track = tracks.get(id) ?? { id, stays: [], present: !!last?.has(id) }
       tracks.set(id, track)
       const current = track.stays.at(-1)
       if (current?.state === state) continue
       if (current) current.to = at
-      track.stays.push({ state, from: at, early: index === 0 })
+      const early = index === 0 || late
+      track.stays.push({ state, from: at, early, came: !early || !!current })
     }
   return [...tracks.values()]
 }
@@ -49,7 +54,7 @@ export function tracksOf<S extends string>(points: readonly Point<S>[]): Track<S
 export interface Waiting {
   id: string
   since: number
-  /** `since` ist nur der Beginn der Beobachtung. */
+  /** `since` ist nur, seit wann es zu sehen ist. */
   atLeast: boolean
 }
 
@@ -76,7 +81,7 @@ export interface Spot {
   left: number
   /** Wie lange es dauerte bei allem, das ankam und wieder ging. */
   dwell: Spread
-  /** So viele gingen, deren Ankunft vor der Beobachtung lag; ihre Dauer ist unbekannt. */
+  /** So viele gingen, deren Ankunft nicht zu sehen war; ihre Dauer ist unbekannt. */
   unknownStart: number
   /** Ob seit der Ankunft des am längsten Wartenden mehr kam als ging. */
   grows: boolean
@@ -100,7 +105,7 @@ export function spotOf<S extends string>(tracks: readonly Track<S>[], state: S, 
   const cameSince = waiting.length + done.filter(({ from }) => from >= oldest).length
   return {
     waiting,
-    entered: stays.filter(({ from, early }) => !early && from > since).length,
+    entered: stays.filter(({ from, came }) => came && from > since).length,
     left: done.filter(({ to }) => to > since).length,
     dwell: spreadOf(done.filter(({ early }) => !early).map(({ from, to }) => to - from)),
     unknownStart: done.filter(({ early }) => early).length,

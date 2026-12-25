@@ -45,6 +45,21 @@ describe('Was in einer Stufe liegt', () => {
     expect(inStage(processIn({ now: at(2), lead: lead.slice(0, 1) }), 'im Bau').waiting).toEqual(['alt mindestens 1'])
   })
 
+  it('trägt nur ein „mindestens“, wenn es erst mit einer nachgereichten Datei zu sehen war', () => {
+    const lead = [shot(0, {}), shot(3, { departments: [{ id: 'bau', ...BUILD }] })]
+    const files = { [BUILD_KEY]: [{ at: at(1), content: { updated: at(1), packages: [building('a')] } }] }
+    expect(inStage(processIn({ now: at(5), lead, files }), 'im Bau')).toMatchObject({
+      waiting: ['a mindestens 2'],
+      entered: 0
+    })
+    // Wer vorher anderswo stand, ist trotzdem angekommen; nur wann genau, ist unbekannt.
+    const known = [shot(0, { packages: [{ id: 'a' }] }), ...lead.slice(1)]
+    expect(inStage(processIn({ now: at(5), lead: known, files }), 'im Bau')).toMatchObject({
+      waiting: ['a mindestens 2'],
+      entered: 1
+    })
+  })
+
   it('kommt nicht neu an, wenn es in einem Schnappschuss nur kurz fehlt', () => {
     const lead = packs([1, []], [2, [building('a')]], [3, []], [4, [building('a')]])
     expect(inStage(processIn({ now: at(5), lead }), 'im Bau')).toMatchObject({ waiting: ['a 3'], entered: 1, left: 0 })
@@ -95,6 +110,17 @@ describe('Nacharbeit', () => {
     const fallen = reviewed('a', 1, 'hält')
     expect(rounds(reviewed('a'), fallen, reviewed('a', 2, 'hält', 1), reviewed('a', 2))).toBe(1)
     expect(rounds(reviewed('a'), fallen, delivered('a', 2), reviewed('a', 2), reviewed('a', 3, 'frei', 2))).toBe(2)
+  })
+  it('trennt, was ein Befund oder Urteil zurückwarf, vom neuen Stand nach bestandener Prüfung', () => {
+    const held = (...states: object[]) =>
+      processIn({ now: at(9), lead: packs(...states.map((one, hour): [number, object[]] => [hour, [one]])) }).rework
+        .held
+    expect(held(reviewed('a'), delivered('a', 2), reviewed('a', 2))).toBe(0)
+    expect(held(reviewed('a', 1, 'hält'), delivered('a', 2))).toBe(1)
+    expect(held(delivered('a'), reviewed('a', 2, 'hält', 1))).toBe(1)
+    expect(held(reviewed('a'), reviewed('a', 1, 'hält'), delivered('a', 2))).toBe(1)
+    const refused = { ...released('a'), release: { commit: commit(1), ux: 'nicht frei' } }
+    expect(held(reviewed('a'), refused, delivered('a', 2))).toBe(1)
   })
   it('sieht denselben Commit in kurzer und langer Schreibweise als denselben', () => {
     const long = { ...reviewed('a'), commit: `${commit(1)}99` }
@@ -260,12 +286,12 @@ describe('Gesundheit', () => {
     const lead = packs([0, [building('a')]])
     const early = processIn({ now: at(5), lead })
     expect(metric(early, 'build')).toBe('noch keine Aussage: before-start')
-    expect(early.health).toEqual({ word: 'noch keine Aussage', because: [], open: ['build'] })
-    expect(processIn({ now: at(6), lead }).health).toEqual({ word: 'stockt', because: ['build'], open: [] })
+    expect(early.health).toMatchObject({ word: 'noch keine Aussage', because: [], open: ['build'] })
+    expect(processIn({ now: at(6), lead }).health).toMatchObject({ word: 'stockt', because: ['build'], open: [] })
   })
   it('läuft, wenn etwas belegt fließt, und nennt, was noch offen ist', () => {
     const lead = packs([0, [building('a')]], [1, [building('a'), delivered('b')]])
-    expect(processIn({ now: at(2), lead }).health).toEqual({ word: 'läuft', because: [], open: ['build'] })
+    expect(processIn({ now: at(2), lead }).health).toMatchObject({ word: 'läuft', because: [], open: ['build'] })
   })
   it('richtet sich nicht nach Kennzahlen, die nichts aufhalten', () => {
     const states = [1, 2, 3, 4, 5, 6].map((n): [number, object[]] => [
@@ -275,6 +301,24 @@ describe('Gesundheit', () => {
     const process = processIn({ now: at(1), lead: packs([0, []], ...states) })
     expect(metric(process, 'rework')).toBe('steht')
     expect(process.health.word).toBe('läuft')
+  })
+  it('ist nicht „läuft“, nur weil nichts in Arbeit ist', () => {
+    const idle = packs([0, [{ id: 'a' }]], [1, [{ id: 'a' }, { ...released('b'), delivered: commit(1) }]])
+    expect(processIn({ now: at(2), lead: idle }).health).toMatchObject({ word: 'noch keine Aussage', doubt: 'idle' })
+  })
+  it('ist nicht „läuft“, wenn sich zu lange in keiner Laufdatei etwas ändert', () => {
+    const lead = packs([0, []], [1, [building('a')]])
+    expect(processIn({ now: at(3), lead }).health).toMatchObject({ word: 'läuft', doubt: undefined })
+    expect(processIn({ now: at(3.1), lead }).health).toMatchObject({ word: 'noch keine Aussage', doubt: 'quiet' })
+    expect(processIn({ now: at(7), lead }).health).toMatchObject({ word: 'stockt', doubt: undefined })
+  })
+  it('nennt, wer zu lange still ist, ohne darum krank zu sein', () => {
+    const departments = [{ id: 'bau', title: 'Bau ghp_0123456789abcdefghijABCDEFGHIJ012345', ...BUILD }]
+    const files = { [BUILD_KEY]: [{ at: at(0), content: { updated: at(0) } }] }
+    const lead = [shot(0, { departments }), shot(3, { departments, packages: [building('a')] })]
+    const { health } = processIn({ now: at(4), lead, files })
+    expect(health).toMatchObject({ word: 'läuft', silent: [expect.stringMatching(/^Bau /u)] })
+    expect(health.silent[0]).not.toContain('0123456789')
   })
   it('kennt ohne Verlauf, was jetzt ist, aber keine Dauer', () => {
     const process = processIn({ now: at(9), lead: [], current: { title: 'Kasse', packages: [building('a')] } })
@@ -293,15 +337,22 @@ describe('Engpass', () => {
       : bottleneck.kind
   }
   it('ist, wo zusammen am längsten gewartet wird', () => {
-    const lead = packs([0, []], [1, [building('a')]], [3, [building('a'), delivered('b'), delivered('c')]])
-    expect(neck(5, lead)).toBe('build 1 4')
+    const lead = packs([0, []], [1, [reviewed('a')]], [3, [reviewed('a'), delivered('b'), delivered('c')]])
+    expect(neck(4.5, lead)).toBe('release 1 3.5')
     expect(neck(6, lead)).toBe('review 2 6')
   })
   it('bleibt bei Gleichstand fest: das Ältere, sonst die Stelle näher am Ende', () => {
-    expect(neck(4, packs([0, []], [1, []], [2, [building('a'), delivered('b'), reviewed('c')]]))).toBe('release 1 2')
-    expect(neck(5, packs([0, []], [1, [building('a')]], [3, [building('a'), delivered('b'), delivered('c')]]))).toBe(
-      'build 1 4'
+    expect(neck(4, packs([0, []], [1, []], [2, [delivered('b'), reviewed('c')]]))).toBe('release 1 2')
+    expect(neck(5, packs([0, []], [1, [delivered('a')]], [3, [delivered('a'), reviewed('b'), reviewed('c')]]))).toBe(
+      'review 1 4'
     )
+  })
+  it('ist nicht der Bau, solange dort nur gearbeitet wird; danach zählt, was darüber hinausgeht', () => {
+    const many = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => building(`p${n}`))
+    const lead = packs([0, []], [1, many], [2, [...many, delivered('b')]])
+    expect(neck(2.9, lead)).toBe('none')
+    expect(neck(6, lead)).toBe('review 1 4')
+    expect(neck(8, lead)).toBe('build 8 8')
   })
   it('kann der Nutzer sein', () => {
     const lead = [
@@ -313,17 +364,17 @@ describe('Engpass', () => {
   })
   it('ist keiner, wo so viel geht wie kommt, wo nichts lange wartet und wo nichts wartet', () => {
     const gone = { ...released('x'), delivered: commit(1) }
-    const steady = packs([0, [building('x')]], [1, [building('x'), building('a')]], [2, [gone, building('a')]])
+    const steady = packs([0, [delivered('x')]], [1, [delivered('x'), delivered('a')]], [2, [gone, delivered('a')]])
     expect(neck(5, steady)).toBe('none')
-    expect(neck(5, steady.slice(0, 2).concat(packs([2, [building('x'), building('a')]])))).toBe('build 2 9')
-    expect(neck(5, packs([0, []], [1, []], [4.5, [building('a')]]))).toBe('none')
+    expect(neck(5, steady.slice(0, 2).concat(packs([2, [delivered('x'), delivered('a')]])))).toBe('review 2 9')
+    expect(neck(5, packs([0, []], [1, []], [4.5, [delivered('a')]]))).toBe('none')
     expect(neck(5, packs([0, []], [1, []], [2, []]))).toBe('none')
   })
   it('braucht drei Zeitpunkte und eine Stunde Beobachtung', () => {
-    const lead = packs([0, []], [0.1, [building('a')]], [0.2, [building('a'), building('b')]])
+    const lead = packs([0, []], [0.1, [delivered('a')]], [0.2, [delivered('a'), delivered('b')]])
     expect(neck(0.9, lead)).toBe('few-data')
     expect(neck(3, lead.slice(0, 2))).toBe('few-data')
-    expect(neck(3, lead)).toBe('build 2 5.7')
+    expect(neck(3, lead)).toBe('review 2 5.7')
   })
   it('ist die Behebung, wenn das Urteil da ist und das Paket hält', () => {
     expect(neck(5, packs([0, []], [1, [reviewed('a', 1, 'hält')]], [2, [reviewed('a', 1, 'hält')]]))).toBe('fix 1 4')
@@ -332,7 +383,7 @@ describe('Engpass', () => {
 
 it('Das Beispiel rechnet sich aus beiden Fachbereichen und den Schnappschüssen dazwischen', () => {
   const process = processIn(example())
-  expect(process.health).toEqual({ word: 'stockt', because: ['user', 'review', 'severe', 'transfer'], open: [] })
+  expect(process.health).toMatchObject({ word: 'stockt', because: ['user', 'review', 'severe', 'transfer'], open: [] })
   expect(process.bottleneck).toMatchObject({ kind: 'found', at: 'review', count: 3, oldest: { id: 'bericht' } })
   expect(process.rework.rounds).toBe(3)
 })

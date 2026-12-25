@@ -2,11 +2,12 @@
  * Der Prozess des Vorhabens in Zahlen: was in welcher Stufe liegt, wie lange es dort liegt, was zurückmuss und worauf
  * gewartet wird. Alles folgt aus dem Verlauf der Laufdateien und dem jetzigen Stand, ohne Uhr und ohne Git.
  */
+import { maskText } from '../../src/shared/util/mask-secrets.ts'
 import { STAGES, type Stage } from './beschriftung.ts'
 import { type Bottleneck, bottleneckOf } from './prozess-engpass.ts'
 import { type Health, healthOf, type Metrics, metricsOf } from './prozess-gesundheit.ts'
 import { HOUR, type Limits, limitsFrom, RULES } from './prozess-schwellen.ts'
-import { type Spot, spotOf, type Spread, spreadOf, type Track, tracksOf } from './prozess-spuren.ts'
+import { type Point, type Spot, spotOf, type Spread, spreadOf, type Track, tracksOf } from './prozess-spuren.ts'
 import { roundsOf, type Sight, sightsOf } from './prozess-zustaende.ts'
 import type { Department, Run } from './schema.ts'
 import type { Course, Gap, Moment } from './verlauf.ts'
@@ -35,6 +36,8 @@ export interface Process {
   now: number
   /** Beginn der Beobachtung; fehlt ohne Verlauf. */
   start?: number | undefined
+  /** Wann sich zuletzt etwas änderte. */
+  last?: number | undefined
   /** An so vielen Zeitpunkten änderte sich etwas. */
   moments: number
   gaps: readonly Gap[]
@@ -45,7 +48,8 @@ export interface Process {
   maxUnreviewed: number
   staleHours: number
   lead: { checked: Lead; released: Lead }
-  rework: { rounds: number; perPackage: Spread; most?: { id: string; rounds: number } | undefined }
+  /** `held` sind die Runden wegen eines Befunds oder Urteils; die übrigen brachten nur einen neuen Stand. */
+  rework: { rounds: number; held: number; perPackage: Spread; most?: { id: string; rounds: number } | undefined }
   findings: { open: Spot; inWork: Spot; delivered: Spot; all: Spot; done: number; p0: Spot; p1: Spot }
   departments: Voice[]
   /** Auf Wunsch des Nutzers steht gerade alles. */
@@ -56,6 +60,10 @@ export interface Process {
   health: Health
   bottleneck: Bottleneck
 }
+
+/** Die Spuren dessen, was `read` aus jedem Zeitpunkt liest. */
+const tracked = <S extends string>(sights: readonly Sight[], read: (sight: Sight) => Point<S>['states']): Track<S>[] =>
+  tracksOf(sights.map((sight) => ({ at: sight.at, late: sight.late, states: read(sight) })))
 
 /** Von wann an ein Paket ohne Rückfall mindestens in `stage` ist. */
 function reachedAt({ stays }: Track<Stage>, stage: Stage): { at: number; early: boolean } | undefined {
@@ -78,7 +86,8 @@ function leadTo(tracks: readonly Track<Stage>[], stage: Stage): Lead {
 function voicesOf({ run, departments, at }: Moment): Voice[] {
   const own = new Set(run.departments.filter(({ branch }) => branch).map(({ id }) => id))
   return departments.map((one): Voice => {
-    const { id, title } = one
+    const { id } = one
+    const title = maskText(one.title)
     if (!own.has(id)) return { title, kind: 'told' }
     if (one.problem !== undefined) return { title, kind: 'unreadable' }
     const rests = one.state === 'fertig' || (one.state === 'angehalten' && run.pace !== 'weiter')
@@ -92,22 +101,22 @@ function reworkOf(sights: readonly Sight[]): Process['rework'] {
   const rounds = roundsOf(sights)
   const waiting = sights.at(-1)?.waits
   const atWork = [...rounds].filter(([id]) => (waiting?.get(id) ?? 'none') !== 'none')
-  const [most] = atWork.toSorted(([a, x], [b, y]) => y - x || (a < b ? -1 : 1))
+  const [most] = atWork.toSorted(([a, x], [b, y]) => y.count - x.count || (a < b ? -1 : 1))
   const all = [...rounds.values()]
   return {
-    rounds: all.reduce((sum, one) => sum + one, 0),
-    perPackage: spreadOf(all),
-    most: most?.[1] ? { id: most[0], rounds: most[1] } : undefined
+    rounds: all.reduce((sum, { count }) => sum + count, 0),
+    held: all.reduce((sum, { held }) => sum + held, 0),
+    perPackage: spreadOf(all.map(({ count }) => count)),
+    most: most?.[1].count ? { id: most[0], rounds: most[1].count } : undefined
   }
 }
 
 function findingsOf(sights: readonly Sight[], since: number): Process['findings'] {
-  const states = tracksOf(sights.map(({ at, findingStates }) => ({ at, states: findingStates })))
-  const open = tracksOf(
-    sights.map(({ at, findingStates }) => ({
-      at,
-      states: new Map([...findingStates].map(([id, state]) => [id, state === 'erledigt' ? 'done' : 'open'] as const))
-    }))
+  const states = tracked(sights, ({ findingStates }) => findingStates)
+  const open = tracked(
+    sights,
+    ({ findingStates }) =>
+      new Map([...findingStates].map(([id, state]) => [id, state === 'erledigt' ? 'done' : 'open'] as const))
   )
   const severity = sights.at(-1)?.findings
   const rated = (word: string) => open.filter(({ id }) => severity?.get(id)?.severity === word)
@@ -123,8 +132,8 @@ function findingsOf(sights: readonly Sight[], since: number): Process['findings'
 }
 
 function waitsOf(sights: readonly Sight[], since: number): Process['waits'] {
-  const packs = tracksOf(sights.map(({ at, waits }) => ({ at, states: waits })))
-  const questions = tracksOf(sights.map(({ at, questionStates }) => ({ at, states: questionStates })))
+  const packs = tracked(sights, ({ waits }) => waits)
+  const questions = tracked(sights, ({ questionStates }) => questionStates)
   return {
     build: spotOf(packs, 'build', since),
     review: spotOf(packs, 'review', since),
@@ -149,11 +158,12 @@ export function processOf(course: Course, run: Run, departments: readonly Depart
   const current = { at: now, run, departments }
   const sights = sightsOf([...past, current])
   const since = now - RULES.windowHours * HOUR
-  const stages = tracksOf(sights.map(({ at, stages: states }) => ({ at, states })))
+  const stages = tracked(sights, (sight) => sight.stages)
   const { limits, ignored } = limitsFrom(run['processLimits'])
   const facts = {
     now,
     start: past[0]?.at,
+    last: past.at(-1)?.at,
     moments: past.length,
     gaps: course.gaps,
     names: namesOf(sights),
@@ -167,8 +177,8 @@ export function processOf(course: Course, run: Run, departments: readonly Depart
     departments: voicesOf(current),
     paused: run.pace === 'anhalten',
     limits,
-    ignoredLimits: ignored
+    ignoredLimits: ignored.map(maskText)
   }
   const metrics = metricsOf(facts)
-  return { ...facts, metrics, health: healthOf(metrics), bottleneck: bottleneckOf(facts) }
+  return { ...facts, metrics, health: healthOf(metrics, facts), bottleneck: bottleneckOf(facts) }
 }

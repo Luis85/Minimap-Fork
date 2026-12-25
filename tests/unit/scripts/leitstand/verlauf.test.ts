@@ -62,6 +62,15 @@ describe('Lücken', () => {
     expect(courseIn({ now, lead })).toMatchObject({ gaps: [], moments: [{ run: { packages: [{ id: 'a' }] } }] })
   })
 
+  it('merkt, wo eine Datei dazukommt, die es schon länger gab: Was sie zeigt, war womöglich lange vorher so', () => {
+    const lead = [shot(6, {}), shot(8, WITH_BUILD), shot(9, WITH_BUILD)]
+    const from = (hour: number) =>
+      courseIn({ now, lead, files: { [BUILD_KEY]: [report(hour, [building('b')])] } }).moments.map(({ late }) => !!late)
+    expect(from(6)).toEqual([false, true, false])
+    // Den Eintrag schreibt immer ein eigener Commit kurz danach; das ist noch kein Nachreichen.
+    expect(from(7.9)).toEqual([false, false, false, false])
+  })
+
   it('nennt einen Branch, den es hier nicht gibt, einmal und rechnet mit dem Rest', () => {
     const { moments, gaps } = courseIn({ now, lead: [shot(6, WITH_BUILD), shot(7, WITH_BUILD)] })
     expect(gaps).toEqual([{ reason: 'unknown-branch', branches: ['beispiel/bau'] }])

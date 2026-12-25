@@ -8,6 +8,7 @@ import type { Metric, MetricId } from './prozess-gesundheit.ts'
 import { HOUR, isKnown, type LimitId, LIMIT_IDS, LIMITS, RULES, type Word, worst } from './prozess-schwellen.ts'
 import type { Spot, Spread } from './prozess-spuren.ts'
 import {
+  dative,
   DOUBTS,
   duration,
   gapText,
@@ -91,11 +92,11 @@ function severeOf({ findings, now }: Process, t: Phrases): Values {
 }
 
 function reworkOf({ rework, names }: Process, t: Phrases): Values {
-  const { rounds, perPackage, most } = rework
+  const { rounds, held, perPackage, most } = rework
   if (!rounds) return { value: t.values.none, details: [] }
-  const middle = perPackage.median === undefined ? [] : [t.values.perPackage(perPackage.median)]
+  const middle = !perPackage.median ? [] : [t.values.perPackage(perPackage.median)]
   const top = most ? [t.values.most(nameIn(names.packages, most.id), most.rounds)] : []
-  return { value: t.values.rounds(rounds), details: [...middle, ...top] }
+  return { value: t.values.rounds(rounds), details: [t.values.because(held, rounds - held), ...middle, ...top] }
 }
 
 const leadOf = (spread: Spread & { unknownStart: number }, t: Phrases): Values => ({
@@ -232,19 +233,29 @@ function neckOf({ bottleneck, names, now }: Process, t: Phrases): ProcessView['n
   const { at, count, oldest } = bottleneck
   const { name, what, solve, who } = t.help[at]
   const title = nameIn(at === 'user' ? names.questions : names.packages, oldest.id)
-  const text = [what(count, title, waitedFor(oldest, now)), solve(title), t.neck.turn(who)].join(' ')
+  const text = [what(count, title, dative(waitedFor(oldest, now))), solve(title), t.neck.turn(who)].join(' ')
   return { name: t.neck.found(name), text }
 }
 
-function healthSentence({ health, paused }: Process, lines: readonly MetricLine[], t: Phrases): string {
-  const { word, because, open } = health
+function healthSentence(
+  { health, paused, departments, now, last = now }: Process,
+  lines: readonly MetricLine[],
+  t: Phrases
+): string {
+  const { word, because, open, doubt, silent } = health
   const of = (ids: readonly MetricId[]): MetricLine[] => lines.filter(({ id }) => ids.includes(id))
   const holds = of(because).map(({ label }) => label)
-  const fine = open.length ? t.health.soFar : t.health.fine
-  const main = word === 'läuft' ? fine : t.health.none
+  const unread = departments.flatMap((one) => (one.kind === 'unreadable' ? [one.title] : []))
+  const isPartly = [open, silent, unread].some(({ length }) => length)
+  const fine = isPartly ? t.health.soFar : t.health.fine
+  const unknown = { idle: t.health.idle, quiet: t.health.quiet(dative(duration(now - last))) }
+  const main = word === 'läuft' ? fine : doubt ? unknown[doubt] : t.health.none
   return [
     holds.length ? t.health.holds(holds) : main,
     ...(open.length && isKnown(word) ? [t.health.open(of(open).map(({ label }) => label))] : []),
+    // Bei einem anderen Wort genügt die Zeile der Fachbereiche; „läuft“ allein wäre zu viel gesagt.
+    ...(silent.length && word === 'läuft' ? [t.health.silent(silent)] : []),
+    ...(unread.length && word === 'läuft' ? [t.health.unread(unread)] : []),
     ...(paused ? [t.paused] : [])
   ].join(' ')
 }
@@ -298,7 +309,7 @@ export function viewOf(process: Process, { print = false } = {}): ProcessView {
     sentence: healthSentence(process, [user, ...lines], t),
     neck: neckOf(process, t),
     stations: stationsOf(process, t),
-    loop: t.loop(rework.rounds),
+    loop: t.loop(rework.held),
     user: {
       ...user,
       count: waits.user.waiting.length,
@@ -313,7 +324,7 @@ export function viewOf(process: Process, { print = false } = {}): ProcessView {
   }
 }
 
-const flat = (text: string): string => text.replace(/\s+/gu, ' ').trim()
+const flat = (text: string): string => text.replace(/[\s\p{Cc}]+/gu, ' ').trim()
 
 /** Dieselbe Ansicht als Zeilen für das Terminal. */
 export function processLines(view: ProcessView): string[] {

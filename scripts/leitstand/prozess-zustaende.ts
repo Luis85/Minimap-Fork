@@ -20,6 +20,8 @@ type PackView = Overview['packages'][number]
 /** Was zu einem Zeitpunkt galt, je Kennung. */
 export interface Sight {
   at: number
+  /** Siehe `Moment`. */
+  late: boolean
   packages: ReadonlyMap<string, PackView>
   waits: ReadonlyMap<string, Wait>
   stages: ReadonlyMap<string, Stage>
@@ -76,7 +78,7 @@ const mapped = <T, S>(items: ReadonlyMap<string, T>, write: (item: T) => S): Map
 /** Was die Zeitpunkte zeigen, einer nach dem anderen. */
 export function sightsOf(moments: readonly Moment[]): Sight[] {
   const asked = new Map<string, Question>()
-  return moments.map(({ at, run, departments }) => {
+  return moments.map(({ at, run, departments, late = false }) => {
     const state = overview(run, departments, { now: at })
     const files = departments.flatMap(readable)
     const packages = byId(state.packages)
@@ -87,6 +89,7 @@ export function sightsOf(moments: readonly Moment[]): Sight[] {
     const answered = answeredIn(all, asked).filter((id) => !questions.has(id))
     return {
       at,
+      late,
       packages,
       waits: mapped(packages, waitOf),
       stages: mapped(packages, ({ stage }) => stage),
@@ -104,20 +107,33 @@ export function sightsOf(moments: readonly Moment[]): Sight[] {
 /** Ob das Paket seit dem letzten Mal zurück musste, und ob ein Rückfall schon zählte, dem der neue Commit erst folgt. */
 interface Rounds {
   count: number
+  /** Davon die, vor denen ein Befund oder ein Urteil das Paket aufhielt. */
+  held: number
   counted: boolean
   judged: string[]
   last?: PackView
 }
 
-function nextRound({ count, counted, judged, last }: Rounds, now: PackView): Rounds {
+/** Ob etwas gegen diesen Commit spricht: ein Befund, das Urteil des Reviews oder eines der Freigabe. */
+const isHeld = (pack: PackView): boolean => {
+  const { release, commit } = pack
+  const refused = [release?.product, release?.ux, release?.architecture].includes('nicht frei')
+  return waitOf(pack) === 'fix' || (refused && sameCommit(release?.commit, commit))
+}
+
+function nextRound({ count, held, counted, judged, last }: Rounds, now: PackView): Rounds {
   const { review } = now
   const verdicts = review?.verdict ? [...judged, review.commit] : judged
-  if (!last) return { count, counted, judged: verdicts, last: now }
+  if (!last) return { count, held, counted, judged: verdicts, last: now }
   const fellBack = STAGES.indexOf(now.stage) < STAGES.indexOf(last.stage)
   const replaced = !!last.commit && !!now.commit && !sameCommit(last.commit, now.commit)
   const reworked = replaced && !counted && verdicts.some((commit) => sameCommit(commit, last.commit))
+  // Das Urteil über den alten Commit kann mit dem neuen im selben Schnappschuss stehen.
+  const refused = review?.verdict === 'hält' && sameCommit(review.commit, last.commit)
+  const isBack = fellBack || reworked
   return {
-    count: count + Number(fellBack || reworked),
+    count: count + Number(isBack),
+    held: held + Number(isBack && (!replaced || refused || isHeld(last))),
     // Der Commit, der auf einen gezählten Rückfall folgt, gehört zu derselben Runde.
     counted: !replaced && (counted || fellBack),
     judged: verdicts,
@@ -127,12 +143,13 @@ function nextRound({ count, counted, judged, last }: Rounds, now: PackView): Rou
 
 /**
  * Die Runden der Nacharbeit je Paket: ein neuer Commit, nachdem über den alten geurteilt war, oder ein Rückfall in eine
- * frühere Stufe. Beides zum selben Anlass ist eine Runde.
+ * frühere Stufe. Beides zum selben Anlass ist eine Runde. `held` zählt die wegen eines Befunds oder Urteils; die übrigen
+ * brachten nur einen neuen Stand, der wieder zu prüfen war.
  */
-export function roundsOf(sights: readonly Sight[]): Map<string, number> {
+export function roundsOf(sights: readonly Sight[]): Map<string, Pick<Rounds, 'count' | 'held'>> {
   const rounds = new Map<string, Rounds>()
   for (const { packages } of sights)
     for (const [id, pack] of packages)
-      rounds.set(id, nextRound(rounds.get(id) ?? { count: 0, counted: false, judged: [] }, pack))
-  return mapped(rounds, ({ count }) => count)
+      rounds.set(id, nextRound(rounds.get(id) ?? { count: 0, held: 0, counted: false, judged: [] }, pack))
+  return mapped(rounds, ({ count, held }) => ({ count, held }))
 }

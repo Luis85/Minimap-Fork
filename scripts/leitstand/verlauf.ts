@@ -35,6 +35,11 @@ export interface Moment {
   at: number
   run: Run
   departments: readonly Department[]
+  /**
+   * `lauf.json` nennt hier zum ersten Mal eine Datei, die es schon länger gab. Was dabei auf einmal zu sehen ist, war
+   * womöglich lange vorher so.
+   */
+  late?: boolean
 }
 
 /** Was am Verlauf fehlt oder nur eingeschränkt gilt. */
@@ -58,6 +63,9 @@ interface Dated<T> {
 /** Der letzte Stand bis `at`; `sorted` beginnt mit dem ältesten. */
 const latest = <T>(sorted: readonly Dated<T>[], at: number): T | undefined =>
   sorted.findLast((one) => one.at <= at)?.value
+
+/** Um so viel darf eine Datei älter sein als ihr Eintrag in `lauf.json`, bevor ihr Inhalt als nachgereicht gilt. */
+const LATE_MS = 600_000
 
 const isPresent = <T>(value: T | undefined): value is T => value !== undefined
 
@@ -111,6 +119,13 @@ function filesOf(reader: HistoryReader, places: ReadonlyMap<string, Place>) {
   }
 }
 
+/** Wann `lauf.json` eine Datei zum ersten Mal nannte, die es da schon länger gab. */
+function lateIn(runs: readonly Dated<Run>[], texts: ReadonlyMap<string, readonly Dated<string>[]>): Set<number> {
+  const named = new Map<string, number>()
+  for (const { at, value } of runs) for (const key of placesIn([value]).keys()) if (!named.has(key)) named.set(key, at)
+  return new Set([...named].flatMap(([key, at]) => (at - (texts.get(key)?.[0]?.at ?? at) > LATE_MS ? [at] : [])))
+}
+
 /** Zeitpunkte ohne Doppel; gleiche Commit-Zeit auf zwei Branches ist ein Zeitpunkt mit beiden Ständen. */
 const timesOf = (sources: readonly (readonly Dated<unknown>[])[], from: number, now: number): number[] =>
   [...new Set(sources.flatMap((one) => one.map(({ at }) => at)))]
@@ -142,10 +157,13 @@ export function courseOf(lead: Place, reader: HistoryReader, now: number): Cours
   if (!first || first.at > now) return { moments: [], gaps: [...gaps, { reason: 'no-snapshots' }] }
   const starts = [...texts.values()].flatMap(([one]) => one?.at ?? [])
   const from = shallow ? Math.max(first.at, ...starts) : first.at
+  const late = lateIn(runs, texts)
   const moments = timesOf([runs, ...texts.values()], from, now).flatMap((at) => {
     const run = latest(runs, at)
     const read = (ref: string, file: string) => latest(texts.get(keyOf({ ref, file })) ?? [], at)
-    return run ? [{ at, run, departments: run.departments.map((entry) => readDepartment(entry, read)) }] : []
+    if (!run) return []
+    const departments = run.departments.map((entry) => readDepartment(entry, read))
+    return [{ at, run, departments, ...(late.has(at) && { late: true }) }]
   })
   return { moments, gaps }
 }
