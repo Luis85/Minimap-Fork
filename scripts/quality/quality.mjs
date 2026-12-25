@@ -37,6 +37,7 @@ import { createRequire } from 'node:module'
 import { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { FRAME_CONFIG, frameConfig, judgeFrameImports, readFrameLists } from '../lib/app-frame.mjs'
+import { readBoundaryReport } from '../lib/app-frame-report.mjs'
 import { judgeAuditRun } from '../lib/audit-report.mjs'
 import { mainMergeBase, skipsFallow } from '../lib/change-scope.mjs'
 import { gitIn } from '../lib/git-in.mjs'
@@ -172,7 +173,11 @@ function frameBoundary() {
     console.error(`fallow architecture ist gescheitert (Exit ${status ?? 'keiner'}): ${stdout}`)
     return 2
   }
-  const found = JSON.parse(stdout).boundary_violations.map(({ from_path, to_path }) => `${from_path} → ${to_path}`)
+  const { found, message } = readBoundaryReport(stdout)
+  if (!found) {
+    console.error(message)
+    return 2
+  }
   const verdict = judgeFrameImports(found, readFrameLists())
   console.error(verdict.message)
   return verdict.exit
