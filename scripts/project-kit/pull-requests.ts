@@ -10,6 +10,7 @@ import {
   type RecordClaim,
   type RecordContent
 } from '../../src/shared/pull-request-record'
+import { githubOf } from '../../src/shared/pr-platform'
 import { prStages } from '../../src/shared/pull-requests'
 import type { Need } from './command'
 import type { Problem, ProjectFiles } from './files'
@@ -81,7 +82,8 @@ const stateOf = ({ merged, closed }: RecordContent['item']): PullRequestInfo['st
   merged ? 'merged' : closed ? 'closed' : 'open'
 
 /** Was der Abgleich von GitHub eintrug; ohne Pull Request dort die leeren Werte. */
-function githubInfo({ github }: RecordContent['item']): Pick<PullRequestInfo, 'number' | 'url' | 'draft' | 'markers'> {
+function githubInfo(item: RecordContent['item']): Pick<PullRequestInfo, 'number' | 'url' | 'draft' | 'markers'> {
+  const github = githubOf(item)
   if (!github) return { number: null, url: null, draft: false, markers: [] }
   const { number, url, draft, labels } = github
   return { number, url: url || null, draft, markers: labels.filter((label) => !label.startsWith('stage:')) }
@@ -116,7 +118,8 @@ const stageRank = ({ stage }: PullRequestInfo): number => (stage ? prStages.inde
 /**
  * Liest jede Akte, nach Stufe und Kennung sortiert. Eine Akte gilt wie in der App nur unter der Kennung, die ihr
  * Dateiname nennt. Anders als die App nimmt das Kit keine mit Fehlern im YAML: Aus dem lesbaren Rest käme eine falsche
- * Antwort, etwa „nicht bei GitHub“.
+ * Antwort, etwa „nicht bei GitHub“. Aus demselben Grund nimmt es keine der Fassung 4: Sie ist mit Azure DevOps gekoppelt
+ * (ADR 0058), und das Kit kennt nur GitHub.
  */
 export function readPullRequests(files: ProjectFiles): { pullRequests: PullRequestInfo[]; problems: Problem[] } {
   const { found, problems } = folderFiles(files, RECORD_FOLDER, '.md')
@@ -125,6 +128,7 @@ export function readPullRequests(files: ProjectFiles): { pullRequests: PullReque
     const record = 'reason' in file ? file : (parseRecord(file.text) ?? { reason: 'invalid' as const })
     if ('reason' in record) problems.push({ file: file.path, reason: record.reason })
     else if (record.faultyYaml) problems.push({ file: file.path, reason: 'invalid-frontmatter' })
+    else if (record.meta.schema_version === 4) problems.push({ file: file.path, reason: 'unsupported-version' })
     else if (`${record.item.id}.md` !== file.name) problems.push({ file: file.path, reason: 'id-mismatch' })
     else pullRequests.push(infoOf(record, file.path))
   }

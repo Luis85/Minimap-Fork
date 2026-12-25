@@ -22,6 +22,7 @@ describe('Ribbon-Bereiche als Modell (app-rahmen/64)', () => {
       'explorer',
       'workContexts',
       'pull-requests',
+      'azure-devops',
       'studio',
       'projectMap',
       'monitor'
@@ -38,6 +39,7 @@ describe('Ribbon-Bereiche als Modell (app-rahmen/64)', () => {
       'whiteboards',
       'workContexts',
       'pull-requests',
+      'azure-devops',
       'studio',
       'projectMap',
       'monitor'
@@ -54,6 +56,7 @@ describe('Ribbon-Bereiche als Modell (app-rahmen/64)', () => {
       explorer: 'go-explorer',
       workContexts: 'go-workContexts',
       'pull-requests': 'go-pull-requests',
+      'azure-devops': 'go-azure-devops',
       studio: 'go-studio',
       projectMap: 'go-projectMap',
       monitor: 'go-monitor'
@@ -81,6 +84,7 @@ describe('Ribbon-Bereiche als Modell (app-rahmen/64)', () => {
       'whiteboards',
       'explorer',
       'pull-requests',
+      'azure-devops',
       'studio',
       'projectMap',
       'monitor'

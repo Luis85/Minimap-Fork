@@ -139,6 +139,7 @@ describe('Seite Einstellungen: ein Abschnitt zur Zeit (app-rahmen/84, Entscheidu
         'extension-worktrees',
         'extension-pull-requests',
         'extension-github-control-center',
+        'extension-azure-devops',
         // Seit erweiterungen/32 eine Kern-Erweiterung mit Schalter statt des Kästchens „Entwicklermodus“.
         'extension-extension-development',
         // Seit erweiterungen/36 eine Kern-Erweiterung mit Schalter, frisch an.

@@ -2,13 +2,14 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createPullRequestGit } from '@src/main/adapters/git-cli/pr-git'
 import { createGitHubClient } from '@src/main/adapters/github-cli'
-import type { PullRequest } from '@src/shared/pull-requests'
+import type { PrPlatform } from '@src/shared/pr-platform'
 
 const change = { on: true, looks: {} }
 
 function setup(repository: string | undefined) {
-  const github = repository
+  const github: PrPlatform | null = repository
     ? {
+        kind: 'github',
         repository,
         number: 12,
         url: 'https://github.com/x/y/pull/12',
@@ -18,30 +19,10 @@ function setup(repository: string | undefined) {
         author: 'Ada'
       }
     : null
-  const pr: PullRequest = {
-    id: 'pr-a',
-    title: 'A',
-    description: '',
-    stage: 'in-development',
-    branch: 'a',
-    base: 'main',
-    github,
-    assignees: [],
-    contextId: 'work',
-    worktree: null,
-    local: false,
-    notes: [],
-    closed: false,
-    merged: false,
-    approval: null,
-    blockers: [],
-    tickets: [],
-    favorite: false
-  }
   const fastlane = vi.fn(async () => ({ value: true as const }))
   const runGit = async () => ({ exitCode: 0, stdout: 'git@github.com:org/demo.git\n', stderr: '' })
   const git = createPullRequestGit({ runGit }, { ...createGitHubClient(vi.fn()), fastlane })
-  return { fastlane, set: () => git.fastlane('env', pr, change) }
+  return { fastlane, set: () => git.fastlane('env', { github }, change) }
 }
 
 describe('Fastlane am Repository der Umgebung', () => {

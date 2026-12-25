@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 96d7439fa38d82f6520326f88065040c4884aad09c46e3e5fc76a335e2e62fa2
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 50fcd58ad62246ce2a8023768b5a1152c089c4de11852ab301f1b7195111bc05
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -11177,6 +11177,107 @@ const cardLine = (card, ...details) => `- ${[
 	...card.blockers.length ? [`wartet auf ${blockerText(card.blockers)}`] : []
 ].join(" · ")}`;
 
+/**
+* Die Verbindung eines Ordners zu einem Projekt in Azure DevOps (azure-devops/02, ADR 0057): der Name der Organisation
+* und das Projekt. Beide kommen vom Nutzer, aus `connection.json` oder aus `origin` und gehen erst nach diesen Schemas
+* an die `az` CLI. Die Adresse steht nie in der Datei; sie entsteht nur hier aus dem geprüften Namen.
+*/
+/** Nur Buchstaben, Ziffern und Bindestrich, mit Buchstabe oder Ziffer an beiden Enden: nie Adresse, Host oder Option. */
+const organizationSchema = pipe(string(), maxLength(50), regex(/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/i));
+/**
+* Die Namensregeln von Azure DevOps. `@` ist überall verboten: `az` ersetzt einen Wert, der damit beginnt, durch den
+* Inhalt der genannten Datei.
+*/
+const projectSchema = pipe(string(), minLength(1), maxLength(64), regex(/^[^/:\\~&%;@'"?<>|#$*}{,+=[\]\p{C}\p{Zl}\p{Zp}]+$/u), regex(/^[^_.\s]/u), regex(/[^.\s]$/u));
+const azureConnectionSchema = object({
+	organization: organizationSchema,
+	project: projectSchema
+});
+const fileSchema = object({
+	version: literal(1),
+	...azureConnectionSchema.entries
+});
+/** Die geprüfte Verbindung aus fremden Werten; `undefined`, wenn einer die Regeln verletzt. */
+function checkedConnection(value) {
+	const checked = safeParse(azureConnectionSchema, value);
+	return checked.success ? checked.output : void 0;
+}
+/** Wo alles von Azure DevOps im Ordner liegt: die Datei der Verbindung und daneben das abgerufene Backlog. */
+const AZURE_FOLDER = childEntry("", ".minimap", "azure-devops");
+const CONNECTION_PATH = childEntry(AZURE_FOLDER, "connection.json");
+const BACKLOG_FOLDER = childEntry(AZURE_FOLDER, "backlog");
+/** Der Ordner des Backlogs zum Anzeigen und als Anfang seiner Dateien. */
+const BACKLOG_PATH = `${BACKLOG_FOLDER}/`;
+/** Die einzige Stelle, an der die Adresse einer Organisation entsteht. */
+const organizationUrl = (organization) => `https://dev.azure.com/${organization}`;
+
+/**
+* Organisation, Projekt und Repository aus der Adresse von `origin` (azure-devops/02). Nur die Adressen von Azure Repos
+* zählen, der Host muss genau passen, und Zugangsdaten in der Adresse gehen verloren. Das Ergebnis ist ein Vorschlag;
+* es verbindet nichts.
+*/
+/** Der Name geht als Argument an `az`: kein `@` am Anfang, kein Trenner und nichts Unsichtbares. */
+const repositorySchema = pipe(string(), maxLength(64), regex(/^[^/\\:*?"<>|#{}[\]\p{C}\p{Zl}\p{Zp}]+$/u), regex(/^[^@\s]/), regex(/[^.]/), regex(/\S$/));
+const isRepository = (name) => is(repositorySchema, name);
+function checked(organization, project, repository) {
+	const connection = checkedConnection({
+		organization,
+		project
+	});
+	return connection && isRepository(repository) ? {
+		...connection,
+		repository
+	} : void 0;
+}
+/** Die Umkehrung von `azureRepository`, mit geprüften Namen; `undefined`, wenn einer die Regeln verletzt. */
+function azureOriginOf(name) {
+	const parts = name.split("/");
+	const [organization = "", project = "", repository = ""] = parts;
+	return parts.length === 3 ? checked(organization, project, repository) : void 0;
+}
+/** Die Seite eines Pull Requests, nur aus geprüften Namen. */
+const azurePullRequestUrl = ({ organization, project, repository }, number) => [organizationUrl(organization), ...[
+	project,
+	"_git",
+	repository,
+	"pullrequest",
+	String(number)
+].map(encodeURIComponent)].join("/");
+
+/**
+* Die Plattform eines Pull Requests (ADR 0058): wo er außer in Minimap noch liegt. PR-Dienst und Oberfläche kennen nur
+* dieses Modell; was GitHub und Azure DevOps unterscheidet, bleibt im Adapter der Plattform.
+*/
+const reviewSignals = object({
+	ci: picklist([
+		"failed",
+		"pending",
+		"passed",
+		"unknown"
+	]),
+	requested: boolean(),
+	changesRequested: boolean(),
+	unresolved: pipe(number$1(), safeInteger(), minValue(0)),
+	partial: boolean()
+});
+const prPlatformSchema = object({
+	kind: picklist(["github", "azure-devops"]),
+	signals: exactOptional(reviewSignals),
+	number: number$1(),
+	url: string(),
+	draft: boolean(),
+	head: string(),
+	labels: array(string()),
+	author: string(),
+	/** Ob das angemeldete Konto ihn angelegt hat; ohne Angabe entscheidet der Name in `author`. */
+	own: exactOptional(boolean()),
+	repository: string()
+});
+/** Nur für das, was es allein bei GitHub gibt (Actions, Kontrollzentrum, Datensatz). */
+function githubOf({ platform }) {
+	return platform?.kind === "github" ? platform : void 0;
+}
+
 const reference = pipe(string(), trim(), nonEmpty(), maxLength(512), regex(/^[^\r\n\0]+$/));
 const prDependencySchema = union([object({
 	op: literal("retarget"),
@@ -11203,7 +11304,65 @@ const prCheckSchema = object({
 	]),
 	runId: exactOptional(string())
 });
+/**
+* Ein Check, wie ihn die Plattform meldet (azure-devops/07): bei GitHub ein Check-Run oder Commit-Status, bei Azure DevOps
+* eine Policy, ein Lauf oder ein externer Status. `required` fehlt, wenn die Plattform die Pflicht nicht nennt.
+*/
+const platformCheckSchema = object({
+	name: string(),
+	state: picklist([
+		"passed",
+		"failed",
+		"running",
+		"cancelled",
+		"stale",
+		"skipped",
+		"not-applicable",
+		"unknown"
+	]),
+	required: exactOptional(boolean())
+});
 
+/**
+* Warum eine Plattform aus einer Erweiterung nicht antwortet (ADR 0058, azure-devops/06): die Gründe der Fähigkeit
+* `pull-request-source`. `extension-missing` meint die Erweiterung von `az`; ist die von Minimap aus, gilt `switched-off`.
+*/
+const prSourceReasons = [
+	"program-missing",
+	"extension-missing",
+	"signed-out",
+	"not-found-or-denied",
+	"timeout",
+	"cancelled",
+	"not-connected",
+	"other-project"
+];
+/**
+* Warum Koppeln, Kommentieren oder das Übertragen der Beschreibung nicht ging (azure-devops/10). Bei jedem Grund außer
+* `maybe-written` ist sicher nichts geschrieben; dort blieb eine verwertbare Antwort aus, und erneutes Senden liest nach.
+*/
+const prInteractionReasons = [
+	...prSourceReasons,
+	"stale",
+	"conflict",
+	"missing",
+	"invalid",
+	"forbidden",
+	"too-long",
+	"maybe-written"
+];
+/**
+* Warum Veröffentlichen oder Merge nicht ging (azure-devops/11). Bei `merge-pending` ist der Merge beim Dienst noch nicht
+* abgeschlossen; ein neuer Versuch liest zuerst nach. `title-too-long`: Der Dienst kürzte den Titel sonst still.
+*/
+const prMergeReasons = [
+	...prInteractionReasons,
+	"blocked",
+	"merge-pending",
+	"title-too-long"
+];
+
+/** Was zwischen einem lokalen PR und seiner Plattform hin- und hergeht: koppeln, kommentieren, Beschreibung übertragen. */
 const number = pipe(number$1(), safeInteger(), minValue(1));
 const short$1 = pipe(string(), nonEmpty(), maxLength(512));
 const description = pipe(string(), maxLength(65536));
@@ -11214,6 +11373,8 @@ const target = {
 const version = {
 	...target,
 	login: short$1,
+	/** Die Kennung des Kontos, wo `login` nur ein Anzeigename ist (Azure DevOps); GitHub nennt keine. */
+	account: exactOptional(short$1),
 	head: short$1
 };
 const prDiscussionSchema = object({
@@ -11256,28 +11417,30 @@ const prStages = [
 	"in-development",
 	"in-review"
 ];
-const reviewSignals = object({
-	ci: picklist([
-		"failed",
-		"pending",
-		"passed",
-		"unknown"
-	]),
-	requested: boolean(),
-	changesRequested: boolean(),
-	unresolved: pipe(number$1(), safeInteger(), minValue(0)),
-	partial: boolean()
-});
-const githubSchema = object({
-	signals: exactOptional(reviewSignals),
-	number: number$1(),
-	url: string(),
-	draft: boolean(),
-	head: string(),
-	labels: array(string()),
-	author: string(),
-	repository: string()
-});
+const prReasons = [
+	"unavailable",
+	"conflict",
+	"missing",
+	"invalid",
+	"busy",
+	"offline",
+	"signed-out",
+	"rate-limit",
+	"dirty",
+	"blocked",
+	"unsafe-config",
+	"unapproved",
+	"stale",
+	"forbidden",
+	"unsupported",
+	...prSourceReasons,
+	"switched-off",
+	"too-long",
+	"title-too-long",
+	"maybe-written",
+	"merge-pending",
+	"no-diff"
+];
 const evidence = {
 	base: exactOptional(string()),
 	excerpt: exactOptional(pipe(string(), maxLength(4e3))),
@@ -11311,9 +11474,11 @@ const pullRequestSchema = object({
 	base: optionalText,
 	worktree: optionalText,
 	contextId: optionalText,
-	github: nullable$1(githubSchema),
+	platform: nullable$1(prPlatformSchema),
 	merged: boolean(),
 	closed: boolean(),
+	/** Zeit des Merges laut Plattform (ISO 8601); bisher nennt sie nur Azure DevOps. */
+	mergedAt: exactOptional(string()),
 	blockers: array(string()),
 	tickets: array(string()),
 	scheduledTickets: exactOptional(array(string())),
@@ -11329,7 +11494,7 @@ const pullRequestSchema = object({
 		at: number$1()
 	}))),
 	local: boolean(),
-	/** Letzte bekannte Änderung (ms seit 1970), aus dem Datensatz oder von GitHub. */
+	/** Letzte bekannte Änderung (ms seit 1970), aus dem Datensatz oder von der Plattform. */
 	updatedAt: exactOptional(number$1())
 });
 const personalTargetSchema = object({
@@ -11350,6 +11515,8 @@ const prSnapshotSchema = object({
 	revision: number$1(),
 	syncedAt: nullable$1(number$1()),
 	invalid: number$1(),
+	/** Die Plattform, zu der `origin` gehört; fehlt sie, gibt es keine oder sie ist nicht ermittelt. */
+	platform: exactOptional(prPlatformSchema.entries.kind),
 	login: optionalText
 });
 const count = pipe(number$1(), safeInteger(), minValue(0));
@@ -11359,7 +11526,7 @@ const prFileSchema = object({
 	added: count,
 	removed: count,
 	lines: count,
-	/** Der Patch ist da und passt zu den Zeilenzahlen; sonst ist es ein Bild oder GitHub hat ihn gekürzt. */
+	/** Der Patch ist da und passt zu den Zeilenzahlen; sonst ist es ein Bild oder die Plattform hat ihn gekürzt. */
 	complete: boolean()
 });
 /** `result`: Ergebnis oder Zustand im Wort von GitHub; `ms` nur bei bekanntem Beginn und Ende. */
@@ -11368,45 +11535,58 @@ const prRunSchema = object({
 	result: string(),
 	ms: exactOptional(count)
 });
-/** Ein Kommentar aus GitHub; `place` ist `Datei:Zeile` bei einem Kommentar am Code. */
+/** Ein Kommentar der Plattform; `place` ist `Datei:Zeile` bei einem Kommentar am Code. */
 const prMessageSchema = object({
 	author: string(),
 	body: string(),
 	at: exactOptional(number$1()),
 	place: exactOptional(string())
 });
+const remoteProblems = picklist([
+	"offline",
+	"unavailable",
+	"stale",
+	"differs",
+	"switched-off",
+	...prSourceReasons
+]);
 const prInspectionSchema = object({
 	head: string(),
 	base: string(),
 	diff: string(),
+	/** Commits fehlen lokal, und die Plattform liefert keinen Diff. Ohne Diff gibt es keine Freigabe. */
+	diffMissing: exactOptional(literal(true)),
+	/** Nur der Vergleich aus lokalen Commits; die Angaben der Plattform fehlen noch. */
+	onlyLocal: exactOptional(literal(true)),
+	/** Die volle Beschreibung bei der Plattform, wenn die Liste sie kürzt. */
+	description: exactOptional(string()),
 	dirty: boolean(),
 	integrated: exactOptional(boolean()),
 	login: exactOptional(string()),
+	/** Die Kennung des Kontos, wo `login` nur ein Anzeigename ist; der Schreibvorgang nennt sie mit. */
+	account: exactOptional(string()),
+	/** Fehlt, wenn die Checks nicht oder nicht vollständig zu lesen waren. */
 	checksPassed: exactOptional(boolean()),
 	commits: array(string()),
-	checks: array(string()),
+	checks: array(platformCheckSchema),
 	workflows: exactOptional(array(prCheckSchema)),
 	discussion: exactOptional(prDiscussionSchema),
 	comments: array(string()),
+	/** Was die Liste nicht wusste, etwa offene Threads; gilt danach auch dort. */
+	signals: exactOptional(reviewSignals),
 	repository: exactOptional(string()),
-	/** `diff` zeigt nicht alles. Auf diesem Stand gibt es keine Freigabe. */
+	/** `diff` zeigt nicht alles, was die Plattform nennt. Auf diesem Stand gibt es keine Freigabe. */
 	incomplete: exactOptional(literal(true)),
 	files: exactOptional(array(prFileSchema)),
 	runs: exactOptional(array(prRunSchema)),
 	messages: exactOptional(array(prMessageSchema)),
-	/** Warum nur der lokale Vergleich da ist; `differs`: Auf GitHub steht ein anderer Stand. */
-	remoteProblem: exactOptional(picklist([
-		"offline",
-		"signed-out",
-		"unavailable",
-		"stale",
-		"differs"
-	]))
+	/** Warum nur der lokale Vergleich da ist; `differs`: Auf der Plattform steht ein anderer Stand. */
+	remoteProblem: exactOptional(remoteProblems)
 });
 const short = pipe(string(), nonEmpty(), maxLength(512));
 const text = pipe(string(), maxLength(1e5));
 const tickets = pipe(array(short), maxLength(2e3));
-const fields = {
+const fields$1 = {
 	title: short,
 	description: text,
 	tickets,
@@ -11414,7 +11594,7 @@ const fields = {
 };
 const prCreateSchema = object({
 	contextId: short,
-	...fields,
+	...fields$1,
 	base: short,
 	branch: short,
 	reuse: exactOptional(boolean())
@@ -11493,7 +11673,6 @@ const prActionSchema = union([
 		id: short,
 		stage: picklist(prStages)
 	}),
-	object({ kind: literal("sync") }),
 	object({
 		kind: picklist([
 			"push",
@@ -11505,6 +11684,7 @@ const prActionSchema = union([
 		base: short,
 		repository: exactOptional(short),
 		login: exactOptional(short),
+		account: exactOptional(short),
 		strategy: exactOptional(picklist(["squash", "merge"]))
 	}),
 	object({
@@ -11515,7 +11695,7 @@ const prActionSchema = union([
 	object({
 		kind: literal("edit"),
 		id: short,
-		...fields
+		...fields$1
 	})
 ]);
 
@@ -11523,11 +11703,34 @@ const prActionSchema = union([
 * Die Akte eines Pull Requests (`.minimap/pull-requests/<id>.md`) lesen: Schema und Parser, rein aus dem Text. Das
 * Projekt-Kit bündelt dieses Modul (ADR 0055); darum weder Node-Module noch Texte aus `i18n/`. Geschrieben wird die
 * Akte in `src/main/pull-requests/records.ts` und von den Skills mit `scripts/lib/pr-record.mjs`.
+*
+* Gekoppelt mit GitHub trägt sie den Block `github`, mit Azure DevOps den Block `azure_devops` und Fassung 4 (ADR 0058):
+* Eine ältere Fassung von Minimap, die den Block nicht kennt, meldet sie dann als ungültig, statt sie für ungekoppelt zu
+* halten und lokal zu mergen. Aus demselben Grund macht ein ungültiger Block hier die ganze Akte ungültig.
 */
 const words$1 = array(string());
 const nullable = nullish(string(), null);
-const recordSchema = looseObject({
-	schema_version: picklist([2, 3]),
+/** Die Kennung eines Commits, wie sie im Block `azure_devops` steht. */
+const commitId = /^[0-9a-f]{40,64}$/i;
+const azureBlock = object({
+	/** `organisation/projekt/repository`; die Adresse entsteht nur daraus. */
+	repository: pipe(string(), check((name) => azureOriginOf(name) !== void 0)),
+	number: pipe(number$1(), safeInteger(), minValue(1)),
+	state: picklist([
+		"open",
+		"closed",
+		"merged"
+	]),
+	draft: boolean(),
+	head_sha: nullable$1(pipe(string(), regex(commitId))),
+	merged_at: exactOptional(string())
+});
+const fields = looseObject({
+	schema_version: picklist([
+		2,
+		3,
+		4
+	]),
 	id: pipe(string(), regex(/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,255}$/)),
 	title: string(),
 	stage: nullish(picklist(prStages), null),
@@ -11537,7 +11740,6 @@ const recordSchema = looseObject({
 	branch: nullable,
 	base: nullable,
 	arbeitsstand: nullable,
-	updated_at: fallback(nullable, null),
 	blocked_by: optional(array(looseObject({ ref: string() })), []),
 	github: nullish(looseObject({
 		number: pipe(number$1(), integer(), minValue(1)),
@@ -11551,8 +11753,12 @@ const recordSchema = looseObject({
 		assignees: optional(words$1, []),
 		merged_at: nullable
 	}), null),
-	local_merged_at: nullable
+	azure_devops: exactOptional(azureBlock),
+	local_merged_at: nullable,
+	updated_at: fallback(nullable, null)
 });
+/** Fassung 4 heißt: gekoppelt mit Azure DevOps und nur damit. */
+const recordSchema = pipe(fields, check(({ schema_version, azure_devops, github }) => schema_version === 4 ? azure_devops !== void 0 && github === null : azure_devops === void 0));
 const blockerSchema = object({
 	ref: string(),
 	kind: fallback(optional(picklist([
@@ -11573,9 +11779,29 @@ const claimSchema = object({
 	since: fallback(nullable, null),
 	pending_assignees: fallback(optional(words$1, []), [])
 });
-function githubOf(github) {
+/** Wer den PR anlegte und seine Labels stehen nicht im Datensatz; der Abgleich bringt sie. */
+function azurePlatform({ repository, number, draft, head_sha }) {
+	const origin = azureOriginOf(repository);
+	if (!origin) return null;
+	return {
+		kind: "azure-devops",
+		repository,
+		number,
+		url: azurePullRequestUrl(origin, number),
+		draft,
+		head: head_sha ?? "",
+		labels: [],
+		author: ""
+	};
+}
+function platformOf({ github, azure_devops }) {
+	if (azure_devops) return azurePlatform(azure_devops);
+	return github && githubPlatform(github);
+}
+function githubPlatform(github) {
 	const repo = /^https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/pull\/\d+\/?$/i.exec(github.url)?.[1];
 	return {
+		kind: "github",
 		number: github.number,
 		url: repo ? github.url : "",
 		repository: repo ?? github.head_repository ?? "",
@@ -11595,9 +11821,10 @@ function ticketsIn(body) {
 	const paths = (body.match(/^## Tickets\s*$\n([\s\S]*?)(?=^## |(?![\s\S]))/m)?.[1] ?? "").matchAll(/(?:^|[\s(`])([\w.\-/]+\/issues\/[^\s`/]+\.md)(?=[\s)`]|$)/gm);
 	return [...new Set(Array.from(paths, (match) => match[1]))];
 }
+const stateOf$1 = (meta) => (meta.azure_devops ?? meta.github)?.state.toLowerCase();
 /** Nur der lokale Git-Bestand darf einen Pfad liefern. Die Datei enthält ausschließlich den Verweis. */
 function isMerged(meta) {
-	return Boolean(meta.local_merged_at || meta.github?.merged_at || meta.github?.state.toLowerCase() === "merged");
+	return Boolean(meta.local_merged_at || meta.github?.merged_at || stateOf$1(meta) === "merged");
 }
 /** Der Anspruch aus dem Kopf; fehlt er oder ist sein Status unbekannt: `null`. */
 function claimOf(meta) {
@@ -11605,7 +11832,7 @@ function claimOf(meta) {
 	return claim.success ? claim.output : null;
 }
 /**
-* Liest eine Akte der Fassung 2 oder 3. Kein Kopf, einer, den `readYamlHead` ablehnt, oder ein Verstoß gegen das Schema:
+* Liest eine Akte der Fassung 2, 3 oder 4. Kein Kopf, einer, den `readYamlHead` ablehnt, oder ein Verstoß gegen das Schema:
 * `undefined`. Fehler im YAML übergeht der Leser; dann gilt, was sich lesen ließ, und `faultyYaml` sagt es.
 */
 function parseRecord(source) {
@@ -11620,7 +11847,6 @@ function parseRecord(source) {
 	const split = content.search(/^## (?:Kommentare|Übergaben|Mitarbeit)(?: |$)/m);
 	const body = (split < 0 ? content : content.slice(0, split)).trim();
 	const sections = split < 0 ? "" : content.slice(split);
-	const github = meta.github ? githubOf(meta.github) : null;
 	const merged = isMerged(meta);
 	const updatedAt = Date.parse(meta.updated_at ?? "");
 	return {
@@ -11635,9 +11861,9 @@ function parseRecord(source) {
 			branch: meta.branch,
 			base: meta.base,
 			contextId: meta.arbeitsstand,
-			github,
+			platform: platformOf(meta),
 			merged,
-			closed: merged || meta.github?.state.toLowerCase() === "closed",
+			closed: merged || stateOf$1(meta) === "closed",
 			worktree: null,
 			local: true,
 			blockers: meta.blocked_by.map((b) => b.ref),
@@ -11699,7 +11925,8 @@ function moment(value) {
 }
 const stateOf = ({ merged, closed }) => merged ? "merged" : closed ? "closed" : "open";
 /** Was der Abgleich von GitHub eintrug; ohne Pull Request dort die leeren Werte. */
-function githubInfo({ github }) {
+function githubInfo(item) {
+	const github = githubOf(item);
 	if (!github) return {
 		number: null,
 		url: null,
@@ -11741,7 +11968,8 @@ const stageRank = ({ stage }) => stage ? prStages.indexOf(stage) : prStages.leng
 /**
 * Liest jede Akte, nach Stufe und Kennung sortiert. Eine Akte gilt wie in der App nur unter der Kennung, die ihr
 * Dateiname nennt. Anders als die App nimmt das Kit keine mit Fehlern im YAML: Aus dem lesbaren Rest käme eine falsche
-* Antwort, etwa „nicht bei GitHub“.
+* Antwort, etwa „nicht bei GitHub“. Aus demselben Grund nimmt es keine der Fassung 4: Sie ist mit Azure DevOps gekoppelt
+* (ADR 0058), und das Kit kennt nur GitHub.
 */
 function readPullRequests(files) {
 	const { found, problems } = folderFiles(files, RECORD_FOLDER, ".md");
@@ -11755,6 +11983,10 @@ function readPullRequests(files) {
 		else if (record.faultyYaml) problems.push({
 			file: file.path,
 			reason: "invalid-frontmatter"
+		});
+		else if (record.meta.schema_version === 4) problems.push({
+			file: file.path,
+			reason: "unsupported-version"
 		});
 		else if (`${record.item.id}.md` !== file.name) problems.push({
 			file: file.path,
