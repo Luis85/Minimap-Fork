@@ -1,6 +1,6 @@
 # 57: Host-Dienste: Mechanismus mit `files` und `log`, Pilot `canvas`
 
-**What to build:** Eine Kern-Erweiterung nennt in ihren Daten die Host-Dienste, die sie braucht (`services`), und der Host reicht ihrem Haupt-Teil genau diese. Das Ticket baut den Mechanismus, den Anfragekontext und die Dienste `files` und `log` und stellt `canvas` als erste Erweiterung um.
+**What to build:** Eine Kern-Erweiterung nennt in ihren Daten die Host-Dienste, die sie braucht (`services`), und der Host reicht ihrem Haupt-Teil genau diese. Das Ticket baut den Mechanismus, den Anfragekontext und die Dienste `files` und `log`, vom Dienst `profile` das eigene Dokument je App, und stellt `canvas` als erste Erweiterung um.
 
 **Type:** task
 
@@ -8,11 +8,20 @@
 
 **Status:** ready-for-agent
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 10 · Entscheidungen 86, 97, 137, 138, 140, 161, 163, 191, 210, 212, 217, 237
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 10 · Entscheidungen 86, 97, 137, 138, 140, 161, 163, 165, 191, 209, 210, 212, 217, 237
 
 **Anforderungen:** A10
 
-Einträge, die dieses Ticket entfernt (5 von 122 in `tests/lint/core-glieder-erlaubt.ts`, Stand dieses Branches): `canvas`: `files`, `images`, `registry`, `scopes`, `log`. Ziel je Eintrag: [Tabelle der Einordnung](../../architecture/research/einordnung/e-host-dienste.md). Vor dem Bau wird gegen `main` neu gezählt; ein Eintrag ohne Ziel hält das Ticket an (E209). `images` geht in `files.imageUrl` auf. Signaturen von `call`, `request` und dem Kontext ohne Anfrage: Abschnitt 3 der Einordnung; die Namen dort sind Vorschläge (V18 der Einordnung, der Strom über `call` V15), das Verhalten ist entschieden (E210, E217). Nach Befund 16 der dritten Prüfung ist das frühere Kriterium 2 geteilt: Kriterium 2 trägt den Kontext, Kriterium 3 den Aufruf; Probe „Entfernen“ und Verhalten im Fenster stehen dafür zusammen in Kriterium 7. Die Methoden, die die Sperre für Anlegen, Löschen, Worktrees und gewählte Ordner treffen, kommen mit 67 und 66. Die Seite der Nutzer-Erweiterungen (Manifest, Vertrauensfrage, Typenpaket) baut 74. kern-und-ports/09 (`claimReplace` hinter `update`) kann davor oder danach kommen, weil der Dienst die Typen des Ports durchreicht.
+Einträge, die dieses Ticket entfernt (7 von 133 in `tests/lint/core-glieder-erlaubt.ts`, Stand nach Pull Request #79): `canvas`: `files`, `images`, `registry`, `scopes`, `log`, `ports.whiteboardProfile`, `appFiles`. Ziel je Eintrag: [Tabelle der Einordnung](../../architecture/research/einordnung/e-host-dienste.md). Vor dem Bau wird gegen `main` neu gezählt; ein Eintrag ohne Ziel hält das Ticket an (E209). `images` geht in `files.imageUrl` auf. Signaturen von `call`, `request` und dem Kontext ohne Anfrage: Abschnitt 3 der Einordnung; die Namen dort sind Vorschläge (V18 der Einordnung, der Strom über `call` V15), das Verhalten ist entschieden (E210, E217). Nach Befund 16 der dritten Prüfung ist das frühere Kriterium 2 geteilt: Kriterium 2 trägt den Kontext, Kriterium 3 den Aufruf; Probe „Entfernen“ und Verhalten im Fenster stehen dafür zusammen in Kriterium 7. Die Methoden, die die Sperre für Anlegen, Löschen, Worktrees und gewählte Ordner treffen, kommen mit 67 und 66, soweit die Bibliothek der Whiteboards sie nicht schon hier braucht (nächster Absatz). Die Seite der Nutzer-Erweiterungen (Manifest, Vertrauensfrage, Typenpaket) baut 74. kern-und-ports/09 (`claimReplace` hinter `update`) kann davor oder danach kommen, weil der Dienst die Typen des Ports durchreicht.
+
+**Seit Pull Request #79 (Whiteboard-Bibliothek):** `canvas` hält zwei Einträge mehr. Der Weg für beide steht in der Einordnung unter „Stand nach #79“, mit Begründung:
+
+- `ports.whiteboardProfile` sind zwei Dokumente, die nur die Erweiterung liest und schreibt (`whiteboards-personal.json`, `whiteboard-views.json`); sie gehen an den Dienst `profile` (E137, E165). Auf 68 kann das Ticket nicht warten: 68 hängt an 95 und 95 an diesem Ticket. Darum baut es `profile.document` mit `per: 'app'` selbst, so weit `canvas` es braucht; 68 baut den Rest, wie 67 und 66 bei `files` und 65 bei `windows`.
+- `appFiles` ist der Ordner der persönlichen Whiteboards im Profil. `files` erreicht ihn nicht (E138, „Keine vierte Wurzel in den App-Daten“); er wird der eigene Port `whiteboardStore` an `context.ports` (Name ist Vorschlag).
+- Die Bibliothek listet, legt an, löscht und prüft Verweise. `list`, `makeFolder`, `remove` (auch mit `expect`) und `checkReference` baut darum dieses Ticket für die Umgebung, nicht erst 67; Worktrees und gewählte Ordner bleiben bei 67 und 66.
+- `createCanvasFile`, `findBoards` und `whiteboardLocation` importiert die Bibliothek bis 90 weiter aus `src/main/whiteboards`. Sie erwarten `EnvironmentFiles` und einen Pfad; bis 90 reicht ihnen die Bibliothek einen schmalen Zugang, der den Dienst oder den Port `whiteboardStore` umhüllt. Der Kern bekommt keine rohe Wurzel.
+- Benannte Folge von E191 im Fenster: Ein Board oder Speicherort unter einem gesperrten Pfad (etwa `.claude/`) lässt sich über die Bibliothek nicht mehr beschreiben. Lesen bleibt frei.
+- whiteboards/12 und 13 (Schritt 9) ändern denselben Ordner `src/main/ipc/plugins/canvas/`; ein Blocker ist nicht nötig, weil Schritt 10 auf Schritt 9 folgt.
 
 **Wartet auf die dritte Prüfung des Entwurfs:** zweiter [Bericht](../../architecture/research/einordnung/m-zweite-pruefung-host-dienste.md), Befunde N1 bis N21. Die dritte Fassung der [Einordnung](../../architecture/research/einordnung/e-host-dienste.md) arbeitet sie und die Entscheidungen E209 bis E218 ein; die Kriterien folgen ihr. Die dritte Prüfung vom 25. Dezember 2026 hat die dritte Fassung nicht bestanden: kein P0, drei P1 ([Bericht](../../architecture/research/einordnung/o-dritte-pruefung-host-dienste.md)). Die Antworten des Nutzers stehen in E225 bis E233 und sind in der vierten Fassung eingearbeitet. Die schmale Nachprüfung gegen die drei P1 ist bestanden; das Ticket ist freigegeben (E230).
 
@@ -31,9 +40,15 @@ Einträge, die dieses Ticket entfernt (5 von 122 in `tests/lint/core-glieder-erl
 - [ ] `files` nennt die Typen des Ports `EnvironmentFiles` und kopiert sie nicht; `log` schreibt einen Fehler mit Vorgang und Kennung der Erweiterung ins Protokoll.
   - Prüfung: standard · Typecheck; Test von `log` mit dem Fake des Ports · manual
 - [ ] `canvas` hält keinen Eintrag der Erlaubnisliste mehr und bekommt kein `core`; die Probe „Entfernen“ läuft für `canvas`, und das Verhalten im Fenster ist unverändert.
-  - Prüfung: standard · Regeltest `tests/lint/core-glieder.test.ts` mit fünf Einträgen weniger; Probe „Entfernen“ für `canvas`; betroffene E2E-Journeys · manual
+  - Prüfung: standard · Regeltest `tests/lint/core-glieder.test.ts` mit sieben Einträgen weniger; Probe „Entfernen“ für `canvas`; betroffene E2E-Journeys, auch die der Whiteboards · manual
 - [ ] `docs/howto/neue-kern-erweiterung.md` und `docs/architecture.md` beschreiben `services` und den Anfragekontext.
   - Prüfung: standard · Dokumente im Diff · manual
+- [ ] In der Umgebung listet `files` (`list`), legt Ordner an (`makeFolder`), löscht (`remove`, auch mit `expect`) und prüft Verweise (`checkReference`), unter derselben Sperre: Ein gesperrter Ordner selbst wird weder angelegt noch gelöscht.
+  - Prüfung: critical · Test am Dienst: `makeFolder` und `remove` auf `.claude` und rekursives Löschen über einem gesperrten Pfad werden abgewiesen; Test: `remove` mit veralteter Fassung antwortet `changed` und löscht nichts · manual
+- [ ] Index und Ansichten der Whiteboards liest und schreibt `canvas` über `profile.document(name, schema, 'app')`. Die Dateien bleiben, wo sie liegen, und Felder, die das Schema nicht kennt, bleiben erhalten. Ist der Inhalt nicht lesbar oder von einer neueren Fassung, antworten `read` und `update` mit dem Grund, und nichts wird geschrieben; gibt die Änderung den Inhalt unverändert zurück, schreibt `update` nicht. Ein Dokument einer anderen Erweiterung erreicht `canvas` nicht.
+  - Prüfung: critical · Test mit einem Profil unter `fixtures/`: Inhalt vor und nach der Umstellung gleich; Test je Zustand: fehlende, beschädigte und neuere Datei, unbekanntes Feld, abgewiesene Änderung; Test: Zugriff auf ein fremdes Dokument wird abgewiesen · manual
+- [ ] Die Dateien der persönlichen Whiteboards erreicht `canvas` nur über den eigenen Port `whiteboardStore` an `context.ports`. Er ist fest an den Ordner `whiteboards/` im Profil gebunden, legt ihn selbst an und weist jeden Pfad hinaus ab, auch über einen Verweis. Die Regel aus whiteboards/12 und 13 gilt ohne `appFiles` weiter: Ob ein Ziel in der Umgebung im Profil liegt, beantwortet der Host, ohne `canvas` den Pfad des Profils zu geben.
+  - Prüfung: critical · Tests aus whiteboards/12 und 13 mit einer Umgebung, die das Profil enthält, laufen weiter; Test mit einem leeren Profil; Test mit einem Pfad und einem Verweis aus dem Ordner hinaus; Test: Bestehende persönliche Boards bleiben an ihrem Ort und gleich · manual
 
 ## Comments
 
