@@ -49,9 +49,12 @@ const rows = computed(() => {
   const states = t.value.workflows.canvas.simulation.states
   return workflowRows(
     library.listing.items,
-    runs.active.map(({ run }) => run),
+    runs.active.map(({ run }) => ({ ...run, halted: runs.isHalted(run) })),
     view.view.kind === 'workflows' ? view.view : undefined,
-    { state: (status) => states[(status ?? 'unknown') as keyof typeof states] ?? states.unknown }
+    {
+      state: (status) => states[(status ?? 'unknown') as keyof typeof states] ?? states.unknown,
+      halted: t.value.workflows.monitor.halted
+    }
   )
 })
 

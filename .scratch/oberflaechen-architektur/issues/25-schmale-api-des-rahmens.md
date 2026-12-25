@@ -29,7 +29,9 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
 
 - 2026-12-24, geschnitten mit `slice-tickets` aus dem Plan „App-Rahmen als reine Hülle“.
 - 2026-12-25, Kriterium zur Obergrenze ergänzt (Befund IMPORTEURE-3 aus dem Review von Ticket 18): Mit `STORE_IMPORTERS_ENFORCED` allein ließe sich die Sperre mit einer neuen Zeile umgehen, A17 verlangt eine Liste, die nur schrumpft.
+- 2026-12-25: Der Merge von #333 brachte sieben neue Importe von Rahmen-Stores, die `importeure-der-rahmen-stores.test.ts` nur meldet (Liste im Kommentar von Ticket 18). Bevor dieses Ticket die Prüfung scharf stellt, sind sie zu lösen.
 - 2026-12-25, nachgeführt: Die Zahl der Zeilen steht seit TICKET-3 in jeder Liste selbst und wird in `scripts/lib/app-frame.mjs` geprüft; hier bleibt der Schalter `STORE_IMPORTERS_ENFORCED`. Wer Zahl und Zeile zusammen erhöht oder innerhalb einer Liste tauscht, fällt nur im Diff auf (Kommentar in Ticket 17).
 - 2026-12-25, Kriterium 3 steht wieder im alten Wortlaut, eine Änderung gilt erst mit Zustimmung des Nutzers. Vorschlag, offen für Luis: „Die Listen aus Ticket 18 können nicht wachsen: Ein neuer Import samt neuer Zeile ist ebenso rot, wie bei den Listen aus Ticket 17 über die Zahl in der ersten Zeile jeder Liste (`Zeilen: <n>`).“
 - 2026-12-25, Vorschlag zu Kriterium 3 angenommen (Entscheidung 81), Wortlaut geändert.
 - 2026-12-25, Maß beim Scharfstellen (TICKET-10 aus dem Review): Die Listen führen 499 Importe, `main` hatte vor dem Umbau 492 (`bd8fa8bdc`, Tabelle im Plan). „Nur weniger“ misst sich an 492. Beim Scharfstellen also beide Zahlen nennen: Eine Summe unter 499 allein belegt noch keinen Fortschritt gegenüber `main`.
+- 2026-12-25, nach dem Merge von #351 sind es 15 gemeldete Importe statt sieben (Liste im Kommentar von Ticket 18).

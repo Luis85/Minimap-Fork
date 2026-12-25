@@ -84,29 +84,20 @@ it.each(['read-only', 'approval'])('begrenzt Werkzeuge, Ordner und Rückkanal im
   expect(claudeInput(input({ config: { ...config, profile } }))).toBeDefined()
 })
 
-it('gibt den Server minimap nur mit Befehl, ohne Token, und erlaubt nur seine Werkzeuge (agenten-zugriff/11)', () => {
+it('mit dem Server minimap steht in den Argumenten nur die Freigabe seiner Werkzeuge, kein Token (agenten-zugriff/11)', () => {
   const server = {
     command: 'C:\\Minimap\\Minimap.exe',
     args: ['--minimap-mcp-server=minimap', '--user-data-dir=C:\\d']
   }
-  const args = printArgs(input(), false, false, { server })
+  const args = printArgs(input(), false, false, server)
   expect(args).toContain('--strict-mcp-config')
   expect(args.filter((arg) => arg === '--mcp-config')).toHaveLength(1)
-  expect(JSON.parse(flag(args, '--mcp-config'))).toEqual({
-    mcpServers: {
-      minimap: {
-        type: 'stdio',
-        command: server.command,
-        args: server.args,
-        env: { MINIMAP_AGENT_TOKEN: '${MINIMAP_AGENT_TOKEN:-}', MINIMAP_AGENT_DOOR: '${MINIMAP_AGENT_DOOR:-}' }
-      }
-    }
-  })
-  expect(args.join(' ')).not.toMatch(/mma_/)
+  expect(JSON.parse(flag(args, '--mcp-config'))).toEqual({ mcpServers: {} })
+  expect(args.join(' ')).not.toMatch(/mma_|MINIMAP_AGENT/)
   expect(JSON.parse(flag(args, '--settings')).permissions.allow).toEqual(['mcp__minimap__*'])
   expect(flag(args, '--tools').split(',')).toEqual(['Read', 'Glob', 'Grep', 'AskUserQuestion'])
-  const sealed = printArgs(input(), false, true, { server })
-  expect(JSON.parse(flag(sealed, '--mcp-config'))).toEqual({ mcpServers: {} })
+  const sealed = printArgs(input(), false, true, server)
+  expect(sealed).toEqual(printArgs(input(), false, true))
 })
 
 it('übergibt nur explizite Modell- und Aufwandswahlen und hält die Benutzereingabe als eigenen Textblock', () => {

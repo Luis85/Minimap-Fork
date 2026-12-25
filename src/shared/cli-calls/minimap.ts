@@ -3,8 +3,8 @@
  * stdio; Minimap schreibt nur ihren Aufruf in dessen Konfiguration:
  *
  * - `minimap.mcp-server`: das Programm der App mit dem Startschalter (`shared/mcp/server-switch.ts`), für die Server
- *   „studio“, „extensions“, „interactions“ (`minimap-interactions`), „minimap“, „work-contexts“ und „folder“; Claude
- *   bekommt ihn über `--mcp-config` oder `mcp_set_servers` auf stdin, Codex über `-c` oder `config` des Threads.
+ *   „studio“, „extensions“, „minimap“, „work-contexts“ und „folder“; Claude bekommt
+ *   ihn über `--mcp-config` oder `mcp_set_servers` auf stdin, Codex über `-c` oder `config` des Threads.
  * - `minimap.inbox`: das Inbox-Programm (`minimap-inbox inbox --environment <pfad>`), im Eintrag für Clients
  *   (`ipc/routes/inbox-access.ts`) und in der MCP-Konfiguration der Inbox-Turns (`claude-provider/turns.ts`).
  *

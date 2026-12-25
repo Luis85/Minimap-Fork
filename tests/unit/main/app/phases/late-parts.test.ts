@@ -7,6 +7,7 @@ const names: Record<keyof LateParts, true> = {
   windows: true,
   events: true,
   agentApi: true,
+  opener: true,
   runtimes: true,
   git: true,
   sessions: true,

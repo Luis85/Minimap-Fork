@@ -13,6 +13,7 @@ function setUp(environment: { sandbox?: true } | null) {
   const once = vi.fn(async () => ({ reason: 'busy' as const }))
   const core = {
     git: {},
+    settings: { get: vi.fn(), onSet: () => () => undefined },
     files: {},
     prProfile: {},
     workflows: {},

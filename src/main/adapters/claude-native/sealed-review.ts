@@ -41,7 +41,7 @@ async function run(calls: CliCalls, input: Input, cwd: string, signal: AbortSign
   if (!allowed() || signal.aborted) return denied
   const result = await startPrint(
     calls,
-    printCall(draft.output, false, true, {}, stdin),
+    printCall(draft.output, false, true, undefined, stdin),
     {
       cwd,
       signal: AbortSignal.any([signal, abort.signal]),

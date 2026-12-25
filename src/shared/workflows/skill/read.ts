@@ -45,8 +45,10 @@ export function definitionSettings(doc: WorkflowDefinition): DefinitionSettings 
   return read.success ? read.output : v.parse(definitionSchema, {})
 }
 
-/** Die Regeln des Abschlusses als Liste. */
+/** Die Regeln des Abschlusses als Liste; geprüfte Bedingungen (workflows/73) liest `factsOf`. */
 export function completionRules(settings: SkillTaskSettings) {
   const rule = settings.completion
-  return rule === undefined ? [] : Array.isArray(rule) ? rule : [rule]
+  if (rule === undefined) return []
+  if (Array.isArray(rule)) return rule
+  return typeof rule === 'object' ? [] : [rule]
 }

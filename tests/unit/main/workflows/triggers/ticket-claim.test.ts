@@ -165,6 +165,24 @@ describe('Reservierung des Tickets vor dem Lauf', () => {
     expect(flow.claims.claim).not.toHaveBeenCalled()
   })
 
+  it('lässt ein Ereignis hinter dem eigenen Lauf warten; ist dessen Aufgabe nach einem Neustart unklar, hält sie das Ticket', async () => {
+    const { flow, become, entry } = await setup()
+    vi.mocked(flow.actor.execute).mockReturnValue(new Promise(() => {}))
+    await become('ready')
+    flow.claims.claim.mockClear()
+    flow.claims.claim.mockResolvedValue({ reason: 'held' })
+    await become('other')
+    await become('ready')
+    await flow.monitor.tick()
+    expect(flow.claims.claim).not.toHaveBeenCalled()
+    expect(entry()).toMatchObject({ queued: 1 })
+    expect(entry()).not.toHaveProperty('notStarted')
+    const monitor = flow.fresh()
+    await monitor.tick()
+    expect(flow.list()).toHaveLength(1)
+    expect(ok(monitor.triggers.status()).entries[0]).toMatchObject({ queued: 0, notStarted: 'held' })
+  })
+
   it('fragt für andere Auslöser nicht', async () => {
     const { flow } = await setup({ kind: 'file', path: 'docs/a.md' })
     flow.source.stamp = 'new'

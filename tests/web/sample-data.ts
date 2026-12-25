@@ -208,7 +208,8 @@ const feature: Feature = {
   epic: '',
   sessions: [],
   specHash: 'spec',
-  autopilot: false
+  autopilot: false,
+  fastlane: false
 }
 
 const exportFeature: Feature = {

@@ -56,6 +56,16 @@ describe('Bezeichnung des Rechners (kosten/09)', () => {
     expect(log.error).toHaveBeenCalled()
   })
 
+  it('nennt als Identität nur eine gespeicherte Kennung, mit dem jüngsten Namen (workflows/85)', () => {
+    const { labels: one } = labels()
+    expect(one.identity()).toEqual({ label: 'Luis-MacBook', machineId: 'id-1' })
+    one.rename('Büro')
+    expect(one.identity()).toEqual({ label: 'Büro', machineId: 'id-1' })
+    const { labels: unsaved } = labels(failingAppData({ write: 'io' }))
+    expect(unsaved.identity()).toBeUndefined()
+    expect(unsaved.current().machineId).toBe('id-1')
+  })
+
   it('nimmt ohne Hostname den Ersatznamen und protokolliert', () => {
     const { labels: one, log } = labels(undefined, () => {
       throw new Error('kein Name')

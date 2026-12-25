@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Die Start-Optionen, wenn im Dialog „Neue Session“ Ollama gewählt ist (ollama-integration/08, Entwurf aus dem
 // Clickdummy 03): Zustand von Ollama als Wort (`OllamaStartState.vue`, G19), Modell mit seinen Fähigkeiten (G6),
-// „Denken“ nur bei Modellen mit thinking, aus als Vorgabe (G20).
+// „Denken“ nur bei Modellen, die mit und ohne können, aus als Vorgabe (G20).
 import { computed, watch } from 'vue'
 import { ollamaContextOf, type OllamaModel, type OllamaStatus } from '../../../../shared/sessions/ollama'
 import { currentLocale, useMessages } from '../../composables/use-i18n'
@@ -23,7 +23,7 @@ const models = computed(() => props.status.models)
 /** Dann ist nichts vorgewählt, und die leere Wahl braucht ihren Eintrag. */
 const cloudOnly = computed(() => models.value.every((item) => item.cloud))
 const chosen = computed(() => models.value.find((item) => item.name === model.value))
-const canThink = computed(() => chosen.value?.thinking ?? false)
+const canThink = computed(() => (chosen.value?.thinking && !chosen.value.thinksAlways) ?? false)
 
 /** Was das gewählte Modell ausmacht: „Nur Chat“ ohne Werkzeuge hervorgehoben, Größe und Kontext (`num_ctx`, G7). */
 const facts = computed(() => {
