@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T19:49:44Z",
+  "updated": "2026-12-25T19:49:57Z",
   "state": "arbeitet",
   "doing": "prüft die Behebung der drei schwersten Fehler: Akten von Pull Requests verlieren keine Felder mehr",
   "session": "https://claude.ai/code/session_012v81oZgi1TnNqAFCp8jAYm",
@@ -83,6 +83,17 @@
     }
   ],
   "findings": [
+    {
+      "id": "M2-30",
+      "package": "befunde-akten",
+      "severity": "P1",
+      "title": "Regeltest rot: neuer Test im alten Stil für den Hinweis auf eine beschädigte Akte",
+      "files": [
+        "tests/unit/renderer/src/components/pull-requests/PrDamage.ssr.test.ts"
+      ],
+      "owner": "improvement",
+      "state": "offen"
+    },
     {
       "id": "M2-19",
       "package": "agenten-zugriff-33",
