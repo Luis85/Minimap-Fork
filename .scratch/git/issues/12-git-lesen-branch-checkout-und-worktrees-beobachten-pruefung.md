@@ -8,7 +8,7 @@
 
 **Status:** ready-for-agent
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 9 · Entscheidungen 76, 122, 146, 97, 107, 267
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 9 · Entscheidungen 76, 122, 146, 97, 107, 267, 278
 
 **Anforderungen:** A2, A4, A5
 
@@ -32,9 +32,10 @@ Einträge (13): `git.fileReview`, `git.worktreeText`, `git.reviewDiff`, `git.wor
   - Prüfung: critical · Test ohne Fenster: Ein bekannter Worktree liest, ein fremder Pfad wird abgewiesen · manual
 - [ ] `git.fileReview` liefert die angenommenen Dateien; die Leseposition der Ansicht (`position`) bleibt beim Fenster (E122).
   - Prüfung: standard · Test: Antwort der Operation ohne `position` · manual
-- [ ] Enthält die Umgebung das Profil von Minimap oder liegt sie darin, liest nur `owner` über den Hauptordner persönliche Whiteboards (E267). Jedem anderen Aufrufer, gleich mit welcher Stufe, fehlen sie in den Dateien von `git.worktreeDetails` und `worktrees.worktreeCommit`; `git.worktreeText`, `git.reviewDiff`, `git.markdownHead` und `git.worktreeDiff` antworten auf einen Pfad dorthin mit einem geschlossenen Grund. Die Prüfung ist die Funktion aus dateien/96; wer zuerst drankommt, baut sie.
-  - Prüfung: critical · Test je Operation und je Art von Aufrufer, die es beim Bau gibt, mit einer Umgebung, die das Profil enthält, und mit dem Ordner `whiteboards/` des Profils als Umgebung · manual
+- [ ] Für jeden anderen Aufrufer als `owner`, gleich mit welcher Stufe, geht jede Operation der Gruppe durch die Regel zu Minimaps Datenordner (agenten-zugriff/65; E267, E278), bezogen auf den Hauptordner. Dateien daraus fehlen in `git.worktreeDetails` und `worktrees.worktreeCommit`; `git.worktreeText`, `git.reviewDiff`, `git.markdownHead` und `git.worktreeDiff` antworten auf einen Pfad dorthin mit einem geschlossenen Grund.
+  - Prüfung: critical · Regeltest aus agenten-zugriff/65: je Operation eine Zeile mit Probe · manual
 
 ## Comments
 
 - 2026-12-25 (zweite Prüfung der Einordnung von #79): Letztes Kriterium neu; es folgt derselben Regel wie das letzte in 08.
+- 2026-12-25 (Art-Director, E278): Letztes Kriterium auf die eine Regel umgestellt (E278). Was vorher galt und was jetzt gilt, steht in [agenten-zugriff/65](../../agenten-zugriff/issues/65-minimaps-datenordner-bleibt-fuer-alle-ausser-dem-besitzer-zu.md). Es liegt über agenten-zugriff/54 vor diesem Ticket.

@@ -30,8 +30,8 @@ interface YamlHeadOptions {
   schema?: 'core' | 'failsafe'
   /**
    * Die Grenze in Zeichen, wenn Minimap selbst längere Köpfe schreibt. Die gemessenen Formen wachsen gleichmäßig mit
-   * der Länge: Die teuerste brauchte bei 512.000 Zeichen, der höchsten Grenze eines Lesers, drei bis fünf Sekunden,
-   * neben anderen Testläufen neun.
+   * der Länge: Die teuerste, lauter schließende Klammern, brauchte bei 512.000 Zeichen, der höchsten Grenze eines
+   * Lesers, zwei bis fünf Sekunden, gemessen neben anderen Testläufen.
    */
   maxLength?: number
 }
@@ -51,23 +51,43 @@ const MAX_TRIVIA = 1000
 const isTrivia = (lexeme: string): boolean => /^[ \t\r\n#]/.test(lexeme)
 
 /**
- * Was der Parser liest, in einem Gang. `undefined` bei einer zu langen Folge von Leer- und Kommentarzeilen und bei
- * einer Direktive (`%TAG`, `%YAML`): Ein Kopf braucht keine, und je Tag und Dokument ginge `yaml` alle `%TAG` durch.
- * Leerzeilen und `%` in einem Wert gehören für den Lexer zum Wert.
+ * Was der Parser liest, Stück für Stück. Zuletzt `undefined` bei einer zu langen Folge von Leer- und Kommentarzeilen
+ * und bei einer Direktive (`%TAG`, `%YAML`): Ein Kopf braucht keine, und je Tag und Dokument ginge `yaml` alle `%TAG`
+ * durch. Leerzeilen und `%` in einem Wert gehören für den Lexer zum Wert.
  */
-function tokensOf(yaml: string): CST.Token[] | undefined {
+function* tokensOf(yaml: string): Generator<CST.Token | undefined, void> {
   const parser = new Parser()
-  const tokens: CST.Token[] = []
   let trivia = 0
   for (const lexeme of new Lexer().lex(yaml)) {
     trivia = isTrivia(lexeme) ? trivia + 1 : 0
-    if (trivia > MAX_TRIVIA) return undefined
+    if (trivia > MAX_TRIVIA) return yield undefined
     for (const token of parser.next(lexeme)) {
-      if (token.type === 'directive') return undefined
-      tokens.push(token)
+      if (token.type === 'directive') return yield undefined
+      yield token
     }
   }
-  return [...tokens, ...parser.end()]
+  yield* parser.end()
+}
+
+/**
+ * Das erste Dokument, und ob weitere folgen; die baut es nicht. `undefined`, wenn `tokensOf` ablehnt, mit `single` auch
+ * schon beim zweiten Dokument: Jedes bis zum Ende zu lesen und zu bauen kostete bei 512.000 Zeichen Sekunden.
+ */
+function firstDocument(
+  yaml: string,
+  composer: Composer,
+  single: boolean
+): { document: Document | undefined; more: boolean } | undefined {
+  let documents = 0
+  for (const token of tokensOf(yaml)) {
+    if (!token) return undefined
+    if (token.type === 'document') documents++
+    if (documents > 1 && single) return undefined
+    // Der Generator baut erst beim Abruf und gibt das erste Dokument frühestens mit dem zweiten heraus.
+    if (documents <= 1) composer.next(token).next()
+  }
+  const [document] = composer.end(true, yaml.length)
+  return { document, more: documents > 1 }
 }
 
 const isBare = (node: { tag?: string; anchor?: string }): boolean => !node.tag && !node.anchor
@@ -88,28 +108,37 @@ function hasDuplicates(items: readonly unknown[]): boolean {
   return new Set(keys).size < keys.length
 }
 
+function childrenOf(node: unknown): readonly unknown[] {
+  if (isPair(node)) return [node.key, node.value]
+  return isCollection(node) ? node.items : []
+}
+
 /**
- * Ob sich das Dokument ohne Verweise und abgelehnte Schlüssel umwandeln lässt, und ob es doppelte Schlüssel hat.
- * `undefined` beim ersten abgelehnten Fund. Ein eigener Gang statt `visit`, weil das je Ebene den ganzen Weg kopiert.
+ * Alle Knoten des Dokuments. `undefined` beim ersten Verweis oder abgelehnten Schlüssel. Ein eigener Gang statt
+ * `visit`, weil das je Ebene den ganzen Weg kopiert.
+ */
+function nodesOf(document: Document): unknown[] | undefined {
+  const nodes: unknown[] = [document.contents]
+  for (const node of nodes) {
+    if (isAlias(node) || (isPair(node) && isRefused(node.key))) return undefined
+    for (const child of childrenOf(node)) nodes.push(child)
+  }
+  return nodes
+}
+
+const hasAnchor = (node: unknown): boolean => (isScalar(node) || isCollection(node)) && Boolean(node.anchor)
+const hasWrittenKey = (node: unknown): boolean => isPair(node) && isCollection(node.key)
+
+/**
+ * Ob sich das Dokument ohne Verweise und abgelehnte Schlüssel und in höchstens `MAX_KEY_STEPS` umwandeln lässt, und ob
+ * es doppelte Schlüssel hat. Sonst `undefined`.
  */
 function inspect(document: Document): { duplicates: boolean } | undefined {
-  const nodes: unknown[] = [document.contents]
-  let anchors = 0
-  let written = 0
-  let duplicates = false
-  for (const node of nodes) {
-    if (isAlias(node)) return undefined
-    if ((isScalar(node) || isCollection(node)) && node.anchor) anchors++
-    if (isPair(node)) {
-      if (isRefused(node.key)) return undefined
-      if (isCollection(node.key)) written++
-      nodes.push(node.key, node.value)
-    } else if (isCollection(node)) {
-      duplicates ||= hasDuplicates(node.items)
-      for (const item of node.items) nodes.push(item)
-    }
-  }
-  return anchors * written <= MAX_KEY_STEPS ? { duplicates } : undefined
+  const nodes = nodesOf(document)
+  if (!nodes) return undefined
+  const steps = nodes.filter(hasAnchor).length * nodes.filter(hasWrittenKey).length
+  if (steps > MAX_KEY_STEPS) return undefined
+  return { duplicates: nodes.some((node) => isCollection(node) && hasDuplicates(node.items)) }
 }
 
 /**
@@ -125,8 +154,6 @@ export function readYamlHead(
 ): { document: Document; data: unknown; faulty: boolean } | undefined {
   if (yaml.length > maxLength) return undefined
   try {
-    const tokens = tokensOf(yaml)
-    if (!tokens) return undefined
     // Der `Composer` statt `parseDocument`, das den Text noch einmal läse; auch dort gilt das erste Dokument.
     const composer = new Composer({
       schema,
@@ -138,10 +165,11 @@ export function readYamlHead(
       // `error` statt `warn`: Zu einem Platzhalter wie `{{path}}` schriebe `toJS` sonst eine Warnung auf die Konsole.
       logLevel: 'error'
     })
-    const [document, ...more] = composer.compose(tokens, true, yaml.length)
+    const first = firstDocument(yaml, composer, ignore !== 'errors')
+    const document = first?.document
     const found = document && inspect(document)
     if (!found) return undefined
-    const faulty = more.length > 0 || document.errors.length > 0 || found.duplicates
+    const faulty = first.more || document.errors.length > 0 || found.duplicates
     if (faulty && ignore !== 'errors') return undefined
     if (!ignore && document.warnings.length) return undefined
     return { document, data: document.toJS({ maxAliasCount: 0 }), faulty }

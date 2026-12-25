@@ -4,14 +4,14 @@
  * der erste Aufruf startet die Erweiterung. Ob sie für eine Umgebung an ist (`operationsOn`), liest nur Teile des
  * Kerns und startet nichts: Eine Liste der Werkzeuge lässt keinen Code der Erweiterung laufen.
  */
-import type { AgentOperation } from '../../../shared/agent-api/define-operation'
+import { isStream, type AgentOperation } from '../../../shared/agent-api/define-operation'
 import type { AbsolutePath } from '../../../shared/brands'
 import type { Plugin } from '../../../shared/plugins/define'
-import type { OperationHandler, OperationHandlers, OperationOffer } from '../../agent-api'
+import type { AnyOperationHandler, OperationHandlers, OperationOffer } from '../../agent-api'
 import type { Disposable } from '../../ports/disposable'
 
 /** Die Handler aus `own`; als Methode, damit ein Teil mit eigenem `own` in die Liste aller passt. */
-export type OperationFactory<O, H = Readonly<Record<string, OperationHandler>>> = {
+export type OperationFactory<O, H = Readonly<Record<string, AnyOperationHandler>>> = {
   bivariant(own: O): H
 }['bivariant']
 
@@ -46,20 +46,36 @@ interface LazyOperations<O extends object, Core> {
 export function lazyOperations<O extends object, Core>(parts: LazyOperations<O, Core>): OperationOffer {
   const { activate, make, on, core } = parts
   const off = { reason: 'extension-off' } as const
-  const made = new WeakMap<O, Readonly<Record<string, OperationHandler>>>()
-  function handlerOf(id: string): OperationHandler | undefined {
+  const made = new WeakMap<O, Readonly<Record<string, AnyOperationHandler>>>()
+  function handlerOf(id: string): AnyOperationHandler | undefined {
     const own = activate()
     if (!own) return undefined
     const handlers = made.get(own) ?? make(own)
     made.set(own, handlers)
     return handlers[id]
   }
-  const standIn = (id: string): OperationHandler => ({
-    scope: async (request) => handlerOf(id)?.scope(request) ?? off,
-    run: async (request) => handlerOf(id)?.run(request) ?? off
-  })
+  function standIn(operation: AgentOperation): AnyOperationHandler {
+    const { id } = operation
+    const scope: AnyOperationHandler['scope'] = async (request) => handlerOf(id)?.scope(request) ?? off
+    if (isStream(operation)) {
+      return {
+        scope,
+        async open(request) {
+          const handler = handlerOf(id)
+          return handler && 'open' in handler ? handler.open(request) : off
+        }
+      }
+    }
+    return {
+      scope,
+      async run(request) {
+        const handler = handlerOf(id)
+        return handler && 'run' in handler ? handler.run(request) : off
+      }
+    }
+  }
   return {
-    handlers: Object.fromEntries(parts.operations.map(({ id }) => [id, standIn(id)])),
+    handlers: Object.fromEntries(parts.operations.map((operation) => [operation.id, standIn(operation)])),
     ...(on && { enabled: (environment) => on.enabled(core(), environment) }),
     ...(on?.onChange && { onChange: (listener) => on.onChange?.(core(), listener) ?? { dispose: () => undefined } }),
     ...(on?.instructions && { instructions: (environment) => on.instructions?.(core(), environment) })

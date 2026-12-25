@@ -183,9 +183,10 @@ export function createAccessRegister(parts: AccessRegisterParts) {
       return
     }
     slot.preGrantRevoked = true
-    parts.writePreGrant?.(slot.environment, holder, undefined)
     end(slot, 'revoked', preGranted.level)
     if (fromGrant && covers(fromGrant.level, preGranted.level)) slot.ended = fromGrant
+    // Zuletzt: Das Schreiben sagt die Änderung gleich weiter, und ein Strom soll dann schon das Ende finden (STROM-3).
+    parts.writePreGrant?.(slot.environment, holder, undefined)
   }
 
   /**
@@ -225,6 +226,16 @@ export function createAccessRegister(parts: AccessRegisterParts) {
       if ('ok' in verdict || !verdict.askable) return verdict
       request(slotOf(holder, question.environment), question.required)
       return verdict.reason === 'no-access' ? { reason: 'access-pending', askable: false } : verdict
+    },
+
+    /**
+     * Gilt der Zugriff eines laufenden Stroms noch (agenten-zugriff/38)? Dieselbe Entscheidung wie `check`, ohne jede
+     * Wirkung: keine Anfrage, kein Ende, kein Ereignis. Darum darf auch ein Zuhörer von `onChange` hier fragen. Eine
+     * offene Anfrage zählt nicht mit: Sie erklärt nicht, warum der Zugriff endete.
+     */
+    peek(question: AccessCheck): AccessVerdict {
+      const settled = records().filter(({ state }) => state !== 'pending')
+      return accessFor({ ...question, records: settled, now: now(), platform })
     },
 
     /** „Erteilen“: die Stufe für die Frist; eine offene Anfrage, die sie deckt, ist damit erledigt. */

@@ -39,7 +39,7 @@ Keiner. Die Regeln aus E76, E114 bis E130, A11 und E267 ordnen alle Einträge ei
 - `WhiteboardPage.view` in `save` und in den Antworten beschreibt, zu welcher Seite der App ein Whiteboard gehört. Das sind Daten der Datei, kein Zustand eines Fensters.
 - `whiteboards.ts` hat kein Ereignis: Die Oberfläche liest die Liste neu, wenn sie sie braucht. Die zwei Ereignisse der Bibliothek (`update`, `files`) werden Elemente eines Stroms.
 - Die Bibliothek braucht im persönlichen Bereich keine Umgebung, mit zwei Ausnahmen: Eine Übertragung hat immer das Projekt als eine Seite, und Dateiknoten liegen in der Umgebung.
-- Ist die offene Umgebung ein Ordner über dem Profil (etwa das Heimverzeichnis), liegen die persönlichen Boards innerhalb der Umgebung und wären mit `scope: project` über ihren Pfad erreichbar, ebenso über `whiteboards.*`. whiteboards/12 und 13 und app-whiteboards/08 und 09 schließen das. Für die übrigen Operationen, die eine Datei der Umgebung über ihren Pfad erreichen, schließen es dateien/93, 94, 96 und 97, git/08, 09 und 12, sessions/81, agent-inbox/63 und agent-harness/11.
+- Ist die offene Umgebung ein Ordner über dem Profil (etwa das Heimverzeichnis), liegen die persönlichen Boards innerhalb der Umgebung und wären mit `scope: project` über ihren Pfad erreichbar, ebenso über `whiteboards.*`. Das schließt eine Regel für alle Wege: Minimaps Datenordner ist für jeden außer dem Besitzer zu (E278, agenten-zugriff/65); die Tickets der Gruppen rufen sie.
 
 ## Tabelle
 

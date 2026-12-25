@@ -10,10 +10,11 @@ import { endpointToken } from './mcp-endpoint.mjs'
  * @param {string} clientToken
  * @param {string} name
  * @param {Record<string, unknown>} [input]
+ * @param {string} [root] der Ordner mit dem Profil der App, ohne Angabe der des Laufs
  */
-export async function foreignCall(port, clientToken, name, input = {}) {
+export async function foreignCall(port, clientToken, name, input = {}, root = undefined) {
   const client = new Client({ name: 'e2e-codex', version: '1.0.0' })
-  const headers = { authorization: `Bearer ${await endpointToken()}`, 'x-minimap-client': clientToken }
+  const headers = { authorization: `Bearer ${await endpointToken(root)}`, 'x-minimap-client': clientToken }
   const url = new URL(`http://127.0.0.1:${port}/mcp/minimap`)
   await client.connect(new StreamableHTTPClientTransport(url, { requestInit: { headers } }))
   try {

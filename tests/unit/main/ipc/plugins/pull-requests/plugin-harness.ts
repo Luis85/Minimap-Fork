@@ -1,4 +1,5 @@
 /** Der Haupt-Teil der Pull Requests am Schalter der Liste, mit Ablage und GitHub im Speicher, für seine Tests. */
+import { createConnectionScopes } from '@src/main/page/connection-scope'
 import { vi } from 'vitest'
 import { jsonPullRequests } from '@src/main/adapters/app-data/pull-request-profile'
 import { jsonSettings } from '@src/main/adapters/app-data/settings'
@@ -12,6 +13,7 @@ import { localEvents } from '@src/main/page/local-events'
 import { createSettings } from '@src/main/settings'
 import { createActivations } from '@src/main/workflows/triggers/storage'
 import { absolutePath } from '@src/shared/brands'
+import type { PullRequest } from '@src/shared/pull-requests'
 import { fakeAppData, memoryAppData } from '@tests/fakes/app-data'
 import { fakePage } from '@tests/fakes/connection'
 import { recordingEvents } from '@tests/fakes/event-sink'
@@ -24,7 +26,7 @@ import { routeHarness } from '@tests/support/route-harness'
 export const root = absolutePath('/projects/demo')
 export const settled = () => new Promise<void>((done) => setImmediate(done))
 
-export function setUp() {
+export function setUp(listed: PullRequest[] = []) {
   const { appData } = memoryAppData()
   const log = { error: vi.fn(), info: vi.fn() }
   const events = recordingEvents()
@@ -34,6 +36,7 @@ export function setUp() {
   const [page, other] = [fakePage(1), fakePage(2)]
   const watched = vi.fn(async () => world.reply)
   const fastlane = vi.fn<PullRequestGit['fastlane']>(async () => ({ value: true }))
+  const touch = vi.fn()
   const github = fakeGitHubClaims()
   const remote = github.remote()
   const settings = createSettings({ store: jsonSettings(fakeAppData()), broadcast: vi.fn(), log })
@@ -50,10 +53,11 @@ export function setUp() {
         watched,
         fastlane,
         claims: async () => ({ value: remote }),
-        sync: async () => ({ value: { items: [], login: 'kim' } })
+        sync: async () => ({ value: { items: listed, login: 'kim' } })
       }
     },
-    autopilot: { touch: vi.fn() },
+    autopilot: { touch },
+    scopes: createConnectionScopes(vi.fn()),
     registry: {
       environmentOf: ({ id }: { id: string }) =>
         id === other.id ? { path: absolutePath('/projects/other'), name: 'other' } : { path: root, name: 'demo' },
@@ -92,6 +96,7 @@ export function setUp() {
   return {
     github,
     fastlane,
+    touch,
     page,
     other,
     events,

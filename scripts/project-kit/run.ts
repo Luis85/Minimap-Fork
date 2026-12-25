@@ -20,9 +20,25 @@ interface Output {
   exitCode: 0 | 1 | 2
 }
 
+/** Eine Option, wie sie im Aufruf steht. */
+type GivenOption = Extract<NonNullable<ReturnType<typeof parseArgs>['tokens']>[number], { kind: 'option' }>
+
+/** Fehlt der Wert? Hinter `--status --blockiert` ja; mit `--status=-x` ist er gemeint. */
+const lacksValue = ({ value, inlineValue }: GivenOption): boolean =>
+  value === undefined || (!inlineValue && /^-./.test(value))
+
+/** Was an einer Option falsch ist, als Satz; `undefined`, wenn sie so gilt. */
+function optionMisuse(token: GivenOption, command: Command, options: Command['options']): string | undefined {
+  const { name, rawName, value } = token
+  if (!Object.hasOwn(options, name)) return `Die Option ${rawName} gibt es bei ${command.name} nicht.`
+  if (options[name]?.type === 'string')
+    return lacksValue(token) ? `Die Option ${rawName} braucht einen Wert.` : undefined
+  return value === undefined ? undefined : `Die Option ${rawName} nimmt keinen Wert.`
+}
+
 /**
- * Liest die Angaben hinter dem Befehl nach dessen Optionen. `strict` ist aus: Die Sätze von Node sind englisch, darum prüft
- * die Schleife dasselbe an den Teilen und sagt es auf Deutsch.
+ * Liest die Angaben hinter dem Befehl nach dessen Optionen. `strict` ist aus: Die Sätze von Node sind englisch, darum
+ * prüft `optionMisuse` dasselbe an den Teilen und sagt es auf Deutsch.
  */
 function readCall(command: Command, args: string[]): Call | Misuse {
   const options: Command['options'] = { ...command.options, json: { type: 'boolean' } }
@@ -34,14 +50,8 @@ function readCall(command: Command, args: string[]): Call | Misuse {
     tokens: true
   })
   for (const token of tokens) {
-    if (token.kind !== 'option') continue
-    const { name, rawName, value, inlineValue } = token
-    if (!Object.hasOwn(options, name)) return { misuse: `Die Option ${rawName} gibt es bei ${command.name} nicht.` }
-    const takesText = options[name]?.type === 'string'
-    if (!takesText && value !== undefined) return { misuse: `Die Option ${rawName} nimmt keinen Wert.` }
-    // Hinter `--status --blockiert` fehlt der Wert; mit `--status=-x` ist er gemeint.
-    if (takesText && (value === undefined || (!inlineValue && /^-./.test(value))))
-      return { misuse: `Die Option ${rawName} braucht einen Wert.` }
+    const misuse = token.kind === 'option' ? optionMisuse(token, command, options) : undefined
+    if (misuse !== undefined) return { misuse }
   }
   const [min, max] = command.arguments
   if (positionals.length < min || positionals.length > max) return { misuse: `Aufruf: ${callOf(command)}` }

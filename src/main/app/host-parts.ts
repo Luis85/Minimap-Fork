@@ -63,6 +63,8 @@ import { electronWindowHost, windowOfPage } from '../adapters/electron/windows'
 import { usageTranscripts } from '../adapters/claude-data'
 import { fileWatcher, realPathOf } from '../adapters/chokidar/file-watcher'
 import { createWatchHubs } from '../environment'
+import { azureCliPorts } from '../adapters/azure-cli/ports'
+import { originUrl } from '../adapters/azure-cli/origin'
 import { createGitHubClient } from '../adapters/github-cli'
 import type { GitHubClient } from '../ports/github-client'
 import { createPersonalGit } from '../adapters/git-cli/personal'
@@ -100,6 +102,8 @@ import { ripgrepTextSearch } from '../adapters/ripgrep/text-search'
 import type { AppIpcEvent } from '../ipc/sender'
 import { installMenu } from '../menu'
 import type { AppShell } from '../ports/app-shell'
+import type { CoreChannel } from '../ports/core-channel'
+import { processCoreChannel } from '../adapters/core-channel'
 import type { BrowserHost } from '../ports/browser-host'
 import type { GuestCopies } from '../ports/interaction-packages'
 import type { AppTray } from '../ports/app-tray'
@@ -329,6 +333,9 @@ function pluginPortsOn(
       }),
     pullRequestGit: createPullRequestGit(platform, github),
     ...(personal && { prPersonalGit: createPersonalGit(platform, () => github.login()) }),
+    // Azure DevOps über `az` (azure-devops/02): mit einem Ersatz der Plattform (E2E) startet nie das echte Programm.
+    ...azureCliPorts(system, personal ? {} : { program: () => undefined }),
+    azureOrigin: originUrl(gitCliOn(platform)),
     processMetrics: electronProcessMetrics(system),
     systemProcesses: systemProcessesOn(system, processList),
     inboxJournal,
@@ -410,6 +417,16 @@ export function prepareAutopilotProcess() {
   app.disableHardwareAcceleration()
   app.commandLine.appendSwitch('disable-gpu-shader-disk-cache')
   if (systemPlatform.id === 'linux') app.commandLine.appendSwitch('ozone-platform', 'headless')
+}
+
+/**
+ * Vor „bereit“ bei `minimap serve`: kein Symbol im Dock, und die Leitung zur CLI. Anders als beim Autopiloten bleiben
+ * Anzeige und GPU, wie sie sind, damit derselbe Prozess später ein Fenster öffnen kann (agenten-zugriff/31); ohne
+ * Anzeige setzt die CLI den Schalter.
+ */
+export function prepareServeProcess(): CoreChannel {
+  app.dock?.hide()
+  return processCoreChannel()
 }
 
 /** Die Hülle der App von Electron (architecture/64). */

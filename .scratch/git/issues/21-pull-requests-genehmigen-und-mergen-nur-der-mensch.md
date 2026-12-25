@@ -34,7 +34,13 @@ Einträge (1): `pullRequests.change`. Einordnung je Eintrag: [Tabelle](../../arc
   - Prüfung: standard · Bestehende Tests der Pull Requests laufen; die betroffenen E2E-Journeys · manual
 - [ ] Das Label `fastlane` an einem Pull Request setzen und entfernen ist eine Operation mit dem Merkmal „nur der Mensch“ (E264): Jeder andere Aufrufer wird abgewiesen, auch mit `control`. Beide Wege des Fensters, `pull-requests.set-fastlane` und die Art `fastlane` von `pullRequests.change`, gehen durch sie.
   - Prüfung: critical · Test je Art von Aufrufer; Test: beide Wege des Fensters rufen denselben Handler · manual
+- [ ] `approve` und `merge` gelten für beide Plattformen mit denselben Sperren. Bei Azure DevOps kommt dazu: Als gemergt gilt der Pull Request erst, wenn der Dienst den Abschluss meldet, bis dahin `merge-pending`, und ein weiterer Klick mergt nicht noch einmal; ein unbekannter Ausgang ist `maybe-written`. Ohne Diff gibt es keine Genehmigung (`no-diff`).
+  - Prüfung: critical · Derselbe Test je Sperre für beide Plattformen; Test mit verzögertem Abschluss und mit verlorener Antwort · manual
+- [ ] Ein mit einer Plattform gekoppelter Pull Request wird nie ersatzweise lokal gemergt, auch nicht, wenn die Kern-Erweiterung `azure-devops` aus, die Verbindung nicht bestätigt oder `origin` ein anderes Repository ist.
+  - Prüfung: critical · Test je Fall; der Ziel-Branch bleibt gleich · manual
 
 ## Comments
 
 - 2026-12-25 (Entscheidung des Art-Directors nach E264): `fastlane` am Pull Request baut dieses Ticket; das letzte Kriterium ist dazugekommen, die übrigen sind unverändert.
+- 2026-12-25 (Einordnung von #336): Die letzten zwei Kriterien neu, keines geändert. Das Label `fastlane` gibt es nur bei GitHub; an einem Pull Request bei Azure DevOps antwortet die Operation mit `unsupported`. Ob es dort kommt, ist azure-devops/15.
+- 2026-12-25 (Entscheidung des Nutzers, `azure-pull-requests-agent`): E288 bestätigt für Azure DevOps, dass Genehmigen und Mergen beim Menschen bleiben. Kein Kriterium ändert sich.

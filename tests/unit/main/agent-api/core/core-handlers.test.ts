@@ -1,0 +1,90 @@
+/**
+ * `core.status` durch das Tor (agenten-zugriff/34), mit dem echten Register der Zugriffe: ohne Fenster ein Wert, die
+ * Stufe des Aufrufers aus den Einträgen, und kein Handler ohne Token oder Zugriff.
+ */
+import * as v from 'valibot'
+import { describe, expect, it, vi } from 'vitest'
+import { agentApiHandlers, createAccessRegister, createAgentApiGate } from '@src/main/agent-api'
+import { coreHandlers } from '@src/main/agent-api/core/handlers'
+import type { GrantLevel } from '@src/shared/agent-api/access'
+import { clientIdSchema, type Caller } from '@src/shared/agent-api/caller'
+import { AGENT_API_VERSION } from '@src/shared/agent-api/define-operation'
+import { KERNEL_OPERATIONS } from '@src/shared/agent-api/kernel-operations'
+import { absolutePath } from '@src/shared/brands'
+import { noCatalog } from '@tests/fakes/agent-catalog'
+import { noProposals } from '@tests/fakes/autopilot-proposals'
+import { windowlessCore } from '@tests/fakes/core-status'
+import { noEcsModel } from '@tests/fakes/ecs-model'
+import { recordingEvents } from '@tests/fakes/event-sink'
+import { noShow, noViews } from '@tests/fakes/views'
+import { fakeWindowCapture } from '@tests/fakes/window-capture'
+import { ownAgent } from '@tests/support/agent-api-example'
+
+const U = absolutePath('/u')
+const clientId = v.parse(clientIdSchema, 'codex-1')
+const holder = { kind: 'client', clientId } as const
+const codex: Caller = { kind: 'external', client: clientId, connection: 'cli', environment: U }
+
+function setup() {
+  let preGranted: Record<string, Record<string, GrantLevel>> = {}
+  const access = createAccessRegister({
+    now: () => 1_000,
+    timer: () => ({ dispose: () => {} }),
+    events: recordingEvents(),
+    platform: 'posix',
+    preGranted: () => preGranted
+  })
+  const core = { ...windowlessCore(() => access.current()), windowOpen: vi.fn(() => false) }
+  const parts = { views: noViews, capture: fakeWindowCapture().capture, ecsModel: noEcsModel, autopilots: noProposals }
+  const gate = createAgentApiGate({
+    operations: KERNEL_OPERATIONS,
+    handlers: agentApiHandlers({ ...noShow, ...parts, core, catalog: noCatalog }),
+    access
+  })
+  const status = (caller: Parameters<typeof gate.answer>[0]['caller'] = codex) =>
+    gate.answer({ operation: 'core.status', caller, input: {} })
+  const preGrant = (level: GrantLevel) => void (preGranted = { [U]: { [`client:${clientId}`]: level } })
+  return { access, core, preGrant, status }
+}
+
+describe('core.status (agenten-zugriff/34)', () => {
+  it('nennt ohne Fenster die Fassungen, „kein Fenster“ und die Stufe, danach das Fenster', async () => {
+    const { access, core, status } = setup()
+    access.grant(holder, U, 'see')
+    const value = { appVersion: '1.2.3', apiVersion: AGENT_API_VERSION, window: 'none', access: 'see' }
+    const text = `Minimap 1.2.3 · API ${AGENT_API_VERSION} · kein Fenster · Sehen`
+    await expect(status()).resolves.toEqual({ ok: true, value, text })
+    core.windowOpen.mockReturnValue(true)
+    await expect(status()).resolves.toMatchObject({ value: { ...value, window: 'open' } })
+  })
+
+  it('nennt die höchste gehaltene Stufe, auch eine vorab erteilte, und legt keine Anfrage an', async () => {
+    const { access, preGrant, status } = setup()
+    access.grant(holder, U, 'see')
+    preGrant('control')
+    await expect(status()).resolves.toMatchObject({ value: { access: 'control' } })
+    expect(access.overview(U).requests).toEqual([])
+  })
+
+  it('ohne Token no-caller, ohne „Sehen“ der Grund des Registers; der Handler läuft nie', async () => {
+    const { access, core, status } = setup()
+    await expect(status({ reason: 'no-caller' })).resolves.toEqual({ reason: 'no-caller' })
+    await expect(status()).resolves.toEqual({ reason: 'access-pending' })
+    await expect(status({ ...ownAgent, environment: U })).resolves.toEqual({ reason: 'access-pending' })
+    access.grant(holder, U, 'view')
+    await expect(status()).resolves.toEqual({ reason: 'no-access' })
+    access.grant(holder, U, 'see')
+    access.revoke(holder, U)
+    await expect(status()).resolves.toEqual({ reason: 'access-revoked' })
+    expect(core.windowOpen).not.toHaveBeenCalled()
+  })
+
+  it('endet der Zugriff nach dem Tor, antwortet der Handler mit dem Grund und fragt nicht neu an', async () => {
+    const { access, core } = setup()
+    const scope = { environment: U, pageIncluded: true }
+    const { signal } = new AbortController()
+    const answer = await coreHandlers({ core })['core.status'].run({ caller: codex, input: {}, signal, scope })
+    expect(answer).toEqual({ reason: 'no-access' })
+    expect(access.overview(U).requests).toEqual([])
+  })
+})

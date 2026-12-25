@@ -166,6 +166,22 @@ describe('Pull Requests im Projekt-Kit', () => {
     expect(json(root, 'pr', '12').json.error).toContain('ist offen')
   })
 
+  // Das Kit kennt nur GitHub; gelesen hieße die Akte „nur im Projekt, nicht bei GitHub“.
+  it('nennt eine mit Azure DevOps gekoppelte Akte (Fassung 4) als unbekannte Fassung', async () => {
+    const root = await project('akten-azure')
+    const file = `${RECORDS}/pr-azure.md`
+    const block =
+      'azure_devops:\n  repository: nordlicht/App/app\n  number: 12\n  state: open\n  draft: false\n  head_sha: null\n'
+    await writeFile(
+      join(root, file),
+      `---\nschema_version: 4\nid: pr-azure\ntitle: Azure\ngithub: null\n${block}---\n\n# Azure\n`
+    )
+    const problems = [{ file, reason: 'unsupported-version' }]
+    for (const args of [['prs'], ['pr', 'pr-azure'], ['stand'], ['blocker']])
+      expect(json(root, ...args), args.join(' ')).toMatchObject({ code: 1, json: { problems } })
+    expect(ids(json(root, 'prs').json.pullRequests)).not.toContain('pr-azure')
+  })
+
   // Rund 1 KB hielt `stand` und `blocker` sekundenlang auf und galt danach als gelesen.
   it('stand und blocker lehnen eine Akte mit verschachtelten Schlüsseln ab, statt daran zu hängen', async () => {
     const root = await project('akten-tief')

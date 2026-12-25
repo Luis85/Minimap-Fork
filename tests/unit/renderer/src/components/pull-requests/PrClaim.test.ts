@@ -7,11 +7,12 @@ import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
 import { useWorkflowRunsStore } from '@src/renderer/src/stores/workflow-runs'
 import { pullRequests } from '@src/shared/contract/pull-requests'
 import type { PullClaim } from '@src/shared/pull-request-claim'
-import type { PrGithub } from '@src/shared/pull-requests'
+import type { PrPlatform } from '@src/shared/pr-platform'
 import { commitOf } from '@tests/fakes/watched-pulls'
 import { fakeApi } from '@tests/unit/api-module'
 
-const github: PrGithub = {
+const github: PrPlatform = {
+  kind: 'github',
   repository: 'org/demo',
   number: 12,
   url: 'https://github.com/org/demo/pull/12',

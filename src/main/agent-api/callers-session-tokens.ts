@@ -10,7 +10,8 @@
  * Ein Token kann enger sein als seine Session (agenten-zugriff/25, `./token-hold.ts`): mit Lauf gilt es nur aus dessen
  * Arbeitsordner oder Umgebung, und mit `lasting` (Session im Terminal) ist es dauerhaft: Es gilt für die
  * ganze Session, nicht je Turn, und nur sein Halter beendet es (`end`), kein neues Token. Bei `claude --bg` ist es
- * ohne Session vergeben, `bind` nennt sie nach.
+ * ohne Session vergeben, `bind` nennt sie nach. Einen Halt hat jedes Token, auch das ohne Lauf (agenten-zugriff/38):
+ * Mit ihm enden seine offenen Aufrufe und Ströme.
  */
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import * as v from 'valibot'
@@ -33,9 +34,9 @@ interface SessionBinding {
   readonly run?: CallerRun
 }
 
-/** Ein erkanntes Token: seine Bindung und, mit Lauf oder dauerhaft, sein Halt. */
+/** Ein erkanntes Token: seine Bindung und sein Halt. */
 interface HeldBinding extends SessionBinding {
-  readonly hold?: TokenHold
+  readonly hold: TokenHold
 }
 
 /** Ein Lauf, dessen Token gerade gilt. */
@@ -69,7 +70,7 @@ const ENDED_KEPT = 4096
 interface Entry {
   binding: SessionBinding
   readonly lasting: boolean
-  readonly hold: ReturnType<typeof createTokenHold> | undefined
+  readonly hold: ReturnType<typeof createTokenHold>
   usedAt?: number
 }
 
@@ -84,7 +85,7 @@ export function createSessionTokens(
   const ended = new Set<string>()
 
   function retire(hash: string) {
-    byHash.get(hash)?.hold?.end()
+    byHash.get(hash)?.hold.end()
     byHash.delete(hash)
     ended.add(hash)
     if (ended.size > ENDED_KEPT) for (const oldest of ended) return void ended.delete(oldest)
@@ -101,7 +102,7 @@ export function createSessionTokens(
     if (!lasting) for (const [hash, old] of byHash) if (replaces(binding, old)) retire(hash)
     const token = sessionTokenOf(random())
     const hash = hashOf(token)
-    const hold = binding.run || lasting ? createTokenHold(binding, folders, lasting) : undefined
+    const hold = createTokenHold(binding, folders, lasting)
     const held: Entry = { binding: { ...binding }, lasting, hold }
     byHash.set(hash, held)
     return {
@@ -112,7 +113,7 @@ export function createSessionTokens(
       bind(sessionId) {
         if (held.binding.sessionId !== undefined) return
         held.binding = { ...held.binding, sessionId }
-        hold?.bind(sessionId)
+        hold.bind(sessionId)
       }
     }
   }
@@ -126,7 +127,7 @@ export function createSessionTokens(
       // Client-Tokens (`timingSafeEqual`) brächte hier nichts dazu.
       const held = SESSION_TOKEN_PATTERN.test(token) ? byHash.get(hashOf(token)) : undefined
       if (held) held.usedAt = now()
-      return held && { ...held.binding, ...(held.hold && { hold: held.hold }) }
+      return held && { ...held.binding, hold: held.hold }
     },
     /** Die Läufe mit gültigem Token, der jüngste zuletzt. */
     runs: (): readonly LiveRun[] =>
@@ -147,7 +148,7 @@ export function createSessionTokens(
     },
     /** Ende der App: Kein Token gilt mehr. */
     dispose(): void {
-      for (const { hold } of byHash.values()) hold?.end()
+      for (const { hold } of byHash.values()) hold.end()
       byHash.clear()
       ended.clear()
     }

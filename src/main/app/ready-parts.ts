@@ -47,6 +47,8 @@ interface ReadyParts {
   /** Sandboxes aus einem früheren Lauf (sandbox-projekt/06). */
   orphans: Pick<SandboxOrphans, 'start'>
   quitting: { isQuitting(): boolean }
+  /** Der Kern ohne Fenster (`minimap serve`): meldet „bereit“, statt Tray und Startfenster zu öffnen. */
+  served?: () => void
 }
 
 /** Startet nach „bereit“; das App-Menü geht an `menuReady`, sobald es steht. */
@@ -83,10 +85,13 @@ export function startWhenReady(
           })
         )
       )
-      // Der eine Tray der App (ADR 0025), solange sie läuft.
-      own(ready.tray.start())
-      windows.showStartWindow()
-      ready.startReport.window(registry.startPage()?.pageId)
+      if (ready.served) ready.served()
+      else {
+        // Der eine Tray der App (ADR 0025), solange sie läuft.
+        own(ready.tray.start())
+        windows.showStartWindow()
+        ready.startReport.window(registry.startPage()?.pageId)
+      }
       // Nach dem ersten Fenster: Es lädt seine Projekte, während die Anbieter antworten.
       ready.startupStatus.start()
       // Nicht abgewartet. Zuletzt angemeldet, beim Beenden also zuerst zu Ende: Danach löscht das Beenden selbst.

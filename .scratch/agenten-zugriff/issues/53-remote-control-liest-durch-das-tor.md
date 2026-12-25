@@ -44,3 +44,5 @@ Aus der dritten Prüfung ([Bericht](../../architecture/research/einordnung/n-dri
   - Prüfung: critical · Test: `/pull/<id>` und `/pull-sessions/<id>` antworten einem gekoppelten Gerät wie heute, aus der Antwort von `pullRequests.inspect`; Test: Keine der Antworten enthält den Pfad eines Ordners der Testumgebung; Suche im Code, außerhalb des Startwegs (`session-start.ts`, der mit 61 folgt), nach `sessions.folders` und den Fähigkeiten `pull-request-view` und `pull-request-sessions` unter `src/main/remote-control/` · manual
 
 ## Comments
+
+- 2026-12-25 (Einordnung von #336): Kein Kriterium geändert. Die Antworten zu Pull Requests tragen ein weiteres, freiwilliges Feld `platform` (`prGlance` in `src/shared/pull-request-view.ts`); die Handyseite schreibt danach `#12` oder `!12`. „Adressen und Antworten bleiben“ meint seit dem Merge diesen Stand. Checks von Azure DevOps kommen über dieselbe Antwort von `pullRequests.inspect`, mit Namen und Zustand (E200). Ein Gerät ruft keine Operation `azure-devops.*`: Die feste Liste nennt keine.

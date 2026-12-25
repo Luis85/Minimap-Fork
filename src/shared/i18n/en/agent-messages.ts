@@ -50,7 +50,8 @@ const shownWords = {
     monitor: 'System monitor',
     pullRequests: 'Pull requests',
     studio: 'Studio',
-    whiteboards: 'Whiteboards'
+    whiteboards: 'Whiteboards',
+    azureDevOps: 'Azure DevOps'
   }
 }
 

@@ -1,5 +1,7 @@
 /** Das Schema des Baums: ein geschlossener Satz von Knoten; ein Fehler ist sichtbar, auch in einem Ast, den nichts erreicht. */
+import * as v from 'valibot'
 import { describe, expect, it } from 'vitest'
+import { AGENT_OPERATIONS } from '@src/shared/agent-api/catalog'
 import { readBehavior } from '@src/shared/agents/model'
 import { shippedAgent } from '@src/shared/agents/shipped'
 
@@ -21,6 +23,8 @@ describe('Verhalten als Daten', () => {
     ['Antwort ohne Vorlage', { type: 'reply', id: 'x' }],
     ['Operation, die es nicht gibt', { type: 'read', id: 'x', operation: 'access.grant' }],
     ['Operation mit Bild', { type: 'read', id: 'x', operation: 'view.capture' }],
+    ['Operation nur für eigene Läufe', { type: 'read', id: 'x', operation: 'interactions.state' }],
+    ['Operation mit Pflichtfeld', { type: 'read', id: 'x', operation: 'ecs.simulate' }],
     ['zusätzliches Feld', { type: 'think', id: 'x', allowed: ['sessions.*'] }]
   ])('lehnt ab: %s', (_name, node) => {
     expect(readBehavior(beside(node))).toEqual(invalid)
@@ -48,6 +52,17 @@ describe('Verhalten als Daten', () => {
     expect(readBehavior(selector(unanswered, sequence(unanswered, sequence(received, think))))).toEqual(invalid)
     expect(readBehavior(sequence(think, received))).toMatchObject({ type: 'sequence' })
     expect(readBehavior(selector(received, think))).toMatchObject({ type: 'selector' })
+  })
+
+  it('`read` ruft ohne Eingabe und ohne Lauf: Erlaubt ist nur, was so antworten kann (ABGLEICH-6)', () => {
+    const readable = AGENT_OPERATIONS.filter(
+      ({ id }) => !('reason' in readBehavior({ type: 'read', id: 'x', operation: id }))
+    )
+    expect(readable.map(({ id }) => id)).toEqual(expect.arrayContaining(['view.show', 'ecs.inspect', 'core.status']))
+    for (const { id, callers, input } of readable) {
+      expect(callers, id).toBeUndefined()
+      expect(v.is(input, {}), id).toBe(true)
+    }
   })
 })
 

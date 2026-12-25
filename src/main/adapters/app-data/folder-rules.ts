@@ -148,11 +148,14 @@ export const APP_ROWS: readonly Row[] = (Object.keys(FOLDER_RULES) as (keyof typ
 ])
 
 /**
- * Erweiterungen von Minimap, die in ihre Daten ohne Zutun des Nutzers schreiben: Sie zählen nicht. Jede andere zählt.
+ * Erweiterungen von Minimap, die in ihre Daten nur ihre eigene Buchführung schreiben: Sie zählen nicht. Jede andere zählt.
  * - `pull-requests`: Stände, Reihenfolge und Abgleich mit GitHub. Ihr Schlüssel ist die Kennung des Projekts, kein
  *   Ordner; auch Befunde des Nutzers darin gehen darum nicht mit der Sandbox.
+ * - `azure-devops`: je Ordner die bestätigte Verbindung, die Zeit des letzten Abrufs und zu welchem Stand der Nutzer von
+ *   Hand geänderte Dateien behalten hat. Ohne den Ordner ist nichts davon etwas wert: Es gilt nur für die Datei der
+ *   Verbindung und die Dateien des Backlogs darin. Was der Nutzer schrieb, steht in diesen Dateien und zählt dort.
  */
-const AUTOMATIC_DATA: ReadonlySet<string> = new Set(['pull-requests'])
+const AUTOMATIC_DATA: ReadonlySet<string> = new Set(['pull-requests', 'azure-devops'])
 
 /** Einstellungen und Daten einer Erweiterung, mit und ohne Hülle. Was darin steht, bestimmt sie. */
 const EXTENSION_PLACES: readonly Place[] = [...TOP, { at: ['data'], loose: true }, { at: ['settings'], loose: true }]

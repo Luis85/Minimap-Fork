@@ -2,6 +2,7 @@
  * Die Vorschläge der Agenten (workflows/78) vom Tor bis zum Fenster: das echte Tor mit dem echten Dienst über Dateien
  * und App-Daten im Speicher, die Route eines Fensters und ein Laufmonitor derselben Umgebung.
  */
+import { noCatalog } from '@tests/fakes/agent-catalog'
 import { freeTickets } from '@tests/fakes/ticket-claims'
 import { vi } from 'vitest'
 import { agentApiHandlers, createAccessRegister, createAgentApiGate } from '@src/main/agent-api'
@@ -19,6 +20,7 @@ import { targets } from '@src/shared/provider-settings'
 import type { AutopilotTemplate } from '@src/shared/workflows/autopilot-template'
 import type { WorkflowDefinition } from '@src/shared/workflows/model'
 import { fakePage } from '@tests/fakes/connection'
+import { windowlessCore } from '@tests/fakes/core-status'
 import { noEcsModel } from '@tests/fakes/ecs-model'
 import { memoryJournal } from '@tests/fakes/event-journal'
 import { recordingEvents } from '@tests/fakes/event-sink'
@@ -97,6 +99,8 @@ export function proposalHarness({
       views: fakeViewWindows().views,
       capture: fakeWindowCapture().capture,
       ecsModel: noEcsModel,
+      core: windowlessCore(),
+      catalog: noCatalog,
       autopilots: { proposals: () => service, nameOf },
       words: () => ({ page: de.sidebar.pageContext, status: de.status })
     }),

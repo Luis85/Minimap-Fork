@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Blocked by:** 127, 131, design-studio/39, design-studio/40, erweiterungen/55, mcp-server/17, systemmonitor/14, app-whiteboards/09, whiteboards/13, workflow-board/68, workflow-board/87, workflow-board/91, git/21, dateien/94, agent-inbox/65, kosten/25, always-on-agents/34, sessions/91, native-agent-sessions/112
+**Blocked by:** 127, 131, design-studio/39, design-studio/40, erweiterungen/55, mcp-server/17, systemmonitor/14, app-whiteboards/09, whiteboards/13, releases/15, azure-devops/18, workflow-board/68, workflow-board/87, workflow-board/91, git/21, dateien/94, agent-inbox/65, kosten/25, always-on-agents/34, sessions/91, native-agent-sessions/112, agents-actors-and-personas/78
 
 **Status:** ready-for-agent
 
@@ -33,3 +33,6 @@ Das Kriterium stand im ersten Schnitt am Ticket „App, Fenster, Layout und Brow
 
 - 2026-12-25 (Abgleich mit `main`, #79, ABGLEICH79-2): 21 neue aufrufbare Einträge im Fenstervertrag haben noch keine Einordnung und kein Ticket: aus `src/shared/contract/whiteboard-library.ts` die Anfragen `library`, `read`, `save`, `create`, `preview-from-template`, `create-from-template`, `create-group`, `update-group`, `dissolve-group`, `set-board-group`, `set-view`, `set-archived`, `transfer-preview`, `transfer`, `preview-template`, `save-template`, `rename-template` und `remove-template` und die Nachrichten `show` und `watch-files`, dazu `whiteboards.list-project`. Vor dem Bau dieses Tickets braucht jeder eine Einordnung (Art-Director).
 - 2026-12-25 (Art-Director, zu ABGLEICH79-2): Die Einordnung der Whiteboard-Bibliothek steht ([c-whiteboards.md](../../architecture/research/einordnung/c-whiteboards.md)); die Einträge bauen [whiteboards/12](../../whiteboards/issues/12-bibliothek-lesen-und-beobachten.md) und [whiteboards/13](../../whiteboards/issues/13-bibliothek-schreiben.md).
+- 2026-12-25 (PLAN79-13): agents-actors-and-personas/78 stand nur in der Tabelle des Plans als Blocker; jetzt steht es auch hier.
+- 2026-12-25 (Einordnung von #284): Sechs neue aufrufbare Einträge aus `src/shared/contract/releases.ts`; keiner ist fensterprivat, `releases.unwatch` wird das Abmelden eines Stroms. Eingeordnet in [c-releases.md](../../architecture/research/einordnung/c-releases.md), gebaut in [releases/14](../../releases/issues/14-releases-lesen-im-katalog.md) und [15](../../releases/issues/15-releases-schreiben-im-katalog.md); 15 ist neuer Blocker.
+- 2026-12-25 (Einordnung von #336): 16 neue aufrufbare Einträge: 13 aus `src/shared/contract/azure-devops.ts`, dazu `pull-requests.sync`, `fetch-commits` und `cancel`. Fensterprivat sind `azure-devops.choose-team` (Ansichtsgedächtnis) und `azure-devops.answer-overwrite` (Dialog); `azure-devops.unwatch` wird das Abmelden eines Stroms, `pull-requests.cancel` das Abbrechen eines Aufrufs. Eingeordnet in [c-azure-devops.md](../../architecture/research/einordnung/c-azure-devops.md), gebaut in azure-devops/17 und 18, git/14 und git/20; azure-devops/18 ist neuer Blocker, git/14 und git/20 hängen schon über git/21 davor.

@@ -5,8 +5,8 @@
  * So behält ein Agent, der in einem Worktree arbeitet, seinen Zugang. Ordner werden in kanonischer Form (realpath)
  * verglichen; ein Aufruf aus einem fremden Ordner beendet das Token nicht. Ein dauerhaftes Token (Session im Terminal,
  * `claude --bg` oder Codex, Pro-Modus) gilt für die übrigen Operationen aus jedem Ordner. Bei `claude --bg` kennt es
- * seine Session erst nach dem Start: `bind` nennt sie nach, bis dahin wartet jeder Aufruf. Endet das Token, brechen seine offenen Aufrufe über
- * `ended` ab.
+ * seine Session erst nach dem Start: `bind` nennt sie nach, bis dahin wartet jeder Aufruf. Ein Token ohne Lauf hat keinen
+ * Bereich, aber denselben Halt. Endet ein Token, brechen seine offenen Aufrufe über `ended` ab, und seine Ströme enden.
  *
  * Das Tor (`./gate.ts`) fragt den Halt bei jedem Aufruf. Er hängt am erkannten Aufrufer, damit kein Gesicht ihn
  * vergisst, und geht nicht an Handler oder Register weiter.
@@ -23,7 +23,7 @@ export interface FolderForm {
   rootsOf?(environment: AbsolutePath): readonly string[]
 }
 
-/** Was das Tor von einem Token mit Bereich wissen muss. */
+/** Was das Tor von einem Token wissen muss. */
 export interface TokenHold {
   /** Bricht ab, sobald das Token endet. */
   readonly ended: AbortSignal
