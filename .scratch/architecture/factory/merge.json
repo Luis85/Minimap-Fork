@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T19:02:15Z",
+  "updated": "2026-12-25T19:16:30Z",
   "state": "wartet",
   "doing": "hält den Schnitt für das erste Meilenstein-Paket noch einmal offen: eine letzte Behebung am Kit und fehlende Dokumente",
   "session": "https://claude.ai/code/session_012v81oZtAb8MVdqTe6VqRXa",
@@ -262,7 +262,7 @@
     {
       "id": "rahmen-1",
       "started": true,
-      "commit": "dc9ed45f5",
+      "commit": "f7c877740",
       "branch": "pr-357/stand"
     },
     {
@@ -369,7 +369,8 @@
     },
     "#3": {
       "commit": "f7c877740",
-      "run": 51833186241
+      "run": 51833186241,
+      "result": "Entwurf grün"
     },
     "testlauf-36": {
       "commit": "a167a07dc",
@@ -387,7 +388,7 @@
     "Nächster Schritt: nach dem Ja 82b638b07 vorspulen, QUALITAET-4 als eigener Merge mit kit:build, quality:static und check:push -- --voll auf dem letzten Commit, ein Push auf Stand und #2, nach grüner CI cut.",
     "Proben „Entfernen“ für interactions und inbox auf d8695a76f grün.",
     "stand-m2 a676482a2 ist gepusht; beim nächsten Nachholen Konflikt in baubericht.md (beide Seiten behalten, 41-Eintrag). Urteile zu M2 gibt Sitzung 8 (session_012v81oZgi1TnNqAFCp8jAYm).",
-    "Rahmen: f7c877740 (43b358e91 mit 0c931073c) auf #3, Lauf 51833186241; mit „Entwurf grün“ genau diesen Commit nach pr-357/stand vorspulen, das Ja liegt vor.",
+    "Rahmen: pr-357/stand f7c877740 enthält main b26e44f0d (#284, #336) und die Behebung RAHMEN336-1, CI grün. #3 ist frei.",
     "Testlauf 51830089495 belegt 36, Kriterium 1 (zweites Review). Vor dem Schnitt M2 noch einmal electron-e2e.yml von Hand auf dem endgültigen stand-m2, nur Linux, nie zwei zugleich (Erlaubnis des Nutzers, Frage testlauf-36).",
     "Hält: 33 bis zum Ja, 36, workflow-board/67. Kommt noch: factory-skill-text, KIT-27, KIT-18 nach stand-m2.",
     "Nach dem letzten Commit immer quality:static und check:push auf genau diesem Commit; nie zwei schwere Prüfungen zugleich."
