@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: cc74773ae2a8aa64e1dcaf3d60937b6ef9ddad5a34d80136bdf9ae3b42b06755
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 292ae829a9c9e4be1fd988b0eed96dbbe0d3fe0ca261c9c9dfe285c5ea9d731e
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -11967,9 +11967,12 @@ function damageOf(head, yaml, meta) {
 * sagen es.
 */
 function parseRecord(source) {
-	const parts = /^---\n([\s\S]+?)\n---\n([\s\S]*)$/.exec(source.replaceAll("\r\n", "\n"));
+	const parts = /^---\n([\s\S]+?\n)---\n([\s\S]*)$/.exec(source.replaceAll("\r\n", "\n"));
 	if (!parts) return;
-	const head = readYamlHead(parts[1], { ignore: "errors" });
+	const head = readYamlHead(parts[1], {
+		ignore: "errors",
+		maxLength: MAX_HEAD + 1
+	});
 	if (!head) return;
 	const parsed = safeParse(recordSchema, head.data);
 	if (!parsed.success) return;

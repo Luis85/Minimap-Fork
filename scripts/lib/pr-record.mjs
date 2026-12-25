@@ -408,10 +408,13 @@ export function updateMeta(previous, pr, options) {
   return { ...next, ...rest, ...next }
 }
 
-/** Kopf und Rest einer Akte, oder null ohne Kopf. Ein BOM und CRLF ändern daran nichts. */
+/**
+ * Kopf und Rest einer Akte, oder null ohne Kopf. Ein BOM und CRLF ändern daran nichts. Der letzte Umbruch gehört zum
+ * Kopf: Ohne ihn fehlte einem Wert mit `|+` am Ende eine Zeile.
+ */
 function partsOf(text) {
   const normalized = text.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n')
-  const match = /^---\n([\s\S]*?)\n---\n/.exec(normalized)
+  const match = /^---\n([\s\S]*?\n)---\n/.exec(normalized)
   return match && { head: match[1], rest: normalized.slice(match[0].length) }
 }
 

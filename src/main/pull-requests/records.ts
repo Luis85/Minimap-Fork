@@ -130,9 +130,8 @@ export function writeRecord(item: PullRequest, original?: RecordContent) {
   const linked = item.platform ? ' · ' + prReference(item.platform) : ''
   const label = gh ? ' · [' + prReference(gh) + '](' + gh.url + ')' : linked
   return [
-    '---',
-    stringify(meta, { lineWidth: 0 }).trimEnd(),
-    '---',
+    // `stringify` endet selbst mit einem Umbruch; weitere davor gehören zum letzten Wert.
+    '---\n' + stringify(meta, { lineWidth: 0 }) + '---',
     '',
     '# ' + item.title,
     '',

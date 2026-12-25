@@ -20,7 +20,7 @@ import {
 } from 'yaml'
 
 /** Länger liest Minimap keinen Kopf, in Zeichen, wenn der Leser nichts anderes angibt. */
-const MAX_HEAD = 65_536
+export const MAX_HEAD = 65_536
 
 interface YamlHeadOptions {
   /**

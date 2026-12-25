@@ -12,7 +12,7 @@ import { azureOriginOf, azurePullRequestUrl } from './azure-devops/origin'
 import type { PrPlatform } from './pr-platform'
 import { prStages, type PullRequest } from './pull-requests'
 import { isRecord } from './util/as-object'
-import { readYamlHead } from './yaml-head'
+import { MAX_HEAD, readYamlHead } from './yaml-head'
 
 const words = v.array(v.string())
 const nullable = v.nullish(v.string(), null)
@@ -201,9 +201,10 @@ function damageOf(
  * sagen es.
  */
 export function parseRecord(source: string): RecordContent | undefined {
-  const parts = /^---\n([\s\S]+?)\n---\n([\s\S]*)$/.exec(source.replaceAll('\r\n', '\n'))
+  // Der letzte Umbruch gehört zum Kopf: Ohne ihn fehlte einem Wert mit `|+` am Ende eine Zeile.
+  const parts = /^---\n([\s\S]+?\n)---\n([\s\S]*)$/.exec(source.replaceAll('\r\n', '\n'))
   if (!parts) return
-  const head = readYamlHead(parts[1]!, { ignore: 'errors' })
+  const head = readYamlHead(parts[1]!, { ignore: 'errors', maxLength: MAX_HEAD + 1 })
   if (!head) return
   const parsed = v.safeParse(recordSchema, head.data)
   if (!parsed.success) return
