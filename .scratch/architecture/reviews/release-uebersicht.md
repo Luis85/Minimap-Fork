@@ -2,23 +2,27 @@
 
 Ein Paket geht erst ins Hauptprojekt, wenn Produkt, UX und Architektur es für denselben Commit freigeben, die Review-Sitzung „frei“ sagt, kein P0 oder P1 offen ist und der Prüfstand für diesen Commit `Entwurf grün` meldet. Eine Freigabe gilt nur für ihren Commit. Ausnahme (Nutzer, 25. Dezember 2026): Ein P0 oder P1, der schon in `main` steckt, hält nicht auf; er bekommt ein eigenes Ticket, und die Freigabe nennt ihn als offen. Dass er in `main` steckt, wird dort nachgewiesen. Was der Umbau verursacht oder verschlimmert, hält weiter. Geführt von der Release-Sitzung; je Paket liegt daneben eine Datei `release-<paket>.md`.
 
-## Umbau (#369), M1
+## Umbau (#369), M1: freigegeben
 
-Geprüft am Schnitt `263e379c2` / `d8695a76f` (gleicher Produktcode; `Entwurf grün`, Lauf 51828361282): [Freigabeprüfung](release-umbau-m1-schnitt.md). Die Tabelle nennt den Stand vor dem nächsten Commit.
+**Commit:** `4576046ce26124dd54c3928e0c73a1d461f89d09`, Branch `pr-369/freigegeben`. Prüfstand #2: `Entwurf grün`, Lauf 51837270091 (Linux). „frei“ der Review-Sitzung: 25. Dezember 2026, 19:55 UTC, `meilenstein-m1-umbau.md` auf `pr-369/reviews`. `main` `b26e44f0d` und der Branch von #369 (`8627f3f87`) sind enthalten. Belege: [Freigabeprüfung und letzte Nachprüfung](release-umbau-m1-schnitt.md).
 
-| Paket | Produkt | UX | Architektur | Offen |
-| --- | --- | --- | --- | --- |
-| `agent`: Der mitgelieferte Agent antwortet im Composer | frei | frei | frei; der rote `quality:static` ist mit `d8695a76f` behoben | nur P2 |
-| `kit`: Projekt ohne Minimap abfragen | nur Dokumente fehlen | frei | frei | wegen QUALITAET-4 am nächsten Commit neu |
-| `tueren`: Sichere Türen | frei | frei | frei | nur P2 |
-| `terminal`: Auftrag ins Terminal, Kern abgesichert | frei | frei | frei | nur P2; sessions/94, Kriterium 2 (E255) |
-| `ecs`: ECS über Katalog, CLI und MCP | frei | frei | frei | nur P2 |
-| `factory`: Skill und Leitstand | frei | frei | frei | nur P2 |
-| `stand`: der Schnitt als Ganzes | – | frei | nur Dokumente fehlen | siehe unten |
+| Paket | Produkt | UX | Architektur | Review | CI | Urteil |
+| --- | --- | --- | --- | --- | --- | --- |
+| `agent`: Der mitgelieferte Agent antwortet im Composer | frei | frei | frei | frei | grün | **frei** |
+| `kit`: Projekt ohne Minimap abfragen | frei | frei | frei | frei | grün | **frei** |
+| `tueren`: Sichere Türen | frei | frei | frei | frei | grün | **frei** |
+| `terminal`: Auftrag ins Terminal, Kern abgesichert | frei | frei | frei | frei | grün | **frei** |
+| `ecs`: ECS über Katalog, CLI und MCP | frei | frei | frei | frei | grün | **frei** |
+| `factory`: Skill und Leitstand, ohne Ticket des Umbaus | frei | frei | frei | frei | grün | **frei** |
+| `stand`: der Schnitt als Ganzes | frei | frei | frei | frei | grün | **frei** |
 
-**Bis zur Freigabe:** ein Commit mit `pr-369/m1-dokumente` (`82b638b07`: acht Tickets nach E279, Nachträge zu #284 und #336) und QUALITAET-4, dazu „frei“ der Review-Sitzung, `Entwurf grün` und die Nachprüfung des Unterschieds.
+**Gesamtbeschau:** Der Stand ergibt ein stimmiges Produkt und ist der Zielarchitektur näher als `main`: Ein geklontes Projekt lässt sich ohne Minimap lesen, das Produktmodell des Studios geht durch das eine Tor, der mitgelieferte Agent handelt mit eigener Kennung, und Regeln halten `electron` im Adapter. Die Liste der Sonderrechte nennt 144 statt 139 Einträge auf `main`: zwei sind weg, sieben gab es schon und werden erst jetzt gezählt (erweiterungen/63); ihr Abbau ist Schritt 10. Noch nicht erreicht: ein Ablauf ohne Fenster, die Bereiche im Katalog, Einstellungen über die Kommandozeile, der Harness.
 
-**Offen in `main`, hält nach E279 nicht auf** (auf `b26e44f0d` nachgewiesen, hier nicht schlimmer): P0 native-pull-requests/27, 28, 29; P1 azure-devops/20, agent-driven-interactions/82, reliability/17, design-studio/41, agent-inbox/66.
+**Offen in `main`, hält nach E279 nicht auf** (dort nachgewiesen, hier nicht schlimmer): P0 native-pull-requests/27, 28, 29; P1 azure-devops/20, agent-driven-interactions/82, reliability/17, design-studio/41, agent-inbox/66.
+
+**Offen mit Entscheidung:** sessions/94, Kriterium 2 (E255); dort keinen Haken setzen.
+
+**Nicht geprüft:** macOS, Windows, das gebaute Paket, echte Anbieter und eine echte Azure-DevOps-Organisation, `CI grün` am bereiten Pull Request.
 
 Ältere Urteile auf `683a70344` (alle überholt): [agent](release-agent.md), [kit](release-kit.md), [tueren](release-tueren.md), [terminal](release-terminal.md), [ecs](release-ecs.md).
 

@@ -1,13 +1,13 @@
 # Übertrag von #369 ins Hauptprojekt
 
-**Stand:** Gerüst, noch nicht freigegeben. Solange hier `<COMMIT>` steht, nichts übertragen.
+**Stand:** M1 ist freigegeben (25. Dezember 2026). Übertragen wird erst, wenn der Nutzer der lokalen Sitzung grünes Licht mit dem vollen Commit gibt.
 
 Der Umbau der Zielarchitektur entsteht im Fork `Luis85/Minimap-Fork`, weil die Cloud-Sitzungen nicht nach `MichaelKayos/Minimap` pushen dürfen. Eine lokale Sitzung überträgt je Meilenstein einen freigegebenen Commit auf den Branch von Pull Request #369. #369 geht vor #357.
 
 | | |
 | --- | --- |
 | Quelle | `Luis85/Minimap-Fork`, Branch `pr-369/freigegeben` |
-| Freigegebener Commit | `<COMMIT>` |
+| Freigegebener Commit | `4576046ce26124dd54c3928e0c73a1d461f89d09` |
 | Ziel | `MichaelKayos/Minimap`, Branch `feature/zielarchitektur-umbau-tickets` (#369) |
 | Enthaltenes `main` | `b26e44f0d50cc3a9063ae69d25b791922f88ae05` (#336), vor der Freigabe erneut geprüft; Schritt 3 prüft es vor dem Push |
 | Freigaben | [Übersicht](release-uebersicht.md) |
@@ -49,24 +49,24 @@ Meldet der erste Befehl „remote fork already exists“, zeigt `git remote get-
 git rev-parse fork/pr-369/freigegeben
 ```
 
-Erwartet: genau `<COMMIT>`. Sonst anhalten.
+Erwartet: genau `4576046ce26124dd54c3928e0c73a1d461f89d09`. Sonst anhalten.
 
 **3. Nichts geht verloren**
 
 ```sh
-git rev-list --count <COMMIT>..origin/feature/zielarchitektur-umbau-tickets
-git rev-list --count <COMMIT>..origin/main
+git rev-list --count 4576046ce26124dd54c3928e0c73a1d461f89d09..origin/feature/zielarchitektur-umbau-tickets
+git rev-list --count 4576046ce26124dd54c3928e0c73a1d461f89d09..origin/main
 ```
 
 Erwartet: beide Male `0`.
 
-- Erste Zahl größer: Auf dem Branch von #369 liegt etwas, das der Stand nicht kennt. Anhalten; `git log --oneline <COMMIT>..origin/feature/zielarchitektur-umbau-tickets` in die Meldung.
+- Erste Zahl größer: Auf dem Branch von #369 liegt etwas, das der Stand nicht kennt. Anhalten; `git log --oneline 4576046ce26124dd54c3928e0c73a1d461f89d09..origin/feature/zielarchitektur-umbau-tickets` in die Meldung.
 - Zweite Zahl größer: `main` ist weitergelaufen. Anhalten; die Umbau-Sitzung holt `main` in ihren Stand, danach gibt es einen neuen Commit.
 
 **4. Prüfen**, in einem eigenen Arbeitsbaum neben dem Klon:
 
 ```sh
-git worktree add --detach ../minimap-uebertrag-369 <COMMIT>
+git worktree add --detach ../minimap-uebertrag-369 4576046ce26124dd54c3928e0c73a1d461f89d09
 cd ../minimap-uebertrag-369
 git rev-parse HEAD
 git ls-files ".scratch/*/factory/*"
@@ -79,18 +79,18 @@ npm run check:push -- --voll
 Gibt es den Arbeitsbaum schon, etwa aus der Vorbereitung, ersetzt diese Zeile die erste; `npm ci` läuft trotzdem noch einmal:
 
 ```sh
-git -C ../minimap-uebertrag-369 switch --detach <COMMIT>
+git -C ../minimap-uebertrag-369 switch --detach 4576046ce26124dd54c3928e0c73a1d461f89d09
 ```
 
-`git rev-parse HEAD` nennt genau `<COMMIT>`. Lehnt `switch` wegen geänderter Dateien ab, anhalten und melden, nichts verwerfen.
+`git rev-parse HEAD` nennt genau `4576046ce26124dd54c3928e0c73a1d461f89d09`. Lehnt `switch` wegen geänderter Dateien ab, anhalten und melden, nichts verwerfen.
 
-Erwartet: Exit 0, kein gescheiterter Schritt. `--voll` nimmt Typen und die statische Prüfung dazu, an denen die CI zuerst scheitert; das braucht mehr als 12 GB Speicher, sonst überspringt der Befehl einen Teil und sagt es. Nichts Schweres daneben laufen lassen: Bei hoher Last scheitern Regeltests an ihrer Zeitgrenze, dann den Schritt allein wiederholen. Danach die Punkte aus „Hier nicht prüfbar“, die der eigene Rechner kann.
+Erwartet: Exit 0, kein gescheiterter Schritt. `--voll` nimmt Typen und die statische Prüfung dazu, an denen die CI zuerst scheitert; das braucht mehr als 12 GB Speicher, sonst überspringt der Befehl einen Teil und sagt es. Nichts Schweres daneben laufen lassen: Bei hoher Last scheitern Regeltests an ihrer Zeitgrenze. Bricht `oxlint` mit `SIGKILL` ab, fehlte Speicher (es braucht neben den Typprüfungen rund 7 GB, so bei 16 GB hier geschehen); dann allein wiederholen: `node node_modules/oxlint/bin/oxlint`, erwartet Exit 0. Danach die Punkte aus „Hier nicht prüfbar“, die der eigene Rechner kann.
 
 **5. Übertragen**, nach dem Ja des Nutzers und nur, wenn auf dem Branch kein Lauf läuft:
 
 ```sh
 gh run list --repo MichaelKayos/Minimap --branch feature/zielarchitektur-umbau-tickets --limit 5
-git push origin <COMMIT>:refs/heads/feature/zielarchitektur-umbau-tickets
+git push origin 4576046ce26124dd54c3928e0c73a1d461f89d09:refs/heads/feature/zielarchitektur-umbau-tickets
 ```
 
 Lehnt Git den Push ab, ist jemand dazwischengekommen: anhalten, zurück zu Schritt 1. Nie `--force`.
@@ -156,9 +156,8 @@ Der letzte Punkt ergibt neue Dateien. Sie gehören nicht in den Übertrag, sonde
 
 ## Trockenprobe
 
-Am 25. Dezember 2026 unter Linux mit dem Commit `263e379c2` geprobt, der wegen eines roten CI-Laufs nicht übertragen wird: frischer Klon des Hauptprojekts, Schritte 1 bis 4, 5 und 8, Push nur in ein lokales, leeres Ziel.
+Am 25. Dezember 2026 unter Linux mit frischem Klon des Hauptprojekts und genau diesem Commit (Schritt 4 auf `2e7face128c5dcd9e50352e36da565332e99bafa`, demselben Baum), Push nur in ein lokales Ziel:
 
-- Schritte 1 bis 3: beide Zählungen `0`. Den Branch `pr-369/freigegeben` gab es noch nicht, geprobt wurde mit `pr-369/stand`.
-- Schritt 4: `npm ci` lief. `check:push` war rot, weil auf der Maschine acht Prüfer daneben liefen (Speicher, Zeitgrenze von zwei Tests); wird mit dem freigegebenen Commit allein wiederholt.
-- Schritt 5: Push ging vorwärts, ohne Gewalt. Schritt 8: beide Arbeitsbäume ließen sich entfernen.
-- Nicht geprobt: `gh`-Befehle in den Schritten 5 bis 7, macOS, Windows, PowerShell.
+- Schritt 3: beide Zählungen `0`. Schritt 4: alles grün, keine Laufdatei; `oxlint` brach zuerst am Speicher ab und lief allein durch.
+- Schritt 5: Push `8627f3f87..4576046ce`, vorwärts, ohne Gewalt. Schritt 8: beide Arbeitsbäume ließen sich entfernen.
+- Nicht geprobt: die `gh`-Befehle in den Schritten 5 bis 7, macOS, Windows, PowerShell.
