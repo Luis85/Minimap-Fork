@@ -1,3 +1,4 @@
+import type { RunProvider } from '../../shared/agent-api/caller'
 import type { ProviderAuthStatus, TurnEvent, TurnInput } from '../../shared/agent-provider'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { CallRefusal, SessionRefusal } from '../../shared/cli-calls/types'
@@ -21,6 +22,11 @@ export interface TerminalCommand {
    * (`startFilter` in `src/shared/terminal/terminal-output.ts`).
    */
   startMarker: string | null
+  /**
+   * Der Anbieter des Laufs, wenn der Befehl den Server `minimap` mitgibt und das Token je Session aus der Umgebung
+   * liest (Codex, agenten-zugriff/29): Dann bekommt das Terminal eines mit Lauf.
+   */
+  agentRun?: RunProvider
 }
 
 /** Eine im Hintergrund gestartete Session. */
@@ -89,11 +95,15 @@ export interface AgentSessions {
   listAgents(options?: SessionListingOptions): Promise<SessionResult<ListedAgent[]>>
   /** `env` ergänzt die Variablen der Plattform um die des Worktrees. */
   startInBackground(input: StartInput, cwd: string, env?: SessionEnv): Promise<SessionResult<Backgrounded>>
-  /** `copy`: Die Session lief schon und die CLI hat stattdessen eine Kopie gestartet. */
+  /**
+   * `copy`: Die Session lief schon und die CLI hat stattdessen eine Kopie gestartet. Mit `prompt` arbeitet sie ohne
+   * Nutzer weiter (workflows/84): nur mit ihren gespeicherten Optionen; ein eigenes Zusatzargument startet nichts.
+   */
   resumeInBackground(
     sessionId: SessionId,
     cwd: string,
-    env?: SessionEnv
+    env?: SessionEnv,
+    prompt?: string
   ): Promise<SessionResult<Backgrounded & { copy: boolean }>>
   /** Der Befehl der PTY zum Anhängen, aus dem Aufruf, den die Route vorbereitet hat (`CliCalls.prepare`, `attachCall`). */
   attach(prepared: PreparedCall): SessionResult<TerminalCommand>

@@ -4,6 +4,9 @@ import { createPinia, setActivePinia } from 'pinia'
 import { describe, it, expect } from 'vitest'
 import { contract } from '@src/shared/contract'
 import { fakeApi } from '@tests/unit/api-module'
+import { useAutopilotStore } from '@src/renderer/src/stores/autopilot'
+import { useWorkflowRunsStore } from '@src/renderer/src/stores/workflow-runs'
+import type { AutopilotView } from '@src/shared/autopilot/runs'
 import { usePullRequestsStore } from '@src/renderer/src/stores/pull-requests'
 import PrRemote from '@src/renderer/src/components/pull-requests/PrRemote.vue'
 import PrAutomation from '@src/renderer/src/components/pull-requests/PrAutomation.vue'
@@ -349,6 +352,17 @@ describe('PR-Aufträge über den Autopiloten', () => {
     ])
     expect(changes).toEqual([{ kind: 'stage', id: 'csv', stage: 'in-development' }])
     expect(view.text()).toContain('Gestartet')
+    view.unmount()
+  })
+  it('nennt ein für eine Fastlane angehaltenes Ticket angehalten (workflows/90)', async () => {
+    const { view } = await automate()
+    const run = { ticket: 'A', start: 1, result: 'running' as const, pullRequest: { id: 'csv' } }
+    useAutopilotStore().view = { runs: [run] } as unknown as AutopilotView
+    await flushPromises()
+    expect(view.text()).toContain('A · läuft')
+    useWorkflowRunsStore().stack = { works: [], haltedTickets: ['A'] }
+    await flushPromises()
+    expect(view.text()).toContain('A · angehalten')
     view.unmount()
   })
   it('belässt die Stufe bei abgelehnter oder unvollständiger Übergabe und meldet fehlende Verknüpfungen', async () => {

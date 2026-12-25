@@ -44,6 +44,8 @@ export interface OllamaShow {
   capabilities: OllamaCapability[]
   contextLength?: number
   cloud?: true
+  /** Das Modell kann nur mit Denken (`thinking.values` nennt kein `false`). */
+  thinksAlways?: true
 }
 
 /** Ein Werkzeugaufruf des Modells: vollständig in einem Stück, `arguments` als Objekt (Befund §3). */

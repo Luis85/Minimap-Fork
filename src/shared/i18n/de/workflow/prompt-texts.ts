@@ -43,6 +43,7 @@ export const promptTexts = {
     commit: 'Commit-Vorschlag',
     'document-review': 'Dokument-Prüfung',
     workflow: 'Workflow-Auftrag',
+    autopilot: 'Autopiloten',
     handover: 'Übernahme aus einer Session',
     mail: 'Mail',
     ollama: 'Ollama',

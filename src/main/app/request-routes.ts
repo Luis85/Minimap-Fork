@@ -69,6 +69,8 @@ export function routeRequests(built: Built): void {
     cli: core.session.cli,
     data: core.session.data,
     directTerminalFor: core.session.directTerminalFor,
+    sessionServerFiles: core.sessionServerFiles,
+    agentRuns: base.sessionTokens.runs,
     ollama: base.loggedParts.ollama,
     trackActivity: core.runtimes.trackActivity,
     studioInventory: core.runtimes.read,
@@ -76,6 +78,7 @@ export function routeRequests(built: Built): void {
     sandboxes: window.sandboxes.routes,
     agentAccess: window.agentApi.agentAccess,
     clientTokens: window.agentApi.clientTokens,
+    connectProposals: window.agentApi.connectProposals,
     agentDoor: window.agentApi.agentDoor,
     ...(parts.imports && { imports: own(createImports(parts.imports(direct.appFiles.file('outside-file-sync')))) }),
     automaticReview: own(

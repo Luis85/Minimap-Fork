@@ -12,12 +12,17 @@ import type {
   CatchUp,
   CalledWorkflow
 } from '../../../shared/contract/workflow-runs'
+import { followValue } from '../../../shared/contract/follow-value'
+import { haltOf } from '../../../shared/workflows/halt'
+import type { StackView } from '../../../shared/workflows/autopilots/stack-view'
 import type { EffectPlan } from '../../../shared/workflows/effects'
 import type { RepeatInput, BackgroundStatus } from '../../../shared/workflow/repeat-check'
 
 export const useWorkflowRunsStore = defineStore('workflow-runs', () => {
   const items = shallowRef<MonitoredRun[]>([])
   const background = shallowRef<BackgroundStatus[]>([])
+  /** Der Stapel des Rechners (workflows/90); ohne Wert ist er noch nicht gelesen. */
+  const stack = shallowRef<StackView>()
   const busy = ref(false)
   const problem = ref<RunReason>()
   const plan = shallowRef<EffectPlan>()
@@ -49,6 +54,8 @@ export const useWorkflowRunsStore = defineStore('workflow-runs', () => {
       (item) => !['stopped', 'completed', 'cancelled'].includes(item.run.checkpoints.at(-1)?.state.status ?? '')
     )
   )
+  /** Minimap hat den Lauf angehalten und setzt ihn selbst fort (`haltOf`), für den Rahmen, der das Modell nicht kennt. */
+  const isHalted = (run: MonitoredRun['run']): boolean => !!haltOf(run)
   async function refresh() {
     const ticket = ++generation
     try {
@@ -73,7 +80,10 @@ export const useWorkflowRunsStore = defineStore('workflow-runs', () => {
       else void refresh()
     })
     void refresh()
-    return [unsubscribe]
+    return [
+      unsubscribe,
+      followValue(api.workflowRuns.onStackChanged, api.workflowRuns.stack, (view) => (stack.value = view))
+    ]
   })
   async function perform<T extends object>(request: () => Promise<T>) {
     if (busy.value) return
@@ -145,6 +155,7 @@ export const useWorkflowRunsStore = defineStore('workflow-runs', () => {
   }
   return {
     background,
+    stack,
     async repeat(input: RepeatInput) {
       try {
         const answer = await api.workflowRuns.repeat(input)
@@ -159,6 +170,7 @@ export const useWorkflowRunsStore = defineStore('workflow-runs', () => {
     configure,
     items,
     active,
+    isHalted,
     busy,
     problem,
     plan,

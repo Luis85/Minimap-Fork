@@ -99,7 +99,9 @@ describe('Ableitungen aus der Liste der Erweiterungen (erweiterungen/03)', () =>
   it('die Liste mit Vertrag hat dieselben Erweiterungen in derselben Folge, mit denselben Daten', () => {
     expect(corePluginsWithContract.map(({ id }) => id)).toEqual(corePlugins.map(({ id }) => id))
     corePluginsWithContract.forEach((plugin, index) => {
-      expect({ ...plugin, contract: undefined }).toEqual({ ...corePlugins[index], contract: undefined })
+      // Operationen der Agenten-API darf erst `<id>/contract.ts` anhängen, wie den Vertrag (agenten-zugriff/26).
+      const added = corePlugins[index]?.operations ? {} : { operations: undefined }
+      expect({ ...plugin, contract: undefined, ...added }).toEqual({ ...corePlugins[index], contract: undefined })
     })
     // Nur die reinen Ansichts-Erweiterungen nutzen ausschließlich vorhandene Kanäle.
     expect(

@@ -32,3 +32,4 @@ Größe: 18 Dateien im Bereich; 1 Store unter den Importen des Rahmens. Muster: 
 ## Comments
 
 - 2026-12-24, geschnitten mit `slice-tickets` aus dem Plan „App-Rahmen als reine Hülle“.
+- 2026-12-25, seit #351 gehören auch `stores/agent-steering`, `stores/agent-marks` und `use-steered-views` zum Bereich. `AccessStatus.vue` lässt `agent-steering` folgen; mit der Erweiterung kann er ihr Follower werden.

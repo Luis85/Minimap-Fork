@@ -271,7 +271,7 @@ describe('TicketDetails', () => {
 
   it('„Als Datei öffnen“ zeigt die Ticketdatei in der Vorschau, ohne den Hauptprozess zu fragen; Esc schließt die Details', async () => {
     const { wrapper, api, workflow } = await openDetails('02')
-    const show = vi.spyOn(useViewOpenStore(), 'showFile').mockResolvedValue()
+    const show = vi.spyOn(useViewOpenStore(), 'showFile').mockResolvedValue(true)
     expect(wrapper.find('.head-actions [aria-label^="Ticketdatei"]').exists()).toBe(false)
     await wrapper.get('button.open-file').trigger('click')
     expect(show).toHaveBeenCalledWith(path('02'))

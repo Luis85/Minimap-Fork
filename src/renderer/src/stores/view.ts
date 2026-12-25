@@ -11,12 +11,13 @@ import { withRememberedTabs, type RememberedFacts } from '../frame/tab-memory'
 import { frontView } from '../frame/tabs'
 import type { View } from '../frame/view-history'
 import { activePaneOf, layoutOf, viaOf } from '../frame/view-reducer'
-import { createViewTransitions } from '../frame/view-transitions'
+import { createViewTransitions, type NavigateHow } from '../frame/view-transitions'
 import { overviewWorktreeOf, worktreeHereOf } from '../frame/worktree-here'
 import { useNavigationGuards } from './leave-guards'
 import { usePluginRegisterStore } from './plugin-register'
 import { useViewFrameStore } from './view-frame'
 
+export type { NavigateHow } from '../frame/view-transitions'
 export type { ViewChange } from './view-frame'
 
 /**
@@ -109,9 +110,9 @@ export const useViewStore = defineStore('view', () => {
    * Zeigt die Seite einer laufenden Kern-Erweiterung beim Namen (erweiterungen/36, etwa `studio` aus dem Kern) im
    * losen Tab. Läuft die Erweiterung nicht oder fehlt sie, `false`, und nichts ändert sich.
    */
-  async function navigatePluginPage(name: string): Promise<boolean> {
+  async function navigatePluginPage(name: string, how: NavigateHow = {}): Promise<boolean> {
     if (!pluginPageRuns(name, usePluginRegisterStore().running)) return false
-    return navigate({ type: 'page', kind: name as SimplePage })
+    return navigate({ type: 'page', kind: name as SimplePage }, how)
   }
 
   return {

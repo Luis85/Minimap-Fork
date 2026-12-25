@@ -13,11 +13,34 @@ interface NavigationHost {
   moved(): void
   guards: {
     confirmPage?(next: View): Promise<boolean> | undefined
+    /** Könnte eine Seite beim Verlassen fragen oder sichern? */
+    pageGuarded?(): boolean
     hasUnsaved(panes: readonly PaneId[]): boolean
     confirm(panes: readonly PaneId[]): Promise<boolean>
     prepare(panes: readonly PaneId[], current: () => boolean): Promise<LeaveDecision[] | undefined>
   }
 }
+
+/**
+ * Ein Wechsel ohne den Nutzer (ein Agent zeigt etwas, agenten-zugriff/10): Er fragt nie und sichert nie. Müsste er das,
+ * oder darf `mayShow` die Ansicht nicht, bleibt alles, und `refused` sagt es, statt dass es wie ein Fehlschlag aussieht.
+ */
+interface QuietSwitch {
+  /** Darf die Ansicht `next` jetzt von selbst nach vorn? Gefragt unmittelbar vor dem Wechsel. */
+  mayShow(next: View): boolean
+  refused(): void
+}
+
+/** Wie ein Wechsel geschieht, soweit es seinen Aufrufer angeht. */
+export interface NavigateHow {
+  /** Gilt der Wunsch noch? Gefragt unmittelbar vor dem Wechsel. */
+  valid?: () => boolean
+  /** Läuft, sobald der neue Stand steht: ohne Rückfrage noch vor dem Ende des Aufrufs. */
+  onCommit?: () => void
+  quiet?: QuietSwitch
+}
+
+type TransitionHow = NavigateHow & { ask?: boolean }
 
 function exactRestore(step: Step): boolean {
   return step.type === 'restore' && step.view.kind === 'open' && !!step.view.restoreShares
@@ -72,18 +95,28 @@ export function createViewTransitions({ frameNow, commit, guards, restored, move
    * Canvas), fragt erst sein Wächter; mit „Abbrechen“ bleibt alles (`false`).
    * Sonst wirkt der Wechsel sofort, noch vor dem Ende des Aufrufs.
    * `ask: false` für Wege, die von selbst geschehen (gelöschte Datei, beendete
-   * Session, `/clear`): Sie fragen nicht.
+   * Session, `/clear`): Sie fragen nicht. Mit `quiet` fragt er auch nicht, bleibt aber, wo er fragen müsste.
    */
-  function navigate(
-    steps: NavigationStep | readonly NavigationStep[],
-    how: { ask?: boolean; valid?: () => boolean } = {}
-  ): Promise<boolean> {
+  function navigate(steps: NavigationStep | readonly NavigationStep[], how: TransitionHow = {}): Promise<boolean> {
     return navigateWithIntent(steps, how, how.ask !== false)
+  }
+
+  /** Ginge der Plan ohne Rückfrage und ohne Sichern? Die Wächter selbst laufen dabei nicht. */
+  function staysQuiet(before: Frame, planned: Frame, quiet: QuietSwitch): boolean {
+    return !guards.pageGuarded?.() && !guards.hasUnsaved(leavingPlan(before, planned)) && quiet.mayShow(viewOf(planned))
+  }
+
+  /** Übernimmt den Plan. */
+  function take(list: readonly Step[], before: Frame, planned: Frame, edited: boolean, how: TransitionHow): void {
+    commit(planned, false, edited)
+    if (list.some(({ type }) => type === 'restore')) restored()
+    if (viewOf(before) !== viewOf(planned) && list.some(({ type }) => type === 'move')) moved()
+    how.onCommit?.()
   }
 
   function navigateWithIntent(
     steps: NavigationStep | readonly NavigationStep[],
-    how: { ask?: boolean; valid?: () => boolean },
+    how: TransitionHow,
     edited: boolean,
     pageChecked = false
   ): Promise<boolean> {
@@ -91,6 +124,14 @@ export function createViewTransitions({ frameNow, commit, guards, restored, move
     const list: readonly Step[] = Array.isArray(steps) ? steps : [steps as NavigationStep]
     const before = frameNow()
     const planned = list.reduce(advance, before)
+    if (how.quiet) {
+      if (!staysQuiet(before, planned, how.quiet)) {
+        how.quiet.refused()
+        return Promise.resolve(false)
+      }
+      take(list, before, planned, edited, how)
+      return Promise.resolve(true)
+    }
     if (how.ask !== false && list.some(exactRestore)) {
       return confirmWorkspace(
         before,
@@ -98,6 +139,7 @@ export function createViewTransitions({ frameNow, commit, guards, restored, move
         () => {
           commit(planned, false, edited)
           restored()
+          how.onCommit?.()
         },
         how.valid
       )
@@ -111,9 +153,7 @@ export function createViewTransitions({ frameNow, commit, guards, restored, move
     }
     const leaving = leavingPlan(before, planned)
     if (how.ask === false || !guards.hasUnsaved(leaving)) {
-      commit(planned, false, edited)
-      if (list.some(({ type }) => type === 'restore')) restored()
-      if (viewOf(before) !== viewOf(planned) && list.some(({ type }) => type === 'move')) moved()
+      take(list, before, planned, edited, how)
       return Promise.resolve(true)
     }
     return guards.confirm(leaving).then((allowed) => {

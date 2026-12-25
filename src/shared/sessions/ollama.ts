@@ -27,6 +27,8 @@ export interface OllamaModel {
   size: number
   tools: boolean
   thinking: boolean
+  /** Es denkt immer, „aus“ kennt es nicht (`thinking.values` ohne `false`): kein Schalter, `think` geht als `true` mit. */
+  thinksAlways?: true | undefined
   contextLength: number | null
   /** Es läuft in der Ollama-Cloud: Der lokale Server reicht Verlauf und Dateien dorthin weiter. */
   cloud?: true | undefined

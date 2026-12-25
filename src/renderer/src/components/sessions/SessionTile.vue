@@ -21,6 +21,7 @@ import { runsElsewhere } from '../../../../shared/session'
 import { endingStatus, statusClass, sessionStatusTitle } from '../../sessions/status'
 import { providerOf } from '../../sessions/session-identity'
 import { useAccountsStore } from '../../stores/accounts'
+import { useAgentMarksStore } from '../../stores/agent-marks'
 import { useTerminalsStore } from '../../stores/terminals'
 import { useSessionsStore } from '../../stores/sessions'
 import { useNewSessionStore } from '../../stores/new-session'
@@ -56,6 +57,7 @@ const emit = defineEmits<{
 }>()
 
 const terminals = useTerminalsStore()
+const marks = useAgentMarksStore()
 const inventory = useSessionsStore()
 const accounts = useAccountsStore()
 
@@ -152,6 +154,7 @@ function retry(): void {
   <article
     ref="tile"
     class="tile session"
+    :data-agent-mark="marks.session(session.id || undefined)"
     :class="[
       statusClass(session.status),
       { openable: opens, 'has-live': terminal.hasTerminal, 'starting-tile': provisional, failed: terminal.failed }

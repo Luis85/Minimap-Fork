@@ -4,6 +4,8 @@ Für jeden Import eines Bereichs in einen Store des Rahmens der Ersatz (Entschei
 
 Das Skript liest nur Zugriffe über den Namen des Stores. Wo ein Bereich ein Mitglied nutzt, das hier fehlt, gilt der Weg der Gruppe; passt keiner, ist das eine Frage an den Nutzer, kein neues Mitglied auf Verdacht.
 
+Nachtrag vom 25.12.2026: Mit #333 und #351 aus `main` sind es 513 Importe, 498 auf den Listen und 15 nur gemeldet (Kommentar in Ticket 18). Die neuen gehen in Stores, die unten stehen, etwa `use-steered-views` in `view` (mit `quiet` in `navigate`). Ticket 25 zählt neu, bevor es die Sperre scharf stellt.
+
 | Store | Importe | Mitglieder | Weg |
 | --- | --- | --- | --- |
 | `view` | 79 | `navigate`, `navigatePluginPage` | `FrameApi.navigate`; ganze Anordnungen `openWorkspace` |

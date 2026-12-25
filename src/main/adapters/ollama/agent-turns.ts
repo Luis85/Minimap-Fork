@@ -78,6 +78,7 @@ interface Prepared {
   input: TurnInput
   model: string
   capabilities: readonly OllamaCapability[]
+  thinksAlways: true | undefined
   text: string
   writes: boolean
   context: OllamaContext
@@ -166,6 +167,7 @@ async function decide(
     {
       model: model.name,
       messages: [{ role: 'system', content: system }, ...context.messages, ask],
+      // Auch bei `thinksAlways`: Die erzwungene Form lässt keinen Platz für Gedanken im Text.
       ...(model.thinking && { think: false }),
       format: DECISION_SCHEMA,
       contextLength
@@ -222,18 +224,19 @@ export function ollamaTurns(deps: OllamaTurnsDeps): AgentTurns {
     if ('reason' in context) return context
     const shown = await api.show(input.model, signal)
     if ('reason' in shown) return { reason: showReason(shown.reason) }
-    const { capabilities } = shown.value
+    const { capabilities, thinksAlways } = shown.value
     if (!capabilities.includes('completion') || !capabilities.includes('tools'))
       return { reason: 'model-without-tools' }
     const writes = tools.includes('write')
-    return { input, model: input.model, capabilities, text: composed.value, writes, context }
+    return { input, model: input.model, capabilities, thinksAlways, text: composed.value, writes, context }
   }
 
   /** Hält den Verlauf fest und startet die Werkzeuge; `session-bound` erst, wenn der Verlauf auf der Platte liegt. */
   async function run(prepared: Prepared, events: TurnEvents, signal: AbortSignal): Promise<TurnEvent> {
     const { input, context, writes, capabilities } = prepared
     const { cwd, session, managedMcp } = input
-    const model = chatModel({ name: prepared.model, size: 0, contextLength: null }, capabilities)
+    const { model: name, thinksAlways } = prepared
+    const model = chatModel({ name, size: 0, contextLength: null, thinksAlways }, capabilities)
     if (!model) return failure('model-without-tools')
     const origin = { cwd, threadId: input.threadId }
     const save = () => {

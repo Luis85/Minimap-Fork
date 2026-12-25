@@ -97,6 +97,8 @@ export function serviceCompletion(node: WorkflowNode, action: ServiceAction) {
   if (node.kind === 'call') return true
   const read = v.safeParse(taskSettingsSchema.entries.completion, node.settings?.['completion'])
   if (!read.success || !read.output) return false
+  // Fakten am Pull Request prüft Minimap nur für Promptschritte (workflows/73).
+  if (typeof read.output === 'object' && !Array.isArray(read.output)) return false
   const rules = Array.isArray(read.output) ? read.output : [read.output]
   const matches = {
     confirmation: false,

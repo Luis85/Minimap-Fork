@@ -30,11 +30,16 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
   - Prüfung: standard · Unit-Test vergleicht beide Formen; ein zweiter prüft die Ablehnung · test
 - [ ] Die Beiträge sind in `@minimap/extension-api` als `unstable` markiert; die erzeugten Typen des Pakets stimmen.
   - Prüfung: standard · Lint-Test der erzeugten Typen · test
+- [ ] Die Zeile `src/renderer/src/frame/plugin-slots.ts` → `src/shared/workflows/autopilot-template.ts` ist aus `scripts/quality/app-frame/imports/workflows.txt` gestrichen, die Zahl in der ersten Zeile von `imports/workflows.txt` ist um eins gesenkt (Entscheidungen 80 und 91).
+  - Prüfung: standard · Diff der Ausgangsliste, `rahmen-liste.test.ts` grün · test
 - [ ] Gegenüber `main` ist keine `expect(`-Zeile und keine Eingabe eines Falls in bestehenden Tests entfernt oder geändert, in Unit-Tests und E2E; erlaubt sind Importpfade und Mocks der Listen.
   - Prüfung: standard · `git diff main -- tests` zeigt keine entfernte oder geänderte `expect(`-Zeile oder Eingabe · manual
 
 ## Comments
 
 - 2026-12-24, geschnitten mit `slice-tickets` aus dem Plan „App-Rahmen als reine Hülle“.
+- 2026-12-25, Entscheidung 80: Mit dem Register fällt die Zeile `src/renderer/src/frame/plugin-slots.ts` → `src/shared/workflows/autopilot-template.ts` auf der Ausgangsliste `imports/workflows.txt` weg; `LINES` in `tests/lint/rahmen-liste.test.ts` mit senken.
+- 2026-12-25, Befund MAIN333-1 aus dem Review: Die Streichung steht jetzt als Kriterium. Offen: Das Ansichtsregister allein löst den Import nicht. Er hängt am Behälter `autopilotTemplates`, einem Beitrag nach Maß, und die löst erst Ticket 62. Den Weg legt der Entwurf fest (Ticket 13). Soll die Streichung nach Ticket 62, entscheidet das Luis, denn Entscheidung 80 nennt Stufe 1.
+- 2026-12-25, nachgeführt: `LINES` gibt es seit TICKET-3 nicht mehr. Wer die Zeile aus Entscheidung 80 streicht, senkt stattdessen die Zahl in der ersten Zeile von `imports/workflows.txt` (heute `Zeilen: 11`). Das Kriterium nennt sie seit Entscheidung 91.
 - 2026-12-25, nachgezogen mit den Entscheidungen 95 bis 110 (dritte Prüfung, Ticket 15).
 - 2026-12-25, nachgezogen mit den Entscheidungen 112 bis 118 (Nachprüfung, Ticket 15).
