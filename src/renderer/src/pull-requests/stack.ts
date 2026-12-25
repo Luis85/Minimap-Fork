@@ -52,7 +52,7 @@ function claimRows(stands: readonly ClaimStand[]): Map<string, ForeignRow> {
   const all = stands.flatMap(({ claims, folder, own, repository }) =>
     claims.map((claim) => ({ key: claim.key, folder, own, repository, pull: claim.number, claim }))
   )
-  return new Map([...byKey(all)].flatMap(([key, group]) => ownFirst(group) ?? []).map((row) => [row.key, row]))
+  return new Map([...byKey(all).values()].flatMap((group) => ownFirst(group) ?? []).map((row) => [row.key, row]))
 }
 
 export function stackOf(works: StackView['works'], stands: readonly ClaimStand[]) {

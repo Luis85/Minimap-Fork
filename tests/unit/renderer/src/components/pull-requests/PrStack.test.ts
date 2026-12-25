@@ -143,15 +143,15 @@ describe('Fastlane', () => {
   it('lässt sich an einem Pull Request aufheben; bis GitHub antwortet, ist der Schalter gesperrt', async () => {
     const stands = [stand({ fastlane: ['org/demo#352'] })]
     const { api, wrapper } = await show({ works: [work(352, 'running')], stands })
-    const answer = Promise.withResolvers<{ reason: 'forbidden' }>()
-    const set = vi.fn(() => answer.promise)
+    let answer: (reply: { reason: 'forbidden' }) => void = () => {}
+    const set = vi.fn(() => new Promise<{ reason: 'forbidden' }>((done) => (answer = done)))
     api.answer(pullRequests.setFastlane, set)
     const control = wrapper.get('[role=switch]')
     expect(control.attributes('aria-label')).toBe('Fastlane PR 352')
     await control.trigger('click')
     expect(set.mock.calls[0]).toEqual([{ repository: 'org/demo', number: 352, on: false }])
     expect(control.attributes('disabled')).toBeDefined()
-    answer.resolve({ reason: 'forbidden' })
+    answer({ reason: 'forbidden' })
     await flushPromises()
     expect(control.attributes('disabled')).toBeUndefined()
     expect(wrapper.get('[role=alert]').text()).toBe('PR 352 · Berechtigung fehlt.')

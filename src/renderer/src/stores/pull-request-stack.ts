@@ -14,7 +14,7 @@ import { stackOf, type ForeignRow, type StackRow } from '../pull-requests/stack'
 import { useWorkflowRunsStore } from './workflow-runs'
 
 /** Warum eine Änderung nicht ging: am Anspruch oder am Label. */
-export type StackProblem =
+type StackProblem =
   | { readonly kind: 'claim'; readonly pull: number; readonly reason: ClaimReason | 'stale' }
   | { readonly kind: 'fastlane'; readonly pull: number; readonly reason: PrReason }
 

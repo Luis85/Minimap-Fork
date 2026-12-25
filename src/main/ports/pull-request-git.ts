@@ -19,7 +19,7 @@ export interface FastlaneChange {
 }
 
 /** Alles, was das Label braucht: Repository und Nummer; ohne `github` liegt er nicht auf GitHub. */
-export interface LabelledPull {
+interface LabelledPull {
   github: Pick<PrGithub, 'repository' | 'number'> | null
 }
 

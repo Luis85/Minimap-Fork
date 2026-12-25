@@ -9,7 +9,7 @@ import type { WindowRegistry } from '../ports/window-registry'
 import { publish } from './publish'
 
 /** Der Ordner einer Arbeit, wie ein Fenster ihn nennt: sein Name und ob es der eigene ist. */
-export type NameFolder = (environment: AbsolutePath) => { folder: string; own: boolean }
+type NameFolder = (environment: AbsolutePath) => { folder: string; own: boolean }
 
 /** `current` liest den Stand einmal; was es zurückgibt, macht daraus die Ansicht eines Fensters. */
 export function createWindowViews<E extends EventEntry<unknown>>(
