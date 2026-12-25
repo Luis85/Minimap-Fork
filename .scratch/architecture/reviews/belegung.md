@@ -26,7 +26,7 @@ Stand: 25. Dezember 2026, 12:30 UTC, `pr-369/stand` auf `cb70ecfb9`, `pr-357/sta
 | REL-26, REL-46 | Belege aus der CI: Lauf mit `::1`, Lauf `kern` samt Dauer | Umbau | Prüfstand #2 | erledigt: Lauf 51788858817 auf `f093c737e`; `loopback.platform.test.ts` 7 von 7, keiner übersprungen (die drei Fälle mit `::1` überspringen sich ohne IPv6 sichtbar); `kern` bereit nach 638 ms, Lauf 5666 ms |
 | REL-14 | `specs/baubericht.md` | Umbau | nicht gemeldet | offen |
 | TUEREN-1 (Rest von REL-29), dazu TUEREN-2 (P2) | `RemoteControl.vue`, `src/main/remote-control/shares.ts`, `identity.ts` | Rahmen | `pr-369/paket-rel-tueren` | offen |
-| AZ31-1, 2 (P1), 3 bis 10 (P2) | ADR 0059, `docs/architecture.md`, Glossar, siehe `adr-kern-ohne-fenster.md` | Bau Umbau | `pr-369/agenten-zugriff-31` | offen, hält das Ticket 31 |
+| AZ31-1, 2 (P1), 3 bis 10 (P2) | ADR 0059, `docs/architecture.md`, Glossar, siehe `adr-kern-ohne-fenster.md` | Bau Umbau | `pr-369/agenten-zugriff-31` | gemergt `13eda53c6` vor dem Urteil; beide P1 sind in `stand` offen und halten den Umbau |
 | STATIK-N1 (P0) | `.claude/skills/claim-pr/pr-record.mjs`, siehe `statik-und-factory.md` | Bau Umbau | `pr-369/geteilte-domaene-12` | geliefert `153188782`, in Nachprüfung |
 | FACTORY-1 bis 3 (P1), 4 bis 8 (P2) | `.claude/skills/factory/`, siehe `statik-und-factory.md` | Art-Director | `pr-369/factory-skill` | Der Skill kommt mit #369 (Nutzer, 13:15 UTC). 1 bis 3 geliefert `15831455a`, neuer Kopf `c3b836332` (nur Text, Laufdatei entfernt), in Nachprüfung, halten den Umbau; 4 bis 8 folgen auf `pr-369/leitstand` |
 | STATIK-1, Rest | `src/shared/agents/thought.ts`, `src/shared/agents/world.ts`, Exporte der Agenten-Dateien, `parseRecord` | Umbau (von Improvement übernommen) | `pr-369/befunde-agent-pause`, eigener Commit; `collect` erst nach REL-3 | erledigt, gemergt `e1c750d84`, `f093c737e`; neu ist STATIK-N1 |
@@ -51,7 +51,7 @@ Stand: 25. Dezember 2026, 12:30 UTC, `pr-369/stand` auf `cb70ecfb9`, `pr-357/sta
 | KIT-5 bis KIT-7 | `scripts/project-kit/run.ts`, `pull-requests.ts`, `commands/status.ts`, `commands/workflows.ts` | Improvement | `pr-369/befunde-kit-akte` | in Arbeit |
 | ECS-5 | `src/shared/studio/ecs-objects.ts`, `src/shared/studio/product-definitions.ts` | Improvement | `pr-369/befunde-ecs-laufzeit` | erledigt, gemergt `0237ea555` |
 | ECS-N3 | `tests/unit/shared/studio/product-definitions.load.test.ts` | Improvement | `pr-369/befunde-ecs-laufzeit` oder folgend | offen |
-| ECS-N1, ECS-N2 (Rest von ECS-7) | `docs/howto/ecs-cli-mcp.md`, `docs/breaking-changes.md`, Ticket studio-ecs/35 und ein Folgeticket | Improvement | `pr-369/befunde-ecs-hilfe` (mit REL-50, 51) | nachgeprüft auf `9f51945bf` mit REL-50, 51, darf gemergt werden |
+| ECS-N1, ECS-N2 (Rest von ECS-7) | `docs/howto/ecs-cli-mcp.md`, `docs/breaking-changes.md`, Ticket studio-ecs/35 und ein Folgeticket | Improvement | `pr-369/befunde-ecs-hilfe` (mit REL-50, 51) | nachgeprüft auf `9f51945bf` mit REL-50, 51, erledigt, gemergt `35d27a999` |
 | ECS-N4 bis N6 | siehe `ecs-ueber-katalog.md` | Improvement | nicht gemeldet | offen |
 | SPUR-N1 | `src/shared/workflow/plan-gaps.ts` | Umbau | nicht gemeldet | geliefert `3d7e826e3` (`pr-369/geteilte-domaene-16`), in Nachprüfung |
 | KOPPLUNG-N3 | `src/main/adapters/remote-control/pairing-log.ts`, `src/main/diagnostics/logger.ts` | Improvement | `pr-369/befunde-kopplung-absender` | erledigt, gemergt `c2d738441` |
