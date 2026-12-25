@@ -114,6 +114,16 @@ it('nennt einen schweren Befund ohne bekanntes Paket, statt ihn zu verschlucken'
   expect(see(file('review', lost)).warnings).toEqual(['Schwerer Befund ohne bekanntes Paket: Datenverlust (P0)'])
 })
 
+it('zeigt eine Frage mit gleicher Kennung einmal, in der Fassung des Art-Directors', () => {
+  const ask = (text: string) => ({ questions: [{ id: 'dauer', text }] })
+  const { questions } = overview({ ...RUN, ...ask('Wie lange?') }, [file('bau', ask('Kriterium 8?'))], { now: NOW })
+  expect(questions.map(({ text }) => text)).toEqual(['Wie lange?'])
+})
+
+it('warnt nicht vor einem Befund, den das Review noch nicht eingestuft hat', () => {
+  expect(see(file('bau', { findings: [{ id: 'K3', state: 'in Arbeit' }] })).warnings).toEqual([])
+})
+
 it('zeigt offene Fragen mit Empfehlung zuerst, beantwortete nicht', () => {
   const questions = [
     { text: 'Wie lange?', recommendation: '30 Tage' },
