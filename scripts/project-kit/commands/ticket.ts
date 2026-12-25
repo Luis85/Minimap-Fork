@@ -1,7 +1,16 @@
 /** `ticket`: ein Ticket mit Kriterien, Belegen, Blockern und Verweisen. */
 import type { Ticket } from '../../../src/shared/workflow/model'
-import { ticketLocation } from '../../../src/shared/workflow/markdown'
-import { blockerText, cardsOf, columnTitle, readBoard, statusWord, type Board, type Card } from '../board'
+import {
+  blockerText,
+  cardsOf,
+  columnTitle,
+  notFound,
+  readBoard,
+  statusWord,
+  ticketFileUnreadable,
+  type Board,
+  type Card
+} from '../board'
 import type { Command } from '../command'
 
 const criterionLines = ({ checked, label, evidence }: Ticket['criteria'][number]): string[] => [
@@ -55,11 +64,8 @@ export const ticketCommand: Command = {
     const board = readBoard(files)
     // Eine Nummer kann doppelt vergeben sein; dann gehören beide Dateien zur Antwort.
     const tickets = board.tickets.filter((ticket) => ticket.feature === area && ticket.number === number)
-    const unreadable = board.problems.some(({ file }) => {
-      const at = ticketLocation(file)
-      return at?.feature === area && at.number === number
-    })
-    if (!tickets.length && !unreadable) return { misuse: `Das Ticket ${area}/${number} gibt es nicht.` }
+    if (!tickets.length && !ticketFileUnreadable(board, area, number))
+      return notFound(board, `das Ticket ${area}/${number}`, area)
     const cards = cardsOf(tickets, board)
     const found = tickets.flatMap((ticket, index) => {
       const card = cards[index]
