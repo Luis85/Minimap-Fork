@@ -245,6 +245,30 @@ describe('Die Grenze des Rechners', () => {
     expect(port.place(root, 1, rank)).toBe('free')
   })
 
+  it('zählt einen eigenen nach `done` wieder, sobald `fastlane` neu gesetzt ist', async () => {
+    const github = fakeGitHubClaims()
+    const remote = github.remote()
+    const world = { fastlane: 1 }
+    const { port, refresh, stands } = createPullRequestClaims({
+      remote: async () => ({ value: remote }),
+      machine: () => ({ machineId: 'id-1', label: 'Büro' }),
+      readings: () => {
+        const labeledAt = new Map([
+          ['done', 2],
+          ['fastlane', world.fastlane]
+        ])
+        return [[root, [pull(1, { labels: labels('done', 'fastlane'), labeledAt })], now]]
+      },
+      limit: () => 5,
+      now: () => now
+    })
+    await refresh(root)
+    expect(await port.take(root, 1, rank)).toBe(true)
+    expect(stands()).toMatchObject([{ claims: [], fastlane: [] }])
+    world.fastlane = 3
+    expect(stands()).toMatchObject([{ claims: [{ number: 1 }], fastlane: [repository + '#1'] }])
+  })
+
   it('wartet nicht auf eine Umgebung ohne Repository: Sie hat keine Ansprüche', async () => {
     const { port, refresh } = zwei('no-repository')
     await refresh(root)
