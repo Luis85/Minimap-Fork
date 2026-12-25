@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T15:55:00Z",
+  "updated": "2026-12-25T15:52:00Z",
   "state": "arbeitet",
   "doing": "prüft vier Lieferungen für Meilenstein 1 des Umbaus",
   "session": "https://claude.ai/code/session_012v81oVgrL42mh2GoBjcod2",
@@ -29,7 +29,7 @@
       "id": "agent",
       "review": {
         "verdict": "hält",
-        "commit": "728804936"
+        "commit": "0a9e345dfaebfc3bfd31c7ae0dfe64ed531103ec"
       }
     },
     {
@@ -43,7 +43,14 @@
       "id": "leitstand",
       "review": {
         "verdict": "hält",
-        "commit": "f891f12fa7884bd606eb70371cb8f083200e4bd7"
+        "commit": "326faafa779f262b7cfa7c2a14ee56b2ed4e77b1"
+      }
+    },
+    {
+      "id": "agenten-zugriff-41",
+      "review": {
+        "verdict": "hält",
+        "commit": "4f770aacc5c865b5102116da5635ac18e9ccaf44"
       }
     }
   ],
