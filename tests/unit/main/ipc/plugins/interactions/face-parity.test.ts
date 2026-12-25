@@ -5,7 +5,7 @@
  * `tests/unit/main/app/face-parity.test.ts`.
  */
 import { afterEach, describe, expect, it } from 'vitest'
-import { allRefuse, FACES, facesOver, type Input } from '../../../app/faces.testutil'
+import { allRefuse, FACES, facesOver, type Input } from '@tests/support/agent-api-faces'
 import { app, content, IDS, P, type Id } from './operations.testutil'
 
 const ending: (() => unknown)[] = []

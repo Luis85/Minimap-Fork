@@ -28,7 +28,7 @@ import { memoryFiles } from '@tests/fakes/memory-files'
 import { sid } from '@tests/fakes/session-id'
 import { fakeViewWindows } from '@tests/fakes/views'
 import { fakeWindowCapture } from '@tests/fakes/window-capture'
-import { allRefuse, FACES, facesOver, flagsOf, refused, type Input } from './faces.testutil'
+import { allRefuse, FACES, facesOver, flagsOf, refused, type Input } from '@tests/support/agent-api-faces'
 
 type Id = OperationIdOf<KernelOperations>
 
