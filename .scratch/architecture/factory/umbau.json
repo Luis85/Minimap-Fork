@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T15:43:13Z",
+  "updated": "2026-12-25T15:49:08Z",
   "state": "arbeitet",
   "doing": "Ein Kern je Profil, der laufende Arbeit schützt; Tickets ohne Fenster und die Werkzeuge für MCP sind gebaut und werden geprüft",
   "session": "https://claude.ai/code/session_012v81oXW2WqCSNvmYufhLda",
@@ -416,11 +416,11 @@
   ],
   "handover": [
     "39 frei (aa1d7b9ca), Merge beim Koordinator. 41 geliefert (4f770aacc), Urteil steht aus.",
-    "workflow-board/67 gebaut (lokal 26e0fadf6), Prüfung läuft, danach pushen und dem Review melden.",
+    "workflow-board/67 geliefert (26e0fadf6), Urteil steht aus.",
     "Danach: Bericht zu 33 abwarten, STATUS-4 und SERVE-7 darin beheben, stand-m2 hineinmergen, liefern.",
     "35 beginnt nach 33 von pr-369/stand-m2 aus; E270 gilt für token grant. 45 wartet auf 43 und 67.",
     "Laufender Workflow: 33 wf_2ad79190-8b7.",
-    "Ungepusht: workflow-board-67 26e0fadf6; agenten-zugriff-33 nur lokal.",
+    "Ungepusht: agenten-zugriff-33 nur lokal.",
     "67: Ein Ticket mit wontfix öffnet kein Agent wieder (pakete-m2, Zeile zu 72).",
     "Gesperrt bis die Tickets ergänzt sind: whiteboards/12, 13, app-whiteboards/08, 09, erweiterungen/57, dateien/93, 94, 96, 97.",
     "Nach workflow-board/68 das Ergebnis melden, bevor M3 beginnt."
