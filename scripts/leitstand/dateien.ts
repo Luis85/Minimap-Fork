@@ -44,6 +44,7 @@ export interface RunFile {
 export function findRun(root: string): string {
   const scratch = join(root, '.scratch')
   const found = (existsSync(scratch) ? readdirSync(scratch) : [])
+    .toSorted()
     .map((area) => join(scratch, area, 'factory', 'lauf.json'))
     .filter((file) => existsSync(file))
   if (found.length === 1 && found[0]) return found[0]

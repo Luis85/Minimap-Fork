@@ -1,5 +1,6 @@
 /** Der Leitstand als Text für das Terminal, in derselben Reihenfolge wie die Seite. */
 import { TEXT } from './beschriftung.ts'
+import { quotaLines } from './kontingent-seite.ts'
 import type { Overview } from './rechnen.ts'
 
 const line = (value: string | null | undefined): string => (value ?? '').replace(/\s+/gu, ' ').trim()
@@ -38,6 +39,7 @@ export function toText(state: Overview): string {
         )
       )
     ),
+    ...section(page.quota.title, quotaLines(state.quota)),
     ...section(text.packageList, [
       text.packages(state.packages.length, stages),
       ...rows(state.packages, text.noPackages, (one) =>

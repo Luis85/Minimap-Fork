@@ -3,21 +3,19 @@
  * gesagt wird, steht nie hier, sondern in seinen Laufdateien.
  */
 
+import { number, usd } from './zahlen.ts'
+
 /** Die Stufen eines Pakets in ihrer Reihenfolge. */
 export const STAGES = ['geplant', 'im Bau', 'gebaut', 'geprüft', 'freigegeben', 'übertragen'] as const
 export type Stage = (typeof STAGES)[number]
 
 export type Status = 'Braucht dich' | 'Angehalten' | 'Hakt' | 'Läuft'
 
-const number = new Intl.NumberFormat('de-DE')
 /** `1.448` */
-const count = (n: number): string => number.format(n)
+const count = (n: number): string => number(n)
 const noun = (n: number): string => (n === 1 ? 'Ticket' : 'Tickets')
 /** `1 Ticket`, `2 Tickets`. */
 const tickets = (n: number): string => `${count(n)} ${noun(n)}`
-const cents = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-/** `505 $`, `1.118,40 $`. */
-const usd = (n: number): string => `${Number.isInteger(n) ? count(n) : cents.format(n)} $`
 /** Mehr Namen in einer Meldung helfen niemandem. */
 const MOST_NAMES = 5
 const listed = (names: readonly string[]): string =>
@@ -62,6 +60,22 @@ const PAGE = {
   delivered: 'im Hauptprojekt',
   usd,
   costNote: 'Verbrauch zu Listenpreisen',
+  /** Steht unter der Summe, sobald die Kosten gemessen sind. */
+  costMeasured: (sessions: number) =>
+    `aus ${sessions === 1 ? 'einer Sitzung' : `${count(sessions)} Sitzungen`}, keine Rechnung`,
+  departmentCost: (sum: string) => `Verbrauch zu Listenpreisen: ${sum}`,
+  quota: {
+    title: 'Kontingent',
+    used: 'verbraucht',
+    least: 'kommt bis zum Zurücksetzen voraussichtlich dazu',
+    most: 'kann noch dazukommen',
+    rest: 'bleibt übrig',
+    old: 'alter Stand',
+    /** Der Balken in Worten, für den, der ihn nicht sieht. */
+    track: (title: string, used: number, from?: number, to?: number) =>
+      `${title}: ${percent(used)} verbraucht` +
+      (from === undefined ? '' : `, beim Zurücksetzen voraussichtlich ${from === to ? '' : `${from} bis `}${to} %`)
+  },
   track: (built: number, total: number, proven: number) =>
     `${count(built)} von ${tickets(total)} gebaut, ${count(proven)} belegt`,
   /** Die Zahlenfelder eines Strangs, mit einer kleinen Zeile darunter, wo eine nötig ist. */
@@ -176,6 +190,41 @@ export const TEXT = {
     packageList: 'Pakete',
     noPackages: 'Noch keine.',
     noDepartments: 'Keine.'
+  },
+  /** Die Sätze mit Zahlen unter „Wo wir stehen“; geschrieben werden sie nie von Hand. */
+  computed: {
+    built: (built: number, total: number, share: number) =>
+      built
+        ? `${count(built)} von ${tickets(total)} ${built === 1 ? 'ist' : 'sind'} gebaut, das sind ${share}\u00A0%`
+        : `Noch ist keines von ${tickets(total)} gebaut`,
+    proven: (proven: number) => (proven ? `, ${count(proven)} davon belegt` : ', belegt ist noch keines'),
+    milestones: (built: number, total: number) =>
+      built
+        ? `Fertig gebaut ${built === 1 ? 'ist' : 'sind'} ${count(built)} von ${count(total)} Meilensteinen.`
+        : `Von ${count(total)} Meilensteinen ist noch keiner fertig gebaut.`,
+    delivered: (delivered: number) =>
+      delivered
+        ? `Im Hauptprojekt ${delivered === 1 ? 'ist' : 'sind'} ${tickets(delivered)} angekommen.`
+        : 'Im Hauptprojekt ist noch nichts angekommen.',
+    byHand: (field: string, said: string) =>
+      `Kurzfassung, ${field}: „${said}“ rechnet das Werkzeug selbst, von Hand veraltet es. Sag es ohne Zahl`
+  },
+  /** Was `kontingent` meldet. */
+  quota: {
+    read: (measurements: number, costs: number) =>
+      `Gelesen: ${count(measurements)} ${measurements === 1 ? 'Messung' : 'Messungen'}, ${costs === 1 ? 'eine Sitzung' : `${count(costs)} Sitzungen`} mit Kosten.`,
+    none: 'Nichts eingetragen: Keine Datei nennt eine Messung oder Kosten.',
+    costs: (parts: readonly string[]) => `Kosten je Fachbereich: ${parts.join(', ')}.`,
+    without: (titles: readonly string[]) =>
+      `Noch ohne Kosten, die Summe ist darum zu klein: ${titles.join(', ')}. Dazu get_session ihrer Sitzung eintragen.`,
+    unowned: (sessions: number, sum: string) =>
+      `Ohne Fachbereich: ${sessions === 1 ? 'eine Sitzung' : `${count(sessions)} Sitzungen`} (${sum}). Nennen mit: fachbereich <id> --sitzung <adresse>, dann noch einmal kontingent mit derselben Datei.`,
+    replaced: (sum: string) => `Von Hand geführte Kosten (${sum}) entfernt, es zählen die gemessenen.`,
+    more: (file: string) =>
+      `${file}: Es gibt ältere Ereignisse. Fehlt der Anfang des Zeitraums, hol sie mit before_id gleich first_id aus dieser Datei und trag sie dazu ein; eine Seite kann leer sein, dann weiterblättern.`,
+    untimed: (n: number) =>
+      `Zu ${n === 1 ? 'einem gebauten Ticket' : `${count(n)} gebauten Tickets`} fehlt die Merge-Zeit, sie zählen nicht zur Reichweite. Neu lesen mit: zaehlen`,
+    costByHand: 'Von Hand geführte Kosten zählen nicht, es gelten die gemessenen'
   },
   releases: { product: 'Produkt', ux: 'UX', architecture: 'Architektur' },
   holds: {
