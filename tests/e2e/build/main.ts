@@ -22,7 +22,7 @@ import { platform, terminalFixture } from '../../fakes/platform'
 import { withEarlyAttachFailures } from '../../fakes/pty'
 import { replaceableSystemHost } from '../../fakes/system-host'
 import { exposeInteractionGuests } from './interaction-guests'
-import { mcpServerKind } from '../../../src/shared/mcp/server-switch'
+import { asksForMcpServer, mcpServerKind } from '../../../src/shared/mcp/server-switch'
 
 const parts = hostParts(platform)
 const mail = process.env['MINIMAP_E2E_MAIL'] === '1'
@@ -64,6 +64,7 @@ if (mcpServer)
       (code) => hostShell.exit(code),
       () => hostShell.exit(1)
     )
+else if (asksForMcpServer(process.argv)) hostShell.exit(1)
 else
   compose(
     {

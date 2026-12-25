@@ -1,7 +1,6 @@
 /**
- * Abgesicherter Modus von Claude Code für die Turns von Claude nativ (agenten-zugriff/11, Entscheidung vom
- * 2026-12-21): Vorgabe aus, dann ohne `--safe-mode` und mit dem Server `minimap`; an, dann mit `--safe-mode`, ohne
- * `minimap` (die CLI ließe ihn ohnehin weg) und ohne Meldung über sein Fehlen.
+ * Abgesicherter Modus von Claude Code für die Turns von Claude nativ (agenten-zugriff/11, 27): Vorgabe aus, dann ohne
+ * `--safe-mode`; an, dann mit. Den Server `minimap` bekommt ein Turn in beiden Fällen, weil er über stdin kommt.
  */
 import { help, probe } from './test-protocol'
 import { expect, it, vi } from 'vitest'
@@ -9,7 +8,7 @@ import * as v from 'valibot'
 import { nativeClaudeProvider } from '@src/main/adapters/claude-native'
 import type { Print } from '@src/main/adapters/claude-native/access'
 import { nativeOpen, nativeStart } from '@src/shared/sessions/native-provider'
-import type { SessionAgentApi } from '@src/shared/agent-api/session-server'
+import { claudeServersRequest, type SessionAgentApi } from '@src/shared/agent-api/session-server'
 import { cliCallsOver, storedCallOverrides } from '@tests/fakes/cli-calls'
 
 const sessionId = 'e27bedb3-e7c3-49ad-b11b-a1a8435f1072'
@@ -21,7 +20,8 @@ const auth = {
   apiProvider: 'firstParty',
   subscriptionType: 'pro'
 }
-const init = { type: 'system', subtype: 'init', session_id: sessionId, tools: [], mcp_servers: [] }
+const minimap = { name: 'minimap', status: 'connected' }
+const init = { type: 'system', subtype: 'init', session_id: sessionId, tools: [], mcp_servers: [minimap] }
 const result = { type: 'result', session_id: sessionId, is_error: false, subtype: 'success', result: 'Antwort' }
 const exit = { exitCode: 0, stderr: '' }
 const cwd = '/repo'
@@ -35,18 +35,19 @@ function setup(safeMode: boolean, text = help) {
   const overrides = storedCallOverrides()
   overrides.setSafeMode(safeMode)
   const turns: string[][] = []
-  const print = vi.fn<Print>(async (args, _options, stdout) => {
+  const inputs: string[] = []
+  const print = vi.fn<Print>(async (args, { stdin }, stdout) => {
     if (probe(args, stdout, '2.1.353', text)) return exit
     if (args.includes('auth')) {
       stdout(JSON.stringify(auth))
       return exit
     }
     turns.push([...args])
+    inputs.push(stdin)
     stdout(line(init) + line(result))
     return exit
   })
-  const missing = vi.fn()
-  const agentApi: SessionAgentApi = { server, enabled: () => true, missing }
+  const agentApi: SessionAgentApi = { server, enabled: () => true }
   const provider = nativeClaudeProvider(
     {
       id: 'linux',
@@ -58,9 +59,7 @@ function setup(safeMode: boolean, text = help) {
     { available: async () => true, permissions: async () => ({}) },
     undefined,
     undefined,
-    undefined,
     agentApi,
-    overrides.safeMode,
     cliCallsOver(print, undefined, overrides.of)
   )
   async function turn() {
@@ -75,31 +74,17 @@ function setup(safeMode: boolean, text = help) {
     await vi.waitFor(() => expect(turns).toHaveLength(1))
     return started
   }
-  return { provider, print, turns, missing, turn }
+  return { provider, print, turns, inputs, turn }
 }
 
-const mcpConfig = (args: string[]) => JSON.parse(args[args.indexOf('--mcp-config') + 1]!)
-
-it('startet die Turns ohne die Option ohne --safe-mode und mit dem Server minimap', async () => {
-  const { provider, turns, missing, turn } = setup(false)
+it.each([false, true])('startet die Turns mit dem Server minimap, abgesicherter Modus: %s', async (safeMode) => {
+  const { provider, turns, inputs, turn } = setup(safeMode)
   expect(await turn()).toEqual({ value: true })
-  const [args] = turns
-  expect(args).not.toContain('--safe-mode')
+  const args = turns[0]!
+  expect(args.filter((arg) => arg === '--safe-mode')).toHaveLength(safeMode ? 1 : 0)
   expect(args).toEqual(expect.arrayContaining(['--setting-sources', '--strict-mcp-config']))
-  expect(Object.keys(mcpConfig(args!).mcpServers)).toEqual(['minimap'])
-  // Fehlt minimap im init, steht es wie bisher im Protokoll.
-  await vi.waitFor(() => expect(missing).toHaveBeenCalledOnce())
-  provider.dispose()
-})
-
-it('startet die Turns mit der Option im abgesicherten Modus, ohne minimap und ohne Meldung über sein Fehlen', async () => {
-  const { provider, turns, missing, turn } = setup(true)
-  expect(await turn()).toEqual({ value: true })
-  const [args] = turns
-  expect(args).toEqual(expect.arrayContaining(['--safe-mode', '--setting-sources', '--strict-mcp-config']))
-  expect(args!.filter((arg) => arg === '--safe-mode')).toHaveLength(1)
-  expect(mcpConfig(args!)).toEqual({ mcpServers: {} })
-  expect(missing).not.toHaveBeenCalled()
+  expect(args[args.indexOf('--mcp-config') + 1]).toBe('{"mcpServers":{}}')
+  expect(inputs[0]!.split('\n')[0]).toBe(claudeServersRequest(server))
   provider.dispose()
 })
 

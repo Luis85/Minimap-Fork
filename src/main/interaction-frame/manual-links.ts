@@ -8,7 +8,7 @@
 import { readManualLinks, sameTarget, MAX_MANUAL_LINKS, type LinkTarget } from '../../shared/interactions/links'
 import { refuse, type Refusal } from '../../shared/interactions/reasons'
 import { isRecord } from '../../shared/util/as-object'
-import type { ProfileDocument } from '../ports/interaction-profile'
+import type { ProfileDocument } from '../ports/profile-document'
 import { contentOf, writeFailure } from '../ports/stored-content'
 
 export function createManualLinks(saved: ProfileDocument) {

@@ -18,7 +18,7 @@ export const ecsExplainOperation = defineOperation({
   needsApp: false,
   input: markingExplain.input,
   output: markingExplain.output,
-  reasons: [],
+  reasons: {},
   description:
     'Explains the marking decision on the scores you pass: the matching row and the ordered checks, with the ' +
     'standard table or a draft in source. Isolated: reads no project and changes nothing. Works without a window.'
