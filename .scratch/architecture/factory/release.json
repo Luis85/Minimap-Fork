@@ -1,0 +1,89 @@
+{
+  "updated": "2026-12-25T15:00:23Z",
+  "state": "wartet",
+  "doing": "wartet auf den gemeinsamen Commit für den ersten Meilenstein des Umbaus; der des App-Rahmens ist freigegeben",
+  "packages": [
+    {
+      "id": "rahmen-1",
+      "release": {
+        "commit": "68afc9ecd",
+        "product": "frei",
+        "ux": "frei",
+        "architecture": "frei"
+      },
+      "cut": "1e693326d"
+    },
+    {
+      "id": "abfragen",
+      "release": {
+        "commit": "c831562c4",
+        "product": "nicht frei",
+        "ux": "nicht frei",
+        "architecture": "nicht frei"
+      },
+      "cut": "683a70344"
+    },
+    {
+      "id": "kit",
+      "release": {
+        "commit": "58267f116",
+        "product": "nicht frei",
+        "ux": "nicht frei",
+        "architecture": "nicht frei"
+      },
+      "cut": "683a70344"
+    },
+    {
+      "id": "agent",
+      "release": {
+        "commit": "4b02f885b",
+        "product": "nicht frei",
+        "ux": "nicht frei",
+        "architecture": "nicht frei"
+      },
+      "cut": "683a70344"
+    },
+    {
+      "id": "tueren",
+      "release": {
+        "commit": "0ad887390",
+        "product": "nicht frei",
+        "ux": "frei",
+        "architecture": "frei"
+      },
+      "cut": "683a70344"
+    },
+    {
+      "id": "terminal",
+      "release": {
+        "commit": "83dc0f4d7",
+        "product": "nicht frei",
+        "ux": "nicht frei",
+        "architecture": "nicht frei"
+      },
+      "cut": "683a70344"
+    },
+    {
+      "id": "kern",
+      "release": {
+        "commit": "b64833644",
+        "product": "nicht frei",
+        "ux": "nicht frei",
+        "architecture": "nicht frei"
+      },
+      "cut": "683a70344"
+    },
+    {
+      "id": "ecs",
+      "release": {
+        "commit": "eecbab1fc",
+        "product": "nicht frei",
+        "ux": "nicht frei",
+        "architecture": "nicht frei"
+      },
+      "cut": "683a70344"
+    }
+  ],
+  "findings": [],
+  "questions": []
+}
