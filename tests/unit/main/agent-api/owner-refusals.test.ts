@@ -16,6 +16,7 @@ import { AGENT_OPERATIONS } from '@src/shared/agent-api/catalog'
 import { KERNEL_OPERATIONS } from '@src/shared/agent-api/kernel-operations'
 import { de } from '@src/shared/i18n/de'
 import { recordMarking } from '@src/shared/studio/marking-replay'
+import { boardOver } from '@tests/fakes/agent-board'
 import { noCatalog } from '@tests/fakes/agent-catalog'
 import { oneProposal } from '@tests/fakes/autopilot-proposals'
 import { windowlessCore } from '@tests/fakes/core-status'
@@ -48,6 +49,9 @@ const INPUTS: Readonly<Record<string, object>> = {
   'ecs.simulate': ranking,
   'ecs.explain': ranking,
   'ecs.replay': recorded,
+  'board.show': {},
+  'board.create-ticket': { feature: 'alpha', title: 'Neu', type: 'task', description: 'Text' },
+  'board.move-ticket': { ticket: TICKET, column: 'build', revision: 'a'.repeat(64) },
   'autopilots.events': {},
   'autopilots.list': {},
   'autopilots.propose': { name: 'A', template: 't', trigger: { event: 'pull-requests.opened' } },
@@ -60,7 +64,9 @@ const INPUTS: Readonly<Record<string, object>> = {
 function kernelGate(): AgentApiGate {
   const { open, views } = fakeViewWindows()
   views.changed(open(1, U), { subject: { kind: 'page', page: 'archive' }, included: true })
+  const files = memoryFiles({ 'src/a.ts': 'a', [TICKET]: '# A' })
   const handlers = agentApiHandlers({
+    board: boardOver(files),
     ecsModel: noEcsModel,
     core: windowlessCore(),
     catalog: noCatalog,
@@ -69,7 +75,7 @@ function kernelGate(): AgentApiGate {
     capture: fakeWindowCapture().capture,
     words: () => ({ page: de.sidebar.pageContext, status: de.status }),
     steering: { steer: async () => 'shown' },
-    files: memoryFiles({ 'src/a.ts': 'a', [TICKET]: '# A' }),
+    files,
     nameOf: () => 'Codex'
   })
   return createAgentApiGate({ operations: KERNEL_OPERATIONS, handlers, access: { check: vi.fn() } })

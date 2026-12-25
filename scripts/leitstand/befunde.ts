@@ -111,6 +111,13 @@ const hiddenTitles = (id: string, parts: readonly Told[]): string[] =>
     return titles.length > 1 ? [TEXT.warnings.titles(id, titles)] : []
   })
 
+/** Unter welchen Titeln ein Befund offen bleibt, den eine Datei schon erledigt nennt; ohne diesen Grund sucht man ihn lange. */
+function keptOpen(parts: readonly Told[]): string {
+  const closed = parts.filter((told) => allOf(told).some(isDone))
+  const titles = distinct(closed.flatMap((told) => titlesIn(describing(told).filter((one) => !isDone(one)))))
+  return titles.length ? TEXT.warnings.keptOpen(titles) : ''
+}
+
 /** Worin sich die Dateien über eine Kennung widersprechen, solange darunter etwas offen ist; das Wichtigste zuerst. */
 function conflictOf(id: string, told: Told, parts: readonly Told[], open: readonly Finding[]): string[] {
   const { disputed, several, titles, unclosed } = TEXT.warnings
@@ -120,9 +127,9 @@ function conflictOf(id: string, told: Told, parts: readonly Told[], open: readon
   const severities = distinct([...heaviestFirst(open), ...rated].map(({ severity }) => severity))
   const packages = distinct(all.map((one) => one.package))
   const named = titlesIn(all)
-  if (severities.length > 1) return [disputed(id, severities, packages), ...hiddenTitles(id, parts)]
+  if (severities.length > 1) return [disputed(id, severities, packages) + keptOpen(parts), ...hiddenTitles(id, parts)]
   if (packages.length > 1) return [several(id, packages), ...hiddenTitles(id, parts)]
-  if (named.length > 1) return [titles(id, named)]
+  if (named.length > 1) return [titles(id, named) + keptOpen(parts)]
   return all.some(isDone) ? [unclosed(id)] : []
 }
 

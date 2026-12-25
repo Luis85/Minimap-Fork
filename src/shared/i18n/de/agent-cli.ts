@@ -32,6 +32,17 @@ export const agentCli = {
     help: 'Kern aus „minimap serve“ beenden, wenn ihn nichts hält',
     done: 'Kern beendet'
   },
+  /** `minimap token` (agenten-zugriff/35). */
+  token: {
+    help: 'Client-Tokens für fremde Programme anlegen, auflisten, widerrufen und ihren Zugriff neu erteilen',
+    note: 'Nur an einem Terminal. Der Zugriff gilt, bis der Kern endet; er ist immer „see“, „control“ gibt es nur im Fenster.',
+    created: 'Client-Token angelegt',
+    revoked: 'Client-Token widerrufen',
+    granted: 'Zugriff erteilt, bis der Kern endet',
+    lost: (client: string) => `Token nicht ausgegeben, widerrufen mit: minimap token revoke --client=${client}`,
+    again: (client: string) => `Noch einmal versuchen: minimap token revoke --client=${client}`,
+    levels: { off: 'Aus', view: 'Ansicht', see: 'Sehen', control: 'Steuern' }
+  },
   /** Das Fenster in der Textfassung von `core.status` (agenten-zugriff/34). */
   coreWindow: { open: 'Fenster offen', none: 'kein Fenster' },
   reasons: {
@@ -55,6 +66,15 @@ export const agentCli = {
     'not-served': 'Kern nicht mit „minimap serve“ gestartet, Ende in der App',
     'stop-timeout': 'Kern noch nicht beendet',
     'no-terminal': 'nur an einem Terminal möglich',
-    'session-token': 'in einer Session von Minimap nicht möglich'
+    'session-token': 'in einer Session von Minimap nicht möglich',
+    'level-too-high': '„control“ nur im Fenster',
+    'access-higher': 'schon mehr erlaubt, nichts geändert',
+    'access-off': 'Zugriff steht in den Einstellungen auf „Aus“, nichts geändert',
+    'request-higher': 'eine offene Anfrage verlangt mehr, nichts geändert',
+    'folder-not-found': 'Ordner nicht gefunden',
+    'ambiguous-name': 'mehrere Client-Tokens heißen so, --folder oder --client=<Kennung> ergänzen',
+    'not-loaded': 'Client-Tokens nicht gelesen',
+    'write-failed': 'nicht gespeichert',
+    'revoke-not-saved': 'widerrufen, aber nicht gespeichert: nach einem Neustart gilt das Client-Token wieder'
   }
 }

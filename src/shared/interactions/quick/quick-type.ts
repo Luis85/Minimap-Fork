@@ -32,6 +32,10 @@ export interface QuickType<T extends string = string, C extends { type: T } = { 
   sent?: v.GenericSchema
   /** Fachliche Regeln nach der Form, etwa eindeutige IDs; Pfad ab `/content`, Regel aus `INPUT_RULES`. */
   rules(content: C): Refusal<'invalid_input'> | undefined
+  /**
+   * Regeln nur für eine neue Fassung des Agenten (82), nach `rules`; eine schon gespeicherte bleibt ohne sie lesbar.
+   */
+  newRules?(content: C): Refusal<'invalid_input'> | undefined
   /** Der Titel, wenn der Aufruf keinen nennt: aus dem Inhalt (question, subject, title), sonst keiner. */
   title(content: C): string | undefined
   /** Prüft eine Antwort ohne eigenes Nutzschema; Pfad relativ zu `base`. */

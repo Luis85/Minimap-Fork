@@ -87,12 +87,15 @@ Der Kern läuft auch ohne Fenster (`minimap serve`), und dieselben Operationen s
 | --- | --- |
 | `core.status` | immer ein Wert, mit `window: "none"` |
 | `catalog.list`, `catalog.describe` | dasselbe wie mit Fenster |
+| `board.show`, `board.create-ticket`, `board.move-ticket` | dasselbe wie mit Fenster, außer bei Worktrees (unten) |
 | `view.windows` | leere Liste |
 | `view.show`, `view.capture`, `view.highlight`, `open.view`, `open.file`, `open.session`, `open.ticket`, `go.back` | `no-window` (Exitcode 4) |
 
 Ein Aufrufer ohne die Stufe bekommt in jedem Fall den Grund des Registers, etwa `access-pending`, und erfährt so nicht, ob es ein Fenster gibt. Eine neue Operation nimmt ohne Fenster `callerScope`, wenn sie keins braucht, sonst den Grund `no-window`; `tests/unit/main/app/serve-core.status.test.ts` prüft sie gegen den Kern ohne Fenster.
 
 `core.status` (`src/shared/agent-api/operations/see-how-the-core-is.ts`, Stufe Sehen) nennt `appVersion`, `apiVersion`, `window` (`open` oder `none`) und `access`, die Stufe des Aufrufers. `open` heißt: Irgendein Fenster der App ist offen, gleich mit welcher Umgebung, auch ein minimiertes oder unter macOS mit Cmd+H ausgeblendetes. Eins, das nur noch im Tray liegt, zählt nicht. `view.show` kann darum `no-window` antworten, obwohl `core.status` `open` nennt: Es zählt nur Fenster der Umgebung des Aufrufers. `view.windows` nennt ein unter macOS mit Cmd+H ausgeblendetes Fenster `unfocused`, nicht `tray`; `view.capture` antwortet dafür trotzdem `window-hidden`.
+
+`board.*` (workflow-board/67, `src/shared/agent-api/operations/work-with-the-board.ts`, Handler in `src/main/agent-api/board/`) liest und schreibt die Tickets über den Port `BoardTickets`, denselben Weg wie das Fenster. Grenze: Welche Worktrees es gibt, erfährt das Board nur von einem Fenster der Umgebung. Ohne eines zählt allein der Hauptordner; eine Fassung oder Nummer, die nur in einem Worktree liegt, sieht es nicht. Alle drei Antworten sagen es mit `worktreesKnown: false`; abgelehnt wird deswegen nichts. Über 500 Features oder 2.000 Tickets eines Features nennt `truncated` in `board.show`, was fehlt; ein solches Ticket ist für `board.move-ticket` `not-found`. Passt das ganze Board nicht in eine Antwort, sagt `board.show` `reply-too-large` mit `detail.path: "/feature"`. `board.move-ticket` nimmt genau eins von `column` und `status`, sonst `invalid-input`.
 
 ## Der Katalog nennt sie von selbst
 

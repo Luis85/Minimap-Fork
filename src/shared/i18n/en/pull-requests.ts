@@ -23,6 +23,18 @@ export const pullRequests: PullRequestsMessages = {
   syncing: 'Syncing …',
   synced: 'Last sync',
   invalid: 'Unreadable records',
+  damage: {
+    short: 'Record damaged, nothing can be saved',
+    title: 'Record damaged',
+    effect: 'Minimap shows what is readable and saves nothing to it until the file is repaired. Then reload.',
+    reasons: {
+      syntax: 'YAML error in the header',
+      'duplicate-key': 'Duplicate key in the header',
+      'second-document': 'Second YAML document in the header',
+      'not-kept': 'Saving would lose or change a value in the header'
+    },
+    line: (line: number) => `reported in line ${line}`
+  },
   empty: 'No pull requests in this project',
   missing: 'This pull request is no longer available.',
   noAccount: 'No signed-in account identified',
@@ -164,6 +176,7 @@ export const pullRequests: PullRequestsMessages = {
     conflict: 'The revision changed. Please reload.',
     missing: 'Worktree or pull request missing.',
     invalid: 'Invalid input or record.',
+    damaged: 'Not saved: the record is damaged. Repair the file first, then reload.',
     busy: 'Another operation is in progress.',
     offline: 'Platform unavailable.',
     'rate-limit': 'GitHub rate limit reached.',

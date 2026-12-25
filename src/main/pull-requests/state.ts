@@ -106,7 +106,7 @@ function linkKey({ platform }: PullRequest) {
  */
 export function relabel(
   state: ProjectState,
-  p: PullRequest & { platform: PrPlatform },
+  { damage: _damage, ...p }: PullRequest & { platform: PrPlatform },
   change: (labels: readonly string[]) => string[]
 ) {
   const changed = (platform: PrPlatform): PrPlatform => ({ ...platform, labels: change(platform.labels) })
