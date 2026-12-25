@@ -13,6 +13,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { until } from '../lib/devtools.mjs'
 import { emptyLoginHome } from '../lib/login-home.mjs'
+import { endProblem, startProblem, statusProblem } from '../lib/serve-verdict.mjs'
 
 const READY_WITHIN_MS = 40_000
 const END_WITHIN_MS = 15_000
@@ -61,34 +62,56 @@ function coreOf(cli) {
   }
 }
 
-/** `minimap core status --json` wie aus einem zweiten Terminal; ergibt den Fehler oder nichts. */
-async function askStatus(cli, { project, env }) {
-  const { code, stdout, stderr } = await new Promise((done) =>
-    execFile(cli, ['core', 'status', '--json'], { cwd: project, env, timeout: 15_000 }, (error, out, err) =>
-      done({ code: error ? (error.code ?? error.signal) : 0, stdout: out, stderr: err })
+/** Führt die CLI bis zum Ende aus; `code` ist ihr Exitcode, nach der Zeitgrenze das Signal. */
+const finished = (cli, args, options) =>
+  new Promise((done) =>
+    execFile(cli, args, options, (error, stdout, stderr) =>
+      done({ code: error ? (error.code ?? error.signal) : 0, stdout, stderr })
     )
   )
-  console.log(`minimap core status --json (Exitcode ${code}):\n${stdout}${stderr}`)
-  if (code !== 0) return `core.status endete mit ${code}.`
-  const { ok, result } = JSON.parse(stdout)
-  return ok === true && result?.window === 'none' ? undefined : 'core.status nennt nicht „kein Fenster“.'
+
+/** `minimap core status --json` wie aus einem zweiten Terminal; ergibt den Fehler oder nichts. */
+async function askStatus(cli, { project, env }) {
+  const answer = await finished(cli, ['core', 'status', '--json'], { cwd: project, env, timeout: 15_000 })
+  console.log(`minimap core status --json (Exitcode ${answer.code}):\n${answer.stdout}${answer.stderr}`)
+  return statusProblem(answer)
+}
+
+/** Wartet auf „bereit“ und nennt die Zeit dorthin; ergibt den Fehler oder nichts. */
+async function whenReady(serve, output) {
+  const started = performance.now()
+  await until(() => output.stdout !== '' || !running(serve), Boolean, READY_WITHIN_MS)
+  const problem = startProblem({ running: running(serve), stdout: output.stdout })
+  if (!problem) console.log(`minimap serve: ${output.stdout.trim()} nach ${Math.round(performance.now() - started)} ms`)
+  return problem
+}
+
+/** Strg+C an die CLI, dann das Urteil über ihr Ende und das des Kerns. */
+async function interrupted(serve, core) {
+  serve.kill('SIGINT')
+  await until(() => !running(serve), Boolean, END_WITHIN_MS)
+  const { exitCode, signalCode } = serve
+  return endProblem({ exitCode, signalCode, core, coreLeft: existsSync(`/proc/${core}`) })
 }
 
 /** Vom Start bis zum Ende des Kerns; ergibt den Fehler oder nichts. */
 async function exercise(serve, output, cli, prepared) {
-  const started = performance.now()
-  await until(() => output.stdout !== '' || !running(serve), Boolean, READY_WITHIN_MS)
-  if (!running(serve) || output.stdout === '') return 'Der Kern wurde nicht bereit.'
-  console.log(`minimap serve: ${output.stdout.trim()} nach ${Math.round(performance.now() - started)} ms`)
+  const unready = await whenReady(serve, output)
+  if (unready) return unready
   const core = coreOf(serve)
   if (!core) return 'Die CLI hat keinen Kern als Kind.'
   console.log(`Aufruf des Kerns: ${readFileSync(`/proc/${core}/cmdline`, 'utf8').split('\0').join(' ').trim()}`)
   const problem = await askStatus(cli, prepared)
-  serve.kill('SIGINT')
-  await until(() => !running(serve), Boolean, END_WITHIN_MS)
-  if (problem) return problem
-  if (serve.exitCode !== 0) return `minimap serve endete nach Strg+C mit ${serve.signalCode ?? serve.exitCode}.`
-  return existsSync(`/proc/${core}`) ? `Der Kern (PID ${core}) läuft nach dem Ende der CLI weiter.` : undefined
+  const ended = await interrupted(serve, core)
+  return problem ?? ended
+}
+
+/** Beendet hart, was nach einem Fehler noch läuft. Der Kern ist abgelöst: Mit der CLI allein bliebe er zurück. */
+function killLeft(serve) {
+  if (!running(serve)) return
+  const core = coreOf(serve)
+  if (core) process.kill(core, 'SIGKILL')
+  serve.kill('SIGKILL')
 }
 
 /** Der ganze Lauf in einem eigenen Ordner, der danach weg ist; ergibt den Fehler oder nichts. */
@@ -102,10 +125,7 @@ async function serveOnce(cli) {
     return await exercise(serve, output, cli, prepared)
   } finally {
     if (output.stderr) console.error(`minimap serve auf stderr:\n${output.stderr}`)
-    // Der Kern ist abgelöst: Mit der CLI allein bliebe er nach einem Fehler zurück.
-    const core = running(serve) ? coreOf(serve) : undefined
-    if (core) process.kill(core, 'SIGKILL')
-    if (running(serve)) serve.kill('SIGKILL')
+    killLeft(serve)
     rmSync(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 })
   }
 }

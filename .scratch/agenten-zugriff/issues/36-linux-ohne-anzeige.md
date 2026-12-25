@@ -61,3 +61,4 @@ Client-Token und Zugriff `see` legt das Skript vorab in ein frisches Profil, wei
 
 - 2026-12-24: Von einer Recherche zu einer Aufgabe gemacht (E157), damit ein Orchestrator-Lauf das Ticket baut. Kriterien unverändert.
 - 2026-12-25 (Entscheidung des Nutzers, „alles akzeptiert“, übermittelt vom Art-Director): E286: `minimap serve` als root unter Linux wird abgelehnt, künftig mit eigenem Grund und dem Satz, es als gewöhnlicher Nutzer zu starten. Eigenes Ticket, nicht Teil von 36.
+- 2026-12-25 (M2-45 aus dem zweiten Review): `scripts/package/serve-linux-package.mjs` läuft in keinem Test und zählt in `quality:health` darum mit 0 % Coverage; drei Funktionen lagen über der Schwelle. Die Urteile des Laufs stehen jetzt in `scripts/lib/serve-verdict.mjs` mit Tests, der Rest ist geteilt. Ausgabe und Exitcode sind gleich geblieben, am neu gebauten Paket nachgeprüft (Kern bereit nach 2004 ms, als gewöhnlicher Nutzer).
