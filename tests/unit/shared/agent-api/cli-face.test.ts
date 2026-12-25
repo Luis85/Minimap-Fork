@@ -132,6 +132,10 @@ describe('parseCli', () => {
     for (const rest of [['{'], ['{"fremd":1}'], ['{"side":"oben"}'], ['{"full":true}', '--window-id', 'w1']]) {
       expect(run(...rest), rest.join(' ')).toMatchObject({ kind: 'refused', reason: 'invalid-input' })
     }
+    // Leerraum davor gehört zum JSON; eine Liste ist JSON, aber keine Eingabe.
+    expect(run(' {}')).toEqual(run('{}'))
+    expect(run('\n\t{"full":true}')).toEqual(run('{"full":true}'))
+    for (const list of ['[]', ' [{}]']) expect(run(list)).toMatchObject({ kind: 'refused', reason: 'invalid-input' })
     expect(run('{}', '{}')).toMatchObject({ reason: 'unknown-operation' })
   })
 

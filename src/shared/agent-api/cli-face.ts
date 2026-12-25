@@ -108,6 +108,9 @@ function flagAt(
   return { name, value: next, used: 2 }
 }
 
+/** Beginnt wie eine Eingabe als JSON, auch nach Leerraum. Eine Liste lehnt danach `jsonInputOf` ab. */
+const JSON_INPUT = /^\s*[[{]/
+
 /** Trennt Wörter und Flags; `--name wert`, `--name=wert` und Schalter ohne Wert. */
 function scan(argv: readonly string[], booleans: (name: string) => boolean): Scanned {
   const scanned: Scanned = { words: [], options: new Map(), broken: false }
@@ -115,7 +118,7 @@ function scan(argv: readonly string[], booleans: (name: string) => boolean): Sca
     const argument = argv[at] ?? ''
     if (!argument.startsWith('--')) {
       if (argument === '-h') scanned.options.set('help', true)
-      else if (scanned.words.length === 2 && scanned.body === undefined && argument.startsWith('{')) {
+      else if (scanned.words.length === 2 && scanned.body === undefined && JSON_INPUT.test(argument)) {
         scanned.body = argument
       } else scanned.words.push(argument)
       at += 1
