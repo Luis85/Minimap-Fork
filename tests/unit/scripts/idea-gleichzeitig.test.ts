@@ -121,3 +121,22 @@ it('läuft nach einem Abbruch vor dem Ersetzen wieder, und die Akte ist ganz', a
   expect(set).toMatchObject({ status: 0, stderr: '' })
   expect(readdirSync(folder)).toHaveLength(1)
 })
+
+it('legt neben einer beschädigten Akte für denselben Branch keine zweite an (E295)', async () => {
+  const start2 = () => start(script, ['start', '--id', 'filter', '--title', 'Filter'], { cwd: main, env }).ran
+  const damaged = '---\nschema_version: 3\nid: pr-alt\ntitle: Alt\nbranch: idea/filter\n}\n---\nText\n'
+  mkdirSync(join(main, '.minimap/pull-requests'), { recursive: true })
+  writeFileSync(join(main, '.minimap/pull-requests/pr-alt.md'), damaged)
+  git('add', '.minimap/pull-requests')
+  git('commit', '-qm', 'Beschädigte Akte')
+  git('push', '-q', 'origin', 'main')
+  const ran = await start2()
+  expect(ran.stderr).toMatch(/pr-alt\.md: .*erst reparieren/)
+  expect(ran.status).toBe(1)
+  const made = join(main, '.claude/worktrees/idea-filter/.minimap/pull-requests')
+  expect(contents(made)).toEqual({ 'pr-alt.md': damaged })
+  // Nach der Reparatur läuft derselbe Aufruf weiter.
+  writeFileSync(join(made, 'pr-alt.md'), damaged.replace('\n}', '').replace('idea/filter', 'anders'))
+  expect(await start2()).toMatchObject({ status: 0, stderr: '' })
+  expect(readdirSync(made)).toHaveLength(2)
+})

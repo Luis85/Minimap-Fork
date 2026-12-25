@@ -287,9 +287,9 @@ describe('Akten, die nur Minimap schreibt oder die niemand lesen kann', () => {
     ['kein UTF-8', Buffer.from(version('schema_version: 3\nort: Köln'), 'latin1')],
     ['leere Datei', '']
   ])('bleiben Zeichen für Zeichen: %s', (_name, text) => {
-    // Nennt der Kopf den Branch nicht lesbar, weiß `--new` von nichts; es legt immer an.
+    // Steht der Branch nirgends darin, legt `--new` an.
     const head = parseSafe(text)
-    const readable = head?.['branch'] === 'zweig'
+    const readable = Buffer.from(text).toString('latin1').includes('zweig')
     const newer = [4, 7].some((known) => head?.['schema_version'] === known)
     const calls = attempts.map(([name, args, input, fails]): (typeof attempts)[number] => [
       ...([name, args, input] as const),

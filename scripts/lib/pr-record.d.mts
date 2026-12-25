@@ -45,8 +45,8 @@ export interface ParsedRecord {
 /** Eine Akte, die kein Skript schreibt: Grund, die Felder des Kopfs, soweit lesbar, und sein Fehler. */
 export interface LockedRecord {
   reason: string
-  head?: Record<string, unknown>
-  error?: Error
+  head?: Record<string, unknown> | undefined
+  error?: Error | undefined
 }
 
 export interface UpdateOptions {

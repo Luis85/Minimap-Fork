@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url'
 import * as v from 'valibot'
 import { emptyDescription, newMeta, parseRecordFile, readRecord, renderRecord } from '../../../scripts/lib/pr-record.mjs'
 import { withRecordLock } from '../../../scripts/lib/record-file.mjs'
+import { readRecordFolder, refuseNew } from '../../../scripts/lib/record-folder.mjs'
 import { parseWorktrees, worktreeFolder } from '../../../scripts/lib/worktree-plan.mjs'
 import { board, inside, line, read } from './board.mjs'
 import { value, withContexts } from './context.mjs'
@@ -128,6 +129,8 @@ async function setup(contexts, root, state, input) {
       (parsed.meta.github && parsed.meta.github.state?.toLowerCase() !== 'open'))
   )
     throw Error('PR-Zuordnung prüfen')
+  if (prior === undefined)
+    for (const notice of refuseNew(readRecordFolder(inside(root, records)), branch)) console.error(notice)
   const ctx = parsed
     ? await value(user.read(root, parsed.meta.arbeitsstand))
     : await value(
