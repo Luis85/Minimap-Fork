@@ -36,24 +36,28 @@ import { readBoard, ticketCopy } from './worktree-board'
 /** So oft sucht die App eine freie Nummer, wenn gleichzeitig jemand anlegt. */
 const CREATE_TRIES = 20
 
-/** Ist das Feature unter `environmentPath` eingestellt (`Status: sunset` in `spec.md`)? Für ein neues Ticket, das dorthin kommt. */
-async function isFeatureSunset(
-  files: EnvironmentFiles,
-  environmentPath: AbsolutePath,
-  config: WorkflowConfig,
+/** Stellt die `spec.md` unter `base` das Feature ein (`Status: sunset`)? `undefined`: Es gibt dort keine lesbare. */
+async function specSunset(
+  { files, config }: BoardWrite,
+  base: AbsolutePath,
   feature: string
-): Promise<boolean> {
+): Promise<boolean | undefined> {
   const root = relativePath(config.root)
   const path = root && childEntry(root, feature, 'spec.md')
-  const spec = path && (await readEntry(files, environmentPath, path))
-  return !!spec && featureInfo(feature, spec.text).sunset
+  const spec = path && (await readEntry(files, base, path))
+  return spec && featureInfo(feature, spec.text).sunset
 }
 
-/** Holt die Fakten, die `change` braucht (`factsNeeded`). */
-async function gatherFacts(write: BoardWrite, ticket: Ticket, change: Change): Promise<ChangeFacts> {
+/** Holt die Fakten, die `change` braucht (`factsNeeded`). `copy`: der Worktree, in dessen Datei das Ticket steht. */
+async function gatherFacts(
+  write: BoardWrite,
+  ticket: Ticket,
+  change: Change,
+  copy: AbsolutePath | undefined
+): Promise<ChangeFacts> {
   const needed = factsNeeded(change)
   const facts: ChangeFacts =
-    needed.board || needed.sunset ? await boardFacts(write, ticket.feature, !!needed.board) : {}
+    needed.board || needed.sunset ? await boardFacts(write, ticket.feature, !!needed.board, copy) : {}
   if (needed.reference !== undefined)
     facts.reference = (await checkReference(write.files, write.environmentPath, needed.reference)) ?? null
   return facts
@@ -65,19 +69,38 @@ async function gatherFacts(write: BoardWrite, ticket: Ticket, change: Change): P
  * `tickets` liest es nur dieses Feature und sagt nur, ob es eingestellt ist.
  */
 async function boardFacts(
-  { state, files, environmentPath, config }: BoardWrite,
+  write: BoardWrite,
   feature: string,
-  tickets: boolean
+  tickets: boolean,
+  copy?: AbsolutePath
 ): Promise<ChangeFacts> {
+  const { state, files, environmentPath, config } = write
   const read = tickets ? state.readWorkflow : featureReader(feature)
   const worktrees = state.worktreesOf?.(environmentPath) ?? []
   // Ein Worktree, der sich nicht lesen lässt, zählt hier nicht; das Protokoll hat ihn schon beim Lesen des Boards.
   const board = await readBoard(read, files, environmentPath, config.root, worktrees, { error: () => undefined })
-  const featureSunset = board.features.some(({ id, sunset }) => id === feature && sunset)
+  const shown = board.problem === undefined ? board.features.find(({ id }) => id === feature) : undefined
+  const featureSunset = shown ? shown.sunset : await isUnseenSunset(write, feature, copy)
   // Blocker zählen nur mit ihrem Stand im Hauptordner (Q58), wie auf den Karten.
   return tickets
     ? { featureSunset, boardTickets: board.tickets, boardDoneInMain: board.doneInMain ?? [] }
     : { featureSunset }
+}
+
+/**
+ * Ist ein Feature eingestellt, das das Board nicht zeigt: weil es sich nicht auflisten lässt, das Feature über der
+ * Grenze liegt, sein Ordner kein Feature ist oder auf der Platte anders geschrieben heißt? Der Schutz bleibt dann: Es
+ * gilt die `spec.md` im Hauptordner, und ohne eine lesbare dort jede aus `copy` und den Worktrees, die es einstellt.
+ */
+async function isUnseenSunset(write: BoardWrite, feature: string, copy: AbsolutePath | undefined): Promise<boolean> {
+  const { state, environmentPath } = write
+  const main = await specSunset(write, environmentPath, feature)
+  if (main !== undefined) return main
+  const worktrees = (state.worktreesOf?.(environmentPath) ?? []).map(({ path }) => gitFolder(path))
+  const told = await Promise.all(
+    [...worktrees, ...(copy ? [copy] : [])].map((base) => specSunset(write, base, feature))
+  )
+  return told.includes(true)
 }
 
 /**
@@ -134,7 +157,7 @@ export async function writeTicket(
         refused = 'outside'
         return undefined
       }
-      const facts = await gatherFacts(write, ticket, change)
+      const facts = await gatherFacts(write, ticket, change, copy)
       const applied = applyTicketChange(ticket, text, change, facts, config, language)
       if ('text' in applied && prepare && !(await prepare(marked(ticket)!, applied.text, text))) {
         refused = 'gone'
@@ -197,7 +220,7 @@ export async function createTicket(write: BoardWrite, input: NewTicket, review?:
   if (feature === undefined) return { kind: 'invalid', reason: 'name' }
   if (typeof (await files.kind(environmentPath, feature)) === 'object') return { kind: 'invalid', reason: 'root' }
   // Ein eingestelltes Feature bekommt keine neue Arbeit.
-  if (await isFeatureSunset(files, environmentPath, config, home.folder)) return { kind: 'invalid', reason: 'sunset' }
+  if (await specSunset(write, environmentPath, home.folder)) return { kind: 'invalid', reason: 'sunset' }
   const issues = childEntry(feature, 'issues')
   const made = await files.makeFolder(environmentPath, issues)
   if (typeof made === 'object') return { kind: 'failed', ...fileProblem(made.reason, issues), created }
