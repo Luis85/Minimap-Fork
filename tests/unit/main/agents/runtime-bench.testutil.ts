@@ -58,6 +58,10 @@ export function agentBench({
     busy: false,
     /** Das Projekt hat inzwischen ein eigenes Profil mit der Kennung des Agenten. */
     profile: false,
+    /** Wem die Adresse gehört, ist gerade nicht zu sagen, etwa während eines Commits (`.git/index.lock`). */
+    unsure: false,
+    /** Ebenso, was offen ist: Der Commit begann erst nach der Frage nach der Adresse. */
+    unreadable: false,
     /** `open` nennt wie die Inbox nur Nachrichten ohne Antwort; sonst alle, und nur das Journal schützt vor der zweiten. */
     hidesAnswered: false,
     /** Die Pause der ganzen Inbox und die einzelner Chats; der Test meldet eine Änderung mit `pause` oder `emergency`. */
@@ -66,9 +70,14 @@ export function agentBench({
   }
   const followers = new Set<AgentPauseListener>()
   const chats = {
-    rootOf: vi.fn(async () => (state.profile ? undefined : ROOT)),
-    open: vi.fn(async (): Promise<AgentChatMessage[]> =>
-      open.filter(({ id }) => !state.hidesAnswered || !replies.some(({ message }) => message === id))
+    rootOf: vi.fn<AgentChats['rootOf']>(async () => {
+      if (state.unsure) return { reason: 'unavailable' }
+      return state.profile ? undefined : ROOT
+    }),
+    open: vi.fn<AgentChats['open']>(async () =>
+      state.unreadable
+        ? { reason: 'unavailable' }
+        : open.filter(({ id }) => !state.hidesAnswered || !replies.some(({ message }) => message === id))
     ),
     reply: vi.fn(async (_root: string, agentId: string, { first, ...reply }: AgentChatReply) => {
       if (state.refuse) return { reason: state.refuse }

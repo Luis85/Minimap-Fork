@@ -131,9 +131,15 @@ export function createInboxCoordinator(parts: Parts) {
     const found = await acquire(context)
     return 'reason' in found ? found : { value: found.value }
   }
-  async function writable(context: AbsolutePath) {
+  /** Der Stamm, wenn dieser Prozess dort schreibt; sonst, warum nicht. */
+  async function owned(context: AbsolutePath): Promise<InboxResult<AbsolutePath>> {
     const found = await acquire(context)
-    return 'value' in found && found.lease.owner ? found.value.root : undefined
+    if ('reason' in found) return found
+    return found.lease.owner ? { value: found.value.root } : busy
+  }
+  async function writable(context: AbsolutePath) {
+    const found = await owned(context)
+    return 'value' in found ? found.value : undefined
   }
 
   async function connect(context: AbsolutePath, identity?: InboxIdentity): Promise<InboxResult<InboxConnection>> {
@@ -337,6 +343,7 @@ export function createInboxCoordinator(parts: Parts) {
     resolve,
     // Nur die registrierte Zuordnung. Kein Besitzerwechsel und keine Zustellung für lokale Prüfnotizen.
     reviewRoot: (context: AbsolutePath) => resolveInboxRoot(parts, context),
+    owned,
     writable,
     journal,
     openDelivery,

@@ -8,7 +8,7 @@ import type { ChatWorld, World } from './world'
 /** Was vor dem Weltbild zählt: warum der Agent gar nicht taktet. */
 export type Hold = 'behavior-invalid' | 'inactive' | 'journal-unavailable'
 
-/** Ein Gedanke, der beschlossen ist und nicht läuft, etwa in einer pausierten Inbox (Laufzeit). */
+/** Eine Wirkung, die beschlossen ist und nicht läuft, etwa ein Gedanke in einer pausierten Inbox (Laufzeit). */
 type Rests = (chat: string, effectId: string) => boolean
 const never: Rests = () => false
 
@@ -40,7 +40,8 @@ function workOf(
   if (thought?.state === 'running') return { state: rests(thought.effectId) ? 'queued' : 'running' }
   if (thought?.fault)
     return thought.fault === 'canceled' ? { state: 'canceled' } : { state: 'failed', fault: thought.fault }
-  return state === 'unanswered' || state === 'in-thought' ? { state: 'queued' } : undefined
+  const waits = Object.values(receipts).some(({ effect }) => effect.message === id && rests(effect.effectId))
+  return state === 'unanswered' || state === 'in-thought' || waits ? { state: 'queued' } : undefined
 }
 
 /**

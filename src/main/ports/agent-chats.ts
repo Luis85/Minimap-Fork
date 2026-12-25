@@ -5,6 +5,7 @@
  * der Agent hat keine Chats.
  */
 import type { AbsolutePath } from '../../shared/brands'
+import type { Refused } from '../../shared/file-problem'
 import type { Disposable } from './disposable'
 
 /** Eine Nachricht des Menschen an den Agenten, die Minimap auf diesem Rechner aus dem Composer veröffentlichte. */
@@ -32,6 +33,12 @@ export interface AgentChatReply {
   first?: true
 }
 
+/**
+ * Gerade nicht festzustellen: Ein Commit läuft (`.git/index.lock`), oder etwas ließ sich nicht lesen. Bald erneut
+ * fragen; es sagt nichts darüber, wem die Adresse gehört oder ob etwas offen ist.
+ */
+export type AgentChatsUnsure = Refused<'unavailable'>
+
 type AgentChatRefusal = 'chat-archived' | 'chat-missing' | 'answer-unconfirmed'
 
 /** Was der Nutzer in der Inbox anhält oder fortsetzt. */
@@ -45,15 +52,16 @@ export interface AgentPauseListener {
 export interface AgentChats {
   /**
    * Wo die Chats zu einer Umgebung liegen (ein Worktree teilt sie mit seinem Hauptordner), wenn dieser Rechner dort
-   * schreibt und die Adresse des Agenten nicht schon einem Profil des Projekts gehört.
+   * schreibt und die Adresse des Agenten nicht schon einem Profil des Projekts gehört. `undefined` ist also eine
+   * Antwort, `unavailable` keine.
    */
-  rootOf(environment: AbsolutePath, agentId: string): Promise<AbsolutePath | undefined>
+  rootOf(environment: AbsolutePath, agentId: string): Promise<AbsolutePath | undefined | AgentChatsUnsure>
   /**
    * Die Nachrichten des Menschen an den Agenten, die noch keine Antwort haben, auch schlichte. Nur belegte: Was ein
    * anderer als Datei ablegt, etwa mit einem geklonten Ordner, ist nie dabei, auch wenn es den Menschen als Absender
    * nennt.
    */
-  open(root: AbsolutePath, agentId: string): Promise<readonly AgentChatMessage[]>
+  open(root: AbsolutePath, agentId: string): Promise<readonly AgentChatMessage[] | AgentChatsUnsure>
   /** Schreibt die Antwort in den Chat, oder sagt, warum er sie nicht annahm. */
   reply(
     root: AbsolutePath,

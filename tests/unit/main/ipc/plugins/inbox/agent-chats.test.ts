@@ -81,7 +81,15 @@ describe('Chats des mitgelieferten Agenten', () => {
   }
   // Pausen prüft `tests/unit/main/app/agent-pause.test.ts` über der echten Zustellung.
   const delivery = { read: async () => emptyDeliverySnapshot, observe: () => ({ dispose: () => undefined }) }
-  const chats = () => inboxAgentChats({ coordinator, files, delivery })
+  const chats = () => {
+    const port = inboxAgentChats({ coordinator, files, delivery })
+    const open = async (...given: Parameters<typeof port.open>) => {
+      const found = await port.open(...given)
+      if ('reason' in found) throw new Error(found.reason)
+      return found
+    }
+    return { ...port, open }
+  }
   const documents = async (chat: string) =>
     (await readdir(join(root, '.minimap', 'chats', chat))).filter((name) => name !== 'thread.md')
 

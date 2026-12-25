@@ -25,7 +25,7 @@ import type { EnvironmentFiles } from '../../../ports/environment-files'
 interface ChatSources {
   coordinator: Pick<
     InboxCoordinator,
-    'writable' | 'resolve' | 'inspectCurrent' | 'publish' | 'acknowledge' | 'environmentsOf'
+    'owned' | 'resolve' | 'inspectCurrent' | 'publish' | 'acknowledge' | 'environmentsOf'
   >
   files: Pick<EnvironmentFiles, 'kind' | 'makeFolder' | 'readText'>
   delivery: Pick<InboxDelivery, 'read' | 'observe'>
@@ -35,6 +35,7 @@ type Message = Pick<InboxMessage, 'id' | 'from' | 'to' | 'replyTo' | 'correlatio
 
 const address = (agentId: string) => `agent:${agentId}`
 const always = async () => true
+const unavailable = { reason: 'unavailable' } as const
 
 /** So viele Bytes trägt eine Nachricht höchstens; der Rest der 64 KiB einer Datei der Inbox ist für ihren Kopf. */
 const PART_BYTES = 60_000
@@ -70,15 +71,16 @@ export function inboxAgentChats({ coordinator, files, delivery }: ChatSources): 
 
   return {
     async rootOf(environment, agentId) {
-      const root = await coordinator.writable(environment)
-      if (!root) return undefined
+      const found = await coordinator.owned(environment)
+      if ('reason' in found) return found.reason === 'unavailable' ? unavailable : undefined
+      const root = found.value
       // Ein Profil mit dieser Kennung, auch ein unlesbares, gehört dem Projekt: Dann ruht der mitgelieferte Agent.
       const own = await readAgentProfile(files, root, agentId)
       return 'reason' in own && own.reason === 'missing' ? root : undefined
     },
     async open(root, agentId) {
       const state = await threadsOf(root)
-      if (!state) return []
+      if (!state) return unavailable
       const verified = new Set(state.pending.flatMap(({ id, origin }) => (origin === 'verified' ? [id] : [])))
       const actor = address(agentId)
       const open: AgentChatMessage[] = state.inventory.threads.flatMap(({ id: chat, messages }) => {
@@ -90,7 +92,7 @@ export function inboxAgentChats({ coordinator, files, delivery }: ChatSources): 
       if (!open.length) return open
       const known = await coordinator.environmentsOf(state.inbox)
       // Ohne diese Angaben sähe eine Nachricht aus einem Worktree aus wie eine ohne: lieber beim nächsten Mal lesen.
-      if ('reason' in known) return []
+      if ('reason' in known) return unavailable
       return open.map((message) => {
         const environment = known.value.get(message.id)
         return environment ? { ...message, environment } : message
