@@ -17,7 +17,7 @@ const LISTS = 'scripts/quality/app-frame'
 const LISTED = /^src\/renderer\/src\/(stores\/.+\.ts|composables\/.+\.ts|components\/dialogs\/.+\.vue)$/
 const STORE_OR_COMPOSABLE = /^src\/renderer\/src\/(stores|composables)\//
 
-/** Der Rahmen nach der Tabelle „Einteilung“ des Plans, ohne die Dialoge: Die nennt die Liste. */
+/** Die Ordner des Rahmens nach der „Einteilung“ des Plans; seine Dialoge, Stores und Composables nennt die Liste. */
 const FRAME =
   /^src\/renderer\/src\/(App\.vue$|components\/(frame|ui|start|setup|search|extensions)\/|components\/sessions\/BackgroundStatus\.vue$|frame\/)/
 /**
@@ -28,9 +28,17 @@ const FRAME =
 const NO_AREA =
   /^src\/renderer\/src\/([^/]+$|(app|errors|menus|util|assets|styles|frame|start|setup|search|extensions)\/|plugins\/[^/]+$)/
 
-const Classes = v.strictObject({ frame: v.array(v.string()), common: v.array(v.string()) })
+const Classes = v.strictObject({
+  frame: v.array(v.string()),
+  common: v.array(v.string()),
+  neutralShared: v.array(v.string())
+})
 
-/** Klasse → Dateien vom Projekt aus; `common` heißt in Plan und Doku „gemeinsam“. Ohne Eintrag: Bereich. */
+/**
+ * Klasse → Dateien vom Projekt aus; `common` heißt in Plan und Doku „gemeinsam“. Ohne Eintrag: Bereich. `neutralShared`
+ * nennt, was unter `src/shared` keinem Bereich gehört (Nachzählung, „Unter `src/shared`“); ein Eintrag mit `/` am Ende
+ * gilt für den ganzen Ordner. Auch dort gilt: ohne Eintrag Bereich.
+ */
 type Classes = v.InferOutput<typeof Classes>
 /** Datei → die Dateien, die sie importiert (auch Typen und `import()`), vom Projekt aus. */
 export type Imports = ReadonlyMap<string, readonly string[]>
@@ -72,19 +80,22 @@ export function readImports(): Imports {
   )
 }
 
-/** Ob die Datei zum Rahmen zählt: ihr Ordner nach der „Einteilung“ oder ein app-weiter Dialog der Liste. */
-const isFrameFile = (classes: Classes, file: string): boolean =>
-  FRAME.test(file) || (file.startsWith(`${RENDERER}components/dialogs/`) && classes.frame.includes(file))
+/** Ob die Datei zum Rahmen zählt: ihr Ordner nach der „Einteilung“ oder die Klasse Rahmen der Liste. */
+const isFrameFile = (classes: Classes, file: string): boolean => FRAME.test(file) || classes.frame.includes(file)
 
 /** Gelistete Dateien, die es nicht gibt, die nicht unter die Liste fallen oder die zweimal darin stehen. */
-export function brokenEntries({ frame, common }: Classes, files: ReadonlySet<string>): string[] {
+export function brokenEntries(
+  { frame, common }: Pick<Classes, 'frame' | 'common'>,
+  files: ReadonlySet<string>
+): string[] {
   const all = [...frame, ...common]
   return all.filter((file, index) => !files.has(file) || !LISTED.test(file) || all.indexOf(file) !== index)
 }
 
-/** Ob die Datei einem Bereich gehört. Aus `src/shared` zählt der Ordner oder die Datei mit dem Namen eines Bereichs. */
-function isArea(classes: Classes, areas: ReadonlySet<string>, file: string): boolean {
-  if (file.startsWith('src/shared/')) return areas.has(file.split('/')[2]!.replace(/\.ts$/, ''))
+/** Ob die Datei einem Bereich gehört. */
+function isArea(classes: Classes, file: string): boolean {
+  if (file.startsWith('src/shared/'))
+    return !classes.neutralShared.some((entry) => (entry.endsWith('/') ? file.startsWith(entry) : file === entry))
   if (!file.startsWith(RENDERER)) return false
   if (LISTED.test(file)) return !classes.frame.includes(file) && !classes.common.includes(file)
   return !NO_AREA.test(file) && !isFrameFile(classes, file)
@@ -92,18 +103,12 @@ function isArea(classes: Classes, areas: ReadonlySet<string>, file: string): boo
 
 /** Importe einer als gemeinsam gelisteten Datei in einen Bereich, als `<von> → <nach>`. */
 export function commonIntoArea(classes: Classes, imports: Imports): string[] {
-  const areas = new Set(
-    [...imports.keys()]
-      .filter((file) => file.startsWith(`${RENDERER}components/`) && isArea(classes, new Set(), file))
-      .map((file) => file.split('/')[4]!)
-      .filter((area) => area !== 'dialogs')
-  )
   return classes.common.flatMap((from) =>
-    (imports.get(from) ?? []).filter((to) => isArea(classes, areas, to)).map((to) => `${from} → ${to}`)
+    (imports.get(from) ?? []).filter((to) => isArea(classes, to)).map((to) => `${from} → ${to}`)
   )
 }
 
-/** Importe des Rahmens in Stores und Composables ohne Klasse, als `<von> → <nach>`. */
+/** Importe des Rahmens, auch seiner Stores und Composables, in Stores und Composables ohne Klasse, als `<von> → <nach>`. */
 export function frameIntoUnlisted(classes: Classes, imports: Imports): string[] {
   const listed = new Set([...classes.frame, ...classes.common])
   return [...imports]

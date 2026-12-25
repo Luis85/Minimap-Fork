@@ -7,3 +7,12 @@ src/renderer/src/components/frame/PaneMenu.vue → src/renderer/src/stores/shell
 src/renderer/src/components/frame/RightSidebarContent.vue → src/renderer/src/stores/shells.ts
 src/renderer/src/components/frame/RightSidebarEmpty.vue → src/renderer/src/stores/shells.ts
 src/renderer/src/components/frame/SidebarWorkspaceList.vue → src/renderer/src/stores/shells.ts
+src/renderer/src/composables/use-environment-followers.ts → src/renderer/src/stores/shells.ts
+src/renderer/src/composables/use-environment-lifecycle.ts → src/renderer/src/stores/shells.ts
+src/renderer/src/composables/use-environment-search-sources.ts → src/renderer/src/stores/shells.ts
+src/renderer/src/composables/use-tab-names.ts → src/renderer/src/stores/shells.ts
+src/renderer/src/composables/use-view-history.ts → src/renderer/src/stores/shells.ts
+src/renderer/src/composables/use-workspace-restore.ts → src/renderer/src/stores/shells.ts
+src/renderer/src/stores/drag.ts → src/renderer/src/stores/shells.ts
+src/renderer/src/stores/layout-memory.ts → src/renderer/src/stores/shells.ts
+src/renderer/src/stores/right-sidebar.ts → src/renderer/src/stores/shells.ts

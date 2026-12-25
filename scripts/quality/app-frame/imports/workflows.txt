@@ -1,3 +1,5 @@
 src/renderer/src/components/frame/SidebarReviewList.vue → src/renderer/src/stores/workflow-runs.ts
 src/renderer/src/components/frame/SidebarWorkflowList.vue → src/renderer/src/stores/workflow-runs.ts
 src/renderer/src/components/frame/SidebarWorkflowList.vue → src/renderer/src/stores/workflows.ts
+src/renderer/src/composables/use-environment-followers.ts → src/renderer/src/stores/workflow-runs.ts
+src/renderer/src/composables/use-ribbon-counts.ts → src/renderer/src/stores/workflow-runs.ts

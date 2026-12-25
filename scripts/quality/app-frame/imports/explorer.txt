@@ -1,1 +1,4 @@
 src/renderer/src/components/frame/SidePanel.vue → src/renderer/src/stores/explorer.ts
+src/renderer/src/composables/use-environment-followers.ts → src/renderer/src/stores/deleting.ts
+src/renderer/src/composables/use-environment-followers.ts → src/renderer/src/stores/entry-menu.ts
+src/renderer/src/composables/use-project-start.ts → src/renderer/src/stores/explorer.ts

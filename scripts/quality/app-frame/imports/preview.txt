@@ -1,1 +1,6 @@
 src/renderer/src/components/dialogs/AskDialog.vue → src/renderer/src/stores/editing.ts
+src/renderer/src/composables/use-environment-followers.ts → src/renderer/src/stores/editing.ts
+src/renderer/src/composables/use-file-source.ts → src/renderer/src/composables/use-open-file.ts
+src/renderer/src/composables/use-text-links.ts → src/renderer/src/composables/use-open-file.ts
+src/renderer/src/composables/use-workspace-picker-actions.ts → src/renderer/src/stores/editing.ts
+src/renderer/src/stores/leave-guards.ts → src/renderer/src/stores/editing.ts

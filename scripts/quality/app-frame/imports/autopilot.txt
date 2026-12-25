@@ -1,0 +1,1 @@
+src/renderer/src/composables/use-environment-followers.ts → src/renderer/src/stores/autopilot.ts
