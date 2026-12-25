@@ -16,10 +16,12 @@ Die Gates sind beim Schneiden offen (Entscheidung 59). Dieses Ticket blockiert j
 
 ## Abnahmekriterien
 
-- [ ] `review-plan` läuft in frischem Kontext mit den Schwerpunkten `problem` und `anforderungen`; der Bericht liegt unter `docs/review/`.
+- [x] `review-plan` läuft in frischem Kontext mit den Schwerpunkten `problem` und `anforderungen`; der Bericht liegt unter `docs/review/`.
   - Prüfung: review · Bericht mit Urteil je Gate · manual
-- [ ] `review-quality-attributes plan` läuft; der Bericht liegt unter `docs/review/`.
+  - Beleg: manuell · [Bericht](../../../docs/review/plan-app-rahmen-als-huelle-2026-12-25.md) · 9778abb16
+- [x] `review-quality-attributes plan` läuft; der Bericht liegt unter `docs/review/`.
   - Prüfung: review · Bericht mit Befunden nach Schwere · manual
+  - Beleg: manuell · [Bericht](../../../docs/review/qualitaet-app-rahmen-als-huelle-2026-12-25.md) · 9778abb16
 - [ ] Jeder Befund P0 ist mit einer Entscheidung des Nutzers beantwortet oder als Ticket geschnitten; betroffene Tickets sind nachgeführt.
   - Prüfung: review · Liste Befund → Entscheidung oder Ticket im Kommentar · manual
 - [ ] Unter `## Gates` des Plans stehen G2, G3 und G5 mit Urteil, Datum und dem Nutzer als Entscheider.
@@ -28,3 +30,4 @@ Die Gates sind beim Schneiden offen (Entscheidung 59). Dieses Ticket blockiert j
 ## Comments
 
 - 2026-12-24, geschnitten mit `slice-tickets` aus dem Plan „App-Rahmen als reine Hülle“.
+- 2026-12-25, drei frische Subagenten auf `9778abb16`. Empfehlungen: G2 erfüllt (kein P0, fünf P1), G3 nicht erfüllt (ein P0, fünf P1), G5 nicht erfüllt (kein P0, acht P1). Nachgeprüft: der P0 (A21 gegen A10, an `settings.test.ts` und `tab-memory.node.test.ts`), die 217 Importe ohne Ersatz, das Schema in `stored-tabs.ts` und die Commits je Woche. Das Urteil je Gate gibt der Nutzer.
