@@ -207,3 +207,24 @@ Neue Befunde, alle P2 und nachgestellt:
 | AGENT-N7 (für Ticket 75) | `src/main/agents/journal.ts`, `prepared()` | Das `*` in der `.gitignore` würde ein eigenes Profil in Ordnerform vor Git verstecken. Diese Form liest Minimap heute noch nicht | Kriterium in Ticket 75: genau `*` bei Projektagenten zurücksetzen |
 
 Zu AGENT-8 mitnehmen: Wechselt ein Chat zwischen Hauptordner und Worktree, nennt `ownSessions()` nur die letzte Session. Zu AGENT-2 ohne Stufe: Nach dem Ende eines Profils kostet ein zurückgehaltener Gedanke noch einen Turn, auch wenn das Profil schon geantwortet hat.
+
+## Nachprüfung REL-3, REL-4 und REL-7, 25. Dezember 2026
+
+Auf `6e0c2ec4f`, Merges `56e81c72e` und `94a3b0b9e`, je ein Prüfer und ein Gegenprüfer. **Alle drei sind weg, kein neuer P0 oder P1.**
+
+- **REL-3 (P0):** Der echte Befehl des Servers `minimap` geht jetzt durch das echte `turnInputSchema` bis zum Start von Claude, für drei Systeme, gebaut und in Entwicklung (System und Pfade eingesetzt). Der neue Test nimmt den echten Befehl und wird ohne die Behebung rot; `env: never` sperrt den Fehler zusätzlich im Typ. Das Token steht nicht in der Befehlszeile. Nicht geprüft: ein Turn mit echtem Claude, echtes macOS und Windows, die neue E2E-Journey.
+- **REL-4 (P1):** Unter jeder eigenen Nachricht steht der Stand als Wort, „Stoppen“ hängt an der laufenden. Nach dem Stoppen kommt genau eine Antwort „Abgebrochen“, danach läuft die nächste Nachricht. Offen: ob Claude in der fortgesetzten Session die abgebrochene Frage noch mit beantwortet, ist ohne echten Lauf nicht belegbar.
+- **REL-7 (P2):** Der Name „Minimap“ steht an allen genannten Stellen.
+
+Keine `expect`-Zeile geändert oder entfernt.
+
+Neu, alle P2:
+
+| Nr. | Stelle | Befund | Vorschlag |
+| --- | --- | --- | --- |
+| AGENT-16 | `src/renderer/src/agent-inbox/lists.ts` | Denkt Minimap, steht der Chat links nicht unter „In Arbeit“, im geöffneten Chat aber schon; ebenso „gescheitert“ und „angehalten“ | `AgentOverview.work` in `inboxLists` geben, mit Test |
+| AGENT-17 | `src/renderer/src/composables/use-inbox-timeline.ts:84` | In einem vollen Chat erscheinen Stand und „Stoppen“ unter dem sichtbaren Rand, weil nur eine neue Nachricht ans Ende rollt | wer am Ende steht, folgt auch bei geändertem Stand |
+| AGENT-18 | `InboxAgentWork.vue:26`, `src/renderer/src/agent-inbox/agent-work.ts:29` | Jede Zeile rechnet den ganzen Chat: 300 Nachrichten rund 0,2 s, 600 rund 1 s je Änderung (Maschine belastet) | nur die eigene Nachricht rechnen |
+| AGENT-19 | `src/main/agent-inbox/search.ts:127` | Die Suche nach „Minimap“ findet die Chats des Agenten nicht, nur „assistant“ (älter) | Namen im Index ergänzen |
+
+**AGENT-10** gilt jetzt auch für `minimap-agents.stop`: ein schreibender Eintrag im Fenstervertrag ohne Operation und ohne Vormerkung. Eine Zeile je für `list`, `changed` und `stop` in der Einordnung genügt.
