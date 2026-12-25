@@ -91,3 +91,10 @@ Vorschlag: nach dem Kürzen einen kurzen Hash des Textes anhängen und nie eine 
 - **FACTORY-18.** Bei 390 px und im PDF mit Rand fehlen „Anteil gebaut“ und „Zustand“ der Meilensteine, im Druck auch die Balken. Vorschlag: nur den Anteil ausblenden, die schmale Regel auf `screen` begrenzen, `print-color-adjust: exact`.
 - **FACTORY-19.** `blocks: ""` in `lauf.json` verdeckt das `blocks` des Fachbereichs; zwei Fragen ohne `text` gelten als dieselbe; `criteria` ohne `met` ergibt „undefined von 5“; ein P0 ohne `id` verschwindet ohne Meldung (letzteres schon vorher).
 - **FACTORY-20.** Sieben von 14 Gegenproben bleiben grün: Übernahme der Antwort, Maskierung in `metrics` und im Titel eines Meilensteins, Spalte „Zustand“.
+
+## Nachprüfung STATIK-N1, 25. Dezember 2026
+
+`153188782`, geprüft und gegengeprüft. **STATIK-N1 (P0) ist weg, darf gemergt werden.** `pr-record.mjs` wurde in allen Betriebsarten als Prozess gestartet (nur mit `--dir` auf einen Probeordner): Ausgaben, Akten und Exit-Codes sind bis auf Zeit und Kennung gleich dem Stand vor `e1c750d84`. Kein weiterer Aufrufer nutzt einen alten Namen. Der neue Test wird ohne die Behebung rot. Keine `expect`-Zeile geändert. Nicht geprüft: Windows, Typen und ESLint.
+
+- **STATIK-N2 (P2).** Der Test läuft am Entwurf nicht, wenn sich nur ein Modul ändert, das ein Skill importiert (`scripts/lib/worktree-plan.mjs`, vier Module in `src/main` über `context.mjs`). Am bereiten Pull Request laufen alle. Vorschlag: die Module im Test nennen, sonst die Grenze im Kopf der Datei festhalten.
+- **STATIK-N3 (P2).** Ein eingerücktes `return` auf oberster Ebene eines Ablaufs unter `.claude/workflows/` macht den Test fälschlich rot. Heute trifft es keine Datei.

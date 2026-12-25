@@ -19,3 +19,11 @@ Nachgeprüft am 25. Dezember 2026 durch die Review-Sitzung auf `6de7ca68a` (Behe
 **Vorschlag:** Die erste Stelle mit `/[ \t]#/` suchen, dort abschneiden, `trimEnd`. Den Zeittest um eine spec.md erweitern.
 
 **Nicht geprüft:** Ordner ohne Leserechte (der Container läuft als root), Windows und macOS.
+
+## Nachprüfung Kit-Leser 3, 25. Dezember 2026
+
+`7d74bc265`, geprüft und gegengeprüft. **Weg, darf gemergt werden.** Alle gemeldeten Formen enden in Millisekunden. In 4,39 Millionen angenommenen Zufallseingaben sahen Vorprüfung und Parser denselben Baum, und keine gezielte Form bis knapp 1 Million Zeichen wächst quadratisch. Alle 30 BPMN-Dateien im Repository ergeben dasselbe wie vorher, 237 Tests sind grün, eine abgelehnte Datei wird nach dem Code nie überschrieben. Keine `expect`-Zeile geändert. Nicht geprüft: echte Exporte aus bpmn.io oder Camunda.
+
+- **KIT-8 (P2, älter).** Tiefe Ketten von Namensräumen kosten bei 1 Million Zeichen rund 4 s. Mit 499 statt 5000 erlaubten Ebenen sind es 0,55 s (`src/shared/workflows/bpmn/xml.ts`, `foreign`).
+- **KIT-9 (P2).** Ein loses `&` im Text einer Bedingung (`a && b`) macht eine bisher gelesene Datei zu Recht unlesbar. Die App sagt aber nur „keine unterstützte BPMN-Definition“, das Kit „kein lesbares XML“. Vorschlag: eigener Text für `xml` in de und en (`src/renderer/src/workflows/library.ts:143`).
+- **KIT-10 (P2, älter).** U+2028 und U+0085 in Namen und Einstellungen werden beim Speichern still zu Leerzeichen (`write.ts`, `escapeXml`).
