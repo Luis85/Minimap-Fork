@@ -1,4 +1,5 @@
 import { remoteClaimOn, type RemoteClaim } from '../../shared/autopilot/queue'
+import { ticketsInHalt } from '../../shared/autopilot/run-halt'
 import { reservedSlots } from '../../shared/autopilot/slots'
 import { SETTLE_MS } from '../../shared/autopilot/watch'
 import type { AbsolutePath } from '../../shared/brands'
@@ -47,6 +48,7 @@ async function heldHere(
   { ticket, board, withoutClaude }: { ticket: string; board: WorkflowSnapshot; withoutClaude: () => Promise<boolean> }
 ): Promise<{ state: State; sessions?: readonly Session[] }> {
   const same = sameTicket(deps, root, ticket)
+  if (ticketsInHalt(deps.runs.runs(root)).some(same)) return { state: 'held' }
   const now = deps.now()
   // `claude --bg` lief, die Session ist noch nicht gefunden.
   const failures = deps.store.memory(root).failures.filter((failed) => same(failed.ticket))

@@ -33,6 +33,7 @@ import { absolutePath } from '@src/shared/brands'
 import { callEcs } from '@src/shared/studio/ecs-operations'
 import { memoryAgentDoor } from '@tests/fakes/agent-door'
 import { memoryAppData } from '@tests/fakes/app-data'
+import { oneProposal } from '@tests/fakes/autopilot-proposals'
 import { memoryClientTokenFile } from '@tests/fakes/client-tokens'
 import { recordingEvents } from '@tests/fakes/event-sink'
 import { memoryFiles } from '@tests/fakes/memory-files'
@@ -54,7 +55,14 @@ const examples: Record<Id, readonly [Input, ...Input[]]> = {
   'ecs.list': [{}, { version: 1 }],
   'ecs.inspect': [{}, { id: 'studio:candidate' }, model],
   'ecs.edit': [{ expected: null, gap: 32 }],
-  'ecs.simulate': [probe, { ...probe, second: 64, keyed: false }]
+  'ecs.simulate': [probe, { ...probe, second: 64, keyed: false }],
+  'autopilots.events': [{}],
+  'autopilots.list': [{}],
+  'autopilots.propose': [
+    { name: 'Prüfen', template: 'pruefen' },
+    { name: 'Prüfen', workflow: 'pruefen', trigger: { event: 'ticket.moved', where: { to: 'done' } }, parallel: 2 }
+  ],
+  'autopilots.withdraw': [{ proposal: 'vorschlag-1' }]
 }
 const cases = AGENT_OPERATIONS.flatMap(({ id }) => examples[id].map((input) => [id, input] as const))
 
@@ -93,6 +101,7 @@ async function setup() {
       views: windows.views,
       capture: fakeWindowCapture({ 1: { width: 40, height: 20, scale: 1 } }).capture,
       ecsModel: () => ecsModel,
+      autopilots: oneProposal('vorschlag-1'),
       now: () => new Date('2026-12-25T10:00:00Z')
     }),
     access

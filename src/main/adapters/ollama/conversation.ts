@@ -58,8 +58,8 @@ interface Active {
 async function modelOf(api: OllamaApi, name: string): Promise<NativeReply<OllamaModel>> {
   const show = await api.show(name)
   if ('reason' in show) return { reason: show.reason === 'model-missing' ? 'missing' : 'offline' }
-  const { capabilities, contextLength = null, cloud } = show.value
-  const model = chatModel({ name, size: 0, contextLength, ...(cloud && { cloud }) }, capabilities)
+  const { capabilities, contextLength = null, cloud, thinksAlways } = show.value
+  const model = chatModel({ name, size: 0, contextLength, thinksAlways, ...(cloud && { cloud }) }, capabilities)
   return model ? { value: model } : { reason: 'unsupported' }
 }
 

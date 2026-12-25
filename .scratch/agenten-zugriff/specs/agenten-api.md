@@ -143,7 +143,13 @@ Ohne `--json` zeigt die CLI die Textfassung, die auch das MCP-Werkzeug neben `st
 | `view.windows` | `minimap view windows` | `view_windows` | view | read | ja |
 | `view.show` | `minimap view show [--window <id>]` | `view_show` | view | read | ja |
 | `view.capture` | `minimap view capture [--window <id>] --out <datei>\|-` | `view_capture` | see | read | ja |
+| `autopilots.events` | `minimap autopilots events` | `autopilots_events` | view | read | ja |
+| `autopilots.list` | `minimap autopilots list` | `autopilots_list` | view | read | ja |
+| `autopilots.propose` | `minimap autopilots propose --name <text> (--template <id> \| --workflow <id>) [--trigger <json>] [--parallel <n>] [--proposal <id>]` | `autopilots_propose` | control | write | ja |
+| `autopilots.withdraw` | `minimap autopilots withdraw --proposal <id>` | `autopilots_withdraw` | control | write | ja |
 | `view.watch` (später) | `minimap view watch` (Zeilen, bis Abbruch) | Benachrichtigung `notifications/resources/updated` an einer Ressource `minimap://view` | view | read | ja |
+
+`autopilots.*` gehört zum Anwendungsfall „Einen Autopiloten vorschlagen“ (workflows/78, [docs/workflows.md](../../../docs/workflows.md#vorschläge-von-agenten)): Ein Vorschlag wirkt nicht, einschalten kann nur ein Mensch.
 
 ### Daten
 

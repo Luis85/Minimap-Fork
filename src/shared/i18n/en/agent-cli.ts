@@ -35,6 +35,21 @@ export const agentCli: Messages['agentCli'] = {
     'model-invalid': 'Model unreadable',
     'incompatible-version': 'Version does not match',
     'model-full': 'Model full',
+    'unknown-source': 'Unknown source',
+    'unknown-event': 'Unknown event',
+    'invalid-filter': 'Invalid filter',
+    'invalid-inputs': 'Invalid mapping',
+    'missing-inputs': 'Input missing',
+    'invalid-pull-options': 'Option does not fit the event',
+    'invalid-workflow': 'Invalid workflow',
+    'not-unattended': 'Does not start unattended',
+    'could-loop': 'Could trigger itself',
+    sensitive: 'Contains a secret',
+    'invalid-name': 'Name not possible',
+    'name-taken': 'Name already taken',
+    'too-many-proposals': 'Too many proposals',
+    'proposal-too-large': 'Proposal too large',
+    'not-own': 'Proposal of another agent',
     'out-failed': 'Image not written'
   }
 }

@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 3d0689c821aa3363144aae54c95c9d3b4d8fe816f0720ef0e82e0272d489ba7e
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: bc3ee56061d0451d91b921e730cd3885bb974d91c56a158416505bb19a15b1f5
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -1934,7 +1934,12 @@ function readTicket(path, text, hash) {
 * `true` in YAML (Kernschema), auch mit einem YAML-Kommentar dahinter (`#` nach Leerraum); alles andere, auch `"true"`,
 * `yes` oder eine Liste, ist aus. Am Anfang verankert, damit viele Leerzeichen den Ausdruck nicht quadratisch bremsen.
 */
-const AUTOPILOT_ON = /^(?:true|True|TRUE)(?:[ \t]+#.*)?$/;
+const MARK_ON = /^(?:true|True|TRUE)(?:[ \t]+#.*)?$/;
+/** Roh gelesen, damit `"true"` als Text aus bleibt. */
+function hasMark(frontmatter, mark) {
+	const raw = frontmatterField(frontmatter, mark);
+	return typeof raw === "string" && MARK_ON.test(raw);
+}
 /**
 * Titel, Beschreibung, ob es eingestellt ist und sein Epic: aus `spec.md`,
 * der Titel ersatzweise aus dem Ordnernamen.
@@ -1949,8 +1954,6 @@ function featureInfo(id, spec) {
 	const epic = fieldText(frontmatter, "epic").trim();
 	const ideas = [...new Set(readList(frontmatterField(frontmatter, "ideas")).filter((id) => /^ideen\/\d{2,}$/.test(id)))];
 	const sessions = sessionIdsIn(readList(frontmatterField(frontmatter, "sessions")));
-	const rawAutopilot = frontmatterField(frontmatter, "autopilot");
-	const autopilot = typeof rawAutopilot === "string" && AUTOPILOT_ON.test(rawAutopilot);
 	return {
 		title: title || fallback,
 		description,
@@ -1960,7 +1963,8 @@ function featureInfo(id, spec) {
 		...ideas.length && { ideas },
 		...studioLink(fieldText(frontmatter, "studio")),
 		sessions,
-		autopilot
+		autopilot: hasMark(frontmatter, "autopilot"),
+		fastlane: hasMark(frontmatter, "fastlane")
 	};
 }
 
@@ -10058,6 +10062,14 @@ const PROMPT_TEXT_SPECS = {
 		placeholders: [],
 		fixed: true
 	},
+	/**
+	* Die Grenzen eines unbeaufsichtigten Auftrags an einem Pull Request (workflows/77), als Baustein: fremder Text
+	* erweitert ihn nicht, und kein Merge. Gesperrt, damit eine Abweichung sie nicht verliert.
+	*/
+	"block.pull-request": {
+		placeholders: [],
+		fixed: true
+	},
 	/** Entscheidung des Agenten-Turns (`composeTurnPrompt`); das Schema geht als `--json-schema` mit (cli-aufrufe/17). */
 	"turn.decision": {
 		placeholders: [],
@@ -10142,6 +10154,29 @@ const PROMPT_TEXT_SPECS = {
 	"workflow.outputs": {
 		placeholders: ["fields"],
 		locked: [marker("```minimap-values")]
+	},
+	/** Weckt eine angehaltene Session eines Laufs (workflows/84): erst der Stand des Worktrees, dann weiter. */
+	"workflow.resume": { placeholders: [] },
+	"autopilot.implement": { placeholders: [
+		"start.pr",
+		"start.branch",
+		"block.pull-request"
+	] },
+	"autopilot.review": {
+		placeholders: [
+			"start.pr",
+			"start.branch",
+			"block.pull-request"
+		],
+		locked: [marker("done")]
+	},
+	"autopilot.retro": {
+		placeholders: [
+			"start.pr",
+			"start.base",
+			"block.pull-request"
+		],
+		locked: [marker("retro/pr-{{start.pr}}")]
 	},
 	"handover.frame": {
 		placeholders: ["block.untrusted"],
@@ -11129,6 +11164,11 @@ const prActionSchema = union([
 		id: short,
 		head: short,
 		base: short
+	}),
+	object({
+		kind: literal("fastlane"),
+		id: short,
+		on: boolean()
 	}),
 	object({
 		kind: literal("stage"),

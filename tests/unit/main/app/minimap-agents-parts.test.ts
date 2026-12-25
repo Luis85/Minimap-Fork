@@ -28,6 +28,7 @@ import { SHIPPED_AGENT_ID } from '@src/shared/agent-profiles/shipped-agent'
 import { absolutePath, eventIdOf } from '@src/shared/brands'
 import { messages } from '@src/shared/i18n/current'
 import { catalogueTexts } from '@src/shared/prompts/text-of'
+import { noProposals } from '@tests/fakes/autopilot-proposals'
 import { cliCallsOver } from '@tests/fakes/cli-calls'
 import { noEcsModel } from '@tests/fakes/ecs-model'
 import { recordingEvents } from '@tests/fakes/event-sink'
@@ -53,7 +54,7 @@ function door() {
   })
   const gate = createAgentApiGate({
     operations: AGENT_OPERATIONS,
-    handlers: agentApiHandlers({ views: windows.views, capture, ecsModel: noEcsModel }),
+    handlers: agentApiHandlers({ views: windows.views, capture, ecsModel: noEcsModel, autopilots: noProposals }),
     access
   })
   const answer = vi.spyOn(gate, 'answer')

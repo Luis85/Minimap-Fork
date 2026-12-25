@@ -11,6 +11,7 @@ import type { WorkflowDefinition, WorkflowNode } from '@src/shared/workflows/mod
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { freeTickets } from '@tests/fakes/ticket-claims'
 import { fakeSetupShell } from '@tests/fakes/setup-shell'
+import { emptyListing } from '@tests/fakes/workflow-library'
 
 let folder = ''
 beforeEach(() => {
@@ -75,6 +76,7 @@ function setup(timeout?: number) {
       data: jsonWorkflows(createAppData((name) => join(folder, name))),
       environment: absolutePath('/a'),
       library: {
+        list: emptyListing,
         version: async ({ id }) => {
           const definition = docs.get(id)
           if (!definition) throw new Error('Unbekannter Workflow')
