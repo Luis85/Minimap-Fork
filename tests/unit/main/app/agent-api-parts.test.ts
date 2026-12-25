@@ -11,6 +11,7 @@ import { AGENT_API_VERSION } from '@src/shared/agent-api/define-operation'
 import type { SettingKey } from '@src/shared/settings'
 import { fakeMcpHttpHost, memoryTokenFile } from '@tests/fakes/mcp-endpoint'
 import { noViews } from '@tests/fakes/views'
+import { noEcsModel } from '@tests/fakes/ecs-model'
 import { fakeWindowCapture } from '@tests/fakes/window-capture'
 
 const VALID = 'mm_' + 'Q'.repeat(43)
@@ -52,7 +53,8 @@ async function setup(on = true) {
     access: { check },
     callerOf: nobodyCalls,
     views: noViews,
-    capture: fakeWindowCapture().capture
+    capture: fakeWindowCapture().capture,
+    ecsModel: noEcsModel
   })
   await endpoint.start()
   const admit = () => http.handlers()!.admit(request)
@@ -65,7 +67,7 @@ describe('Schalter des Servers minimap am MCP-Endpunkt (agenten-zugriff/14)', ()
     expect(admit()).toMatchObject({ server: 'minimap' })
     expect(endpoint.monitor().servers.minimap).toMatchObject({
       mounted: true,
-      tools: ['view_windows', 'view_show', 'view_capture']
+      tools: ['view_windows', 'view_show', 'view_capture', 'ecs_list', 'ecs_inspect', 'ecs_edit', 'ecs_simulate']
     })
   })
 
