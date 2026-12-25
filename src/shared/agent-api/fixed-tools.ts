@@ -15,6 +15,7 @@
 import * as v from 'valibot'
 import { inputBreach } from '../interactions/reasons'
 import { replyBytes } from '../mcp/tool-content'
+import { asObject } from '../util/as-object'
 import {
   AGENT_API_REASONS,
   findOperation,
@@ -55,6 +56,7 @@ const searchInput = v.strictObject({
   )
 })
 
+/** Prüft nur die Form: `v.record` lässt `__proto__`, `prototype` und `constructor` still fallen, das Tor sieht sie (`rawInput`). */
 const callInput = v.strictObject({
   operation: v.pipe(
     v.string(),
@@ -146,7 +148,7 @@ interface ToolFace {
   operations: OperationCatalog
   /** Was dieser Aufrufer jetzt sieht, oder warum Minimap es nicht sagen kann (`app-not-running`, `server-disabled`). */
   available(): Seen | Promise<Seen>
-  /** Der Aufruf am Tor; ohne Operation einer, die es nicht gibt. */
+  /** Der Aufruf am Tor mit der rohen Eingabe; ohne Operation einer, die es nicht gibt. */
   ask(operation: AgentCall | undefined, input: unknown): Promise<AgentApiAnswer>
 }
 
@@ -154,6 +156,9 @@ const invalid = (issues: readonly v.BaseIssue<unknown>[]): AgentApiAnswer => {
   const { path, rule } = inputBreach(issues)
   return { reason: 'invalid-input', detail: { ...(path && { path }), ...(rule && { rule }) } }
 }
+
+/** Die Eingabe der Operation, wie sie ankam: Welche Felder sie hat, prüft allein das Tor, wie beim direkten Aufruf. */
+const rawInput = (input: unknown): unknown => asObject(input)['input'] ?? {}
 
 async function answerOf(tool: string, input: unknown, face: ToolFace): Promise<AgentApiAnswer> {
   if (tool === SEARCH) {
@@ -166,7 +171,7 @@ async function answerOf(tool: string, input: unknown, face: ToolFace): Promise<A
     const read = v.safeParse(callInput, input)
     if (!read.success) return invalid(read.issues)
     const operation = findOperation(face.operations, read.output.operation)
-    return face.ask(operation && isCall(operation) ? operation : undefined, read.output.input)
+    return face.ask(operation && isCall(operation) ? operation : undefined, rawInput(input))
   }
   const operation = operationOfTool(face.operations, tool)
   return face.ask(operation && isCall(operation) ? operation : undefined, input)
