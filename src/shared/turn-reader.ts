@@ -1,8 +1,8 @@
 /**
  * Der eine Leser für den Ereignisstrom eines Turns: von den Ereignissen des Anbieters (`turnEventSchema`) zu dem Ende,
  * das sie ihm geben. Die Zustellung der Inbox (`src/main/agent-inbox/turn-outcome.ts`) und die Gedanken der
- * Minimap-Agenten (`src/main/agents/thought.ts`) nutzen ihn; jeder macht aus dem Ende seinen eigenen Ausgang. Er liest
- * nur den Strom: Den Turn startet, begrenzt und bricht der Aufrufer ab.
+ * Minimap-Agenten (`src/main/agents/thought.ts`) nutzen ihn; jeder macht aus dem Ende seinen eigenen Ausgang. Er kennt
+ * nur den Strom, den ihm `start` liefert: Womit der Turn beginnt, seine Frist und sein Abbruch sind Sache des Aufrufers.
  */
 import * as v from 'valibot'
 import {
@@ -43,15 +43,18 @@ function endOf(event: TurnEvent, session: TurnInput['session'], permissionRequir
   return { end: permissionRequired ? { reason: 'permission-required' } : { decision }, sessionEnded }
 }
 
-/** Liest einen Turn bis zu seinem Ende; `session`: womit er begann. Wirft nie. */
+/**
+ * Liest einen Turn bis zu seinem Ende; `session`: womit er begann. Wirft nie: `start` läuft im geschützten Teil, damit
+ * auch ein Wurf beim Start `unclear` ist.
+ */
 export async function readTurn(
-  events: AsyncIterable<unknown>,
+  start: () => AsyncIterable<unknown>,
   session: TurnInput['session'],
   { onText, onSessionBound }: TurnListener = {}
 ): Promise<TurnReading> {
   let permissionRequired = false
   try {
-    for await (const candidate of events) {
+    for await (const candidate of start()) {
       const decoded = v.safeParse(turnEventSchema, candidate)
       if (!decoded.success) return { reason: 'invalid-result' }
       const event = decoded.output

@@ -1,4 +1,4 @@
-/** Der Leser eines Turns bekommt nur den Strom der Ereignisse: ohne Anbieter, Prozess, Uhr und Abbruch (REL-11). */
+/** Der Leser eines Turns bekommt nur, was den Strom der Ereignisse liefert: ohne Anbieter, Prozess, Uhr und Abbruch (REL-11). */
 import { describe, expect, it, vi } from 'vitest'
 import type { SessionId } from '@src/shared/brands'
 import { readTurn } from '@src/shared/turn-reader'
@@ -25,7 +25,7 @@ describe('readTurn', () => {
     }
     const onText = vi.fn()
     const onSessionBound = vi.fn()
-    expect(await readTurn(events(), { kind: 'new', id: own }, { onText, onSessionBound })).toEqual({
+    expect(await readTurn(events, { kind: 'new', id: own }, { onText, onSessionBound })).toEqual({
       end: { decision },
       sessionEnded: true
     })
@@ -40,6 +40,6 @@ describe('readTurn', () => {
     ['einem Abriss', [], 'unclear'],
     ['einem Wurf', [new Error('weg')], 'unclear']
   ])('nennt nach %s kein Ende, sondern den Grund', async (_name, events, reason) => {
-    expect(await readTurn(stream(events), { kind: 'resume', id: own })).toEqual({ reason })
+    expect(await readTurn(() => stream(events), { kind: 'resume', id: own })).toEqual({ reason })
   })
 })

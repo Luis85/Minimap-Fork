@@ -1,6 +1,8 @@
 /** Wie ein Gedanke das Ende seines Turns liest (agents-actors-and-personas/71): Antwort oder Grund, und welche Session bleibt. */
 import { describe, expect, it } from 'vitest'
+import { brokenStarts } from '@tests/fakes/broken-turn-starts'
 import { runThought } from '@src/main/agents/thought'
+import type { AgentTurns } from '@src/main/ports/agent-provider'
 import type { TurnEvent } from '@src/shared/agent-provider'
 import { absolutePath, type SessionId } from '@src/shared/brands'
 import { catalogueTexts } from '@src/shared/prompts/text-of'
@@ -11,19 +13,12 @@ const bound = (sessionId: SessionId): TurnEvent => ({ kind: 'session-bound', ses
 const reply: TurnEvent = { kind: 'result', decision: { kind: 'reply', body: 'Ja.' } }
 const failure = (reason: Extract<TurnEvent, { kind: 'failure' }>['reason']): TurnEvent => ({ kind: 'failure', reason })
 
-/** Ein Gedanke, dessen Turn diese Ereignisse liefert; ein `Error` darunter wirft an seiner Stelle. */
-const think = (kind: 'new' | 'resume', ...events: unknown[]) =>
+/** Ein Gedanke, dessen Turn so beginnt. */
+const thinkWith = (kind: 'new' | 'resume', startTurn: AgentTurns['startTurn']) =>
   runThought(
     {
       connected: async () => true,
-      turns: {
-        async *startTurn() {
-          for (const event of events) {
-            if (event instanceof Error) throw event
-            yield event as TurnEvent
-          }
-        }
-      },
+      turns: { startTurn },
       reserve: () => ({ dispose: () => undefined }),
       access: () => undefined,
       promptText: catalogueTexts('de')
@@ -40,6 +35,15 @@ const think = (kind: 'new' | 'resume', ...events: unknown[]) =>
     { runId: 'r1', now: 0 },
     new AbortController().signal
   )
+
+/** Ein Gedanke, dessen Turn diese Ereignisse liefert; ein `Error` darunter wirft an seiner Stelle. */
+const think = (kind: 'new' | 'resume', ...events: unknown[]) =>
+  thinkWith(kind, async function* () {
+    for (const event of events) {
+      if (event instanceof Error) throw event
+      yield event as TurnEvent
+    }
+  })
 
 describe('Ende eines Gedankens', () => {
   it.each<[string, 'new' | 'resume', unknown[], object]>([
@@ -61,6 +65,10 @@ describe('Ende eines Gedankens', () => {
     ['Wurf', 'resume', [new Error('weg')], { fault: 'unclear', session: own }]
   ])('%s', async (_name, kind, events, end) => {
     expect(await think(kind, ...events)).toEqual(end)
+  })
+
+  it.each(brokenStarts)('%s ist ein unklarer Ausgang, und die Session bleibt (AGENT-36)', async (_name, startTurn) => {
+    expect(await thinkWith('resume', startTurn)).toEqual({ fault: 'unclear', session: own })
   })
 
   it('eine fremde Session beim Fortsetzen ist ein unklarer Ausgang, und die eigene bleibt (REL-11)', async () => {

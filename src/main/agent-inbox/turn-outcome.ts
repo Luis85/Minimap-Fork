@@ -18,7 +18,7 @@ export async function collectTurn(
   onText: (chunk: string) => void,
   onSessionBound?: (sessionId: SessionId) => void
 ): Promise<TurnOutcome> {
-  const read = await readTurn(turns.startTurn(input, signal), input.session, {
+  const read = await readTurn(() => turns.startTurn(input, signal), input.session, {
     // Nach dem Abbruch zeigt niemand mehr Text.
     onText: (chunk) => {
       if (!signal.aborted) onText(chunk)

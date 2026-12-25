@@ -62,7 +62,9 @@ const answerOf = (decision: TurnDecision): Pick<ThoughtEnd, 'answer' | 'fault'> 
 
 async function collect(turns: AgentTurns, input: TurnInput, signal: AbortSignal): Promise<ThoughtEnd> {
   let bound = input.session.kind === 'resume' ? input.session.id : undefined
-  const read = await readTurn(turns.startTurn(input, signal), input.session, { onSessionBound: (id) => (bound = id) })
+  const read = await readTurn(() => turns.startTurn(input, signal), input.session, {
+    onSessionBound: (id) => (bound = id)
+  })
   const kept = bound && { session: bound }
   // Nach einem ungültigen Ereignis beginnt der nächste Gedanke eine neue Session; ein unklarer Ausgang behält sie.
   if ('reason' in read) return { fault: read.reason, ...(read.reason === 'unclear' && kept) }
