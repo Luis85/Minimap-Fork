@@ -341,8 +341,12 @@ _Avoid_: Fabrik, Schwarm
 Die Sitzung, die den Skill `factory` ausführt. Sie schneidet das Vorhaben, verteilt es, entscheidet, was der Plan hergibt, und berichtet dem Nutzer; sie baut und mergt nicht. Nur in Skills und Doku.
 _Avoid_: Haupt-Orchestrator
 
+**Leitstand**:
+Die Seite, auf der der Nutzer eine *Factory* überblickt und steuert: Kurzfassung, Fortschritt des ganzen Vorhabens, was hakt, was er entscheiden muss, und Knöpfe für Antwort und Tempo. Ein privates Artefakt außerhalb der App.
+_Avoid_: Statusseite, Dashboard
+
 **Fachbereich**:
-Eine Cloud-Sitzung der *Factory* mit einer Aufgabe, etwa Bau, Review, Improvement oder Release Readiness. Sie leitet ihre Unteragenten selbst; hier heißt sie auch Orchestrator, anders als der *Orchestrator* des Autopilots.
+Eine Cloud-Sitzung der *Factory* mit einer Aufgabe, etwa Bau, Merge, Review, Improvement oder Release Readiness. Sie leitet ihre Unteragenten selbst; hier heißt sie auch Orchestrator, anders als der *Orchestrator* des Autopilots.
 _Avoid_: Rolle, *Bereich* (der ordnet Tickets)
 
 **Auslöserspalte**:
