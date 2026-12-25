@@ -80,7 +80,10 @@ function setup({ server = true, allowed = true, held = Promise.resolve() } = {})
     const token = options.env?.['MINIMAP_AGENT_TOKEN']
     seen.push({ args, stdin: options.stdin, agent: token && tokens.recognize(token) })
     if (token) presented.push(token)
-    await held
+    const stopped = new Promise<'stopped'>((resolve) =>
+      options.signal.addEventListener('abort', () => resolve('stopped'), { once: true })
+    )
+    if ((await Promise.race([held, stopped])) === 'stopped') return { reason: 'canceled' }
     write({ type: 'system', subtype: 'init', session_id })
     write({ type: 'result', is_error: false, session_id, structured_output: { kind: 'reply', body: 'Das Board.' } })
     return { exitCode: 0, stderr: '' }
@@ -140,6 +143,22 @@ describe('Minimap-Agenten im Zusammenbau', () => {
     expect(contributions.runningWork()).toEqual([])
     opened.dispose()
     tokens.dispose()
+  })
+
+  it('beendet mit „Stoppen“ nur den Prozess dieses Gedankens; der andere Chat bekommt seine Antwort (REL-4)', async () => {
+    let release = (): void => undefined
+    const held = new Promise<void>((resolve) => (release = resolve))
+    const { agents, contributions, open, replies, seen } = setup({ held })
+    open.push({ chat: 'c2', id: 'zwei', text: 'Und hier?' })
+    contributions.environmentOpened(root)
+    await vi.waitFor(() => expect(seen).toHaveLength(2))
+    expect(agents.stop(root, { agent: SHIPPED_AGENT_ID, chat: 'c1', message })).toBe(true)
+    await vi.waitFor(() => expect(replies).toHaveLength(1))
+    const { replies: texts, faults } = messages().agentMessages.shipped
+    expect(replies[0]).toMatchObject({ chat: 'c1', message, text: texts.thoughtFailed(faults.canceled) })
+    release()
+    await vi.waitFor(() => expect(replies).toHaveLength(2))
+    expect(replies[1]).toMatchObject({ chat: 'c2', text: 'Das Board.' })
   })
 
   it('denkt ohne Server und Token, wenn der Schalter der Agenten-API aus ist', async () => {

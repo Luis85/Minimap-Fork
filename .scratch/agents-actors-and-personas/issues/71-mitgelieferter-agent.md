@@ -41,3 +41,9 @@
 - Nicht gebaut: der Ast „Mensch schreibt: warten“; die Inbox meldet kein Tippen.
 - Offen bis agenten-zugriff/22: `view.show` über das Tor (`AgentOperations`, `operations` in `src/main/app/minimap-agents-parts.ts`). Bis dahin antwortet der Agent ohne Ansicht.
 - Offen: Live-Prüfung in der App.
+
+**2026-12-25, REL-4 und REL-7 behoben (Schreiber):**
+
+- Unter der eigenen Nachricht steht der Stand des mitgelieferten Agenten mit den Wörtern der Zustellung („in Arbeit“ mit „Stoppen“, „wartet“, „gescheitert“ mit Grund, „abgebrochen“); ruht der Agent, „angehalten“ mit Grund. Quelle ist `AgentOverview.work`, aus ihr zählt auch „Offene Aufträge“ im Profil.
+- „Stoppen“ (`minimap-agents.stop`) bricht nur den Gedanken zu dieser Nachricht ab. Der Agent antwortet dann „Kein Ergebnis: Abgebrochen.“, die nächste wartende Nachricht kommt an die Reihe, und sein Status nennt keinen Ausfall.
+- Offen: Live-Prüfung in der App.

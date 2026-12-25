@@ -35,6 +35,10 @@ export function routeMinimapAgents(
     list: async (_input, sender) => {
       const environment = environmentOf(sender)
       return (environment && (await agents?.overview(environment))) || []
+    },
+    stop: async (thought, sender) => {
+      const environment = environmentOf(sender)
+      return environment && agents?.stop(environment, thought) ? { ok: true } : { reason: 'not-running' }
     }
   })
   return {
