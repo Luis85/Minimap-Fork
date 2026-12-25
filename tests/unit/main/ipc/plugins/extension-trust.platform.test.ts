@@ -8,7 +8,7 @@ import { jsonExtensions } from '@src/main/adapters/app-data/extension-profile'
 import { mkdir, mkdtemp, realpath, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import { extensionUrl } from '@src/shared/extension-api/hosting'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
@@ -209,5 +209,19 @@ describe('Vertrauen zurücknehmen', () => {
     expect(files.get(APP_FILES.extensionTrust)).toEqual({})
     expect(states(await extensions.list(first))).toEqual({ linter: { kind: 'untrusted' }, team: { kind: 'untrusted' } })
     expect((await extensions.respond(extensionUrl('team', 'dist/renderer.js', scope))).status).toBe(404)
+  })
+
+  it('lässt es sich nicht speichern, bleibt alles, wie es war: vertraut, Dateien, Haupt-Teile (erweiterungen/96)', async () => {
+    const { appData } = memoryAppData()
+    const extensions = loader(appData)
+    await extensions.trust(first, hashes(await extensions.list(first)))
+    const scope = (await extensions.list(first)).find(({ id }) => id === 'team')?.scope
+    const told = vi.fn()
+    extensions.onChanged(told)
+    vi.mocked(appData.update).mockReturnValueOnce({ ok: false, reason: 'io' })
+    expect(extensions.revokeTrust(first)).toEqual({ reason: 'failed' })
+    expect(told).not.toHaveBeenCalled()
+    expect((await extensions.respond(extensionUrl('team', 'dist/renderer.js', scope))).status).toBe(200)
+    expect(states(await extensions.list(first))).toEqual({ linter: { kind: 'ready' }, team: { kind: 'ready' } })
   })
 })
