@@ -546,6 +546,7 @@ Der mittlere Weg (Stufe 0, Register, Felder und rechte Leiste, Probe) ist nicht 
 108. **Nutzer-Erweiterungen bekommen Ansichten und Ersetzen erst mit ihrem eigenen Plan** (Luis, 25.12.2026). Nennt ein Manifest `views`, `replaces` oder einen Behälter nur für den Kern, wird es mit Grund abgelehnt, nicht still gekürzt. Die Übersetzung aus A20 prüft nur der Unit-Test. · betrifft A20, Tickets 21, 30, 41, 72
 109. **Gemessen werden die 100 ms in der echten App** (Luis, 25.12.2026): vom Auslösen bis zum ersten gezeichneten Bild, Ansicht schon geladen, zehn Läufe auf demselben Rechner, es zählt der Median. Der heutige Wert wird vor dem Umbau gemessen. Das entscheidet die offene Messweise aus Entscheidung 89. · betrifft A9, Tickets 22, 39
 110. **Eine Pfadliste für Ausgangs- und Zielwert, dazu Commits je Woche als Messgröße** (Luis, 25.12.2026). Zu starke Sätze im Plan und im ADR 0060 werden berichtigt. · betrifft Ziel, A14, Tickets 33, 38
+111. **Zwei Ergänzungen der Sitzung am Entwurf gelten** (Luis, 25.12.2026, „beide Ergänzungen passen so“). Stores und reine Module eines Bereichs erreichen die schmale API über `src/renderer/src/frame/frame-api.ts`. „Alles einklappen“ und „Neu“ gehören zur jeweiligen Ansicht, „Im Explorer zeigen“ wird ein Befehl der Erweiterung `explorer`, die Reiter des Studios rechts werden eine Ansicht des Studios. · betrifft A8, A17, Tickets 25, 28, 36
 
 ## Stufen
 
