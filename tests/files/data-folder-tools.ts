@@ -12,13 +12,15 @@ import type { ExtensionToolName } from '../../src/shared/extension-tools/tools'
 import { SECRET_NAME, SECRET_TEXT, type DataFolderWorld } from './data-folder-world'
 import type { ProbeEntry } from './data-folder-probe'
 import { succeeded } from './data-folder-operations'
-import { CHECK_TAB_ROWS, DEV_BROWSER_ROWS } from './data-folder-studio'
+import { CHECK_TAB_ROWS, DEV_BROWSER_ROWS, type StudioRow } from './data-folder-studio'
 
 export type ToolRow =
   | { files: 'none'; input: unknown }
   | { files: 'rule'; probe: ProbeEntry }
   /** Läuft in einem eigenen Test, der jedes Werkzeug des Servers ruft. */
   | { files: 'none' | 'rule'; test: string }
+  /** Ein Werkzeug des Studios ohne Dateien, mit seiner Eingabe an die Verbindung (`studioOver`). */
+  | Extract<StudioRow, { files: 'none' }>
 
 const FILE = `ordner/${SECRET_NAME}.md`
 

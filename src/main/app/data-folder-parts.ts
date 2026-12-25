@@ -8,10 +8,9 @@ import type { AbsolutePath } from '../../shared/brands'
 import { sandboxRoot } from '../../shared/sandbox/root'
 import { createDataFolder } from '../data-folder'
 import { personalFiles } from '../adapters/app-data/personal-files'
-import type { DataFolder } from '../ports/data-folder'
+import type { DataFolder, KnowsDataFolder } from '../ports/data-folder'
 import type { HostPlatform } from '../ports/host-platform'
 import type { RealPlaces } from '../ports/real-places'
-import type { AppParts } from './app-parts'
 
 interface UserDataFolder {
   file(...parts: string[]): AbsolutePath
@@ -32,8 +31,19 @@ export const dataFolderOf = (appFiles: UserDataFolder, platform: SystemOf, place
     personalFiles
   })
 
+/**
+ * Was die Regel von den Teilen der App braucht. Nicht `AppParts` selbst: Das Startprogramm der Inbox importiert diese
+ * Datei und zöge sonst den ganzen Zusammenbau in die Typprüfung von `scripts/`.
+ */
+interface PartsWithFiles {
+  platform: SystemOf
+  realPlaces: RealPlaces
+  files: KnowsDataFolder
+  gitFiles: KnowsDataFolder
+}
+
 /** Die Teile der App, deren Dateien den Datenordner kennen. */
-export function withDataFolder(parts: AppParts, appFiles: UserDataFolder): AppParts {
+export function withDataFolder<P extends PartsWithFiles>(parts: P, appFiles: UserDataFolder): P {
   const dataFolder = dataFolderOf(appFiles, parts.platform, parts.realPlaces)
   return {
     ...parts,

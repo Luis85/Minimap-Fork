@@ -52,7 +52,8 @@ async function creationRefusal(
   after: () => Promise<{ snapshot: WorkflowSnapshot }>
 ) {
   // Führt der Ordner der Tickets hinaus, gibt es das Ziel für den Aufrufer nicht (agenten-zugriff/65).
-  if (result.kind === 'failed') return result.reason === 'outside' ? 'not-found' : 'write-failed'
+  if (result.kind === 'failed' && result.reason === 'outside') return 'not-found'
+  if (result.kind !== 'invalid') return 'write-failed'
   if (result.reason === 'sunset') return 'feature-sunset'
   if (result.reason !== 'root') return 'write-failed'
   return (await after()).snapshot.problem ? 'board-unavailable' : 'not-found'
