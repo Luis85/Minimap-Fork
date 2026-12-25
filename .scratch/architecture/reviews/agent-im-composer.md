@@ -228,3 +228,20 @@ Neu, alle P2:
 | AGENT-19 | `src/main/agent-inbox/search.ts:127` | Die Suche nach „Minimap“ findet die Chats des Agenten nicht, nur „assistant“ (älter) | Namen im Index ergänzen |
 
 **AGENT-10** gilt jetzt auch für `minimap-agents.stop`: ein schreibender Eintrag im Fenstervertrag ohne Operation und ohne Vormerkung. Eine Zeile je für `list`, `changed` und `stop` in der Einordnung genügt.
+
+## Nachprüfung AGENT-1, 25. Dezember 2026
+
+Zwei Prüfer (Grenze und Ausfall, Verlust beim Kürzen) und je ein Gegenprüfer auf `0fea2ea01`. **AGENT-1 (P0) ist weg, beide Ursachen. `a8a26082f` (`pr-369/befunde-agent-fenster`) darf gemergt werden**, mit AGENT-1, AGENT-2, AGENT-6, AGENT-N1 und REL-1.
+
+- Die drei Nachstellungen laufen mit je 1600 Nachrichten und vier Neustarts durch, das Journal bleibt bei rund 0,5 MB. Antworten bis 1 Mio. Zeichen kommen an, auch nach dem Neustart.
+- Ein auf dem alten Stand kaputtes Journal ist wieder lesbar: 30 Sessions erhalten, die offene Antwort nachgeholt. Achtmal SIGKILL während des Betriebs: immer lesbar.
+- 28 Zufallsläufe mit Neustarts: keine doppelte Antwort, keine fremde Session; ohne Antwort blieb nur, was bei der Zustellung abgelehnt wurde. Alle 40 ruhenden Chats setzen ihre Session fort. Der alte Stand fiel in 3 von 12 gleichen Läufen dauerhaft aus.
+- Keine `expect`-Zeile geändert, 25 der neuen Tests sind auf dem alten Code rot. Nicht geprüft: echte App, echter Anbieter, Windows. Ohne Ergebnis blieb eine Probe mit 300 zugleich offenen Antworten aus Steuerzeichen (Zeitgrenze).
+
+Neu durch die Behebung, alle P2:
+
+- **AGENT-20. Zuerst beheben.** Nach Kürzen und Neustart verlieren „gescheitert“ und „abgebrochen“ ihren Grund oder verschwinden ganz. Eine nicht zugestellte Nachricht steht dann ohne Antwort und ohne Stand im Chat; das nimmt einen Teil von REL-4 zurück. Stelle: `pruned` in `src/shared/agents/world.ts`, gelesen von `workOf` in `overview.ts`. Vorschlag: `undelivered` als Kennung mit Grund, dazu Gedanken mit `fault` und Quittungen mit `reason` ohne Texte behalten; Test über `agentWork` nach Kürzen und Neustart.
+- **AGENT-21.** Das Kürzen behält die letzten 20 Nachrichten eines Chats ganz oder gar nicht (ab rund 6.900 Zeichen je Antwort: keine). Beginnt der Chat danach eine neue Session, kennt der Agent den Verlauf nicht mehr, und der Nutzer erfährt es nicht. Der erste Prüfer stufte das als P1 ein. Der Gegenprüfer stellte es nur bei bestimmten Größen nach; es braucht viel Verkehr, einen Neustart und eine verlorene Session oder andere Umgebung, und kein Kriterium nennt es. Darum P2, mit E250 aber wichtiger. Vorschlag: den Verlauf aus dem Chat lesen (`AgentChats`) oder von der jüngsten Nachricht an einzeln aufnehmen.
+- **AGENT-22.** Nach einem Absturz zwischen Versand und Quittung bei fast vollem Journal gilt eine zugestellte lange Antwort als nicht zugestellt, weil Teil 1 vom Konflikt ausgenommen ist (`agent-chats.ts`, `reply`).
+- **AGENT-23.** Zwei zugesagte Regeln zur Session sind ungetestet: `open.size > 0` zu `false` und 128 zu 8 KiB bleiben grün. Fall 0 in `journal.test.ts` braucht unter Last bis 4,6 s bei 5 s Frist und war einmal rot (Ursache nicht belegt); auch ihm 20 s geben.
+- **Zu AGENT-8:** Ab einigen Hundert Chats vergisst das Journal Sessions; nach dem Neustart nennt `ownSessions` sie nicht mehr. Mit AGENT-8 lösen: alle je benutzten Kennungen merken.
