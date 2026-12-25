@@ -83,12 +83,13 @@ function unpack(text: string): TransferData | undefined {
   return { model, summary, subprocesses: children }
 }
 
-export function decode(text: string): TransferData | undefined {
+/** `xml` heißt: Schon das XML lässt sich nicht lesen. Der Import-Dialog hat dafür einen eigenen Satz. */
+export function decode(text: string): TransferData | { reason: 'xml' } | undefined {
   if (new TextEncoder().encode(text).length > maxTransferBytes) return undefined
   const source = text.trim()
   if (source.startsWith('{')) return unpack(source)
   const xml = readBpmn(source)
-  if ('reason' in xml) return undefined
+  if ('reason' in xml) return xml.reason === 'xml' ? { reason: xml.reason } : undefined
   const model = portable(xml.definition)
   if (model) return { model, summary: describe(model, false), metadata: xml.metadata, subprocesses: [] }
 }

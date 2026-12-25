@@ -1,6 +1,6 @@
 # Einordnung der Profildateien und Schlüssel (Vorarbeit zu app-rahmen/116)
 
-Stand: Worktree `feature/zielarchitektur-umbau-tickets`, nur aus dem Code gelesen (kein echtes Profil). Grundlage: Plan `.scratch/architecture/specs/zielarchitektur.md`, Abschnitt „Einstellungen“, A14, A15, A28, E82, E88, E101. Alle Einordnungen sind Vorschläge für die Entscheidung des Nutzers.
+Stand: Worktree `feature/zielarchitektur-umbau-tickets`, nur aus dem Code gelesen (kein echtes Profil). Grundlage: Plan `.scratch/architecture/specs/zielarchitektur.md`, Abschnitt „Einstellungen“, A14, A15, A28, E82, E88, E101. Alle Einordnungen sind Vorschläge für die Entscheidung des Nutzers. Nachgeführt am 25.12.2026 nach dem Abgleich mit `main` (Pull Request #79): fünf Dateien aus `APP_FILES` (`whiteboards-personal.json`, `whiteboard-views.json`, `pull-request-watch.json`, `workflow-proposals.json`, `session-server-files.json`) und der Ordner `whiteboards/`. Keine davon ist eine Einstellung oder trägt Rechte; die 67 Einstellungen aus E131 bleiben.
 
 ## Zusammenfassung
 
@@ -11,10 +11,10 @@ Eine Zeile ist ein Schlüssel oder ein Teil einer Datei: Eine Datei, die Verschi
 | Tabelle | Einstellung | Zustand der Oberfläche | Bestand | Laufzeitdaten | Zeilen |
 |---|---|---|---|---|---|
 | A · Schlüssel in `settings.json` (59 Kern, 4 Kern-Erweiterungen) | 36 | 25 | 0 | 2 | 63 |
-| B · Dateien aus `APP_FILES` (69 ohne `settings.json`, in Teilen) | 21 | 11 | 22 | 31 | 85 |
-| C · weitere Dateien und Ordner im Profil | 5 | 0 | 9 | 22 | 36 |
+| B · Dateien aus `APP_FILES` (74 ohne `settings.json`, in Teilen) | 21 | 12 | 24 | 33 | 90 |
+| C · weitere Dateien und Ordner im Profil | 5 | 0 | 10 | 22 | 37 |
 | D · Projektordner | 5 | 0 | 6 | 2 | 13 |
-| **Summe** | **67** | **36** | **37** | **57** | **197** |
+| **Summe** | **67** | **37** | **40** | **59** | **203** |
 
 Von den 67 Zeilen der Art Einstellung: Geltung `app` 39, `folder` 22, offen 6. Von den `folder`-Zeilen liegen 5 schon im Projekt (Tabelle D). Von den 17 im Profil tragen 14 Rechte und bleiben darum im Profil je Ordner; zwei ohne Rechte gehörten mit `folder` ins Projekt (`workflow.json`, `studio-rules.json`), bei einer sind die Rechte offen (Grenzen der Inbox, Empfehlung: Profil).
 
@@ -219,7 +219,7 @@ Von 14 Kern-Erweiterungen (`src/shared/plugins/index.ts`) deklarieren zwei Einst
 
 ## Tabelle B: Dateien aus `APP_FILES` im Profil
 
-Alle 70 Einträge von `APP_FILES` (`src/main/ports/app-data.ts`); geschrieben über den Port `AppData` (`src/main/adapters/app-data/index.ts`, je Datei ein JSON-Objekt mit `version`). „Schreiber“ nennt den Adapter und, wo er nur durchreicht, das Modul dahinter.
+Alle 75 Einträge von `APP_FILES` (`src/main/ports/app-data.ts`); geschrieben über den Port `AppData` (`src/main/adapters/app-data/index.ts`, je Datei ein JSON-Objekt mit `version`). „Schreiber“ nennt den Adapter und, wo er nur durchreicht, das Modul dahinter.
 
 | Datei · Teil | Schlüssel in `APP_FILES` | Schreiber | Inhalt | Art | Geltung | je Ordner heute | trägt Rechte | strengster Wert | Geheimnis | Anmerkung |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -254,6 +254,7 @@ Alle 70 Einträge von `APP_FILES` (`src/main/ports/app-data.ts`); geschrieben ü
 | `right-sidebar.json` | rightSidebar | src/main/adapters/app-data/right-sidebar-store.ts` | Je Umgebung der Inhalt der rechten Seitenleiste | Zustand der Oberfläche | – | ja | nein | – | nein |  |
 | `workspace-library.json` · Vorlagen und Ansichten | workspaceLibrary | src/main/adapters/app-data/workspace-library.ts` | `presets` (benannte Layout-Vorlagen, alle Ordner) und je `folder:<Pfad>` benannte Ansichten | Bestand | – | teils | nein | – | nein |  |
 | `workspace-library.json` · aktiver Stand | workspaceLibrary | wie oben | Je `folder:<Pfad>` der aktive Workspace und sein Entwurf | Zustand der Oberfläche | – | ja | nein | – | nein |  |
+| `pull-request-watch.json` | pullRequestWatch | `src/main/adapters/app-data/pull-request-watch.ts` | Je Umgebung der letzte Stand der Pull Requests, solange ein Autopilot auf sie hört | Laufzeitdaten | – | ja | nein | – | nein | Ersetzbar: Ein beschädigter Stand kostet nur einen Vergleich. |
 | `worktrees.json` | worktrees | src/main/adapters/app-data/worktree-profile.ts` | Je Ordner und Worktree: Besitzer, Basis, Portbasis, „entfernt“, „vorbereitet“ | Laufzeitdaten | – | ja | nein | – | nein |  |
 | `worktree-setup.json` | worktreeSetup | src/main/adapters/app-data/worktree-profile.ts` | Je Ordner die freigegebenen Befehle der Vorbereitung (`commands`) | Einstellung | folder | ja | ja (Vorschlag: Freigabe, Shell-Befehle aus `.minimap/worktree.json` auszuführen) | keine Freigabe (heute: unlesbar ist `unavailable`) | nein | Bleibt im Profil je Ordner. Muster „Projekt nennt, Profil erlaubt“. |
 | `extra-choices.json` | extraChoices | src/main/adapters/app-data/extra-choices.ts` | `[Umgebung, Ticket, Worktree, Auftrag, Stand]` → Entscheidungen zu Zusatzänderungen | Laufzeitdaten | – | ja | nein | – | nein | Zustimmung des Prüfers zu einem Stand, kein Zugriff. |
@@ -270,6 +271,7 @@ Alle 70 Einträge von `APP_FILES` (`src/main/ports/app-data.ts`); geschrieben ü
 | `provider-settings.json` · `last:<Ordner>` | providerSettings | wie oben | Zuletzt benutztes Ziel je Ordner | Zustand der Oberfläche | – | ja | nein | – | nein |  |
 | `provider-settings.json` · `file` | providerSettings | src/main/adapters/app-data/call-files.ts` (`legacyCodex`) | Alter Pfad des Codex-Programms | Laufzeitdaten | – | nein | nein | – | nein | Altlast; der Wert steht heute in `cli-calls.json`. |
 | `workflow-triggers.json` | workflowTriggers | src/main/adapters/app-data/workflow-profile.ts` | `actor` (`human:<uuid>`) und `entries`: Aktivierungen von Workflow-Auslösern mit `keys`, Auslöser, Stand, Cursor | Bestand | – | ja (im Eintrag) | ja (eine Aktivierung lässt einen Workflow mit ihren Rechten von selbst laufen) | keine Aktivierung | nein | Register, siehe offen 7. |
+| `workflow-proposals.json` | workflowProposals | `src/main/adapters/app-data/workflow-profile.ts` | `entries`: Vorschläge der Agenten für Autopiloten, bis ein Mensch sie einschaltet oder verwirft | Bestand | – | ja (im Eintrag) | nein (ein Vorschlag läuft erst, wenn der Mensch ihn einschaltet) | – | nein | Von Agenten geschrieben; beim Mitnehmen eines Ordners verworfen (`folder-rules.ts`). |
 | `autopilot.json` · `config` | autopilot | src/main/adapters/app-data/autopilot-store.ts` | Je Ordner: `on`, `trigger`, `scope`, `concurrency`, `timeLimit`, `reviewLimit`, `cleanupMerged`, `fetchMinutes`, `templates`, `provider`, `model`, `effort`, `profile` | Einstellung | folder | ja | ja (Vorschlag: `on` startet Sessions ohne Klick, `profile` ist ihr Rechteprofil) | `on: false` (= Vorgabe); `profile`: `read-only` (≠ Vorgabe: ein ungültiges Profil fällt heute auf `workspace`, das weiteste der drei: `read-only`, `approval`, `workspace`) | nein | Bleibt im Profil je Ordner; der Code nennt das ausdrücklich („nie in `workflow.json`“, Q4). Siehe offen 5. |
 | `autopilot.json` · `memory` | autopilot | wie oben | Je Ordner Fehlstarts, Anhalten, gescheiterte Starts je Ticket | Laufzeitdaten | – | ja | nein | – | nein |  |
 | `autopilot-runs.json` | autopilotRuns | src/main/adapters/app-data/runs-store.ts` | Verlauf der Läufe je Ordner | Laufzeitdaten | – | ja | nein | – | nein |  |
@@ -293,6 +295,7 @@ Alle 70 Einträge von `APP_FILES` (`src/main/ports/app-data.ts`); geschrieben ü
 | `studio-tool.json` | studioTool | src/main/adapters/app-data/studio-profile.ts` | Session → Schlüssel ihrer Datei für `--mcp-config`, Umgebung, Wurzel | Laufzeitdaten | – | ja (im Eintrag) | nein | – | nein |  |
 | `studio-rules.json` | studioRules | src/main/adapters/app-data/studio-profile.ts` | Je Umgebung die gewählte Regel (`revision`, `gap`, Hash der Definition) | Einstellung | folder | ja | nein | – | nein | **Profil → Projekt**, wenn `folder`. Zweck der Regel nicht gelesen; siehe offen 13. |
 | `interaction-settings.json` | interactionSettings | src/main/adapters/app-data/interaction-profile.ts` für `src/main/interaction-mcp/settings.ts` | Je Umgebung `{ enabled }`: bekommt sie den MCP-Server `minimap-interactions` | Einstellung | folder | ja | ja (E88: Schalter eines MCP-Servers) | aus (≠ Vorgabe: ein ungültiger Eintrag gilt heute als „ohne Eintrag“ und fällt auf `interactionsDefault`, das an sein kann) | nein | Bleibt im Profil je Ordner. |
+| `session-server-files.json` | sessionServerFiles | `src/main/adapters/app-data/profile.ts` für `src/main/agent-api/session-server-files.ts` | Session aus `claude --bg` → Schlüssel ihrer Datei für `--mcp-config` mit dem Server `minimap`, Ordner | Laufzeitdaten | – | ja (im Eintrag) | nein | – | nein (die Tokens stehen in den Dateien selbst) | Nachfolger von `interaction-sessions.json`, dessen Einträge weiter zählen. |
 | `interaction-sessions.json` | interactionSessions | src/main/adapters/app-data/interaction-profile.ts` | Session aus `claude --bg` → ihre Datei für `--mcp-config` | Laufzeitdaten | – | ja (im Eintrag) | nein | – | nein |  |
 | `recent-items.json` | recentItems | src/main/adapters/app-data/recents.ts` | Zuletzt geöffnete Elemente je Umgebung | Zustand der Oberfläche | – | ja | nein | – | nein |  |
 | `interactions.json` | interactions | src/main/adapters/app-data/interaction-store.ts` | Je Umgebung Interaktionsseiten: Stände, Fassungen, Antworten, Zustellaufträge | Laufzeitdaten | – | ja | nein | – | nein | Enthält Antworttexte des Nutzers. |
@@ -309,6 +312,8 @@ Alle 70 Einträge von `APP_FILES` (`src/main/ports/app-data.ts`); geschrieben ü
 | `cli-calls.json` · `paths.<weg>.env` | cliCalls | wie oben | Zusatzvariablen je Weg: `name`, `value`, optional `secret` | Einstellung | app | nein | ja (Vorschlag, wie oben) | keine Variable | ja: `value` im Klartext; `secret` kürzt nur Vorschau und Protokoll | Zweites Klartext-Geheimnis neben `ollamaMcpServers[].env`. |
 | `accounts.json` | accounts | `storedFile` in src/main/adapters/app-data/call-files.ts`, Form in `src/shared/accounts/register.ts` | `accounts`: Name, Anbieter, Konfigurationsordner, gehashte Kontokennung; `removed` | Bestand | – | nein | nein | – | nein (nur Hash und Ordnerpfad) |  |
 | `session-accounts.json` | sessionAccounts | src/main/adapters/app-data/account-bindings.ts` | Session → Instanz ihres Kontos | Laufzeitdaten | – | nein | nein | – | nein |  |
+| `whiteboards-personal.json` | whiteboardsPersonal | `src/main/adapters/app-data/whiteboard-profile.ts` für `src/main/ipc/plugins/canvas/library/` | Index der persönlichen Whiteboards: Gruppen, Archiv, Vorlagen, Herkunft | Bestand | – | nein | nein | – | nein | Nennt Namen und Pfade; nur der Besitzer liest ihn (E267). Geht an den Dienst `profile` (erweiterungen/57). |
+| `whiteboard-views.json` | whiteboardViews | `src/main/adapters/app-data/whiteboard-profile.ts` für `src/main/ipc/plugins/canvas/library/` | Anheftungen und Reihenfolge der Whiteboards: `project` je Umgebung, `personal` | Zustand der Oberfläche | – | teils | nein | – | nein | Der Teil `personal` gehört nur dem Besitzer (E267). Geht an den Dienst `profile` (erweiterungen/57). |
 
 ## Tabelle C: weitere Dateien und Ordner im Profil
 
@@ -345,6 +350,7 @@ Alle 70 Einträge von `APP_FILES` (`src/main/ports/app-data.ts`); geschrieben ü
 | `agent-inbox/<SHA-256>.jsonl` · Grenzen | wie oben | Im Journal als Eintrag `settings`: `paused`, `activations`, `delegations`, `chainMinutes`, `concurrent`, `turnMinutes`, `hourly`, `perAgent`, `queue`, `activeChains` | Einstellung | folder | ja | offen (Laufgrenzen für Agenten) | `paused: true` oder die Vorgaben (8, 4, 30 min, 2, 10 min) | nein | Eine Einstellung im Journal; steht auf der Einstellungsseite („limits“). Siehe offen 6. |
 | `events/` | `src/main/adapters/event-journal/` | Journal der Ereignisse, JSON-Zeilen je Tag, höchstens 7 Tage und 50 MB | Laufzeitdaten | – | nein | nein | – | nein |  |
 | `extensions/<id>/` | der Nutzer, die Werkzeuge „extensions“ | Nutzer-Erweiterungen für alle Ordner: `extension.json` und Bündel | Bestand | – | nein | nein | – | nein | Ihr Schalter steht in `pluginSwitches`. |
+| `whiteboards/` | `src/main/ipc/plugins/canvas/library/library.ts` | Die persönlichen Whiteboards und ihre Vorlagen (`.canvas`) | Bestand | – | nein | nein | – | nein | Liest und ändert nur der Besitzer (A11, E267). Erreichbar über den Port `whiteboardStore` (erweiterungen/57). |
 | `templates/` | `src/main/workflow/follow.ts` | Lokale Session-Vorlagen | Bestand | – | nein | nein | – | nein |  |
 | `setup-templates/` | `src/main/setup/context.ts` | Benutzervorlagen der Einrichtung | Bestand | – | nein | nein | – | nein |  |
 | `sessions.sqlite`, `session-backup-*`, `session-migration.lock`, `claude-evidence.json` | `src/main/adapters/sqlite/profile.ts` | Session-Speicher, Sicherung vor dem Umzug, Sperre, Nachweis | Laufzeitdaten | – | nein | nein | – | nein |  |

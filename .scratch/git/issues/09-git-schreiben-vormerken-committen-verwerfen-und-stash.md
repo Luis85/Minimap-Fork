@@ -8,7 +8,7 @@
 
 **Status:** ready-for-agent
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 9 · Entscheidungen 76, 116, 146, 97, 107
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 9 · Entscheidungen 76, 116, 146, 97, 107, 267
 
 **Anforderungen:** A2, A4, A11
 
@@ -30,5 +30,9 @@ Einträge (3): `gitActions.run`, `gitActions.suggestCommit`, `gitActions.cancelS
   - Prüfung: critical · Test je Art: Ohne Bestätigung bleiben Arbeitsordner, Index und Gegenstelle unverändert · manual
 - [ ] `gitActions.suggestCommit` startet einen Lauf zum Modell ohne Session und schreibt nichts ins Repository; `gitActions.cancelSuggest` wird der Abbruch dieses Aufrufs.
   - Prüfung: standard · Test mit einem Lauf zum Modell aus `tests/fakes/`: Der Abbruch beendet den Prozess · manual
+- [ ] Enthält die Umgebung das Profil von Minimap oder liegt sie darin, erreicht über diese Operationen nur `owner` persönliche Whiteboards (A11, E267). Würde eine Operation für einen anderen Aufrufer, auch mit `control`, eines vormerken, committen, verwerfen, in einen Stash legen oder überschreiben, antwortet sie mit einem geschlossenen Grund, und Arbeitsordner, Index und Stashes bleiben unverändert. `gitActions.suggestCommit` gibt für ihn nichts daraus an das Modell. Die Prüfung ist die Funktion aus dateien/96; wer zuerst drankommt, baut sie. Für `owner` bleibt es wie vorher.
+  - Prüfung: critical · Test je Art der Aktion und je Art von Aufrufer, die es beim Bau gibt, mit einem Repository, das das Profil enthält; Vergleich des Profils und des Index vorher und nachher; Test: Der Auftrag an das Modell aus `tests/fakes/` nennt weder Namen noch Inhalt · manual
 
 ## Comments
+
+- 2026-12-25 (zweite Prüfung der Einordnung von #79): Letztes Kriterium neu, das Gegenstück zu 08 und dateien/94.

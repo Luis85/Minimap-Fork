@@ -1,6 +1,6 @@
 /**
  * Was ein Befehl des Projekt-Kits ist (geteilte-domaene/10). Ein neuer Befehl ist ein Modul unter `commands/` und eine
- * Zeile in `commands/index.ts`; Aufruf, `--json`, Exit-Code und „Minimap nötig“ macht `run.ts` für alle gleich.
+ * Zeile in `commands/index.ts`; Aufruf, `--json`, Exit-Code und `needsMinimap` macht `run.ts` für alle gleich.
  */
 import type { ParseArgsConfig } from 'node:util'
 import type { Problem, ProjectFiles } from './files'
@@ -20,6 +20,8 @@ export interface Answer {
   problems?: Problem[]
   /** Was zu dem hinzukommt, das immer fehlt (`ALWAYS_NEEDS`). */
   needsMinimap?: Need[]
+  /** Nennt auch der Text, wofür Minimap nötig ist? `--json` nennt es immer (E254). */
+  showsNeeds?: boolean
   /** Endet auch ohne Unlesbares mit 1, etwa `spur --streng` bei einer Lücke. */
   failed?: boolean
 }
@@ -27,6 +29,8 @@ export interface Answer {
 /** Ein falscher Aufruf, als Satz (Exit 2). */
 export interface Misuse {
   misuse: string
+  /** Der Aufruf des Befehls (`callOf`), wenn es ihn gibt; der Text nennt ihn darunter. */
+  call?: string
 }
 
 export interface Call {
@@ -56,3 +60,6 @@ export interface Command {
   options: NonNullable<ParseArgsConfig['options']>
   run(call: Call, context: Context): Answer | Misuse
 }
+
+/** Wie der Befehl aufgerufen wird, wie in der Hilfe. */
+export const callOf = ({ name, usage }: Pick<Command, 'name' | 'usage'>): string => `${name} ${usage}`.trim()

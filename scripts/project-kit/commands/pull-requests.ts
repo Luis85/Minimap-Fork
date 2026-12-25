@@ -16,7 +16,7 @@ import {
   syncText,
   type PullRequestInfo
 } from '../pull-requests'
-import { heading, listLine } from '../text'
+import { heading, isNamed, listLine } from '../text'
 
 const needsMinimap = [LIVE_GITHUB, PERSONAL_NOTES]
 
@@ -42,11 +42,17 @@ export const pullRequestsCommand: Command = {
   options: { stufe: { type: 'string' }, offen: { type: 'boolean' } },
   run(call, { files }) {
     const wanted = call.text('stufe')
-    const stage = prStages.find((one) => one === wanted)
-    if (wanted !== undefined && !stage)
+    const stage =
+      wanted === undefined
+        ? undefined
+        : (prStages.find((one) => one === wanted) ??
+          [...prStages, null].find((one) => isNamed(stageTitle(one), wanted)))
+    if (wanted !== undefined && stage === undefined)
       return { misuse: `Die Stufe „${wanted}“ gibt es nicht. Stufen: ${prStages.join(', ')}.` }
     const { pullRequests: all, problems } = readPullRequests(files)
-    const shown = all.filter((one) => (!stage || one.stage === stage) && (!call.has('offen') || one.state === 'open'))
+    const shown = all.filter(
+      (one) => (stage === undefined || one.stage === stage) && (!call.has('offen') || one.state === 'open')
+    )
     const sync = lastSync(all)
     return {
       data: {
