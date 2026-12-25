@@ -25,6 +25,7 @@ Während der Arbeit legt der Agent Skills an, um Aufgaben zu automatisieren. Ver
 - **D5 Verwalten heißt finden, aufräumen und abgleichen:** Suchen, filtern, öffnen, anlegen, umbenennen, duplizieren und löschen, dazu der Abgleich zwischen beiden Ordnern.
 - **D6 Beim Abgleich gilt keine Fassung von selbst:** Beide Ordner sind gleichberechtigt. Waren sie gleich, schreibt Minimap beim Speichern beide. Weichen sie ab, zeigt es „abweichend“ und den Unterschied; der Nutzer übernimmt eine Seite oder führt beide zusammen. Verworfen: ein führender Ordner und „die neuere Fassung gewinnt“, weil dabei Änderungen verloren gehen.
 - **D7 Abgeglichen wird nur, was der Nutzer auswählt:** Je Skill legt man fest, für welche Agenten er gilt. Kommt einer dazu, entsteht die zweite Fassung nach einer Vorschau. Liegt ein Skill in beiden Ordnern, gilt er als verbunden; mehr speichert Minimap nicht. Später möglich: eine Vorgabe je Projekt für neue Skills.
+- **D8 Gemeinsamer Inhalt, eigene Angaben je Agent:** Name, Beschreibung, Anleitung und Begleitdateien sind in beiden Fassungen gleich. Freigaben und andere Sonderangaben (etwa `allowed-tools` oder `agents/openai.yaml`) bleiben beim jeweiligen Agenten und stehen im Editor getrennt. „Abweichend“ meint nur den gemeinsamen Teil. Verworfen: völlig gleiche Fassungen und ein Verbot von Sonderangaben.
 
 ## Offen
 

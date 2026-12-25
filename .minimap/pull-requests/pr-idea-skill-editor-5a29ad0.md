@@ -81,7 +81,7 @@ github:
 
 ## Offen
 
-1. Was geschieht beim Abgleich mit Angaben, die nur ein Agent versteht?
+1. Wann wird abgeglichen, und was sieht der Nutzer vor dem Schreiben?
 2. Unter welchen Regeln ändert Minimap Projekt-Skills, die es nicht selbst erzeugt hat? ADR 0035 erlaubt das bisher nicht, D2 braucht dafür eine neue ADR.
 3. Wie grenzt sich der Editor von den Workflow-Skills ab, die aus einer veröffentlichten Fassung entstehen?
 4. Welche der drei Mängel lassen sich aus Session-Daten erkennen, und bei welchen Anbietern? (Recherche)
@@ -101,6 +101,7 @@ github:
 - **D5 Verwalten heißt finden, aufräumen und abgleichen:** Suchen, filtern, öffnen und anlegen; umbenennen, duplizieren und löschen mit Vorschau und Anzeige betroffener Skills und Workflows; dazu der Abgleich eines Skills zwischen `.claude/skills/` und `.agents/skills/`. Entscheidung des Nutzers, alles von Anfang an zu haben. Folge: Die erste Version wird deutlich größer und braucht einen Schnitt in mehrere Tickets.
 - **D6 Beim Abgleich gilt keine Fassung von selbst:** Beide Ordner sind gleichberechtigt. Waren sie gleich, schreibt Minimap beim Speichern beide. Weichen sie ab, zeigt es „abweichend“ und den Unterschied, und der Nutzer übernimmt eine Seite oder führt beide zusammen. Grund: Agenten schreiben selbst in beide Ordner. Folge: Abweichungen brauchen gelegentlich eine Entscheidung.
 - **D7 Abgeglichen wird nur, was der Nutzer auswählt:** Im Editor legt man je Skill fest, für welche Agenten er gilt. Kommt einer dazu, legt Minimap die zweite Fassung nach einer Vorschau an. Liegt ein Skill in beiden Ordnern, gilt er als verbunden. Grund: Viele Skills sind nur für einen Agenten geschrieben, auch in diesem Projekt. Folge: Der Ordner allein bestimmt die Zuordnung, Minimap speichert nichts zusätzlich.
+- **D8 Gemeinsamer Inhalt, eigene Angaben je Agent:** Name, Beschreibung, Anleitung und Begleitdateien sind in beiden Fassungen gleich. Freigaben und andere Sonderangaben bleiben beim jeweiligen Agenten, der Editor zeigt sie getrennt. Grund: Eine Freigabe wirkt nur dort, wo sie bewusst gesetzt wurde. Folge: „Abweichend“ meint nur den gemeinsamen Teil.
 
 </details>
 
