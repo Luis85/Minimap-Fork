@@ -55,4 +55,4 @@ Stand: 25. Dezember 2026, 12:10 UTC, `pr-369/stand` auf `8738a1710` oder neuer, 
 | SPUR-1 bis SPUR-3, KIT-3, KIT-4 | `de3d09fc5` |
 | AGENT-4, AGENT-5 | `3e109580a` |
 | KOPPLUNG-N1, KOPPLUNG-N2 | `333d473f8` |
-| TERMINAL-N1 bis TERMINAL-N3, KERN-N3 | `a7100a40c`, noch nicht gemergt |
+| TERMINAL-N1 bis TERMINAL-N3, KERN-N3 | `f8775a86c` |
