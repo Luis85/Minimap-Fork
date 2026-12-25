@@ -22,3 +22,7 @@ Geprüft: `pr-357/main-79` `9f2e3c043d5e64a97d445d4de16bffe62fab6cfa`, eigene Co
 **Frage an den Nutzer über den Rahmen, hält nichts auf:** Soll Ticket 28 verlangen, dass `frame/ribbon-order.ts` keinen Bereich mehr beim Namen nennt? Heute stehen dort drei, der dritte (`whiteboards`) kommt aus main.
 
 Nicht geprüft: E2E lokal, Windows, macOS, Screenreader.
+
+## Nachprüfung `pr-357/befunde-main-79` auf `6ea3b2a44da3d845788f14b088c910bc53db772c`
+
+**RAHMEN79-1 bis 4 sind weg, mergebar** nach `7e6ae43cb`. Fünf Dateien: vier Dokumente und ein Kommentar in `ModalDialog.vue`, kein Verhalten, kein Kriterium, keine Erwartung geändert. 615 Regeltests grün. Allein gelesen.
