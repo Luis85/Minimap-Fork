@@ -93,6 +93,17 @@ export function inboxAgentChats({ coordinator, files, delivery }: ChatSources): 
     return !answers.some((id) => current.value.has(id)) && !answers.every((id) => before.value.has(id))
   }
 
+  /** Steht eine der Nachrichten `ids` im Chat unter genau diesem Schlüssel des Agenten? */
+  async function isThere(
+    inbox: Parameters<typeof coordinator.published>[0],
+    agentId: string,
+    key: string,
+    ids: readonly string[]
+  ): Promise<boolean> {
+    const own = await coordinator.published(inbox, address(agentId), [key])
+    return 'value' in own && ids.some((id) => own.value.has(id))
+  }
+
   return {
     async rootOf(environment, agentId) {
       const found = await coordinator.owned(environment)
@@ -151,9 +162,10 @@ export function inboxAgentChats({ coordinator, files, delivery }: ChatSources): 
           },
           always
         )
-        // Nach einem Absturz kennt der Agent eine sehr lange Antwort nur gekürzt: Ein späterer Teil, der schon im Chat
-        // steht, bleibt, wie er ist.
-        if (!('reason' in receipt) || (index && receipt.reason === 'conflict')) continue
+        if (!('reason' in receipt)) continue
+        // Nach einem Absturz kennt der Agent eine sehr lange Antwort nur gekürzt: Ein Teil, der schon im Chat steht,
+        // bleibt, wie er ist. Der erste sagt, ob sie überhaupt hinausging; ihn belegt nur der Chat.
+        if (receipt.reason === 'conflict' && (index || (await isThere(state.inbox, agentId, key, ids)))) continue
         return { reason: receipt.reason === 'archived' ? 'chat-archived' : 'answer-unconfirmed' }
       }
       // Beantwortet: Ein Profil mit seiner Kennung, das später entsteht, startet auf diese Nachricht nicht mehr. Ging
