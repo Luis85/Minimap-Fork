@@ -1,4 +1,4 @@
-# 74: Bug: Nach „Umbenennen“ in der rechten Leiste landet der Fokus im Terminal der anderen Session
+# 83: Bug: Nach „Umbenennen“ in der rechten Leiste landet der Fokus im Terminal der anderen Session
 
 **What to build:** Steht rechts Session B und im Feld Session A, bekommt nach „Umbenennen“ zu B das Terminal von A die Tastatur; das Weitertippen geht damit in die falsche Session.
 
@@ -29,3 +29,4 @@ Der Fokus kehrt in das Terminal von B zurück, aus dem der Dialog geöffnet wurd
 ## Comments
 
 - 2026-12-25, Nebenbefund aus dem Review der Nacharbeit zu oberflaechen-architektur/03 und 74 (Stand `3418c964c`), nur im Komponententest gesehen, nicht in der App; nach dem Review älter als dieser Merge. Einstieg: `src/renderer/src/composables/use-session-terminal-focus.ts` und `src/renderer/src/terminal/terminal-focus.ts`. Verwandt, aber eigener Fall: der Fokus auf ⋯ im Feld einer Shell (oberflaechen-architektur/74).
+- 2026-12-25, Nummer von 74 auf 83 geändert (TICKET-12): terminal/74 ist seit `main` der Prozessbaum.

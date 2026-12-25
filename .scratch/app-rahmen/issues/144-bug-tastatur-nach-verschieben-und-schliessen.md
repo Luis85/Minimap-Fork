@@ -44,6 +44,6 @@ Das aktive Terminal bekommt die Tastatur wie nach dem Teilen. Halten ein Dialog,
 
 - 2026-12-25, aus der Freigabeprüfung des App-Rahmens (REL-69, P2, hält nicht auf). Sie sah `body` nach beiden Wegen in der App, auf `9b82e546e` und auf `f7e1724df`; also älter als der Umbau.
 - 2026-12-25, am Code bestätigt auf `68c54c1da`; ein Wegwerf-Komponententest mit zwei Terminals zeigt nach dem Verschieben und nach ✕ am nicht aktiven Feld keinen Aufruf von `focus()`. Nach ✕ am aktiven Feld ruft das Nachbarterminal `focus()` dort auf; ob das in der App genügt, ist offen, der Befund nennt das Feld nicht. Nicht geprüft: Shell und die App selbst.
-- Verwandt, eigener Fall: terminal/74 (Fokus springt nach „Umbenennen“ in die andere Session).
+- Verwandt, eigener Fall: terminal/83 (Fokus springt nach „Umbenennen“ in die andere Session).
 - 2026-12-25, dritter Fall und Kriterium ergänzt (REL-86, P2, Nachprüfung der Release-Sitzung): „Neues Terminal“ über „Daneben öffnen“, in der App gesehen auf `68afc9ecd` und ebenso auf `bd8fa8bdc`. Hier weder nachgestellt noch am Code bestätigt.
 - Verwandt: terminal/82 (Tastatur nach „Umbenennen“ einer Shell).
