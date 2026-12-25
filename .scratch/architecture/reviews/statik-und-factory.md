@@ -157,4 +157,4 @@ Geprüft von zwei Prüfern und einem Gegenprüfer auf `777934b7318d839848a756a01
 
 Nicht bestätigt: abweichender Ort des Bauberichts (der Bauauftrag geht für dieses Vorhaben vor). Nicht geprüft: Windows, macOS, CRAP mit echter Coverage.
 
-**Offen beim Nutzer (Stand 18:12 UTC, laut Art-Director):** die Zeichengrenzen statt „under 130 lines“ in `improve.md`, Abschnitt „Only the user changes“, und die geänderten Lagen der Evals `same-bundle`, `summary` und `ticket-during-cut`. Dafür gibt es noch keine Zusage. Auch nach der Behebung von FACTORY-37 und 38 wartet der Merge darauf. Bis FACTORY-37 behoben ist, belegt `schnitt` nicht, dass kein P0 oder P1 offen ist, auch nicht für M1.
+**Zusagen des Nutzers:** Zeichengrenzen je Skill-Datei statt 130 Zeilen und die geänderten Lagen der Evals `same-bundle`, `summary` und `ticket-during-cut` angenommen („ja“, 25.12., 18:13:03 UTC, im Original gelesen). Der Merge wartet nur noch auf FACTORY-37 und 38. Bis dahin belegt `schnitt` nicht, dass kein P0 oder P1 offen ist, auch nicht für M1.
