@@ -124,6 +124,21 @@ describe('Eine falsch benannte Liste', () => {
   })
 })
 
+it('meldet Felder eines Befunds oder einer Frage, die wie auf der Kommandozeile heißen, auch in lauf.json', async () => {
+  const findings = [{ id: 'K1', titel: 'Datenverlust', schwere: 'P0', severty: 'P0', files: ['a.ts'], branch: 'x' }]
+  const questions = [{ text: 'Was?', 'haelt-auf': 'alles', blocks: '', next: 'x' }]
+  const told = [
+    'findings[0].titel: Dieses Feld gibt es nicht, sein Inhalt zählt nicht. Gemeint ist wohl „title“',
+    'findings[0].schwere: Dieses Feld gibt es nicht, sein Inhalt zählt nicht. Gemeint ist wohl „severity“',
+    'findings[0].severty: Dieses Feld gibt es nicht, sein Inhalt zählt nicht. Gemeint ist wohl „severity“',
+    'questions[0].haelt-auf: Dieses Feld gibt es nicht, sein Inhalt zählt nicht. Gemeint ist wohl „blocks“'
+  ]
+  expect(read({ findings, questions }).warnings).toEqual(told.map((one) => `bau.json: ${one}`))
+  const { call } = workshop({ title: 'K', summary: { updated }, findings, questions })
+  const { out, exitCode } = await call(['pruefen'])
+  expect([out.split('\n'), exitCode]).toEqual([told.map((one) => `lauf.json: ${one}`), 1])
+})
+
 describe('Datei eines Fachbereichs, die fast ganz kaputt ist', () => {
   const raw = (text: string) => readDepartment(ENTRY!, () => text)
 

@@ -314,6 +314,17 @@ describe('Zahlen eines Strangs', () => {
     expect(read().strands[0]).toMatchObject({ total: 3, built: 2 })
   }, 30_000)
 
+  it('halten ein Ticket ohne eindeutige Datei nicht für gebaut, nur weil irgendein Merge kein Ticket nennt', async () => {
+    const { call, read, put, commit, merge, git } = strandRepository(plan(strand(['k/01', 'k/09', 'k/02-c', 'k/02-d'])))
+    for (const name of ['k/01-eins', 'k/01-zwei', 'k/02-c', 'k/02-d']) put(name, ready)
+    commit('Anfang')
+    git('switch', '-q', '-c', 'stand')
+    merge('x', 'main (#333) gemergt')
+    const { out } = await call(['zaehlen'])
+    expect(read().strands[0]).toMatchObject({ total: 4, built: 0 })
+    expect(out).not.toContain('ein Merge nennt nur')
+  }, 30_000)
+
   it('nennen ein Ticket aus einem begonnenen Paket nicht baubar, sondern im Bau', async () => {
     const departments = [
       { id: 'bau', updated: '2026-01-05T11:30:00Z', packages: [{ id: 'p', started: true }] },

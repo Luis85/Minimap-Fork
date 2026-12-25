@@ -181,3 +181,29 @@ describe('Eine Antwort, die nur dem früheren Wortlaut galt', () => {
     expect(see([reworded], old)).toMatchObject({ questions: [{ text: 'Im Netzwerk?' }], warnings: [] })
   })
 })
+
+it('hält Leerraum nicht für eine Antwort, egal wo er steht', () => {
+  const [open, blank] = [
+    { id: 'dauer', text: 'Wie lange?' },
+    { id: 'dauer', text: 'Wie lange?', answer: ' \n' }
+  ]
+  for (const [own, theirs] of [
+    [blank, open],
+    [open, blank]
+  ])
+    expect(
+      overview(runOf({ title: 'K', questions: [own] }), [file('bau', { questions: [theirs] })], { now: NOW }).questions
+    ).toMatchObject([{ id: 'dauer' }])
+})
+
+it('lässt eine offene Frage in lauf.json nicht hinter dem Wortlaut einer beantworteten verschwinden', () => {
+  const answered = { id: 'dauer', text: 'Wie lange auf dem Gerät?', asks: 'Wie lange?', answer: '30 Tage' }
+  const open = { id: 'dauer', text: 'Wie lange?' }
+  for (const questions of [
+    [answered, open],
+    [open, answered]
+  ])
+    expect(overview(runOf({ title: 'K', questions }), [], { now: NOW }).questions).toMatchObject([
+      { text: 'Wie lange?' }
+    ])
+})

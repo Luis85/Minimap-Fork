@@ -48,14 +48,16 @@ export interface QuestionView extends Question {
 }
 type Questions = Map<string, QuestionView>
 
-const sameQuestion = (held: Question, { text }: Question): boolean =>
-  sameText(held.text, text) || sameText(held.asks, text)
+type Same = (held: Question, question: Question) => boolean
+const sameWording: Same = (held, { text }) => sameText(held.text, text)
+/** `asks` nennt den Wortlaut eines Fachbereichs; eine zweite Frage in `lauf.json` meint es nie. */
+const sameQuestion: Same = (held, question) => sameWording(held, question) || sameText(held.asks, question.text)
 
 /** Unter dieser Kennung steht `question` schon, oder sie ist für sie frei; belegte überspringt die Suche. */
-function placeOf(question: Question, questions: Questions, first: string): string {
+function placeOf(question: Question, questions: Questions, first: string, same: Same = sameQuestion): string {
   for (let id = first, round = 0; ; id = hashed(first, `${++round} ${question.text}`)) {
     const held = questions.get(id)
-    if (!held || sameQuestion(held, question)) return id
+    if (!held || same(held, question)) return id
   }
 }
 
@@ -118,7 +120,7 @@ export function questionsOf(run: Run, files: readonly { title: string; questions
   const questions: Questions = new Map()
   const twice = run.questions.flatMap((question) => {
     const id = questionId(question)
-    const place = placeOf(question, questions, id)
+    const place = placeOf(question, questions, id, sameWording)
     add(questions, place, { question })
     return place === id || question.answer ? [] : [id]
   })

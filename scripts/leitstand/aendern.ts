@@ -85,7 +85,8 @@ function converted(option: string, { key, type, oneOf }: Field, value: unknown, 
 
 /** Was der Aufrufer außer den Feldern nennen darf. */
 const CONTROL = new Set(['id', 'entfernen', 'zuerst', 'nach'])
-const empty = (value: unknown): boolean => value === '' || value === null || value === undefined
+const empty = (value: unknown): boolean =>
+  value === null || value === undefined || (typeof value === 'string' && !value.trim())
 
 function fieldFor(fields: Fields, option: string): Field {
   const field =
@@ -187,6 +188,26 @@ function idOf(item: Raw, command: string): string {
   throw new Refusal(`${command}: Die Kennung (id) fehlt.`)
 }
 
+const packageName = (pack: unknown): string => (empty(pack) ? 'ohne Paket' : String(pack))
+
+/**
+ * Welcher Befund gemeint ist. Dieselbe Kennung in zwei Paketen sind zwei Befunde: Träfe der Befehl dann einfach den ersten,
+ * überschriebe er einen anderen offenen.
+ */
+function findingAt(list: readonly unknown[], id: string, item: Raw): number {
+  const same = list
+    .map(asObject)
+    .flatMap((one, at) => (one['id'] === id ? [{ at, pack: packageName(one['package']) }] : []))
+  const packages = [...new Set(same.map(({ pack }) => pack))]
+  const wanted = packageName(item['paket'] ?? item['package'])
+  const meant = packages.length > 1 ? same.find(({ pack }) => pack === wanted) : same[0]
+  if (packages.length > 1 && !meant)
+    throw new Refusal(
+      `befund: „${id}“ steht mehrfach da (${packages.join(', ')}). Nenne mit paket, welcher gemeint ist.`
+    )
+  return meant?.at ?? -1
+}
+
 /** Ein Befehl für die Einträge einer Liste, gefunden nach ihrer Kennung. */
 const listChange = (
   command: string,
@@ -207,7 +228,8 @@ const listChange = (
     const list = listIn(raw, key)
     const find = (name: string): number =>
       list.findIndex((one) => isRecord(one) && (key === 'questions' ? questionId(one) : one['id']) === asId(name))
-    const place = { list, at: find(id), find, fresh: { id }, subject: `${word} „${id}“` }
+    const at = key === 'findings' ? findingAt(list, id, values) : find(id)
+    const place = { list, at, find, fresh: { id }, subject: `${word} „${id}“` }
     return change(place, fields, values, (target, changed) => also(target, { item: values, changed, now }))
   }
 })

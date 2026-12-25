@@ -11,11 +11,11 @@ Der Skill `factory` nutzt es für seine Läufe. Es geht auch ohne ihn.
 | Inhalt | `lauf.json`, dazu je Fachbereich höchstens eine Datei auf seinem Branch. Felder: [run-files.md](../../.claude/skills/factory/run-files.md), Schemas: `scripts/leitstand/schema.ts` |
 | Beschriftungen | nur `scripts/leitstand/beschriftung.ts` |
 | Lesen und Schreiben | `dateien.ts`, `git.ts`, `json.ts` |
-| Rechnen | `rechnen.ts` (Stufen, Fortschritt, Warnungen), `befunde.ts` (offene Befunde und Widersprüche), `fragen.ts` (Fragen und ihre Kennungen), `vereinen.ts` (Teile aus mehreren Dateien), `feldnamen.ts` (falsch benannte Listen), `zaehlen.ts` (Zahlen aus Tickets), `eintragen.ts` (schreibt sie nach `lauf.json`) |
+| Rechnen | `rechnen.ts` (Stufen, Fortschritt, Warnungen), `befunde.ts` (offene Befunde und Widersprüche), `fragen.ts` (Fragen und ihre Kennungen), `vereinen.ts` (Teile aus mehreren Dateien), `feldnamen.ts` (falsch benannte Felder), `zaehlen.ts` (Zahlen aus Tickets), `eintragen.ts` (schreibt sie nach `lauf.json`) |
 | Ändern | `aendern.ts` (eine Tabelle der Felder je Befehl), `antworten.ts` (Klicks des Nutzers) |
 | Ausgabe | `seite.ts`, `seite-stil.ts`, `seite-skript.mjs`, `text.ts`, `bauen.ts` (Seite und PDF) |
 
-Ein neues Feld steht im Schema, in der Tabelle seines Befehls und dort, wo es erscheint. `lauf.json` wird streng gelesen: Ein Fehler nennt Datei, Feld und was dort stehen soll. Die Datei eines Fachbereichs verliert nur den kaputten Teil; er steht als Warnung auf der Seite. Unbekannte Felder sind erlaubt; heißt eines fast wie eine bekannte Liste (`fragen`, `finding`), melden es Seite und `pruefen`.
+Ein neues Feld steht im Schema, in der Tabelle seines Befehls und dort, wo es erscheint. `lauf.json` wird streng gelesen: Ein Fehler nennt Datei, Feld und was dort stehen soll. Die Datei eines Fachbereichs verliert nur den kaputten Teil; er steht als Warnung auf der Seite. Unbekannte Felder sind erlaubt; heißt eines fast wie eine bekannte Liste (`fragen`, `finding`) oder in einem Befund oder einer Frage wie die Option statt wie das Feld (`schwere` statt `severity`), melden es Seite und `pruefen`.
 
 ## Eigenes Vorhaben ohne Factory
 
@@ -45,7 +45,7 @@ EOF
 
 Ist eine Angabe falsch, bleibt `lauf.json` ganz, wie sie war. Zwei Befehle zugleich kommen nacheinander dran. Nummern von Meilensteinen meinen den Stand vor dem Aufruf; `--zuerst` und `--nach <id>` ordnen um.
 
-`befund` führt einen Befund, den kein Fachbereich führt. Eine Kennung gilt zusammen mit ihrem Paket, und geschlossen ist ein Befund erst, wenn ihn jede Datei erledigt nennt, die seine Schwere kennt; Widersprüche nennt `pruefen`. `vorhaben --veraltet-nach 24` ändert, ab wann ein Stand als alt gilt. Ohne Tickets setzt `strang kasse --metriken '{"ready":3,"criteria":{"done":4,"total":90}}'` die Zahlenfelder eines Strangs von Hand.
+`befund` führt einen Befund, den kein Fachbereich führt. Eine Kennung gilt zusammen mit ihrem Paket, und geschlossen ist ein Befund erst, wenn ihn jede Datei erledigt nennt, die seine Schwere kennt oder unter der Kennung etwas anderes beschreibt; Widersprüche nennt `pruefen`. Führt `lauf.json` eine Kennung in mehreren Paketen, sagt `--paket`, welcher Befund gemeint ist. `vorhaben --veraltet-nach 24` ändert, ab wann ein Stand als alt gilt. Ohne Tickets setzt `strang kasse --metriken '{"ready":3,"criteria":{"done":4,"total":90}}'` die Zahlenfelder eines Strangs von Hand.
 
 ## Zahlen aus Tickets
 

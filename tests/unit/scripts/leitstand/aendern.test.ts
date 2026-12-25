@@ -427,3 +427,32 @@ it('prüft alle Dateien und endet mit 1, wenn ein Fachbereich nicht lesbar ist',
   const broken = workshop({ title: 'K', departments: [{ id: 'bau', branch: 'origin/x', file: 'b.json' }] })
   expect(await broken.call(['pruefen'])).toMatchObject({ exitCode: 1 })
 })
+
+describe('Zwei Befunde unter einer Kennung', () => {
+  const findings = [
+    { id: 'K1', package: 'offline', severity: 'P0' },
+    { id: 'K1', package: 'kasse', severity: 'P0' }
+  ]
+
+  it('trifft der Befehl nach dem Paket, statt den ersten zu überschreiben', async () => {
+    const { call, read } = workshop({ title: 'K', findings })
+    await call(['befund', 'K1', '--paket', 'kasse', '--zustand', 'erledigt'])
+    expect(read().findings).toEqual([findings[0], { ...findings[1], state: 'erledigt' }])
+  })
+
+  it('ändert er nicht, solange offen ist, welcher gemeint ist', async () => {
+    const { call, read } = workshop({ title: 'K', findings })
+    for (const more of [[], ['--paket', 'lager']])
+      expect(await call(['befund', 'K1', '--zustand', 'erledigt', ...more])).toMatchObject({
+        err: 'befund: „K1“ steht mehrfach da (offline, kasse). Nenne mit paket, welcher gemeint ist.',
+        exitCode: 1
+      })
+    expect(read().findings).toEqual(findings)
+  })
+})
+
+it('hält Leerraum nicht für eine Antwort: Die alte fällt mit dem geänderten Text trotzdem', async () => {
+  const { call, read } = workshop({ title: 'K', questions: [{ id: 'd', text: 'Alt?', answer: 'ja' }] })
+  await call(['frage', 'd', '--text', 'Neu?', '--antwort', ' '])
+  expect(read().questions).toEqual([{ id: 'd', text: 'Neu?' }])
+})

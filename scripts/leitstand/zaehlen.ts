@@ -116,7 +116,7 @@ function branchOf(repository: Repository, ref: string, main: string, fileOf: Fil
     const subjects = repository.merges(ref)
     // Bei doppelter Nummer zählt der ganze Name: `kasse/04-bon gemergt`.
     const names = subjects.map((subject) => mergedName(subject).split('/').slice(-2).join('/'))
-    return new Set([...subjects.map(mergedTicket), ...names])
+    return new Set([...subjects.flatMap((subject) => mergedTicket(subject) ?? []), ...names])
   })
   /** Der volle Name eines Tickets, `kasse/04-bon`, wenn feststeht, welche Datei gemeint ist. */
   const fullName = (id: string): string | undefined => {
@@ -133,7 +133,7 @@ function branchOf(repository: Repository, ref: string, main: string, fileOf: Fil
     }),
     files: filesOf,
     areaTitle: once((area) => featureInfo(area, repository.read(ref, `${FOLDER}/${area}/spec.md`)).title),
-    isMerged: (id) => merged('').has(id) || merged('').has(fullName(id)),
+    isMerged: (id) => merged('').has(id) || merged('').has(fullName(id) ?? id),
     hasPullRequest: (number) => arrived('').has(number)
   }
 }

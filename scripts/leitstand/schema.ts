@@ -33,7 +33,13 @@ const question = object({
   recommendation: v.nullish(text),
   why: v.nullish(text),
   blocks: v.nullish(text),
-  answer: v.nullish(text)
+  /** Nur Leerraum ist keine Antwort: Die Frage bleibt offen. */
+  answer: v.nullish(
+    v.pipe(
+      text,
+      v.transform((said) => (said.trim() ? said : ''))
+    )
+  )
 })
 
 const ticket = v.union([name, object({ id: name, merges: list(text) })], 'Ticket als „bereich/07“ oder Objekt mit id')

@@ -162,6 +162,79 @@ it('meldet zwei Titel unter einer Kennung im selben Paket, denn nur einer ist zu
   ])
 })
 
+it('meldet zwei Titel im selben Paket auch, wenn die Kennung noch in einem anderen steht oder die Schweren verschieden sind', () => {
+  const [one, two] = ['Datenverlust', 'Bon fehlt'].map((title) => ({ ...P0, package: 'offline', title }))
+  const titles = expect.stringContaining('heißt in den Laufdateien verschieden: „Datenverlust“, „Bon fehlt“')
+  const other = { ...P0, package: 'kasse', title: 'Kasse steht' }
+  const several = see([other], { review: [one!], bau: [two!] })
+  expect(several.findings.map((finding) => finding.package)).toEqual(['kasse', 'offline'])
+  expect(several.warnings).toEqual([expect.stringContaining('in mehreren Paketen: kasse, offline'), titles])
+  expect(see([], { review: [one!], bau: [{ ...two, severity: 'P1' }] }).warnings).toEqual([
+    expect.stringContaining('P0, P1. Es gilt P0'),
+    titles
+  ])
+})
+
+describe('Ein beschriebener Befund ohne Schwere', () => {
+  const lost = { ...P0, package: 'offline', title: 'Datenverlust' }
+  const open = { id: 'K1', package: 'offline', title: 'Bon fehlt', owner: 'bau', state: 'offen' }
+  const done = { state: 'erledigt' }
+
+  it('verschwindet nicht, weil ein anderer unter seiner Kennung erledigt ist, egal in welcher Reihenfolge', () => {
+    const closed = [
+      { ...lost, ...done },
+      { ...lost, title: '', severity: 'P2', ...done }
+    ]
+    for (const review of [
+      [open, ...closed],
+      [...closed, open],
+      [closed[1]!, open, closed[0]!]
+    ]) {
+      const { findings, packages, warnings } = see([], { review })
+      expect(findings).toMatchObject([{ title: 'Bon fehlt', severity: 'P0' }])
+      expect(packages[0]?.stage).toBe('gebaut')
+      expect(warnings).not.toEqual([])
+    }
+  })
+
+  it('verschwindet nicht durch ein „erledigt“ von jemandem, der ihn nicht beschreibt, egal wer zuerst steht', () => {
+    const word = { id: 'K1', ...done }
+    for (const files of [
+      { review: [open], bau: [word] },
+      { review: [word], bau: [open] }
+    ])
+      expect(see([], files).packages[0]).toMatchObject({ stage: 'gebaut', hold: 'Bon fehlt (ohne Stufe, bau)' })
+  })
+
+  it('hält nichts mehr auf, wenn nur sein Behebender denselben Titel noch als geliefert führt', () => {
+    const files = { review: [{ ...lost, ...done }], bau: [{ ...open, title: 'Datenverlust', state: 'geliefert' }] }
+    expect(see([], files)).toMatchObject({ findings: [], warnings: [] })
+  })
+})
+
+it('nennt den offenen Befund bei seinem Titel, nicht bei dem eines erledigten ohne Schwere', () => {
+  const lost = { ...P0, package: 'offline', title: 'Datenverlust' }
+  const files = { review: [lost], bau: [{ id: 'K1', title: 'Bon fehlt', state: 'erledigt' }] }
+  expect(see([], files).findings).toMatchObject([{ title: 'Datenverlust', severity: 'P0' }])
+  const review = [
+    { ...lost, severity: 'P1', title: 'Bon fehlt', state: 'erledigt' },
+    { ...lost, severity: 'P1' }
+  ]
+  const more = see([{ ...lost, title: '' }], { review })
+  expect(more.findings).toMatchObject([{ title: 'Datenverlust', severity: 'P0' }])
+})
+
+it('lässt den schweren Befund offen, wenn ihn nur lauf.json erledigt nennt und ein Fachbereich ausdrücklich offen', () => {
+  const lost = { ...P0, package: 'offline', title: 'Datenverlust', state: 'erledigt' }
+  const [open, done] = ['offen', 'erledigt'].map((state) => ({ id: 'K1', state }))
+  for (const files of [
+    { review: [open!], bau: [done!] },
+    { review: [done!], bau: [open!] }
+  ])
+    expect(see([lost], files).summary.status).toBe('Hakt')
+  expect(see([lost], { bau: [{ id: 'K1', state: 'geliefert' }], review: [done!] }).findings).toEqual([])
+})
+
 it('hält ein Paket mit einem beschriebenen Befund ohne Schwere auf und meldet ihn', () => {
   const { packages, warnings } = see([], {
     review: [{ id: 'K8', package: 'offline', title: 'Bon fehlt', owner: 'bau' }]

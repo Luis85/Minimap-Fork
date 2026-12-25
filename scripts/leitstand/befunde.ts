@@ -61,41 +61,67 @@ function perPackage(told: Told): Told[] {
   ]
 }
 
-/**
- * Erledigt ist ein Befund, wenn ihn jede Datei erledigt nennt, die seine Schwere kennt. Kennt sie kein Fachbereich, gilt
- * dazu der Zustand, den die Fachbereiche melden, und nur ohne einen solchen der aus `lauf.json`.
- */
-function isClosed(told: Told): boolean {
-  if (!allOf(told).filter(isRated).every(isDone)) return false
-  if (told.files.some(isRated)) return true
-  return isDone(joined(told.files.length ? told.files : told.run))
-}
-
-/** Der offene Befund aus seinen Teilen. Es gilt die schwerste offene Schwere, und wer sie nennt, beschreibt ihn. */
-function settled(told: Told): Finding {
-  const all = allOf(told)
-  const rated = heaviestFirst(all.filter(isRated))
-  const valid = (rated.find((one) => !isDone(one)) ?? rated[0])?.severity
-  const yields = (one: Finding): boolean => isRated(one) && (isDone(one) || one.severity !== valid)
-  const undone = (one: Finding): Finding => (yields(one) || isDone(one) ? { ...one, state: undefined } : one)
-  return joined([...all.filter(yields), ...all.filter((one) => !yields(one))].map(undone))
-}
-
 const distinct = (words: readonly (string | null | undefined)[]): string[] => [
   ...new Set(words.flatMap((word) => word || []))
 ]
 
+/** Wer beschreibt, was die Schwere kennt; dazu, wer unter der Kennung ohne Schwere etwas anderes beschreibt. */
+function describing(told: Told): Finding[] {
+  const all = allOf(told)
+  const known = new Set(all.filter(isRated).map(({ title }) => title))
+  return all.filter((one) => isRated(one) || (one.title && !known.has(one.title)))
+}
+
+/** So nennt ihn, wer ihn behebt, noch lange nachdem das Review ihn geschlossen hat. */
+const UNDERWAY: readonly string[] = ['in Arbeit', 'geliefert', 'erledigt'] satisfies (typeof FINDING_STATES)[number][]
+const statesIn = (findings: readonly Finding[]): string[] => distinct(findings.map(({ state }) => state))
+
+/**
+ * Erledigt ist ein Befund, wenn ihn jeder erledigt nennt, der ihn beschreibt. Kennt kein Fachbereich seine Schwere, gilt
+ * dazu der Zustand, den die Fachbereiche melden, und nur ohne einen solchen der aus `lauf.json`. Die Reihenfolge der
+ * Dateien ändert daran nichts.
+ */
+function isClosed(told: Told): boolean {
+  if (!describing(told).every(isDone)) return false
+  if (told.files.some(isRated)) return true
+  const reported = statesIn(told.files)
+  const states = reported.length ? reported : statesIn(told.run)
+  return states.includes('erledigt') && states.every((state) => UNDERWAY.includes(state))
+}
+
+/**
+ * Der offene Befund aus seinen Teilen. Es gilt die schwerste offene Schwere, und wer sie nennt, beschreibt ihn. Ist jede
+ * Schwere schon erledigt, gilt die schwerste davon.
+ */
+function settled(told: Told): Finding {
+  const [done, open] = [allOf(told).filter(isDone), allOf(told).filter((one) => !isDone(one))]
+  const valid = heaviestFirst(open.filter(isRated))[0]?.severity
+  const yields = (one: Finding): boolean => isRated(one) && one.severity !== valid
+  // Der spätere Teil gilt: erst Erledigtes, dann die leichteren Schweren, jeweils die schwerste zuletzt.
+  const weaker = [done, open.filter(yields)].flatMap((part) => heaviestFirst(part).toReversed())
+  return joined([...weaker.map((one) => ({ ...one, state: undefined })), ...open.filter((one) => !yields(one))])
+}
+
+const titlesIn = (findings: readonly Finding[]): string[] => distinct(findings.map(({ title }) => title))
+
+/** Offene Befunde im selben Paket mit verschiedenen Titeln: Zu sehen ist nur einer, darum nennt die Meldung alle. */
+const hiddenTitles = (id: string, parts: readonly Told[]): string[] =>
+  parts.flatMap((told) => {
+    const titles = titlesIn(allOf(told).filter((one) => !isDone(one)))
+    return titles.length > 1 ? [TEXT.warnings.titles(id, titles)] : []
+  })
+
 /** Worin sich die Dateien über eine Kennung widersprechen, solange darunter etwas offen ist; das Wichtigste zuerst. */
-function conflictOf(id: string, told: Told, open: readonly Finding[]): string[] {
+function conflictOf(id: string, told: Told, parts: readonly Told[], open: readonly Finding[]): string[] {
   const { disputed, several, titles, unclosed } = TEXT.warnings
   if (!open.length) return []
   const all = allOf(told)
   const rated = heaviestFirst(all.filter(isRated))
   const severities = distinct([...heaviestFirst(open), ...rated].map(({ severity }) => severity))
   const packages = distinct(all.map((one) => one.package))
-  const named = distinct(all.map(({ title }) => title))
-  if (severities.length > 1) return [disputed(id, severities, packages)]
-  if (packages.length > 1) return [several(id, packages)]
+  const named = titlesIn(all)
+  if (severities.length > 1) return [disputed(id, severities, packages), ...hiddenTitles(id, parts)]
+  if (packages.length > 1) return [several(id, packages), ...hiddenTitles(id, parts)]
   if (named.length > 1) return [titles(id, named)]
   return all.some(isDone) ? [unclosed(id)] : []
 }
@@ -109,10 +135,9 @@ export function findingsOf(run: Run, files: readonly Pick<DepartmentFile, 'findi
   )
   const read = [...new Set([...own.keys(), ...theirs.keys()])].map((id) => {
     const told = { run: own.get(id) ?? [], files: theirs.get(id) ?? [] }
-    const open = perPackage(told)
-      .filter((one) => !isClosed(one))
-      .map(settled)
-    return { open, conflicts: conflictOf(id, told, open) }
+    const parts = perPackage(told).filter((one) => !isClosed(one))
+    const open = parts.map(settled)
+    return { open, conflicts: conflictOf(id, told, parts, open) }
   })
   return { findings: read.flatMap(({ open }) => open), conflicts: read.flatMap(({ conflicts }) => conflicts) }
 }
