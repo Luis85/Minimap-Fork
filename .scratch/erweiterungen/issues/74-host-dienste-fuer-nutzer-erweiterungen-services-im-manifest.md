@@ -8,7 +8,7 @@
 
 **Status:** needs-info — die Antworten des Nutzers (E225 bis E233) sind eingearbeitet; die schmale Nachprüfung steht aus (E230)
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 10 · Entscheidungen 86, 128, 137, 138, 162, 163, 164, 183, 190, 212, 213, 189, 191, 227
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 10 · Entscheidungen 86, 128, 137, 138, 162, 163, 164, 183, 190, 212, 213, 189, 191, 227, 237
 
 **Anforderungen:** A10
 
@@ -16,7 +16,7 @@ Kein Eintrag der Erlaubnisliste. Entschieden ist: Ein Manifest ohne beide Felder
 
 **Wartet auf die dritte Prüfung des Entwurfs:** zweiter [Bericht](../../architecture/research/einordnung/m-zweite-pruefung-host-dienste.md), Befunde N1 bis N21. Die dritte Fassung der [Einordnung](../../architecture/research/einordnung/e-host-dienste.md) arbeitet sie und die Entscheidungen E209 bis E218 ein; die Kriterien folgen ihr. Die dritte Prüfung vom 25. Dezember 2026 hat die dritte Fassung nicht bestanden: kein P0, drei P1 ([Bericht](../../architecture/research/einordnung/o-dritte-pruefung-host-dienste.md)). Die Antworten des Nutzers stehen in E225 bis E233 und sind in der vierten Fassung eingearbeitet. Gebaut wird, wenn die schmale Nachprüfung gegen die drei P1 besteht (E230).
 
-Aus der dritten Prüfung (Befund 8): Die zwei Sätze zum Pfad in einem Worktree und zum Weiterruf einer Kern-Erweiterung in Kriterium 4 sind je die strengere von zwei Regeln und Vorschlag V19 der Einordnung; keine Entscheidung nennt sie.
+Aus der dritten Prüfung (Befund 8): Die zwei Sätze zum Pfad in einem Worktree und zum Weiterruf einer Kern-Erweiterung in Kriterium 4 sind je die strengere von zwei Regeln; der Nutzer hat sie mit E237 entschieden.
 
 ## Abnahmekriterien
 
@@ -26,7 +26,7 @@ Aus der dritten Prüfung (Befund 8): Die zwei Sätze zum Pfad in einem Worktree 
   - Prüfung: critical · Typtest; Test je Gurt aus `src/shared/extension-api/guards.ts`; Test: Keine Methode der API v1 hat zwei Wege · manual
 - [ ] Unter `services` lädt ein Manifest genau zwei Namen, `settings` und `platform` (E189). Jeder andere Name (`files`, `profile`, `log`, `appFiles`, `pty`, `guests`, `attention`, `windows`, `system`) lässt es nicht laden, mit einem geschlossenen Grund (E137, E163).
   - Prüfung: critical · Test je Name mit einem Manifest unter `fixtures/` · manual
-- [ ] Die Sperre gilt für jeden Aufrufer der Art `plugin` an jeder Dateioperation des Katalogs, mit derselben Funktion wie am Dienst `files` (57; E191, E212). Der Pfad zählt an der Operation immer relativ zur Umgebung, auch wenn er in einem Worktree liegt: Ein Schreiben unter `.claude/worktrees/` ist dort gesperrt. Die Sperre gilt auch für den Weiterruf einer Kern-Erweiterung auf eine schreibende Dateioperation, gleich welchen Aufrufer er trägt (Vorschlag V19 der Einordnung). Nennt ein Manifest unter `calls` eine Dateioperation über die Breite der API v1 hinaus, lädt es nicht; maßgeblich ist eine feste Liste der Dateioperationen des Katalogs ohne die zwei, auf die `files.read` und `files.update` fallen.
+- [ ] Die Sperre gilt für jeden Aufrufer der Art `plugin` an jeder Dateioperation des Katalogs, mit derselben Funktion wie am Dienst `files` (57; E191, E212). Der Pfad zählt an der Operation immer relativ zur Umgebung, auch wenn er in einem Worktree liegt: Ein Schreiben unter `.claude/worktrees/` ist dort gesperrt. Die Sperre gilt auch für den Weiterruf einer Kern-Erweiterung auf eine schreibende Dateioperation, gleich welchen Aufrufer er trägt (E237). Nennt ein Manifest unter `calls` eine Dateioperation über die Breite der API v1 hinaus, lädt es nicht; maßgeblich ist eine feste Liste der Dateioperationen des Katalogs ohne die zwei, auf die `files.read` und `files.update` fallen.
   - Prüfung: critical · Test je gesperrtem Pfad und je Zeile der Tabelle „Die Sperre für die neuen Methoden“ der Einordnung mit einem Aufrufer der Art `plugin`; Test: Ein Manifest mit einer Dateioperation außerhalb der Breite lädt nicht; Regeltest: Eine neue Dateioperation des Katalogs ohne Eintrag in der Liste scheitert; Test: Schreiben in einen Worktree unter `.claude/worktrees/` über eine Dateioperation wird abgewiesen; Test: Der Weiterruf einer Kern-Erweiterung mit dem Aufrufer `owner` auf einen gesperrten Pfad wird abgewiesen · manual
 - [ ] Die Vertrauensfrage und die Liste der Erweiterungen nennen je Dienst ein Wort und je Operation das Wort ihres Bereichs, das Wort ihrer Wirkung und ihre Kennung. Alle Wörter kommen deutsch und englisch aus `src/shared/i18n/`; eine Frage je Dienst und einen erklärenden Satz gibt es nicht. Ein Regeltest scheitert, wenn ein Präfix des Katalogs kein Wort hat (Vorschlag V11 der Einordnung).
   - Prüfung: review · Komponententest; Regeltest der Wörter; Live-Prüfung in der laufenden App in beiden Sprachen, kein Hinweissatz · manual

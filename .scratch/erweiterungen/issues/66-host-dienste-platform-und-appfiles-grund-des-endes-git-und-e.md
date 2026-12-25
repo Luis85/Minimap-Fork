@@ -8,7 +8,7 @@
 
 **Status:** needs-info — die Antworten des Nutzers (E225 bis E233) sind eingearbeitet; die schmale Nachprüfung steht aus (E230)
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 10 · Entscheidungen 86, 137, 138, 163, 191
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 10 · Entscheidungen 86, 137, 138, 163, 191, 237
 
 **Anforderungen:** A10
 
@@ -16,7 +16,7 @@ Einträge, die dieses Ticket entfernt (10 von 122 in `tests/lint/core-glieder-er
 
 **Wartet auf die dritte Prüfung des Entwurfs:** zweiter [Bericht](../../architecture/research/einordnung/m-zweite-pruefung-host-dienste.md), Befunde N1 bis N21. Die dritte Fassung der [Einordnung](../../architecture/research/einordnung/e-host-dienste.md) arbeitet sie und die Entscheidungen E209 bis E218 ein; die Kriterien folgen ihr. Die dritte Prüfung vom 25. Dezember 2026 hat die dritte Fassung nicht bestanden: kein P0, drei P1 ([Bericht](../../architecture/research/einordnung/o-dritte-pruefung-host-dienste.md)). Die Antworten des Nutzers stehen in E225 bis E233 und sind in der vierten Fassung eingearbeitet. Gebaut wird, wenn die schmale Nachprüfung gegen die drei P1 besteht (E230).
 
-Aus der dritten Prüfung (Befunde 8 und 14): Die drei Dialoge von `system`, die eine Wurzel ausstellen, nehmen den Kontext der Anfrage statt ihrer Seite; der Host vermerkt an der Wurzel die Anfrage, damit `settings.setChosen` sie erkennt (Vorschlag V6 der Einordnung, Abschnitt 3, `system`). Die Regel für einen gewählten Ordner in einem gesperrten Ordner in Kriterium 3 ist die strengere von zweien und Vorschlag V19; keine Entscheidung nennt sie.
+Aus der dritten Prüfung (Befunde 8 und 14): Die drei Dialoge von `system`, die eine Wurzel ausstellen, nehmen den Kontext der Anfrage statt ihrer Seite; der Host vermerkt an der Wurzel die Anfrage, damit `settings.setChosen` sie erkennt (Vorschlag V6 der Einordnung, Abschnitt 3, `system`). Die Regel für einen gewählten Ordner in einem gesperrten Ordner in Kriterium 3 ist die strengere von zweien; der Nutzer hat sie mit E237 entschieden.
 
 ## Abnahmekriterien
 
@@ -24,7 +24,7 @@ Aus der dritten Prüfung (Befunde 8 und 14): Die drei Dialoge von `system`, die 
   - Prüfung: standard · Typtest; Test mit dem Fake des Ports · manual
 - [ ] Der Bereich der Erweiterung nennt beim Ende den Grund `quit` oder `switched-off`, ohne Anforderung. `extension-development` lässt beim Beenden die Grant-Dateien stehen und schreibt nur beim Abschalten `switched-off`.
   - Prüfung: standard · Test je Grund · manual
-- [ ] `files` nimmt die Antwort von `system.chooseFolder` als Wurzel der Art `chosen`; sie endet mit dem Bereich des Aufrufers und wird nicht gespeichert. Ein Pfad, den kein Dialog geliefert hat, wird abgewiesen (E138). Die Sperre zählt in einem gewählten Ordner den Pfad relativ zu ihm; bei einer gewählten Datei prüft sie den Namen der Datei (E191). Ist der gewählte Ordner selbst ein gesperrter Ordner oder liegt er unter einem, ist jedes Schreiben in dieser Wurzel gesperrt; für eine gewählte Datei gilt dasselbe für den Ordner, in dem sie liegt. Lesen bleibt frei (Vorschlag V19 der Einordnung).
+- [ ] `files` nimmt die Antwort von `system.chooseFolder` als Wurzel der Art `chosen`; sie endet mit dem Bereich des Aufrufers und wird nicht gespeichert. Ein Pfad, den kein Dialog geliefert hat, wird abgewiesen (E138). Die Sperre zählt in einem gewählten Ordner den Pfad relativ zu ihm; bei einer gewählten Datei prüft sie den Namen der Datei (E191). Ist der gewählte Ordner selbst ein gesperrter Ordner oder liegt er unter einem, ist jedes Schreiben in dieser Wurzel gesperrt; für eine gewählte Datei gilt dasselbe für den Ordner, in dem sie liegt. Lesen bleibt frei (E237).
   - Prüfung: critical · Test mit gewähltem und mit freiem Pfad; Test: Bereich endet, Wurzel wird abgewiesen; Test: Speichern in eine gewählte Datei namens `.mcp.json` und Schreiben nach `.claude/` in einem gewählten Ordner werden abgewiesen; Test: Schreiben in einen gewählten Ordner, der `.claude` ist oder darunter liegt, wird abgewiesen, Lesen dort geht · manual
 - [ ] `gitSupport.check`, `gitSupport.onChange` und `gitTerminal` ruft Git über den eigenen Port `gitHost` an `context.ports` (57); `platform` trägt nur `id`. Die Liste bekommt dafür keinen Eintrag.
   - Prüfung: standard · Typecheck; Test der Git-Leiste mit dem Fake des Ports · manual

@@ -124,7 +124,7 @@ Jede Anforderung steht in ihrer geltenden Fassung; die Kennungen ändern sich ni
 | E23 | `minimap stop` beendet nichts, wenn eine Session läuft oder ein Fenster offen ist, und nennt den Grund. | Nutzer, 24.12. (Q16) | – |
 | E24 | `minimap token create` verlangt ein interaktives Terminal nur für die Eingabe (stdin); die Ausgabe darf umgeleitet sein, `$(minimap token create …)` geht. | Nutzer, 24.12. (Q17) | – |
 
-Spätere Entscheidungen ändern frühere; es gilt die spätere, und die Abschnitte unter den Tabellen stehen im geltenden Stand. Geändert sind: E13 und E22 durch E70 und E85 (`control` nicht an der CLI), E14 durch E73 und E98 (Autopilot im Kern, nach dem ersten Inkrement), E17 durch E98 (zwei Befehle starten den Kern), E29 und E59 durch E93, E34 durch E89, E43 und E89 durch E102 (die Aktivierung ersetzt die Vorab-Erteilung), E46 und E77 durch E107 (sieben Teile, zwölf Schritte), E57 durch E103, E62 und E64 durch E96, E65 durch E97, E82 Punkt 1 durch E101, E161 durch E216 und E217 (kein gespeicherter Aufrufer, Aufrufer ohne Umgebung), E191 erweitert durch E212, E193 durch E213, E194 durch E211, E137 und A2 durch E231 („Zeigen“ als Operation), E171 durch E202, E214 ergänzt durch E233, E216 ergänzt durch E226. Schrittnummern in E19, E32, E46, E62, E64 und E68 meinen die Zählung ihres Tages; es gilt die Tabelle „Reihenfolge“. Entscheidungen ohne eigene Anforderung und was sie betreffen: E8 → A7; E14, E17 → A1; E22 → A11; E33 → A12, A17; E44 → A22; E49 bis E51 → A19, A20; E53 → A17.
+Spätere Entscheidungen ändern frühere; es gilt die spätere, und die Abschnitte unter den Tabellen stehen im geltenden Stand. Geändert sind: E13 und E22 durch E70 und E85 (`control` nicht an der CLI), E14 durch E73 und E98 (Autopilot im Kern, nach dem ersten Inkrement), E17 durch E98 (zwei Befehle starten den Kern), E29 und E59 durch E93, E34 durch E89, E43 und E89 durch E102 (die Aktivierung ersetzt die Vorab-Erteilung), E46 und E77 durch E107 (sieben Teile, zwölf Schritte), E57 durch E103, E62 und E64 durch E96, E65 durch E97, E82 Punkt 1 durch E101, E161 durch E216 und E217 (kein gespeicherter Aufrufer, Aufrufer ohne Umgebung), E191 erweitert durch E212 und E237, E193 durch E213, E194 durch E211, E137 und A2 durch E231 („Zeigen“ als Operation), E171 durch E202, E214 ergänzt durch E233, E216 ergänzt durch E226. Schrittnummern in E19, E32, E46, E62, E64 und E68 meinen die Zählung ihres Tages; es gilt die Tabelle „Reihenfolge“. Entscheidungen ohne eigene Anforderung und was sie betreffen: E8 → A7; E14, E17 → A1; E22 → A11; E33 → A12, A17; E44 → A22; E49 bis E51 → A19, A20; E53 → A17.
 
 ### Harness und Agenten (Runden 4 bis 7 des Grillings, Q18 bis Q54)
 
@@ -344,6 +344,7 @@ Diese Entscheidungen gehören nicht zum ersten Inkrement und haben kein Gate (E1
 | E234 | Vorgemerkter Auftrag eines Geräts: Die Folgenummer wird bei der Annahme geprüft. Wird das Gerät entfernt oder verliert es das Recht, verfällt der Auftrag (E207) und steht im Protokoll der Geräte. Schließt das Fenster, bleibt er (wie E226). In einen unbeaufsichtigten Lauf wird ein Auftrag vom Gerät abgewiesen, wie heute. | Nutzer, 25.12. (Q224) | – |
 | E235 | `remote.projects` verlangt nur die Kopplung und nennt Kennung und Name der offenen Projekte; Angaben zum Starten nennt sie nur mit „Sessions starten“. Die Pull Requests liest das Gerät je Projekt über `pullRequests.list`. | Nutzer, 25.12. (Q225) | – |
 | E236 | „In neuem Chat fortsetzen“ ist die Eingabe `source` von `sessions.start`; sie gilt für jeden Aufrufer mit `control`, ein Gerät braucht „Sessions starten“. | Nutzer, 25.12. (Q226) | – |
+| E237 | Drei Randfälle der Pfadsperre (E191, E212), je mit der strengeren Regel: (a) ein gewählter Ordner, der ein gesperrter Ordner ist oder unter einem liegt, ist für jedes Schreiben einer Erweiterung gesperrt; (b) an einer Dateioperation des Katalogs zählt der Pfad relativ zur Umgebung, ein Schreiben einer Erweiterung unter `.claude/worktrees/` ist dort gesperrt; (c) die Sperre der Operation gilt auch für den Weiterruf einer Kern-Erweiterung, gleich welchen Aufrufer er trägt. | Nutzer, 25.12. (Q227) | ändert heutiges Verhalten in (a): Ein Export in einen Ordner unter `.claude` wird abgewiesen |
 
 ## Schichten
 
@@ -1002,7 +1003,7 @@ Welcher Schritt welche Anforderung trägt:
 
 ## Tickets des Umbaus
 
-Zweiter Schnitt vom 24. Dezember 2026, nach den Einordnungen (E114 bis E130), den Entwürfen (E131 bis E157) und den Runden 17 bis 21 (E158 bis E236). Die Tickets liegen im Bereich des Produkts, den sie ändern. 271 Tickets: 267 des Umbaus und vier bestehende, die der Lauf mitbaut (E144).
+Zweiter Schnitt vom 24. Dezember 2026, nach den Einordnungen (E114 bis E130), den Entwürfen (E131 bis E157) und den Runden 17 bis 21 (E158 bis E237). Die Tickets liegen im Bereich des Produkts, den sie ändern. 271 Tickets: 267 des Umbaus und vier bestehende, die der Lauf mitbaut (E144).
 
 | Stand | Tickets | Was das heißt |
 | --- | --- | --- |
