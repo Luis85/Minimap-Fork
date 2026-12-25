@@ -29,7 +29,7 @@ const dependencies = (windows: AppRouteDependencies['windows']): AppRouteDepende
   registry: { environmentOf: vi.fn(), focusPage: vi.fn(), reportView: vi.fn(), answerSteering: vi.fn() },
   scopes,
   shell: host.shell,
-  leave: { answerLeave: vi.fn(), checkingLeave: vi.fn() },
+  leave: { answerLeave: vi.fn(), answerUnsaved: vi.fn(), checkingLeave: vi.fn() },
   quit: { quitAnswerReceived: vi.fn(), quitQuestionShown: vi.fn() },
   switchOff: { mayDisable: vi.fn(async () => true), panesAnswered: vi.fn() },
   plugins: { failures: () => new Map([['inbox', 'load-failed' as const]]) },

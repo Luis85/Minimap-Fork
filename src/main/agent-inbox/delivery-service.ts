@@ -272,9 +272,13 @@ export function createInboxDelivery(parts: DeliveryServiceParts) {
     arrived: follows.arrived,
     /**
      * Wird in diesem Stamm nur gerade nicht zugestellt, etwa während eines Commits? Dann versucht es die Zustellung von
-     * selbst erneut. Beim gewöhnlichen Öffnen, solange noch niemand abgewiesen wurde, gilt das nicht.
+     * selbst erneut. Beim gewöhnlichen Öffnen, solange noch niemand abgewiesen wurde, gilt das nicht; auch nicht, wenn
+     * nur ein weiteres Fenster wartet, etwa das eines Worktrees, und ein anderes den Stamm schon verfolgt.
      */
-    waits: (root: AbsolutePath): boolean => environments.get(root)?.waits || follows.waits(root),
+    waits(root: AbsolutePath): boolean {
+      const entry = environments.get(root)
+      return entry?.waits || (!entry?.listeners.size && follows.waits(root))
+    },
     observe(observer: DeliveryObserver): Disposable {
       observers.add(observer)
       return { dispose: () => void observers.delete(observer) }

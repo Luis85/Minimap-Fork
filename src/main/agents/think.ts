@@ -21,7 +21,7 @@ interface Thinking {
   known(): ChatWorld | undefined
   /** Schreibt den Beginn ins Journal; `false`: Der Agent ruht, und nichts beginnt. */
   begun(session: { id: SessionId; environment: AbsolutePath }): Promise<boolean>
-  /** Hält der Nutzer den Chat gerade an? */
+  /** Hält der Nutzer den Chat gerade an, oder ist die Umgebung der Nachricht inzwischen geschlossen? */
   halted(): Promise<boolean>
   /** Schreibt ins Journal, dass der Beginn nicht zählt: Kein Turn lief, der Gedanke ist wieder nur beschlossen. */
   withdrawn(): Promise<unknown>

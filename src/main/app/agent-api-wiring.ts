@@ -66,6 +66,8 @@ interface AgentApiSources {
   door: { host: AgentDoorHost; userData: string } | undefined
   /** Hört jeden Wechsel der Tür neben den Fenstern (`minimap serve`). */
   doorChanged?: (state: AgentDoorState) => void
+  /** Beendet den Kern auf `minimap stop`; nur bei `minimap serve`. */
+  stop?: Parameters<typeof composeAgentDoor>[0]['stop']
 }
 
 /**
@@ -166,6 +168,7 @@ export function composeAgentApiWiring(
         userData: doorAt.userData,
         system: sources.platform,
         host: doorAt.host,
+        stop: api.stop,
         onFailed: (reason) => api.log.error('agent-api.door', reason),
         // Das Wort „Lokale Tür“ in Einstellungen › MCP-Server folgt jedem Wechsel, in jedem Fenster.
         onStateChanged: (state) => {

@@ -13,8 +13,8 @@ const WORK = 'claude:x'
 beforeEach(() => vi.useFakeTimers())
 afterEach(() => vi.useRealTimers())
 
-function setup() {
-  const state = { unread: false, agents: [own, work] }
+function setup(unread = false) {
+  const state = { unread, agents: [own, work] }
   const listAgents: ClaudeCli['listAgents'] = async ({ onUnreadAccount } = {}) => {
     if (state.unread) onUnreadAccount?.(WORK)
     return state.agents
@@ -64,4 +64,26 @@ it('gibt über eine Session eines Kontos ohne Antwort keine frische Auskunft: So
   await expect(watch.listedAfresh(work)).rejects.toThrow()
   expect(await watch.whereabouts(own)).toMatchObject({ running: true })
   watch.dispose()
+})
+
+it('sagt, ob ein bekannter Stand verloren ging: erst nach mehreren Abfragen, und nie für ein Konto, das nie antwortete', async () => {
+  const { state, watch } = setup()
+  await vi.advanceTimersByTimeAsync(0)
+  expect(watch.gaps().lost).toBe(false)
+  state.unread = true
+  await vi.advanceTimersByTimeAsync(2_000)
+  // Noch gilt der letzte Stand des Kontos.
+  expect(watch.gaps().lost).toBe(false)
+  await vi.advanceTimersByTimeAsync(20_000)
+  expect(watch.gaps().lost).toBe(true)
+  state.unread = false
+  await vi.advanceTimersByTimeAsync(5_000)
+  expect(watch.gaps().lost).toBe(false)
+  watch.dispose()
+
+  const never = setup(true)
+  await vi.advanceTimersByTimeAsync(30_000)
+  expect(never.watch.known()).toBe(true)
+  expect(never.watch.gaps().lost).toBe(false)
+  never.watch.dispose()
 })

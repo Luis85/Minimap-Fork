@@ -40,7 +40,10 @@ const dialog = ref<'matrix' | 'team'>()
 const selected = ref('')
 const details = computed(() => rows.value.find((row) => row.agent.id === selected.value))
 
-onMounted(() => void access.load())
+onMounted(() => {
+  void access.load()
+  agents.refresh()
+})
 /** Wofür der mitgelieferte Agent da ist, sagt der Katalog, in der Sprache des Fensters und nur in der Anzeige (REL-8). */
 const described = (agent: AgentProfile): AgentProfile =>
   agent.id === SHIPPED_AGENT_ID ? { ...agent, description: words.value.minimapAgent.description } : agent
@@ -65,7 +68,7 @@ function entry(agent: AgentProfile) {
     // Der Status eines Minimap-Agenten kommt aus seiner Laufzeit, nicht aus der Zustellung der Inbox.
     own,
     statusText: own
-      ? agentStatusText(own, words.value.minimapAgent, t.value.agentMessages.shipped.faults)
+      ? agentStatusText(own, words.value.minimapAgent, t.value.agentMessages.shipped)
       : words.value.availability[status],
     mailbox,
     count: pending.length + (own?.work?.filter(isOpenWork).length ?? 0),

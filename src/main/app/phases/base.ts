@@ -87,8 +87,9 @@ export function composeBase({ parts, shell, failure, headless, serve, late }: St
     programs,
     stored
   )
-  // Der Kern ohne Fenster zeigt keinen Dialog, solange keines zu sehen ist; für alle Teile hier an einer Stelle.
-  const seen = () => late.get('windows').hasVisibleWindow()
+  // Der Kern ohne Fenster zeigt keinen Dialog, solange keines offen ist; für alle Teile hier an einer Stelle.
+  // Wer in der App „Beenden“ wählt, etwa im Tray, sitzt davor: Die Rückfragen dazu gehen auf, wenn es eine Anzeige gibt.
+  const seen = () => late.get('windows').hasOpenWindow() || (shell.canShowWindows() && late.get('quitting').isAsking())
   const dialog = serve ? unseenDialogs(systemParts.dialog, seen, log) : systemParts.dialog
   if (serve) own(uncaughtDialog(process, dialog))
   const loggedParts = serve ? { ...systemParts, dialog } : systemParts

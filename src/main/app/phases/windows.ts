@@ -59,7 +59,9 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
   // Dahinter die lokale Tür der CLI (16); `agentApi.clientTokens` nimmt die Route der Client-Tokens (15b).
   const clientTokenFile = parts.clientTokenFile(appFiles)
   // Ohne Fenster keine Tür: Der Autopilot teilt das Profil mit der App und überschriebe ihre Datei.
-  const door = headless ? undefined : { host: parts.agentDoorHost(appFiles, platform.id), userData: appFiles.file() }
+  const door = headless
+    ? undefined
+    : { host: parts.agentDoorHost(appFiles, platform.id, !shell.canShowWindows()), userData: appFiles.file() }
   const agentApi = composeAgentApiWiring(
     { events, settings, files, registry, own, platform: platform.id, operations: core.contributions.operations },
     {
@@ -77,7 +79,7 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
       }),
       log,
       door,
-      ...(serve && { doorChanged: (state) => serve.doorChanged(state) })
+      ...(serve && { doorChanged: (state) => serve.doorChanged(state), stop: (gone) => serve.stopAsked(gone) })
     }
   )
   late.bind({ agentApi })
