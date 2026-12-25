@@ -14,3 +14,4 @@ src/renderer/src/frame/layout.ts → src/shared/git/worktree-diff.ts
 src/renderer/src/frame/pane-announcement.ts → src/shared/git/worktrees.ts
 src/renderer/src/frame/pane-showing.ts → src/shared/git/git-bar.ts
 src/renderer/src/frame/pane-showing.ts → src/shared/git/worktree-diff.ts
+src/renderer/src/search/sources/worktrees.ts → src/shared/git/worktrees.ts

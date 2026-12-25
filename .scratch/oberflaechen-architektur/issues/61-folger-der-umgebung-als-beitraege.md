@@ -30,3 +30,4 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
 ## Comments
 
 - 2026-12-24, geschnitten mit `slice-tickets` aus dem Plan „App-Rahmen als reine Hülle“.
+- 2026-12-25, mit Entscheidung 79 ist `use-recent-opens` Rahmen. `use-environment-followers` nutzt es als einzige Datei; seine drei Importe in Bereiche (`session-panes`, `workflow-navigation`, `workflow-state`) gehören mit hierher.

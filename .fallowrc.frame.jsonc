@@ -22,7 +22,8 @@
       // Fachdateien, die noch im Ordner des Rahmens liegen: Sie gehören ihrem Bereich, ihre Importe zählen aber mit, bis
       // sie umgezogen sind. Die Dateien nennen die Ausgangslisten.
       { "name": "frame-area-files", "patterns": [] },
-      // Der Rahmen nach der „Einteilung“; dazu die app-weiten Dialoge, Stores und Composables aus classes.json.
+      // Der Rahmen nach der „Einteilung“, mit den reinen Modulen von Suche, Einrichtung, Startseite und Erweiterungen
+      // (Entscheidung 79); dazu die app-weiten Dialoge, Stores und Composables aus classes.json.
       {
         "name": "frame",
         "patterns": [
@@ -34,11 +35,15 @@
           "src/renderer/src/components/setup/**",
           "src/renderer/src/components/start/**",
           "src/renderer/src/components/ui/**",
-          "src/renderer/src/frame/**"
+          "src/renderer/src/extensions/**",
+          "src/renderer/src/frame/**",
+          "src/renderer/src/search/**",
+          "src/renderer/src/setup/**",
+          "src/renderer/src/start/**"
         ]
       },
       // Was keinem Bereich gehört und selbst nicht als Rahmen geprüft wird: der API-Zugang, die Ordner reiner Module für
-      // alle, der Host der Erweiterungen und der Einstieg; dazu Gemeinsames und Neutrales aus classes.json.
+      // alle, die Liste der Kern-Erweiterungen und der Einstieg; dazu Gemeinsames und Neutrales aus classes.json.
       {
         "name": "neutral",
         "patterns": [
@@ -46,15 +51,11 @@
           "src/renderer/src/assets/**",
           "src/renderer/src/env.d.ts",
           "src/renderer/src/errors/**",
-          "src/renderer/src/extensions/**",
           "src/renderer/src/main.ts",
           "src/renderer/src/menus/**",
           "src/renderer/src/plugins/define.ts",
           "src/renderer/src/plugins/index.ts",
           "src/renderer/src/plugins/leaving.ts",
-          "src/renderer/src/search/**",
-          "src/renderer/src/setup/**",
-          "src/renderer/src/start/**",
           "src/renderer/src/styles.css",
           "src/renderer/src/styles/**",
           "src/renderer/src/util/**"

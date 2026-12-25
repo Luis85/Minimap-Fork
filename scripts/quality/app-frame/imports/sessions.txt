@@ -81,6 +81,7 @@ src/renderer/src/composables/use-go-commands.ts → src/renderer/src/sessions/se
 src/renderer/src/composables/use-go-commands.ts → src/shared/session.ts
 src/renderer/src/composables/use-pane-announcer.ts → src/shared/session.ts
 src/renderer/src/composables/use-project-start.ts → src/renderer/src/stores/sessions.ts
+src/renderer/src/composables/use-recent-opens.ts → src/renderer/src/stores/session-panes.ts
 src/renderer/src/composables/use-ribbon-counts.ts → src/renderer/src/stores/sessions.ts
 src/renderer/src/composables/use-right-draft.ts → src/renderer/src/stores/native-chat.ts
 src/renderer/src/composables/use-show-alone.ts → src/renderer/src/stores/terminals.ts
@@ -113,6 +114,11 @@ src/renderer/src/frame/sidebar-memory.ts → src/shared/session.ts
 src/renderer/src/frame/studio-sidebar-follow.ts → src/shared/session.ts
 src/renderer/src/frame/tab-attention.ts → src/shared/session.ts
 src/renderer/src/frame/workspace-view.ts → src/renderer/src/sessions/start-steps.ts
+src/renderer/src/search/sources/sessions.ts → src/renderer/src/sessions/session-tree.ts
+src/renderer/src/search/sources/sessions.ts → src/shared/session-title.ts
+src/renderer/src/search/sources/sessions.ts → src/shared/session.ts
+src/renderer/src/setup/setup-state.ts → src/renderer/src/sessions/new-session-form.ts
+src/renderer/src/start/start-page.ts → src/shared/session.ts
 src/renderer/src/stores/dialogs.ts → src/renderer/src/sessions/dialog-preset.ts
 src/renderer/src/stores/dialogs.ts → src/shared/session.ts
 src/renderer/src/stores/drag.ts → src/renderer/src/stores/new-session.ts
