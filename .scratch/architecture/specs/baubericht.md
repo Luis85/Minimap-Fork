@@ -23,15 +23,18 @@ Zahl der CI-Läufe: 2 (je einer pro Prüfstand, Stand von `main` und Doku).
 
 | Paket | Tickets | Review |
 | --- | --- | --- |
-| Projekt ohne Minimap abfragen, erster nutzbarer Stand | geteilte-domaene/15, 10 | ein P1, sechs P2 bestätigt; in Behebung |
+| Projekt ohne Minimap abfragen, erster nutzbarer Stand | geteilte-domaene/15, 10 | ein P1, sechs P2; behoben, Nachprüfung läuft |
 | Projekt-Kit vollständig, die Leser | geteilte-domaene/12, 13, 14 | drei P1, zwei P2 bestätigt; Behebung in der dritten Sitzung |
 | Sichere Türen | mcp-server/18, agenten-zugriff/58, kosten/23 | zwei P1, vier P2 bestätigt; Behebung in der dritten Sitzung |
 | Rahmen: Regel und Liste | oberflaechen-architektur/16 | drei P1, vier P2 bestätigt; Behebung in der zweiten Sitzung |
 | Rahmen-Module mit einer Aufgabe | oberflaechen-architektur/04, 03 | sechs P2; Behebung in der zweiten Sitzung |
 | Ansage, Ladezustand und Fokus der Dialoge | oberflaechen-architektur/73, 75, 74 | zwei P2; Behebung in der zweiten Sitzung |
+| Der mitgelieferte Agent antwortet im Composer | agents-actors-and-personas/71, agenten-zugriff/22 | an die vierte Sitzung übergeben |
+| Auftrag in jedes Terminal, Kern abgesichert | sessions/94, erweiterungen/63 (agenten-zugriff/37 in Bau) | an die vierte Sitzung übergeben |
 
 - **Zweite Sitzung:** Seit dem 25. Dezember baut ein zweiter Orchestrator den Rahmen (17, 18, 19, 20, 07), auf Wunsch des Nutzers. Diese Sitzung führt zusammen und schreibt den Bericht.
 - **Dritte Sitzung:** Seit dem 25. Dezember behebt ein dritter Orchestrator die bestätigten Befunde der Reviews, mit bis zu drei Schreibern zusätzlich zu den sechs des Bauauftrags (Nutzer). Befunde je Paket: `.scratch/architecture/reviews/`.
+- **Vierte Sitzung:** Seit dem 25. Dezember prüft ein vierter Orchestrator alle Pakete, fährt die lokalen Prüfungen und erbringt die Belege. Diese Sitzung baut und führt zusammen.
 - **Entschieden vom Nutzer während des Baus:** E246 (Sprache des Projekt-Kits); die vier Fragen aus oberflaechen-architektur/16 (Entscheidung 78 im Plan des Rahmens).
 - **Grenzen dieser VM:** kein IPv6 (echte Fälle mit `::1` zu mcp-server/18 stehen aus); Git 2.43, die App verlangt 2.45: ein Test in `tests/unit/main/pull-requests/service.test.ts` ist darum hier rot, auch ohne die Änderung.
 - **Fragen und Folgearbeit, nichts davon hält etwas auf:** Soll `scripts/lib/pr-record.mjs` auf den Parser der App umziehen (geteilte-domaene/12)? Aus dem Studio geöffnete Dialoge verlieren den Fokus weiter, und 81 Angaben `return-focus` sind überflüssig (oberflaechen-architektur/74).
