@@ -402,7 +402,7 @@ export function countStrands(run: Run, departments: readonly Department[], repos
   const reported = reportedTickets([...run.packages, ...packages], keyOf)
   const isReported = (key: string): boolean => reported.merged.has(key) || reported.begun.has(key)
   const branch = once((ref) => branchOf(repository, ref, main, fileOf))
-  /** Was die Merges belegen, die ein Paket zum Ticket nennt. Ein Commit, den Git hier nicht kennt, zählt als gebaut. */
+  /** Ob und wann das Ticket gebaut wurde: aus dem Merge auf dem Stand und aus denen, die ein Paket nennt. Ein Commit, den Git hier nicht kennt, zählt als gebaut. */
   const mergeOf = (id: string, ticket: Ticket | undefined, mergedAt: number | undefined) => {
     const named = (reported.merges.get(id) ?? []).map((commit) => repository.commit(commit))
     const building = ticket && isDocumentTicket(ticket) ? named : named.filter((one) => !one?.documentsOnly)
