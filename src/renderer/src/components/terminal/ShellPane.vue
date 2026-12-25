@@ -16,14 +16,14 @@ import { shellReopenLabel, shellStateWord } from '../../terminal/shell-facts'
 import { providerLabel } from '../../sessions/session-identity'
 import AppIcon from '../ui/AppIcon.vue'
 import PaneActions from '../frame/PaneActions.vue'
+import ViewHost from '../frame/ViewHost.vue'
 
 const NativeTerminalLink = defineAsyncComponent(() => import('../sessions/NativeTerminalLink.vue'))
-const props = defineProps<{ shellId: string; pane: PaneId; current: boolean }>()
+const props = defineProps<{ shellId: string; pane: PaneId; current: boolean; shown: boolean; active: boolean }>()
 
 const shells = useShellsStore()
 const t = useMessages()
 const handle = usePaneHandle(() => props.pane)
-const stage = useTemplateRef<HTMLElement>('stage')
 const actions = useTemplateRef('actions')
 
 const shell = computed<Omit<ShellEntry, 'id' | 'connected'>>(() => shells.byId(props.shellId) ?? { state: 'ended' })
@@ -31,8 +31,6 @@ const title = computed(() => shells.titleOf(props.shellId))
 /** Der Startordner relativ zur Umgebung (terminal/47); der volle Pfad im Tooltip. */
 const folder = computed(() => shells.folderOf(props.shellId))
 const stateWord = computed(() => shellStateWord(shell.value, t.value.environment.shell))
-/** Die Stelle für das Terminal, an die EnvironmentView es hängt. */
-defineExpose({ stage })
 </script>
 
 <template>
@@ -65,7 +63,7 @@ defineExpose({ stage })
       </div>
     </header>
     <div class="frame">
-      <div ref="stage" class="stage"></div>
+      <ViewHost type="terminal.shell" :id="shellId" region="main" :shown="shown" :active="active" class="stage" />
     </div>
   </div>
 </template>

@@ -6,7 +6,7 @@
  * es lebt, auch wenn sich der Baum um es herum ändert. Ersetzt die zwei Hälften
  * (`TerminalHalf.vue`, `SecondHalf.vue`).
  */
-import { computed, defineAsyncComponent, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
+import { computed, defineAsyncComponent, onBeforeUnmount, ref, watch } from 'vue'
 import type { Session } from '../../../../shared/session'
 import { useShownBuild } from '../../composables/use-shown-build'
 import type { Pane } from '../../frame/layout'
@@ -37,7 +37,7 @@ const TicketCopyPreview = defineAsyncComponent(() => import('../preview/TicketCo
 const WorktreeDiffPane = defineAsyncComponent(() => import('../sessions/WorktreeDiffPane.vue'))
 
 const props = defineProps<{ pane: Pane; box: Box | undefined; sessions: Session[] }>()
-const emit = defineEmits<{ back: []; stage: [pane: string, stage: HTMLElement | undefined] }>()
+const emit = defineEmits<{ back: [] }>()
 
 const terminals = useTerminalsStore()
 const mainView = useViewStore()
@@ -51,7 +51,6 @@ const paneComponents = computed(() => ({
   worktreeDiff: WorktreeDiffPane,
   remote: pluginSlots.panes.gitRemote
 }))
-const terminal = useTemplateRef('terminal')
 
 const terminalId = computed(() => terminalOf(props.pane.content))
 const readingId = computed(() => readingOf(props.pane.content))
@@ -75,6 +74,8 @@ const current = computed(() => mainView.isSplit && mainView.activePane === props
 /** Ein anderes Feld ist vergrößert: Dieses bleibt angehängt, ist aber unsichtbar und ohne Tastatur. */
 const covered = computed(() => mainViewPanes.maximized !== undefined && mainViewPanes.maximized !== props.pane.id)
 const hasKeys = computed(() => mainView.activePane === props.pane.id)
+/** Steht das Feld im vorderen Tab? Im Workspace dahinter bietet es seinen Platz nicht an. */
+const inFront = computed(() => mainView.panes.some(({ id }) => id === props.pane.id))
 const sectionStyle = computed(() => (props.box ? boxStyle(props.box) : undefined))
 /** Allein im losen oder festen Tab (app-rahmen/92): Ohne Terminal oder Vorschau bekommt das Feld selbst den Fokus. */
 const alone = computed(
@@ -106,16 +107,7 @@ watch(
   { flush: 'pre' }
 )
 
-// Die Stelle für das Terminal meldet das Feld EnvironmentView, das das Terminal dorthin hängt.
-watch(
-  () => terminal.value?.stage ?? undefined,
-  (stage) => emit('stage', props.pane.id, stage),
-  { immediate: true, flush: 'post' }
-)
-onBeforeUnmount(() => {
-  cancelAnimationFrame(frame)
-  emit('stage', props.pane.id, undefined)
-})
+onBeforeUnmount(() => cancelAnimationFrame(frame))
 
 /**
  * Ein Klick oder der Fokus im Feld macht es aktiv; nicht sein ✕ (`data-closes-pane`):
@@ -207,7 +199,8 @@ function typeAhead(event: KeyboardEvent): void {
     />
     <PaneTerminal
       v-else-if="terminalId"
-      ref="terminal"
+      :shown="inFront"
+      :active="hasKeys"
       :placement="{ current }"
       :placement-style="undefined"
       headed
@@ -221,7 +214,8 @@ function typeAhead(event: KeyboardEvent): void {
     />
     <ShellPane
       v-else-if="shellId"
-      ref="terminal"
+      :shown="inFront"
+      :active="hasKeys"
       :key="`shell:${shellId}`"
       :shell-id="shellId"
       :pane="pane.id"

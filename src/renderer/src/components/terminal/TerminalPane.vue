@@ -27,28 +27,26 @@ const { dragOverTerminal } = drop
 </script>
 
 <template>
-  <Teleport :to="target" :disabled="!target">
-    <div
-      class="pane terminal-surface"
-      :class="{ preview: !fullscreen, 'drop-ready': dragOverTerminal }"
-      :inert="!fullscreen"
-      @dragover="drop.dragOver"
-      @dragleave="drop.dragLeave"
-      @drop="drop.drop"
-      :data-terminal-session="sessionId"
-      :data-terminal="terminalId"
-    >
-      <TerminalView class="host terminal-host" :class="{ waiting: !shown }" :view="view" />
-      <TerminalPasteNotice v-if="pasteNotice" />
-      <SessionReconnect v-if="fullscreen && restartBlocked" @retry="retry" />
-      <TerminalLostBanner
-        v-else-if="(connectionLost || endedWith) && shown"
-        :message="connectionLost ? m().environment.terminal.connectionLost : endedWith!"
-        :fullscreen="fullscreen"
-        @reconnect="retry"
-      />
-    </div>
-  </Teleport>
+  <div
+    class="pane terminal-surface"
+    :class="{ preview: !fullscreen, 'drop-ready': dragOverTerminal }"
+    :inert="!fullscreen"
+    @dragover="drop.dragOver"
+    @dragleave="drop.dragLeave"
+    @drop="drop.drop"
+    :data-terminal-session="sessionId"
+    :data-terminal="terminalId"
+  >
+    <TerminalView class="host terminal-host" :class="{ waiting: !shown }" :view="view" />
+    <TerminalPasteNotice v-if="pasteNotice" />
+    <SessionReconnect v-if="fullscreen && restartBlocked" @retry="retry" />
+    <TerminalLostBanner
+      v-else-if="(connectionLost || endedWith) && shown"
+      :message="connectionLost ? m().environment.terminal.connectionLost : endedWith!"
+      :fullscreen="fullscreen"
+      @reconnect="retry"
+    />
+  </div>
   <TerminalLinkLayer :tip="linkTip" :question="linkQuestion" @answer="answerLink" />
 </template>
 

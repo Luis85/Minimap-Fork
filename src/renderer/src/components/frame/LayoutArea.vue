@@ -41,7 +41,7 @@ const loadEdgeDropZones = (): Promise<typeof import('./EdgeDropZones.vue')> => i
 const EdgeDropZones = defineAsyncComponent(loadEdgeDropZones)
 
 const props = defineProps<{ sessions: Session[] }>()
-const emit = defineEmits<{ back: []; stage: [pane: string, stage: HTMLElement | undefined] }>()
+const emit = defineEmits<{ back: [] }>()
 
 const mainView = useViewStore()
 const mainViewTabs = useViewTabsStore()
@@ -176,7 +176,6 @@ usePaneAnnouncer({
           :box="boxOf(tab, pane.id)"
           :sessions="sessions"
           @back="emit('back')"
-          @stage="(id, stage) => emit('stage', id, stage)"
         />
         <SplitDivider
           v-for="divider in tab.front && mainViewPanes.maximized === undefined ? arranged.get(tab.id)?.dividers : []"

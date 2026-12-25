@@ -9,7 +9,6 @@ import { useGoCommands } from '../../composables/use-go-commands'
 import { useRibbonAreas } from '../../composables/use-ribbon-areas'
 import { pluginWindowCommands, providePluginSlots } from '../../plugins'
 import { useSidebarDrawer } from '../../composables/use-sidebar-drawer'
-import { useTerminalSlots } from '../../composables/use-terminal-slots'
 import { useUserExtensionCommands } from '../../composables/use-user-extension-commands'
 import { useWorkspaceSidebarDrop } from '../../composables/use-workspace-sidebar-drop'
 import { workspaceFocus } from '../../frame/workspace-focus'
@@ -22,7 +21,6 @@ import { useDrawerStore } from '../../stores/drawer'
 import { usePickerOpener } from '../../composables/use-picker-opener'
 import { useGitBarStore } from '../../stores/git-bar'
 import { useSessionsStore } from '../../stores/sessions'
-import { useTerminalsStore } from '../../stores/terminals'
 import { useViewStore } from '../../stores/view'
 import { useViewTabsStore } from '../../stores/view-tabs'
 import { useWorkspaceSwitcherStore } from '../../stores/workspace-switcher'
@@ -30,7 +28,6 @@ import EnvironmentDialogs from '../dialogs/EnvironmentDialogs.vue'
 import AppRibbon from './AppRibbon.vue'
 import EnvironmentStatusBar from './EnvironmentStatusBar.vue'
 import DropPreview from './DropPreview.vue'
-import EnvironmentTerminals from './EnvironmentTerminals.vue'
 import LayoutArea from './LayoutArea.vue'
 import MainPages from './MainPages.vue'
 import OperationStack from './OperationStack.vue'
@@ -41,6 +38,7 @@ import SessionOverview from '../sessions/SessionOverview.vue'
 import SidePanel from './SidePanel.vue'
 import StartingSessionPane from './StartingSessionPane.vue'
 import TabBar from './TabBar.vue'
+import ViewStage from './ViewStage.vue'
 
 /** Das Raster-Popup lädt erst, wenn es sich öffnet (Budget für den Einstieg, performance/02). */
 const SessionPicker = defineAsyncComponent(() => import('../sessions/SessionPicker.vue'))
@@ -49,7 +47,6 @@ const WorkspaceSwitcher = defineAsyncComponent(() => import('./WorkspaceSwitcher
 const props = defineProps<{ environment: Environment }>()
 
 const store = useSessionsStore()
-const terminals = useTerminalsStore()
 const dialogs = useDialogsStore()
 const drag = useDragStore()
 const drawer = useDrawerStore()
@@ -60,15 +57,9 @@ const t = useMessages()
 const content = ref<HTMLElement>()
 const overview = useTemplateRef('overview')
 const sidePanel = useTemplateRef('sidePanel')
-const rightSidebar = useTemplateRef('rightSidebar')
 const pickerOpener = usePickerOpener()
 const sessions = computed(() => store.sessions ?? [])
 
-const { tileSlots, paneStages, shellSlots, setSlot } = useTerminalSlots({
-  sessions: () => store.sessions,
-  terminalIds: () => mainView.terminalIds,
-  sync: (list) => terminals.syncWithSessions(list)
-})
 const { newSessionOpen, fullscreen, overviewHidden, showLayout, activeContextSessionId } = useMainArea(
   mainView,
   dialogs
@@ -170,37 +161,20 @@ useEnvironmentFollowers({
         role="tabpanel"
         :aria-labelledby="mainViewTabs.frontTab ? tabElementId(mainViewTabs.frontTab.id) : undefined"
       >
-        <SessionOverview
-          ref="overview"
-          :hidden="overviewHidden"
-          :environment-path="environment.path"
-          @slot="(id, slot) => setSlot(tileSlots, id, slot)"
-          @shell-slot="(id, slot) => setSlot(shellSlots, id, slot)"
-        />
+        <SessionOverview ref="overview" :hidden="overviewHidden" :environment-path="environment.path" />
         <!-- Archiv, Beendete, Features oder Board aus dem Register (`frame/pages.ts`). -->
         <MainPages :environment-path="environment.path" :hidden="fullscreen" @back="backToGrid" />
         <!-- Die neue Session beim Start: noch ohne ID und ohne Feld. -->
         <StartingSessionPane :sessions="sessions" />
         <!-- Auch hinter dem Raster: Die Anordnung bleibt mit allem darin erhalten (app-rahmen/43). -->
-        <LayoutArea
-          v-if="showLayout"
-          :sessions="sessions"
-          :inert="drag.pickerBlocks"
-          @back="backToGrid"
-          @stage="(pane, stage) => setSlot(paneStages, pane, stage)"
-        />
+        <LayoutArea v-if="showLayout" :sessions="sessions" :inert="drag.pickerBlocks" @back="backToGrid" />
         <SessionPicker v-if="drag.pickerOpen" :sessions="store.inRaster ?? []" :opener="pickerOpener" />
         <EnvironmentDialogs />
         <DropPreview v-if="workspaceDropShown" class="workspace-sidebar-drop" :label="t.sidebar.dropWorkspace" />
       </div>
     </main>
     <WorkspaceSwitcher v-if="workspaceSwitcher.anchor" :folder-name="environment.name" @opened="focusActiveWorkspace" />
-    <EnvironmentTerminals
-      :tile-slots="tileSlots"
-      :shell-slots="shellSlots"
-      :pane-stages="paneStages"
-      :sidebar-stage="rightSidebar?.stage"
-    />
+    <ViewStage />
     <aside
       v-show="drawer.rightExpanded"
       id="environment-right-sidebar"
@@ -208,7 +182,7 @@ useEnvironmentFollowers({
       :aria-label="t.sidebar.rightLabel"
       :inert="drag.pickerBlocks"
     >
-      <EnvironmentRightSidebar><RightSidebarContent ref="rightSidebar" :sessions="sessions" /></EnvironmentRightSidebar>
+      <EnvironmentRightSidebar><RightSidebarContent :sessions="sessions" /></EnvironmentRightSidebar>
     </aside>
     <RightSidebarDrop />
     <EnvironmentStatusBar :path="environment.path" :sandbox="environment.sandbox" :inert="statusBarInert" />

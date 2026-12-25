@@ -7,7 +7,7 @@
  * deren Start im Terminal der App läuft (`startRequestId`); sie hat noch kein
  * Feld. Klassen wie `hidden` und `current` kommen über `placement`.
  */
-import { useTemplateRef, type ClassValue } from 'vue'
+import type { ClassValue } from 'vue'
 import type { Failure } from '../../../../shared/failure'
 import type { Session } from '../../../../shared/session'
 import type { StartScreen } from '../../../../shared/terminal'
@@ -16,6 +16,7 @@ import type { Build } from '../../sessions/start-steps'
 import SessionHeader from '../sessions/SessionHeader.vue'
 import SessionFooter from '../sessions/SessionFooter.vue'
 import StartOverlay from '../sessions/StartOverlay.vue'
+import ViewHost from '../frame/ViewHost.vue'
 import StartTerminal from './StartTerminal.vue'
 import type { SessionId } from '../../../../shared/brands'
 
@@ -35,6 +36,10 @@ defineProps<{
   failure?: Failure | undefined
   takesKeys?: boolean
   startRequestId?: number | undefined
+  /** Das Feld steht im vorderen Tab. */
+  shown?: boolean
+  /** Das Feld hat die Tastatur. */
+  active?: boolean
 }>()
 const emit = defineEmits<{
   retry: []
@@ -45,18 +50,13 @@ const emit = defineEmits<{
   key: [event: KeyboardEvent]
   ready: [screen: StartScreen]
 }>()
-
-const stage = useTemplateRef<HTMLElement>('stage')
-
-/** Die Stelle für das Terminal, an die EnvironmentView es hängt. */
-defineExpose({ stage })
 </script>
 
 <template>
   <div class="fullscreen" :class="placement" :style="placementStyle">
     <SessionHeader v-if="headed" :session-id="sessionId" :sessions="sessions" :pane="pane" />
     <div class="terminal-frame">
-      <div ref="stage" class="stage"></div>
+      <ViewHost type="terminal.session" :id="sessionId" region="main" :shown="shown" :active="active" class="stage" />
       <!-- Verlangt Claude Code eine Bestätigung, fragt es in diesem Terminal selbst. -->
       <StartTerminal
         v-if="startRequestId !== undefined"

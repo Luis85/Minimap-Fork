@@ -19,18 +19,16 @@ const { view, dragOverShell, connected } = useShellTerminal(props)
 </script>
 
 <template>
-  <Teleport :to="target" :disabled="!target">
-    <div
-      class="pane shell-terminal terminal-surface"
-      :class="{ preview: !fullscreen, 'drop-ready': dragOverShell }"
-      :inert="!fullscreen"
-    >
-      <TerminalView class="host terminal-host" :view="view" />
-      <p v-if="!connected" class="connecting" role="status">
-        {{ m().environment.shell.connecting }}
-      </p>
-    </div>
-  </Teleport>
+  <div
+    class="pane shell-terminal terminal-surface"
+    :class="{ preview: !fullscreen, 'drop-ready': dragOverShell }"
+    :inert="!fullscreen"
+  >
+    <TerminalView class="host terminal-host" :view="view" />
+    <p v-if="!connected" class="connecting" role="status">
+      {{ m().environment.shell.connecting }}
+    </p>
+  </div>
 </template>
 
 <style scoped>

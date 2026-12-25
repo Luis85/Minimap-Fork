@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, useTemplateRef } from 'vue'
+import { computed, shallowRef, useTemplateRef } from 'vue'
 import { isSettled, type TileSession } from '../../sessions/raster-tiles'
 import { tileWorktree } from '../../sessions/worktree-facts'
 import { useMessages } from '../../composables/use-i18n'
@@ -29,6 +29,7 @@ import { useSessionMenuStore } from '../../stores/session-menu'
 import { useRightSidebarStore } from '../../stores/right-sidebar'
 import { useViewPanesStore } from '../../stores/view-panes'
 import AppIcon from '../ui/AppIcon.vue'
+import ViewHost from '../frame/ViewHost.vue'
 import TicketLink from '../workflow/TicketLink.vue'
 import RenameButton from './RenameButton.vue'
 import StopButton from './StopButton.vue'
@@ -51,8 +52,6 @@ const props = defineProps<{
 const emit = defineEmits<{
   /** `newTab`: Mod+Klick oder Mittelklick (app-rahmen/92). */
   open: [newTab: boolean]
-  /** Die Stelle auf der Kachel für das Terminal der Session, oder `undefined`: keine mehr. */
-  slot: [sessionId: Exclude<TileSession['id'], ''>, element: HTMLElement | undefined]
 }>()
 
 const terminals = useTerminalsStore()
@@ -86,8 +85,8 @@ const terminal = computed(() => tileTerminal(props.session.id, !!props.provision
 // Auch die Meldung eines gescheiterten Terminals soll man öffnen können.
 const opens = computed(() => props.provisional || openable(props.session, terminals.openIds))
 
-useTileSlot(() => props.session.id, useTemplateRef('slot'), useTemplateRef('tile'), {
-  slot: (id, element) => emit('slot', id, element),
+useTileSlot(() => props.session.id, shallowRef(null), useTemplateRef('tile'), {
+  slot: () => undefined,
   setVisible: (id, visible) => terminals.setTileVisible(id, visible)
 })
 
@@ -194,7 +193,7 @@ function retry(): void {
     <!-- Die letzte Nachricht steht immer hier, über der Fläche, mit und ohne Terminal (app-rahmen/21, F1). -->
     <p class="message" :title="session.lastMessage">{{ session.lastMessage }}</p>
     <!-- Hierher zieht das Live-Terminal der Session. Darüber, bis das Bild steht: Schritt oder Fehler. -->
-    <div v-if="terminal.hasSurface" ref="slot" class="live">
+    <ViewHost v-if="terminal.hasSurface" type="terminal.session" :id="session.id" region="nested" class="live">
       <SessionReconnect v-if="terminal.build?.restartBlocked" @retry="retry" />
       <TileSurface
         v-else-if="terminal.surface"
@@ -202,7 +201,7 @@ function retry(): void {
         :retry="terminal.surface.retry"
         @retry="retry"
       />
-    </div>
+    </ViewHost>
     <TileSummary v-else :summary="summary" />
     <footer class="tile-meta">
       <ProviderBadge v-if="!provisional" :provider-id="providerOf(session)" :account="accounts.nameOf(session)" />

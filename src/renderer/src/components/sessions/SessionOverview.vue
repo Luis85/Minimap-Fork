@@ -35,19 +35,12 @@ import ShellTile from '../terminal/ShellTile.vue'
 import OverviewFilterRow from './OverviewFilterRow.vue'
 import UnreadAccounts from './UnreadAccounts.vue'
 import { useSessionFilters } from '../../stores/session-filters'
-import type { SessionId } from '../../../../shared/brands'
 
 const slots = usePluginSlotsStore()
 const capabilities = useCapabilitiesStore()
 /** Kopf und Teil unter dem Raster in der Ansicht eines Worktrees (`worktree-view`, erweiterungen/26). */
 const worktreeView = computed(() => capabilities.get('worktree-view'))
 const props = defineProps<{ hidden: boolean; environmentPath: string }>()
-const emit = defineEmits<{
-  /** Die Stelle einer Kachel für das Terminal ihrer Session (`SessionTile.vue`). */
-  slot: [sessionId: SessionId, element: HTMLElement | undefined]
-  /** Die Stelle einer Shell-Kachel für ihr Terminal (`ShellTile.vue`, terminal/42). */
-  shellSlot: [shellId: string, element: HTMLElement | undefined]
-}>()
 
 const store = useSessionsStore()
 const settings = useSettingsStore()
@@ -170,7 +163,6 @@ defineExpose({
           :without-worktree="!!worktreeShown"
           :provisional="tile.provisional"
           @open="(newTab) => openTile(tile, newTab)"
-          @slot="(id, slot) => emit('slot', id, slot)"
         />
         <NewSessionPlace
           v-else
@@ -187,7 +179,6 @@ defineExpose({
         :key="`shell:${shell.id}`"
         :class="{ 'filtered-out': tableMode || !visibleShellIds.has(shell.id) }"
         :shell="shell"
-        @slot="(id, slot) => emit('shellSlot', id, slot)"
       />
     </div>
     <SessionOverviewTable v-if="tableMode && visibleTiles.length" :tiles="visibleTiles" @open="openTile" />

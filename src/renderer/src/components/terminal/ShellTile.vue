@@ -5,7 +5,7 @@
  * Zustand als Wort und ohne Ort. Darunter die Stelle, an die EnvironmentView das
  * Terminal der Shell hängt, solange sie in keinem Feld steht.
  */
-import { computed, onUnmounted, useTemplateRef, watch } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { useNewTabClick } from '../../composables/use-new-tab-click'
 import { useShowAlone } from '../../composables/use-show-alone'
@@ -17,13 +17,10 @@ import { useShellsStore } from '../../stores/shells'
 import { shellReopenLabel, shellStateWord } from '../../terminal/shell-facts'
 import { providerLabel } from '../../sessions/session-identity'
 import AppIcon from '../ui/AppIcon.vue'
+import ViewHost from '../frame/ViewHost.vue'
 import ShellRowMenu from './ShellRowMenu.vue'
 
 const props = defineProps<{ shell: ShellEntry }>()
-const emit = defineEmits<{
-  /** Die Stelle auf der Kachel für das Terminal der Shell, oder `undefined`: keine mehr. */
-  slot: [shellId: string, element: HTMLElement | undefined]
-}>()
 
 const shells = useShellsStore()
 const dialogs = useDialogsStore()
@@ -39,11 +36,8 @@ const sidebar = useRightSidebarStore()
 const sidebarDrag = useSidebarDragSource()
 const inSidebar = computed(() => sidebar.shellId === props.shell.id)
 
-const slot = useTemplateRef('slot')
 const menu = useTemplateRef('menu')
 const openButton = useTemplateRef('openButton')
-watch(slot, (element) => emit('slot', props.shell.id, element ?? undefined), { flush: 'post' })
-onUnmounted(() => emit('slot', props.shell.id, undefined))
 
 /** Ein Klick zeigt die Shell im losen Tab, Mod+Klick und Mittelklick in einem neuen (app-rahmen/92). */
 async function open(event?: MouseEvent): Promise<void> {
@@ -114,7 +108,7 @@ function close(): void {
       }}</span>
     </p>
     <p v-if="folder" class="folder truncate" :title="shell.folder">{{ folder }}</p>
-    <div ref="slot" class="live"></div>
+    <ViewHost type="terminal.shell" :id="shell.id" region="nested" class="live" />
     <footer class="tile-meta">
       <p class="in-layout" :hidden="!inLayout && !inSidebar">
         {{ inSidebar ? t.sidebar.inRightSidebar : t.environment.view.inLayout }}

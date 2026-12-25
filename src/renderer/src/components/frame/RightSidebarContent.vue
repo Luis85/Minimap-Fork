@@ -18,6 +18,7 @@ import StartOverlay from '../sessions/StartOverlay.vue'
 import AppIcon from '../ui/AppIcon.vue'
 import RightSidebarEmpty from './RightSidebarEmpty.vue'
 import RightSidebarReading from './RightSidebarReading.vue'
+import ViewHost from './ViewHost.vue'
 import WorkContextBrief from '../work-contexts/WorkContextBrief.vue'
 import { useViewStore } from '../../stores/view'
 
@@ -46,7 +47,6 @@ const t = useMessages()
 useRightDraft()
 // Der offene Arbeitsstand im Hauptbereich: Seine Kurzansicht steht im freien rechten Bereich (M15, Ticket 54).
 const briefId = computed(() => (mainView.view.kind === 'workContext' ? mainView.view.id : undefined))
-const stage = useTemplateRef<HTMLElement>('stage')
 const returnButton = useTemplateRef('returnButton')
 const empty = useTemplateRef('empty')
 const session = computed(() => props.sessions.find(({ id }) => id === sidebar.sessionId))
@@ -69,6 +69,8 @@ const status = computed(() =>
 )
 /** Der Aufbau des Terminals der Session hier, wie im Feld (`LayoutPane.vue`): Bis sein Bild steht, die Schritte. */
 const { build } = useShownBuild(() => sidebar.terminalId)
+/** Die Leiste nimmt die Tastatur; folgt sie dem Tab des Studios, erst nach einem Klick hinein. */
+const takesKeys = computed(() => drawer.rightContent === 'standard' && drawer.rightExpanded && !sidebar.followsTab)
 
 function retry(): void {
   if (sidebar.terminalId) terminals.retryAttach(sidebar.terminalId)
@@ -107,8 +109,6 @@ function startReturnDrag(event: DragEvent): void {
   else return event.preventDefault()
   drag.sidebarReturnStarted()
 }
-
-defineExpose({ stage })
 </script>
 
 <template>
@@ -160,7 +160,13 @@ defineExpose({ stage })
           :sessions="sessions"
         />
         <div v-else class="sidebar-terminal-frame">
-          <div ref="stage" class="sidebar-terminal"></div>
+          <ViewHost
+            :type="sidebar.shellId ? 'terminal.shell' : 'terminal.session'"
+            :id="sidebar.shellId ?? sidebar.terminalId"
+            region="right"
+            :active="takesKeys"
+            class="sidebar-terminal"
+          />
           <StartOverlay :build="build" fade="steps" @retry="retry" @key="typeAhead" />
         </div>
       </div>
