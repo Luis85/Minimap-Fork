@@ -24,6 +24,13 @@ Stand: 25. Dezember 2026, 12:30 UTC, `pr-369/stand` auf `cb70ecfb9`, `pr-357/sta
 | REL-14 | `specs/baubericht.md` | Umbau | nicht gemeldet | offen |
 | STATIK-1, Rest | `src/shared/agents/thought.ts`, `src/shared/agents/world.ts`, Exporte der Agenten-Dateien, `parseRecord` | Improvement | `pr-369/befunde-*` | in Arbeit; Teil des Umbaus (`1d625b1fe`, `e74ea3394`, `ca6163cff`) nachgeprüft und erledigt |
 
+## Offen: halten den App-Rahmen (P1)
+
+| Befund | Dateien | Sitzung | Branch | Stand |
+| --- | --- | --- | --- | --- |
+| TICKET-1, TICKET-2 | Ticket 07; Session-Baum, `use-session-tree-drag.ts` | Rahmen | Vorhaben #357 | offen; TICKET-2 mit dem nächsten CI-Lauf |
+| TICKET-3, TICKET-4 | `scripts/quality/app-frame/`, `scripts/lib/app-frame.mjs`, `rahmen-liste.test.ts`, `importeure-der-rahmen-stores.test.ts` | Rahmen | Vorhaben #357 | offen |
+
 ## Offen: halten nichts auf (P2)
 
 | Befund | Dateien | Sitzung | Branch | Stand |
