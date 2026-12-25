@@ -49,3 +49,9 @@ Der genannte Rest zu Ollama (`permission-required` statt `canceled`) kommt mit A
 - **M2-49 (schon in `main`):** Endet Minimap zwischen Reservieren und Beginn (`begin` in `dispatch.ts`), bleibt der Empfänger bis zur Frist des Turns belegt. Die gemeldete Häufung (5, 12, 21) kommt nicht aus dieser Änderung: Sie fasst die Stelle nicht an.
 - **M2-55:** Hält ein zweiter Minimap-Prozess den Ordner, meldet der Notstopp `ok`; richtig ist `unavailable`. Nur gelesen.
 - **M2-56:** Wartete beim Notstopp ein Fenster auf einen inzwischen gelöschten Ordner, meldet jeder weitere `unavailable` bis zum Neustart. Gemeldet von Improvement.
+
+## Nachprüfung `6ace181e4512871a517b5f46e0c5edc56f15604c`
+
+**Urteil: mergebar.** M2-54 ist weg: Der Zufallstest lässt `invalid-transition` nur zu, wenn „Stoppen“ einen schon abgeschlossenen Auftrag trifft, und verlangt dann, dass er abgeschlossen bleibt. Sonst gilt weiter `ok`. Achtmal hintereinander grün. Ein sehr schmales Fenster bleibt, wenn der Auftrag zwischen Ansehen und Stoppen endet; hier nicht vorgekommen.
+
+Läufe auf dem Probe-Merge mit `stand-m2` `84ffeda51`, ohne Konflikt: 1303 Regeltests, alle Typprüfungen, `quality:static` grün; 6386 Tests grün, 3 rot, alle vorher bekannt. Die E2E der Inbox lief auf `4813e030e` (18 von 18); seither ändert sich am eigenen Teil nur der Test.

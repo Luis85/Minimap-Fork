@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-25T22:49:17Z",
+  "updated": "2026-12-25T23:03:52Z",
   "state": "wartet",
-  "doing": "wartet auf M2-54, M2-57, agenten-zugriff/68 und die CI",
+  "doing": "wartet auf M2-57, agenten-zugriff/68 und die CI",
   "session": "https://claude.ai/code/session_012v81oZgi1TnNqAFCp8jAYm",
   "packages": [
     {
@@ -42,8 +42,8 @@
     {
       "id": "befunde-notstopp",
       "review": {
-        "verdict": "hält",
-        "commit": "4813e030e788357d7c2632fa1c7c7243e36465a4"
+        "verdict": "frei",
+        "commit": "6ace181e4512871a517b5f46e0c5edc56f15604c"
       }
     },
     {
@@ -478,7 +478,7 @@
       "owner": "improvement",
       "state": "erledigt",
       "decision": "Nutzer im Leitstand, 18:47 UTC, laut Art-Director (wird E293): späte Antwort verwerfen, Auftrag abgebrochen; was beim Stoppen schon vorlag, bleibt",
-      "commit": "4813e030e788357d7c2632fa1c7c7243e36465a4"
+      "commit": "6ace181e4512871a517b5f46e0c5edc56f15604c"
     },
     {
       "id": "AGENT-34",
@@ -500,7 +500,7 @@
       ],
       "owner": "improvement",
       "state": "erledigt",
-      "commit": "4813e030e788357d7c2632fa1c7c7243e36465a4"
+      "commit": "6ace181e4512871a517b5f46e0c5edc56f15604c"
     },
     {
       "id": "M2-29",
@@ -513,7 +513,7 @@
       "owner": "improvement",
       "state": "erledigt",
       "branch": "pr-369/befunde-notstopp",
-      "commit": "4813e030e788357d7c2632fa1c7c7243e36465a4"
+      "commit": "6ace181e4512871a517b5f46e0c5edc56f15604c"
     },
     {
       "id": "M2-21",
@@ -1035,7 +1035,8 @@
         "tests/unit/main/app/delivery-stop-result.test.ts"
       ],
       "owner": "improvement",
-      "state": "offen"
+      "state": "erledigt",
+      "commit": "6ace181e4512871a517b5f46e0c5edc56f15604c"
     },
     {
       "id": "M2-55",
@@ -1125,10 +1126,10 @@
     "Übernommen von Sitzung 4: workflow-board/67, agenten-zugriff/33 (18:32 UTC), 35, 36, 41, 43, stand-m2 und die Befunde in dieser Datei.",
     "Offene Belege M2: E2E „Stirbt die CLI“ unter Windows (SERVE-2), SYSTEMD_EXEC_PID nur laut Handbuch.",
     "Für den Schnitt M2 fehlen agenten-zugriff/68 und electron-e2e.yml von Hand auf dem endgültigen stand-m2.",
-    "befunde-notstopp-merken 4813e030e788357d7c2632fa1c7c7243e36465a4 (enthält M2-9) hält nur wegen M2-54; danach nur den Test ansehen und mehrmals fahren.",
     "Mergebar: befunde-akten-gleichzeitig 73df0fcf0075c6d02becfa9114bcfe870856526f. Beim Schnitt M2 quality:health mit Coverage genau dieses Stands fahren.",
     "agenten-zugriff/43 ca80138532da3985d8a21be3cd461811a9dd3f08 ist inhaltlich frei, muss aber stand-m2 nachziehen (M2-57); danach nur den Merge und den Unterschied prüfen.",
-    "stand-m2 84ffeda51711dbf2559484813db65912e0d17e7a samt main #381 mergebar, M2-58 behoben in b1a57187a6d03f539476c0a8f871bcd074ba23c8. Danach CI ansehen, vor allem E2E-Teil 1."
+    "stand-m2 84ffeda51711dbf2559484813db65912e0d17e7a samt main #381 mergebar, M2-58 behoben in b1a57187a6d03f539476c0a8f871bcd074ba23c8. Danach CI ansehen, vor allem E2E-Teil 1.",
+    "befunde-notstopp-merken 6ace181e4512871a517b5f46e0c5edc56f15604c mergebar gemeldet, M2-54 weg."
   ],
   "checks": [
     {
@@ -1242,6 +1243,10 @@
     {
       "commit": "b1a57187a6d03f539476c0a8f871bcd074ba23c8",
       "results": "E2E Nichts verlieren und Projekt aufnehmen 21 von 21, Typprüfungen grün; 1507 Tests grün, 1 rot, bekannt"
+    },
+    {
+      "commit": "6ace181e4512871a517b5f46e0c5edc56f15604c",
+      "results": "Probe-Merge mit stand-m2 84ffeda51: Regeltests 1303, Typprüfungen, quality:static grün; 6386 Tests grün, 3 rot, bekannt; Zufallstest achtmal grün"
     }
   ]
 }
