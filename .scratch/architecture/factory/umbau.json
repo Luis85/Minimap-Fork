@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T15:05:33Z",
+  "updated": "2026-12-25T15:07:08Z",
   "state": "arbeitet",
   "doing": "Ein Kern je Profil, der laufende Arbeit schützt; daneben das Board ohne Fenster und die Werkzeuge für MCP",
   "session": "https://claude.ai/code/session_012v81oXW2WqCSNvmYufhLda",
@@ -328,6 +328,11 @@
       "id": "SERVE-7",
       "state": "in Arbeit",
       "branch": "pr-369/agenten-zugriff-33"
+    },
+    {
+      "id": "STATUS-4",
+      "state": "in Arbeit",
+      "branch": "pr-369/agenten-zugriff-33"
     }
   ],
   "questions": [
@@ -363,7 +368,8 @@
       "id": "AZ35-GRANT",
       "text": "Soll minimap token grant auch helfen, wenn schon eine Anfrage bis „Sehen“ offen ist?",
       "recommendation": "Ja. Nur eine Anfrage, die mehr verlangt, sperrt den Befehl.",
-      "since": "2026-12-25"
+      "since": "2026-12-25",
+      "answer": "Empfehlung angenommen (E270)"
     },
     {
       "id": "AZ39-KATALOG",
