@@ -12,14 +12,14 @@ Stand: 25. Dezember 2026, 12:30 UTC, `pr-369/stand` auf `cb70ecfb9`, `pr-357/sta
 | Befund | Dateien | Sitzung | Branch | Stand |
 | --- | --- | --- | --- | --- |
 | AGENT-1 (P0) | `src/main/agents/journal.ts`, `src/shared/agents/world.ts` | Improvement | `pr-369/befunde-agent-journal` | geliefert `0fea2ea01`, in Nachprüfung |
-| AGENT-2 | `src/main/agents/runtime.ts`, `src/main/ipc/plugins/inbox/agent-chats.ts`, `src/main/agent-inbox/delivery-controls.ts` | Improvement | `pr-369/befunde-agent-fenster`, mit AGENT-6, AGENT-N1 und REL-1 | in Arbeit |
+| AGENT-2 | `src/main/agents/runtime.ts`, `src/main/ipc/plugins/inbox/agent-chats.ts`, `src/main/agent-inbox/delivery-controls.ts` | Improvement | `pr-369/befunde-agent-fenster`, mit AGENT-6, AGENT-N1 und REL-1 | geliefert `a8a26082f`, in Nachprüfung |
 | AGENT-3 | `src/main/agents/runtime.ts`, `src/main/ipc/plugins/inbox/agent-chats.ts`, `src/main/agent-inbox/delivery-controls.ts` | Improvement | `pr-369/befunde-agent-pause` | in Arbeit |
 | Kit-Leser 1, 2, KIT-2 | `src/shared/pull-request-record.ts`, `src/shared/agent-profiles/read.ts`, `src/shared/environment-file/read.ts` | Improvement | `pr-369/befunde-kit-yaml` | noch einmal in Nachbesserung: langsame Form mit `%TAG`-Zeilen |
 | Kit-Leser 3 | `src/shared/workflows/file.ts`, `src/shared/workflows/bpmn/xml.ts` | Improvement | `pr-369/befunde-kit-xml` | dritte Runde in Arbeit: zweimal weitere langsame Formen gefunden |
-| KIT-1 | `src/shared/pull-request-record.ts`, `scripts/project-kit/pull-requests.ts` | Improvement | `pr-369/befunde-kit-akte` | offen, nach `befunde-kit-yaml` |
+| KIT-1 | `src/shared/pull-request-record.ts`, `scripts/project-kit/pull-requests.ts` | Improvement | `pr-369/befunde-kit-akte` | in Arbeit |
 | REL-3 (P0) | `src/shared/agent-provider.ts`, `src/main/agents/thought.ts` (Eingabe des Turns), `src/main/adapters/studio-tool/host.ts` | Umbau | `pr-369/rel-3` | in Arbeit; von mir nachgestellt auf `cb70ecfb9` |
 | REL-4 | `InboxConversation.vue`, `InboxComposer.vue` | Umbau | `pr-369/rel-4` | in Arbeit; am Code bestätigt. Den Stand je Chat liefert `runtime.ts`, dort baut Improvement (AGENT-2, 3) |
-| AGENT-6 (P1 wegen E250) | siehe `agent-im-composer.md` | Improvement | `pr-369/befunde-agent-fenster` | in Arbeit |
+| AGENT-6 (P1 wegen E250) | siehe `agent-im-composer.md` | Improvement | `pr-369/befunde-agent-fenster` | geliefert `a8a26082f`, in Nachprüfung |
 | REL-9 und REL-53, REL-10 (auch REL-24, 45, 54), REL-48 | Abgleich mit `main`, Typenpaket, Fassung 1.3 | Umbau | Abgleich mit `main` | in Arbeit |
 | REL-26, REL-46 | Belege aus der CI: Lauf mit `::1`, Lauf `kern` samt Dauer | Umbau | Prüfstand #2 | offen, braucht den Lauf |
 | REL-14 | `specs/baubericht.md` | Umbau | nicht gemeldet | offen |
@@ -38,9 +38,9 @@ Stand: 25. Dezember 2026, 12:30 UTC, `pr-369/stand` auf `cb70ecfb9`, `pr-357/sta
 
 | Befund | Dateien | Sitzung | Branch | Stand |
 | --- | --- | --- | --- | --- |
-| AGENT-7 bis AGENT-15, AGENT-N1 | siehe `agent-im-composer.md` | Improvement | `pr-369/befunde-*` | offen; AGENT-N1 mit AGENT-2 |
+| AGENT-7 bis AGENT-15, AGENT-N1 | siehe `agent-im-composer.md` | Improvement | `pr-369/befunde-*` | offen; AGENT-N1 geliefert `a8a26082f`, in Nachprüfung |
 | Kit-Leser 4 und 5 | `tests/unit/scripts/pr-record-app.test.ts` | Improvement | `pr-369/befunde-kit-akte` | offen |
-| KIT-5 bis KIT-7 | `scripts/project-kit/run.ts`, `pull-requests.ts`, `commands/status.ts`, `commands/workflows.ts` | Improvement | `pr-369/befunde-kit-akte` | offen |
+| KIT-5 bis KIT-7 | `scripts/project-kit/run.ts`, `pull-requests.ts`, `commands/status.ts`, `commands/workflows.ts` | Improvement | `pr-369/befunde-kit-akte` | in Arbeit |
 | ECS-5 | `src/shared/studio/ecs-objects.ts`, `src/shared/studio/product-definitions.ts` | Improvement | `pr-369/befunde-ecs-laufzeit` | nachgeprüft auf `da2827e46`, darf gemergt werden |
 | ECS-N3 | `tests/unit/shared/studio/product-definitions.load.test.ts` | Improvement | `pr-369/befunde-ecs-laufzeit` oder folgend | offen |
 | ECS-N1, ECS-N2 (Rest von ECS-7) | `docs/howto/ecs-cli-mcp.md`, `docs/breaking-changes.md`, Ticket studio-ecs/35 und ein Folgeticket | Improvement | `pr-369/befunde-ecs-hilfe` (mit REL-50, 51) | in Arbeit |
@@ -58,7 +58,9 @@ Stand: 25. Dezember 2026, 12:30 UTC, `pr-369/stand` auf `cb70ecfb9`, `pr-357/sta
 | REL-69, 74 bis 76 | siehe `release-rahmen-*.md` | Rahmen | Folgetickets | offen |
 | REL-63, 77 (P1) | Abgleich mit #351 | Rahmen | nach dem abgeglichenen Umbau | wartet |
 | REL-13, 15, 25, 34, 35, 37, 47 | `docs/architecture.md`, `docs/howto/`, ADR 0054, `specs/baubericht.md`, Ticket sessions/94 | Umbau | nach dem Abgleich mit `main` | offen |
-| REL-1 (E252), REL-6 (E253), REL-17 (E254) | `src/main/agents/journal.ts`, `src/shared/i18n/*/page-context.ts`, `src/shared/i18n/*/agent-messages.ts`, `scripts/project-kit/run.ts` | Improvement | nicht gemeldet | offen; vom Nutzer entschieden |
+| REL-1 (E252) | `src/main/agents/journal.ts` | Improvement | `pr-369/befunde-agent-fenster` | geliefert `a8a26082f`, in Nachprüfung |
+| REL-6 (E253), REL-8 | `src/shared/i18n/*/page-context.ts`, `src/shared/i18n/*/agent-messages.ts` | Improvement | `pr-369/befunde-agent-texte` | in Arbeit; vom Nutzer entschieden (REL-6) |
+| REL-17 (E254) | `scripts/project-kit/run.ts` | Improvement | `pr-369/befunde-kit-akte` | in Arbeit; vom Nutzer entschieden |
 | MAIN333-2 | Tickets 13, 62 und Plan des Rahmens | Rahmen (Entwurfs-Sitzung, Tickets 12 bis 15) | nicht gemeldet | offen |
 
 **Befunde REL-1 bis REL-54** stammen von der Release-Sitzung (`release-*.md` auf `pr-369/release`), Beleg und Vorschlag stehen dort. REL-3 und REL-4 habe ich selbst bestätigt, die übrigen nicht gegengeprüft. REL-44 ist Teil von STATIK-1. REL-38 ist mit E255 entschieden.
