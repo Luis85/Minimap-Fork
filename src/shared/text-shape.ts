@@ -55,11 +55,12 @@ export const toLf = (text: string): string => text.replace(/\r\n?/g, '\n')
 
 /**
  * Jeder Trenner, an dem ein Leser eine Zeile enden lässt: der Leser der Tickets (`^` und `$` in JavaScript: LF, CR,
- * U+2028, U+2029) und Werkzeuge der Agenten (Python `splitlines`, YAML 1.1: dazu VT, FF und U+0085).
+ * U+2028, U+2029) und Werkzeuge der Agenten (Python `splitlines`, YAML 1.1: dazu VT, FF, U+001C bis U+001E und U+0085).
  */
-const LINE_BREAK = /\r\n|[\n\r\v\f\u0085\u2028\u2029]/g
-/** Leerraum mit U+0085, das `\s` nicht kennt. */
-const SPACES = /[\s\u0085]+/g
+const BREAKS = '\n\r\v\f\u001c\u001d\u001e\u0085\u2028\u2029'
+const LINE_BREAK = new RegExp(`\\r\\n|[${BREAKS}]`, 'g')
+/** Leerraum samt den Trennern, die `\s` nicht kennt. */
+const SPACES = new RegExp(`[\\s${BREAKS}]+`, 'g')
 
 /** Ohne NUL-Zeichen: Mit einem liest `decodeText` die ganze Datei nicht mehr. */
 const withoutNul = (text: string): string => text.replaceAll('\0', '')
@@ -77,7 +78,7 @@ export const joinLines = (text: string): string =>
     .trim()
 
 /**
- * JSON in einer Zeile, für fremden Text im Frontmatter: Diese drei Trenner aus `LINE_BREAK` lässt `JSON.stringify`
+ * JSON in einer Zeile, für fremden Text im Frontmatter: Diese drei Trenner aus `BREAKS` lässt `JSON.stringify`
  * stehen, und ein Leser endete an ihnen die Zeile; dahinter stünde ein eigenes Feld. Gelesen ergibt es denselben Wert.
  */
 export const jsonLine = (value: string | object): string =>

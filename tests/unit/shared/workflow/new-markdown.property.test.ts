@@ -15,8 +15,8 @@ import { parseTemplate, serializeTemplate } from '@src/shared/workflow/templates
 
 const params = { seed: 67, numRuns: 1_000 }
 /** Alles, woran ein Leser eine Zeile enden lässt: JavaScript, Python (`splitlines`) und YAML 1.1. */
-const BREAKS = ['\n', '\r', '\r\n', '\v', '\f', '\u0085', '\u2028', '\u2029']
-const LINE_BREAK = /\r\n|[\n\r\v\f\u0085\u2028\u2029]/
+const BREAKS = ['\n', '\r', '\r\n', '\v', '\f', '\x1c', '\x1d', '\x1e', '\u0085', '\u2028', '\u2029']
+const LINE_BREAK = new RegExp(BREAKS.toReversed().join('|'))
 
 const piece = fc.oneof(
   { weight: 3, arbitrary: fc.constantFrom(...BREAKS) },
@@ -162,7 +162,8 @@ describe('Gewöhnlicher Text bleibt, wie er bisher geschrieben wurde', () => {
   it('jeder Text ohne besonderen Trenner ergibt dieselbe Beschreibung wie zuvor', async () => {
     await fc.assert(
       fc.property(foreign, (raw) => {
-        const description = raw.replace(/[\r\v\f\u0085\u2028\u2029\0]/g, '')
+        const special = ['\0', ...BREAKS.filter((one) => !one.includes('\n'))]
+        const description = special.reduce((text, one) => text.replaceAll(one, ''), raw)
         const line = `**What to build:** ${description.replace(/\s*\n\s*/g, ' ').trim()}\n`
         expect(write({ description })).toContain(line)
       }),
