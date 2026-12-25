@@ -1,13 +1,13 @@
 import { workflowCall } from '../../shared/workflows/service'
-import { workflowPreview } from '../../shared/workflows/preview'
+import { archived, frozenName, publicationFile, readWorkflowFile, workflowSummary } from '../../shared/workflows/file'
 import type { AbsolutePath } from '../../shared/brands'
 import type { LibraryProblem, WorkflowDocument, WorkflowListing } from '../../shared/contract/workflows'
-import { readBpmn, writeBpmn, type BpmnMetadata } from '../../shared/workflows/bpmn'
+import { writeBpmn, type BpmnMetadata } from '../../shared/workflows/bpmn'
 import type { WorkflowDefinition } from '../../shared/workflows/model'
 import { validateWorkflow } from '../../shared/workflows/validation'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import { createWorkflowFiles } from './files'
-import { archived, boundDefinition, frozenName, publicationFile, uniqueVersion } from './publications'
+import { boundDefinition, uniqueVersion } from './publications'
 
 type Base = Pick<WorkflowDocument, 'file' | 'revision'>
 type Copy = Base & { next: string; id: string }
@@ -19,11 +19,6 @@ interface Library {
 const folder = '.minimap/workflows'
 const failed = (entry: string, reason: LibraryProblem['reason']): LibraryProblem => ({ entry, reason })
 
-function summary({ file, revision, definition }: WorkflowDocument) {
-  const { id, name, version } = definition
-  return { file, revision, id, name, version, archived: archived(definition), preview: workflowPreview(definition) }
-}
-
 /** Ein Projekt, ohne Autorität für Starts oder Rechte. Nur die Veröffentlichung darf eine Fassung anlegen. */
 export function createWorkflowLibrary(files: EnvironmentFiles, environment: AbsolutePath) {
   const entries = createWorkflowFiles(files, environment)
@@ -32,12 +27,9 @@ export function createWorkflowLibrary(files: EnvironmentFiles, environment: Abso
   async function read(file: string): Promise<DocumentRead> {
     const item = await entries.read(file)
     if ('reason' in item) return failed(file, item.reason)
-    if (frozenName(file) && file !== snapshotName(item.text)) return failed(file, 'integrity')
-    const doc = readBpmn(item.text)
-    if ('reason' in doc)
-      return failed(file, doc.reason === 'xml' || doc.reason === 'unsupported' ? doc.reason : 'invalid')
-    if (frozenName(file) !== (doc.definition.version !== undefined)) return failed(file, 'integrity')
-    return { file, revision: item.version, ...doc }
+    const doc = readWorkflowFile(file, item.text, files.hash.sha256OfText(item.text))
+    if ('reason' in doc) return failed(file, doc.reason)
+    return { ...doc, revision: item.version }
   }
 
   async function scan(): Promise<Library | LibraryProblem> {
@@ -55,7 +47,7 @@ export function createWorkflowLibrary(files: EnvironmentFiles, environment: Abso
   async function list(): Promise<WorkflowListing | LibraryProblem> {
     const all = await scan()
     if ('reason' in all) return all
-    return { items: all.documents.map(summary), problems: all.problems }
+    return { items: all.documents.map(workflowSummary), problems: all.problems }
   }
 
   async function version({ id, version }: { id: string; version: string }): Promise<DocumentRead> {
