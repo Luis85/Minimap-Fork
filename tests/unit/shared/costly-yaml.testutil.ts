@@ -12,13 +12,15 @@ export const costlyValues = (size: number): [string, string][] => {
   ]
 }
 
+/** Die Rechenzeit dieses Threads in Millisekunden: Was der Rechner nebenher tut, zählt kaum mit. */
 const elapsed = async (run: () => unknown): Promise<number> => {
-  const start = performance.now()
+  const start = process.threadCpuUsage()
   await run()
-  return performance.now() - start
+  const { user, system } = process.threadCpuUsage(start)
+  return (user + system) / 1000
 }
 
-/** Schreiben darf nur ein Vielfaches des Lesens kosten: Auf einem vollen Rechner dauert auch das Lesen länger. */
+/** Schreiben darf nur ein Vielfaches des Lesens kosten: Auf einem langsamen Rechner dauert auch das Lesen länger. */
 export async function expectQuick(read: () => unknown, write: () => unknown): Promise<void> {
   const reading = await elapsed(read)
   expect(await elapsed(write)).toBeLessThan(6 * reading + 500)

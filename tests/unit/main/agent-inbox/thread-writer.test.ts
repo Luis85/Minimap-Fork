@@ -76,6 +76,26 @@ describe('Schreiben in die Inbox', () => {
     120_000
   )
 
+  it('benennt nur um, was danach unter der Grenze des Lesens liegt; sonst bleibt die Datei (agent-inbox/66)', async () => {
+    for (const [length, reason] of [
+      [65_536, undefined],
+      [65_537, 'too-large']
+    ] as const) {
+      const threadId = await create()
+      const path = join(root, '.minimap', 'chats', threadId, 'thread.md')
+      const old = await readFile(path, 'utf8')
+      const title = 'Ein längerer Titel'
+      const grows = Buffer.byteLength(title) - 'Erster Chat'.length
+      const room = length - grows - Buffer.byteLength(old) - '\nx: '.length
+      const source = old.replace('\ntitle:', () => `\nx: ${'a'.repeat(room)}\ntitle:`)
+      await writeFile(path, source)
+      const result = await writer.change(root, { threadId, change: { kind: 'rename', title } })
+      expect(result).toEqual(reason ? { reason } : { ok: true, id: threadId })
+      const text = await readFile(path, 'utf8')
+      expect(text === (reason ? source : source.replace('title: Erster Chat', `title: ${title}`))).toBe(true)
+    }
+  })
+
   it('schreibt Metadaten und eine unveränderliche Datei je Nachricht', async () => {
     const threadId = await create()
     const folder = join(root, '.minimap', 'chats', threadId)

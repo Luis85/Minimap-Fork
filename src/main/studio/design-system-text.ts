@@ -67,23 +67,25 @@ function scalarText(name: string): string {
  * schon ein Name als einfacher Wert, ändert sich nur dieser Wert; sonst setzt
  * `patchYamlHead` den Schlüssel. Zeichen für Zeichen bleibt der Rest. Ohne
  * lesbares Frontmatter, mit Konfliktmarken oder wenn sich der Kopf danach nicht
- * mehr liest: der Grund, nichts geändert.
+ * mehr liest: der Grund, nichts geändert. Heißt es schon so, bleibt der Text.
  */
 export function renameDesignText(
   text: string,
   name: string
-): { text: string } | Refused<'conflicted' | 'invalid-format'> {
+): { text: string } | Refused<'conflicted' | 'invalid-format' | 'too-large'> {
   if (hasConflictMarkers(text)) return { reason: 'conflicted' }
   const head = splitHead(text)
   if (!head || head.yaml.trim() === '') return { reason: 'invalid-format' }
   const read = readDesignHead(head.yaml)
   if (!read || !isMap(read.document.contents) || !isRecord(read.data)) return { reason: 'invalid-format' }
+  if (designNameOf(read.data) === name) return { text }
   const node = read.document.get('name', true)
-  if (!isScalar(node) || node.value === null || !node.range) {
-    const patched = patchYamlHead(text, read, { ...read.data, name }, reading)
-    return patched === undefined ? { reason: 'invalid-format' } : { text: patched }
-  }
   // Der Kopf beginnt nach der ersten Zeile `---`.
   const start = text.indexOf('\n') + 1
-  return { text: text.slice(0, start + node.range[0]) + scalarText(name) + text.slice(start + node.range[1]) }
+  const renamed =
+    isScalar(node) && node.value !== null && node.range
+      ? text.slice(0, start + node.range[0]) + scalarText(name) + text.slice(start + node.range[1])
+      : patchYamlHead(text, read, { ...read.data, name }, reading)
+  if (renamed === undefined) return { reason: 'invalid-format' }
+  return Buffer.byteLength(renamed) > MAX_DESIGN_BYTES ? { reason: 'too-large' } : { text: renamed }
 }

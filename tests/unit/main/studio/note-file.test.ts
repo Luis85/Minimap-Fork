@@ -186,6 +186,18 @@ describe('Text einer Rückmeldung (Spike 07 §1, §2)', () => {
     })
   })
 
+  // Gelesen werden höchstens 1.000.000 Bytes; der Kopf zählt Zeichen, und eines hat bis zu drei Bytes.
+  it('schreibt keine Rückmeldung, die danach zu groß zum Lesen wäre (design-studio/41)', () => {
+    const bytes = (text: string): number => Buffer.byteLength(text)
+    const source = (extra: number): string => {
+      const text = noteText(fresh)!.replace('\nreview: open', () => `\nx: ${'漢'.repeat(333_000)}\nreview: open`)
+      return text.replace('\nx: ', `\n#${'k'.repeat(extra - bytes(text) - 2)}\nx: `)
+    }
+    const resolved = 'resolved'.length - 'open'.length
+    expect(patchNoteText(source(1_000_000 - resolved), { review: 'resolved' })).toHaveProperty('text')
+    expect(patchNoteText(source(1_000_001 - resolved), { review: 'resolved' })).toEqual({ reason: 'too-large' })
+  })
+
   // Das ganze Dokument neu zu schreiben dauerte bei 61.330 Zeichen 9,6 Sekunden.
   it.each(costlyValues(120_000))(
     'ändert neben Fremdem, ohne es neu zu schreiben (KIT-23): %s',

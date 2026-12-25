@@ -30,6 +30,9 @@ import type { Logger } from '../ports/logger'
 /** So lange sammelt der Wächter Meldungen, bevor er liest. */
 const COLLECT_MS = 100
 
+/** So viele Bytes darf die Datei haben, beim Lesen und nach dem Schreiben. */
+const MAX_BYTES = 1_000_000
+
 type Files = Pick<EnvironmentFiles, 'readText' | 'kind' | 'update'>
 
 /** Warum die Datei nicht zu lesen ist; ein Verweis an ihrer Stelle zählt als `outside`. */
@@ -40,7 +43,7 @@ async function readFile(
   files: Files,
   environment: AbsolutePath
 ): Promise<{ state: EnvironmentFileState; text?: string }> {
-  const read = await files.readText(environment, ENVIRONMENT_FILE)
+  const read = await files.readText(environment, ENVIRONMENT_FILE, { maxBytes: MAX_BYTES })
   if ('reason' in read) {
     const there = typeof (await files.kind(environment, ENVIRONMENT_FILE, { follow: false })) === 'string'
     if (!there) return { state: { state: 'missing' } }
@@ -93,8 +96,9 @@ function nextText(current: string | undefined, change: Change, title: string): W
   const read = readEnvironmentText(current)
   if (read.kind === 'problem') return { reason: 'invalid-head' }
   const text = withFields(current, change.fields, untouched(read.invalid, change.fields))
-  // Auch der eigene Text muss sich wieder lesen lassen, etwa wenn der Kopf über die Grenze wächst.
-  return text === undefined || readEnvironmentText(text).kind === 'problem' ? { reason: 'invalid-head' } : { text }
+  // `withFields` hat den eigenen Text schon wieder gelesen; `undefined` etwa, wenn der Kopf über die Grenze wüchse.
+  if (text === undefined) return { reason: 'invalid-head' }
+  return Buffer.byteLength(text) > MAX_BYTES ? { reason: 'too-large' } : { text }
 }
 
 const WRITE_REASONS: Partial<Record<string, EnvironmentWriteReason>> = {
@@ -194,7 +198,7 @@ export function createEnvironmentFile({ files, watcher, scopeOf, log }: Environm
         if ('reason' in next) refusal = next.reason
         return 'text' in next ? next.text : undefined
       },
-      { expect: change.version === null ? 'absent' : { version: change.version } }
+      { maxBytes: MAX_BYTES, expect: change.version === null ? 'absent' : { version: change.version } }
     )
     if (refusal) return { reason: refusal }
     if ('reason' in result) return { reason: WRITE_REASONS[result.reason] ?? 'failed' }

@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { readDesignText, renameDesignText } from '@src/main/studio/design-system-text'
+import { importDesignSystem } from '@src/main/studio/design-systems-create'
+import { absolutePath } from '@src/shared/brands'
+import { memoryFiles } from '@tests/fakes/memory-files'
+import { costlyValues, expectQuick } from '@tests/unit/shared/costly-yaml.testutil'
 
 const design = [
   '---',
@@ -15,7 +19,6 @@ const design = [
   'Ruhig und klar.',
   ''
 ].join('\n')
-import { costlyValues, expectQuick } from '@tests/unit/shared/costly-yaml.testutil'
 
 describe('Name im Frontmatter umschreiben (design-systems/06, D8, D29)', () => {
   it('ändert nur den Wert von name; Kommentare, andere Schlüssel und Text bleiben Zeichen für Zeichen', () => {
@@ -91,11 +94,33 @@ describe('Name im Frontmatter umschreiben (design-systems/06, D8, D29)', () => {
     120_000
   )
 
+  // Die Grenze des Lesens zählt die ganze Datei, nicht nur den Kopf.
   it('schreibt einen Kopf an der Grenze des Lesens, aber keinen darüber (KIT-15)', () => {
     const rest = (length: number): string => `x: ${'a'.repeat(length)}`
-    const full = 512_000 - 'x: '.length - '\nname: Kopie'.length
+    const full = 512_000 - '---\nx: \nname: Kopie\n---\n'.length
     expect(renameDesignText(`---\n${rest(full)}\n---\n`, 'Kopie')).toHaveProperty('text')
-    expect(renameDesignText(`---\n${rest(full + 1)}\n---\n`, 'Kopie')).toEqual({ reason: 'invalid-format' })
+    expect(renameDesignText(`---\n${rest(full + 1)}\n---\n`, 'Kopie')).toEqual({ reason: 'too-large' })
+  })
+
+  // Gelesen werden höchstens 512.000 Bytes der ganzen Datei; eine längere gälte danach als zu groß (reliability/17).
+  it('schreibt keine Datei, die danach zu groß zum Lesen wäre', async () => {
+    const text = (length: number): string => `---\nname: A\n---\n${'ä'.repeat((length - 16) / 2)}`
+    const system = {
+      id: 'ds-01m9ka00000000000a',
+      record: 'pr-01m9ka00000000000a',
+      name: 'Kopie',
+      createdAt: '2026-12-25T09:00:00.000Z'
+    }
+    const env = absolutePath('/test')
+    for (const [length, saved] of [
+      [512_000 - 4, { ok: true }],
+      [512_000 - 2, { reason: 'too-large' }]
+    ] as const) {
+      const files = memoryFiles({})
+      expect(await importDesignSystem(files, env, system, text(length))).toEqual(saved)
+      const written = [...files.contents()].find(([path]) => path.endsWith('DESIGN.md'))?.[1]
+      expect(written?.length).toBe('ok' in saved ? 512_000 : undefined)
+    }
   })
 
   it('setzt einen leeren Namen mit Abstand', () => {
