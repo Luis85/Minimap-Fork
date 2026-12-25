@@ -18,9 +18,14 @@ const ENTRY = [
 ]
 
 /** Die Regeltests, die ein Zweig oft bricht und die keine andere Prüfung hier abdeckt; sie starten kein ESLint. */
-export const RULE_TESTS = ['feste-texte', 'typenpaket', 'plugin-removal-list', 'adr-nummern', 'rahmen-liste'].map(
-  (name) => `tests/lint/${name}.test.ts`
-)
+export const RULE_TESTS = [
+  'feste-texte',
+  'typenpaket',
+  'plugin-removal-list',
+  'adr-nummern',
+  'rahmen-liste',
+  'importeure-der-rahmen-stores'
+].map((name) => `tests/lint/${name}.test.ts`)
 
 /** Zeichen je ESLint-Aufruf: Windows nimmt höchstens 32.767 je Befehlszeile, samt Programm und Schaltern. */
 const MAX_CHARS = 24_000

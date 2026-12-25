@@ -36,6 +36,7 @@ describe('checkPushLanes', () => {
     const rules = steps([]).find(({ name }) => name.startsWith('Regeltests'))
     expect(rules?.args).toEqual(expect.arrayContaining(RULE_TESTS))
     expect(RULE_TESTS).toContain('tests/lint/rahmen-liste.test.ts')
+    expect(RULE_TESTS).toContain('tests/lint/importeure-der-rahmen-stores.test.ts')
   })
 
   it('gibt ESLint nur geänderte Quelldateien, die es noch gibt', () => {
