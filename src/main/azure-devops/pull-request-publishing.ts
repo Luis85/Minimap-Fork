@@ -39,13 +39,31 @@ const between = (row: AzurePullRequest, origin: AzureOrigin, { branch, target }:
 const ownDraft = (row: AzurePullRequest, { account, head }: PrPublishing): boolean =>
   row.draft && row.author.id === account && (row.head ?? head) === head
 
+/** `undefined`, wenn beide Branches beim Dienst auf den bestätigten Commits stehen. */
+async function tipProblem(
+  azure: AzureDevOps,
+  origin: AzureOrigin,
+  { branch, head, target, base }: PrPublishing,
+  signal: AbortSignal
+) {
+  for (const [name, expected] of [
+    [branch, head],
+    [target, base]
+  ] as const) {
+    const tip = await azure.branchTip(origin, origin.repository, name, signal)
+    if ('reason' in tip) return refused(tip.reason)
+    if (tip.value !== expected) return { reason: 'stale' as const }
+  }
+  return
+}
+
 export async function publish(
   { azure, writes }: { azure: AzureDevOps; writes: Pick<AzurePullRequestWrites, 'create'> },
   origin: AzureOrigin,
   request: PrPublishing,
   signal: AbortSignal
 ): Promise<Written<PullRequest>> {
-  const { head, base, branch, target, title, description, account } = request
+  const { head, branch, target, title, description, account } = request
   const { repository } = origin
   const shown = (row: AzurePullRequest) => ({
     value: shownPullRequest({ ...row, head }, origin, { id: account, name: '' })
@@ -75,14 +93,8 @@ export async function publish(
 
   const reason = refusalOf(origin, request)
   if (reason) return { reason }
-  for (const [name, expected] of [
-    [branch, head],
-    [target, base]
-  ] as const) {
-    const tip = await azure.branchTip(origin, repository, name, signal)
-    if ('reason' in tip) return refused(tip.reason)
-    if (tip.value !== expected) return { reason: 'stale' }
-  }
+  const moved = await tipProblem(azure, origin, request, signal)
+  if (moved) return moved
   const before = await open()
   if ('reason' in before) return before
   const problem = await accountProblem(azure, origin, account, signal)

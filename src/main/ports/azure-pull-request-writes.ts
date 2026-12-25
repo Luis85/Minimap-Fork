@@ -21,7 +21,7 @@ export type AzureRejection = 'exists' | 'stale' | 'blocked'
 export const DESCRIPTION_LIMIT = 4000
 
 /** Was beim Anlegen feststeht; Branches ohne `refs/heads/`. */
-export interface AzureNewPullRequest {
+interface AzureNewPullRequest {
   source: string
   target: string
   title: string
