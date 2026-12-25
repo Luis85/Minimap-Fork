@@ -48,8 +48,12 @@ watch(
   <details class="fixed" :open="open" @toggle="open = ($event.target as HTMLDetailsElement).open">
     <summary>
       <h4>{{ t.fixed }}</h4>
+      <span class="gap">{{ ' ' }}</span>
       <span class="count">{{ entries.length }}</span>
-      <span v-if="failed" class="count" role="status">· {{ t.failedCount(failed) }}</span>
+      <!-- `aria-live` statt `role="status"`: Ein `status` zählte nicht zum Namen des Umschalters (Entscheidung 137). -->
+      <span v-if="failed" class="count" aria-live="polite"
+        ><span class="gap">{{ ' ' }}</span>· {{ t.failedCount(failed) }}</span
+      >
     </summary>
     <ul class="switch-list">
       <ExtensionRow
@@ -90,8 +94,14 @@ h4 {
   font-weight: 600;
 }
 
+/* Der Abstand ist ein echtes Leerzeichen, damit „Immer an 16“ auch so vorgelesen wird (Entscheidung 137). */
+.gap {
+  display: inline-block;
+  width: 8px;
+  white-space: pre;
+}
+
 .count {
-  margin-left: 8px;
   color: var(--muted);
 }
 </style>

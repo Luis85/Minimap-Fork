@@ -35,7 +35,7 @@ describe('Einstellungen › Erweiterungen (erweiterungen/07, Abnahme 06)', () =>
     expect(row(wrapper).get('.state').text()).toBe('an')
     expect(row(wrapper).get<HTMLInputElement>('input[name="extension-system-monitor"]').element.checked).toBe(true)
     // Die festen als Gruppe mit ihrer Zahl (oberflaechen-architektur/26, Entscheidungen 32 und 46).
-    expect(wrapper.get('.fixed summary').text()).toBe('Immer an16')
+    expect(wrapper.get('.fixed summary').text()).toBe('Immer an 16')
     // Ohne Fehlschlag keine Summenzeile; die Erweiterungs-Entwicklung steht frisch als „aus“, ohne Abschnitt (32).
     expect(wrapper.find('.summary').exists()).toBe(false)
     expect(wrapper.find('[data-origin="developer"] .folder').exists()).toBe(false)

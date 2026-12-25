@@ -37,12 +37,8 @@ const show = (entries: ExtensionEntry[]) => mountWithApp(SettingsExtensions, { p
 type Shown = Pick<VueWrapper, 'get' | 'findAll'>
 const group = (wrapper: Shown) => wrapper.get<HTMLDetailsElement>('[data-origin="core"] details')
 const ids = (rows: ReturnType<Shown['findAll']>) => rows.map((row) => row.attributes('data-extension'))
-/** Die Teile der Überschrift; den Abstand dazwischen setzt das Layout. */
-const heading = (wrapper: Shown) =>
-  group(wrapper)
-    .findAll('summary > *')
-    .map((part) => part.text())
-    .join(' ')
+/** Der Text der Überschrift, wie ihn auch ein Vorleseprogramm bekommt, samt Leerzeichen (Entscheidung 137). */
+const heading = (wrapper: Shown) => group(wrapper).get('summary').text()
 
 describe('Gruppe „Immer an“ (oberflaechen-architektur/26)', () => {
   it('die festen stehen eingeklappt mit ihrer Zahl unter den schaltbaren, nach ihrer Kennung', () => {
@@ -73,6 +69,8 @@ describe('Gruppe „Immer an“ (oberflaechen-architektur/26)', () => {
     const wrapper = show([fixed('board'), crashed, fixed('terminal'), monitor])
     expect(group(wrapper).element.open).toBe(true)
     expect(heading(wrapper)).toBe('Immer an 3 · 1 fehlgeschlagen')
+    // Eine Rolle wie `status` nähme den Fehlschlag aus dem Namen des Umschalters.
+    expect(group(wrapper).find('summary [role]').exists()).toBe(false)
     expect(ids(group(wrapper).findAll('[data-extension]'))).toEqual(['board', 'sessions', 'terminal'])
     expect(group(wrapper).get('[data-extension="sessions"] .state').text()).toBe('fehlgeschlagen · abgestürzt')
     // Die Summenzeile zählt die Liste darüber; die Gruppe nennt ihre Zahl selbst (Clickdummy).
