@@ -120,6 +120,8 @@ Klicks im Leitstand (13:08 bis 15:07) stehen mit Frage und Empfehlung in `lauf.j
 
 **Sieben Fragen („alles akzeptiert“ im Chat, nach 17:15 UTC), vorgesehen als E282 bis E288:** Ein Release absagen und ein veröffentlichtes nachträglich ändern darf nur der Mensch. Der Ordner einer installierten Erweiterung bleibt für Agenten zu, auch als Projekt geöffnet. Abmelden und Herunterfahren beenden Minimap ohne Fenster wie heute mit Fenster. Ein Autopilot ohne laufende Arbeit hält Minimap nicht wach. Start als root unter Linux wird abgelehnt, künftig mit eigenem Grund. Ein Agent mit „Steuern“ darf das Backlog aus Azure DevOps über die bestätigte Verbindung abrufen; von Hand geänderte Dateien bleiben. Bei Pull Requests gilt für Azure DevOps dasselbe wie für GitHub; Genehmigen und Mergen bleiben beim Menschen.
 
+**Rahmen, Entscheidungen 125 bis 128 (Nutzer, auf `pr-357/entwurf-g5`, `aceba676f`; den Commit nannte der Nutzer laut Sitzung 2 dort selbst):** Abschalten einer Erweiterung fragt wie heute; der Import der Releases und die Importe aus `main` dürfen einmalig auf die Listen; `back` kennt `quiet`, dazu `onCommit`. Nächste freie Nummer: 129.
+
 ## 6. Prompts in der geltenden Fassung
 
 Verdichtet aus den ersten Prompts und allen späteren Änderungen. Eine Ersatzsitzung bekommt den **gemeinsamen Teil** und ihren Abschnitt, dazu „Übernimm ab deiner Laufdatei auf Commit …“. Repository `Luis85/Minimap-Fork`, Start auf `pr-369/stand` (Rahmen: `pr-357/stand`).

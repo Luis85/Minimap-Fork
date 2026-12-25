@@ -1320,12 +1320,12 @@
     }
   ],
   "recent": [
+    "Die Entscheidungen zu Lebensdauer und Rückfragen im App-Rahmen sind da, die nächsten Schritte sind damit klar beschrieben.",
     "Sieben kleine Fragen sind beantwortet, damit ist im Plan nichts mehr offen, was auf eine Entscheidung wartet.",
     "Azure DevOps ist in den Umbauplan eingeordnet, mit drei neuen Tickets und geprüft von zwei unabhängigen Prüfern.",
     "Der Leitstand zeigt jetzt den Weg der Pakete, den Engpass und ob der Prozess gesund ist, geprüft von zwei unabhängigen Prüfern.",
     "Fünf Antworten zum Vorhaben sind eingetragen, damit ist auch der übernächste Schritt am App-Rahmen frei.",
-    "Die neuen Releases aus dem Hauptprojekt sind in den Umbauplan eingeordnet.",
-    "Der App-Rahmen ist freigegeben, der Bau der ersten Stufe beginnt."
+    "Die neuen Releases aus dem Hauptprojekt sind in den Umbauplan eingeordnet."
   ],
   "builtAt": {
     "agenten-zugriff/22": "2026-12-25T11:05:38Z",
