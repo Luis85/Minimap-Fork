@@ -234,14 +234,24 @@ it('zeigt ihn mit GitHub einmal und behält Favorit und Notizen', async ({ root,
     })
   }
   Object.assign(far, { contextId: null, local: false, ...linked(head) })
+  // Ohne Datensatz kennt ihn nur GitHub: Sein Branch zählt trotzdem nicht als einer ohne Pull Request.
+  const bare = { ...far, id: 'github-org--shop-8', branch: 'feature/b', github: { ...far.github!, number: 8 } }
+  await commit(root, 'feature/b', {})
+  await commit(root, 'feature/lose', {})
   const { pullRequestGit } = parts.ports
   const branches = pullRequestGit.branches
   delete pullRequestGit.branches
-  Object.assign(pullRequestGit, { fetch: undefined, sync: async () => ({ value: { items: [far], login: 'kim' } }) })
+  Object.assign(pullRequestGit, {
+    fetch: undefined,
+    sync: async () => ({ value: { items: [far, bare], login: 'kim' } })
+  })
   const synced = ok(await service.change(root, ok(await service.list(root)).revision, { kind: 'sync' }))
   ok(await service.change(root, synced.revision, { kind: 'favorite', id: far.id }))
   pullRequestGit.branches = branches!
-  expect(ok(await service.list(root)).items).toMatchObject([
-    { id: 'pr-a', title: 'Titel pr-a', favorite: true, github: { number: 7 } }
+  const { items, unassigned } = ok(await service.backlog(root))
+  expect(items).toMatchObject([
+    { id: 'pr-a', title: 'Titel pr-a', favorite: true, github: { number: 7 } },
+    { id: 'github-org--shop-8', github: { number: 8 } }
   ])
+  expect(unassigned.map(({ name }) => name)).toEqual(['feature/lose'])
 })
