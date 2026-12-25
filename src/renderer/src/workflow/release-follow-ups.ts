@@ -4,7 +4,6 @@
  */
 import type { Release } from '../../../shared/releases/model'
 import { countProgress, resolveTickets, ticketsOf } from '../../../shared/releases/scope'
-import { m } from '../composables/use-i18n'
 import { referenceOf } from './release-criteria'
 import { ticketWord, type ReleaseSource, type TicketWord } from './releases-view'
 
@@ -13,10 +12,8 @@ interface FollowUpRow {
   readonly id: string
   /** „alpha #04“. */
   readonly reference: string
-  /** Fehlt, wenn es das Ticket nicht gibt; ebenso `type`. */
-  readonly title?: string
-  readonly type?: string
-  readonly state: TicketWord
+  /** Das Ticket; fehlt, wenn es keines gibt. */
+  readonly found?: { readonly title: string; readonly type: string; readonly state: TicketWord }
 }
 
 export interface FollowUpsView {
@@ -30,8 +27,8 @@ export function followUpsView({ followUps }: Pick<Release, 'followUps'>, source:
   const entries = resolveTickets(followUps, source)
   const rows = entries.map(({ id, tickets: [ticket] }): FollowUpRow => {
     const reference = referenceOf(id, source)
-    if (!ticket) return { id, reference, state: { word: m().workflow.releases.notFound } }
-    return { id, reference, title: ticket.title, type: ticket.type, state: ticketWord(ticket, source) }
+    if (!ticket) return { id, reference }
+    return { id, reference, found: { title: ticket.title, type: ticket.type, state: ticketWord(ticket, source) } }
   })
   const { done, total } = countProgress(ticketsOf(entries), source)
   return { rows, open: total - done }

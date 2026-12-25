@@ -7,10 +7,7 @@ import { computed, useTemplateRef, watch } from 'vue'
 import { useMessages } from '../../../composables/use-i18n'
 import { useWorkflowDialogsStore } from '../../../stores/workflow-dialogs'
 import type { FollowUpsView } from '../../../workflow/release-follow-ups'
-import AppIcon from '../../ui/AppIcon.vue'
-import BoardTicketType from '../BoardTicketType.vue'
-import ScopeRow from './ScopeRow.vue'
-import ScopeTicketState from './ScopeTicketState.vue'
+import FollowUpRow from './FollowUpRow.vue'
 
 const props = defineProps<{ fileName: string; view: FollowUpsView }>()
 
@@ -50,24 +47,8 @@ watch(
     <template v-if="view.rows.length">
       <p class="sum">{{ words.followUps.sum(view.open, view.rows.length) }}</p>
       <ul ref="list" class="rows">
-        <li v-for="({ id, reference, title, type, state }, at) in view.rows" :key="id">
-          <ScopeRow
-            :icon="title === undefined ? 'warning' : undefined"
-            :reference="title === undefined ? undefined : reference"
-            :title="title ?? reference"
-          >
-            <BoardTicketType v-if="type" class="type" :type="type" />
-            <span v-if="title === undefined" class="quiet-badge">{{ state.word }}</span>
-            <ScopeTicketState v-else :state="state" />
-            <button
-              type="button"
-              class="icon-button"
-              :aria-label="words.criteria.remove([reference, title].filter(Boolean).join(' '))"
-              @click="remove(id, at)"
-            >
-              <AppIcon name="close" />
-            </button>
-          </ScopeRow>
+        <li v-for="(row, at) in view.rows" :key="row.id">
+          <FollowUpRow :row="row" @remove="remove(row.id, at)" />
         </li>
       </ul>
     </template>
@@ -105,14 +86,5 @@ watch(
 
 .rows > li + li {
   border-top: 1px solid var(--line);
-}
-
-.type {
-  font-size: var(--text-s);
-}
-
-.icon-button .ui-icon {
-  width: 14px;
-  height: 14px;
 }
 </style>
