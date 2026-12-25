@@ -8,7 +8,7 @@
 
 **Status:** ready-for-agent
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 9 · Entscheidungen 76, 146, 97, 107
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 9 · Entscheidungen 76, 146, 97, 107, 267
 
 **Anforderungen:** A2, A4, A5
 
@@ -32,5 +32,9 @@ Einträge (13): `gitActions.discardPreview`, `gitActions.requirement`, `gitActio
   - Prüfung: standard · Test mit dem Schalter der Erweiterung · manual
 - [ ] `gitActions.sessionsInFolder` liest die Sessions frisch und antwortet mit `null` oder `preview-unavailable`, wenn sich die Belegung nicht klären lässt, nie mit einer leeren Liste.
   - Prüfung: standard · Test mit einer Belegung, die sich nicht klären lässt · manual
+- [ ] Enthält die Umgebung das Profil von Minimap oder liegt sie darin, liest nur `owner` über Git persönliche Whiteboards (E267). Jedem anderen Aufrufer, gleich mit welcher Stufe, fehlen sie in jeder Liste von Dateien und in jedem Patch (Arbeitsstand, Vergleich, Commit, Stash, Vorschau des Verwerfens), auch in einem früheren Stand; `gitBar.diff` und `gitBar.inspect` antworten auf einen Pfad dorthin mit einem geschlossenen Grund. Die Prüfung ist die Funktion aus dateien/96; wer zuerst drankommt, baut sie. Für `owner` bleibt es wie vorher.
+  - Prüfung: critical · Test je Operation und je Art von Aufrufer, die es beim Bau gibt, mit einem Repository, das das Profil enthält, und mit dem Ordner `whiteboards/` des Profils als Repository: Whiteboard nicht verfolgt, geändert, vorgemerkt, in einem Commit und in einem Stash · manual
 
 ## Comments
+
+- 2026-12-25 (zweite Prüfung der Einordnung von #79): Letztes Kriterium neu. `gitBar.diff` liest auch eine nicht verfolgte Datei als Patch (`untrackedPatch` in `src/main/git/git-bar.ts`); der Schutz aus dateien/93 und 97 wäre über Git zu umgehen.

@@ -22,6 +22,7 @@ import { SESSION_AGENT_ID } from '@src/shared/agent-api/caller-tokens'
 import type { AccessHolder } from '@src/shared/agent-api/caller'
 import { defineOperation } from '@src/shared/agent-api/define-operation'
 import { MCP_REPLY_MAX_BYTES } from '@src/shared/mcp/tool-content'
+import { holds } from '@src/shared/util/async-iterable'
 import { counterStream } from '@tests/fakes/agent-stream'
 import { memoryClientTokenFile } from '@tests/fakes/client-tokens'
 import { recordingEvents } from '@tests/fakes/event-sink'
@@ -252,6 +253,21 @@ describe('Der Strom endet, sobald der Zugriff endet', () => {
     access.revoke(client, U)
     expect(await waiting).toEqual({ reason: 'access-revoked' })
     expect(await next()).toBeUndefined()
+  })
+
+  it('ein abgeholtes, noch nicht geschriebenes Element gilt nach dem Ende nicht mehr, das letzte schon (STROM-5)', async () => {
+    const { clock, source, subscribe } = granted()
+    const stream = await subscribe()
+    const { next } = await reading(Promise.resolve(stream))
+    await next()
+    source.add(1)
+    expect(await next()).toEqual({ seq: 1, change: { added: 1 } })
+    expect(holds(stream)).toBe(true)
+    // Der Zeitgeber kommt zu spät: `holds` fragt selbst.
+    clock.now += 15 * MINUTE
+    expect(holds(stream)).toBe(false)
+    expect(await next()).toEqual({ reason: 'access-expired' })
+    expect(holds(stream)).toBe(true)
   })
 
   it('Widerruf, während die Momentaufnahme gelesen wird oder die Quelle öffnet', async () => {

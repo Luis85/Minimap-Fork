@@ -31,6 +31,7 @@ import { SHIPPED_AGENT_ID } from '@src/shared/agent-profiles/shipped-agent'
 import { absolutePath, eventIdOf } from '@src/shared/brands'
 import { messages } from '@src/shared/i18n/current'
 import { catalogueTexts } from '@src/shared/prompts/text-of'
+import { noCatalog } from '@tests/fakes/agent-catalog'
 import { noProposals } from '@tests/fakes/autopilot-proposals'
 import { cliCallsOver } from '@tests/fakes/cli-calls'
 import { windowlessCore } from '@tests/fakes/core-status'
@@ -60,7 +61,8 @@ function door() {
     operations: KERNEL_OPERATIONS,
     handlers: agentApiHandlers({
       ...noShow,
-      ...{ views: windows.views, capture, ecsModel: noEcsModel, autopilots: noProposals, core: windowlessCore() }
+      ...{ views: windows.views, capture, ecsModel: noEcsModel, autopilots: noProposals, core: windowlessCore() },
+      catalog: noCatalog
     }),
     access
   })

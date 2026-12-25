@@ -41,7 +41,11 @@ export const keyOverview: KeyOverviewMessages = {
     selectText: 'Select text',
     copyOrPaste: 'Copy selection, otherwise paste',
     newNote: 'New note',
-    moveNote: 'Move note'
+    moveNote: 'Move note',
+    zoomSurface: 'Zoom in, zoom out',
+    fitSurface: 'Fit everything',
+    moveSurface: 'Move the view or the selection',
+    chooseItem: 'Select a card or stroke'
   },
   where: {
     readingView: 'reading view, preview',
@@ -55,7 +59,8 @@ export const keyOverview: KeyOverviewMessages = {
     selection: 'selection in a document',
     nativeSession: 'native session',
     whiteboard: 'whiteboard',
-    whiteboardNote: 'whiteboard, focused note'
+    whiteboardNote: 'whiteboard, focused note',
+    whiteboardEditor: 'whiteboard editor, focused drawing area'
   },
   keys: {
     Home: 'Home',

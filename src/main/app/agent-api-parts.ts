@@ -7,6 +7,7 @@
  * als Teile herein. Ohne Erkennung gilt `nobodyCalls`: Jeder Aufruf antwortet `no-caller`, kein Handler läuft.
  */
 import { KERNEL_OPERATIONS } from '../../shared/agent-api/kernel-operations'
+import { holds, type HeldLines } from '../../shared/util/async-iterable'
 import {
   agentApiHandlers,
   createAgentApiGate,
@@ -76,11 +77,13 @@ function streamUntil(
   stream: AsyncIterable<StreamElement>,
   gone: AbortSignal,
   release: () => void
-): AsyncIterable<StreamElement> {
+): HeldLines<StreamElement> {
+  let over = false
   return {
+    // Das letzte Element geht immer hinaus, auch wenn das Tor hier noch ein anderes gab.
+    holds: () => over || holds(stream),
     [Symbol.asyncIterator]() {
       const elements = stream[Symbol.asyncIterator]()
-      let over = false
       const end = () => {
         over = true
         release()
@@ -150,7 +153,8 @@ export function gateWhileOn(gate: AgentApiGate, state: GateSwitch): AgentApiGate
 
 /** Das Tor für andere Gesichter (lokale Tür der CLI, Mini-Brain) und der eingehängte Server. */
 export function composeAgentApi(parts: AgentApiWiring): { gate: AgentApiGate } & Disposable {
-  const gate = createAgentApiGate({
+  // Ausdrücklich getypt: `catalog` fragt das Tor, zu dem es gehört.
+  const gate: AgentApiGate = createAgentApiGate({
     operations: KERNEL_OPERATIONS,
     handlers: agentApiHandlers({
       views: parts.views,
@@ -158,6 +162,7 @@ export function composeAgentApi(parts: AgentApiWiring): { gate: AgentApiGate } &
       ecsModel: parts.ecsModel,
       autopilots: parts.autopilots,
       core: parts.core,
+      catalog: { available: (caller) => gate.available(caller) },
       ...parts.show
     }),
     access: parts.access,

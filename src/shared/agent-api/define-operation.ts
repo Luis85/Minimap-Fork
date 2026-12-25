@@ -130,6 +130,11 @@ interface OperationBase<Id extends OperationIdText, Input extends AnySchema, Rea
    */
   readonly callers?: 'own-runs' | 'human'
   /**
+   * `false`: Fehlt dem Aufrufer die Stufe, lehnt das Tor ab, ohne beim Nutzer anzufragen (E184). Nur für den Katalog
+   * selbst: Sonst erführe der Nutzer nie, dass jemand Zugriff braucht.
+   */
+  readonly asksForAccess?: false
+  /**
    * `stable`: Ihre Schemas und Gründe ändern sich nicht mehr ohne neue Hauptnummer. Ein Test vergleicht sie mit
    * `fixtures/agenten-zugriff/stable-operations.json`. Ohne Angabe ist sie experimentell.
    */

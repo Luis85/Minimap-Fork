@@ -1,12 +1,20 @@
 import { describe, expect, it } from 'vitest'
-import { emptyBoard, isEmpty, withNote, withNoteChange, withoutNote, withStroke } from '@src/shared/whiteboard/board'
+import {
+  emptyBoard,
+  isEmpty,
+  QUICK_STYLE,
+  withNote,
+  withNoteChange,
+  withoutNote,
+  withStroke
+} from '@src/shared/whiteboard/board'
 
-const stroke = { tool: 'pen', points: [0, 0, 10, 10], color: '#fff' } as const
+const stroke = { tool: 'pen', points: [0, 0, 10, 10], color: '#fff', ...QUICK_STYLE } as const
 
 describe('Whiteboard: Striche', () => {
   it('ein neuer Strich steht oben, das alte Whiteboard bleibt unverändert', () => {
     const before = withStroke(emptyBoard, { ...stroke, points: [...stroke.points] })
-    const after = withStroke(before, { tool: 'arrow', points: [1, 2, 30, 40], color: '#000' })
+    const after = withStroke(before, { tool: 'arrow', points: [1, 2, 30, 40], color: '#000', ...QUICK_STYLE })
     expect(before.strokes).toHaveLength(1)
     expect(after.strokes.map(({ tool }) => tool)).toEqual(['pen', 'arrow'])
     expect(after.strokes[0]).toBe(before.strokes[0])

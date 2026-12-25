@@ -4,9 +4,9 @@
  * Titelzeile hält den Store im Einstieg: vom Whiteboard nur Typen.
  */
 import { defineStore } from 'pinia'
-import { computed, ref, shallowReactive } from 'vue'
+import { computed, ref, shallowReactive, shallowRef } from 'vue'
 import type { Board } from '../../../shared/whiteboard/board'
-import type { WhiteboardReason } from '../../../shared/whiteboard/saved'
+import type { WhiteboardFile, WhiteboardReason } from '../../../shared/whiteboard/saved'
 import type { Page } from '../whiteboard/page'
 import type { PageState } from '../whiteboard/page-file'
 import type { Tool } from '../whiteboard/tools'
@@ -37,6 +37,8 @@ export const useWhiteboardStore = defineStore('whiteboard', () => {
   const merged = new WeakMap<Drawing, Drawing>()
   /** Die besuchten Seiten, um ihre Zeichnung unter einem neuen Schlüssel wiederzufinden. */
   const visited = new Map<string, Page>()
+  /** Die zuletzt geschriebene Datei; so erfährt eine Bibliothek von einem neuen Board, ohne dass der Kern sie kennt. */
+  const written = shallowRef<WhiteboardFile>()
   /** Wo der Fokus beim Einschalten stand. */
   let opener: Element | null = null
 
@@ -67,7 +69,7 @@ export const useWhiteboardStore = defineStore('whiteboard', () => {
   }
 
   const drawingOf = (page: string): Drawing | undefined => drawings.get(page)
-  const anyDrawing = (matches: (drawing: Drawing) => boolean): boolean => [...drawings.values()].some(matches)
+  const everyDrawing = (): Drawing[] => [...drawings.values()]
   const boardOf = (page: string): Board | undefined => drawings.get(page)?.board
 
   /** Die Zeichnung der Seite; hat sie noch keine, eine leere. */
@@ -114,6 +116,7 @@ export const useWhiteboardStore = defineStore('whiteboard', () => {
     shown,
     blank,
     tool,
+    written,
     blocking,
     toggle,
     showOverApp,
@@ -122,7 +125,7 @@ export const useWhiteboardStore = defineStore('whiteboard', () => {
     returnFocus,
     drawingOf,
     drawingAt,
-    anyDrawing,
+    everyDrawing,
     boardOf,
     draw,
     today,

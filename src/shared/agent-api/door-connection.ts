@@ -18,7 +18,7 @@
  * bis dahin gilt eine Verbindung je Aufruf, und Schließen bricht ab (so macht es `agentDoorClient` heute immer).
  */
 import * as v from 'valibot'
-import { isAsyncIterable } from '../util/async-iterable'
+import { heldBy, isAsyncIterable } from '../util/async-iterable'
 import { refusedReply } from './door-frames'
 
 /** So lange wartet der Client auf eine Antwort, über die längste Wartezeit der Operation hinaus. */
@@ -91,7 +91,7 @@ export function doorConnection(answer: Answer): DoorConnection {
       }
       streaming = true
       streams += 1
-      return numberedLines(id, replies)
+      return heldBy(numberedLines(id, replies), replies)
     } finally {
       if (!streaming) running.delete(id)
     }

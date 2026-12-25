@@ -17,18 +17,20 @@ Beispiel: `view.show` (agenten-zugriff/08), Stufe Ansicht, Wirkung `read`, eigen
      input: v.object({ window: v.optional(windowIdSchema) }), // immer ein Objekt
      output: viewSnapshotSchema,
      reasons: { 'no-window': 'absent', 'window-hidden': 'absent' }, // nur die eigenen, je mit Klasse; die allgemeinen kommen von selbst
-     description: 'What the human sees in Minimap right now: …' // englisch, für das Modell
-     // Merkmale, alle freiwillig: mcpTool: true, stability: 'stable', destructive: true, callers: 'human' (siehe unten)
+     description: 'What the human sees in Minimap right now: …', // englisch, für das Modell
+     mcpTool: true,                    // Merkmal: ein eigenes Werkzeug in `tools/list`; ohne nur über CLI und Tür
+     // weitere Merkmale, alle freiwillig: stability: 'stable', destructive: true, callers: 'human' (siehe unten)
      // example: { … } // freiwillig: gültige Eingabe, die `minimap <bereich> <verb> --help` als Aufruf zeigt
    })
    ```
    Dann der Eintrag in `KERNEL_OPERATIONS` (`src/shared/agent-api/kernel-operations.ts`); seine Stelle ist die in `tools/list`. Eine Operation einer Kern-Erweiterung steht dort nicht, siehe unten. Eine neue Operation erhöht die Nebennummer von `AGENT_API_VERSION`; Entfernen oder Umbenennen die Hauptnummer, mit ADR.
    - **Klasse eines Grundes:** `absent` (nicht da, Exitcode 4), `conflict` (der Stand hat sich geändert, 6) oder `other` (1). Exitcode, Schema der Antwort und die Gründe der Überwachung folgen daraus. Derselbe Grund hat im ganzen Katalog eine Klasse, sonst scheitert das Laden. `not-found` und `revision-changed` nimmst du aus `COMMON_REASONS`.
    - **Merkmale** (agenten-zugriff/40); ohne Angabe gilt keines, `traitsOf` nennt alle mit Vorgabe:
-     - `mcpTool: true`: Sie erscheint als eigenes Werkzeug in `tools/list`. Ohne ist sie über CLI und Tür erreichbar, nicht über MCP. Die Werkzeuge stehen wörtlich in `tests/unit/main/agent-api/tools-offered.test.ts`.
+     - `mcpTool: true`: Sie erscheint als eigenes Werkzeug in `tools/list`. Ohne ist sie über CLI und Tür erreichbar, nicht über MCP. Die Werkzeuge stehen wörtlich in `tests/unit/main/agent-api/tools-offered.test.ts`, ebenso jeder Aufruf ohne das Merkmal (`WITHOUT_TOOL`).
      - `stability: 'stable'`: Schemas und eigene Gründe bleiben, sonst neue Hauptnummer mit ADR. Nimm sie auf mit `MINIMAP_STABLE_OPERATIONS=write npx vitest run tests/unit/shared/agent-api/stable-operations.test.ts`; danach scheitert derselbe Test an jeder Änderung. Ohne Angabe ist sie experimentell.
      - `destructive: true`: Sie löscht Daten endgültig (E186). Nur daraus folgt `destructiveHint`, nicht aus der Wirkung `write`.
      - `callers: 'human'`: Nur der Mensch löst sie aus. Das Tor weist damit noch niemanden ab (agenten-zugriff/44). Schließt `callers: 'own-runs'` aus.
+     - Kein Merkmal für neue Operationen ist `asksForAccess: false`: Ohne Stufe lehnt das Tor dann ab, ohne beim Nutzer anzufragen. Das tragen nur `catalog.list` und `catalog.describe` (E184); ein Test hält die Liste wörtlich fest.
 2. **Wort des Grundes** in `src/shared/i18n/de/agent-reasons.ts` und `en/agent-reasons.ts`: eine Tabelle für CLI und Einstellungen › MCP-Server. Fehlt eines, scheitert das Übersetzen.
 3. **Handler** im Register `agentApiHandlers(parts)` (`src/main/agent-api/handlers.ts`), je Anwendungsfall eine Datei unter `src/main/agent-api/<fall>/` (Vorbild `view/handlers.ts`). Fehlt er, scheitert das Übersetzen. Ports des Kerns kommen als Teile der Fabrik herein (`AgentApiHandlerParts`, im Zusammenbau `app/agent-api-wiring.ts`), nicht als Import aus einem anderen Ordner; nur Typen aus Ordnern, die `.fallowrc.main.jsonc` der Zone `agent-api` erlaubt (bisher `view`). Zwei Schritte:
    - `scope({ caller, input, signal })`: worauf die Operation zielt, `{ environment, pageIncluded, userActive? }`, oder ein eigener Grund (`no-window`). Ohne Fenster `callerScope` (Umgebung des Aufrufers). Hier geschieht nichts außer Nachsehen: Der Zugriff ist noch nicht geprüft. Ein eigener Grund geht nur an Aufrufer mit der Stufe in ihrer Umgebung hinaus; ohne sie antwortet das Tor wie für ein Ziel, das es gibt.
@@ -71,12 +73,17 @@ Der Kern läuft auch ohne Fenster (`minimap serve`), und dieselben Operationen s
 | Operation | Ohne Fenster |
 | --- | --- |
 | `core.status` | immer ein Wert, mit `window: "none"` |
+| `catalog.list`, `catalog.describe` | dasselbe wie mit Fenster |
 | `view.windows` | leere Liste |
 | `view.show`, `view.capture`, `view.highlight`, `open.view`, `open.file`, `open.session`, `open.ticket`, `go.back` | `no-window` (Exitcode 4) |
 
 Ein Aufrufer ohne die Stufe bekommt in jedem Fall den Grund des Registers, etwa `access-pending`, und erfährt so nicht, ob es ein Fenster gibt. Eine neue Operation nimmt ohne Fenster `callerScope`, wenn sie keins braucht, sonst den Grund `no-window`; `tests/unit/main/app/serve-core.status.test.ts` prüft sie gegen den Kern ohne Fenster.
 
-`core.status` (`src/shared/agent-api/operations/see-how-the-core-is.ts`, Stufe Sehen) nennt `appVersion`, `apiVersion`, `window` (`open` oder `none`) und `access`, die Stufe des Aufrufers. `open` heißt: Irgendein Fenster der App ist offen, gleich mit welcher Umgebung, auch ein minimiertes oder unter macOS mit Cmd+H ausgeblendetes. Eins, das nur noch im Tray liegt, zählt nicht. `view.show` kann darum `no-window` antworten, obwohl `core.status` `open` nennt: Es zählt nur Fenster der Umgebung des Aufrufers.
+`core.status` (`src/shared/agent-api/operations/see-how-the-core-is.ts`, Stufe Sehen) nennt `appVersion`, `apiVersion`, `window` (`open` oder `none`) und `access`, die Stufe des Aufrufers. `open` heißt: Irgendein Fenster der App ist offen, gleich mit welcher Umgebung, auch ein minimiertes oder unter macOS mit Cmd+H ausgeblendetes. Eins, das nur noch im Tray liegt, zählt nicht. `view.show` kann darum `no-window` antworten, obwohl `core.status` `open` nennt: Es zählt nur Fenster der Umgebung des Aufrufers. `view.windows` nennt ein unter macOS mit Cmd+H ausgeblendetes Fenster `unfocused`, nicht `tray`; `view.capture` antwortet dafür trotzdem `window-hidden`.
+
+## Der Katalog nennt sie von selbst
+
+`catalog.list` und `catalog.describe` (agenten-zugriff/39, `src/main/agent-api/catalog/handlers.ts`, Stufe Ansicht) lesen eine neue Operation aus ihrem Eintrag; zu tun ist nichts. `catalog.list` nennt Kennung, Beschreibung, Art, Wirkung, verlangte Stufe und die vier Merkmale, `catalog.describe --operation <kennung>` dazu die Schemas wie in `tools/list` und jeden Grund mit seiner Klasse. Welche Operationen es für den Aufrufer gibt, entscheidet nur `gate.available`; seine Stufe filtert nicht. Eine Kennung, die es für ihn nicht gibt, ist `not-found`, gleich ob sie unbekannt ist, nur eigenen Läufen gehört oder ihre Erweiterung aus ist.
 
 ## Tests
 

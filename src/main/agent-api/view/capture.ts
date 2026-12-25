@@ -3,6 +3,7 @@
  * (`stateFor`), mit demselben Ziel für das Tor (Umgebung des Fensters, „Seite mitsenden“). Erst nach dem Zugriff:
  *
  * 1. Fenster im Tray oder minimiert: `window-hidden`, ohne den Port zu fragen (Spike 03: im Tray hängt die Aufnahme).
+ *    Unter macOS mit Cmd+H ausgeblendet ist es `unfocused`; dann antwortet der Port dasselbe, ohne aufzunehmen.
  * 2. Rohe Aufnahme über den Port (`WindowCapture`), dann rein die Gäste des Studios dazusetzen und auf die längste
  *    Kante 1568 px verkleinern (`shared/agent-api/glance.ts`). Fehlt ein Gast, nennt der Wert `partial: ['studio']`.
  * 3. PNG, im Wert nur Format und Maße, die Bytes als Bild daneben (`imageAnswer`).

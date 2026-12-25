@@ -8,11 +8,13 @@
 
 **Status:** ready-for-agent
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 9 · Entscheidungen 76, 116, 97, 107
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 9 · Entscheidungen 76, 116, 97, 107, 267
 
 **Anforderungen:** A2, A4, A11
 
 Einträge (1): `whiteboards.save`. Einordnung je Eintrag: [Tabelle](../../architecture/research/einordnung/c-whiteboards.md), Gruppe WH-2. Dieselben `.canvas`-Dateien erreicht auch `canvas.save` im Bereich Studio; beide schreiben über den Port `environment-files` gegen den gelesenen Stand.
+
+Seit Pull Request #79 nimmt das Ziel `file` auch `base`, die Zeichnung, die der Aufrufer zuletzt las oder schrieb. Kriterium 5 und 6 beschreiben das Speichern ohne `base`; was mit `base` gilt, sagt Kriterium 8. Auch dann schreibt der Kern nur gegen den Stand, den er zum Zusammenführen gelesen hat. Dass `control` für `version: null` genügt, folgt aus A11; E116 regelt wörtlich das Feld `confirmed: true` (W1 der Einordnung).
 
 ## Abnahmekriterien
 
@@ -30,5 +32,13 @@ Einträge (1): `whiteboards.save`. Einordnung je Eintrag: [Tabelle](../../archit
   - Prüfung: critical · Test mit und ohne `version: null` · manual
 - [ ] Neue Dateien legt der Kern am Speicherort aus `ENVIRONMENT.md` an (Feld `whiteboards`); der Aufrufer nennt dafür nie einen Pfad, und ein Ziel außerhalb der Umgebung antwortet mit `outside`.
   - Prüfung: critical · Test mit eigenem Speicherort und mit einem Pfad nach außen · manual
+- [ ] Mit `base` führt `whiteboards.save` Grundlage, Zeichnung und Datei zusammen, statt einen anderen Stand abzuweisen, und antwortet mit dem gemeinsamen Stand (`merged`). `changed` heißt dann: Konflikt am selben Feld, Datei gelöscht oder unlesbar, oder sie ändert sich ununterbrochen; `newer-version`, `too-large` und ein Lesefehler (`failed`) bleiben eigene Gründe. Mit `version: null` entscheidet es Strittiges für die eigene Zeichnung; gelingt das Zusammenführen nicht (`changed`), schreibt es die ganze Zeichnung wie ohne `base` und legt eine gelöschte Datei samt Ordner wieder an.
+  - Prüfung: critical · Test: Eine fremde Änderung an einem anderen Eintrag bleibt erhalten; Test je Grund; Test von `version: null` mit Konflikt und mit gelöschter, unlesbarer und ununterbrochen geänderter Datei · manual
+- [ ] Enthält die Umgebung das Profil von Minimap, antwortet `whiteboards.save` für ein Ziel im Profil mit `outside`, auch über den Speicherort oder einen Verweis, und schreibt nichts (A11, E267).
+  - Prüfung: critical · Test je Ziel (`new`, `page`, `file`) mit einer Umgebung, die das Profil enthält · manual
+- [ ] Liegt die Umgebung selbst im Profil von Minimap, gilt derselbe Schutz: Für ein Ziel im Ordner der persönlichen Whiteboards antwortet `whiteboards.save` mit `outside`, auch über den Speicherort oder einen Verweis, und schreibt nichts (A11, E267). In einer Sandbox, deren Ordner im Profil liegt, speichert es weiter ihre eigenen Whiteboards.
+  - Prüfung: critical · Test je Ziel (`new`, `page`, `file`) mit dem Ordner `whiteboards/` des Profils und einem Ordner darunter als Umgebung; Test mit einer Sandbox im Profil: Speichern gelingt, über einen Verweis zu einem persönlichen Whiteboard nicht · manual
 
 ## Comments
+
+- 2026-12-25 (Prüfung der Einordnung, PLAN79-3): Der Fall „die Umgebung liegt selbst im Profil“ kam als letztes Kriterium dazu. Die Sandbox ist genannt, weil ihr Ordner unter macOS und mit eigenem `--user-data-dir` im Profil liegt (`src/main/sandbox/place.ts`). PLAN79-6: Der Verweis zu `base` nennt jetzt Kriterium 8 statt „das letzte Kriterium“.

@@ -83,7 +83,8 @@ describe('SidePanel: Inhalt des gewählten Ribbon-Bereichs (app-rahmen/65)', () 
     ['workspace', 'Workspace'],
     ['features', 'Feature Backlog'],
     ['inbox', 'Inbox'],
-    ['workflows', 'Workflows']
+    ['workflows', 'Workflows'],
+    [registeredArea('whiteboards').id, 'Whiteboards']
   ] as const)('ein gemerktes „%s“ öffnet %s', async (area, name) => {
     const wrapper = await panel(area)
     expect(shown(wrapper).map((one) => one.get('h2').text())).toEqual([name])
@@ -112,13 +113,17 @@ describe('SidePanel: Inhalt des gewählten Ribbon-Bereichs (app-rahmen/65)', () 
     expect(wrapper.get('#sidebar-panel-sessions').element.contains(document.activeElement)).toBe(true)
   })
 
-  it.each(['workContexts', registeredArea('studio').id, 'workspace', 'features', 'inbox'] as const)(
-    '„%s“: der Fokus in den Bereich scheitert nicht, auch ohne Baum',
-    async (area) => {
-      const wrapper = await panel(area)
-      await expect((wrapper.vm as unknown as { focusCurrent(): Promise<void> }).focusCurrent()).resolves.toBeUndefined()
-    }
-  )
+  it.each([
+    'workContexts',
+    registeredArea('studio').id,
+    'workspace',
+    'features',
+    'inbox',
+    registeredArea('whiteboards').id
+  ] as const)('„%s“: der Fokus in den Bereich scheitert nicht, auch ohne Baum', async (area) => {
+    const wrapper = await panel(area)
+    await expect((wrapper.vm as unknown as { focusCurrent(): Promise<void> }).focusCurrent()).resolves.toBeUndefined()
+  })
 
   it('wechselt den Inhalt, wenn sich der gewählte Bereich ändert, etwa zu Studio', async () => {
     const wrapper = await panel()

@@ -48,7 +48,11 @@ export const keyOverview = {
     selectText: 'Text markieren',
     copyOrPaste: 'Markierung kopieren, sonst einfügen',
     newNote: 'Neue Notiz',
-    moveNote: 'Notiz verschieben'
+    moveNote: 'Notiz verschieben',
+    zoomSurface: 'Vergrößern, verkleinern',
+    fitSurface: 'Alles einpassen',
+    moveSurface: 'Ausschnitt oder Auswahl verschieben',
+    chooseItem: 'Karte oder Strich wählen'
   },
   /** Der Ort, an dem ein Kürzel gilt, wenn die Überschrift ihn nicht schon nennt. */
   where: {
@@ -63,7 +67,8 @@ export const keyOverview = {
     selection: 'Auswahl im Dokument',
     nativeSession: 'native Session',
     whiteboard: 'Whiteboard',
-    whiteboardNote: 'Whiteboard, Notiz mit Fokus'
+    whiteboardNote: 'Whiteboard, Notiz mit Fokus',
+    whiteboardEditor: 'Whiteboard-Editor, Fläche mit Fokus'
   },
   /** Tasten, deren Name je Sprache anders ist; der Schlüssel ist der Name im Accelerator. */
   keys: {
