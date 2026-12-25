@@ -222,7 +222,8 @@
       "text": "Du startest Minimap ohne Fenster, hast den Zugang für Agenten in den Einstellungen aber ausgeschaltet. Was soll passieren?",
       "recommendation": "Starten und deutlich sagen, dass der Zugang aus ist. Deine Einstellung bleibt, wie sie ist.",
       "why": "Ein Startbefehl soll nichts heimlich einschalten, was du ausgeschaltet hast.",
-      "asks": "Was tut minimap serve, wenn der Server minimap in den Einstellungen aus ist?"
+      "asks": "Was tut minimap serve, wenn der Server minimap in den Einstellungen aus ist?",
+      "answer": "Empfehlung angenommen, E260"
     },
     {
       "id": "tray-window",
@@ -230,7 +231,8 @@
       "text": "Das Fenster liegt nur noch als Symbol im Infobereich (Tray). Darf „minimap stop“ Minimap dann beenden?",
       "recommendation": "Ja, ein Fenster im Infobereich zählt nicht als offen.",
       "why": "Sonst ließe sich Minimap nach dem Schließen des Fensters am Terminal nie einfach beenden.",
-      "asks": "Zählt ein in den Tray gelegtes Fenster als offen, wenn du minimap stop aufrufst?"
+      "asks": "Zählt ein in den Tray gelegtes Fenster als offen, wenn du minimap stop aufrufst?",
+      "answer": "Empfehlung angenommen, E261"
     },
     {
       "id": "token-grant-running",
@@ -238,7 +240,8 @@
       "text": "Du gibst einem Programm am Terminal Zugang, aber es darf schon mehr, eine Anfrage ist noch offen oder der Zugriff steht auf „Aus“. Was soll der Befehl tun?",
       "recommendation": "Nichts ändern und den Grund nennen.",
       "why": "So nimmt der Befehl nie still Rechte weg und hebt kein „Aus“ auf.",
-      "asks": "Was tut minimap token grant, wenn schon mehr erlaubt ist, eine Anfrage offen ist oder der Zugriff auf Aus steht?"
+      "asks": "Was tut minimap token grant, wenn schon mehr erlaubt ist, eine Anfrage offen ist oder der Zugriff auf Aus steht?",
+      "answer": "Empfehlung angenommen, E262"
     },
     {
       "id": "rahmen-12-15",
@@ -311,7 +314,16 @@
       "text": "Startest du die Sitzung zu den Tickets 12 bis 15 des App-Rahmens?",
       "recommendation": "Ja, sobald du etwas Zeit am Stück hast. Der Prompt steht im Chat des Art-Directors.",
       "why": "Es geht um den Entwurf, nach dem alle Ansichten umziehen. Den kann nur du freigeben.",
-      "blocks": "die nächsten 17 Tickets des App-Rahmens"
+      "blocks": "die nächsten 17 Tickets des App-Rahmens",
+      "answer": "Ja, sobald Zeit ist; die Sitzung läuft noch nicht"
+    },
+    {
+      "id": "entwurf-anlegen",
+      "short": "Entwurfs-Sitzung anlegen lassen",
+      "text": "Die Entwurfs-Sitzung zum App-Rahmen läuft noch nicht. Soll ich sie für dich anlegen, damit du nur noch einsteigen musst?",
+      "recommendation": "Ja. Sie bereitet die Tickets 12 bis 15 vor und wartet dann auf dich.",
+      "why": "Den Entwurf gibst weiter nur du frei. Bis dahin steht beim App-Rahmen nichts Neues zum Bauen bereit.",
+      "blocks": "alle 45 offenen Tickets des App-Rahmens"
     },
     {
       "id": "fastlane-pr",
