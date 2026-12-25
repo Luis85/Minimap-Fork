@@ -1,5 +1,6 @@
 // Proben und Lauf der Regel „Kein Gesicht ruft einen Handler am Tor vorbei“ (agenten-zugriff/50, Plan A3). Was sie
-// prüft, ihre Ausnahmen und ihre Grenzen stehen in `./handler-importe.ts`.
+// prüft, ihre Ausnahmen und ihre Grenzen stehen in `./handler-importe.ts`, weitere Proben in
+// `./kein-gesicht-am-tor-vorbei-abgrenzung.test.ts`.
 import { describe, expect, it } from 'vitest'
 import {
   ALL_ROUTES,
@@ -15,34 +16,20 @@ import {
   PLUGIN_LIST,
   REGISTER
 } from './handler-importe'
+import {
+  ADAPTER,
+  check,
+  checkWith,
+  CLI,
+  DOOR,
+  INTERACTIONS,
+  MAIN_PART,
+  OPERATIONS,
+  PART,
+  ROUTE,
+  VIEW
+} from './handler-importe.testutil'
 import { sources } from './quellen'
-
-const INTERACTIONS = 'src/main/ipc/plugins/interactions/'
-
-/** Ein kleiner Baum mit beiden Orten der Handler; die Proben stehen als weitere Dateien darin oder ersetzen eine. */
-const TREE: Readonly<Record<string, string>> = {
-  [API_INDEX]:
-    "export { agentApiHandlers, type AgentApiHandlerParts } from './handlers'\nexport { tokensFromEnvironment } from './callers'",
-  [REGISTER]: "import { viewHandlers } from './view/handlers'\nexport const agentApiHandlers = () => viewHandlers()",
-  [`${API}callers.ts`]: 'export const tokensFromEnvironment = () => ({})',
-  [`${API}view/handlers.ts`]: 'export const viewHandlers = () => ({})',
-  [`${INTERACTIONS}operations.ts`]:
-    "import type { OperationHandlers } from '../../../agent-api'\nexport const interactionHandlers = (): OperationHandlers => ({})\nexport const interactionsOn = {}",
-  [`${INTERACTIONS}parts.ts`]: '// Kein `OperationHandler`, nur im Kommentar.\nexport const parts = {}'
-}
-const check = (file: string, text: string, exceptions = EXCEPTIONS) =>
-  handlerImports(new Map(Object.entries({ ...TREE, [file]: text })), exceptions)
-/** Wie `check`, mit einer weiteren Datei im Baum. */
-const checkWith = (more: Readonly<Record<string, string>>, file: string, text: string) =>
-  handlerImports(new Map(Object.entries({ ...TREE, ...more, [file]: text })))
-
-const ROUTE = 'src/main/ipc/routes/probe.ts'
-const CLI = 'src/main/app/minimap-cli.ts'
-const DOOR = `${API}door.ts`
-const ADAPTER = 'src/main/adapters/agent-api-stdio/probe.ts'
-const MAIN_PART = `${INTERACTIONS}index.ts`
-const VIEW = `${API}view/handlers.ts`
-const OPERATIONS = `${INTERACTIONS}operations.ts`
 
 describe('Kein Gesicht ruft einen Handler am Tor vorbei (agenten-zugriff/50)', { timeout: 30_000 }, () => {
   const src = new Map(sources.filter(({ file }) => !file.endsWith('.css')).map(({ file, text }) => [file, text]))
@@ -176,7 +163,9 @@ describe('Kein Gesicht ruft einen Handler am Tor vorbei (agenten-zugriff/50)', {
       [`${API}board-handlers.ts`, 'export const made = needsHolder({ scope, open: async () => ({}) })'],
       [`${INTERACTIONS}made.ts`, `import type { H } from './types'\n${made}`],
       ['src/main/tickets/operations.ts', made],
-      ['src/main/tickets/operations.ts', 'export const made: OperationHandlers = all()']
+      ['src/main/tickets/operations.ts', 'export const made: OperationHandlers = all()'],
+      ['src/main/tickets/operations.ts', 'export const made: StreamHandler = all()'],
+      ['src/main/tickets/operations.ts', 'export const made: AnyOperationHandler = all()']
     ] as const) {
       const specifier = `@${file.slice(0, -3)}`
       expect(checkWith({ [file]: text }, ROUTE, `import { made } from '${specifier}'`), text).toEqual([
@@ -184,10 +173,8 @@ describe('Kein Gesicht ruft einen Handler am Tor vorbei (agenten-zugriff/50)', {
       ])
     }
     // Das Tor nennt die Typen und ruft Handler, legt aber keinen an.
-    const gate = 'export const createAgentApiGate = (handler: OperationHandler) => handler.run({ scope: 1 })'
-    expect(checkWith({ [GATE]: gate }, ROUTE, "import { createAgentApiGate } from '@src/main/agent-api/gate'")).toEqual(
-      []
-    )
+    const gate = 'export const callerScope = (handler: OperationHandler) => handler.run({ scope: 1 })'
+    expect(checkWith({ [GATE]: gate }, ROUTE, "import { callerScope } from '@src/main/agent-api/gate'")).toEqual([])
   })
 
   it('einen Haupt-Teil mit operations holt nur mainPlugins, und die nur switchMainPlugins', () => {
@@ -230,7 +217,7 @@ describe('Kein Gesicht ruft einen Handler am Tor vorbei (agenten-zugriff/50)', {
       "operations['handlerFor']"
     ])
       expect(check(ROUTE, text), text).toEqual([found])
-    expect(check(GATE, 'contributed?.handlerFor(id)')).toEqual([])
+    expect(check(GATE, 'function createAgentApiGate() { contributed?.handlerFor(id) }')).toEqual([])
     expect(check(ROUTE, '// handlerFor gehört dem Tor')).toEqual([])
   })
 
@@ -242,9 +229,6 @@ describe('Kein Gesicht ruft einen Handler am Tor vorbei (agenten-zugriff/50)', {
   ])('meldet auch %s', (text, specifier) => {
     expect(check(ROUTE, text)).toEqual([`${ROUTE} → * aus '${specifier}' (Handler: ${VIEW})`])
   })
-
-  const PART =
-    "import { defineMainPlugin } from '../define'\nexport const main = defineMainPlugin(data, { operations })"
 
   it.each([
     ['einen zweiten Namen', 'probe', 'export { main as probe }'],
@@ -397,11 +381,12 @@ describe('Kein Gesicht ruft einen Handler am Tor vorbei (agenten-zugriff/50)', {
     const offers = 'export function createContributedOperations() { return { handlerFor(id) {} } }'
     for (const [file, text] of [
       [GATE, gate(`${inner} return { has }`)],
-      [GATE, `interface Parts { from: Pick<C, 'handlerFor'> }\nconst ask = (c) => c.handlerFor('a')\n${gate('ask()')}`],
+      [GATE, `interface Parts { from: Pick<C, 'handlerFor'> }\n${gate(inner)}`],
       [CONTRIBUTED, `export interface C { handlerFor(id: string): H }\n${offers}`]
     ] as const)
       expect(check(file, text), text).toEqual([])
     for (const line of [
+      'const ask = (c, id) => c.handlerFor(id)',
       'export const ask = (c, id) => c.handlerFor(id)',
       'export function ask(c, id) { return c.handlerFor(id)?.run() }',
       "export default (c) => c['handlerFor']",

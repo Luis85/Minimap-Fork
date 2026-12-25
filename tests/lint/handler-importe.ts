@@ -1,13 +1,15 @@
 // Kein Gesicht ruft einen Handler am Tor vorbei (agenten-zugriff/50, Plan A3): Fenster, CLI, MCP und später HTTP
 // erreichen eine Operation nur über das Tor (`src/main/agent-api/gate.ts`). Die Regel nennt keine Gesichter, sondern
 // die wenigen Stellen, die einen Wert aus einer Handler-Datei holen dürfen. Jede andere Datei unter `src/` ist ein
-// Fund, auch ein Gesicht, das es heute noch nicht gibt.
+// Fund, auch ein neues Gesicht. Sie schützt vor Versehen und dem naheliegenden Umweg, nicht vor Absicht.
 //
 // Handler-Dateien:
 // - Kern: `src/main/agent-api/handlers.ts` und jede Datei in einem Unterordner von `src/main/agent-api/`. Was sich
 //   Handler mit anderen teilen und die Gesichter selbst liegen darum direkt in `src/main/agent-api/` oder unter
 //   `src/main/adapters/`; ein Gesicht in einem Unterordner gälte selbst als Handler.
-// - Jede andere Datei unter `src/main/`, die einen Handler anlegt: ein Objekt mit `scope` und dazu `run` oder `open`.
+// - Jede andere Datei unter `src/main/`, die einen Handler anlegt: ein Objekt mit `scope` und dazu `run` oder `open`,
+//   deren Werte Funktionen sein können. Eine Datei direkt in `src/main/agent-api/`, die nur einen als
+//   `{ scope, run }` hereingereichten Handler umhüllt (`needsHolder`), ist keine.
 // - Außerhalb von `src/main/agent-api/` auch jede, die einen Typ der Handler nennt (`HANDLER_TYPES`).
 // Nicht dazu zählen die Haupt-Teile `src/main/ipc/plugins/<id>/index.ts` und das Gerüst direkt in
 // `src/main/ipc/plugins/`. Ein Haupt-Teil, der `operations` nennt oder selbst einen Handler zeigt, trägt ihn
@@ -15,43 +17,39 @@
 // welchem Namen.
 //
 // Einen Wert daraus holen dürfen:
-// - die Handler-Dateien des Kerns untereinander,
-// - `src/main/agent-api/index.ts` die des Kerns, nur als `export { … } from`; ein Import von dort zählt nach seiner
-//   Herkunft,
+// - die Handler-Dateien des Kerns untereinander, ebenso die einer Erweiterung,
+// - `src/main/agent-api/index.ts` die des Kerns, nur als `export { … } from`; ein Import von dort zählt nach Herkunft,
 // - `src/main/app/agent-api-parts.ts`, nur `agentApiHandlers` und nur unter `handlers` von `createAgentApiGate`,
 // - der Haupt-Teil einer Kern-Erweiterung aus ihrem eigenen Ordner, nur unter `operations` und `operationsOn` von
 //   `defineMainPlugin`. Eine Route derselben Datei, die den Handler ruft, ist ein Fund,
 // - `src/main/ipc/plugins/index.ts` die Haupt-Teile, nur in `mainPlugins`,
 // - `src/main/ipc/routes/all.ts` diese Liste, nur `mainPlugins(…)` als Argument von `switchMainPlugins`.
-// Auf dem Weg an die erlaubte Stelle darf der Wert nur gerufen, in ein Objekt gelegt und zurückgegeben werden
-// (`passesOn`). Alles andere ist ein Fund: Variable, Zuweisung, Vorgabe, Schleife, Eigenschaft des Werts, Argument
-// einer anderen Funktion. Nur `mainPlugins` darf eine eigene Variable und `inPluginOrder` nehmen. Die genannten
-// Funktionen zählen nur, wenn die Datei sie aus ihrem Modul holt und nirgends denselben Namen vergibt.
-// Den eigenen Haupt-Teil und `mainPlugins` darf ihre Datei nur exportieren.
+// Auf dem Weg an die erlaubte Stelle darf der Wert nur gerufen, gewählt (`if`, `?:`, `??`, `||`, `&&`), in ein Objekt
+// gelegt und zurückgegeben werden (`passesOn`). Alles andere ist ein Fund, etwa eine Variable, eine Zuweisung oder das
+// Argument einer anderen Funktion. Nur `mainPlugins` darf eine eigene Variable und `inPluginOrder` nehmen. Die genannten
+// Funktionen zählen nur, wenn die Datei sie aus ihrem Modul holt und nirgends denselben Namen vergibt. Den eigenen
+// Haupt-Teil und `mainPlugins` darf ihre Datei nur exportieren.
 //
-// `handlerFor` gibt den Handler einer Kern-Erweiterung heraus; diesen Namen nennt nur das Tor (`gate.ts`) und die
-// Stelle, die ihn anbietet (`contributed-operations.ts`). Dort ist ein Fund, wenn ein Export neben der Fabrik
-// (`FACTORIES`) ihn nennt, auch über andere Namen der Datei, wenn eine Zuweisung ihn bekommt und wenn das Tor ihn in
-// seinem Rückgabeobjekt nennt.
+// Das Tor selbst (`createAgentApiGate`) holt nur `src/main/app/agent-api-parts.ts`; `src/main/agent-api/index.ts` reicht
+// es weiter. `handlerFor` gibt den Handler einer Kern-Erweiterung heraus; diesen Namen nennt nur das Tor (`gate.ts`) und
+// die Stelle, die ihn anbietet (`contributed-operations.ts`), und auch dort nur in ihrer Fabrik (`FACTORIES`), nicht in
+// einer Zuweisung und nicht in einem `return` des Tors.
 //
 // Typen zählen nicht. `* as`, `export *`, `import()`, `require('…')`, `module.require('…')` und
 // `import x = require('…')` gelten als alle Namen des Moduls.
 //
-// Grenzen: Die Regel liest `.ts`, `.mts`, `.cts`, `.tsx` und die Skripte der `.vue` unter `src/`. Sie sieht Importe
-// und `handlerFor`, keine hereingereichten Funktionen und keine Typen. Eine Route, die denselben Dienst wie ein Handler
-// direkt ruft, ist kein Fund. Unerkannt bleiben
-// - ein Handler, den die Datei selbst ruft, die ihn anlegt, auch ein Haupt-Teil,
-// - ein Handler im Gerüst und einer ohne die Form, dessen Datei keinen der Typen nennt oder direkt in
-//   `src/main/agent-api/` liegt (dort nennen auch andere die Typen),
-// - was das Gerüst mit den Haupt-Teilen tut, die es bekommt (`define.ts`, `switch.ts`, `inPluginOrder`),
-// - ein Haupt-Teil, den seine eigene Datei anders als über seinen Namen erreicht (`this`, eine Hülle um
-//   `defineMainPlugin(…)`),
-// - in `gate.ts` und `contributed-operations.ts` ein Handler, den die Fabrik über einen Zwischenschritt herausgibt, den
-//   eine Funktion als Argument bekommt oder den jemand ohne den Namen `handlerFor` holt (`handlers`, `kernel`),
-// - `handlerFor` unter einem zur Laufzeit gebauten Namen und jede Schreibweise mit Escape (`\u0068`) in Name oder Pfad,
-// - ein Modul, dessen Pfad nicht als Text im Aufruf steht (Variable, zusammengesetzt) oder als Adresse
-//   (`file:`, `new URL(…)`), `import.meta.glob`, ein anders benanntes `require` (auch `createRequire(…)`), das Template
-//   einer Komponente, `<script src>` und `.html`.
+// Grenzen: Die Regel liest Importe und Namen in `.ts`, `.mts`, `.cts`, `.tsx` und den Skripten der `.vue` unter `src/`,
+// keine Typen und keine hereingereichten Funktionen. Eine Route, die denselben Dienst wie ein Handler direkt ruft, ist
+// kein Fund. Unerkannt bleiben vor allem (nicht vollständig; wo sie strenger ist als nötig, steht im Ticket)
+// - der Rumpf eines Handlers in einer eigenen Datei ohne die Form und ohne einen der Typen; direkt in
+//   `src/main/agent-api/` auch einer, der nur die Typen nennt oder per `{ ...base, run }` entsteht,
+// - ein Handler, den die Datei selbst ruft, die ihn anlegt, oder eine Handler-Datei, die ihn holen darf,
+// - was das Gerüst und der Zusammenbau mit dem tun, was sie bekommen, auch ein zweites Tor in `agent-api-parts.ts`,
+// - ein Handler, den das Tor über einen Zwischenschritt herausgibt oder den jemand ohne den Namen `handlerFor` holt,
+//   etwa eine Hülle um `ContributedOperations`, die `handlers` mitliest,
+// - ein Haupt-Teil, den seine Datei nicht als Deklaration anlegt oder anders als über seinen Namen erreicht,
+// - Pfade und Namen, die nicht einfach als Text dastehen (Variable, Auswahl, `//`, Escape, `new URL(…)`,
+//   `import.meta.glob`, `createRequire(…)`), das Template einer Komponente, `<script src>` und `.html`.
 import { posix } from 'node:path'
 import ts from 'typescript'
 
@@ -148,10 +146,22 @@ function keyOf(name: ts.PropertyName | undefined): string | undefined {
   return plain && (ts.isIdentifier(plain) || ts.isStringLiteralLike(plain)) ? plain.text : undefined
 }
 
-/** Ob ein Objekt die Form eines Handlers hat: `scope` und dazu `run` oder `open`. */
-function hasHandlerForm({ properties }: ts.ObjectLiteralExpression): boolean {
-  const names = properties.map(({ name }) => keyOf(name))
-  return names.includes('scope') && (names.includes('run') || names.includes('open'))
+/** Ob ein Feld schon an seiner Schreibweise keine Funktion ist: Text, Zahl oder Wahrheitswert. */
+const isPlain = (field: ts.ObjectLiteralElementLike) =>
+  ts.isPropertyAssignment(field) && /^(?:['"`\d]|(?:true|false)$)/.test(unwrapped(field.initializer).getText())
+
+/**
+ * Ob ein Objekt die Form eines Handlers hat: `scope` und dazu `run` oder `open`. Direkt in `src/main/agent-api/` nicht,
+ * wenn eine Funktion darum dieselben Felder hereinbekommt (`needsHolder`).
+ */
+function hasHandlerForm(object: ts.ObjectLiteralExpression): boolean {
+  const names = object.properties.filter((field) => !isPlain(field)).map(({ name }) => keyOf(name) ?? '')
+  const form = names.filter((name) => ['scope', 'run', 'open'].includes(name))
+  if (!form.includes('scope') || form.length < 2) return false
+  const isGiven = (at: ts.Node) =>
+    ts.isFunctionLike(at) &&
+    form.every((field) => at.parameters.some(({ name }) => nodesIn(name, isText).some(({ text }) => text === field)))
+  return !object.getSourceFile().fileName.startsWith(API) || !ts.findAncestor(object, isGiven)
 }
 
 export function isHandlerFile(file: string, text: string): boolean {
@@ -178,11 +188,10 @@ const isText = (node: ts.Node): node is ts.Identifier | ts.StringLiteralLike =>
 function isCarrier(file: string, text: string): boolean {
   if (file === PLUGIN_LIST) return true
   if (!isMainPart(file)) return false
-  const namesOperations = /\boperations\b/.test(text) && nodesIn(parse(file, text), isText).some(isOperations)
+  const namesOperations =
+    /\boperations\b/.test(text) && nodesIn(parse(file, text), isText).some((node) => node.text === 'operations')
   return namesOperations || showsHandler(file, text)
 }
-
-const isOperations = ({ text }: ts.Identifier | ts.StringLiteralLike) => text === 'operations'
 
 const isDeclaration = (node: ts.Node): node is ts.VariableDeclaration | ts.FunctionDeclaration =>
   ts.isVariableDeclaration(node) || ts.isFunctionDeclaration(node)
@@ -426,51 +435,31 @@ function mayImport(targets: ReadonlySet<string>): (text: string) => boolean {
   return (text) => end.test(text)
 }
 
-/** Wer `handlerFor` außerhalb des Tors nennt, bekäme den Handler einer Kern-Erweiterung an ihm vorbei. */
+/** Ob ein Name nur in einem Typ steht, auch als Feld eines Interfaces. */
+const isInType = (node: ts.Node) =>
+  !!ts.findAncestor(node, (at) => ts.isTypeNode(at) || ts.isPropertySignature(at) || ts.isMethodSignature(at))
+
+/**
+ * Wer `handlerFor` außerhalb des Tors nennt, bekäme den Handler einer Kern-Erweiterung an ihm vorbei. In einer Datei mit
+ * Fabrik darf nur diese den Namen nennen, nicht in einer Zuweisung und im Tor nicht in einem `return` der Fabrik.
+ */
 function handlerRequests(file: string, text: string): string[] {
   if (!text.includes('handlerFor')) return []
   const source = parse(file, text)
   const factory = FACTORIES[file]
-  if (factory)
-    return handedOut(source, factory).map(
-      (node) => `${file} → handlerFor, ${lineOf(source, node)}: verlässt ${factory} nicht`
-    )
+  const rule = factory ? `verlässt ${factory} nicht` : 'nur das Tor fragt danach'
+  const isFactory = (node?: ts.Node) => !!node && ts.isFunctionDeclaration(node) && node.name?.text === factory
+  const isReturned = (node: ts.Node) =>
+    ts.isReturnStatement(node) && isFactory(ts.findAncestor(node, ts.isFunctionLike))
+  const staysInside = (node: ts.Node) =>
+    ts.findAncestor(node, isFactory) &&
+    !ts.findAncestor(node, (at) => isAssignment(at) || (file === GATE && isReturned(at)))
   return nodesIn(source, isText)
-    .filter((node) => node.text === 'handlerFor')
-    .map((node) => `${file} → handlerFor, ${lineOf(source, node)}: nur das Tor fragt danach`)
+    .filter((node) => node.text === 'handlerFor' && !isInType(node) && !(factory && staysInside(node)))
+    .map((node) => `${file} → handlerFor, ${lineOf(source, node)}: ${rule}`)
 }
 
-/** Wo eine Datei mit einer Fabrik `handlerFor` herausgibt: ein Export daneben, eine Zuweisung, das Objekt des Tors. */
-function handedOut(source: ts.SourceFile, factory: string): ts.Node[] {
-  const names = new Set<string>()
-  const isMention = (node: ts.Node): node is ts.Identifier | ts.StringLiteralLike => {
-    if (!isText(node) || ts.isLiteralTypeNode(node.parent)) return false
-    return node.text === 'handlerFor' || (ts.isIdentifier(node) && names.has(node.text) && !isOnlyAName(node))
-  }
-  const mentions = (node: ts.Node) => nodesIn(node, isMention).length > 0
-  const isFactory = (node: ts.Node) => ts.isFunctionDeclaration(node) && node.name?.text === factory
-  const others = source.statements.filter(
-    (node) => !isFactory(node) && !ts.isInterfaceDeclaration(node) && !ts.isTypeAliasDeclaration(node)
-  )
-  // Jede Runde nimmt die Namen dazu, die einen der bisherigen nennen, bis keiner mehr dazukommt.
-  for (let before = -1; before !== names.size;) {
-    before = names.size
-    for (const node of others.filter(mentions))
-      for (const each of ts.isVariableStatement(node) ? node.declarationList.declarations : [node])
-        for (const name of namesOf(each)) names.add(name.text)
-  }
-  const isExport = (node: ts.Statement) =>
-    ts.isExportDeclaration(node) ||
-    ts.isExportAssignment(node) ||
-    (ts.canHaveModifiers(node) && !!node.modifiers?.some(({ kind }) => kind === ts.SyntaxKind.ExportKeyword))
-  const returned = source.statements
-    .filter((node) => source.fileName === GATE && isFactory(node))
-    .flatMap((node) => (ts.isFunctionDeclaration(node) ? (node.body?.statements ?? []) : []))
-    .filter(ts.isReturnStatement)
-  return [...others.filter(isExport), ...nodesIn(source, isAssignment), ...returned].filter(mentions)
-}
-
-const isAssignment = (node: ts.Node): node is ts.BinaryExpression =>
+const isAssignment = (node: ts.Node) =>
   ts.isBinaryExpression(node) &&
   node.operatorToken.kind >= ts.SyntaxKind.FirstAssignment &&
   node.operatorToken.kind <= ts.SyntaxKind.LastAssignment
@@ -482,30 +471,41 @@ const lineOf = (source: ts.SourceFile, node: ts.Node) =>
 export function handlerImports(files: Files, exceptions = EXCEPTIONS): string[] {
   const handlers = new Set([...files].filter(([file, text]) => isHandlerFile(file, text)).map(([file]) => file))
   const carriers = new Set([...files].filter(([file, text]) => isCarrier(file, text)).map(([file]) => file))
-  const mayReach = mayImport(new Set([...handlers, ...carriers, API_INDEX]))
-  const forwarded = importsOf(parse(API_INDEX, files.get(API_INDEX) ?? '')).flatMap(({ exportedAs, specifier }) => {
-    const origin = targetOf(files, API_INDEX, specifier)
-    return exportedAs && origin && handlers.has(origin) ? [{ exportedAs, origin }] : []
-  })
+  const mayReach = mayImport(new Set([...handlers, ...carriers, API_INDEX, GATE]))
+  const isGuarded = (target: string, name: string) =>
+    handlers.has(target) || carriers.has(target) || (target === GATE && ['*', 'createAgentApiGate'].includes(name))
+  const forwarded = importsOf(parse(API_INDEX, files.get(API_INDEX) ?? '')).flatMap(
+    ({ name, exportedAs, specifier }) => {
+      const origin = targetOf(files, API_INDEX, specifier)
+      return exportedAs && origin && isGuarded(origin, name) ? [{ exportedAs, origin }] : []
+    }
+  )
   const excepted = new Set(exceptions.flatMap(({ allowed }) => allowed))
 
   const originOf = (file: string, { name, specifier }: Import) => {
     const target = targetOf(files, file, specifier)
-    if (!target) return undefined
-    if (carriers.has(target)) return target
-    if (target !== API_INDEX) return handlers.has(target) ? target : undefined
-    return forwarded.find(({ exportedAs }) => name === '*' || name === exportedAs)?.origin
+    if (target === API_INDEX) return forwarded.find(({ exportedAs }) => name === '*' || name === exportedAs)?.origin
+    return target && isGuarded(target, name) ? target : undefined
+  }
+  /** Was ohne Blick auf die Verwendung erlaubt ist: Handler untereinander, der Einstieg, das Tor im Zusammenbau. */
+  const isFree = (file: string, { exportedAs }: Import, origin: string) => {
+    if (origin === GATE) return file === GATE_ASSEMBLY || (file === API_INDEX && !!exportedAs)
+    if (isKernelHandler(file) || (file === API_INDEX && exportedAs)) return origin.startsWith(API)
+    return (
+      !!extensionOf(file) &&
+      extensionOf(file) === extensionOf(origin) &&
+      [file, origin].every((each) => handlers.has(each))
+    )
   }
 
   return [...files].flatMap(([file, text]) => {
     const requests = [...handlerRequests(file, text), ...(carriers.has(file) ? ownUses(file, text) : [])]
-    if (isKernelHandler(file) || !mayReach(text)) return requests
+    if (!mayReach(text)) return requests
     const source = parse(file, text)
     const imports = importsOf(source).flatMap((each) => {
       const origin = originOf(file, each)
-      if (!origin || excepted.has(`${file} → ${each.name}`)) return []
-      if (file === API_INDEX && each.exportedAs && isKernelHandler(origin)) return []
-      const found = `${file} → ${each.name} aus '${each.specifier}' (Handler: ${origin})`
+      if (!origin || excepted.has(`${file} → ${each.name}`) || isFree(file, each, origin)) return []
+      const found = `${file} → ${each.name} aus '${each.specifier}' (${origin === GATE ? 'Tor' : 'Handler'}: ${origin})`
       const place = placeFor(file, each.name, origin)
       if (!place) return [found]
       const outside = each.uses().find((use) => !place.holds(use))
