@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-25T20:30:43Z",
+  "updated": "2026-12-25T20:58:47Z",
   "state": "wartet",
-  "doing": "hat den Schnitt für das erste Meilenstein-Paket des Umbaus eingetragen und sammelt jetzt das zweite",
+  "doing": "gleicht den App-Rahmen mit dem übertragenen ersten Meilenstein-Paket des Umbaus ab",
   "session": "https://claude.ai/code/session_012v81oZtAb8MVdqTe6VqRXa",
   "packages": [
     {
@@ -379,7 +379,7 @@
   "cut": {
     "milestone": "M1",
     "commit": "4576046ce26124dd54c3928e0c73a1d461f89d09",
-    "state": "CI grün (Lauf 51837270091), Review und Release frei; Stand eingefroren bis zum bestätigten Übertrag"
+    "state": "übertragen: #369 im Hauptprojekt steht auf 4576046ce (selbst nachgesehen)"
   },
   "benches": {
     "#2": {
@@ -404,8 +404,8 @@
     "missing": []
   },
   "handover": [
-    "cut M1 steht: 4576046ce26124dd54c3928e0c73a1d461f89d09, CI grün, Release frei. pr-369/stand und #2 bleiben eingefroren, bis Release den Übertrag bestätigt.",
-    "Danach: stand-m2 als ein Merge in pr-369/stand, Prüfstand #2 für M2, Testlauf electron-e2e.yml auf dem endgültigen stand-m2.",
+    "M1 des Umbaus ist im Hauptprojekt. pr-369/stand bleibt auf 4576046ce, bis das zweite Review stand-m2 freigibt; dann stand-m2 als ein Merge hinein und auf #2.",
+    "Läuft: pr-357/main-umbau-m1 4881e884f (Rahmen mit Umbau M1), volle lokale Prüfung (scratchpad k25), beim ersten Review. Dann #3, mit Ja und grünem Lauf nach pr-357/stand; vollen Commit an die Rahmen-Sitzung.",
     "Proben „Entfernen“ für interactions und inbox auf d8695a76f grün.",
     "stand-m2 e8b05e8e5 ist gepusht, noch ohne CI. Darin seit dem Schnitt: befunde-agent-stand, KIT-27, AKTE-1 bis 3, AZURE-1, E294, Tickets, agenten-zugriff/33. 28 Azure-Tests laufen hier nicht (Git 2.43), nur CI belegt sie. Urteile zu M2 gibt Sitzung 8.",
     "Rahmen: pr-357/stand cbddabf52, enthält da8824a49 aus dem Hauptprojekt; letzter grüner Lauf auf f7c877740, danach nur Dokumente.",
