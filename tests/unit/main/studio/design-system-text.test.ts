@@ -137,6 +137,36 @@ describe('Name im Frontmatter umschreiben (design-systems/06, D8, D29)', () => {
     expect(renameDesignText('---\nname: A\nname: B\n---\n', 'Kopie')).toEqual({ reason: 'invalid-format' })
   }, 60_000)
 
+  // Per Text ersetzt lief der neue Name mit der Folgezeile zusammen oder brach den Kopf auf (reliability/17, K1).
+  it.each([
+    ['Blocktext', 'name: |-\n    Alt\ncolors: 1', 'Neu', 'name: |-\n  Neu\ncolors: 1'],
+    [
+      'gefalteter Text vor einem Kommentar',
+      'name: >-\n  Alt\n  B\n# K\ncolors: 1',
+      'Neu',
+      'name: >-\n  Neu\n# K\ncolors: 1'
+    ],
+    ['Komma in Klammern', '{name: Alt, colors: 1}', 'a, b', '{name: "a, b", colors: 1}'],
+    ['Klammer in Klammern', '{name: Alt, colors: 1}', 'x}', '{name: "x}", colors: 1}'],
+    ['Anführungszeichen und Kommentar', 'name: "Alt" # K\ncolors: 1', 'Neu', 'name: "Neu" # K\ncolors: 1']
+  ])('ändert nur den Namen: %s', (_, yaml, name, expected) => {
+    for (const eol of ['\n', '\r\n']) {
+      const text = (head: string): string => `\uFEFF---\n${head}\n---\nx\n`.replaceAll('\n', eol)
+      expect(renameDesignText(text(yaml), name)).toEqual({ text: text(expected) })
+    }
+  })
+
+  it('lehnt ab, was sich danach nicht unter dem neuen Namen läse', () => {
+    // Das Tag bliebe stehen und machte aus dem Namen eine Zahl.
+    expect(renameDesignText('---\nname: !!int 5\n---\n', '7')).toEqual({ reason: 'invalid-format' })
+  })
+
+  it('nennt eine Datei zu groß, wenn erst der neue Name sie über die Grenze bringt', () => {
+    const text = (name: string): string => `---\nname: ${name}\nx: ${'a'.repeat(511_970)}\n---\n`
+    expect(renameDesignText(text('A'), 'Kopie')).toHaveProperty('text')
+    expect(renameDesignText(text('A'), 'K'.repeat(80))).toEqual({ reason: 'too-large' })
+  })
+
   it('lehnt ohne lesbares Frontmatter oder mit Konfliktmarken ab', () => {
     expect(renameDesignText('# Nur Text\n', 'X')).toEqual({ reason: 'invalid-format' })
     expect(renameDesignText('---\n---\nText\n', 'X')).toEqual({ reason: 'invalid-format' })

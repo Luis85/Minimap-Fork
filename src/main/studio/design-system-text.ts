@@ -6,7 +6,7 @@
  * Umbenennen beim Importieren und Duplizieren (design-systems/06): nur `name`
  * im Frontmatter, Kommentare und andere Schlüssel bleiben.
  */
-import { isMap, isScalar, stringify } from 'yaml'
+import { isMap } from 'yaml'
 import type { Refused } from '../../shared/file-problem'
 import { splitHead } from '../../shared/frontmatter'
 import {
@@ -56,12 +56,6 @@ export function readDesignText(text: string): DesignRead | DesignRefused {
   return { tokens: read.tokens, guidance: guidanceSource(head.body, read.tokens.components) }
 }
 
-/** Der Name als YAML-Wert in einer Zeile: schlicht, wo es geht, sonst in Anführungszeichen. */
-function scalarText(name: string): string {
-  const plain = stringify(name, { lineWidth: 0 }).trimEnd()
-  return plain.includes('\n') ? JSON.stringify(name) : plain
-}
-
 /**
  * Der Text mit `name` im Frontmatter (design-systems/06, D8, D29). Steht dort
  * schon ein Name als einfacher Wert, ändert sich nur dieser Wert; sonst setzt
@@ -79,13 +73,9 @@ export function renameDesignText(
   const read = readDesignHead(head.yaml)
   if (!read || !isMap(read.document.contents) || !isRecord(read.data)) return { reason: 'invalid-format' }
   if (designNameOf(read.data) === name) return { text }
-  const node = read.document.get('name', true)
-  // Der Kopf beginnt nach der ersten Zeile `---`.
-  const start = text.indexOf('\n') + 1
-  const renamed =
-    isScalar(node) && node.value !== null && node.range
-      ? text.slice(0, start + node.range[0]) + scalarText(name) + text.slice(start + node.range[1])
-      : patchYamlHead(text, read, { ...read.data, name }, reading)
+  // Erst nach dem Schreiben zählt die Grenze, in Bytes der ganzen Datei.
+  const limits = { ...reading, maxLength: 2 * MAX_DESIGN_BYTES }
+  const renamed = patchYamlHead(text, read, { ...read.data, name }, limits)
   if (renamed === undefined) return { reason: 'invalid-format' }
   return Buffer.byteLength(renamed) > MAX_DESIGN_BYTES ? { reason: 'too-large' } : { text: renamed }
 }
