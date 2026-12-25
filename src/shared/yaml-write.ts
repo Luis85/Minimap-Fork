@@ -7,7 +7,7 @@
 import { Document, isMap, isNode, isScalar, Scalar, stringify, type Pair, type Range, type YAMLMap } from 'yaml'
 import { splitHead } from './frontmatter'
 import { isRecord } from './util/as-object'
-import { readYamlHead } from './yaml-head'
+import { MAX_HEAD, readYamlHead } from './yaml-head'
 
 type Data = Record<string, unknown>
 type YamlHead = Pick<NonNullable<ReturnType<typeof readYamlHead>>, 'document' | 'data'>
@@ -197,4 +197,33 @@ export function patchYamlHead(
   const written = source.slice(0, start) + applied(text, own) + source.slice(start + text.length)
   const reread = readYamlHead(splitHead(written)?.yaml ?? '', reading)
   return reread && same(reread.data, after) ? written : undefined
+}
+
+/** Tiefer verschachtelte Daten schreibt Minimap nicht neu. Die Köpfe dieses Repositorys sind höchstens vier Ebenen tief. */
+const MAX_DEPTH = 64
+
+const childrenOf = (value: unknown): readonly unknown[] =>
+  Array.isArray(value) ? value : isRecord(value) ? Object.values(value) : []
+
+/** Mindestens so viele Zeichen belegt ein Wert auf dieser Ebene: Jede seiner Zeilen ist um die ganze Tiefe eingerückt. */
+function leastLength(value: unknown, indent: number): number {
+  if (typeof value !== 'string') return childrenOf(value).length ? 0 : indent
+  return value.length + indent * (1 + (value.match(/\n+/g)?.length ?? 0))
+}
+
+/**
+ * Ob sich gelesene Daten ganz neu als YAML schreiben lassen (`stringify` mit `lineWidth: 0`), ohne aufzuhalten oder zu
+ * werfen: höchstens `MAX_DEPTH` Ebenen und geschätzt nicht länger, als der Leser einen Kopf nimmt. Für Schreiber, die
+ * keinen Text zum Ändern haben, sonst gilt `patchYamlHead`. Ebene für Ebene, damit die Tiefe den Stapel nicht belastet.
+ */
+export function canRewriteYaml(data: unknown): boolean {
+  let level: readonly unknown[] = [data]
+  let length = 0
+  for (let depth = 0; level.length; depth++) {
+    const indent = 2 * Math.max(0, depth - 1)
+    for (const value of level) length += leastLength(value, indent)
+    if (depth > MAX_DEPTH || length > MAX_HEAD) return false
+    level = level.flatMap(childrenOf)
+  }
+  return true
 }

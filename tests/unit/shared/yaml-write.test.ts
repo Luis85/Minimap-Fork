@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { splitHead } from '@src/shared/frontmatter'
 import { readYamlHead } from '@src/shared/yaml-head'
-import { patchYamlHead } from '@src/shared/yaml-write'
+import { canRewriteYaml, patchYamlHead } from '@src/shared/yaml-write'
 
 const patch = (yaml: string, change: Record<string, unknown>, options = {}): string | undefined => {
   const source = `---\n${yaml}\n---\nText\n`
@@ -42,5 +42,24 @@ describe('patchYamlHead', () => {
     // Das Tag bleibt stehen und macht aus der Zahl wieder Text.
     expect(patch('a: !!str x', { a: 3 })).toBeUndefined()
     expect(patch('a: 1', { a: 'x'.repeat(50) }, { maxLength: 40 })).toBeUndefined()
+  })
+})
+
+describe('canRewriteYaml', () => {
+  it('nimmt gewöhnliche Daten und lehnt tiefe oder beim Einrücken zu lange ab, ohne zu werfen', () => {
+    const nested = (depth: number, value: unknown): unknown =>
+      Array.from({ length: depth }).reduce<unknown>((inner) => ({ a: inner }), value)
+    expect(canRewriteYaml({ a: 1, b: ['x', null, { c: 'x\ny' }] })).toBe(true)
+    expect(canRewriteYaml(nested(60, 'x'))).toBe(true)
+    expect(canRewriteYaml(nested(20_000, 'x'))).toBe(false)
+    expect(
+      canRewriteYaml(
+        nested(
+          60,
+          Array.from({ length: 1000 }, () => 1)
+        )
+      )
+    ).toBe(false)
+    expect(canRewriteYaml(nested(60, 'x\n'.repeat(1000)))).toBe(false)
   })
 })

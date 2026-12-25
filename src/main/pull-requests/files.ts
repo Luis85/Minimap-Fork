@@ -2,6 +2,7 @@ import { childEntry, ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../..
 import { parseWorktreeList } from '../../shared/git/worktree-output'
 import { parseRecord, type RecordContent } from '../../shared/pull-request-record'
 import type { PrResult, PullRequest } from '../../shared/pull-requests'
+import { canRewriteYaml } from '../../shared/yaml-write'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { Git } from '../ports/git'
 import { writeRecord } from './records'
@@ -118,6 +119,8 @@ export async function persist(
   original?: Source
 ): Promise<PrResult<PullRequest>> {
   const path = original?.path ?? childEntry(directory, item.id + '.md')
+  // Fremde Felder schreibt `writeRecord` neu; tief verschachtelt hielte oder würfe das.
+  if (original && !canRewriteYaml(original.meta)) return { reason: 'invalid' }
   const text = writeRecord(item, original)
   // Eine Akte, die sich nicht wieder läse, verschwände aus der Liste, etwa mit einem Kopf über der Grenze.
   if (!path || !parseRecord(text)) return { reason: 'invalid' }
