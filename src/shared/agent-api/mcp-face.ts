@@ -4,6 +4,8 @@
  * (`src/main/adapters/agent-api-stdio/`), wie `toolset.ts` der Erweiterungen.
  *
  * - **Name:** die Kennung, Punkt wird Unterstrich (`view.show` → `view_show`).
+ * - **Nur Aufrufe:** Ein Strom (agenten-zugriff/38) ist kein Werkzeug: `tools/list` nennt ihn nicht, und sein Name ist
+ *   unbekannt. Die Liste des Tors nennt ihn weiter, denn die Hilfe der CLI liest sie.
  * - **Schemas:** `inputSchema` aus der Eingabe, oder das eigene der Operation (`publishedInput`); `outputSchema` ist die Hülle der Antwort, ein Wert oder ein Grund
  *   (`{ apiVersion, ok: true, result }` oder `{ apiVersion, ok: false, reason, detail? }`), dieselbe wie auf der CLI. Der
  *   Client des SDK prüft `structuredContent` auch bei `isError` gegen das Schema; darum deckt es beide Fälle.
@@ -17,16 +19,17 @@ import { MCP_REPLY_MAX_BYTES, replyBytes, type McpImage, type McpToolAnnotations
 import {
   AGENT_API_REASONS,
   AGENT_API_VERSION,
+  isCall,
   toolNameOf,
-  type AgentOperation,
+  type AgentCall,
   type OperationCatalog,
   type OperationEffect
 } from './define-operation'
 import { publishedDetailSchema, refusalFields, type RefusalDetail } from './refusal-detail'
 
-/** Die Operation zu einem Werkzeugnamen, oder `undefined`. */
+/** Die Operation zu einem Werkzeugnamen, oder `undefined`; ein Strom ist kein Werkzeug. */
 export function operationOfTool<C extends OperationCatalog>(catalog: C, tool: string): C[number] | undefined {
-  return catalog.find((operation) => toolNameOf(operation.id) === tool)
+  return catalog.find((operation) => isCall(operation) && toolNameOf(operation.id) === tool)
 }
 
 const ANNOTATIONS: Readonly<Record<OperationEffect, McpToolAnnotations>> = {
@@ -37,7 +40,7 @@ const ANNOTATIONS: Readonly<Record<OperationEffect, McpToolAnnotations>> = {
 }
 
 /** Die Hülle einer Antwort als Schema: ein Wert nach der Ausgabe der Operation oder einer ihrer Gründe. */
-export function envelopeOf(operation: AgentOperation) {
+export function envelopeOf(operation: AgentCall) {
   const apiVersion = v.literal(AGENT_API_VERSION)
   return v.variant('ok', [
     v.object({ apiVersion, ok: v.literal(true), result: operation.output }),
@@ -65,14 +68,14 @@ interface AgentApiTool {
 }
 
 /** Je Operation ihr Werkzeug, einmal gerechnet: Die Liste hängt vom Aufrufer ab und entsteht bei jeder Frage neu. */
-const tools = new WeakMap<AgentOperation, AgentApiTool>()
+const tools = new WeakMap<AgentCall, AgentApiTool>()
 
-function inputSchemaOf({ input, publishedInput }: AgentOperation): Readonly<Record<string, unknown>> {
+function inputSchemaOf({ input, publishedInput }: AgentCall): Readonly<Record<string, unknown>> {
   if (typeof publishedInput === 'function') return publishedInput(jsonSchema(input))
   return publishedInput ?? jsonSchema(input)
 }
 
-function toolOf(operation: AgentOperation): AgentApiTool {
+function toolOf(operation: AgentCall): AgentApiTool {
   const known = tools.get(operation)
   if (known) return known
   const tool: AgentApiTool = {
@@ -86,8 +89,8 @@ function toolOf(operation: AgentOperation): AgentApiTool {
   return tool
 }
 
-/** Die Werkzeuge eines Katalogs, wie `tools/list` sie nennt. */
-export const agentApiTools = (catalog: OperationCatalog): AgentApiTool[] => catalog.map(toolOf)
+/** Die Werkzeuge eines Katalogs, wie `tools/list` sie nennt: seine Aufrufe, keine Ströme. */
+export const agentApiTools = (catalog: OperationCatalog): AgentApiTool[] => catalog.filter(isCall).map(toolOf)
 
 /**
  * Was das Tor auf einen Aufruf antwortet: ein Wert, wahlweise mit Textfassung und Bildern, oder ein Grund.

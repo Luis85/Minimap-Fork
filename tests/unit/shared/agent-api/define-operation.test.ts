@@ -5,14 +5,17 @@ import {
   AGENT_API_VERSION,
   defineOperation,
   findOperation,
+  isCall,
+  isStream,
   REASON_EXIT_CODES,
   reasonClass,
+  type AgentOperation,
   type OperationIdOf,
   type ReasonOf
 } from '@src/shared/agent-api/define-operation'
 import { KERNEL_OPERATIONS } from '@src/shared/agent-api/kernel-operations'
 import { ACCESS_REASONS } from '@src/shared/agent-api/access'
-import { EXAMPLE_OPERATIONS, peek } from '@tests/support/agent-api-example'
+import { echo, EXAMPLE_OPERATIONS, follow, peek } from '@tests/support/agent-api-example'
 
 describe('defineOperation (agenten-zugriff/14)', () => {
   it('nimmt eine Operation mit allen Angaben und gibt sie unverändert zurück', () => {
@@ -81,5 +84,41 @@ describe('defineOperation (agenten-zugriff/14)', () => {
     expect(reasonClass(AGENT_OPERATIONS, 'revision-changed')).toBe('conflict')
     expect(REASON_EXIT_CODES.conflict).toBe(6)
     expect(new Set(Object.values(REASON_EXIT_CODES)).size).toBe(Object.keys(REASON_EXIT_CODES).length)
+  })
+})
+
+describe('die Art „Strom“ (agenten-zugriff/38)', () => {
+  it('trägt je ein Schema für Momentaufnahme und Änderung; ohne Angabe ist eine Operation ein Aufruf', () => {
+    expect(follow).toMatchObject({ kind: 'stream', snapshot: expect.anything(), change: expect.anything() })
+    expect([echo, peek, follow].map(isStream)).toEqual([false, false, true])
+    expect([echo, peek, follow].map(isCall)).toEqual([true, true, false])
+  })
+
+  it('die übrigen Felder gelten für beide Arten: Gründe mit Klasse, eigenes Schema, eigene Läufe', () => {
+    const own = defineOperation({ ...follow, publishedInput: { type: 'object' }, callers: 'own-runs' })
+    expect(own).toMatchObject({ publishedInput: { type: 'object' }, callers: 'own-runs' })
+    expect(reasonClass([own], 'no-window')).toBe('absent')
+    expectTypeOf<'no-window'>().toExtend<ReasonOf<typeof follow>>()
+    expectTypeOf<OperationIdOf<readonly [typeof follow]>>().toEqualTypeOf<'demo.follow'>()
+    expectTypeOf(follow).toExtend<AgentOperation>()
+  })
+
+  it('Typen: ein Strom ohne beide Schemas oder mit Ausgabe, ein Aufruf mit Momentaufnahme gehen nicht', () => {
+    const { snapshot, change, ...bare } = follow
+    // @ts-expect-error Ohne Änderung ist es kein Strom
+    defineOperation({ ...bare, snapshot })
+    // @ts-expect-error Ohne Momentaufnahme ist es kein Strom
+    defineOperation({ ...bare, change })
+    // @ts-expect-error Ein Strom hat keine Ausgabe
+    defineOperation({ ...follow, output: snapshot })
+    // @ts-expect-error Ein Aufruf hat keine Momentaufnahme
+    defineOperation({ ...echo, snapshot })
+    expect(bare).not.toHaveProperty('snapshot')
+  })
+
+  it('im Katalog steht noch keiner: Erst muss der Schalter des Servers einen laufenden Strom beenden', () => {
+    // `gateWhileOn` (src/main/app/agent-api-parts.ts) reicht `subscribe` unbewacht durch, solange es keine eigene
+    // Fassung hat: Ein Strom liefe am ausgeschalteten Server `minimap` vorbei. Mit ihr darf diese Prüfung gehen.
+    expect(AGENT_OPERATIONS.filter(isStream).map(({ id }) => id)).toEqual([])
   })
 })

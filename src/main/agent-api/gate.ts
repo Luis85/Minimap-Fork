@@ -31,7 +31,9 @@ import type { Caller } from '../../shared/agent-api/caller'
 import {
   AGENT_API_REASONS,
   findOperation,
+  isCall,
   type AgentApiReason,
+  type AgentCall,
   type AgentOperation,
   type OperationCatalog,
   type OperationIdOf,
@@ -66,9 +68,9 @@ interface AccessScope {
   userActive?: boolean
 }
 
-interface OperationRequest<Op extends AgentOperation> {
+interface OperationRequest<Input extends v.GenericSchema = v.GenericSchema> {
   caller: Caller
-  input: v.InferOutput<Op['input']>
+  input: v.InferOutput<Input>
   /** Bricht ab, wenn niemand mehr auf die Antwort wartet (agenten-zugriff/30); ein wartender Handler endet dann. */
   signal: AbortSignal
 }
@@ -77,7 +79,7 @@ interface OperationRequest<Op extends AgentOperation> {
 type Refusal<Op extends AgentOperation> = { reason: ReasonOf<Op>; detail?: RefusalDetail }
 
 /** Der Wert eines Handlers, vor der Prüfung nach dem Ausgabeschema. */
-type HandlerValue<Op extends AgentOperation> = {
+type HandlerValue<Op extends AgentCall> = {
   ok: true
   value: v.InferInput<Op['output']>
   /** Die kurze Textfassung neben dem Wert; ohne sie der Wert als JSON. */
@@ -85,15 +87,15 @@ type HandlerValue<Op extends AgentOperation> = {
   images?: readonly McpImage[]
 }
 
-/** Was eine Operation im Hauptprozess tut: ihr Ziel bestimmen, dann, nur mit Zugriff, antworten. */
-export interface OperationHandler<Op extends AgentOperation = AgentOperation> {
-  scope(request: OperationRequest<Op>): Promise<AccessScope | Refusal<Op>>
-  run(request: OperationRequest<Op> & { scope: AccessScope }): Promise<HandlerValue<Op> | Refusal<Op>>
+/** Was ein Aufruf im Hauptprozess tut: sein Ziel bestimmen, dann, nur mit Zugriff, antworten. */
+export interface OperationHandler<Op extends AgentCall = AgentCall> {
+  scope(request: OperationRequest<Op['input']>): Promise<AccessScope | Refusal<Op>>
+  run(request: OperationRequest<Op['input']> & { scope: AccessScope }): Promise<HandlerValue<Op> | Refusal<Op>>
 }
 
 /** Je Operation des Katalogs ein Handler; fehlt einer, scheitert das Übersetzen. */
 export type OperationHandlers<C extends OperationCatalog> = {
-  readonly [Id in OperationIdOf<C>]: OperationHandler<OperationOf<C, Id>>
+  readonly [Id in OperationIdOf<C>]: OperationHandler<Extract<OperationOf<C, Id>, AgentCall>>
 }
 
 /** Das Ziel einer Operation ohne Fenster: die Umgebung des Aufrufers. */
@@ -183,7 +185,7 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
   /** Der Handler einer Operation einer Kern-Erweiterung, abgebrochen mit `extension-off`, sobald diese ausgeht. */
   async function whileOn(
     id: string,
-    { caller, signal }: OperationRequest<AgentOperation>,
+    { caller, signal }: OperationRequest,
     handle: (signal: AbortSignal) => ReturnType<OperationHandler['run']>
   ) {
     // Eine Operation des Kerns geht nie aus: Ihr Handler bekommt das Signal des Aufrufs selbst.
@@ -200,7 +202,7 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
     }
   }
 
-  async function run(operation: AgentOperation, request: OperationRequest<AgentOperation>) {
+  async function run(operation: AgentCall, request: OperationRequest) {
     const { caller, signal } = request
     if (!kernel[operation.id]) {
       const held = parts.access.check({ caller, required: operation.access, ...(await callerScope({ caller })) })
@@ -252,7 +254,8 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
       contributed?.onChange(listener) ?? { dispose: () => undefined },
     async answer(call: GateCall): Promise<AgentApiAnswer> {
       const operation = findOperation(operations, call.operation)
-      if (!operation) return { reason: 'unknown-operation' }
+      // Ein Strom antwortet nicht einmal.
+      if (!operation || !isCall(operation)) return { reason: 'unknown-operation' }
       if ('reason' in call.caller) return { reason: call.caller.reason }
       const ended = call.caller.hold?.ended
       const asked = call.signal ?? new AbortController().signal
