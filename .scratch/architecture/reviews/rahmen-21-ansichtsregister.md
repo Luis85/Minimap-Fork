@@ -23,3 +23,13 @@ Geprüft auf `9e442ca491cc2218f669055c0e81e9175877a439` gegen `cbddabf52`, 25. D
 Beides braucht keine Entscheidung des Nutzers: `path` ist schon heute die Angabe des Feldinhalts `file` (`plugins/leaving.ts:28`, A6). `takes` neben `files` erlaubt der Entwurf, es engt nur ein.
 
 **Ausgeführt:** `quality:static`, `quality:change`, Typprüfung der Oberfläche und der E2E, alle 1378 Regeltests, rund 340 Unit-Tests, alles grün. Laufzeit linear in Pfadlänge und Zahl der Ansichten. **Nicht ausgeführt:** Build und Budget, E2E, CI, App.
+
+## Nachprüfung auf `d13fb11b0f94741f59916f486c7db1160f4fdb8f`: frei
+
+Ein Commit, acht Dateien, von mir allein geprüft. RAHMEN21-1 bis 3 sind erledigt.
+
+- **RAHMEN21-1:** `active` und `known` nehmen beim Kern nur noch eingetragene Teile. Ohne die Änderung wird der neue Fall rot. Der Grund steht in `views.failed`, nicht in der Liste der Erweiterungen; das trägt das Kriterium, denn die Liste hat je ID eine Zeile, und die gehört der laufenden ersten.
+- **RAHMEN21-2:** Die Grenze steht im Kopf von `plugin-register.ts` und im Ticket, zu lösen vor der Öffnung für Nutzer-Erweiterungen.
+- **RAHMEN21-3:** `pluginProblem` prüft jede Endung; ohne die Prüfung werden fünf Fälle rot.
+
+Umgedreht ist eine Erwartung in `views.test.ts`; die Datei ist neu mit diesem Ticket, im Bestand ist keine geändert. Grün: 1656 Tests (Register, Erweiterungen, Stores), `quality:static`, `quality:change`, Typen (web, node). Regeltests, Build und Budget auf diesem Commit laut Rahmen grün. E2E und CI liefen nicht; sie kommen mit dem Push auf #3.
