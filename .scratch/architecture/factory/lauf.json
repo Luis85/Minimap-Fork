@@ -958,14 +958,15 @@
     }
   ],
   "summary": {
-    "updated": "2026-12-25T22:53:55Z",
-    "headline": "Der App-Rahmen ist mit dem Hauptprojekt abgeglichen und wird gerade ein zweites Mal freigegeben.",
+    "updated": "2026-12-25T23:13:22Z",
+    "headline": "Der erste Stand des App-Rahmens ist freigegeben und wartet auf das grüne Licht zum Übertragen.",
     "where": [
       "Der Umbau ist mit seinem ersten Stand im Hauptprojekt.",
-      "Beim App-Rahmen sind CI und Review auch nach dem Abgleich grün. Es fehlen noch die drei Freigaben für den kleinen Unterschied.",
+      "Der App-Rahmen ist mit dem neuesten Hauptprojekt abgeglichen; CI, Review und die drei Freigaben zu Produkt, Bedienung und Architektur sind grün.",
       "Am zweiten Meilenstein bauen beide Pull Requests weiter."
     ],
     "stuck": [
+      "Der App-Rahmen wartet auf das grüne Licht in der lokalen Sitzung; der Satz dafür steht im Chat. Bis dahin ruht main.",
       "Das Kontingent der Woche reicht beim jetzigen Tempo nicht bis zum Zurücksetzen.",
       "Schwere Fehler, die schon im Hauptprojekt stecken, sind beschrieben, aber dort noch nicht behoben."
     ]
@@ -1529,12 +1530,12 @@
     }
   ],
   "recent": [
+    "Der abgeglichene App-Rahmen ist freigegeben.",
     "Der App-Rahmen ist mit dem neuesten Hauptprojekt abgeglichen, CI und Review sind grün.",
     "Der überarbeitete Skill factory gilt jetzt für alle Sitzungen.",
     "Der erste Stand des App-Rahmens ist freigegeben: Produkt, Bedienung und Architektur sagen ja.",
     "Der erste Stand des App-Rahmens ist eingefroren, CI und Review sind grün.",
-    "Der überarbeitete Skill factory ist vom Review freigegeben.",
-    "Der erste Stand des Umbaus ist ins Hauptprojekt übertragen."
+    "Der überarbeitete Skill factory ist vom Review freigegeben."
   ],
   "builtAt": {
     "agenten-zugriff/22": "2026-12-25T11:05:38Z",
