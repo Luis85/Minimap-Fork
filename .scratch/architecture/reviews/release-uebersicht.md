@@ -46,6 +46,8 @@ Geprüfter Stand: `68afc9ecd9849fea345002b5f8a559ef90aae82c` (25. Dezember 2026)
 4. Produkt, UX und Architektur für den Unterschied zu `1e693326d`, darin auch der Entwurf G5 mit ADR 0060 (nur Dokumente) und die seit dem Zwischenstand behobenen Fokusfehler;
 5. Beschreibung und Anleitung für #357, Trockenprobe, grünes Licht des Nutzers.
 
+Der Entwurf G5 mit ADR 0060 stammt vom Nutzer (`aceba676f`, in `cbddabf52` enthalten) und liegt noch nicht auf dem Branch von #357 im Hauptprojekt. Er kommt mit dem Schnitt dorthin; Beschreibung und Anleitung nennen ihn. Laut Art-Director hat der Nutzer den App-Rahmen freigegeben; das ersetzt nicht das grüne Licht für den festen Commit.
+
 ## Übertrag ins Hauptprojekt
 
 Entscheidung des Nutzers vom 25. Dezember 2026: Die Cloud-Sitzungen bekommen keinen Zugriff auf das Hauptprojekt; eine lokale Sitzung überträgt den freigegebenen Stand. Diese Sitzung pusht darum nicht dorthin. Anleitung: [uebertrag-369.md](uebertrag-369.md), Beschreibung: [pr-369-beschreibung.md](pr-369-beschreibung.md).
