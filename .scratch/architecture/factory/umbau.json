@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-25T13:10:46Z",
+  "updated": "2026-12-25T13:12:01Z",
   "state": "arbeitet",
-  "doing": "repariert die Skripte für Pull Requests, die eine Umbenennung lahmgelegt hat, und schreibt die Entscheidung zum Kern ohne Fenster auf",
+  "doing": "repariert die Skripte für Pull Requests; die Entscheidung zum Kern ohne Fenster ist geschrieben, minimap serve beginnt nach dem Abgleich mit #351",
   "session": "https://claude.ai/code/session_012v81oXW2WqCSNvmYufhLda",
   "progress": {
     "M1": {
@@ -9,7 +9,7 @@
       "proven": 0
     },
     "M2": {
-      "built": 0,
+      "built": 1,
       "proven": 0
     },
     "M3": {
@@ -47,8 +47,9 @@
     },
     {
       "id": "SPUR-N1",
-      "state": "in Arbeit",
-      "branch": "pr-369/geteilte-domaene-16"
+      "state": "geliefert",
+      "branch": "pr-369/geteilte-domaene-16",
+      "commit": "3d7e826e3"
     }
   ],
   "questions": [
