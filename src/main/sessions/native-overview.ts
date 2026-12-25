@@ -66,8 +66,7 @@ function summary(entry: NativeEntry, accountNumber: number, held: Held): Session
     worktree: entry.cwd === entry.environment ? undefined : entry.cwd,
     archived: archived(entry),
     ...shownStatus(snapshot, uncertain, held),
-    // Auch nach unklarem Ausgang bekannt: Ohne Ort ließe sie sich nicht öffnen und nicht fortsetzen.
-    location: snapshot.phase === 'ended' ? 'nowhere' : 'app',
+    location: uncertain ? undefined : snapshot.phase === 'ended' ? 'nowhere' : 'app',
     origin: 'app',
     model,
     lastActivity: entry.lastActivity ?? 0,

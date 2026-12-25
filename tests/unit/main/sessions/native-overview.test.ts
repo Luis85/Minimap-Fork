@@ -178,8 +178,8 @@ it('braucht dich nach einem Turn am Limit, bis du weitermachst oder das Konto an
   expect(changed).toHaveBeenCalledOnce()
 })
 
-// remote-control/46: Ohne Ort ließe sich die Zeile nicht öffnen und bliebe für immer stehen.
-it('nennt nach einem Lauf mit unklarem Ausgang keinen Status, aber den Ort', () => {
+// Der Lauf schreibt vielleicht noch: Autopilot, Worktrees und Konten halten die Session darum weiter für belegt.
+it('nennt nach einem Lauf mit unklarem Ausgang weder Status noch Ort', () => {
   const row = entry(['Antwort'])
   const { sessionId } = row.conversation.snapshot
   const config = { model: 'm', effort: null, profile: 'read-only' as const, cwd: root }
@@ -192,5 +192,7 @@ it('nennt nach einem Lauf mit unklarem Ausgang keinen Status, aber den Ort', () 
     () => ({ value: [row] }),
     () => ({ value: true })
   )
-  expect(overview.list(root).sessions[0]).toMatchObject({ id: sessionId, status: undefined, location: 'nowhere' })
+  const [shown] = overview.list(root).sessions
+  expect(shown?.id).toBe(sessionId)
+  expect([shown?.status, shown?.location]).toEqual([undefined, undefined])
 })
