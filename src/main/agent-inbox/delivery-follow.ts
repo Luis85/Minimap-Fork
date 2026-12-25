@@ -4,8 +4,8 @@
  * schreibt, ist der Stamm nicht zu bekommen; dann fragt dieses Modul von selbst erneut, bis das Fenster schließt. Ein
  * Ordner, zu dem es keinen gibt (`conflict`), bleibt ohne Abo.
  *
- * - **Nichts startet nach einem Notstopp:** Kam er, während das Abo noch wartete, konnte niemand die Pause dieses
- *   Ordners speichern. Die Zustellung beginnt dort dann pausiert (`stopped`).
+ * - **Nichts startet nach einem Notstopp:** Kam er, während das Abo noch wartete, steht er für den Ordner aus `contexts`
+ *   in `./delivery-stops.ts`. Die Zustellung beginnt dort dann pausiert; `stopped` kommt, bevor sie beginnt.
  * - **Der Agent weiß es:** Findet er den Stamm vor der Zustellung (`arrived`), fragt das Abo sofort nach. Scheitert
  *   auch das, sagt `waits`, dass dort noch nicht zugestellt wird.
  */
@@ -19,7 +19,7 @@ import type { InboxRoot } from './inbox-root'
 interface FollowParts {
   /** Wie viele Notstopps es schon gab. */
   stops(): number
-  /** Ein Notstopp gilt auch in diesem Stamm, den die Zustellung noch nicht kennt. */
+  /** Zu einem Abo, das beim Notstopp noch wartete, steht der Stamm jetzt fest. */
   stopped(root: AbsolutePath): void
   /** `waits` sagt zu diesem Stamm jetzt etwas anderes. */
   changed(root: AbsolutePath): void
@@ -98,6 +98,8 @@ export function createDeliveryFollows({ stops, stopped, changed, log }: FollowPa
 
   return {
     follow,
+    /** Die Ordner, deren Stamm gerade noch nicht feststeht. */
+    contexts: (): AbsolutePath[] => [...waiting].map(({ context }) => context),
     /** Der Stamm zu diesem Ordner steht fest: Wartende Abos fragen sofort noch einmal. */
     arrived(context: AbsolutePath, root: AbsolutePath): void {
       for (const entry of waiting) {
