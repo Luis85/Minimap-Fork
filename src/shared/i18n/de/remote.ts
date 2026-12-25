@@ -4,6 +4,9 @@ export const remote = {
   tool: 'Werkzeug',
   notification: 'Minimap braucht deine Aufmerksamkeit.',
   notifications: 'Benachrichtigen',
+  /** Der Schalter dazu: Ohne offene Seite kommt nichts. */
+  whileOpen: 'Bei offener Seite',
+  notAllowed: 'Im Browser nicht erlaubt',
   reconnecting: 'Verbinde erneut',
   installHelp:
     'Im Browsermenü Installieren oder Zum Home-Bildschirm wählen. Manche Browser verlangen ein vertrauenswürdiges Zertifikat. Bei getrenntem Speicher erneut koppeln.',
@@ -61,6 +64,8 @@ export const remote = {
   noSessions: 'Keine Sessions',
   gone: 'Diese Session ist nicht mehr verfügbar.',
   followUp: 'Nachricht nachreichen',
+  /** Der Anbieter nimmt im Lauf nichts an; der Text wartet im Feld. */
+  afterwards: 'Entwurf für danach',
   instructions: 'Im selben WLAN scannen. Jeder Code koppelt ein Gerät.',
   certificate: 'HTTPS konnte nicht eingerichtet werden. Bitte ~/.minimap-remote prüfen.',
   network: 'HTTPS konnte nicht starten. Netzwerkadresse prüfen und sicherstellen, dass Port 47831 frei ist.',
@@ -155,6 +160,8 @@ export const remote = {
   project: 'Projekt',
   all: 'Alle',
   allProjects: 'Alle Projekte',
+  /** Was der Projektfilter gerade ausblendet. */
+  elsewhere: (count: number): string => (count === 1 ? '1 weitere braucht dich' : `${count} weitere brauchen dich`),
   /** Eine Anfrage in der Zeile ihrer Session. */
   asks: (kind: string, subject: string): string => `${kind}: ${subject}`,
   toRequest: 'Anfrage ansehen',

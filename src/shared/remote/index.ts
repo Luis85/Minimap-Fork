@@ -248,7 +248,7 @@ const remoteEnding = v.object({
 export type RemoteEnding = v.InferOutput<typeof remoteEnding>
 
 /** `fraction` nur aus gemeldeten Werten; ohne `current` der zuletzt bekannte Stand. `level` wie am Rechner (`contextView`). */
-export const remoteContext = v.object({
+const remoteContext = v.object({
   used: v.number(),
   limit: v.number(),
   fraction: v.optional(v.number()),

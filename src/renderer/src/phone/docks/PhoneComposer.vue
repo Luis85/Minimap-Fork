@@ -64,9 +64,8 @@ const length = computed(() => {
   if (text.value.length < NEAR_LIMIT) return undefined
   return `${text.value.length.toLocaleString(currentLocale())} / ${MESSAGE_LIMIT.toLocaleString(currentLocale())}`
 })
-/** Ohne Text gibt es im Lauf nur eins zu tun: „Unterbrechen“ steht dann, wo sonst „Senden“ steht. */
-const stopsOnly = computed(() => !!props.interruptible && !text.value.trim())
-const waiting = useTapGuard(() => stopsOnly.value)
+/** „Unterbrechen“ erscheint von selbst, sobald ein Lauf beginnt. „Senden“ behält daneben seinen Platz. */
+const waiting = useTapGuard(() => props.interruptible)
 function submit(): void {
   if (!ready.value) return
   // Der gesperrte Knopf verlöre den Fokus an die Seite.
@@ -152,14 +151,14 @@ onMounted(() => {
         class="button quiet interrupt"
         :aria-label="t.interruptRun"
         :title="t.interruptRun"
-        :disabled="locked || (stopsOnly && waiting)"
+        :disabled="locked || waiting"
         @mousedown.prevent
         @click="$emit('interrupt')"
       >
         <Square aria-hidden="true" />
       </button>
       <button
-        v-if="!silent && !stopsOnly"
+        v-if="!silent"
         class="button send primary"
         :class="{ preview: labelled }"
         :aria-label="labelled ? undefined : name"
@@ -174,14 +173,7 @@ onMounted(() => {
   </form>
 </template>
 
-<style scoped src="../../components/sessions/native-composer.css">
-/* Eine Zeile bleibt eine, auch auf dem schmalsten Handy. */
-textarea::placeholder {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-</style>
+<style scoped src="../../components/sessions/native-composer.css"></style>
 <style scoped>
 .phone-composer {
   --composer-edge: var(--line-strong);

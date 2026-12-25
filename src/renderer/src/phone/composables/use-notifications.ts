@@ -5,11 +5,14 @@
  */
 import { inject, ref, type InjectionKey } from 'vue'
 import { noticeOf, type NoticeKind } from '../notice'
+import { storedNotifies, storeNotifies } from '../token-store'
 
 export function createNotifications(text: () => string) {
   const available = ref(false)
   const checked = ref(false)
   const on = ref(false)
+  /** Der Browser erlaubt keine Meldungen, obwohl sie jemand wollte. */
+  const denied = ref(false)
   const known = new Set<string>()
 
   async function register(): Promise<void> {
@@ -17,10 +20,14 @@ export function createNotifications(text: () => string) {
       'serviceWorker' in navigator && (await navigator.serviceWorker.register('/worker.js').catch(() => undefined))
     available.value = !!worker && 'Notification' in window
     checked.value = true
+    // iOS lädt die Seite oft neu: Die Wahl gilt weiter, solange der Browser sie erlaubt.
+    on.value = available.value && storedNotifies() && Notification.permission === 'granted'
   }
 
   async function toggle(next: boolean): Promise<void> {
     on.value = next && (await Notification.requestPermission().catch(() => 'denied')) === 'granted'
+    denied.value = next && !on.value
+    storeNotifies(on.value)
   }
 
   async function show(open: string): Promise<void> {
@@ -36,7 +43,7 @@ export function createNotifications(text: () => string) {
     if (fresh !== undefined && on.value) void show(noticeOf(kind, fresh))
   }
 
-  return { available, checked, on, register, toggle, report }
+  return { available, checked, on, denied, register, toggle, report }
 }
 
 type Notifications = ReturnType<typeof createNotifications>

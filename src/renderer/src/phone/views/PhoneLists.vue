@@ -14,13 +14,15 @@ defineProps<{
   notice: string | undefined
   /** Die Sessions ohne die Hauptchats; fehlt, bis die erste Liste da ist. */
   sessions: RemoteRow[] | undefined
+  /** Ihre Liste ließ sich nicht lesen. */
+  unread: boolean
   pulls: Pick<ReturnType<typeof usePulls>, 'list' | 'filter' | 'choose' | 'failed' | 'syncing' | 'sync' | 'refresh'>
   /** Die Kennung des Geöffneten. */
   selected: string | undefined
   installed: boolean
   needsHelp: boolean
 }>()
-defineEmits<{ go: [next: Route]; install: [] }>()
+defineEmits<{ go: [next: Route]; install: []; retry: [] }>()
 /** Das Eingabefeld darunter. */
 defineSlots<{ default(): unknown }>()
 /** Das gewählte Projekt, dasselbe für Sessions und Backlog. */
@@ -34,6 +36,8 @@ const project = defineModel<string>('project', { required: true })
       v-if="tab === 'sessions'"
       v-model:project="project"
       :rows="sessions"
+      :failed="unread"
+      @retry="$emit('retry')"
       :selected="selected"
       @open="$emit('go', { tab: 'sessions', session: $event })"
       @create="$emit('go', { tab: 'sessions', form: true, idea: true })"

@@ -40,6 +40,8 @@ const props = defineProps<{
   blank: boolean
   /** Der belegte Kontext; fehlt, wo ihn niemand nennt. */
   context: RemoteContext | undefined
+  /** Der Chat arbeitet ohne Freigaben; das steht immer da. */
+  allowsAll: boolean
   /** Seine Zahlen stehen unten da. */
   measuring: boolean
 }>()
@@ -74,7 +76,8 @@ const reference = computed(() => (props.home ? undefined : props.linked))
       ><span class="status-dot" /><span class="status-word">{{ word }}</span
       ><span v-if="question" class="visually-hidden">: {{ question }}</span></span
     >
-    <span v-if="!home && !branched" class="project"
+    <span v-if="allowsAll">{{ messages.nativeDecision.all }}</span>
+    <span v-if="!home && !branched && !allowsAll" class="project"
       ><NativeProviderMark :provider="session.provider" />{{ session.project }}</span
     >
     <button v-if="branched" type="button" class="origin" @click="$emit('origin')">
@@ -115,7 +118,12 @@ const reference = computed(() => (props.home ? undefined : props.linked))
       >
         <GitPullRequest :size="18" aria-hidden="true" />{{ reference.reference }}
       </button>
-      <ContextMeter v-if="context" :context="context" :open="measuring" @toggle="$emit('measure')" />
+      <ContextMeter
+        v-if="context || (branchIn !== undefined && !blank)"
+        :context="context"
+        :open="measuring"
+        @toggle="$emit('measure')"
+      />
     </template>
   </ViewHeader>
 </template>

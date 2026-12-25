@@ -77,6 +77,7 @@ export function createNativeConversation(
   const answers = nativeAnswers({
     current,
     refresh,
+    listed: () => changed(entry.environment),
     provider,
     claimFolder: () => claim(false),
     before: (run, action, proposal) =>

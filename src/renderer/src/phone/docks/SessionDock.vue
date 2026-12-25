@@ -3,15 +3,18 @@
  * Der untere Rand einer Session: was dieses Handy hier darf (`dockOf`), also schreiben, eine Anfrage beantworten, das
  * Terminal bedienen oder nur lesen. Steht der Entwurf einer Idee da, führt er zur offenen Anfrage.
  */
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { MESSAGE_LIMIT, type RemoteRequest, type RemoteRow, type RemoteView } from '../../../../shared/remote'
+import { useMessages } from '../../composables/use-i18n'
 import { useConnection } from '../composables/use-connection'
 import { useRemoteText } from '../composables/use-remote-text'
 import { useImages } from '../composables/use-images'
+import { answerKey } from '../composables/use-drafts'
 import type { useSession } from '../composables/use-session'
 import type { Continuation } from '../route'
 import { dockOf, readOnlyReason } from '../session-dock'
 import ComposeDock from './ComposeDock.vue'
+import ConfirmDock from './ConfirmDock.vue'
 import DecisionDock from './DecisionDock.vue'
 import ReadOnlyDock from './ReadOnlyDock.vue'
 import TerminalDock from './TerminalDock.vue'
@@ -33,6 +36,8 @@ const props = defineProps<{
   fresh: boolean
   /** Die Anfrage ist schon beantwortet; sie steht nur da, bis die nächste kommt. */
   settled: boolean
+  /** Die Anfrage steht unterhalb des Bildes: Erst ansehen, dann entscheiden. */
+  below: boolean
   /** Was sich an die Session schicken lässt. */
   orders: Pick<
     ReturnType<typeof useSession>,
@@ -41,11 +46,14 @@ const props = defineProps<{
   /** Ein Text kam an. Als Funktion statt als Ereignis: Es gilt auch, wenn diese Ansicht dann schon zu ist. */
   delivered: (id: string, text: string) => void
 }>()
-const emit = defineEmits<{ device: []; continue: [from: Continuation] }>()
+const emit = defineEmits<{ device: []; continue: [from: Continuation]; look: [] }>()
 /** Der nicht abgeschickte Text. */
 const draft = defineModel<string>({ required: true })
+/** Die eigene Antwort auf die offene Frage; ein angefangener Auftrag bleibt daneben stehen. */
+const reply = defineModel<string>('reply', { required: true })
 const showsDraft = defineModel<boolean>('showsDraft', { required: true })
 const t = useRemoteText()
+const messages = useMessages()
 const { online } = useConnection()
 
 const dock = computed(() => {
@@ -73,10 +81,21 @@ const images = useImages(
 )
 const toRequest = computed(() => (props.request?.kind === 'question' ? t.value.reply : t.value.toRequest))
 /** Die gewählte Antwort und der eigene Text gehen zusammen ab. */
-const answer = computed(() => [props.choice, draft.value.trim()].filter(Boolean).join('\n\n'))
+const answer = computed(() => [props.choice, reply.value.trim()].filter(Boolean).join('\n\n'))
 const answered = computed(() => !!answer.value && answer.value.length <= MESSAGE_LIMIT)
 /** Das Projekt, in dem ein neuer Chat weiterführt, was man hier nur liest. */
 const continueIn = computed(() => props.view?.continueIn)
+
+/** „Alles erlauben“ fragt hier nach wie an einer Anfrage. */
+const confirming = ref(false)
+function setAllowAll(on: boolean): void {
+  confirming.value = on
+  if (!on) void props.orders.allowAll(false)
+}
+async function allowAll(): Promise<void> {
+  await props.orders.allowAll(true)
+  confirming.value = false
+}
 
 function continueChat(): void {
   if (continueIn.value) emit('continue', { projectId: continueIn.value })
@@ -93,6 +112,12 @@ function sendMessage(): Promise<void> {
     return sent
   })
 }
+async function sendReply(): Promise<void> {
+  const text = reply.value
+  if (props.request && (await props.orders.reply(props.request, answer.value))) {
+    props.delivered(answerKey(props.session.id), text)
+  }
+}
 async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void> {
   const text = draft.value
   if (!(await send(text))) return
@@ -105,17 +130,22 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
   <div v-if="showsDraft && request" class="dock choice">
     <button type="button" class="button primary" @click="showsDraft = false">{{ toRequest }}</button>
   </div>
+  <div v-else-if="dock === 'decision' && request && below" class="dock choice">
+    <button type="button" class="button primary" @click="$emit('look')">{{ t.toRequest }}</button>
+  </div>
   <DecisionDock
     v-else-if="dock === 'decision' && request"
     :key="requestKey"
     :request="request"
-    v-model:answer="draft"
+    v-model:answer="reply"
     :answered="answered"
     :allowable="view?.allowsAll === false"
+    :interruptible="!!view?.runId"
+    @interrupt="interrupt"
     :locked="held"
     @decide="orders.decide(request, $event)"
     @allow-all="orders.allowAll(true)"
-    @reply="sendDraft(() => orders.reply(request!, answer))"
+    @reply="sendReply"
   />
   <TerminalDock
     v-else-if="dock === 'terminal' && view"
@@ -125,6 +155,14 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
     @press="orders.press"
     @type="sendDraft(orders.type)"
     @send="sendDraft((text) => orders.prompt(text))"
+  />
+  <ConfirmDock
+    v-else-if="composes && confirming"
+    :question="t.confirmAll"
+    :action="messages.nativeDecision.all"
+    :locked="locked"
+    @confirm="allowAll"
+    @cancel="confirming = false"
   />
   <ComposeDock
     v-else-if="composes"
@@ -138,7 +176,7 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
     @send="sendMessage"
     @update:model-value="draft = $event"
     @interrupt="interrupt"
-    @allow-all="orders.allowAll"
+    @allow-all="setAllowAll"
   />
   <ReadOnlyDock
     v-else-if="readOnly"

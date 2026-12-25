@@ -13,6 +13,7 @@ import { sessionStatusWord } from '../../sessions/status'
 import { useConnection } from '../composables/use-connection'
 import { useRemoteText } from '../composables/use-remote-text'
 import { useAsked } from '../composables/use-asked'
+import { useBranches } from '../composables/use-branches'
 import { useChatScroll } from '../composables/use-chat-scroll'
 import type { HomeProject } from '../composables/use-home'
 import { useIdeaDraft } from '../composables/use-idea-draft'
@@ -55,35 +56,40 @@ const emit = defineEmits<{
 }>()
 /** Der nicht abgeschickte Text; er überlebt den Wechsel zur Liste. */
 const draft = defineModel<string>('draft', { required: true })
+/** Die angefangene Antwort auf die offene Frage. */
+const reply = defineModel<string>('reply', { required: true })
 const t = useRemoteText()
 const messages = useMessages()
 const { online, device } = useConnection()
 const atEnd = ref(true)
-const { view, fresh, clear, history, loading, loadEarlier, busy, refused, sending, carried, decided, ...orders } =
-  useSession(
-    props.session.id,
-    () => emit('gone'),
-    () => atEnd.value
-  )
+const {
+  view,
+  fresh,
+  failed,
+  refresh,
+  clear,
+  history,
+  loading,
+  loadEarlier,
+  busy,
+  refused,
+  sending,
+  carried,
+  decided,
+  ...orders
+} = useSession(
+  props.session.id,
+  () => emit('gone'),
+  () => atEnd.value
+)
 
-/** Was aus dem Hauptchat abzweigte, in der Folge der Liste. */
-const branches = computed(() => {
-  const { main } = props.session
-  return main === undefined ? [] : (props.rows?.filter(({ from }) => from === main) ?? [])
-})
-/** Der Hauptchat, aus dem sie abzweigte. */
-const origin = computed(() => {
-  const { from } = props.session
-  return from === undefined ? undefined : props.rows?.find(({ main }) => main === from)
-})
+const { branches, origin, listing, listed } = useBranches(props)
 /** Der belegte Kontext steht mit Zahlen da; beim Hauptchat lässt er sich dort leeren. */
 const measuring = ref(false)
 async function clearChat(): Promise<void> {
   if (await clear()) emit('cleared')
   else measuring.value = false
 }
-const listing = ref(false)
-const listed = computed(() => listing.value && branches.value.length > 0)
 const status = computed(() => view.value?.status ?? props.session.status)
 const blank = computed(() => !view.value?.history?.entries.length)
 const locked = computed(() => busy.value || !online.value)
@@ -105,9 +111,11 @@ const heading = computed(() => {
   return left ? t.value.idea.left(left) : undefined
 })
 /** Vorgelesen, sobald sie dasteht, auch wenn der Fokus woanders ist. */
-const question = computed(() =>
-  request.value?.kind === 'question' ? questionParts(request.value).question : undefined
-)
+const question = computed(() => {
+  const asked = request.value
+  if (!asked || answered.value) return undefined
+  return asked.kind === 'question' ? questionParts(asked).question : t.value.asks(t.value[asked.kind], asked.subject)
+})
 /** Steht noch keine Nachricht da, ist der nächste Schritt der Leiste der eigentliche. */
 const unwritten = computed(() => !draft.value.trim())
 const occupied = computed(() => status.value === 'running' || !!request.value)
@@ -130,8 +138,11 @@ const below = computed(() => {
 })
 /** Liegt die offene Anfrage im Bild, ist sie das Ziel, nicht das Ende darunter. */
 const offersEnd = computed(() => !atEnd.value && (requestBelow.value || !request.value))
-const goDown = (): void => (requestBelow.value ? toRequest() : toEnd())
-watch(requestKey, () => (choice.value = ''))
+watch(requestKey, (_now, before) => {
+  choice.value = ''
+  // Was für die vorige Frage gedacht war, passt nicht zur nächsten.
+  if (before) reply.value = ''
+})
 // Wer von hier aus schreibt, will die Antwort sehen.
 watch(sending, (text) => text !== undefined && (listing.value = false))
 const finished = useSpokenAnswer(status, history)
@@ -158,6 +169,7 @@ watch([showsDraft, listed], async ([shown, open]) => {
       :branched="!!origin"
       @back="$emit('back')"
       @project="$emit('project', $event)"
+      :allows-all="!!view?.allowsAll"
       :context="view?.context"
       :measuring="measuring"
       @measure="measuring = !measuring"
@@ -188,6 +200,8 @@ watch([showsDraft, listed], async ([shown, open]) => {
           :provider="session.provider"
           :asked="!!request"
           :sending="sending"
+          :failed="failed"
+          @retry="refresh"
           :carried="carried"
           @earlier="loadEarlier"
         />
@@ -203,7 +217,13 @@ watch([showsDraft, listed], async ([shown, open]) => {
           {{ t.idea.show }}
         </button>
       </div>
-      <button v-if="offersEnd" type="button" class="button to-end" :class="{ waits: requestBelow }" @click="goDown">
+      <button
+        v-if="offersEnd"
+        type="button"
+        class="button to-end"
+        :class="{ waits: requestBelow }"
+        @click="requestBelow ? toRequest() : toEnd()"
+      >
         <AppIcon name="down" />{{ below }}
       </button>
     </div>
@@ -247,6 +267,7 @@ watch([showsDraft, listed], async ([shown, open]) => {
     <SessionDock
       v-else
       v-model="draft"
+      v-model:reply="reply"
       v-model:shows-draft="showsDraft"
       :session="session"
       :view="view"
@@ -258,6 +279,8 @@ watch([showsDraft, listed], async ([shown, open]) => {
       :locked="locked"
       :fresh="fresh"
       :settled="answered"
+      :below="requestBelow"
+      @look="toRequest"
       :orders="orders"
       :delivered="delivered"
       @device="$emit('device')"

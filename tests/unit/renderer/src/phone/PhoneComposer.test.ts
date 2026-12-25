@@ -22,16 +22,15 @@ it('sendet mit dem Knopf, nicht solange nichts bereit oder etwas unterwegs ist',
   expect(view.get(send).attributes('disabled')).toBeDefined()
 })
 
-it('unterbricht einen Lauf neben „Senden“, ohne Text an dessen Stelle', async () => {
-  const now = vi.spyOn(performance, 'now').mockReturnValue(0)
+it('unterbricht einen Lauf neben „Senden“, das auch ohne Text seinen Platz behält', async () => {
+  vi.useFakeTimers()
   const view = composer({ interruptible: true, modelValue: 'Weiter' })
-  now.mockReturnValue(GUARD_MS)
+  await vi.advanceTimersByTimeAsync(GUARD_MS)
   await view.get('[aria-label="Unterbrechen"]').trigger('click')
   expect(view.emitted('interrupt')).toHaveLength(1)
-  expect(view.find(send).exists()).toBe(true)
   await view.setProps({ modelValue: '' })
-  expect(view.find(send).exists()).toBe(false)
-  now.mockRestore()
+  expect(view.find(send).exists()).toBe(true)
+  vi.useRealTimers()
 })
 
 it('nennt die Länge erst kurz vor der Grenze des Rechners', async () => {

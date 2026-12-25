@@ -97,7 +97,7 @@ async function approvalRun(allows?: () => boolean, shell = true) {
     item.entry.conversation.history.flatMap((turn) =>
       turn.events.flatMap((event) => (event.kind === 'resolved' ? [event.decision] : []))
     )
-  return { item, data, provider, readText, answer, request, emit, next, settled, decisions, sessionId }
+  return { registry, item, data, provider, readText, answer, request, emit, next, settled, decisions, sessionId }
 }
 
 it('erlaubt eine Dateiänderung für die Session und schickt dem Anbieter nur ein einfaches „approve“', async () => {
@@ -313,8 +313,12 @@ it('stellt sie doch, wenn die Freigabe scheitert, und lässt eine laufende Antwo
   const barred = await approvalRun(() => allowed)
   allowed = false
   barred.item.allowAll(true)
+  // Auch die Listen erfahren es, sonst stünde dort weiter „arbeitet“.
+  const listed: string[] = []
+  barred.registry.overview.onChanged(() => listed.push(nativeStatus(barred.item.snapshot)))
   barred.request('a', 'command')
   await barred.settled()
+  expect(listed.at(-1)).toBe('needs-you')
   expect(openRequests(barred.item.snapshot)).toHaveLength(1)
   expect(nativeStatus(barred.item.snapshot)).toBe('needs-you')
 

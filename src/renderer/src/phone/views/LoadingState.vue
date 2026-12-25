@@ -1,14 +1,20 @@
 <script setup lang="ts">
-/** Noch nichts da: Platzhalter, solange es lädt, oder dass der Rechner nicht antwortet. */
+/** Noch nichts da: Platzhalter, solange es lädt, oder dass der Rechner nicht oder nicht lesbar antwortet. */
 import { useConnection } from '../composables/use-connection'
 import { useRemoteText } from '../composables/use-remote-text'
 
+defineProps<{ failed?: boolean }>()
+defineEmits<{ retry: [] }>()
 const { online } = useConnection()
 const t = useRemoteText()
 </script>
 
 <template>
   <p v-if="!online" class="empty" role="status">{{ t.notLoaded }}</p>
+  <div v-else-if="failed" class="empty">
+    <p role="alert">{{ t.notLoaded }}</p>
+    <button type="button" class="button" @click="$emit('retry')">{{ t.retry }}</button>
+  </div>
   <div v-else class="lines" role="status">
     <span class="visually-hidden">{{ t.loading }}</span><i v-for="line in 4" :key="line" aria-hidden="true" />
   </div>
@@ -21,10 +27,6 @@ const t = useRemoteText()
   gap: 14px;
   padding: 20px 0;
   animation: appear 0.2s 0.25s both;
-}
-
-:global(article.view > .lines) {
-  padding-inline: 16px;
 }
 
 i {

@@ -29,7 +29,7 @@ const ready = computed(() => props.writable && !!draft.value.trim())
     <PhoneComposer
       v-model="draft"
       :label="t.placeholder"
-      :placeholder="running ? t.followUp : t.placeholder"
+      :placeholder="running ? (writable ? t.followUp : t.afterwards) : t.placeholder"
       :ready="ready"
       :locked="locked"
       :interruptible="interruptible"

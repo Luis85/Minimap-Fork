@@ -57,6 +57,7 @@ function submit(): void {
     v-model="prompt"
     :allowed="allowed"
     :images="images"
+    rests
     :ready="ready"
     :starting="starting"
     :label="t.ownAnswer"

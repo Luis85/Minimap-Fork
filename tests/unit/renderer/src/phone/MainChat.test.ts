@@ -69,10 +69,18 @@ it('zeigt beim Zurückkehren sofort den letzten Stand, ohne darauf etwas anzuneh
   expect(button(page, 'Senden').attributes('disabled')).toBeDefined()
 })
 
-it('lädt eine Ansicht beim Öffnen einmal', async () => {
+it('lädt eine Ansicht beim Öffnen einmal und sieht erst später nach, ob dabei etwas entging', async () => {
   const page = await openPage()
-  expect(computer.reads.filter((path) => path.includes('haupt') && !path.includes('events'))).toHaveLength(1)
+  const reads = () => computer.reads.filter((path) => path.includes('haupt') && !path.includes('events')).length
+  expect(reads()).toBe(1)
   expect(page.get('.view h1').text()).toBe('minimap')
+  await settle(1_000)
+  expect(reads()).toBe(2)
+  await settle(10_000)
+  expect(reads()).toBe(2)
+  computer.changed()
+  await settle()
+  expect(reads()).toBe(3)
 })
 
 it('meldet das Gerät erst nach einer Rückfrage ab', async () => {

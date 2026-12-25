@@ -86,7 +86,7 @@ export function member(entry: NativeEntry): TeamMember | undefined {
     cwd: entry.cwd,
     title: entry.title ?? '',
     state: link.failure ? 'failed' : 'unknown',
-    pending: active?.pending.length ?? 0,
+    pending: active ? openRequests(active).length : 0,
     activity: '',
     result: '',
     partial: false,

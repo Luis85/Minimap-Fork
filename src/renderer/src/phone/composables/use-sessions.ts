@@ -1,5 +1,5 @@
 /** Die Liste der Sessions, auch über einer geöffneten: für die Ansicht, die Zahl am Reiter und die nächste, die wartet. */
-import { computed, shallowRef } from 'vue'
+import { computed, ref, shallowRef } from 'vue'
 import type { RemoteRow } from '../../../../shared/remote'
 import { listSessions } from '../api/sessions'
 import { isReadOnly } from '../session-groups'
@@ -14,6 +14,8 @@ export function useSessions() {
   const { report } = useNotifications()
   /** `undefined`, bis die erste Liste da ist. */
   const rows = shallowRef<RemoteRow[]>()
+  /** Der Rechner antwortete, aber nicht mit einer Liste. */
+  const failed = ref(false)
   const waiting = computed(() => rows.value?.filter((row) => row.status === 'needs-you') ?? [])
   /** Hauptchats stehen im eigenen Reiter. */
   const others = computed(() => rows.value?.filter((row) => !isMain(row)))
@@ -26,6 +28,7 @@ export function useSessions() {
   async function load(): Promise<void> {
     const before = rows.value ?? []
     const read = await listSessions(send)
+    failed.value = 'reason' in read && read.reason === 'failed'
     if ('reason' in read) return
     rows.value = read
     report(
@@ -33,11 +36,11 @@ export function useSessions() {
       waiting.value.map((row) => row.id)
     )
   }
-  useLive('', load)
+  const { refresh } = useLive('', load)
   /** Die nächste, der du hier antworten kannst, außer `id`. */
   const nextAfter = (id: string | undefined): RemoteRow | undefined =>
     waiting.value.find((row) => row.id !== id && !isReadOnly(row))
   /** Der Hauptchat ist geleert: Die nächste Liste kennt ihn nicht mehr als solchen. */
   const cleared = (id: string): void => void (rows.value = rows.value?.filter((row) => row.id !== id))
-  return { rows, others, counts, nextAfter, cleared }
+  return { rows, failed, refresh, others, counts, nextAfter, cleared }
 }

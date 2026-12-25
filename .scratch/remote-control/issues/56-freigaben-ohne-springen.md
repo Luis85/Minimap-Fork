@@ -35,3 +35,4 @@ Im Code gelesen, nicht am Gerät nachgestellt:
 
 ## Comments
 - Vom Nutzer am 25.12.2026 bestätigt: „wenn approvals kommen ich aber automatisch erlaube, flashed kurzzeitig ein approvalbanner auf“. Behoben, indem eine Anfrage, die Minimap selbst beantwortet, schon mit diesem Vermerk ankommt und weder Status noch Karte auslöst. Am Gerät noch zu prüfen.
+- 25.12.2026: Aus dem Zuverlässigkeitsreview behoben: Eine Anfrage, die Minimap doch dem Nutzer überlässt, stand in den Listen weiter als „arbeitet“; die erste Freigabe nach einer Nachricht ließ den unteren Rand springen; ein zweites „Alles erlauben“ während der eigenen Prüfung ließ die Karte stehen.

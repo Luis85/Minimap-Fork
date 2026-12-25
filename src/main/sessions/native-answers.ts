@@ -10,6 +10,8 @@ type Pending = Extract<NativeSnapshot, { phase: 'active' }>['pending'][number]
 interface AnswerContext {
   current(): NativeSnapshot
   refresh(snapshot: NativeSnapshot): void
+  /** Ihr Stand in den Listen hat sich ohne ein Ereignis des Anbieters geändert. */
+  listed(): void
   approvalAllowed(state: NativeSnapshot): boolean
   claimFolder(): Promise<NativeReply<Disposable>>
   before(run: string, action: string, proposal: Pending['change']): Promise<void>
@@ -25,6 +27,7 @@ interface AnswerContext {
 export function nativeAnswers({
   current,
   refresh,
+  listed,
   approvalAllowed,
   claimFolder,
   before,
@@ -123,6 +126,7 @@ export function nativeAnswers({
       return asked
     })
     refresh({ ...state, pending })
+    listed()
   }
 
   /** Weitere erlaubte Anfragen nehmen denselben Weg wie ein Klick; scheitert er, bleibt die Karte stehen. */
@@ -139,7 +143,9 @@ export function nativeAnswers({
         if (!forAll && !(await unasked.allowed(request))) return false
         // Ein Werkzeug ohne Namen kennt keine eigene Erlaubnis; „Alles erlauben“ gilt auch dafür.
         const decision = forAll && grantFor(request) ? 'approve-session' : 'approve'
-        return 'value' in (await answer({ ...input, decision }))
+        const result = await answer({ ...input, decision })
+        // Eine zweite Antwort auf dieselbe Anfrage ist schon unterwegs und übergibt sie, falls auch sie scheitert.
+        return 'value' in result || (result.reason === 'busy' && answering.has(requestId))
       })()
         .catch(() => false)
         .then((done) => done || handOver(request))

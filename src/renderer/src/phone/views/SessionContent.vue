@@ -9,6 +9,8 @@ import TerminalScreen from './TerminalScreen.vue'
 defineProps<{
   /** Fehlt, bis die Session geladen ist. */
   view: RemoteView | undefined
+  /** Der Rechner antwortete, aber nicht mit einem Stand. */
+  failed: boolean
   history: RemoteHistory | undefined
   /** Älteres ist unterwegs. */
   loading: boolean
@@ -20,11 +22,11 @@ defineProps<{
   /** Was mit ihm geht. */
   carried: Attached
 }>()
-defineEmits<{ earlier: [] }>()
+defineEmits<{ earlier: []; retry: [] }>()
 </script>
 
 <template>
-  <LoadingState v-if="!view" class="loading" />
+  <LoadingState v-if="!view" :failed="failed" @retry="$emit('retry')" />
   <TerminalScreen v-else-if="view.terminal" :frame="view.terminal" />
   <ChatHistory
     v-else
@@ -38,16 +40,3 @@ defineEmits<{ earlier: [] }>()
     @earlier="$emit('earlier')"
   />
 </template>
-
-<style scoped>
-/* Meist ist der Verlauf vorher da; das Wort blitzt dann nicht auf. */
-.loading {
-  animation: appear 0s 300ms both;
-}
-
-@keyframes appear {
-  from {
-    visibility: hidden;
-  }
-}
-</style>

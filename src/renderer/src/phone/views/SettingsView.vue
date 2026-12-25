@@ -3,7 +3,7 @@
  * Einstellungen und Angaben zur App: Verbindung, womit neue Chats beginnen, Mitteilungen, was dieses Gerät darf, Version
  * und Abmelden. Die Rechte vergibt nur der Rechner.
  */
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref, useTemplateRef } from 'vue'
 import SwitchButton from '../../components/ui/SwitchButton.vue'
 import { currentLocale } from '../../composables/use-i18n'
 import { useConnection } from '../composables/use-connection'
@@ -16,7 +16,7 @@ defineProps<{ installed: boolean; needsHelp: boolean }>()
 defineEmits<{ install: [] }>()
 const t = useRemoteText()
 const { live, online, seenAt, device, leave } = useConnection()
-const { available, checked, on, toggle } = useNotifications()
+const { available, checked, on, denied, toggle } = useNotifications()
 const computer = location.host
 const version = import.meta.env.MINIMAP_VERSION
 const rights = computed(() => ({
@@ -33,6 +33,13 @@ const lastSeen = computed(() =>
 )
 /** Abmelden fragt nach: Danach braucht es am Rechner einen neuen Code. */
 const leaving = ref(false)
+const signOut = useTemplateRef('signOut')
+const cancel = useTemplateRef('cancel')
+async function ask(open: boolean): Promise<void> {
+  leaving.value = open
+  await nextTick()
+  ;(open ? cancel : signOut).value?.focus({ preventScroll: true })
+}
 </script>
 
 <template>
@@ -50,7 +57,8 @@ const leaving = ref(false)
     <StartDefaults />
     <section v-if="available">
       <h2>{{ t.notifications }}</h2>
-      <SwitchButton class="notify" :on="on" :label="t.notifications" @toggle="toggle" />
+      <SwitchButton class="notify" :on="on" :label="t.whileOpen" @toggle="toggle" />
+      <p v-if="denied" class="help" role="alert">{{ t.notAllowed }}</p>
     </section>
     <p v-else-if="checked" class="help">{{ t.trust }}</p>
     <section>
@@ -72,10 +80,10 @@ const leaving = ref(false)
       <div class="more">
         <button v-if="!installed" type="button" class="button" @click="$emit('install')">{{ t.install }}</button>
         <template v-if="leaving">
-          <button type="button" class="button" @click="leaving = false">{{ t.cancel }}</button>
+          <button ref="cancel" type="button" class="button" @click="ask(false)">{{ t.cancel }}</button>
           <button type="button" class="button primary" @click="leave">{{ t.signOut }}</button>
         </template>
-        <button v-else type="button" class="button" @click="leaving = true">{{ t.signOut }}</button>
+        <button v-else ref="signOut" type="button" class="button" @click="ask(true)">{{ t.signOut }}</button>
       </div>
       <p v-if="needsHelp" class="help" role="status">{{ t.installHelp }}</p>
     </section>

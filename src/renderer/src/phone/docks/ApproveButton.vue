@@ -1,14 +1,14 @@
 <script setup lang="ts">
 /**
- * „Einmal erlauben“ und am Pfeil daneben, was mehr erlaubt. Der Pfeil öffnet die Liste des Handys wie `ComposerChoice`;
+ * „Einmal erlauben“ und am Pfeil daneben, was mehr erlaubt oder den Lauf anhält. Der Pfeil öffnet die Liste des Handys wie `ComposerChoice`;
  * das Auswahlfeld liegt unsichtbar darüber.
  */
 import { ChevronDown } from '@lucide/vue'
 import { useMessages } from '../../composables/use-i18n'
 import { useRemoteText } from '../composables/use-remote-text'
 
-defineProps<{ locked: boolean; busy?: boolean; forSession: boolean; allowable: boolean }>()
-const emit = defineEmits<{ approve: []; 'approve-session': []; 'allow-all': [] }>()
+defineProps<{ locked: boolean; busy?: boolean; forSession: boolean; allowable: boolean; interruptible: boolean }>()
+const emit = defineEmits<{ approve: []; 'approve-session': []; 'allow-all': []; interrupt: [] }>()
 const t = useRemoteText()
 const messages = useMessages()
 
@@ -19,6 +19,7 @@ function pickWider(event: Event): void {
   event.target.value = ''
   if (value === 'session') emit('approve-session')
   else if (value === 'all') emit('allow-all')
+  else if (value === 'interrupt') emit('interrupt')
 }
 </script>
 
@@ -27,12 +28,13 @@ function pickWider(event: Event): void {
     <button type="button" class="button primary main" :disabled="locked" :aria-busy="busy" @click="$emit('approve')">
       {{ t.approve }}
     </button>
-    <span v-if="forSession || allowable" class="button primary split-arrow" :aria-disabled="locked">
+    <span v-if="forSession || allowable || interruptible" class="button primary split-arrow" :aria-disabled="locked">
       <ChevronDown aria-hidden="true" />
       <select :aria-label="messages.nativeDecision.more" :disabled="locked" @change="pickWider">
         <option value="" hidden></option>
         <option v-if="forSession" value="session">{{ messages.nativeDecision.session }}</option>
         <option v-if="allowable" value="all">{{ messages.nativeDecision.all }}</option>
+        <option v-if="interruptible" value="interrupt">{{ t.interruptRun }}</option>
       </select>
     </span>
   </div>

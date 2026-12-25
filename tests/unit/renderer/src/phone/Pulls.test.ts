@@ -371,6 +371,7 @@ describe('Pull Request', () => {
     await click(page, 'Backlog')
     computer.state.online = false
     await open(page)
+    await settle(4_000)
     expect(page.find('.offline').exists()).toBe(true)
     computer.state.online = true
     await settle(15_000)

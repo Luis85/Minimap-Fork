@@ -41,3 +41,6 @@ Im Code gelesen, nicht am Gerät gemessen:
   - Prüfung: standard · Unit-Test, der Anfragen zählt · manual
 
 ## Comments
+
+- 25.12.2026, gemessen am gebauten Stand mit 150 ms je Anfrage, Median aus 5, vorher (`2d7dd9731a`) und nachher: Titel 283 und 114 ms, Verlauf 470 und 475 ms, Rückkehr in den Chat 173 und 13 ms.
+- Der Verlauf selbst kommt beim ersten Öffnen nicht schneller. Er wird weiter zweimal gelesen: sofort und nach einer Sekunde, weil sich dazwischen etwas ändern kann, bevor der Strom steht. Der zweite Abruf lädt ohne sichtbaren Wechsel. Das Kriterium „nur einmal“ bleibt darum offen.

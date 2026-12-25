@@ -140,6 +140,11 @@ Vom Nutzer am 25.12.2026: „We will have a title bar with a back button top lef
 62. **Kontext im Kopf:** Jeder native Chat zeigt am Handy oben rechts den belegten Kontext in Prozent; Antippen nennt die Zahlen und bietet beim Hauptchat das Leeren an.
 63. **„Einstellungen“ statt „Gerät“:** Verbindung, Vorgaben für neue Chats, Benachrichtigungen, Rechte, Version und Abmelden.
 64. **Letzter Stand sofort:** Wer zurückkehrt, sieht, was zuletzt dastand; senden und antworten geht erst mit dem Stand vom Rechner. Es liegt nur im Speicher der Seite und verschwindet mit dem Zugang.
+65. **Erst lesen, dann entscheiden:** Steht die offene Anfrage unterhalb des Bildes, führt der untere Rand zu ihr und zeigt noch keine Knöpfe zum Entscheiden. Am Pfeil neben „Einmal erlauben“ steht auch „Unterbrechen“: Es hält den Lauf an, statt nur diese Anfrage abzulehnen.
+66. **„Alles erlauben“ fragt überall nach** und steht danach im Kopf des Chats, bis es endet.
+67. **Senden und Unterbrechen** stehen im Lauf nebeneinander und tauschen nie den Platz.
+68. **Kurze Funklöcher:** Beim Lesen meldet die Seite den Abriss erst nach drei Sekunden, bei einem eigenen Auftrag sofort. Lesefehler nennen sich so und lassen sich wiederholen.
+69. **Antwort und Auftrag getrennt:** Eine angefangene Antwort auf eine Frage steht neben dem angefangenen Auftrag, nicht an seiner Stelle.
 
 ## Beim Bau zu klären
 

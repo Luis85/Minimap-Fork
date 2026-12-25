@@ -79,20 +79,54 @@ describe('Lauf', () => {
     expect(page.find('[role="alert"]').exists()).toBe(false)
   })
 
-  it('unterbricht nicht mit dem zweiten Tipper auf „Senden“, erst danach', async () => {
+  it('unterbricht nicht mit dem zweiten Tipper auf „Senden“, erst danach; beide behalten ihren Platz', async () => {
     computer.state.control = true
     computer.add({ id: ID, status: 'running' }, { status: 'running', writable: true, runId: 'r' })
     const page = await pairedPage()
     await open(page)
-    await page.get('textarea').setValue('Noch etwas')
-    expect(button(page, 'Senden').exists()).toBe(true)
-    await page.get('textarea').setValue('')
-    await settle()
-    expect(page.find('.send').exists()).toBe(false)
     await click(page, 'Unterbrechen')
     expect(computer.actions()).toEqual([])
     await settle(GUARD_MS)
+    await page.get('textarea').setValue('Noch etwas')
+    expect(button(page, 'Senden').attributes('disabled')).toBeUndefined()
+    await page.get('textarea').setValue('')
+    expect(button(page, 'Senden').attributes('disabled')).toBeDefined()
     await click(page, 'Unterbrechen')
     expect(computer.actions()).toMatchObject([{ decision: 'interrupt', runId: 'r' }])
+  })
+
+  it('hält den Lauf auch an, während er auf eine Freigabe wartet', async () => {
+    computer.state.control = true
+    const request = {
+      runId: 'r',
+      requestId: 'q',
+      actionId: 'x',
+      kind: 'command',
+      subject: 'npm test',
+      canApprove: true
+    }
+    computer.add({ id: ID, status: 'needs-you' }, { status: 'needs-you', runId: 'r', requests: [request] })
+    const page = await pairedPage()
+    await open(page)
+    await settle(GUARD_MS)
+    await page.get('select[aria-label="Weitere Freigaben"]').setValue('interrupt')
+    await settle()
+    expect(computer.actions()).toMatchObject([{ decision: 'interrupt', runId: 'r' }])
+  })
+
+  it('fragt nach, bevor ein Chat ohne Freigaben arbeitet, und zeigt es danach im Kopf', async () => {
+    computer.state.control = true
+    computer.add({ id: ID }, { writable: true, allowsAll: false })
+    const page = await pairedPage()
+    await open(page)
+    await page.get('select[aria-label="Berechtigungen"]').setValue('all')
+    expect(computer.actions()).toEqual([])
+    await settle(GUARD_MS)
+    await click(page, 'Alles erlauben')
+    expect(computer.actions()).toMatchObject([{ decision: 'allow-all', on: true }])
+    computer.views.get(ID)!.allowsAll = true
+    computer.changed()
+    await settle(1_000)
+    expect(page.get('article header').text()).toContain('Alles erlauben')
   })
 })

@@ -21,8 +21,15 @@ const props = defineProps<{
   answered: boolean
   /** Ob sich hier alles Weitere erlauben lässt. */
   allowable: boolean
+  /** Ob sich der Lauf anhalten lässt, statt nur diese Anfrage abzulehnen. */
+  interruptible: boolean
 }>()
-const emit = defineEmits<{ decide: [decision: 'approve' | 'approve-session' | 'deny']; 'allow-all': []; reply: [] }>()
+const emit = defineEmits<{
+  decide: [decision: 'approve' | 'approve-session' | 'deny']
+  'allow-all': []
+  interrupt: []
+  reply: []
+}>()
 /** Die eigene Antwort auf eine Frage oder was zur gewählten noch zu sagen ist. */
 const answer = defineModel<string>('answer', { required: true })
 const t = useRemoteText()
@@ -71,7 +78,7 @@ function decide(decision: 'approve' | 'approve-session' | 'deny'): void {
       </template>
     </PhoneComposer>
   </div>
-  <div v-else class="dock choice">
+  <div v-else class="dock choice" role="group" :aria-label="t.asks(t[request.kind], request.subject)">
     <button type="button" class="button" :disabled="inert" :aria-busy="pressed === 'deny'" @click="decide('deny')">
       {{ t.deny }}
     </button>
@@ -83,6 +90,8 @@ function decide(decision: 'approve' | 'approve-session' | 'deny'): void {
       :allowable="allowable"
       @approve="decide('approve')"
       @approve-session="decide('approve-session')"
+      :interruptible="interruptible"
+      @interrupt="$emit('interrupt')"
       @allow-all="confirming = true"
     />
   </div>

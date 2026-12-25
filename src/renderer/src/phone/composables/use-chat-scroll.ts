@@ -49,7 +49,7 @@ export function useChatScroll({ atEnd, view, history, requestKey, sending }: Sho
     if (atEnd.value) unseen.value = false
     const element = card.value?.$el
     requestBelow.value =
-      !!element && element.getBoundingClientRect().top > box.getBoundingClientRect().bottom - 4 * MARGIN
+      !!element && height > 0 && element.getBoundingClientRect().top > box.getBoundingClientRect().bottom - 4 * MARGIN
   }
   /** Wird der Verlauf niedriger, rollt der Browser von selbst; ob jemand am Ende liest, ändert das nicht. */
   function scrolled(): void {

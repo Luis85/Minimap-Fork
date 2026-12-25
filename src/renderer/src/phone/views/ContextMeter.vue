@@ -1,22 +1,36 @@
 <script setup lang="ts">
 /** Der belegte Kontext im Kopf eines Chats: ein Kreis, der sich füllt, und die Zahl daneben (remote-control/60). */
-import { computed } from 'vue'
+import { computed, nextTick, useTemplateRef, watch } from 'vue'
 import type { RemoteContext } from '../../../../shared/remote'
 import { useMessages } from '../../composables/use-i18n'
 import { fractionPercent } from '../../util/format'
 
-const props = defineProps<{ context: RemoteContext; open: boolean }>()
+const props = defineProps<{
+  /** Fehlt, solange ihn niemand misst; der Weg zum Leeren bleibt. */
+  context: RemoteContext | undefined
+  open: boolean
+}>()
 defineEmits<{ toggle: [] }>()
 const messages = useMessages()
-const percent = computed(() => fractionPercent(props.context.fraction))
+const percent = computed(() => props.context && fractionPercent(props.context.fraction))
 const label = computed(() => [messages.value.nativeOptions.usage, percent.value].filter(Boolean).join(' '))
+const button = useTemplateRef('button')
+// Der Knopf zum Schließen ist fort; ohne das begänne die Tastatur wieder oben auf der Seite.
+watch(
+  () => props.open,
+  async (open) => {
+    await nextTick()
+    if (!open && document.activeElement === document.body) button.value?.focus({ preventScroll: true })
+  }
+)
 </script>
 
 <template>
   <button
+    ref="button"
     type="button"
     class="button meter"
-    :class="{ filling: context.level === 2, full: context.level === 3, old: !context.current }"
+    :class="{ filling: context?.level === 2, full: context?.level === 3, old: !context?.current }"
     :aria-label="label"
     :aria-expanded="open"
     @click="$emit('toggle')"
@@ -32,7 +46,7 @@ const label = computed(() => [messages.value.nativeOptions.usage, percent.value]
     >
       <circle cx="8" cy="8" r="6.5" opacity="0.3" />
       <circle
-        v-if="context.fraction !== undefined"
+        v-if="context?.fraction !== undefined"
         cx="8"
         cy="8"
         r="6.5"
@@ -63,5 +77,12 @@ const label = computed(() => [messages.value.nativeOptions.usage, percent.value]
 
 .full svg {
   color: var(--red);
+}
+
+/* Auf dem schmalsten Handy gehört der Platz dem Namen; der Kreis bleibt. */
+@media (width < 360px) {
+  span {
+    display: none;
+  }
 }
 </style>

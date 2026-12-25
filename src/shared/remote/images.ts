@@ -24,7 +24,7 @@ export const remoteImages = v.optional(
     v.maxLength(MAX_IMAGES)
   )
 )
-export type RemoteImages = v.InferOutput<typeof remoteImages>
+type RemoteImages = v.InferOutput<typeof remoteImages>
 
 /** Nur Text: Bilder gehen verkleinert, und was erst umgewandelt werden müsste, nimmt der Agent hier nicht. */
 export const remoteFileName = v.pipe(

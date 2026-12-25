@@ -38,6 +38,7 @@ const t = useRemoteText()
       :placeholder="hint ?? label ?? t.placeholder"
       :rests="rests"
       :action="action"
+      :labelled="!!action"
       :ready="ready"
       :focused="focused"
       :images="images"

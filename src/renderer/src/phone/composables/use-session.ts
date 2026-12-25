@@ -18,6 +18,8 @@ export function useSession(id: string, gone: () => void, following: () => boolea
   /** Anfangs, was hier zuletzt stand; bis der Rechner antwortet, lässt sich darauf nichts tun (`fresh`). */
   const view = shallowRef<RemoteView | undefined>(last?.view)
   const fresh = ref(false)
+  /** Der Rechner antwortete, aber nicht mit einem Stand. */
+  const failed = ref(false)
   const { history, loading, receive, loadEarlier } = useHistory(id, following, last?.history)
   /** Ein Auftrag ist unterwegs; bis der neue Stand da ist, geht kein zweiter. */
   const busy = ref(false)
@@ -34,6 +36,7 @@ export function useSession(id: string, gone: () => void, following: () => boolea
 
   const { refresh } = useLive(id, async () => {
     const read = await readSession(send, id)
+    failed.value = 'reason' in read && read.reason === 'failed'
     if ('reason' in read) {
       if (read.reason === 'gone' && !cleared) gone()
       return
@@ -83,9 +86,12 @@ export function useSession(id: string, gone: () => void, following: () => boolea
   }
 
   async function answer(order: (target: { id: string; sequence: number }) => Promise<Delivery>): Promise<boolean> {
-    const done = await deliver(order)
-    decided.value ||= done
-    return done
+    return deliver(async (target) => {
+      const result = await order(target)
+      // Vor dem neuen Stand: Fehlt die Anfrage darin schon, bleibt sie trotzdem kurz stehen (`useAsked`).
+      decided.value ||= result === 'done'
+      return result
+    })
   }
 
   const binding = ({ runId, requestId, actionId }: RemoteRequest) => ({ runId, requestId, actionId })
@@ -104,6 +110,8 @@ export function useSession(id: string, gone: () => void, following: () => boolea
   return {
     view,
     fresh,
+    failed,
+    refresh,
     clear,
     history,
     loading,

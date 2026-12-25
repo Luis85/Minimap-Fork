@@ -28,3 +28,5 @@ Vom Nutzer am 25.12.2026: „ich brauche auch die möglichkeit einen hauptchat z
   - Prüfung: critical · Unit-Test · manual
 
 ## Comments
+
+- 25.12.2026: Ohne Messwert (direkt nach dem Verdichten oder wenn der Anbieter nichts nennt) bleibt der Kreis als Weg zum Leeren stehen. Vom Handy ist das geleerte Gespräch danach nicht mehr zu lesen, siehe Ticket 65.

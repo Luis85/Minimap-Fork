@@ -2,7 +2,7 @@
 /** Remote Control auf dem Handy: der gewählte Reiter, daneben oder darüber das Geöffnete, unten die Navigation. */
 import { computed, ref, useTemplateRef, watch } from 'vue'
 import { useConnection } from './composables/use-connection'
-import { useDrafts } from './composables/use-drafts'
+import { answerKey, useDrafts } from './composables/use-drafts'
 import { useHome } from './composables/use-home'
 import { useNewSession } from './composables/use-new-session'
 import { useOpened } from './composables/use-opened'
@@ -54,7 +54,7 @@ const wide = useWide()
 const settleFocus = useViewFocus(useTemplateRef('panes'))
 // Hier statt in der Ansicht: Der Browser bietet den Dialog gleich nach dem Laden an.
 const { installed, needsHelp, install } = useInstall()
-const { rows, others, counts, nextAfter, cleared } = useSessions()
+const { rows, failed, refresh, others, counts, nextAfter, cleared } = useSessions()
 const { projects, project, chat, choose } = useHome(rows, route)
 const pulls = usePulls(() => route.value.tab === 'pulls' && (wide.value || !route.value.pull))
 const waitingPulls = useWaitingPulls(pulls.read)
@@ -164,6 +164,8 @@ watch(paired, (now) => {
           :tab="route.tab"
           :notice="notice"
           :sessions="others"
+          :unread="failed"
+          @retry="refresh"
           :pulls="pulls"
           :selected="selected"
           :installed="installed"
@@ -217,6 +219,8 @@ watch(paired, (now) => {
           :shows-draft="!!route.draft"
           @update:shows-draft="showDraft"
           @update:draft="drafts.set(session.id, $event)"
+          :reply="draftOf(answerKey(session.id))"
+          @update:reply="drafts.set(answerKey(session!.id), $event)"
           @back="go(origin(), session.id)"
           @device="go({ tab: 'device' })"
           @continue="go({ ...origin(), session, form: true, from: $event })"
@@ -246,7 +250,7 @@ watch(paired, (now) => {
         />
         <article v-else-if="route.tab === 'chat'" class="view">
           <ViewHeader :title="t.tabs.chat" root />
-          <LoadingState />
+          <div class="scroll"><LoadingState :failed="failed" @retry="refresh" /></div>
         </article>
       </main>
       <TabBar :tab="route.tab" :waiting="waiting" :pulls="device.pulls" @select="go({ tab: $event })" />

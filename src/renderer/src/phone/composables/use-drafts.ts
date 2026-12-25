@@ -1,5 +1,8 @@
 import { reactive } from 'vue'
 
+/** Unter dieser Kennung steht die angefangene Antwort auf eine Frage, neben dem Auftrag an dieselbe Session. */
+export const answerKey = (id: string): string => `${id} answer`
+
 /** Nicht abgeschickte Texte je Session; `kept`, was ein Neuladen überstand. */
 export function useDrafts(kept: readonly (readonly [string, string])[]) {
   const drafts = reactive(new Map<string, string>(kept))

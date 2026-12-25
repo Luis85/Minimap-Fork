@@ -14,8 +14,8 @@ import SessionRow from './SessionRow.vue'
 import ViewHeader from './ViewHeader.vue'
 
 /** Ohne `rows` ist die erste Liste noch unterwegs. */
-const props = defineProps<{ rows: RemoteRow[] | undefined; selected: string | undefined }>()
-defineEmits<{ open: [row: RemoteRow]; create: [] }>()
+const props = defineProps<{ rows: RemoteRow[] | undefined; failed: boolean; selected: string | undefined }>()
+defineEmits<{ open: [row: RemoteRow]; create: []; retry: [] }>()
 const chosen = defineModel<string>('project', { required: true })
 const t = useRemoteText()
 useRowFocus(useTemplateRef('create'), () => createRow)
@@ -25,11 +25,17 @@ const project = useProjectFilter(() => projects.value, chosen)
 const groups = computed(() =>
   sessionGroups((props.rows ?? []).filter((row) => !project.value || row.project === project.value))
 )
+/** Der Filter blendet aus, was in anderen Projekten wartet; die Zahl am Reiter zählt es mit. */
+const elsewhere = computed(() => {
+  if (!project.value) return 0
+  return (props.rows ?? []).filter((row) => row.status === 'needs-you' && row.project !== project.value).length
+})
 </script>
 
 <template>
   <ViewHeader :title="t.tabs.sessions" root>
     <span v-if="projects.length > 1" class="truncate">{{ project || t.allProjects }}</span>
+    <span v-if="elsewhere" class="status-needs-you status-word">{{ t.elsewhere(elsewhere) }}</span>
     <template v-if="projects.length > 1" #pick>
       <select v-model="project" :aria-label="t.project">
         <option value="">{{ t.allProjects }}</option>
@@ -50,7 +56,7 @@ const groups = computed(() =>
     </template>
   </ViewHeader>
   <div class="scroll">
-    <LoadingState v-if="!rows" />
+    <LoadingState v-if="!rows" :failed="failed" @retry="$emit('retry')" />
     <p v-else-if="!groups.length" class="empty">{{ t.noSessions }}</p>
     <section v-for="group in groups" :key="group.status" :class="statusClass(group.status)">
       <h2 class="status-label">

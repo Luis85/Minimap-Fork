@@ -53,7 +53,7 @@ function turnRows({ prompt, events, references = [] }: Turn, cwd: string, prompt
   }
   const images = references.filter((ref) => imageNameOf(ref) !== undefined).length
   const files = references.flatMap((ref) =>
-    ref.kind === 'attachment' && imageNameOf(ref) === undefined ? [ref.name] : []
+    ref.kind === 'attachment' && ref.name !== undefined && imageNameOf(ref) === undefined ? [ref.name] : []
   )
   rows.push({
     kind: 'message',

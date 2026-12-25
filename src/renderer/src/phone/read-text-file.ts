@@ -6,7 +6,7 @@ import * as v from 'valibot'
 import { FILE_CHARS, remoteFileName, type RemoteFile } from '../../../shared/remote/images'
 
 /** Ein Name ohne Zeichen, die der Rechner ablehnt, einmalig unter den schon angehängten. */
-export function attachedName(name: string, taken: readonly string[]): string {
+function attachedName(name: string, taken: readonly string[]): string {
   const plain: string = [...name]
     .map((char) => (char.charCodeAt(0) < 32 || '\\/:*?"<>|'.includes(char) ? '-' : char))
     .join('')

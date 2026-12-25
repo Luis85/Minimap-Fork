@@ -30,3 +30,7 @@ Der Nutzer nennt keine einzelnen Stellen. Darum beginnt das Ticket mit einer Dur
   - Prüfung: review · am Gerät · Nutzer
 
 ## Comments
+
+- 25.12.2026, drei Reviews (Bedienung, Zuverlässigkeit und Sicherheit, Produkt und Markt). Behoben: Freigabe ohne sichtbaren Befehl; „Alles erlauben“ ohne Rückfrage; Benachrichtigungen nach dem Neuladen aus; Springen bei kurzem Funkloch; „Unterbrechen“ wechselte den Platz; angefangener Auftrag wurde zur Antwort; Lesefehler sah aus wie Laden; Antwortknopf ohne Wort; Freigaben ohne Gegenstand für VoiceOver; Projektfilter verdeckte Wartende; Fokus ging beim Schließen verloren.
+- Offen: Die Handyseite folgt der großen iOS-Schrift nicht (feste Pixelwerte in `tokens.css`), und sie hat kein helles Design.
+- Lücken gegenüber anderen Produkten, je ein Ticket: 61 bis 65. Ohne Ticket, weil sie Entscheidungen ändern: Änderungen einer laufenden Session ansehen, Ausgabe gescheiterter Befehle (ändert 18), Slash-Befehle und Skills (ändert 11), Modellwechsel im laufenden Chat, Push bei geschlossener Seite, Zugriff über ein privates VPN.
