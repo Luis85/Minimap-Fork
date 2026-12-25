@@ -25,7 +25,7 @@ import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import { catalogueTexts } from '@src/shared/prompts/text-of'
 import { fakeAppData } from '@tests/fakes/app-data'
 import { fakeFileWatcher } from '@tests/fakes/file-watcher'
-import { realGitRepo } from '../../../git/real-git'
+import { realGitRepo } from '../git/real-git'
 
 const who = ['-c', 'user.name=Test', '-c', 'user.email=test@example.org']
 const profile =
