@@ -292,7 +292,7 @@ Das Projekt-Kit ([ADR 0055](adr/0055-projekt-kit-als-datei-im-projekt.md), getei
 - **Fassung:** `KIT_VERSION` steht im Kopf und als `kit` in jeder JSON-Antwort, heute `1`. Sie steigt mit jeder Änderung an Befehlen oder Ausgabe, sobald eine Fassung in Projekten liegen kann.
 - **Befehle und Optionen:** `stand`, `board [<bereich>] [--spalte <id>]`, `tickets [<bereich>] [--status <wort>] [--blockiert]`, `ticket <bereich>/<nummer>`, `blocker [<bereich>]`, `prs [--stufe <stufe>] [--offen]`, `pr <kennung|nummer>`, `workflows`, `agenten`, `spur <plan.md> [--streng]`, `umgebung`, `version` und `hilfe` (auch `help`, `--help` und `-h`). Jeder nimmt `--json`. `--spalte` und `--stufe` nehmen auch den angezeigten Namen; fest ist die ID, denn Spalten benennt das Projekt.
 - **Exit-Codes:** `0`; `1`, wenn sich etwas nicht lesen ließ (`problems` ist nicht leer) oder `spur --streng` eine Lücke findet; `2` bei falschem Aufruf. Ein Projekt ohne Tickets ist kein Fehler: Fehlt `.scratch` und gibt es keine `.minimap/workflow.json`, endet das Kit mit `0`. Fehlt ein dort genannter Ordner, endet es mit `1`.
-- **JSON-Schlüssel jeder Antwort:** `kit`, `problems` (je `file` und `reason`, Gründe in `problemWords` in `scripts/project-kit/files.ts`) und `needsMinimap` (je `what`, `name`, `why`). `error` ist ein Satz für Menschen, bei falschem Aufruf und wenn wegen Unlesbarem offen bleibt, ob es das Gefragte gibt; die übrigen Schlüssel des Befehls fehlen dann.
+- **JSON-Schlüssel jeder Antwort:** `kit`, `problems` (je `file` und `reason`, Gründe in `problemWords` in `scripts/project-kit/files.ts`) und `needsMinimap` (je `what`, `name`, `why`). `error` ist ein Satz für Menschen, bei falschem Aufruf, wenn wegen Unlesbarem offen bleibt, ob es das Gefragte gibt, und bei `spur`, wenn sich der Plan nicht lesen lässt; die übrigen Schlüssel des Befehls fehlen dann.
 - **JSON-Schlüssel je Befehl:**
   - `stand`: `project`, `areas` (`total`, `sunset`), `tickets` (`open`, `blocked`, `closed`, `archived`), `columns` (je `id`, `title`, `tickets` als Zahl), `pullRequests` (`open`, `syncedAt`, `oldestSyncedAt`, `stages` mit `id`, `title`, `pullRequests` als Zahl).
   - `board`: `source` (`project` oder `default`), `area`, `columns` (je `id`, `title`, `tickets` als Karten).
@@ -304,7 +304,7 @@ Das Projekt-Kit ([ADR 0055](adr/0055-projekt-kit-als-datei-im-projekt.md), getei
   - `workflows`: `workflows` (je `id`, `name`, `version`, `state`, `path`).
   - `agenten`: `agents` (je `id`, `name`, `description`, `provider`, `model`, `effort`, `activation`, `path`).
   - `spur`: `title`, `requirements`, `gates`, `outcome`, `coverage`, `gaps` (je `kind`, `where`, `text`), dieselben wie bei `npm run wertstrom:spur -- <plan> --json`.
-  - `umgebung`: `file`, `state` (`valid`, `invalid`, `missing`), `fields` und, wenn die Datei gültig ist, `invalid` (Namen der nicht gesetzten Felder).
+  - `umgebung`: `file`, `state` (`valid`, `invalid`, `missing`), `fields` und, wenn die Datei gültig ist, `invalid` (Namen der Felder mit ungültigem Wert, die darum nicht gesetzt sind; ein fehlendes Feld ist in `fields` nur `null`).
   - `version`: `state` (`unchanged`, `changed`) und, wenn der Kopf lesbar ist, `version` und `checksum`.
   - `hilfe`: `commands` (je `name`, `usage`, `purpose`).
 
