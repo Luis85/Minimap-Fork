@@ -8,7 +8,7 @@
 
 **Status:** ready-for-agent
 
-Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 2 · Entscheidungen 1, 36, 58, 60
+Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 2 · Entscheidungen 1, 36, 58, 60, 124
 
 **Anforderungen:** A2, A4, A6, A21
 
@@ -22,6 +22,8 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
   - Prüfung: standard · Import entfällt; bestehende Tests des Filters grün · test
 - [ ] Die Ribbon-Bereiche der Kern-Bereiche stehen in den Daten ihrer Erweiterung; `CORE_PLUGIN_RIBBON_AREAS` ist keine feste Liste von vier mehr. Die IDs der Bereiche bleiben.
   - Prüfung: standard · `tests/unit/shared/plugins/ribbon-areas.test.ts` grün, IDs unverändert · test
+- [ ] `frame/ribbon-order.ts` nennt keinen Bereich mehr beim Namen. Wer eine frühere Vorgabe der Reihenfolge gespeichert hat, bekommt den Platz eines neuen Bereichs über einen allgemeinen Weg; eigene Reihenfolgen bleiben unverändert (Entscheidung 124).
+  - Prüfung: standard · bestehende Tests der Reihenfolge unverändert grün; Unit-Test mit einem erfundenen neuen Bereich ohne Änderung an `frame/` · test
 - [ ] Listen der linken Leiste aus dem Manifest einer Nutzer-Erweiterung stehen über denselben Weg im Register.
   - Prüfung: standard · Bestehende Tests der Nutzer-Listen grün · test
 - [ ] Reihenfolge, Zähler und „Gehe zu“ verhalten sich wie vorher.
@@ -46,3 +48,4 @@ Ausnahmen von der Testregel (Zeilen nach dem Stand `76be9f239`, beim Bau neu abg
 - 2026-12-25, nachgezogen mit den Entscheidungen 95 bis 110 (dritte Prüfung, Ticket 15).
 - 2026-12-25, nachgezogen mit den Entscheidungen 112 bis 118 (Nachprüfung, Ticket 15).
 - 2026-12-25, vor dem Bau von Stufe 1 nachgelesen: Die Gliederung der Einstellungen steht links, solange die Seite offen ist, und der gewählte Bereich bleibt gemerkt; bis zu einer anderen Entscheidung gilt das heutige Verhalten, A6. Der Vertrag nennt dafür noch keinen Platz. Test: Einstellungen öffnen zeigt die Gliederung, Verlassen zeigt den vorigen Bereich, das Gemerkte ist unverändert.
+- 2026-12-25, Entscheidung 124: Kriterium zur Reihenfolge des Ribbons ergänzt. Heute nennt `ribbon-order.ts` `whiteboards`, `projectMap` und `pull-requests`.
