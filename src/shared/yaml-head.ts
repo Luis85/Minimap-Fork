@@ -51,6 +51,13 @@ const MAX_TRIVIA = 1000
 const isTrivia = (lexeme: string): boolean => /^[ \t\r\n#]/.test(lexeme)
 
 /**
+ * Eine Direktive steht am Anfang einer Zeile oder hinter einem BOM. Hat ein Fehler wie eine einzelne `}` das Dokument
+ * beendet, hält der Parser auch das `%` in `b: > %5` für eine.
+ */
+const isDirective = (token: CST.Token, yaml: string): boolean =>
+  token.type === 'directive' && /^[\n\uFEFF]?$/.test(yaml.charAt(token.offset - 1))
+
+/**
  * Was der Parser liest, Stück für Stück. Zuletzt `undefined` bei einer zu langen Folge von Leer- und Kommentarzeilen
  * und bei einer Direktive (`%TAG`, `%YAML`): Ein Kopf braucht keine, und je Tag und Dokument ginge `yaml` alle `%TAG`
  * durch. Leerzeilen und `%` in einem Wert gehören für den Lexer zum Wert.
@@ -62,7 +69,7 @@ function* tokensOf(yaml: string): Generator<CST.Token | undefined, void> {
     trivia = isTrivia(lexeme) ? trivia + 1 : 0
     if (trivia > MAX_TRIVIA) return yield undefined
     for (const token of parser.next(lexeme)) {
-      if (token.type === 'directive') return yield undefined
+      if (isDirective(token, yaml)) return yield undefined
       yield token
     }
   }
