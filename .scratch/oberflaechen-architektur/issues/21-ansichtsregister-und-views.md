@@ -8,7 +8,7 @@
 
 **Status:** ready-for-agent
 
-Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 1 · Entscheidungen 2, 3, 5, 22, 51, 54, 71, 101, 105, 108
+Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 1 · Entscheidungen 2, 3, 5, 22, 51, 54, 71, 101, 105, 108, 122
 
 **Anforderungen:** A3, A9, A20, A21
 
@@ -30,8 +30,6 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
   - Prüfung: standard · Unit-Test vergleicht beide Formen; ein zweiter prüft die Ablehnung · test
 - [ ] Die Beiträge sind in `@minimap/extension-api` als `unstable` markiert; die erzeugten Typen des Pakets stimmen.
   - Prüfung: standard · Lint-Test der erzeugten Typen · test
-- [ ] Die Zeile `src/renderer/src/frame/plugin-slots.ts` → `src/shared/workflows/autopilot-template.ts` ist aus `scripts/quality/app-frame/imports/workflows.txt` gestrichen, die Zahl in der ersten Zeile von `imports/workflows.txt` ist um eins gesenkt (Entscheidungen 80 und 91).
-  - Prüfung: standard · Diff der Ausgangsliste, `rahmen-liste.test.ts` grün · test
 - [ ] Gegenüber `main` ist keine `expect(`-Zeile und keine Eingabe eines Falls in bestehenden Tests entfernt oder geändert, in Unit-Tests und E2E; erlaubt sind Importpfade und Mocks der Listen.
   - Prüfung: standard · `git diff main -- tests` zeigt keine entfernte oder geänderte `expect(`-Zeile oder Eingabe · manual
 
@@ -45,3 +43,5 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
 - 2026-12-25, nachgezogen mit den Entscheidungen 112 bis 118 (Nachprüfung, Ticket 15).
 - 2026-12-25, vor dem Bau von Stufe 1 nachgelesen: Dateien mit eigener Ansicht: Kopf, Hinweise und Umschalter der Vorschau (`FilePreview.vue`) bleiben stehen, und der Weg zurück aus dem Quelltext auch; bis zu einer anderen Entscheidung gilt das heutige Verhalten, A6. Die Daten einer Ansicht mit `files` dürfen das nicht verbauen. Test: eine Ansicht mit `files` und die allgemeine für `file` nebeneinander anmelden, unabhängig von der Reihenfolge gilt die mit `files`.
 - 2026-12-25, vor dem Bau von Stufe 1 nachgelesen: Ein Manifest darf denselben Namen für Seite, Ribbon-Bereich und Feldart nutzen; bis zu einer anderen Entscheidung gilt das heutige Verhalten, A6. Test: ein solches Manifest startet, die drei Beiträge stehen einzeln im Register.
+- 2026-12-25, Entscheidung 122: Das Kriterium zur Streichung von `autopilot-template.ts` steht jetzt in Ticket 62. Alter Wortlaut: „Die Zeile `src/renderer/src/frame/plugin-slots.ts` → `src/shared/workflows/autopilot-template.ts` ist aus `scripts/quality/app-frame/imports/workflows.txt` gestrichen, die Zahl in der ersten Zeile von `imports/workflows.txt` ist um eins gesenkt (Entscheidungen 80 und 91).“ Trägt schon hier ein Weg ohne den Import, gilt er.
+- 2026-12-25, Abgleich mit `main`: Zu `files` und `takes` klargestellt: `files` wird zuerst geprüft und braucht kein `takes`; ein Manifest kann `takes` nicht liefern. Unter mehreren Ansichten ohne `files` gilt weiter `takes`.

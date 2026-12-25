@@ -31,3 +31,4 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
 
 - 2026-12-24, geschnitten mit `slice-tickets` aus dem Plan „App-Rahmen als reine Hülle“.
 - 2026-12-25, seit #351 steht im Stapel auch der leise Vorschlag eines Agenten (agenten-zugriff/10). Ihn zeigt `AccessRequests.vue`; ob etwas wartet, sagt `waiting` in `stores/agent-access`. Der Beitrag muss also Vorschlag und Anfrage tragen, angenommen mit Entscheidung 93.
+- 2026-12-25, Abgleich mit `main` ([Bericht](../../../docs/review/abgleich-main-inhalte-app-rahmen-2026-12-25.md)), vor dem Bau zu klären: Der Stapel steht heute nur bei `notices.stackShown || access.waiting`. `windowStack` sagt dem Rahmen nicht, dass etwas wartet; ohne das bliebe eine Freigabe-Anfrage unsichtbar. Vorschlag: `waiting: () => boolean` im Beitrag. Dazu sperrt `below` „Erteilen“ kurz, wenn ein Hinweis die Karte verschiebt; das muss bleiben und braucht einen Test.
