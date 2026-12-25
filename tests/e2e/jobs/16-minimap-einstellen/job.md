@@ -382,7 +382,7 @@ Die Probe schreibt die Journey selbst nach `.minimap/extensions/dauer-probe/`; `
 
 1. Nordlicht mit der Probe öffnen, „Vertrauen und starten“, ihr Befehl im Menü → Timer, Aufrufe und Haupt-Teil zählen.
 2. „Einstellungen“, „Erweiterungen“ → die Probe ist „an“; unter „Vertrauen zurücknehmen“ steht, dass das Fenster neu lädt.
-3. „Vertrauen zurücknehmen“ → das Fenster lädt trotz ihres `beforeunload` neu, die Vertrauensfrage kommt; „Nicht starten“.
+3. „Vertrauen zurücknehmen“ → das Fenster lädt trotz ihres `beforeunload` neu, ohne die Vertrauensfrage gleich wieder zu stellen.
 4. → Timer, Aufrufe und Zuhörer stehen, auch nach Klicks; die Probe ist „nicht vertraut“.
 5. → der Prozess des Haupt-Teils ist beendet und startet nicht wieder.
 

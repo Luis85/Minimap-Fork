@@ -64,6 +64,11 @@ export const userExtensions = {
    */
   revokeTrust: request('user-extensions.revoke-trust', { in: none, out: revoked }),
   /**
+   * Lud dieses Fenster gerade neu, weil sein Ordner das Vertrauen verlor (E297)? Dann fragt es nicht gleich wieder. Gilt
+   * einmal; beim nächsten Öffnen des Ordners kommt die Vertrauensfrage wie sonst.
+   */
+  justRevoked: request('user-extensions.just-revoked', { in: none, out: v.boolean() }),
+  /**
    * Lädt das fragende Fenster neu, damit geladener Code abgeschalteter Erweiterungen endet (E273); fragt vorher nach
    * Ungespeichertem.
    */

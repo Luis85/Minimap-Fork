@@ -155,11 +155,13 @@ async function trustAndRun() {
   await expectCounting()
 }
 
-/** Die neue Seite steht, die Vertrauensfrage kommt wie beim Öffnen des Ordners; „Nicht starten“. */
+/** Die neue Seite steht; die Vertrauensfrage kommt nach dem Entzug nicht gleich wieder (E297). */
 async function reloadedUntrusted() {
   await pageReloaded()
-  await expect(trustQuestion()).toBeVisible()
-  await byRole('button', /^Nicht starten/, trustQuestion()).click()
+  await expect(settingsButton()).toBeVisible()
+  // Kein Zustand zum Warten: Geprüft wird, dass nichts erscheint.
+  await pause(1_000)
+  await expect(trustQuestion()).toBeHidden()
 }
 
 nordlicht(({ openProject }) => {
@@ -185,7 +187,7 @@ nordlicht(({ openProject }) => {
 
     // 1. Nordlicht mit der Probe öffnen, „Vertrauen und starten“, ihr Befehl im Menü → Timer, Aufrufe und Haupt-Teil zählen.
     // 2. „Einstellungen“, „Erweiterungen“ → die Probe ist „an“; unter „Vertrauen zurücknehmen“ steht, dass das Fenster neu lädt.
-    // 3. „Vertrauen zurücknehmen“ → das Fenster lädt trotz ihres `beforeunload` neu, die Vertrauensfrage kommt; „Nicht starten“.
+    // 3. „Vertrauen zurücknehmen“ → das Fenster lädt trotz ihres `beforeunload` neu, ohne die Vertrauensfrage gleich wieder zu stellen.
     // 4. → Timer, Aufrufe und Zuhörer stehen, auch nach Klicks; die Probe ist „nicht vertraut“.
     // 5. → der Prozess des Haupt-Teils ist beendet und startet nicht wieder.
     test('Vertrauen zurücknehmen lädt das Fenster neu; danach läuft von der Erweiterung nichts mehr', async () => {
@@ -204,7 +206,7 @@ nordlicht(({ openProject }) => {
         expect((await counted()).klick).toBeGreaterThan(0)
       })
 
-      await test.step('„Vertrauen zurücknehmen“: Das Fenster lädt neu und fragt wieder', async () => {
+      await test.step('„Vertrauen zurücknehmen“: Das Fenster lädt neu und fragt nicht gleich wieder', async () => {
         await markPage()
         await revokeButton().click()
         await reloadedUntrusted()
