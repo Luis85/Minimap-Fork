@@ -118,17 +118,14 @@ export async function persist(
   original?: Source
 ): Promise<PrResult<PullRequest>> {
   const path = original?.path ?? childEntry(directory, item.id + '.md')
-  if (!path) return { reason: 'invalid' }
+  const text = writeRecord(item, original)
+  // Eine Akte, die sich nicht wieder läse, verschwände aus der Liste, etwa mit einem Kopf über der Grenze.
+  if (!path || !parseRecord(text)) return { reason: 'invalid' }
   if (!original) {
     const made = await files.makeFolder(root, directory, { parents: true })
     if (typeof made !== 'string') return { reason: 'unavailable' }
   }
-  const result = await files.writeText(
-    root,
-    path,
-    writeRecord(item, original),
-    original ? { version: original.version } : 'absent'
-  )
+  const result = await files.writeText(root, path, text, original ? { version: original.version } : 'absent')
   if ('reason' in result) return failure(result.reason)
   return { value: item }
 }
