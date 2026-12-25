@@ -29,7 +29,7 @@ github: null
 
 **Nutzen:** Wer mit Agenten arbeitet, lässt sich Skills nebenbei vom Agenten anlegen, sobald sich eine Aufgabe zum Automatisieren anbietet. Später möchte die Person diese Skills gezielt verfeinern und testen. Dafür gibt es in Minimap heute keinen eigenen Ort.
 
-**Outcome:** Annahme: Vom Agenten angelegte Skills werden über die Zeit nachweislich besser, statt im ersten Entwurf stehen zu bleiben. Woran man das erkennt, ist noch offen.
+**Outcome:** Annahme: Vom Agenten angelegte Skills werden über die Zeit nachweislich besser, statt im ersten Entwurf stehen zu bleiben. Man erkennt es an drei Dingen: Der Skill springt zur richtigen Zeit an, der Agent führt alle Schritte richtig aus, und der Weg zum Ergebnis ist nicht unnötig lang oder teuer.
 
 **Vorhaben:** neben der Roadmap
 
@@ -39,7 +39,7 @@ github: null
 
 ## Offen
 
-1. Woran merkt die Person, dass ein Skill besser geworden ist, und was heißt „testen“?
+1. Wie testet die Person einen Skill: an echten Sessions, mit festen Testaufgaben oder beidem?
 2. Was heißt „verwalten“ in der ersten Version?
 3. Welche Skills gehören dazu: nur die des Projekts oder auch persönliche und mitgelieferte?
 4. Was bewirkt eine Referenz auf Datei, Tool oder Workflow in der `SKILL.md`?

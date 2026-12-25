@@ -12,8 +12,18 @@ Während der Arbeit fallen dem Nutzer Skills ein, die Aufgaben automatisieren. D
 
 Folge (Annahme): Der Schwerpunkt liegt auf dem Verbessern vorhandener Skills. Anlegen von Grund auf ist der seltenere Fall.
 
+## Woran ein Skill gemessen wird (Antwort vom 25.12.2026)
+
+Alle drei Mängel kommen vor und sollen sich verbessern lassen:
+
+1. **Auslösen:** Der Skill springt nicht oder zur falschen Zeit an.
+2. **Ausführen:** Der Agent lässt Schritte aus oder macht sie falsch.
+3. **Aufwand:** Das Ergebnis stimmt, aber der Weg ist zu lang oder zu teuer.
+
 ## Was es schon gibt
 
+- [harness-evaluation](../../.scratch/harness-evaluation/spec.md): Änderungen an Skills und Vorlagen an wiederholbaren Tickets messen. Idee, noch nicht gegrillt.
+- Minimap zählt schon heute die Skill-Aufrufe je Claude-Session (`src/shared/claude-data/usage-metrics.ts`).
 - [workflows/36](../../.scratch/workflows/issues/36-evals-fuer-workflow-skills.md): Testanfragen für Workflow-Skills, zurückgestellt.
 - [Workflows als Skills](../../.scratch/workflows/specs/workflows-als-skills.md): Ein veröffentlichter Workflow wird zum Skill.
 - [ADR 0035](../../docs/adr/0035-eigene-skill-ordner-fuer-workflows.md): Minimap schreibt nur selbst erzeugte Skill-Ordner mit Marker.
