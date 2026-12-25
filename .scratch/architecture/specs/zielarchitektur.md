@@ -375,6 +375,8 @@ Diese Entscheidungen gehören nicht zum ersten Inkrement und haben kein Gate (E1
 | E265 | Ist das Design-Studio ausgeschaltet, fehlen alle sechs Operationen `ecs.*` in der Liste jedes Aufrufers, auch die nur rechnenden; ein Aufruf bekommt `extension-off`. | Nutzer, 25.12. (erweiterungen/83; Leitstand) | ergänzt E228 |
 | E266 | Der Gedanke des mitgelieferten Agenten liest nur und ruft keine `interactions.*`. Sein Token gilt nur im Projektordner und endet mit dem Gedanken, ohne dass er dadurch als eigener Lauf (`own-runs`) zählt. | Nutzer, 25.12. (agents-actors-and-personas/78; Leitstand) | ergänzt E145 |
 | E267 | Persönliche Whiteboards liest nur der Besitzer im Fenster; auch das Kopieren ins Projekt geht nur dort. Agenten und die CLI arbeiten mit den Whiteboards des Projekts. Dass nur der Besitzer sie ändert, folgt schon aus A11. | Nutzer, 25.12. (Einordnung von #79; Leitstand) | ergänzt E87 |
+| E268 | Operationen, mit denen ein Agent dem Menschen etwas vorschlägt oder zeigt, lehnen das Fenster (Art `owner`) mit einem geschlossenen Grund ab: `open.*`, `go.back`, `view.highlight`, `autopilots.list`, `autopilots.propose` und `autopilots.withdraw`. Das Fenster hat dafür eigene Wege, und der Vorschlag braucht den Namen eines Agenten. Eine benannte Ausnahme von A3; die Liste gilt, eine neue Operation kommt nur mit Entscheidung dazu. | Nutzer, 25.12. (agenten-zugriff/43; im Chat) | ergänzt E145, A3 |
+| E269 | Auch eine Erweiterung aus den Nutzerdaten, die keine Operationen und keine Dienste nennt, startet erst nach der Vertrauensfrage. | Nutzer, 25.12. (vor agenten-zugriff/44; im Chat) | ergänzt E86, E164 |
 
 ## Schichten
 
