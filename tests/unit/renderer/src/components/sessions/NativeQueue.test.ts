@@ -67,11 +67,10 @@ async function setup(saved?: object, earlyText = '', initial = first) {
     await wrapper.get('.enqueue').trigger('click')
   }
   function emit(kind: string, fields: object = {}) {
-    api.emitFor(
-      'native.updated',
-      sessionId,
-      parse(nativeEvent, { sessionId, runId: 'a', sequence: 2, kind, ...fields })
-    )
+    const event = { sessionId, runId: 'a', sequence: 2, kind, ...fields }
+    // Ein Ereignis ohne Lauf kennt das Feld nicht.
+    if (event.runId === undefined) Reflect.deleteProperty(event, 'runId')
+    api.emitFor('native.updated', sessionId, parse(nativeEvent, event))
   }
   return { wrapper, api, add, emit, start, draft, saveDraft }
 }
@@ -125,6 +124,15 @@ it.each([
   const { add, emit, draft, start } = await setup()
   await add('Warten')
   emit(kind, fields)
+  await flushPromises()
+  expect(draft.queue).toMatchObject({ waiting: null, items: [{ text: 'Warten' }] })
+  expect(start).not.toHaveBeenCalled()
+})
+
+it('pausiert, wenn der Chat schließt, und behält die Nachricht', async () => {
+  const { add, emit, draft, start } = await setup()
+  await add('Warten')
+  emit('closed', { runId: undefined })
   await flushPromises()
   expect(draft.queue).toMatchObject({ waiting: null, items: [{ text: 'Warten' }] })
   expect(start).not.toHaveBeenCalled()

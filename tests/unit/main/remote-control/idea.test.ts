@@ -113,6 +113,29 @@ describe('Was ohne Rückfrage geht', () => {
   })
 })
 
+it('erlaubt einen Befehl vom Handy für die ganze Session, genau diesen und nur mit dem Recht', async () => {
+  const { asked, answer, chat, provider } = await share()
+  const { id, sessionId } = await asked({ kind: 'command', subject: 'npm test' })
+  const view = await chat.read(id)
+  const { requestId, actionId, runId } = view!.requests![0]!
+  const allow = { id, requestId, actionId, runId, sequence: view!.sequence, decision: 'approve-session' as const }
+  expect(await chat.act(allow, () => false)).toEqual({ reason: 'gone' })
+  expect(answer).not.toHaveBeenCalled()
+  answer.mockResolvedValueOnce({ value: true })
+  expect(await chat.act(allow, () => true)).toEqual({ value: true })
+  provider.report(sessionId, { kind: 'resolved', runId, requestId, actionId, decision: 'approve' })
+  const again = (subject: string, one: string) =>
+    provider.report(sessionId, {
+      kind: 'requested',
+      runId,
+      request: { requestId: one, actionId: one, kind: 'command', subject }
+    })
+  again('npm test', 'gleich')
+  again('npm test -- --watch', 'anders')
+  await vi.waitFor(() => expect(answer).toHaveBeenCalledTimes(2))
+  expect(answer.mock.calls[1]![0]).toMatchObject({ requestId: 'gleich', decision: 'approve' })
+})
+
 describe('Entwurf', () => {
   /** Plan und Tickets im Worktree der Idee; andere Ordner liest niemand. */
   async function drafted(spec: string, issues: string[] = []) {

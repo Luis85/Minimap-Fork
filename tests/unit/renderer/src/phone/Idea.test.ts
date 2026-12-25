@@ -170,6 +170,20 @@ describe('Gespräch', () => {
     expect(page.get('[role="status"]').text()).toContain('Welches Format?')
   })
 
+  it('holt eine neue Frage ins Bild, auch wenn man weiter oben liest', async () => {
+    const page = await talk({ status: 'running' })
+    const box = page.get<HTMLElement>('.view .scroll').element
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      return { top: this.matches('.request') ? 512 : 100 } as DOMRect
+    })
+    box.scrollTop = 0
+    Object.assign(computer.views.get('a')!, { status: 'needs-you', requests: [asked], sequence: 9 })
+    computer.changed()
+    await settle()
+    expect(page.find('.request').exists()).toBe(true)
+    expect(box.scrollTop).toBe(400)
+  })
+
   it('schickt Auswahl und eigenen Text zusammen und leert das Feld', async () => {
     const page = await talk({ status: 'needs-you', requests: [asked] })
     await page.get('input[value="JSON"]').setValue()
