@@ -1,6 +1,6 @@
 # Befunde der Paket-Reviews
 
-Je Paket eine Datei mit den gegengeprüften Befunden. Die Zeile **Behebung** sagt, wer daran arbeitet: `offen`, `in Arbeit` mit Branch, `behoben` mit Commit oder `widerlegt` mit Grund. P0 und P1 sind behoben, bevor das Paket auf den Prüfstand geht.
+Je Paket eine Datei mit den gegengeprüften Befunden. Die Zeile **Behebung** sagt, wer daran arbeitet: `offen`, `in Arbeit` mit Branch, `behoben` mit Commit oder `widerlegt` mit Grund. Wer welchen Befund behebt und wie weit er ist, steht gesammelt in `belegung.md`. P0 und P1 sind behoben, bevor das Paket auf den Prüfstand geht.
 
 Entscheidungen zu einzelnen Befunden:
 

@@ -119,9 +119,11 @@ Den Konflikt gab es schon bei einem zweiten Fenster oder einer fremden Dateiänd
 
 - Der Prüfweg nennt weder Stand noch Ergebnis. Die Beobachtung stimmt: Commit und Laufergebnis fehlen. Ein Mangel des Pakets ist das aber nicht. Nach dem Bauauftrag (Ablauf je Paket, Schritte 1 und 8) setzt der Schreiber keinen Haken, und der Orchestrator trägt den Commit des grünen CI-Laufs erst danach als Beleg ein. Beide Kriterien sind offen und nicht als erfüllt behauptet. Prüfweg und Grenzen stehen im Howto, dazu das Teilergebnis der Probe unter Linux. Der Rest ist der vorgesehene nächste Schritt.
 
-## Offene Fragen an die Umbau-Sitzung
+## Antworten der Umbau-Sitzung (25. Dezember 2026)
 
-1. Fällt die öffentliche Form von `minimap ecs` (JSON-Argument, `explain`, `replay`, Server `studio`) weg, geht sie durchs Tor, oder bekommt sie eine Entscheidung als Ausnahme von A3?
-2. Dürfen `ecs.list` und `ecs.simulate` ohne App und damit ohne Tor antworten (`local`)?
-3. Bleiben die gleichnamigen `ecs_*`-Werkzeuge am Server `studio`? Dort gibt `ecs_edit` nur eine Kopie zurück, am Server `minimap` speichert es.
-4. design-studio/33 plant `load` und `save` für dasselbe Modell. Ersetzt eines der Paare das andere?
+1. **ECS-1:** Alles geht durchs Tor (A3, E31, Plan Zeile 793). Das JSON-Argument wird eine andere Schreibweise der Eingabe im Katalog, `explain` und `replay` werden lesende Operationen (`view`), der Bruch steht in `docs/breaking-changes.md`. Eine Ausnahme könnte nur der Nutzer verlangen.
+2. **ECS-3:** `ecs.list` und `ecs.simulate` antworten nicht ohne App; `app-not-running` bleibt, das Howto wird berichtigt.
+3. Die gleichnamigen `ecs_*`-Werkzeuge am Server `studio` bleiben bis #351 als bekannte Grenze, dann entfällt der Server.
+4. Offen, gehört zu design-studio/33 (M4): ob `load` und `save` oder das hier gebaute Paar bleibt.
+
+Kriterium 2 von Ticket 35 gilt als nicht belegt, bis agenten-zugriff/38 und 42 gebaut sind.
