@@ -10,7 +10,7 @@ import { computed, defineAsyncComponent, onBeforeUnmount, ref, useTemplateRef, w
 import type { Session } from '../../../../shared/session'
 import { useShownBuild } from '../../composables/use-shown-build'
 import type { Pane } from '../../frame/layout'
-import { worktreeFileOf, fileOf, readingOf, shellOf, terminalOf } from '../../frame/main-view'
+import { worktreeFileOf, fileOf, readingOf, shellOf, terminalOf } from '../../frame/content-queries'
 import { paneElementId } from '../../frame/pane-element'
 import { gitPaneOf, worktreePreviewOf } from '../../frame/pane-views'
 import { boxStyle, type Box } from '../../sessions/split-view'

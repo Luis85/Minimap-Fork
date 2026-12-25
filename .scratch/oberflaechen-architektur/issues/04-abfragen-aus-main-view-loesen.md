@@ -27,3 +27,5 @@
 
 - 2026-12-24, nachgeprüft auf `abbbc1c12` und auf `ready-for-agent` gesetzt (Luis: nachprüfen und freigeben). `frame/main-view.ts` hat 564 Zeilen; `advance` steht bei `:476`, `leavingOf` bei `:505`, die Abfragen `terminalOf` bis `fileOf` bei `:522` bis `:562`. Der Befund gilt, die Zeilennummern sind verschoben. Blockiert oberflaechen-architektur/27.
 - 2026-12-24, für den Autopilot nachgeführt: Prüfweg nach `AGENTS.md` (schnelle Schleife lokal, CI am Pull Request).
+- 2026-12-25, gebaut: Die Abfragen (`terminalOf`, `readingOf`, `shellOf`, `ticketCopyOf`, `worktreeFileOf`, `gitDiffOf`, `worktreeDiffOf`, `gitRemoteBranchesOf`, `fileOf`, `leavingOf`, `leftContents`) stehen in `src/renderer/src/frame/content-queries.ts`, Test `tests/unit/renderer/src/frame/content-queries.node.test.ts`. `overviewWorktreeOf` und `worktreeHereOf` standen schon vorher in `frame/worktree-here.ts` und bleiben dort.
+  - Messung mit der Zählung von ESLint `max-lines` (ohne Leerzeilen und Kommentare): `main-view.ts` vorher 386, ohne die Abfragen 345, also noch über der Grenze. Darum zog zusätzlich `uncovered` (rechnet nur in einem Tab) unverändert nach `frame/tab-view.ts`: jetzt 338.
