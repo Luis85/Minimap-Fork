@@ -177,3 +177,12 @@ Reste, alle P2:
 | ECS-N4 | `src/shared/agent-api/operations/ecs.ts`, `ecs-decision.ts` | „`second` höchstens `top`“ fehlt in Hilfe und MCP, der Fehler nennt kein Feld. Ebenso „höchstens eine Nachkommastelle“, das auch im Howto fehlt: `95.55` wird abgelehnt | ein Satz zu beidem in den Beschreibungen von `simulate` und `explain` |
 | ECS-N5 | `src/shared/agent-api/cli-face.ts`, `shellWord`; `docs/howto/ecs-cli-mcp.md` | Das Beispiel für `ecs edit` passt nur zu POSIX-Shells, nicht zu `cmd.exe` und Windows PowerShell 5.1 (abgeleitet, nicht auf Windows ausgeführt) | Schreibweise für Windows nennen, mindestens das Beispiel kennzeichnen |
 | ECS-N6 | `src/shared/agent-api/cli-face.ts`, `objectForm` | `autopilots propose` zeigt die freien Zuordnungen `where` und `inputs` als leeres `{}` | `additionalProperties` als `{"<key>": …}` zeigen, mit Test |
+
+## Nachprüfung von ECS-N3 bis N6, 25. Dezember 2026
+
+Ein Prüfer und ein Gegenprüfer auf `1da6c7132` (`pr-369/befunde-ecs-rest`). **Alle vier sind weg, darf gemergt werden.** Kein neuer Befund.
+
+- **ECS-N3:** Mit dem alten Code braucht „viele Verweise“ 7,2 bis 9,8 s (Grenze 2 s), mit dem neuen höchstens 0,4 s, auch unter Last.
+- **ECS-N4:** Beide Grenzen stehen in Hilfe, MCP-Beschreibung und Howto; über alle Zehntelwerte keine Abweichung vom Code.
+- **ECS-N5:** Die Schreibweisen für `cmd.exe` und Windows PowerShell 5.1 kommen am Parser richtig an, mit nachgebauter Zerlegung. Auf echtem Windows nicht geprüft.
+- **ECS-N6:** Keine Hilfe des Katalogs zeigt noch ein leeres `{}`.

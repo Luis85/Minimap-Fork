@@ -53,7 +53,8 @@ Stand: 25. Dezember 2026, 12:30 UTC, `pr-369/stand` auf `cb70ecfb9`, `pr-357/sta
 | AGENT-N1 | siehe `agent-im-composer.md` | Improvement | `pr-369/befunde-agent-fenster` | nachgeprüft auf `a8a26082f`, gemergt `2d25f322d` |
 | AGENT-N2 bis N7 | siehe `agent-im-composer.md` | Improvement | nicht gemeldet | offen; N6 mit AGENT-7, N7 als Kriterium in Ticket 75 |
 | AGENT-7 bis AGENT-15 | siehe `agent-im-composer.md` | Improvement | `pr-369/befunde-*` | offen; AGENT-10 im Bau |
-| AGENT-16 bis 19 (P2) | siehe `agent-im-composer.md` | Improvement | nicht gemeldet | im Bau |
+| AGENT-16 bis 19 (P2) | siehe `agent-im-composer.md` | Improvement | `pr-369/befunde-agent-oberflaeche` | weg auf `d1272614b`, Merge erst mit AGENT-24 und 25 |
+| AGENT-31 (mit AGENT-N2), AGENT-32 (P2) | siehe `agent-im-composer.md` | Improvement | nicht gemeldet | offen |
 | ABGLEICH-1 (P2, E259) | siehe `abgleich-main-333.md` | Bau Umbau | `pr-369/workflows-78` | nachgeprüft auf `79a04c6f1`, gemergt `0566cb374` |
 | ABGLEICH-2 bis 5 (P2) | siehe `abgleich-main-333.md` | Bau Umbau | nicht gemeldet | offen, nach #351 |
 | ABGLEICH-6 bis 9 (P2) | siehe `abgleich-main-351.md` | Bau Umbau | nicht gemeldet | offen; 9 gehört zu AZ31-10 |
@@ -65,9 +66,9 @@ Stand: 25. Dezember 2026, 12:30 UTC, `pr-369/stand` auf `cb70ecfb9`, `pr-357/sta
 | Kit-Leser 4 und 5 | `tests/unit/scripts/pr-record-app.test.ts` | Improvement | `pr-369/befunde-kit-akte` | nachgeprüft auf `f3f547150`, Merge mit KIT-13 |
 | KIT-5 bis KIT-7 | `scripts/project-kit/run.ts`, `pull-requests.ts`, `commands/status.ts`, `commands/workflows.ts` | Improvement | `pr-369/befunde-kit-akte` | nachgeprüft auf `f3f547150`, Merge mit KIT-13 |
 | ECS-5 | `src/shared/studio/ecs-objects.ts`, `src/shared/studio/product-definitions.ts` | Improvement | `pr-369/befunde-ecs-laufzeit` | erledigt, gemergt `0237ea555` |
-| ECS-N3 | `tests/unit/shared/studio/product-definitions.load.test.ts` | Improvement | `pr-369/befunde-ecs-laufzeit` oder folgend | offen |
+| ECS-N3 | `tests/unit/shared/studio/product-definitions.load.test.ts` | Improvement | `pr-369/befunde-ecs-rest` | nachgeprüft auf `1da6c7132`, darf gemergt werden |
 | ECS-N1, ECS-N2 (Rest von ECS-7) | `docs/howto/ecs-cli-mcp.md`, `docs/breaking-changes.md`, Ticket studio-ecs/35 und ein Folgeticket | Improvement | `pr-369/befunde-ecs-hilfe` (mit REL-50, 51) | nachgeprüft auf `9f51945bf` mit REL-50, 51, erledigt, gemergt `35d27a999` |
-| ECS-N4 bis N6 | siehe `ecs-ueber-katalog.md` | Improvement | nicht gemeldet | offen |
+| ECS-N4 bis N6 | siehe `ecs-ueber-katalog.md` | Improvement | `pr-369/befunde-ecs-rest` | nachgeprüft auf `1da6c7132`, darf gemergt werden |
 | SPUR-N1 | `src/shared/workflow/plan-gaps.ts` | Umbau | nicht gemeldet | erledigt, gemergt `e1c82e0bf` |
 | SPUR-N2 (P2) | `src/shared/workflow/plan-gaps.ts`, siehe `projekt-kit-spur.md` | Bau Umbau | `pr-369/geteilte-domaene-16` | nachgeprüft auf `9f703a751`, gemergt `12514c962` |
 | KOPPLUNG-N3 | `src/main/adapters/remote-control/pairing-log.ts`, `src/main/diagnostics/logger.ts` | Improvement | `pr-369/befunde-kopplung-absender` | erledigt, gemergt `c2d738441` |
