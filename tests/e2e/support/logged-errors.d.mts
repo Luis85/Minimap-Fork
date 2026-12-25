@@ -13,6 +13,12 @@ export declare function allowMainError(pattern: {
   reason: string
 }): void
 export declare function noteClaudeBetweenCases(now: { claudeMissing: boolean }): void
+export declare function noteAppLaunch(): void
+export declare function awaitFirstPoll(
+  session: { app: ElectronApplication | undefined; current: Page | undefined },
+  claudeMissing: boolean,
+  until: (condition: () => unknown) => Promise<unknown>
+): Promise<void>
 export declare function beginCaseErrors(start: { claudeMissing: boolean }): void
 export declare function drainLogs(app: ElectronApplication | undefined): Promise<void>
 export declare function finishCaseErrors(end?: { skipped?: boolean; claudeMissing?: boolean }): string[]
