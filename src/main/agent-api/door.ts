@@ -26,6 +26,7 @@ import {
 } from '../../shared/agent-api/door-frames'
 import { idsOf, LIST_WAIT_MS, sameList } from '../../shared/agent-api/door-list'
 import type { StopRefusal } from '../../shared/agent-api/own-commands'
+import type { TokenCommand } from '../../shared/agent-api/client-token-frames'
 import { heldBy } from '../../shared/util/async-iterable'
 import type { PresentedTokens } from './callers'
 import type { AgentApiGate, NoCaller, RecognizedCaller } from './gate'
@@ -51,6 +52,16 @@ interface DoorParts {
 
 async function* streamReplies(elements: AsyncIterable<StreamElement>): AsyncGenerator<DoorReply> {
   for await (const element of elements) yield doorStreamReply(element)
+}
+
+async function stopReply({ stop }: DoorParts, signal?: AbortSignal): Promise<DoorReply> {
+  const answer = (await stop?.(signal)) ?? { reason: 'not-served' }
+  return 'ok' in answer ? doorStopping() : refusedReply(answer.reason)
+}
+
+async function tokenReply({ tokens }: DoorParts, command: TokenCommand, signal?: AbortSignal): Promise<DoorReply> {
+  const answer = (await tokens?.(command, signal)) ?? { reason: 'not-loaded' }
+  return 'ok' in answer ? doorTokenReply(answer.value) : refusedReply(answer.reason)
 }
 
 /** Was die Tür mit einer Zeile tut: eine Antwort, bei einem Strom seine Zeilen. */
@@ -85,14 +96,8 @@ export function createAgentDoor(parts: DoorParts): DoorAnswer {
     if ('reason' in request) return refusedReply(request.reason)
     try {
       // Vor dem Aufrufer und am Schalter `mcpServerMinimap` vorbei: Eigene Rahmen sind keine Operationen und brauchen kein Token.
-      if ('stop' in request) {
-        const answer = (await parts.stop?.(signal)) ?? { reason: 'not-served' }
-        return 'ok' in answer ? doorStopping() : refusedReply(answer.reason)
-      }
-      if ('token' in request) {
-        const answer = (await parts.tokens?.(request.token, signal)) ?? { reason: 'not-loaded' }
-        return 'ok' in answer ? doorTokenReply(answer.value) : refusedReply(answer.reason)
-      }
+      if ('stop' in request) return await stopReply(parts, signal)
+      if ('token' in request) return await tokenReply(parts, request.token, signal)
       const caller = parts.callerOf({ agentToken: request.tokens.agent, clientToken: request.tokens.client })
       if ('list' in request) return await offered(caller, request.list.known, signal)
       const { operation, input, folder } = request
