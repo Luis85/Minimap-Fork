@@ -378,6 +378,47 @@ export interface ExtensionPaneKind {
     readonly component: object;
     readonly notice: string;
 }
+/**
+ * Wo eine Ansicht stehen darf (`unstable`, oberflaechen-architektur/21): linke Leiste, Hauptbereich, ein Feld des
+ * Hauptbereichs, rechte Leiste.
+ */
+export type ViewRegion = 'left' | 'main' | 'pane' | 'right';
+/**
+ * Eine Angabe einer Ansicht aus `contributes.views` (`unstable`), beschrieben wie eine Einstellung. Ohne `default` ist
+ * sie Pflicht; ein falscher Wert macht die Angaben ungültig, statt auf die Vorgabe zu fallen.
+ */
+export type ExtensionViewParam = {
+    readonly type: 'boolean';
+    readonly default?: boolean;
+} | {
+    readonly type: 'number';
+    readonly min?: number | undefined;
+    readonly max?: number | undefined;
+    readonly default?: number;
+} | {
+    readonly type: 'string';
+    readonly maxLength?: number | undefined;
+    readonly default?: string;
+} | {
+    readonly type: 'choice';
+    readonly options: readonly string[];
+    readonly default?: string;
+};
+/**
+ * Eine Ansicht im Manifest, `contributes.views` (`unstable`, oberflaechen-architektur/21): die Form, die Ansichten von
+ * Nutzer-Erweiterungen haben werden. Bis zu deren eigenem Plan lehnt Minimap ein Manifest mit `views` ab
+ * (`invalid-manifest`). Ihre Typ-ID ist `<id>.<name>`.
+ */
+export interface ExtensionView {
+    readonly regions: readonly ViewRegion[];
+    /** Name der Art, ein Schlüssel des eigenen Katalogs. */
+    readonly title: string;
+    /** Merkt die App sie in Anordnung und Tabs? Ohne Vorgabe. */
+    readonly stored: boolean;
+    /** Unter welchem Namen, wenn nicht unter der Typ-ID. */
+    readonly name?: string;
+    readonly params?: Readonly<Record<string, ExtensionViewParam>>;
+}
 /** Was ein Bündel einer Erweiterung exportiert (`export default defineExtension({ … })`). */
 export interface ExtensionModule {
     /** Läuft einmal beim ersten Gebrauch, vor dem ersten Befehl. */

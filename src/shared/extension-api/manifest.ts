@@ -20,9 +20,10 @@ import { diagnosticName } from '../diagnostics/extension'
 import { cliName } from '../contract/values'
 import { PAYLOAD_FIELDS, PAYLOAD_KEY, payloadWord, type ExtPayload } from '../contract/events/extension'
 import { coreEventNames } from '../contract/events'
-import { isRecord } from '../util/as-object'
+import { asObject, isRecord } from '../util/as-object'
 import { CAPABILITY_SIDES, isCapabilityName, userMayOffer } from '../capabilities/names'
 import { overviewAreas } from '../key-catalog'
+import type { ExtensionViewParam } from './api'
 import { placeIssues, USER_SUBMENUS, validUserKeys } from './manifest-places'
 import { RIBBON_ICONS } from '../search-icon'
 import { CORE_PLUGIN_RIBBON_AREAS, CORE_RIBBON_AREAS } from '../core-ribbon-areas'
@@ -290,19 +291,32 @@ export const MANIFEST_BYTES = 256_000
  */
 const REMOVED_FIELDS = ['provides'] as const
 
+/**
+ * Beiträge, die es für Kern-Erweiterungen gibt, für Nutzer aber noch nicht (oberflaechen-architektur/21, Entscheidung
+ * 108): ungültig statt still gestrichen, damit die Liste der Erweiterungen den Grund nennt.
+ */
+const CORE_ONLY_CONTRIBUTIONS = ['views'] as const
+
+/** Die gesperrten Beiträge, die ein Manifest nennt, als Pfade. */
+function coreOnlyIssues(json: unknown): string[] {
+  const contributes = asObject(asObject(json)['contributes'])
+  return CORE_ONLY_CONTRIBUTIONS.filter((kind) => Object.hasOwn(contributes, kind)).map((kind) => `contributes.${kind}`)
+}
+
 /** Liest `extension.json` (schon als JSON geparst). */
 export function readManifest(json: unknown): ManifestRead {
   const removed = isRecord(json) ? REMOVED_FIELDS.filter((field) => Object.hasOwn(json, field)) : []
   const parsed = v.safeParse(manifestSchema, json)
   const issues = [
     ...removed,
+    ...coreOnlyIssues(json),
     ...(parsed.success ? crossIssues(parsed.output) : parsed.issues.map((issue) => v.getDotPath(issue) ?? ''))
   ]
   return parsed.success && issues.length === 0 ? { manifest: parsed.output } : { reason: 'invalid-manifest', issues }
 }
 
-/** Das Schema des Werts einer Einstellung, ohne Vorgabe. */
-function valueSchema(spec: SettingSpec): v.GenericSchema {
+/** Das Schema des Werts einer Einstellung oder der Angabe einer Ansicht, ohne Vorgabe. */
+function valueSchema(spec: ExtensionViewParam): v.GenericSchema {
   switch (spec.type) {
     case 'boolean':
       return v.boolean()
@@ -328,6 +342,20 @@ export function settingSchemaOf(spec: SettingSpec, { strict = false } = {}): v.G
   const schema = valueSchema(spec)
   return strict ? schema : v.fallback(v.optional(schema, spec.default), spec.default)
 }
+
+/**
+ * Das Schema der Angaben einer Ansicht aus dem Manifest (`contributes.views.<name>.params`): Eine fehlende Angabe mit
+ * Vorgabe bekommt sie, eine falsche macht die Angaben ungültig, anders als bei einer Einstellung.
+ */
+export const viewParamsSchemaOf = (params: Readonly<Record<string, ExtensionViewParam>>): v.GenericSchema =>
+  v.object(
+    Object.fromEntries(
+      Object.entries(params).map(([name, spec]) => [
+        name,
+        spec.default === undefined ? valueSchema(spec) : v.optional(valueSchema(spec), spec.default)
+      ])
+    )
+  )
 
 /**
  * Das Schema der Nutzlast eines eigenen Ereignisses aus dem Manifest: jedes Feld da, keins dazu, Kennungen als eine

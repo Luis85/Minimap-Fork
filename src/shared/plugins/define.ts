@@ -11,6 +11,7 @@ import type { AppMenuState, AppSubmenu } from '../app-menu-commands'
 import type { KeySpec } from '../command-keys'
 import type { Entry } from '../contract/define'
 import type { CoreEventEntry } from '../contract/events/define'
+import type { ViewRegion } from '../extension-api/api'
 import type { InterceptLevel } from '../extension-api/intercept'
 import type { OverviewAreaId } from '../key-catalog'
 import type { RibbonIcon, SearchIcon } from '../search-icon'
@@ -174,6 +175,31 @@ interface PluginPaneKind {
 }
 
 /**
+ * Eine Ansicht (oberflaechen-architektur/21, `unstable`): was in linker Leiste, Hauptbereich, Feld oder rechter Leiste
+ * steht. Ihre Typ-ID ist `<erweiterung>.<name>` (`viewTypeOf`), nur der Schlüssel des Registers; gemerkt wird sie unter
+ * `name`. Den Lader gibt der Renderer-Teil (`views`), das Register steht in `src/renderer/src/frame/view-register.ts`.
+ */
+export interface PluginView<M = CatalogPart> {
+  readonly regions: readonly ViewRegion[]
+  /** Name der Art, etwa im Menü; liest nur den eigenen Katalog. */
+  title(m: M): string
+  /** Merkt die App sie in Anordnung und Tabs? Ohne Vorgabe: Jede Ansicht sagt es (Entscheidung 105). */
+  readonly stored: boolean
+  /**
+   * Ihr heutiger Name in Anordnung und Speicher, etwa `session`; ohne Angabe die Typ-ID. Teilen sich Ansichten einen
+   * Namen, sagt jede mit `takes` in ihrem Renderer-Teil, welche Angaben sie zeigt.
+   */
+  readonly name?: string
+  /** Das Schema ihrer Angaben; ohne nimmt sie keine. */
+  readonly params?: v.GenericSchema
+  /**
+   * Gleich geladen statt erst beim Zeigen. Nur Kern-Erweiterungen (`pluginProblem`), und nur, was in der Liste von
+   * `tests/unit/shared/plugins/views.test.ts` steht (Entscheidungen 71 und 101).
+   */
+  readonly eager?: true
+}
+
+/**
  * Die Beschriftung einer Einstellung in der Liste der Erweiterungen (erweiterungen/07, Q18): ihr Titel, bei einer
  * Auswahl (`v.picklist`) dazu je Wert sein Name.
  */
@@ -197,7 +223,8 @@ interface PluginSpec<
   Caps extends readonly string[] = readonly string[],
   E extends readonly PluginEvent<Id>[] = readonly PluginEvent<Id>[],
   I extends PluginIntercepts = PluginIntercepts,
-  Ops extends readonly PluginOperation<Id>[] = readonly PluginOperation<Id>[]
+  Ops extends readonly PluginOperation<Id>[] = readonly PluginOperation<Id>[],
+  V extends Readonly<Record<string, PluginView<M>>> = Readonly<Record<string, PluginView<M>>>
 > {
   /** Kleinbuchstaben, Ziffern und `-`: taugt für die CLI (Q24). */
   readonly id: Id
@@ -250,6 +277,8 @@ interface PluginSpec<
   readonly ribbonAreas?: R
   /** Inhaltsarten der Felder (erweiterungen/08): je Art die Endungen ihrer Dateien. */
   readonly paneKinds?: Readonly<Record<string, PluginPaneKind>>
+  /** Ansichten (oberflaechen-architektur/21, `unstable`), je Name; die Lader gibt der Renderer-Teil. */
+  readonly views?: V
   /**
    * Die Fähigkeiten des Kerns, die sie anbietet (erweiterungen/26, `src/shared/capabilities/`); die Umsetzung gibt
    * ihr Teil (`capabilities: { '<name>': … }`). Nennen die Daten eine, verlangt der Teil sie beim Übersetzen.
@@ -327,11 +356,12 @@ export function definePlugin<
   const E extends readonly PluginEvent<NoInfer<Id>>[] = readonly [],
   const I extends PluginIntercepts = Record<never, never>,
   const Ops extends readonly PluginOperation<NoInfer<Id>>[] = readonly [],
-  C extends Readonly<Record<string, ContractArea>> = Record<never, never>
+  C extends Readonly<Record<string, ContractArea>> = Record<never, never>,
+  const V extends Readonly<Record<string, PluginView<M>>> = Readonly<Record<string, PluginView<M>>>
 >(
-  spec: PluginSpec<Id, 'core', C, M, S, Cmd, P, U, UI, R, Caps, E, I, Ops>
-): Defined<Id, C, M, S, Cmd, P, U, UI, R, Caps, E, I, Ops> {
-  return spec as Defined<Id, C, M, S, Cmd, P, U, UI, R, Caps, E, I, Ops>
+  spec: PluginSpec<Id, 'core', C, M, S, Cmd, P, U, UI, R, Caps, E, I, Ops, V>
+): Defined<Id, C, M, S, Cmd, P, U, UI, R, Caps, E, I, Ops, V> {
+  return spec as Defined<Id, C, M, S, Cmd, P, U, UI, R, Caps, E, I, Ops, V>
 }
 
 /** Was `definePlugin` liefert: Mit Vertrag ist `contract` gesetzt, ohne bleibt es offen (Kern-Erweiterungen). */
@@ -348,24 +378,35 @@ type Defined<
   Caps extends readonly CapabilityName[],
   E extends readonly PluginEvent<Id>[],
   I extends PluginIntercepts,
-  Ops extends readonly PluginOperation<Id>[]
-> = PluginSpec<Id, 'core', C, M, S, Cmd, P, U, Given<UI>, Given<R>, Caps, E, I, Ops> &
+  Ops extends readonly PluginOperation<Id>[],
+  V extends Readonly<Record<string, PluginView<M>>>
+> = PluginSpec<Id, 'core', C, M, S, Cmd, P, U, Given<UI>, Given<R>, Caps, E, I, Ops, Given<V>> &
+  // Genannte Ansichten sind da: Der Renderer-Teil und Tests lesen sie ohne Abfrage.
+  ([keyof Given<V>] extends [never] ? unknown : { readonly views: V }) &
   ([keyof C] extends [never] ? unknown : { readonly contract: C })
 
 /**
- * Ohne `uiCommands` (oder `ribbonAreas`) bleibt der Parameter bei seiner Schranke (ein Index über `string`); dann
+ * Ohne `uiCommands` (oder `ribbonAreas`, `views`) bleibt der Parameter bei seiner Schranke (ein Index über `string`); dann
  * keine. Eine Vorgabe statt dieser Prüfung nähme den Titeln den Typ ihres Parameters (TS7006).
  */
 type Given<UI> = string extends keyof UI ? Record<never, never> : UI
 
 /**
  * Der Name eines Beitrags im Register: Kern-Erweiterungen behalten ihn, Nutzer-Erweiterungen (aus dem Manifest,
- * `manifestToPlugin`) bekommen `<id>.`. Nur hier entsteht `<id>.<name>`; zurück geht es mit `ownerOf`.
+ * `manifestToPlugin`) bekommen `<id>.`. Nur hier und in `viewTypeOf` entsteht `<id>.<name>`; zurück geht es mit
+ * `ownerOf`.
  */
 export type NameIn<P extends Plugin, K extends string> = NonNullable<P['origin']> extends 'user' ? `${P['id']}.${K}` : K
 
 export const nameIn = (plugin: Pick<Plugin, 'id' | 'origin'>, name: string): string =>
   plugin.origin === 'user' ? `${plugin.id}.${name}` : name
+
+/**
+ * Die Typ-ID einer Ansicht (oberflaechen-architektur/21, Entscheidung 22): `<erweiterung>.<name>`, auch beim Kern. IDs
+ * und Namen haben keinen Punkt (`pluginProblem`), zwei Erweiterungen verschiedener `id` treffen sich darum nie. Seite,
+ * Ribbon-Bereich und Inhaltsart sind andere Arten und dürfen denselben Namen tragen.
+ */
+export const viewTypeOf = (plugin: Pick<Plugin, 'id'>, name: string): string => `${plugin.id}.${name}`
 
 /**
  * Der Befehl „Gehe zu“ eines Ribbon-Bereichs (erweiterungen/29, Entscheidung 7): im Kern `go-<bereich>`, bei einer
@@ -378,8 +419,8 @@ export const goCommandOf = (plugin: Pick<Plugin, 'id' | 'origin'>, area: string)
 export const CLI_NAME = /^[a-z][a-z0-9-]*$/
 
 /**
- * Was der Typ nicht sagen kann, beim Eintrag in das Register: IDs für die CLI (Q24) und die Kanäle einer
- * Nutzer-Erweiterung unter `ext.<id>.` (Q20). Eine Kennung statt eines Satzes, wie bei `plugin-duplicate`; ohne
+ * Was der Typ nicht sagen kann, beim Eintrag in das Register: IDs für die CLI (Q24), die Kanäle einer
+ * Nutzer-Erweiterung unter `ext.<id>.` (Q20) und dass keine Nutzer-Erweiterung eine Ansicht gleich laden lässt (`eager`). Eine Kennung statt eines Satzes, wie bei `plugin-duplicate`; ohne
  * Befund `undefined`. Für eine Nutzer-Erweiterung ist das ein Ergebnis (`registerPlugins`, erweiterungen/25), für
  * den Kern ein Programmierfehler (`checkedPlugins` wirft).
  */
@@ -389,13 +430,16 @@ export function pluginProblem(plugin: Plugin): string | undefined {
     ...Object.keys(plugin.menuCommands),
     ...Object.keys(plugin.uiCommands ?? {}),
     ...Object.keys(plugin.ribbonAreas ?? {}),
-    ...Object.keys(plugin.paneKinds ?? {})
+    ...Object.keys(plugin.paneKinds ?? {}),
+    ...Object.keys(plugin.views ?? {})
   ]
   const badName = names.find((id) => !CLI_NAME.test(id))
   if (badName !== undefined) return `plugin-command-id:${plugin.id}:${badName}`
   const capability = capabilityProblem(plugin)
   if (capability !== undefined) return `plugin-capability:${plugin.id}:${capability}`
   if (plugin.origin !== 'user') return undefined
+  const eager = Object.entries(plugin.views ?? {}).find(([, view]) => view.eager)
+  if (eager) return `plugin-view-eager:${plugin.id}:${eager[0]}`
   const channels = Object.values(plugin.contract ?? {}).flatMap((area) =>
     Object.values(area).map(({ channel }) => channel)
   )
