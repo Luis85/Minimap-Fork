@@ -10,6 +10,7 @@ import { createGitHubClient } from '@src/main/adapters/github-cli'
 import { nodeGitFiles } from '@src/main/adapters/node-files/git-files'
 import { createAzurePullRequests } from '@src/main/azure-devops'
 import { createPullRequests, sourcePlatform } from '@src/main/pull-requests'
+import { loadState, saveState } from '@src/main/pull-requests/state'
 import { createWorkContexts } from '@src/main/work-contexts'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import type { PrAction } from '@src/shared/pull-requests'
@@ -114,11 +115,12 @@ async function setup(kind: Kind) {
   const workContexts = createWorkContexts(memoryWorkContextStore(), nodeGitFiles)
   workContexts.projectId = async () => ({ value: 'project' })
   const { appData } = memoryAppData()
+  const prProfile = jsonPullRequests(appData)
   const service = createPullRequests({
     git: fakeGit(),
     files: memoryFiles({}),
     workContexts,
-    prProfile: jsonPullRequests(appData),
+    prProfile,
     workflows: jsonWorkflows(appData),
     ports: { pullRequestGit: createPullRequestGit({ runGit }, client, added) }
   })
@@ -132,7 +134,13 @@ async function setup(kind: Kind) {
     const confirmed = { ...(repository && { repository }), ...(login && { login }), ...(account && { account }) }
     return change({ kind: 'merge', id, head, base, strategy: 'squash', ...confirmed, ...more })
   }
-  return { at, id, merged, sync, change, approve, merge }
+  /** Freigabe und offener Befund zugleich: Eine Kopplung bringt die Befunde des anderen Eintrags in einen freigegebenen PR. */
+  const approveInProfile = () => {
+    const state = loadState(prProfile, 'project')!
+    state.personal[id]!.approval = head + ':' + base
+    expect(saveState(prProfile, 'project', state)).toBe(true)
+  }
+  return { at, id, merged, sync, change, approve, approveInProfile, merge }
 }
 
 describe.each(['github', 'azure-devops'] as const)('Merge bei %s', (kind) => {
@@ -156,6 +164,17 @@ describe.each(['github', 'azure-devops'] as const)('Merge bei %s', (kind) => {
     ok(await change({ kind: 'note', id, head, text: 'Falsch' }))
     expect(await merge()).toEqual({ reason: 'unapproved' })
     expect(merged).not.toHaveBeenCalled()
+  })
+  it('geht nicht mit offenem Befund neben einer Freigabe, erst wenn er erledigt ist', async () => {
+    const { id, merged, change, approveInProfile, merge } = await setup(kind)
+    ok(await change({ kind: 'note', id, head, text: 'Falsch' }))
+    approveInProfile()
+    expect(await merge()).toEqual({ reason: 'unapproved' })
+    expect(merged).not.toHaveBeenCalled()
+    ok(await change({ kind: 'resolve', id, index: 0 }))
+    approveInProfile()
+    ok(await merge())
+    expect(merged).toHaveBeenCalledOnce()
   })
   it('geht nicht mit einem bekannten Blocker', async () => {
     const { at, merged, sync, approve, merge } = await setup(kind)
