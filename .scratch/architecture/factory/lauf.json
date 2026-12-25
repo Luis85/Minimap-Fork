@@ -340,7 +340,8 @@
       "text": "Agenten dürfen ein Feature nicht als vorrangig (Fastlane) markieren, das hast du schon entschieden. Soll das auch für Pull Requests gelten?",
       "recommendation": "Ja, Vorrang vergibt überall nur der Mensch.",
       "why": "Sonst könnte ein Agent die Reihenfolge über den Umweg des Pull Requests ändern.",
-      "asks": "Darf auch das Label fastlane an einem Pull Request nur der Mensch setzen, wie am Feature?"
+      "asks": "Darf auch das Label fastlane an einem Pull Request nur der Mensch setzen, wie am Feature?",
+      "answer": "Ja, im Chat entschieden, E264"
     },
     {
       "id": "datei-an-chat-rand",
