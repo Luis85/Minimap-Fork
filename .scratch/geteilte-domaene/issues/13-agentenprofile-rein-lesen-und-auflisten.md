@@ -22,3 +22,7 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
   - Prüfung: standard · Unit-Test mit gültigen und ungültigen Profilen · manual
 
 ## Comments
+
+- Ort: `src/shared/agent-profiles/read.ts` (vorher `src/main/agent-profiles/markdown.ts`), Tests in `tests/unit/shared/agent-profiles/read.test.ts`. `src/main/agent-profiles/index.ts` reicht das Format nicht weiter; die Aufrufer importieren es direkt.
+- Für 17: `listProfiles(namen, textOf)` nimmt die Dateinamen von `.minimap/agents` und einen Leser und reicht dessen eigene Gründe durch. Es zählen dieselben Dateien wie in der Inbox, eine Datei mit unpassendem Namen steht als `id-mismatch` in der Liste. Ein Bündel daraus enthält kein Modul aus `src/shared/i18n/`.
+- Abweichung von der Erhebung: `agentsIn` (`src/main/app/access-parts.ts`) nennt weiter jede Datei, deren Name eine ID ist, ohne sie zu lesen. Es teilt nur die Namensregel (`profileIdOf`); mit der Liste fielen Agenten mit ungültigem Profil aus der Zugriffsanzeige.
