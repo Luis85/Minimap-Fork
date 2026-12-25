@@ -26,3 +26,7 @@ Nicht geprüft: E2E lokal, Windows, macOS, Screenreader.
 ## Nachprüfung `pr-357/befunde-main-79` auf `6ea3b2a44da3d845788f14b088c910bc53db772c`
 
 **RAHMEN79-1 bis 4 sind weg, mergebar** nach `7e6ae43cb`. Fünf Dateien: vier Dokumente und ein Kommentar in `ModalDialog.vue`, kein Verhalten, kein Kriterium, keine Erwartung geändert. 615 Regeltests grün. Allein gelesen.
+
+## Entwurf nachgezogen: `pr-357/main-79-entwurf` auf `93adfcce9ffc72e2af35d84891df82333088acb1`
+
+**Mergebar** nach 6ea3b2a44. Nur Dokumente, 615 Regeltests grün. Gegen die angenommene Fassung f5520c3c0 sind allein Zahlen nachgemessen und die Nachträge zu #79 aus dem Stand erhalten; keine Entscheidung und kein Kriterium des Nutzers geändert. `boardEditor` ist als `whiteboard.board-editor` ergänzt und als nicht einzeln bestätigt gekennzeichnet: Das braucht noch das Ja des Nutzers, spätestens vor Ticket 62.

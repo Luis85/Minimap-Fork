@@ -16,3 +16,12 @@
 ## M2-TYPEN-1, Nachprüfung `2db130cf5f13d25bb33d1bfb58c0a32079cce2b6` (`pr-369/befunde-m2-typen`)
 
 **Mergebar.** Die Typprüfung der E2E ist grün, 622 Regeltests grün. Drei Dateien, neun Zeilen, keine Unterdrückung, keine geänderte Konfiguration; `Reflect.deleteProperty` wirkt hier wie `delete`, die Antwort des Inspektors wird jetzt mit Schema gelesen. Keine Erwartung geändert. Allein gelesen, E2E nicht gefahren: Das belegt der CI-Lauf auf dem Stand danach.
+
+## Volle lokale Prüfung auf `6195ca05c4fba83fac7952452f6d8d416c92b923`, fertig 25. Dezember 2026, 16:28 UTC
+
+- Unit-Tests: 37.559 grün, 13 rot, genau die auf dieser Maschine auch ohne uns roten. Regeltests im `check:fast` 960 grün.
+- Typprüfung der E2E rot (M2-TYPEN-1, behoben auf 2db130cf5). `access-register.test.ts` hatte 452 Zeilen, inzwischen geteilt. `oxlint` in `check:push` brach mit SIGKILL ab (Speicher), der Lauf in `check:fast` ist grün.
+- `quality:change` rot: die bekannten Stellen aus QUALITAET-2 und eine neue:
+
+**QUALITAET-3 (P1, owner improvement, hält den Schnitt M2):** *Regel: Eine Änderung darf keinen Befund hinzufügen, kein Wert über kognitiv 15.* `src/main/app/minimap-cli.ts:112` `runMinimapCli` liegt bei kognitiv 18, durch agenten-zugriff/38 (473224a58), auch auf 2db130cf5. Damit wären `quality:health` und die CI eines bereiten Pull Requests rot. Vorschlag: den Weg für Ströme in eine eigene Funktion ziehen, Ausgabe und Exit-Codes gleich lassen. Ich hatte 38 freigegeben, ohne das zu nennen; mein Fehler.
+
