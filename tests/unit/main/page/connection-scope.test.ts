@@ -74,6 +74,17 @@ describe('WindowPart', () => {
     expect(part.find(scope)).toBeUndefined()
   })
 
+  it('nennt die Teile aller Bereiche, die leben', () => {
+    const part = new WindowPart<{ dispose(): void }>()
+    const [one, two] = [new ConnectionScope(vi.fn()), new ConnectionScope(vi.fn())]
+    const [first, second] = [one, two].map((scope) => part.of(scope, () => resource('teil')))
+    expect(part.all()).toEqual([first, second])
+    one.dispose()
+    expect(part.all()).toEqual([second])
+    part.dispose()
+    expect(part.all()).toEqual([])
+  })
+
   it('endet als Ganzes vor den Fenstern: jeder Teil einmal, danach entsteht keiner mehr (erweiterungen/07)', () => {
     const part = new WindowPart<{ dispose(): void }>()
     const [one, two] = [new ConnectionScope(vi.fn()), new ConnectionScope(vi.fn())]

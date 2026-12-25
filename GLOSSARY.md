@@ -253,6 +253,28 @@ Eine Datei `issues/NN-slug.md` in einem Feature, im Format des lokalen Trackers 
 _Avoid_: Issue (in der Oberfläche), Karte (das ist nur seine Darstellung im Board), Aufgabe
 _English_: Ticket
 
+**Release**:
+Ein geplanter oder ausgelieferter Stand des Produkts: eine Datei `releases/plan/<version>.md` im Basisordner (Vorgabe `.scratch/`) mit Version (SemVer, gleich dem Dateinamen), Name, geplantem und tatsächlichem Datum, Status (geplant, in Arbeit, veröffentlicht, abgesagt) und Umfang aus Epics, Features und Tickets ([ADR 0042](docs/adr/0042-releases-als-markdown-dateien-im-backlog.md)). Der Fortschritt kommt aus den Tickets im Umfang; „Veröffentlichen …“ hält die erledigten als `shipped` fest, danach bleibt das Release fest. Dazu Freigabekriterien (`criteria`, mit oder ohne Bezug auf ein Ticket), ein Entwurf der Release Notes im Text und nach dem Veröffentlichen die Meldungen (`follow_ups`). Minimap plant und dokumentiert Releases in der Ansicht „Releases“ im *Feature Backlog*, einer Planungsfläche mit einer Bahn je offenem Release; ein Ticket ohne Feature liegt im Sammel-Feature „Ohne Feature“; Pakete, Tags und GitHub-Releases baut der Release-Workflow (`pakete.yml`). Spec `.scratch/releases/spec.md`.
+Nicht die *Fassung* eines Workflows: „Veröffentlichen“ eines Workflows legt eine unveränderliche Fassung seiner Definition an, ein Release ist ein Stand des Produkts. Auch nicht die Bereiche `release` (Freigabekriterien des Early-Access-Releases) und `release-workflow` (Bauen und Veröffentlichen der Pakete).
+_Avoid_: Version (für das Release selbst; sie ist nur seine Nummer), Fassung, Meilenstein, Sprint
+_English_: Release
+
+**Planungsfläche** (_English_: planning surface):
+Die Ansicht der offenen *Releases* im *Feature Backlog*: links der Backlog als Baum aus Epics, Features und Tickets, rechts je offenem Release eine Bahn in der Reihenfolge der Versionen. Eine Karte auf eine Bahn ziehen nimmt sie in den Umfang; Positionen gibt es nicht. Züge werden gesammelt und erst mit „Speichern …“ nach dem Diff aller betroffenen Dateien geschrieben. Veröffentlichte und abgesagte Releases stehen unter „Abgeschlossen“.
+_Avoid_: Board (das ordnet Tickets nach Spalten), Roadmap, Canvas
+_English_: planning surface
+
+**Freigabekriterium** (_English_: release criterion):
+Eine Bedingung, die vor dem Veröffentlichen eines *Releases* erfüllt sein soll: ein Eintrag in `criteria` seiner Datei, mit Titel und entweder dem Bezug auf ein *Ticket*, dann kommt der Stand von dort, oder `done`, dann wird es von Hand abgehakt. Ein Ticket, das es nicht gibt, heißt „nicht gefunden“ und zählt als nicht erfüllt. Steht im Reiter „Freigabe“.
+Nicht das Akzeptanzkriterium eines Tickets und nicht die *Freigabe* im Studio.
+_Avoid_: Akzeptanzkriterium, Gate, Checkliste
+_English_: release criterion
+
+**Meldung** (am Release, _English_: report):
+Ein *Ticket*, das nach dem Veröffentlichen zu einem *Release* gemeldet und ihm von Hand zugeordnet wurde: eine Kennung `<bereich>/NN` in `follow_ups` der Release-Datei, dem einzigen Feld in deren Kopf, das Minimap an einem veröffentlichten Release noch schreibt. Von selbst kommt nichts dazu.
+_Avoid_: Bug (das ist ein Typ des Tickets), Nachtrag, Folgeticket
+_English_: report
+
 **Idee** (_English_: idea):
 Der Anfang eines Vorhabens auf Ebene des Produkts (warum, für wen), vor jedem Feature: eine Datei `.scratch/ideen/NN-slug.md` mit Titel, Beschreibung und Status. Ein Feature nennt seine Ideen mit `ideas:` in seiner `spec.md`; die Idee listet nichts. Status als Wort: *offen*, *verfolgt* (ein Feature nennt sie), *umgesetzt* (alle ihre Features geschlossen), *verworfen*; geschrieben werden nur *offen* und *verworfen*. Eine Idee ohne Feature heißt auf der *Projektkarte* *unerkundet*. Was die Ideation des Studios erzeugt, heißt in Doku und Code *Entwurf*, auch wenn das Studio „Neue Idee“ anbietet. Siehe [ADR 0036](docs/adr/0036-ideen-und-pull-requests-in-markdown.md).
 _Avoid_: Vorhaben, Wunsch, Epic (für eine Idee)

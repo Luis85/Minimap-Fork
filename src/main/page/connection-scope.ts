@@ -96,6 +96,11 @@ export class WindowPart<D extends Disposable> implements Disposable {
     return scope.alive && !this.ended ? this.values.get(scope) : undefined
   }
 
+  /** Die Teile aller Verbindungen, die gerade leben. */
+  all(): D[] {
+    return [...this.live.values()].flatMap((scope) => this.find(scope) ?? [])
+  }
+
   dispose(): void {
     this.ended = true
     for (const [entry, scope] of [...this.live]) {

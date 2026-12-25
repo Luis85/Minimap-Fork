@@ -10,7 +10,7 @@ import {
 } from '@src/renderer/src/frame/pages'
 import { advance, viewOf } from '@src/renderer/src/frame/main-view'
 import { frameOf } from '../../../builders'
-import { viewKey } from '@src/renderer/src/frame/view-history'
+import { viewKey, type View } from '@src/renderer/src/frame/view-history'
 
 /** Das Register der Seiten (user-interface/10). */
 
@@ -40,6 +40,15 @@ describe('pages', () => {
     expect(pageResolves({ kind: 'board', feature: 'f', epic: 'e' }, facts)).toBe(true)
     expect(pageResolves({ kind: 'board', feature: 'weg' }, facts)).toBe(false)
     expect(pageResolves({ kind: 'board' }, facts)).toBe(false)
+  })
+
+  it('Zurück und Vor zeigen die Seite eines Releases nur, solange es die Datei gibt (releases/04)', () => {
+    const list: View = { kind: 'features', releases: 'open' }
+    const page: View = { ...list, release: '0.1.0.md' }
+    expect(pageResolves(page, { ...facts, releaseExists: (name) => name === '0.1.0.md' })).toBe(true)
+    expect(pageResolves(page, { ...facts, releaseExists: () => false })).toBe(false)
+    expect(pageResolves(list, { ...facts, releaseExists: () => false })).toBe(true)
+    expect(pageResolves(page, facts)).toBe(true)
   })
 
   it('kennt die Seite „Einstellungen“ als Seite ohne Angaben; Zurück und Vor zeigen sie immer (app-rahmen/65)', () => {

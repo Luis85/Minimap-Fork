@@ -125,6 +125,7 @@
       { "name": "prompts", "patterns": ["src/main/prompts/**"], "publicFiles": ["src/main/prompts/index.ts"] },
       { "name": "providers", "patterns": ["src/main/providers/**"], "publicFiles": ["src/main/providers/index.ts"] },
       { "name": "quit", "patterns": ["src/main/quit/**"], "publicFiles": ["src/main/quit/index.ts"] },
+      { "name": "releases", "patterns": ["src/main/releases/**"], "publicFiles": ["src/main/releases/index.ts"] },
       // Remote Control (remote-control): was das Handy sieht und was der Rechner von ihm annimmt.
       {
         "name": "remote-control",
@@ -241,6 +242,8 @@
       { "from": "chat-preview", "allow": ["page", "terminal"] },
       { "from": "environment", "allow": ["page"] },
       { "from": "outside-file-sync", "allow": ["page"] },
+      // Die Release-Dateien (releases/03): Den Basisordner des Boards reicht der Zusammenbau.
+      { "from": "releases", "allow": ["page"] },
       { "from": "platform", "allow": [] },
       { "from": "git", "allow": ["git-ports", "page", "platform", "terminal"] },
       { "from": "settings", "allow": ["page"] },
@@ -433,6 +436,7 @@
           "prompts",
           "providers",
           "quit",
+          "releases",
           "remote-control",
           "rename",
           "sessions",
