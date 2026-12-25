@@ -195,6 +195,28 @@ describe('Der Notstopp bleibt gemerkt, bis der Nutzer fortsetzt', { timeout: 60_
     await resumes(main.root)
   })
 
+  it('gilt auch, wenn ein anderer Weg den Ordner abonniert, während das wartende Abo noch nicht nachgefragt hat', async () => {
+    const { root, lock } = await repo()
+    const other = await repo()
+    app.open(other.root)
+    await opened(other.root)
+    await writeFile(lock, '')
+    app.open(root)
+    // Bis dahin sind die Abstände der Nachfragen gewachsen: Die nächste kommt erst nach den Prüfungen unten.
+    await pause(1_800)
+    // Aus dem anderen Projekt oder dem Tray.
+    expect(await app.delivery.emergency()).toEqual(ok)
+    await rm(lock)
+    app.delivery.subscribe(root, () => undefined)
+    await rests(root)
+    await app.delivery.configure(root, defaultDeliverySettings)
+    await works(root)
+    // Das wartende Abo kommt nach und hält den fortgesetzten Ordner nicht noch einmal an.
+    await pause(4_000)
+    await works(root)
+    expect(await paused(root)).toBe(false)
+  })
+
   it('hält einen Ordner, den beim Notstopp niemand geöffnet hatte, nicht an', async () => {
     const [stopped, untouched] = [await repo(), await repo()]
     app.open(stopped.root)
