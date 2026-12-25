@@ -68,6 +68,9 @@ async function folderFrom(
   return prepared
 }
 
+/** Gründe, nach denen offen ist, was der Auftrag bewirkte. */
+const UNCLEAR: readonly string[] = ['duplicate', 'uncertain', 'sensitive']
+
 /** Ob das Fenster des Auftrags fehlt oder zwischendurch fehlte: Was dann abgewiesen wurde, lag an ihm. */
 function watchWindow(owns: Delivery['owns'], page: Owner | undefined) {
   let gone = false
@@ -224,17 +227,17 @@ export function createDispatch(parts: Delivery) {
       paused.set(runId, [...(paused.get(runId) ?? []), command])
       return
     }
-    const { interventions } = reply
-    if ('reason' in reply && !['duplicate', 'uncertain', 'sensitive'].includes(reply.reason)) {
-      if (state.status !== 'stopped' && state.status !== 'cancelled')
-        accept(runs.hold(runId, sequence, invocationId, reply.reason, interventions), page)
-      return
-    }
-    const outcome = 'value' in reply ? reply.value : ({ kind: 'unknown' } as const)
-    const next = runs.apply({ ...outcome, runId, invocationId, revision }, sequence, interventions)
-    if ('reason' in next && next.reason === 'sensitive') {
-      accept(runs.apply({ kind: 'unknown', runId, invocationId, revision }, sequence, interventions), page)
-    } else accept(next, page)
+    if (!('reason' in reply) || UNCLEAR.includes(reply.reason)) return record(command, reply, sequence, page)
+    if (state.status !== 'stopped' && state.status !== 'cancelled')
+      accept(runs.hold(runId, sequence, invocationId, reply.reason, reply.interventions), page)
+  }
+
+  /** Schreibt das Ergebnis eines Auftrags; ein unklares oder eines mit einem Geheimnis steht als `unknown` im Journal. */
+  function record({ runId, invocationId, revision }: EngineCommand, reply: Reply, sequence: number, page?: Owner) {
+    const write = (outcome: WorkflowOutcome) =>
+      runs.apply({ ...outcome, runId, invocationId, revision }, sequence, reply.interventions)
+    const next = write('value' in reply ? reply.value : { kind: 'unknown' })
+    accept('reason' in next && next.reason === 'sensitive' ? write({ kind: 'unknown' }) : next, page)
   }
 
   // Nur ein vor dem Start abgewiesener Prüfpunkt darf nach einem parallelen

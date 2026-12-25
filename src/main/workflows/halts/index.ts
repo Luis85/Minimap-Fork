@@ -206,31 +206,42 @@ export function createHalts(parts: Parts) {
     return true
   }
 
-  /** Ein Versuch, den angefragten Halt zu vollziehen. */
+  /** Vollzieht den angefragten Halt, sobald nichts mehr unterwegs ist. */
   async function advance(root: string, page?: WindowConnection): Promise<HaltResult> {
     for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
-      const reason = requested.get(root)
-      const list = all()
-      if (!list || !reason || !sessions) return abandon(root, 'unavailable')
-      const family = familyOf(root, list)
-      const refusal = refusalOf(family[0])
-      if (refusal) return abandon(root, refusal)
-      for (const { runId } of family) delivery.drain(runId)
-      if (family.some((run) => delivery.underway(run, list))) return { state: 'halting' }
-      const world = { environment, now, sessions, sessionActivity: parts.sessionActivity }
-      const active = family.filter(goesOn)
-      if (await restingFamily(world, active, list)) return abandon(root, 'resting')
-      const found = await survey(world, active)
-      if ('reason' in found) return abandon(root, found.reason)
-      if (!pause(root, reason, standOf(family), found.sessions, page)) continue
-      requested.delete(root)
-      const paused = familyOf(root, all() ?? [])
-      if (paused.length && !paused.some(goesOn)) return endFamily(root, page)
-      // Das Journal nahm nicht jede Pause an: Noch ist keine Session beendet, also gilt der Halt nicht.
-      for (const { runId } of paused) release(runId, page)
-      return { reason: 'unavailable' }
+      const result = await attemptHalt(root, page)
+      if (result !== 'moved') return result
     }
     return { state: 'halting' }
+  }
+
+  /** Ein Versuch; `moved`: Die Familie bewegte sich während der Durchsicht, ein neuer lohnt sofort. */
+  async function attemptHalt(root: string, page?: WindowConnection): Promise<HaltResult | 'moved'> {
+    const reason = requested.get(root)
+    const list = all()
+    if (!list || !reason || !sessions) return abandon(root, 'unavailable')
+    const family = familyOf(root, list)
+    const refusal = refusalOf(family[0])
+    if (refusal) return abandon(root, refusal)
+    for (const { runId } of family) delivery.drain(runId)
+    if (family.some((run) => delivery.underway(run, list))) return { state: 'halting' }
+    const world = { environment, now, sessions, sessionActivity: parts.sessionActivity }
+    const active = family.filter(goesOn)
+    if (await restingFamily(world, active, list)) return abandon(root, 'resting')
+    const found = await survey(world, active)
+    if ('reason' in found) return abandon(root, found.reason)
+    if (!pause(root, reason, standOf(family), found.sessions, page)) return 'moved'
+    requested.delete(root)
+    return endPaused(root, page)
+  }
+
+  /** Beendet die Sessions der eben pausierten Familie. */
+  async function endPaused(root: string, page?: WindowConnection): Promise<HaltResult> {
+    const paused = familyOf(root, all() ?? [])
+    if (paused.length && !paused.some(goesOn)) return endFamily(root, page)
+    // Das Journal nahm nicht jede Pause an: Noch ist keine Session beendet, also gilt der Halt nicht.
+    for (const { runId } of paused) release(runId, page)
+    return { reason: 'unavailable' }
   }
 
   async function halt(runId: string, reason: HaltReason, page?: WindowConnection): Promise<HaltResult> {

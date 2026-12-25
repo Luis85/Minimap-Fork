@@ -46,20 +46,31 @@ export async function restingFamily(
   return true
 }
 
+/** Ob die Session für den Halt enden muss: `working`. Eine ruhende bleibt stehen. */
+async function doingOf(
+  world: World,
+  questionId: string,
+  sessionId: HaltedSession['sessionId']
+): Promise<'working' | 'resting' | Obstacle> {
+  const standing = await world.sessions.look(world.environment, sessionId).catch(() => undefined)
+  if (!standing) return { reason: 'unavailable' }
+  if (standing === 'taken-over' || standing === 'unsupported') return { reason: standing }
+  if (standing === 'ended') return 'resting'
+  // Wartet der Schritt auf einen Menschen, arbeitet sie vielleicht trotzdem noch.
+  if (readFactsMarker(questionId)) return 'working'
+  const doing = await world.sessionActivity?.(world.environment, sessionId).catch(() => undefined)
+  // Unbekannt heißt vielleicht arbeitend: Ein Halt darf sie nicht unerwähnt weiterlaufen lassen.
+  if (!doing || doing === 'unlisted') return { reason: 'unavailable' }
+  return doing === 'working' ? 'working' : 'resting'
+}
+
 async function sessionsOf(world: World, run: WorkflowRun): Promise<HaltedSession[] | Obstacle> {
   const found: HaltedSession[] = []
   for (const { status, questionId, invocationId } of run.checkpoints.at(-1)?.state.pending ?? []) {
     const sessionId = status === 'waiting' && questionId ? questionSession(questionId) : undefined
     if (!questionId || !sessionId) continue
-    const standing = await world.sessions.look(world.environment, sessionId).catch(() => undefined)
-    if (!standing) return { reason: 'unavailable' }
-    if (standing === 'taken-over' || standing === 'unsupported') return { reason: standing }
-    if (standing === 'ended') continue
-    const facts = readFactsMarker(questionId)
-    // Wartet der Schritt auf einen Menschen, arbeitet sie vielleicht trotzdem noch; eine ruhende bleibt stehen.
-    const doing = facts ? 'working' : await world.sessionActivity?.(world.environment, sessionId).catch(() => undefined)
-    // Unbekannt heißt vielleicht arbeitend: Ein Halt darf sie nicht unerwähnt weiterlaufen lassen.
-    if (!doing || doing === 'unlisted') return { reason: 'unavailable' }
+    const doing = await doingOf(world, questionId, sessionId)
+    if (typeof doing === 'object') return doing
     if (doing === 'working') found.push({ sessionId, invocationId })
   }
   return found

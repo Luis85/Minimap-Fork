@@ -72,6 +72,9 @@ interface Parts extends FactSources, ClaimSource {
 }
 type Changed = { runId: string } | Problem
 
+/** Eine Fassung eines Workflows, auf Wunsch mit der Datei, in der sie stehen muss. */
+type VersionRef = { id: string; version: string; file?: string }
+
 export function createRunMonitor(parts: Parts) {
   const { data, environment, library } = parts
   const source = parts.triggers ?? { now: Date.now, read: async () => undefined }
@@ -139,11 +142,7 @@ export function createRunMonitor(parts: Parts) {
     return policy.saveSecret(name, value)
   }
 
-  async function ownPlan(version: {
-    id: string
-    version: string
-    file?: string
-  }): Promise<{ plan: EffectPlan } | Problem> {
+  async function ownPlan(version: VersionRef): Promise<{ plan: EffectPlan } | Problem> {
     await ready
     if (!secrets.available()) return { reason: 'unavailable' }
     const doc = await library.version(version)
@@ -161,11 +160,7 @@ export function createRunMonitor(parts: Parts) {
   const consent = createConsent({ library, policy, plan: ownPlan })
 
   /** Der Plan einer Fassung samt den Workflows, die sie aufruft (workflows/64). */
-  async function preview(version: {
-    id: string
-    version: string
-    file?: string
-  }): Promise<{ plan: EffectPlan; calls: CalledWorkflow[] } | Problem> {
+  async function preview(version: VersionRef): Promise<{ plan: EffectPlan; calls: CalledWorkflow[] } | Problem> {
     const own = await ownPlan(version)
     if ('reason' in own) return own
     const doc = await library.version(version)
@@ -362,19 +357,27 @@ export function createRunMonitor(parts: Parts) {
     const blocked = interruption(kind, current.run)
     if (blocked) return blocked
     if (kind === 'restart') return restart(current.run, sequence, page)
-    if (kind === 'resume') {
-      parts.lane?.spare(runId)
-      const resumed = await halts.resume(runId, page)
-      if (!('reason' in resumed) || resumed.reason === 'failed') return { runId }
-      if (resumed.reason !== 'not-halted') return { reason: 'unavailable' }
-    }
-    const event = controlEvent(input, last.state.revision)
+    const woken = kind === 'resume' ? await resumeHalted(runId, page) : undefined
+    return woken ?? applyEvent(input, last.state.revision, page)
+  }
+
+  /** Setzt einen Lauf fort, den Minimap anhielt (workflows/84); ohne Wert hielt es ihn nicht an. */
+  async function resumeHalted(runId: string, page?: WindowConnection): Promise<Changed | undefined> {
+    parts.lane?.spare(runId)
+    const resumed = await halts.resume(runId, page)
+    if (!('reason' in resumed) || resumed.reason === 'failed') return { runId }
+    return resumed.reason === 'not-halted' ? undefined : { reason: 'unavailable' }
+  }
+
+  /** Schreibt, was der Mensch wählte, und gibt es an die Aufträge des Laufs weiter. */
+  function applyEvent(input: RunControl, revision: number, page?: WindowConnection): Changed {
+    const { runId, sequence, kind } = input
+    const event = controlEvent(input, revision)
     if (!event) return { reason: 'invalidTransition' }
     const changed = delivery.accept(runs.apply(event, sequence), page)
-    if ('runId' in changed) {
-      if (kind === 'resume') delivery.resume(runId, page)
-      if (kind === 'stop' || kind === 'cancel') delivery.stop(runId)
-    }
+    if ('reason' in changed) return changed
+    if (kind === 'resume') delivery.resume(runId, page)
+    if (kind === 'stop' || kind === 'cancel') delivery.stop(runId)
     return changed
   }
   const triggers = createTriggers({
