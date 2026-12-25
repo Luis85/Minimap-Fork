@@ -13,7 +13,7 @@ Stand: 25. Dezember 2026, 12:00 UTC, `pr-369/stand` auf `a7224967b` oder neuer, 
 | --- | --- | --- | --- | --- |
 | AGENT-1 (P0) | `src/main/agents/journal.ts`, `src/shared/agents/world.ts` | Improvement | `pr-369/befunde-*` | in Arbeit; laut Improvement gebaut, eigene Nachprüfung läuft |
 | AGENT-2, AGENT-3 | `src/main/agents/runtime.ts`, `src/main/ipc/plugins/inbox/agent-chats.ts`, `src/main/agent-inbox/delivery-controls.ts` | Improvement | `pr-369/befunde-*` | in Arbeit |
-| AGENT-4 | `src/renderer/src/composables/use-inbox-composer.ts` | Improvement | `pr-369/befunde-*` | in Arbeit |
+| AGENT-4, AGENT-5 (P2) | `src/main/agent-inbox/checkpoint.ts`, `src/main/agent-inbox/scan.ts`, `src/renderer/src/composables/use-inbox-composer.ts` | Improvement | `pr-369/befunde-agent-notiz` | geliefert mit `c154cc275`, Nachprüfung läuft |
 | Kit-Leser 1 bis 3, KIT-1, KIT-2 | `src/shared/pull-request-record.ts`, `src/shared/agent-profiles/read.ts`, `src/shared/environment-file/read.ts`, `src/shared/workflows/file.ts`, `src/shared/workflows/bpmn/xml.ts`, `scripts/project-kit/pull-requests.ts` | Improvement | `pr-369/befunde-*` | in Arbeit; Kit-Leser laut Improvement gebaut, eigene Nachprüfung läuft |
 | SPUR-1, KIT-3, KIT-4 | `src/shared/workflow/plan-trace.ts`, `src/shared/workflow/plan-gaps.ts`, `src/main/workflow/feature-plans.ts` | Umbau | `pr-369/spur-1` | gemergt mit `de3d09fc5`, Nachprüfung läuft |
 | ECS-1, ECS-2 | `src/main/app/minimap-cli.ts`, `src/shared/studio/studio-mcp.ts`, `src/shared/agent-api/operations/ecs.ts`, `docs/breaking-changes.md` | Improvement | nicht gemeldet | in Arbeit |
@@ -23,12 +23,12 @@ Stand: 25. Dezember 2026, 12:00 UTC, `pr-369/stand` auf `a7224967b` oder neuer, 
 
 | Befund | Dateien | Sitzung | Branch | Stand |
 | --- | --- | --- | --- | --- |
-| AGENT-5 bis AGENT-15 | siehe `agent-im-composer.md` | Improvement | `pr-369/befunde-*` | AGENT-5 in Arbeit, sonst offen |
+| AGENT-6 bis AGENT-15 | siehe `agent-im-composer.md` | Improvement | `pr-369/befunde-*` | offen |
 | Kit-Leser 4 und 5 | `tests/unit/scripts/pr-record-app.test.ts` | Improvement | `pr-369/befunde-*` | offen |
 | KIT-5 bis KIT-7 | `scripts/project-kit/run.ts`, `pull-requests.ts`, `commands/status.ts`, `commands/workflows.ts` | Improvement | nicht gemeldet | offen, nach KIT-1 und KIT-2 |
 | ECS-3 bis ECS-7 | siehe `ecs-ueber-katalog.md` | Improvement | nicht gemeldet | in Arbeit, ECS-5 offen |
 | SPUR-2, SPUR-3 | `tests/unit/scripts/wertstrom-command.test.ts`, `docs/wertstrom/artefakte.md`, `.claude/skills/trace-value/SKILL.md`, `scripts/dev/wertstrom.mjs` | Umbau | `pr-369/spur-1` | gemergt mit `de3d09fc5`, Nachprüfung läuft |
-| KOPPLUNG-N1, KOPPLUNG-N2 | `src/main/adapters/remote-control/` | Improvement | `pr-369/befunde-kopplung-protokoll` | in Arbeit |
+| KOPPLUNG-N1, KOPPLUNG-N2 | `src/main/adapters/remote-control/`, `src/main/diagnostics/logger.ts` | Improvement | `pr-369/befunde-kopplung-protokoll` | geliefert mit `c463ab5cd`, Nachprüfung läuft |
 | TERMINAL-N1 bis TERMINAL-N3 | `docs/markdown-vergleich.md`, `docs/breaking-changes.md`, `src/shared/i18n/*/review-handoff.ts` | Rahmen | nicht gemeldet | offen |
 | KERN-N3 | `eslint.config.js`, `tests/lint/luecken-der-regeln.test.ts` | Rahmen | nicht gemeldet | offen |
 | NACHARBEIT-N1, NACHARBEIT-N2 | `src/renderer/src/terminal/terminal-focus.ts` und Tests | Rahmen | Vorhaben #357 | offen, nächste Runde |
