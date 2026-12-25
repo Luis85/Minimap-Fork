@@ -43,7 +43,8 @@ Zahl der CI-Läufe: 2 (je einer pro Prüfstand, Stand von `main` und Doku).
 - **sessions/94, Kriterium 2 offen:** Es fehlen je drei Bildschirme von Codex und Gemini (leer, mit Text, laufender Zug), aufgenommen auf einem Rechner mit angemeldeten CLIs (`scripts/fixtures/record-prompt-screen.mjs`). Bis dahin tippt Minimap dort keine Aufträge.
 - **Nebenfragen:** Workflows sperren Aufträge mit `!` und `/`, Remote Control auch `#`; unverändert gelassen, weil sonst jeder Auftrag mit einer Markdown-Überschrift ausfiele. ADR `0033` (Zeile 37) widerspricht der Freigabe je Lauf aus ADR `0040`; ein Verweis fehlt.
 - **Skill `implement-large-pr`:** auf Wunsch des Nutzers angelegt; er macht diese Arbeitsweise wiederholbar und gehört zu keinem Ticket des Umbaus.
-- **Push je Paket:** Gepusht wird der letzte Merge-Commit, bis zu dem jedes Paket freigegeben ist, nicht die Spitze.
+- **Push je Paket:** Auf den Prüfstand geht der letzte Merge-Commit, bis zu dem die Review-Sitzung jedes Paket freigegeben hat, nicht die Spitze.
+- **Fünfte Sitzung, Release Readiness (Nutzer, 25. Dezember):** Ein Paket geht erst ins Hauptprojekt, wenn Produkt, UX und Architektur es für denselben Commit freigeben. Nur diese Sitzung pusht auf #369 und #357 im Hauptprojekt. Bereit setzen und mergen bleiben beim Nutzer.
 - **Entschieden vom Nutzer:** E247 bis E251 (Big-Brain, Ansicht ohne MCP-Server, Ziel von `inboxBundling`, Umgebung des Agenten, Weitergabe von Prüfnotizen).
 - **Tore, 25. Dezember, 11:08 UTC:** #351 und #333 sind offen, beide ohne Konflikt mit `main`. `main` hat seit dem Vorflug nichts Neues.
 - **Rahmen, M1 gebaut (`pr-357/stand` `938fd3e47`):** 03, 04, 07, 16 bis 20, 73 bis 75. Paket 2 (19, 20) ohne P0 und P1; Paket 1 hält ein P1 zum Deckel der Listen, Paket 3 (18, Nacharbeit zu 03 und 74) wartet auf sein Review. Weiter geht es erst mit #351 und den Tickets 12 bis 15.
@@ -51,3 +52,15 @@ Zahl der CI-Läufe: 2 (je einer pro Prüfstand, Stand von `main` und Doku).
 - **Git-Tests:** Die vier in dieser VM roten Dateien laufen mit Git 2.56 auf `main` und auf `26a9b9a3f` grün (vierte Sitzung).
 - **Alle 17 Tickets des Umbaus in M1 sind gebaut** (Stand vom 25. Dezember). Es fehlen die Behebungen zum mitgelieferten Agenten, zu sessions/94 und zu den Lesern des Kits, danach die Prüfungen je Paket, der Lauf der CI und die Belege.
 - **Folgefrage aus der Kopplung:** Scheitert das Speichern beim Erteilen eines Rechts, sagt der Dialog weiter „Remote Control ist nicht verfügbar.“; agenten-zugriff/59 ändert dieselbe Stelle.
+
+### Was der Skill unterwegs gelernt hat
+
+| Anlass | Änderung in `implement-large-pr` |
+| --- | --- |
+| Push ins Hauptprojekt gab 403, Lesen ging | Vorflug verlangt einen echten Push |
+| Schreiber konnten nicht in ihren Worktree wechseln | Schreiber arbeiten im eigenen isolierten Worktree, ohne `EnterWorktree` |
+| Prüfung hielt den nächsten Schreiber auf | Bauen und Review sind eigene Läufe |
+| 58 Typfehler und 22 Befunde der statischen Prüfung erst im Review entdeckt | Schreiber fahren `tsc` und `quality:static` vor der Abgabe |
+| Vier Mal Leser fremder Dateien mit überlinearer Laufzeit | eigene Zeile in den Regeln für Schreiber und Prüfer |
+| SPUR fast doppelt gebaut | Vor dem Beginn sagen, wer ein Bündel nimmt |
+| `stand` läuft dem Review immer voraus | Gepusht wird der letzte freigegebene Merge-Commit |
