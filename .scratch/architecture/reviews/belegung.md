@@ -59,6 +59,7 @@ Stand: 25. Dezember 2026, 12:30 UTC, `pr-369/stand` auf `cb70ecfb9`, `pr-357/sta
 | ABGLEICH-6 bis 9 (P2) | siehe `abgleich-main-351.md` | Bau Umbau | nicht gemeldet | offen; 9 gehört zu AZ31-10 |
 | SERVE-1, SERVE-2 (P1) | `src/main/adapters/core-channel.ts`, `core-launcher.ts`, `src/main/app/serve-core.ts`, siehe `minimap-serve.md` | Bau Umbau | `pr-369/agenten-zugriff-32` | **offen, hält den Merge von 32 und 34** |
 | SERVE-3 bis 6 (P2) | siehe `minimap-serve.md` | Bau Umbau | 32 oder 33 | offen |
+| STATUS-1 (P1) | `src/main/app/phases/windows.ts:69`, `src/main/adapters/electron/windows.ts:105`, siehe `core-status.md` | Bau Umbau | `pr-369/agenten-zugriff-34` | **offen, hält den Merge von 34** |
 | Kit-Leser 4 und 5 | `tests/unit/scripts/pr-record-app.test.ts` | Improvement | `pr-369/befunde-kit-akte` | nachgeprüft auf `f3f547150`, Merge mit KIT-13 |
 | KIT-5 bis KIT-7 | `scripts/project-kit/run.ts`, `pull-requests.ts`, `commands/status.ts`, `commands/workflows.ts` | Improvement | `pr-369/befunde-kit-akte` | nachgeprüft auf `f3f547150`, Merge mit KIT-13 |
 | ECS-5 | `src/shared/studio/ecs-objects.ts`, `src/shared/studio/product-definitions.ts` | Improvement | `pr-369/befunde-ecs-laufzeit` | erledigt, gemergt `0237ea555` |
