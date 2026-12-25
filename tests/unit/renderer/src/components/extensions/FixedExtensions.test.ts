@@ -1,4 +1,4 @@
-import { flushPromises } from '@vue/test-utils'
+import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
 import { createFakeApi } from '@tests/unit/fake-api'
@@ -27,7 +27,7 @@ const monitor: ExtensionEntry = {
 const crashed = fixed('sessions', { kind: 'failed', reason: 'crashed' })
 
 const show = (entries: ExtensionEntry[]) => mountWithApp(SettingsExtensions, { props: { entries } }).wrapper
-type Shown = ReturnType<typeof show>
+type Shown = Pick<VueWrapper, 'get' | 'findAll'>
 const group = (wrapper: Shown) => wrapper.get<HTMLDetailsElement>('[data-origin="core"] details')
 const ids = (rows: ReturnType<Shown['findAll']>) => rows.map((row) => row.attributes('data-extension'))
 /** Die Teile der Überschrift; den Abstand dazwischen setzt das Layout. */

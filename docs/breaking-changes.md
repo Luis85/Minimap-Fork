@@ -271,6 +271,12 @@ Ereignisse (ADR 0027) gehören dazu: Name und Nutzlast jedes Ereignisses des Ker
 - Für Kern-Erweiterungen (`unstable`): Der Renderer-Teil hat den Behälter `settingsSections: { <id>: Komponente }`, derselbe für Nutzer-Erweiterungen. `PluginAreaInfo` hat `command` und `page` mit Namensraum.
 - Weg für bestehende Erweiterungen: keiner nötig, es kommt nur etwas hinzu.
 
+**Die Kernbereiche als feste Kern-Erweiterungen; Gruppe „Immer an“** (oberflaechen-architektur/26, [ADR 0060](adr/0060-app-rahmen-als-reine-huelle.md), Stand 25. Dezember 2026):
+
+- Neu in `corePlugins`, alle mit `switch: 'fixed'` und noch ohne Beiträge: `sessions`, `terminal`, `board`, `workflows`, `explorer`, `preview`, `work-contexts`, `settings`, `costs`, `autopilot`, `agent-access`, `project-map`, `outside-import`, `whiteboard` und `accounts`. Kanäle, Befehle, Seiten, Bereiche und Schlüssel der Einstellungen bleiben, wie sie sind.
+- Diese IDs sind damit vergeben. Eine Nutzer-Erweiterung, die so heißt, lädt nicht mehr und steht als „fehlgeschlagen · Kennung vergeben“ (`reserved-id`). Weg: den Ordner und die `id` in `extension.json` umbenennen; die Werte ihrer Einstellungen stehen unter dem alten Namen.
+- Sichtbar: Einstellungen › Erweiterungen zeigt die festen in der eingeklappten Gruppe „Immer an“ mit ihrer Zahl statt in einer Zeile; „Fenster“ und „Einrichtung“ entfallen dort. Schlägt eine feste fehl, klappt die Gruppe auf und nennt die Zahl.
+
 ## MCP-Endpunkt und Projekteinträge
 
 Der MCP-Endpunkt (Bereich `.scratch/mcp-server/`, [ADR 0028](adr/0028-eigene-eintraege-in-projektdateien-von-agenten.md)) legt Namen an, die in Projektdateien, in Umgebungen von Terminals und auf der Platte stehen. Sie gelten ab dem ersten Stand als stabil.
