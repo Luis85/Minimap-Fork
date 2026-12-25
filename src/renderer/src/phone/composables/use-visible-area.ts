@@ -10,6 +10,9 @@ const KEYBOARD = 120
 /** Darunter bleibt neben Reitern, Kopf und Eingabefeld kaum Verlauf. */
 const LOW = 480
 
+/** Ohne Fokus im Text wurde nur das Fenster kleiner, etwa geteilt am Tablet oder am Rechner. */
+const isTyping = (): boolean => !!document.activeElement?.matches('textarea, input')
+
 export function useVisibleArea(area = window.visualViewport): void {
   if (!area) return
   const { style, dataset } = document.documentElement
@@ -23,7 +26,7 @@ export function useVisibleArea(area = window.visualViewport): void {
     const width = Math.round(area.width)
     const full = Math.max(tallest.get(width) ?? 0, height)
     tallest.set(width, full)
-    const keyboard = full - height > KEYBOARD
+    const keyboard = isTyping() && full - height > KEYBOARD
     style.setProperty('--visible-height', `${height}px`)
     // Nach dem Schließen meldet Safari den alten Versatz manchmal weiter.
     style.setProperty('--visible-top', `${keyboard ? offsetTop : 0}px`)

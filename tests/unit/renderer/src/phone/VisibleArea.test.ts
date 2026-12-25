@@ -21,6 +21,11 @@ it('folgt der Tastatur, übersieht Vergrößern und die Leisten des Browsers und
   expect(shown()).toEqual(['780px', '0px', 'false', 'false'])
   change({ height: 700 })
   expect(shown()).toEqual(['700px', '0px', 'false', 'false'])
+  // Ein geteiltes Fenster ist keine Tastatur: Die Reiter bleiben.
+  change({ height: 440 })
+  expect(shown()).toEqual(['440px', '0px', 'false', 'true'])
+  const field = document.body.appendChild(document.createElement('textarea'))
+  field.focus()
   change({ height: 440, offsetTop: 60 })
   expect(shown()).toEqual(['440px', '60px', 'true', 'true'])
   // Safari meldet den Versatz nach dem Schließen manchmal weiter.
@@ -30,6 +35,7 @@ it('folgt der Tastatur, übersieht Vergrößern und die Leisten des Browsers und
   expect(shown()[0]).toBe('780px')
   change({ width: 844, height: 340, scale: 1, offsetTop: 0 })
   expect(shown()).toEqual(['340px', '0px', 'false', 'true'])
+  field.remove()
   scope.stop()
   change({ height: 200 })
   expect(shown()[0]).toBe('340px')
