@@ -1,0 +1,2 @@
+src/renderer/src/App.vue → src/renderer/src/stores/accounts.ts
+src/renderer/src/components/frame/ProviderQuota.vue → src/renderer/src/composables/use-provider-quota.ts

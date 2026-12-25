@@ -1,0 +1,1 @@
+src/renderer/src/components/frame/EnvironmentView.vue → src/renderer/src/stores/git-bar.ts
