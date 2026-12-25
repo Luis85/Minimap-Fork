@@ -82,7 +82,7 @@ github:
 ## Offen
 
 1. Unter welchen Regeln ändert Minimap Projekt-Skills, die es nicht selbst erzeugt hat? ADR 0035 erlaubt das bisher nicht, D2 braucht dafür eine neue ADR.
-2. Wie grenzt sich der Editor von den Workflow-Skills ab, die aus einer veröffentlichten Fassung entstehen?
+2. Was geschieht, wenn ein Agent einen Skill ändert, während er im Editor offen ist?
 3. Welche der drei Mängel lassen sich aus Session-Daten erkennen, und bei welchen Anbietern? (Recherche)
 
 ## Änderungen
@@ -102,6 +102,7 @@ github:
 - **D7 Abgeglichen wird nur, was der Nutzer auswählt:** Im Editor legt man je Skill fest, für welche Agenten er gilt. Kommt einer dazu, legt Minimap die zweite Fassung nach einer Vorschau an. Liegt ein Skill in beiden Ordnern, gilt er als verbunden. Grund: Viele Skills sind nur für einen Agenten geschrieben, auch in diesem Projekt. Folge: Der Ordner allein bestimmt die Zuordnung, Minimap speichert nichts zusätzlich.
 - **D8 Gemeinsamer Inhalt, eigene Angaben je Agent:** Name, Beschreibung, Anleitung und Begleitdateien sind in beiden Fassungen gleich. Freigaben und andere Sonderangaben bleiben beim jeweiligen Agenten, der Editor zeigt sie getrennt. Grund: Eine Freigabe wirkt nur dort, wo sie bewusst gesetzt wurde. Folge: „Abweichend“ meint nur den gemeinsamen Teil.
 - **D9 Speichern ohne Vorschau, heikle Schritte mit:** Textänderungen gehen beim Speichern sofort in alle verbundenen Fassungen, und Minimap nennt die Dateien. Eine Vorschau mit Bestätigung kommt bei geänderten Freigaben, einer neuen Fassung für einen weiteren Agenten, einer Abweichung sowie beim Umbenennen und Löschen. Grund: Beim Verfeinern speichert man oft, eine ständige Vorschau würde ungelesen weggeklickt. Folge: Minimap schreibt nur auf Klick; Änderungen eines Agenten gleicht es nie von selbst ab.
+- **D10 Workflow-Skills sind im Editor nur lesbar:** Die Übersicht zeigt sie als „aus Workflow“. Man öffnet den Workflow und ändert dort, oder löst den Skill vom Workflow; danach ist er ein normaler Skill, den Minimap nicht mehr aus dem Workflow aktualisiert. Grund: Jeder Skill hat genau einen Ort, an dem man ihn ändert. Folge: Das Lösen entfernt den Marker aus ADR 0035, die neue ADR muss es erlauben.
 
 </details>
 
