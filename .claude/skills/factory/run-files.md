@@ -2,7 +2,7 @@
 
 The state of a run lives in small JSON files, not in messages. **One file, one writer, one branch**, so nobody waits and nothing collides. `leitstand.mjs` reads them all and computes the overview; nobody maintains the overview by hand.
 
-`lauf.json` belongs to the Art-Director, on the branch `factory/<undertaking>/art-director`, committed and pushed after every change like any run file. Beside it lies `absprache.md`: releases, stops, cost limit, push targets and test bench as agreed, and the filled-in prompt of every department.
+`lauf.json` belongs to the Art-Director, on the branch `factory/<undertaking>/art-director`, committed and pushed after every change like any run file. Run files name sessions, pages and cost, so they never go into the branch of a pull request, not even once: history keeps them. Beside it lies `absprache.md`: releases, stops, cost limit, push targets and test bench as agreed, and the filled-in prompt of every department.
 
 ```json
 {
