@@ -125,6 +125,8 @@ it('zeigt eine Frage mit gleicher Kennung einmal, in der Fassung des Art-Directo
   const ask = (text: string) => ({ questions: [{ id: 'dauer', text }] })
   const { questions } = overview({ ...RUN, ...ask('Wie lange?') }, [file('bau', ask('Kriterium 8?'))], { now: NOW })
   expect(questions.map(({ text }) => text)).toEqual(['Wie lange?'])
+  const answered = { ...RUN, questions: [{ id: 'dauer', text: 'Wie lange?', answer: '30 Tage' }] }
+  expect(overview(answered, [file('bau', ask('Kriterium 8?'))], { now: NOW }).questions).toEqual([])
 })
 
 it('warnt nicht vor einem Befund, den das Review noch nicht eingestuft hat', () => {
