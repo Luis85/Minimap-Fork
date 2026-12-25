@@ -28,3 +28,4 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
 ## Comments
 
 - 2026-12-24, geschnitten mit `slice-tickets` aus dem Plan „App-Rahmen als reine Hülle“.
+- 2026-12-25, aus dem Review zu 74 (NACHARBEIT-2): Das Terminal nimmt nach einem Dialog dem Knopf ⋯ des Rahmens (`PaneMenu.vue`) über den Klassennamen `.pane-more` den Fokus (`menuToRelease` in `terminal/terminal-focus.ts`, genutzt von Session und Shell). Weil es über das DOM geht, sieht es keine Importliste. Mit dem Ansichts-Vertrag gibt der Rahmen den Fokus selbst an die Ansicht zurück (A8), und die Stelle entfällt.

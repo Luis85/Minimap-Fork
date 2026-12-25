@@ -4,7 +4,7 @@ import { useDialogsStore } from '../stores/dialogs'
 import { useDragStore } from '../stores/drag'
 import { useOverlaysStore } from '../stores/overlays'
 import { useViewStore } from '../stores/view'
-import { dialogKeepsKeys, focusStep, holdsFocus } from '../terminal/terminal-focus'
+import { dialogKeepsKeys, focusStep, holdsFocus, menuToRelease } from '../terminal/terminal-focus'
 import { useTerminalFocus } from './use-terminal-intent'
 
 /** Wo das Terminal einer Session steht (die Props von `TerminalPane.vue`). */
@@ -75,16 +75,16 @@ export function useSessionTerminalFocus(place: FocusPlace, mount: FocusTerminal)
   )
 
   /**
-   * „Umbenennen …“ und „Beenden …“ aus ⋯ dieses Feldes: Der Dialog gibt den Fokus an ⋯ zurück
-   * (`ModalDialog.vue`), und als Teil des Feldes hielte es die Tastatur. Es gibt ihn ab, damit das
-   * Weitertippen in der Session landet (oberflaechen-architektur/74). Wer den Dialog woanders öffnete, behält ihn.
+   * Nach „Umbenennen …“ und „Beenden …“ aus ⋯ dieses Feldes landet das Weitertippen wieder in der Session
+   * (`menuToRelease`).
    */
   watch(
     () => dialogs.open?.kind === 'rename' || !!dialogs.question,
     (asking) => {
-      if (asking || !place.fullscreen || !hasKeys.value || overlays.covered) return
-      const menu = place.target?.closest('.fullscreen')?.querySelector<HTMLElement>('.pane-more')
-      if (!menu || menu !== document.activeElement) return
+      if (asking) return
+      const state = { fullscreen: place.fullscreen, hasKeys: hasKeys.value, covered: overlays.covered }
+      const menu = menuToRelease(state, place.target?.closest('.fullscreen'))
+      if (!menu) return
       menu.blur()
       void focus.afterMove()
     },
