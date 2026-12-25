@@ -254,6 +254,8 @@ async function playwrightPass(stage, prepare, pass, conclude) {
     MINIMAP_E2E_MISMATCHES: mismatches,
     MINIMAP_E2E_INTERVENTIONS: interventions,
     MINIMAP_E2E_STAGE: stage,
+    // Schon beim Listen: Dieselben Fälle wie danach unter xvfb-run (`canOpenWindows` in support/serve-terminal.mjs).
+    ...(display ? { MINIMAP_E2E_VIRTUAL_DISPLAY: '1' } : {}),
     // Je Stufe und Teil ein eigener Ordner für Playwright (`outputDir` in playwright.config.mjs).
     MINIMAP_E2E_OUTPUT: join(logs, pass.output),
     MINIMAP_E2E_ARTIFACTS: logs,

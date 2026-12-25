@@ -9,8 +9,8 @@
 import { expect, test as base } from '@playwright/test'
 import { canOpenWindows, coreSignals, serveProfile } from '../support/serve-terminal.mjs'
 
-/** `tray`: Schließen legt ein Fenster in den Tray, wie ab Werk. */
-const test = base.extend({ tray: [false, { option: true }] })
+/** `tray`: Schließen legt ein Fenster in den Tray, wie ab Werk. `display: false`: Der Kern sieht keine Anzeige. */
+const test = base.extend({ tray: [false, { option: true }], display: [canOpenWindows, { option: true }] })
 
 /** So kurz nach dem ersten beendet ein zweites Strg+C oder Signal den Kern (`serve-core.ts`). */
 const FORCE_WITHIN_MS = 5_000
@@ -48,8 +48,8 @@ function watchDoor(ask) {
 test.describe('Eigenschaft › Kern ohne Fenster', () => {
   /** @type {Awaited<ReturnType<typeof serveProfile>>} */
   let profile
-  test.beforeEach(async ({ tray }) => {
-    profile = await serveProfile({ tray })
+  test.beforeEach(async ({ tray, display }) => {
+    profile = await serveProfile({ tray, display })
   })
   test.afterEach(() => profile.close())
 
@@ -162,19 +162,24 @@ test.describe('Eigenschaft › Kern ohne Fenster', () => {
       expect(profile.doorOpen()).toBe(false)
     })
 
-  if (!canOpenWindows)
-    test('Ohne Anzeige öffnet ein Start der App kein Fenster: Der Kern läuft weiter, der Start nennt den Grund', async () => {
-      const terminal = profile.serve()
-      await expect.poll(terminal.text, ready).toContain('Kern bereit')
-      const core = await profile.inCore('return process.pid')
-      const { exitCode, stderr } = await profile.openApp()
-      await new Promise((done) => setTimeout(done, 2_000))
-      expect(terminal.exitCode()).toBeUndefined()
-      expect(await profile.inCore('return process.pid')).toBe(core)
-      expect(await profile.pages()).toBe(0)
-      expect((await profile.run('view', 'windows')).exitCode).toBe(3)
-      expect(stderr).toContain('Der laufende Kern hat keine Anzeige')
-      expect(exitCode).toBe(1)
+  // Nur Linux kennt einen Rechner ohne Anzeige; der Fall nimmt sie sich selbst weg und läuft so auch unter xvfb-run.
+  if (process.platform === 'linux')
+    test.describe('ohne Anzeige', () => {
+      test.use({ display: false })
+
+      test('Ein Start der App öffnet kein Fenster: Der Kern läuft weiter, der Start nennt den Grund', async () => {
+        const terminal = profile.serve()
+        await expect.poll(terminal.text, ready).toContain('Kern bereit')
+        const core = await profile.inCore('return process.pid')
+        const { exitCode, stderr } = await profile.openApp()
+        await new Promise((done) => setTimeout(done, 2_000))
+        expect(terminal.exitCode()).toBeUndefined()
+        expect(await profile.inCore('return process.pid')).toBe(core)
+        expect(await profile.pages()).toBe(0)
+        expect((await profile.run('view', 'windows')).exitCode).toBe(3)
+        expect(stderr).toContain('Der laufende Kern hat keine Anzeige')
+        expect(exitCode).toBe(1)
+      })
     })
 
   // Arbeit beginnt nur in einem Fenster; wo keines aufgehen kann, prüft serve-core.test.ts denselben Weg.

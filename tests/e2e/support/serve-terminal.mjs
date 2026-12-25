@@ -28,16 +28,22 @@ export const coreSignals = process.platform === 'win32' ? [] : ['SIGTERM', 'SIGI
 
 /**
  * Ob der Kern ein Fenster öffnen kann. Unter Linux braucht es eine Anzeige (`run.mjs` stellt eine virtuelle): Mit
- * `--ozone-platform=headless` stürzt Electron 45 dabei ab.
+ * `--ozone-platform=headless` stürzt Electron 45 dabei ab. Die virtuelle gibt es beim Listen der Fälle noch nicht;
+ * darum sagt `run.mjs` sie an, sonst fehlten dieselben Fälle in der Liste, gegen die es den Lauf prüft.
  */
-export const canOpenWindows = process.platform !== 'linux' || !!process.env.DISPLAY || !!process.env.WAYLAND_DISPLAY
+export const canOpenWindows =
+  process.platform !== 'linux' ||
+  !!process.env.DISPLAY ||
+  !!process.env.WAYLAND_DISPLAY ||
+  !!process.env.MINIMAP_E2E_VIRTUAL_DISPLAY
 
 /**
  * Ein eigenes Profil mit der gebündelten CLI darin; `close` räumt es weg. `tray`: Schließen legt ein Fenster in den
- * Tray, wie ab Werk; ohne schließt es wirklich.
- * @param {{ tray?: boolean }} [options]
+ * Tray, wie ab Werk; ohne schließt es wirklich. `display: false`: Kern und jeder weitere Start sehen keine Anzeige,
+ * auch wenn der Lauf eine hat (Linux).
+ * @param {{ tray?: boolean, display?: boolean }} [options]
  */
-export async function serveProfile({ tray = false } = {}) {
+export async function serveProfile({ tray = false, display = canOpenWindows } = {}) {
   const root = await realpath(await mkdtemp(join(tmpdir(), 'minimap-serve-')))
   const cli = join(root, 'minimap.cjs')
   await bundleProgram(resolve(import.meta.dirname, '../fixtures/serve-cli-entry.mjs'), cli)
@@ -58,8 +64,9 @@ export async function serveProfile({ tray = false } = {}) {
     MINIMAP_E2E_ROOT: root,
     MINIMAP_E2E_SERVE: JSON.stringify({ program, doorFile })
   }
+  if (!display) for (const name of ['DISPLAY', 'WAYLAND_DISPLAY']) delete env[name]
   /** Was jeder weitere Start des Programms der App braucht; dem Kern gibt es die CLI (`core-launcher.ts`). */
-  const display = canOpenWindows ? [] : ['--ozone-platform=headless']
+  const headless = display ? [] : ['--ozone-platform=headless']
   /** @type {import('node-pty').IPty[]} */
   const terminals = []
   /** @type {import('node:child_process').ChildProcess[]} */
@@ -88,7 +95,7 @@ export async function serveProfile({ tray = false } = {}) {
       async stdio(tool) {
         const { address } = JSON.parse(await readFile(doorFile, 'utf8'))
         const client = new Client({ name: 'e2e-skript', version: '1.0.0' })
-        const args = [join(out, 'main', 'index.js'), '--minimap-mcp-server=minimap', ...display]
+        const args = [join(out, 'main', 'index.js'), '--minimap-mcp-server=minimap', ...headless]
         const server = { command: program.file, args, env: { ...env, MINIMAP_AGENT_DOOR: address }, cwd: root }
         await client.connect(new StdioClientTransport(server))
         try {
@@ -106,7 +113,7 @@ export async function serveProfile({ tray = false } = {}) {
    * @returns {Promise<{ exitCode: number | null, stderr: string }>}
    */
   function openApp() {
-    const child = spawn(program.file, [join(out, 'main', 'index.js'), ...display], {
+    const child = spawn(program.file, [join(out, 'main', 'index.js'), ...headless], {
       env,
       stdio: ['ignore', 'ignore', 'pipe']
     })
