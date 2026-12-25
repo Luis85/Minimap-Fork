@@ -82,7 +82,7 @@ export function runKit(argv: readonly string[], files: ProjectFiles, kit: string
   }
   const problems = answer.problems ?? []
   const needsMinimap = [...ALWAYS_NEEDS, ...(answer.needsMinimap ?? [])]
-  const exitCode = problems.length ? 1 : 0
+  const exitCode = problems.length || answer.failed ? 1 : 0
   if (json) return { out: print({ ...answer.data, problems, needsMinimap }), err: '', exitCode }
   const unread = problems.map(({ file, reason }) => `- ${file} ${problemWords[reason]}`)
   const text = [
