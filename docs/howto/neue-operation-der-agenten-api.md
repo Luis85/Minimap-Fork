@@ -18,6 +18,7 @@ Beispiel: `view.show` (agenten-zugriff/08), Stufe Ansicht, Wirkung `read`, eigen
      output: viewSnapshotSchema,
      reasons: ['no-window', 'window-hidden'], // nur die eigenen; die allgemeinen kommen von selbst
      description: 'What the human sees in Minimap right now: …' // englisch, für das Modell
+     // example: { … } // freiwillig: gültige Eingabe, die `minimap <bereich> <verb> --help` als Aufruf zeigt
    })
    ```
    Dann in `AGENT_OPERATIONS` (`catalog.ts`) eintragen. Eine neue Operation erhöht die Nebennummer von `AGENT_API_VERSION`; Entfernen oder Umbenennen die Hauptnummer, mit ADR. Ein Grund, der für „nicht da“ steht, kommt in `ABSENT_REASONS` (`define-operation.ts`, Exitcode 4), einer für einen Konflikt (der Stand änderte sich seit dem Lesen, etwa `revision-changed`) in `CONFLICT_REASONS` (Exitcode 6), sonst gilt er als „Sonst“ (1). Jeder Grund braucht ein Wort in `agentCli.reasons` (`src/shared/i18n/de/agent-cli.ts` und `en/`); das prüft `tests/unit/shared/agent-api/cli-face.test.ts`.
