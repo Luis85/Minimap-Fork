@@ -52,6 +52,7 @@ Stand: 25. Dezember 2026, 12:30 UTC, `pr-369/stand` auf `cb70ecfb9`, `pr-357/sta
 | REL-27, 28, 30 bis 33 | wie TUEREN-1, `RemoteDevices.vue`, `McpEndpoint.vue` | Rahmen | `pr-369/paket-rel-tueren` | nachgeprüft auf `719c8f871`, Merge nach TUEREN-1 |
 | REL-36, 39 bis 43 | siehe `rel-tueren-terminal.md` | Rahmen | `pr-369/paket-rel-terminal` | nachgeprüft auf `c7e8429a2`, darf gemergt werden |
 | STUDIO-1 | `StudioHandoffStrip.vue`, `src/renderer/src/stores/studio-handoffs.ts` | Rahmen | nicht gemeldet | offen |
+| REL-62 | `tests/lint/rahmen-liste.ts` | Rahmen | mit TICKET-3 | bestätigt, enger als gemeldet, offen |
 | REL-13, 15, 25, 34, 35, 37, 47 | `docs/architecture.md`, `docs/howto/`, ADR 0054, `specs/baubericht.md`, Ticket sessions/94 | Umbau | nach dem Abgleich mit `main` | offen |
 | REL-1 (E252), REL-6 (E253), REL-17 (E254) | `src/main/agents/journal.ts`, `src/shared/i18n/*/page-context.ts`, `src/shared/i18n/*/agent-messages.ts`, `scripts/project-kit/run.ts` | Improvement | nicht gemeldet | offen; vom Nutzer entschieden |
 | MAIN333-2 | Tickets 13, 62 und Plan des Rahmens | Rahmen (Entwurfs-Sitzung, Tickets 12 bis 15) | nicht gemeldet | offen |

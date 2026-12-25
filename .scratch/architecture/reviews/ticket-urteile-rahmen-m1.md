@@ -44,3 +44,20 @@ Im Code steckt dahinter kein falsches Verhalten. Es geht um verfehlte oder nicht
 
 1. **Ticket 17, Kriterium 1:** Die Zone steht in `.fallowrc.frame.jsonc` statt in `.fallowrc.jsonc`, weil fallow einer Datei nur eine Zone gibt. Die Abdeckung stimmt. Empfehlung: annehmen und das Kriterium anpassen.
 2. **Ticket 20, Kriterien 1 und 3:** Drei von fünf Dateien sind umgezogen. `studio-layout.ts` und `sidebar-activity-rows.ts` bleiben, weil der Rahmen sie importiert; Kriterium 2 sieht das vor, Kriterium 1 verlangt trotzdem alle fünf. Die Tickets 66 und 28 holen sie nach. Empfehlung: annehmen und die Kriterien auf drei Dateien fassen.
+
+## Nachtrag, 25. Dezember 2026: TICKET-1 und REL-62
+
+**TICKET-1: Der Beleg liegt vor, der Haken fehlt noch.** Die Release-Sitzung hat auf `f7e1724df` alle vier Wege in der laufenden App gezogen, zweimal unabhängig und im Vergleich mit `9b82e546e` (`release-rahmen-module.md` auf `pr-369/release`, UX Punkt 1). Ich habe das nicht selbst wiederholt.
+- Für `cda558bca` gilt der Beleg weiter, soweit es Züge an ein Feld, an den Rand und in die rechte Leiste betrifft: Zugquellen, Ziele, Stores und `frame/` sind seit `f7e1724df` unverändert.
+- Nicht gedeckt ist eine Datei aus dem Explorer auf den Composer. `b620a65c8` ändert, wie er die Zugdaten bekommt. Diese zwei Züge fehlen noch auf dem neuen Stand: Composer im Chat und Composer der leeren rechten Leiste.
+- Der Beleg gehört mit Commit unter „Comments“ in Ticket 07 (REL-68), erst dann der Haken.
+
+**REL-62: P2 bestätigt, hält Ticket 17 nicht.** Selbst nachgestellt auf `f7e1724df`, Import in `SidebarHeading.vue` über eine neue Datei in `util/`:
+
+| Umweg | Grenze in `quality:static` | `rahmen-liste.test.ts` |
+| --- | --- | --- |
+| `export * from '../sessions/…'`, Name im Rahmen benutzt | rot, nennt das Ziel hinter dem Umweg | grün |
+| dieselbe Datei nur importiert, kein Name benutzt | grün | grün |
+| Funktion in `util/`, die eine Funktion aus `sessions/` aufruft | **grün** | grün |
+
+Die Lücke ist also enger als gemeldet: Reines Durchreichen fällt auf, ein Wrapper nicht. Kriterium 2 von Ticket 17 verlangt, dass ein Import **aus der Zone in einen Bereich** scheitert, das tut er. A1 („importiert keine …“) ist wörtlich erfüllt, seine Absicht nicht abgesichert. Der Vorschlag der Release-Sitzung ist richtig: alle neutralen Dateien wie `common` prüfen, mit `main.ts` und `plugins/index.ts` als benannten Ausnahmen.
