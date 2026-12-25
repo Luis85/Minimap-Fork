@@ -7,7 +7,7 @@ Der App-Rahmen entsteht im Fork `Luis85/Minimap-Fork`, weil die Cloud-Sitzungen 
 | | |
 | --- | --- |
 | Quelle | `Luis85/Minimap-Fork`, Branch `pr-357/freigegeben` |
-| Freigegebener Commit | `4881e884f2cba18294066472a1aea9ae758363b2` |
+| Freigegebener Commit | **überholt, nicht übertragen:** `4881e884f2cba18294066472a1aea9ae758363b2`; der neue folgt |
 | Ziel | `MichaelKayos/Minimap`, Branch `feature/app-rahmen-als-huelle` (#357) |
 | Enthaltenes `main` | `b26e44f0d50cc3a9063ae69d25b791922f88ae05` (#336); Schritt 3 prüft es vor dem Push |
 | Freigaben | [Prüfung am Schnitt](release-rahmen-m1-schnitt.md), [Übersicht](release-uebersicht.md) |
@@ -32,6 +32,8 @@ jeweils auf mein Ja. Setz den Pull Request nicht bereit, merge nicht und schlie�
 ## Ablauf
 
 Die Befehle sind unter macOS (zsh) und Windows (PowerShell) gleich, außer wo zwei stehen. Alle laufen im Hauptordner des Klons, bis Schritt 4 etwas anderes sagt. Der Ordner selbst wechselt den Branch nicht; offene Änderungen darin bleiben unberührt. Voraussetzung: Node 24 oder 26, Git ab 2.45, `gh` angemeldet mit Schreibrecht. `.github/workflows/checks.yml` ist geändert (kommt aus #369): Pusht Git über HTTPS mit einem Token, braucht es die Berechtigung `workflow` (`gh auth refresh -s workflow`).
+
+**Zurzeit nicht beginnen:** Der Commit in den Befehlen ist überholt (siehe „Stand“).
 
 **1. Holen**
 
