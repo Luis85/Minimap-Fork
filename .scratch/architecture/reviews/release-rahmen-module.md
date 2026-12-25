@@ -181,3 +181,23 @@ Die Architektur trägt: Der Rahmen importiert nur noch 356 statt 389 Mal aus Fac
 - Typprüfung und Unit-Tests der Merge-Bäume mit main und mit dem Umbau: nur Importe, alte Pfade und verschobene Aufrufe gezählt.
 - a32b6cfaa4 ist nur mit vier Testdateien geprüft (72 von 72 grün), nicht als Ganzes.
 - macOS und Windows.
+
+## Nachprüfung: Zugwege zum Composer (Ticket 07, Kriterium 3)
+
+Geprüfter Commit: `cda558bcae357a6b1881dd0e9326dac73be41795`, ein weiterer eigener Prüfer. E2E-Bau mit nachgebautem Anbieter, echte Mausereignisse unter X11, nicht die Dev-App. Mit denselben Zügen auf `f7e1724df` verglichen: gleiches Ergebnis, also kein Rückschritt durch `c1002a6df`.
+
+| Weg | Ergebnis |
+| --- | --- |
+| Datei aus dem Explorer auf den Composer eines Chats | wirkt: Verweis richtig, nur einmal, geht mit der Nachricht mit |
+| Datei auf den Composer der leeren rechten Leiste | wirkt: Verweis richtig, nach dem Senden steht der Chat mit den Bezügen in der Leiste |
+| Datei auf die freie Fläche der leeren rechten Leiste | keine Wirkung, auch vorher nicht: `RightSidebarDrop.vue` nimmt nur Sessions und Shells |
+| Abbruch mit Esc oder Loslassen daneben | keine Marke bleibt stehen |
+
+Neue Befunde, alle P2, alle schon auf `f7e1724df`, keiner hält auf:
+
+- **REL-80:** Ein Ordner auf dem Composer wird abgelehnt, die Meldung gibt aber der Laufzeit die Schuld („Diese Eingabe ist bei der verbundenen Laufzeit nicht verfügbar.“). Stelle: `use-native-references.ts`, `explorerFile`. Vorschlag: eigener Satz, dass nur Dateien gehen.
+- **REL-81:** Der Composer zeigt beim Ziehen keine Zielmarke (`NativeComposer.vue:158`). Vorschlag: dieselbe Marke wie an den Feldern.
+- **REL-82:** Über dem aktiven Chat sind die Randzonen des Feldes verdeckt (`z-index` 21 gegen 20 in `PaneDropZones.vue`); nur der äußere Rand wirkt. Ob gewollt, ist offen.
+- **REL-83:** In der schmalen rechten Leiste ragt die Auswahl für den Aufwand aus dem Composer in die Statuszeile.
+
+Nicht geprüft: macOS, Windows, zwei Felder nebeneinander.
