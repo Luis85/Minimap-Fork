@@ -57,7 +57,7 @@ function sameNames({ parts, base, core, window, work }: Built) {
 }
 
 /** Die Laufzeit der Minimap-Agenten (agents-actors-and-personas/71); sie endet vor den Fenstern. */
-function minimapAgentsOf({ parts, base, core }: Built) {
+function minimapAgentsOf({ parts, base, core, window }: Built) {
   const { appFiles, log, own, prompts, settings, endpointParts } = base
   const server = parts.agentApiServer?.(appFiles)
   return own(
@@ -73,7 +73,8 @@ function minimapAgentsOf({ parts, base, core }: Built) {
       accounts: core.unattendedAccount,
       agentOf: (id) => core.providers.agent(id),
       policy: core.policy,
-      ownership: core.ownership
+      ownership: core.ownership,
+      gate: window.agentApi.gate
     })
   )
 }

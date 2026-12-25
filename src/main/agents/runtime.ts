@@ -42,8 +42,8 @@ import { openAgentJournal, type AgentJournal } from './journal'
 import { runThought, type AgentThoughts, type ThoughtEnd } from './thought'
 
 /**
- * Die schmale Naht zum Tor der Agenten-API: Das Mini-Brain liest nur darüber, nie über einen Handler. Den Aufrufer
- * `minimap-agent` schließt agenten-zugriff/22 hier an.
+ * Die schmale Naht zum Tor der Agenten-API: Das Mini-Brain liest nur darüber, nie über einen Handler. Der Zusammenbau
+ * ruft das Tor dafür als `minimap-agent` ohne Session (agenten-zugriff/22).
  */
 export interface AgentOperations {
   read(agentId: string, environment: AbsolutePath, operation: string): Promise<{ text: string } | { reason: string }>

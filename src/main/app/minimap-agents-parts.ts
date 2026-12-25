@@ -4,6 +4,8 @@
  *
  * - Nachrichten kommen als Ereignis `inbox.message-received` des Katalogs, gelesen werden sie über den Beitrag
  *   `agentChats` der Inbox.
+ * - Das Mini-Brain ruft das Tor der Agenten-API ohne Session als `minimap-agent` (agenten-zugriff/22). Ein Zugriff hängt
+ *   am Agenten und an der Umgebung; die Sessions seiner Gedanken haben über ihr Token denselben Halter.
  * - Ein Gedanke läuft als Turn im Standardkonto des Ordners, mit einem Token für genau diesen Agenten.
  * - Geöffnete Umgebungen, laufende Gedanken und die Sessions der Chats stehen im Behälter der Beiträge, wie die einer
  *   Erweiterung: Beenden fragt nach ihnen, und die Liste der Sessions zeigt sie nicht.
@@ -15,6 +17,7 @@ import type { SessionServerCommand } from '../../shared/agent-api/session-server
 import * as v from 'valibot'
 import { absolutePathSchema, type AbsolutePath, type SessionId } from '../../shared/brands'
 import { messages } from '../../shared/i18n/current'
+import { minimapAgentCaller, type AgentApiGate } from '../agent-api'
 import { createAgentRuntime, type AgentOperations } from '../agents'
 import type { PluginContributions } from '../ipc/plugins/contributions'
 import type { SessionVariables } from '../mcp-endpoint'
@@ -46,8 +49,8 @@ interface MinimapAgentsSources {
   agentOf(id: string): Pick<AgentProvider, 'turns' | 'authStatus'> | undefined
   policy: Pick<ProviderPolicy, 'turns' | 'allows' | 'accountStop'>
   ownership: Pick<SessionOwnership, 'reserve'>
-  /** Das Mini-Brain am Tor; agenten-zugriff/22 schließt es als `minimap-agent` an. */
-  operations?: AgentOperations | undefined
+  /** Das Tor der Agenten-API für das Mini-Brain, unabhängig vom Schalter `mcpServerMinimap`: Der gilt dem Server. */
+  gate: Pick<AgentApiGate, 'answer'>
 }
 
 /**
@@ -57,8 +60,17 @@ interface MinimapAgentsSources {
 const HUMAN_MESSAGE = 'inbox.message-received'
 const humanMessage = v.object({ environment: absolutePathSchema, from: v.literal('human') })
 
-/** Ohne Anschluss an das Tor liest das Mini-Brain nichts und antwortet ohne Ansicht. */
-const noOperations: AgentOperations = { read: async () => ({ reason: 'no-caller' }) }
+/** Das Mini-Brain am Tor: Aufrufer ist der Agent selbst, ohne Session und ohne Token. Das Tor prüft den Zugriff. */
+function operationsAt(gate: MinimapAgentsSources['gate']): AgentOperations {
+  return {
+    async read(id, environment, operation) {
+      const agent = v.safeParse(agentIdSchema, id)
+      if (!agent.success) return { reason: 'no-caller' }
+      const answer = await gate.answer({ operation, caller: minimapAgentCaller(agent.output, environment), input: {} })
+      return 'reason' in answer ? answer : { text: answer.text ?? JSON.stringify(answer.value) }
+    }
+  }
+}
 
 /** Der Name eines Journals: ohne das Geheimnis nicht zu erraten, darum nie aus einem geklonten Ordner. */
 export function journalNames(key: McpTokenFile): (root: AbsolutePath, agentId: string) => Promise<string | undefined> {
@@ -98,7 +110,7 @@ export function composeMinimapAgents(sources: MinimapAgentsSources): MinimapAgen
     chats: () => contributions.agentChats(),
     files: sources.files,
     journalName: journalNames(sources.key),
-    operations: sources.operations ?? noOperations,
+    operations: operationsAt(sources.gate),
     thoughts: {
       connected,
       turns: accountTurns(accounts, agentOf, policy),

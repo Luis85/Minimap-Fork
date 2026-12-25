@@ -1,10 +1,19 @@
 /**
  * Die Agenten im Zusammenbau: der echte Turn von Claude Code über einer simulierten CLI, die echten Tokens je Session
  * und die Ereignisse des Katalogs. Der Gedanke bekommt den Server `minimap` und ein Token für genau diesen Agenten.
+ * Das Mini-Brain liest über das echte Tor mit Register, Handlern und Ansicht je Fenster (agenten-zugriff/22).
  */
 import { describe, expect, it, vi } from 'vitest'
 import { claudeTurns } from '@src/main/adapters/claude-provider/turns'
-import { createSessionTokens, sessionVariables } from '@src/main/agent-api'
+import {
+  agentApiHandlers,
+  callerOfTokens,
+  createAccessRegister,
+  createAgentApiGate,
+  createSessionTokens,
+  minimapAgentCaller,
+  sessionVariables
+} from '@src/main/agent-api'
 import { composeMinimapAgents, journalNames } from '@src/main/app/minimap-agents-parts'
 import { createPluginContributions } from '@src/main/ipc/plugins/contributions'
 import type { ClaudeProcess } from '@src/main/ports/claude-cli'
@@ -12,18 +21,53 @@ import type { AgentChatReply } from '@src/main/ports/agent-chats'
 import { localEvents } from '@src/main/page/local-events'
 import { createSessionOwnership } from '@src/main/providers'
 import type { AccountHold } from '@src/main/ports/unattended-account'
+import * as v from 'valibot'
+import { AGENT_OPERATIONS } from '@src/shared/agent-api/catalog'
+import { agentIdSchema, type Caller } from '@src/shared/agent-api/caller'
 import { SHIPPED_AGENT_ID } from '@src/shared/agent-profiles/shipped-agent'
 import { absolutePath, eventIdOf } from '@src/shared/brands'
+import { messages } from '@src/shared/i18n/current'
 import { catalogueTexts } from '@src/shared/prompts/text-of'
 import { cliCallsOver } from '@tests/fakes/cli-calls'
+import { recordingEvents } from '@tests/fakes/event-sink'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { memoryTokenFile } from '@tests/fakes/mcp-endpoint'
+import { fakeViewWindows } from '@tests/fakes/views'
+import { fakeWindowCapture } from '@tests/fakes/window-capture'
 
 const root = absolutePath('/projects/demo')
+const agentId = v.parse(agentIdSchema, SHIPPED_AGENT_ID)
 const message = '0b6f3d2e-8a41-4c5d-9e7f-1a2b3c4d5e6f'
 
-function setup({ server = true, allowed = true } = {}) {
+/** Das echte Tor über einem Fenster der Umgebung; `ask` ruft es wie der Aufrufer eines Tokens oder des Mini-Brains. */
+function door() {
+  const windows = fakeViewWindows()
+  const { capture } = fakeWindowCapture({ 1: { width: 20, height: 10, scale: 1 } })
+  const access = createAccessRegister({
+    now: () => 1_000,
+    timer: () => ({ dispose: () => undefined }),
+    events: recordingEvents(),
+    platform: 'posix',
+    preGranted: () => ({})
+  })
+  const gate = createAgentApiGate({
+    operations: AGENT_OPERATIONS,
+    handlers: agentApiHandlers({ views: windows.views, capture }),
+    access
+  })
+  const answer = vi.spyOn(gate, 'answer')
+  const show = (included = true) =>
+    windows.views.changed(windows.open(1, root, { focused: true }), {
+      subject: { kind: 'file', entry: 'src/a.ts', line: 3 },
+      included
+    })
+  return { access, gate, answer, show }
+}
+
+function setup({ server = true, allowed = true, held = Promise.resolve() } = {}) {
   const tokens = createSessionTokens()
+  const { gate, ...api } = door()
+  const presented: string[] = []
   const seen: { args: readonly string[]; stdin: string; agent: unknown }[] = []
   const run: NonNullable<ClaudeProcess['printClaude']> = async (args, options, stdout) => {
     const write = (value: object) => stdout(JSON.stringify(value) + '\n')
@@ -34,6 +78,8 @@ function setup({ server = true, allowed = true } = {}) {
     const session_id = args[args.indexOf('--session-id') + 1]!
     const token = options.env?.['MINIMAP_AGENT_TOKEN']
     seen.push({ args, stdin: options.stdin, agent: token && tokens.recognize(token) })
+    if (token) presented.push(token)
+    await held
     write({ type: 'system', subtype: 'init', session_id })
     write({ type: 'result', is_error: false, session_id, structured_output: { kind: 'reply', body: 'Das Board.' } })
     return { exitCode: 0, stderr: '' }
@@ -68,9 +114,10 @@ function setup({ server = true, allowed = true } = {}) {
     },
     agentOf: () => ({ turns, authStatus: async () => 'signed-in' }),
     policy: { turns: (given) => given, allows: () => allowed, accountStop: () => undefined },
-    ownership: createSessionOwnership()
+    ownership: createSessionOwnership(),
+    gate
   })
-  return { agents, contributions, events, replies, seen, tokens, open }
+  return { agents, contributions, events, replies, seen, tokens, open, presented, gate, ...api }
 }
 
 describe('Minimap-Agenten im Zusammenbau', () => {
@@ -126,6 +173,66 @@ describe('Minimap-Agenten im Zusammenbau', () => {
     await new Promise((resolve) => setTimeout(resolve, 20))
     expect(replies).toHaveLength(1)
     received('human', 2)
+    await vi.waitFor(() => expect(replies).toHaveLength(2))
+  })
+})
+
+describe('Das Mini-Brain am Tor der Agenten-API (agenten-zugriff/22)', () => {
+  const text = 'Was ich gerade sehe:\nDatei · src/a.ts\nZeile 3'
+
+  it('liest die Ansicht als `minimap-agent` mit der Kennung des Agenten, ohne Session', async () => {
+    const { contributions, replies, answer, show } = setup({ allowed: false })
+    show()
+    contributions.environmentOpened(root)
+    await vi.waitFor(() => expect(replies).toHaveLength(1))
+    expect(replies[0]!.text).toBe(messages().agentMessages.shipped.replies.viewAndOffer(text))
+    expect(answer).toHaveBeenCalledExactlyOnceWith({
+      operation: 'view.show',
+      caller: { kind: 'minimap-agent', agentId: SHIPPED_AGENT_ID, environment: root },
+      input: {}
+    })
+  })
+
+  it('gibt dem Gedanken die gelesene Ansicht mit', async () => {
+    const { contributions, replies, seen, show } = setup()
+    show()
+    contributions.environmentOpened(root)
+    await vi.waitFor(() => expect(replies).toHaveLength(1))
+    expect(seen[0]!.stdin).toContain('src/a.ts')
+  })
+
+  it('bekommt keine Ansicht, wenn „Seite mitsenden“ im Fenster aus ist', async () => {
+    const { contributions, replies, answer, show } = setup({ allowed: false })
+    show(false)
+    contributions.environmentOpened(root)
+    await vi.waitFor(() => expect(replies).toHaveLength(1))
+    expect(replies[0]!.text).toBe(messages().agentMessages.shipped.replies.offer)
+    await expect(answer.mock.results[0]!.value).resolves.toEqual({ reason: 'no-access' })
+  })
+
+  it('teilt eine Freigabe mit zwei Sessions des Agenten; der Widerruf endet sie überall', async () => {
+    let release = (): void => undefined
+    const held = new Promise<void>((resolve) => (release = resolve))
+    const { access, contributions, gate, open, presented, replies, show, tokens } = setup({ held })
+    show()
+    open.push({ chat: 'c2', id: 'zwei', text: 'Und hier?' })
+    contributions.environmentOpened(root)
+    await vi.waitFor(() => expect(presented).toHaveLength(2))
+    const sessions = presented.map((agentToken) =>
+      callerOfTokens({ sessions: tokens, clients: { recognize: () => undefined } }, { agentToken }, 'cli')
+    )
+    expect(new Set(sessions.map((caller) => 'sessionId' in caller && caller.sessionId)).size).toBe(2)
+    const callers = [minimapAgentCaller(agentId, root), ...sessions]
+    const look = (caller: (typeof sessions)[number] | Caller) =>
+      gate.answer({ operation: 'view.capture', caller, input: {} })
+    const holder = { kind: 'agent', agentId } as const
+
+    access.grant(holder, root, 'see')
+    for (const caller of callers) await expect(look(caller)).resolves.toMatchObject({ ok: true })
+    access.revoke(holder, root)
+    for (const caller of callers) await expect(look(caller)).resolves.toEqual({ reason: 'access-revoked' })
+
+    release()
     await vi.waitFor(() => expect(replies).toHaveLength(2))
   })
 })
