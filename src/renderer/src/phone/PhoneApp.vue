@@ -85,6 +85,7 @@ const { origin, show, closeForm, openPull, closePull, openSession, openNext, ope
   choose,
   drafts,
   orders: start.drafts,
+  rows,
   pulls: computed(() => pulls.list.value?.rows)
 })
 /** Der Grund steht im Formular, zu dem er gehört, sonst über der Liste. */

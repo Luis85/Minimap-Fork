@@ -119,6 +119,7 @@ export function directory(
       return undefined
     },
     handToAutopilot: (target, work) => pullSessions.handToAutopilot(target, work),
+    worked: (target) => pullSessions.worked(target),
     remote,
     current,
     now

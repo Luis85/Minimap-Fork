@@ -13,6 +13,8 @@ export const remotePull = v.object({
   ...glance,
   /** Name des offenen Projekts. */
   project: v.string(),
+  /** Seine CI ist rot, und eine Session arbeitet daran. */
+  worked: v.exactOptional(v.literal(true)),
   /** So lange liegt seine letzte bekannte Änderung zurück, in Millisekunden. */
   quietMs: ago
 })
@@ -56,8 +58,12 @@ const remotePullView = v.object({
 })
 export type RemotePullView = v.InferOutput<typeof remotePullView>
 
-/** Die Kennungen der Pull Requests, an denen der Autopilot auf eine Antwort wartet. */
-export const remoteWaiting = v.object({ pulls: v.array(v.string()) })
+/** Ob er auf dich wartet: Der Autopilot fragt, oder seine CI ist rot und niemand arbeitet daran. */
+export const pullNeedsYou = ({ handover, ci, worked }: Pick<RemotePull, 'handover' | 'ci' | 'worked'>): boolean =>
+  handover === 'question' || (handover === undefined && ci === 'failed' && !worked)
+
+/** Die Kennungen der Pull Requests, die auf dich warten: an denen der Autopilot fragt, und die mit roter CI. */
+export const remoteWaiting = v.object({ pulls: v.array(v.string()), red: v.optional(v.array(v.string()), []) })
 export type RemoteWaiting = v.InferOutput<typeof remoteWaiting>
 
 /** Die laufenden Sessions eines Pull Requests als Kennungen aus der Liste der Sessions (`RemoteRow`). */

@@ -8,7 +8,7 @@ import type { AbsolutePath } from '../../shared/brands'
 import { branchRow, pullDetails, pullRow } from '../../shared/remote/pull-rows'
 import type { PrGlance } from '../../shared/pull-request-view'
 import type { HandoverMove, HandoverRefusal } from '../../shared/pull-request-handover'
-import type { RemoteBranch, RemoteHanded, RemotePull } from '../../shared/remote/pulls'
+import { pullNeedsYou, type RemoteBranch, type RemoteHanded, type RemotePull } from '../../shared/remote/pulls'
 import { shortMemory } from '../../shared/util/short-memory'
 import type { RemotePulls } from '../ports/remote-control'
 import type { PullHandover, PullViews } from './sources'
@@ -24,6 +24,8 @@ interface PullsParts {
   renewed: (target: PullTarget) => Promise<HandoverRefusal | undefined>
   /** Lässt den Autopiloten daran, wenn hier niemand mehr arbeitet (`pull-sessions.ts`). */
   handToAutopilot: (target: PullTarget, work: () => Promise<RemoteHanded>) => Promise<RemoteHanded>
+  /** Ob dort gerade eine Session arbeitet. */
+  worked: (target: Pick<PullTarget, 'root' | 'pull'>) => Promise<boolean>
   remote: Pick<ReturnType<typeof remoteSessions>, 'openProjects' | 'isOpen'>
   /** Ob die Freigabe noch läuft. */
   current: () => boolean
@@ -48,7 +50,8 @@ const VIEW_FRESH_MS = 30_000
 /** Kurz, damit ein neuer Versuch wirklich neu fragt, und lang genug, dass ein wartendes Handy die Antwort noch abholt. */
 const PROBLEM_FRESH_MS = 3_000
 
-export function remotePulls({ source, handover, renewed, handToAutopilot, remote, current, now }: PullsParts) {
+export function remotePulls(parts: PullsParts) {
+  const { source, handover, renewed, handToAutopilot, worked, remote, current, now } = parts
   const ids = new Map<string, string>()
   const targets = new Map<string, PullTarget>()
   const readAfresh = () => ({
@@ -161,7 +164,17 @@ export function remotePulls({ source, handover, renewed, handToAutopilot, remote
         rows.set(row.id, row)
       }
     }
-    return { rows: [...rows.values()], branches: unassigned, projects: [...projects.values()] }
+    return {
+      rows: await Promise.all([...rows.values()].map(marked)),
+      branches: unassigned,
+      projects: [...projects.values()]
+    }
+  }
+
+  /** Nur bei roter CI zählt, ob schon jemand daran arbeitet; nur dann wird danach gefragt. */
+  async function marked(row: RemotePull): Promise<RemotePull> {
+    const target = pullNeedsYou(row) && row.handover === undefined ? targetOf(row.id) : undefined
+    return target && (await worked(target).catch(() => false)) ? { ...row, worked: true } : row
   }
 
   /**
@@ -238,7 +251,10 @@ export function remotePulls({ source, handover, renewed, handToAutopilot, remote
     async waiting(): ReturnType<RemotePulls['waiting']> {
       if (now() - refreshedAt >= GLANCE_MS) refresh()
       const { rows } = await list()
-      return { pulls: rows.filter(({ handover: state }) => state === 'question').map(({ id }) => id) }
+      const asks = rows.filter(pullNeedsYou)
+      const idsOf = (question: boolean) =>
+        asks.filter(({ handover: state }) => (state === 'question') === question).map(({ id }) => id)
+      return { pulls: idsOf(true), red: idsOf(false) }
     },
     read: (id: string) => at(id, (target) => readAt(id, target))
   }

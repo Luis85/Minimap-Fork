@@ -1,8 +1,10 @@
 /**
- * Meldet auf dem Handy, dass eine Session dich braucht, solange die Seite offen ist. Die Meldung nennt keine Inhalte.
+ * Meldet auf dem Handy, dass eine Session dich braucht, solange die Seite offen ist. Die Meldung nennt keine Inhalte;
+ * sie trägt nur die Kennung, zu der ein Tipp führt (`use-notice.ts`).
  * Ohne vertrauenswürdiges Zertifikat gibt es keinen Service Worker und damit keine Meldungen.
  */
 import { inject, ref, type InjectionKey } from 'vue'
+import { noticeOf, type NoticeKind } from '../notice'
 
 export function createNotifications(text: () => string) {
   const available = ref(false)
@@ -21,17 +23,17 @@ export function createNotifications(text: () => string) {
     on.value = next && (await Notification.requestPermission().catch(() => 'denied')) === 'granted'
   }
 
-  async function show(): Promise<void> {
+  async function show(open: string): Promise<void> {
     const registration = await navigator.serviceWorker.getRegistration().catch(() => undefined)
-    await registration?.showNotification('Minimap', { body: text(), tag: 'minimap' }).catch(() => undefined)
+    await registration?.showNotification('Minimap', { body: text(), tag: 'minimap', data: open }).catch(() => undefined)
   }
 
   /** `seen` hat eine Ansicht gerade gelesen, `waiting` davon warten: Jede Session meldet sich je Wartezeit einmal. */
-  function report(seen: readonly string[], waiting: readonly string[]): void {
-    const fresh = waiting.some((id) => !known.has(id))
+  function report(seen: readonly string[], waiting: readonly string[], kind: NoticeKind = 'session'): void {
+    const fresh = waiting.find((id) => !known.has(id))
     for (const id of seen) known.delete(id)
     for (const id of waiting) known.add(id)
-    if (fresh && on.value) void show()
+    if (fresh !== undefined && on.value) void show(noticeOf(kind, fresh))
   }
 
   return { available, checked, on, register, toggle, report }

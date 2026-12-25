@@ -264,7 +264,7 @@ export const remote = {
       running: 'Autopilot working',
       queued: 'Waiting for Autopilot',
       review: 'For review',
-      open: 'In progress'
+      open: 'Open'
     },
     built: ({ built, total }: { built: number; total: number }): string => `${built} of ${total} tickets built`,
     one: 'Pull request',

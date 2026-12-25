@@ -36,6 +36,18 @@ it('nennt die Gruppen in fester Folge, darin die jüngste Änderung zuerst und u
   ])
   expect(rows[0]!.id).toBe('unbekannt')
 })
+it('stellt rote CI zu dem, was dich braucht, solange niemand daran arbeitet', () => {
+  const red = { ci: 'failed', review: true } as const
+  const groups = pullGroups(
+    [pull('rot', red), pull('in Arbeit', { ...red, worked: true }), pull('gegeben', { ...red, handover: 'running' })],
+    ''
+  )
+  expect(groups.map(({ lane, rows: some }) => [lane, some.map(({ id }) => id)])).toEqual([
+    ['question', ['rot']],
+    ['running', ['gegeben']],
+    ['review', ['in Arbeit']]
+  ])
+})
 it('lässt leere Gruppen weg und zeigt auf Wunsch nur ein Projekt', () => {
   expect(shown('shop')).toEqual([
     ['question', ['fragt']],

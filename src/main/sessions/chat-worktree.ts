@@ -22,6 +22,8 @@ interface Provision {
   fromMain?: boolean
   /** Der Branch eines Pull Requests, den er auscheckt; `base` ist dann dessen Commit und steht nicht zur Wahl. */
   pullRequestBranch?: string
+  /** Den Branch gibt es schon; der Worktree checkt ihn aus, wie er ist. */
+  existingBranch?: boolean
   /** Das Fenster, dem der Start gehört. */
   page: WindowConnection
   signal: AbortSignal
@@ -34,7 +36,7 @@ const invalid = (message: string) => ({ ok: false as const, failure: { kind: 'in
 export async function provisionShown(
   parts: ChatWorktreeParts,
   root: AbsolutePath,
-  { worktree, fromMain, pullRequestBranch, page, signal, permitted }: Provision
+  { worktree, fromMain, pullRequestBranch, existingBranch, page, signal, permitted }: Provision
 ) {
   if (!permitted(worktree.expected.path)) return invalid(messages().failures.common.executionDenied)
   const form = await parts.worktrees.form(root, { ticket: worktree.ticket, feature: worktree.feature, fromMain })
@@ -43,6 +45,6 @@ export async function provisionShown(
     const { worktreeFailed, worktreeReasons } = messages().failures.newSession
     return invalid(worktreeFailed(worktreeReasons.unavailable))
   }
-  const request = { ...worktree, ...(pullRequestBranch !== undefined && { pullRequestBranch }) }
+  const request = { ...worktree, ...(pullRequestBranch !== undefined && { pullRequestBranch, existingBranch }) }
   return provisionChatWorktree(parts, root, request, page, signal, permitted)
 }

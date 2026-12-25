@@ -295,14 +295,14 @@ describe('lehnt ab, ohne Chat, Worktree oder Verknüpfung', () => {
   })
 
   it('ohne Worktree, wenn der Branch aus einem Fork kommt oder GitHub ihn nicht hergibt', async () => {
-    const without = (more: { fork?: true }, fetch: () => Promise<string | undefined>) =>
+    const without = (more: { fork?: true }, start: () => Promise<{ head: string } | undefined>) =>
       refused(({ place, sources }) => {
         place.mockResolvedValue({ value: { worktree: null, branch: 'csv', sessions: [], ...more } })
-        sources.branches = { advance: async () => true, pushed: async () => true, fetch }
+        sources.branches = { advance: async () => true, pushed: async () => true, start }
       })
-    const fetch = vi.fn(async () => 'c0ffee')
-    expect(await without({ fork: true }, fetch)).toEqual({ reason: 'no-worktree' })
-    expect(fetch).not.toHaveBeenCalled()
+    const start = vi.fn(async () => ({ head: 'c0ffee' }))
+    expect(await without({ fork: true }, start)).toEqual({ reason: 'no-worktree' })
+    expect(start).not.toHaveBeenCalled()
     expect(await without({}, async () => undefined)).toEqual({ reason: 'github' })
   })
 
@@ -316,16 +316,19 @@ describe('lehnt ab, ohne Chat, Worktree oder Verknüpfung', () => {
   })
 })
 
-it('legt für einen Pull Request ohne Worktree einen von seinem Branch an', async () => {
+it.each([
+  ['von seinem Branch auf GitHub', { head: 'c0ffee' }, {}],
+  ['vom Branch, den es hier schon gibt', { head: 'c0ffee', existing: true, apart: true }, { existing: true }]
+] as const)('legt für einen Pull Request ohne Worktree einen an: %s', async (_name, found, more) => {
   const { place, sources, begin, chat, pull, startIn, link, clock } = await computer()
   place.mockResolvedValue({ value: { worktree: null, branch: 'csv', sessions: [] } })
-  sources.branches = { advance: async () => true, pushed: async () => true, fetch: async () => 'c0ffee' }
+  sources.branches = { advance: async () => true, pushed: async () => true, start: async () => found }
   const create = vi.fn<typeof sources.start.worktrees.create>(async () => ({ path: ten, branch: 'csv' }))
   sources.start.worktrees.create = create
   clock.advance(10_000)
   expect(await chat.pulls.sessions(pull)).toEqual({ sessions: [], worktree: false, startIn })
   expect(await begin()).toHaveProperty('row')
-  expect(create.mock.calls[0]![1].pull).toEqual({ branch: 'csv', head: 'c0ffee' })
+  expect(create.mock.calls[0]![1].pull).toEqual({ branch: 'csv', head: 'c0ffee', ...more })
   expect(link).toHaveBeenCalledOnce()
 })
 

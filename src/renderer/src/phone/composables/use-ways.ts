@@ -4,6 +4,7 @@ import type { RemoteRow } from '../../../../shared/remote'
 import type { RemotePull } from '../../../../shared/remote/pulls'
 import type { Continuation, Route } from '../route'
 import type { useRoute } from './use-route'
+import { useNotice } from './use-notice'
 import { useSuggestion } from './use-suggestion'
 import { createRow } from './use-view-focus'
 
@@ -17,11 +18,13 @@ interface Ways extends Pick<ReturnType<typeof useRoute>, 'route' | 'trail'> {
   /** Nicht abgeschickte Nachrichten, je Session und je Formular. */
   drafts: Map<string, string>
   orders: Map<string, string>
+  /** Die Sessions der Liste. */
+  rows: Readonly<Ref<readonly RemoteRow[] | undefined>>
   /** Die Pull Requests, die das Backlog kennt. */
   pulls: Readonly<Ref<readonly RemotePull[] | undefined>>
 }
 
-export function useWays({ route, trail, move, go, choose, drafts, orders, pulls }: Ways) {
+export function useWays({ route, trail, move, go, choose, drafts, orders, rows, pulls }: Ways) {
   const { suggest, withdraw } = useSuggestion()
   /** Woher man eine Session öffnete: der Pull Request oder die Liste. */
   function origin(): Route {
@@ -67,5 +70,12 @@ export function useWays({ route, trail, move, go, choose, drafts, orders, pulls 
     go({ ...origin(), form: true, from })
     if (pull) suggest(orders, pull.id, suggested)
   }
+  useNotice({
+    rows,
+    pulls,
+    showPulls: () => go({ tab: 'pulls' }),
+    openSession: openNext,
+    openPull: (pull) => go({ tab: 'pulls', pull })
+  })
   return { origin, show, closeForm, openPull, closePull, openSession, openNext, openForm, withdraw }
 }

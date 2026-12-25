@@ -113,7 +113,7 @@ describe('Liste', () => {
       'Autopilot arbeitet · 1',
       'Wartet auf Autopilot · 1',
       'Zur Prüfung · 1',
-      'In Arbeit · 1'
+      'Offen · 1'
     ])
     expect(titles(page)).toEqual(['Suche', 'Import', 'Druck', 'Hilfe', 'CSV-Export'])
     const bar = page.get('progress')

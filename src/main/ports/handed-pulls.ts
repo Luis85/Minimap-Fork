@@ -17,6 +17,13 @@ type ClaimResult = { value: WaitingPull } | { reason: 'taken' | 'withdrawn' }
 /** Was mit einem beanspruchten Pull Request ist. `ended`: geschlossen, gemergt oder ohne Label der Übergabe. */
 type HandedState = 'running' | 'question' | 'ended'
 
+/** Der Commit, an dem ein Worktree für einen Branch beginnt. */
+export interface BranchStart {
+  head: string
+  existing?: true
+  apart?: true
+}
+
 export interface HandedPulls {
   /** Entwürfe mit Label, die niemand beansprucht, übergeben von jemandem mit Schreibrecht, nie aus einem Fork. */
   waiting(root: AbsolutePath): Promise<number[] | undefined>
@@ -29,6 +36,11 @@ export interface HandedPulls {
   release(root: AbsolutePath, number: number, claim: string, finished: boolean): Promise<boolean>
   /** Holt den Branch; `value`: sein Commit. */
   fetch(root: AbsolutePath, branch: string): Promise<string | undefined>
+  /**
+   * Womit ein neuer Worktree für den Branch beginnt: dem Stand auf dem Git-Server oder, wenn es den Branch hier schon gibt
+   * (`existing`), diesem. Er rückt vorher vor, wo das ohne Verlust geht; `apart`: Ihm fehlt etwas vom Server.
+   */
+  start(root: AbsolutePath, branch: string): Promise<BranchStart | undefined>
   /** Ob alles aus dem Worktree im Branch des Pull Requests auf GitHub liegt. */
   pushed(worktree: AbsolutePath, branch: string): Promise<boolean | undefined>
   /**

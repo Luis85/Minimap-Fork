@@ -40,13 +40,13 @@ describe('Neuer Worktree für einen Start vom Handy (remote-control/10)', () => 
     releaseNewSessionsOf(sender)
   })
 
-  it('checkt den Branch eines Pull Requests an seinem Commit aus', async () => {
+  it.each([true, false])('checkt den Branch eines Pull Requests aus, hier schon vorhanden: %s', async (existing) => {
     const { trees, start, create, expected, sender } = prepared()
-    const pull = { branch: 'csv', head: 'c0ffee' }
+    const pull = { branch: 'csv', head: 'c0ffee', ...(existing && { existing }) }
     expect(await trees.create(folder, { ...start, pull })).toEqual({ path: expected.path, branch: 'csv' })
     expect(create).toHaveBeenCalledWith(
       folder,
-      expect.objectContaining({ base: 'c0ffee', pullRequestBranch: 'csv' }),
+      expect.objectContaining({ base: 'c0ffee', pullRequestBranch: 'csv', existingBranch: existing }),
       expect.anything()
     )
     releaseNewSessionsOf(sender)

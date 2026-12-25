@@ -62,6 +62,7 @@ function computer(shared = hub(), appData = memoryAppData().appData) {
       return true
     },
     fetch: async () => answer('a'.repeat(40)),
+    start: async () => undefined,
     pushed: async () => answer(shared.pushed),
     advance: vi.fn<HandedPulls['advance']>(async () => true)
   }

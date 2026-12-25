@@ -249,7 +249,7 @@ _Avoid_: Features (als Name der Seite), Übersicht (im sichtbaren Text), Backlog
 _English_: Feature Backlog
 
 **Backlog** (Handyseite):
-Der Reiter mit den offenen Pull Requests der offenen Projekte, gelesen aus den Branches in Git und ergänzt um GitHub, geordnet nach dem, was gerade geschieht: *Braucht dich*, *Autopilot arbeitet*, *Wartet auf Autopilot*, *Zur Prüfung*, *In Arbeit*. Er zeigt Pull Requests, keine Features.
+Der Reiter mit den offenen Pull Requests der offenen Projekte, gelesen aus den Branches in Git und ergänzt um GitHub, geordnet nach dem, was gerade geschieht: *Braucht dich*, *Autopilot arbeitet*, *Wartet auf Autopilot*, *Zur Prüfung*, *Offen*. Rote CI steht unter *Braucht dich*, solange keine Session und kein Autopilot daran arbeitet. Er zeigt Pull Requests, keine Features.
 _Avoid_: Feature Backlog (die Seite am Rechner), PR-Liste
 _English_: Backlog
 

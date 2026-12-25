@@ -32,6 +32,8 @@ export type NewChatWorktree = { path: string; branch: string } | { reason: 'setu
 export interface PullBranch {
   branch: string
   head: string
+  /** Den Branch gibt es hier schon, nur in keinem Worktree. */
+  existing?: true
 }
 
 /**
@@ -89,7 +91,7 @@ export interface RemoteSources {
   /** Legt aus einer Idee den Draft-PR an (remote-control/22); fehlt es, geht das hier nicht. */
   publish?: IdeaPublish | undefined
   /** Gleicht den Worktree eines Pull Requests mit seinem Branch auf GitHub ab, bevor und nachdem jemand den Autopiloten berät (25), und holt den Branch für einen neuen (29). */
-  branches?: Pick<HandedPulls, 'advance' | 'fetch' | 'pushed'> | undefined
+  branches?: Pick<HandedPulls, 'advance' | 'pushed' | 'start'> | undefined
   log: Pick<Logger, 'error'>
   list: Pick<
     Sessions,

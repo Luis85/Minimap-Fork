@@ -57,16 +57,18 @@ function computer() {
   const asked = vi.fn<Handover['asked']>(async () => ({ reason: 'github' }))
   const renewed = vi.fn<Parts['renewed']>(async () => undefined)
   const handToAutopilot = vi.fn<Parts['handToAutopilot']>(async (_target, work) => work())
+  const worked = vi.fn<Parts['worked']>(async () => false)
   const pulls = remotePulls({
     source: () => (state.on ? { list, read, refresh } : undefined),
     handover: () => (state.on ? { hand, asked } : undefined),
     renewed,
     handToAutopilot,
+    worked,
     current: () => state.current,
     now: clock.now,
     remote: { openProjects: () => [...open], isOpen: (path) => open.some((project) => project.path === path) }
   })
-  return { pulls, open, state, clock, list, read, refresh, hand, renewed, handToAutopilot }
+  return { pulls, open, state, clock, list, read, refresh, hand, renewed, handToAutopilot, worked }
 }
 
 describe('im Hauptprozess', () => {
@@ -84,6 +86,24 @@ describe('im Hauptprozess', () => {
     expect(JSON.stringify({ rows, projects })).not.toMatch(/"\/|updatedAt/)
   })
 
+  it('zählt rote CI als wartend, bis jemand daran arbeitet, und fragt nur dafür nach', async () => {
+    const { pulls, list, worked } = computer()
+    const items = [
+      glance('rot', { ci: 'failed' }),
+      glance('grün', { ci: 'passed' }),
+      glance('fragt', { ci: 'failed', handover: 'question' }),
+      glance('beim Autopiloten', { ci: 'failed', handover: 'running' })
+    ]
+    list.mockResolvedValue({ value: { project: 'shop', items, syncedAt: 1 } })
+    const { rows } = await pulls.list()
+    const idOf = (title: string) => rows.find((row) => row.title === title)!.id
+    expect(await pulls.waiting()).toEqual({ pulls: [idOf('fragt')], red: [idOf('rot')] })
+    expect(new Set(worked.mock.calls.map(([{ pull }]) => pull))).toEqual(new Set(['rot']))
+    worked.mockResolvedValue(true)
+    expect(await pulls.waiting()).toEqual({ pulls: [idOf('fragt')], red: [] })
+    expect((await pulls.list()).rows.filter((row) => row.worked).map(({ title }) => title)).toEqual(['rot'])
+  })
+
   it('liest für die Liste keine Einzelheiten und fragt gleichzeitige Leser nur einmal', async () => {
     const { pulls, list, read } = computer()
     const [first, second] = await Promise.all([pulls.list(), pulls.list()])
@@ -99,7 +119,7 @@ describe('im Hauptprozess', () => {
     list.mockResolvedValue({ value: { project: 'shop', items, syncedAt: 400_000 } })
     const [asking] = (await pulls.list()).rows
     refresh.mockClear()
-    expect(await pulls.waiting()).toEqual({ pulls: [asking!.id] })
+    expect(await pulls.waiting()).toEqual({ pulls: [asking!.id], red: [] })
     clock.advance(4 * 60_000)
     await pulls.waiting()
     expect(refresh).not.toHaveBeenCalled()

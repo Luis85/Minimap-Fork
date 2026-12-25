@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** Eine Zeile der Liste: Titel, Frage des Autopiloten, gebaute Tickets, Nummer, Projekt, Zustände und letzte Änderung. */
 import { computed, useTemplateRef } from 'vue'
-import type { RemotePull } from '../../../../shared/remote/pulls'
+import { pullNeedsYou, type RemotePull } from '../../../../shared/remote/pulls'
 import { usePrMessages } from '../../composables/use-pr-messages'
 import { askedQuestion } from '../asked-question'
 import { useRemoteText } from '../composables/use-remote-text'
@@ -17,7 +17,7 @@ const question = computed(() => (props.pull.question ? askedQuestion(props.pull.
 /** Beim Autopiloten und unter „Zur Prüfung“ sagt die Gruppe schon, was die Stufe sagt. */
 const states = computed(() => {
   const { stage, ...rest } = props.pull
-  const told = rest.handover ? stage === 'in-development' : rest.review && stage === 'in-review'
+  const told = rest.handover ? stage === 'in-development' : rest.review && !pullNeedsYou(rest) && stage === 'in-review'
   const shown = told ? { ...rest, stage: null } : props.pull
   return stateWords(shown, messages.value.pullRequests, t.value.pulls)
 })

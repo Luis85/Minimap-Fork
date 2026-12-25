@@ -26,7 +26,10 @@ export function handedPullsOf(
     const flags = ['--no-tags', '--no-recurse-submodules', '--quiet']
     if ((await run(cwd, ['fetch', ...flags, 'origin', `+refs/heads/${branch}:${refOf(branch)}`])) === undefined)
       return undefined
-    const head = (await run(cwd, ['rev-parse', '--verify', `${refOf(branch)}^{commit}`]))?.trim()
+    return commitOf(cwd, refOf(branch))
+  }
+  async function commitOf(cwd: AbsolutePath, ref: string): Promise<string | undefined> {
+    const head = (await run(cwd, ['rev-parse', '--verify', '--quiet', `${ref}^{commit}`]))?.trim()
     return head && oid.test(head) ? head : undefined
   }
 
@@ -52,6 +55,20 @@ export function handedPullsOf(
       return !!repository && handed.release(repository, ...rest)
     },
     fetch,
+    async start(root, branch) {
+      if (!isSafeRefName(branch)) return undefined
+      const own = `refs/heads/${branch}`
+      const [there, before] = [await fetch(root, branch), await commitOf(root, own)]
+      if (!before) return there === undefined ? undefined : { head: there }
+      // Ohne Antwort vom Server zählt, was hier liegt; ob ihm etwas fehlt, weiß dann niemand.
+      if (there === undefined) return { head: before, existing: true, apart: true }
+      // Nur vorwärts, und nur, wenn ihn inzwischen niemand bewegte.
+      if ((await run(root, ['merge-base', '--is-ancestor', before, there])) !== undefined)
+        await run(root, ['update-ref', own, there, before])
+      const head = (await commitOf(root, own)) ?? before
+      const whole = (await run(root, ['merge-base', '--is-ancestor', there, head])) !== undefined
+      return { head, existing: true, ...(!whole && { apart: true as const }) }
+    },
     async pushed(worktree, branch) {
       if (!(await fetch(worktree, branch))) return undefined
       const open = await run(worktree, ['status', '--porcelain=v1', '--untracked-files=no', '-z'])

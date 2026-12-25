@@ -22,7 +22,9 @@ it('meldet jede wartende Session einmal, ohne Inhalt, und erst nach dem Einschal
   notifications.report(['a', 'b'], ['a'])
   notifications.report(['a'], ['a'])
   await flushPromises()
-  expect(showNotification.mock.calls).toEqual([['Minimap', { body: 'Eine Session braucht dich.', tag: 'minimap' }]])
+  expect(showNotification.mock.calls).toEqual([
+    ['Minimap', { body: 'Eine Session braucht dich.', tag: 'minimap', data: 'session=a' }]
+  ])
   // Erledigt und erneut wartend: eine neue Meldung.
   notifications.report(['a'], [])
   notifications.report(['a'], ['a'])

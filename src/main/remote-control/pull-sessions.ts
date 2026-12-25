@@ -56,6 +56,7 @@ export interface PullStart {
 }
 
 const unavailable = { reason: 'unavailable' } as const
+const isBusy = ({ session: { status } }: RemoteTarget): boolean => status === 'running' || status === 'needs-you'
 /** Die Seite fragt bei jeder Änderung einer Session nach; der Ort eines Pull Requests und die Worktrees ändern sich selten. */
 const PLACE_FRESH_MS = 5_000
 
@@ -124,12 +125,19 @@ export function pullSessionAccess(parts: PullSessionsParts) {
     !!sources.branches
 
   /** Ein Worktree für den Branch, den es hier noch nicht gibt. */
-  async function checkedOut(root: AbsolutePath, place: Place, checkout: Parameters<PullStart['find']>[0]) {
+  async function checkedOut(
+    root: AbsolutePath,
+    place: Place,
+    checkout: Parameters<PullStart['find']>[0],
+    /** Er muss alles vom Server haben, weil die Session dorthin schreibt. */
+    whole: boolean
+  ) {
     const branch = 'value' in place && fetchable(place) ? place.value.branch : null
     if (branch === null) return { reason: 'no-worktree' as const }
-    const head = await sources.branches?.fetch(root, branch)
-    if (head === undefined) return { reason: 'github' as const }
-    const made = await checkout({ branch, head })
+    const start = await sources.branches?.start(root, branch)
+    if (!start) return { reason: 'github' as const }
+    if (whole && start.apart) return { reason: 'diverged' as const }
+    const made = await checkout({ branch, head: start.head, ...(start.existing && { existing: true }) })
     if ('path' in made) return { value: made.path }
     return { reason: made.reason, ...(made.branch !== undefined && { worktree: made.branch }) }
   }
@@ -154,7 +162,7 @@ export function pullSessionAccess(parts: PullSessionsParts) {
     const [place, listed] = await Promise.all([placeOf(target), sessions.folders(target.root).catch(() => unavailable)])
     if ('reason' in place) return place.reason === 'busy' ? 'busy' : 'missing'
     const { tree, found } = await around(place.value, listed)
-    if (found.some(({ session: { status } }) => status === 'running' || status === 'needs-you')) return 'busy'
+    if (found.some(isBusy)) return 'busy'
     const { branch } = place.value
     if (tree === undefined || branch === null) return undefined
     const pushed = await sources.branches?.pushed(gitFolder(tree), branch)
@@ -171,6 +179,14 @@ export function pullSessionAccess(parts: PullSessionsParts) {
   }
 
   return {
+    /** Ob an dem Pull Request gerade eine Session arbeitet oder auf dich wartet. */
+    async worked(target: Pick<PullTarget, 'root' | 'pull'>): Promise<boolean> {
+      const [place, listed] = await Promise.all([
+        places(keyOf(target), () => placeOf(target)),
+        folders(target.root, () => sessions.folders(target.root).catch(() => unavailable))
+      ])
+      return 'value' in place && (await around(place.value, listed)).found.some(isBusy)
+    },
     /** Führt `work` aus, wenn hier niemand mehr arbeitet und alles auf GitHub liegt; solange beginnt hier keine Session. */
     async handToAutopilot(target: PullTarget, work: () => Promise<RemoteHanded>): Promise<RemoteHanded> {
       const key = keyOf(target)
@@ -246,7 +262,7 @@ export function pullSessionAccess(parts: PullSessionsParts) {
             return { reason: gone ? 'no-pull' : 'worktree' }
           }
           const { worktree } = place.value
-          if (worktree === null) return checkedOut(root, place, checkout)
+          if (worktree === null) return checkedOut(root, place, checkout, branch !== undefined)
           return (branch !== undefined && (await bringUp(root, worktree, branch))) || { value: worktree }
         },
         async link(session) {

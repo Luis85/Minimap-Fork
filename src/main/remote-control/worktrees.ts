@@ -91,7 +91,7 @@ export function chatWorktrees(
           ...(idea && { feature: idea.area })
         },
         ...(idea && { fromMain: true }),
-        ...(pull && { pullRequestBranch: pull.branch }),
+        ...(pull && { pullRequestBranch: pull.branch, existingBranch: !!pull.existing }),
         page,
         signal: new AbortController().signal,
         permitted

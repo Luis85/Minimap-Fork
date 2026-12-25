@@ -2,12 +2,13 @@
  * Wie das Backlog geordnet ist (remote-control/19): nach dem, was gerade geschieht. Hier steht die ganze Regel: Wer die
  * Liste anders ordnen will, ändert nur diese Datei.
  */
-import type { RemoteBranch, RemotePull, RemotePullList } from '../../../shared/remote/pulls'
+import { pullNeedsYou, type RemoteBranch, type RemotePull, type RemotePullList } from '../../../shared/remote/pulls'
 
 const lanes = ['question', 'running', 'queued', 'review', 'open'] as const
 export type Lane = (typeof lanes)[number]
 
-const laneOf = ({ handover, review }: RemotePull): Lane => handover ?? (review ? 'review' : 'open')
+const laneOf = (pull: RemotePull): Lane =>
+  pullNeedsYou(pull) ? 'question' : (pull.handover ?? (pull.review ? 'review' : 'open'))
 
 /**
  * Die Gruppen, in denen etwas steht; darin die jüngste Änderung zuerst, und wovon keine bekannt ist, am Ende.

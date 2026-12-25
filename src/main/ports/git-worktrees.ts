@@ -89,7 +89,7 @@ export type NewWorktreeResult = { path: string; branch: string; base: string; ti
 export type NewWorktreeRequest = Extract<WorktreeRequest, { kind: 'new' }> & {
   packageTitle?: string
   pullRequestBranch?: string
-  existingBranch?: boolean
+  existingBranch?: boolean | undefined
 }
 
 type Failed<R extends string> = { ok: false; reason: R; gitMessage?: string }

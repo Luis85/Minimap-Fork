@@ -102,6 +102,9 @@ Aus dem zweiten Review vom 25.12.2026, das der Nutzer mit Blick auf Bedienung un
 34. **Der Pull Request beginnt mit der Arbeit:** Frage, fehlgeschlagene Prüfungen, Sessions, Tickets, dann die gekürzte Beschreibung und die Details. Von roten Prüfungen aus steht in der Session schon ein Vorschlag für die Nachricht. Die übrigen Reiter gehören dem Lesen.
 35. **Ein Projekt für beide Listen:** Die Wahl gilt für Sessions und Backlog und ist in „Neue Session“ vorgewählt. Im Hauptchat ist der Name des Projekts zugleich die Auswahl.
 36. **Zurück führt zum Chat:** Ein anderer Reiter liegt über dem Chat; erst von dort verlässt „Zurück“ die Seite. Ein Reiter öffnet immer seine Liste, nie das zuletzt Geöffnete: Dort steht oben, was dich braucht.
+37. **Meldung führt ans Ziel:** Ein Tipp öffnet die Session oder den Pull Request, der sie auslöste. Die Meldung trägt nur die Kennung.
+38. **Vorhandener Branch:** Gibt es den Branch schon, checkt der neue Worktree ihn aus. Er rückt vorher nur vorwärts; eigene Commits bleiben. Ergänzt 23.
+39. **Rote CI braucht dich:** solange keine Session und kein Autopilot daran arbeitet. Sie zählt am Reiter mit, meldet sich aber nicht. „In Arbeit“ heißt „Offen“. Ändert 7.
 
 ## Beim Bau zu klären
 
