@@ -86,6 +86,7 @@ const ioSuites = [
   'git/checkout-state.real-git.platform',
   'ipc/plugins/git/events.real-git',
   'ipc/routes/studio',
+  'releases/releases.real-folder',
   'sandbox/changes.real-git.platform',
   'sandbox/create.real-git.platform',
   'sandbox/delete.platform',
