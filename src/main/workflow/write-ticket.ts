@@ -22,7 +22,7 @@ import { assetsFolder, imagesValid, newTicketFiles } from '../../shared/workflow
 import type { EnvironmentFiles, Refused } from '../ports/environment-files'
 import { gitFolder } from '../../shared/git/worktrees'
 import { checkRoot, featureReader } from './read'
-import { queueKey, type BoardWrite } from './board'
+import { numbersKey, type BoardWrite } from './board'
 import { checkReference, namesIn, readEntry, writeOutcome } from './entries'
 import { ensureWithoutFeature } from './without-feature'
 import { readBoard, ticketCopy } from './worktree-board'
@@ -201,15 +201,6 @@ export async function writeTicket(
  */
 const takesNoWork = async (write: BoardWrite, base: AbsolutePath, feature: string): Promise<boolean> =>
   (await specSays(write, base, feature)) === 'sunset' || !!(await boardFacts(write, feature, false)).featureSunset
-
-/**
- * Die Warteschlange der Nummern in `issues`: am wirklichen Ordner, denn über einen Verweis meinen zwei Features denselben
- * (M2-8). Gefragt wird der Hauptordner, auch wenn das Ticket in einem Worktree entsteht: Beide teilen sich die Nummern.
- */
-async function numbersKey({ files, environmentPath }: BoardWrite, issues: EntryPath): Promise<string> {
-  const found = await files.resolve(environmentPath, issues)
-  return found.kind === 'entry' ? queueKey(found.target, '') : queueKey(environmentPath, issues)
-}
 
 /** Warum sich die Eingabe nicht anlegen lässt; `undefined`, wenn sie passt. */
 function inputProblem(input: NewTicket): 'name' | 'image' | undefined {

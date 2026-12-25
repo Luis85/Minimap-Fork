@@ -3,7 +3,7 @@ import type { BoardConfig } from '../ports/board-config'
  * Das Board als ein Objekt: Gedächtnis des Lesens, Warteschlange der Nummern (`serially`) und die Wächter der
  * Fenster. Der Zusammenbau baut es einmal und reicht es den Routen; zwei Zusammenbauten teilen nichts (architecture/94).
  */
-import type { AbsolutePath } from '../../shared/brands'
+import type { AbsolutePath, EntryPath } from '../../shared/brands'
 import { join } from 'node:path'
 import type { Language } from '../../shared/i18n'
 import type { WorkflowConfig, WorkflowSnapshot } from '../../shared/workflow/model'
@@ -61,12 +61,22 @@ export { createSerially }
  * Der Schlüssel für `serially`: ein Eintrag einer Umgebung. Groß und klein sowie die Unicode-Form zählen nicht
  * (workflow-board/67): Manche Dateisysteme halten beide Schreibweisen für denselben Ordner, und zwei Warteschlangen
  * vergäben dort dieselbe Nummer. Sind es doch zwei Ordner, wartet nur einer auf den anderen. Für die Nummern in einem
- * `issues/` gilt der wirkliche Ordner (`numbersKey` in `write-ticket.ts`).
+ * `issues/` gilt der wirkliche Ordner (`numbersKey`).
  */
 export const queueKey = (environmentPath: AbsolutePath, entry: string): string =>
   join(environmentPath, ...entry.split('/'))
     .normalize('NFC')
     .toLowerCase()
+
+/**
+ * Die Warteschlange der Nummern in `issues`: am wirklichen Ordner, denn über einen Verweis meinen zwei Features denselben
+ * (M2-8). Neue Tickets und der Import nehmen beide diesen Schlüssel. Gefragt wird der Hauptordner, auch wenn das Ticket
+ * in einem Worktree entsteht: Beide teilen sich die Nummern.
+ */
+export async function numbersKey({ files, environmentPath }: BoardWrite, issues: EntryPath): Promise<string> {
+  const found = await files.resolve(environmentPath, issues)
+  return found.kind === 'entry' ? queueKey(found.target, '') : queueKey(environmentPath, issues)
+}
 
 interface BoardParts {
   boardConfig?: BoardConfig
