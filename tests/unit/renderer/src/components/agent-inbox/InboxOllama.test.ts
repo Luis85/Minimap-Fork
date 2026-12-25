@@ -63,7 +63,7 @@ it('nennt ein fehlendes Ollama beim Namen', async () => {
 it('nennt ein Modell der Cloud beim Namen und wählt es nie selbst', async () => {
   const { wrapper } = await open({ ...ready, models: [{ ...model('meins', true), cloud: true }] })
   expect(wrapper.findAll('[name=local-model] option').at(-1)!.text()).toBe('meins · Cloud')
-  expect(wrapper.find('[data-provider-limits]').exists()).toBe(false)
+  expect(wrapper.get('[data-provider-limits]').text()).toBe('Ohne PDF · Lange Gespräche: Neubeginn')
   await wrapper.get('[name=local-model]').setValue('meins')
-  expect(wrapper.get('[data-provider-limits]').text()).toBe('Cloud')
+  expect(wrapper.get('[data-provider-limits]').text()).toBe('Cloud · Ohne PDF · Lange Gespräche: Neubeginn')
 })

@@ -5,6 +5,8 @@ export const inboxProfileLink = {
   claude: 'Claude Code',
   unmeasured: 'Schutz nicht geprüft',
   cloud: 'Cloud',
+  noPdf: 'Ohne PDF',
+  restarts: 'Lange Gespräche: Neubeginn',
   codexLimits: {
     readsOutside: 'Liest auch außerhalb',
     silentSandbox: 'Sperren ohne Rückfrage'

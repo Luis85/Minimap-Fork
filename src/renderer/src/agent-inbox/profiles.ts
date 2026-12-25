@@ -51,13 +51,14 @@ export function providerLimits(
   }: Pick<InboxProfileFields, 'provider' | 'capabilityProfile'> & { model?: string | undefined },
   t: Messages
 ): string[] {
+  const { cloud, codexLimits, noPdf, restarts, unmeasured } = t.inboxProfile
   // Was `agy` je Modus wirklich begrenzt, ist nicht gemessen (agent-inbox/60).
-  if (provider === 'gemini') return [t.inboxProfile.unmeasured]
+  if (provider === 'gemini') return [unmeasured]
   // Verlauf und gelesene Dateien verlassen den Rechner, anders als der Name „Ollama“ sagt.
-  if (provider === 'ollama') return model && isCloudModel(model) ? [t.inboxProfile.cloud] : []
-  if (provider !== 'codex' || capabilityProfile !== 'full') return []
-  const { readsOutside, silentSandbox } = t.inboxProfile.codexLimits
-  return [readsOutside, silentSandbox]
+  if (provider === 'ollama') return [...(model && isCloudModel(model) ? [cloud] : []), noPdf, restarts]
+  if (provider !== 'codex') return []
+  // Ohne Shell liest Codex nur mit Minimaps Ordnerwerkzeugen, und die kennen kein PDF.
+  return capabilityProfile === 'full' ? [codexLimits.readsOutside, codexLimits.silentSandbox] : [noPdf]
 }
 
 /** Die Rechte, die der Anbieter hat: Ollama kennt keine eigenen Regeln, darum kein `full` (agent-inbox/61). */

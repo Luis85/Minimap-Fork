@@ -37,7 +37,7 @@ it('bietet Codex mit den Modellen der CLI an; vorbelegt bleibt Claude Code', asy
   await wrapper.get('form').trigger('submit')
   await flushPromises()
   const limits = () => wrapper.find('[data-provider-limits]')
-  expect(limits().exists()).toBe(false)
+  expect(limits().text()).toBe('Ohne PDF')
   await wrapper.get('[name=inbox-capability][value=full]').setValue(true)
   expect(limits().text()).toBe('Liest auch außerhalb · Sperren ohne Rückfrage')
   // `full` fragt vor dem Speichern noch einmal nach; das prüft `InboxProfileDialogs.test.ts`.
@@ -53,10 +53,10 @@ it('bietet Codex mit den Modellen der CLI an; vorbelegt bleibt Claude Code', asy
 })
 
 it.each([
-  ['codex', 'Codex'],
+  ['codex', 'Codex · Ohne PDF'],
   ['claude-code', 'Claude Code'],
   ['gemini', 'Gemini · Schutz nicht geprüft'],
-  ['ollama', 'Ollama']
+  ['ollama', 'Ollama · Ohne PDF · Lange Gespräche: Neubeginn']
 ] as const)('nennt in den Zustelldetails %s als „%s“', async (provider, label) => {
   const sent = message(1)
   const row: Delivery = {
