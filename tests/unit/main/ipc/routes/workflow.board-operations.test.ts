@@ -309,6 +309,20 @@ describe('board.move-ticket', () => {
     expect(await locked.move(READY, { column: 'build' })).toEqual({ reason: 'write-failed' })
   })
 
+  it('ein abgelehntes Ticket (wontfix) nimmt nur der Mensch zurück; ein alter Stand sagt zuerst revision-changed', async () => {
+    const environment = await project()
+    const { ask, move, revisionOf } = setup(environment)
+    const old = await revisionOf(READY)
+    await writeFile(join(environment, READY), '# 04: Grundlage\n\n**Status:** wontfix\n')
+    const before = await text(environment, READY)
+    for (const status of ['needs-triage', 'ready-for-agent', 'ready-for-human'])
+      expect(await move(READY, { status }), status).toEqual({ reason: 'ticket-closed' })
+    expect(await ask('board.move-ticket', { ticket: READY, revision: old, status: 'needs-info' })).toEqual({
+      reason: 'revision-changed'
+    })
+    expect(await text(environment, READY)).toBe(before)
+  })
+
   it('schreibt das Fenster zugleich, geht keine Änderung verloren: Der Zweite liest neu und wiederholt', async () => {
     const environment = await project()
     const { ask, move, revisionOf, route, page } = setup(environment)

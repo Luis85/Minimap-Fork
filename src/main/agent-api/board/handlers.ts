@@ -3,6 +3,7 @@
  * geschrieben wird über den Port `BoardTickets`, denselben Weg wie das Fenster. An den Dienst gehen nur eine Spalte oder
  * ein Status, nie eine andere Änderung. In Antworten stehen nur Pfade relativ zur Umgebung.
  */
+import type { AbsolutePath } from '../../../shared/brands'
 import { agentApiReply } from '../../../shared/agent-api/mcp-face'
 import type {
   boardCreateTicket,
@@ -132,11 +133,20 @@ export function boardHandlers({ board }: BoardHandlerParts) {
       }
     }
   }
+  /**
+   * Ist es in genau diesem Stand abgelehnt (`wontfix`)? Das nimmt nur der Mensch zurück. Ändert es sich danach noch,
+   * passt `revision` nicht mehr, und der Dienst schreibt nicht.
+   */
+  async function declined(environment: AbsolutePath, path: string, revision: string): Promise<boolean> {
+    const { snapshot } = await board.read(environment)
+    return snapshot.tickets.some((one) => one.path === path && one.hash === revision && one.status === 'wontfix')
+  }
   const move: OperationHandler<typeof boardMoveTicket> = {
     scope: callerScope,
     async run({ caller: { environment }, input: { ticket: named, revision, column, status } }) {
       const path = relativePath(named)
       if (path === undefined) return { reason: 'not-found' }
+      if (status !== undefined && (await declined(environment, path, revision))) return { reason: 'ticket-closed' }
       const change =
         status === undefined ? { kind: 'stage' as const, stage: column ?? '' } : { kind: 'status' as const, status }
       const result = await board.update(environment, path, revision, change)

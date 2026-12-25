@@ -21,7 +21,7 @@ const BOARD_REASONS = {
   'column-refused': 'other',
   /** Ein ungeklärtes Ticket verschiebt nur ein neuer Status. */
   'in-triage': 'other',
-  /** Geschlossen oder archiviert. */
+  /** Geschlossen, archiviert oder, beim Status, abgelehnt (`wontfix`). */
   'ticket-closed': 'other',
   'feature-sunset': 'other',
   'write-failed': 'other'
@@ -110,7 +110,8 @@ export const boardCreateTicket = defineOperation({
   },
   description:
     'Creates a ticket in a feature of the board (its id from board.show) with the next free number, as a Markdown ' +
-    'file. "type" is a word like task or bug; "description" is Markdown. The ticket starts as needs-triage; give it ' +
+    'file. "type" is a word like task or bug; "description" becomes one paragraph, line breaks turn into spaces; edit ' +
+    'the file for more. The ticket starts as needs-triage; give it ' +
     'another status with board.move-ticket. Calling it again creates another ticket.' +
     MAY_START_RUNS +
     ' not-found: no such feature. board-unavailable: the folder of the tickets is missing or unreadable. ' +
@@ -146,11 +147,11 @@ export const boardMoveTicket = defineOperation({
     'Moves a ticket like dragging its card, or sets its status. "ticket" is its path and "revision" its revision, ' +
     'both from board.show. Give exactly one of "column" (a column id) and "status". A new status decides the column. ' +
     'A ticket in needs-triage or needs-info stays in the column of that status (in-triage): set another status first. ' +
-    'Closing, archiving and wontfix are up to the human.' +
+    'Closing, archiving and wontfix, also undoing them, are up to the human.' +
     MAY_START_RUNS +
     ' ready-for-agent says that an agent may build the ticket. ' +
     'not-found: no such ticket. revision-changed: someone changed the file; read the board again and decide anew. ' +
-    'column-refused: no such column, or the one of closed tickets. ticket-closed: closed or archived. ' +
+    'column-refused: no such column, or the one of closed tickets. ticket-closed: closed, archived or wontfix. ' +
     'feature-sunset: tickets of this feature keep their status. write-failed: the file could not be written.',
   example: {
     ticket: '.scratch/checkout/issues/04-pay-by-invoice.md',
