@@ -5,6 +5,7 @@
  * sagt dem Kern, ob eine Seite ein Gast ist. Abgeschaltet endet all das mit dem Bereich der Erweiterung: Kein Lauf hat
  * die Werkzeuge, kein Gast bleibt offen; der Speicher in den App-Daten bleibt, wie er ist.
  */
+import { forAgents } from '../for-agents'
 import type { SystemHost } from '../../../host'
 import { messages } from '../../../../shared/i18n/current'
 import { interactionsWithContract } from '../../../../shared/plugins/interactions/contract'
@@ -29,7 +30,6 @@ import {
   createArchitectureOrder,
   createVersionHistory
 } from '../../../interaction-frame'
-import { agentView } from '../../../ports/data-folder'
 import type { EnvironmentFiles } from '../../../ports/environment-files'
 import type { Settings } from '../../../settings'
 import { routeInteractionAccess } from '../../routes/interaction-access'
@@ -203,12 +203,6 @@ function provideInteractions(parts: InteractionParts, scope: PluginScope<typeof 
     workflowDecisions: createWorkflowDecisions({ interactionsOf: (id) => composed.controller.interactionsOf(id) })
   }
 }
-
-/**
- * Der Kern, wie dieser Teil ihn nutzt: Was er liest, geht in Seiten und Dokumente, deren Inhalt ein Agent nennt. Minimaps Datenordner liegt darum für
- * jeden Weg hier außerhalb, auch wenn das Fenster ihn auslöst (agenten-zugriff/65).
- */
-const forAgents = <C extends Pick<InteractionParts, 'files'>>(core: C): C => ({ ...core, files: agentView(core.files) })
 
 export const interactionsMain = defineMainPlugin(interactionsWithContract, {
   fields: {

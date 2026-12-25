@@ -1,3 +1,4 @@
+import { forAgents } from '../for-agents'
 import type { CoreFields } from '../core-fields'
 /**
  * Haupt-Teil des Design-Studios (erweiterungen/36): Beim Start meldet es seine Quellen und seine Ablage der
@@ -25,7 +26,6 @@ import type { StudioProfile } from '../../../ports/studio-profile'
 import type { CaptureStore } from '../../../ports/capture-store'
 import type { ClaudeCli } from '../../../ports/claude-cli'
 import type { Disposable } from '../../../ports/disposable'
-import { agentView } from '../../../ports/data-folder'
 import type { EnvironmentFiles } from '../../../ports/environment-files'
 import type { FileWatcher } from '../../../ports/file-watcher'
 import type { HostPlatform } from '../../../ports/host-platform'
@@ -73,12 +73,6 @@ interface StudioCore {
 }
 
 type Context = CoreContext<StudioCore, Record<never, never>, typeof designStudioWithContract>
-
-/**
- * Der Kern, wie dieser Teil ihn nutzt: Was er liest, geht in Aufträge des Studios. Minimaps Datenordner liegt darum für
- * jeden Weg hier außerhalb, auch wenn das Fenster ihn auslöst (agenten-zugriff/65).
- */
-const forAgents = <C extends Pick<StudioCore, 'files'>>(core: C): C => ({ ...core, files: agentView(core.files) })
 
 function provide({ core: given, own }: Context) {
   const core = forAgents(given)

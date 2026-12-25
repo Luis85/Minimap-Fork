@@ -1,3 +1,4 @@
+import { forAgents } from '../for-agents'
 import type { CoreFields } from '../core-fields'
 /**
  * Haupt-Teil der Assistenten des Studios (erweiterungen/31): Interviews, Ideen, Personas und Recherche-Pool mit ihren
@@ -12,7 +13,6 @@ import { messages } from '../../../../shared/i18n/current'
 import { studioAssistantsWithContract } from '../../../../shared/plugins/studio-assistants/contract'
 import { isRecord } from '../../../../shared/util/as-object'
 import type { Disposable } from '../../../ports/disposable'
-import { agentView } from '../../../ports/data-folder'
 import type { EnvironmentFiles } from '../../../ports/environment-files'
 import type { ResearchProfile } from '../../../ports/research-profile'
 import type { WindowRegistry } from '../../../ports/window-registry'
@@ -51,12 +51,6 @@ function guidanceSlot(studio: unknown): GuidanceSlot | undefined {
 }
 
 type Context = CoreContext<AssistantsCore, { readonly 'design-studio': unknown }, typeof studioAssistantsWithContract>
-
-/**
- * Der Kern, wie dieser Teil ihn nutzt: Was er liest, geht in die Züge der Assistenten. Minimaps Datenordner liegt darum für
- * jeden Weg hier außerhalb, auch wenn das Fenster ihn auslöst (agenten-zugriff/65).
- */
-const forAgents = <C extends Pick<AssistantsCore, 'files'>>(core: C): C => ({ ...core, files: agentView(core.files) })
 
 function provide({ own, used }: Context) {
   const guidance = guidanceSlot(used['design-studio'])

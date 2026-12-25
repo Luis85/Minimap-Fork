@@ -1,3 +1,4 @@
+import { forAgents } from '../for-agents'
 import type { CoreFields } from '../core-fields'
 import type { InboxProfile } from '../../../ports/inbox-profile'
 /**
@@ -35,7 +36,6 @@ import type { ReviewProfile } from '../../../ports/review-profile'
 import type { AppTraySection } from '../../../ports/app-tray'
 import type { AutopilotQuestionRuns } from '../../../ports/autopilot-questions'
 import type { AutopilotDecisionRuns } from '../../../ports/autopilot-decisions'
-import { agentView } from '../../../ports/data-folder'
 import type { EnvironmentFiles } from '../../../ports/environment-files'
 import type { FileWatcher } from '../../../ports/file-watcher'
 import type { SessionServerFiles } from '../../../ports/session-server-files'
@@ -303,12 +303,6 @@ function provideInbox(core: InboxCore, scope: PluginScope<typeof inboxWithContra
   const messageDelivery = inboxMessageDelivery(services.inboxWriter, events.workflowDelivery)
   return { ...services, inboxBackground, contributions, reviewThreads, messageDelivery }
 }
-
-/**
- * Der Kern, wie dieser Teil ihn nutzt: Was er liest, geht in Aufträge und in die Werkzeuge der Agenten. Minimaps Datenordner liegt darum für
- * jeden Weg hier außerhalb, auch wenn das Fenster ihn auslöst (agenten-zugriff/65).
- */
-const forAgents = <C extends Pick<InboxCore, 'files'>>(core: C): C => ({ ...core, files: agentView(core.files) })
 
 export const inboxMain = defineMainPlugin(inboxWithContract, {
   fields: {

@@ -1,18 +1,12 @@
-import { samePath, type PathPlatform } from '../../shared/path-containment'
+import type { PathPlatform } from '../../shared/path-containment'
 import type { AbsolutePath } from '../../shared/brands'
+import { sandboxRoot, type AppFolder, type StandardPlaces } from '../../shared/sandbox/root'
 
 /** Wo die Sandboxes eines Profils liegen und wie es in ihren Markierungen heißt. */
 export interface SandboxPlace {
   root: AbsolutePath
   profile: string
 }
-
-type AppFolder = { file(...parts: string[]): AbsolutePath }
-type StandardPlaces = { userData: AbsolutePath; sandboxes: AbsolutePath }
-
-/** Der Ordner aller Sandboxes eines Profils; auch der Datenordner fragt nach ihm (agenten-zugriff/65). */
-export const sandboxRoot = (appFiles: AppFolder, standard: StandardPlaces, platform: PathPlatform): AbsolutePath =>
-  samePath(standard.userData, appFiles.file(), platform) ? standard.sandboxes : appFiles.file('Sandboxes')
 
 /**
  * Das Standardprofil nimmt den Ordner des Systems, jedes andere (`--user-data-dir`, Entwicklung, E2E) einen eigenen in

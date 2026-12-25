@@ -1,7 +1,7 @@
 /** Einstieg von src/main/sandbox: nur, was andere Ordner brauchen (architecture/108). */
 export { createSandboxChanges, type SandboxChangesOf } from './changes'
 export { createSandboxes, type Sandboxes } from './sandboxes'
-export { sandboxPlace, sandboxRoot, type SandboxPlace } from './place'
+export { sandboxPlace, type SandboxPlace } from './place'
 export { createSandboxDeletion } from './delete'
 export { folderIn } from './folder-in'
 export { createSandboxGuard } from './guard'

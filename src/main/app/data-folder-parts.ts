@@ -5,11 +5,11 @@
  */
 import { pathPlatformFor } from '../../shared/path-containment'
 import type { AbsolutePath } from '../../shared/brands'
+import { sandboxRoot } from '../../shared/sandbox/root'
 import { createDataFolder } from '../data-folder'
 import type { DataFolder } from '../ports/data-folder'
 import type { HostPlatform } from '../ports/host-platform'
 import type { RealPlaces } from '../ports/real-places'
-import { sandboxRoot } from '../sandbox'
 import type { AppParts } from './app-parts'
 
 interface UserDataFolder {
