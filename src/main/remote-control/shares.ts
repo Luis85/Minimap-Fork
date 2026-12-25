@@ -67,7 +67,7 @@ export function remoteShares(
     const owner: Slot = { watching: sources.list.keepWatching() }
     slot = owner
     const current = () => slot === owner
-    const result = await host(directory(sessions, sources, current, gate))
+    const result = await host(directory(sessions, sources, current, gate), sources.log)
     if ('reason' in result) {
       if (current()) stop()
       return result

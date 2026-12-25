@@ -10,6 +10,7 @@ import type {
   RemoteStarted,
   RemoteView
 } from '../../shared/remote'
+import type { Logger } from './logger'
 import type { RemotePullAnswer, RemotePullList, RemotePullSessions } from '../../shared/remote/pulls'
 
 /** Neue Sessions vom Handy (remote-control/10). Das Recht dazu prüft der Server je Gerät, alles andere der Hauptprozess. */
@@ -59,7 +60,11 @@ export interface RemoteShare {
   dispose(): void
 }
 
-/** `unbuilt`: Die Handyseite fehlt in dieser Installation. */
+/**
+ * Beginnt die Freigabe. `log` nennt Fehlversuche beim Koppeln mit der Adresse des Absenders, nie mit dem Code.
+ * `unbuilt`: Die Handyseite fehlt in dieser Installation.
+ */
 export type RemoteControl = (
-  chat: RemoteChat
+  chat: RemoteChat,
+  log: Pick<Logger, 'info' | 'warn' | 'error'>
 ) => Promise<RemoteShare | { reason: 'certificate' | 'network' | 'unbuilt' }>

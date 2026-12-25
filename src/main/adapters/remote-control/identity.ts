@@ -1,10 +1,11 @@
-import { createHash, randomInt, randomUUID, randomBytes, X509Certificate } from 'node:crypto'
+import { createHash, randomInt, randomUUID, randomBytes, timingSafeEqual, X509Certificate } from 'node:crypto'
 import { mkdir, readFile, writeFile, rename, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { networkInterfaces } from 'node:os'
 import { generate } from 'selfsigned'
 import * as v from 'valibot'
 import type { RemoteRights } from '../../ports/remote-control'
+import { pairingLog, type RemoteLog } from './pairing-log'
 
 export function privateAddress(ip: string) {
   return /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip)
@@ -60,7 +61,15 @@ export async function identity(folder: string, ips: string[]) {
 /** Nach so vielen falschen Codes endet die Einladung: Sechs Ziffern ließen sich sonst durchprobieren. */
 const MAX_WRONG_CODES = 5
 
+const MAX_DEVICES = 16
+
+/** So lange gilt eine Kopplung, vom Koppeln an. */
+const LIFETIME_MS = 90 * 86400_000
+
 const digest = (value: string) => createHash('sha256').update(value).digest('hex')
+
+/** Ob `value` diesen Prüfwert hat, verglichen in fester Zeit: Die Dauer verrät nichts über Code oder Zugang. */
+const matches = (value: string, hash: string) => timingSafeEqual(Buffer.from(digest(value)), Buffer.from(hash))
 
 const legacy = v.strictObject({ hash: v.pipe(v.string(), v.regex(/^[a-f0-9]{64}$/)), until: v.number() })
 const device = v.strictObject({
@@ -74,19 +83,42 @@ const device = v.strictObject({
 const saved = v.pipe(v.string(), v.parseJson(), v.union([legacy, v.array(device)]))
 type Device = v.InferOutput<typeof device>
 
-export async function pairing(folder: string, id: string) {
+/**
+ * Je Datei der Bestand, dessen Entzug noch nicht gespeichert ist. Er überlebt das Aus- und Einschalten der Freigabe,
+ * das die Datei neu liest: Ein entferntes Gerät käme sonst zurück, wenn das Schreiben scheiterte.
+ */
+const unsaved = new Map<string, Device[]>()
+
+async function save(file: string, phones: Device[]) {
+  if (!phones.length) return rm(file, { force: true })
+  const tmp = file + '.' + randomUUID()
+  try {
+    await writeFile(tmp, JSON.stringify(phones), { mode: 0o600, flag: 'wx' })
+    await rename(tmp, file)
+  } finally {
+    await rm(tmp, { force: true })
+  }
+}
+
+/** Die gekoppelten Geräte des Profils `id` und seine Einladung. Fehlversuche nennt `log`. */
+export async function pairing(folder: string, id: string, log?: RemoteLog) {
+  const notes = pairingLog(log)
   const file = join(folder, digest(id) + '.json')
   const stored = v.safeParse(saved, await readFile(file, 'utf8').catch(() => ''))
-  let phones: Device[] = !stored.success
+  const read: Device[] = !stored.success
     ? []
     : Array.isArray(stored.output)
       ? stored.output
       : [{ ...stored.output, id: randomUUID(), name: '', control: false, start: false }]
+  // Koppeln setzt nie eine längere Frist: Ein späterer Ablauf steht nur von Hand in der Datei (E169).
+  const latest = Date.now() + LIFETIME_MS
+  const pending = unsaved.get(file)
+  let phones = pending ?? read.map((phone) => ({ ...phone, until: Math.min(phone.until, latest) }))
   let code = '',
     expiry = 0,
     wrong = 0
   const active = () => phones.filter((phone) => Date.now() < phone.until)
-  const find = (token: string) => active().find((phone) => phone.hash === digest(token))
+  const find = (token: string) => active().find((phone) => matches(token, phone.hash))
   const invitation = () => (Date.now() < expiry ? code : '')
   function invite() {
     // Kurz genug zum Abtippen; der Zugang, den es dafür gibt, ist lang.
@@ -94,27 +126,38 @@ export async function pairing(folder: string, id: string) {
     wrong = 0
     expiry = Date.now() + 30 * 60_000
   }
-  if (!active().length) invite()
   const listeners = new Set<() => void>()
   let tail = Promise.resolve()
-  function update(edit: (phones: Device[]) => Device[]) {
+  function apply(next: Device[]) {
+    phones = next
+    for (const listener of [...listeners]) listener()
+  }
+  function withdraw(next: Device[]) {
+    unsaved.set(file, next)
+    apply(next)
+  }
+  /**
+   * Speichert der Reihe nach. Was dazukommt, gilt erst, wenn es in der Datei steht. `withdraws`: Die Änderung nimmt nur
+   * weg; sie gilt sofort und auch dann, wenn das Schreiben scheitert.
+   */
+  function update(edit: (phones: Device[]) => Device[], withdraws = false) {
+    if (withdraws) withdraw(edit(active()))
     const run = tail.then(async () => {
       const next = edit(active())
-      if (next.length) {
-        const tmp = file + '.' + randomUUID()
-        try {
-          await writeFile(tmp, JSON.stringify(next), { mode: 0o600, flag: 'wx' })
-          await rename(tmp, file)
-        } finally {
-          await rm(tmp, { force: true })
-        }
-      } else await rm(file, { force: true })
-      phones = next
-      for (const listener of [...listeners]) listener()
+      // Noch einmal: Vorher kann ein Gerät dazugekommen sein, das beim Aufruf noch gespeichert wurde.
+      if (withdraws) withdraw(next)
+      const mark = unsaved.get(file)
+      await save(file, next)
+      if (unsaved.get(file) === mark) unsaved.delete(file)
+      // Auf dem Stand von jetzt: Ein Entzug während des Schreibens bleibt.
+      if (!withdraws) apply(edit(active()))
     })
     tail = run.catch(() => {})
     return run
   }
+  if (pending || read.some((phone) => phone.until > latest))
+    await update((items) => items).catch((error: unknown) => notes.unsaved(error))
+  if (!active().length) invite()
   return {
     scope: digest(id),
     invitation,
@@ -130,13 +173,17 @@ export async function pairing(folder: string, id: string) {
       return () => void listeners.delete(listener)
     },
     devices: () => active().map(({ id, name, until, control, start }) => ({ id, name, until, control, start })),
-    async exchange(input: string, name = '') {
-      if (!input || !invitation() || active().length >= 16) return
-      if (input !== code) {
+    /** Das Zugangsgeheimnis für den Code der offenen Einladung, sonst nichts. `sender` steht nur im Protokoll. */
+    async exchange(input: string, name = '', sender = '') {
+      if (!invitation()) return notes.refused(sender, 'no-invitation')
+      if (!input) return notes.refused(sender, 'no-code')
+      if (!matches(input, digest(code))) {
         if (++wrong >= MAX_WRONG_CODES) code = ''
-        return
+        return notes.wrongCode(sender, MAX_WRONG_CODES - wrong)
       }
+      if (active().length >= MAX_DEVICES) return notes.refused(sender, 'full')
       code = ''
+      notes.paired(sender)
       const token = randomBytes(32).toString('hex')
       const entry = {
         id: randomUUID(),
@@ -144,21 +191,21 @@ export async function pairing(folder: string, id: string) {
         control: false,
         start: false,
         hash: digest(token),
-        until: Date.now() + 90 * 86400_000
+        until: Date.now() + LIFETIME_MS
       }
       await update((items) => [...items, entry])
       return token
     },
     async manage(id: string, rights?: Partial<RemoteRights>) {
-      await update((items) =>
-        rights
-          ? items.map((phone) => (phone.id === id ? { ...phone, ...rights } : phone))
-          : items.filter((phone) => phone.id !== id)
+      if (!rights) return update((items) => items.filter((phone) => phone.id !== id), true)
+      await update(
+        (items) => items.map((phone) => (phone.id === id ? { ...phone, ...rights } : phone)),
+        !Object.values(rights).includes(true)
       )
     },
     async forget() {
       code = ''
-      await update(() => [])
+      await update(() => [], true)
     }
   }
 }

@@ -18,6 +18,9 @@ Eine Kopplung gilt 90 Tage für das jeweilige Browserprofil. Das Handy speichert
 - **Freigaben und Terminaleingaben erlauben** ist pro Gerät anfangs ausgeschaltet. Die Option erlaubt Antworten auf Rückfragen, das Erteilen von Freigaben und die Bedienung verbundener Session-Terminals. Nur für eigene, vertrauenswürdige Geräte aktivieren. Das Handy zeigt unter **Gerät**, was ihm erlaubt ist.
 - **Sessions starten erlauben** ist ein eigenes Recht pro Gerät und anfangs ausgeschaltet, auch bei Geräten, die vor diesem Recht gekoppelt wurden. Es erlaubt neue native Sessions in offenen Projekten, auch als Fortsetzung einer fremden Session. Ein Entzug wirkt sofort, auch während ein Start noch läuft. Laufende native Sessions unterbrechen darf ein Gerät mit einem der beiden Rechte.
 - **Entfernen** widerruft den Zugang für ein Gerät. **Alle Geräte entfernen und beenden** beendet den Zugriff aller Geräte. **Remote Control beenden** pausiert den Zugriff bei erhaltenen Kopplungen. Bereits begonnene Aufträge laufen weiter. Angezeigte Texte können auf dem Handy sichtbar bleiben.
+- Ein Entzug wirkt auch dann, wenn Minimap ihn nicht speichern kann; der Dialog meldet den Fehler. Minimap speichert ihn mit der nächsten Änderung oder dem nächsten Einschalten. Endet Minimap vorher, gilt nach dem Neustart wieder, was in der Datei steht.
+- Fehlversuche beim Koppeln und das Ende einer Einladung durch falsche Codes oder eine Kopplung stehen mit Zeit und Adresse des Absenders im Protokoll der App (`main.log`), ohne den Code. Ohne offene Einladung ist es je Absender höchstens eine Zeile je Minute.
+- Eine Adresse hält höchstens 8 der 64 Verbindungen des Servers; jede weitere schließt Minimap.
 
 ## Installation und Benachrichtigungen
 
