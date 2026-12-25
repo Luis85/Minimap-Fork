@@ -103,13 +103,16 @@ export function routeInbox(
 
   /**
    * Der Notstopp fragt nicht erst nach dem Stamm: Der steht während eines Commits nicht fest, und Git kann dauern
-   * (AGENT-34). Einen Ordner, den dieses Fenster noch nicht verfolgt, nimmt ein zweiter Griff dazu.
+   * (AGENT-34). Einen Ordner, den dieses Fenster noch nicht verfolgt, nimmt ein zweiter Griff dazu; wartet sein Abo
+   * noch, merkt ihn sich die Zustellung (agent-inbox/67).
    */
   async function stopAll(sender: Connection): Promise<DeliveryCommandResult> {
     if (!delivery || !registry.environmentOf(sender)) return unavailable
     const stopped = delivery.emergency()
-    if (deliverySubscriptions.find(scopeOf(sender))) return stopped
-    return (await followDelivery(sender)) ? delivery.emergency() : unavailable
+    const scope = scopeOf(sender)
+    if (deliverySubscriptions.find(scope) || awaitedDeliveries.find(scope)) return stopped
+    await followDelivery(sender)
+    return delivery.emergency()
   }
 
   async function sameEnvironment(sender: Connection, root: AbsolutePath) {
