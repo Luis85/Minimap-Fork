@@ -164,13 +164,15 @@ describe('Commit hält die Sperre von Git', () => {
     expect(await chats.rootOf(root, SHIPPED_AGENT_ID)).toEqual({ reason: 'unavailable' })
     expect(await open()).toEqual({ reason: 'unavailable' })
     openWindow()
-    await vi.waitFor(async () => expect(await runtime.overview(root)).toEqual([]))
+    const halted = { id: SHIPPED_AGENT_ID, status: 'halted', halted: 'delivery-waiting' }
+    await vi.waitFor(async () => expect(await runtime.overview(root)).toMatchObject([halted]), later)
     await rm(lock)
     expect(await open()).toBe(1)
     await vi.waitFor(async () => expect(await open()).toBe(0), { timeout: 10_000 })
     await writeFile(join(root, '.minimap', 'agents', `${SHIPPED_AGENT_ID}.md`), 'kein Profil')
     expect(await chats.rootOf(root, SHIPPED_AGENT_ID)).toBeUndefined()
-    expect(log.error).not.toHaveBeenCalled()
+    // Der Grund steht einmal im Protokoll (AGENT-35), sonst nichts.
+    expect(log.error.mock.calls).toEqual([['agents.halted', 'delivery-waiting']])
   }, 30_000)
 
   it('nennt beim gewöhnlichen Öffnen nie eine Sperre', async () => {

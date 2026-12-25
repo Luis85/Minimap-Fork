@@ -35,6 +35,9 @@
  * - **Gerade nicht festzustellen (AGENT-N2):** Während eines Commits (`.git/index.lock`) ist nicht zu sagen, wem die
  *   Adresse gehört oder was offen ist. Der Agent wartet wie bei einem Profil, fragt aber von selbst bald erneut
  *   (`src/shared/util/retry.ts`). Laufendes bleibt sichtbar und lässt sich stoppen; mit dem letzten Fenster endet auch das Fragen.
+ * - **Schon beim Öffnen gesperrt (AGENT-35):** Dann ist der Ordner der Chats noch unbekannt, und es gibt keine Instanz.
+ *   Bleibt es bei der Sperre, steht der Agent trotzdem in der Übersicht, angehalten mit `delivery-waiting`
+ *   (`windows.ts`).
  * - **Antwort gerade nicht zuzustellen (AGENT-31):** Beginnt der Commit erst, während die Antwort in den Chat geht, bleibt
  *   sie begonnen und wartet; die Laufzeit schickt sie mit demselben Schlüssel und Text bald und nach einem Neustart
  *   erneut (`deliver.ts`). Eine Pause oder der Notstopp hält sie nicht auf, zu stoppen gibt es dabei nichts.
@@ -47,7 +50,7 @@ import { tick } from '../../shared/agents/tick'
 import { knowsMessage, type AgentInput, type JournalEntry, type PlannedEffect } from '../../shared/agents/world'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { AgentOverview, AgentThoughtRef } from '../../shared/contract/minimap-agents'
-import { createRetry, type Retry } from '../../shared/util/retry'
+import { createRetry } from '../../shared/util/retry'
 import { createSerially } from '../../shared/util/serially'
 import type { AgentChats } from '../ports/agent-chats'
 import type { Disposable } from '../ports/disposable'
@@ -63,6 +66,7 @@ import { createPauses } from './pauses'
 import { think, type ThoughtSession } from './think'
 import type { AgentThoughts } from './thought'
 import { createWaiting, type Due } from './waiting'
+import { createWindows } from './windows'
 
 /**
  * Die schmale Naht zum Tor der Agenten-API: Das Mini-Brain liest nur darüber, nie über einen Handler. Der Zusammenbau
@@ -423,10 +427,15 @@ export interface AgentRuntime extends Pick<MinimapAgents, 'overview' | 'stop'>, 
 
 export function createAgentRuntime(given: AgentRuntimeParts): AgentRuntime {
   const instances = new Map<string, Instance>()
-  /** Je Fenster seine Umgebung; `retry` fragt erneut, solange dort noch kein Agent gefunden ist. */
-  const opened: { environment: AbsolutePath; retry: Retry }[] = []
-  const isOpen = (environment: AbsolutePath) => opened.some((entry) => entry.environment === environment)
   const failed = (error: unknown) => parts.log.error('agents.runtime', error)
+  const windows = createWindows({
+    wake: (environment) => void wake(environment).catch(failed),
+    changed(locked) {
+      if (locked) parts.log.error('agents.halted', 'delivery-waiting')
+      parts.changed()
+    }
+  })
+  const { isOpen } = windows
 
   let followed: { chats: AgentChats; watch: Disposable } | undefined
   /** Die Chats, und mit ihnen Pausen und Notstopp: Schaltet der Nutzer die Inbox aus und ein, sind es andere. */
@@ -455,12 +464,13 @@ export function createAgentRuntime(given: AgentRuntimeParts): AgentRuntime {
    * Die Agenten zu einer offenen Umgebung; legt fehlende Instanzen an. Ist gerade nicht festzustellen, wem die Adresse
    * gehört, bleibt es bei der bekannten; ohne eine ruft es `unsure`.
    */
-  async function instancesFor(environment: AbsolutePath, unsure?: () => void): Promise<Instance[]> {
+  async function instancesFor(environment: AbsolutePath, unsure?: typeof windows.unsure): Promise<Instance[]> {
     const found: Instance[] = []
     for (const agent of parts.definitions(environment)) {
       const known = instanceIn(environment, agent.id)
       const answer = await parts.chats()?.rootOf(environment, agent.id)
-      if (typeof answer === 'object' && !known) unsure?.()
+      if (typeof answer !== 'object') windows.settled(environment)
+      else if (!known) unsure?.(environment)
       const root = typeof answer === 'object' ? known?.root : answer
       if (!root || !isOpen(environment)) continue
       const key = JSON.stringify([root, agent.id])
@@ -475,10 +485,7 @@ export function createAgentRuntime(given: AgentRuntimeParts): AgentRuntime {
 
   /** `fresh`: Das Fenster öffnet gerade; was auf einen neuen Versuch wartet, bekommt ihn sofort. */
   const wake = async (environment: AbsolutePath, fresh = false) => {
-    const later = () => {
-      for (const entry of opened) if (entry.environment === environment) entry.retry.later()
-    }
-    for (const instance of await instancesFor(environment, later)) {
+    for (const instance of await instancesFor(environment, windows.unsure)) {
       if (fresh) instance.fresh()
       await instance.wake()
     }
@@ -493,31 +500,30 @@ export function createAgentRuntime(given: AgentRuntimeParts): AgentRuntime {
     // Ohne Instanz mit offener Umgebung schrieb die Inbox beim Öffnen vielleicht noch nicht selbst, oder ein Profil
     // des Projekts hatte die Adresse: jede offene Umgebung fragt neu.
     if (here.length) return
-    for (const { retry } of opened) retry.reset()
-    for (const environment of new Set(opened.map((entry) => entry.environment))) void wake(environment).catch(failed)
+    windows.fresh()
+    for (const environment of windows.environments()) void wake(environment).catch(failed)
   }
 
   return {
     environmentOpened(environment) {
-      const entry = { environment, retry: createRetry(() => void wake(environment).catch(failed)) }
-      opened.push(entry)
+      const window = windows.open(environment, () => {
+        for (const instance of instances.values()) instance.closed(environment)
+      })
       void wake(environment, true).catch(failed)
-      return {
-        dispose() {
-          const at = opened.indexOf(entry)
-          if (at < 0) return
-          opened.splice(at, 1)
-          entry.retry.stop()
-          if (isOpen(environment)) return
-          for (const instance of instances.values()) instance.closed(environment)
-        }
-      }
+      return window
     },
     messageReceived,
     brainChanged: brain.forget,
     async overview(environment, { recent } = {}) {
       const found = await instancesFor(environment)
-      return Promise.all(found.map((instance) => instance.overview(environment, recent)))
+      if (found.length || !windows.isLocked(environment))
+        return Promise.all(found.map((instance) => instance.overview(environment, recent)))
+      // Ohne Ordner der Chats weiß niemand mehr als den Namen und warum er ruht.
+      const brainStop = await brain.recent(environment)
+      return parts.definitions(environment).map(({ id, name }) => ({
+        ...{ id, name, status: 'halted' as const, halted: 'delivery-waiting' as const, brain: !brainStop },
+        ...(brainStop && { brainStop })
+      }))
     },
     stop(environment: AbsolutePath, { agent, chat, message }: AgentThoughtRef) {
       return instanceIn(environment, agent)?.stopThought(chat, message) ?? false
@@ -526,7 +532,7 @@ export function createAgentRuntime(given: AgentRuntimeParts): AgentRuntime {
     ownSessions: () => new Set([...instances.values()].flatMap((instance) => instance.sessions())),
     dispose() {
       followed?.watch.dispose()
-      for (const { retry } of opened.splice(0)) retry.stop()
+      windows.dispose()
       for (const instance of instances.values()) instance.dispose()
     }
   }

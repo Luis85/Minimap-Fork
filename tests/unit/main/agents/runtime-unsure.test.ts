@@ -139,3 +139,84 @@ describe('Adresse gerade nicht feststellbar', () => {
     }
   })
 })
+
+describe('Fenster öffnet, während der Ordner schon gesperrt ist (AGENT-35)', () => {
+  beforeEach(() => void vi.useFakeTimers())
+  afterEach(() => void vi.useRealTimers())
+
+  const locked = { id: 'assistant', status: 'halted', halted: 'delivery-waiting' }
+  async function opening() {
+    const bench = agentBench()
+    bench.state.unsure = true
+    bench.write('m1')
+    const window = bench.runtime.environmentOpened(ROOT)
+    await settle()
+    return { bench, window }
+  }
+
+  it('zeigt den Agenten mit dem Grund, sobald auch der zweite Versuch scheitert, und schreibt ihn einmal ins Protokoll', async () => {
+    const { bench } = await opening()
+    expect(await bench.overview()).toBeUndefined()
+    bench.changed.mockClear()
+    await vi.advanceTimersByTimeAsync(1_000)
+    expect(bench.changed).toHaveBeenCalledTimes(1)
+    expect(await bench.overview()).toMatchObject(locked)
+    await vi.advanceTimersByTimeAsync(60 * MINUTE)
+    expect(await bench.overview()).toMatchObject(locked)
+    expect(bench.log.error.mock.calls).toEqual([['agents.halted', 'delivery-waiting']])
+    // Nach einer halben Stunde fragt er nicht mehr; dann weckt ihn die Zustellung, sobald sie den Stamm hat.
+    bench.state.unsure = false
+    bench.runtime.messageReceived(ROOT)
+    await settle()
+    expect(bench.turns).toHaveLength(1)
+    expect(await bench.overview()).toMatchObject({ status: 'thinking' })
+    expect(await bench.overview()).not.toHaveProperty('halted')
+  })
+
+  it('nennt bei einer kurzen Sperre und beim gewöhnlichen Öffnen nichts davon', async () => {
+    const { bench } = await opening()
+    await vi.advanceTimersByTimeAsync(900)
+    expect(await bench.overview()).toBeUndefined()
+    bench.state.unsure = false
+    await vi.advanceTimersByTimeAsync(100)
+    expect(bench.turns).toHaveLength(1)
+    expect(bench.log.error).not.toHaveBeenCalled()
+  })
+
+  it('verschwindet wieder, wenn die Adresse einem Profil des Projekts gehört, und meldet es', async () => {
+    const { bench } = await opening()
+    await vi.advanceTimersByTimeAsync(1_000)
+    expect(await bench.overview()).toMatchObject(locked)
+    Object.assign(bench.state, { unsure: false, profile: true })
+    bench.changed.mockClear()
+    await vi.advanceTimersByTimeAsync(MINUTE)
+    expect(bench.changed).toHaveBeenCalledTimes(1)
+    expect(await bench.overview()).toBeUndefined()
+  })
+
+  it('zeigt in zufälligen Folgen nie beides zugleich und am Ende den Agenten ohne Grund', async () => {
+    let state = 1
+    const next = (below: number) => (state = (state * 48_271) % 2_147_483_647) % below
+    for (let run = 0; run < 60; run++) {
+      const { bench, window } = await opening()
+      const windows = [window]
+      const steps = [
+        () => void (bench.state.unsure = !bench.state.unsure),
+        () => vi.advanceTimersByTimeAsync(next(5_000)),
+        () => void windows.push(bench.runtime.environmentOpened(ROOT)),
+        () => windows.length > 1 && windows.shift()!.dispose(),
+        () => bench.runtime.messageReceived(ROOT)
+      ]
+      for (let step = 0; step < 12; step++) {
+        await steps[next(steps.length)]!()
+        expect((await bench.runtime.overview(ROOT)).length, `Lauf ${run}`).toBeLessThan(2)
+      }
+      bench.state.unsure = false
+      await vi.advanceTimersByTimeAsync(MINUTE)
+      expect(await bench.overview(), `Lauf ${run}`).not.toHaveProperty('halted')
+      expect(bench.turns, `Lauf ${run}`).toHaveLength(1)
+      for (const one of windows) one.dispose()
+      expect(vi.getTimerCount(), `Lauf ${run}`).toBe(0)
+    }
+  })
+})

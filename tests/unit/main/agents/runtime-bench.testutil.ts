@@ -109,6 +109,7 @@ export function agentBench({
   const changed = vi.fn()
   let ids = 0
   let runtime!: AgentRuntime
+  const log = { error: vi.fn() }
   function restart(): AgentRuntime {
     runtime = createAgentRuntime({
       chats: () => (state.chats ? chats : undefined),
@@ -131,7 +132,7 @@ export function agentBench({
       changed,
       now: () => state.now,
       uuid: () => `00000000-0000-4000-8000-${String(++ids).padStart(12, '0')}`,
-      log: { error: vi.fn() }
+      log
     })
     return runtime
   }
@@ -144,7 +145,7 @@ export function agentBench({
       deleted.has(given[0]) ? { reason: 'missing' } : Reflect.apply(kind, files, given)
   })
   return {
-    ...{ state, files, changed, chats, read, replies, turns, ended, restart },
+    ...{ state, files, changed, log, chats, read, replies, turns, ended, restart },
     get runtime() {
       return runtime
     },
