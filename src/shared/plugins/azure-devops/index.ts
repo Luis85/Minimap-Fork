@@ -4,14 +4,13 @@
  * sind gemerkt: nie umbenennen. Haupt- und Renderer-Teil stehen in `src/main/ipc/plugins/azure-devops/` und
  * `src/renderer/src/plugins/azure-devops/`.
  */
-import { azureDevOpsLink as de } from '../../i18n/de/azure-devops-link'
-import { azureDevOpsLink as en } from '../../i18n/en/azure-devops-link'
-import { definePlugin } from '../define'
+import { catalogType, definePlugin } from '../define'
+import type { azureDevOpsMessages } from './messages'
 
 export const azureDevOpsPlugin = definePlugin({
   id: 'azure-devops',
   title: (m) => m.azureDevOps.title,
-  messages: { de: { azureDevOps: de }, en: { azureDevOps: en } },
+  catalog: catalogType<typeof azureDevOpsMessages>(),
   settings: {},
   capabilities: ['pull-request-source'],
   menuCommands: {},

@@ -1,13 +1,12 @@
-import { gitCenterLink as de } from '../../i18n/de/git-center-link'
-import { gitCenterLink as en } from '../../i18n/en/git-center-link'
-import { definePlugin } from '../define'
+import { catalogType, definePlugin } from '../define'
+import type { gitControlCenterMessages } from './messages'
 
 /** Die optionale Hauptseite nutzt dieselben Lesebefehle wie die feste Git-Leiste. */
 export const gitControlCenterPlugin = definePlugin({
   id: 'git-control-center',
   title: (m) => m.gitCenter.title,
   uses: ['git'],
-  messages: { de: { gitCenter: de }, en: { gitCenter: en } },
+  catalog: catalogType<typeof gitControlCenterMessages>(),
   settings: {},
   menuCommands: {},
   pages: { gitControlCenter: { title: (m) => m.gitCenter.title } },

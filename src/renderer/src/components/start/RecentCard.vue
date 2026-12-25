@@ -5,7 +5,7 @@ import type { SandboxChangesReply } from '../../../../shared/sandbox/changes'
 import type { OrphanedSandbox } from '../../../../shared/sandbox/orphan'
 import type { SessionOverview } from '../../../../shared/session'
 import { api } from '../../app/api'
-import { useMessages } from '../../composables/use-i18n'
+import { useStartMessages } from '../../composables/use-start-i18n'
 import { statusClass } from '../../sessions/status'
 import type { SandboxDoing } from '../../start/sandbox-texts'
 import AppIcon from '../ui/AppIcon.vue'
@@ -34,7 +34,7 @@ defineProps<{
   doing?: SandboxDoing | undefined
 }>()
 defineEmits<{ open: []; forget: []; keep: []; remove: [] }>()
-const t = useMessages()
+const t = useStartMessages()
 const forgetKey = commandKeys(api.host.id, 'recent-forget')
 </script>
 

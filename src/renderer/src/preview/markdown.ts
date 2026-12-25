@@ -5,7 +5,9 @@
  */
 import type MarkdownIt from 'markdown-it'
 import type { Token } from 'markdown-it'
-import { messagesFor, type Language } from '../../../shared/i18n'
+import { files as de } from '../../../shared/i18n/de/files'
+import { files as en } from '../../../shared/i18n/en/files'
+import type { Language } from '../../../shared/i18n/language'
 import { isDiagram, renderDiagram } from './diagram'
 import { documentHeader } from './document-header'
 import { renderProperties, splitFrontmatter } from './frontmatter'
@@ -35,6 +37,9 @@ function lazyDocumentParser() {
 
 const loadParser = lazyDocumentParser()
 
+/** Nur diese Texte statt des ganzen Katalogs: Der Arbeits-Thread lädt sonst alles mit (performance/09). */
+const markdownTexts: Record<Language, RenderEnv['texts']> = { de: de.markdown, en: en.markdown }
+
 export function renderMarkdownFile(source: string, language: Language, deferDiagrams = false) {
   return renderDocument(source, { frontmatter: true, language, deferDiagrams }, true)
 }
@@ -44,7 +49,7 @@ export async function renderMarkdown(source: string, options: MarkdownOptions = 
 }
 
 async function renderDocument(source: string, options: MarkdownOptions, withBlocks: boolean) {
-  const texts = messagesFor(options.language ?? 'de').files.markdown
+  const texts = markdownTexts[options.language ?? 'de']
   const head = options.frontmatter ? splitFrontmatter(source) : undefined
   const body = head?.body ?? source
   const parser = await loadParser()
