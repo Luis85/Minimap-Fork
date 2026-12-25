@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T14:56:45Z",
+  "updated": "2026-12-25T15:00:37Z",
   "state": "arbeitet",
   "doing": "Ein Kern je Profil, der laufende und ungespeicherte Arbeit schützt; daneben erklärt der Katalog der Operationen sich selbst",
   "session": "https://claude.ai/code/session_012v81oXW2WqCSNvmYufhLda",
@@ -82,6 +82,18 @@
         {
           "id": "agenten-zugriff/33",
           "file": ".scratch/agenten-zugriff/issues/33-ein-kern-je-profil.md",
+          "merges": []
+        }
+      ]
+    },
+    {
+      "id": "board-ohne-fenster",
+      "title": "Ein Ticket ohne Fenster anlegen, verschieben und lesen",
+      "started": true,
+      "tickets": [
+        {
+          "id": "workflow-board/67",
+          "file": ".scratch/workflow-board/issues/67-drei-operationen-im-katalog-ticket-anlegen-ticket-verschiebe.md",
           "merges": []
         }
       ]
@@ -344,6 +356,12 @@
       "recommendation": "Vorerst nein: Die Namen sieht er schon über die Hilfe. Eine Ausnahme ließe sich nachrüsten.",
       "since": "2026-12-25",
       "answer": "E184 gilt wörtlich: ohne Anfrage. Die Prüfung ohne Anfrage kommt nach agenten-zugriff/43."
+    },
+    {
+      "id": "WB67-BEREIT",
+      "text": "Darf ein Agent mit der Stufe „Steuern“ ein Ticket selbst auf „bereit für Agenten“ setzen?",
+      "recommendation": "Ja. Die Stufe erteilt der Mensch, und den Autopiloten schaltet weiter nur er ein.",
+      "since": "2026-12-25"
     }
   ]
 }
