@@ -58,6 +58,7 @@ export const FOLDER_RULES: Record<keyof typeof APP_FILES, Rule> = {
   },
   startedFrom: BY_SESSION,
   automaticSessions: BY_SESSION,
+  agentSessions: BY_SESSION,
   directAliases: BY_SESSION,
   sessionAccounts: BY_SESSION,
   interactionLinks: BY_SESSION,
