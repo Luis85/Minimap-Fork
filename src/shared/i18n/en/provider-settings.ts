@@ -46,8 +46,6 @@ export const providerSettings = {
   inherit: 'Global default',
   remember: 'Remember the last choice in each folder',
   claudeSafeMode: 'Start Claude Code in safe mode',
-  claudeSafeModeNote:
-    'Claude sessions in Minimap then start without MCP servers, so without minimap: no view, no glance.',
   installations: 'Installations',
   enabled: 'Enabled',
   direct: 'Codex · Terminal',

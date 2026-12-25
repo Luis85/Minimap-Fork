@@ -175,7 +175,7 @@ const cases: Record<string, { path: string; run: (platform: Required<ClaudeProce
       claudeCase
         .cli(p)
         .startInBackground(
-          { folder: '', toolConfigs: [studioTools], workContextConfig: '/d/wc.json', interactionsConfig: '/d/i.json' },
+          { folder: '', toolConfigs: [studioTools], workContextConfig: '/d/wc.json', sessionServerConfig: '/d/i.json' },
           '/projekt'
         )
   },
@@ -189,12 +189,12 @@ const cases: Record<string, { path: string; run: (platform: Required<ClaudeProce
     run: (p) =>
       claudeCase.cli(p).startInBackground({ folder: '', toolConfigs: [studioTools, extensionTools] }, '/projekt')
   },
-  // Ohne Werkzeugsatz kommt `minimap-interactions` dazu, ohne `--strict-mcp-config` (Q96).
-  'background/start-entscheidungen': {
+  // Ohne Werkzeugsatz kommt der Server `minimap` als Datei dazu, ohne `--strict-mcp-config` (agenten-zugriff/27).
+  'background/start-server': {
     path: 'claude-background',
-    run: (p) => claudeCase.cli(p).startInBackground({ folder: '', interactionsConfig: '/d/i.json' }, '/projekt')
+    run: (p) => claudeCase.cli(p).startInBackground({ folder: '', sessionServerConfig: '/d/i.json' }, '/projekt')
   },
-  // Der Start ohne Klick (Q45) über seinen Weg `claude.autopilot`: dieselben Werkzeugsätze und Interaktionen wie `--bg`.
+  // Der Start ohne Klick (Q45) über seinen Weg `claude.autopilot`: dieselben Werkzeugsätze und Server wie `--bg`.
   'autopilot/start-werkzeugsaetze': {
     path: 'claude-autopilot',
     run: (p) =>
@@ -205,13 +205,13 @@ const cases: Record<string, { path: string; run: (platform: Required<ClaudeProce
           '/projekt'
         )
   },
-  'autopilot/start-entscheidungen': {
+  'autopilot/start-server': {
     path: 'claude-autopilot',
     run: (p) =>
       claudeCase
         .cli(p)
         .startInBackground(
-          { folder: '', unattended: { autoHidden: true }, interactionsConfig: '/d/i.json' },
+          { folder: '', unattended: { autoHidden: true }, sessionServerConfig: '/d/i.json' },
           '/projekt'
         )
   },
@@ -272,7 +272,7 @@ it.each(Object.entries(cases))('Aufruf %s wie aufgezeichnet', async (name, item)
 const accountCases = {
   'claude-turn': 'turn/lesen',
   'claude-background': 'background/start',
-  'claude-autopilot': 'autopilot/start-entscheidungen',
+  'claude-autopilot': 'autopilot/start-server',
   'claude-background-answer': 'background-answer/fortsetzen',
   'claude-terminal': 'terminal/anhaengen',
   'claude-sessions': 'sessions/liste',

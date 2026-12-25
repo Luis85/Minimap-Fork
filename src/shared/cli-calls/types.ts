@@ -122,9 +122,10 @@ export interface CallEntry {
   /**
    * `config`: Codex `-c name=wert`, der Wert als JSON-Text; nie über `--help` geprüft. `rpc`: Parameter im Protokoll
    * statt in der Befehlszeile (Codex `thread/start`, `turn/start`), nur lesend (Q7), in `CallPlan.rpc`. `argument`: Wörter ohne Flag, etwa ein
-   * Unterbefehl (`agy usage --json`); sein Wert ist die Liste der Wörter, `name` nur die Bezeichnung.
+   * Unterbefehl (`agy usage --json`); sein Wert ist die Liste der Wörter, `name` nur die Bezeichnung. `stdin`: eine
+   * ganze Zeile vor der Eingabe (Steueranfrage an Claude Code, agenten-zugriff/27), `name` ihre Art.
    */
-  readonly kind: 'flag' | 'config' | 'settings-key' | 'env' | 'rpc' | 'argument'
+  readonly kind: 'flag' | 'config' | 'settings-key' | 'env' | 'rpc' | 'argument' | 'stdin'
   readonly role: CallRole
   /**
    * Flag, Schlüssel in `--settings` oder Name der Variable; `*` bei der Allowlist, ihr Wert sind die Namen, `present`
@@ -236,6 +237,11 @@ export interface CallPath {
   readonly helpCall?: string
   /** Zusatzargumente gehen ungeprüft: Jeder Aufruf ist ein anderer Unterbefehl, die Hilfe nennt dessen Flags nicht. */
   readonly unchecked?: true
+  /**
+   * Flags und Codex-Schlüssel ohne Eintrag, die ein Zusatzargument trotzdem nicht setzt (`flag-locked`): Minimap gibt
+   * dieselbe Sache auf einem anderen Weg, etwa den Server `minimap` im `config` des Threads.
+   */
+  readonly reserved?: readonly string[]
   /** In der Folge der Befehlszeile. */
   readonly entries: readonly CallEntry[]
   /** Die Abbildung der Profile, die der Weg anbietet (cli-aufrufe/28); ein anderes Profil ist `value-invalid`. */

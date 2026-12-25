@@ -31,11 +31,12 @@ export function pathName(
 export const settablePath = (path: CallPath): boolean =>
   path.entries.some((entry) => entry.role === 'policy') || (path.profiles ?? []).some((row) => row.role === 'policy')
 
-/** Wie der Eintrag in der Befehlszeile steht: Flag, `-c schlüssel`, Schlüssel in `--settings`, Variable. */
+/** Wie der Eintrag in der Befehlszeile steht: Flag, `-c schlüssel`, Schlüssel in `--settings`, Variable, Zeile auf stdin (`<`). */
 export function entryName(entry: CallEntry): string {
   if (entry.kind === 'config') return '-c ' + entry.name
   if (entry.kind === 'settings-key') return '--settings ' + entry.name
   if (entry.kind === 'argument') return entry.id
+  if (entry.kind === 'stdin') return '< ' + entry.name
   return entry.name
 }
 

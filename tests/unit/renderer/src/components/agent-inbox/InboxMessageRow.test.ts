@@ -56,7 +56,7 @@ describe('Nachrichtentext und Verweise', () => {
       uid(1) +
       '.md) [Plan](epic:planung) [Text](docs/plan.md) [Außen](../privat.md)'
     const { wrapper, pinia } = mountWithApp(InboxMessageRow, { props: { message: entry, profiles: [] } })
-    const file = vi.spyOn(useViewOpenStore(pinia), 'showFile').mockResolvedValue(undefined)
+    const file = vi.spyOn(useViewOpenStore(pinia), 'showFile').mockResolvedValue(true)
     const reveal = vi.spyOn(useExplorerStore(pinia), 'reveal').mockImplementation(() => {})
     const epic = vi.spyOn(useWorkflowNavigationStore(pinia), 'showEpic').mockImplementation(() => {})
     const links = wrapper.findAll('.message-body a')

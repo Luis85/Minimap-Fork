@@ -68,6 +68,8 @@ export const useNativeChatStore = defineStore('native-chat', () => {
   function takeSendOnOpen(id: SessionId) {
     return sendOnOpen.delete(id)
   }
+  /** Geht beim Öffnen des Chats noch ein Auftrag ab? Dann öffnet ihn nur der Nutzer (agenten-zugriff/10). */
+  const sendsOnOpen = (id: SessionId): boolean => sendOnOpen.has(id)
   return {
     remote: api.native.remote,
     mailCommand: api.native.mailCommand,
@@ -86,6 +88,7 @@ export const useNativeChatStore = defineStore('native-chat', () => {
     fullConfirmed: (id: SessionId) => confirmedFull.has(id),
     confirmFull: (id: SessionId) => void confirmedFull.add(id),
     takeSendOnOpen,
+    sendsOnOpen,
     start,
     resume,
     acceptLogin,
