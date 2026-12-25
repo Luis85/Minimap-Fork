@@ -104,7 +104,7 @@ nichts
 <details>
 <summary>Für Reviewer</summary>
 
-- Plan `.scratch/architecture/specs/zielarchitektur.md`: Anforderungen A1 bis A28, Entscheidungen E1 bis E290, zwölf Schritte.
+- Plan `.scratch/architecture/specs/zielarchitektur.md`: Anforderungen A1 bis A28, Entscheidungen E1 bis E293, zwölf Schritte.
 - 285 Tickets im Format von `docs/agents/issue-tracker.md`, je mit `Plan:`, `**Anforderungen:**` und einer Zeile `Prüfung:` je Kriterium.
 - Gemeinsamer Bauauftrag mit #357 und Startprompt für die bauende Sitzung (`.scratch/architecture/specs/`).
 - Einordnungen, Entwürfe und Prüfberichte unter `.scratch/architecture/research/`, darunter die Belege je Meilenstein und die Kosten eines Pushes in der CI.

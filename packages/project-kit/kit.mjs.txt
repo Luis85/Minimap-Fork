@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 292ae829a9c9e4be1fd988b0eed96dbbe0d3fe0ca261c9c9dfe285c5ea9d731e
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 05392726003442e8b85a40c97fe83044cd5640d2cfcc09f0d57af4baef6dcfb0
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -18548,55 +18548,56 @@ const UNSAFE = /[\p{Cc}\p{Bidi_Control}]/gu;
 const printable = (text) => text.replace(UNSAFE, (char) => char === "\n" || char === "	" ? char : "");
 /** JSON, in dem diese Zeichen als `\uXXXX` stehen: Die Daten bleiben gleich. `JSON.stringify` lässt DEL, C1 und Bidi roh. */
 const printableJson = (data) => JSON.stringify(data, null, 2).replace(UNSAFE, (char) => char === "\n" ? char : `\\u${char.charCodeAt(0).toString(16).padStart(4, "0")}`);
-/** Führt einen Aufruf aus; `kit` ist der Text der laufenden Datei. */
-function runKit(argv, files, kit) {
-	const json = argv.includes("--json");
-	const print = (data) => printableJson({
-		kit: 1,
-		...data
-	});
-	const answer = answerOf(argv, files, kit);
-	if ("misuse" in answer) {
-		const usage = answer.call === void 0 ? [] : [`Aufruf: ${answer.call}`];
-		const said = usage.includes(answer.misuse) ? [] : [answer.misuse, ""];
-		const err = printable([
-			...said,
-			...usage,
-			`Alle Befehle: node ${KIT_FILE} hilfe`
-		].join("\n"));
-		return {
-			out: json ? print({
-				error: answer.misuse,
-				problems: [],
-				needsMinimap: ALWAYS_NEEDS
-			}) : "",
-			err,
-			exitCode: 2
-		};
-	}
+/** Die Antwort für `--json`, mit der Fassung des Kits voran. */
+const jsonOut = (data) => printableJson({
+	kit: 1,
+	...data
+});
+/** Die Ausgabe zu einem falschen Aufruf: der Satz für Menschen auf `err`, mit `--json` auch als Daten auf `out`. */
+function misuseOutput({ misuse, call }, json) {
+	const usage = call === void 0 ? [] : [`Aufruf: ${call}`];
+	const said = usage.includes(misuse) ? [] : [misuse, ""];
+	const err = printable([
+		...said,
+		...usage,
+		`Alle Befehle: node ${KIT_FILE} hilfe`
+	].join("\n"));
+	return {
+		out: json ? jsonOut({
+			error: misuse,
+			problems: [],
+			needsMinimap: ALWAYS_NEEDS
+		}) : "",
+		err,
+		exitCode: 2
+	};
+}
+/** Die Antwort für Menschen: ihr Text, darunter das Unlesbare und, wenn sie es zeigt, wofür Minimap nötig ist. */
+function textOut(answer, problems, needsMinimap) {
+	const parts = [answer.text.trimEnd()];
+	if (problems.length) parts.push("## Nicht lesbar", problems.map(({ file, reason }) => listLine(`${file} ${problemWords[reason]}`)).join("\n"));
+	if (answer.showsNeeds) parts.push(["Minimap nötig für:", ...needsMinimap.map(({ name, why }) => `- ${name}: ${why}`)].join("\n"));
+	return printable(parts.join("\n\n"));
+}
+/** Die Ausgabe zu einer Antwort; Unlesbares und `failed` enden mit 1. */
+function answerOutput(answer, json) {
 	const problems = answer.problems ?? [];
 	const needsMinimap = [...ALWAYS_NEEDS, ...answer.needsMinimap ?? []];
-	const exitCode = problems.length || answer.failed ? 1 : 0;
-	if (json) return {
-		out: print({
+	return {
+		out: json ? jsonOut({
 			...answer.data,
 			problems,
 			needsMinimap
-		}),
+		}) : textOut(answer, problems, needsMinimap),
 		err: "",
-		exitCode
+		exitCode: problems.length || answer.failed ? 1 : 0
 	};
-	const unread = problems.map(({ file, reason }) => listLine(`${file} ${problemWords[reason]}`));
-	const text = [
-		answer.text.trimEnd(),
-		...unread.length ? ["## Nicht lesbar", unread.join("\n")] : [],
-		...answer.showsNeeds ? [["Minimap nötig für:", ...needsMinimap.map(({ name, why }) => `- ${name}: ${why}`)].join("\n")] : []
-	];
-	return {
-		out: printable(text.join("\n\n")),
-		err: "",
-		exitCode
-	};
+}
+/** Führt einen Aufruf aus; `kit` ist der Text der laufenden Datei. */
+function runKit(argv, files, kit) {
+	const json = argv.includes("--json");
+	const answer = answerOf(argv, files, kit);
+	return "misuse" in answer ? misuseOutput(answer, json) : answerOutput(answer, json);
 }
 
 const self = fileURLToPath(import.meta.url);
