@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-25T15:02:54Z",
+  "updated": "2026-12-25T15:14:25Z",
   "state": "arbeitet",
-  "doing": "holt die Whiteboards aus dem Hauptprojekt in den App-Rahmen und lässt das Fenster dieselbe Tür benutzen wie die Agenten",
+  "doing": "bereitet die Nachträge zu deinem Rahmen-Entwurf vor; daneben kommen die Whiteboards in den App-Rahmen, und das Fenster bekommt dieselbe Tür wie die Agenten",
   "session": "https://claude.ai/code/session_012v81oW8Hn2UnceBbRaEzGo",
   "packages": [
     {
@@ -82,6 +82,11 @@
           "merges": []
         }
       ]
+    },
+    {
+      "id": "nachtraege-g5",
+      "title": "Nachträge zum Rahmen-Entwurf",
+      "started": true
     }
   ],
   "findings": [
