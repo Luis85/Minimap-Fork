@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T13:22:24Z",
+  "updated": "2026-12-25T13:31:21Z",
   "state": "wartet",
   "doing": "wartet auf die Urteile des Reviews zu zwei schweren Fehlern, am mitgelieferten Agenten und am Skript für Pull Requests; der Merge zum Agenten ist vorgeprüft",
   "session": "https://claude.ai/code/session_012v81oZtAb8MVdqTe6VqRXa",
@@ -130,7 +130,7 @@
     {
       "id": "kit",
       "started": true,
-      "commit": "de3d09fc5",
+      "commit": "e1c82e0bf",
       "tickets": [
         {
           "id": "geteilte-domaene/12",
@@ -158,7 +158,8 @@
           "file": ".scratch/geteilte-domaene/issues/16-spur-von-anforderung-zu-ticket-regeln-nach-src-shared-ein-ti.md",
           "merges": [
             "b6d6a0824",
-            "de3d09fc5"
+            "de3d09fc5",
+            "e1c82e0bf"
           ]
         },
         {
@@ -205,7 +206,8 @@
           "file": ".scratch/agenten-zugriff/issues/31-adr-kern-ohne-fenster-mit-lokaler-tuer.md",
           "merges": [
             "13eda53c6",
-            "a8a555d4e"
+            "a8a555d4e",
+            "414f47b7c"
           ]
         }
       ]
