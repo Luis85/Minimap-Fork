@@ -79,10 +79,14 @@ const lifted = computed(() => {
   border-radius: var(--radius-m);
 }
 
-/* Ein Epic ist ein Behälter: stärkerer Rahmen, wie die Epic-Karte im Feature Backlog. */
+/* Ein Epic ist ein Behälter: stärkerer Rahmen und eigenes Zeichen, wie die Epic-Karte im Feature Backlog. */
 .scope-card.epic {
   background: var(--surface);
   border-color: var(--line-strong);
+}
+
+.scope-card:hover {
+  border-color: var(--line-hover);
 }
 
 /* Geplant, aber noch nicht gespeichert; das Wort steht daneben. */

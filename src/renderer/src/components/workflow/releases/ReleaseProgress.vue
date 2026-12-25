@@ -36,6 +36,7 @@ defineProps<{
 .words {
   font-size: var(--text-m);
   font-variant-numeric: tabular-nums;
+  text-wrap: balance;
 }
 
 .words.none {

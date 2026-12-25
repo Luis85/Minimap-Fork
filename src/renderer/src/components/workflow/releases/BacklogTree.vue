@@ -80,7 +80,10 @@ const { menu, row, items, label, open, close } = usePlanMenu({
           <AppIcon name="filter" />{{ words.unplannedOnly }}
         </button>
       </div>
-      <input v-model="planning.query" type="search" :placeholder="words.search" :aria-label="words.search" />
+      <span class="search-field">
+        <AppIcon name="search" class="glass" />
+        <input v-model="planning.query" type="search" :placeholder="words.search" :aria-label="words.search" />
+      </span>
     </header>
     <div class="tree">
       <p v-if="nothing" class="nothing">{{ nothing }}</p>
@@ -114,8 +117,10 @@ const { menu, row, items, label, open, close } = usePlanMenu({
 <style scoped>
 .release-backlog {
   display: flex;
-  flex: 0 0 clamp(216px, 24%, 280px);
+  flex: 0 0 clamp(240px, 28%, 280px);
   flex-direction: column;
+  /* Lange Fortschritte brechen um, sie machen die Spalte nicht breiter. */
+  min-width: 0;
   min-height: 0;
   background: var(--sidebar);
   border: 1px solid var(--line);
@@ -144,10 +149,24 @@ h2 {
   font-weight: 700;
 }
 
+.search-field {
+  align-items: center;
+}
+
+.glass {
+  position: absolute;
+  left: 8px;
+  width: 14px;
+  height: 14px;
+  color: var(--muted);
+  pointer-events: none;
+}
+
 input {
   width: 100%;
   min-width: 0;
   min-height: 30px;
+  padding-left: 28px;
   font-size: var(--text-m);
 }
 

@@ -21,7 +21,8 @@ const features = computed(() => t.value.workflow.features.count(props.card.membe
 
 <template>
   <div class="top">
-    <AppIcon :name="icon" class="kind-icon" />
+    <span v-if="card.found && card.kind === 'epic'" class="epic-sign" aria-hidden="true"><AppIcon :name="icon" /></span>
+    <AppIcon v-else :name="icon" class="kind-icon" />
     <span class="name">
       <span v-if="reference" class="reference">{{ reference }}</span>
       <ScopeTitle v-if="card.found && card.kind !== 'ticket'" :kind="card.kind" :id="card.id" :title="card.title" />
@@ -49,6 +50,19 @@ const features = computed(() => t.value.workflow.features.count(props.card.membe
   align-items: flex-start;
   gap: 8px;
   min-width: 0;
+}
+
+/* Klein wie eine Karte: das Zeichen der Epic-Karte im Feature Backlog (`EpicCard.vue`). */
+.epic-sign {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  color: var(--accent);
+  background: var(--accent-bg);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-s);
 }
 
 .kind-icon {
@@ -86,6 +100,10 @@ const features = computed(() => t.value.workflow.features.count(props.card.membe
   color: var(--muted);
   font-size: var(--text-s);
   overflow-wrap: anywhere;
+}
+
+.kind {
+  white-space: nowrap;
 }
 
 .fold {

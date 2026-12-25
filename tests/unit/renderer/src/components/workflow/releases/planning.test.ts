@@ -202,6 +202,14 @@ describe('Gesammelte Züge', () => {
     expect(wrapper.find('.pending-changes button').exists()).toBe(false)
   })
 
+  it('gibt den Fokus nach „Verwerfen“ an die Überschrift, weil der Knopf verschwindet', async () => {
+    const { lane, button, wrapper } = await openPlanning([first(farm), second()])
+    await dragTo(lane(0).get('.scope-card'), lane(1))
+    button('Verwerfen')!.element.focus()
+    await button('Verwerfen')!.trigger('click')
+    expect(document.activeElement).toBe(wrapper.get('#features-title').element)
+  })
+
   it('hat die Statuszeile schon vor dem ersten Zug, damit ihn ein Screenreader ansagt', async () => {
     const { wrapper, lane } = await openPlanning([first(farm), second()])
     const status = wrapper.get('.pending-changes [role="status"]')

@@ -5,7 +5,7 @@
  * ihrem Zustand da, und das Speichern ist gesperrt. Die Statuszeile ist immer eingehängt, sonst bliebe die erste
  * Ansage aus.
  */
-import { computed } from 'vue'
+import { computed, useTemplateRef, watch } from 'vue'
 import { useMessages } from '../../../composables/use-i18n'
 import { useReleasePlanningStore } from '../../../stores/release-planning'
 import { useWorkflowDialogsStore } from '../../../stores/workflow-dialogs'
@@ -21,10 +21,26 @@ const t = useMessages()
 const words = computed(() => t.value.workflow.releases.planning)
 const pending = computed(() => (props.fileName === undefined ? planning.count > 0 : planning.touches(props.fileName)))
 const held = computed(() => heldText(planning.held))
+
+// Mit den Zügen verschwinden auch „Verwerfen“ und „Speichern …“, die den Fokus hatten oder zurückbekämen: Er geht auf
+// die Überschrift, nach dem Speichern erst, wenn der Dialog zu ist.
+const bar = useTemplateRef('bar')
+let settled = false
+watch(
+  [pending, () => dialogs.current],
+  ([now, dialog], [before]) => {
+    settled = !now && (settled || before)
+    if (!settled || dialog) return
+    settled = false
+    if (document.activeElement === document.body)
+      bar.value?.closest('.page')?.querySelector('h1')?.focus({ preventScroll: true })
+  },
+  { flush: 'post' }
+)
 </script>
 
 <template>
-  <div :class="['pending-changes', pending ? 'shown' : 'visually-hidden']">
+  <div ref="bar" :class="['pending-changes', pending ? 'shown' : 'visually-hidden']">
     <p role="status">
       <template v-if="pending">
         <strong>{{ words.changes(planning.count) }}</strong>

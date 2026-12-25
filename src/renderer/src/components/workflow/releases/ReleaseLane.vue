@@ -128,6 +128,7 @@ header {
   flex-direction: column;
   gap: 4px;
   padding: 12px 14px;
+  border-bottom: 1px solid var(--line);
 }
 
 header p {
@@ -186,6 +187,11 @@ header p {
   gap: 0 8px;
 }
 
+/* Vor `header p`: Der Balken steht mit Abstand unter dem Datum. */
+header .date {
+  margin-bottom: 6px;
+}
+
 .overdue {
   color: var(--text);
   font-weight: 600;
@@ -205,13 +211,11 @@ header p {
   margin: 0;
   padding: 10px;
   overflow-y: auto;
-  border-top: 1px solid var(--line);
 }
 
 footer {
   margin-top: auto;
-  padding: 6px 10px;
-  border-top: 1px solid var(--line);
+  padding: 6px 10px 10px;
 }
 
 .landing {

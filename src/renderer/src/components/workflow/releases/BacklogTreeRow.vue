@@ -79,12 +79,14 @@ const plannable = computed(() => planning.targetsOf(props.row.entry).length > 0)
 </template>
 
 <style scoped>
+/* Fortschritt oder Zustand steht unter Titel, Plakette und ⋯ über die ganze Breite: Die Spalte ist schmal. */
 .backlog-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: 20px 14px minmax(0, 1fr) auto auto;
   align-items: center;
-  gap: 6px;
+  column-gap: 6px;
   min-height: 40px;
-  padding: 3px 2px 3px calc(2px + var(--depth) * 14px);
+  padding: 2px 2px 4px calc(2px + var(--depth) * 14px);
   border-radius: var(--radius-s);
 }
 
@@ -130,10 +132,7 @@ button.fold {
 }
 
 .text {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
+  display: contents;
 }
 
 .title {
@@ -149,13 +148,14 @@ button.fold {
 
 .stand {
   display: flex;
-  gap: 6px;
-  overflow: hidden;
+  grid-row: 2;
+  grid-column: 3 / -1;
+  flex-wrap: wrap;
+  gap: 0 6px;
   color: var(--muted);
   font-size: var(--text-s);
   font-variant-numeric: tabular-nums;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  text-wrap: balance;
 }
 
 .reference {
@@ -163,7 +163,11 @@ button.fold {
 }
 
 .version {
-  flex: none;
+  grid-column: 4;
   font-variant-numeric: tabular-nums;
+}
+
+.plan-more {
+  grid-column: 5;
 }
 </style>

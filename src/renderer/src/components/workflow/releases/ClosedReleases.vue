@@ -66,15 +66,22 @@ const rows = computed(() =>
   width: 100%;
   font-size: var(--text-m);
   font-variant-numeric: tabular-nums;
-  border-collapse: collapse;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-spacing: 0;
+  border-radius: var(--radius-l);
 }
 
 th,
 td {
-  padding: 8px 12px 8px 0;
+  padding: 10px 14px;
   text-align: left;
-  vertical-align: top;
+  vertical-align: middle;
   border-bottom: 1px solid var(--line);
+}
+
+tbody tr:last-child td {
+  border-bottom: 0;
 }
 
 th {
@@ -110,8 +117,12 @@ th {
     flex-wrap: wrap;
     align-items: baseline;
     gap: 2px 14px;
-    padding: 8px 0;
+    padding: 10px 14px;
     border-bottom: 1px solid var(--line);
+  }
+
+  tbody tr:last-child {
+    border-bottom: 0;
   }
 
   td {
@@ -136,6 +147,7 @@ th {
   }
 
   td:last-child {
+    margin-top: 4px;
     flex: 1 0 100%;
   }
 }
