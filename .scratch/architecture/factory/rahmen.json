@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T23:20:18Z",
+  "updated": "2026-12-25T23:30:54Z",
   "state": "arbeitet",
   "doing": "baut Stufe 1 des App-Rahmens: die 15 festen Erweiterungen und die Regionen, die Ansichten aus dem Verzeichnis zeigen",
   "session": "https://claude.ai/code/session_012v81oW8Hn2UnceBbRaEzGo",
@@ -220,7 +220,7 @@
     "Nächster Schritt: 26 fertig prüfen, auf pr-357/stand 4881e884f heben und liefern; dann 22; danach 23, 24, 25, dann 34 bis 38, 27, 28 nach Blockern. Halt vor 39 (Urteil des Nutzers).",
     "pr-357/stand ist jetzt bee4e796d (main mit #381). Liefern dort erst wieder nach dem Übertrag.",
     "21: frei, gehoben als 01a8a0ab3 auf pr-357/oberflaechen-architektur-21, beim Merge vorgemerkt.",
-    "26: eb4069828 gepusht auf pr-357/oberflaechen-architektur-26, beim ersten Review. Lokal grün außer den bekannten 51 Tests. Probe „Entfernen“ für terminal, explorer, accounts nicht gefahren.",
+    "26: eb4069828 gepusht auf pr-357/oberflaechen-architektur-26, beim ersten Review. Lokal grün außer den bekannten 51 Tests. Probe „Entfernen“ jetzt auch für terminal, explorer, accounts grün (auf eb4069828, also alle 15); im Ticket erst beim nächsten Commit nachtragen, damit der geprüfte bleibt.",
     "22: wf_de157e8c-f40, erst messen, dann bauen; Basis 01a8a0ab3. Über 100 ms im Median hält es an und fragt den Nutzer.",
     "43: 61381c435 gepusht (M2-57 behoben), beim zweiten Review; M2-52 und M2-53 offen im Ticket.",
     "50: c30d328f2 gepusht auf pr-369/agenten-zugriff-50, enthält 43 (61381c435); beim zweiten Review, Merge nach 43. Regel nicht weiter ausbauen.",
