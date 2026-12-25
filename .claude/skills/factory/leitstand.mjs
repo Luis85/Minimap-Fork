@@ -11,6 +11,7 @@ const RELEASES = { product: 'Produkt', ux: 'UX', architecture: 'Architektur' }
 const HOUR = 3_600_000
 
 const list = (value) => (Array.isArray(value) ? value.filter((one) => one && typeof one === 'object') : [])
+const texts = (value) => (Array.isArray(value) ? value.filter((one) => typeof one === 'string') : [])
 const sameCommit = (a, b) => !!a && !!b && (a.startsWith(b) || b.startsWith(a))
 
 /** Alle Angaben zu einer Kennung aus allen Dateien; jede Datei liefert nur ihren Teil. */
@@ -53,6 +54,7 @@ function warningsOf({ run, departments, findings, packages, now, git }) {
     ...departments
       .filter((d) => !d.problem && d.state !== 'fertig' && now - Date.parse(d.updated) > (run.staleHours ?? 2) * HOUR)
       .map((d) => `${d.title}: seit ${Math.floor((now - Date.parse(d.updated)) / HOUR)} Stunden kein neuer Stand`),
+    ...(Date.parse(run.summary?.updated) >= now - (run.staleHours ?? 2) * HOUR ? [] : ['Die Kurzfassung ist älter als erlaubt oder fehlt']),
     ...open.filter((f) => !known.has(f.owner)).map((f) => `Befund ${f.id} hat keinen zuständigen Fachbereich`),
     ...open
       .filter((f) => f.severity !== 'P2' && !packages.some((p) => p.id === f.package))
@@ -61,6 +63,32 @@ function warningsOf({ run, departments, findings, packages, now, git }) {
     ...(git.behind ? [`${git.behind} neue Commits in main fehlen im Stand`] : [])
   ]
 }
+
+const count = (value) => (Number.isInteger(value) && value > 0 ? value : 0)
+
+/** Der Fortschritt des ganzen Vorhabens in Tickets, je Strang und Meilenstein; belegt zählt auch als gebaut. */
+function progressOf(run) {
+  const strands = list(run.strands).map((strand) => {
+    const milestones = list(strand.milestones).map(({ total, built, proven, delivered, ...rest }) => {
+      const all = count(total)
+      const done = [built, proven, delivered].map((value) => Math.min(count(value), all))
+      return { ...rest, total: all, built: Math.max(...done), proven: Math.max(done[1], done[2]), delivered: done[2] }
+    })
+    return { ...strand, milestones, ...sums(milestones) }
+  })
+  return { strands, ...sums(strands) }
+}
+const sums = (parts) =>
+  Object.fromEntries(['total', 'built', 'proven', 'delivered'].map((key) => [key, parts.reduce((sum, part) => sum + part[key], 0)]))
+
+/** Ein Wort für den Zustand: Wartet etwas nur auf den Nutzer, geht das vor. */
+function statusOf(questions, findings) {
+  if (questions.some((q) => q.blocks)) return 'Braucht dich'
+  return findings.some((f) => f.state !== 'erledigt' && f.severity === 'P0') ? 'Hakt' : 'Läuft'
+}
+
+/** Eine Kennung für die Antwort in der Datenbank der Seite. */
+const questionId = ({ id, text }) => String(id ?? text ?? '').toLowerCase().replace(/[^a-z0-9]+/gu, '-').slice(0, 60) || 'frage'
 
 /** Der ganze Stand aus den gelesenen Dateien. `departments`: je Fachbereich seine Datei oder ein `problem`. */
 export function overview(run, departments, { now = Date.now(), git = {} } = {}) {
@@ -71,13 +99,21 @@ export function overview(run, departments, { now = Date.now(), git = {} } = {}) 
     return { ...pack, stage: stageOf(pack, blocking.length > 0), hold: holdOf(pack, blocking) }
   })
   const questions = [run, ...files].flatMap((file) =>
-    list(file.questions).filter((q) => !q.answer).map((q) => ({ ...q, from: file.title ?? 'Art-Director' }))
+    list(file.questions).filter((q) => !q.answer).map((q) => ({ ...q, id: questionId(q), from: file.title ?? 'Art-Director' }))
   )
   const counts = Object.fromEntries(STAGES.map((stage) => [stage, packages.filter((p) => p.stage === stage).length]))
   return {
     title: run.title,
     goal: run.goal,
-    milestone: run.milestone,
+    summary: {
+      headline: run.summary?.headline ?? run.goal ?? run.title,
+      where: texts(run.summary?.where),
+      stuck: texts(run.summary?.stuck),
+      status: statusOf(questions, findings)
+    },
+    progress: progressOf(run),
+    cost: run.cost,
+    recent: texts(run.recent),
     updated: new Date(now).toISOString(),
     counts,
     packages,
@@ -94,11 +130,14 @@ export function toText(state) {
   const rows = (items, empty, write) => (items.length ? items.map((one) => `- ${write(one)}`) : [empty])
   return [
     `# ${line(state.title)}`,
-    line(state.goal),
+    `${line(state.summary.status)}. ${line(state.summary.headline)}`,
+    ...(state.progress.total ? [`${state.progress.built} von ${state.progress.total} Tickets gebaut, ${state.progress.proven} belegt, ${state.progress.delivered} im Hauptprojekt`] : []),
+    ...(state.summary.stuck.length ? ['', '## Wo es hakt', ...state.summary.stuck.map((one) => `- ${line(one)}`)] : []),
+    '',
     `${state.packages.length} Pakete: ${STAGES.map((s) => `${state.counts[s]} ${s}`).join(' · ')}`,
     '',
     '## Wartet auf dich',
-    ...rows(state.questions, 'Nichts.', (q) => `${line(q.text)}${q.recommendation ? ` Empfehlung: ${line(q.recommendation)}` : ''}`),
+    ...rows(state.questions, 'Nichts.', (q) => `${line(q.text)}${q.recommendation ? ` Empfehlung: ${line(q.recommendation)}` : ''}${q.blocks ? ` Hält auf: ${line(q.blocks)}` : ''}`),
     '',
     '## Pakete',
     ...rows(state.packages, 'Noch keine.', (p) => `${line(p.title ?? p.id)}: ${p.stage}${p.hold ? `. Hält: ${line(p.hold)}` : ''}`),
