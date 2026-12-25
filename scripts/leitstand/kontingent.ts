@@ -3,6 +3,7 @@
  * Reihenfolge und das Verdichten alter Messungen. Gleiche Eingaben ergeben dieselbe Datei; keine Uhr, keine Locale.
  */
 import * as v from 'valibot'
+import { grouped as groupedBy } from './vereinen.ts'
 
 export const MINUTE = 60_000
 export const HOUR = 60 * MINUTE
@@ -92,7 +93,7 @@ export const isAccount = (name: string): boolean => v.is(label, name)
 
 export type Measurement = v.InferOutput<typeof measurementSchema>
 export type Cost = v.InferOutput<typeof cost>
-export type Quota = v.InferOutput<typeof quotaSchema>
+type Quota = v.InferOutput<typeof quotaSchema>
 
 const compare = (a: string | number, b: string | number): number => Number(a > b) - Number(a < b)
 const atOf = (one: Measurement): number => Date.parse(one.at)
@@ -102,16 +103,9 @@ const resetOf = (one: Measurement): number => (one.resets ? Math.round(Date.pars
 const byWindow = (a: Measurement, b: Measurement): number =>
   compare(a.account, b.account) || compare(a.minutes, b.minutes) || compare(a.group ?? '', b.group ?? '')
 
-function grouped<T>(items: readonly T[], keyOf: (item: T) => string | number): T[][] {
-  const groups = new Map<string | number, T[]>()
-  for (const item of items) {
-    const key = keyOf(item)
-    const group = groups.get(key)
-    if (group) group.push(item)
-    else groups.set(key, [item])
-  }
-  return [...groups.values()]
-}
+const grouped = <T>(items: readonly T[], keyOf: (item: T) => string | number): T[][] => [
+  ...groupedBy(items, keyOf).values()
+]
 
 /** Dieselbe Minute: Verbrauch steigt nur, darum gilt der höchste Wert; der niedrigere stammt aus einer älteren Antwort. */
 function merged(same: readonly Measurement[]): Measurement[] {

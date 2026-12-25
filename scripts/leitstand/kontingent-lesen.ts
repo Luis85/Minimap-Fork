@@ -40,7 +40,7 @@ export interface QuotaReading {
   more: string[]
 }
 
-export interface ReadOptions {
+interface ReadOptions {
   /** Wann die Antwort kam, in Millisekunden; `get_usage`, Codex und Gemini nennen selbst keine Zeit. */
   at: number
   /** Name des Abos statt dessen des Anbieters, nötig bei zwei Abos eines Anbieters; gültig nach `measurementSchema`. */

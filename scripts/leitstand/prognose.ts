@@ -69,7 +69,7 @@ export interface QuotaState {
   reach: Reach
 }
 
-export interface Work {
+interface Work {
   /** Jetzt, in Millisekunden; Messungen danach zählen nicht. */
   now: number
   /** Wann jedes gebaute Ticket gemergt wurde, mit Zone und je Ticket einmal. */

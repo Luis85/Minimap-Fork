@@ -17,10 +17,10 @@ import {
 import { number } from './zahlen.ts'
 
 /** `du` für die Seite, `neutral` für das PDF. */
-export type Voice = 'du' | 'neutral'
+type Voice = 'du' | 'neutral'
 
 /** Was zu einem Fenster dasteht; `reach` fehlt, wo schon die Prognose den Grund nennt. */
-export interface QuotaTexts {
+interface QuotaTexts {
   title: string
   figures: string
   forecast: string
