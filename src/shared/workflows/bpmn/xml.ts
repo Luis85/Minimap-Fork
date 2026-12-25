@@ -26,9 +26,10 @@ export interface BpmnMetadata {
 // Zerlegt das ganze Dokument: Kommentar, CDATA, Verarbeitungsanweisung, Endtag (Name in 1), Starttag (Name in 2,
 // `/` in 3), Text, Entität. Was in keine Form passt (4), ist kein wohlgeformtes XML. Der Parser beendet einen
 // Namen bei Steuerzeichen, Leerzeichen, `/`, `>` und `=` und nimmt nur ein `/` direkt vor `>` sicher als Ende.
-// Namen ohne diese Zeichen, Werte ohne `<` und `/>` am Stück lassen ihm keine andere Lesart: gleiches offenes Element.
+// Namen ohne diese Zeichen und ohne `!` oder `?` am Anfang (dort beginnt für ihn kein Element), Werte ohne `<` und
+// `/>` am Stück lassen ihm keine andere Lesart: gleiches offenes Element.
 const markup =
-  /<!--[^]*?-->|<!\[CDATA\[[^]*?\]\]>|<\?(?!>)[^]*?\?>|<\/([^\p{Cc} "'<>/=]+)[ \t\n]*>|<([^\p{Cc} "'<>/=]+)(?:[ \t\n]+[^\p{Cc} "'<>/=]+[ \t\n]*=[ \t\n]*(?:"[^"<]*"|'[^'<]*'))*[ \t\n]*(\/?)>|[^<&]+|&#?\w+;|([^])/gu
+  /<!--[^]*?-->|<!\[CDATA\[[^]*?\]\]>|<\?(?!>)[^]*?\?>|<\/([^\p{Cc} "'<>/=]+)[ \t\n]*>|<(?![!?])([^\p{Cc} "'<>/=]+)(?:[ \t\n]+[^\p{Cc} "'<>/=]+[ \t\n]*=[ \t\n]*(?:"[^"<]*"|'[^'<]*'))*[ \t\n]*(\/?)>|[^<&]+|&#?\w+;|([^])/gu
 
 // Diese beiden Elemente liest der Parser im HTML-Namensraum auf eigene, quadratische Weise.
 const htmlText = /^(?:script|textarea)$/i
