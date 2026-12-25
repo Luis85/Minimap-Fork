@@ -46,6 +46,7 @@ Die Zahlen sind die des Auftrags; der Leitstand zählt neu. Nach workflow-board/
 | 5 | Release Readiness und Übergabepaket | [session_012v81oZqh1QauC4D2eqDhdo](https://claude.ai/code/session_012v81oZqh1QauC4D2eqDhdo) |
 | 6 | Bau Umbau (#369) | [session_012v81oXW2WqCSNvmYufhLda](https://claude.ai/code/session_012v81oXW2WqCSNvmYufhLda) |
 | 7 | Merge-Koordinator für beide, CI | [session_012v81oZtAb8MVdqTe6VqRXa](https://claude.ai/code/session_012v81oZtAb8MVdqTe6VqRXa) |
+| 8 | Zweites Review, nur M2 des Umbaus (seit 18:13 UTC, auf „ja“ des Nutzers) | [session_012v81oZgi1TnNqAFCp8jAYm](https://claude.ai/code/session_012v81oZgi1TnNqAFCp8jAYm) |
 
 Dazu: die archivierte Elternsitzung [session_012v81oXLPL48AfY1fkizH6o](https://claude.ai/code/session_012v81oXLPL48AfY1fkizH6o) (erster Auftrag und die Erlaubnisse zum Fork) und die lokale Sitzung des Nutzers für die Übertragung, die auf sein grünes Licht wartet (Abschnitt 7). 2 bis 4 hat der Nutzer mit Prompts der Leitung selbst gestartet, 5 bis 7 die Leitung auf seinen Wunsch.
 
@@ -64,6 +65,7 @@ Alle nur in `Luis85/Minimap-Fork`, nur vorwärts, nie mit Gewalt, nie `main`. Au
 | 6 | `pr-369/<bereich>-<NN>`, `factory/zielarchitektur/umbau`. Nicht `pr-369/stand`, nicht der Prüfstand | Leitung (Prompt und Änderung 13:03) |
 | 7 | `pr-369/stand`, `pr-357/stand`, `feature/zielarchitektur-umbau-tickets`, `feature/app-rahmen-als-huelle`, `pr-369/main-*`, `pr-357/main-*`, `factory/zielarchitektur/merge` | Leitung (Prompt) |
 | 7 | `pr-369/stand-m2` | **Nutzer**, 15:01, in Sitzung 7 |
+| 8 | `pr-369/reviews-m2` (auch `review-m2.json`) | **Nutzer**, „ja“ zur zweiten Review-Sitzung mit eigenem Branch, gegen 18:15 |
 | lokal | die zwei Branches von #369 und #357 im Hauptprojekt | **Nutzer**, erst nach grünem Licht und je einem weiteren Ja |
 
 Prüfstand: Entwürfe [#2](https://github.com/Luis85/Minimap-Fork/pull/2) (Umbau) und [#3](https://github.com/Luis85/Minimap-Fork/pull/3) (Rahmen) im Fork, nur für die CI, nie bereit, nie gemergt. `pr-357/entwurf-g5` gehört dem Nutzer: niemand pusht dorthin; gemergt wird er erst auf sein Wort. Laufdateien (`.scratch/*/factory/`) kommen nie in einen PR- oder Stand-Branch.
@@ -121,6 +123,8 @@ Klicks im Leitstand (13:08 bis 15:07) stehen mit Frage und Empfehlung in `lauf.j
 **Sieben Fragen („alles akzeptiert“ im Chat, nach 17:15 UTC), E282 bis E288, nächste freie Nummer E291:** Ein Release absagen und ein veröffentlichtes nachträglich ändern darf nur der Mensch. Der Ordner einer installierten Erweiterung bleibt für Agenten zu, auch als Projekt geöffnet. Abmelden und Herunterfahren beenden Minimap ohne Fenster wie heute mit Fenster. Ein Autopilot ohne laufende Arbeit hält Minimap nicht wach. Start als root unter Linux wird abgelehnt, künftig mit eigenem Grund. Ein Agent mit „Steuern“ darf das Backlog aus Azure DevOps über die bestätigte Verbindung abrufen; von Hand geänderte Dateien bleiben. Bei Pull Requests gilt für Azure DevOps dasselbe wie für GitHub; Genehmigen und Mergen bleiben beim Menschen.
 
 **Zwei Fragen („ja, beide Empfehlungen annehmen“ im Chat, gegen 18:00 UTC):** E289, wer den Dienst anhält, in dem Minimap ohne Fenster läuft, beendet es auch bei laufender Arbeit. E290, eine beschädigte Akte eines Pull Requests zeigt Minimap an, speichert aber nichts daran, auch bei doppelten Angaben.
+
+**Zweites Review und Skill („ja“ im Chat, gegen 18:15 UTC, auf beide Fragen):** Eine zweite Review-Sitzung prüft nur den zweiten Meilenstein des Umbaus. Im Skill gelten Zeichengrenzen je Datei statt 130 Zeilen, und die Lagen der Eval-Fälle `summary`, `same-bundle` und `ticket-during-cut` sind so angenommen.
 
 **Rahmen, Entscheidungen 125 bis 128 (Nutzer, auf `pr-357/entwurf-g5`, `aceba676f`; den Commit nannte der Nutzer laut Sitzung 2 dort selbst):** Abschalten einer Erweiterung fragt wie heute; der Import der Releases und die Importe aus `main` dürfen einmalig auf die Listen; `back` kennt `quiet`, dazu `onCommit`. Nächste freie Nummer: 129.
 
