@@ -1,9 +1,13 @@
 /** Was mit der Datei einer Akte geschieht, wenn `scripts/lib/record-file.mjs` sie ersetzt: auf dem echten System. */
+import { execFileSync, spawn } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
+import { once } from 'node:events'
 import { chmodSync, lstatSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs'
 import { symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { processAlive } from '../../../scripts/lib/file-lock.mjs'
 import { withRecordLock } from '../../../scripts/lib/record-file.mjs'
 
 let folder = ''
@@ -41,5 +45,51 @@ describe.skipIf(process.platform === 'win32')('mit Rechten und Verweisen', () =>
     change('neu')
     expect(lstatSync(file).isSymbolicLink()).toBe(true)
     expect(readFileSync(target, 'utf8')).toBe('neu')
+  })
+})
+
+describe.skipIf(process.platform !== 'linux')('neben einem beendeten Prozess, den niemand abgeholt hat', () => {
+  /** Startet eine Shell, die ein Kind startet und sich dann durch `sleep` ersetzt: Das holt niemanden ab. */
+  async function parentOf(child: string) {
+    const parent = spawn('sh', ['-c', `${child} & echo $!; exec sleep 60`], { stdio: ['ignore', 'pipe', 'ignore'] })
+    const [pid] = (await once(parent.stdout, 'data')) as [Buffer]
+    return { pid: Number(pid), end: () => parent.kill('SIGKILL') }
+  }
+  const stateOf = (pid: number) => /\) (\w) [-\d ]+\s*$/.exec(readFileSync(`/proc/${pid}/stat`, 'utf8'))?.[1]
+  /** Die Sperre, wie sie `pid` an dieser Stelle hielte. */
+  function claim(pid: number) {
+    const own = withRecordLock(folder, () => readdirSync(folder).find((name) => name.startsWith('.sperre-'))!)
+    writeFileSync(join(folder, `.sperre-${Date.now()}-${pid}-${own.split('-')[3]!}-${randomUUID()}.log`), '')
+  }
+
+  it('gilt seine Sperre als verwaist', async () => {
+    const { pid, end } = await parentOf('sleep 60')
+    try {
+      claim(pid)
+      process.kill(pid, 'SIGKILL')
+      while (stateOf(pid) !== 'Z') await new Promise((done) => setTimeout(done, 5))
+      expect(processAlive(pid)).toBe(false)
+      const before = Date.now()
+      change('neu')
+      expect(Date.now() - before).toBeLessThan(5000)
+      expect(readdirSync(folder)).toEqual(['a.md'])
+    } finally {
+      end()
+    }
+  }, 60_000)
+
+  it('gilt ein angehaltener oder schlafender weiter als lebend, auch wenn sein Name wie ein beendeter aussieht', async () => {
+    const tricky = join(folder, 'a) Z ')
+    symlinkSync(execFileSync('sh', ['-c', 'command -v sleep'], { encoding: 'utf8' }).trim(), tricky)
+    const { pid, end } = await parentOf(`'${tricky}' 60`)
+    try {
+      expect(processAlive(pid)).toBe(true)
+      process.kill(pid, 'SIGSTOP')
+      while (stateOf(pid) !== 'T') await new Promise((done) => setTimeout(done, 5))
+      expect(processAlive(pid)).toBe(true)
+    } finally {
+      process.kill(pid, 'SIGKILL')
+      end()
+    }
   })
 })
