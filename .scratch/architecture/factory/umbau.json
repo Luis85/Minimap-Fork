@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T18:34:27Z",
+  "updated": "2026-12-25T19:02:53Z",
   "state": "arbeitet",
   "doing": "Der Kern verliert nie Ungespeichertes: Behebung zum Kern ohne Fenster",
   "session": "https://claude.ai/code/session_012v81oXW2WqCSNvmYufhLda",
@@ -486,6 +486,46 @@
       "id": "M2-3",
       "state": "in Arbeit",
       "branch": "pr-369/workflow-board-67"
+    },
+    {
+      "id": "KERN33-12",
+      "state": "in Arbeit",
+      "branch": "pr-369/agenten-zugriff-33"
+    },
+    {
+      "id": "M2-10",
+      "state": "in Arbeit",
+      "branch": "pr-369/agenten-zugriff-35"
+    },
+    {
+      "id": "M2-11",
+      "state": "in Arbeit",
+      "branch": "pr-369/agenten-zugriff-35"
+    },
+    {
+      "id": "M2-12",
+      "state": "in Arbeit",
+      "branch": "pr-369/agenten-zugriff-35"
+    },
+    {
+      "id": "M2-13",
+      "state": "in Arbeit",
+      "branch": "pr-369/agenten-zugriff-35"
+    },
+    {
+      "id": "M2-14",
+      "state": "in Arbeit",
+      "branch": "pr-369/agenten-zugriff-35"
+    },
+    {
+      "id": "M2-15",
+      "state": "in Arbeit",
+      "branch": "pr-369/agenten-zugriff-35"
+    },
+    {
+      "id": "M2-16",
+      "state": "in Arbeit",
+      "branch": "pr-369/agenten-zugriff-35"
     }
   ],
   "questions": [
@@ -568,11 +608,11 @@
     }
   ],
   "handover": [
-    "33 geliefert (643b505f5, KERN33-2 bis -8, -10, -11 behoben), Nachprüfung abwarten; der Merge-Koordinator nimmt es dann in stand-m2.",
+    "33 lokal 26ae1288f: KERN33-12 behoben, stand-m2 a676482a2 drin, volle Prüfung läuft.",
     "Grund für startTurn in 33: Electrons Einzelinstanz bekamen unter Linux 35 von 1057 Paaren doppelt. Mit startTurn 250 echte Doppelstarts ohne Fehler.",
-    "41 frei und beim Merge-Koordinator (09f1eec80). 67 lokal c60f0eb7b: alle BOARD67-Befunde, M2-1 (feature bleibt Pflicht und Text, Art-Director) und M2-3 behoben; volle Prüfung läuft, dann pushen und melden.",
+    "41 ist in stand-m2. 67 lokal 2d9c41dbc: BOARD67, M2-1, M2-3 behoben, Tests zu E275, stand-m2 drin; Prüfung läuft.",
     "AGENT_API_VERSION steht auf stand-m2 auf 1.8 und wird je Welle vom Merge-Koordinator gehoben, nicht mehr von mir.",
-    "35 (db3cc9f2b) und 36 (a167a07dc) geliefert, beide enthalten 33 (643b505f5). 36: CI-Lauf startet der Merge-Koordinator (vom Nutzer erlaubt), Link ins Ticket. 45 wartet auf 43 und 67.",
+    "35: M2-10 bis M2-16 lokal behoben, enthält 33; 36 lokal c186c8e98 mit 33. Danach alle vier pushen und Sitzung 8 und dem Merge-Koordinator melden. CI-Lauf für 36 startet der Merge-Koordinator. 45 wartet auf 43 und 67.",
     "Review für M2 ist Sitzung 8 (session_012v81oZgi1TnNqAFCp8jAYm). Vor jeder Lieferung die ganze Suite --project lint und tests/e2e/tsconfig.e2e.json. Kein Schreiber läuft.",
     "Gesperrt bis die Tickets ergänzt sind: whiteboards/12, 13, app-whiteboards/08, 09, erweiterungen/57, dateien/93, 94, 96, 97.",
     "Nach workflow-board/68 das Ergebnis melden, bevor M3 beginnt."
