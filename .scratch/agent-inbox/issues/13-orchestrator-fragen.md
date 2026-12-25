@@ -76,3 +76,5 @@ Plan: [spec.md](../spec.md), Q5, Q16, MI-19. Clickdummy: [`prototype/agent-inbox
   - Hält Minimap einen Tastendruck fälschlich für einen Entwurf und das Terminal wird gleich danach geschlossen, wartet der Lauf, bis der Nutzer die Session öffnet und etwas sendet.
   - Endet der Lauf vor der Antwort, steht an der Frage „Nicht zugestellt: Der Lauf ist zu Ende.“
   - Verbirgt ein Branchwechsel die Unterhaltung etwa 30 s, gilt die Frage als verworfen.
+
+- 2026-12-25 · Fehler B aus der Prüfung mit echtem Claude: [62](62-antwort-erreicht-die-echte-session-nicht.md).

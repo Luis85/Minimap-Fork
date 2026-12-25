@@ -3,7 +3,7 @@
  * dem Ticket (agent-inbox/13). Die Speicher schreibt der Koordinator der Inbox.
  */
 import type { AbsolutePath } from '../../shared/brands'
-import { isCallRefusal } from '../../shared/cli-calls/types'
+import { isRunRefusal } from '../../shared/cli-calls/types'
 import type { AskedQuestion, HeldSession, UnsentDecision } from '../../shared/autopilot/run-waits'
 import { finishedDecision, type AutopilotDecisionRun, type AutopilotDecisionRuns } from '../ports/autopilot-decisions'
 import { finishedQuestion, type AutopilotQuestionRun, type AutopilotQuestionRuns } from '../ports/autopilot-questions'
@@ -51,7 +51,7 @@ function unsentOf<Run extends Pick<AutopilotDecisionRun | AutopilotQuestionRun, 
 ): UnsentDecision[] {
   const latest = new Map(runs.map((run) => [run.sessionId, run]))
   return [...latest.values()].flatMap((run) =>
-    run.phase === 'uncertain' && run.failure && isCallRefusal(run.failure)
+    run.phase === 'uncertain' && run.failure && isRunRefusal(run.failure)
       ? [{ id: idOf(run), sessionId: run.sessionId, failure: run.failure }]
       : []
   )

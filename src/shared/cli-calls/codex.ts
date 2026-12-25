@@ -31,7 +31,7 @@ const CODEX_ENVIRONMENT = [
 
 const MODEL_PROVIDER = 'openai_chatgpt_plan'
 
-function parsed(value: CallValue | undefined): unknown {
+export function parsed(value: CallValue | undefined): unknown {
   const text = textValue(value)
   return text === undefined ? undefined : JSON.parse(text)
 }
@@ -139,7 +139,7 @@ const subcommand = (name: Subcommand, role: Role, set = true): CallEntry => ({
   default: set ? words(name) : absent,
   help: false
 })
-const config = (
+export const configEntry = (
   label: Label,
   name: string,
   role: Role,
@@ -154,7 +154,7 @@ const config = (
   default: value === undefined ? absent : json(value),
   ...(loosens !== undefined && { loosens })
 })
-const rpc = (id: Label, name: string, role: Role, value?: unknown): CallEntry => ({
+export const rpc = (id: Label, name: string, role: Role, value?: unknown): CallEntry => ({
   id,
   kind: 'rpc',
   role,
@@ -162,7 +162,7 @@ const rpc = (id: Label, name: string, role: Role, value?: unknown): CallEntry =>
   label: id,
   default: value === undefined ? absent : json(value)
 })
-const inherit = (value: CallValue): CallEntry => ({
+export const inherit = (value: CallValue): CallEntry => ({
   id: 'environment',
   kind: 'env',
   role: 'protocol',
@@ -173,10 +173,10 @@ const inherit = (value: CallValue): CallEntry => ({
 const profileVariables = [variable('codex-home', 'CODEX_HOME', true), variable('access-token', 'ACCESS_TOKEN', true)]
 
 const provider = (label: Label, field: string, role: Role, value: unknown, loosens?: CallEntry['loosens']) =>
-  config(label, 'model_providers.' + MODEL_PROVIDER + '.' + field, role, value, loosens)
+  configEntry(label, 'model_providers.' + MODEL_PROVIDER + '.' + field, role, value, loosens)
 
 /** Der App Server über stdio; `--listen stdio://` ist Protokoll. */
-const appServer = [
+export const appServer = [
   subcommand('app-server', 'protocol'),
   flag('listen', 'listen', '--listen', 'protocol', { value: 'stdio://' })
 ]
@@ -187,11 +187,11 @@ const appServer = [
  * `minimap` der Session (agenten-zugriff/11).
  */
 const chatConfig: CallEntry[] = [
-  config('model-provider', 'model_provider', 'protocol', MODEL_PROVIDER),
-  config('windows-sandbox', 'windows.sandbox', 'policy', 'unelevated', 'other-sandbox'),
-  config('unified-exec', 'features.unified_exec', 'policy', false, false),
-  config('shell-snapshot', 'features.shell_snapshot', 'policy', false, false),
-  config('shell-environment-exclude', 'shell_environment_policy.exclude', 'protocol', [
+  configEntry('model-provider', 'model_provider', 'protocol', MODEL_PROVIDER),
+  configEntry('windows-sandbox', 'windows.sandbox', 'policy', 'unelevated', 'other-sandbox'),
+  configEntry('unified-exec', 'features.unified_exec', 'policy', false, false),
+  configEntry('shell-snapshot', 'features.shell_snapshot', 'policy', false, false),
+  configEntry('shell-environment-exclude', 'shell_environment_policy.exclude', 'protocol', [
     'ACCESS_TOKEN',
     'OPENAI_API_KEY',
     'CODEX_API_KEY'
@@ -204,10 +204,10 @@ const chatConfig: CallEntry[] = [
   provider('provider-supports-websockets', 'supports_websockets', 'protocol', false),
   provider('provider-request-max-retries', 'request_max_retries', 'policy', 0, false),
   provider('provider-stream-max-retries', 'stream_max_retries', 'policy', 0, false),
-  config('shell-tool', 'features.shell_tool', 'call'),
-  config('mcp-command', 'mcp_servers.minimap.command', 'call'),
-  config('mcp-args', 'mcp_servers.minimap.args', 'call'),
-  config('mcp-env-vars', 'mcp_servers.minimap.env_vars', 'call')
+  configEntry('shell-tool', 'features.shell_tool', 'call'),
+  configEntry('mcp-command', 'mcp_servers.minimap.command', 'call'),
+  configEntry('mcp-args', 'mcp_servers.minimap.args', 'call'),
+  configEntry('mcp-env-vars', 'mcp_servers.minimap.env_vars', 'call')
 ]
 
 /** Vorgabe der Turn-Parameter ist das Leseprofil ohne Shell; den Wert je Turn gibt `codexTurnPolicy`. */
