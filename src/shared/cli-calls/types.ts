@@ -77,7 +77,7 @@ export const isCallRefusal = (reason: unknown): reason is CallRefusal => CALL_RE
  * Startoptionen ist nicht lesbar oder gehört nicht zu ihr, sie liefe ohne Nutzer mit „Alles erlauben“, sie hat keinen
  * Verlauf, oder Claude nennt sie zu lange ohne Prozess oder gar nicht.
  */
-export const SESSION_REFUSALS = [
+const SESSION_REFUSALS = [
   'session-options-unreadable',
   'session-bypass',
   'session-empty',
