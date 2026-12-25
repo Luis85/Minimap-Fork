@@ -12,9 +12,9 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 
 **Anforderungen:** A5, A26
 
-Baut auf Pull Request #351 auf: `tools/list` je Aufrufer aus `gate.available` (agenten-zugriff/24; am Endpunkt `src/main/agent-api/mcp-server.ts`, über stdio `src/main/adapters/agent-api-stdio/serve.ts` mit der Liste der Tür) und die Namen der Werkzeuge für die Anbieter (agenten-zugriff/27; `session-tools.ts`). Die Auswahl gehört in `agentApiTools` (`src/shared/agent-api/mcp-face.ts`), das beide Wege nutzen, nicht in `gate.available`: Sonst verliert die Hilfe der CLI die Operationen ohne Merkmal. Der stdio-Server liest `longestWaitMs` aus dem Werkzeugnamen (`operationOfTool` in `serve.ts`); für „Operation aufrufen“ nimmt er es aus der gerufenen Kennung.
+Baut auf Pull Request #351 (gemergt) auf: `tools/list` je Aufrufer aus `gate.available` (agenten-zugriff/24; am Endpunkt `src/main/agent-api/mcp-server.ts`, über stdio `src/main/adapters/agent-api-stdio/serve.ts` mit der Liste der Tür) und die Namen der Werkzeuge für die Anbieter (agenten-zugriff/27; `session-tools.ts`). Die Auswahl gehört in `agentApiTools` (`src/shared/agent-api/mcp-face.ts`), das beide Wege nutzen, nicht in `gate.available`: Sonst verliert die Hilfe der CLI die Operationen ohne Merkmal. Der stdio-Server liest `longestWaitMs` aus dem Werkzeugnamen (`operationOfTool` in `serve.ts`); für „Operation aufrufen“ nimmt er es aus der gerufenen Kennung.
 
-**Wartet auf:** Pull Request #351 in `main` (E109, E143)
+Pull Request #351 ist seit dem 25. Dezember 2026 in `main` (E109, E143).
 
 ## Abnahmekriterien
 
@@ -30,3 +30,5 @@ Baut auf Pull Request #351 auf: `tools/list` je Aufrufer aus `gate.available` (a
   - Prüfung: review · Unit-Test von `threadServer` (`src/main/adapters/codex/thread-server.ts`) und `isSessionServerTool` mit den zwei Namen · manual
 
 ## Comments
+
+- 2026-12-25 (ABGLEICH-8): Die Zahl im vierten Kriterium („16 Operationen“) ist überholt: Seit dem Schreiben kamen `open.*`, `go.back`, `view.highlight`, `autopilots.*` und `ecs.*` dazu, `core.status` folgt mit 34. Es gilt, was der Test am ausgelieferten Katalog (`src/shared/agent-api/catalog.ts`) zählt, und die Grenze von 40 mit dem Merkmal bleibt.
