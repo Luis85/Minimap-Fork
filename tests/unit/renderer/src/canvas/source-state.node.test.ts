@@ -5,8 +5,8 @@ import { parseCanvas } from '@src/shared/canvas/parse'
 import { sourceRefOf } from '@src/shared/canvas/source-ref'
 import type { Session } from '@src/shared/session'
 import type { Ticket, WorkflowSnapshot } from '@src/shared/workflow/model'
-import { cardReason } from '@src/renderer/src/canvas/node-view'
 import {
+  fileState,
   sessionState,
   sourceStateWord,
   ticketState,
@@ -21,6 +21,24 @@ const example = Object.values(
     eager: true
   })
 )[0]
+
+/** Die Zieldateien, die dem Beispiel beiliegen, je Pfad im Knoten; Markdown als Text, das Bild als Adresse. */
+const targets: Record<string, string> = Object.fromEntries(
+  Object.entries({
+    ...import.meta.glob<string>(
+      [
+        '../../../../../fixtures/whiteboards/docs/*.md',
+        '../../../../../fixtures/whiteboards/.scratch/demo/issues/04-quellen.md'
+      ],
+      { query: '?raw', import: 'default', eager: true }
+    ),
+    ...import.meta.glob<string>('../../../../../fixtures/whiteboards/bilder/*', {
+      query: '?url',
+      import: 'default',
+      eager: true
+    })
+  }).map(([path, content]) => [path.replace('../../../../../fixtures/whiteboards/', ''), content])
+)
 
 const ticket = (path: string, extra: Partial<Ticket> = {}): Ticket =>
   ({
@@ -39,21 +57,18 @@ const session = (id: string, extra: Partial<Session> = {}): Session => ({
   archived: false,
   ...extra
 })
-const text: FilePreview = { kind: 'text', text: '# Notiz', truncated: false, hash: 'h' } as FilePreview
-const image: FilePreview = { kind: 'image', url: 'blob:x' } as unknown as FilePreview
 const gone: FilePreview = { kind: 'unavailable', reason: 'missing' }
 const outside: FilePreview = { kind: 'unavailable', reason: 'outside' }
 const unreadable: FilePreview = { kind: 'unavailable', reason: 'unreadable' }
 const always = (value: SessionAvailability) => () => value
 
-/** Wie ein Dateiknoten (Markdown oder Bild) seine Quelle zeigt: mit Inhalt, als fehlend oder ohne Zugriff. */
-const reasons = {
-  preview: { missing: 'missing', outside: 'denied', unreadable: 'denied', imageTooLarge: () => 'zu groß' },
-  canvas: { noPreview: 'keine Vorschau', imageBroken: 'kaputt' }
+/** Was die App zu einer Datei des Beispiels meldet; ohne beiliegende Datei fehlt sie. */
+function previewOf(file: string): FilePreview {
+  const content = targets[file]
+  if (content === undefined) return gone
+  if (file.endsWith('.png')) return { kind: 'image', url: content } as unknown as FilePreview
+  return { kind: 'text', text: content, truncated: false, hash: 'h' }
 }
-const fileKind = (preview: FilePreview, markdown: boolean) => ({
-  kind: cardReason(preview, { markdown, imageBroken: false }, reasons) ?? 'found'
-})
 
 describe('ticketState', () => {
   const path = '.scratch/demo/issues/04-quellen.md'
@@ -86,6 +101,41 @@ describe('ticketState', () => {
   })
 })
 
+describe('fileState', () => {
+  const path = 'docs/notiz.md'
+  const files = (...paths: string[]) => paths
+
+  it('wartet auf die Vorschau und nennt eine lesbare Datei bei ihrem Pfad', () => {
+    expect(fileState(path, undefined, undefined).kind).toBe('loading')
+    expect(fileState(path, previewOf(path), undefined)).toEqual({ kind: 'found', value: path })
+  })
+
+  it('erkennt eine Markdown- oder Bilddatei als verschoben, wenn genau eine so heißt', () => {
+    expect(fileState(path, gone, files('README.md', 'archiv/notiz.md'))).toEqual({
+      kind: 'moved',
+      value: 'archiv/notiz.md'
+    })
+    expect(fileState('bilder/skizze.PNG', gone, files('neu/skizze.PNG'))).toEqual({
+      kind: 'moved',
+      value: 'neu/skizze.PNG'
+    })
+  })
+
+  it('bei mehreren gleichen Namen, ohne Liste oder nur mit ähnlichem Namen fehlt sie', () => {
+    expect(fileState(path, gone, files('a/notiz.md', 'b/notiz.md')).kind).toBe('missing')
+    expect(fileState(path, gone, undefined).kind).toBe('missing')
+    expect(fileState(path, gone, files('a/meine-notiz.md', 'a/notiz.markdown')).kind).toBe('missing')
+    // Der alte Pfad aus einer Liste von vorhin ist kein neuer Ort.
+    expect(fileState(path, gone, files(path)).kind).toBe('missing')
+  })
+
+  it('andere Dateiarten werden nicht gesucht, und ohne Zugriff ist nichts verschoben', () => {
+    expect(fileState('src/index.ts', gone, files('neu/index.ts')).kind).toBe('missing')
+    for (const preview of [outside, unreadable])
+      expect(fileState(path, preview, files('archiv/notiz.md')).kind).toBe('denied')
+  })
+})
+
 describe('sessionState', () => {
   it('findet die Session, auch unter ihrer früheren ID', () => {
     const now = session('neu', { replaces: [sessionIdFrom('alt') as SessionId] })
@@ -111,27 +161,34 @@ describe('lokales Beispiel: Ticket, Session, Markdown und Bild (whiteboard-canva
     return ref?.kind === 'session' ? ref.id : ''
   })()
 
+  const markdownPath = nodes['markdown']?.file ?? ''
+  const imagePath = nodes['bild']?.file ?? ''
+
   /** Je Quelle der Zustand bei fehlender Quelle, erlaubtem und verweigertem Zugriff. */
   const cases = {
     missing: {
       ticket: ticketState(ticketPath, backlog([]), gone),
       session: sessionState(id, [], always('missing')),
-      markdown: fileKind(gone, true),
-      bild: fileKind(gone, false)
+      markdown: fileState(markdownPath, gone, []),
+      bild: fileState(imagePath, gone, [])
     },
     allowed: {
-      ticket: ticketState(ticketPath, backlog([ticket(ticketPath)]), text),
+      ticket: ticketState(ticketPath, backlog([ticket(ticketPath)]), previewOf(ticketPath)),
       session: sessionState(id, [session(id, { status: 'running' })], always('available')),
-      markdown: fileKind(text, true),
-      bild: fileKind(image, false)
+      markdown: fileState(markdownPath, previewOf(markdownPath), undefined),
+      bild: fileState(imagePath, previewOf(imagePath), undefined)
     },
     denied: {
       ticket: ticketState(ticketPath, backlog([], { unreadable: [ticketPath] }), unreadable),
       session: sessionState(id, undefined, always('unavailable')),
-      markdown: fileKind(outside, true),
-      bild: fileKind(unreadable, false)
+      markdown: fileState(markdownPath, outside, undefined),
+      bild: fileState(imagePath, unreadable, undefined)
     }
   }
+
+  it('jede Datei des Beispiels liegt bei', () => {
+    expect(Object.keys(targets).sort()).toEqual([ticketPath, imagePath, markdownPath].sort())
+  })
 
   it.each(Object.entries(cases))('%s', (name, states) => {
     const expected = { missing: 'missing', allowed: 'found', denied: 'denied' }[name]
