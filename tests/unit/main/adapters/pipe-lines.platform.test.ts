@@ -74,6 +74,46 @@ describe('listenForLines', () => {
     expect(socket.destroyed).toBe(true)
   })
 
+  it('schreibt je Element eines Stroms eine Zeile und zieht das nächste erst, wenn der Leser Platz macht (agenten-zugriff/38)', async () => {
+    let pulled = 0
+    let left = false
+    const pad = 'x'.repeat(64 * 1024)
+    async function* endless() {
+      try {
+        for (;;) yield { n: ++pulled, pad }
+      } finally {
+        left = true
+      }
+    }
+    const pipe = await open(() => endless())
+    const socket = await client(pipe.address)
+    socket.pause()
+    socket.write('"los"\n')
+    // Der Leser liest nicht: Der Strom bleibt stehen, sobald die Puffer des Systems voll sind.
+    let before = -1
+    await vi.waitFor(
+      () => {
+        const now = pulled
+        const still = now > 0 && now === before
+        before = now
+        expect(still).toBe(true)
+      },
+      { interval: 100, timeout: 5_000 }
+    )
+    expect(pulled).toBeLessThan(1_000)
+    const stopped = pulled
+    let text = ''
+    socket.on('data', (chunk: string) => {
+      if (!text.includes('\n')) text += chunk
+    })
+    socket.resume()
+    await vi.waitFor(() => expect(text).toContain('\n'))
+    expect(JSON.parse(text.slice(0, text.indexOf('\n')))).toEqual({ n: 1, pad })
+    await vi.waitFor(() => expect(pulled).toBeGreaterThan(stopped))
+    socket.destroy()
+    await vi.waitFor(() => expect(left).toBe(true))
+  })
+
   it('mit secure beantwortet die Pipe erst, wenn die Zugriffsliste steht (agenten-zugriff/16.4)', async () => {
     let secured!: (ok: boolean) => void
     const seen: unknown[] = []
