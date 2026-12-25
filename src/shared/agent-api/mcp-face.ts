@@ -1,6 +1,6 @@
 /**
  * Das MCP-Gesicht der Agenten-API (agenten-zugriff/14): Werkzeuge und Antworten des Servers `minimap`, abgeleitet aus
- * dem Katalog. Dieselbe Quelle für den Server am Endpunkt (`src/main/agent-api/mcp-server.ts`) und über stdio
+ * dem Katalog; die zwei festen Werkzeuge daneben stehen in `./fixed-tools.ts`. Dieselbe Quelle für den Server am Endpunkt (`src/main/agent-api/mcp-server.ts`) und über stdio
  * (`src/main/adapters/agent-api-stdio/`), wie `toolset.ts` der Erweiterungen.
  *
  * - **Name:** die Kennung, Punkt wird Unterstrich (`view.show` → `view_show`).
@@ -45,27 +45,27 @@ const ANNOTATIONS: Readonly<Record<OperationEffect, Omit<McpToolAnnotations, 'de
   write: { readOnlyHint: false, idempotentHint: false, openWorldHint: false }
 }
 
-/** Die Hülle einer Antwort als Schema: ein Wert nach der Ausgabe der Operation oder einer ihrer Gründe. */
-export function envelopeOf(operation: AgentCall) {
+/** Die Hülle einer Antwort als Schema: ein Wert nach `result` oder ein Grund nach `reason`. */
+export function envelopeWith(result: v.GenericSchema, reason: v.GenericSchema<string>) {
   const apiVersion = v.literal(AGENT_API_VERSION)
   return v.variant('ok', [
-    v.object({ apiVersion, ok: v.literal(true), result: operation.output }),
-    v.object({
-      apiVersion,
-      ok: v.literal(false),
-      reason: v.picklist([...new Set([...Object.keys(operation.reasons), ...AGENT_API_REASONS])]),
-      detail: v.optional(publishedDetailSchema)
-    })
+    v.object({ apiVersion, ok: v.literal(true), result }),
+    v.object({ apiVersion, ok: v.literal(false), reason, detail: v.optional(publishedDetailSchema) })
   ])
 }
 
-const jsonSchema = (schema: v.GenericSchema): Record<string, unknown> => {
+/** Die Hülle zu einer Operation: ein Wert nach ihrer Ausgabe oder einer ihrer Gründe. */
+export const envelopeOf = (operation: AgentCall) =>
+  envelopeWith(operation.output, v.picklist([...new Set([...Object.keys(operation.reasons), ...AGENT_API_REASONS])]))
+
+/** Ein Valibot-Schema als JSON-Schema, ohne `$schema`. */
+export const jsonSchema = (schema: v.GenericSchema): Record<string, unknown> => {
   const { $schema: _, ...rest } = toJsonSchema(schema, { errorMode: 'ignore' })
   return rest
 }
 
 /** Ein Werkzeug in `tools/list`, mit beiden Schemas und Annotationen. */
-interface AgentApiTool {
+export interface AgentApiTool {
   readonly name: string
   readonly description: string
   readonly inputSchema: Readonly<Record<string, unknown>>
@@ -96,6 +96,16 @@ export function publishedSchemasOf(operation: AgentOperation): PublishedSchemas 
     : { input, snapshot: jsonSchema(operation.snapshot), change: jsonSchema(operation.change) }
 }
 
+/** Eine Operation, wie der Katalog sie Aufrufern beschreibt: ihre Angaben und die vier Merkmale, ohne Schemas. */
+export const catalogEntryOf = (operation: AgentOperation) => ({
+  id: operation.id,
+  description: operation.description,
+  kind: operation.kind ?? 'call',
+  effect: operation.effect,
+  access: operation.access,
+  ...traitsOf(operation)
+})
+
 function toolOf(operation: AgentCall): AgentApiTool {
   const known = tools.get(operation)
   if (known) return known
@@ -114,7 +124,7 @@ function toolOf(operation: AgentCall): AgentApiTool {
   return tool
 }
 
-/** Die Werkzeuge eines Katalogs, wie `tools/list` sie nennt: nur die Operationen mit dem Merkmal. */
+/** Die Operationen eines Katalogs, die ein eigenes Werkzeug sind; `tools/list` nennt dazu die zwei festen (`servedTools`). */
 export const agentApiTools = (catalog: OperationCatalog): AgentApiTool[] => catalog.filter(isMcpTool).map(toolOf)
 
 /**
@@ -129,7 +139,7 @@ export type AgentApiAnswer =
   | { reason: string; detail?: RefusalDetail }
 
 /** Die Antwort in der Form, die beide Gesichter ausgeben. */
-interface AgentApiReply {
+export interface AgentApiReply {
   isError: boolean
   structured: Record<string, unknown>
   text: string
