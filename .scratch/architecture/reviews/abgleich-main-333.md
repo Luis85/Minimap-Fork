@@ -16,3 +16,7 @@ Nicht geprüft: E2E, `quality:static`, Build, die Regeltests mit ESLint. #351 fe
 | ABGLEICH-3 | `docs/architecture.md:188` | nennt 58 Dateien in Gegenrichtung, gezählt sind 77 | neu zählen, Zählweise dazuschreiben |
 | ABGLEICH-4 | `pull-requests.claims`, `pull-requests.set-fastlane`, `workflow-runs.stack`; git/14, 19, 20 | Drei neue Einträge im Fenstervertrag nennt weder ein Ticket noch der Baubericht. E258 (Fastlane nur der Mensch) spricht vom Feature; für das Label am Pull Request gilt nach E124 noch „mit `control` frei“ | nachtragen, und die Art `fastlane` am Pull Request ausdrücklich sperren oder den Nutzer fragen |
 | ABGLEICH-5 | `.scratch/agenten-zugriff/specs/agenten-api.md` | Die Tabelle der Operationen nennt `autopilots.*`, aber kein `ecs.*` | ein Verweis auf `docs/howto/ecs-cli-mcp.md` |
+
+## Nachprüfung ABGLEICH-1, 25. Dezember 2026
+
+`79a04c6f1` (`pr-369/workflows-78`, ein Commit auf dem Entwurf des Abgleichs mit #351), von mir am Diff gelesen: **weg.** `autopilots.list` verlangt „Sehen“, `autopilots.events` bleibt bei „Ansicht“, wie E259 sagt. Neuer Test für fremde und eigene Agenten samt Anfrage; Doku, Spec und `breaking-changes.md` nachgeführt. Die geänderte `expect`-Zeile (`view` zu `see`) ist die Entscheidung selbst. 134 Tests dazu grün. Merge erst nach dem geprüften Abgleich mit #351. Nicht geprüft: die Journey `vorschlag-einschalten`, `quality:change`.

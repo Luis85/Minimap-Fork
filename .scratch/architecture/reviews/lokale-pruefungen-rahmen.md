@@ -22,3 +22,16 @@ Geprüfter Stand: `c4d295ffc`, Branch `pr-357/stand` (25. Dezember 2026). **Behe
 **Urteil:** Rahmen 1 bis 3 frei für den Prüfstand mit `f7e1724df0ce7358b2234a7c0308b0306aaebf17`. Kein offener P0 oder P1. Nicht geprüft: macOS, Windows.
 
 **Nachtrag:** „Kein offener P1“ gilt nicht mehr, siehe [Urteile zu den Tickets](ticket-urteile-rahmen-m1.md).
+
+## Stand `cda558bca`, 25. Dezember 2026
+
+`cda558bcae357a6b1881dd0e9326dac73be41795`, geprüft während anderer Läufe auf derselben Maschine.
+
+| Prüfung | Ergebnis |
+| --- | --- |
+| `check:fast -- origin/main` | grün, 11 218 betroffene Tests und 674 zur geänderten Doku |
+| `check:push -- --voll` | Exit 1 im ersten Lauf, zwei Stellen, beide durch die Maschine: oxlint wegen Speichermangel vom System beendet, `feste-texte.test.ts` über der Frist von 5 s. Einzeln wiederholt beide grün (oxlint Exit 0; der Test in 1,2 s, mit längerer Frist gestartet). Format, ESLint, `quality:static`, alle Typprüfungen samt vue-tsc, Build und Budget grün |
+| `quality:change` | grün, ein Wert aus geschätzter Coverage wie zuvor |
+| Grenze des Rahmens | 356 Importe, 356 auf den Listen |
+
+Reif für einen frühen Lauf der CI, **kein „frei“**: TICKET-4 und QUALITAET-1 (P1) sind offen. Der heutige Stand `714d04263` bringt 13 Commits mehr; darauf liefen die Prüfungen nicht.
