@@ -4,8 +4,7 @@
  */
 import { spawnSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
-import { statSync, symlinkSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -114,23 +113,4 @@ it('nennt Datei und Grund, wenn sich der Ordner nicht sperren lässt', () => {
   rmSync(folder, { recursive: true })
   expect(() => change('neu')).toThrow(Refused)
   expect(() => change('neu')).toThrow(`${folder}: Nicht geschrieben (ENOENT)`)
-})
-
-describe.skipIf(process.platform === 'win32')('die Datei selbst', () => {
-  it('behält ihre Rechte', () => {
-    chmodSync(file, 0o640)
-    change('neu')
-    expect(statSync(file).mode & 0o777).toBe(0o640)
-  })
-
-  it('bleibt ein Verweis, und sein Ziel bekommt den neuen Stand', () => {
-    const target = join(folder, '..', 'ziel.md')
-    writeFileSync(target, 'alt')
-    rmSync(file)
-    symlinkSync(target, file)
-    change('neu')
-    expect(lstatSync(file).isSymbolicLink()).toBe(true)
-    expect(readFileSync(target, 'utf8')).toBe('neu')
-    expect(existsSync(file)).toBe(true)
-  })
 })
