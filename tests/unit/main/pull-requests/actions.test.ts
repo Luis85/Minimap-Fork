@@ -162,6 +162,21 @@ describe('PR-Aktionen an der Projektgrenze', () => {
     remote.fastlane = async () => ({ reason: 'signed-out' })
     expect(await change({ kind: 'fastlane', id, on: true })).toEqual({ reason: 'signed-out' })
   })
+  it.each(['closed', 'merged'] as const)(
+    'lehnt Fastlane über Eintrag und Nummer ab: %s (workflows/90)',
+    async (field) => {
+      const { pr, service, change, remote } = setup({ github })
+      const item = { ...pr, github, id: 'foreign', local: false, [field]: true }
+      remote.sync = async () => ({ value: { login: 'ann', items: [item] } })
+      remote.fastlane = vi.fn<PullRequestGit['fastlane']>(async () => ({ value: true }))
+      await change({ kind: 'sync' })
+      const target = { repository: 'User/repo', number: 42, on: true }
+      expect(await change({ kind: 'fastlane', id, on: true })).toEqual({ reason: 'blocked' })
+      expect(await service.setFastlane(root, target)).toEqual({ reason: 'blocked' })
+      expect(remote.fastlane).not.toHaveBeenCalled()
+      expect(await service.setFastlane(root, { ...target, number: 7 })).toEqual({ value: null })
+    }
+  )
   it('verbindet und trennt GitHub unter Beibehaltung der lokalen ID und der Favoriten', async () => {
     const { perform, change, remote } = setup()
     const synced = value(await change({ kind: 'sync' }))

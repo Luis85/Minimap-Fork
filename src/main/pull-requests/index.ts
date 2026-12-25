@@ -29,7 +29,7 @@ import type { PersonalGit } from '../ports/personal-git'
 import type { PullRequestGit, PrWrite } from '../ports/pull-request-git'
 import type { WorkContexts } from '../work-contexts'
 import { checkouts, persist, scan, type Catalog } from './files'
-import { labelFastlane, relabelled, setFastlane } from './fastlane'
+import { labelFastlane, refusalAt, relabelled, setFastlane } from './fastlane'
 import { markFavorite, sortFavorites, sortOpen } from './order'
 import { placeOf } from './place'
 import { newRecord } from './records'
@@ -409,9 +409,9 @@ export function createPullRequests(parts: PrParts) {
      * wenn es ihn gibt, sonst beim nächsten Abgleich.
      */
     async setFastlane(root: AbsolutePath, target: FastlaneTarget): Promise<PrResult<null>> {
-      const refused = await labelFastlane({ files, remote }, root, target, target.on).catch(
-        () => 'unavailable' as const
-      )
+      const known = await using(root, false, async (w) => ({ value: refusalAt(w.view.items, target) }))
+      const refused =
+        ('value' in known && known.value) || (await labelFastlane({ files, remote }, root, target, target.on))
       if (refused) return { reason: refused }
       await using(root, true, async (w) => {
         if (relabelled(w.state, w.view.items, target)) saveState(prProfile, w.project, w.state)

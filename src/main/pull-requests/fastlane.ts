@@ -29,8 +29,24 @@ export async function labelFastlane(
 ): Promise<PrReason | undefined> {
   const file = await files.readText(root, definitions)
   const looks = fastlaneLooks('text' in file ? file.text : '')
-  const reply = await remote.fastlane(root, { github }, { on, looks })
+  const reply = await remote.fastlane(root, { github }, { on, looks }).catch(() => ({ reason: 'unavailable' as const }))
   return 'reason' in reply ? reply.reason : undefined
+}
+
+/** Vorrang hat nur ein offener Pull Request auf GitHub, gleich über welchen Weg. */
+const refusal = ({ github, closed, merged }: PullRequest): PrReason | undefined =>
+  github ? (closed || merged ? 'blocked' : undefined) : 'unsupported'
+
+function linked(items: readonly PullRequest[], { repository, number }: FastlaneTarget): PullRequest | undefined {
+  const same = (github: ClaimTarget) =>
+    github.number === number && github.repository.toLowerCase() === repository.toLowerCase()
+  return items.find(({ github }) => github && same(github))
+}
+
+/** Dieselbe Regel für eine Nummer; den Rest nennt der Stapel, und der zeigt nur offene. */
+export function refusalAt(items: readonly PullRequest[], target: FastlaneTarget): PrReason | undefined {
+  const pr = linked(items, target)
+  return pr && refusal(pr)
 }
 
 export async function setFastlane(
@@ -40,21 +56,18 @@ export async function setFastlane(
   pr: PullRequest,
   on: boolean
 ): Promise<PrReason | undefined> {
-  if (!pr.github) return 'unsupported'
-  if (pr.closed || pr.merged) return 'blocked'
-  const refused = await labelFastlane({ files, remote }, root, pr.github, on)
+  const { github } = pr
+  if (!github) return refusal(pr)
+  const refused = refusal(pr) ?? (await labelFastlane({ files, remote }, root, github, on))
   if (refused) return refused
-  relabel(state, { ...pr, github: pr.github }, (labels) => withFastlane(labels, on))
+  relabel(state, { ...pr, github }, (labels) => withFastlane(labels, on))
   return undefined
 }
 
 /** Derselbe Stand in den Daten der App; falsch, wenn sie den Pull Request nicht kennt. */
 export function relabelled(state: ProjectState, items: readonly PullRequest[], target: FastlaneTarget): boolean {
-  const { repository, number, on } = target
-  const same = (github: ClaimTarget) =>
-    github.number === number && github.repository.toLowerCase() === repository.toLowerCase()
-  const pr = items.find(({ github }) => github && same(github))
+  const pr = linked(items, target)
   if (!pr?.github) return false
-  relabel(state, { ...pr, github: pr.github }, (labels) => withFastlane(labels, on))
+  relabel(state, { ...pr, github: pr.github }, (labels) => withFastlane(labels, target.on))
   return true
 }
