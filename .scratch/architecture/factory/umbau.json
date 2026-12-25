@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-25T14:39:10Z",
+  "updated": "2026-12-25T14:51:03Z",
   "state": "arbeitet",
-  "doing": "Operationen sagen jetzt selbst, ob sie stabil, zerstörend oder nur für den Menschen sind; die Lücken beim Kern ohne Fenster sind fast behoben",
+  "doing": "Ein Kern je Profil, der laufende und ungespeicherte Arbeit schützt; daneben erklärt der Katalog der Operationen sich selbst",
   "session": "https://claude.ai/code/session_012v81oXW2WqCSNvmYufhLda",
   "progress": {
     "M1": {
@@ -65,6 +65,11 @@
         {
           "id": "agenten-zugriff/40",
           "file": ".scratch/agenten-zugriff/issues/40-merkmale-am-katalogeintrag-nur-der-mensch-mcp-werkzeug-stabi.md",
+          "merges": []
+        },
+        {
+          "id": "agenten-zugriff/39",
+          "file": ".scratch/agenten-zugriff/issues/39-catalog-list-und-catalog-describe.md",
           "merges": []
         }
       ]
@@ -187,23 +192,27 @@
     },
     {
       "id": "SERVE-1",
-      "state": "in Arbeit",
-      "branch": "pr-369/agenten-zugriff-32"
+      "state": "geliefert",
+      "branch": "pr-369/agenten-zugriff-32",
+      "commit": "cdc3d1a89"
     },
     {
       "id": "SERVE-2",
-      "state": "in Arbeit",
-      "branch": "pr-369/agenten-zugriff-32"
+      "state": "geliefert",
+      "branch": "pr-369/agenten-zugriff-32",
+      "commit": "cdc3d1a89"
     },
     {
       "id": "SERVE-5",
-      "state": "in Arbeit",
-      "branch": "pr-369/agenten-zugriff-32"
+      "state": "geliefert",
+      "branch": "pr-369/agenten-zugriff-32",
+      "commit": "cdc3d1a89"
     },
     {
       "id": "SERVE-6",
-      "state": "in Arbeit",
-      "branch": "pr-369/agenten-zugriff-32"
+      "state": "geliefert",
+      "branch": "pr-369/agenten-zugriff-32",
+      "commit": "cdc3d1a89"
     },
     {
       "id": "STATUS-1",
@@ -213,23 +222,27 @@
     },
     {
       "id": "STROM-1",
-      "state": "in Arbeit",
-      "branch": "pr-369/agenten-zugriff-38"
+      "state": "geliefert",
+      "branch": "pr-369/agenten-zugriff-38",
+      "commit": "ca59f519c"
     },
     {
       "id": "STROM-2",
-      "state": "in Arbeit",
-      "branch": "pr-369/agenten-zugriff-38"
+      "state": "geliefert",
+      "branch": "pr-369/agenten-zugriff-38",
+      "commit": "ca59f519c"
     },
     {
       "id": "STROM-3",
-      "state": "in Arbeit",
-      "branch": "pr-369/agenten-zugriff-38"
+      "state": "geliefert",
+      "branch": "pr-369/agenten-zugriff-38",
+      "commit": "ca59f519c"
     },
     {
       "id": "STROM-4",
-      "state": "in Arbeit",
-      "branch": "pr-369/agenten-zugriff-38"
+      "state": "geliefert",
+      "branch": "pr-369/agenten-zugriff-38",
+      "commit": "ca59f519c"
     },
     {
       "id": "DOKU-1",
@@ -254,6 +267,26 @@
       "state": "geliefert",
       "branch": "pr-369/git-21",
       "commit": "8dcc0b6a3"
+    },
+    {
+      "id": "SERVE-3",
+      "state": "in Arbeit",
+      "branch": "pr-369/agenten-zugriff-33"
+    },
+    {
+      "id": "SERVE-4",
+      "state": "in Arbeit",
+      "branch": "pr-369/agenten-zugriff-33"
+    },
+    {
+      "id": "STATUS-2",
+      "state": "in Arbeit",
+      "branch": "pr-369/agenten-zugriff-34"
+    },
+    {
+      "id": "STATUS-3",
+      "state": "in Arbeit",
+      "branch": "pr-369/agenten-zugriff-34"
     }
   ],
   "questions": [
@@ -284,6 +317,18 @@
       "recommendation": "Ja, überall nur der Mensch.",
       "since": "2026-12-25",
       "answer": "Ja, Vorrang bei Pull Requests vergibt nur der Mensch (E264)"
+    },
+    {
+      "id": "AZ35-GRANT",
+      "text": "Soll minimap token grant auch helfen, wenn schon eine Anfrage bis „Sehen“ offen ist?",
+      "recommendation": "Ja. Nur eine Anfrage, die mehr verlangt, sperrt den Befehl.",
+      "since": "2026-12-25"
+    },
+    {
+      "id": "AZ39-KATALOG",
+      "text": "Darf ein neuer Agent ohne Erlaubnis die Liste der Operationen lesen, ohne dass eine Zugriffsanfrage entsteht (E184)?",
+      "recommendation": "Vorerst nein: Die Namen sieht er schon über die Hilfe. Eine Ausnahme ließe sich nachrüsten.",
+      "since": "2026-12-25"
     }
   ]
 }
