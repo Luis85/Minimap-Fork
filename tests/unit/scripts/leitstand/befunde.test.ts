@@ -29,9 +29,9 @@ describe('Ein Befund in mehreren Dateien', () => {
   )
 
   it.each([
-    [lost, { severity: 'P2', title: 'Tippfehler', package: 'weg', state: 'erledigt' }],
+    [lost, { severity: 'P2', title: 'Tippfehler', package: 'weg', state: 'erledigt', commit: 'abc1234' }],
     [
-      { ...lost, id: 'F1', severity: 'P2', title: 'Tippfehler', state: 'erledigt' },
+      { ...lost, id: 'F1', severity: 'P2', title: 'Tippfehler', state: 'erledigt', commit: 'abc1234' },
       { ...lost, state: 'offen' }
     ]
   ])('gilt mit der schwersten offenen Schwere und meldet den Widerspruch', (one, two) => {
@@ -43,10 +43,15 @@ describe('Ein Befund in mehreren Dateien', () => {
   })
 
   it('verschwindet auch nicht, wenn der schwerere schon erledigt ist', () => {
-    const { findings, warnings } = both({ ...lost, state: 'erledigt' }, { severity: 'P1', title: 'Bon fehlt' })
+    const { findings, warnings } = both(
+      { ...lost, state: 'erledigt', commit: 'abc1234' },
+      { severity: 'P1', title: 'Bon fehlt' }
+    )
     expect(findings).toMatchObject([{ severity: 'P1', title: 'Bon fehlt' }])
     expect(warnings[0]).toContain('P1, P0. Es gilt P1')
-    expect(both({ ...lost, state: 'erledigt' }, { severity: 'P1', state: 'erledigt' })).toMatchObject({
+    expect(
+      both({ ...lost, state: 'erledigt', commit: 'abc1234' }, { severity: 'P1', state: 'erledigt' })
+    ).toMatchObject({
       findings: [],
       warnings: []
     })
@@ -144,8 +149,8 @@ describe('Dieselbe Kennung in verschiedenen Paketen', () => {
   const several = 'Unter der Kennung K1 stehen Befunde in mehreren Paketen: offline, kasse.'
 
   it.each([
-    ['der spätere', offline, { ...kasse, state: 'erledigt' }, 'offline'],
-    ['der frühere', { ...offline, state: 'erledigt' }, kasse, 'kasse']
+    ['der spätere', offline, { ...kasse, state: 'erledigt', commit: 'abc1234' }, 'offline'],
+    ['der frühere', { ...offline, state: 'erledigt', commit: 'abc1234' }, kasse, 'kasse']
   ])('meint verschiedene Befunde: Ist %s erledigt, bleibt der andere offen', (_, one, two, held) => {
     for (const files of [{ review: [one, two] }, { review: [one], bau: [two] }] as Record<string, object[]>[]) {
       const { packages, findings, summary, warnings } = see([], files)
@@ -160,7 +165,7 @@ describe('Dieselbe Kennung in verschiedenen Paketen', () => {
     const open = see([], { review: [offline, kasse], bau: [{ id: 'K1', state: 'in Arbeit' }] })
     expect(open.packages.map(({ hold }) => hold)).toEqual(['Datenverlust (P0, bau)', 'Kasse steht (P0, bau)'])
     expect(open.findings).toMatchObject([{ state: 'in Arbeit' }, { state: 'in Arbeit' }])
-    const done = [offline, kasse].map((one) => ({ ...one, state: 'erledigt' }))
+    const done = [offline, kasse].map((one) => ({ ...one, state: 'erledigt', commit: 'abc1234' }))
     expect(see([], { review: done })).toMatchObject({ findings: [], warnings: [], summary: { status: 'Läuft' } })
   })
 
@@ -176,7 +181,7 @@ describe('Dieselbe Kennung in verschiedenen Paketen', () => {
 
 describe('Erledigt ist ein Befund', () => {
   const lost = { ...P0, package: 'offline', title: 'Datenverlust' }
-  const done = { state: 'erledigt' }
+  const done = { state: 'erledigt', commit: 'abc1234' }
   const unclosed = expect.stringContaining('Befund K1 ist in einer Laufdatei erledigt, in einer anderen nicht')
 
   it.each([
@@ -225,13 +230,13 @@ it('meldet zwei Titel unter einer Kennung im selben Paket, denn nur einer ist zu
 })
 
 it('sagt, unter welchem Titel ein Befund offen bleibt, den das Review schon geschlossen hat', () => {
-  const done = { ...P0, package: 'offline', title: 'Datenverlust', state: 'erledigt' }
+  const done = { ...P0, package: 'offline', title: 'Datenverlust', state: 'erledigt', commit: 'abc1234' }
   const own = { id: 'K1', title: 'Bon fehlt', state: 'geliefert' }
   const reason = 'Offen bleibt er trotz „erledigt“, weil ihn eine Laufdatei als „Bon fehlt“ noch nicht erledigt nennt'
   expect(see([], { review: [done], bau: [own] }).warnings).toEqual([expect.stringContaining(reason)])
   const lighter = { ...own, severity: 'P1', package: 'offline', owner: 'bau' }
   expect(see([], { review: [done], bau: [lighter] }).warnings[0]).toContain(reason)
-  expect(see([], { review: [done], bau: [{ ...own, state: 'erledigt' }] })).toMatchObject({
+  expect(see([], { review: [done], bau: [{ ...own, state: 'erledigt', commit: 'abc1234' }] })).toMatchObject({
     findings: [],
     warnings: []
   })
@@ -254,7 +259,7 @@ it('meldet zwei Titel im selben Paket auch, wenn die Kennung noch in einem ander
 describe('Ein beschriebener Befund ohne Schwere', () => {
   const lost = { ...P0, package: 'offline', title: 'Datenverlust' }
   const open = { id: 'K1', package: 'offline', title: 'Bon fehlt', owner: 'bau', state: 'offen' }
-  const done = { state: 'erledigt' }
+  const done = { state: 'erledigt', commit: 'abc1234' }
 
   it('verschwindet nicht, weil ein anderer unter seiner Kennung erledigt ist, egal in welcher Reihenfolge', () => {
     const closed = [
@@ -290,10 +295,10 @@ describe('Ein beschriebener Befund ohne Schwere', () => {
 
 it('nennt den offenen Befund bei seinem Titel, nicht bei dem eines erledigten ohne Schwere', () => {
   const lost = { ...P0, package: 'offline', title: 'Datenverlust' }
-  const files = { review: [lost], bau: [{ id: 'K1', title: 'Bon fehlt', state: 'erledigt' }] }
+  const files = { review: [lost], bau: [{ id: 'K1', title: 'Bon fehlt', state: 'erledigt', commit: 'abc1234' }] }
   expect(see([], files).findings).toMatchObject([{ title: 'Datenverlust', severity: 'P0' }])
   const review = [
-    { ...lost, severity: 'P1', title: 'Bon fehlt', state: 'erledigt' },
+    { ...lost, severity: 'P1', title: 'Bon fehlt', state: 'erledigt', commit: 'abc1234' },
     { ...lost, severity: 'P1' }
   ]
   const more = see([{ ...lost, title: '' }], { review })
@@ -301,7 +306,7 @@ it('nennt den offenen Befund bei seinem Titel, nicht bei dem eines erledigten oh
 })
 
 it('lässt den schweren Befund offen, wenn ihn nur lauf.json erledigt nennt und ein Fachbereich ausdrücklich offen', () => {
-  const lost = { ...P0, package: 'offline', title: 'Datenverlust', state: 'erledigt' }
+  const lost = { ...P0, package: 'offline', title: 'Datenverlust', state: 'erledigt', commit: 'abc1234' }
   const [open, done] = ['offen', 'erledigt'].map((state) => ({ id: 'K1', state }))
   for (const files of [
     { review: [open!], bau: [done!] },
@@ -325,4 +330,45 @@ describe('Ein Paket in mehreren Dateien', () => {
     const files = [file('bau', pack({ started: true })), file('merge', pack({ started: false }))]
     expect(overview(RUN, files, { now: NOW }).packages[0]?.stage).toBe('im Bau')
   })
+})
+
+describe('Was der Schnitt an einem Urteil nicht glaubt, nennt auch der Leitstand', () => {
+  const lost = { ...P0, package: 'offline', title: 'Datenverlust', state: 'erledigt' }
+  const [held, free] = [
+    { verdict: 'hält', commit: 'abc1234' },
+    { verdict: 'frei', commit: 'abc1234' }
+  ]
+  const judged = (...parts: object[]) =>
+    overview(
+      RUN,
+      parts.map((part, at) => file(`review-${at}`, pack({ commit: 'abc1234', ...part }))),
+      { now: NOW }
+    )
+
+  it('nennt schwere erledigte Befunde ohne den Commit der Behebung in einem Satz', () => {
+    const bare = [lost, { ...lost, id: 'K2', severity: 'P1' }, { ...lost, id: 'K3', severity: 'P2' }]
+    expect(see([], { review: bare }).warnings).toEqual([
+      expect.stringMatching(/^Erledigt, aber ohne den Commit der Behebung \(commit\): K1, K2\. /)
+    ])
+    expect(see([], { review: [lost], bau: [{ id: 'K1', commit: 'abc1234' }] }).warnings).toEqual([])
+  })
+
+  it('hält ein Paket auf, dessen Teil im Schnitt das Review hält, auch neben einem „frei“', () => {
+    expect(judged({ review: free, cutReview: held }).packages[0]).toMatchObject({
+      stage: 'gebaut',
+      hold: 'die Prüfung hält den Teil auf, der übertragen werden soll'
+    })
+    expect(judged({ review: free, cutReview: free }).packages[0]).toMatchObject({ stage: 'geprüft', hold: '' })
+  })
+
+  it.each(['review', 'cutReview'])(
+    'meldet, wenn eine spätere Datei ein „hält“ mit „frei“ überschreibt: %s',
+    (field) => {
+      const later = { verdict: 'frei', commit: 'abc1235' }
+      expect(judged({ [field]: held }, { [field]: later }).warnings).toEqual([
+        expect.stringMatching(/^Paket offline: Eine Laufdatei hält abc1234, eine spätere sagt „frei“ für abc1235 \(/)
+      ])
+      expect(judged({ [field]: later }, { [field]: held }).warnings).toEqual([])
+    }
+  )
 })

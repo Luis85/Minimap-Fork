@@ -195,16 +195,18 @@ export function findingsOf(run: Run, files: readonly Pick<DepartmentFile, 'findi
 
 /** Was an den offenen Befunden auffällt; `printed` ist der Satz für den Bericht. */
 export function findingWarnings(
-  { findings, conflicts }: Pick<ReturnType<typeof findingsOf>, 'findings' | 'conflicts'>,
+  { findings, closed, conflicts }: ReturnType<typeof findingsOf>,
   departments: ReadonlySet<unknown>,
   packages: ReadonlySet<unknown>
 ): { text: string; printed?: string }[] {
-  const { severity: strange, unrated, state, unowned, lost, lostPrinted, inMain } = TEXT.warnings
+  const { severity: strange, unrated, state, unowned, lost, lostPrinted, inMain, unfixed } = TEXT.warnings
+  const bare = closed.filter((one) => severe(one) && !one.fixedBy.length).map(({ id }) => id)
   return [
     ...conflicts.map((text) => ({ text })),
     ...findings
       .filter((one) => !among(SEVERITIES, one.severity))
       .map(({ id, severity }) => ({ text: strange(id, severity ?? '') })),
+    ...(bare.length ? [{ text: unfixed(bare) }] : []),
     ...findings.filter(lacksSeverity).map(({ id }) => ({ text: unrated(id) })),
     ...findings.filter(({ isInMainDisputed }) => isInMainDisputed).map(({ id }) => ({ text: inMain(id) })),
     ...findings

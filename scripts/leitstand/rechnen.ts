@@ -8,6 +8,7 @@ import { costsByDepartment, quotaView, type QuotaView } from './kontingent-sicht
 import { computedSentences } from './kurzfassung.ts'
 import type { Cut, Department, DepartmentFile, Finding, Pack, Run, Strand } from './schema.ts'
 import { grouped, joined } from './vereinen.ts'
+import { overruled } from './urteile.ts'
 import { byText, HOUR, isAhead } from './zahlen.ts'
 
 const STALE_HOURS = 2
@@ -26,12 +27,14 @@ const packOf = (parts: readonly Pack[]): Pack => ({
   ...(parts.some(({ started }) => started) && { started: true })
 })
 
+const partsOf = (run: Run, files: readonly WithFile[]): Pack[] => [run, ...files].flatMap(({ packages }) => packages)
+
 /** Alle Pakete, jedes aus den Teilen, die die Dateien dazu liefern. */
 const packsOf = (run: Run, files: readonly WithFile[]): Pack[] =>
-  [...grouped([...run.packages, ...files.flatMap((file) => file.packages)], ({ id }) => id).values()].map(packOf)
+  [...grouped(partsOf(run, files), ({ id }) => id).values()].map(packOf)
 
-const isApproved = ({ review, commit }: Pack): boolean =>
-  review?.verdict === 'frei' && sameCommit(review.commit, commit)
+const isApproved = ({ review, cutReview, commit }: Pack): boolean =>
+  cutReview?.verdict !== 'hält' && review?.verdict === 'frei' && sameCommit(review.commit, commit)
 const isReleased = ({ release, commit }: Pack): boolean =>
   sameCommit(release?.commit, commit) && RELEASES.every((who) => release?.[who] === 'frei')
 
@@ -61,6 +64,7 @@ function holdOf(pack: Pack, blocking: readonly Finding[], finding: (one: Finding
   if (blocking.length) return blocking.map(finding).join('; ')
   if (outdated(pack.review, pack.commit)) return holds.review
   if (pack.review?.verdict === 'hält') return holds.refused
+  if (pack.cutReview?.verdict === 'hält') return holds.refusedCut
   if (outdated(pack.release, pack.commit)) return holds.release
   const no = RELEASES.filter((who) => pack.release?.[who] === 'nicht frei')
   return no.length ? holds.notReleased(no.map((who) => releases[who]).join(', ')) : ''
@@ -186,6 +190,7 @@ function warningsOf(situation: Situation): Warning[] {
       : []),
     ...questions.clashes.map((id) => ({ text: clash(id) })),
     ...answerWarnings(questions),
+    ...overruledVerdicts(run, departments).map((text) => ({ text })),
     ...findingWarnings(found, idsOf(departments), idsOf(packages)),
     ...(unreviewed > (run.maxUnreviewed ?? MAX_UNREVIEWED)
       ? [{ text: waiting(unreviewed), printed: waitingPrinted(unreviewed) }]
@@ -376,6 +381,10 @@ interface Around {
 /** Geschlossene Befunde, die ein Paket aufhielten: Für einen Schnitt zählt, ob ihre Behebung schon darin steckt. */
 export const closedFindings = (run: Run, departments: readonly Department[]): Closed[] =>
   safe(findingsOf(run, departments.filter(readable)).closed)
+
+/** Wo eine Laufdatei ein „hält“ mit „frei“ überschreibt, je ein Satz. */
+export const overruledVerdicts = (run: Run, departments: readonly Department[]): string[] =>
+  overruled(partsOf(run, departments.filter(readable)))
 
 /** Der ganze Stand aus der Laufdatei und den gelesenen Fachbereichen. */
 export function overview(run: Run, departments: readonly Department[], { now, behind = [], shallow = false }: Around) {
