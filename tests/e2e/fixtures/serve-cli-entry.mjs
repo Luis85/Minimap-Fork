@@ -4,6 +4,7 @@
 // Ort im Paket prüft tests/unit/main/adapters/core-launcher.platform.test.ts. `MINIMAP_E2E_SERVE`: beides als JSON.
 import { agentDoorClient } from '../../../src/main/adapters/agent-api-door/client.ts'
 import { runMinimapCli } from '../../../src/main/app/minimap-cli.ts'
+import { processOutlet } from '../../../src/main/app/minimap-cli-stream.ts'
 import { writeCliOutput } from '../../../src/main/app/minimap-cli-write.ts'
 import { hostServe } from '../../../src/main/app/minimap-serve-host.ts'
 
@@ -15,5 +16,6 @@ void runMinimapCli({
   locale: 'de-DE',
   door: agentDoorClient({ file: doorFile }),
   interactive: process.stdin.isTTY === true,
+  outlet:processOutlet(process.stdout,process,()=>process.exit()),
   serve: hostServe({ env: process.env, program: async () => program, doorFile })
 }).then((output) => writeCliOutput(output, process))

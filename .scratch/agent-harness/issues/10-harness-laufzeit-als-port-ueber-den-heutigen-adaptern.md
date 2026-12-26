@@ -24,8 +24,9 @@ Naht: `NativeAgentProvider` und `src/main/sessions/native-sessions.ts`. agent-ha
   - Prüfung: critical · Konformitätstest, den jedes Backend besteht · manual
 - [ ] Der Harness verändert keine Konfiguration und setzt keinen Hook in einem Werkzeug eines Herstellers (ADR `0028-eigene-eintraege-in-projektdateien-von-agenten`).
   - Prüfung: critical · Test: Nach einem Lauf sind die Konfigurationsdateien der Anbieter im Testprofil unverändert · manual
-- [ ] `GLOSSARY.md` nennt „Agenten-Laufzeit“ und „Harness-Laufzeit“ als interne Begriffe (E54).
+- [x] `GLOSSARY.md` nennt „Agenten-Laufzeit“ und „Harness-Laufzeit“ als interne Begriffe (E54).
   - Prüfung: standard · Einträge im Glossar · manual
+  - Beleg: review · GLOSSARY.md, beide internen Begriffe · a377e81db9
 
 ## Comments
 
