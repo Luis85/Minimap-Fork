@@ -1,6 +1,6 @@
 import * as v from 'valibot'
-import { frontmatterField, scalar, setField, splitMarkdown, type HeadEdit } from './head'
-import { ticketLocation } from './markdown'
+import { frontmatterField, scalar, splitMarkdown } from './head-lines'
+import { ticketLocation } from './ticket-names'
 import type { Ticket } from './model'
 import type { ReviewNote } from './review-notes'
 import { relativePath } from './paths'
@@ -32,10 +32,6 @@ export type BugOrigin = v.InferOutput<typeof originSchema>
 export interface ReviewBug {
   ticket: Ticket
   origin: BugOrigin
-}
-
-export function bugMarkdown(markdown: string, origin: BugOrigin): HeadEdit {
-  return setField(markdown, 'review_origin', JSON.stringify(origin), { quoted: true })
 }
 
 function originOf(ticket: Ticket) {

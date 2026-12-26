@@ -9,23 +9,10 @@ import { singleLine } from '../text-shape'
 import { FEATURE_MARKS, sessionIdsIn, type Feature, type FeatureMark, type Ticket } from './model'
 import type { CheckPlan } from './check-plan'
 import { IMPORTED_BUCKET, WITHOUT_FEATURE_BUCKET } from './import/bucket'
-import {
-  edit,
-  escapeRegExp,
-  fieldReader,
-  frontmatterField,
-  hasField,
-  isBraced,
-  normalize,
-  readable,
-  readList,
-  removeField,
-  setField,
-  splitMarkdown,
-  textOf,
-  type HeadEdit
-} from './head'
+import { edit, escapeRegExp, frontmatterField, normalize, readList, splitMarkdown, type HeadEdit } from './head-lines'
+import { fieldReader, hasField, isBraced, readable, removeField, setField, textOf } from './head'
 import { criterionMarkdown, headingText } from './new-markdown'
+import { pad, statusLineWord, ticketLocation } from './ticket-names'
 import {
   COMMENTS_HEADING,
   criteriaOf,
@@ -37,8 +24,7 @@ import {
   ticketPart
 } from './ticket-body'
 
-/** `NN-slug.md` im Ordner `issues/`. */
-export const ISSUE_FILE = /^(\d+)-[^/\\]+\.md$/i
+export { ISSUE_FILE, splitBlockerId, ticketLocation } from './ticket-names'
 
 /** `**Label:** Wert` oder `Label: Wert` im Text eines Tickets, etwa für eine Zeile, die nicht zum Board gehört. */
 export function legacyField(body: string, label: string): string | undefined {
@@ -49,8 +35,6 @@ export function legacyField(body: string, label: string): string | undefined {
 
 /** Höchstens so viele Nummern ergibt ein Bereich. */
 const MAX_RANGE = 200
-
-const pad = (number: string | number): string => String(number).padStart(2, '0')
 
 /** Ein Feature-Ordner vor der Nummer, wie in `sessions/28`. */
 const FEATURE_PREFIX = String.raw`[a-z0-9][a-z0-9._-]*`
@@ -64,12 +48,6 @@ function blockerId(raw: string): string | undefined {
   const match = BLOCKER.exec(raw.trim())
   if (!match?.[2]) return undefined
   return match[1] ? `${match[1]}/${pad(match[2])}` : pad(match[2])
-}
-
-/** Zerlegt eine ID aus `blockerId` in Feature (fehlt im selben Feature) und Nummer. */
-export function splitBlockerId(id: string): { feature?: string | undefined; number: string } {
-  const slash = id.lastIndexOf('/')
-  return slash < 0 ? { number: id } : { feature: id.slice(0, slash), number: id.slice(slash + 1) }
 }
 
 const BLOCKER_LINK = new RegExp(String.raw`\[(#?(?:${FEATURE_PREFIX}\/#?)?\d+)\]\([^)]*\)`, 'gi')
@@ -107,23 +85,6 @@ export function legacyBlockers(line = ''): string[] {
   return [...ids]
 }
 
-/** Das Statuswort vorn, ohne Formatierung: „resolved — siehe unten“ ergibt `resolved`. */
-export function statusLineWord(text: string): string {
-  return /^[`*_]*([\w-]+)/.exec(text)?.[1]?.toLowerCase() ?? ''
-}
-
-/** Der Teil eines Pfads nach `<root>/<feature>/issues/`. */
-export function ticketLocation(path: string): { feature: string; file: string; number: string } | undefined {
-  const parts = path.split('/')
-  const file = parts.at(-1) ?? ''
-  const issues = parts.at(-2)
-  const feature = parts.at(-3)
-  const number = ISSUE_FILE.exec(file)?.[1]
-  if (!feature || issues !== 'issues' || number === undefined) return undefined
-  return { feature, file, number: pad(number) }
-}
-
-/** Eine Kennung, kein Link, Pfad oder Befehl. Unbekannte Ziele löst erst die Bibliothek auf. */
 function studioLink(value: string) {
   const studio = value.trim()
   return /^[\w.-]{1,100}(?::[\w.-]{1,120})?$/.test(studio) ? { studio } : {}

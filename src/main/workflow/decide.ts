@@ -1,5 +1,5 @@
 import type { AbsolutePath, EntryPath } from '../../shared/brands'
-import type { DecisionAction } from '../../shared/workflow/review-write'
+import type { DecisionAction } from '../../shared/workflow/review-action'
 import type { ReviewNote } from '../../shared/workflow/review-notes'
 import type { BoardWrite } from './board'
 import type { createReviewNotes } from './review-notes'

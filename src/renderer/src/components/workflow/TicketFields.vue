@@ -7,7 +7,7 @@
 import { computed } from 'vue'
 import { columnFromStage, columnOf, inTriage, isArchived, openBlockers } from '../../../../shared/workflow/board'
 import type { Ticket } from '../../../../shared/workflow/model'
-import { statusLineWord as trackerStatus } from '../../../../shared/workflow/markdown'
+import { statusLineWord as trackerStatus } from '../../../../shared/workflow/ticket-names'
 import { useMessages } from '../../composables/use-i18n'
 import { useSessionsStore } from '../../stores/sessions'
 import { useWorkflowStateStore } from '../../stores/workflow-state'

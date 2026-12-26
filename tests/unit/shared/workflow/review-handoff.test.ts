@@ -3,7 +3,8 @@ import { handoffItems, chooseItem, prepareHandoff } from '@src/shared/workflow/r
 import { ticket } from '@tests/unit/builders'
 import { written } from './head.testutil'
 import { uid } from '@tests/fakes/review-threads'
-import { bugMarkdown, reviewBugs } from '@src/shared/workflow/review-bug'
+import { bugMarkdown } from '@src/shared/workflow/review-write'
+import { reviewBugs } from '@src/shared/workflow/review-bug'
 const source = ticket()
 const file = {
   id: uid(1),

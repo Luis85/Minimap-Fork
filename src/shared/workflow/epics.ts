@@ -2,11 +2,10 @@
  * Epics (workflow-board/48): Ein Feature gehört zu einem Epic durch die Zeile
  * `epic: "<id>"` in der Frontmatter seiner `spec.md`, und nur dort; Titel,
  * Beschreibung und Reihenfolge stehen unter `epics` in der Workflow-Konfiguration.
- * Hier: das Epic eines Features auflösen, neue IDs und die Zeile `epic:` schreiben.
+ * Hier: das Epic eines Features auflösen, neue IDs; die Zeile `epic:` schreibt `spec-write.ts`.
  */
 import { compareText } from '../util/compare'
-import { removeField, setField, type HeadEdit } from './head'
-import { featureMarkdown, folderSlug } from './new-markdown'
+import { folderSlug } from './new-markdown'
 import type { Feature, WorkflowEpic } from './model'
 
 /**
@@ -50,26 +49,4 @@ export function newEpicId(title: string, taken: Iterable<string>): string {
     const id = `${base.slice(0, MAX_EPIC_ID - end.length).replace(/-+$/, '')}${end}`
     if (!used.has(id)) return id
   }
-}
-
-/**
- * Setzt `epic: "<id>"` in der Frontmatter von `spec.md` (immer in
- * Anführungszeichen, wie dokumentiert) oder entfernt die Zeile ohne `id`.
- * Nur diese Zeile ändert sich; der Rest der Datei bleibt. Die ID kommt aus
- * `newEpicId` oder aus `epics` und ist damit schon geprüft.
- */
-export function setSpecEpic(markdown: HeadEdit, id: string | undefined): HeadEdit {
-  if (!id) return removeField(markdown, 'epic')
-  return setField(markdown, 'epic', id, { quoted: true })
-}
-
-/** Der Text einer neuen `spec.md` mit Titel, Beschreibung und, falls angegeben, Epic. */
-export function featureSpecMarkdown(input: {
-  title: string
-  description: string
-  epic?: string | undefined
-  ticketsHeading: string
-}): HeadEdit {
-  const text = featureMarkdown(input.title, input.description, input.ticketsHeading)
-  return input.epic ? setSpecEpic(text, input.epic) : text
 }

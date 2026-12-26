@@ -1,5 +1,5 @@
 /** Regeln des Boards: Spalte, Blockaden, Zähler und was mit einem Ticket geht. */
-import { splitBlockerId, statusLineWord } from './markdown'
+import { splitBlockerId, statusLineWord } from './ticket-names'
 import { sessionRank, unknownRank, type Session, type SessionStatus } from '../session'
 import type { Feature, Ticket, WorkflowConfig } from './model'
 import type { SessionId } from '../brands'

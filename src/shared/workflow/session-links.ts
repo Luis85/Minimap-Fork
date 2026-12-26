@@ -3,7 +3,8 @@
  * ganzen bisherigen Liste aus und lehnen ab, wenn sie sich nicht ganz lesen lässt (workflow-board/92).
  */
 import type { SessionId } from '../brands'
-import { editList, type HeadEdit } from './head'
+import { editList } from './head'
+import type { HeadEdit } from './head-lines'
 
 /** Trägt die Session ein; steht sie schon dort, bleibt die Liste bis auf Doppelte gleich. */
 export const withSession = (markdown: string, sessionId: SessionId): HeadEdit =>

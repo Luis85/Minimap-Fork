@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { splitMarkdown } from '@src/shared/workflow/head'
+import { splitMarkdown } from '@src/shared/workflow/head-lines'
 import { featureInfo, readTicket } from '@src/shared/workflow/markdown'
 import { featureMarkdown, folderSlug, ticketMarkdown } from '@src/shared/workflow/new-markdown'
 import { entryPath } from '@src/shared/brands'

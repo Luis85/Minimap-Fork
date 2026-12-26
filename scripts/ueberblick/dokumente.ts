@@ -1,5 +1,5 @@
 // Die eingecheckten Dokumente unter docs/ueberblick/: Roadmap, Themen und Wochenrückblicke. Reine Auswertung von Text.
-import { frontmatterField, normalize, readList, scalar, splitMarkdown } from '../../src/shared/workflow/head.ts'
+import { frontmatterField, normalize, readList, scalar, splitMarkdown } from '../../src/shared/workflow/head-lines.ts'
 
 export const ORDNER = 'docs/ueberblick'
 export const HORIZONTE = ['Jetzt', 'Danach', 'Später', 'Nicht'] as const

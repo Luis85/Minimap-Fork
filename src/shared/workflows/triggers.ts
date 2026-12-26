@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 import { relativePath } from '../workflow/paths'
-import { ticketLocation } from '../workflow/markdown'
+import { ticketLocation } from '../workflow/ticket-names'
 import { coreEventNames } from '../contract/events'
 import { extEventNameSchema } from '../contract/events/extension'
 import { fitsWhere } from '../contract/events/fits-where'

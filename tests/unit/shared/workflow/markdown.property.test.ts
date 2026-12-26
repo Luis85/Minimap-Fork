@@ -7,15 +7,8 @@
  */
 import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import {
-  frontmatterField,
-  normalize,
-  removeField,
-  scalar,
-  setField,
-  splitMarkdown,
-  type HeadEdit
-} from '@src/shared/workflow/head'
+import { frontmatterField, normalize, scalar, splitMarkdown, type HeadEdit } from '@src/shared/workflow/head-lines'
+import { removeField, setField } from '@src/shared/workflow/head'
 import { changeStatus, readTicket, setCriterion, setStatus } from '@src/shared/workflow/markdown'
 import { entryPath } from '@src/shared/brands'
 

@@ -6,7 +6,7 @@
  *
  * Ohne Node und Vue.
  */
-import { ticketLocation } from './markdown'
+import { ticketLocation } from './ticket-names'
 
 export interface TicketRef {
   /** Relativ zur Umgebung, wie im Hauptordner, mit `/`. */

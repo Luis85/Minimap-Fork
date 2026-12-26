@@ -7,7 +7,7 @@
  * Alles andere bleibt offen: Konflikte, Löschungen, Umbenennungen aus anderen Pfaden,
  * ganze neue `issues/`- oder Bereichsordner und Dateien außerhalb der Ticketablage.
  */
-import { ISSUE_FILE } from '../workflow/markdown'
+import { ISSUE_FILE } from '../workflow/ticket-names'
 import { TICKET_ASSETS } from '../workflow/images'
 import type { UncommittedFile } from './worktree-details'
 

@@ -5,94 +5,25 @@
  * lehnt der Schreiber mit `head` ab. Rein, ohne Dateizugriff.
  */
 import { isMap, isScalar, isSeq, Scalar } from 'yaml'
-import type { Refused } from '../file-problem'
 import { splitHead } from '../frontmatter'
-import { jsonLine, markdownShape, stripBom, toLf } from '../text-shape'
+import { jsonLine, markdownShape, stripBom } from '../text-shape'
 import { isRecord } from '../util/as-object'
 import { readYamlHead } from '../yaml-head'
 import { writeYamlEntry } from '../yaml-write'
-
-/** Der Kopf lässt sich nicht sicher ändern, oder ein Wert darin nicht ganz lesen; die Datei bleibt, wie sie ist. */
-export type HeadRefused = Refused<'head'>
-
-/**
- * Der neue Text einer Datei oder die Ablehnung. Die Schreiber nehmen beides an und reichen eine Ablehnung durch: So
- * gelten mehrere Felder ganz oder gar nicht.
- */
-export type HeadEdit = string | HeadRefused
+import {
+  edit,
+  escapeRegExp,
+  frontmatterField,
+  normalize,
+  readList,
+  scalar,
+  splitMarkdown,
+  type FieldValue,
+  type HeadEdit,
+  type HeadRefused
+} from './head-lines'
 
 const HEAD_REFUSED: HeadRefused = { reason: 'head' }
-
-/** Der Wert eines Felds: Text, wie er in seiner Zeile steht, oder eine Liste aus `- …`-Zeilen. */
-type FieldValue = string | string[] | undefined
-
-/** Ohne BOM und mit LF: die Form, in der der Text gelesen und bearbeitet wird. */
-export function normalize(text: string): string {
-  return toLf(stripBom(text))
-}
-
-/** Ändert den Text in normalisierter Form und gibt ihn in der Form der Datei zurück. */
-export function edit(markdown: string, change: (text: string) => string): string
-export function edit(markdown: HeadEdit, change: (text: string) => string): HeadEdit
-export function edit(markdown: HeadEdit, change: (text: string) => string): HeadEdit {
-  if (typeof markdown !== 'string') return markdown
-  return markdownShape.reshape(change(normalize(markdown)), markdownShape.shapeOf(markdown))
-}
-
-export function splitMarkdown(markdown: string): { frontmatter: string | undefined; body: string } {
-  const head = splitHead(markdown)
-  return head ? { frontmatter: head.yaml, body: head.body } : { frontmatter: undefined, body: markdown }
-}
-
-/** Ein einfacher YAML-Wert: mit Anführungszeichen oder ohne. */
-export function scalar(value: unknown): string {
-  if (typeof value !== 'string' || !value) return ''
-  if (value.startsWith('"')) {
-    try {
-      return String(JSON.parse(value))
-    } catch {
-      return value
-    }
-  }
-  if (value.startsWith("'") && value.endsWith("'") && value.length > 1) return value.slice(1, -1).replace(/''/g, "'")
-  return value
-}
-
-export const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-
-/** Der Wert eines Felds, Zeile für Zeile gelesen; ganz stimmt er nur in einem Kopf nach `isOwnForm`. */
-export function frontmatterField(frontmatter: string | undefined, key: string): FieldValue {
-  if (frontmatter === undefined) return undefined
-  const start = new RegExp(`^${escapeRegExp(key)}:[ \\t]*(.*)$`, 'm').exec(frontmatter)
-  if (!start) return undefined
-  const inline = (start[1] ?? '').trim()
-  if (inline) return inline
-  const rest = frontmatter.slice(start.index + start[0].length)
-  const list = /^(?:\n[ \t]*-[ \t]+[^\n]+)+/.exec(rest)?.[0]
-  return list ? [...list.matchAll(/^[ \t]*-[ \t]+(.+)$/gm)].map((item) => scalar((item[1] ?? '').trim())) : ''
-}
-
-/** Eine Liste aus dem Frontmatter: `[a, b]`, JSON oder `- …`-Zeilen. */
-export function readList(value: FieldValue): string[] {
-  if (Array.isArray(value)) return value.filter(Boolean)
-  if (!value) return []
-  try {
-    const parsed: unknown = JSON.parse(value)
-    if (Array.isArray(parsed)) {
-      return parsed
-        .filter((item): item is string | number => typeof item === 'string' || typeof item === 'number')
-        .map(String)
-        .filter(Boolean)
-    }
-  } catch {
-    // Auch eine YAML-Liste ohne Anführungszeichen.
-  }
-  return value
-    .replace(/^\[|\]$/g, '')
-    .split(',')
-    .map((item) => item.trim().replace(/^["']|["']$/g, ''))
-    .filter(Boolean)
-}
 
 // Die Teile der eigenen Form. Ein Text in "…" ist zugleich JSON, sonst läse `scalar` ihn anders als YAML.
 const QUOTED = String.raw`"(?:[^"\\\u0000-\u001f]|\\(?:["\\/bfnrt]|u[0-9a-fA-F]{4}))*"`

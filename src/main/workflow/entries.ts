@@ -7,7 +7,7 @@
  */
 import type { AbsolutePath, EntryPath } from '../../shared/brands'
 import { fileProblem, type FileProblem, type HeadProblem } from '../../shared/file-problem'
-import type { HeadEdit, HeadRefused } from '../../shared/workflow/head'
+import type { HeadEdit, HeadRefused } from '../../shared/workflow/head-lines'
 import type { EnvironmentFiles, FileReason, Refused, TextVersion, UpdateResult } from '../ports/environment-files'
 
 /** Welche Gründe des Datei-Ports beim Schreiben ein eigenes Ergebnis haben; die übrigen sind `failed`. */

@@ -8,7 +8,7 @@ import { independentState } from './independent-review'
 import { repeatSchema } from './repeat-check'
 import { reviewNotes } from './review-notes'
 import { reviewMessage, reviewThread } from './review-thread'
-import { decisionAction } from './review-write'
+import { decisionAction } from './review-action'
 
 export const confirmations = v.pipe(v.array(v.pipe(v.number(), v.safeInteger(), v.minValue(0))), v.maxLength(10000))
 const digest = v.optional(v.pipe(v.string(), v.regex(/^[a-f0-9]{64}$/)))

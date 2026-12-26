@@ -68,7 +68,7 @@ it('ein Bündel nur aus den Lesehelfern enthält kein Modul aus dem Katalog der 
   try {
     const { output } = await bundle.generate({ format: 'esm', codeSplitting: false })
     const modules = output[0].moduleIds.map((id) => id.replaceAll('\\', '/'))
-    expect(modules.some((id) => id.endsWith('src/shared/workflow/markdown.ts'))).toBe(true)
+    expect(modules.some((id) => id.endsWith('src/shared/workflow/ticket-names.ts'))).toBe(true)
     expect(modules.filter((id) => id.includes('/src/shared/i18n/'))).toEqual([])
   } finally {
     await bundle.close()

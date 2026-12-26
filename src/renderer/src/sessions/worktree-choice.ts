@@ -7,7 +7,7 @@
  */
 import { showsDirtyWarning, type WorktreeChoiceKind } from '../../../shared/git/new-worktree'
 import type { WorktreePreselection, WorktreeSubject } from '../../../shared/git/worktree-preselect'
-import { ticketLocation } from '../../../shared/workflow/markdown'
+import { ticketLocation } from '../../../shared/workflow/ticket-names'
 import { worktreeParagraph } from '../../../shared/git/worktree-agent'
 import type { Language } from '../../../shared/i18n'
 import { worktreeName, type WorktreeView } from '../../../shared/git/worktrees'

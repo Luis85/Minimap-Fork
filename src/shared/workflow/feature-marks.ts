@@ -1,49 +1,10 @@
 /**
  * Die Markierungen eines Features, „Autopilot“ (always-on-agents/20, Spec Q86, Q93) und „Fastlane“ (workflows/87):
  * `autopilot: true` und `fastlane: true` im Frontmatter seiner `spec.md`, neben `epic:`.
- * Gelesen in `featureInfo` (`markdown.ts`); hier die Entscheidungen beim
- * Setzen und Entfernen und welche Features „Alle Features des Epics“ meint.
- * Reine Funktionen; geschrieben wird in `src/main/workflow/write-marks.ts`.
+ * Gelesen in `featureInfo` (`markdown.ts`), gesetzt und entfernt in `spec-write.ts`; hier, welche Features
+ * „Alle Features des Epics“ meint. Reine Funktionen; geschrieben wird in `src/main/workflow/write-marks.ts`.
  */
-import type { Language } from '../i18n'
-import { featureSpecMarkdown } from './epics'
-import { removeField, setField, type HeadEdit } from './head'
-import { featureInfo } from './markdown'
-import type { Feature, FeatureMark } from './model'
-import { fileHeadings } from './prompt'
-
-/** Setzt etwa `autopilot: true` oder entfernt die Zeile; die übrigen Schlüssel und der Text bleiben, wie sie sind. */
-export function setSpecMark(markdown: HeadEdit, mark: FeatureMark, on: boolean): HeadEdit {
-  return on ? setField(markdown, mark, true) : removeField(markdown, mark)
-}
-
-/**
- * Die neue `spec.md` mit der Markierung an oder aus; `current`: der Text der
- * Datei, `undefined` ohne sie. Ohne Datei entsteht beim Einschalten eine mit
- * Titel, Beschreibung und Markierung; beim Ausschalten gibt es dort nichts zu
- * tun. `undefined`, wenn nichts zu schreiben ist (auch, wenn sie schon so steht).
- */
-export function markedSpec(
-  current: string | undefined,
-  feature: Pick<Feature, 'title' | 'description'>,
-  mark: FeatureMark,
-  on: boolean,
-  language: Language
-): HeadEdit | undefined {
-  if (current === undefined) {
-    if (!on) return undefined
-    const created = featureSpecMarkdown({
-      title: feature.title,
-      description: feature.description,
-      ticketsHeading: fileHeadings[language].tickets
-    })
-    return setSpecMark(created, mark, true)
-  }
-  // Ein ungültiger Wert gilt als aus: Beim Ausschalten fällt auch er weg.
-  if (on && featureInfo('', current)[mark]) return undefined
-  const next = setSpecMark(current, mark, on)
-  return next === current ? undefined : next
-}
+import type { Feature } from './model'
 
 /**
  * „Alle Features des Epics“ (Q86, Q116): die Features mit diesem `epic:`, in

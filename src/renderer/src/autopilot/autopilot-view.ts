@@ -29,7 +29,7 @@ import {
 import { isRunRefusal } from '../../../shared/cli-calls/types'
 import type { Session } from '../../../shared/session'
 import { blockerLabel, openBlockers, sessionLookup } from '../../../shared/workflow/board'
-import { ticketLocation } from '../../../shared/workflow/markdown'
+import { ticketLocation } from '../../../shared/workflow/ticket-names'
 import type { Ticket, WorkflowConfig } from '../../../shared/workflow/model'
 import { m } from '../composables/use-i18n'
 import { limitWord } from '../util/limit-word'

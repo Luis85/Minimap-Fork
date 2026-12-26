@@ -5,7 +5,7 @@
 import { type AbsolutePath, childEntry, type EntryPath } from '../../shared/brands'
 import { fileProblem, type FileProblem, type HeadProblem } from '../../shared/file-problem'
 import type { Language } from '../../shared/i18n'
-import { featureSpecMarkdown, setSpecEpic } from '../../shared/workflow/epics'
+import { featureSpecMarkdown, setSpecEpic } from '../../shared/workflow/spec-write'
 import { type CreateResult } from '../../shared/workflow/model'
 import { FEATURE_SLUG, isReservedName, relativePath } from '../../shared/workflow/paths'
 import { fileHeadings } from '../../shared/workflow/prompt'

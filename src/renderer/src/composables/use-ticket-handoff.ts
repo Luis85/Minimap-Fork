@@ -12,7 +12,7 @@ import {
   linkOf,
   type HandoffItem
 } from '../../../shared/workflow/review-handoff'
-import { noteLabel } from '../../../shared/workflow/review-write'
+import { noteLabel } from '../../../shared/workflow/review-action'
 import { currentLanguage, m } from './use-i18n'
 
 function suggest(items: HandoffItem[]) {

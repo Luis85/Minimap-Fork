@@ -2,10 +2,9 @@
  * Die Schreiber des Kopfs für Tests, in denen nichts abgelehnt wird: Sie geben den Text heraus. Eine Ablehnung
  * (`HeadRefused`, workflow-board/92) lässt den Test scheitern; geprüft wird sie in `head-fields.test.ts`.
  */
-import * as epics from '@src/shared/workflow/epics'
-import * as featureMarks from '@src/shared/workflow/feature-marks'
+import * as specWrite from '@src/shared/workflow/spec-write'
 import * as head from '@src/shared/workflow/head'
-import type { HeadRefused } from '@src/shared/workflow/head'
+import type { HeadRefused } from '@src/shared/workflow/head-lines'
 import * as markdown from '@src/shared/workflow/markdown'
 
 /** Ein Schreiber, der den Text herausgibt oder bei einer Ablehnung wirft. */
@@ -17,10 +16,10 @@ export const written =
     return result as Exclude<R, HeadRefused>
   }
 
-export const featureSpecMarkdown = written(epics.featureSpecMarkdown)
-export const setSpecEpic = written(epics.setSpecEpic)
-export const markedSpec = written(featureMarks.markedSpec)
-export const setSpecMark = written(featureMarks.setSpecMark)
+export const featureSpecMarkdown = written(specWrite.featureSpecMarkdown)
+export const setSpecEpic = written(specWrite.setSpecEpic)
+export const markedSpec = written(specWrite.markedSpec)
+export const setSpecMark = written(specWrite.setSpecMark)
 export const removeField = written(head.removeField)
 export const setField = written(head.setField)
 export const appendComment = written(markdown.appendComment)

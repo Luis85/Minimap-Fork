@@ -7,7 +7,7 @@ import { usePrEntry } from '../../composables/use-pr-entry'
  */
 import { computed, toRef } from 'vue'
 import type { Ticket } from '../../../../shared/workflow/model'
-import { statusLineWord as trackerStatus } from '../../../../shared/workflow/markdown'
+import { statusLineWord as trackerStatus } from '../../../../shared/workflow/ticket-names'
 import { api } from '../../app/api'
 import { usePrMessages } from '../../composables/use-pr-messages'
 import { shortcutsFor } from '../../menus/shortcuts'

@@ -9,7 +9,8 @@ import { reviewWrite, type ReviewChange } from './review-write'
 import type { Language } from '../i18n'
 import { canMove, closeRefusal, columnOf, isArchived, isClosed, isOpenWork, moveRefusal } from './board'
 import { TICKET_ASSETS } from './images'
-import { editList, setField, type HeadEdit } from './head'
+import { editList, setField } from './head'
+import type { HeadEdit } from './head-lines'
 import {
   addCriterion,
   archiveTicket,

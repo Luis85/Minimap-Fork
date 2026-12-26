@@ -6,7 +6,7 @@
  * das Wort, warum die Auswahl aus ist. Reine Funktionen; Fälle in
  * `fixtures/git/new-worktree.json`.
  */
-import { ticketLocation } from '../workflow/markdown'
+import { ticketLocation } from '../workflow/ticket-names'
 import type { PathPlatform } from '../path-containment'
 import type { GitAvailability } from './git-availability'
 import { isSafeRefName } from './ref-name'

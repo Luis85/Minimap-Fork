@@ -6,7 +6,7 @@
  * ein Bündel für ein Skript klein bleibt (geteilte-domaene/15, ein Test prüft es).
  */
 import type { EntryPath } from '../brands'
-import { ISSUE_FILE, ticketLocation } from './markdown'
+import { ISSUE_FILE, ticketLocation } from './ticket-names'
 import { listedPath, relativePath } from './paths'
 
 /** Der Ordner der Ideen im Basisordner (ADR 0036); er ist kein Bereich. */

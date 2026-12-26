@@ -13,7 +13,7 @@ import {
   type FeatureMarkChanges
 } from '../../shared/workflow/write-plan'
 import type { HeadProblem } from '../../shared/file-problem'
-import type { HeadEdit } from '../../shared/workflow/head'
+import type { HeadEdit } from '../../shared/workflow/head-lines'
 import type { BoardWrite } from './board'
 import { updateHead, writeOutcome, type WriteOutcome } from './entries'
 

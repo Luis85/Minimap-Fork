@@ -12,9 +12,10 @@ import {
   type ChangeFacts,
   type NewTicket
 } from '../../shared/workflow/apply-change'
-import type { HeadEdit } from '../../shared/workflow/head'
+import type { HeadEdit } from '../../shared/workflow/head-lines'
 import { featureInfo, readTicket } from '../../shared/workflow/markdown'
-import { bugMarkdown, type BugOrigin } from '../../shared/workflow/review-bug'
+import { bugMarkdown } from '../../shared/workflow/review-write'
+import type { BugOrigin } from '../../shared/workflow/review-bug'
 import { folderSlug } from '../../shared/workflow/new-markdown'
 import type { CreateResult, Feature, Ticket, TicketImage, TicketWriteResult } from '../../shared/workflow/model'
 import { relativePath } from '../../shared/workflow/paths'
