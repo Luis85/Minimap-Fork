@@ -19,6 +19,7 @@ export const agentCli: Messages['agentCli'] = {
     help: 'Help'
   },
   serve: {
+    serviceEnding: (reason?: string) => (reason ? 'Stopping service (' + reason + ')' : 'Stopping service'),
     logout: (reason: string) => 'Minimap is delaying sign-out – ' + reason,
     logoutDetail: 'Quitting interrupts running work. Unsaved changes will be lost.',
     keep: 'Keep working',

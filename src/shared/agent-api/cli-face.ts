@@ -267,6 +267,7 @@ interface CliWords {
     readonly running: string
     readonly busy: (reason: string) => string
     readonly folder: string
+    readonly serviceEnding: (reason?: string) => string
     readonly waiting: string
     readonly foldersClosed: string
     /** Die Rückfrage zur Stufe (agenten-zugriff/46). */

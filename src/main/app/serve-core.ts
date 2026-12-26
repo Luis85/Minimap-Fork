@@ -11,6 +11,7 @@
  * - **Bitte** (`minimap stop` an der Tür, die Zeile `stop` zu Strg+C an der CLI, SIGINT, SIGTERM): Hält etwas, endet
  *   nichts, und die Antwort nennt den Grund. Ein zweites Strg+C oder Signal binnen `FORCE_WITHIN_MS` beendet ihn
  *   trotzdem (A25); `minimap stop` setzt nie etwas durch.
+ * - **Dienstende** (E308): SIGTERM und die Zeile `service-stop` beenden den Dienst schon beim ersten Mal.
  * - **Niemand mehr da** (die Eingabe endet mit CLI und Terminal, oder SIGHUP): Er endet, sobald ihn nichts mehr hält
  *   (E263), und sieht dafür regelmäßig nach.
  *
@@ -26,6 +27,8 @@
  */
 import type { AgentDoorState } from '../../shared/agent-api/door-state'
 import {
+  SERVICE_STOP_LINE,
+  SERVICE_ARGUMENT,
   CORE_STOP_LINE,
   coreEventLine,
   readAccessAnswer,
@@ -33,11 +36,13 @@ import {
   type CoreEvent
 } from '../../shared/agent-api/core-events'
 import type { CoreHeldReason, NotCheckedCause } from '../../shared/agent-api/own-commands'
+import { untilAborted } from '../../shared/util/until-aborted'
 import type { AppIpcEvent } from '../ipc/sender'
 import type { AppShell } from '../ports/app-shell'
 import type { CoreChannel } from '../ports/core-channel'
 import type { Disposable } from '../ports/disposable'
 import type { AppParts } from './app-parts'
+import { foldersFrom } from './serve-folders'
 import { compose } from './compose'
 import type { RunningCore } from './serve-run'
 
@@ -65,11 +70,23 @@ function presses(): () => boolean {
   }
 }
 
+/** Startargumente der CLI im Paket und im Testbau gleich auswerten. */
+export function serveProgram(
+  parts: AppParts,
+  shell: AppShell<AppIpcEvent>,
+  channel: CoreChannel,
+  args: readonly string[]
+) {
+  const service = parts.platform.id === 'linux' && args.includes(SERVICE_ARGUMENT)
+  return serveCore(parts, shell, channel, foldersFrom(args), service ? process : undefined)
+}
+
 export function serveCore(
   parts: AppParts,
   shell: AppShell<AppIpcEvent>,
   channel: CoreChannel,
-  folders: readonly string[] = []
+  folders: readonly string[] = [],
+  service?: Pick<NodeJS.EventEmitter, 'prependListener' | 'off'>
 ): Disposable {
   let door: AgentDoorState = { state: 'opening' }
   let core: RunningCore | undefined
@@ -81,6 +98,7 @@ export function serveCore(
   let alone = false
   let announced = false
   let ending = false
+  let serviceStopping = false
   let again: ReturnType<typeof setTimeout> | undefined
   /** Die laufende Prüfung; wer dazukommt, bekommt dieselbe Antwort. */
   let checking: Promise<Held | undefined> | undefined
@@ -116,6 +134,23 @@ export function serveCore(
     return reason && { reason }
   }
 
+  /** Bei zwei Zustellungen zählt nur die erste. Kein frischer Anbieteraufruf beim Dienstende. */
+  async function finishService(running: RunningCore) {
+    // Nur für die Ausgabe kurz auf den vorhandenen Stand warten. Eine stumme Seite darf den Abbau nicht verhindern.
+    const reason =
+      running.held.now() ??
+      (await untilAborted(running.held.by({ fresh: false }), AbortSignal.timeout(250), 'not-checked' as const))
+    if (ending) return
+    say({ event: 'service-ending', ...(reason && { reason }) })
+    end(running)
+  }
+  function stopService() {
+    if (!service || serviceStopping || ending) return
+    serviceStopping = true
+    const running = started()
+    if (running) void finishService(running)
+  }
+
   /** Eine Bitte um das Ende: ein Versuch, sonst `busy` mit dem Grund. */
   async function ask(): Promise<void> {
     const running = started()
@@ -123,6 +158,7 @@ export function serveCore(
     if (ending) return
     const held = await heldBy(running)
     if (ending) return
+    if (serviceStopping) return
     if (held) say({ event: 'busy', ...held })
     else end(running)
   }
@@ -142,6 +178,7 @@ export function serveCore(
   }
   /** Strg+C an der CLI oder ein Signal an den Kern. */
   function press(): void {
+    if (serviceStopping) return
     if (!forces()) return void ask()
     const running = started()
     if (running) end(running)
@@ -154,12 +191,12 @@ export function serveCore(
     // Prüfung alles neu: Beendet wird nie auf einem alten Stand.
     const { held } = running
     const holds = held.now() ?? (await held.by({ fresh: false })) ?? (await heldBy(running))
-    if (ending) return
+    if (ending || serviceStopping) return
     if (holds) again = setTimeout(() => void leaveWhenFree(running), END_AGAIN_MS)
     else end(running)
   }
   function leave(): void {
-    if (leaving) return
+    if (leaving || serviceStopping) return
     leaving = true
     const running = started()
     if (running) void leaveWhenFree(running)
@@ -181,6 +218,7 @@ export function serveCore(
     announced = true
     if (door.state === 'closed') say({ event: 'closed', reason: door.reason })
     else opened(running)
+    if (serviceStopping) return void finishService(running)
     if (early === 'forced') return end(running)
     if (early) void ask()
     if (door.state === 'closed') leaving = true
@@ -194,6 +232,7 @@ export function serveCore(
   }
 
   channel.onLine((line) => {
+    if (line === SERVICE_STOP_LINE) return stopService()
     if (line === CORE_STOP_LINE) return press()
     const answer = readAccessAnswer(line)
     if (answer) answered(answer)
@@ -202,8 +241,14 @@ export function serveCore(
     alone = true
     leave()
   })
-  void shell.whenReady().then(() => channel.onSignal((signal) => (signal === 'stop' ? press() : leave())))
-  return compose(parts, shell, {
+  let disposed = false
+  void shell.whenReady().then(() => {
+    if (disposed) return
+    channel.onSignal((signal) => (signal === 'stop' ? press() : leave()))
+    // Der Kanal fasst SIGINT und SIGTERM zusammen. Bei SIGTERM entscheidet zuerst der Dienst.
+    service?.prependListener('SIGTERM', stopService)
+  })
+  const app = compose(parts, shell, {
     folders,
     quitAsked({ quiet, visible }) {
       if (started() && (quiet || visible)) return false
@@ -238,4 +283,11 @@ export function serveCore(
       settle()
     }
   })
+  return {
+    dispose() {
+      disposed = true
+      service?.off('SIGTERM', stopService)
+      app.dispose()
+    }
+  }
 }

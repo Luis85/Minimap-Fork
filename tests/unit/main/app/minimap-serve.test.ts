@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
 import { runMinimapCli } from '@src/main/app/minimap-cli'
-import { linuxRoot } from '@src/main/app/minimap-serve-host'
+import { linuxRoot, systemService } from '@src/main/app/minimap-serve-host'
 import type { ServeParts } from '@src/main/app/minimap-serve'
 import type { AgentDoorClient } from '@src/main/ports/agent-api-door'
 import type { CoreEnd, CoreLauncher } from '@src/main/ports/core-launcher'
@@ -56,6 +56,29 @@ const nothing = { stdout: '', stderr: '', exitCode: 0 }
 afterEach(() => vi.useRealTimers())
 
 describe('minimap serve', () => {
+  it('nur der direkte Start durch systemd zählt, die Kennung eines Terminals genügt nicht', () => {
+    const env = { SYSTEMD_EXEC_PID: '32', INVOCATION_ID: 'abc' }
+    expect(systemService('linux', 32, env)).toBe(true)
+    expect(systemService('linux', 33, env)).toBe(false)
+    expect(systemService('linux', 32, { INVOCATION_ID: 'abc' })).toBe(false)
+    expect(systemService('darwin', 32, env)).toBe(false)
+    expect(systemService('win32', 32, env)).toBe(false)
+  })
+  it('im Dienst setzt nur SIGTERM das Ende durch und nennt die Arbeit einmal', async () => {
+    const { run, launched, launch, line, sent, said, signals, ended } = setup({ service: true })
+    const done = run()
+    await launched()
+    expect(launch).toHaveBeenCalledWith(expect.any(Function), ['--systemd-service'])
+    line(ready)
+    signals.emit('SIGINT')
+    signals.emit('SIGTERM')
+    expect(sent).toEqual(['stop', 'service-stop'])
+    line(coreEventLine({ event: 'service-ending', reason: 'session-running' }))
+    ended({ code: 0, errors: '' })
+    expect(await done).toEqual(nothing)
+    expect(said).toEqual(['out Kern bereit\n', 'err Dienst wird beendet (eine Session läuft)\n'])
+  })
+
   it.each([
     ['linux', 0, true],
     ['linux', 1000, false],

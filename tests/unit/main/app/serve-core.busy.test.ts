@@ -2,6 +2,7 @@
  * Der Kern ohne Fenster, während ihn etwas hält (agenten-zugriff/32, 33, E263): Er beendet nichts still und fragt nicht
  * in einem Dialog, den niemand sieht. Der Zusammenbau ist ersetzt; was hält, sagt der Test.
  */
+import { EventEmitter } from 'node:events'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AppParts } from '@src/main/app/app-parts'
 import { FORCE_WITHIN_MS, serveCore } from '@src/main/app/serve-core'
@@ -20,8 +21,9 @@ afterEach(() => vi.useRealTimers())
 /** `held` steht ohne Warten fest wie ein offenes Fenster; `later` erst nach der ganzen Prüfung wie eine Session. */
 function core({
   ready = true,
+  service,
   confirmLogout
-}: { ready?: boolean; confirmLogout?: (reason: CoreHeldReason) => Promise<boolean> } = {}) {
+}: { ready?: boolean; service?: EventEmitter; confirmLogout?: (reason: CoreHeldReason) => Promise<boolean> } = {}) {
   const said: string[] = []
   const on = {
     line: (_line: string): void => {},
@@ -29,12 +31,18 @@ function core({
     signal: (_signal: 'stop' | 'hangup'): void => {}
   }
   const shell = { whenReady: async () => {} } as Partial<AppShell<AppIpcEvent>> as AppShell<AppIpcEvent>
-  serveCore({} as AppParts, shell, {
-    onLine: (listener) => void (on.line = listener),
-    onEnd: (listener) => void (on.end = listener),
-    onSignal: (listener) => void (on.signal = listener),
-    say: (line) => void said.push(line)
-  })
+  serveCore(
+    {} as AppParts,
+    shell,
+    {
+      onLine: (listener) => void (on.line = listener),
+      onEnd: (listener) => void (on.end = listener),
+      onSignal: (listener) => void (on.signal = listener),
+      say: (line) => void said.push(line)
+    },
+    [],
+    service
+  )
   const run = compose.mock.lastCall?.[2] as ServeRun
   const state = {
     held: 'session-running' as CoreHeldReason | undefined,
@@ -74,6 +82,49 @@ const reasons = [
   'not-checked',
   'window-open'
 ] as const satisfies CoreHeldReason[]
+
+describe('Anhalten des Linux-Dienstes', () => {
+  it.each(['CLI', 'Kern', 'beide'])('SIGTERM an %s reicht, ohne Arbeit und mit Arbeit genau einmal', async (way) => {
+    for (const held of [undefined, 'session-running', 'unsaved-changes'] as const) {
+      const service = new EventEmitter()
+      const { state, on, end, said } = core({ service })
+      state.held = held
+      await flush()
+      if (way !== 'Kern') on.line('service-stop')
+      if (way !== 'CLI') {
+        service.emit('SIGTERM')
+        on.signal('stop')
+      }
+      await flush()
+      expect(end).toHaveBeenCalledOnce()
+      expect(said).toEqual([JSON.stringify({ event: 'service-ending', reason: held })])
+    }
+  })
+  it('auch wenn die Auskunft scheitert, endet der Dienst', async () => {
+    const { state, by, on, end, said } = core({ service: new EventEmitter() })
+    state.held = undefined
+    by.mockRejectedValue(new Error('Auskunft fehlt'))
+    on.line('service-stop')
+    await flush()
+    expect(end).toHaveBeenCalledOnce()
+    expect(said).toEqual([JSON.stringify({ event: 'service-ending', reason: 'not-checked' })])
+  })
+  it('im Terminal gilt die Dienstzeile nicht', async () => {
+    const { on, end, said } = core()
+    on.line('service-stop')
+    await flush()
+    expect(end).not.toHaveBeenCalled()
+    expect(said).toEqual([])
+  })
+  it('schließt nach einer frühen Anforderung die Tür nach dem Öffnen', async () => {
+    const { on, end, start } = core({ service: new EventEmitter(), ready: false })
+    on.line('service-stop')
+    expect(end).not.toHaveBeenCalled()
+    start()
+    await flush()
+    expect(end).toHaveBeenCalledOnce()
+  })
+})
 
 it.each([true, false])('macOS beendet eine laufende Session nur auf Wunsch (%s)', async (allowed) => {
   const confirmLogout = vi.fn(async () => allowed)

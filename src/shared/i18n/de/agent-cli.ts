@@ -23,6 +23,7 @@ export const agentCli = {
   },
   /** `minimap serve` (agenten-zugriff/32). */
   serve: {
+    serviceEnding: (reason?: string) => (reason ? 'Dienst wird beendet (' + reason + ')' : 'Dienst wird beendet'),
     logout: (reason: string) => 'Minimap hält das Abmelden auf – ' + reason,
     logoutDetail: 'Beim Beenden wird laufende Arbeit unterbrochen. Ungespeicherte Änderungen gehen verloren.',
     keep: 'Weiterarbeiten',
