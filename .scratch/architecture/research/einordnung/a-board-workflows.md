@@ -293,3 +293,19 @@ Jede nimmt den gelesenen Stand als `revision` (im Fenster `hash`) und antwortet 
 | `workflow.createTicket` | `board.create-ticket` | Neu sind `feature: null`, `bug` und `images`. Ein Bild kommt als base64, weil eine Eingabe JSON ist. |
 
 Beide Anfragen des Fensters behalten Kennung und Form und fragen diese Operationen am Tor.
+
+## Nachtrag: Umzug der Features und Epics (Gruppe B3)
+
+Stand: 26. Dezember 2026 (workflow-board/80), vor dem Bau am Dienst gelesen (`src/main/workflow/write-feature.ts`, `write-spec.ts`, `write-sunset.ts`, `src/main/adapters/app-data/epic-sessions.ts`). Einordnung und Stufe jeder Zeile stimmen: schreibend mit `control`, Antwortform Ergebnis, kein Eintrag braucht ein Fenster.
+
+| Eintrag | Operation | Was abweicht |
+| --- | --- | --- |
+| `workflow.createFeature` | `board.create-feature` | `startSession` heißt `firstTicket`: Es entsteht nur das Ticket „Erstes Konzept“, nie eine Session. Scheitert das Anlegen, geht das Angefangene wieder weg. |
+| `workflow.editFeature` | `board.edit-feature` | Ohne `autopilot` und `fastlane` (E124, E258); das Fenster setzt beide danach über `workflow.setFeatureAutopilot` und `workflow.setFeatureFastlane`. |
+| `workflow.linkFeatureSession` | `board.link-feature-session` | – |
+| `workflow.linkEpicSession` | `board.link-epic-session` | Schreibt nur ins Profil. |
+| `workflow.unlinkFeatureSession` | `board.unlink-feature-session` | – |
+| `workflow.assignEpic` | `board.assign-epic` | `epic: null` entfernt das Epic. Je Feature steht in der Antwort sein neuer Stand oder sein Grund. |
+| `workflow.sunsetFeature` | `board.sunset-feature` und `board.revive-feature` | Zwei Operationen (wie E116): Im Fenster entscheidet, ob `reason` fehlt; bei einem vergessenen Feld täte ein Aufruf das Gegenteil. |
+
+Alle Anfragen des Fensters behalten Kennung und Form und fragen diese Operationen am Tor. `board.show` nennt je Feature dazu seinen Stand (`revision`), den `board.edit-feature` und `board.assign-epic` verlangen.
