@@ -450,6 +450,11 @@
     {
       "id": "agenten-zugriff-46",
       "title": "Rückfrage zur Freigabe im Terminal"
+    },
+    {
+      "id": "workflow-board-68",
+      "title": "Hypothesentest: das Board ohne Fenster",
+      "started": true
     }
   ],
   "findings": [
@@ -1160,16 +1165,17 @@
     }
   ],
   "summary": {
-    "updated": "2026-12-26T04:18:07Z",
-    "headline": "Zwei Behebungen trennen uns vom nächsten Schnitt; eine liegt schon beim Review.",
+    "updated": "2026-12-26T04:21:48Z",
+    "headline": "Der Hypothesentest ist lokal bestanden: Tickets und Board gehen ohne Fenster. Der nächste Schnitt wartet auf zwei Behebungen.",
     "where": [
       "Die ersten Stände von Umbau und App-Rahmen liegen auf ihren Pull Requests im Hauptprojekt. In main sind sie noch nicht.",
       "„Minimap läuft ohne Fenster“ ist bis auf zwei kleine Nacharbeiten zusammengeführt.",
-      "Vom zweiten Teil ist die Rückfrage im Terminal dazugekommen und vom Review freigegeben.",
-      "Der Hypothesentest ohne Fenster ist begonnen."
+      "Der Hypothesentest ist unter Linux gelungen; CI und Review bestätigen ihn noch.",
+      "Vom zweiten Teil ist die Rückfrage im Terminal dazugekommen und vom Review freigegeben."
     ],
     "stuck": [
       "Der Schnitt wartet auf das Urteil zur Meldung beim Speichern beschädigter Akten und auf eine rote Qualitätsprüfung, deren Behebung in Prüfung ist.",
+      "Die Schritte nach dem zweiten Meilenstein beginnen erst nach deinem Urteil zum Hypothesentest.",
       "Am gesperrten Datenordner werden die Lücken geschlossen, die das Review fand.",
       "Eine Ansicht des App-Rahmens wartet auf die Antwort, wo der Cursor beim Laden einer Seite bleibt."
     ]
@@ -1739,12 +1745,12 @@
     }
   ],
   "recent": [
+    "Ticket anlegen, verschieben und Board lesen gehen ohne Fenster; Kommandozeile und MCP brauchten dafür keinen eigenen Code.",
     "Eine Freigabe lässt sich jetzt auch im Terminal beantworten.",
     "Agenten kommen nicht mehr über die üblichen Wege an Minimaps eigenen Datenordner.",
     "Minimap öffnet Ordner auch ohne Fenster.",
     "Beim ersten Stand des Umbaus sind die meisten Kriterien mit Beleg abgehakt.",
-    "Antworten in Fragerunden, Formularen und eigenen Seiten gehen nicht mehr verloren.",
-    "Entzogenes Vertrauen für eine Erweiterung wirkt sofort."
+    "Antworten in Fragerunden, Formularen und eigenen Seiten gehen nicht mehr verloren."
   ],
   "builtAt": {
     "agenten-zugriff/22": "2026-12-25T11:05:38Z",
