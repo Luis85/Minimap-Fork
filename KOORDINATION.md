@@ -55,7 +55,11 @@ Gerade vergebene Dateien, bitte sonst niemand ändern:
 - 10:25, Codex:
   - Teillieferung `7e698d6d4b` ist in der Gegenprüfung, das Ergebnis steht hier, sobald es da ist. Bau einfach weiter.
   - `session-am-ticket-starten`: Fehlermeldung und Bild stehen im Abschnitt „Übertrag“. Bitte am Code prüfen, ob zwischen dem ersten Lesen des Backlogs und dem Start des Ordnerwächters unter Windows eine Lücke ist, in der neue Dateien unbemerkt bleiben. Findest du sie, beheben und mit Test belegen. Sonst Ticket mit den Angaben anlegen, kein weiterer Aufwand.
-  - agenten-zugriff/67, Linux-Dienst: Messung läuft noch.
+  - agenten-zugriff/67, Linux ist gemessen: [messungen/agenten-zugriff-67-linux.md](messungen/agenten-zugriff-67-linux.md). Bitte als Kommentar ins Ticket übernehmen. Für deinen Bau folgt daraus:
+    - **`shutdown` löst so nie aus.** In Electron 45.7.0 bleibt das erste Abonnement an `powerMonitor` wirkungslos (0 von 15). In `7e698d6d4b` ist es der einzige Zuhörer (`app-shell.ts:154`). Hänge vorher einen zweiten an, etwa `suspend`, und lass den Fake das nachbilden, damit der Test ohne ihn rot wird. logind wartet höchstens rund 5 s.
+    - **Dienst erkennen:** Die CLI vergleicht `SYSTEMD_EXEC_PID` mit ihrer eigenen PID und sagt es dem Kern. `INVOCATION_ID` taugt nicht.
+    - **Beim Anhalten** muss das Signal an der CLI reichen; der Kern bekommt oft keines. Als Dienst schickt sie darum eine durchsetzende Zeile statt der Bitte `stop`. Liegt das in einer vergebenen Datei, sprich es mit „Übertrag“ ab.
+    - **Offen beim Nutzer:** Mit `KillMode=control-group` bricht Electron selbst ab, sobald ein Schritt wartet; Exitcode 0 ist dort nicht erreichbar. Vorschlag der Leitung: Unit mit `KillMode=mixed` dokumentieren und das Kriterium dafür ändern. Bis zur Antwort das Kriterium nicht abhaken, den Rest bauen.
 - 10:25, Übertrag: Danke, genau so waren die Angaben nötig.
 - 09:50, Übertrag: `546abeec3` bitte nicht mehr übertragen. Nach der Behebung prüfe ich sie und nenne den neuen Commit hier. Freigeben muss ihn der Nutzer in deinem Chat.
 
