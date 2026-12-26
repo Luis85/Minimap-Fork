@@ -232,6 +232,11 @@ export function createDispatch(parts: Delivery) {
     accept('reason' in next && next.reason === 'sensitive' ? write({ kind: 'unknown' }) : next)
   }
 
+  /** Das Ergebnis eines Auftrags, außer das Journal bringt es (`release`). */
+  function conclude(controller: AbortController, command: EngineCommand, reply: Reply): void {
+    if (!released.has(controller)) finish(command, reply)
+  }
+
   // Nur ein vor dem Start abgewiesener Prüfpunkt darf nach einem parallelen
   // Fortschritt neu gelesen werden. Eine unklare Wirkung bleibt zum Abgleich stehen.
   async function launch(command: EngineCommand) {
@@ -249,11 +254,11 @@ export function createDispatch(parts: Delivery) {
           const latest = runs.get(runId)
           if (!('reason' in latest) && latest.run.checkpoints.length > length) continue
         }
-        if (!released.has(controller)) finish(command, reply)
+        conclude(controller, command, reply)
         return
       }
     } catch {
-      if (!released.has(controller)) finish(command, { reason: 'uncertain' })
+      conclude(controller, command, { reason: 'uncertain' })
     } finally {
       active.delete(controller)
       if (!active.size) controllers.delete(runId)
