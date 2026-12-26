@@ -127,6 +127,20 @@ const PAGE = {
     started: 'im Bau',
     later: 'kommt noch'
   },
+  architecture: {
+    title: 'Architektur: Soll und Ist',
+    target: 'Soll',
+    actual: 'Ist',
+    done: 'fertig',
+    open: 'offen',
+    built: 'gebaut',
+    unchanged: 'bleibt',
+    uncounted: 'noch nicht gezählt',
+    some: (built: number, total: number) => `${count(built)} von ${count(total)}`,
+    sum: (built: number, total: number) => `${count(built)} von ${tickets(total)} gebaut.`,
+    key: 'Grün ist gebaut, grau ist offen: Jeder Kasten ist so weit grün, wie seine Tickets fertig sind. Tickets sind verschieden groß, die Fläche zeigt also nicht die Arbeit.',
+    click: 'Ein Klick auf einen Kasten zeigt seine Tickets.'
+  },
   key: { proven: 'belegt', built: 'gebaut, noch in Prüfung', rest: 'kommt noch' },
   keyMore: 'Belegt heißt: Jedes Abnahmekriterium des Tickets hat einen Nachweis.',
   decisions: 'Deine Entscheidungen',
@@ -266,6 +280,18 @@ export const TEXT = {
     noShort: (id: string) => `Frage ${id} ist lang und hat keine Kurzform (short) für die Kurzfassung`,
     branchName: (milestone: string, said: string) =>
       `Stand zur Freigabe, ${milestone}: „${said}“ klingt nach einem Branch. Sag, was noch fehlt`
+  },
+  /** Was `zaehlen` und `pruefen` zum Schaubild sagen. */
+  architecture: {
+    name: 'Schaubild',
+    counting: {
+      done: (built: number, total: number) => `Schaubild: ${count(built)} von ${tickets(total)} gebaut.`,
+      missing: 'in keinem Baustein',
+      repeated: 'in mehreren Bausteinen, gezählt beim ersten',
+      unknown: 'nennt kein Ticket des Vorhabens'
+    },
+    differs: (built: number, total: number, realBuilt: number, realTotal: number) =>
+      `Das Schaubild zeigt ${count(built)} von ${count(total)} gebaut, der Fortschritt ${count(realBuilt)} von ${count(realTotal)}. Neu rechnen mit: zaehlen`
   },
   /** Was `kontingent` meldet. */
   quota: {

@@ -14,6 +14,7 @@ Der Skill `factory` nutzt es für seine Läufe. Es geht auch ohne ihn.
 | Rechnen | `rechnen.ts` (Stufen, Fortschritt, Warnungen), `befunde.ts` (offene Befunde und Widersprüche), `fragen.ts` mit `fragen-worte.ts` (Fragen und ihre Kennungen), `vereinen.ts` (Teile aus mehreren Dateien), `feldnamen.ts` (falsch benannte Felder), `zaehlen.ts` (Zahlen aus Tickets), `eintragen.ts` (schreibt sie nach `lauf.json`), `kurzfassung.ts` (Sätze mit Zahlen), `kurzfassung-sicht.ts` (die drei Felder oben), `pflege.ts` (Hinweise zu den Sätzen), `zahlen.ts` (Schreibweise und Reihenfolge) |
 | Kontingent | `kontingent-lesen.ts` (Exporte), `kontingent.ts` (Schema, Verdichten), `kontingent-eintragen.ts`, `prognose.ts` (Rechnung), `kontingent-text.ts` (Sätze), `kontingent-sicht.ts` und `kontingent-seite.ts` (Anzeige) |
 | Prozess | `verlauf-git.ts` und `verlauf.ts` (Schnappschüsse aus Git), `prozess.ts` mit `prozess-spuren.ts` und `prozess-zustaende.ts` (Rechnung), `prozess-schwellen.ts` (die eine Tabelle der Schwellen), `prozess-gesundheit.ts` und `prozess-engpass.ts`, `prozess-worte.ts` und `prozess-saetze.ts` (Sätze), `prozess-seite.ts` und `prozess-stil.ts` (Anzeige) |
+| Schaubild | `schaubild.ts` (Zuordnung der Tickets, Rechnung), `schaubild-seite.ts` und `schaubild-stil.ts` (Anzeige) |
 | Ändern | `aendern.ts` (eine Tabelle der Felder je Befehl), `antworten.ts` (Klicks des Nutzers) |
 | Ausgabe | `seite.ts`, `html.ts`, `schrift.ts` mit `schrift/` (Hanken Grotesk, OFL-1.1, samt Lizenz), `seite-stil.ts`, `seite-skript.mjs`, `text.ts`, `bauen.ts` (Seite und PDF) |
 
@@ -86,6 +87,23 @@ npm run leitstand -- zaehlen
 `zaehlen` nennt die Tickets hinter den Zahlen. Was sich nicht belegen lässt, fehlt: Gibt es ein Ticket auf dem Stand-Branch nicht, entfällt die Zahl der Kriterien; nennt nur ein Teil der Meilensteine Tickets, rechnet `zaehlen` die Zahlen neben dem Balken nicht. Gezählte Zahlen gehen denen vor, die ein Fachbereich unter `progress` meldet. Was als Nächstes frei wird, schreibst du selbst: `strang kasse --metriken '{"next":"drei, sobald der Drucker da ist"}'`.
 
 `zaehlen` trägt unter `builtAt` auch ein, wann jedes Ticket zuerst gemergt wurde. Die Zeiten stehen in `lauf.json` und nicht erst beim Bauen, damit Seite und Reichweite nur an der Datei hängen: Ein Branch läuft weiter, und in einem flachen Klon fehlen Merges.
+
+## Schaubild: Soll und Ist
+
+Führt ein Vorhaben eine Architektur ein, zeigt das Schaubild ihre Bausteine in Schichten von oben nach unten. Jeder Kasten ist so weit grün gefüllt, wie seine Tickets gebaut sind, der Rest ist grau; der Zustand steht immer auch als Wort da. Am Bildschirm klappt ein Klick die Tickets auf, im PDF fehlen sie. Ohne `architecture` in `lauf.json` fehlt der Abschnitt.
+
+```sh
+npm run leitstand -- schaubild --titel "Kasse: Soll und Ist" --schichten '[{"title":"Kern","leadsTo":"liest","parts":[
+  {"id":"tor","title":"Tor","target":"Prüft jeden Aufruf.","actual":"Prüft die Kasse, das Lager noch nicht.","tickets":["kasse/04..09","lager/02"]},
+  {"id":"lager","title":"Lager","tickets":["lager/*"]},
+  {"id":"profil","title":"Profil","actual":"Bleibt, wie es ist."}]}]'
+npm run leitstand -- zaehlen
+npm run leitstand -- baustein tor --ist "Prüft Kasse und Lager."
+```
+
+- **Tickets** eines Bausteins heißen `kasse/04`, `kasse/04..09` (alle dieser Spanne, die das Vorhaben kennt) oder `kasse/*` (was kein anderer Baustein aus dem Bereich nennt). Jedes Ticket zählt genau einmal; `zaehlen` nennt, was fehlt, doppelt oder unbekannt ist.
+- **Gebaut** heißt dasselbe wie im Abschnitt darüber. `zaehlen` trägt Titel und Stand je Ticket unter `counted` ein, die Seite rechnet nur daraus: Gleiche Datei, gleiches Bild. Zeigt das Bild andere Zahlen als der Fortschritt, warnt `pruefen`.
+- **Soll und Ist** sind deine Sätze. Das Ist prüfst du am Code, sobald sich an einem Baustein etwas ändert; `baustein <id> --ist` setzt es. Ohne beide Sätze steht der Baustein klein unter den anderen, ohne Tickets steht er ohne Farbe da.
 
 ## Kontingent und Kosten
 
