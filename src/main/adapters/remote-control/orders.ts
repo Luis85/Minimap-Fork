@@ -8,6 +8,7 @@ import {
   remoteOutcome,
   remotePaths,
   remoteStart,
+  type RemoteAction,
   type RemoteReceipt
 } from '../../../shared/remote'
 import { attachesFew, ATTACHED_BODY_BYTES } from '../../../shared/remote/images'
@@ -80,13 +81,18 @@ function received({ finish }: RequestScope, receipt: RemoteReceipt) {
   finish(409, JSON.stringify(receipt), 'application/json')
 }
 
+/** Was eine eigene Nachricht betrifft, darf jedes gekoppelte Gerät, das sie auch schicken darf. */
+function mayAct(decision: RemoteAction['decision'], scope: RequestScope): boolean {
+  if (decision === 'withdraw' || decision === 'go-on') return true
+  return decision === 'interrupt' ? mayInterrupt(scope) : scope.devices.controls(scope.token)
+}
+
 async function act(input: unknown, scope: RequestScope) {
-  const { allowed, devices, token, chat, finish } = scope
+  const { allowed, chat, finish } = scope
   const action = v.safeParse(remoteAction, input)
   if (!action.success) return finish(400)
   const { decision } = action.output
-  const may = () => (decision === 'interrupt' ? mayInterrupt(scope) : devices.controls(token))
-  const authorized = () => allowed() && may()
+  const authorized = () => allowed() && mayAct(decision, scope)
   if (!authorized()) return finish(403)
   received(scope, await chat.act(action.output, authorized))
 }

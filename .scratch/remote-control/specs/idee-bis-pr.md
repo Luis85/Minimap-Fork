@@ -179,7 +179,8 @@ Das Aussehen ändert sich dabei nicht.
 
 86. **Ein Platz für Senden und Unterbrechen**, nie beide zugleich. Arbeitet der Agent, steht dort „Unterbrechen“; sobald jemand im Feld ist und Text darin steht, „Senden“. Ein Tipper im Augenblick des Wechsels gilt nicht. Ersetzt 67.
 87. **Remote Control beginnt auf Wunsch mit der App:** ein Haken im Dialog am Rechner, anfangs aus. Dabei öffnet sich keine Einladung. Fehlt das WLAN noch, versucht Minimap es fünf Minuten lang erneut. „Remote Control beenden“ gilt bis zum nächsten Start der App. Wartet oder scheitert es, sagt es der Dialog.
-88. **Nachgeschärft nach dem Review vom 26.12.2026:** Nimmt der Anbieter im Lauf nichts an, steht „Entwurf für danach“ über dem Text. Archivieren fragt nach und nennt die Zweige. Die Mindmap nennt beim Schreiben den Chat, ab dem sie abzweigt. Das Eingabefeld unter den Listen heißt überall „Neuer Chat“; „Neue Idee“ ist nur noch das Plus im Backlog.
+88. **Nachgeschärft nach dem Review vom 26.12.2026:** Geht im Lauf gar nichts ab, steht „Entwurf für danach“ über dem Text. Archivieren fragt nach und nennt die Zweige. Die Mindmap nennt beim Schreiben den Chat, ab dem sie abzweigt. Das Eingabefeld unter den Listen heißt überall „Neuer Chat“; „Neue Idee“ ist nur noch das Plus im Backlog.
+89. **Nachrichten warten am Rechner** (Nutzer am 26.12.2026: „ja zur Warteschlange“): Nimmt der Anbieter im Lauf nichts an, wie Claude, geht „Senden“ trotzdem. Bis zu zehn Nachrichten samt Anhängen stehen unter dem Verlauf und gehen der Reihe nach ab, je eine nach einem abgeschlossenen Lauf, auch bei geschlossener Handyseite. Unterbrechen, ein Fehler, eine Ablehnung oder ein geschlossenes Projekt pausieren sie, bis jemand „Fortsetzen“ wählt. Anders als in 15 hält ein gescheitertes Werkzeug sie nicht auf: In fast jedem Lauf scheitert ein Befehl. Zurückgenommener Text steht wieder im Feld. Mit der Freigabe oder dem Zugang des Geräts verfallen sie.
 
 ## Beim Bau zu klären
 

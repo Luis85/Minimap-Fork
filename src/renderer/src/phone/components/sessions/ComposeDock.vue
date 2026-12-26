@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Das Eingabefeld eines Chats, mit „Abzweigen“ neben „Senden“. Nimmt der Anbieter im Lauf nichts an, bleibt der Text für danach stehen. */
+/** Das Eingabefeld eines Chats, mit „Abzweigen“ neben „Senden“. Lässt sich im Lauf nichts abschicken, bleibt der Text für danach stehen. */
 import { computed } from 'vue'
 import { ShieldCheck } from '@lucide/vue'
 import { useMessages } from '../../../composables/use-i18n'
@@ -14,6 +14,8 @@ import ScreenDock from '../frame/ScreenDock.vue'
 const props = defineProps<{
   writable: boolean
   running: boolean
+  /** Die Nachricht wartet am Rechner auf das Ende des Laufs; dann warten auch Anhänge. */
+  queues: boolean
   interruptible: boolean
   locked: boolean
   /** Ob der Chat ohne Freigaben arbeitet; ohne Angabe steht es hier nicht zur Wahl. */
@@ -32,7 +34,7 @@ const written = computed(() => !!draft.value.trim())
 const branching = computed(() => props.spot !== undefined)
 const ready = computed(() => (props.writable || branching.value) && written.value)
 const splittable = computed(() => written.value && !props.locked && !props.images?.blocked)
-/** Der Anbieter nimmt im Lauf nichts an: Das steht da, solange jemand schreibt, sonst wirkte das gesperrte „Senden“ kaputt. */
+/** Im Lauf geht hier gar nichts ab, etwa bei einem unbeaufsichtigten Profil: Das steht da, solange jemand schreibt, sonst wirkte das gesperrte „Senden“ kaputt. */
 const drafting = computed(() => props.running && !props.writable && !branching.value)
 const hint = computed(() => {
   if (branching.value) return t.value.tree.thought
@@ -52,7 +54,7 @@ const hint = computed(() => {
       :locked="locked"
       :interruptible="interruptible"
       :images="images"
-      :images-wait="running && !branching"
+      :images-wait="running && !queues && !branching"
       rests
       @send="$emit('send')"
       @interrupt="$emit('interrupt')"

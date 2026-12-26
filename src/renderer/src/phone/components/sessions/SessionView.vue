@@ -5,7 +5,7 @@
  */
 import { computed, nextTick, ref, watch } from 'vue'
 import type { RemotePull } from '../../../../../shared/remote/pulls'
-import type { RemoteRow } from '../../../../../shared/remote'
+import type { RemoteRow, RemoteQueued } from '../../../../../shared/remote'
 import AppIcon from '../../../components/ui/AppIcon.vue'
 import { useMessages } from '../../../composables/use-i18n'
 import { sessionStatusWord } from '../../../sessions/status'
@@ -138,6 +138,10 @@ watch(requestKey, (_now, before) => {
   // Was für die vorige Frage gedacht war, passt nicht zur nächsten.
   if (before) reply.value = ''
 })
+/** Zurückgenommen steht der Text wieder im Feld, vor dem, was dort schon steht. */
+async function withdraw({ id, text }: RemoteQueued['messages'][number]): Promise<void> {
+  if (await orders.withdraw(id)) draft.value = [text, draft.value].filter((part) => part.trim()).join('\n\n')
+}
 const finished = useSpokenAnswer(status, history)
 watch(showsDraft, async (shown) => {
   if (shown) return
@@ -192,6 +196,9 @@ watch(showsDraft, async (shown) => {
           @retry="refresh"
           :carried="carried"
           :tree="tree"
+          :locked="locked"
+          @withdraw="withdraw"
+          @go-on="orders.goOn"
           @earlier="loadEarlier"
           @open="$emit('open', $event)"
           @spot="tree.spot = $event"

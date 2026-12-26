@@ -6,44 +6,19 @@ import type { RemoteAction, RemoteReceipt, RemoteView } from '../../shared/remot
 import { attachmentsOf, type RemoteAttached } from '../../shared/remote/images'
 import { contextOf, endingOf, messageVersion, runningState } from '../../shared/remote/native-state'
 import type { NativeReason } from '../../shared/sessions/native-reason'
-import { askingProfile } from '../../shared/sessions/native-provider'
 import { allowsAll } from '../../shared/sessions/native-grants'
 import { nativeStatus } from '../../shared/sessions/native-session'
-import { isUnattended } from '../../shared/sessions/native-values'
 import { archiveTree, startNative, type NativeSessions } from '../sessions'
 import type { ContextGate } from '../work-contexts'
 import { treePage } from './branches'
 import { ideaDraft } from './idea-draft'
 import { goesOn } from './resting'
+import { optionsFor } from './run-options'
+import { startWaiting } from './waiting-start'
+import type { WaitingMessages } from './waiting-messages'
 import type { IdeaPublisher } from './idea-publisher'
 import type { ReadsImages } from './image-models'
 import type { NativeItem, RemoteSources } from './sources'
-
-async function optionsFor(item: NativeItem, sessions: NativeSessions) {
-  const state = item.snapshot
-  const config = state.phase === 'active' ? state.config : state.lastRun?.config
-  if (config) {
-    if (isUnattended(config.profile)) {
-      if (state.phase === 'active') return
-      return { model: config.model, effort: config.effort, profile: 'read-only' as const }
-    }
-    const { model, effort, profile, shell } = config
-    return { model, effort, profile, ...(shell && { shell }) }
-  }
-  return initialOptions(item, sessions)
-}
-async function initialOptions(item: NativeItem, sessions: NativeSessions) {
-  const state = item.snapshot
-  const root = item.entry.environment
-  const provider = sessions.providerFor(state.providerId)
-  if (!provider || !sessions.canProbe(root, state.providerId)) return
-  const reply = await provider.capabilities()
-  if ('reason' in reply) return
-  const permitted = sessions.permittedOptions(root, state.providerId, reply.value)
-  const model = permitted.models[0]
-  if (!model || !permitted.profiles.includes('read-only')) return
-  return { model: model.id, effort: null, ...askingProfile(permitted) }
-}
 
 /** Wie lange der laufende Auftrag schon dauert; nach einem Neustart der App ist sein Beginn unbekannt. */
 function runningFor({ snapshot, entry }: NativeItem): number | undefined {
@@ -69,19 +44,30 @@ export function nativeAccess(
     promptText,
     files,
     publisher,
-    readsImages
-  }: Pick<RemoteSources, 'promptText' | 'files'> & { publisher: IdeaPublisher; readsImages: ReadsImages },
+    readsImages,
+    waiting,
+    held,
+    authorized
+  }: Pick<RemoteSources, 'promptText' | 'files'> & {
+    publisher: IdeaPublisher
+    readsImages: ReadsImages
+    waiting: WaitingMessages
+    /** Der Autopilot arbeitet inzwischen in ihrem Pull Request. */
+    held: () => Promise<boolean>
+    /** Das Gerät ist noch gekoppelt und die Freigabe an. */
+    authorized: () => boolean
+  },
   gate?: ContextGate
 ) {
   /** Beendet, aber nur bis zur nächsten Nachricht: was im Gesprächsbaum steht oder eine Idee ist (`goesOn`). */
   const resting = () => item.snapshot.phase === 'ended' && goesOn(item)
   const status = () => (resting() ? 'free' : nativeStatus(item.snapshot))
-  const writable = () =>
-    status() === 'free' ||
-    (status() === 'running' &&
-      item.snapshot.phase === 'active' &&
-      !item.snapshot.control &&
-      !!sessions.providerFor(item.snapshot.providerId)?.steer)
+  /** Ein Auftrag läuft, und niemand hat schon sein Ende verlangt. */
+  const working = () => status() === 'running' && item.snapshot.phase === 'active' && !item.snapshot.control
+  const steers = () => !!sessions.providerFor(item.snapshot.providerId)?.steer
+  const writable = () => status() === 'free' || (working() && steers())
+  /** Der Anbieter nimmt im Lauf nichts an: Die Nachricht wartet hier auf sein Ende. */
+  const queues = () => working() && !steers()
   return {
     async read(): Promise<RemoteView | undefined> {
       const { idea, cwd } = item.entry
@@ -105,6 +91,8 @@ export function nativeAccess(
         ...(options?.profile === 'approval' && options.shell && { allowsAll: allowsAll(item.grants()) }),
         ...(images !== undefined && { images }),
         ...(resting() && { restarts: true as const }),
+        ...(options && queues() && { queues: true as const }),
+        ...waiting.viewOf(item),
         writable: !!options && writable() && before === messageVersion(item)
       }
     },
@@ -114,6 +102,8 @@ export function nativeAccess(
       if (!current()) return { reason: 'gone' }
       // Eine Einstellung des Chats, keine Antwort: Sie hängt nicht am gezeigten Stand.
       if (input.decision === 'archive') return receipt(await archiveTree(sessions, item))
+      if (input.decision === 'withdraw') return waiting.withdraw(item, input.message)
+      if (input.decision === 'go-on') return waiting.goOn(item)
       if (input.decision === 'allow-all') return receipt(item.allowAll(input.on))
       if (state.phase !== 'active' || state.runId !== input.runId) return { reason: 'changed' }
       // Der Lauf genügt als Bindung: Was er inzwischen schrieb, ändert nichts daran, dass er anhalten soll.
@@ -143,6 +133,22 @@ export function nativeAccess(
       const state = item.snapshot
       if (!current()) return { reason: 'gone' }
       if (messageVersion(item) !== sequence) return { reason: 'changed' }
+      if (queues()) {
+        if (!(await optionsFor(item, sessions))) return { reason: 'unsuited' }
+        if (!current() || messageVersion(item) !== sequence || !queues()) return { reason: 'changed' }
+        const start = startWaiting(item, {
+          sessions,
+          prompt,
+          attached,
+          current,
+          held,
+          authorized,
+          mayStart,
+          gate,
+          promptText
+        })
+        return waiting.add(item, { text: prompt, attached, start })
+      }
       // In einen laufenden Auftrag lässt sich nur Text nachreichen.
       if (!writable() || (resting() && !mayStart()) || (attached && state.phase === 'active'))
         return { reason: 'unsuited' }

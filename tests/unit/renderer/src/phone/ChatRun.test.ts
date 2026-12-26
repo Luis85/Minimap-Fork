@@ -109,6 +109,42 @@ describe('Lauf', () => {
     expect(button(page, 'Senden').attributes('disabled')).toBeDefined()
   })
 
+  it('schickt im Lauf trotzdem ab, wenn die Nachricht am Rechner warten kann, und nimmt sie zurück', async () => {
+    const run = { status: 'running', writable: false, queues: true, runId: 'r' } as const
+    computer.add({ id: ID, status: 'running' }, run)
+    const page = await pairedPage()
+    await open(page)
+    page.get('textarea').element.focus()
+    await page.get('textarea').setValue('Danach')
+    expect(page.find('.phone-composer .place').exists()).toBe(false)
+    const messages = [{ id: 'm', text: 'Danach' }]
+    computer.views.set(ID, { sequence: 1, ...run, waiting: { messages } })
+    await click(page, 'Senden')
+    const waiting = page.get('section[aria-label="Wartende Nachrichten"]')
+    expect(waiting.text()).toContain('Danach')
+    expect(waiting.text()).toContain('Wartet')
+    expect(waiting.text()).not.toContain('Fortsetzen')
+    expect(page.get('textarea').element.value).toBe('')
+    await page.get('textarea').setValue('Neu')
+    computer.views.set(ID, { sequence: 1, ...run })
+    await click(page, 'Zurücknehmen')
+    expect(computer.actions()).toMatchObject([{ decision: 'withdraw', message: 'm' }])
+    expect(page.get('textarea').element.value).toBe('Danach\n\nNeu')
+    expect(page.find('section[aria-label="Wartende Nachrichten"]').exists()).toBe(false)
+  })
+
+  it('setzt pausierte Nachrichten fort und warnt, wenn offen ist, ob eine ankam', async () => {
+    const waiting = { messages: [{ id: 'm', text: 'Danach' }], paused: true, unclear: true } as const
+    computer.add({ id: ID }, { writable: true, waiting: { ...waiting, messages: [...waiting.messages] } })
+    const page = await pairedPage()
+    await open(page)
+    const shown = page.get('section[aria-label="Wartende Nachrichten"]')
+    expect(shown.text()).toContain('Pausiert')
+    expect(shown.get('.bad').text()).toContain('Versand unbestätigt')
+    await click(page, 'Fortsetzen')
+    expect(computer.actions()).toMatchObject([{ decision: 'go-on' }])
+  })
+
   it('hält den Lauf auch an, während er auf eine Freigabe wartet', async () => {
     computer.state.control = true
     const request = {

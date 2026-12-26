@@ -5,7 +5,7 @@
  * Der Rechner schickt nur das Ende; Älteres kommt auf Antippen davor.
  */
 import { computed } from 'vue'
-import type { RemoteHistory, RemoteRow, RemoteView } from '../../../../../shared/remote'
+import type { RemoteHistory, RemoteRow, RemoteView, RemoteQueued } from '../../../../../shared/remote'
 import ReadingTools from '../../../components/sessions/ReadingTools.vue'
 import WaitingCard from '../../../components/sessions/WaitingCard.vue'
 import { useMessages } from '../../../composables/use-i18n'
@@ -21,6 +21,7 @@ import BranchRows from './BranchRows.vue'
 import ChatActivity from './ChatActivity.vue'
 import ChatMessage from './ChatMessage.vue'
 import ChatOrigins from './ChatOrigins.vue'
+import WaitingMessages from './WaitingMessages.vue'
 
 const props = defineProps<{
   view: RemoteView
@@ -36,8 +37,16 @@ const props = defineProps<{
   carried: Attached
   /** Was an ihm hängt: Zweige, Ursprung und die Stelle, ab der die nächste Nachricht abzweigt. */
   tree: ChatPlace
+  /** Ein Auftrag ist unterwegs, oder der Rechner ist nicht erreichbar. */
+  locked: boolean
 }>()
-defineEmits<{ earlier: []; open: [row: RemoteRow]; spot: [spot: Spot] }>()
+defineEmits<{
+  earlier: []
+  open: [row: RemoteRow]
+  spot: [spot: Spot]
+  withdraw: [message: RemoteQueued['messages'][number]]
+  'go-on': []
+}>()
 const t = useRemoteText()
 const messages = useMessages()
 const author = computed(() => providerShortName(props.provider, messages.value.providerSettings) || t.value.agent)
@@ -111,6 +120,13 @@ const ending = computed(() => {
     <p v-if="ending" class="ending" :class="{ bad: view.ending?.kind !== 'interrupted' }">{{ ending }}</p>
     <ChatActivity v-if="running && sending === undefined" :last="entries.at(-1)" :run-ms="view.runMs" />
     <WaitingCard v-if="request" :request="request" />
+    <WaitingMessages
+      v-if="view.waiting"
+      :waiting="view.waiting"
+      :locked="locked"
+      @withdraw="$emit('withdraw', $event)"
+      @go-on="$emit('go-on')"
+    />
   </div>
 </template>
 

@@ -196,6 +196,17 @@ it('erlaubt Unterbrechen mit einem der beiden Rechte und nennt den Lauf nur dann
   expect(act).toHaveBeenCalledTimes(2)
 })
 
+it('lässt jedes gekoppelte Gerät wartende Nachrichten zurücknehmen und fortsetzen', async () => {
+  const { chat, act } = computer()
+  const phone = await pairedDevice(chat, cleanups)
+  const target = { id: crypto.randomUUID(), sequence: 1 }
+  const withdraw = { ...target, decision: 'withdraw', message: crypto.randomUUID() }
+  expect((await phone.call('/action', withdraw)).status).toBe(204)
+  expect((await phone.call('/action', { ...target, decision: 'go-on' })).status).toBe(204)
+  expect((await phone.call('/action', { ...withdraw, message: 'm' })).status).toBe(400)
+  expect(act).toHaveBeenCalledTimes(2)
+})
+
 it('nennt Ziel und Ergebnis eines Draft-PRs nur Geräten mit dem Recht (remote-control/22)', async () => {
   const id = crypto.randomUUID()
   const target = { repository: 'example/buchungen', isPublic: true }

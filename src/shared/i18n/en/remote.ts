@@ -66,6 +66,13 @@ export const remote = {
   gone: 'This session is no longer available.',
   followUp: 'Send follow-up',
   afterwards: 'Draft for later',
+  waiting: {
+    title: 'Waiting messages',
+    queued: 'Waiting',
+    paused: 'Paused',
+    withdraw: 'Take back',
+    goOn: 'Continue'
+  },
   instructions: 'Scan on the same Wi-Fi. Each code pairs one device.',
   certificate: 'Could not set up HTTPS. Check ~/.minimap-remote.',
   network: 'Could not start HTTPS. Check your network address and whether port 47831 is in use.',

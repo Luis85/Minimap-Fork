@@ -66,8 +66,16 @@ export const remote = {
   autoStart: 'Beim Start von Minimap aktivieren',
   gone: 'Diese Session ist nicht mehr verfügbar.',
   followUp: 'Nachricht nachreichen',
-  /** Der Anbieter nimmt im Lauf nichts an; der Text wartet im Feld. */
+  /** Im Lauf geht nichts ab; der Text bleibt im Feld. */
   afterwards: 'Entwurf für danach',
+  /** Nachrichten, die am Rechner auf das Ende des Laufs warten. */
+  waiting: {
+    title: 'Wartende Nachrichten',
+    queued: 'Wartet',
+    paused: 'Pausiert',
+    withdraw: 'Zurücknehmen',
+    goOn: 'Fortsetzen'
+  },
   instructions: 'Im selben WLAN scannen. Jeder Code koppelt ein Gerät.',
   certificate: 'HTTPS konnte nicht eingerichtet werden. Bitte ~/.minimap-remote prüfen.',
   network: 'HTTPS konnte nicht starten. Netzwerkadresse prüfen und sicherstellen, dass Port 47831 frei ist.',

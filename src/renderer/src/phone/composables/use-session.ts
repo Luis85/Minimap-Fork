@@ -127,6 +127,8 @@ export function useSession(id: string, gone: () => void, following: () => boolea
     reply: (request: RemoteRequest, text: string) =>
       answer((target) => sendAction(send, { ...target, ...binding(request), decision: 'reply', text })),
     allowAll: (on: boolean) => answer((target) => sendAction(send, { ...target, decision: 'allow-all', on })),
+    withdraw: (message: string) => deliver((target) => sendAction(send, { ...target, decision: 'withdraw', message })),
+    goOn: () => deliver((target) => sendAction(send, { ...target, decision: 'go-on' })),
     interrupt: (runId: string) => deliver((target) => sendAction(send, { ...target, decision: 'interrupt', runId })),
     press: (key: TerminalKey, sequence: number) =>
       deliver((target) => sendAction(send, { ...target, decision: 'key', key }), sequence),

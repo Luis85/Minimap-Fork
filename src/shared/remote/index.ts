@@ -141,6 +141,10 @@ export const remoteAction = v.variant('decision', [
   v.strictObject({ ...request, decision: v.literal('reply'), text }),
   /** Ob ein nativer Chat ab jetzt alles ohne Freigabe tut, bis jemand es zurücknimmt. */
   v.strictObject({ ...target, decision: v.literal('allow-all'), on: v.boolean() }),
+  /** Nimmt eine wartende Nachricht zurück (`RemoteView.waiting`). */
+  v.strictObject({ ...target, decision: v.literal('withdraw'), message: uuid }),
+  /** Setzt pausierte Nachrichten fort. */
+  v.strictObject({ ...target, decision: v.literal('go-on') }),
   /** Legt den Chat mit seinen Zweigen am Rechner ins Archiv (remote-control/67). */
   v.strictObject({ ...target, decision: v.literal('archive') }),
   v.strictObject({
@@ -276,10 +280,28 @@ const remoteContext = v.object({
 })
 export type RemoteContext = v.InferOutput<typeof remoteContext>
 
+/** Nachrichten, die auf das Ende des Laufs warten (remote-control/64). `unclear`: Ob die erste ankam, ist offen. */
+const remoteWaiting = v.object({
+  messages: v.array(
+    v.object({
+      id: v.string(),
+      text: v.string(),
+      images: v.optional(v.number()),
+      files: v.optional(v.array(v.string()))
+    })
+  ),
+  paused: v.optional(v.literal(true)),
+  unclear: v.optional(v.literal(true))
+})
+export type RemoteQueued = v.InferOutput<typeof remoteWaiting>
+
 export const remoteView = v.object({
   sequence: v.number(),
   status,
   writable: v.boolean(),
+  /** Der Anbieter nimmt im Lauf nichts an; eine Nachricht wartet am Rechner auf sein Ende. */
+  queues: v.optional(v.literal(true)),
+  waiting: v.optional(remoteWaiting),
   /** Die nächste Nachricht beginnt einen neuen Lauf; dafür braucht ein Gerät das Recht zu starten. */
   restarts: v.optional(v.literal(true)),
   // Wie in der Zeile; gilt, auch wenn die Liste gerade nicht mitliest.

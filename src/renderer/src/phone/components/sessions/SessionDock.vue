@@ -77,7 +77,7 @@ const composes = computed(() => {
 })
 const composer = computed(() => ({
   text: props.sending ? '' : draft.value,
-  writable: props.fresh && !!props.view?.writable,
+  writable: props.fresh && !!(props.view?.writable || props.view?.queues),
   interruptible: !!props.view?.runId,
   allowsAll: props.view?.allowsAll
 }))
@@ -186,6 +186,7 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
     :model-value="composer.text"
     :writable="composer.writable"
     :running="status === 'running'"
+    :queues="!!view?.queues"
     :interruptible="composer.interruptible"
     :allows-all="composer.allowsAll"
     :images="images"

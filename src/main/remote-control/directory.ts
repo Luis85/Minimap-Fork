@@ -25,6 +25,7 @@ import type { NativeItem, RemoteSources } from './sources'
 import { remoteStarts } from './starts'
 import { terminalAccess } from './terminal'
 import { remoteSessions, type RemoteTarget } from './visible-sessions'
+import { waitingMessages } from './waiting-messages'
 
 export function directory(
   sessions: NativeSessions,
@@ -40,6 +41,7 @@ export function directory(
   const { idOf, knownId, targetOf, keepOnly } = sessionIds()
   const projects = openProjectIds(remote, current)
   const readsImages = imageModels(sources.clock)
+  const waiting = waitingMessages()
   /** Die Zeile der Session; an einem nativen Chat stehen sein Projekt und, woraus er entstand. */
   function ownRow(target: RemoteTarget): RemoteRow {
     const row = rowOf(idOf(target), target, now())
@@ -107,7 +109,14 @@ export function directory(
         const latest = find()
         return 'value' in latest && latest.value === found.value && !over(latest.value)
       },
-      { ...sources, publisher, readsImages },
+      {
+        ...sources,
+        publisher,
+        readsImages,
+        waiting,
+        held: () => pullSessions.isHeld(target),
+        authorized: () => current() && authorized()
+      },
       gate
     )
   }
@@ -218,7 +227,11 @@ export function directory(
         if (target.session.kind === 'native') {
           const found = sessions.find(target.environment.path, target.session.id)
           if ('value' in found) {
-            const parts = [found.value.subscribe(changed, changed), publisher.onChanged(changed)]
+            const parts = [
+              found.value.subscribe(changed, changed),
+              publisher.onChanged(changed),
+              waiting.onChanged(changed)
+            ]
             return { dispose: () => parts.forEach((part) => part.dispose()) }
           }
         } else {

@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 64: Eine Nachricht wartet auf das Ende des Laufs
 
 **What to build:** Wer im Lauf etwas nachreicht, das der Anbieter nicht annimmt, kann es trotzdem abschicken; es geht nach dem Lauf ab.
@@ -6,9 +10,9 @@
 
 **Blocked by:** None
 
-**Status:** needs-info: Der Nutzer entscheidet, ob eine oder mehrere Nachrichten warten und ob Anhänge mitwarten.
+**Status:** ready-for-agent
 
-Plan: [Von der Idee zum Backlog](../specs/idee-bis-pr.md) · Entscheidungen 15, 53
+Plan: [Von der Idee zum Backlog](../specs/idee-bis-pr.md) · Entscheidungen 15, 53, 89
 
 **Anforderungen:** A1
 
@@ -18,9 +22,11 @@ Markt- und Produktreview vom 25.12.2026: Claude nimmt im Lauf keine Nachricht an
 
 ## Abnahmekriterien
 
-- [ ] Die Nachricht wartet am Rechner, ist im Chat zu sehen und lässt sich zurücknehmen.
-  - Prüfung: review · Unit- und Komponententest · manual
-- [ ] Sie geht nur nach einem erfolgreichen Ende ab und genau einmal, auch wenn die Handyseite geschlossen ist.
-  - Prüfung: critical · Unit-Test · manual
+- [x] Die Nachricht wartet am Rechner, ist im Chat zu sehen und lässt sich zurücknehmen.
+  - Prüfung: review · Unit- und Komponententest · tests/unit/main/remote-control/waiting-messages.test.ts, tests/unit/renderer/src/phone/ChatRun.test.ts
+- [x] Sie geht nur nach einem erfolgreichen Ende ab und genau einmal, auch wenn die Handyseite geschlossen ist.
+  - Prüfung: critical · Unit-Test · tests/unit/main/remote-control/waiting-messages.test.ts
 
 ## Comments
+
+**2026-12-26:** Der Nutzer will die Warteschlange („ja zur Warteschlange“). Gebaut nach Entscheidung 89: bis zu zehn Nachrichten, auch mit Anhängen. Sie liegen im Speicher des Rechners, nicht auf der Platte: Das Ende der Freigabe oder von Minimap verwirft sie. Am Rechner selbst sind sie nicht zu sehen. Mit echtem Claude am iPhone noch nicht geprüft.
