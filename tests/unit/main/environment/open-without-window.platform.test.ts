@@ -1,5 +1,5 @@
 /** Eine Umgebung ohne Fenster öffnen (agenten-zugriff/47): `openWithoutWindow` und `openEnvironments` auf echten Ordnern. */
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -7,6 +7,8 @@ import { createEnvironmentOpener } from '@src/main/environment'
 
 const environmentPages = vi.fn((): { environment: { path: string } }[] => [])
 const openedWithoutWindow = vi.fn()
+const closedWithoutWindow = vi.fn()
+const worksIn = vi.fn(async (_path: string): Promise<boolean> => false)
 const beforeOpen = vi.fn(async (_path: string): Promise<void> => {})
 const show = vi.fn()
 const remember = vi.fn()
@@ -33,7 +35,9 @@ beforeEach(() => {
     windows: { show, showRecent: vi.fn() },
     mayCloseShells: async () => true,
     beforeOpen,
-    openedWithoutWindow
+    openedWithoutWindow,
+    closedWithoutWindow,
+    worksIn
   } as unknown as Parameters<typeof createEnvironmentOpener>[0])
   ;({ openWithoutWindow, openEnvironments } = opener)
 })
@@ -80,5 +84,91 @@ describe('ohne Fenster (agenten-zugriff/47)', () => {
     folder('spaeter')
     expect(await Promise.all([openWithoutWindow(late), openWithoutWindow(late)])).toEqual([{ ok: true }, { ok: true }])
     expect(beforeOpen).toHaveBeenCalledOnce()
+  })
+})
+
+describe('ein ohne Fenster offener Ordner ist fort (Freigabe P2-1)', () => {
+  const refused = { reason: 'folder-not-found' }
+
+  /** Öffnet einen Ordner und löscht ihn wieder. */
+  async function openedAndGone(name: string): Promise<string> {
+    const path = folder(name)
+    expect(await openWithoutWindow(path)).toEqual({ ok: true })
+    rmSync(path, { recursive: true })
+    return path
+  }
+
+  it('gelöscht: der nächste Aufruf schließt ihn; wieder da, geht er neu auf', async () => {
+    const gone = await openedAndGone('fort')
+    expect(await openWithoutWindow(gone)).toEqual(refused)
+    expect(openEnvironments()).toEqual([])
+    expect(closedWithoutWindow).toHaveBeenCalledOnce()
+    folder('fort')
+    expect(await openWithoutWindow(gone)).toEqual({ ok: true })
+    expect(openEnvironments()).toEqual([gone])
+    expect(openedWithoutWindow).toHaveBeenCalledTimes(2)
+  })
+
+  it('jeder Name desselben Ordners schließt mit; ein anderer Ordner bleibt offen', async () => {
+    const real = folder('ziel')
+    const link = join(root, 'verweis')
+    symlinkSync(real, link, 'junction')
+    const other = folder('daneben')
+    for (const path of [real, link, other]) await openWithoutWindow(path)
+    rmSync(real, { recursive: true })
+    expect(await openWithoutWindow(link)).toEqual(refused)
+    expect(openEnvironments()).toEqual([other])
+    expect(closedWithoutWindow).toHaveBeenCalledOnce()
+  })
+
+  it('an seiner Stelle liegt eine Datei: Auch dann gibt es den Ordner nicht mehr', async () => {
+    const gone = await openedAndGone('ersetzt')
+    writeFileSync(gone, '')
+    expect(await openWithoutWindow(gone)).toEqual(refused)
+    expect(openEnvironments()).toEqual([])
+  })
+
+  it('arbeitet darin noch etwas, bleibt er offen; danach schließt ihn der nächste Aufruf', async () => {
+    const gone = await openedAndGone('arbeit')
+    worksIn.mockResolvedValueOnce(true)
+    expect(await openWithoutWindow(gone)).toEqual({ ok: true })
+    expect(worksIn).toHaveBeenCalledWith(gone)
+    expect(openEnvironments()).toEqual([gone])
+    expect(closedWithoutWindow).not.toHaveBeenCalled()
+    expect(await openWithoutWindow(gone)).toEqual(refused)
+  })
+
+  it('zeigt ihn ein Fenster, auch eins, das erst während der Prüfung aufging, bleibt er offen', async () => {
+    const gone = await openedAndGone('im-fenster')
+    worksIn.mockImplementationOnce(async () => {
+      environmentPages.mockReturnValueOnce([{ environment: { path: gone } }])
+      return false
+    })
+    expect(await openWithoutWindow(gone)).toEqual({ ok: true })
+    expect(openEnvironments()).toEqual([gone])
+    expect(closedWithoutWindow).not.toHaveBeenCalled()
+  })
+
+  // Unter Windows sperrt `chmod` keinen Ordner, und root liest trotzdem.
+  it.skipIf(process.platform === 'win32')('gerade nur nicht lesbar: Er bleibt offen', async () => {
+    const above = folder('gesperrt')
+    const inside = join(above, 'projekt')
+    mkdirSync(inside)
+    await openWithoutWindow(inside)
+    chmodSync(above, 0o000)
+    try {
+      expect(await openWithoutWindow(inside)).toEqual({ ok: true })
+      expect(openEnvironments()).toEqual([inside])
+      expect(worksIn).not.toHaveBeenCalled()
+    } finally {
+      chmodSync(above, 0o700)
+    }
+  })
+
+  it('endet das Token während der Prüfung, gilt der Aufruf nicht; der Ordner bleibt offen', async () => {
+    const path = folder('widerruf')
+    await openWithoutWindow(path)
+    expect(await openWithoutWindow(path, () => false)).toEqual(refused)
+    expect(openEnvironments()).toEqual([path])
   })
 })

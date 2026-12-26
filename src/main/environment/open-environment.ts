@@ -5,6 +5,7 @@
  */
 import { constants } from 'node:fs'
 import { access, realpath, stat } from 'node:fs/promises'
+import { folderProbe } from '../../shared/accounts/folder-answer'
 import type { RecentEnvironment } from '../../shared/environment'
 import { absolutePath, type AbsolutePath, type ConnectionId } from '../../shared/brands'
 import type { Refused } from '../../shared/file-problem'
@@ -13,6 +14,7 @@ import type { RecentEnvironments, StoredEntry } from '../ports/recents'
 import { detailOf, showNotice } from '../page/window-notice'
 import type { DialogHost } from '../ports/host-dialog'
 import { messages } from '../../shared/i18n/current'
+import { asObject } from '../../shared/util/as-object'
 import {
   isRecentEnvironment,
   listRecentEnvironments,
@@ -64,6 +66,26 @@ async function openableFolder(
   return resolved
 }
 
+/** Eine Umgebung ohne Fenster: ihr Ordner und die Frage, ob es ihn noch gibt. */
+interface Unseen {
+  readonly folder: AbsolutePath
+  /** Antwortet der Ordner nicht, etwa auf einem Netzlaufwerk, hält er nur den ersten Aufruf kurz auf. */
+  readonly probe: ReturnType<typeof folderProbe>
+}
+
+const unseen = (folder: AbsolutePath): Unseen => ({
+  folder,
+  probe: folderProbe(async () => {
+    if (!(await stat(folder)).isDirectory()) throw Object.assign(new Error('not a folder'), { code: 'ENOTDIR' })
+  })
+})
+
+/** Fehlt der Ordner sicher? Ein anderer Fehler heißt nur, dass er sich gerade nicht lesen lässt. */
+async function isGone({ probe }: Unseen): Promise<boolean> {
+  const look = await probe.ask()
+  return !!look && 'error' in look && ['ENOENT', 'ENOTDIR'].includes(String(asObject(look.error)['code']))
+}
+
 /** Was das Öffnen von außen braucht. Kommt aus dem Zusammenbau (`app/compose.ts`). */
 interface EnvironmentOpenerParts {
   recents: RecentEnvironments
@@ -78,6 +100,10 @@ interface EnvironmentOpenerParts {
   beforeOpen?(path: AbsolutePath): Promise<void>
   /** Eine Umgebung ist ohne Fenster offen (`openWithoutWindow`). */
   openedWithoutWindow?(): void
+  /** Eine Umgebung ohne Fenster ist nicht mehr offen: Ihren Ordner gibt es nicht mehr. */
+  closedWithoutWindow?(): void
+  /** Arbeitet dort noch etwas? Dann bleibt eine Umgebung ohne Fenster offen, auch wenn ihr Ordner fehlt. */
+  worksIn?(folder: AbsolutePath): Promise<boolean>
 }
 
 /**
@@ -92,7 +118,9 @@ export function createEnvironmentOpener({
   mayCloseShells,
   sandboxOf = async () => undefined,
   beforeOpen = async () => {},
-  openedWithoutWindow = () => {}
+  openedWithoutWindow = () => {},
+  closedWithoutWindow = () => {},
+  worksIn = async () => false
 }: EnvironmentOpenerParts) {
   /** Die Pfade, deren Ordner beim letzten Prüfen fehlte. Die Liste entsteht ohne Warten, „fehlt“ kommt nach. */
   const missing = new Set<string>()
@@ -255,13 +283,36 @@ export function createEnvironmentOpener({
     }
   }
 
-  /** Die Umgebungen ohne Fenster (agenten-zugriff/47): der genannte Pfad und der Ordner, auf den er zeigt. */
-  const withoutWindow = new Map<string, AbsolutePath>()
+  /** Die Umgebungen ohne Fenster (agenten-zugriff/47), je genanntem Pfad der Ordner, auf den er zeigt. */
+  const withoutWindow = new Map<string, Unseen>()
   /** Je Pfad eine Prüfung zugleich: Ein Netzpfad, der nicht antwortet, hält so nur einen Zugriff auf das Dateisystem. */
   const checking = new Map<string, Promise<AbsolutePath | undefined>>()
 
   /**
-   * Öffnet eine Umgebung ohne Fenster, bis die App endet (E80): für `minimap serve --folder` und den Ordner eines
+   * Schließt eine Umgebung ohne Fenster, deren Ordner es nicht mehr gibt, unter jedem Namen. Zeigt sie ein Fenster oder
+   * arbeitet dort noch etwas, bleibt sie offen.
+   */
+  async function closeIfGone(open: Unseen): Promise<boolean> {
+    if (!(await isGone(open)) || (await worksIn(open.folder))) return false
+    if (registry.environmentPages().some(({ environment }) => environment.path === open.folder)) return false
+    for (const [path, { folder }] of withoutWindow) if (folder === open.folder) withoutWindow.delete(path)
+    closedWithoutWindow()
+    return true
+  }
+
+  /** Prüft den Ordner, je Pfad einmal zugleich; `undefined`, wenn er sich nicht öffnen lässt. */
+  function checked(path: string): Promise<AbsolutePath | undefined> {
+    const check =
+      checking.get(path) ??
+      openableFolder(path, beforeOpen)
+        .catch(() => undefined)
+        .finally(() => checking.delete(path))
+    checking.set(path, check)
+    return check
+  }
+
+  /**
+   * Öffnet eine Umgebung ohne Fenster, bis die App endet oder ein Aufruf merkt, dass es ihren Ordner nicht mehr gibt (E80): für `minimap serve --folder` und den Ordner eines
    * Client-Tokens. Sie steht danach in `openEnvironments`, nicht in den zuletzt geöffneten, und niemand sieht einen
    * Hinweis. `stillWanted`: Gilt das Token nach der Prüfung noch? Sonst bleibt der Ordner zu.
    */
@@ -269,24 +320,20 @@ export function createEnvironmentOpener({
     path: string,
     stillWanted: () => boolean = () => true
   ): Promise<{ ok: true } | Refused<'folder-not-found'>> {
-    if (withoutWindow.has(path)) return { ok: true }
-    const check =
-      checking.get(path) ??
-      openableFolder(path, beforeOpen)
-        .catch(() => undefined)
-        .finally(() => checking.delete(path))
-    checking.set(path, check)
-    const resolved = await check
-    if (!resolved || !stillWanted()) return { reason: 'folder-not-found' }
-    withoutWindow.set(path, resolved)
-    openedWithoutWindow()
+    const open = withoutWindow.get(path)
+    const folder = open && !(await closeIfGone(open)) ? open.folder : await checked(path)
+    if (!folder || !stillWanted()) return { reason: 'folder-not-found' }
+    if (!withoutWindow.has(path)) {
+      withoutWindow.set(path, unseen(folder))
+      openedWithoutWindow()
+    }
     return { ok: true }
   }
 
   /** Jede offene Umgebung einmal, die der Fenster zuerst. */
   function openEnvironments(): readonly AbsolutePath[] {
     const shown = registry.environmentPages().map(({ environment }) => environment.path)
-    return [...new Set([...shown, ...withoutWindow.values()])]
+    return [...new Set([...shown, ...[...withoutWindow.values()].map(({ folder }) => folder)])]
   }
 
   /** Fenster, deren Ordnerauswahl noch läuft, nach der Kennung ihrer Verbindung; `null` ohne Fenster. */
