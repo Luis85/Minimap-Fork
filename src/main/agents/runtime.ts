@@ -59,6 +59,7 @@ import type { Logger } from '../ports/logger'
 import type { MinimapAgents } from '../ports/minimap-agents'
 import { deliver } from './deliver'
 import { createBrain, type AgentBrain } from './brain'
+import { createFollowedChats } from './followed-chats'
 import { createHalts } from './halts'
 import { openAgentJournal } from './journal'
 import { createLocks, type Owner } from './locks'
@@ -446,24 +447,13 @@ export function createAgentRuntime(given: AgentRuntimeParts): AgentRuntime {
     }
   })
 
-  let followed: { chats: AgentChats; watch: Disposable } | undefined
-  /** Die Chats, und mit ihnen Pausen und Notstopp: Schaltet der Nutzer die Inbox aus und ein, sind es andere. */
-  function chats(): AgentChats | undefined {
-    const now = given.chats()
-    if (now === followed?.chats) return now
-    followed?.watch.dispose()
-    followed = now && {
-      chats: now,
-      watch: now.follow({
-        changed: messageReceived,
-        emergency(root) {
-          for (const instance of instances.values()) if (instance.root === root) instance.stopThoughts()
-        }
-      })
+  const followed = createFollowedChats(given.chats, {
+    changed: messageReceived,
+    emergency(root) {
+      for (const instance of instances.values()) if (instance.root === root) instance.stopThoughts()
     }
-    return now
-  }
-  const parts: AgentRuntimeParts = { ...given, chats }
+  })
+  const parts: AgentRuntimeParts = { ...given, chats: followed.chats }
   const brain = createBrain(given.thoughts, given)
 
   const served = createServed<Instance>(windows)
@@ -539,7 +529,7 @@ export function createAgentRuntime(given: AgentRuntimeParts): AgentRuntime {
     running: () => [...instances.values()].reduce((sum, instance) => sum + instance.thinking(), 0),
     ownSessions: () => new Set([...instances.values()].flatMap((instance) => instance.sessions())),
     dispose() {
-      followed?.watch.dispose()
+      followed.dispose()
       windows.dispose()
       for (const instance of instances.values()) instance.dispose()
     }
