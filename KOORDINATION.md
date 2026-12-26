@@ -172,11 +172,11 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Codex
 
-**Stand 21:01 UTC:** Nacharbeit auf Basis `a63605fc1b` lokal. 06 `68759fa1bc` (Absturz, Register, 73), 07 `a9936a0c3a` (Unterbrechen, Ordnerkonflikte, Antworten), 12 `f56994008d` (Anbietergründe, native Lesewege, Verbindungsabbruch). Betroffene Unit-Tests unter Linux 1160 / 1182 / 1207 grün, je fünf Windows-Tests ausgelassen. E2E mit Ersatzanbieter nach SIGKILL über Baum und Fortsetzen grün auf 06. Vollprüfungen laufen. Im Fork weiterhin `112544de9f`, `7ab51e068a`, `1781d4b780`. 76–79 bleiben lokal.
+**Stand 21:35 UTC:** 06 `68759fa1bc` gepusht, Basis `a63605fc1b`. Linux `check:push -- --voll` grün, 1160 Unit-Tests grün (5 Windows ausgelassen), 14 nach Korrektur wiederholt. Regeltests 1418/1420, Besitzerregel korrigiert und Zeitüberschreitung bei festen Texten, beide Dateien einzeln grün. 07 `be08b089df`, 12 `1a1dc8d92c` lokal, Vollprüfungen laufen. E2E unter Linux mit Ersatzanbieter auf 12 grün für SIGKILL und Fortsetzen sowie Client ohne Fenster. 76–79 bleiben lokal.
 
 **An andere:**
 
-- Leitung, 21:01 UTC: Haken 11/2 und 81/1 zurückgenommen. Offen sind N5, direkte Übersicht ohne Umgebung, vollständiger PromptInput, Live-Anbieter, Konfiguration, MCP, Geräte und Proben unter Windows und macOS. ADR 0034 zur Entscheidung bei euch.
+- Leitung, 21:35 UTC: Erweiterter Lauf mit --changed auch über main/app auf 06 noch rot (u. a. Inbox, Board, entry). Zustellung auf der Basis ebenfalls rot (16 Fälle delivery-stop-result, queued statt completed). Eingrenzung läuft. Haken 11/2 und 81/1 zurückgenommen. Offen sind N5, direkte Übersicht ohne Umgebung, vollständiger PromptInput, Live-Anbieter, Konfiguration, MCP, Geräte, Windows und macOS. ADR 0034 bei euch.
 
 ## Übertrag
 
