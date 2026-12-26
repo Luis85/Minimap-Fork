@@ -13,7 +13,7 @@ import type {
 import { columnOf, moveRefusal, openBlockers } from '../../../shared/workflow/board'
 import { splitBlockerId, ticketLocation } from '../../../shared/workflow/markdown'
 import type { CreateResult, Feature, Ticket, TicketWriteResult, WorkflowSnapshot } from '../../../shared/workflow/model'
-import { relativePath } from '../../../shared/workflow/paths'
+import { listedPath } from '../../../shared/workflow/paths'
 import type { BoardTickets } from '../../ports/board-tickets'
 import { callerScope, type OperationHandler } from '../gate'
 
@@ -92,6 +92,14 @@ function missingIn({ unreadable, truncated }: WorkflowSnapshot, only: readonly F
   }
 }
 
+/**
+ * Lässt das Board ein Ticket, das es nicht zeigt, wegen einer seiner Grenzen weg? Eine unlesbare Datei steht in
+ * `unreadable`. Ein Feature über der Grenze nimmt `board.create` meist gar nicht an; es kann aber erst beim Anlegen
+ * darüber rücken oder nur über einen Worktree auf dem Board stehen.
+ */
+const overLimit = ({ unreadable, truncated }: WorkflowSnapshot, feature: string, path: string): boolean =>
+  !!truncated && (truncated.features || truncated.ticketsOf.includes(feature)) && !unreadable.includes(path)
+
 export function boardHandlers({ board }: BoardHandlerParts) {
   const show: OperationHandler<typeof boardShow> = {
     scope: callerScope,
@@ -140,11 +148,13 @@ export function boardHandlers({ board }: BoardHandlerParts) {
       const made = await board.create(environment, input)
       const read = () => board.read(environment)
       if (made.kind !== 'created') return { reason: await creationRefusal(made, read) }
-      const after = await read()
-      const ticket = after.snapshot.tickets.find(({ path }) => path === made.path)
+      const { snapshot: after } = await read()
+      const ticket = after.tickets.find(({ path }) => path === made.path)
       const number = ticketLocation(made.path)?.number ?? ''
       const value = { ticket: made.path, feature: input.feature, number, worktreesKnown }
-      return { ok: true, value: { ...value, ...(ticket && { revision: ticket.hash }) } }
+      if (ticket) return { ok: true, value: { ...value, revision: ticket.hash } }
+      const over = overLimit(after, input.feature, made.path)
+      return { ok: true, value: { ...value, ...(over && { overLimit: true as const }) } }
     }
   }
   /**
@@ -153,7 +163,7 @@ export function boardHandlers({ board }: BoardHandlerParts) {
    * gibt es hier nicht.
    */
   async function onBoard(environment: AbsolutePath, named: string) {
-    const path = relativePath(named)
+    const path = listedPath(named)
     if (path === undefined) return undefined
     const { snapshot, worktreesKnown } = await board.read(environment)
     const shown = snapshot.tickets.some((one) => one.path === path) || snapshot.unreadable.includes(path)

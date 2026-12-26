@@ -7,14 +7,18 @@
  */
 import type { EntryPath } from '../brands'
 import { ISSUE_FILE, ticketLocation } from './markdown'
-import { relativePath } from './paths'
+import { listedPath, relativePath } from './paths'
 
 /** Der Ordner der Ideen im Basisordner (ADR 0036); er ist kein Bereich. */
 const IDEAS_FOLDER = 'ideen'
 
 /** Ein Ticket im Basisordner, relativ zur Umgebung; `undefined`, wenn `path` keines ist. */
-export function ticketTarget(root: string, path: string): EntryPath | undefined {
-  const relative = relativePath(path)
+export const ticketTarget = (root: string, path: string): EntryPath | undefined => ticketIn(root, relativePath(path))
+
+/** Wie `ticketTarget`, auch mit Namen, die Windows nicht kennt (`listedPath`): zum Ändern eines Tickets, das es gibt. */
+export const listedTicket = (root: string, path: string): EntryPath | undefined => ticketIn(root, listedPath(path))
+
+function ticketIn(root: string, relative: EntryPath | undefined): EntryPath | undefined {
   if (!relative || !relative.startsWith(`${root}/`) || !ticketLocation(relative)) return undefined
   if (relative.split('/').length !== root.split('/').length + 3) return undefined
   return relative

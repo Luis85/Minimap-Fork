@@ -7,6 +7,7 @@ import { createFeature } from '@src/main/workflow/write-feature'
 import { editFeature, linkFeatureSession, unlinkFeatureSession } from '@src/main/workflow/write-spec'
 import { setFeatureSunset } from '@src/main/workflow/write-sunset'
 import { createTicket, updateTicket } from '@src/main/workflow/write-ticket'
+import { memoryFiles } from '@tests/fakes/memory-files'
 import { sid, sids } from '@tests/fakes/session-id'
 import {
   config,
@@ -85,6 +86,18 @@ describe('Archiv und eingestellte Features', () => {
       sunsetReason: ''
     })
     expect((await ticketAt('.scratch/a/issues/01-eins.md')).status).toBe('wontfix')
+  })
+
+  it('stellt auch Tickets ein, deren Name unter Windows nicht erlaubt ist (BOARD67-13)', async () => {
+    const path = '.scratch/a/issues/05-was?.md'
+    const files = memoryFiles({ '.scratch/a/spec.md': '# Alpha\n', [path]: ticketText('needs-triage') })
+    expect(await setFeatureSunset(write({ files }), { feature: 'a', reason: '' })).toEqual({
+      kind: 'saved',
+      tickets: 1
+    })
+    expect(await files.readText(environment, entryPath(path))).toMatchObject({
+      text: expect.stringContaining('**Status:** wontfix')
+    })
   })
 
   it('legt beim Einstellen eine fehlende spec.md an und weist fremde Features ab', async () => {

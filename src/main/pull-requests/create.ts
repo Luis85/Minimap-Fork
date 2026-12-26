@@ -71,7 +71,8 @@ export function createCreation(parts: PrParts) {
   async function presentFor(w: Workspace, input: PrCreate): Promise<PrResult<PullRequest> | undefined> {
     const { branch } = input
     const found = w.view.items.find((p) => open(p) && p.branch === branch)
-    if (found && !found.damage) return duplicate(found, input)
+    // Zwei Fassungen sind kein Schaden: Der Pull Request ist da, nur nicht speicherbar.
+    if (found && (!found.damage || found.damage.kind === 'copies')) return duplicate(found, input)
     // Auch wenn der Pull Request der beschädigten Akte schon fertig wäre: Das sagt sie nicht sicher.
     const damage = (await damagedFor(files, w.catalog, branch)) ?? found?.damage
     return damage && { reason: 'damaged', damage }

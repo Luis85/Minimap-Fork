@@ -6,12 +6,13 @@ import type { createPullRequests } from './index'
 
 type Service = Pick<ReturnType<typeof createPullRequests>, 'list' | 'change'>
 
-/** Warum mit einem Pull Request gerade nichts geht: Seine Akten widersprechen sich, oder sie ließ sich nicht lesen. */
+/** Warum mit einem Pull Request gerade nichts geht: Es ist offen, welche Kopie seiner Akte gilt, oder sie ließ sich nicht lesen. */
 export function lockedBy(
   { conflicts }: Pick<Catalog, 'conflicts'>,
   { id, damage }: PullRequest
-): 'conflict' | 'damaged' | undefined {
-  if (conflicts.has(id)) return 'conflict'
+): 'copies' | 'damaged' | undefined {
+  // Eine beschädigte Datei geht vor: Erst danach steht fest, ob zwei Fassungen bleiben.
+  if (conflicts.has(id)) return damage && damage.kind !== 'copies' ? 'damaged' : 'copies'
   return damage?.unread ? 'damaged' : undefined
 }
 

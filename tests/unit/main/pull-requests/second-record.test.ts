@@ -274,6 +274,16 @@ describe('mit mehreren Arbeitskopien', () => {
     const merged = project({ [file]: broken }, [[second, { [file]: healthy }, 'zweig']])
     expect(await merged.create('zweig', { reuse: true })).toMatchObject({ value: { branch: 'zweig' } })
   })
+
+  it('ist eine Akte in zwei Fassungen kein Schaden: Ihr Branch ist belegt (native-pull-requests/33)', async () => {
+    const { create, stored } = project({}, [
+      [second, { [file]: record('branch: zweig') }],
+      [third, { [file]: record('branch: zweig\nstage: design') }]
+    ])
+    const before = stored()
+    expect(await create('zweig')).toEqual({ reason: 'conflict' })
+    expect(stored()).toBe(before)
+  })
 })
 
 it('der Abgleich legt keine Akte an und gleicht neben einer beschädigten weiter ab', async () => {
