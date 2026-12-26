@@ -64,12 +64,12 @@ Gerade vergebene Dateien, bitte sonst niemand ändern:
 
 ## Umsetzung
 
-**Stand:** (12:14 UTC, 26. Dezember 2026) Paket 03, Branch `paket/03-board`, zuletzt gepusht `e4353d9983`; `c0b767455b` ist darin.
+**Stand:** (12:31 UTC, 26. Dezember 2026) Paket 03, Branch `paket/03-board`, Teillieferung `25e97695`; `c0b767455b` ist darin.
 
 - In der Prüfspalte: agenten-zugriff/44 und 48, workflow-board/75. Nutzbar, ein Kriterium offen: agenten-zugriff/42.
-- Gebaut, noch nicht gepusht (`check:push` war rot, die Behebung wird gerade zusammengeführt): workflow-board/71, 77, 78 und 79.
+- Neu in der Teillieferung: workflow-board/71, 77, 78 und 79 (Code; bei 79 fehlen Doku und Belege, dazu ist eine Frage beim Nutzer).
 - In Arbeit: geteilte-domaene/11, Nacharbeit zu 77 und 42, eigene Gegenprüfung von 42, 44, 48, 71, 75, 77 und 78.
-- Danach: workflow-board/73, dann 72 und 80 bis 87 sowie 88 bis 91.
+- Ebenfalls in Arbeit: workflow-board/73, danach in zwei Strängen 72 und 80 bis 87 sowie 88 bis 91.
 - Nicht geprüft: gemeinsamer E2E-Lauf, `npm run check`, `quality:change`; Windows und macOS gar nicht.
 - Rot nur wegen dieses Containers: `git-panel-native.test.ts` (`ssh-keygen` fehlt), `package-sources.test.ts` (Git 2.43, Minimap verlangt 2.45), vermutlich ebenso `git/events.real-git.test.ts`.
 
