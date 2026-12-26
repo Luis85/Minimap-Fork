@@ -173,13 +173,11 @@ async function readWorktrees(
     return { view: shown, changed: listed ?? last[path] ?? [], committed }
   })
   // In der Reihenfolge der Liste, nicht in der, in der die Blicke fertig wurden: `sameLooks` vergleicht auch sie.
-  const changed: Record<string, readonly string[]> = {}
-  const committed: Record<string, readonly string[]> = {}
-  for (const look of looked) {
-    changed[look.view.path] = look.changed
-    if (look.committed) committed[look.view.path] = look.committed
+  return {
+    views: looked.map(({ view }) => view),
+    changed: Object.fromEntries(looked.map(({ view, changed }) => [view.path, changed])),
+    committed: Object.fromEntries(looked.flatMap(({ view, committed }) => (committed ? [[view.path, committed]] : [])))
   }
-  return { views: looked.map(({ view }) => view), changed, committed }
 }
 
 /**
