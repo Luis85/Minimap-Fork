@@ -57,3 +57,6 @@ Plan: [Zielbild](https://github.com/MichaelKayos/Minimap/blob/feature/remote-sit
   - **Abweichung vom Clickdummy:** Lange Titel im Chat behalten zwei Zeilen (bis 134). Quer steht die Leiste in einer Zeile. Der Name des Rechners fehlt im Kopf, weil die Seite ihn nicht kennt.
   - Die Vorlagen von Nuxt UI liegen je Worktree in `artifacts/phone-ui/`, nicht im gemeinsamen `node_modules`. Die neuen Pakete stehen in der Liste für die Lizenzdatei.
   - Am iPhone nicht geprüft. E2E, volle Typprüfung und der Bericht über den Einstieg der App laufen erst in der CI.
+- 26.12.2026, Umsetzung: Zwei Fehler nach dem Push, beide von der CI gefunden.
+  - Zwei alte Prototypen banden den ersetzten Kopf und die Leiste ein; sie haben jetzt ihre eigene frühere Fassung.
+  - Der Server ersetzt beim Ausliefern den Kopf der Seite und strich dabei `class="dark"`: Nuxt UI hätte helle Farben gezeigt. Meine Messung lief ohne diesen Server und sah es nicht. Er behält jetzt, was dort steht; ein Test prüft es am echten Bau.

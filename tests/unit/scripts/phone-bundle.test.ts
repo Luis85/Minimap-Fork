@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { join, relative } from 'node:path'
 import { promisify } from 'node:util'
 import { afterAll, beforeAll, expect, it } from 'vitest'
+import { personalized } from '@src/main/adapters/remote-control/page-files'
 
 let folder: string
 let html: string
@@ -27,7 +28,13 @@ it('hat kein Skript und keinen Stil in der Seite und lädt nur eigene Dateien', 
   const targets = [...html.matchAll(/(?:src|href)="([^"]+)"/g)].map((match) => match[1]!)
   expect(targets.length).toBeGreaterThan(2)
   expect(targets.filter((target) => !/^\/[\w./-]+$/.test(target))).toEqual([])
-  expect(html).toContain('<html lang="de" data-scope="">')
+})
+
+it('behält ihr dunkles Thema, wenn der Server Sprache und Kennung einsetzt', () => {
+  const served = personalized({ data: html, kind: 'text/html' }, 'en', 'kennung', 'fassung')
+  expect(served.match(/<html[^>]*>/)?.[0]).toBe(
+    '<html class="dark" lang="en" data-scope="kennung" data-version="fassung">'
+  )
 })
 
 it('bindet Schriften als Dateien ein, nichts als data: oder aus dem Internet', async () => {

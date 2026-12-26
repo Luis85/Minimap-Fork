@@ -6,7 +6,7 @@ Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
 **In Arbeit:** 138, der Code steht und die Tests dazu laufen, es fehlen Typprüfung und ESLint. Danach 142 und 139. 132 ist gepusht, siehe „An die Projektleitung“. 133 liegt angehalten im örtlichen Zweig `halt/remote-control-133`.
 
-**CI:** 132 war auf `f2e4054c8e` rot: Vier alte Prototypen banden den ersetzten Kopf der Seite ein. Behoben, die CI läuft neu. Übrige Typen, oxlint und fallow waren grün; Unit-Tests und E2E liefen noch nicht.
+**CI:** 132 war auf `bd049f52a2` noch einmal rot, mit einem echten Fehler: Beim Ausliefern strich der Server das dunkle Thema aus dem Kopf der Seite, Nuxt UI hätte beim Nutzer helle Farben gezeigt. Behoben und am echten Bau geprüft, die CI läuft neu. Alles andere war grün, auch E2E. `f2e4054c8e` und `bd049f52a2` bitte nicht übernehmen.
 
 **128:** Neuer Wert gelesen und im Ticket eingetragen.
 

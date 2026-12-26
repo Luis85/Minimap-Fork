@@ -36,12 +36,14 @@ export function pageVersion(files: PageFiles): string {
 }
 
 /**
- * Setzt Sprache, Kennung der Freigabe und Fassung in den Kopf der Seite. Unter der Kennung merkt sich das Handy seinen
- * Zugang; an der Fassung erkennt eine offene Seite, dass der Rechner inzwischen eine neuere hat.
+ * Setzt Sprache, Kennung der Freigabe und Fassung in den Kopf der Seite. Was sie dort sonst trägt, bleibt, etwa ihr
+ * Thema. Unter der Kennung merkt sich das Handy seinen Zugang; an der Fassung erkennt eine offene Seite, dass der Rechner
+ * inzwischen eine neuere hat.
  */
 export function personalized({ data }: PageFile, language: Language, scope: string, version: string): string {
   return String(data).replace(
-    /<html[^>]*>/,
-    `<html lang="${language}" data-scope="${scope}" data-version="${version}">`
+    /<html([^>]*)>/,
+    (_tag, own: string) =>
+      `<html${own.replaceAll(/ (?:lang|data-scope)="[^"]*"/g, '')} lang="${language}" data-scope="${scope}" data-version="${version}">`
   )
 }
