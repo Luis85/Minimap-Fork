@@ -12,7 +12,7 @@ import { AGENT_API_VERSION } from '@src/shared/agent-api/define-operation'
 import type { SettingKey } from '@src/shared/settings'
 import { holds } from '@src/shared/util/async-iterable'
 import { fakeMcpHttpHost, memoryTokenFile } from '@tests/fakes/mcp-endpoint'
-import { noBoard } from '@tests/fakes/agent-board'
+import { noServices } from '@tests/fakes/agent-board'
 import { windowlessCore } from '@tests/fakes/core-status'
 import { noEcsModel } from '@tests/fakes/ecs-model'
 import { look } from '@tests/support/operation-probe'
@@ -75,7 +75,7 @@ async function setup(on = true, more: Partial<Parameters<typeof composeAgentApi>
     views: noViews,
     ecsModel: noEcsModel,
     core: windowlessCore(),
-    board: noBoard,
+    services: noServices,
     boardRoot: async () => '.scratch',
     show: noShow,
     autopilots: noProposals,

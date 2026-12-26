@@ -14,7 +14,7 @@ import { boardCreateTicket, boardMoveTicket, boardShow } from '@src/shared/agent
 import { entryPath } from '@src/shared/brands'
 import { configText } from '@src/shared/workflow/repo-config'
 import type { ViewWithChanges } from '@src/shared/workflow/worktree-tickets'
-import { boardParts } from '@tests/fakes/agent-board'
+import { boardParts, servicesWith } from '@tests/fakes/agent-board'
 import {
   contentsOf,
   DATA_NAME,
@@ -77,7 +77,7 @@ function boards(worktrees?: readonly ViewWithChanges[]) {
   const allowed = () => ({ ok: true as const, level: 'control' as const })
   const gate = createAgentApiGate({
     operations: [boardShow, boardCreateTicket, boardMoveTicket],
-    handlers: boardHandlers({ board }),
+    handlers: boardHandlers({ services: servicesWith(board) }),
     access: { check: allowed, peek: allowed }
   })
   const ask = (operation: string, input: object = {}) =>
