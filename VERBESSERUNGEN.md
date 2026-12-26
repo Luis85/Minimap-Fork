@@ -31,6 +31,10 @@ Learnings, Probleme im Ablauf und Vorschläge, gesammelt während der Umsetzung.
 
 ### Umsetzung
 
+- 26.12.: Drei Schreiber auf 4 Kernen und 15 GB: Drei Typprüfungen zugleich brachten den Kernel dazu, einen Prozess zu beenden. Eine gemeinsame Sperre half, doch ein Lauf der ganzen Suite hielt sie über 30 Minuten, und `check:push` lief in die Zeitgrenze. Vorschlag: höchstens zwei Schreiber je Container, die Sperre nur für einen Befehl halten, die ganze Suite nur am Ende.
+- 26.12.: Neben `check:push` gibt es keinen Hinweis auf eine zu alte Git-Version; zwei rote Tests kosteten Zeit bei der Ursache. Vorschlag: Die Tests mit echtem Git nennen die nötige Version, wenn sie fehlt.
+- 26.12.: Fast jeder Merge zwischen zwei Teilen hatte Konflikte in `docs/architecture.md`, weil ein Absatz eine Zeile ist. Vorschlag: neue Themen als eigener Punkt, Aufzählungen wie „Bisher: …“ weglassen.
+
 ### Codex
 
 - 26.12.: Die Entfernungsproben prüfen HEAD. Ein Lauf vor dem Commit prüfte noch die alten Imports und kostete mehrere Minuten. Erst lokal committen, dann die Probe starten.

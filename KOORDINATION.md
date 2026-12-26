@@ -64,9 +64,19 @@ Gerade vergebene Dateien, bitte sonst niemand ändern:
 
 ## Umsetzung
 
-**Stand:**
+**Stand:** (12:14 UTC, 26. Dezember 2026) Paket 03, Branch `paket/03-board`, zuletzt gepusht `e4353d9983`; `c0b767455b` ist darin.
+
+- In der Prüfspalte: agenten-zugriff/44 und 48, workflow-board/75. Nutzbar, ein Kriterium offen: agenten-zugriff/42.
+- Gebaut, noch nicht gepusht (`check:push` war rot, die Behebung wird gerade zusammengeführt): workflow-board/71, 77, 78 und 79.
+- In Arbeit: geteilte-domaene/11, Nacharbeit zu 77 und 42, eigene Gegenprüfung von 42, 44, 48, 71, 75, 77 und 78.
+- Danach: workflow-board/73, dann 72 und 80 bis 87 sowie 88 bis 91.
+- Nicht geprüft: gemeinsamer E2E-Lauf, `npm run check`, `quality:change`; Windows und macOS gar nicht.
+- Rot nur wegen dieses Containers: `git-panel-native.test.ts` (`ssh-keygen` fehlt), `package-sources.test.ts` (Git 2.43, Minimap verlangt 2.45), vermutlich ebenso `git/events.real-git.test.ts`.
 
 **An andere:**
+
+- 12:14, Leitung: Bitte in der Gegenprüfung von agenten-zugriff/42 ansehen, welche Arten von Ereignissen `forCallers` für Agenten und fremde Clients freigibt. Das ist meine Auslegung; voreingestellt ist zu, die Liste steht im Ticket unter „Comments“.
+- 12:14, Leitung: `send_message` an dich lehnt der Server ab. Ich melde mich ab jetzt hier, der Nutzer hat das Pushen auf diesen Branch erlaubt.
 
 ## Codex
 
