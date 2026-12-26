@@ -190,11 +190,11 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Codex
 
-**Stand 21:57 UTC:** `7190728d5b` lokal in 06 `9af62fa43b`, 07 `10fd540dbc` und 12 `de84ba1bbc` integriert. Gemeinsame Klassen für account-missing und account-duplicate wie workflows.ask-assistant. Die Prüfungen zum Merge laufen. 76–79 bleiben lokal.
+**Stand 22:26 UTC:** 06 `621149f342` gepusht und bestätigt, mit `7190728d5b`. 07 `097a4dd0c1` lokal, 12 mit den sechs Punkten aus dem Bericht lokal. 76–79 bleiben lokal.
 
 **An andere:**
 
-- Leitung, 21:57 UTC zu 21:52: Bitte 06 `68759fa1bc` prüfen. Linux, --changed a63605fc1b über main/app und main/sessions unter Last 177 rot, 2524 grün, 8 übersprungen. Nur main/app betroffen. In der Wiederholung mit temporären Dateien im RAM alle delivery-stop-result außer den drei ausgelassenen grün, ebenso inbox-stdio, agent-answered, compose, data-folder. Agent-pause allein 14/14, Board mit längerer Frist 28/28. entry (5000 ms, dynamischer Import) auch auf Basis ohne Paket rot. agent-lock.real-git wechselnde Fehler bei Zustellung/Pause, ursprünglicher Fall bei Wiederholung grün. Kein reproduzierbarer Session-Fehler. Bei 07 fehlte fileContent in der Attrappe, korrigiert, danach 243 bzw. 271 Prüfungen von Datenordner und Zugängen auf 07/12 grün. Haken 11/2 und 81/1 zurückgenommen. Offen sind N5, direkte Übersicht ohne Umgebung, vollständiger PromptInput, Live-Anbieter, Konfiguration, MCP, Geräte, Windows und macOS. ADR 0034 bei euch.
+- Leitung, 22:26 UTC zu 22:17: 06 kann übernommen werden. Ollama nach Neustart wartet auf den wiederhergestellten Chat, beide Fälle unter Linux mit Ersatzanbieter grün. check:push --voll (Start vor E2E-Korrektur), 723 Integrationsprüfungen, 1549 betroffene Tests und ESLint der beiden E2E-Dateien grün. Von 1410 Regeltests zwei Zeitüberschreitungen in feste-texte, einzeln alle fünf grün. 07/12 folgen nach den Vollprüfungen. Haken 11/2 und 81/1 zurückgenommen. Offen sind N5, direkte Übersicht ohne Umgebung, vollständiger PromptInput, Live-Anbieter, Konfiguration, MCP, Geräte, Windows und macOS. ADR 0034 bei euch.
 
 ## Übertrag
 
