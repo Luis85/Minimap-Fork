@@ -71,7 +71,7 @@ const PAGE = {
   built: (share: string) => `gebaut, das sind ${share}`,
   proven: 'belegt, warten auf deine Abnahme',
   open: 'noch offen',
-  delivered: 'im Hauptprojekt',
+  delivered: 'in main',
   usd,
   costNote: 'Verbrauch zu Listenpreisen',
   /** Steht unter der Summe, sobald die Kosten gemessen sind. */
@@ -121,7 +121,7 @@ const PAGE = {
   sum: 'Zusammen',
   areas: 'Tickets nach Bereich, gebaut von allen',
   milestoneStates: {
-    delivered: 'im Hauptprojekt',
+    delivered: 'in main',
     proven: 'belegt',
     built: 'gebaut, wird geprüft',
     started: 'im Bau',
@@ -214,7 +214,7 @@ export const TEXT = {
   },
   text: {
     progress: (total: number, built: number, proven: number, delivered: number) =>
-      `${count(built)} von ${tickets(total)} gebaut, ${count(proven)} belegt, ${count(delivered)} im Hauptprojekt`,
+      `${count(built)} von ${tickets(total)} gebaut, ${count(proven)} belegt, ${count(delivered)} in main`,
     figures: (title: string, parts: readonly string[]) => `${title}: ${parts.join(', ')}`,
     ready: (n: number) => `${count(n)} jetzt baubar`,
     yours: (n: number) => `${count(n)} für dich`,
@@ -240,8 +240,8 @@ export const TEXT = {
         : `Von ${count(total)} Meilensteinen ist noch keiner fertig gebaut.`,
     delivered: (delivered: number) =>
       delivered
-        ? `Im Hauptprojekt ${delivered === 1 ? 'ist' : 'sind'} ${tickets(delivered)} angekommen.`
-        : 'Im Hauptprojekt ist noch nichts angekommen.',
+        ? `In main ${delivered === 1 ? 'ist' : 'sind'} ${tickets(delivered)} angekommen.`
+        : 'In main ist noch nichts angekommen.',
     severe: (all: number, worst: number) =>
       all === 1
         ? `1 ${worst ? 'sehr ' : ''}schwerer Befund ist offen.`

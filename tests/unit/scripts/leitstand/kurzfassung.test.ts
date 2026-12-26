@@ -19,7 +19,7 @@ describe('Fortschritt und Übertragenes', () => {
     ]
     expect(whereOf(milestones, ['Der Bon kommt als Nächstes.'])).toEqual([
       '2 von 1.502 Tickets sind gebaut, das sind 0\u00A0%, 1 davon belegt. Fertig gebaut ist 1 von 2 Meilensteinen.',
-      'Im Hauptprojekt ist noch nichts angekommen.',
+      'In main ist noch nichts angekommen.',
       'Der Bon kommt als Nächstes.'
     ])
   })
@@ -30,12 +30,12 @@ describe('Fortschritt und Übertragenes', () => {
       { total: 1, built: 1 },
       [
         '1 von 1 Ticket ist gebaut, das sind 100\u00A0%, belegt ist noch keines.',
-        'Im Hauptprojekt ist noch nichts angekommen.'
+        'In main ist noch nichts angekommen.'
       ]
     ],
     [
       { total: 4, delivered: 1 },
-      ['1 von 4 Tickets ist gebaut, das sind 25\u00A0%, 1 davon belegt.', 'Im Hauptprojekt ist 1 Ticket angekommen.']
+      ['1 von 4 Tickets ist gebaut, das sind 25\u00A0%, 1 davon belegt.', 'In main ist 1 Ticket angekommen.']
     ],
     [{ total: 0 }, []]
   ])('richten sich nach den Zahlen %j', (counts, sentences) => {

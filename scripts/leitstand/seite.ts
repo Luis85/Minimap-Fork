@@ -112,7 +112,7 @@ function progress({ progress: p, quota }: Overview, print: boolean, t: PageText)
   const counted = p.total
     ? figure(t.count(p.total), t.total(p.total)) +
       figure(t.count(p.built), t.built(builtShare(p, t))) +
-      // Was schon im Hauptprojekt ist, wartet auf keine Abnahme mehr.
+      // Was schon in main ist, wartet auf keine Abnahme mehr.
       figure(t.count(p.proven - p.delivered), t.proven) +
       figure(t.count(p.total - p.built), t.open) +
       figure(t.count(p.delivered), t.delivered)
