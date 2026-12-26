@@ -30,25 +30,22 @@ export const createTicketImages =
     const seen = seenBy(files, caller)
     const folderOf = async (ticket: string) =>
       (await copyOfTicket(board.state, seen, environment, ticket)) ?? environment
-    /** Gilt nach dem Lesen eine andere Fassung als davor, zählt deren Bild. */
-    async function current<T>(ticket: string, read: (folder: AbsolutePath) => Promise<T>): Promise<T> {
-      const folder = await folderOf(ticket)
-      const result = await read(folder)
-      const now = await folderOf(ticket)
-      return now === folder ? result : read(now)
+    async function readAt(folder: AbsolutePath, ticket: string, src: string) {
+      const image = await readTicketImage(seen, folder, ticket, src, 'whole')
+      return image.kind === 'image' ? { kind: image.kind, folder, mimeType: image.mimeType, data: image.data } : image
     }
     return {
-      find: (ticket, src) =>
-        current(ticket, async (folder) => {
-          const image = await readTicketImage(seen, folder, ticket, src)
-          return image.kind === 'image' ? { kind: image.kind, folder, mimeType: image.mimeType } : image
-        }),
-      read: (ticket, src) =>
-        current(ticket, async (folder) => {
-          const image = await readTicketImage(seen, folder, ticket, src, 'whole')
-          return image.kind === 'image'
-            ? { kind: image.kind, folder, mimeType: image.mimeType, data: image.data }
-            : image
-        })
+      async find(ticket, src) {
+        const folder = await folderOf(ticket)
+        const image = await readTicketImage(seen, folder, ticket, src)
+        return image.kind === 'image' ? { kind: image.kind, folder, mimeType: image.mimeType } : image
+      },
+      async read(ticket, src) {
+        const folder = await folderOf(ticket)
+        const image = await readAt(folder, ticket, src)
+        // Gilt nach dem Lesen eine andere Fassung als davor, zählt deren Bild.
+        const now = await folderOf(ticket)
+        return now === folder ? image : readAt(now, ticket, src)
+      }
     }
   }

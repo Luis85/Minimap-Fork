@@ -74,19 +74,17 @@ export const servicesWith = (
     log: { error: () => {} }
   })
 
-/** Die Dienste je Umgebung über diesen Dateien; `state`: das Board eines Tests mit seinen Worktrees. */
-export function servicesOver(files: EnvironmentFiles, state?: BoardState): EnvironmentServices {
+/** Die Dienste je Umgebung über diesen Dateien. */
+export function servicesOver(files: EnvironmentFiles): EnvironmentServices {
   const parts = boardParts(files)
-  const board = state ? { ...parts.board, state } : parts.board
-  return servicesWith(createAgentBoard({ ...parts, board }), (environment) =>
-    createTicketImages({ board, files }, environment)
-  )
+  return servicesWith(createAgentBoard(parts), (environment) => createTicketImages(parts, environment))
 }
 
+const noBoard: AgentBoard = () => ({ read: unasked, config: unasked, create: unasked, update: unasked })
+
 /** Die Dienste, wo ein Test keinen fragt. */
-export const noServices: EnvironmentServices = servicesWith(() => ({
-  read: unasked,
-  config: unasked,
-  create: unasked,
-  update: unasked
-}))
+export const noServices: EnvironmentServices = servicesWith(noBoard)
+
+/** Nur die Bilder der Tickets, über dem Board eines Tests mit seinen Worktrees (workflow-board/74). */
+export const ticketImagesOver = (files: EnvironmentFiles, state: BoardState): EnvironmentServices =>
+  servicesWith(noBoard, (environment) => createTicketImages({ board: { state }, files }, environment))

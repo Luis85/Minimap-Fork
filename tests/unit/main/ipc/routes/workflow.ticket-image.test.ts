@@ -12,7 +12,7 @@ import { createConnectionScopes } from '@src/main/page/connection-scope'
 import { routeWorkflow, type WorkflowParts } from '@src/main/ipc/routes/workflow'
 import type { WindowConnection as Page } from '@src/main/ports/connection'
 import type { EnvironmentFiles } from '@src/main/ports/environment-files'
-import { servicesOver } from '@tests/fakes/agent-board'
+import { ticketImagesOver } from '@tests/fakes/agent-board'
 import { routeHarness } from '@tests/support/route-harness'
 import { asContents, createFakeWebContents } from '@tests/unit/fake-window'
 import { createSerially, type BoardState } from '@src/main/workflow/board'
@@ -72,7 +72,7 @@ describe('Ticketbilder der geltenden Fassung (architecture/48)', () => {
       board: { state },
       registry,
       images,
-      services: servicesOver(environmentFiles, state),
+      services: ticketImagesOver(environmentFiles, state),
       scopeOf
     } as unknown as WorkflowParts
     const route = routeHarness<Page>((router) => routeWorkflow(router, parts))
