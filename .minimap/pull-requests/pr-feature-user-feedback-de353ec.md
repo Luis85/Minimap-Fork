@@ -3,8 +3,6 @@ schema_version: 3
 id: "pr-feature-user-feedback-de353ec"
 title: "User Feedback"
 stage: "design"
-assignees:
-  - "Luis85"
 claim:
   status: "claimed"
   since: "2026-12-26T14:33:20.727Z"
@@ -15,13 +13,53 @@ branch: "feature/user-feedback"
 base: "feature/remote-sitemap"
 worktree: ".claude/worktrees/feature-user-feedback"
 created_at: "2026-12-26T14:33:20.727Z"
-updated_at: "2026-12-26T14:41:08.144Z"
-github: null
+updated_at: "2026-12-26T14:48:08.125Z"
+github:
+  number: 390
+  url: "https://github.com/MichaelKayos/Minimap/pull/390"
+  node_id: "PR_kwDOWAAyNc8AAAABaYMwmg"
+  state: "open"
+  draft: true
+  author: "Luis85"
+  assignees:
+    - "Luis85"
+  labels:
+    - "claimed"
+    - "stage:design"
+  milestone: null
+  head_sha: "617f36f6ee711e1fe65fb615534e646a712feff4"
+  head_repository: "MichaelKayos/Minimap"
+  cross_repository: false
+  maintainer_can_modify: false
+  mergeable: "mergeable"
+  merge_state: "unstable"
+  auto_merge: false
+  review_decision: null
+  review_requests: []
+  reviews: []
+  checks:
+    passing: 0
+    failing: 0
+    pending: 1
+    skipped: 0
+    failing_names: []
+  additions: 694
+  deletions: 0
+  changed_files: 7
+  commits: 1
+  comments: 0
+  closing_issues: []
+  created_at: "2026-12-26T14:47:55Z"
+  updated_at: "2026-12-26T14:47:57Z"
+  closed_at: null
+  merged_at: null
+  merged_by: null
+  synced_at: "2026-12-26T14:48:08.125Z"
 ---
 
 # User Feedback
 
-`pr-feature-user-feedback-de353ec` · noch nicht auf GitHub · Stufe: design
+`pr-feature-user-feedback-de353ec` · [#390](https://github.com/MichaelKayos/Minimap/pull/390) · Stufe: design
 
 ## Worum es geht
 
