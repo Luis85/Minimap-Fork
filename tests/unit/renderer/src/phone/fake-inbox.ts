@@ -42,19 +42,9 @@ export function fakeInbox() {
     /** Ein Projekt, dessen Agent Reviewer schon freigegeben ist. */
     addProject(id: string, name: string) {
       list.projects.push({ id, name, contacts: [reviewer] })
-      const { name: _name, description: _description, ...glance } = editableProfile()
-      const agent = { ...glance, id: 'reviewer', name: 'Reviewer', description: 'Prüft' }
-      const { provider, activation, capabilityProfile } = agent
-      team.push({
-        ...{ id, name },
-        team: {
-          agents: [
-            { id: agent.id, name: agent.name, description: agent.description, provider, activation, capabilityProfile }
-          ],
-          broken: [],
-          templates: []
-        }
-      })
+      const { activation, capabilityProfile } = editableProfile()
+      const agent = { id: 'reviewer', name: 'Reviewer', description: 'Prüft', activation, capabilityProfile }
+      team.push({ id, name, team: { agents: [{ ...agent, provider: 'claude-code' }], broken: [], templates: [] } })
       agents.set(id + '/reviewer', {
         version: 'v1',
         fields: { ...editableProfile(), name: 'Reviewer', description: 'Prüft', body: 'Du prüfst.' }
