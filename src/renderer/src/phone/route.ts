@@ -1,8 +1,9 @@
 import type { RemoteRow } from '../../../shared/remote'
+import type { RemoteInboxRow } from '../../../shared/remote/inbox'
 import type { RemotePull } from '../../../shared/remote/pulls'
 
 /** Die Reiter am unteren Rand, in ihrer Reihenfolge. */
-export const tabs = ['chats', 'pulls', 'device'] as const
+export const tabs = ['chats', 'inbox', 'pulls', 'device'] as const
 export type Tab = (typeof tabs)[number]
 /** Womit die Seite beginnt. */
 export const home = (): Route => ({ tab: 'chats' })
@@ -29,6 +30,18 @@ export interface Route {
   pull?: RemotePull
   /** Sein Reiter; ohne die Übersicht. */
   part?: PullTab
+  /** Die geöffnete Unterhaltung der Inbox. */
+  inbox?: RemoteInboxRow
+  /** Die Agenten der offenen Projekte. */
+  agents?: true
+  /** Darüber einer von ihnen; ohne `id` ein neuer. */
+  agent?: AgentPlace
+}
+
+/** Ein Agent und die Kennung seines Projekts. */
+export interface AgentPlace {
+  project: string
+  id?: string
 }
 
 /** Woraus ein neuer Chat entsteht: aus einer Session (remote-control/11) oder in einem Pull Request. */
@@ -42,11 +55,29 @@ export interface Continuation {
  * neuer Chat und die Mindmap. So führt „Zurück“ erst zur Liste, bevor es die Seite verlässt.
  */
 export const depthOf = (route: Route): number =>
-  [route.tab !== 'chats', route.pull, route.session, route.form, route.map].filter(Boolean).length
+  [
+    route.tab !== 'chats',
+    route.pull,
+    route.session,
+    route.form,
+    route.map,
+    route.inbox,
+    route.agents,
+    route.agent
+  ].filter(Boolean).length
 
 /** Ob zwei Stellen dasselbe zeigen; die Zeilen selbst können sich inzwischen geändert haben. */
 export function samePlace(one: Route, other: Route): boolean {
   const key = (route: Route): string =>
-    JSON.stringify([route.tab, route.session?.id, route.form, route.pull?.id, route.map])
+    JSON.stringify([
+      route.tab,
+      route.session?.id,
+      route.form,
+      route.pull?.id,
+      route.map,
+      route.inbox?.id,
+      route.agents,
+      route.agent
+    ])
   return key(one) === key(other)
 }

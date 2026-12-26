@@ -27,7 +27,7 @@ export function createConnection(scope: string) {
   const cut = ref(false)
   /** Wann der Rechner zuletzt geantwortet hat (ms seit 1970). */
   const seenAt = ref<number>()
-  const device = ref({ label: '', control: false, start: false, pulls: false })
+  const device = ref({ label: '', control: false, start: false, pulls: false, inbox: false })
   const streams = ref(0)
 
   let missing: ReturnType<typeof setTimeout> | undefined

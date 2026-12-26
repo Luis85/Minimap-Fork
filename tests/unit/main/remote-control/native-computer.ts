@@ -79,6 +79,8 @@ export function nativeComputer({
     pulls: () => undefined,
     pullSessions: () => undefined,
     pullHandover: () => undefined,
+    inboxChats: () => undefined,
+    agentProfiles: () => undefined,
     list: {
       onListed: () => ({ dispose: () => {} }),
       keepWatching: () => ({ dispose: () => {} }),

@@ -26,8 +26,8 @@ const text = ref('')
     <div class="remote phone">
       <TabBar
         tab="chats"
-        :waiting="{ chats: 1, pulls: 0 }"
-        pulls
+        :waiting="{ chats: 1, inbox: 0, pulls: 0 }"
+        :offered="{ inbox: false, pulls: true }"
         @select="$emit('show', '')"
       />
       <ViewHeader v-if="part === 'session'" :key="current.id" :title="current.title" @back="$emit('show', '')">

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** Der rollende Inhalt einer Ansicht, das Einzige, was in ihr rollt. */
 defineProps<{
-  /** Ein Gespräch: Breit bleibt es lesbar schmal, an derselben Kante wie das Eingabefeld. */
+  /** Ein Gespräch oder Formular: Breit bleibt es lesbar schmal, an derselben Kante wie das Eingabefeld. */
   chat?: boolean
 }>()
 defineSlots<{ default(): unknown }>()

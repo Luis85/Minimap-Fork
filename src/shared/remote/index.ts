@@ -30,7 +30,11 @@ export const remotePaths = {
   /** Wie ein Auftrag mit dieser Kennung ausging. */
   outcome: '/outcome',
   publish: '/publish',
-  handover: '/handover'
+  handover: '/handover',
+  /** Die Unterhaltungen lesen; was jemand darin tut, geht an dieselbe Adresse. */
+  inbox: '/inbox',
+  /** Ebenso die Agenten der Projekte. */
+  agents: '/agents'
 } as const
 
 /** Adressen, denen eine Kennung folgt; `events` ohne Kennung meldet Änderungen der Liste. */
@@ -42,7 +46,10 @@ export const remoteItems = {
   /** Wohin der Draft-PR einer Idee ginge. */
   place: '/place/',
   pull: '/pull/',
-  pullSessions: '/pull-sessions/'
+  pullSessions: '/pull-sessions/',
+  inboxChat: '/inbox-chat/',
+  /** Projekt und Agent, wie `agentPath` sie schreibt. */
+  agent: '/agent/'
 } as const
 
 /** Was im Verlauf der Session `id` vor dem Eintrag `before` steht. */
@@ -58,7 +65,9 @@ export const remoteHeaders = {
   control: 'X-Minimap-Control',
   start: 'X-Minimap-Start',
   /** Ob der Rechner Pull Requests anbietet. */
-  pulls: 'X-Minimap-Pulls'
+  pulls: 'X-Minimap-Pulls',
+  /** Ob er eine Inbox und ihre Agenten anbietet. */
+  inbox: 'X-Minimap-Inbox'
 } as const
 
 const uuid = v.pipe(v.string(), v.uuid())

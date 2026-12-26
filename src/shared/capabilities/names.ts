@@ -18,7 +18,9 @@ export const CAPABILITY_NAMES = [
   'pull-request-source',
   'pull-request-view',
   'pull-request-sessions',
-  'pull-request-handover'
+  'pull-request-handover',
+  'inbox-chats',
+  'agent-profiles'
 ] as const
 
 export type CapabilityName = (typeof CAPABILITY_NAMES)[number]
@@ -52,7 +54,11 @@ export const OFFERED_BY = {
   // Nur Kern: Wer hier antwortet, bestimmt den Ordner einer vom Handy gestarteten Session (remote-control/13).
   'pull-request-sessions': 'core',
   // Nur Kern: Danach arbeitet auf irgendeinem Rechner ein Agent ohne Aufsicht (remote-control/23).
-  'pull-request-handover': 'core'
+  'pull-request-handover': 'core',
+  // Nur Kern: Nachrichten des Projekts gehen von hier an gekoppelte Handys, und was von dort kommt, lässt Agenten arbeiten (remote-control/80).
+  'inbox-chats': 'core',
+  // Nur Kern: Bestimmt, mit welchen Rechten Agenten arbeiten (remote-control/81).
+  'agent-profiles': 'core'
 } as const satisfies Readonly<Record<CapabilityName, 'any' | 'core'>>
 
 /**
@@ -72,7 +78,9 @@ export const CAPABILITY_SIDES = {
   'pull-request-source': ['main'],
   'pull-request-view': ['main'],
   'pull-request-sessions': ['main'],
-  'pull-request-handover': ['main']
+  'pull-request-handover': ['main'],
+  'inbox-chats': ['main'],
+  'agent-profiles': ['main']
 } as const satisfies Readonly<Record<CapabilityName, readonly ('main' | 'renderer')[]>>
 
 export const isCapabilityName = (name: string): name is CapabilityName =>

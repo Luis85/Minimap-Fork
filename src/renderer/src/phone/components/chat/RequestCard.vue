@@ -7,6 +7,8 @@ import DiffTable from '../../../components/ui/DiffTable.vue'
 import { useMessages } from '../../../composables/use-i18n'
 import { changeSides, changeView } from '../../chat/change-view'
 import { useRemoteText } from '../../composables/use-remote-text'
+import AskCard from './AskCard.vue'
+import ChoiceRows from './ChoiceRows.vue'
 
 const props = defineProps<{
   request: Pick<RemoteRequest, 'kind' | 'subject' | 'choices' | 'change'>
@@ -37,35 +39,21 @@ const change = computed(() => {
 </script>
 
 <template>
-  <section class="request" tabindex="-1" :aria-label="t[request.kind]">
-    <h2>{{ title }}<span v-if="change" class="how"> · {{ change.title }}</span></h2>
+  <AskCard class="request" :label="t[request.kind]">
+    <template #title>{{ title }}<span v-if="change" class="how"> · {{ change.title }}</span></template>
     <p v-if="change" class="subject code"><span class="how">{{ change.folder }}</span><b>{{ change.name }}</b></p>
     <p v-else class="subject" :class="subject.look">{{ subject.text }}</p>
     <div v-if="change" class="patch"><DiffTable :view="change.view" :sides="change.sides" wrap /></div>
-    <div v-if="question?.choices.length" class="choices" role="radiogroup" :aria-label="question.question">
-      <label v-for="choice in question.choices" :key="choice.value"
-        ><input v-model="answer" type="radio" name="answer" :value="choice.value" /><span
-          >{{ choice.label }}<small v-if="choice.recommended" class="recommended">{{ t.recommended }}</small
-          ><small v-if="choice.detail">{{ choice.detail }}</small></span
-        ></label
-      >
-    </div>
-  </section>
+    <ChoiceRows
+      v-if="question?.choices.length"
+      v-model="answer"
+      :label="question.question"
+      :choices="question.choices"
+    />
+  </AskCard>
 </template>
 
 <style scoped>
-.request {
-  margin-top: 16px;
-  padding: 14px;
-  background: var(--amber-bg);
-  border: 1px solid var(--amber-line);
-  border-radius: var(--radius-l);
-}
-
-.request h2 {
-  margin: 0;
-}
-
 .how {
   color: var(--muted);
   font-weight: 400;
@@ -93,36 +81,5 @@ const change = computed(() => {
   font: var(--text-s) / 1.6 var(--mono);
   background: var(--inset);
   border-radius: var(--radius-m);
-}
-
-.choices {
-  margin-top: 10px;
-}
-
-.choices > label {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 48px;
-  margin: 0 -8px;
-  padding: 6px 8px;
-  overflow-wrap: anywhere;
-  border-top: 1px solid var(--amber-line);
-}
-
-/* Die ganze Zeile zeigt die Wahl, nicht nur der Punkt davor. */
-.choices > label:has(:checked) {
-  background: var(--selected);
-  border-radius: var(--radius-m);
-}
-
-small {
-  display: block;
-  color: var(--muted);
-  font-size: var(--text-s);
-}
-
-.recommended {
-  color: var(--amber);
 }
 </style>

@@ -7,9 +7,11 @@ import { computed, inject, provide, ref, watch, type InjectionKey, type Ref } fr
 import { forgetPlace, storedPlace, storePlace } from '../place-store'
 import type { Route } from '../route'
 import { startProblemText } from '../start/start-choice'
+import { agentKey, useAgents } from './use-agents'
 import { useConnection } from './use-connection'
 import { useDrafts } from './use-drafts'
 import { startPlace } from './use-images'
+import { useInbox } from './use-inbox'
 import { useInstall } from './use-install'
 import { useNewSession } from './use-new-session'
 import { useOpened } from './use-opened'
@@ -40,7 +42,7 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
     reset: startOver
   } = useRoute(kept.routes, (before) => {
     // Die Zurück-Geste: Der Fokus geht auf die Zeile, die offen war.
-    const over = before.session?.id ?? before.pull?.id
+    const over = before.session?.id ?? before.pull?.id ?? before.inbox?.id ?? (before.agent && agentKey(before.agent))
     settle(before.form ? (over ? undefined : createRow) : over)
   })
   const wide = useWide()
@@ -50,13 +52,15 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
   const { rows, failed, refresh, count, nextAfter, archived } = useSessions()
   const pulls = usePulls(() => route.value.tab === 'pulls' && (wide.value || !route.value.pull))
   const waitingPulls = useWaitingPulls(pulls.read)
-  const waiting = computed(() => ({ chats: count.value, pulls: waitingPulls.value }))
-  const opened = useOpened({ route, rows, pulls: () => pulls.list.value?.rows })
+  const inbox = useInbox(() => route.value.tab === 'inbox' && (wide.value || !route.value.inbox))
+  const agents = useAgents(() => !!route.value.agents)
+  const waiting = computed(() => ({ chats: count.value, inbox: inbox.count.value, pulls: waitingPulls.value }))
+  const opened = useOpened({ route, rows, pulls: () => pulls.list.value?.rows, letters: inbox.rows })
   const { detail, writing } = opened
   const locked = computed(() => !paired.value || pairing.value)
   /** Was gerade geschah, bis man weitergeht: Das Geöffnete verschwand, oder eine neue Session blieb ohne Verknüpfung. */
   const news = ref<string>()
-  /** Das gewählte Projekt, dasselbe für Sessions und Backlog; es überlebt den Weg ins Geöffnete und zurück. */
+  /** Das gewählte Projekt, dasselbe für Sessions, Inbox und Backlog; es überlebt den Weg ins Geöffnete und zurück. */
   const filter = ref('')
   const { drafts, draftOf, clearDraft } = useDrafts(kept.drafts)
   const start = useNewSession((row, linked) => {
@@ -78,6 +82,9 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
     openNext,
     openMap,
     openForm,
+    openInbox,
+    openAgents,
+    openAgent,
     withdraw
   } = useWays({
     route,
@@ -87,7 +94,8 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
     drafts,
     orders: start.drafts,
     rows,
-    pulls: computed(() => pulls.list.value?.rows)
+    pulls: computed(() => pulls.list.value?.rows),
+    letters: inbox.rows
   })
   const { composing, named, problemHere, startingHere, written } = useSheet({ rows, opened, filter, start })
   /** Über dem Geöffneten; auf dem Handy ist die Liste dann verdeckt. */
@@ -129,6 +137,17 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
     }
   )
   watch(
+    () => device.value.inbox,
+    (offered) => {
+      if (offered) return
+      inbox.reset()
+      agents.reset()
+      const { tab, agents: open } = route.value
+      if (tab === 'inbox') go({ tab: 'chats' })
+      else if (open) go({ tab: 'device' })
+    }
+  )
+  watch(
     () => ({ routes: trail.value.routes, drafts: [...drafts], orders: [...start.drafts] }),
     (place) => {
       if (paired.value) storePlace(place)
@@ -141,6 +160,8 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
     forgetPlace()
     rows.value = undefined
     pulls.reset()
+    inbox.reset()
+    agents.reset()
     drafts.clear()
     start.reset()
     forget()
@@ -165,13 +186,18 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
         openNext,
         openMap,
         openForm,
+        openInbox,
+        openAgents,
+        openAgent,
         toSettings: () => go({ tab: 'device' })
       },
       opened,
-      /** Das gewählte Projekt, dasselbe für Sessions und Backlog. */
+      /** Das gewählte Projekt, dasselbe für Sessions, Inbox und Backlog. */
       project: filter,
       sessions: { rows, failed, refresh, nextAfter, archived, drafts, draftOf, clearDraft },
       backlog: { ...pulls, handed },
+      inbox,
+      agents,
       starts: {
         begin,
         start: start.start,

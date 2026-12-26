@@ -11,7 +11,9 @@ import {
   type RemoteAction,
   type RemoteReceipt
 } from '../../../shared/remote'
+import { remoteAgentOrder } from '../../../shared/remote/agents'
 import { attachesFew, ATTACHED_BODY_BYTES } from '../../../shared/remote/images'
+import { remoteInboxOrder } from '../../../shared/remote/inbox'
 import { remotePublish } from '../../../shared/remote/publish'
 import { remoteHandover } from '../../../shared/remote/pulls'
 import { withoutRequest } from './device-rights'
@@ -21,9 +23,16 @@ import { mayInterrupt, reply, soon, type RequestScope } from './scope'
 /** Größer als ein Text sind nur Nachrichten, die Bilder und Dateien tragen können. */
 const BODY_BYTES = 32_768
 const attaching: readonly (string | undefined)[] = [remotePaths.prompt, remotePaths.start]
+/** Der Prompt eines Agenten hat bis zu 64 KiB; als JSON kann er doppelt so lang werden. */
+const AGENT_BODY_BYTES = 160_000
+
+function mostFor(url: string | undefined): number {
+  if (url === remotePaths.agents) return AGENT_BODY_BYTES
+  return attaching.includes(url) ? ATTACHED_BODY_BYTES : BODY_BYTES
+}
 
 async function body(request: IncomingMessage) {
-  const most = attaching.includes(request.url) ? ATTACHED_BODY_BYTES : BODY_BYTES
+  const most = mostFor(request.url)
   const size = Number(request.headers['content-length'])
   if (!Number.isInteger(size) || size <= 0 || size > most) return
   const chunks: Buffer[] = []
@@ -101,7 +110,10 @@ export async function post(request: IncomingMessage, scope: RequestScope) {
   const { chat, allowed, finish } = scope
   if (request.headers['content-type'] !== 'application/json') return finish(403)
   // Vor dem Lesen: Ohne das Recht nimmt der Rechner auch keine Anhänge entgegen.
-  if (request.url === remotePaths.start && !scope.devices.starts(scope.token)) return finish(403)
+  const mayStart = () => scope.devices.starts(scope.token)
+  const mayChangeAgents = () => mayStart() && scope.devices.controls(scope.token)
+  if (request.url === remotePaths.start && !mayStart()) return finish(403)
+  if (request.url === remotePaths.agents && !mayChangeAgents()) return finish(403)
   const input = await body(request)
   if (!allowed()) return finish(401)
   if (request.url === remotePaths.action) return act(input, scope)
@@ -118,6 +130,12 @@ export async function post(request: IncomingMessage, scope: RequestScope) {
     })
   if (request.url === remotePaths.publish) return begin(remotePublish, input, scope, chat.ideas.publish)
   if (request.url === remotePaths.handover) return begin(remoteHandover, input, scope, chat.pulls.hand)
+  if (request.url === remotePaths.inbox) return begin(remoteInboxOrder, input, scope, chat.inbox.act)
+  // Bestimmt, was künftige Läufe dürfen: Das braucht beide Rechte.
+  if (request.url === remotePaths.agents)
+    return begin(remoteAgentOrder, input, scope, (order, authorized) =>
+      chat.agents.order(order, () => authorized() && mayChangeAgents())
+    )
   return request.url === remotePaths.prompt ? sendPrompt(input, scope) : finish(404)
 }
 

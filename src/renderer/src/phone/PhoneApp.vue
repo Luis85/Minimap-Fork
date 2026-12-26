@@ -37,7 +37,7 @@ const { device } = useConnection()
     </template>
     <template #view><component :is="open.view" v-if="open" :key="open.key" /></template>
     <template #navigation>
-      <TabBar :tab="route.tab" :waiting="waiting" :pulls="device.pulls" @select="go({ tab: $event })" />
+      <TabBar :tab="route.tab" :waiting="waiting" :offered="device" @select="go({ tab: $event })" />
     </template>
   </PhoneFrame>
 </template>

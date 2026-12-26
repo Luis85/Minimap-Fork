@@ -469,7 +469,7 @@ describe('Verbindung', () => {
     expect(page.get('dl').text()).toContain('Verbunden')
     expect(page.findAll('li').map((row) => row.text())).toEqual([
       'Kennunga7f31c',
-      'Sessions lesenErlaubt',
+      'LesenErlaubt',
       'Aufträge sendenErlaubt',
       'Freigaben und TerminaleingabenErlaubt',
       'Sessions startenAus'

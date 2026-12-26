@@ -39,7 +39,9 @@ describe('Katalog der Fähigkeiten (erweiterungen/26)', () => {
       'design-studio.tabs': 'many',
       'pull-request-view': 'one',
       'pull-request-sessions': 'one',
-      'pull-request-handover': 'one'
+      'pull-request-handover': 'one',
+      'inbox-chats': 'one',
+      'agent-profiles': 'one'
     })
   })
 
@@ -84,6 +86,16 @@ describe('Katalog der Fähigkeiten (erweiterungen/26)', () => {
     expect(OFFERED_BY['pull-request-handover']).toBe('core')
     expect(capabilities['pull-request-handover'].main.methods.hand.sync).toBe(false)
   })
+
+  it.each(['inbox-chats', 'agent-profiles'] as const)(
+    '%s: nur Kern, ein Anbieter, asynchron (remote-control/80, 81)',
+    (name) => {
+      const spec = capabilities[name] as CapabilitySpec
+      expect(spec).toMatchObject({ rule: 'one', main: expect.any(Object) })
+      expect(OFFERED_BY[name]).toBe('core')
+      expect(Object.values(spec.main!.methods).every(({ sync }) => !sync)).toBe(true)
+    }
+  )
 
   it('jede Methode hat Valibot-Schemas für Ein- und Ausgabe', () => {
     const methods = specs.flatMap((spec) => [
@@ -140,6 +152,9 @@ describe('Katalog der Fähigkeiten (erweiterungen/26)', () => {
       'message-delivery.deliver': 'uncertain',
       'pull-request-sessions.link': 'uncertain',
       'pull-request-handover.hand': 'uncertain',
+      'inbox-chats.act': 'uncertain',
+      'agent-profiles.save': 'uncertain',
+      'agent-profiles.approve': 'uncertain',
       'pull-request-source.interact': 'maybe-written',
       'pull-request-source.publish': 'maybe-written',
       'pull-request-source.merge': 'maybe-written'

@@ -1,8 +1,9 @@
 /** Die Wege zwischen Session, neuem Chat und Pull Request: was übereinander aufgeht und wohin „Zurück“ führt. */
 import { computed, type Ref } from 'vue'
 import type { RemoteRow } from '../../../../shared/remote'
+import type { RemoteInboxRow } from '../../../../shared/remote/inbox'
 import type { RemotePull } from '../../../../shared/remote/pulls'
-import type { Continuation, Route } from '../route'
+import type { AgentPlace, Continuation, Route } from '../route'
 import type { useRoute } from './use-route'
 import { useNotice } from './use-notice'
 import { useSuggestion } from './use-suggestion'
@@ -20,9 +21,11 @@ interface Ways extends Pick<ReturnType<typeof useRoute>, 'route' | 'trail'> {
   rows: Readonly<Ref<readonly RemoteRow[] | undefined>>
   /** Die Pull Requests, die das Backlog kennt. */
   pulls: Readonly<Ref<readonly RemotePull[] | undefined>>
+  /** Die Unterhaltungen der Inbox. */
+  letters: Readonly<Ref<readonly RemoteInboxRow[] | undefined>>
 }
 
-export function useWays({ route, trail, move, go, drafts, orders, rows, pulls }: Ways) {
+export function useWays({ route, trail, move, go, drafts, orders, rows, pulls, letters }: Ways) {
   const { suggest, withdraw } = useSuggestion()
   /** Woher man eine Session öffnete: der Pull Request oder die Liste. */
   function origin(): Route {
@@ -70,12 +73,18 @@ export function useWays({ route, trail, move, go, drafts, orders, rows, pulls }:
     go({ ...origin(), form: true, from })
     if (pull) suggest(orders, pull.id, suggested)
   }
+  const openInbox = (row: RemoteInboxRow): void => go({ tab: 'inbox', inbox: row })
+  /** Die Agenten stehen unter den Einstellungen. */
+  const openAgents = (from?: string): void => go({ tab: 'device', agents: true }, from)
+  const openAgent = (agent: AgentPlace): void => go({ tab: 'device', agents: true, agent })
   useNotice({
     rows,
     pulls,
+    letters,
     showPulls: () => go({ tab: 'pulls' }),
     openSession: openNext,
-    openPull: (pull) => go({ tab: 'pulls', pull })
+    openPull: (pull) => go({ tab: 'pulls', pull }),
+    openInbox
   })
   return {
     origin,
@@ -89,6 +98,9 @@ export function useWays({ route, trail, move, go, drafts, orders, rows, pulls }:
     openNext,
     openMap,
     openForm,
+    openInbox,
+    openAgents,
+    openAgent,
     withdraw
   }
 }

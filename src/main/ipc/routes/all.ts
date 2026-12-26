@@ -235,6 +235,8 @@ export function routeAll(
           pulls: () => parts.capabilities?.get('pull-request-view'),
           pullSessions: () => parts.capabilities?.get('pull-request-sessions'),
           pullHandover: () => parts.capabilities?.get('pull-request-handover'),
+          inboxChats: () => parts.capabilities?.get('inbox-chats'),
+          agentProfiles: () => parts.capabilities?.get('agent-profiles'),
           promptText,
           files,
           publish: parts.ideaPublish,

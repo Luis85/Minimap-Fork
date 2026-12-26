@@ -182,6 +182,13 @@ Das Aussehen ändert sich dabei nicht.
 88. **Nachgeschärft nach dem Review vom 26.12.2026:** Geht im Lauf gar nichts ab, steht „Entwurf für danach“ über dem Text. Archivieren fragt nach und nennt die Zweige. Die Mindmap nennt beim Schreiben den Chat, ab dem sie abzweigt. Das Eingabefeld unter den Listen heißt überall „Neuer Chat“; „Neue Idee“ ist nur noch das Plus im Backlog.
 89. **Nachrichten warten am Rechner** (Nutzer am 26.12.2026: „ja zur Warteschlange“): Nimmt der Anbieter im Lauf nichts an, wie Claude, geht „Senden“ trotzdem. Bis zu zehn Nachrichten samt Anhängen stehen unter dem Verlauf und gehen der Reihe nach ab, je eine nach einem abgeschlossenen Lauf, auch bei geschlossener Handyseite. Unterbrechen, ein Fehler, eine Ablehnung oder ein geschlossenes Projekt pausieren sie, bis jemand „Fortsetzen“ wählt. Anders als in 15 hält ein gescheitertes Werkzeug sie nicht auf: In fast jedem Lauf scheitert ein Befehl. Zurückgenommener Text steht wieder im Feld. Mit der Freigabe oder dem Zugang des Geräts verfallen sie.
 
+### Inbox und Agenten (Nutzer am 26.12.2026)
+
+90. **Vierter Reiter „Inbox“** zwischen Chats und Backlog, nur solange die Erweiterung läuft. Zuerst steht, was dich braucht. Das Eingabefeld darunter beginnt eine Unterhaltung mit einem Agenten, keinen Chat: Es gehört wie überall zur Ansicht darüber.
+91. **Eine offene Frage hat Vorrang.** Das Eingabefeld beantwortet die älteste; eine Entscheidung braucht eine der Möglichkeiten. Was mehrere Agenten gemeinsam bearbeiten, entscheidet man am Rechner.
+92. **Rechte:** Inbox und Agenten lesen darf jedes gekoppelte Gerät, wie Sessions und Pull Requests. In der Inbox handeln braucht „Sessions starten“, denn danach arbeiten Agenten. Agenten ändern braucht beide Rechte, denn das bestimmt, was künftige Läufe dürfen.
+93. **Agenten unter „Einstellungen“**, je Projekt: anlegen, ändern, freigeben. Gespeichert wird gegen die gelesene Fassung; weitere Rechte brauchen ein Ja. Freigeben gilt genau der gezeigten Fassung. Zeichen, Farbe und Löschen bleiben am Rechner.
+
 ## Beim Bau zu klären
 
 - Der unteilbare Anspruch zweier Rechner ist geklärt, siehe Ticket 24.

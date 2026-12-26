@@ -1,3 +1,6 @@
+import { remoteAgents } from './remote-agents'
+import { remoteImages } from './remote-images'
+import { remoteInbox } from './remote-inbox'
 import { sessionStart } from './session-start'
 
 export const remote = {
@@ -106,32 +109,7 @@ export const remote = {
   },
   working: 'Arbeitet',
   sending: 'Wird gesendet',
-  images: {
-    add: 'Hinzufügen',
-    paste: 'Einfügen',
-    pick: 'Foto',
-    file: 'Datei',
-    removeFile: (name: string): string => `${name} entfernen`,
-    /** Bilder und Dateien zusammen. */
-    count: (count: number): string => (count === 1 ? '1 Anhang' : `${count} Anhänge`),
-    one: (at: number): string => `Bild ${at}`,
-    remove: (at: number): string => `Bild ${at} entfernen`,
-    attached: (count: number): string => (count === 1 ? '1 Bild' : `${count} Bilder`),
-    ask: 'Was soll damit geschehen?',
-    reading: 'Anhang wird vorbereitet',
-    waits: 'Senden geht erst nach dem laufenden Auftrag.',
-    full: '5 von 5 Anhängen',
-    problem: {
-      limit: 'Höchstens 5 Anhänge.',
-      model: 'Dieses Modell liest keine Bilder.',
-      unreadable: 'Bild nicht lesbar.',
-      file: 'Nur Textdateien und Bilder.',
-      large: 'Datei zu groß.',
-      none: 'Kein Bild in der Zwischenablage.',
-      denied: 'Kein Zugriff auf die Zwischenablage.',
-      here: 'Hier geht nur Text.'
-    }
-  },
+  images: remoteImages,
   /** Unten kam etwas dazu, während man weiter oben liest. */
   newBelow: 'Neue Nachricht',
   copyAnswer: 'Antwort kopieren',
@@ -183,7 +161,10 @@ export const remote = {
   checkThere: 'Session am Rechner prüfen',
   noRight: 'Gerät nicht freigeschaltet',
   toDevice: 'Rechte ansehen',
-  tabs: { chats: 'Chats', pulls: 'Backlog', device: 'Einstellungen' },
+  tabs: { chats: 'Chats', inbox: 'Inbox', pulls: 'Backlog', device: 'Einstellungen' },
+  /** Unterhaltungen mit Agenten (remote-control/80) und die Agenten selbst (81). */
+  inbox: remoteInbox,
+  agents: remoteAgents,
   /** Der belegte Kontext eines Chats (remote-control/60). */
   context: { used: (used: string, limit: string): string => `Kontext: ${used} von ${limit} Token` },
   connection: 'Verbindung',
@@ -199,7 +180,7 @@ export const remote = {
   allowed: 'Erlaubt',
   off: 'Aus',
   right: {
-    read: 'Sessions lesen',
+    read: 'Lesen',
     send: 'Aufträge senden',
     control: 'Freigaben und Terminaleingaben',
     start: 'Sessions starten'
@@ -386,7 +367,6 @@ export const remote = {
     start: 'Session starten',
     noWorktree: 'Keiner',
     unlinked: 'Session gestartet, aber nicht mit dem Pull Request verknüpft.',
-    readRight: 'Sessions und Pull Requests lesen',
     empty: 'Keine Pull Requests in den offenen Projekten',
     unread: 'Pull Requests nicht lesbar',
     oneUnread: 'Pull Request nicht lesbar',

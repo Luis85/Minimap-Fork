@@ -10,7 +10,9 @@ import type { OpenEnvironment } from '../ports/window-registry'
 import type { NativeSessions } from '../sessions'
 import type { ContextGate } from '../work-contexts'
 import type { IdeaPublisher } from './idea-publisher'
+import { remoteAgents } from './agents'
 import { remoteIdeas } from './ideas'
+import { remoteInbox } from './inbox'
 import { folderOf, remoteBranches } from './branches'
 import { remoteContinuation } from './continuation'
 import { imageModels } from './image-models'
@@ -221,6 +223,8 @@ export function directory(
       sessions: pullSessions.list,
       hand: pulls.hand
     },
+    inbox: remoteInbox({ source: sources.inboxChats, remote, projects, current, now }),
+    agents: remoteAgents({ source: sources.agentProfiles, remote, projects, current }),
     watch(id, changed) {
       const target = targetOf(id)
       if (target) {

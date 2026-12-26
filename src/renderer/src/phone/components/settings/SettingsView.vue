@@ -1,21 +1,24 @@
 <script setup lang="ts">
 /**
- * Einstellungen und Angaben zur App: Verbindung, womit neue Chats beginnen, Mitteilungen, was dieses Gerät darf, Version
+ * Einstellungen und Angaben zur App: Verbindung, womit neue Chats beginnen, der Weg zu den Agenten, Mitteilungen, was dieses Gerät darf, Version
  * und Abmelden. Die Rechte vergibt nur der Rechner.
  */
 import { computed, nextTick, ref, useTemplateRef } from 'vue'
+import { ChevronRight } from '@lucide/vue'
 import SwitchButton from '../../../components/ui/SwitchButton.vue'
 import { currentLocale } from '../../../composables/use-i18n'
 import { useConnection } from '../../composables/use-connection'
 import { useNotifications } from '../../composables/use-notifications'
 import { usePhone } from '../../composables/use-phone'
 import { useRemoteText } from '../../composables/use-remote-text'
+import { createRow, useRowFocus } from '../../composables/use-view-focus'
 import StartDefaults from './StartDefaults.vue'
 import ScreenContent from '../frame/ScreenContent.vue'
 import ScreenHeader from '../frame/ScreenHeader.vue'
 import ScreenView from '../frame/ScreenView.vue'
 
-const { installed, needsHelp, install } = usePhone().installation
+const { navigation, installation } = usePhone()
+const { installed, needsHelp, install } = installation
 const t = useRemoteText()
 const { live, online, seenAt, device, leave } = useConnection()
 const { available, checked, on, denied, toggle } = useNotifications()
@@ -36,6 +39,7 @@ const lastSeen = computed(() =>
 /** Abmelden fragt nach: Danach braucht es am Rechner einen neuen Code. */
 const leaving = ref(false)
 const signOut = useTemplateRef('signOut')
+useRowFocus(useTemplateRef('agents'), () => createRow)
 const cancel = useTemplateRef('cancel')
 async function ask(open: boolean): Promise<void> {
   leaving.value = open
@@ -62,6 +66,11 @@ async function ask(open: boolean): Promise<void> {
         </dl>
       </section>
       <StartDefaults />
+      <section v-if="device.inbox">
+        <button ref="agents" type="button" class="row-button agents" @click="navigation.openAgents()">
+          <span>{{ t.agents.title }}</span><ChevronRight :size="18" aria-hidden="true" />
+        </button>
+      </section>
       <section v-if="available || checked">
         <h2>{{ t.notifications }}</h2>
         <SwitchButton v-if="available" class="notify" :on="on" :label="t.whileOpen" @toggle="toggle" />
@@ -73,8 +82,7 @@ async function ask(open: boolean): Promise<void> {
         <ul class="rows">
           <li v-if="device.label"><span>{{ t.marker }}</span><b class="off">{{ device.label }}</b></li>
           <li v-for="(granted, right) in rights" :key="right">
-            <span>{{ right === 'read' && device.pulls ? t.pulls.readRight : t.right[right] }}</span
-            ><b :class="{ off: !granted }">{{ granted ? t.allowed : t.off }}</b>
+            <span>{{ t.right[right] }}</span><b :class="{ off: !granted }">{{ granted ? t.allowed : t.off }}</b>
           </li>
         </ul>
       </section>
@@ -130,6 +138,20 @@ b {
 
 .more button {
   scroll-margin-block: 16px;
+}
+
+.row-button.agents {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  margin-top: 14px;
+  font-size: var(--text-base);
+  font-weight: 650;
+}
+
+.agents svg {
+  color: var(--muted);
 }
 
 .ask {

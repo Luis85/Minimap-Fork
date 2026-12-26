@@ -12,6 +12,13 @@ import type {
   RemoteView
 } from '../../shared/remote'
 import type { RemoteAttached } from '../../shared/remote/images'
+import type {
+  RemoteAgentAnswer,
+  RemoteAgentDone,
+  RemoteAgentOrder,
+  RemoteAgentProject
+} from '../../shared/remote/agents'
+import type { RemoteInboxAnswer, RemoteInboxDone, RemoteInboxList, RemoteInboxOrder } from '../../shared/remote/inbox'
 import type { RemoteTarget, RemotePublish, RemotePublished } from '../../shared/remote/publish'
 import type {
   RemoteHanded,
@@ -58,6 +65,22 @@ export interface RemotePulls {
   /** Übergabe an den Autopiloten und zurück (remote-control/23); braucht wie ein Start das Recht dazu. */
   hand(input: RemoteHandover, authorized: () => boolean): Promise<RemoteHanded>
 }
+/** Die Inbox der offenen Projekte (remote-control/80). Lesen darf sie jedes gekoppelte Gerät; schreiben braucht das Recht zu starten. */
+export interface RemoteInbox {
+  /** Ob eine Erweiterung sie anbietet; ohne sie gibt es den Bereich auf dem Handy nicht. */
+  available(): boolean
+  list(): Promise<RemoteInboxList>
+  /** Ohne diese Unterhaltung in einem offenen Projekt nichts. */
+  read(id: string): Promise<RemoteInboxAnswer | undefined>
+  act(order: RemoteInboxOrder, authorized: () => boolean): Promise<RemoteInboxDone>
+}
+/** Die Agenten der offenen Projekte (remote-control/81). Ändern braucht beide Rechte: Es bestimmt, was künftige Läufe dürfen. */
+export interface RemoteAgents {
+  available(): boolean
+  list(): Promise<RemoteAgentProject[]>
+  read(project: string, id: string): Promise<RemoteAgentAnswer | undefined>
+  order(order: RemoteAgentOrder, authorized: () => boolean): Promise<RemoteAgentDone>
+}
 /** Die Rechte, die ein Gerät einzeln bekommt; anfangs hat es keines. */
 export interface RemoteRights {
   control: boolean
@@ -83,6 +106,8 @@ export interface RemoteChat {
   starts: RemoteStarts
   ideas: RemoteIdeas
   pulls: RemotePulls
+  inbox: RemoteInbox
+  agents: RemoteAgents
   watch(id: string, changed: () => void): { dispose(): void }
 }
 export interface RemoteShare {

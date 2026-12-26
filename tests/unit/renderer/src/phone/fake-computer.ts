@@ -23,6 +23,7 @@ import type {
   RemotePullList,
   RemotePullSessions
 } from '@src/shared/remote/pulls'
+import { fakeInbox } from './fake-inbox'
 
 export interface Sent {
   path: string
@@ -48,9 +49,11 @@ export function fakeComputer() {
     control: false,
     start: false,
     pulls: false,
+    inbox: false,
     /** Warum dieser Rechner Eingaben ablehnt; ohne Grund nimmt er sie an. */
     refuse: undefined as RemoteInputRefusal | undefined
   }
+  const inbox = fakeInbox()
   const projects: RemoteProject[] = []
   const pulls: RemotePullList = { rows: [], branches: [], projects: [] }
   /** Einzelheiten je Pull Request; `pending`: Der Rechner liest noch. */
@@ -89,7 +92,8 @@ export function fakeComputer() {
         [remoteHeaders.device]: 'a7f31c',
         [remoteHeaders.control]: String(state.control),
         [remoteHeaders.start]: String(state.start),
-        [remoteHeaders.pulls]: String(state.pulls)
+        [remoteHeaders.pulls]: String(state.pulls),
+        [remoteHeaders.inbox]: String(state.inbox)
       }
     })
   }
@@ -126,6 +130,8 @@ export function fakeComputer() {
     if (path !== remotePaths.outcome) sent.push({ path, body })
     // Er kennt keine Kennung: Das Handy schickt den ganzen Auftrag noch einmal.
     if (path === remotePaths.outcome) return new Response('', { status: 404 })
+    const taken = inbox.receive(path, body)
+    if (taken) return state.start ? taken : new Response('', { status: 403 })
     if (path === remotePaths.sync) return sync()
     if (path === remotePaths.handover) return hand(body as RemoteHandover)
     if (path === remotePaths.start) return begin(starts)
@@ -193,6 +199,8 @@ export function fakeComputer() {
     if (project !== undefined) return found(offers.get(project), 404)
     const idea = idIn(remoteItems.place, path)
     if (idea !== undefined) return found(state.start && places.get(idea), 403)
+    const ofInbox = state.inbox ? inbox.read(path) : undefined
+    if (ofInbox) return ofInbox
     const chat = idIn(remoteItems.chat, path)
     return chat === undefined ? readPulls(path) : readChat(chat)
   }
@@ -224,6 +232,7 @@ export function fakeComputer() {
     marks,
     sent,
     state,
+    inbox,
     projects,
     pulls,
     pullViews,

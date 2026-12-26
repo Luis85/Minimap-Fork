@@ -1,3 +1,6 @@
+import { remoteAgents } from './remote-agents'
+import { remoteImages } from './remote-images'
+import { remoteInbox } from './remote-inbox'
 import { sessionStart } from './session-start'
 
 export const remote = {
@@ -102,31 +105,7 @@ export const remote = {
   },
   working: 'Working',
   sending: 'Sending',
-  images: {
-    add: 'Add',
-    paste: 'Paste',
-    pick: 'Photo',
-    file: 'File',
-    removeFile: (name: string): string => `Remove ${name}`,
-    count: (count: number): string => (count === 1 ? '1 attachment' : `${count} attachments`),
-    one: (at: number): string => `Image ${at}`,
-    remove: (at: number): string => `Remove image ${at}`,
-    attached: (count: number): string => (count === 1 ? '1 image' : `${count} images`),
-    ask: 'What should happen with it?',
-    reading: 'Preparing attachment',
-    waits: 'Sending works after the current run.',
-    full: '5 of 5 attachments',
-    problem: {
-      limit: '5 attachments at most.',
-      model: 'This model does not read images.',
-      unreadable: 'Image not readable.',
-      file: 'Text files and images only.',
-      large: 'File too large.',
-      none: 'No image in the clipboard.',
-      denied: 'No access to the clipboard.',
-      here: 'Text only here.'
-    }
-  },
+  images: remoteImages,
   /** Unten kam etwas dazu, während man weiter oben liest. */
   newBelow: 'New message',
   copyAnswer: 'Copy answer',
@@ -175,7 +154,9 @@ export const remote = {
   checkThere: 'Check the session on the PC',
   noRight: 'Device not enabled',
   toDevice: 'View permissions',
-  tabs: { chats: 'Chats', pulls: 'Backlog', device: 'Settings' },
+  tabs: { chats: 'Chats', inbox: 'Inbox', pulls: 'Backlog', device: 'Settings' },
+  inbox: remoteInbox,
+  agents: remoteAgents,
   context: { used: (used: string, limit: string): string => `Context: ${used} of ${limit} tokens` },
   connection: 'Connection',
   computer: 'Computer',
@@ -190,7 +171,7 @@ export const remote = {
   allowed: 'Allowed',
   off: 'Off',
   right: {
-    read: 'Read sessions',
+    read: 'Read',
     send: 'Send tasks',
     control: 'Approvals and terminal input',
     start: 'Start sessions'
@@ -354,7 +335,6 @@ export const remote = {
     start: 'Start session',
     noWorktree: 'None',
     unlinked: 'Session started but not linked to the pull request.',
-    readRight: 'Read sessions and pull requests',
     empty: 'No pull requests in the open projects',
     unread: 'Pull requests could not be read',
     oneUnread: 'Pull request not readable',
