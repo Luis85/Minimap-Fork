@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-26T00:29:21Z",
+  "updated": "2026-12-26T00:47:31Z",
   "state": "arbeitet",
-  "doing": "baut Stufe 1 des App-Rahmens: die 15 festen Erweiterungen und die Regionen, die Ansichten aus dem Verzeichnis zeigen",
+  "doing": "baut Stufe 1 des App-Rahmens: der Platz, an dem Regionen Ansichten zeigen, und die Rückfrage bei ungespeicherter Arbeit; dazu das Journal der Erteilungen",
   "session": "https://claude.ai/code/session_012v81oW8Hn2UnceBbRaEzGo",
   "packages": [
     {
@@ -80,12 +80,16 @@
         {
           "id": "agenten-zugriff/43",
           "file": ".scratch/agenten-zugriff/issues/43-das-fenster-ruft-operationen-durch-das-tor-art-owner.md",
-          "merges": []
+          "merges": [
+            "e5ec993eb0"
+          ]
         },
         {
           "id": "agenten-zugriff/50",
           "file": ".scratch/agenten-zugriff/issues/50-regel-kein-gesicht-ruft-einen-handler-am-tor-vorbei.md",
-          "merges": []
+          "merges": [
+            "985dde2597"
+          ]
         },
         {
           "id": "agenten-zugriff/45",
@@ -101,16 +105,26 @@
         {
           "id": "oberflaechen-architektur/21",
           "file": ".scratch/oberflaechen-architektur/issues/21-ansichtsregister-und-views.md",
-          "merges": []
+          "merges": [
+            "81af6af1b3"
+          ]
         },
         {
           "id": "oberflaechen-architektur/26",
           "file": ".scratch/oberflaechen-architektur/issues/26-feste-kern-erweiterungen-anlegen.md",
-          "merges": []
+          "merges": [
+            "97cc947967",
+            "630d0b1ff5"
+          ]
         },
         {
           "id": "oberflaechen-architektur/22",
           "file": ".scratch/oberflaechen-architektur/issues/22-viewhost-und-ansichts-vertrag.md",
+          "merges": []
+        },
+        {
+          "id": "oberflaechen-architektur/23",
+          "file": ".scratch/oberflaechen-architektur/issues/23-lebensdauer-und-rueckfrage.md",
           "merges": []
         }
       ]
@@ -242,16 +256,33 @@
       "why": "Die geänderte Zeile im Test braucht dein Ja. Es hält das Ticket nicht auf.",
       "blocks": "nichts, eine kleine Nacharbeit zu Ticket 26",
       "answer": "ok (im Chat, 25.12.2026, 23:33 UTC): beides berichtigen, Entscheidung 137"
+    },
+    {
+      "id": "fokus-beim-laden",
+      "short": "Darf eine Seite dir den Cursor wegnehmen?",
+      "text": "Öffnest du eine Seite, die noch lädt, und klickst inzwischen woandershin, springt der Cursor heute beim Erscheinen der Seite dorthin zurück. Ebenso, wenn die App von selbst die Seite wechselt. Soll er künftig dort bleiben, wo du ihn hingesetzt hast?",
+      "recommendation": "Ja, er bleibt bei dir.",
+      "why": "Sonst landet, was du gerade tippst, an der falschen Stelle. So ist der neue Platz für Ansichten schon gebaut; sichtbar wird es erst, wenn die Seiten umziehen.",
+      "blocks": "Ticket 27 (Seiten ziehen um)",
+      "answer": null
+    },
+    {
+      "id": "fokus-nach-dialog",
+      "short": "Wohin mit dem Cursor nach einem Dialog?",
+      "text": "Schließt du einen Dialog, bekommt heute das Terminal den Cursor zurück, bei Seiten dagegen der Knopf, der den Dialog geöffnet hat. Soll das so verschieden bleiben?",
+      "recommendation": "Ja: Terminal und Editor bekommen ihn, Seiten geben ihn dem Knopf zurück.",
+      "why": "Im Terminal willst du weiterschreiben, auf einer Seite dort weitermachen, wo du warst. Es ist das heutige Verhalten.",
+      "blocks": "Tickets 27 und 35",
+      "answer": null
     }
   ],
   "handover": [
-    "Nächster Schritt: 26 fertig prüfen, auf pr-357/stand 4881e884f heben und liefern; dann 22; danach 23, 24, 25, dann 34 bis 38, 27, 28 nach Blockern. Halt vor 39 (Urteil des Nutzers).",
-    "M1 ist übertragen (bee4e796d auf #357), pr-357/stand taut auf. Reihenfolge laut Art-Director: 21, REL-Nachträge, 26, dann 22 und 23. Neue Tickets vom aktuellen pr-357/stand.",
-    "26 und 21: gemergt in pr-357/stand. RAHMEN26-4 bis 6: 8a19a945d mergebar, beim Merge. An 26 ist nichts mehr zu bauen.",
-    "22: wf_de157e8c-f40, erst messen, dann bauen; Basis 01a8a0ab3. Über 100 ms im Median hält es an und fragt den Nutzer.",
+    "Nächster Schritt: 22 (ad3f04894, Branch pr-357/oberflaechen-architektur-22) fertig prüfen, pushen, erstes Review. Dann 24, 25, danach 34 bis 38, 27, 28 nach Blockern. Halt vor 39 (Urteil des Nutzers).",
+    "21, 26 und RAHMEN26-4 bis 6: gemergt in pr-357/stand 525714110.",
+    "23: Lauf wf_f1fe8c8e-149, Basis ad3f04894, Branch pr-357/oberflaechen-architektur-23.",
     "43 und 50: im Sammelbranch pr-369/stand-m2 gemergt; M2-52 und M2-53 offen im Ticket 43.",
-    "45 (Journal der Erteilungen): übernommen vom Umbau, Basis pr-369/stand-m2 33c30a311; Lauf wf_79862521-f1f, Branch pr-369/agenten-zugriff-45. Fehlt die Gestaltung im Fenster, fragt der Art-Director.",
-    "REL-126 bis 133: pr-357/befunde-rel-126-133 8aab11b89, nach dem Übertrag mergen. Offen: app-rahmen/146 und 144 an main nachstellen, erst wenn die Messung zu 22 fertig ist.",
+    "45: Lauf wf_79862521-f1f, Branch pr-369/agenten-zugriff-45, Basis 33c30a311. Vor Lieferung stand-m2 mergen: 47 und 65 ändern agent-api-wiring.ts, gate.ts, phases/windows.ts. Fehlt die Gestaltung im Fenster, fragt der Art-Director.",
+    "Offen: app-rahmen/146 und 144 an main in der echten App nachstellen, wenn der Rechner frei ist.",
     "vue-tsc wird unter Last vom System beendet („Exit-Code keiner“): allein wiederholen, kein Typfehler.",
     "REL-138 (P1): sobald der Umbau M2 in pr-357/stand kommt, zwei Importe von window-reload.ts in einen Bereich über leave-guards lösen statt eintragen; vor dem nächsten Schnitt."
   ]
