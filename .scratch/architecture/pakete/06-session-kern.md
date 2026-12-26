@@ -8,11 +8,11 @@ Der Kern kennt alle Sessions in einem Register. Je Session schreibt genau einer,
 
 ## Voraussetzungen
 
-Diese Pakete müssen in `pr-369/stand-m3` gemergt sein: 01 Alle Systeme grün. Tickets, deren Blocker schon erfüllt sind, gehen auch vorher.
+Erfüllt: Paket 01 ist in `pr-369/stand-m3` übernommen und hier schon enthalten.
 
 ## Umfang
 
-12 Tickets. Jedes Ticket beschreibt, was zu bauen ist, und seine Kriterien. Die Reihenfolge ergibt sich aus „Blocked by“ in den Tickets.
+13 Tickets. Jedes Ticket beschreibt, was zu bauen ist, und seine Kriterien. Die Reihenfolge ergibt sich aus „Blocked by“ in den Tickets.
 
 | Ticket | Titel | Braucht zuerst |
 | --- | --- | --- |
@@ -28,6 +28,13 @@ Diese Pakete müssen in `pr-369/stand-m3` gemergt sein: 01 Alle Systeme grün. T
 | [sessions/78](../../sessions/issues/78-das-fenster-zeigt-eine-vom-kern-gehaltene-terminal-session-u.md) | Das Fenster zeigt eine vom Kern gehaltene Terminal-Session und hängt sich an | 77 |
 | [sessions/79](../../sessions/issues/79-sessions-start-startet-eine-direkte-terminal-session-ohne-fe.md) | `sessions.start` startet eine direkte Terminal-Session ohne Fenster | 76, 77 |
 | [always-on-agents/30](../../always-on-agents/issues/30-der-autopilot-laeuft-im-kern-minimap-autopilot-startet-ihn-o.md) | Der Autopilot läuft im Kern; `minimap autopilot` startet ihn oder verbindet sich | sessions/73, sessions/74, Paket 01 |
+| [agenten-zugriff/64](../../agenten-zugriff/issues/64-hinweis-wenn-der-kern-das-abmelden-am-mac-aufhaelt.md) | Hinweis, wenn der Kern das Abmelden am Mac aufhält: Kriterium 2 | sessions/68, sessions/69 |
+
+Zu agenten-zugriff/64: Der größte Teil ist gebaut. Es fehlt der laufend aktuelle, sofort lesbare Arbeitsstand, damit macOS das Abmelden nicht abbricht, wenn nichts arbeitet (E309). Ist der Stand unklar, fragt Minimap.
+
+## Koordination
+
+Fragen, Teillieferungen und den Abschluss meldest du in `KOORDINATION.md` auf dem Branch `koordination`, Abschnitt „Codex“ oder „Umsetzung“. Lies vorher die Regeln dort und `VERBESSERUNGEN.md`. Die Umsetzung baut zugleich Paket 03; beide berühren das Tor (`src/main/agent-api/`), also dort klein ändern und früh teilliefern.
 
 ## Auftrag
 
