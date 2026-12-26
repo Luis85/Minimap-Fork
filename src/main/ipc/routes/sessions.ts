@@ -159,7 +159,10 @@ export function routeSessions(router: AppRouter, dependencies: SessionsDependenc
     async overviews(_, sender) {
       // Die Startseite hat keine Umgebung, aus der das Tor einen Aufrufer bilden könnte.
       if (!dependencies.operations || !registry.environmentOf(sender)) return list.sessionOverviews()
-      const answer = await askGate(operations, operationRequest(sessionsList))({ overviews: true, limit: 1 }, sender)
+      const answer = await askGate(dependencies.operations, operationRequest(sessionsList))(
+        { overviews: true, limit: 1 },
+        sender
+      )
       return 'value' in answer
         ? Object.fromEntries((answer.value.overviews ?? []).map(({ folder, ...summary }) => [folder, summary]))
         : {}
