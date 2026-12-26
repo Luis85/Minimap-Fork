@@ -2,7 +2,26 @@
 
 Geprüft: `ad3f04894e09fc86383d92e40bdda7d1a1ff0a57` (`pr-357/oberflaechen-architektur-22`) gegen `pr-357/stand` `5257141101`, 26. Dezember 2026. Zwei Prüfer, ein Gegenprüfer; Code von mir gelesen.
 
-**Urteil: hält wegen RAHMEN22-1 und RAHMEN22-2.** Kein P0. Beide brauchen eine Entscheidung des Nutzers. Heute ändert sich in der App nichts: Keine Region nutzt `ViewHost`, und `useWindowKey` alt gegen neu rief dieselben Zuhörer in derselben Folge.
+**Urteil der ersten Prüfung: hält wegen RAHMEN22-1 und RAHMEN22-2** (Stand heute: nächster Abschnitt). Kein P0. Beide brauchen eine Entscheidung des Nutzers. Heute ändert sich in der App nichts: Keine Region nutzt `ViewHost`, und `useWindowKey` alt gegen neu rief dieselben Zuhörer in derselben Folge.
+
+## Nachprüfung, 26. Dezember 2026: `53df04bf78b3d1d20504f7d57fa1ea13a2b99a99`
+
+**Urteil: hält nur noch wegen RAHMEN22-2**, der auf den Nutzer wartet (`fokus-beim-laden` im Leitstand). RAHMEN22-1 und 3 bis 12 sind behoben. Zwei Prüfer, ein Gegenprüfer; Code von mir gelesen.
+
+**Lokal grün:** 1485 Regeltests, Typen (node, web, E2E, scripts), `quality:static`, `quality:change` (nur geschätzt: CRAP 31,6 für `settle`), oxlint, ESLint, Format, 12577 Oberflächentests, Build, Budget. **Nicht gefahren:** E2E, CI, echte App; die Messung zu Kriterium 4 ist gelesen, nicht wiederholt.
+
+- **RAHMEN22-1:** Der Fokus bleibt beim Auslöser, selbst nachgestellt mit echtem Dialog; die Rücknahme macht Tests rot. Heute holt ihn nur das Terminal zurück, für den Editor fand sich keine Stelle.
+- **Kriterien:** 1 bis 4, 6 und 7 erfüllt (4: höchster Median 50,5 ms). 5 teilweise, bis RAHMEN22-2 entschieden ist.
+
+### P2, owner rahmen, neu
+
+**RAHMEN22-13: Ist der Auslöser nach einem Dialog weg, nimmt `ViewHost` den Fokus vor der Ansicht.**
+*Regel:* A6. *Stelle:* `ViewShell.vue`, Watcher auf `overlays.stack`; heute `focusAfterDeparture` in `use-row-departure.ts`. *Beleg:* echte `FeatureRows.vue`, Epic-Dialog durch einen einfachen ersetzt, die Zeile verschwindet: heute steht der Fokus auf der Nachbarzeile, mit `ViewHost` auf der h1 oder der Hülle. Wirkt erst mit Ticket 27. *Vorschlag:* nach dem `await nextTick()` dort `if (focusLost(document.activeElement)) await nextTick()`, erprobt, alle Fälle richtig; dazu ein Test mit `useRowDeparture`. Sonst als Hinweis in Ticket 27.
+
+**RAHMEN22-14: Scheitert das Einsetzen in einer stehenden Ansicht, kann auch ihr Abbau werfen, und das alte Bild bleibt stehen.**
+*Regel:* Dokumente passen zum Code. *Stelle:* Kopf von `ViewHost.vue`, letzter Hinweis in Ticket 24. *Beleg:* nachgestellt mit einem werfenden Attribut vor einem Kind; der Ausfall wird der nächsten Ansicht zugeschrieben. Ohne `ViewHost` verhält sich Vue gleich, ein echter Aufrufer ist nicht bekannt. *Vorschlag:* den Rest in Ticket 24 nennen und die Sätze einschränken, kein Umbau in 22.
+
+## Erste Prüfung: `ad3f04894`
 
 | Kriterium | Stand |
 | --- | --- |
