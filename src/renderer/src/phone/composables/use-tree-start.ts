@@ -12,7 +12,7 @@ import { treeForm, type useNewSession } from './use-new-session'
 import type { Defaults } from './use-start-defaults'
 
 /** Woraus er entsteht, was darin zuerst steht, und ob daraus ein Konzept wird. */
-export interface TreeStart extends Partial<Attached> {
+interface TreeStart extends Partial<Attached> {
   branches: NonNullable<RemoteStart['branches']>
   prompt: string
   concept?: true

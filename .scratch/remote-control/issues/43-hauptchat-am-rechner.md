@@ -29,3 +29,4 @@ Plan: [Von der Idee zum Backlog](../specs/idee-bis-pr.md) · Entscheidungen 20, 
 
 - [Clickdummy](../prototype/hauptchat/README.md), wartet auf die Durchsicht des Nutzers.
 - 25.12.2026, Entscheidung des Nutzers: „Chat“ steht fest über den Sessions. Gebaut in `SidebarMainChat.vue`; der gleichzeitige Start steht in `main-chat.test.ts`. In der echten App noch nicht geprüft.
+- 26.12.2026: Der feste Eintrag „Chat“ am Rechner ist entfallen, siehe Ticket 72.

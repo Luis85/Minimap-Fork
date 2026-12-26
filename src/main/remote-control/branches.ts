@@ -5,7 +5,7 @@
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import { composeBranch } from '../../shared/prompts/handover'
 import type { PromptTextOf } from '../../shared/prompts/text-of'
-import type { RemoteBranch, RemoteHistory, RemoteStartRefusal } from '../../shared/remote'
+import type { RemoteOrigin, RemoteHistory, RemoteStartRefusal } from '../../shared/remote'
 import { chatHistory } from '../../shared/remote/chat-history'
 import { gistOfText } from '../../shared/remote/gist'
 import { historyPage } from '../../shared/remote/history-page'
@@ -76,7 +76,7 @@ export function remoteBranches(
   targetOf: (id: string) => RemoteTarget | undefined
 ) {
   /** Eine frühere Stelle kann einem Vorgänger gehören: Dann zweigt der neue Chat dort ab. */
-  function originAt(root: AbsolutePath, { session, turn }: RemoteBranch): NativeOrigin | undefined {
+  function originAt(root: AbsolutePath, { session, turn }: RemoteOrigin): NativeOrigin | undefined {
     const target = targetOf(session)
     if (!target || target.environment.path !== root || target.session.kind !== 'native') return undefined
     const found = sessions.find(root, target.session.id)
@@ -95,7 +95,7 @@ export function remoteBranches(
   }
 
   /** Die Frage, an der ein Chat gerade arbeitet: Der Zweig kennt sie, die Antwort noch nicht. */
-  function askedNow(root: AbsolutePath, { session, turn }: RemoteBranch) {
+  function askedNow(root: AbsolutePath, { session, turn }: RemoteOrigin) {
     const target = turn === undefined ? targetOf(session) : undefined
     const found = target && sessions.find(root, target.session.id)
     if (!found || 'reason' in found || !answering(found.value)) return undefined
@@ -103,7 +103,7 @@ export function remoteBranches(
     return { entry, turns: entry.conversation.history.slice(-1) }
   }
 
-  return (branches: readonly RemoteBranch[], root: AbsolutePath, prompt: string): FirstMessage | RemoteStartRefusal => {
+  return (branches: readonly RemoteOrigin[], root: AbsolutePath, prompt: string): FirstMessage | RemoteStartRefusal => {
     const origins = branches.flatMap((branch) => originAt(root, branch) ?? [])
     if (origins.length !== branches.length) return { reason: 'changed' }
     const open = branches.flatMap((branch) => askedNow(root, branch) ?? [])

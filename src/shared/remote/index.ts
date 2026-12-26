@@ -179,8 +179,8 @@ const sessionState = {
   limitUntil: v.optional(v.number())
 }
 /** Eine Stelle in einem Chat: nach dem Auftrag `turn` (`RemoteHistory.turns`), ohne ihn nach dem letzten fertigen. */
-const remoteBranch = v.object({ session: v.string(), turn: v.optional(v.string()) })
-export type RemoteBranch = v.InferOutput<typeof remoteBranch>
+const remoteOrigin = v.object({ session: v.string(), turn: v.optional(v.string()) })
+export type RemoteOrigin = v.InferOutput<typeof remoteOrigin>
 const requestKind = v.picklist(['question', 'command', 'file', 'tool'])
 export const remoteRow = v.object({
   id: v.string(),
@@ -204,7 +204,7 @@ export const remoteRow = v.object({
   /** Ein nativer Chat eines offenen Projekts: dessen Kennung (`RemoteProject`). Aus ihm lässt sich abzweigen. */
   projectId: v.optional(v.string()),
   /** Woraus er entstand, soweit das Handy es sieht: beim Abzweigen eines, beim Zusammenführen mehrere. */
-  origins: v.optional(v.array(remoteBranch)),
+  origins: v.optional(v.array(remoteOrigin)),
   /** Der wievielte seines Projekts er ist: Danach ordnet die Mindmap, damit sie beim Arbeiten nicht springt. */
   nth: v.optional(v.number()),
   /** Der erste Satz seiner letzten Antwort. */

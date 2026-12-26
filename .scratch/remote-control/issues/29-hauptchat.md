@@ -32,3 +32,4 @@ Plan: [Von der Idee zum Backlog](../specs/idee-bis-pr.md) · Entscheidungen 20, 
 - Gebaut in PR #372. Gemessen in Chromium, Anteil des Verlaufs an der Höhe: 390×844 73 %, neben der Tastatur (390×430) 72 %, 320×568 59 %, quer (844×390) 58 %, breit (1180×820) 71 %.
 - Am Rechner steht der Hauptchat als Session „Minimap“; ein eigener Einstieg dort ist offen.
 - Beleg: „Entwurf grün“ für `7296677a7` ([Lauf 51766594171](https://github.com/MichaelKayos/Minimap/actions/runs/51766594171)), mit den betroffenen Unit- und E2E-Tests. `quality:change` lief nicht; Komplexität und CRAP misst erst der volle Lauf.
+- 26.12.2026: Den Hauptchat gibt es nicht mehr; seine Kriterien gelten für jeden Chat, siehe Tickets 67 und 69.
