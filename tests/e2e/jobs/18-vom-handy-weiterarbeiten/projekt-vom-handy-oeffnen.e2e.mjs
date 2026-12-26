@@ -8,6 +8,9 @@ import { allowStarts, environment, pairPhone, panel, shareComputer, useStartStat
 
 const order = 'Prüfe die Navigation.'
 const answer = 'Antwort aus claude'
+/** @param {import('@playwright/test').Locator} projects */
+// ohne Namen: Gruppen eines zugeklappten Auswahlfelds gelten Playwright als verborgen.
+const closedProjects = (projects) => projects.locator('optgroup')
 
 nordlicht(() => {
   test.describe('Vom Handy aus weiterarbeiten › Ein Projekt vom Handy öffnen', () => {
@@ -32,7 +35,8 @@ nordlicht(() => {
         await allowStarts()
         await byRole('button', 'Einstellungen', paired.page).click()
         const choice = byRole('combobox', 'Projekt', paired.page)
-        await expect(byRole('group', 'Nicht geöffnet', choice)).toContainText(projectName)
+        await expect(closedProjects(choice)).toHaveAttribute('label', 'Nicht geöffnet')
+        await expect(byRole('option', projectName, closedProjects(choice))).toBeAttached()
         return { phone: paired, projects: choice }
       })
 
@@ -42,7 +46,8 @@ nordlicht(() => {
         const opened = await waitUntil(() => windows().find((window) => !before.includes(window)), {
           timeoutMsg: 'Das Fenster von Nordlicht ging nicht auf.'
         })
-        await expect(byRole('group', 'Nicht geöffnet', projects)).not.toBeAttached()
+        await expect(closedProjects(projects)).not.toBeAttached()
+        await expect(byRole('option', projectName, projects)).toBeAttached()
         expect(windows()).toHaveLength(2)
         return opened
       })
