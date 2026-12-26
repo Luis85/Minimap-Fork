@@ -61,6 +61,7 @@ import { ownInterval } from '../composables/use-dom-event'
 import { currentLanguage, m } from '../composables/use-i18n'
 import { extensionPaneShell } from '../composables/use-pane-kind-view'
 import { reportError } from '../errors/report-error'
+import { bundleDelivered } from '../extensions/bundle-delivered'
 import { loadBundle } from '../extensions/load-bundle'
 import { localized, type ExtensionEntry } from '../extensions/extension-view'
 import { statusWords } from '../extensions/status-words'
@@ -290,10 +291,17 @@ export const useUserExtensionsStore = defineStore('user-extensions', () => {
       const url = `${extensionUrl(id, renderer, found.scope)}${count ? `?reload=${count}` : ''}`
       const load = async () => {
         provideSharedModules()
-        const keep = () => void (loadedCode.value = new Set([...loadedCode.value, id]))
-        const bundle = await loadBundle(url, keep)
-        keep()
-        return bundle
+        let delivered = false
+        try {
+          const bundle = await loadBundle(url)
+          delivered = true
+          return bundle
+        } catch (error) {
+          delivered = await bundleDelivered(url)
+          throw error
+        } finally {
+          if (delivered) loadedCode.value = new Set([...loadedCode.value, id])
+        }
       }
       const contributes = manifest.contributes
       const extension = lazyExtension(load, made.api, {

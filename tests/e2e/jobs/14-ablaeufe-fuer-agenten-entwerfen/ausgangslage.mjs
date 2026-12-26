@@ -9,6 +9,7 @@ import { byRole, e2eRoot, exists, expect, find, test } from '../../support/harne
 import { host } from '../../support/driver.mjs'
 import { project, ribbonArea, sidebarTab } from '../../support/shared.mjs'
 import { keepInboxState } from '../../support/start-state.mjs'
+import { trustUserExtensions } from '../../support/user-extension-trust.mjs'
 
 /** Der Ordner der Abläufe im Projekt. */
 const workflowFolder = join(project, '.minimap', 'workflows')
@@ -166,7 +167,7 @@ export function useCommitTrigger() {
 
   /**
    * Vor `openProject()`: Nordlicht wird Repo mit dem ersten Commit, „E2E Git-Review“ (Start auf neuen Git-Stand, die
-   * Aufgabe „Review“ für einen Menschen, Ende) liegt im Projekt, die Probe in den Nutzerdaten.
+   * Aufgabe „Review“ für einen Menschen, Ende) liegt im Projekt, die Probe vertraut in den Nutzerdaten.
    */
   async function placeCommitReview() {
     await mkdir(gitDir, { recursive: true })
@@ -175,6 +176,7 @@ export function useCommitTrigger() {
     await mkdir(workflowFolder, { recursive: true })
     await copyFile(fixture('workflows/git-commit-review.bpmn'), workflowFile('E2E-Git-Review.bpmn'))
     await cp(fixture(`erweiterungen/${probeId}`), join(userExtensions, probeId), { recursive: true })
+    await trustUserExtensions()
   }
 
   return { placeCommitReview }

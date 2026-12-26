@@ -7,15 +7,22 @@ import { jsonExtensions } from '@src/main/adapters/app-data/extension-profile'
 import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import { extensionUrl } from '@src/shared/extension-api/hosting'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
 import { createUserExtensions } from '@src/main/ipc/plugins/user-extensions'
 import { fakeAppData, memoryAppData } from '@tests/fakes/app-data'
+import { trustedUserData, userTrust } from '@tests/support/trusted-user-data'
 
 const places = resolve('fixtures/erweiterungen/orte')
 const folder = absolutePath(resolve(places, 'ordner'))
+
+/** Den Erweiterungen der Nutzerdaten ist vertraut; die Frage danach prüft `user-data-trust.test.ts` (erweiterungen/97). */
+let trusted: Awaited<ReturnType<typeof userTrust>>
+beforeAll(async () => {
+  trusted = await userTrust(absolutePath(resolve(places, 'nutzerdaten')))
+})
 
 const loader = (appVersion = '0.1.0') =>
   createUserExtensions({
@@ -23,7 +30,7 @@ const loader = (appVersion = '0.1.0') =>
     userFolder: absolutePath(resolve(places, 'nutzerdaten')),
     appVersion,
     reserved: ['inbox', 'canvas'],
-    data: jsonExtensions(fakeAppData(), { error: () => {} })
+    data: jsonExtensions(memoryAppData(trusted).appData, { error: () => {} })
   })
 
 const text = (body: Uint8Array | undefined) => new TextDecoder().decode(body)
@@ -127,7 +134,9 @@ describe('Folge der bereiten Manifeste (erweiterungen/35)', () => {
         userFolder: absolutePath(join(temp, 'nutzerdaten')),
         appVersion: '0.1.0',
         reserved: [],
-        data: jsonExtensions(memoryAppData().appData, { error: () => {} })
+        data: jsonExtensions((await trustedUserData(absolutePath(join(temp, 'nutzerdaten')))).appData, {
+          error: () => {}
+        })
       })
       const asked = await extensions.list(environment)
       const hashes = Object.fromEntries(asked.flatMap(({ id, hash }) => (hash ? [[id, hash]] : [])))

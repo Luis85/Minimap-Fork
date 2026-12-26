@@ -4,14 +4,20 @@
  */
 import { jsonExtensions } from '@src/main/adapters/app-data/extension-profile'
 import { resolve } from 'node:path'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
 import { createUserExtensions } from '@src/main/ipc/plugins/user-extensions'
-import { fakeAppData } from '@tests/fakes/app-data'
+import { memoryAppData } from '@tests/fakes/app-data'
+import { userTrust } from '@tests/support/trusted-user-data'
 
 const places = resolve('fixtures/erweiterungen/orte')
 const folder = absolutePath(resolve(places, 'ordner'))
+
+let trusted: Awaited<ReturnType<typeof userTrust>>
+beforeAll(async () => {
+  trusted = await userTrust(absolutePath(resolve(places, 'nutzerdaten')))
+})
 
 const loader = () =>
   createUserExtensions({
@@ -19,7 +25,7 @@ const loader = () =>
     userFolder: absolutePath(resolve(places, 'nutzerdaten')),
     appVersion: '0.1.0',
     reserved: ['inbox', 'canvas'],
-    data: jsonExtensions(fakeAppData(), { error: () => {} })
+    data: jsonExtensions(memoryAppData(trusted).appData, { error: () => {} })
   })
 
 describe('shownManifests und onChanged (erweiterungen/28)', () => {
