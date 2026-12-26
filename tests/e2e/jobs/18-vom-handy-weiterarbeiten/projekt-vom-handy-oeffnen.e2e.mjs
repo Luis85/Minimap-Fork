@@ -46,7 +46,8 @@ nordlicht(() => {
         const opened = await waitUntil(() => windows().find((window) => !before.includes(window)), {
           timeoutMsg: 'Das Fenster von Nordlicht ging nicht auf.'
         })
-        await expect(closedProjects(projects)).not.toBeAttached()
+        // Projekte früherer Fälle können noch in der Gruppe stehen.
+        await expect(byRole('option', projectName, closedProjects(projects))).not.toBeAttached()
         await expect(byRole('option', projectName, projects)).toBeAttached()
         expect(windows()).toHaveLength(2)
         return opened
