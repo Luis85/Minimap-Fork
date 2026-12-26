@@ -294,6 +294,8 @@ interface CliWords {
   /** Für welche Shell die Anführungszeichen im Beispiel gelten und wie sie unter Windows heißen. */
   readonly quoting: string
   readonly fixed: Readonly<Record<'body' | 'json' | 'stream' | 'folder' | 'out' | 'help', string>>
+  /** Token anlegen, Variable setzen, aufrufen: in der Hilfe von `serve` und `token`. */
+  readonly steps: string
   readonly serve: {
     readonly help: string
     readonly ready: string
@@ -449,7 +451,7 @@ function fixedLines(words: CliWords, { body = false, image = false, stream = fal
 
 /** Die Hilfe eines eigenen Befehls (`minimap serve --help`). */
 export const cliOwnHelp = (words: CliWords, name: CliOwnCommand): string =>
-  `${words.usage}: minimap ${name}\n\n${words[name].help}\n`
+  `${words.usage}: minimap ${name}\n\n${words[name].help}\n${name === 'serve' ? `\n${words.steps}\n` : ''}`
 
 /** Die Hilfe: alle Befehle, oder ein Befehl mit seinen Flags. `own`: die eigenen Befehle, die dieses Programm kann. */
 export function cliHelp(

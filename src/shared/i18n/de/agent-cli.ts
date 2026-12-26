@@ -20,6 +20,13 @@ export const agentCli = {
     out: 'Bild in diese Datei, - für stdout',
     help: 'Hilfe'
   },
+  /** Der Weg für eigene Skripte, in der Hilfe von `serve` und `token`. */
+  steps: [
+    'Eigene Skripte rufen Minimap so:',
+    '  1. Token anlegen, es erscheint nur einmal:  minimap token create --folder <Ordner> --name <Name>',
+    '  2. Umgebungsvariable setzen:                MINIMAP_CLIENT_TOKEN=<Token>',
+    '  3. Aufrufen:                                minimap board show'
+  ].join('\n'),
   /** `minimap serve` (agenten-zugriff/32). */
   serve: {
     help: 'Minimap ohne Fenster starten, Ende mit Strg+C',
@@ -59,6 +66,8 @@ export const agentCli = {
   reasons: {
     'access-pending': 'Zugriff angefragt: Projekt in Minimap öffnen und dort unter „Zugriff erteilen“ antworten',
     'access-expired': 'Zugriff abgelaufen, der nächste Aufruf fragt wieder an',
+    'no-caller':
+      'Aufrufer unbekannt: Token anlegen mit „minimap token create --folder <Ordner> --name <Name>“, als MINIMAP_CLIENT_TOKEN setzen, noch einmal aufrufen',
     /** Das Bild ließ sich nicht in die Datei aus `--out` schreiben. */
     'out-failed': 'Bild nicht geschrieben',
     'app-not-running': 'Minimap läuft nicht, Start mit „minimap serve“',

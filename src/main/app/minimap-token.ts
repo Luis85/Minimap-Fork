@@ -121,7 +121,7 @@ function helpOf(words: Words): string {
   const usages = Object.entries(VERBS).map(([verb, { usage }]) =>
     ['  minimap token', verb, usage, '[--json]'].filter(Boolean).join(' ')
   )
-  return `${[`${words.usage}:`, ...usages, '', words.token.help, words.token.note].join('\n')}\n`
+  return `${[`${words.usage}:`, ...usages, '', words.token.help, words.token.note, '', words.steps].join('\n')}\n`
 }
 
 /** Führt einen Befehl aus. `door`: die Tür des Profils, nie die aus `MINIMAP_AGENT_DOOR`. */

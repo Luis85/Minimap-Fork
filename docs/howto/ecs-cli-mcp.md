@@ -62,7 +62,18 @@ Statt der Flags nimmt jeder Befehl die ganze Eingabe als ein JSON-Objekt nach de
 
 Mit `--json` steht die Hülle `{ apiVersion, ok, result | reason, detail? }` auf stdout, auch bei einem Grund. Der Exitcode folgt der Klasse des Grundes: Eingabe 2, Zugriff 3, App 5, Konflikt 6, sonst 1. Ohne `--json` steht der Wert auf stdout, ein Grund als Wort auf stderr; bei `invalid-input` dahinter Felder, die nicht passen, soweit das Programm sie zuordnen kann. Lässt sich ein Flag nicht lesen, steht nur das erste da; bei fremden oder doppelten Flags und kaputtem JSON steht keines. Diese Prüfung macht das Programm selbst, die Hülle hat dann kein `detail`. Lehnt erst das Tor der App die Eingabe nach dem Schema ab, etwa weil Programm und App verschiedene Fassungen haben, nennt `detail` das Feld als `path` (`/gap`) und die verletzte Regel als `rule` (`out_of_range`); ohne `--json` stehen beide als eigene Zeilen unter dem Wort auf stderr. Bei Regeln, die nicht im Schema stehen, wie `second` größer als `top`, kommt `invalid-input` ohne Feld. Form, Grenzen und ein Beispiel je Befehl zeigt `minimap ecs <verb> --help`. Fehlt der Zugriff, kommt sofort `access-pending`; das Programm wartet auf kein Fenster.
 
-Jeder Aufruf braucht die laufende App und ein Token: ohne App `app-not-running` (Exitcode 5), ohne Token `no-caller` (Exitcode 3). In Terminals und Sessions von Minimap ist das Token gesetzt, andere Clients bekommen eines vom Nutzer. Das Programm der App mit `ecs` als erstem Argument ist derselbe Befehl und fragt ebenfalls die laufende App. Unter Linux ohne Display bricht es allerdings mit Exitcode 1 und leerem stdout ab, ohne den Grund zu nennen. Die Anfrage kann die App dann schon erreicht haben: Ein `edit` kann trotz Abbruch gespeichert haben, also danach mit `inspect` nachsehen. Dort das Programm `minimap` nehmen, es ist nicht betroffen, oder `--ozone-platform=headless` ergänzen. Was sich gegenüber der früheren Form ohne App geändert hat, steht unter [Was nicht still brechen darf](../breaking-changes.md#liste-der-brüche).
+Jeder Aufruf braucht die laufende App und ein Token: ohne App `app-not-running` (Exitcode 5), ohne Token `no-caller` (Exitcode 3). In Terminals und Sessions von Minimap ist das Token gesetzt, andere Clients bekommen eines vom Nutzer (unten). Das Programm der App mit `ecs` als erstem Argument ist derselbe Befehl und fragt ebenfalls die laufende App. Unter Linux ohne Display bricht es allerdings mit Exitcode 1 und leerem stdout ab, ohne den Grund zu nennen. Die Anfrage kann die App dann schon erreicht haben: Ein `edit` kann trotz Abbruch gespeichert haben, also danach mit `inspect` nachsehen. Dort das Programm `minimap` nehmen, es ist nicht betroffen, oder `--ozone-platform=headless` ergänzen. Was sich gegenüber der früheren Form ohne App geändert hat, steht unter [Was nicht still brechen darf](../breaking-changes.md#liste-der-brüche).
+
+### Eigene Skripte
+
+`minimap serve` startet den Kern ohne Fenster, `minimap stop` beendet ihn. Läuft die App schon, braucht es beides nicht. Dann in einem zweiten Terminal:
+
+```sh
+export MINIMAP_CLIENT_TOKEN=$(minimap token create --folder . --name Skript)   # erscheint nur einmal
+minimap board show
+```
+
+Unter PowerShell heißt die erste Zeile `$env:MINIMAP_CLIENT_TOKEN = minimap token create --folder . --name Skript`. Das Token bleibt gültig, der Zugriff „Sehen“ endet mit dem Kern: Nach einem Neustart zuerst `minimap token grant --name Skript`. Für „Steuern“, etwa `minimap board create-ticket`, einmal aufrufen, dann das Projekt in Minimap öffnen und dort unter „Zugriff erteilen“ antworten. `minimap token list` und `revoke` zeigen und widerrufen Tokens; alles Weitere nennt `--help`. Hintergrund: [ADR 0059](../adr/0059-kern-ohne-fenster-mit-lokaler-tuer.md).
 
 ### Am Server studio
 

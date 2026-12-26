@@ -17,6 +17,12 @@ export const agentCli: Messages['agentCli'] = {
     out: 'Image to this file, - for stdout',
     help: 'Help'
   },
+  steps: [
+    'Your own scripts call Minimap like this:',
+    '  1. Create a token, it is shown only once:  minimap token create --folder <folder> --name <name>',
+    '  2. Set the environment variable:           MINIMAP_CLIENT_TOKEN=<token>',
+    '  3. Call:                                   minimap board show'
+  ].join('\n'),
   serve: {
     help: 'Start Minimap without a window, end with Ctrl+C',
     ready: 'Core ready',
@@ -51,6 +57,8 @@ export const agentCli: Messages['agentCli'] = {
   reasons: {
     'access-pending': 'access requested: open the project in Minimap and answer there under "Grant access"',
     'access-expired': 'access expired, the next call asks for it again',
+    'no-caller':
+      'unknown caller: create a token with "minimap token create --folder <folder> --name <name>", set it as MINIMAP_CLIENT_TOKEN, then call again',
     'out-failed': 'image not written',
     'app-not-running': 'Minimap is not running, start it with "minimap serve"',
     'app-not-found': 'app program not found',

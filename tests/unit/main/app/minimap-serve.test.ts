@@ -9,6 +9,7 @@ import type { ServeParts } from '@src/main/app/minimap-serve'
 import type { AgentDoorClient } from '@src/main/ports/agent-api-door'
 import type { CoreEnd, CoreLauncher } from '@src/main/ports/core-launcher'
 import { coreEventLine } from '@src/shared/agent-api/core-events'
+import { messagesFor } from '@src/shared/i18n'
 import { EXAMPLE_OPERATIONS } from '@tests/support/agent-api-example'
 import { deferred } from '@tests/support/deferred'
 
@@ -200,7 +201,7 @@ describe('minimap serve', () => {
     expect((await run(['serve', '--json'])).exitCode).toBe(2)
     expect((await run(['serve', 'x'])).exitCode).toBe(2)
     expect(await run(['serve', '--help'])).toMatchObject({
-      stdout: 'Aufruf: minimap serve\n\nMinimap ohne Fenster starten, Ende mit Strg+C\n',
+      stdout: `Aufruf: minimap serve\n\nMinimap ohne Fenster starten, Ende mit Strg+C\n\n${messagesFor('de').agentCli.steps}\n`,
       exitCode: 0
     })
     expect(launch).not.toHaveBeenCalled()

@@ -165,6 +165,28 @@ describe('minimap token gegen den Kern ohne Fenster (agenten-zugriff/35)', () =>
     }
   )
 
+  it.each(['de', 'en'] as const)(
+    'ohne Token und in der Hilfe steht der Weg: Token anlegen, Variable setzen, aufrufen (REL-144, %s)',
+    async (language) => {
+      const { cli } = await served()
+      const refused = await cli(['core', 'status'], undefined, language)
+      expect(refused).toMatchObject({ exitCode: 3, stderr: expect.stringContaining('(no-caller)') })
+      const helps = [
+        await cli(['serve', '--help'], undefined, language),
+        await cli(['token', '--help'], undefined, language)
+      ]
+      for (const text of [refused.stderr, ...helps.map(({ stdout }) => String(stdout))]) {
+        const [create, variable] = [
+          text.indexOf('minimap token create --folder'),
+          text.lastIndexOf('MINIMAP_CLIENT_TOKEN')
+        ]
+        expect(create, text).toBeGreaterThan(-1)
+        expect(variable, text).toBeGreaterThan(create)
+      }
+      for (const { stdout } of helps) expect(stdout).toContain('minimap board show')
+    }
+  )
+
   it('steht der Zugriff in den Einstellungen auf „Aus“, ändert grant nichts', async () => {
     const first = await served()
     const token = await first.create()
