@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-26T00:46:34Z",
+  "updated": "2026-12-26T01:02:39Z",
   "state": "wartet",
-  "doing": "prüft stand-m2 mit den Behebungen; danach fehlt für den Schnitt M2 nur noch die zu erweiterungen/96",
+  "doing": "wartet auf den CI-Lauf zum zweiten Meilenstein und auf REL-142 und REL-147, dann Schnitt M2",
   "session": "https://claude.ai/code/session_012v81oZtAb8MVdqTe6VqRXa",
   "packages": [
     {
@@ -404,7 +404,8 @@
           "id": "erweiterungen/96",
           "file": ".scratch/erweiterungen/issues/96-entzogenes-vertrauen-wirkt-sofort.md",
           "merges": [
-            "ff7263f96d1cb8952f243968b63c7e132c3e77bc"
+            "ff7263f96d1cb8952f243968b63c7e132c3e77bc",
+            "2a7c21ed50bacf5932d9ba29c970bce867d49d15"
           ],
           "branch": "pr-369/stand-m2"
         }
@@ -492,13 +493,13 @@
   "cut": {
     "milestone": "M2",
     "commit": null,
-    "state": "„Kern ohne Fenster“: geschnitten wird pr-369/stand-m2, sobald die Behebungen zu M2-60, M2-62 und zur Akten-Anzeige drin sind und die CI grün ist. M1 des Umbaus (4576046ce) und des App-Rahmens (bee4e796d) sind übertragen."
+    "state": "„Kern ohne Fenster“: geschnitten wird pr-369/stand-m2, sobald REL-142 (Texte) und REL-147 behoben sind und die CI grün ist. M1 des Umbaus (4576046ce) und des App-Rahmens (bee4e796d) sind übertragen."
   },
   "benches": {
     "#2": {
-      "commit": "c5b3a993fee248ba75ccb7d3dfd5b2a28a2fa598",
-      "run": 51860399655,
-      "result": "rot: Fall inkrement-planen (M2-60), Testgerüst; Behebung d2d657204ac48e571b8a29fc79a3c61e2345db1c liegt beim Review. Teil 2 grün, Teil 1 155 von 156"
+      "commit": "2a7c21ed50bacf5932d9ba29c970bce867d49d15",
+      "run": 51874710672,
+      "result": "läuft"
     },
     "#3": {
       "commit": "630d0b1ff57fdfdd3ce80af355b3bfbe7f05fad6",
@@ -513,8 +514,8 @@
   },
   "handover": [
     "Umbau: M1 ist im Hauptprojekt; pr-369/stand bleibt auf 4576046ce bis zum Schnitt M2. Arbeitsweise: shared-rules.md des Skills factory. Hashes hier immer voll. Lokale Remotes: fork, ziel (nur lesen).",
-    "App-Rahmen: bee4e796d ist auf #357 übertragen. 97cc94796 ist frei; 630d0b1ff (RAHMEN26-4 bis 6) auf #3 grün (Lauf 51871323692), „frei“ ist erbeten. pr-357/stand 5257141101d561cfb6f6d617465199fc4dc3dd7d bringt danach nur Haken und Belege zu 21 und 26. page-widgets.md:71 soll noch ADR 0060 nennen.",
-    "Schnitt M2: lokal in stand-m2 gemergt und in Prüfung (b1df192eea8fa7c414450b9e9b74cc724cfaa701): Azure-Test, M2-60, agent-driven-interactions/83, E297 und E298, Fehlertickets; danach auf #2. Es fehlt M2-62 (pr-369/erweiterungen-96 ce446ad4e, beim Review m2, gelesen, konfliktfrei). Danach CI, electron-e2e.yml von Hand, cut.",
+    "App-Rahmen: bee4e796d ist auf #357 übertragen. 97cc94796 ist frei; 630d0b1ff (RAHMEN26-4 bis 6) auf #3 grün (Lauf 51871323692) und frei. pr-357/stand 5257141101d561cfb6f6d617465199fc4dc3dd7d bringt danach nur Haken und Belege zu 21 und 26. page-widgets.md:71 soll noch ADR 0060 nennen.",
+    "Schnitt M2: stand-m2 2a7c21ed50bacf5932d9ba29c970bce867d49d15 liegt auf #2 (M2-60, M2-62, Azure-Test, E297, E298, agent-driven-interactions/83 und Fehlertickets sind drin). Es fehlen REL-142 (pr-369/befunde-release-texte) und REL-147 (pr-369/befunde-akten-speichern), beide Improvement. Danach neuer Lauf, electron-e2e.yml von Hand, cut. Am Schnitt REL-146 beachten: kein Haken an native-pull-requests/29.",
     "factory -- schnitt ist geparkt (Ansage Art-Director): Für M2 gelten „frei“ je Paket, CI grün und main enthalten; die Lücken von schnitt in den cut schreiben. pr-369/factory-schnitt-nutzbar nicht mergen, pr-369/leitstand-worte erst mit mergebar.",
     "Kommt: agent-gruende (auch agent-lock.real-git unter Last, zwei Fälle, auch vor dem Notstopp rot), KIT-18, agenten-zugriff/47, 65. Vor dem Schnitt M2 einmal electron-e2e.yml von Hand, nur Linux (Erlaubnis testlauf-36).",
     "Gelernt: Push nur, wenn auch die Tests grün sind; ae8be9a65 ging mit einem roten Test hinaus, behoben in 84ffeda51.",
