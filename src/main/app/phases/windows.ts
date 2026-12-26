@@ -77,6 +77,10 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
           ...{ board: core.board, boardConfig: core.boardConfig, files, appFiles, log },
           markdownSource: parts.workflowPorts.markdownSource,
           importPlanner: parts.workflowPorts.importPlanner,
+          async worktreesOf(environment) {
+            await core.board.state.worktreesLooked?.(environment)
+            return late.get('git').worktrees.rootsOf(environment)
+          },
           pathPlatform: pathPlatformFor(platform.id)
         },
         assistant: () => assistant,

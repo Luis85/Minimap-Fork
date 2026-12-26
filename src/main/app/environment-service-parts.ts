@@ -50,6 +50,7 @@ function kernelServices({
   reviewReading,
   workflowRuns
 }: ServiceSources): ServiceDefinitions<KernelServices> {
+  const createImports = createRequirementsImports(requirementsImport)
   /** Die Worktrees der Umgebung gelten auch ohne Fenster, solange der Dienst lebt (workflow-board/71). */
   const withWorktrees = <T>(environment: AbsolutePath, seen: (caller: ServiceViewer) => T): SharedService<T> => {
     const worktrees = board.board.state.followWorktrees?.(environment)
@@ -76,8 +77,20 @@ function kernelServices({
     },
     // Hält auch nur die Worktrees: Jeder Aufruf liest das Bild neu.
     images: { create: (environment) => withWorktrees(environment, createTicketImages(board, environment)) },
-    // Hält die gelesenen Quellen, bis ihr Import fertig ist.
-    requirementsImport: { create: createRequirementsImports(requirementsImport) },
+    // Hält die gelesenen Quellen, bis ihr Import fertig ist, und die Worktrees, aus denen importiert werden darf.
+    requirementsImport: {
+      create(environment) {
+        const imports = createImports(environment)
+        const followed = withWorktrees(environment, (caller) => imports.for(caller))
+        return {
+          for: followed.for,
+          dispose() {
+            followed.dispose?.()
+            imports.dispose?.()
+          }
+        }
+      }
+    },
     // Hält je Abnahme den Text des Tickets davor, bis ihre Frist um ist.
     quickAcceptance: { create: createQuickAcceptances(board) },
     // Hält nichts: Jede Frage ist ein eigener Lauf, der mit ihrem Aufrufer endet.

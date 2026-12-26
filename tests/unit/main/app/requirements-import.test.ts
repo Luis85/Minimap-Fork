@@ -53,22 +53,22 @@ it('ohne Fenster öffnet, zeigt und schreibt der Dienst; mit dem Kern endet, was
   const services = built.services
   if (!services) throw new Error('Der Zusammenbau hat keinen Auflöser gebaut.')
   const target = { caller: { kind: 'owner' } as const, environment: folder }
-  const ref = { holder: 'skript', source: '/quelle' }
-  const opened = await services.use('requirementsImport', target, (imports) => imports.open(ref))
+  const source = '/quelle'
+  const opened = await services.use('requirementsImport', target, (imports) => imports.open(source))
   if ('reason' in opened) throw new Error(opened.reason)
   // Die Umgebung ist ohne Fenster offen: Die Quelle überdauert den Aufruf.
   expect(importPlanner.opened).toBe(1)
   const done: number[] = []
   const ran = await services.use('requirementsImport', target, (imports) => {
     imports.watch((progress) => done.push(progress.done))
-    return imports.run(ref, opened.mapping)
+    return imports.run(source, opened.mapping)
   })
   expect(ran).toMatchObject({ result: { failed: [] }, root: '.scratch' })
   expect(done).toEqual([1])
   expect(readdirSync(join(folder, '.scratch'))).toHaveLength(1)
   expect(importPlanner.opened).toBe(0)
 
-  await services.use('requirementsImport', target, (imports) => imports.open(ref))
+  await services.use('requirementsImport', target, (imports) => imports.open(source))
   expect(importPlanner.opened).toBe(1)
   app.dispose()
   expect(importPlanner.opened).toBe(0)

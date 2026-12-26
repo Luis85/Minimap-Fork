@@ -2,15 +2,18 @@
  * Der Dienst „Anforderungen importieren“ (workflow-board/76) über dem echten Auflöser, ohne Fenster: Wer hält eine
  * Quelle, wann ist sie frei, und wer darf schreiben. Quelle im Speicher, Basisordner echt im Temp-Ordner.
  */
-import { readdir, readFile } from 'node:fs/promises'
+import { mkdir, readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
+import { realPlaces } from '@src/main/adapters/node-files/real-places'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
+import { createDataFolder } from '@src/main/data-folder'
 import type { ServiceCaller } from '@src/main/ports/environment-services'
 import type { MarkdownSource } from '@src/main/ports/markdown-source'
 import type { ImportProgress, RequirementsImport } from '@src/main/ports/requirements-import'
-import type { AbsolutePath } from '@src/shared/brands'
-import type { ImportMapping } from '@src/shared/workflow/import/mapping'
+import type { AbsolutePath, ConnectionId } from '@src/shared/brands'
+import { pathPlatformFor } from '@src/shared/path-containment'
+import { defaultImportFields, type ImportMapping } from '@src/shared/workflow/import/mapping'
 import { memoryImportPlanner } from '@tests/fakes/import-planner'
 import { memoryMarkdownSource } from '@tests/fakes/markdown-source'
 import { importParts, servicesWithImport } from '@tests/fakes/requirements-import'
@@ -20,11 +23,19 @@ useWorkflowEnvironment()
 
 const OWNER: ServiceCaller = { kind: 'owner' }
 const feature = (title: string) => `---\ntype: Feature\ntitle: ${title}\n---\n`
-const A = { holder: 'fenster-a', source: '/a' }
-const B = { holder: 'fenster-b', source: '/a' }
+const windowNamed = (id: string) => ({ kind: 'owner', window: id as ConnectionId }) as const
+/** Wer welche Quelle öffnet: Zwei Fenster sind zwei Halter. */
+const A = { caller: windowNamed('fenster-a'), source: '/a' }
+const B = { caller: windowNamed('fenster-b'), source: '/a' }
 
-function setup(wrap: (source: MarkdownSource) => MarkdownSource = (source) => source) {
-  const tree: Record<string, string> = { '/a/Suche.md': feature('Suche'), '/b/Ausleihe.md': feature('Ausleihe') }
+function setup(
+  wrap: (source: MarkdownSource) => MarkdownSource = (source) => source,
+  more: Record<string, string> = {}
+) {
+  const tree: Record<string, string> = {
+    ...{ '/a/Suche.md': feature('Suche'), '/b/Ausleihe.md': feature('Ausleihe') },
+    ...more
+  }
   const links: Record<string, string | null> = {}
   const source = memoryMarkdownSource(tree, links)
   const planner = memoryImportPlanner()
@@ -36,12 +47,13 @@ function setup(wrap: (source: MarkdownSource) => MarkdownSource = (source) => so
     const answer = await services.use('requirementsImport', { caller, environment }, run)
     return answer as Exclude<typeof answer, { reason: 'environment-not-open' | 'extension-off' }>
   }
-  const opened = async (ref: typeof A) => {
-    const answer = await as(OWNER, (imports) => imports.open(ref))
+  const opened = async ({ caller, source: from }: typeof A) => {
+    const answer = await as(caller, (imports) => imports.open(from))
     if ('reason' in answer) throw new Error(answer.reason)
     return answer.mapping
   }
-  const run = (ref: typeof A, mapping: ImportMapping) => as(OWNER, (imports) => imports.run(ref, mapping))
+  const run = ({ caller, source: from }: typeof A, mapping: ImportMapping) =>
+    as(caller, (imports) => imports.run(from, mapping))
   const show = (paths: AbsolutePath[]) => {
     open = paths
     services.environmentClosed()
@@ -74,21 +86,21 @@ describe('was der Planer hält', () => {
   it('öffnet derselbe Halter eine andere Quelle, nichts mehr von der ersten; scheitert das, bleibt sie', async () => {
     const { planner, source, as, opened } = setup()
     const mapping = await opened(A)
-    expect(await as(OWNER, (imports) => imports.open({ ...A, source: '/fehlt' }))).toEqual({ reason: 'missing' })
+    expect(await as(A.caller, (imports) => imports.open('/fehlt'))).toEqual({ reason: 'missing' })
     expect(planner).toMatchObject({ opened: 1, released: 0 })
     await opened({ ...A, source: '/b' })
     expect(planner).toMatchObject({ opened: 1, released: 1 })
     const reads = source.reads
-    await as(OWNER, (imports) => imports.preview({ ...A, source: '/b' }, mapping))
+    await as(A.caller, (imports) => imports.preview('/b', mapping))
     expect(source.reads).toBe(reads)
-    await as(OWNER, async (imports) => imports.release(A.holder))
+    await as(A.caller, async (imports) => imports.release())
     expect(planner.opened).toBe(0)
   })
 
   it('auch eine Vorschau mit einem anderen Pfad ersetzt die erste Quelle', async () => {
     const { planner, as, opened } = setup()
     const mapping = await opened(A)
-    expect(await as(OWNER, (imports) => imports.preview({ ...A, source: '/b' }, mapping))).toMatchObject({
+    expect(await as(A.caller, (imports) => imports.preview('/b', mapping))).toMatchObject({
       features: 1
     })
     expect(planner).toMatchObject({ opened: 1, released: 1 })
@@ -115,7 +127,7 @@ describe('was der Planer hält', () => {
       }))
       const opening = opened(A)
       if (end === 'umgebung') show([])
-      else await as(OWNER, async (imports) => imports.release(A.holder))
+      else await as(A.caller, async (imports) => imports.release())
       reading.open()
       await opening
       expect(planner, end).toMatchObject({ opened: 0, released: 1 })
@@ -127,13 +139,13 @@ describe('was der Planer hält', () => {
     const { planner, source, as, opened, run } = setup()
     const mapping = await opened(A)
     await opened(B)
-    await as(OWNER, async (imports) => imports.release(A.holder))
+    await as(A.caller, async (imports) => imports.release())
     expect(planner.opened).toBe(1)
     await opened(A)
     await run(A, mapping)
     expect(planner.opened).toBe(1)
     const reads = source.reads
-    await as(OWNER, (imports) => imports.preview(B, mapping))
+    await as(B.caller, (imports) => imports.preview(B.source, mapping))
     expect(source.reads).toBe(reads)
   })
 
@@ -141,7 +153,7 @@ describe('was der Planer hält', () => {
     const { planner, source, as, opened, run } = setup()
     const mapping = await opened(A)
     await run(A, mapping)
-    const both = await Promise.all([1, 2].map(() => as(OWNER, (imports) => imports.preview(A, mapping))))
+    const both = await Promise.all([1, 2].map(() => as(A.caller, (imports) => imports.preview(A.source, mapping))))
     expect(both.filter((answer) => 'reason' in answer)).toEqual([])
     expect(source.reads).toBe(2)
     expect(planner.opened).toBe(1)
@@ -214,7 +226,7 @@ describe('ein Import je Umgebung', () => {
     const mapping = await opened(A)
     hold()
     const first = run(A, mapping)
-    await as(OWNER, async (imports) => imports.release(A.holder))
+    await as(A.caller, async (imports) => imports.release())
     checking.open()
     expect(await first).toMatchObject({ result: { failed: [] } })
     expect(planner.opened).toBe(0)
@@ -225,7 +237,7 @@ describe('eine Quelle, die sich zwischen Vorschau und Import ändert', () => {
   it('zeigt ihr Pfad inzwischen in den Basisordner, schreibt der Import nichts', async () => {
     const { links, as, opened, run } = setup()
     const mapping = await opened(A)
-    await as(OWNER, (imports) => imports.preview(A, mapping))
+    await as(A.caller, (imports) => imports.preview(A.source, mapping))
     links['/a'] = join(environment, '.scratch')
     expect(await run(A, mapping)).toEqual({ reason: 'overlaps' })
     expect(await readdir(environment)).not.toContain('.scratch')
@@ -234,7 +246,7 @@ describe('eine Quelle, die sich zwischen Vorschau und Import ändert', () => {
   it('geschrieben wird, was die Vorschau zeigte, nicht der neue Inhalt', async () => {
     const { tree, as, opened, run } = setup()
     const mapping = await opened(A)
-    expect(await as(OWNER, (imports) => imports.preview(A, mapping))).toMatchObject({ features: 1 })
+    expect(await as(A.caller, (imports) => imports.preview(A.source, mapping))).toMatchObject({ features: 1 })
     tree['/a/Suche.md'] = feature('Etwas anderes')
     await run(A, mapping)
     const [folder] = await specs()
@@ -256,7 +268,7 @@ it('den Fortschritt bekommt jeder, der zuhört, auch wer nicht startete; einer, 
   })
   const watching = observer.watch((progress) => seen.push(progress))
   expect(await run(A, mapping)).toMatchObject({ result: { failed: [] } })
-  expect(seen).toEqual([{ holder: A.holder, done: 1, total: 1 }])
+  expect(seen).toEqual([{ done: 1, total: 1 }])
   expect(JSON.stringify(seen)).not.toContain('/a')
   expect(log.error).toHaveBeenCalledOnce()
   watching.dispose()
@@ -265,34 +277,64 @@ it('den Fortschritt bekommt jeder, der zuhört, auch wer nicht startete; einer, 
   end.abort()
 })
 
-const others = [{ kind: 'external' }, { kind: 'minimap-agent' }, { kind: 'plugin', id: 'uhr' }] as const
+const others = [
+  { kind: 'external', client: 'skript' },
+  { kind: 'minimap-agent', agentId: 'pruefer' },
+  { kind: 'plugin', id: 'uhr' }
+] as unknown as readonly ServiceCaller[]
 const orders = others.flatMap((other) => [
   { other, kind: other.kind, first: OWNER },
   { other, kind: other.kind, first: other }
 ])
-it.each(orders)('nur der Besitzer öffnet eine Quelle, $kind nie, zuerst $first.kind', async ({ other, first }) => {
-  const { source, planner, as, opened } = setup()
-  const mapping = await opened({ ...A, holder: 'vorher' })
-  const refused = { reason: 'owner-only' }
-  // Auch innerhalb der Umgebung und auch mit dem Halter des Besitzers.
-  const inside = { ...A, source: join(environment, 'quelle') }
+it.each(orders)('von draußen öffnet nur der Besitzer eine Quelle, $kind nie, zuerst $first.kind', async (row) => {
+  const { other, first } = row
+  const { links, source, planner, as, opened } = setup()
+  const mapping = await opened(A)
+  const refused = { reason: 'outside-scope' }
+  // Ein Verweis in der Umgebung, der nach draußen zeigt, und ein Pfad, den es nicht gibt.
+  links[join(environment, 'verweis')] = '/a'
+  const outside = [A.source, '/gibt-es-nicht', join(environment, '..'), join(environment, 'verweis')]
   for (const caller of [first, first === OWNER ? other : OWNER, first]) {
     if (caller === OWNER) {
-      await opened(A)
-      expect(await as(OWNER, (imports) => imports.preview(A, mapping))).toMatchObject({ features: 1 })
+      expect(await as(OWNER, (imports) => imports.preview(A.source, mapping))).toMatchObject({ features: 1 })
       continue
     }
     const before = { reads: source.reads, opened: planner.opened }
-    for (const ref of [A, inside]) {
-      expect(await as(caller, (imports) => imports.open(ref))).toEqual(refused)
-      expect(await as(caller, (imports) => imports.survey(ref, mapping.fields))).toEqual(refused)
-      expect(await as(caller, (imports) => imports.preview(ref, mapping))).toEqual(refused)
-      expect(await as(caller, (imports) => imports.run(ref, mapping))).toEqual(refused)
+    for (const path of outside) {
+      expect(await as(caller, (imports) => imports.open(path)), path).toEqual(refused)
+      expect(await as(caller, (imports) => imports.survey(path, mapping.fields))).toEqual(refused)
+      expect(await as(caller, (imports) => imports.preview(path, mapping))).toEqual(refused)
+      expect(await as(caller, (imports) => imports.run(path, mapping))).toEqual(refused)
     }
-    await as(caller, async (imports) => imports.release(A.holder))
+    await as(caller, async (imports) => imports.release())
     expect({ reads: source.reads, opened: planner.opened }).toEqual(before)
   }
 })
+
+it.each(others)(
+  'aus der Umgebung und ihren Worktrees importiert auch $kind, je Aufrufer eine eigene Quelle',
+  async (other) => {
+    const { links, planner, parts, as, opened } = setup(undefined, {
+      [join(environment, 'docs/Suche.md')]: feature('Suche'),
+      '/baum/docs/Ausleihe.md': feature('Ausleihe')
+    })
+    parts.worktreesOf = async () => ['/baum']
+    await opened(A)
+    for (const path of [join(environment, 'docs'), '/baum/docs']) {
+      const answer = await as(other, (imports) => imports.open(path))
+      if ('reason' in answer) throw new Error(answer.reason)
+      expect(answer.read.files).toHaveLength(1)
+      expect(planner.opened).toBe(2)
+    }
+    await as(A.caller, async (imports) => imports.release())
+    expect(planner.opened).toBe(1)
+    // Zeigt der Ordner inzwischen nach draußen, hilft auch die gehaltene Quelle nicht.
+    links['/baum/docs'] = '/b'
+    expect(await as(other, (imports) => imports.survey('/baum/docs', defaultImportFields))).toEqual({
+      reason: 'outside-scope'
+    })
+  }
+)
 
 it('Port, Dienst und Schritte kennen weder Verbindung noch Fenster', async () => {
   for (const file of [
@@ -303,5 +345,29 @@ it('Port, Dienst und Schritte kennen weder Verbindung noch Fenster', async () =>
   ]) {
     const text = await readFile(join(process.cwd(), 'src/main', file), 'utf8')
     expect(text, file).not.toMatch(/\b(?:Connection|WindowConnection|WindowPart|scopeOf)\b|page\/publish/)
+  }
+})
+
+it('liegt Minimaps Datenordner in der Quelle, liest nur der Besitzer daraus', async () => {
+  const { parts, as } = setup(undefined, {
+    [join(environment, 'docs/Suche.md')]: feature('Suche'),
+    [join(environment, 'docs/profil/geheim.md')]: feature('Geheim')
+  })
+  const folder = join(environment, 'docs/profil') as AbsolutePath
+  await mkdir(folder, { recursive: true })
+  const dataFolder = createDataFolder({
+    ...{ places: realPlaces, platform: pathPlatformFor(process.platform), personalFiles: [] },
+    ...{ folder, sandboxes: join(folder, 'Sandboxes') as AbsolutePath }
+  })
+  parts.files = { ...environmentFiles, dataFolder }
+  const read = async (caller: ServiceCaller, source: string) => {
+    const answer = await as(caller, (imports) => imports.open(source))
+    return 'reason' in answer ? answer.reason : answer.read.files.map(({ path }) => path)
+  }
+  const docs = join(environment, 'docs')
+  expect(await read(OWNER, docs)).toEqual(['Suche.md', 'profil/geheim.md'])
+  for (const other of others) {
+    expect(await read(other, docs), other.kind).toEqual(['Suche.md'])
+    expect(await read(other, folder)).toBe('outside-scope')
   }
 })

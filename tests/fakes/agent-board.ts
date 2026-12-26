@@ -13,6 +13,7 @@ import type {
   SharedService
 } from '@src/main/ports/environment-services'
 import type { FileWatcher } from '@src/main/ports/file-watcher'
+import type { MarkdownSource } from '@src/main/ports/markdown-source'
 import type { ProjectMap } from '@src/main/ports/project-map'
 import type { QuickAcceptance } from '@src/main/ports/quick-acceptance'
 import type { RequirementsImport } from '@src/main/ports/requirements-import'
@@ -30,6 +31,7 @@ import {
   createBoardLookups,
   createBoardSettings,
   createQuickAcceptances,
+  createRequirementsImports,
   createReviewReadings,
   createReviewWriting,
   createTicketImages,
@@ -42,6 +44,8 @@ import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import type { ViewWithChanges } from '@src/shared/workflow/worktree-tickets'
 import { fakeFileWatcher } from './file-watcher'
 import { fakeGit } from './git'
+import { memoryImportPlanner } from './import-planner'
+import { memoryMarkdownSource } from './markdown-source'
 import { workflowStores } from './workflow-profile'
 
 interface OpenWindow {
@@ -205,6 +209,8 @@ export const boardServicesOver = (
       review?: ReviewSources
       /** Womit der Assistent der Workflows ein Modell fragt; ohne ist er `unavailable`. */
       assistant?: AssistantRuntime
+      /** Was ein Import liest; ohne ist jede Quelle leer. */
+      markdownSource?: MarkdownSource
       /** Die Uhr der Rücknahmen, sonst die des Systems. */
       clock?: Parameters<typeof createQuickAcceptances>[1]
     }
@@ -222,6 +228,14 @@ export const boardServicesOver = (
     })
   },
   quickAcceptance: { create: createQuickAcceptances(parts, parts.clock) },
+  requirementsImport: {
+    create: createRequirementsImports({
+      ...parts,
+      markdownSource: parts.markdownSource ?? memoryMarkdownSource({}),
+      importPlanner: memoryImportPlanner(),
+      worktreesOf: async () => []
+    })
+  },
   images: { create: (environment) => ({ for: createTicketImages(parts, environment) }) },
   workflowAssistant: {
     create: createWorkflowAssistants({

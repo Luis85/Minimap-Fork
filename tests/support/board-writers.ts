@@ -3,9 +3,8 @@
  * am Tor je Art von Aufrufer und der Import. Für die Tests, die Fenster und CLI vergleichen oder zugleich schreiben lassen.
  */
 import type * as v from 'valibot'
-import { boardParts, boardServicesOver, servicesOf, type ServicesOfTest } from '../fakes/agent-board'
+import { boardParts, boardServicesOver, servicesOf } from '../fakes/agent-board'
 import { fakePage } from '../fakes/connection'
-import { memoryImportPlanner } from '../fakes/import-planner'
 import { memoryMarkdownSource } from '../fakes/markdown-source'
 import { memoryFiles } from '../fakes/memory-files'
 import type { takeBackClock } from '../fakes/quick-acceptance'
@@ -13,7 +12,6 @@ import { sha256OfBytes } from '@src/main/adapters/node-hash'
 import { routeWorkflow, type WorkflowParts } from '@src/main/ipc/routes/workflow'
 import type { WindowConnection } from '@src/main/ports/connection'
 import type { EnvironmentFiles } from '@src/main/ports/environment-files'
-import { createRequirementsImports } from '@src/main/workflow'
 import type { GrantLevel } from '@src/shared/agent-api/access'
 import { workflow } from '@src/shared/contract/workflow'
 import type { BoardTicketChange } from '@src/shared/workflow/model'
@@ -44,15 +42,7 @@ export async function boardWriters(
   const memory = memoryFiles(content)
   const page = fakePage(1) as WindowConnection
   const parts = boardParts(wrap(memory), [{ page, environment: { path: U, name: 'U' } }], worktrees)
-  const given: ServicesOfTest = {
-    ...boardServicesOver({ ...parts, ...(clock && { clock }) }),
-    requirementsImport: {
-      create: createRequirementsImports({
-        ...parts,
-        ...{ markdownSource: memoryMarkdownSource(source), importPlanner: memoryImportPlanner() }
-      } as never)
-    }
-  }
+  const given = boardServicesOver({ ...parts, markdownSource: memoryMarkdownSource(source), ...(clock && { clock }) })
   const services = servicesOf(given, () => [U])
   const faces = await boardFaces(services, level ?? undefined)
   const operations = windowOperations(services, parts.registry as never)
@@ -84,11 +74,10 @@ export async function boardWriters(
       route.call(entry, input, page),
     /** Importiert `source` mit der vorgeschlagenen Zuordnung. */
     async import() {
-      const ref = { holder: 'fenster', source: '/quelle' }
       const target = { caller: owner, environment: U }
       return services.use('requirementsImport', target, async (imports) => {
-        const opened = await imports.open(ref)
-        return 'reason' in opened ? opened : imports.run(ref, opened.mapping)
+        const opened = await imports.open('/quelle')
+        return 'reason' in opened ? opened : imports.run('/quelle', opened.mapping)
       })
     }
   }

@@ -44,6 +44,23 @@ export function markdownSourceConformance(name: string, create: MarkdownSourceFa
       })
     })
 
+    it('was der Aufrufer nicht sehen darf, wird weder gelesen noch genannt oder gezählt', async () => {
+      const setup = await create({
+        'src/a.md': 'A',
+        'src/profil/geheim.md': 'nein',
+        'src/profil/tief/gross.md': 'x'.repeat(1001),
+        'src/profil-nicht.md': 'P'
+      })
+      const closed = (entry: string) => entry === 'profil' || entry.startsWith('profil/')
+      expect(await setup.source.readMarkdown(setup.at('src'), { ...limits, maxFiles: 2 }, closed)).toEqual({
+        files: [
+          { path: 'a.md', text: 'A' },
+          { path: 'profil-nicht.md', text: 'P' }
+        ],
+        skipped: []
+      })
+    })
+
     it('Pfade in NFC, auch wenn das System die Namen in NFD liefert', async () => {
       const setup = await create({ ['src/Dom\u0061\u0308ne/Leser.md']: 'L' })
       const read = await setup.source.readMarkdown(setup.at('src'), limits)

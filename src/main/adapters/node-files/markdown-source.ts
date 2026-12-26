@@ -30,6 +30,7 @@ interface Walk {
   found: { path: string; disk: string }[]
   skipped: MarkdownSourceRead['skipped']
   maxFiles: number
+  closed: (entry: string) => boolean
 }
 
 /** Die Einträge eines Ordners; ein Unterordner, der sich nicht lesen lässt, steht in der Liste. Die Quelle selbst wirft. */
@@ -58,6 +59,7 @@ function note(entry: Dirent, path: string, at: string, state: Walk): void {
 async function walk(relative: string, disk: string, state: Walk): Promise<boolean> {
   for (const entry of await entriesOf(relative, disk, state)) {
     const path = (relative ? `${relative}/${entry.name}` : entry.name).normalize('NFC')
+    if (state.closed(path)) continue
     const at = join(disk, entry.name)
     // Ohne Verweise: `isDirectory` ist bei einem Verweis falsch.
     const folder = entry.isDirectory() && !SKIPPED_SOURCE_FOLDERS.includes(entry.name)
@@ -107,8 +109,8 @@ async function collect(folder: string, state: Walk): Promise<MarkdownSourceReaso
 }
 
 export const nodeMarkdownSource: MarkdownSource = {
-  async readMarkdown(folder: string, limits: MarkdownSourceLimits) {
-    const state: Walk = { found: [], skipped: [], maxFiles: limits.maxFiles }
+  async readMarkdown(folder: string, limits: MarkdownSourceLimits, closed: Walk['closed'] = () => false) {
+    const state: Walk = { found: [], skipped: [], maxFiles: limits.maxFiles, closed }
     const refused = await collect(folder, state)
     if (refused) return { reason: refused }
     const files = await readFound(state, limits)

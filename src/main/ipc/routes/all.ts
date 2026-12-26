@@ -296,7 +296,7 @@ export function routeAll(
       runs,
       routeWorkflowRuns(router, parts, runs.stack),
       routeWorkflows(router, files, operations, projectWrites),
-      routeWorkflowImport(router, parts),
+      routeWorkflowImport(router, { ...parts, operations }),
       // Vorschlagen darf ein Agent nur Ereignisse, die gerade zum Katalog gehören (workflows/78).
       routeAutopilotProposals(router, parts, (event) => pluginEvents.refusal(event) === undefined),
       routeWorkflow(router, {

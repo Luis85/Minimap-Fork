@@ -6,7 +6,16 @@
 import type { Refused } from '../../shared/file-problem'
 import type { Disposable } from '../ports/disposable'
 import type { PlannerSource } from '../ports/import-planner'
-import type { ImportHolder, ImportSourceRef } from '../ports/requirements-import'
+
+/** Wer eine Quelle hält, als Kennung. Zwei Fenster sind zwei Halter: Keiner gibt dem anderen etwas frei. */
+type ImportHolder = string
+
+/** Wessen Quelle, ihr voller Pfad und wie dieser Halter sie liest. */
+interface SourceOf<O extends Opened, R extends string> {
+  holder: ImportHolder
+  source: string
+  read(): Promise<O | Refused<R>>
+}
 
 interface Opened {
   source: string
@@ -26,20 +35,18 @@ interface Place<O extends Opened, R extends string> {
 
 interface HeldSources<O extends Opened, R extends string> extends Disposable {
   /** Liest neu; gelingt es, ersetzt die Quelle die vorige des Halters. */
-  open(ref: ImportSourceRef): Promise<O | Refused<R>>
+  open(ref: SourceOf<O, R>): Promise<O | Refused<R>>
   /** Die gehaltene Quelle, sonst neu gelesen. */
-  take(ref: ImportSourceRef): Promise<O | Refused<R>>
+  take(ref: SourceOf<O, R>): Promise<O | Refused<R>>
   /**
    * Ein Import mit dieser Quelle: Gibt der Halter sie inzwischen frei, bleibt sie bis zu seinem Ende. Hat er
    * geschrieben (kein `reason`), wird sie danach frei.
    */
-  importing<Ran extends object>(ref: ImportSourceRef, run: (opened: O) => Promise<Ran>): Promise<Ran | Refused<R>>
+  importing<Ran extends object>(ref: SourceOf<O, R>, run: (opened: O) => Promise<Ran>): Promise<Ran | Refused<R>>
   release(holder: ImportHolder): void
 }
 
-export function createHeldSources<O extends Opened, R extends string>(
-  read: (source: string) => Promise<O | Refused<R>>
-): HeldSources<O, R> {
+export function createHeldSources<O extends Opened, R extends string>(): HeldSources<O, R> {
   const places = new Map<ImportHolder, Place<O, R>>()
   /** Mit diesen Quellen läuft gerade ein Import. */
   const used = new Set<O>()
@@ -49,10 +56,10 @@ export function createHeldSources<O extends Opened, R extends string>(
     if (opened && !used.has(opened)) opened.planned.release()
   }
 
-  async function readInto(place: Place<O, R>, { holder, source }: ImportSourceRef, reading: Reading<O, R>) {
+  async function readInto(place: Place<O, R>, { holder, read }: SourceOf<O, R>, reading: Reading<O, R>) {
     const current = () => !ended && places.get(holder) === place && place.reading === reading
     try {
-      const opened = await read(source)
+      const opened = await read()
       if ('reason' in opened) return opened
       if (!current()) letGo(opened)
       else {
@@ -67,7 +74,7 @@ export function createHeldSources<O extends Opened, R extends string>(
     }
   }
 
-  function open(ref: ImportSourceRef): Promise<O | Refused<R>> {
+  function open(ref: SourceOf<O, R>): Promise<O | Refused<R>> {
     const place = places.get(ref.holder) ?? {}
     places.set(ref.holder, place)
     const reading: Reading<O, R> = { source: ref.source }
@@ -77,7 +84,7 @@ export function createHeldSources<O extends Opened, R extends string>(
     return answer
   }
 
-  async function take(ref: ImportSourceRef): Promise<O | Refused<R>> {
+  async function take(ref: SourceOf<O, R>): Promise<O | Refused<R>> {
     const { held, reading } = places.get(ref.holder) ?? {}
     if (reading?.source === ref.source && reading.answer) return reading.answer
     return held?.source === ref.source ? held : open(ref)

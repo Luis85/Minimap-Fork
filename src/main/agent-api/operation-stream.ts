@@ -13,6 +13,8 @@
  *   `{ ended: true }`. Vor jedem Element fragt der Strom noch einmal selbst (`verdict`): Ein Zeitgeber kann zu spät
  *   kommen, etwa nach dem Ruhezustand. Er fragt nie neu um Zugriff an. Hält der Leser ein Element zurück, weil die
  *   Verbindung voll ist, fragt er vor dem Schreiben `holds`: Nach dem Ende gilt nur noch das letzte Element.
+ * - **Fertig:** Eine Quelle, deren Arbeit ein Ende hat (ein Import, workflow-board/84), sagt es selbst. Anders als bei jedem
+ *   anderen Ende geht davor noch alles hinaus, was sie gemeldet hat.
  */
 import * as v from 'valibot'
 import type { AgentApiReason, AgentStream } from '../../shared/agent-api/define-operation'
@@ -43,9 +45,11 @@ export interface StreamSource<State = unknown, Change = unknown> {
   subscribe(listener: (change: Numbered<Change>) => void): Disposable
   /**
    * Meldet, dass hinter der Quelle nichts mehr kommt, weil die Umgebung schloss; der Strom endet dann mit
-   * `environment-not-open` statt still offen zu bleiben (workflow-board/71). Ohne sie endet die Quelle nie von selbst.
+   * `environment-not-open` statt still offen zu bleiben (workflow-board/71). Mit `finished` ist stattdessen ihre Arbeit
+   * getan, mit `failed` brach sie ab: Der Strom schickt noch, was er hält, und endet dann mit `ended` oder
+   * `operation-failed`. Ohne sie endet die Quelle nie von selbst.
    */
-  onEnd?(listener: () => void): Disposable
+  onEnd?(listener: (how?: 'finished' | 'failed') => void): Disposable
 }
 
 /** Ein Element des Stroms; `ended` und `reason` sind immer das letzte. */
@@ -70,6 +74,7 @@ interface StreamParts<Refused> {
   snapshotBytes?: number | undefined
 }
 
+/** Das letzte Element ohne Grund: abbestellt, oder die Quelle ist fertig. */
 const cancelled = { ended: true } as const
 const failed = { reason: 'operation-failed' } as const
 const environmentClosed = { reason: 'environment-not-open' } as const
@@ -104,8 +109,11 @@ export async function openStream<Refused extends { reason: string; detail?: Refu
   /** Vor dem nächsten Element fehlt eine Momentaufnahme: am Anfang, oder weil Änderungen wegfielen. */
   let behind: 'start' | 'missed' | undefined = 'start'
   let wake = (): void => undefined
-  /** `told`: Das letzte Element ist abgeholt; nur dieses gilt nach dem Ende noch. */
-  const state: { end?: StreamEnd; told?: true } = {}
+  /**
+   * `told`: Das letzte Element ist abgeholt; nur dieses gilt nach dem Ende noch. `last`: Die Quelle ist fertig; so endet
+   * der Strom, sobald nichts mehr wartet.
+   */
+  const state: { end?: StreamEnd; told?: true; last?: StreamEnd } = {}
 
   function end(how: StreamEnd): void {
     if (state.end) return
@@ -121,6 +129,13 @@ export async function openStream<Refused extends { reason: string; detail?: Refu
         // Ein Wurf beim Abmelden darf den Rufer nicht treffen: Er beendet vielleicht gerade noch andere Ströme.
       }
     }
+  }
+
+  /** Die Quelle endet: weil die Umgebung schloss, gleich, sonst erst nach dem, was noch wartet. */
+  function ended(how?: 'finished' | 'failed'): void {
+    if (!how) return end(environmentClosed)
+    state.last = how === 'finished' ? cancelled : failed
+    wake()
   }
 
   function discard(): void {
@@ -183,7 +198,8 @@ export async function openStream<Refused extends { reason: string; detail?: Refu
   async function* elements(source: StreamSource): AsyncGenerator<StreamElement> {
     for (;;) {
       const element = behind ? await nextSnapshot(source) : nextChange()
-      if (!element && !state.end) await new Promise<void>((resolve) => (wake = resolve))
+      if (!element && !state.end && state.last) end(state.last)
+      else if (!element && !state.end) await new Promise<void>((resolve) => (wake = resolve))
       check()
       if (state.end) {
         state.told = true
@@ -210,7 +226,7 @@ export async function openStream<Refused extends { reason: string; detail?: Refu
     return source
   }
   try {
-    if (source.onEnd) watched.push(source.onEnd(() => end(environmentClosed)))
+    if (source.onEnd) watched.push(source.onEnd(ended))
     watched.push(source.subscribe(report))
   } catch {
     end(failed)

@@ -6,6 +6,7 @@ import { createAgentApiGate } from '@src/main/agent-api'
 import { boardChangeHandlers } from '@src/main/agent-api/board/change-handlers'
 import { boardFeatureHandlers } from '@src/main/agent-api/board/feature-handlers'
 import { boardHandlers } from '@src/main/agent-api/board/handlers'
+import { boardImportHandlers } from '@src/main/agent-api/board/import-handlers'
 import { boardLookUpHandlers } from '@src/main/agent-api/board/look-up-handlers'
 import { boardReviewHandlers } from '@src/main/agent-api/board/review-handlers'
 import { boardReviewWriteHandlers } from '@src/main/agent-api/board/review-write-handlers'
@@ -22,6 +23,7 @@ import { boardShowTicketCopy } from '@src/shared/agent-api/operations/show-a-tic
 import type { TicketCopyViews } from '@src/main/ports/ticket-copy-views'
 import * as change from '@src/shared/agent-api/operations/change-a-ticket'
 import * as features from '@src/shared/agent-api/operations/change-a-feature'
+import * as imports from '@src/shared/agent-api/operations/import-requirements'
 import * as lookUp from '@src/shared/agent-api/operations/look-something-up-on-the-board'
 import * as review from '@src/shared/agent-api/operations/read-the-review'
 import * as workflows from '@src/shared/agent-api/operations/read-the-workflows'
@@ -46,6 +48,7 @@ const operations = [
   ...[watch.boardWatch, watch.boardWatchConfig, watch.boardWatchTemplates, watch.boardWatchMap],
   ...[lookUp.boardCheckRoot, lookUp.boardTicketImage, lookUp.boardPlanTemplates],
   ...[lookUp.boardCheckFiles, lookUp.boardFeaturePlans, lookUp.boardReviewHistory, lookUp.boardTicketCopy],
+  ...[imports.boardOpenImportSource, imports.boardSurveyImport, imports.boardPreviewImport, imports.boardRunImport],
   ...[boardShowTicketCopy, workflowsAskAssistant],
   ...[review.boardPointEvidence, review.boardPointAsset, review.boardExtraChoices, review.boardReturnHistory],
   ...[review.boardRecheckFiles, review.boardIndependentReview, review.boardRunbook, review.boardReviewNotes],
@@ -78,6 +81,7 @@ export function gateOfBoard(
       ...boardSettingsHandlers({ services }),
       ...boardWatchHandlers({ services }),
       ...boardLookUpHandlers({ services }),
+      ...boardImportHandlers({ services }),
       ...boardReviewHandlers({ services }),
       ...boardReviewWriteHandlers({ services }),
       ...ticketCopyHandlers({ services, ticketCopies }),

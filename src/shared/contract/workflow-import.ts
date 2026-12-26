@@ -6,7 +6,8 @@
  * nie einen Pfad, und schickt nie einen. Übersicht, Vorschau und Plan rechnet
  * der Hauptprozess (die Oberfläche lädt kein YAML). `run` plant mit Token und
  * Zuordnung neu und schreibt; den Fortschritt meldet `progress` dem Fenster, das
- * `run` rief.
+ * `run` rief. Dahinter stehen die Operationen aus `import-requirements.ts`
+ * (workflow-board/84), die statt des Tokens den Pfad nehmen.
  */
 import * as v from 'valibot'
 import { boundedImportFieldsSchema, boundedImportMappingSchema, type ImportMapping } from '../workflow/import/mapping'
@@ -19,10 +20,10 @@ const token = v.pipe(v.string(), v.minLength(1), v.maxLength(64))
 const fields = boundedImportFieldsSchema
 
 /** Die Zuordnung mit Grenzen und ohne Umformung, wie in den Einstellungen; `planImport` prüft noch einmal. */
-const mapping = schemaOf<ImportMapping>()(boundedImportMappingSchema)
+export const mapping = schemaOf<ImportMapping>()(boundedImportMappingSchema)
 
 const counted = v.object({ value: v.string(), count: v.number() })
-const survey = schemaOf<ImportSurvey>()(
+export const survey = schemaOf<ImportSurvey>()(
   v.object({
     fields,
     files: v.number(),
@@ -32,7 +33,7 @@ const survey = schemaOf<ImportSurvey>()(
 )
 
 const paths = v.array(v.string())
-const preview = schemaOf<ImportPreview>()(
+export const preview = schemaOf<ImportPreview>()(
   v.object({
     epics: v.object({ fresh: v.number(), reused: v.number() }),
     features: v.number(),
@@ -109,6 +110,18 @@ export const IMPORT_PLAN_REASONS = [
  */
 export const IMPORT_RUN_REASONS = [...IMPORT_PLAN_REASONS, 'busy', 'overlaps'] as const
 
+/** Eine Datei der Quelle, die nicht gelesen wurde, mit Grund. */
+export const skippedFile = v.object({ path: v.string(), reason: v.picklist(IMPORT_SKIP_REASONS) })
+
+/** Was ein Import angelegt hat und was nicht ging, mit Grund. */
+export const written = v.object({
+  epics: v.array(v.string()),
+  created: v.array(v.string()),
+  failed: v.array(
+    v.union([v.object(fileProblemFields), v.object({ reason: v.literal('too-many-epics'), entry: v.string() })])
+  )
+})
+
 export const workflowImport = {
   /**
    * Öffnet den Ordnerdialog und liest die gewählte Quelle: Token, Name des
@@ -122,7 +135,7 @@ export const workflowImport = {
         token,
         name: v.string(),
         files: v.number(),
-        skipped: v.array(v.object({ path: v.string(), reason: v.picklist(IMPORT_SKIP_REASONS) })),
+        skipped: v.array(skippedFile),
         survey,
         mapping
       }),
@@ -148,16 +161,7 @@ export const workflowImport = {
    */
   run: request('workflow-import.run', {
     in: v.object({ token, mapping }),
-    out: v.union([
-      v.object({
-        epics: v.array(v.string()),
-        created: v.array(v.string()),
-        failed: v.array(
-          v.union([v.object(fileProblemFields), v.object({ reason: v.literal('too-many-epics'), entry: v.string() })])
-        )
-      }),
-      v.object({ reason: v.picklist(IMPORT_RUN_REASONS) })
-    ])
+    out: v.union([written, v.object({ reason: v.picklist(IMPORT_RUN_REASONS) })])
   }),
   /**
    * Gibt die Quelle zum Token frei: Ihre Texte liegen nicht länger im

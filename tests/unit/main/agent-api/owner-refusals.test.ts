@@ -16,6 +16,7 @@ import { workflowDefaults } from '@src/main/workflow/config-store'
 import { AGENT_OPERATIONS } from '@src/shared/agent-api/catalog'
 import { isStream } from '@src/shared/agent-api/define-operation'
 import { KERNEL_OPERATIONS } from '@src/shared/agent-api/kernel-operations'
+import { defaultImportFields } from '@src/shared/workflow/import/mapping'
 import { de } from '@src/shared/i18n/de'
 import { recordMarking } from '@src/shared/studio/marking-replay'
 import { servicesOver } from '@tests/fakes/agent-board'
@@ -44,6 +45,8 @@ const NOTE_ID = '4b1d5f0e-3c1a-4d52-9d3e-0a6f2f6f9f77'
 const POINT = { pointId: 'criterion:0', revision: 'r1', anchorKey: 'Eins', target: 'point' }
 const ONE_NOTE = { ticket: TICKET, id: NOTE_ID, version: 1 }
 const NOTES = { ticket: TICKET, targets: [{ id: NOTE_ID, version: 1 }] }
+
+const MAPPING = { fields: defaultImportFields, types: {}, statuses: {} }
 
 /** Je Operation des Kerns eine gültige Eingabe. */
 const INPUTS: Readonly<Record<string, object>> = {
@@ -159,6 +162,10 @@ const INPUTS: Readonly<Record<string, object>> = {
   'autopilots.propose': { name: 'A', template: 't', trigger: { event: 'pull-requests.opened' } },
   'autopilots.withdraw': { proposal: 'p-1' },
   'core.status': {},
+  'board.open-import-source': { source: '/quelle' },
+  'board.survey-import': { source: '/quelle', fields: defaultImportFields },
+  'board.preview-import': { source: '/quelle', mapping: MAPPING },
+  'board.run-import': { source: '/quelle', mapping: MAPPING },
   'catalog.list': {},
   'catalog.describe': { operation: 'view.show' },
   'access.journal': {},

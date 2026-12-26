@@ -5,6 +5,7 @@
  * Teile dieser Fabrik herein.
  */
 import type { KernelOperations } from '../../shared/agent-api/kernel-operations'
+import { boardImportHandlers, type BoardImportHandlerParts } from './board/import-handlers'
 import { accessHandlers, type AccessHandlerParts } from './access/handlers'
 import { autopilotHandlers, type AutopilotHandlerParts } from './autopilots/handlers'
 import { boardChangeHandlers, type BoardChangeHandlerParts } from './board/change-handlers'
@@ -48,6 +49,7 @@ export type AgentApiHandlerParts = ViewHandlerParts &
   EventHandlerParts &
   BoardWatchHandlerParts &
   BoardLookUpHandlerParts &
+  BoardImportHandlerParts &
   BoardReviewHandlerParts &
   BoardReviewWriteHandlerParts &
   TicketCopyHandlerParts &
@@ -70,6 +72,7 @@ export function agentApiHandlers(parts: AgentApiHandlerParts): OperationHandlers
     ...boardSettingsHandlers(parts),
     ...boardWatchHandlers(parts),
     ...boardLookUpHandlers(parts),
+    ...boardImportHandlers(parts),
     ...boardReviewHandlers(parts),
     ...boardReviewWriteHandlers(parts),
     ...ticketCopyHandlers(parts),

@@ -43,7 +43,7 @@ export function memoryMarkdownSource(
       return reads
     },
     contents: () => Object.fromEntries(paths.map((path) => [path, decodeText(bytesOf(tree[path]!)) ?? '<bytes>'])),
-    async readMarkdown(folder: string, limits) {
+    async readMarkdown(folder: string, limits, closed = () => false) {
       reads++
       const prefix = `${folder.replace(/\/+$/, '')}/`
       if (Object.hasOwn(tree, folder)) return { reason: 'not-a-folder' }
@@ -53,6 +53,7 @@ export function memoryMarkdownSource(
         .map((path) => ({ key: path, path: path.slice(prefix.length).normalize('NFC') }))
         .filter(({ path }) => {
           const parts = path.split('/')
+          if (parts.some((_, depth) => closed(parts.slice(0, depth + 1).join('/')))) return false
           return (
             isSourceMarkdown(parts.at(-1)!) && !parts.slice(0, -1).some((part) => SKIPPED_SOURCE_FOLDERS.includes(part))
           )

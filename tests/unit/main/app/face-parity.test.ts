@@ -30,6 +30,7 @@ import {
 } from '@src/shared/agent-api/define-operation'
 import { KERNEL_OPERATIONS, type KernelOperations } from '@src/shared/agent-api/kernel-operations'
 import { absolutePath } from '@src/shared/brands'
+import { defaultImportFields } from '@src/shared/workflow/import/mapping'
 import { recordMarking } from '@src/shared/studio/marking-replay'
 import { DRAFT_QUESTION, draftReply, fakeAssistant } from '@tests/fakes/assistant-runtime'
 import { boardParts, boardServicesOver, servicesOf } from '@tests/fakes/agent-board'
@@ -38,6 +39,7 @@ import { oneProposal } from '@tests/fakes/autopilot-proposals'
 import { memoryClientTokenFile } from '@tests/fakes/client-tokens'
 import { windowlessCore } from '@tests/fakes/core-status'
 import { recordingEvents } from '@tests/fakes/event-sink'
+import { memoryMarkdownSource } from '@tests/fakes/markdown-source'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { ASSET_ID, reviewedTicket } from '@tests/support/reviewed-ticket'
 import { FINISHED_FILES, prepareReviewWrites, reviewWriteExamples } from '@tests/support/review-write-examples'
@@ -85,6 +87,10 @@ const TEMPLATE = { name: 'Neu', description: '', entries: ['ticket'], defaults: 
 const OWN_TEMPLATE = serializeTemplate({ ...TEMPLATE, name: 'Eigen', entries: ['ticket'] })
 const BUG = { actual: 'Leer', expected: 'Voll', steps: '' }
 const IMAGE = { type: 'image/png', data: Buffer.from(PNG).toString('base64') }
+/** Eine Quelle für den Import und ihre Zuordnung (workflow-board/84). */
+const SOURCE = '/u/docs/anforderungen'
+const REQUIREMENTS = { [`${SOURCE}/Suche.md`]: '---\ntype: Feature\n---\n\nFinden.\n' }
+const MAPPING = { fields: defaultImportFields, types: { Feature: { level: 'feature' } }, statuses: {} }
 const probe = { top: 95, second: null, keyed: true }
 const model = { id: 'studio:model' }
 /** Eine aufgezeichnete Entscheidung, wie das Studio sie ausgibt. */
@@ -175,6 +181,9 @@ const examples: Record<Id, readonly [Input, ...Input[]]> = {
   'board.delete-local-template': [{ id: 'eigen', revision: 'a' }],
   'board.seed-local-templates': [{}],
   ...reviewWriteExamples(REVIEWED, U, CHANGED),
+  'board.open-import-source': [{ source: SOURCE }],
+  'board.survey-import': [{ source: SOURCE, fields: defaultImportFields }],
+  'board.preview-import': [{ source: SOURCE, mapping: MAPPING }],
   'board.ticket-copy': [{ ticket: TICKET }],
   'board.show-ticket-copy': [{ ticket: TICKET, slot: 'p1' }],
   'workflows.list': [{}],
@@ -240,9 +249,14 @@ async function setup() {
   })
   const board = boardParts(files)
   REVIEWED.save(board.reviewProfile, U)
-  const services = servicesOf(boardServicesOver({ ...board, assistant: fakeAssistant(draftReply()).runtime }), () => [
-    U
-  ])
+  const services = servicesOf(
+    boardServicesOver({
+      ...board,
+      assistant: fakeAssistant(draftReply()).runtime,
+      markdownSource: memoryMarkdownSource(REQUIREMENTS)
+    }),
+    () => [U]
+  )
   ending.push(() => services.dispose())
   await prepareReviewWrites(REVIEWED, board.reviewProfile, services, U)
   const gate: AgentApiGate = createAgentApiGate({

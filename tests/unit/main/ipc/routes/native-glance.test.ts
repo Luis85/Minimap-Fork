@@ -100,7 +100,13 @@ describe('Verweis „Bild“ an der Route (agenten-zugriff/11)', () => {
     const reply = await call(native.start, { sessionId, commandId: 'one', options, references, prompt: 'Test' }, a)
     expect(reply).not.toHaveProperty('reason')
     expect(answer.mock.calls).toEqual([
-      [{ operation: viewCapture.id, caller: { kind: 'owner', environment: '/root' }, input: { window: a.id } }]
+      [
+        {
+          operation: viewCapture.id,
+          caller: { kind: 'owner', window: a.id, environment: '/root' },
+          input: { window: a.id }
+        }
+      ]
     ])
     expect(start).toHaveBeenCalledWith(expect.objectContaining({ contents: [{ index: 0, text: png }] }))
   })
