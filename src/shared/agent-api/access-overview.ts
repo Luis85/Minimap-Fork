@@ -69,8 +69,11 @@ export const preGrantRowsSchema = v.array(
 )
 export type PreGrantRow = v.InferOutput<typeof preGrantRowsSchema>[number]
 
-/** Warum „Erteilen“ nicht ging; eine geschlossene Menge. */
-export const GRANT_REASONS = ['no-environment', 'no-request', 'above-request'] as const
+/**
+ * Warum „Erteilen“ nicht ging; eine geschlossene Menge. `not-recorded`: Das Journal der Erteilungen lässt sich nicht
+ * schreiben, und ohne Zeile darin gilt keine Stufe (agenten-zugriff/45).
+ */
+export const GRANT_REASONS = ['no-environment', 'no-request', 'above-request', 'not-recorded'] as const
 export type GrantReason = (typeof GRANT_REASONS)[number]
 
 export const grantInputSchema = v.object({

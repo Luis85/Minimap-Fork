@@ -3,13 +3,17 @@
  * Fensters. Ohne Umgebung (Startseite) ist die Liste leer und ändert nichts. Die Teile erst beim Aufruf gefragt.
  */
 import { agentAccess } from '../../../shared/contract/agent-access'
-import type { AccessRegister, WindowAccessService } from '../../agent-api'
+import { Failed } from '../../../shared/failure'
+import { messages } from '../../../shared/i18n/current'
+import type { GrantingRegister, PreGrantedAccess, Stored, WindowAccessService } from '../../agent-api'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { AppRouter } from '../sender'
 
 export interface AgentAccessRouteParts {
-  register: Pick<AccessRegister, 'decline' | 'revoke' | 'revokeAllIn' | 'preGrant'>
+  register: Pick<GrantingRegister, 'decline' | 'revoke' | 'revokeAllIn' | 'preGrant'>
   window: WindowAccessService
+  /** Setzt die ganze Einstellung `agentApiAccess`, für den allgemeinen Kanal der Einstellungen (`settings.set`). */
+  store(access: PreGrantedAccess): Stored
 }
 
 /** Was `RouteDependencies` dafür bekommt. */
@@ -35,15 +39,15 @@ export function routeAgentAccess(
     },
     decline: ({ holder }, sender) => {
       const environment = environmentOf(sender)
-      if (environment) parts.register.decline(holder, environment)
+      if (environment) parts.register.decline(holder, environment, 'window-card')
     },
     revoke: ({ holder }, sender) => {
       const environment = environmentOf(sender)
-      if (environment) parts.register.revoke(holder, environment)
+      if (environment) parts.register.revoke(holder, environment, 'window-list')
     },
     revokeAll: (_input, sender) => {
       const environment = environmentOf(sender)
-      if (environment) parts.register.revokeAllIn(environment)
+      if (environment) parts.register.revokeAllIn(environment, 'window-list')
     },
     preGrants: async (_input, sender) => {
       const environment = environmentOf(sender)
@@ -51,7 +55,11 @@ export function routeAgentAccess(
     },
     setPreGrant: ({ holder, level }, sender) => {
       const environment = environmentOf(sender)
-      return environment ? parts.register.preGrant(holder, environment, level) : { ok: true }
+      const written = environment && parts.register.preGrant(holder, environment, level, 'settings')
+      if (!written || !('reason' in written)) return { ok: true as const }
+      if (written.reason === 'unknown-client') return { reason: written.reason }
+      const words = messages().agentAccess
+      throw new Failed('not-recorded', written.reason === 'not-saved' ? words.notSaved : words.notRecorded)
     }
   })
 }

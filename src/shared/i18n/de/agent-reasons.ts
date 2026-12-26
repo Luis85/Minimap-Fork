@@ -57,6 +57,7 @@ export const agentReasons: Readonly<Record<KernelReason | keyof typeof COMMON_RE
   'ticket-closed': 'Ticket abgeschlossen',
   'feature-sunset': 'Feature eingestellt',
   'write-failed': 'nicht gespeichert',
+  'journal-unreadable': 'Journal nicht lesbar',
   'not-found': 'nicht gefunden',
   'revision-changed': 'Konflikt'
 }

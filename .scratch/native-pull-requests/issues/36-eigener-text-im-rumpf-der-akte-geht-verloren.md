@@ -1,0 +1,70 @@
+# 36: Eigener Text im Rumpf einer PR-Akte geht verloren oder verdoppelt sich
+
+**What to build:** Schreibt `pr-record.mjs` einen Datensatz unter `.minimap/pull-requests/` neu, fehlen danach eigener Text unter „Kommentare auf GitHub“ und eine eigene erste Überschrift. Steht in der Beschreibung ein Abschnitt `## Kommentare`, kommt er mit jedem Abgleich ein weiteres Mal dazu, in Minimap mit jedem Übernehmen.
+
+**Type:** bug
+
+**Status:** needs-triage
+
+## Was passiert
+
+Schreibt `pr-record.mjs` einen Datensatz unter `.minimap/pull-requests/` neu, fehlen danach eigener Text unter „Kommentare auf GitHub“ und eine eigene erste Überschrift. Steht in der Beschreibung ein Abschnitt `## Kommentare`, kommt er mit jedem Abgleich ein weiteres Mal dazu, in Minimap mit jedem Übernehmen.
+
+Jeder Schritt meldet Erfolg (Exit 0) und erwähnt nichts davon. Im Einzelnen:
+
+- **Text unter dem Spiegel:** `--set` löscht den ganzen Abschnitt `## Kommentare auf GitHub` bis zur nächsten Überschrift mit `##`, also die gespiegelten Kommentare und alles, was jemand daruntergeschrieben hat. Die Kommentare bringt erst der nächste Abgleich zurück, den eigenen Text nichts. `--sync` baut den Spiegel neu und löscht den eigenen Text ebenso. Minimap behält den Abschnitt beim Stufenwechsel.
+- **Umbenennen:** Heißt eine Akte nicht nach ihrer ID, benennt `--migrate` sie um und schreibt dabei auch den Rumpf neu. Danach fehlt der ganze Abschnitt `## Kommentare auf GitHub` samt eigenem Text, und die erste Überschrift ist der Titel. Das trifft jede Akte der Fassung 1 (`7-alt.md`), ebenso eine der Fassung 2 oder 3 unter fremdem Namen.
+- **Erste Überschrift:** Beginnt der Rumpf mit einer Zeile `# `, ersetzen `--set`, `--sync` und Minimap sie durch den Titel, auch wenn dort etwas anderes stand. Steht davor schon Text, bleibt sie stehen, und der Titel kommt zusätzlich darüber.
+- **Verdoppelung:** Enthält die Beschreibung auf GitHub `## Kommentare`, `## Übergaben` oder `## Mitarbeit`, steht der Text ab dort nach dreimal `--sync` dreimal in der Akte, samt allen Abschnitten danach. Ändert sich die Beschreibung auf GitHub, bleibt der alte Text neben dem neuen stehen. In Minimap geschieht dasselbe beim Übernehmen der Beschreibung von der Plattform und beim Speichern eines solchen Texts im Formular; als Beschreibung zeigt Minimap danach nur den Teil davor.
+- **Weitere Überschriften:** Minimap trennt auch vor längeren Überschriften, die mit einem der drei Wörter beginnen, etwa `## Mitarbeit am Projekt`, `## Kommentare zum Code` oder `## Kommentare auf GitHub`, und verdoppelt ab dort ebenso. Das Skript trennt nur vor den drei genauen Überschriften und vor `## Kommentare auf GitHub`. Steht diese in der Beschreibung, bleibt ihr eigener Abschnitt einmal stehen, aber alle Abschnitte danach vermehren sich.
+
+Ein Schritt, der die Beschreibung nicht neu setzt (`--set`, Stufenwechsel in Minimap), vermehrt nichts. `--triage` ersetzt nur den Kopf und lässt den Rumpf stehen, `--migrate` auch, solange die Datei schon nach ihrer ID heißt.
+
+Ursache: `splitBody` in `scripts/lib/pr-record.mjs` verwirft die erste Überschrift und trennt die Beschreibung vor dem ersten Abschnitt, dessen Name zu den behaltenen gehört, ohne zu wissen, ob er aus der Beschreibung stammt. Beim nächsten Abgleich setzt `renderRecord` die ganze Beschreibung vor die behaltenen Abschnitte, und der Rest der alten steht noch einmal darin. `keptSections` lässt den Spiegel weg, und `update` in `.claude/skills/claim-pr/pr-record.mjs` übergibt beim Schreiben einen leeren, ebenso `migrateAll` beim Umbenennen. In Minimap trennt `parseRecord` in `src/main/pull-requests/records.ts` vor jeder Überschrift, die mit `## Kommentare`, `## Übergaben` oder `## Mitarbeit` beginnt, auch wenn nach einem Leerzeichen noch etwas folgt. `writeRecord` setzt die Teile wieder zusammen und behält den Spiegel.
+
+## Was passieren sollte
+
+Ein Schritt ändert in der Akte nur, was er setzt (so auch [31](31-stufenwechsel-stellt-alte-github-werte-her.md)). Wer mit `--set` die Stufe wechselt oder mit `--migrate` die Fassung hebt, ändert den Abschnitt „Kommentare auf GitHub“ nicht. Dieselbe Beschreibung noch einmal zu übernehmen, ändert am Rumpf nichts, gleich welche Überschriften sie enthält.
+
+## Offene Fragen
+
+Weder ein Ticket noch der Plan (`.scratch/architecture/specs/zielarchitektur.md`) entscheidet das:
+
+1. Was geschieht beim Abgleich mit GitHub mit eigenem Text unter „Kommentare auf GitHub“? Der Abschnitt ist als Spiegel gedacht und entsteht dabei neu. Möglich sind: den Text behalten, den Abgleich mit einem Grund ablehnen oder ihn wie heute löschen, aber mit Meldung.
+2. Gehört die erste Überschrift dem Titel oder dem, der sie geschrieben hat? Möglich sind: sie wie heute aus dem Titel erzeugen oder eine abweichende behalten.
+3. Gehört ein Abschnitt wie `## Kommentare` oder `## Mitarbeit am Projekt` aus der Beschreibung des Pull Requests zur Beschreibung, die Minimap zeigt, oder zu den Kommentaren der Akte?
+
+## Schritte zum Nachstellen
+
+1. In einem leeren Ordner eine gültige Akte `.minimap/pull-requests/pr-x-1234567.md` der Fassung 3 mit `title: "Titel"` und `github: null` anlegen. Darunter `# Eigene Überschrift`, einen Absatz, `## Kommentare auf GitHub`, eine Zeile `- 2026-12-21 · kim · hallo` und den Absatz `Eigener Text`.
+2. `node .claude/skills/claim-pr/pr-record.mjs --set --id pr-x-1234567 --stage design --dir <ordner>` ausführen: Exit 0. Der Abschnitt samt `Eigener Text` fehlt, die Überschrift heißt `# Titel`.
+3. In einem zweiten leeren Ordner dreimal denselben Pull Request mit `--sync` abgleichen, dessen `body` auf stdin `## Kommentare` und darunter `Aus dem PR-Text` enthält: `Aus dem PR-Text` steht dreimal in der Akte.
+
+## Abnahmekriterien
+
+- [ ] Ein Test stellt den Fehler nach (vor dem Fix rot) und ist nach dem Fix grün; die Schritte oben zeigen ihn nicht mehr; für die Überschrift gilt die Antwort auf Frage 2.
+  - Prüfung: standard · Tests über das echte Skript mit einer Datei · manual
+- [ ] Nach `--set` mit jedem seiner Schalter und nach `--migrate`, auch wenn es die Datei umbenennt, steht der Abschnitt „Kommentare auf GitHub“ unverändert in der Akte, die gespiegelten Kommentare und eigener Text darunter, bei einer lokalen und einer mit GitHub verknüpften Akte. Ein späterer Abgleich legt keinen zweiten Spiegel an.
+  - Prüfung: standard · Test je Schalter, dazu `--migrate` mit einer Akte der Fassung 1 namens `7-alt.md` und einer der Fassung 3 unter fremdem Namen; der Rumpf davor und danach verglichen · manual
+- [ ] Gleicht das Skript denselben Stand mehrmals ab (`--sync` und der Aufruf mit PR ohne Schalter), ist der Rumpf nach jedem weiteren Mal derselbe wie nach dem ersten, gleich welche Überschriften die Beschreibung enthält und welche Abschnitte darauf folgen. Hat sich die Beschreibung geändert, steht nur die neue da.
+  - Prüfung: review · Test je Überschrift, dreimal gleich und einmal geändert abgeglichen: `## Kommentare`, `## Übergaben`, `## Mitarbeit`, `## Kommentare auf GitHub`, `## Kommentare zum Code`, `## Mitarbeit am Projekt`, jede mit einem weiteren Abschnitt danach · manual
+- [ ] Dasselbe gilt in Minimap beim Übernehmen der Beschreibung von der Plattform und beim Speichern im Formular.
+  - Prüfung: review · Test über `createPullRequests` mit echter Datei, je Weg dreimal, mit denselben Überschriften · manual
+- [ ] Zeilen, die schon in der Akte unter `## Kommentare`, `## Übergaben` und `## Mitarbeit` stehen und nicht aus der Beschreibung kommen, bleiben bei jedem dieser Schritte einmal erhalten.
+  - Prüfung: standard · Dieselben Tests mit eigenen Zeilen in allen drei Abschnitten · manual
+- [ ] Eigener Text unter dem Spiegel beim Abgleich, eine abweichende erste Überschrift und die gezeigte Beschreibung verhalten sich so, wie der Nutzer die offenen Fragen beantwortet hat, im Skript und in Minimap gleich.
+  - Prüfung: review · Test je Antwort · manual
+
+## Comments
+
+26.12.2026 · Aus dem Review des Umbaus der Zielarchitektur (`.scratch/architecture/reviews/m2-akten.md` und `m2-akten-gesamt.md`, Branch `pr-369/reviews-m2`), dort Befund M2-37 (P1). Der Fehler steckt schon in `main` und bekommt nach Entscheidung E279 ein eigenes Ticket. Die Freigabe des Tickets bleibt beim Nutzer.
+
+26.12.2026 · Selbst nachgestellt auf `main` (`b7c74b58d`) und im Umbau (`pr-369/stand-m3`, `259e0b62d`), beide Male mit demselben Ergebnis: das echte Skript mit Dateien für `--set`, `--sync`, `--triage` und `--migrate`; in Minimap `createPullRequests` mit echter Datei und echtem Git für Formular, Übernehmen und Stufe, ersetzt waren die gemeldete Git-Version und die Antwort der Plattform. Dass Minimap den Text unter dem Spiegel behält, ist mit `parseRecord` und `writeRecord` geprüft. Die Oberfläche ist nicht geprüft.
+
+26.12.2026 · Genauer als der Befund: Der PR-Text verdoppelt sich nicht bei jedem Speichern, sondern bei jedem Schritt, der die Beschreibung neu setzt.
+
+26.12.2026 · In den 66 Akten in `main` steht heute kein eigener Text unter einem der sieben Spiegel, keine abweichende erste Überschrift und kein doppelter Abschnitt `## Kommentare`.
+
+26.12.2026 · Kein Blocker und kein vorhandenes Ticket: 27 und 32 gelten dem Kopf, 29 fehlerhaftem YAML, 31 den Werten von GitHub im Kopf, 33 mehreren Kopien. Der Test „spiegelt GitHub-Kommentare neu und lässt den Spiegel beim Lesen weg“ in `tests/unit/scripts/pr-record.test.ts` hält fest, dass `parseRecord` (im Umbau `parseRecordFile`) den Spiegel nicht zu den behaltenen Abschnitten zählt; wer das Ticket baut, muss ihn beachten.
+
+26.12.2026 · Nach der Prüfung des Tickets ergänzt und nachgestellt, auf `main` (`b7c74b58d`) und im Umbau (`695e52bf1`) mit demselben Ergebnis: `--migrate` mit Umbenennen für die Fassungen 1, 2 und 3 und Text vor der ersten Überschrift über das echte Skript, die längeren Überschriften im Skript mit dreimal `--sync` und in Minimap nur mit `parseRecord` und `writeRecord`. Der Code der Akten ist im Umbau seit `259e0b62d` unverändert; die Aussagen oben gelten dort also weiter. In den 66 Akten in `main` steht keine der längeren Überschriften außer dem Spiegel selbst.

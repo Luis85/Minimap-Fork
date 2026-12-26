@@ -69,7 +69,8 @@ describe('defineOperation (agenten-zugriff/14)', () => {
       'catalog.describe',
       'board.show',
       'board.create-ticket',
-      'board.move-ticket'
+      'board.move-ticket',
+      'access.journal'
     ])
     expect(AGENT_API_VERSION).toMatch(/^\d+\.\d+$/)
   })
@@ -78,7 +79,9 @@ describe('defineOperation (agenten-zugriff/14)', () => {
     // Bewusst wörtlich: Wer still ablehnt, dem kann niemand Zugriff geben, denn der Nutzer erfährt nichts davon.
     expect(AGENT_OPERATIONS.filter(({ asksForAccess }) => asksForAccess === false).map(({ id }) => id)).toEqual([
       'catalog.list',
-      'catalog.describe'
+      'catalog.describe',
+      // Nur der Mensch (agenten-zugriff/45): Keine Stufe hilft, eine Anfrage bewirkte nichts. Entfällt mit 44 am Tor.
+      'access.journal'
     ])
   })
 
@@ -142,10 +145,10 @@ describe('die Merkmale (agenten-zugriff/40)', () => {
     expect(isMcpTool(stream)).toBe(false)
   })
 
-  it('im Katalog löscht noch keine Operation endgültig, und keine ist nur für den Menschen', () => {
+  it('im Katalog löscht noch keine Operation endgültig, und nur das Journal der Erteilungen ist nur für den Menschen', () => {
     // Bewusst wörtlich: Wer eins der Merkmale vergibt, trägt die Kennung hier ein.
     expect(AGENT_OPERATIONS.filter((one) => traitsOf(one).destructive).map(({ id }) => id)).toEqual([])
-    expect(AGENT_OPERATIONS.filter((one) => traitsOf(one).humanOnly).map(({ id }) => id)).toEqual([])
+    expect(AGENT_OPERATIONS.filter((one) => traitsOf(one).humanOnly).map(({ id }) => id)).toEqual(['access.journal'])
   })
 })
 

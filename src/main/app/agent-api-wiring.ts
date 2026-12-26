@@ -12,6 +12,8 @@
  * `doorVariables` nennt ihre Adresse für die Sessions, die Minimap startet, neben ihrem Token je Session;
  * `agentDoor` ihren Zustand für die Einstellungen, jeden Wechsel bekommen alle Fenster.
  *
+ * Das Journal der Erteilungen (agenten-zugriff/45) ist hier eines für das Register, die Einstellung und die Client-Tokens.
+ *
  * Heraus gehen die Client-Tokens (für ihre Route, Ticket 15b, und den E2E-Einstieg) und das Tor.
  */
 import * as v from 'valibot'
@@ -20,6 +22,7 @@ import {
   operationsOfRun,
   createAccessRequests,
   createClientTokens,
+  createGrantJournal,
   createTokenDesk,
   holderId,
   holderNameOf,
@@ -37,6 +40,7 @@ import type { AgentDoorState } from '../../shared/agent-api/door-state'
 import type { EnvironmentOpener } from '../environment'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { ClientTokenFile } from '../ports/client-tokens'
+import type { GrantJournalFile } from '../ports/grant-journal'
 import type { Logger } from '../ports/logger'
 import type { WindowRegistry } from '../ports/window-registry'
 import { publish } from '../page/publish'
@@ -49,7 +53,7 @@ import { composeAgentApi, gateWhileOn, minimapSwitch } from './agent-api-parts'
 import { composeAgentDoor } from './agent-door-parts'
 
 type ShowParts = Parameters<typeof composeAgentApi>[0]['show']
-type AccessSources = Omit<Parameters<typeof composeAccess>[0], 'nameOf' | 'clientsIn'> & {
+type AccessSources = Omit<Parameters<typeof composeAccess>[0], 'nameOf' | 'clientsIn' | 'journal'> & {
   files: ShowParts['files'] & Pick<EnvironmentFiles, 'folderAt'>
 }
 
@@ -57,6 +61,11 @@ interface AgentApiSources {
   endpoint: Pick<McpEndpoint, 'mount'>
   sessionTokens: Pick<SessionTokens, 'recognize' | 'ended'>
   clientTokenFile: ClientTokenFile
+  /**
+   * Die Dateien des Journals der Erteilungen (agenten-zugriff/45). Ohne Fenster (`minimap autopilot`) keine: Dort kann
+   * niemand erteilen, und es schreibt nur der eine Kern des Profils.
+   */
+  grantJournalFile?: GrantJournalFile | undefined
   /** Der Pfad in kanonischer Form (`AppParts.canonicalPath`): So speichert auch das Fenster den Ordner eines Tokens. */
   canonicalPath(path: string): Promise<string | undefined>
   views: Parameters<typeof composeAgentApi>[0]['views']
@@ -109,13 +118,13 @@ function announced(
   }
   return {
     ...clients,
-    async create(name, environment) {
-      const created = await clients.create(name, environment)
+    async create(name, environment, way) {
+      const created = await clients.create(name, environment, way)
       changed()
       return created
     },
-    async revoke(clientId) {
-      const revoked = await clients.revoke(clientId)
+    async revoke(clientId, way) {
+      const revoked = await clients.revoke(clientId, way)
       access.forgetClient(clientId)
       changed()
       return revoked
@@ -138,18 +147,23 @@ export function composeAgentApiWiring(
   /** Die offenen Anfragen für das Terminal von `minimap serve` (agenten-zugriff/46); nie für die Tür. */
   accessRequests(): AccessRequests
 } {
+  const platform = pathPlatformFor(sources.platform)
+  const now = () => Date.now()
+  const journalFile = api.grantJournalFile
+  const journal = journalFile && createGrantJournal({ file: journalFile, now, platform, log: api.log })
   // `access` steht erst nach dem Register; widerrufen wird ein Token frühestens aus der Oberfläche.
   const clients = createClientTokens({
     file: api.clientTokenFile,
     endAllOf: (holder) => composed.access.endAllOf(holder),
-    now: () => Date.now()
+    now,
+    journal
   })
-  const platform = pathPlatformFor(sources.platform)
   const nameOf = holderNameOf(() => clients.list(), holderId)
   let proposals: AutopilotProposals | undefined
   const composed = composeAccess({
     ...sources,
     nameOf,
+    journal,
     clientsIn: (environment) =>
       clients
         .list()
@@ -192,6 +206,7 @@ export function composeAgentApiWiring(
       ecsModel: api.ecsModel,
       board: api.board,
       boardRoot: api.boardRoot,
+      grants: journal,
       show: { steering: api.steering, files: sources.files, nameOf },
       autopilots: { proposals: () => proposals, nameOf },
       core: { ...api.core, platform, records: () => composed.access.current() }
