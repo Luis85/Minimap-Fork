@@ -1345,7 +1345,7 @@
           "delivered": 0,
           "tickets": [
             "agenten-zugriff/49",
-            "agent-inbox/60-adressen-in-der-inbox-nutzer-und-agenten",
+            "agent-inbox/68-adressen-in-der-inbox-nutzer-und-agenten",
             "agent-providers/44",
             "agent-providers/45",
             "agent-providers/46",
@@ -1357,7 +1357,7 @@
             "agents-actors-and-personas/83",
             "agents-actors-and-personas/84",
             "workflow-board/69",
-            "agent-inbox/62-inbox-lesen-chats-zustellungen-profile-und-auftraege",
+            "agent-inbox/70-inbox-lesen-chats-zustellungen-profile-und-auftraege",
             "agent-inbox/63",
             "agent-inbox/64",
             "agent-inbox/65",
@@ -1503,6 +1503,10 @@
         "next": "der Rest wartet auf Tickets, die gerade gebaut werden",
         "yours": 0,
         "ready": 0,
+        "criteria": {
+          "done": 57,
+          "total": 1544
+        },
         "areas": [
           {
             "id": "erweiterungen",
