@@ -441,7 +441,7 @@ export function prepareAutopilotProcess() {
  */
 export function prepareServeProcess(): CoreChannel {
   app.dock?.hide()
-  return processCoreChannel()
+  return processCoreChannel(systemPlatform.id)
 }
 
 /** Die Hülle der App von Electron (architecture/64). */
