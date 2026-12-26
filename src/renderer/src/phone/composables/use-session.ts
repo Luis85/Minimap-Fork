@@ -9,8 +9,6 @@ import { useNotifications } from './use-notifications'
 import { useOpenProjects } from './use-projects'
 import { useSeen } from './use-seen'
 
-/** Womit ein Tipper die letzte Antwort beantwortet; so steht es auch im Verlauf. */
-export type Verdict = 'accepted' | 'denied'
 export type TerminalKey = Extract<RemoteAction, { decision: 'key' }>['key']
 
 /** `following`: Der Leser steht am Ende des Verlaufs. */
@@ -125,8 +123,8 @@ export function useSession(id: string, gone: () => void, following: () => boolea
   }
 
   let judged: Message | undefined
-  /** Beantwortet die letzte Antwort; was im Eingabefeld steht, bleibt davon unberührt. */
-  async function judge(text: Verdict): Promise<void> {
+  /** Beantwortet die letzte Antwort mit einem Tipper; was im Eingabefeld steht, bleibt davon unberührt. */
+  async function judge(text: string): Promise<void> {
     if (busy.value) return
     // Steht die offene schon im Verlauf, gilt der Tipper einer neueren Antwort.
     const again = judged?.text === text && !arrived(judged.request) ? judged : undefined

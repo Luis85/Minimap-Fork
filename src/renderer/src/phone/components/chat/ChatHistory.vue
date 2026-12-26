@@ -16,7 +16,6 @@ import { chatRows } from '../../chat/chat-rows'
 import { branchesIn, turnAt } from '../../chat/chat-tree'
 import type { ChatPlace, Spot } from '../../composables/use-branches'
 import { useRemoteText } from '../../composables/use-remote-text'
-import type { Verdict } from '../../composables/use-session'
 import BranchOff from './BranchOff.vue'
 import BranchRows from './BranchRows.vue'
 import ChatActivity from './ChatActivity.vue'
@@ -50,7 +49,7 @@ defineEmits<{
   spot: [spot: Spot]
   withdraw: [message: RemoteQueued['messages'][number]]
   'go-on': []
-  judge: [verdict: Verdict]
+  judge: [text: string]
 }>()
 const t = useRemoteText()
 const messages = useMessages()
@@ -197,9 +196,19 @@ const afterwards = computed(() => {
   margin-top: 4px;
 }
 
-/* Neben den Daumen reicht dem Kopieren auf dem schmalsten Handy sein Zeichen. */
-@container (max-width: 340px) {
-  .history :deep(.more:has(.verdict) .copy .word) {
+/* Auf dem Handy reicht dem Kopieren sein Zeichen: So passt die Zeile auch mit drei Knöpfen daneben und springt nicht, wenn sie fehlen. */
+@container (max-width: 430px) {
+  .history :deep(.more .copy) {
+    justify-content: center;
+    min-width: 44px;
+    padding: 0;
+  }
+
+  .history :deep(.verdict) {
+    gap: 2px;
+  }
+
+  .history :deep(.more .copy .word) {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -208,8 +217,9 @@ const afterwards = computed(() => {
   }
 }
 
-/* Fingerbreit wie die Knöpfe (`phone.css`), der Pfeil an der Textkante. */
-.history :deep(summary.tool) {
+/* Fingerbreit wie die Knöpfe (`phone.css`), der Pfeil an der Textkante; ohne Ziel genauso hoch. */
+.history :deep(.tool) {
+  align-items: center;
   min-height: 44px;
   margin-left: 0;
   box-sizing: border-box;

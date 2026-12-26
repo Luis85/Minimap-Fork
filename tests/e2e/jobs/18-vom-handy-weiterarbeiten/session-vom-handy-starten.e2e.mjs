@@ -22,13 +22,14 @@ const answer = 'Antwort aus claude'
 const more = 'Und die Suche.'
 
 /**
- * Schreibt in jedem Bild mit, was unter der eigenen Nachricht `text` steht und wo sie beginnt, bis ihre Antwort kommt.
+ * Schreibt in jedem Bild mit, was unter der eigenen Nachricht `text` steht, wo sie beginnt und wo das schon Fertige
+ * steht, bis ihre Antwort kommt.
  * @param {import('@playwright/test').Page} page
  * @param {string} text
  */
 const watchSending = (page, text) =>
   page.evaluate((wanted) => {
-    /** @type {{ lines: number, height: number | undefined, top: number }[]} */
+    /** @type {{ lines: number, height: number | undefined, top: number, done: string }[]} */
     const seen = []
     const look = () => {
       const messages = [...document.querySelectorAll('.history .message')]
@@ -39,7 +40,12 @@ const watchSending = (page, text) =>
         seen.push({
           lines: lines.length,
           height: lines[0]?.getBoundingClientRect().height,
-          top: own.getBoundingClientRect().top
+          top: own.getBoundingClientRect().top,
+          done: messages
+            .slice(0, -1)
+            .map((item) => item.querySelector('.text')?.getBoundingClientRect())
+            .map((rect) => rect && `${Math.round(rect.top)} ${Math.round(rect.width)} × ${Math.round(rect.height)}`)
+            .join(' | ')
         })
       requestAnimationFrame(look)
     }
@@ -56,7 +62,8 @@ nordlicht(({ restartAndOpenProject }) => {
     // 3. Ohne Recht → unter den Chats kein Eingabefeld und kein „Senden“.
     // 4. „Sessions starten erlauben“ am Rechner → das Eingabefeld unter den Chats, ohne Neuladen.
     // 5. Auftrag, „Senden“ → die Antwort auf dem Handy.
-    //    Noch eine Nachricht → vom Senden bis zur Antwort eine Statuszeile an festem Platz (remote-control/217).
+    //    Noch eine Nachricht → vom Senden bis zur Antwort eine Statuszeile an festem Platz, und nichts Fertiges
+    //    bewegt sich (remote-control/217, 218).
     // 6. Session am Rechner öffnen → derselbe Auftrag und dieselbe Antwort; die Handyseite meldete keinen Fehler.
     // 7. „Entfernen“ am Rechner → das Handy fragt nach dem Code, die Antwort ist fort, keine Kopplung auf der Platte.
     test('Die Session vom Handy antwortet dort und steht am Rechner; ohne Kopplung zeigt das Handy nichts mehr', async () => {
@@ -99,7 +106,8 @@ nordlicht(({ restartAndOpenProject }) => {
         await expect(phone.page.locator('.history .message:not(.own)')).toHaveCount(2)
         const seen = await phone.page.evaluate(() => Reflect.get(window, 'sendingSeen'))
         expect(seen.length).toBeGreaterThan(0)
-        expect(new Set(seen.map(({ lines, height }) => `${lines} × ${height}`))).toEqual(new Set(['1 × 24']))
+        expect(new Set(seen.map(({ lines, height }) => `${lines} × ${height}`))).toEqual(new Set(['1 × 44']))
+        expect(new Set(seen.map(({ done }) => done)).size, 'Lagen der fertigen Nachrichten').toBe(1)
         const tops = seen.map(({ top }) => top)
         expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(1)
       })

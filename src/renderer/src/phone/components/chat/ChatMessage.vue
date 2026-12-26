@@ -31,6 +31,8 @@ const t = useRemoteText()
     <h2 class="author" :class="{ 'visually-hidden': !author || follows }">{{ author ?? t.you }}</h2>
     <div v-if="author" class="body">
       <CopyAnswer v-if="!closes && !grows" class="beside" :text="text" bare />
+      <!-- Der Platz des Knopfs bleibt, wächst sie noch oder ist sie das Ergebnis: Sonst bräche ihr Text neu um. -->
+      <span v-else class="beside place" />
       <MessageText :text="text" :grows="grows" />
     </div>
     <div v-else class="said">
@@ -70,6 +72,11 @@ const t = useRemoteText()
 .body .beside {
   float: right;
   margin: -10px -8px -9px 0;
+}
+
+.place {
+  width: 44px;
+  height: 44px;
 }
 
 .said {

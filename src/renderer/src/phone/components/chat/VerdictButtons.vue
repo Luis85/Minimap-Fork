@@ -1,21 +1,25 @@
 <script setup lang="ts">
-/** Daumen hoch und runter unter der neuesten Antwort (remote-control/206): Ein Tipper schickt dem Agenten das Wort dazu. */
-import { ThumbsDown, ThumbsUp } from '@lucide/vue'
+/**
+ * Daumen hoch, Daumen runter und ein Fragezeichen unter der neuesten Antwort (remote-control/206, 220): Ein Tipper
+ * schickt dem Agenten den Text dazu.
+ */
+import { computed } from 'vue'
+import { CircleQuestionMark, ThumbsDown, ThumbsUp } from '@lucide/vue'
 import { useReading } from '../../composables/use-reading'
 import { useRemoteText } from '../../composables/use-remote-text'
-import type { Verdict } from '../../composables/use-session'
 
 defineProps<{ locked: boolean }>()
-const emit = defineEmits<{ judge: [verdict: Verdict] }>()
-/** Dieselben Wörter in jeder Sprache: Sie gelten dem Agenten. */
-const verdicts = [
-  { word: 'accepted', icon: ThumbsUp },
-  { word: 'denied', icon: ThumbsDown }
-] as const
+const emit = defineEmits<{ judge: [text: string] }>()
 const t = useRemoteText()
+const verdicts = computed(() => [
+  // Dieselben Wörter in jeder Sprache: Sie gelten dem Agenten.
+  { text: 'accepted', icon: ThumbsUp },
+  { text: 'denied', icon: ThumbsDown },
+  { text: t.value.verdict.help, icon: CircleQuestionMark }
+])
 const read = useReading()
-function judge(word: Verdict): void {
-  emit('judge', word)
+function judge(text: string): void {
+  emit('judge', text)
   read()
 }
 </script>
@@ -23,13 +27,13 @@ function judge(word: Verdict): void {
 <template>
   <span class="verdict" role="group" :aria-label="t.verdict.title">
     <button
-      v-for="{ word, icon } in verdicts"
-      :key="word"
+      v-for="{ text, icon } in verdicts"
+      :key="text"
       type="button"
       class="icon-button"
-      :aria-label="t.verdict.sends(word)"
+      :aria-label="t.verdict.sends(text)"
       :disabled="locked"
-      @click="judge(word)"
+      @click="judge(text)"
     >
       <component :is="icon" :size="18" aria-hidden="true" />
     </button>

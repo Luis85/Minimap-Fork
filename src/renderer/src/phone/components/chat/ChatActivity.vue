@@ -53,12 +53,13 @@ const time = computed(() => (began.value === undefined ? undefined : runTime(now
 </template>
 
 <style scoped>
+/* So hoch und dort, wo nach dem Lauf die Knöpfe der Antwort stehen (`.more` in `ChatMessage.vue`, remote-control/218). */
 .activity {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 24px;
-  margin: 14px 0 0;
+  min-height: 44px;
+  margin: 0 0 -14px;
   color: var(--muted);
   font-size: var(--text-m);
 }

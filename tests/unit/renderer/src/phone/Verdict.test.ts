@@ -1,8 +1,9 @@
-/** Die neueste Antwort mit einem Daumen beantworten (remote-control/206). */
+/** Die neueste Antwort mit einem Daumen beantworten oder mit dem Fragezeichen nachfragen (remote-control/206, 220). */
 import { enableAutoUnmount, type VueWrapper } from '@vue/test-utils'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, onTestFinished, vi } from 'vitest'
 import type { RemoteRow, RemoteView } from '@src/shared/remote'
 import type { HistoryEntry } from '@src/shared/session'
+import { setLanguage } from '@src/renderer/src/composables/use-i18n'
 import { fakeComputer, holdOrders } from './fake-computer'
 import { button, click, narrow, open, pairedPage, settle } from './phone-page'
 
@@ -10,6 +11,8 @@ const agent = (text: string): HistoryEntry => ({ kind: 'message', role: 'assista
 const user = (text: string): HistoryEntry => ({ kind: 'message', role: 'user', text })
 const UP = '„accepted“ senden'
 const DOWN = '„denied“ senden'
+const ASK = 'Bring mich kurz auf Stand: Was ist fertig, was ist offen, und was brauchst du von mir? Erklär es einfach.'
+const HELP = `„${ASK}“ senden`
 const talk = [user('Los'), agent('Erst so.'), user('Weiter'), agent('Passt das?')]
 let computer: ReturnType<typeof fakeComputer>
 enableAutoUnmount(afterEach)
@@ -39,10 +42,11 @@ const field = (page: VueWrapper) => page.get<HTMLTextAreaElement>('.view textare
 
 it.each([
   [UP, 'accepted'],
-  [DOWN, 'denied']
+  [DOWN, 'denied'],
+  [HELP, ASK]
 ])('sendet mit %s genau „%s“ und verschwindet dann', async (name, text) => {
   const page = await chat()
-  expect(thumbs(page).map((item) => item.attributes('aria-label'))).toEqual([UP, DOWN])
+  expect(thumbs(page).map((item) => item.attributes('aria-label'))).toEqual([UP, DOWN, HELP])
   expect(page.findAll('.message').at(-1)!.findAll('.verdict')).toHaveLength(1)
   const answers = holdOrders(computer)
   const thumb = button(page, name)
@@ -58,7 +62,10 @@ it.each([
   expect(thumbs(page)).toEqual([])
 })
 
-it('lässt Entwurf und Stelle zum Abzweigen, wie sie sind, auch solange der Daumen unterwegs ist', async () => {
+it.each([
+  [UP, 'accepted'],
+  [HELP, ASK]
+])('lässt Entwurf und Stelle zum Abzweigen, wie sie sind, auch solange es unterwegs ist: %s', async (name, text) => {
   computer.state.start = true
   computer.marks.set('chat', { turns: [{ at: 4, turn: 't' }] })
   const page = await chat({}, { projectId: 'p', nth: 1 })
@@ -66,16 +73,16 @@ it('lässt Entwurf und Stelle zum Abzweigen, wie sie sind, auch solange der Daum
   await page.get('.more [aria-pressed]').trigger('click')
   const spot = page.get('.dock .place').text()
   const answers = holdOrders(computer)
-  await click(page, UP)
+  await click(page, name)
   expect(field(page).value).toBe('Noch ein Gedanke')
   answers.release()
   await settle()
-  expect(bodies().map(({ prompt }) => prompt)).toEqual(['accepted'])
+  expect(bodies().map(({ prompt }) => prompt)).toEqual([text])
   expect(field(page).value).toBe('Noch ein Gedanke')
   expect(page.get('.dock .place').text()).toBe(spot)
 })
 
-it('kommt mit dem Grund zurück, wenn es nicht ankam, und behält beim zweiten Mal die Kennung', async () => {
+it.each([UP, HELP])('kommt mit dem Grund zurück und behält beim zweiten Mal die Kennung: %s', async (name) => {
   const page = await chat()
   const reach = computer.fetch
   vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
@@ -83,13 +90,14 @@ it('kommt mit dem Grund zurück, wenn es nicht ankam, und behält beim zweiten M
     if (init?.method === 'POST') throw new TypeError('Failed to fetch')
     return answer
   })
-  await click(page, UP)
+  await click(page, name)
   await settle(20_000)
   vi.stubGlobal('fetch', reach)
   await settle(20_000)
   expect(page.get('[role=alert]').text()).toContain('unbestätigt')
+  expect(thumbs(page)).toHaveLength(3)
   const before = bodies().length
-  await click(page, UP)
+  await click(page, name)
   expect(bodies()).toHaveLength(before + 1)
   expect(new Set(bodies().map(({ request }) => request)).size).toBe(1)
 })
@@ -107,4 +115,17 @@ it.each<[string, Partial<RemoteView>, Partial<RemoteRow>?, HistoryEntry[]?]>([
   ['die letzte Nachricht deine ist', {}, {}, [user('Los')]]
 ])('fehlt, wenn %s', async (_name, view, row, entries) => {
   expect(thumbs(await chat(view, row, entries))).toEqual([])
+})
+
+it('fragt in der Sprache der App', async () => {
+  setLanguage('en')
+  onTestFinished(() => setLanguage('de'))
+  const page = await chat()
+  await thumbs(page).at(-1)!.trigger('click')
+  await settle()
+  expect(bodies().map(({ prompt }) => prompt)).toEqual([
+    'Bring me up to speed: What is done, what is still open, and what do you need from me? Keep it simple.'
+  ])
+  // Eine gewöhnliche Nachricht: Sie stimmt nichts zu und lehnt nichts ab.
+  expect(computer.actions()).toEqual([])
 })

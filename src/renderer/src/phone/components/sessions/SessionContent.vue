@@ -3,7 +3,6 @@
 import type { RemoteHistory, RemoteRow, RemoteView, RemoteQueued } from '../../../../../shared/remote'
 import type { Message } from '../../api/sessions'
 import type { ChatPlace, Spot } from '../../composables/use-branches'
-import type { Verdict } from '../../composables/use-session'
 import ChatHistory from '../chat/ChatHistory.vue'
 import LoadingState from '../ui/LoadingState.vue'
 import TerminalScreen from './TerminalScreen.vue'
@@ -35,7 +34,7 @@ defineEmits<{
   spot: [spot: Spot]
   withdraw: [message: RemoteQueued['messages'][number]]
   'go-on': []
-  judge: [verdict: Verdict]
+  judge: [text: string]
 }>()
 </script>
 
