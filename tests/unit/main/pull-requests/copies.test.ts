@@ -222,6 +222,13 @@ describe('Ohne Antwort', () => {
   })
 })
 
+/** Der Ordner, dessen Fassung gilt, als Gegenprobe ohne den Dienst: der des Branches, sonst der geöffnete, sonst Gleichheit. */
+function expectedLeader(list: readonly Tree[], present: readonly number[], at: number): number | undefined {
+  const place = present.includes(at) ? at : 0
+  if (present.includes(place)) return place
+  return new Set(present.map((i) => list[i]!.text)).size === 1 ? present[0]! : undefined
+}
+
 it('Zufall: Es gilt der Ordner des Branches, sonst der geöffnete, sonst Gleichheit, und Speichern trifft nur ihn', async () => {
   const text = fc.constantFrom(undefined, mine, others)
   const world = fc.record({ at: fc.nat(4), texts: fc.array(text, { minLength: 1, maxLength: 4 }) })
@@ -239,9 +246,7 @@ it('Zufall: Es gilt der Ordner des Branches, sonst der geöffnete, sonst Gleichh
       expect(source).toBeUndefined()
       return
     }
-    const place = present.includes(at) ? at : 0
-    const same = new Set(present.map((i) => list[i]!.text)).size === 1
-    const leader = present.includes(place) ? place : same ? present[0]! : undefined
+    const leader = expectedLeader(list, present, at)
     expect(source?.root, JSON.stringify(list)).toBe(roots[leader ?? present[0]!])
     expect(source?.item.damage?.kind).toBe(leader === undefined ? 'copies' : undefined)
     if (leader === undefined) return
