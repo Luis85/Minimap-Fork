@@ -374,6 +374,14 @@
   ],
   "questions": [
     {
+      "id": "mehr-bauen",
+      "short": "Mehr bauen, weniger nachbessern",
+      "text": "Sollen ab jetzt nur noch schwere Fehler sofort behoben werden, die der Umbau selbst verursacht? Alles andere bekäme ein Ticket, und die Improvement-Sitzung baut stattdessen Tickets mit.",
+      "recommendation": "Ja. Begonnene Behebungen werden fertig, leichte Befunde sammeln sich für einen Durchgang am Ende.",
+      "why": "So wird aus demselben Kontingent mehr gebaut. Der Preis: Leichte Mängel und alte Fehler aus main bleiben länger liegen.",
+      "blocks": "das Tempo beider Pull Requests"
+    },
+    {
       "id": "main-ruht-rahmen",
       "short": "Merges nach main kurz anhalten",
       "text": "Der Übertrag des App-Rahmens musste anhalten, weil main sich bewegt hat. Soll main ruhen, bis er übertragen ist?",
@@ -1046,16 +1054,17 @@
     }
   ],
   "summary": {
-    "updated": "2026-12-25T23:56:46Z",
-    "headline": "Umbau und App-Rahmen liegen mit ihrem ersten Stand auf ihren Pull Requests im Hauptprojekt.",
+    "updated": "2026-12-26T00:07:42Z",
+    "headline": "Es geht voran, aber zu viel Kraft fließt in Prüfen, Nachbessern und Verwalten statt in neue Tickets.",
     "where": [
-      "Beide ersten Stände sind geprüft, freigegeben und übertragen. Beim App-Rahmen läuft dort noch die CI.",
-      "Der zweite Meilenstein des Umbaus nähert sich seinem Schnitt.",
-      "Der App-Rahmen baut jetzt an den Ansichten, die sich selbst anmelden."
+      "Die ersten Stände von Umbau und App-Rahmen sind geprüft und auf ihre Pull Requests im Hauptprojekt übertragen. In main sind sie noch nicht.",
+      "Am zweiten Meilenstein des Umbaus kamen seit dem Abend dazu: ein Kern je Profil, eigene Zugänge für Skripte, der Betrieb unter Linux ohne Anzeige, Tickets ohne Fenster und die gemeinsame Tür für Fenster und Agenten.",
+      "Beim App-Rahmen sind das Register für Ansichten und die Gruppe „Immer an“ geprüft und werden gerade aufgenommen."
     ],
     "stuck": [
-      "Das Kontingent der Woche reicht beim jetzigen Tempo nicht bis zum Zurücksetzen.",
-      "Schwere Fehler, die schon im Hauptprojekt stecken, sind beschrieben, aber dort noch nicht behoben."
+      "Nur rund ein Viertel des bisherigen Verbrauchs ging in die beiden Bau-Sitzungen. Der Rest ging in Leitung, Prüfung, Behebung und Freigabe.",
+      "Beim jetzigen Aufwand je Ticket schafft das Kontingent dieser Woche nur einen kleinen Teil der offenen Tickets.",
+      "Die CI am zweiten Meilenstein war zuletzt rot; die Behebung ist in Arbeit."
     ]
   },
   "strands": [
@@ -1617,12 +1626,12 @@
     }
   ],
   "recent": [
-    "Der erste Stand des App-Rahmens ist ins Hauptprojekt übertragen.",
-    "Der abgeglichene App-Rahmen ist freigegeben.",
-    "Der App-Rahmen ist mit dem neuesten Hauptprojekt abgeglichen, CI und Review sind grün.",
-    "Der überarbeitete Skill factory gilt jetzt für alle Sitzungen.",
-    "Der erste Stand des App-Rahmens ist freigegeben: Produkt, Bedienung und Architektur sagen ja.",
-    "Der erste Stand des App-Rahmens ist eingefroren, CI und Review sind grün."
+    "Fenster und Agenten benutzen jetzt dieselbe geprüfte Tür.",
+    "Skripte bekommen im Terminal einen eigenen Zugang.",
+    "Tickets lassen sich ohne Fenster anlegen und verschieben.",
+    "Der Notstopp hält auch die Zustellung an und bleibt nach einem Neustart gemerkt.",
+    "Antworten im Quiz und Änderungen an Akten gehen nicht mehr still verloren.",
+    "Der erste Stand des App-Rahmens ist ins Hauptprojekt übertragen."
   ],
   "builtAt": {
     "agenten-zugriff/22": "2026-12-25T11:05:38Z",
@@ -1711,49 +1720,69 @@
         "at": "2026-12-25T22:43:01Z",
         "used": 16,
         "resets": "2027-01-01T18:00:00Z"
+      },
+      {
+        "account": "Claude",
+        "minutes": 10080,
+        "at": "2026-12-25T23:53:04Z",
+        "used": 19,
+        "resets": "2027-01-01T18:00:00Z"
+      },
+      {
+        "account": "Claude",
+        "minutes": 10080,
+        "at": "2026-12-26T00:04:45Z",
+        "used": 19,
+        "resets": "2027-01-01T18:00:00Z"
       }
     ],
     "costs": [
       {
         "session": "029e0db6c3cae7b8",
-        "at": "2026-12-25T15:26:28Z",
-        "usd": 86.46,
+        "at": "2026-12-25T23:58:00Z",
+        "usd": 160.45,
         "department": "release"
       },
       {
         "session": "3f2714e9ce65a843",
-        "at": "2026-12-25T18:12:27Z",
-        "usd": 449.93,
+        "at": "2026-12-25T23:57:49Z",
+        "usd": 539.8,
         "department": "review"
       },
       {
         "session": "4b5d2482912ef1ec",
-        "at": "2026-12-25T15:59:49Z",
-        "usd": 212.72,
+        "at": "2026-12-25T23:58:11Z",
+        "usd": 561.68,
         "department": "improvement"
       },
       {
         "session": "7c05bf231e909b7d",
-        "at": "2026-12-25T15:56:15Z",
-        "usd": 376.69,
+        "at": "2026-12-26T00:04:35Z",
+        "usd": 599.53,
         "department": "art-director"
       },
       {
         "session": "89cf691338ac71b5",
-        "at": "2026-12-25T15:56:05Z",
-        "usd": 36.55,
+        "at": "2026-12-26T00:02:44Z",
+        "usd": 67.96,
         "department": "merge"
       },
       {
+        "session": "caff2d529a442958",
+        "at": "2026-12-25T23:58:17Z",
+        "usd": 72.59,
+        "department": "review-m2"
+      },
+      {
         "session": "e30af16ac405c464",
-        "at": "2026-12-25T15:58:14Z",
-        "usd": 128.36,
+        "at": "2026-12-25T23:51:01Z",
+        "usd": 298.8,
         "department": "umbau"
       },
       {
         "session": "e39db355c73c8ffb",
-        "at": "2026-12-25T15:56:04Z",
-        "usd": 189.58,
+        "at": "2026-12-26T00:04:07Z",
+        "usd": 405.63,
         "department": "rahmen"
       }
     ]
