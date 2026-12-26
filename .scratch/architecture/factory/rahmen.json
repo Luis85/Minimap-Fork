@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-26T01:08:14Z",
+  "updated": "2026-12-26T01:22:55Z",
   "state": "arbeitet",
   "doing": "baut Stufe 1 des App-Rahmens: der Platz, an dem Regionen Ansichten zeigen, und die Rückfrage bei ungespeicherter Arbeit; dazu das Journal der Erteilungen",
   "session": "https://claude.ai/code/session_012v81oW8Hn2UnceBbRaEzGo",
@@ -236,6 +236,11 @@
     {
       "id": "REL-138",
       "state": "offen"
+    },
+    {
+      "id": "RAHMEN22-1 bis 12",
+      "state": "in Arbeit",
+      "branch": "pr-357/oberflaechen-architektur-22"
     }
   ],
   "questions": [
@@ -263,7 +268,7 @@
       "text": "Öffnest du eine Seite, die noch lädt, und klickst inzwischen woandershin, springt der Cursor heute beim Erscheinen der Seite dorthin zurück. Ebenso, wenn die App von selbst die Seite wechselt. Soll er künftig dort bleiben, wo du ihn hingesetzt hast?",
       "recommendation": "Ja, er bleibt bei dir.",
       "why": "Sonst landet, was du gerade tippst, an der falschen Stelle. So ist der neue Platz für Ansichten schon gebaut; sichtbar wird es erst, wenn die Seiten umziehen.",
-      "blocks": "Ticket 27 (Seiten ziehen um)",
+      "blocks": "Freigabe von Ticket 22 (Ausnahme zu A6, Ergänzung von Kriterium 5)",
       "answer": null
     },
     {
@@ -272,7 +277,7 @@
       "text": "Schließt du einen Dialog, bekommt heute das Terminal den Cursor zurück, bei Seiten dagegen der Knopf, der den Dialog geöffnet hat. Soll das so verschieden bleiben?",
       "recommendation": "Ja: Terminal und Editor bekommen ihn, Seiten geben ihn dem Knopf zurück.",
       "why": "Im Terminal willst du weiterschreiben, auf einer Seite dort weitermachen, wo du warst. Es ist das heutige Verhalten.",
-      "blocks": "Tickets 27 und 35",
+      "blocks": "nichts, 22 wird so gebaut",
       "answer": null
     },
     {
@@ -313,7 +318,7 @@
     }
   ],
   "handover": [
-    "22: ad3f04894 geliefert auf pr-357/oberflaechen-architektur-22, wartet auf das erste Review. Danach 24, 25, dann 34 bis 38, 27, 28 nach Blockern. Halt vor 39 (Urteil des Nutzers).",
+    "22: ad3f04894 „hält“ (RAHMEN22-1 bis 12); Nachbesserung im Lauf rahmen-22-nach-review, danach auf pr-357/oberflaechen-architektur-22 pushen. Danach 24, 25, dann 34 bis 38, 27, 28. Halt vor 39 (Urteil des Nutzers).",
     "21, 26 und RAHMEN26-4 bis 6: gemergt in pr-357/stand 525714110.",
     "23: Lauf wf_f1fe8c8e-149, Basis ad3f04894, Branch pr-357/oberflaechen-architektur-23.",
     "43 und 50: im Sammelbranch pr-369/stand-m2 gemergt; M2-52 und M2-53 offen im Ticket 43.",
