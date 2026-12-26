@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createAccessRegister, createGrantJournal } from '@src/main/agent-api'
 import { ACCESS_DURATIONS, GRANT_LEVELS, type AccessDuration, type GrantLevel } from '@src/shared/agent-api/access'
 import type { GrantFact } from '@src/shared/agent-api/grant-journal'
-import type { AccessHolder } from '@src/shared/agent-api/caller'
+import { holderKey, type AccessHolder } from '@src/shared/agent-api/caller'
 import { recordingEvents } from '@tests/fakes/event-sink'
 import { memoryGrantJournalFile } from '@tests/fakes/grant-journal'
 import { clientId, codex, U } from '@tests/support/agent-api-example'
@@ -49,6 +49,30 @@ it('neu erteilt nach der Frist: erst das Ende durch die Frist, dann eine neue Er
   ])
 })
 
+it('lässt sich die neue Erteilung nach der Frist nicht eintragen, steht das Ende der alten trotzdem nur einmal da', () => {
+  const file = memoryGrantJournalFile()
+  const journal = createGrantJournal({ file, now: () => now, platform: 'posix', log: { error: vi.fn() } })
+  journal.start({})
+  const events = recordingEvents('test', () => now)
+  const access = register({ journal, events })
+  access.grant(holder, U, 'see', '15m', 'window-card')
+  now += QUARTER + 1
+  file.failWrites = true
+  expect(access.grant(holder, U, 'see', '15m', 'window-card')).toEqual({ reason: 'not-recorded' })
+  expect(access.overview(U).grants).toEqual([])
+  file.failWrites = false
+  expect(access.grant(holder, U, 'see', '15m', 'window-card')).toEqual({ ok: true })
+  access.dispose()
+  expect(file.entries.slice(1)).toMatchObject([
+    { kind: 'granted', way: 'window-card' },
+    { kind: 'ended', way: 'expired' },
+    { kind: 'granted', way: 'window-card' },
+    { kind: 'ended', way: 'core-ended' }
+  ])
+  // Auch der Strom der Ereignisse hört das Ende, einmal und vor der neuen Erteilung.
+  expect(events.events.map(({ name }) => name)).toEqual(['access.granted', 'access.ended', 'access.granted'])
+})
+
 it('endet der Kern nach der Frist, endete die Stufe durch sie; eine, die noch läuft, mit dem Kern', () => {
   for (const [later, way] of [
     [QUARTER + 1, 'expired'],
@@ -84,13 +108,16 @@ describe('ohne schreibbares Journal, je laufender und neuer Stufe und Frist', ()
   /** Seit der laufenden Erteilung sind zehn Minuten um: Auch dieselbe Frist endet jetzt später. */
   const LATER = 10 * MINUTE
 
-  /** Erteilt `held`, zehn Minuten später `next`; `works`: Das Journal lässt sich dabei schreiben. */
-  function granted(held: Term, next?: Term, works = true) {
+  /**
+   * Erteilt `held`, zehn Minuten später `next`; `works`: Das Journal lässt sich dabei schreiben. `stored` ist vorab erteilt.
+   */
+  function granted(held: Term, next?: Term, works = true, stored?: GrantLevel) {
     now = 1_000
     const file = memoryGrantJournalFile()
     const journal = createGrantJournal({ file, now: () => now, platform: 'posix', log: { error: vi.fn() } })
     journal.start({})
-    const access = register({ journal })
+    const preGranted = () => (stored ? { [U]: { [holderKey(holder)]: stored } } : {})
+    const access = register({ journal, preGranted })
     expect(access.grant(holder, U, ...held, 'window-card')).toEqual({ ok: true })
     now += LATER
     access.check({ caller: codex, required: 'control', environment: U, pageIncluded: true })
@@ -134,6 +161,23 @@ describe('ohne schreibbares Journal, je laufender und neuer Stufe und Frist', ()
       const kinds = file.entries.map(({ kind }) => kind)
       expect(kinds).toHaveLength(more ? 3 : 4)
       expect(kinds.at(-1)).toBe('ended')
+    }
+  )
+
+  it.each(GRANT_LEVELS.flatMap((stored) => terms.map((held) => [stored, ...held] as const)))(
+    'vorab „%s“, %s %s läuft: Was nichts hebt und nirgends mehr gibt, gilt sofort; alles andere nicht',
+    (stored, level, duration) => {
+      const held: Term = [level, duration]
+      for (const next of terms) {
+        const before = allowed(granted(held, undefined, true, stored).access)
+        const after = allowed(granted(held, next, true, stored).access)
+        const more = after.some((ok, at) => ok && !before[at])
+        const raises = GRANT_LEVELS.indexOf(next[0]) > GRANT_LEVELS.indexOf(level)
+
+        const { access, answer } = granted(held, next, false, stored)
+        expect(answer, next.join(' ')).toEqual(more || raises ? { reason: 'not-recorded' } : { ok: true })
+        expect(allowed(access), next.join(' ')).toEqual(more || raises ? before : after)
+      }
     }
   )
 })

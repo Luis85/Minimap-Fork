@@ -10,6 +10,7 @@
  * - **Abgleich** (`start`): Beim Start vergleicht er `agentApiAccess` mit dem, was nach dem Journal gilt. Eine neue oder
  *   höhere Stufe kam von außerhalb (`outside`), denn Minimap schreibt dafür zuerst die Zeile. Fehlt etwas oder ist es
  *   niedriger, kann auch Minimaps eigene Zeile fehlen (`unexplained`). Beides bekommt einmal seine Zeile und bleibt in Kraft.
+ *   Waren die Einstellungen oder das Journal beim Start nicht lesbar, holt er es nach, sobald Minimap sie neu schreibt.
  * - **Was gibt oder hebt**, sagt der Vergleich mit dem, was gerade gilt, nicht mit dem, was in der Datei steht: Nach
  *   unlesbaren Einstellungen oder einem „Beenden“, das sich nicht speichern ließ, gibt auch dieselbe Stufe wieder etwas.
  * - **Was in der Datei steht:** Die gespeicherten Stufen des Journals folgen `settings.json`, nicht dem Speicher der App.
@@ -92,8 +93,9 @@ function openingOf({ entries, unreadable, newerAfter }: GrantJournalContent): Op
     return { way: 'after-newer', marks: [{ kind: 'resumed' }], fresh: false }
   // Fehlt nur der Anfang, begann das Journal schon einmal: Was ihm fehlt, soll auffallen.
   const fresh = entries.length === 0 && unreadable === 0
-  const began = entries.findLast((entry) => entry.kind === 'began')
-  const waits = began?.unread === true && unreadable === 0
+  // Nur die letzte Marke zählt: `resumed` entsteht erst mit bekannten Einstellungen, danach wartet nichts mehr.
+  const mark = entries.findLast((entry) => entry.kind === 'began' || entry.kind === 'resumed')
+  const waits = mark?.kind === 'began' && mark.unread === true && unreadable === 0
   return fresh || waits
     ? { way: 'before-journal', marks: [{ kind: 'began' }], fresh }
     : { way: 'outside', marks: [], fresh }
@@ -117,6 +119,8 @@ export function createGrantJournal({ file, now, platform, log }: GrantJournalPar
    * Sind sie neu geschrieben, steht alles darin fest, und danach ist eine unbekannte Stufe fremd.
    */
   let waiting: readonly GrantFact[] = []
+  /** Das Journal ließ sich beim Start nicht lesen: Worauf es noch wartet, sagt es erst später (`catchUp`). */
+  let unopened = false
 
   function write(facts: readonly GrantFact[]): Recorded {
     const notes = [...missing, ...facts.map((fact) => ({ ...fact, at: now() }))]
@@ -174,9 +178,24 @@ export function createGrantJournal({ file, now, platform, log }: GrantJournalPar
 
   /** Was der Abgleich beim Start findet. Von außerhalb kommt sicher nur, was gibt oder hebt. */
   const foundAtStart = (access: PreGrantedAccess, way: GrantWay): GrantFact[] =>
-    changesTo(levelsOf(access), way).map((fact) =>
+    changesTo(levelsOf(access), way, { gone: goneBy(way) }).map((fact) =>
       way === 'outside' && !gives(fact) && 'way' in fact ? { ...fact, way: 'unexplained' } : fact
     )
+
+  /**
+   * Ließ sich das Journal beim Start nicht lesen, steht mit neu geschriebenen Einstellungen fest, worauf es noch wartet: auf
+   * den ersten Stand oder den nach einer neueren Fassung. Was dieser Lauf nicht selbst eintrug, galt schon beim Start.
+   * Wartet es auf nichts, gleicht erst der nächste Start ab.
+   */
+  function catchUp(access: PreGrantedAccess): void {
+    const read = file.read()
+    if ('reason' in read) return
+    unopened = false
+    const { way, marks } = openingOf(read)
+    if (marks.length === 0) return
+    stand = { ...stand, stored: grantStandOf([...read.entries, ...missing], platform).stored }
+    take([...marks, ...foundAtStart(access, way)])
+  }
 
   /** `settings.json` hält jetzt, was nach dem Journal gespeichert ist. */
   function arrived(): void {
@@ -226,6 +245,7 @@ export function createGrantJournal({ file, now, platform, log }: GrantJournalPar
       const changes = changesTo(levelsOf(access), 'settings', { gone: goneBy('settings') })
       take([...waiting, ...changes])
       waiting = []
+      if (unopened) catchUp(access)
       arrived()
     },
 
@@ -242,6 +262,8 @@ export function createGrantJournal({ file, now, platform, log }: GrantJournalPar
         log.error(OPERATION, read.reason)
         stand = { ...NO_GRANTS, stored: access ? levelsOf(access) : NO_GRANTS.stored }
         arrived()
+        lost = access === undefined
+        unopened = true
         return
       }
       const { way, marks, fresh } = openingOf(read)
