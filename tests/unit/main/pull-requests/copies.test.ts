@@ -126,6 +126,11 @@ describe('Welche Kopie gilt', () => {
       ],
       0
     ],
+    [
+      'der Ordner des Branches hat keine Kopie',
+      [{ ...main, text: mine }, { ...root, text: others }, { branch: 'csv' }],
+      0
+    ],
     ['nur in zwei anderen Ordnern, gleich', [main, { ...root, text: mine }, { branch: 'x', text: mine }], 1],
     [
       'anderer Branch in der zweiten Fassung, beide nirgends',
@@ -166,10 +171,10 @@ describe('Ohne Antwort', () => {
   it.each<[string, Tree[], shown: number, second: number]>([
     ['zwei andere Ordner', [main, { ...root, text: mine }, { branch: 'x', text: others }], 1, 2],
     [
-      'der Ordner des Branches hat keine Kopie',
-      [{ ...main, text: mine }, { ...root, text: others }, { branch: 'csv' }],
-      0,
-      1
+      'weder der Ordner des Branches noch der geöffnete hat eine Kopie',
+      [main, { ...root, text: mine }, { branch: 'x', text: others }, { branch: 'csv' }],
+      1,
+      2
     ],
     [
       'der Ordner des Branches ist nicht zu lesen',
@@ -234,7 +239,7 @@ it('Zufall: Es gilt der Ordner des Branches, sonst der geöffnete, sonst Gleichh
       expect(source).toBeUndefined()
       return
     }
-    const place = at < list.length ? at : 0
+    const place = present.includes(at) ? at : 0
     const same = new Set(present.map((i) => list[i]!.text)).size === 1
     const leader = present.includes(place) ? place : same ? present[0]! : undefined
     expect(source?.root, JSON.stringify(list)).toBe(roots[leader ?? present[0]!])
@@ -280,6 +285,14 @@ describe('Speichern über den Dienst', () => {
     expect(ok(await service.list(opened)).items[0]?.stage).toBe('refinement')
   })
 
+  it('ändert sie auch beliebig oft, wenn der Ordner ihres Branches keine Kopie hat', async () => {
+    const { added, change } = await checkedIn(mine, ['minimap/root', 'csv'])
+    await rm(join(added[1]!, name))
+    for (const stage of ['design', 'in-review', 'refinement'] as const)
+      expect(ok(await change({ kind: 'stage', id, stage })).items[0]).toMatchObject({ stage })
+    expect(await read(added[0]!)).toBe(mine)
+  })
+
   it('speichert nach der Reparatur ohne Neustart, auch mehrmals', async () => {
     const { opened, change } = await checkedIn(broken)
     expect(await change({ kind: 'stage', id, stage: 'design' })).toEqual({ reason: 'damaged' })
@@ -290,9 +303,9 @@ describe('Speichern über den Dienst', () => {
   })
 
   it('schreibt ohne Antwort nichts und nennt einen eigenen Grund', async () => {
-    const { opened, added, service, change } = await checkedIn(mine, ['minimap/root', 'csv'])
-    await rm(join(added[1]!, name))
-    await write(opened, others)
+    const { opened, added, service, change } = await checkedIn(mine, ['minimap/root', 'x', 'csv'])
+    for (const without of [opened, added[2]!]) await rm(join(without, name))
+    await write(added[0]!, others)
     const actions: PrAction[] = [
       { kind: 'stage', id, stage: 'design' },
       { kind: 'edit', id, title: 'Neu', description: '', tickets: [] },
@@ -300,12 +313,15 @@ describe('Speichern über den Dienst', () => {
       { kind: 'favorite', id }
     ]
     for (const action of actions) expect(await change(action), action.kind).toEqual({ reason: 'copies' })
-    expect([await read(opened), await read(added[0]!)]).toEqual([others, mine])
+    expect([await read(added[0]!), await read(added[1]!)]).toEqual([others, mine])
     expect(ok(await service.list(opened))).toMatchObject({
-      ...{ invalid: 0, items: [{ title: 'Andere Fassung', damage: { kind: 'copies', folder: added[0] } }] }
+      ...{
+        invalid: 0,
+        items: [{ title: 'Andere Fassung', damage: { kind: 'copies', folder: added[1], shown: added[0] } }]
+      }
     })
     // Gleichen sich beide, geht es weiter.
-    await write(opened, mine)
+    await write(added[0]!, mine)
     expect(await change({ kind: 'stage', id, stage: 'design' })).toHaveProperty('value')
   })
 })

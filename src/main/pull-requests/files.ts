@@ -55,16 +55,18 @@ interface Reading {
 }
 
 /**
- * Welche von mehreren Kopien gilt (native-pull-requests/33): die im Ordner, der den Branch ausgecheckt hat; ist er nirgends
- * ausgecheckt, die im geöffneten Ordner. Sonst gilt nur, worin alle gleich sind; `undefined`: Minimap weiß es nicht.
+ * Welche von mehreren Kopien gilt (native-pull-requests/33): die im Ordner, der den Branch ausgecheckt hat; liegt dort
+ * keine oder ist er nirgends ausgecheckt, die im geöffneten Ordner. Sonst gilt nur, worin alle gleich sind; `undefined`:
+ * Minimap weiß es nicht, auch wenn es den Ordner des Branches nicht lesen kann.
  */
 function leading(copies: readonly Source[], { catalog, hidden }: Reading): Source | undefined {
   const { branches, opened } = catalog
   const [first, ...rest] = copies
-  const named = new Set(copies.map(({ item }) => item.branch))
-  const nowhere = [...named].every((branch) => !branch || !(branches.has(branch) || hidden.has(branch)))
-  const place = nowhere ? opened : first?.item.branch && branches.get(first.item.branch)
-  const leader = nowhere || named.size === 1 ? copies.find(({ root }) => root === place) : undefined
+  const named = [...new Set(copies.flatMap(({ item }) => item.branch ?? []))]
+  const homes = new Set(named.map((branch) => branches.get(branch)))
+  const atHome = copies.filter(({ root }) => homes.has(root))
+  const inOpened = named.some((branch) => hidden.has(branch)) ? undefined : copies.find(({ root }) => root === opened)
+  const leader = atHome.length ? (named.length === 1 ? atHome[0] : undefined) : inOpened
   return leader ?? (rest.every(({ version }) => version === first?.version) ? first : undefined)
 }
 
