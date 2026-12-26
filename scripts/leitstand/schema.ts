@@ -44,7 +44,7 @@ const question = object({
   id: v.nullish(name),
   short: v.nullish(text),
   text: name,
-  /** In `lauf.json`: der Wortlaut des Fachbereichs, wenn der Art-Director die Frage umformuliert hat. */
+  /** In `lauf.json`: der Wortlaut des Fachbereichs, wenn der Delivery Manager die Frage umformuliert hat. */
   asks: v.nullish(text),
   recommendation: v.nullish(text),
   why: v.nullish(text),
@@ -63,9 +63,6 @@ const ticket = v.union([name, object({ id: name, merges: list(text) })], 'Ticket
 /** Was mit einem P0 oder P1 geschieht, der schon in `main` steckt und ein Ticket hat; ohne Angabe hält er auf. */
 export const IN_MAIN_FINDINGS = ['hält auf', 'Hinweis'] as const
 
-/** Warum an einem Paket weder Commit noch Ticket steht; von Hand gesetzt, gelesen von `npm run factory -- schnitt`. */
-export const CUT_NOTES = ['ohne Ticket', 'außerhalb'] as const
-
 const verdict = object({ verdict: v.nullish(v.picklist(['frei', 'hält'], '„frei“ oder „hält“')), commit })
 
 const pack = object({
@@ -75,12 +72,9 @@ const pack = object({
   started: v.nullish(v.boolean('true oder false')),
   commit: v.nullish(commit),
   tickets: v.nullish(v.array(ticket, 'Liste')),
-  cutNote: v.nullish(v.picklist(CUT_NOTES, CUT_NOTES.map((one) => `„${one}“`).join(' oder '))),
   review: v.nullish(verdict),
   /** Das Urteil des Reviews über den Teil, der in einem Schnitt steckt, wenn das Paket erst später fertig wird. */
   cutReview: v.nullish(verdict),
-  /** Commits, die ein Ticket des Pakets nennen, es aber nicht bauen. */
-  namedOnly: v.nullish(v.array(commit, 'Liste')),
   release: v.nullish(object({ commit, product: released, ux: released, architecture: released })),
   delivered: v.nullish(commit)
 })
