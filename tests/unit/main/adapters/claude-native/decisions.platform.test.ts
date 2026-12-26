@@ -1,27 +1,24 @@
-import { link, mkdir, mkdtemp, realpath, rm, symlink, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { link, mkdir, symlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { parse } from 'valibot'
 import { tryFileSymlink } from '@tests/file-symlink'
-import { decisions } from '@src/main/adapters/claude-native/decisions'
-import { pathPlatformFor } from '@src/shared/path-containment'
-import { catalogueTexts } from '@src/shared/prompts/text-of'
-import type { PromptTextId } from '@src/shared/prompts/texts/ids'
-import { providerAnswer, nativeStart } from '@src/shared/sessions/native-provider'
-import { nativeRefusals } from '@src/shared/sessions/native-values'
+import { providerAnswer } from '@src/shared/sessions/native-provider'
+import {
+  requestId,
+  actionId,
+  writeFileInput,
+  single,
+  cancel,
+  root,
+  cwd,
+  request,
+  answer,
+  setup,
+  allowed,
+  denied
+} from './decisions.testutil'
 
-type Update = Parameters<Parameters<typeof decisions>[1]>[0]
-type Card = Extract<Update, { kind: 'requested' }>['request']
-const run = { sessionId: 'a502d1e5-f2ec-4d09-9f67-ee0db2f8f028', runId: 'run' }
-const requestId = 'request'
-const actionId = 'action'
-const writeFileInput = { file_path: 'bericht.md', content: 'Erste Zeile\nZweite Zeile' }
-const single = {
-  question: 'Welches Format?',
-  options: [{ label: 'Text', description: 'Ohne Formatierung' }, { label: 'Markdown' }]
-}
-const cancel = { type: 'control_cancel_request', request_id: requestId }
 it('bestätigt eine vor der Ordnerprüfung erledigte Anfrage nicht als freigegeben', async () => {
   const channel = setup()
   const { card, updates, write } = channel
@@ -31,79 +28,6 @@ it('bestätigt eine vor der Ordnerprüfung erledigte Anfrage nicht als freigegeb
   expect(await result).toEqual({ reason: 'wrong-request' })
   expect(updates.at(-1)).toMatchObject({ kind: 'resolved', decision: 'unknown' })
   expect(write).not.toHaveBeenCalled()
-})
-let root: string
-let cwd: string
-
-beforeEach(async () => {
-  root = await realpath(await mkdtemp(join(tmpdir(), 'minimap-entscheidungen-')))
-  cwd = join(root, 'Projekt mit Umlaut ä')
-  await mkdir(cwd)
-})
-afterEach(async () => {
-  await rm(root, { recursive: true, force: true })
-})
-
-function request(name: string, input: unknown, id = requestId, action = actionId) {
-  return {
-    type: 'control_request',
-    request_id: id,
-    request: { subtype: 'can_use_tool', tool_use_id: action, tool_name: name, input }
-  }
-}
-
-function answer(card: Card, decision: 'approve' | 'deny' | 'reply', text?: string) {
-  const { requestId, actionId, subject } = card
-  return parse(providerAnswer, {
-    ...run,
-    requestId,
-    actionId,
-    subject,
-    decision,
-    ...(text === undefined ? {} : { text })
-  })
-}
-
-function setup(profile = 'approval', shell = false) {
-  const input = parse(nativeStart, {
-    ...run,
-    config: { cwd, model: 'sonnet', effort: null, profile, ...(shell ? { shell: true } : {}) },
-    references: [],
-    prompt: 'Prüfen'
-  })
-  const updates: Update[] = []
-  const stop = vi.fn()
-  const write = vi.fn((_line: string | null) => true)
-  const channel = decisions(input, (change) => updates.push(change), stop, pathPlatformFor(process.platform))
-  channel.onInput(write)
-  function card() {
-    const change = updates.at(-1)
-    if (change?.kind !== 'requested') throw Error('Anfrage fehlt')
-    return change.request
-  }
-  function response() {
-    const line = write.mock.calls.at(-1)?.[0]
-    if (!line) throw Error('Antwort fehlt')
-    expect(line.split('\n')).toEqual([line.trimEnd(), ''])
-    const value: unknown = JSON.parse(line)
-    return value
-  }
-  return { ...channel, stop, write, updates, card, response }
-}
-
-function allowed(updatedInput: object) {
-  return {
-    type: 'control_response',
-    response: { subtype: 'success', request_id: requestId, response: { behavior: 'allow', updatedInput } }
-  }
-}
-const denied = {
-  type: 'control_response',
-  response: { subtype: 'success', request_id: requestId, response: { behavior: 'deny', message: expect.any(String) } }
-}
-const reasonFor = (id: PromptTextId) => ({
-  ...denied,
-  response: { ...denied.response, response: { behavior: 'deny', message: catalogueTexts('en')(id) } }
 })
 
 describe('Einmalige Dateifreigaben', () => {
@@ -288,115 +212,6 @@ describe('Einmalige Dateifreigaben', () => {
     expect(await pending).toEqual({ reason: 'wrong-request' })
     expect(channel.write).not.toHaveBeenCalled()
     expect(channel.updates.at(-1)).toMatchObject({ kind: 'resolved', decision: 'unknown' })
-  })
-})
-
-describe('Dateien in einem Worktree des Projekts (remote-control/200)', () => {
-  const place = '.claude/worktrees/feature-x'
-  const editInput = (file_path: string) => ({ file_path, old_string: 'Alt', new_string: 'Neu' })
-
-  it.each([
-    ['Write', (file_path: string) => ({ ...writeFileInput, file_path })],
-    ['Edit', editInput]
-  ] as const)('%s fragt an und läuft nach der Zustimmung', async (name, inputFor) => {
-    const channel = setup()
-    const file = join(cwd, place, 'notiz.md')
-    await mkdir(join(cwd, place), { recursive: true })
-    channel.control(request(name, inputFor(file)))
-    expect(channel.card()).toMatchObject({ kind: 'file', subject: file, files: [`${place}/notiz.md`] })
-    expect(await channel.answer(answer(channel.card(), 'approve'))).toEqual({ value: true })
-    expect(channel.response()).toEqual(allowed(inputFor(file)))
-    expect(channel.refusal(actionId)).toBeUndefined()
-  })
-
-  it.each([
-    '.claude/settings.json',
-    '.claude/worktrees',
-    '.claude/worktrees/notiz.md',
-    '.Claude/Worktrees/x/notiz.md',
-    '.claude/hooks/worktrees/x/a.md',
-    'unter/.claude/worktrees/x/a.md',
-    '.claude/worktrees/.git/a.md',
-    `${place}/.git`,
-    `${place}/.GIT/config`,
-    `${place}/.claude.json`,
-    `${place}/.claude/settings.json`,
-    `${place}/.CLAUDE/Settings.json`,
-    `${place}/.claude/worktrees/y/a.md`
-  ])('hält %s gesperrt und nennt dem Agenten den Grund', (file_path) => {
-    const channel = setup()
-    channel.control(request('Write', { ...writeFileInput, file_path }))
-    expect(channel.updates).toEqual([])
-    expect(channel.response()).toEqual(reasonFor('claude.result.refused.protected'))
-    expect(channel.refusal(actionId)).toBe('protected')
-  })
-
-  it('lehnt .. im Worktree ab', () => {
-    const channel = setup()
-    channel.control(request('Write', { ...writeFileInput, file_path: `${place}/../../settings.json` }))
-    expect(channel.updates).toEqual([])
-    expect(channel.response()).toEqual(reasonFor('claude.result.refused.outside'))
-  })
-
-  it.each(['Ordnerverweis', 'Mehrfachverlinkung', 'Worktree als Verweis'])(
-    'lehnt auch nach der Zustimmung ab: %s',
-    async (kind) => {
-      const outside = join(root, 'außen')
-      const tree = join(cwd, place)
-      await mkdir(outside)
-      await writeFile(join(outside, 'notiz.md'), 'Bestehend')
-      const directory = process.platform === 'win32' ? 'junction' : 'dir'
-      let path = join(tree, 'notiz.md')
-      if (kind === 'Worktree als Verweis') {
-        await mkdir(join(cwd, '.claude/worktrees'), { recursive: true })
-        await symlink(outside, tree, directory)
-      } else await mkdir(tree, { recursive: true })
-      if (kind === 'Mehrfachverlinkung') await link(join(outside, 'notiz.md'), path)
-      if (kind === 'Ordnerverweis') {
-        await symlink(outside, join(tree, 'unter'), directory)
-        path = join(tree, 'unter', 'notiz.md')
-      }
-      const channel = setup()
-      channel.control(request('Edit', editInput(path)))
-      await channel.answer(answer(channel.card(), 'approve'))
-      expect(channel.response()).toEqual(reasonFor('claude.result.refused.linked'))
-      expect(channel.refusal(actionId)).toBe('linked')
-    }
-  )
-})
-
-describe('Gründe einer Ablehnung (remote-control/200)', () => {
-  it('unterscheidet die Ablehnung des Nutzers von der eigenen', async () => {
-    const channel = setup()
-    channel.control(request('Write', writeFileInput))
-    await channel.answer(answer(channel.card(), 'deny'))
-    expect(channel.response()).toEqual(reasonFor('claude.result.denied'))
-    expect(channel.refusal(actionId)).toBeUndefined()
-  })
-
-  it.each([
-    ['outside', 'Write', { ...writeFileInput, file_path: '../a.txt' }],
-    ['unsupported', 'Bash', { command: 'pwd', run_in_background: true }],
-    ['unsupported', 'Write', { ...writeFileInput, content: 'x'.repeat(262145) }]
-  ] as const)('nennt %s ohne Anfrage', (reason, name, input) => {
-    const channel = setup('approval', true)
-    channel.control(request(name, input))
-    expect(channel.response()).toEqual(reasonFor(`claude.result.refused.${reason}`))
-    expect(channel.refusal(actionId)).toBe(reason)
-  })
-
-  it('nennt einen fehlenden Ordner, den der Agent selbst anlegen kann', async () => {
-    const channel = setup()
-    channel.control(request('Write', { ...writeFileInput, file_path: 'neu/a.md' }))
-    await channel.answer(answer(channel.card(), 'approve'))
-    expect(channel.response()).toEqual(reasonFor('claude.result.refused.missing-folder'))
-  })
-
-  it('sagt in beiden Sprachen, dass nicht der Nutzer abgelehnt hat', () => {
-    for (const reason of nativeRefusals) {
-      expect(catalogueTexts('de')(`claude.result.refused.${reason}`)).toContain('nicht der Nutzer')
-      expect(catalogueTexts('en')(`claude.result.refused.${reason}`)).toContain('not the user')
-    }
   })
 })
 
