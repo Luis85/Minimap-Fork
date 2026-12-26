@@ -321,7 +321,7 @@ export function parts(id: PlatformId = 'linux', given: Partial<HostPlatform> = {
     imageNetwork: async () => ({ reason: 'blocked' as const }),
     costs: (needs: CostBookNeeds) =>
       costParts({ usageTranscripts: { read: async () => ({ sessions: {} }) }, platform }, needs),
-    gitFiles: {} as GitFiles & WorktreeFiles & PreparationFiles,
+    gitFiles: { kind: async () => 'missing' } as unknown as GitFiles & WorktreeFiles & PreparationFiles,
     gitCli: fakeGitCli(),
     setupShell: fakeSetupShell(),
     sandbox: {
