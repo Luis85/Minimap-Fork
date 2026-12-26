@@ -10,10 +10,10 @@ import type { PromptTextId } from '../../../shared/prompts/texts/ids'
 import type { AutopilotProposals } from '../../ports/autopilot-proposals'
 import type { WindowRegistry } from '../../ports/window-registry'
 import { publish } from '../../page/publish'
+import type { RunActors } from '../../workflow'
 import { createAutopilotProposals } from '../../workflows'
 import type { CoreContributions } from '../plugins/contributions'
 import type { AppRouter } from '../sender'
-import type { RunActors } from './workflow-runs'
 
 type ServiceParts = Parameters<typeof createAutopilotProposals>[0]
 

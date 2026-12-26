@@ -24,7 +24,9 @@ import type { Lane, LaneReading, LaneRun } from './lanes'
 /** Eine Umgebung, wie der Hauptprozess sie zeigt. */
 export interface Place extends Pick<FactSources, 'facts'>, ClaimSource {
   environment: AbsolutePath
-  /** Ihr Fenster; ohne eines ist sie zu, und ihre Läufe zählen nicht. */
+  /** Ob sie offen ist, mit Fenster oder ohne (workflow-board/77); ist sie zu, zählen ihre Läufe nicht. */
+  open(): boolean
+  /** Ihr Fenster, wenn eines sie zeigt. */
   page(): WindowConnection | undefined
   /** Ob das Feature in diesem Ordner Vorrang hat und noch nicht abgenommen ist; ohne Wert ist es gerade nicht lesbar. */
   feature?: ((folder: string) => Promise<boolean | undefined>) | undefined
@@ -103,7 +105,7 @@ export function createSurvey(data: Stored, now: () => number) {
   let seen: Seen[] = []
   let rows: { member: Member; row: Activation }[] = []
 
-  const isOpen = ({ place, controls }: Member) => !!controls && !!place.page()
+  const isOpen = ({ place, controls }: Member) => !!controls && place.open()
 
   function keyOf({ place }: Member, pull: { number: string }): string {
     const { environment, claims } = place
@@ -207,8 +209,8 @@ export function createSurvey(data: Stored, now: () => number) {
   }
 
   function readTickets(member: Member): void {
-    const { page, tickets } = member.place
-    member.work = (page() && tickets?.read()) || NO_WORK
+    const { place } = member
+    member.work = (place.open() && place.tickets?.read()) || NO_WORK
   }
 
   /** Liest Laufjournal und Stapel neu; falsch, wenn eines gerade nicht lesbar ist: Dann gilt der alte Stand. */
@@ -286,7 +288,7 @@ export function createSurvey(data: Stored, now: () => number) {
     /** Sieht alles neu durch. Das letzte Lesen läuft ohne Unterbrechung: Was unterdessen startete, fehlt nicht. */
     async look(): Promise<boolean> {
       if (!read()) return false
-      const all = [...members.values()].filter(({ place }) => place.page())
+      const all = [...members.values()].filter(({ place }) => place.open())
       await readFeatures()
       await readResting()
       if (!read()) return false

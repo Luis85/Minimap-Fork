@@ -219,6 +219,7 @@ export async function setUp(options: Setup = {}) {
     options.fastlane?.seat({
       ...sources,
       environment: root,
+      open: () => !world.gone,
       page: () => (world.gone ? undefined : page),
       feature: options.feature
     })

@@ -3,10 +3,11 @@ import type { AgentBoard } from '@src/main/ports/board-tickets'
 import type { WindowConnection } from '@src/main/ports/connection'
 import type { PathCaller } from '@src/main/ports/data-folder'
 import type { EnvironmentFiles } from '@src/main/ports/environment-files'
-import type { EnvironmentServices } from '@src/main/ports/environment-services'
+import type { EnvironmentServices, SharedService } from '@src/main/ports/environment-services'
 import type { QuickAcceptance } from '@src/main/ports/quick-acceptance'
 import type { RequirementsImport } from '@src/main/ports/requirements-import'
 import type { TicketImages } from '@src/main/ports/ticket-images'
+import type { WorkflowRuns } from '@src/main/ports/workflow-runs'
 import { createAgentBoard, createBoard, createTicketImages, workflowDefaults } from '@src/main/workflow'
 import type { BoardState } from '@src/main/workflow/board'
 import type { AbsolutePath } from '@src/shared/brands'
@@ -70,6 +71,15 @@ const noImport: RequirementsImport = {
 /** Kein Test über diesem Auflöser nimmt schnell ab. */
 const noQuick: QuickAcceptance = { accept: unasked, undo: unasked }
 
+/** Kein Test über diesem Auflöser fragt die Läufe. */
+export const noWorkflowRuns = (): SharedService<WorkflowRuns> => ({
+  for: () => ({
+    ...{ list: unasked, basis: unasked, preview: unasked, start: unasked, control: unasked, repeat: unasked },
+    ...{ testService: unasked, revoke: unasked, saveSecret: unasked, triggers: unasked, activate: unasked },
+    ...{ deactivate: unasked, catchUp: unasked, agents: () => [], watch: () => ({ dispose: () => {} }) }
+  })
+})
+
 /** Der Dienst `board` über diesen Dateien, für einen Auflöser mit weiteren Diensten. */
 export const boardService = (files: EnvironmentFiles) => ({ create: () => ({ for: boardOver(files) }) })
 
@@ -86,7 +96,8 @@ export const servicesWith = (
       board: { create: () => ({ for: board }) },
       images: { create: (environment) => ({ for: images(environment) }) },
       requirementsImport: { create: () => ({ for: () => noImport }) },
-      quickAcceptance: { create: () => ({ for: () => noQuick }) }
+      quickAcceptance: { create: () => ({ for: () => noQuick }) },
+      workflowRuns: { create: noWorkflowRuns }
     },
     openEnvironments: () => [],
     extensionOn: () => false,

@@ -8,7 +8,7 @@ import { afterEach, beforeEach, expect, it } from 'vitest'
 import { composeEnvironmentServices } from '@src/main/app/environment-service-parts'
 import type { ServiceCaller } from '@src/main/ports/environment-services'
 import { entryPath } from '@src/shared/brands'
-import { boardParts } from '@tests/fakes/agent-board'
+import { boardParts, noWorkflowRuns } from '@tests/fakes/agent-board'
 import { importParts } from '@tests/fakes/requirements-import'
 import {
   DATA_NAME,
@@ -41,7 +41,7 @@ const orders = kinds.flatMap((kind) => [
 /** Der echte Auflöser über dem echten Board dieser Welt. */
 const resolver = () =>
   composeEnvironmentServices(
-    { board: boardParts(world.files), requirementsImport: importParts(world.files) },
+    { board: boardParts(world.files), requirementsImport: importParts(world.files), workflowRuns: noWorkflowRuns },
     {
       openEnvironments: () => [world.environment],
       extensionOn: () => true,

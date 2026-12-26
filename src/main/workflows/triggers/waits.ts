@@ -37,7 +37,7 @@ export function createWaits(parts: Parts) {
       // Benannte Entscheidungen und geprüfte Bedingungen fragt die Uhr, kein Ereignis.
       if (mode.kind !== 'tick' || !owns()) continue
       await resumeDecisions(parts.decisions, environment, run, runs, accept, page, owns)
-      resumeWindow(run, runs, accept, page)
+      if (page || !parts.owns) resumeWindow(run, runs, accept, page)
       await parts.resumeFacts(environment, run, runs, accept, page, owns)
     }
     if (mode.kind !== 'event') remaining = next

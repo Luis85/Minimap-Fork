@@ -6,6 +6,7 @@ import { createImageResources } from '../../page/image-resources'
 import { pathPlatformFor } from '../../../shared/path-containment'
 import { disposeAll } from '../../lifecycle'
 import { workflowConfigOf } from '../../workflow'
+import type { RouteDependencies } from '../../ipc/routes/all'
 import type { WindowConnection } from '../../ports/connection'
 import { composeAgentApiWiring } from '../agent-api-wiring'
 import { composeEnvironmentServices } from '../environment-service-parts'
@@ -45,7 +46,8 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
           importPlanner: parts.workflowPorts.importPlanner,
           registry: { environmentPages: () => late.get('windows').registry.environmentPages() },
           pathPlatform: pathPlatformFor(platform.id)
-        }
+        },
+        workflowRuns: (environment) => late.get('workflowRuns')(environment)
       },
       {
         openEnvironments: () => late.get('opener').openEnvironments(),
@@ -69,6 +71,7 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
       mayCloseShells: (page) => mayCloseShells(page, true),
       onEnvironmentOpen: (root) => {
         const opened = core.sources.opened(root, core.environmentOpened(root))
+        services.environmentOpened()
         // Beim Schließen steht das Fenster schon nicht mehr in der Liste der offenen Umgebungen.
         return disposeAll([opened, { dispose: () => services.environmentClosed() }], log)
       },
@@ -135,7 +138,10 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
       ...{ mayCloseShells, own },
       recents: profile.recents.environments,
       // Ihre Sessions zählen für den Kern: Er fragt ihren Status ab jetzt, nicht erst beim Beenden.
-      openedWithoutWindow: () => late.get('sessions').watchStatus(),
+      openedWithoutWindow() {
+        late.get('sessions').watchStatus()
+        services.environmentOpened()
+      },
       restarting: () => late.get('hosted').restarting(),
       quitting: () => late.get('quitting').isQuitting()
     },
@@ -151,7 +157,12 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
   const diagnostics = parts.diagnostics(appFiles, log)
   // Vor `ready`; die Berichte bleiben auf dem Rechner (reliability/11).
   if (!headless) diagnostics.startCrashReports()
-  return { windows, registry, services, images, agentApi, sandboxes, opener, diagnostics }
+  /** Die Läufe sind mit den Routen da: Was schon offen ist, bekommt seine jetzt, alles Weitere beim Öffnen. */
+  const connectWorkflowRuns: RouteDependencies['connectWorkflowRuns'] = (create) => {
+    late.bind({ workflowRuns: create })
+    services.environmentOpened()
+  }
+  return { windows, registry, services, connectWorkflowRuns, images, agentApi, sandboxes, opener, diagnostics }
 }
 
 export type WindowPhase = ReturnType<typeof composeWindowPhase>

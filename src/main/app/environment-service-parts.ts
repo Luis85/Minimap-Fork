@@ -4,15 +4,27 @@
  */
 import { createEnvironmentServices } from '../environment'
 import type { KernelServices, ServiceDefinitions } from '../ports/environment-services'
-import { createAgentBoard, createQuickAcceptances, createRequirementsImports, createTicketImages } from '../workflow'
+import {
+  createAgentBoard,
+  createQuickAcceptances,
+  createRequirementsImports,
+  createTicketImages,
+  type EnvironmentRuns
+} from '../workflow'
 
 interface ServiceSources {
   board: Parameters<typeof createAgentBoard>[0]
   requirementsImport: Parameters<typeof createRequirementsImports>[0]
+  /** Entsteht erst mit den Routen, darum erst beim Anlegen gefragt. */
+  workflowRuns: EnvironmentRuns['create']
 }
 
 /** Je Name, wie der Dienst entsteht. */
-function kernelServices({ board, requirementsImport }: ServiceSources): ServiceDefinitions<KernelServices> {
+function kernelServices({
+  board,
+  requirementsImport,
+  workflowRuns
+}: ServiceSources): ServiceDefinitions<KernelServices> {
   return {
     // Hält selbst nichts: Gedächtnis und Warteschlange der Nummern gehören dem Board.
     board: { create: () => ({ for: createAgentBoard(board) }) },
@@ -21,7 +33,9 @@ function kernelServices({ board, requirementsImport }: ServiceSources): ServiceD
     // Hält die gelesenen Quellen, bis ihr Import fertig ist.
     requirementsImport: { create: createRequirementsImports(requirementsImport) },
     // Hält je Abnahme den Text des Tickets davor, bis ihre Frist um ist.
-    quickAcceptance: { create: createQuickAcceptances(board) }
+    quickAcceptance: { create: createQuickAcceptances(board) },
+    // Hält den Laufmonitor: Er tickt, solange die Umgebung offen ist, auch wenn niemand fragt.
+    workflowRuns: { fromOpening: true, create: workflowRuns }
   }
 }
 

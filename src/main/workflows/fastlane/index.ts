@@ -252,6 +252,8 @@ export function createFastlane(data: Pick<WorkflowProfile, 'runs' | 'triggers'>,
           member.controls = controls
           survey.read()
         },
+        /** Der Laufmonitor ist mit seiner Umgebung zu Ende (workflow-board/77); der Platz bleibt für den nächsten. */
+        detach: () => void (member.controls = undefined),
         ...laneOf(member),
         /** Ein Mensch setzt den Lauf selbst fort: Bis zum Ende dieses Halts bleibt er am Arbeiten. */
         spare: (runId: string) => void spared.add(runId),
