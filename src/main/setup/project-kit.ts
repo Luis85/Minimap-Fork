@@ -15,7 +15,6 @@ import {
 } from '../../shared/project-kit/install'
 import { createSerially, type Serially } from '../../shared/util/serially'
 import { lineDiff } from '../../shared/util/line-diff'
-import type { AppFiles } from '../host'
 import { agentView } from '../ports/data-folder'
 import type { EnvironmentFiles, FileReason } from '../ports/environment-files'
 import type { SharedService } from '../ports/environment-services'
@@ -23,7 +22,8 @@ import type { KitChange, ProjectKit } from '../ports/project-kit'
 
 export interface ProjectKitParts {
   files: EnvironmentFiles
-  appFiles: Pick<AppFiles, 'kitTemplate'>
+  /** Die Ordner der App, soweit sie die Vorlage nennen. */
+  appFiles: { kitTemplate(): AbsolutePath }
   /** Ob das Projekt eine Einrichtung zulässt, wie bei „Projekt einrichten“ (Regeln des Ordners). */
   allowed: (environment: AbsolutePath) => boolean
 }
