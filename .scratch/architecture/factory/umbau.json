@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-26T02:04:20Z",
-  "state": "wartet",
-  "doing": "wartet auf das Journal der Erteilungen, danach folgt die Rückfrage am Terminal",
+  "updated": "2026-12-26T02:06:03Z",
+  "state": "arbeitet",
+  "doing": "baut die Rückfrage im Terminal, mit der du „Steuern“ ohne Fenster freigibst",
   "session": "https://claude.ai/code/session_012v81oXW2WqCSNvmYufhLda",
   "progress": {
     "M1": {
@@ -141,6 +141,11 @@
           "merges": [
             "a0a561d510"
           ]
+        },
+        {
+          "id": "agenten-zugriff/46",
+          "file": ".scratch/agenten-zugriff/issues/46-rueckfrage-zur-stufe-im-terminal-von-minimap-serve.md",
+          "merges": []
         }
       ]
     },
@@ -712,7 +717,7 @@
     }
   ],
   "handover": [
-    "Als Nächstes: agenten-zugriff/46, sobald 45 (App-Rahmen, session_012v81oW8Hn2UnceBbRaEzGo) in stand-m2 ist, dann workflow-board/68. Ergebnis von 68 melden, bevor M3 beginnt.",
+    "Läuft: agenten-zugriff/46 (wf_ade4478e-cb9, auftrag-46.md im Scratchpad), Basis pr-369/agenten-zugriff-65. Die Rückfrage geht über die Pipes zwischen serve und Kern statt über einen Rahmen der Tür. Journaleintrag und access-register.ts erst, wenn 45 (App-Rahmen) da ist. Danach workflow-board/68; sein Ergebnis melden, bevor M3 beginnt.",
     "Geliefert an Merge, zweiter Teil von M2: 47 (ee94086ea, ersetzt d4bcce1cd), 65 (92be300e8, ersetzt 77d7e63ee, enthält 47). M2-62 und E297 sind in stand-m2 (2a7c21ed5).",
     "Geliefert an Merge: erweiterungen/97 (727c1f7e1), mit M2-63. E2E 56 von 56 grün.",
     "65: view.capture lehnt bei offener Suche oder Dialog ab, wenn der Datenordner in der Umgebung liegt; board.create-ticket meldet bei einem Verweis nach außen not-found; für neue board- und Datei-Operationen verlangt der Regeltest eine Zeile (tests/files/data-folder-operations.ts).",
