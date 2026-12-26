@@ -8,7 +8,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
 import { agentApiReply } from '@src/shared/agent-api/mcp-face'
-import { absolutePath, type AbsolutePath } from '@src/shared/brands'
+import { absolutePath, entryPath, type AbsolutePath } from '@src/shared/brands'
 import { workflow } from '@src/shared/contract/workflow'
 import { MCP_REPLY_MAX_BYTES, replyBytes } from '@src/shared/mcp/tool-content'
 import { memoryFiles } from '@tests/fakes/memory-files'
@@ -194,6 +194,72 @@ describe('board.create-ticket', () => {
     files.createExclusive = async () => ({ reason: 'no-space' })
     expect(await setup(absolutePath('/voll'), { files }).ask('board.create-ticket', NEW)).toEqual({
       reason: 'write-failed'
+    })
+  })
+
+  it('liegt das neue Ticket über der Grenze des Boards, sagt es die Antwort (M2-5)', async () => {
+    const full = (count: number) =>
+      memoryFiles(
+        Object.fromEntries(
+          Array.from({ length: count }, (_, at) => [`.scratch/voll/issues/${1_001 + at}-t.md`, '# 1: T\n'])
+        )
+      )
+    const { ask, show } = setup(absolutePath('/projekt'), { files: full(2_000) })
+    const input = { ...NEW, feature: 'voll' }
+    const ticket = '.scratch/voll/issues/3001-groesse-mass.md'
+    const value = { ticket, feature: 'voll', number: '3001', overLimit: true, worktreesKnown: false }
+    expect(await ask('board.create-ticket', input)).toEqual({ ok: true, value })
+    expect((await show()).truncated).toEqual({ features: false, ticketsOf: ['voll'] })
+    const below = await setup(absolutePath('/projekt'), { files: full(1_999) }).ask('board.create-ticket', input)
+    expect(below).toMatchObject({ ok: true, value: { number: '3000', revision: expect.any(String) } })
+    expect(below).not.toHaveProperty('value.overLimit')
+  })
+
+  it.each([
+    ['', 0, '05-groesse-mass.md', '05'],
+    [', auch über der Grenze der Tickets (BOARD67-12)', 2_000, '2005-groesse-mass.md', '2005']
+  ])('lässt sich das neue Ticket nur nicht lesen, nennt die Antwort keine Grenze%s', async (_, more, name, number) => {
+    const others = Array.from({ length: more }, (_one, at) => [`.scratch/terminal/issues/${5 + at}-t.md`, '# 1: T\n'])
+    const files = memoryFiles({ [READY]: '# 04: A', ...Object.fromEntries(others) })
+    const { readText } = files
+    files.readText = async (base, path, options) =>
+      path.endsWith(name) ? { reason: 'failed' } : readText.call(files, base, path, options)
+    const made = await setup(absolutePath('/projekt'), { files }).ask('board.create-ticket', NEW)
+    expect(made).toEqual({
+      ok: true,
+      value: {
+        ticket: `.scratch/terminal/issues/${name}`,
+        feature: 'terminal',
+        number,
+        worktreesKnown: false
+      }
+    })
+  })
+
+  it('rückt das Feature beim Anlegen über die Grenze der Features, sagt es die Antwort (BOARD67-12)', async () => {
+    const files = memoryFiles(
+      Object.fromEntries(Array.from({ length: 500 }, (_, at) => [`.scratch/f${1_000 + at}/issues/01-t.md`, '# 1: T\n']))
+    )
+    const at = absolutePath('/projekt')
+    const { createExclusive } = files
+    files.createExclusive = async (...input) => {
+      await files.makeFolder(at, entryPath('.scratch/a-neu/issues'), { parents: true })
+      await createExclusive.call(files, at, entryPath('.scratch/a-neu/issues/01-t.md'), '# 1: T\n')
+      return createExclusive.apply(files, input)
+    }
+    const made = await setup(at, { files }).ask('board.create-ticket', { ...NEW, feature: 'f1499' })
+    expect(made).toMatchObject({ ok: true, value: { feature: 'f1499', number: '02', overLimit: true } })
+    expect(made).not.toHaveProperty('value.revision')
+  })
+
+  it('ein Feature über der Grenze der Features kennt es nicht und legt nichts an (BOARD67-12)', async () => {
+    const files = memoryFiles(
+      Object.fromEntries(Array.from({ length: 501 }, (_, at) => [`.scratch/f${1_000 + at}/issues/01-t.md`, '# 1: T\n']))
+    )
+    const { ask } = setup(absolutePath('/projekt'), { files })
+    expect(await ask('board.create-ticket', { ...NEW, feature: 'f1500' })).toEqual({ reason: 'not-found' })
+    expect(await files.kind(absolutePath('/projekt'), entryPath('.scratch/f1500/issues/02-groesse-mass.md'))).toEqual({
+      reason: 'missing'
     })
   })
 })

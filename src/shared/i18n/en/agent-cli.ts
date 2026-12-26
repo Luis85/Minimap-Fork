@@ -61,7 +61,8 @@ export const agentCli: Messages['agentCli'] = {
   },
   reasons: {
     'access-pending': 'access requested: open the project in Minimap and answer there under "Grant access"',
-    'access-expired': 'access expired, the next call asks for it again',
+    'access-expired':
+      'access expired: open the project in Minimap and answer there under "Grant access"; if nothing is there, call again',
     'no-caller':
       'unknown caller: create a token with "minimap token create --folder <folder> --name <name>", set it as MINIMAP_CLIENT_TOKEN, then call again',
     'out-failed': 'image not written',

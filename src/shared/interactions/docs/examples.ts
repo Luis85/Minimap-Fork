@@ -101,7 +101,7 @@ export const LEVEL_EXAMPLES: readonly LevelExample[] = [
   {
     level: 'custom',
     title: 'Own page',
-    when: 'Only when no type or compose tree can show it; the page runs isolated and answers through minimap.select.',
+    when: 'Only when no type or compose tree can show it; the page runs isolated and answers through minimap.select. question.id keys the user answer: built-in object members such as constructor, toString or prototype are refused (invalid_value). Field names in minimap.request and in values of minimap.saveState start with a letter or digit, then letters, digits, "_", "." or "-", at most 64 characters; the value under any other name is dropped and the frame names it to the user.',
     call: {
       name: 'create_interaction',
       arguments: {

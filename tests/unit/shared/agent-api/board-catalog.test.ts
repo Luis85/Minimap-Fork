@@ -64,6 +64,11 @@ it('die Beschreibungen nennen, was ein Aufruf auslösen kann und wo die Grenze l
   for (const { id, description } of operations) expect(description, id).toContain('"worktreesKnown"')
 })
 
+it('board.show rät bei reply-too-large auch dann weiter, wenn schon ein Feature allein zu groß ist (M2-8)', () => {
+  const said = descriptionOf('board.show')
+  expect(said).toContain('ask for one feature. If one feature alone is too large, read its files under "issues"')
+})
+
 it('CLI und MCP nennen die Folge mit demselben Text (E275)', async () => {
   for (const id of ['board.create-ticket', 'board.move-ticket']) {
     const command = cliCommands(AGENT_OPERATIONS).find(({ operation }) => operation.id === id)!
