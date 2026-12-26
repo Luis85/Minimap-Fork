@@ -43,7 +43,7 @@ export async function workspaceFiles(cwd: AbsolutePath, files?: ContextFiles): P
   return { value }
 }
 
-async function fileContent(
+export async function fileContent(
   cwd: AbsolutePath,
   files: ContextFiles | undefined,
   ref: Extract<Ref, { kind: 'file' | 'lines' }>
