@@ -1,5 +1,6 @@
+import { windowStartOf } from '../window-start'
 import type { sessionsStart, sessionsEnd, sessionsRename } from '../../../shared/agent-api/operations/manage-sessions'
-import { isOwner, type Owner, hasHolder } from '../../../shared/agent-api/caller'
+import { isOwner, hasHolder } from '../../../shared/agent-api/caller'
 import type { AbsolutePath, SessionId } from '../../../shared/brands'
 import type { SessionRecord } from '../../../shared/sessions/session-record'
 import { callerScope, type OperationHandler } from '../gate'
@@ -27,7 +28,7 @@ export function sessionCommands(parts?: SessionReaders) {
   const start: Start = {
     scope: callerScope,
     async run({ caller, input, signal }) {
-      const startWindow = !hasHolder(caller) && windowStarts.get(caller)
+      const startWindow = !hasHolder(caller) && windowStartOf(caller)
       if (startWindow && !signal.aborted) return startWindow()
       if (!parts?.commands) return unavailable
       const root = caller.environment
@@ -55,16 +56,4 @@ export function sessionCommands(parts?: SessionReaders) {
     run: (request) => edit(request, request.input.name)
   }
   return { 'sessions.start': start, 'sessions.end': end, 'sessions.rename': rename }
-}
-
-/** Eine Fensteranfrage trägt die Übergabe der Shell nur im Kern. Die Eingabe des Katalogs kann sie nicht setzen. */
-type WindowStart = () => ReturnType<Start['run']>
-const windowStarts = new WeakMap<Owner, WindowStart>()
-export async function withWindowStart<T>(owner: Owner, start: WindowStart, ask: () => Promise<T>) {
-  windowStarts.set(owner, start)
-  try {
-    return await ask()
-  } finally {
-    windowStarts.delete(owner)
-  }
 }

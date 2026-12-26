@@ -39,3 +39,9 @@ Entschieden im Grilling vom 15./16. Dezember 2026 (Q37–Q42), zusammen mit [ADR
 - Der Umbau berührt die Routen der Terminals; architecture/112 (Verbindung) kommt erst danach, damit jede Route einmal umgebaut wird.
 - Das Job-Objekt-Addon wird geändert und unter Windows neu gebaut, mit neuen Prüfsummen nach dem Nachtrag von ADR 0018.
 - `src/main/terminal/CLAUDE.md` und ein Rezept „Neue Art von Terminal“ unter `docs/howto/` beschreiben den einen Weg.
+
+## Nachtrag zum Besitz direkter Sessions (sessions/77)
+
+Eine direkte PTY gehört bis zum Prozessende dem Kern. Beim Schließen, Absturz oder Neuladen des Fensters setzt `next` die Ansicht auf `away`. Die PTY liest weiter. Der Replay-Puffer sammelt die Ausgabe, Eingabe und Größenänderungen ruhen. Die Frist `RECONNECT_WITHIN_MS` gilt nur für System-Shells beim Neuladen.
+
+Über `terminal.attach` kann ein Fenster derselben Umgebung die Ansicht übernehmen. `nextAccess` vergibt sie einmal. Der Ausführer in `createTerminals` wechselt das Ziel vor dem Replay. Explizites Schließen des Terminals, das Prozessende und der Abbau des Kerns beenden die Session. Ein `claude attach` und ein Start-Terminal enden weiterhin mit dem Bereich des Fensters.

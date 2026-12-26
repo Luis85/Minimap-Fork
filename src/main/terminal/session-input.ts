@@ -26,15 +26,16 @@ export function createSessionInput({ attachedRuntime, screens, dispatchTerminal 
    */
   function terminalForInput(sessionId: SessionId): (RenameTerminal & { identity?: string }) | undefined {
     const attachment = attachedRuntime(sessionId)
-    if (!attachment) return undefined
-    const isCurrent = (): boolean => attachedRuntime(sessionId) === attachment
+    if (!attachment?.owner) return undefined
+    const owner = attachment.owner
+    const isCurrent = (): boolean => attachedRuntime(sessionId) === attachment && attachment.owner === owner
     return {
       identity: attachment.terminalId,
-      screen: async () => (isCurrent() ? screens.ask(attachment.owner, sessionId, attachment.connection) : undefined),
+      screen: async () => (isCurrent() ? screens.ask(owner, sessionId, attachment.connection) : undefined),
       // Derselbe Weg wie `write` (terminal/76): Ein gehaltenes Terminal (`away`) nimmt nichts an.
       write(data) {
         if (!isCurrent()) return false
-        const event = { type: 'write', sessionId, owner: attachment.owner.id, data, automated: true } as const
+        const event = { type: 'write', sessionId, owner: owner.id, data, automated: true } as const
         return dispatchTerminal(event).some((effect) => effect.kind === 'write')
       }
     }

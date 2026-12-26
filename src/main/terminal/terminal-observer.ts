@@ -11,8 +11,9 @@ export interface TerminalObserver {
     handle?: SessionId
     provider: string
     kind: 'shell' | 'terminal'
-    owner: string
+    owner: string | undefined
   }): {
+    observe?(owner: string | undefined): void
     live(): void
     end(result: 'ended' | 'unknown'): void
   }
@@ -25,15 +26,16 @@ export interface TerminalObserver {
  * Die Umgebung gehört zum Start, selbst wenn das Fenster später wechselt. */
 export function observeTerminal(
   observer: TerminalObserver,
-  owner: WindowConnection,
+  owner: WindowConnection | undefined,
   id: TerminalId,
   parts?: RuntimeParts
 ) {
-  const environment = observer.runtimeEnvironment?.(owner)
+  const environment = parts?.direct?.environment ?? (owner && observer.runtimeEnvironment?.(owner))
   const registration = parts && registerTerminal(observer, parts, id)
   let outcome: 'ended' | 'unknown' | undefined
   let finish: ReturnType<RuntimeObserver> | undefined
   return {
+    observe: (owner: string | undefined) => registration?.observe?.(owner),
     started(instanceId?: string) {
       registration?.live()
       finish = observer.runtime?.(id, environment, instanceId)
@@ -51,14 +53,14 @@ export function observeTerminal(
 /** Eine angehängte CLI ist nur die Ansicht einer Session des Hintergrunddienstes. */
 function registerTerminal(observer: TerminalObserver, parts: RuntimeParts, terminalId: TerminalId) {
   if (!observer.trackSession || (!parts.direct && !parts.shellInfo)) return
-  const environment = observer.runtimeEnvironment?.(parts.owner)
+  const environment = parts.direct?.environment ?? (parts.owner && observer.runtimeEnvironment?.(parts.owner))
   const cwd = parts.direct?.cwd ?? parts.shellInfo?.folder
   if (!environment || !cwd) return
   return observer.trackSession({
     terminalId,
     environment,
     cwd,
-    owner: parts.owner.id,
+    owner: parts.owner?.id,
     kind: parts.direct || parts.shellInfo?.agent ? 'terminal' : 'shell',
     provider: parts.direct?.instanceId ?? parts.shellInfo?.agent ?? parts.shellInfo?.shell ?? 'terminal',
     ...(parts.direct && { handle: parts.direct.id })

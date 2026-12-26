@@ -120,15 +120,20 @@ export function createTerminals({
   const perform = accessPerformers(runtimes, attempts, resumes, (exitedId) => changed(exitedId))
 
   /** Gilt das Ereignis und führt aus, was daraus folgt. Danach vergessene PTYs fallen heraus. */
-  function dispatch(event: AccessEvent, spawn?: Spawn): readonly AccessEffect[] {
+  function dispatch(event: AccessEvent, spawn?: Spawn, viewer?: WindowConnection): readonly AccessEffect[] {
     const step = nextAccess(state, event)
     state = step.state
     // Das Ende jeder PTY, jeder Art, kommt einmal hier vorbei; danach kann `forgetUnknown` sie vergessen.
     const ended = event.type === 'terminal' && event.event.type === 'exit' ? event.event : undefined
     const own = ended && runtimes.get(ended.pty)
     if (ended && own) events?.publish('terminal.ended', endedPayload(own, ended.exit))
-    for (const effect of step.effects)
-      (perform[effect.kind] as (effect: AccessEffect, spawn?: Spawn) => void)(effect, spawn)
+    for (const effect of step.effects) {
+      if (effect.kind === 'replay' && viewer) {
+        const own = runtimes.get(effect.pty)
+        if (own?.direct) own.owner = viewer
+      }
+      ;(perform[effect.kind] as (effect: AccessEffect, spawn?: Spawn) => void)(effect, spawn)
+    }
     forgetUnknown(runtimes, state.terminals)
     input.note(event, step.effects)
     if (event.type !== 'terminal' || event.event.type === 'exit') writers.reconcile()
@@ -138,13 +143,7 @@ export function createTerminals({
   const dispatchTerminal = (event: LifecycleEvent, spawn?: Spawn): readonly AccessEffect[] =>
     dispatch({ type: 'terminal', event }, spawn)
 
-  /**
-   * Was das Fenster hält (Terminals, Starts, Reservierungen, Fortsetzen,
-   * Anhängen), endet mit seinem Bereich (Schließen, Absturz, Neuladen). Lädt es
-   * neu, bleiben seine Shells (terminal/48) und direkten Terminals (terminal/73) und gehören sofort dem neuen
-   * Bereich: Schließt das Fenster danach, enden sie mit ihm, ohne auf die Frist zu warten. Besitzer ist die
-   * Kennung der Verbindung (architecture/112), die beim Neuladen bleibt und nach dem Schließen nie wiederkommt.
-   */
+  /** Ein Bereich gibt seine Ansicht frei. Direkte PTYs verbleiben im Kern, System-Shells überstehen nur das Neuladen. */
   function endWithWindow(owner: Connection, scope = scopeOf(owner)): void {
     windows.of(scope, () => ({
       dispose() {
@@ -215,10 +214,13 @@ export function createTerminals({
               { ...effect, connection: steps.connection },
               asking,
               dispatchTerminal
-            )
+            ),
+          asking
         )
         const otherConnection =
-          existing?.owner.id === asking.id && steps.connection !== undefined && existing.connection !== steps.connection
+          existing?.owner?.id === asking.id &&
+          steps.connection !== undefined &&
+          existing.connection !== steps.connection
         return attachAdmission(effects, otherConnection, detachIncomplete)
       }
     })
@@ -400,7 +402,15 @@ export function createTerminals({
      */
     heldDirect(sessionId: SessionId, asking: WindowConnection): AttachTarget | undefined {
       const open = state.terminals.attached[sessionId]
-      return open?.away && open.owner === asking.id ? runtimes.get(open.pty)?.direct : undefined
+      const direct = open?.away ? runtimes.get(open.pty)?.direct : undefined
+      if (!direct) return
+      return direct.environment
+        ? ptyParts.runtimeEnvironment?.(asking) === direct.environment
+          ? direct
+          : undefined
+        : open?.owner === asking.id
+          ? direct
+          : undefined
     },
     takeDirectCommand: (sessionId: SessionId, owner: WindowConnection): DirectCommand | undefined =>
       directCommands.take(sessionId, owner.id),

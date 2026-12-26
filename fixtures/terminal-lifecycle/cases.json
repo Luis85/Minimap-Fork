@@ -5058,7 +5058,7 @@
       ]
     },
     {
-      "note": "Ein direktes Terminal (Codex, Gemini) übersteht das Neuladen wie eine Shell (terminal/73): Es bleibt ohne Fenster mit einer Frist von 60 s, die Eingabe ruht, die Ausgabe geht in den Puffer (terminal/78); hängt die neue Seite die Session wieder an, startet kein zweiter Prozess, die Verbindung wechselt, sie bekommt den Puffer, und die Größe gilt",
+      "note": "Eine direkte Session bleibt ohne Fenster erhalten. Das nächste Fenster übernimmt Puffer und Größe, das erste darf nicht mehr schreiben.",
       "steps": [
         {
           "event": {
@@ -5122,12 +5122,6 @@
           },
           "effects": [
             {
-              "kind": "set-timer",
-              "pty": 1,
-              "timer": "reconnect",
-              "ms": 60000
-            },
-            {
               "kind": "away",
               "pty": 1
             }
@@ -5180,6 +5174,34 @@
           },
           "effects": [
             {
+              "kind": "replay",
+              "pty": 1,
+              "rows": 24
+            },
+            {
+              "kind": "resize",
+              "pty": 1,
+              "size": {
+                "cols": 80,
+                "rows": 24
+              }
+            }
+          ]
+        },
+        {
+          "event": {
+            "type": "attach",
+            "sessionId": "s",
+            "owner": "window-1",
+            "size": {
+              "cols": 100,
+              "rows": 30
+            },
+            "direct": true,
+            "connection": "neu"
+          },
+          "effects": [
+            {
               "kind": "refused",
               "reason": "elsewhere"
             }
@@ -5199,39 +5221,10 @@
           },
           "effects": [
             {
-              "kind": "clear-timer",
-              "pty": 1,
-              "timer": "reconnect"
-            },
-            {
-              "kind": "replay",
-              "pty": 1,
-              "rows": 30,
-              "connection": "neu"
-            },
-            {
-              "kind": "resize",
-              "pty": 1,
-              "size": {
-                "cols": 100,
-                "rows": 30
-              }
+              "kind": "refused",
+              "reason": "elsewhere"
             }
           ]
-        },
-        {
-          "event": {
-            "type": "attach",
-            "sessionId": "s",
-            "owner": "window-1",
-            "size": {
-              "cols": 100,
-              "rows": 30
-            },
-            "direct": true,
-            "connection": "neu"
-          },
-          "effects": []
         },
         {
           "event": {
@@ -5254,13 +5247,7 @@
             "owner": "window-1",
             "data": "y"
           },
-          "effects": [
-            {
-              "kind": "write",
-              "pty": 1,
-              "data": "y"
-            }
-          ]
+          "effects": []
         }
       ],
       "left": {
@@ -5271,7 +5258,7 @@
       }
     },
     {
-      "note": "Hängt keine neue Seite das gehaltene direkte Terminal innerhalb der Frist wieder an, endet es wie beim Schließen des Fensters (terminal/73)",
+      "note": "Eine verspätete Frist für das erneute Anhängen beendet keine direkte Session.",
       "steps": [
         {
           "event": {
@@ -5320,12 +5307,6 @@
             "reload": true
           },
           "effects": [
-            {
-              "kind": "set-timer",
-              "pty": 1,
-              "timer": "reconnect",
-              "ms": 60000
-            },
             {
               "kind": "away",
               "pty": 1
@@ -5338,31 +5319,7 @@
             "pty": 1,
             "timer": "reconnect"
           },
-          "effects": [
-            {
-              "kind": "clear-timer",
-              "pty": 1,
-              "timer": "show-all"
-            },
-            {
-              "kind": "end-output",
-              "pty": 1
-            },
-            {
-              "kind": "set-timer",
-              "pty": 1,
-              "timer": "force",
-              "ms": 3000
-            },
-            {
-              "kind": "kill",
-              "pty": 1,
-              "mode": "hangup"
-            },
-            {
-              "kind": "changed"
-            }
-          ]
+          "effects": []
         },
         {
           "event": {
@@ -5374,14 +5331,14 @@
         }
       ],
       "left": {
-        "attached": [],
-        "ending": [
-          "1"
-        ]
+        "attached": [
+          "s"
+        ],
+        "ending": []
       }
     },
     {
-      "note": "Schließt das Fenster, bevor die neue Seite das gehaltene direkte Terminal wieder anhängt, endet es gleich und verliert seine Frist; endet der Agent ohne Fenster selbst, fällt die Frist auch weg (terminal/73)",
+      "note": "Schließen nach dem Neuladen lässt das gehaltene direkte Terminal unangetastet.",
       "steps": [
         {
           "event": {
@@ -5430,12 +5387,6 @@
             "reload": true
           },
           "effects": [
-            {
-              "kind": "set-timer",
-              "pty": 1,
-              "timer": "reconnect",
-              "ms": 60000
-            },
             {
               "kind": "away",
               "pty": 1
@@ -5447,47 +5398,18 @@
             "type": "detach-window",
             "owner": "window-1"
           },
-          "effects": [
-            {
-              "kind": "clear-timer",
-              "pty": 1,
-              "timer": "reconnect"
-            },
-            {
-              "kind": "clear-timer",
-              "pty": 1,
-              "timer": "show-all"
-            },
-            {
-              "kind": "end-output",
-              "pty": 1
-            },
-            {
-              "kind": "set-timer",
-              "pty": 1,
-              "timer": "force",
-              "ms": 3000
-            },
-            {
-              "kind": "kill",
-              "pty": 1,
-              "mode": "hangup"
-            },
-            {
-              "kind": "changed"
-            }
-          ]
+          "effects": []
         }
       ],
       "left": {
-        "attached": [],
-        "ending": [
-          "1"
-        ]
+        "attached": [
+          "s"
+        ],
+        "ending": []
       }
     },
     {
-      "note": "Endet ein gehaltenes direktes Terminal von selbst, bevor die neue Seite es wieder anhängt, fällt seine Frist weg (terminal/73)",
+      "note": "Ein direktes Terminal kann ohne Fenster von selbst enden.",
       "steps": [
         {
           "event": {
@@ -5536,12 +5458,6 @@
             "reload": true
           },
           "effects": [
-            {
-              "kind": "set-timer",
-              "pty": 1,
-              "timer": "reconnect",
-              "ms": 60000
-            },
             {
               "kind": "away",
               "pty": 1
@@ -5561,11 +5477,6 @@
             "processEnded": true
           },
           "effects": [
-            {
-              "kind": "clear-timer",
-              "pty": 1,
-              "timer": "reconnect"
-            },
             {
               "kind": "clear-timer",
               "pty": 1,
@@ -5741,12 +5652,6 @@
             },
             {
               "kind": "changed"
-            },
-            {
-              "kind": "set-timer",
-              "pty": 2,
-              "timer": "reconnect",
-              "ms": 60000
             },
             {
               "kind": "away",

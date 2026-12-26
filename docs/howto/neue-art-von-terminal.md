@@ -26,3 +26,9 @@ Beispiele: die Shell (terminal/42; `shell-open` in `src/shared/terminal/terminal
 - Die Route mit `routeHarness`, wie `tests/unit/main/ipc/routes/shell.test.ts`.
 
 Dateien ohne Tests (gezählt an der Shell, terminal/42 und terminal/76): 6 bis 8 (Fälle, Zustand, Schritte, `terminal-control.ts`, `terminals.ts`, gegebenenfalls `terminal-runtime.ts`, Vertrag, Route), dazu die Komponente. Ein Programm ohne Lebenszyklus: 1 bis 2 (der Aufruf von `startProgram`, gegebenenfalls die Zeile in `.fallowrc.main.jsonc`).
+
+## Nachtrag zum Besitz direkter Sessions (sessions/77)
+
+Eine direkte PTY gehört bis zum Prozessende dem Kern. Beim Schließen, Absturz oder Neuladen des Fensters setzt `next` die Ansicht auf `away`. Die PTY liest weiter. Der Replay-Puffer sammelt die Ausgabe, Eingabe und Größenänderungen ruhen. Die Frist `RECONNECT_WITHIN_MS` gilt nur für System-Shells beim Neuladen.
+
+Über `terminal.attach` kann ein Fenster derselben Umgebung die Ansicht übernehmen. `nextAccess` vergibt sie einmal. Der Ausführer in `createTerminals` wechselt das Ziel vor dem Replay. Explizites Schließen des Terminals, das Prozessende und der Abbau des Kerns beenden die Session. Ein `claude attach` und ein Start-Terminal enden weiterhin mit dem Bereich des Fensters.

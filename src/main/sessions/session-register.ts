@@ -299,7 +299,7 @@ export function createSessionRegister(
     handle?: SessionId
     provider: string
     kind: 'shell' | 'terminal'
-    owner: string
+    owner: string | undefined
   }) {
     const row = start({
       ...entry,
@@ -309,13 +309,19 @@ export function createSessionRegister(
     change(row.id, {
       holder: 'core',
       backend: { ...row.backend, terminalId: entry.terminalId },
-      observers: [entry.owner]
+      observers: entry.owner ? [entry.owner] : []
     })
     let ended = false
+    let owner = entry.owner
     return {
+      observe(next: string | undefined) {
+        if (ended || get(row.id)?.backend.terminalId !== entry.terminalId) return
+        owner = next
+        change(row.id, { observers: owner ? [owner] : [], lifecycle: owner ? 'live' : 'detached' })
+      },
       live() {
         if (!ended && get(row.id)?.backend.terminalId === entry.terminalId)
-          change(row.id, { lifecycle: 'live', activity: 'running', reason: undefined })
+          change(row.id, { lifecycle: owner ? 'live' : 'detached', activity: 'running', reason: undefined })
       },
       end(result: 'ended' | 'unknown') {
         ended = true
