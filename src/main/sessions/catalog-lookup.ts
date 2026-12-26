@@ -1,5 +1,6 @@
 import { DEFAULT_PROVIDER_ID } from '../../shared/agent-provider'
-import { absolutePath, type AbsolutePath, type SessionId } from '../../shared/brands'
+import { parse } from 'valibot'
+import { absolutePathSchema, type AbsolutePath, type SessionId } from '../../shared/brands'
 import type { Session } from '../../shared/session'
 import type { SessionRecord } from '../../shared/sessions/session-record'
 import type { NativeSessions } from './native-sessions'
@@ -13,7 +14,7 @@ function transient(root: AbsolutePath, row: Session): SessionRecord {
   return {
     id: row.id,
     kind: native ? 'native' : 'terminal',
-    place: { environment: root, cwd: absolutePath(row.cwd) },
+    place: { environment: root, cwd: parse(absolutePathSchema, row.cwd) },
     backend: { handles: [row.id], provider: row.providerId ?? DEFAULT_PROVIDER_ID },
     origin: { source: row.origin, automatic: row.automatic },
     title: row.title ?? '',
