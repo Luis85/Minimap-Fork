@@ -27,6 +27,13 @@ export function useCanvasLeave({ path, usable, canvas, edit, release }: CanvasLe
   let discarded: Stand | undefined
   /** „Verwerfen“ auf die Rückfrage: Das letzte Schreiben beim Schließen bleibt, gehalten wird danach nichts. */
   let dropped = false
+  let offEnd = (): void => undefined
+  function drop(): void {
+    dropped = true
+    offEnd()
+    // Bricht der Weg danach ab, etwa an einer anderen Datei, fragt die Canvas beim nächsten Mal wieder.
+    offEnd = editing.onLeaveEnd(() => (dropped = false))
+  }
 
   // Weiterarbeiten widerruft „Verwerfen“; bis dahin gilt es für alle, die auf demselben Weg noch fragen.
   watch([canvas.doc, edit.editing], () => (dropped = false), { flush: 'sync' })
@@ -43,23 +50,28 @@ export function useCanvasLeave({ path, usable, canvas, edit, release }: CanvasLe
 
   async function askDiscard(): Promise<boolean> {
     const text = m().files.editing
-    dropped =
-      (await editing.ask({
-        message: m().canvas.edit.discard,
-        choices: [
-          { id: 'discard', label: text.discard },
-          { id: 'cancel', label: text.cancel }
-        ],
-        defaultId: 'cancel',
-        cancelId: 'cancel'
-      })) === 'discard'
-    return dropped
+    const choice = await editing.ask({
+      message: m().canvas.edit.discard,
+      choices: [
+        { id: 'discard', label: text.discard },
+        { id: 'cancel', label: text.cancel }
+      ],
+      defaultId: 'cancel',
+      cancelId: 'cancel'
+    })
+    if (choice === 'discard') drop()
+    return choice === 'discard'
   }
 
   async function confirmLeave(): Promise<boolean> {
     if (dropped || !usable()) return true
-    const written = await writeAll()
-    return canLeave(written, edit.hasUnsaved(), askDiscard)
+    for (;;) {
+      const writing = writeAll()
+      const [drawing, field] = [canvas.doc.value, edit.editing.value]
+      if (!(await canLeave(await writing, edit.hasUnsaved(), askDiscard))) return false
+      // Wer weiterzeichnet oder ein Textfeld öffnet, während geschrieben wird, bekommt auch das geschrieben.
+      if (dropped || (canvas.doc.value === drawing && edit.editing.value === field)) return true
+    }
   }
 
   async function prepareLeave(): Promise<GuardDecision | undefined> {
@@ -68,7 +80,7 @@ export function useCanvasLeave({ path, usable, canvas, edit, release }: CanvasLe
       case 'cancel':
         return undefined
       case 'save':
-        return { save: async () => (await writeAll()) && !edit.hasUnsaved() }
+        return { save: async () => (await writeAll()) && !edit.hasUnsaved(), holds: () => !hasUnsaved() }
       case 'discard': {
         const stand = standNow()
         return { holds: () => isNow(stand), finish: () => void (discarded = stand) }
@@ -87,6 +99,7 @@ export function useCanvasLeave({ path, usable, canvas, edit, release }: CanvasLe
    * kamen und nicht verworfen sind, bleiben für die nächste Ansicht stehen; eine nie gelesene Canvas nie.
    */
   function close(): void {
+    offEnd()
     // Verworfen, oder nie ein brauchbarer Stand: nichts zu schreiben.
     if ((discarded && isNow(discarded)) || !usable()) {
       release({ unsaved: true, discard: true })

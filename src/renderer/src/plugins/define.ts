@@ -57,8 +57,9 @@ interface RendererPlugin<P extends Plugin = Plugin> {
   readonly pageAside?: { readonly [K in keyof P['pages']]?: PageLoader }
   /**
    * Je Ansicht aus den Daten (`views`, oberflaechen-architektur/21, `unstable`) ihr Lader und, teilt sie ihren
-   * gemerkten Namen und nennt keine `files`, `takes`; dazu die Rückfrage vor dem Verlassen (`leave`). Das Register (`frame/view-register.ts`) hält sie; gezeigt werden
-   * sie erst mit oberflaechen-architektur/22.
+   * gemerkten Namen und nennt keine `files`, `takes`; dazu die Rückfrage vor dem Verlassen (`leave`). Das Register
+   * (`frame/view-register.ts`) hält sie, `ViewHost` zeichnet sie; noch zeigt sie keine Region (oberflaechen-architektur/27,
+   * 28, 35, 36).
    */
   readonly views?: ViewsOf<P>
   /**

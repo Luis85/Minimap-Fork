@@ -265,6 +265,8 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
       if (choice === 'cancel') return false
       if (choice === 'discard') {
         for (const id of Object.keys(drafts.value)) discarded.add(id)
+        // Bleibt das Fenster doch offen, wird wieder gesichert.
+        editing.onLeaveEnd((how) => how === 'stays' && discarded.clear())
         revokeLeave = revoke
         return true
       }

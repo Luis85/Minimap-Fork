@@ -10,8 +10,8 @@ import type { Plugin } from '../../../shared/plugins/define'
 import { ownerOf, paneKindOf } from '../../../shared/plugins/registry'
 import type { PaneId } from '../../../shared/pane'
 import { api } from '../app/api'
+import { answersTo } from '../frame/leave-answers'
 import { leave, type GuardDecision } from '../frame/leaving'
-import { unsavedSince } from '../frame/unsaved-since'
 import { useNavigationGuards } from '../stores/leave-guards'
 import { usePluginRegisterStore } from '../stores/plugin-register'
 import { useViewStore } from '../stores/view'
@@ -42,7 +42,10 @@ export function useAnswerPluginLeaving(): void {
   async function finish(plugin: string): Promise<boolean> {
     const { views } = guards
     // Nur mit einer Frage an eine Ansicht: Ein alter Wächter allein wartet auf keinen anderen Ablauf.
-    return views.ofPlugin(plugin).length ? views.queued((asking) => ask(plugin, asking)) : ask(plugin, () => undefined)
+    const waits = views.ofPlugin(plugin).length > 0
+    const allowed = await (waits ? views.queued((asking) => ask(plugin, asking)) : ask(plugin, () => undefined))
+    if (!allowed) guards.stayed()
+    return allowed
   }
 
   /** Fragt alles, was die Erweiterung hier hält, und geht dann schon von ihrer Seite, solange der Haupt-Teil noch
@@ -65,23 +68,25 @@ export function useAnswerPluginLeaving(): void {
     if (questions.length) api.app.focusWindow()
 
     const leavingPanes = (): PaneId[] => panesOfPlugin(view, shown, plugin)
+    let answers: readonly GuardDecision[] = []
     let settled = (): boolean => true
 
     async function older(): Promise<readonly GuardDecision[] | undefined> {
       const leaving = leavingPanes()
       if (leaving.length && guards.hasUnsaved(leaving)) api.app.focusWindow()
-      const marks = unsavedSince(() => guards.unsaved(leavingPanes()))
       const decisions = leaving.length ? await guards.prepare(leaving, current, asking) : []
       if (!decisions) return undefined
-      marks.answered()
+      answers = decisions
       const answer = owned ? guards.confirmPage({ kind: 'grid' }) : undefined
       if (answer) {
         api.app.focusWindow()
         pageAsked = true
         if (!(await answer)) return undefined
       }
-      const pageGuarded = guards.pageGuarded()
-      settled = () => marks.holds() && (!owned || pageGuarded || !guards.pageGuarded())
+      const pageAnswer = { of: guards.pageUnsaved() }
+      settled = () =>
+        answersTo(decisions, guards.unsaved(leavingPanes())) &&
+        (!owned || answersTo([pageAnswer], guards.pageUnsaved()))
       return decisions
     }
 
@@ -92,6 +97,8 @@ export function useAnswerPluginLeaving(): void {
       current,
       settled: () => settled(),
       act() {
+        // Bis die Erweiterung ausgeht, kann der Nutzer weiterarbeiten; dann schließen ihre Felder nicht (`closePaneKindPanes`).
+        guards.agreeOff(plugin, answers)
         if (pageAsked && view.page === page) went = view.navigate(views.stepAway(), { ask: false })
       },
       fail: views.fail

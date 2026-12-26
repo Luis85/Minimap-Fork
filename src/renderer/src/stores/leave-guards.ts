@@ -3,8 +3,8 @@ import { inScope, type PaneId, type PaneScope } from '../../../shared/pane'
 import type { View } from '../frame/view-history'
 import { reportError } from '../errors/report-error'
 import { m } from '../composables/use-i18n'
+import { answersTo, unsavedOf, type UnsavedHere, type UnsavedState } from '../frame/leave-answers'
 import { createViewLeaving, type GuardDecision } from '../frame/leaving'
-import type { UnsavedState } from '../frame/unsaved-since'
 import type { Frame } from '../frame/main-view'
 import { useEditingStore } from './editing'
 import { NOTICE_TTL, useNoticesStore } from './notices'
@@ -44,14 +44,17 @@ export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
   // Seiten ohne Feld, etwa der Workflow-Editor, haben keinen PaneId.
   type PageGuard = (next: View) => Promise<boolean> | undefined
   /** Je Wächter, ob er gerade etwas zu schützen hat. */
-  const pageGuards = new Map<PageGuard, () => boolean>()
+  const pageGuards = new Map<PageGuard, UnsavedHere>()
   /** `protects`: ob es gerade etwas zu schützen gibt; ein Wächter darf auch ohne angemeldet bleiben. */
-  function guardPage(guard: PageGuard, protects: () => boolean) {
+  function guardPage(guard: PageGuard, protects: UnsavedHere) {
     pageGuards.set(guard, protects)
     return () => pageGuards.delete(guard)
   }
+  /** Was die Seiten gerade zu schützen haben, ohne zu fragen. */
+  const pageUnsaved = (): UnsavedState =>
+    new Map([...pageGuards].flatMap(([guard, protects]) => unsavedOf(guard, protects)))
   /** Könnte ein Wechsel der Seite gerade fragen oder sichern, ohne ihn auszulösen? */
-  const pageGuarded = (): boolean => [...pageGuards.values()].some((protects) => protects())
+  const pageGuarded = (): boolean => pageUnsaved().size > 0
   function confirmPage(next: View) {
     let result: Promise<boolean> | undefined
     for (const guard of pageGuards.keys()) {
@@ -68,11 +71,11 @@ export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
   const leaveGuards = new Map<PaneId, LeaveGuard>()
   /** Ob die Ansicht mit Wächter gerade Ungespeichertes hat, ohne zu fragen; etwa für die Rückfrage beim Löschen. */
   const preparations = new Map<PaneId, () => Promise<GuardDecision | undefined>>()
-  const unsavedChecks = new Map<PaneId, () => boolean>()
+  const unsavedChecks = new Map<PaneId, UnsavedHere>()
   function registerLeaveGuard(
     pane: PaneId,
     guard: () => Promise<boolean>,
-    unsaved?: () => boolean,
+    unsaved?: UnsavedHere,
     prepare?: () => Promise<GuardDecision | undefined>
   ): void {
     leaveGuards.set(pane, guard)
@@ -89,13 +92,22 @@ export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
   }
   /** Eine Ansicht mit Wächter, etwa eine Canvas, hat in diesem Feld Ungespeichertes. */
   function hasGuardedUnsaved(pane: PaneId): boolean {
-    return (unsavedChecks.get(pane)?.() ?? false) || views.unsavedIn(pane)
+    return !!unsavedChecks.get(pane)?.() || views.unsavedIn(pane)
   }
-  async function mayLeave(panes: PaneScope): Promise<boolean> {
-    for (const pane of guarded(inScope(leaveGuards.keys(), panes)))
-      if (!((await leaveGuards.get(pane)?.()) ?? true)) return false
-    return true
+  /** Fragt die Wächter der Felder, einen nach dem anderen; je Antwort ihr Stand. `undefined`: Einer sagt Nein. */
+  async function mayLeave(panes: PaneScope): Promise<GuardDecision[] | undefined> {
+    const answers: GuardDecision[] = []
+    for (const pane of guarded(inScope(leaveGuards.keys(), panes))) {
+      const guard = leaveGuards.get(pane)
+      if (!guard) continue
+      if (!(await guard())) return undefined
+      answers.push(about(pane, guard))
+    }
+    return answers
   }
+  /** Eine Antwort dieses Wächters gilt dem, was sein Feld jetzt hält; hat es inzwischen einen anderen, nicht für den. */
+  const about = (pane: PaneId, guard: LeaveGuard): GuardDecision =>
+    leaveGuards.get(pane) === guard ? { of: unsavedGuards([pane]) } : {}
   // Auch Fenster schließen und App beenden fragen die Canvas, nicht nur die Wege im Hauptbereich.
   editing.addLeaveCheck(
     () => mayLeave('all'),
@@ -103,28 +115,36 @@ export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
   )
   /** Die Wächter der Felder mit Ungespeichertem. Eine Ansicht, die nicht sagt, ob sie welches hat, wird gefragt. */
   function unsavedGuards(panes: readonly PaneId[]): UnsavedState {
-    const dirty = panes.filter((pane) => unsavedChecks.get(pane)?.() ?? true)
-    return new Map(dirty.flatMap((pane) => (leaveGuards.has(pane) ? [[leaveGuards.get(pane), true]] : [])))
+    const own = panes.filter((pane) => leaveGuards.has(pane))
+    return new Map(own.flatMap((pane) => unsavedOf(leaveGuards.get(pane), unsavedChecks.get(pane))))
   }
   /** Was in den Feldern ungespeichert ist, Dateien und Ansichten mit Wächter: Wer nachrechnet, sieht, was dazukam. */
-  function unsaved(panes: readonly PaneId[]): UnsavedState {
-    const asked = guarded(panes)
-    return new Map([...editing.unsaved(asked), ...unsavedGuards(asked)])
+  function unsaved(panes: PaneScope): UnsavedState {
+    const asked = guarded(inScope(leaveGuards.keys(), panes))
+    return new Map([...editing.unsaved(panes, views.answered()), ...unsavedGuards(asked)])
   }
   /** Ob in einem der Felder Ungespeichertes steht: eine Datei mit Änderungen oder eine Canvas. Dann fragt `confirm`. */
   const hasUnsaved = (panes: readonly PaneId[]): boolean => panes.length > 0 && unsaved(panes).size > 0
 
   /**
    * Die Felder `panes` gehen, etwa bei Zurück und Vor (app-rahmen/44): erst jede
-   * Canvas, dann jede Datei mit Änderungen, einzeln. `false`: „Abbrechen“.
+   * Canvas, dann jede Datei mit Änderungen, einzeln. `false`: „Abbrechen“, oder die Antworten decken nicht mehr, was
+   * der Weg nach dem Sichern verlässt (`leavingNow`; `undefined`: Er gilt nicht mehr).
    */
-  async function confirm(panes: PaneScope): Promise<boolean> {
-    return (await mayLeave(panes)) && (await editing.confirmLeave(panes === 'all' ? panes : guarded(panes)))
+  async function confirm(panes: PaneScope, leavingNow: () => PaneScope | undefined = () => panes): Promise<boolean> {
+    const answers = await mayLeave(panes)
+    if (!answers) return false
+    return editing.confirmLeave(panes === 'all' ? panes : guarded(panes), undefined, (files) => {
+      const now = leavingNow()
+      return !!now && answersTo([...answers, ...files], unsaved(now))
+    })
   }
 
   /** Wie `confirm`, nur wirken die Antworten zu den Dateien erst, wenn der Aufrufer sie ausführt; `onAsk` vor ihrer Frage. */
   async function decide(panes: readonly PaneId[], onAsk?: () => void): Promise<GuardDecision[] | undefined> {
-    return (await mayLeave(panes)) ? editing.askLeave(guarded(panes), { ...(onAsk && { onAsk }) }) : undefined
+    const answers = await mayLeave(panes)
+    const files = answers && (await editing.askLeave(guarded(panes), { ...(onAsk && { onAsk }) }))
+    return files && [...answers, ...files]
   }
 
   /** Fragt den Wächter eines Felds; `undefined`: Es bleibt, oder das Feld hat inzwischen einen anderen. */
@@ -132,7 +152,7 @@ export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
     const prepareCanvas = preparations.get(pane)
     if (prepareCanvas) onAsk?.()
     const decision = prepareCanvas ? await prepareCanvas() : (await guard()) ? {} : undefined
-    return leaveGuards.get(pane) === guard ? decision : undefined
+    return decision && leaveGuards.get(pane) === guard ? { ...decision, ...about(pane, guard) } : undefined
   }
 
   /** Bereitet alle Abgänge vor. Die Canvas meldet eine eigene Entscheidung an. `onAsk` läuft vor jeder Rückfrage. */
@@ -155,10 +175,19 @@ export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
     return files && [...decisions, ...files]
   }
 
+  /** Wozu das Abschalten einer Erweiterung hier Ja bekam; gilt, bis ihre Felder schließen. */
+  const agreed = new Map<string, readonly GuardDecision[]>()
+  /** Hält das Feld etwas, wozu vor dem Abschalten von `plugin` niemand geantwortet hat? Dann bleibt es offen. */
+  const unansweredOff = (plugin: string, pane: PaneId): boolean => !answersTo(agreed.get(plugin) ?? [], unsaved([pane]))
+
   return {
     guardPage,
     confirmPage,
     pageGuarded,
+    pageUnsaved,
+    agreeOff: (plugin: string, answers: readonly GuardDecision[]): void => void agreed.set(plugin, answers),
+    unansweredOff,
+    stayed: editing.leaveStayed,
     hasUnsaved,
     unsaved,
     confirm,
@@ -186,6 +215,9 @@ export function useNavigationGuards() {
     prepare: guards.prepare,
     views: guards.views,
     confirmPage: guards.confirmPage,
-    pageGuarded: guards.pageGuarded
+    pageGuarded: guards.pageGuarded,
+    pageUnsaved: guards.pageUnsaved,
+    stayed: guards.stayed,
+    agreeOff: guards.agreeOff
   }
 }

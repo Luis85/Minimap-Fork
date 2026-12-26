@@ -19,6 +19,9 @@ export function useNativeDraft(sessionId: SessionId, pane?: PaneId) {
   const conflict = shallowRef<SavedDraft>()
   const editing = useEditingStore()
   let discarded: string | undefined
+  /** Verworfen fürs Fenster: Es kann noch offen bleiben, dann behält der Store den Text. */
+  let atWindow = false
+  let offEnd = (): void => undefined
   const content = () => draftContent(snapshotDraft(draft))
   // Ein aus Markdown vorbereiteter Auftrag liegt bereits vor dem Mounten im Store,
   // ist aber erst nach der ersten bestätigten Sicherung dauerhaft.
@@ -110,7 +113,13 @@ export function useNativeDraft(sessionId: SessionId, pane?: PaneId) {
       if (choice === 'cancel') return false
       if (choice === 'discard' && before === content()) {
         discarded = before
+        atWindow = false
         clearTimeout(timer)
+        offEnd()
+        offEnd = editing.onLeaveEnd((how) => {
+          if (how === 'window') atWindow = true
+          else schedule()
+        })
         return true
       }
     }
@@ -118,7 +127,7 @@ export function useNativeDraft(sessionId: SessionId, pane?: PaneId) {
   }
   if (pane) {
     const guards = useLeaveGuardsStore()
-    guards.registerLeaveGuard(pane, confirmLeave, needsSave)
+    guards.registerLeaveGuard(pane, confirmLeave, () => needsSave() && { state: content() })
     onScopeDispose(() => guards.unregisterLeaveGuard(pane, confirmLeave))
   } else onScopeDispose(editing.addLeaveCheck(confirmLeave, () => new Map(needsSave() ? [[draft, content()]] : [])))
 
@@ -132,7 +141,7 @@ export function useNativeDraft(sessionId: SessionId, pane?: PaneId) {
   watch(() => snapshotDraft(draft), schedule)
   function leave() {
     if (discarded === content()) {
-      if (disposed) store.discardDraft(sessionId)
+      if (disposed && !atWindow) store.discardDraft(sessionId)
       return
     }
     schedule()
@@ -142,6 +151,7 @@ export function useNativeDraft(sessionId: SessionId, pane?: PaneId) {
   useDomEvent('window', 'pagehide', leave)
   onScopeDispose(() => {
     disposed = true
+    offEnd()
     leave()
   })
   return { restore, unsaved, conflict, choose, commit }

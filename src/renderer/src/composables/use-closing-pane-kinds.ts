@@ -20,13 +20,18 @@ import { currentLanguage, m } from './use-i18n'
 /**
  * Schließt die Felder, die eine Datei in der Ansicht von `id` zeigen; `list` sind die laufenden in der Folge von vor
  * dem Abschalten, sonst fände `paneKindOf` die eben abgeschaltete nicht mehr. Ohne solches Feld kein Hinweis. Was ihre
- * Ansicht nach der Rückfrage vor dem Abschalten wieder ungespeichert hält, bleibt offen (oberflaechen-architektur/23).
+ * Ansicht oder ein alter Wächter ungespeichert hält, ohne dass die Rückfrage vor dem Abschalten es kannte, bleibt offen
+ * (oberflaechen-architektur/23).
  */
 export function closePaneKindPanes(list: readonly Plugin[], id: string, name: string): void {
   const viewPanes = useViewPanesStore()
-  const { views } = useLeaveGuardsStore()
-  const shows = (path: string): boolean => paneKindOf(list, path)?.plugin === id && !views.holdsFile(id, path)
-  if (![...useViewTabsStore().filesInPanes].some(shows)) return
+  const tabs = useViewTabsStore()
+  const { views, unansweredOff } = useLeaveGuardsStore()
+  const unanswered = tabs.tabPanes.flatMap(({ id: pane, content }) =>
+    content?.kind === 'file' && (views.holdsFile(id, content.path) || unansweredOff(id, pane)) ? content.path : []
+  )
+  const shows = (path: string): boolean => paneKindOf(list, path)?.plugin === id && !unanswered.includes(path)
+  if (![...tabs.filesInPanes].some(shows)) return
   viewPanes.closeDeletedFiles(shows)
   useNoticesStore().showNotice(m().extensions.panesClosed(name))
 }

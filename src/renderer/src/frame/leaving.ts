@@ -12,7 +12,8 @@
  */
 import type { PaneId } from '../../../shared/pane'
 import { heldIn, heldOf, leavingHeld, sameHeld, type HeldContent } from './held-contents'
-import type { Frame, NavigationStep } from './main-view'
+import type { UnsavedState } from './leave-answers'
+import { advance, type Frame, type NavigationStep } from './main-view'
 import { frontTab } from './tabs'
 import type { LeaveDecision, LeaveHold, LeaveReason, ViewTarget } from './view-contract'
 import type { View } from './view-history'
@@ -124,6 +125,8 @@ function reasonIn(register: ViewRegister, planned: Frame, { tab, pane }: HeldCon
 export interface GuardDecision extends LeaveDecision {
   /** Gilt sie noch für das, was jetzt da steht? Sonst bleibt alles offen. */
   readonly holds?: () => boolean
+  /** Wozu geantwortet ist, je Quelle ihr Stand in diesem Moment (`leave-answers.ts`). */
+  readonly of?: UnsavedState
 }
 
 /** Eine Antwort: die Entscheidung und, sofern sie nichts verwirft, ob der Inhalt immer noch ungespeichert ist. */
@@ -316,18 +319,20 @@ export function createViewLeaving({ register, frame, fail }: LeavingParts) {
   }
   const inPane = (pane: PaneId): HeldContent[] => heldNow().filter((held) => held.pane === pane)
 
+  /** Die Fragen eines Wechsels; leer: Er wirkt sofort. */
+  function moving(before: Frame, planned: Frame, workspace: boolean): Question[] {
+    if (!asking()) return []
+    return questionsOf(register(), leavingHeld(before, planned), (held) =>
+      workspace ? { kind: 'workspace' } : reasonIn(register(), planned, held)
+    )
+  }
+
   return {
     ...createQueue(),
     fail,
     /** Kann eine Ansicht gefragt werden? Dann läuft auch ein Weg, der nur alte Wächter fragt, über `leave`. */
     asking,
-    /** Die Fragen eines Wechsels; leer: Er wirkt sofort. */
-    moving(before: Frame, planned: Frame, workspace: boolean): Question[] {
-      if (!asking()) return []
-      return questionsOf(register(), leavingHeld(before, planned), (held) =>
-        workspace ? { kind: 'workspace' } : reasonIn(register(), planned, held)
-      )
-    },
+    moving,
     /** Vor dem Schließen des Fensters: jede Ansicht mit `leave`, auch ohne ungespeicherten Inhalt. */
     atWindow(): Question[] {
       const why: LeaveReason = { kind: 'window' }
@@ -348,11 +353,16 @@ export function createViewLeaving({ register, frame, fail }: LeavingParts) {
       const own = registerViews([{ id: plugin, views: register().all.filter((view) => view.plugin === plugin) }])
       return !!questionOf(own, { tab: 0, name: 'file', params: { path } }, () => ({ kind: 'close' }))
     },
-    /** Der Schritt, der die vordere Seite verlässt und sonst nichts: Einen festen Tab ersetzt kein Ziel, er schließt. */
+    /**
+     * Der Schritt, der die vordere Seite verlässt: zum Raster. Ein fester Tab bleibt dabei stehen, und das Raster kommt in
+     * den losen; ginge dort ein Entwurf, schließt stattdessen der feste.
+     */
     stepAway(): NavigationStep {
       const now = frame()
       const front = now && frontTab(now.tabs)
-      return front?.kind === 'kept' ? { type: 'close-tab', tab: front.id } : { type: 'grid' }
+      const grid: NavigationStep = { type: 'grid' }
+      const drafts = front?.kind === 'kept' && moving(now!, advance(now!, grid), false).length > 0
+      return drafts ? { type: 'close-tab', tab: front.id } : grid
     },
     /** Die Felder, für deren Inhalt eine Ansicht antwortet. */
     answered: (): ReadonlySet<PaneId> =>

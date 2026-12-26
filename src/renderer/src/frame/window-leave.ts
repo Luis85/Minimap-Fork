@@ -8,12 +8,18 @@
  */
 import { MAX_STORED_PANES } from '../../../shared/contract/stored-layout'
 import type { PaneId } from '../../../shared/pane'
+import { answersTo, type UnsavedState } from './leave-answers'
 import { leave, type GuardDecision, type ViewLeaving } from './leaving'
-import { unsavedSince, type UnsavedState } from './unsaved-since'
 import type { LeaveDraft } from './view-contract'
 
-/** Eine alte Anmeldung: `revoke` nimmt die Zustimmung zurück, `acknowledge` meldet eine stehende Rückfrage. */
-type LeaveCheck = (revoke: () => void, acknowledge: () => void) => Promise<boolean>
+/**
+ * Eine alte Anmeldung: `revoke` nimmt die Zustimmung zurück, `acknowledge` meldet eine stehende Rückfrage. Fragt sie
+ * mehrere Quellen nacheinander, antwortet sie je Quelle, damit jede Antwort ihren eigenen Stand nennt; `undefined`: Nein.
+ */
+type LeaveCheck = (
+  revoke: () => void,
+  acknowledge: () => void
+) => Promise<boolean | readonly GuardDecision[] | undefined>
 
 /**
  * Wie eine alte Anmeldung eine neue Eingabe nach ihrer Antwort bemerkt: Sie nimmt die Zustimmung selbst zurück, oder sie
@@ -29,6 +35,8 @@ interface WindowLeaveParts {
   files(except: ReadonlySet<PaneId>): Promise<GuardDecision[] | undefined>
   /** Was davon gerade ungespeichert ist. */
   unsavedFiles(except: ReadonlySet<PaneId>): UnsavedState
+  /** Der Ablauf ist zu Ende: Das Fenster hat geantwortet, oder es bleibt offen. */
+  ended(how: 'stays' | 'window'): void
 }
 
 /** Ein Ablauf; fragt der Hauptprozess währenddessen noch einmal, gilt er für beide Fragen. */
@@ -40,7 +48,7 @@ interface Round {
   drafts: LeaveDraft[]
 }
 
-export function createWindowLeave({ answer, asking, files, unsavedFiles }: WindowLeaveParts) {
+export function createWindowLeave({ answer, asking, files, unsavedFiles, ended }: WindowLeaveParts) {
   const checks = new Map<LeaveCheck, LaterInput | undefined>()
   let views: Pick<ViewLeaving, 'atWindow' | 'answered' | 'queued' | 'fail'> | undefined
   /** Der Ablauf, der gerade Ansichten aus dem Register fragt. */
@@ -60,30 +68,33 @@ export function createWindowLeave({ answer, asking, files, unsavedFiles }: Windo
   function decide(round: Round, asked: boolean): Promise<boolean> {
     const hold = { asking: () => acknowledge(round), revoke: () => revoke(round) }
     const answered = (): ReadonlySet<PaneId> => views?.answered() ?? new Set()
-    let marks: ReturnType<typeof unsavedSince>[] = []
-    const allows = async (check: LeaveCheck): Promise<boolean> => check(hold.revoke, hold.asking)
+    /** Je alter Anmeldung und für die Dateien: Deckt, was geantwortet wurde, den Stand von jetzt? */
+    let answersHold: (() => boolean)[] = []
+    const ask = async (check: LeaveCheck) => (await check(hold.revoke, hold.asking)) || undefined
     return leave({
       questions: () => views?.atWindow() ?? [],
       hold,
       async older() {
-        marks = []
+        answersHold = []
+        const decisions: GuardDecision[] = []
         for (const [check, later] of checks) {
-          const mark = typeof later === 'function' ? unsavedSince(later) : undefined
-          if (!(await allows(check))) return undefined
-          mark?.answered()
-          if (mark) marks.push(mark)
+          const allowed = await ask(check)
+          if (!allowed) return undefined
+          const now = typeof later === 'function' ? later : undefined
+          const said = allowed === true ? [{ of: now?.() ?? new Map() }] : allowed
+          if (now) answersHold.push(() => answersTo(said, now()))
+          decisions.push(...said)
         }
-        const open = unsavedSince(() => unsavedFiles(answered()))
-        const decisions = await files(answered())
-        open.answered()
-        marks.push(open)
-        return decisions
+        const open = await files(answered())
+        if (!open) return undefined
+        answersHold.push(() => answersTo(open, unsavedFiles(answered())))
+        return [...decisions, ...open]
       },
       async again() {
-        for (const [check, later] of checks) if (!later && !(await allows(check))) return false
+        for (const [check, later] of checks) if (!later && !(await ask(check))) return false
         return true
       },
-      settled: () => marks.every((mark) => mark.holds()),
+      settled: () => answersHold.every((holds) => holds()),
       // Ohne Ansicht aus dem Register wird auch nach einem Widerruf noch gespeichert, was der Nutzer speichern wollte.
       current: () => !(asked && round.revoked),
       act(decisions) {
@@ -111,6 +122,7 @@ export function createWindowLeave({ answer, asking, files, unsavedFiles }: Windo
       .then((result) => {
         if (running === round) running = undefined
         round.approved = result && !round.revoked
+        ended(round.approved ? 'window' : 'stays')
         const drafts = round.approved && round.drafts.length ? { drafts: round.drafts } : {}
         for (const id of round.ids) answer({ requestId: id, allowed: round.approved, ...drafts })
       })

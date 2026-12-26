@@ -24,11 +24,14 @@ function useWorkflowLeave() {
   }
   onScopeDispose(editing.addLeaveCheck(ask, () => new Map(protects() ? [[store, store.draft]] : [])))
   onScopeDispose(
-    guards.guardPage((next) => {
-      if (!protects()) return
-      if (next.kind === 'workflows' && next.definition === store.base?.file) return
-      return ask()
-    }, protects)
+    guards.guardPage(
+      (next) => {
+        if (!protects()) return
+        if (next.kind === 'workflows' && next.definition === store.base?.file) return
+        return ask()
+      },
+      () => protects() && { state: store.draft }
+    )
   )
 }
 

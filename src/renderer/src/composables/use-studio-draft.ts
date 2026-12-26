@@ -109,7 +109,7 @@ export function createDraftPersistence(
       ),
       useLeaveGuardsStore().guardPage(
         (next) => (protects() && next.kind !== STUDIO_PAGE ? protectDraft() : undefined),
-        protects
+        () => protects() && { state: draft.value }
       )
     ]
   }

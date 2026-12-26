@@ -8,7 +8,10 @@ export interface EditGuard {
   isDirty(): boolean
   /** Das automatische Speichern darf es versuchen: Es steht keine Entscheidung zur Änderung von außen aus. */
   canAutoSave(): boolean
-  /** `true`: Nichts ist mehr ungespeichert. Meldungen zeigt die Datei selbst. */
+  /**
+   * `true`: Der Text, der beim Aufruf da stand, ist gespeichert. Wer währenddessen weiterschreibt, hat danach trotzdem
+   * Ungespeichertes. Meldungen zeigt die Datei selbst.
+   */
   save(): Promise<boolean>
   /** Wie `save`, doch ohne Rückfrage: Hat sich die Datei geändert, bleibt es beim Hinweis. */
   autoSave(): Promise<boolean>

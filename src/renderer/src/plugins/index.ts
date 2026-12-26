@@ -94,7 +94,8 @@ const nameOf = (plugin: Plugin): string => plugin.title?.(m()) ?? plugin.id
  * Die Handler der Befehle aller Kern-Erweiterungen, je Erweiterung in ihrem Effekt-Bereich (`usePluginScopes`);
  * im Setup der Umgebung zu rufen (`EnvironmentView.vue`), dort enden die Bereiche mit ihr. Die Bereiche folgen dem
  * Schalter der Liste (erweiterungen/07); geht eine Erweiterung aus, schließt ihre offene Seite oder Ansicht eines
- * Worktrees zum Raster, und Felder mit Dateien ihrer Inhaltsarten schließen mit einem Hinweis als Wort
+ * Worktrees zum Raster, wenn `useAnswerPluginLeaving` es nicht schon tat, und Felder mit Dateien ihrer Inhaltsarten
+ * schließen mit einem Hinweis als Wort
  * (erweiterungen/08; bei Nutzer-Erweiterungen über das Register, erweiterungen/24). Vorher hat jedes Fenster ihre Felder abgeschlossen (`useAnswerPluginLeaving`).
  */
 export function pluginWindowCommands(): Readonly<Record<string, () => void>> {

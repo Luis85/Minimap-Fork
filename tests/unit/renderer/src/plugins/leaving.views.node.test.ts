@@ -4,13 +4,15 @@
  */
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { effectScope } from 'vue'
+import { effectScope, ref, shallowRef } from 'vue'
 import { fakeApi } from '@tests/unit/api-module'
 import type { FakeApi } from '@tests/unit/fake-api'
+import { useCanvasLeave } from '@src/renderer/src/composables/use-canvas-leave'
 import { closePaneKindPanes } from '@src/renderer/src/composables/use-closing-pane-kinds'
 import { corePlugins } from '@src/shared/plugins'
 import { draftView, fileView, settle, slowSave } from '../frame/leave-probe.testutil'
 import { useAnswerPluginLeaving } from '@src/renderer/src/plugins/leaving'
+import { useEditingStore } from '@src/renderer/src/stores/editing'
 import { useLeaveGuardsStore } from '@src/renderer/src/stores/leave-guards'
 import { usePluginRegisterStore } from '@src/renderer/src/stores/plugin-register'
 import { useViewStore } from '@src/renderer/src/stores/view'
@@ -182,6 +184,24 @@ describe('Was das Abschalten nicht mitnimmt', () => {
     expect(useViewTabsStore().tabs.list.map(({ view }) => view.kind)).toEqual(['andere.a'])
   })
 
+  it('ein fester Tab mit altem Seitenwächter bleibt wie bisher, wenn im losen nichts verloren geht', async () => {
+    await openPage('tafel')
+    await useViewTabsStore().keepTab(useViewTabsStore().frontTab!.id)
+    const kept = useViewTabsStore().frontTab!.id
+    await openPage('andere.a')
+    await useViewTabsStore().showTab(kept)
+    useLeaveGuardsStore().guardPage(
+      async () => true,
+      () => true
+    )
+    expect(await off(1)).toBe(true)
+    expect(useViewTabsStore().tabs.list.map(({ kind, view }) => [kind, view.kind])).toEqual([
+      ['kept', 'tafel'],
+      ['loose', 'grid']
+    ])
+    expect(useViewStore().view.kind).toBe('grid')
+  })
+
   it('läuft die Erweiterung in diesem Fenster nicht, etwa mit einem anderen Ordner, steht nichts entgegen', async () => {
     api.emit('app.pluginLeaving', { requestId: 7, plugin: 'ordner-erweiterung' })
     await settle()
@@ -300,4 +320,31 @@ describe('Was das Abschalten nicht mitnimmt', () => {
     closePaneKindPanes(corePlugins, 'probe', 'Probe')
     expect(useViewStore().panes.flatMap(({ content }) => content ?? [])).toEqual([])
   })
+
+  it.each(['save', 'discard'] as const)(
+    'auch eine Canvas: Nach „%s“ schließt ihr Feld, nur mit einer neuen Eingabe bleibt es',
+    async (choice) => {
+      for (const goesOn of [false, true]) {
+        await show('a.probe')
+        const pane = useViewStore().panes[0]!.id
+        const doc = shallowRef<object>({ nodes: ['alt'] })
+        const dirty = ref(true)
+        const edit = { editing: ref<string>(), draft: ref(''), end: () => undefined, hasUnsaved: () => false }
+        const canvas = { doc, dirty, flush: async () => ((dirty.value = false), true) }
+        const parts = { path: 'a.probe', usable: () => true, canvas, edit, release: () => undefined }
+        const leave = effectScope().run(() => useCanvasLeave(parts as never))!
+        useLeaveGuardsStore().registerLeaveGuard(pane, leave.confirmLeave, leave.hasUnsaved, leave.prepareLeave)
+        const going = off(goesOn ? 2 : 1)
+        await vi.waitFor(() => expect(useEditingStore().asking).toBeDefined())
+        useEditingStore().asking!.resolve(choice)
+        expect(await going).toBe(true)
+        if (goesOn) {
+          doc.value = { nodes: ['alt', 'neu'] }
+          dirty.value = true
+        }
+        closePaneKindPanes(corePlugins, 'probe', 'Probe')
+        expect(useViewStore().panes).toHaveLength(goesOn ? 1 : 0)
+      }
+    }
+  )
 })
