@@ -14,6 +14,8 @@ Teil des Epics „Cross Cutting Concerns“. Die Tickets kamen am 17. Dezember 2
 
 ## Pläne
 
+- [Speicher und Reaktionszeit bei langen Sitzungen](specs/speichernutzung.md) · Tickets 13 bis 16.
+
 - [Einstieg der Oberfläche verkleinern](specs/einstieg-verkleinern.md) (24. Dezember 2026): Tickets 07 bis 12.
 
 ## Recherchen
