@@ -159,7 +159,8 @@ it('schließt das Fenster während der Prüfung oder zeigt es einen anderen Ordn
   for (const leave of ['schließen', 'wechseln']) {
     const { route, request, finish, sender, files, details, info, parts } = setup()
     finish()
-    details.mockImplementation(async () => {
+    // Erst bei der letzten Lesung, unmittelbar vor dem Schreiben.
+    details.mockResolvedValueOnce(info).mockImplementation(async () => {
       if (leave === 'schließen') sender.close()
       else parts.registry.environmentOf = () => ({ path: other, name: 'Anders' })
       return info
