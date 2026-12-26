@@ -1,6 +1,7 @@
 /**
- * Vertrauen je Ordner für den Lader der Nutzer-Erweiterungen (erweiterungen/11, Q7): der Hash über den Inhalt einer
- * Erweiterung unter `.minimap/extensions/<id>/` und das gespeicherte Vertrauen in `userData/extension-trust.json`.
+ * Vertrauen je Ort für den Lader der Nutzer-Erweiterungen (erweiterungen/11, 97, Q7, E227): der Hash über den Inhalt
+ * einer Erweiterung unter `.minimap/extensions/<id>/` oder `userData/extensions/<id>/` und das gespeicherte Vertrauen in
+ * `userData/extension-trust.json`, je Umgebung oder für die Nutzerdaten des Profils (`TrustOwner`).
  *
  * Der Inhalt ist jede Datei im Ordner der Erweiterung, auch in Unterordnern (Manifest, Bündel, Teile davon); Verweise
  * zählen nicht und werden nicht geliefert, ebenso wenig Ordner `node_modules` (erweiterungen/13): Dort liegen die
@@ -11,7 +12,7 @@
  * Was nicht lesbar ist, gilt als nicht vertraut; Scheitern beim Speichern ist ein Grund, kein Wurf.
  */
 import { childEntry, type AbsolutePath, type EntryPath } from '../../../shared/brands'
-import { contentText, trustedAfter, type TrustedHashes } from '../../../shared/extension-api/trust'
+import { contentText, trustedAfter, type TrustedHashes, type TrustOwner } from '../../../shared/extension-api/trust'
 import type { Refused } from '../../../shared/file-problem'
 import type { ExtensionProfile } from '../../ports/extension-profile'
 import type { EnvironmentFiles } from '../../ports/environment-files'
@@ -38,12 +39,12 @@ export type SaveResult = { saved: true } | Refused<'failed'>
 interface ExtensionTrust {
   /** Der Inhalt des Ordners `folder` in `root`; `undefined`, wenn er sich nicht ganz lesen lässt. */
   contentOf(root: AbsolutePath, folder: EntryPath): Promise<ExtensionContent | undefined>
-  /** Die vertrauten Hashes der Umgebung; `undefined`, wenn ihr nicht vertraut wird oder nichts lesbar ist. */
-  trusted(environment: AbsolutePath): TrustedHashes | undefined
+  /** Die vertrauten Hashes; `undefined`, wenn `owner` nicht vertraut wird oder nichts lesbar ist. */
+  trusted(owner: TrustOwner): TrustedHashes | undefined
   /** Vertraut den bestätigten Hashes, zu den bisherigen; nur für die Erweiterungen in `present`. */
-  trust(environment: AbsolutePath, confirmed: TrustedHashes, present: readonly string[]): SaveResult
-  /** Nimmt das Vertrauen für die Umgebung zurück. */
-  revoke(environment: AbsolutePath): SaveResult
+  trust(owner: TrustOwner, confirmed: TrustedHashes, present: readonly string[]): SaveResult
+  /** Nimmt das Vertrauen zurück. */
+  revoke(owner: TrustOwner): SaveResult
 }
 
 const hex = (buffer: ArrayBuffer): string =>
@@ -111,8 +112,7 @@ export function createExtensionTrust({ files, data }: Options): ExtensionTrust {
       return { hash: await digestOf(contentText(pairs)), digests: new Map(pairs.map((one) => [one.path, one.digest])) }
     },
     trusted,
-    trust: (environment, confirmed, present) =>
-      save(environment, trustedAfter(trusted(environment), confirmed, present)),
-    revoke: (environment) => save(environment, undefined)
+    trust: (owner, confirmed, present) => save(owner, trustedAfter(trusted(owner), confirmed, present)),
+    revoke: (owner) => save(owner, undefined)
   }
 }
