@@ -190,3 +190,17 @@ it('lässt einen freien nativen Chat nach zwei geordneten Neustarts wieder schre
     await next.close()
   }
 })
+
+it('gibt eine direkte PTY erst nach dem bestätigten Ende des Anbieters wieder frei', () => {
+  const { book, open } = setup()
+  const handle = sid('gemini')
+  book.terminal({ ...place, handle, provider: 'gemini', kind: 'terminal', owner: 'window', terminalId: 'pty' }).live()
+  book.shutdown()
+  const next = open()
+  const ownership = createSessionOwnership(next)
+  const row = { id: handle, cwd: place.cwd, lastActivity: 1, archived: false }
+  expect(next.project(place.environment, { ...row, status: undefined }).unclear).toBe(true)
+  expect(ownership.reserve(handle, 'terminal')).toBeUndefined()
+  expect(next.project(place.environment, { ...row, status: 'ended' }).status).toBe('ended')
+  expect(ownership.reserve(handle, 'terminal')).toBeDefined()
+})

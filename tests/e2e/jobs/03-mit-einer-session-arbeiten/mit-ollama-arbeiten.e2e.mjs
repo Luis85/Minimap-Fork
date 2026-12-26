@@ -94,7 +94,7 @@ test.describe('Mit einer Session arbeiten › Mit Ollama arbeiten', () => {
         await composer.fill('Weitere Notiz ' + round)
         await composer.press('Enter')
       }
-      await byRole('button', 'Einmal erlauben').click()
+      if (round === 1) await byRole('button', 'Einmal erlauben').click()
       await expect(
         page().getByText('The title of the README.md file is "Minimap".', { exact: true }).filter({ visible: true })
       ).toHaveCount(round)
