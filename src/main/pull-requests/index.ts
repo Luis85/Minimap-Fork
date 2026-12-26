@@ -372,7 +372,7 @@ export function createPullRequests(parts: PrParts) {
     }
   }
 
-  const create = createCreation(parts)
+  const { create, damageOn } = createCreation(parts)
 
   return {
     list: (root: AbsolutePath) => using<PrSnapshot>(root, false, async (w) => ({ value: w.view })),
@@ -415,6 +415,12 @@ export function createPullRequests(parts: PrParts) {
         // Eine Liste, die gerade noch geholt wird, kennt das neue Label nicht.
         if (!refused && 'value' in bound) synchronize.written(bound.value)
         return refused ? { reason: refused } : { value: null }
+      }),
+    /** Ob für den Branch ein Pull Request entstehen darf oder eine beschädigte Akte es verhindert (E298). */
+    permits: (root: AbsolutePath, branch: string) =>
+      using<true>(root, false, async (w) => {
+        const damage = await damageOn(w, branch)
+        return damage ? { reason: 'damaged', damage } : { value: true }
       }),
     create: (root: AbsolutePath, input: PrCreate) => using<PullRequest>(root, true, (w) => create(w, input))
   }

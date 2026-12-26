@@ -83,7 +83,7 @@ export function createCreation(parts: PrParts) {
     const found = w.view.items.find((p) => open(p) && p.branch === input.branch)
     return found && duplicate(found, input)
   }
-  return async function create(w: Workspace, input: PrCreate): Promise<PrResult<PullRequest>> {
+  async function create(w: Workspace, input: PrCreate): Promise<PrResult<PullRequest>> {
     const { contextId, branch, base } = input
     const failure = await validate(w, input)
     if (failure) return { reason: failure }
@@ -107,4 +107,5 @@ export function createCreation(parts: PrParts) {
     }
     return stored
   }
+  return { create, damageOn }
 }

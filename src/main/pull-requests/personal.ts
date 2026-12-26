@@ -4,7 +4,7 @@ import type { PersonalTarget, PrResult, PullRequest } from '../../shared/pull-re
 import type { PersonalGit } from '../ports/personal-git'
 import type { PrParts, createPullRequests } from './index'
 
-type Service = Pick<ReturnType<typeof createPullRequests>, 'list' | 'create'>
+type Service = Pick<ReturnType<typeof createPullRequests>, 'list' | 'create' | 'permits'>
 type Result = PrResult<PersonalTarget>
 interface Scope {
   parts: PrParts
@@ -107,9 +107,11 @@ async function resolve(scope: Scope): Promise<Result> {
   return prepare(scope, saved.output)
 }
 async function prepare(scope: Scope, saved: Binding | undefined): Promise<Result> {
-  const { root, git } = scope
+  const { root, git, service } = scope
   const username = saved?.username ?? (await git.username())
-  const found = await git.checkout(root, username)
+  // Vor jeder Wirkung: Legte erst `create` das Veto ein, blieben Branch, Worktree, Arbeitsstand und Zuordnung zurück.
+  const permitted = saved ? undefined : () => service.permits(root, 'workspaces/' + username)
+  const found = await git.checkout(root, username, permitted)
   if ('reason' in found) return saved && found.reason === 'unsupported' ? unavailable : found
   if (found.value === root) return conflict
   const result = saved ? { value: saved } : await provision(scope, found.value, username)
