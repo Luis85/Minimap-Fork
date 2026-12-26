@@ -171,7 +171,7 @@ export async function serveProfile({ tray = false, display = canOpenWindows, cha
 
   /** Startet die App neben dem Kern, bis dessen Fenster offen ist, und öffnet darin eine Umgebung. */
   async function openProject() {
-    await mkdir(project)
+    await mkdir(project, { recursive: true })
     await writeFile(join(project, 'notiz.txt'), 'Notiz')
     await openApp()
     await expect.poll(() => inCore('return windows().length')).toBe(1)

@@ -143,3 +143,58 @@ if (canOpenWindows)
       await expect.poll(profile.doorOpen, ready).toBe(false)
     })
   })
+
+if (canOpenWindows && !rootWithoutSandbox)
+  test('Nach einem Absturz im Lauf gibt Fortsetzen im Chat denselben Verlauf frei', async () => {
+    const profile = await serveProfile({ chats: true })
+    try {
+      const first = profile.serve()
+      await expect.poll(first.text, ready).toContain('Kern bereit')
+      await profile.openProject()
+      const phase = await profile.inPage(`(async () => {
+        const api = window.minimap.native
+        const { value } = await api.open('codex')
+        const { sessionId } = value.snapshot
+        await api.rename({ sessionId, name: 'Migration' })
+        const result = await api.start({
+          sessionId, commandId: 'migration', prompt: 'Migration läuft', references: [],
+          options: { model: 'm', profile: 'read-only', effort: null }
+        })
+        return result.value?.snapshot.phase ?? result.reason
+      })()`)
+      expect(phase).toBe('active')
+      await first.signalCore('SIGKILL')
+      await expect.poll(first.exitCode, ready).toBeDefined()
+      const second = profile.serve()
+      await expect.poll(second.text, ready).toContain('Kern bereit')
+      await profile.openProject()
+      const read = profile.inPage
+      await expect
+        .poll(
+          () =>
+            read(`(() => {
+        if (!document.querySelector('#session-tree')) document.querySelector('#ribbon-workspace')?.click()
+        const row = [...document.querySelectorAll('#session-tree [role=treeitem]')].find(el => el.textContent.includes('Migration'))
+        row?.click()
+        return !!row
+      })()`),
+          ready
+        )
+        .toBe(true)
+      const resume =
+        "[...document.querySelectorAll('footer button')].find(el => el.textContent.trim() === 'Fortsetzen')"
+      await expect.poll(() => read('!!' + resume), ready).toBe(true)
+      await read(resume + '.click()')
+      await expect
+        .poll(
+          () =>
+            read(
+              `document.body.innerText.includes('Migration läuft') && !!document.querySelector('textarea[aria-label="Nachricht"]:enabled')`
+            ),
+          ready
+        )
+        .toBe(true)
+    } finally {
+      await profile.close()
+    }
+  })
