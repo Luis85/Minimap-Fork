@@ -1,10 +1,38 @@
 # Restarbeit der Sitzung Improvement
 
-Stand 26. Dezember 2026, 09:20 UTC, zur Pause. Diese Datei trägt, was bisher nur auf dem Rechner der Sitzung lag: die Befunde der Prüfer mit Belegen und die vorbereiteten Aufträge. Sie ist kein Ticket und entscheidet nichts. Pfade unter `/tmp/claude-0` in den Texten gibt es auf anderen Rechnern nicht; was sie enthielten, steht hier, soweit es zu offener Arbeit gehört.
+Endstand 26. Dezember 2026, 09:50 UTC. Die Sitzung wird archiviert; die offenen Reste gehören zu Paket 02 (Branch `paket/02-offene-fehler`). Diese Datei trägt, was bisher nur auf dem Rechner der Sitzung lag: die Befunde der Prüfer mit Belegen und die vorbereiteten Aufträge. Sie ist kein Ticket und entscheidet nichts. Pfade unter `/tmp/claude-0` in den Texten gibt es auf anderen Rechnern nicht; was sie enthielten, steht hier, soweit es zu offener Arbeit gehört.
 
 Vor dem Bauen am aktuellen Code prüfen, ob ein Befund noch besteht: Diese Liste ist eine Momentaufnahme.
 
 Basis für alles ist `pr-369/stand-m3`. Regeln für Schreiber stehen in `.claude/skills/factory/writer-rules.md`.
+
+## Branches
+
+„Geprüft“ heißt: ein unabhängiger Agent hat versucht, die Behebung zu widerlegen. „Konflikt“ ist eine Merge-Probe gegen `pr-369/stand-m3` auf `91b2c11fb0`.
+
+| Branch (`pr-369/…`) | Commit | Inhalt | Stand | Geprüft | Konflikt |
+| --- | --- | --- | --- | --- | --- |
+| `befunde-akten-gesamt-3` | `7c597c1230` | M2-86, M2-96, REL-153, AG-1 bis AG-5 | fertig, beim Review M2 | ja; M2-96 (nur die Zahl im Regeltest) nein | `docs/architecture.md` |
+| `befunde-zugriff-fenster` | `f853f10c1c` | REL-148, REL-149, REL-152 | fertig, beim Review M2 | ja; Commit `861c928368` („Alle beenden“) nein | keiner |
+| `befunde-rel-155` | `213188efa8` | REL-155 | fertig, beim Review M2 | ja | keiner |
+| `befunde-rel-146` | `756df08817` | REL-146, REL-150 | fertig, ganz in `befunde-akten-gesamt-3` enthalten; einzeln nicht mehr nötig | ja | `src/main/pull-requests/files.ts` |
+| `befunde-ticket-kopf-4` | `8772de7ebf` | workflow-board/92, TK1 bis TK7; enthält `befunde-kit-schreiben` bis `-4` | hält: M2-97, M2-98 (P1), M2-99 bis M2-104, TK8 bis TK10 (P2) | ja | `docs/architecture.md` |
+| `befunde-rel-154b` | `cfeb3e9fb2` | REL-154 (P0) mit Rest zu native-pull-requests/35 | gebaut, `liefern`, `quality:change` und 1420 Regeltests grün; es fehlt die Prüfung, danach zwei P2 (rel-154c) | nur der erste Teil (`60a553ed58`) | keiner |
+| `befunde-release-texte-3` | `21e21fa221` | REL-140 bis REL-145, RT1 bis RT5 | gebaut, `liefern` grün bis auf den root-Test, `quality:change` und 1420 Regeltests grün; es fehlt die Prüfung von RT4 und RT5 | RT4, RT5 nein | keiner |
+| `befunde-akten-rumpf-zahlen` | `cfd00caaa3` | AG9, AG10, freier Teil von native-pull-requests/36 und 37 (M2-37, M2-38) | halb: Der Rest nach E306 und E307 fehlt (Auftrag unten). Drei Regeltests rot, das ist M2-96: `befunde-akten-gesamt-3` hineinmergen | nein | keiner; mit `befunde-akten-gesamt-3` nur `docs/architecture.md` |
+| `befunde-agent-gruende-4` | `b8f923c7fe` | agents-actors-and-personas/71: AG1 bis AG5, M2-24, M2-26 | offen: Rest von AG1 (AG6), AG7, AG8 (Auftrag unten); noch keine Lieferprüfung auf stand-m3 | ja | `src/main/agents/journal.ts` |
+
+Der „root-Test“ ist `tests/unit/main/explorer/file-list.platform.test.ts` („zählt die Ordner, die sich nicht lesen lassen“). Er ist nur rot, wo die Tests als root laufen.
+
+## Nicht begonnen
+
+- dateien/98 (P0): erst nach oberflaechen-architektur/23.
+- dateien/99 (P0): laut Rahmen-Sitzung frei, Auftrag unten.
+- AG-6b (native-pull-requests/29) zusammen mit M2-87 bis M2-91: gleiche Dateien wie 36 und 37, darum danach.
+- REL-139 (agenten-zugriff/69), M2-92 bis M2-95, M2-39 (Rest), M2-55 und M2-56, REL-159 bis REL-162, REL-147 (Rest) und ZF1.
+- Kit-Schreiben 5: Köpfe über 40.000 Token beim Schreiben ablehnen, Lesen unverändert, Datei bytegleich, der Nutzer sieht den Grund; ebenso `MAX_RELEASE_TOKENS`; KIT-24 neu messen.
+- REL-151: erst nach dem Merge mit dem App-Rahmen.
+- M2-27, M2-28, AGENT-13, KIT-18, KIT-29, MCP41-6, AGENT-27, AGENT-37, REL-12, AGENT-N7; Lücke in der Sperre von `scripts/lib/file-lock.mjs`; `alreadyLinked` bei unlesbarer Kopie.
 
 ## REL-154, Reste (rel-154c), Branch `pr-369/befunde-rel-154b`
 
@@ -223,6 +251,36 @@ Beide Zeilen stehen unverändert in 03d18f729. Der Zufallstest zeigt Akten mit B
 - no-access und access-revoked nennen keinen Ausweg. Soll es je Ursache einen Text geben?
 - RT2: Hat ein Schreibversuch schon „Steuern“ angefragt, nennt der Lesebefehl trotzdem grant; grant antwortet dann request-higher und verweist aufs Fenster. Die CLI kann das nicht unterscheiden, weil die Tür die angefragte Stufe nicht mitschickt. Reicht das?
 
+### rel-154b, Endstand
+
+- Blocker und Ziel-Branch folgen ohne eigene Eingabe weiter still der Akte und fragen nur bei eigener Änderung. Auftragsgemäß unverändert; das Ticket nennt nur die drei Felder des Formulars. Soll dort dieselbe strenge Regel gelten?
+
+### release-texte-3, Endstand
+
+- Frage zu RT4: Der Arbeitsordner eines Laufs (run.workdir) zählt in belongsToCaller weiter ungeprüft. Wird sein Worktree während der Session gelöscht und durch ein anderes Projekt ersetzt, wirkte --folder darauf noch am Projekt der Session. Ob dort nur echte Worktrees gelten sollen, trägt der Auftrag nicht; nicht geändert.
+- Zum Prüfen, Merge aebde85215: Konflikte in 9 Dateien. Weil agenten-zugriff/46 'Steuern' jetzt auch im Terminal von minimap serve erteilt, heißt es in der Hilfe nicht mehr 'nur im Fenster erteilt', sondern 'nur auf Anfrage erteilt, im Terminal von minimap serve oder im Fenster'. access-pending unter 'Steuern' nennt für ein Client-Token drei Wege: Terminal von serve, token grant, Fenster.
+- Geänderte Erwartungen, alle aus dem Zusammenführen: face-parity.test.ts:277 (Text access-pending mit beiden Wegen); minimap-serve.test.ts, Hilfe zu serve (Optionen und Dreischritt) und 'Kern läuft schon; gehört er zur App, endet er mit ihr' im Test zu --folder; serve-core.folders.test.ts:110, Commit 21e21fa221 (--folder auf ein fremdes Projekt ist nach REL-143 outside-scope statt Erfolg; dass nichts geöffnet wird, prüft der Test weiter). Die übrigen Zeilen im Lieferzettel stammen aus release-texte und release-texte-2.
+- origin/pr-369/stand-m3 steht inzwischen auf 91b2c11fb0 und ist nicht enthalten, weil der Auftrag nur den Merge am Anfang nennt. Eine Merge-Probe (git merge-tree) lief ohne Konflikt; getestet ist der Stand danach nicht.
+- Abweichung: cli-face.ts lag nach Merge und RT5 über 400 Zeilen. cliLanguage steht darum unverändert in der neuen Datei cli-language.ts und wird von cli-face.ts weiter exportiert.
+
+### akten-rumpf-zahlen, Endstand
+
+- Ticket 36, Frage 1 (eigener Text unter 'Kommentare auf GitHub' beim Abgleich), nicht gebaut: Der Abgleich baut den Spiegel weiter neu auf, eigener Text darin geht wie bisher verloren. Spiegel und übriger Text sind in withoutMirror und syncedBody getrennt. Behalten, ablehnen oder melden wäre jeweils eine kleine Änderung an dieser Stelle.
+- Ticket 36, Frage 2 (wem die erste Überschrift gehört), nicht gebaut: Sie entsteht weiter aus dem Titel. Gehört sie dem Menschen, sind readBody, renderWithBody und writeRecord anzupassen; gehört sie Minimap, bleibt es so.
+- Ticket 36, Frage 3 (gehört ein Abschnitt wie '## Kommentare' aus der Beschreibung zur gezeigten Beschreibung), nicht gebaut: Die Anzeige endet weiter an der ersten solchen Überschrift (shownPart). Das Formular löscht den nicht gezeigten Teil nicht. Veröffentlichen und Übertragen aus Minimap senden weiter nur den gezeigten Teil. Bei Ja genügt es im Wesentlichen, shownPart alles zeigen zu lassen; bei Nein bleibt es so.
+- Ticket 37 (was eine Zahl ohne Anführungszeichen in einem bekannten Textfeld bedeutet), nicht entschieden: Skript und Minimap lehnen ab, die Datei bleibt bytegleich. Soll sie als Text gelten, ändern sich numberField im Skript und das Schema in pull-request-record.ts. Bei anderen Textfeldern unter github, etwa labels oder head_sha, behält das Skript die Schreibweise, während Minimap die Akte ablehnt.
+- Der Regeltest wege-in-den-auftrag zählt für src/main/pull-requests/files.ts 3 Fragen nach dem Datenordner, im Code stehen 4. Das ist schon auf 3c24be7360 und auf pr-369/befunde-akten-gesamt-3 rot. Auf stand-m3 allein stehen 3. Die Zahl hochzusetzen hieße, die Liste eines Regeltests zu ändern, darum habe ich es gelassen. Wer entscheidet, ob 4 richtig ist?
+- Bitte gegenlesen, geänderte bestehende Erwartungen, alle durch den Befund: (1) pr-record-app.test.ts, 'abweichend-kennung.md': ['description'] zu [], weil das Skript die Kennungszeile ohne 'pr-' jetzt erkennt und der Rumpf sonst mit jedem --set wuchs (M2-37). (2) files.test.ts:139, 1.1/1000/31 zu 1.10/1e3/0x1F (M2-38). (3) yaml-comments.test.ts, 'bei zwei Platzhaltern', '"1": 2' zu '1: 2' (M2-38). (4) pr-record-einzeln.test.ts:81, 'passt nicht' zu 'Im Feld claim.pending_assignees steht eine Zahl', weil die Meldung das Feld nennen soll (M2-38); der alte Fall steht mit einem Abschnitt statt einer Zahl daneben. Die übrigen Zusicherungen, die 'liefern' nennt, stammen aus den Branches darunter.
+- stand-m3 rückte während der Arbeit zweimal vor, und 'liefern' verlangte den Merge. Beide Merges hatten Konflikte in docs/architecture.md; ich habe beide Seiten behalten. Vor dem Zusammenführen bitte prüfen, ob stand-m3 oder gesamt-3 (dort 2 neuere Commits) weiter sind.
+- Eigene, nicht gepushte Commits zu 36 und 37 habe ich vor den Merges lokal nachgebessert (amend und Zurücksetzen von Zwischenständen), fremde Commits nicht. Falls 'kein Umschreiben von Geschichte' auch das meinte: Es ist geschehen.
+- Bekannte Grenzen bei M2-37: Alte Akten ohne Endezeile, deren Beschreibung sich geändert hat, behalten den alten Rest unter einer genau gleichen Überschrift. Mehrere Änderungen von Hand innerhalb der Beschreibung bleiben alle stehen, eher doppelt als verloren. Ein Titel mit Zeilenumbruch ist nicht behandelt.
+
+Zu akten-rumpf-zahlen: Die Fragen zu 36 und 37 hat der Nutzer am 26. Dezember beantwortet (E306, E307). Die Zahl 4 im Regeltest ist richtig, siehe M2-96.
+
+### rel-155
+
+- `restoreState` fehlt in den Vorlagen von `get_docs`. Soll es hinein?
+
 ## Vorbereitete Aufträge
 
 ### dateien/99 (ENTWURF-2, P0)
@@ -250,7 +308,7 @@ Eigene Zufallsfolgen über echten Stores und einer nachgebauten Platte mit verz�
 
 Befunde: M2-37 (P1) und M2-38 (P1), der bisher offene Teil. Andere nicht
 
-Basis: ENDSTAND VON akten-rumpf-zahlen EINSETZEN
+Basis: `pr-369/befunde-akten-rumpf-zahlen` (`cfd00caaa3`)
 
 Quelle: Tickets native-pull-requests/36 und /37 in der Fassung auf origin/pr-369/entscheidungen-307 (ce52b5ae35d7aeaf75558f4f7fbc917bb14160f6; vorher git fetch), ganz lesen: ihre Abnahmekriterien sind der Maßstab. Dazu E306 (36) und E307 (37) in .scratch/architecture/specs/zielarchitektur.md auf demselben Branch. Voriger Auftrag und Regeln: /tmp/claude-0/s/472234148369/scratchpad/as3.json
 
