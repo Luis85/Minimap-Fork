@@ -67,10 +67,11 @@ Gerade vergebene Dateien, bitte sonst niemand ändern:
 
 ## Umsetzung
 
-**Stand:** (12:31 UTC, 26. Dezember 2026) Paket 03, Branch `paket/03-board`, Teillieferung `25e97695`; `c0b767455b` ist darin.
+**Stand:** (12:47 UTC, 26. Dezember 2026) Paket 03, Branch `paket/03-board`, Teillieferung `54eb9880`; `b65a2fcf` (stand-m3 mit Paket 01) ist darin. Typen des Hauptprozesses und `check:push` grün.
 
 - In der Prüfspalte: agenten-zugriff/44 und 48, workflow-board/75. Nutzbar, ein Kriterium offen: agenten-zugriff/42.
-- Neu in der Teillieferung: workflow-board/71, 77, 78 und 79 (Code; bei 79 fehlen Doku und Belege, dazu ist eine Frage beim Nutzer).
+- Neu in der Teillieferung: die Befunde deiner Gegenprüfung von `e4353d9983` (view.capture, Instanz statt Kennung, Aufruf ohne Umgebung; der Export war schon weg) und Doku und Belege zu workflow-board/79.
+- Gebaut, noch nicht in der Prüfspalte: workflow-board/71, 77, 78 und 79. Bei 71 und 79 ist nur „Vor dem Bau bestätigt“ offen, bei 79 dazu eine Frage an den Nutzer zur Form der Belege (steht im Ticket).
 - In Arbeit: geteilte-domaene/11, Nacharbeit zu 77 und 42, eigene Gegenprüfung von 42, 44, 48, 71, 75, 77 und 78.
 - Ebenfalls in Arbeit: workflow-board/73, danach in zwei Strängen 72 und 80 bis 87 sowie 88 bis 91.
 - Nicht geprüft: gemeinsamer E2E-Lauf, `npm run check`, `quality:change`; Windows und macOS gar nicht.
