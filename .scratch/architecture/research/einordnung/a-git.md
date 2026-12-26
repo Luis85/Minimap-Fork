@@ -97,7 +97,7 @@ Lesart: **Stufe** nach A11 (`see` für Lesen, `control` für Schreiben; „nur `
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `gitActions.discardPreview` | Liefert die Prüfsumme der Auswahl vor dem Verwerfen | lesend | `see` | Ergebnis | vom Fenster |  (Anfrage, mit `reads`) | G1 |
 | `gitActions.answer` | Beantwortet die Rückfrage eines laufenden Git-Laufs | fensterprivat | – | – | nur Fenster | Antwort auf `gitActions.question` (der Hauptprozess fragt, das Fenster antwortet). Im Katalog wird die Rückfrage ein Grund `confirm` oder ein Argument von `run`. (Nachricht, ohne `reads`) | – |
-| `gitActions.requirement` | Prüft Git-Installation und Repository der Umgebung | lesend | `see` | Strom (heute Ergebnis, Änderungen als `gitActions.installationChanged`) | vom Fenster | `refresh` prüft die Installation neu. (Anfrage, mit `reads`) | G1 |
+| `gitActions.requirement` | Prüft Git-Installation und Repository der Umgebung | lesend | `see` | Strom (heute Ergebnis, Änderungen als `gitActions.installationChanged`) | vom Fenster, auf der Startseite ohne | `refresh` prüft die Installation neu. (Anfrage, mit `reads`) | G1 |
 | `gitActions.run` | Führt eine Git-Aktion im Hauptordner aus | schreibend | `control` | Ergebnis + Strom (heute `gitActions.output`, `prompt`, `publishing`, `question`) | vom Fenster, dazu Zustand je Fenster | 26 Arten von `stage` und `commit` bis `force-push`. Läuft je Seite und `requestId`, sichtbare Läufe in einem PTY; Rückfragen gehen an das Fenster. Danach liest jedes Fenster des Ordners den Checkout neu. Startet keine Session. (Anfrage, ohne `reads`) | G3 |
 | `gitActions.input` | Tippt in das Terminal eines sichtbaren Git-Laufs | fensterprivat | – | – | nur Fenster | Byte-Strom eines Terminals; oft Anmeldedaten. (Nachricht, ohne `reads`) | – |
 | `gitActions.resize` | Setzt die Größe dieses Terminals | fensterprivat | – | – | nur Fenster | Bildschirm eines Terminals. (Nachricht, ohne `reads`) | – |
@@ -174,3 +174,23 @@ Stand: 25. Dezember 2026, gelesen auf `origin/main` `b26e44f0d`. Pull Request #3
 | `pullRequests.cancel` | neu; bricht nur eigene Abrufe ab | keine Operation, Abbrechen des Aufrufs | git/14 |
 
 „Tiefe Bindung an ein Fenster“ gilt damit auch hier: `sync` und `inspect` enden mit dem Fenster, das sie begann. Begründungen und die Antworten zu AD2 und AD12 (E288): [Einordnung von Azure DevOps](c-azure-devops.md).
+
+## Nachtrag: am Dienst bestätigt für git/08 (Gruppe G1)
+
+Stand: 26. Dezember 2026, vor dem Bau gelesen: Route, Dienst (`src/main/git/git-bar.ts`, `git-requirement.ts`, `panel-discard.ts`, `panel-push.ts`, `panel-delete.ts`) und die Befehle des Adapters (`git-bar-commands.ts`, `explore.ts`, `git-cli.ts`). Alle dreizehn Einträge sind lesend mit Stufe `see`: Kein Befehl schreibt, sperrt den Index oder spricht mit einem Remote. Für diese Zeilen gilt zusätzlich zur Tabelle:
+
+| Eintrag | Operation | Bestätigt | Was die Tabelle nicht sagt |
+| --- | --- | --- | --- |
+| `gitActions.discardPreview` | `git.discard-preview` | lesend, `see`, Ergebnis | liest den Inhalt der Auswahl für die Prüfsumme; `null`, wenn sie sich nicht verwerfen lässt |
+| `gitActions.requirement` | `git.watch-requirement` | lesend, `see`, Strom | **abweichend:** Umgebung vom Fenster, wahlweise ohne: Die Startseite fragt nur nach der Installation. Die Operation gilt darum für das ganze Profil (`wholeProfile`) |
+| `gitActions.sessionsInFolder` | `git.sessions-in-folder` | lesend, `see`, Ergebnis | braucht die Worktrees: Ohne deren ersten Blick zählte eine Session im Worktree zum Hauptordner |
+| `gitBar.compare` | `git.compare` | lesend, `see`, Ergebnis | nennt Dateien und Patch |
+| `gitBar.inspect` | `git.inspect` | lesend, `see`, Ergebnis | 13 Arten; `tree`, `ignored`, `unmerged` und `blame` nennen Dateien, auch frühere Namen; `address` nur Adressen ohne Anmeldedaten |
+| `gitBar.workingState` | `git.working-state` | lesend, `see`, Ergebnis | nennt Dateien |
+| `gitBar.history` | `git.history` | lesend, `see`, Ergebnis | nimmt einen Pfad als Filter |
+| `gitBar.commit` | `git.show-commit` | lesend, `see`, Ergebnis | heißt nicht `git.commit`: Den Namen erwartet man beim Schreiben (git/09) |
+| `gitBar.diff` | `git.diff` | lesend, `see`, Ergebnis | Git nimmt als Pfad auch einen Ordner; der Patch nennt dann alle Dateien darin |
+| `gitBar.stashes` | `git.stashes` | lesend, `see`, Ergebnis | nennt keine Dateien |
+| `gitBar.stashFiles` | `git.stash-files` | lesend, `see`, Ergebnis | nennt Dateien |
+| `gitBar.syncInfo` | `git.sync-info` | lesend, `see`, Ergebnis | nur Namen der Remotes, keine Adressen |
+| `gitBar.branches` | `git.branches` | lesend, `see`, Ergebnis | nennt den Ordnernamen des Worktrees, der einen Branch hält |
