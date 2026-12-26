@@ -6,12 +6,12 @@ import type { AbsolutePath } from '../../shared/brands'
 import { agentView, type PathCaller } from '../ports/data-folder'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { TicketImages } from '../ports/ticket-images'
-import type { Board } from './board'
+import type { BoardState } from './board'
 import { readTicketImage } from './images'
 import { copyOfTicket } from './worktree-board'
 
 interface TicketImageParts {
-  board: Pick<Board, 'state'>
+  board: { readonly state: Pick<BoardState, 'worktreesOf'> }
   files: EnvironmentFiles
 }
 

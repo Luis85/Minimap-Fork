@@ -86,5 +86,8 @@ const noBoard: AgentBoard = () => ({ read: unasked, config: unasked, create: una
 export const noServices: EnvironmentServices = servicesWith(noBoard)
 
 /** Nur die Bilder der Tickets, über dem Board eines Tests mit seinen Worktrees (workflow-board/74). */
-export const ticketImagesOver = (files: EnvironmentFiles, state: BoardState): EnvironmentServices =>
+export const ticketImagesOver = (
+  files: EnvironmentFiles,
+  state: Pick<BoardState, 'worktreesOf'>
+): EnvironmentServices =>
   servicesWith(noBoard, (environment) => createTicketImages({ board: { state }, files }, environment))
