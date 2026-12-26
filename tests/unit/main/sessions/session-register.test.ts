@@ -235,3 +235,19 @@ it('begrenzt beendete Einträge, behält offene und unklare Sessions, Ketten und
   next.start({ ...input, handle: oldest.id })
   expect(createSessionOwnership(next).reserve(oldest.id, 'test')?.fence).toBeGreaterThan(first.fence)
 })
+
+it('gleicht eine weiterlaufende Hintergrund-Session erst mit der nächsten Anbieterliste ab', () => {
+  const { book, open } = setup()
+  const id = sid('background')
+  book.background(id, place.environment, place.cwd)
+  book.shutdown()
+  const next = open()
+  expect(next.get(id)).toMatchObject({
+    lifecycle: 'unreconciled',
+    holder: 'external',
+    activity: 'unknown',
+    writer: null
+  })
+  next.project(place.environment, { id, cwd: place.cwd, status: 'running', lastActivity: 1, archived: false })
+  expect(next.get(id)).toMatchObject({ lifecycle: 'live', activity: 'running', writer: null })
+})
