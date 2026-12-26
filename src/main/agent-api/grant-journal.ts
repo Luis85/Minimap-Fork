@@ -3,8 +3,9 @@
  * anlegt, ruft ihn, bevor es wirkt. Er macht eine erschlichene Stufe sichtbar; eine Sicherheitsgrenze ist er nicht, denn
  * wer im selben Benutzerkonto schreibt, kann auch das Journal ändern oder löschen.
  *
- * - **Was gibt oder hebt** (`give`, `storing`): erst die Zeile, dann die Wirkung. Lässt sie sich nicht schreiben, ist die
- *   Antwort `not-recorded`, und der Aufrufer ändert nichts.
+ * - **Was gibt, hebt oder verlängert** (`give`, `storing`): erst die Zeile, dann die Wirkung. Lässt sie sich nicht schreiben,
+ *   ist die Antwort `not-recorded`, und der Aufrufer ändert nichts. Eine Frist hat nur eine laufende Erteilung; ob eine
+ *   neue sie verlängert, vergleicht das Register.
  * - **Was nimmt** (`take`): wirkt immer sofort. Eine Zeile, die sich nicht schreiben ließ, kommt vor der nächsten nach.
  * - **Abgleich** (`start`): Beim Start vergleicht er `agentApiAccess` mit dem, was nach dem Journal gilt. Eine neue oder
  *   höhere Stufe kam von außerhalb (`outside`), denn Minimap schreibt dafür zuerst die Zeile. Fehlt etwas oder ist es
@@ -73,25 +74,29 @@ interface GrantPage {
 /** Wie der Abgleich beim Start nennt, was er findet, und womit er beginnt. */
 interface Opening {
   way: GrantWay
+  /** Was damit feststeht: Das Journal beginnt, oder es gilt nach einer neueren Fassung wieder. */
   marks: GrantFact[]
+  /** Das Journal ist leer. */
+  fresh: boolean
 }
 
 const recorded = { ok: true } as const
 const notRecorded = { reason: 'not-recorded' } as const
 const OPERATION = 'agent-api.grant-journal'
 
-/** Was der Abgleich aus dem Journal schließt; `unread`: Die Einstellungen sind nicht lesbar, er findet also nichts. */
-function openingOf({ entries, unreadable, newerAfter }: GrantJournalContent, unread: boolean): Opening {
+/** Was der Abgleich aus dem Journal schließt, sobald er die Einstellungen kennt. */
+function openingOf({ entries, unreadable, newerAfter }: GrantJournalContent): Opening {
   const resumed = entries.findLastIndex(({ kind }) => kind === 'resumed')
   // Was die neuere Fassung erteilte, kennt diese nicht: Einmal nimmt sie den Stand hin und sagt es, danach gleicht sie ab.
   if (newerAfter !== undefined && resumed < newerAfter)
-    return { way: 'after-newer', marks: unread ? [] : [{ kind: 'resumed' }] }
+    return { way: 'after-newer', marks: [{ kind: 'resumed' }], fresh: false }
   // Fehlt nur der Anfang, begann das Journal schon einmal: Was ihm fehlt, soll auffallen.
   const fresh = entries.length === 0 && unreadable === 0
   const began = entries.findLast((entry) => entry.kind === 'began')
   const waits = began?.unread === true && unreadable === 0
-  if (unread) return { way: 'outside', marks: fresh ? [{ kind: 'began', unread: true }] : [] }
-  return fresh || waits ? { way: 'before-journal', marks: [{ kind: 'began' }] } : { way: 'outside', marks: [] }
+  return fresh || waits
+    ? { way: 'before-journal', marks: [{ kind: 'began' }], fresh }
+    : { way: 'outside', marks: [], fresh }
 }
 
 const gives = ({ kind }: GrantFact): boolean => kind === 'granted' || kind === 'raised' || kind === 'token-created'
@@ -107,8 +112,11 @@ export function createGrantJournal({ file, now, platform, log }: GrantJournalPar
   const touched = new Set<string>()
   /** Die Einstellungen waren beim Start nicht lesbar und sind seitdem nicht neu geschrieben. */
   let lost = false
-  /** Das Journal begann mit unlesbaren Einstellungen; erst danach steht fest, was schon vor ihm galt. */
-  let waiting = false
+  /**
+   * Was der Abgleich schuldig blieb, weil die Einstellungen beim Start nicht lesbar waren, gleich beim wievielten Mal.
+   * Sind sie neu geschrieben, steht alles darin fest, und danach ist eine unbekannte Stufe fremd.
+   */
+  let waiting: readonly GrantFact[] = []
 
   function write(facts: readonly GrantFact[]): Recorded {
     const notes = [...missing, ...facts.map((fact) => ({ ...fact, at: now() }))]
@@ -131,12 +139,8 @@ export function createGrantJournal({ file, now, platform, log }: GrantJournalPar
     settle(facts)
   }
 
-  /** Erst die Zeilen, dann `ok`; steht nur eine Stufe weniger darin, gilt es auch ohne sie. */
+  /** Erst die Zeilen, dann `ok`. */
   function give(facts: readonly GrantFact[]): Recorded {
-    if (!facts.some(gives)) {
-      take(facts)
-      return recorded
-    }
     const written = write(facts)
     if ('ok' in written) settle(facts)
     return written
@@ -194,10 +198,10 @@ export function createGrantJournal({ file, now, platform, log }: GrantJournalPar
   }
 
   return {
-    /** Vor einer Erteilung, einer Hebung oder einem neuen Token; mit `not-recorded` darf es nicht wirken. */
+    /** Vor allem, was gibt, hebt oder verlängert, und vor einem neuen Token; mit `not-recorded` darf es nicht wirken. */
     give: (fact: GrantFact): Recorded => give([fact]),
 
-    /** Ein Ende oder eine Senkung; es wirkt, gleich ob die Zeile jetzt schon steht. */
+    /** Ein Ende, eine Senkung oder eine kürzere Frist; es wirkt, gleich ob die Zeile jetzt schon steht. */
     take: (...facts: readonly GrantFact[]): void => take(facts),
 
     /**
@@ -210,17 +214,18 @@ export function createGrantJournal({ file, now, platform, log }: GrantJournalPar
       held: PreGrantedAccess
     ): { ok: true; gives: boolean } | { reason: 'not-recorded' } {
       const changes = changesTo(levelsOf(access), way, { gone: goneBy(way), held: levelsOf(held) })
-      const written = give(changes)
-      if ('reason' in written) return written
+      const gain = changes.some(gives)
+      if (!gain) take(changes)
+      else if ('reason' in give(changes)) return notRecorded
       for (const fact of changes) if ('holder' in fact && 'environment' in fact) touched.add(holdingKey(fact, platform))
-      return { ok: true, gives: changes.some(gives) }
+      return { ok: true, gives: gain }
     },
 
     /** `access` steht jetzt in `settings.json`: Was `storing` nicht schon eintrug, kam auf einem anderen Weg der App. */
     stored(access: PreGrantedAccess): void {
       const changes = changesTo(levelsOf(access), 'settings', { gone: goneBy('settings') })
-      take([...(waiting ? [{ kind: 'began' } as const] : []), ...changes])
-      waiting = false
+      take([...waiting, ...changes])
+      waiting = []
       arrived()
     },
 
@@ -239,7 +244,7 @@ export function createGrantJournal({ file, now, platform, log }: GrantJournalPar
         arrived()
         return
       }
-      const { way, marks } = openingOf(read, access === undefined)
+      const { way, marks, fresh } = openingOf(read)
       if (way === 'after-newer') log.error(OPERATION, 'newer-version')
       stand = grantStandOf(read.entries, platform)
       // Laufende Erteilungen enden mit dem Kern; steht noch eine offen, brach er ab, bevor er es eintrug.
@@ -248,10 +253,11 @@ export function createGrantJournal({ file, now, platform, log }: GrantJournalPar
         ...one,
         way: 'core-ended'
       }))
-      take([...marks, ...crashed, ...(access ? foundAtStart(access, way) : [])])
+      const begun: GrantFact[] = fresh ? [{ kind: 'began', unread: true }] : []
+      take([...(access ? marks : begun), ...crashed, ...(access ? foundAtStart(access, way) : [])])
       arrived()
       lost = access === undefined
-      waiting = lost && marks.length > 0
+      waiting = lost ? marks : []
     },
 
     /** Eine Seite des Journals, immer frisch gelesen. */

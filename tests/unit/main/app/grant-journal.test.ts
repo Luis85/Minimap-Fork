@@ -197,6 +197,63 @@ describe('ohne Zeile keine Stufe (Leitsatz)', () => {
     expect(await app.call(agentAccess.grant, card(holder))).toEqual({ ok: true })
   })
 
+  it('die Karte: „Ansicht“ gilt länger als die laufende Frist und darum nicht; „Sehen“ läuft weiter bis dahin', async () => {
+    const app = await started()
+    const { holder, key, token } = await app.asking()
+    await app.call(agentAccess.grant, card(holder))
+    expect(await app.cli(['ecs', 'edit', '--expected', 'null', '--gap', '32'], token)).toMatchObject({
+      reason: 'access-pending'
+    })
+    app.file.failWrites = true
+    expect(await app.call(agentAccess.grant, card(holder, 'view'))).toEqual({ reason: 'not-recorded' })
+    expect(await app.call(agentAccess.list)).toMatchObject({
+      grants: [{ holder, level: 'see', until: expect.any(Number) }],
+      requests: [{ holder, level: 'control' }]
+    })
+    app.file.failWrites = false
+    expect(await linesOf(app, () => app.call(agentAccess.grant, card(holder, 'view')))).toEqual([
+      {
+        ...{ kind: 'lowered', holder: key, environment: run.folder, way: 'window-card' },
+        ...{ level: 'view', before: 'see', term: 'app' }
+      }
+    ])
+    expect(await app.call(agentAccess.list)).toMatchObject({ grants: [{ level: 'view', until: 'app' }], requests: [] })
+  })
+
+  it('minimap token grant verlängert ohne Zeile nicht; was schon bis zum Ende des Kerns gilt, bestätigt es', async () => {
+    const app = await started()
+    const { holder } = await app.asking()
+    await app.call(agentAccess.grant, card(holder))
+    const grant = () => app.cli(['token', 'grant', '--name', 'Codex'])
+    app.file.failWrites = true
+    expect(await grant()).toMatchObject({ ok: false, reason: 'write-failed' })
+    expect(await app.call(agentAccess.list)).toMatchObject({ grants: [{ level: 'see', until: expect.any(Number) }] })
+    app.file.failWrites = false
+    expect(await grant()).toMatchObject({ ok: true })
+    app.file.failWrites = true
+    expect(await grant()).toMatchObject({ ok: true, result: { level: 'see' } })
+    expect(await app.call(agentAccess.list)).toMatchObject({ grants: [{ level: 'see', until: 'app' }] })
+  })
+
+  it('die Einstellungen: Gespeichert gilt länger als jede Frist, auch eine niedrigere Stufe; gespeichert gesenkt wirkt', async () => {
+    const app = await started()
+    const { holder } = await app.asking()
+    await app.call(agentAccess.grant, card(holder))
+    const set = (level: string) => app.call(agentAccess.setPreGrant, { holder, level })
+    app.file.failWrites = true
+    for (const level of ['view', 'see', 'control']) await expect(set(level)).rejects.toThrow('Nicht erteilt')
+    expect(await app.call(agentAccess.list)).toMatchObject({ grants: [{ level: 'see', preGranted: false }] })
+    app.file.failWrites = false
+    await set('control')
+    await app.call(agentAccess.revoke, { holder })
+    await set('control')
+    app.file.failWrites = true
+    await set('see')
+    expect(await app.call(agentAccess.list)).toMatchObject({ grants: [{ level: 'see', preGranted: true }] })
+    await set('off')
+    expect(await app.call(agentAccess.list)).toMatchObject({ grants: [] })
+  })
+
   it('beenden geht trotzdem', async () => {
     const app = await started()
     const { holder, key } = await app.asking()
