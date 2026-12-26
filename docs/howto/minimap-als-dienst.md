@@ -2,6 +2,8 @@
 
 Starte Minimap unter deinem normalen Benutzerkonto. Der Dienst und das Fenster teilen sich das Profil. Beende eine bereits laufende Instanz vor dem ersten Start des Dienstes.
 
+Startet der Dienst vor der Anmeldung an der grafischen Oberfläche ohne Anzeige, kann dieser Kern auch nach der Anmeldung kein Fenster öffnen.
+
 ## Unit einrichten
 
 Speichere diese Datei unter `~/.config/systemd/user/minimap.service`. Passe den Pfad an die Installation an. Das Beispiel nimmt ein entpacktes Linux-Paket unter `~/Minimap` an.
