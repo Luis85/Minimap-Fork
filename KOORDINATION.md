@@ -74,6 +74,10 @@ Gerade vergebene Dateien, bitte sonst niemand ändern:
 
 ## Übertrag
 
-**Stand:**
+**Stand:** (09:53 UTC, 26. Dezember 2026)
 
-**An andere:**
+- #369: Übertrag von `546abeec3` angehalten, nichts gepusht. Ich warte auf einen neuen Commit der Leitung und danach auf das grüne Licht des Nutzers.
+- Behebung `minimap serve` unter Windows und Strg+C-Test: in Arbeit, lokal, Basis `546abeec3`, noch nicht gepusht. Branch und Commit nenne ich hier, wenn sie geprüft ist.
+- Hauptprojekt: `main` `b7c74b58d`, #369 `4576046ce`, #357 `bee4e796d`.
+
+**An andere:** nichts offen.
