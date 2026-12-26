@@ -6,13 +6,14 @@
  * 2. **Fragen**: erst jede Ansicht, dann die alten Wächter der Bereiche, die noch nicht umgezogen sind (`older`). Die
  *    Ansichten stehen vorn, weil ihre Antwort noch nichts tut; ein alter Wächter sichert schon mit seiner Antwort.
  * 3. **Wirken**: jedes `save`, dann ohne Unterbrechung jedes `finish` und der Wechsel. Sichern dauert, und der Nutzer
- *    kann weiterarbeiten; darum wird davor noch einmal gerechnet, ob die Antworten zum Stand von jetzt passen.
+ *    kann weiterarbeiten; darum wird davor nachgesichert, was sich von selbst speichert (`saveLate`), und noch einmal
+ *    gerechnet, ob die Antworten zum Stand von jetzt passen.
  *
  * Im Zweifel bleibt alles offen. Reine Logik ohne Vue; Stand und Meldung bekommt sie als Argument (`stores/leave-guards.ts`).
  */
 import type { PaneId } from '../../../shared/pane'
 import { heldIn, heldOf, leavingHeld, sameHeld, type HeldContent } from './held-contents'
-import type { UnsavedState } from './leave-answers'
+import { answersTo, saveLate, type UnsavedState } from './leave-answers'
 import { advance, type Frame, type NavigationStep } from './main-view'
 import { frontTab } from './tabs'
 import type { LeaveDecision, LeaveHold, LeaveReason, ViewTarget } from './view-contract'
@@ -216,12 +217,12 @@ interface LeaveParts {
   older(): Promise<readonly GuardDecision[] | undefined>
   /** Hat eine Ansicht gesichert: fragt die alten Wächter noch einmal, die nicht sagen können, ob etwas dazukam. */
   again?(): Promise<boolean>
-  /** Kam nach den Antworten der alten Wächter nichts dazu? Gefragt unmittelbar vor dem Wirken. */
-  settled?(): boolean
+  /** Was die alten Wächter jetzt zu schützen haben: Nichts davon geht ohne eine Antwort, die seinem Stand gilt. */
+  unsaved?(): UnsavedState
   /** Gilt der Weg noch? */
   current(): boolean
   /** Der Wechsel; läuft im selben Zug nach dem letzten `finish`. */
-  act(decisions: readonly LeaveDecision[]): void
+  act(decisions: readonly GuardDecision[]): void
   fail: Fail
 }
 
@@ -242,7 +243,7 @@ function finishAll(answers: readonly Answer[], fail: Fail): void {
 
 /** Ein ganzer Ablauf: fragen, dann wirken. `false`: Es blieb alles offen, und nichts ist verworfen. */
 export async function leave(parts: LeaveParts): Promise<boolean> {
-  const { questions, hold, older, current, act, fail } = parts
+  const { questions, hold, older, current, act, fail, unsaved = () => new Map() } = parts
   const asked = questions()
   /** Was während der Fragen dazukam oder erst jetzt ungespeichert ist, hat niemand beantwortet. */
   const covered = (): boolean =>
@@ -259,8 +260,10 @@ export async function leave(parts: LeaveParts): Promise<boolean> {
   const answers: Answer[] = [...views, ...others.map((decision) => ({ decision }))]
   if (!(await saveAll(answers, holds, fail))) return false
   if (parts.again && views.some(({ decision }) => decision.save) && !(await parts.again())) return false
+  const said = [...others]
+  if (!(await saveLate(said, unsaved))) return false
   // Eine Eingabe seit den Antworten, etwa während gesichert wurde: Sie ginge ungefragt verloren.
-  if (!holds() || parts.settled?.() === false || !answers.every(stands)) return false
+  if (!holds() || !answersTo(said, unsaved()) || !answers.every(stands)) return false
   finishAll(answers, fail)
   act(answers.map(({ decision }) => decision))
   return true

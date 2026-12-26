@@ -8,7 +8,7 @@
  */
 import { MAX_STORED_PANES } from '../../../shared/contract/stored-layout'
 import type { PaneId } from '../../../shared/pane'
-import { answersTo, type UnsavedState } from './leave-answers'
+import type { UnsavedState } from './leave-answers'
 import { leave, type GuardDecision, type ViewLeaving } from './leaving'
 import type { LeaveDraft } from './view-contract'
 
@@ -26,6 +26,8 @@ type LeaveCheck = (
  * sagt, was gerade ungespeichert ist. Ohne Angabe fragt der Rahmen sie noch einmal, sobald eine Ansicht gesichert hat.
  */
 type LaterInput = 'revokes' | (() => UnsavedState)
+
+const unsavedAt = (later: LaterInput | undefined): UnsavedState => (typeof later === 'function' ? later() : new Map())
 
 interface WindowLeaveParts {
   answer(answer: { requestId: number; allowed: boolean; drafts?: LeaveDraft[] }): void
@@ -68,33 +70,26 @@ export function createWindowLeave({ answer, asking, files, unsavedFiles, ended }
   function decide(round: Round, asked: boolean): Promise<boolean> {
     const hold = { asking: () => acknowledge(round), revoke: () => revoke(round) }
     const answered = (): ReadonlySet<PaneId> => views?.answered() ?? new Set()
-    /** Je alter Anmeldung und für die Dateien: Deckt, was geantwortet wurde, den Stand von jetzt? */
-    let answersHold: (() => boolean)[] = []
     const ask = async (check: LeaveCheck) => (await check(hold.revoke, hold.asking)) || undefined
     return leave({
       questions: () => views?.atWindow() ?? [],
       hold,
       async older() {
-        answersHold = []
         const decisions: GuardDecision[] = []
         for (const [check, later] of checks) {
           const allowed = await ask(check)
           if (!allowed) return undefined
-          const now = typeof later === 'function' ? later : undefined
-          const said = allowed === true ? [{ of: now?.() ?? new Map() }] : allowed
-          if (now) answersHold.push(() => answersTo(said, now()))
-          decisions.push(...said)
+          decisions.push(...(allowed === true ? [{ of: unsavedAt(later) }] : allowed))
         }
         const open = await files(answered())
-        if (!open) return undefined
-        answersHold.push(() => answersTo(open, unsavedFiles(answered())))
-        return [...decisions, ...open]
+        return open && [...decisions, ...open]
       },
       async again() {
         for (const [check, later] of checks) if (!later && !(await ask(check))) return false
         return true
       },
-      settled: () => answersHold.every((holds) => holds()),
+      unsaved: () =>
+        new Map([...[...checks.values()].flatMap((later) => [...unsavedAt(later)]), ...unsavedFiles(answered())]),
       // Ohne Ansicht aus dem Register wird auch nach einem Widerruf noch gespeichert, was der Nutzer speichern wollte.
       current: () => !(asked && round.revoked),
       act(decisions) {

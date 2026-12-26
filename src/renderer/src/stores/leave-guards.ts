@@ -134,9 +134,9 @@ export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
   async function confirm(panes: PaneScope, leavingNow: () => PaneScope | undefined = () => panes): Promise<boolean> {
     const answers = await mayLeave(panes)
     if (!answers) return false
-    return editing.confirmLeave(panes === 'all' ? panes : guarded(panes), undefined, (files) => {
+    return editing.confirmLeave(panes === 'all' ? panes : guarded(panes), undefined, answers, () => {
       const now = leavingNow()
-      return !!now && answersTo([...answers, ...files], unsaved(now))
+      return now && unsaved(now)
     })
   }
 

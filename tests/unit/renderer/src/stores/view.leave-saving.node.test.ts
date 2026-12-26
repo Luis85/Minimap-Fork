@@ -132,21 +132,24 @@ describe.each(HOW)('„Automatisch speichern“, %s', (how) => {
   it('beim Fenster auch dann, wenn die andere nicht gesichert werden konnte und verworfen wird', async () => {
     const { a, c } = await two(() => api.emit('app.leaveRequested', 1))
     await c.done(false)
-    await a.done()
     await w.answer('discard')
     await settle()
+    expect(answers()).toEqual([])
+    await a.done()
     expect(answers()).toEqual([{ requestId: 1, allowed: true, drafts: [{ path: 'c.md', revision: 'r1' }] }])
     expect(a.disk).toBe('eins und neu')
   })
 
-  it('was erst nach der letzten Frage in der gesicherten Datei steht, hält das Fenster offen', async () => {
+  it('ebenso, was erst nach der Frage in der schon gesicherten Datei steht; scheitert es, bleibt das Fenster offen', async () => {
     const { a, c } = await two(() => api.emit('app.leaveRequested', 1))
     await c.done(false)
-    await a.done()
     await w.answer('save')
     await settle()
-    a.text = 'eins, neu und noch mehr'
     await c.done()
+    a.text = 'eins, neu und noch mehr'
+    await a.done()
+    expect([answers(), a.disk]).toEqual([[], 'eins und neu'])
+    await a.done(false)
     expect(answers()).toEqual([{ requestId: 1, allowed: false }])
   })
 })

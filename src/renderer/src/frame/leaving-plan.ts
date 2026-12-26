@@ -103,13 +103,15 @@ function planNow({ frameNow, guards }: PlanHost, plan: Plan) {
     const held = heldLayoutsOf(frameNow()).some((layout) => panesIn(layout).some(({ id }) => id === pane))
     return held && !leaving().includes(pane)
   }
+  /** Niemand musste fragen, und die Seite bleibt vorn, etwa beim Schließen eines Tabs dahinter: Dort schreibt man weiter. */
+  const pageStaysFront = ({ frame }: PageAnswer): boolean => !frame && viewOf(frameNow()) === viewOf(planned())
   return {
     planned,
     leaving,
     wanted,
     /** Gilt der Weg noch, samt der Antwort der Seite, und verlässt er, wonach gefragt wurde (`asked`)? */
     stands: (page: PageAnswer | undefined, asked: readonly PaneId[]): boolean =>
-      wanted() && (!page || pageStands(page, frameNow(), guards)) && !asked.some(paneStays),
+      wanted() && (!page || pageStaysFront(page) || pageStands(page, frameNow(), guards)) && !asked.some(paneStays),
     /** Das Fenster hält den Inhalt, und der Weg ließe ihn stehen, etwa nach einem Umzug in einen anderen Tab. */
     stays: (held: HeldContent): boolean => holds(frameNow(), held) && holds(planned(), held)
   }
@@ -150,7 +152,6 @@ export async function leaveWithViews(
   let page = plan.page && pageStands(plan.page, start, guards) ? plan.page : undefined
   /** Die Felder, nach denen die alten Wächter gefragt haben. */
   let asked: readonly PaneId[] = []
-  let said: readonly GuardDecision[] = []
 
   function current(): boolean {
     if (revoked || (plan.workspace && !sameFrame(start, frameNow()))) return false
@@ -172,9 +173,7 @@ export async function leaveWithViews(
     const leaving = now.leaving()
     asked = leaving.filter((pane) => guards.hasUnsaved([pane]))
     if (!asked.length) return []
-    const decisions = await (plan.workspace ? guards.prepare(leaving, current, asking) : guards.decide(leaving, asking))
-    said = decisions ?? []
-    return decisions
+    return plan.workspace ? guards.prepare(leaving, current, asking) : guards.decide(leaving, asking)
   }
 
   return leave({
@@ -183,7 +182,7 @@ export async function leaveWithViews(
     hold: { asking, revoke: () => void (revoked = true) },
     older,
     current,
-    settled: () => answersTo(said, guards.unsaved(now.leaving())),
+    unsaved: () => guards.unsaved(now.leaving()),
     act: () => plan.accept(frameNow(), now.planned()),
     fail: views.fail
   })

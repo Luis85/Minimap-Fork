@@ -1,5 +1,6 @@
 import { onScopeDispose, ref, shallowRef, watch, type InjectionKey } from 'vue'
 import type { PaneId } from '../../../shared/pane'
+import { unsavedOf } from '../frame/leave-answers'
 import { useEditingStore } from '../stores/editing'
 import { useLeaveGuardsStore } from '../stores/leave-guards'
 import { m } from './use-i18n'
@@ -125,11 +126,13 @@ export function useNativeDraft(sessionId: SessionId, pane?: PaneId) {
     }
     return true
   }
+  /** Eine Session nimmt wartende Aufträge auch von selbst an: Dann sichert der Weg den neuen Stand still nach. */
+  const protects = () => needsSave() && { state: content(), save: commit }
   if (pane) {
     const guards = useLeaveGuardsStore()
-    guards.registerLeaveGuard(pane, confirmLeave, () => needsSave() && { state: content() })
+    guards.registerLeaveGuard(pane, confirmLeave, protects)
     onScopeDispose(() => guards.unregisterLeaveGuard(pane, confirmLeave))
-  } else onScopeDispose(editing.addLeaveCheck(confirmLeave, () => new Map(needsSave() ? [[draft, content()]] : [])))
+  } else onScopeDispose(editing.addLeaveCheck(confirmLeave, () => new Map(unsavedOf(draft, protects))))
 
   function schedule() {
     discarded = undefined

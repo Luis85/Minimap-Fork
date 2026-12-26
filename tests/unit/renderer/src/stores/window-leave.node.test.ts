@@ -302,14 +302,14 @@ describe('Wer nach der Antwort weiterarbeitet', () => {
     expect(answers()).toEqual([{ requestId: 1, allowed: false }])
   })
 
-  it('„Speichern“ sichert keine Datei, deren Feld inzwischen eine andere hält', async () => {
+  it('„Speichern“ sichert die genannte Datei auch, wenn ihr Feld inzwischen eine andere hält', async () => {
     const { typed, done } = await saving('alt')
     await request()
     await choose('save')
     editing.register(view.panes[0]!.id, typedFile('b.md').guard)
     await done()
-    expect(answers()).toEqual([{ requestId: 1, allowed: false }])
-    expect(typed.disk).toBe('')
+    expect(answers()).toEqual([{ requestId: 1, allowed: true }])
+    expect(typed.disk).toBe('alt')
   })
 
   it('eine alte Anmeldung ohne Auskunft wird nach dem Sichern einer Ansicht noch einmal gefragt', async () => {
@@ -345,7 +345,7 @@ describe('Wer nach der Antwort weiterarbeitet', () => {
     let text = 'verworfen'
     const old = vi.fn(async () => true)
     const revoking = vi.fn(async () => true)
-    editing.addLeaveCheck(old, () => new Map(text ? [['entwurf', text]] : []))
+    editing.addLeaveCheck(old, () => new Map(text ? [['entwurf', { state: text }]] : []))
     editing.addLeaveCheck(revoking, 'revokes')
     await request(1)
     await done()

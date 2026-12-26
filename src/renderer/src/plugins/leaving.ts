@@ -10,7 +10,6 @@ import type { Plugin } from '../../../shared/plugins/define'
 import { ownerOf, paneKindOf } from '../../../shared/plugins/registry'
 import type { PaneId } from '../../../shared/pane'
 import { api } from '../app/api'
-import { answersTo } from '../frame/leave-answers'
 import { leave, type GuardDecision } from '../frame/leaving'
 import { useNavigationGuards } from '../stores/leave-guards'
 import { usePluginRegisterStore } from '../stores/plugin-register'
@@ -68,26 +67,20 @@ export function useAnswerPluginLeaving(): void {
     if (questions.length) api.app.focusWindow()
 
     const leavingPanes = (): PaneId[] => panesOfPlugin(view, shown, plugin)
-    let answers: readonly GuardDecision[] = []
-    let settled = (): boolean => true
+    const pageUnsaved = () => (owned ? guards.pageUnsaved() : [])
 
     async function older(): Promise<readonly GuardDecision[] | undefined> {
       const leaving = leavingPanes()
       if (leaving.length && guards.hasUnsaved(leaving)) api.app.focusWindow()
       const decisions = leaving.length ? await guards.prepare(leaving, current, asking) : []
       if (!decisions) return undefined
-      answers = decisions
       const answer = owned ? guards.confirmPage({ kind: 'grid' }) : undefined
       if (answer) {
         api.app.focusWindow()
         pageAsked = true
         if (!(await answer)) return undefined
       }
-      const pageAnswer = { of: guards.pageUnsaved() }
-      settled = () =>
-        answersTo(decisions, guards.unsaved(leavingPanes())) &&
-        (!owned || answersTo([pageAnswer], guards.pageUnsaved()))
-      return decisions
+      return [...decisions, { of: new Map(pageUnsaved()) }]
     }
 
     const allowed = await leave({
@@ -95,8 +88,8 @@ export function useAnswerPluginLeaving(): void {
       hold: { asking, revoke: () => void (revoked = true) },
       older,
       current,
-      settled: () => settled(),
-      act() {
+      unsaved: () => new Map([...guards.unsaved(leavingPanes()), ...pageUnsaved()]),
+      act(answers) {
         // Bis die Erweiterung ausgeht, kann der Nutzer weiterarbeiten; dann schließen ihre Felder nicht (`closePaneKindPanes`).
         guards.agreeOff(plugin, answers)
         if (pageAsked && view.page === page) went = view.navigate(views.stepAway(), { ask: false })
