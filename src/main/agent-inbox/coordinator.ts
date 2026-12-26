@@ -41,6 +41,9 @@ async function tracked(parts: Parts, root: InboxRoot) {
   return new Set(run.value.split('\0').filter(Boolean))
 }
 
+/** `partly`: Der Inhalt einzelner Chats darf gerade fehlen, nicht aber die Liste der Chats oder die Profile. */
+const isUsable = ({ listed, complete }: InboxScan, partly: boolean): boolean => (partly ? listed : complete)
+
 // Nur noch nicht gesendete Befehle dürfen nach der Besitzübergabe über
 // eine neue signierte Verbindung laufen. Keine Wiederholung bei Antwortverlust.
 function renewable(
@@ -221,7 +224,6 @@ export function createInboxCoordinator(parts: Parts) {
     }
   }
 
-  /** `partly`: Der Inhalt einzelner Chats darf gerade fehlen, nicht aber die Liste der Chats oder die Profile. */
   async function refresh(root: InboxRoot, journal: InboxJournal, scan?: InboxScan, partly = false) {
     const last = previousCheckpoint(journal, root)
     if ('reason' in last) return last
@@ -230,7 +232,7 @@ export function createInboxCoordinator(parts: Parts) {
     if (scan && !scan.complete) return unavailable
     const recheck = last.value?.pending.length && scan && !hasDeliveryRequests(scan.threads)
     const inventory = !scan || recheck ? await createInboxScanner(parts.files, root.root)() : scan
-    if (!(partly ? inventory.listed : inventory.complete)) return unavailable
+    if (!isUsable(inventory, partly)) return unavailable
     const indexed = await tracked(parts, root)
     if (!indexed || !sameCheckout(root, await resolveInboxRoot(parts, root.context))) return unavailable
     const current = reconcile(root, inventory, indexed, last.value)

@@ -135,6 +135,10 @@ function eligible(
   )
 }
 
+/** Vor dem ersten vollständigen Abgleich gilt nur, was dieser Rechner belegt oder schon vormerkte. */
+const isHistory = ({ initial }: Checkpoint, receipt?: Seen, waiting?: PendingPublication): boolean =>
+  !!initial && !receipt && !waiting
+
 function inventory(root: InboxRoot, tracked: ReadonlySet<string>, shippedRests: boolean, prior?: Checkpoint) {
   // Unbestätigte Veröffentlichungen bleiben bis zur Quittung außerhalb der
   // Dateierkennung. Ein verlorener Abgleich stellt keinen Auftrag wieder her.
@@ -152,8 +156,8 @@ function inventory(root: InboxRoot, tracked: ReadonlySet<string>, shippedRests: 
     receipts.delete(row.id)
     if (!seen) known.set(row.id, row)
     const rests = shippedRests && !waiting.has(row.id)
-    const isHistory = !prior || (prior.initial && !receipt && !waiting.has(row.id))
-    if (isHistory || !eligible(thread, message, tracked, rests)) return
+    if (!prior || isHistory(prior, receipt, waiting.get(row.id))) return
+    if (!eligible(thread, message, tracked, rests)) return
     const status = classify(row, seen, receipt, waiting.get(row.id))
     if (prior.checkout !== root.checkout && status !== 'verified') return
     if (status) pending.push({ ...row, origin: status })

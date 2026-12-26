@@ -87,14 +87,20 @@ export function inboxAgentChats({ coordinator, files, delivery }: ChatSources): 
     return { inbox: resolved.value, id: resolved.value.id, isUnreadable, ...current.value }
   }
 
+  type State = Exclude<Awaited<ReturnType<typeof threadsOf>>, { reason: string }>
+
   /** Belegte Nachrichten des Menschen, die gerade niemand lesen kann, auch solche, die noch kein Abgleich las. */
-  function unreadableOf(state: Exclude<Awaited<ReturnType<typeof threadsOf>>, { reason: string }>): AgentChatMessage[] {
+  function unreadableOf(state: State): AgentChatMessage[] {
     const read = new Set(state.inventory.threads.flatMap(({ messages }) => messages.map(({ id }) => id)))
     const rows = [...state.pending.filter(({ origin }) => origin === 'verified'), ...state.receipts]
     return rows
       .filter((row) => row.actor === INBOX_OWNER && !read.has(row.id) && state.isUnreadable(row.threadId, row.id))
       .map(({ id, threadId: chat }) => ({ chat, id, text: '', unreadable: true }))
   }
+
+  /** Warum eine Nachricht im Abgleich fehlt: nur gerade nicht lesbar, oder es gibt sie nicht (AG4). */
+  const absence = ({ isUnreadable }: State, chat: string, message: string) =>
+    isUnreadable(chat, message) ? unavailable : ({ reason: 'chat-missing' } as const)
 
   /**
    * Steht unter der Adresse schon eine Antwort, die nicht vom Agenten ist? Hat er mit dieser Antwort im Chat selbst
@@ -217,7 +223,7 @@ export function inboxAgentChats({ coordinator, files, delivery }: ChatSources): 
       if ('reason' in state) return state
       const thread = state.inventory.threads.find(({ id }) => id === chat)
       const source = thread?.messages.find(({ id }: Message) => id === message)
-      if (!source) return state.isUnreadable(chat, message) ? unavailable : { reason: 'chat-missing' }
+      if (!source) return absence(state, chat, message)
       const answers =
         thread?.messages.filter(({ from, replyTo }) => from === address(agentId) && replyTo === message) ?? []
       const ids = answers.map(({ id }) => id)
