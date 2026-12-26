@@ -31,7 +31,7 @@
 
 **Neu mit dem ersten Teil von M2:**
 
-- `minimap serve` startet Minimap ohne Fenster, `minimap stop` beendet es, `minimap token` erteilt und entzieht Skripten den Zugang (agenten-zugriff/32 bis 36, 68). Unter Linux läuft das auch ohne Anzeige.
+- `minimap serve` startet Minimap ohne Fenster, `minimap stop` beendet es, `minimap token` erteilt und entzieht Skripten den Zugang (agenten-zugriff/32 bis 36, 68). Unter Linux läuft das auch ohne Anzeige; unter Windows ist es im Testbau geprüft, und Strg+C beendet dort auch einen hängenden Strom.
 - Über die Kommandozeile lassen sich Tickets anlegen, verschieben und das Board lesen (workflow-board/67). **Schreiben geht erst nach einer Freigabe im Fenster.** Sie gilt, bis Minimap endet; dauerhaft geht es in den Einstellungen unter „MCP-Server“, „Vorab erteilt“ auf „Steuern“, und auf einem Rechner ohne Anzeige nur so. Die Rückfrage im Terminal kommt mit dem zweiten Teil (agenten-zugriff/46).
 - Ein Agent findet selbst heraus, was es gibt und welche Stufe es braucht; der MCP-Server hat dafür zwei feste Werkzeuge (agenten-zugriff/38 bis 41).
 - Das Fenster ruft Operationen durch dieselbe Prüfung wie alle anderen, und eine Regel sperrt jeden Weg daran vorbei (agenten-zugriff/43, 50).
@@ -46,7 +46,7 @@
 
 ## Von Hand prüfen
 
-- `minimap` im gebauten Paket: `serve`, `token create`, Board lesen, ein Ticket anlegen, im Fenster freigeben, `stop`. In der CI lief nur der Start aus dem Linux-Paket, der Rest aus dem Quellstand unter Linux.
+- `minimap` im gebauten Paket: `serve`, `token create`, Board lesen, ein Ticket anlegen, im Fenster freigeben, `stop`. Wichtig unter Windows mit dem gebauten `minimap.exe`: Das lief noch nirgends. In der CI lief aus dem Paket nur der Start unter Linux, der Rest aus dem Quellstand unter Linux und Windows; das Schreiben am Board über die Kommandozeile nur unter Linux.
 - Inbox: Mit angemeldetem Claude Code eine Nachricht an „Minimap“ schreiben; die Antwort kommt, „Stoppen“, „Pausieren“ und „Notstopp“ halten sie an. Bisher nur mit einem nachgebauten Claude geprüft.
 - Remote Control: Ein echtes Handy koppeln, ein Recht geben und entziehen.
 - MCP-Server in den Einstellungen starten, auf einem Mac mit IPv6 (unter Windows geprüft).
@@ -63,7 +63,9 @@
 - **Studio:** Ändert ein Agent das Produktmodell, während ein Entwurf offen ist, lässt sich der Entwurf nur verwerfen (studio-ecs/67).
 - **Projekt-Kit:** Minimap legt es noch nicht selbst ins Projekt (geteilte-domaene/11); Akten aus Azure DevOps liest es noch nicht (geteilte-domaene/18).
 - **Haken:** 57 von 69 Kriterien der 17 Tickets aus M1 sind mit Beleg abgehakt, die übrigen nennen ihren Grund im Ticket. Die 14 aus M2 stehen noch auf `ready-for-agent` und bekommen ihre Haken mit dem nächsten Paket, ebenso die sieben behobenen Fehlertickets, die noch `needs-triage` sagen; bitte nicht noch einmal bauen.
-- **Nicht geprüft:** macOS und Windows für den ersten Teil von M2, vom gebauten Paket nur der Start unter Linux. Aus M1 bekannt: Unter Windows ist das Kopieren aus der Dateivorschau rot (testing/104). Das volle `CI grün` kommt erst am bereiten Pull Request.
+- **Nicht geprüft:** macOS für den ersten Teil von M2. Unter Windows: `minimap.exe serve` aus dem Paket, Schreiben am Board über die Kommandozeile, ein echtes Strg+C an einem Strom in einer Konsole, ein zweites Benutzerkonto. Das volle `CI grün` kommt erst am bereiten Pull Request.
+- **Windows, bekannt:** `minimap serve` war in der CI nach 1,7 s bereit, auf einem ausgelasteten Rechner erst nach 6 s und mehr; zugesagt sind 5 s (agenten-zugriff/32). „Schließt das Terminal bei offenem Fenster“ war dort einmal rot, danach grün, Ursache unbekannt. Das Kopieren in die Zwischenablage war auf einem Rechner rot, in der CI nicht (testing/104).
+- **Startfehler:** Startet der Kern nicht, steht die Ursache teils nur im Protokoll `logs/main.log`, und bis „bereit“ oder zur Zeitgrenze sagt `serve` nichts.
 - **Gates:** Der Nutzer hat G1 bis G5 mit Grund übersprungen (Plan, Abschnitt „Gates“); die Prüfer hatten „nicht erfüllt“ empfohlen, ihre Befunde sind eingearbeitet.
 - **Prüfung im Entwurf:** Der Lauf der CI am Entwurf fährt nicht alle Regeltests und keine Coverage. Der volle Lauf kommt erst, wenn der Pull Request bereit ist; bis dahin prüft die bauende Sitzung lokal.
 - ADR `0054` steht noch auf „Vorgeschlagen“.
@@ -91,12 +93,13 @@
 <details>
 <summary>Checks auf dem letzten Commit</summary>
 
-Commit `546abeec3dc254bc64683bf88fce3a0d4ea2741c`, geprüft unter Linux im Fork `Luis85/Minimap-Fork`:
+Commit `83620e702cab90e5befe1739cd21a6a74080a7ff`, geprüft unter Linux und Windows im Fork `Luis85/Minimap-Fork`:
 
-- [x] Unit-Tests: 42.439 grün, 86 übersprungen, keiner rot in `Entwurf grün` (Lauf 51900092161 im Fork)
-- [x] E2E: 300 von 300 im selben Lauf; dazu Electron E2E mit dem gebauten Linux-Paket (Lauf 51900121887)
-- [x] `npm run check:push -- --voll`: bestanden; `oxlint` wegen des Speichers allein gefahren
-- [ ] `npm run quality:change`: auf diesem Commit nicht gelaufen; `quality:static` ist in `check:push -- --voll` grün
+- [x] Unit-Tests: 42.444 grün, 87 übersprungen, keiner rot in `Entwurf grün` (Lauf 51949585696 im Fork)
+- [x] E2E unter Linux: 300 von 300 im selben Lauf; dazu Electron E2E mit dem gebauten Linux-Paket (Lauf 51949595563). Dort war im ersten Versuch ein Fall zu Erweiterungen rot (`code-einer-erweiterung-beenden`), in der ganzen Wiederholung grün, Ursache unbekannt
+- [x] Windows (Lauf 51949595563): E2E 292 von 292, davon 24 ohne Fenster, dazu Plattformtests und das gebaute Paket (Start der App und Terminal, nicht `minimap serve`)
+- [x] `npm run check:push -- --voll`: bestanden, unter Windows
+- [x] `npm run quality:change`: ohne neuen Befund gegenüber dem vorigen Schnitt
 - [x] `npm run wertstrom:spur -- .scratch/architecture/specs/zielarchitektur.md`: Exit 0
 - [ ] `Entwurf grün` in diesem Repository: nach dem Übertrag
 - [ ] `CI grün`: erst am bereiten Pull Request

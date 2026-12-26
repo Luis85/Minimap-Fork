@@ -2,6 +2,8 @@
 
 Geprüfter Commit: `546abeec3dc254bc64683bf88fce3a0d4ea2741c` (26. Dezember 2026), Unterschied zum übertragenen `4576046ce26124dd54c3928e0c73a1d461f89d09`. Drei frische, nur lesende Prüfer für den ganzen Schnitt, nach einer [Vorprüfung](release-umbau-m2-vorpruefung.md) auf `2b62f33dc`. Bilder und Protokolle liegen nur auf der Prüfmaschine.
 
+**Hinweis vom 26. Dezember 2026:** Dieser Bericht gilt dem Vorgänger `546abeec3`. Freigegeben ist der neue Schnitt `83620e702`, siehe [Übersicht](release-uebersicht.md).
+
 | Bedingung | Ergebnis |
 | --- | --- |
 | Produkt | **frei**, an der echten Kommandozeile und der App |
