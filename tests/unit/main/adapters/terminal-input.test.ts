@@ -2,15 +2,16 @@
 import { PassThrough } from 'node:stream'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { terminalInput } from '@src/main/adapters/terminal-input'
+import type { PlatformId } from '@src/main/ports/host-platform'
 
 beforeEach(() => void vi.useFakeTimers({ toFake: ['setTimeout'] }))
 afterEach(() => void vi.useRealTimers())
 
-function setup() {
+function setup(system: PlatformId = 'linux') {
   const modes: boolean[] = []
   const stream = new PassThrough()
   const stdin = Object.assign(stream, { setRawMode: (raw: boolean) => (modes.push(raw), stream) })
-  const input = terminalInput(stdin as unknown as Parameters<typeof terminalInput>[0])
+  const input = terminalInput(stdin as unknown as Parameters<typeof terminalInput>[0], system)
   const interrupt = vi.fn()
   const tick = () => new Promise((resolve) => setImmediate(resolve))
   return {
@@ -87,3 +88,45 @@ it('ein Lesefehler, wie nach dem Schließen des Terminals, ist auch ein Ende', a
   await tick()
   expect(end).toHaveBeenCalledOnce()
 })
+
+it.each([
+  ['win32', '', 'half-line'],
+  ['win32', 'm\r', 'nothing'],
+  ['win32', 'm', 'half-line'],
+  ['linux', '', 'nothing'],
+  ['darwin', '', 'nothing']
+] as const)('hört das Lesen ohne Zeile auf, gilt sie unter Windows als angefangen: %s, danach %j', async (...given) => {
+  const [system, typed, found] = given
+  const { discard, input } = setup(system)
+  input.lines({ line: () => {}, end: () => {} }).dispose()
+  expect(await discard(typed)).toBe(found)
+  // Das gilt nur für die nächste Frage.
+  expect(await discard()).toBe('nothing')
+})
+
+it('nach einer ganzen Zeile ist auch unter Windows keine angefangen', async () => {
+  const { discard, input, stream, tick } = setup('win32')
+  const reading = input.lines({ line: () => reading.dispose(), end: () => {} })
+  stream.write('nein\r\n')
+  await tick()
+  expect(await discard()).toBe('nothing')
+})
+
+it.each([
+  ['win32', '\x1a\r\n', []],
+  ['win32', '15m\x1a\r\n', ['15m\x1a']],
+  ['linux', '\x1a\n', ['\x1a']]
+] as const)(
+  'Strg+Z am Anfang einer Zeile beendet nur unter Windows die Eingabe: %s, %j',
+  async (system, typed, heard) => {
+    const { discard, input, stream, tick } = setup(system)
+    const lines: string[] = []
+    const end = vi.fn()
+    input.lines({ line: (text) => void lines.push(text), end })
+    stream.write(typed)
+    await tick()
+    expect(lines).toEqual(heard)
+    expect(end).toHaveBeenCalledTimes(heard.length ? 0 : 1)
+    if (!heard.length) expect(await discard()).toBe('ended')
+  }
+)

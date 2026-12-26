@@ -38,14 +38,15 @@ for (const display of displays)
     /** Legt ein Ticket an, was „Steuern“ verlangt. */
     const write = async () => JSON.parse((await profile.run('board', 'create-ticket', ...ticket, '--json')).stdout)
 
-    test('Zustimmen im Terminal: Der nächste Aufruf legt das Ticket an; leer, vorher Getipptes und Strg+D erteilen nie', async () => {
+    test('Zustimmen im Terminal: Der nächste Aufruf legt das Ticket an; leer, vorher Getipptes und das Ende der Eingabe erteilen nie', async () => {
       const terminal = profile.serve()
       await expect.poll(terminal.text, ready).toContain('Kern bereit')
       const token = await client('Skript')
 
       await test.step('Was vor der Frage getippt ist, erteilt nichts, auch nicht der Rest der Zeile', async () => {
+        // Kein Warten auf das Echo: Unter Windows erscheint Getipptes erst, wenn jemand liest. Dass es vor der Frage da
+        // war, sagt unten die Antwort auf den Rest der Zeile; käme es erst danach an, erteilte `15m`.
         terminal.type('kern\r15')
-        await expect.poll(terminal.text).toContain('15')
         expect(await write()).toMatchObject({ ok: false, reason: 'access-pending' })
         await expect.poll(terminal.text).toMatch(/Client: Skript\s+Kennung: \S+\s+Ordner: .+arbeit\s+Stufe: Steuern/)
         terminal.type('m\r')
@@ -70,7 +71,25 @@ for (const display of displays)
         expect(await profile.pages()).toBe(0)
       })
 
-      await test.step('Strg+D an der Frage eines anderen lässt sie offen; Strg+C beendet den Kern wie immer', async () => {
+      await test.step('Geht eine Frage zu, während jemand tippt, erteilt der Rest der Zeile die nächste nicht', async () => {
+        await client('Drittes')
+        expect(await write()).toMatchObject({ ok: false, reason: 'access-pending' })
+        await expect.poll(terminal.text).toContain('Client: Drittes')
+        terminal.type('xy')
+        await expect.poll(terminal.text).toContain('xy')
+        await profile.runInTerminal('token', 'revoke', '--name', 'Drittes')
+        await expect.poll(terminal.text).toContain('Anfrage nicht mehr offen')
+        await client('Viertes')
+        expect(await write()).toMatchObject({ ok: false, reason: 'access-pending' })
+        await expect.poll(terminal.text).toContain('Client: Viertes')
+        terminal.type('15m\r')
+        await expect.poll(() => terminal.text().split('Zeile begann vor der Frage').length).toBe(3)
+        expect(await write()).toMatchObject({ ok: false, reason: 'access-pending' })
+        terminal.type('nein\r')
+        await expect.poll(terminal.text).toContain('Zugriff abgelehnt')
+      })
+
+      await test.step('Das Ende der Eingabe an der Frage eines anderen lässt sie offen; Strg+C beendet den Kern wie immer', async () => {
         await client('Zweites')
         expect(await write()).toMatchObject({ ok: false, reason: 'access-pending' })
         await expect.poll(terminal.text).toContain('Client: Zweites')
