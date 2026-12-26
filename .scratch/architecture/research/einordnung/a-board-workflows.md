@@ -368,3 +368,21 @@ Stand: 26. Dezember 2026 (workflow-board/84), vor dem Bau am Dienst gelesen (`sr
 | `workflowImport.release` | – | fensterprivat | – |
 
 Alle vier nehmen einen Pfad außerhalb der Umgebung und ihrer Worktrees nur vom Besitzer; jeder andere bekommt `outside-scope`, auch wenn es den Ordner nicht gibt oder ein Verweis nach außen führt. Alle Anfragen des Fensters behalten Kennung und Form.
+
+## Nachtrag: Umzug der Gruppe B7
+
+Stand: 26. Dezember 2026 (workflow-board/85), vor dem Bau am Dienst gelesen (`src/main/ipc/routes/workflows.ts`, `src/main/workflows/library.ts`, `files.ts`, `packages/index.ts`). Schreibend mit `control`, Antwortform Ergebnis, stimmt für jede Zeile; kein Eintrag braucht ein Fenster, und keiner erteilt Rechte: Eine Fassung läuft erst, wenn ein Mensch ihren Wirkungsplan freigibt (E123).
+
+| Eintrag | Operation | Was abweicht |
+| --- | --- | --- |
+| `workflows.importDraft` | `workflows.import-draft` | Statt `activateFor` mit dem Pfad der Umgebung sagt `personal: true`, dass ein persönliches Paket hierher soll: Eine Eingabe nennt keine Umgebung. |
+| `workflows.create` | `workflows.create` | – |
+| `workflows.save` | `workflows.save` | – |
+| `workflows.copy` | `workflows.copy` | – |
+| `workflows.rename` | `workflows.rename` | Bleibt beim Umbenennen eine Kopie stehen, nennt sie die Einzelheit (`detail.file.left`). |
+| `workflows.archive` | `workflows.archive` | – |
+| `workflows.remove` | `workflows.remove` | Löscht den Entwurf endgültig, darum `destructive` (E186). |
+| `workflows.publish` | `workflows.publish` | – |
+| `workflows.restore` | `workflows.restore` | – |
+
+Jede Operation nennt danach nur Datei, Stand, Kennung und Fassung; das ganze Dokument liest das Fenster mit `workflows.open`. Alle Anfragen des Fensters behalten Kennung und Form.

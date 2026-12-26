@@ -30,3 +30,8 @@ Einträge (9): `workflows.importDraft`, `workflows.create`, `workflows.save`, `w
   - Prüfung: critical · Test mit zwei gleichzeitigen Schreibvorgängen · manual
 
 ## Comments
+
+- 2026-12-26, vor dem Bau am Dienst bestätigt: Wirkung, Stufe und Antwortform aller neun Einträge stimmen. Kennungen stehen im Nachtrag „Umzug der Gruppe B7“ der [Tabelle](../../architecture/research/einordnung/a-board-workflows.md). Abweichungen mit Grund:
+  - `workflows.importDraft` verlangt für ein persönliches Paket heute den Pfad der Umgebung als Bestätigung. Eine Operation nennt nie eine Umgebung; darum ist es ein Schalter, und die Route des Fensters übersetzt.
+  - `workflows.remove` löscht endgültig und trägt `destructive`.
+  - Die Warteschlange je Projekt entsteht heute mit den Routen. Der Dienst braucht dieselbe, damit Fenster, CLI, Skills und Einrichtung aufeinander warten; sie wandert darum in den Zusammenbau.
