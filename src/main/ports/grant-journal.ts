@@ -10,7 +10,7 @@
 import type { GrantEntry, GrantNote } from '../../shared/agent-api/grant-journal'
 
 /** Alles, was das Journal hält. */
-export interface GrantJournalContent {
+interface GrantJournalContent {
   /** Die Einträge aller Dateien, älteste zuerst. */
   readonly entries: readonly GrantEntry[]
   /** So viele Zeilen sind kein Eintrag dieser Fassung: kaputt, abgerissen oder von einer Art, die sie nicht kennt. */

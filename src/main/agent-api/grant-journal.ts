@@ -44,7 +44,7 @@ type StoredAccess = Readonly<Record<string, Readonly<Record<string, AccessLevel>
 type Stored = GrantStand['stored'][number]
 
 /** Eine Seite des Journals, neueste Einträge zuerst. */
-export interface GrantPageQuestion {
+interface GrantPageQuestion {
   /** Nur ältere als diese Nummer. */
   readonly before?: number | undefined
   readonly limit: number

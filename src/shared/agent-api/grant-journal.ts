@@ -48,7 +48,7 @@ export type GrantWay = (typeof GRANT_WAYS)[number]
 
 /** Wie lange die Stufe gilt: die Frist einer laufenden Erteilung oder `stored`, ohne Frist in `agentApiAccess`. */
 const GRANT_TERMS = [...ACCESS_DURATIONS, 'stored'] as const
-export type GrantTerm = (typeof GRANT_TERMS)[number]
+type GrantTerm = (typeof GRANT_TERMS)[number]
 
 const time = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
 /** Fortlaufend über alle Dateien des Journals, ab 1. */
