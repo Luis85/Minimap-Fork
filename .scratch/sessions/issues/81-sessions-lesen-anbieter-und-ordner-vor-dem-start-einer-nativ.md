@@ -18,7 +18,7 @@ Ein gekoppeltes Gerät mit „Sessions starten“ ruft von den Operationen diese
 
 ## Abnahmekriterien
 
-- [x] Jeder Eintrag der Gruppe ist eine Operation des Katalogs mit Wirkung, Stufe und Antwortform aus der Tabelle, oder er fällt auf die dort genannte Operation. Die Route des Fensters ruft denselben Handler durch das Tor; die CLI liefert gegen einen Kern ohne Fenster dasselbe Ergebnis.
+- [ ] Jeder Eintrag der Gruppe ist eine Operation des Katalogs mit Wirkung, Stufe und Antwortform aus der Tabelle, oder er fällt auf die dort genannte Operation. Die Route des Fensters ruft denselben Handler durch das Tor; die CLI liefert gegen einen Kern ohne Fenster dasselbe Ergebnis.
   - Prüfung: standard · Test je Operation: ein Handler, Fenster und CLI, gleiche Antwort · manual
   - Beleg: test · tests/unit/main/app/face-parity.test.ts und tests/unit/main/ipc/routes/native-catalog.test.ts · Tor, CLI, MCP und Fenster · 31710ede36
 - [ ] Vor dem Bau ist je Eintrag am Dienst bestätigt, dass Einordnung und Stufe der Tabelle stimmen. Jede Abweichung steht mit Grund unter `## Comments`, und die Tabelle ist nachgeführt.

@@ -19,6 +19,9 @@ it('liest und bedient zwei Ansichten über das Tor und beendet nur den abbestell
   const { a, b, sessions, sources, registry } = nativeComputer({ mode: 'wait' })
   const root = absolutePath('/root')
   const readers = { ...sessionReaders(root), native: () => sessions }
+  readers.refresh = async () => {
+    throw Error('Claude nicht erreichbar')
+  }
   const { forWindow: gate } = createAgentApiGate({
     operations: [
       pre.nativeDiscover,
@@ -67,6 +70,9 @@ it('liest und bedient zwei Ansichten über das Tor und beendet nur den abbestell
     for (const page of [a, b])
       expect(await call(native.snapshot, sessionId, page)).toHaveProperty('value.snapshot.sessionId', sessionId)
     expect(subscribe).toHaveBeenCalledTimes(2)
+    await call(native.mail, sessionId, a)
+    await call(native.skills, sessionId, a)
+    expect(await call(native.snapshot, sessionId, b)).not.toHaveProperty('value.observing', true)
     send(native.unsubscribe, sessionId, a)
     a.send.mockClear()
     expect(await call(native.overview, undefined, b)).toHaveProperty('sessions.0.id', sessionId)
@@ -86,6 +92,7 @@ it('liest und bedient zwei Ansichten über das Tor und beendet nur den abbestell
     expect(answer.mock.calls.map(([request]) => request.operation)).toEqual([
       'providers.connection',
       'sessions.list',
+      'sessions.read',
       'sessions.read',
       'sessions.read',
       'sessions.list',

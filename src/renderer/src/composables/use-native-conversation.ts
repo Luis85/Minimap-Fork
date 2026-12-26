@@ -112,7 +112,12 @@ export function useConversation(sessionId: SessionId, observed: (event?: NativeE
     void sync(snapshot.value?.sequence)
   })
   const stopStatus = api.native.onResynced(sessionId, (state) => {
-    if (!disposed && state.sequence >= revision()) {
+    if (disposed) return
+    if ('disconnected' in state) {
+      disconnected.value = true
+      return
+    }
+    if (state.sequence >= revision()) {
       observed()
       snapshot.value = state
     }

@@ -111,7 +111,12 @@ export function nativeFollows(
           if (changed.output.reset) publish(page, native.resynced, changed.output.reset)
         }
       }
-      void forward().then(close, close)
+      function ended() {
+        const unexpected = !stop.signal.aborted && alive() && listeners.get(sessionId) === subscription
+        close()
+        if (unexpected) publish(page, native.resynced, { sessionId, disconnected: true })
+      }
+      void forward().then(ended, ended)
       return { value: snapshot.output.replay }
     } catch {
       close()

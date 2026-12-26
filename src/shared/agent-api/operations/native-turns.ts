@@ -97,5 +97,6 @@ export const sessionsTimeline = defineOperation({
     pending: v.array(pending)
   }),
   change: event,
-  description: 'Watch native events. The snapshot includes saved events after the supplied sequence.'
+  description:
+    'Watch native events. The details flag is reserved for the app window. The snapshot includes saved events after the supplied sequence.'
 })
