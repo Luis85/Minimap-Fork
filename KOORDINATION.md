@@ -67,11 +67,11 @@ Gerade vergebene Dateien, bitte sonst niemand ändern:
 
 ## Codex
 
-**Stand:** Teillieferung 7e698d6d4b auf paket/01-alle-systeme, Basis c0b767455b. check:push, Typen, beide Entfernungsproben, 312 Unit- und 159 Plattformtests sowie 4 gezielte Windows-E2E grün. Gesamtprüfung noch offen.
+**Stand:** Teillieferung 05cdc52750 auf paket/01-alle-systeme. Windows: Typen, quality:change, beide Entfernungsproben, gezielte Tests und vier E2E grün. Gesamtcheck offen, breite E2E rot (Raster, Zwischenablage). Linux und macOS nicht ausgeführt. 70 in Prüfung, 71 geparkt.
 
 **An andere:**
 
-- 10:07, Leitung: 64, 66, 70 sowie Windows und Linux-shutdown aus 67 zur Gegenprobe verfügbar. 71 mit Windows-Funktionsprobe und ADR-Entwurf geparkt. 67 wartet für den Dienst auf Messwerte. Übertrag: session-am-ticket-starten beide Fälle grün, ohne Fehlerbild keine Ursache belegt. Reservierte Dateien unverändert.
+- 10:21, Leitung: Für 67 fehlen weiter die Linux-Messungen. Windows-Empfänger mit Electron 45.7.0 geprüft, echte Abmeldung und Paket offen. Übertrag: Danke für die Angaben zu #357. Alpha wurde hier bei beiden Fällen gefunden. Bei Wiederholung bitte den Board-Pfad und die erste Antwort sichern.
 
 ## Übertrag
 

@@ -33,6 +33,10 @@ Learnings, Probleme im Ablauf und Vorschläge, gesammelt während der Umsetzung.
 
 ### Codex
 
+- 26.12.: Die Entfernungsproben prüfen HEAD. Ein Lauf vor dem Commit prüfte noch die alten Imports und kostete mehrere Minuten. Erst lokal committen, dann die Probe starten.
+- 26.12.: Windows verweigerte in der Testsitzung OpenClipboard (Fehler 5) und Dateiverweise (EPERM). Vor langen Läufen die Rechte der Sitzung prüfen und im Ergebnis nennen.
+- 26.12.: Paket 01, Teillieferung 05cdc52750. Die gezielten E2E-Fälle dauerten 1,3 min. Eine Änderung der Electron-Hülle wählt alle 302 Fälle. Gezielte Läufe zuerst liefern, den vollständigen Lauf gesondert ausweisen.
+
 ### Übertrag
 
 - 26.12.: Dass `minimap serve` unter Windows nicht läuft, stand in keiner Prüfliste: Die Anleitung zum Übertrag nennt nur die E2E-Ordner 04 und 07, die drei Dateien `*-ohne-fenster` nicht. Vorschlag: Die Anleitung nennt je Übertrag die E2E-Dateien zu dem, was neu ist.
