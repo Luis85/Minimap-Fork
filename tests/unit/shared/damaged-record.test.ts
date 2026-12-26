@@ -43,6 +43,12 @@ describe('ein Branch, der nicht sicher ganz dasteht, gilt als nicht lesbar, und 
   })
 })
 
+it('eine Zahl ohne Anführungszeichen ist ein zweifelhafter Name, wie sie dasteht, auch in einem Kopf ohne Fehler', () => {
+  expect(read(broken('branch: 0042 # so'))).toMatchObject({ branch: undefined, doubtful: ['0042'] })
+  expect(readAll(`${start}branch: 1.10\n---\n`)).toMatchObject({ branch: undefined, doubtful: ['1.10'] })
+  expect(readAll(`${start}branch: "1.10"\n---\n`)).toMatchObject({ branch: '1.10', doubtful: [] })
+})
+
 describe('ein Branch, der sicher ganz dasteht, bleibt lesbar', () => {
   it.each([
     ['geschlossene Zeichen davor', broken('title: "a \\" [b"\neigen: [{a: "]"}]\nbranch: feature/csv')],

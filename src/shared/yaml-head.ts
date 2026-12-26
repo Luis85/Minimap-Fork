@@ -173,12 +173,27 @@ function isExact(value: number, source: string): boolean {
   return digits === digitsOf(String(value))
 }
 
-/** Eine Zahl, die JavaScript nicht genau hält, oder ein Schlüssel, der danach anders heißt (`1.10`, `null`, `True`). */
+/** Ein Schlüssel wie `42`: JavaScript stellt solche in `data` nach vorn, der kleinste zuerst. */
+const isIndex = (name: string): boolean => /^(?:0|[1-9]\d{0,9})$/.test(name) && Number(name) < 2 ** 32 - 1
+
+/** Ob die Schlüssel in `data` in anderer Reihenfolge stehen als im Text. */
+function isReordered({ items }: YAMLMap): boolean {
+  const names = items.map(({ key }) => (isScalar(key) ? String(key.value) : ''))
+  const indexes = names.filter(isIndex)
+  return names.slice(0, indexes.length).some((name, at) => name !== indexes[at] || Number(name) < Number(names[at - 1]))
+}
+
+/** Ein Schlüssel, der in `data` anders heißt als im Text. */
+const isRenamed = (key: unknown): boolean =>
+  isScalar(key) && typeof key.value !== 'string' && String(key.value ?? '') !== (key.source ?? '')
+
+/**
+ * Eine Zahl, die JavaScript nicht genau hält, ein Schlüssel, der danach anders heißt (`1.10`, `null`, `True`), oder ein
+ * Abschnitt, dessen Schlüssel danach anders geordnet sind.
+ */
 function isAltered(node: unknown): boolean {
-  if (isPair(node)) {
-    const { key } = node
-    return isScalar(key) && typeof key.value !== 'string' && String(key.value ?? '') !== (key.source ?? '')
-  }
+  if (isMap(node)) return isReordered(node)
+  if (isPair(node)) return isRenamed(node.key)
   return isScalar(node) && typeof node.value === 'number' && !isExact(node.value, node.source ?? '')
 }
 

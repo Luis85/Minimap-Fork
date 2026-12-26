@@ -78,7 +78,14 @@ describe('eine Akte mit unerwarteten Werten', () => {
       'pending_assignees ist keine Liste'
     ],
     ['pending als Text', 'triage', 3, `claim: {pending_assignees: kim}\n${github(7)}`, 'pending_assignees ist keine'],
-    ['pending mit Zahl', 'triage', 3, `claim: {pending_assignees: [5]}\n${github(7)}`, 'passt nicht'],
+    [
+      'pending mit Zahl',
+      'triage',
+      3,
+      `claim: {pending_assignees: [5]}\n${github(7)}`,
+      'Im Feld claim.pending_assignees steht eine Zahl'
+    ],
+    ['pending mit Abschnitt', 'triage', 3, `claim: {pending_assignees: [{a: b}]}\n${github(7)}`, 'passt nicht'],
     ['github als Text', 'sync', 3, 'github: offen', 'github ist kein Abschnitt'],
     ['Zuweisungen in github als Text', 'migrate', 2, 'owner: kim\ngithub: {number: 7, assignees: kim}', 'keine Liste'],
     ['github als Text', 'migrate', 2, 'github: offen', 'github ist kein Abschnitt']

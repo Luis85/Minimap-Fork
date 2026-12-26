@@ -136,7 +136,7 @@ describe('Akte mit fehlerhaftem Kopf (KIT-27)', () => {
 
   // Ohne Fehler geht nichts verloren; diese Akten bleiben speicherbar.
   it.each([
-    ['Zahlen, die genau bleiben', 'eigen: [1.10, 1e3, 0x1F, 0.1, .inf]', 'eigen:\n  - 1.1\n  - 1000\n  - 31\n'],
+    ['Zahlen, die genau bleiben', 'eigen: [1.10, 1e3, 0x1F, 0.1, .inf]', 'eigen:\n  - 1.10\n  - 1e3\n  - 0x1F\n'],
     ['ein Kommentar', 'notiz: x # so\neigen: bleibt', 'notiz: x # so\neigen: bleibt\n'],
     ['ein Schlüssel mit ? und :', '? notiz\n: - x\n? eigen', 'notiz:\n  - x\neigen: null\n'],
     ['constructor in einem eigenen Abschnitt', 'eigen:\n  constructor: x', 'eigen:\n  constructor: x\n']

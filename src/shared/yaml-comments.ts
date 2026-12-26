@@ -1,9 +1,10 @@
 /**
- * Trägt die Kommentare eines YAML-Kopfs in seine neu geschriebene Fassung (native-pull-requests/32): Jeder steht danach
- * wieder bei demselben Feld oder Listeneintrag, weg ist er nur mit ihm. Für Schreiber, die den Kopf aus seinen Werten
- * neu aufbauen, Felder umbenennen oder Listen ordnen; wer nur Werte ersetzt, nimmt `patchYamlHead`. App und Skripte
- * nutzen diese eine Regel. Rein, ohne Node; die Skripte laden das Modul direkt, darum importiert es im Lauf nur `yaml`,
- * und den Leser gibt der Aufrufer mit.
+ * Trägt aus einem YAML-Kopf in seine neu geschriebene Fassung, was seine Werte nicht sagen: die Kommentare
+ * (native-pull-requests/32) und die Schreibweise der Zahlen (native-pull-requests/37). Jeder Kommentar steht danach
+ * wieder bei demselben Feld oder Listeneintrag, weg ist er nur mit ihm; `0042` bleibt `0042`. Für Schreiber, die den
+ * Kopf aus seinen Werten neu aufbauen, Felder umbenennen oder Listen ordnen; wer nur Werte ersetzt, nimmt
+ * `patchYamlHead`. App und Skripte nutzen diese eine Regel. Rein, ohne Node; die Skripte laden das Modul direkt, darum
+ * importiert es im Lauf nur `yaml`, und den Leser gibt der Aufrufer mit.
  */
 import { isCollection, isMap, isScalar, isSeq, Lexer, type Document, type YAMLMap } from 'yaml'
 
@@ -46,6 +47,10 @@ interface Entry {
   to: number
   /** `flow`: in `{…}` oder `[…]`, `literal`: Text hinter `|` oder `>`. */
   kind: 'scalar' | 'literal' | 'block' | 'flow'
+  /** Ist der Wert eine Zahl: wie sie im Text steht. */
+  spelling: string | undefined
+  /** Wo der Schlüssel endet und, ist er eine Zahl, wie er im Text steht. */
+  key: { to: number; spelling: string | undefined } | undefined
 }
 
 /** Wo ein Kommentar bei seinem Eintrag steht: in Zeilen darüber, hinter ihm oder am Ende dessen, was er enthält. */
@@ -105,6 +110,9 @@ function namesOf({ items }: YAMLMap, data: unknown): string[] {
   return names.map((name) => name ?? left.next().value ?? '')
 }
 
+const spellingOf = (node: unknown): string | undefined =>
+  isScalar(node) && typeof node.value === 'number' ? node.source : undefined
+
 function kindOf(value: unknown): Entry['kind'] {
   if (isCollection(value)) return value.flow || !value.items.length ? 'flow' : 'block'
   return isScalar(value) && /^BLOCK/.test(value.type ?? '') ? 'literal' : 'scalar'
@@ -124,7 +132,11 @@ class Outline {
     this.text = text
     this.comments = comments
     this.dashes = dashes
-    this.root = this.filled({ name: undefined, data, parent: undefined, from: -1, indent: -1 }, document.contents, 0)
+    this.root = this.filled(
+      { name: undefined, key: undefined, data, parent: undefined, from: -1, indent: -1 },
+      document.contents,
+      0
+    )
   }
 
   find(path: readonly string[]): Entry | undefined {
@@ -135,14 +147,14 @@ class Outline {
   }
 
   private filled(
-    base: Omit<Entry, 'index' | 'children' | 'start' | 'to' | 'kind'>,
+    base: Omit<Entry, 'index' | 'children' | 'start' | 'to' | 'kind' | 'spelling'>,
     value: unknown,
     fallback: number
   ): Entry {
     const range = isScalar(value) || isCollection(value) ? value.range : undefined
     const [start, to] = range && range[0] < range[1] ? range : [fallback, fallback]
     const index = this.entries.length - (base.parent ? 0 : 1)
-    const entry: Entry = { ...base, index, children: [], start, to, kind: kindOf(value) }
+    const entry: Entry = { ...base, index, children: [], start, to, kind: kindOf(value), spelling: spellingOf(value) }
     if (base.parent) this.entries.push(entry)
     if (isMap(value)) this.addFields(entry, value)
     else if (isSeq(value)) this.addItems(entry, value.items)
@@ -160,11 +172,12 @@ class Outline {
     const indent = isBlock
       ? places.reduce((least, [from]) => Math.min(least, columnOf(this.text, from)), Infinity)
       : Infinity
-    for (const [at, { value }] of items.entries()) {
+    for (const [at, { key: node, value }] of items.entries()) {
       const name = names[at]!
       const [from, keyEnd] = places[at]!
       const data = (parent.data as Record<string, unknown>)[name]
-      parent.children.push(this.filled({ name, data, parent, from, indent }, value, keyEnd))
+      const key = { to: keyEnd, spelling: spellingOf(node) }
+      parent.children.push(this.filled({ name, key, data, parent, from, indent }, value, keyEnd))
     }
   }
 
@@ -175,7 +188,8 @@ class Outline {
       const from = isBlock ? this.nextDash(done) : this.startOf(value, done)
       const indent = isBlock ? columnOf(this.text, from) : Infinity
       const data = (parent.data as unknown[])[at]
-      const item = this.filled({ name: undefined, data, parent, from, indent }, value, from + (isBlock ? 1 : 0))
+      const base = { name: undefined, key: undefined, data, parent, from, indent }
+      const item = this.filled(base, value, from + (isBlock ? 1 : 0))
       parent.children.push(item)
       done = item.to
     }
@@ -313,29 +327,43 @@ function slotIn({ kind, name, parent }: Entry, slot: Slot): Slot {
 
 interface Insertion {
   at: number
+  /** Der Text bis hier weicht dem neuen; ohne Angabe keiner. */
+  to?: number
   /** Kommentare unter einem Eintrag stehen vor denen über dem nächsten, die tieferen zuerst. */
   order: number
   text: string
 }
 
-/** Setzt die Kommentare an ihre Einträge im neuen Text. */
+/** Eine Zahl steht nach dem Kommentar über ihr. */
+const AFTER_COMMENTS = 2
+
+/** Wo im neuen Kopf eine Zahl, die dieselbe blieb, anders steht als im alten: als Wert oder als Schlüssel. */
+function respelled(pairs: ReadonlyMap<Entry, Entry>, { text }: Outline): Insertion[] {
+  const spell = (from: number, to: number, spelling: string | undefined): Insertion[] =>
+    spelling === undefined || text.slice(from, to) === spelling
+      ? []
+      : [{ at: from, to, order: AFTER_COMMENTS, text: spelling }]
+  return [...pairs].flatMap(([old, next]) => [
+    ...(old.key && next.key && old.name === next.name ? spell(next.from, next.key.to, old.key.spelling) : []),
+    ...(Object.is(old.data, next.data) ? spell(next.start, next.to, old.spelling) : [])
+  ])
+}
+
+/** Setzt die Kommentare an ihre Einträge im neuen Text und die Zahlen in ihrer alten Schreibweise. */
 class Insertions {
   private readonly next: Outline
-  private readonly list: Insertion[] = []
+  private readonly list: Insertion[]
   /** Der letzte Kommentar hinter einem Eintrag bleibt dort, weitere stehen darüber. */
   private readonly behind = new Map<Entry, Comment>()
 
-  constructor(next: Outline, places: readonly (Place & { comment: Comment })[]) {
+  constructor(next: Outline, places: readonly (Place & { comment: Comment })[], numbers: readonly Insertion[]) {
     this.next = next
+    this.list = [...numbers]
     for (const { entry, slot, comment } of places) if (slot === 'behind') this.behind.set(entry, comment)
     for (const { entry, slot, comment } of places) {
       const isLast = slot !== 'behind' || this.behind.get(entry) === comment
       this.list.push(this.insertion(comment, entry, isLast ? slotIn(entry, slot) : 'above'))
     }
-  }
-
-  get length(): number {
-    return this.list.length
   }
 
   applied(): string {
@@ -344,7 +372,7 @@ class Insertions {
     let out = ''
     for (const one of this.list.toSorted((a, b) => a.at - b.at || a.order - b.order)) {
       out += text.slice(at, one.at) + one.text
-      at = one.at
+      at = one.to ?? one.at
     }
     return out + text.slice(at)
   }
@@ -380,16 +408,14 @@ class Insertions {
 }
 
 /**
- * `next` mit den Kommentaren aus `old`, jeder bei demselben Feld oder Eintrag; ein Listeneintrag ist an seinem Inhalt zu
- * erkennen. `undefined`, wenn ein Kopf sich nicht lesen lässt oder sich das Ergebnis nicht genau so wieder liest wie
- * `next`. Ohne Kommentar kommt `next` unverändert zurück.
+ * `next` mit den Kommentaren aus `old`, jeder bei demselben Feld oder Eintrag, und mit jeder Zahl, die dieselbe blieb, in
+ * ihrer Schreibweise aus `old`; ein Listeneintrag ist an seinem Inhalt zu erkennen. `undefined`, wenn ein Kopf sich nicht
+ * lesen lässt oder sich das Ergebnis nicht genau so wieder liest wie `next`.
  */
 export function keepYamlComments({ old, next, read, moved = [] }: RewrittenHead): string | undefined {
-  if (!old.includes('#')) return next
   const [before, after] = [read(old), read(next)]
   if (!before || !after) return undefined
   const from = new Outline(old, before)
-  if (!from.comments.length) return next
   const into = new Outline(next, after)
   const pairs = sameEntries(from, into, moved)
   let seen = -1
@@ -399,8 +425,8 @@ export function keepYamlComments({ old, next, read, moved = [] }: RewrittenHead)
     const target = pairs.get(entry)
     return target ? [{ entry: target, slot, comment }] : []
   })
-  const insertions = new Insertions(into, places)
-  const text = insertions.applied()
-  const isWhole = marksIn(text).comments.length === insertions.length
+  const text = new Insertions(into, places, respelled(pairs, into)).applied()
+  if (text === next) return next
+  const isWhole = marksIn(text).comments.length === places.length
   return isWhole && JSON.stringify(read(text)?.data) === JSON.stringify(after.data) ? text : undefined
 }

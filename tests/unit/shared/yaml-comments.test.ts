@@ -51,7 +51,7 @@ describe('keepYamlComments', () => {
     [
       'bei zwei Platzhaltern',
       '{x}: 1 # eins\n1: 2 # zwei\n{y}: 3 # drei\n',
-      '"1": 2 # zwei\n"{ x }": 1 # eins\n"{ y }": 3 # drei\n'
+      '1: 2 # zwei\n"{ x }": 1 # eins\n"{ y }": 3 # drei\n'
     ],
     ['mit # im Text daneben', 'a: "# x" # eins\nb: y#z # zwei\n', 'a: "# x" # eins\nb: y#z # zwei\n']
   ])('behält Kommentare %s, auch beim zweiten Mal', (_name, old, expected) => {

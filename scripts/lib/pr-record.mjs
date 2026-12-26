@@ -533,11 +533,36 @@ export function readRecord(text) {
   return liftedRecord(head, parts.rest)
 }
 
+/** Felder, die Text sind; der Punkt führt in einen Abschnitt, eine Liste zählt Eintrag für Eintrag. */
+const TEXT_FIELDS = [
+  ...['id', 'title', 'stage', 'branch', 'base', 'worktree', 'arbeitsstand', 'created_at', 'owner'],
+  ...['assignees', 'collaborators', 'claim.pending_assignees', 'blocked_by.ref', 'github.assignees', 'github.url']
+]
+/** Dazu, was Fassung 1 anders nennt oder an anderer Stelle führt. */
+const FIRST_TEXT_FIELDS = ['head', 'url', 'labels', 'claim.owner', 'claim.worktree']
+
+const valuesAt = (head, field) =>
+  field
+    .split('.')
+    .reduce((values, name) => values.flatMap((value) => (isBlock(value) ? value[name] : [])), [head])
+    .flat()
+
+/**
+ * Das erste Textfeld mit einer Zahl ohne Anführungszeichen, etwa `branch: 0042`. Gelesen wäre sie 42 und damit ein anderer
+ * Branch; darum schreibt das Skript die Akte nicht, wie Minimap (native-pull-requests/37).
+ */
+function numberField(head) {
+  const fields = head.schema_version === 1 ? [...TEXT_FIELDS, ...FIRST_TEXT_FIELDS] : TEXT_FIELDS
+  return fields.find((field) => valuesAt(head, field).some((value) => typeof value === 'number'))
+}
+
 function liftedRecord(head, rest) {
   try {
     if (!isBlock(head)) return { reason: 'Der Kopf hat keine Felder' }
     const version = head.schema_version
     if (![1, 2, SCHEMA_VERSION].includes(version)) return { reason: unknownVersion(version), head }
+    const field = numberField(head)
+    if (field) return { reason: `Im Feld ${field} steht eine Zahl ohne Anführungszeichen, es muss Text sein`, head }
     const body = readBody(rest)
     const { description } = body
     return { version, meta: migrate(head, description), description, sections: withoutMirror(body.rest), body }
@@ -617,14 +642,14 @@ const readHead = (head) => readYamlHead(head, { ignore: 'errors', maxLength: Inf
 
 /**
  * Der Kopf mit seinen Linien. `previous`: der Text der Akte davor; ihre Kommentare bleiben bei ihren Feldern und
- * Einträgen. Wirft, wenn das nicht geht.
+ * Einträgen, ihre Zahlen in ihrer Schreibweise. Wirft, wenn das nicht geht.
  */
 function headOf(meta, previous) {
   const next = `${yaml(meta)}\n`
   const old = previous && partsOf(previous)?.head
   const { schema_version: version } = /** @type {any} */ (old && readHead(old)?.data) || {}
   const head = old ? keepYamlComments({ old, next, read: readHead, moved: MOVED[version] }) : next
-  if (head === undefined) throw new Error('die Kommentare im Kopf ließen sich nicht mitnehmen')
+  if (head === undefined) throw new Error('die Kommentare und Zahlen im Kopf ließen sich nicht mitnehmen')
   return `---\n${head}---`
 }
 
@@ -665,7 +690,7 @@ export function findRecord(records, { id, number, branch, marker }) {
   )
 }
 
-/** Nur das Frontmatter ersetzen, auch bei älteren Notizen mit eigenen Abschnitten. Seine Kommentare bleiben. */
+/** Nur das Frontmatter ersetzen, auch bei älteren Notizen mit eigenen Abschnitten. Kommentare und Zahlen darin bleiben. */
 export function replaceFrontmatter(text, meta) {
   return text.replace(/^\uFEFF?---\r?\n[\s\S]*?\r?\n---\r?\n/, () => `${headOf(meta, text)}\n`)
 }

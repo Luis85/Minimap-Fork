@@ -280,10 +280,10 @@ function failure(reason: string): PrResult<PullRequest> {
 export const LINK_ROOM = 4096
 
 /**
- * Der geschriebene Text mit den Kommentaren aus dem Kopf der gelesenen Akte, jeder bei seinem Feld oder Eintrag;
+ * Der geschriebene Text mit den Kommentaren und Schreibweisen der Zahlen aus dem Kopf der gelesenen Akte;
  * `undefined`, wenn das nicht ginge, ohne etwas zu verändern.
  */
-function withComments(text: string, { yaml: old }: RecordContent): string | undefined {
+function withSource(text: string, { yaml: old }: RecordContent): string | undefined {
   const parts = splitHead(text)
   const head = parts && keepYamlComments({ old, next: `${parts.yaml}\n`, read: recordHead })
   return head === undefined ? undefined : `---\n${head}---\n${parts!.body}`
@@ -303,7 +303,7 @@ export function recordText(
   // Was der Leser nicht ganz versteht, überschreibt niemand: Der Rest des Kopfs ginge verloren.
   if (original?.damage) return { reason: 'damaged' }
   const written = writeRecord(item, original)
-  const text = original ? withComments(written, original) : written
+  const text = original ? withSource(written, original) : written
   // Mit einem NUL gälte die Datei als binär: Die Akte stünde nur noch als nicht lesbarer Eintrag in der Liste.
   if (text === undefined || text.includes('\0')) return { reason: 'invalid' }
   // Ebenso eine Akte, die sich nicht wieder läse, etwa mit einem Kopf über der Grenze.

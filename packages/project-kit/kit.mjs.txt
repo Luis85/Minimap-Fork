@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 9370061436c33c254f4a47dcce88dfa24bc051fc96e9db518f6cb4568e835335
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: f5acb122cf52a2281e1a74e27ca1261c6fb99c81600426dd26f30bb43f8dddc2
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -9278,12 +9278,23 @@ function isExact(value, source) {
 	if (digits === void 0) return !Number.isFinite(value) || Number.isSafeInteger(value);
 	return digits === digitsOf(String(value));
 }
-/** Eine Zahl, die JavaScript nicht genau hält, oder ein Schlüssel, der danach anders heißt (`1.10`, `null`, `True`). */
+/** Ein Schlüssel wie `42`: JavaScript stellt solche in `data` nach vorn, der kleinste zuerst. */
+const isIndex = (name) => /^(?:0|[1-9]\d{0,9})$/.test(name) && Number(name) < 2 ** 32 - 1;
+/** Ob die Schlüssel in `data` in anderer Reihenfolge stehen als im Text. */
+function isReordered({ items }) {
+	const names = items.map(({ key }) => (0, import_dist.isScalar)(key) ? String(key.value) : "");
+	const indexes = names.filter(isIndex);
+	return names.slice(0, indexes.length).some((name, at) => name !== indexes[at] || Number(name) < Number(names[at - 1]));
+}
+/** Ein Schlüssel, der in `data` anders heißt als im Text. */
+const isRenamed = (key) => (0, import_dist.isScalar)(key) && typeof key.value !== "string" && String(key.value ?? "") !== (key.source ?? "");
+/**
+* Eine Zahl, die JavaScript nicht genau hält, ein Schlüssel, der danach anders heißt (`1.10`, `null`, `True`), oder ein
+* Abschnitt, dessen Schlüssel danach anders geordnet sind.
+*/
 function isAltered(node) {
-	if ((0, import_dist.isPair)(node)) {
-		const { key } = node;
-		return (0, import_dist.isScalar)(key) && typeof key.value !== "string" && String(key.value ?? "") !== (key.source ?? "");
-	}
+	if ((0, import_dist.isMap)(node)) return isReordered(node);
+	if ((0, import_dist.isPair)(node)) return isRenamed(node.key);
 	return (0, import_dist.isScalar)(node) && typeof node.value === "number" && !isExact(node.value, node.source ?? "");
 }
 function childrenOf(node) {
@@ -11912,6 +11923,8 @@ function readBody(text) {
 */
 const words$1 = array(string());
 const nullable = nullish(string(), null);
+/** Ein Text, den Minimap nicht braucht: Nur eine Zahl ohne Anführungszeichen gilt nicht, sie wäre beim Skript ein Fehler. */
+const noNumber = exactOptional(custom((value) => typeof value !== "number"));
 /** Die Kennung eines Commits, wie sie im Block `azure_devops` steht. */
 const commitId = /^[0-9a-f]{40,64}$/i;
 const azureBlock = looseObject({
@@ -11957,6 +11970,9 @@ const fields = looseObject({
 	}), null),
 	azure_devops: exactOptional(azureBlock),
 	local_merged_at: nullable,
+	worktree: noNumber,
+	created_at: noNumber,
+	claim: exactOptional(custom((claim) => !isRecord(claim) || ![claim["pending_assignees"]].flat().some((name) => typeof name === "number"))),
 	updated_at: fallback(nullable, null)
 });
 /** Fassung 4 heißt: gekoppelt mit Azure DevOps und nur damit. */

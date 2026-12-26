@@ -225,21 +225,29 @@ function branchIn(lines: readonly string[], keys: readonly string[], readers: Re
   return others.length ? undefined : branch
 }
 
-/** Was in einem Feld als Name dasteht, auch wenn es nicht sicher ganz ist: der Wert, ohne einen der Text der Zeile. */
-function writtenIn(place: Place, key: string, readers: Readers): string | undefined {
+/**
+ * Was in einem Feld als Name dasteht, auch wenn es nicht sicher ganz ist: der Wert, ohne einen und bei einer Zahl der Text
+ * der Zeile (`0042`).
+ */
+function writtenIn(place: Place, key: string, readers: Readers): { name: string; isNumber: boolean } | undefined {
   const [raw = ''] = place.value.slice(0, MAX_FIELD).split(/\n|\s#/, 1)
-  const name = readValue(place, key, readers) ?? raw.trimEnd()
-  return isName(name, readers) ? name : undefined
+  const value = readValue(place, key, readers)
+  const isNumber = typeof value === 'number'
+  const name = isNumber ? raw.trimEnd() : (value ?? raw.trimEnd())
+  return isName(name, readers) ? { name, isNumber } : undefined
 }
 
-/** Die zweifelhaften Namen: wegen eines Zeichens, das Git erlaubt, oder weil nicht feststeht, wo der Kopf endet. */
+/**
+ * Die zweifelhaften Namen: wegen eines Zeichens, das Git erlaubt, weil nicht feststeht, wo der Kopf endet, oder als Zahl
+ * ohne Anführungszeichen.
+ */
 function doubtfulNames({ possible, isUnsure }: HeadLines, keys: readonly string[], readers: Readers): string[] {
   const names = keys.flatMap((key) =>
     placesOf(possible, key)
       .slice(0, MAX_VALUES)
       .flatMap((place) => {
-        const name = writtenIn(place, key, readers)
-        if (name === undefined || !isPlain(name)) return name ?? []
+        const written = writtenIn(place, key, readers)
+        if (!written || written.isNumber || !isPlain(written.name)) return written?.name ?? []
         return (isUnsure && nameIn(possible, place, key, readers)) || []
       })
   )
@@ -274,13 +282,17 @@ const idsOf = (values: readonly unknown[]): string[] =>
   values.filter((id): id is string => typeof id === 'string' && id !== '')
 
 /** Dasselbe aus einem Kopf, der sich ohne Fehler lesen ließ; in Fassung 1 heißen und stehen die Felder anders. */
-function identityOf(head: Readonly<Record<string, unknown>>, readers: Readers): Omit<RecordIdentity, 'cut'> {
+function identityOf(
+  head: Readonly<Record<string, unknown>>,
+  lines: HeadLines,
+  readers: Readers
+): Omit<RecordIdentity, 'cut'> {
   const first = head['schema_version'] === 1
   const branch = first ? head['head'] : head['branch']
   const number = first ? head['number'] : (head['github'] as { number?: unknown } | null | undefined)?.number
   return {
     branch: isName(branch, readers) ? branch : undefined,
-    doubtful: [],
+    doubtful: typeof branch === 'number' ? doubtfulNames(lines, branchKeys([head['schema_version']]), readers) : [],
     numbers: numbersOf([number]),
     ids: idsOf([head['id']])
   }
@@ -308,7 +320,7 @@ export function recordIdentity(
   head?: Readonly<Record<string, unknown>>
 ): RecordIdentity {
   const lines = headLines(text)
-  const known = head ? identityOf(head, readers) : identityIn(lines, readers)
+  const known = head ? identityOf(head, lines, readers) : identityIn(lines, readers)
   const names = [...known.doubtful, known.branch ?? ''].filter((name) => !isPlain(name)).map(plainOf)
   const doubtful = [...new Set([...known.doubtful, ...names.filter(readers.isBranch)])]
   return { ...known, doubtful, cut: known.branch === undefined ? cutNames(lines.possible, readers) : [] }

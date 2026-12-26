@@ -17,6 +17,8 @@ import { MAX_HEAD, readYamlHead } from './yaml-head'
 
 const words = v.array(v.string())
 const nullable = v.nullish(v.string(), null)
+/** Ein Text, den Minimap nicht braucht: Nur eine Zahl ohne Anführungszeichen gilt nicht, sie wäre beim Skript ein Fehler. */
+const noNumber = v.exactOptional(v.custom<unknown>((value) => typeof value !== 'number'))
 /** Die Kennung eines Commits, wie sie im Block `azure_devops` steht. */
 export const commitId = /^[0-9a-f]{40,64}$/i
 const azureBlock = v.looseObject({
@@ -63,6 +65,13 @@ const fields = v.looseObject({
   ),
   azure_devops: v.exactOptional(azureBlock),
   local_merged_at: nullable,
+  worktree: noNumber,
+  created_at: noNumber,
+  claim: v.exactOptional(
+    v.custom<unknown>(
+      (claim) => !isRecord(claim) || ![claim['pending_assignees']].flat().some((name) => typeof name === 'number')
+    )
+  ),
   // Zuletzt: So steht es beim Zurückschreiben, wo es stand, bevor das Schema es kannte.
   updated_at: v.fallback(nullable, null)
 })
@@ -98,7 +107,7 @@ export interface RecordContent {
   meta: v.InferOutput<typeof recordSchema>
   /** Der Kopf, wie er in der Datei steht, ohne die Vorgaben des Schemas: Das Schreiben legt keine davon neu fest. */
   head: Readonly<Record<string, unknown>>
-  /** Der Text des Kopfs, aus dem beim Schreiben die Kommentare kommen. */
+  /** Der Text des Kopfs, aus dem beim Schreiben die Kommentare und die Schreibweise der Zahlen kommen. */
   yaml: string
   /** Alles unter der gezeigten Beschreibung. */
   sections: string

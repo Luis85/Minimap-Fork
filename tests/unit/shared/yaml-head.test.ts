@@ -156,6 +156,10 @@ describe('readYamlHead', () => {
     ['a: 1\na: 1.0', true],
     ['a: {b: [1, ], c: }\na: {c: null, b: [1]}', true],
     ['1: a', false],
+    ['7: a\n42: b\nc: d', false],
+    ['42: a\n7: b', true],
+    ['c: d\n"42": a', true],
+    ['x:\n  - {c: d, 0: a}', true],
     ['a: [-0.50, +1e3, 100000000000000000000, 0o17, 0x1F, .inf, .nan, 0.0]', false],
     ['a: |\nb: ""\nc: {d: , e}\nf: >-\n  "g"\n  h\ni:', false]
   ])('nennt mit `faulty` oder `lossy`, ob niemand den Kopf aus den Daten neu schreiben darf: %j', (yaml, refused) => {
