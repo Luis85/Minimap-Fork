@@ -1,2 +1,0 @@
-{"type":"system","subtype":"init"}
-{"type": "control_response", "response": {"request_id": "quota", "subtype": "success", "response": {"rate_limits_available": false}}}
