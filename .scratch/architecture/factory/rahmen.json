@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-26T06:53:02Z",
+  "updated": "2026-12-26T06:59:14Z",
   "state": "arbeitet",
   "doing": "baut Stufe 1 des App-Rahmens: der Platz, an dem Regionen Ansichten zeigen, und die Rückfrage bei ungespeicherter Arbeit; dazu das Journal der Erteilungen",
   "session": "https://claude.ai/code/session_012v81oW8Hn2UnceBbRaEzGo",
@@ -315,7 +315,7 @@
   "handover": [
     "22: 771478d1e geliefert (RAHMEN22-1, 3 bis 14 behoben); RAHMEN22-2 wartet auf den Nutzer (fokus-beim-laden). Danach 24, 25, dann 34 bis 38, 27, 28. Halt vor 39 (Urteil des Nutzers).",
     "21, 26 und RAHMEN26-4 bis 6: gemergt in pr-357/stand 525714110.",
-    "23: 2be394e0d (zweite Nachbesserung, auf -23-fertig). Lauf rahmen-23-letzte-pruefung mischt 22 (771478d1e) ein, prüft gegen und in der echten App; Ergebnis auf pr-357/oberflaechen-architektur-23-geprueft, dann als pr-357/oberflaechen-architektur-23 liefern.",
+    "23: d338617e6 geliefert auf pr-357/oberflaechen-architektur-23 (enthält 22, 771478d1e), wartet auf das Review; E2E der Jobs 03, 04, 06, 12, 14, 16, 17 läuft. Für Folgetickets notiert: LIVE-1 (Canvas sichert weiter, während ihre Rückfrage steht), LIVE-2 (Fokus nach Zurück und Abbrechen), beide schon heute so.",
     "43 und 50: im Sammelbranch pr-369/stand-m2 gemergt; M2-52 und M2-53 offen im Ticket 43.",
     "45: gemergt in pr-369/stand-m3 (04bc5410c). M2-81 und M2-82: Lauf wf_1346684e-b21, Branch pr-369/befunde-m2-81-82(-fertig); Basis ist ein eigener, nicht gelieferter Merge 1befa749b, vor der Lieferung die Commits auf pr-369/stand-m3 übertragen (cherry-pick). Anzeige im Fenster nimmt der Nutzer ab (journal-anzeige).",
     "Offen: in der echten App nachstellen, wenn der Rechner frei ist: app-rahmen/146 und 144 an main; dazu: Leseansicht aus der rechten Leiste zurück in den losen Tab, dahinter das Feature Backlog, Klick darauf im Ribbon holt die Seite nicht nach vorn (kein Ticket).",
