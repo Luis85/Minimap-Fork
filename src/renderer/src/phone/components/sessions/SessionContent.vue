@@ -21,6 +21,8 @@ defineProps<{
   asked: boolean
   /** Die eigene Nachricht, solange sie unterwegs ist. */
   sending: Message | undefined
+  /** Sie steht im Verlauf, ihr Auftrag hat aber noch nicht begonnen. */
+  awaited: boolean
   tree: ChatPlace
   locked: boolean
   /** Die letzte Antwort lässt sich mit einem Daumen beantworten. */
@@ -48,6 +50,7 @@ defineEmits<{
     :provider="provider"
     :asked="asked"
     :sending="sending"
+    :awaited="awaited"
     :tree="tree"
     :locked="locked"
     :judges="judges"

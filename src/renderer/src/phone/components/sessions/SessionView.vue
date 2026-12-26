@@ -87,6 +87,7 @@ const {
   busy,
   refused,
   sending,
+  awaited,
   handing,
   decided,
   ...orders
@@ -194,6 +195,7 @@ watch(showsDraft, async (shown) => {
           :provider="session.provider"
           :asked="!!request"
           :sending="sending"
+          :awaited="awaited"
           :failed="failed"
           @retry="refresh"
           :tree="tree"

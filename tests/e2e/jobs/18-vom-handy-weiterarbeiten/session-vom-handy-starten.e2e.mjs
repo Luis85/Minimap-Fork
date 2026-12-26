@@ -19,6 +19,33 @@ import {
 
 const order = 'Prüfe die Navigation.'
 const answer = 'Antwort aus claude'
+const more = 'Und die Suche.'
+
+/**
+ * Schreibt in jedem Bild mit, was unter der eigenen Nachricht `text` steht und wo sie beginnt, bis ihre Antwort kommt.
+ * @param {import('@playwright/test').Page} page
+ * @param {string} text
+ */
+const watchSending = (page, text) =>
+  page.evaluate((wanted) => {
+    /** @type {{ lines: number, height: number | undefined, top: number }[]} */
+    const seen = []
+    const look = () => {
+      const messages = [...document.querySelectorAll('.history .message')]
+      const own = messages.findLast((item) => item.querySelector('.text')?.textContent === wanted)
+      if (own && own !== messages.at(-1)) return
+      const lines = document.querySelectorAll('.history .activity')
+      if (own)
+        seen.push({
+          lines: lines.length,
+          height: lines[0]?.getBoundingClientRect().height,
+          top: own.getBoundingClientRect().top
+        })
+      requestAnimationFrame(look)
+    }
+    look()
+    Object.assign(window, { sendingSeen: seen })
+  }, text)
 
 nordlicht(({ restartAndOpenProject }) => {
   test.describe('Vom Handy aus weiterarbeiten › Eine Session vom Handy starten', () => {
@@ -29,6 +56,7 @@ nordlicht(({ restartAndOpenProject }) => {
     // 3. Ohne Recht → unter den Chats kein Eingabefeld und kein „Senden“.
     // 4. „Sessions starten erlauben“ am Rechner → das Eingabefeld unter den Chats, ohne Neuladen.
     // 5. Auftrag, „Senden“ → die Antwort auf dem Handy.
+    //    Noch eine Nachricht → vom Senden bis zur Antwort eine Statuszeile an festem Platz (remote-control/217).
     // 6. Session am Rechner öffnen → derselbe Auftrag und dieselbe Antwort; die Handyseite meldete keinen Fehler.
     // 7. „Entfernen“ am Rechner → das Handy fragt nach dem Code, die Antwort ist fort, keine Kopplung auf der Platte.
     test('Die Session vom Handy antwortet dort und steht am Rechner; ohne Kopplung zeigt das Handy nichts mehr', async () => {
@@ -64,11 +92,23 @@ nordlicht(({ restartAndOpenProject }) => {
         await expect(phone.page.getByText(answer).first()).toBeVisible()
       })
 
+      await test.step('Noch eine Nachricht: Bis zur Antwort steht immer eine Statuszeile da, und nichts springt', async () => {
+        await watchSending(phone.page, more)
+        await byRole('textbox', 'Nachricht', phone.page).fill(more)
+        await phone.page.getByRole('button', { name: 'Senden', exact: true }).click()
+        await expect(phone.page.locator('.history .message:not(.own)')).toHaveCount(2)
+        const seen = await phone.page.evaluate(() => Reflect.get(window, 'sendingSeen'))
+        expect(seen.length).toBeGreaterThan(0)
+        expect(new Set(seen.map(({ lines, height }) => `${lines} × ${height}`))).toEqual(new Set(['1 × 24']))
+        const tops = seen.map(({ top }) => top)
+        expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(1)
+      })
+
       await test.step('Dieselbe Session steht am Rechner ohne Neuladen und zeigt dieselbe Antwort', async () => {
         await togglePanel()
         await byRole('button', `Session öffnen: ${order}`).click()
-        await expect(byRole('article', 'Du')).toContainText(order)
-        await expect(byRole('article', 'Claude Code')).toContainText(answer)
+        await expect(byRole('article', 'Du').first()).toContainText(order)
+        await expect(byRole('article', 'Claude Code').first()).toContainText(answer)
         expect(phone.errors(), 'Fehler auf der Konsole der Handyseite').toEqual([])
       })
 

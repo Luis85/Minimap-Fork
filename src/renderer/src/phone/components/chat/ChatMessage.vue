@@ -34,7 +34,7 @@ const t = useRemoteText()
       <MessageText :text="text" :grows="grows" />
     </div>
     <div v-else class="said">
-      <CopyAnswer v-if="!pending" class="beside" :text="text" bare />
+      <CopyAnswer class="beside" :text="text" bare />
       <p class="text">{{ text }}</p>
     </div>
     <span v-if="images" class="quiet images"
@@ -43,7 +43,6 @@ const t = useRemoteText()
     <span v-for="name in files" :key="name" class="quiet images"
       ><FileText :size="14" aria-hidden="true" />{{ name }}</span
     >
-    <span v-if="pending" class="quiet sending">{{ t.sending }}</span>
     <div v-if="author && closes" class="more"><CopyAnswer :text="text" /><slot /></div>
   </div>
 </template>
@@ -107,11 +106,6 @@ const t = useRemoteText()
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  justify-self: end;
-  font-size: var(--text-s);
-}
-
-.sending {
   justify-self: end;
   font-size: var(--text-s);
 }

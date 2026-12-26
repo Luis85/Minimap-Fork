@@ -80,7 +80,6 @@ const dock = computed(() => {
 /** Antworten gelten nur dem, was gerade wirklich offen ist. */
 const held = computed(() => props.locked || !props.fresh || props.settled)
 const readOnly = computed(() => readOnlyReason(dock.value))
-const place = computed(() => props.view?.place ?? props.session.place)
 /** Das Eingabefeld steht schon da, während der Chat noch lädt; sonst spränge er danach nach oben. */
 const composes = computed(() => {
   const { kind, closed } = props.session
@@ -94,14 +93,13 @@ const composer = computed(() => ({
 }))
 const images = useImages(
   () => props.session.id,
-  () => props.view?.images
+  () => props.view?.images,
+  () => props.sending
 )
 const toRequest = computed(() => (props.request?.kind === 'question' ? t.value.reply : t.value.toRequest))
 /** Die gewählte Antwort und der eigene Text gehen zusammen ab. */
 const answer = computed(() => [props.choice, reply.value.trim()].filter(Boolean).join('\n\n'))
 const answered = computed(() => !!answer.value && answer.value.length <= MESSAGE_LIMIT)
-/** Das Projekt, in dem ein neuer Chat weiterführt, was man hier nur liest. */
-const continueIn = computed(() => props.view?.continueIn)
 
 const work = useWork(props, (...pull) => emit('pull', ...pull))
 
@@ -116,8 +114,10 @@ async function allowAll(): Promise<void> {
   confirming.value = false
 }
 
+/** Beginnt im selben Projekt einen neuen Chat, der weiterführt, was man hier nur liest. */
 function continueChat(): void {
-  if (continueIn.value) emit('continue', { projectId: continueIn.value })
+  const projectId = props.view?.continueIn
+  if (projectId) emit('continue', { projectId })
 }
 function interrupt(): void {
   if (props.view?.runId) void props.orders.interrupt(props.view.runId)
@@ -219,8 +219,8 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
     v-else-if="readOnly"
     :reason="readOnly"
     :project="session.project"
-    :place="place"
-    :continuable="!!continueIn"
+    :place="view?.place ?? session.place"
+    :continuable="!!view?.continueIn"
     :locked="!online"
     @device="$emit('device')"
     @continue="continueChat"

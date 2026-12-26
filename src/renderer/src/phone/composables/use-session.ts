@@ -36,9 +36,15 @@ export function useSession(id: string, gone: () => void, following: () => boolea
   const handing = ref(false)
   /** Der Rechner hat sie angenommen; sein nächster Stand gilt. */
   let handed = false
+  const recorded = (request: string): boolean => !!history.value?.arrived?.includes(request)
   const arrived = (request: string): boolean =>
-    !!history.value?.arrived?.includes(request) || !!view.value?.waiting?.messages.some(({ id: of }) => of === request)
+    recorded(request) || !!view.value?.waiting?.messages.some(({ id: of }) => of === request)
   const sending = computed(() => (underway.value && !arrived(underway.value.request) ? underway.value : undefined))
+  /**
+   * Sie steht im Verlauf, aber die Antwort auf das Senden und damit der Beginn ihres Auftrags fehlt noch
+   * (remote-control/217). Nimmt der Rechner sie nicht an, ist auch das vorbei.
+   */
+  const awaited = computed(() => !!underway.value && recorded(underway.value.request))
   /** Er liegt im Archiv; dass es ihn hier dann nicht mehr gibt, ist kein Verlust. */
   let archived = false
 
@@ -162,6 +168,7 @@ export function useSession(id: string, gone: () => void, following: () => boolea
     busy,
     refused,
     sending,
+    awaited,
     handing,
     decided,
     prompt,

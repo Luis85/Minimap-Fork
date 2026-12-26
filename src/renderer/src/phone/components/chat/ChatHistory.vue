@@ -35,6 +35,8 @@ const props = defineProps<{
   asked: boolean
   /** Deine Nachricht, solange sie unterwegs ist. */
   sending: Message | undefined
+  /** Sie steht schon im Verlauf, aber der Rechner hat ihren Auftrag noch nicht als begonnen gemeldet. */
+  awaited: boolean
   /** Was an ihm hängt: Zweige, Ursprung und die Stelle, ab der die nächste Nachricht abzweigt. */
   tree: ChatPlace
   /** Ein Auftrag ist unterwegs, oder der Rechner ist nicht erreichbar. */
@@ -56,6 +58,10 @@ const author = computed(() => providerShortName(props.provider, messages.value.p
 const entries = computed(() => props.history?.entries ?? [])
 const request = computed(() => (props.asked ? undefined : waitingRequest(props.view, entries.value)))
 const running = computed(() => props.view.status === 'running')
+/** Wartet sie auf das Ende des Laufs, steht sie gleich bei den wartenden. */
+const queued = computed(() => (props.view.queues ? props.sending : undefined))
+const joins = computed(() => (queued.value ? undefined : props.sending))
+const works = computed(() => running.value || props.awaited)
 const rows = computed(() =>
   chatRows(
     besideRequest(entries.value, request.value),
@@ -84,7 +90,7 @@ const begins = computed(
 )
 const ending = computed(() => {
   const end = props.view.ending
-  if (!end || props.sending !== undefined) return undefined
+  if (!end || props.sending !== undefined || props.awaited) return undefined
   const words = t.value.ending
   return [words[end.kind], end.reason && words.reason[end.reason]].filter(Boolean).join(' · ')
 })
@@ -134,21 +140,24 @@ const afterwards = computed(() => {
         @open="$emit('open', $event)"
       />
     </template>
-    <BranchRows v-if="placed.rest.length" :rows="placed.rest" @open="$emit('open', $event)" />
     <ChatMessage
-      v-if="sending"
-      :text="sending.text"
-      :images="sending.images.length"
-      :files="sending.files.map(({ name }) => name)"
+      v-if="joins"
+      :text="joins.text"
+      :images="joins.images.length"
+      :files="joins.files.map(({ name }) => name)"
       pending
     />
+    <BranchRows v-if="placed.rest.length" :rows="placed.rest" @open="$emit('open', $event)" />
     <p v-if="ending" class="ending" :class="{ bad: view.ending?.kind !== 'interrupted' }">{{ ending }}</p>
     <p v-if="afterwards" class="afterwards">{{ afterwards }}</p>
-    <ChatActivity v-if="running && sending === undefined" :last="entries.at(-1)" :run-ms="view.runMs" />
+    <ChatActivity v-if="works || joins" :works="works" :sending="!!joins" :last="entries.at(-1)" :run-ms="view.runMs" />
+    <!-- „Arbeitet“ sagt schon der Kopf des Chats an. -->
+    <span class="visually-hidden" role="status">{{ sending && t.sending }}</span>
     <WaitingCard v-if="request" :request="request" />
     <WaitingMessages
-      v-if="view.waiting"
+      v-if="view.waiting || queued"
       :waiting="view.waiting"
+      :sending="queued"
       :locked="locked"
       @withdraw="$emit('withdraw', $event)"
       @go-on="$emit('go-on')"
