@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-26T04:11:58Z",
+  "updated": "2026-12-26T05:10:13Z",
   "state": "arbeitet",
   "doing": "baut Stufe 1 des App-Rahmens: der Platz, an dem Regionen Ansichten zeigen, und die Rückfrage bei ungespeicherter Arbeit; dazu das Journal der Erteilungen",
   "session": "https://claude.ai/code/session_012v81oW8Hn2UnceBbRaEzGo",
@@ -312,7 +312,7 @@
   "handover": [
     "22: 771478d1e geliefert (RAHMEN22-1, 3 bis 14 behoben); RAHMEN22-2 wartet auf den Nutzer (fokus-beim-laden). Danach 24, 25, dann 34 bis 38, 27, 28. Halt vor 39 (Urteil des Nutzers).",
     "21, 26 und RAHMEN26-4 bis 6: gemergt in pr-357/stand 525714110.",
-    "23: Lauf wf_32b72b8b-c13 mischt 22 (53df04bf7) ein, prüft gegen und schließt ab (Branch pr-357/oberflaechen-architektur-23-fertig); danach 22 (771478d1e) noch einmal mergen und als pr-357/oberflaechen-architektur-23 liefern.",
+    "23: 2be394e0d (zweite Nachbesserung, auf -23-fertig). Lauf rahmen-23-letzte-pruefung mischt 22 (771478d1e) ein, prüft gegen und in der echten App; Ergebnis auf pr-357/oberflaechen-architektur-23-geprueft, dann als pr-357/oberflaechen-architektur-23 liefern.",
     "43 und 50: im Sammelbranch pr-369/stand-m2 gemergt; M2-52 und M2-53 offen im Ticket 43.",
     "45: 58d9c3df1 auf -45-nach; Lauf wf_7683690c-7f8 hebt auf pr-369/stand-m3, prüft gegen, macht Bilder vom Journal (Branch -45-fertig). Naht mit 46 (1471fe627): answer() gibt 'terminal' an grant/decline und fragt vor grant grantBlockedBy; wer zuletzt gemergt wird, zieht nach. AGENT_API_VERSION bleibt 1.8, der Merge-Koordinator hebt sie je Welle.",
     "Offen: in der echten App nachstellen, wenn der Rechner frei ist: app-rahmen/146 und 144 an main; dazu: Leseansicht aus der rechten Leiste zurück in den losen Tab, dahinter das Feature Backlog, Klick darauf im Ribbon holt die Seite nicht nach vorn (kein Ticket).",
