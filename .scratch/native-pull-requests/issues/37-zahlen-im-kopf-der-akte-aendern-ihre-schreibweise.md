@@ -1,6 +1,6 @@
 # 37: Zahlen im Kopf einer PR-Akte ändern beim Speichern ihre Schreibweise
 
-**What to build:** Steht im Kopf eines Datensatzes unter `.minimap/pull-requests/` ein Wert ohne Anführungszeichen, der wie eine Zahl aussieht, schreibt ihn der nächste Schritt anders zurück: Aus `0042` wird `42`, aus `1.10` wird `1.1`. Im Skript trifft es auch Branch und Titel; die Akte nennt danach einen anderen Branch.
+**What to build:** Steht im Kopf eines Datensatzes unter `.minimap/pull-requests/` ein Wert ohne Anführungszeichen, der wie eine Zahl aussieht, schreibt ihn der nächste Schritt anders zurück: Aus `0042` wird `42`, aus `1.10` wird `1.1`. Im Skript trifft es auch bekannte Felder wie Branch und Titel; die Akte nennt danach einen anderen Branch.
 
 **Type:** bug
 
@@ -10,9 +10,9 @@
 
 ## Was passiert
 
-Steht im Kopf eines Datensatzes unter `.minimap/pull-requests/` ein Wert ohne Anführungszeichen, der wie eine Zahl aussieht, schreibt ihn der nächste Schritt anders zurück: Aus `0042` wird `42`, aus `1.10` wird `1.1`. Im Skript trifft es auch Branch und Titel; die Akte nennt danach einen anderen Branch.
+Steht im Kopf eines Datensatzes unter `.minimap/pull-requests/` ein Wert ohne Anführungszeichen, der wie eine Zahl aussieht, schreibt ihn der nächste Schritt anders zurück: Aus `0042` wird `42`, aus `1.10` wird `1.1`. Im Skript trifft es auch bekannte Felder wie Branch und Titel; die Akte nennt danach einen anderen Branch.
 
-Alle Schritte melden Erfolg, und die alte Schreibweise steht nirgends mehr. Nachgestellt sind:
+Die Schritte melden Erfolg, und die alte Schreibweise steht nirgends mehr; nur eine Zahl in einer Zuweisung bricht das Skript ab (siehe unten). Nachgestellt sind:
 
 | In der Akte | Danach |
 | --- | --- |
@@ -23,9 +23,13 @@ Alle Schritte melden Erfolg, und die alte Schreibweise steht nirgends mehr. Nach
 | `+5` | `5` |
 | `1e-3` | `0.001` |
 | `12345678901234567890` | `12345678901234567000`, im Umbau (PR #369) stattdessen abgelehnt |
+| `.inf` | im Skript auf `main` `Infinity`, für YAML ein Text statt einer Zahl; Minimap und der Umbau behalten `.inf` |
+| `-0` | im Skript auf `main` `0`; Minimap und der Umbau behalten `-0` |
 
-- **Skript:** `pr-record.mjs` ändert so jedes Feld, das ein Schritt behält, mit `--set`, `--sync`, `--triage` und `--migrate`. Aus `branch: 0042` wird mit `--set --stage design` `branch: 42`, aus `title: 1.10` wird `title: 1.1` und die Überschrift `# 1.1`.
-- **Minimap:** Betroffen sind Felder, die Minimap nicht kennt, auch in `claim` und in einem Blocker. Steht in `branch` oder `title` eine Zahl, liest Minimap die Akte nicht und schreibt sie deshalb auch nicht.
+- **Skript:** `pr-record.mjs` ändert so jedes Feld, das ein Schritt behält, mit `--set`, `--sync`, `--triage` und `--migrate`. Aus `branch: 0042` wird mit `--set --stage design` `branch: 42`, aus `title: 1.10` wird `title: 1.1` und die Überschrift `# 1.1`. Ebenso geht es `base`, `worktree`, `arbeitsstand`, `created_at`, `collaborators` und dem Verweis `ref` eines Blockers, der ID mit `--migrate`.
+- **Absturz bei Zuweisungen:** Steht in `assignees` oder in `pending_assignees` unter `claim` eine Zahl, etwa `- 0042`, bricht `--set` mit `TypeError: value?.toLowerCase is not a function` ab (Exit 1). Die Datei bleibt unverändert, die Meldung nennt weder sie noch das Feld. Im Umbau nennt sie die Datei.
+- **Minimap:** Betroffen sind Felder, die Minimap beim Lesen nicht prüft: unbekannte, auch in `claim` und in einem Blocker, dazu `worktree` und `created_at`. Steht in `id`, `title`, `branch`, `base`, `arbeitsstand`, `assignees`, `collaborators` oder im `ref` eines Blockers eine Zahl, liest Minimap die Akte nicht und schreibt sie deshalb auch nicht.
+- **Feldnamen:** Ein Feldname, der wie eine Zahl aussieht, ändert sich ebenso. Aus `1.10: "a"` und `0042: "b"` unter einem Feld werden `42` und `1.1`, im Skript wie in Minimap, und `42` rückt an die erste Stelle. Der Umbau lehnt eine solche Akte ab.
 
 Minimap und das Skript setzen Texte selbst so, dass sie Text bleiben. Die Form entsteht von Hand, durch einen Agenten oder einen Formatierer.
 
@@ -33,14 +37,14 @@ Ursache: Beide lesen den Kopf mit `parse` als einfache Werte und schreiben ihn a
 
 ## Was passieren sollte
 
-Ein Schritt ändert in der Akte nur, was er setzt (so auch [27](27-skript-verliert-felder-der-akte.md) und [31](31-stufenwechsel-stellt-alte-github-werte-her.md)). Ein Wert, den er nicht setzt, steht danach Zeichen für Zeichen da wie vorher.
+Ein Schritt ändert in der Akte nur, was er setzt (so auch [27](27-skript-verliert-felder-der-akte.md) und [31](31-stufenwechsel-stellt-alte-github-werte-her.md)). Eine Zahl, die er nicht setzt, steht danach Zeichen für Zeichen da wie vorher, ob als Wert oder als Feldname. Ein Text darf dabei Anführungszeichen bekommen, solange er derselbe Text bleibt; das gilt auch für `1_000`, das YAML als Text liest.
 
 ## Offene Frage
 
-Weder ein Ticket noch der Plan (`.scratch/architecture/specs/zielarchitektur.md`) entscheidet, was `branch: 0042` oder `title: 1.10` ohne Anführungszeichen bedeutet. Möglich sind:
+Weder ein Ticket noch der Plan (`.scratch/architecture/specs/zielarchitektur.md`) entscheidet, was eine Zahl ohne Anführungszeichen in einem bekannten Textfeld bedeutet, etwa `branch: 0042`, `title: 1.10`, `worktree: 0042`, `arbeitsstand: 1.10` oder `- 0042` unter `assignees`. Möglich sind:
 
 - **Als Text lesen:** Der Branch heißt `0042`. Skript und Minimap finden die Akte darüber, und Minimap zeigt sie.
-- **Als ungültig behandeln:** Minimap macht es so. Dann schreibt auch das Skript die Akte nicht und nennt Datei und Feld.
+- **Als ungültig behandeln:** Minimap macht es so, nur nicht bei `worktree` und `created_at`. Dann schreibt auch das Skript die Akte nicht und nennt Datei und Feld.
 
 Heute liest das Skript den Branch als Zahl 42. Ein `--sync` für den Branch `0042` findet die Akte deshalb nicht und legt daneben eine zweite an, auf `main` und im Umbau.
 
@@ -54,11 +58,13 @@ Heute liest das Skript den Branch als Zahl 42. Ein `--sync` für den Branch `004
 
 - [ ] Ein Test stellt den Fehler nach (vor dem Fix rot) und ist nach dem Fix grün; die Schritte oben zeigen ihn nicht mehr.
   - Prüfung: standard · Je ein Test über das echte Skript und über `createPullRequests` mit echter Datei · manual
-- [ ] Nach jedem Schritt, der eine vorhandene Akte schreibt, steht jede Zahl, die er nicht setzt, in derselben Schreibweise da: in einem unbekannten Feld, in `claim`, in einem Blocker, in einer Liste und in `github`. Im Skript gilt das für `--set` mit jedem seiner Schalter, `--sync`, den Aufruf mit PR ohne Schalter, `--triage` und `--migrate`, in Minimap für jeden Schritt, der die Akte speichert.
-  - Prüfung: review · Test je Schritt mit allen Schreibweisen der Tabelle, dazu `-0`, `.inf` und `1_000` · manual
-- [ ] Kein Schritt macht aus einem Branch, einer Basis, einem Titel oder einer ID einen anderen Wert. Entweder bleibt die Schreibweise stehen, oder die Datei bleibt bytegleich und die Meldung nennt sie; welches von beiden, folgt aus der Antwort auf die offene Frage.
+- [ ] Nach jedem Schritt, der eine vorhandene Akte schreibt, steht jede Zahl, die er nicht setzt, in derselben Schreibweise da: in einem unbekannten Feld auf jeder Ebene, auch in `claim`, in einem Blocker, in einer Liste und in `github`. Für bekannte Textfelder gilt das nächste Kriterium. Im Skript gilt das für `--set` mit jedem seiner Schalter, `--sync`, den Aufruf mit PR ohne Schalter, `--triage` und `--migrate`, in Minimap für jeden Schritt, der die Akte speichert.
+  - Prüfung: review · Test je Schritt mit allen Schreibweisen der Tabelle, auch `-0` und `.inf`; für `12345678901234567890` gilt das eigene Kriterium unten · manual
+- [ ] Kein Schritt macht aus einer Zahl in einem bekannten Textfeld, das er nicht setzt, einen anderen Wert, und keiner stürzt daran ab. Das gilt für `id`, `title`, `branch`, `base`, `worktree`, `arbeitsstand` und `created_at`, für die Einträge von `assignees`, `collaborators` und `pending_assignees` und für `ref` eines Blockers. Entweder bleibt die Schreibweise stehen, oder die Datei bleibt bytegleich und die Meldung nennt sie; welches von beiden, folgt aus der Antwort auf die offene Frage.
   - Prüfung: review · Test je Feld mit `0042` und `1.10`, durch Skript und Minimap · manual
-- [ ] Skript und Minimap behandeln eine Akte mit einer Zahl in einem dieser Felder so, wie der Nutzer die offene Frage beantwortet hat, beide gleich. Ein `--sync` für den Branch `0042` legt neben ihr keine zweite Akte an.
+- [ ] Auch ein Feldname, der wie eine Zahl aussieht, ändert weder Schreibweise noch Platz. Entweder bleibt er stehen, oder die Datei bleibt bytegleich und die Meldung nennt sie.
+  - Prüfung: standard · Test mit `1.10: "a"` und `0042: "b"` unter einem unbekannten Feld, durch Skript und Minimap · manual
+- [ ] Skript und Minimap behandeln eine Akte mit einer Zahl in einem bekannten Textfeld so, wie der Nutzer die offene Frage beantwortet hat, beide gleich. Ein `--sync` für den Branch `0042` legt neben ihr keine zweite Akte an.
   - Prüfung: review · Dieselbe Akte mit beiden gelesen, danach `--sync` für ihren Branch · manual
 - [ ] Eine Zahl, die JavaScript nicht genau hält, verändert kein Schritt.
   - Prüfung: standard · Test mit `12345678901234567890`; behalten oder ablehnen ist beides recht · manual
@@ -69,10 +75,12 @@ Heute liest das Skript den Branch als Zahl 42. Ein `--sync` für den Branch `004
 
 26.12.2026 · Aus dem Review des Umbaus der Zielarchitektur (`.scratch/architecture/reviews/m2-akten.md` und `m2-akten-gesamt.md`, Branch `pr-369/reviews-m2`), dort Befund M2-38 (P1). Der Fehler steckt schon in `main` und bekommt nach Entscheidung E279 ein eigenes Ticket. Die Freigabe des Tickets bleibt beim Nutzer.
 
-26.12.2026 · Selbst nachgestellt auf `main` (`b7c74b58d`) und im Umbau (`pr-369/stand-m3`, `259e0b62d`). Skript, mit echten Dateien: alle Schreibweisen der Tabelle bis auf die letzte mit `--migrate`, `0042` und `1.10` auch mit `--set`, `--sync` und `--triage`, die letzte mit `--triage`. Minimap: `0042`, `1.10` und `1234e5` nach einem Stufenwechsel über `createPullRequests` mit echter Datei und echtem Git, die übrigen und `claim` und Blocker nur mit `parseRecord` und `writeRecord`. Ersetzt war dabei die gemeldete Git-Version, die Oberfläche ist nicht geprüft.
+26.12.2026 · Selbst nachgestellt auf `main` (`b7c74b58d`) und im Umbau (`pr-369/stand-m3`, `259e0b62d`). Skript, mit echten Dateien: die Schreibweisen der Tabelle von `0042` bis `1e-3` mit `--migrate`, `0042` und `1.10` auch mit `--set`, `--sync` und `--triage`, `12345678901234567890` mit `--triage`. Minimap: `0042`, `1.10` und `1234e5` nach einem Stufenwechsel über `createPullRequests` mit echter Datei und echtem Git, die übrigen und `claim` und Blocker nur mit `parseRecord` und `writeRecord`. Ersetzt war dabei die gemeldete Git-Version, die Oberfläche ist nicht geprüft.
 
 26.12.2026 · Mit `branch: 0042` fehlt die Akte auf `main` in der Liste und zählt nur als nicht lesbar; im Umbau steht sie dort als ungültig mit Datei und Feld `branch`.
 
 26.12.2026 · In den 66 Akten in `main` steht heute keine Zahl, die beim Speichern ihre Schreibweise änderte.
 
 26.12.2026 · Blockiert durch 27: Auf `main` entfernen `--set` und `--sync` unbekannte Felder noch ganz, ihre Schreibweise lässt sich dort erst danach prüfen. Im Umbau ist 27 gebaut und steht in der Prüfspalte. Kein vorhandenes Ticket deckt den Fehler ab: 27 verlangt denselben Wert, nicht dieselbe Schreibweise, und 42 ist derselbe Wert wie `0042`. Verwandt ist [32](32-kommentare-im-kopf-der-akte-gehen-verloren.md): Auch die Kommentare gehen verloren, weil der Kopf aus einfachen Werten neu entsteht. Wer eines baut, prüft die Kriterien des anderen mit.
+
+26.12.2026 · Nach der Prüfung des Tickets ergänzt und nachgestellt, auf `main` (`b7c74b58d`) und im Umbau (`695e52bf1`): die bekannten Textfelder mit `--set`, die ID mit `--migrate`, Zuweisungen mit `--set`, `.inf`, `-0`, `1_000` und die Feldnamen mit `--migrate`; Minimap durchweg nur mit `parseRecord` und `writeRecord`. `1_000` ist aus der Prüfzeile gestrichen: Der YAML-Leser hält es für Text, das Skript setzt es wie jeden Text in Anführungszeichen, der Wert bleibt gleich. Der Code der Akten ist im Umbau seit `259e0b62d` unverändert, und Ticket 27 steht dort weiter in der Prüfspalte.
