@@ -36,6 +36,7 @@
     "tests/support/stream-reader.ts",
     "tests/support/switched-plugins.ts",
     "tests/support/window-glance.ts",
-    "tests/support/window-operations.ts"
+    "tests/support/window-operations.ts",
+    "tests/support/workflow-project.ts"
   ]
 }

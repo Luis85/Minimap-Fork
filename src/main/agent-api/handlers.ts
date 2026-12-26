@@ -19,13 +19,14 @@ import { eventHandlers, type EventHandlerParts } from './events/handlers'
 import type { OperationHandlers } from './gate'
 import { showHandlers, type ShowHandlerParts } from './show/handlers'
 import { viewHandlers, type ViewHandlerParts } from './view/handlers'
+import { workflowReadingHandlers, type WorkflowReadingHandlerParts } from './workflows/reading-handlers'
 
 /**
  * Was die Handler aus dem Kern brauchen: Anwendungsfall 1 den Stand der Ansicht je Fenster (agenten-zugriff/08),
  * Anwendungsfall 2 dazu den Weg zu einem Fenster, die Dateien und die Namen der Aufrufer (agenten-zugriff/10), das ECS
  * das Produktmodell der Umgebung (studio-ecs/33), die Autopiloten den Dienst der Vorschläge (workflows/78),
  * `core.status` Fassung, Fenster und die Einträge der Zugriffe (agenten-zugriff/34), `catalog.*` die Auskunft des Tors, was ein Aufrufer sieht (agenten-zugriff/39),
- * `board.*` die Dienste seiner Umgebung (agenten-zugriff/54), `access.journal` das Journal der Erteilungen (agenten-zugriff/45),
+ * `board.*` und `workflows.*` die Dienste seiner Umgebung (agenten-zugriff/54), `access.journal` das Journal der Erteilungen (agenten-zugriff/45),
  * `access.grant`, `access.pre-grant` und `client-tokens.*` das Register und die Client-Tokens (agenten-zugriff/44),
  * `events.subscribe` den Strom der Ereignisse und ihr Journal (agenten-zugriff/42).
  */
@@ -39,6 +40,7 @@ export type AgentApiHandlerParts = ViewHandlerParts &
   BoardWatchHandlerParts &
   BoardLookUpHandlerParts &
   BoardReviewHandlerParts &
+  WorkflowReadingHandlerParts &
   AccessHandlerParts & { autopilots: AutopilotHandlerParts }
 
 export function agentApiHandlers(parts: AgentApiHandlerParts): OperationHandlers<KernelOperations> {
@@ -54,6 +56,7 @@ export function agentApiHandlers(parts: AgentApiHandlerParts): OperationHandlers
     ...boardWatchHandlers(parts),
     ...boardLookUpHandlers(parts),
     ...boardReviewHandlers(parts),
+    ...workflowReadingHandlers(parts),
     ...accessHandlers(parts),
     ...eventHandlers(parts)
   }

@@ -6,6 +6,7 @@
  * eines, bleibt es, wie es war, und das andere ist davon unberührt.
  */
 import type { AbsolutePath } from '../../../shared/brands'
+import type { Refused } from '../../../shared/file-problem'
 import {
   checkSkill,
   editedOnDisk,
@@ -19,6 +20,7 @@ import {
   type WorkflowSkill
 } from '../../../shared/workflows/skill'
 import type { EnvironmentFiles } from '../../ports/environment-files'
+import { createWorkflowLibrary } from '../library'
 import { folderEntry, readSkillFolder, type DiskRead } from './read'
 import { removableFolders, removeTokenOf, targetStatus, targetViews, type SkillRequest, type TargetView } from './view'
 import { removeSkillFolder, writeSkillFolder } from './write'
@@ -93,7 +95,7 @@ export function createWorkflowSkills({ files, published }: SkillSources, environ
     return targetViews(files, environment, request, definition, (version) => published(request.id, version))
   }
 
-  async function status(request: SkillRequest): Promise<SkillStatus> {
+  async function status(request: SkillRequest): Promise<Exclude<SkillStatus, Refused<'folder-not-open'>>> {
     const found = await views(request)
     if (!found?.[0]) return { ...notPublished, removable: await removableFolders(files, environment, request.id) }
     return { name: found[0].derived, targets: found.map(targetStatus) }
@@ -166,4 +168,14 @@ export function createWorkflowSkills({ files, published }: SkillSources, environ
   }
 
   return { status, write, rename, remove }
+}
+
+/** Die Skills der Workflows eines Projekts, aus seiner Bibliothek. */
+export function createProjectSkills(files: EnvironmentFiles, environment: AbsolutePath) {
+  const library = createWorkflowLibrary(files, environment)
+  const published = async (id: string, version: string) => {
+    const found = await library.version({ id, version })
+    return 'reason' in found ? undefined : found.definition
+  }
+  return createWorkflowSkills({ files, published }, environment)
 }

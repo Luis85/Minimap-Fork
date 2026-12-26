@@ -1,2 +1,2 @@
-export { createWorkflowSkills } from './skills'
+export { createProjectSkills, createWorkflowSkills } from './skills'
 export { standardSkillFolders } from './standard'

@@ -30,3 +30,31 @@ Einträge (6): `workflows.inspect`, `workflows.exportFile`, `workflows.list`, `w
   - Prüfung: standard · Test: kein geänderter Pfad unter `.claude/skills/` und `.agents/skills/` · manual
 
 ## Comments
+
+### 26. Dezember 2026: Einordnung und Stufe am Dienst bestätigt (vor dem Bau)
+
+Gelesen an `src/main/ipc/routes/workflows.ts` und `src/main/workflows/` (`library.ts`, `packages/index.ts`, `skills/view.ts`). Alle sechs Einträge lesen nur, keiner nimmt die Warteschlange des Projekts, und keiner liest das Profil: Gespeicherte Geheimnisse der Workflows erreicht darum keine der Antworten. Einordnung „lesend“, Stufe `see` und Antwortform „Ergebnis“ der Tabelle stimmen.
+
+| Eintrag | Am Dienst | Operation |
+| --- | --- | --- |
+| `workflows.inspect` | Rechnet nur auf dem Text, berührt keine Datei. | `workflows.inspect` |
+| `workflows.exportFile` | Liest Datei, Fassungen und Teilprozesse, gibt Text zurück. Den Speicherdialog führt die Oberfläche. | `workflows.export-file` |
+| `workflows.list` | Liest jede Datei der Bibliothek. | `workflows.list` |
+| `workflows.open` | Liest Entwurf oder Fassung nach dem Dateinamen. | `workflows.open` |
+| `workflows.version` | Liest eine Fassung nach Kennung und Fassung. | `workflows.version` |
+| `workflows.skillState` | Liest Bibliothek und beide Skill-Ordner, schreibt nichts. | `workflows.skill-state` |
+
+Abweichungen:
+
+- **`not-published` ist kein Grund der Operation.** Die Antwort trägt auch dann Werte: die Ordner, die sich entfernen lassen. Ein Grund am Tor trägt keine. Die Operation nennt dann `name: null`, `targets: []` und `removable`. Das Fenster bekommt weiter `not-published`.
+- **`folder-not-open` gibt das Fenster, nicht das Tor.** Ohne offene Umgebung antwortet das Tor für jede Operation mit `environment-not-open`, bevor ihr Handler läuft (agenten-zugriff/47, 48). Ein zweiter Name dafür an einer einzelnen Operation wäre nie zu erreichen. Der Eintrag des Fensters behält `folder-not-open`.
+- **`outside` heißt für Aufrufer `outside-scope`**, wie bei jeder Operation mit Dateien (agenten-zugriff/65). Das Fenster behält `outside`.
+- **Der betroffene Eintrag** (`entry`) einer Ablehnung geht als Einzelheit `path: "/file"` hinaus, wenn die genannte Datei gemeint ist, sonst fehlt sie. Daraus setzt das Fenster seinen bisherigen Satz zusammen.
+
+### 26. Dezember 2026: Gebaut, Grenzen und eine Frage
+
+- **Frage: Soll `workflows.open` und `workflows.version` einen Workflow abweisen, in dessen Text jemand ein Geheimnis geschrieben hat?** Export und Prüfung weisen ihn mit `sensitive` ab, wie vorher im Fenster. Die beiden lesenden Operationen geben die Definition so, wie sie in `.minimap/workflows/` steht; dasselbe gilt für die Diffs in `workflows.skill-state`. Gespeicherte Geheimnisse (`workflowRuns.saveSecret`) liegen im Profil, und ein Workflow nennt sie nur beim Namen. Empfehlung: so lassen. Die Datei ist Projektinhalt wie ein Ticket, das `board.show` auch ungeprüft zeigt, und die Erkennung schlägt schon bei einem Feldnamen wie `token` an; ein Agent könnte dann einen harmlosen Workflow nicht lesen, den das Fenster zeigt.
+- `token` und `removeToken` in `workflows.skill-state` sind Prüfsummen des gezeigten Stands, keine Zugangsdaten. Schreiben kann damit nur der Mensch (87).
+- Bei `workflows.version` nennt `entry` im Fenster jetzt immer den Ordner der Bibliothek, auch wenn eine Fassung archiviert ist oder ihr ein Teilprozess fehlt. Die Sätze dazu nennen den Eintrag nicht, im Fenster ändert sich nichts.
+- Eine Definition über der Grenze einer Antwort ist über CLI und MCP `reply-too-large`; das Fenster zeigt sie.
+- Nicht geprüft: E2E und die laufende App. Das läuft am Ende des Pakets gemeinsam.

@@ -249,3 +249,18 @@ Stand: 26. Dezember 2026 (workflow-board/71). Einordnung und Stufe jeder Zeile s
 | `workflow.existing` | `board.check-files` | Ergebnis | Eine Liste statt eines Objekts. |
 
 Die Anfragen des Fensters mit einer Antwort behalten Kennung und Form und fragen dieselbe Operation am Tor.
+
+## Nachtrag: Umzug der Gruppe B6 mit `workflows.skillState`
+
+Stand: 26. Dezember 2026 (workflow-board/73). Einordnung und Stufe jeder Zeile stimmen am Dienst: lesend mit `see`, Antwortform Ergebnis. `workflows.skillState` kommt aus B8 hierher, denn dort bleiben nur Operationen für den Menschen.
+
+| Eintrag | Operation | Was abweicht |
+| --- | --- | --- |
+| `workflows.inspect` | `workflows.inspect` | – |
+| `workflows.exportFile` | `workflows.export-file` | – |
+| `workflows.list` | `workflows.list` | – |
+| `workflows.open` | `workflows.open` | – |
+| `workflows.version` | `workflows.version` | – |
+| `workflows.skillState` | `workflows.skill-state` | Ohne veröffentlichte Fassung ein Wert (`name: null` mit `removable`), kein Grund. Ohne offene Umgebung antwortet das Tor mit `environment-not-open`; `folder-not-open` sagt nur noch das Fenster. |
+
+`outside` heißt für Aufrufer `outside-scope`. Meint eine Ablehnung die genannte Datei, sagt es ihre Einzelheit `path: "/file"`.

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { absolutePath } from '@src/shared/brands'
-import { createWorkflowLibrary, createWorkflowTransfer } from '@src/main/workflows'
+import { createWorkflowExport, createWorkflowImport, createWorkflowLibrary, inspectTransfer } from '@src/main/workflows'
 import { readBpmn } from '@src/shared/workflows/bpmn'
 import type { WorkflowDefinition } from '@src/shared/workflows/model'
 
@@ -55,7 +55,11 @@ async function setup(doc = definition) {
   })
   const library = createWorkflowLibrary(files, root)
   const base = value(await library.create({ file, definition: doc }))
-  const transfer = createWorkflowTransfer(files, root, async (id) => id === 'tester')
+  const transfer = {
+    inspect: inspectTransfer,
+    exportFile: createWorkflowExport(createWorkflowLibrary(files, root)),
+    importDraft: createWorkflowImport(files, root, async (id) => id === 'tester')
+  }
   const request = { file, revision: base.revision, personal: false }
   return { files, library, base, transfer, request }
 }

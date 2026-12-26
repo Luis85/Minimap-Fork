@@ -36,6 +36,7 @@ import { windowlessCore } from '@tests/fakes/core-status'
 import { recordingEvents } from '@tests/fakes/event-sink'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { ASSET_ID, reviewedTicket } from '@tests/support/reviewed-ticket'
+import { workflowProject } from '@tests/support/workflow-project'
 import { sid } from '@tests/fakes/session-id'
 import { fakeViewWindows } from '@tests/fakes/views'
 import { fakeWindowCapture } from '@tests/fakes/window-capture'
@@ -57,6 +58,8 @@ const U = absolutePath('/u')
 const TICKET = '.scratch/alpha/issues/01-a.md'
 /** Ein Ticket, dessen Prüfung gespeichert ist (workflow-board/79). */
 const REVIEWED = reviewedTicket('.scratch/beta/issues/07-geprueft.md', 'Geprüft')
+/** Ein Projekt mit einem Entwurf und seiner Fassung (workflow-board/73). */
+const WORKFLOWS = await workflowProject('Prüfen')
 /** Genug eines PNG, damit der Leser es als Bild erkennt. */
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13])
 const probe = { top: 95, second: null, keyed: true }
@@ -112,6 +115,14 @@ const examples: Record<Id, readonly [Input, ...Input[]]> = {
   'board.review-notes': [{ ticket: TICKET }],
   'board.review-design': [{ ticket: TICKET }],
   'board.assignment': [{ ticket: REVIEWED.path }],
+  'workflows.list': [{}],
+  'workflows.open': [{ file: WORKFLOWS.draft }, { file: WORKFLOWS.published }],
+  'workflows.version': [{ id: WORKFLOWS.id, version: '1' }],
+  'workflows.inspect': [{ text: WORKFLOWS.xml }],
+  'workflows.export-file': [
+    { file: WORKFLOWS.draft, revision: WORKFLOWS.revision, personal: false, format: 'markdown' }
+  ],
+  'workflows.skill-state': [{ id: WORKFLOWS.id, version: '1' }],
   'access.journal': [{ limit: 5 }],
   'access.grant': [{ holder: { kind: 'client', clientId: 'codex' }, level: 'control', duration: '1h' }],
   'access.pre-grant': [{ holder: { kind: 'agent', agentId: 'minimap' }, level: 'control' }],
@@ -151,7 +162,8 @@ async function setup() {
   const ecsModel = createEcsModel(memoryFiles({}), jsonStudio(memoryAppData().appData))
   const files = memoryFiles({
     ...{ 'README.md': 'a', [TICKET]: '# A', '.scratch/alpha/issues/assets/01-a-1.png': PNG },
-    ...REVIEWED.files
+    ...REVIEWED.files,
+    ...WORKFLOWS.files
   })
   const board = boardParts(files)
   REVIEWED.save(board.reviewProfile, U)

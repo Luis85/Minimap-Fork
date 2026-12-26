@@ -15,6 +15,7 @@ import type { ProjectMap } from '@src/main/ports/project-map'
 import type { QuickAcceptance } from '@src/main/ports/quick-acceptance'
 import type { RequirementsImport } from '@src/main/ports/requirements-import'
 import type { ReviewReading } from '@src/main/ports/review-reading'
+import type { WorkflowReading } from '@src/main/ports/workflow-reading'
 import type { WorkflowRuns } from '@src/main/ports/workflow-runs'
 import { createProjectMaps, type ProjectMapParts } from '@src/main/project-map'
 import {
@@ -28,6 +29,7 @@ import {
   workflowDefaults,
   type ReviewSources
 } from '@src/main/workflow'
+import { createWorkflowReadings } from '@src/main/workflows'
 import type { BoardState } from '@src/main/workflow/board'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import type { ViewWithChanges } from '@src/shared/workflow/worktree-tickets'
@@ -120,6 +122,10 @@ const noReview: ReviewReading = {
   ...{ evidence: unasked, asset: unasked, extraChoices: unasked, returns: unasked, changedSince: unasked },
   ...{ independent: unasked, runbook: unasked, notes: unasked, design: unasked, assignment: unasked }
 }
+/** Kein Test über diesem Auflöser liest Workflows. */
+const noWorkflows: WorkflowReading = {
+  ...{ list: unasked, open: unasked, version: unasked, inspect: refuse, exportFile: unasked, skillState: unasked }
+}
 const noMap: ProjectMap = { map: refuse, plans: unasked }
 /** Kein Test über diesem Auflöser fragt die Läufe. */
 export const noWorkflowRuns = (): SharedService<WorkflowRuns> => ({
@@ -151,6 +157,7 @@ export const servicesOf = (
       images: { create: () => ({ for: () => ({ find: unasked, read: unasked }) }) },
       requirementsImport: { create: () => ({ for: () => noImport }) },
       quickAcceptance: { create: () => ({ for: () => noQuick }) },
+      workflowReading: { create: () => ({ for: () => noWorkflows }) },
       workflowRuns: { create: noWorkflowRuns },
       ...given
     },
@@ -164,7 +171,7 @@ export const servicesOf = (
 export const servicesWith = (board: AgentBoard): EnvironmentServices =>
   servicesOf({ board: { create: () => ({ for: board }) } })
 
-/** Die Dienste des Boards über diesen Teilen; die Projektkarte kennt darin nur Board, Ideen und Pläne. */
+/** Die Dienste des Boards und die Workflows über diesen Teilen; die Projektkarte kennt darin nur Board, Ideen und Pläne. */
 export const boardServicesOver = (
   parts: ReturnType<typeof boardParts> & Partial<Pick<ProjectMapParts, 'sources'>> & { review?: ReviewSources }
 ): ServicesOfTest => ({
@@ -173,7 +180,8 @@ export const boardServicesOver = (
   boardLookup: { create: createBoardLookups(parts) },
   projectMap: { create: createProjectMaps(mapParts(parts)) },
   reviewReading: { create: createReviewReadings({ ...parts, reviewSources: () => parts.review }) },
-  images: { create: (environment) => ({ for: createTicketImages(parts, environment) }) }
+  images: { create: (environment) => ({ for: createTicketImages(parts, environment) }) },
+  workflowReading: { create: createWorkflowReadings(parts) }
 })
 
 const silent = () => ({ dispose: () => {} })

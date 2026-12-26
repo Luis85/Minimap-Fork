@@ -110,6 +110,8 @@ run: ({ caller, scope: { environment }, input }) =>
 | Einträge des Fensters | `src/main/ipc/routes/board-look-ups.ts`, eingehängt in `workflow.ts` |
 | Tests | Zeilen in `tests/unit/main/app/board-parity.test.ts` (Fenster und CLI gleich, je Stufe), eigene Datei `serve-core.board-*.test.ts` auf der Bühne `serve-core.board.testutil.ts` (ohne Fenster, zwei Ordner); Routentests bekommen das Tor aus `tests/support/window-operations.ts` |
 
+**Die Workflows haben ihre eigene Reihe** (workflow-board/73): Operationen in `src/shared/agent-api/operations/read-the-workflows.ts`, Port `src/main/ports/workflow-reading.ts`, Dienst `src/main/workflows/reading.ts`, Handler unter `src/main/agent-api/workflows/`, Einträge des Fensters in `src/main/ipc/routes/workflow-look-ups.ts`, Tests in `workflow-parity.test.ts` und `serve-core.workflows.test.ts` mit einem Projekt aus `tests/support/workflow-project.ts`. Nennt die Antwort des Fensters, welche Datei nicht ging, gibt der Handler das Feld der Eingabe als Einzelheit (`detail.path`), und die Route liest es mit `askWithField` (`gate-answers.ts`).
+
 Gruppen verschiedener Bereiche laufen nebeneinander, treffen sich aber in `kernel-operations.ts`, `src/main/agent-api/handlers.ts` (nur ein neuer Anwendungsfall), `src/main/ports/environment-services.ts` und `src/main/app/environment-service-parts.ts` (nur ein neuer Dienst), den Wörtern der Gründe und den wörtlichen Listen der Tests (`tests/unit/main/agent-api/tools-offered.test.ts`, `tests/files/data-folder-operations.ts`). Dort fügt jede nur Zeilen an.
 
 ## Operation einer Kern-Erweiterung (agenten-zugriff/24)
@@ -166,7 +168,7 @@ Der Kern läuft auch ohne Fenster (`minimap serve`), und dieselben Operationen s
 | --- | --- |
 | `core.status` | immer ein Wert, mit `window: "none"` |
 | `catalog.list`, `catalog.describe` | dasselbe wie mit Fenster |
-| `board.*` | dasselbe wie mit Fenster |
+| `board.*`, `workflows.*` | dasselbe wie mit Fenster |
 | `view.windows` | leere Liste |
 | `view.show`, `view.capture`, `view.highlight`, `open.view`, `open.file`, `open.session`, `open.ticket`, `go.back` | `no-window` (Exitcode 4) |
 

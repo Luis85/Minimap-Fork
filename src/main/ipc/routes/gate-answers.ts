@@ -4,12 +4,12 @@
  * oder ein eigener Grund der Operation. Alles andere (`operation-failed`, keine Umgebung) lehnt die Anfrage ab, so wie
  * vorher ein Wurf der Route.
  */
-import type * as v from 'valibot'
+import * as v from 'valibot'
 import type { AgentCall } from '../../../shared/agent-api/define-operation'
 import { operationRequest } from '../../../shared/contract/operation-request'
 import { Failed } from '../../../shared/failure'
 import type { WindowConnection } from '../../ports/connection'
-import { askGate, type AgentOperationParts } from './agent-operations'
+import { askAsWindow, askGate, type AgentOperationParts } from './agent-operations'
 
 /** Ein eigener Grund; hat die Operation keinen, bleibt nur der Wert. */
 type OwnReason<Op extends AgentCall> = [keyof Op['reasons'] & string] extends [never]
@@ -26,5 +26,27 @@ export function askOperation<Op extends AgentCall>(parts: AgentOperationParts, o
     if (!('reason' in answer)) return answer.value
     if (Object.hasOwn(operation.reasons, answer.reason)) return { reason: answer.reason } as OwnReason<Op>
     throw new Failed('unexpected', answer.reason)
+  }
+}
+
+/**
+ * Wie `askOperation`, dazu mit der Einzelheit eines Grundes: `field` ist der JSON-Pointer auf das Feld der Eingabe, das er
+ * meint (workflow-board/73). `outside-scope` kommt hier ebenfalls als Grund heraus.
+ */
+export function askWithField<Op extends AgentCall>(parts: AgentOperationParts, operation: Op) {
+  type Reason = (keyof Op['reasons'] & string) | 'outside-scope'
+  return async (
+    input: v.InferOutput<Op['input']>,
+    sender: WindowConnection
+  ): Promise<v.InferOutput<Op['output']> | { reason: Reason; field: string | undefined }> => {
+    const answer = await askAsWindow(parts, operation.id, input, sender)
+    if ('reason' in answer) {
+      const own = answer.reason === 'outside-scope' || Object.hasOwn(operation.reasons, answer.reason)
+      if (own) return { reason: answer.reason as Reason, field: answer.detail?.path }
+      throw new Failed('unexpected', answer.reason)
+    }
+    const read = v.safeParse(operation.output, answer.value)
+    if (read.success) return read.output
+    throw new Failed('unexpected', 'operation-failed')
   }
 }

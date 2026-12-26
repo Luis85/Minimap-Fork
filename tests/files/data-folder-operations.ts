@@ -17,6 +17,7 @@ import type { EnvironmentFiles } from '../../src/main/ports/environment-files'
 import { createEcsModel } from '../../src/main/studio'
 import { createAutopilotProposals, createWorkflowLibrary } from '../../src/main/workflows'
 import { boardRows, TICKET, TICKET_TEXT } from './data-folder-board'
+import { workflowRows } from './data-folder-workflows'
 import { catalogue } from './data-folder-catalogue'
 import { holderOf, type Caller } from '../../src/shared/agent-api/caller'
 import type { SteerAction } from '../../src/shared/agent-api/steering'
@@ -295,6 +296,7 @@ export const KERNEL_ROWS: Readonly<Record<string, OperationRow>> = {
     }
   ),
   ...boardRows((world, more) => gateOver(world, more)),
+  ...workflowRows((world) => gateOver(world)),
   'core.status': none(),
   'catalog.list': none(),
   'catalog.describe': none({ operation: 'view.show' }),

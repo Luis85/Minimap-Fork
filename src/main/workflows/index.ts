@@ -2,7 +2,9 @@ export { createExternalExecutor } from './external'
 export { createWorkflowGit } from './git'
 export { createInteractiveExecutor, type PromptRequest } from './interactive'
 export { createServiceExecutor } from './services'
-export { createWorkflowTransfer } from './packages'
+export { createWorkflowExport, createWorkflowImport, inspectTransfer } from './packages'
+export { createWorkflowReadings } from './reading'
+export { WORKFLOW_FOLDER } from './library'
 export { createWorkflowFiles } from './files'
 export { createWorkflowLibrary } from './library'
 export { createWorkflowRuns } from './runs'
@@ -27,4 +29,4 @@ export {
   type InterceptReply,
   type Interceptors
 } from './intercept/registry'
-export { createWorkflowSkills, standardSkillFolders } from './skills'
+export { createProjectSkills, createWorkflowSkills, standardSkillFolders } from './skills'
