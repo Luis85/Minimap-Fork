@@ -24,12 +24,48 @@ export function normalize(text: string): string {
   return toLf(stripBom(text))
 }
 
-/** Ändert den Text in normalisierter Form und gibt ihn in der Form der Datei zurück. */
+/** Ob die Datei überall dasselbe Zeilenende hat; sonst schriebe `reshape` auch die Zeilen um, die niemand geändert hat. */
+export const isUniform = (source: string): boolean =>
+  markdownShape.reshape(normalize(source), markdownShape.shapeOf(source)) === source
+
+/** Wie viele Zeichen beide Texte am Anfang gemeinsam haben, höchstens `limit`; mit `isEnd` am Ende. */
+function sharedLength(a: string, b: string, limit: number, isEnd = false): number {
+  let length = 0
+  const at = (text: string): string | undefined => text[isEnd ? text.length - 1 - length : length]
+  while (length < limit && at(a) === at(b)) length++
+  return length
+}
+
+/** Die ersten `length` Zeichen der normalisierten Form, wie sie in der Datei stehen: CRLF zählt als eines. */
+function rawLength(source: string, length: number): number {
+  let at = source.length - stripBom(source).length
+  for (let count = 0; count < length; count++) at += source.startsWith('\r\n', at) ? 2 : 1
+  return at
+}
+
+/** Setzt in eine Datei mit gemischten Zeilenenden nur die Stelle ein, an der `after` von `before` abweicht. */
+function splice(source: string, before: string, after: string): string {
+  const shortest = Math.min(before.length, after.length)
+  const start = sharedLength(before, after, shortest)
+  const end = sharedLength(before, after, shortest - start, true)
+  const { eol } = markdownShape.shapeOf(source)
+  const middle = markdownShape.reshape(after.slice(start, after.length - end), { bom: false, eol })
+  const written =
+    source.slice(0, rawLength(source, start)) + middle + source.slice(rawLength(source, before.length - end))
+  // Ein einzelnes CR neben einem eingesetzten LF läse sich als ein Zeilenende statt zweier.
+  return normalize(written) === after ? written : markdownShape.reshape(after, markdownShape.shapeOf(source))
+}
+
+/** Ändert den Text in normalisierter Form und gibt ihn in der Form der Datei zurück; gemischte Zeilenenden bleiben. */
 export function edit(markdown: string, change: (text: string) => string): string
 export function edit(markdown: HeadEdit, change: (text: string) => string): HeadEdit
 export function edit(markdown: HeadEdit, change: (text: string) => string): HeadEdit {
   if (typeof markdown !== 'string') return markdown
-  return markdownShape.reshape(change(normalize(markdown)), markdownShape.shapeOf(markdown))
+  const before = normalize(markdown)
+  const after = change(before)
+  return isUniform(markdown)
+    ? markdownShape.reshape(after, markdownShape.shapeOf(markdown))
+    : splice(markdown, before, after)
 }
 
 export function splitMarkdown(markdown: string): { frontmatter: string | undefined; body: string } {

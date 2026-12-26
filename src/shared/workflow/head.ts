@@ -14,6 +14,7 @@ import {
   edit,
   escapeRegExp,
   frontmatterField,
+  isUniform,
   normalize,
   readList,
   scalar,
@@ -243,9 +244,6 @@ function checked(written: string, wanted: Record<string, unknown>): string | und
     ? written.slice(0, written.length - stripBom(written).length) + head.body.replace(/^\r?\n/, '')
     : written
 }
-
-/** Ob die Datei überall dasselbe Zeilenende hat; sonst schriebe `edit` auch andere Zeilen um. */
-const isUniform = (source: string): boolean => edit(source, (text) => text) === source
 
 /**
  * `after`, die Änderung von `before` am Feld `name`. Steht der Kopf erst jetzt in der eigenen Form und nennt der Text
