@@ -67,12 +67,13 @@ export function inheritedTalks(find: Find, entry: NativeEntry): KnownTalk[] {
   return known
 }
 
-/** Der Chat und was aus ihm abzweigte; Zusammengeführtes steht für sich. */
+/** Der Chat und was aus ihm abzweigte. Ein Konzept steht für sich, und hinter schon Archiviertem ist Schluss, wie es das Handy zeigt. */
 function withBranches(entries: readonly NativeEntry[], from: SessionId): Set<SessionId> {
   const ids = new Set([from])
   for (let size = 0; size !== ids.size;) {
     size = ids.size
     for (const entry of entries) {
+      if (entry.idea || entry.archived) continue
       const [origin, ...more] = originsOf(entry)
       if (origin && !more.length && ids.has(origin.sessionId)) ids.add(entry.conversation.snapshot.sessionId)
     }

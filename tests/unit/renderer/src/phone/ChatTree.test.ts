@@ -160,6 +160,19 @@ describe('Abzweigen', () => {
     expect(page.find('.view [role="alert"]').exists()).toBe(false)
   })
 
+  it('schickt das Gespräch nie ungefragt an einen anderen Anbieter', async () => {
+    talk()
+    const [claude] = offer.providers
+    computer.offers.set(A, { worktree: true, providers: [{ ...claude!, id: 'codex' }] })
+    const page = await pairedPage()
+    await open(page)
+    await page.get('textarea').setValue('JSON')
+    await branch(page).trigger('click')
+    await settle()
+    expect(page.get('.view [role="alert"]').text()).toBe('Anbieter nicht verfügbar.')
+    expect(computer.sent.some(({ body }) => (body as Partial<RemoteStart>).folder === 'branch')).toBe(false)
+  })
+
   it('fehlt ohne das Recht zu starten, bei fremden Sessions und vor der ersten Nachricht', async () => {
     talk()
     computer.state.start = false
@@ -211,7 +224,7 @@ describe('Mindmap', () => {
       })
     )
     const page = await pairedPage()
-    await page.get('.rows [aria-label="Mindmap, 2 Zweige"]').trigger('click')
+    await page.get('.rows [aria-label^="Mindmap, "]').trigger('click')
     await settle()
     return page
   }
@@ -268,6 +281,15 @@ describe('Mindmap', () => {
       prompt: 'Konzept: Export',
       branches: [{ session: 'b' }, { session: 'c' }]
     })
+  })
+
+  it('nimmt höchstens 20 Zweige und sagt es', async () => {
+    for (let at = 0; at < 20; at++) computer.add(chat(`z${at}`, at + 4, { origins: [{ session: 'a' }] }))
+    const page = await map()
+    await click(page, 'Zusammenführen')
+    for (const node of nodes(page)) await node.trigger('click')
+    expect(nodes(page).filter((node) => node.attributes('aria-pressed') === 'true')).toHaveLength(20)
+    expect(page.get('.view textarea').attributes('placeholder')).toBe('Höchstens 20 Zweige')
   })
 
   it('bricht die Auswahl ab und bleibt beim Text', async () => {

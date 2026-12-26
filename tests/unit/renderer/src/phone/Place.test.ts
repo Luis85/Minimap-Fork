@@ -90,6 +90,15 @@ it('steht nach dem Neuladen bei den Chats mit dem angefangenen Auftrag', async (
   expect((await openPage()).get('textarea').element.value).toBe('Prüfe die Tests')
 })
 
+it('behält angefangene Texte, wenn der Weg aus einer älteren Fassung stammt', async () => {
+  const page = await pairedPage()
+  await page.get('textarea').setValue('Prüfe die Tests')
+  page.unmount()
+  const kept = JSON.parse(sessionStorage.getItem('minimap-place')!) as object
+  sessionStorage.setItem('minimap-place', JSON.stringify({ ...kept, routes: [{ tab: 'sessions' }] }))
+  expect((await openPage()).get('textarea').element.value).toBe('Prüfe die Tests')
+})
+
 it('vergisst alles, sobald der Zugang nicht mehr gilt, und liest nichts Fremdes', async () => {
   const page = await pairedPage()
   await open(page)

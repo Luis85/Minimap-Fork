@@ -1,6 +1,6 @@
 /** Welche Befehle ohne Rückfrage laufen (remote-control/66); im Zweifel keiner. */
 import { expect, it } from 'vitest'
-import { onlyReads } from '@src/shared/sessions/reading-command'
+import { listedPaths, onlyReads } from '@src/shared/sessions/reading-command'
 
 it.each([
   'git status',
@@ -48,3 +48,8 @@ it.each([
   'cat .env',
   'pwd -P a'
 ])('wird gefragt: %s', (command) => expect(onlyReads(command)).toBe(false))
+
+it('nennt die Pfade, denen `ls` folgt; Git folgt keinem Verweis', () => {
+  expect(listedPaths(' ls -la src ./ docs/howto ')).toEqual(['src', 'docs/howto'])
+  expect(listedPaths('git log src')).toEqual([])
+})

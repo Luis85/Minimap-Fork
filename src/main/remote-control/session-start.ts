@@ -16,7 +16,7 @@ import type { NativeSnapshot } from '../../shared/sessions/native-session'
 import type { NativeReason } from '../../shared/sessions/native-values'
 import type { WindowConnection } from '../ports/connection'
 import type { Logger } from '../ports/logger'
-import { startNative, type NativeSessions } from '../sessions'
+import { originsOf, startNative, type NativeSessions } from '../sessions'
 import type { ContextGate } from '../work-contexts'
 import type { PullStart } from './pull-sessions'
 import type { ChatWorktrees, NativeItem } from './sources'
@@ -140,8 +140,13 @@ export function sessionStarter({
   }
 
   /** Was der Chat ist und woher er kommt, vor dem ersten Auftrag: Der speichert ihn. */
-  function mark({ entry }: NativeItem, { place, request, tree }: SessionStart, origins: NativeOrigin[]): void {
+  function mark({ entry }: NativeItem, { root, place, request, tree }: SessionStart, origins: NativeOrigin[]): void {
     const [first] = origins
+    // Auch ein Vorgänger, der anders begann, gehört jetzt zum Baum: Sonst fehlte er dem Zweig nach seinem Ende.
+    for (const { sessionId } of origins) {
+      const found = sessions.find(root, sessionId)
+      if ('value' in found) found.value.entry.branch ??= { from: originsOf(found.value.entry) }
+    }
     // Der Verweis führt auch die Übergaben am Rechner hin und zurück.
     if (first) entry.parentLink = { kind: 'handoff', id: request, sessionId: first.sessionId }
     if (tree) entry.branch = { from: origins }

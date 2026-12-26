@@ -21,7 +21,11 @@ interface Reading {
 }
 
 const LS: Reading = { flags: ['-l', '-a', '-A', '-la', '-al', '-lah', '-lh', '-1', '-R', '-t', '-lt'], words: true }
-/** `diff` und `show` fehlen bewusst: Sie können Programme starten, die die Einstellungen des Projekts nennen. */
+/**
+ * `diff` und `show` fehlen bewusst: Sie können Programme starten, die die Einstellungen des Projekts nennen. Auch bei
+ * `status` und `log` geht das (`core.fsmonitor`, `gpg.program`), aber nur aus den Einstellungen von Git selbst. Die
+ * kommen aus keinem Klon, und um sie zu ändern, muss ein Agent fragen; dieses Restrisiko ist angenommen.
+ */
 const GIT: Readonly<Record<string, Reading>> = {
   status: { flags: ['-s', '-b', '-sb', '--short', '--branch', '--porcelain'] },
   log: {
@@ -41,7 +45,13 @@ function fits({ flags, counts, words }: Reading, rest: readonly string[]): boole
   })
 }
 
-/** Ob der Befehl sicher nur liest, und nur im Arbeitsordner. Im Zweifel nein. */
+/** Die Pfade, die ein lesender Befehl nennt und denen `ls` auch über Verweise folgt. Git folgt keinen. */
+export function listedPaths(command: string): string[] {
+  const [program, ...rest] = command.trim().split(/ +/)
+  return program === 'ls' ? rest.filter((word) => !word.startsWith('-') && !/^\.\/?$/.test(word)) : []
+}
+
+/** Ob der Befehl sicher nur liest, und dem Text nach nur im Arbeitsordner. Im Zweifel nein. */
 export function onlyReads(command: string): boolean {
   const text = command.trim()
   if (!/^[^\n\r\t]+$/.test(text)) return false

@@ -165,7 +165,8 @@ export function nativeAnswers({
    * Ordner prüft jede Freigabe selbst. Offene Ansichten lesen danach den neuen Stand.
    */
   function allowAll(on: boolean): NativeReply<true> {
-    if (on === allowsAll(grants)) return { value: true }
+    // Das Zurücknehmen speichert immer: Beim letzten Mal kann genau das gescheitert sein.
+    if (on && allowsAll(grants)) return { value: true }
     const saved = lasting.set(on)
     // Ungespeichert gälte es nach einem Neustart nicht mehr. Das Zurücknehmen gilt trotzdem sofort.
     if (on && 'reason' in saved) return saved

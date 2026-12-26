@@ -55,6 +55,14 @@ export interface PullStart {
   link(session: SessionId): Promise<boolean>
 }
 
+/** Ein Zweig im Ordner seines Vorgängers, der zu einem Pull Request gehören kann. */
+export interface BesideStart {
+  /** Warum dort gerade niemand beginnt. */
+  refusal(): Promise<RemoteStartRefusal | undefined>
+  /** Bis zum Aufruf des Ergebnisses bekommt der Autopilot in diesem Projekt keinen Pull Request. */
+  hold(): () => void
+}
+
 const unavailable = { reason: 'unavailable' } as const
 const isBusy = ({ session: { status } }: RemoteTarget): boolean => status === 'running' || status === 'needs-you'
 /** Die Seite fragt bei jeder Änderung einer Session nach; der Ort eines Pull Requests und die Worktrees ändern sich selten. */
@@ -76,7 +84,17 @@ export function pullSessionAccess(parts: PullSessionsParts) {
   /** Pull Requests, zu denen gerade eine Session beginnt, und wie viele. */
   const starting = new Map<string, number>()
   /** Pull Requests, die gerade an den Autopiloten gehen. Von beidem kann je Pull Request nur eines beginnen. */
-  const handing = new Set<string>()
+  const handing = new Map<string, AbsolutePath>()
+  /** Projekte, in denen gerade ein Zweig beginnt; zu welchem Pull Request sein Ordner gehört, steht dann noch nicht fest. */
+  const branching = new Map<AbsolutePath, number>()
+  function count<K>(counts: Map<K, number>, key: K): () => void {
+    counts.set(key, (counts.get(key) ?? 0) + 1)
+    return () => {
+      const left = (counts.get(key) ?? 1) - 1
+      if (left) counts.set(key, left)
+      else counts.delete(key)
+    }
+  }
   const keyOf = ({ root, pull }: Pick<PullTarget, 'root' | 'pull'>) => JSON.stringify([root, pull])
 
   /** Wie weit der Autopilot ist, frisch von GitHub. */
@@ -178,6 +196,22 @@ export function pullSessionAccess(parts: PullSessionsParts) {
     return now.reason === 'signed-out' ? undefined : { reason: now.reason === 'missing' ? 'no-pull' : 'github' }
   }
 
+  /** Ob die Session zu einem Pull Request gehört, den der Autopilot gerade hat. */
+  async function isHeld({ session, environment: { path: root } }: RemoteTarget): Promise<boolean> {
+    const pulls = await handedIn(root)
+    if (!pulls.length) return false
+    const listed = await folders(root, () => sessions.folders(root).catch(() => unavailable))
+    const held = await Promise.all(
+      pulls.map(async (pull) => {
+        const place = await places(keyOf({ root, pull }), () => placeOf({ root, pull }))
+        return (
+          'value' in place && (await around(place.value, listed)).found.some((one) => one.session.id === session.id)
+        )
+      })
+    )
+    return held.includes(true)
+  }
+
   return {
     /** Ob an dem Pull Request gerade eine Session arbeitet oder auf dich wartet. */
     async worked(target: Pick<PullTarget, 'root' | 'pull'>): Promise<boolean> {
@@ -190,8 +224,8 @@ export function pullSessionAccess(parts: PullSessionsParts) {
     /** Führt `work` aus, wenn hier niemand mehr arbeitet und alles auf GitHub liegt; solange beginnt hier keine Session. */
     async handToAutopilot(target: PullTarget, work: () => Promise<RemoteHanded>): Promise<RemoteHanded> {
       const key = keyOf(target)
-      if (starting.has(key) || handing.has(key)) return { reason: 'busy' }
-      handing.add(key)
+      if (starting.has(key) || handing.has(key) || branching.has(target.root)) return { reason: 'busy' }
+      handing.set(key, target.root)
       try {
         const reason = await unsettled(target)
         return reason ? { reason } : await work()
@@ -199,20 +233,21 @@ export function pullSessionAccess(parts: PullSessionsParts) {
         handing.delete(key)
       }
     },
-    /** Ob die Session zu einem Pull Request gehört, den der Autopilot gerade hat. */
-    async isHeld({ session, environment: { path: root } }: RemoteTarget): Promise<boolean> {
-      const pulls = await handedIn(root)
-      if (!pulls.length) return false
-      const listed = await folders(root, () => sessions.folders(root).catch(() => unavailable))
-      const held = await Promise.all(
-        pulls.map(async (pull) => {
-          const place = await places(keyOf({ root, pull }), () => placeOf({ root, pull }))
-          return (
-            'value' in place && (await around(place.value, listed)).found.some((one) => one.session.id === session.id)
-          )
-        })
-      )
-      return held.includes(true)
+    isHeld,
+    /** Für einen Zweig neben dieser Session. */
+    beside(target: RemoteTarget): BesideStart {
+      const root = target.environment.path
+      let late = false
+      return {
+        async refusal() {
+          if (late) return { reason: 'busy' }
+          return (await isHeld(target)) ? { reason: 'handed' } : undefined
+        },
+        hold() {
+          late = [...handing.values()].includes(root)
+          return count(branching, root)
+        }
+      }
     },
     /** Die laufenden Sessions des Pull Requests, von denen, die das Handy ohnehin sieht, und ob dort eine beginnen kann. */
     list: (id: string) => at(id, (target) => listAt(id, target)),
@@ -243,12 +278,7 @@ export function pullSessionAccess(parts: PullSessionsParts) {
           if (!target) return () => {}
           const key = keyOf(target)
           late = handing.has(key)
-          starting.set(key, (starting.get(key) ?? 0) + 1)
-          return () => {
-            const left = (starting.get(key) ?? 1) - 1
-            if (left) starting.set(key, left)
-            else starting.delete(key)
-          }
+          return count(starting, key)
         },
         async find(checkout) {
           const refused = refusal()

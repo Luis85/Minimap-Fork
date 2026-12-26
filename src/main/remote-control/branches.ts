@@ -24,10 +24,14 @@ const entryIn = (sessions: Find, root: AbsolutePath) => (id: SessionId) => {
   return 'value' in found ? found.value.entry : undefined
 }
 
+/** Ob der letzte Auftrag noch läuft. Er steht schon im Verlauf, bevor der Anbieter den Beginn meldet. */
+const answering = (item: NativeItem): boolean =>
+  item.snapshot.phase === 'active' || (item.running() && !item.entry.conversation.history.at(-1)?.events.length)
+
 /** Die Aufträge, die zu Ende sind; der laufende zählt noch nicht. */
-function finished({ entry, snapshot }: NativeItem) {
-  const { history } = entry.conversation
-  return snapshot.phase === 'active' ? history.slice(0, -1) : history
+function finished(item: NativeItem) {
+  const { history } = item.entry.conversation
+  return answering(item) ? history.slice(0, -1) : history
 }
 
 const saidIn = ({ entry, turns }: KnownTalk, text: PromptTextOf): HistoryEntry[] =>
@@ -94,7 +98,7 @@ export function remoteBranches(
   function askedNow(root: AbsolutePath, { session, turn }: RemoteBranch) {
     const target = turn === undefined ? targetOf(session) : undefined
     const found = target && sessions.find(root, target.session.id)
-    if (!found || 'reason' in found || found.value.snapshot.phase !== 'active') return undefined
+    if (!found || 'reason' in found || !answering(found.value)) return undefined
     const { entry } = found.value
     return { entry, turns: entry.conversation.history.slice(-1) }
   }
@@ -116,7 +120,7 @@ export function remoteBranches(
         )
       }
     })
-    const first = composeBranch(prompt, talks, text)
+    const first = composeBranch(prompt, talks, text, branches.length > 1)
     return 'reason' in first ? first : { ...first, origins }
   }
 }

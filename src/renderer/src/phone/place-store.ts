@@ -9,18 +9,22 @@ import { pullTabs, tabs } from './route'
 
 const drafts = v.array(v.tuple([v.string(), v.pipe(v.string(), v.maxLength(MESSAGE_LIMIT))]))
 const place = v.object({
-  routes: v.array(
-    v.object({
-      tab: v.picklist(tabs),
-      session: v.exactOptional(remoteRow),
-      form: v.exactOptional(v.literal(true)),
-      idea: v.exactOptional(v.literal(true)),
-      from: v.exactOptional(v.object({ projectId: v.string() })),
-      draft: v.exactOptional(v.literal(true)),
-      map: v.exactOptional(v.literal(true)),
-      pull: v.exactOptional(remotePull),
-      part: v.exactOptional(v.picklist(pullTabs))
-    })
+  // Ein Weg aus einer älteren Fassung der Seite nimmt die Texte nicht mit.
+  routes: v.fallback(
+    v.array(
+      v.object({
+        tab: v.picklist(tabs),
+        session: v.exactOptional(remoteRow),
+        form: v.exactOptional(v.literal(true)),
+        idea: v.exactOptional(v.literal(true)),
+        from: v.exactOptional(v.object({ projectId: v.string() })),
+        draft: v.exactOptional(v.literal(true)),
+        map: v.exactOptional(v.literal(true)),
+        pull: v.exactOptional(remotePull),
+        part: v.exactOptional(v.picklist(pullTabs))
+      })
+    ),
+    []
   ),
   /** Je Session und je Formular. */
   drafts,

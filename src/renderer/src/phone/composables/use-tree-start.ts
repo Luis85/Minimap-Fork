@@ -2,6 +2,7 @@
  * Ein neuer Chat aus dem Gespräch (remote-control/70, 71): abzweigen oder Zweige zu einem Konzept zusammenführen. Er
  * beginnt mit den Vorgaben des Geräts; was davon geht, sagt das Angebot des Rechners erst beim Absenden.
  */
+import { providerOfInstance } from '../../../../shared/accounts/instance'
 import type { RemoteRow, RemoteStart } from '../../../../shared/remote'
 import { readOffer, type StartProblem } from '../api/starts'
 import type { Attached } from '../api/sessions'
@@ -27,11 +28,10 @@ export function useTreeStart(start: ReturnType<typeof useNewSession>['start'], {
       if (at.projectId === undefined) return { reason: 'closed' }
       const offer = await readOffer(send, at.projectId)
       if ('reason' in offer) return { reason: 'unavailable' }
-      const choice = chosen(offer, {
-        ...defaults.value,
-        provider: defaults.value.provider ?? at.provider,
-        folder: concept ? 'idea' : 'main'
-      })
+      // Das ganze Gespräch geht mit: nie ungefragt an einen anderen Anbieter.
+      const same = offer.providers.find(({ id }) => providerOfInstance(id) === providerOfInstance(at.provider))
+      const provider = defaults.value.provider ?? same?.id ?? at.provider
+      const choice = chosen(offer, { ...defaults.value, provider, folder: concept ? 'idea' : 'main' }, true)
       if (!choice || (concept && choice.folder !== 'idea')) return { reason: 'unavailable' }
       return {
         ...choice,

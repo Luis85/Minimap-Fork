@@ -50,4 +50,6 @@ it('kennt den Weg bis zum Anfang und was mit ins Archiv geht', () => {
   expect([...pathTo(rows, 'c')]).toEqual(['c', 'b', 'a'])
   expect([...pathTo(rows, 'e')].sort()).toEqual(['a', 'b', 'c', 'd', 'e'])
   expect(withBranches(rows, 'a').sort()).toEqual(['a', 'b', 'c', 'd'])
+  // Ein Konzept steht für sich, auch aus nur einem Chat.
+  expect(withBranches([row('a', 1), row('k', 2, ['a'], { idea: {} })], 'a')).toEqual(['a'])
 })

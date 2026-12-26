@@ -52,7 +52,8 @@ export function useNewSession(done: (row: RemoteRow, linked: boolean) => void, k
     starting.value = false
     if ('row' in result) {
       open = undefined
-      drafts.delete(form.value)
+      // Chat und Mindmap teilen sich ein Formular: Ein Text, der nicht mitging, bleibt stehen.
+      if (of === undefined || drafts.get(of)?.trim() === wanted.prompt) drafts.delete(form.value)
       done(result.row, !result.unlinked)
       return true
     }

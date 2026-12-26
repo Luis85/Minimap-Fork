@@ -58,9 +58,9 @@ const placed = computed(() =>
     props.tree.branches
   )
 )
-/** Vor dieser Zeile beginnt das Eigene; Zusammengeführtes beginnt mit dem, was hineinfloss. */
+/** Vor dieser Zeile beginnt das Eigene; ohne bekannte Stelle steht der Ursprung ganz oben. */
 const begins = computed(
-  () => props.history?.own ?? (props.history?.from === 0 && props.tree.origins.length > 1 ? 0 : -1)
+  () => props.history?.own ?? (props.history?.from === 0 && props.tree.origins.length > 0 ? 0 : -1)
 )
 const ending = computed(() => {
   const end = props.view.ending

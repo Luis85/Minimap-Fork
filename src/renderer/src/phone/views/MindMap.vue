@@ -6,6 +6,7 @@
 import { computed, onMounted, ref, useTemplateRef } from 'vue'
 import { Merge } from '@lucide/vue'
 import type { RemoteRow } from '../../../../shared/remote'
+import { MAX_ORIGINS } from '../../../../shared/sessions/native-branch'
 import type { StartProblem } from '../api/starts'
 import { useConnection } from '../composables/use-connection'
 import { useRemoteText } from '../composables/use-remote-text'
@@ -66,7 +67,7 @@ function pick(on: boolean): void {
 function tap(row: RemoteRow): void {
   if (!picking.value) return emit('open', row)
   const next = new Set(picked.value)
-  if (!next.delete(row.id)) next.add(row.id)
+  if (!next.delete(row.id) && next.size < MAX_ORIGINS) next.add(row.id)
   picked.value = next
 }
 function submit(): void {
@@ -84,7 +85,8 @@ const field = computed(() => {
     return { label: words.after(props.session.title), action: branchOff, ready: !!text.value.trim() }
   }
   const count = chosen.value.length
-  return { label: count ? words.task : words.pick, action: words.concept(count), ready: count > 0 }
+  const label = count === MAX_ORIGINS ? words.most(count) : count ? words.task : words.pick
+  return { label, action: words.concept(count), ready: count > 0 }
 })
 </script>
 

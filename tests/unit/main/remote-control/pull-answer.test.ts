@@ -88,7 +88,25 @@ async function computer() {
     const found = sessions.list(root)
     return 'value' in found ? found.value : []
   }
-  return { ...parts, state, glance, rows, order, hand, asked, advance, pushed, link, pull, begin, resume, chats }
+  /** Ein Zweig neben dem Chat mit dieser Kennung. */
+  const branch = (session: string) => begin({ folder: 'branch', branches: [{ session }] })
+  return {
+    ...parts,
+    state,
+    branch,
+    glance,
+    rows,
+    order,
+    hand,
+    asked,
+    advance,
+    pushed,
+    link,
+    pull,
+    begin,
+    resume,
+    chats
+  }
 }
 
 describe('Antworten', () => {
@@ -202,6 +220,32 @@ describe('Session am übergebenen Pull Request', () => {
     glance.handover = 'question'
     clock.advance(10_000)
     expect(await chat.send(inside!, 'Weiter', 0)).not.toEqual({ reason: 'handed' })
+  })
+})
+
+describe('Zweig am übergebenen Pull Request', () => {
+  it('beginnt nicht, solange ihn der Autopilot hat oder gerade bekommt', async () => {
+    const { asked, begin, branch, chat, chats, clock, glance, provider, pull, pushed } = await computer()
+    delete glance.handover
+    asked.mockResolvedValue({ reason: 'signed-out' })
+    const begun = await begin({ folder: { pull } })
+    if ('reason' in begun) throw new Error(begun.reason)
+    const [first] = chats()
+    if (first?.phase !== 'active') throw new Error('läuft nicht')
+    provider.report(first.sessionId, { kind: 'completed', runId: first.runId })
+    glance.handover = 'running'
+    clock.advance(10_000)
+    expect(await branch(begun.row.id)).toEqual({ reason: 'handed' })
+    delete glance.handover
+    clock.advance(10_000)
+    let go = () => {}
+    pushed.mockImplementationOnce(() => new Promise((resolve) => (go = () => resolve(true))))
+    const given = chat.pulls.hand({ pull, move: 'give' }, () => true)
+    await vi.waitFor(() => expect(pushed).toHaveBeenCalled())
+    expect(await branch(begun.row.id)).toEqual({ reason: 'busy' })
+    go()
+    await given
+    expect(chats()).toHaveLength(1)
   })
 })
 

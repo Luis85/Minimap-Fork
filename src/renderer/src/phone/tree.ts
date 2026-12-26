@@ -74,10 +74,11 @@ export function pathTo(rows: readonly RemoteRow[], id: string): Set<string> {
   return path
 }
 
-/** Was mit einem Chat ins Archiv geht: er selbst und seine Zweige. */
+/** Was mit einem Chat ins Archiv geht: er selbst und seine Zweige, aber kein Konzept daraus. */
 export function withBranches(rows: readonly RemoteRow[], id: string): string[] {
   const ids = [id]
-  for (const at of ids) ids.push(...branchesOf(rows, at).flatMap(({ row }) => (ids.includes(row.id) ? [] : [row.id])))
+  for (const at of ids)
+    ids.push(...branchesOf(rows, at).flatMap(({ row }) => (row.idea || ids.includes(row.id) ? [] : [row.id])))
   return ids
 }
 

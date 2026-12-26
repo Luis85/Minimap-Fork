@@ -200,6 +200,7 @@ export const remote = {
     after: (title: string): string => `After “${title}”`,
     merge: 'Merge',
     pick: 'Tap branches',
+    most: (count: number): string => `At most ${count} branches`,
     task: 'What should come of it?',
     concept: (count: number): string => (count < 2 ? 'Concept' : `Concept from ${count}`),
     conceptOf: (title: string): string => `Concept: ${title}`,

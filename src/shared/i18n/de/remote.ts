@@ -212,6 +212,7 @@ export const remote = {
     after: (title: string): string => `Ab „${title}“`,
     merge: 'Zusammenführen',
     pick: 'Zweige antippen',
+    most: (count: number): string => `Höchstens ${count} Zweige`,
     task: 'Was soll daraus entstehen?',
     concept: (count: number): string => (count < 2 ? 'Konzept' : `Konzept aus ${count}`),
     /** Die erste Nachricht, wenn niemand etwas dazu schrieb. */

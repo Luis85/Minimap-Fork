@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { beforeEach, describe, expect, it, onTestFinished } from 'vitest'
 import { checkReference } from '@src/main/adapters/node-files/resolve'
 import { ideaWrites } from '@src/main/sessions/native-idea'
+import { unaskedActions } from '@src/main/sessions/native-unasked'
 
 const link = process.platform === 'win32' ? 'junction' : 'dir'
 let cwd: string
@@ -24,6 +25,15 @@ const rule = (part: object = {}) =>
 const change = (files: string[] | undefined, kind = 'file') => ({ kind, files }) as never
 
 describe('Ohne Rückfrage', () => {
+  it('liest `ls` nur, was auch hinter einem Verweis im Arbeitsordner liegt', async () => {
+    await symlink(environment, join(cwd, 'node_modules'), link)
+    const { allowed } = unaskedActions({ cwd, environment } as never, { checkReference })
+    const runs = (subject: string) => allowed({ kind: 'command', subject } as never)
+    for (const command of ['ls', 'ls -la .', 'ls docs/', 'git status']) expect(await runs(command), command).toBe(true)
+    for (const command of ['ls node_modules/', 'ls docs node_modules/a'])
+      expect(await runs(command), command).toBe(false)
+  })
+
   it('schreibt vorhandene und neue Dateien im eigenen Worktree', async () => {
     expect(await rule().allowed(change(['docs/da.md', '.scratch/export/issues/01-a.md']))).toBe(true)
   })

@@ -239,6 +239,56 @@ it('zeigt einen früheren Hauptchat und was aus ihm abzweigte als gewöhnliche C
   expect(rows.find(({ id }) => id === later.id)?.origins).toEqual([{ session: old.id }])
 })
 
+it('behält den Ursprung eines Zweigs auch, wenn er nicht als Baum begann', async () => {
+  const { chat, from, latest, provider, sessions, talk } = await share()
+  const idea = await talk('Export bauen', 'Gut.')
+  const { sessionId } = latest()
+  const found = sessions.find(root, sessionId)
+  if ('reason' in found) throw new Error(found.reason)
+  delete found.value.entry.branch
+  const branch = await talk('Und DATEV?', 'Ja.', from(idea, 'Und DATEV?'))
+  await provider.close(sessionId)
+  const rows = await chat.list()
+  expect(rows.find(({ id }) => id === idea.id)).toMatchObject({ status: 'free' })
+  expect(rows.find(({ id }) => id === branch.id)?.origins).toMatchObject([{ session: idea.id }])
+})
+
+it('lässt beim Archivieren ein Konzept aus einem Chat und Zweige hinter Archiviertem stehen', async () => {
+  const { chat, from, latest, sessions, talk } = await share()
+  const idea = await talk('Export bauen', 'Gut.')
+  const middle = await talk('Und DATEV?', 'Ja.', from(idea, 'Und DATEV?'))
+  const { sessionId } = latest()
+  const last = await talk('Und Lexware?', 'Auch.', from(middle, 'Und Lexware?'))
+  const concept = await talk('Konzept', 'Steht.', { folder: 'idea', branches: [{ session: idea.id }] })
+  const found = sessions.find(root, sessionId)
+  if ('reason' in found) throw new Error(found.reason)
+  await found.value.close()
+  expect(sessions.archive(root, sessionId)).not.toHaveProperty('reason')
+  await chat.list()
+  expect(await chat.act({ id: idea.id, sequence: 0, decision: 'archive' }, () => true)).toEqual({ value: true })
+  expect((await chat.list()).map(({ id }) => id).toSorted()).toEqual([last.id, concept.id].toSorted())
+})
+
+it('zählt einen Auftrag, den der Anbieter noch nicht begann, nicht als fertig', async () => {
+  const { from, provider, read, send, start, talk } = await share()
+  const idea = await talk('Export bauen', 'Gut.')
+  let go = () => {}
+  const begun = provider.start.bind(provider)
+  start.mockImplementationOnce(async (input) => {
+    await new Promise<void>((resolve) => (go = resolve))
+    return begun(input)
+  })
+  const sent = send(idea, 'Für wen?')
+  await vi.waitFor(() => expect(start).toHaveBeenCalledTimes(2))
+  expect((await read(idea)).history?.turns).toHaveLength(1)
+  const branch = talk('Und DATEV?', 'Ja.', from(idea, 'Und DATEV?'))
+  const row = await branch
+  go()
+  await sent
+  expect(row.origins).toHaveLength(1)
+  expect((await read(row)).history).toMatchObject({ own: 2 })
+})
+
 it('trennt die Worte des Nutzers in beiden Sprachen vom Rahmen', () => {
   for (const language of ['de', 'en'] as const) {
     const texts = catalogueTexts(language)

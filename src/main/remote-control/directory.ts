@@ -169,6 +169,10 @@ export function directory(
     continued: remoteContinuation(sources, remote, targetOf),
     branched: remoteBranches(sessions, sources.promptText, targetOf),
     folderOf: (id) => folderOf(sessions, targetOf(id)),
+    besideOf(id) {
+      const target = targetOf(id)
+      return target && pullSessions.beside(target)
+    },
     inPull: pullSessions.startIn
   })
   async function readNow(id: string): Promise<RemoteView | undefined> {
