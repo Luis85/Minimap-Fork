@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-26T09:06:47Z",
+  "updated": "2026-12-26T09:09:09Z",
   "state": "arbeitet",
-  "doing": "Pause auf Wunsch des Nutzers (über den Art-Director); schließt nur noch die Nachprüfung des Akten-Bündels 3 und die laufende Gegenprüfung zu workflow-board/92 ab",
+  "doing": "Pause auf Wunsch des Nutzers (über den Art-Director); schließt nur noch die Nachprüfung des Akten-Bündels 3 ab",
   "session": "https://claude.ai/code/session_012v81oZgi1TnNqAFCp8jAYm",
   "packages": [
     {
@@ -282,6 +282,13 @@
       "review": {
         "verdict": "frei",
         "commit": "355411a041371fe2ee7ff227e340e2ad42d62921"
+      }
+    },
+    {
+      "id": "befunde-ticket-kopf-4",
+      "review": {
+        "verdict": "hält",
+        "commit": "8772de7ebfef0740adaf45db30b2b53e425cc3cd"
       }
     }
   ],
@@ -1746,6 +1753,105 @@
       ],
       "owner": "improvement",
       "state": "offen"
+    },
+    {
+      "id": "M2-97",
+      "package": "befunde-ticket-kopf-4",
+      "severity": "P1",
+      "title": "Wiederbeleben stellt Tickets mit mehrwortigem Status nicht zurück, sie bleiben auf wontfix",
+      "rule": "Der alte Status kommt zurück (workflow-board/92, Kriterium 4)",
+      "files": [
+        "src/shared/workflow/status-line.ts",
+        "src/shared/workflow/markdown.ts"
+      ],
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "M2-98",
+      "package": "befunde-ticket-kopf-4",
+      "severity": "P1",
+      "title": "Ein gemerkter Status als Blocktext mit Leerzeile geht beim Zurückholen verloren",
+      "rule": "Der alte Status kommt zurück (workflow-board/92, Kriterium 4)",
+      "files": [
+        "src/shared/workflow/head.ts"
+      ],
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "M2-99",
+      "package": "befunde-ticket-kopf-4",
+      "severity": "P2",
+      "title": "Ein Titel wie „Fix: Absturz“ ohne Anführungszeichen sperrt das Ticket, und der Hinweis hilft nicht",
+      "rule": "Eine Ablehnung nennt den Ausweg",
+      "files": [
+        "src/shared/workflow/head.ts",
+        "src/shared/i18n/de/failures.ts"
+      ],
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "M2-100",
+      "package": "befunde-ticket-kopf-4",
+      "severity": "P2",
+      "title": "Nach dem Lösen der letzten Session laufen Status im Kopf und im Text auseinander",
+      "rule": "Kopf und Text nennen denselben Status (workflow-board/92)",
+      "files": [
+        "src/shared/workflow/session-links.ts",
+        "src/shared/workflow/head.ts"
+      ],
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "M2-101",
+      "package": "befunde-ticket-kopf-4",
+      "severity": "P2",
+      "title": "Eine Beschreibung in Klammern mit Kommentar wird falsch angezeigt",
+      "rule": "Das Board liest, was im Kopf steht",
+      "files": [
+        "src/shared/workflow/markdown.ts"
+      ],
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "M2-102",
+      "package": "befunde-ticket-kopf-4",
+      "severity": "P2",
+      "title": "Bei einem leeren Status im Kopf bleibt nach dem Zurückholen „archived“ im Text",
+      "rule": "Der alte Status kommt zurück (workflow-board/92, Kriterium 4)",
+      "files": [
+        "src/shared/workflow/status-line.ts"
+      ],
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "M2-103",
+      "package": "befunde-ticket-kopf-4",
+      "severity": "P2",
+      "title": "Wiederbeleben überspringt ein unlesbares sunset_from ohne Meldung",
+      "rule": "Kein stiller Teilerfolg",
+      "files": [
+        "src/shared/workflow/apply-change.ts"
+      ],
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "M2-104",
+      "package": "befunde-ticket-kopf-4",
+      "severity": "P2",
+      "title": "Das Skript von /idea erkennt ein im Kopf eingestelltes Feature nicht",
+      "rule": "Skript und Board halten dieselben Regeln ein",
+      "files": [
+        ".claude/skills/idea/board.mjs"
+      ],
+      "owner": "improvement",
+      "state": "offen"
     }
   ],
   "questions": [
@@ -1774,7 +1880,7 @@
     "workflow-board/68 ist frei: nicht widerlegt (m2-hypothesentest.md), CI-Lauf 51898209646 grün. Über die Schritte 5 bis 11 entscheidet der Nutzer.",
     "REL-138 hält erst den nächsten Schnitt des App-Rahmens. REL-146 hat das Ticket native-pull-requests/33; REL-148 bis REL-152 liegen bei Improvement.",
     "Die 61 roten Unit-Tests dieser Maschine (Git 2.43, root) belegen nichts; für sie zählt die CI.",
-    "Gelesen, Tests offen, ohne Befund und ohne Urteil: workflow-board/74 und 76 (stand-m3 91b2c11fb), REL-148/149/152 (f853f10c1), REL-155 (213188efa). workflow-board/92 (8772de7eb): Gegenprüfung läuft, Tests offen; Konflikte mit dem Akten-Bündel in files.ts und im Kit."
+    "Gelesen, Tests offen, ohne Urteil: workflow-board/74 und 76 (stand-m3 91b2c11fb), REL-148/149/152 (f853f10c1), REL-155 (213188efa). workflow-board/92 (8772de7eb) hält wegen M2-97 und M2-98, Tests offen, Konflikte mit dem Akten-Bündel in files.ts und im Kit."
   ],
   "checks": [
     {
