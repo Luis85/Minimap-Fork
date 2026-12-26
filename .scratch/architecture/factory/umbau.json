@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-26T01:50:21Z",
+  "updated": "2026-12-26T02:04:20Z",
   "state": "wartet",
   "doing": "wartet auf das Journal der Erteilungen, danach folgt die Rückfrage am Terminal",
   "session": "https://claude.ai/code/session_012v81oXW2WqCSNvmYufhLda",
@@ -713,7 +713,7 @@
   ],
   "handover": [
     "Als Nächstes: agenten-zugriff/46, sobald 45 (App-Rahmen, session_012v81oW8Hn2UnceBbRaEzGo) in stand-m2 ist, dann workflow-board/68. Ergebnis von 68 melden, bevor M3 beginnt.",
-    "Geliefert an Merge, zweiter Teil von M2: 47 (ee94086ea, ersetzt d4bcce1cd), 65 (77d7e63ee, enthält 47). M2-62 und E297 sind in stand-m2 (2a7c21ed5).",
+    "Geliefert an Merge, zweiter Teil von M2: 47 (ee94086ea, ersetzt d4bcce1cd), 65 (92be300e8, ersetzt 77d7e63ee, enthält 47). M2-62 und E297 sind in stand-m2 (2a7c21ed5).",
     "Geliefert an Merge: erweiterungen/97 (727c1f7e1), mit M2-63. E2E 56 von 56 grün.",
     "65: view.capture lehnt bei offener Suche oder Dialog ab, wenn der Datenordner in der Umgebung liegt; board.create-ticket meldet bei einem Verweis nach außen not-found; für neue board- und Datei-Operationen verlangt der Regeltest eine Zeile (tests/files/data-folder-operations.ts).",
     "97: Nach „Nicht starten“ fragt Minimap für die Nutzerdaten einmal je Lauf der App wieder, wie beim Ordner je Öffnen.",
