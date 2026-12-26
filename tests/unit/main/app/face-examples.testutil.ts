@@ -1,0 +1,199 @@
+/**
+ * Je Operation des Kerns eine Eingabe für `face-parity.test.ts`, dazu das Projekt, auf das sie passt. Eine neue Operation ohne
+ * Beispiel scheitert beim Übersetzen.
+ */
+import { sha256OfText } from '@src/main/adapters/node-hash'
+import { workflowDefaults } from '@src/main/workflow/config-store'
+import { serializeTemplate } from '@src/shared/workflow/templates'
+import type { EnvironmentFiles } from '@src/main/ports/environment-files'
+import { isCall, type AgentCall } from '@src/shared/agent-api/define-operation'
+import { KERNEL_OPERATIONS, type KernelOperations } from '@src/shared/agent-api/kernel-operations'
+import { absolutePath } from '@src/shared/brands'
+import { recordMarking } from '@src/shared/studio/marking-replay'
+import { ASSET_ID, reviewedTicket } from '@tests/support/reviewed-ticket'
+import { runServiceOver } from '@tests/support/run-services'
+import { workflowProject } from '@tests/support/workflow-project'
+import { sid } from '@tests/fakes/session-id'
+import { type Input } from '@tests/support/agent-api-faces'
+
+/** Nur Aufrufe; die Ströme prüft `board-streams.test.ts`. */
+export type Id = Extract<KernelOperations[number], AgentCall>['id']
+export const CALLS = KERNEL_OPERATIONS.flatMap((one) => (isCall(one) ? [one] : []))
+
+export const U = absolutePath('/u')
+export const TICKET = '.scratch/alpha/issues/01-a.md'
+/** Ein Ticket, dessen Prüfung gespeichert ist (workflow-board/79). */
+export const REVIEWED = reviewedTicket('.scratch/beta/issues/07-geprueft.md', 'Geprüft')
+/** Ein Projekt mit einem Entwurf und seiner Fassung (workflow-board/73). */
+export const WORKFLOWS = await workflowProject('Prüfen')
+/** Genug eines PNG, damit der Leser es als Bild erkennt. */
+export const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13])
+/** Ein Ticket mit Kriterien, das zweite lässt sich schließen (workflow-board/72). */
+export const OPEN = '# 02: B\n\n**Status:** ready-for-agent\n\n## Abnahmekriterien\n\n- [ ] a\n'
+export const DONE = OPEN.replace('[ ]', '[x]')
+const CHANGED = { ticket: TICKET, revision: sha256OfText('# A') }
+export const CRITERIA = { ticket: '.scratch/alpha/issues/02-b.md', revision: sha256OfText(OPEN) }
+export const CLOSABLE = { ticket: '.scratch/alpha/issues/03-c.md', revision: sha256OfText(DONE) }
+/** Die lokale Konfiguration und eine Vorlage des Projekts (workflow-board/81). */
+const CONFIG = workflowDefaults('de')
+const TEMPLATE = { name: 'Neu', description: '', entries: ['ticket'], defaults: [], prompt: 'Text' }
+export const OWN_TEMPLATE = serializeTemplate({ ...TEMPLATE, name: 'Eigen', entries: ['ticket'] })
+const BUG = { actual: 'Leer', expected: 'Voll', steps: '' }
+const IMAGE = { type: 'image/png', data: Buffer.from(PNG).toString('base64') }
+export const probe = { top: 95, second: null, keyed: true }
+export const model = { id: 'studio:model' }
+/** Eine aufgezeichnete Entscheidung, wie das Studio sie ausgibt. */
+const recorded = recordMarking([95, 64, true], 30)
+export const record = 'value' in recorded ? recorded.value : ''
+export const examples: Record<Id, readonly [Input, ...Input[]]> = {
+  'view.windows': [{}],
+  'view.show': [{}, { window: 'window-1' }],
+  'view.capture': [{}],
+  'open.view': [{ view: 'grid' }, { view: 'board', feature: 'alpha' }],
+  'open.file': [{ file: 'README.md', line: 2 }],
+  'open.session': [{ session: sid('s1') }],
+  'open.ticket': [{ ticket: TICKET }],
+  'go.back': [{}],
+  'view.highlight': [{ file: 'README.md', line: 2 }, { ticket: TICKET }],
+  'ecs.list': [{}, { version: 1 }],
+  'ecs.inspect': [{}, { id: 'studio:candidate' }, model],
+  'ecs.edit': [{ expected: null, gap: 32 }],
+  'ecs.simulate': [probe, { ...probe, second: 64, keyed: false }],
+  'ecs.explain': [{ ...probe, second: 64 }],
+  'ecs.replay': [{ record }],
+  'autopilots.events': [{}],
+  'autopilots.list': [{}],
+  'autopilots.propose': [
+    { name: 'Prüfen', template: 'pruefen' },
+    { name: 'Prüfen', workflow: 'pruefen', trigger: { event: 'ticket.moved', where: { to: 'done' } }, parallel: 2 }
+  ],
+  'autopilots.withdraw': [{ proposal: 'vorschlag-1' }],
+  'core.status': [{}],
+  'catalog.list': [{}],
+  'catalog.describe': [{ operation: 'view.show' }, { operation: 'catalog.describe' }],
+  'board.show': [{}, { feature: 'alpha' }],
+  // Ohne Feature (`null`) geht an der CLI nur als JSON, nicht als Flag; das prüft `board-create-parity.test.ts`.
+  'board.create-ticket': [
+    { feature: 'alpha', title: 'Zwei', type: 'task', description: 'Etwas.' },
+    { feature: 'alpha', title: 'Fehler', type: 'bug', description: 'Leer', bug: BUG, images: [IMAGE] }
+  ],
+  'board.move-ticket': [
+    { ticket: TICKET, revision: sha256OfText('# A'), column: 'build' },
+    { ticket: TICKET, revision: sha256OfText('# A'), status: 'ready-for-agent' }
+  ],
+  'board.check-root': [{ root: '.scratch' }, { root: 'fehlt' }],
+  'board.ticket-image': [{ ticket: TICKET, src: 'assets/01-a-1.png' }],
+  'board.plan-templates': [{ origin: 'repo' }],
+  'board.check-files': [{ paths: ['README.md', 'fehlt.md'] }],
+  'board.feature-plans': [{ feature: 'alpha' }],
+  'board.review-history': [{}],
+  'board.point-evidence': [{ ticket: TICKET }],
+  'board.point-asset': [{ ticket: REVIEWED.path, id: ASSET_ID }],
+  'board.extra-choices': [{ ticket: TICKET, worktree: '/tree', head: 'a', assignment: 'h' }],
+  'board.return-history': [{ ticket: TICKET }],
+  'board.recheck-files': [{ ticket: TICKET, id: '4b1d5f0e-3c1a-4d52-9d3e-0a6f2f6f9f10', head: 'a' }],
+  'board.independent-review': [{ ticket: TICKET }],
+  'board.runbook': [{ ticket: TICKET }],
+  'board.review-notes': [{ ticket: TICKET }],
+  'board.review-design': [{ ticket: TICKET }],
+  'board.assignment': [{ ticket: REVIEWED.path }],
+  'board.check-criterion': [{ ...CRITERIA, index: 0, label: 'a', checked: true }],
+  'board.remove-criterion': [{ ...CRITERIA, index: 0, label: 'a' }],
+  'board.plan-criterion': [{ ...CRITERIA, index: 0, label: 'a', plan: null }],
+  'board.add-criterion': [{ ...CRITERIA, label: 'Neu' }],
+  'board.resolve-ticket': [CLOSABLE],
+  'board.reopen-ticket': [{ ...CHANGED }],
+  'board.archive-ticket': [{ ...CHANGED }],
+  'board.restore-ticket': [{ ...CHANGED }],
+  'board.add-reference': [{ ...CHANGED, path: 'README.md' }],
+  'board.remove-reference': [{ ...CHANGED, path: 'README.md' }],
+  'board.link-session': [{ ...CHANGED, session: 's1' }],
+  'board.unlink-session': [{ ...CHANGED, sessions: ['s1'] }],
+  'board.set-status': [{ ...CHANGED, status: 'wontfix' }],
+  'board.create-feature': [{ feature: 'neu', title: 'Neu', description: 'Neu' }],
+  'board.edit-feature': [{ feature: 'alpha', revision: '', title: 'Alpha', description: 'Neu' }],
+  'board.assign-epic': [{ epic: 'welt', features: [{ feature: 'alpha', revision: '' }] }],
+  'board.sunset-feature': [{ feature: 'alpha' }],
+  'board.revive-feature': [{ feature: 'alpha' }],
+  'board.link-feature-session': [{ feature: 'alpha', session: 's1' }],
+  'board.unlink-feature-session': [{ feature: 'alpha', sessions: ['s1'] }],
+  'board.link-epic-session': [{ epic: 'welt', session: 's1' }],
+  'board.set-review-history': [{ enabled: true }],
+  // Im Profil steht noch kein Eintrag: Das ist der Stand davor.
+  'board.save-config': [{ config: { ...CONFIG, root: 'docs' }, revision: sha256OfText('null') }],
+  'board.store-config-in-repo': [{}],
+  'board.save-template': [{ id: 'neu', template: TEMPLATE }],
+  'board.delete-template': [{ id: 'eigen', revision: sha256OfText(OWN_TEMPLATE) }],
+  'board.seed-templates': [{}],
+  'board.save-local-template': [{ id: 'neu', template: TEMPLATE }],
+  'board.delete-local-template': [{ id: 'eigen', revision: 'a' }],
+  'board.seed-local-templates': [{}],
+  'workflows.list': [{}],
+  'workflows.open': [{ file: WORKFLOWS.draft }, { file: WORKFLOWS.published }],
+  'workflows.version': [{ id: WORKFLOWS.id, version: '1' }],
+  'workflows.inspect': [{ text: WORKFLOWS.xml }],
+  'workflows.export-file': [
+    { file: WORKFLOWS.draft, revision: WORKFLOWS.revision, personal: false, format: 'markdown' }
+  ],
+  'workflows.skill-state': [{ id: WORKFLOWS.id, version: '1' }],
+  'workflows.startable-agents': [{}],
+  'workflows.effect-plan': [{ id: WORKFLOWS.id, version: '1', file: WORKFLOWS.published }],
+  'workflows.run-basis': [{ runId: 'lauf', head: 'a'.repeat(40) }],
+  'workflows.grant': [{ right: { kind: 'interceptor', runId: 'lauf', sequence: 1, interceptor: 'wache' } }],
+  'workflows.revoke': [{ file: WORKFLOWS.published }],
+  'workflows.save-secret': [{ name: 'registry', value: 'geheim' }],
+  'workflows.activate': [{ plan: { id: 'review', version: '1', file: 'Review.bpmn', permissions: [] }, values: {} }],
+  'workflows.start': [{ id: 'review', version: '1', file: 'Review.bpmn', values: { go: true } }],
+  'workflows.repeat': [
+    { path: '.scratch/a/issues/01-a.md', hash: 'h', index: 0, head: 'a'.repeat(40), id: 'review', version: '1' }
+  ],
+  'workflows.test-service': [
+    { id: 'review', version: '1', file: 'Review.bpmn', nodeId: 'eins', runId: 'probe', confirmed: true }
+  ],
+  'workflows.deactivate': [{ file: 'Review.bpmn' }],
+  'workflows.catch-up': [{ file: 'Review.bpmn', next: 1, decision: 'latest' }],
+  'workflows.pause': [{ runId: 'lauf', sequence: 1 }],
+  'workflows.resume': [{ runId: 'lauf', sequence: 1 }],
+  'workflows.stop': [{ runId: 'lauf', sequence: 1 }],
+  'workflows.cancel': [{ runId: 'lauf', sequence: 1 }],
+  'workflows.restart': [{ runId: 'lauf', sequence: 1 }],
+  'workflows.fork': [{ runId: 'lauf', sequence: 1 }],
+  'workflows.compensate': [{ runId: 'lauf', sequence: 1, targetId: 'zurueck' }],
+  'workflows.answer': [{ runId: 'lauf', sequence: 1, invocationId: 1, questionId: 'frage', answer: 'accept' }],
+  'workflows.retry': [{ runId: 'lauf', sequence: 1, invocationId: 1 }],
+  'workflows.reconcile': [{ runId: 'lauf', sequence: 1, invocationId: 1, outcome: 'completed' }],
+  'workflows.intercept': [{ runId: 'lauf', sequence: 1, skip: 'wache' }],
+  'access.journal': [{ limit: 5 }],
+  'access.grant': [{ holder: { kind: 'client', clientId: 'codex' }, level: 'control', duration: '1h' }],
+  'access.pre-grant': [{ holder: { kind: 'agent', agentId: 'minimap' }, level: 'control' }],
+  'client-tokens.create': [{ name: 'Zweites' }],
+  'client-tokens.revoke': [{ clientId: 'codex' }],
+  'project-kit.status': [{}],
+  'project-kit.preview': [{ action: 'write' }],
+  'project-kit.write': [{ token: 'a'.repeat(64), replace: false }],
+  'project-kit.remove': [{ token: 'a'.repeat(64), replace: false }]
+}
+/**
+ * Die Workflow-Läufe, deren Dienst jeden Start annimmt: Hier zählt, dass jeder Zugang denselben Wert weitergibt. Was dabei
+ * wirklich geschieht, prüfen `workflow-starts.test.ts` und seine Nachbarn.
+ */
+export function begunRuns(files: EnvironmentFiles): ReturnType<typeof runServiceOver> {
+  const { workflowRuns } = runServiceOver(files)
+  const begun = async () => ({ runId: 'lauf' })
+  const done = async () => ({ ok: true as const })
+  return {
+    workflowRuns: {
+      fromOpening: true,
+      create(environment) {
+        const shared = workflowRuns.create(environment)
+        return {
+          ...shared,
+          for: (caller) => ({
+            ...shared.for(caller),
+            ...{ isOpen: () => true, start: begun, repeat: begun, testService: begun, catchUp: done, control: begun }
+          })
+        }
+      }
+    }
+  }
+}

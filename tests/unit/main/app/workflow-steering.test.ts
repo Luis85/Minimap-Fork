@@ -41,7 +41,7 @@ it('jede Operation ist hier genannt, schreibt, verlangt „Steuern“, und ihre 
   expect(all.map(({ id }) => id)).toEqual(Object.keys(CASES))
   for (const operation of all) {
     expect([operation.access, operation.effect], operation.id).toEqual(['control', 'write'])
-    expect(traitsOf(operation).humanOnly, operation.id).toBe(false)
+    expect(traitsOf(operation).humanOnly, operation.id).toBe(operation.id === 'workflows.answer')
     for (const reason of Object.keys(operation.reasons))
       expect(runRefusal(operation, runReasonOf(reason)), `${operation.id} ${reason}`).toBe(reason)
   }
@@ -56,7 +56,10 @@ function route({ world }: Standing) {
     call(workflowRuns.control, { ...input, kind: operation.slice('workflows.'.length) } as never, fakePage(1))
 }
 
-describe.each(Object.entries(CASES))('%s', (operation, { setup, after, neu }) => {
+/** Freigaben gibt nur der Mensch (E317): Diese Operation ruft allein das Fenster. */
+const FOR_ALL = Object.entries(CASES).filter(([operation]) => operation !== 'workflows.answer')
+
+describe.each(FOR_ALL)('%s', (operation, { setup, after, neu }) => {
   /** Der Lauf aus der Antwort steht danach so da, wie die Art es sagt. */
   async function steered({ world, input }: Standing, value: unknown) {
     expect(value).toEqual({ runId: neu ? expect.any(String) : input.runId })
@@ -116,6 +119,50 @@ describe.each(Object.entries(CASES))('%s', (operation, { setup, after, neu }) =>
   })
 })
 
+describe('Freigaben gibt nur der Mensch (E317)', () => {
+  const agents: [string, RecognizedCaller][] = [
+    ['ein Minimap-Agent', { ...ownAgent, environment: root }],
+    ['ein fremder Client', { ...codex, environment: root }]
+  ]
+
+  it('eine Frage des Laufs beantwortet das Fenster', async () => {
+    const standing = await state.asking()
+    const { world, input } = standing
+    expect(await route(standing)('workflows.answer', input)).toEqual({ runId: input.runId })
+    await vi.waitFor(() => expect(statusOf(world, input.runId)).toBe('completed'))
+  })
+
+  it.each(agents)('%s beantwortet sie nicht, und der Lauf wartet weiter', async (_name, caller) => {
+    const { world, input } = await state.asking()
+    const before = stored(world)
+    const answer = await gateOfBoard(servicesOf(world)).answer({ operation: 'workflows.answer', caller, input })
+    expect(answer).toMatchObject({ reason: 'human-only' })
+    expect(stored(world)).toBe(before)
+  })
+
+  it.each(agents)('%s kommt auch durch Abzweigen und „erledigt“ nicht daran vorbei', async (_name, caller) => {
+    const standing = await state.approving()
+    const { world, input } = standing
+    const gate = gateOfBoard(servicesOf(world))
+    const ask = (operation: string, given: object) => gate.answer({ operation, caller, input: given })
+    const { runId, sequence } = input
+    const forked = (await ask('workflows.fork', { runId, sequence })) as { value: { runId: string } }
+    const point = world
+      .runs()
+      .find((run) => run.runId === forked.value.runId)!
+      .checkpoints.at(-1)!
+    const step = point.state.pending[0]!
+    expect(step.status).toBe('unknown')
+    const settle = { ...forked.value, sequence: point.sequence, invocationId: step.invocationId }
+    const before = stored(world)
+    expect(await ask('workflows.reconcile', { ...settle, outcome: 'completed' })).toMatchObject({ reason: 'denied' })
+    expect(stored(world)).toBe(before)
+    // Der Mensch darf es, und jeder darf den Schritt als gescheitert melden.
+    expect(await route(standing)('workflows.reconcile', { ...settle, outcome: 'completed' })).toEqual(forked.value)
+    await vi.waitFor(() => expect(statusOf(world, forked.value.runId)).toBe('completed'))
+  })
+})
+
 describe('Ein unzulässiger Übergang', () => {
   const claim = (reason: 'held' | 'remote' | 'unknown') => () => ({ claimTicket: async () => ({ reason }) })
   const onTicket = { kind: 'ticket', path: '.scratch/a/issues/01-a.md' }
@@ -157,7 +204,8 @@ describe('Ein unzulässiger Übergang', () => {
     const before = stored(world)
     const { cli } = await boardFaces(servicesOf(world), 'control', root)
     const word = reason.replace(/[A-Z]/g, (letter) => '-' + letter.toLowerCase())
-    expect(await cli(operation, given)).toEqual({ reason: word })
+    const forHuman = operation === 'workflows.answer'
+    expect(await cli(operation, given)).toEqual({ reason: forHuman ? 'human-only' : word })
     // Das Fenster behält seine Worte.
     expect(await route(standing)(operation, given)).toEqual({ reason })
     expect(stored(world)).toBe(before)
@@ -211,7 +259,7 @@ it('in einer Umgebung, die nicht offen ist, endet ein Lauf mit „Stoppen“ auc
 })
 
 it('in einer Umgebung, die nicht offen ist, geht nur, was anhält; alles andere beginnt nichts', async () => {
-  for (const [operation, { setup }] of Object.entries(CASES)) {
+  for (const [operation, { setup }] of FOR_ALL) {
     const { world, input } = await setup()
     world.closeEnvironment()
     const before = stored(world)

@@ -59,3 +59,7 @@ Einträge (1): `workflowRuns.control`. Einordnung je Eintrag: [Tabelle](../../ar
 - 2026-12-26, unabhängige Prüfung, zwei Befunde behoben:
   - In einer Umgebung, die nicht offen ist, antworteten `pause`, `stop` und `cancel` immer `unavailable`, sobald ein Geheimnis für Workflows hinterlegt war. Jetzt wartet das Steuern, bis die Geheimnisse gelesen sind.
   - `workflows.resume` löste ohne Fenster keinen Halt der Fastlane. Jetzt geht es, wenn keine Session zu wecken ist. **Grenze:** Eine Session weckt Minimap nur mit einem Fenster, das die Umgebung zeigt (E312); sonst kommt `unavailable`, und die Beschreibung nennt den Grund.
+- 2026-12-26, **Entscheidung des Nutzers** zur Frage oben (E317): Freigaben in Läufen gibt nur der Mensch.
+  - `workflows.answer` nimmt das Tor nur vom Fenster an; jeder andere bekommt `human-only`. Eine Ausnahme für „übrige Fragen“ gibt es nicht, denn es gibt keine: Was ein Lauf nicht selbst beantwortet, ist immer eine Freigabe.
+  - Der Umweg ist zu: Zweigte ein Agent einen wartenden Lauf ab, stand der Schritt im neuen Lauf auf „ungeklärt“, und `workflows.reconcile` mit `completed` ließ ihn weitergehen. Jetzt antwortet es dort `denied`, wenn der Schritt eine Freigabe verlangt oder einen anderen Workflow aufruft. `failed` und einfache Dienste gehen weiter.
+  - **Grenzen:** Ohne Fenster wartet ein solcher Lauf, bis jemand eines öffnet. Wer hinter einer erteilten Freigabe abzweigt, übernimmt sie in den neuen Lauf. `workflows.intercept` mit `skip` übergeht weiter eine ausgefallene Prüfung, wie das siebte Kriterium es verlangt.

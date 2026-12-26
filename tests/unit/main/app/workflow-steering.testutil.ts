@@ -61,6 +61,13 @@ export async function asking(given?: Given) {
   const { world, input } = await answering({ kind: 'ask', questionId: 'frage' }, 'waiting', given)
   return { world, input: { ...input, questionId: 'frage', answer: 'ja' } }
 }
+/** Ein Schritt für einen Menschen wartet auf seine Freigabe, danach folgt ein Dienst. */
+export async function approving() {
+  const approve = { ...service('freigabe'), kind: 'human' as const, settings: { completion: 'result' } }
+  const world = await runsWorld(workflow([approve, service('danach')]))
+  world.execute.mockResolvedValueOnce({ value: { kind: 'ask', questionId: 'frage' } })
+  return reached(world, 'waiting')
+}
 /** Dazu ein Geheimnis, das für Workflows hinterlegt ist. */
 export async function askingWithSecret(value: string) {
   const standing = await asking(() => ({ workflowCipher: fakeWorkflowCipher() }))

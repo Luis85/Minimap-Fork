@@ -39,12 +39,14 @@ it('jede Art wirkt auf den Lauf des eigenen Ordners und kennt den fremden nicht,
     for (const [kind, more] of [
       ...['pause', 'resume', 'stop', 'cancel', 'restart', 'fork', 'intercept'].map((one) => [one, {}] as const),
       ...[['compensate', { targetId: 'eins' }] as const, ['retry', step] as const],
-      ...[['answer', { ...step, questionId: 'q', answer: 'a' }] as const],
       ...[['reconcile', { ...step, outcome: 'failed' }] as const]
     ])
       expect(await say(kind, { runId: other.runId, sequence: untouched.sequence, ...more }), kind).toMatchObject({
         reason: 'missing'
       })
+    // Freigaben gibt nur der Mensch am Fenster (E317), gleich in welchem Ordner.
+    const approval = { runId, sequence: 1, ...step, questionId: 'q', answer: 'a' }
+    expect(await say('answer', approval)).toMatchObject({ reason: 'human-only' })
     expect(last(other.folder, other.runId)).toEqual(untouched)
 
     // Seit dem ersten Aufruf ist die Umgebung offen, und der Lauf steht mit seinem ungewissen Schritt da.

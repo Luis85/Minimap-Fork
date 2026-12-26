@@ -39,8 +39,11 @@ export function workflowRunServices(given: RunsGiven) {
     runs,
     services,
     /** Fragt den Dienst als CLI: ohne Fenster. */
-    ask: <Answer>(environment: AbsolutePath, run: (service: WorkflowRuns) => Answer | Promise<Answer>) =>
-      services.use('workflowRuns', { caller: { kind: 'external' }, environment }, async (service) => run(service)),
+    ask: <Answer>(
+      environment: AbsolutePath,
+      run: (service: WorkflowRuns) => Answer | Promise<Answer>,
+      caller: { kind: 'owner' | 'external' } = { kind: 'external' }
+    ) => services.use('workflowRuns', { caller, environment }, async (service) => run(service)),
     dispose() {
       runs.dispose()
       services.dispose()

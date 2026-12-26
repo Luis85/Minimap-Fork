@@ -235,7 +235,7 @@ describe('die Merkmale (agenten-zugriff/40)', () => {
     expect(isMcpTool(stream)).toBe(false)
   })
 
-  it('im Katalog löschen nur Vorlagen und Prüfverlauf endgültig, und nur für den Menschen sind, wer Zugriff hat und bekommt (agenten-zugriff/44), wontfix (workflow-board/72), Vorlagen im Profil (workflow-board/81), was Workflows dürfen (workflow-board/89), und das Projekt-Kit (geteilte-domaene/11)', () => {
+  it('im Katalog löschen nur Vorlagen und Prüfverlauf endgültig, und nur für den Menschen sind, wer Zugriff hat und bekommt (agenten-zugriff/44), wontfix (workflow-board/72), Vorlagen im Profil (workflow-board/81), was Workflows dürfen (workflow-board/89), Freigaben in Läufen (91), und das Projekt-Kit (geteilte-domaene/11)', () => {
     // Bewusst wörtlich: Wer eins der Merkmale vergibt, trägt die Kennung hier ein.
     expect(AGENT_OPERATIONS.filter((one) => traitsOf(one).destructive).map(({ id }) => id)).toEqual([
       'board.set-review-history',
@@ -251,6 +251,7 @@ describe('die Merkmale (agenten-zugriff/40)', () => {
       'workflows.revoke',
       'workflows.save-secret',
       'workflows.activate',
+      'workflows.answer',
       'access.journal',
       'access.grant',
       'access.pre-grant',

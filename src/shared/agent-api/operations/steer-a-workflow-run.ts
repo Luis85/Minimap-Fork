@@ -2,6 +2,7 @@
  * Anwendungsfall „Einen Workflow-Lauf steuern“ (workflow-board/91, E116): je Art eine Operation, alle mit `control` und ohne
  * Fenster. Jede nennt den Lauf und den Prüfpunkt, den der Aufrufer sah (`sequence`); ist der Lauf weiter, antwortet sie
  * `conflict`, und nichts ändert sich. Keine erteilt ein Recht: Die Zustimmung für einen Eingreifer gibt `workflows.grant`.
+ * Eine Frage des Laufs ist immer eine Freigabe, darum beantwortet sie nur der Mensch (E317, `workflows/human-approval.ts`).
  * Den Lauf danach zeigt der Strom `workflows.watch-runs`. Rein.
  */
 import * as v from 'valibot'
@@ -121,6 +122,7 @@ export const workflowsCompensate = defineOperation({
 export const workflowsAnswer = defineOperation({
   ...steer,
   id: 'workflows.answer',
+  callers: 'human',
   input: v.strictObject({ ...runReference, invocationId: runNumber, questionId: runText, answer: runText }),
   reasons: { ...steerReasons, denied },
   description:
@@ -152,7 +154,7 @@ export const workflowsReconcile = defineOperation({
     'Settles a step of a workflow run whose result is unknown, for example after Minimap was closed: "completed" lets ' +
     'the run go on as if it had finished, "failed" as if it had not. Look first what the step really did. ' +
     `${REFERENCE}${REFUSED}${EFFECTS}stale: this step is not unknown. denied: only the decision it waits for can ` +
-    'complete it.',
+    'complete it, or it needs an approval; then only the human, in the Minimap window, may say "completed".',
   example: { ...example, invocationId: 2, outcome: 'completed' }
 })
 

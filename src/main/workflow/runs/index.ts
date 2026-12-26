@@ -14,6 +14,8 @@ import { poll } from '../../../shared/util/follow'
 import { asObject } from '../../../shared/util/as-object'
 import type { WorkflowSnapshot } from '../../../shared/workflow/model'
 import type { RepeatInput } from '../../../shared/workflow/repeat-check'
+import type { RunControl } from '../../../shared/contract/workflow-runs'
+import { grantsApproval } from '../../../shared/workflows/human-approval'
 import { publish } from '../../page/publish'
 import { createStateSource, type StateSource } from '../../page/state-source'
 import type { Disposable } from '../../ports/disposable'
@@ -194,6 +196,13 @@ export function createEnvironmentRuns(parts: RunParts) {
       catchUp: monitor.triggers.catchUp,
       watch: changes.on
     }
+    /** Für jeden außer dem Besitzer: Eine Freigabe gibt nur der Mensch. */
+    async function controlUnapproved(input: RunControl): ReturnType<WorkflowRuns['control']> {
+      await monitor.ready
+      const listed = monitor.list()
+      const run = 'items' in listed ? listed.items.find((one) => one.run.runId === input.runId)?.run : undefined
+      return run && grantsApproval(input, run) ? { reason: 'denied' } : monitor.control(input)
+    }
     const feeds = createRunFeeds({ ...shared, ...stack, registry, environment, log })
     return {
       for(caller) {
@@ -201,6 +210,7 @@ export function createEnvironmentRuns(parts: RunParts) {
         const seen = viewsSeenBy(parts.files, caller, environment)
         return {
           ...shared,
+          ...(!isOwner(caller) && { control: controlUnapproved }),
           ...librarySeenBy(parts, caller, environment, { ...monitor, repeat: shared.repeat }),
           followRuns: (run) => feeds.runs(seen, run),
           followTriggers: () => feeds.triggers(seen),
