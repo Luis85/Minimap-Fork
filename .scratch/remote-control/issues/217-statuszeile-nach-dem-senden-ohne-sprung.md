@@ -61,3 +61,9 @@ Tests in 207 prüfen, dass die Nachricht genau einmal dasteht. Höhen und Plätz
 ## Comments
 
 - 26.12.2026, Feedback: Die gemeinsame Zeile steht links wie „Arbeitet“ heute; das hat der Nutzer bestätigt. Annahme: Zwischen Ankommen und Beginn darf sie schon „Arbeitet“ sagen.
+- 26.12.2026, Umsetzung: gebaut, noch nicht gepusht. Vom Senden bis zur Antwort steht eine einzige Zeile da (`ChatActivity.vue`), ganz unten links: erst ein Ring mit „Wird gesendet“, dann der Punkt mit „Arbeitet“.
+  - Im Browser in jedem Bild gemessen, bei 390 und 320 px, Rechner nachgestellt mit 0,7 s bis zum Ankommen und 1,4 s bis zum Beginn: kurze Nachricht, drei Zeilen, Bild, Daumen, Nachreichen und Warten. Immer genau eine Zeile, 24 px hoch, dieselbe Kante; Zeile und Nachricht bewegten sich um 0 px.
+  - Mit Bild sprang es zunächst weiter, um bis zu 160 px: Das Eingabefeld zeigte die Bilder, bis der Rechner antwortete. Jetzt leert es sich gleich wie der Text; kommt die Nachricht nicht an, stehen beide wieder da.
+  - Beim Nachreichen bleibt „Arbeitet“ stehen, daneben „Wird gesendet“. Eine Nachricht, die warten wird, erscheint gleich unter der Zeile an ihrem späteren Platz.
+  - Die Annahme aus dem Feedback gilt: Zwischen Ankommen und Beginn steht „Arbeitet“. Nimmt der Rechner den Auftrag nicht an, verschwindet die Zeile, und der Grund steht da.
+  - Die Messung steht auch im E2E-Fall „Eine Session vom Handy starten“; er lief örtlich nicht, das macht die CI. Am iPhone und mit VoiceOver nicht geprüft.
