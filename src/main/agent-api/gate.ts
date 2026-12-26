@@ -48,9 +48,7 @@
  * `operation-failed`.
  */
 import * as v from 'valibot'
-import type { AccessVerdict } from '../../shared/agent-api/access'
 import type { Caller, CallerInEnvironment, HeldCaller, Owner } from '../../shared/agent-api/caller'
-import { hasHolder } from '../../shared/agent-api/caller'
 import {
   AGENT_API_REASONS,
   findOperation,
@@ -73,8 +71,17 @@ import type { McpImage } from '../../shared/mcp/tool-content'
 import type { McpToolAsker } from '../ports/mcp-endpoint'
 import type { Disposable } from '../ports/disposable'
 import type { AccessRegister } from './access-register'
+import { denied, type AccessScope, type AskAccess } from './denied'
 import type { ContributedOperations } from './contributed-operations'
 import { endedStream, openStream, STREAM_BUFFER_BYTES, type StreamElement, type StreamSource } from './operation-stream'
+import {
+  withoutLevel,
+  type ExtensionOptions,
+  type Onward,
+  type OnwardCall,
+  type OnwardOptions,
+  type WithOnward
+} from './onward'
 import type { TokenHold } from './token-hold'
 
 /** Warum ein Aufruf keinen Aufrufer hat: kein gültiges Token, oder das Token je Session endete mit seiner Session. */
@@ -86,14 +93,6 @@ export type RecognizedCaller = HeldCaller & { readonly hold?: TokenHold }
 /** Der Aufrufer zu einem Werkzeugaufruf am Endpunkt, oder `no-caller` (Naht zu Ticket 15) bzw. `access-revoked`. */
 export type CallerOf = (asker: McpToolAsker) => RecognizedCaller | NoCaller
 
-/** Worauf eine Operation zielt, so wie `accessFor` es braucht. */
-interface AccessScope<Environment extends AbsolutePath | undefined = AbsolutePath> {
-  environment: Environment
-  /** „Seite mitsenden“ des Fensters (Q2); ohne Fenster `true`. */
-  pageIncluded: boolean
-  userActive?: boolean
-}
-
 /** Der Aufrufer, wie ein Handler ihn sieht: Ohne Umgebung kommt er nur zu einer Operation für das ganze Profil. */
 type CallerFor<Op extends AgentOperation> = Op extends { wholeProfile: true } ? Caller : CallerInEnvironment
 
@@ -103,24 +102,6 @@ interface OperationRequest<Input extends v.GenericSchema = v.GenericSchema, By e
   /** Bricht ab, wenn niemand mehr auf die Antwort wartet (agenten-zugriff/30); ein wartender Handler endet dann. */
   signal: AbortSignal
 }
-
-/** Womit ein Weiterruf früher enden kann als seine Anfrage. */
-interface OnwardOptions {
-  signal?: AbortSignal | undefined
-}
-
-/**
- * Ruft weitere Operationen des Katalogs, je nach Weg im Auftrag einer Anfrage oder als `plugin`. Was die Erweiterung nicht
- * unter `calls` nennt, ist `no-access`. Einen Grund des Tors reicht ein Handler unverändert weiter.
- */
-export interface Onward<Options = OnwardOptions> {
-  call(operation: string, input: unknown, options?: Options): Promise<AgentApiAnswer>
-  /** Dasselbe für einen Strom; er endet mit `signal`. */
-  subscribe(operation: string, input: unknown, options?: Options): Promise<AsyncIterable<StreamElement> | Refused>
-}
-
-/** Nur der Handler einer Kern-Erweiterung ruft weiter; einer des Kerns nimmt Ports und Dienste. */
-type WithOnward = Partial<Onward>
 
 /** Ein Grund, wahlweise mit der Einzelheit, was zu korrigieren ist (agenten-zugriff/30). */
 type Refusal<Reason extends string> = { reason: Reason; detail?: RefusalDetail }
@@ -179,9 +160,6 @@ export const callerScope = async <By extends Caller>({
 /** Öffnet die Umgebung des erkannten Aufrufers, wenn sie es noch nicht ist; `false`: Es geht nicht. */
 export type OpensEnvironment = (caller: Caller) => Promise<boolean>
 
-/** Eine Frage an das Register: `check`, das eine Anfrage anlegt, oder `peek`, ohne Wirkung. */
-type AskAccess = (...question: Parameters<AccessRegister['check']>) => AccessVerdict | typeof failed
-
 interface GateParts<C extends OperationCatalog> {
   operations: C
   handlers: OperationHandlers<C>
@@ -214,9 +192,6 @@ interface GateCall<By = RecognizedCaller | NoCaller> {
   signal?: AbortSignal | undefined
 }
 
-/** Die Gründe des Registers dafür, dass die Stufe fehlt. */
-const MISSING_LEVEL: ReadonlySet<string> = new Set(['no-access', 'access-pending', 'access-expired', 'access-revoked'])
-
 /** Eine Ablehnung, bevor das Tor ihren Grund prüft. */
 type Refused = Refusal<string>
 
@@ -238,15 +213,6 @@ interface Passage {
   ended?: AbortSignal | undefined
   /** Ein Weiterruf: Er fragt das Register nur ohne Wirkung. */
   onward?: boolean
-}
-
-/** Ein Weiterruf: als wer, mit welchen erlaubten Operationen, und bis wann er höchstens läuft. */
-interface OnwardCall {
-  operation: string
-  input: unknown
-  caller: Caller
-  calls: readonly string[]
-  signal: AbortSignal
 }
 
 /** Ein Aufruf, gleich ob an einem Token erkannt oder aus einem Fenster. */
@@ -287,25 +253,6 @@ async function admitted(
   return session ? { ...caller, ...session } : failed
 }
 
-/**
- * Warum der Zugriff auf dieses Ziel nicht gilt; `undefined`, wenn er gilt. `ask` ist `check` oder, ohne Wirkung, `peek`.
- * Für ein Fenster (`owner`) fragt niemand das Register, auch „Seite mitsenden“ und die Eingabe des Nutzers zählen nicht:
- * Es ist der Nutzer selbst (E86). Auch eine Erweiterung (`plugin`) hat dort keinen Halter; ihr Recht ist `calls`. Die Umgebungen vergleicht es genau, wie `windowFor`; das irrt nur zur sicheren Seite.
- */
-function denied(
-  ask: AskAccess,
-  { access }: AgentOperation,
-  caller: Caller,
-  scope: AccessScope<AbsolutePath | undefined>
-): AgentApiReason | undefined {
-  const { environment } = scope
-  if (!hasHolder(caller)) return caller.environment === environment ? undefined : foreign.reason
-  if (environment === undefined) return foreign.reason
-  // Aufrufer und Stufe zuletzt: Ein Feld gleichen Namens im Ziel eines Handlers senkte sonst die verlangte Stufe.
-  const verdict = ask({ ...scope, environment, caller, required: access })
-  return 'reason' in verdict ? verdict.reason : undefined
-}
-
 /** Bricht ab, wenn das Token des Aufrufers endet; ein Fenster und ein dauerhaftes Token haben kein solches Ende. */
 const endOf = (caller: RecognizedCaller | Owner): AbortSignal | undefined =>
   caller.kind === 'owner' ? undefined : caller.hold?.ended
@@ -316,11 +263,6 @@ type Go<Op extends AgentOperation, Answer> = (
   request: OperationRequest,
   passage: Passage
 ) => Promise<Answer | Refused>
-
-/** Der Aufruf einer Erweiterung ohne Anfrage nennt seine Umgebung; `null` steht für das ganze Profil (E217). */
-interface ExtensionOptions extends OnwardOptions {
-  environment: AbsolutePath | null
-}
 
 export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<C>) {
   // Je Kennung der Handler ihrer Operation (`OperationHandlers`); hier zählt nur die Kennung.
@@ -362,8 +304,8 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
   }
 
   const quietly: AskAccess = (question) => {
-    const verdict = parts.access.peek?.(question) ?? failed
-    return 'askable' in verdict && MISSING_LEVEL.has(verdict.reason) ? { ...verdict, reason: notYours.reason } : verdict
+    const verdict = parts.access.peek?.(question)
+    return verdict ? withoutLevel(verdict) : failed
   }
 
   /** Der Handler einer Operation einer Kern-Erweiterung, abgebrochen mit `extension-off`, sobald diese ausgeht. */
@@ -530,7 +472,7 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
     ofKind: (operation: AgentOperation) => operation is Op,
     go: Go<Op, Answer>
   ): Promise<Answer | Refused> {
-    const { caller, signal } = call
+    const { signal } = call
     const operation = findOperation(operations, call.operation)
     if (!operation || !ofKind(operation)) return { reason: 'unknown-operation' }
     if (!call.calls.includes(operation.id)) return notNamed

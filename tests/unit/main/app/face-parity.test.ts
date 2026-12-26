@@ -23,8 +23,7 @@ import {
   type AgentCall,
   AGENT_API_VERSION,
   findOperation,
-  traitsOf,
-  type OperationIdOf
+  traitsOf
 } from '@src/shared/agent-api/define-operation'
 import { KERNEL_OPERATIONS, type KernelOperations } from '@src/shared/agent-api/kernel-operations'
 import { absolutePath } from '@src/shared/brands'
