@@ -41,3 +41,15 @@ Typen, `quality:static`, `quality:change` und Build grün. E2E 94 von 94 (Jobs 0
 ## Zusammenführen
 
 Mit `stand-m3` gibt es Konflikte in `docs/architecture.md` und `files.ts`. In `collect` muss `agentView(files)` stehen bleiben, sonst fällt dort die Sperre des Datenordners weg (agenten-zugriff/65).
+
+## Nachprüfung `befunde-akten-gesamt-3`: `7c597c123045a5e9edd2518912d1a956246af79c`
+
+**Urteil: mergebar.** Basis `stand-m3` `824affba388d833b31b3ccc0c190fa40cd3b8ce0`.
+
+- **M2-86 erledigt:** Eine unlesbare Kopie sperrt nur noch im maßgeblichen Ordner oder ohne geltende Kopie; geprüft mit vier Schadensarten, auch über den Dienst mit echtem Git. In der App drei Stufenwechsel hintereinander gespeichert.
+- **M2-96 erledigt:** Der Regeltest zählt in `files.ts` vier Fragen nach dem Datenordner; der Code fragt an einer Stelle mehr, gelockert ist nichts.
+- **REL-153 ergänzt:** Die Auswahl der Arbeitskopie bietet den Branch einer beschädigten Akte nicht mehr an.
+- **Merges mit `stand-m3`:** `agentView(files)` ist erhalten, in `docs/architecture.md` stehen beide Seiten.
+- **Läufe:** Typen, Regeltests (1420), `quality:static`, `quality:change` und Build grün. Unit-Tests der betroffenen Ordner 19.908 grün, 32 rot, alle bekannt. E2E 86 von 86, auf dem Stand davor (`3c24be736026208386d23199836d466cd02ff560`) 124 von 124. Azure-Fälle sind hier nicht messbar; Improvement meldete sie zuletzt mit Git 2.56 auf `857a3798d5a6393b353df36fde91fb5fbd78e67a` grün. Nicht gefahren: CI, macOS, Windows.
+- **Offen, P2:** M2-87 bis M2-95, M2-39 (Rest) und der falsche Grund beim Anlegen, den Improvement selbst nennt (AG9).
+- **Mit dem heutigen `stand-m3`** (`91b2c11fb0dc7e60aa877e7ca256dd5a80d9ba5a`) gibt es einen Konflikt, nur in `docs/architecture.md`.
