@@ -131,6 +131,9 @@ export const useUserExtensionsStore = defineStore('user-extensions', () => {
   const started = new Map<string, { extension: Started; dispose(): void }>()
   /** Je Erweiterung, wie oft sie neu geladen wurde: Teil der Adresse ihres Bündels. */
   const reloads = new Map<string, number>()
+  // Die Liste kennt nur das Ergebnis im Hauptprozess. Ein erneutes Lesen darf einen Ladefehler
+  // desselben Bündels im Fenster nicht aufheben. Ein ausdrückliches Neuladen versucht es neu.
+  const failedBundles = new Map<string, string>()
   /** Je Erweiterung ihr Teil mit den Stellvertretern ihrer Fähigkeiten; neu, wenn ihr Bündel endete. */
   const parts = new Map<string, PluginPart>()
   /** Abgesicherter Start (Q23): Von Nutzern läuft nichts. */
@@ -212,7 +215,13 @@ export const useUserExtensionsStore = defineStore('user-extensions', () => {
       const read = readUserExtensions(await api.userExtensions.list())
       const stored = await readValues(read)
       if (ticket !== latest) return await newest
-      list.value = read
+      list.value = read.map((one) => {
+        const key = instanceKeyOf(one)
+        if (one.state.kind === 'ready' && one.hash && failedBundles.get(key) === one.hash)
+          return { ...one, state: { kind: 'failed', reason: 'load-failed' } }
+        failedBundles.delete(key)
+        return one
+      })
       values.value = stored
       // Das Wort eines Haupt-Teils, das vor diesem Fenster gesetzt wurde (erweiterungen/28).
       for (const one of read) if (one.status !== undefined) status.set(one.id, one.status)
@@ -223,11 +232,15 @@ export const useUserExtensionsStore = defineStore('user-extensions', () => {
 
   /** Nach einem Bündel, das nicht lädt, oder vom Kern abgeschaltet: fehlgeschlagen mit Grund; Beiträge und Code gehen. */
   function markFailed(id: string, reason: FailureReason = 'load-failed'): void {
+    const failed = list.value.find((one) => one.id === id)
+    if (reason === 'load-failed' && failed?.hash) failedBundles.set(instanceKeyOf(failed), failed.hash)
     list.value = list.value.map((one) => (one.id === id ? { ...one, state: { kind: 'failed', reason } } : one))
   }
 
   /** Liest die Liste neu; das Bündel von `id` endet und lädt beim nächsten Gebrauch frisch. */
   function reload(id: string): Promise<void> {
+    const previous = list.value.find((one) => one.id === id)
+    if (previous) failedBundles.delete(instanceKeyOf(previous))
     started.get(id)?.dispose()
     started.delete(id)
     parts.delete(id)

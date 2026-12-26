@@ -164,7 +164,7 @@ const QUESTIONS: Readonly<Record<string, number>> = {
   'src/main/ipc/plugins/inbox/index.ts': 2,
   'src/main/ipc/plugins/studio-assistants/index.ts': 2,
   'src/main/ipc/routes/extension-api.ts': 2,
-  'src/main/pull-requests/files.ts': 3,
+  'src/main/pull-requests/files.ts': 4,
   'src/main/workflow/closed-ticket.ts': 2
 }
 

@@ -6,7 +6,7 @@
 import { cp, mkdir, readFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { expect, test } from '@playwright/test'
-import { canLackDisplay, canOpenWindows, serveProfile } from '../support/serve-terminal.mjs'
+import { canLackDisplay, canOpenWindows, serveProfile, rootWithoutSandbox } from '../support/serve-terminal.mjs'
 
 const ready = { timeout: 30_000 }
 const displays = [...(canOpenWindows ? [true] : []), ...(canLackDisplay ? [false] : [])]
@@ -14,6 +14,7 @@ const tracker = resolve(import.meta.dirname, '../../../fixtures/workflow-tracker
 
 for (const display of displays)
   test.describe(`Eigenschaft › Rückfrage ohne Fenster › ${display ? 'mit' : 'ohne'} Anzeige`, () => {
+    if (rootWithoutSandbox) return
     /** @type {Awaited<ReturnType<typeof serveProfile>>} */
     let profile
     /** @type {string} */

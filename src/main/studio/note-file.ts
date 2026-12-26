@@ -2,10 +2,10 @@
  * Der Text einer Rückmeldung, `.minimap/studio/notes/an-<id>.md` (design-studio/15,
  * Spike 07 §1 und §2): Frontmatter in Snake-Case, gelesen mit Valibot, dazu der
  * Kommentar als Text. Fehlt `schema_version`, gilt Fassung 1; eine neuere
- * Fassung liest sich nur zur Anzeige und wird nie geschrieben. Ändern bearbeitet
- * das YAML-Dokument (`readYamlHead`): fremde Schlüssel und Kommentare bleiben,
- * die Revision steigt um 1, CRLF bleibt CRLF. Geschrieben wird nur, was sich
- * danach wieder gültig liest.
+ * Fassung liest sich nur zur Anzeige und wird nie geschrieben. Ändern ersetzt nur
+ * die geänderten Werte im Text (`patchYamlHead`): fremde Schlüssel und Kommentare
+ * bleiben, die Revision steigt um 1, CRLF bleibt CRLF. Geschrieben wird nur, was
+ * sich danach wieder gültig liest.
  */
 import * as v from 'valibot'
 import { Document, isMap } from 'yaml'
@@ -13,6 +13,7 @@ import type { Refused } from '../../shared/file-problem'
 import { splitHead } from '../../shared/frontmatter'
 import { isRecord } from '../../shared/util/as-object'
 import { readYamlHead } from '../../shared/yaml-head'
+import { patchYamlHead } from '../../shared/yaml-write'
 import { noteParts } from '../../shared/studio/note-schema'
 import {
   MAX_COMMENT,
@@ -33,8 +34,8 @@ import { MAX_PAGE_KEYS, MAX_TARGETS } from '../../shared/browser-marking'
 
 type NoteRead = { kind: 'ok'; note: Note } | { kind: 'newer'; preview: NotePreview } | Refused<StudioFileReason>
 
-/** Warum eine Änderung nicht geschrieben wird: die Gründe des Lesens, dazu `newer-version`. */
-export type NotePatchReason = StudioFileReason | 'newer-version'
+/** Warum eine Änderung nicht geschrieben wird: die Gründe des Lesens, dazu `newer-version` und `too-large`. */
+export type NotePatchReason = StudioFileReason | 'newer-version' | 'too-large'
 
 const { id, text, length } = noteParts
 const coordinate = v.pipe(v.number(), v.minValue(-1_000_000), v.maxValue(1_000_000))
@@ -87,9 +88,10 @@ const previewSchema = v.object({
  * Steuerzeichen, schreibt `noteText` nicht.
  */
 export const MAX_NOTE_HEAD = 430_000
+/** So viele Bytes darf eine Rückmeldung haben: die Vorgabe von `readText`, mit der sie gelesen wird. */
+const MAX_NOTE_BYTES = 1_000_000
 
-interface Head {
-  document: Document
+interface Head extends Pick<NonNullable<ReturnType<typeof readYamlHead>>, 'document' | 'skipped'> {
   data: Record<string, unknown>
   body: string
 }
@@ -103,7 +105,7 @@ export function headOf(source: string): Head | undefined {
   if (!head) return undefined
   const read = readYamlHead(head.yaml, { maxLength: MAX_NOTE_HEAD })
   if (!read || !isMap(read.document.contents) || !isRecord(read.data)) return undefined
-  return { document: read.document, data: read.data, body: head.body.trim() }
+  return { ...read, data: read.data, body: head.body.trim() }
 }
 
 const isNewer = (raw: Record<string, unknown>): boolean =>
@@ -153,7 +155,10 @@ function noteOf(raw: v.InferOutput<typeof fileSchema>): Note {
 export function readNoteText(source: string): NoteRead {
   if (hasConflictMarkers(source)) return { reason: 'conflicted' }
   const head = headOf(source)
-  if (!head) return { reason: 'invalid-format' }
+  return head ? noteOfHead(head) : { reason: 'invalid-format' }
+}
+
+function noteOfHead(head: Head): NoteRead {
   const raw = { schema_version: STUDIO_SCHEMA_VERSION, ...head.data, body: head.body }
   if (isNewer(raw)) {
     const preview = v.parse(previewSchema, raw)
@@ -215,10 +220,10 @@ function fileFields(note: Note): Record<string, unknown> {
 
 const compose = (yaml: string, comment: string): string => `---\n${yaml}---\n\n${comment.trim()}\n`
 
-/** Liest sich der Text als gültige Rückmeldung der Fassung, die die App schreibt? */
+/** Liest sich der Text als gültige Rückmeldung der Fassung, die die App schreibt, und ist er nicht zu groß? */
 function readsValid(source: string): boolean {
   const read = readNoteText(source)
-  return 'kind' in read && read.kind === 'ok'
+  return 'kind' in read && read.kind === 'ok' && Buffer.byteLength(source) <= MAX_NOTE_BYTES
 }
 
 /**
@@ -244,8 +249,19 @@ export interface NotePatch {
   pageKeys?: string[] | undefined
 }
 
+/** Die Felder der Datei, die sich ändern; `undefined` entfernt den Schlüssel. */
+function changedFields({ review, targets, pageKeys }: NotePatch): Record<string, unknown> {
+  return {
+    ...(review !== undefined && { review }),
+    ...(targets !== undefined && {
+      targets: targets.map(targetFields),
+      page_keys: pageKeys?.length ? pageKeys : undefined
+    })
+  }
+}
+
 /**
- * Der geänderte Text: das YAML-Dokument mit den geänderten Feldern, Revision + 1,
+ * Der geänderte Text: der Kopf mit den geänderten Feldern, Revision + 1,
  * fremde Schlüssel und Kommentare bleiben, ebenso das Zeilenende. Eine neuere
  * Fassung oder eine ungültige Datei wird nie geschrieben, ebenso wenig ein
  * Ergebnis, das sich nicht gültig liest.
@@ -254,21 +270,22 @@ export function patchNoteText(
   source: string,
   patch: NotePatch
 ): { text: string; revision: number } | Refused<NotePatchReason> {
-  const read = readNoteText(source)
-  if ('reason' in read) return read
-  if (read.kind === 'newer') return { reason: 'newer-version' }
+  if (hasConflictMarkers(source)) return { reason: 'conflicted' }
   const head = headOf(source)
   if (!head) return { reason: 'invalid-format' }
+  const read = noteOfHead(head)
+  if ('reason' in read) return read
+  if (read.kind === 'newer') return { reason: 'newer-version' }
+  if (patch.targets && !read.note.targets) return { reason: 'invalid-fields' }
   const revision = read.note.revision + 1
-  if (patch.review !== undefined) head.document.set('review', patch.review)
-  if (patch.targets !== undefined) {
-    if (!read.note.targets) return { reason: 'invalid-fields' }
-    head.document.set('targets', patch.targets.map(targetFields))
-    if (patch.pageKeys?.length) head.document.set('page_keys', patch.pageKeys)
-    else head.document.delete('page_keys')
-  }
-  head.document.set('revision', revision)
-  const written = compose(head.document.toString({ lineWidth: 0 }), patch.comment ?? read.note.comment)
+  const data = { ...head.data, ...changedFields(patch), revision }
+  const patched = patchYamlHead(source, head, data, { maxLength: MAX_NOTE_HEAD })
+  const yaml = patched === undefined ? undefined : splitHead(patched)?.yaml
+  const body = (patch.comment ?? read.note.comment).trim()
+  // `patchYamlHead` hat den Kopf schon wieder gelesen, und er trägt genau `data`; geprüft sind noch die Felder.
+  if (yaml === undefined || 'reason' in noteOfHead({ ...head, data, body })) return { reason: 'invalid-fields' }
+  const written = compose(`${yaml}\n`, body)
   const text = source.includes('\r\n') ? written.replace(/\r?\n/g, '\r\n') : written
-  return readsValid(text) ? { text, revision } : { reason: 'invalid-fields' }
+  if (hasConflictMarkers(text)) return { reason: 'invalid-fields' }
+  return Buffer.byteLength(text) > MAX_NOTE_BYTES ? { reason: 'too-large' } : { text, revision }
 }

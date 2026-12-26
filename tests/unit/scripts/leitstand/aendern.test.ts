@@ -114,11 +114,6 @@ const cases: Case[] = [
     leaves: { packages: [{ review: { verdict: 'frei', commit: 'abc1234' }, delivered: 'abc1234' }] }
   },
   {
-    args: ['paket', 'bon', '--schnitt', 'ohne Ticket'],
-    says: 'Paket „bon“ angelegt: Eintrag für den Schnitt.',
-    leaves: { packages: [{ id: 'bon', cutNote: 'ohne Ticket' }] }
-  },
-  {
     args: ['befund', 'K1', '--titel', 'Bon fehlt', '--schwere', 'P1', '--wer', 'bau', '--zustand', 'in Arbeit'],
     says: 'Befund „K1“ angelegt: Titel, Schwere, zuständiger Fachbereich, Zustand.',
     leaves: { findings: [{ id: 'K1', title: 'Bon fehlt', severity: 'P1', owner: 'bau', state: 'in Arbeit' }] }
@@ -378,6 +373,7 @@ describe('Fehler', () => {
     [['frage', 'weg', '--entfernen'], 1, 'Frage „weg“ gibt es nicht.'],
     [['meilenstein', 'bau/1', '--gebaut', 'viele'], 1, 'gebaut: erwartet eine Zahl'],
     [['vorhaben', '--tempo', 'schnell'], 1, 'tempo: möglich sind weiter, abschliessen, anhalten'],
+    [['vorhaben', '--schon-in-main', 'egal'], 1, 'schon-in-main: möglich sind hält auf, Hinweis'],
     [['aendern'], 1, 'Die Eingabe ist kein gültiges JSON.'],
     [['geschafft'], 1, 'Es fehlt ein Satz'],
     [['frage'], 1, 'Die Kennung (id) fehlt'],

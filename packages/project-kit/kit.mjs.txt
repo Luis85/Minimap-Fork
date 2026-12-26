@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: c49cc26b8f8efd38d231d3a30ee82786d29734aa245d191a22f50366bce82c42
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: ce4d9370de94fe708d9a82f7839f4aec9d89f902688790fc54e04aa9ecae5d03
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -9216,19 +9216,26 @@ function firstDocument(yaml, composer, single) {
 	};
 }
 /**
-* Ob `yaml` nach einem Schlüssel etwas ohne Meldung übergeht: Steht er mit `?` da, aber ohne `:`, fällt weg, was folgt,
+* Wo `yaml` nach einem Schlüssel etwas ohne Meldung übergeht: Steht er mit `?` da, aber ohne `:`, fällt weg, was folgt,
 * etwa die Liste in `? a` und darunter `- b` oder das Tag in `? "a" !b`. Andere Stellen, die `yaml` auslässt, meldet es.
 */
-const skipsAfterKey = ({ key, sep = [], value }) => Boolean(key) && !sep.some(({ type }) => type === "map-value-ind") && (Boolean(value) || sep.some(({ type }) => type === "tag" || type === "anchor"));
-/** Ob irgendwo im Dokument etwas so wegfällt. Ein eigener Gang statt `CST.visit`, das je Ebene den Weg kopiert. */
-function skipsContent({ value: root }) {
+function skippedAfterKey({ key, sep = [], value }) {
+	if (!key || sep.some(({ type }) => type === "map-value-ind")) return void 0;
+	return (sep.find(({ type }) => type === "tag" || type === "anchor") ?? value)?.offset;
+}
+/** Alle Stellen im Dokument, an denen etwas so wegfällt. Ein eigener Gang statt `CST.visit`, das je Ebene den Weg kopiert. */
+function skippedIn({ value: root }) {
 	const tokens = root ? [root] : [];
+	const skipped = [];
 	for (const token of tokens) {
 		if (!("items" in token)) continue;
-		if (token.items.some(skipsAfterKey)) return true;
-		for (const { key, value } of token.items) tokens.push(...[key, value].filter((child) => child != null));
+		for (const item of token.items) {
+			const at = skippedAfterKey(item);
+			if (at !== void 0) skipped.push(at);
+			tokens.push(...[item.key, item.value].filter((child) => child != null));
+		}
 	}
-	return false;
+	return skipped;
 }
 const isBare = (node) => !node.tag && !node.anchor;
 const isSimple = (node) => !node || (0, import_dist.isScalar)(node) && isBare(node);
@@ -9341,7 +9348,8 @@ function faultOf({ errors }, duplicate, more) {
 * Dokumente oder doppelte Schlüssel überging, `fault` die erste Stelle davon; so liest niemand den Kopf dafür ein
 * zweites Mal. Von doppelten Schlüsseln gilt der letzte. `lossy` ist, was `yaml` nicht meldet: In `data` fehlt eine
 * Angabe oder hat einen anderen Wert. Wer den Kopf aus `data` neu schreibt, darf es nur ohne beides; unbekannte Tags
-* stehen in den Warnungen.
+* stehen in den Warnungen. Wer nur eine Stelle ersetzt (`patchYamlHead`), verliert höchstens, was in `skipped` steht:
+* wo eine Angabe beginnt, die `data` und `document` fehlt.
 */
 function readYamlHead(yaml, { ignore, schema = "core", maxLength = MAX_HEAD } = {}) {
 	if (yaml.length > maxLength) return void 0;
@@ -9359,13 +9367,15 @@ function readYamlHead(yaml, { ignore, schema = "core", maxLength = MAX_HEAD } = 
 		const fault = faultOf(document, found.duplicate, first.more);
 		if (fault && ignore !== "errors") return void 0;
 		if (!ignore && document.warnings.length) return void 0;
-		const lossy = found.altered || first.source !== void 0 && skipsContent(first.source);
+		const skipped = first.source ? skippedIn(first.source) : [];
+		const lossy = found.altered || skipped.length > 0;
 		return {
 			document,
 			data: document.toJS({ maxAliasCount: 0 }),
 			faulty: fault !== void 0,
 			fault,
-			lossy
+			lossy,
+			skipped
 		};
 	} catch {
 		return;
@@ -11520,6 +11530,7 @@ const prReasons = [
 	"missing",
 	"invalid",
 	"damaged",
+	"copies",
 	"busy",
 	"offline",
 	"signed-out",
@@ -11562,22 +11573,33 @@ const noteSchema = object({
 	})))
 });
 const optionalText = nullable$1(string());
-/** `folder` nur, wenn die Datei nicht im geöffneten Ordner liegt, sondern in einer anderen Arbeitskopie. */
+/**
+* Warum sich am Datensatz nichts speichern lässt: ein Fehler im YAML, ein doppelter Schlüssel, ein zweites Dokument oder
+* eine Angabe, die beim Schreiben fehlte oder anders dastünde. Die übrigen Arten machen ihn als Ganzes unlesbar.
+*/
+const prDamageKinds = [
+	"syntax",
+	"duplicate-key",
+	"second-document",
+	"not-kept",
+	"no-head",
+	"too-large",
+	"unreadable",
+	"not-valid",
+	"other-id",
+	"newer-version",
+	"copies"
+];
+/**
+* `folder` nur, wenn die Datei nicht im geöffneten Ordner liegt, sondern in einer anderen Arbeitskopie; bei `copies` der
+* Ordner der zweiten Fassung. `shown`: der Ordner der gezeigten Fassung, wenn eine andere Datei gemeint und es nicht der
+* geöffnete ist.
+*/
 const prDamageSchema = object({
-	kind: picklist([
-		"syntax",
-		"duplicate-key",
-		"second-document",
-		"not-kept",
-		"no-head",
-		"too-large",
-		"unreadable",
-		"not-valid",
-		"other-id",
-		"newer-version"
-	]),
+	kind: picklist(prDamageKinds),
 	file: string(),
 	folder: exactOptional(string()),
+	shown: exactOptional(string()),
 	line: exactOptional(number$1()),
 	field: exactOptional(string()),
 	/**
@@ -11641,6 +11663,11 @@ const prSnapshotSchema = object({
 	invalid: number$1(),
 	/** Die Plattform, zu der `origin` gehört; fehlt sie, gibt es keine oder sie ist nicht ermittelt. */
 	platform: exactOptional(prPlatformSchema.entries.kind),
+	/**
+	* Branches, für die nichts entsteht, bis eine beschädigte Akte repariert ist (E298); fehlt ohne einen. Kein Eintrag
+	* trägt einen davon als seinen: Er fiele sonst mit einem fremden Pull Request zusammen.
+	*/
+	lockedBranches: exactOptional(array(string())),
 	login: optionalText
 });
 const count = pipe(number$1(), safeInteger(), minValue(0));
@@ -12048,6 +12075,7 @@ function parseRecord(source) {
 	return {
 		meta,
 		head: head.data,
+		yaml: parts.yaml,
 		item,
 		sections,
 		body,

@@ -5,6 +5,7 @@ import { type BriefItem, briefOf } from './kurzfassung-sicht.ts'
 import type { Process } from './prozess.ts'
 import { processLines, viewOf } from './prozess-saetze.ts'
 import type { Overview } from './rechnen.ts'
+import { partState } from './schaubild-seite.ts'
 
 const line = (value: string | null | undefined): string => (value ?? '').replace(/\s+/gu, ' ').trim()
 const sentences = (...parts: (string | undefined)[]): string => parts.filter(Boolean).join(' ')
@@ -48,6 +49,13 @@ export function toText(state: Overview, process?: Process): string {
       ...others.map((one) => `- ${itemLine(one)}`)
     ]),
     ...(view ? ['', ...processLines(view)] : []),
+    ...section(
+      line(state.architecture?.title || page.architecture.title),
+      (state.architecture?.layers ?? []).flatMap((layer) => [
+        `${line(layer.title)}:`,
+        ...layer.parts.map((one) => `- ${line(one.title)}: ${partState(one, page.architecture)}`)
+      ])
+    ),
     ...section(page.quota.title, quotaLines(state.quota)),
     ...section(
       page.cut,

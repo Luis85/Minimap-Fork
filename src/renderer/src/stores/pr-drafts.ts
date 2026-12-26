@@ -9,7 +9,7 @@ import { useNativeChatStore } from './native-chat'
 import { useRightSidebarStore } from './right-sidebar'
 import { canApprove, nextOptions, selectModel } from '../sessions/native-options'
 import { pathPlatformFor, sameFolder } from '../../../shared/path-containment'
-import type { PullRequest, PrCreate, PrInspection } from '../../../shared/pull-requests'
+import type { PrDamage, PullRequest, PrCreate, PrInspection } from '../../../shared/pull-requests'
 import type { SessionId } from '../../../shared/brands'
 import type { NewLink } from '../../../shared/work-contexts/links'
 import { useProviderSettingsStore } from './provider-settings'
@@ -69,6 +69,8 @@ interface PrDraft {
   instance?: string
   busy: boolean
   error?: 'context' | 'create' | 'session' | 'checkout' | 'unknown' | 'conflict' | 'agent' | undefined
+  /** Neben dieser beschädigten Akte entstand kein Pull Request (E298); `error` ist dann `create`. */
+  damage?: PrDamage | undefined
   context?: string
   created?: PullRequest
   session?: SessionId
@@ -138,6 +140,7 @@ export const usePrDraftsStore = defineStore('pr-drafts', () => {
     const result = await requestClient(api).create({ ...fields, contextId: id })
     if ('reason' in result) {
       draft.error = result.reason === 'conflict' ? 'conflict' : 'create'
+      draft.damage = result.damage
       return
     }
     // Auch nach geändertem Prompt bleiben die ursprünglichen Titel- und Branchvorschläge fest.
@@ -263,6 +266,7 @@ export const usePrDraftsStore = defineStore('pr-drafts', () => {
     if (!canSubmit(draft, input)) return
     draft.busy = true
     draft.error = undefined
+    draft.damage = undefined
     try {
       const resolved = await target(draft, input)
       if (!resolved) {

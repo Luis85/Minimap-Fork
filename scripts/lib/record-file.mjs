@@ -6,12 +6,15 @@
 // und der jüngere zieht zurück. Eine verwaiste zählt nicht mehr und darf jeder löschen: Sie kommt unter ihrem Namen nie
 // wieder, darum trifft das Aufräumen nie die Sperre eines anderen.
 //
-// Hilfsdateien sind versteckt und enden auf `.log`: Akten enden auf `.md`, und Git übergeht `*.log` schon.
+// Hilfsdateien sind versteckt und enden auf `.log`, Akten auf `.md`. In diesem Repository übergeht Git genau
+// `.sperre-*.log` und `.akte-*.log` unter `.minimap/pull-requests/` (`.gitignore`). Ist eine Akte ein Verweis, liegt
+// ihre neben dem Ziel, denn über die Grenze eines Dateisystems lässt sich nichts umbenennen. Dort nennt ihr Name den
+// Ordner der Akten: Für den Ordner des Ziels gilt eine andere Sperre, und keiner räumt die des anderen weg.
 import { createHash, randomUUID } from 'node:crypto'
 import { accessSync, chmodSync, constants, lstatSync, readFileSync, readdirSync, readlinkSync } from 'node:fs'
-import { realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, realpathSync, renameSync, rmSync, rmdirSync, statSync, writeFileSync } from 'node:fs'
 import { hostname } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { processAlive } from './file-lock.mjs'
 
 /** Ein Aufruf, den ein Skript ablehnt; die Meldung ist für den Aufrufer. */
@@ -26,12 +29,15 @@ const WAIT_MS = 30_000
 const STALE_MS = 120_000
 /** So lange wiederholt ein Aufruf, was eine offene Datei unter Windows gerade verhindert. */
 const BUSY_MS = 1000
+/** Woran das Anlegen einer Sperre scheitert, wo sich nichts schreiben, aber vielleicht noch lesen lässt. */
+const READ_ONLY = new Set(['EACCES', 'EPERM', 'EROFS', 'ENOSPC', 'EDQUOT'])
 const BUSY = new Set(['EPERM', 'EACCES', 'EBUSY'])
 
 const CLAIM = /^\.sperre-(\d+)-(\d+)-([0-9a-f]{8})-[0-9a-f-]{36}\.log$/
 const DRAFT = /^\.akte-[0-9a-f-]{36}\.log$/
 
 const sleep = (/** @type {number} */ ms) => void Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
+const shortHash = (/** @type {string} */ text) => createHash('sha1').update(text).digest('hex').slice(0, 8)
 const codeOf = (/** @type {unknown} */ error) => /** @type {NodeJS.ErrnoException} */ (error).code
 
 /**
@@ -45,7 +51,7 @@ function placeOfPids() {
   } catch {
     // Kein Linux.
   }
-  return createHash('sha1').update(`${hostname()} ${space}`).digest('hex').slice(0, 8)
+  return shortHash(`${hostname()} ${space}`)
 }
 
 /**
@@ -75,6 +81,47 @@ function discard(path) {
   }
 }
 
+/** Der Ordner, in dem eine Akte wirklich liegt; ohne sie `folder`. @param {string} file @param {string} folder */
+function homeOf(file, folder) {
+  try {
+    return dirname(realpathSync(file))
+  } catch {
+    return folder
+  }
+}
+
+/** Beginnt den Namen jeder Hilfsdatei, die für Akten aus `folder` in einem anderen Ordner liegt. @param {string} folder */
+const farPrefix = (folder) => `.akte-${shortHash(realpathSync(folder))}-`
+
+/** Wo die Hilfsdatei zu einer Akte liegt: im selben Ordner wie die Datei, die sie ersetzt. @param {string} folder @param {string} file */
+function draftFor(folder, file) {
+  const home = realpathSync(folder)
+  const target = homeOf(file, home)
+  return target === home
+    ? join(folder, `.akte-${randomUUID()}.log`)
+    : join(target, `${farPrefix(folder)}${randomUUID()}.log`)
+}
+
+/** Löscht, was ein abgebrochener Aufruf zurückließ, auch neben den Zielen von Verweisen. @param {string} folder */
+function discardDrafts(folder) {
+  const entries = readdirSync(folder, { withFileTypes: true })
+  for (const { name } of entries) if (DRAFT.test(name)) discard(join(folder, name))
+  const links = entries.filter((entry) => entry.isSymbolicLink() && entry.name.endsWith('.md'))
+  const prefix = farPrefix(folder)
+  for (const target of new Set(links.map(({ name }) => homeOf(join(folder, name), folder))))
+    for (const name of namesIn(target)) if (name.startsWith(prefix)) discard(join(target, name))
+}
+
+/** @param {string} folder */
+function namesIn(folder) {
+  try {
+    return readdirSync(folder)
+  } catch {
+    // Wer den Ordner nicht lesen darf, hat dort auch nichts angelegt.
+    return []
+  }
+}
+
 /** Ob die Sperre keinem laufenden Aufruf mehr gehört. @param {RegExpExecArray} claim @param {string} place */
 function isOrphaned([, at, pid, where], place) {
   // Auch eine Zeit weit in der Zukunft: Die Uhr ging falsch.
@@ -98,15 +145,82 @@ function liveClaims(folder, own, place) {
   })
 }
 
-/** Wartet, bis die Sperre `own` die einzige lebende ist. @param {string} folder @param {string} own @param {string} place */
-function acquire(folder, own, place) {
+/** Legt den Ordner an und merkt sich in `made`, was dafür fehlte. @param {string} folder @param {Set<string>} made */
+function makeFolder(folder, made) {
+  const missing = []
+  for (let path = resolve(folder); !existsSync(path); path = dirname(path)) missing.push(path)
+  if (!missing.length) return
+  for (const path of missing) made.add(path)
+  mkdirSync(folder, { recursive: true })
+}
+
+/** Nimmt angelegte Ordner wieder weg; in welchem etwas liegt, der bleibt. @param {Set<string>} made */
+function removeFolders(made) {
+  // Von innen nach außen, auch wenn einer erst im zweiten Anlauf dazukam.
+  for (const path of [...made].sort((one, other) => other.length - one.length)) {
+    try {
+      rmdirSync(path)
+    } catch {
+      // Ein anderer Aufruf braucht ihn schon.
+    }
+  }
+}
+
+/**
+ * Legt die eigene Sperre an, mit `made` auch den Ordner. Geht das nicht, der Ordner lässt sich aber lesen, kommt der
+ * Grund zurück.
+ * @param {string} folder
+ * @param {string} own
+ * @param {Set<string> | undefined} made
+ * @returns {string | undefined}
+ */
+function claimFolder(folder, own, made) {
+  for (let left = 100; !isThere(join(folder, own)); left--) {
+    try {
+      if (made) makeFolder(folder, made)
+      writeFileSync(join(folder, own), '', { flag: 'wx' })
+    } catch (error) {
+      // Ein gescheiterter Aufruf hat den Ordner, den er angelegt hatte, dazwischen weggenommen: noch einmal.
+      if (!made || !left || codeOf(error) !== 'ENOENT') return deniedBy(folder, error)
+    }
+  }
+  return undefined
+}
+
+/** Warum sich im Ordner nichts anlegen lässt, wenn er noch lesbar ist; jeder andere Fehler bleibt einer. @param {string} folder @param {unknown} error */
+function deniedBy(folder, error) {
+  const code = codeOf(error) ?? ''
+  if (!READ_ONLY.has(code) || !isReadable(folder)) throw error
+  return code
+}
+
+/** @param {string} folder */
+function isReadable(folder) {
+  try {
+    readdirSync(folder)
+    return true
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Wartet, bis die Sperre `own` die einzige lebende ist. Lässt sich keine anlegen, kommt gleich der Grund zurück: Dann
+ * darf der Aufruf nur lesen.
+ * @param {string} folder
+ * @param {string} own
+ * @param {string} place
+ * @param {Set<string> | undefined} made
+ */
+function acquire(folder, own, place, made) {
   const end = Date.now() + WAIT_MS
   for (;;) {
-    if (!isThere(join(folder, own))) writeFileSync(join(folder, own), '', { flag: 'wx' })
+    const denied = claimFolder(folder, own, made)
+    if (denied) return denied
     const claims = liveClaims(folder, own, place)
     const others = claims.filter((name) => name !== own)
     // Fehlt die eigene, hat sie jemand für verwaist gehalten: von vorn.
-    if (!others.length && claims.length) return
+    if (!others.length && claims.length) return undefined
     if (Date.now() > end)
       throw new Refused(`${folder}: Ein anderer Aufruf hält die Akten, nach ${WAIT_MS / 1000} s abgebrochen`)
     if (others.some((name) => name < own)) discard(join(folder, own))
@@ -176,43 +290,68 @@ function replace(claim, draft, { file, text, before, from = file }) {
 }
 
 /**
- * Fährt `step`, während kein anderes Skript Akten in `folder` schreibt; der Ordner ist vorhanden. `step` läuft synchron
- * und bekommt die eine Funktion, die schreibt: `file` erhält `text`, wenn die Akte noch die gelesenen Bytes `before` hat
- * (ohne `before`: wenn es sie noch nicht gibt); `from` ist ihr bisheriger Name. Sie wirft `Refused` mit Datei und Grund,
- * und dann ist alles, wie es war. Nicht verschachteln: Je Prozess gibt es eine Sperre.
+ * Fährt `step`, während kein anderes Skript Akten in `folder` schreibt. Der Ordner ist vorhanden; mit `creates` entsteht
+ * er, und scheitert der Aufruf, verschwindet er wieder. `step` läuft synchron und bekommt die eine Funktion, die
+ * schreibt: `file` erhält `text`, wenn die Akte noch die gelesenen Bytes `before` hat (ohne `before`: wenn es sie noch
+ * nicht gibt); `from` ist ihr bisheriger Name. Sie wirft `Refused` mit Datei und Grund, und dann ist alles, wie es war.
+ * Lässt sich im Ordner keine Sperre anlegen, etwa weil er schreibgeschützt ist, läuft `step` ohne sie, und sie lehnt
+ * jedes Schreiben ab. Nicht verschachteln: Je Prozess gibt es eine Sperre.
  * @template T
  * @param {string} folder
  * @param {(write: (change: { file: string, text: string, before?: Buffer, from?: string }) => void) => T} step
+ * @param {{ creates?: boolean }} [options]
  * @returns {T}
  */
-export function withRecordLock(folder, step) {
+export function withRecordLock(folder, step, { creates = false } = {}) {
   const place = placeOfPids()
   const own = `.sperre-${Date.now()}-${process.pid}-${place}-${randomUUID()}.log`
+  /** @type {Set<string>} */
+  const made = new Set()
+  let done = false
   try {
-    reported(folder, () => {
-      acquire(folder, own, place)
-      // Was hier noch liegt, hat ein abgebrochener Aufruf zurückgelassen.
-      for (const name of readdirSync(folder)) if (DRAFT.test(name)) discard(join(folder, name))
+    const denied = reported(folder, () => acquire(folder, own, place, creates ? made : undefined))
+    if (!denied) reported(folder, () => discardDrafts(folder))
+    const result = step((change) => {
+      if (denied) throw notWritten(change.from ?? change.file, denied)
+      writeUnder(folder, join(folder, own), change)
     })
-    return step((change) => {
-      const draft = join(folder, `.akte-${randomUUID()}.log`)
-      try {
-        reported(change.from ?? change.file, () => replace(join(folder, own), draft, change))
-      } finally {
-        discard(draft)
-      }
-    })
+    done = true
+    return result
   } finally {
     discard(join(folder, own))
+    if (!done) removeFolders(made)
   }
 }
 
-/** Macht aus einem Fehler des Dateisystems eine Ablehnung, die Datei und Grund nennt. @param {string} path @param {() => void} step */
+/** Schreibt eine Akte unter der Sperre `claim` und lässt keine Hilfsdatei liegen. @param {string} folder @param {string} claim @param {Parameters<typeof replace>[2]} change */
+function writeUnder(folder, claim, change) {
+  const from = change.from ?? change.file
+  let draft = ''
+  try {
+    reported(from, () => {
+      draft = draftFor(folder, from)
+      replace(claim, draft, change)
+    })
+  } finally {
+    if (draft) discard(draft)
+  }
+}
+
+const notWritten = (/** @type {string} */ path, /** @type {string} */ reason) =>
+  new Refused(`${path}: Nicht geschrieben (${reason})`)
+
+/**
+ * Macht aus einem Fehler des Dateisystems eine Ablehnung, die Datei und Grund nennt.
+ * @template T
+ * @param {string} path
+ * @param {() => T} step
+ * @returns {T}
+ */
 function reported(path, step) {
   try {
-    step()
+    return step()
   } catch (error) {
     if (error instanceof Refused) throw error
-    throw new Refused(`${path}: Nicht geschrieben (${codeOf(error) ?? String(error)})`)
+    throw notWritten(path, codeOf(error) ?? String(error))
   }
 }

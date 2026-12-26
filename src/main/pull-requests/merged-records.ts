@@ -19,7 +19,7 @@ export async function recordMerges(files: PrParts['files'], catalog: Catalog, li
     if (item.merged || platform?.kind !== 'azure-devops' || catalog.conflicts.has(item.id)) continue
     const row = merged.find((pr) => pr.platform && samePullRequest(pr.platform, platform))
     if (!row) continue
-    // Ohne Worktree des Branches gelten nur gleiche Kopien: Eine allein zu ändern, machte daraus einen Konflikt.
+    // Ohne Worktree des Branches bleiben mehrere Kopien, wie sie sind: Eine allein zu ändern, machte sie verschieden.
     if (catalog.copied.has(item.id) && item.worktree !== root) continue
     const { platform: at, mergedAt } = row
     await persist(

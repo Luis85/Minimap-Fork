@@ -35,6 +35,7 @@ import { sid } from '@tests/fakes/session-id'
 import { codex as foreign } from '@tests/support/agent-api-example'
 import { routeHarness } from '@tests/support/route-harness'
 
+import { folderKey, pathPlatformFor } from '@src/shared/path-containment'
 export const P = at('/projekt')
 export const A = sid('11111111-1111-4111-8111-111111111111')
 export const B = sid('22222222-2222-4222-8222-222222222222')
@@ -57,16 +58,21 @@ export function app({
   ports = {} as object,
   /** Der offene Ordner und seine Dateien (agenten-zugriff/65). */
   root = P,
+  system = 'linux' as NodeJS.Platform,
   environmentFiles = memoryFiles({}) as EnvironmentFiles
 } = {}) {
-  const memory = memoryAppData({ ...(choice && { [APP_FILES.interactionSettings]: { [root]: choice } }), ...files })
+  const platform = pathPlatformFor(system)
+  const memory = memoryAppData({
+    ...(choice && { [APP_FILES.interactionSettings]: { [folderKey(root, platform)]: choice } }),
+    ...files
+  })
   const log = { error: vi.fn(), warn: vi.fn(), info: vi.fn() }
-  const profile = interactionProfileOf(memory.appData, log, 'posix')
+  const profile = interactionProfileOf(memory.appData, log, platform)
   const contributions = createPluginContributions({ error: vi.fn() })
   const settings = createSettings({ store: jsonSettings(fakeAppData()), broadcast: vi.fn(), log })
   const parts = {
     ports,
-    platform: { id: 'linux' },
+    platform: { id: system },
     interactionProfile: profile,
     files: environmentFiles,
     appFiles: { file: (name: string) => `/profil/${name}` },
@@ -89,11 +95,11 @@ export function app({
     timer: () => ({ dispose: () => undefined }),
     preGranted: () => ({}),
     events: recordingEvents(),
-    platform: 'posix'
+    platform
   })
   const check = vi.spyOn(access, 'check')
   const gate = createAgentApiGate({ operations: [], handlers: {}, access, contributed })
-  const tokens = createSessionTokens(undefined, { canonical: async (path) => path, platform: 'posix' })
+  const tokens = createSessionTokens(undefined, { canonical: async (path) => path, platform })
   const callerOf = ({ agentToken }: { agentToken?: string | undefined }) =>
     agentToken === 'fremd'
       ? { ...foreign, environment: root }

@@ -107,7 +107,7 @@ function add(questions: Questions, id: string, asked: Asked): void {
 }
 
 /**
- * Die Fragen der Fachbereiche nach Kennung. Eine Frage, die der Art-Director führt, gilt in seiner Fassung und behält seine
+ * Die Fragen der Fachbereiche nach Kennung. Eine Frage, die der Delivery Manager führt, gilt in seiner Fassung und behält seine
  * Kennung; formuliert er um, steht der Wortlaut des Fachbereichs in `asks`. Die Antwort nennt, was doppelt vergeben ist.
  */
 function addDepartments(questions: Questions, asked: readonly Asked[]): string[] {

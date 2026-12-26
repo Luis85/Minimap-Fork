@@ -3,6 +3,7 @@ import type { AgentBoard } from '@src/main/ports/board-tickets'
 import type { WindowConnection } from '@src/main/ports/connection'
 import type { PathCaller } from '@src/main/ports/data-folder'
 import type { EnvironmentFiles } from '@src/main/ports/environment-files'
+import type { PathPlatform } from '@src/shared/path-containment'
 import type { EnvironmentServices } from '@src/main/ports/environment-services'
 import type { RequirementsImport } from '@src/main/ports/requirements-import'
 import type { TicketImages } from '@src/main/ports/ticket-images'
@@ -75,7 +76,8 @@ export const servicesWith = (
   images: (environment: AbsolutePath) => (caller: PathCaller) => TicketImages = () => () => ({
     find: unasked,
     read: unasked
-  })
+  }),
+  pathPlatform: PathPlatform = 'posix'
 ): EnvironmentServices =>
   createEnvironmentServices({
     services: {
@@ -85,7 +87,7 @@ export const servicesWith = (
     },
     openEnvironments: () => [],
     extensionOn: () => false,
-    pathPlatform: 'posix',
+    pathPlatform,
     log: { error: () => {} }
   })
 
