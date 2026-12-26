@@ -38,7 +38,7 @@ Prüfe mit `tests/unit/main/ipc/plugins/core-fields.test.ts` und einer Probe im 
 
 ## Ansichts-Vertrag
 
-`unstable`, oberflaechen-architektur/22; die Typen stehen in `src/renderer/src/frame/view-contract.ts`. Eine Ansicht aus `views` importiert keinen Store des Rahmens und keine andere Ansicht:
+`unstable`, oberflaechen-architektur/22 und 23; die Typen stehen in `src/renderer/src/frame/view-contract.ts`. Eine Ansicht aus `views` importiert keinen Store des Rahmens und keine andere Ansicht:
 
 - **Props:** `params` (geprüft und ergänzt vom Schema aus den Daten; nur Daten, auch `Set` und `Map`, keine Funktionen oder eigenen Klassen), `hidden` (gerade nicht zu sehen, auch weil die Ansicht darum es nicht ist), `place` (`region`, `shell`, `active`; erst nach dem Einhängen gesetzt, darum mit `watch` lesen) und `frame`. Alle vier in `defineProps<ViewProps<…>>()` nennen, sonst landen sie als Attribute im DOM. Das Ereignis `close` bittet den Rahmen, sie zu schließen.
 - **`frame`:** `navigate({ view })` zeigt eine andere Seite (`false`: ging nicht), `announce(text)` sagt etwas an.
@@ -50,11 +50,12 @@ Prüfe mit `tests/unit/main/ipc/plugins/core-fields.test.ts` und einer Probe im 
   - `{ finish }`: verwirft, unmittelbar vor dem Wechsel. Beim Fenster (`why.kind === 'window'`) nichts endgültig löschen, sondern `drafts` nennen: Das Fenster kann noch offen bleiben.
   - `why` nennt den Anlass: `close`, `replace` (mit dem Ziel), `workspace`, `extension-off`, `window`. Beim Fenster wird jede Ansicht mit `leave` gefragt, auch ohne offenen Inhalt. Ein Wechsel des Tabs fragt nie.
   - `hold.asking()` rufen, sobald ein Dialog steht oder stilles Sichern dauert, `hold.revoke()` bei jeder neuen Eingabe nach der Antwort. `leave` wartet nie auf `navigate` und endet immer, sonst warten alle weiteren Rückfragen.
+  - Beide lesen den Store des Bereichs, nie die Komponente, und fragen über den gemeinsamen Dialog: Der Rahmen ruft sie auch, wenn die Ansicht verdeckt ist, noch lädt oder ausfiel und abgebaut ist. Bei jedem Aufruf sind die Angaben ein neues Objekt; verglichen wird ihr Inhalt.
   - Ein Wurf, auch in `unsaved`, zählt als ungespeichert: Es bleibt offen, und eine Meldung nennt die Ansicht.
   - Wer `leave` einführt, streicht im selben Commit seine alten `guardPage` und `addLeaveCheck`, sonst fragt er doppelt. Die Wächter seines Feldes (`registerLeaveGuard`, offene Datei) übergeht der Rahmen selbst.
   - Ein alter `addLeaveCheck` nennt als zweites Argument, wie er eine Eingabe nach seiner Antwort bemerkt: `'revokes'` (er nimmt die Zustimmung selbst zurück) oder eine Funktion, die sagt, was gerade ungespeichert ist. Ohne fragt der Rahmen ihn noch einmal, sobald eine Ansicht gesichert hat.
-- **Ansicht in Ansicht:** `<ViewHost type="<id>.<name>" region="nested" :active="place?.active ?? false" />`; die Angaben gehen über `:params`.
-- **Fehler in einem Teil:** Steht die Ansicht schon, bleibt sie, wenn ein Teil von ihr wirft; nur dessen Bild fehlt bis zum nächsten Zeichnen. Was der Nutzer in diesem Teil tippte, ist dann weg: Einen Entwurf hält ein Store oder der Zustand der Ansicht, nicht ein Eingabefeld in einem Teil.
+- **Ansicht in Ansicht:** `<ViewHost type="<id>.<name>" region="nested" :active="place?.active ?? false" />`; die Angaben gehen über `:params`. Hält die innere Ungespeichertes, fragt der Rahmen danach bisher nur beim Fenster (`leave` ohne offenen Inhalt), nicht beim Schließen der äußeren: Ihr Store behält den Entwurf.
+- **Fehler in einem Teil:** Steht die Ansicht schon, bleibt sie, wenn ein Teil von ihr wirft; nur dessen Bild fehlt bis zum nächsten Zeichnen. Was der Nutzer in diesem Teil tippte, ist dann weg: Einen Entwurf hält ein Store. Der Zustand der Ansicht reicht nur, solange sie steht: Fällt sie als Ganzes aus, ist er weg, und fragen könnte niemand mehr danach.
 
 ## Dienste, Abhängigkeiten und Behälter (erweiterungen/05)
 

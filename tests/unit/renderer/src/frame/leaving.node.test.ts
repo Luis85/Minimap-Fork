@@ -63,6 +63,16 @@ describe('Was ein Fenster hält und verlässt', () => {
     ])
     expect(names(leavingHeld(before, frame(page('archive'))))).toEqual(['file a.md', 'board x'])
   })
+
+  it('eine Seite mit anderen Angaben ist ein anderer Inhalt, auch wenn JSON sie gleich schriebe', () => {
+    const picked = (id: string) => page('probe.a', { ids: new Set([id]) })
+    expect(leavingHeld(frame(picked('a')), frame(picked('a')))).toEqual([])
+    expect(leavingHeld(frame(picked('a')), frame(picked('b')))).toHaveLength(1)
+    // Keine Daten: Es zählt derselbe Wert, im Zweifel ist es ein anderer Inhalt.
+    const [one, other] = [/a/, /b/].map((id) => page('probe.a', { id }))
+    expect(leavingHeld(frame(one!), frame({ ...one! }))).toEqual([])
+    expect(leavingHeld(frame(one!), frame(other!))).toHaveLength(1)
+  })
 })
 
 describe('Welche Ansicht gefragt wird', () => {
@@ -124,6 +134,25 @@ describe('Welche Ansicht gefragt wird', () => {
     const { leaving } = setup(a)
     expect(leaving.moving(frame(page('probe.a'), page('probe.fremd')), frame(page('grid')), false)).toEqual([])
     expect(leaving.moving(frame(page('probe.a', { id: '1' })), frame(page('grid')), false)).toHaveLength(1)
+  })
+
+  it('macht das Schema aus den Angaben keine Daten, steht nur der Schlüssel nicht fest: Die Ansicht antwortet wie sonst', async () => {
+    const own = v.pipe(
+      v.string(),
+      v.transform((id) => new RegExp(id))
+    )
+    const a = draftView('probe.a', { params: v.object({ id: own }) })
+    a.unsaved = () => false
+    const { leaving, parts } = setup(a)
+    const questions = () => leaving.moving(frame(page('probe.a', { id: '1' })), frame(page('grid')), false)
+    expect(questions()).toEqual([])
+    expect(await leave({ ...parts, questions })).toBe(true)
+    a.unsaved = () => true
+    a.respond = async () => 'stay'
+    expect(await leave({ ...parts, questions })).toBe(false)
+    expect(a.calls.map(({ contents }) => contents)).toEqual([[{ id: /1/ }]])
+    a.respond = async (contents) => contents.map(a.discard)
+    expect(await leave({ ...parts, questions })).toBe(true)
   })
 
   it('beim Fenster wird jede Ansicht mit `leave` gefragt, auch ohne Inhalt; beim Abschalten nur ihre', () => {

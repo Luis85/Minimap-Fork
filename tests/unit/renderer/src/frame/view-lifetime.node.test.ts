@@ -59,6 +59,15 @@ describe('lifeOf', () => {
     expect(livesOf(broken, frame(2, 2))).toEqual(['parked', 'parked', 'drawn'])
   })
 
+  it('nennt `kept` ein anderes `Set`, ist der Inhalt nicht geparkt; sagt es Angaben, die keine Daten sind, bleibt er', () => {
+    const view = (kept: unknown) => mounted(() => [{ params: { ids: kept } }])
+    const life = (one: RegisteredView) =>
+      lifeOf(registerViews([{ id: 'probe', views: [one] }]), frame(2, 2), one, { ids: new Set(['a']) })
+    expect(life(view(new Set(['a'])))).toBe('parked')
+    expect(life(view(new Set(['b'])))).toBe('gone')
+    expect(life(view(() => 1))).toBe('parked')
+  })
+
   it('zeigt das Feld das Terminal einer Session, ist ihr Chat nicht gezeichnet', () => {
     const session = { name: 'session', params: v.object({ id: v.string() }), identity: { of: 'session', param: 'id' } }
     const terminal = draftView('sessions.terminal', session).view

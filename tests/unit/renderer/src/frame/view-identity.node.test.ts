@@ -5,7 +5,7 @@ import { draftView, fileView } from './leave-probe.testutil'
 import { single, split } from '@src/renderer/src/frame/layout'
 import type { Frame } from '@src/renderer/src/frame/main-view'
 import { homeOf, identityOf, openingOf } from '@src/renderer/src/frame/view-identity'
-import { registerViews } from '@src/renderer/src/frame/view-register'
+import { registerViews, type RegisteredView } from '@src/renderer/src/frame/view-register'
 import type { View } from '@src/renderer/src/frame/view-history'
 import { sid } from '@tests/fakes/session-id'
 
@@ -31,6 +31,16 @@ describe('identityOf', () => {
   it('Terminal und Chat derselben Session sind ein Inhalt, zwei Sessions zwei', () => {
     expect(identityOf(terminal.view, { id: 's1', reading: true })).toBe(identityOf(chat.view, { id: 's1' }))
     expect(identityOf(chat.view, { id: 's1' })).not.toBe(identityOf(chat.view, { id: 's2' }))
+  })
+
+  it('zählt auch, was JSON still wegließe: `Set`, `Map` und Zahlen ohne Ende, wie der Schlüssel von `ViewHost`', () => {
+    const of = (view: RegisteredView, id: unknown) => identityOf(view, { id })
+    for (const view of [files.view, chat.view]) {
+      expect(of(view, new Set(['a']))).toBe(of(view, new Set(['a'])))
+      expect(of(view, new Set(['a']))).not.toBe(of(view, new Set(['b'])))
+      expect(of(view, new Map([['a', 1]]))).not.toBe(of(view, new Map([['a', 2]])))
+      expect(of(view, Infinity)).not.toBe(of(view, -Infinity))
+    }
   })
 
   it('ohne `identity` und ohne ihre Angabe zählt die Ansicht mit allen Angaben', () => {
@@ -66,6 +76,19 @@ describe('openingOf', () => {
     const target = { view: 'files.text', params: { path: 'a.md' } }
     expect(openingOf(register, now, undefined, target)).toEqual({ tab: 0, pane: 'p1', fromRight: false })
     expect(openingOf(register, now, undefined, { ...target, params: { path: 'b.md' } })).toEqual({ fromRight: false })
+  })
+
+  it('macht das Schema aus den Angaben ein `Set`, führt eine andere Auswahl nicht zur bestehenden', () => {
+    const ids = v.pipe(
+      v.array(v.string()),
+      v.transform((all) => new Set(all))
+    )
+    const picked = draftView('probe.picked', { params: v.object({ ids }) }).view
+    const all = registerViews([{ id: 'probe', views: [picked] }])
+    const now = frame(0, { kind: 'probe.picked', ids: ['a'] } as unknown as View)
+    const opening = (id: string) => openingOf(all, now, undefined, { view: 'probe.picked', params: { ids: [id] } })
+    expect(opening('a')).toEqual({ tab: 0, fromRight: false })
+    expect(opening('b')).toEqual({ fromRight: false })
   })
 
   it('auch über eine andere Ansicht derselben Session', () => {

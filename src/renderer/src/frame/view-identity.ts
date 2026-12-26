@@ -9,15 +9,18 @@ import { heldOf } from './held-contents'
 import type { Frame } from './main-view'
 import type { ViewTarget } from './view-contract'
 import type { RegisteredView, ViewRegister } from './view-register'
-import { readNamed, readView } from './view-showing'
+import { dataKey, readNamed, readView } from './view-showing'
 
-/** Woran zwei Ansichten denselben Inhalt erkennen; ohne `identity` oder ohne ihre Angabe sind es Art und alle Angaben. */
+/**
+ * Woran zwei Ansichten denselben Inhalt erkennen; ohne `identity` oder ohne ihre Angabe sind es Art und alle Angaben.
+ * Verglichen wird wie in `ViewHost`; wirft wie dort bei Angaben, die keine Daten sind.
+ */
 export function identityOf(view: RegisteredView, params: unknown): string {
   const { identity } = view.spec
   const value: unknown = identity && Object(params)[identity.param]
   return identity && value !== undefined && value !== null
-    ? JSON.stringify([identity.of, value])
-    : JSON.stringify([view.type, params, null])
+    ? dataKey([identity.of, value])
+    : dataKey([view.type, params, null])
 }
 
 /** Ein Platz, der einen Inhalt zeigen will; `nested`: in einer anderen Ansicht, etwa die Kachel der Übersicht. */

@@ -14,6 +14,11 @@ import type { RegisteredView, ViewRegister } from './view-register'
 interface NotShown {
   readonly reason: 'unknown-type' | 'invalid-params'
   readonly error?: unknown
+  /**
+   * Ihr Schema nahm die Angaben, nur sind sie danach keine Daten. Zu sehen ist sie damit nicht, vor dem Verlassen
+   * antwortet sie wie sonst (`leaving.ts`): Sonst ließe sich ihr Platz nie schließen.
+   */
+  readonly notData?: { readonly view: RegisteredView; readonly params: unknown }
 }
 
 /** Eine Ansicht mit dem, was ihr Schema aus den Angaben macht; `key` ist gleich, solange Typ und Angaben es sind. */
@@ -41,7 +46,12 @@ function written(_key: string, value: unknown): unknown {
   if (!isData(value)) throw new TypeError('view-params-not-data')
   return value
 }
-const keyOf = (type: string, params: unknown): string => JSON.stringify([type, params], written)
+
+/**
+ * Der Schlüssel, an dem Angaben überall verglichen werden: ob ein Platz etwas anderes zeigt, ob zwei Plätze denselben
+ * Inhalt haben (`identityOf`) und ob ein Wechsel ihn verlässt (`sameHeld`). Wirft, wenn sie keine Daten sind.
+ */
+export const dataKey = (data: unknown): string => JSON.stringify(data, written)
 
 /**
  * Die Ansicht zu Typ-ID und Angaben. Angaben sind Daten, auch als `Set` oder `Map`: Was sich nicht schreiben lässt
@@ -50,12 +60,14 @@ const keyOf = (type: string, params: unknown): string => JSON.stringify([type, p
 export function readView(register: ViewRegister, type: string, params: unknown = {}): ReadView | NotShown {
   const view = register.get(type)
   if (!view) return { reason: 'unknown-type' }
+  let read: { readonly view: RegisteredView; readonly params: unknown } | undefined
   try {
-    const read = v.safeParse(view.spec.params ?? v.object({}), params)
-    if (!read.success) return { reason: 'invalid-params' }
-    return { view, params: read.output, key: keyOf(type, read.output) }
+    const checked = v.safeParse(view.spec.params ?? v.object({}), params)
+    if (!checked.success) return { reason: 'invalid-params' }
+    read = { view, params: checked.output }
+    return { ...read, key: dataKey([type, read.params]) }
   } catch (error) {
-    return { reason: 'invalid-params', error }
+    return { reason: 'invalid-params', error, ...(read && { notData: read }) }
   }
 }
 
@@ -76,7 +88,8 @@ function writtenLoosely(key: string, value: unknown): unknown {
 }
 
 /**
- * Woran ein Platz erkennt, dass ein anderer Inhalt ausfällt, auch wenn darin eine Funktion oder Klasse steht. Nur
+ * Wie `dataKey` für Angaben, die noch kein Schema geprüft hat; wirft nie. Daran erkennt ein Platz, dass ein anderer
+ * Inhalt ausfällt, auch wenn darin eine Funktion oder Klasse steht. Nur
  * Angaben, die sich gar nicht schreiben lassen (`BigInt`, ein Kreis, eine werfende Angabe), unterscheidet er nicht.
  */
 export function failureKey(type: string, params: unknown): string {

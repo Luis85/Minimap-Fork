@@ -30,13 +30,14 @@ export interface ViewPart<P = unknown> {
    */
   describe?(params: P): ViewFacts
   /**
-   * Was von ihr lebt, auch ohne Platz (geparkt); ein anderes `build` baut neu. Nur mit `keep: 'mounted'`, und mit
-   * `moves` Pflicht.
+   * Was von ihr lebt, auch ohne Platz (geparkt), mit den Angaben, wie ihr Schema sie gab; ein anderes `build` baut neu.
+   * Nur mit `keep: 'mounted'`, und mit `moves` Pflicht.
    */
   kept?(): readonly { readonly params: unknown; readonly build?: number }[]
   /**
    * Hält dieser Inhalt Ungespeichertes, oder schreibt er gerade noch? Sie fragt und sichert nichts und gilt auch für
-   * einen Inhalt, den niemand zeichnet. Ein Wurf zählt als Ja. Nur zusammen mit `leave`.
+   * einen Inhalt, den niemand zeichnet: verdeckt, noch nicht geladen oder ausgefallen und abgebaut. Darum liegt ein
+   * Entwurf im Store, nicht in der Komponente. Ein Wurf zählt als Ja. Nur zusammen mit `leave`.
    */
   unsaved?(params: P): boolean
   /**
@@ -49,9 +50,10 @@ export interface ViewPart<P = unknown> {
    * Entwürfe ohne offenen Inhalt. `'stay'`, ein Wurf und eine andere Zahl halten alles an.
    *
    * Sie wartet nie auf `navigate` und kommt immer zu einem Ende: Der Rahmen beantwortet eine Rückfrage nach der anderen,
-   * und hängt eine, warten alle weiteren. Wer `leave` hat, meldet im
-   * selben Commit seine alten Wächter ab (`guardPage`, `addLeaveCheck`), sonst fragt er doppelt; die eines Feldes
-   * (`registerLeaveGuard`, offene Dateien) übergeht der Rahmen selbst.
+   * und hängt eine, warten alle weiteren. Darum fragt sie über den gemeinsamen Dialog, nie in ihrer Komponente: Die
+   * steht vielleicht nicht. Wer `leave` hat, meldet im selben Commit seine alten Wächter ab (`guardPage`,
+   * `addLeaveCheck`), sonst fragt er doppelt; die eines Feldes (`registerLeaveGuard`, offene Dateien) übergeht der
+   * Rahmen selbst.
    */
   leave?(contents: readonly P[], why: LeaveReason, hold: LeaveHold): Promise<readonly LeaveDecision[] | 'stay'>
 }

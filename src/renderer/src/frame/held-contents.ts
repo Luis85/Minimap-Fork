@@ -7,6 +7,7 @@ import type { PaneId } from '../../../shared/pane'
 import { panes, sameThing, type Content, type Pane } from './layout'
 import type { Frame } from './main-view'
 import type { View } from './view-history'
+import { dataKey } from './view-showing'
 
 /** Ein Inhalt mit gemerktem Namen und Angaben, wie das Register sie nimmt (`typeOf`). */
 export interface HeldContent {
@@ -53,10 +54,24 @@ export function heldIn(view: View, at: Place): HeldContent[] {
 export const heldOf = (frame: Frame): HeldContent[] =>
   frame.tabs.list.flatMap(({ id, view }) => heldIn(view, { tab: id }))
 
+/**
+ * Ob beide Angaben dieselben sind. Keine Daten sind es nur, wenn jeder Wert derselbe ist: Im Zweifel ist es ein anderer
+ * Inhalt, und der Wechsel fragt.
+ */
+function sameParams(a: object, b: object): boolean {
+  try {
+    return dataKey(a) === dataKey(b)
+  } catch {
+    const others = new Map<string, unknown>(Object.entries(b))
+    const own = Object.entries(a)
+    return own.length === others.size && own.every(([name, value]) => others.has(name) && others.get(name) === value)
+  }
+}
+
 /** Ob beide derselbe Inhalt sind: in Feldern wie überall (`sameThing`), bei Seiten Name und alle Angaben. */
 export function sameHeld(a: HeldContent, b: HeldContent): boolean {
   if (a.content && b.content) return sameThing(a.content, b.content)
-  return !a.content && !b.content && JSON.stringify([a.name, a.params]) === JSON.stringify([b.name, b.params])
+  return !a.content && !b.content && a.name === b.name && sameParams(a.params, b.params)
 }
 
 /** Was nach dem Plan nirgends mehr steht, jeder Inhalt einmal. Ein Wechsel des Tabs verlässt nichts. */

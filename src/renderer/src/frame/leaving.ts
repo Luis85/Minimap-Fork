@@ -42,11 +42,13 @@ type Found = { readonly view: RegisteredView; readonly params: unknown; readonly
 
 /**
  * Die Ansicht eines Inhalts. Was niemand kennt oder ihr Schema ablehnt, hat keine: Es war über sie nie zu sehen, und
- * sein Feld ließe sich sonst nie mehr schließen. Wirft dabei ihr Code, gilt die erste des Namens, die `leave` hat.
+ * sein Feld ließe sich sonst nie mehr schließen. Sind nur ihre geprüften Angaben keine Daten, antwortet sie selbst.
+ * Wirft dabei ihr Code, gilt die erste des Namens, die `leave` hat.
  */
 function viewOfHeld(register: ViewRegister, { name, params }: HeldContent): Found | undefined {
   const read = readNamed(register, name, params)
   if ('view' in read) return read
+  if (read.notData) return read.notData
   if (!('error' in read)) return undefined
   const view = register.all.find((one) => (one.spec.name ?? one.type) === name && one.leave)
   return view && { view, params, error: read.error }
