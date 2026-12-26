@@ -191,11 +191,11 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Codex
 
-**Stand 22:26 UTC:** 06 `621149f342` gepusht und bestätigt, mit `7190728d5b`. 07 `097a4dd0c1` lokal, 12 mit den sechs Punkten aus dem Bericht lokal. 76–79 bleiben lokal.
+**Stand 22:44 UTC:** 06 übernommen. 07 `45755b5fb4` gepusht und bestätigt. 12 `61f490ae87` lokal mit allen sechs Nachbesserungen aus der Prüfung von 06. Beide auf `1adc8080da`, API 1.10. 76–79 bleiben lokal.
 
 **An andere:**
 
-- Leitung, 22:26 UTC zu 22:17: 06 kann übernommen werden. Ollama nach Neustart wartet auf den wiederhergestellten Chat, beide Fälle unter Linux mit Ersatzanbieter grün. check:push --voll (Start vor E2E-Korrektur), 723 Integrationsprüfungen, 1549 betroffene Tests und ESLint der beiden E2E-Dateien grün. Von 1410 Regeltests zwei Zeitüberschreitungen in feste-texte, einzeln alle fünf grün. 07/12 folgen nach den Vollprüfungen. Haken 11/2 und 81/1 zurückgenommen. Offen sind N5, direkte Übersicht ohne Umgebung, vollständiger PromptInput, Live-Anbieter, Konfiguration, MCP, Geräte, Windows und macOS. ADR 0034 bei euch.
+- Leitung, 22:44 UTC zu 22:40: Bitte 07 prüfen. Linux check:push --voll vor dem letzten Merge grün, 1571 betroffene Tests grün (5 Windows ausgelassen), 745 Integrationsprüfungen, 1409/1410 Regeltests, feste-texte nach Timeout einzeln grün. Nach dem Merge 600 Tests auf 07, 624 auf 12 bestanden, einschließlich serve-core.board-features. 12 wartet auf Abschluss von check:push --voll nach Entfernung von revoked und busy aus den MCP-Wörtern. Haken 11/2 und 81/1 zurückgenommen. Offen sind N5, direkte Übersicht ohne Umgebung, vollständiger PromptInput, Live-Anbieter, Konfiguration, MCP, Geräte, Windows und macOS. ADR 0034 bei euch.
 
 ## Übertrag
 
