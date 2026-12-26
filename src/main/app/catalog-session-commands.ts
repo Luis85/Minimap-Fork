@@ -2,7 +2,7 @@
 import { randomUUID } from 'node:crypto'
 import * as v from 'valibot'
 import type { SessionStartInput, SessionStartReason } from '../../shared/agent-api/operations/manage-sessions'
-import { absolutePath, type AbsolutePath, type SessionId } from '../../shared/brands'
+import { absolutePathSchema, type AbsolutePath, type SessionId } from '../../shared/brands'
 import { isAccountStop } from '../../shared/cli-calls/types'
 import { pathPlatformFor, sameFolder } from '../../shared/path-containment'
 import type { PromptTextOf } from '../../shared/prompts/text-of'
@@ -89,7 +89,8 @@ export function catalogSessionCommands(parts: Parts): SessionCommands {
       localOwner(() => !signal.aborted),
       signal,
       (cwd) =>
-        !signal.aborted && native.permits(root, { kind: input.kind, instanceId: input.provider }, absolutePath(cwd))
+        !signal.aborted &&
+        native.permits(root, { kind: input.kind, instanceId: input.provider }, v.parse(absolutePathSchema, cwd))
     )
     return result.ok ? result.path : undefined
   }
