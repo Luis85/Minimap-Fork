@@ -309,6 +309,7 @@ export function routeAll(
         files,
         board: parts.board,
         images: parts.images,
+        services: parts.services,
         reviewProfile,
         workflows: parts.workflows,
         boardConfig: parts.boardConfig,

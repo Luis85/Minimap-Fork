@@ -12,13 +12,14 @@ import { readTicketImage, ticketImageToOpen } from '@src/main/workflow/images'
 import { resolveRoot } from '@src/main/workflow/read'
 import { checkReference } from '@src/main/workflow/entries'
 import type { WindowConnection as Page } from '@src/main/ports/connection'
+import { ticketImagesOver } from '@tests/fakes/agent-board'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { routeHarness, type RouteHarness } from '@tests/support/route-harness'
 import { config, content, contentsOf, saved, sentTo, settle, titles, windowOf, type FakeWindow } from './workflow-fakes'
 import { templateLists } from './workflow-fakes'
 
-/** Lesen und Schreiben sind ersetzt: Der Datei-Port wird nur weitergereicht. */
-const files = memoryFiles({})
+/** Lesen und Schreiben sind ersetzt: Der Datei-Port wird nur weitergereicht, darum ohne die Tür (`guarded`). */
+const { guarded: _door, ...files } = memoryFiles({})
 
 const state = vi.hoisted(() => ({
   windows: [] as FakeWindow[],
@@ -125,6 +126,7 @@ beforeEach(() => {
     files,
     images: { forPage: () => ({}) },
     board,
+    services: ticketImagesOver(files, board.state),
     ...workflowStores(),
     appFiles: { file: (...parts: string[]) => ['/profil', ...parts].join('/') },
     registry: {
