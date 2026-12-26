@@ -16,6 +16,7 @@ import { useEdgeSwipe } from './composables/use-edge-swipe'
 import { providePhone } from './composables/use-phone'
 import { useViews } from './composables/use-views'
 import { provideWayBack } from './composables/use-way-back'
+import { isAtEnd } from '../sessions/reading'
 
 const frame = useTemplateRef('frame')
 const panes = computed(() => frame.value?.panes ?? null)
@@ -42,7 +43,9 @@ const pull = useEdgeSwipe(panes, { left: provideWayBack(), right: wayForward })
       </ScreenView>
     </template>
     <template #view>
-      <ViewPlace v-if="open" :key="open.key" :place="reading()"><component :is="open.view" /></ViewPlace>
+      <ViewPlace v-if="open" :key="open.key" :place="reading()" :at-end="isAtEnd"
+        ><component :is="open.view"
+      /></ViewPlace>
     </template>
     <template #over><SwipeHint v-if="pull" :pull="pull" /></template>
     <template #navigation>

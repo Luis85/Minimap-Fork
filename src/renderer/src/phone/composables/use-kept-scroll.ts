@@ -3,25 +3,26 @@
  * gehört zur Stelle im Verlauf (`use-route.ts`) und lebt nur im Speicher der Seite.
  */
 import { inject, onBeforeUnmount, onMounted, provide, type InjectionKey, type Ref } from 'vue'
-import { isAtEnd } from '../../sessions/reading'
 
 /** Der Platz für die Position einer Stelle. */
 export interface ScrollPlace {
   top?: number | undefined
 }
-const placeKey: InjectionKey<ScrollPlace> = Symbol('scrollPlace')
+/** Ob jemand am Ende liest; die Regel dafür kennt die Seite, nicht der Rahmen. */
+export type AtEnd = (box: HTMLElement) => boolean
+const placeKey: InjectionKey<{ place: ScrollPlace; atEnd: AtEnd }> = Symbol('scrollPlace')
 
 /** So lange darf der Inhalt auf sich warten lassen; danach bleibt es, wo es ist. */
 const LATEST_MS = 5000
 
 /** Für die Ansicht einer Stelle (`ViewPlace.vue`). */
-export const provideScrollPlace = (place: ScrollPlace): void => provide(placeKey, place)
+export const provideScrollPlace = (place: ScrollPlace, atEnd: AtEnd): void => provide(placeKey, { place, atEnd })
 
 /** Für das, was in ihr rollt. `follows`: Wer unten liest, folgt dem Ende; das ist keine Stelle zum Merken. */
 export function useKeptScroll(box: Readonly<Ref<HTMLElement | null>>, follows: () => boolean): () => void {
-  const place = inject(placeKey, undefined)
+  const kept = inject(placeKey, undefined)
   /** Wohin es noch geht: Der Inhalt kommt oft erst nach der Ansicht. */
-  let wanted = place?.top
+  let wanted = kept?.place.top
   let timer: ReturnType<typeof setTimeout> | undefined
   const observer = new MutationObserver(restore)
 
@@ -48,7 +49,7 @@ export function useKeptScroll(box: Readonly<Ref<HTMLElement | null>>, follows: (
 
   return () => {
     const element = box.value
-    if (!place || !element || wanted !== undefined) return
-    place.top = follows() && isAtEnd(element) ? undefined : element.scrollTop
+    if (!kept || !element || wanted !== undefined) return
+    kept.place.top = follows() && kept.atEnd(element) ? undefined : element.scrollTop
   }
 }
