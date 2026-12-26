@@ -4,14 +4,16 @@
  */
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
+import { Readable } from 'node:stream'
 import { afterEach, describe, expect, it } from 'vitest'
-import { extensionFolder } from '@src/main/adapters/extension-tools/folder'
+import { runExtensionToolsServer } from '@src/main/adapters/extension-tools/server-run'
 import { extensionToolsInProcess } from '@src/main/adapters/extension-tools/in-process'
 import { agentView } from '@src/main/ports/data-folder'
 import type { ToolRegistry } from '@src/main/ports/local-tools'
 import { prepareContext } from '@src/main/sessions/native-context'
 import { absolutePath, ROOT_ENTRY, type AbsolutePath } from '@src/shared/brands'
 import { native } from '@src/shared/contract/native'
+import { FOLDER_SERVER_DATA, FOLDER_SERVER_SANDBOXES } from '@src/shared/mcp/folder-server'
 import { pathPlatformFor } from '@src/shared/path-containment'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
 import {
@@ -146,8 +148,22 @@ describe('Der eigene Ordner der Werkzeuge „extensions“ ist nie ein Verweis (
       })
       expect(await tools.call(data, 'scaffold_extension', { name: 'Andere' })).toHaveProperty('reason')
       expect(await readdir(join(data, 'extensions', 'andere'))).toEqual([])
-      // Auch ohne die Regel, wie im eigenen Prozess des Servers: Der Ordner selbst ist kein Verweis.
-      expect(await extensionFolder(folder)).toEqual({ reason: 'outside' })
+      // Im eigenen Prozess des Servers ebenso: Der Ordner kann seit der Freigabe ein Verweis geworden sein.
+      const answered = async (dataFolder: string | undefined) => {
+        const env = { MINIMAP_EXTENSION_FOLDER: folder, [FOLDER_SERVER_DATA]: dataFolder }
+        const lines: string[] = []
+        const request = { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'scaffold_extension' } }
+        await runExtensionToolsServer({
+          env: { ...env, [FOLDER_SERVER_SANDBOXES]: join(data, 'Sandboxes') },
+          stdin: Readable.from([`${JSON.stringify(request)}\n`]),
+          write: (text) => void lines.push(text),
+          dataFolderOf: () => rule
+        })
+        return lines.join('')
+      }
+      expect(await answered(data)).toContain('outside')
+      expect(await answered(undefined)).toContain('outside')
+      expect(await readdir(join(data, 'extensions', 'andere'))).toEqual([])
     }
   )
 

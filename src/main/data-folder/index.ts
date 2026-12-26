@@ -3,3 +3,4 @@
  * Dateien weitergibt, fragt sie über `agentView` und den Port `ports/data-folder.ts`.
  */
 export { createDataFolder } from './rule'
+export { closedEvents } from './events'

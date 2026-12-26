@@ -5,6 +5,7 @@
  * Instanz; der Server spricht wie vorher über die Pipe mit dem laufenden Kern. Das Ende der Eingabe beendet den Prozess (`hostShell.exit` im Einstieg).
  */
 import { app } from 'electron'
+import type { AppPlaces } from '../adapters/folder-tools/server-run'
 import { serveMcpOnProcess } from '../adapters/mcp-server-process'
 import { realPlaces } from '../adapters/node-files/real-places'
 import { environmentFiles } from '../adapters/node-files/text-files'
@@ -30,13 +31,18 @@ export async function runMcpServer(kind: McpServerKind): Promise<number> {
   // Kein Symbol im Dock, keine GPU: Der Prozess zeigt nichts.
   app.dock?.hide()
   app.disableHardwareAcceleration()
-  await serveMcpOnProcess(kind, (hooks, places) => {
-    const dataFolder = createDataFolder({ places: realPlaces, platform: pathPlatform, personalFiles, ...places })
-    const files = { ...environmentFiles, dataFolder }
-    return createToolRegistry([
-      ...folderTools({ files, search: ripgrepFolderSearch }),
-      ...(hooks ? folderWriteTools(files, hooks) : [])
-    ])
-  })
+  const dataFolderOf = (places: AppPlaces) =>
+    createDataFolder({ places: realPlaces, platform: pathPlatform, personalFiles, ...places })
+  await serveMcpOnProcess(
+    kind,
+    (hooks, places) => {
+      const files = { ...environmentFiles, dataFolder: dataFolderOf(places) }
+      return createToolRegistry([
+        ...folderTools({ files, search: ripgrepFolderSearch }),
+        ...(hooks ? folderWriteTools(files, hooks) : [])
+      ])
+    },
+    dataFolderOf
+  )
   return 0
 }

@@ -20,6 +20,8 @@ export interface TriggerSources {
   /** Bei einer Lücke den Board-Stand erneuern, ohne daraus einen Auftrag zu erfinden. */
   refreshTickets?: () => void
   accepts?: ((event: CoreEvent) => boolean) | undefined
+  /** Nennt das Ereignis etwas aus Minimaps Datenordner? Es startet dann nichts: Seine Felder gehen in den Auftrag (agenten-zugriff/65). */
+  closed?: ((event: CoreEvent) => Promise<boolean>) | undefined
   now: () => number
   read: (event: WatchedEvent) => Promise<string | undefined>
   /** Die `id` des neuesten Ereignisses, das der Hauptprozess sah: der Cursor einer neuen Aktivierung. */

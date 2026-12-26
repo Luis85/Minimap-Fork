@@ -6,7 +6,7 @@
  * als Ordner der Erweiterung selbst.
  */
 import { lstat, realpath } from 'node:fs/promises'
-import { basename, dirname, isAbsolute, relative, resolve, sep } from 'node:path'
+import { basename, isAbsolute, relative, resolve, sep } from 'node:path'
 import { blockedWrite } from '../../../shared/extension-api/guards'
 import { CLI_NAME } from '../../../shared/plugins/define'
 import type { DataFolder } from '../../ports/data-folder'
@@ -26,20 +26,10 @@ export const inside = (folder: string, path: string): boolean => {
 /** Ordnernamen der Gurte (Q6), in jeder Tiefe; klein verglichen wie dort. */
 const BLOCKED_FOLDERS = ['.claude', '.claude-plugin']
 
-/** Ist der Ordner der Erweiterung ein Verweis, oder `.minimap/extensions` darüber? Fehlt er noch, ist er keiner. */
-async function isLinked(folder: string): Promise<boolean> {
-  const extensions = dirname(folder)
-  const minimap = dirname(extensions)
-  const own = [folder, extensions, minimap].slice(0, basename(minimap) === '.minimap' ? 3 : 2)
-  const links = own.map((path) => lstat(path).then((entry) => entry.isSymbolicLink()))
-  return (await Promise.all(links.map((link) => link.catch(() => false)))).includes(true)
-}
-
 /**
  * Ob der Ordner der Erweiterung taugt: absolut, sein Name eine Kennung wie die der Erweiterung, kein Teil unter
  * einem gesperrten Ordner. Gibt den aufgelösten Ordner zurück. In Minimaps Datenordner taugt nur `extensions/<id>`
- * selbst (agenten-zugriff/65). Er ist nie ein Verweis (`outside`), auch nicht über den Ordner darüber: Der eigene
- * Prozess des Servers kennt den Datenordner nicht und folgte ihm sonst in eine andere installierte Erweiterung.
+ * selbst (agenten-zugriff/65): Ein Verweis irgendwohin darin ist `outside`, auch in eine andere Erweiterung.
  */
 export async function extensionFolder(
   folder: string | undefined,
@@ -51,7 +41,7 @@ export async function extensionFolder(
   if (await dataFolder?.closed(folder, { kind: 'extension-tools', folder })) return { reason: 'outside' }
   const parts = real.toLowerCase().split(/[/\\]/)
   if (parts.some((part) => BLOCKED_FOLDERS.includes(part))) return { reason: 'blocked' }
-  return (await isLinked(resolve(folder))) ? { reason: 'outside' } : { folder: real }
+  return { folder: real }
 }
 
 /**

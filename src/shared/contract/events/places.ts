@@ -1,0 +1,83 @@
+/**
+ * Welche Orte ein Ereignis nennt (agenten-zugriff/65): die Umgebung und Pfade darin. Gelesen aus dem Schema seiner
+ * Nutzlast im Katalog, nicht aus einer Liste von Namen: Ein Text ist, was seine Marke sagt. Eine Marke, die hier nicht
+ * steht, ist `unclear`; ein solches Ereignis bekommt nur der Besitzer, bis jemand sie einordnet
+ * (`tests/unit/shared/contract/events/places.test.ts` ist dann rot).
+ */
+import * as v from 'valibot'
+import { isRecord } from '../../util/as-object'
+import { isExtEventName } from './extension'
+import { coreEventEntry, eventOwner, type CoreEvent, type CoreEventName } from './index'
+
+/** `folder`: ein voller Pfad; `entry`: ein Pfad in der Umgebung des Ereignisses; `word`: eine Kennung ohne Pfad. */
+type Role = 'folder' | 'entry' | 'word'
+
+const ROLES: Readonly<Record<string, Role>> = {
+  AbsolutePath: 'folder',
+  EntryPath: 'entry',
+  AgentId: 'word',
+  BranchName: 'word',
+  // Der Name einer Arbeitskopie unter `.git/worktrees/`, nie ihr Ordner.
+  CheckoutId: 'word',
+  ClientId: 'word',
+  ColumnId: 'word',
+  CommitHash: 'word',
+  ExtensionId: 'word',
+  InboxMessageId: 'word',
+  InterceptorId: 'word',
+  LabelName: 'word',
+  NativeProviderId: 'word',
+  PullRequestNumber: 'word',
+  RejectReason: 'word',
+  RunId: 'word',
+  SessionId: 'word',
+  TerminalId: 'word',
+  WorkflowId: 'word',
+  WorkflowTaskId: 'word'
+}
+
+interface Inspectable {
+  readonly type: string
+  readonly entries?: Readonly<Record<string, Inspectable>>
+  readonly wrapped?: Inspectable
+  readonly options?: readonly Inspectable[]
+  readonly pipe?: readonly { readonly type: string; readonly name?: string }[]
+}
+
+export interface EventPlaces {
+  /** Volle Pfade: die Umgebung des Ereignisses und jeder weitere. */
+  readonly folders: readonly string[]
+  /** Pfade in der Umgebung; `''` ist sie selbst. */
+  readonly entries: readonly string[]
+}
+
+type Found = { readonly role: Role | 'unclear'; readonly value: unknown }
+
+function found(schema: Inspectable, value: unknown): Found[] {
+  if (value === undefined || schema.type === 'picklist' || schema.type === 'literal') return []
+  if (schema.type === 'optional' && schema.wrapped) return found(schema.wrapped, value)
+  if (schema.type === 'variant' && schema.options)
+    return schema.options
+      .filter((option) => v.is(option as unknown as v.GenericSchema, value))
+      .flatMap((option) => found(option, value))
+  if (schema.entries && isRecord(value))
+    return Object.entries(schema.entries).flatMap(([field, part]) => found(part, value[field]))
+  const brand = schema.type === 'string' && schema.pipe?.findLast(({ type }) => type === 'brand')?.name
+  return [{ role: (brand && ROLES[brand]) || 'unclear', value }]
+}
+
+/**
+ * Die Orte von `event`, oder `unclear`: Ein Feld lässt sich nicht einordnen, oder der Name steht nicht im Katalog. Von
+ * einem eigenen Ereignis `ext.<id>.*` zählt nur seine Herkunft; seine Wörter wählt die Erweiterung, die es sendet.
+ */
+export function placesOf({ name, payload, origin }: CoreEvent): EventPlaces | 'unclear' {
+  if (isExtEventName(name)) return { folders: origin?.environment ? [origin.environment] : [], entries: [] }
+  if (eventOwner(name) === undefined) return 'unclear'
+  const schema = coreEventEntry(name as CoreEventName).payload as unknown as Inspectable
+  const all = found(schema, payload)
+  if (all.some(({ role, value }) => role === 'unclear' || typeof value !== 'string')) return 'unclear'
+  const valuesOf = (wanted: Role) => all.flatMap(({ role, value }) => (role === wanted ? [String(value)] : []))
+  const [folders, entries] = [valuesOf('folder'), valuesOf('entry')]
+  // Ein Pfad ohne Umgebung liegt nirgends.
+  return entries.length && !folders.length ? 'unclear' : { folders, entries }
+}
