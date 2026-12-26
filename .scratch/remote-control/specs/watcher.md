@@ -68,12 +68,34 @@ Alle Schreibaufträge tragen eine request-UUID. Derselbe Auftrag liefert bei Wie
 
 Vor dem Start die Kombination aus Watcher-ID und Ereigniskennung reservieren. Doppelte Zustellung darf keinen zweiten Start auslösen. Nach unklarem Startausgang nicht blind wiederholen. Eigene Folgeereignisse und Zyklen über mehrere Watcher ausschließen. Quellen ohne belastbare Zuordnung und Schleifenschutz bis zur Klärung sperren.
 
+## A7 · Vollständige Steuerung über die Minimap-CLI
+
+Jede Watcher-Funktion ist über die vorhandene Minimap-CLI ohne Handy, Desktop-Dialog oder manuelle Dateiänderung nutzbar. Die CLI ist ein gleichwertiger Zugang zum selben Projekt, denselben Watchern und denselben Operationen wie Remote Control. Änderungen sind in beide Richtungen sichtbar. Der Rechner überwacht weiter, wenn der CLI-Aufruf beendet ist. Eine zweite Ausführungsinstanz darf dabei nicht entstehen.
+
+Vorschlag für die Befehle im [Operationskatalog](../../../src/shared/agent-api/catalog.ts). Bestehende Operationen für Ereignisse, Agenten und Sessions können wiederverwendet werden. Die Namen sind Entwürfe.
+
+| Nach `minimap watcher` | Funktion |
+| --- | --- |
+| `events`, `agents` | Ereignisse mit Beschreibung und Sperrgrund suchen, freigegebene Agenten und ihre Rechte ermitteln |
+| `create` | Ereignis, Agent und Prompt festlegen, pausiert speichern oder ausdrücklich aktivieren |
+| `list`, `get` | Übersicht, Status, aktuelle Fassung und Details samt Prompt lesen |
+| `update` | Ereignis, Agent, Prompt und Aktivierung ändern |
+| `pause`, `resume` | Ausführung aussetzen und nach erneuter Prüfung fortsetzen |
+| `last-run` | Letzten Treffer mit Zeitpunkt, Session-ID oder Ablehnungsgrund abfragen, die zugehörige Session per CLI aufrufen |
+| `delete` | Bestätigt löschen, ohne gestartete Sessions zu beenden |
+
+Die [CLI-Konventionen](../../../src/shared/agent-api/cli-face.ts) gelten für alle Befehle. Projekt über `--folder` oder Arbeitsordner bestimmen. Hilfe über `--help`, lesbare Textausgabe und maschinenlesbare Antwort über `--json` anbieten. Fehler haben einen stabilen Grund und einen Exitcode ungleich null. Ein fehlender Dienst ergibt eine verständliche Meldung. Die CLI startet kein Fenster.
+
+Jede Aktion muss auch in Skripten ohne interaktive Rückfrage funktionieren. Vor Aktivierung, Änderung eines aktiven Watchers oder Löschung die betroffene Konfiguration und Auswirkungen zur Prüfung ausgeben. Bestätigung über eine explizite Option an genau diesen Stand binden. Ohne erforderliche Bestätigung keine Änderung. Versionsprüfung und wiederholbare Aufträge aus A5 gelten auch für Skripte. Berechtigungen des aufrufenden CLI-Clients im Projekt prüfen. Die CLI darf weder Freigaben umgehen noch einen gekoppelten Mobilclient voraussetzen.
+
 ## Abnahme für die Umsetzung
 
 - A1–A2 · Auf 360 px ein Ereignis suchen, einen Watcher pausiert speichern, neu laden und aktivieren. Vor dem ersten Treffer bleibt die Sessionliste unverändert.
 - A3–A4 · Prompt ändern, Handy trennen, zwei verschiedene Tickets anlegen und wieder verbinden. Zwei neue Sessions nutzen den geänderten Prompt. Die letzte lässt sich öffnen. Pausiert, gelöscht oder in einem anderen Projekt entstehen keine Starts.
 - A5 · Einen Bestätigungsauftrag zweimal senden. Es bleibt bei einem Watcher. Zwei Geräte bearbeiten dieselbe Fassung. Der zweite Schreibversuch meldet den Konflikt.
 - A6 · Dasselbe Ereignis zweimal zustellen, dann ein Folgeereignis aus der gestarteten Session. Es bleibt bei einer Session. Nach Entzug der Freigabe zeigt der nächste Treffer den Grund und startet nichts.
+- A7 · Ausschließlich im Terminal Ereignis und Agent suchen, pausiert anlegen, auflisten, lesen, ändern und aktivieren. Nach Ende des Aufrufs ein Ereignis auslösen und die neue Session über die CLI finden. Pausieren, Fortsetzen und Löschen prüfen. Den Ablauf mit `--json` ohne Dialoge wiederholen, einschließlich fehlender Rechte und veralteter Fassung.
+- A7 · Einen am Handy angelegten Watcher mit der CLI pausieren und am Handy fortsetzen. Beide Zugänge zeigen dieselbe ID und denselben letzten Treffer. Ein Ereignis startet genau eine Session.
 
 ## Gates
 

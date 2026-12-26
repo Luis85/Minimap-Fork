@@ -63,7 +63,7 @@ github:
 
 ## Worum es geht
 
-**Was:** Am Handy ein Ereignis aus dem Katalog wählen, Agent und Prompt festlegen und den Watcher aktivieren. Bei jedem Treffer beginnt eine eigene Session. Watcher lassen sich bearbeiten, pausieren, fortsetzen und löschen.
+**Was:** Am Handy ein Ereignis aus dem Katalog wählen, Agent und Prompt festlegen und den Watcher aktivieren. Bei jedem Treffer beginnt eine eigene Session. Watcher lassen sich bearbeiten, pausieren, fortsetzen und löschen. Die gesamte Watcher-Verwaltung einschließlich Katalog, Aktivierung und Kontrolle der gestarteten Session ist auch über die Minimap-CLI möglich.
 
 **Nutzen:** Wer neue Tickets prüfen lassen möchte, muss das Board nicht ständig beobachten oder denselben Auftrag immer wieder eingeben.
 
@@ -83,11 +83,12 @@ flowchart TD
 
 ## Tickets
 
-Noch keine Umsetzungstickets. Der [Entwurf](https://github.com/MichaelKayos/Minimap/blob/feature/watcher/.scratch/remote-control/specs/watcher.md) enthält Anforderungen A1–A6 und Abnahmeszenarien.
+Noch keine Umsetzungstickets. Der [Entwurf](https://github.com/MichaelKayos/Minimap/blob/feature/watcher/.scratch/remote-control/specs/watcher.md) enthält Anforderungen A1–A7 und Abnahmeszenarien.
 
 ## Von Hand prüfen
 
-Im mobilen Entwurf den Weg von „Ticket erstellt“ über „Triage“ bis „Session öffnen“ durchgehen.
+- Den Weg von „Ticket erstellt“ über „Triage“ bis zur neuen Session am Handy und vollständig per Minimap-CLI prüfen.
+- Einen Watcher zwischen Handy und CLI abwechselnd bearbeiten. Identität, Status und letzter Treffer müssen übereinstimmen.
 
 ## Offen
 
@@ -99,7 +100,7 @@ Aufbau auf #372. Vor der Umsetzung müssen Ereignisherkunft, Schutz vor Schleife
 <summary>Für Reviewer</summary>
 
 - Der Entwurf beginnt mit der Bedienung am Handy und leitet daraus die API ab.
-- Die Implementierung soll mit dem gemeinsamen Vertrag und seinen Tests beginnen.
+- A7 verlangt dieselben Funktionen über die Minimap-CLI, einschließlich skriptfähiger Bestätigungen und JSON-Ausgabe. Beide Zugänge verwenden denselben Vertrag.
 - Reiner Entwurf ohne Änderung an der laufenden App. Ein Revert entfernt nur die Dokumentation und den PR-Eintrag.
 
 </details>
