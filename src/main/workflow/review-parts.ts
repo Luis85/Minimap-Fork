@@ -5,7 +5,6 @@ import type { IndependentState } from '../../shared/workflow/independent-review'
 import type { ReviewProfile } from '../ports/review-profile'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { Git, GitReview, GitWorkflow, GitWorktrees } from '../ports/git'
-import type { WindowRegistry } from '../ports/window-registry'
 import type { Board } from './board'
 import type { ReviewThreadsMain } from './review-threads'
 
@@ -41,5 +40,4 @@ export interface ReviewParts {
   board: Pick<Board, 'state'>
   workflows: WorkflowProfile
   reviewProfile: ReviewProfile
-  registry: Pick<WindowRegistry, 'environmentOf'>
 }

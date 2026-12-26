@@ -1,48 +1,55 @@
 import type { AbsolutePath } from '../../../shared/brands'
 import type { QuickRequest } from '../../../shared/contract/workflow-review'
-import type { Connection } from '../../ports/connection'
-import {
-  quickAcceptance,
-  verifiedQuick,
-  type BoardWrite,
-  type createReviewNotes,
-  type createSerially
-} from '../../workflow'
+import type { WindowConnection } from '../../ports/connection'
+import type { NoService } from '../../ports/environment-services'
+import { boardWriteOf, verifiedQuick, type createReviewNotes, type createSerially } from '../../workflow'
+import { windowServices } from './agent-operations'
+import { reviewReaderIn } from './window'
 import type { WorkflowParts } from './workflow'
 
-/** Schnelle Abnahme und ihre Rücknahme, je Fenster eine. Die Prüfung steht in `verifiedQuick`. */
+const confirm = { reason: 'confirm' } as const
+const expired = { reason: 'expired' } as const
+
+const noService = (answer: object): answer is NoService =>
+  'reason' in answer && (answer.reason === 'environment-not-open' || answer.reason === 'extension-off')
+
+/**
+ * Schnelle Abnahme und ihre Rücknahme für ein Fenster. Beides tut der Dienst der Umgebung (`ports/quick-acceptance.ts`,
+ * workflow-board/75); hier stehen die Prüfung davor (`verifiedQuick`) und die Warteschlange, die sich die Abnahme mit
+ * Notizen und Entscheidungen desselben Tickets teilt.
+ */
 export function quickRoutes(
   parts: WorkflowParts,
   notes: ReturnType<typeof createReviewNotes>,
   serial: ReturnType<typeof createSerially>,
-  rootOf: (page: Connection) => Promise<AbsolutePath | undefined>,
-  build: (parts: WorkflowParts, base: AbsolutePath) => Promise<BoardWrite>
+  rootOf: (page: WindowConnection) => Promise<AbsolutePath | undefined>
 ) {
-  const records = new WeakMap<Connection, ReturnType<typeof quickAcceptance>>()
-  const confirm = { reason: 'confirm' } as const
+  const servicesOf = windowServices(parts)
   return {
-    async quickAccept(input: QuickRequest, sender: Connection) {
-      const environment = parts.registry.environmentOf(sender)?.path
+    async quickAccept(input: QuickRequest, sender: WindowConnection) {
+      const shown = servicesOf(sender)
+      if ('reason' in shown) return confirm
+      const { environment } = shown
       const root = await rootOf(sender)
-      if (!environment || !root) return confirm
-      const board = await build(parts, environment)
-      const service = records.get(sender) ?? quickAcceptance()
-      records.set(sender, service)
+      if (!root) return confirm
+      const board = await boardWriteOf(parts, environment)
+      const { stillAsked } = reviewReaderIn(parts.registry, sender, environment)
       const reply = await serial(JSON.stringify([root, input.path]), () =>
-        service.accept(board, input.path, input.hash, (ticket) =>
-          verifiedQuick({ parts, board, sender, root, ticket, input }, notes).catch(() => false)
+        shown.use('quickAcceptance', (quick) =>
+          quick.accept(input.path, input.hash, (ticket) =>
+            verifiedQuick({ parts, board, stillAsked, root, ticket, input }, notes).catch(() => false)
+          )
         )
       )
       if ('ticket' in reply) parts.board.watch.refreshWorkflow(sender)
-      return reply
+      return noService(reply) ? confirm : reply
     },
-    async undoQuick(token: string, sender: Connection) {
-      const service = records.get(sender)
-      const root = parts.registry.environmentOf(sender)?.path
-      if (!service || !root) return { reason: 'expired' } as const
-      const reply = await service.undo(await build(parts, root), token)
+    async undoQuick(token: string, sender: WindowConnection) {
+      const shown = servicesOf(sender)
+      if ('reason' in shown) return expired
+      const reply = await shown.use('quickAcceptance', (quick) => quick.undo(token))
       if ('ticket' in reply) parts.board.watch.refreshWorkflow(sender)
-      return reply
+      return noService(reply) ? expired : reply
     }
   }
 }

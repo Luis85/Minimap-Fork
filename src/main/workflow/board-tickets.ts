@@ -15,7 +15,7 @@ import type { Board, BoardWrite } from './board'
 import { workflowConfigOf } from './follow'
 import { createTicket, updateTicket } from './write-ticket'
 
-interface BoardWriteParts {
+export interface BoardWriteParts {
   board: Pick<Board, 'state'>
   files: EnvironmentFiles
   boardConfig: BoardConfig

@@ -171,7 +171,10 @@ describe('lokaler Ticket-Chat', () => {
       reviewThreads: () => threads,
       board: { state: {} }
     } as unknown as ReviewParts
-    const result = await returnSources(parts, first, root, root).sources(ticket({ path }), undefined)
+    const result = await returnSources(parts, { environment: root, stillAsked: () => true }, root).sources(
+      ticket({ path }),
+      undefined
+    )
     expect(result.chat).toMatchObject({ chatId, messages: [{ id: uid(1), body: 'Bitte nachsehen.' }] })
     expect(result.missing).not.toContain('chat')
   })

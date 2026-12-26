@@ -7,6 +7,7 @@ import { join, relative, sep } from 'node:path'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import { composeEnvironmentServices } from '@src/main/app/environment-service-parts'
 import type { ServiceCaller } from '@src/main/ports/environment-services'
+import { entryPath } from '@src/shared/brands'
 import { boardParts } from '@tests/fakes/agent-board'
 import { importParts } from '@tests/fakes/requirements-import'
 import {
@@ -96,3 +97,46 @@ it.each(orders)('Bilder: owner und $kind nacheinander, zuerst $first (workflow-b
     }
   }
 })
+
+it.each(orders)(
+  'Schnelle Abnahme: owner und $kind nacheinander, zuerst $first (workflow-board/75)',
+  async ({ kind, first }) => {
+    const { environment, files } = world
+    const verify = (title: string) => `---\nstage: verify\n---\n${ticket(title)}`
+    await writeFile(join(environment, OPEN), verify('01: A'))
+    await writeFile(join(world.data, 'tickets', `02-${SECRET_NAME}.md`), verify(`02: ${SECRET_TEXT}`))
+    const services = resolver()
+    const named = (one: typeof kind | 'owner') => {
+      const caller: object = { ...callerOf(one), agentId: 'a', client: 'a' }
+      return caller as ServiceCaller
+    }
+    const quick = (one: typeof kind | 'owner') => ({
+      accept: async (path: string) => {
+        const read = await files.readText(environment, entryPath(path))
+        if ('reason' in read) throw new Error(read.reason)
+        return services.use('quickAcceptance', { caller: named(one), environment }, (service) =>
+          service.accept(entryPath(path), read.version, async () => true)
+        )
+      },
+      undo: (token: string) =>
+        services.use('quickAcceptance', { caller: named(one), environment }, (service) => service.undo(token))
+    })
+    const second = first === 'owner' ? kind : ('owner' as const)
+    for (const one of [first, second, first] as const) {
+      const stranger = one === 'owner' ? kind : ('owner' as const)
+      const open = await quick(one).accept(OPEN)
+      if ('reason' in open) throw new Error(open.reason)
+      expect(await quick(stranger).undo(open.token)).toEqual({ reason: 'expired' })
+      expect(await quick(one).undo(open.token)).toMatchObject({ ticket: { path: OPEN } })
+      const hidden = await quick(one).accept(HIDDEN)
+      if (one !== 'owner') {
+        expect(hidden).toEqual({ reason: 'confirm' })
+        continue
+      }
+      if ('reason' in hidden) throw new Error(hidden.reason)
+      // Wer das Token des Besitzers kennt, erfährt nichts über das Ticket im Datenordner.
+      expect(await quick(stranger).undo(hidden.token)).toEqual({ reason: 'expired' })
+      expect(await quick(one).undo(hidden.token)).toMatchObject({ ticket: { path: HIDDEN } })
+    }
+  }
+)

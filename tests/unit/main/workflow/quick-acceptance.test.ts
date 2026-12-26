@@ -1,0 +1,187 @@
+/**
+ * Der Dienst „Schnelle Abnahme“ je Umgebung über dem echten Auflöser (workflow-board/75), mit eingereichter Uhr und
+ * echten Dateien. Kein Fenster und keine Verbindung kommt vor.
+ */
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { dirname, join } from 'node:path'
+import { expect, it } from 'vitest'
+import { environmentFiles } from '@src/main/adapters/node-files/text-files'
+import type { ServiceCaller } from '@src/main/ports/environment-services'
+import type { BoardWriteParts } from '@src/main/workflow/board-tickets'
+import type { ClientId } from '@src/shared/agent-api/caller'
+import { absolutePath, entryPath, type AbsolutePath, type EntryPath } from '@src/shared/brands'
+import type { BoardWorktree } from '@src/shared/workflow/worktree-tickets'
+import { quickServices, takeBackClock } from '@tests/fakes/quick-acceptance'
+import { workflowStores } from '@tests/fakes/workflow-profile'
+import { environment, put, state, ticketAt, useWorkflowEnvironment } from './workflow.testutil'
+
+useWorkflowEnvironment()
+
+const FIRST = entryPath('.scratch/a/issues/01-ticket.md')
+const SECOND = entryPath('.scratch/a/issues/02-ticket.md')
+const VERIFY = '---\r\nstage: verify\r\n---\r\n# Titel\r\n\r\n**Status:** ready-for-agent\r\n\r\n- [x] OK\r\n'
+const owner: ServiceCaller = { kind: 'owner' }
+const text = (path: string, base: string = environment) => readFile(join(base, path), 'utf8')
+
+async function setup(files = environmentFiles) {
+  await put(FIRST, VERIFY)
+  await put(SECOND, VERIFY)
+  const clock = takeBackClock()
+  const worktrees: BoardWorktree[] = []
+  const open: AbsolutePath[] = [environment]
+  const board = { state: { ...state, worktreesOf: () => worktrees } }
+  const parts: BoardWriteParts = { board, files, boardConfig: workflowStores().boardConfig }
+  const services = quickServices(parts, () => open, clock)
+  const accept = async (path = FIRST, caller = owner, allowed = async () => true) => {
+    const hash = environmentFiles.hash.sha256OfText(await text(path))
+    const reply = await services.use('quickAcceptance', { caller, environment }, (quick) =>
+      quick.accept(path, hash, allowed)
+    )
+    if ('reason' in reply) throw new Error(reply.reason)
+    return reply
+  }
+  const undo = (token: string, caller = owner, at = environment) =>
+    services.use('quickAcceptance', { caller, environment: at }, (quick) => quick.undo(token))
+  const close = () => {
+    open.length = 0
+    services.environmentClosed()
+  }
+  return { ...{ clock, services, worktrees, open, accept, undo, close } }
+}
+
+it('zwei Abnahmen bleiben beide zurücknehmbar, und jedes Token gilt genau einmal', async () => {
+  const { accept, undo, clock } = await setup()
+  const first = await accept(FIRST)
+  clock.advance(5_000)
+  const second = await accept(SECOND)
+  expect(await undo(first.token)).toMatchObject({ ticket: { path: FIRST, status: 'ready-for-agent' } })
+  expect(await undo(first.token)).toEqual({ reason: 'expired' })
+  expect(await undo(second.token)).toMatchObject({ ticket: { path: SECOND, status: 'ready-for-agent' } })
+  expect([await text(FIRST), await text(SECOND)]).toEqual([VERIFY, VERIFY])
+})
+
+it('zwei gleichzeitige Rücknahmen mit demselben Token ergeben genau einen Erfolg', async () => {
+  const { accept, undo } = await setup()
+  const { token } = await accept()
+  const answers = await Promise.all([undo(token), undo(token)])
+  expect(answers.filter((answer) => 'ticket' in answer)).toHaveLength(1)
+  expect(answers).toContainEqual({ reason: 'expired' })
+  expect(await text(FIRST)).toBe(VERIFY)
+})
+
+it.each([14_999, 15_000])('die Frist zählt ab der Abnahme: nach %i ms', async (ms) => {
+  const { accept, undo, clock } = await setup()
+  // Die Prüfung vor dem Schreiben kostet nichts von der Frist.
+  const { token, expiresAt } = await accept(FIRST, owner, async () => {
+    clock.advance(60_000)
+    return true
+  })
+  expect(expiresAt).toBe(clock.now() + 15_000)
+  clock.advance(ms)
+  expect(clock.pending()).toBe(ms < 15_000 ? 1 : 0)
+  const answer = await undo(token)
+  if (ms < 15_000) expect(answer).toHaveProperty('ticket')
+  else expect(answer).toEqual({ reason: 'expired' })
+  expect((await text(FIRST)) === VERIFY).toBe(ms < 15_000)
+})
+
+it('unbekanntes Token, andere Umgebung und anderer Aufrufer: `expired`, und das Token bleibt gültig', async () => {
+  const { accept, undo, open } = await setup()
+  const other = absolutePath(join(environment, '..', 'andere'))
+  open.push(other)
+  const { token } = await accept()
+  expect(await undo('unbekannt')).toEqual({ reason: 'expired' })
+  expect(await undo(token, owner, other)).toEqual({ reason: 'expired' })
+  const external = (name: string): ServiceCaller =>
+    ({ kind: 'external', client: name as ClientId, connection: '1', environment }) as ServiceCaller
+  for (const caller of [external('a'), { kind: 'minimap-agent' }, { kind: 'plugin', id: 'uhr' }] as ServiceCaller[])
+    expect(await undo(token, caller)).toEqual({ reason: 'expired' })
+  expect(await undo(token)).toHaveProperty('ticket')
+  // Auch zwischen zwei Clients; der, der abnahm, darf.
+  const theirs = await accept(FIRST, external('a'))
+  expect(await undo(theirs.token, external('b'))).toEqual({ reason: 'expired' })
+  expect(await undo(theirs.token)).toEqual({ reason: 'expired' })
+  expect(await undo(theirs.token, external('a'))).toHaveProperty('ticket')
+})
+
+it('hat sich das Ticket geändert, bleibt die Änderung', async () => {
+  const { accept, undo } = await setup()
+  const { token } = await accept()
+  const accepted = await text(FIRST)
+  await put(FIRST, `${accepted}\r\nFremde Zeile\r\n`)
+  expect(await undo(token)).toEqual({ reason: 'changed' })
+  expect(await text(FIRST)).toBe(`${accepted}\r\nFremde Zeile\r\n`)
+})
+
+it('ändert es jemand erst nach der Prüfung der Fassung, bleibt auch das stehen: geprüft wird beim Schreiben', async () => {
+  let foreign: string | undefined
+  const update = (async (base: AbsolutePath, path: EntryPath, ...rest: [never, never]) => {
+    if (foreign !== undefined) await put(path, foreign)
+    return environmentFiles.update(base, path, ...rest)
+  }) as typeof environmentFiles.update
+  const { accept, undo } = await setup({ ...environmentFiles, update })
+  const { token } = await accept()
+  foreign = '# Fremde Fassung'
+  expect(await undo(token)).toEqual({ reason: 'changed' })
+  expect(await text(FIRST)).toBe('# Fremde Fassung')
+})
+
+it('gilt inzwischen die Fassung eines Worktrees, bleiben beide Fassungen stehen', async () => {
+  const { accept, undo, worktrees } = await setup()
+  const { token } = await accept()
+  const accepted = await text(FIRST)
+  const tree = `${environment}-baum`
+  await mkdir(dirname(join(tree, FIRST)), { recursive: true })
+  await writeFile(join(tree, FIRST), '# Fassung im Baum')
+  worktrees.push({ path: tree, owner: { kind: 'feature', feature: 'a' }, changed: [FIRST], committed: [] })
+  expect(await undo(token)).toEqual({ reason: 'changed' })
+  expect([await text(FIRST), await text(FIRST, tree)]).toEqual([accepted, '# Fassung im Baum'])
+})
+
+it('die Antwort der Abnahme nennt das Ticket danach, nie den Text davor', async () => {
+  const { accept } = await setup()
+  const reply = await accept()
+  expect(Object.keys(reply).sort()).toEqual(['expiresAt', 'ticket', 'token'])
+  expect(reply.ticket.status).toBe('resolved')
+  expect(reply.ticket).toEqual(await ticketAt(FIRST))
+  expect(JSON.stringify(reply)).not.toContain('**Status:** ready-for-agent')
+})
+
+it('mit der Umgebung enden Token und Vorzustand; wieder geöffnet gilt das Token nicht mehr', async () => {
+  const { accept, undo, close, open, clock } = await setup()
+  const { token } = await accept()
+  expect(clock.pending()).toBe(1)
+  close()
+  expect(clock.pending()).toBe(0)
+  open.push(environment)
+  expect(await undo(token)).toEqual({ reason: 'expired' })
+})
+
+it('schließt die Umgebung während der Abnahme, schreibt sie zu Ende und hält nichts', async () => {
+  const { accept, undo, close, clock } = await setup()
+  const { token, ticket } = await accept(FIRST, owner, async () => {
+    close()
+    return true
+  })
+  expect(ticket.status).toBe('resolved')
+  expect(clock.pending()).toBe(0)
+  expect(await undo(token)).toEqual({ reason: 'expired' })
+})
+
+it('ist die Umgebung nicht offen, gilt das Token nur für den laufenden Aufruf', async () => {
+  const { accept, undo, close, clock } = await setup()
+  close()
+  const { token } = await accept()
+  expect(clock.pending()).toBe(0)
+  expect(await undo(token)).toEqual({ reason: 'expired' })
+  expect(await text(FIRST)).toContain('resolved')
+})
+
+it('weder Port noch Dienst noch die Prüfung davor kennen Fenster oder Verbindung', async () => {
+  const files = ['quick-accept', 'take-backs', 'quick-check', 'review-threads', 'return-sources', 'review-parts']
+  const paths = ['src/main/ports/quick-acceptance.ts', ...files.map((name) => `src/main/workflow/${name}.ts`)]
+  for (const path of paths) {
+    const code = await readFile(join(process.cwd(), path), 'utf8')
+    expect(code, path).not.toMatch(/\b(Window)?Connection\b|WindowRegistry|connection-scope/)
+  }
+})

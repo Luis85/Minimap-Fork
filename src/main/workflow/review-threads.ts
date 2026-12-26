@@ -1,8 +1,10 @@
 /**
  * Die Gespräche der Prüfung eines Tickets lesen (erweiterungen/27): Journal der Notizen des Workflows plus die
- * Verknüpfungen, die die Fähigkeit `review-threads` liefert. Die Umgebung kommt nur vom fragenden Fenster. Senden und
+ * Verknüpfungen, die die Fähigkeit `review-threads` liefert. Wer fragt, kommt als `ReviewReader`,
+ * nie als Fenster oder Verbindung; die Fensterrouten bauen ihn mit `reviewReader` (`src/main/ipc/routes/window.ts`). Senden und
  * Verwerfen gehören dem Anbieter; der Workflow kennt keinen.
  */
+import type { AbsolutePath } from '../../shared/brands'
 import type { ImplOf } from '../../shared/capabilities'
 import {
   linkedThread,
@@ -11,26 +13,32 @@ import {
   type ReviewThreadQuery
 } from '../../shared/workflow/review-thread'
 import type { ReviewProfile } from '../ports/review-profile'
-import type { Connection } from '../ports/connection'
-import type { WindowRegistry } from '../ports/window-registry'
 import type { ReviewNotes } from '../../shared/workflow/review-notes'
 import { createReviewNotes } from './review-notes'
 
 /** Die Haupt-Seite der Fähigkeit, wie sie der Workflow nutzt. */
 export type ReviewThreadsMain = ImplOf<'review-threads', 'main'>
-type Registry = Pick<WindowRegistry, 'environmentOf'>
 const unavailable = { reason: 'unavailable' } as const
 
 /**
- * Wurzel und Kennung der Gespräche für das Fenster. `none`: Der Anbieter führt dort keine, es gilt der Ordner des
- * Fensters. `undefined`: keine Zuordnung (gescheitert, nicht erreichbar oder Fenster gewechselt).
+ * Wer die Gespräche einer Umgebung liest (workflow-board/75): die Umgebung als Wert, und ob die Frage nach einem `await`
+ * noch gilt. Ein Fenster, das schließt oder einen anderen Ordner zeigt, fragt nicht mehr; ein Aufruf der Agenten-API
+ * gilt bis zu seinem Abbruch.
  */
-export async function reviewBinding(sender: Connection, registry: Registry, threads: Pick<ReviewThreadsMain, 'root'>) {
-  const context = registry.environmentOf(sender)?.path
-  if (!context) return
+export interface ReviewReader {
+  readonly environment: AbsolutePath
+  stillAsked(): boolean
+}
+
+/**
+ * Wurzel und Kennung der Gespräche der Umgebung. `none`: Der Anbieter führt dort keine, es gilt der Ordner der
+ * Umgebung. `undefined`: keine Zuordnung (keine Umgebung, gescheitert, nicht erreichbar oder nicht mehr gefragt).
+ */
+export async function reviewBinding(reader: ReviewReader | undefined, threads: Pick<ReviewThreadsMain, 'root'>) {
+  if (!reader) return
   try {
-    const resolved = await threads.root({ context })
-    if (sender.isClosed() || registry.environmentOf(sender)?.path !== context) return
+    const resolved = await threads.root({ context: reader.environment })
+    if (!reader.stillAsked()) return
     if ('value' in resolved) return resolved.value
     if (resolved.reason === 'none') return 'none' as const
   } catch {
@@ -49,15 +57,15 @@ const threadAt = (id: string, path: string, journal: ReviewNotes['journal'], lin
   linkedThread(id, path, projectReviewThread(id, path, journal), links.get(path))
 
 /** Der Verlauf der Prüfung je Ticket und seine Verknüpfung mit dem Chat. */
-export function createReviewThreads(registry: Registry, data: ReviewProfile | undefined, threads: ReviewThreadsMain) {
+export function createReviewThreads(data: ReviewProfile | undefined, threads: ReviewThreadsMain) {
   const notes = data && createReviewNotes(data)
-  async function bound(sender: Connection) {
-    const binding = await reviewBinding(sender, registry, threads)
+  async function bound(reader: ReviewReader | undefined) {
+    const binding = await reviewBinding(reader, threads)
     return binding === 'none' ? undefined : binding
   }
   return {
-    async reviewThreads(_input: unknown, sender: Connection) {
-      const binding = await bound(sender)
+    async reviewThreads(reader: ReviewReader | undefined) {
+      const binding = await bound(reader)
       if (!binding || !notes) return unavailable
       const result = notes.journals(binding.root)
       if ('reason' in result) return unavailable
@@ -69,8 +77,8 @@ export function createReviewThreads(registry: Registry, data: ReviewProfile | un
       )
       return { threads: all }
     },
-    async reviewThread({ path, reference }: ReviewThreadQuery, sender: Connection) {
-      const binding = await bound(sender)
+    async reviewThread({ path, reference }: ReviewThreadQuery, reader: ReviewReader | undefined) {
+      const binding = await bound(reader)
       if (!binding || !notes) return unavailable
       if (reference && (reference.environment !== binding.id || reference.ticket !== path)) return unavailable
       const state = notes.read(binding.root, path)

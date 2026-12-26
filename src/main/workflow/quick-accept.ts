@@ -1,16 +1,26 @@
-import { randomUUID } from 'node:crypto'
-import type { AbsolutePath, EntryPath } from '../../shared/brands'
+/**
+ * Der Dienst „Schnelle Abnahme“ einer Umgebung (Port `ports/quick-acceptance.ts`, workflow-board/75). Er hält je Token
+ * den Text des Tickets von vor der Abnahme (`take-backs.ts`); heraus kommt der nur als wiederhergestelltes Ticket. Gelesen
+ * und geschrieben wird mit den Dateien, wie der Aufrufer sie sieht (`agentView`).
+ */
+import type { AbsolutePath } from '../../shared/brands'
 import type { FileReason } from '../../shared/file-problem'
-import type { Ticket } from '../../shared/workflow/model'
+import type { Change } from '../../shared/workflow/apply-change'
 import { readTicket } from '../../shared/workflow/markdown'
+import type { Ticket } from '../../shared/workflow/model'
+import { agentView } from '../ports/data-folder'
+import type { ServiceViewer, SharedService } from '../ports/environment-services'
+import type { QuickAcceptance } from '../ports/quick-acceptance'
+import { boardWriteOf, type BoardWriteParts } from './board-tickets'
+import { createTakeBacks, systemClock, takeBackHolder } from './take-backs'
 import { copyOfTicket } from './worktree-board'
 import { updateTicket } from './write-ticket'
-import type { BoardWrite } from './board'
 
+/** So lange lässt sich eine schnelle Abnahme zurücknehmen. */
+const UNDO_MS = 15_000
+
+/** Was eine Rücknahme braucht: das Ticket nach der Abnahme und sein Text davor. */
 interface Previous {
-  token: string
-  expiresAt: number
-  environment: AbsolutePath
   ticket: Ticket
   text: string
 }
@@ -23,56 +33,50 @@ function failure(reason: FileReason) {
   return reason === 'changed' || reason === 'missing' ? changed : failed
 }
 
-/** Genau eine Rücknahme je Fenster. Der Vorzustand verlässt den Hauptprozess nie. */
-export function quickAcceptance() {
-  let previous: Previous | undefined
-  async function accept(
-    board: BoardWrite,
-    path: EntryPath,
-    hash: string,
-    allowed: (ticket: Ticket) => Promise<boolean>
-  ) {
-    let text: string | undefined
-    const action = { kind: 'accept' } as const
-    const write = await updateTicket(
-      board,
-      path,
-      hash,
-      { kind: 'review', action, date: '', notes: [] },
-      async (ticket, _, before) => {
-        if (!(await allowed(ticket))) return false
-        text = before
-        return true
+/** Ergibt den Dienst je Umgebung. */
+export const createQuickAcceptances =
+  (parts: BoardWriteParts, clock = systemClock) =>
+  (environment: AbsolutePath): SharedService<QuickAcceptance> => {
+    const takeBacks = createTakeBacks<Previous>(clock, UNDO_MS)
+
+    function seenBy(viewer: ServiceViewer): QuickAcceptance {
+      const files = agentView(parts.files, viewer)
+      const holder = takeBackHolder(viewer)
+      return {
+        async accept(path, hash, allowed) {
+          const board = await boardWriteOf({ ...parts, files }, environment)
+          let text: string | undefined
+          const action = { kind: 'accept' } as const
+          const change: Change = { kind: 'review', action, date: '', notes: [] }
+          const write = await updateTicket(board, path, hash, change, async (ticket, _, before) => {
+            if (!(await allowed(ticket))) return false
+            text = before
+            return true
+          })
+          if (write.kind === 'changed') return changed
+          if (write.kind === 'refused') return confirm
+          if (write.kind !== 'saved' || text === undefined) return failed
+          return { ticket: write.ticket, ...takeBacks.put({ ticket: write.ticket, text }, holder) }
+        },
+        async undo(token) {
+          const taken = takeBacks.take(token, holder)
+          if (!taken) return expired
+          const { ticket, text } = taken.item
+          const copy = await copyOfTicket(parts.board.state, files, environment, ticket.path)
+          if (copy !== ticket.worktree) return changed
+          // Geprüft und geschrieben wird in einem Griff: `update` schreibt nur auf die Fassung nach der Abnahme.
+          const write = () => (taken.valid() ? text : undefined)
+          const result = await files.update(copy ?? environment, ticket.path, write, {
+            expect: { version: ticket.hash }
+          })
+          if ('reason' in result) return failure(result.reason)
+          if (!result.written) return expired
+          const restored = readTicket(ticket.path, result.text, result.version)
+          if (!restored) return failed
+          return { ticket: copy ? { ...restored, worktree: copy } : restored }
+        }
       }
-    )
-    if (write.kind === 'changed') return changed
-    if (write.kind === 'refused') return confirm
-    if (write.kind !== 'saved' || text === undefined) return failed
-    const token = randomUUID()
-    const expiresAt = Date.now() + 15000
-    previous = { token, expiresAt, environment: board.environmentPath, ticket: write.ticket, text }
-    return { ticket: write.ticket, token, expiresAt }
+    }
+
+    return { for: seenBy, dispose: () => takeBacks.dispose() }
   }
-  async function restore(board: BoardWrite, item: Previous) {
-    const { ticket, text } = item
-    const copy = await copyOfTicket(board.state, board.files, item.environment, ticket.path)
-    if (copy !== ticket.worktree) return changed
-    const valid = () => previous === item && Date.now() < item.expiresAt
-    const result = await board.files.update(copy ?? item.environment, ticket.path, () => (valid() ? text : undefined), {
-      expect: { version: ticket.hash }
-    })
-    if ('reason' in result) return failure(result.reason)
-    if (!result.written) return expired
-    if (previous === item) previous = undefined
-    const restored = readTicket(ticket.path, result.text, result.version)
-    if (!restored) return failed
-    return { ticket: copy ? { ...restored, worktree: copy } : restored }
-  }
-  async function undo(board: BoardWrite, token: string) {
-    const item = previous
-    if (!item || item.token !== token || item.expiresAt <= Date.now() || board.environmentPath !== item.environment)
-      return expired
-    return restore(board, item)
-  }
-  return { accept, undo }
-}

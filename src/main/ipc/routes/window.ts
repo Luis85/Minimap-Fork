@@ -4,9 +4,10 @@ import { sessions } from '../../../shared/contract/sessions'
 import { Failed } from '../../../shared/failure'
 import type { SessionProgress } from '../../../shared/session-progress'
 import { messages } from '../../../shared/i18n/current'
-import type { WindowConnection } from '../../ports/connection'
+import type { Connection, WindowConnection } from '../../ports/connection'
 import type { WindowRegistry } from '../../ports/window-registry'
 import { publish } from '../../page/publish'
+import type { ReviewReader } from '../../workflow'
 
 export function environmentPathIn(
   registry: Pick<WindowRegistry, 'environmentOf'>
@@ -22,10 +23,26 @@ export function environmentPathIn(
  * Auch ein Fenster ohne Umgebung kann seinen bisherigen Zustand behalten. */
 export function windowStillIn(
   registry: Pick<WindowRegistry, 'environmentOf'>,
-  page: WindowConnection,
+  page: Pick<Connection, 'id' | 'isClosed'>,
   expected: AbsolutePath | undefined
 ): boolean {
   return !page.isClosed() && registry.environmentOf(page)?.path === expected
+}
+
+/** Die Verbindung als Leser der Prüfgespräche (workflow-board/75), solange sie `environment` zeigt. */
+export const reviewReaderIn = (
+  registry: Pick<WindowRegistry, 'environmentOf'>,
+  page: Pick<Connection, 'id' | 'isClosed'>,
+  environment: AbsolutePath
+): ReviewReader => ({ environment, stillAsked: () => windowStillIn(registry, page, environment) })
+
+/** Dasselbe für die Umgebung, die sie gerade zeigt; die Startseite hat keine. */
+export function reviewReader(
+  registry: Pick<WindowRegistry, 'environmentOf'>,
+  page: Pick<Connection, 'id' | 'isClosed'>
+): ReviewReader | undefined {
+  const environment = registry.environmentOf(page)?.path
+  return environment && reviewReaderIn(registry, page, environment)
 }
 
 export function reportSessionProgress(window: WindowConnection, progress: SessionProgress): void {
