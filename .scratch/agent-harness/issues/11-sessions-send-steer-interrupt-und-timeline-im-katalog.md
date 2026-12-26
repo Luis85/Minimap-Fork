@@ -22,14 +22,17 @@ Aus der dritten Prüfung von Schritt 11 ([Bericht](../../architecture/research/e
 
 - [ ] `sessions.send` stellt einen Prompt (`PromptInput`) in eine native Session zu; Stufe `control`. Der Composer des Fensters sendet über dieselbe Operation.
   - Prüfung: standard · Test: ein Handler, zwei Wege, gleiche Zeitleiste · manual
-- [ ] `sessions.steer` und `sessions.interrupt` wirken, soweit das Backend die Fähigkeit nennt; sonst antworten sie mit einem geschlossenen Grund.
+- [x] `sessions.steer` und `sessions.interrupt` wirken, soweit das Backend die Fähigkeit nennt; sonst antworten sie mit einem geschlossenen Grund.
   - Prüfung: standard · Test je Backend · manual
-- [ ] `sessions.timeline` liefert die Zeitleiste als Strom mit Wiedergabe ab einer Folgenummer; Stufe `see`.
+  - Beleg: test · tests/unit/main/agent-api/session-turns.test.ts · fremder Lauf und Abbruch · 3872b7debc
+- [x] `sessions.timeline` liefert die Zeitleiste als Strom mit Wiedergabe ab einer Folgenummer; Stufe `see`.
   - Prüfung: standard · Test mit Abbruch und Wiederaufnahme · manual
+  - Beleg: test · tests/unit/main/agent-api/session-turns.test.ts · Wiedergabe und Abbruchereignis · 3872b7debc
 - [ ] Schreibt schon ein anderer Aufrufer, antwortet `send` mit `session-busy`; derselbe Aufrufer wird vorgemerkt (A24). Für eine Terminal-Session antworten alle vier mit einem geschlossenen Grund. Fenster und gekoppelte Geräte gelten als derselbe Aufrufer (E168, E201): Zwischen ihnen antwortet `send` nie mit `session-busy`.
   - Prüfung: critical · Test je Fall · manual
-- [ ] `sessions.send` nimmt wahlweise eine erwartete Folgenummer, `sessions.steer` eine erwartete Lauf-Kennung; stimmt sie nicht mehr, antwortet die Operation mit einem geschlossenen Grund und stellt nichts zu.
+- [x] `sessions.send` nimmt wahlweise eine erwartete Folgenummer, `sessions.steer` eine erwartete Lauf-Kennung; stimmt sie nicht mehr, antwortet die Operation mit einem geschlossenen Grund und stellt nichts zu.
   - Prüfung: critical · Test: Senden mit veralteter Folgenummer · manual
+  - Beleg: test · tests/unit/main/agent-api/session-turns.test.ts · stale und wrong-run · 3872b7debc
 - [ ] Ohne Fenster: eine native Session starten, einen Prompt senden, die Zeitleiste lesen.
   - Prüfung: standard · E2E gegen `minimap serve` mit dem Fake-Anbieter · manual
 - [ ] Ein Nachtrag zu ADR `0034-agenten-api-nach-anwendungsfaellen` hält fest, dass Operationen mit `control` in eine native Session schreiben; der Satz „nothing writes into a session“ in `PRODUCT.md` gilt danach nur noch für Terminal-Sessions.
@@ -41,3 +44,5 @@ Aus der dritten Prüfung von Schritt 11 ([Bericht](../../architecture/research/e
 
 - 2026-12-25 (zweite Prüfung der Einordnung von #79): Letztes Kriterium neu. Heute setzt der Kern beim Senden den Inhalt einer Datei für ihren Verweis ein (`fileContent` in `src/main/sessions/native-context.ts`), während `PromptInput` den Inhalt schon mitbringt (`content` in `src/shared/prompts/input.ts`). Bleibt das Einlesen im Kern, läse ein Aufrufer über die Zeitleiste sonst ein persönliches Whiteboard.
 - 2026-12-25 (Art-Director, E278): Letztes Kriterium auf die eine Regel umgestellt (E278). Was vorher galt und was jetzt gilt, steht in [agenten-zugriff/65](../../agenten-zugriff/issues/65-minimaps-datenordner-bleibt-fuer-alle-ausser-dem-besitzer-zu.md). Es ist hier eigener Blocker, weil dieses Ticket nicht an agenten-zugriff/54 hängt.
+
+Teillieferung 6aa8d631b2. Der Composer teilt startNative mit dem Katalog. Die Fensterroute geht noch nicht durch das Tor. Nachtrag in ADR 0034. Die Prüfung ohne Datenordnerschutz verweigert den Versand. Der vollständige Nachweis für Verweise steht aus.

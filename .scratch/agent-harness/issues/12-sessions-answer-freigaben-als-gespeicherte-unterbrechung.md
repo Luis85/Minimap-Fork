@@ -14,15 +14,20 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 
 ## Abnahmekriterien
 
-- [ ] Eine offene Freigabe überdauert einen Neustart des Kerns, soweit das Backend den Lauf noch hält; sonst steht sie als verfallen im Journal.
+- [x] Eine offene Freigabe überdauert einen Neustart des Kerns, soweit das Backend den Lauf noch hält; sonst steht sie als verfallen im Journal.
   - Prüfung: standard · Test mit Neustart zwischen Frage und Antwort · manual
+  - Beleg: test · tests/unit/main/sessions/harness-approvals.test.ts · Wiederanlauf mit und ohne bestätigten Lauf · 3872b7debc
 - [ ] `sessions.answer` nimmt das Tor vom Fenster und von einem `external`-Aufrufer mit `control` an; ein Gerät mit dem Schalter „Zusatzrechte“ kommt mit agenten-zugriff/49 dazu. Ein Aufrufer der Art `minimap-agent` wird immer abgewiesen, auch für die eigene Session (E99).
   - Prüfung: critical · Test je Art von Aufrufer · manual
-- [ ] Die offene Freigabe nennt, welche Antworten zulässig sind (`availableDecisions`); `sessions.answer` weist jede andere ab.
+- [x] Die offene Freigabe nennt, welche Antworten zulässig sind (`availableDecisions`); `sessions.answer` weist jede andere ab.
   - Prüfung: critical · Test mit einer Antwort außerhalb der Liste · manual
-- [ ] Zwei Antworten auf dieselbe Freigabe: Die erste gilt, die zweite bekommt einen geschlossenen Grund.
+  - Beleg: test · tests/unit/main/agent-api/session-turns.test.ts · unzulässige Entscheidung · 3872b7debc
+- [x] Zwei Antworten auf dieselbe Freigabe: Die erste gilt, die zweite bekommt einen geschlossenen Grund.
   - Prüfung: review · Test mit zwei gleichzeitigen Antworten · manual
+  - Beleg: test · tests/unit/main/agent-api/session-turns.test.ts · zwei gleichzeitige Antworten · 3872b7debc
 - [ ] Die Karte im Fenster beantwortet Freigaben über dieselbe Operation.
   - Prüfung: standard · Bestehende Tests der Freigabe-Karte laufen · manual
 
 ## Comments
+
+Teillieferung 3872b7debc. Das Fenster nutzt dieselbe Antwortfunktion der Session. Die Umstellung der Karte auf das Tor und der Nachweis für gekoppelte Geräte stehen aus.
