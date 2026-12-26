@@ -2,9 +2,9 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Gelesen bis:** `projektleitung.md` vom 26.12.2026, 20:07 Uhr (Feedback bis FB-019)
+**Gelesen bis:** `projektleitung.md` vom 26.12.2026, 20:07 Uhr (Feedback bis FB-022)
 
-**In Arbeit:** 131. 211 bis 216 warten auf die CI. Die Messung zu 128 läuft seit 20:06 Uhr bis etwa 20:37 Uhr; so lange sind die Updates des Dienstes angehalten und laufen danach von selbst weiter.
+**In Arbeit:** 84. 131 und 211 bis 216 warten auf die CI; der Lauf davor war nur wegen drei Typfehlern in Tests rot, die sind behoben. Die Messung zu 128 läuft seit 20:06 Uhr bis etwa 20:37 Uhr; so lange sind die Updates des Dienstes angehalten und laufen danach von selbst weiter.
 
 ## Ausfall am 26.12.2026, 15:53 bis 16:15 Uhr
 
@@ -26,6 +26,8 @@ Der Hauptprozess liegt nach 30 Minuten wieder bei 1,5 GB (nach 14 Minuten waren 
 
 | Ticket | Stand | Neustart nötig |
 | --- | --- | --- |
+| 84 | gebaut in #384, wartet auf die CI; nur Vertragsfälle und ihr Test | nein |
+| 131 | gebaut, wartet auf die CI | nein, nur mit der neuen Handyseite |
 | 216 | gebaut, wartet auf die CI | ja, und die Handyseite einmal neu laden |
 | 211 | gebaut, wartet auf die CI; Werkzeug `chat_branch` | ja, und die Handyseite einmal neu laden |
 | 212 | gebaut, wartet auf die CI; der Typfehler ist behoben | ja, und die Handyseite einmal neu laden |
@@ -62,3 +64,7 @@ Keine offen. 122 ist beantwortet und mit 129 gebaut.
 
 - **211 vor 216:** 211 war schon fertig, als 216 davor rückte; beide kommen im selben Stand.
 - **208:** Auf der Projektseite steht kein Eingabefeld für einen neuen Chat, weil das Projekt dort erst gewählt wird. Unter allen anderen Listen bleibt es.
+- **84, Abgleich mit #369 (`0127d591b3`):** Der Vertrag passt. Die Liste je Gerät (agenten-zugriff/49, dazu 53 und 59 bis 63) ist seit dem Entwurf unverändert.
+  - Das Beenden (agenten-zugriff/33, E263) hat sich geändert: Laufende und ungespeicherte Arbeit hält den Kern auch beim Schließen des Terminals. Das betrifft 90 und ist dort vor dem Bau nachzuführen.
+  - Wege aus #372 ohne Kennung im Katalog werden im Servermodus abgewiesen: Inbox, Agenten, Gruppen, Favoriten und Reihenfolge, Archivieren, Umbenennen, „Alles erlauben“, „für diese Session erlauben“, Zurücknehmen und Fortsetzen vorgemerkter Nachrichten, der Ausgang eines Auftrags, Draft-PRs und die Übergabe an den Autopiloten. Was davon der Server können soll, braucht erst einen Vertrag in #369. Am dringendsten ist der Ausgang eines Auftrags, denn 89 baut darauf.
+  - Mit 84 hat 91 (Handyseite im laufenden Server bereitstellen) keinen offenen Blocker mehr. Bitte einordnen.
