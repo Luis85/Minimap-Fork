@@ -28,3 +28,5 @@ Naht: `NativeAgentProvider` und `src/main/sessions/native-sessions.ts`. agent-ha
   - Prüfung: standard · Einträge im Glossar · manual
 
 ## Comments
+
+Teillieferung a377e81db9. tests/unit/main/sessions/harness-runtime.test.ts prüft drei Anbieter mit Ersatzteilen, parallelen Start und Abbruch an der Frist. Ohne vorgegebene Frist gelten 24 Stunden und zwei Sekunden zum Beenden. Ausstehend sind der Livevergleich aller Anbieter, der Nachweis der MCP-Bindung und der Vergleich der Konfigurationsdateien. Begriffe in GLOSSARY.md ergänzt.

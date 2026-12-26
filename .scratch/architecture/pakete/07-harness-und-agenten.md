@@ -59,4 +59,4 @@ Setze das ganze Paket um. Wie du vorgehst, womit du arbeitest und in welchen Sch
 
 ## Ergebnis
 
-_Noch nicht begonnen._
+Teillieferung 10–12. Laufzeitport, Zeitgrenze, Senden, Nachsteuern, Abbruch, Zeitleiste und Freigaben mit Wiederanlauf. Die Tests unter Linux verwenden Ersatzteile. Offene Nachweise und Fensteranbindung stehen in den Tickets. Die übrigen Tickets warten gemäß Koordination 17:46.
