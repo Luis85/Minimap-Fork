@@ -1,0 +1,44 @@
+# 232: Die untere Navigation wirkt luftiger
+
+**What to build:** Die untere Navigation steht frei auf dem Grund der Seite, ohne Linie und Kasten, mit mehr Abstand; der gewählte Reiter liegt in einer ruhigen Kapsel.
+
+**Type:** task
+
+**Status:** needs-triage
+
+Meldung: FB-036 · Verwandt: 132 (Navigation mit Nuxt UI), 222 (Reihenfolge), 219 (unterer Rand), 231 (Eingabefeld)
+
+Plan: ändert das Zielbild (#386), Styleguide „Symbole“, falls die Wörter entfallen
+
+## Anlass
+
+Der Nutzer am 26.12.2026 zu denselben Bildern wie in 231: „Mir gefällt auch die Navigationsbar unten sehr gut, das wirkt luftiger als bei uns“.
+
+**Nutzen:** Der untere Rand wirkt leichter, der Blick bleibt beim Gespräch.
+
+## Befund
+
+**Vorbild,** gemessen auf 390 Punkte Breite: vier Zeichen ohne Wörter, etwa 78 Punkte auseinander, kein Rahmen und keine Trennlinie. Der gewählte Reiter liegt in einer grauen Kapsel von etwa 66 × 43 Punkten. Beim Schreiben fehlt die Navigation, wie bei Minimap.
+
+**Belegt** (nur gelesen, `TabBar.vue` aus 132): fünf Reiter mit Zeichen und Wort in 12 px, über der Leiste eine Linie, der gewählte Reiter blau hinterlegt mit fetter Schrift.
+
+**Zu bedenken:** Fünf Zeichen ohne Wörter sind schwerer zu erkennen, vor allem Backlog (Pull-Request-Zeichen) und Inbox. Der angenommene Styleguide verlangt dort ein Wort. Ob die Wörter bleiben, entscheidet der Nutzer; die Frage läuft.
+
+## Abnahmekriterien
+
+- [ ] Vor dem Bau sieht der Nutzer am Handy einen Entwurf mit Wörtern und einen ohne und wählt.
+  - Prüfung: review · Clickdummy · Nutzer
+- [ ] Zwischen Inhalt und Navigation steht keine Linie und kein Kasten. Der gewählte Reiter ist an Kapsel und Zeichen zu erkennen, auch ohne Farbe.
+  - Prüfung: review · Bilder bei 390 und 320 px · Nutzer
+- [ ] Jeder Reiter hat einen Namen für Vorleser, auch wenn kein Wort dasteht, und ein Ziel von mindestens 44 px.
+  - Prüfung: critical · Komponententest
+- [ ] Die Zahl, wie viele dich brauchen, bleibt am Reiter lesbar und verdeckt kein Zeichen.
+  - Prüfung: standard · Komponententest und Bilder
+- [ ] Die Navigation nimmt nicht mehr Höhe ein als heute und liegt nicht im Balken von iOS.
+  - Prüfung: standard · Test im Browser, dazu am iPhone · manual
+- [ ] Der Styleguide im Zielbild nennt die gewählte Fassung.
+  - Prüfung: review · Durchsicht
+
+## Comments
+
+- 26.12.2026, Feedback: Annahmen: Reiter und Reihenfolge aus 222 bleiben. Gemeint ist die Wirkung, nicht die Zeichen der anderen App.

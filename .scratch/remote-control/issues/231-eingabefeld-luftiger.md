@@ -1,0 +1,52 @@
+# 231: Das Eingabefeld wirkt ruhiger, seine Knöpfe stehen in runden Flächen
+
+**What to build:** Das Eingabefeld bekommt die Gestaltung, die der Nutzer aus einer anderen App kennt: in Ruhe eine schlanke Kapsel, beim Schreiben ein breiterer Kasten, jeder Knopf in einer eigenen runden Fläche.
+
+**Type:** task
+
+**Status:** needs-triage
+
+Meldung: FB-035 · Verwandt: 134 (Eingabefeld nach dem Zielbild), 219 (Öffnen ohne Springen), 212 („PR erstellen“), 232 (Navigation)
+
+Plan: ändert das Zielbild (#386), Abschnitt „Eingabefeld“ im Design-System
+
+## Anlass
+
+Der Nutzer am 26.12.2026 zu zwei Bildschirmfotos einer anderen App: „Ich würde auch gerne nochmal etwas redesign vornehmen. Mir gefällt die art des composers auf den screenshots sehr gut.“
+
+**Nutzen:** Das meistbenutzte Element der Seite ist ruhiger und schneller zu erfassen.
+
+## Vorbild
+
+Gemessen an den Bildern, umgerechnet auf 390 Punkte Breite:
+
+| | Vorbild | Minimap heute |
+| --- | --- | --- |
+| In Ruhe | Kapsel, etwa 55 hoch, 16 Abstand zum Rand | Kapsel, etwa 55 hoch, 12 Abstand |
+| Beim Schreiben | Kasten, etwa 102 hoch, 8 Abstand zum Rand: Er wird breiter | etwa 103 hoch, 12 Abstand |
+| Rahmen | sehr feine, dunkle Linie, auch beim Schreiben | beim Schreiben kräftig hellblau |
+| Knöpfe | jeder in einer gefüllten runden Fläche von etwa 36 | nur „Senden“ hat eine Fläche |
+| Modell und Aufwand | zusammen in einer Kapsel neben dem Plus, beim Schreiben | Berechtigung als Zeichen mit Wort |
+
+Das Mikrofon des Vorbilds gehört nicht dazu; Diktieren bietet die Tastatur.
+
+## Abnahmekriterien
+
+- [ ] Vor dem Bau sieht der Nutzer am Handy einen Entwurf in Ruhe, beim Schreiben, mit Text, mit Bild und im Lauf und stimmt zu.
+  - Prüfung: review · Clickdummy · Nutzer
+- [ ] In Ruhe und beim Schreiben entsprechen Form, Abstände, Rahmen und runde Flächen dem angenommenen Entwurf.
+  - Prüfung: review · Bilder bei 390 und 320 px · Nutzer
+- [ ] Die sichtbare Fläche eines Knopfs darf kleiner sein, sein Ziel misst mindestens 44 px, und Ziele überlappen nicht.
+  - Prüfung: critical · Test im Browser, der misst
+- [ ] Wo der Fokus steht, bleibt mit angeschlossener Tastatur deutlich zu sehen, auch ohne den hellblauen Rahmen beim Tippen.
+  - Prüfung: critical · Komponententest und Bilder
+- [ ] Der Wechsel zwischen Ruhe und Schreiben ist eine Bewegung mit der Tastatur und verschiebt den Kopf nicht (219).
+  - Prüfung: critical · Test im Browser, dazu am iPhone · manual
+- [ ] Alle Eigenschaften aus 134 bleiben: Entwurf je Stelle, Warteschlange, ein Platz für Senden und Unterbrechen, Einklappen, Anhänge, „PR erstellen“. Die Berechtigung bleibt beim Schreiben sichtbar.
+  - Prüfung: critical · vorhandene Tests
+- [ ] Design-System und Styleguide im Zielbild nennen die neue Gestaltung.
+  - Prüfung: review · Durchsicht
+
+## Comments
+
+- 26.12.2026, Feedback: Annahmen: Es geht um Form, Flächen und Abstände. Die Farben von Minimap bleiben. Die Bilder liegen nicht im Repository, weil sie Chatinhalte einer anderen App zeigen.

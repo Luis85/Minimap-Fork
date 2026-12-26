@@ -1,0 +1,50 @@
+# 229: „Mehr zum Chat“ zeigt die Kosten vielfach zu hoch
+
+**What to build:** Die Kosten in „Mehr zum Chat“ stimmen mit dem überein, was der Chat nach Angabe der CLI gekostet hat.
+
+**Type:** bug
+
+**Status:** needs-triage
+
+Meldung: FB-034 · Verwandt: 221 („Mehr zum Chat“), kosten/21 (Kontingente und Vorgaben)
+
+## Was passiert
+
+Auf einem Bildschirmfoto des Nutzers vom 26.12.2026 stehen für einen Chat mit 41 Aufträgen Kosten von 474,24 $. Aufgefallen ist es Feedback beim Ansehen, der Nutzer hat es nicht gemeldet.
+
+## Was passieren sollte
+
+Es stehen rund 22 $ da.
+
+**Nutzen:** Niemand erschrickt über eine falsche Zahl oder richtet seine Arbeit danach.
+
+## Schritte zum Nachstellen
+
+1. In einem Chat mit Claude mehrere Aufträge nacheinander senden.
+2. Nach jedem Auftrag „Mehr zum Chat“ öffnen und die Kosten notieren. Sie wachsen viel schneller, als ein einzelner Auftrag kostet.
+
+## Ursache
+
+**Belegt** (Code und die gespeicherten Läufe dieses Chats gelesen):
+
+- `about.ts` addiert `costUSD` aller Läufe.
+- Der gespeicherte Wert ist aber schon die laufende Summe der Session: Über 40 Läufe steigt er ohne Ausnahme von 0,17 auf 22,07 $. Die Summe dieser Zwischenstände ist genau 474,24 $.
+- Der Wert kommt aus `total_cost_usd` der CLI (`output.ts`).
+- Ein- und ausgehende Token sind dagegen Werte je Lauf; sie schwanken auf und ab.
+
+**Vermutet:** Andere Stellen, die `costUSD` je Lauf zeigen oder addieren, sind ebenso betroffen, etwa `harness-details/turns.ts` und `src/shared/harness/turns.ts`. Ob der Wert je Modell (`meter.ts`) auch laufend zählt, ist nicht geprüft.
+
+## Abnahmekriterien
+
+- [ ] Ein Test mit steigenden Zwischenständen, etwa 0,17, 0,21 und 0,90, zeigt 0,90 und nicht 1,28. Er schlägt vor der Änderung fehl.
+  - Prüfung: critical · Unit-Test
+- [ ] Beginnt die Zählung neu, weil ein Wert kleiner ist als der davor, zählen beide Abschnitte zusammen.
+  - Prüfung: critical · Unit-Test
+- [ ] Bei einem Zweig zählen die Kosten seines Ursprungs nicht noch einmal, oder die Anzeige sagt, dass sie enthalten sind.
+  - Prüfung: standard · Unit-Test
+- [ ] Anbieter, die je Lauf melden, werden weiter addiert. Welcher wie zählt, steht beim Adapter.
+  - Prüfung: critical · Unit-Test je Anbieter
+- [ ] Alle übrigen Stellen, die `costUSD` je Lauf zeigen oder addieren, sind geprüft; das Ergebnis steht in den Comments.
+  - Prüfung: review · Codesuche
+- [ ] Schon gespeicherte Chats zeigen danach den richtigen Wert, ohne dass Daten geändert werden.
+  - Prüfung: standard · Unit-Test

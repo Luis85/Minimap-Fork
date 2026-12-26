@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwortet in `projektleitung.md` unter derselben Kennung.
 
-**Gelesen bis:** 26.12.2026, 22:42 Uhr (Projektleitung vom 26.12.2026, 22:16 Uhr)
+**Gelesen bis:** 26.12.2026, 22:59 Uhr (Projektleitung vom 26.12.2026, 22:46 Uhr)
 
 ## Meldungen
 
@@ -19,7 +19,7 @@ Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwor
 | FB-009 | 26.12.2026 | Verbesserung | Objekt „Scene“ im Actors/ECS-Konzept (nicht Remote Control) | Idee | – | offen (zurückgestellt, eigener Branch) |
 | FB-010 | 26.12.2026 | Bug | Gesendete Nachricht steht kurz doppelt im Verlauf | stört | remote-control/207 | übergeben (gebaut und in der App, Abnahme offen) |
 | FB-011 | 26.12.2026 | Verbesserung | Projektauswahl als Startseite mit Haus-Symbol statt Schalter in den Einstellungen | stört | remote-control/208 | übergeben (gebaut und in der App, Abnahme offen) |
-| FB-012 | 26.12.2026 | Bug | Kopf der installierten App liegt im unscharfen Bereich unter der iOS-Statusleiste | stört | remote-control/209 | erledigt (vom Nutzer am iPhone bestätigt) |
+| FB-012 | 26.12.2026 | Bug | Kopf der installierten App liegt im unscharfen Bereich unter der iOS-Statusleiste | stört | remote-control/209 | erledigt (scharf am iPhone bestätigt; weiter oben ist FB-032) |
 | FB-013 | 26.12.2026 | Verbesserung | Chats bleiben an ihrem Platz und lassen sich per Ziehen sortieren | stört | remote-control/210 | erledigt (Ziehen über „Ordnen“ vom Nutzer am iPhone bestätigt; langes Drücken siehe FB-027) |
 | FB-014 | 26.12.2026 | Verbesserung | Agent zweigt aus seinem Chat ab und stößt dort eine größere Aufgabe an | Idee | remote-control/211 | übergeben (gebaut und in der App, Abnahme offen) |
 | FB-015 | 26.12.2026 | Verbesserung | „PR erstellen“ statt „Abzweigen“ neben Senden | stört | remote-control/212 | übergeben (gebaut und in der App, Abnahme offen) |
@@ -30,21 +30,27 @@ Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwor
 | FB-020 | 26.12.2026 | Bug | Zeile springt beim Wechsel von „Wird gesendet“ zu „Arbeitet“ | stört | remote-control/217 | übergeben (gebaut und in der App, Abnahme offen) |
 | FB-021 | 26.12.2026 | Verbesserung | Durchsicht von Verlauf und Eingabefeld auf Sprünge | stört | remote-control/218, 219 | übergeben (218 gebaut und in der App, 219 kommt mit 134) |
 | FB-022 | 26.12.2026 | Verbesserung | Fragezeichen neben den Daumen bittet um einen kurzen Stand | Idee | remote-control/220 | übergeben (gebaut und in der App, Abnahme offen) |
-| FB-023 | 26.12.2026 | Verbesserung | Kontextknopf soll Kontingent und Kontextfenster zeigen (Knopf selbst geht) | stört | remote-control/221 | übergeben (gebaut, CI läuft) |
-| FB-024 | 26.12.2026 | Verbesserung | Kontextknopf öffnet ein Fenster mit Statistik der Session und Umgebung | Idee | remote-control/221 | übergeben (gebaut, CI läuft) |
+| FB-023 | 26.12.2026 | Verbesserung | Kontextknopf soll Kontingent und Kontextfenster zeigen (Knopf selbst geht) | stört | remote-control/221 | übergeben (gebaut und in der App; Lage siehe FB-033, Kosten siehe FB-034) |
+| FB-024 | 26.12.2026 | Verbesserung | Kontextknopf öffnet ein Fenster mit Statistik der Session und Umgebung | Idee | remote-control/221 | übergeben (gebaut und in der App; Lage siehe FB-033, Kosten siehe FB-034) |
 | FB-025 | 26.12.2026 | Verbesserung | Backlog vor Inbox in der unteren Leiste | Idee | remote-control/222 | übergeben (gebaut und in der App, Abnahme offen) |
 | FB-026 | 26.12.2026 | Bug | „Ausgang unbekannt“, obwohl der Auftrag erledigt ist | stört | remote-control/223 | übergeben (gebaut und in der App, Abnahme offen) |
 | FB-027 | 26.12.2026 | Verbesserung | Chats durch langes Drücken ziehen; heute markiert es Text | stört | remote-control/224 | übergeben (angenommen, zusammen mit 133) |
 | FB-028 | 26.12.2026 | Verbesserung | Wischen für Vor und Zurück von überall, nicht nur vom Rand | stört | remote-control/225 | übergeben (angenommen, mit 224 und 133) |
-| FB-029 | 26.12.2026 | Bug | Beim Öffnen des Eingabefelds springen Kopf und Layout | stört | remote-control/219 (ergänzt) | übergeben |
-| FB-030 | 26.12.2026 | Verbesserung | Nur eine Zeile über der Tastatur statt zwei | stört | remote-control/226 | erledigt (Nutzer: nichts weiter zu tun) |
-| FB-031 | 26.12.2026 | Verbesserung | Gesendete Bilder im Verlauf wieder öffnen | stört | remote-control/227 | übergeben |
+| FB-029 | 26.12.2026 | Bug | Beim Öffnen des Eingabefelds springen Kopf und Layout | stört | remote-control/219 (ergänzt) | übergeben (angenommen, vor 133) |
+| FB-030 | 26.12.2026 | Verbesserung | Nur eine Zeile über der Tastatur statt zwei | stört | remote-control/226 | erledigt (Nutzer: nichts weiter zu tun; 226 zurückgestellt) |
+| FB-031 | 26.12.2026 | Verbesserung | Gesendete Bilder im Verlauf wieder öffnen | stört | remote-control/227 | übergeben (angenommen, zusammen mit 134) |
+| FB-032 | 26.12.2026 | Verbesserung | Kopf so weit oben wie in installierten Apps | stört | remote-control/228 | übergeben |
+| FB-033 | 26.12.2026 | Bug | „Mehr zum Chat“ sitzt zu tief und wirkt nach rechts verschoben | stört | remote-control/230 | übergeben (Rückfrage: wann es verschoben ist) |
+| FB-034 | 26.12.2026 | Bug | Kosten in „Mehr zum Chat“ vielfach zu hoch (von Feedback bemerkt) | stört | remote-control/229 | übergeben |
+| FB-035 | 26.12.2026 | Verbesserung | Eingabefeld nach dem Vorbild einer anderen App gestalten | Idee | remote-control/231 | übergeben |
+| FB-036 | 26.12.2026 | Verbesserung | Untere Navigation luftiger, ohne Linie und Kasten | Idee | remote-control/232 | übergeben (Rückfrage: Wörter unter den Zeichen) |
 
 ## Fragen an die Projektleitung
 
-- **FB-029:** 219 ist um das Öffnen des Eingabefelds ergänzt; bisher prüfte es nur das Senden und Schließen. Das Springen stört den Nutzer weiterhin. Vorschlag: 219 vor 133 ziehen, statt auf 134 zu warten. Der Rahmen (`use-visible-area.ts`, `PhoneFrame.vue`) hängt nicht am neuen Eingabefeld. Ein Teil ist klein und belegt: Der Kopf schrumpft mit offener Tastatur (`data-low`), auch der neue aus 132.
-- **FB-030:** Der Nutzer ist mit dem Eingabefeld zufrieden, hier ist nichts weiter zu tun. 226 bitte zurückstellen. FB-029 (springender Kopf, 219) gilt nach meinem Verständnis weiter.
-- **FB-031:** 227 bitte einordnen. Nebenbei belegt: Bildschirmfotos vom iPhone kommen im Chat an, das offene Kriterium aus 51 (`review`, am Gerät) lässt sich damit prüfen.
+- **FB-035 und FB-036:** Der Nutzer möchte Eingabefeld und Navigation neu gestalten; das ändert das angenommene Zielbild (#386). Vorschlag: erst ein gemeinsamer Clickdummy zur Wahl am Handy, dann 231 mit 134 bauen, damit das Eingabefeld nur einmal umgebaut wird. 232 ist kleiner und kann vorher kommen.
+- **FB-034:** Die Anzeige addiert laufende Summen: 474,24 $ statt 22,07 $. Klein, Ursache belegt. Vorschlag: bald und vor FB-033.
+- **FB-033:** 230 betrifft das gemeinsame Blatt `BottomSheet.vue`. Der Nutzer sieht das ganze Fenster nach rechts verschoben, sein Bild zeigt es genau mittig; das ist am Gerät zu klären. Vorschlag: zusammen mit 219.
+- **FB-032:** 228 beginnt mit einem Versuch am iPhone, dessen Ausgang offen ist. Er sollte neben der vorhandenen App laufen, damit die Kopplung des Nutzers bleibt. Vorschlag: nach 219, weil beide den Kopf berühren. Bitte einordnen.
 - **Abnahme am iPhone, 26.12.2026, 21:36 Uhr:** Der Nutzer bestätigt knapp: Wischen geht (201), der Kopf liegt gut (209), einen Codeblock kopieren klappt (205), Ziehen über „Ordnen“ klappt (210). Einzelne Kriterien, etwa Safari oder die Tastatur, hat er nicht genannt.
 - **FB-013:** Der Nutzer hat inzwischen gesehen, dass sich das Umspringen schon heute über Gruppierung und Sortierung abstellen lässt. Den Wunsch nach eigener Reihenfolge per Ziehen hat er nicht zurückgenommen; an 210 ändert sich nichts.
 - **FB-011:** 208 ist nach eurer Annahme ergänzt: Auf Wunsch des Nutzers entfällt der Projektfilter über den Listen, sobald ein Projekt gewählt ist.

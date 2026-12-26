@@ -2,11 +2,11 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Gelesen bis:** `projektleitung.md` vom 26.12.2026, Stand 22:16 Uhr (Feedback bis FB-028)
+**Gelesen bis:** `projektleitung.md` vom 26.12.2026, Stand 22:46 Uhr (Feedback bis FB-032)
 
-**In Arbeit:** 142, der Code steht, die Prüfungen laufen. 138 ist fertig und örtlich geprüft; beide liegen nur hier und warten, bis die App 132 übernommen hat. Danach der Fund zu 121, dann 139. 133 liegt angehalten im örtlichen Zweig `halt/remote-control-133`.
+**In Arbeit:** 138 ist gepusht. 142, der Fund zu 121 und 139 sind fertig, örtlich geprüft und liegen nur hier; sie gehen einzeln hinaus, sobald der Stand davor grün ist. Jetzt 219. 133 liegt angehalten im örtlichen Zweig `halt/remote-control-133`.
 
-**CI:** 132 ist grün, `Entwurf grün` auf `6723574bda`, samt E2E. Diesen Stand kann `minimap-paketwechsel` übernehmen. Ich pushe nichts, bis er in der App läuft.
+**CI:** 132 läuft seit 22:46 Uhr in der App. Der erste Lauf von 138 (`325b77157a`) war bis auf drei Unit-Tests grün, auch E2E; die Korrektur `e78ada4ade` läuft. Gefehlt hatte eine Gruppe für den neuen Text in Einstellungen › Workflow › Vorlagen.
 
 **128:** Neuer Wert gelesen und im Ticket eingetragen.
 
@@ -30,7 +30,7 @@ Der Hauptprozess liegt nach 30 Minuten wieder bei 1,5 GB (nach 14 Minuten waren 
 
 | Ticket | Stand | Neustart nötig |
 | --- | --- | --- |
-| 132 | in der Prüfspalte, `Entwurf grün` auf `6723574bda`; am iPhone zu prüfen | ja, mit der Paketliste (`minimap-paketwechsel`) |
+| 132 | in der Prüfspalte, `Entwurf grün` auf `6723574bda`; am iPhone zu prüfen | nein, läuft |
 | 221 | in der Prüfspalte, `Entwurf grün`; der verknüpfte Pull Request fehlt noch im Blatt | nein, läuft; Handyseite einmal neu laden |
 | 220 | in der Prüfspalte, `Entwurf grün`; „Antwort kopieren“ zeigt auf dem Handy nur noch sein Zeichen, sonst passte die Zeile nicht | nein, nur die Handyseite neu laden |
 | 218 | in der Prüfspalte, `Entwurf grün` | nein, nur die Handyseite neu laden |
