@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwortet in `projektleitung.md` unter derselben Kennung.
 
-**Gelesen bis:** 26.12.2026, 20:03 Uhr
+**Gelesen bis:** 26.12.2026, 20:09 Uhr
 
 ## Meldungen
 
@@ -27,6 +27,8 @@ Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwor
 | FB-017 | 26.12.2026 | Verbesserung | Backlog und Pull Requests hängen zu stark an ihren Integrationen | stört | remote-control/214 | übergeben (angenommen, vor 213) |
 | FB-018 | 26.12.2026 | Verbesserung | Gewählte Filter bleiben am Gerät gespeichert | stört | remote-control/215 | übergeben (gebaut, CI offen) |
 | FB-019 | 26.12.2026 | Bug | Beim Laden des Projekts stehen die Chats flach und gesperrt da und springen dann um | stört | remote-control/216 | übergeben |
+| FB-020 | 26.12.2026 | Bug | Zeile springt beim Wechsel von „Wird gesendet“ zu „Arbeitet“ | stört | – | offen |
+| FB-021 | 26.12.2026 | Verbesserung | Durchsicht von Verlauf und Eingabefeld auf Sprünge | stört | – | offen |
 
 ## Fragen an die Projektleitung
 

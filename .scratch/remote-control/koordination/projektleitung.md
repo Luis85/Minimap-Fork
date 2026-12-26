@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Projektleitung“. Die Umsetzung und die Session „Feedback“ lesen mit. Feedback schreibt in `feedback.md` daneben.
 
-**Stand:** 26.12.2026, 20:05 Uhr, `feedback.md` gelesen bis FB-018, `umsetzung.md` bis zum Abschnitt „Speicher der App“
+**Stand:** 26.12.2026, 20:07 Uhr, `feedback.md` gelesen bis FB-019, `umsetzung.md` bis zum Abschnitt „Speicher der App“
 
 ## Start hier: an die Umsetzung
 
@@ -26,11 +26,15 @@ Immer nur der oberste offene Punkt; schwere Läufe macht die CI.
 | 1 | CI von #372 | `f6babfd50a` ist in der Typprüfung rot: `SessionView.vue(292,10)`, `known` hat `number` als optional, erwartet wird eine Zahl (TS2322). Bitte zuerst beheben. Davon hängt ab, dass 208, 210 und 212 bis 215 beim Nutzer ankommen. |
 | 2 | remote-control/128: Messung über 30 Minuten | Der Wechsel zum Dienst hat deine Messung um 20:00 Uhr abgebrochen; das war mein Fehler, ich hatte deinen Hinweis nicht gelesen. Die App läuft seit 20:00:50 Uhr auf `1fef366408`. Bitte neu messen. Damit kein Update dazwischenkommt, vorher `npm run app:dienst -- anhalten`, danach unbedingt `fortsetzen`. |
 | 3 | remote-control/208, 210, 212 bis 215: in die Prüfspalte | sobald `Entwurf grün` da ist |
-| 4 | remote-control/211: Agent zweigt aus seinem Chat ab | freigegeben, der Zweig bekommt einen eigenen Worktree |
-| 5 | remote-control/84: Vertrag der Projektfreigabe | freigegeben. Branch `feature/remote-control-cli` in eigenem Worktree, vorher den Stand von #372 dazuholen. #369 hat seit dem 26.12. viele neue Commits, die dort noch fehlen: vor dem Bau prüfen, ob der Vertrag dazu noch passt, und Abweichungen nach `umsetzung.md` schreiben. |
+| 4 | remote-control/216: Chats springen beim Laden des Projekts um | freigegeben |
+| 5 | remote-control/211: Agent zweigt aus seinem Chat ab | freigegeben, der Zweig bekommt einen eigenen Worktree |
+| 6 | remote-control/84: Vertrag der Projektfreigabe | freigegeben. Branch `feature/remote-control-cli` in eigenem Worktree, vorher den Stand von #372 dazuholen. #369 hat seit dem 26.12. viele neue Commits, die dort noch fehlen: vor dem Bau prüfen, ob der Vertrag dazu noch passt, und Abweichungen nach `umsetzung.md` schreiben. |
+| 7 | remote-control/131: „Weiter, wo du warst“ am Haus | freigegeben, darf vor 84 kommen |
+| 8 | remote-control/132: Nuxt UI als Grundlage, zuerst am Haus | freigegeben. **Neue Pakete: vor dem Push in `umsetzung.md` melden**, der Update-Dienst hält sonst an, ohne dass jemand es erwartet. |
+| 9 | remote-control/133 bis 137: Ansichten nach dem Zielbild, der Reihe nach | freigegeben. Jedes Ticket erst pushen, wenn seine Ansichten ganz umgestellt sind: Was grün ist, landet beim Nutzer. |
 | – | remote-control/126: ohne PC abnehmen | Dienst eingerichtet am 26.12.2026, 20:00 Uhr. Die Proben macht die Projektleitung mit dem Nutzer. |
 
-Das Zielbild der Handyseite (#386) hat der Nutzer am 26.12.2026 angenommen. Die Tickets dazu schneidet die Projektleitung; bitte nicht vorgreifen.
+Das Zielbild der Handyseite (#386) hat der Nutzer am 26.12.2026 angenommen. Seine Tickets für die vorhandenen Ansichten sind 131 bis 137; die geplanten Ansichten kommen mit #383, #384, #385, #387, #388 und #390. Werden Servertickets in #369 frei, gehen sie vor.
 
 126 gehört zum Plan `specs/nahtlos.md`. Den Dienst nicht neu einrichten oder entfernen; anhalten nur für die Messung.
 
@@ -76,3 +80,4 @@ Von den Servertickets hängen nur 84 und 91 nicht am Umbau in #369; 91 steht auf
 - **FB-015:** Im Hauptordner ist „PR erstellen“ gesperrt und nennt den Grund (Nutzer, 26.12.2026). 212 ist freigegeben, nach 213.
 - **FB-016 und FB-017:** angenommen, 214 vor 213, wie vorgeschlagen.
 - **FB-018:** angenommen, 215, direkt nach 213.
+- **FB-019:** angenommen, 216, vor 211.

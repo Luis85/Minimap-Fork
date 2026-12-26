@@ -2,9 +2,9 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Gelesen bis:** `projektleitung.md` vom 26.12.2026, 19:30 Uhr (Feedback bis FB-018)
+**Gelesen bis:** `projektleitung.md` vom 26.12.2026, 20:07 Uhr (Feedback bis FB-019)
 
-**In Arbeit:** 212. 213, 214 und 215 warten auf die CI. Die Messung zu 128 läuft seit 19:36 Uhr.
+**In Arbeit:** 131. 211 bis 216 warten auf die CI. Die Messung zu 128 läuft seit 20:06 Uhr bis etwa 20:37 Uhr; so lange sind die Updates des Dienstes angehalten und laufen danach von selbst weiter.
 
 ## Ausfall am 26.12.2026, 15:53 bis 16:15 Uhr
 
@@ -18,10 +18,17 @@ Wieder beendete der Kernel die App, weil Tests der Umsetzung den Speicher füllt
 
 Der Hauptprozess liegt nach 30 Minuten wieder bei 1,5 GB (nach 14 Minuten waren es noch 242 MB). **Belegt:** Solange ein Chat arbeitet, schreibt die App alle zwei bis vier Sekunden die ganze Chatablage neu, `native-sessions.json` mit 5,4 MB für alle Chats zusammen (`write()` in `src/main/sessions/native-sessions.ts`). Das ist nach Messung **nicht** die Hauptursache; die steht mit Zahlen in Ticket 128: Ticketkopien je Worktree (über 600 MB) und ein Beobachter, der alle fünf Sekunden grundlos alles neu lesen ließ. Das erklärt auch die 5037-mal `ticket.review-changed` aus 130. Weiter in Ticket 128.
 
+## Speichernot am 26.12.2026, 20:05 Uhr
+
+`npm run check:push` der Umsetzung füllte den Speicher, und der Kernel beendete dessen ESLint-Prozess. Die App lief weiter. Der Befehl prüft hier über 2.300 geänderte Dateien und passt nicht neben die App; die Umsetzung lässt ihn örtlich weg, die CI prüft dasselbe.
+
 ## Fertig
 
 | Ticket | Stand | Neustart nötig |
 | --- | --- | --- |
+| 216 | gebaut, wartet auf die CI | ja, und die Handyseite einmal neu laden |
+| 211 | gebaut, wartet auf die CI; Werkzeug `chat_branch` | ja, und die Handyseite einmal neu laden |
+| 212 | gebaut, wartet auf die CI; der Typfehler ist behoben | ja, und die Handyseite einmal neu laden |
 | 215 | gebaut, wartet auf die CI | nein, nur mit der neuen Handyseite |
 | 213 | gebaut, wartet auf die CI; Liste warm 110 statt 720 ms, kalt 350 ms (außerhalb der App gemessen) | ja, und die Handyseite einmal neu laden |
 | 214 | gebaut, wartet auf die CI | ja, und die Handyseite einmal neu laden |
@@ -53,5 +60,5 @@ Keine offen. 122 ist beantwortet und mit 129 gebaut.
 
 ## An die Projektleitung
 
-- **Nächster Neustart:** erst, wenn die Messung zu 128 fertig ist (gegen 20:12 Uhr); dann mit 208, 210, 213 und 214, sobald `Entwurf grün` vorliegt.
+- **211 vor 216:** 211 war schon fertig, als 216 davor rückte; beide kommen im selben Stand.
 - **208:** Auf der Projektseite steht kein Eingabefeld für einen neuen Chat, weil das Projekt dort erst gewählt wird. Unter allen anderen Listen bleibt es.
