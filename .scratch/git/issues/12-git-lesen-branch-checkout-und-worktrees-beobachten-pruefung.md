@@ -36,9 +36,11 @@ Einträge (13): `git.fileReview`, `git.worktreeText`, `git.reviewDiff`, `git.wor
   - Prüfung: critical · Test je Strom mit zwei Abonnenten; nach dem Ende der Umgebung bleibt kein Wächter · manual
   - Beleg: test · `git-streams.test.ts`: je Strom zwei Abonnenten, ein Zeitgeber; nach dem Ende der Umgebung keiner, auch wenn sie während des Öffnens schließt · 63f89a36
   - Beleg: test · `ipc/plugins/git.test.ts`: Am Haupt-Teil beendet das Schließen der Umgebung Ströme und Wächter; `checkout-follow.test.ts`: ein Wächter für Umgebung und Abonnenten · 63f89a36
+  - Beleg: test · `git-streams.test.ts`: Der Strom eines Agenten rechnet aus dem Blick des Wächters, auch bei gleichen Zahlen · 0de0058e
 - [x] `git.worktreeDiff` und `worktrees.worktreeCommit` nehmen Pfade und Hashes, die der Kern für diese Umgebung kennt, nicht nur solche, die er einem Fenster nannte; alles andere antwortet mit einem geschlossenen Grund. Die Meldung `git.looked` bleibt beim Fenster.
   - Prüfung: critical · Test ohne Fenster: Ein bekannter Worktree liest, ein fremder Pfad wird abgewiesen · manual
   - Beleg: test · `git-worktree-parity.test.ts`: ohne vorherige Einzelheiten liest ein bekannter Worktree, ein fremder Pfad ist `unknown-worktree`, ein fremder Hash `unlisted`; `next-look.test.ts`, `git.worktree-diff.test.ts`: `git.looked` geht nur an das Fenster · 63f89a36
+  - Beleg: test · `worktree-reading.real-git.test.ts`: Umgebung im Unterordner, jede genannte Datei des Hauptordners hat ihren Diff · 0de0058e
 - [x] `git.fileReview` liefert die angenommenen Dateien; die Leseposition der Ansicht (`position`) bleibt beim Fenster (E122).
   - Prüfung: standard · Test: Antwort der Operation ohne `position` · manual
   - Beleg: test · `git-worktree-parity.test.ts`: Antwort ohne `position`; `git-look-ups.test.ts`: Das Fenster bekommt sie dazu · 63f89a36
