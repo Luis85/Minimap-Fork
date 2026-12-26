@@ -82,3 +82,7 @@ Die übrigen zwölf sind hier ohne Aussage: Ihre Tests scheitern an Git 2.43 ode
 - **In der echten App nachgestellt** (eigene Probe, E2E-Build, Linux): lange, beschädigte Akte öffnen, bearbeiten, speichern. Auf `stand-m2` `3b8912f1c` stand der Grund 480 px über dem sichtbaren Bereich, der Fokus auf `body`. Mit der Behebung steht er im Formular, ist sichtbar, der Fokus bleibt auf „Speichern“. Die Datei bleibt in beiden Fällen bytegleich.
 - **Läufe** im Probe-Merge mit `3b8912f1c`: alle Typprüfungen, Regeltests, `quality:static`, `quality:change` grün; Unit-Tests 14820 grün, 3 rot, alle hier bekannt. Keine bestehende Erwartung geändert, 24 neue Testfälle.
 - **M2-78 (P2, owner improvement):** In der Liste der Pull Requests, beim Rang und in der Liste eines Arbeitsstands (`PrListItem.vue:79`, `use-pr-ranking.ts:28`, `WorkContextPullRequests.vue:89`) steht der Grund weiter nur im Kopf der Seite oder gar nicht. Gelesen, nicht nachgestellt.
+
+## M2-77: Drei Funktionen im Testcode geteilt
+
+`00800cc2279c12233dbb5c7df8a5431c07f9d065`: **mergebar.** Nur geteilt, keine Prüfung geändert. Im Probe-Merge auf `stand-m2` `346a973d75ad8285d4bd4266ec414d91fb63e197` (Merge von REL-147 richtig) sind Typen, Regeltests, `quality:static` und `quality:change` grün. `quality:health` mit frischer Coverage: die drei liegen unter der Schwelle, ebenso die neue Funktion aus REL-147 und die zwei Skripte. Zehn weitere hängen an Tests mit echtem Git und sind hier nicht messbar; Improvement misst sie mit Git 2.56.

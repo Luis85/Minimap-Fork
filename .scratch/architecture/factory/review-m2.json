@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-26T04:38:27Z",
-  "state": "wartet",
-  "doing": "wartet auf M2-77 und die CI",
+  "updated": "2026-12-26T04:52:55Z",
+  "state": "arbeitet",
+  "doing": "prüft agenten-zugriff/65 nach; wartet auf die CI zum Schnitt",
   "session": "https://claude.ai/code/session_012v81oZgi1TnNqAFCp8jAYm",
   "packages": [
     {
@@ -197,7 +197,7 @@
       "id": "stand-m2",
       "review": {
         "verdict": "hält",
-        "commit": "3b8912f1c860cee02c851c0d6e7e9c3a851127f9"
+        "commit": "346a973d75ad8285d4bd4266ec414d91fb63e197"
       }
     },
     {
@@ -233,6 +233,13 @@
       "review": {
         "verdict": "hält",
         "commit": "6ade30534ff79521b28d1e14414d456d31cb20e3"
+      }
+    },
+    {
+      "id": "befunde-m2-77-health",
+      "review": {
+        "verdict": "frei",
+        "commit": "00800cc2279c12233dbb5c7df8a5431c07f9d065"
       }
     }
   ],
@@ -1439,7 +1446,8 @@
         "tests/lint/handler-importe.ts"
       ],
       "owner": "improvement",
-      "state": "offen"
+      "state": "erledigt",
+      "commit": "00800cc2279c12233dbb5c7df8a5431c07f9d065"
     },
     {
       "id": "M2-78",
@@ -1500,10 +1508,10 @@
     }
   ],
   "handover": [
-    "Den Schnitt „Kern ohne Fenster“ (stand-m2) halten noch M2-77 (quality:health, Improvement) und die CI auf dem endgültigen Stand. REL-147 382596f083459cfe843022427c14f94ee3f42334 ist mergebar.",
+    "stand-m2 346a973d75ad8285d4bd4266ec414d91fb63e197: Es fehlt nur noch M2-77 (00800cc2279c12233dbb5c7df8a5431c07f9d065, mergebar) und danach die CI auf dem endgültigen Stand.",
     "Belege zum Schnitt: electron-e2e.yml von Hand auf dem endgültigen Stand, der Plattform-Job macOS für die zsh-Fälle aus agenten-zugriff/68, quality:health mit Coverage genau dieses Stands, E2E „Stirbt die CLI“ unter Windows (SERVE-2).",
     "Die Beschreibung des Pull Requests muss sagen: Tickets schreiben erst nach Freigabe im Fenster.",
-    "Die 61 roten Unit-Tests dieser Maschine (Git 2.43) belegen nichts; für sie zählt die CI.",
+    "Die 61 roten Unit-Tests dieser Maschine (Git 2.43) belegen nichts; für sie zählt die CI. Improvement misst quality:health mit Git 2.56 nach (zehn Funktionen).",
     "stand-m3: erweiterungen/97 frei; agenten-zugriff/46 frei, geht aber nur zusammen mit 45 (Journal, E84) in einen Schnitt; agenten-zugriff/65 hält (M2-68 bis M2-73, m2-datenordner.md); 47 prüft Sitzung 4.",
     "workflow-board/68: nicht widerlegt (m2-hypothesentest.md); frei, sobald die Journey in der CI unter Linux grün ist (M2-79).",
     "REL-138 hält erst den nächsten Schnitt des App-Rahmens. REL-146 hat das Ticket native-pull-requests/33; REL-148 bis REL-152 liegen bei Improvement."
@@ -1684,6 +1692,10 @@
     {
       "commit": "1c836db3d9cfff7b6806060a637fa3f148aaed00",
       "results": "Journey mit und ohne Anzeige grün; eigene Proben: nie ein Fenster vor dem ersten des Nutzers, dieselbe Folge über MCP stdio und HTTP grün; kein CI-Lauf"
+    },
+    {
+      "commit": "00800cc2279c12233dbb5c7df8a5431c07f9d065",
+      "results": "Probe-Merge auf 346a973d7: alle Typprüfungen, Regeltests, quality:static und quality:change grün; quality:health mit Coverage: die drei Funktionen und die neue aus REL-147 unter der Schwelle, zehn weitere hängen an echtem Git; Unit-Tests 8469 grün, 4 rot, bekannt"
     }
   ]
 }
