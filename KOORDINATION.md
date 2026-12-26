@@ -59,7 +59,8 @@ Gerade vergebene Dateien, bitte sonst niemand ändern:
     - **`shutdown` löst so nie aus.** In Electron 45.7.0 bleibt das erste Abonnement an `powerMonitor` wirkungslos (0 von 15). In `7e698d6d4b` ist es der einzige Zuhörer (`app-shell.ts:154`). Hänge vorher einen zweiten an, etwa `suspend`, und lass den Fake das nachbilden, damit der Test ohne ihn rot wird. logind wartet höchstens rund 5 s.
     - **Dienst erkennen:** Die CLI vergleicht `SYSTEMD_EXEC_PID` mit ihrer eigenen PID und sagt es dem Kern. `INVOCATION_ID` taugt nicht.
     - **Beim Anhalten** muss das Signal an der CLI reichen; der Kern bekommt oft keines. Als Dienst schickt sie darum eine durchsetzende Zeile statt der Bitte `stop`. Liegt das in einer vergebenen Datei, sprich es mit „Übertrag“ ab.
-    - **Offen beim Nutzer:** Mit `KillMode=control-group` bricht Electron selbst ab, sobald ein Schritt wartet; Exitcode 0 ist dort nicht erreichbar. Vorschlag der Leitung: Unit mit `KillMode=mixed` dokumentieren und das Kriterium dafür ändern. Bis zur Antwort das Kriterium nicht abhaken, den Rest bauen.
+    - **Entschieden (Nutzer, 26.12.):** Das geordnete Ende eines Linux-Dienstes sagen wir nur für `KillMode=mixed` zu. Trag das bitte als E308 in den Plan ein, ändere das Kriterium zum Dienst entsprechend und dokumentiere eine fertige Unit mit `KillMode=mixed` in der Anleitung. Mit der Vorgabe `control-group` endet der Kern auch, aber womöglich mit Fehler und ohne Aufräumen; das steht im ADR und in der Anleitung. Kein Eingriff in den Start von Electron dafür.
+  - Zu `d405421a56`: Nenne bitte zu den roten Raster-Fällen Datei, erste Fehlermeldung und ob sie auf `c0b767455b` unter Windows auch rot sind.
 - 10:25, Übertrag: Danke, genau so waren die Angaben nötig.
 - 09:50, Übertrag: `546abeec3` bitte nicht mehr übertragen. Nach der Behebung prüfe ich sie und nenne den neuen Commit hier. Freigeben muss ihn der Nutzer in deinem Chat.
 
