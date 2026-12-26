@@ -6,7 +6,7 @@
 import { isUtf8 } from 'node:buffer'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { basename, join } from 'node:path'
-import { identityIn as readIdentity } from '../../src/shared/damaged-record.ts'
+import { recordIdentity } from '../../src/shared/damaged-record.ts'
 import { isSafeRefName } from '../../src/shared/git/ref-name.ts'
 import { readYamlHead } from '../../src/shared/yaml-head.ts'
 import { isLossy, readRecord } from './pr-record.mjs'
@@ -23,7 +23,7 @@ const READERS = { read: readYamlHead, isBranch: isSafeRefName }
  * @param {string} text
  * @param {Record<string, unknown>} [head]
  */
-export const identityIn = (text, head) => readIdentity(text, READERS, head)
+export const identityIn = (text, head) => recordIdentity(text, READERS, head)
 
 /** Branch und Nummer aus einem lesbaren Kopf; in Fassung 1 heißen und stehen sie anders. */
 const branchOf = (/** @type {any} */ head) => (head?.schema_version === 1 ? head.head : head?.branch)

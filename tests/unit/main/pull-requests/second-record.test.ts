@@ -10,6 +10,7 @@ import { createPullRequests } from '@src/main/pull-requests'
 import { branchIn } from '@src/main/pull-requests/second-record'
 import { ensurePersonal } from '@src/main/pull-requests/personal'
 import type { EnvironmentFiles } from '@src/main/ports/environment-files'
+import type { PullRequestGit } from '@src/main/ports/pull-request-git'
 import type { WorkContexts } from '@src/main/work-contexts'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import { pullRequests } from '@src/shared/contract/pull-requests'
@@ -55,7 +56,7 @@ function project(texts: Contents, others: [at: AbsolutePath, texts: Contents, br
     const path = absolutePath(`/neu-${branches.size}`)
     branches.set(path, ('pullRequestBranch' in request && request.pullRequestBranch) || '')
     copies.set(path, memoryFiles({}))
-    return { path } as Awaited<ReturnType<typeof git.worktrees.create>>
+    return { path, branch: '', base: '' }
   })
   git.worktrees.create = createWorktree
   const assign = vi.fn(async () => ({ value: true }))
@@ -71,10 +72,11 @@ function project(texts: Contents, others: [at: AbsolutePath, texts: Contents, br
     })
   } as unknown as WorkContexts
   const { appData } = memoryAppData()
-  const sync = vi.fn<(typeof githubOnly)['sync']>(async () => ({ reason: 'unavailable' }))
+  const refused = async () => ({ reason: 'unavailable' as const })
+  const sync = vi.fn<PullRequestGit['sync']>(refused)
   const parts = {
     ...{ git, files, workContexts, prProfile: jsonPullRequests(appData), workflows: jsonWorkflows(appData) },
-    ports: { pullRequestGit: { ...githubOnly, sync } }
+    ports: { pullRequestGit: { ...githubOnly, inspect: refused, run: refused, sync } }
   }
   const service = createPullRequests(parts)
   const create = (branch: string, more: { reuse?: boolean; title?: string } = {}) =>

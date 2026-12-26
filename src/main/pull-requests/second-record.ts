@@ -4,7 +4,7 @@
  * kommt in keinen Eintrag der Liste, sonst fiele dieser mit einem fremden Pull Request zusammen (`unread.ts`).
  */
 import type { AbsolutePath } from '../../shared/brands'
-import { identityIn } from '../../shared/damaged-record'
+import { recordIdentity } from '../../shared/damaged-record'
 import { isSafeRefName } from '../../shared/git/ref-name'
 import { recordHead, recordParts } from '../../shared/pull-request-record'
 import type { PrDamage } from '../../shared/pull-requests'
@@ -21,7 +21,7 @@ export function branchIn(text: string): string | undefined {
   const parts = recordParts(text)
   const head = parts && recordHead(parts.yaml)
   const data = head && !head.fault && isRecord(head.data) ? head.data : undefined
-  return identityIn(text, { read: readYamlHead, isBranch: isSafeRefName }, data).branch
+  return recordIdentity(text, { read: readYamlHead, isBranch: isSafeRefName }, data).branch
 }
 
 /** Ob die Kopie zählt: nicht, wenn für ihre Akte eine heile gilt, etwa die in der Arbeitskopie des Branchs. */

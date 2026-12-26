@@ -3,11 +3,11 @@
  * dasteht. App und Skripte fragen dieselbe Funktion.
  */
 import { describe, expect, it } from 'vitest'
-import { identityIn } from '@src/shared/damaged-record'
+import { recordIdentity } from '@src/shared/damaged-record'
 import { isSafeRefName } from '@src/shared/git/ref-name'
 import { readYamlHead } from '@src/shared/yaml-head'
 
-const read = (text: string) => identityIn(text, { read: readYamlHead, isBranch: isSafeRefName })
+const read = (text: string) => recordIdentity(text, { read: readYamlHead, isBranch: isSafeRefName })
 const start = '---\nschema_version: 3\nid: pr-alt\n'
 /** Ein Kopf, der mit diesen Zeilen und einem Fehler am Ende weitergeht. */
 const broken = (lines: string) => `${start}${lines}\nbase: main\n}\n---\n\n# Alt\n`

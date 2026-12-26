@@ -212,7 +212,11 @@ function identityOf(head: Readonly<Record<string, unknown>>, readers: Readers): 
 }
 
 /** `numbers` und `ids` nennen jeden Wert. `head`: der Kopf, wenn er sich ohne Fehler lesen ließ. */
-export function identityIn(text: string, readers: Readers, head?: Readonly<Record<string, unknown>>): RecordIdentity {
+export function recordIdentity(
+  text: string,
+  readers: Readers,
+  head?: Readonly<Record<string, unknown>>
+): RecordIdentity {
   const lines = headLines(text)
   const valuesOf = (key: string) => distinct(placesOf(lines, key), (place) => valueIn(place, key, readers))
   const versions = valuesOf('schema_version')
