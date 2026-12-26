@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-26T00:41:52Z",
+  "updated": "2026-12-26T00:53:51Z",
   "state": "wartet",
-  "doing": "wartet auf M2-62, REL-142, REL-147 und die CI",
+  "doing": "wartet auf REL-142, REL-147 und die CI",
   "session": "https://claude.ai/code/session_012v81oZgi1TnNqAFCp8jAYm",
   "packages": [
     {
@@ -147,8 +147,8 @@
     {
       "id": "erweiterungen-96",
       "review": {
-        "verdict": "hält",
-        "commit": "daa54968e1bbe3a0e640319f5b2934693dbb2cd3"
+        "verdict": "frei",
+        "commit": "ce446ad4e362820061c6cf12b6481a9e124c6e4c"
       }
     },
     {
@@ -1201,7 +1201,8 @@
         "src/main/ipc/routes/user-extensions.ts"
       ],
       "owner": "umbau",
-      "state": "offen"
+      "state": "erledigt",
+      "commit": "ce446ad4e362820061c6cf12b6481a9e124c6e4c"
     },
     {
       "id": "M2-63",
@@ -1238,8 +1239,9 @@
         "src/renderer/src/stores/extension-trust.ts"
       ],
       "owner": "umbau",
-      "state": "offen",
-      "decision": "Art-Director, 26.12. 00:37 UTC: kommt mit M2-62 mit oder sonst mit erweiterungen/97; hält diesen Schnitt nicht"
+      "state": "erledigt",
+      "decision": "Art-Director, 26.12. 00:37 UTC: kommt mit M2-62 mit oder sonst mit erweiterungen/97; hält diesen Schnitt nicht",
+      "commit": "ce446ad4e362820061c6cf12b6481a9e124c6e4c"
     }
   ],
   "questions": [
@@ -1264,8 +1266,8 @@
     "Übernommen von Sitzung 4: workflow-board/67, agenten-zugriff/33 (18:32 UTC), 35, 36, 41, 43, stand-m2 und die Befunde in dieser Datei.",
     "Offene Belege M2: E2E „Stirbt die CLI“ unter Windows (SERVE-2), SYSTEMD_EXEC_PID nur laut Handbuch.",
     "Für den Schnitt M2 fehlen: electron-e2e.yml von Hand auf dem endgültigen stand-m2, der Plattform-Job macOS für die zsh-Fälle aus agenten-zugriff/68 und grüne CI.",
-    "Mergebar, noch nicht im Stand: d2d657204ac48e571b8a29fc79a3c61e2345db1c, eef9401081cfc82f0db4cd98efe08ef90172411e, 0a9a00bf0a29a73c50fe420e81d7eb2365f91498, 4d73e003db8ed9585757c51087c4e0d2e4a71476, dc03dd51419bad3651a42f7dafe534e51f4f4c90.",
-    "Den Schnitt „Kern ohne Fenster“ halten M2-62 (Bau), REL-142 (Texte, pr-369/befunde-release-texte, Improvement), REL-147 (Improvement) und die CI. M2-65 und M2-63 kommen mit, wenn fertig; REL-138 hält erst den nächsten Schnitt des App-Rahmens. Probe zu M2-62: list() und trust() in beforeunload und pagehide.",
+    "Mergebar, noch nicht im Stand: d2d657204ac48e571b8a29fc79a3c61e2345db1c, eef9401081cfc82f0db4cd98efe08ef90172411e, 0a9a00bf0a29a73c50fe420e81d7eb2365f91498, 4d73e003db8ed9585757c51087c4e0d2e4a71476, dc03dd51419bad3651a42f7dafe534e51f4f4c90, ce446ad4e362820061c6cf12b6481a9e124c6e4c (M2-62, E297).",
+    "Den Schnitt „Kern ohne Fenster“ halten REL-142 (Texte, pr-369/befunde-release-texte), REL-147 (pr-369/befunde-akten-speichern), beide Improvement, und die CI. M2-63 kommt mit erweiterungen/97, REL-138 hält erst den nächsten Schnitt des App-Rahmens.",
     "An Sitzung 4 abgegeben: befunde-board67-5 273a7d777c95213e70fc71f12f842a1292d8a671 und agenten-zugriff/47.",
     "Die 61 roten Unit-Tests dieser Maschine (Git 2.43) belegen nichts; für sie zählt die CI. Beim Schnitt M2 quality:health mit Coverage genau dieses Stands fahren.",
     "REL-146 bis REL-152 (Laufdatei und Bericht auf pr-369/release) an Improvement zugeteilt. REL-146 am Code bestätigt, schon in main, Ticket native-pull-requests/33. REL-147 hält den Schnitt (Art-Director, 26.12. 00:40 UTC)."
@@ -1414,6 +1416,10 @@
     {
       "commit": "2b62f33dcfc52b3861fe2061abdb5686e8194072",
       "results": "mit M2-60, M2-48 und E297/E298 als Probe-Merge: Regeltests, alle Typprüfungen, quality:static und quality:change grün; Unit-Tests 43547 grün, 61 rot wegen dieser Maschine (darunter M2-64 verdeckt); E2E 25 grün"
+    },
+    {
+      "commit": "ce446ad4e362820061c6cf12b6481a9e124c6e4c",
+      "results": "Probe-Merge auf 692dfe717: Regeltests, alle Typprüfungen, quality:static und quality:change grün; Unit-Tests 7411 grün, 3 rot, alle bekannt; E2E zu Erweiterungen 10 grün; Probe zu M2-62 fünfmal abgewehrt"
     }
   ]
 }

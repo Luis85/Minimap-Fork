@@ -17,3 +17,12 @@ Geprüft: `daa54968e1bbe3a0e640319f5b2934693dbb2cd3` (`pr-369/erweiterungen-96`)
 ## M2-63 (P2, owner umbau): Kein Hinweis, wenn das Bündel beim Laden wirft
 
 `loadedCode` in `src/renderer/src/stores/user-extensions.ts` merkt sich ein Bündel erst, wenn `loadBundle` gelungen ist. Wirft es, nachdem es schon einen Timer gestartet hat, läuft dieser weiter, und die Liste zeigt „fehlgeschlagen“ ohne den Hinweis. `docs/erweiterungs-api.md` verspricht ihn auch nach einem Fehlschlag. Nur gelesen. Vorschlag: vor dem Laden merken.
+
+## Nachprüfung `ce446ad4e362820061c6cf12b6481a9e124c6e4c`
+
+**Urteil: mergebar.** Geprüft ist der Unterschied, als Probe-Merge auf `stand-m2` `692dfe717a5fe7138ea610fd4a0a1d94d791d14d`.
+
+- **M2-62 behoben:** Vom Entzug an, bis jede alte Seite des Ordners weg ist, lehnt der Hauptprozess `trust` ab. Dieselbe Probe, vorher zweimal von zweimal erfolgreich, kommt jetzt fünfmal von fünfmal nicht durch: Kein Vertrauen steht mehr in `extension-trust.json`. Eine Fassung davon steht nun als E2E-Fall im Repository.
+- **M2-65 behoben (E297):** Das neu geladene Fenster fragt nicht gleich wieder; „Vertrauen…“ und das nächste Öffnen des Ordners fragen weiter. Ohne Auskunft fragt es wie bisher.
+- **Läufe:** alle Typprüfungen, Regeltests, `quality:static` und `quality:change` grün. Unit-Tests 7411 grün, 3 rot, alle auf dieser Maschine bekannt. E2E zu Erweiterungen 10 von 10 grün.
+- **Offen:** M2-63 (P2) kommt mit erweiterungen/97. REL-138 hält erst den nächsten Schnitt des App-Rahmens.
