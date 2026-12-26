@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /** Ein Ticket (B6): Status, Kriterien, Blocker und der Weg zu Feature und Pull Request. */
-import { computed } from 'vue'
+import { activity } from '../data'
+import { computed, watch } from 'vue'
 import RowButton from '../parts/RowButton.vue'
 import ScreenBody from '../parts/ScreenBody.vue'
 import ScreenTop from '../parts/ScreenTop.vue'
@@ -12,6 +13,9 @@ const ticket = computed(() => s.tickets.find(({ id }) => id === here.value.id))
 const feature = computed(() => s.features.find((one) => one.tickets.includes(ticket.value?.id ?? '')))
 const pull = computed(() => s.pulls.find((one) => !one.planned && one.tickets.includes(ticket.value?.id ?? '')))
 const states = [{ label: 'offen', value: 'open' }, { label: 'in Arbeit', value: 'building' }, { label: 'erledigt', value: 'done' }]
+watch(() => ticket.value?.state, (state) => {
+  if (state && ticket.value && pull.value) pull.value.activity = activity(`Ticket „${ticket.value.title}“ jetzt ${ticketWords[state].label}`)
+})
 </script>
 
 <template>

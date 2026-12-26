@@ -28,7 +28,7 @@ function store(state: 'active' | 'paused') {
   if (!complete.value) return
   const { event: on, agent: by, prompt } = draft.value
   if (known.value) Object.assign(known.value, { event: on, agent: by, prompt, state })
-  else s.watchers.push({ id: newId('w'), event: on, agent: by, prompt, state })
+  else s.watchers.push({ id: newId('w'), project: s.project ?? 'shop', event: on, agent: by, prompt, state })
   const watcher = known.value ?? s.watchers.at(-1)!
   confirming.value = false
   s.watcherDraft = { id: undefined, event: '', agent: '', prompt: '' }
@@ -41,7 +41,7 @@ function hit(id: string) {
   const watcher = s.watchers.find((one) => one.id === id)
   if (!watcher || watcher.state !== 'active') return
   const chat = newId('treffer')
-  s.chats.unshift({ id: chat, project: 'shop', title: 'Triage: Gutschein einlösen', gist: 'Vom Watcher begonnen', status: 'needs-you', provider: 'Claude', age: 'gerade eben', model: 'Sonnet', context: 4, messages: [{ from: 'me', text: watcher.prompt }, { from: 'agent', text: 'Im neuen Ticket „Gutschein einlösen“ fehlt, ob mehrere Gutscheine zugleich gelten.' }], request: { kind: 'question', text: 'Gelten mehrere Gutscheine zugleich?', options: ['Ja', 'Nein'] } })
+  s.chats.unshift({ id: chat, project: watcher.project, title: 'Triage: Gutschein einlösen', gist: 'Vom Watcher begonnen', status: 'needs-you', provider: 'Claude', age: 'gerade eben', model: 'Sonnet', context: 4, messages: [{ from: 'me', text: watcher.prompt }, { from: 'agent', text: 'Im neuen Ticket „Gutschein einlösen“ fehlt, ob mehrere Gutscheine zugleich gelten.' }], request: { kind: 'question', text: 'Gelten mehrere Gutscheine zugleich?', options: ['Ja', 'Nein'] } })
   watcher.last = { at: 'gerade eben', chat }
   say('Watcher: ein neuer Treffer')
 }

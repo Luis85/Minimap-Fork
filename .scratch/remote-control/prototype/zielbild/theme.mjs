@@ -25,7 +25,7 @@ export const themeComponents = {
   },
   input: { slots: { root: 'w-full', base: 'min-h-11 text-base rounded-lg' }, defaultVariants: { size: 'lg' } },
   textarea: { slots: { root: 'w-full', base: 'text-base rounded-lg' }, defaultVariants: { size: 'lg' } },
-  select: { slots: { base: 'w-full min-h-11 text-base rounded-lg' }, defaultVariants: { size: 'lg' } },
+  select: { slots: { item: 'min-h-11 text-base', base: 'w-full min-h-11 text-base rounded-lg' }, defaultVariants: { size: 'lg' } },
   tabs: { slots: { trigger: 'min-h-11 px-2 text-[15px]', root: 'gap-0' } },
   badge: { slots: { base: 'font-semibold' }, defaultVariants: { variant: 'subtle' } },
   alert: { slots: { root: 'rounded-lg p-3', title: 'text-[15px]', description: 'text-[15px] opacity-100' } },

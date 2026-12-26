@@ -5,7 +5,7 @@ import GroupTitle from '../parts/GroupTitle.vue'
 import RowButton from '../parts/RowButton.vue'
 import ScreenBody from '../parts/ScreenBody.vue'
 import ScreenTop from '../parts/ScreenTop.vue'
-import { go, projectName, s, say } from '../store'
+import { go, inProject, projectName, s, say } from '../store'
 const model = ref('Opus')
 const access = ref('Erst fragen')
 const leaving = ref(false)
@@ -20,9 +20,9 @@ function leave() {
   <ScreenTop title="Einstellungen" root />
   <ScreenBody>
     <div class="px-2 pb-8">
-      <GroupTitle>{{ s.project === 'all' ? 'Alle Projekte' : `Projekt ${projectName(s.project)}` }}</GroupTitle>
+      <GroupTitle>{{ `Projekt ${projectName(s.project)}` }}</GroupTitle>
       <RowButton v-if="!s.is.serverMode" title="Agenten" icon="i-lucide-bot" @click="go('E2')">{{ s.agents.length }} Agenten, {{ s.agents.filter((one) => !one.approved).length }} nicht freigegeben</RowButton>
-      <RowButton title="Watcher" icon="i-lucide-eye" @click="go('E4')">{{ s.watchers.length }} eingerichtet</RowButton>
+      <RowButton title="Watcher" icon="i-lucide-eye" @click="go('E4')">{{ s.watchers.filter(inProject).length }} eingerichtet</RowButton>
       <GroupTitle>Neue Chats auf diesem Gerät</GroupTitle>
       <div class="grid grid-cols-2 gap-3 px-3 py-2"><UFormField label="Modell"><USelect v-model="model" portal="#phone" :items="['Opus', 'Sonnet', 'GPT']" /></UFormField><UFormField label="Berechtigung"><USelect v-model="access" portal="#phone" :items="['Nur lesen', 'Erst fragen']" /></UFormField></div>
       <GroupTitle>Dieses Gerät</GroupTitle>

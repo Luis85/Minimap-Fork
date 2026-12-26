@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** Das Backlog mit seinen drei Bereichen: Arbeitsstände (B1), Planung (B5) und Feature-Backlog (B3). */
-import { computed, ref } from 'vue'
+import { computed, onUnmounted, ref } from 'vue'
 import type { Feature, PullPhase } from '../data'
 import type { ViewId } from '../map'
 import GroupTitle from '../parts/GroupTitle.vue'
@@ -21,7 +21,17 @@ const search = ref('')
 const synced = ref('vor 2 Min.')
 const order: PullPhase[] = ['needs-you', 'autopilot', 'review', 'open', 'done']
 const pulls = computed(() => s.pulls.filter((pull) => inProject(pull) && !pull.planned && (s.filter === 'done' ? pull.phase === 'done' : pull.phase !== 'done')))
-const groups = computed(() => order.map((phase) => ({ phase, pulls: pulls.value.filter((pull) => pull.phase === phase) })).filter((group) => group.pulls.length))
+const now = ref(Date.now())
+const timer = setInterval(() => (now.value = Date.now()), 30_000)
+onUnmounted(() => clearInterval(timer))
+
+function when(at: number) {
+  const minutes = Math.floor((now.value - at) / 60_000)
+  if (minutes < 1) return 'gerade eben'
+  return minutes === 1 ? 'vor einer Minute' : `vor ${minutes} Minuten`
+}
+
+const groups = computed(() => order.map((phase) => ({ phase, pulls: pulls.value.filter((pull) => pull.phase === phase).sort((a, b) => b.activity.at - a.activity.at) })).filter((group) => group.pulls.length))
 const planned = computed(() => s.pulls.filter((pull) => inProject(pull) && pull.planned))
 const done = (ids: string[]) => s.tickets.filter(({ id, state }) => ids.includes(id) && state === 'done').length
 const hasFeatures = computed(() => s.project === 'shop')
@@ -55,24 +65,18 @@ function addFeature() {
         <span>{{ s.is.noGit ? 'nur auf dem Rechner' : `Stand ${synced}` }}</span>
         <span class="flex"><UButton size="sm" color="neutral" variant="ghost" @click="s.filter = s.filter === 'done' ? 'all' : 'done'">{{ s.filter === 'done' ? 'Offene' : 'Abgeschlossene' }}</UButton><UButton v-if="!s.is.noGit" size="sm" color="neutral" variant="ghost" icon="i-lucide-refresh-cw" square aria-label="Jetzt abgleichen" @click="sync" /></span>
       </div>
-      <UEmpty v-if="!pulls.length" class="mt-6" icon="i-lucide-git-pull-request" :title="s.filter === 'done' ? 'Noch nichts abgeschlossen' : 'Keine Arbeitsstände'" description="Aus einem Chat, einer Idee oder der Planung entsteht der erste Pull Request." variant="naked" />
+      <UEmpty v-if="!pulls.length" class="mt-6" icon="i-lucide-git-pull-request" :title="s.filter === 'done' ? 'Noch nichts abgeschlossen' : 'Keine Arbeitsstände'" :description="s.filter === 'done' ? 'Unter „Offene“ siehst du die laufenden Arbeiten.' : 'Aus einem Chat, einer Idee oder der Planung entsteht der erste Pull Request.'" variant="naked" />
       <section v-for="group in groups" :key="group.phase">
         <GroupTitle>{{ { 'needs-you': 'Braucht dich', autopilot: 'Autopilot arbeitet', review: 'Zur Prüfung', open: 'Offen', done: 'Abgeschlossen' }[group.phase] }}</GroupTitle>
-        <RowButton v-for="pull in group.pulls" :key="pull.id" :title="pull.title" @click="go('B2', pull.id)">
+        <RowButton v-for="pull in group.pulls" :key="pull.id" :title="pull.title" :time="when(pull.activity.at)" @click="go('B2', pull.id)">
           <span class="font-semibold">{{ pullName(pull) }}</span>
           <span>{{ pull.tickets.length ? `${done(pull.tickets)} von ${pull.tickets.length} erledigt` : 'Keine Tickets' }}</span>
           <StateWord v-if="pull.checks !== 'none' && !s.is.noGit" :word="checkWords[pull.checks]" quiet />
+          <span class="basis-full text-default">{{ pull.activity.text }}</span>
           <span v-if="pull.blocker" class="basis-full">{{ pull.blocker }}</span>
-          <span v-if="s.project === 'all'">{{ projectName(pull.project) }}</span>
         </RowButton>
       </section>
-      <UCollapsible v-if="pulls.length && !s.is.noGit && s.filter !== 'done'" class="mt-4">
-        <UButton block color="neutral" variant="ghost" trailing-icon="i-lucide-chevron-down" class="!justify-between text-muted">Branches ohne Pull Request (2)</UButton>
-        <template #content><p class="px-4 py-2 text-sm">experiment/farben, 3 Commits, vor 5 Tagen</p><p class="px-4 py-2 text-sm">fix/umlaute, 1 Commit, vor 2 Wochen</p></template>
-      </UCollapsible>
     </div>
-
-    <UEmpty v-else-if="s.project === 'all'" class="mt-8" icon="i-lucide-layers" title="Wähle ein Projekt" description="Planung und Features gehören zu genau einem Projekt." variant="naked" :actions="[{ label: 'Zum Haus', onClick: () => (s.way = [{ view: 'H1' }]) }]" />
 
     <div v-else-if="part === 'B5'" class="px-2 pb-6">
       <UEmpty v-if="!planned.length" class="mt-6" icon="i-lucide-list-checks" title="Noch nichts geplant" description="Plane hier einen Pull Request, bevor es ihn gibt. Dafür brauchst du weder Git noch ein Konto." variant="naked" :actions="[{ label: 'PR planen', onClick: () => go('B7') }]" />

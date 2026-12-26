@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** Einen Pull Request planen (B7), nur lokal. „In Arbeitsstände übernehmen“ behält denselben Eintrag. */
+import { activity } from '../data'
 import { computed, reactive } from 'vue'
 import type { Pull } from '../data'
 import ScreenBody from '../parts/ScreenBody.vue'
@@ -10,17 +11,17 @@ const known = pullOf(here.value.id)
 const plan = reactive({ title: known?.title ?? '', body: known?.body ?? '', tickets: [...(known?.tickets ?? s.selectedTickets)], question: known?.blocker ?? '' })
 s.selectedTickets = []
 const chosen = computed(() => plan.tickets.flatMap((id) => s.tickets.find((one) => one.id === id) ?? []))
-const rest = computed(() => s.tickets.filter(({ id }) => !plan.tickets.includes(id) && !s.pulls.some((pull) => pull !== known && pull.tickets.includes(id))))
-const place = computed(() => (s.project && s.project !== 'all' ? s.project : 'shop'))
+const rest = computed(() => s.tickets.filter(({ id }) => s.project === 'shop' && !plan.tickets.includes(id) && !s.pulls.some((pull) => pull !== known && pull.tickets.includes(id))))
+const place = computed(() => s.project ?? 'shop')
 
 function save(planned: boolean): void {
   let pull = known
   if (!pull) {
-    pull = { id: newId('plan'), project: place.value, title: '', gist: '', phase: 'open', branch: 'noch keiner', base: 'noch keine', tickets: [], checks: 'none', body: '' } satisfies Pull
+    pull = { id: newId('plan'), activity: activity('Planung begonnen'), project: place.value, title: '', gist: '', phase: 'open', branch: 'noch keiner', base: 'noch keine', tickets: [], checks: 'none', body: '' } satisfies Pull
     s.pulls.push(pull)
     pull = s.pulls.at(-1)!
   }
-  Object.assign(pull, { title: plan.title.trim(), gist: plan.body.split('\n')[0] || plan.title, body: plan.body, tickets: plan.tickets, blocker: plan.question.trim() || undefined, planned })
+  Object.assign(pull, { activity: activity(planned ? 'Planung gespeichert' : 'In Arbeitsstände übernommen'), title: plan.title.trim(), gist: plan.body.split('\n')[0] || plan.title, body: plan.body, tickets: plan.tickets, blocker: plan.question.trim() || undefined, planned })
 }
 function keep() {
   save(true)

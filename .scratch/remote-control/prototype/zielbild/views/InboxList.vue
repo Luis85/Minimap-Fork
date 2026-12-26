@@ -7,10 +7,10 @@ import MessageBox from '../parts/MessageBox.vue'
 import RowButton from '../parts/RowButton.vue'
 import ScreenBody from '../parts/ScreenBody.vue'
 import ScreenTop from '../parts/ScreenTop.vue'
-import { go, newId, projectName, s, say } from '../store'
+import { go, inProject, newId, projectName, s, say } from '../store'
 
 const agent = ref('Planer')
-const threads = computed(() => (s.project === 'website' ? [] : s.threads))
+const threads = computed(() => s.threads.filter(inProject))
 const groups = computed(() =>
   [
     { title: 'Braucht dich', threads: threads.value.filter(({ needsYou }) => needsYou) },
@@ -18,15 +18,17 @@ const groups = computed(() =>
   ].filter((group) => group.threads.length)
 )
 function begin(text: string) {
-  const thread: Thread = { id: newId('brief'), title: text.slice(0, 40), agent: agent.value, needsYou: false, letters: [{ from: 'Du', text, reach: 'local' }] }
+  const project = s.project
+  if (!project) return
+  const thread: Thread = { project, id: newId('brief'), title: text.slice(0, 40), agent: agent.value, needsYou: false, letters: [{ from: 'Du', text, reach: 'local' }] }
   s.threads.push(thread)
   go('I2', thread.id)
 }
 </script>
 
 <template>
-  <ScreenTop title="Inbox" root>{{ projectName(s.project) }}
-    <template #end><UButton color="neutral" variant="ghost" :icon="s.sharing ? 'i-lucide-cloud-check' : 'i-lucide-share-2'" @click="go('I3')">{{ s.sharing ? 'Geteilt' : 'Teilen' }}</UButton></template>
+  <ScreenTop :title="projectName(s.project)" root>Inbox
+    <template v-if="s.project" #end><UButton color="neutral" variant="ghost" :icon="s.sharing[s.project] ? 'i-lucide-cloud-check' : 'i-lucide-share-2'" @click="go('I3')">{{ s.sharing[s.project] ? 'Geteilt' : 'Teilen' }}</UButton></template>
   </ScreenTop>
   <ScreenBody>
     <UEmpty v-if="!threads.length" class="mt-8" icon="i-lucide-inbox" title="Nichts in der Inbox" description="Hier fragen dich Agenten, wenn sie etwas entschieden haben möchten." variant="naked" />
@@ -39,7 +41,7 @@ function begin(text: string) {
       </section>
     </div>
   </ScreenBody>
-  <MessageBox v-if="s.is.canStart" place="inbox" :label="`Neue Nachricht an ${agent}`" @send="s.is.offline ? say('Getrennt. Bitte später senden.') : begin($event)">
+  <MessageBox v-if="s.is.canStart" :place="'inbox-' + s.project" :label="`Neue Nachricht an ${agent}`" @send="s.is.offline ? say('Getrennt. Bitte später senden.') : begin($event)">
     <template #tools><USelect v-model="agent" portal="#phone" variant="ghost" aria-label="Agent" :items="s.agents.map(({ name }) => name)" class="w-32" /></template>
   </MessageBox>
   <p v-else class="border-t border-default p-3 text-sm text-muted">Dieses Handy liest nur mit. Antworten braucht „Sessions starten“ am Rechner.</p>

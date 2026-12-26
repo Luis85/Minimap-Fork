@@ -1,8 +1,9 @@
 <script setup lang="ts">
 /** Zugang: Koppeln (Z1), Warten auf den Rechner (Z2) und Zugriff beendet (Z3). */
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { here, openTab, s, swap } from '../store'
 
+const pin = useTemplateRef<{ inputsRef: { $el: HTMLInputElement }[] }>('pin')
 const code = ref<string[]>([])
 const wrong = ref(0)
 const view = computed(() => here.value.view)
@@ -12,6 +13,7 @@ watch(code, (digits) => {
   else {
     wrong.value += 1
     code.value = []
+    if (wrong.value < 5) nextTick(() => pin.value?.inputsRef[0]?.$el.focus())
   }
 })
 function confirmed() {
@@ -22,14 +24,14 @@ function confirmed() {
 </script>
 
 <template>
-  <div class="flex min-h-0 flex-1 flex-col justify-center gap-6 overflow-y-auto p-6">
+  <div class="mx-auto flex w-full max-w-[352px] min-h-0 flex-1 flex-col justify-center-safe gap-6 overflow-y-auto px-4 py-6">
     <template v-if="view === 'Z1'">
       <div>
         <h1 class="text-2xl font-bold text-highlighted">Mit deinem Rechner verbinden</h1>
         <p class="mt-2 text-muted">Der Zugangscode steht am Rechner neben dem QR-Code.</p>
       </div>
-      <UFormField label="Zugangscode" :error="wrong ? (wrong < 5 ? `Der Code stimmt nicht. Noch ${5 - wrong} Versuche.` : 'Diese Einladung ist zu Ende. Fordere am Rechner einen neuen Code an.') : undefined">
-        <UPinInput v-model="code" :length="6" type="text" inputmode="numeric" otp size="xl" :disabled="wrong >= 5" :ui="{ root: 'flex w-full gap-1.5', base: 'h-13 min-w-0 flex-1 text-xl' }" class="w-full max-w-80" />
+      <UFormField label="Zugangscode" :error="wrong ? (wrong === 4 ? 'Der Code stimmt nicht. Noch ein Versuch.' : wrong < 5 ? `Der Code stimmt nicht. Noch ${5 - wrong} Versuche.` : 'Diese Einladung ist zu Ende. Fordere am Rechner einen neuen Code an.') : undefined">
+        <UPinInput ref="pin" v-model="code" :length="6" type="text" inputmode="numeric" otp size="xl" :disabled="wrong >= 5" :ui="{ root: 'flex w-full gap-1', base: 'h-13 min-w-11 flex-1 text-xl' }" class="w-full max-w-80" />
       </UFormField>
       <p class="text-sm text-dimmed">Beispielcode im Clickdummy: 426813</p>
     </template>

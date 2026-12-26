@@ -50,6 +50,8 @@ Sie stehen im Theme und gelten für jede Komponente, ohne dass eine Ansicht sie 
 | Regeln | höchstens drei Angaben in der Nebenzeile, zuerst der Stand; Zweige stehen eingerückt unter ihrem Ursprung |
 | Im Clickdummy | `#C1` (Sortieren), `#B1` (nach Geschehen gruppiert), `#E2` |
 
+In B1 führt jede Zeile zu einem Pull Request. Neben dem Titel steht die Zeit der letzten Aktivität. Unter Nummer oder „lokal“ und Fortschritt steht das Ereignis. Das Beispiel „Suchindex“ zeigt einen fehlgeschlagenen Test.
+
 ### Stand als Wort · `StateWord`
 
 | | |
@@ -64,10 +66,11 @@ Sie stehen im Theme und gelten für jede Komponente, ohne dass eine Ansicht sie 
 
 | | |
 | --- | --- |
-| Nuxt UI | UTextarea, UButton, UDropdownMenu, USelect |
-| Ergänzt | die Kapsel, der Entwurf je Stelle, der Wechsel von „Senden“ zu „Unterbrechen“ |
+| Bestand der Handyseite | PhoneComposer und ScreenDock mit ihren Originalstilen |
+| Nuxt UI | UButton und USelect für zusätzliche Aktionen in den vorgesehenen Plätzen |
+| Ergänzt | Entwürfe je Projekt und Gespräch, „PR erstellen“ am Chat |
 | Zustände | leer, mit Text, während eines Laufs, getrennt |
-| Verhalten | wächst bis fünf Zeilen; ein angefangener Text übersteht jeden Wechsel; neben „Senden“ steht höchstens eine weitere Aktion |
+| Verhalten | wächst bis acht Zeilen oder 30 Prozent der Fensterhöhe; ein angefangener Text übersteht jeden Wechsel; neben „Senden“ steht höchstens eine weitere Aktion |
 | Regeln | eines je Ansicht, immer am unteren Rand; der Platzhalter sagt, wohin der Text geht |
 | Im Clickdummy | `#C3=suche` („PR erstellen“), `#I2` („Lokal“), `#C4`, `#F1` |
 
@@ -106,6 +109,13 @@ Er nennt, was hier stehen würde, und bietet den ersten Schritt an. Fehlt ein Re
 | Zustände | leer, ausgefüllt, Fehler am Feld, unklarer Ausgang |
 | Regeln | Beschriftung immer sichtbar über dem Feld; Fehler erst nach dem Versuch; öffentlich steht in Bernstein da |
 | Im Clickdummy | `#C7`, `#F2`, `#I3`, `#E6`, `#B7` |
+
+### Zugangscode und Projektkontext
+
+| Einsatz | Komponente von Nuxt UI | Verhalten |
+| --- | --- | --- |
+| Koppeln (Z1) | UPinInput in UFormField | Sechs Felder in einer Zeile, je mindestens 44 mal 52 Pixel. Nach einem Fehler steht der Fokus wieder am Anfang, solange ein Versuch bleibt. |
+| Projektdetails (C1, I1, B1) | `ScreenTop` | Oben steht das aktive Projekt, darunter der Bereich. Zum Wechseln führt das Haus nach H1. |
 
 ### Blatt · `BottomSheet`
 

@@ -24,6 +24,8 @@ flowchart TD
   classDef geplant stroke-width:1px,stroke-dasharray:3 3
 ```
 
+In Z1 stehen sechs Felder für den Zugangscode. H1 ist die einzige Projektwahl. C1, I1, B1 und E1 öffnen die Details des aktiven Projekts. Das Haus führt zur Projektwahl zurück.
+
 Ein bekanntes Gerät beginnt gleich bei H1. Die Navigation unten zeigt von links **Haus, Chats, Inbox, Backlog, Einstellungen**. Das Haus steht über den vier anderen: Dort wählt man, für welches Projekt sie gelten.
 
 ## Chats
@@ -79,7 +81,7 @@ flowchart LR
   B5["B5 · Backlog · Planung<br/>geplant"]:::geplant
   B6["B6 · Ticket<br/>geplant"]:::geplant
   B7["B7 · PR planen<br/>geplant"]:::geplant
-  B1 --> B2
+  B1 -->|"Letzte Aktivität am Pull Request"| B2
   B3 --> B4
   B4 --> B6
   B5 --> B7
@@ -122,6 +124,8 @@ flowchart LR
   classDef beschlossen stroke-width:2px,stroke-dasharray:8 3
   classDef geplant stroke-width:1px,stroke-dasharray:3 3
 ```
+
+Jeder Arbeitsstand verweist auf mindestens einen Pull Request. Ein lokaler Pull Request erscheint in B1 mit „lokal“, ein Entwurf in Planung bleibt bis zur Übernahme in B5.
 
 Im Backlog stehen B1, B5 und B3 nebeneinander als drei Bereiche.
 

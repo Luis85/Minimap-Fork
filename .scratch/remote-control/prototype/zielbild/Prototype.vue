@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** Der Rahmen des Clickdummys: das Handy und, außerhalb der App, das Menü „Prototyp“ mit Abläufen, Ansichten und Lagen. */
+import { provideImages } from '../../../../src/renderer/src/phone/composables/use-images'
 import { computed, onMounted, ref, watch } from 'vue'
 import { flows, begin, reconnect } from './flows'
 import { viewIds, views } from './map'
@@ -7,6 +8,11 @@ import Phone from './Phone.vue'
 import { followHash, here, jump, reset, s } from './store'
 import DesignSystem from './system/DesignSystem.vue'
 import StyleGuide from './system/StyleGuide.vue'
+
+/** Beim Bau aus dem deutschen Sprachkatalog von Nuxt UI eingesetzt. */
+declare const __ZIELBILD_DE__: { code: 'de'; name: string; messages: Record<string, unknown> }
+const de = __ZIELBILD_DE__
+provideImages()
 
 const page = ref<'phone' | 'style' | 'system'>('phone')
 const open = ref(false)
@@ -51,7 +57,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <UApp :toaster="null">
+  <UApp :locale="de" :toaster="null">
     <div class="flex h-full flex-col sm:items-center sm:justify-center sm:gap-3 sm:p-4">
       <div v-if="page === 'phone'" class="min-h-0 w-full flex-1 overflow-hidden sm:max-h-[844px] sm:w-[390px] sm:rounded-[2.2rem] sm:border-4 sm:border-accented">
         <Phone />

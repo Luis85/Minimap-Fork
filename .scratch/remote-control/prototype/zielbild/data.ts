@@ -48,7 +48,13 @@ export interface Chat {
 
 export type PullPhase = 'needs-you' | 'autopilot' | 'review' | 'open' | 'done'
 
+/** Der letzte Vorgang an einem Pull Request, mit Zeit für die Reihenfolge innerhalb der Gruppe. */
+export function activity(text: string, minutesAgo = 0) {
+  return { text, at: Date.now() - minutesAgo * 60_000 }
+}
+
 export interface Pull {
+  activity: ReturnType<typeof activity>
   id: string
   number?: number
   project: string
@@ -92,6 +98,7 @@ export interface Letter {
 }
 
 export interface Thread {
+  project: string
   id: string
   title: string
   agent: string
@@ -110,6 +117,7 @@ export interface Agent {
 }
 
 export interface Watcher {
+  project: string
   id: string
   event: string
   agent: string
@@ -280,6 +288,7 @@ export function sample() {
       {
         id: 'p41',
         number: 41,
+        activity: activity('Test für kurze Wörter fehlgeschlagen', 2),
         project: 'shop',
         title: 'Suchindex',
         gist: 'Tippfehler finden trotzdem Treffer',
@@ -294,6 +303,7 @@ export function sample() {
       {
         id: 'p42',
         number: 42,
+        activity: activity('Autopilot hat den Preisfilter ergänzt', 5),
         project: 'shop',
         title: 'Filter',
         gist: 'Preisgrenzen in der Suche',
@@ -308,6 +318,7 @@ export function sample() {
       {
         id: 'p43',
         number: 43,
+        activity: activity('Zur Prüfung bereitgestellt', 18),
         project: 'shop',
         title: 'Tastaturbedienung',
         gist: 'Treffer mit den Pfeiltasten wählen',
@@ -322,6 +333,7 @@ export function sample() {
       {
         id: 'p44',
         number: 44,
+        activity: activity('Abhängigkeit von #42 ergänzt', 37),
         project: 'shop',
         title: 'Zeitraum',
         gist: 'Nur Artikel der letzten Wochen',
@@ -337,6 +349,7 @@ export function sample() {
       {
         id: 'p7',
         number: 7,
+        activity: activity('Startseite auf drei Abschnitte gekürzt', 12),
         project: 'website',
         title: 'Startseite',
         gist: 'Drei Abschnitte statt neun',
@@ -365,6 +378,7 @@ export function sample() {
     threads: [
       {
         id: 'i1',
+        project: 'shop',
         title: 'Rabatt an der Kasse',
         agent: 'Planer',
         needsYou: true,
@@ -375,6 +389,7 @@ export function sample() {
       },
       {
         id: 'i2',
+        project: 'shop',
         title: 'Testlauf am Abend',
         agent: 'Prüfer',
         needsYou: false,
@@ -383,6 +398,14 @@ export function sample() {
           { from: 'Du', text: 'Bitte heute Abend alles einmal durchlaufen lassen.', reach: 'local' },
           { from: 'Prüfer', text: 'Mache ich um 20 Uhr.', reach: 'local' }
         ]
+      },
+      {
+        id: 'i3',
+        project: 'website',
+        title: 'Startseite auf dem Handy',
+        agent: 'Prüfer',
+        needsYou: false,
+        letters: [{ from: 'Prüfer', text: 'Das Menü passt jetzt in eine Zeile.', reach: 'local' }]
       }
     ] as Thread[],
     agents: [
@@ -391,7 +414,7 @@ export function sample() {
       { id: 'triage', name: 'Triage', task: 'Liest neue Tickets und nennt offene Fragen.', approved: false, abilities: ['Tickets schreiben'] }
     ] as Agent[],
     watchers: [
-      { id: 'w1', event: 'pull.checks-failed', agent: 'pruefer', prompt: 'Nenne die Ursache der roten Prüfung.', state: 'active', last: { at: 'heute, 9:12', chat: 'index' } }
+      { id: 'w1', project: 'shop', event: 'pull.checks-failed', agent: 'pruefer', prompt: 'Nenne die Ursache der roten Prüfung.', state: 'active', last: { at: 'heute, 9:12', chat: 'index' } }
     ] as Watcher[]
   }
 }

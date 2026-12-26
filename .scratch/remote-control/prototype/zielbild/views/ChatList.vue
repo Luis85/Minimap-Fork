@@ -14,8 +14,7 @@ import StateWord from '../parts/StateWord.vue'
 import { statusWords } from '../parts/words'
 import { chatOf, go, inProject, projectName, pullName, pullOf, s, say } from '../store'
 
-const filter = ref('all')
-const shown = computed(() => s.chats.filter((chat) => inProject(chat) && (s.project !== 'all' || filter.value === 'all' || chat.project === filter.value)))
+const shown = computed(() => s.chats.filter(inProject))
 /** Der oberste Chat eines Gesprächs; Pull Requests dazwischen werden übersprungen. */
 function rootOf(chat: Chat): Chat {
   let next = chat
@@ -82,7 +81,7 @@ function open(chat: Chat) {
   go('C3', chat.id)
 }
 function begin(text: string) {
-  s.drafts['new'] = text
+  s.drafts['new-' + s.project] = text
   go('C4')
 }
 const swallow = (event: TouchEvent) => dragged.value && event.cancelable && event.preventDefault()
@@ -95,9 +94,6 @@ const swallow = (event: TouchEvent) => dragged.value && event.cancelable && even
     </template>
   </ScreenTop>
   <ScreenBody>
-    <div v-if="s.project === 'all'" class="px-3 pt-3">
-      <USelect v-model="filter" portal="#phone" aria-label="Projekt filtern" :items="[{ label: 'Alle Projekte', value: 'all' }, ...s.projects.filter((one) => one.open).map((one) => ({ label: one.name, value: one.id }))]" />
-    </div>
     <UEmpty v-if="!shown.length" class="mt-8" icon="i-lucide-message-circle" title="Noch keine Chats" :description="s.is.canStart ? 'Schreib unten, was entstehen soll. Die erste Nachricht beginnt einen Chat.' : 'Dieses Handy darf keine Chats beginnen. Erlaube am Rechner „Sessions starten“.'" variant="naked" />
     <div class="px-2 pb-4">
       <section v-for="group in groups" :key="group.title">
@@ -119,7 +115,6 @@ const swallow = (event: TouchEvent) => dragged.value && event.cancelable && even
               <StateWord :word="statusWords[chat.status]" quiet />
               <span>{{ chat.age }}</span>
               <span v-if="chat.pull">{{ pullName(pullOf(chat.pull)!) }}</span>
-              <span v-if="s.project === 'all'">{{ projectName(chat.project) }}</span>
               <span v-if="chat.request && s.is.canApprove" class="line-clamp-1 basis-full text-default">{{ chat.request.command ?? chat.request.text }}</span>
               <template #beside>
                 <UDropdownMenu :items="menu(chat)" portal="#phone">
@@ -140,5 +135,5 @@ const swallow = (event: TouchEvent) => dragged.value && event.cancelable && even
       </section>
     </div>
   </ScreenBody>
-  <MessageBox v-if="s.is.canStart" place="list" label="Neuer Chat: Was soll entstehen?" @send="s.is.offline ? say('Getrennt. Dein Text bleibt stehen.') : begin($event)" />
+  <MessageBox v-if="s.is.canStart" :place="'list-' + s.project" label="Neuer Chat" @send="s.is.offline ? say('Getrennt. Dein Text bleibt stehen.') : begin($event)" />
 </template>

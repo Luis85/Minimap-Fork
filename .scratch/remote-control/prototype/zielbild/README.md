@@ -8,9 +8,11 @@ Im eingerichteten Worktree, aus dem Projektstamm. Nuxt UI liegt nur im ignoriert
 
 ```sh
 npm install --prefix artifacts/tmp/zielbild-ui --no-audit --no-fund --ignore-scripts @nuxt/ui@4.13.3 tailwindcss@4.3.5 @iconify-json/lucide
-node .scratch/remote-control/prototype/zielbild/build.mjs          # dist/clickdummy.html, rund 0,6 MB, läuft offline
+node .scratch/remote-control/prototype/zielbild/build.mjs          # dist/clickdummy.html, rund 1,3 MB, läuft offline
 node .scratch/remote-control/prototype/zielbild/build.mjs --watch  # Server mit Neuladen
 ```
+
+Das Eingabefeld verwendet PhoneComposer und ScreenDock direkt aus der Handyseite. Anhänge bleiben im Browser.
 
 Der Build nutzt die Vite-Konfiguration der [Werkbank](../../../../docs/howto/clickdummy.md), aber weder ihr Kit noch die Stile der Desktop-App: Deren Regeln überschrieben das Theme, um das es hier geht. Darum hat der Entwurf ein eigenes Menü.
 
@@ -48,5 +50,5 @@ Der Zugangscode zum Koppeln ist 426813.
 
 - Der Rechner ist nur gespielt: „Am Rechner bestätigt“ ist ein Knopf auf dem Handy, Antworten kommen nach festen Zeiten.
 - „Neu laden“ zeigt nur die Meldung. Ein echtes Neuladen im Browser beginnt von vorn.
-- Wischgesten, Tastatur am iPhone, Bilder und Dateien, eigene Gruppen anlegen und Querverweise anlegen fehlen.
+- Wischgesten, Tastatur am iPhone, das Übertragen von Bildern und Dateien, eigene Gruppen anlegen und Querverweise anlegen fehlen.
 - Nur Deutsch und nur dunkel, wie die heutige Handyseite.

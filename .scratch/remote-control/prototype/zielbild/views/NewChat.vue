@@ -8,12 +8,12 @@ import ScreenTop from '../parts/ScreenTop.vue'
 import { chatOf, here, newId, projectName, reply, s, say, swap } from '../store'
 
 const source = computed(() => chatOf(here.value.id))
-const project = ref(s.project === 'all' || !s.project ? 'shop' : s.project)
+const project = s.project ?? 'shop'
 const place = ref(source.value ? 'worktree' : here.value.id === 'idea' ? 'idea' : 'main')
 const access = ref('ask')
 const model = ref('Opus')
 const take = ref({ message: true, answer: true, files: false })
-const busy = computed(() => place.value === 'main' && s.chats.some((chat) => chat.project === project.value && chat.status === 'running'))
+const busy = computed(() => place.value === 'main' && s.chats.some((chat) => chat.project === project && chat.status === 'running'))
 const places = [
   { label: 'Arbeitsordner', value: 'main' },
   { label: 'Neuer Worktree', value: 'worktree' },
@@ -24,17 +24,16 @@ const rights = computed(() => [
   { label: 'Erst fragen', value: 'ask' },
   ...(s.is.canApprove ? [{ label: 'Alles erlauben', value: 'all' }] : [])
 ])
-if (!s.drafts['new'] && here.value.id === 'idea') s.drafts['new'] = ''
 
 function start(text: string) {
   if (s.is.offline) {
-    s.drafts['new'] = text
+    s.drafts['new-' + project] = text
     return say('Getrennt. Dein Text bleibt stehen.')
   }
   const idea = place.value === 'idea'
   const chat: Chat = {
     id: newId('chat'),
-    project: project.value,
+    project,
     title: text.length > 42 ? `${text.slice(0, 40)} …` : text,
     gist: text,
     status: 'running',
@@ -48,7 +47,6 @@ function start(text: string) {
   s.chats.unshift(chat)
   const added = s.chats[0]!
   s.lastChat = chat.id
-  if (s.project !== 'all') s.project = project.value
   swap('C3', chat.id)
   reply(added, idea ? 'Ich habe den Plan angelegt. Eine Frage ist noch offen.' : 'Verstanden. Ich habe mir die Stelle angesehen und einen Vorschlag.', () => {
     added.status = 'needs-you'
@@ -67,9 +65,6 @@ function start(text: string) {
         <UCheckbox v-model="take.answer" label="Letzte Antwort" />
         <UCheckbox v-model="take.files" label="Geänderte Dateien" />
       </div>
-      <UFormField v-if="s.project === 'all'" label="Projekt">
-        <USelect v-model="project" portal="#phone" :items="s.projects.filter((one) => one.open).map((one) => ({ label: one.name, value: one.id }))" />
-      </UFormField>
       <UFormField label="Arbeitsordner" :help="place === 'idea' ? 'Minimap legt einen eigenen Worktree an. Daraus wird ein Draft-PR.' : undefined">
         <USelect v-model="place" portal="#phone" :items="places" />
       </UFormField>
@@ -80,5 +75,5 @@ function start(text: string) {
       <UFormField label="Modell"><USelect v-model="model" portal="#phone" :items="['Opus', 'Sonnet', 'GPT', 'Gemini']" /></UFormField>
     </div>
   </ScreenBody>
-  <MessageBox place="new" attach :label="place === 'idea' ? 'Beschreib deine Idee' : 'Was soll der Agent tun?'" @send="start" />
+  <MessageBox :place="'new-' + project" attach :label="place === 'idea' ? 'Beschreib deine Idee' : 'Dein Auftrag'" @send="start" />
 </template>

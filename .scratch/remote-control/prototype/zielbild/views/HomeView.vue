@@ -15,7 +15,7 @@ const needs = (id: string) => waitingChats(id).length
 
 function resume() {
   if (!last.value) return
-  s.project = last.value.project
+  chooseProject(last.value.project)
   s.way = [{ view: 'C1' }, { view: 'C3', id: last.value.id }]
 }
 function openClosed(id: string) {
@@ -41,7 +41,6 @@ function openClosed(id: string) {
         <span v-else>nichts wartet</span>
         <span v-if="project.id === s.project">zuletzt gewählt</span>
       </RowButton>
-      <RowButton v-if="open.length > 1" title="Alle Projekte" icon="i-lucide-layers" @click="chooseProject('all')">Chats, Inbox und Arbeitsstände gemischt</RowButton>
       <template v-if="closed.length">
         <GroupTitle>Nicht geöffnet</GroupTitle>
         <RowButton v-for="project in closed" :key="project.id" :title="project.name" icon="i-lucide-folder" @click="openClosed(project.id)">

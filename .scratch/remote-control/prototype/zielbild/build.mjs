@@ -53,8 +53,11 @@ const own = {
 const watching = process.argv.includes('--watch')
 const config = workbench({ command: watching ? 'serve' : 'build', mode: 'production' })
 const outDir = resolve(folder, 'dist')
+// Der deutsche Sprachkatalog liegt wie die Symbole nur im Installationsordner des Clickdummys.
+const { default: de } = await import(pathToFileURL(resolve(modules, '@nuxt/ui/dist/runtime/locale/de.js')).href)
 const settings = {
   ...config,
+  define: { ...config.define, __ZIELBILD_DE__: JSON.stringify(de) },
   configFile: false,
   plugins: [
     own,

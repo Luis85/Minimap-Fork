@@ -10,7 +10,9 @@ Wie Remote Control ordnet, benennt und verbindet, was man am Handy sieht. Die Ke
 | **Projekt** | Im Haus gewählt. Es gilt für Chats, Inbox, Backlog, Agenten, Watcher und jeden neuen Chat | die vier Reiter |
 | **Gegenstand** | Ein Chat, eine Unterhaltung, ein Pull Request, ein Feature oder ein Ticket | was über einem Reiter aufgeht |
 
-**Projekt wechseln** geht nur im Haus ([Ticket 208](https://github.com/MichaelKayos/Minimap/blob/feature/idee-bis-backlog/.scratch/remote-control/issues/208-projektauswahl-als-startseite.md)). Ist ein Projekt gewählt, gibt es darin keinen Projektfilter. „Alle Projekte“ mischt Chats, Inbox und Arbeitsstände und zeigt nur dort den Filter; Feature-Backlog und Planung brauchen ein Projekt und bieten zuerst die Wahl an. Angefangene Texte bleiben beim Wechsel liegen, wo sie stehen.
+**Projekt wechseln** geht nur im Haus ([Ticket 208](https://github.com/MichaelKayos/Minimap/blob/feature/idee-bis-backlog/.scratch/remote-control/issues/208-projektauswahl-als-startseite.md)). Alle weiteren Ansichten gehören zum aktiven Projekt. „Weiter, wo du warst“ aktiviert das Projekt des letzten Chats und öffnet ihn direkt.
+
+Chats, Inbox und Backlog zeigen im Kopf zuerst das aktive Projekt, darunter den Bereich. Die Zahlen an den Reitern gelten für dieses Projekt. Neue Nachrichten und die Freigabe zum Teilen gehören dazu. Beim Wechsel bleiben Texte für neue Chats und Inbox-Nachrichten im jeweiligen Projekt erhalten.
 
 ## Wie die Dinge zusammenhängen
 
@@ -25,7 +27,7 @@ flowchart LR
 ```
 
 - **Epic, Feature, Ticket** sagen, *was* entstehen soll. Sie stehen im Backlog unter „Feature-Backlog“. Features ohne Epic und Tickets ohne Pull Request bleiben auffindbar.
-- **Pull Request** sagt, *woran* gerade gearbeitet wird. Als Entwurf steht er in „Planung“, danach unter „Arbeitsstände“. Es bleibt derselbe Eintrag.
+- **Pull Request** sagt, *woran* gerade gearbeitet wird. Als Entwurf steht er in „Planung“, danach unter „Arbeitsstände“. Es bleibt derselbe Eintrag. Jeder Arbeitsstand hat mindestens einen Pull Request. Die Liste zeigt je Pull Request eine Zeile mit Nummer oder „lokal“. Innerhalb jeder Gruppe steht die jüngste Aktivität zuerst. Ein Branch allein ist kein Arbeitsstand.
 - **Chat** ist das Gespräch *dazu*. Er kann ohne Pull Request beginnen; ein Pull Request kann mehrere Chats haben.
 - **Herkunft und Basis sind zweierlei.** Der Pfad im Chatbaum zeigt, wo ein Gedanke entstand; er ändert sich nie. „Baut auf“ nennt die aktuelle Git-Basis; sie kann sich ändern.
 
@@ -83,7 +85,7 @@ Gilt für: vor der Anmeldung, ohne Navigation.
 
 | Ansicht | Stand | Was dort steht | Was man dort tut | Führt zu |
 | --- | --- | --- | --- | --- |
-| **Z1 Koppeln** | heute · [#372](https://github.com/MichaelKayos/Minimap/pull/372) | Feld für den Zugangscode; auf dem iPhone zuerst „In Safari öffnen“ oder „Hier verbinden“; bei falschem oder abgelaufenem Code der Grund | Code eingeben, verbinden | Z2, H1 |
+| **Z1 Koppeln** | heute · [#372](https://github.com/MichaelKayos/Minimap/pull/372) | Sechs Ziffernfelder für den Zugangscode; auf dem iPhone zuerst „In Safari öffnen“ oder „Hier verbinden“; bei falschem oder abgelaufenem Code der Grund | Code eingeben, verbinden | Z2, H1 |
 | **Z2 Warten auf den Rechner** | geplant · [#384](https://github.com/MichaelKayos/Minimap/pull/384) | Die Kennung dieses Handys, groß genug zum Vergleichen; kein Projektname | Warten, abbrechen | H1, Z1 |
 | **Z3 Zugriff beendet** | geplant · [#384](https://github.com/MichaelKayos/Minimap/pull/384) | Dass der Zugang entzogen oder abgelaufen ist und wie man neu koppelt; keine alten Inhalte | Neu koppeln | Z1 |
 
@@ -93,7 +95,7 @@ Gilt für: Rechner: alle Projekte.
 
 | Ansicht | Stand | Was dort steht | Was man dort tut | Führt zu |
 | --- | --- | --- | --- | --- |
-| **H1 Projektauswahl** | beschlossen · 208 | Offene Projekte mit der Zahl der Chats, die dich brauchen; darunter „Nicht geöffnet“; „Alle Projekte“; oben „Weiter, wo du warst“ (Vorschlag) | Projekt wählen, geschlossenes Projekt vom Rechner öffnen lassen | C1, C3 |
+| **H1 Projektauswahl** | beschlossen · 208 | Offene Projekte mit der Zahl der Chats, die dich brauchen; darunter „Nicht geöffnet“ und oben „Weiter, wo du warst“ | Projekt wählen, geschlossenes Projekt vom Rechner öffnen lassen | C1, C3 |
 
 ### Chats
 
@@ -126,7 +128,7 @@ Gilt für: das gewählte Projekt.
 
 | Ansicht | Stand | Was dort steht | Was man dort tut | Führt zu |
 | --- | --- | --- | --- | --- |
-| **B1 Backlog · Arbeitsstände** | heute · [#372](https://github.com/MichaelKayos/Minimap/pull/372), [#387](https://github.com/MichaelKayos/Minimap/pull/387) | Pull Requests, gruppiert nach dem, was gerade geschieht, zuerst „Braucht dich“; Fortschritt, CI, nächster Blocker; Branches ohne Pull Request | Filtern, sortieren, abgleichen, öffnen, neue Idee | B2, C4 |
+| **B1 Backlog · Arbeitsstände** | heute · [#372](https://github.com/MichaelKayos/Minimap/pull/372), [#387](https://github.com/MichaelKayos/Minimap/pull/387) | Pull Requests, gruppiert nach dem, was gerade geschieht, zuerst „Braucht dich“; Fortschritt, CI, nächster Blocker; letzte Aktivität mit Zeitpunkt | Filtern, sortieren, abgleichen, öffnen, neue Idee | B2, C4 |
 | **B2 Pull Request** | heute · [#372](https://github.com/MichaelKayos/Minimap/pull/372), [#385](https://github.com/MichaelKayos/Minimap/pull/385), [#387](https://github.com/MichaelKayos/Minimap/pull/387) | Vier Reiter: Übersicht mit dem, was zu tun ist, Änderungen, Prüfungen, Diskussion. Übersicht nennt Tickets, Feature, Sessions und die aktuelle Basis | Zur Session, Session starten, an Autopilot geben, Frage beantworten, PR abzweigen, Stufe und Blocker ändern (#387) | C3, C7, B6, B4, B1 |
 | **B3 Backlog · Feature-Backlog** | geplant · [#387](https://github.com/MichaelKayos/Minimap/pull/387) | Epics mit ihren Features, Features ohne Epic, Tickets ohne Pull Request | Suchen, anlegen, priorisieren, verschieben, archivieren, mehrere Tickets für „PR planen“ wählen | B4, B6, B7 |
 | **B4 Epic oder Feature** | geplant · [#387](https://github.com/MichaelKayos/Minimap/pull/387) | Ziel, Beschreibung, enthaltene Features oder Tickets, verknüpfte Pull Requests | Bearbeiten, zuordnen, Ticket anlegen, PR planen | B6, B7, B2 |

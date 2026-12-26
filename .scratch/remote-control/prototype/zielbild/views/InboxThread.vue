@@ -33,7 +33,7 @@ function send(text: string) {
   else deliver(full, false)
 }
 function wantPublic(on: boolean) {
-  if (on && !s.sharing) {
+  if (on && thread.value && !s.sharing[thread.value.project]) {
     go('I3')
     return
   }
@@ -79,7 +79,7 @@ const doOrder = (state: 'running' | 'stopped') => {
         </template>
       </MessageBox>
     </div>
-    <BottomSheet :open="!!checking" title="Öffentlich teilen?" description="Lesbar für alle mit Zugriff auf beispiel/shop. Zurückholen lässt sich die Nachricht nicht." @update:open="checking = undefined">
+    <BottomSheet :open="!!checking" title="Öffentlich teilen?" :description="`Lesbar für alle mit Zugriff auf beispiel/${thread.project}. Zurückholen lässt sich die Nachricht nicht.`" @update:open="checking = undefined">
       <p class="rounded-lg border border-default bg-muted p-3">{{ checking }}</p>
       <div class="mt-4 grid grid-cols-2 gap-2"><UButton @click="deliver(checking!, true)">Veröffentlichen</UButton><UButton color="neutral" variant="outline" @click="deliver(checking!, false)">Nur lokal senden</UButton></div>
     </BottomSheet>

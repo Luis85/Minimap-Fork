@@ -5,7 +5,7 @@ Elf Abläufe mit ihrem Use-Case. Rechteck: Schritt am Handy mit der Ansicht aus 
 |  | Ablauf | Stand |
 | --- | --- | --- |
 | UC1 | [Handy koppeln und das erste Projekt öffnen](#uc1--handy-koppeln-und-das-erste-projekt-öffnen) | [#372](https://github.com/MichaelKayos/Minimap/pull/372) heute, Bestätigung mit Kennung und Terminal [#384](https://github.com/MichaelKayos/Minimap/pull/384) |
-| UC2 | [Zurückkommen und das Projekt wechseln](#uc2--zurückkommen-und-das-projekt-wechseln) | 208 beschlossen, „Weiter, wo du warst“ Vorschlag |
+| UC2 | [Zurückkommen und das Projekt wechseln](#uc2--zurückkommen-und-das-projekt-wechseln) | 208 beschlossen, „Weiter, wo du warst“ beschlossen |
 | UC3 | [Eine Frage beantworten oder etwas freigeben](#uc3--eine-frage-beantworten-oder-etwas-freigeben) | [#372](https://github.com/MichaelKayos/Minimap/pull/372) heute |
 | UC4 | [Einen Chat beginnen und führen](#uc4--einen-chat-beginnen-und-führen) | [#372](https://github.com/MichaelKayos/Minimap/pull/372) heute, ohne Fenster [#384](https://github.com/MichaelKayos/Minimap/pull/384) |
 | UC5 | [Von der Idee zum Pull Request, den der Autopilot baut](#uc5--von-der-idee-zum-pull-request-den-der-autopilot-baut) | [#372](https://github.com/MichaelKayos/Minimap/pull/372) heute |
@@ -21,7 +21,7 @@ Elf Abläufe mit ihrem Use-Case. Rechteck: Schritt am Handy mit der Ansicht aus 
 ```mermaid
 flowchart TD
   s0{{"R1 · Remote Control einschalten; am Rechner ohne Bildschirm stattdessen R2"}}
-  s1["Z1 · QR-Code scannen, Zugangscode eingeben"]
+  s1["Z1 · QR-Code scannen, sechs Ziffern eingeben"]
   s2{"Z1 · Stimmt der Code?"}
   s3["Z2 · Kennung mit dem Rechner vergleichen"]
   s4{{"R3 · Kennung bestätigen, Projekte und Rechte wählen"}}
@@ -62,6 +62,9 @@ flowchart TD
   s4(["C3 · Der Verlauf steht an der letzten Stelle"])
   s0 --> s1
   s1 -->|"Weitermachen"| a0["„Weiter, wo du warst“ öffnet den letzten Chat (C3) mit angefangenem Text"]
+  s3 --> inbox["I1 · Inbox des aktiven Projekts"]
+  inbox --> backlog["B1 · Letzte Aktivität an den Pull Requests des Projekts lesen"]
+  backlog --> haus(["H1 · Über das Haus ein anderes Projekt wählen"])
   s1 -->|"Anderes Projekt"| s2
   s2 --> s3
   s3 --> s4
@@ -69,12 +72,12 @@ flowchart TD
 
 | Use-Case |  |
 | --- | --- |
-| **Stand** | 208 beschlossen, „Weiter, wo du warst“ Vorschlag |
+| **Stand** | 208 beschlossen, „Weiter, wo du warst“ beschlossen |
 | **Person** | Jemand, der vor einer Stunde aufgehört hat |
 | **Ziel** | Sehen, wo man gebraucht wird, und dort weitermachen |
 | **Auslöser** | Die App vom Homescreen öffnen |
 | **Voraussetzungen** | Handy gekoppelt |
-| **Alternativen** | „Alle Projekte“: Chats, Inbox und Arbeitsstände mischen alle, nur dort gibt es den Projektfilter<br/>Über das Haus unten links aus jedem Reiter |
+| **Alternativen** | Das Haus unten links führt aus jedem Reiter zur Projektwahl. „Weiter, wo du warst“ öffnet den letzten Chat in seinem Projekt. |
 | **Fehlerfälle** | Keine Verbindung: Das zuletzt Gezeigte bleibt mit Uhrzeit stehen, „Getrennt“ steht darüber<br/>Projekt lässt sich nicht öffnen: Der Grund steht am Projekt; R4<br/>Ohne „Sessions starten“ fehlen geschlossene Projekte |
 | **Ergebnis** | Man ist im richtigen Projekt am richtigen Chat |
 | **Rückweg** | Haus aus jedem Reiter; „Zurück“ aus der Liste führt ebenfalls zum Haus |
@@ -233,9 +236,9 @@ flowchart TD
   s1["B4 · Zwei Tickets anlegen, beide wählen, „PR planen“"]
   s2["B7 · Titel, Umfang und Reihenfolge prüfen, speichern"]
   s3{"B7 · Bereit?"}
-  s4["B1 · „In Arbeitsstände übernehmen“; der Pull Request erscheint hier"]
+  s4["B1 · „In Arbeitsstände übernehmen“; der Pull Request erscheint mit „lokal“ und der letzten Aktivität"]
   s5["B6 · Ticket öffnen, Status ändern"]
-  s6(["B1 · „1 von 2 erledigt“ steht am Pull Request"])
+  s6(["B1 · Fortschritt und letzter Ticketwechsel stehen am lokalen Pull Request"])
   s0 --> s1
   s1 --> s2
   s2 --> s3

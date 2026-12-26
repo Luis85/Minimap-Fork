@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** Eine Zeile einer Liste: Titel, eine ruhige Zeile darunter, rechts ein Stand oder Pfeil. Die ganze Zeile öffnet. */
-defineProps<{ title: string; icon?: string; plain?: boolean }>()
+defineProps<{ title: string; icon?: string; plain?: boolean; time?: string }>()
 </script>
 
 <template>
@@ -11,7 +11,10 @@ defineProps<{ title: string; icon?: string; plain?: boolean }>()
     >
       <UIcon v-if="icon" :name="icon" class="size-5 shrink-0 text-muted" />
       <span class="min-w-0 flex-1">
-        <span class="line-clamp-2 font-semibold text-default">{{ title }}</span>
+        <span class="flex flex-wrap items-baseline justify-between gap-x-2">
+          <span class="line-clamp-2 min-w-0 font-semibold text-default">{{ title }}</span>
+          <span v-if="time" class="text-sm whitespace-nowrap text-muted">{{ time }}</span>
+        </span>
         <span v-if="$slots['default']" class="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-muted"
           ><slot
         /></span>

@@ -137,7 +137,7 @@ async function rename() {
           </div>
         </template>
         <button v-for="one in branches" :key="one.id" type="button" class="flex min-h-11 items-center gap-2 rounded-lg border border-default px-3 text-left text-sm" @click="go('C3', one.id)">
-          <UIcon name="i-lucide-git-branch" class="size-4 shrink-0 text-muted" /><span class="min-w-0 flex-1 truncate">Zweig: {{ one.title }}</span><StateWord :word="statusWords[one.status]" quiet />
+          <UIcon name="i-lucide-git-branch" class="size-4 shrink-0 text-muted" /><span class="min-w-0 flex-1 wrap-anywhere py-1">Zweig: {{ one.title }}</span><StateWord :word="statusWords[one.status]" quiet />
         </button>
         <p v-if="chat.status === 'running'" class="flex items-center gap-2 text-sm text-info"><UIcon name="i-lucide-loader-circle" class="size-4 animate-spin" />arbeitet, zuletzt: Dateien gelesen</p>
         <div v-for="(text, index) in chat.queued" :key="`q${index}`" class="ml-10 rounded-2xl border border-dashed border-accented px-4 py-2 text-muted">

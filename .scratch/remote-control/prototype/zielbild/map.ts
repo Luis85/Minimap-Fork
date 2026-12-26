@@ -10,7 +10,7 @@ export const views: Record<ViewId, { name: string; stand: Stand; up?: ViewId; sa
   Z1: { name: 'Koppeln', stand: 'heute' },
   Z2: { name: 'Warten auf den Rechner', stand: 'geplant', up: 'Z1' },
   Z3: { name: 'Zugriff beendet', stand: 'geplant' },
-  H1: { name: 'Projektauswahl', stand: 'beschlossen' },
+  H1: { name: 'Projekt wählen', stand: 'beschlossen' },
   C1: { name: 'Chats · Liste', stand: 'heute', up: 'H1' },
   C2: { name: 'Chats · Karte', stand: 'geplant', up: 'C1' },
   C3: { name: 'Chat', stand: 'heute', up: 'C1', sample: 'index' },

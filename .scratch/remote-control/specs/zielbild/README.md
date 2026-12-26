@@ -15,6 +15,13 @@ Entwurf vom 26.12.2026 für [#386](https://github.com/MichaelKayos/Minimap/pull/
 
 Man beginnt im **Haus** und wählt ein Projekt. Darin gibt es vier Reiter: **Chats** für die Gespräche, **Inbox** für die Agenten, **Backlog** für das, was entstehen soll und entsteht, **Einstellungen** für Projekt und Gerät. Chat und Pull Request sind mit einem Tipp verbunden, und „Zurück“ führt dorthin, woher man kam.
 
+## Verfeinerung am 26.12.2026
+
+- Beim Koppeln sind alle sechs Codefelder auch auf 320 Pixel breiten Geräten mindestens 44 mal 44 Pixel groß.
+- Im Haus wählt man genau ein aktives Projekt. Alle weiteren Ansichten gehören zu den Projektdetails. Die Sammelansicht „Alle Projekte“ und die Projektfilter entfallen.
+- Jeder Arbeitsstand gehört zu mindestens einem Pull Request. Lokale Pull Requests zählen mit und tragen das Wort „lokal“. Bei den Arbeitsständen ist die letzte Aktivität am Pull Request mit Zeitangabe sichtbar.
+- Das Eingabefeld übernimmt den bestehenden Composer der Handyseite unverändert. „PR erstellen“ bleibt neben „Senden“.
+
 ## Entschieden am 26.12.2026
 
 Der Nutzer hat die fünf Vorschläge angenommen.

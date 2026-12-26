@@ -79,7 +79,7 @@ const icons = [
       <div class="grid grid-cols-2 gap-4"><div class="grid justify-items-start gap-2"><StateWord v-for="word in [...Object.values(statusWords), phaseWords.autopilot, phaseWords.review]" :key="word.label" :word="word" /></div><div class="grid justify-items-start gap-2 grayscale"><StateWord v-for="word in [...Object.values(statusWords), phaseWords.autopilot, phaseWords.review]" :key="word.label" :word="word" /></div></div>
     </section>
     <section>
-      <h2 class="mb-1 text-xl font-bold text-highlighted">Ziele für den Finger</h2><p class="mb-3 text-muted">Mindestens 44 mal 44 Pixel, gestrichelt gezeigt.</p>
+      <h2 class="mb-1 text-xl font-bold text-highlighted">Ziele für den Finger</h2><p class="mb-3 text-muted">Mindestens 44 mal 44 Pixel, gestrichelt gezeigt. Auch alle sechs Felder für den Zugangscode halten dieses Maß ein.</p>
       <div class="flex flex-wrap items-center gap-3"><span class="outline-2 outline-dashed outline-warning"><UButton>Senden</UButton></span><span class="outline-2 outline-dashed outline-warning"><UButton icon="i-lucide-arrow-left" color="neutral" variant="ghost" square aria-label="Zurück" /></span><span class="outline-2 outline-dashed outline-warning"><USwitch label="Benachrichtigen" /></span></div>
     </section>
     <section><h2 class="mb-3 text-xl font-bold text-highlighted">Zeichen</h2><ul class="grid grid-cols-2 gap-3 sm:grid-cols-4"><li v-for="[name, use] in icons" :key="name" class="flex items-center gap-2"><UIcon :name="name" class="size-5" />{{ use }}</li></ul></section>

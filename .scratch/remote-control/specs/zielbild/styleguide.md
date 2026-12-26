@@ -28,7 +28,7 @@ Nuxt UI nimmt im dunklen Design die Stufe 400 einer Reihe; dort steht der Wert d
 | `text-muted` | `#a4afbf` | Nebenzeile |
 | `text-dimmed` | `#8d98a9` | Platzhalter |
 
-**Kontrast:** Text braucht mindestens 4,5 zu 1. Gemessen im Clickdummy am 26. Dezember 2026: niedrigster Wert 6,3 (Platzhalter auf der Seite), Nebenzeile im Kasten 7,5, Text auf der Hauptaktion 9,9, alle Stände auf der Seite ab 10.
+**Kontrast:** Text braucht mindestens 4,5 zu 1. Gemessen im Clickdummy am 26. Dezember 2026: Beispielcode auf der Seite 6,3, Platzhalter im Composer 7,5, Nebenzeile im Kasten 7,5, Text auf der Hauptaktion 9,9, alle Stände auf der Seite ab 10.
 
 Ein helles Design gibt es noch nicht, wie in der heutigen Handyseite. Nuxt UI bringt den Weg dafür mit; es fehlen nur die Werte.
 
@@ -50,8 +50,8 @@ Ein Titel kürzt sich im Kopf nach einer Zeile, in Listen nach zwei. Der volle T
 ## Abstände und Ziele
 
 - **Raster:** 4, 8, 12, 16 und 20 px. 8 zwischen Knöpfen, 12 am Rand der Fußleiste, 16 am Rand der Seite, 20 zwischen Abschnitten.
-- **Ziele:** mindestens 44 mal 44 px, auch Haken und Schalter mit ihrer Beschriftung. Das Theme setzt es für alle Knöpfe und Felder. Ausnahme: Die sechs Ziffernfelder beim Koppeln sind bei 320 px nur 40 px breit, sonst passt der Code nicht in eine Zeile.
-- **Ecken:** Knöpfe rund, Felder und Kästen 7 bis 14 px, die Kapsel um das Eingabefeld 16 px.
+- **Ziele:** mindestens 44 mal 44 px, auch Haken und Schalter mit ihrer Beschriftung. Das Theme setzt es für alle Knöpfe und Felder. Beim Koppeln bleiben bei 320 px mit 16 px Seitenrand und 4 px Abstand je Ziffer mindestens 44 px Breite und 52 px Höhe. Einträge in Auswahllisten sind mindestens 44 px hoch.
+- **Ecken:** Knöpfe rund, Felder und Kästen 7 bis 14 px, die Kapsel des bestehenden Handy-Composers 26 px.
 - **Ränder des Geräts:** Oben und unten bleibt der Platz frei, den das Handy meldet (`safe-area-inset`). Was die heutige Seite am iPhone gelernt hat (Tickets 39, 50 und 209), gilt weiter und steckt nicht im Clickdummy.
 - **Bewegung:** nur, wo etwas seinen Platz wechselt oder ein Blatt aufgeht. Wer Bewegung im System verringert, sieht keine.
 
@@ -87,6 +87,8 @@ Ein Stand ist ein Wort, dazu ein Symbol und eine Farbe. Ohne Farbe bleibt er les
 | Nachricht in der Inbox | Lokal, Ausstehend, Veröffentlicht |
 
 Die Wörter für Chats folgen dem [Glossar](../../../../GLOSSARY.md). Eine Zahl am Reiter meint immer „so viele brauchen dich“.
+
+Bei Arbeitsständen folgen auf den Titel die Nummer oder „lokal“, Fortschritt und Prüfstand. Die relative Zeit steht beim Titel, die letzte Aktivität darunter, etwa „Autopilot hat den Preisfilter ergänzt“.
 
 ## Sprache
 

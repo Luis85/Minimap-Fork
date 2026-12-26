@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** Die Prüfansicht vor einem Draft-PR (C7): Ziel, Leserkreis, Basis und Inhalt. Erst die Bestätigung legt etwas an. */
+import { activity } from '../data'
 import { computed, ref } from 'vue'
 import type { Pull } from '../data'
 import ScreenBody from '../parts/ScreenBody.vue'
@@ -26,8 +27,8 @@ function create() {
     sending.value = false
     if (s.is.unclearSend && !failed.value) return void (failed.value = true)
     const pull: Pull = {
-      id: newId('pr'), number: 45 + s.pulls.length - 5, project: source.value?.project ?? parent.value!.project, title: title.value, gist: body.value.split('\n')[0] || title.value,
-      phase: 'open', branch: branch.value, base: base.value, parent: here.value.id!, tickets: source.value?.idea ? ['t6'] : [], checks: 'running', body: body.value
+      id: newId('pr'), activity: activity('Entwurf angelegt'), number: 45 + s.pulls.length - 5, project: source.value?.project ?? parent.value!.project, title: title.value, gist: body.value.split('\n')[0] || title.value,
+      phase: 'open', branch: branch.value, base: base.value, parent: here.value.id!, tickets: source.value?.idea && source.value.project === 'shop' ? ['t6'] : [], checks: 'running', body: body.value
     }
     s.pulls.push(pull)
     delete s.drafts[`${place}:title`]
@@ -52,7 +53,7 @@ function create() {
       <UFormField label="Titel" required><UInput v-model="title" placeholder="Was ist danach anders?" /></UFormField>
       <UFormField label="Beschreibung" help="Nur dieser Text wird veröffentlicht, nicht das Gespräch."><UTextarea v-model="body" :rows="4" autoresize /></UFormField>
       <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 rounded-lg border border-default bg-elevated p-3">
-        <dt class="text-muted">Ziel</dt><dd>beispiel/shop</dd>
+        <dt class="text-muted">Ziel</dt><dd>beispiel/{{ source?.project ?? parent?.project }}</dd>
         <dt class="text-muted">Lesbar für</dt><dd class="font-semibold text-warning">alle, das Repository ist öffentlich</dd>
         <dt class="text-muted">Baut auf</dt><dd>{{ base }}</dd>
         <dt class="text-muted">Neuer Branch</dt><dd class="break-all">{{ branch }}</dd>

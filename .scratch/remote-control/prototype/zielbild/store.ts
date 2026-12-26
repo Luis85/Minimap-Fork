@@ -4,7 +4,7 @@
  * Ebene hoch. Darum kommt man nach einem Querverweis immer dorthin zurück, woher man kam.
  */
 import { computed, reactive, watch } from 'vue'
-import { sample, type Chat, type Message, type Pull } from './data'
+import { sample, type Agent, type Chat, type Message, type Pull } from './data'
 import { viewIds, views, type ViewId } from './map'
 
 export interface Place {
@@ -26,6 +26,7 @@ const conditions = () => ({
 
 const fresh = () => ({
   ...sample(),
+  projectAgents: {} as Record<string, Agent[]>,
   paired: true,
   deviceName: 'B7K4D2',
   project: 'shop' as string | undefined,
@@ -33,7 +34,7 @@ const fresh = () => ({
   way: [{ view: 'H1' }] as Place[],
   /** Angefangene Texte je Stelle; sie überstehen jeden Wechsel. */
   drafts: {} as Record<string, string>,
-  sharing: false,
+  sharing: {} as Record<string, boolean>,
   notify: true,
   filter: 'all',
   selectedTickets: [] as string[],
@@ -77,7 +78,16 @@ export function openTab(view: ViewId): void {
 
 export function chooseProject(id: string): void {
   const project = s.projects.find((one) => one.id === id)
-  if (project) project.open = true
+  if (!project) return
+  project.open = true
+  if (s.project !== id) {
+    if (s.project) s.projectAgents[s.project] = s.agents
+    s.agents = s.projectAgents[id] ?? sample().agents
+    s.watcherDraft = { id: undefined, event: '', agent: '', prompt: '' }
+    s.selectedTickets = []
+    s.filter = 'all'
+    s.mapPick = undefined
+  }
   s.project = id
   openTab('C1')
 }
@@ -92,9 +102,9 @@ export function jump(view: ViewId, id = views[view].sample): void {
 }
 
 export const projectName = (id?: string): string =>
-  id === 'all' ? 'Alle Projekte' : (s.projects.find((one) => one.id === id)?.name ?? '')
+  s.projects.find((one) => one.id === id)?.name ?? ''
 
-export const inProject = (one: { project: string }): boolean => s.project === 'all' || one.project === s.project
+export const inProject = (one: { project: string }): boolean => one.project === s.project
 
 export const chatOf = (id?: string): Chat | undefined => s.chats.find((chat) => chat.id === id)
 export const pullOf = (id?: string): Pull | undefined => s.pulls.find((pull) => pull.id === id)
@@ -103,11 +113,11 @@ export const chatOfPull = (id: string): Chat | undefined => s.chats.find((chat) 
 
 /** Ein Chat braucht dich, solange seine Frage offen ist. */
 export const waitingChats = (project: string): Chat[] =>
-  s.chats.filter((chat) => chat.status === 'needs-you' && (project === 'all' || chat.project === project))
+  s.chats.filter((chat) => chat.status === 'needs-you' && chat.project === project)
 
 export const counts = computed(() => ({
   C1: waitingChats(s.project ?? '').length,
-  I1: s.project === 'website' ? 0 : s.threads.filter((thread) => thread.needsYou).length,
+  I1: s.threads.filter((thread) => inProject(thread) && thread.needsYou).length,
   B1: s.pulls.filter((pull) => inProject(pull) && pull.phase === 'needs-you').length
 }))
 

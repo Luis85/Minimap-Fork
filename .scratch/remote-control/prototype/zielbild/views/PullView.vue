@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** Ein Pull Request (B2) mit vier Reitern; die Übersicht beginnt mit dem, was zu tun ist. */
+import { activity } from '../data'
 import { computed, ref } from 'vue'
 import BottomSheet from '../parts/BottomSheet.vue'
 import RowButton from '../parts/RowButton.vue'
@@ -26,22 +27,26 @@ const blockedBy = computed(() => (chat.value?.request ? 'Im Chat ist noch eine F
 function give() {
   const one = pull.value!
   one.phase = 'autopilot'
+  one.activity = activity('Autopilot gestartet')
   confirming.value = false
   say('An den Autopiloten gegeben')
   setTimeout(() => {
+    one.activity = activity('Autopilot hat eine Frage')
     one.phase = 'needs-you'
     one.question = 'Sollen Treffer mit Tippfehler unter den genauen stehen?'
   }, 2500)
 }
 function answer(text: string) {
   const one = pull.value!
+  one.activity = activity('Frage beantwortet')
   one.question = undefined
   one.phase = 'autopilot'
   say(`Antwort „${text}“ steht im Ticket`)
   setTimeout(() => {
+    one.activity = activity('Arbeit zur Prüfung bereitgestellt')
     one.phase = 'review'
     one.checks = 'green'
-    for (const ticket of tickets.value) ticket.state = 'done'
+    for (const ticket of s.tickets) if (one.tickets.includes(ticket.id)) ticket.state = 'done'
   }, 2500)
 }
 function begin(draft?: string) {
@@ -57,6 +62,7 @@ function begin(draft?: string) {
 function close() {
   const one = pull.value!
   one.phase = one.phase === 'done' ? 'open' : 'done'
+  one.activity = activity(one.phase === 'done' ? 'Abgeschlossen' : 'Wieder geöffnet')
   say(one.phase === 'done' ? 'Lokal abgeschlossen' : 'Wieder geöffnet')
 }
 </script>
