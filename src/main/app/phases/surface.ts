@@ -82,7 +82,8 @@ export function composeSurface(
   const appMenu = () => late.get('menu')
   let messageWaits = () => false
   const request = parts.updateRequest
-  const { promise: projectsOpened, resolve: opened } = Promise.withResolvers<void>()
+  let opened = () => {}
+  const projectsOpened = new Promise<void>((done) => (opened = done))
   // Ohne den Dienst öffnet der Nutzer seine Projekte, und niemand fragt nach wartenden Nachrichten.
   const aroundUpdate = request && {
     projectsOpened,

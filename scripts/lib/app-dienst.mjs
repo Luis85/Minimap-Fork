@@ -62,6 +62,8 @@ export async function nextVersion({ git, verdict }, { remote, local }) {
   return { reason: 'Kein neuer Stand ist fertig geprüft und grün' }
 }
 
+const messageOf = (error) => (error instanceof Error ? error.message : String(error))
+
 /**
  * Hält die App am Laufen, bis der Nutzer sie beendet oder `stop` auslöst. Nie laufen zwei Fassungen zugleich: Der Stand
  * wechselt nur, während keine App läuft.
@@ -83,7 +85,7 @@ export async function keepRunning({ next, apply, start, request, wait, now, say,
       tell(reason)
       return target
     } catch (error) {
-      tell(`Nachsehen nicht möglich: ${error.message}`)
+      tell(`Nachsehen nicht möglich: ${messageOf(error)}`)
       return undefined
     }
   }
@@ -94,7 +96,7 @@ export async function keepRunning({ next, apply, start, request, wait, now, say,
       await apply(target)
       say(`Neuer Stand ${target.slice(0, 10)}`)
     } catch (error) {
-      say(`${target.slice(0, 10)} ließ sich nicht übernehmen: ${error.message}`)
+      say(`${target.slice(0, 10)} ließ sich nicht übernehmen: ${messageOf(error)}`)
     }
   }
 
@@ -138,7 +140,7 @@ export async function keepRunning({ next, apply, start, request, wait, now, say,
     }
     if (code === 0) return say('Die App wurde beendet; der Dienst startet sie erst nach der nächsten Anmeldung wieder')
     crashes = now() - began > STEADY_MS ? 1 : crashes + 1
-    const pause = PAUSES_MS[Math.min(crashes, PAUSES_MS.length) - 1]
+    const pause = PAUSES_MS[Math.min(crashes, PAUSES_MS.length) - 1] ?? 0
     say(`Die App endete mit Code ${code}; neuer Start in ${pause / 1000} s`)
     await wait(pause)
   }

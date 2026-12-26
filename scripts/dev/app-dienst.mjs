@@ -23,6 +23,7 @@ const paused = join(state, 'angehalten')
 const requested = join(state, 'vorgemerkt')
 
 const say = (text) => console.log(text)
+/** @returns {never} */
 function fail(text) {
   console.error(text)
   process.exit(1)
@@ -41,7 +42,7 @@ const { values, positionals } = parseArgs({
 })
 
 function setUp() {
-  if (!values.worktree || !values.branch) fail('Es fehlen --worktree <Ordner> und --branch <Branch auf GitHub>.')
+  if (!values.worktree || !values.branch) return fail('Es fehlen --worktree <Ordner> und --branch <Branch auf GitHub>.')
   const worktree = resolve(values.worktree)
   const { status, stdout } = gitAt(worktree)(['rev-parse', '--abbrev-ref', 'HEAD'])
   if (status !== 0 || stdout.trim() === 'HEAD') fail(`${worktree} ist kein Worktree mit einem Branch.`)
@@ -102,26 +103,29 @@ function alreadyIn(worktree) {
 
 async function run() {
   const { worktree, branch: remote, local } = values
-  if (!worktree || !remote || !local) fail('„lauf“ ruft nur der Dienst auf.')
+  if (!worktree || !remote || !local) return fail('„lauf“ ruft nur der Dienst auf.')
   mkdirSync(state, { recursive: true })
   const command = promisify(execFile)
-  const options = { cwd: worktree, encoding: 'utf8', timeout: COMMAND_LIMIT_MS }
+  const options = { cwd: worktree, encoding: /** @type {const} */ ('utf8'), timeout: COMMAND_LIMIT_MS }
   const git = gitAt(worktree)
   const stopping = new AbortController()
+  /** @type {import('node:child_process').ChildProcess | undefined} */
   let child
   const { signal } = stopping
   // Ein Warten endet sofort, wenn der Dienst angehalten wird.
   const wait = (ms) =>
-    new Promise((done) => {
-      const timer = setTimeout(finish, ms)
-      function finish() {
-        clearTimeout(timer)
-        signal.removeEventListener('abort', finish)
-        done()
-      }
-      if (signal.aborted) finish()
-      else signal.addEventListener('abort', finish)
-    })
+    /** @type {Promise<void>} */ (
+      new Promise((done) => {
+        const timer = setTimeout(finish, ms)
+        function finish() {
+          clearTimeout(timer)
+          signal.removeEventListener('abort', finish)
+          done(undefined)
+        }
+        if (signal.aborted) finish()
+        else signal.addEventListener('abort', finish)
+      })
+    )
   for (const name of ['SIGTERM', 'SIGINT'])
     process.on(name, () => {
       stopping.abort()
@@ -176,14 +180,16 @@ async function run() {
     async start() {
       // Bildschirm und Sitzung können sich seit dem Start des Dienstes geändert haben; sein `PATH` gilt weiter.
       const { PATH } = process.env
+      /** @type {NodeJS.ProcessEnv} */
       const env = { ...process.env, ...(await desktop()), PATH, MINIMAP_UPDATE_REQUEST: requested }
       delete env.NODE_ENV
       if (signal.aborted) return { ended: Promise.resolve(0) }
       say(`Starte ${git(['rev-parse', '--short', 'HEAD']).stdout.trim()}`)
-      child = spawn('npm', ['run', 'dev'], { cwd: worktree, env, stdio: 'inherit' })
+      const app = spawn('npm', ['run', 'dev'], { cwd: worktree, env, stdio: 'inherit' })
+      child = app
       const ended = new Promise((done) => {
-        child.on('error', () => done(1))
-        child.on('exit', (code) => done(code ?? 1))
+        app.on('error', () => done(1))
+        app.on('exit', (code) => done(code ?? 1))
       })
       return { ended }
     }
