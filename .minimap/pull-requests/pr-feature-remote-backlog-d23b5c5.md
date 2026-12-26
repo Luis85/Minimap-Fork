@@ -10,7 +10,7 @@ collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "feature/remote-backlog"
-base: "feature/idee-bis-backlog"
+base: "feature/watcher"
 worktree: ".claude/worktrees/feature-remote-backlog"
 created_at: "2026-12-26T11:59:07.129Z"
 updated_at: "2026-12-26T12:04:56.480Z"
@@ -82,6 +82,8 @@ flowchart TD
 
 **Vorhaben:** Von unterwegs weiterarbeiten
 
+**Basis im Umsetzungsstack:** #383 (feature/watcher).
+
 ## Tickets
 
 Noch keine Umsetzungstickets. [Entwurf und Abnahme A1–A6](https://github.com/MichaelKayos/Minimap/blob/feature/remote-backlog/.scratch/remote-control/specs/backlog.md)
@@ -100,7 +102,7 @@ Kompatibilität der bestehenden Epic-Konfiguration und der PR-Einträge ohne Git
 <details>
 <summary>Für Reviewer</summary>
 
-- Aufbau auf #372 und Beitrag zum Zielbild #386.
+- Beitrag zum Zielbild #386.
 - Heute liest das Backlog die PRs aus Git-Branches. Der Entwurf macht die lokalen Dateien zur gemeinsamen Grundlage aller drei Bereiche.
 - Ein Revert entfernt nur Entwurf, Verweis und PR-Eintrag. Keine Bestandsdaten werden migriert.
 
