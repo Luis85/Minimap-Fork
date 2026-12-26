@@ -8,7 +8,7 @@ Geprüft als Probe-Merge der ersten drei Lieferungen auf `stand-m2` `2b62f33dcfc
 | M2-48, Antworten zu `prototype` und `constructor` (agent-driven-interactions/83) | `eef9401081cfc82f0db4cd98efe08ef90172411e` | mergebar |
 | Entscheidungen E297 und E298 | `0a9a00bf0a29a73c50fe420e81d7eb2365f91498` | mergebar |
 | Erwartung im Azure-Test zu nicht lesbaren Akten (M2-64) | `4d73e003db8ed9585757c51087c4e0d2e4a71476` | mergebar, hier nur gelesen |
-| Tickets workflow-board/92 und agenten-zugriff/69 | `03c148f0707ee3aa320f3cfb2120f288d9ef9403` | mergebar |
+| Tickets workflow-board/92, agenten-zugriff/69 und native-pull-requests/33 (REL-146) | `dc03dd51419bad3651a42f7dafe534e51f4f4c90` | mergebar |
 
 - **M2-60:** Nur Testaufbau. Die nachgebauten Ordner tragen jetzt, was echtes Git auch hat; keine Prüfung ist abgeschwächt.
 - **M2-48:** Alle sieben Kriterien am Code und an den Tests nachgelesen. Gespeicherte Fragen bleiben lesbar, neue mit so einer Kennung werden mit Pfad abgewiesen, nicht erlaubte Feldnamen nennt der Rahmen.
