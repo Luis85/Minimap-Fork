@@ -78,7 +78,15 @@ describe.skipIf(process.platform === 'win32')('Verdeckter Code ohne Paket', { ti
     expect(judge(['kasse/05-bon-drucken'])).toEqual({ result: 'bestanden', open: undefined })
   })
 
-  it('zählt ein Ticket, das ein anderes unter derselben Nummer ablöste, nur bis dahin', () => {
+  it('hält an, wenn es danach anders hieß und ein neues Ticket seinen alten Namen bekam', () => {
+    const { at, change, judge } = numbering()
+    const merged = at.commit({ ...CODE('rabatt'), [RABATT]: TEXT('Rabatt') }, 'kasse/05 in stand gemergt')
+    change('Ticket umbenannt', ['mv', RABATT, BON])
+    at.commit({ [RABATT]: '# Ein neues Ticket\n' }, 'Neues Ticket')
+    expect(judge(['kasse/05-bon']).open).toContain(merged.slice(0, 10))
+  })
+
+  it('hält an, wenn ein anderes Ticket es unter derselben Nummer ablöste, davor und danach', () => {
     const { at, change, judge } = numbering()
     const before = at.commit({ ...CODE('rabatt'), [RABATT]: TEXT('Rabatt') }, 'kasse/05: Rabatt')
     at.write(BON, TEXT('Bon'))
@@ -86,8 +94,33 @@ describe.skipIf(process.platform === 'win32')('Verdeckter Code ohne Paket', { ti
     const after = at.commit(CODE('bon'), 'kasse/05: Bon')
     const { open } = judge(['kasse/05-bon'])
     expect(open).toContain(before.slice(0, 10))
-    expect(open).not.toContain(after.slice(0, 10))
+    expect(open).toContain(after.slice(0, 10))
   })
+
+  it('hält an, wenn die Datei zwar umbenannt, aber zu einem Zehntel oder mehr umgeschrieben wurde', () => {
+    const { at, change, judge } = numbering()
+    const merged = at.commit({ ...CODE('rabatt'), [RABATT]: TEXT('Rabatt') }, 'kasse/05 in stand gemergt')
+    at.write(BON, TEXT('Rabatt').replaceAll(/Rabatt 1\d$/gmu, 'Bon'))
+    change('Neu geschnitten', ['rm', '-q', RABATT])
+    expect(judge(['kasse/05-bon']).open).toContain(merged.slice(0, 10))
+  })
+
+  it.each(["Merge branch 'kasse-05'", 'kasse/05 in stand gemergt'])(
+    'hält an, wenn der Branch älter ist als die Ablösung: %s',
+    (message) => {
+      const { at, merge, judge } = merging()
+      at.commit({ [RABATT]: TEXT('Rabatt') }, 'Ticket')
+      at.git('switch', '-q', '-c', 'kasse-05')
+      at.commit(CODE('rabatt'), 'Rabatt gebaut')
+      at.git('switch', '-q', 'pr-12/stand')
+      at.git('rm', '-q', RABATT)
+      at.commit({ [BON]: TEXT('Bon'), [RABATT.replace('05-', '08-')]: '# Rabatt, neu gefasst\n' }, 'Neu geschnitten')
+      const cut = merge('kasse-05', message)
+      const { result, open } = judge({ id: 'bon', tickets: ['kasse/05-bon'], cutReview: free(cut) })
+      expect(result).toBe('unvollständig')
+      expect(open).toContain(cut.slice(0, 10))
+    }
+  )
 
   it.each(['kasse/05 in stand gemergt', "Merge branch 'kasse-05-befunde'"])(
     'gehört er einem Paket, das alle Tickets mit der Nummer trägt: %s',
@@ -106,22 +139,22 @@ describe.skipIf(process.platform === 'win32')('Verdeckter Code ohne Paket', { ti
 
   describe('Ein Merge, der nur Dokumente bringt', () => {
     /** `sammel` holt den geprüften Branch `druck`, ohne dass davon Code übrig bleibt, und der Stand holt `sammel`. */
-    const dropping = (drop: (at: ReturnType<typeof merging>, druck: string) => string) => {
+    const dropping = (drop: (at: ReturnType<typeof merging>, druck: string) => string, file = 'docs/plan.md') => {
       const all = merging()
       const [druck = ''] = all.branch('druck', 'Druck')
       all.at.git('switch', '-q', '-c', 'sammel', all.first)
-      all.at.commit({ 'docs/plan.md': '# Plan\n' }, 'Plan')
+      all.at.commit({ [file]: '# Plan\n' }, 'Plan')
       const dropped = drop(all, druck)
       all.at.git('switch', '-q', 'pr-12/stand')
       return { ...all, dropped, pack: { id: 'druck', commit: druck, review: free(druck) } }
     }
 
-    it.each<[string, Parameters<typeof dropping>[0], Record<string, string>]>([
-      ['beim Mergen', ({ merge }) => merge('druck', 'Stand geholt', {}, ['-s', 'ours']), {}],
+    it.each<[string, Parameters<typeof dropping>[0], string]>([
+      ['beim Mergen', ({ merge }) => merge('druck', 'Stand geholt', {}, ['-s', 'ours']), 'docs/plan.md'],
       [
         'beim Mergen, auch unter einem Merge nur mit Tickets,',
         ({ merge }) => merge('druck', 'Stand geholt', {}, ['-s', 'ours']),
-        { '.scratch/kasse/plan.md': '' }
+        '.scratch/kasse/plan.md'
       ],
       [
         'danach',
@@ -130,11 +163,11 @@ describe.skipIf(process.platform === 'win32')('Verdeckter Code ohne Paket', { ti
           at.git('-c', 'user.name=t', '-c', 'user.email=t@t', 'revert', '-m', '1', '--no-edit', 'HEAD')
           return at.git('rev-parse', 'HEAD')
         },
-        {}
+        'docs/plan.md'
       ]
-    ])('hält auf, wenn sein Branch geprüften Code %s verwarf, und nennt die Stelle', (_, drop, more) => {
-      const { merge, judge, dropped, pack } = dropping(drop)
-      const cut = merge('sammel', 'Plan gemergt', more)
+    ])('hält auf, wenn sein Branch geprüften Code %s verwarf, und nennt die Stelle', (_, drop, file) => {
+      const { merge, judge, dropped, pack } = dropping(drop, file)
+      const cut = merge('sammel', 'Plan gemergt')
       const { result, open } = judge(pack)
       expect(result).toBe('unvollständig')
       expect(open).toContain(`kein Paket nennt ${cut.slice(0, 10)} „Plan gemergt“ (darin ${dropped.slice(0, 10)} „`)

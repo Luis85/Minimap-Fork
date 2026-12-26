@@ -11,7 +11,7 @@ import { codeWithoutPackage, type FetchesOnly, fetchesOnlyIn, type Stray } from 
 import { bringsStranger, type Plans } from './fremde-tickets.ts'
 import type { Git } from './git.ts'
 import { areasIn, idsIn, namesInside, packagesIn, sameId, wholeWordsIn } from './kennungen-im-text.ts'
-import { meansSame, titleOf, type TitlesAt, titlesSince } from './nummern-im-schnitt.ts'
+import { meansSame, titleOf, titlesSince, type TitlesOf } from './nummern-im-schnitt.ts'
 import { ANY_AREA, looselyNamed, type Named, namedTickets } from './tickets-im-betreff.ts'
 
 /**
@@ -283,7 +283,7 @@ const asideIn = ({ isPlan, brings }: Mention, isDocument: boolean): Trace =>
 
 /** Ob eine Nennung das Ticket `title` mit derselben Nummer meint. */
 type Means = (
-  one: { id: string; title?: string | undefined; hash: string },
+  one: { id: string; title?: string | undefined },
   title: string | undefined
 ) => ReturnType<typeof meansSame>
 
@@ -365,13 +365,13 @@ interface Read {
 /**
  * Was eine Nummer in einem Paket meint. Führt jedes Ticket, das sie tragen könnte, in dieses Paket, ist es gleich, welches gemeint ist.
  */
-function meansIn(names: readonly string[], titlesAt: TitlesAt): Means {
+function meansIn(names: readonly string[], titlesOf: TitlesOf): Means {
   const own = grouped(
     names.flatMap((name) => nameOf(name.toLowerCase()) ?? []),
     ({ id }) => id
   )
-  return ({ id, hash, title: named }, title) => {
-    const titles = titlesAt(id, hash)
+  return ({ id, title: named }, title) => {
+    const titles = titlesOf(id)
     const owned = new Set((own.get(id) ?? []).map(({ file }) => file && titleOf(file)))
     return titles.length && titles.every((one) => owned.has(one)) ? 'gebaut' : meansSame(named, title, titles)
   }
@@ -392,31 +392,31 @@ function ownedIn({
   tickets: { isArea },
   known: { sought, merges }
 }: Read) {
-  const titlesAt = titlesSince(root, git, { base, commit })
-  const packs = sought.map((names) => ({ names, means: meansIn(names, titlesAt) }))
+  const titlesOf = titlesSince(root, git, { base, commit })
+  const packs = sought.map((names) => ({ names, means: meansIn(names, titlesOf) }))
   const bringing = new Set(
     packs
       .flatMap(({ names, means }) => names.flatMap((name) => tracesOf(name, told, board, means)?.traces ?? []))
       .flatMap(({ trace, hash }) => (trace === 'gebaut' ? hash : []))
   )
-  const plansAt = (hash: string): Plans => ({
+  const plans: Plans = {
     isArea,
     isPlanned(one) {
       const { id, title } = lowered(one)
       return packs.some(({ names, means }) =>
         names.some((name) => {
           const own = nameOf(name.toLowerCase())
-          return own?.id === id && means({ id, title, hash }, own.file && titleOf(own.file)) === 'gebaut'
+          return own?.id === id && means({ id, title }, own.file && titleOf(own.file)) === 'gebaut'
         })
       )
     },
     isTitle(one) {
       const { id, title } = lowered(one)
-      return title !== undefined && titlesAt(id, hash).includes(title)
+      return title !== undefined && titlesOf(id).includes(title)
     }
-  })
+  }
   const strange = new Set(
-    changes.flatMap(({ hash, subject }) => (bringing.has(hash) && bringsStranger(subject, plansAt(hash)) ? hash : []))
+    changes.flatMap(({ hash, subject }) => (bringing.has(hash) && bringsStranger(subject, plans) ? hash : []))
   )
   return (hash: string): boolean => merges.has(hash) || (bringing.has(hash) && !strange.has(hash))
 }
