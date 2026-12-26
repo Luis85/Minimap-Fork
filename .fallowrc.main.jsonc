@@ -129,6 +129,12 @@
         "publicFiles": ["src/main/mcp-endpoint/index.ts"]
       },
       { "name": "menu", "patterns": ["src/main/menu/**"], "publicFiles": ["src/main/menu/index.ts"] },
+      // Der Dienst der Projektkarte je Umgebung (workflow-board/71): liest Board, Sessions und Pull Requests zusammen.
+      {
+        "name": "project-map",
+        "patterns": ["src/main/project-map/**"],
+        "publicFiles": ["src/main/project-map/index.ts"]
+      },
       { "name": "prompts", "patterns": ["src/main/prompts/**"], "publicFiles": ["src/main/prompts/index.ts"] },
       { "name": "providers", "patterns": ["src/main/providers/**"], "publicFiles": ["src/main/providers/index.ts"] },
       { "name": "quit", "patterns": ["src/main/quit/**"], "publicFiles": ["src/main/quit/index.ts"] },
@@ -267,6 +273,7 @@
       // Arbeitsstände (M15): nur Ports, kein anderer Ordner.
       { "from": "work-contexts", "allow": [] },
       { "from": "pull-requests", "allow": ["work-contexts", "workflows"] },
+      { "from": "project-map", "allow": ["page", "pull-requests", "sessions", "workflow"] },
       { "from": "studio", "allow": ["page", "providers"] },
       // Die Assistenten kennen das Studio nicht, nur den Ordner `.minimap/studio` aus shared und die Anbieter.
       { "from": "studio-assistants", "allow": ["providers"] },
@@ -444,6 +451,7 @@
           "local-agent",
           "mcp-endpoint",
           "menu",
+          "project-map",
           "prompts",
           "providers",
           "quit",

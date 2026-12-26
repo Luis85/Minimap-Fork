@@ -43,13 +43,10 @@ const SILENT = [
   'src/shared/contract/interviews.ts',
   'src/shared/contract/outside-import.ts',
   'src/shared/contract/personas.ts',
-  'src/shared/contract/project-map.ts',
   'src/shared/contract/providers.ts',
   'src/shared/contract/pull-requests.ts',
   'src/shared/contract/research-pool.ts',
-  'src/shared/contract/workflow-assistant.ts',
-  'src/shared/contract/workflow-review.ts',
-  'src/shared/contract/workflows.ts'
+  'src/shared/contract/workflow-review.ts'
 ]
 
 const BOUNDARIES = ['src/main/ports/*.ts', 'src/shared/contract/*.ts', 'src/main/*/index.ts']

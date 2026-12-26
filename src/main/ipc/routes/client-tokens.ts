@@ -1,85 +1,57 @@
 /**
- * Anfragen der benannten Client-Tokens (agenten-zugriff/15, Q3): jede gilt nur für die Umgebung des rufenden
- * Fensters, verglichen wie im Register der Zugriffe (`sameFolder`). Ohne Umgebung (Startseite) ist die Liste leer,
- * und Anlegen oder Widerrufen geht nicht. Den Klartext eines neuen Tokens gibt nur `create` zurück; hier wird er
- * weder protokolliert noch gehalten.
+ * Anfragen der benannten Client-Tokens (agenten-zugriff/15, Q3): jede gilt nur für die Umgebung des rufenden Fensters.
+ * Ohne Umgebung (Startseite) ist die Liste leer, und Anlegen oder Widerrufen geht nicht. Beides sind Operationen, die nur
+ * der Mensch auslöst (agenten-zugriff/44): Die Route fragt das Tor und gibt den Klartext eines neuen Tokens an das
+ * Fenster weiter; hier wird er weder protokolliert noch gehalten.
  */
 import {
+  clientTokensCreate,
+  clientTokensRevoke,
+  type ClientTokenRow
+} from '../../../shared/agent-api/operations/decide-who-has-access'
+import {
   clientTokens as contract,
-  type ClientTokenRow,
-  type CreateClientTokenReason
+  CREATE_CLIENT_TOKEN_REASONS,
+  REVOKE_CLIENT_TOKEN_REASONS
 } from '../../../shared/contract/client-tokens'
-import { pathPlatformFor, sameFolder, type PathPlatform } from '../../../shared/path-containment'
-import type { ClientTokenEntry, ManagedClientTokens } from '../../agent-api'
+import { operationRequest } from '../../../shared/contract/operation-request'
+import { pathPlatformFor } from '../../../shared/path-containment'
+import { clientTokenRowsIn, type ManagedClientTokens } from '../../agent-api'
 import type { HostPlatform } from '../../ports/host-platform'
-import type { WindowRegistry } from '../../ports/window-registry'
 import type { AppRouter } from '../sender'
+import { askGate, reasonFrom, type AgentOperationParts } from './agent-operations'
 
-export type ClientTokenRouteParts = Pick<ManagedClientTokens, 'create' | 'list' | 'revoke'>
+type ClientTokenRouteParts = Pick<ManagedClientTokens, 'list'>
 
 /** Was `RouteDependencies` dafür bekommt. */
 export interface ClientTokensDependencies {
-  /** Die Client-Tokens fremder Clients (agenten-zugriff/15); ohne sie ist die Liste leer, Anlegen geht nicht. */
+  /** Die Client-Tokens fremder Clients (agenten-zugriff/15); ohne sie ist die Liste leer. */
   clientTokens?: ClientTokenRouteParts | undefined
 }
-
-type CreateRefusal = Extract<Awaited<ReturnType<ClientTokenRouteParts['create']>>, { reason: unknown }>['reason']
-
-const rowOf = ({ clientId, name, hint, createdAt }: ClientTokenEntry): ClientTokenRow => ({
-  clientId,
-  name,
-  hint,
-  createdAt
-})
-
-/** Die Zeilen der Client-Tokens einer Umgebung, älteste zuerst; für `list` und `client-tokens.changed`. */
-export function clientTokenRowsIn(
-  entries: readonly ClientTokenEntry[],
-  environment: string,
-  platform: PathPlatform
-): ClientTokenRow[] {
-  return entries
-    .filter((entry) => sameFolder(entry.environment, environment, platform))
-    .sort((a, b) => a.createdAt - b.createdAt)
-    .map(rowOf)
-}
-
-/** Der Grund für das Fenster: Ein Journal, das sich nicht schreiben lässt, heißt dort „Nicht gespeichert“. */
-const createReason = (reason: CreateRefusal): CreateClientTokenReason =>
-  reason === 'unknown-client' || reason === 'not-recorded' ? 'write-failed' : reason
 
 export function routeClientTokens(
   router: AppRouter,
   parts: ClientTokenRouteParts | undefined,
-  registry: Pick<WindowRegistry, 'environmentOf'>,
+  operations: AgentOperationParts,
   platformId: HostPlatform['id']
 ) {
   const platform = pathPlatformFor(platformId)
-  const environmentOf = (sender: Parameters<WindowRegistry['environmentOf']>[0]) => registry.environmentOf(sender)?.path
-  const rowsIn = (environment: string): ClientTokenRow[] =>
-    clientTokenRowsIn(parts?.list() ?? [], environment, platform)
+  const askCreate = askGate(operations, operationRequest(clientTokensCreate))
+  const askRevoke = askGate(operations, operationRequest(clientTokensRevoke))
   return router.area(contract, {
-    list: (_input, sender) => {
-      const environment = environmentOf(sender)
-      return environment ? rowsIn(environment) : []
+    list: (_input, sender): ClientTokenRow[] => {
+      const environment = operations.registry.environmentOf(sender)?.path
+      return environment ? clientTokenRowsIn(parts?.list() ?? [], environment, platform) : []
     },
-    create: async ({ name }, sender) => {
-      const environment = environmentOf(sender)
-      if (!environment) return { reason: 'no-environment' as const }
-      if (!parts) return { reason: 'not-loaded' as const }
-      const created = await parts.create(name, environment, 'window-token')
-      if ('reason' in created) return { reason: createReason(created.reason) }
-      return { token: created.token, entry: rowOf(created.entry) }
+    create: async (input, sender) => {
+      const answer = await askCreate(input, sender)
+      if (!('reason' in answer)) return answer.value
+      return { reason: reasonFrom(CREATE_CLIENT_TOKEN_REASONS, answer.reason) ?? ('write-failed' as const) }
     },
-    revoke: async ({ clientId }, sender) => {
-      const environment = environmentOf(sender)
-      if (!environment) return { reason: 'no-environment' as const }
-      if (!parts) return { reason: 'not-loaded' as const }
-      if (!rowsIn(environment).some((entry) => entry.clientId === clientId))
-        return { reason: 'unknown-client' as const }
-      const revoked = await parts.revoke(clientId, 'window-token')
-      if (!('reason' in revoked)) return revoked
-      return revoked.reason === 'invalid-name' ? { reason: 'write-failed' as const } : { reason: revoked.reason }
+    revoke: async (input, sender) => {
+      const answer = await askRevoke(input, sender)
+      if (!('reason' in answer)) return { ok: true as const }
+      return { reason: reasonFrom(REVOKE_CLIENT_TOKEN_REASONS, answer.reason) ?? ('write-failed' as const) }
     }
   })
 }

@@ -18,3 +18,12 @@ export function imageAnswer(
   const data = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString('base64')
   return { info: { mimeType, width: size.width, height: size.height }, images: [{ mimeType, data }] }
 }
+
+/**
+ * Ein Bild aus einer Datei des Nutzers als Inhalt einer Antwort (workflow-board/71). Ob die Antwort zu groß wird, prüft
+ * das Gesicht: Das Fenster bekommt dasselbe Bild ohne diese Grenze.
+ */
+export const fileImage = (bytes: Uint8Array, mimeType: McpImage['mimeType']): McpImage => ({
+  mimeType,
+  data: Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString('base64')
+})

@@ -35,7 +35,7 @@ it('verschont mit „Fortsetzen“ am aufgerufenen Lauf die ganze Familie', asyn
   const context = await calling()
   await context.halt()
   const { runId, checkpoints } = context.run('kind')
-  await context.monitor.control({ kind: 'resume', runId, sequence: checkpoints.length }, context.page)
+  await context.monitor.control({ kind: 'resume', runId, sequence: checkpoints.length })
   expect(context.spare.mock.calls).toEqual([[context.run('def').runId]])
   expect(context.state('kind')?.status).toBe('waiting')
 })

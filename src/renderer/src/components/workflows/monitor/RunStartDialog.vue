@@ -4,7 +4,7 @@ import { useMessages } from '../../../composables/use-i18n'
 import { useWorkflowRunsStore } from '../../../stores/workflow-runs'
 import { useViewStore } from '../../../stores/view'
 import { exampleValue, readRows } from '../../../workflows/forms'
-import { grantsOf, missingCalls } from '../../../workflows/called-grants'
+import { grantOf, missingCalls } from '../../../workflows/called-grants'
 import type { WorkflowDefinition, WorkflowNode } from '../../../../../shared/workflows/model'
 import type { EngineValues } from '../../../../../shared/workflows/engine'
 import RunRights from './RunRights.vue'
@@ -62,10 +62,10 @@ async function start() {
     const field = props.task ? (row.binding ?? row.name) : 'start.' + row.name
     values[field] = parsed
   }
-  const run = { plan: store.plan, keys: [...checked.value], calls: grantsOf(calls.value, called.value), values }
+  const run = { plan: store.plan, values }
   const id = props.task
-    ? await store.testService({ run, nodeId: props.task.id, confirmed: true })
-    : await store.change(run)
+    ? await store.testService({ run, nodeId: props.task.id, confirmed: true }, [...checked.value])
+    : await store.change(run, grantOf(store.plan, checked.value, calls.value, called.value))
   if (id) {
     emit('close')
     await view.navigate({ type: 'workflows', run: id })

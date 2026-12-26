@@ -18,7 +18,7 @@ import type * as v from 'valibot'
 import { ACCESS_REASONS, type GrantLevel } from './access'
 
 /** Die Fassung der öffentlichen API (Hauptnummer.Nebennummer); unabhängig vom `build` der App. */
-export const AGENT_API_VERSION = '1.8'
+export const AGENT_API_VERSION = '1.9'
 
 /** Was eine Operation bewirkt; daraus folgen die Annotationen des MCP-Werkzeugs. */
 export type OperationEffect = 'read' | 'navigate' | 'write'
@@ -28,6 +28,8 @@ export type OperationEffect = 'read' | 'navigate' | 'write'
  * - `unknown-operation`, `invalid-input`: keine solche Operation, oder die Eingabe passt nicht zum Schema.
  * - `no-caller`: Minimap erkennt den Aufrufer nicht (kein gültiges Token, Ticket 15).
  * - die Gründe des Zugriffs (`ACCESS_REASONS`, Ticket 07).
+ * - `human-only`: Nur der Mensch löst die Operation aus (`callers: 'human'`); jeder andere Aufrufer bekommt ihn, gleich
+ *   mit welcher Stufe, und es entsteht keine Anfrage (agenten-zugriff/44).
  * - `app-not-running`, `api-version-mismatch`: für die CLI und die lokale Tür (Ticket 16); `server-disabled`: Der
  *   Schalter `mcpServerMinimap` ist aus, auch für laufende Sessions (Ticket 14).
  * - `extension-off`: Die Kern-Erweiterung der Operation ist aus, global oder für die Umgebung des Aufrufers (Ticket 24).
@@ -42,6 +44,7 @@ export const AGENT_API_REASONS = [
   'invalid-input',
   'no-caller',
   ...ACCESS_REASONS,
+  'human-only',
   'app-not-running',
   'server-disabled',
   'extension-off',
@@ -61,7 +64,7 @@ type ReasonClass = keyof typeof REASON_EXIT_CODES
  * Die Klasse eines eigenen Grundes: `absent` (nicht da), `conflict` (der Stand hat sich seit dem Lesen geändert) oder
  * `other`. Eingabe, Zugriff und App sind Sache des Tors.
  */
-type OwnReasonClass = Extract<ReasonClass, 'absent' | 'conflict' | 'other'>
+export type OwnReasonClass = Extract<ReasonClass, 'absent' | 'conflict' | 'other'>
 
 const GENERAL_CLASSES: Readonly<Record<AgentApiReason, ReasonClass>> = {
   'unknown-operation': 'input',
@@ -71,6 +74,7 @@ const GENERAL_CLASSES: Readonly<Record<AgentApiReason, ReasonClass>> = {
     (typeof ACCESS_REASONS)[number],
     'access'
   >),
+  'human-only': 'access',
   'app-not-running': 'app',
   'server-disabled': 'app',
   'extension-off': 'app',
@@ -130,13 +134,13 @@ interface OperationBase<Id extends OperationIdText, Input extends AnySchema, Rea
    * Wer sie rufen darf; ohne Angabe jeder mit der Stufe. Beides zugleich geht nicht (E145).
    * - `own-runs`: nur Läufe, die Minimap selbst führt (Token mit Lauf, agenten-zugriff/25). Andere erkannte Aufrufer
    *   sehen sie nicht und bekommen `no-access`, ohne Anfrage an den Nutzer.
-   * - `human`: nur der Mensch löst sie aus. **Das Tor weist damit noch niemanden ab;** das baut agenten-zugriff/44.
+   * - `human`: nur der Mensch löst sie aus, am Fenster (`owner`). Andere sehen sie nicht und bekommen `human-only`, mit
+   *   jeder Stufe und ohne Anfrage (agenten-zugriff/44).
    */
   readonly callers?: 'own-runs' | 'human'
   /**
    * `false`: Fehlt dem Aufrufer die Stufe, lehnt das Tor ab, ohne beim Nutzer anzufragen (E184). Nur für den Katalog
-   * selbst: Sonst erführe der Nutzer nie, dass jemand Zugriff braucht. Bis das Tor „nur der Mensch“ abweist
-   * (agenten-zugriff/44), auch für `access.journal`, denn dort hilft keine Stufe.
+   * selbst: Sonst erführe der Nutzer nie, dass jemand Zugriff braucht.
    */
   readonly asksForAccess?: false
   /**
@@ -210,7 +214,8 @@ export interface AgentStream<
 export type AgentOperation = AgentCall | AgentStream
 
 /** Antwortet die Operation einmal? Nur dann kann sie ein Werkzeug über MCP sein (`traitsOf`). */
-export const isCall = (operation: AgentOperation): operation is AgentCall => operation.kind !== 'stream'
+export const isCall = <Op extends AgentOperation>(operation: Op): operation is Extract<Op, AgentCall> =>
+  operation.kind !== 'stream'
 
 /** Schickt die Operation einen Strom? */
 export const isStream = (operation: AgentOperation): operation is AgentStream => operation.kind === 'stream'
@@ -252,6 +257,15 @@ export function defineOperation<
   Change extends AnySchema,
   const Reason extends string
 >(operation: AgentStream<Id, Input, Snapshot, Change, Reason>): AgentStream<Id, Input, Snapshot, Change, Reason>
+// Der Typ behält `wholeProfile`: Nur deren Handler sieht einen Aufrufer ohne Umgebung (`CallerFor` am Tor).
+export function defineOperation<
+  const Id extends OperationIdText,
+  Input extends AnySchema,
+  Output extends AnySchema,
+  const Reason extends string
+>(
+  operation: AgentCall<Id, Input, Output, Reason> & { readonly wholeProfile: true }
+): AgentCall<Id, Input, Output, Reason> & { readonly wholeProfile: true }
 export function defineOperation<
   const Id extends OperationIdText,
   Input extends AnySchema,

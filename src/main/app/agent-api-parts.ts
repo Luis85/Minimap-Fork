@@ -6,6 +6,7 @@
  * Das Register (`access`, Ticket 17: `access-parts.ts`) und die Erkennung der Aufrufer (`callerOf`, Ticket 15) kommen
  * als Teile herein. Ohne Erkennung gilt `nobodyCalls`: Jeder Aufruf antwortet `no-caller`, kein Handler läuft.
  */
+import type { AbsolutePath } from '../../shared/brands'
 import { KERNEL_OPERATIONS } from '../../shared/agent-api/kernel-operations'
 import { holds, type HeldLines } from '../../shared/util/async-iterable'
 import {
@@ -37,6 +38,8 @@ interface AgentApiWiring {
   operations?: ContributedOperations | undefined
   /** Öffnet die Umgebung des Aufrufers (agenten-zugriff/47); nur im Kern aus `minimap serve`. */
   environmentOpen?: OpensEnvironment | undefined
+  /** Ist diese Umgebung offen? Nur gefragt, wenn eine Erweiterung sie nennt (agenten-zugriff/48). */
+  isOpen?: ((environment: AbsolutePath) => boolean) | undefined
   /** Der Stand der Ansicht je Fenster für Anwendungsfall 1 (`AppWindows.views`, agenten-zugriff/08). */
   views: AgentApiHandlerParts['views']
   /** Die Aufnahme des Fensters für den Blick (`AppParts.windowCapture`, agenten-zugriff/09). */
@@ -49,14 +52,20 @@ interface AgentApiWiring {
   show: Pick<AgentApiHandlerParts, 'steering' | 'files' | 'nameOf'>
   /** Vorschläge für Autopiloten und die Namen der Agenten (workflows/78). */
   autopilots: AgentApiHandlerParts['autopilots']
+  /** Die Ereignisse für `events.subscribe` (agenten-zugriff/42). */
+  events: AgentApiHandlerParts['events']
   /** Was `core.status` über den Kern nennt (agenten-zugriff/34). */
   core: AgentApiHandlerParts['core']
   /** Die Dienste je Umgebung (agenten-zugriff/54). */
   services: AgentApiHandlerParts['services']
+  /** Die Felder der Fenster für `board.show-ticket-copy` (workflow-board/83). */
+  ticketCopies?: AgentApiHandlerParts['ticketCopies']
   /** Der Ordner des Boards einer Umgebung, für `view.show` und `view.capture` (agenten-zugriff/65). */
   boardRoot: NonNullable<AgentApiHandlerParts['boardRoot']>
   /** Das Journal der Erteilungen für `access.journal` (agenten-zugriff/45). */
   grants?: AgentApiHandlerParts['grants']
+  /** Erteilen und die Client-Tokens, was nur der Mensch am Fenster auslöst (agenten-zugriff/44). */
+  deciding?: Pick<AgentApiHandlerParts, 'granting' | 'clientTokens'>
 }
 
 /** Der Schalter `mcpServerMinimap`: sein Stand und jede Änderung. */
@@ -173,16 +182,20 @@ export function composeAgentApi(parts: AgentApiWiring): { gate: AgentApiGate } &
       shownFiles: parts.shownFiles,
       ecsModel: parts.ecsModel,
       autopilots: parts.autopilots,
+      events: parts.events,
       core: parts.core,
       services: parts.services,
+      ticketCopies: parts.ticketCopies,
       boardRoot: parts.boardRoot,
       grants: parts.grants,
       catalog: { available: (caller) => gate.available(caller) },
+      ...parts.deciding,
       ...parts.show
     }),
     access: parts.access,
     contributed: parts.operations,
-    environmentOpen: parts.environmentOpen
+    environmentOpen: parts.environmentOpen,
+    isOpen: parts.isOpen
   })
   const mounted = mountWhileOn({
     endpoint: parts.endpoint,

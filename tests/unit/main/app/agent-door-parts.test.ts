@@ -14,7 +14,8 @@ const handlers: OperationHandlers<Example> = {
   'demo.echo': {
     scope: callerScope,
     run: async ({ caller, input }) => {
-      const by = caller.kind === 'external' ? caller.connection : caller.kind === 'owner' ? 'owner' : caller.agentId
+      const by =
+        caller.kind === 'external' ? caller.connection : caller.kind === 'minimap-agent' ? caller.agentId : caller.kind
       return { ok: true, value: { said: `${by}:${input.text}` } }
     }
   },

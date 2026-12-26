@@ -99,7 +99,7 @@ type Details = ({ ok: true } & WorktreeDetails) | { ok: false; reason: WorktreeD
 type TicketWorktree = string | { reason: 'worktree-missing' | 'git-unavailable' } | undefined
 
 export interface GitWorktrees {
-  /** Die Ordner der Worktrees der Umgebung, solange ein Fenster sie beobachtet, dazu gerade angelegte. */
+  /** Die Ordner der Worktrees der Umgebung, solange ihr ein Fenster oder ein Dienst folgt, dazu gerade angelegte. */
   rootsOf(environmentPath: string): readonly string[]
   /** Die entfernten Worktrees der Umgebung: Ihre Sessions gehören weiter zu ihr. */
   removedOf(environmentPath: string): string[]
@@ -114,6 +114,10 @@ export interface GitWorktrees {
   viewsOf(environmentPath: string): readonly ViewWithChanges[]
   hasViews(environmentPath: string): boolean
   onViewsChanged(listener: (environmentPath: string) => void): Disposable
+  /** Liest und beobachtet die Worktrees der Umgebung, auch ohne Fenster, bis `dispose` (workflow-board/71). */
+  follow(environmentPath: string): Disposable
+  /** Wartet den ersten Blick ab, wenn der Umgebung jemand folgt; danach sagt `hasViews`, ob er gelang. */
+  looked(environmentPath: string): Promise<void>
   create(
     environmentPath: string,
     request: NewWorktreeRequest,

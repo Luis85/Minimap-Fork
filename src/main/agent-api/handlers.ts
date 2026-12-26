@@ -7,21 +7,41 @@
 import type { KernelOperations } from '../../shared/agent-api/kernel-operations'
 import { accessHandlers, type AccessHandlerParts } from './access/handlers'
 import { autopilotHandlers, type AutopilotHandlerParts } from './autopilots/handlers'
+import { boardChangeHandlers, type BoardChangeHandlerParts } from './board/change-handlers'
 import { boardHandlers, type BoardHandlerParts } from './board/handlers'
+import { boardFeatureHandlers, type BoardFeatureHandlerParts } from './board/feature-handlers'
+import { boardLookUpHandlers, type BoardLookUpHandlerParts } from './board/look-up-handlers'
+import { boardReviewHandlers, type BoardReviewHandlerParts } from './board/review-handlers'
+import { boardReviewWriteHandlers, type BoardReviewWriteHandlerParts } from './board/review-write-handlers'
+import { boardSettingsHandlers, type BoardSettingsHandlerParts } from './board/settings-handlers'
+import { boardWatchHandlers, type BoardWatchHandlerParts } from './board/watch-handlers'
+import { ticketCopyHandlers, type TicketCopyHandlerParts } from './board/ticket-copy-handlers'
 import { catalogHandlers, type CatalogHandlerParts } from './catalog/handlers'
 import { coreHandlers, type CoreHandlerParts } from './core/handlers'
 import { ecsDecisionHandlers } from './ecs/decision-handlers'
 import { ecsHandlers, type EcsHandlerParts } from './ecs/handlers'
+import { eventHandlers, type EventHandlerParts } from './events/handlers'
 import type { OperationHandlers } from './gate'
+import { projectKitHandlers, type ProjectKitHandlerParts } from './project-kit/handlers'
 import { showHandlers, type ShowHandlerParts } from './show/handlers'
 import { viewHandlers, type ViewHandlerParts } from './view/handlers'
+import { workflowAssistantHandlers, type WorkflowAssistantHandlerParts } from './workflows/assistant-handlers'
+import { workflowReadingHandlers, type WorkflowReadingHandlerParts } from './workflows/reading-handlers'
+import { workflowRightsHandlers } from './workflows/rights-handlers'
+import type { WorkflowRunHandlerParts } from './workflows/ask-runs'
+import { workflowRunHandlers } from './workflows/run-handlers'
+import { workflowStartHandlers } from './workflows/start-handlers'
+import { workflowSteerHandlers } from './workflows/steer-handlers'
 
 /**
  * Was die Handler aus dem Kern brauchen: Anwendungsfall 1 den Stand der Ansicht je Fenster (agenten-zugriff/08),
  * Anwendungsfall 2 dazu den Weg zu einem Fenster, die Dateien und die Namen der Aufrufer (agenten-zugriff/10), das ECS
  * das Produktmodell der Umgebung (studio-ecs/33), die Autopiloten den Dienst der Vorschläge (workflows/78),
  * `core.status` Fassung, Fenster und die Einträge der Zugriffe (agenten-zugriff/34), `catalog.*` die Auskunft des Tors, was ein Aufrufer sieht (agenten-zugriff/39),
- * `board.*` die Dienste seiner Umgebung (agenten-zugriff/54), `access.journal` das Journal der Erteilungen (agenten-zugriff/45).
+ * `board.*` und `workflows.*` die Dienste seiner Umgebung (agenten-zugriff/54), `access.journal` das Journal der Erteilungen (agenten-zugriff/45),
+ * `access.grant`, `access.pre-grant` und `client-tokens.*` das Register und die Client-Tokens (agenten-zugriff/44),
+ * `events.subscribe` den Strom der Ereignisse und ihr Journal (agenten-zugriff/42),
+ * `project-kit.*` den Dienst des Projekt-Kits der Umgebung (geteilte-domaene/11).
  */
 export type AgentApiHandlerParts = ViewHandlerParts &
   ShowHandlerParts &
@@ -29,6 +49,19 @@ export type AgentApiHandlerParts = ViewHandlerParts &
   CoreHandlerParts &
   CatalogHandlerParts &
   BoardHandlerParts &
+  BoardChangeHandlerParts &
+  BoardFeatureHandlerParts &
+  BoardSettingsHandlerParts &
+  EventHandlerParts &
+  ProjectKitHandlerParts &
+  BoardWatchHandlerParts &
+  BoardLookUpHandlerParts &
+  BoardReviewHandlerParts &
+  BoardReviewWriteHandlerParts &
+  TicketCopyHandlerParts &
+  WorkflowReadingHandlerParts &
+  WorkflowRunHandlerParts &
+  WorkflowAssistantHandlerParts &
   AccessHandlerParts & { autopilots: AutopilotHandlerParts }
 
 export function agentApiHandlers(parts: AgentApiHandlerParts): OperationHandlers<KernelOperations> {
@@ -41,6 +74,22 @@ export function agentApiHandlers(parts: AgentApiHandlerParts): OperationHandlers
     ...coreHandlers(parts),
     ...catalogHandlers(parts),
     ...boardHandlers(parts),
-    ...accessHandlers(parts)
+    ...boardChangeHandlers(parts),
+    ...boardFeatureHandlers(parts),
+    ...boardSettingsHandlers(parts),
+    ...boardWatchHandlers(parts),
+    ...boardLookUpHandlers(parts),
+    ...boardReviewHandlers(parts),
+    ...boardReviewWriteHandlers(parts),
+    ...ticketCopyHandlers(parts),
+    ...workflowReadingHandlers(parts),
+    ...workflowRunHandlers(parts),
+    ...workflowRightsHandlers(parts),
+    ...workflowStartHandlers(parts),
+    ...workflowSteerHandlers(parts),
+    ...workflowAssistantHandlers(parts),
+    ...accessHandlers(parts),
+    ...eventHandlers(parts),
+    ...projectKitHandlers(parts)
   }
 }

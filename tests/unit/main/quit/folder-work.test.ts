@@ -17,7 +17,13 @@ const session = (over: Partial<Session> = {}) =>
 
 /** Ohne Angabe arbeitet nichts. */
 function setup(
-  over: { terminals?: object; sessions?: object; native?: (inside: Inside) => boolean; extensions?: number } = {}
+  over: {
+    terminals?: object
+    sessions?: object
+    native?: (inside: Inside) => boolean
+    extensions?: number
+    jobs?: number
+  } = {}
 ) {
   const environmentSessions = vi.fn(async (): Promise<Session[]> => [])
   const parts = {
@@ -33,6 +39,7 @@ function setup(
     },
     nativeSessions: { inFolders: { runningIn: (inside: Inside) => (over.native?.(inside) ? 1 : 0) } },
     contributions: { running: () => over.extensions ?? 0 },
+    workflowJobs: () => over.jobs ?? 0,
     claudeOn: () => true,
     log: { error: vi.fn() },
     pathPlatform: pathPlatformFor(process.platform)
@@ -76,7 +83,8 @@ describe('Arbeit in einem Ordner ohne Fenster', () => {
     ],
     ['eine Shell', { terminals: { hasShellsIn: (inside: Inside) => inside(FOLDER) } }],
     ['ein nativer Lauf', { native: (inside) => inside(WITHIN) }],
-    ['Arbeit einer Erweiterung', { extensions: 1 }]
+    ['Arbeit einer Erweiterung', { extensions: 1 }],
+    ['ein Auftrag eines Workflows', { jobs: 1 }]
   ])('%s: Er bleibt offen', async (_case, over) => {
     expect(await setup(over).works()).toBe(true)
   })

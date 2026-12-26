@@ -1,61 +1,45 @@
-import * as v from 'valibot'
-import { profileIdSchema } from '../../../shared/agent-profiles/model'
+/**
+ * Der Assistent der Workflows für ein Fenster (workflow-board/83): Erst stimmt der Nutzer dem Lauf zu, dann fragt die
+ * Route `workflows.ask-assistant` am Tor. Die Operation selbst fragt niemanden (E123).
+ */
+import { workflowsAskAssistant } from '../../../shared/agent-api/operations/ask-the-workflow-assistant'
 import { workflowAssistant } from '../../../shared/contract/workflow-assistant'
 import { messages } from '../../../shared/i18n/current'
-import { relativePath } from '../../../shared/workflow/paths'
-import type { AbsolutePath } from '../../../shared/brands'
-import { readAgentProfile } from '../../agent-profiles'
-import { whileOpen } from '../../page/connection-scope'
-import type { EnvironmentFiles } from '../../ports/environment-files'
-import { askWorkflowAssistant } from '../../workflows'
+import { assistantRefusal } from '../../workflows'
 import type { AppRouter } from '../sender'
+import type { AgentOperationParts } from './agent-operations'
 import type { Assistants } from './assistants'
+import { askOperation } from './gate-answers'
 import { environmentPathIn } from './window'
 
-/** Der Dienst `assistants` des Kerns (erweiterungen/31), geteilt mit den Assistenten des Studios. */
-type Parts = Assistants
-async function known(files: EnvironmentFiles, root: AbsolutePath, kind: 'agent' | 'skill', name: string) {
-  if (kind === 'agent') {
-    const id = name.slice('agent:'.length)
-    if (!name.startsWith('agent:') || !v.is(profileIdSchema, id)) return false
-    const result = await readAgentProfile(files, root, id)
-    return 'profile' in result && !!result.profile
-  }
-  if (!/^[a-zA-Z0-9_-]+$/u.test(name)) return false
-  const entry = relativePath('.claude/skills/' + name + '/SKILL.md')
-  return !!entry && (await files.kind(root, entry, { follow: false })) === 'file'
+/** Der Dienst `assistants` des Kerns (erweiterungen/31), geteilt mit den Assistenten des Studios, und das Tor. */
+type Parts = Pick<Assistants, 'provider' | 'lease' | 'promptText' | 'registry' | 'scopeOf' | 'dialog'> & {
+  operations: AgentOperationParts
 }
+
+const denied = { reason: 'denied' } as const
+
 export function routeWorkflowAssistant(router: AppRouter, parts: Parts) {
   const path = environmentPathIn(parts.registry)
+  const askAssistant = askOperation(parts.operations, workflowsAskAssistant)
   return router.area(workflowAssistant, {
     async ask(input, page) {
       const scope = parts.scopeOf(page)
       const root = path(page)
+      const refused = assistantRefusal(parts, input)
+      if (refused) return refused
       const labels = messages().workflows.canvas.assistant
-      return whileOpen(scope, (signal) =>
-        askWorkflowAssistant(
-          {
-            provider: parts.provider,
-            lease: parts.lease,
-            promptText: parts.promptText,
-            known: (kind, name) => known(parts.files, root, kind, name),
-            async allow() {
-              const decision = await parts.dialog.message(page, {
-                kind: 'question',
-                message: labels.approve,
-                detail: [labels.disclosure, root, input.instructions].join('\n\n'),
-                buttons: [labels.cancel, labels.allow],
-                defaultId: 0,
-                cancelId: 0
-              })
-              return decision === 1 && scope.alive && parts.registry.environmentOf(page)?.path === root
-            }
-          },
-          root,
-          input,
-          signal
-        )
-      )
+      const decision = await parts.dialog.message(page, {
+        kind: 'question',
+        message: labels.approve,
+        detail: [labels.disclosure, root, input.instructions].join('\n\n'),
+        buttons: [labels.cancel, labels.allow],
+        defaultId: 0,
+        cancelId: 0
+      })
+      // Zugestimmt hat er für diesen Ordner; zeigt das Fenster inzwischen einen anderen, gilt es nicht.
+      if (decision !== 1 || !scope.alive || parts.registry.environmentOf(page)?.path !== root) return denied
+      return askAssistant(input, page)
     }
   })
 }

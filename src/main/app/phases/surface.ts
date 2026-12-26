@@ -31,7 +31,7 @@ export function composeSurface(
 ): void {
   const { platform, files } = parts
   const { appFiles, log, own, on, lifecycle, broadcast, profile, settings, language, pty, dialog, system } = base
-  const { scopeOf, scopes, guests, contributions, terminals, board, boardConfig, quit, tray } = core
+  const { scopeOf, scopes, guests, contributions, terminals, quit, tray } = core
   const { userExtensions, previewTickets, events, liveEvents, localEvents, capabilities, startReport } = core
   const { windows, registry, images, sandboxes, opener, diagnostics } = window
   const { git, sessions, nativeSessions, actions, startupStatus, claudeReady } = work
@@ -47,6 +47,7 @@ export function composeSurface(
     hostOf(parts, () => late.get('quitting'), {
       ...{ router, scopes, userExtensions, settings, liveEvents, events, localEvents, log, appFiles },
       ...{ capabilities, platform, language, registry, broadcast, mcpEndpoint: base.mcpEndpoint },
+      operations: contributions.operations,
       diagnostics: { open: base.traces.extensions.open },
       runtime: core.runtimes.host
     })
@@ -83,6 +84,7 @@ export function composeSurface(
   // Was den Kern aus `minimap serve` hält, für jeden Weg dieselbe Prüfung (E263).
   const held = coreHeld({
     ...{ sessions, terminals, nativeSessions, contributions, log, hasOpenWindow: windows.hasOpenWindow },
+    workflowJobs: window.workflowJobs,
     claude: { chosen: () => base.programs.chosen('claude') !== undefined, missing: platform.claudeMissing },
     claudeOn: core.preferences.active,
     environmentOpen: () => opener.openEnvironments().length > 0,
@@ -118,7 +120,6 @@ export function composeSurface(
       ...{ lifecycle, own, failure, on, startReport, language, pty, menu: parts.menu },
       ...{ hosted, tray, windows, registry, startupStatus, quitting, orphans: sandboxes.orphans },
       schemes: { files, previewTickets, images, userExtensions },
-      workflow: { files, board, boardConfig, appFiles, log },
       ...(serve && {
         served: () => {
           if (platform.id !== 'darwin' && shell.watchSessionEnd)

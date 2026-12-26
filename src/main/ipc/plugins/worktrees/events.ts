@@ -7,7 +7,7 @@
  *   gelesen mit `checkout.idOfWorktree` des Ports `Git` beim ersten Blick auf ihn und gemerkt, denn beim Entfernen ist der Ordner
  *   schon weg. Sein Pfad geht nicht hinaus. Lässt sich die Kennung nicht lesen, meldet er nichts und gilt als noch
  *   nicht gesehen.
- * - Die erste Liste einer Umgebung ist der Stand, keine Meldung. Beobachtet kein Fenster mehr (`hasViews` falsch),
+ * - Die erste Liste einer Umgebung ist der Stand, keine Meldung. Folgt ihr niemand mehr, kein Fenster und kein Dienst (`hasViews` falsch),
  *   vergisst sie ihn: Ohne Wächter weiß niemand, was geschah; der nächste Wächter setzt einen neuen Stand.
  * - Fehlt der Ordner der Umgebung, meldet der Wächter eine leere Liste. Das ist kein Entfernen: Sie vergisst den
  *   Stand, und die erste Liste, wenn er wieder da ist, ist der neue.

@@ -42,7 +42,7 @@ describe.each<Language>(['de', 'en'])('%s', (language) => {
   ])('%s', async (name, request) => {
     const { ports, prompts } = replyCapture('{}', language)
     await askWorkflowAssistant(
-      { ...ports, allow: async () => true, known: async () => false },
+      { ...ports, known: async () => false },
       absolutePath('/projekt'),
       request,
       new AbortController().signal

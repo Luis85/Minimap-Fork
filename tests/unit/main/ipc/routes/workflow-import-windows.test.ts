@@ -32,13 +32,13 @@ function setup() {
   const other = join(environment, 'anders') as AbsolutePath
   const shown = new Map<string, AbsolutePath>()
   const scopes = createConnectionScopes(() => {})
-  const watch = { showWorkflow: vi.fn(), refreshWorkflow: vi.fn() }
+  const watch = { refresh: vi.fn() }
   const route = routeHarness((router) =>
     routeWorkflowImport(router, {
       services: servicesWithImport(parts, () => [environment, other]),
       registry: { environmentOf: ({ id }) => ({ path: shown.get(id) ?? environment, name: 'env' }) },
       board: { watch } as never,
-      log: parts.log,
+      log: { error: () => {}, warn: () => {}, info: () => {}, debug: () => {} },
       scopes,
       system: { dialog: { chooseFolder: async () => chosen } }
     })

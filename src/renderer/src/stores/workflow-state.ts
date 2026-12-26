@@ -107,7 +107,7 @@ export const useWorkflowStateStore = defineStore('workflow-state', () => {
   function useConfigState(next: WorkflowConfigState): void {
     config.value = next.config
     configSource.value = next.source
-    configHash.value = next.hash
+    configHash.value = next.revision ?? next.hash
     configProblem.value = next.problem
   }
 
@@ -128,7 +128,9 @@ export const useWorkflowStateStore = defineStore('workflow-state', () => {
       if (result.kind === 'failed')
         return { kind: 'failed', message: text.ticket.writeFailed(fileProblemMessage(result)) }
       useConfigState(result.state)
-      return result.kind === 'saved' ? { kind: 'saved' } : { kind: 'changed', message: text.configSource.changed }
+      if (result.kind === 'saved') return { kind: 'saved' }
+      const { changed, changedLocal } = text.configSource
+      return { kind: 'changed', message: result.state.source === 'repo' ? changed : changedLocal }
     } catch (error) {
       return { kind: 'failed', message: text.ticket.writeFailed(errorText(error)) }
     }

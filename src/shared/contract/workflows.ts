@@ -2,13 +2,17 @@ import * as v from 'valibot'
 import { FILE_REASONS } from '../file-problem'
 import { workflowDefinitionSchema } from '../workflows/model'
 import { triggerSchema } from '../workflows/triggers'
-import type { BpmnMetadata } from '../workflows/bpmn'
+import type { BpmnMetadata } from '../workflows/bpmn/metadata'
 import { none, request, schemaOf } from './define'
 import { name, path } from './values'
 import { skillCommand, skillRemoval, skillRequest, skillStatus, skillWriteResult } from './workflow-skills'
 
-const key = v.pipe(name, v.regex(/^\S+$/))
-const file = v.pipe(name, v.nonEmpty())
+/** Kennung oder Fassung eines Workflows. */
+export const workflowKey = v.pipe(name, v.regex(/^\S+$/))
+/** Der Name einer Datei unter `.minimap/workflows/`. */
+export const workflowFileName = v.pipe(name, v.nonEmpty())
+const key = workflowKey
+const file = workflowFileName
 const base = { file, revision: key }
 const source = { ...base, next: file, id: key }
 const metadata = schemaOf<BpmnMetadata>()(
@@ -33,7 +37,12 @@ const problem = v.object({
   ]),
   created: v.optional(v.string())
 })
-const document = v.object({ file: v.string(), revision: v.string(), definition: workflowDefinitionSchema, metadata })
+export const workflowDocument = v.object({
+  file: v.string(),
+  revision: v.string(),
+  definition: workflowDefinitionSchema,
+  metadata
+})
 const preview = v.object({
   nodes: v.array(v.object({ x: v.number(), y: v.number(), width: v.number(), height: v.number(), kind: v.string() })),
   flows: v.array(v.object({ from: v.number(), to: v.number() }))
@@ -49,8 +58,8 @@ const summary = v.object({
   /** Der Auslöser am Start; `undefined`, wenn er sich nicht lesen lässt. Die Ansicht „Autopiloten“ braucht ihn (workflows/76). */
   trigger: v.optional(triggerSchema)
 })
-const listing = v.object({ items: v.array(summary), problems: v.array(problem) })
-const outcome = v.union([document, problem])
+export const workflowListing = v.object({ items: v.array(summary), problems: v.array(problem) })
+const outcome = v.union([workflowDocument, problem])
 
 // Dieselbe Obergrenze wie beim XML-Import. Zyklische oder nicht serialisierbare Einstellungen ablehnen.
 const definition = v.pipe(
@@ -64,37 +73,42 @@ const definition = v.pipe(
   })
 )
 
-export type WorkflowDocument = v.InferOutput<typeof document>
+export type WorkflowDocument = v.InferOutput<typeof workflowDocument>
 export type LibraryProblem = v.InferOutput<typeof problem>
-export type WorkflowListing = v.InferOutput<typeof listing>
+export type WorkflowListing = v.InferOutput<typeof workflowListing>
 
 export const maxTransferBytes = 4_000_000
-const data = v.pipe(v.string(), v.nonEmpty(), v.maxLength(maxTransferBytes))
+/** Der Text eines Workflows zum Übertragen: XML oder Paket. */
+export const transferText = v.pipe(v.string(), v.nonEmpty(), v.maxLength(maxTransferBytes))
 const kind = v.picklist(['agent', 'skill', 'file', 'secret', 'workflow'])
 const requirement = v.object({ kind, source: path })
-const summaryImport = v.object({
+export const importSummary = v.object({
   name: v.string(),
   personal: v.boolean(),
   requirements: v.array(requirement),
   calls: v.array(v.object({ id: v.string(), version: v.string() }))
 })
 const mapping = v.object({ kind, source: path, target: path })
-const exportRequest = v.object({ ...base, personal: v.boolean(), format: v.picklist(['xml', 'package', 'markdown']) })
+export const exportRequest = v.object({
+  ...base,
+  personal: v.boolean(),
+  format: v.picklist(['xml', 'package', 'markdown'])
+})
 const importRequest = v.object({
-  text: data,
+  text: transferText,
   file,
   id: key,
   activateFor: path,
   mappings: v.pipe(v.array(mapping), v.maxLength(500))
 })
-export type ImportSummary = v.InferOutput<typeof summaryImport>
+export type ImportSummary = v.InferOutput<typeof importSummary>
 export type ExportRequest = v.InferOutput<typeof exportRequest>
 export type ImportRequest = v.InferOutput<typeof importRequest>
 
 export const workflows = {
   inspect: request('workflows.inspect', {
-    in: v.object({ text: data }),
-    out: v.union([summaryImport, problem]),
+    in: v.object({ text: transferText }),
+    out: v.union([importSummary, problem]),
     reads: true
   }),
   exportFile: request('workflows.export-file', {
@@ -103,7 +117,7 @@ export const workflows = {
     reads: true
   }),
   importDraft: request('workflows.import-draft', { in: importRequest, out: outcome }),
-  list: request('workflows.list', { in: none, out: v.union([listing, problem]), reads: true }),
+  list: request('workflows.list', { in: none, out: v.union([workflowListing, problem]), reads: true }),
   open: request('workflows.open', { in: v.object({ file }), out: outcome, reads: true }),
   version: request('workflows.version', { in: v.object({ id: key, version: key }), out: outcome, reads: true }),
   create: request('workflows.create', { in: v.object({ file, definition }), out: outcome }),

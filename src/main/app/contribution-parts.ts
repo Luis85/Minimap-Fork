@@ -49,19 +49,19 @@ export function composeContributions(
       }
     }
   }
-  /** Ein Ordner öffnet: die Beiträge je Ordner, dazu „Zeigen“ im Tray. */
-  function environmentOpened(root: AbsolutePath): Disposable {
-    const opened = contributions.environmentOpened(root)
+  /** Ein Fenster zeigt den Ordner: „Zeigen“ im Tray und die Beiträge, die ein Fenster brauchen; die übrigen hängen an der offenen Umgebung. */
+  function windowOpened(root: AbsolutePath): Disposable {
     // Das Fenster steht schon in der Liste, beim Schließen ist es schon heraus.
+    const held = container.windowOpened(root)
     tray.refresh()
     return {
       dispose() {
-        opened.dispose()
+        held.dispose()
         tray.refresh()
         parts.folders?.().closed(root)
       }
     }
   }
   const capabilities = createCapabilities(() => corePlugins.map(({ id }) => id), undefined, log)
-  return { contributions, capabilities, tray, environmentOpened }
+  return { contributions, capabilities, tray, windowOpened }
 }

@@ -98,7 +98,9 @@ export const gitBar: GitBarMessages = {
     position: (at: number, n: number) => 'File ' + at + ' of ' + n,
     old: (n: number) => 'Old line ' + n,
     new: (n: number) => 'New line ' + n,
-    lines: (n: number) => n + ' ' + (n === 1 ? 'line' : 'lines')
+    lines: (n: number) => n + ' ' + (n === 1 ? 'line' : 'lines'),
+    /** Der eingeklappte Rest eines sehr langen Laufs von Änderungen (geteilte-domaene/11). */
+    changedLines: (n: number) => n + ' changed ' + (n === 1 ? 'line' : 'lines')
   },
   diff: {
     working: 'Working folder',

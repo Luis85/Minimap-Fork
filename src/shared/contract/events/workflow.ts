@@ -10,7 +10,7 @@
  */
 import * as v from 'valibot'
 import { INTERCEPTOR_ID, REJECT_REASON } from '../../extension-api/intercept'
-import { coreEvent, environment } from './define'
+import { coreEvent, environment, forCallers } from './define'
 
 /** Die Kennung eines Laufs, gleich welcher Art (Workflow, Autopilot, Agent). */
 const runId = v.pipe(v.string(), v.nonEmpty(), v.maxLength(4_096), v.brand('RunId'))
@@ -48,7 +48,7 @@ const rejection = { by: v.optional(interceptorId), reason: v.optional(rejectReas
 // nennen immer die Umgebung, denn eine Kennung gilt nur innerhalb eines Journals.
 const runRef = { environment: v.optional(environment), run: runId }
 
-export const workflowEvents = [
+export const workflowEvents = forCallers([
   coreEvent(
     'workflow.run-started',
     'A workflow run started and its first checkpoint is in the run journal.',
@@ -120,4 +120,4 @@ export const workflowEvents = [
     },
     { environment: '/projects/demo', workflow: 'release-check', state: 'active' }
   )
-] as const
+])

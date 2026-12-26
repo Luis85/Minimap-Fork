@@ -173,7 +173,7 @@ export async function observe(
 }
 
 /** Einmal je Öffnen der Umgebung: den Zustand mit dem Stempel vergleichen; `kind: 'event'` liest nach (`replay.ts`). */
-export async function catchUp(row: Activation, source: TriggerSources, all: WorkflowRun[]): Promise<Found> {
+export async function catchUpActivation(row: Activation, source: TriggerSources, all: WorkflowRun[]): Promise<Found> {
   const update = await compare(row, source, all)
   if (update === 'unreadable') return update
   const latest = source.latest?.()
