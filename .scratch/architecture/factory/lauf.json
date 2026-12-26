@@ -1054,11 +1054,11 @@
     }
   ],
   "summary": {
-    "updated": "2026-12-26T00:07:42Z",
+    "updated": "2026-12-26T00:09:55Z",
     "headline": "Es geht voran, aber zu viel Kraft fließt in Prüfen, Nachbessern und Verwalten statt in neue Tickets.",
     "where": [
-      "Die ersten Stände von Umbau und App-Rahmen sind geprüft und auf ihre Pull Requests im Hauptprojekt übertragen. In main sind sie noch nicht.",
-      "Am zweiten Meilenstein des Umbaus kamen seit dem Abend dazu: ein Kern je Profil, eigene Zugänge für Skripte, der Betrieb unter Linux ohne Anzeige, Tickets ohne Fenster und die gemeinsame Tür für Fenster und Agenten.",
+      "Die ersten Stände von Umbau und App-Rahmen sind geprüft und auf ihre Pull Requests im Hauptprojekt übertragen, die CI ist dort als Entwurf grün. In main sind sie noch nicht.",
+      "Als Nächstes wird „Minimap läuft ohne Fenster“ für sich eingefroren und freigegeben, statt auf den ganzen zweiten Meilenstein zu warten.",
       "Beim App-Rahmen sind das Register für Ansichten und die Gruppe „Immer an“ geprüft und werden gerade aufgenommen."
     ],
     "stuck": [
@@ -1101,8 +1101,8 @@
         },
         {
           "title": "2 · Minimap läuft ohne Fenster, Board über die Kommandozeile",
-          "total": 37,
-          "built": 13,
+          "total": 41,
+          "built": 15,
           "proven": 0,
           "delivered": 0,
           "tickets": [
@@ -1142,7 +1142,11 @@
             "workflow-board/84",
             "workflow-board/85",
             "workflow-board/86",
-            "workflow-board/87"
+            "workflow-board/87",
+            "agenten-zugriff/65",
+            "agenten-zugriff/68",
+            "erweiterungen/96",
+            "erweiterungen/97"
           ]
         },
         {
@@ -1370,23 +1374,19 @@
       "metrics": {
         "next": "sechs sind im Bau und geben die nächsten frei",
         "yours": 0,
-        "ready": 1,
-        "criteria": {
-          "done": 0,
-          "total": 1499
-        },
+        "ready": 2,
         "areas": [
           {
             "id": "erweiterungen",
             "title": "Erweiterungen",
-            "total": 42,
-            "built": 1
+            "total": 44,
+            "built": 2
           },
           {
             "id": "agenten-zugriff",
             "title": "Zugang für Agenten",
-            "total": 33,
-            "built": 15
+            "total": 35,
+            "built": 16
           },
           {
             "id": "sessions",
@@ -1649,8 +1649,10 @@
     "agenten-zugriff/43": "2026-12-25T23:36:04Z",
     "agenten-zugriff/50": "2026-12-25T23:36:04Z",
     "agenten-zugriff/58": "2026-12-25T10:46:03Z",
+    "agenten-zugriff/68": "2026-12-25T23:04:15Z",
     "agents-actors-and-personas/71": "2026-12-25T11:05:06Z",
     "erweiterungen/63": "2026-12-25T11:05:11Z",
+    "erweiterungen/96": "2026-12-25T23:04:15Z",
     "geteilte-domaene/10": "2026-12-25T10:37:10Z",
     "geteilte-domaene/12": "2026-12-25T10:46:42Z",
     "geteilte-domaene/13": "2026-12-25T10:46:54Z",
