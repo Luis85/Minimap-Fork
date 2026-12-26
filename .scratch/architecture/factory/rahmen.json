@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-26T01:07:49Z",
+  "updated": "2026-12-26T01:08:14Z",
   "state": "arbeitet",
   "doing": "baut Stufe 1 des App-Rahmens: der Platz, an dem Regionen Ansichten zeigen, und die Rückfrage bei ungespeicherter Arbeit; dazu das Journal der Erteilungen",
   "session": "https://claude.ai/code/session_012v81oW8Hn2UnceBbRaEzGo",
@@ -273,6 +273,42 @@
       "recommendation": "Ja: Terminal und Editor bekommen ihn, Seiten geben ihn dem Knopf zurück.",
       "why": "Im Terminal willst du weiterschreiben, auf einer Seite dort weitermachen, wo du warst. Es ist das heutige Verhalten.",
       "blocks": "Tickets 27 und 35",
+      "answer": null
+    },
+    {
+      "id": "journal-anzeige",
+      "short": "Wo zeigt das Fenster, wer welchen Zugriff bekam?",
+      "text": "Minimap führt künftig Buch darüber, welcher Agent wann welchen Zugriff bekommen oder verloren hat. Für die Anzeige gibt es noch keinen Entwurf. Wo soll sie stehen?",
+      "recommendation": "In den Einstellungen unter MCP-Server, Zugriff, eine dritte Liste „Verlauf“ unter „Aktiv“ und „Vorab erteilt“, nur für diesen Ordner. Je Zeile zum Beispiel „Codex · Sehen erteilt“, darunter Weg und Zeit. Gilt eine Stufe, die außerhalb von Minimap geändert wurde, steht das auch unter „Vorab erteilt“.",
+      "why": "Dort steht schon alles andere zum Zugriff, und den Verlauf allein öffnet kaum jemand von selbst.",
+      "blocks": "nur die Anzeige in agenten-zugriff/45, der Rest wird gebaut",
+      "answer": null
+    },
+    {
+      "id": "journal-bestand",
+      "short": "Alte Freigaben beim ersten Start: verdächtig oder nicht?",
+      "text": "Beim ersten Start mit dem Journal gibt es schon Freigaben, zu denen noch kein Eintrag existiert. Nach dem Wortlaut des Tickets hieße jede „außerhalb von Minimap geändert“. Sollen sie stattdessen einmalig als „vor dem Journal erteilt“ eingetragen werden?",
+      "recommendation": "Ja, einmalig beim allerersten Start.",
+      "why": "Sonst sieht jeder nach dem Update lauter falsche Warnungen und glaubt der echten später nicht mehr.",
+      "blocks": "nichts, 45 wird so gebaut",
+      "answer": null
+    },
+    {
+      "id": "journal-schreibfehler",
+      "short": "Zugriff verweigern, wenn das Journal nicht schreiben kann?",
+      "text": "Ist der Datenträger voll oder gesperrt, kann Minimap eine neue Freigabe nicht festhalten. Soll sie dann abgelehnt werden?",
+      "recommendation": "Ja, Erteilen wird abgelehnt. Beenden und Zurücknehmen gehen immer.",
+      "why": "Sonst gäbe es Zugriffe ohne Spur, und genau die soll das Journal ausschließen.",
+      "blocks": "nichts, 45 wird so gebaut",
+      "answer": null
+    },
+    {
+      "id": "kriterium-45-wege",
+      "short": "Ticket 45: Kriterium 1 an das Baubare anpassen?",
+      "text": "Kriterium 1 verlangt auch einen Eintrag für die Rückfrage am Terminal. Die baut erst Ticket 46, und 46 wartet auf 45. Dafür fehlt im Kriterium der Befehl „minimap token grant“, der auch Zugriff erteilt. Soll das Kriterium den Befehl nennen und die Rückfrage am Terminal in Ticket 46 stehen?",
+      "recommendation": "Ja.",
+      "why": "Sonst lässt sich 45 nie ganz abhaken, und ein echter Weg bliebe ungeprüft.",
+      "blocks": "das Abhaken von agenten-zugriff/45",
       "answer": null
     }
   ],
