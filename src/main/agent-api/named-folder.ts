@@ -18,7 +18,7 @@ import { DEFAULT_TICKET_ROOT } from '../../shared/setup/model'
 import { canonicalOf, type FolderForm } from './token-hold'
 
 /** Was der Vergleich neben der Form der Ordner braucht. */
-export interface NamedFolderForm extends FolderForm {
+interface NamedFolderForm extends FolderForm {
   /** Die Worktrees einer Umgebung frisch aus Git; ohne zählen nur die aus `rootsOf`. */
   linkedFolders?(environment: AbsolutePath): Promise<readonly string[]>
   /** Ist der Ordner ein eigenes Projekt (`projectCheck`)? Ohne gilt jeder Unterordner als Teil des Projekts. */

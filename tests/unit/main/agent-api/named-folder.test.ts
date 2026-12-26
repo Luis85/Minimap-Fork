@@ -20,6 +20,7 @@ async function asked(
     platform?: PathPlatform
     roots?: string[]
     linked?: string[]
+    projects?: string[]
     canonical?: typeof canonical
   } = {}
 ) {

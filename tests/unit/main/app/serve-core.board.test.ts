@@ -23,6 +23,7 @@ import { environmentFiles } from '@src/main/adapters/node-files/text-files'
 import { createClientTokens } from '@src/main/agent-api'
 import { runMinimapCli } from '@src/main/app/minimap-cli'
 import { serveCore } from '@src/main/app/serve-core'
+import type { GitAdapters } from '@src/main/ports/git-adapters'
 import { absolutePath } from '@src/shared/brands'
 import { memoryAgentDoor } from '@tests/fakes/agent-door'
 import { memoryClientTokenFile } from '@tests/fakes/client-tokens'
@@ -48,7 +49,7 @@ const contentsOf = (folder: string) =>
     .map((file) => [file, readFileSync(file, 'utf8')])
 
 /** `minimap serve` mit einem Client-Token für `folder`, vorab erteilt bis „Steuern“. */
-async function served(folder: string, more: Partial<ReturnType<typeof parts>> = {}, others: string[] = []) {
+async function served(folder: string, more: Partial<GitAdapters> = {}, others: string[] = []) {
   const clientTokenFile = memoryClientTokenFile()
   const clients = createClientTokens({ file: clientTokenFile, endAllOf: () => {}, now: () => 1_000 })
   await clients.load()
