@@ -12,7 +12,7 @@ import type {
 import type { SessionId, EntryPath, AbsolutePath } from '../../../shared/brands'
 import type { NativeEvent } from '../../../shared/sessions/native-session'
 import { MAX_PROMPT } from '../../../shared/contract/values'
-import { availableDecisions, startNative } from '../../sessions'
+import { availableDecisions, nativeFileContent, startNative } from '../../sessions'
 import { callerScope, type OperationHandler, type StreamHandler } from '../gate'
 import type { SessionReaders } from './handlers'
 
@@ -77,11 +77,28 @@ export function turnHandlers(parts?: SessionReaders) {
   }
   const send: OperationHandler<typeof sessionsSend> = {
     scope: callerScope,
-    async run({ caller, input, signal }) {
+    async run({ caller, input, signal, windowTurn }) {
       const result = await find(caller, input.session)
       if ('reason' in result) return result
       const { item, row, native } = result
       const { sessionId, providerId } = item.snapshot
+      if (windowTurn) {
+        const { draft, options } = windowTurn
+        if (
+          hasHolder(caller) ||
+          draft.sessionId !== sessionId ||
+          draft.commandId !== input.commandId ||
+          draft.prompt !== input.prompt
+        )
+          return denied
+        const reply = await startNative(item, draft, {
+          ...options,
+          current: () => !signal.aborted && options.current()
+        })
+        windowTurn.reply = reply
+        if ('reason' in reply) return refusal(reply.reason)
+        return { ok: true, value: { session: row.id, sequence: item.snapshot.sequence } }
+      }
       if (input.expectedSequence !== undefined && input.expectedSequence !== item.snapshot.sequence) return stale
       if (!(await permitted(caller, row.place.cwd, input.references))) return denied
       const caps = await native.providerFor(providerId)?.capabilities(sessionId)
@@ -135,11 +152,12 @@ export function turnHandlers(parts?: SessionReaders) {
       if (!(await permitted(caller, row.place.cwd, message.references))) return denied
       text = message.prompt
       for (const ref of message.references) {
-        const file = await parts?.files?.readText(row.place.cwd, ref.path, { maxBytes: MAX_PROMPT })
-        if (!file || 'reason' in file) return denied
-        text += '\n\n' + ref.path + '\n' + file.text
+        const file = await nativeFileContent(row.place.cwd, parts?.files, { kind: 'file', entry: ref.path })
+        if ('reason' in file) return denied
+        text += '\n\n' + ref.path + '\n' + file.value
         if (text.length > MAX_PROMPT) return unsupported
       }
+      if (!(await permitted(caller, row.place.cwd, message.references))) return denied
     }
     if (signal.aborted) return unavailable
     if ((steer || hasHolder(caller)) && !owns()) return busy

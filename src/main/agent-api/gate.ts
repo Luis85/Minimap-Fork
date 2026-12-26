@@ -83,6 +83,7 @@ interface AccessScope {
 }
 
 interface OperationRequest<Input extends v.GenericSchema = v.GenericSchema> {
+  windowTurn?: import('../sessions').WindowTurn
   caller: Caller
   input: v.InferOutput<Input>
   /** Bricht ab, wenn niemand mehr auf die Antwort wartet (agenten-zugriff/30); ein wartender Handler endet dann. */
@@ -159,6 +160,7 @@ interface GateParts<C extends OperationCatalog> {
 /** Ein Aufruf am Tor: Kennung, erkannter Aufrufer (oder der Grund) und die rohe Eingabe. */
 interface GateCall<By = RecognizedCaller | NoCaller> {
   operation: string
+  windowTurn?: import('../sessions').WindowTurn
   caller: By
   input: unknown
   /** Der Ordner des Aufrufs (Arbeitsordner von CLI oder MCP-Prozess), roh; nur ein Token mit Lauf fragt ihn. */
@@ -373,7 +375,13 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
         const refused = { reason: 'invalid-input', detail: { ...(path && { path }), ...(rule && { rule }) } }
         return refusalFields({ ...refused, detail: explained(operation, call.input, refused) })
       }
-      const answer = await go(operation, { caller, input: input.output, signal }, ended)
+      // Der Entwurf des Composers ist kein Feld der öffentlichen Eingabe.
+      const windowTurn = caller.kind === 'owner' && operation.id === 'sessions.send' && call.windowTurn
+      const answer = await go(
+        operation,
+        { caller, input: input.output, signal, ...(windowTurn && { windowTurn }) },
+        ended
+      )
       if (ended?.aborted) return revoked
       if (!isRefused(answer)) return answer
       if (!known(operation, answer.reason)) return failed

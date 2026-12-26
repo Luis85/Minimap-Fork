@@ -19,7 +19,8 @@ import type { AppRouter } from '../sender'
 import type { ChatPreview } from '../../chat-preview'
 import type { NativeExtensions } from '../../ports/native-extensions'
 import { routeExtensions } from './extensions'
-import type { WindowGlance } from './agent-operations'
+import { nativeCommands } from './native-commands'
+import { sendWindowTurn, type AgentOperationParts, type WindowGlance } from './agent-operations'
 import type { PromptTextOf } from '../../../shared/prompts/text-of'
 import { chainGates, type ContextGate } from '../../work-contexts'
 
@@ -51,7 +52,7 @@ export function routeNative(
   jobs?: NativeAutomations,
   preview?: ChatPreview,
   extensions?: NativeExtensions,
-  remote?: RemoteSources,
+  remote?: RemoteSources & { operations?: AgentOperationParts },
   glance?: WindowGlance,
   // Die Prompttexte aus dem einen Dienst, für die Zusammenfassung der Mail (cli-aufrufe/22).
   promptText?: PromptTextOf,
@@ -59,6 +60,7 @@ export function routeNative(
   ...gates: ContextGate[]
 ) {
   const gate = gates.length > 0 ? chainGates(gates) : undefined
+  const commands = remote?.operations && nativeCommands(remote.operations)
   const shares = remoteShares(remote?.host, sessions, remote, gate)
   const transfers = createHandoffs(sessions)
   const overviews = new WindowPart<Disposable>()
@@ -309,19 +311,26 @@ export function routeNative(
     start: (input, page) =>
       write(page, input.sessionId, async (item) => {
         const scope = scopeOf(page)
-        return startNative(item, input, {
+        const options: Parameters<typeof startNative>[2] = {
           gate,
           current: () => scope.alive && rootOf(page) === item.entry.environment && !observing(page, input.sessionId),
           glanceOf: (draft) => glanceFor(page, draft)
-        })
+        }
+        return remote?.operations
+          ? sendWindowTurn(remote.operations, page, { draft: input, options })
+          : startNative(item, input, options)
       }),
-    interrupt: (input, page) => write(page, input.sessionId, (item) => item.interrupt(input, 'interactive')),
+    interrupt: (input, page) =>
+      write(page, input.sessionId, (item) =>
+        commands ? commands.interrupt(input, page) : item.interrupt(input, 'interactive')
+      ),
     // Eine beobachtende Ansicht verdichtet nicht (`write`); lesen darf sie das Protokoll.
     compact: (id, page) => write(page, id, (item) => item.compact()),
     compactAgain: (id, page) => write(page, id, (item) => item.compact(true)),
     compactionDone: (id, page) => write(page, id, (item) => item.compactionDone()),
     compactions: (id, page) => run(page, id, (item) => item.compactions()),
-    answer: (input, page) => write(page, input.sessionId, (item) => item.answer(input)),
+    answer: (input, page) =>
+      write(page, input.sessionId, (item) => (commands ? commands.answer(input, page) : item.answer(input))),
     close: (id, page) => write(page, id, (item) => item.close()),
     deleteHistory: (id, page) => within(page, (root) => sessions.deleteHistory(root, id)),
     archive: (id, page) => shelve(page, (root) => sessions.archive(root, id)),
@@ -359,7 +368,8 @@ export function routeNative(
       run<true>(page, id, (item) =>
         sessions.flushHistory(item.entry.environment) ? { value: true } : { reason: 'storage' }
       ),
-    steer: (input, page) => write(page, input.sessionId, (item) => item.steer(input)),
+    steer: (input, page) =>
+      write(page, input.sessionId, (item) => (commands ? commands.steer(input, page) : item.steer(input))),
     changes: (input, page) => run(page, input.sessionId, (item) => item.changes(input)),
     team: (id, page) => write(page, id, (item) => team.state(item)),
     teamEvidence: (input, page) => write(page, input.sessionId, (item) => team.evidence(item, input)),

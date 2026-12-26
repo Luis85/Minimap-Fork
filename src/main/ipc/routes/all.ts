@@ -227,6 +227,7 @@ export function routeAll(
         parts.preview,
         parts.extensions,
         {
+          operations: { gate: parts.agentGate, registry, scopeOf },
           clock: { now: Date.now, wait: (ms) => delay(ms) },
           profile: appFiles.file('remote-control'),
           pathPlatform: pathPlatformFor(platform.id),
