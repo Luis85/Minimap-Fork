@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-25T23:36:56Z",
+  "updated": "2026-12-26T00:28:02Z",
   "state": "arbeitet",
-  "doing": "Ordner ohne Fenster bedienen, Minimaps Datenordner für Agenten zu",
+  "doing": "Ordner ohne Fenster, Minimaps Datenordner für Agenten zu, Journal der Erteilungen",
   "session": "https://claude.ai/code/session_012v81oXW2WqCSNvmYufhLda",
   "progress": {
     "M1": {
@@ -141,6 +141,11 @@
           "merges": [
             "a0a561d510"
           ]
+        },
+        {
+          "id": "agenten-zugriff/45",
+          "file": ".scratch/agenten-zugriff/issues/45-journal-der-erteilungen.md",
+          "merges": []
         }
       ]
     },
@@ -595,6 +600,21 @@
       "state": "geliefert",
       "branch": "pr-369/agenten-zugriff-36",
       "commit": "7e6713a3f"
+    },
+    {
+      "id": "M2-62",
+      "state": "in Arbeit",
+      "branch": "pr-369/erweiterungen-96"
+    },
+    {
+      "id": "M2-63",
+      "state": "offen",
+      "branch": "pr-369/erweiterungen-96"
+    },
+    {
+      "id": "M2-17",
+      "state": "offen",
+      "branch": "pr-369/agenten-zugriff-68"
     }
   ],
   "questions": [
@@ -684,15 +704,15 @@
     }
   ],
   "handover": [
-    "33, 35, 36 und 67 sind in stand-m2 (44192f946). Neue Schreiber zweigen von origin/pr-369/stand-m2 ab.",
-    "Geliefert an Merge: 68 (189a72c19), erweiterungen/96 (daa54968e). 96 bekommt eine Nacharbeit zu E297 (lokal f416b4e8f, wird geprüft). 68: Auslegungen im Ticket unter Comments.",
-    "96, geänderte expect: extension-trust.node.test.ts und SettingsExtensionsGroup.test.ts erwarteten „nicht vertraut“ gleich nach dem Entzug (Kriterium 3). In feste-texte.test.ts fiel eine unbenutzte Ausnahme weg.",
-    "47 gebaut, enthält 68 (lokal 88ad69b6a, wird geprüft: pruef47.sh, danach pruef96.sh). Läuft: agenten-zugriff/65 Reste (wf_f847e5af-e6e, auftrag-65b.md).",
-    "agenten-zugriff/43 ist noch nicht in stand-m2 und kollidiert mit 47 in gate.ts und core/handlers.ts. 45 wartet auf 43 und 47.",
-    "Grenze von vier begonnenen Paketen ohne „frei“ erreicht: 47, 65, 68, 96. Danach frei: erweiterungen/97 (ruft revokeTrust über createPageReload), dann 45, 46, workflow-board/68.",
+    "Gemergt: 33, 35, 36, 43, 50, 67, 68, erweiterungen/96 (daa54968e). Neue Schreiber zweigen von origin/pr-369/stand-m2 ab.",
+    "96 hält wegen M2-62 (P1): behoben samt E297 auf pr-369/erweiterungen-96 (lokal ce446ad4e), wird geprüft, dann an Merge und Review.",
+    "47 (lokal d4bcce1cd, enthält stand-m2) und 65 (lokal efa9288c5, enthält 47) sind gebaut und werden geprüft: pruef47b.sh, reihe.sh im Scratchpad.",
+    "Läuft: agenten-zugriff/45 (wf_40239ceb-443, auftrag-45.md). Grenze von vier Paketen ohne „frei“ erreicht: 47, 65, 96, 45.",
+    "Als Nächstes erweiterungen/97 (auftrag-e97.md liegt bereit), dann 46 nach 45, dann workflow-board/68.",
+    "P2 offen: M2-63 (Fenster weiß nicht, ob ein gescheitertes Bündel schon Code startete), M2-17 (neues Konto, das nie antwortet).",
+    "65: view.capture lehnt bei offener Suche oder Dialog ab, wenn der Datenordner in der Umgebung liegt; board.create-ticket meldet bei einem Verweis nach außen not-found.",
     "Rot auf dieser Maschine: Git 2.43 statt 2.45 (alle Tests mit echtem Git samt azure-devops/pull-request-*), GIT_CONFIG_* (git-launch, git-terminal), root (open-environment, file-list, sandbox/crash), ssh-keygen fehlt.",
     "oxlint und vue-tsc beendet der Kernel bei Parallelem (SIGKILL): allein wiederholen.",
-    "65: Zwischenstand ed85ec323 lokal, fertig bis auf die Reste. owner (43) passiert von selbst in src/main/data-folder/rule.ts.",
-    "Nach workflow-board/68 das Ergebnis melden, bevor M3 beginnt. Ungepusht: nichts Fertiges."
+    "Nach workflow-board/68 das Ergebnis melden, bevor M3 beginnt."
   ]
 }
