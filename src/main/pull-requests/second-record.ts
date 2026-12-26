@@ -4,37 +4,24 @@
  * kommt in keinen Eintrag der Liste, sonst fiele dieser mit einem fremden Pull Request zusammen (`unread.ts`).
  */
 import type { AbsolutePath } from '../../shared/brands'
+import { identityIn } from '../../shared/damaged-record'
 import { isSafeRefName } from '../../shared/git/ref-name'
 import { recordHead, recordParts } from '../../shared/pull-request-record'
 import type { PrDamage } from '../../shared/pull-requests'
 import { isRecord } from '../../shared/util/as-object'
-import { damagedHeadValues } from '../../shared/yaml-head'
+import { readYamlHead } from '../../shared/yaml-head'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { Catalog, DamagedFile } from './files'
 
 /** So viel vom Anfang der Datei zählt; der Kopf steht vorn. */
 const MAX_BYTES = 1024 * 1024
 
-/** Die Werte des Branchs; in Fassung 1 heißt das Feld `head`, bei zwei Fassungen im Konflikt zählen beide. */
-function branchValues(text: string): unknown[] {
+/** Der Branch, den der Text einer beschädigten Akte noch sicher nennt; im Zweifel `undefined`. */
+export function branchIn(text: string): string | undefined {
   const parts = recordParts(text)
   const head = parts && recordHead(parts.yaml)
-  if (head && !head.fault) {
-    const fields = isRecord(head.data) ? head.data : {}
-    return [fields['schema_version'] === 1 ? fields['head'] : fields['branch']]
-  }
-  const valuesOf = damagedHeadValues(text)
-  const versions = valuesOf('schema_version')
-  const first = versions.includes(1)
-  const keys = [...(first ? ['head'] : []), ...(first && versions.length === 1 ? [] : ['branch'])]
-  return [...new Set(keys.flatMap(valuesOf))]
-}
-
-/** Der Branch, den der Text einer beschädigten Akte noch eindeutig nennt; im Zweifel `undefined`. */
-export function branchIn(text: string): string | undefined {
-  const [branch, ...others] = branchValues(text)
-  if (typeof branch !== 'string' || others.length) return undefined
-  return isSafeRefName(branch) && !branch.includes('\uFFFD') ? branch : undefined
+  const data = head && !head.fault && isRecord(head.data) ? head.data : undefined
+  return identityIn(text, { read: readYamlHead, isBranch: isSafeRefName }, data).branch
 }
 
 /** Ob die Kopie zählt: nicht, wenn für ihre Akte eine heile gilt, etwa die in der Arbeitskopie des Branchs. */

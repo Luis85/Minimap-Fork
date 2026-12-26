@@ -98,7 +98,6 @@ const readable: [name: string, text: string | Uint8Array, kind: string][] = [
   ['doppelter Branch mit demselben Wert', record('branch: zweig\nbranch: "zweig"'), 'duplicate-key'],
   ['offene Klammer', record('eigen: {a: 1\nbranch: zweig'), 'syntax'],
   ['einzelne Klammer', record("}\n'branch' : 'zweig' # so"), 'syntax'],
-  ['offenes Anführungszeichen', record('stage: "offen\nbranch: zweig'), 'syntax'],
   ['Konfliktmarken an anderer Stelle', record(`${conflict('stage: a', 'stage: b')}\nbranch: zweig`), 'syntax'],
   ['Konflikt mit demselben Branch', record(conflict('branch: zweig\nstage: a', 'branch: zweig\nstage: b')), 'syntax'],
   ['Kopf ohne Ende', record('branch: zweig').replace('\n---\n\n', '\n\n'), 'no-head'],
@@ -158,6 +157,12 @@ describe('neben einer beschädigten Akte mit lesbarem Branch', () => {
     expect(stored()).toBe(before)
   })
 
+  it('auch wenn ihr Branch umbrochen ist, die Liste ihn aber zeigt', async () => {
+    const { create } = project({ [file]: record('branch: zweig\nneu') })
+    for (const title of ['Neu', 'Alt'])
+      expect(await create('zweig', { title })).toMatchObject({ reason: 'damaged', damage: { kind: 'syntax', file } })
+  })
+
   it('geht es nach der Reparatur ohne Neustart', async () => {
     const { create, parts } = project({ [file]: record('branch: zweig\nlocal_merged_at: "2026-01-01"\n}') })
     expect(await create('zweig')).toMatchObject({ reason: 'damaged' })
@@ -185,6 +190,8 @@ const unclear: [name: string, text: string][] = [
   ['zwei Werte in Konfliktmarken', record(conflict('branch: neu', 'branch: "zweig"')).replace('id: pr-alt\n', '')],
   ['ein Konflikt um das Ende des Kopfs', `---\nid: a\n${conflict('branch: zweig\n---', 'branch: neu\n---')}\n\n# T\n`],
   ['kein Text', record('branch: [zweig, neu]\n}')],
+  ['unter einem offenen Anführungszeichen', record('stage: "offen\nbranch: zweig')],
+  ['ein Name, der in der Datei abbricht', '---\nschema_version: 3\nid: pr-alt\nbranch: zweig'],
   ['keiner', record('branch: null\n}')],
   ['nur im Text darunter', record('}').replace('Text.', 'Von `zweig` nach neu.')],
   ['ganz ohne Kopf', 'branch von zweig\nneu\n'],

@@ -74,9 +74,8 @@ export function createCreation(parts: PrParts) {
     const found = w.view.items.find((p) => open(p) && p.branch === branch)
     if (found && !found.damage) return duplicate(found, input)
     // Vor jeder Wirkung, auch wenn der Pull Request der beschädigten Akte schon fertig wäre: Das sagt sie nicht sicher.
-    const damage = await damagedFor(files, w.catalog, branch)
+    const damage = (await damagedFor(files, w.catalog, branch)) ?? found?.damage
     if (damage) return { reason: 'damaged', damage }
-    if (found) return duplicate(found, input)
     const key = files.hash.sha256OfText(JSON.stringify([w.project, contextId, branch, base]))
     const checkout = input.reuse ? await existing(w, input) : await reserve(w, branch, base, key)
     if ('reason' in checkout) return checkout

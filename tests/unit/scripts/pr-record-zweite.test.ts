@@ -35,7 +35,10 @@ const record = (lines: string, version = 'schema_version: 3') =>
 const github = (number: number) => `github: {number: ${number}, url: u${number}, state: open, labels: []}`
 const conflict = (one: string, other: string) => `<<<<<<< HEAD\n${one}\n=======\n${other}\n>>>>>>> main`
 
-/** Beschädigte Akten, deren Branch `zweig` sich trotzdem lesen lässt. */
+/**
+ * Beschädigte Akten, neben denen für `zweig` keine zweite entsteht. Steht vor ihm ein offenes Zeichen, gilt er als nicht
+ * lesbar (AS1), und die Akte sperrt ihn, weil er darin vorkommt; sonst ist er lesbar.
+ */
 const readable: [name: string, text: string | Buffer][] = [
   ['doppelter Schlüssel', record('branch: zweig\neigen: 1\neigen: 2')],
   ['doppelter Branch mit demselben Wert', record('branch: zweig\nbranch: "zweig"')],

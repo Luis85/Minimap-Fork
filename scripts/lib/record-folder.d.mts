@@ -1,12 +1,6 @@
+import type { RecordIdentity } from '../../src/shared/damaged-record.ts'
 import type { LockedRecord, ParsedRecord, PrMeta } from './pr-record.mjs'
 
-/** Zu welchem Pull Request eine Akte gehört, soweit sie es sagt. */
-export interface Identity {
-  /** Fehlt, wenn der Branch nicht eindeutig lesbar ist. */
-  branch: string | undefined
-  numbers: number[]
-  ids: string[]
-}
 interface FileText {
   file: string
   /** Fehlen, wenn sich die Datei nicht öffnen ließ. */
@@ -21,7 +15,7 @@ export interface ReadableFile extends FileText {
   meta: PrMeta
 }
 /** Eine Datei, die kein Skript schreibt. */
-export interface LockedFile extends FileText, LockedRecord, Identity {
+export interface LockedFile extends FileText, LockedRecord, RecordIdentity {
   /** Sie kann eine Akte sein; eine README ist keine. */
   possible: boolean
   /** Sie kann eine Akte sein und ist nicht bloß neuer, als das Skript kennt. */
@@ -31,7 +25,7 @@ export interface RecordFiles {
   records: ReadableFile[]
   locked: LockedFile[]
 }
-export declare function identityIn(text: string): Identity
+export declare function identityIn(text: string, head?: Record<string, unknown>): RecordIdentity
 export declare function mentionsBranch(text: string, branch: string): boolean
 export declare function readRecordFile(file: string): RecordFile
 export declare function readListed(file: string): ParsedRecord | undefined

@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: eb9d09591ef697834a7c8bd1af2d5fb87f09ec0b6910886153a4692efbcf909a
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 9550cb59d77af8f9d3239cd03aaea8bbb016b403d20b650adadcdd54ac4dfc50
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -11564,20 +11564,25 @@ const noteSchema = object({
 	})))
 });
 const optionalText = nullable$1(string());
+/**
+* Warum sich am Datensatz nichts speichern lässt: ein Fehler im YAML, ein doppelter Schlüssel, ein zweites Dokument oder
+* eine Angabe, die beim Schreiben fehlte oder anders dastünde. Die übrigen Arten machen ihn als Ganzes unlesbar.
+*/
+const prDamageKinds = [
+	"syntax",
+	"duplicate-key",
+	"second-document",
+	"not-kept",
+	"no-head",
+	"too-large",
+	"unreadable",
+	"not-valid",
+	"other-id",
+	"newer-version"
+];
 /** `folder` nur, wenn die Datei nicht im geöffneten Ordner liegt, sondern in einer anderen Arbeitskopie. */
 const prDamageSchema = object({
-	kind: picklist([
-		"syntax",
-		"duplicate-key",
-		"second-document",
-		"not-kept",
-		"no-head",
-		"too-large",
-		"unreadable",
-		"not-valid",
-		"other-id",
-		"newer-version"
-	]),
+	kind: picklist(prDamageKinds),
 	file: string(),
 	folder: exactOptional(string()),
 	line: exactOptional(number$1()),

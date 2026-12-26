@@ -1,0 +1,111 @@
+/**
+ * Wann der Branch einer beschädigten Akte als lesbar gilt (AS1, native-pull-requests/29): nur, wenn sein Feld sicher ganz
+ * dasteht. App und Skripte fragen dieselbe Funktion.
+ */
+import { describe, expect, it } from 'vitest'
+import { identityIn } from '@src/shared/damaged-record'
+import { isSafeRefName } from '@src/shared/git/ref-name'
+import { readYamlHead } from '@src/shared/yaml-head'
+
+const read = (text: string) => identityIn(text, { read: readYamlHead, isBranch: isSafeRefName })
+const start = '---\nschema_version: 3\nid: pr-alt\n'
+/** Ein Kopf, der mit diesen Zeilen und einem Fehler am Ende weitergeht. */
+const broken = (lines: string) => `${start}${lines}\nbase: main\n}\n---\n\n# Alt\n`
+
+describe('ein Branch, der nicht sicher ganz dasteht, gilt als nicht lesbar, und sein Anfang ist bekannt', () => {
+  it.each([
+    ['das Ende der Datei', `${start}branch: feature/cs`, 'feature/cs'],
+    ['das Ende nach einem Umbruch', `${start}branch: feature/csv\n\n`, 'feature/csv'],
+    ['das Ende in der Zeile danach', `${start}branch: feature/csv\nba`, 'feature/csv'],
+    ['ein Umbruch darin', broken('branch: feature/cs\nv'), 'feature/cs'],
+    ['ein Umbruch mit Leerzeile', broken('branch: feature/cs\n\nv'), 'feature/cs'],
+    ['ein Umbruch vor #', `${start}branch: feature/cs\n#v`, 'feature/cs'],
+    ['eine eingerückte Zeile', broken('branch: feature/cs\n v'), 'feature/cs'],
+    ['ein Anführungszeichen darin', broken('branch: feature/c"sv'), 'feature/c'],
+    ['ein Anführungszeichen am Ende', broken('branch: true"'), 'true'],
+    ['eine Klammer darin', broken('branch: feature]/csv'), 'feature'],
+    ['ein fremdes Zeichen darin', broken('branch: feature/§csv'), 'feature/'],
+    ['ein fremdes Zeichen in Anführungszeichen', broken('branch: "feature/c&sv"'), 'feature/c'],
+    ['ein offener Wert', broken('branch: "feature/csv'), 'feature/csv']
+  ])('%s', (_, text, cut) => {
+    expect(read(text)).toMatchObject({ branch: undefined, cut: [cut] })
+  })
+
+  it.each([
+    ['ein offenes Anführungszeichen davor', broken('title: "Csv\nbranch: feature/csv')],
+    ['ein offenes einfaches davor', broken("title: 'It''s\nbranch: feature/csv")],
+    ['eine offene Klammer davor', broken('eigen: {a: [1]\nbranch: feature/csv')],
+    ['ein Anker', broken('branch: &f eature/csv')]
+  ])('%s', (_, text) => {
+    expect(read(text).branch).toBeUndefined()
+  })
+})
+
+describe('ein Branch, der sicher ganz dasteht, bleibt lesbar', () => {
+  it.each([
+    ['geschlossene Zeichen davor', broken('title: "a \\" [b"\neigen: [{a: "]"}]\nbranch: feature/csv')],
+    ['Zeichen in einem Text davor', broken('title: Csv" {\ntext: |\n  "offen [\nbranch: feature/csv')],
+    ['ein Kommentar dahinter', broken("branch: 'feature/csv' # [so")],
+    ['ein Kommentar darunter', broken('branch: feature/csv\n# "so')],
+    ['ohne Ende des Kopfs vor einer Überschrift', `${start}branch: feature/csv\n\n# Alt\n`]
+  ])('%s', (_, text) => {
+    expect(read(text)).toMatchObject({ branch: 'feature/csv', cut: [] })
+  })
+})
+
+it('an jeder Stelle abgeschnitten nennt eine Akte ihren Branch oder keinen, nie einen anderen', () => {
+  for (const branch of ['feature/csv', '"feature/csv"', "'feature/csv'", '>-\n  feature/csv']) {
+    const text = `${start}title: "Csv"\nbranch: ${branch}\nbase: main\ntickets: [a, b]\n---\n\n# Csv\n`
+    const found = Array.from({ length: text.length }, (_, end) => read(text.slice(0, end)).branch)
+    expect(new Set(found)).toEqual(new Set([undefined, 'feature/csv']))
+  }
+})
+
+it('ein fremdes Zeichen oder ein Umbruch an jeder Stelle ergibt nie einen anderen Branch', () => {
+  const text = `${start}title: "Csv"\nbranch: feature/csv\nbase: main\n---\n\n# Csv\n`
+  const field = text.indexOf('feature/csv')
+  for (const char of [
+    '\n',
+    '\n\n',
+    '"',
+    "'",
+    '[',
+    ']',
+    '{',
+    '}',
+    ',',
+    '`',
+    ' ',
+    ' "',
+    '|',
+    '&',
+    '*',
+    ':',
+    '§',
+    '\uFFFD'
+  ])
+    for (let at = 0; at <= text.length; at++) {
+      const { branch } = read(text.slice(0, at) + char + text.slice(at))
+      // Vor dem Namen steht nach `branch:` höchstens Leerraum, und dahinter endet er.
+      if (branch !== undefined) expect([char, at - field, branch]).toEqual([char, at - field, 'feature/csv'])
+    }
+})
+
+it('bleibt bei kaputtem Text beliebiger Länge schnell', () => {
+  const long = 400_000
+  const texts = [
+    'branch: a\n'.repeat(long / 10),
+    `eigen: "${'\\'.repeat(long)}x"\nbranch: a`,
+    `eigen: ${'['.repeat(long)}\nbranch: a`,
+    `eigen: ${"'".repeat(long)}\nbranch: a`,
+    `${'a: "\n'.repeat(long / 5)}branch: a`,
+    `${'a: []\n'.repeat(long / 6)}branch: a`,
+    `branch: ${'a'.repeat(long)}`,
+    `${'\n'.repeat(long)}branch: a`
+  ]
+  for (const text of texts) {
+    const started = performance.now()
+    read(broken(text))
+    expect(performance.now() - started, text.slice(0, 12)).toBeLessThan(3_000)
+  }
+})

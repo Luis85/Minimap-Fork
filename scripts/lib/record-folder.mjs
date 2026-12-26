@@ -1,123 +1,34 @@
 // Liest den Ordner der Akten eines Projekts für die Skripte und sagt, neben welcher Akte keine neue entstehen darf.
 //
 // Eine beschädigte Akte schreibt kein Skript (E290). Damit ihr Pull Request keine zweite bekommt (E295), liest
-// `identityIn` aus einem Kopf mit Fehlern noch Branch, Nummer und ID, Feld für Feld aus dem Text. Das gilt nur für diese
-// Frage; die Werte einer Akte liest weiter allein `readRecord`. Im Zweifel ist ein Branch nicht lesbar.
+// `identityIn` aus einem Kopf mit Fehlern noch Branch, Nummer und ID, nach derselben Regel wie die App
+// (src/shared/damaged-record.ts). Das gilt nur für diese Frage; die Werte einer Akte liest weiter allein `readRecord`.
 import { isUtf8 } from 'node:buffer'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { basename, join } from 'node:path'
+import { identityIn as readIdentity, identityOf as identityOfHead } from '../../src/shared/damaged-record.ts'
 import { isSafeRefName } from '../../src/shared/git/ref-name.ts'
 import { readYamlHead } from '../../src/shared/yaml-head.ts'
 import { isLossy, readRecord } from './pr-record.mjs'
 import { Refused } from './record-file.mjs'
 
-/** @typedef {import('./record-folder.d.mts').Identity} Identity */
 /** @typedef {import('./record-folder.d.mts').RecordFile} RecordFile */
 /** @typedef {import('./record-folder.d.mts').LockedFile} LockedFile */
 /** @typedef {import('./record-folder.d.mts').RecordFiles} RecordFiles */
 
-/** Länger ist kein Feld, das einen Branch, eine Fassung oder eine ID nennt, und mehr verschiedene nennt kein Konflikt. */
-const MAX_FIELD = 2000
-const MAX_VALUES = 20
-
-const MARK = /^(?:<{7}|={7}|>{7}|\|{7})(?: |$)/
-const count = (/** @type {string[]} */ lines, /** @type {string} */ start) =>
-  lines.filter((line) => line.startsWith(start)).length
-/** Ob jeder Konflikt, der in den Zeilen beginnt, dort auch endet. @param {string[]} lines */
-const isWhole = (lines) => count(lines, '<<<<<<<') === count(lines, '>>>>>>>')
+const READERS = { read: readYamlHead, isBranch: isSafeRefName }
 
 /**
- * Die Zeilen des Kopfs ohne Konfliktmarken. Ohne Anfang oder Ende, oder wenn ein Konflikt über das Ende reicht: alles
- * bis zur ersten Überschrift.
+ * Was der Text einer beschädigten Akte noch über sie verrät. `head`: ihr Kopf, wenn er sich ohne Fehler lesen ließ.
  * @param {string} text
+ * @param {Record<string, unknown>} [head]
  */
-function headLines(text) {
-  const lines = text
-    .replace(/^\uFEFF/, '')
-    .replaceAll('\r\n', '\n')
-    .split('\n')
-  const end = lines[0] === '---' ? lines.indexOf('---', 1) : -1
-  const title = lines.findIndex((line) => /^(?:#|```)/.test(line))
-  const upToTitle = title < 0 ? lines : lines.slice(0, title)
-  const head = end > 0 && isWhole(lines.slice(0, end)) ? lines.slice(1, end) : upToTitle
-  return isWhole(head) ? head.filter((line) => !MARK.test(line)) : []
-}
-
-/** Jede verschiedene Stelle, an der ein Feld ganz links steht, mit seinen eingerückten Zeilen. @param {string[]} lines @param {string} key */
-function placesOf(lines, key) {
-  const start = new RegExp(`^(?:"${key}"|'${key}'|${key})[ \\t]*:(?=\\s|$)`)
-  /** @type {Set<string>} */
-  const places = new Set()
-  for (const [at, line] of lines.entries()) {
-    if (!start.test(line)) continue
-    let end = at + 1
-    while (end < lines.length && /^(?:\s|$)/.test(lines[end] ?? '')) end++
-    places.add(lines.slice(at, end).join('\n'))
-  }
-  return [...places]
-}
-
-/** Der Wert eines Felds allein gelesen; `undefined`, wenn das nicht ohne Fehler geht. @param {string} place @param {string} key */
-function valueIn(place, key) {
-  const data = /** @type {any} */ (readYamlHead(place, { ignore: 'warnings', maxLength: MAX_FIELD })?.data)
-  const value = data?.[key]
-  // Der Rest einer Klammer, die eine Zeile davor begann, gehört nicht zum Wert.
-  const cut = typeof value === 'string' && /[,}\]]$/.test(value) && !/:\s*["']/.test(place)
-  return cut ? undefined : value
-}
-
-/** Die verschiedenen Werte eines Felds ganz links. @param {string[]} lines @param {string} key @returns {unknown[]} */
-function valuesOf(lines, key) {
-  const places = placesOf(lines, key)
-  if (places.length > MAX_VALUES) return [undefined]
-  return [...new Set(places.map((place) => valueIn(place, key)))]
-}
-
-/** Die Nummern im Block `github`; stehen darin mehrere, alle. @param {string[]} lines */
-function linkedNumbers(lines) {
-  return placesOf(lines, 'github').flatMap((place) => {
-    const block = valueIn(place, 'github')
-    if (block !== undefined) return [block?.number]
-    const found = [...place.matchAll(/(^|[\s{,])["']?number["']?[ \t]*:[ \t]*["']?(\d{1,15})(?=["'\s,}]|$)/g)]
-    return found.map((match) => Number(match[2]))
-  })
-}
-
-/** Ein Name, den ein Branch haben kann. @param {unknown} value */
-const branchName = (value) =>
-  typeof value === 'string' && isSafeRefName(value) && !value.includes('\uFFFD') ? value : undefined
-const only = (/** @type {unknown[]} */ values) => (values.length === 1 ? values[0] : undefined)
-
-/** @param {unknown[]} branches @param {unknown[]} numbers @param {unknown[]} ids @returns {Identity} */
-const identity = (branches, numbers, ids) => ({
-  branch: branchName(only(branches)),
-  numbers: /** @type {number[]} */ (numbers.filter(Number.isInteger)),
-  ids: /** @type {string[]} */ (ids.filter((id) => typeof id === 'string' && id !== ''))
-})
-
-/**
- * Was der Text einer beschädigten Akte noch über sie verrät. `branch` fehlt, wenn er nicht eindeutig dasteht: gar nicht,
- * nicht als Text oder mit zwei Werten, etwa in Konfliktmarken. `numbers` und `ids` nennen dann jeden Wert.
- * @param {string} text
- * @returns {Identity}
- */
-export function identityIn(text) {
-  const lines = headLines(text)
-  const versions = valuesOf(lines, 'schema_version')
-  const first = versions.includes(1)
-  const fields = [...(first ? ['head'] : []), ...(first && versions.length === 1 ? [] : ['branch'])]
-  const branches = new Set(fields.flatMap((key) => valuesOf(lines, key)))
-  return identity(
-    [...branches],
-    [...(first ? valuesOf(lines, 'number') : []), ...linkedNumbers(lines)],
-    valuesOf(lines, 'id')
-  )
-}
+export const identityIn = (text, head) => readIdentity(text, READERS, head)
 
 /** Branch und Nummer aus einem lesbaren Kopf; in Fassung 1 heißen und stehen sie anders. */
 const branchOf = (/** @type {any} */ head) => (head?.schema_version === 1 ? head.head : head?.branch)
 const numberOf = (/** @type {any} */ head) => (head?.schema_version === 1 ? head.number : head?.github?.number)
-const identityOf = (/** @type {any} */ head) => identity([branchOf(head)], [numberOf(head)], [head.id])
+const identityOf = (/** @type {any} */ head) => identityOfHead(head, READERS)
 
 /** Steht in einem Text für das Zeichen selbst. */
 const ESCAPED = /\\(?:u([0-9a-f]{4})|x([0-9a-f]{2})|(["/]))/gi
@@ -186,7 +97,7 @@ function lockedFile({ parsed, ...one }) {
     error,
     possible,
     damaged: possible && !newer,
-    ...(head ? identityOf(head) : identityIn(one.text))
+    ...identityIn(one.text, head)
   }
 }
 
@@ -225,7 +136,7 @@ function damagedIn({ records, locked }) {
   const lossy = records.filter(({ text }) => isLossy(text))
   return [
     ...locked.filter(({ damaged }) => damaged),
-    ...lossy.map(({ meta, ...one }) => ({ ...one, reason: LOSSY, ...identityOf(meta) }))
+    ...lossy.map(({ meta, ...one }) => ({ ...one, reason: LOSSY, ...identityIn(one.text, { ...meta }) }))
   ]
 }
 
@@ -302,8 +213,8 @@ const mentions = (/** @type {{ text: string, bytes?: Buffer }} */ { text, bytes 
 
 /**
  * Wie `refuseSecond`, für eine Akte auf ausdrücklichen Wunsch (`--new`): Ist der Branch einer beschädigten nicht lesbar,
- * scheitert es nur, wenn sie den gewünschten nennt oder ihre Nummer in einer anderen Akte zu ihm gehört. Sonst nennt das
- * Ergebnis sie, je Akte eine Zeile.
+ * scheitert es nur, wenn sie den gewünschten nennt, ein abgebrochener Name sein Anfang ist oder ihre Nummer in einer
+ * anderen Akte zu ihm gehört. Sonst nennt das Ergebnis sie, je Akte eine Zeile.
  * @param {RecordFiles} files
  * @param {string} branch
  */
@@ -314,6 +225,12 @@ export function refuseNew(files, branch) {
     if (one.branch !== undefined) return []
     if (mentions(one, branch))
       refuse(one, `${UNREAD}, und ${branch} steht darin: Es kann seine Akte sein, erst reparieren`)
+    const cut = one.cut.find((start) => branch.normalize('NFC').startsWith(start.normalize('NFC')))
+    if (cut !== undefined)
+      refuse(
+        one,
+        `${UNREAD}, und ${branch} beginnt wie der Rest „${cut}“ darin: Es kann seine Akte sein, erst reparieren`
+      )
     const number = one.numbers.find((known) =>
       linked.some((other) => other.file !== one.file && other.branch === branch && other.numbers.includes(known))
     )
