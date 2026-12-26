@@ -37,3 +37,4 @@ Der Nutzer am 26.12.2026: „die reihenfolge von inbox und backlog in der bottom
 ## Comments
 
 - 26.12.2026, Feedback: Annahme: Nur die beiden Reiter tauschen, Namen und Inhalte bleiben.
+- 26.12.2026, Umsetzung: gebaut, noch nicht gepusht: Projekte, Chats, Backlog, Inbox, Einstellungen. `TabBar.test.ts` prüft die Folge schmal und breit, ohne Backlog oder Inbox, Zahl und Ziel je Reiter und einen vor dem Tausch gemerkten Ort. Der Plan (Entscheidungen 45 und 90) und `docs/remote-control.md` nennen die neue Folge. Offen: das Zielbild auf `feature/remote-sitemap` (#386) nennt noch die alte; diesen Branch ändere ich nicht.

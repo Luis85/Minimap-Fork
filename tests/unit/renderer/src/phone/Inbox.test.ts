@@ -64,12 +64,6 @@ it('zeigt zuerst, was dich braucht, und zählt es am Reiter', async () => {
   expect(page.get('nav [aria-current]').text()).toMatch(/Inbox.*1|1.*Inbox/)
 })
 
-it('hat ohne die Erweiterung am Rechner keinen Reiter', async () => {
-  computer.state.inbox = false
-  const page = await pairedPage()
-  expect(page.get('nav.tabs').text()).not.toContain('Inbox')
-})
-
 it('entscheidet erst mit einer gewählten Möglichkeit und schickt die Notiz mit', async () => {
   computer.inbox.add(a, decision)
   const page = await openChat('Migration')

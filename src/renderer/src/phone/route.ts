@@ -3,7 +3,7 @@ import type { RemoteInboxRow } from '../../../shared/remote/inbox'
 import type { RemotePull } from '../../../shared/remote/pulls'
 
 /** Die Reiter am unteren Rand, in ihrer Reihenfolge; `home` ist die Wahl des Projekts. */
-export const tabs = ['home', 'chats', 'inbox', 'pulls', 'device'] as const
+export const tabs = ['home', 'chats', 'pulls', 'inbox', 'device'] as const
 export type Tab = (typeof tabs)[number]
 /** Womit die Seite beginnt. */
 export const home = (): Route => ({ tab: 'home' })

@@ -4,7 +4,7 @@ Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
 **Gelesen bis:** `projektleitung.md` vom 26.12.2026, 20:35 Uhr (Feedback bis FB-026)
 
-**In Arbeit:** 222. 223 und 217 sind örtlich fertig und werden erst gepusht, wenn die App den Stand mit 131 und 210 bis 216 geholt hat.
+**In Arbeit:** 218 und 220. 223, 217 und 222 sind örtlich fertig und werden erst gepusht, wenn die App den Stand mit 131 und 210 bis 216 geholt hat.
 
 **128:** Die Messung ist fertig, die Updates des Dienstes laufen wieder. 30 Minuten unter 600 MB sind **nicht** erreicht: 22 von 124 Werten liegen darüber, höchstens 1036 MB, im Mittel 513 MB. Es wächst nichts mehr an (vorher 1,4 bis 2,1 GB). Bitte entscheiden: neuer Wert oder eigenes Ticket für die Spitzen? Der Vorschlag steht im Ticket.
 
@@ -28,6 +28,7 @@ Der Hauptprozess liegt nach 30 Minuten wieder bei 1,5 GB (nach 14 Minuten waren 
 
 | Ticket | Stand | Neustart nötig |
 | --- | --- | --- |
+| 222 | gebaut, noch nicht gepusht; das Zielbild (#386) nennt noch die alte Folge, bitte dort angleichen | nein, nur die Handyseite neu laden |
 | 217 | gebaut, noch nicht gepusht | nein, nur die Handyseite neu laden |
 | 223 | gebaut, noch nicht gepusht | ja, und die Handyseite einmal neu laden |
 | 84 | in der Prüfspalte (#384), `Entwurf grün`; nur Vertragsfälle und ihr Test | nein |
