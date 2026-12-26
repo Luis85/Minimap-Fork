@@ -16,7 +16,7 @@ type OpenerParts = Parameters<typeof createEnvironmentOpener>[0]
 type RemovalParts = Parameters<typeof sandboxRemovalParts>[0]
 
 type Host = Omit<Parameters<typeof sandboxParts>[1], 'lock' | 'changed' | 'recents'> &
-  Pick<OpenerParts, 'recents' | 'dialog' | 'mayCloseShells'> &
+  Pick<OpenerParts, 'recents' | 'dialog' | 'mayCloseShells' | 'openedWithoutWindow'> &
   Pick<RemovalParts, 'dialog' | 'leave' | 'scopeOf' | 'broadcast' | 'quitting'> &
   Pick<Parameters<typeof sandboxQuitParts>[0], 'restarting'> & {
     windows: AppWindows
@@ -25,7 +25,7 @@ type Host = Omit<Parameters<typeof sandboxParts>[1], 'lock' | 'changed' | 'recen
 
 export function composeSandboxes(
   parts: Pick<AppParts, 'platform' | 'files' | 'sandbox'>,
-  { own, windows, mayCloseShells, restarting, ...host }: Host,
+  { own, windows, mayCloseShells, openedWithoutWindow, restarting, ...host }: Host,
   running: () => RunningWork
 ) {
   const { appFiles, recents, dialog, broadcast } = host
@@ -44,7 +44,7 @@ export function composeSandboxes(
     running
   )
   const opener = createEnvironmentOpener({
-    ...{ recents, dialog, registry, mayCloseShells },
+    ...{ recents, dialog, registry, mayCloseShells, ...(openedWithoutWindow && { openedWithoutWindow }) },
     windows: { show: windows.showEnvironmentWindow, showRecent: windows.updateStartWindow },
     sandboxOf: sandboxes.markerOf,
     beforeOpen: sandboxes.orphans.claim

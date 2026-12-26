@@ -10,6 +10,9 @@
  * Einschalten ohne neue Anmeldung kommen (architecture/124). Ein Filter `where`,
  * der nicht zur Nutzlast eines Ereignisses des Katalogs passt, gilt nicht
  * (`invalid-where`); für `ext.<id>.*` kennt der Kern hier nur die Form.
+ *
+ * Wer nicht der Besitzer ist (der Haupt-Teil einer Nutzer-Erweiterung), bekommt kein Ereignis, das etwas aus Minimaps
+ * Datenordner nennt, live wie beim Nachlesen (`isClosed`, agenten-zugriff/65).
  */
 import type { CoreEvent } from '../../../shared/contract/events'
 import { isExtEventName } from '../../../shared/contract/events/extension'
@@ -18,7 +21,7 @@ import { events, type SubscribeReason } from '../../../shared/contract/events/su
 import type { LiveEvents } from '../../page/event-sink'
 import type { Disposable } from '../../ports/disposable'
 import type { EventJournal } from '../../ports/event-journal'
-import type { AppRouter } from '../sender'
+import { isTrusted, type AppRouter } from '../sender'
 import type { Connection } from '../../ports/connection'
 import type { AbsolutePath } from '../../../shared/brands'
 
@@ -28,6 +31,11 @@ interface RuntimeCatalog {
   accepts(event: CoreEvent): boolean
   /** Der Grund, den die Antwort nennt; abonniert wird der Name trotzdem. Ohne Angabe kein Grund. */
   refusal?(name: string): SubscribeReason | undefined
+  /**
+   * Die Frage, ob ein Ereignis für den Haupt-Teil einer Erweiterung zu ist; je Durchgang eine neue (`closedEvents`).
+   * Ohne Angabe ist keines zu.
+   */
+  closed?(): (event: CoreEvent) => Promise<boolean>
 }
 
 const kernelOnly: RuntimeCatalog = { accepts: ({ name }) => !name.startsWith('ext.') }
@@ -47,6 +55,11 @@ export function routeEvents(
       (event.origin.environment === null || event.origin.environment === catalog.environmentOf?.(sender))
     )
   }
+  /** Dieselbe Frage samt Datenordner; der Besitzer wartet nie. */
+  function seenBy(sender: Connection): (event: CoreEvent) => boolean | Promise<boolean> {
+    const closed = isTrusted(sender) ? undefined : catalog.closed?.()
+    return (event) => visible(sender, event) && (!closed || closed(event).then((hidden) => !hidden))
+  }
   return router.area(events, {
     subscribe({ names, where }, sender) {
       const invalid = names.filter((name) => !fitsWhere(name, where))
@@ -56,13 +69,14 @@ export function routeEvents(
         return reason ? [{ name, reason }] : []
       })
       const valid = names.filter((name) => !invalid.includes(name))
-      if (valid.length > 0) live.subscribe(sender, valid, where, (event) => visible(sender, event))
+      if (valid.length > 0) live.subscribe(sender, valid, where, (event) => seenBy(sender)(event))
       return { refused: [...invalid.map((name) => ({ name, reason: 'invalid-where' as const })), ...off] }
     },
     ack: ({ id }, sender) => live.ack(sender, id),
     async since({ cursor }, sender) {
       const root = sender.kind === 'window' ? catalog.environmentOf?.(sender) : undefined
-      const page = await journal.since(cursor, (event) => visible(sender, event) && catalog.accepts(event))
+      const seen = seenBy(sender)
+      const page = await journal.since(cursor, (event) => catalog.accepts(event) && seen(event))
       if (sender.kind === 'window' && root !== catalog.environmentOf?.(sender)) return { reason: 'expired' as const }
       if ('events' in page && page.events.some((event) => !visible(sender, event)))
         return { reason: 'expired' as const }

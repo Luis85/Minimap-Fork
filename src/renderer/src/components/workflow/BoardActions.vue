@@ -37,7 +37,8 @@ const sessionTitle = computed(
       .join('. ')
 )
 
-const subject = () => board.feature && { kind: 'board' as const, feature: board.feature }
+const subject = async () =>
+  board.feature && { kind: 'board' as const, feature: await workflowTemplates.featureForSession(board.feature) }
 
 function start(choice?: TemplateChoice): void {
   if (board.featureId) void workflow.startBoardSession(board.featureId, choice)

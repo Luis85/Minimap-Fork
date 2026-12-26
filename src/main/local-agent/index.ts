@@ -5,6 +5,7 @@
  * MCP-Werkzeugen (`minimapTools`, ollama-integration/10) und denen selbst eingetragener MCP-Server (`foreignServers`,
  * ollama-integration/11). Die Schleife (`adapters/ollama/`) kennt nur die Typen der Naht `ports/local-tools.ts`.
  */
+import { agentView } from '../ports/data-folder'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { TextSearch } from '../ports/text-search'
 import { listDirTool, readFileTool, searchTool } from './read-tools'
@@ -21,11 +22,13 @@ export { foreignServers, type ForeignServers } from './foreign-tools'
 
 /** Die eigenen Werkzeuge in der Folge von G14: erst die lesenden ohne Freigabe, dann die schreibenden mit. */
 export function ownTools(ports: { files: EnvironmentFiles; search: TextSearch }): LocalTool[] {
+  // Minimaps Datenordner liegt für jedes Werkzeug außerhalb (agenten-zugriff/65).
+  const files = agentView(ports.files)
   return [
-    readFileTool(ports.files),
-    listDirTool(ports.files),
-    searchTool(ports.files, ports.search),
-    editFileTool(ports.files),
-    writeFileTool(ports.files)
+    readFileTool(files),
+    listDirTool(files),
+    searchTool(files, ports.search),
+    editFileTool(files),
+    writeFileTool(files)
   ]
 }

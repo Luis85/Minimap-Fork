@@ -32,7 +32,7 @@ async function serving(first: Partial<Account>) {
   const run = compose.mock.lastCall?.[2] as ServeRun
   const chain = heldCore({ first: { sessions: [transcript(old)], ...first } })
   const end = vi.fn((_cancelled: () => void) => {})
-  run.ready({ held: chain.core, end, serverOn: true })
+  run.ready({ held: chain.core, end, serverOn: true, requests: { watch() {}, answer: () => 'gone' } })
   run.doorChanged({ state: 'open' })
   await vi.advanceTimersByTimeAsync(60_000)
   said.length = 0

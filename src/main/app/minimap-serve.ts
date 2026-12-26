@@ -8,6 +8,13 @@
  * Das zählt der Kern (`serve-core.ts`), die CLI beendet ihn nie selbst. Stirbt sie, endet die Eingabe des Kerns, und er
  * endet, sobald ihn nichts mehr hält.
  *
+ * `--folder` öffnet Umgebungen ohne Fenster (agenten-zugriff/47). Geprüft werden die Ordner hier, bevor etwas startet:
+ * Lässt sich einer nicht öffnen, ist es `folder-not-found`. Einem Kern, der schon läuft, gibt der Befehl keinen Ordner,
+ * denn dort öffnet nur ein Client-Token einen; das steht dann auf stderr.
+ *
+ * Bittet ein Aufrufer um eine Stufe, fragt der Befehl den Menschen im Terminal (`serve-questions.ts`, agenten-zugriff/46),
+ * aber nur an einem interaktiven; sonst bleibt die Anfrage offen.
+ *
  * Scheitert der Start, nennt sie einen Grund aus einer geschlossenen Menge (`ServeReason` in
  * `shared/agent-api/own-commands.ts`): `app-not-found` mit Exitcode 4, alles andere mit 1.
  */
@@ -17,7 +24,10 @@ import { doorListRequest } from '../../shared/agent-api/door-list'
 import type { AgentDoorClosedReason } from '../../shared/agent-api/door-state'
 import type { AgentDoorClient } from '../ports/agent-api-door'
 import type { CoreEnd, CoreLauncher, CoreProcess } from '../ports/core-launcher'
+import type { TerminalInput } from '../ports/terminal-input'
 import { ownRefusal, type Words } from './own-command'
+import { folderArguments, openableFolders } from './serve-folders'
+import { createServeQuestions } from './serve-questions'
 
 export interface ServeParts {
   launcher: CoreLauncher
@@ -27,6 +37,8 @@ export interface ServeParts {
   signals: Pick<NodeJS.EventEmitter, 'on' | 'off'>
   /** Schreibt sofort, nicht erst am Ende des Befehls. */
   say: { out(text: string): void; error(text: string): void }
+  /** Das Terminal, an dem ein Mensch antworten kann; ohne gibt es keine Rückfrage, und Anfragen bleiben offen. */
+  input?: TerminalInput | undefined
   /** So lange darf der Kern bis „bereit“ brauchen (`READY_WITHIN_MS`). Tests kürzen. */
   readyWithinMs?: number
   /** So lange darf ein Kern, der nicht bereit wurde, danach noch geordnet enden. */
@@ -53,6 +65,7 @@ interface Watched {
   /** Der Nutzer hat ihn um sein Ende gebeten. */
   stopping: boolean
   failed?: 'start-timeout' | AgentDoorClosedReason
+  questions?: ReturnType<typeof createServeQuestions>
 }
 
 /** Sagt ein Ereignis des Kerns als Wort und merkt sich, was am Ende zählt. */
@@ -65,17 +78,27 @@ function heard(event: CoreEvent | undefined, watched: Watched, say: ServeParts['
     watched.stopping = false
     const reason = words.reasons[event.reason] ?? event.reason
     say.error(`${words.serve.busy(event.cause ? `${reason} (${words.causes[event.cause]})` : reason)}\n`)
-  } else if (event) watched.failed = event.reason
+  } else if (event?.event === 'closed') watched.failed = event.reason
+  else if (event) watched.questions?.heard(event)
+}
+
+/** Bittet den Kern um sein Ende, je Strg+C einmal. */
+const stopper = (core: Pick<CoreProcess, 'send'>, watched: Watched) => () => {
+  watched.stopping = true
+  core.send(CORE_STOP_LINE)
+}
+
+/** Die Rückfragen an diesem Terminal; der Kern entsteht erst danach. */
+function questionsFor(watched: Watched, { input, say }: ServeParts, words: Words, send: CoreProcess['send']): void {
+  if (!input) return
+  watched.questions = createServeQuestions({ input, words, send, say: say.out, interrupt: stopper({ send }, watched) })
 }
 
 /** Wartet auf das Ende des Kerns; wird er nicht rechtzeitig bereit, bittet sie ihn darum und setzt es dann durch. */
 async function endOf(core: CoreProcess, watched: Watched, parts: ServeParts): Promise<CoreEnd> {
   const { signals, readyWithinMs = READY_WITHIN_MS, endWithinMs = 5_000 } = parts
   let forced: ReturnType<typeof setTimeout> | undefined
-  const stop = () => {
-    watched.stopping = true
-    core.send(CORE_STOP_LINE)
-  }
+  const stop = stopper(core, watched)
   const late = setTimeout(() => {
     if (watched.ready) return
     watched.failed ??= 'start-timeout'
@@ -104,11 +127,15 @@ async function coreComes(door: AgentDoorClient): Promise<boolean> {
 }
 
 /** Ein Start des Kerns bis zu dessen Ende; `held`: Ein anderer Kern hält die Instanz, dieser startete darum nicht. */
-async function serveOnce(parts: ServeParts, words: Words): Promise<CliOutput | 'held'> {
+async function serveOnce(parts: ServeParts, words: Words, folders: readonly string[]): Promise<CliOutput | 'held'> {
   const watched: Watched = { ready: false, stopping: false }
-  const core = await parts.launcher.launch((line) => heard(readCoreEvent(line), watched, parts.say, words))
+  const onLine = (line: string) => heard(readCoreEvent(line), watched, parts.say, words)
+  const core = await parts.launcher.launch(onLine, folderArguments(folders))
   if ('reason' in core) return ownRefusal(core.reason, words)
+  // Vorher fragt der Kern nie: Er nennt Anfragen erst nach „bereit“.
+  questionsFor(watched, parts, words, (line) => core.send(line))
   const { code, errors } = await endOf(core, watched, parts)
+  watched.questions?.dispose()
   if (watched.failed) return ownRefusal(watched.failed, words)
   if (code === 0 && (watched.ready || watched.stopping)) return { stdout: '', stderr: '', exitCode: 0 }
   if (watched.ready) return ownRefusal('core-ended', words)
@@ -121,14 +148,21 @@ async function serveOnce(parts: ServeParts, words: Words): Promise<CliOutput | '
  * Der Befehl von der Frage nach einem laufenden Kern bis zu dessen Ende. Hält ein anderer die Instanz, startet er gerade
  * erst (dann läuft der Kern schon, SERVE-3) oder endet gerade (dann beginnt der Befehl noch einmal).
  */
-export async function runServe(parts: ServeParts, words: Words): Promise<CliOutput> {
+export async function runServe(
+  parts: ServeParts,
+  words: Words,
+  given: { folders: readonly string[]; cwd: string }
+): Promise<CliOutput> {
+  const folders = await openableFolders(given.folders, given.cwd)
+  if (!folders) return ownRefusal('folder-not-found', words)
   const until = performance.now() + (parts.readyWithinMs ?? READY_WITHIN_MS)
   let comes = await coreRuns(parts.door)
   while (!comes) {
-    const served = await serveOnce(parts, words)
+    const served = await serveOnce(parts, words, folders)
     if (served !== 'held') return served
     comes = await coreComes(parts.door)
     if (!comes && performance.now() > until) return ownRefusal('start-failed', words)
   }
-  return { stdout: `${words.serve.running}\n`, stderr: '', exitCode: 0 }
+  const stderr = folders.length > 0 ? `${words.serve.foldersClosed}\n` : ''
+  return { stdout: `${words.serve.running}\n`, stderr, exitCode: 0 }
 }

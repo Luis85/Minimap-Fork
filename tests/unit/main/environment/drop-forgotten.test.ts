@@ -20,7 +20,7 @@ it('holt nur zurück, was es noch gibt', () => {
   const opener = createEnvironmentOpener({
     recents: jsonRecents(createAppData((name) => join(root, name))).environments,
     dialog: fakeSystemHost().dialog,
-    registry: { closePage: () => {}, environmentOf: () => null },
+    registry: { closePage: () => {}, environmentOf: () => null, environmentPages: () => [] },
     windows: { show: () => expect.unreachable(), showRecent: () => {} },
     mayCloseShells: async () => true,
     beforeOpen: async () => {},

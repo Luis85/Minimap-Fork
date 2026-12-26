@@ -29,7 +29,7 @@ import { doorReplyOfAsked, doorTokenRequest, refusedReply, type DoorReply } from
 import type { OwnReason } from '../../shared/agent-api/own-commands'
 import { sameFolder, type PathPlatform } from '../../shared/path-containment'
 import type { AgentDoorClient } from '../ports/agent-api-door'
-import { ownOutput, terminalRefusal, type Words } from './own-command'
+import { ownOutput, shown, terminalRefusal, type Words } from './own-command'
 
 interface TokenRun {
   /** Die Argumente ab `token`. */
@@ -89,9 +89,6 @@ function readLine({ words, options, body, broken }: ReturnType<typeof scan>): Li
   if (!read.success || wrong.size > 0) return { wrong: [...wrong].map((name) => `--${name}`) }
   return { verb, values: read.output }
 }
-
-/** Steuer- und Formatzeichen eines Namens oder Ordners wären im Terminal Befehle. */
-const shown = (text: string): string => text.replaceAll(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, '\uFFFD')
 
 /** Dieselben Zeichen in einer Zeile JSON als Escape: Der Wert bleibt, das Terminal deutet sie nicht. */
 const escaped = (json: string): string =>

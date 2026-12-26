@@ -31,6 +31,8 @@ export type OperationEffect = 'read' | 'navigate' | 'write'
  * - `app-not-running`, `api-version-mismatch`: für die CLI und die lokale Tür (Ticket 16); `server-disabled`: Der
  *   Schalter `mcpServerMinimap` ist aus, auch für laufende Sessions (Ticket 14).
  * - `extension-off`: Die Kern-Erweiterung der Operation ist aus, global oder für die Umgebung des Aufrufers (Ticket 24).
+ * - `environment-not-open`: Den Ordner aus dem Token gibt es nicht mehr, oder er lässt sich nicht öffnen; dann antworten
+ *   nur die Operationen für das ganze Profil (`wholeProfile`, agenten-zugriff/47). Nur ein Kern ohne Fenster gibt ihn.
  * - `reply-too-large`: Die Antwort wäre größer als `MCP_REPLY_MAX_BYTES`.
  * - `too-many-streams`: Die Verbindung zur lokalen Tür hält schon so viele Ströme offen, wie sie darf (Ticket 38).
  * - `operation-failed`: Der Handler warf, oder sein Wert passt nicht zum Ausgabeschema.
@@ -43,6 +45,7 @@ export const AGENT_API_REASONS = [
   'app-not-running',
   'server-disabled',
   'extension-off',
+  'environment-not-open',
   'api-version-mismatch',
   'reply-too-large',
   'too-many-streams',
@@ -71,6 +74,7 @@ const GENERAL_CLASSES: Readonly<Record<AgentApiReason, ReasonClass>> = {
   'app-not-running': 'app',
   'server-disabled': 'app',
   'extension-off': 'app',
+  'environment-not-open': 'absent',
   'api-version-mismatch': 'app',
   'reply-too-large': 'other',
   'too-many-streams': 'other',
@@ -131,9 +135,16 @@ interface OperationBase<Id extends OperationIdText, Input extends AnySchema, Rea
   readonly callers?: 'own-runs' | 'human'
   /**
    * `false`: Fehlt dem Aufrufer die Stufe, lehnt das Tor ab, ohne beim Nutzer anzufragen (E184). Nur für den Katalog
-   * selbst: Sonst erführe der Nutzer nie, dass jemand Zugriff braucht.
+   * selbst: Sonst erführe der Nutzer nie, dass jemand Zugriff braucht. Bis das Tor „nur der Mensch“ abweist
+   * (agenten-zugriff/44), auch für `access.journal`, denn dort hilft keine Stufe.
    */
   readonly asksForAccess?: false
+  /**
+   * Gilt sie für das ganze Profil statt für einen Ordner (E80)? Dann antwortet sie auch, wenn die Umgebung des Aufrufers
+   * nicht offen ist (sonst `environment-not-open`). Sie nennt nur, was die Ordner des Aufrufers betrifft, nie einen
+   * fremden. Der Zugriff gilt wie bei jeder anderen.
+   */
+  readonly wholeProfile?: true
   /**
    * `stable`: Ihre Schemas und Gründe ändern sich nicht mehr ohne neue Hauptnummer. Ein Test vergleicht sie mit
    * `fixtures/agenten-zugriff/stable-operations.json`. Ohne Angabe ist sie experimentell.

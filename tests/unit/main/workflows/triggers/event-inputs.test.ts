@@ -66,6 +66,22 @@ describe('Eingaben aus dem Ereignis (workflows/72)', () => {
     expect(context.values()).toEqual([expected, expected])
   })
 
+  it('startet für ein Ticket aus Minimaps Datenordner nichts, live und nachgeholt (agenten-zugriff/65)', async () => {
+    const context = setup(supplying, [number, { name: 'branch', type: 'string' }])
+    ok(await context.activate(undefined, 2))
+    context.source.closed = moved.ticket
+    await context.deliver('ticket.moved', moved)
+    context.happen('ticket.moved', moved)
+    await context.deliver('ticket.moved', { ...moved, ticket: '.scratch/a/issues/02-b.md' })
+    await vi.waitFor(() =>
+      expect(context.values()).toEqual([{ 'start.pr': '.scratch/a/issues/02-b.md', 'start.branch': 'done' }])
+    )
+    context.happen('ticket.moved', moved)
+    await context.fresh().open()
+    expect(context.values()).toHaveLength(1)
+    expect(context.row()).toMatchObject({ status: 'active', queued: 0 })
+  })
+
   it.each([
     ['fehlt', { other: 'x' }],
     ['passt nicht', { path: '../outside' }],

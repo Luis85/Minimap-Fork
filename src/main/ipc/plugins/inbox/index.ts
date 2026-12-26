@@ -1,3 +1,4 @@
+import { forAgents } from '../for-agents'
 import type { CoreFields } from '../core-fields'
 import type { InboxProfile } from '../../../ports/inbox-profile'
 /**
@@ -335,8 +336,9 @@ export const inboxMain = defineMainPlugin(inboxWithContract, {
     prompts: { filled: true }
   } satisfies CoreFields<InboxCore>,
   provides: (context: CoreContext<InboxCore, Record<never, never>, typeof inboxWithContract>) =>
-    provideInbox(context.core, context),
-  routes: (router, { core }, { provided }) => {
+    provideInbox(forAgents(context.core), context),
+  routes: (router, context, { provided }) => {
+    const core = forAgents(context.core)
     const services = { ...core, ...provided }
     return {
       inbox: routeInbox(
