@@ -109,3 +109,24 @@ it('gilt nach der Reparatur wieder die heutige Regel: offen belegt den Branch, g
   await write(healthy.replace('base: main\n', 'base: main\nlocal_merged_at: "2026-01-01"\n'))
   expect(await create(true)).toMatchObject({ value: { branch } })
 })
+
+it('nennt zu jeder Datei ihren eigenen Schaden, auch wenn eine unlesbare Kopie die gezeigte sperrt', async () => {
+  // `zwei` ist lesbar beschädigt und steht in der Liste, maßgeblich ist die unlesbare im Ordner des Branches.
+  const { home, create, addTree, root, service } = await project(damages[3]![1], true)
+  const csv = await addTree('csv', '-b', branch)
+  await mkdir(join(csv, records), { recursive: true })
+  await writeFile(join(csv, file), damages[0]![1])
+  const [item] = ok(await service.list(root)).items
+  expect(item?.damage).toEqual({ kind: 'not-valid', field: 'stage', file, folder: csv, shown: home })
+  // Der Branch steht in beiden; genannt ist die erste nach dem Pfad, mit ihrem Fehler.
+  expect(await create()).toMatchObject({
+    reason: 'damaged',
+    damage: { kind: 'not-valid', field: 'stage', folder: csv }
+  })
+  await rm(join(csv, file))
+  await writeFile(join(csv, file), damages[0]![1].replace(`branch: ${branch}`, 'branch: [x]'))
+  const refused = await create()
+  expect(refused).toMatchObject({ reason: 'damaged', damage: { kind: 'syntax', file, folder: home } })
+  expect(refused).not.toHaveProperty('damage.shown')
+  expect(refused).not.toHaveProperty('damage.field')
+})

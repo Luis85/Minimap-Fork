@@ -16,8 +16,8 @@ export const branchIn = (text: string): string | undefined => identityIn(text).b
  * Ob die Kopie für diesen Branch zählt: nicht, wenn für ihre Akte eine heile mit ihm gilt, etwa die in der Arbeitskopie
  * des Branchs. Nennt die heile einen anderen, kann sie die ältere sein (native-pull-requests/33).
  */
-function counts({ records }: Catalog, { item }: DamagedFile, branch: string): boolean {
-  const valid = records.get(item.id)?.item
+function counts({ records }: Catalog, { id }: DamagedFile, branch: string): boolean {
+  const valid = records.get(id)?.item
   return !valid || Boolean(valid.damage) || valid.branch !== branch
 }
 
@@ -45,9 +45,9 @@ export async function damagedFor(files: Files, catalog: Catalog, branch: string)
   const { opened } = catalog
   const damaged = [...catalog.damaged].sort((a, b) => (rank(opened, a) < rank(opened, b) ? -1 : 1))
   for (const one of damaged) {
-    const { item, root } = one
-    if (!item.damage || !(await branchesOf(files, catalog, one)).includes(branch)) continue
-    return { ...item.damage, ...(root !== opened && { folder: root }) }
+    const { damage, root } = one
+    if (!(await branchesOf(files, catalog, one)).includes(branch)) continue
+    return { ...damage, ...(root !== opened && { folder: root }) }
   }
   return undefined
 }

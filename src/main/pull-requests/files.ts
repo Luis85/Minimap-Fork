@@ -23,9 +23,14 @@ interface Source extends RecordContent {
   path: EntryPath
   version: string
 }
-/** Eine beschädigte Datei, wie sie in einem Ordner liegt; `item.damage` nennt den Grund. */
+/**
+ * Eine beschädigte Datei, wie sie in einem Ordner liegt, mit ihrem eigenen Schaden: Der des Eintrags in der Liste kann
+ * der einer anderen Kopie sein, die ihn sperrt.
+ */
 export interface DamagedFile {
-  item: PullRequest
+  /** Die ID ihrer Akte. */
+  id: string
+  damage: PrDamage
   root: AbsolutePath
   path: EntryPath
 }
@@ -228,7 +233,7 @@ export async function recordsIn(
 
 /** Merkt sich eine beschädigte Datei; einen Namen, den Minimap nicht öffnet, kann es auch danach nicht lesen. */
 function noteDamage({ damaged }: Catalog, { item, root, path }: Source | Broken) {
-  if (item.damage && path) damaged.push({ item, root, path })
+  if (item.damage && path) damaged.push({ id: item.id, damage: item.damage, root, path })
 }
 
 async function collect(files: Files, root: AbsolutePath, reading: Reading) {
