@@ -11,9 +11,9 @@
       "id": "art-director",
       "title": "Art-Director",
       "session": "https://claude.ai/code/session_012v81oWZc3816m3tsVVBcQk",
-      "updated": "2026-12-26T05:01:51Z",
+      "updated": "2026-12-26T05:54:27Z",
       "state": "arbeitet",
-      "doing": "begleitet den Schnitt bis zu den Freigaben"
+      "doing": "begleitet den Übertrag und behebt den Prüfbefehl vor einer Freigabe"
     },
     {
       "id": "umbau",
@@ -181,7 +181,9 @@
     },
     {
       "id": "stand-m2",
-      "title": "Sammelstand für den zweiten Meilenstein des Umbaus"
+      "title": "Sammelstand für den zweiten Meilenstein des Umbaus",
+      "commit": "546abeec3dc254bc64683bf88fce3a0d4ea2741c",
+      "started": true
     },
     {
       "id": "workflow-board-67",
@@ -459,11 +461,14 @@
     {
       "id": "workflow-board-68",
       "title": "Hypothesentest: das Board ohne Fenster",
-      "started": true
+      "started": true,
+      "commit": "6fbd0520d57d25e32708486ef2197ee85833dff5"
     },
     {
       "id": "befunde-m2-77-health",
-      "title": "Qualitätsprüfung für den Schnitt wieder grün"
+      "title": "Qualitätsprüfung für den Schnitt wieder grün",
+      "commit": "00800cc2279c12233dbb5c7df8a5431c07f9d065",
+      "started": true
     }
   ],
   "findings": [
@@ -1174,17 +1179,17 @@
     }
   ],
   "summary": {
-    "updated": "2026-12-26T05:01:51Z",
-    "headline": "Der nächste Schnitt „Minimap läuft ohne Fenster“ ist fertig zusammengeführt und läuft durch die CI.",
+    "updated": "2026-12-26T05:54:27Z",
+    "headline": "„Minimap läuft ohne Fenster“ ist freigegeben und wartet auf grünes Licht für den Übertrag.",
     "where": [
+      "Der nächste Stand des Umbaus ist von Review, Produkt, UX und Architektur freigegeben; die CI unter Linux ist grün.",
       "Die ersten Stände von Umbau und App-Rahmen liegen auf ihren Pull Requests im Hauptprojekt. In main sind sie noch nicht.",
-      "Für den nächsten Schnitt sind alle Behebungen drin. Es folgen CI, Review und die drei Freigaben.",
-      "Der Hypothesentest ist unter Linux auch in der CI bestanden, und das Review konnte ihn nicht widerlegen."
+      "Der Hypothesentest ist unter Linux auch in der CI bestanden und vom Review freigegeben."
     ],
     "stuck": [
+      "Der Übertrag wartet auf grünes Licht im Chat der lokalen Sitzung. Bis dahin sollte main ruhen.",
       "Die Schritte nach dem zweiten Meilenstein beginnen erst nach dem Urteil des Nutzers zum Hypothesentest.",
       "Läufe unter Windows und macOS brauchen eine Erlaubnis im Chat des Merge-Koordinators.",
-      "Am gesperrten Datenordner werden die Lücken geschlossen, die das Review fand.",
       "Eine Ansicht des App-Rahmens wartet auf die Antwort, wo der Cursor beim Laden einer Seite bleibt."
     ]
   },
@@ -1498,10 +1503,6 @@
         "next": "der Rest wartet auf Tickets, die gerade gebaut werden",
         "yours": 0,
         "ready": 0,
-        "criteria": {
-          "done": 57,
-          "total": 1542
-        },
         "areas": [
           {
             "id": "erweiterungen",
@@ -1753,12 +1754,12 @@
     }
   ],
   "recent": [
+    "„Minimap läuft ohne Fenster“ ist freigegeben: starten, beenden und Tickets bearbeiten über die Kommandozeile.",
     "Lässt sich eine beschädigte Akte nicht speichern, steht der Grund jetzt neben der Bedienung.",
     "Ticket anlegen, verschieben und Board lesen gehen ohne Fenster; Kommandozeile und MCP brauchten dafür keinen eigenen Code.",
     "Eine Freigabe lässt sich jetzt auch im Terminal beantworten.",
     "Agenten kommen nicht mehr über die üblichen Wege an Minimaps eigenen Datenordner.",
-    "Minimap öffnet Ordner auch ohne Fenster.",
-    "Beim ersten Stand des Umbaus sind die meisten Kriterien mit Beleg abgehakt."
+    "Minimap öffnet Ordner auch ohne Fenster."
   ],
   "builtAt": {
     "agenten-zugriff/22": "2026-12-25T11:05:38Z",
