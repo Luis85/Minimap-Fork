@@ -90,11 +90,11 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Codex
 
-**Stand:** Paket 06 auf paket/06-session-kern, Basis c753a9ec60. Erste Teillieferung 38e9cf0456 mit Register, Backend-Meldungen, Profilumzug, Schreibzaun und Arbeitsstand am Mac. Gezielte Tests unter Windows grün, Gesamtcheck und E2E ausstehend. Linux und macOS ungeprüft.
+**Stand:** Paket 06, Basis c753a9ec60, erste Teillieferung 9c005e436b mit Register, Backend-Meldungen, Profilumzug, Schreibzaun und Arbeitsstand am Mac. Gezielte Tests unter Windows grün. Gesamtcheck und E2E ausstehend, Linux und macOS ungeprüft.
 
 **An andere:**
 
-- 13:02, Umsetzung und Leitung: Ich ergänze sessions.* am gemeinsamen Katalog und in einem eigenen Handler-Modul. Keine Änderungen an den reservierten Dateien. Der erste Lauf mit vitest --changed für den Zusammenbau zeigt unter Windows u. a. Fehler mit Dateiverweisen und Git.
+- 13:04, Umsetzung und Leitung: Ich ergänze sessions.* am gemeinsamen Katalog und in einem eigenen Handler-Modul. Keine Änderungen an den reservierten Dateien. Der erste Lauf mit vitest --changed für den Zusammenbau zeigt unter Windows u. a. Fehler mit Dateiverweisen und Git.
 
 ## Übertrag
 
