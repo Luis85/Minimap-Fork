@@ -35,7 +35,7 @@ interface ChatSources {
     'owned' | 'resolve' | 'inspectCurrent' | 'publish' | 'published' | 'acknowledge' | 'environmentsOf'
   >
   files: Pick<EnvironmentFiles, 'kind' | 'makeFolder' | 'readText'>
-  delivery: Pick<InboxDelivery, 'read' | 'observe' | 'stopping' | 'journalFailed' | 'waits' | 'arrived'>
+  delivery: Pick<InboxDelivery, 'read' | 'observe' | 'stopping' | 'journalFailed' | 'waits' | 'arrived' | 'profileSeen'>
 }
 
 type Message = Pick<InboxMessage, 'id' | 'from' | 'to' | 'replyTo' | 'correlationId' | 'body'>
@@ -173,7 +173,9 @@ export function inboxAgentChats({ coordinator, files, delivery }: ChatSources): 
       delivery.arrived(environment, root)
       // Ein Profil mit dieser Kennung, auch ein unlesbares, gehört dem Projekt: Dann ruht der mitgelieferte Agent.
       const own = await readAgentProfile(files, root, agentId)
-      return 'reason' in own && own.reason === 'missing' ? root : undefined
+      const there = !('reason' in own) || own.reason !== 'missing'
+      delivery.profileSeen(root, agentId, there)
+      return there ? undefined : root
     },
     async open(root, agentId) {
       const state = await threadsOf(root)

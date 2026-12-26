@@ -18,6 +18,7 @@ import { createDeliveryFollows } from './delivery-follow'
 import { createDeliveryStops, type DeliveryStops, type StopParts } from './delivery-stops'
 import { DeliveryEngine } from './delivery-engine'
 import type { DeliveryRuntime } from './delivery-turn'
+import { createProfileWatch } from './profile-watch'
 import { inspectSessionIds, loadDeliveryJournal, type DeliveryJournal } from './delivery-journal'
 
 export const emptyDeliverySnapshot: DeliverySnapshot = {
@@ -42,12 +43,6 @@ interface DeliveryObserver {
   /** Welche Profile der Ordner hat, auch unlesbare, ist jetzt bekannt oder anders (G2). */
   profiles?(root: AbsolutePath): void
 }
-/** Welche Kennungen ein Profil des Projekts belegt; ein unlesbares nennt nur seine Diagnose. */
-const takenBy = ({ profiles, diagnostics }: InboxSnapshot): string =>
-  JSON.stringify([
-    profiles.map(({ id }) => id),
-    diagnostics.flatMap((one) => (one.kind === 'profile' ? one.entry : []))
-  ])
 type WatchInbox = (
   root: AbsolutePath,
   listener: (snapshot: InboxSnapshot) => void
@@ -67,9 +62,11 @@ class EnvironmentDelivery {
   waits = false
   private current: DeliveryEngine | undefined
   private journal: DeliveryJournal | undefined
-  private watch: Disposable | undefined
+  private watch: ReturnType<WatchInbox> | undefined
   private generation = 0
-  private taken: string | undefined
+  private readonly profiles = createProfileWatch(() => {
+    for (const observer of this.observers) observer.profiles?.(this.root)
+  })
   private timer: NodeJS.Timeout | undefined
   private readonly retry = createRetry(() => {
     this.unwatch()
@@ -160,7 +157,7 @@ class EnvironmentDelivery {
     const receive = (snapshot: InboxSnapshot) => {
       if (snapshot.revision < revision || generation !== this.generation) return
       revision = snapshot.revision
-      this.tellProfiles(takenBy(snapshot))
+      this.profiles.scanned(snapshot)
       void this.engine
         .then((engine) => {
           if (engine && generation === this.generation) return engine.observe(snapshot)
@@ -185,10 +182,16 @@ class EnvironmentDelivery {
     this.timer.unref()
   }
 
-  private tellProfiles(taken: string): void {
-    if (this.taken === taken) return
-    this.taken = taken
-    for (const observer of this.observers) observer.profiles?.(this.root)
+  /** Jemand sah auf der Platte nach; weicht das vom letzten Scan ab, sagt ein neuer, ob es noch gilt (AG1). */
+  profileSeen(id: string, there: boolean): void {
+    const { watch } = this
+    if (!this.profiles.seen(id, there) || !watch) return
+    void watch
+      .read()
+      .then((snapshot) => {
+        if (watch === this.watch) this.profiles.scanned(snapshot)
+      })
+      .catch((error: unknown) => this.parts.log.error('Inbox für ein Profil lesen', error))
   }
 
   private unwatch(): void {
@@ -339,6 +342,13 @@ export function createInboxDelivery(parts: DeliveryServiceParts) {
     /** Der Weg zu einem Abo aus dem Ordner eines Fensters; gerade gesperrt, holt er es von selbst nach. */
     follow: follows.follow,
     arrived: follows.arrived,
+    /**
+     * Der Agent sah selbst nach, ob es in diesem Stamm ein Profil mit seiner Kennung gibt. Stimmt das nicht oder nicht
+     * mehr, meldet es `profiles`, auch wenn kein Scan es je sah.
+     */
+    profileSeen(root: AbsolutePath, id: string, there: boolean): void {
+      environments.get(root)?.profileSeen(id, there)
+    },
     /**
      * Wird in diesem Stamm nur gerade nicht zugestellt, etwa während eines Commits? Dann versucht es die Zustellung von
      * selbst erneut. Beim gewöhnlichen Öffnen, solange noch niemand abgewiesen wurde, gilt das nicht; auch nicht, wenn
