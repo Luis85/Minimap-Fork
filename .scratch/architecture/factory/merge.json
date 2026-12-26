@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-25T23:56:36Z",
+  "updated": "2026-12-26T00:17:15Z",
   "state": "wartet",
-  "doing": "wartet auf zwei Behebungen für den zweiten Meilenstein und auf den Übertrag des App-Rahmens",
+  "doing": "bereitet den Schnitt M2 „Kern ohne Fenster“ vor, wartet auf zwei Behebungen und auf den Lauf des App-Rahmens",
   "session": "https://claude.ai/code/session_012v81oZtAb8MVdqTe6VqRXa",
   "packages": [
     {
@@ -432,6 +432,30 @@
           "branch": "pr-369/stand-m2"
         }
       ]
+    },
+    {
+      "id": "rahmen-stufe-1",
+      "started": true,
+      "branch": "pr-357/stand",
+      "commit": "97cc94796747f17c80ca80544c04f40eb4fd6bbf",
+      "tickets": [
+        {
+          "id": "oberflaechen-architektur/21",
+          "file": ".scratch/oberflaechen-architektur/issues/21-ansichtsregister-und-views.md",
+          "merges": [
+            "81af6af1b30ea616e6be4778e424d1ab5b4b133e"
+          ],
+          "branch": "pr-357/stand"
+        },
+        {
+          "id": "oberflaechen-architektur/26",
+          "file": ".scratch/oberflaechen-architektur/issues/26-feste-kern-erweiterungen-anlegen.md",
+          "merges": [
+            "97cc94796747f17c80ca80544c04f40eb4fd6bbf"
+          ],
+          "branch": "pr-357/stand"
+        }
+      ]
     }
   ],
   "findings": [],
@@ -453,12 +477,20 @@
       "why": "Kriterium 1 von agenten-zugriff/36 braucht einen echten Lauf.",
       "blocks": "den Beleg zu agenten-zugriff/36",
       "answer": "Ja, vom Nutzer am 25. Dezember in der Sitzung des Merge-Koordinators. Erst starten, wenn KERN33-2 behoben ist und 36 den neuen Stand von 33 enthält."
+    },
+    {
+      "id": "stand-m3",
+      "short": "Sammel-Branch für den dritten Meilenstein",
+      "text": "Darf der Merge-Koordinator pr-369/stand-m3 in Luis85/Minimap-Fork anlegen und dorthin pushen?",
+      "recommendation": "Ja. Während M2 geschnitten und geprüft wird, können fertige Tickets für M3 dort schon zusammenkommen.",
+      "why": "Sein Auftrag nennt die erlaubten Branches einzeln, dieser ist nicht dabei.",
+      "blocks": "das Zusammenführen der Tickets für M3, solange M2 eingefroren ist"
     }
   ],
   "cut": {
-    "milestone": "M1",
-    "commit": "bee4e796d27995f3b5687cf65bb4d0de10d498bd",
-    "state": "App-Rahmen: CI grün (Lauf 51856718776), Review mergebar, von Release freigegeben (pr-357/freigegeben), wartet auf den Übertrag. „factory -- schnitt“ besteht noch nicht (Zugriff auf die CI des Hauptprojekts, fehlende Angaben in Laufdateien); eingetragen nach Ansage des Art-Directors. M1 des Umbaus (4576046ce) ist übertragen."
+    "milestone": "M2",
+    "commit": null,
+    "state": "„Kern ohne Fenster“: geschnitten wird pr-369/stand-m2, sobald die Behebungen zu M2-60, M2-62 und zur Akten-Anzeige drin sind und die CI grün ist. M1 des Umbaus (4576046ce) und des App-Rahmens (bee4e796d) sind übertragen."
   },
   "benches": {
     "#2": {
@@ -467,9 +499,9 @@
       "result": "rot: Fall inkrement-planen (M2-60), Testgerüst; Behebung d2d657204ac48e571b8a29fc79a3c61e2345db1c liegt beim Review. Teil 2 grün, Teil 1 155 von 156"
     },
     "#3": {
-      "commit": "bee4e796d27995f3b5687cf65bb4d0de10d498bd",
-      "run": 51856718776,
-      "result": "Entwurf grün"
+      "commit": "97cc94796747f17c80ca80544c04f40eb4fd6bbf",
+      "run": 51869344142,
+      "result": "läuft"
     }
   },
   "main": {
@@ -479,12 +511,10 @@
   },
   "handover": [
     "Umbau: M1 ist im Hauptprojekt; pr-369/stand bleibt auf 4576046ce bis zum Schnitt M2. Arbeitsweise: shared-rules.md des Skills factory. Hashes hier immer voll. Lokale Remotes: fork, ziel (nur lesen).",
-    "Schnitt des App-Rahmens: bee4e796d27995f3b5687cf65bb4d0de10d498bd in pr-357/stand, eingefroren bis zum bestätigten Übertrag. Im Hauptprojekt um 22:40 UTC: main b7c74b58d, #357 auf da8824a49, beides enthalten.",
-    "factory -- schnitt kann hier noch nicht bestehen (schnitt-rahmen-m1.md); der Art-Director behebt es und lässt den cut des Rahmens gelten.",
-    "stand-m2 2b62f33dcfc52b3861fe2061abdb5686e8194072 gepusht: neu 68, 96, Notstopp (6ace181e4), 43, 50, Akten-Anzeige M2-31/M2-34, drei Fehlertickets. 68 und 96 vor dem Urteil gemergt, Review ist gebeten.",
-    "Es fehlt: Behebung M2-60 (pr-369/befunde-e2e-paket, wartet auf mergebar) und die zur Akten-Anzeige (pull-request-pairing.test.ts:107 in der CI rot, hier vom alten Git verdeckt; Improvement liefert). Erst mit beiden wieder auf #2.",
+    "App-Rahmen: bee4e796d ist auf #357 übertragen (selbst nachgesehen). Danach in pr-357/stand und #3: REL-126 bis 133, Ticket 21, Ticket 26, Stand 97cc94796747f17c80ca80544c04f40eb4fd6bbf. page-widgets.md:71 soll noch ADR 0060 nennen (Bau App-Rahmen).",
+    "Schnitt M2: stand-m2 33c30a311aaf607c9d42ca11c1db3c3246e87d05, mit dem Satz zur offenen Hypothese in docs/breaking-changes.md. Es fehlen M2-60 (pr-369/befunde-e2e-paket d2d657204, wartet auf mergebar), M2-62 (hält erweiterungen/96, schon gemergt) und pull-request-pairing.test.ts:107 (rot durch 1ab00050a, Improvement). 68 ist frei.",
+    "factory -- schnitt ist geparkt (Ansage Art-Director): Für M2 gelten „frei“ je Paket, CI grün und main enthalten; die Lücken von schnitt in den cut schreiben. pr-369/factory-schnitt-nutzbar nicht mergen, pr-369/leitstand-worte erst mit mergebar.",
     "Kommt: agent-gruende (auch agent-lock.real-git unter Last, zwei Fälle, auch vor dem Notstopp rot), KIT-18, agenten-zugriff/47, 65. Vor dem Schnitt M2 einmal electron-e2e.yml von Hand, nur Linux (Erlaubnis testlauf-36).",
-    "Nach dem Übertrag des Rahmens in pr-357/stand: befunde-rel-126-133 (8aab11b89, mergebar), Ticket 21 (01a8a0ab3, frei), dann 26.",
     "Gelernt: Push nur, wenn auch die Tests grün sind; ae8be9a65 ging mit einem roten Test hinaus, behoben in 84ffeda51."
   ]
 }
