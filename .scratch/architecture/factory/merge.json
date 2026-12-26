@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-26T01:46:11Z",
+  "updated": "2026-12-26T02:15:25Z",
   "state": "wartet",
-  "doing": "wartet auf REL-147, dann Schnitt M2",
+  "doing": "wartet auf REL-147 für den Schnitt M2; stand-m3 sammelt schon Tickets für danach",
   "session": "https://claude.ai/code/session_012v81oZtAb8MVdqTe6VqRXa",
   "packages": [
     {
@@ -376,6 +376,14 @@
             "3c792a5ff844f385b0492738a7128a0cd77575e9"
           ],
           "branch": "pr-369/stand-m2"
+        },
+        {
+          "id": "agenten-zugriff/47",
+          "file": ".scratch/agenten-zugriff/issues/47-umgebungen-ohne-fenster-serve-folder-und-ordner-aus-tokens.md",
+          "merges": [
+            "a09c03f3b07c20817ddab089ebf9f246f8ea0c14"
+          ],
+          "branch": "pr-369/stand-m3"
         }
       ]
     },
@@ -409,6 +417,14 @@
             "2a7c21ed50bacf5932d9ba29c970bce867d49d15"
           ],
           "branch": "pr-369/stand-m2"
+        },
+        {
+          "id": "erweiterungen/97",
+          "file": ".scratch/erweiterungen/issues/97-vertrauensfrage-fuer-jede-erweiterung-aus-den-nutzerdaten.md",
+          "merges": [
+            "b330f4bc94928b63b58ab00c3e1ce2e4c3b24059"
+          ],
+          "branch": "pr-369/stand-m3"
         }
       ]
     },
@@ -457,6 +473,21 @@
             "630d0b1ff57fdfdd3ce80af355b3bfbe7f05fad6"
           ],
           "branch": "pr-357/stand"
+        }
+      ]
+    },
+    {
+      "id": "dienste-an-der-umgebung",
+      "started": true,
+      "branch": "pr-369/stand-m3",
+      "tickets": [
+        {
+          "id": "agenten-zugriff/65",
+          "file": ".scratch/agenten-zugriff/issues/65-minimaps-datenordner-bleibt-fuer-alle-ausser-dem-besitzer-zu.md",
+          "merges": [
+            "c2d7ec05a65b1ed0002e8dd6c52898525f5cbabc"
+          ],
+          "branch": "pr-369/stand-m3"
         }
       ]
     }
@@ -520,8 +551,8 @@
     "factory -- schnitt ist geparkt (Ansage Art-Director): Für M2 gelten „frei“ je Paket, CI grün und main enthalten; die Lücken von schnitt in den cut schreiben. pr-369/factory-schnitt-nutzbar nicht mergen, pr-369/leitstand-worte erst mit mergebar.",
     "Kommt: agent-gruende (auch agent-lock.real-git unter Last, zwei Fälle, auch vor dem Notstopp rot), KIT-18, agenten-zugriff/47, 65. Vor dem Schnitt M2 einmal electron-e2e.yml von Hand, nur Linux (Erlaubnis testlauf-36).",
     "Gelernt: Push nur, wenn auch die Tests grün sind; ae8be9a65 ging mit einem roten Test hinaus, behoben in 84ffeda51.",
-    "stand-m3 legt der Merge-Koordinator mit dem Schnitt M2 an (vom Nutzer erlaubt, auch weitere Branches im Fork).",
     "Haken: M1 57 von 69 Kriterien in 17 Tickets mit Beleg, offene mit Grund im Kommentar des Tickets. M2 nach „frei“ und grüner CI, M1 des App-Rahmens in pr-357/stand noch nicht begonnen.",
-    "agenten-zugriff/47 (pr-369/agenten-zugriff-47 ee94086ea80fb94c7774ba3d13320c94076d430e) ist geliefert und gehört nicht in den Schnitt: erst nach dem cut in stand-m3. Danach agenten-zugriff/65 (pr-369/agenten-zugriff-65 77d7e63ee9c11bafdf5f739991987a19335d508d), enthält 47."
+    "stand-m3 b330f4bc94928b63b58ab00c3e1ce2e4c3b24059 ist angelegt (vom Nutzer erlaubt, auch weitere Branches im Fork), ab stand-m2 3b8912f1c: agenten-zugriff/47, 65, erweiterungen/97, vor dem Urteil. 92be300e8 (65) ergibt denselben Baum. Nach dem Schnitt stand-m2 hineinholen. AGENT_API_VERSION für diese Welle noch nicht gehoben (1.8, 47 ändert core.status).",
+    "ReleaseRisks.test.ts ist in vollen Läufen manchmal rot: useNow behält die echte Uhr, wenn eine andere Datei im Worker einen Nutzer stehen lässt; auch in main, bei Improvement gemeldet."
   ]
 }
