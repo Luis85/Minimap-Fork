@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-26T01:23:01Z",
+  "updated": "2026-12-26T03:16:18Z",
   "state": "arbeitet",
   "doing": "baut Stufe 1 des App-Rahmens: der Platz, an dem Regionen Ansichten zeigen, und die Rückfrage bei ungespeicherter Arbeit; dazu das Journal der Erteilungen",
   "session": "https://claude.ai/code/session_012v81oW8Hn2UnceBbRaEzGo",
@@ -313,7 +313,7 @@
     "21, 26 und RAHMEN26-4 bis 6: gemergt in pr-357/stand 525714110.",
     "23: Lauf wf_f1fe8c8e-149, Basis ad3f04894, Branch pr-357/oberflaechen-architektur-23.",
     "43 und 50: im Sammelbranch pr-369/stand-m2 gemergt; M2-52 und M2-53 offen im Ticket 43.",
-    "45: Lauf wf_79862521-f1f, Branch pr-369/agenten-zugriff-45, Basis 33c30a311. Vor Lieferung stand-m2 mergen: 47 und 65 ändern agent-api-wiring.ts, gate.ts, phases/windows.ts. Fehlt die Gestaltung im Fenster, fragt der Art-Director.",
+    "45: Lauf wf_79862521-f1f, Branch pr-369/agenten-zugriff-45, Nachbesserung in -45-nach. Vor Lieferung pr-369/stand-m3 mergen (47, 65 liegen dort, nicht in stand-m2). Naht mit 46 (1471fe627): answer() in access-requests.ts gibt den Weg 'terminal' an grant/decline und fragt vor grant grantBlockedBy; wer zuletzt gemergt wird, zieht nach (mit dem Umbau so abgesprochen).",
     "Offen: app-rahmen/146 und 144 an main in der echten App nachstellen, wenn der Rechner frei ist.",
     "vue-tsc wird unter Last vom System beendet („Exit-Code keiner“): allein wiederholen, kein Typfehler.",
     "REL-138 (P1): sobald der Umbau M2 in pr-357/stand kommt, zwei Importe von window-reload.ts in einen Bereich über leave-guards lösen statt eintragen; vor dem nächsten Schnitt."
