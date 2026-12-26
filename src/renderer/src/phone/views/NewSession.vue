@@ -18,7 +18,10 @@ import HandoverFields from './HandoverFields.vue'
 import OfferState from './OfferState.vue'
 import StartOptions from './StartOptions.vue'
 import StartPlace from './StartPlace.vue'
-import ViewHeader from './ViewHeader.vue'
+import ScreenContent from '../components/frame/ScreenContent.vue'
+import ScreenHeader from '../components/frame/ScreenHeader.vue'
+import ScreenNotice from '../components/frame/ScreenNotice.vue'
+import ScreenView from '../components/frame/ScreenView.vue'
 
 const props = defineProps<{
   starting: boolean
@@ -70,9 +73,9 @@ function submit(): void {
 </script>
 
 <template>
-  <article>
-    <ViewHeader :title="title" @back="$emit('back')" />
-    <div class="scroll" :class="{ chat: greeting }">
+  <ScreenView>
+    <template #header><ScreenHeader :title="title" @back="$emit('back')" /></template>
+    <ScreenContent :class="{ greets: greeting }" :chat="!!greeting">
       <p v-if="greeting" class="welcome">{{ greeting }}</p>
       <template v-if="allowed">
         <HandoverFields v-if="source" v-model="parts" :title="source.title" :disabled="starting" />
@@ -86,28 +89,30 @@ function submit(): void {
           <p class="state" role="status">{{ t.starting }}</p>
         </template>
       </template>
-    </div>
-    <p v-if="problem" class="notice" role="alert">{{ startProblemText(problem, t) }}</p>
-    <StartDock
-      v-model="prompt"
-      :allowed="allowed"
-      :ready="ready"
-      :starting="starting"
-      :images="images"
-      :focused="!source"
-      @device="$emit('device')"
-      @send="submit"
-    >
-      <template #place>
-        <StartPlace v-bind="where" :fixed="!!source || !!pull" :in-pull="!!pull" @choose="choose" @pick="pick" />
-      </template>
-      <template v-if="shown" #options><StartOptions :offer="shown" :choice="choice" @pick="pick" /></template>
-    </StartDock>
-  </article>
+    </ScreenContent>
+    <template #footer>
+      <ScreenNotice alert :text="problem && startProblemText(problem, t)" />
+      <StartDock
+        v-model="prompt"
+        :allowed="allowed"
+        :ready="ready"
+        :starting="starting"
+        :images="images"
+        :focused="!source"
+        @device="$emit('device')"
+        @send="submit"
+      >
+        <template #place>
+          <StartPlace v-bind="where" :fixed="!!source || !!pull" :in-pull="!!pull" @choose="choose" @pick="pick" />
+        </template>
+        <template v-if="shown" #options><StartOptions :offer="shown" :choice="choice" @pick="pick" /></template>
+      </StartDock>
+    </template>
+  </ScreenView>
 </template>
 
 <style scoped>
-.scroll.chat {
+.greets {
   display: flex;
   flex-direction: column;
 }

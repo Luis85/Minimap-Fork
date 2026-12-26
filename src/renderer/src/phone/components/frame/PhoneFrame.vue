@@ -88,6 +88,11 @@ useVisibleArea()
   border-right: 1px solid var(--line);
 }
 
+/* Breit bleiben Verlauf und Eingabefeld lesbar schmal und an derselben Kante. */
+.wide .view {
+  --reading-inset: max(16px, calc((100% - 760px) / 2));
+}
+
 .navigation {
   flex: none;
 }

@@ -20,6 +20,7 @@ import ConfirmDock from './ConfirmDock.vue'
 import DecisionDock from './DecisionDock.vue'
 import ReadOnlyDock from './ReadOnlyDock.vue'
 import TerminalDock from './TerminalDock.vue'
+import ScreenDock from '../components/frame/ScreenDock.vue'
 
 const props = defineProps<{
   session: RemoteRow
@@ -143,12 +144,12 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
 </script>
 
 <template>
-  <div v-if="showsDraft && request" class="dock choice">
+  <ScreenDock v-if="showsDraft && request" choice>
     <button type="button" class="button primary" @click="showsDraft = false">{{ toRequest }}</button>
-  </div>
-  <div v-else-if="dock === 'decision' && request && below" class="dock choice">
+  </ScreenDock>
+  <ScreenDock v-else-if="dock === 'decision' && request && below" choice>
     <button type="button" class="button primary" @click="$emit('look')">{{ t.toRequest }}</button>
-  </div>
+  </ScreenDock>
   <DecisionDock
     v-else-if="dock === 'decision' && request"
     :key="requestKey"

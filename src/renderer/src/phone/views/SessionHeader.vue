@@ -11,7 +11,7 @@ import NativeProviderMark from '../../components/sessions/NativeProviderMark.vue
 import { statusClass } from '../../sessions/status'
 import { useRemoteText } from '../composables/use-remote-text'
 import ContextMeter from './ContextMeter.vue'
-import ViewHeader from './ViewHeader.vue'
+import ScreenHeader from '../components/frame/ScreenHeader.vue'
 
 defineProps<{
   session: RemoteRow
@@ -44,7 +44,7 @@ const messages = useMessages()
 </script>
 
 <template>
-  <ViewHeader :title="session.title" long @back="$emit('back')">
+  <ScreenHeader :title="session.title" long @back="$emit('back')">
     <span class="status-label" :class="statusClass(status)" role="status"
       ><span class="status-dot" /><span class="status-word">{{ word }}</span
       ><span v-if="question" class="visually-hidden">: {{ question }}</span></span
@@ -72,7 +72,7 @@ const messages = useMessages()
       </button>
       <ContextMeter v-if="context || archives" :context="context" :open="measuring" @toggle="$emit('measure')" />
     </template>
-  </ViewHeader>
+  </ScreenHeader>
 </template>
 
 <style scoped>

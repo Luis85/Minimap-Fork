@@ -6,6 +6,7 @@ import type { RemoteRow } from '../../../../shared/remote'
 import { useMessages } from '../../composables/use-i18n'
 import { useRemoteText } from '../composables/use-remote-text'
 import type { ReadOnlyReason } from '../session-dock'
+import ScreenDock from '../components/frame/ScreenDock.vue'
 
 const props = defineProps<{
   reason: ReadOnlyReason
@@ -26,7 +27,7 @@ const why = computed(() => {
 </script>
 
 <template>
-  <footer class="dock">
+  <ScreenDock is="footer">
     <div class="reason">
       <Lock :size="16" aria-hidden="true" />
       <span><b>{{ t.readOnly }}</b>{{ why }}</span>
@@ -35,7 +36,7 @@ const why = computed(() => {
     <button v-else-if="continuable" type="button" class="button primary" :disabled="locked" @click="$emit('continue')">
       {{ messages.nativeContinuation.action }}
     </button>
-  </footer>
+  </ScreenDock>
 </template>
 
 <style scoped>

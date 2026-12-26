@@ -7,6 +7,7 @@ import { useConnection } from '../composables/use-connection'
 import { useHandover } from '../composables/use-handover'
 import { useRemoteText } from '../composables/use-remote-text'
 import HandoverState from '../views/HandoverState.vue'
+import ScreenBar from '../components/frame/ScreenBar.vue'
 
 const props = defineProps<{
   draft: RemoteDraft
@@ -34,7 +35,7 @@ const shown = computed(() => !!handed.value || !!open.value || !!ready.value || 
 </script>
 
 <template>
-  <div v-if="shown" class="bar">
+  <ScreenBar v-if="shown">
     <span v-if="problem" class="problem" role="alert">{{ t.autopilot.problem[problem] }}</span>
     <HandoverState
       v-if="handed"
@@ -59,5 +60,5 @@ const shown = computed(() => !!handed.value || !!open.value || !!ready.value || 
         {{ t.autopilot.give }}
       </button>
     </template>
-  </div>
+  </ScreenBar>
 </template>

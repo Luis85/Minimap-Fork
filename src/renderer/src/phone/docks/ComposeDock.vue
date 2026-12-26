@@ -9,6 +9,7 @@ import BranchButton from './BranchButton.vue'
 import BranchSpot from './BranchSpot.vue'
 import ComposerChoice from './ComposerChoice.vue'
 import PhoneComposer from './PhoneComposer.vue'
+import ScreenDock from '../components/frame/ScreenDock.vue'
 
 const props = defineProps<{
   writable: boolean
@@ -39,7 +40,7 @@ const hint = computed(() => {
 </script>
 
 <template>
-  <div class="dock">
+  <ScreenDock>
     <PhoneComposer
       v-model="draft"
       :label="t.placeholder"
@@ -73,7 +74,7 @@ const hint = computed(() => {
         <BranchButton v-if="splits && !branching" :disabled="!splittable" @branch="$emit('branch')" />
       </template>
     </PhoneComposer>
-  </div>
+  </ScreenDock>
 </template>
 
 <style scoped>

@@ -16,7 +16,9 @@ import PullGroup from './PullGroup.vue'
 import PullSync from './PullSync.vue'
 import SyncButton from './SyncButton.vue'
 import SyncProblems from './SyncProblems.vue'
-import ViewHeader from './ViewHeader.vue'
+import ScreenContent from '../components/frame/ScreenContent.vue'
+import ScreenHeader from '../components/frame/ScreenHeader.vue'
+import ScreenView from '../components/frame/ScreenView.vue'
 
 /** Ohne `list` ist die erste noch unterwegs, mit `failed` ließ sie sich nicht lesen. */
 const props = defineProps<{
@@ -61,47 +63,51 @@ const nothing = computed(() => {
 </script>
 
 <template>
-  <ViewHeader :title="t.tabs.pulls" root>
-    <PullSync v-if="list" :projects="states" />
-    <template #end>
-      <SyncButton v-if="list" :syncing="syncing" @click="$emit('sync')" />
-      <button
-        ref="create"
-        type="button"
-        class="icon-button"
-        :aria-label="t.newIdea"
-        :disabled="!online"
-        @click="$emit('create')"
-      >
-        <AppIcon name="plus" />
-      </button>
-    </template>
-  </ViewHeader>
-  <PullFilters
-    v-if="list?.rows.length"
-    v-model:project="project"
-    v-model:filter="filter"
-    :rows="all"
-    :projects="names"
-  />
-  <div class="scroll">
-    <template v-if="list">
-      <SyncProblems :projects="states" :named="names.length > 1" />
-      <p v-if="!groups.length && known" class="empty">{{ nothing }}</p>
-      <PullGroup
-        v-for="group in groups"
-        :key="group.lane ?? ''"
-        :lane="group.lane"
-        :rows="group.rows"
-        :selected="selected"
-        @open="$emit('open', $event)"
+  <ScreenView>
+    <template #header>
+      <ScreenHeader :title="t.tabs.pulls" root>
+        <PullSync v-if="list" :projects="states" />
+        <template #end>
+          <SyncButton v-if="list" :syncing="syncing" @click="$emit('sync')" />
+          <button
+            ref="create"
+            type="button"
+            class="icon-button"
+            :aria-label="t.newIdea"
+            :disabled="!online"
+            @click="$emit('create')"
+          >
+            <AppIcon name="plus" />
+          </button>
+        </template>
+      </ScreenHeader>
+      <PullFilters
+        v-if="list?.rows.length"
+        v-model:project="project"
+        v-model:filter="filter"
+        :rows="all"
+        :projects="names"
       />
-      <BranchList v-if="branches.length" :branches="branches" :named="names.length > 1 && !project" />
     </template>
-    <div v-else-if="failed" class="empty">
-      <p role="alert">{{ t.pulls.unread }}</p>
-      <button type="button" class="button" @click="$emit('retry')">{{ t.retry }}</button>
-    </div>
-    <LoadingState v-else />
-  </div>
+    <ScreenContent>
+      <template v-if="list">
+        <SyncProblems :projects="states" :named="names.length > 1" />
+        <p v-if="!groups.length && known" class="empty">{{ nothing }}</p>
+        <PullGroup
+          v-for="group in groups"
+          :key="group.lane ?? ''"
+          :lane="group.lane"
+          :rows="group.rows"
+          :selected="selected"
+          @open="$emit('open', $event)"
+        />
+        <BranchList v-if="branches.length" :branches="branches" :named="names.length > 1 && !project" />
+      </template>
+      <div v-else-if="failed" class="empty">
+        <p role="alert">{{ t.pulls.unread }}</p>
+        <button type="button" class="button" @click="$emit('retry')">{{ t.retry }}</button>
+      </div>
+      <LoadingState v-else />
+    </ScreenContent>
+  </ScreenView>
 </template>

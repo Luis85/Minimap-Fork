@@ -12,6 +12,7 @@ import { useTapGuard } from '../composables/use-tap-guard'
 import ApproveButton from './ApproveButton.vue'
 import ConfirmDock from './ConfirmDock.vue'
 import PhoneComposer from './PhoneComposer.vue'
+import ScreenDock from '../components/frame/ScreenDock.vue'
 
 const props = defineProps<{
   request: RemoteRequest
@@ -54,7 +55,7 @@ function decide(decision: 'approve' | 'approve-session' | 'deny'): void {
     @confirm="$emit('allow-all')"
     @cancel="confirming = false"
   />
-  <div v-else-if="request.kind === 'question'" class="dock">
+  <ScreenDock v-else-if="request.kind === 'question'">
     <PhoneComposer
       v-model="answer"
       :label="t.ownAnswer"
@@ -77,8 +78,8 @@ function decide(decision: 'approve' | 'approve-session' | 'deny'): void {
         </button>
       </template>
     </PhoneComposer>
-  </div>
-  <div v-else class="dock choice" role="group" :aria-label="t.asks(t[request.kind], request.subject)">
+  </ScreenDock>
+  <ScreenDock v-else choice role="group" :aria-label="t.asks(t[request.kind], request.subject)">
     <button type="button" class="button" :disabled="inert" :aria-busy="pressed === 'deny'" @click="decide('deny')">
       {{ t.deny }}
     </button>
@@ -94,7 +95,7 @@ function decide(decision: 'approve' | 'approve-session' | 'deny'): void {
       @interrupt="$emit('interrupt')"
       @allow-all="confirming = true"
     />
-  </div>
+  </ScreenDock>
 </template>
 
 <style scoped>

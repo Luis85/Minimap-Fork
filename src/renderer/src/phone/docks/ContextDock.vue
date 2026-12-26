@@ -5,6 +5,7 @@ import type { RemoteContext } from '../../../../shared/remote'
 import { currentLocale, useMessages } from '../../composables/use-i18n'
 import { fractionPercent } from '../../util/format'
 import { useRemoteText } from '../composables/use-remote-text'
+import ScreenDock from '../components/frame/ScreenDock.vue'
 
 const props = defineProps<{
   context: RemoteContext | undefined
@@ -16,7 +17,7 @@ const props = defineProps<{
 defineEmits<{ close: []; archive: [] }>()
 const t = useRemoteText()
 const messages = useMessages()
-const group = useTemplateRef('group')
+const group = useTemplateRef<{ $el: HTMLElement }>('group')
 const usage = computed(() => {
   if (!props.context) return messages.value.nativeOptions.measure.states.unknown
   const { used, limit, fraction, current } = props.context
@@ -30,15 +31,15 @@ const usage = computed(() => {
     .join(' · ')
 })
 // Der untere Rand hat gewechselt; ohne das begänne die Tastatur wieder oben auf der Seite.
-onMounted(() => group.value?.focus({ preventScroll: true }))
+onMounted(() => group.value?.$el.focus({ preventScroll: true }))
 </script>
 
 <template>
-  <div ref="group" class="dock choice" role="group" tabindex="-1" :aria-label="messages.nativeOptions.context">
+  <ScreenDock ref="group" choice role="group" tabindex="-1" :aria-label="messages.nativeOptions.context">
     <p>{{ usage }}</p>
     <button type="button" class="button" @click="$emit('close')">{{ t.close }}</button>
     <button v-if="branches !== undefined" type="button" class="button" :disabled="locked" @click="$emit('archive')">
       {{ t.tree.archive(branches) }}
     </button>
-  </div>
+  </ScreenDock>
 </template>

@@ -11,7 +11,9 @@ import { leading, projectsOf, sessionGroups } from '../session-groups'
 import { treesOf } from '../tree'
 import LoadingState from './LoadingState.vue'
 import SessionRow from './SessionRow.vue'
-import ViewHeader from './ViewHeader.vue'
+import ScreenContent from '../components/frame/ScreenContent.vue'
+import ScreenHeader from '../components/frame/ScreenHeader.vue'
+import ScreenView from '../components/frame/ScreenView.vue'
 
 /** Ohne `rows` ist die erste Liste noch unterwegs. */
 const props = defineProps<{ rows: RemoteRow[] | undefined; failed: boolean; selected: string | undefined }>()
@@ -33,50 +35,54 @@ const elsewhere = computed(() => {
 </script>
 
 <template>
-  <ViewHeader :title="t.tabs.chats" root>
-    <span v-if="projects.length > 1" class="truncate">{{ project || t.allProjects }}</span>
-    <span v-if="elsewhere" class="status-needs-you status-word">{{ t.elsewhere(elsewhere) }}</span>
-    <template v-if="projects.length > 1" #pick>
-      <select v-model="project" :aria-label="t.project">
-        <option value="">{{ t.allProjects }}</option>
-        <option v-for="name in projects" :key="name">{{ name }}</option>
-      </select>
+  <ScreenView>
+    <template #header>
+      <ScreenHeader :title="t.tabs.chats" root>
+        <span v-if="projects.length > 1" class="truncate">{{ project || t.allProjects }}</span>
+        <span v-if="elsewhere" class="status-needs-you status-word">{{ t.elsewhere(elsewhere) }}</span>
+        <template v-if="projects.length > 1" #pick>
+          <select v-model="project" :aria-label="t.project">
+            <option value="">{{ t.allProjects }}</option>
+            <option v-for="name in projects" :key="name">{{ name }}</option>
+          </select>
+        </template>
+      </ScreenHeader>
     </template>
-  </ViewHeader>
-  <div class="scroll">
-    <LoadingState v-if="!rows" :failed="failed" @retry="$emit('retry')" />
-    <p v-else-if="!groups.length && device.start" class="empty">{{ t.idea.welcome }}</p>
-    <div v-else-if="!groups.length" class="empty">
-      <p>{{ t.noRight }}</p>
-      <button type="button" class="button" @click="$emit('device')">{{ t.toDevice }}</button>
-    </div>
-    <section v-for="group in groups" :key="group.status" :class="statusClass(group.status)">
-      <h2 class="status-label">
-        <span class="status-dot" /><span class="status-word"
-          >{{ leading(sessionStatusWord(group.status)) }} · {{ group.trees.length }}</span
-        >
-      </h2>
-      <ul class="rows">
-        <li v-for="{ root, front, members } in group.trees" :key="root.id">
-          <SessionRow
-            :row="front"
-            :root="root"
-            :selected="members.some(({ id }) => id === selected)"
-            @open="$emit('open', front)"
-          />
-          <button
-            v-if="members.length > 1"
-            type="button"
-            class="button quiet map"
-            :aria-label="t.tree.open(members.length - 1)"
-            @click="$emit('map', front)"
+    <ScreenContent>
+      <LoadingState v-if="!rows" :failed="failed" @retry="$emit('retry')" />
+      <p v-else-if="!groups.length && device.start" class="empty">{{ t.idea.welcome }}</p>
+      <div v-else-if="!groups.length" class="empty">
+        <p>{{ t.noRight }}</p>
+        <button type="button" class="button" @click="$emit('device')">{{ t.toDevice }}</button>
+      </div>
+      <section v-for="group in groups" :key="group.status" :class="statusClass(group.status)">
+        <h2 class="status-label">
+          <span class="status-dot" /><span class="status-word"
+            >{{ leading(sessionStatusWord(group.status)) }} · {{ group.trees.length }}</span
           >
-            <Network :size="18" aria-hidden="true" />{{ members.length - 1 }}
-          </button>
-        </li>
-      </ul>
-    </section>
-  </div>
+        </h2>
+        <ul class="rows">
+          <li v-for="{ root, front, members } in group.trees" :key="root.id">
+            <SessionRow
+              :row="front"
+              :root="root"
+              :selected="members.some(({ id }) => id === selected)"
+              @open="$emit('open', front)"
+            />
+            <button
+              v-if="members.length > 1"
+              type="button"
+              class="button quiet map"
+              :aria-label="t.tree.open(members.length - 1)"
+              @click="$emit('map', front)"
+            >
+              <Network :size="18" aria-hidden="true" />{{ members.length - 1 }}
+            </button>
+          </li>
+        </ul>
+      </section>
+    </ScreenContent>
+  </ScreenView>
 </template>
 
 <style scoped>

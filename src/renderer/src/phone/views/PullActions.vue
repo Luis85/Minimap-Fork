@@ -2,6 +2,7 @@
 /** Die Wege am unteren Rand eines Pull Requests: ihn übergeben und in seinen Chat, den vorhandenen oder einen neuen. */
 import type { RemoteRow } from '../../../../shared/remote'
 import { useRemoteText } from '../composables/use-remote-text'
+import ScreenDock from '../components/frame/ScreenDock.vue'
 
 defineProps<{
   /** Ob er sich hier übergeben lässt. */
@@ -20,7 +21,7 @@ const t = useRemoteText()
 </script>
 
 <template>
-  <div class="dock choice">
+  <ScreenDock choice>
     <button v-if="giving" type="button" class="button" :disabled="locked" @click="$emit('give')">
       {{ t.autopilot.give }}
     </button>
@@ -30,5 +31,5 @@ const t = useRemoteText()
     <button v-else-if="beginIn" type="button" class="button primary" :disabled="waits" @click="$emit('begin', beginIn)">
       {{ t.pulls.start }}
     </button>
-  </div>
+  </ScreenDock>
 </template>

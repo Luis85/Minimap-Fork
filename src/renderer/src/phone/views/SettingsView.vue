@@ -10,7 +10,9 @@ import { useConnection } from '../composables/use-connection'
 import { useNotifications } from '../composables/use-notifications'
 import { useRemoteText } from '../composables/use-remote-text'
 import StartDefaults from './StartDefaults.vue'
-import ViewHeader from './ViewHeader.vue'
+import ScreenContent from '../components/frame/ScreenContent.vue'
+import ScreenHeader from '../components/frame/ScreenHeader.vue'
+import ScreenView from '../components/frame/ScreenView.vue'
 
 defineProps<{ installed: boolean; needsHelp: boolean }>()
 defineEmits<{ install: [] }>()
@@ -43,51 +45,55 @@ async function ask(open: boolean): Promise<void> {
 </script>
 
 <template>
-  <ViewHeader :title="t.tabs.device" root />
-  <div class="scroll">
-    <section>
-      <h2>{{ t.connection }}</h2>
-      <dl class="facts">
-        <dt>{{ t.computer }}</dt>
-        <dd>{{ computer }}</dd>
-        <dt>{{ t.state }}</dt>
-        <dd role="status">{{ [live ? t.isConnected : t.reconnecting, lastSeen].filter(Boolean).join(' · ') }}</dd>
-      </dl>
-    </section>
-    <StartDefaults />
-    <section v-if="available">
-      <h2>{{ t.notifications }}</h2>
-      <SwitchButton class="notify" :on="on" :label="t.whileOpen" @toggle="toggle" />
-      <p v-if="denied" class="help" role="alert">{{ t.notAllowed }}</p>
-    </section>
-    <p v-else-if="checked" class="help">{{ t.trust }}</p>
-    <section>
-      <h2>{{ t.rights }}</h2>
-      <ul class="rows">
-        <li v-if="device.label"><span>{{ t.marker }}</span><b class="off">{{ device.label }}</b></li>
-        <li v-for="(granted, right) in rights" :key="right">
-          <span>{{ right === 'read' && device.pulls ? t.pulls.readRight : t.right[right] }}</span
-          ><b :class="{ off: !granted }">{{ granted ? t.allowed : t.off }}</b>
-        </li>
-      </ul>
-    </section>
-    <section>
-      <h2>{{ t.app }}</h2>
-      <ul class="rows">
-        <li v-if="version"><span>{{ t.version }}</span><b class="off">{{ version }}</b></li>
-      </ul>
-      <p v-if="leaving" class="ask" role="status">{{ t.confirmSignOut }}</p>
-      <div class="more">
-        <button v-if="!installed" type="button" class="button" @click="$emit('install')">{{ t.install }}</button>
-        <template v-if="leaving">
-          <button ref="cancel" type="button" class="button" @click="ask(false)">{{ t.cancel }}</button>
-          <button type="button" class="button primary" @click="leave">{{ t.signOut }}</button>
-        </template>
-        <button v-else ref="signOut" type="button" class="button" @click="ask(true)">{{ t.signOut }}</button>
-      </div>
-      <p v-if="needsHelp" class="help" role="status">{{ t.installHelp }}</p>
-    </section>
-  </div>
+  <ScreenView>
+    <template #header>
+      <ScreenHeader :title="t.tabs.device" root />
+    </template>
+    <ScreenContent>
+      <section>
+        <h2>{{ t.connection }}</h2>
+        <dl class="facts">
+          <dt>{{ t.computer }}</dt>
+          <dd>{{ computer }}</dd>
+          <dt>{{ t.state }}</dt>
+          <dd role="status">{{ [live ? t.isConnected : t.reconnecting, lastSeen].filter(Boolean).join(' · ') }}</dd>
+        </dl>
+      </section>
+      <StartDefaults />
+      <section v-if="available">
+        <h2>{{ t.notifications }}</h2>
+        <SwitchButton class="notify" :on="on" :label="t.whileOpen" @toggle="toggle" />
+        <p v-if="denied" class="help" role="alert">{{ t.notAllowed }}</p>
+      </section>
+      <p v-else-if="checked" class="help">{{ t.trust }}</p>
+      <section>
+        <h2>{{ t.rights }}</h2>
+        <ul class="rows">
+          <li v-if="device.label"><span>{{ t.marker }}</span><b class="off">{{ device.label }}</b></li>
+          <li v-for="(granted, right) in rights" :key="right">
+            <span>{{ right === 'read' && device.pulls ? t.pulls.readRight : t.right[right] }}</span
+            ><b :class="{ off: !granted }">{{ granted ? t.allowed : t.off }}</b>
+          </li>
+        </ul>
+      </section>
+      <section>
+        <h2>{{ t.app }}</h2>
+        <ul class="rows">
+          <li v-if="version"><span>{{ t.version }}</span><b class="off">{{ version }}</b></li>
+        </ul>
+        <p v-if="leaving" class="ask" role="status">{{ t.confirmSignOut }}</p>
+        <div class="more">
+          <button v-if="!installed" type="button" class="button" @click="$emit('install')">{{ t.install }}</button>
+          <template v-if="leaving">
+            <button ref="cancel" type="button" class="button" @click="ask(false)">{{ t.cancel }}</button>
+            <button type="button" class="button primary" @click="leave">{{ t.signOut }}</button>
+          </template>
+          <button v-else ref="signOut" type="button" class="button" @click="ask(true)">{{ t.signOut }}</button>
+        </div>
+        <p v-if="needsHelp" class="help" role="status">{{ t.installHelp }}</p>
+      </section>
+    </ScreenContent>
+  </ScreenView>
 </template>
 
 <style scoped>

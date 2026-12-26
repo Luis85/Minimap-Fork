@@ -4,8 +4,8 @@
  * Beim Öffnen geht der Fokus auf den Namen.
  */
 import { onMounted, useTemplateRef } from 'vue'
-import AppIcon from '../../components/ui/AppIcon.vue'
-import { useRemoteText } from '../composables/use-remote-text'
+import AppIcon from '../../../components/ui/AppIcon.vue'
+import { useRemoteText } from '../../composables/use-remote-text'
 
 const props = defineProps<{
   title: string

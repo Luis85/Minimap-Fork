@@ -3,22 +3,23 @@
 import { onMounted, useTemplateRef } from 'vue'
 import { useRemoteText } from '../composables/use-remote-text'
 import { useTapGuard } from '../composables/use-tap-guard'
+import ScreenDock from '../components/frame/ScreenDock.vue'
 
 defineProps<{ question: string; action: string; locked: boolean }>()
 defineEmits<{ confirm: []; cancel: [] }>()
 const t = useRemoteText()
 const waiting = useTapGuard()
-const group = useTemplateRef('group')
+const group = useTemplateRef<{ $el: HTMLElement }>('group')
 // Der Knopf, der hierher führte, ist fort; ohne das begänne die Tastatur wieder oben auf der Seite.
-onMounted(() => group.value?.focus({ preventScroll: true }))
+onMounted(() => group.value?.$el.focus({ preventScroll: true }))
 </script>
 
 <template>
-  <div ref="group" class="dock choice" role="group" tabindex="-1" :aria-label="question">
+  <ScreenDock ref="group" choice role="group" tabindex="-1" :aria-label="question">
     <p>{{ question }}</p>
     <button type="button" class="button" @click="$emit('cancel')">{{ t.cancel }}</button>
     <button type="button" class="button primary" :disabled="locked || waiting" @click="$emit('confirm')">
       {{ action }}
     </button>
-  </div>
+  </ScreenDock>
 </template>

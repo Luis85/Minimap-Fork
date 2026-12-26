@@ -23,7 +23,11 @@ import PullDock from './PullDock.vue'
 import PullNow from './PullNow.vue'
 import PullPanel from './PullPanel.vue'
 import PullTabs from './PullTabs.vue'
-import ViewHeader from './ViewHeader.vue'
+import ScreenContent from '../components/frame/ScreenContent.vue'
+import ScreenDock from '../components/frame/ScreenDock.vue'
+import ScreenHeader from '../components/frame/ScreenHeader.vue'
+import ScreenNotice from '../components/frame/ScreenNotice.vue'
+import ScreenView from '../components/frame/ScreenView.vue'
 
 const props = defineProps<{
   /** Die Zeile der Liste; sie steht da, bis die Einzelheiten geladen sind, und auch ohne sie. */
@@ -70,12 +74,12 @@ const mayHand = computed(() => device.value.start)
 const working = computed(() => sessions.value.some(({ status }) => status === 'running' || status === 'needs-you'))
 
 const panel = useId()
-const shown = useTemplateRef('shown')
+const shown = useTemplateRef<{ $el: HTMLElement }>('shown')
 /** Wechselt den Reiter von einem Knopf aus, der dabei verschwindet: Der Fokus geht auf den neuen Inhalt. */
 async function reveal(part: PullTab): Promise<void> {
   tab.value = part
   await nextTick()
-  shown.value?.focus()
+  shown.value?.$el.focus()
 }
 const row = computed(() => answer.value?.row ?? props.pull)
 const view = computed(() => answer.value?.view)
@@ -124,24 +128,24 @@ const unread = computed(() => {
 </script>
 
 <template>
-  <article>
-    <ViewHeader :title="row.title" long @back="$emit('back')">
-      <p class="state">
-        <span v-if="row.number !== undefined">{{ pullNumber(row) }}</span>
-        <span v-for="word in states" :key="word.text" :class="{ bad: word.bad }">{{ word.text }}</span>
-      </p>
-    </ViewHeader>
-    <PullTabs v-model="tab" :panel="panel" />
-    <div v-if="unread" class="notice problem" role="status">
-      <span>{{ unread }}</span>
-      <button type="button" class="button" :disabled="loading" @click="load">{{ t.retry }}</button>
-    </div>
-    <p v-if="unhanded" class="notice" role="alert">{{ t.autopilot.problem[unhanded] }}</p>
-    <div
+  <ScreenView>
+    <template #header>
+      <ScreenHeader :title="row.title" long @back="$emit('back')">
+        <p class="state">
+          <span v-if="row.number !== undefined">{{ pullNumber(row) }}</span>
+          <span v-for="word in states" :key="word.text" :class="{ bad: word.bad }">{{ word.text }}</span>
+        </p>
+      </ScreenHeader>
+      <PullTabs v-model="tab" :panel="panel" />
+      <ScreenNotice :text="unread">
+        <button type="button" class="button" :disabled="loading" @click="load">{{ t.retry }}</button>
+      </ScreenNotice>
+      <ScreenNotice alert :text="unhanded && t.autopilot.problem[unhanded]" />
+    </template>
+    <ScreenContent
       :id="panel"
       ref="shown"
       :key="tab"
-      class="scroll"
       role="tabpanel"
       tabindex="0"
       :aria-label="pullTabWord(tab, messages.pullRequests)"
@@ -161,43 +165,45 @@ const unread = computed(() => {
       />
       <PullPanel v-if="view" :tab="tab" :view="view" :row="row" :no-worktree="noWorktree" />
       <LoadingState v-else-if="loading" />
-    </div>
-    <div v-if="answerIn && !overview" class="dock choice">
-      <button type="button" class="button primary" @click="reveal('overview')">{{ t.reply }}</button>
-    </div>
-    <PullDock
-      v-else-if="answerIn"
-      v-model="prompt"
-      :pull="row"
-      :project="answerIn"
-      :answer="picked"
-      :starting="starting"
-      :problem="problem"
-      @start="$emit('start', $event)"
-      @device="$emit('device')"
-    />
-    <template v-else>
-      <PullActions
-        v-if="acts"
-        :giving="giving && overview"
-        :locked="locked"
-        :chat="chat"
-        :begin-in="beginIn"
-        :waits="!online || handing"
-        @give="hand(row.id, 'give')"
-        @open="$emit('open', $event, suggested)"
-        @begin="$emit('session', { projectId: $event }, suggested)"
-      />
-      <SessionStart
-        v-if="beginIn"
+    </ScreenContent>
+    <template #footer>
+      <ScreenDock v-if="answerIn && !overview" choice>
+        <button type="button" class="button primary" @click="reveal('overview')">{{ t.reply }}</button>
+      </ScreenDock>
+      <PullDock
+        v-else-if="answerIn"
         v-model="prompt"
-        :pull="{ id: pull.id, project: beginIn }"
+        :pull="row"
+        :project="answerIn"
+        :answer="picked"
         :starting="starting"
         :problem="problem"
         @start="$emit('start', $event)"
+        @device="$emit('device')"
       />
+      <template v-else>
+        <PullActions
+          v-if="acts"
+          :giving="giving && overview"
+          :locked="locked"
+          :chat="chat"
+          :begin-in="beginIn"
+          :waits="!online || handing"
+          @give="hand(row.id, 'give')"
+          @open="$emit('open', $event, suggested)"
+          @begin="$emit('session', { projectId: $event }, suggested)"
+        />
+        <SessionStart
+          v-if="beginIn"
+          v-model="prompt"
+          :pull="{ id: pull.id, project: beginIn }"
+          :starting="starting"
+          :problem="problem"
+          @start="$emit('start', $event)"
+        />
+      </template>
     </template>
-  </article>
+  </ScreenView>
 </template>
 
 <style scoped>
@@ -207,13 +213,5 @@ const unread = computed(() => {
   min-width: 0;
   margin: 0;
   overflow: hidden;
-}
-
-.problem {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-  justify-content: space-between;
 }
 </style>

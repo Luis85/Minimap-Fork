@@ -6,6 +6,7 @@
 import type { ImageInput } from '../composables/use-images'
 import { useRemoteText } from '../composables/use-remote-text'
 import PhoneComposer from './PhoneComposer.vue'
+import ScreenDock from '../components/frame/ScreenDock.vue'
 
 defineProps<{
   allowed: boolean
@@ -27,11 +28,11 @@ const t = useRemoteText()
 </script>
 
 <template>
-  <div v-if="!allowed" class="dock">
+  <ScreenDock v-if="!allowed">
     <p>{{ t.noRight }}</p>
     <button type="button" class="button" @click="$emit('device')">{{ t.toDevice }}</button>
-  </div>
-  <fieldset v-else class="dock" :disabled="starting">
+  </ScreenDock>
+  <ScreenDock v-else is="fieldset" :disabled="starting">
     <PhoneComposer
       v-model="prompt"
       :label="label ?? t.prompt"
@@ -48,13 +49,5 @@ const t = useRemoteText()
       <template #place><slot name="place" /></template>
       <template #options><slot name="options" /></template>
     </PhoneComposer>
-  </fieldset>
+  </ScreenDock>
 </template>
-
-<style scoped>
-fieldset {
-  min-width: 0;
-  margin: 0;
-  border: 0;
-}
-</style>

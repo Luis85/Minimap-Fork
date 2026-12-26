@@ -12,6 +12,7 @@ import { canType } from '../session-dock'
 import ConfirmDock from './ConfirmDock.vue'
 import PhoneComposer from './PhoneComposer.vue'
 import TerminalKeys from './TerminalKeys.vue'
+import ScreenDock from '../components/frame/ScreenDock.vue'
 
 const props = defineProps<{ view: RemoteView; locked: boolean }>()
 const emit = defineEmits<{ press: [key: TerminalKey, sequence: number]; type: []; send: [] }>()
@@ -49,7 +50,7 @@ function confirm(): void {
     @confirm="confirm"
     @cancel="pending = undefined"
   />
-  <div v-else class="dock">
+  <ScreenDock v-else>
     <TerminalKeys v-if="steers" :locked="locked" @tap="tap" />
     <PhoneComposer
       v-model="draft"
@@ -66,7 +67,7 @@ function confirm(): void {
         </button>
       </template>
     </PhoneComposer>
-  </div>
+  </ScreenDock>
 </template>
 
 <style scoped>

@@ -255,7 +255,7 @@ describe('Chat', () => {
     computer.views.clear()
     await open(page)
     expect(page.get('[role="status"]').text()).toBe('Diese Session ist nicht mehr verfügbar.')
-    expect(page.find('article').exists()).toBe(false)
+    expect(page.find('.view').exists()).toBe(false)
   })
 })
 

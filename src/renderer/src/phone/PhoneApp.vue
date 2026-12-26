@@ -23,11 +23,12 @@ import { forgetPlace, storedPlace, storePlace } from './place-store'
 import type { Route } from './route'
 import { startProblemText } from './start-choice'
 import PhoneFrame from './components/frame/PhoneFrame.vue'
+import ScreenNotice from './components/frame/ScreenNotice.vue'
+import ScreenView from './components/frame/ScreenView.vue'
 import SessionStart from './docks/SessionStart.vue'
 import DisconnectedBanner from './views/DisconnectedBanner.vue'
 import MindMap from './views/MindMap.vue'
 import NewSession from './views/NewSession.vue'
-import NoticeLine from './views/NoticeLine.vue'
 import PairingView from './views/PairingView.vue'
 import PhoneLists from './views/PhoneLists.vue'
 import PullView from './views/PullView.vue'
@@ -160,35 +161,38 @@ watch(paired, (now) => {
     <template #gate><PairingView /></template>
     <template #notice>
       <DisconnectedBanner />
-      <NoticeLine :text="banner" />
+      <ScreenNotice :text="banner" />
     </template>
     <template #list>
-      <PhoneLists
-        v-model:project="filter"
-        :tab="route.tab"
-        :notice="notice"
-        :sessions="rows"
-        :unread="failed"
-        @retry="refresh"
-        :pulls="pulls"
-        :selected="selected"
-        :installed="installed"
-        :needs-help="needsHelp"
-        @go="go"
-        @install="install"
-      >
-        <SessionStart
-          v-if="composing"
-          :key="filter"
-          :model-value="written('')"
-          :named="named"
-          :placeholder="route.tab === 'chats' ? t.newIdea : undefined"
-          :starting="startingHere"
-          :problem="problemHere"
-          @update:model-value="start.drafts.set('', $event)"
-          @start="start.start"
+      <ScreenView>
+        <PhoneLists
+          v-model:project="filter"
+          :tab="route.tab"
+          :notice="notice"
+          :sessions="rows"
+          :unread="failed"
+          @retry="refresh"
+          :pulls="pulls"
+          :selected="selected"
+          :installed="installed"
+          :needs-help="needsHelp"
+          @go="go"
+          @install="install"
         />
-      </PhoneLists>
+        <template #footer>
+          <SessionStart
+            v-if="composing"
+            :key="filter"
+            :model-value="written('')"
+            :named="named"
+            :placeholder="route.tab === 'chats' ? t.newIdea : undefined"
+            :starting="startingHere"
+            :problem="problemHere"
+            @update:model-value="start.drafts.set('', $event)"
+            @start="start.start"
+          />
+        </template>
+      </ScreenView>
     </template>
     <template #view>
       <NewSession

@@ -16,7 +16,7 @@ Plan: [Von der Idee zum Backlog](../specs/idee-bis-pr.md) · Entscheidungen 82
 
 ## Abnahmekriterien
 
-- [ ] Jede Ansicht nutzt die gemeinsamen Bausteine; nur der Inhalt rollt.
+- [x] Jede Ansicht nutzt die gemeinsamen Bausteine; nur der Inhalt rollt.
   - Prüfung: standard · Unit-Test · tests/unit/renderer/src/phone/
-- [ ] Aussehen und Bedienung bleiben gleich.
+- [x] Aussehen und Bedienung bleiben gleich.
   - Prüfung: standard · Bildvergleich vorher und nachher · manual

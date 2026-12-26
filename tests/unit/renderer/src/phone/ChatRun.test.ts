@@ -127,6 +127,6 @@ describe('Lauf', () => {
     computer.views.get(ID)!.allowsAll = true
     computer.changed()
     await settle(1_000)
-    expect(page.get('article header').text()).toContain('Alles erlauben')
+    expect(page.get('.view header').text()).toContain('Alles erlauben')
   })
 })

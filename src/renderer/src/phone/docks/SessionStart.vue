@@ -13,6 +13,8 @@ import OfferState from '../views/OfferState.vue'
 import StartOptions from '../views/StartOptions.vue'
 import StartPlace from '../views/StartPlace.vue'
 import StartDock from './StartDock.vue'
+import ScreenNote from '../components/frame/ScreenNote.vue'
+import ScreenNotice from '../components/frame/ScreenNotice.vue'
 
 const props = defineProps<{
   starting: boolean
@@ -44,11 +46,11 @@ function submit(): void {
 
 <template>
   <template v-if="allowed">
-    <div v-if="prompt || failed || (offer && !choice)" class="stand">
+    <ScreenNote v-if="prompt || failed || (offer && !choice)">
       <OfferState :hint="hint" :offer="offer" :chosen="!!choice" :failed="failed" @retry="load" />
-    </div>
-    <p v-if="problem" class="notice" role="alert">{{ startProblemText(problem, t) }}</p>
-    <p v-if="starting" class="stand" role="status">{{ t.starting }}</p>
+    </ScreenNote>
+    <ScreenNotice alert :text="problem && startProblemText(problem, t)" />
+    <ScreenNote v-if="starting" role="status">{{ t.starting }}</ScreenNote>
     <StartDock
       v-model="prompt"
       :images="images"
@@ -64,13 +66,3 @@ function submit(): void {
     </StartDock>
   </template>
 </template>
-
-<style scoped>
-.stand {
-  flex: none;
-  margin: 0;
-  padding: 0 16px 4px;
-  color: var(--muted);
-  font-size: var(--text-m);
-}
-</style>

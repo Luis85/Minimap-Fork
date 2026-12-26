@@ -3,7 +3,7 @@
 import type { RemoteRow } from '../../../../shared/remote'
 import type { usePulls } from '../composables/use-pulls'
 import type { Route, Tab } from '../route'
-import NoticeLine from './NoticeLine.vue'
+import ScreenNotice from '../components/frame/ScreenNotice.vue'
 import PullList from './PullList.vue'
 import SessionList from './SessionList.vue'
 import SettingsView from './SettingsView.vue'
@@ -23,14 +23,12 @@ defineProps<{
   needsHelp: boolean
 }>()
 defineEmits<{ go: [next: Route]; install: []; retry: [] }>()
-/** Das Eingabefeld darunter. */
-defineSlots<{ default(): unknown }>()
 /** Das gewählte Projekt, dasselbe für Sessions und Backlog. */
 const project = defineModel<string>('project', { required: true })
 </script>
 
 <template>
-  <NoticeLine :text="notice" />
+  <ScreenNotice :text="notice" />
   <SessionList
     v-if="tab === 'chats'"
     v-model:project="project"
@@ -57,5 +55,4 @@ const project = defineModel<string>('project', { required: true })
     @retry="pulls.refresh"
   />
   <SettingsView v-else :installed="installed" :needs-help="needsHelp" @install="$emit('install')" />
-  <slot />
 </template>

@@ -2,13 +2,14 @@
 /** Der Entwurf einer Idee, so weit er steht: nur, was es schon gibt. */
 import { isEmpty, type RemoteDraft } from '../../../../shared/remote/draft'
 import { useRemoteText } from '../composables/use-remote-text'
+import ScreenContent from '../components/frame/ScreenContent.vue'
 
 defineProps<{ draft: RemoteDraft }>()
 const t = useRemoteText()
 </script>
 
 <template>
-  <div class="scroll" tabindex="0" role="region" :aria-label="t.idea.draft">
+  <ScreenContent tabindex="0" role="region" :aria-label="t.idea.draft">
     <p v-if="isEmpty(draft)" class="empty">{{ t.idea.noDraft }}</p>
     <section v-if="draft.outcome">
       <h2>{{ t.idea.outcome }}</h2>
@@ -37,7 +38,7 @@ const t = useRemoteText()
         </li>
       </ol>
     </section>
-  </div>
+  </ScreenContent>
 </template>
 
 <style scoped>

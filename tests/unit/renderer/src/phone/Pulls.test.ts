@@ -331,13 +331,13 @@ describe('Pull Request', () => {
   ] as const)('nennt bei „%s“ den Grund, zeigt Lokales und versucht es erneut', async (problem, word) => {
     csv({ problem })
     const page = await openPull()
-    expect(page.get('.problem').text()).toContain(word)
+    expect(page.get('.view .notice').text()).toContain(word)
     expect(page.get('[role="tabpanel"]').text()).toContain('export/04 CSV schreiben')
     await click(page, 'Prüfungen')
     expect(page.get('[role="tabpanel"]').text()).toBe('Kein Stand der Plattform')
     csv()
     await click(page, 'Erneut versuchen')
-    expect(page.find('.problem').exists()).toBe(false)
+    expect(page.find('.view .notice').exists()).toBe(false)
     expect(page.get('[role="tabpanel"]').text()).toContain('Unit-Tests')
   })
 

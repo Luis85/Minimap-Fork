@@ -17,6 +17,7 @@ import { startProblemText, writing } from '../start-choice'
 import OfferState from './OfferState.vue'
 import StartOptions from './StartOptions.vue'
 import StartPlace from './StartPlace.vue'
+import ScreenNotice from '../components/frame/ScreenNotice.vue'
 
 const props = defineProps<{
   pull: RemotePull
@@ -52,7 +53,7 @@ function submit(): void {
     <OfferState v-if="allowed" :hint="missing" :offer="offer" :chosen="!!choice" :failed="failed" @retry="load" />
     <p v-if="starting" class="starting" role="status">{{ t.starting }}</p>
   </div>
-  <p v-if="problem" class="notice" role="alert">{{ startProblemText(problem, t) }}</p>
+  <ScreenNotice alert :text="problem && startProblemText(problem, t)" />
   <StartDock
     v-model="prompt"
     :allowed="allowed"

@@ -16,7 +16,11 @@ import { mindmap, NODE } from '../mindmap'
 import { startProblemText } from '../start-choice'
 import { nodesOf, pathTo, treeOf } from '../tree'
 import MapNode from './MapNode.vue'
-import ViewHeader from './ViewHeader.vue'
+import ScreenDock from '../components/frame/ScreenDock.vue'
+import ScreenHeader from '../components/frame/ScreenHeader.vue'
+import ScreenNote from '../components/frame/ScreenNote.vue'
+import ScreenNotice from '../components/frame/ScreenNotice.vue'
+import ScreenView from '../components/frame/ScreenView.vue'
 
 /** Rand der Karte. */
 const EDGE = 16
@@ -91,67 +95,62 @@ const field = computed(() => {
 </script>
 
 <template>
-  <article>
-    <ViewHeader :title="(tree?.root ?? session).title" @back="$emit('back')">
-      <span>{{ t.tree.chats(members.length) }}</span>
-      <template v-if="picking" #end>
-        <button type="button" class="button cancel" @click="pick(false)">{{ t.cancel }}</button>
-      </template>
-    </ViewHeader>
-    <div class="frame">
-      <div ref="area" class="area" tabindex="0" role="region" :aria-label="t.tree.map">
-        <div class="map" :style="{ width: `${map.width}px`, height: `${map.height}px` }">
-          <svg :width="map.width" :height="map.height" fill="none" aria-hidden="true">
-            <path
-              v-for="line in map.lines"
-              :key="`${line.from} ${line.to}`"
-              :d="line.path"
-              :class="{ here: path.has(line.from) && path.has(line.to) }"
-            />
-          </svg>
-          <MapNode
-            v-for="{ row, x, y } in nodes"
-            :key="row.id"
-            :row="row"
-            :here="row.id === session.id"
-            :picked="picking ? picked.has(row.id) : undefined"
-            :style="{ left: `${x}px`, top: `${y}px`, width: `${NODE.width}px`, height: `${NODE.height}px` }"
-            @tap="tap(row)"
+  <ScreenView>
+    <template #header>
+      <ScreenHeader :title="(tree?.root ?? session).title" @back="$emit('back')">
+        <span>{{ t.tree.chats(members.length) }}</span>
+        <template v-if="picking" #end>
+          <button type="button" class="button cancel" @click="pick(false)">{{ t.cancel }}</button>
+        </template>
+      </ScreenHeader>
+    </template>
+    <div ref="area" class="area" tabindex="0" role="region" :aria-label="t.tree.map">
+      <div class="map" :style="{ width: `${map.width}px`, height: `${map.height}px` }">
+        <svg :width="map.width" :height="map.height" fill="none" aria-hidden="true">
+          <path
+            v-for="line in map.lines"
+            :key="`${line.from} ${line.to}`"
+            :d="line.path"
+            :class="{ here: path.has(line.from) && path.has(line.to) }"
           />
-        </div>
+        </svg>
+        <MapNode
+          v-for="{ row, x, y } in nodes"
+          :key="row.id"
+          :row="row"
+          :here="row.id === session.id"
+          :picked="picking ? picked.has(row.id) : undefined"
+          :style="{ left: `${x}px`, top: `${y}px`, width: `${NODE.width}px`, height: `${NODE.height}px` }"
+          @tap="tap(row)"
+        />
       </div>
-      <button v-if="device.start && !picking" type="button" class="button merge" @click="pick(true)">
-        <Merge :size="18" aria-hidden="true" />{{ alone ? t.tree.concept(0) : t.tree.merge }}
-      </button>
     </div>
-    <p v-if="problem" class="notice" role="alert">{{ startProblemText(problem, t) }}</p>
-    <p v-if="starting" class="starting" role="status">{{ t.starting }}</p>
-    <div v-if="device.start" class="dock">
-      <PhoneComposer
-        v-model="text"
-        :label="field.label"
-        :placeholder="field.label"
-        :action="field.action"
-        labelled
-        :ready="field.ready"
-        :locked="locked"
-        @send="submit"
-      />
-    </div>
-  </article>
+    <button v-if="device.start && !picking" type="button" class="button merge" @click="pick(true)">
+      <Merge :size="18" aria-hidden="true" />{{ alone ? t.tree.concept(0) : t.tree.merge }}
+    </button>
+    <template #footer>
+      <ScreenNotice alert :text="problem && startProblemText(problem, t)" />
+      <ScreenNote v-if="starting" role="status">{{ t.starting }}</ScreenNote>
+      <ScreenDock v-if="device.start">
+        <PhoneComposer
+          v-model="text"
+          :label="field.label"
+          :placeholder="field.label"
+          :action="field.action"
+          labelled
+          :ready="field.ready"
+          :locked="locked"
+          @send="submit"
+        />
+      </ScreenDock>
+    </template>
+  </ScreenView>
 </template>
 
 <style scoped>
 .cancel {
   padding-inline: 14px;
   font-size: var(--text-m);
-}
-
-.frame {
-  position: relative;
-  display: flex;
-  flex: 1;
-  min-height: 0;
 }
 
 /* Schwebt über der Karte, in Reichweite des Daumens. */
@@ -169,7 +168,7 @@ const field = computed(() => {
 .area {
   display: flex;
   flex: 1;
-  min-width: 0;
+  min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
@@ -198,13 +197,5 @@ path {
 path.here {
   stroke: var(--accent);
   stroke-width: 2;
-}
-
-.starting {
-  flex: none;
-  margin: 0;
-  padding: 0 16px 4px;
-  color: var(--muted);
-  font-size: var(--text-m);
 }
 </style>

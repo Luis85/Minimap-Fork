@@ -152,7 +152,7 @@ describe('Start', () => {
     expect(new Set(orders().map(({ request }) => request)).size).toBe(1)
     expect(orders()).toHaveLength(3)
     expect(orders()[0]).toMatchObject({ provider: 'claude', model: 'opus', effort: 'high', profile: 'read-only' })
-    expect(page.get('article h1').text()).toBe('Baue den Export')
+    expect(page.get('.view h1').text()).toBe('Baue den Export')
     await page.get('.back').trigger('click')
     await settle()
     expect(page.get('textarea').element.value).toBe('')

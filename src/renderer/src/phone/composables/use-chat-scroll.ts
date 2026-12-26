@@ -2,7 +2,7 @@
  * Wohin der Verlauf rollt: Wer unten liest, folgt dem Ende; wer weiter oben liest, bleibt dort und erfährt nur, dass unten
  * etwas ist (remote-control/28). Eine neue Anfrage liest man von oben: zuerst, was der Agent tun will.
  */
-import { nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch, type Ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch, type Ref } from 'vue'
 import type { RemoteHistory, RemoteView } from '../../../../shared/remote'
 import { isAtEnd } from '../../sessions/reading'
 import { endOf } from '../session-history'
@@ -30,7 +30,8 @@ function lastOf(history: RemoteHistory | undefined): string {
 
 /** Braucht in der Ansicht die Referenzen `scroller` und `card`. */
 export function useChatScroll({ atEnd, view, history, requestKey, sending }: Shown) {
-  const scroller = useTemplateRef<HTMLElement>('scroller')
+  const content = useTemplateRef<{ $el: HTMLElement }>('scroller')
+  const scroller = computed(() => content.value?.$el)
   const card = useTemplateRef<{ $el: HTMLElement }>('card')
   /** Unten kam etwas dazu, während man weiter oben liest. */
   const unseen = ref(false)

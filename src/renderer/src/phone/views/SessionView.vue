@@ -33,6 +33,10 @@ import NextSession from './NextSession.vue'
 import RequestCard from './RequestCard.vue'
 import SessionContent from './SessionContent.vue'
 import SessionHeader from './SessionHeader.vue'
+import ScreenContent from '../components/frame/ScreenContent.vue'
+import ScreenNote from '../components/frame/ScreenNote.vue'
+import ScreenNotice from '../components/frame/ScreenNotice.vue'
+import ScreenView from '../components/frame/ScreenView.vue'
 
 const props = defineProps<{
   session: RemoteRow
@@ -155,31 +159,33 @@ watch(showsDraft, async (shown) => {
 </script>
 
 <template>
-  <article>
-    <SessionHeader
-      :session="session"
-      :status="status"
-      :word="word"
-      :question="question"
-      :linked="linked"
-      :others="tree.others"
-      :archives="archives !== undefined"
-      @back="$emit('back')"
-      @map="$emit('map')"
-      :allows-all="!!view?.allowsAll"
-      :context="view?.context"
-      :measuring="measuring"
-      @measure="measuring = !measuring"
-      @pull="(number, known) => $emit('pull', number, known)"
-    />
-    <span class="visually-hidden" role="status">{{ finished }}</span>
-    <DraftSwitch v-if="view?.draft" v-model="showsDraft" />
+  <ScreenView>
+    <template #header>
+      <SessionHeader
+        :session="session"
+        :status="status"
+        :word="word"
+        :question="question"
+        :linked="linked"
+        :others="tree.others"
+        :archives="archives !== undefined"
+        @back="$emit('back')"
+        @map="$emit('map')"
+        :allows-all="!!view?.allowsAll"
+        :context="view?.context"
+        :measuring="measuring"
+        @measure="measuring = !measuring"
+        @pull="(number, known) => $emit('pull', number, known)"
+      />
+      <span class="visually-hidden" role="status">{{ finished }}</span>
+      <DraftSwitch v-if="view?.draft" v-model="showsDraft" />
+    </template>
     <DraftView v-if="shownDraft" :draft="shownDraft" />
-    <div v-else class="body">
-      <div
+    <template v-else>
+      <ScreenContent
         ref="scroller"
-        class="scroll"
-        :class="{ chat: !view?.terminal }"
+        class="log"
+        :chat="!view?.terminal"
         role="log"
         aria-live="off"
         tabindex="0"
@@ -212,7 +218,7 @@ watch(showsDraft, async (shown) => {
         <button v-else-if="complete" type="button" class="button show" @click="showsDraft = true">
           {{ t.idea.show }}
         </button>
-      </div>
+      </ScreenContent>
       <button
         v-if="offersEnd"
         type="button"
@@ -222,109 +228,86 @@ watch(showsDraft, async (shown) => {
       >
         <AppIcon name="down" />{{ below }}
       </button>
-    </div>
-    <p v-if="starting" class="starting" role="status">{{ t.starting }}</p>
-    <div v-if="problem" class="notice problem">
-      <span role="alert">{{ problem }}</span>
-      <button
-        type="button"
-        class="icon-button"
-        :aria-label="t.close"
-        @click="((refused = undefined), $emit('understood'))"
-      >
-        <AppIcon name="close" />
-      </button>
-    </div>
-    <PublishBar
-      v-if="publishes"
-      :allowed="publication.allowed.value"
-      :place="publication.place.value"
-      :exists="!!number"
-      :running="publication.running.value"
-      :problem="publication.problem.value"
-      :locked="unpublishable"
-      :main="unwritten"
-      @publish="publication.publish"
-      @load="publication.load"
-      @device="$emit('device')"
-    />
-    <HandoverBar
-      v-if="handable"
-      :draft="handable"
-      :pull="pull"
-      :busy="occupied"
-      :main="unwritten"
-      :changed="readPulls"
-      @device="$emit('device')"
-    />
-    <NextSession v-if="upcoming" :row="upcoming" @open="$emit('next', upcoming)" />
-    <ContextDock
-      v-if="measuring"
-      :context="view?.context"
-      :branches="archives"
-      :locked="locked || occupied"
-      @close="measuring = false"
-      @archive="archiveChat"
-    />
-    <SessionDock
-      v-else
-      v-model="draft"
-      v-model:reply="reply"
-      v-model:shows-draft="showsDraft"
-      :session="session"
-      :view="view"
-      :status="status"
-      :request="request"
-      :request-key="requestKey"
-      :choice="choice"
-      :sending="sending !== undefined"
-      :locked="locked"
-      :fresh="fresh"
-      :settled="answered"
-      :below="requestBelow"
-      @look="toRequest"
-      :orders="orders"
-      :delivered="delivered"
-      :tree="tree"
-      :begin="begin"
-      @spot="tree.spot = $event"
-      @device="$emit('device')"
-      @continue="$emit('continue', $event)"
-    />
-  </article>
+    </template>
+    <template #footer>
+      <ScreenNote v-if="starting" role="status">{{ t.starting }}</ScreenNote>
+      <ScreenNotice alert :text="problem">
+        <button
+          type="button"
+          class="icon-button"
+          :aria-label="t.close"
+          @click="((refused = undefined), $emit('understood'))"
+        >
+          <AppIcon name="close" />
+        </button>
+      </ScreenNotice>
+      <PublishBar
+        v-if="publishes"
+        :allowed="publication.allowed.value"
+        :place="publication.place.value"
+        :exists="!!number"
+        :running="publication.running.value"
+        :problem="publication.problem.value"
+        :locked="unpublishable"
+        :main="unwritten"
+        @publish="publication.publish"
+        @load="publication.load"
+        @device="$emit('device')"
+      />
+      <HandoverBar
+        v-if="handable"
+        :draft="handable"
+        :pull="pull"
+        :busy="occupied"
+        :main="unwritten"
+        :changed="readPulls"
+        @device="$emit('device')"
+      />
+      <NextSession v-if="upcoming" :row="upcoming" @open="$emit('next', upcoming)" />
+      <ContextDock
+        v-if="measuring"
+        :context="view?.context"
+        :branches="archives"
+        :locked="locked || occupied"
+        @close="measuring = false"
+        @archive="archiveChat"
+      />
+      <SessionDock
+        v-else
+        v-model="draft"
+        v-model:reply="reply"
+        v-model:shows-draft="showsDraft"
+        :session="session"
+        :view="view"
+        :status="status"
+        :request="request"
+        :request-key="requestKey"
+        :choice="choice"
+        :sending="sending !== undefined"
+        :locked="locked"
+        :fresh="fresh"
+        :settled="answered"
+        :below="requestBelow"
+        @look="toRequest"
+        :orders="orders"
+        :delivered="delivered"
+        :tree="tree"
+        :begin="begin"
+        @spot="tree.spot = $event"
+        @device="$emit('device')"
+        @continue="$emit('continue', $event)"
+      />
+    </template>
+  </ScreenView>
 </template>
 
 <style scoped>
-.body {
-  position: relative;
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-height: 0;
-}
-
-.scroll {
+.log {
   overflow-anchor: none;
-}
-
-.starting {
-  flex: none;
-  margin: 0;
-  padding: 0 16px 4px;
-  color: var(--muted);
-  font-size: var(--text-m);
 }
 
 .show {
   margin-top: 16px;
-}
-
-.problem {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding-block: 0;
-  padding-right: 6px;
 }
 
 .to-end.waits {

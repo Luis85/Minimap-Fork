@@ -186,7 +186,7 @@ describe('Formular', () => {
       source: { session: SOURCE, parts: { ask: true, latest: true, files: true } }
     })
     expect(JSON.stringify(computer.sent)).not.toContain('Geheimer Verlauf')
-    expect(page.get('article h1').text()).toBe('Bau den Filter')
+    expect(page.get('.view h1').text()).toBe('Bau den Filter')
   })
 
   it.each([
@@ -213,7 +213,7 @@ describe('Formular', () => {
     await submit(page)
     await page.get('.back').trigger('click')
     await settle()
-    expect(page.get('article h1').text()).toBe('Tabelle bauen')
+    expect(page.get('.view h1').text()).toBe('Tabelle bauen')
     await page.get('.back').trigger('click')
     await settle()
     expect(page.get('textarea').element.value).toBe('')

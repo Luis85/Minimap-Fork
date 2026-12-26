@@ -186,14 +186,14 @@ describe('Gespräch', () => {
   it('zeigt daneben den Entwurf ohne leere Abschnitte', async () => {
     const page = await talk({})
     await click(page, 'Entwurf')
-    expect(page.findAll('.view section h2').map((item) => item.text())).toEqual([
+    expect(page.findAll('.view .scroll h2').map((item) => item.text())).toEqual([
       'Ergebnis',
       'Offene Fragen',
       'Entscheidungen'
     ])
     expect(page.get('.view ol').text()).toMatch(/1\s*Zielgruppe\s*Nur Administratoren/)
     await click(page, 'Gespräch')
-    expect(page.find('.view section').exists()).toBe(false)
+    expect(page.find('.view .scroll section').exists()).toBe(false)
   })
 
   it('sagt „Entwurf vollständig“, wenn nichts mehr offen ist, und führt dorthin', async () => {

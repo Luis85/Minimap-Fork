@@ -4,6 +4,7 @@ import { computed } from 'vue'
 import type { IdeaPlace } from '../../../../shared/remote/publish'
 import type { PublishProblem } from '../api/ideas'
 import { useRemoteText } from '../composables/use-remote-text'
+import ScreenBar from '../components/frame/ScreenBar.vue'
 
 const props = defineProps<{
   allowed: boolean
@@ -38,7 +39,7 @@ const shown = computed(() => props.running || !!props.problem || !props.exists)
 </script>
 
 <template>
-  <div v-if="shown" class="bar publish">
+  <ScreenBar v-if="shown" class="publish">
     <template v-if="!allowed">
       <span>{{ t.noRight }}</span>
       <button type="button" class="button" @click="$emit('device')">{{ t.toDevice }}</button>
@@ -59,7 +60,7 @@ const shown = computed(() => props.running || !!props.problem || !props.exists)
         {{ action.word }}
       </button>
     </template>
-  </div>
+  </ScreenBar>
 </template>
 
 <style scoped>

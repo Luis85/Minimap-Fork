@@ -1,6 +1,6 @@
 /*
- * Was alle Ansichten der Handyseite teilen: rollender Inhalt, Zeilen und der untere Rand. Tokens und Grundregeln kommen
- * aus styles.css, Maße und Regionen des Bildschirms aus `components/frame/PhoneFrame.vue`.
+ * Was die Inhalte der Handyseite teilen: Knöpfe, Felder, Zeilen und Angaben. Tokens und Grundregeln kommen aus styles.css;
+ * Rahmen, Kopf, Inhalt und Fuß bringen ihre Stile selbst mit (`components/frame/`).
  */
 .remote {
   --composer-target: 44px;
@@ -64,28 +64,6 @@
 
 .remote :is(.button, .icon-button, .row-button, .tabs button):active:not(:disabled) {
   filter: brightness(1.15);
-}
-
-.remote .scroll {
-  flex: 1;
-  min-height: 0;
-  padding: 0 16px max(24px, var(--bottom-inset));
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-
-/* Unter der Titelleiste blendet der Inhalt aus, statt an einer Linie zu enden. */
-.remote .scroll::before {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  display: block;
-  flex: none;
-  height: 12px;
-  margin: 0 -16px;
-  background: linear-gradient(var(--base), transparent);
-  content: '';
-  pointer-events: none;
 }
 
 /* Filter in einer Zeile, die seitlich rollt; der angeschnittene Knopf zeigt, dass es weitergeht. */
@@ -181,11 +159,6 @@
   font-weight: 650;
 }
 
-/* Die erste Überschrift hat ihren Abstand schon vom Kopf. */
-.remote .scroll > :first-child > h2 {
-  margin-top: 4px;
-}
-
 .remote .empty {
   margin: 48px 0;
   color: var(--muted);
@@ -207,82 +180,6 @@
 .remote .facts dd {
   margin: 0;
   overflow-wrap: anywhere;
-}
-
-/* Die Aktion am unteren Rand, in Reichweite des Daumens. Neben der Tastatur im Querformat rollt sie. */
-/* Reicht die Höhe nicht (Querformat, Tastatur), wird er kleiner und rollt; sonst fiele der Sendeknopf hinaus. */
-.remote .dock {
-  display: flex;
-  flex: 0 1 auto;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-  max-height: calc(var(--visible-height, 100dvh) * 0.75);
-  overflow-y: auto;
-  box-sizing: border-box;
-  padding: 4px 12px max(4px, var(--bottom-inset));
-}
-
-.remote .dock p {
-  flex: 1 1 100%;
-  margin: 0;
-  font-size: var(--text-m);
-  overflow-wrap: anywhere;
-}
-
-/* Eine Zeile über dem Eingabefeld: wo etwas steht und der nächste Schritt. */
-.remote .bar {
-  display: flex;
-  flex: none;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 12px;
-  box-sizing: border-box;
-  min-height: 44px;
-  padding: 8px 16px;
-  color: var(--muted);
-  font-size: var(--text-m);
-  border-top: 1px solid var(--line);
-}
-
-.remote .bar > span {
-  flex: 1;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.remote .bar > .button {
-  flex: none;
-}
-
-.remote .bar .problem {
-  color: var(--amber);
-  font-weight: 600;
-}
-
-.remote .bar > .problem {
-  flex: 1 1 100%;
-}
-
-/* Zwei gleich breite Wege nebeneinander. */
-.remote .dock.choice > .button {
-  flex: 1;
-}
-
-.remote .notice {
-  flex: none;
-  margin: 0;
-  padding: 10px 16px;
-  color: var(--amber);
-  font-size: var(--text-m);
-  background: var(--amber-bg);
-  border-bottom: 1px solid var(--amber-line);
-}
-
-/* Breit bleiben Verlauf und Eingabefeld lesbar schmal und an derselben Kante. */
-.remote.wide .view :is(.dock, .scroll.chat) {
-  padding-inline: max(16px, calc((100% - 760px) / 2));
 }
 
 /*
@@ -334,13 +231,4 @@
   flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
-}
-
-/* Eine Ansicht füllt ihre Region von oben nach unten. */
-.remote .view > article {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
 }
