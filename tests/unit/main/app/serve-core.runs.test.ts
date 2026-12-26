@@ -2,17 +2,22 @@
  * Die Workflow-Läufe im ganzen Kern ohne Fenster (workflow-board/77): Was im Projekt geschieht, weckt die Auslöser, und ein
  * laufender Auftrag hält den Kern (E263).
  */
-import { statSync } from 'node:fs'
+import { rmSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { beforeEach, expect, it, onTestFinished, vi } from 'vitest'
+import { createClientTokens } from '@src/main/agent-api'
+import { runMinimapCli } from '@src/main/app/minimap-cli'
 import { serveCore } from '@src/main/app/serve-core'
 import type * as EnvironmentModule from '@src/main/environment'
 import type { EnvironmentServices } from '@src/main/ports/environment-services'
 import type { SetupRun } from '@src/main/ports/setup-shell'
 import type { WorkflowRuns } from '@src/main/ports/workflow-runs'
 import { createWorkflowLibrary } from '@src/main/workflows'
+import { doorTokenRequest } from '@src/shared/agent-api/door-frames'
 import { absolutePath, entryPath } from '@src/shared/brands'
 import type { WorkflowNode } from '@src/shared/workflows/model'
+import { memoryAgentDoor } from '@tests/fakes/agent-door'
+import { memoryClientTokenFile } from '@tests/fakes/client-tokens'
 import { fakeGitCli, gitOutput } from '@tests/fakes/git-cli'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { activateGranted, startGranted } from '@tests/support/granted-runs'
@@ -83,11 +88,18 @@ async function served(step: WorkflowNode, trigger?: Record<string, unknown>, she
     realPath: async (at: string) => at,
     directoryId: async (at: string) => at
   } as Partial<typeof base.gitFiles> as typeof base.gitFiles
+  // Ein fremder Client mit Token für diesen Ordner: Sein Aufruf merkt, wenn es ihn nicht mehr gibt.
+  const clientTokenFile = memoryClientTokenFile()
+  const clients = createClientTokens({ file: clientTokenFile, endAllOf: () => {}, now: () => 1_000 })
+  await clients.load()
+  const client = ok(await clients.create('Codex', folder))
+  const door = memoryAgentDoor()
   const said: string[] = []
   let line = (_line: string): void => undefined
   const app = serveCore(
     {
       ...{ ...base, files, gitCli, gitFiles },
+      ...{ agentDoorHost: () => door.host, clientTokenFile: () => clientTokenFile },
       ...(shell && { setupShell: { run: shell } })
     },
     fakeShell().shell,
@@ -112,6 +124,14 @@ async function served(step: WorkflowNode, trigger?: Record<string, unknown>, she
   return {
     ...{ folder, said, ask, input },
     line: (text: string) => line(text),
+    /** Welche Umgebungen `core.status` dem Client nennt. */
+    async open() {
+      await door.client.ask(doorTokenRequest({ grant: { client: client.entry.clientId } }))
+      const env = { MINIMAP_CLIENT_TOKEN: client.token }
+      const argv = ['core', 'status', '--json']
+      const out = await runMinimapCli({ argv, env, cwd: '/', locale: 'de', door: door.client })
+      return (JSON.parse(String(out.stdout)) as { result: { environments: string[] } }).result.environments
+    },
     runs: async () => ok(await ask((runs) => runs.list())).items,
     async write(at: string, text: string) {
       await files.writeText(folder, entryPath(at), text, 'any')
@@ -165,4 +185,16 @@ it('ein Befehl unterwegs hält den Kern: minimap stop nennt work-running, danach
   world.line('stop')
   await new Promise((done) => setTimeout(done, 300))
   expect(world.said.slice(before).join()).not.toContain('work-running')
+})
+
+it('ein Befehl unterwegs hält auch die Umgebung offen, deren Ordner fehlt; danach schließt sie', async () => {
+  let finish: (run: SetupRun) => void = () => undefined
+  const shell = vi.fn(() => new Promise<SetupRun>((done) => (finish = done)))
+  const world = await served(command, undefined, shell)
+  ok(await world.ask((runs) => startGranted(runs, world.input)))
+  await vi.waitFor(() => expect(shell).toHaveBeenCalledOnce())
+  rmSync(world.folder, { recursive: true })
+  expect(await world.open()).toEqual([world.folder])
+  finish({ exitCode: 0 })
+  await vi.waitFor(async () => expect(await world.open()).toEqual([]))
 })

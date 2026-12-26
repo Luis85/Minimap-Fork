@@ -165,7 +165,13 @@ const WITHOUT_TOOL = [
   'project-kit.status',
   'project-kit.preview',
   'project-kit.write',
-  'project-kit.remove'
+  'project-kit.remove',
+  'sessions.list',
+  'sessions.get',
+  'sessions.read',
+  'sessions.start',
+  'sessions.end',
+  'sessions.rename'
 ]
 
 const ownRun: Caller = {

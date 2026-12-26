@@ -30,8 +30,9 @@ Dieses Ticket baut die Regel der Schicht und prüft sie an Definitionen unter `f
 - [x] Schreiben nimmt die Schicht nur von einem Aufrufer der Art `owner` an; jeder andere bekommt `not-allowed`.
   - Prüfung: critical · Test je Art von Aufrufer · manual
   - Beleg: test · `tests/unit/main/settings/rights.test.ts`: „nimmt von … keinen Wert an“ für `minimap-agent`, `external`, `plugin` und `core`, je Form, bestanden; `tests/lint/einstellungsschicht.test.ts`: den Port hält nur die Schicht, bestanden · e5b78758
-- [ ] Ist ein Wert unlesbar oder ungültig, startet nichts ohne Klick, und kein Agent, Client, Server und keine Nutzer-Erweiterung bekommt Zugang; was der Nutzer selbst im Fenster startet, bleibt möglich. Das Fenster zeigt den Zustand als Wort (E133).
+- [x] Ist ein Wert unlesbar oder ungültig, liefert die Schicht seinen strengsten Wert, und es gibt eine Komponente, die den Zustand als Wort nennt (E133). Dass dann nichts ohne Klick startet, niemand Zugang bekommt und das Fenster das Wort zeigt, belegt das Ticket, das den Schlüssel in die Schicht bringt (133, 137 bis 140, erweiterungen/94).
   - Prüfung: critical · Test mit Definitionen unter `fixtures/`: Schalter, Liste und Wert je Ordner, je mit beschädigtem Wert; Komponententest für das Wort · manual
+  - Beleg: test · `tests/unit/main/settings/rights.test.ts` (Schalter, Liste, Wert und Gruppe je Ordner, beschädigt und unlesbar) und `tests/unit/renderer/src/components/settings/SettingRightsState.test.ts` (Wort in beiden Sprachen), bestanden · 8aa8735e4
 
 ## Comments
 
@@ -54,3 +55,5 @@ Dieses Ticket baut die Regel der Schicht und prüft sie an Definitionen unter `f
   - Offen, dass das Fenster das Wort zeigt: Noch baut keine Zeile die Komponente ein. Für „Server aus“ belegt es 133; die Kriterien von 137 bis 140 und erweiterungen/94 nennen das Wort nicht.
 - **Frage:** Bleibt das Kriterium hier offen, bis diese Tickets gebaut sind, oder wird es auf den Teil der Schicht eingegrenzt? Empfehlung: eingrenzen, weil 119 laut seiner Einleitung nur die Regel der Schicht baut, und das Wort im Fenster als Kriterium in 137 bis 140 und erweiterungen/94 aufnehmen.
 - 2026-12-26, P2-5 behoben: Der Regeltest lehnt Rechte an einem Feld einer Gruppe und andere fremde Merkmale ab, auch wenn der Schlüssel nicht auf der Liste steht. P2-3, soweit es Rechte trifft: Die Schicht liest solche Werte immer frisch (118).
+- 2026-12-26: Das letzte Kriterium ist auf den belegten Teil eingegrenzt, wie die Leitung es zur Wahl stellte. Das Wort im Fenster steht jetzt als Kriterium in 137 bis 140 und erweiterungen/94; für 133 stand es schon da.
+- 2026-12-26, **Entscheidung des Nutzers** (E325, über die Leitung): `set` weist auch den Kern ab. Nur zwei benannte Wege: der Umzug, wenn der neue Wert fehlt, und in 140 die Methode für E213 und E233.

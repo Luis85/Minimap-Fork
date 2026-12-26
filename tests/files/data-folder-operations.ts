@@ -37,6 +37,7 @@ import { fakeConnection, fakePage } from '../fakes/connection'
 import { windowlessCore } from '../fakes/core-status'
 import { memoryGrantJournalFile } from '../fakes/grant-journal'
 import { memoryFiles } from '../fakes/memory-files'
+import { sessionReaders } from '../fakes/session-readers'
 import { sid } from '../fakes/session-id'
 import { fakeViewWindows } from '../fakes/views'
 import { fakeWindowCapture } from '../fakes/window-capture'
@@ -114,6 +115,7 @@ export function gateOver({ environment, files }: GateWorld, more: Partial<AgentA
         platform: pathPlatform
       },
       catalog: { available: () => KERNEL_OPERATIONS },
+      sessionReaders: sessionReaders(environment),
       services: servicesOf({ ...boardServicesOver(boardParts(files)), ...readyRunServiceOver(files) }),
       grants: createGrantJournal({
         file: memoryGrantJournalFile(),
@@ -310,6 +312,16 @@ export const KERNEL_ROWS: Readonly<Record<string, OperationRow>> = {
   'core.status': none(),
   'catalog.list': none(),
   'catalog.describe': none({ operation: 'view.show' }),
+  'sessions.list#native': none({ kind: 'native' }),
+  'sessions.list#terminal': none({ kind: 'terminal' }),
+  'sessions.list#shell': none({ kind: 'shell' }),
+  'sessions.get': none({ session: 's1' }),
+  'sessions.read': none({ session: 's1' }),
+  'sessions.start#terminal': none({ kind: 'terminal', provider: 'claude', prompt: 'Hallo' }),
+  'sessions.start#native': none({ kind: 'native', provider: 'codex', prompt: 'Hallo' }),
+  'sessions.end': none({ session: 's1' }),
+  'sessions.rename': none({ session: 's1', name: 'Plan' }),
+  'sessions.watch': none(),
   'access.journal': none(),
   'access.grant': none({ holder: { kind: 'client', clientId: 'codex-1' }, level: 'see', duration: '15m' }),
   'access.pre-grant': none({ holder: { kind: 'client', clientId: 'codex-1' }, level: 'see' }),

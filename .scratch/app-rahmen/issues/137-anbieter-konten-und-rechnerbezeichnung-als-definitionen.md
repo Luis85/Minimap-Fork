@@ -28,6 +28,8 @@ Zeilen der Einordnung (5 von 67): `provider-policy.json`, `provider-settings.jso
   - Prüfung: critical · Test mit einem Profil alter Form unter `fixtures/`: Werte vor und nach dem Umzug gleich, zweiter Lauf ohne Änderung · manual
 - [ ] Die Schicht gibt zu einem Schlüssel mit „lokal“ die Einträge aller Ordner, je Eintrag gegen die Definition geprüft; ein unlesbarer gilt mit dem strengsten Wert, eine unlesbare Datei als Grund. Die Kontoauswahl bleibt damit die Schnittmenge der Einträge, die heute für einen Ordner zählen (`choiceAt`): Ein Unterordner ohne eigenen Eintrag lässt kein Konto zu, das der Ordner darüber ausschließt.
   - Prüfung: critical · Test der Schicht mit mehreren Ordnern, davon einer beschädigt; Test: Kontoauswahl für Unterordner und Worktree vor und nach dem Umzug gleich · manual
+- [ ] Ist ein Wert dieses Tickets mit Rechten unlesbar oder ungültig, zeigt das Fenster den Zustand als Wort (E133).
+  - Prüfung: standard · Komponententest je Zeile mit unlesbarem Wert · manual
 
 ## Comments
 

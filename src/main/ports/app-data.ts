@@ -28,6 +28,7 @@ export const APP_FILES = {
   workflowPolicy: 'workflow-policy.json',
   workflowRuns: 'workflow-runs.json',
   startedFrom: 'started-from.json',
+  sessionRegister: 'session-register.json',
   nativeSessions: 'native-sessions.json',
   nativeAutomations: 'native-automations.json',
   automaticSessions: 'automatic-sessions.json',
@@ -146,6 +147,7 @@ export const SHARED_FILES: readonly AppFile[] = [
   APP_FILES.autopilot,
   APP_FILES.autopilotRuns,
   APP_FILES.autopilotRunCounts,
+  APP_FILES.sessionRegister,
   APP_FILES.worktrees,
   APP_FILES.settingValues,
   APP_FILES.folderSettings

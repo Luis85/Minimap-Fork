@@ -20,8 +20,8 @@ export async function choose(name) {
 }
 export const aside = () => find('aside#environment-explorer')
 
-/** Öffnet das Projekt von der Startseite und wartet, bis das Raster da ist. */
-export async function openProject() {
+/** Öffnet das Projekt von der Startseite und wechselt ins Fenster, auch bei wiederhergestelltem Chat. */
+export async function openProjectWindow() {
   await expect(find('h1=Startseite')).toBeVisible()
   const known = windows()
   await find(`button*=${projectName}`).click()
@@ -29,6 +29,11 @@ export async function openProject() {
     timeoutMsg: 'Es wurde kein neues Fenster geöffnet.'
   })
   await switchTo(handle)
+}
+
+/** Öffnet das Projekt mit dem Raster als aktiver Ansicht. */
+export async function openProject() {
+  await openProjectWindow()
   await expect(find('button*=Beendet (')).toBeVisible()
 }
 
