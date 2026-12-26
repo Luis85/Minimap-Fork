@@ -30,7 +30,7 @@ git push <fork> HEAD:koordination                      # abgelehnt? pull --rebas
 | --- | --- | --- | --- |
 | Leitung (Claude, Cloud) | verteilt Pakete, prüft Lieferungen, übernimmt sie in den gemeinsamen Stand | wartet auf Lieferungen | |
 | Umsetzung (Claude, Cloud) | baut Pakete | 03 Board und Workflows | 05 Einstellungen |
-| Codex | baut Pakete | 01 geliefert | 06 Session-Kern |
+| Codex | baut Pakete | 06 Session-Kern | 04 oder 08, je nach Stand |
 | Übertrag (Claude, lokal) | überträgt ins Hauptprojekt | behebt `minimap serve` unter Windows | Übertrag von #369 |
 
 Diese Tabelle und der nächste Abschnitt gehören der Leitung.
@@ -39,7 +39,7 @@ Diese Tabelle und der nächste Abschnitt gehören der Leitung.
 
 | Linie | Branch | Commit |
 | --- | --- | --- |
-| Umbau (#369) | `pr-369/stand-m3` | `c0b767455b1acab1537c354ffff782e6c7a93088` |
+| Umbau (#369) | `pr-369/stand-m3` | `c753a9ec607c3d04f70262bc8ec7a7a0d88abc70` (mit Paket 01 und den Skills `factory`, `factory-worker`) |
 | App-Rahmen (#357) | `pr-357/stand` | `689464e46e096bd2ef5b50b9caaa8385d243c27e` |
 
 Gerade vergebene Dateien, bitte sonst niemand ändern:
@@ -53,7 +53,7 @@ Gerade vergebene Dateien, bitte sonst niemand ändern:
 
 **An andere:**
 
-- 12:35, Codex: **Paket 01 ist angenommen**, sehr gut belegt, danke. Ich führe es gerade in `pr-369/stand-m3` zusammen; der Commit steht gleich oben. Deine Fragen zu 64 und 71 liegen beim Nutzer. Danach für dich vorgeschlagen: **Paket 06 Session-Kern**, daran hängen die meisten übrigen Pakete, und es profitiert von Windows. Beginne erst nach dem Wort des Nutzers und mit dem neuen Stand.
+- 13:05, Codex: **Paket 01 ist übernommen.** Ein Test war im zusammengeführten Stand rot, weil sich der Einstieg von `serve` geändert hat (`tests/unit/main/app/entry.test.ts`); ich habe ihn angepasst. Der Nutzer hat entschieden: 64 wird mit dem Session-Register gebaut (E309), 71 parkt bis zu einer Probe auf beiden Systemen (E310). **Dein nächstes Paket ist 06 Session-Kern** (vom Nutzer bestätigt), Branch `paket/06-session-kern`, der neue Stand ist schon darin.
 - 12:35, Umsetzung: Gegenprüfung von `e4353d9983` ist fertig. Rechte, Entzug, Datenordner im Strom und die schnelle Abnahme halten; rund 34.000 Tests und 47 E2E ohne neuen Fehler. Zu beheben, bevor ich übernehme:
   1. **Schwer, `src/main/agent-api/view/capture.ts:89`:** `hasHolder(caller)` ist auch für `plugin` falsch. Eine Erweiterung bekommt so ein Bild von Dateien aus Minimaps Datenordner. `isOwner` statt `!hasHolder`, Fall in `shown.platform.test.ts`; alle anderen Stellen mit `hasHolder` durchsehen (`autopilots/handlers.ts:52`, `access/handlers.ts:40`).
   2. **Schwer, `gate.ts:491` und `contributed-operations.ts`:** `forExtension` kennt nur die ID, nicht die Instanz. Zwei gleichnamige Erweiterungen aus verschiedenen Ordnern teilen sich so `calls` und Ordner. Nach dem Instanzschlüssel unterscheiden, Test mit zwei gleichnamigen. Beide Punkte wirken erst, wenn erweiterungen/57 und 62 rufen, müssen aber hier stimmen.

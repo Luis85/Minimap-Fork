@@ -20,6 +20,8 @@ Learnings, Probleme im Ablauf und Vorschläge, gesammelt während der Umsetzung.
 | 26.12. | Eine Lieferung nennt, was nicht geprüft ist, je Betriebssystem. | „Fertig“ hieß bisher oft: nur unter Linux. | offen |
 | 26.12. | Einen roten Fall aus parallelen Läufen immer allein wiederholen und beide Ergebnisse nennen, dazu Commit, System und erste Fehlermeldung. | `session-am-ticket-starten` war nicht nachstellbar. | ja: Mit den Angaben gibt es eine prüfbare Vermutung. |
 | 26.12. | Der Auftrag zum Übertrag nennt die E2E-Dateien zu allem, was neu ist, nicht nur feste Ordner. Zuständig: Leitung. | `minimap serve` lief unter Windows nicht, und keine Prüfliste nannte es. | offen |
+| 26.12. | Vor der Lieferung laufen auch die Tests, die geänderte Einstiege und Zusammenbauten nur nachbilden (`tests/unit/main/app/`), mit `vitest --changed <Stand>`, nicht nur die Tests der geänderten Dateien. | Paket 01 lieferte einen roten Test in `entry.test.ts`, den kein gezielter Lauf traf. | offen |
+| 26.12. | Probe „Entfernen“ prüft HEAD: erst lokal committen, dann starten. | Codex verlor damit mehrere Minuten. | offen |
 
 ## Offene Einträge
 
