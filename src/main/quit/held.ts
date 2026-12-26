@@ -16,7 +16,8 @@ import { runningShells } from './running-shells'
 import { sessionsRun, type SessionParts, type Unclear } from './unclear-sessions'
 
 interface HeldParts extends SessionParts {
-  terminals: SessionParts['terminals'] & Parameters<typeof runningShells>[0] & { anyStopping(): boolean }
+  terminals: SessionParts['terminals'] &
+    Parameters<typeof runningShells>[0] & { anyStopping(): boolean; hasDirectSessions?(): boolean }
   nativeSessions: { runningCount(): number; outstanding(): boolean; flushHistory(): boolean }
   /** Die laufende Arbeit der Erweiterungen. */
   contributions: { running(): number }
@@ -59,7 +60,8 @@ export function coreHeld(parts: HeldParts): CoreHeld {
   const search = claudeSearch(parts.claude)
   /** Steht im Protokoll, dass der Kern ohne `claude` enden darf? Einmal genügt. */
   let noted = false
-  const sessionRuns = (): boolean => nativeSessions.runningCount() > 0 || terminals.anyStopping()
+  const sessionRuns = (): boolean =>
+    nativeSessions.runningCount() > 0 || terminals.anyStopping() || !!terminals.hasDirectSessions?.()
 
   function now(): CoreHeldReason | undefined {
     if (sessionRuns()) return 'session-running'

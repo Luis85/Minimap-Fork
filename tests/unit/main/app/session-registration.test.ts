@@ -1,3 +1,4 @@
+import { withDirectSessions } from '@src/main/sessions/direct-list'
 import { expect, it, vi } from 'vitest'
 import { createSessionOwnership } from '@src/main/providers'
 import { createSessionRegister } from '@src/main/sessions'
@@ -107,6 +108,9 @@ it('hält die PTY nach Fensterschluss, übergibt den Puffer und lässt nur das n
     scopes.endScopeOf(first)
     pty.output('weiter')
     expect(book.get(id)).toMatchObject({ lifecycle: 'detached', observers: [] })
+    expect(withDirectSessions(book, [], root)).toMatchObject([{ id, location: 'app', status: 'running' }])
+    expect(withDirectSessions(book, [], absolutePath('/other'))).toEqual([])
+    expect(terminals.hasDirectSessions()).toBe(true)
     expect(terminals.heldDirect(id, stranger)).toBeUndefined()
     expect(pty.kills).toEqual([])
     expect(pty.resized).toEqual([])

@@ -1,3 +1,4 @@
+import { withDirectSessions } from './direct-list'
 import type { SessionSources } from './session-sources'
 /** Die Sessions-Daten für alle Fenster: abfragen und live melden. */
 import type { AbsolutePath, SessionId } from '../../shared/brands'
@@ -106,7 +107,11 @@ export function createSessions({
   async function listedSessions(...args: Parameters<typeof fromProvider>) {
     const rows = await fromProvider(...args)
     if (!sessionRegister || disposed) return rows
-    return rows.map((row) => sessionRegister.project(args[0], row))
+    return withDirectSessions(
+      sessionRegister,
+      rows.map((row) => sessionRegister.project(args[0], row)),
+      args[0]
+    )
   }
 
   let transcripts: Promise<TranscriptIndex> | undefined
@@ -314,9 +319,10 @@ export function createSessions({
   /** Die Sessions aller offenen Umgebungen, auch ohne Fenster; ohne `fresh` aus dem vorhandenen Inventar. */
   async function openWindowSessions({ fresh = true }: { fresh?: boolean } = {}): Promise<Session[]> {
     const open = openEnvironments()
-    if (!open.length) return []
+    if (!open.length) return sessionRegister ? withDirectSessions(sessionRegister, []) : []
     const read = await readings(fresh ? sessionList.fresh : sessionList.read)
-    return (await Promise.all(open.map((path) => listedSessions(path, ...read)))).flat()
+    const rows = (await Promise.all(open.map((path) => listedSessions(path, ...read)))).flat()
+    return sessionRegister ? withDirectSessions(sessionRegister, rows) : rows
   }
 
   /** Die Pfade sind gespeichert, wie das Öffnen sie aufgelöst hat (`open-environment.ts`), markiert beim Lesen. */

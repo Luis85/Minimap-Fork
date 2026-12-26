@@ -396,6 +396,7 @@ export function createTerminals({
 
     isAttached,
     isDirectTerminal,
+    hasDirectSessions: () => Object.values(state.terminals.attached).some((open) => open.direct),
     /**
      * Das direkte Terminal der Session, das die App beim Neuladen dieses
      * Fensters hält: Die neue Seite hängt es wieder an, ohne neuen Prozess (terminal/73).
