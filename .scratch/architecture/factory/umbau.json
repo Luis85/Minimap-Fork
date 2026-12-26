@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-26T04:20:13Z",
+  "updated": "2026-12-26T04:42:45Z",
   "state": "arbeitet",
-  "doing": "prüft die Behebungen am Datenordner; der Hypothesentest ist geliefert: nicht widerlegt",
+  "doing": "baut den Auflöser, an dem die übrigen Board-Tickets hängen; Datenordner und Hypothesentest sind geliefert",
   "session": "https://claude.ai/code/session_012v81oXW2WqCSNvmYufhLda",
   "progress": {
     "M1": {
@@ -162,6 +162,11 @@
         {
           "id": "agenten-zugriff/65",
           "file": ".scratch/agenten-zugriff/issues/65-minimaps-datenordner-bleibt-fuer-alle-ausser-dem-besitzer-zu.md",
+          "merges": []
+        },
+        {
+          "id": "agenten-zugriff/54",
+          "file": ".scratch/agenten-zugriff/issues/54-ein-aufloeser-vom-aufrufer-zu-den-diensten-seiner-umgebung-m.md",
           "merges": []
         }
       ]
@@ -630,48 +635,65 @@
     },
     {
       "id": "M2-68",
-      "state": "in Arbeit",
-      "branch": "pr-369/agenten-zugriff-65"
+      "state": "geliefert",
+      "branch": "pr-369/agenten-zugriff-65",
+      "commit": "76bdfb25b13fe50d2c00e787c8d724dfb5e2a38d"
     },
     {
       "id": "M2-69",
-      "state": "in Arbeit",
-      "branch": "pr-369/agenten-zugriff-65"
+      "state": "geliefert",
+      "branch": "pr-369/agenten-zugriff-65",
+      "commit": "76bdfb25b13fe50d2c00e787c8d724dfb5e2a38d"
     },
     {
       "id": "M2-70",
-      "state": "in Arbeit",
-      "branch": "pr-369/agenten-zugriff-65"
+      "state": "geliefert",
+      "branch": "pr-369/agenten-zugriff-65",
+      "commit": "76bdfb25b13fe50d2c00e787c8d724dfb5e2a38d"
     },
     {
       "id": "M2-71",
-      "state": "in Arbeit",
-      "branch": "pr-369/agenten-zugriff-65"
+      "state": "geliefert",
+      "branch": "pr-369/agenten-zugriff-65",
+      "commit": "76bdfb25b13fe50d2c00e787c8d724dfb5e2a38d"
     },
     {
       "id": "M2-72",
-      "state": "in Arbeit",
-      "branch": "pr-369/agenten-zugriff-65"
+      "state": "geliefert",
+      "branch": "pr-369/agenten-zugriff-65",
+      "commit": "76bdfb25b13fe50d2c00e787c8d724dfb5e2a38d"
     },
     {
       "id": "M2-73",
-      "state": "in Arbeit",
-      "branch": "pr-369/agenten-zugriff-65"
+      "state": "geliefert",
+      "branch": "pr-369/agenten-zugriff-65",
+      "commit": "76bdfb25b13fe50d2c00e787c8d724dfb5e2a38d"
     },
     {
       "id": "M2-74",
-      "state": "in Arbeit",
-      "branch": "pr-369/agenten-zugriff-65"
+      "state": "geliefert",
+      "branch": "pr-369/agenten-zugriff-65",
+      "commit": "76bdfb25b13fe50d2c00e787c8d724dfb5e2a38d"
     },
     {
       "id": "M2-75",
-      "state": "in Arbeit",
-      "branch": "pr-369/agenten-zugriff-65"
+      "state": "geliefert",
+      "branch": "pr-369/agenten-zugriff-65",
+      "commit": "76bdfb25b13fe50d2c00e787c8d724dfb5e2a38d"
     },
     {
       "id": "M2-76",
-      "state": "in Arbeit",
-      "branch": "pr-369/agenten-zugriff-65"
+      "state": "geliefert",
+      "branch": "pr-369/agenten-zugriff-65",
+      "commit": "76bdfb25b13fe50d2c00e787c8d724dfb5e2a38d"
+    },
+    {
+      "id": "M2-80",
+      "state": "geliefert",
+      "commit": "6ade30534ff79521b28d1e14414d456d31cb20e3",
+      "package": "workflow-board-68",
+      "severity": "P2",
+      "title": "Der Plan nennt nicht alles, was ohne Fenster beim Anlegen eines Tickets fehlt"
     }
   ],
   "questions": [
@@ -776,15 +798,21 @@
       "text": "Der Test ohne Fenster ist gelungen: Ticket anlegen, verschieben und Board lesen gehen über die CLI, und CLI und MCP brauchten dafür keinen eigenen Code. Das Fenster nutzt für dasselbe noch eigene Wege. Zählt der Test trotzdem als bestanden, und darf der Umbau weitergehen?",
       "recommendation": "Ja. Die Hypothese nennt nur CLI und MCP; das Fenster zieht mit agenten-zugriff/54 und den folgenden Tickets nach. Vorher soll der Lauf in der CI grün sein.",
       "since": "2026-12-26"
+    },
+    {
+      "id": "AZ65-OPENAT",
+      "text": "Unter Linux kommt kein Agent mehr an Minimaps Datenordner, auch nicht durch einen im richtigen Moment getauschten Verweis. Unter macOS und Windows bleibt beim Auflisten, Schreiben und Löschen eine sehr kleine Lücke, weil Node dort keinen passenden Aufruf hat. Genügt das vorerst?",
+      "recommendation": "Ja, mit einem eigenen Ticket für einen nativen Aufruf. Die Lücke steht im Ticket und im Code.",
+      "since": "2026-12-26"
     }
   ],
   "handover": [
     "46 ist frei und in stand-m3; geht nur mit 45 (Journal, App-Rahmen) in einen Schnitt. Kommt 45 zuerst nach stand-m3, zieht Umbau in answer() (access-requests.ts) nach: Weg 'terminal', vor grant grantBlockedBy; sonst macht es der Rahmen.",
     "Zweiter Teil von M2 liegt in pr-369/stand-m3 (47, 65, erweiterungen/97 gemergt). Neue Schreiber zweigen dort ab.",
-    "65: Beide Teile (M2-68 bis M2-76) sind lokal in pr-369/agenten-zugriff-65 zusammengeführt, Worktree wf_d5ca5a62-919-1, Prüfung läuft (reihe65f.sh). Grün: pushen, an das Review und den Merge-Koordinator.",
+    "65 geliefert (76bdfb25b13fe50d2c00e787c8d724dfb5e2a38d) mit M2-68 bis M2-76, wartet auf Review und Merge. M2-61 im Vergleich je 10 Läufe: Basis 5 rot, 65 1 rot.",
     "65: view.capture lehnt bei offener Suche oder Dialog ab, wenn der Datenordner in der Umgebung liegt; board.create-ticket meldet bei einem Verweis nach außen not-found; für neue board- und Datei-Operationen verlangt der Regeltest eine Zeile (tests/files/data-folder-operations.ts).",
     "97: Nach „Nicht starten“ fragt Minimap für die Nutzerdaten einmal je Lauf der App wieder, wie beim Ordner je Öffnen.",
-    "workflow-board/68 geliefert (1c836db3d9cfff7b6806060a637fa3f148aaed00): Hypothese nicht widerlegt, nur lokal unter Linux gemessen, CI offen. M3 beginnt erst nach dem Urteil des Nutzers (E110). Den Commit dcd16be9f nicht umschreiben, der Plan nennt ihn.",
+    "workflow-board/68 geliefert, neuester Stand 6fbd0520d57d25e32708486ef2197ee85833dff5 (E2E heißt jetzt ticketfolge-ohne-fenster). Offen: CI unter Linux und WB68-LESART beim Nutzer; bis dahin ruhen die Schritte 5 bis 11. Commit dcd16be9f nicht umschreiben. Läuft: agenten-zugriff/54 auf Basis 65 (auftrag-54.md), danach workflow-board/74 neben 76, dann 75.",
     "P2 offen: M2-17. REL-138 beim App-Rahmen, REL-140 und 141 bei Improvement.",
     "Rot auf dieser Maschine: Git 2.43 statt 2.45, GIT_CONFIG_* (git-launch, git-terminal), root (open-environment, file-list, sandbox/crash), ssh-keygen fehlt; M2-61 kippt oft.",
     "liefern wählt nicht jeden betroffenen Unit-Test: tests/unit/main/app/entry.test.ts lief erst bei 65 mit.",
