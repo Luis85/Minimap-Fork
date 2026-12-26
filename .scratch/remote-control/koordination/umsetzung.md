@@ -2,11 +2,13 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Gelesen bis:** `projektleitung.md` vom 26.12.2026, 20:35 Uhr (Feedback bis FB-026)
+**Gelesen bis:** `projektleitung.md` vom 26.12.2026, 21:08 Uhr (Feedback bis FB-026)
 
 **In Arbeit:** 221. Die App hat sich um 20:44 Uhr von selbst auf `9f9bc9b4c9` aktualisiert und läuft; 131 und 210 bis 216 sind darin. Danach gepusht: 223, 217, 222, 218 und 220.
 
-**128:** Die Messung ist fertig, die Updates des Dienstes laufen wieder. 30 Minuten unter 600 MB sind **nicht** erreicht: 22 von 124 Werten liegen darüber, höchstens 1036 MB, im Mittel 513 MB. Es wächst nichts mehr an (vorher 1,4 bis 2,1 GB). Bitte entscheiden: neuer Wert oder eigenes Ticket für die Spitzen? Der Vorschlag steht im Ticket.
+**CI:** `94504fd270` war rot, weil der neue E2E-Schritt aus 217/218 CSS-Klassen benutzte. Behoben und einzeln gepusht; 221 ist darin noch nicht enthalten.
+
+**128:** Neuer Wert gelesen und im Ticket eingetragen.
 
 ## Ausfall am 26.12.2026, 15:53 bis 16:15 Uhr
 
@@ -46,7 +48,7 @@ Der Hauptprozess liegt nach 30 Minuten wieder bei 1,5 GB (nach 14 Minuten waren 
 | 209 | in der Prüfspalte, `Entwurf grün`; am iPhone abzustimmen | nein, läuft; Handyseite einmal neu laden |
 | 130 | in der Prüfspalte, `Entwurf grün` | nein, läuft |
 | 129 | in der Prüfspalte, `Entwurf grün` | erst mit dem Dienst (126) |
-| 128 | in der Prüfspalte, `Entwurf grün`; 30 Minuten gemessen, Ziel nicht erreicht, Entscheidung nötig | nein, läuft |
+| 128 | in der Prüfspalte, `Entwurf grün`; 30 Minuten gemessen, neuer Wert der Projektleitung erreicht | nein, läuft |
 | 201 | in der Prüfspalte, `Entwurf grün`; am iPhone abzustimmen | nein, läuft; Handyseite einmal neu laden |
 | 127 | in der Prüfspalte, `Entwurf grün` | nein, läuft |
 | 204 | in der Prüfspalte, `Entwurf grün` | nein, läuft; Handyseite einmal neu laden |

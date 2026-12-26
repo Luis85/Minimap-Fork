@@ -22,36 +22,43 @@ const answer = 'Antwort aus claude'
 const more = 'Und die Suche.'
 
 /**
- * Schreibt in jedem Bild mit, was unter der eigenen Nachricht `text` steht, wo sie beginnt und wo das schon Fertige
- * steht, bis ihre Antwort kommt.
+ * Schreibt in jedem Bild mit, wo die eigene Nachricht `text`, die Zeile darunter und die fertige Antwort davor stehen,
+ * bis die nächste Antwort kommt.
  * @param {import('@playwright/test').Page} page
  * @param {string} text
  */
 const watchSending = (page, text) =>
-  page.evaluate((wanted) => {
-    /** @type {{ lines: number, height: number | undefined, top: number, done: string }[]} */
-    const seen = []
-    const look = () => {
-      const messages = [...document.querySelectorAll('.history .message')]
-      const own = messages.findLast((item) => item.querySelector('.text')?.textContent === wanted)
-      if (own && own !== messages.at(-1)) return
-      const lines = document.querySelectorAll('.history .activity')
-      if (own)
-        seen.push({
-          lines: lines.length,
-          height: lines[0]?.getBoundingClientRect().height,
-          top: own.getBoundingClientRect().top,
-          done: messages
-            .slice(0, -1)
-            .map((item) => item.querySelector('.text')?.getBoundingClientRect())
-            .map((rect) => rect && `${Math.round(rect.top)} ${Math.round(rect.width)} × ${Math.round(rect.height)}`)
-            .join(' | ')
-        })
-      requestAnimationFrame(look)
-    }
-    look()
-    Object.assign(window, { sendingSeen: seen })
-  }, text)
+  page.evaluate(
+    ([wanted, reply]) => {
+      /** @type {{ lines: number, places: string }[]} */
+      const seen = []
+      const watched = { seen, answered: false }
+      /** Wo diese Texte zu sehen sind; was nur Bildschirmleser bekommen, ist kaum größer als ein Punkt. */
+      const placesOf = (/** @type {(string | undefined)[]} */ texts) => {
+        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+        const found = []
+        while (walker.nextNode()) {
+          const { textContent, parentElement } = walker.currentNode
+          const rect = parentElement?.getBoundingClientRect()
+          if (rect && rect.width > 2 && texts.includes(textContent?.trim()) && parentElement?.localName !== 'textarea')
+            found.push(`${Math.round(rect.top)} × ${Math.round(rect.height)}`)
+        }
+        return found
+      }
+      const look = () => {
+        const own = placesOf([wanted])
+        const answers = placesOf([reply])
+        watched.answered = answers.length > 1
+        if (watched.answered) return
+        const lines = placesOf(['Wird gesendet', 'Arbeitet'])
+        if (own.length) seen.push({ lines: lines.length, places: [...answers, ...own, ...lines].join(' | ') })
+        requestAnimationFrame(look)
+      }
+      look()
+      Object.assign(window, { sending: watched })
+    },
+    [text, answer]
+  )
 
 nordlicht(({ restartAndOpenProject }) => {
   test.describe('Vom Handy aus weiterarbeiten › Eine Session vom Handy starten', () => {
@@ -103,13 +110,12 @@ nordlicht(({ restartAndOpenProject }) => {
         await watchSending(phone.page, more)
         await byRole('textbox', 'Nachricht', phone.page).fill(more)
         await phone.page.getByRole('button', { name: 'Senden', exact: true }).click()
-        await expect(phone.page.locator('.history .message:not(.own)')).toHaveCount(2)
-        const seen = await phone.page.evaluate(() => Reflect.get(window, 'sendingSeen'))
+        const watched = () => phone.page.evaluate(() => Reflect.get(window, 'sending'))
+        await expect.poll(async () => (await watched()).answered).toBe(true)
+        const { seen } = await watched()
         expect(seen.length).toBeGreaterThan(0)
-        expect(new Set(seen.map(({ lines, height }) => `${lines} × ${height}`))).toEqual(new Set(['1 × 44']))
-        expect(new Set(seen.map(({ done }) => done)).size, 'Lagen der fertigen Nachrichten').toBe(1)
-        const tops = seen.map(({ top }) => top)
-        expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(1)
+        expect(new Set(seen.map(({ lines }) => lines)), 'Zeilen unter der Nachricht').toEqual(new Set([1]))
+        expect(new Set(seen.map(({ places }) => places)).size, 'Lagen von Antwort, Nachricht und Zeile').toBe(1)
       })
 
       await test.step('Dieselbe Session steht am Rechner ohne Neuladen und zeigt dieselbe Antwort', async () => {

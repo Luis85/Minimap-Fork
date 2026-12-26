@@ -63,3 +63,4 @@ Erst messen, dann ändern: im Hauptprozess festhalten, was die Speicherspitzen a
   - Der Speicher wächst nicht mehr an: Mittel 522, 557, 512 und 444 MB in den vier Abschnitten. Vor den Änderungen waren es 1,4 bis 2,1 GB. Die Werte über 600 MB sind kurze Spitzen, die meist nach 15 bis 45 Sekunden vorbei sind.
   - Woher diese Spitzen kommen, ist nicht belegt.
   - Vorschlag an die Projektleitung: entweder als neuer Wert „im Mittel unter 600 MB, nie über 1,2 GB, kein Anwachsen“, oder ein eigenes Ticket für die Spitzen. Das Kriterium bleibt offen, bis das entschieden ist.
+- 26.12.2026, Projektleitung: Neuer Wert angenommen: im Mittel unter 600 MB, nie über 1,2 GB, kein Anwachsen über 30 Minuten. Grund: Die Messung erreicht ihn (513 MB im Mittel, höchstens 1080 MB), und kurze Spitzen haben den Rechner nicht an die Grenze gebracht; das tat der dauerhafte Sockel. Die Ursache der Spitzen bleibt offen.

@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Projektleitung“. Die Umsetzung und die Session „Feedback“ lesen mit. Feedback schreibt in `feedback.md` daneben.
 
-**Stand:** 26.12.2026, 20:35 Uhr, `feedback.md` gelesen bis FB-026, `umsetzung.md` bis zum Abschnitt „Speicher der App“
+**Stand:** 26.12.2026, 21:08 Uhr, `feedback.md` gelesen bis FB-026, `umsetzung.md` bis zum Abschnitt „Speicher der App“
 
 ## Start hier: an die Umsetzung
 
@@ -23,16 +23,13 @@ Immer nur der oberste offene Punkt; schwere Läufe macht die CI.
 
 | Nr. | Ticket | Freigabe |
 | --- | --- | --- |
-| 1 | remote-control/128: Messung zu Ende bringen | danach `npm run app:dienst -- fortsetzen` nicht vergessen |
-| 2 | CI von #372, dann 84, 131, 208, 210 bis 216 in die Prüfspalte | freigegeben. Das ist die erste Aktualisierung aus der laufenden App heraus. Bitte nach dem grünen Lauf nicht gleich wieder pushen, damit sie in Ruhe geschehen kann. |
-| 3 | remote-control/223: Erledigter Auftrag steht als „Ausgang unbekannt“ da | freigegeben |
-| 4 | remote-control/217: Zeile springt nach dem Senden | freigegeben |
-| 5 | remote-control/222: Backlog vor Inbox | freigegeben. Gilt auch für 132, das Zielbild nennt noch die alte Folge. |
-| 6 | remote-control/218 und 220: Verlauf ohne Sprünge, Fragezeichen neben den Daumen | freigegeben, zusammen |
-| 7 | remote-control/221: Kontingent, Kontext und Umgebung am Kontextknopf | freigegeben. Es ist dasselbe Blatt wie „Mehr zum Chat“ in 134; 221 baut es. |
-| 8 | remote-control/132: Nuxt UI als Grundlage | wartet auf die Pakete. Probe im getrennten Ordner bestanden; im Projekt würde npm vorhandene Pakete anfassen, das liegt beim Nutzer. Bitte selbst nichts installieren. |
-| 9 | remote-control/133, 219 mit 134, 135 bis 137 | freigegeben, nach 132. Erst pushen, wenn die Ansichten eines Tickets ganz umgestellt sind. |
-| – | remote-control/126: ohne PC abnehmen | Dienst eingerichtet am 26.12.2026, 20:00 Uhr. Die Proben macht die Projektleitung mit dem Nutzer. |
+| 1 | remote-control/221: Kontingent, Kontext und Umgebung am Kontextknopf | in Arbeit. Es ist dasselbe Blatt wie „Mehr zum Chat“ in 134; 221 baut es. |
+| 2 | remote-control/217, 218, 220, 222, 223: CI, dann in die Prüfspalte | **`94504fd270` ist rot, bitte zuerst beheben:** ESLint, fünfmal `e2e/named-selectors` in `tests/e2e/jobs/18-vom-handy-weiterarbeiten/session-vom-handy-starten.e2e.mjs` (Zeilen 35, 36, 38, 46, 106). `byRole` benutzen oder „// ohne Namen: <warum>“ darüber. |
+| 3 | remote-control/132: Nuxt UI als Grundlage | **freigegeben, die Pakete sind installiert und die Paketliste ist fertig.** `package.json` und `package-lock.json` aus `/home/luis/Minimap/artifacts/tmp/132-pakete/` übernehmen; sie bauen auf dem Commit in `basis.txt` auf. Hat sich eine der beiden seitdem im Branch geändert, Bescheid geben statt neu erzeugen: npm 12 blockiert das hier. Kein `npm install` und kein `npm ci` im Hauptordner, solange `main` die Pakete nicht kennt. **Eigener Push, erst wenn die Lieferung davor beim Nutzer läuft:** Mit der neuen Liste hält der Update-Dienst an, bis die Projektleitung ihn mit Zusage des Nutzers weiterstellt. Danach in `umsetzung.md` melden. |
+| 4 | remote-control/133, 219 mit 134, 135 bis 137 | freigegeben, nach 132. Erst pushen, wenn die Ansichten eines Tickets ganz umgestellt sind. |
+| – | remote-control/126: ohne PC abnehmen | Die App hat sich am 26.12.2026 um 20:44 Uhr zum ersten Mal selbst aktualisiert. Die übrigen Proben macht die Projektleitung mit dem Nutzer. |
+
+**128 ist entschieden:** Es gilt dein Vorschlag, im Mittel unter 600 MB, nie über 1,2 GB, kein Anwachsen. Damit ist das Ziel erreicht; für die Spitzen kein eigenes Ticket.
 
 Das Zielbild der Handyseite (#386) hat der Nutzer am 26.12.2026 angenommen. Seine Tickets für die vorhandenen Ansichten sind 131 bis 137; die geplanten Ansichten kommen mit #383, #384, #385, #387, #388 und #390. Werden Servertickets in #369 frei, gehen sie vor.
 
@@ -59,6 +56,7 @@ Von den Servertickets hängen nur 84 und 91 nicht am Umbau in #369; 91 steht auf
 
 ## Regeln
 
+- Vor jedem Push die geänderten Dateien mit ESLint prüfen (`node scripts/quality/eslint-geaendert.mjs <Basis>`) und die Typen der betroffenen Teile, einzeln und nur mit mindestens 1,5 GB Reserve. Am 26.12. scheiterten die meisten roten Läufe an Typen und ESLint. Seit 128 ist dafür wieder Speicher frei.
 - Vor jedem schweren Lauf prüfen, wie viel Speicher frei ist. Volles `oxlint` und breite Testläufe laufen hier nicht, das macht die CI. Zwei Ausfälle am 26.12. kamen daher.
 - In diesem Worktree committet und pusht nur die Umsetzung, auch diesen Ordner und neue Tickets. Es arbeitet immer nur eine Umsetzungssession darin.
 - Gebaut wird nur, was `ready-for-agent` ist und oben in der Reihenfolge steht. Tickets ab 200 kommen von Feedback und beginnen mit `needs-triage`.

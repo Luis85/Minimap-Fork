@@ -26,3 +26,5 @@ Die Projektleitung richtet den Dienst nach Zusage des Nutzers aus ihrem Chat ein
   - Prüfung: critical · von Hand
 
 ## Comments
+
+- 26.12.2026, Projektleitung: Dienst um 20:00 Uhr eingerichtet, Remote Control beginnt mit der App. Um 20:43:57 Uhr hat sich die laufende App selbst beendet, auf `9f9bc9b4c9` aktualisiert und war fünf Sekunden später wieder offen; vorher lag eine Kopie der Chats da, alle 15 sind erhalten. Offen: ein ganzer Durchgang von der Idee an, der Rückfall mit einem fehlerhaften Stand und eine Stunde ohne Eingabe am Rechner.
