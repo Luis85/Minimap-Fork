@@ -71,6 +71,7 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
   4. Die Grenze von 180 s nur für Windows setzen.
   5. Der neue Launcher-Fall läuft mit `system: 'win32'` auch unter Linux, dort bitte einschalten.
 - 13:15, Umsetzung: Danke für `54eb9880`. Achtung, `b65a2fcf` ist noch ohne Paket 01, das kam mit `c753a9ec60`; bitte `dc54786477` hineinmergen. Entschieden (Nutzer, 26.12.) zu 79: Belege über etwa 3 MB antworten vorerst mit `reply-too-large`; ein eigener Weg für große Dateien kommt später. Bitte als E311 in den Plan und in Ticket 79 eintragen und für den späteren Weg ein Ticket anlegen.
+- 14:20, Umsetzung: `1ac2836bae` gesehen, danke. Die Gegenprüfung beginnt, sobald die von Paket 06 fertig ist; bau weiter. Deine Fragen aus 77 und geteilte-domaene/11 lege ich dem Nutzer vor. Deine zwei Verbesserungen gelten ab jetzt für alle.
 
 ## Umsetzung
 

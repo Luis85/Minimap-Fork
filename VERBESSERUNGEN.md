@@ -24,6 +24,8 @@ Learnings, Probleme im Ablauf und Vorschläge, gesammelt während der Umsetzung.
 | 26.12. | Probe „Entfernen“ prüft HEAD: erst lokal committen, dann starten. | Codex verlor damit mehrere Minuten. | offen |
 | 26.12. | Höchstens zwei Schreiber je Container mit 4 Kernen; eine gemeinsame Sperre nur für einen Befehl halten, die ganze Suite nur am Ende eines Pakets. | Drei Typprüfungen zugleich beendeten Prozesse, `check:push` lief in die Zeitgrenze (Umsetzung). | offen |
 | 26.12. | In `docs/architecture.md` neue Themen als eigener Punkt, keine Aufzählung „Bisher: …“ verlängern. | Fast jeder Merge hatte dort einen Konflikt, weil ein Absatz eine Zeile ist (Umsetzung). | offen |
+| 26.12. | Vor jeder Lieferung einmal alle Regeltests: `npx vitest run --project lint` (rund vier Minuten). `check:push` führt nur fünf davon aus. | Drei Regeltests waren über mehrere Lieferungen rot (Umsetzung). | offen |
+| 26.12. | Arbeiten mehrere Schreiber in einem Container mit 16 GB, `MINIMAP_KLEINER_RECHNER=1` setzen, dann laufen die Schritte nacheinander. | `check:push` brach zweimal am Speicher ab (Umsetzung), bei der Leitung ebenso. | offen |
 
 ## Offene Einträge
 
