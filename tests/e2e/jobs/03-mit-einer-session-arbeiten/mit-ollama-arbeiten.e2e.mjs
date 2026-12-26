@@ -8,7 +8,7 @@ import { join } from 'node:path'
 import { byRole, e2eRoot, expect, page, restartApp, test } from '../../support/harness.mjs'
 import { project } from '../../support/shared.mjs'
 import { agentsFile, restoreAgents } from '../../support/start-state.mjs'
-import { openProject } from '../../support/session-tree.mjs'
+import { openProject, openProjectWindow } from '../../support/session-tree.mjs'
 
 const profile = join(e2eRoot, 'profile')
 const note = join(project, 'notiz.md')
@@ -89,8 +89,9 @@ test.describe('Mit einer Session arbeiten › Mit Ollama arbeiten', () => {
       if (round > 1) {
         await rm(note, { force: true })
         await restartApp({ env })
-        await openProject()
+        await openProjectWindow()
         const composer = byRole('textbox', 'Nachricht')
+        await expect(composer).toBeEnabled()
         await composer.fill('Weitere Notiz ' + round)
         await composer.press('Enter')
       }
