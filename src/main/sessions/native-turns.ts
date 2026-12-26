@@ -72,6 +72,9 @@ export function nativeTurns({
   function ready() {
     return idling() && attached() && current().phase === 'free'
   }
+  function finishIdle(fence: number) {
+    if (!running() && writer.accepts(fence)) writer.finish()
+  }
   async function start(
     draft: NativeDraft,
     guard?: () => Promise<boolean>,
@@ -98,7 +101,7 @@ export function nativeTurns({
       if (!ready()) return { reason: 'busy' }
       return await dispatch(draft, turn.fence, guard, attended, currentPermission, handover, glance)
     } finally {
-      if (!running() && writer.accepts(turn.fence)) writer.finish()
+      finishIdle(turn.fence)
     }
   }
 
