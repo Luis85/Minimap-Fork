@@ -17,6 +17,7 @@ import { useGroups } from './use-groups'
 import { startPlace } from './use-images'
 import { useInbox } from './use-inbox'
 import { useInstall } from './use-install'
+import { useLastPlace } from './use-last-place'
 import { useNewSession } from './use-new-session'
 import { useOpened } from './use-opened'
 import { providePage } from './use-page'
@@ -62,7 +63,12 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
   const { installed, needsHelp, install } = useInstall()
   const listed = useSessions()
   const { rows, failed, refresh, count, nextAfter, archived, groups: list } = listed
-  const pulls = usePulls(() => route.value.tab === 'pulls' && (wide.value || !route.value.pull))
+  /** Ob das Haus einen Pull Request als letzte Stelle zeigt; `useLastPlace` braucht dafür selbst das Backlog. */
+  const homePulls = ref(false)
+  const pulls = usePulls(() => {
+    const { tab, pull } = route.value
+    return tab === 'home' ? homePulls.value : tab === 'pulls' && (wide.value || !pull)
+  })
   const waitingPulls = useWaitingPulls(pulls.read)
   const inbox = useInbox(() => route.value.tab === 'inbox' && (wide.value || !route.value.inbox))
   const agents = useAgents(() => !!route.value.agents)
@@ -114,6 +120,15 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
     pulls: computed(() => pulls.list.value?.rows),
     letters: inbox.rows
   })
+  const { last, resume, needsPulls } = useLastPlace({
+    opened,
+    rows,
+    pulls: () => pulls.list.value?.rows,
+    letters: inbox.rows,
+    projects,
+    go
+  })
+  watch(needsPulls, (needed) => (homePulls.value = needed), { immediate: true })
   const { composing, named, problemHere, startingHere, written } = useSheet({
     rows,
     opened,
@@ -226,6 +241,8 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
       /** Das gewählte Projekt, dasselbe für Chats, Inbox, Backlog und Agenten, und was zur Wahl steht. */
       project: projects.shown,
       projects,
+      /** Womit es am Haus weitergeht. */
+      last: { place: last, resume },
       sessions: { rows, failed, refresh, nextAfter, archived, favor, move: arrange, drafts, draftOf, clearDraft },
       groups,
       backlog: { ...pulls, handed },

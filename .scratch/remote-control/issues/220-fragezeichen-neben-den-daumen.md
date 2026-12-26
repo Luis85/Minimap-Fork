@@ -1,0 +1,43 @@
+# 220: Ein Fragezeichen neben den Daumen bittet um Überblick und Hilfe
+
+**What to build:** Neben Daumen hoch und Daumen runter steht ein Fragezeichen; ein Tipper schickt dem Agenten „update me, help“.
+
+**Type:** task
+
+**Status:** needs-triage
+
+Meldung: FB-022 · Verwandt: 206 (Daumen), 205 (Kopieren in derselben Zeile), 218 (fester Platz der Knopfzeile), 134 (Chat nach dem Zielbild)
+
+## Anlass
+
+Der Nutzer am 26.12.2026: „ich möchte neben den accept/deny buttons auch ein fragezeiche/help button der update me, help prompted“.
+
+**Nutzen:** Wer unterwegs in einen Chat kommt und den Stand nicht kennt oder die Antwort nicht versteht, fragt mit einem Tipper nach, statt zustimmen oder ablehnen zu müssen.
+
+## Befund
+
+**Belegt** (nur gelesen):
+
+- Die Daumen stehen in `VerdictButtons.vue` und senden ihr Wort als gewöhnliche Nachricht (`judge` in `use-session.ts`). Ein drittes Wort kann denselben Weg nehmen, samt Schutz vor doppeltem Senden.
+- In derselben Zeile stehen „Antwort kopieren“ und „Abzweigen“. Auf dem schmalsten Handy zeigt Kopieren schon heute nur sein Zeichen; ein weiterer Knopf braucht 44 px und den Abstand.
+
+## Abnahmekriterien
+
+- [ ] Unter der neuesten fertigen Antwort steht neben den Daumen ein Fragezeichen, unter denselben Bedingungen wie sie (206).
+  - Prüfung: standard · Komponententest · manual
+- [ ] Ein Tipper sendet genau „update me, help“, in jeder Sprache der App, sofort und genau einmal, auch bei doppeltem Tippen oder nach einem Verbindungsabriss.
+  - Prüfung: critical · Komponententest · manual
+- [ ] Der Agent erhält dadurch weder Zustimmung noch Ablehnung; eine offene Freigabe bleibt unberührt.
+  - Prüfung: critical · Komponententest
+- [ ] Angefangener Text, Anhänge und eine gewählte Stelle zum Abzweigen bleiben unverändert.
+  - Prüfung: standard · Komponententest
+- [ ] Kommt die Nachricht nicht an, sind alle drei Knöpfe wieder da, und der Grund steht da.
+  - Prüfung: standard · Komponententest
+- [ ] Der Knopf sagt Vorlesern, was er sendet. Das Fragezeichen ist von den Daumen klar zu unterscheiden.
+  - Prüfung: review · Komponententest und Bilder · manual
+- [ ] Die ganze Zeile passt bei 390 und 320 px, auch auf Englisch; jedes Ziel misst mindestens 44 px.
+  - Prüfung: review · Bilder der Handyseite · manual
+
+## Comments
+
+- 26.12.2026, Feedback: Annahmen: Der Text geht wörtlich so ab, wie der Nutzer ihn nannte, wie bei „accepted“ und „denied“. Während der Agent arbeitet, fehlt der Knopf wie die Daumen.

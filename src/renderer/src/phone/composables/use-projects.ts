@@ -104,6 +104,8 @@ export function provideProjects({ outdated, renew }: Lists) {
     if (reason) problem.value = { id, reason }
     return !reason && settle(project.name)
   }
+  /** Geht ohne Wahl in ein offenes Projekt, etwa zu etwas darin. */
+  const enter = (project: string): void => void settle(project)
   function reset(): void {
     known.value = undefined
     failed.value = false
@@ -120,7 +122,7 @@ export function provideProjects({ outdated, renew }: Lists) {
   })
   /** Was die Listen zeigen: das gewählte Projekt, sonst das des Filters. */
   const shown = computed(() => name.value || filter.value)
-  return { known, failed, open, closed, name, filter, shown, opening, problem, choose, refresh, reset }
+  return { known, failed, open, closed, name, filter, shown, opening, problem, choose, enter, refresh, reset }
 }
 
 /** Ohne `PhoneApp.vue` darüber nichts. */
