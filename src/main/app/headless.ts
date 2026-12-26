@@ -7,9 +7,10 @@ import type { ScopeOf } from '../page/connection-scope'
 import type { HeadlessGit } from '../ipc/plugins/git-assembly'
 import type { Sessions } from '../sessions'
 import type { Autopilot } from '../autopilot'
-import { workflowConfigOf, type Board } from '../workflow'
+import { followBoard, workflowConfigOf } from '../workflow'
 import type { BoardConfig } from '../ports/board-config'
 import type { EnvironmentFiles } from '../ports/environment-files'
+import type { Disposable } from '../ports/disposable'
 import type { Logger } from '../ports/logger'
 
 export interface HeadlessRun {
@@ -33,15 +34,14 @@ function observeHeadless(
   sources: {
     sessions: Pick<Sessions, 'watchStatus'>
     worktrees: HeadlessGit
-    board: Pick<Board, 'watch'>
     autopilot: Pick<Autopilot, 'attach'>
   },
-  boardRoot: string
+  board: () => Disposable
 ) {
-  const { sessions, worktrees, board, autopilot } = sources
+  const { sessions, worktrees, autopilot } = sources
   sessions.watchStatus()
   worktrees.show(run.root, owner, scopeOf)
-  board.watch.showWorkflow(run.root, boardRoot, owner)
+  scopeOf(owner).own(board())
   autopilot.attach(run.root, owner)
   run.ready()
 }
@@ -59,7 +59,12 @@ export function startHeadless(
   run: HeadlessRun,
   owner: Connection,
   context: HeadlessContext,
-  sources: Parameters<typeof observeHeadless>[3]
+  {
+    board,
+    ...sources
+  }: Parameters<typeof observeHeadless>[3] & {
+    board: Parameters<typeof followBoard>[0]['board']
+  }
 ) {
   const { shell, language, claudeStatus, boardConfig, files, log, scopeOf } = context
   void shell
@@ -68,8 +73,11 @@ export function startHeadless(
       if (owner.isClosed()) return
       language.useChosenLanguage()
       claudeStatus.start()
-      const config = await workflowConfigOf({ boardConfig, files }, run.root)
-      if (!owner.isClosed()) observeHeadless(run, owner, scopeOf, sources, config.root)
+      // Ohne lesbare Konfiguration gibt es kein Board und darum keinen Lauf.
+      await workflowConfigOf({ boardConfig, files }, run.root)
+      if (owner.isClosed()) return
+      const follow = () => followBoard({ board, boardConfig, files, log }, run.root, owner)
+      observeHeadless(run, owner, scopeOf, sources, follow)
     })
     .catch((error: unknown) => {
       log.error('Autopilot', error)

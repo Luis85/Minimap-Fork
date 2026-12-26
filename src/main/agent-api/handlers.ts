@@ -8,6 +8,8 @@ import type { KernelOperations } from '../../shared/agent-api/kernel-operations'
 import { accessHandlers, type AccessHandlerParts } from './access/handlers'
 import { autopilotHandlers, type AutopilotHandlerParts } from './autopilots/handlers'
 import { boardHandlers, type BoardHandlerParts } from './board/handlers'
+import { boardLookUpHandlers, type BoardLookUpHandlerParts } from './board/look-up-handlers'
+import { boardWatchHandlers, type BoardWatchHandlerParts } from './board/watch-handlers'
 import { catalogHandlers, type CatalogHandlerParts } from './catalog/handlers'
 import { coreHandlers, type CoreHandlerParts } from './core/handlers'
 import { ecsDecisionHandlers } from './ecs/decision-handlers'
@@ -30,6 +32,8 @@ export type AgentApiHandlerParts = ViewHandlerParts &
   CoreHandlerParts &
   CatalogHandlerParts &
   BoardHandlerParts &
+  BoardWatchHandlerParts &
+  BoardLookUpHandlerParts &
   AccessHandlerParts & { autopilots: AutopilotHandlerParts }
 
 export function agentApiHandlers(parts: AgentApiHandlerParts): OperationHandlers<KernelOperations> {
@@ -42,6 +46,8 @@ export function agentApiHandlers(parts: AgentApiHandlerParts): OperationHandlers
     ...coreHandlers(parts),
     ...catalogHandlers(parts),
     ...boardHandlers(parts),
+    ...boardWatchHandlers(parts),
+    ...boardLookUpHandlers(parts),
     ...accessHandlers(parts)
   }
 }

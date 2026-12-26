@@ -119,6 +119,7 @@ export function routeRequests(built: Built): void {
     agentGate: window.agentApi.gate.forWindow,
     clientTokens: window.agentApi.clientTokens,
     connectProposals: window.agentApi.connectProposals,
+    connectExtensions: window.connectExtensions,
     agentDoor: window.agentApi.agentDoor,
     minimapAgents: minimapAgentsOf(built),
     ...(parts.imports && { imports: own(createImports(parts.imports(direct.appFiles.file('outside-file-sync')))) }),
@@ -151,7 +152,7 @@ export function routeRequests(built: Built): void {
       previewTickets: core.previewTickets,
       textSearch: parts.textSearch
     }),
-    // Der Basisordner kommt vom Board: bei jedem Lesen neu, und mit jedem Stand, den es einem Fenster zeigt.
+    // Der Basisordner kommt vom Board: bei jedem Lesen neu, und einen Wechsel meldet die Umgebung, auch ohne Fenster.
     releases: own(
       createReleases({
         files,
@@ -159,7 +160,7 @@ export function routeRequests(built: Built): void {
         scopeOf: core.scopeOf,
         log,
         rootOf: async (environment) => (await workflowConfigOf({ boardConfig, files }, environment)).root,
-        onBoard: board.watch.onSnapshot
+        onRoot: board.watch.onRoot
       })
     ),
     assistantProvider: agentProvider.turns

@@ -12,11 +12,13 @@ import { adoptsConfigPrompts } from '../../shared/workflow/builtin-templates'
 import type { WorkflowConfig, WorkflowConfigState } from '../../shared/workflow/model'
 import { mergeTemplates } from '../../shared/workflow/templates'
 import { saveWorkflowConfig } from './config-store'
-import { localTemplates, publishConfig, workflowState } from './follow'
+import type { Board } from './board'
+import { localTemplates, workflowState, type ConfigParts } from './follow'
 import { writeRepoConfig } from './repo-config'
 import { readTemplateLists } from './templates'
 
-type SaveParts = Parameters<typeof publishConfig>[0]
+type SaveParts = ConfigParts &
+  Parameters<typeof localTemplates>[0] & { board: { watch: Pick<Board['watch'], 'configChanged'> } }
 
 /**
  * `saved` mit dem Stand danach; `changed`: Die Datei im Repository ist seit
@@ -45,7 +47,7 @@ export async function saveConfigState(
 ): Promise<SaveConfigOutcome> {
   const before = await workflowState(parts, environmentPath)
   if (before.hash !== hash) {
-    publishConfig(parts, environmentPath, before)
+    parts.board.watch.configChanged(environmentPath)
     return { kind: 'changed', state: before }
   }
   if (before.source === 'repo') {
@@ -58,12 +60,12 @@ export async function saveConfigState(
     )
     const after = await workflowState(parts, environmentPath)
     if (written.kind === 'failed') return written
-    publishConfig(parts, environmentPath, after)
+    parts.board.watch.configChanged(environmentPath)
     return { kind: written.kind === 'saved' ? 'saved' : 'changed', state: after }
   }
   saveWorkflowConfig(parts.boardConfig, environmentPath, wanted, processLanguage())
   const after = await workflowState(parts, environmentPath)
   // Alle Fenster dieser Umgebung lesen vom neuen Ordner.
-  publishConfig(parts, environmentPath, after)
+  parts.board.watch.configChanged(environmentPath)
   return { kind: 'saved', state: after }
 }

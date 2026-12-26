@@ -150,7 +150,6 @@ export const mcpServer = {
       outside: 'außerhalb des Ordners',
       exists: 'schon vorhanden',
       'no-template': 'Vorlage fehlt',
-      missing: 'fehlt',
       'not-json': 'kein JSON',
       'invalid-manifest': 'Manifest ungültig',
       'dependencies-missing': 'Abhängigkeiten fehlen',

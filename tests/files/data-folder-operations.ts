@@ -37,7 +37,9 @@ import { fakeViewWindows } from '../fakes/views'
 import { fakeWindowCapture } from '../fakes/window-capture'
 import { workflowStores } from '../fakes/workflow-profile'
 import { SECRET_NAME, SECRET_TEXT, type DataFolderWorld } from './data-folder-world'
-import { boardOver, servicesOver, servicesWith } from '../fakes/agent-board'
+import { boardParts, boardPartsAt, boardServicesOver, servicesOf, servicesOver } from '../fakes/agent-board'
+import { firstOf } from '../support/stream-reader'
+import { isStream } from '../../src/shared/agent-api/define-operation'
 import { codex, ownAgent } from '../support/agent-api-example'
 import { done, workflow } from '../support/autopilot-world'
 import type { ProbeEntry } from './data-folder-probe'
@@ -119,8 +121,9 @@ export function gateOver({ environment, files }: GateWorld, more: Partial<AgentA
       },
       ...more
     }),
-    access: { check: allowed, peek: allowed }
+    access: { check: allowed, peek: allowed, onChange: () => ({ dispose: () => {} }) }
   })
+  const streams = new Set<string>(KERNEL_OPERATIONS.filter(isStream).map(({ id }) => id))
   const onlyHuman = new Set<string>(KERNEL_OPERATIONS.flatMap(({ id, callers }) => (callers === 'human' ? [id] : [])))
   const answer = async (operation: string, input: unknown, kind: (typeof GATE_CALLERS)[number] = 'external') => {
     // „Nur der Mensch“ antwortet allein dem Fenster; ein Agent käme gar nicht bis zu einer Datei.
@@ -129,6 +132,9 @@ export function gateOver({ environment, files }: GateWorld, more: Partial<AgentA
       return { answer: await gate.forWindow.answer({ operation, caller: owner, input }), shown }
     }
     const caller: Caller = { ...(kind === 'external' ? codex : ownAgent), environment }
+    // Ein Strom sagt mit seinem Stand, was er nennt; Änderungen liest er auf demselben Weg.
+    if (streams.has(operation))
+      return { answer: await firstOf((signal) => gate.subscribe({ operation, caller, input, signal })), shown }
     return { answer: await gate.answer({ operation, caller, input }), shown }
   }
   return { answer, view, gate }
@@ -169,17 +175,21 @@ async function modelStand({ environment, files }: DataFolderWorld) {
 }
 
 /** Eine Operation, die feste Orte der Umgebung liest oder schreibt. */
-const placed = async (operation: string, input: object): Promise<ProbeEntry> => ({
-  stored: await projectFiles(),
+const placed = async (
+  operation: string,
+  input: object,
+  stored?: Readonly<Record<string, string>>
+): Promise<ProbeEntry> => ({
+  stored: stored ?? (await projectFiles()),
   callers: GATE_CALLERS,
-  situations: operation.startsWith('ecs.') ? FIXED_PLACE : NO_LINKS,
+  situations: stored || operation.startsWith('ecs.') ? FIXED_PLACE : NO_LINKS,
   async call(world, caller) {
     const answer = async (id: string, given: unknown) =>
       gateOver(world).answer(id, given, caller as (typeof GATE_CALLERS)[number])
     const given = operation === 'ecs.edit' ? { ...input, expected: await modelStand(world) } : input
     const told = await answer(operation, given)
     // Produktmodell und Vorschlag nennen keinen Namen; dass sie gelangen, sagt nur der Erfolg.
-    return operation === 'autopilots.list' ? told : [told, succeeded(told.answer)]
+    return stored || operation === 'autopilots.list' ? told : [told, succeeded(told.answer)]
   }
 })
 
@@ -189,24 +199,51 @@ const TICKET_TEXT = `# 01: ${SECRET_NAME}\n\n**What to build:** ${SECRET_TEXT}\n
 /**
  * Eine Operation des Boards. Sein Ordner ist eine Einstellung und darf auch über dem Datenordner in ihn zeigen. `inputOf` bekommt das abgelegte Ticket und seinen Stand, wie ihn der Besitzer liest.
  */
-const onBoard = (operation: string, inputOf: (path: string, revision: string) => object): OperationRow => ({
+const onBoard = (
+  operation: string,
+  inputOf: (path: string, revision: string) => object,
+  beside: Readonly<Record<string, string>> = {},
+  said: (answer: unknown) => unknown = (answer) => answer
+): OperationRow => ({
   files: 'rule',
   probe: () => ({
-    stored: { [TICKET]: TICKET_TEXT },
+    stored: { [TICKET]: TICKET_TEXT, ...beside },
     callers: GATE_CALLERS,
     async call(world, caller) {
       const { environment, files } = world
       const path = world.entry(TICKET)
       const root = path.slice(0, path.indexOf('/bereich/'))
-      const board = boardOver(files, { root, environment })
+      const services = servicesOf(boardServicesOver(boardPartsAt(files, { root, environment })))
       const { dataFolder: _rule, ...raw } = files
       const read = await raw.readText(environment, path)
       const input = inputOf(path, 'version' in read ? read.version : '')
-      return gateOver(world, { services: servicesWith(board) }).answer(
-        operation,
-        input,
-        caller as (typeof GATE_CALLERS)[number]
-      )
+      const told = await gateOver(world, { services }).answer(operation, input, caller as (typeof GATE_CALLERS)[number])
+      return said(told.answer)
+    }
+  })
+})
+
+/**
+ * Eine Operation des Boards, deren Antwort keinen Namen nennt oder nur den aus der Eingabe: `found` sagt, ob sie die
+ * abgelegten Dateien sah.
+ */
+const askedOnBoard = (
+  operation: string,
+  stored: Readonly<Record<string, string>>,
+  inputOf: (world: DataFolderWorld) => object,
+  found: (value: Record<string, unknown>) => boolean,
+  situations?: typeof FIXED_PLACE
+): OperationRow => ({
+  files: 'rule',
+  probe: () => ({
+    ...{ stored, callers: GATE_CALLERS },
+    ...(situations && { situations }),
+    async call(world, caller) {
+      const services = servicesOf(boardServicesOver(boardParts(world.files)))
+      const kind = caller as (typeof GATE_CALLERS)[number]
+      const { answer } = await gateOver(world, { services }).answer(operation, inputOf(world), kind)
+      if ('reason' in answer) return answer
+      return 'value' in answer && found(answer.value as Record<string, unknown>) ? SECRET_NAME : ''
     }
   })
 })
@@ -221,9 +258,9 @@ const byName = (operation: string, inputOf: (path: string) => object): Operation
   files: 'rule',
   probe: () => named(operation, inputOf)
 })
-const byPlace = (operation: string, input: object = {}): OperationRow => ({
+const byPlace = (operation: string, input: object = {}, stored?: Readonly<Record<string, string>>): OperationRow => ({
   files: 'rule',
-  probe: () => placed(operation, input)
+  probe: () => placed(operation, input, stored)
 })
 /** Eine aufgezeichnete Entscheidung, wie das Studio sie ausgibt. */
 const recorded = recordMarking([95, 64, true], 32)
@@ -264,6 +301,51 @@ export const KERNEL_ROWS: Readonly<Record<string, OperationRow>> = {
     revision,
     status: 'ready-for-human'
   })),
+  'board.watch': onBoard('board.watch', () => ({})),
+  'board.watch-config': byPlace(
+    'board.watch-config',
+    {},
+    {
+      '.minimap/workflow.json': JSON.stringify({ version: 1, root: `.scratch/${SECRET_NAME}` })
+    }
+  ),
+  'board.watch-templates': byPlace(
+    'board.watch-templates',
+    {},
+    {
+      [`.minimap/templates/${SECRET_NAME}.md`]: `---\nname: ${SECRET_TEXT}\nentries: [ticket]\n---\n\n${SECRET_TEXT}\n`
+    }
+  ),
+  'board.watch-map': onBoard('board.watch-map', () => ({ days: 30 })),
+  'board.check-root': askedOnBoard(
+    'board.check-root',
+    { [TICKET]: TICKET_TEXT },
+    (world) => ({ root: world.entry(TICKET).slice(0, -`/issues/01-${SECRET_NAME}.md`.length) }),
+    ({ problem }) => problem === null
+  ),
+  'board.ticket-image': askedOnBoard(
+    'board.ticket-image',
+    { [TICKET]: TICKET_TEXT, [`.scratch/bereich/issues/assets/01-${SECRET_NAME}-1.gif`]: `GIF89a${SECRET_TEXT}` },
+    (world) => ({ ticket: world.entry(TICKET), src: `assets/01-${SECRET_NAME}-1.gif` }),
+    ({ mimeType }) => mimeType === 'image/gif'
+  ),
+  'board.plan-templates': askedOnBoard(
+    'board.plan-templates',
+    { '.minimap/templates/review.md': SECRET_TEXT },
+    () => ({ origin: 'repo' }),
+    ({ entries }) => (entries as { reason?: string }[]).some(({ reason }) => reason === 'exists'),
+    FIXED_PLACE
+  ),
+  'board.check-files': askedOnBoard(
+    'board.check-files',
+    { [TICKET]: TICKET_TEXT },
+    (world) => ({ paths: [world.entry(TICKET)] }),
+    ({ files }) => (files as { exists: boolean }[]).some(({ exists }) => exists)
+  ),
+  'board.feature-plans': onBoard('board.feature-plans', () => ({ feature: 'bereich' }), {
+    [`.scratch/bereich/specs/${SECRET_NAME}.md`]: `# ${SECRET_TEXT}\n\n## Anforderungen\n\n- **A1** · muss · ${SECRET_TEXT}\n`
+  }),
+  'board.review-history': none(),
   'core.status': none(),
   'catalog.list': none(),
   'catalog.describe': none({ operation: 'view.show' }),

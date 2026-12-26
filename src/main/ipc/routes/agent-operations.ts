@@ -95,6 +95,30 @@ export function windowGlance(parts: Pick<AgentOperationParts, 'gate' | 'registry
   }
 }
 
+/** Ein Bild einer Operation für das Fenster: ihr Wert und die Bytes, oder ihr Grund. */
+export type WindowImage<Op extends AgentCall> =
+  | { value: v.InferOutput<Op['output']>; mimeType: string; data: Uint8Array }
+  | { reason: string }
+
+/** Wie `askGate` für eine Operation mit Bild (workflow-board/71), auch für eines, das für einen Agenten zu groß wäre. */
+export function windowImage<Op extends AgentCall>(parts: AgentOperationParts, operation: Op) {
+  return async (input: v.InferInput<Op['input']>, sender: WindowConnection): Promise<WindowImage<Op>> => {
+    const caller = windowCaller(parts, sender)
+    if ('reason' in caller) return caller
+    const open = whileOpen(parts.scopeOf(sender))
+    try {
+      const answer = await parts.gate.answer({ operation: operation.id, caller, input, signal: open.signal })
+      if ('reason' in answer) return { reason: answer.reason }
+      const value = v.safeParse(operation.output, answer.value)
+      const [image] = answer.images ?? []
+      if (!value.success || !image) return failed
+      return { value: value.output, mimeType: image.mimeType, data: Buffer.from(image.data, 'base64') }
+    } finally {
+      open.dispose()
+    }
+  }
+}
+
 export interface WindowServiceParts {
   services: Pick<EnvironmentServices, 'use'>
   registry: Pick<WindowRegistry, 'environmentOf'>

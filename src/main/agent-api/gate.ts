@@ -58,7 +58,7 @@ import type { AgentApiAnswer } from '../../shared/agent-api/mcp-face'
 import { refusalFields, type RefusalDetail } from '../../shared/agent-api/refusal-detail'
 import type { AbsolutePath } from '../../shared/brands'
 import { inputBreach } from '../../shared/interactions/reasons'
-import type { McpImage } from '../../shared/mcp/tool-content'
+import { MCP_REPLY_MAX_BYTES, type McpImage } from '../../shared/mcp/tool-content'
 import type { McpToolAsker } from '../ports/mcp-endpoint'
 import type { Disposable } from '../ports/disposable'
 import type { AccessRegister } from './access-register'
@@ -338,6 +338,8 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
       operation,
       signal,
       bufferBytes: parts.streamBufferBytes ?? STREAM_BUFFER_BYTES,
+      // Die Grenze gilt der Leitung zu einem Agenten; das Fenster zeigt auch ein Board, das größer ist.
+      snapshotBytes: caller.kind === 'owner' ? undefined : MCP_REPLY_MAX_BYTES,
       open: (until) => handler.open({ ...request, signal: until, scope }),
       watches: [onChange, ...(contributed ? [contributed.onChange] : [])],
       verdict() {

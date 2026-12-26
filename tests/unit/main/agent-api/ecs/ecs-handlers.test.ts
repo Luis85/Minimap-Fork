@@ -14,6 +14,7 @@ import {
 } from '@src/main/agent-api'
 import { createEcsModel } from '@src/main/studio'
 import type { HeldCaller } from '@src/shared/agent-api/caller'
+import { isCall } from '@src/shared/agent-api/define-operation'
 import { KERNEL_OPERATIONS, type KernelOperations } from '@src/shared/agent-api/kernel-operations'
 import { agentApiReply, envelopeOf } from '@src/shared/agent-api/mcp-face'
 import { absolutePath } from '@src/shared/brands'
@@ -209,7 +210,7 @@ describe('Dieselbe Fachlogik wie die öffentlichen Zugänge, ohne Fenster', () =
     if ('reason' in direct) throw new Error(direct.reason)
     const answer = await ask(id, input)
     expect(answer).toEqual({ ok: true, value: direct.result })
-    const operation = KERNEL_OPERATIONS.find((one) => one.id === id)!
+    const operation = KERNEL_OPERATIONS.flatMap((one) => (isCall(one) ? [one] : [])).find((one) => one.id === id)!
     expect(v.is(envelopeOf(operation), agentApiReply(answer).structured)).toBe(true)
     expect(read).not.toHaveBeenCalled()
     expect(update).not.toHaveBeenCalled()

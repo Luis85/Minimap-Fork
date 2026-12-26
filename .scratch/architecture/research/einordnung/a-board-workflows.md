@@ -229,3 +229,23 @@ Stand: 25. Dezember 2026, gelesen auf `e8add5436`. Pull Request #284 (Releases) 
 - `workflow.createTicket` nimmt `feature: null`: Das Ticket kommt ins Feature „Ohne Feature“, das bei Bedarf entsteht. Einordnung und Stufe bleiben. Die Operation dazu ergänzt workflow-board/72.
 - `workflow.snapshot` nennt am Feature „Ohne Feature“ die Marke `withoutFeature` (workflow-board/71).
 - `workflowImport.run` legt dieses Feature über denselben Weg an (workflow-board/84).
+
+## Nachtrag: Umzug der Gruppe B1
+
+Stand: 26. Dezember 2026 (workflow-board/71). Einordnung und Stufe jeder Zeile stimmen am Dienst; die Tabelle oben bleibt, wie sie erhoben wurde. Alle Operationen sind lesend mit `see`.
+
+| Eintrag | Operation | Antwortform | Was abweicht |
+| --- | --- | --- | --- |
+| `workflow.show` mit `workflow.snapshot` | `board.watch` | Strom | Eine Änderung nennt nur, was anders wurde (`boardChange`). `feature` engt auf ein Feature ein, denn ein großes Board passt nicht in eine Antwort. |
+| `workflow.config` mit `workflow.configChanged` | `board.watch-config` | Strom | – |
+| `workflow.templates` mit `workflow.templatesChanged` | `board.watch-templates` | Strom | Die lokalen Vorlagen liegen in Minimaps Datenordner: Nur der Besitzer sieht sie, für alle anderen ist die Liste leer. |
+| `projectMap.show` mit `projectMap.snapshot` | `board.watch-map` | Strom | – |
+| `projectMap.hide` | – | – | Abmelden vom Strom `board.watch-map`. |
+| `projectMap.plans` | `board.feature-plans` | Ergebnis | – |
+| `workflow.reviewHistory` | `board.review-history` | Ergebnis | – |
+| `workflow.checkRoot` | `board.check-root` | Ergebnis | – |
+| `workflow.ticketImage` | `board.ticket-image` | Ergebnis mit Bytes | Das Fenster macht aus den Bytes weiter eine Adresse, die nur in seiner Seite gilt. |
+| `workflow.planTemplates` | `board.plan-templates` | Ergebnis | `local` ist nur für den Besitzer, sonst `outside-scope`. |
+| `workflow.existing` | `board.check-files` | Ergebnis | Eine Liste statt eines Objekts. |
+
+Die Anfragen des Fensters mit einer Antwort behalten Kennung und Form und fragen dieselbe Operation am Tor.

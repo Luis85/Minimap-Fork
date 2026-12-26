@@ -4,17 +4,17 @@
  * stdio-Server, damit beide dieselbe Form ausgeben.
  */
 
-/** Ein Bild in der Antwort, base64; es geht als Inhalt `type: "image"` nach dem Textblock hinaus. */
+/**
+ * Ein Bild in der Antwort, base64; es geht als Inhalt `type: "image"` nach dem Textblock hinaus. JPEG und GIF gibt es nur
+ * aus einer Datei des Nutzers, Minimap selbst erzeugt sie nicht.
+ */
 export interface McpImage {
-  readonly mimeType: 'image/png' | 'image/webp'
+  readonly mimeType: 'image/png' | 'image/webp' | 'image/jpeg' | 'image/gif'
   readonly data: string
 }
 
-/** Ein Bild aus einer Datei des Nutzers (`view_image`, agent-inbox/17): auch die Formate, die Minimap nicht selbst erzeugt. */
-export interface McpFileImage {
-  readonly mimeType: McpImage['mimeType'] | 'image/jpeg' | 'image/gif'
-  readonly data: string
-}
+/** Ein Bild aus einer Datei des Nutzers (`view_image`, agent-inbox/17). */
+export type McpFileImage = McpImage
 
 /** Die Hinweise der MCP-Spezifikation zu einem Werkzeug; ein Server ohne sie lässt das Feld weg. */
 export interface McpToolAnnotations {

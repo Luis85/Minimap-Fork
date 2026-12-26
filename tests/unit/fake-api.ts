@@ -17,6 +17,7 @@ import { contract, type MinimapApi } from '../../src/shared/contract'
 import { createApi } from '../../src/shared/contract/client'
 import type { CoreEventName, PayloadOf } from '../../src/shared/contract/events'
 import { createFakeTransport, type FakeTransport } from '../support/fake-transport'
+import { fakeStreams, type FakeStreams } from '../support/fake-streams'
 import { pluginDefaults } from '../web/plugin-samples'
 import { nameOf, type Entry, type EventEntry } from '../../src/shared/contract/define'
 import type { HostInfo } from '../../src/shared/host'
@@ -77,6 +78,8 @@ export type FakeApi = Mocked<Omit<MinimapApi, 'host' | 'language'>> & {
    * der API bleibt ein `vi.fn()`, Aufrufe lassen sich weiter zählen.
    */
   answer: FakeTransport['answer']
+  /** Die Ströme des Katalogs: ihr Stand und ihre Änderungen (`tests/support/fake-streams.ts`). */
+  streams: FakeStreams
 }
 
 /** Teile der API, die ein Test vorgibt: je Bereich einzelne Funktionen. */
@@ -143,7 +146,8 @@ export function createFakeApi(overrides: FakeApiOverrides = {}): FakeApi {
   fake.answer(contract.workContexts.list, () => ({ value: [] }))
   // Die Probe-Erweiterung ersetzt alle Kern-Erweiterungen, dann fehlt auch der PR-Kanal.
   fake.answer(contract.projectMap.plans, () => ({ plans: [] }))
-  fake.answer(contract.projectMap.show, () => ({ nodes: [], folded: {} }))
+  const streams = fakeStreams(fake)
+  streams.stream('board.watch-map', () => ({ nodes: [], folded: {} }))
   // Ein Entwurf, den ein Test nebenbei sichert, gilt als gesichert: Sonst lehnte `save` nach dem Test unbehandelt ab.
   fake.answer(contract.workContexts.saveDraft, ({ draft }) => ({ value: { ...draft, saved: 0 } }))
   fake.answer(contract.environments.recent, () => [])
@@ -238,6 +242,7 @@ export function createFakeApi(overrides: FakeApiOverrides = {}): FakeApi {
     fake.emitChannel(name, { name, id: `test:${++eventCount}`, at: 0, payload })
   api['listeners'] = (name: string) => (counts.get(name) ?? 0) + (keyed.get(name)?.size ?? 0)
   api['answer'] = fake.answer
+  api['streams'] = streams
 
   return api as unknown as FakeApi
 }
