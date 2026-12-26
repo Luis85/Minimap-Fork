@@ -12,7 +12,7 @@ stage: build
 
 **Status:** ready-for-agent
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 3 · Entscheidungen 84, 86, 267, 278, 283
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 3 · Entscheidungen 84, 86, 267, 278, 283, 302
 
 **Anforderungen:** A3, A11
 
@@ -73,7 +73,7 @@ Die Server `studio`, `work-contexts` und die Inbox reichen Aufrufe an Dienste de
   - Prüfung: critical · Unit-Test: der Datenordner selbst, eine Datei, eine Sicherung, ein noch fehlendes Ziel, ein Verweis und eine Kette von Verweisen, ein Nachbar mit gleichem Namensanfang, ein Pfad eines früheren Stands in Git; die Frage nach den persönlichen Whiteboards je Datei; Plattformtest unter Windows und macOS mit anderer Schreibweise · manual
 - [ ] Die Funktion antwortet gleich, ob die Umgebung über dem Datenordner liegt, in ihm liegt oder daneben mit einem Verweis hinein. Offen bleiben nur die drei Ausnahmen; aus einer Sandbox führt ein Verweis in den übrigen Datenordner nicht hinaus. Ist `extensions/<id>` selbst die Umgebung, bleibt sie für jeden Aufrufer außer `owner` zu (E283); der Nutzer arbeitet im Fenster darin weiter.
   - Prüfung: critical · Test je Lage der Umgebung und je Art von Aufrufer; Test mit einer Sandbox und einem ihrer Worktrees im Datenordner: Lesen, Schreiben und Suchen gehen, ein Verweis zu `whiteboards/` nicht; Test: Der Werkzeugsatz `extensions` legt eine Erweiterung in `extensions/<id>` an und baut sie, `read_file` und ein Ordner daneben bleiben zu; Test mit `extensions/<id>` als Umgebung: Lesen, Schreiben, Listen und Suchen sind je Art von Aufrufer außer `owner` abgewiesen, `owner` darf · manual
-- [ ] Lesen, Schreiben, Anlegen, Löschen, Verschieben und Kopieren eines gesperrten Pfads antworten mit dem Grund für einen Pfad außerhalb des Ordners, gleich ob es dort etwas gibt, und ändern nichts. Dasselbe gilt für eine Handlung an einem Ordner darüber, die den Datenordner mit träfe, etwa Löschen oder Kopieren.
+- [ ] Lesen, Schreiben, Anlegen, Löschen, Verschieben und Kopieren eines gesperrten Pfads antworten mit dem Grund für einen Pfad außerhalb des Ordners, gleich ob es dort etwas gibt, und ändern nichts. Dasselbe gilt für eine Handlung an einem Ordner darüber, die den Datenordner mit träfe, etwa Löschen oder Kopieren. Unter macOS und Windows gilt dafür die Grenze zum getauschten Ordner unter „Nicht abgedeckt“ (E302).
   - Prüfung: critical · Test je Handlung; Test: vorhandene und fehlende Datei ergeben dieselbe Antwort; Vergleich der Dateien im Datenordner vorher und nachher, ohne das, was Minimaps Dienste selbst speichern · manual
 - [ ] Listen, Suchen und Ströme nennen aus dem Datenordner keinen Namen, keinen Pfad, keinen Treffer und keine Zahl, auch nicht den Namen des Datenordners. Ein Verweis hinein erscheint wie ein Verweis nach außen. Liegt der Sandbox-Ordner darin, erscheinen die Dateien unter ihm mit ihrem Pfad.
   - Prüfung: critical · Test je Art der Antwort mit einem eindeutigen Namen und Inhalt im Datenordner, der nirgends vorkommt; Test: Die Angabe „abgebrochen nach …“ zählt gesperrte Treffer nicht mit · manual
@@ -105,6 +105,7 @@ Die Server `studio`, `work-contexts` und die Inbox reichen Aufrufe an Dienste de
 
 ## Nicht abgedeckt
 
+- Unter macOS und Windows bleibt beim Auflisten, Schreiben und Löschen eine sehr kleine Lücke: Tauscht ein anderer Prozess im richtigen Moment einen Ordner gegen einen Verweis in den Datenordner, kann eine Liste einen Namen daraus nennen, und ein Schreiben oder Löschen kann dort wirken. Das genügt vorerst (E302); ein nativer Aufruf ist [71](71-datenordner-unter-macos-und-windows-mit-nativem-aufruf-festhalten.md).
 - Was ein vom Nutzer zugelassener Befehl aus `.minimap/worktree.json` oder ein Skript der Vorschau liest: Er läuft als eigener Prozess im Benutzerkonto.
 - Ein Agent mit eigenem Terminal oder eigenen Lesewerkzeugen liest, was das Benutzerkonto lesen darf. Das kann Minimap nicht verhindern (E278). Hat er es gelesen, steht es im Verlauf seiner Session, und wer den Verlauf lesen darf, sieht es dort.
 - Gesperrt ist der Datenordner der laufenden App. Der einer zweiten Minimap mit anderem Profil (etwa der Entwicklungs-App) ist für sie ein gewöhnlicher Ordner.
@@ -162,3 +163,4 @@ Die Server `studio`, `work-contexts` und die Inbox reichen Aufrufe an Dienste de
 - 2026-12-26 (Reste aus dem Review, M2-74 und M2-84):
   - M2-74: Auch der Start am Feature und am Epic und die Vorschau im Vorlagendialog fragen vorher. Ein Feature mit gesperrter `spec.md` heißt dort wie sein Ordner, ein Epic aus einer gesperrten `.minimap/workflow.json` wie seine Kennung. „Neues Feature“ bleibt, wie es ist: Titel und Beschreibung hat der Nutzer gerade selbst eingegeben. Grenze: `{{epic-titel}}` an einem offenen Ticket oder Feature nennt den Titel auch dann, wenn nur die Konfiguration hinter einem Verweis im Datenordner liegt.
   - M2-84: Eine Kopie in einen Worktree prüft ihren Zielordner nach dem Anlegen noch einmal; führt er inzwischen aus dem Baum, entsteht nichts.
+- 2026-12-26 (Entscheidung des Nutzers, `az65-openat`, Befund M2-83): E302: Die Lücke unter macOS und Windows genügt vorerst. Sie steht jetzt unter „Nicht abgedeckt“ und an Kriterium 3; der native Aufruf hat ein eigenes Ticket (71). Folgerung: Für das Auflisten berührt dieselbe Grenze auch Kriterium 4.

@@ -35,3 +35,4 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 - Eine Eigenschaft, kein Job: Den Auslöser setzt ein Terminal, wie bei den übrigen Fällen „ohne Fenster“.
 - Gelaufen nur lokal unter Linux; die CI steht aus.
 - 2026-12-26, Haken nach „frei“ des Reviews (`8a920244b`, CI-Lauf 51898209646 grün, nur Linux). Alle Kriterien belegt.
+- 2026-12-26 (Entscheidung des Nutzers, `wb68-lesart`): E299: Der Test zählt als bestanden, obwohl das Fenster für dieselben drei Operationen noch eigene Wege nutzt; die Schritte 5 bis 11 dürfen beginnen. Voraussetzung war der grüne CI-Lauf unter Linux (51898209646). Die offene CI und das offene Urteil aus den Einträgen darüber sind damit erledigt. Braucht eine weitere Operation für CLI oder MCP eigenen Code neben ihrem Katalogeintrag, hält deren Ticket an, und der Nutzer wird gefragt.
