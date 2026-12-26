@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 8c61b4cbcd22fd4419b5c446c237875120e99cb32378a95a9c45a7965ba1d7fd
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: c49cc26b8f8efd38d231d3a30ee82786d29734aa245d191a22f50366bce82c42
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -175,6 +175,14 @@ function splitHead(source) {
 const stripBom = (text) => text.replace(/^\uFEFF/, "");
 /** CRLF und einzelnes CR werden LF. */
 const toLf = (text) => text.replace(/\r\n?/g, "\n");
+/**
+* Jeder Trenner, an dem ein Leser eine Zeile enden lässt: der Leser der Tickets (`^` und `$` in JavaScript: LF, CR,
+* U+2028, U+2029) und Werkzeuge der Agenten (Python `splitlines`, YAML 1.1: dazu VT, FF, U+001C bis U+001E und U+0085).
+*/
+const BREAKS = "\n\r\v\f\u2028\u2029";
+const LINE_BREAK = new RegExp(`\\r\\n|[${BREAKS}]`, "g");
+/** Leerraum samt den Trennern, die `\s` nicht kennt. */
+const SPACES = new RegExp(`[\\s${BREAKS}]+`, "g");
 
 let store$4;
 const DEFAULT_CONFIG = {

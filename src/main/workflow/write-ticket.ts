@@ -17,12 +17,12 @@ import { bugMarkdown, type BugOrigin } from '../../shared/workflow/review-bug'
 import { folderSlug } from '../../shared/workflow/new-markdown'
 import type { CreateResult, Feature, Ticket, TicketImage, TicketWriteResult } from '../../shared/workflow/model'
 import { relativePath } from '../../shared/workflow/paths'
-import { isFolderName, ticketTarget } from '../../shared/workflow/board-folders'
+import { isFolderName, listedTicket } from '../../shared/workflow/board-folders'
 import { assetsFolder, imagesValid, newTicketFiles } from '../../shared/workflow/write-plan'
 import type { EnvironmentFiles, Refused } from '../ports/environment-files'
 import { gitFolder } from '../../shared/git/worktrees'
 import { checkRoot, featureReader } from './read'
-import { queueKey, type BoardWrite } from './board'
+import { numbersKey, type BoardWrite } from './board'
 import { checkReference, namesIn, readEntry, writeOutcome } from './entries'
 import { ensureWithoutFeature } from './without-feature'
 import { readBoard, ticketCopy } from './worktree-board'
@@ -70,40 +70,46 @@ async function boardFacts(
 ): Promise<ChangeFacts> {
   const { state, files, environmentPath, config } = write
   // Vor dem Board gelesen: Was der Hauptordner sagt, hängt nicht daran, ob das Board danach noch lesen kann.
-  const main = await specSays(write, environmentPath, feature)
+  const first = await specSays(write, environmentPath, feature)
   const read = tickets ? state.readWorkflow : featureReader(feature)
   const worktrees = state.worktreesOf?.(environmentPath) ?? []
   // Ein Worktree, der sich nicht lesen lässt, zählt hier nicht; das Protokoll hat ihn schon beim Lesen des Boards.
   const board = await readBoard(read, files, environmentPath, config.root, worktrees, { error: () => undefined })
+  // Ein zweiter Versuch: Der erste kann an einem Augenblick gescheitert sein. Es gilt, was sich lesen ließ (M2-46).
+  const main = first === 'unreadable' ? await specSays(write, environmentPath, feature) : first
   const shown = board.problem === undefined ? board.features.find(({ id }) => id === feature) : undefined
-  const featureSunset = knownSunset(main, shown) ?? (await anySunset(write, feature, copy))
+  const featureSunset = knownSunset(main, boardSays(shown)) ?? (await anySunset(write, feature, copy))
   // Blocker zählen nur mit ihrem Stand im Hauptordner (Q58), wie auf den Karten.
   return tickets
     ? { featureSunset, boardTickets: board.tickets, boardDoneInMain: board.doneInMain ?? [] }
     : { featureSunset }
 }
 
-/**
- * Ist das Feature eingestellt? Ja, wenn die `spec.md` im Hauptordner (`main`) es sagt oder das Board es so zeigt. Aktiv
- * ist es, wenn eine gelesene `spec.md` im Hauptordner es sagt oder das Board, solange es dort keine gibt. `undefined`:
- * offen, weil sich etwas nicht lesen ließ oder das Board das Feature nicht zeigt (über der Grenze, kein Feature, anders
- * geschrieben); das gilt nie als aktiv (workflow-board/67, M2-4).
- */
-function knownSunset(main: SpecSays, shown: Feature | undefined): boolean | undefined {
-  if (main === 'sunset' || shown?.sunset) return true
-  if (main === 'active') return false
-  // Ohne `specHash` konnte das Board die `spec.md` nicht lesen; sein `sunset: false` sagt dann nichts.
-  const unread = !shown || (shown.hasSpec && shown.specHash === '')
-  return main === 'unreadable' || unread ? undefined : false
+/** Was das Board über die `spec.md` weiß, aus der es das Feature zeigt; ohne `specHash` hat es sie nicht gelesen. */
+function boardSays(shown: Feature | undefined): SpecSays {
+  if (!shown) return 'unreadable'
+  if (shown.sunset) return 'sunset'
+  if (shown.specHash !== '') return 'active'
+  return shown.hasSpec ? 'unreadable' : 'missing'
 }
 
-/** Für ein offenes Feature (`knownSunset`): Stellt eine `spec.md` im Hauptordner, in einem Worktree oder in `copy` es ein? */
+/**
+ * Ist das Feature eingestellt? Ja, wenn die `spec.md` im Hauptordner (`main`) es sagt oder das Board (`shown`) es so
+ * zeigt. Sonst ist es aktiv, wenn einer von beiden es aus einer gelesenen `spec.md` sagt (M2-47) oder es für beide keine
+ * gibt. `undefined`: offen, weil sich etwas nicht lesen ließ oder das Board das Feature nicht zeigt (über der Grenze,
+ * kein Feature, anders geschrieben); das gilt nie als aktiv (workflow-board/67, M2-4).
+ */
+function knownSunset(main: SpecSays, shown: SpecSays): boolean | undefined {
+  const told = [main, shown]
+  if (told.includes('sunset')) return true
+  return told.includes('active') || told.every((one) => one === 'missing') ? false : undefined
+}
+
+/** Für ein offenes Feature (`knownSunset`): Stellt eine `spec.md` in einem Worktree oder in `copy` es ein? */
 async function anySunset(write: BoardWrite, feature: string, copy: AbsolutePath | undefined): Promise<boolean> {
   const { state, environmentPath } = write
   const worktrees = (state.worktreesOf?.(environmentPath) ?? []).map(({ path }) => gitFolder(path))
-  // Der Hauptordner noch einmal: Der erste Versuch kann an einem Augenblick gescheitert sein.
-  const bases = [environmentPath, ...worktrees, ...(copy ? [copy] : [])]
-  const told = await Promise.all(bases.map((base) => specSays(write, base, feature)))
+  const told = await Promise.all([...worktrees, ...(copy ? [copy] : [])].map((base) => specSays(write, base, feature)))
   return told.includes('sunset')
 }
 
@@ -120,7 +126,7 @@ export async function updateTicket(
   change: Change,
   prepare?: (ticket: Ticket, next: string, previous: string) => Promise<boolean>
 ): Promise<TicketWriteResult> {
-  const entry = ticketTarget(write.config.root, path)
+  const entry = listedTicket(write.config.root, path)
   if (!entry) return { kind: 'refused', reason: 'outside' }
   const { state, files, environmentPath } = write
   const copy = await ticketCopy(files, environmentPath, entry, state.worktreesOf?.(environmentPath) ?? [])
@@ -237,7 +243,7 @@ export async function createTicket(write: BoardWrite, input: NewTicket, review?:
   if (made === 'created') created.push(issues)
   const roots = (state.worktreesOf?.(write.environmentPath) ?? []).map(({ path }) => gitFolder(path))
   const worktrees = [write.environmentPath, ...roots].filter((path) => path !== environmentPath)
-  return state.serially(queueKey(write.environmentPath, issues), () =>
+  return state.serially(await numbersKey(write, issues), () =>
     writeNewTicket(files, { environmentPath, worktrees, review }, input, issues, created, language)
   )
 }
