@@ -69,6 +69,8 @@ export const agentReasons: Readonly<Record<KernelReason | keyof typeof COMMON_RE
   'not-saved': 'nicht gespeichert',
   'not-loaded': 'Client-Tokens nicht gelesen',
   'unknown-client': 'Client unbekannt',
+  'kit-modified': 'Kit geändert',
+  'kit-foreign': 'Kit nicht von Minimap',
   'not-found': 'nicht gefunden',
   'revision-changed': 'Konflikt'
 }

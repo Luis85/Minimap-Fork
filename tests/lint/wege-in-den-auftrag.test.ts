@@ -70,6 +70,7 @@ const TRANSFER_WAYS: Readonly<Record<string, Way>> = {
     by: 'eigener Bestand',
     why: 'die Merkdatei der Sandbox, die Minimap selbst schreibt'
   },
+  'src/main/setup/project-kit.ts': rule('src/main/setup/project-kit.ts'),
   'src/main/setup/setup.ts': { by: 'eigener Bestand', why: 'die persönlichen Vorlagen des Nutzers, die er sieht' },
   'src/main/studio/design-systems-read.ts': rule(plugin('design-studio')),
   'src/main/studio/handoff-write.ts': rule(plugin('design-studio')),

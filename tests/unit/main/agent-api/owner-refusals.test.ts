@@ -76,7 +76,11 @@ const INPUTS: Readonly<Record<string, object>> = {
   'access.pre-grant': { holder: { kind: 'client', clientId: 'codex-1' }, level: 'see' },
   'client-tokens.create': { name: 'Codex' },
   'client-tokens.revoke': { clientId: 'codex-1' },
-  'events.subscribe': {}
+  'events.subscribe': {},
+  'project-kit.status': {},
+  'project-kit.preview': { action: 'write' },
+  'project-kit.write': { token: 'a'.repeat(64), replace: false },
+  'project-kit.remove': { token: 'a'.repeat(64), replace: false }
 }
 
 function kernelGate(): AgentApiGate {

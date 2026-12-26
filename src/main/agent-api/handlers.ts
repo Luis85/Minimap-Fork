@@ -16,6 +16,7 @@ import { ecsDecisionHandlers } from './ecs/decision-handlers'
 import { ecsHandlers, type EcsHandlerParts } from './ecs/handlers'
 import { eventHandlers, type EventHandlerParts } from './events/handlers'
 import type { OperationHandlers } from './gate'
+import { projectKitHandlers, type ProjectKitHandlerParts } from './project-kit/handlers'
 import { showHandlers, type ShowHandlerParts } from './show/handlers'
 import { viewHandlers, type ViewHandlerParts } from './view/handlers'
 
@@ -26,7 +27,8 @@ import { viewHandlers, type ViewHandlerParts } from './view/handlers'
  * `core.status` Fassung, Fenster und die Einträge der Zugriffe (agenten-zugriff/34), `catalog.*` die Auskunft des Tors, was ein Aufrufer sieht (agenten-zugriff/39),
  * `board.*` die Dienste seiner Umgebung (agenten-zugriff/54), `access.journal` das Journal der Erteilungen (agenten-zugriff/45),
  * `access.grant`, `access.pre-grant` und `client-tokens.*` das Register und die Client-Tokens (agenten-zugriff/44),
- * `events.subscribe` den Strom der Ereignisse und ihr Journal (agenten-zugriff/42).
+ * `events.subscribe` den Strom der Ereignisse und ihr Journal (agenten-zugriff/42),
+ * `project-kit.*` den Dienst des Projekt-Kits der Umgebung (geteilte-domaene/11).
  */
 export type AgentApiHandlerParts = ViewHandlerParts &
   ShowHandlerParts &
@@ -35,6 +37,7 @@ export type AgentApiHandlerParts = ViewHandlerParts &
   CatalogHandlerParts &
   BoardHandlerParts &
   EventHandlerParts &
+  ProjectKitHandlerParts &
   BoardWatchHandlerParts &
   BoardLookUpHandlerParts &
   AccessHandlerParts & { autopilots: AutopilotHandlerParts }
@@ -52,6 +55,7 @@ export function agentApiHandlers(parts: AgentApiHandlerParts): OperationHandlers
     ...boardWatchHandlers(parts),
     ...boardLookUpHandlers(parts),
     ...accessHandlers(parts),
-    ...eventHandlers(parts)
+    ...eventHandlers(parts),
+    ...projectKitHandlers(parts)
   }
 }

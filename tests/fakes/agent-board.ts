@@ -11,6 +11,7 @@ import type {
   SharedService
 } from '@src/main/ports/environment-services'
 import type { FileWatcher } from '@src/main/ports/file-watcher'
+import type { ProjectKit } from '@src/main/ports/project-kit'
 import type { ProjectMap } from '@src/main/ports/project-map'
 import type { QuickAcceptance } from '@src/main/ports/quick-acceptance'
 import type { RequirementsImport } from '@src/main/ports/requirements-import'
@@ -29,6 +30,7 @@ import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import type { ViewWithChanges } from '@src/shared/workflow/worktree-tickets'
 import { fakeFileWatcher } from './file-watcher'
 import { fakeGit } from './git'
+import { kitService } from './project-kit'
 import { workflowStores } from './workflow-profile'
 
 interface OpenWindow {
@@ -111,6 +113,7 @@ const noLookup: BoardLookup = {
   reviewHistory: refuse
 }
 const noMap: ProjectMap = { map: refuse, plans: unasked }
+const noKit: ProjectKit = { status: unasked, preview: unasked, write: unasked, remove: unasked }
 /** Kein Test über diesem Auflöser fragt die Läufe. */
 export const noWorkflowRuns = (): SharedService<WorkflowRuns> => ({
   for: () => ({
@@ -136,6 +139,7 @@ export const servicesOf = (
       board: { create: () => ({ for: noBoard }) },
       boardFeed: { create: () => ({ for: () => noFeed }) },
       boardLookup: { create: () => ({ for: () => noLookup }) },
+      projectKit: { create: () => ({ for: () => noKit }) },
       projectMap: { create: () => ({ for: () => noMap }) },
       images: { create: () => ({ for: () => ({ find: unasked, read: unasked }) }) },
       requirementsImport: { create: () => ({ for: () => noImport }) },
@@ -183,7 +187,7 @@ export const mapParts = (
 
 /** Die Dienste je Umgebung über diesen Dateien. */
 export const servicesOver = (files: EnvironmentFiles): EnvironmentServices =>
-  servicesOf(boardServicesOver(boardParts(files)))
+  servicesOf({ ...boardServicesOver(boardParts(files)), projectKit: kitService(files) })
 
 const noBoard: AgentBoard = () => ({ read: unasked, config: unasked, create: unasked, update: unasked })
 

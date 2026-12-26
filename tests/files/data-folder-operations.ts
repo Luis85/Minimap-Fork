@@ -44,6 +44,7 @@ import { isStream } from '../../src/shared/agent-api/define-operation'
 import { codex, ownAgent } from '../support/agent-api-example'
 import { done, workflow } from '../support/autopilot-world'
 import { located } from './data-folder-events'
+import { PROJECT_KIT_ROWS } from './data-folder-kit'
 import type { ProbeEntry } from './data-folder-probe'
 import { routeHarness } from '../support/route-harness'
 
@@ -396,7 +397,8 @@ export const KERNEL_ROWS: Readonly<Record<string, OperationRow>> = {
   'access.pre-grant': none({ holder: { kind: 'client', clientId: 'codex-1' }, level: 'see' }),
   'client-tokens.create': none({ name: 'Codex' }),
   'client-tokens.revoke': none({ clientId: 'codex-1' }),
-  'events.subscribe': followed()
+  'events.subscribe': followed(),
+  ...PROJECT_KIT_ROWS
 }
 
 /** Wie das Tor einen Aufruf ohne Dateien annimmt, auch wenn er nichts findet: mit diesen Gründen. */

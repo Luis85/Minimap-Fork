@@ -71,7 +71,11 @@ const WITHOUT_TOOL = [
   'access.grant',
   'access.pre-grant',
   'client-tokens.create',
-  'client-tokens.revoke'
+  'client-tokens.revoke',
+  'project-kit.status',
+  'project-kit.preview',
+  'project-kit.write',
+  'project-kit.remove'
 ]
 
 const ownRun: Caller = {

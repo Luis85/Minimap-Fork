@@ -9,6 +9,7 @@ import { composeEnvironmentServices } from '@src/main/app/environment-service-pa
 import type { ServiceCaller } from '@src/main/ports/environment-services'
 import { entryPath } from '@src/shared/brands'
 import { boardParts, mapParts, noWorkflowRuns } from '@tests/fakes/agent-board'
+import { kitParts } from '@tests/fakes/project-kit'
 import { importParts } from '@tests/fakes/requirements-import'
 import {
   DATA_NAME,
@@ -43,6 +44,7 @@ const resolver = () =>
   composeEnvironmentServices(
     {
       board: boardParts(world.files),
+      projectKit: kitParts(world.files),
       projectMap: mapParts(boardParts(world.files)),
       requirementsImport: importParts(world.files),
       workflowRuns: noWorkflowRuns

@@ -84,5 +84,32 @@ export const setup = {
     sessionName: 'Einrichtung',
     sessionFailed: (message: string) =>
       `Der Ordner ist eingerichtet, aber die Einrichtungs-Session ließ sich nicht starten: ${message}`
+  },
+  /** Das Projekt-Kit `.minimap/kit.mjs` (geteilte-domaene/11): Zustand als Wort, Knöpfe und der Diff davor. */
+  kit: {
+    title: 'Projekt-Kit',
+    states: { missing: 'nicht eingerichtet', current: 'aktuell', outdated: 'veraltet', modified: 'abweichend' },
+    deviations: {
+      edited: 'von Hand geändert',
+      newer: 'neuer als dieses Minimap',
+      unmarked: 'nicht von Minimap',
+      link: 'Verweis',
+      unreadable: 'nicht lesbar'
+    },
+    version: (version: number) => `Fassung ${version}`,
+    actions: {
+      setUp: 'Einrichten …',
+      update: 'Aktualisieren …',
+      replace: 'Ersetzen …',
+      remove: 'Entfernen …'
+    },
+    titles: {
+      setUp: (file: string) => `„${file}“ anlegen?`,
+      update: (file: string) => `„${file}“ aktualisieren?`,
+      replace: (file: string) => `„${file}“ ersetzen?`,
+      remove: (file: string) => `„${file}“ entfernen?`
+    },
+    confirm: { setUp: 'Einrichten', update: 'Aktualisieren', replace: 'Ersetzen', remove: 'Entfernen' },
+    failed: (reason: string) => `Nicht geändert: ${reason}`
   }
 }

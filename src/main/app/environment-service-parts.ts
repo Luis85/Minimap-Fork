@@ -6,6 +6,7 @@ import { createEnvironmentServices } from '../environment'
 import type { AbsolutePath } from '../../shared/brands'
 import type { KernelServices, ServiceDefinitions, ServiceViewer, SharedService } from '../ports/environment-services'
 import { createProjectMaps, type ProjectMapParts } from '../project-map'
+import { createProjectKits, type ProjectKitParts } from '../setup'
 import {
   createAgentBoard,
   createBoardFeeds,
@@ -18,6 +19,7 @@ import {
 
 interface ServiceSources {
   board: Parameters<typeof createAgentBoard>[0] & Parameters<typeof createBoardFeeds>[0]
+  projectKit: ProjectKitParts
   projectMap: ProjectMapParts
   requirementsImport: Parameters<typeof createRequirementsImports>[0]
   /** Entsteht erst mit den Routen, darum erst beim Anlegen gefragt. */
@@ -27,6 +29,7 @@ interface ServiceSources {
 /** Je Name, wie der Dienst entsteht. */
 function kernelServices({
   board,
+  projectKit,
   projectMap,
   requirementsImport,
   workflowRuns
@@ -43,6 +46,8 @@ function kernelServices({
     boardFeed: { create: createBoardFeeds(board) },
     // Hält nichts: Jede Frage liest neu.
     boardLookup: { create: createBoardLookups(board) },
+    // Hält nur die Warteschlange der Klicks: Jeder Aufruf liest neu.
+    projectKit: { create: createProjectKits(projectKit) },
     projectMap: { create: createProjectMaps(projectMap) },
     // Hält auch nur die Worktrees: Jeder Aufruf liest das Bild neu.
     images: { create: (environment) => withWorktrees(environment, createTicketImages(board, environment)) },

@@ -135,6 +135,8 @@ Die Schlüssel in `userData/settings.json` sind die Schlüssel der Liste `SETTIN
   - **Neuer allgemeiner Grund `human-only`** (Klasse `access`, Exitcode 3): Diese Operation löst nur der Mensch am Fenster von Minimap aus. Keine Stufe hilft, und der Nutzer bekommt keine Anfrage. Wer die Gründe als geschlossene Menge liest, nimmt ihn dazu. `access.journal` antwortet damit statt mit `no-access`.
   - **Neu im Katalog, nur für den Menschen:** `access.grant`, `access.pre-grant`, `client-tokens.create`, `client-tokens.revoke`. Weder sie noch `access.journal` stehen für einen Agenten in `catalog.list`, der Liste der Tür und der Übersicht der CLI.
   - **Im Fenster:** `settings.set` nimmt den Schlüssel `agentApiAccess` nicht mehr an, auch nicht aus einer Nutzer-Erweiterung. Zugriff erteilen die Karte und „Vorab erteilt“, nur für den Ordner des Fensters. `minimap token` bleibt, wie es ist.
+- **Projekt-Kit** (geteilte-domaene/11, ADR 0055, Stand 26. Dezember 2026); `AGENT_API_VERSION` bleibt 1.8:
+  - **Neu im Katalog:** `project-kit.status` (Stufe Sehen), dazu nur für den Menschen `project-kit.preview`, `project-kit.write` und `project-kit.remove`. Neue Gründe: `kit-modified` und `kit-foreign` (Klasse `other`). Nur hinzugefügt; einen Weg für bestehende Nutzer braucht es nicht.
 - **`minimap serve --folder` und Ordner aus Client-Tokens** (agenten-zugriff/47, ADR 0059, Stand 25. Dezember 2026); `AGENT_API_VERSION` bleibt 1.8:
   - **Neu:** `minimap serve --folder <Ordner>`, mehrfach möglich, öffnet diese Umgebungen ohne Fenster, bevor „Kern bereit“ kommt. Lässt sich einer nicht öffnen, startet nichts: `folder-not-found` (Exitcode 4). Läuft der Kern schon, öffnet er keinen; der Befehl endet mit 0 und sagt es auf stderr.
   - **Neu in `core.status`:** das optionale Feld `environments`, die offenen Umgebungen des Aufrufers mit ihrem Ordner, in einem Fenster oder ohne; eine fremde steht nie darin. Der Text der Antwort endet mit denselben Ordnern. Wer die Antwort gegen eine geschlossene Liste von Feldern prüft, nimmt es dazu.
@@ -362,7 +364,7 @@ Ein Name wird nicht umbenannt; ein Eintrag im Projekt bleibt lesbar, weil Minima
 
 ## Projekt-Kit
 
-Das Projekt-Kit ([ADR 0055](adr/0055-projekt-kit-als-datei-im-projekt.md), geteilte-domaene/10 und 17, Stand 25. Dezember 2026) fragt ein Projekt ohne Minimap ab. Skripte und Agenten stützen sich auf seine Namen. Noch schreibt Minimap die Datei nicht ins Projekt (geteilte-domaene/11); die Vorlage liegt in `packages/project-kit/kit.mjs.txt`. Einen Weg für bestehende Nutzer braucht es darum noch nicht. Fest sind:
+Das Projekt-Kit ([ADR 0055](adr/0055-projekt-kit-als-datei-im-projekt.md), geteilte-domaene/10 und 17, Stand 25. Dezember 2026) fragt ein Projekt ohne Minimap ab. Skripte und Agenten stützen sich auf seine Namen. Seit geteilte-domaene/11 schreibt Minimap die Datei auf Klick ins Projekt; die Vorlage liegt in `packages/project-kit/kit.mjs.txt`. Ab der ersten Ausgabe von Minimap damit liegen Fassungen in Projekten. Fest sind:
 
 - **Datei und erste Zeile:** `.minimap/kit.mjs` (`KIT_FILE` in `src/shared/project-kit/head.ts`), gestartet mit `node .minimap/kit.mjs <befehl>`. Die erste Zeile lautet `// Minimap Projekt-Kit · Fassung <n> · SHA-256 ab Zeile 2: <64 Hexziffern>`; an ihr ist die Datei als Kit zu erkennen.
 - **Fassung:** `KIT_VERSION` steht im Kopf und als `kit` in jeder JSON-Antwort, heute `1`. Sie steigt mit jeder Änderung an Befehlen oder Ausgabe, sobald eine Fassung in Projekten liegen kann.

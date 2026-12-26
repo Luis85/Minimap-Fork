@@ -46,6 +46,7 @@ import { sessions } from './sessions'
 import { settings } from './settings'
 import { setup } from './setup'
 import { shell } from './shell'
+import { projectKit } from './project-kit'
 import { projectMap } from './project-map'
 import { terminal } from './terminal'
 import { userExtensions } from './user-extensions'
@@ -101,6 +102,7 @@ const coreContract = {
   environmentFile,
   mcpProject,
   settings,
+  projectKit,
   projectMap,
   autopilot,
   autopilotProposals,

@@ -8,6 +8,8 @@
  * „Entscheiden, wer Zugriff hat“ mit `access.grant`, `access.pre-grant` und `client-tokens.*` (agenten-zugriff/44). Den
  * Ereignissen seines Ordners folgt ein Aufrufer mit `events.subscribe` (agenten-zugriff/42). Den Handler je Operation verlangt das Register im Hauptprozess (`src/main/agent-api/handlers.ts`) beim Übersetzen.
  *
+ * „Das Projekt-Kit einrichten“ mit `project-kit.*` (geteilte-domaene/11): Lesen für alle, Schreiben nur der Mensch.
+ *
  * Eine Kern-Erweiterung nennt ihre Operationen in `definePlugin`, nicht hier; der ganze Katalog steht in `./catalog.ts`.
  */
 import type { AgentOperation, ReasonOf } from './define-operation'
@@ -36,6 +38,12 @@ import {
   boardReviewHistory,
   boardTicketImage
 } from './operations/look-something-up-on-the-board'
+import {
+  projectKitPreview,
+  projectKitRemove,
+  projectKitStatus,
+  projectKitWrite
+} from './operations/set-up-the-project-kit'
 import { boardWatch, boardWatchConfig, boardWatchMap, boardWatchTemplates } from './operations/watch-the-board'
 import { boardCreateTicket, boardMoveTicket, boardShow } from './operations/work-with-the-board'
 
@@ -81,7 +89,11 @@ export const KERNEL_OPERATIONS = [
   accessPreGrant,
   clientTokensCreate,
   clientTokensRevoke,
-  eventsSubscribe
+  eventsSubscribe,
+  projectKitStatus,
+  projectKitPreview,
+  projectKitWrite,
+  projectKitRemove
 ] as const satisfies readonly AgentOperation[]
 
 export type KernelOperations = typeof KERNEL_OPERATIONS

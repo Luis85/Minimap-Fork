@@ -36,6 +36,8 @@ const INPUTS: readonly unknown[] = [
   { clientId: 'codex-1' },
   { holder, level: 'control' },
   { holder, level: 'control', duration: 'app' },
+  { action: 'write' },
+  { token: 'a'.repeat(64), replace: true },
   { limit: 'viele', name: 3, environment: '/fremd' },
   undefined,
   null,
@@ -131,7 +133,10 @@ describe('das Fenster', () => {
       'access.grant': { holder, level: 'see', duration: '1h' },
       'access.pre-grant': { holder, level: 'see' },
       'client-tokens.create': { name: 'Neu' },
-      'client-tokens.revoke': { clientId: 'codex-1' }
+      'client-tokens.revoke': { clientId: 'codex-1' },
+      'project-kit.preview': { action: 'write' },
+      'project-kit.write': { token: 'a'.repeat(64), replace: true },
+      'project-kit.remove': { token: 'a'.repeat(64), replace: true }
     }
     for (const { id } of HUMAN_ONLY) await gate.forWindow.answer({ operation: id, caller: owner, input: inputs[id] })
     await gate.forWindow.subscribe({ operation: watched.id, caller: owner, input: {} })
@@ -145,7 +150,10 @@ describe('das Fenster', () => {
       ['access.grant', { holder, level: 'see', duration: '1h' }],
       ['access.pre-grant', { holder, level: 'see' }],
       ['client-tokens.create', { name: 'Neu' }],
-      ['client-tokens.revoke', { clientId: 'codex-1' }]
+      ['client-tokens.revoke', { clientId: 'codex-1' }],
+      ['project-kit.preview', { action: 'write' }],
+      ['project-kit.write', { token: 'a'.repeat(64), replace: true }],
+      ['project-kit.remove', { token: 'a'.repeat(64), replace: true }]
     ] as const) {
       const answer = await gate.forWindow.answer({
         operation,

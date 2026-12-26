@@ -62,6 +62,8 @@ export const agentReasons: Messages['agentReasons'] = {
   'not-saved': 'not saved',
   'not-loaded': 'client tokens not read',
   'unknown-client': 'unknown client',
+  'kit-modified': 'kit modified',
+  'kit-foreign': 'kit not from Minimap',
   'not-found': 'not found',
   'revision-changed': 'conflict'
 }

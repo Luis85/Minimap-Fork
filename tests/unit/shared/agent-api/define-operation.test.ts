@@ -85,7 +85,11 @@ describe('defineOperation (agenten-zugriff/14)', () => {
       'access.pre-grant',
       'client-tokens.create',
       'client-tokens.revoke',
-      'events.subscribe'
+      'events.subscribe',
+      'project-kit.status',
+      'project-kit.preview',
+      'project-kit.write',
+      'project-kit.remove'
     ])
     expect(AGENT_API_VERSION).toMatch(/^\d+\.\d+$/)
   })
@@ -159,7 +163,7 @@ describe('die Merkmale (agenten-zugriff/40)', () => {
     expect(isMcpTool(stream)).toBe(false)
   })
 
-  it('im Katalog löscht noch keine Operation endgültig, und nur, wer Zugriff hat und bekommt, ist nur für den Menschen (agenten-zugriff/44)', () => {
+  it('im Katalog löscht noch keine Operation endgültig, und nur für den Menschen sind, wer Zugriff hat und bekommt (agenten-zugriff/44), und das Projekt-Kit (geteilte-domaene/11)', () => {
     // Bewusst wörtlich: Wer eins der Merkmale vergibt, trägt die Kennung hier ein.
     expect(AGENT_OPERATIONS.filter((one) => traitsOf(one).destructive).map(({ id }) => id)).toEqual([])
     expect(AGENT_OPERATIONS.filter((one) => traitsOf(one).humanOnly).map(({ id }) => id)).toEqual([
@@ -167,7 +171,10 @@ describe('die Merkmale (agenten-zugriff/40)', () => {
       'access.grant',
       'access.pre-grant',
       'client-tokens.create',
-      'client-tokens.revoke'
+      'client-tokens.revoke',
+      'project-kit.preview',
+      'project-kit.write',
+      'project-kit.remove'
     ])
   })
 })

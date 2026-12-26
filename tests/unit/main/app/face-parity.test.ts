@@ -103,7 +103,11 @@ const examples: Record<Id, readonly [Input, ...Input[]]> = {
   'access.grant': [{ holder: { kind: 'client', clientId: 'codex' }, level: 'control', duration: '1h' }],
   'access.pre-grant': [{ holder: { kind: 'agent', agentId: 'minimap' }, level: 'control' }],
   'client-tokens.create': [{ name: 'Zweites' }],
-  'client-tokens.revoke': [{ clientId: 'codex' }]
+  'client-tokens.revoke': [{ clientId: 'codex' }],
+  'project-kit.status': [{}],
+  'project-kit.preview': [{ action: 'write' }],
+  'project-kit.write': [{ token: 'a'.repeat(64), replace: false }],
+  'project-kit.remove': [{ token: 'a'.repeat(64), replace: false }]
 }
 const cases = CALLS.flatMap(({ id }) => examples[id].map((input) => [id, input] as const))
 /** Nur für den Menschen (agenten-zugriff/44): Über diese Zugänge antwortet sie nie mit einem Wert. */
