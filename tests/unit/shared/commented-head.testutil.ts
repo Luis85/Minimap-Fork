@@ -22,6 +22,29 @@ const plain = (text: string) => {
 /** Ein Listeneintrag heißt nach seinem Inhalt, ein Abschnitt darin nach seinem ersten Wert. */
 const labelOf = (rest: string) => plain(FIELD.exec(rest)?.[2] ?? rest)
 
+/** Eine Zeile mit einem Eintrag, unter allem, was sie umgibt; `literal` ist die Tiefe, unter der ein Textblock folgt. */
+function entryOf(line: string, indent: number, outside: EntryLine['around'], above: string[]) {
+  const [, bare = '', behind] = /^(.*?)(?: (# @.*))?$/.exec(line)!
+  let around = outside
+  let rest = bare.trimStart()
+  let at = indent
+  const paths: string[] = []
+  const enter = (part: string) => {
+    const path = `${around.at(-1)?.path ?? ''}${part}`
+    around = [...around, { indent: at, path }]
+    paths.push(path)
+  }
+  if (rest.startsWith('- ')) {
+    rest = rest.slice(2)
+    enter(`[${labelOf(rest)}]`)
+    at += 2
+  }
+  const field = FIELD.exec(rest)
+  if (field) enter(`/${plain(field[1]!)}`)
+  const entry: EntryLine = { line: bare, indent, paths, around, above, behind }
+  return { entry, literal: /^[|>][-+\d]*$/.test(field?.[2] ?? rest) ? at : undefined }
+}
+
 /** Die Zeilen eines Kopfs in Blockschreibweise; `below` nennt je Kommentar darunter seinen Eintrag. */
 function linesOf(head: string) {
   const entries: EntryLine[] = []
@@ -44,24 +67,11 @@ function linesOf(head: string) {
       above.push(line.trim())
       continue
     }
-    const [, bare = '', behind] = /^(.*?)(?: (# @.*))?$/.exec(line)!
-    around = around.filter((one) => one.indent < indent)
-    let rest = bare.trimStart()
-    let at = indent
-    const paths: string[] = []
-    const enter = (path: string) => {
-      around = [...around, { indent: at, path }]
-      paths.push(path)
-    }
-    if (rest.startsWith('- ')) {
-      rest = rest.slice(2)
-      enter(`${around.at(-1)?.path ?? ''}[${labelOf(rest)}]`)
-      at += 2
-    }
-    const field = FIELD.exec(rest)
-    if (field) enter(`${around.at(-1)?.path ?? ''}/${plain(field[1]!)}`)
-    if (/^[|>][-+\d]*$/.test(field?.[2] ?? rest)) literal = at
-    entries.push({ line: bare, indent, paths, around, above, behind })
+    const outside = around.filter((one) => one.indent < indent)
+    const read = entryOf(line, indent, outside, above)
+    entries.push(read.entry)
+    around = read.entry.around
+    literal = read.literal
     above = []
   }
   return { entries, below, last: above }
