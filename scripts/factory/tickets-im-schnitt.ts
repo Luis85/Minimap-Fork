@@ -10,7 +10,7 @@ import { grouped } from '../leitstand/vereinen.ts'
 import { codeWithoutPackage, type FetchesOnly, fetchesOnlyIn, type Stray } from './code-ohne-paket.ts'
 import type { Git } from './git.ts'
 import { areasIn, idsIn, namesInside, packagesIn, sameId, wholeWordsIn } from './kennungen-im-text.ts'
-import { ANY_AREA, looselyNamed, type Named, namedTickets } from './tickets-im-betreff.ts'
+import { ANY_AREA, type Brought, broughtIn, looselyNamed, type Named, namedTickets } from './tickets-im-betreff.ts'
 
 /**
  * `gebaut`: ein Commit bringt es, oder seine Stufe sagt es. `unklar`: Etwas mit seiner Nummer steckt darin, aber mehrere Tickets
@@ -111,14 +111,44 @@ const [COMMIT, PART] = ['\u0001', '\u0002']
 /** Git setzt Namen mit besonderen Zeichen in Anführungszeichen. */
 const isMarkdown = (file: string): boolean => /\.md"?$/iu.test(file)
 /**
- * Pläne und Dokumente: Markdown an der Wurzel, unter `docs/`, `.scratch/` und `.minimap/`. Anderes wird ausgeliefert, etwa ein Skill:
- * Wer es ändert, plant nicht nur.
+ * Pläne und Dokumente: Markdown an der Wurzel, unter `docs/`, `.scratch/` und `.minimap/pull-requests/`. Anderes wird ausgeliefert, etwa
+ * ein Skill, eine Vorlage oder ein Agent unter `.minimap/`: Wer es ändert, plant nicht nur.
  */
 const isDocument = (file: string): boolean =>
-  isMarkdown(file) && /^"?(?:(?:docs|\.scratch|\.minimap)\/|[^/]+$)/u.test(file)
+  isMarkdown(file) && /^"?(?:(?:docs|\.scratch|\.minimap\/pull-requests)\/|[^/]+$)/u.test(file)
 const isDocumentOrTest = (file: string): boolean => isDocument(file) || /^"?tests\//u.test(file)
 /** Tickets, Pläne und Berichte: Wer nur sie ändert, trägt etwas nach und bringt nichts. */
 const isUpkeep = (file: string): boolean => isMarkdown(file) && /^"?\.scratch\//u.test(file)
+
+const linesOf = (text: string): string[] => text.split('\n').filter(Boolean)
+
+/**
+ * Je Merge die Dateien, in denen er von dem abweicht, was Git beim erneuten Mergen ergibt. Verwirft er den Code des Branches
+ * (`-s ours`, `-X ours`), ist gegenüber seinem ersten Vorgänger nichts davon zu sehen. Statt eines Merges aus mehr als zwei Ständen
+ * nennt Git eine Warnung; sie steht dann wie eine Datei da, die kein Dokument ist, und der Merge gilt nicht als harmlos.
+ */
+function deviationsIn(git: Git, range: string): Map<string, string[]> {
+  const log = git.text(
+    'log',
+    '--no-show-signature',
+    '--merges',
+    '--diff-merges=remerge',
+    '--no-renames',
+    '--name-only',
+    '--format=%x01%H%x02',
+    range,
+    '--'
+  )
+  return new Map(
+    log
+      .split(COMMIT)
+      .slice(1)
+      .map((block) => {
+        const [hash = '', files = ''] = block.split(PART)
+        return [hash, linesOf(files)]
+      })
+  )
+}
 
 /**
  * Die Commits seit `base`, ohne die, die nur Markdown unter `.scratch/` ändern. Alle Commits, nicht nur Merges: Ein Ticket kommt auch
@@ -135,12 +165,13 @@ function changesSince(git: Git, base: string, commit: string): { changes: Change
     `${base}..${commit}`,
     '--'
   )
+  const deviations = deviationsIn(git, `${base}..${commit}`)
   const all = log
     .split(COMMIT)
     .slice(1)
     .map((block) => {
       const [hash = '', subject = '', body = '', parents = '', files = ''] = block.split(PART)
-      const changed = files.split('\n').filter(Boolean)
+      const changed = [...linesOf(files), ...(deviations.get(hash) ?? [])]
       const only = (which: (file: string) => boolean): boolean => changed.length > 0 && changed.every(which)
       return {
         ...{ hash, subject, body, parents: parents.split(' ').filter(Boolean) },
@@ -333,22 +364,41 @@ interface Read {
   commit: string
 }
 
+/** Ob eine Lesart genau ein Ticket aus `names` meint. Kommen mehrere Tickets mit der Nummer infrage, belegt sie keines davon. */
+function plannedIn(names: readonly string[], board: Board): (one: Named) => boolean {
+  const planned = grouped(
+    names.flatMap((name) => nameOf(name.toLowerCase()) ?? []),
+    ({ id }) => id
+  )
+  const titles = new Map([...planned.keys()].map((id) => [id, board.filesOf(id).map(({ title }) => title)]))
+  return (one) => {
+    const { id, title } = lowered(one)
+    const isMeant = (file: string | undefined): boolean =>
+      meansSame(title, file?.replace(/\.md$/u, ''), titles.get(id) ?? []) === 'gebaut'
+    return (planned.get(id) ?? []).some(({ file }) => isMeant(file))
+  }
+}
+
 /**
  * Ob ein Commit zu einem Paket gehört; dann muss dessen Urteil ihn decken. Er steht dort als Merge, oder er bringt eines der Tickets und
- * daneben keines, das in keinem steht.
+ * daneben keines, das in keinem steht. Bleibt offen, welches von mehreren Tickets mit derselben Nummer er bringt, gehört er zu keinem.
  */
-function ownedIn({ told, board, known: { tickets, merges } }: Read): (hash: string) => boolean {
-  const ids = new Set(tickets.flatMap((one) => nameOf(one.toLowerCase())?.id ?? []))
-  const strange = new Set(
-    // Der Name eines Branches hat mehrere Lesarten; dass eine auf nichts passt, sagt nichts.
-    told.mentions.flatMap(({ brings, isBranch, id, hash }) => (brings && !isBranch && !ids.has(id) ? hash : []))
-  )
+function ownedIn({ changes, told, board, tickets: { isArea }, known: { tickets, merges } }: Read) {
+  const isPlanned = plannedIn(tickets, board)
+  const isStrange = ({ readings, isMerged }: Brought): boolean => {
+    const sure = readings.filter(({ isBranch }) => !isBranch)
+    if (sure.length) return !sure.every(isPlanned)
+    // `kasse-05-2` hat mehrere Lesarten: Eine, die passt, genügt. Im Satz kann das Wort auch etwas anderes sein, wie `REL-147`.
+    const isTicket = isMerged || readings.some(({ id }) => isArea(splitBlockerId(id).feature?.toLowerCase() ?? ''))
+    return isTicket && !readings.some(isPlanned)
+  }
+  const strange = new Set(changes.flatMap(({ hash, subject }) => (broughtIn(subject).some(isStrange) ? hash : [])))
   const bringing = new Set(
     tickets
       .flatMap((name) => tracesOf(name, told, board)?.traces ?? [])
-      .flatMap(({ trace, hash }) => (trace === 'gebaut' || trace === 'unklar' ? hash : []))
+      .flatMap(({ trace, hash }) => (trace === 'gebaut' ? hash : []))
   )
-  return (hash) => merges.has(hash) || (bringing.has(hash) && !strange.has(hash))
+  return (hash: string): boolean => merges.has(hash) || (bringing.has(hash) && !strange.has(hash))
 }
 
 /** Ob ein Commit das Paket nennt, ohne dass der Betreff damit beginnt: seinen Namen im Betreff oder irgendwo einen seiner Befunde. */

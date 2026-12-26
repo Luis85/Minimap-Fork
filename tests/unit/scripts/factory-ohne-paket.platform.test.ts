@@ -9,8 +9,8 @@ const OPEN = 'Code ohne Paket'
 /** Ein Stand, in den Branches gemergt werden; `judge` prüft ihn mit genau diesen Paketen. */
 function merging() {
   const { at, commit: first } = cutWith(GREEN)
-  const merge = (from: string, message: string, more: Record<string, string> = {}) => {
-    at.git('-c', 'user.name=t', '-c', 'user.email=t@t', 'merge', '-q', '--no-ff', '-m', message, from)
+  const merge = (from: string, message: string, more: Record<string, string> = {}, how: string[] = []) => {
+    at.git('-c', 'user.name=t', '-c', 'user.email=t@t', 'merge', '-q', '--no-ff', ...how, '-m', message, from)
     for (const [file, text] of Object.entries(more)) at.write(file, text)
     at.git('add', '-A')
     at.git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '--amend', '--no-edit')
@@ -60,7 +60,9 @@ describe.skipIf(process.platform === 'win32')('Code ohne Paket', { timeout: 120_
         expect.objectContaining({
           state: 'nicht geprüft',
           text: expect.stringMatching(
-            new RegExp(`^kein Paket nennt ${cut.slice(0, 10)} „.*“\\. Trag .*schnitt-m<nummer>`)
+            new RegExp(
+              `^kein Paket nennt ${cut.slice(0, 10)} „.*“\\. Trag .* unter merges am Ticket ein, nicht als commit .*schnitt-m<nummer>.*kein „darin“`
+            )
           )
         })
       ])
@@ -74,13 +76,21 @@ describe.skipIf(process.platform === 'win32')('Code ohne Paket', { timeout: 120_
     expect(loose({ commit: first, review: free(first) }).result).toBe('bestanden')
   })
 
-  it.each(['.claude/skills/bon/SKILL.md', '.agents/skills/bon/SKILL.md', 'src/bon/hinweise.md'])(
-    'zählt auch als Markdown, wenn es ausgeliefert wird: %s',
-    (file) => {
-      const { first, loose } = three('Bon neu', { [file]: '# Bon\n' })
-      expect(loose({ commit: first, review: free(first) }).of(OPEN)).toHaveLength(1)
-    }
-  )
+  it('zählt nicht, wenn er höchstens Akten von Pull Requests ändert', () => {
+    const { first, loose } = three('Akte', { '.minimap/pull-requests/pr-01.md': '# Bon\n' })
+    expect(loose({ commit: first, review: free(first) }).result).toBe('bestanden')
+  })
+
+  it.each([
+    '.claude/skills/bon/SKILL.md',
+    '.agents/skills/bon/SKILL.md',
+    '.minimap/templates/bon.md',
+    '.minimap/agents/bon.md',
+    'src/bon/hinweise.md'
+  ])('zählt auch als Markdown, wenn es ausgeliefert wird: %s', (file) => {
+    const { first, loose } = three('Bon neu', { [file]: '# Bon\n' })
+    expect(loose({ commit: first, review: free(first) }).of(OPEN)).toHaveLength(1)
+  })
 
   it.each<[string, (cut: string) => object]>([
     ['cutReview', (cut) => ({ cutReview: free(cut) })],
@@ -99,6 +109,72 @@ describe.skipIf(process.platform === 'win32')('Code ohne Paket', { timeout: 120_
         .loose({ tickets: ['kasse/05'] })
         .of(OPEN).length
     expect(['kasse/05: Bon', 'kasse/05 und kasse/77 gemergt'].map(open)).toEqual([0, 1])
+  })
+
+  it.each([
+    'kasse/05 (Bon) und kasse/77 (Rabatt) in stand gemergt',
+    'kasse/05 (Bon) und 77 (Rabatt) in stand gemergt',
+    'kasse/05 (Bon (neu)), kasse/77 gemergt',
+    'pr-12/kasse-05 und pr-12/kasse-77 in stand gemergt',
+    "Merge branches 'pr-12/kasse-05' and 'pr-12/kasse-77' into stand",
+    "Merge branches 'pr-12/kasse-05' and 'pr-12/bon-neu'"
+  ])('gehört dem Paket nicht, wenn der Betreff daneben ein fremdes Ticket bringt: %s', (message) => {
+    const { cut, loose } = three(message)
+    expect(loose({ tickets: ['kasse/05'] }).of(OPEN)[0]?.text).toContain(`${cut.slice(0, 10)} „${message}“`)
+    const own = loose({ tickets: ['kasse/05', { id: 'kasse/77', merges: [cut] }] })
+    expect(own.of(OPEN)).toEqual([])
+  })
+
+  it.each([
+    'kasse/05 (Bon) und kasse/06 (Storno) in stand gemergt',
+    "Merge branches 'pr-12/kasse-05' and 'pr-12/kasse-06-storno'",
+    'kasse/05 (Bon, siehe kasse/77) in kasse/78 gemergt',
+    'kasse/05 (Bon) und REL-147 in stand gemergt',
+    'kasse/05 (Bon), 12 Tests dazu',
+    "Merge branch 'pr-12/kasse-05-2'"
+  ])('gehört dem Paket, wenn der Betreff daneben kein fremdes Ticket bringt: %s', (message) => {
+    expect(
+      three(message)
+        .loose({ tickets: ['kasse/05', 'kasse/06'] })
+        .of(OPEN)
+    ).toEqual([])
+  })
+
+  describe('Tragen zwei Tickets dieselbe Nummer', () => {
+    const BOTH = {
+      ...CODE('rabatt'),
+      '.scratch/kasse/issues/05-bon.md': '# Bon\n',
+      '.scratch/kasse/issues/05-rabatt.md': '# Rabatt\n'
+    }
+
+    it.each([
+      'kasse/05 in stand gemergt',
+      'kasse/05: Rabatt',
+      "Merge branch 'pr-12/kasse-05' into stand",
+      'kasse/05-bon und kasse/05-rabatt gemergt'
+    ])('gehört er keinem Paket, auch mit „frei“ für die Spitze: %s', (message) => {
+      const { at, commit: first } = cutWith(GREEN)
+      const unclear = at.commit(BOTH, message)
+      const tip = at.commit(CODE('drei'), 'Danach')
+      greenOn(at, tip)
+      const own = { id: 'bon', tickets: [{ id: 'kasse/05-bon', merges: [first] }] }
+      const ways: Record<string, object[]> = {
+        'cutReview neben dem alten „frei“': [{ ...own, commit: first, review: free(first), cutReview: free(tip) }],
+        'cutReview ohne letzten Merge': [{ ...own, cutReview: free(tip) }],
+        'letzter Merge ist die Spitze': [{ ...own, commit: tip, review: free(tip) }],
+        'Ticket ohne Namen': [{ id: 'bon', tickets: ['kasse/05'], commit: tip, review: free(tip) }]
+      }
+      const rest = { id: 'rest', commit: tip, review: free(tip) }
+      for (const [way, packages] of Object.entries(ways)) {
+        lead(at, { packages: [...packages, rest] })
+        const { result, of } = look(at, tip, ['--laufdateien'])
+        at.git('branch', '-D', 'factory/kasse/art-director')
+        expect([result, of(OPEN)[0]?.text], way).toEqual([
+          'unvollständig',
+          expect.stringContaining(`kein Paket nennt ${unclear.slice(0, 10)} „${message}“. `)
+        ])
+      }
+    })
   })
 
   it('unterscheidet Tickets mit derselben Nummer', () => {
@@ -189,11 +265,63 @@ describe.skipIf(process.platform === 'win32')('Code ohne Paket', { timeout: 120_
       expect(bare.judge({ id: 'bon', commit: other, review: free(other) }).open).toContain(own.slice(0, 10))
     })
 
+    it.each([
+      ['ganz verwirft', ['-s', 'ours'], {}],
+      ['im Konflikt verwirft', ['-X', 'ours'], {}],
+      ['verwirft und nur Tickets nachträgt', ['-s', 'ours'], { '.scratch/kasse/issues/05-bon.md': '# Bon\n' }]
+    ])('hält auf, wenn er den geprüften Code %s', (_, how, more) => {
+      const { at, first, merge, judge } = merging()
+      at.git('switch', '-q', '-c', 'bon', first)
+      const only = at.commit({ 'src/kasse.ts': 'export const x = 3\n' }, 'Bon')
+      at.git('switch', '-q', 'pr-12/stand')
+      const other = at.commit({ 'src/kasse.ts': 'export const x = 4\n' }, 'Rabatt')
+      const cut = merge('bon', 'Bon gemergt', more, how)
+      const packages = [
+        { id: 'bon', commit: only, review: free(only) },
+        { id: 'rabatt', commit: other, review: free(other) }
+      ]
+      expect(judge(...packages).open).toContain(`kein Paket nennt ${cut.slice(0, 10)} „Bon gemergt“. `)
+    })
+
+    it('hält nicht auf, wenn er nur in Dokumenten und Tests vom erneuten Mergen abweicht', () => {
+      const { at, first, merge, judge } = merging()
+      at.git('switch', '-q', '-c', 'plan', first)
+      at.commit({ 'docs/plan.md': '# Neu\n', 'tests/bon.test.ts': '// Neu\n' }, 'Plan')
+      at.git('switch', '-q', 'pr-12/stand')
+      at.commit({ 'docs/plan.md': '# Alt\n', 'tests/bon.test.ts': '// Alt\n' }, 'Alter Plan')
+      merge('plan', 'Plan gemergt', { 'docs/plan.md': '# Beides\n' }, ['-s', 'ours'])
+      expect(judge()).toMatchObject({ result: 'bestanden', open: undefined })
+    })
+
+    it('hält auf, wenn er mehrere Branches auf einmal holt: Den kann Git nicht noch einmal mergen', () => {
+      const { at, first, judge } = merging()
+      for (const name of ['eins', 'zwei']) {
+        at.git('switch', '-q', '-c', name, first)
+        at.commit({ [`docs/${name}.md`]: '# Plan\n' }, name)
+      }
+      at.git('switch', '-q', 'pr-12/stand')
+      at.commit({ 'docs/drei.md': '# Plan\n' }, 'drei')
+      const id = ['-c', 'user.name=t', '-c', 'user.email=t@t']
+      at.git(...id, 'merge', '-q', '--no-ff', '-m', 'Pläne gemergt', 'eins', 'zwei')
+      expect(judge().open).toContain('„Pläne gemergt“')
+    })
+
     it('hält weiter auf, wenn hinter dem geprüften Commit noch einer kam', () => {
       const { branch, merge, judge } = merging()
       const [judged = ''] = branch('bon', 'Bon', 'Bon runden')
       const cut = merge('bon', 'Bon gemergt')
       expect(judge({ id: 'bon', commit: judged, review: free(judged) }).open).toContain(cut.slice(0, 10))
+    })
+
+    it('hält das Paket weiter auf, wenn er laut Betreff sein Ticket bringt und hinter dem geprüften Commit noch einer kam', () => {
+      const { branch, merge, judge } = merging()
+      const [judged = ''] = branch('bon', 'Bon', 'Bon runden')
+      const cut = merge('bon', 'kasse/05 gemergt')
+      const seen = judge({ id: 'bon', commit: judged, review: free(judged), tickets: ['kasse/05'] })
+      expect(seen.of('Paket bon')[0]).toMatchObject({
+        state: 'nicht bestanden',
+        text: expect.stringContaining(`danach kam vom Paket noch ${cut.slice(0, 10)}`)
+      })
     })
 
     it('hält weiter auf, wenn er einen Sammelstand holt: Ein Urteil über ein Paket deckt nicht, was sonst darin steckt', () => {

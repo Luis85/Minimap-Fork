@@ -147,20 +147,32 @@ const placesIn = (text: string): Place[] =>
     .filter(({ word }, at) => !at || !JOINING.test(word))
 
 /**
- * Jedes Ticket in `text`, auch die Zahlen einer Aufzählung (`kasse/05 und 06`). Bringt der Commit, womit der Text beginnt, dann
- * auch alles, was er ohne Unterbrechung daneben aufzählt.
+ * Jedes Ticket in einem Text, auch die Zahlen einer Aufzählung (`kasse/05 und 06`), je Wort. Bringt der Commit, womit der Text beginnt,
+ * dann auch alles, was er ohne Unterbrechung daneben aufzählt.
  */
-function inText(text: string, starts: boolean): Named[] {
-  const all: Named[] = []
+function perWord(places: readonly Place[], starts: boolean): Named[][] {
+  const all: Named[][] = []
   let brings = starts
   let last: Last | undefined = starts ? OPEN : undefined
-  for (const place of placesIn(text)) {
+  for (const place of places) {
     const { found, goesOn, ...read } = readWord(place, last)
     brings &&= goesOn
     last = read.last
-    for (const one of found) all.push({ ...one, brings: brings && !one.isUnsure })
+    all.push(found.map((one) => ({ ...one, brings: brings && !one.isUnsure })))
   }
   return all
+}
+const inText = (text: string, starts: boolean): Named[] => perWord(placesIn(text), starts).flat()
+
+/** Ohne, was in Klammern steht: `kasse/05 (Bon) und kasse/77 (Rabatt)` zählt zwei Tickets auf. */
+function outsideBrackets(places: readonly Place[]): Place[] {
+  let depth = 0
+  return places.filter(({ word }) => {
+    if (word === '(') depth += 1
+    const isOutside = depth === 0
+    if (word === ')') depth = Math.max(0, depth - 1)
+    return isOutside
+  })
 }
 
 /** Die Branches, die ein Merge bringt, und was sonst im Betreff steht. */
@@ -184,6 +196,28 @@ export function namedTickets(subject: string, body = ''): Named[] {
     ...inText(merge?.rest ?? subject, !merge),
     ...inText(body, false)
   ]
+}
+
+/** Ein Wort oder Branch, womit ein Betreff sagt, was der Commit bringt. */
+export interface Brought {
+  /** Alle Lesarten; bei einem Branch ohne Nummer keine. */
+  readings: Named[]
+  /** Es ist der Name eines gemergten Branches und nicht ein Wort im Satz. */
+  isMerged: boolean
+}
+
+/**
+ * Alles, was ein Commit laut Betreff bringt, auch wenn zwischen zwei Tickets eine Klammer steht. `namedTickets` nennt das zweite dann nur;
+ * hier geht es darum, ob neben einem bekannten Ticket ein fremdes ankommt.
+ */
+export function broughtIn(subject: string): Brought[] {
+  const merge = mergedBranches(subject)
+  const all = merge
+    ? merge.branches.map((branch) => inWord(branch).map((one) => ({ ...one, brings: !one.isUnsure })))
+    : perWord(outsideBrackets(placesIn(subject)), true)
+  return all
+    .map((readings) => ({ readings: readings.filter(({ brings }) => brings), isMerged: !!merge }))
+    .filter(({ readings, isMerged }) => isMerged || readings.length)
 }
 
 /** Die Nummer des Pull Requests am Ende eines zusammengefassten Commits ist kein Ticket. */

@@ -82,7 +82,8 @@ const nameAll = (commits: readonly Pick<Commit, 'hash' | 'subject'>[]): string =
 export const strayText = (commits: readonly Stray[]): string => {
   const named = commits.map((one) => nameAll([one]) + (one.inside.length ? ` (darin ${nameAll(one.inside)})` : ''))
   return (
-    `kein Paket nennt ${named.join(', ')}. Trag jeden an seinem Paket als Merge ein oder dort das Ticket, das er laut Betreff ` +
-    'bringt; sonst gibt das Review den ganzen Schnitt frei (Paket „schnitt-m<nummer>“)'
+    `kein Paket nennt ${named.join(', ')}. Trag jeden an seinem Paket unter merges am Ticket ein, nicht als commit (das ist nur der ` +
+    'letzte Merge), oder dort das Ticket, das er laut Betreff bringt; sonst gibt das Review den ganzen Schnitt frei (Paket ' +
+    '„schnitt-m<nummer>“). Steht hinter einem Merge kein „darin“, kann auch in seinem Branch Code ohne Paket liegen'
   )
 }
