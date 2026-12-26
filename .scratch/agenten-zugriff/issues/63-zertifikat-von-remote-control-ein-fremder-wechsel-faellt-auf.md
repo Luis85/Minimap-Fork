@@ -27,6 +27,7 @@ Zertifikat und Schlüssel bleiben unter `~/.minimap-remote/`; wer dort schreiben
 - [x] Der Fingerabdruck des Zertifikats, mit dem Remote Control zuletzt lief, steht im Profil beim Bestand der Geräte.
   - Prüfung: standard · Test: Wert nach dem ersten Start · manual
   - Beleg: test · `tests/unit/main/remote-control/certificate.test.ts` grün: Wert nach dem ersten Start, danach derselbe ohne Zeile im Journal; Ort neben dem Bestand in `tests/unit/main/app/agent-api-host-parts.test.ts` · 767763d5
+  - Beleg: test · `tests/unit/main/remote-control/certificate.test.ts` grün: Scheitert das Ablegen von `local.pem`, bleibt der bisherige Fingerabdruck; aus und gleich wieder ein, bekannt ist das Zertifikat des laufenden Servers · a079f4adc
 - [x] Weicht der Fingerabdruck beim Einschalten ab (ein hinterlegtes `cert.pem`, eine ersetzte `local.pem`), startet der Server nicht: Das Fenster nennt den Zustand als Wort, und erst die Bestätigung des Besitzers übernimmt das neue Zertifikat. Die Bestätigung steht im Journal der Erteilungen.
   - Prüfung: critical · Test mit einem ausgetauschten Zertifikat, mit und ohne Bestätigung · manual
   - Beleg: test · `tests/unit/main/remote-control/certificate.test.ts` grün: ersetzte `local.pem` und hinterlegtes `cert.pem`, mit und ohne Bestätigung, am echten HTTPS-Server; eine Bestätigung für ein inzwischen getauschtes startet nichts · 767763d5
@@ -35,10 +36,12 @@ Zertifikat und Schlüssel bleiben unter `~/.minimap-remote/`; wer dort schreiben
 - [x] Erzeugt Minimap selbst ein neues Zertifikat (abgelaufen, neue Adresse), braucht es keine Bestätigung; das Journal nennt den Wechsel.
   - Prüfung: standard · Test mit abgelaufenem Zertifikat · manual
   - Beleg: test · `tests/unit/main/remote-control/certificate.test.ts` grün: abgelaufenes bekanntes Zertifikat, Start ohne Frage, Zeile `certificate-renewed`; ein abgelaufenes fremdes fragt · 767763d5
+  - Beleg: test · `tests/unit/main/remote-control/certificate.test.ts` und `tests/unit/main/agent-api/remote-certificate.test.ts` grün: Eine Erneuerung, die beim Ablegen scheitert oder danach abbricht, geht beim nächsten Einschalten ohne Frage zu Ende · a079f4adc
 - [x] Fehlt der gespeicherte Fingerabdruck oder ist er unlesbar, während der Bestand Geräte nennt, gilt der strengste Wert (A28): Der Server startet nicht, bis der Besitzer bestätigt. Nur ohne Fingerabdruck und ohne Geräte ist es ein erster Start.
   - Prüfung: critical · Test je Fall: kein Fingerabdruck und kein Gerät; kein Fingerabdruck und ein Gerät; unlesbarer Fingerabdruck · manual
   - Beleg: test · `tests/unit/main/remote-control/certificate.test.ts` grün: kein Fingerabdruck und kein Gerät; kein Fingerabdruck und ein Gerät; unlesbarer Fingerabdruck mit und ohne Gerät · 767763d5
   - Beleg: test · `tests/unit/main/agent-api/remote-certificate.test.ts` grün: auch ein kaputter oder unlesbarer Bestand und einer, dessen Gerät nicht gilt, zählen als Geräte · 767763d5
+  - Beleg: test · `tests/unit/main/remote-control/certificate.test.ts` und `tests/unit/main/agent-api/remote-certificate.test.ts` grün: Auch ein erster Start, dessen Ablegen scheiterte, bleibt ein erster Start; ein angekündigtes Zertifikat neben Geräten fragt · a079f4adc
 - [x] Zwei Profile eines Kontos teilen `~/.minimap-remote/local.pem`. Erneuert Minimap das Zertifikat aus einem Profil, sieht das andere beim nächsten Einschalten einen Wechsel, den es nicht selbst erneuert hat, und fragt nach wie in Kriterium 2. Kein Profil übernimmt ein Zertifikat still; `docs/remote-control.md` nennt den Fall.
   - Prüfung: standard · Test mit zwei Profilen und einem gemeinsamen Ordner: erneuern in einem, einschalten im anderen · manual
   - Beleg: test · `tests/unit/main/remote-control/certificate.test.ts` grün: zwei Profile, ein Ordner, erneuert im einen, das andere fragt; `docs/remote-control.md`, „Wenn sich das Zertifikat geändert hat“ · 767763d5
@@ -56,3 +59,10 @@ Zertifikat und Schlüssel bleiben unter `~/.minimap-remote/`; wer dort schreiben
   - **Bestehende Nutzer** merken nichts: Nach dem Umzug aus 59 gilt kein Gerät, also ist es ein erster Start. Wer mit dem Zwischenstand nach 59 schon gekoppelt hat, bestätigt einmal.
   - **Grenzen:** Der erste Start übernimmt, was im Ordner liegt, ohne Zeile im Journal. Der Verbindungstest `--test-remote-control` nutzt denselben Ordner ohne Profil; erneuert er das Zertifikat, fragt danach die App. Wer mit beiden Profilen oft das Netz wechselt, bestätigt je Wechsel im anderen.
   - **Nicht geprüft:** E2E und die laufende App (Sichtprüfung des Dialogs, Vergleich mit einem echten Handy). Job 18 ist mitgezogen: Er räumt den Fingerabdruck mit dem Zertifikat weg.
+- 2026-12-26 (Behebung nach unabhängiger Prüfung, a079f4adc): Der Befund P2 stimmt und ist behoben.
+  - **Ursache:** Der Fingerabdruck eines neuen Zertifikats stand im Profil und im Journal, bevor `local.pem` geschrieben war. Scheiterte das Ablegen, fragte das nächste Einschalten nach einem Wechsel, den es nie gab.
+  - **Jetzt:** Der Kern kündigt das neue im Profil an (`pending` neben `fingerprint`), legt es ab, schreibt die Zeile und merkt es zuletzt. Bis dahin gilt das bisherige, beim ersten Start keines. Bricht es dazwischen ab, führt das nächste Einschalten die Übernahme ohne Frage zu Ende.
+  - **Anders als vorgeschlagen:** Zeile und Fingerabdruck folgen auf das Umbenennen, statt davor zu stehen und zurückgenommen zu werden. Eine Rücknahme könnte selbst scheitern, und das Journal nennte eine Erneuerung, die es nie gab. Der Server läuft weiterhin nie ohne die Zeile.
+  - **Nachbarstellen:** Scheiterte das Ablegen eines Zertifikats, das eine Bestätigung braucht, bot das Fenster es trotzdem zum Übernehmen an; jetzt wartet nur, was abgelegt ist. Wer aus- und gleich wieder einschaltete, konnte mit einem anderen Zertifikat laufen, als im Ordner lag; jetzt prüfen zwei Starts nacheinander.
+  - **Grenze:** Lässt sich nach dem Ablegen die Zeile oder der Fingerabdruck nicht schreiben, liegt das neue schon im Ordner; der Server startet nicht, und der nächste Versuch übernimmt es ohne Frage. Ein zweites Profil fragt dann wie in Kriterium 5.
+  - **Nicht geprüft:** der echte `rename`-Fehler unter Windows (im Test nachgestellt), E2E und die laufende App.
