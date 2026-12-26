@@ -140,26 +140,69 @@ describe('Freigaben gibt nur der Mensch (E317)', () => {
     expect(stored(world)).toBe(before)
   })
 
-  it.each(agents)('%s kommt auch durch Abzweigen und „erledigt“ nicht daran vorbei', async (_name, caller) => {
-    const standing = await state.approving()
+  it('auch dort bleibt der Lauf, wie er ist, wenn er weiter, unbekannt oder nicht zu schreiben ist', async () => {
+    const standing = await state.asking()
+    const { world, input } = standing
+    const before = stored(world)
+    const answer = (more: object = {}) => route(standing)('workflows.answer', { ...input, ...more })
+    expect(await answer({ sequence: input.sequence + 9 })).toEqual({ reason: 'conflict' })
+    expect(await answer({ runId: 'fehlt' })).toEqual({ reason: 'missing' })
+    const change = vi.spyOn(world.workflows.runs, 'change').mockReturnValueOnce('unavailable')
+    expect(await answer()).toEqual({ reason: 'unavailable' })
+    change.mockImplementationOnce(() => {
+      throw new Error('mitten im Schreiben')
+    })
+    expect(await answer()).toEqual({ reason: 'unavailable' })
+    const read = vi.spyOn(world.workflows.runs, 'read').mockReturnValue({ reason: 'corrupt' })
+    expect(await answer()).toEqual({ reason: 'corrupt' })
+    read.mockRestore()
+    expect(stored(world)).toBe(before)
+  })
+
+  /** `caller` zweigt den wartenden Lauf ab; dort ist der Schritt ungeklärt. */
+  async function forked(caller: RecognizedCaller, onError?: string) {
+    const standing = await state.approving(onError)
     const { world, input } = standing
     const gate = gateOfBoard(servicesOf(world))
     const ask = (operation: string, given: object) => gate.answer({ operation, caller, input: given })
-    const { runId, sequence } = input
-    const forked = (await ask('workflows.fork', { runId, sequence })) as { value: { runId: string } }
+    const { value } = (await ask('workflows.fork', { runId: input.runId, sequence: input.sequence })) as {
+      value: { runId: string }
+    }
     const point = world
       .runs()
-      .find((run) => run.runId === forked.value.runId)!
+      .find((run) => run.runId === value.runId)!
       .checkpoints.at(-1)!
-    const step = point.state.pending[0]!
-    expect(step.status).toBe('unknown')
-    const settle = { ...forked.value, sequence: point.sequence, invocationId: step.invocationId }
+    expect(point.state.pending[0]!.status).toBe('unknown')
+    const step = { ...value, sequence: point.sequence, invocationId: point.state.pending[0]!.invocationId }
+    const settle = (outcome: string) => ask('workflows.reconcile', { ...step, outcome })
+    return { standing, world, value, step, settle }
+  }
+
+  it.each(agents)('%s kommt auch durch Abzweigen und „erledigt“ nicht daran vorbei', async (_name, caller) => {
+    const { standing, world, value, step, settle } = await forked(caller)
     const before = stored(world)
-    expect(await ask('workflows.reconcile', { ...settle, outcome: 'completed' })).toMatchObject({ reason: 'denied' })
+    expect(await settle('completed')).toMatchObject({ reason: 'denied' })
+    // Auch dann nicht, wenn das Register der Rechte gerade nicht lesbar ist.
+    const read = vi.spyOn(world.workflows.policy, 'read').mockReturnValue({ reason: 'corrupt' })
+    expect(await settle('completed')).toMatchObject({ reason: 'denied' })
+    read.mockRestore()
     expect(stored(world)).toBe(before)
-    // Der Mensch darf es, und jeder darf den Schritt als gescheitert melden.
-    expect(await route(standing)('workflows.reconcile', { ...settle, outcome: 'completed' })).toEqual(forked.value)
-    await vi.waitFor(() => expect(statusOf(world, forked.value.runId)).toBe('completed'))
+    expect(await route(standing)('workflows.reconcile', { ...step, outcome: 'completed' })).toEqual(value)
+    await vi.waitFor(() => expect(statusOf(world, value.runId)).toBe('completed'))
+  })
+
+  it.each(agents)('%s meldet ihn als gescheitert; der Lauf hält, statt weiterzugehen', async (_name, caller) => {
+    const { world, value, settle } = await forked(caller)
+    expect(await settle('failed')).toMatchObject({ value })
+    expect(statusOf(world, value.runId)).toBe('failed')
+    expect(world.execute).toHaveBeenCalledOnce()
+  })
+
+  it.each(agents)('%s kommt auch über den Fehlerweg des Schritts nicht weiter', async (_name, caller) => {
+    const { world, settle } = await forked(caller, 'fehler')
+    const before = stored(world)
+    expect(await settle('failed')).toMatchObject({ reason: 'denied' })
+    expect(stored(world)).toBe(before)
   })
 })
 

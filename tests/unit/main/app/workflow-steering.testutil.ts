@@ -61,10 +61,13 @@ export async function asking(given?: Given) {
   const { world, input } = await answering({ kind: 'ask', questionId: 'frage' }, 'waiting', given)
   return { world, input: { ...input, questionId: 'frage', answer: 'ja' } }
 }
-/** Ein Schritt für einen Menschen wartet auf seine Freigabe, danach folgt ein Dienst. */
-export async function approving() {
-  const approve = { ...service('freigabe'), kind: 'human' as const, settings: { completion: 'result' } }
-  const world = await runsWorld(workflow([approve, service('danach')]))
+/** Ein Schritt für einen Menschen wartet auf seine Freigabe, danach folgt ein Dienst; `onError`: auch nach einem Fehler. */
+export async function approving(onError?: string) {
+  const settings = { completion: 'result', ...(onError && { onError }) }
+  const approve = { ...service('freigabe'), kind: 'human' as const, settings }
+  const definition = workflow([approve, service('danach')])
+  if (onError) definition.flows.push({ id: onError, sourceId: 'freigabe', targetId: 'danach' })
+  const world = await runsWorld(definition)
   world.execute.mockResolvedValueOnce({ value: { kind: 'ask', questionId: 'frage' } })
   return reached(world, 'waiting')
 }

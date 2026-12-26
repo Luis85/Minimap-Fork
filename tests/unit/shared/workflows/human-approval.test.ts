@@ -26,8 +26,17 @@ it.each([
 ])('%s: „erledigt“ wäre eine Freigabe, „gescheitert“ nicht', (_name, node) => {
   expect(grantsApproval(settle('completed'), runAt(node))).toBe(true)
   expect(grantsApproval(settle('failed'), runAt(node))).toBe(false)
+  // Mit einem Fehlerweg ginge der Lauf auch dann weiter.
+  const onward = { ...node, settings: { ...('settings' in node ? node.settings : {}), onError: 'f' } }
+  expect(grantsApproval(settle('failed'), runAt(onward))).toBe(true)
   // An einem Schritt, der nicht ungeklärt ist, nennt der Lauf selbst seinen Grund.
   expect(grantsApproval(settle('completed'), runAt(node, 'waiting'))).toBe(false)
+})
+
+it('das Warten auf die Uhr fragt niemanden, eine Entscheidung schon', () => {
+  const waiting = (wait: object) => runAt({ kind: 'human', settings: { wait } })
+  expect(grantsApproval(settle('completed'), waiting({ kind: 'timer', minutes: 5 }))).toBe(false)
+  expect(grantsApproval(settle('completed'), waiting({ kind: 'decision' }))).toBe(true)
 })
 
 it('ein einfacher Dienst fragt niemanden; eine Antwort ist immer eine Freigabe', () => {

@@ -115,7 +115,7 @@ export const workflowsCompensate = defineOperation({
   description:
     'Takes back the effect of a finished service step in a cancelled workflow run by running the step that compensates ' +
     'it ("targetId", its id in the workflow). It acts outside Minimap, so it may ask for ' +
-    `a confirmation first (workflows.answer). ${REFERENCE}${RIGHTS}${REFUSED}${EFFECTS}`,
+    `a confirmation first; only the human gives it, in the Minimap window. ${REFERENCE}${RIGHTS}${REFUSED}${EFFECTS}`,
   example: { ...example, targetId: 'undo-release' }
 })
 
@@ -154,7 +154,7 @@ export const workflowsReconcile = defineOperation({
     'Settles a step of a workflow run whose result is unknown, for example after Minimap was closed: "completed" lets ' +
     'the run go on as if it had finished, "failed" as if it had not. Look first what the step really did. ' +
     `${REFERENCE}${REFUSED}${EFFECTS}stale: this step is not unknown. denied: only the decision it waits for can ` +
-    'complete it, or it needs an approval; then only the human, in the Minimap window, may say "completed".',
+    'complete it, or it may need an approval (a question to the human, a prompt, a call of another workflow, a confirmed effect). Then only the human, in the Minimap window, may say "completed", or "failed" where the step has a path for errors.',
   example: { ...example, invocationId: 2, outcome: 'completed' }
 })
 
