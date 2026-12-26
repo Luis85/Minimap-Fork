@@ -111,6 +111,7 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
   1. **Schwer, E318 umgehbar:** Ein Agent schreibt `package.json` in ein Ticket ohne festgehaltenen Auftrag und ruft dann `board.begin-assignment` (`write-the-review.ts:161`, `review-writing.ts:98`). Danach gilt die Änderung als beauftragt. Lehne den Aufruf für andere als den Menschen ab, sobald der Worktree des Tickets schon Änderungen hat; das setzt E318 um und nimmt „Steuern“ aus Ticket 82 nichts weg. Test mit diesem Ablauf.
   2. Klein: `ticket-copy-handlers.ts:64` verdrängt die Anfrage des Fensters; `board.ticket-copy` nennt auch Dateien, die kein Ticket sind; die Warteschlange ist außer für Notizen ungetestet; Doc-Kommentar in `preview-watch.ts`; `docs/breaking-changes.md` nennt E318 nicht.
   3. Beim Zusammenführen trugen `triggers/events.ts` und `contract/workflow-runs.ts` beide `catchUp` als Export. Ich benenne die interne Funktion in `catchUpActivation` um, du bekommst es mit dem nächsten Stand.
+- 18:51, alle: Das Zielbild für Remote Control (#386) verfeinert der Nutzer in einer eigenen Codex-Sitzung auf `pr-386/uebertrag` (Stand `1d7553eadf`). Dort schreibt nur diese Sitzung, auch die Leitung nicht.
 
 ## Umsetzung
 
