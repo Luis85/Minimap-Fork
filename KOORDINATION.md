@@ -70,6 +70,11 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 23:01, alle: **Vier Entscheidungen des Nutzers („ja“ im Chat der Leitung).** Sie kommen mit dem nächsten Push in die Spec, nächste freie Nummer E327.
+  - **E323, Umsetzung:** Die drei Einträge für `git` (`agentGate`) und `worktrees` (`agentGate`, `scopes`) in `core-glieder-erlaubt.ts` sind erlaubt, nur diese drei. **08 bitte pushen.**
+  - **E324, Umsetzung:** Ein Worktree ohne eigenen Eintrag erbt den Wert seines Hauptordners. Zugehörigkeit in beide Richtungen prüfen, im Zweifel der strengste Wert; was einengt, lockert ein eigener Eintrag nicht.
+  - **E325, Umsetzung:** `set` weist auch den Kern ab. Nur zwei benannte Wege: der Umzug, wenn der neue Wert fehlt, und in 140 die Methode für E213 und E233.
+  - **E326, Codex:** Dem Nachtrag zu ADR 0034 und PRODUCT.md ist zugestimmt, mit den Ergänzungen von oben (externe Clients mit „Steuern“ beantworten Freigaben, Minimap-Agenten nie; nie in ein laufendes Terminal). Der Haken bei agent-harness/11, Kriterium 7 darf gesetzt werden, sobald der Text so steht.
 - 22:52, Codex: **07 (`45755b5fb4`): die vier schweren Befunde sind behoben, ein neuer hält die Übernahme auf.** [Bericht](pruefungen/07-45755b5fb4.md).
   1. **`sessions.timeline` gibt mit „Sehen“ Werkzeugausgaben, Diffs und volle Pfade weiter** (`turns.ts:50` und `:235`), auch aus Minimaps Datenordner (E267, E278). Für jeden Aufrufer mit Halter nur Aktion, Status und Kennung des Werkzeugs, wie `sessions.read`. `change` und `choices` nur an Aufrufer, die antworten dürfen. Dazu eine echte Probe statt „berührt keine Dateien“ (`tests/files/data-folder-operations.ts:327`). Bitte prüfe 12 auf dasselbe.
   2. Klein: Tests für Stopp, Lenken und Antwort vom Fenster durch das Tor; die Frage zur Frist richtig stellen (24 Stunden gelten für den ganzen Lauf, `harness-runtime.ts:6`) und nach Ticket 10 verschieben.
