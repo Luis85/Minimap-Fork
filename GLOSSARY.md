@@ -892,7 +892,7 @@ _Avoid_: Plugin (in der Oberfläche, wegen der Plugins von Claude Code), Add-on,
 _English_: Extension. _Not_: Plugin, Add-on
 
 **Ansicht** (Oberfläche):
-Ein Inhalt, den eine Erweiterung anmeldet und den der Rahmen in einer Region zeigt: in der linken Leiste, im Hauptbereich (als Seite oder Feld) oder in der rechten Leiste. Jede Ansicht hat eine Typ-ID `<erweiterung>.<name>` und steht im Ansichtsregister; Statuswörter und Dialoge sind keine Ansichten. Titel und Status ihres Inhalts nennt die Ansicht, der Rahmen zeichnet beides. Siehe ADR 0060; geplant im Plan „App-Rahmen als reine Hülle“ (`.scratch/oberflaechen-architektur/specs/app-rahmen-als-huelle.md`), noch nicht gebaut.
+Ein Inhalt, den eine Erweiterung anmeldet und den der Rahmen in einer Region zeigt: in der linken Leiste, im Hauptbereich (als Seite oder Feld) oder in der rechten Leiste. Jede Ansicht hat eine Typ-ID `<erweiterung>.<name>` und steht im Ansichtsregister; Statuswörter und Dialoge sind keine Ansichten. Titel und Status ihres Inhalts nennt die Ansicht, der Rahmen zeichnet beides. Siehe ADR 0060; geplant im Plan „App-Rahmen als reine Hülle“ (`.scratch/oberflaechen-architektur/specs/app-rahmen-als-huelle.md`). Register und `ViewHost` stehen, noch zeigt keine Region eine Ansicht darüber.
 _Avoid_: Seite (die ist eine Ansicht im Hauptbereich), Panel, Widget
 _English_: view
 

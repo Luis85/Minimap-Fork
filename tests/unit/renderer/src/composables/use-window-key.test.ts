@@ -47,6 +47,24 @@ describe('useWindowKey (user-interface/03)', () => {
     expect(view).toHaveBeenCalledTimes(2)
   })
 
+  it('mit `first` vor allen anderen am Fenster, auch später angemeldet, einmal je Taste und bis zur Abmeldung', () => {
+    const asked: string[] = []
+    inScope(() => useWindowKey(() => asked.push('Rahmen')))
+    const scope = effectScope()
+    scope.run(() => useWindowKey(() => asked.push('zuerst'), { first: true }))
+    press()
+    expect(asked).toEqual(['zuerst', 'Rahmen'])
+    useOverlaysStore().open('dialog')
+    press()
+    expect(asked).toHaveLength(2)
+    useOverlaysStore().close(useOverlaysStore().top!)
+    press('Alt', 'keyup')
+    expect(asked).toHaveLength(2)
+    scope.stop()
+    press()
+    expect(asked).toEqual(['zuerst', 'Rahmen', 'Rahmen'])
+  })
+
   it('gibt einem Overlay die Taste nur, wenn es oben liegt', () => {
     const picker: OverlayHandle = inScope(() => useOverlay('picker'))
     const own = listen({ owner: picker })
@@ -89,6 +107,18 @@ describe('useWindowKey (user-interface/03)', () => {
     scope.stop()
     press()
     expect(handler).not.toHaveBeenCalled()
+  })
+
+  it('sieht nach dem Abmelden auch im Erfassen keine Taste mehr', () => {
+    const scope = effectScope()
+    scope.run(() => useWindowKey(() => undefined))
+    const seen = vi.spyOn(useOverlaysStore(), 'topAt')
+    press()
+    expect(seen).toHaveBeenCalled()
+    seen.mockClear()
+    scope.stop()
+    press()
+    expect(seen).not.toHaveBeenCalled()
   })
 
   it('gilt in einer Komponente, solange sie eingehängt ist', () => {

@@ -29,7 +29,9 @@ export interface RegisteredView extends ViewPart {
 /** Der Typ zu Name und Angaben: niemand kennt den Namen, oder keine Ansicht des Namens nimmt die Angaben. */
 type ViewTypeRead = { readonly type: string } | { readonly reason: 'unknown-type' | 'invalid-params' }
 
-interface ViewRegister {
+export interface ViewRegister {
+  /** Alle eingetragenen Ansichten, in der Folge der Anmeldung. */
+  readonly all: readonly RegisteredView[]
   /** Die Ansicht zu einer Typ-ID. */
   get(type: string): RegisteredView | undefined
   /**
@@ -109,6 +111,7 @@ export function registerViews(
     }
   }
   return {
+    all: registered,
     get: (type) => registered.find((view) => view.type === type),
     typeOf(name, params) {
       const named = registered.filter((view) => nameOf(view) === name)
