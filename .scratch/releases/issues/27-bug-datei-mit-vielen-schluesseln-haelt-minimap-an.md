@@ -49,3 +49,5 @@ Lesen und Speichern einer Release-Datei halten den Hauptprozess bis zur Größen
 | 16.000 | 148.967 | 4,3 s | 17,7 s |
 
 25.12.2026 · Im Umbau sind die gemeldeten Zeiten kleiner (Speichern mit 16.000 Schlüsseln 8,1 s), und das Lesen gilt dort als nicht betroffen. Das ist aus der Meldung übernommen, nicht nachgemessen.
+
+26.12.2026 · Zu Kriterium 2: `tests/unit/shared/releases/limits.test.ts` misst seit `cf193f6edb` ein Verhältnis statt der 0,5 Sekunden. Grund: Die feste Grenze hing am Rechner. In der CI zu `a866c814bf` brauchten vier Fälle 517 bis 690 ms, auf einem anderen Rechner dieselben Formen höchstens 205 ms. Verglichen wird jetzt mit der CPU-Zeit, die `yaml` auf demselben Rechner für 30.000 Zeichenfolgen in kleinen Dateien braucht (dort 28 ms): Erlaubt ist das 15-Fache, dort rund 420 ms, gemessen ist höchstens das 7,4-Fache. Wächst die Zeit schneller als die Datei, wird der Test rot. Die 0,5 Sekunden selbst prüft damit kein Test mehr; auf einem langsamen Rechner kann es länger dauern. Das Kriterium ist unverändert, ob es so genügt, entscheidet der Nutzer.
