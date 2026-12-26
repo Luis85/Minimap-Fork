@@ -58,6 +58,15 @@ describe('Schema aus der Definition, je Art', () => {
     for (const value of invalid) expect(v.is(schema, value), JSON.stringify(value)).toBe(false)
   })
 
+  // `v.record` lässt diese Namen ohne Befund fallen; der Eintrag wäre weg, und der Rest gälte als gültig.
+  it.each(['constructor', 'prototype', '__proto__'])('lehnt eine Liste mit dem Namen %s ab', (name) => {
+    const named = (value: string) => JSON.parse(`{"client":${value},"${name}":${value}}`) as unknown
+    expect(v.is(settingSchema(exampleSettings['core.exampleAccess']), named('"off"'))).toBe(false)
+    expect(v.is(settingSchema(exampleSettings['core.exampleNamed']), named('1'))).toBe(false)
+    const nested = { kind: 'group', fields: { inner: { ...exampleSettings['core.exampleNamed'] } } } as const
+    expect(v.is(settingSchema(nested), { inner: named('1') })).toBe(false)
+  })
+
   it('kennt genau die Arten aus dem Ticket', () => {
     const kinds = new Set<string>(Object.values(exampleSettings).map(({ kind }) => kind))
     expect([...kinds].sort()).toEqual(

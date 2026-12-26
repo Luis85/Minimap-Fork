@@ -39,4 +39,17 @@ describe('Der geltende Wert', () => {
       invalid: true
     })
   })
+
+  it.each(['constructor', 'prototype', '__proto__'])(
+    'verwirft einen Eintrag namens %s nie still: mit Rechten gilt der strengste Wert, sonst bleibt der Rest',
+    (name) => {
+      const stored = (value: string) => ({ value: JSON.parse(`{"a":${value},"${name}":${value}}`) as unknown })
+      expect(readSetting(exampleSettings['core.exampleAccess'], stored('"off"'))).toEqual({
+        value: {},
+        source: 'strictest',
+        invalid: true
+      })
+      expect(readSetting(exampleSettings['core.exampleNamed'], stored('8')).value).toEqual({ a: 8 })
+    }
+  )
 })

@@ -1,6 +1,7 @@
 /** Das Schema des Werts aus seiner Definition (app-rahmen/117). Ohne `v.transform`, damit es auch in ein Manifest passt. */
 import * as v from 'valibot'
 import { isRecord } from '../util/as-object'
+import { wholeRecord } from '../util/whole-record'
 import type {
   ChoiceSpec,
   GroupSpec,
@@ -38,7 +39,7 @@ function choiceSchema({ options, other }: ChoiceSpec) {
 }
 
 /** Valibot nimmt auch eine Liste als Objekt; ein falsch gespeicherter Wert gälte dann als leer statt als ungültig. */
-const record = v.custom<Record<string, unknown>>(isRecord)
+const record = v.custom<unknown>(isRecord)
 
 /** Unbekannte Felder fallen weg, statt den ganzen Wert ungültig zu machen. */
 function groupSchema({ fields }: GroupSpec) {
@@ -55,7 +56,8 @@ const isAscending = (values: unknown[]): boolean =>
 function listSchema({ item, keys, minItems = 0, maxItems = MAX_ITEMS, ascending }: ListSpec) {
   if (keys) {
     const name = textSchema({ kind: 'text', minLength: 1, ...keys })
-    return v.pipe(record, v.record(name, schemaOf(item)), v.minEntries(minItems), v.maxEntries(maxItems))
+    // `v.record` ließe `constructor` und zwei weitere Namen still fallen, auch wenn der Eintrag etwas verbietet.
+    return v.pipe(record, wholeRecord(name, schemaOf(item)), v.minEntries(minItems), v.maxEntries(maxItems))
   }
   const list = v.pipe(v.array(schemaOf(item)), v.minLength(minItems), v.maxLength(maxItems))
   return ascending ? v.pipe(list, v.check(isAscending)) : list

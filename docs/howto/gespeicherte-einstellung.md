@@ -47,7 +47,7 @@ export const coreSettings = defineSettings({
 ```
 
 - **Schlüssel:** `<besitzer>.<name>`; der Kern heißt `core`, eine Erweiterung wie ihre `id`.
-- **Arten:** `toggle`, `text`, `multiline`, `number`, `slider`, `choice`, `file`, `folder`, `color`, `secret`; dazu `group` und `page` (mehrere Felder als ein Wert, `page` auf einer Unterseite) und `list` (mit `keys` ein Objekt mit Namen). `nullable: true` erlaubt `null` für „nichts gewählt“; `other` an einer Auswahl erlaubt Werte neben ihren Worten.
+- **Arten:** `toggle`, `text`, `multiline`, `number`, `slider`, `choice`, `file`, `folder`, `color`, `secret`; dazu `group` und `page` (mehrere Felder als ein Wert, `page` auf einer Unterseite) und `list` (mit `keys` ein Objekt mit Namen; `constructor`, `prototype` und `__proto__` sind keine). `nullable: true` erlaubt `null` für „nichts gewählt“; `other` an einer Auswahl erlaubt Werte neben ihren Worten.
 - **Geltung:** `scope: 'app'` liegt im Profil, `scope: 'folder'` im Projektordner und ist geteilt, `scope: 'folder', local: true` im Profil je Ordner.
 - **Rechte:** `rights: true` verlangt `strictest`, den Wert, der gilt, wenn der gespeicherte unlesbar ist. Einen solchen Wert setzt nur der Besitzer, und er liegt nie im Projektordner.
 - **Texte:** `title`, `keywords` und `description` sind Wege in den Katalog (`'settingsPage.closeWindow'`). Die Beschreibung zeigt das Fenster nicht.

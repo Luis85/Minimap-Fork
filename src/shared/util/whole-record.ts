@@ -12,7 +12,8 @@ const DROPPED = ['__proto__', 'prototype', 'constructor']
 
 /**
  * Wie `v.record`, aber ein Name, den es fallen ließe, ist ein Befund an seinem Feld. Das erzeugte JSON-Schema ist
- * dasselbe. Nicht für gespeicherte Dateien: Eine, die heute gelesen wird, bliebe sonst unlesbar.
+ * dasselbe. Nicht für gespeicherte Dateien: Eine, die heute gelesen wird, bliebe sonst unlesbar. Ausgenommen sind Werte,
+ * deren Leser den Befund auffängt (`readSetting` in `../setting-definitions/read.ts`).
  */
 export const wholeRecord = <Key extends v.GenericSchema<string>, Value extends v.GenericSchema>(
   key: Key,
