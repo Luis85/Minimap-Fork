@@ -99,6 +99,19 @@ describe.each(ways)('der Abgleich %s', (_, sync) => {
   })
 })
 
+it.each(ways)(
+  'lässt eine lokal gemergte Akte und legt für einen neuen Pull Request ihres Branchs eine an (A4): %s',
+  (_, sync) => {
+    const text = record('pr-alt', 'branch: alt\nlocal_merged_at: "2026-12-01T10:00:00.000Z"')
+    put('pr-alt', text)
+    expect(sync(pull(7, 'alt'))).toMatchObject({ status: 0 })
+    const { 'pr-alt.md': old, ...others } = contents(folder)
+    expect(old).toBe(text)
+    expect(Object.values(others)).toEqual([expect.stringContaining('number: 7')])
+    expect(Object.values(others)[0]).not.toContain('local_merged_at')
+  }
+)
+
 it('--sync fährt nach einem gesperrten Pull Request mit den übrigen fort', () => {
   put('pr-alt', record('pr-alt', 'branch: alt\n}'))
   const ran = run(['--sync'], [pull(7, 'alt'), pull(8, 'neu')])

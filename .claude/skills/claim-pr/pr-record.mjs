@@ -13,9 +13,9 @@
 // Mit GitHub (stdin: `gh pr view <pr> --json "$(node pr-record.mjs --fields)"`, mit --sync auch eine Liste):
 //   … | node pr-record.mjs [--assignee <login> | --event released | --contributor <login> | --sync]
 //                          [--stage <stufe>] [--worktree <pfad>] [--id <id>] [--dir <worktree>]
-// Den Datensatz findet das Skript über --id, die GitHub-Nummer, den Branch eines noch nicht verknüpften Datensatzes
-// oder die Markierung `<!-- minimap-pr: <id> -->` in der Beschreibung; sonst legt es ihn an. Felder, die ein Schritt
-// nicht setzt, bleiben, ebenso die Abschnitte „## Kommentare“, „## Übergaben“ und „## Mitarbeit“; „## Kommentare auf
+// Den Datensatz findet das Skript über --id, die GitHub-Nummer, den Branch (nur, wenn er weder verknüpft noch lokal gemergt
+// ist) oder die Markierung `<!-- minimap-pr: <id> -->` in der Beschreibung; sonst legt es ihn an. Felder, die ein
+// Schritt nicht setzt, bleiben, ebenso die Abschnitte „## Kommentare“, „## Übergaben“ und „## Mitarbeit“; „## Kommentare auf
 // GitHub“ spiegelt die Kommentare neu. Ein YAML-Kommentar im Kopf bleibt bei seinem Feld oder Listeneintrag.
 // Eine Datei, die sich nicht lesen lässt oder deren Fassung das Skript nicht kennt (4 schreibt nur Minimap), bleibt, wie
 // sie ist; stderr nennt sie mit Grund. Meint der Aufruf sie, scheitert er und legt keine zweite Akte daneben an, für ihren

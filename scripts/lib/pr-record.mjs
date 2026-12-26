@@ -656,14 +656,15 @@ export function renderRecord(meta, description, sections, mirror = '', previous 
 
 /**
  * Der passende Datensatz unter `records` ({ file, meta }): erst die ID, dann die GitHub-Nummer, dann ein noch nicht
- * verknüpfter Datensatz desselben Branchs, dann die Markierung in der Beschreibung.
+ * verknüpfter Datensatz desselben Branchs, dann die Markierung in der Beschreibung. Ein schon lokal gemergter zählt über
+ * den Branch nicht, wie in der App: Ein neuer Pull Request desselben Branchs stünde sonst als gemergt da.
  */
 export function findRecord(records, { id, number, branch, marker }) {
   const by = (test) => records.find((r) => test(r.meta))
   return (
     (id && by((m) => m.id === id)) ||
     (number !== undefined && by((m) => m.github?.number === number)) ||
-    (branch && by((m) => !m.github && m.branch === branch)) ||
+    (branch && by((m) => !m.github && !m.local_merged_at && m.branch === branch)) ||
     (marker && by((m) => m.id === marker)) ||
     null
   )
