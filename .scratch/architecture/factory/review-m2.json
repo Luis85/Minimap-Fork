@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-26T05:19:35Z",
+  "updated": "2026-12-26T05:24:44Z",
   "state": "arbeitet",
-  "doing": "prüft agenten-zugriff/65 nach (E2E läuft) und agenten-zugriff/45",
+  "doing": "prüft agenten-zugriff/45; wartet auf die Antwort zu M2-83",
   "session": "https://claude.ai/code/session_012v81oZgi1TnNqAFCp8jAYm",
   "packages": [
     {
@@ -204,7 +204,7 @@
       "id": "agenten-zugriff-65",
       "review": {
         "verdict": "hält",
-        "commit": "92be300e8d7d74a1402592ff0dd8bab73d6f6bb4"
+        "commit": "76bdfb25b13fe50d2c00e787c8d724dfb5e2a38d"
       }
     },
     {
@@ -1569,7 +1569,7 @@
     "Offen zum Schnitt, nicht belegt: Plattform-Job macOS (zsh-Fälle aus agenten-zugriff/68), „Stirbt die CLI“ unter Windows (SERVE-2), quality:health mit voller Coverage auf diesem Commit (Improvement misst).",
     "Die Beschreibung des Pull Requests muss sagen: Tickets schreiben erst nach Freigabe im Fenster.",
     "Die 61 roten Unit-Tests dieser Maschine (Git 2.43) belegen nichts; für sie zählt die CI. Improvement misst quality:health mit Git 2.56 nach (zehn Funktionen).",
-    "stand-m3: erweiterungen/97 frei; agenten-zugriff/46 frei, geht aber nur zusammen mit 45 in einen Schnitt; 45 ohne haltenden Befund (M2-81, M2-82 P2), Läufe offen; 65 unter Linux behoben, M2-83 braucht ein Ja des Nutzers, E2E offen; 47 prüft Sitzung 4.",
+    "stand-m3: erweiterungen/97 frei; agenten-zugriff/46 frei, geht aber nur zusammen mit 45 in einen Schnitt; 45 ohne haltenden Befund (M2-81, M2-82 P2), Läufe offen; 65 mergebar (76bdfb25b, in stand-m3 db337efd7), hält nur noch wegen M2-83, bis der Nutzer die Grenze annimmt; 47 prüft Sitzung 4.",
     "workflow-board/68 ist frei: nicht widerlegt (m2-hypothesentest.md), CI-Lauf 51898209646 grün. Über die Schritte 5 bis 11 entscheidet der Nutzer.",
     "REL-138 hält erst den nächsten Schnitt des App-Rahmens. REL-146 hat das Ticket native-pull-requests/33; REL-148 bis REL-152 liegen bei Improvement."
   ],
