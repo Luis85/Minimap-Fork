@@ -7,6 +7,8 @@
 import path from 'node:path'
 import { checkoutIdOf } from '../../shared/git/checkout-facts'
 import { gitCommonDirOf, locateGit, type GitFacts } from '../../shared/git/git-location'
+import { sameFolder, type PathPlatform } from '../../shared/path-containment'
+import type { WorktreeFiles } from '../ports/git-files'
 
 type Paths = Pick<path.PlatformPath, 'join' | 'resolve' | 'dirname' | 'basename'>
 
@@ -45,6 +47,30 @@ export async function checkoutIdOfWorktree(
   const admin = paths.join(common, 'worktrees', name)
   const back = (await files.readText(paths.join(admin, 'gitdir')))?.trim()
   return back && paths.resolve(admin, back) === paths.resolve(folder, '.git') ? name : undefined
+}
+
+/**
+ * Ist `folder` heute ein verknüpfter Worktree des Repositorys der Umgebung? Beide Seiten müssen aufeinander zeigen: die
+ * Datei `.git` darin auf einen Eintrag unter `worktrees/` dieses Repositorys, und dessen `gitdir` zurück auf den Ordner.
+ * Die Liste von Git allein reicht nicht: Sie nennt den Ordner weiter, wenn dort inzwischen ein anderes Projekt liegt.
+ */
+export async function isWorktreeOf(
+  environment: string,
+  folder: string,
+  { files, platform }: { files: GitFacts & Pick<WorktreeFiles, 'realPath'>; platform: PathPlatform },
+  paths: Paths = path
+): Promise<boolean> {
+  const real = async (at: string | undefined) => (at === undefined ? undefined : files.realPath(at))
+  const [own, main] = await Promise.all([real(folder), real(environment)])
+  if (own === undefined || main === undefined) return false
+  const [here, repository] = await Promise.all([found(own, files, paths), found(main, files, paths)])
+  if (!repository || here?.folder !== own) return false
+  const [entry, common] = await Promise.all([real(here.gitDir), gitCommonDirOf(repository, files, paths).then(real)])
+  if (entry === undefined || common === undefined) return false
+  if (!sameFolder(paths.dirname(entry), paths.join(common, 'worktrees'), platform)) return false
+  const back = (await files.readText(paths.join(entry, 'gitdir')))?.trim()
+  const pointed = back ? await real(paths.dirname(paths.resolve(entry, back))) : undefined
+  return pointed !== undefined && sameFolder(pointed, own, platform)
 }
 
 /** Wo eine Arbeitskopie liegt, oder warum nicht. */

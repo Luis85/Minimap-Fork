@@ -109,6 +109,7 @@ export function gitConformance(name: string, open: (scene: GitScene) => Git): vo
         const git = open({})
         expect(await git.checkout.settled(REPO)).toEqual({ reason: 'not-a-repository' })
         expect(await git.checkout.idOfWorktree(REPO, '/elsewhere')).toEqual({ reason: 'unknown-checkout' })
+        expect(await git.checkout.isWorktree(REPO, '/elsewhere')).toBe(false)
       })
 
       it('gibt ohne gespeicherte Abnahme eine leere Liste, ohne Worktree des Tickets `unavailable`', async () => {

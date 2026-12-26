@@ -66,7 +66,8 @@ export function fakeGit(scene: GitScene = {}): Git {
       status: async () => ({ reason: 'unreadable' }),
       settled: async () => ({ reason: 'not-a-repository' }),
       state: async () => (installed ? { reason: 'not-a-repository' } : { reason: 'no-git' }),
-      idOfWorktree: async () => ({ reason: 'unknown-checkout' })
+      idOfWorktree: async () => ({ reason: 'unknown-checkout' }),
+      isWorktree: async () => false
     },
     review: {
       head: async () => ({ reason: 'unavailable' }),

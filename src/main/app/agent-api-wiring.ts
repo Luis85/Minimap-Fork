@@ -74,6 +74,8 @@ interface AgentApiSources {
   rootsOf?(environment: AbsolutePath): readonly string[]
   /** Dieselben frisch aus Git, auch wenn kein Fenster sie beobachtet. */
   linkedFolders?(environment: AbsolutePath): Promise<readonly string[]>
+  /** Ist der Ordner heute ein Worktree der Umgebung? Ohne zählt keiner. */
+  isWorktree?(environment: AbsolutePath, folder: string): Promise<boolean>
   views: Parameters<typeof composeAgentApi>[0]['views']
   capture: Parameters<typeof composeAgentApi>[0]['capture']
   ecsModel: Parameters<typeof composeAgentApi>[0]['ecsModel']
@@ -190,7 +192,9 @@ export function composeAgentApiWiring(
     platform,
     canonical: (path: string) => api.canonicalPath(path),
     rootsOf: (environment: AbsolutePath) => api.rootsOf?.(environment) ?? [],
-    linkedFolders: async (environment: AbsolutePath) => (await api.linkedFolders?.(environment)) ?? []
+    linkedFolders: async (environment: AbsolutePath) => (await api.linkedFolders?.(environment)) ?? [],
+    isWorktree: async (environment: AbsolutePath, folder: string) =>
+      (await api.isWorktree?.(environment, folder)) ?? false
   }
   const isProject = projectCheck(folders, () => clients.list().map(({ environment }) => environment))
   const callerOf = createCallerOf({ sessions: api.sessionTokens, clients })

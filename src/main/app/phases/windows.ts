@@ -98,6 +98,7 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
       canonicalPath: (path) => parts.canonicalPath(path),
       rootsOf: (environment) => late.get('git').worktrees.rootsOf(environment),
       linkedFolders: (environment) => late.get('git').worktrees.linkedFolders(environment),
+      isWorktree: (environment, folder) => late.get('git').checkout.isWorktree(environment, folder),
       views: windows.views,
       steering: windows.steering,
       shownFiles: windows.shownFiles,

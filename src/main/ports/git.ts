@@ -50,6 +50,8 @@ export interface GitCheckout {
   ): Promise<GitResult<CheckoutState, 'no-git' | 'not-a-repository' | 'unknown-checkout' | 'failed'>>
   /** Die Kennung des Worktrees `folder` der Umgebung (`.git/worktrees/<name>`), auch wenn sein Ordner schon fehlt. */
   idOfWorktree(environment: string, folder: string): Promise<GitResult<string, 'unknown-checkout'>>
+  /** Zeigt der Ordner heute wirklich auf das Repository der Umgebung zurück? Ein alter Eintrag in der Liste reicht nicht. */
+  isWorktree(environment: string, folder: string): Promise<boolean>
 }
 
 type ReviewText = { text: string } | { reason: 'unreadable' | 'binary' | 'too-large' | 'unknown-worktree' }

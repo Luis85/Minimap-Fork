@@ -144,12 +144,14 @@ it('--folder nennt den Ordner des Tokens, einen Unterordner oder einen Verweis d
     expect(await ask(folder, 'board', 'show', '--folder', same), same).toMatchObject({ ok: true })
 })
 
+const SOMEONE = ['-c', 'user.name=Test', '-c', 'user.email=test@example.org']
+
 /** Ein Projekt in echtem Git mit einem Worktree neben ihm und einem darin. */
 async function projectInGit() {
   const { repo, cli, git } = await realGitRepo()
   cpSync(join(process.cwd(), 'fixtures/workflow-tracker/tracker'), join(repo, '.scratch'), { recursive: true })
   await git('add', '.')
-  await git('-c', 'user.name=Test', '-c', 'user.email=test@example.org', 'commit', '-m', 'Anfang')
+  await git(...SOMEONE, 'commit', '-m', 'Anfang')
   const beside = `${repo}.worktrees/neben`
   const inside = `${repo}/.claude/worktrees/innen`
   await git('worktree', 'add', '-b', 'neben', beside)
@@ -165,6 +167,30 @@ it('--folder nennt einen Worktree des Projekts, neben ihm oder darin: Es geht we
   for (const other of [`${folder}.worktrees`, `${folder}.worktrees/fehlt`])
     expect(await ask(folder, 'board', 'show', '--folder', other), other).toMatchObject({ reason: 'outside-scope' })
 }, 30_000)
+
+it('--folder nennt einen gelöschten Worktree, an dessen Stelle heute etwas anderes liegt: outside-scope, und nichts ändert sich (RT4)', async () => {
+  const { folder, beside, inside, more } = await projectInGit()
+  const other = await realGitRepo()
+  await other.git(...SOMEONE, 'commit', '--allow-empty', '-m', 'Anfang')
+  const ask = await served(folder, more)
+  const replaced: Record<string, (at: string) => unknown> = {
+    'leerer Ordner': (at) => mkdirSync(at),
+    'nur Tickets': (at) => mkdirSync(join(at, '.scratch'), { recursive: true }),
+    'neues Repository': (at) => other.git('init', at),
+    Klon: (at) => other.git('clone', '--no-hardlinks', folder, at),
+    'fremder Worktree': (at) => other.git('worktree', 'add', '--detach', at)
+  }
+  for (const [name, make] of Object.entries(replaced)) {
+    rmSync(beside, { recursive: true, force: true })
+    await make(beside)
+    const before = [contentsOf(folder), contentsOf(beside)]
+    for (const named of [beside, `${beside}/`])
+      for (const call of [['show'], ['create-ticket', ...NEW]])
+        expect(await ask(folder, 'board', ...call, '--folder', named), name).toMatchObject({ reason: 'outside-scope' })
+    expect([contentsOf(folder), contentsOf(beside)], name).toEqual(before)
+  }
+  expect(await ask(folder, 'board', 'show', '--folder', inside)).toMatchObject({ ok: true })
+}, 60_000)
 
 it('--folder nennt ein eigenes Projekt im Ordner des Tokens: outside-scope, und nichts ändert sich (REL-143)', async () => {
   const folder = project()

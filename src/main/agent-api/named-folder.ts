@@ -7,7 +7,8 @@
  * Ein Worktree ist keines, sondern eine weitere Arbeitskopie desselben Projekts (ADR 0027).
  *
  * Die Worktrees, die ein Fenster beobachtet (`rootsOf`), reichen nicht: Ohne Fenster kennt die App keine. Trifft keiner
- * davon, nennt darum Git sie frisch (`linkedFolders`), mit und ohne Fenster gleich.
+ * davon, nennt darum Git sie frisch (`linkedFolders`), mit und ohne Fenster gleich. Beide Listen nennen einen gelöschten
+ * Worktree weiter; er zählt nur, wenn der Ordner heute wirklich auf dieses Repository zurückzeigt (`isWorktree`).
  */
 import { join, posix, win32 } from 'node:path'
 import type { HeldCaller } from '../../shared/agent-api/caller'
@@ -21,6 +22,8 @@ import { canonicalOf, type FolderForm } from './token-hold'
 interface NamedFolderForm extends FolderForm {
   /** Die Worktrees einer Umgebung frisch aus Git; ohne zählen nur die aus `rootsOf`. */
   linkedFolders?(environment: AbsolutePath): Promise<readonly string[]>
+  /** Ist der Ordner heute ein Worktree der Umgebung? Ohne gilt jeder, den eine der Listen nennt. */
+  isWorktree?(environment: AbsolutePath, folder: string): Promise<boolean>
   /** Ist der Ordner ein eigenes Projekt (`projectCheck`)? Ohne gilt jeder Unterordner als Teil des Projekts. */
   isProject?(folder: string): Promise<boolean>
 }
@@ -53,12 +56,30 @@ async function partOf(roots: readonly string[], asked: string, folders: NamedFol
   return true
 }
 
+/** Von den gelisteten Worktrees die, in denen der Ordner liegt und die es heute noch sind. */
+async function presentWorktrees(
+  listed: readonly string[],
+  environment: AbsolutePath,
+  asked: string,
+  folders: NamedFolderForm
+): Promise<string[]> {
+  const present = await Promise.all(
+    listed.map(async (worktree) => {
+      const root = await canonicalOf(folders, worktree)
+      if (root === undefined || !containsPath(root, asked, folders.platform)) return []
+      return (await folders.isWorktree?.(environment, root)) === false ? [] : [root]
+    })
+  )
+  return present.flat()
+}
+
 export async function belongsToCaller(folder: string, caller: HeldCaller, folders: NamedFolderForm): Promise<boolean> {
   const { environment } = caller
   const asked = await canonicalOf(folders, folder)
   if (asked === undefined) return false
   const workdir = caller.kind === 'minimap-agent' && caller.run ? [caller.run.workdir] : []
-  const known = [environment, ...workdir, ...(folders.rootsOf?.(environment) ?? [])]
-  if (await partOf(known, asked, folders)) return true
-  return partOf((await folders.linkedFolders?.(environment)) ?? [], asked, folders)
+  const present = (listed: readonly string[] = []) => presentWorktrees(listed, environment, asked, folders)
+  const watched = await present(folders.rootsOf?.(environment))
+  if (await partOf([environment, ...workdir, ...watched], asked, folders)) return true
+  return partOf(await present(await folders.linkedFolders?.(environment)), asked, folders)
 }

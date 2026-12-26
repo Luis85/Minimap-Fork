@@ -21,6 +21,7 @@ import {
   synchronize,
   acceptedReview,
   checkoutIdOfWorktree,
+  isWorktreeOf,
   createNativeFolders,
   createPrepareAgain,
   createSetupApprovals,
@@ -143,7 +144,8 @@ export function createGit(parts: GitServiceParts) {
       async idOfWorktree(environment, folder) {
         const id = await checkoutIdOfWorktree(environment, folder, gitFiles)
         return id === undefined ? { reason: 'unknown-checkout' } : { value: id }
-      }
+      },
+      isWorktree: (environment, folder) => isWorktreeOf(environment, folder, { files: gitFiles, platform })
     },
     review: {
       async head(environment, item) {
