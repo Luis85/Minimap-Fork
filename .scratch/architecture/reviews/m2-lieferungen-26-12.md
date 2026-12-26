@@ -94,3 +94,13 @@ Die übrigen zwölf sind hier ohne Aussage: Ihre Tests scheitern an Git 2.43 ode
 - **M2-61:** Der Fall wartete nach dem Neustart auf das Raster, vorn steht aber wieder der Tab „Einstellungen“. Er nimmt jetzt `restartAndOpenProject`. 15 von 15 Wiederholungen grün, davor fielen hier und beim Bau einzelne um.
 - **UHR-1:** `renderHtml` gibt die gemeinsame Uhr frei; `setup-dom.ts` fragt vor und nach jeder Datei und nennt die, die sie hält.
 - **Läufe:** Typen, Regeltests, `quality:static`, `quality:change` und die Projekte `dom`, `ssr` und `renderer-node` ganz grün.
+
+## Stand bei der Pause am 26. Dezember 2026
+
+Gelesen, ohne Befund, aber **ohne Urteil**: Die Testläufe standen an und sind wegen der Pause nicht gefahren.
+
+- **workflow-board/74 und 76**, `stand-m3` `91b2c11fb0dc7e60aa877e7ca256dd5a80d9ba5a`: Der Merge ist nachgerechnet gleich. Bilder und Import laufen als Dienste der Umgebung ohne Fenster; die geänderte Erwartung in `images.platform.test.ts` (`refused` statt `missing` hinter einem Verweis hinaus) ist strenger und steht im Ticket.
+- **REL-148, 149, 152**, `f853f10c1cd2171a65581b82089038d49319803e`: „Alle beenden“ (`861c928368`) mitgelesen.
+- **REL-155**, `213188efa8e21608eb3cf5988e508913aa0834df`: Die falsche Form von `minimap.select` kommt im Repository nicht mehr vor.
+
+Zu fahren je Paket: Typen, Regeltests, `quality:static`, `quality:change`, Unit-Tests der betroffenen Ordner und E2E.
