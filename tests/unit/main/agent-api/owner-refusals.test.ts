@@ -48,6 +48,9 @@ const NOTES = { ticket: TICKET, targets: [{ id: NOTE_ID, version: 1 }] }
 
 const MAPPING = { fields: defaultImportFields, types: {}, statuses: {} }
 
+const DRAFT = { file: 'a.bpmn', revision: 'a' }
+const WORKFLOW = { id: 'a', name: 'A', nodes: [], lanes: [], flows: [] }
+
 /** Je Operation des Kerns eine gültige Eingabe. */
 const INPUTS: Readonly<Record<string, object>> = {
   'view.windows': {},
@@ -157,6 +160,15 @@ const INPUTS: Readonly<Record<string, object>> = {
     instructions: 'Was fehlt?',
     definition: { id: 'd', name: 'D', nodes: [], lanes: [], flows: [] }
   },
+  'workflows.create': { file: 'a.bpmn', definition: WORKFLOW },
+  'workflows.save': { ...DRAFT, definition: WORKFLOW },
+  'workflows.copy': { ...DRAFT, next: 'b.bpmn', id: 'b' },
+  'workflows.rename': { ...DRAFT, next: 'b.bpmn' },
+  'workflows.archive': { ...DRAFT, archived: true },
+  'workflows.remove': DRAFT,
+  'workflows.publish': { ...DRAFT, version: '1' },
+  'workflows.restore': { ...DRAFT, next: 'b.bpmn', id: 'b' },
+  'workflows.import-draft': { text: '<a/>', file: 'b.bpmn', id: 'b', mappings: [] },
   'autopilots.events': {},
   'autopilots.list': {},
   'autopilots.propose': { name: 'A', template: 't', trigger: { event: 'pull-requests.opened' } },

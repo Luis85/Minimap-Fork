@@ -5,6 +5,7 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join, relative, sep } from 'node:path'
 import { afterEach, beforeEach, expect, it } from 'vitest'
+import { createSerially } from '@src/shared/util/serially'
 import { composeEnvironmentServices } from '@src/main/app/environment-service-parts'
 import type { ServiceCaller } from '@src/main/ports/environment-services'
 import { entryPath } from '@src/shared/brands'
@@ -47,6 +48,7 @@ const resolver = () =>
       reviewReading: { ...boardParts(world.files), reviewSources: () => undefined },
       requirementsImport: importParts(world.files),
       assistant: () => undefined,
+      projectWrites: createSerially(),
       workflowRuns: noWorkflowRuns
     },
     {

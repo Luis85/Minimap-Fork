@@ -20,6 +20,7 @@ import type { ClaudeCli } from '../../ports/claude-cli'
 import type { ClaudeData } from '../../ports/claude-data'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { EnvironmentServices } from '../../ports/environment-services'
+import type { Serially } from '../../../shared/util/serially'
 import type { FileWatcher } from '../../ports/file-watcher'
 import type { Git } from '../../ports/git'
 import type { GitFiles } from '../../ports/git-files'
@@ -159,6 +160,8 @@ export interface RouteDependencies
   images: ImageResources
   /** Die Dienste je Umgebung (agenten-zugriff/54). */
   services: EnvironmentServices
+  /** Bibliothek der Workflows, Skills und Einrichtung schreiben in dieser Warteschlange je Projekt (workflow-board/85). */
+  projectWrites: Serially
   /** Gibt dem Auflöser die Läufe je Umgebung, sobald sie mit den Routen entstanden sind (workflow-board/77). */
   connectWorkflowRuns(create: EnvironmentRuns['create']): void
   searches: FileSearch

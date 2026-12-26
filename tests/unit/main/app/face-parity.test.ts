@@ -73,6 +73,9 @@ const TICKET = '.scratch/alpha/issues/01-a.md'
 const REVIEWED = reviewedTicket('.scratch/beta/issues/07-geprueft.md', 'Geprüft')
 /** Ein Projekt mit einem Entwurf und seiner Fassung (workflow-board/73). */
 const WORKFLOWS = await workflowProject('Prüfen')
+const WORKFLOW = { file: WORKFLOWS.draft, revision: WORKFLOWS.revision }
+const VERSION = { file: WORKFLOWS.published, revision: WORKFLOWS.publishedRevision }
+const EMPTY = { id: 'neu', name: 'Neu', nodes: [], lanes: [], flows: [] }
 /** Genug eines PNG, damit der Leser es als Bild erkennt. */
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13])
 /** Ein Ticket mit Kriterien, das zweite lässt sich schließen (workflow-board/72). */
@@ -195,6 +198,15 @@ const examples: Record<Id, readonly [Input, ...Input[]]> = {
   ],
   'workflows.skill-state': [{ id: WORKFLOWS.id, version: '1' }],
   'workflows.ask-assistant': [DRAFT_QUESTION],
+  'workflows.create': [{ file: 'Neu.bpmn', definition: EMPTY }],
+  'workflows.save': [{ ...WORKFLOW, definition: WORKFLOWS.definition }],
+  'workflows.copy': [{ ...WORKFLOW, next: 'Kopie.bpmn', id: 'kopie' }],
+  'workflows.rename': [{ ...WORKFLOW, next: 'Anders.bpmn' }],
+  'workflows.archive': [{ ...WORKFLOW, archived: true }],
+  'workflows.remove': [WORKFLOW],
+  'workflows.publish': [{ ...WORKFLOW, version: '2' }],
+  'workflows.restore': [{ ...VERSION, next: 'Wieder.bpmn', id: 'wieder' }],
+  'workflows.import-draft': [{ text: WORKFLOWS.xml, file: 'Neu.bpmn', id: 'neu', mappings: [] }],
   'access.journal': [{ limit: 5 }],
   'access.grant': [{ holder: { kind: 'client', clientId: 'codex' }, level: 'control', duration: '1h' }],
   'access.pre-grant': [{ holder: { kind: 'agent', agentId: 'minimap' }, level: 'control' }],

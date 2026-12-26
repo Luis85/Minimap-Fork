@@ -23,7 +23,13 @@ import {
   type ReviewReadingParts
 } from '../workflow'
 import { readAgentProfile } from '../agent-profiles'
-import { createWorkflowAssistants, createWorkflowReadings, type WorkflowAssistantParts } from '../workflows'
+import {
+  createWorkflowAssistants,
+  createWorkflowReadings,
+  createWorkflowWritings,
+  type WorkflowAssistantParts,
+  type WorkflowWritingParts
+} from '../workflows'
 
 interface ServiceSources {
   board: BoardFeaturesParts & BoardSettingsParts & Parameters<typeof createBoardFeeds>[0]
@@ -32,6 +38,8 @@ interface ServiceSources {
   requirementsImport: Parameters<typeof createRequirementsImports>[0]
   /** Anbieter und Leasing des Assistenten der Workflows; sie entstehen erst mit den Routen. */
   assistant: WorkflowAssistantParts['runtime']
+  /** Die Warteschlange je Projekt für Bibliothek, Skills und Einrichtung. */
+  projectWrites: WorkflowWritingParts['projectWrites']
   /** Entsteht erst mit den Routen, darum erst beim Anlegen gefragt. */
   workflowRuns: EnvironmentRuns['create']
 }
@@ -46,6 +54,7 @@ function kernelServices({
   assistant,
   board,
   projectMap,
+  projectWrites,
   requirementsImport,
   reviewReading,
   workflowRuns
@@ -97,6 +106,8 @@ function kernelServices({
     workflowAssistant: { create: createWorkflowAssistants({ files: board.files, runtime: assistant, hasAgent }) },
     // Hält nichts: Jede Frage liest die Bibliothek neu.
     workflowReading: { create: createWorkflowReadings(board) },
+    // Hält nichts; geschrieben wird in der Warteschlange des Projekts.
+    workflowWriting: { create: createWorkflowWritings({ files: board.files, projectWrites, hasAgent }) },
     // Hält den Laufmonitor: Er tickt, solange die Umgebung offen ist, auch wenn niemand fragt.
     workflowRuns: { fromOpening: true, create: workflowRuns }
   }

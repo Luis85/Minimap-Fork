@@ -15,6 +15,7 @@ import { ticketCopyHandlers } from '@src/main/agent-api/board/ticket-copy-handle
 import { boardWatchHandlers } from '@src/main/agent-api/board/watch-handlers'
 import { workflowAssistantHandlers } from '@src/main/agent-api/workflows/assistant-handlers'
 import { workflowReadingHandlers } from '@src/main/agent-api/workflows/reading-handlers'
+import { workflowWritingHandlers } from '@src/main/agent-api/workflows/writing-handlers'
 import type { AccessRegister } from '@src/main/agent-api'
 import type { AgentOperationParts } from '@src/main/ipc/routes/agent-operations'
 import type { EnvironmentServices } from '@src/main/ports/environment-services'
@@ -29,6 +30,7 @@ import * as review from '@src/shared/agent-api/operations/read-the-review'
 import * as workflows from '@src/shared/agent-api/operations/read-the-workflows'
 import * as setUp from '@src/shared/agent-api/operations/set-up-the-board'
 import * as watch from '@src/shared/agent-api/operations/watch-the-board'
+import * as library from '@src/shared/agent-api/operations/write-the-workflows'
 import * as write from '@src/shared/agent-api/operations/write-the-review'
 import * as work from '@src/shared/agent-api/operations/work-with-the-board'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
@@ -59,7 +61,10 @@ const operations = [
   ...[write.boardPublishReviewNote, write.boardWithdrawObjection, write.boardRemoveReviewNote],
   ...[write.boardHandOffReviewNotes, write.boardConfirmReviewNotes, write.boardReopenConfirmedNotes],
   ...[workflows.workflowsList, workflows.workflowsOpen, workflows.workflowsVersion],
-  ...[workflows.workflowsInspect, workflows.workflowsExportFile, workflows.workflowsSkillState]
+  ...[workflows.workflowsInspect, workflows.workflowsExportFile, workflows.workflowsSkillState],
+  ...[library.workflowsCreate, library.workflowsSave, library.workflowsCopy, library.workflowsRename],
+  ...[library.workflowsArchive, library.workflowsRemove, library.workflowsPublish, library.workflowsRestore],
+  ...[library.workflowsImportDraft]
 ] as const
 
 /** Das Tor über diesen Diensten; ohne Register hat jeder jede Stufe. */
@@ -86,7 +91,8 @@ export function gateOfBoard(
       ...boardReviewWriteHandlers({ services }),
       ...ticketCopyHandlers({ services, ticketCopies }),
       ...workflowReadingHandlers({ services }),
-      ...workflowAssistantHandlers({ services })
+      ...workflowAssistantHandlers({ services }),
+      ...workflowWritingHandlers({ services })
     },
     access
   })

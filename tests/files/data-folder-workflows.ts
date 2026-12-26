@@ -2,6 +2,7 @@
  * Die Zeilen der Operationen `workflows.*` für die Suite über Minimaps Datenordner (`data-folder-operations.ts`,
  * workflow-board/73): wie jede fragt und woran die Probe sieht, dass sie etwas aus dem Ordner nennt.
  */
+import { workflow } from '../support/autopilot-world'
 import { workflowProject } from '../support/workflow-project'
 import type { OperationRow } from './data-folder-operations'
 import { SECRET_NAME, type DataFolderWorld } from './data-folder-world'
@@ -38,6 +39,20 @@ const inLibrary = (
 
 const { xml } = await workflowProject('Import')
 
+const draftOf = ({ draft, revision }: Pick<Project, 'draft' | 'revision'>) => ({ file: draft, revision })
+
+/** Je Verb eine schreibende Operation der Bibliothek mit ihrer Eingabe. */
+const writes = <Verb extends string>(
+  gateOver: GateOver,
+  inputs: Readonly<Record<Verb, (project: Project) => object>>
+) =>
+  Object.fromEntries(
+    Object.entries<(project: Project) => object>(inputs).map(([verb, inputOf]) => [
+      `workflows.${verb}`,
+      inLibrary(gateOver, `workflows.${verb}`, inputOf, () => true)
+    ])
+  ) as { [Id in `workflows.${Verb}`]: OperationRow }
+
 export const workflowRows = (gateOver: GateOver) =>
   ({
     'workflows.list': inLibrary(
@@ -70,5 +85,17 @@ export const workflowRows = (gateOver: GateOver) =>
       'workflows.skill-state',
       ({ id }) => ({ id, version: '1' }),
       ({ name, removable }) => name !== null || (removable as object[]).length > 0
-    )
+    ),
+    // Schreiben (workflow-board/85): Die Antwort gelingt nur, wenn die Bibliothek offen liegt.
+    ...writes(gateOver, {
+      create: () => ({ file: 'Neu.bpmn', definition: { ...workflow('Neu'), id: 'neu' } }),
+      save: ({ definition, ...one }) => ({ ...draftOf(one), definition }),
+      copy: (one) => ({ ...draftOf(one), next: 'Kopie.bpmn', id: 'kopie' }),
+      rename: (one) => ({ ...draftOf(one), next: 'Anders.bpmn' }),
+      archive: (one) => ({ ...draftOf(one), archived: true }),
+      remove: (one) => draftOf(one),
+      publish: (one) => ({ ...draftOf(one), version: '2' }),
+      restore: (one) => ({ file: one.published, revision: one.publishedRevision, next: 'Wieder.bpmn', id: 'wieder' }),
+      'import-draft': () => ({ text: xml, file: 'Neu.bpmn', id: 'neu', mappings: [] })
+    })
   }) satisfies Readonly<Record<string, OperationRow>>

@@ -11,10 +11,9 @@ import {
   workflowsSkillState,
   workflowsVersion
 } from '../../../shared/agent-api/operations/read-the-workflows'
-import type { ExportRequest, LibraryProblem } from '../../../shared/contract/workflows'
+import { WORKFLOW_FOLDER, type ExportRequest, type LibraryProblem } from '../../../shared/contract/workflows'
 import type { SkillStatus } from '../../../shared/workflows/skill'
 import type { WindowConnection } from '../../ports/connection'
-import { WORKFLOW_FOLDER } from '../../workflows'
 import type { AgentOperationParts } from './agent-operations'
 import { askOperation, askWithField } from './gate-answers'
 

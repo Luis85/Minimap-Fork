@@ -3,6 +3,7 @@
  * mit den Sandbox-Projekten. Ohne Fenster (`headless`) steht hier das leere Verzeichnis des Autopilots.
  */
 import { createImageResources } from '../../page/image-resources'
+import { createSerially } from '../../../shared/util/serially'
 import { pathPlatformFor } from '../../../shared/path-containment'
 import { disposeAll } from '../../lifecycle'
 import { workflowConfigOf, type ReviewSources } from '../../workflow'
@@ -46,6 +47,8 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
   /** Der Anbieter der Assistenten und die Vorschau je Fenster; ebenso erst mit den Routen. */
   let assistant: AssistantRuntime | undefined
   let previews: PreviewWatch | undefined
+  // Bibliothek der Workflows, Skills und Einrichtung schreiben je Projekt nacheinander, über Fenster und CLI.
+  const projectWrites = createSerially()
   // Die Dienste je Umgebung (agenten-zugriff/54); sie enden mit ihr, spätestens mit der App.
   const services = own(
     composeEnvironmentServices(
@@ -83,6 +86,7 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
           },
           pathPlatform: pathPlatformFor(platform.id)
         },
+        projectWrites,
         assistant: () => assistant,
         workflowRuns: (environment) => late.get('workflowRuns')(environment)
       },
@@ -208,7 +212,18 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
     services.environmentOpened()
   }
   return {
-    ...{ windows, registry, services, connectWorkflowRuns, images, agentApi, sandboxes, opener, diagnostics },
+    ...{
+      windows,
+      registry,
+      services,
+      projectWrites,
+      connectWorkflowRuns,
+      images,
+      agentApi,
+      sandboxes,
+      opener,
+      diagnostics
+    },
     connectExtensions: (running: RunningExtensions) => void (extensions = running),
     connectReview: (sources: ReviewSources) => void (review = sources),
     connectAssistant: (runtime: AssistantRuntime) => void (assistant = runtime),

@@ -23,6 +23,7 @@ import type { TicketImages } from './ticket-images'
 import type { WorkflowAssistant } from './workflow-assistant'
 import type { WorkflowReading } from './workflow-reading'
 import type { WorkflowRuns } from './workflow-runs'
+import type { WorkflowWriting } from './workflow-writing'
 
 /** Die Dienste des Kerns mit ihrem Namen. */
 export interface KernelServices {
@@ -52,6 +53,8 @@ export interface KernelServices {
   workflowAssistant: WorkflowAssistant
   /** Bibliothek, Fassungen und Export der Workflows und ihr Zustand als Skill (workflow-board/73). */
   workflowReading: WorkflowReading
+  /** Workflows anlegen, ändern, veröffentlichen und löschen (workflow-board/85). */
+  workflowWriting: WorkflowWriting
   /** Die Workflow-Läufe mit ihrem Monitor, der mit der offenen Umgebung entsteht (workflow-board/77). */
   workflowRuns: WorkflowRuns
 }

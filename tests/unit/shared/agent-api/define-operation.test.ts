@@ -151,6 +151,15 @@ describe('defineOperation (agenten-zugriff/14)', () => {
       'workflows.export-file',
       'workflows.skill-state',
       'workflows.ask-assistant',
+      'workflows.create',
+      'workflows.save',
+      'workflows.copy',
+      'workflows.rename',
+      'workflows.archive',
+      'workflows.remove',
+      'workflows.publish',
+      'workflows.restore',
+      'workflows.import-draft',
       'access.journal',
       'access.grant',
       'access.pre-grant',
@@ -230,13 +239,14 @@ describe('die Merkmale (agenten-zugriff/40)', () => {
     expect(isMcpTool(stream)).toBe(false)
   })
 
-  it('im Katalog löschen nur Vorlagen, Prüfverlauf und Entwürfe von Notizen endgültig, und nur, wer Zugriff hat und bekommt, was wontfix ist, Vorlagen im Profil und die Prüfnotizen des Menschen sind nur für ihn (agenten-zugriff/44, workflow-board/72, 81, 82)', () => {
+  it('im Katalog löschen nur Vorlagen, Prüfverlauf, Entwürfe von Notizen und von Workflows endgültig, und nur, wer Zugriff hat und bekommt, was wontfix ist, Vorlagen im Profil und die Prüfnotizen des Menschen sind nur für ihn (agenten-zugriff/44, workflow-board/72, 81, 82, 85)', () => {
     // Bewusst wörtlich: Wer eins der Merkmale vergibt, trägt die Kennung hier ein.
     expect(AGENT_OPERATIONS.filter((one) => traitsOf(one).destructive).map(({ id }) => id)).toEqual([
       'board.set-review-history',
       'board.delete-template',
       'board.delete-local-template',
-      'board.remove-review-note'
+      'board.remove-review-note',
+      'workflows.remove'
     ])
     expect(AGENT_OPERATIONS.filter((one) => traitsOf(one).humanOnly).map(({ id }) => id)).toEqual([
       'board.set-status',

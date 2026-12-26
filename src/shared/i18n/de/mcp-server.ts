@@ -148,7 +148,6 @@ export const mcpServer = {
       'no-folder': 'ohne Ordner',
       blocked: 'Ordner gesperrt',
       outside: 'außerhalb des Ordners',
-      exists: 'schon vorhanden',
       'no-template': 'Vorlage fehlt',
       'not-json': 'kein JSON',
       'invalid-manifest': 'Manifest ungültig',

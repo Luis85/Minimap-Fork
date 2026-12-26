@@ -21,6 +21,7 @@ import type { ReviewReading } from '@src/main/ports/review-reading'
 import type { ReviewWriting } from '@src/main/ports/review-writing'
 import type { WorkflowReading } from '@src/main/ports/workflow-reading'
 import type { WorkflowRuns } from '@src/main/ports/workflow-runs'
+import type { WorkflowWriting } from '@src/main/ports/workflow-writing'
 import { createProjectMaps, type ProjectMapParts } from '@src/main/project-map'
 import {
   createAgentBoard,
@@ -38,7 +39,13 @@ import {
   workflowDefaults,
   type ReviewSources
 } from '@src/main/workflow'
-import { createWorkflowAssistants, createWorkflowReadings, type AssistantRuntime } from '@src/main/workflows'
+import {
+  createWorkflowAssistants,
+  createWorkflowReadings,
+  createWorkflowWritings,
+  type AssistantRuntime
+} from '@src/main/workflows'
+import { createSerially, type Serially } from '@src/shared/util/serially'
 import type { BoardState } from '@src/main/workflow/board'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import type { ViewWithChanges } from '@src/shared/workflow/worktree-tickets'
@@ -153,6 +160,11 @@ const noReviewWriting: ReviewWriting = {
 const noWorkflows: WorkflowReading = {
   ...{ list: unasked, open: unasked, version: unasked, inspect: refuse, exportFile: unasked, skillState: unasked }
 }
+/** Kein Test über diesem Auflöser schreibt Workflows. */
+const noWorkflowWriting: WorkflowWriting = {
+  ...{ create: unasked, save: unasked, copy: unasked, rename: unasked, archive: unasked, remove: unasked },
+  ...{ publish: unasked, restore: unasked, importDraft: unasked }
+}
 const noMap: ProjectMap = { map: refuse, plans: unasked }
 /** Kein Test über diesem Auflöser fragt die Läufe. */
 export const noWorkflowRuns = (): SharedService<WorkflowRuns> => ({
@@ -189,6 +201,7 @@ export const servicesOf = (
       quickAcceptance: { create: () => ({ for: () => noQuick }) },
       workflowAssistant: { create: () => ({ for: () => ({ ask: unasked }) }) },
       workflowReading: { create: () => ({ for: () => noWorkflows }) },
+      workflowWriting: { create: () => ({ for: () => noWorkflowWriting }) },
       workflowRuns: { create: noWorkflowRuns },
       ...given
     },
@@ -209,6 +222,8 @@ export const boardServicesOver = (
       review?: ReviewSources
       /** Womit der Assistent der Workflows ein Modell fragt; ohne ist er `unavailable`. */
       assistant?: AssistantRuntime
+      /** Die Warteschlange je Projekt, wenn der Test sie teilt. */
+      projectWrites?: Serially
       /** Was ein Import liest; ohne ist jede Quelle leer. */
       markdownSource?: MarkdownSource
       /** Die Uhr der Rücknahmen, sonst die des Systems. */
@@ -244,7 +259,14 @@ export const boardServicesOver = (
       hasAgent: async () => false
     })
   },
-  workflowReading: { create: createWorkflowReadings(parts) }
+  workflowReading: { create: createWorkflowReadings(parts) },
+  workflowWriting: {
+    create: createWorkflowWritings({
+      files: parts.files,
+      projectWrites: parts.projectWrites ?? createSerially(),
+      hasAgent: async () => false
+    })
+  }
 })
 
 const silent = () => ({ dispose: () => {} })

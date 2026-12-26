@@ -27,6 +27,7 @@ import { showHandlers, type ShowHandlerParts } from './show/handlers'
 import { viewHandlers, type ViewHandlerParts } from './view/handlers'
 import { workflowAssistantHandlers, type WorkflowAssistantHandlerParts } from './workflows/assistant-handlers'
 import { workflowReadingHandlers, type WorkflowReadingHandlerParts } from './workflows/reading-handlers'
+import { workflowWritingHandlers, type WorkflowWritingHandlerParts } from './workflows/writing-handlers'
 
 /**
  * Was die Handler aus dem Kern brauchen: Anwendungsfall 1 den Stand der Ansicht je Fenster (agenten-zugriff/08),
@@ -55,6 +56,7 @@ export type AgentApiHandlerParts = ViewHandlerParts &
   TicketCopyHandlerParts &
   WorkflowReadingHandlerParts &
   WorkflowAssistantHandlerParts &
+  WorkflowWritingHandlerParts &
   AccessHandlerParts & { autopilots: AutopilotHandlerParts }
 
 export function agentApiHandlers(parts: AgentApiHandlerParts): OperationHandlers<KernelOperations> {
@@ -78,6 +80,7 @@ export function agentApiHandlers(parts: AgentApiHandlerParts): OperationHandlers
     ...ticketCopyHandlers(parts),
     ...workflowReadingHandlers(parts),
     ...workflowAssistantHandlers(parts),
+    ...workflowWritingHandlers(parts),
     ...accessHandlers(parts),
     ...eventHandlers(parts)
   }
