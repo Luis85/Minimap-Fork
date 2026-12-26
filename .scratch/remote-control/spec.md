@@ -9,6 +9,7 @@ Der heutige Stand (Kopplung, HTTPS, Rechte, bedienbare Sessions) steht in [docs/
 
 ## Pläne
 
+- [Remote Control per CLI](specs/cli-server.md) · Server im Kern von #369, Rechte je Projekt und Live-Updates.
 - [Ausbau](specs/ausbau.md): alle laufenden Sessions, Pull Requests mit Details, native Sessions starten, bessere Ansicht für Sessions, die nur lesbar sind.
 
 ## Abgrenzung

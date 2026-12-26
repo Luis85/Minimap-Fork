@@ -61,6 +61,8 @@ flowchart LR
 - Ein Operationskatalog trägt jede Tür, auch das Fenster ruft Fachliches darüber; im Vertrag bleibt, was nur ein Fenster kann (Nutzer, 24.12.2026; prüft: niemand).
 - Agenten bekommen einen einzigen Server `minimap` ([ADR 0047](adr/0047-ein-server-minimap-fuer-agenten-api-und-interaktionen.md); Nutzer, 22.12.2026; prüft: niemand).
 
+Im ausdrücklich gewählten Remote-Control-Modus darf der Mensch am lokalen Terminal Geräte koppeln und Rechte pro ausgewähltem Projekt vergeben. Gewöhnliches `minimap serve` bleibt unverändert. Der LAN-Zugang führt als `device` durch das Tor desselben Kerns ([ADR 0063](adr/0063-remote-control-am-lokalen-terminal.md)).
+
 ### Ebene 3: Schichten im Kern und im Fenster
 
 ```mermaid
@@ -225,6 +227,7 @@ flowchart LR
 | Der Kern bietet HTTP, API, CLI und MCP; die Oberfläche ist nur ein Client | ein Katalog der Agenten-API (`src/shared/agent-api/catalog.ts`) für Ansicht, Zeigen, Autopiloten, ECS und Interaktionsseiten; das Fenster über den eigenen Vertrag; fünf Türen mit vier Arten der Anmeldung | im Bau | agenten-zugriff/24, 28 |
 | Kern ohne Fenster mit API | ohne Fenster läuft nur `minimap autopilot`, ohne Türen; im Spike läuft dieser Kern samt lokaler Tür auch unter reinem Node | geplant | agenten-zugriff/31 bis 37 |
 | CLI kann, was die App kann | Client der Agenten-API mit den Operationen ihres Katalogs, die der Interaktionsseiten nur in eigenen Sessions, dazu `minimap autopilot` | im Bau | kein Ticket |
+| Remote Control am Terminal | Die Handyseite nutzt heute die Freigabe der App. Projektgebundene Terminalfreigabe und Anbindung an das Gerätetor fehlen. | geplant | [remote-control/84–94](../.scratch/remote-control/specs/cli-server.md) |
 | HTTP auf Loopback über die API | MCP über HTTP auf Loopback; Remote Control mit eigenen Pfaden im LAN | geplant | kein Ticket |
 | Harness-Laufzeit für jede native Session | zwei Ports (`NativeAgentProvider`, `AgentTurns`) über einem Startdienst; Inbox, Antworten ohne Schreibrecht und der Autopilot mit einem anderen Anbieter als der Vorgabe gehen über `AgentTurns` | geplant | kein Ticket |
 | Agent-Runtime über der Harness-Laufzeit | der mitgelieferte Agent mit Takt, Journal und Gedanken über `AgentTurns` (`src/shared/agents/`, `src/main/agents/`); noch nicht über Harness und Session-Register | im Bau | agents-actors-and-personas/71, 75 bis 78 |
@@ -250,6 +253,8 @@ flowchart LR
 | Baut der Vertrag auf der Domäne auf und nie umgekehrt? | Ja | geteilte-domaene/04 |
 
 ### Verlauf
+
+- 2026-12-26: #384 ergänzt die lokale Gerätefreigabe für ausgewählte Projekte ohne Fenster ([ADR 0063](adr/0063-remote-control-am-lokalen-terminal.md)). Anlass ist die Ersteinrichtung auf einem Rechner ohne Desktop.
 
 - 2026-12-25: Der App-Rahmen wird eine Hülle (Nutzer; ADR 0060): acht Regionen, Ansichtsregister, Vertrag zwischen Ansicht und Rahmen, alle Fachbereiche als feste Kern-Erweiterungen, vier Ausnahmen nur für den Kern. Erstes Inkrement sind Register, Vertrag, Felder und rechte Leiste, danach „weiter oder parken“. Grund: Heute ändert jede neue Ansicht den Rahmen. Geprüft ist nur dieses Thema, darum bleibt der Stand oben unverändert.
 - 2026-12-25: ADR 0059 „Kern ohne Fenster mit lokaler Tür“ trägt die Entscheidungen zum ersten Inkrement (E13 bis E24, mit E85, E98 und E256); neu festgelegt ist nur der Name `minimap token grant` (agenten-zugriff/31).
