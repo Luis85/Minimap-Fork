@@ -4,6 +4,7 @@
  */
 import type { AbsolutePath } from '../../shared/brands'
 import type { ImplOf } from '../../shared/capabilities'
+import type { RemoteUpdate } from '../../shared/remote/update'
 import type { RecentEnvironment } from '../../shared/environment'
 import type { PathPlatform } from '../../shared/path-containment'
 import type { PromptTextOf } from '../../shared/prompts/text-of'
@@ -77,8 +78,10 @@ export interface RemoteSources {
   /** Der lokale Server; fehlt er, lässt sich nichts freigeben. */
   host?: RemoteControl | undefined
   profile: string
-  /** Nimmt entgegen, wo sich nachsehen lässt, ob Nachrichten warten (64); die jüngste Freigabe gilt. */
-  messagesWait?: ((any: () => boolean) => void) | undefined
+  /** Nimmt entgegen, wo die laufende Freigabe steht und ob in ihr Nachrichten warten (64); die jüngste gilt. */
+  shared?: ((current: () => { messageWaits(): boolean } | undefined) => void) | undefined
+  /** Was der Dienst beim Entwickeln zum letzten Update sagt (122); ohne ihn nichts. */
+  updateNews?: (() => RemoteUpdate) | undefined
   /** Öffnet die App ihre Projekte nach einem Update selbst wieder (121): erfüllt, wenn das geschehen ist. */
   projectsOpened?: Promise<unknown> | undefined
   /** Ob die Freigabe mit der App beginnt (Einstellung `remoteControlAutoStart`). */

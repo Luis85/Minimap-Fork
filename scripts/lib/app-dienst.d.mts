@@ -7,22 +7,36 @@ export interface Check {
   conclusion: string | null
   started: string | null
 }
-export type Next = { target?: string; reason?: string }
+export type Held = 'branch' | 'changes' | 'commits' | 'rewritten' | 'dependencies' | 'paused'
+export type Next = { target?: string; held?: Held; reason?: string }
+export interface Known {
+  failed?: { target: string; running: string } | undefined
+  held?: Held | undefined
+}
+export interface App {
+  ended: Promise<number>
+  end: () => Promise<void>
+}
 export declare const LOOK_MS: number
 export declare const LEAVE_MS: number
+export declare const TRIAL_MS: number
 export declare function verdictOf(checks: readonly Check[]): Verdict
 export declare function nextVersion(
   from: {
     git: (args: string[]) => { status: number | null; stdout: string }
     verdict: (commit: string) => Verdict | Promise<Verdict>
   },
-  branches: { remote: string; local: string }
+  branches: { remote: string; local: string; failed?: string | undefined }
 ): Promise<Next>
 export declare function keepRunning(parts: {
-  next: () => Promise<Next>
-  apply: (target: string) => void | Promise<void>
-  start: () => { ended: Promise<number> } | Promise<{ ended: Promise<number> }>
+  next: (failed: string | undefined) => Promise<Next>
+  apply: (target: string) => string | Promise<string>
+  back: (commit: string) => void | Promise<void>
+  start: () => App | Promise<App>
+  expected: () => boolean
+  probe: () => Promise<'yes' | 'no' | 'offline'>
   request: { put(target: string): void; drop(): void; pending(): boolean }
+  state: { read(): Known; write(known: Known): void }
   wait: (ms: number) => Promise<void>
   now: () => number
   say: (text: string) => void

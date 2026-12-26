@@ -171,8 +171,9 @@ it('meldet dem offenen Chat, wenn etwas wartet, und nimmt höchstens zehn', asyn
 })
 
 it('sagt der App, ob noch eine Nachricht wartet, auch eine pausierte (remote-control/121)', async () => {
-  let waits = () => false
-  const { send, report, settle, act, read } = await running({ messagesWait: (any) => void (waits = any) })
+  let share: () => { messageWaits(): boolean } | undefined = () => undefined
+  const waits = () => share()?.messageWaits()
+  const { send, report, settle, act, read } = await running({ shared: (current) => void (share = current) })
   expect(waits()).toBe(false)
   await send('Danach')
   expect(waits()).toBe(true)

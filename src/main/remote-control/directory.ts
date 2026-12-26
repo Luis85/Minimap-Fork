@@ -47,7 +47,7 @@ export function directory(
   const projects = projectIds(remote, current, nameOf)
   const readsImages = imageModels(sources.clock)
   const waiting = waitingMessages()
-  sources.messagesWait?.(() => current() && waiting.any())
+  sources.shared?.(() => (current() ? { messageWaits: waiting.any } : undefined))
   const favorites = remoteFavorites(sources.favorites, (id) => targetOf(id)?.session, current)
   /** Die Zeile der Session; an einem nativen Chat stehen sein Projekt und, woraus er entstand. */
   function ownRow(target: RemoteTarget): RemoteRow {
@@ -220,6 +220,7 @@ export function directory(
       return current() && targetOf(id) ? page : undefined
     },
     projects: projectSwitcher({ sources, remote, projects, current }),
+    update: () => sources.updateNews?.() ?? {},
     starts,
     ideas: remoteIdeas(publisher, ideaOf),
     pulls: {

@@ -4,7 +4,7 @@ Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
 **Gelesen bis:** `projektleitung.md` vom 26.12.2026 (Feedback bis FB-010)
 
-**In Arbeit:** 122
+**In Arbeit:** 124
 
 ## Ausfall am 26.12.2026, 15:53 bis 16:15 Uhr
 
@@ -14,10 +14,13 @@ Ein Testlauf der Umsetzung brauchte den Speicher auf, und der Kernel beendete di
 
 | Ticket | Stand | Neustart nötig |
 | --- | --- | --- |
+| 122 | gebaut, wartet auf die CI; eine Frage offen, siehe unten | erst mit dem Dienst (126) |
 | 121 | gebaut, wartet auf die CI; Rezept zum Einrichten: `docs/howto/app-dienst.md` (macht 126) | ja, die App muss den neuen Stand einmal von Hand bekommen |
 | 200 | gebaut, wartet auf die CI | ja, sonst lehnt die laufende App weiter ab |
 | 95, 96, 97 | in der Prüfspalte, `Entwurf grün` | ja |
 
 ## Fragen an den Nutzer
 
-Keine.
+1. **122, Chats nach einem Rückfall:** Startet eine neue Fassung nicht und läuft wieder die vorige, kann diese die Chats manchmal nicht lesen, weil die neue ihr Format erweitert hat. Verloren geht nichts, aber die nativen Chats fehlen, bis eine neuere Fassung läuft.
+   - **Empfohlen:** Der Dienst hebt vor jedem Update eine Kopie der Chats auf und setzt sie beim Rückfall ein. Dann sind die Chats sofort da; es fehlt höchstens, was in den zwei Minuten der gescheiterten Fassung entstand (es bleibt als Datei liegen).
+   - Oder so lassen, wie es jetzt gebaut ist.

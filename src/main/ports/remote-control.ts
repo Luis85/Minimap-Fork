@@ -29,6 +29,7 @@ import type {
   RemotePullSessions,
   RemoteWaiting
 } from '../../shared/remote/pulls'
+import type { RemoteUpdate } from '../../shared/remote/update'
 import type { Logger } from './logger'
 
 /**
@@ -112,6 +113,8 @@ export interface RemoteChat {
   ): Promise<RemoteReceipt>
   act(input: RemoteAction, authorized: () => boolean): Promise<RemoteReceipt>
   projects: RemoteProjects
+  /** Was zum letzten Update der App zu sagen ist (remote-control/122); beim Entwickeln, sonst leer. */
+  update(): RemoteUpdate
   starts: RemoteStarts
   ideas: RemoteIdeas
   pulls: RemotePulls

@@ -25,3 +25,8 @@ it('nennt und öffnet geschlossene Projekte nur mit dem Recht zu starten', async
   expect((await call('/switcher', { ...order, path: '/home' })).status).toBe(400)
   expect(projects.open).toHaveBeenCalledOnce()
 })
+
+it('sagt jedem gekoppelten Gerät, wie es um das Update der App steht', async () => {
+  const { call } = await pairedDevice(fakeRemoteChat({ update: () => ({ held: 'dependencies' }) }), cleanups, {})
+  expect(await call('/update')).toEqual({ status: 200, data: '{"held":"dependencies"}' })
+})

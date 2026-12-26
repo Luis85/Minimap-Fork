@@ -8,7 +8,8 @@
  */
 import { execFile, spawn, spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readdirSync, readFileSync, readlinkSync, rmSync, writeFileSync } from 'node:fs'
-import { homedir } from 'node:os'
+import { request } from 'node:https'
+import { homedir, networkInterfaces } from 'node:os'
 import { basename, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs, promisify } from 'node:util'
@@ -21,6 +22,14 @@ const unitFile = join(xdg('XDG_CONFIG_HOME', '.config'), 'systemd', 'user', UNIT
 const state = join(xdg('XDG_STATE_HOME', '.local', 'state'), 'minimap-app')
 const paused = join(state, 'angehalten')
 const requested = join(state, 'vorgemerkt')
+/** Schreibt die App: Remote Control beginnt mit ihr, die Handyseite muss nach dem Start also antworten. */
+const answering = join(state, 'handy')
+/** Schreibt der Dienst: was die App dem Handy zum Update sagt. */
+const told = join(state, 'zustand.json')
+/** Wie `PORT` in `src/main/adapters/remote-control/index.ts`. */
+const PHONE_PORT = 47831
+/** So lange darf die App nach der Bitte, sich zu beenden, noch brauchen. */
+const END_MS = 30_000
 
 const say = (text) => console.log(text)
 /** @returns {never} */
@@ -101,6 +110,36 @@ function alreadyIn(worktree) {
     })
 }
 
+/** Ob die Handyseite an einer Adresse dieses Rechners antwortet; ihr Zertifikat ist selbst ausgestellt. */
+async function probe() {
+  const addresses = Object.values(networkInterfaces()).flatMap((all) => all ?? [])
+  const own = addresses.filter(({ family, internal }) => family === 'IPv4' && !internal)
+  if (!own.length) return 'offline'
+  const answers = await Promise.all(own.map(({ address }) => answersAt(address)))
+  return answers.includes(true) ? 'yes' : 'no'
+}
+const answersAt = (address) =>
+  new Promise((done) => {
+    const options = { method: 'HEAD', rejectUnauthorized: false, timeout: 3_000 }
+    const call = request(`https://${address}:${PHONE_PORT}/health`, options, (answer) => {
+      answer.resume()
+      done(answer.statusCode === 204)
+    })
+    call.on('timeout', () => call.destroy())
+    call.on('error', () => done(false))
+    call.end()
+  })
+
+function readState() {
+  try {
+    const { failed, held } = JSON.parse(readFileSync(told, 'utf8'))
+    return { failed, held }
+  } catch {
+    // Noch nichts geschehen oder nicht lesbar: Dann weiß der Dienst von keinem gescheiterten Stand.
+    return {}
+  }
+}
+
 async function run() {
   const { worktree, branch: remote, local } = values
   if (!worktree || !remote || !local) return fail('„lauf“ ruft nur der Dienst auf.')
@@ -160,18 +199,27 @@ async function run() {
     wait,
     now: Date.now,
     stop: signal,
-    async next() {
-      if (existsSync(paused)) return { reason: 'Updates sind angehalten' }
+    async next(failed) {
+      if (existsSync(paused)) return { held: 'paused' }
       await command(
         'git',
         ['fetch', '--quiet', 'origin', `+refs/heads/${remote}:refs/remotes/origin/${remote}`],
         options
       )
-      return nextVersion({ git, verdict }, { remote, local })
+      return nextVersion({ git, verdict }, { remote, local, failed })
     },
     async apply(target) {
+      const previous = git(['rev-parse', 'HEAD']).stdout.trim()
       await command('git', ['merge', '--ff-only', '--quiet', target], options)
+      return previous
     },
+    async back(commit) {
+      // `--keep` verwirft nichts, was jemand inzwischen geändert hat, sondern bricht ab.
+      await command('git', ['reset', '--keep', '--quiet', commit], options)
+    },
+    expected: () => existsSync(answering),
+    probe,
+    state: { read: readState, write: (known) => writeFileSync(told, JSON.stringify(known)) },
     request: {
       put: (target) => writeFileSync(requested, target),
       drop: () => rmSync(requested, { force: true }),
@@ -181,9 +229,9 @@ async function run() {
       // Bildschirm und Sitzung können sich seit dem Start des Dienstes geändert haben; sein `PATH` gilt weiter.
       const { PATH } = process.env
       /** @type {NodeJS.ProcessEnv} */
-      const env = { ...process.env, ...(await desktop()), PATH, MINIMAP_UPDATE_REQUEST: requested }
+      const env = { ...process.env, ...(await desktop()), PATH, MINIMAP_UPDATE_FOLDER: state }
       delete env.NODE_ENV
-      if (signal.aborted) return { ended: Promise.resolve(0) }
+      if (signal.aborted) return { ended: Promise.resolve(0), end: async () => {} }
       say(`Starte ${git(['rev-parse', '--short', 'HEAD']).stdout.trim()}`)
       const app = spawn('npm', ['run', 'dev'], { cwd: worktree, env, stdio: 'inherit' })
       child = app
@@ -191,7 +239,17 @@ async function run() {
         app.on('error', () => done(1))
         app.on('exit', (code) => done(code ?? 1))
       })
-      return { ended }
+      async function end() {
+        const running = () => app.pid !== undefined && app.exitCode === null && app.signalCode === null
+        for (const name of /** @type {const} */ (['SIGTERM', 'SIGKILL'])) {
+          if (!running() || !app.pid) return
+          process.kill(appUnder(app.pid) ?? app.pid, name)
+          await Promise.race([ended, wait(END_MS)])
+        }
+        // Eine zweite Fassung daneben schriebe in dieselben Sessions: Dann endet lieber der Dienst.
+        if (running()) throw Error('Die App ließ sich nicht beenden')
+      }
+      return { ended, end }
     }
   })
 }

@@ -80,14 +80,15 @@ export function composeSurface(
   })
 
   const appMenu = () => late.get('menu')
-  let messageWaits = () => false
+  let share: () => { messageWaits(): boolean } | undefined = () => undefined
   const request = parts.updateRequest
   let opened = () => {}
   const projectsOpened = new Promise<void>((done) => (opened = done))
-  // Ohne den Dienst öffnet der Nutzer seine Projekte, und niemand fragt nach wartenden Nachrichten.
+  // Ohne den Dienst öffnet der Nutzer seine Projekte, und niemand fragt nach der Freigabe.
   const aroundUpdate = request && {
     projectsOpened,
-    messagesWait: (any: () => boolean) => void (messageWaits = any)
+    shared: (current: typeof share) => void (share = current),
+    updateNews: request.news
   }
   startWhenReady(
     shell,
@@ -99,8 +100,7 @@ export function composeSurface(
       routeRequests: () =>
         routeRequests({ parts, base, core, window, work, router, preview, hosted, appMenu, aroundUpdate }),
       followUpdate:
-        request &&
-        quietUpdateOf({ request, base, core, window, work, quitting, messageWaits: () => messageWaits(), opened }),
+        request && quietUpdateOf({ request, base, core, window, work, quitting, share: () => share(), opened }),
       menuParts: {
         ...{ menus: parts.menus, platform, appFiles, settings, opener, broadcast, diagnostics, host: system },
         ...{ windows, registry, language, claudeReady, log, claudeCalls: core.claudeCalls, events: localEvents }

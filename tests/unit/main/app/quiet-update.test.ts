@@ -11,16 +11,23 @@ const a = absolutePath('/a')
 const b = absolutePath('/b')
 
 async function follow({ stored = [] as (typeof a)[], waiting = false } = {}) {
-  const state = { waiting, busy: undefined as Busy | undefined, open: [] as (typeof a)[], quitting: false }
+  const state = {
+    waiting,
+    busy: undefined as Busy | undefined,
+    open: [] as (typeof a)[],
+    quitting: false,
+    sharing: false
+  }
   const start = { pageId: 1 }
   const parts = {
-    request: { waiting: () => state.waiting, accept: vi.fn() },
+    request: { waiting: () => state.waiting, accept: vi.fn(), phoneExpected: vi.fn() },
     projects: { read: () => stored, save: vi.fn() },
     registry: {
       environmentPages: () => state.open.map((path) => ({ environment: { path }, page: {} })),
       startPage: () => (state.open.length ? null : start)
     },
     opened: vi.fn(),
+    sharing: () => state.sharing,
     busy: vi.fn(async () => state.busy),
     quitting: {
       isQuitting: () => state.quitting,
@@ -91,4 +98,14 @@ it('endet mit der App', async () => {
   state.waiting = true
   await look(3)
   expect(busy).not.toHaveBeenCalled()
+})
+
+it('sagt dem Dienst, ob das Handy nach dem Start antworten muss, aber nicht, dass die Freigabe beim Beenden endet', async () => {
+  const { state, look, request } = await follow()
+  state.sharing = true
+  await look(2)
+  state.quitting = true
+  state.sharing = false
+  await look()
+  expect(request.phoneExpected.mock.calls).toEqual([[true]])
 })

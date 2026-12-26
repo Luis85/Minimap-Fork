@@ -15,7 +15,22 @@ export const LOOK_MS = 120_000
 export const LEAVE_MS = 120_000
 /** Lief sie so lange, war der Start gelungen: Der nächste Absturz zählt wieder als erster. */
 const STEADY_MS = 60_000
-const PAUSES_MS = [5_000, 30_000, 90_000, 300_000]
+/** So oft nacheinander versucht er einen Stand, der nicht läuft; dazwischen wartet er. */
+const ATTEMPTS = 3
+const PAUSES_MS = [5_000, 30_000]
+/** So lange hat ein neuer Stand Zeit für sein Lebenszeichen (remote-control/122). */
+export const TRIAL_MS = 120_000
+const PROBE_MS = 5_000
+
+/** Was ein Update anhält, bis jemand am Rechner eingreift. Das Handy nennt es auch (`src/shared/remote/update.ts`). */
+const HELD = {
+  branch: 'Der Worktree steht auf einem anderen Branch',
+  changes: 'Im Worktree gibt es lokale Änderungen',
+  commits: 'Der Worktree hat eigene Commits',
+  rewritten: 'Der Verlauf des Branches wurde umgeschrieben',
+  dependencies: 'package-lock.json hat sich geändert; erst installieren',
+  paused: 'Updates sind angehalten'
+}
 
 /**
  * `green`, `red` oder `open` (läuft noch oder fehlt) aus den Prüfungen eines Commits. Der jüngste Lauf entscheidet: Wird
@@ -30,49 +45,56 @@ export function verdictOf(checks) {
 }
 
 /**
- * Der nächste Stand für den Worktree: `{ target }`, `{ reason }`, wenn etwas dagegen spricht, oder `{}`, wenn er aktuell
- * ist. `git(args)` liefert `{ status, stdout }`, `verdict(commit)` das Ergebnis von `verdictOf`.
+ * Der nächste Stand für den Worktree: `{ target }`, `{ held }`, wenn etwas dagegen spricht (`HELD`), `{ reason }`, solange
+ * nur die CI fehlt, oder `{}`, wenn er aktuell ist. `git(args)` liefert `{ status, stdout }`, `verdict(commit)` das
+ * Ergebnis von `verdictOf`. `failed`: der Stand, der zuletzt nicht lief; nur ein neuerer kommt noch in Frage.
  */
-export async function nextVersion({ git, verdict }, { remote, local }) {
+export async function nextVersion({ git, verdict }, { remote, local, failed }) {
   const read = (...args) => {
     const { status, stdout } = git(args)
     if (status !== 0) throw Error(`git ${args[0]} ist gescheitert`)
     return stdout.trim()
   }
   const within = (older, newer) => git(['merge-base', '--is-ancestor', older, newer]).status === 0
-  if (read('rev-parse', '--abbrev-ref', 'HEAD') !== local) return { reason: `Der Worktree steht nicht auf ${local}` }
-  if (read('status', '--porcelain')) return { reason: 'Im Worktree gibt es lokale Änderungen' }
+  if (read('rev-parse', '--abbrev-ref', 'HEAD') !== local) return { held: 'branch' }
+  if (read('status', '--porcelain')) return { held: 'changes' }
   const head = read('rev-parse', 'HEAD')
   const tip = read('rev-parse', `refs/remotes/origin/${remote}`)
   if (head === tip) return {}
-  if (!within(head, tip)) {
-    if (within(tip, head)) return { reason: 'Der Worktree hat eigene Commits' }
-    return { reason: `Der Verlauf von ${remote} wurde umgeschrieben` }
-  }
+  if (!within(head, tip)) return { held: within(tip, head) ? 'commits' : 'rewritten' }
   const newer = read('rev-list', '--first-parent', '--ancestry-path', `--max-count=${MOST}`, `${head}..${tip}`).split(
     '\n'
   )
-  for (const target of newer.filter((commit) => commit && within(head, commit))) {
-    if ((await verdict(target)) !== 'green') continue
+  for (const target of newer) {
+    if (!target || target === failed) break
+    if (!within(head, target) || (await verdict(target)) !== 'green') continue
     // Alle Worktrees teilen sich `node_modules`: Ein Stand mit anderen Abhängigkeiten braucht einen Menschen.
-    if (git(['diff', '--quiet', head, target, '--', 'package-lock.json']).status !== 0)
-      return { reason: `package-lock.json ist in ${target.slice(0, 10)} anders; erst installieren` }
+    if (git(['diff', '--quiet', head, target, '--', 'package-lock.json']).status !== 0) return { held: 'dependencies' }
     return { target }
   }
-  return { reason: 'Kein neuer Stand ist fertig geprüft und grün' }
+  return { reason: 'Kein neuerer Stand ist fertig geprüft und grün' }
 }
 
 const messageOf = (error) => (error instanceof Error ? error.message : String(error))
 
 /**
  * Hält die App am Laufen, bis der Nutzer sie beendet oder `stop` auslöst. Nie laufen zwei Fassungen zugleich: Der Stand
- * wechselt nur, während keine App läuft.
+ * wechselt nur, während keine App läuft. Ein neuer Stand gilt erst nach seinem Lebenszeichen; bleibt es aus, läuft wieder
+ * der vorige (remote-control/122).
  *
- * - `next()`: das Ergebnis von `nextVersion` · `apply(target)`: übernimmt ihn
- * - `start()`: startet die App; `ended` ergibt ihren Endcode
+ * - `next(failed)`: das Ergebnis von `nextVersion` · `apply(target)`: übernimmt ihn und nennt den vorigen · `back(commit)`
+ * - `start()`: startet die App; `ended` ergibt ihren Endcode, `end()` beendet sie, zur Not hart
+ * - `expected()`: ob nach dem Start die Handyseite antworten soll · `probe()`: `yes`, `no` oder `offline` ohne Netzwerk
  * - `request`: die Vormerkung, die die App liest und zum Beenden löscht (`put`, `drop`, `pending`)
+ * - `state`: was die App dem Handy zum Update sagt (`read`, `write`); übersteht den Dienst
  */
-export async function keepRunning({ next, apply, start, request, wait, now, say, stop }) {
+export async function keepRunning(parts) {
+  const { next, apply, back, start, expected, probe, request, state, wait, now, say, stop } = parts
+  let known = state.read()
+  function note(change) {
+    known = { ...known, ...change }
+    state.write(known)
+  }
   let told
   /** Jeden Grund einmal, nicht alle zwei Minuten. */
   const tell = (text) => {
@@ -81,27 +103,46 @@ export async function keepRunning({ next, apply, start, request, wait, now, say,
   }
   async function look() {
     try {
-      const { target, reason } = await next()
-      tell(reason)
+      const { target, held, reason } = await next(known.failed?.target)
+      if (held !== known.held) note({ held })
+      tell(held ? HELD[held] : reason)
       return target
     } catch (error) {
       tell(`Nachsehen nicht möglich: ${messageOf(error)}`)
       return undefined
     }
   }
+  /** Der neue und der vorige Stand, wenn es einen neuen gab. */
   async function update() {
     const target = await look()
-    if (!target) return
+    if (!target) return undefined
     try {
-      await apply(target)
+      const previous = await apply(target)
       say(`Neuer Stand ${target.slice(0, 10)}`)
+      return { target, previous }
     } catch (error) {
       say(`${target.slice(0, 10)} ließ sich nicht übernehmen: ${messageOf(error)}`)
+      return undefined
+    }
+  }
+
+  /** Wartet auf das Lebenszeichen eines neuen Standes. Nichts: Es kam. Sonst, warum er nicht gilt. */
+  async function trial(ended, answers) {
+    const began = now()
+    for (;;) {
+      const answer = answers ? await probe() : 'offline'
+      if (answer === 'yes') return undefined
+      // Ohne Freigabe oder Netzwerk genügt es, dass die App so lange läuft.
+      if (now() - began >= TRIAL_MS) return answer === 'offline' ? undefined : { silent: true }
+      const end = await Promise.race([ended, wait(PROBE_MS)])
+      if (stop.aborted) return undefined
+      // Beendet sie der Nutzer, ist das kein Fehler; hätte sie erst noch antworten sollen, schon.
+      if (end) return end.code === 0 && !answers ? undefined : end
     }
   }
 
   /** Wartet auf das Ende der App und merkt derweil neue Stände vor. `accepted`: Sie endete für das Update. */
-  async function follow(app) {
+  async function follow(ended) {
     let offered = false
     let taken
     const leaving = () => {
@@ -111,7 +152,6 @@ export async function keepRunning({ next, apply, start, request, wait, now, say,
       }
       return taken !== undefined && now() - taken < LEAVE_MS
     }
-    const ended = app.ended.then((code) => ({ code }))
     for (;;) {
       const end = await Promise.race([ended, wait(LOOK_MS)])
       if (end || stop.aborted) return { ...(end ?? (await ended)), accepted: leaving() }
@@ -125,22 +165,57 @@ export async function keepRunning({ next, apply, start, request, wait, now, say,
     }
   }
 
-  let crashes = 0
+  /** Zurück zum vorigen Stand; der gescheiterte kommt nicht noch einmal. */
+  async function rollBack({ target, previous }) {
+    await back(previous)
+    note({ failed: { target, running: previous } })
+    say(`Zurück auf ${previous.slice(0, 10)}; ${target.slice(0, 10)} wird nicht noch einmal versucht`)
+  }
+
+  /** So oft lief die App nacheinander nicht richtig an. */
+  let misses = 0
+  /** Nach einem Rückfall muss sich auch der vorige Stand melden. */
+  let returned = false
+  let answers = false
   while (!stop.aborted) {
     request.drop()
-    await update()
+    const fresh = await update()
     if (stop.aborted) return
+    if (fresh) {
+      misses = 0
+      returned = false
+    }
+    // Den Rückfall misst er an dem, was vor dem Update galt; der gescheiterte Stand kann es geändert haben.
+    if (!returned) answers = expected()
     const began = now()
-    const { code, accepted } = await follow(await start())
+    const app = await start()
+    const ended = app.ended.then((code) => ({ code }))
+    const miss = fresh || returned ? await trial(ended, answers) : undefined
+    if (miss) {
+      say(miss.silent ? 'Die Handyseite antwortet nicht' : `Die App endete beim Start mit Code ${miss.code}`)
+      if (fresh) {
+        await app.end()
+        await rollBack(fresh)
+        returned = true
+        continue
+      }
+    } else if (fresh && !stop.aborted) note({ failed: undefined })
+    // Der letzte Versuch bleibt offen, auch ohne Antwort: Am Rechner lässt er sich vielleicht noch bedienen.
+    if (miss?.silent && misses < ATTEMPTS - 1) await app.end()
+    else if (miss?.silent) say(`Auch nach ${ATTEMPTS} Versuchen antwortet die Handyseite nicht; die App bleibt offen`)
+    const { code, accepted } = await follow(ended)
     request.drop()
     if (stop.aborted) return
     if (accepted) {
-      crashes = 0
+      misses = 0
+      returned = false
       continue
     }
-    if (code === 0) return say('Die App wurde beendet; der Dienst startet sie erst nach der nächsten Anmeldung wieder')
-    crashes = now() - began > STEADY_MS ? 1 : crashes + 1
-    const pause = PAUSES_MS[Math.min(crashes, PAUSES_MS.length) - 1] ?? 0
+    if (code === 0 && !miss)
+      return say('Die App wurde beendet; der Dienst startet sie erst nach der nächsten Anmeldung')
+    misses = !miss && now() - began > STEADY_MS ? 1 : misses + 1
+    if (misses >= ATTEMPTS) return say(`Die App lief ${ATTEMPTS}-mal nacheinander nicht; der Dienst gibt auf`)
+    const pause = PAUSES_MS[misses - 1] ?? 0
     say(`Die App endete mit Code ${code}; neuer Start in ${pause / 1000} s`)
     await wait(pause)
   }

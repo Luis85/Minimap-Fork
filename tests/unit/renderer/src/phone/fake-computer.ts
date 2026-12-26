@@ -24,6 +24,7 @@ import type {
   RemotePullSessions
 } from '@src/shared/remote/pulls'
 import type { RemoteKnownProject, RemoteProjectOpen, RemoteProjectOpened } from '@src/shared/remote/projects'
+import type { RemoteUpdate } from '@src/shared/remote/update'
 import { fakeInbox } from './fake-inbox'
 
 export interface Sent {
@@ -52,7 +53,9 @@ export function fakeComputer() {
     pulls: false,
     inbox: false,
     /** Warum dieser Rechner Eingaben ablehnt; ohne Grund nimmt er sie an. */
-    refuse: undefined as RemoteInputRefusal | undefined
+    refuse: undefined as RemoteInputRefusal | undefined,
+    /** Was er zum letzten Update der App sagt. */
+    update: {} as RemoteUpdate
   }
   const inbox = fakeInbox()
   const projects: RemoteProject[] = []
@@ -222,6 +225,7 @@ export function fakeComputer() {
     if (path === remotePaths.sessions) return Response.json(rows)
     if (path === remotePaths.projects) return found(state.start && projects, 403)
     if (path === remotePaths.switcher) return Response.json(known())
+    if (path === remotePaths.update) return Response.json(state.update)
     const earlier = idIn(remoteItems.history, path)
     if (earlier !== undefined) return readEarlier(earlier)
     const project = idIn(remoteItems.offer, path)

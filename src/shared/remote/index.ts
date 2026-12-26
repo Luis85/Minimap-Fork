@@ -21,6 +21,8 @@ export const remotePaths = {
   projects: '/projects',
   /** Alle Projekte zur Wahl lesen; ein geschlossenes öffnen geht an dieselbe Adresse. */
   switcher: '/switcher',
+  /** Was zum letzten Update der App zu sagen ist. */
+  update: '/update',
   pulls: '/pulls',
   /** Welche Pull Requests auf eine Antwort warten, für die Zahl am Reiter. */
   waiting: '/waiting',

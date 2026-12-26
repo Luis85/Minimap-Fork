@@ -35,3 +35,5 @@ Plan: [Nahtlos weiterarbeiten](../specs/nahtlos.md) · Entscheidungen 1, 3, 4
 ## Comments
 
 - Annahme: Der vorige Stand kann die Daten der neuen Fassung lesen. Beim Bau an einem Stand mit geändertem Datenformat prüfen; geht es nicht, braucht das Ticket eine Entscheidung.
+- Gebaut am 26.12.2026: Der Dienst verlangt nach einem Update binnen zwei Minuten eine Antwort der Handyseite und geht sonst auf den vorigen Stand zurück (`keepRunning` in `scripts/lib/app-dienst.mjs`). Ob sie antworten muss, sagt ihm die App vor dem Update. Das Handy zeigt Rückfall und Haltegrund unter „Einstellungen“ (`UpdateNews.vue`).
+- Annahme geprüft: Sie stimmt nicht immer. `native-sessions` liest streng; hat der neue Stand dort ein Feld ergänzt, meldet der vorige die Datei als beschädigt und zeigt keine nativen Chats, bis ein neuerer Stand läuft. Er überschreibt sie nicht (`registry` in `src/main/sessions/native-sessions.ts` speichert erst nach dem Laden). Entscheidung des Nutzers offen, siehe `koordination/umsetzung.md`.

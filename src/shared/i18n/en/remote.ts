@@ -3,6 +3,7 @@ import { remoteImages } from './remote-images'
 import { remoteChats } from './remote-chats'
 import { remoteProjects } from './remote-projects'
 import { remoteInbox } from './remote-inbox'
+import { remoteUpdateText } from './remote-update'
 import { sessionStart } from './session-start'
 
 export const remote = {
@@ -169,6 +170,7 @@ export const remote = {
   state: 'State',
   app: 'App',
   version: 'Version',
+  update: remoteUpdateText,
   signOut: 'Sign out',
   confirmSignOut: 'Sign this device out?',
   marker: 'ID',

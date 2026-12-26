@@ -14,6 +14,7 @@ import { useRemoteText } from '../../composables/use-remote-text'
 import { createRow, useRowFocus } from '../../composables/use-view-focus'
 import ProjectSwitch from './ProjectSwitch.vue'
 import StartDefaults from './StartDefaults.vue'
+import UpdateNews from './UpdateNews.vue'
 import ScreenContent from '../frame/ScreenContent.vue'
 import ScreenHeader from '../frame/ScreenHeader.vue'
 import ScreenView from '../frame/ScreenView.vue'
@@ -92,6 +93,7 @@ async function ask(open: boolean): Promise<void> {
         <h2>{{ t.app }}</h2>
         <ul class="rows">
           <li v-if="version"><span>{{ t.version }}</span><b class="off">{{ version }}</b></li>
+          <UpdateNews />
         </ul>
         <p v-if="leaving" class="ask" role="status">{{ t.confirmSignOut }}</p>
         <div class="more">

@@ -146,6 +146,7 @@ export async function read(url: string, response: ServerResponse, scope: Request
   if (url === remotePaths.sessions) return listSessions(scope)
   if (url === remotePaths.projects) return readStarts(scope)
   if (url === remotePaths.switcher) return readProjects(scope)
+  if (url === remotePaths.update) return reply(scope, scope.chat.update())
   // Lesen darf das jedes gekoppelte Gerät, wie die Sessions.
   const { pulls, inbox, agents } = scope.chat
   if (url === remotePaths.pulls) return readOffered(scope, pulls, pulls.list)

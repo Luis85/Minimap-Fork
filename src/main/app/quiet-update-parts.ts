@@ -14,18 +14,18 @@ interface Built {
   window: WindowPhase
   work: WorkPhase
   quitting: Parameters<typeof followQuietUpdate>[0]['quitting']
-  /** Ob Nachrichten vom Handy warten (remote-control/64). */
-  messageWaits(): boolean
+  /** Die laufende Freigabe: ob Nachrichten vom Handy warten (remote-control/64). */
+  share(): { messageWaits(): boolean } | undefined
   opened(): void
 }
 
-export function quietUpdateOf({ request, base, core, window, work, quitting, messageWaits, opened }: Built) {
+export function quietUpdateOf({ request, base, core, window, work, quitting, share, opened }: Built) {
   const { registry, opener, sandboxes } = window
   const { terminals, leave, scopeOf, contributions } = core
   const { sessions, nativeSessions, autopilot } = work
   const { runs } = base.profile.autopilot
   const calm = {
-    ...{ windows: registry, terminals, messageWaits },
+    ...{ windows: registry, terminals, messageWaits: () => share()?.messageWaits() ?? false },
     openSessions: sessions.openWindowSessions,
     native: nativeSessions,
     extensions: contributions,
@@ -43,6 +43,7 @@ export function quietUpdateOf({ request, base, core, window, work, quitting, mes
       log: base.log,
       projects: base.profile.openProjects,
       busy: () => busyWith(calm),
+      sharing: () => !!share() && base.settings.get('remoteControlAutoStart'),
       open: opener.openRecentEnvironment
     })
 }

@@ -8,11 +8,13 @@ import {
   keepRunning,
   LEAVE_MS,
   LOOK_MS,
+  TRIAL_MS,
   nextVersion,
   sessionEnvironment,
   unitOf,
   verdictOf,
   type Check,
+  type Known,
   type Next,
   type Verdict
 } from '../../../scripts/lib/app-dienst.mjs'
@@ -73,13 +75,13 @@ describe('Der nächste Stand', () => {
     git(work, 'push', '-q', ...args, 'origin', 'HEAD:refs/heads/arbeit')
     git(run, 'fetch', '-q', 'origin', '+refs/heads/arbeit:refs/remotes/origin/arbeit')
   }
-  const next = (verdicts: Record<string, Verdict>) =>
+  const next = (verdicts: Record<string, Verdict>, failed?: string) =>
     nextVersion(
       {
         git: (args) => spawnSync('git', args, { cwd: run, encoding: 'utf8' }),
         verdict: (id) => verdicts[id] ?? 'open'
       },
-      { remote: 'arbeit', local: 'lauf' }
+      { remote: 'arbeit', local: 'lauf', failed }
     )
 
   beforeEach(() => {
@@ -105,6 +107,16 @@ describe('Der nächste Stand', () => {
     expect(await next({ [red]: 'red' })).toEqual({ reason: expect.stringContaining('grün') })
   })
 
+  it('versucht einen gescheiterten Stand und ältere nicht noch einmal, erst einen neueren grünen', async () => {
+    const [older, failed] = [commit(), commit()] as const
+    publish()
+    const verdicts: Record<string, Verdict> = { [older]: 'green', [failed]: 'green' }
+    expect(await next(verdicts, failed)).toEqual({ reason: expect.stringContaining('grün') })
+    const newer = commit()
+    publish()
+    expect(await next({ ...verdicts, [newer]: 'green' }, failed)).toEqual({ target: newer })
+  })
+
   it('tut nichts, wenn der Worktree aktuell ist', async () => {
     expect(await next({})).toEqual({})
   })
@@ -113,35 +125,35 @@ describe('Der nächste Stand', () => {
     const id = commit()
     publish()
     git(run, 'switch', '-qc', 'anderer')
-    expect(await next({ [id]: 'green' })).toEqual({ reason: expect.stringContaining('nicht auf lauf') })
+    expect(await next({ [id]: 'green' })).toEqual({ held: 'branch' })
   })
 
   it('hält an bei lokalen Änderungen, auch an neuen Dateien', async () => {
     const id = commit()
     publish()
     writeFileSync(join(run, 'neu.txt'), 'x')
-    expect(await next({ [id]: 'green' })).toEqual({ reason: expect.stringContaining('lokale Änderungen') })
+    expect(await next({ [id]: 'green' })).toEqual({ held: 'changes' })
   })
 
   it('hält an, wenn der Verlauf umgeschrieben wurde', async () => {
     git(work, 'commit', '-q', '--amend', '-m', 'anders')
     const id = commit()
     publish('--force')
-    expect(await next({ [id]: 'green' })).toEqual({ reason: expect.stringContaining('umgeschrieben') })
+    expect(await next({ [id]: 'green' })).toEqual({ held: 'rewritten' })
   })
 
   it('hält an bei eigenen Commits im Worktree', async () => {
     writeFileSync(join(run, 'app.txt'), 'eigen')
     git(run, 'add', '-A')
     git(run, 'commit', '-qm', 'eigen')
-    expect(await next({})).toEqual({ reason: expect.stringContaining('eigene Commits') })
+    expect(await next({})).toEqual({ held: 'commits' })
   })
 
   it('hält an, wenn sich package-lock.json ändert', async () => {
     commit('package-lock.json', '{"neu":1}')
     const id = commit()
     publish()
-    expect(await next({ [id]: 'green' })).toEqual({ reason: expect.stringContaining('package-lock.json') })
+    expect(await next({ [id]: 'green' })).toEqual({ held: 'dependencies' })
   })
 
   it('nimmt keinen grünen Commit, der nur über einen Merge hineinkam', async () => {
@@ -158,7 +170,11 @@ describe('Die App am Laufen halten', () => {
   /** Ein Rechner mit eigener Uhr: `wait` vergeht sofort, außer die App endet vorher. */
   function computer() {
     const stop = new AbortController()
-    const state = { time: 0, over: false, pending: undefined as string | undefined, next: {} as Next | Error }
+    const state = {
+      ...{ time: 0, over: false, phone: 'yes' as 'yes' | 'no' | 'offline', expected: true, known: {} as Known },
+      pending: undefined as string | undefined,
+      next: {} as Next | Error
+    }
     const events: string[] = []
     const apps: ((code: number) => void)[] = []
     /** Was in der laufenden App geschieht, je Nachsehen eines. */
@@ -174,11 +190,21 @@ describe('Die App am Laufen halten', () => {
       apply: vi.fn((target: string) => {
         events.push(`übernimmt ${target}`)
         state.next = {}
+        return 'alt'
       }),
+      back: (commit: string) => void events.push(`zurück auf ${commit}`),
+      expected: () => state.expected,
+      probe: async () => (state.over ? ('no' as const) : state.phone),
+      state: { read: () => state.known, write: (known: Known) => void (state.known = known) },
       start: () => {
         events.push('startet')
         state.over = false
-        return { ended: new Promise<number>((done) => apps.push(done)) }
+        const ended = new Promise<number>((done) => apps.push(done))
+        const quit = async () => {
+          events.push('beendet')
+          end(0)
+        }
+        return { ended, end: quit }
       },
       request: {
         put: (target: string) => void (state.pending = target),
@@ -248,23 +274,94 @@ describe('Die App am Laufen halten', () => {
     expect(state.pending).toBeUndefined()
   })
 
-  it('startet nach einem Absturz neu, mit wachsenden Pausen', async () => {
-    const { parts, state, events, script, end } = computer()
-    const starts: number[] = []
+  /** Beendet jede App gleich nach dem Start mit dem nächsten Code. */
+  function endsWith(parts: ReturnType<typeof computer>['parts'], end: (code: number) => void, codes: number[]) {
     const start = parts.start
-    let left = 3
     parts.start = () => {
-      starts.push(state.time)
       const app = start()
-      end(left-- ? 1 : 0)
+      const code = codes.shift()
+      if (code !== undefined) end(code)
       return app
     }
+  }
+
+  it('startet nach Abstürzen mit wachsenden Pausen neu und gibt nach dem dritten auf', async () => {
+    const { parts, state, events, end } = computer()
+    endsWith(parts, end, [1, 1, 1, 0])
     await keepRunning(parts)
-    expect(script).toEqual([])
-    expect(events).toHaveLength(4)
-    const pauses = starts.slice(1).map((at, index) => at - starts[index]!)
-    expect(pauses[0]!).toBeLessThan(pauses[1]!)
-    expect(pauses[1]!).toBeLessThan(pauses[2]!)
+    expect(events).toEqual(['startet', 'startet', 'startet'])
+    expect(state.time).toBeGreaterThan(30_000)
+    expect(parts.say.mock.lastCall![0]).toContain('gibt auf')
+  })
+
+  it('geht nach dem Absturz eines neuen Standes auf den vorigen zurück und sagt es dem Handy', async () => {
+    const { parts, state, events, script, end } = computer()
+    state.next = { target: 'neu' }
+    endsWith(parts, end, [1])
+    script.push(() => end(0))
+    await keepRunning(parts)
+    expect(events).toEqual(['übernimmt neu', 'startet', 'beendet', 'zurück auf alt', 'startet'])
+    expect(state.known.failed).toEqual({ target: 'neu', running: 'alt' })
+  })
+
+  it('geht zurück, wenn ein neuer Stand hängt, erst nach zwei Minuten und nie mit zwei Fassungen zugleich', async () => {
+    const { parts, state, events, script, end } = computer()
+    Object.assign(state, { next: { target: 'neu' }, phone: 'no' })
+    const back = parts.back
+    let waited = 0
+    parts.back = (commit) => {
+      waited = state.time
+      state.phone = 'yes'
+      back(commit)
+    }
+    for (let at = 0; at < TRIAL_MS / 5_000; at++) script.push(() => {})
+    script.push(() => end(0))
+    await keepRunning(parts)
+    expect(waited).toBe(TRIAL_MS)
+    expect(events).toEqual(['übernimmt neu', 'startet', 'beendet', 'zurück auf alt', 'startet'])
+  })
+
+  it('nennt dem Nachsehen den gescheiterten Stand, auch nach einem Neustart des Dienstes', async () => {
+    const { parts, state, script, end } = computer()
+    state.known = { failed: { target: 'neu', running: 'alt' } }
+    const asked: (string | undefined)[] = []
+    parts.next = async (failed?: string) => {
+      asked.push(failed)
+      return {}
+    }
+    script.push(() => end(0))
+    await keepRunning(parts)
+    expect(new Set(asked)).toEqual(new Set(['neu']))
+  })
+
+  it('vergisst den gescheiterten Stand, sobald ein neuerer läuft', async () => {
+    const { parts, state, script, end } = computer()
+    Object.assign(state, { next: { target: 'neuer' }, known: { failed: { target: 'neu', running: 'alt' } } })
+    script.push(() => end(0))
+    await keepRunning(parts)
+    expect(state.known.failed).toBeUndefined()
+  })
+
+  it('gibt auf, wenn auch der vorige Stand dreimal nicht läuft, und nennt den Grund', async () => {
+    const { parts, state, events, end } = computer()
+    state.next = { target: 'neu' }
+    endsWith(parts, end, [1, 1, 1, 1, 0])
+    await keepRunning(parts)
+    expect(events.filter((event) => event === 'startet')).toHaveLength(4)
+    expect(parts.say.mock.lastCall![0]).toContain('gibt auf')
+  })
+
+  it.each([
+    ['war die Freigabe vorher aus', { expected: false, phone: 'no' as const }],
+    ['fehlt das Netzwerk', { phone: 'offline' as const }]
+  ])('verlangt keine Antwort: %s', async (_name, over) => {
+    const { parts, state, events, script, end } = computer()
+    Object.assign(state, { next: { target: 'neu' }, ...over })
+    for (let at = 0; at < TRIAL_MS / 5_000; at++) script.push(() => {})
+    script.push(() => end(0))
+    await keepRunning(parts)
+    expect(events).toEqual(['übernimmt neu', 'startet'])
+    expect(state.known.failed).toBeUndefined()
   })
 
   it('nennt jeden Grund einmal und läuft weiter, wenn GitHub nicht antwortet', async () => {
@@ -272,7 +369,7 @@ describe('Die App am Laufen halten', () => {
     state.next = Error('kein Netz')
     script.push(
       () => {},
-      () => void (state.next = { reason: 'Updates sind angehalten' }),
+      () => void (state.next = { held: 'paused' }),
       () => {},
       () => end(0)
     )

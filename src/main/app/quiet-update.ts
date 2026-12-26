@@ -23,6 +23,8 @@ interface QuietUpdateParts {
   projects: OpenProjects
   registry: Pick<WindowRegistry, 'environmentPages' | 'startPage'>
   busy(): Promise<Busy | undefined>
+  /** Ob das Handy den Rechner jetzt erreicht und nach einem Neustart von selbst wieder. */
+  sharing(): boolean
   quitting: Pick<ReturnType<typeof appQuitFlow>, 'isQuitting' | 'quitWhen'>
   /** Die vorher offenen Projekte sind offen, soweit es ging. */
   opened(): void
@@ -35,6 +37,7 @@ export function followQuietUpdate(parts: QuietUpdateParts): Disposable {
   let remembered: string | undefined
   /** Was zuletzt gegen das Update sprach; `calm`: Beim letzten Nachsehen war Ruhe. */
   let last: Busy | 'calm' | undefined
+  let expected: boolean | undefined
   let looking = false
   let restored = false
 
@@ -48,6 +51,14 @@ export function followQuietUpdate(parts: QuietUpdateParts): Disposable {
     remembered = now
   }
 
+  /** Sagt dem Dienst, ob die Handyseite nach dem nächsten Start antworten muss (122). */
+  function expectPhone(): void {
+    if (!restored || quitting.isQuitting()) return
+    const now = parts.sharing()
+    if (now !== expected) request.phoneExpected(now)
+    expected = now
+  }
+
   async function calm(): Promise<boolean> {
     const busy = await parts.busy()
     if (busy && busy !== last) log.info('app.update.waits', { reason: busy })
@@ -57,6 +68,7 @@ export function followQuietUpdate(parts: QuietUpdateParts): Disposable {
 
   async function look(): Promise<void> {
     remember()
+    expectPhone()
     if (!restored || !request.waiting()) return void (last = undefined)
     if (last !== 'calm') return void (await calm())
     await quitting.quitWhen(async () => {

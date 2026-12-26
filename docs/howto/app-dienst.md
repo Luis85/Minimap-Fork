@@ -19,9 +19,15 @@ Vorher die App beenden, die von Hand läuft. `git` und `gh` müssen angemeldet s
 - Alle zwei Minuten holt er den Branch. Er nimmt den neuesten Commit, für den `Entwurf grün` oder `CI grün` vorliegt, und merkt ihn vor.
 - Die App beendet sich dafür selbst, ohne Rückfrage, sobald Ruhe ist: keine Antwort, Freigabe, wartende Nachricht oder laufende Session, kein Programm in einem Terminal, kein Lauf von Autopilot oder Workflow, nichts Ungespeichertes. Was im Weg steht, nennt ihr Protokoll als `app.update.waits`.
 - Danach übernimmt er den Stand und startet die App. Die Projekte, die offen waren, sind wieder offen.
+- Ein neuer Stand gilt erst, wenn die Handyseite antwortet. Bleibt das zwei Minuten aus oder endet die App vorher, startet er wieder den vorigen Stand und versucht den gescheiterten nicht noch einmal, erst einen neueren grünen. War Remote Control vorher aus oder fehlt das Netzwerk, genügt es, dass die App so lange läuft.
+- Läuft auch der vorige Stand dreimal nacheinander nicht, gibt er auf. Ein letzter Versuch, bei dem nur die Handyseite schweigt, bleibt offen.
 - Beendest du die App selbst, bleibt sie bis zur nächsten Anmeldung zu.
 
-Er hält das Update an und nennt den Grund im Protokoll, wenn der Worktree auf einem anderen Branch steht, eigene Commits oder Änderungen hat, der Verlauf umgeschrieben wurde oder sich `package-lock.json` geändert hat. Alle Worktrees teilen sich `node_modules`: Bei neuen Abhängigkeiten die App beenden, im Hauptcheckout `npm install` ausführen, im Worktree `git merge --ff-only origin/<Branch>` und den Dienst wieder starten.
+Auf dem Handy steht unter „Einstellungen“, ob das letzte Update scheiterte, welcher Stand läuft und was ein neues anhält.
+
+Beim Rückfall liest der vorige Stand die Dateien, die der neue geschrieben hat. Hat der neue das Format der Chats erweitert, zeigt der vorige sie nicht an, bis ein neuerer Stand läuft. Er überschreibt die Datei nicht, es geht nichts verloren.
+
+Er hält das Update an und nennt den Grund im Protokoll und auf dem Handy, wenn der Worktree auf einem anderen Branch steht, eigene Commits oder Änderungen hat, der Verlauf umgeschrieben wurde oder sich `package-lock.json` geändert hat. Alle Worktrees teilen sich `node_modules`: Bei neuen Abhängigkeiten die App beenden, im Hauptcheckout `npm install` ausführen, im Worktree `git merge --ff-only origin/<Branch>` und den Dienst wieder starten.
 
 ## Nachsehen und anhalten
 
