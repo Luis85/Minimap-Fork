@@ -1,3 +1,4 @@
+import { sessionLinks } from './session-links'
 import { jsonPullRequests } from './pull-request-profile'
 import { jsonReviews } from './review-profile'
 import { jsonExtensions } from './extension-profile'
@@ -40,11 +41,12 @@ export function jsonProfile(
   paths: PathPlatform,
   places?: ProjectPlaces
 ): Profile {
+  const linked = sessionLinks(data, paths)
   return {
     pullRequests: jsonPullRequests(data),
     extensions: jsonExtensions(data, log),
     reviews: jsonReviews(data),
-    costs: jsonCosts(data, paths),
+    costs: jsonCosts(linked, paths),
     interactions: jsonInteractions(data, log, paths),
     inbox: jsonInbox(data),
     studio: jsonStudio(data),
@@ -62,18 +64,18 @@ export function jsonProfile(
     },
     windows: jsonWindowProfile(data, log),
     origins: {
-      startedFrom: createStartedFromStore(data),
-      automatic: createAutomaticSessionsStore(data),
-      agents: createAutomaticSessionsStore(data, AGENTS_KEPT, APP_FILES.agentSessions)
+      startedFrom: createStartedFromStore(linked),
+      automatic: createAutomaticSessionsStore(linked),
+      agents: createAutomaticSessionsStore(linked, AGENTS_KEPT, APP_FILES.agentSessions)
     },
-    bindings: { ...jsonDirectBindings(data), accounts: jsonAccountBindings(data) },
+    bindings: { ...jsonDirectBindings(linked), accounts: jsonAccountBindings(linked) },
     automations: automationStore(data),
     sessionChoices: jsonSessionChoices(data),
     settings: jsonSettings(data),
     history: jsonNativeHistory(data),
     recents: jsonRecents(data),
     calls: jsonCallFiles(data),
-    sessionRegister: storedFile(data, APP_FILES.sessionRegister),
+    sessionRegister: { ...storedFile(data, APP_FILES.sessionRegister), decorate: linked.decorate },
     accounts: storedFile(data, APP_FILES.accounts),
     sessionServerFiles: succeedingDocument(data, APP_FILES.sessionServerFiles, APP_FILES.interactionSessions)
   }

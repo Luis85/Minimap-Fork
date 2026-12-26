@@ -1,3 +1,4 @@
+import type { SessionSources } from './session-sources'
 /** Die Sessions-Daten für alle Fenster: abfragen und live melden. */
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import { sessions as contract } from '../../shared/contract/sessions'
@@ -10,16 +11,9 @@ import { pathPlatform } from '../adapters/platform'
 import { timeOperation } from '../../shared/util/timing'
 import { follow } from '../../shared/util/follow'
 import { sameList } from '../../shared/util/same-list'
-import type {
-  ClaudeData,
-  DesktopArchive,
-  LocatedSession,
-  TranscriptChange,
-  TranscriptIndex
-} from '../ports/claude-data'
-import type { AttachId, ClaudeCli } from '../ports/claude-cli'
+import type { DesktopArchive, LocatedSession, TranscriptChange, TranscriptIndex } from '../ports/claude-data'
+import type { AttachId } from '../ports/claude-cli'
 import type { Disposable } from '../ports/disposable'
-import type { HostPlatform } from '../ports/host-platform'
 import type { ListedNow } from '../../shared/sessions/listed-activity'
 import { watchActivity, type ActivityWatch, type Whereabouts } from './activity'
 import { pendingBackground } from './background-writer'
@@ -29,12 +23,7 @@ import { createSessionEvents } from './session-events'
 import { sessionOrigins, unreadAccounts } from './session-origins'
 import { sessionsElsewhere } from './sessions-elsewhere'
 import { statusWatchers } from './status-watchers'
-import type { OriginStores } from '../ports/session-origins'
-import type { GitFiles } from '../ports/git-files'
-import type { WindowRegistry } from '../ports/window-registry'
 import type { WindowConnection } from '../ports/connection'
-import type { Logger } from '../ports/logger'
-import type { EventSink } from '../ports/event-sink'
 
 /** Änderungen in diesem Zeitraum ergeben nur eine Meldung. */
 const PUSH_DELAY_MS = 250
@@ -47,63 +36,6 @@ interface ListState {
   start: { page: WindowConnection; overviews: SessionOverviews } | undefined
 }
 
-/** Was die Sessions-Daten von außen brauchen. Kommt aus dem Zusammenbau (app/compose.ts). */
-interface SessionSources {
-  headlessRoot?: AbsolutePath | undefined
-  enabled?(): boolean
-  platform: Pick<HostPlatform, 'id'>
-  cli: Pick<ClaudeCli, 'listAgents' | 'accountOf'>
-  data: ClaudeData
-  /** Für das Projekt eines Worktrees, den kein Fenster beobachtet (remote-control/08). */
-  gitFiles: Pick<GitFiles, 'kind' | 'readText'>
-  origins: OriginStores
-  registry: Pick<WindowRegistry, 'startPage' | 'environmentPages' | 'showAttention' | 'focusedPage'>
-  /** Ein Fenster der App bekommt den Fokus. Die Abfrage des Status läuft dann sofort (sessions/47). */
-  onFocus(listener: () => void): Disposable
-  /** Hat die App ein Terminal der Session offen? (`terminals.ts`) */
-  isAttached(sessionId: SessionId): boolean
-  /**
-   * Ein Terminal geht auf oder zu (`onAttachmentsChanged` in `terminals.ts`); hat
-   * sich sein `attach` von selbst beendet, kommt die ID mit. Der Abbau meldet ab.
-   */
-  onAttachmentsChanged(listener: (exitedId?: SessionId) => void): Disposable
-  /** Die Session läuft nach `/clear` unter der neuen ID `movedTo` (`clearedTerminal` in `terminals.ts`, terminal/32). */
-  sessionCleared(sessionId: SessionId, movedTo: SessionId): void
-  /** Hält die App die Session gerade an? (`stop.ts`) */
-  isStopping(sessionId: SessionId): boolean
-  /** Die Umgebungen der Startseite (`open-environment.ts`). */
-  recentEnvironments(): readonly { path: AbsolutePath }[]
-  /** Jede offene Umgebung, auch ohne Fenster (agenten-zugriff/47); ohne Angabe nur die der Fenster. */
-  openEnvironments?(): readonly AbsolutePath[]
-  /**
-   * Sessions, die Erweiterungen selbst führen (`ownSessions`, Inbox: ihre Turns), auch aus früheren Läufen. Die Liste
-   * zeigt sie nicht (erweiterungen/08).
-   */
-  pluginSessions?(): Promise<ReadonlySet<SessionId>>
-  /** Dieselbe Claude-ID darf nicht gleichzeitig im Terminal fortgesetzt werden. */
-  nativeClaudeIds?(): SessionId[]
-  /**
-   * Die Ordner der Worktrees einer Umgebung, sofort aus dem letzten Stand
-   * (`createWorktrees` in `src/main/git/`); leer ohne Git und solange kein
-   * Fenster der Umgebung sie beobachtet. Ändern sie sich, ruft der Zusammenbau `schedulePush`.
-   */
-  worktreeRootsOf(environmentPath: string): readonly string[]
-  /**
-   * Die entfernten Worktrees einer Umgebung (worktree-management/11): Ihre
-   * Sessions gehören weiter dazu, nur lesbar, als „Worktree entfernt“.
-   */
-  removedWorktreesOf?(environmentPath: string): readonly string[]
-  /** Die Arbeitsordner der gemeldeten Sessions einer Umgebung sind andere, oder eine Session in einem Worktree hat einen anderen Status. */
-  sessionCwdsChanged?(environmentPath: string): void
-  /**
-   * Der Sink der Ereignisse: Status und Ende der Sessions (erweiterungen/14, Quelle `session-events.ts`). Die nativen
-   * Sessions melden über `watchNative` (session-ereignisse/02).
-   */
-  events?: Pick<EventSink, 'publish'> | undefined
-  log: Pick<Logger, 'error' | 'info'>
-}
-
-/** Dieselben Einträge in derselben Reihenfolge. */
 /**
  * Die Sessions-Daten des Hauptprozesses, einmal im Zusammenbau angelegt. Was sie
  * beobachten und zwischenspeichern, gehört zu diesem Objekt; ein Test legt sein eigenes an.
@@ -115,6 +47,7 @@ export function createSessions({
   data,
   gitFiles,
   origins,
+  sessionRegister,
   registry,
   isAttached,
   onAttachmentsChanged,
@@ -136,8 +69,13 @@ export function createSessions({
   const foldersOf = (path: AbsolutePath) => environmentFolders(path, worktreeRootsOf, removedWorktreesOf)
 
   /** Die eine Quelle von `session.*`; die Umgebung einer Session folgt aus den offenen Fenstern (session-ereignisse/01). */
-  const openFolders = () => registry.environmentPages().map(({ environment }) => foldersOf(environment.path))
-  const sessionSource = createSessionEvents({ sink: events, environments: openFolders, cliIgnores: nativeClaudeIds })
+  const openFolders = () => openEnvironments().map(foldersOf)
+  const sessionSource = createSessionEvents({
+    sessionRegister,
+    sink: events,
+    environments: openFolders,
+    cliIgnores: nativeClaudeIds
+  })
 
   const hiddenSessionIds = async () => {
     const own = (await pluginSessions?.()) ?? new Set<SessionId>()
@@ -158,7 +96,18 @@ export function createSessions({
   const accessReuseMs = platform.id === 'win32' ? 2_500 : 0
   const sessionList = cacheSessionList(data, schedulePush)
 
-  const { markAutomatic, listedSessions } = sessionOrigins(origins, log, schedulePush, visibleFoldersOf, cli)
+  const { markAutomatic, listedSessions: fromProvider } = sessionOrigins(
+    origins,
+    log,
+    schedulePush,
+    visibleFoldersOf,
+    cli
+  )
+  async function listedSessions(...args: Parameters<typeof fromProvider>) {
+    const rows = await fromProvider(...args)
+    if (!sessionRegister || disposed) return rows
+    return rows.map((row) => sessionRegister.project(args[0], row))
+  }
 
   let transcripts: Promise<TranscriptIndex> | undefined
   let desktopArchive: Promise<DesktopArchive> | undefined
@@ -211,7 +160,10 @@ export function createSessions({
         isAttached,
         isStopping,
         () => registry.focusedPage() !== null,
-        sessionCleared
+        (id, next) => {
+          sessionRegister?.moved(id, next)
+          sessionCleared(id, next)
+        }
       )
       activity = created
       // Nach dem Abbau startet nichts mehr.
@@ -567,6 +519,7 @@ export function createSessions({
     unlistedAccounts: () => data.unreadAccounts?.() ?? [],
     /** Fragt Minimap überhaupt nach dem Status? Ohne einen freigegebenen Agenten mit Sessions nicht. */
     asksStatus: enabled,
+    sessionRegister,
     watchNative: sessionSource.watchNative
   }
 }

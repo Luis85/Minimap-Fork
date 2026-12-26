@@ -22,6 +22,7 @@ import type { SessionChange } from '../../shared/sessions/session-changes'
 import type { SessionStatus } from '../../shared/session'
 import type { EventSink } from '../ports/event-sink'
 import { environmentOfCwd, type EnvironmentFolders } from './session-list'
+import type { SessionRegister } from './session-register'
 import type { NativeEntry } from './native-store'
 
 /** Der Anbieter jeder CLI-Session: `claude agents` listet nur Sessions von Claude Code. */
@@ -44,7 +45,8 @@ export interface SessionEventSource {
 }
 
 /** Was die Quelle von einer nativen Session liest; der Stand wird bei jedem Wechsel neu gelesen. */
-type NativeOrigin = Pick<NativeEntry, 'conversation' | 'environment' | 'parentLink'>
+type NativeOrigin = Pick<NativeEntry, 'conversation' | 'environment' | 'parentLink'> &
+  Partial<Pick<NativeEntry, 'cwd' | 'title' | 'lastActivity'>>
 
 interface NativeWatch {
   /**
@@ -57,6 +59,7 @@ interface NativeWatch {
 }
 
 interface SessionEventSources {
+  sessionRegister?: SessionRegister | undefined
   /** Der Sink; ohne ihn meldet die Quelle nichts. */
   sink: Pick<EventSink, 'publish'> | undefined
   /**
@@ -68,7 +71,12 @@ interface SessionEventSources {
   cliIgnores?: (() => readonly SessionId[]) | undefined
 }
 
-export function createSessionEvents({ sink, environments, cliIgnores }: SessionEventSources): SessionEventSource {
+export function createSessionEvents({
+  sink,
+  environments,
+  cliIgnores,
+  sessionRegister
+}: SessionEventSources): SessionEventSource {
   // Je Ereignis ein Ausgang zum Sink. Ein optionales Feld ohne Wert lassen die Aufrufer aus (`...(x !== undefined &&
   // { x })`), statt `undefined` mitzugeben: So steht es auch im Journal.
   function status(payload: PayloadOf<'session.status-changed'>): void {
@@ -88,6 +96,27 @@ export function createSessionEvents({ sink, environments, cliIgnores }: SessionE
     let last: SessionStatus = nativeStatus(current())
     let run = current().lastRun?.runId
     let silent = from === 'announce'
+    function record(status: SessionStatus) {
+      const snapshot = current()
+      const row = sessionRegister?.start({
+        handle: snapshot.sessionId,
+        provider: snapshot.providerId,
+        account: snapshot.accountId,
+        kind: 'native',
+        holder: 'core',
+        place: { environment: entry.environment, cwd: entry.cwd ?? entry.environment },
+        origin: { source: 'app', ...(entry.parentLink && { parent: entry.parentLink.sessionId }) },
+        title: entry.title,
+        createdAt: entry.lastActivity
+      })
+      if (!row || row.lifecycle === 'unclear') return
+      if (status === 'ended') sessionRegister?.finish(row.id, 'closed')
+      else {
+        sessionRegister?.change(row.id, { lifecycle: 'live', reason: undefined })
+        sessionRegister?.activity(row.id, status)
+      }
+    }
+    if (!silent) record(last)
     // Zwei gleiche Werte nacheinander melden nichts; `interrupting` und `reconnecting` zählen wie in `nativeStatus`.
     function report(always: boolean) {
       const state = current()
@@ -99,6 +128,7 @@ export function createSessionEvents({ sink, environments, cliIgnores }: SessionE
         finished({ ...origin, environment: entry.environment, result: lastRun.result.kind })
       run = lastRun?.runId
       if (now === last && !always) return
+      record(now)
       last = now
       if (now === 'ended') return ended(origin)
       const parent = entry.parentLink?.sessionId
@@ -118,8 +148,21 @@ export function createSessionEvents({ sink, environments, cliIgnores }: SessionE
     cliChanged(change, cwd) {
       if (cliIgnores?.().includes(change.sessionId)) return
       const origin = { sessionId: change.sessionId, kind: 'cli', provider: CLI_PROVIDER } as const
-      if (change.kind === 'ended') return ended(origin)
+      if (change.kind === 'ended') {
+        const row = sessionRegister?.get(change.sessionId)
+        if (row?.backend.handles.at(-1) === change.sessionId && row.holder === 'external')
+          sessionRegister?.finish(row.id, 'exited')
+        return ended(origin)
+      }
       const environment = cwd === undefined ? undefined : environmentOfCwd(cwd, environments())
+      if (environment && cwd)
+        sessionRegister?.project(environment, {
+          id: change.sessionId,
+          cwd,
+          status: change.status,
+          lastActivity: Date.now(),
+          archived: false
+        })
       status({ ...origin, status: change.status, ...(environment !== undefined && { environment }) })
     }
   }

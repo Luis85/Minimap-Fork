@@ -26,7 +26,7 @@ import { nativeArchive } from './native-archive'
 import { nativeFolderWork } from './native-folder-work'
 import { nativeFolderCatalog } from './native-folder-catalog'
 import { nativeCheckpoints } from './native-persistence'
-import { createSessionOwnership } from '../providers'
+import type { SessionOwnership } from '../providers'
 import { createNativeConversation, type NativeConversation } from './native-conversation'
 import { nativeObservers } from './native-observer'
 import type { SessionEventSource } from './session-events'
@@ -37,6 +37,7 @@ type Current = NativeEntry['conversation']
 type Registry = Map<SessionId, NativeConversation>
 /** Was nur der Zusammenbau und einzelne Tests mitgeben: Index, Inventar, Ordnerangaben (57), die Quelle `session.*`. */
 interface NativeExtras {
+  sessionRegister?: import('./session-register').SessionRegister | undefined
   index?: NativeIndex | undefined
   readInventory?: InventoryReader | undefined
   readFolderFacts?: FolderFactsReader | undefined
@@ -53,11 +54,20 @@ export function createNativeSessions(
   store: NativeHistory,
   primary: NativeAgentProvider,
   folders: NativeFolders,
-  files?: Pick<EnvironmentFiles, 'readText'> & Partial<Pick<EnvironmentFiles, 'list'>>,
-  allows?: (root: string, use: ProviderUse, cwd?: string) => boolean,
-  ownership = createSessionOwnership(),
+  files: (Pick<EnvironmentFiles, 'readText'> & Partial<Pick<EnvironmentFiles, 'list'>>) | undefined,
+  allows: ((root: string, use: ProviderUse, cwd?: string) => boolean) | undefined,
+  ownership: SessionOwnership,
   others: NativeAgentProvider[] = [],
-  { index, readInventory, readFolderFacts, sessions, promptText, laterProvider, accountStop }: NativeExtras = {}
+  {
+    index,
+    readInventory,
+    readFolderFacts,
+    sessions,
+    sessionRegister,
+    promptText,
+    laterProvider,
+    accountStop
+  }: NativeExtras = {}
 ) {
   const observers = nativeObservers()
   const providers = new Map([primary, ...others].map((item) => [item.id, item]))
@@ -109,7 +119,8 @@ export function createNativeSessions(
       return 'reason' in all ? all : { value: Array.from(all.value.values(), (item) => item.entry) }
     },
     save,
-    unsaved
+    unsaved,
+    sessionRegister
   )
 
   // Was der Anbieter selbst zur Session hält, geht mit ihrem Verlauf (Ollama: der volle Kontext, G10).

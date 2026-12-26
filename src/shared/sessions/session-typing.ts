@@ -1,4 +1,4 @@
-import { next } from '../terminal/terminal-lifecycle'
+import { next, type LifecycleEvent, type LifecycleEffect } from '../terminal/terminal-lifecycle'
 import type { SessionId } from '../brands'
 import type { AccessStep, SessionAccess } from './session-access-model'
 
@@ -18,4 +18,24 @@ export function endTyping(state: SessionAccess, sessionId: SessionId, kind: 'pro
     )
   )
   return { state: { ...state, typing, queuedKeys }, effects }
+}
+
+/** Nur bereits zugelassene Eingaben vormerken. Eine neue PTY übernimmt keine Tasten von der alten. */
+export function queueKeys(
+  state: SessionAccess,
+  event: Extract<LifecycleEvent, { type: 'write' }>,
+  effect: LifecycleEffect | undefined
+): AccessStep {
+  if (effect?.kind !== 'write') return { state, effects: [] }
+  const queued = state.queuedKeys[event.sessionId] ?? []
+  return {
+    state: {
+      ...state,
+      queuedKeys: {
+        ...state.queuedKeys,
+        [event.sessionId]: [...queued, { owner: event.owner, pty: effect.pty, data: event.data }]
+      }
+    },
+    effects: []
+  }
 }

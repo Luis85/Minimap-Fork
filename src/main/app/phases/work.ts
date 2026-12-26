@@ -65,6 +65,7 @@ export function composeWorkPhase(
         providers
           .agents()
           .some(({ id }) => id !== CODEX_ACCOUNT.id && id !== targets.ollama.instanceId && preferences.active(id)),
+      sessionRegister: core.sessionRegister,
       origins: profile.origins,
       registry,
       events,

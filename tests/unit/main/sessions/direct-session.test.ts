@@ -8,7 +8,7 @@ import { resumeSession, type ResumeDependencies } from '@src/main/sessions/resum
 import { stopRunning, type StopDependencies } from '@src/main/quit/stop'
 import { createStopFromWindow } from '@src/main/quit/stop-from-window'
 import { toChoices } from '@src/main/sessions/new-session-choices'
-import { createTerminals } from '@src/main/terminal/terminals'
+import { testTerminals as createTerminals } from '@tests/fakes/terminal-registry'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
 import { fakePtyPort } from '@tests/fakes/pty'
 import { fakePage } from '@tests/fakes/connection'

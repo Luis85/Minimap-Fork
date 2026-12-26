@@ -87,6 +87,8 @@ interface QuitFlowOptions {
   takes?(quiet: boolean): boolean
   /** Ein Kern ohne sichtbares Fenster hält die Windows-Sitzung nie auf. */
   withoutWindow?(): boolean
+  /** Nur die Anfrage des Systems am Mac, nie der ausdrückliche Befehl im Tray. */
+  systemQuiet?(): boolean | undefined
   /** Die Schritte nach der Rückfrage, erst bei `will-quit` gefragt (`Lifecycle.quitSteps`). */
   steps(): readonly QuitStep[]
   log: Pick<Logger, 'error' | 'info'>
@@ -252,7 +254,7 @@ export function quitFlow(app: QuitApp, options: QuitFlowOptions): QuitFlow {
   app.on('before-quit', (event) => {
     if (phase !== 'idle' && phase !== 'asking') return
     if (phase === 'idle') {
-      const nothingOpen = quiet()
+      const nothingOpen = (!requested ? options.systemQuiet?.() : undefined) ?? quiet()
       if (!requested && options.takes?.(nothingOpen)) {
         event.preventDefault()
         return cancel()

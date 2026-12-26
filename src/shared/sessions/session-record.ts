@@ -25,7 +25,7 @@ export const sessionRecord = v.strictObject({
     automatic: v.optional(v.boolean()),
     parent: v.optional(sessionIdSchema),
     agent: v.optional(identifier),
-    epic: v.optional(identifier),
+    epics: v.optional(v.array(identifier)),
     source: v.optional(v.picklist(['app', 'cli', 'vscode']))
   }),
   title: v.string(),

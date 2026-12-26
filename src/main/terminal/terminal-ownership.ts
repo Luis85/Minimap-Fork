@@ -1,10 +1,10 @@
 import type { SessionId } from '../../shared/brands'
 import type { SessionAccess, AccessEffect, AccessEvent } from '../../shared/sessions/session-access'
 import { isChanging, writersOf } from '../../shared/sessions/session-access-queries'
-import { createSessionOwnership, type WriterLease } from '../providers'
+import type { SessionOwnership, WriterLease } from '../providers'
 
 /** Innerhalb des Terminalwegs entscheidet weiter nextAccess über Fenster, Mitwarten und das letzte Prozessende. */
-export function terminalOwnership(state: () => SessionAccess, ownership = createSessionOwnership()) {
+export function terminalOwnership(state: () => SessionAccess, ownership: SessionOwnership) {
   const held = new Map<SessionId, WriterLease>()
   function enter(id: SessionId) {
     if (held.has(id)) return true

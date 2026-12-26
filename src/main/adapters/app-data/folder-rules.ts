@@ -69,7 +69,7 @@ export const FOLDER_RULES: Record<keyof typeof APP_FILES, Rule> = {
     fate: 'kept',
     because: 'nach Kennung der Inbox; `folder-data.ts` entfernt sie mit der Inbox'
   },
-  sessionRegister: trace([{ at: ['byEnvironment'] }]),
+  sessionRegister: trace([{ at: ['byEnvironment'] }, { at: ['links', APP_FILES.epicSessions] }]),
   nativeSessions: {
     fate: 'kept',
     because: 'das Register im Speicher zählt, vergisst und schreibt sie selbst (`inFolders`)'

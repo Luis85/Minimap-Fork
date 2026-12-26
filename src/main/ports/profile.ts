@@ -49,7 +49,11 @@ export interface Profile {
   recents: Recents
   calls: CallFiles
   /** Die Konten der Anbieter (mehrere-konten/02). */
-  sessionRegister: StoredFile
+  sessionRegister: StoredFile & {
+    decorate(
+      row: import('../../shared/sessions/session-record').SessionRecord
+    ): import('../../shared/sessions/session-record').SessionRecord
+  }
   accounts: StoredFile
   /** Welche Session aus `claude --bg` welche Datei mit dem Server `minimap` hat (agenten-zugriff/27). */
   sessionServerFiles: ProfileDocument

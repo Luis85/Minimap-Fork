@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
 import { createSessionOwnership } from '@src/main/providers'
-import { createTerminals } from '@src/main/terminal/terminals'
+import { testTerminals as createTerminals } from '@tests/fakes/terminal-registry'
 import type { HostPlatform } from '@src/main/ports/host-platform'
 import { fakePage } from '@tests/fakes/connection'
 import { fakePtyPort, type FakePtyOptions } from '@tests/fakes/pty'

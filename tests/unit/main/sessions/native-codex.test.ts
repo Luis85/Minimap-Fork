@@ -2,7 +2,7 @@ import { afterEach, describe, it, expect, vi } from 'vitest'
 import { fakeNativeFolders } from '@tests/fakes/native-folders'
 import { createSessionOwnership } from '@src/main/providers'
 import { nativeAppData, testSessions } from '@tests/fakes/native-app-data'
-import { createNativeSessions } from '@src/main/sessions'
+import { testNativeSessions as createNativeSessions } from '@tests/fakes/native-registry'
 import { open, config, bound, setup } from '../adapters/codex/test-server'
 it('führt Text und bestätigtes Ende im selben Eintrag des nativen Registers', async () => {
   const { provider, latest } = setup()
