@@ -4,9 +4,10 @@
  * niemand wird gefragt: Ohne Fenster sähe die Rückfrage aus `quit.ts` keiner.
  *
  * Gezählt wird, was auch die Rückfrage beim Beenden zählt, mit zwei Unterschieden. Was sich nicht feststellen lässt,
- * hält (`not-checked`), statt als „nichts“ zu gelten. Und Sessions zählen, solange ihr Ordner in einem Fenster offen
- * ist, auch im Tray; `claude --bg` in anderen Ordnern beendet der Kern nicht. Eine Ausnahme: Fehlt `claude` sicher auf
- * dem Rechner, gilt das als keine laufende Session von Claude (E292, agenten-zugriff/68).
+ * hält (`not-checked`), statt als „nichts“ zu gelten. Und Sessions zählen, solange ihr Ordner offen ist, in einem
+ * Fenster, auch im Tray, oder ohne (`minimap serve --folder`, Client-Token); `claude --bg` in anderen Ordnern beendet
+ * der Kern nicht. Eine Ausnahme: Fehlt `claude` sicher auf dem Rechner, gilt das als keine laufende Session von Claude
+ * (E292, agenten-zugriff/68).
  */
 import { NOT_CHECKED_CAUSES, type CoreHeldReason, type NotCheckedCause } from '../../shared/agent-api/own-commands'
 import type { Logger } from '../ports/logger'

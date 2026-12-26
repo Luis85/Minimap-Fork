@@ -75,6 +75,7 @@ import { nodeAccountFolders } from '../adapters/node-files/account-folders'
 import { sandboxGit } from '../adapters/git-cli/sandbox'
 import { nodeGitFiles } from '../adapters/node-files/git-files'
 import { environmentFiles } from '../adapters/node-files/text-files'
+import { realPlaces } from '../adapters/node-files/real-places'
 import { sandboxFolders } from '../adapters/node-files/sandbox-folders'
 import { nodeMarkdownSource } from '../adapters/node-files/markdown-source'
 import { createImportPlanner } from '../adapters/import-planner'
@@ -120,6 +121,7 @@ import { claimCache } from './autopilot-cache'
 import { promptsOf } from './call-host-parts'
 import { agentApiHostParts } from './agent-api-host-parts'
 import { codexTurnPlace } from './codex-turn-place'
+import { dataFolderOf, dataFolderPlaces } from './data-folder-parts'
 import { claudeAgentsOn, quotaParts } from './claude-host-parts'
 import { costParts } from './cost-parts'
 import { envValue, readEnv } from '../../shared/env-catalog'
@@ -160,6 +162,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
       return costParts({ usageTranscripts: usage, platform }, needs)
     },
     files: environmentFiles,
+    realPlaces,
     browserHost: (log, consoleLine) =>
       electronBrowserHost({
         log,
@@ -241,7 +244,15 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
       })
       // Eigene MCP-Server nur aus Minimaps Einstellungen (ollama-integration/11, G12); sie enden mit der App.
       const foreign = foreignServers(mcpClientsOn(platform), settings ? ollamaMcpServers(settings) : () => [])
-      const ollama = ollamaParts(platform, appFiles, settings, localTools, foreign, promptText)
+      const ollama = ollamaParts(
+        platform,
+        appFiles,
+        settings,
+        localTools,
+        foreign,
+        promptText,
+        appFiles && dataFolderOf(appFiles, platform, realPlaces)
+      )
       return {
         accounts,
         agentProvider: claude,
@@ -313,6 +324,7 @@ function pluginPortsOn(
     // unter den Nutzerdaten und die Vorlage aus dem Typenpaket (erweiterungen/09).
     extensionTools: (appFiles: Pick<AppFiles, 'file' | 'info' | 'bundled'>) =>
       extensionToolsHost({
+        appPlaces: dataFolderPlaces(appFiles, platform),
         folder: appFiles.file('extension-tools'),
         packaged: appFiles.info().packaged,
         system,
@@ -344,12 +356,12 @@ function pluginPortsOn(
     inboxHost,
     inboxHttpServer,
     systemNotice: showSystemNotice,
-    ...interactionPorts()
+    ...interactionPorts(platform)
   }
 }
 
 /** Die Interaktionsseiten (agent-driven-interactions/02–04): Speicher, eigener Gast-Host. */
-function interactionPorts() {
+function interactionPorts(platform: HostPlatform) {
   type Proposals = (instance: string, proposal: GuestProposal) => void
   type Restore = (instance: string) => SavedGuestState | undefined
   type Network = {
@@ -401,7 +413,8 @@ function interactionPorts() {
     },
     interactionPackages: (appFiles: AppFiles) => interactionPackages(appFiles.file('interaction-packages')),
     interactionSnapshots: (appFiles: AppFiles) => frozenSnapshots(appFiles.file('interaction-packages')),
-    interactionFileCopies: (appFiles: AppFiles) => interactionFileCopies(appFiles.file('interaction-packages')),
+    interactionFileCopies: (appFiles: AppFiles) =>
+      interactionFileCopies(appFiles.file('interaction-packages'), dataFolderOf(appFiles, platform, realPlaces)),
     interactionExportRenderer: electronExportRenderer,
     interactionExportFiles: () => exportFiles()
   }

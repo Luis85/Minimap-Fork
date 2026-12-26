@@ -11,9 +11,20 @@ it('nennt dem Turn die Ordner aus core.hooksPath', async () => {
   const cwd = absolutePath(process.cwd())
   const runGit = async ([command]: readonly string[]) =>
     ({ exitCode: 0, stdout: command === 'config' ? '.githooks' : cwd }) as never
-  const appFiles = { info: () => ({ packaged: false }), file: (...parts: string[]) => parts.join('/') } as never
-  codexAgent({} as never, 'linux', undefined, codexTurnPlace(appFiles, { id: 'linux', runGit }, 'index.js'))
+  const defaultProfileDirs = () => ({ userData: absolutePath('/standard'), sandboxes: absolutePath('/sandboxes') })
+  const appFiles = {
+    info: () => ({ packaged: false }),
+    file: (...parts: string[]) => parts.join('/') || '/daten'
+  } as never
+  codexAgent(
+    {} as never,
+    'linux',
+    undefined,
+    codexTurnPlace(appFiles, { id: 'linux', runGit, defaultProfileDirs }, 'index.js')
+  )
   const [deps] = codexTurns.mock.calls[0] as unknown as [ReturnType<typeof codexTurnPlace>]
   expect(deps.home).toBe('codex-turn/start')
   expect(await deps.hooksFolders(cwd)).toEqual(['.githooks'])
+  // Der Server läuft mit eigenem Profil: Datenordner und Sandboxes der App nennt ihm der Kern (agenten-zugriff/65).
+  expect(deps.folderServer.env).toEqual({ MINIMAP_TURN_DATA_FOLDER: '/daten', MINIMAP_TURN_SANDBOXES: 'Sandboxes' })
 })

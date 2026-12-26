@@ -30,7 +30,7 @@ import { inputs } from '../monitor/inputs'
 import { startsAlone } from '../with-calls'
 import type { createFactsWait } from './facts-wait'
 import type { DecisionSource } from './decision-wait'
-import { baseline, observe, scheduled, type Found } from './events'
+import { baseline, observe, openOnes, scheduled, type Found } from './events'
 import { allOf, assigned, createVerifier, type Checks } from './verify'
 
 type Outcome = { ok: true } | Failure
@@ -193,9 +193,10 @@ export function createTriggers(parts: Parts) {
   ): Promise<Settled> {
     const all = runs.list()
     if ('reason' in all) return 'late'
-    const update = await collect(all.runs)
-    if (update === 'unreadable') return 'late'
-    if (!update) return { ok: true }
+    const found = await collect(all.runs)
+    if (found === 'unreadable') return 'late'
+    if (!found) return { ok: true }
+    const update = { ...found, events: await openOnes(found.events, source) }
     const doc = update.events.length ? await verifier.read(row) : undefined
     // Ohne Fenster bleibt der Anlass: Cursor und Zustand rücken erst vor, wenn er übernommen ist.
     if ((doc && 'wait' in doc) || (parts.owns && !parts.owns(page))) return 'late'

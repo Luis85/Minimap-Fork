@@ -1,6 +1,6 @@
 import type * as v from 'valibot'
 import type { AbsolutePath } from '../../shared/brands'
-import type { TrustedHashes } from '../../shared/extension-api/trust'
+import type { TrustedHashes, TrustOwner } from '../../shared/extension-api/trust'
 import type { extensionTarget } from '../../shared/extension-tools/tools'
 
 /** Der Entwicklungsordner, wenn es einen gibt; einen Modus gibt es seit erweiterungen/32 nicht mehr. */
@@ -13,8 +13,9 @@ export interface StoredGrant {
 }
 type Saved = { saved: true } | { reason: 'failed' }
 export interface ExtensionProfile {
-  trusted(root: AbsolutePath): TrustedHashes | undefined
-  saveTrust(root: AbsolutePath, hashes: TrustedHashes | undefined): Saved
+  /** Die vertrauten Hashes einer Umgebung oder der Nutzerdaten; `undefined` ohne Vertrauen oder wenn nichts lesbar ist. */
+  trusted(owner: TrustOwner): TrustedHashes | undefined
+  saveTrust(owner: TrustOwner, hashes: TrustedHashes | undefined): Saved
   development(): DevelopmentState
   saveDevelopment(value: DevelopmentState): Saved
   grants(): Record<string, StoredGrant>

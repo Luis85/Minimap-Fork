@@ -3,7 +3,10 @@
  * Zeile, und kein Start, wenn schon ein Kern läuft oder ein anderer Befehl kommt.
  */
 import { EventEmitter } from 'node:events'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
 import { runMinimapCli } from '@src/main/app/minimap-cli'
 import type { ServeParts } from '@src/main/app/minimap-serve'
 import type { AgentDoorClient } from '@src/main/ports/agent-api-door'
@@ -195,12 +198,56 @@ describe('minimap serve', () => {
     expect(kill).toHaveBeenCalledOnce()
   })
 
-  it('nimmt keine Angaben an, und --help startet nichts', async () => {
+  it('nimmt außer --folder keine Angaben an, und --help startet nichts', async () => {
     const { run, launch } = setup()
     expect((await run(['serve', '--json'])).exitCode).toBe(2)
     expect((await run(['serve', 'x'])).exitCode).toBe(2)
+    expect((await run(['serve', '--folder'])).exitCode).toBe(2)
+    expect((await run(['serve', '--folder', '--json'])).exitCode).toBe(2)
+    expect((await run(['stop', '--folder', '/'])).exitCode).toBe(2)
     expect(await run(['serve', '--help'])).toMatchObject({
-      stdout: 'Aufruf: minimap serve\n\nMinimap ohne Fenster starten, Ende mit Strg+C\n',
+      stdout:
+        'Aufruf: minimap serve [--folder <path>]…\n\nMinimap ohne Fenster starten, Ende mit Strg+C\n\n' +
+        'Optionen:\n  --folder <path>  Umgebung in diesem Ordner öffnen, mehrfach möglich\n',
+      exitCode: 0
+    })
+    expect(launch).not.toHaveBeenCalled()
+  })
+})
+
+describe('minimap serve --folder (agenten-zugriff/47)', () => {
+  const folder = realpathSync.native(mkdtempSync(join(tmpdir(), 'minimap-serve-ordner-')))
+  afterAll(() => rmSync(folder, { recursive: true, force: true }))
+  const [first, second] = [join(folder, 'eins'), join(folder, 'zwei')]
+  for (const path of [first, second]) mkdirSync(path)
+  symlinkSync(first, join(folder, 'verweis'), 'junction')
+  writeFileSync(join(folder, 'datei'), '')
+
+  it('gibt dem Kern jeden Ordner einmal, unter seinem echten Pfad', async () => {
+    const { run, launch, launched, line, ended } = setup()
+    const done = run(['serve', '--folder', join(folder, 'verweis'), `--folder=${second}`, '--folder', first])
+    await launched()
+    line(ready)
+    expect(launch.mock.lastCall?.[1]).toEqual([`--folder=${first}`, `--folder=${second}`])
+    ended({ code: 0, errors: '' })
+    expect(await done).toEqual(nothing)
+  })
+
+  it.each(['fehlt', 'datei'])('lässt sich einer nicht öffnen (%s), startet nichts', async (name) => {
+    const { run, launch } = setup()
+    expect(await run(['serve', '--folder', first, '--folder', join(folder, name)])).toEqual({
+      stdout: '',
+      stderr: 'Ordner nicht gefunden (folder-not-found)\n',
+      exitCode: 4
+    })
+    expect(launch).not.toHaveBeenCalled()
+  })
+
+  it('läuft der Kern schon, öffnet er keinen Ordner, und stderr sagt es', async () => {
+    const { run, launch } = setup({ door: { ask: async () => ({ reply: {} }) } })
+    expect(await run(['serve', '--folder', first])).toEqual({
+      stdout: 'Kern läuft schon\n',
+      stderr: 'Ordner nicht geöffnet: „--folder“ gilt nur beim Start des Kerns\n',
       exitCode: 0
     })
     expect(launch).not.toHaveBeenCalled()

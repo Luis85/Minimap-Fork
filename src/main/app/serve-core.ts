@@ -14,6 +14,9 @@
  * - **Niemand mehr da** (die Eingabe endet mit CLI und Terminal, oder SIGHUP): Er endet, sobald ihn nichts mehr hält
  *   (E263), und sieht dafür regelmäßig nach.
  *
+ * Offene Anfragen auf eine Stufe nennt er der CLI ab „bereit“, und nur eine Zeile von ihr beantwortet sie
+ * (agenten-zugriff/46); ohne CLI bleiben sie offen, für das Fenster.
+ *
  * Signale meldet er erst an, wenn Electron bereit ist, denn dessen eigene Handler verdrängten sie. Davor beendet ein
  * Signal den Prozess, solange Electron noch keine Handler hat und die Tür noch keine Datei; danach meldet Electron
  * `before-quit`. Eine Lücke bleibt: Kommt dasselbe Signal kurz vor „bereit“ zweimal in wenigen Millisekunden, endet der
@@ -23,7 +26,13 @@
  * nichts.
  */
 import type { AgentDoorState } from '../../shared/agent-api/door-state'
-import { CORE_STOP_LINE, coreEventLine, type CoreEvent } from '../../shared/agent-api/core-events'
+import {
+  CORE_STOP_LINE,
+  coreEventLine,
+  readAccessAnswer,
+  type AccessAnswer,
+  type CoreEvent
+} from '../../shared/agent-api/core-events'
 import type { CoreHeldReason, NotCheckedCause } from '../../shared/agent-api/own-commands'
 import type { AppIpcEvent } from '../ipc/sender'
 import type { AppShell } from '../ports/app-shell'
@@ -57,7 +66,12 @@ function presses(): () => boolean {
   }
 }
 
-export function serveCore(parts: AppParts, shell: AppShell<AppIpcEvent>, channel: CoreChannel): Disposable {
+export function serveCore(
+  parts: AppParts,
+  shell: AppShell<AppIpcEvent>,
+  channel: CoreChannel,
+  folders: readonly string[] = []
+): Disposable {
   let door: AgentDoorState = { state: 'opening' }
   let core: RunningCore | undefined
   /** Was schon vor „bereit“ verlangt wurde: eine Bitte, oder sie wurde durchgesetzt. */
@@ -138,26 +152,46 @@ export function serveCore(parts: AppParts, shell: AppShell<AppIpcEvent>, channel
     if (running) void leaveWhenFree(running)
   }
 
+  /** Bereit: Ab jetzt nennt der Kern der CLI auch die offenen Anfragen auf eine Stufe. */
+  function opened({ serverOn, requests }: RunningCore): void {
+    say({ event: 'ready', server: serverOn ? 'on' : 'off' })
+    requests.watch({
+      asked: (asked) => say({ event: 'access-asked', ...asked }),
+      closed: (request) => say({ event: 'access-closed', request })
+    })
+  }
+
   /** Der Start ist durch, und die Tür ist offen oder bleibt zu: Das hört die CLI einmal; dann gilt, was vorher kam. */
   function settle(): void {
     const running = started()
     if (!running || announced) return
     announced = true
     if (door.state === 'closed') say({ event: 'closed', reason: door.reason })
-    else say({ event: 'ready', server: running.serverOn ? 'on' : 'off' })
+    else opened(running)
     if (early === 'forced') return end(running)
     if (early) void ask()
     if (door.state === 'closed') leaving = true
     if (leaving) void leaveWhenFree(running)
   }
 
-  channel.onLine((line) => line === CORE_STOP_LINE && press())
+  /** Die Antwort des Menschen an der CLI; ob sie noch gilt, entscheidet die offene Anfrage. */
+  function answered(answer: AccessAnswer): void {
+    const outcome = started()?.requests.answer(answer) ?? 'gone'
+    say({ event: 'access-answered', request: answer.request, outcome })
+  }
+
+  channel.onLine((line) => {
+    if (line === CORE_STOP_LINE) return press()
+    const answer = readAccessAnswer(line)
+    if (answer) answered(answer)
+  })
   channel.onEnd(() => {
     alone = true
     leave()
   })
   void shell.whenReady().then(() => channel.onSignal((signal) => (signal === 'stop' ? press() : leave())))
   return compose(parts, shell, {
+    folders,
     quitAsked({ quiet, visible }) {
       if (started() && (quiet || visible)) return false
       // Erst nach dem Ereignis: Ein `app.quit()` noch darin überginge Electron, sobald es angehalten ist.

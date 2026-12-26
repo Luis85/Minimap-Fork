@@ -15,7 +15,7 @@ import { shallowRef, watch } from 'vue'
 import type { AgentProviderId } from '../../../shared/agent-provider'
 import { followValue } from '../../../shared/contract/follow-value'
 import type { Ticket, WorkflowEpic, WorkflowSnapshot } from '../../../shared/workflow/model'
-import { sessionName, type PromptEpic, type PromptFeature } from '../../../shared/workflow/prompt'
+import type { PromptEpic, PromptFeature } from '../../../shared/workflow/prompt'
 import { ticketEntry, type SessionTemplate } from '../../../shared/workflow/templates'
 import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
@@ -202,11 +202,11 @@ export const useWorkflowBoardStore = defineStore('workflow', () => {
    * Verschieben steht, wenn die Vorlage das Ticket nach rechts brächte
    * (`moveOf`), und ist dann gesetzt.
    */
-  function ticketDialog(found: Ticket, template: SessionTemplate, prompt: string): void {
+  function ticketDialog(found: Ticket, template: SessionTemplate, name: string, prompt: string): void {
     const target = workflowTemplates.moveOf(found, template)
     const phase = boardSessions.phaseOf(found)
     newSessions.openDialog({
-      name: sessionName(found),
+      name,
       ...templatePreset(template),
       prompt,
       feature: found.feature,
@@ -250,17 +250,15 @@ export const useWorkflowBoardStore = defineStore('workflow', () => {
       found && (options.choice?.template ?? workflowTemplates.defaultTemplate(options.entry ?? ticketEntry(found)))
     if (!found || !settings || !template || state.isSunset(found.feature)) return
     const stage = workflowTemplates.moveOf(found, template)
-    const prompt = workflowTemplates.promptOf(options.choice ?? { template }, workflowTemplates.ticketSubject(found))
-    if (options.choice?.withOptions || template.agent) {
-      ticketDialog(found, template, prompt)
-      return
-    }
     try {
+      const { name, subject } = await workflowTemplates.forSession(found)
+      const prompt = workflowTemplates.promptOf(options.choice ?? { template }, subject)
+      if (options.choice?.withOptions || template.agent) return ticketDialog(found, template, name, prompt)
       // Den Worktree legt der Schalter fest, nicht die Vorlage (worktree-management/05).
       await useWorktreesStore().startAt(
         ticketStartSubject(found),
         state.worktreeDefault,
-        { name: sessionName(found), prompt, providerId: template.provider, model: template.model },
+        { name, prompt, providerId: template.provider, model: template.model },
         { path, stage }
       )
     } catch (error) {
@@ -358,12 +356,13 @@ export const useWorkflowBoardStore = defineStore('workflow', () => {
     const template = choice?.template ?? workflowTemplates.defaultTemplate('feature-session')
     if (!owner || owner.sunset || !settings || !template) return
     try {
-      const prompt = workflowTemplates.promptOf(choice ?? { template }, { kind: 'board', feature: owner })
+      const feature = await workflowTemplates.featureForSession(owner)
+      const prompt = workflowTemplates.promptOf(choice ?? { template }, { kind: 'board', feature })
       // Nach dem Start hängt die Session am Feature selbst (sessions/54).
       const link = { feature: owner.id }
       if (choice?.withOptions || template.agent)
         return newSessions.openDialog({
-          name: owner.title,
+          name: feature.title,
           prompt,
           link,
           feature: owner.id,
@@ -373,7 +372,7 @@ export const useWorkflowBoardStore = defineStore('workflow', () => {
       await useWorktreesStore().startAt(
         { feature: owner.id },
         state.worktreeDefault,
-        { name: owner.title, prompt, providerId: template.provider, model: template.model },
+        { name: feature.title, prompt, providerId: template.provider, model: template.model },
         link
       )
     } catch (error) {
@@ -394,8 +393,9 @@ export const useWorkflowBoardStore = defineStore('workflow', () => {
   async function startEpicSession(id: string, choice?: TemplateChoice): Promise<void> {
     const template = choice?.template ?? workflowTemplates.defaultTemplate('epic-session')
     if (!state.config || !template) return
-    const epic = epicSubject(id, state.config.epics)
+    const { epics } = state.config
     try {
+      const epic = await workflowTemplates.epicForSession(epicSubject(id, epics))
       const prompt = workflowTemplates.promptOf(choice ?? { template }, { kind: 'epic', epic })
       const link = { epic: id }
       if (choice?.withOptions || template.agent)

@@ -27,6 +27,7 @@ import type { GitFiles, PreparationFiles, WorktreeFiles } from '@src/main/ports/
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
 import { fakeGitCli } from '@tests/fakes/git-cli'
 import { sandboxFolders } from '@src/main/adapters/node-files/sandbox-folders'
+import { realPlaces } from '@src/main/adapters/node-files/real-places'
 import { fakeSandboxGit } from '@tests/fakes/sandbox-git'
 import { fakeAzureDevOps, fakeAzureWrites } from '@tests/fakes/azure-devops'
 import { fakeSetupShell } from '@tests/fakes/setup-shell'
@@ -71,7 +72,7 @@ function fakeWindows(windowParts: WindowParts): AppWindows {
     focusedPage: () => null,
     environmentPages: () => [],
     // Jede Seite zeigt den Testordner als Umgebung; so erreichen Nachrichten die Teile je Fenster.
-    environmentOf: () => ({ path: absolutePath(run.folder), name: run.folder }),
+    environmentOf: () => ({ path: absolutePath(run.project || run.folder), name: run.project || run.folder }),
     // Kein Fenster hat eine Lage: Für die Agenten-API ist jedes `tray`.
     windowPresence: () => null,
     startPage: () => null,
@@ -306,6 +307,7 @@ export function parts(id: PlatformId = 'linux', given: Partial<HostPlatform> = {
     pty: vi.fn(() => pty),
     platform,
     files: memoryFiles({}),
+    realPlaces,
     watcher: fakeFileWatcher(),
     textSearch: fakeTextSearch(),
     workflowPorts: { markdownSource: memoryMarkdownSource({}), importPlanner: memoryImportPlanner() },
@@ -390,14 +392,18 @@ export const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
 export const processListeners = () =>
   process.listenerCount('unhandledRejection') + process.listenerCount('uncaughtExceptionMonitor')
 
-/** Der Ordner des laufenden Falls; `useComposeFolder` legt ihn an und räumt ihn weg. */
-export const run = { folder: '' }
+/**
+ * Der Ordner des laufenden Falls; `useComposeFolder` legt ihn an und räumt ihn weg. `project`: die Umgebung der Fenster,
+ * wenn sie nicht im Datenordner der App liegen darf; ohne Angabe derselbe Ordner.
+ */
+export const run = { folder: '', project: '' }
 
 /** Legt vor jedem Fall den Ordner an, setzt den Zähler zurück und räumt danach auf. */
 export function useComposeFolder(): void {
   beforeEach(() => {
     // Aufgelöst: Unter Windows kann TEMP ein Kurzname sein, und Sandboxes gelten nur unter ihrem echten Pfad.
     run.folder = realpathSync.native(mkdtempSync(join(tmpdir(), 'minimap-compose-')))
+    run.project = ''
     started.order.length = 0
     started.pages = []
     started.visible = true

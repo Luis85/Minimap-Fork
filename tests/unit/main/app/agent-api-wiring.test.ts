@@ -27,14 +27,21 @@ const U = absolutePath('/u')
 const V = absolutePath('/v')
 const page = fakePage(1)
 
-/** `create: false`: ein Neustart ohne neues Token; dann nennt `clientId` keinen Client. */
+type OpenWithoutWindow = Parameters<typeof composeAgentApiWiring>[1]['openWithoutWindow']
+
+/** Ein Neustart mit gespeicherten Zugriffen und ohne neues Token; dann nennt `clientId` keinen Client. */
+interface Restart {
+  agentApiAccess: SettingValues['agentApiAccess']
+}
+
 async function setup(
   headless = false,
+  openWithoutWindow?: OpenWithoutWindow,
   clientTokenFile = memoryClientTokenFile(),
-  agentApiAccess: SettingValues['agentApiAccess'] = {},
-  create = true
+  restart?: Restart
 ) {
-  const values: SettingValues = { ...settingDefaults(), agentApiAccess }
+  const create = restart === undefined
+  const values: SettingValues = { ...settingDefaults(), ...restart }
   const listeners: ((key: SettingKey) => void)[] = []
   const settings = {
     get: <K extends SettingKey>(key: K) => values[key],
@@ -67,8 +74,10 @@ async function setup(
       capture: fakeWindowCapture().capture,
       ecsModel: noEcsModel,
       board: noBoard,
+      boardRoot: async () => '.scratch',
       core: windowlessCore(),
       log: { error: vi.fn() },
+      ...(openWithoutWindow && { openWithoutWindow }),
       door: headless ? undefined : { host: door.host, userData: '/daten' }
     }
   )
@@ -135,6 +144,24 @@ describe('composeAgentApiWiring', () => {
     ).resolves.toEqual({ reason: 'no-caller' })
   })
 
+  it('öffnet den Ordner des Client-Tokens erst beim Aufruf und nicht mehr, wenn es bis dahin widerrufen ist (agenten-zugriff/47)', async () => {
+    const opens = vi.fn<NonNullable<OpenWithoutWindow>>(async () => ({ ok: true }))
+    const { api, clientId, door, token } = await setup(false, opens)
+    const ask = (client: string) =>
+      door.client.ask(doorRequest({ operation: 'view.windows', input: {}, tokens: { client }, folder: V }))
+    await vi.waitFor(() => expect(door.isOpen()).toBe(true))
+    await ask(token.replace(/.$/, (last) => (last === 'A' ? 'B' : 'A')))
+    expect(opens).not.toHaveBeenCalled()
+    await ask(token)
+    expect(opens).toHaveBeenCalledExactlyOnceWith(U, expect.any(Function))
+    const stillWanted = opens.mock.lastCall?.[1]
+    expect(stillWanted?.()).toBe(true)
+    await api.clientTokens.revoke(clientId)
+    expect(stillWanted?.()).toBe(false)
+    expect(await ask(token)).toMatchObject({ reply: { reason: 'no-caller' } })
+    expect(opens).toHaveBeenCalledOnce()
+  })
+
   it('die lokale Tür der CLI führt zum selben Tor und nennt ihre Adresse für Sessions (agenten-zugriff/16)', async () => {
     const { api, door, token } = await setup()
     await vi.waitFor(() => expect(api.doorVariables()).toHaveProperty('MINIMAP_AGENT_DOOR'))
@@ -198,9 +225,11 @@ describe('composeAgentApiWiring', () => {
 
   it('nach dem Lesen der Client-Tokens bekommen die Fenster die Clients aus dem letzten Lauf (REL-148)', async () => {
     const file = memoryClientTokenFile()
-    const { clientId } = await setup(false, file)
+    const { clientId } = await setup(false, undefined, file)
     page.send.mockClear()
-    const restarted = await setup(false, file, { [U]: { [`client:${clientId}`]: 'see' } }, false)
+    const restarted = await setup(false, undefined, file, {
+      agentApiAccess: { [U]: { [`client:${clientId}`]: 'see' } }
+    })
     const states = () => page.send.mock.calls.filter(([channel]) => channel === agentAccess.changed.channel)
     await vi.waitFor(() => expect(states().at(-1)?.[1]).toMatchObject({ grants: [{ name: 'Codex im Terminal' }] }))
     expect(restarted.api.agentAccess.window.list(U).grants).toHaveLength(1)

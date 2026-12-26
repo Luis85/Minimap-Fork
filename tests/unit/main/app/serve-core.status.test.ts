@@ -81,10 +81,11 @@ async function served(level?: GrantLevel) {
   return { ...shell, ask, http, toTray }
 }
 
+/** Der Aufruf öffnet den Ordner des Tokens ohne Fenster (agenten-zugriff/47). */
 const answered = (window: 'open' | 'none', access: GrantLevel) => ({
   apiVersion: AGENT_API_VERSION,
   ok: true,
-  result: { appVersion: '1.0.0', apiVersion: AGENT_API_VERSION, window, access }
+  result: { appVersion: '1.0.0', apiVersion: AGENT_API_VERSION, window, access, environments: [run.folder] }
 })
 const refused = (reason: string) => ({ apiVersion: AGENT_API_VERSION, ok: false, reason })
 

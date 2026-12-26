@@ -28,3 +28,5 @@ Strg+C und das Schließen des Terminals regelt 33. Geteilte Dateien mit 32 bis 3
   - Prüfung: review · Test beider Reihenfolgen · manual
 
 ## Comments
+
+**Abweichung: Leitung statt Rahmen der Tür (26.12.2026).** Der Text oben nennt einen weiteren Rahmen der Tür (`door-frames.ts`). Gebaut ist die Rückfrage über die Pipes zwischen dem Kern und der CLI, die ihn gestartet hat (`src/shared/agent-api/core-events.ts`). Grund: Die Tür erreicht jeder Prozess des Kontos, und `door.json` ist lesbar; an ihr ließe sich „nur die Verbindung des `serve`-Prozesses“ nur mit einem zusätzlichen Geheimnis prüfen. Die Pipes hat allein der startende Prozess. An der Tür kann darum nichts antworten: Jeder solche Rahmen ist `invalid-input`. Festgehalten in ADR 0059, ADR 0024 und `docs/architecture.md`.

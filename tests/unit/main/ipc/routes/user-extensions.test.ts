@@ -28,10 +28,11 @@ const fakeHost = (over: Partial<HostRoutes> = {}): HostRoutes => ({
 const fakeReload = (over: Partial<PageReload> = {}): PageReload => ({
   one: vi.fn(async () => ({ reloaded: true as const })),
   ofEnvironment: async (_root, commit) => commit(),
+  everyWindow: async (commit) => commit(),
   leaving: () => false,
   ...over
 })
-const noPages = { environmentPages: () => [] }
+const noPages = { environmentPages: () => [], pages: () => [] }
 const keyOf = (id: string, environment?: AbsolutePath) => (environment ? `${id}.f1` : id)
 
 it('liest mit dem Ordner des Fensters; auf der Startseite nur die Nutzerdaten', async () => {
@@ -194,6 +195,7 @@ it('nach dem Entzug fragt jedes neu geladene Fenster des Ordners einmal nicht; a
   const opened = [...folderOf].map(([page, path]) => ({ page, environment: { path, name: 'x' } }))
   const registry = {
     environmentPages: () => opened,
+    pages: () => opened.map(({ page }) => page),
     environmentOf: (page: Page) => opened.find((one) => one.page === page)?.environment ?? null
   }
   let saved: ReturnType<Parameters<typeof routeUserExtensions>[1]['revokeTrust']> = { reason: 'failed' }
@@ -219,6 +221,7 @@ it('bis die alte Seite weg ist, nimmt der Ordner kein Vertrauen an, und sie verb
   const trust = vi.fn(() => ({ saved: true as const }))
   const registry = {
     environmentPages: () => [{ page: inFolder, environment: { path: root, name: 'x' } }],
+    pages: () => [inFolder],
     environmentOf: () => ({ path: root, name: 'x' })
   }
   const extensions = { list: async () => [], trust, revokeTrust: () => ({ saved: true as const }), keyOf }
@@ -234,4 +237,83 @@ it('bis die alte Seite weg ist, nimmt der Ordner kein Vertrauen an, und sie verb
   unloading = false
   expect(await harness.call(userExtensions.justRevoked, undefined, inFolder)).toBe(true)
   expect(await harness.call(userExtensions.trust, { hashes }, inFolder)).toEqual({ saved: true })
+})
+
+/** Drei Fenster, das dritte die Startseite, mit einem Lader, der merkt, wem vertraut wurde (erweiterungen/97). */
+function profile(over: Partial<PageReload> = {}) {
+  const pages = [inFolder, fakePage(3), onStartPage]
+  const saves: { revoke: { saved: true } | { reason: 'failed' } } = { revoke: { saved: true } }
+  const trust = vi.fn(() => ({ saved: true as const }))
+  const revokeTrust = vi.fn(() => saves.revoke)
+  const host = fakeHost()
+  const registry = { environmentPages: () => [], pages: () => pages, environmentOf: () => null }
+  const extensions = { list: async () => [], trust, revokeTrust, keyOf }
+  const harness = routeHarness<Page>((router) =>
+    routeUserExtensions(router, extensions, registry, host, fakeReload(over))
+  )
+  const claim = (page: Page, hashes: Record<string, string>) =>
+    harness.call(userExtensions.claimUserQuestion, { hashes }, page)
+  return { pages, saves, trust, revokeTrust, host, harness, claim }
+}
+const hashOf = (letter: string) => letter.repeat(64)
+
+it('Vertrauen für die Nutzerdaten gilt ohne Ordner; die anderen Fenster erfahren es und lesen neu (erweiterungen/97)', async () => {
+  const { pages, trust, host, harness } = profile()
+  const hashes = { eigen: hashOf('a') }
+  for (const page of pages) vi.mocked(page.send).mockClear()
+  expect(await harness.call(userExtensions.trustUser, { hashes }, onStartPage)).toEqual({ saved: true })
+  expect(trust).toHaveBeenCalledExactlyOnceWith('user-data', hashes)
+  expect(host.refresh).toHaveBeenCalled()
+  const told = pages.filter((page) => vi.mocked(page.send).mock.calls.length > 0)
+  expect(told).toEqual(pages.slice(0, 2))
+  expect(pages[0]?.send).toHaveBeenCalledWith(userExtensions.userTrusted.channel, hashes)
+})
+
+it('je Inhalt darf nur ein Fenster fragen; anderer Inhalt fragt wieder (erweiterungen/97)', async () => {
+  const { claim } = profile()
+  expect(await claim(inFolder, { eigen: hashOf('a') })).toBe(true)
+  expect(await claim(onStartPage, { eigen: hashOf('a') })).toBe(false)
+  expect(await claim(onStartPage, { eigen: hashOf('b') })).toBe(true)
+  expect(await claim(inFolder, { eigen: hashOf('b'), neu: hashOf('a') })).toBe(true)
+})
+
+it('Zurücknehmen für die Nutzerdaten lädt jedes Fenster neu, und keins fragt gleich wieder (erweiterungen/97, E297)', async () => {
+  const order: string[] = []
+  const everyWindow: PageReload['everyWindow'] = async (commit) => {
+    order.push('alle gefragt')
+    const result = commit()
+    order.push('neu geladen')
+    return result
+  }
+  const { saves, revokeTrust, harness, claim, pages } = profile({ everyWindow })
+  saves.revoke = { reason: 'failed' }
+  expect(await harness.call(userExtensions.revokeUserTrust, undefined, inFolder)).toEqual({ reason: 'failed' })
+  expect(await claim(inFolder, { vorher: hashOf('a') })).toBe(true)
+  saves.revoke = { saved: true }
+  revokeTrust.mockImplementation(() => (order.push('gespeichert'), saves.revoke))
+  order.length = 0
+  expect(await harness.call(userExtensions.revokeUserTrust, undefined, inFolder)).toEqual({ saved: true })
+  expect(revokeTrust).toHaveBeenLastCalledWith('user-data')
+  expect(order).toEqual(['alle gefragt', 'gespeichert', 'neu geladen'])
+  for (const page of pages) expect(await claim(page, { eigen: hashOf('a') })).toBe(false)
+  expect(await claim(inFolder, { eigen: hashOf('b') })).toBe(true)
+})
+
+it('bricht ein Fenster ab, bleibt das Vertrauen für die Nutzerdaten (erweiterungen/97)', async () => {
+  const { revokeTrust, harness } = profile({ everyWindow: async () => ({ reason: 'canceled' }) })
+  expect(await harness.call(userExtensions.revokeUserTrust, undefined, inFolder)).toEqual({ reason: 'canceled' })
+  expect(revokeTrust).not.toHaveBeenCalled()
+})
+
+it('bis die letzte alte Seite weg ist, nimmt niemand Vertrauen für die Nutzerdaten an (M2-62)', async () => {
+  let unloading = true
+  // Es geht um irgendeine Seite, nicht nur um die des Ordners.
+  const { trust, harness, claim } = profile({ leaving: (folder) => folder === undefined && unloading })
+  const hashes = { eigen: hashOf('a') }
+  expect(await harness.call(userExtensions.trustUser, { hashes }, onStartPage)).toEqual({ reason: 'failed' })
+  expect(await claim(inFolder, hashes)).toBe(false)
+  expect(trust).not.toHaveBeenCalled()
+  unloading = false
+  expect(await claim(inFolder, hashes)).toBe(true)
+  expect(await harness.call(userExtensions.trustUser, { hashes }, onStartPage)).toEqual({ saved: true })
 })

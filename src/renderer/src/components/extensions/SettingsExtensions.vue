@@ -2,7 +2,7 @@
 /**
  * Gruppe „Erweiterungen“ der Seite Einstellungen (erweiterungen/06, 07; Teile für 11 bis 13): je Ort ein Abschnitt
  * (Q16), eingebaut mit Schaltern für die optionalen und einer Zeile für die festen Kernteile (Q11), für alle Ordner und
- * aus diesem Ordner mit Vertrauen und dessen Rücknahme (Q7, 11). Im abgesicherten Start steht oben, dass er gilt, mit
+ * aus diesem Ordner je mit Vertrauen und dessen Rücknahme (Q7, 11, 97). Im abgesicherten Start steht oben, dass er gilt, mit
  * dem Weg zurück (Q23). Den Entwicklermodus bringt seit erweiterungen/32 die Kern-Erweiterung „Erweiterungs-Entwicklung“
  * als Abschnitt unter ihrer Zeile (`settingsSections`); `expand` klappt eine Zeile auf und setzt den Fokus in ihren
  * Abschnitt (Befehl „Neue Erweiterung…“). Sind welche fehlgeschlagen,
@@ -11,6 +11,7 @@
  * nach oben.
  */
 import { computed, nextTick, ref, useId, watch } from 'vue'
+import type { ExtensionPlace } from '../../../../shared/extension-api/discover'
 import { useMessages } from '../../composables/use-i18n'
 import {
   awaitingTrust,
@@ -38,8 +39,8 @@ const emit = defineEmits<{
   setting: [id: string, key: string, value: boolean | string | number]
   reload: [id: string]
   reloadWindow: []
-  trust: []
-  revokeTrust: []
+  trust: [origin: ExtensionPlace]
+  revokeTrust: [origin: ExtensionPlace]
   restart: []
 }>()
 
@@ -84,14 +85,13 @@ watch(
 )
 
 const failed = computed(() => failedCount(props.entries))
-const untrusted = computed(() => awaitingTrust(props.entries).length > 0)
-/** Der Knopf im Kopf des Abschnitts „Aus diesem Ordner“ (Ticket 11), im abgesicherten Start keiner. */
-const hasTrust = (origin: ExtensionOrigin, count: number): boolean =>
-  origin === 'folder' && !props.safeMode && count > 0
+/** Der Ort für den Knopf im Kopf eines Abschnitts von Nutzern (Ticket 11, 97), im abgesicherten Start keiner. */
+const trustOf = (origin: ExtensionOrigin, count: number): ExtensionPlace | undefined =>
+  origin === 'core' || props.safeMode || count === 0 ? undefined : origin
 const sections = computed(() =>
   (props.origins ?? EXTENSION_ORIGINS).map((origin) => {
     const entries = ofOrigin(props.entries, origin)
-    return { origin, entries, trust: hasTrust(origin, entries.length) }
+    return { origin, entries, trust: trustOf(origin, entries.length) }
   })
 )
 </script>
@@ -113,9 +113,10 @@ const sections = computed(() =>
         <h3 :id="`${headingId}-${origin}`">{{ t.origins[origin] }}</h3>
         <ExtensionTrustButton
           v-if="trust"
-          :untrusted="untrusted"
-          @trust="emit('trust')"
-          @revoke-trust="emit('revokeTrust')"
+          :origin="trust"
+          :untrusted="awaitingTrust(list, trust).length > 0"
+          @trust="emit('trust', trust)"
+          @revoke-trust="emit('revokeTrust', trust)"
         />
       </div>
       <ul v-if="list.length" class="switch-list">

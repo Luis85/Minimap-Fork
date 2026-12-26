@@ -55,12 +55,14 @@ export const useEditingStore = defineStore('editing', () => {
   let queue: Promise<unknown> = Promise.resolve()
   let askCount = 0
   /** Weitere Ansichten, die vor dem Schließen gefragt werden, etwa eine Canvas (`terminals.registerLeaveGuard`). */
-  type LeaveCheck = (revoke: () => void, acknowledge: () => void) => Promise<boolean>
+  type LeaveCheck = (revoke: () => void, acknowledge: () => void, reloads?: boolean) => Promise<boolean>
   const leaveChecks = new Map<LeaveCheck, () => boolean>()
+  /** Die Nummer der Frage, nach der das Fenster neu lädt statt zu schließen. */
+  let announcedReload: number | undefined
 
   /**
    * Fragt `check` vor dem Schließen des Fensters und dem Beenden, vor den Dateien im Editor. `unsaved` sagt ohne Frage
-   * und ohne etwas zu sichern, ob jetzt etwas verloren ginge.
+   * und ohne etwas zu sichern, ob jetzt etwas verloren ginge. `reloads`: Das Fenster lädt danach neu (erweiterungen/97).
    */
   function addLeaveCheck(check: LeaveCheck, unsaved: () => boolean): () => void {
     leaveChecks.set(check, unsaved)
@@ -70,7 +72,8 @@ export const useEditingStore = defineStore('editing', () => {
   /** Fenster schließen, App beenden: erst die weiteren Ansichten, dann die Dateien im Editor. */
   async function confirmWindowLeave(drafts: DraftReference[], revoke: () => void, requestId: number): Promise<boolean> {
     for (const check of leaveChecks.keys())
-      if (!(await check(revoke, () => api.app.checkingLeave({ requestId })))) return false
+      if (!(await check(revoke, () => api.app.checkingLeave({ requestId }), requestId === announcedReload)))
+        return false
     return confirmLeave('all', drafts)
   }
 
@@ -233,6 +236,7 @@ export const useEditingStore = defineStore('editing', () => {
   /** Hört auf den Hauptprozess, solange das Fenster offen ist. */
   const follow = followOnce(() => [
     api.app.onUnsavedQuestion((requestId) => api.app.answerUnsaved({ requestId, unsaved: windowUnsaved() })),
+    api.app.onLeaveForReload((requestId) => void (announcedReload = requestId)),
     // Fenster schließen und App beenden: Der Hauptprozess wartet auf die Antwort.
     api.app.onLeaveRequested((requestId) => {
       const drafts: DraftReference[] = []

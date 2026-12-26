@@ -1,5 +1,6 @@
-import { samePath, type PathPlatform } from '../../shared/path-containment'
+import type { PathPlatform } from '../../shared/path-containment'
 import type { AbsolutePath } from '../../shared/brands'
+import { sandboxRoot, type AppFolder, type StandardPlaces } from '../../shared/sandbox/root'
 
 /** Wo die Sandboxes eines Profils liegen und wie es in ihren Markierungen heißt. */
 export interface SandboxPlace {
@@ -12,17 +13,16 @@ export interface SandboxPlace {
  * seinem Nutzerdatenordner. Die Kennung ist kurz und stabil und verrät den Pfad nicht.
  */
 export function sandboxPlace(
-  appFiles: { file(...parts: string[]): AbsolutePath },
-  standard: { userData: AbsolutePath; sandboxes: AbsolutePath },
+  appFiles: AppFolder,
+  standard: StandardPlaces,
   platform: PathPlatform,
   sha256OfText: (text: string) => string
 ): SandboxPlace {
   const userData = appFiles.file()
-  const isStandard = samePath(standard.userData, userData, platform)
   // Windows unterscheidet Groß und Klein nicht: derselbe Ordner, dieselbe Kennung.
   const folded = platform === 'win32' ? userData.toLowerCase() : userData
   return {
-    root: isStandard ? standard.sandboxes : appFiles.file('Sandboxes'),
+    root: sandboxRoot(appFiles, standard, platform),
     profile: sha256OfText(folded).slice(0, 16)
   }
 }

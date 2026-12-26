@@ -46,7 +46,7 @@ export interface AppRouteDependencies {
   windows: AppWindowShell
   /** Befehle des App-Menüs aus der Suche (suche/02). */
   commands: AppCommands
-  registry: Pick<WindowRegistry, 'environmentOf' | 'focusPage' | 'reportView' | 'answerSteering'>
+  registry: Pick<WindowRegistry, 'environmentOf' | 'focusPage' | 'reportView' | 'answerSteering' | 'answerShownFiles'>
   /** Die Grenzen je Fenster (`page/connection-scope.ts`). */
   scopes: Pick<ConnectionScopes, 'rateLimitPerConnection' | 'scopeOf'>
   shell: Pick<ShellHost, 'openUrl'>
@@ -90,7 +90,8 @@ export function routeApp(router: AppRouter, dependencies: AppRouteDependencies):
     router,
     {
       changed: (sender, report) => registry.reportView(sender, report),
-      steered: (sender, answer) => registry.answerSteering(sender, answer)
+      steered: (sender, answer) => registry.answerSteering(sender, answer),
+      answered: (sender, answer) => registry.answerShownFiles?.(sender, answer)
     },
     operations
   )
