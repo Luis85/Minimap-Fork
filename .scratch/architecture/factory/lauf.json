@@ -472,7 +472,9 @@
     },
     {
       "id": "agenten-zugriff-45",
-      "title": "Journal der Freigaben"
+      "title": "Journal der Freigaben",
+      "commit": "e813b4d1c65e1418f6b7df95d0560be8ae730725",
+      "started": true
     },
     {
       "id": "befunde-akten-gesamt-2",
@@ -1253,7 +1255,7 @@
         {
           "title": "2 · Minimap läuft ohne Fenster, Board über die Kommandozeile",
           "total": 41,
-          "built": 21,
+          "built": 22,
           "proven": 11,
           "delivered": 0,
           "tickets": [
@@ -1526,7 +1528,7 @@
       "metrics": {
         "next": "die Sperre für alles, was nur ein Mensch auslösen darf; der Rest wartet auf das Urteil zum Hypothesentest",
         "yours": 0,
-        "ready": 1,
+        "ready": 4,
         "criteria": {
           "done": 146,
           "total": 1544
@@ -1542,7 +1544,7 @@
             "id": "agenten-zugriff",
             "title": "Zugang für Agenten",
             "total": 35,
-            "built": 20
+            "built": 21
           },
           {
             "id": "sessions",
@@ -1807,6 +1809,7 @@
     "agenten-zugriff/46": "2026-12-26T03:12:44Z",
     "agenten-zugriff/47": "2026-12-26T01:51:35Z",
     "agenten-zugriff/50": "2026-12-25T23:36:04Z",
+    "agenten-zugriff/54": "2026-12-26T07:39:49Z",
     "agenten-zugriff/58": "2026-12-25T10:46:03Z",
     "agenten-zugriff/65": "2026-12-26T01:51:43Z",
     "agenten-zugriff/68": "2026-12-25T23:04:15Z",
