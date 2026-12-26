@@ -11,7 +11,7 @@ afterEach(() => void vi.useRealTimers())
 const map = (dropped: number): MapData => ({ nodes: [], folded: {}, dropped })
 
 function follow() {
-  const heard: unknown[] = []
+  const heard: [string, unknown][] = []
   const stop = followStream<typeof boardWatchMap>(
     'board.watch-map',
     { days: 7 },
@@ -55,7 +55,7 @@ it('bricht der Strom ab, nennt es den Grund und beginnt neu; nach dem Abbestelle
   streams.breakOff('board.watch-map', 'operation-failed')
   stop()
   await vi.advanceTimersByTimeAsync(60_000)
-  expect(heard.filter(([kind]: never) => kind === 'stand')).toHaveLength(2)
+  expect(heard.filter(([kind]) => kind === 'stand')).toHaveLength(2)
 })
 
 it('beginnt er gar nicht erst, versucht es das Fenster immer seltener', async () => {

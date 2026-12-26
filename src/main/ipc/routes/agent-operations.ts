@@ -101,7 +101,7 @@ export function windowGlance(parts: Pick<AgentOperationParts, 'gate' | 'registry
 }
 
 /** Ein Bild einer Operation für das Fenster: ihr Wert und die Bytes, oder ihr Grund. */
-export type WindowImage<Op extends AgentCall> =
+type WindowImage<Op extends AgentCall> =
   | { value: v.InferOutput<Op['output']>; mimeType: string; data: Uint8Array }
   | { reason: string }
 

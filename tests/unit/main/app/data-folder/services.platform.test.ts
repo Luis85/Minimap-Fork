@@ -44,6 +44,7 @@ const resolver = () =>
     {
       board: boardParts(world.files),
       projectMap: mapParts(boardParts(world.files)),
+      reviewReading: { ...boardParts(world.files), reviewSources: () => undefined },
       requirementsImport: importParts(world.files),
       workflowRuns: noWorkflowRuns
     },

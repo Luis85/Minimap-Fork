@@ -52,7 +52,7 @@ export declare const kernelEvents: readonly [CoreEventEntry<"session.status-chan
     environment: string & v.Brand<"AbsolutePath">;
 }>, CoreEventEntry<"terminal.ended", {
     terminalId: string & v.Brand<"TerminalId">;
-    kind: "shell" | "attach" | "start" | "direct";
+    kind: "shell" | "start" | "attach" | "direct";
     end: "exited" | "killed" | "open-failed" | "start-timeout" | "host-lost";
 }>, CoreEventEntry<"files.changed", {
     environment: string & v.Brand<"AbsolutePath">;
@@ -75,7 +75,7 @@ export declare const kernelEvents: readonly [CoreEventEntry<"session.status-chan
     trigger: "event" | "manual" | "schedule" | "completion";
     source?: (string & v.Brand<"RunId">) | undefined;
 }>, CoreEventEntry<"workflow.run-waiting", {
-    for: "human" | "event" | "limit" | "agent" | "timer" | "interceptor";
+    for: "human" | "event" | "agent" | "limit" | "timer" | "interceptor";
     limit?: "steps" | "budget" | undefined;
     environment?: (string & v.Brand<"AbsolutePath">) | undefined;
     run: string & v.Brand<"RunId">;
@@ -176,7 +176,7 @@ export declare const coreEvents: (CoreEventEntry<"session.status-changed", {
     environment: string & v.Brand<"AbsolutePath">;
 }> | CoreEventEntry<"terminal.ended", {
     terminalId: string & v.Brand<"TerminalId">;
-    kind: "shell" | "attach" | "start" | "direct";
+    kind: "shell" | "start" | "attach" | "direct";
     end: "exited" | "killed" | "open-failed" | "start-timeout" | "host-lost";
 }> | CoreEventEntry<"files.changed", {
     environment: string & v.Brand<"AbsolutePath">;
@@ -199,7 +199,7 @@ export declare const coreEvents: (CoreEventEntry<"session.status-changed", {
     trigger: "event" | "manual" | "schedule" | "completion";
     source?: (string & v.Brand<"RunId">) | undefined;
 }> | CoreEventEntry<"workflow.run-waiting", {
-    for: "human" | "event" | "limit" | "agent" | "timer" | "interceptor";
+    for: "human" | "event" | "agent" | "limit" | "timer" | "interceptor";
     limit?: "steps" | "budget" | undefined;
     environment?: (string & v.Brand<"AbsolutePath">) | undefined;
     run: string & v.Brand<"RunId">;
@@ -277,11 +277,11 @@ export declare const coreEvents: (CoreEventEntry<"session.status-changed", {
     environment: string & v.Brand<"AbsolutePath">;
     checkout: string & v.Brand<"CheckoutId">;
 }> | CoreEventEntry<"git.upstream-changed", {
-    state: "none" | "diverged" | "in-sync" | "ahead" | "behind";
+    state: "none" | "ahead" | "diverged" | "in-sync" | "behind";
     environment: string & v.Brand<"AbsolutePath">;
     checkout: string & v.Brand<"CheckoutId">;
 }> | CoreEventEntry<"system-monitor.pressure-changed", {
-    level: "normal" | "high" | "critical";
+    level: "critical" | "normal" | "high";
 }> | CoreEventEntry<"inbox.message-received", {
     environment: string & v.Brand<"AbsolutePath">;
     message: string & v.Brand<"InboxMessageId">;

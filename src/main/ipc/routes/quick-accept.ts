@@ -2,7 +2,7 @@ import type { AbsolutePath } from '../../../shared/brands'
 import type { QuickRequest } from '../../../shared/contract/workflow-review'
 import type { WindowConnection } from '../../ports/connection'
 import type { NoService } from '../../ports/environment-services'
-import { boardWriteOf, verifiedQuick, type createReviewNotes, type createSerially } from '../../workflow'
+import { boardWriteOf, verifiedQuick, type createReviewNotes, type ReviewQueue } from '../../workflow'
 import { windowServices } from './agent-operations'
 import { reviewReaderIn } from './review-reader'
 import type { WorkflowParts } from './workflow'
@@ -21,7 +21,7 @@ const noService = (answer: object): answer is NoService =>
 export function quickRoutes(
   parts: WorkflowParts,
   notes: ReturnType<typeof createReviewNotes>,
-  serial: ReturnType<typeof createSerially>,
+  queued: ReviewQueue,
   rootOf: (page: WindowConnection) => Promise<AbsolutePath | undefined>
 ) {
   const servicesOf = windowServices(parts)
@@ -34,7 +34,7 @@ export function quickRoutes(
       if (!root) return confirm
       const board = await boardWriteOf(parts, environment)
       const { stillAsked } = reviewReaderIn(parts.registry, sender, environment)
-      const reply = await serial(JSON.stringify([root, input.path]), () =>
+      const reply = await queued(root, input.path, () =>
         shown.use('quickAcceptance', (quick) =>
           quick.accept(input.path, input.hash, (ticket) =>
             verifiedQuick({ parts, board, stillAsked, root, ticket, input }, notes).catch(() => false)

@@ -28,7 +28,14 @@
     "scripts/clickdummy/vite.config.ts",
     "scripts/clickdummy/single-file.ts",
     "tests/support/agent-api-faces.ts",
+    "tests/support/board-faces.ts",
+    "tests/support/board-gate.ts",
     "tests/support/extension-tools-server.ts",
-    "tests/support/switched-plugins.ts"
+    "tests/support/review-route.ts",
+    "tests/support/reviewed-ticket.ts",
+    "tests/support/stream-reader.ts",
+    "tests/support/switched-plugins.ts",
+    "tests/support/window-glance.ts",
+    "tests/support/window-operations.ts"
   ]
 }
