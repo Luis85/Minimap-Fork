@@ -100,6 +100,8 @@ export function agentBench({
     state.view === undefined ? { reason: 'no-window' } : { text: state.view }
   )
   const changed = vi.fn()
+  /** Was im Protokoll steht. */
+  const error = vi.fn()
   let ids = 0
   let runtime!: AgentRuntime
   function restart(): AgentRuntime {
@@ -124,13 +126,13 @@ export function agentBench({
       changed,
       now: () => 1_000,
       uuid: () => `00000000-0000-4000-8000-${String(++ids).padStart(12, '0')}`,
-      log: { error: vi.fn() }
+      log: { error }
     })
     return runtime
   }
   restart()
   return {
-    ...{ state, files, changed, chats, read, replies, turns, ended, restart },
+    ...{ state, files, changed, error, chats, read, replies, turns, ended, restart },
     get runtime() {
       return runtime
     },
