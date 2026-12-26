@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-26T04:24:25Z",
-  "state": "arbeitet",
-  "doing": "prüft workflow-board/68; wartet auf M2-77 und die CI",
+  "updated": "2026-12-26T04:26:21Z",
+  "state": "wartet",
+  "doing": "wartet auf M2-77 und die CI",
   "session": "https://claude.ai/code/session_012v81oZgi1TnNqAFCp8jAYm",
   "packages": [
     {
@@ -226,6 +226,13 @@
       "review": {
         "verdict": "frei",
         "commit": "382596f083459cfe843022427c14f94ee3f42334"
+      }
+    },
+    {
+      "id": "workflow-board-68",
+      "review": {
+        "verdict": "hält",
+        "commit": "1c836db3d9cfff7b6806060a637fa3f148aaed00"
       }
     }
   ],
@@ -1447,6 +1454,18 @@
       ],
       "owner": "improvement",
       "state": "offen"
+    },
+    {
+      "id": "M2-79",
+      "package": "workflow-board-68",
+      "severity": "P1",
+      "title": "Der Hypothesentest lief noch nicht in der CI",
+      "rule": "Kriterium 1 von workflow-board/68: E2E in der CI unter Linux",
+      "files": [
+        "tests/e2e/eigenschaften/board-ohne-fenster.e2e.mjs"
+      ],
+      "owner": "umbau",
+      "state": "offen"
     }
   ],
   "questions": [
@@ -1477,7 +1496,8 @@
     "Den Schnitt „Kern ohne Fenster“ halten noch M2-77 (quality:health, Improvement) und die CI auf dem endgültigen Stand. M2-63 kommt mit erweiterungen/97, REL-138 hält erst den nächsten Schnitt des App-Rahmens. Die Beschreibung des Pull Requests muss sagen: Tickets schreiben erst nach Freigabe im Fenster.",
     "Nach dem Schnitt M2, stand-m3 b330f4bc94928b63b58ab00c3e1ce2e4c3b24059: erweiterungen/97 frei, agenten-zugriff/65 hält (M2-68 bis M2-73, m2-datenordner.md), 47 prüft Sitzung 4. Commits ohne Paket bis 3b8912f1c hat Sitzung 4 gelesen, kein Einwand.",
     "agenten-zugriff/46 ist frei, geht aber nur zusammen mit 45 (Journal, E84) in einen Schnitt; Pseudo-Terminal unter Windows und macOS steht aus.",
-    "Mergebar, noch nicht im Stand: REL-147 382596f083459cfe843022427c14f94ee3f42334."
+    "Mergebar, noch nicht im Stand: REL-147 382596f083459cfe843022427c14f94ee3f42334.",
+    "workflow-board/68: nicht widerlegt (m2-hypothesentest.md); frei, sobald die Journey in der CI unter Linux grün ist (M2-79). Darf in stand-m3."
   ],
   "checks": [
     {
@@ -1651,6 +1671,10 @@
     {
       "commit": "382596f083459cfe843022427c14f94ee3f42334",
       "results": "Probe-Merge auf 3b8912f1c: alle Typprüfungen, Regeltests, quality:static und quality:change grün; Unit-Tests 14820 grün, 3 rot, bekannt; eigene Probe in der echten App vorher rot, jetzt grün"
+    },
+    {
+      "commit": "1c836db3d9cfff7b6806060a637fa3f148aaed00",
+      "results": "Journey mit und ohne Anzeige grün; eigene Proben: nie ein Fenster vor dem ersten des Nutzers, dieselbe Folge über MCP stdio und HTTP grün; kein CI-Lauf"
     }
   ]
 }
