@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { leastTop } from '@src/renderer/src/phone/status-bar'
+import { leastTop } from '@src/renderer/src/phone/frame/status-bar'
 
 it.each([
   ['iPhone, die Seite liegt unter der Statusleiste', { width: 402, height: 874, screen: 874 }, 62],

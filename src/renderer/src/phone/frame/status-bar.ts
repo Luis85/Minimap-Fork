@@ -35,3 +35,6 @@ export function leastTop({ width, height, screen }: Page): number {
 
 /** Ob die Seite vom Home-Bildschirm eines iPhones oder iPads läuft; nur dort gibt es diese Angabe. */
 export const fromHomeScreen = (): boolean => 'standalone' in navigator && navigator.standalone === true
+
+/** iPhone oder iPad: Safari am Mac kennt die Angabe auch, aber keine Finger. */
+export const isAppleTouch = (): boolean => 'standalone' in navigator && navigator.maxTouchPoints > 1

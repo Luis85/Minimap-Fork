@@ -84,3 +84,87 @@ it('hält nur vom Home-Bildschirm aus oben Platz frei', () => {
   vi.unstubAllGlobals()
   style.removeProperty('--least-top')
 })
+
+/** Ein iPhone, dessen Tastatur erst `opens` meldet. */
+function iphone() {
+  vi.useFakeTimers()
+  vi.stubGlobal('navigator', { standalone: false, maxTouchPoints: 5, userActivation: { isActive: true } })
+  const area = Object.assign(new EventTarget(), { width: 390, height: 780, pageTop: 0, scale: 1 })
+  const field = document.body.appendChild(document.createElement('textarea'))
+  const scope = effectScope()
+  scope.run(() => useVisibleArea(area as unknown as VisualViewport))
+  const { style, dataset } = document.documentElement
+  return {
+    area,
+    field,
+    height: () => Number.parseInt(style.getPropertyValue('--visible-height')),
+    keyboard: () => dataset['keyboard'],
+    report(now: Partial<typeof area>) {
+      Object.assign(area, now)
+      area.dispatchEvent(new Event('resize'))
+    },
+    end() {
+      scope.stop()
+      field.remove()
+      vi.unstubAllGlobals()
+      vi.useRealTimers()
+    }
+  }
+}
+
+it('macht auf dem iPhone schon beim Antippen Platz und übernimmt dann die gemessene Höhe (remote-control/74)', () => {
+  const phone = iphone()
+  try {
+    phone.field.focus()
+    expect(phone.height()).toBeLessThan(450)
+    expect(phone.keyboard()).toBe('true')
+    // Safari meldet zwischendurch noch die alte Höhe.
+    phone.report({})
+    expect(phone.height()).toBeLessThan(450)
+    phone.report({ height: 470 })
+    expect(phone.height()).toBe(470)
+    vi.runAllTimers()
+    expect(phone.height()).toBe(470)
+    phone.field.blur()
+    phone.report({ height: 780 })
+    vi.runAllTimers()
+    expect([phone.height(), phone.keyboard()]).toEqual([780, 'false'])
+    phone.field.focus()
+    expect(phone.height()).toBe(470)
+  } finally {
+    phone.end()
+  }
+})
+
+it('gibt den Platz zurück, wenn keine Tastatur kommt, und macht danach keinen mehr', () => {
+  const phone = iphone()
+  try {
+    phone.field.focus()
+    vi.runAllTimers()
+    expect([phone.height(), phone.keyboard()]).toEqual([780, 'false'])
+    phone.field.blur()
+    phone.field.focus()
+    expect(phone.height()).toBe(780)
+  } finally {
+    phone.end()
+  }
+})
+
+it('macht keinen Platz für ein gesperrtes Feld, ohne Tipper und wenn der Fokus gleich wieder geht', () => {
+  const phone = iphone()
+  try {
+    phone.field.readOnly = true
+    phone.field.focus()
+    expect(phone.height()).toBe(780)
+    phone.field.blur()
+    phone.field.readOnly = false
+    phone.field.focus()
+    phone.field.blur()
+    expect(phone.height()).toBe(780)
+    vi.stubGlobal('navigator', { standalone: false, maxTouchPoints: 5, userActivation: { isActive: false } })
+    phone.field.focus()
+    expect(phone.height()).toBe(780)
+  } finally {
+    phone.end()
+  }
+})

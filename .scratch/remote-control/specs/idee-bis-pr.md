@@ -162,6 +162,19 @@ Vom Nutzer am 25.12.2026: „We will have a title bar with a back button top lef
 
 Entwurf: [Clickdummy](../prototype/gabeln/README.md), vom Nutzer am 26.12.2026 bestätigt.
 
+## Aufbau der Handyseite im Code
+
+Auftrag des Nutzers vom 26.12.2026: erst der Rahmen, dann Kopf, Inhalt und Fuß, dann die Fachkomponenten; robust, modular und nach denselben Regeln wie die App ([ADR 0060](../../../docs/adr/0060-app-rahmen-als-reine-huelle.md), Ordnerregel der Oberfläche).
+
+80. **Der Rahmen ist eine Hülle:** `PhoneFrame.vue` kennt vier Regionen (Hinweis, Liste, Ansicht, Navigation), Bildschirmmaße, Ränder und Tastatur, aber keinen Bereich.
+81. **Platz vor der Tastatur:** Auf iOS macht der Rahmen beim Antippen eines Feldes sofort Platz, bevor Safari die Seite selbst verschiebt. Die Höhe der Tastatur ist beim ersten Mal geschätzt, danach gemessen. Kommt keine Tastatur, geht er zurück.
+82. **Ein Aufbau je Ansicht:** Kopf, Inhalt und Fuß sind Komponenten. Nur der Inhalt rollt. Keine Ansicht setzt CSS-Klassen des Rahmens selbst zusammen.
+83. **Bereiche melden Ansichten an:** Welche Ansicht zu einem Weg gehört, steht in einem Register. `PhoneApp.vue` kennt nur Rahmen und Register.
+84. **Ordner wie in der App:** `components/<bereich>/` für Komponenten, `<bereich>/` für reine Module, `composables/` flach.
+85. **Geprüft statt verabredet:** fallow hält Rahmen und Aufbau frei von Bereichen.
+
+Das Aussehen ändert sich dabei nicht.
+
 ## Beim Bau zu klären
 
 - Der unteilbare Anspruch zweier Rechner ist geklärt, siehe Ticket 24.

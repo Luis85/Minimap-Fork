@@ -22,6 +22,7 @@ import { useWide } from './composables/use-wide'
 import { forgetPlace, storedPlace, storePlace } from './place-store'
 import type { Route } from './route'
 import { startProblemText } from './start-choice'
+import PhoneFrame from './components/frame/PhoneFrame.vue'
 import SessionStart from './docks/SessionStart.vue'
 import DisconnectedBanner from './views/DisconnectedBanner.vue'
 import MindMap from './views/MindMap.vue'
@@ -50,7 +51,8 @@ const {
   settle(before.form ? (over ? undefined : createRow) : over)
 })
 const wide = useWide()
-const settleFocus = useViewFocus(useTemplateRef('panes'))
+const frame = useTemplateRef('frame')
+const settleFocus = useViewFocus(computed(() => frame.value?.panes ?? null))
 // Hier statt in der Ansicht: Der Browser bietet den Dialog gleich nach dem Laden an.
 const { installed, needsHelp, install } = useInstall()
 const { rows, failed, refresh, count, nextAfter, archived } = useSessions()
@@ -154,119 +156,119 @@ watch(paired, (now) => {
 </script>
 
 <template>
-  <div class="remote">
-    <PairingView v-if="locked" />
-    <template v-else>
+  <PhoneFrame ref="frame" :wide="wide" :detail="detail" :closed="locked">
+    <template #gate><PairingView /></template>
+    <template #notice>
       <DisconnectedBanner />
       <NoticeLine :text="banner" />
-      <main ref="panes" class="panes" :class="{ detail }">
-        <PhoneLists
-          v-model:project="filter"
-          :tab="route.tab"
-          :notice="notice"
-          :sessions="rows"
-          :unread="failed"
-          @retry="refresh"
-          :pulls="pulls"
-          :selected="selected"
-          :installed="installed"
-          :needs-help="needsHelp"
-          @go="go"
-          @install="install"
-        >
-          <SessionStart
-            v-if="composing"
-            :key="filter"
-            :model-value="written('')"
-            :named="named"
-            :placeholder="route.tab === 'chats' ? t.newIdea : undefined"
-            :starting="startingHere"
-            :problem="problemHere"
-            @update:model-value="start.drafts.set('', $event)"
-            @start="start.start"
-          />
-        </PhoneLists>
-        <NewSession
-          v-if="form !== undefined"
-          :key="form"
-          :model-value="written(form)"
-          class="view"
-          :source="source"
-          :pull="inPull"
+    </template>
+    <template #list>
+      <PhoneLists
+        v-model:project="filter"
+        :tab="route.tab"
+        :notice="notice"
+        :sessions="rows"
+        :unread="failed"
+        @retry="refresh"
+        :pulls="pulls"
+        :selected="selected"
+        :installed="installed"
+        :needs-help="needsHelp"
+        @go="go"
+        @install="install"
+      >
+        <SessionStart
+          v-if="composing"
+          :key="filter"
+          :model-value="written('')"
           :named="named"
-          :idea="!!route.idea"
-          :starting="start.starting.value"
+          :placeholder="route.tab === 'chats' ? t.newIdea : undefined"
+          :starting="startingHere"
           :problem="problemHere"
-          @update:model-value="start.drafts.set(form, $event)"
+          @update:model-value="start.drafts.set('', $event)"
           @start="start.start"
-          @back="closeForm"
-          @device="go({ tab: 'device' })"
         />
-        <MindMap
-          v-else-if="session && route.map"
-          :key="session.id"
-          class="view"
-          :session="session"
-          :rows="rows"
-          :begin="begin"
-          :starting="startingHere"
-          :problem="problemHere"
-          :model-value="written(treeForm(session.id))"
-          @update:model-value="start.drafts.set(treeForm(session!.id), $event)"
-          @back="go({ ...origin(), session })"
-          @open="openSession"
-        />
-        <SessionView
-          v-else-if="session"
-          :key="session.id"
-          class="view"
-          :session="session"
-          :rows="rows"
-          :next="nextAfter(session.id)"
-          :begin="begin"
-          :starting="startingHere"
-          :unstarted="problemHere"
-          @understood="start.problem.value = undefined"
-          @archived="(archived(session!.id), go(origin()))"
-          @map="openMap(session)"
-          @open="openSession"
-          @next="openNext"
-          :draft="draftOf(session.id)"
-          :delivered="clearDraft"
-          :shows-draft="!!route.draft"
-          @update:shows-draft="showDraft"
-          @update:draft="drafts.set(session.id, $event)"
-          :reply="draftOf(answerKey(session.id))"
-          @update:reply="drafts.set(answerKey(session!.id), $event)"
-          @back="go(origin(), session.id)"
-          @device="go({ tab: 'device' })"
-          @continue="go({ ...origin(), session, form: true, from: $event })"
-          @gone="lost(origin(), t.gone)"
-          @pull="(number, known) => openPull(session!.project, number, known)"
-        />
-        <PullView
-          v-else-if="pull"
-          :key="pull.id"
-          class="view"
-          :pull="pull"
-          :rows="rows"
-          :tab="part"
-          @update:tab="show({ part: $event })"
-          @open="openSession"
-          @session="openForm"
-          :model-value="written(pull.id)"
-          :starting="startingHere"
-          :problem="problemHere"
-          @update:model-value="start.drafts.set(pull.id, $event)"
-          @start="start.start"
-          @device="go({ tab: 'device' })"
-          @ci="pulls.noteCi(pull.id, $event)"
-          @handed="handed"
-          @back="closePull(pull.id)"
-          @gone="lost({ tab: 'pulls' }, t.pulls.gone)"
-        />
-      </main>
+      </PhoneLists>
+    </template>
+    <template #view>
+      <NewSession
+        v-if="form !== undefined"
+        :key="form"
+        :model-value="written(form)"
+        :source="source"
+        :pull="inPull"
+        :named="named"
+        :idea="!!route.idea"
+        :starting="start.starting.value"
+        :problem="problemHere"
+        @update:model-value="start.drafts.set(form, $event)"
+        @start="start.start"
+        @back="closeForm"
+        @device="go({ tab: 'device' })"
+      />
+      <MindMap
+        v-else-if="session && route.map"
+        :key="session.id"
+        :session="session"
+        :rows="rows"
+        :begin="begin"
+        :starting="startingHere"
+        :problem="problemHere"
+        :model-value="written(treeForm(session.id))"
+        @update:model-value="start.drafts.set(treeForm(session!.id), $event)"
+        @back="go({ ...origin(), session })"
+        @open="openSession"
+      />
+      <SessionView
+        v-else-if="session"
+        :key="session.id"
+        :session="session"
+        :rows="rows"
+        :next="nextAfter(session.id)"
+        :begin="begin"
+        :starting="startingHere"
+        :unstarted="problemHere"
+        @understood="start.problem.value = undefined"
+        @archived="(archived(session!.id), go(origin()))"
+        @map="openMap(session)"
+        @open="openSession"
+        @next="openNext"
+        :draft="draftOf(session.id)"
+        :delivered="clearDraft"
+        :shows-draft="!!route.draft"
+        @update:shows-draft="showDraft"
+        @update:draft="drafts.set(session.id, $event)"
+        :reply="draftOf(answerKey(session.id))"
+        @update:reply="drafts.set(answerKey(session!.id), $event)"
+        @back="go(origin(), session.id)"
+        @device="go({ tab: 'device' })"
+        @continue="go({ ...origin(), session, form: true, from: $event })"
+        @gone="lost(origin(), t.gone)"
+        @pull="(number, known) => openPull(session!.project, number, known)"
+      />
+      <PullView
+        v-else-if="pull"
+        :key="pull.id"
+        :pull="pull"
+        :rows="rows"
+        :tab="part"
+        @update:tab="show({ part: $event })"
+        @open="openSession"
+        @session="openForm"
+        :model-value="written(pull.id)"
+        :starting="startingHere"
+        :problem="problemHere"
+        @update:model-value="start.drafts.set(pull.id, $event)"
+        @start="start.start"
+        @device="go({ tab: 'device' })"
+        @ci="pulls.noteCi(pull.id, $event)"
+        @handed="handed"
+        @back="closePull(pull.id)"
+        @gone="lost({ tab: 'pulls' }, t.pulls.gone)"
+      />
+    </template>
+    <template #navigation>
       <TabBar :tab="route.tab" :waiting="waiting" :pulls="device.pulls" @select="go({ tab: $event })" />
     </template>
-  </div>
+  </PhoneFrame>
 </template>

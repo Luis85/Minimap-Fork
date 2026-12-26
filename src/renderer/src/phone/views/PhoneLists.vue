@@ -30,34 +30,32 @@ const project = defineModel<string>('project', { required: true })
 </script>
 
 <template>
-  <div class="master">
-    <NoticeLine :text="notice" />
-    <SessionList
-      v-if="tab === 'chats'"
-      v-model:project="project"
-      :rows="sessions"
-      :failed="unread"
-      @retry="$emit('retry')"
-      :selected="selected"
-      @open="$emit('go', { tab: 'chats', session: $event })"
-      @map="$emit('go', { tab: 'chats', session: $event, map: true })"
-      @device="$emit('go', { tab: 'device' })"
-    />
-    <PullList
-      v-else-if="tab === 'pulls'"
-      v-model:project="project"
-      :filter="pulls.filter.value"
-      :list="pulls.list.value"
-      :failed="pulls.failed.value"
-      :selected="selected"
-      :syncing="pulls.syncing.value"
-      @open="$emit('go', { tab: 'pulls', pull: $event })"
-      @create="$emit('go', { tab: 'pulls', form: true, idea: true })"
-      @update:filter="pulls.choose"
-      @sync="pulls.sync"
-      @retry="pulls.refresh"
-    />
-    <SettingsView v-else :installed="installed" :needs-help="needsHelp" @install="$emit('install')" />
-    <slot />
-  </div>
+  <NoticeLine :text="notice" />
+  <SessionList
+    v-if="tab === 'chats'"
+    v-model:project="project"
+    :rows="sessions"
+    :failed="unread"
+    @retry="$emit('retry')"
+    :selected="selected"
+    @open="$emit('go', { tab: 'chats', session: $event })"
+    @map="$emit('go', { tab: 'chats', session: $event, map: true })"
+    @device="$emit('go', { tab: 'device' })"
+  />
+  <PullList
+    v-else-if="tab === 'pulls'"
+    v-model:project="project"
+    :filter="pulls.filter.value"
+    :list="pulls.list.value"
+    :failed="pulls.failed.value"
+    :selected="selected"
+    :syncing="pulls.syncing.value"
+    @open="$emit('go', { tab: 'pulls', pull: $event })"
+    @create="$emit('go', { tab: 'pulls', form: true, idea: true })"
+    @update:filter="pulls.choose"
+    @sync="pulls.sync"
+    @retry="pulls.refresh"
+  />
+  <SettingsView v-else :installed="installed" :needs-help="needsHelp" @install="$emit('install')" />
+  <slot />
 </template>
