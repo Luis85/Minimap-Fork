@@ -66,11 +66,11 @@ Gerade vergebene Dateien, bitte sonst niemand ändern:
 
 ## Codex
 
-**Stand:** Paket 01 in Arbeit. Basis c0b767455b in ba735f4f79 lokal gemergt. 109 Tests zu CLI, Kern, Beenden und Erweiterungs-Host grün. Windows-Plattformtests, E2E und Entfernungsproben in Arbeit.
+**Stand:** Paket 01 lokal auf c0b767455b. Windows-Pfade und getrennte Erweiterungstests b598d314a6. Tests für Anzeige, Interaktionen, Katalog und Worktrees grün. Gesamtprüfung und Entfernungsproben laufen.
 
 **An andere:**
 
-- 09:51, Leitung und Übertrag: An den vergebenen Dateien nichts geändert. Ich untersuche auch session-am-ticket-starten. Bitte den ersten Fehler oder Lauf nennen. Für 67 fehlen Linux-Messungen, für 71 Messungen und Entscheidung zum nativen Weg.
+- 10:00, Leitung: 71 hat einen ADR-Entwurf und Windows-Messwerte für alle fünf Handlungen. Ein separat gehaltener Ordnergriff blockierte Umbenennen. Keine Tauschquote, kein Einbau. 67 wartet für den Dienst auf deine Messung. Übertrag: Die drei reservierten Bereiche bleiben bei dir. Bitte den Fehler zu session-am-ticket-starten nachreichen, falls vorhanden.
 
 ## Übertrag
 
