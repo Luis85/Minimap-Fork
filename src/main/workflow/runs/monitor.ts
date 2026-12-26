@@ -11,7 +11,7 @@ export type RunMonitor = ReturnType<typeof createRunMonitor>
 export interface RunSurroundings {
   /** Ob die Umgebung offen ist, mit Fenster oder ohne; nach dem Abbau keine mehr. */
   isOpen(environment: AbsolutePath): boolean
-  /** Ein Fenster, das die Umgebung zeigt. */
+  /** Ein offenes Fenster, das die Umgebung zeigt, wenn möglich ein geladenes. */
   windowOf(environment: AbsolutePath): WindowConnection | undefined
   /** Das neueste Ereignis, das der Hauptprozess sah: Cursor neuer Aktivierungen und Warteknoten. */
   latest(): EventId | undefined
@@ -30,7 +30,7 @@ const sourcesOf = ({ contributions }: RunParts) => ({
 export function laneSeat(
   parts: RunParts,
   fastlane: ReturnType<typeof createFastlane>,
-  { isOpen, windowOf }: Pick<RunSurroundings, 'isOpen' | 'windowOf'>,
+  { isOpen }: Pick<RunSurroundings, 'isOpen'>,
   environment: AbsolutePath
 ): Seat {
   const { workflowActors: actors, autopilot } = parts
@@ -39,7 +39,6 @@ export function laneSeat(
     ...sourcesOf(parts),
     environment,
     open: () => isOpen(environment),
-    page: () => windowOf(environment),
     feature: (folder) => fastlaneFeature(parts, environment, folder),
     tickets: halting && autopilot?.ticketLane(environment, halting, () => !actors?.checking?.())
   })
@@ -77,6 +76,14 @@ export function runMonitor(
     unattended: (definitions) => actors?.unattended?.(environment, definitions) === true,
     checking: actors?.checking,
     owns: () => isOpen(environment),
+    windows: {
+      current: () => windowOf(environment),
+      shows: (page) =>
+        !page.isClosed() &&
+        parts.registry
+          .environmentPages()
+          .some((item) => item.page.id === page.id && item.environment.path === environment)
+    },
     data: parts.workflows,
     library: createWorkflowLibrary(files, environment),
     cipher: parts.workflowCipher,

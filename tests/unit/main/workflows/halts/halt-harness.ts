@@ -26,6 +26,7 @@ import { fakeSetupShell } from '@tests/fakes/setup-shell'
 import { freeTickets } from '@tests/fakes/ticket-claims'
 import { commitOf, labels, pull } from '@tests/fakes/watched-pulls'
 import { emptyListing } from '@tests/fakes/workflow-library'
+import { windowsOf } from '@tests/fakes/workflow-runs'
 import { environment, ok, shape } from '../triggers/trigger-harness'
 
 export const MINUTE = 60_000
@@ -180,6 +181,7 @@ export function haltHarness(directory: string, tasks: WorkflowNode[] = [promptNo
       facts: () => facts,
       unattended: () => true,
       owns: () => world.owns,
+      windows: windowsOf(() => page),
       checking: () => world.checking,
       lane,
       haltSessions: sessions,
@@ -199,7 +201,7 @@ export function haltHarness(directory: string, tasks: WorkflowNode[] = [promptNo
   }
   async function tick(minutes = 0) {
     world.now += minutes * MINUTE
-    await monitor.tick(page)
+    await monitor.tick()
   }
   /** Der Zeitplan startet den Lauf; er wartet danach, bis `count` Sessions gestartet sind. */
   async function begin(count = 1) {
@@ -220,7 +222,6 @@ export function haltHarness(directory: string, tasks: WorkflowNode[] = [promptNo
     /** Die Läufe, die die Fastlane bis zum Ende des Halts verschont. */
     spare,
     events,
-    page,
     run,
     state,
     tick,
@@ -229,8 +230,8 @@ export function haltHarness(directory: string, tasks: WorkflowNode[] = [promptNo
     get monitor() {
       return monitor
     },
-    halt: (id = 'def') => monitor.halts.halt(run(id).runId, 'fastlane', page),
-    resume: (id = 'def') => monitor.halts.resume(run(id).runId, page),
+    halt: (id = 'def') => monitor.halts.halt(run(id).runId, 'fastlane'),
+    resume: (id = 'def') => monitor.halts.resume(run(id).runId),
     reopen: () => void (monitor = open())
   }
 }

@@ -7,7 +7,6 @@ import type { AbsolutePath } from '../../../shared/brands'
 import type { EffectPlan } from '../../../shared/workflows/effects'
 import type { EngineValues } from '../../../shared/workflows/engine'
 import type { WorkflowDefinition } from '../../../shared/workflows/model'
-import type { WindowConnection } from '../../ports/connection'
 import type { RunSubject, RunVerdict } from '../intercept/gate'
 import type { Refusal as Failure } from '../monitor/consent'
 import type { createDispatch } from '../monitor/dispatch'
@@ -25,6 +24,7 @@ import type { TriggerSources } from './sources'
 import type { Activation, createActivations } from './storage'
 import type { Claiming, createTicketStarts } from './ticket-start'
 import { doubtOf, type Checks, type createVerifier } from './verify'
+import type { RunWindows } from '../monitor/job-window'
 import { usable } from './window-wait'
 
 /** Womit es nach einem Vorkommnis weitergeht. */
@@ -39,6 +39,8 @@ interface Ready {
 
 export interface StartParts extends Pick<Checks, 'owns'>, FactSources, Claiming, ClaimSource, LaneSource {
   environment: AbsolutePath
+  /** Lädt das Fenster der Umgebung noch, wartet jeder Start; ohne Fenster beginnt er. */
+  windows?: Pick<RunWindows, 'current'> | undefined
   runs: ReturnType<typeof createWorkflowRuns>
   accept: ReturnType<typeof createDispatch>['accept']
   source: TriggerSources
@@ -71,15 +73,9 @@ export function createStarts(parts: StartParts, { storage, verifier, signals, ti
     return idleRuns(all.runs, id, environment, source.now(), parts.sessionActivity)
   }
 
-  function admitted(
-    row: Activation,
-    item: Deferred,
-    definition: WorkflowDefinition,
-    idle: ReadonlySet<string>,
-    page?: WindowConnection
-  ) {
+  function admitted(row: Activation, item: Deferred, definition: WorkflowDefinition, idle: ReadonlySet<string>) {
     const all = runs.list()
-    if ('reason' in all || !usable(page)) return 'wait'
+    if ('reason' in all || !usable(parts.windows?.current())) return 'wait'
     const facts = parts.facts?.()
     const turn = parts.lane?.turnOf(row, item)
     const now = source.now()
@@ -120,34 +116,34 @@ export function createStarts(parts: StartParts, { storage, verifier, signals, ti
    * wird dazwischen reserviert, danach zählt nur, was dann noch gilt. Steht der Lauf im Journal, hält er das Ticket
    * (`ticketInJournal`).
    */
-  async function startOne(row: Activation, page: WindowConnection | undefined, item: Deferred): Promise<Next> {
-    const ready = await prepare(row, page, item)
+  async function startOne(row: Activation, item: Deferred): Promise<Next> {
+    const ready = await prepare(row, item)
     if (!('admit' in ready)) return ready
-    if (row.trigger.kind !== 'ticket') return launch(row, page, item, ready)
+    if (row.trigger.kind !== 'ticket') return launch(row, item, ready)
     const claim = await tickets.reserve(row.id, row.trigger, item)
     if (typeof claim === 'string') return refused(row, item, claim) ?? { row }
     try {
-      const still = await prepare(row, page, item)
-      return 'admit' in still ? await launch(row, page, item, still) : still
+      const still = await prepare(row, item)
+      return 'admit' in still ? await launch(row, item, still) : still
     } finally {
       claim.dispose()
     }
   }
 
   /** Prüft Fassung, Rechte, Eingaben und Zulassung: bereit zum Start, oder was sonst gilt. */
-  async function prepare(row: Activation, page: WindowConnection | undefined, item: Deferred): Promise<Ready | Next> {
+  async function prepare(row: Activation, item: Deferred): Promise<Ready | Next> {
     const before = verifier.known(row)
     const idle = await idleOf(row)
-    const early = before && (refused(row, item, admitted(row, item, before, idle, page)) ?? crowded(row, item))
+    const early = before && (refused(row, item, admitted(row, item, before, idle)) ?? crowded(row, item))
     if (early) return early
-    const current = await verifier.verify(row, page)
+    const current = await verifier.verify(row)
     if ('wait' in current) return current
     if ('paused' in current) return pause(row, current.paused)
     const { definition, plan } = current
     const fields = inputs(definition, item.values)
     if (!fields) return pause(row, 'event-inputs')
     if (parts.secret(fields)) return pause(row, 'sensitive')
-    const admit = () => admitted(row, item, definition, idle, page)
+    const admit = () => admitted(row, item, definition, idle)
     return refused(row, item, admit()) ?? crowded(row, item) ?? { definition, plan, fields, admit }
   }
 
@@ -155,12 +151,7 @@ export function createStarts(parts: StartParts, { storage, verifier, signals, ti
    * Das letzte Stück eines Starts: Eingreifer fragen, an einem Pull Request den Anspruch holen, dann noch einmal zulassen,
    * streichen und starten.
    */
-  async function launch(
-    row: Activation,
-    page: WindowConnection | undefined,
-    item: Deferred,
-    { definition, plan, fields, admit }: Ready
-  ): Promise<Next> {
+  async function launch(row: Activation, item: Deferred, { definition, plan, fields, admit }: Ready): Promise<Next> {
     const runId = crypto.randomUUID()
     const occurrence = { key: item.key, lineage: item.lineage }
     const trigger = runTrigger({ definition, occurrence })
@@ -168,7 +159,7 @@ export function createStarts(parts: StartParts, { storage, verifier, signals, ti
     const subject = { definition, runId, origin: 'start' as const, trigger, source: from, values: fields }
     const verdict = await parts.beforeRun?.(subject)
     const halted = (): Next | undefined => {
-      if (!storage.read()?.entries.some((e) => e.nonce === row.nonce) || (parts.owns && !parts.owns(page)))
+      if (!storage.read()?.entries.some((e) => e.nonce === row.nonce) || (parts.owns && !parts.owns()))
         return { reason: 'conflict' }
       return refused(row, item, revoked(row, item) ? 'drop' : admit())
     }
@@ -194,7 +185,7 @@ export function createStarts(parts: StartParts, { storage, verifier, signals, ti
       unattended: true
     })
     if ('run' in started) parts.lane?.started(started.run)
-    const result = accept(started, page)
+    const result = accept(started)
     if ('reason' in result) return restored(struck, row, result.reason)
     return { row: struck }
   }

@@ -14,7 +14,6 @@ import type { AbsolutePath, SessionId } from '../../../shared/brands'
 import type { Refused } from '../../../shared/file-problem'
 import { haltedAt, haltOf, type HaltedSession, type HaltReason, type RunHalt } from '../../../shared/workflows/halt'
 import type { HoldReason, WorkflowRun } from '../../../shared/workflows/journal'
-import type { WindowConnection } from '../../ports/connection'
 import type { createDispatch } from '../monitor/dispatch'
 import type { createWorkflowRuns } from '../runs'
 import { descendants, rootOf } from '../runs/family'
@@ -29,9 +28,11 @@ interface Parts extends Pick<FactSources, 'sessionActivity'> {
   sessions?: HaltSessions | undefined
   now: () => number
   /** Ob gerade eine Session starten kann: Das Fenster ist da, und die Anbieter sind geprüft. */
-  usable: (page: WindowConnection | undefined) => boolean
+  usable: () => boolean
+  /** Ob sich über die Sessions etwas sagen lässt: Die Umgebung ist offen, und die Anbieter sind geprüft. */
+  settled: () => boolean
   /** Holt nach, worauf der Lauf während des Halts nicht hören konnte. */
-  catchUp: (page: WindowConnection | undefined) => Promise<void>
+  catchUp: () => Promise<void>
 }
 
 /**
@@ -112,29 +113,29 @@ export function createHalts(parts: Parts) {
     return 'run' in read && halt ? { run: read.run, halt } : undefined
   }
 
-  function write(runId: string, change: Partial<RunHalt>, page?: WindowConnection): boolean {
+  function write(runId: string, change: Partial<RunHalt>): boolean {
     const current = halted(runId)
     if (!current) return false
     const next = { ...current.halt, ...change }
     // Jeder Versuch ohne Ergebnis schriebe sonst zwei Prüfpunkte.
     if (next.phase === current.halt.phase && sameSessions(next, current.halt)) return true
-    return !('reason' in delivery.accept(runs.halt(runId, current.run.checkpoints.length, next), page))
+    return !('reason' in delivery.accept(runs.halt(runId, current.run.checkpoints.length, next)))
   }
 
   /** Der Lauf geht weiter; ab jetzt gelten seine Fristen wieder, verschoben um den Halt. */
-  function release(runId: string, page?: WindowConnection): void {
+  function release(runId: string): void {
     const run = halted(runId)?.run
     const last = run?.checkpoints.at(-1)
-    if (last) delivery.accept(runs.apply({ kind: 'resume', runId, revision: last.state.revision }, last.sequence), page)
+    if (last) delivery.accept(runs.apply({ kind: 'resume', runId, revision: last.state.revision }, last.sequence))
   }
 
   /** Der Lauf braucht dich: Die Aufträge dieser Sessions warten mit dem Grund auf einen Menschen. */
-  function fail(runId: string, affected: HaltedSession[], reason: HoldReason, page?: WindowConnection): void {
+  function fail(runId: string, affected: HaltedSession[], reason: HoldReason): void {
     if (!halted(runId)) return
-    release(runId, page)
+    release(runId)
     for (const { invocationId } of affected) {
       const read = runs.get(runId)
-      if ('run' in read) delivery.accept(runs.needHuman(runId, read.run.checkpoints.length, invocationId, reason), page)
+      if ('run' in read) delivery.accept(runs.needHuman(runId, read.run.checkpoints.length, invocationId, reason))
     }
   }
 
@@ -160,7 +161,7 @@ export function createHalts(parts: Parts) {
   }
 
   /** Beendet die Sessions eines pausierten Laufs. */
-  async function end(runId: string, page?: WindowConnection): Promise<Ended> {
+  async function end(runId: string): Promise<Ended> {
     const current = halted(runId)
     if (current?.halt.phase !== 'ending') return 'halted'
     if (now() < (doubts.get(runId)?.until ?? 0)) return 'unknown'
@@ -168,25 +169,25 @@ export function createHalts(parts: Parts) {
     if (stuck.length && !failed && doubted(runId)) return 'unknown'
     doubts.delete(runId)
     if (stuck.length) {
-      fail(runId, [...left, ...stuck], 'halt-failed', page)
+      fail(runId, [...left, ...stuck], 'halt-failed')
       return 'failed'
     }
     // Der Nutzer war schneller: Sein Terminal bleibt, und ohne eigene Session geht der Lauf weiter.
     if (current.halt.sessions.length && !left.length) {
-      release(runId, page)
+      release(runId)
       return 'taken-over'
     }
-    write(runId, { phase: 'halted', sessions: left }, page)
+    write(runId, { phase: 'halted', sessions: left })
     return 'halted'
   }
 
-  async function endFamily(root: string, page?: WindowConnection): Promise<HaltResult> {
-    const results = await Promise.all(familyOf(root, all() ?? []).map(({ runId }) => end(runId, page)))
+  async function endFamily(root: string): Promise<HaltResult> {
+    const results = await Promise.all(familyOf(root, all() ?? []).map(({ runId }) => end(runId)))
     const problem = results.find((result) => result === 'failed' || result === 'taken-over')
     if (!problem) return { state: results.includes('unknown') ? 'halting' : 'halted' }
     // Hält keiner der übrigen mehr eine Session an, gibt es nichts zu wecken: Sie warten wie vor dem Halt.
     const rest = familyOf(root, all() ?? []).filter((run) => haltOf(run))
-    if (!rest.some((run) => haltOf(run)?.sessions.length)) for (const { runId } of rest) release(runId, page)
+    if (!rest.some((run) => haltOf(run)?.sessions.length)) for (const { runId } of rest) release(runId)
     return { reason: problem }
   }
 
@@ -207,30 +208,30 @@ export function createHalts(parts: Parts) {
   type Found = Extract<Survey, { sessions: unknown }>['sessions']
 
   /** Pausiert die Familie in einem Zug; `false`, wenn sie sich seit der Durchsicht bewegt hat. */
-  function pause(root: string, reason: HaltReason, seen: string, found: Found, page?: WindowConnection): boolean {
+  function pause(root: string, reason: HaltReason, seen: string, found: Found): boolean {
     const list = all() ?? []
     const family = familyOf(root, list)
     if (standOf(family) !== seen || family.some((run) => delivery.underway(run, list))) return false
     for (const run of family) {
       const { runId, checkpoints } = run
       const next = { reason, phase: 'ending', sessions: found.get(runId) ?? [] } as const
-      if (goesOn(run)) delivery.accept(runs.halt(runId, checkpoints.length, next), page)
+      if (goesOn(run)) delivery.accept(runs.halt(runId, checkpoints.length, next))
       delivery.settle(runId)
     }
     return true
   }
 
   /** Vollzieht den angefragten Halt, sobald nichts mehr unterwegs ist. */
-  async function advance(root: string, page?: WindowConnection): Promise<HaltResult> {
+  async function advance(root: string): Promise<HaltResult> {
     for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
-      const result = await attemptHalt(root, page)
+      const result = await attemptHalt(root)
       if (result !== 'moved') return result
     }
     return { state: 'halting' }
   }
 
   /** Ein Versuch; `moved`: Die Familie bewegte sich während der Durchsicht, ein neuer lohnt sofort. */
-  async function attemptHalt(root: string, page?: WindowConnection): Promise<HaltResult | 'moved'> {
+  async function attemptHalt(root: string): Promise<HaltResult | 'moved'> {
     const reason = requested.get(root)
     const list = all()
     if (!list || !reason || !sessions) return abandon(root, 'unavailable')
@@ -244,32 +245,32 @@ export function createHalts(parts: Parts) {
     if (await restingFamily(world, active, list)) return abandon(root, 'resting')
     const found = await survey(world, active)
     if ('reason' in found) return abandon(root, found.reason)
-    if (!pause(root, reason, standOf(family), found.sessions, page)) return 'moved'
+    if (!pause(root, reason, standOf(family), found.sessions)) return 'moved'
     requested.delete(root)
-    return endPaused(root, page)
+    return endPaused(root)
   }
 
   /** Beendet die Sessions der eben pausierten Familie. */
-  async function endPaused(root: string, page?: WindowConnection): Promise<HaltResult> {
+  async function endPaused(root: string): Promise<HaltResult> {
     const paused = familyOf(root, all() ?? [])
-    if (paused.length && !paused.some(goesOn)) return endFamily(root, page)
+    if (paused.length && !paused.some(goesOn)) return endFamily(root)
     // Das Journal nahm nicht jede Pause an: Noch ist keine Session beendet, also gilt der Halt nicht.
-    for (const { runId } of paused) release(runId, page)
+    for (const { runId } of paused) release(runId)
     return { reason: 'unavailable' }
   }
 
-  async function halt(runId: string, reason: HaltReason, page?: WindowConnection): Promise<HaltResult> {
+  async function halt(runId: string, reason: HaltReason): Promise<HaltResult> {
     const root = rootOf(runId, all() ?? [])
     return serially(root, async () => {
       const current = halted(root)
-      if (current) return current.halt.phase === 'ending' ? endFamily(root, page) : { state: 'halted' }
+      if (current) return current.halt.phase === 'ending' ? endFamily(root) : { state: 'halted' }
       requested.set(root, reason)
-      return advance(root, page)
+      return advance(root)
     })
   }
 
   /** Weckt eine Session, die der Halt beendete; unmittelbar vor dem Start steht im Journal, dass es geschieht. */
-  async function wake(runId: string, left: HaltedSession[], page?: WindowConnection): Promise<WakeStep> {
+  async function wake(runId: string, left: HaltedSession[]): Promise<WakeStep> {
     const [session] = left
     if (!session || !sessions) return 'woken'
     const { sessionId } = session
@@ -278,37 +279,37 @@ export function createHalts(parts: Parts) {
     if (standing !== 'ended') return 'session-in-use'
     let refused: WakeStep | undefined
     const begin = () => {
-      if (!write(runId, { phase: 'waking', sessions: left }, page)) refused = halted(runId) ? 'later' : 'gone'
+      if (!write(runId, { phase: 'waking', sessions: left })) refused = halted(runId) ? 'later' : 'gone'
       return !refused
     }
     const step = await sessions.wake({ environment, runId, sessionId, begin }).catch(() => 'resume-uncertain' as const)
     return refused ?? step
   }
 
-  async function resumeRun(runId: string, page?: WindowConnection): Promise<ResumeResult> {
+  async function resumeRun(runId: string): Promise<ResumeResult> {
     let left = halted(runId)?.halt.sessions ?? []
     while (left.length) {
-      const step = await wake(runId, left, page)
+      const step = await wake(runId, left)
       if (step === 'gone') return { state: 'resumed' }
       if (step === 'later') {
-        write(runId, { phase: 'halted', sessions: left }, page)
+        write(runId, { phase: 'halted', sessions: left })
         return { reason: 'later' }
       }
       if (step !== 'woken') {
-        fail(runId, left, step, page)
+        fail(runId, left, step)
         return { reason: 'failed' }
       }
       left = left.slice(1)
     }
-    release(runId, page)
+    release(runId)
     return { state: 'resumed' }
   }
 
   /** Weckt Lauf für Lauf; was scheiterte, geht vor dem, was nur wartet. */
-  async function resumeEach(family: WorkflowRun[], page?: WindowConnection): Promise<ResumeResult> {
+  async function resumeEach(family: WorkflowRun[]): Promise<ResumeResult> {
     let result: ResumeResult = { state: 'resumed' }
     for (const { runId } of family) {
-      const own = await resumeRun(runId, page)
+      const own = await resumeRun(runId)
       if ('reason' in own && !('reason' in result && result.reason === 'failed')) result = own
     }
     return result
@@ -322,7 +323,7 @@ export function createHalts(parts: Parts) {
     else patience.delete(root)
   }
 
-  async function resumeFamily(root: string, page?: WindowConnection, byHand = false): Promise<ResumeResult> {
+  async function resumeFamily(root: string, byHand = false): Promise<ResumeResult> {
     if (requested.has(root)) {
       abandon(root, 'unavailable')
       return { state: 'resumed' }
@@ -333,20 +334,20 @@ export function createHalts(parts: Parts) {
     if (!family.length) return { reason: 'missing' }
     if (!family.some((run) => haltOf(run))) return { reason: 'not-halted' }
     const waits = !byHand && now() < (patience.get(root)?.until ?? 0)
-    if (waits || !parts.usable(page)) return { reason: 'later' }
-    await settleLeftovers(root, page)
+    if (waits || !parts.usable()) return { reason: 'later' }
+    await settleLeftovers(root)
     // Ob diese Session endete, ist noch offen: Geweckt wäre sie vielleicht doppelt.
     if (familyOf(root, all() ?? []).some((run) => haltOf(run)?.phase === 'ending')) return { reason: 'later' }
-    const result = await resumeEach(family, page)
+    const result = await resumeEach(family)
     postpone(root, result)
     return result
   }
 
   /** `byHand`: Ein Mensch will es jetzt; er wartet keinen Abstand ab. */
-  async function resume(runId: string, page?: WindowConnection, byHand = false): Promise<ResumeResult> {
+  async function resume(runId: string, byHand = false): Promise<ResumeResult> {
     const root = rootOf(runId, all() ?? [])
-    const result = await serially(root, () => resumeFamily(root, page, byHand))
-    if ('state' in result) await parts.catchUp(page).catch(() => undefined)
+    const result = await serially(root, () => resumeFamily(root, byHand))
+    if ('state' in result) await parts.catchUp().catch(() => undefined)
     return result
   }
 
@@ -359,16 +360,16 @@ export function createHalts(parts: Parts) {
   }
 
   /** Was ein Ende der App unterbrach: Beenden geht weiter, ein begonnenes Wecken ist ungewiss. */
-  async function settleLeftovers(root: string, page?: WindowConnection): Promise<void> {
+  async function settleLeftovers(root: string): Promise<void> {
     for (const run of familyOf(root, all() ?? [])) {
       const halt = haltOf(run)
-      if (halt?.phase === 'waking') fail(run.runId, halt.sessions, 'resume-uncertain', page)
+      if (halt?.phase === 'waking') fail(run.runId, halt.sessions, 'resume-uncertain')
     }
-    if (familyOf(root, all() ?? []).some((run) => haltOf(run)?.phase === 'ending')) await endFamily(root, page)
+    if (familyOf(root, all() ?? []).some((run) => haltOf(run)?.phase === 'ending')) await endFamily(root)
   }
 
   /** Vollzieht im Takt, was auf Antworten wartet oder was ein Ende der App unterbrach; er weckt nie. */
-  async function tick(page?: WindowConnection): Promise<void> {
+  async function tick(): Promise<void> {
     const list = all() ?? []
     const open = list.filter((run) => ['ending', 'waking'].includes(haltOf(run)?.phase ?? ''))
     const roots = new Set([...requested.keys(), ...open.map(({ runId }) => rootOf(runId, list))])
@@ -377,9 +378,9 @@ export function createHalts(parts: Parts) {
         .filter((root) => !queues.has(root))
         .map((root) =>
           serially(root, async () => {
-            if (requested.has(root)) await advance(root, page)
+            if (requested.has(root)) await advance(root)
             // Bis die Anbieter geprüft sind, sagt eine Abfrage nichts über die Session.
-            else if (parts.usable(page)) await settleLeftovers(root, page)
+            else if (parts.settled()) await settleLeftovers(root)
           })
         )
     )

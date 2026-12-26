@@ -145,7 +145,7 @@ describe('Ein Merge, während die App zu war', () => {
     await read(merged)
     quit()
     const after = await chain({ ...retro, machine: known, pulls: [] })
-    await after.app.monitor.open(after.page)
+    await after.app.monitor.open()
     expect(after.ids()).toEqual([])
     expect(after.watched.mock.lastCall?.[1]?.open).not.toContain(2)
     await after.read(merged)

@@ -11,7 +11,6 @@ import type { EffectPlan } from '../../../shared/workflows/effects'
 import type { WorkflowDefinition } from '../../../shared/workflows/model'
 import { newestPublished } from '../../../shared/workflows/newest-version'
 import { triggerOf } from '../../../shared/workflows/triggers'
-import type { WindowConnection } from '../../ports/connection'
 import type { createWorkflowLibrary } from '../library'
 import type { Refusal } from '../monitor/consent'
 import type { createWorkflowPolicy } from '../policy'
@@ -41,7 +40,7 @@ export interface Checks {
   /** Ob noch offen ist, welche Anbieter starten können: Nach dem Start der App prüft Minimap sie erst. */
   checking?: (() => boolean) | undefined
   /** Ob die Umgebung noch offen ist; ohne Angabe ja. */
-  owns?: ((page: WindowConnection | undefined) => boolean) | undefined
+  owns?: (() => boolean) | undefined
 }
 
 const WAIT: Wait = { wait: true }
@@ -144,7 +143,7 @@ export function createVerifier(checks: Checks, storage: Pick<ReturnType<typeof c
   }
 
   /** Ist die Umgebung zu, erteilt niemand ein Recht: Eine Ablehnung sagt dann nichts, ebenso, solange Anbieter geprüft werden. */
-  async function verify(row: Activation, page?: WindowConnection): Promise<Verified | Doubt> {
+  async function verify(row: Activation): Promise<Verified | Doubt> {
     const doc = await library.version({ id: row.id, version: row.version })
     if ('reason' in doc) return absent()
     const { definition } = doc
@@ -161,7 +160,7 @@ export function createVerifier(checks: Checks, storage: Pick<ReturnType<typeof c
     if (!(await acyclic(definition, state.entries))) return { paused: 'cycle' }
     const early = checks.checking?.()
     const allowed = await permitted(row, definition)
-    if (!('plan' in allowed)) return early || checks.checking?.() || checks.owns?.(page) === false ? WAIT : allowed
+    if (!('plan' in allowed)) return early || checks.checking?.() || checks.owns?.() === false ? WAIT : allowed
     if (!valuesBefore(definition)) return { paused: 'event-inputs' }
     known.set(keyOf(row), definition)
     return { definition, plan: allowed.plan }

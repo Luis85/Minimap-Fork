@@ -9,7 +9,6 @@ import type { WorkflowRun } from '../../../shared/workflows/journal'
 import type { PullOrigin } from '../../../shared/workflows/pull-origin'
 import { triggerOf } from '../../../shared/workflows/triggers'
 import { featureFolderOf } from '../../../shared/workflow/paths'
-import type { WindowConnection } from '../../ports/connection'
 import type { LaneTicket, TicketLane, TicketWork } from '../../ports/ticket-lane'
 import type { WatchedPull } from '../../ports/pull-request-watch'
 import type { WorkflowProfile } from '../../ports/workflow-profile'
@@ -26,8 +25,6 @@ export interface Place extends Pick<FactSources, 'facts'>, ClaimSource {
   environment: AbsolutePath
   /** Ob sie offen ist, mit Fenster oder ohne (workflow-board/77); ist sie zu, zählen ihre Läufe nicht. */
   open(): boolean
-  /** Ihr Fenster, wenn eines sie zeigt. */
-  page(): WindowConnection | undefined
   /** Ob das Feature in diesem Ordner Vorrang hat und noch nicht abgenommen ist; ohne Wert ist es gerade nicht lesbar. */
   feature?: ((folder: string) => Promise<boolean | undefined>) | undefined
   /** Der Ticket-Autopilot dieser Umgebung (workflows/89). */
@@ -37,7 +34,7 @@ export interface Place extends Pick<FactSources, 'facts'>, ClaimSource {
 /** Was die Fastlane vom Laufmonitor der Umgebung braucht. */
 export interface Controls {
   /** Startet, was wartet und jetzt darf. */
-  drain(page?: WindowConnection): Promise<unknown>
+  drain(): Promise<unknown>
   halts: Pick<ReturnType<typeof createHalts>, 'halt' | 'resume' | 'resting'>
 }
 

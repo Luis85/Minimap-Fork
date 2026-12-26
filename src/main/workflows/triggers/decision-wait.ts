@@ -19,7 +19,6 @@ import type { RunControl } from '../../../shared/contract/workflow-runs'
 import type { WorkflowRun } from '../../../shared/workflows/journal'
 import type { WorkflowNode } from '../../../shared/workflows/model'
 import { waitSchema, type DecisionWait } from '../../../shared/workflows/triggers'
-import type { WindowConnection } from '../../ports/connection'
 import type { WorkflowDecisions } from '../../ports/workflow-decisions'
 import type { WorkflowExecutor } from '../executor'
 import type { createDispatch } from '../monitor/dispatch'
@@ -161,7 +160,6 @@ export async function resumeDecisions(
   run: WorkflowRun,
   runs: ReturnType<typeof createWorkflowRuns>,
   accept: ReturnType<typeof createDispatch>['accept'],
-  page: WindowConnection | undefined,
   owns: () => boolean
 ) {
   const port = decisions()
@@ -173,7 +171,7 @@ export async function resumeDecisions(
     const verdict = await verdictFor(port, environment, gate.asked, gate.wait)
     if (!owns()) return
     if (verdict.kind === 'open') continue
-    accept(runs.apply(stepFor(pending, verdict.kind === 'released'), last.sequence), page)
+    accept(runs.apply(stepFor(pending, verdict.kind === 'released'), last.sequence))
     // Der nächste Takt liest den neuen Prüfpunkt, bevor ein weiterer Zweig antwortet.
     return
   }
