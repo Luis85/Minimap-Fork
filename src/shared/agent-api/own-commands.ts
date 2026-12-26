@@ -56,6 +56,7 @@ export type TerminalRefusal = 'no-terminal' | 'session-token'
  *   „Aus“, oder eine offene Anfrage verlangt mehr (E262, E270).
  * - `folder-not-found`: Unter dem Pfad liegt kein Ordner. `not-found`: kein solches Client-Token.
  * - `not-loaded`: Die Datei der Tokens ist nicht lesbar. `write-failed`: Das neue Token ist nicht gespeichert.
+ * - `not-recorded`: Das Journal der Erteilungen lässt sich nicht schreiben; dann entsteht kein Token und gilt keine Stufe.
  * - `revoke-not-saved`: widerrufen, aber nicht gespeichert; nach einem Neustart gilt das Token wieder.
  */
 export type TokenRefusal =
@@ -67,6 +68,7 @@ export type TokenRefusal =
   | 'not-found'
   | 'not-loaded'
   | 'write-failed'
+  | 'not-recorded'
   | 'revoke-not-saved'
 
 /** Warum `minimap serve` keinen Kern hat. */
