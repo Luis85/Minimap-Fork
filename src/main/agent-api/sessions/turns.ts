@@ -161,13 +161,11 @@ export function turnHandlers(parts?: SessionReaders) {
     { item, row, native }: Found
   ) {
     const { sessionId, providerId } = item.snapshot
-    let text = ''
-
     const caps = await native.providerFor(providerId)?.capabilities(sessionId)
     if (!caps || 'reason' in caps || caps.value.features.steer !== 'confirmed') return unsupported
 
     if (!(await permitted(caller, row.place.cwd, message.references))) return denied
-    text = message.prompt
+    let text = message.prompt
     for (const ref of message.references) {
       const file = await native.fileContent(row.place.cwd, parts?.files, { kind: 'file', entry: ref.path })
       if ('reason' in file) return denied
