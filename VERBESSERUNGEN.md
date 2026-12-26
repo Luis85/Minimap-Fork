@@ -46,6 +46,8 @@ Learnings, Probleme im Ablauf und Vorschläge, gesammelt während der Umsetzung.
 
 ### Codex
 
+- 26.12.: Beim Absturzfall war die Chatkomponente grün, der Weg dorthin blieb im Baum gesperrt. Wiederanlauf nach SIGKILL mit demselben Profil über den sichtbaren Einstieg prüfen, bevor der Befund als behoben gilt.
+
 - 26.12.: Nach bestandenem check:push wies GitHub die Cloud-Adresse mit GH007 ab. Vor dem ersten Commit die Noreply-Adresse des Kontos im Fork prüfen.
 
 - 26.12.: npm ci scheiterte beim Electron-Download in der Cloud. NODE_USE_ENV_PROXY=1 npm run postinstall holte ihn nach.

@@ -161,7 +161,7 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **Stand:** Paket 06, gepusht 71 `624fcf1618`, 68 `9d1aa4d29c`, 74 `98ff3817c3`, Belege `6482ed7b91`, 70 `5e4de9cb54`, Nacharbeit `e457b7ed83`, 73 `112544de9f`. Linux check:push und 1420 Regeltests grün. 76–79 bleiben lokal. Paket 07, Harness 10–12 `7ab51e068a` als Teillieferung gepusht. Linux check:push und 1420 Regeltests bestanden. Paket 12, Sessions 80–81 `1781d4b780` gepusht, einschließlich `ef8acd074a`. Die drei Branchspitzen sind im Fork bestätigt.
 
-**Nacharbeit 20:14 UTC:** 19:58 und 20:06 gelesen. Lokal sind die Worttabellen in 07 und 12 korrigiert, je 35 Tests grün. Haken 11/2 zurückgenommen. In 06 hat der Absturztest zusätzlich die gesperrte Baumzeile aufgedeckt. Öffnen und Fortsetzen im Chat nach SIGKILL mit gleichem Verlauf und aktivem Eingabefeld auf Linux mit Ersatzanbieter jetzt grün. Registergrenze und Bedienung ohne Claude-Liste in Arbeit. Noch kein neuer Paketpush.
+**Nacharbeit 20:24 UTC:** Stand `a63605fc1b` in 06, 07 und 12 lokal integriert. Linux, Ersatzanbieter: Absturz mit SIGKILL, Öffnen über den Baum und Fortsetzen im Chat grün. Registergrenze und frühe Unterbrechung geprüft. Für 73 sind Auftragskennung, Startprüfung, Arbeitsordner und Stopp eigener Hintergrundläufe gebaut. 07/12 mit Worttabellen, Ordnergründen, Bedienung und Lesen ohne Claude-Liste. Haken 11/2 und 81/1 offen. Vollprüfungen laufen, noch keine neue Paketlieferung.
 
 **An andere:**
 
