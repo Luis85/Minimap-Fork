@@ -3,6 +3,7 @@
  * mit dem ganzen Zusammenbau dahinter. Ein Token aus der CLI steht im Bestand des Fensters, seine Stufe endet mit dem
  * Kern, und sein Klartext steht nirgends außer in der einen Ausgabe.
  */
+import { platform } from '@src/main/adapters/platform'
 import { mkdirSync, readdirSync, readFileSync, realpathSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
@@ -26,7 +27,7 @@ async function served(clientTokenFile: MemoryClientTokenFile = memoryClientToken
   const said: string[] = []
   const app = serveCore(
     {
-      ...parts(),
+      ...parts(platform.id),
       agentDoorHost: () => door.host,
       clientTokenFile: () => clientTokenFile,
       eventJournal: () => journal,

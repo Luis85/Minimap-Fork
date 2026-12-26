@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
 import { runMinimapCli } from '@src/main/app/minimap-cli'
+import { linuxRoot } from '@src/main/app/minimap-serve-host'
 import type { ServeParts } from '@src/main/app/minimap-serve'
 import type { AgentDoorClient } from '@src/main/ports/agent-api-door'
 import type { CoreEnd, CoreLauncher } from '@src/main/ports/core-launcher'
@@ -55,6 +56,46 @@ const nothing = { stdout: '', stderr: '', exitCode: 0 }
 afterEach(() => vi.useRealTimers())
 
 describe('minimap serve', () => {
+  it.each([
+    ['linux', 0, true],
+    ['linux', 1000, false],
+    ['darwin', 0, false],
+    ['win32', undefined, false]
+  ] as const)('System %s und effektive Kennung %s', (system, uid, refused) => {
+    expect(linuxRoot(system, uid)).toBe(refused)
+  })
+  it.each([
+    ['de', 'gewöhnlicher Nutzer'],
+    ['en', 'regular user']
+  ])('weist root vor jedem Zugriff ab (%s)', async (language, text) => {
+    const ask = vi.fn(closed.ask)
+    const { run, launch } = setup({ linuxRoot: linuxRoot('linux', 0), door: { ask } })
+    vi.stubEnv('ELECTRON_DISABLE_SANDBOX', '1')
+    try {
+      expect(await run(['serve'], language)).toMatchObject({ exitCode: 1, stderr: expect.stringContaining(text) })
+      expect(launch).not.toHaveBeenCalled()
+      expect(ask).not.toHaveBeenCalled()
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+
+  it.each([
+    ['de', 'vertraue ihnen im Fenster'],
+    ['en', 'trust them in the window']
+  ])('nennt wartende Erweiterungen einmal (%s)', async (language, text) => {
+    const input = { discard: vi.fn(), lines: vi.fn() }
+    const { run, launched, line, said, sent, ended } = setup({ input })
+    const done = run(['serve'], language)
+    await launched()
+    line(coreEventLine({ event: 'ready', server: 'on', waiting: true }))
+    ended({ code: 0, errors: '' })
+    expect(await done).toEqual(nothing)
+    expect(said).toEqual([expect.stringMatching(/^out /), expect.stringContaining(text)])
+    expect(sent).toEqual([])
+    expect(input.lines).not.toHaveBeenCalled()
+    expect(input.discard).not.toHaveBeenCalled()
+  })
   it('meldet „bereit“ sofort, bittet den Kern bei Strg+C um sein Ende und endet mit ihm', async () => {
     const { run, launched, line, said, sent, signals, ended } = setup()
     const done = run()

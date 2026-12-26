@@ -2,6 +2,7 @@
  * `board.*` gegen den Kern ohne Fenster (workflow-board/67), gefragt mit der CLI über die Tür: lesen, anlegen, Status
  * setzen, verschieben. Der Ordner ist immer der des Tokens; `--folder` und der Arbeitsordner ändern ihn nicht.
  */
+import { platform } from '@src/main/adapters/platform'
 import { cpSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -44,7 +45,12 @@ async function served(folder: string) {
   writeFileSync(join(run.folder, 'settings.json'), JSON.stringify({ agentApiAccess }))
   const door = memoryAgentDoor()
   const app = serveCore(
-    { ...parts(), files: environmentFiles, agentDoorHost: () => door.host, clientTokenFile: () => clientTokenFile },
+    {
+      ...parts(platform.id),
+      files: environmentFiles,
+      agentDoorHost: () => door.host,
+      clientTokenFile: () => clientTokenFile
+    },
     fakeShell().shell,
     { onLine: () => {}, onEnd: () => {}, onSignal: () => {}, say: () => {} }
   )

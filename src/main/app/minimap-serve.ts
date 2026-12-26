@@ -30,6 +30,7 @@ import { folderArguments, openableFolders } from './serve-folders'
 import { createServeQuestions } from './serve-questions'
 
 export interface ServeParts {
+  linuxRoot?: boolean
   launcher: CoreLauncher
   /** Die Tür des Profils, in dem der Kern startet; nie die aus `MINIMAP_AGENT_DOOR`, die kann einem anderen gehören. */
   door: AgentDoorClient
@@ -73,6 +74,7 @@ function heard(event: CoreEvent | undefined, watched: Watched, say: ServeParts['
   if (event?.event === 'ready') {
     watched.ready = true
     say.out(`${words.serve.ready}\n`)
+    if (event.waiting) say.error(words.serve.waiting + '\n')
     if (event.server === 'off') say.error(`${words.reasons['server-disabled'] ?? 'server-disabled'}\n`)
   } else if (event?.event === 'busy') {
     watched.stopping = false
@@ -153,6 +155,7 @@ export async function runServe(
   words: Words,
   given: { folders: readonly string[]; cwd: string }
 ): Promise<CliOutput> {
+  if (parts.linuxRoot) return ownRefusal('linux-root', words)
   const folders = await openableFolders(given.folders, given.cwd)
   if (!folders) return ownRefusal('folder-not-found', words)
   const until = performance.now() + (parts.readyWithinMs ?? READY_WITHIN_MS)

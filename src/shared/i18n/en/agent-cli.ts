@@ -19,6 +19,11 @@ export const agentCli: Messages['agentCli'] = {
     help: 'Help'
   },
   serve: {
+    logout: (reason: string) => 'Minimap is delaying sign-out – ' + reason,
+    logoutDetail: 'Quitting interrupts running work. Unsaved changes will be lost.',
+    keep: 'Keep working',
+    quit: 'Quit Minimap',
+    waiting: 'Extensions from user data are waiting. Open Minimap and trust them in the window.',
     help: 'Start Minimap without a window, end with Ctrl+C',
     ready: 'Core ready',
     running: 'Core already running',
@@ -80,6 +85,7 @@ export const agentCli: Messages['agentCli'] = {
     'out-failed': 'image not written',
     'app-not-running': 'Minimap is not running, start it with "minimap serve"',
     'app-not-found': 'app program not found',
+    'linux-root': 'Start Minimap on Linux as a regular user, not as root',
     'start-failed': 'core not started',
     'start-timeout': 'core not ready in time',
     'core-ended': 'core ended unexpectedly',

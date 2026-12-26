@@ -146,8 +146,14 @@ describe('Kern ohne Fenster', () => {
 
   describe('mit ungespeicherten Änderungen', () => {
     /** Die Seite einer Umgebung hat Ungespeichertes; ihr Fenster ist offen oder liegt im Tray. */
-    async function working(visible: boolean, door = memoryAgentDoor(), shell = fakeShell(), tray = fakeAppTray()) {
-      const given = parts()
+    async function working(
+      visible: boolean,
+      door = memoryAgentDoor(),
+      shell = fakeShell(),
+      tray = fakeAppTray(),
+      system: 'linux' | 'win32' | 'darwin' = 'linux'
+    ) {
+      const given = parts(system)
       const page = {
         ...{ kind: 'window', id: 'seite', pageId: 1 },
         ...{ isClosed: () => false, isCrashed: () => false, isLoading: () => false },
@@ -175,7 +181,52 @@ describe('Kern ohne Fenster', () => {
       return { ...core, dialog: given.system.dialog }
     }
 
-    it.each(['before-quit', 'query-session-end'] as const)(
+    it.each([0, 1])('macOS fragt vor dem Abmelden ohne Fenster, Wahl %i', async (choice) => {
+      const door = memoryAgentDoor()
+      const { app, emit, dialog, spy } = await working(false, door, undefined, undefined, 'darwin')
+      vi.mocked(dialog.message).mockResolvedValue(choice)
+      const event = { preventDefault: vi.fn() }
+      emit('before-quit', event)
+      expect(event.preventDefault).toHaveBeenCalledOnce()
+      await settle()
+      expect(dialog.message).toHaveBeenCalledWith(
+        null,
+        expect.objectContaining({ message: expect.stringContaining('ungespeicherte'), cancelId: 0 })
+      )
+      expect(spy.quit).toHaveBeenCalledTimes(choice)
+      expect(door.isOpen()).toBe(choice === 0)
+      app.dispose()
+    })
+    it.each([true, false])('Windows hält die Abmeldung nur mit offenem Fenster auf, sichtbar %s', async (visible) => {
+      const door = memoryAgentDoor()
+      const { emit, app } = await working(visible, door, undefined, undefined, 'win32')
+      const event = { preventDefault: vi.fn() }
+      emit('query-session-end', event)
+      expect(event.preventDefault).toHaveBeenCalledTimes(Number(visible))
+      emit('session-end')
+      await settle()
+      expect(door.isOpen()).toBe(false)
+      app.dispose()
+    })
+    it.each(['linux', 'win32', 'darwin'] as const)('Sitzungsende mit ungespeicherter Arbeit auf %s', async (system) => {
+      const shell = fakeShell()
+      const watch = vi.fn((_id: string, _end: (event?: { preventDefault(): void }) => void) => ({ dispose: vi.fn() }))
+      shell.shell.watchSessionEnd = watch
+      const door = memoryAgentDoor()
+      const { app, dialog } = await working(false, door, shell, undefined, system)
+      if (system === 'darwin') expect(watch).not.toHaveBeenCalled()
+      else {
+        expect(watch).toHaveBeenCalledWith(system, expect.any(Function))
+        const preventDefault = vi.fn()
+        watch.mock.calls[0]![1](system === 'linux' ? { preventDefault } : undefined)
+        expect(preventDefault).toHaveBeenCalledTimes(system === 'linux' ? 1 : 0)
+        await settle()
+        expect(door.isOpen()).toBe(false)
+        expect(dialog.message).not.toHaveBeenCalled()
+      }
+      app.dispose()
+    })
+    it.each(['before-quit'] as const)(
       'hält er ein fremdes Beenden an, jedes Mal, und öffnet keinen Dialog (%s)',
       async (name) => {
         const { app, emit, events, spy, dialog } = await working(false)

@@ -78,6 +78,20 @@ describe('Geladener Code nach dem Abschalten (erweiterungen/96)', () => {
     expect(staying(store)).toEqual(['geladen'])
   })
 
+  it('erneutes Lesen nach dem Menüaufruf behält den Ladefehler nur beim selben Bündel', async () => {
+    let hash = 'a'.repeat(64)
+    api.answer(contract.userExtensions.list, () => [{ ...listed('geladen'), hash }])
+    loadBundle.mockRejectedValue(new Error('404'))
+    const store = useUserExtensionsStore()
+    await store.load()
+    expect(await store.run('geladen', 'zaehlen')).toEqual({ reason: 'load-failed' })
+    await store.load()
+    expect(store.failureOf('geladen')).toBe('load-failed')
+    hash = 'b'.repeat(64)
+    await store.load()
+    expect(store.failureOf('geladen')).toBeUndefined()
+  })
+
   it('ein Bündel, das nicht lädt, ließ keinen Code zurück', async () => {
     loadBundle.mockRejectedValue(new Error('404'))
     const store = useUserExtensionsStore()

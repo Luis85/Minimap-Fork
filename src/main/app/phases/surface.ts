@@ -14,6 +14,7 @@ import { ownQuitDrain } from '../quit-drain'
 import { appQuitFlow } from '../quit-parts'
 import { startWhenReady } from '../ready-parts'
 import { routeRequests } from '../request-routes'
+import { confirmLogout } from '../unseen-dialog'
 import { windowSurroundings } from '../serve-windows'
 import { quitsWhenAllClosed } from '../window-lifecycle'
 import type { Base, Start } from './base'
@@ -72,7 +73,10 @@ export function composeSurface(
       ...{ quit, historyGuard, stop: actions.stop, sessions, terminals, nativeSessions, contributions },
       ...{ sandboxes: sandboxes.atQuit, dialog, registry, log, steps: lifecycle.quitSteps },
       openEnvironments: opener.openEnvironments,
-      ...(serve && { takes: (quiet) => serve.quitAsked({ quiet, visible: windows.hasOpenWindow() }) })
+      ...(serve && {
+        withoutWindow: () => !windows.hasOpenWindow(),
+        takes: (quiet) => serve.quitAsked({ quiet, visible: windows.hasOpenWindow() })
+      })
     }
   )
   late.bind({ quitting })
@@ -116,15 +120,20 @@ export function composeSurface(
       schemes: { files, previewTickets, images, userExtensions },
       workflow: { files, board, boardConfig, appFiles, log },
       ...(serve && {
-        served: () =>
-          void openServed(serve.folders).then(() =>
+        served: () => {
+          if (platform.id !== 'darwin' && shell.watchSessionEnd)
+            own(shell.watchSessionEnd(platform.id, quitting.sessionEnd))
+          void Promise.all([openServed(serve.folders), hosted.waitingForTrust()]).then(([, waiting]) =>
             serve.ready({
               held,
+              waiting,
+              ...(platform.id === 'darwin' && { confirmLogout: confirmLogout(base.sessionDialog, log) }),
               end: quitting.end,
               serverOn: settings.get('mcpServerMinimap'),
               requests: own(window.agentApi.accessRequests())
             })
-          ),
+          )
+        },
         // macOS meldet `activate` auch beim Start selbst: Vor „bereit“ wollte niemand ein Fenster.
         activating() {
           if (!serve.isReady()) return false

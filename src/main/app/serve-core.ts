@@ -22,8 +22,7 @@
  * `before-quit`. Eine Lücke bleibt: Kommt dasselbe Signal kurz vor „bereit“ zweimal in wenigen Millisekunden, endet der
  * Prozess hart und lässt die Datei liegen; es läuft dann noch nichts, die CLI meldet `app-not-running`, und der nächste
  * Start schreibt sie neu. Das fremde Beenden kommt über `quitAsked` herein, auch später noch, etwa beim Abmelden. Öffnet die
- * Tür noch oder läuft etwas, gilt es wie eine Bitte, statt durchzugehen oder niemanden zu fragen; durchsetzen kann es
- * nichts.
+ * Tür noch oder läuft etwas, gilt es wie eine Bitte. Unter macOS kann der Nutzer nach dem Hinweis trotzdem beenden.
  */
 import type { AgentDoorState } from '../../shared/agent-api/door-state'
 import {
@@ -127,6 +126,20 @@ export function serveCore(
     if (held) say({ event: 'busy', ...held })
     else end(running)
   }
+  let asking = false
+  /** Ohne Fenster ersetzt unter macOS ein eigener Hinweis die normale Rückfrage (E274). */
+  async function askOnMac(running: RunningCore) {
+    if (asking || ending) return
+    asking = true
+    try {
+      const held = await heldBy(running)
+      if (ending) return
+      if (!held) return end(running)
+      if (await running.confirmLogout?.(held.reason)) end(running)
+    } finally {
+      asking = false
+    }
+  }
   /** Strg+C an der CLI oder ein Signal an den Kern. */
   function press(): void {
     if (!forces()) return void ask()
@@ -153,8 +166,8 @@ export function serveCore(
   }
 
   /** Bereit: Ab jetzt nennt der Kern der CLI auch die offenen Anfragen auf eine Stufe. */
-  function opened({ serverOn, requests }: RunningCore): void {
-    say({ event: 'ready', server: serverOn ? 'on' : 'off' })
+  function opened({ serverOn, waiting, requests }: RunningCore): void {
+    say({ event: 'ready', server: serverOn ? 'on' : 'off', ...(waiting && { waiting }) })
     requests.watch({
       asked: (asked) => say({ event: 'access-asked', ...asked }),
       closed: (request) => say({ event: 'access-closed', request })
@@ -195,7 +208,8 @@ export function serveCore(
     quitAsked({ quiet, visible }) {
       if (started() && (quiet || visible)) return false
       // Erst nach dem Ereignis: Ein `app.quit()` noch darin überginge Electron, sobald es angehalten ist.
-      setTimeout(() => void ask(), 0)
+      const running = started()
+      setTimeout(() => void (running?.confirmLogout ? askOnMac(running) : ask()), 0)
       return true
     },
     async stopAsked(gone) {

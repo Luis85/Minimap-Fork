@@ -20,9 +20,13 @@ interface ServeHost {
   doorFile?: string
 }
 
+/** Die wirksame Kennung entscheidet. Kein Schalter der Umgebung kann root freigeben. */
+export const linuxRoot = (system: string, uid: number | undefined): boolean => system === 'linux' && uid === 0
+
 export function hostServe({ env, program, doorFile }: ServeHost): ServeParts {
   const interactive = process.stdin.isTTY && process.stdout.isTTY
   return {
+    linuxRoot: linuxRoot(platform.id, process.geteuid?.()),
     input: terminalRefusal({ env, interactive }) ? undefined : terminalInput(process.stdin),
     launcher: coreLauncher({
       system: platform.id,

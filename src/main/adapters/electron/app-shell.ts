@@ -2,6 +2,8 @@
 import {
   app,
   BrowserWindow,
+  BaseWindow,
+  powerMonitor,
   ipcMain,
   nativeTheme,
   protocol,
@@ -40,6 +42,35 @@ function onEveryWindow(event: string, listener: Parameters<NodeJS.EventEmitter['
     dispose() {
       app.removeListener('browser-window-created', created)
       for (const window of windows()) window.removeListener(event, listener)
+    }
+  }
+}
+
+/**
+ * Nur solange kein Browserfenster die Meldung empfängt. So bleibt das letzte echte Fenster auch für
+ * Electron das letzte. Ein BaseWindow besitzt keine Seite und kommt nie ins Register der App.
+ */
+function watchWindowsEnd(end: () => void): Disposable {
+  let receiver: BaseWindow | undefined
+  function listen() {
+    if (receiver || BrowserWindow.getAllWindows().length || app.isReady() === false) return
+    receiver = new BaseWindow({ show: false, skipTaskbar: true, focusable: false })
+    receiver.on('session-end', () => end())
+    receiver.on('closed', () => {
+      receiver = undefined
+    })
+  }
+  function release() {
+    receiver?.destroy()
+  }
+  listen()
+  app.on('browser-window-created', release)
+  app.on('window-all-closed', listen)
+  return {
+    dispose() {
+      app.off('browser-window-created', release)
+      app.off('window-all-closed', listen)
+      release()
     }
   }
 }
@@ -113,6 +144,16 @@ export const electronAppShell: AppShell<PageIpcEvent> = {
     runtime: process.versions.electron
   }),
   whenReady: () => app.whenReady(),
+  watchSessionEnd(system, end) {
+    if (system === 'win32') return watchWindowsEnd(end)
+    // Die Typen von Electron 45 lassen das im Kommentar beschriebene Ereignis aus.
+    const monitor: NodeJS.EventEmitter = powerMonitor
+    const shutdown = (event: { preventDefault(): void }) => {
+      end(event)
+    }
+    monitor.on('shutdown', shutdown)
+    return { dispose: () => void monitor.off('shutdown', shutdown) }
+  },
   isReady: () => app.isReady(),
   ipc: pageIpc(),
   restrictPermissions(allows) {

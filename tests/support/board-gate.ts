@@ -2,6 +2,7 @@
  * Tor, Handler `board.*` und Fensterroute über einem echten Board (workflow-board/67), für die Tests der drei
  * Operationen. Den Datei-Port wählt der Test.
  */
+import { pathPlatform } from '@src/main/adapters/platform'
 import { vi } from 'vitest'
 import { createAccessRegister, createAgentApiGate } from '@src/main/agent-api'
 import { boardHandlers } from '@src/main/agent-api/board/handlers'
@@ -37,7 +38,12 @@ export interface Shown {
 /** Tor und Fensterroute über einem Board; `ask` ruft als fremder Client mit `level` in `environment`. */
 export function boardGate(environment: AbsolutePath, { files, level = 'control', worktrees }: GateOptions) {
   const page: WindowConnection = fakePage(1)
-  const parts = boardParts(files, [{ page, environment: { path: environment, name: '' } }], worktrees)
+  // Speicherwelten benutzen POSIX-Pfade, echte Ordner die Schreibweise des Rechners.
+  const platform = environment.startsWith('/') ? 'posix' : pathPlatform
+  const parts = {
+    ...boardParts(files, [{ page, environment: { path: environment, name: '' } }], worktrees),
+    pathPlatform: platform
+  }
   const agentBoard = createAgentBoard(parts)
   const read = vi.fn()
   const board: typeof agentBoard = (caller) => {
@@ -49,11 +55,15 @@ export function boardGate(environment: AbsolutePath, { files, level = 'control',
     now: () => 1_000,
     timer: () => ({ dispose: () => {} }),
     events: recordingEvents(),
-    platform: 'posix',
+    platform,
     preGranted: () => ({ [environment]: { 'client:codex-1': level } })
   })
   const operations = [boardShow, boardCreateTicket, boardMoveTicket] as const
-  const gate = createAgentApiGate({ operations, handlers: boardHandlers({ services: servicesWith(board) }), access })
+  const gate = createAgentApiGate({
+    operations,
+    handlers: boardHandlers({ services: servicesWith(board, undefined, platform) }),
+    access
+  })
   const ask = (operation: string, input: object = {}) =>
     gate.answer({ operation, caller: { ...codex, environment }, input })
   const show = async (input: object = {}) => {

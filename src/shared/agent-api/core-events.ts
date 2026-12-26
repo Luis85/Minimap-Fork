@@ -22,7 +22,7 @@ const NOT_GRANTED = ['not-recorded', 'access-higher', 'access-off'] as const
 
 const coreEventSchema = v.variant('event', [
   /** Die Tür ist offen und der Start durch. `server`: der Schalter `mcpServerMinimap`; aus antwortet sie `server-disabled`. */
-  v.object({ event: v.literal('ready'), server: v.picklist(['on', 'off']) }),
+  v.object({ event: v.literal('ready'), server: v.picklist(['on', 'off']), waiting: v.optional(v.boolean()) }),
   /** Die Tür ging nicht auf; der Kern endet. */
   v.object({ event: v.literal('closed'), reason: v.picklist(AGENT_DOOR_CLOSED_REASONS) }),
   /** Auf `stop` hin: `reason` hält den Kern, er läuft weiter. `cause`: woran es bei `not-checked` liegt, wenn das feststeht. */

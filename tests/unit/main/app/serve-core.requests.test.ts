@@ -3,6 +3,7 @@
  * zwischen Kern und CLI in beide Richtungen, die Frage am Terminal und die Karte im Fenster. Ersetzt sind nur der
  * Prozess, die Pipe der Tür und die Tasten.
  */
+import { platform } from '@src/main/adapters/platform'
 import { EventEmitter } from 'node:events'
 import { cpSync, mkdtempSync, realpathSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -60,7 +61,7 @@ async function serving({ interactive = true, language = 'de' } = {}) {
           async launch(onLine) {
             const app = serveCore(
               {
-                ...parts(),
+                ...parts(platform.id),
                 agentDoorHost: () => door.host,
                 clientTokenFile: () => memoryClientTokenFile(),
                 eventJournal: () => journal,

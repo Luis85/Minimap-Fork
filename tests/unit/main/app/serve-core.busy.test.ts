@@ -18,7 +18,10 @@ beforeEach(() => vi.useFakeTimers())
 afterEach(() => vi.useRealTimers())
 
 /** `held` steht ohne Warten fest wie ein offenes Fenster; `later` erst nach der ganzen Prüfung wie eine Session. */
-function core({ ready = true } = {}) {
+function core({
+  ready = true,
+  confirmLogout
+}: { ready?: boolean; confirmLogout?: (reason: CoreHeldReason) => Promise<boolean> } = {}) {
   const said: string[] = []
   const on = {
     line: (_line: string): void => {},
@@ -46,7 +49,13 @@ function core({ ready = true } = {}) {
     async ({ fresh = true } = {}) => state.held ?? (!fresh && 'reason' in old ? old.reason : state.later)
   )
   const start = () => {
-    run.ready({ held: { now, by }, end, serverOn: true, requests: { watch() {}, answer: () => 'gone' } })
+    run.ready({
+      ...(confirmLogout && { confirmLogout }),
+      held: { now, by },
+      end,
+      serverOn: true,
+      requests: { watch() {}, answer: () => 'gone' }
+    })
     run.doorChanged({ state: 'open' })
     said.length = 0
   }
@@ -65,6 +74,24 @@ const reasons = [
   'not-checked',
   'window-open'
 ] as const satisfies CoreHeldReason[]
+
+it.each([true, false])('macOS beendet eine laufende Session nur auf Wunsch (%s)', async (allowed) => {
+  const confirmLogout = vi.fn(async () => allowed)
+  const { run, end } = core({ confirmLogout })
+  expect(run.quitAsked({ quiet: false, visible: false })).toBe(true)
+  await flush()
+  expect(confirmLogout).toHaveBeenCalledExactlyOnceWith('session-running')
+  expect(end).toHaveBeenCalledTimes(Number(allowed))
+})
+it('macOS fragt bei freiem Kern auch nach der Prüfung nicht', async () => {
+  const confirmLogout = vi.fn(async () => false)
+  const { state, run, end } = core({ confirmLogout })
+  state.held = undefined
+  expect(run.quitAsked({ quiet: false, visible: false })).toBe(true)
+  await flush()
+  expect(confirmLogout).not.toHaveBeenCalled()
+  expect(end).toHaveBeenCalledOnce()
+})
 
 it.each(reasons)('%s: Strg+C, ein Signal und minimap stop nennen den Grund, und er läuft weiter', async (reason) => {
   const { said, on, state, end, run } = core()
