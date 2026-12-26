@@ -99,6 +99,31 @@ describe('ein Branch mit Zeichen, die Git erlaubt', () => {
   })
 })
 
+describe('ein Kopf ohne Ende', () => {
+  it('geht nach einer Kommentarzeile weiter', () => {
+    const lines = `${start}title: Csv\n# Stand vom Montag\n`
+    expect(readAll(`${lines}branch: feature/csv\nbase: main\n`)).toMatchObject({ branch: 'feature/csv', cut: [] })
+    expect(readAll(`${lines}branch: feature/cs`)).toMatchObject({ branch: undefined, cut: ['feature/cs'] })
+  })
+
+  it('geht nach einer Leerzeile und einem Kommentar vielleicht weiter: Der Name darunter ist zweifelhaft', () => {
+    const lines = `${start}title: Csv\n\n# Stand vom Montag\n`
+    expect(readAll(`${lines}branch: feature/csv\nbase: main\n`)).toMatchObject({
+      ...{ branch: undefined, doubtful: ['feature/csv'] }
+    })
+    expect(readAll(`${lines}branch: feature/cs`)).toMatchObject({ branch: undefined, cut: ['feature/cs'] })
+  })
+
+  it('endet vor einer Überschrift; was darunter steht, ist höchstens zweifelhaft', () => {
+    const text = `${start}branch: feature/csv\n\n# Csv\n\nbranch: anders\nbase: main\n`
+    for (const more of ['', '\n---\n\nMehr.\n']) expect(readAll(`${text}${more}`).doubtful).toContain('anders')
+    expect(readAll(text)).toMatchObject({ branch: 'feature/csv', doubtful: ['anders'] })
+    // Ohne Leerzeile davor kann die Überschrift ein Kommentar sein.
+    const unsure = readAll(`${start}branch: feature/csv\n# Csv\nbranch: anders\nText.\n\nMehr.\n`)
+    expect([unsure.branch, ...unsure.doubtful]).toContain('feature/csv')
+  })
+})
+
 it('an jeder Stelle abgeschnitten nennt eine Akte ihren Branch oder keinen, nie einen anderen', () => {
   for (const branch of ['feature/csv', '"feature/csv"', "'feature/csv'", '>-\n  feature/csv']) {
     const text = `${start}title: "Csv"\nbranch: ${branch}\nbase: main\ntickets: [a, b]\n---\n\n# Csv\n`

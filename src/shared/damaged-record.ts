@@ -66,16 +66,37 @@ export function wholeHead(text: string, { read }: Pick<Readers, 'read'>): Record
 }
 
 /**
- * Die Zeilen des Kopfs ohne Konfliktmarken und dazu die erste danach. Ohne Anfang oder Ende, oder wenn ein Konflikt über das
- * Ende reicht: alles bis zur ersten Überschrift. Bricht die Datei im Kopf ab, ist die letzte Zeile die, in der sie endet.
+ * Wo der Kopf spätestens endet: bei einem Codeblock oder einer Überschrift. Ohne Leerzeile davor ist `#` ein Kommentar im
+ * Kopf, wie in `unread.ts`; danach kann es beides sein.
  */
-function headLines(text: string): string[] {
+function titleOf(lines: readonly string[]): number {
+  const isTitle = (line: string, at: number) => line.startsWith('#') && !lines[at - 1]?.trim()
+  return lines.findIndex((line, at) => line.startsWith('```') || isTitle(line, at))
+}
+
+interface HeadLines {
+  /**
+   * Die Zeilen des Kopfs ohne Konfliktmarken und dazu die erste danach. Ohne Anfang oder Ende, oder wenn ein Konflikt über
+   * das Ende reicht: alles bis zur ersten Überschrift. Bricht die Datei im Kopf ab, ist die letzte Zeile die, in der sie
+   * endet.
+   */
+  sure: string[]
+  /** Alle Zeilen, die noch zum Kopf gehören können; mehr als `sure`, wenn nicht feststeht, wo er endet. */
+  possible: string[]
+  isUnsure: boolean
+}
+
+function headLines(text: string): HeadLines {
   const lines = linesOf(text)
   const end = endOf(lines)
-  const title = lines.findIndex((line) => /^(?:#|```)/.test(line))
+  const title = titleOf(lines)
   const upToTitle = title < 0 ? lines : lines.slice(0, title + 1)
-  const head = end > 0 && isWhole(lines.slice(0, end)) ? lines.slice(1, end + 1) : upToTitle
-  return isWhole(head) ? head.filter((line) => !CONFLICT_MARK.test(line)) : []
+  const isClosed = end > 0 && isWhole(lines.slice(0, end))
+  const head = isClosed ? lines.slice(1, end + 1) : upToTitle
+  const sure = isWhole(head) ? head.filter((line) => !CONFLICT_MARK.test(line)) : []
+  // Eine Überschrift vor dem Ende: Es kann auch eine Linie im Text darunter sein.
+  if (end < 0) return { sure, possible: lines.filter((line) => !CONFLICT_MARK.test(line)), isUnsure: true }
+  return { sure, possible: sure, isUnsure: isClosed && title >= 0 && title < end }
 }
 
 /** Eine Stelle, an der ein Feld ganz links steht. */
@@ -209,14 +230,18 @@ function writtenIn(place: Place, key: string, readers: Readers): string | undefi
   return isName(name, readers) ? name : undefined
 }
 
-/** Die Namen, die wegen eines Zeichens zweifelhaft sind, das Git erlaubt. */
-function doubtfulNames(lines: readonly string[], keys: readonly string[], readers: Readers): string[] {
+/** Die zweifelhaften Namen: wegen eines Zeichens, das Git erlaubt, oder weil nicht feststeht, wo der Kopf endet. */
+function doubtfulNames({ possible, isUnsure }: HeadLines, keys: readonly string[], readers: Readers): string[] {
   const names = keys.flatMap((key) =>
-    placesOf(lines, key)
+    placesOf(possible, key)
       .slice(0, MAX_VALUES)
-      .flatMap((place) => writtenIn(place, key, readers) ?? [])
+      .flatMap((place) => {
+        const name = writtenIn(place, key, readers)
+        if (name === undefined || !isPlain(name)) return name ?? []
+        return (isUnsure && nameIn(possible, place, key, readers)) || []
+      })
   )
-  return [...new Set(names)].filter((name) => !isPlain(name))
+  return [...new Set(names)]
 }
 
 /** Womit die Namen beginnen, die nicht sicher ganz dastehen. */
@@ -259,6 +284,21 @@ function identityOf(head: Readonly<Record<string, unknown>>, readers: Readers): 
   }
 }
 
+/** Dasselbe Feld für Feld aus einem Kopf mit Fehlern. */
+function identityIn(head: HeadLines, readers: Readers): Omit<RecordIdentity, 'cut'> {
+  const { sure: lines } = head
+  const valuesOf = (key: string) => distinct(placesOf(lines, key), (place) => valueIn(place, key, readers))
+  const versions = valuesOf('schema_version')
+  const keys = branchKeys(versions)
+  const branch = branchIn(lines, keys, readers)
+  return {
+    branch,
+    doubtful: doubtfulNames(head, keys, readers).filter((name) => name !== branch),
+    numbers: numbersOf([...(versions.includes(1) ? valuesOf('number') : []), ...linkedNumbers(lines, readers)]),
+    ids: idsOf(valuesOf('id'))
+  }
+}
+
 /** `numbers` und `ids` nennen jeden Wert. `head`: der Kopf, wenn er sich ohne Fehler lesen ließ (`wholeHead`). */
 export function recordIdentity(
   text: string,
@@ -266,17 +306,6 @@ export function recordIdentity(
   head?: Readonly<Record<string, unknown>>
 ): RecordIdentity {
   const lines = headLines(text)
-  const valuesOf = (key: string) => distinct(placesOf(lines, key), (place) => valueIn(place, key, readers))
-  const versions = valuesOf('schema_version')
-  const keys = branchKeys(versions)
-  const branch = branchIn(lines, keys, readers)
-  const known = head
-    ? identityOf(head, readers)
-    : {
-        branch,
-        doubtful: doubtfulNames(lines, keys, readers).filter((name) => name !== branch),
-        numbers: numbersOf([...(versions.includes(1) ? valuesOf('number') : []), ...linkedNumbers(lines, readers)]),
-        ids: idsOf(valuesOf('id'))
-      }
-  return { ...known, cut: known.branch === undefined ? cutNames(lines, readers) : [] }
+  const known = head ? identityOf(head, readers) : identityIn(lines, readers)
+  return { ...known, cut: known.branch === undefined ? cutNames(lines.possible, readers) : [] }
 }

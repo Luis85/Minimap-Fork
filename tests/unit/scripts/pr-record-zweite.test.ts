@@ -164,6 +164,19 @@ describe('ein Branch mit Zeichen, die Git erlaubt', () => {
   })
 })
 
+it.each(['# Stand vom Montag', '\n# Stand vom Montag'])(
+  'ein Kommentar in einem Kopf ohne Ende verdeckt den abgebrochenen Namen nicht: %j',
+  (comment) => {
+    const text = `---\nschema_version: 3\nid: pr-alt\ntitle: Csv\n${comment}\nbranch: feature/cs`
+    put('pr-alt.md', text)
+    const ran = fresh('feature/csv')
+    expect(ran.stderr).toContain('beginnt wie der Rest „feature/cs“ darin')
+    expect(ran.status).toBe(1)
+    expect(contents(folder)).toEqual({ 'pr-alt.md': text })
+    expect(fresh('anders').status).toBe(0)
+  }
+)
+
 describe('identityIn', () => {
   it.each([
     ['branch: zweig,', undefined],

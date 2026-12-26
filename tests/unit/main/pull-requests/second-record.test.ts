@@ -231,6 +231,20 @@ describe('neben einer beschädigten Akte, deren Branch Zeichen hat, die Git erla
   )
 })
 
+describe('neben einem Kopf ohne Ende mit einem Kommentar', () => {
+  it.each(['title: Alt\n# Stand', 'title: Alt\n\n# Stand', '# Stand\n\n# noch einer'])(
+    'entsteht kein zweiter Pull Request: %j',
+    async (lines) => {
+      const text = `---\nschema_version: 3\nid: pr-alt\n${lines}\nbranch: feature/csv\nbase: main\n`
+      const { create, stored } = project({ [file]: text })
+      const before = stored()
+      expect(await create('feature/csv')).toMatchObject({ reason: 'damaged', damage: { kind: 'no-head', file } })
+      expect(stored()).toBe(before)
+      expect(await create('anders')).toMatchObject({ value: { branch: 'anders' } })
+    }
+  )
+})
+
 describe('branchIn', () => {
   // Dieselben Fälle wie `identityIn` im Skript.
   it.each([
