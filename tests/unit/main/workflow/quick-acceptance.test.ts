@@ -114,14 +114,14 @@ it('hat sich das Ticket geändert, bleibt die Änderung', async () => {
 })
 
 it('ändert es jemand erst nach der Prüfung der Fassung, bleibt auch das stehen: geprüft wird beim Schreiben', async () => {
-  let foreign: string | undefined
+  const foreign: { text?: string } = {}
   const update = (async (base: AbsolutePath, path: EntryPath, ...rest: [never, never]) => {
-    if (foreign !== undefined) await put(path, foreign)
+    if (foreign.text !== undefined) await put(path, foreign.text)
     return environmentFiles.update(base, path, ...rest)
   }) as typeof environmentFiles.update
   const { accept, undo } = await setup({ ...environmentFiles, update })
   const { token } = await accept()
-  foreign = '# Fremde Fassung'
+  foreign.text = '# Fremde Fassung'
   expect(await undo(token)).toEqual({ reason: 'changed' })
   expect(await text(FIRST)).toBe('# Fremde Fassung')
 })
