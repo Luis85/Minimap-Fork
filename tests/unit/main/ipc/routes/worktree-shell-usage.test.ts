@@ -147,8 +147,7 @@ function world({ startedAtOnce = true } = {}) {
       worktrees,
       shell: { openPath: async () => null },
       holds,
-      approvals: { revoke: () => false },
-      previews: { showPreview: () => {}, begin: () => () => true }
+      approvals: { revoke: () => false }
     })
     return {
       dispose() {

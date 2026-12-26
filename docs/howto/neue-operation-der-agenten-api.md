@@ -121,7 +121,7 @@ Lesen mehrere Operationen dieselben Dinge aus dem Profil, bekommt die Gruppe ein
 
 **Zur Prüfung eines Tickets schreiben** (workflow-board/82, `write-the-review.ts`) geht über den Dienst `reviewWriting`. Er wartet je Ticket in der Warteschlange der Prüfung (`reviewQueue`), Notizen unter dem Ordner aus `notesRootOf`. Wer etwas schreibt, sagt der Dienst aus `viewer`, nie eine Eingabe. Darf ein Agent nur einen Teil der Arten eines Eintrags, bekommen die übrigen eigene Operationen mit `callers: 'human'`. Legt ein Handler eine Datei an und scheitert danach das Profil, nimmt er sie wieder weg (Vorbild `storeAsset` in `src/main/workflow/point-evidence.ts`). Ein Ticket mitten in der Prüfung mit Fenster und CLI darüber gibt `tests/support/reviewed-world.ts`.
 
-**Wirkt ein Eintrag auf ein Feld eines Fensters** (workflow-board/83, `board.show-ticket-copy`), nimmt die Operation `slot` und wahlweise `window` und antwortet ohne Fenster mit `no-window`. Den Weg zum Feld gibt ein Port, den der Zusammenbau umsetzt (Vorbild `ticket-copy-views.ts`); das Fenster schickt seine eigene Kennung als `window`. Prüfe für jeden anderen Aufrufer, was das Feld gerade zeigt, bevor du es änderst.
+**Wirkt ein Eintrag auf ein Feld eines Fensters** (workflow-board/83, `board.show-ticket-copy`), nimmt die Operation `slot` und wahlweise `window` und antwortet ohne Fenster mit `no-window`. Den Weg zu einem Feld mit einer Vorschau gibt der Port `src/main/ports/preview-fields.ts` (git/13); eine Kern-Erweiterung bekommt ihn als Glied `previewFields` (Vorbild `src/main/ipc/plugins/git/show-operations.ts`); das Fenster schickt seine eigene Kennung als `window`. Prüfe für jeden anderen Aufrufer, was das Feld gerade zeigt, bevor du es änderst. Ein gesperrter Pfad ist `outside-scope`, gleich was das Feld zeigt, und der Zustand des Feldes kommt vor der Auskunft, ob es Worktree oder Datei gibt: Mit der Stufe Ansicht erführe ein Aufrufer sonst beides.
 
 **Fragt das Fenster den Nutzer vor einem Lauf zum Modell** (E123), bleibt der Dialog in der Route und kommt vor dem Aufruf am Tor (Vorbild `src/main/ipc/routes/workflow-assistant.ts`). Die Operation kennt keinen Dialog. Woran der Lauf schon ohne Modell scheitert, fragt die Route davor mit derselben Funktion wie der Dienst (`assistantRefusal`).
 
@@ -198,7 +198,7 @@ Der Kern läuft auch ohne Fenster (`minimap serve`), und dieselben Operationen s
 | `catalog.list`, `catalog.describe` | dasselbe wie mit Fenster |
 | die übrigen `board.*`, `workflows.*` | dasselbe wie mit Fenster |
 | `view.windows` | leere Liste |
-| `view.show`, `view.capture`, `view.highlight`, `open.view`, `open.file`, `open.session`, `open.ticket`, `go.back`, `board.show-ticket-copy` | `no-window` (Exitcode 4) |
+| `view.show`, `view.capture`, `view.highlight`, `open.view`, `open.file`, `open.session`, `open.ticket`, `go.back`, `board.show-ticket-copy`, `git.show-worktree-file` | `no-window` (Exitcode 4) |
 
 Ein Aufrufer ohne die Stufe bekommt in jedem Fall den Grund des Registers, etwa `access-pending`, und erfährt so nicht, ob es ein Fenster gibt. Eine neue Operation nimmt ohne Fenster `callerScope`, wenn sie keins braucht, sonst den Grund `no-window`; `tests/unit/main/app/serve-core.status.test.ts` prüft sie gegen den Kern ohne Fenster.
 

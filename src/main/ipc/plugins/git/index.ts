@@ -2,7 +2,7 @@ import type { CoreFields } from '../core-fields'
 /**
  * Haupt-Teil der festen Kern-Erweiterung Git (architecture/130, Plan E3): Er meldet die Bereiche `git`,
  * `gitActions` und `gitBar` mit den alten Kanälen an und besitzt die Wächter von Branch und Checkout je Umgebung
- * (`provides`, beim ersten Gebrauch, erweiterungen/19; sie enden mit ihm), trägt die Operationen `git.*` bei (git/08, git/12) und meldet aus den Wächtern die Ereignisse `git.*` (`./events.ts`, architecture/131). Was Worktrees hält, mit einer laufenden Vorbereitung (`worktreeHolds`), baut
+ * (`provides`, beim ersten Gebrauch, erweiterungen/19; sie enden mit ihm), trägt die Operationen `git.*` bei (git/08, git/12, git/13) und meldet aus den Wächtern die Ereignisse `git.*` (`./events.ts`, architecture/131). Was Worktrees hält, mit einer laufenden Vorbereitung (`worktreeHolds`), baut
  * `routeAll` einmal für sie und die Erweiterung Worktrees: Eine Erweiterung importiert keine andere, auch nicht für
  * den Typ ihres Dienstes. `GitCli` und `GitFiles` bleiben Ports des Kerns; Anlegen und Vorbereiten von Worktrees für
  * Sessions und Autopilot bleiben bei ihren Besitzern im Zusammenbau.
@@ -20,6 +20,7 @@ import type { DialogHost } from '../../../ports/host-dialog'
 import type { ShellHost } from '../../../ports/host-shell'
 import type { HostPlatform } from '../../../ports/host-platform'
 import type { NativeFolders } from '../../../ports/native-folders'
+import type { PreviewFields } from '../../../ports/preview-fields'
 import type { Sessions } from '../../../sessions'
 import type { Prompts } from '../../../prompts'
 import { routeGit, type WorktreeRouteParts } from './routes/git'
@@ -33,6 +34,7 @@ import { gitWithContract } from '../../../../shared/plugins/git/contract'
 import { defineMainPlugin } from '../define'
 import { createGitEvents } from './events'
 import { gitHandlers } from './operations'
+import { showHandlers } from './show-operations'
 import { worktreeHandlers } from './worktree-operations'
 import { SealedGit, type GitInternals } from './service'
 import { followLinkedCheckouts } from './worktree-checkouts'
@@ -46,7 +48,8 @@ interface GitCore {
   reviewProfile: WorktreeRouteParts['reviewProfile']
   /** Darf eine Vorbereitung Befehle aus dem Repo ausführen (Q34); `routeAll` gibt die Richtlinie der Anbieter. */
   setupAllowed: NonNullable<WorktreeRouteParts['setupAllowed']>
-  previews: WorktreeRouteParts['previews']
+  /** Die Vorschau in den Feldern der Fenster, für `git.show-worktree-file` (git/13). */
+  previewFields: PreviewFields
   system: { shell: Pick<ShellHost, 'openPath'>; dialog: Pick<DialogHost, 'message'> }
   list: Pick<Sessions, 'environmentSessions'>
   nativeSessions: Pick<NativeFolders, 'claimWriter'>
@@ -83,7 +86,7 @@ export function gitMain(sealed: SealedGit) {
       scopes: { scopeOf: true },
       reviewProfile: true,
       setupAllowed: true,
-      previews: true,
+      previewFields: true,
       system: { shell: { openPath: true }, dialog: { message: true } },
       list: { environmentSessions: true },
       nativeSessions: { claimWriter: true },
@@ -122,10 +125,15 @@ export function gitMain(sealed: SealedGit) {
         checkouts,
         streams: scope.own(createGitStreams({ ...read, branches, checkouts })),
         reading: gitReadingOf(internals, scope.core),
+        previewFields: scope.core.previewFields,
         worktreeReading: createWorktreeReading({ ...read, approvals, reviews })
       }
     },
-    operations: ({ provided }) => ({ ...gitHandlers(provided.reading), ...worktreeHandlers(provided) }),
+    operations: ({ provided }) => ({
+      ...gitHandlers(provided.reading),
+      ...worktreeHandlers(provided),
+      ...showHandlers(provided)
+    }),
     routes: (router, { core: parts }, { provided }) => {
       const { files: gitFiles, cli: gitCli, worktrees, setupApprovals } = internals
       const { registry, system } = parts
@@ -156,8 +164,7 @@ export function gitMain(sealed: SealedGit) {
           shell: system.shell,
           holds: parts.worktreeHolds,
           approvals: setupApprovals,
-          setupAllowed: parts.setupAllowed,
-          previews: parts.previews
+          setupAllowed: parts.setupAllowed
         }),
         gitActions,
         gitBar

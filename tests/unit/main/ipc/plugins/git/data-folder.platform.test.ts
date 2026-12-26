@@ -1,9 +1,10 @@
 /**
- * Die Operationen `git.*` und Minimaps Datenordner (agenten-zugriff/65, git/08, git/12): je Operation eine Zeile mit Probe, mit
+ * Die Operationen `git.*` und Minimaps Datenordner (agenten-zugriff/65, git/08, git/12, git/13): je Operation eine Zeile mit Probe, mit
  * einem Repository über dem Datenordner, einem darin und einem mit Verweis hinein.
  */
 import { afterEach, expect, it, vi } from 'vitest'
 import { gitOperations } from '@src/shared/plugins/git/operations'
+import { gitShowOperations } from '@src/shared/plugins/git/show-operations'
 import { gitWorktreeOperations } from '@src/shared/plugins/git/worktree-operations'
 import { gitOfWorlds } from '@tests/fakes/git-world'
 import { ownAgent } from '@tests/support/agent-api-example'
@@ -25,7 +26,7 @@ afterEach(async () => {
 })
 
 it('jede Operation hat eine Zeile, und jede Zeile meint eine Operation', () => {
-  const ids = [...gitOperations, ...gitWorktreeOperations].map(({ id }) => id)
+  const ids = [...gitOperations, ...gitWorktreeOperations, ...gitShowOperations].map(({ id }) => id)
   const rows = Object.fromEntries([...Object.keys(ROWS), ...NO_FILES].map((line) => [operationOf(line), true]))
   expect(gaps(ids, rows)).toEqual({ without: [], unknown: [] })
 })

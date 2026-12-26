@@ -15,6 +15,7 @@ import type { FileReviewStore } from '../ports/review-profile'
 import { readMarkdownHead } from './markdown-head'
 import { repositoryView, type RepositoryView } from './repository-view'
 import type { SetupApprovals } from './setup-approval'
+import { worktreeFileInside } from './worktree-details'
 import type { WorktreeSeen } from './worktree-reads'
 import type { Worktrees } from './worktree-watch'
 
@@ -22,13 +23,15 @@ export interface WorktreeReadingParts {
   cli: Pick<GitCli, 'headEntry' | 'readBlob'>
   files: GitFiles & WorktreeFiles
   platform: PathPlatform
-  worktrees: Pick<Worktrees, 'asked' | 'cleanUpPreview' | 'removeEntriesPreview'>
+  worktrees: Pick<Worktrees, 'asked' | 'cleanUpPreview' | 'removeEntriesPreview' | 'follow' | 'looked' | 'rootsOf'>
   /** Die angenommenen Fassungen der Prüfung im Profil. */
   reviews: Pick<FileReviewStore, 'read'>
   approvals: Pick<SetupApprovals, 'commandsOf'>
 }
 
 const outside = { ok: false, reason: 'outside-scope' } as const
+const unknownWorktree = { reason: 'unknown-worktree' } as const
+const noFile = { reason: 'not-found' } as const
 
 export function createWorktreeReading(parts: WorktreeReadingParts) {
   const { worktrees, platform } = parts
@@ -52,6 +55,17 @@ export function createWorktreeReading(parts: WorktreeReadingParts) {
       return read(view.whole ? undefined : { files, open: at.open }, view)
     }
 
+    /** Nennt der Kern `path` als Worktree der Umgebung? Nach dem ersten Blick: Vorher kennte er keinen. */
+    async function knows(path: string): Promise<boolean> {
+      const following = worktrees.follow(environment)
+      try {
+        await worktrees.looked(environment)
+        return worktrees.rootsOf(environment).includes(path)
+      } finally {
+        following.dispose()
+      }
+    }
+
     return {
       details: (path: string | null) =>
         ask(path, undefined, (seen) => worktrees.asked(seen).details(environment, path)),
@@ -63,6 +77,14 @@ export function createWorktreeReading(parts: WorktreeReadingParts) {
         ask(input.path, input.file, (seen) => worktrees.asked(seen).reviewText(environment, input)),
       reviewDiff: (input: ReviewDiffRequest) =>
         ask(input.path, input.file, (seen) => worktrees.asked(seen).reviewDiff(environment, input)),
+      /** Gibt es diese Datei in einem bekannten Worktree, ohne ihn über einen Verweis zu verlassen? Auch Programmcode. */
+      fileToShow: (path: string, file: string) =>
+        ask(path, file, async () => {
+          if (!(await knows(path))) return unknownWorktree
+          return (await worktreeFileInside(path, file, { files, platform })) === undefined
+            ? noFile
+            : { ok: true as const }
+        }),
       cleanUpPreview: (path: string) =>
         ask(path, undefined, (seen) => worktrees.cleanUpPreview(environment, path, seen?.open)),
       async removeEntriesPreview() {

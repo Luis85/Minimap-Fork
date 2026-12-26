@@ -6,6 +6,7 @@ import { complete, gaps, only } from '@tests/files/data-folder-lines'
 const LIMIT = { timeout: 60_000 }
 const nowhere = (touched: string[]) => untouchable<EnvironmentFiles>('files', touched)
 import { gitOperations } from '@src/shared/plugins/git/operations'
+import { gitShowOperations } from '@src/shared/plugins/git/show-operations'
 import { gitWorktreeOperations } from '@src/shared/plugins/git/worktree-operations'
 import { interactionOperations } from '@src/shared/plugins/interactions/operations'
 import { app, content, type Id } from './operations.testutil'
@@ -24,6 +25,7 @@ it('die Operationen des Katalogs', () => {
     ...KERNEL_OPERATIONS,
     ...gitOperations,
     ...gitWorktreeOperations,
+    ...gitShowOperations,
     ...interactionOperations
   ])
 })

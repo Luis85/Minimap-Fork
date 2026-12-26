@@ -1,6 +1,8 @@
 import type { gitReasons as de } from '../de/git-reasons'
 
 export const gitReasons: typeof de = {
+  'no-window': 'no window',
+  'not-visible': 'place not on screen',
   'git-missing': 'Git is missing',
   'no-repository': 'no repository',
   'git-failed': 'Git gave no readable answer',

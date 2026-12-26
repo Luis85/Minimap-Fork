@@ -13,6 +13,7 @@ import type { WindowConnection } from '@src/main/ports/connection'
 import { createSettings } from '@src/main/settings'
 import type { GitInstallation } from '@src/shared/git/git-requirement'
 import { gitOperations as reading } from '@src/shared/plugins/git/operations'
+import { gitShowOperations } from '@src/shared/plugins/git/show-operations'
 import { gitWorktreeOperations } from '@src/shared/plugins/git/worktree-operations'
 import { fakeAppData } from '@tests/fakes/app-data'
 import { gitOfWorlds } from '@tests/fakes/git-world'
@@ -20,7 +21,7 @@ import { echo, owner, ownAgent, U } from '@tests/support/agent-api-example'
 import { gateOfGit, READY } from '@tests/support/git-operations'
 import { routeHarness } from '@tests/support/route-harness'
 
-const gitOperations = [...reading, ...gitWorktreeOperations] as const
+const gitOperations = [...reading, ...gitWorktreeOperations, ...gitShowOperations] as const
 const IDS = gitOperations.map(({ id }) => id)
 const files = {
   kind: async (path: string) => (path === `${U}/.git` ? ('directory' as const) : undefined),
@@ -45,6 +46,7 @@ function app({ fixed = false } = {}) {
     platform: { id: 'linux' },
     registry: { environmentOf: () => ({ path: U }), environmentPages: () => [], pages: () => [] },
     scopes: { scopeOf: createConnectionScopes(() => {}).scopeOf },
+    previewFields: { field: () => ({ reason: 'no-window' }) },
     list: { environmentSessions: async () => [] },
     ...{
       nativeSessions: {},
@@ -73,10 +75,10 @@ function app({ fixed = false } = {}) {
 }
 
 describe('beigetragen von der Kern-Erweiterung git', () => {
-  it('an: alle sechsundzwanzig sind genannt, und ein Aufruf startet die Erweiterung', async () => {
+  it('an: alle siebenundzwanzig sind genannt, und ein Aufruf startet die Erweiterung', async () => {
     const { ids, ask } = app()
     expect(ids()).toEqual(['demo.echo', ...IDS])
-    expect(IDS).toHaveLength(26)
+    expect(IDS).toHaveLength(27)
     expect(await ask()).toMatchObject({ ok: true, value: { local: [{ name: 'main' }, { name: 'neben' }] } })
   })
 

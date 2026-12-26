@@ -53,7 +53,7 @@ export const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
       member: 'setupAllowed',
       reason: 'Regel der Anbieter, ob die Vorbereitung Befehle ausführt (Q34); Provider-Port.'
     },
-    { member: 'previews', reason: 'Vorschauen der Dateien im Worktree; Innenleben des Kerns.' },
+    { member: 'previewFields', reason: 'Vorschauen der Dateien im Worktree; Innenleben des Kerns.' },
     {
       member: 'unattendedAccount',
       reason:

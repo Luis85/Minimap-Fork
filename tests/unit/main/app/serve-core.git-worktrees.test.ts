@@ -71,6 +71,12 @@ it('jede Antwort gehört zum Ordner des Tokens, ohne ein Fenster', async () => {
     expect(await said('setup-approval')).toEqual({ commands: null })
     expect(await said('clean-up-preview', { path: tree })).toMatchObject({ path: tree, untracked: [path] })
     expect(await said('remove-entries-preview')).toEqual({ entries: [] })
+    // Ein Feld gibt es nur in einem Fenster (git/13).
+    const shown = { path: tree, file: path, slot: 'p1' }
+    expect(await ask(folder, ['git', 'show-worktree-file', JSON.stringify(shown)])).toMatchObject({
+      ok: false,
+      reason: 'no-window'
+    })
     expect([...asked].toSorted()).toEqual(gitWorktreeOperations.map(({ id }) => id).toSorted())
   }
   // Der Worktree des anderen Ordners ist hier fremd.

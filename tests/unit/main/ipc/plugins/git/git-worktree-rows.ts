@@ -1,5 +1,5 @@
 /**
- * Die Zeilen der Operationen zu Worktrees und Prüfung (git/12) für die Sperre des Datenordners, wie in `git-rows.ts`: Der
+ * Die Zeilen der Operationen zu Worktrees und Prüfung (git/12, git/13) für die Sperre des Datenordners, wie in `git-rows.ts`: Der
  * Worktree liegt offen in der Umgebung, die Datei darin aber zählt an ihrem Ort im Hauptordner.
  */
 import { join } from 'node:path'
@@ -67,6 +67,11 @@ export const WORKTREE_ROWS: Readonly<Record<string, Row>> = {
   'git.markdown-head': { input: (path) => ({ path }), file: `ablage/${SECRET_NAME}.md` },
   'git.clean-up-preview': { input: details, world: quiet },
   'git.clean-up-preview#untracked': { input: details, world: () => ({ ...quiet(), untracked: true }) },
+  // Der Inhalt geht nur an das Fenster; die Antwort sagt, dass das Feld die Datei zeigt.
+  'git.show-worktree-file': {
+    input: (path, tree) => ({ path: tree, file: path, slot: 'p1' }),
+    found: ({ outcome }) => outcome === 'shown'
+  },
   'git.remove-entries-preview': {
     input: nothing,
     // Eine Datei statt eines Ordners: Für Git fehlt der Worktree.

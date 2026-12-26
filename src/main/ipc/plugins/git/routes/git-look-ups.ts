@@ -1,7 +1,7 @@
 /**
- * Was ein Fenster über Worktrees, Prüfung und Einrichtung liest (git/12): je Eintrag die Operation `git.*` am Tor, in der
- * Antwortform, die die Oberfläche kennt. Beim Fenster bleiben zwei Dinge: die Leseposition der Prüfung (E122) und der
- * Wunsch nach dem nächsten Blick (`git.looked`).
+ * Was ein Fenster über Worktrees, Prüfung und Einrichtung liest (git/12) und aus einem Worktree zeigt (git/13): je
+ * Eintrag die Operation `git.*` am Tor, in der Antwortform, die die Oberfläche kennt. Beim Fenster bleiben zwei Dinge:
+ * die Leseposition der Prüfung (E122) und der Wunsch nach dem nächsten Blick (`git.looked`).
  */
 import type * as v from 'valibot'
 import type { git } from '../../../../../shared/contract/git'
@@ -11,6 +11,7 @@ import {
   WORKTREE_FOUND_REASONS
 } from '../../../../../shared/git/worktree-reasons'
 import { REVIEW_REASONS } from '../../../../../shared/git/review-diff'
+import { gitShowWorktreeFile } from '../../../../../shared/plugins/git/show-operations'
 import {
   gitFileReview,
   gitMarkdownHead,
@@ -39,6 +40,9 @@ const REVIEW_WORDS = Object.fromEntries(REVIEW_REASONS.map((reason) => [reason, 
   [Reason in (typeof REVIEW_REASONS)[number]]: Reason
 }
 
+/** Die Gründe beim Zeigen einer Datei; das Fenster sagt zu Worktree und Datei dasselbe. */
+const SHOW_WORDS = { unknown: 'unknown-worktree', missing: 'not-found', closed: 'no-window' } as const
+
 type Diff = v.InferOutput<typeof git.worktreeDiff.input>
 
 export function gitLookUps({ operations, reviews, checkouts, worktrees }: GitLookUpParts) {
@@ -54,6 +58,7 @@ export function gitLookUps({ operations, reviews, checkouts, worktrees }: GitLoo
   const worktreeText = askInWords(operations, gitWorktreeText, REVIEW_WORDS, 'unknown-worktree')
   const worktreeDiff = askInWords(operations, gitWorktreeDiff, WORKTREE_DIFF_READ_REASONS, 'unknown')
   const setupApproval = askInWords(operations, gitSetupApproval, { nowhere: 'no-environment' }, 'nowhere')
+  const showFile = askInWords(operations, gitShowWorktreeFile, SHOW_WORDS, 'unknown')
   /** Der Wert ohne die Marke `ok` oder nur der Grund. */
   const bare = <T extends { ok: true }, Reason>(answer: T | { ok: false; reason: Reason }) => {
     if (!answer.ok) return { reason: answer.reason }
@@ -80,6 +85,12 @@ export function gitLookUps({ operations, reviews, checkouts, worktrees }: GitLoo
       if (environment && target.comparison.kind === 'uncommitted')
         (target.worktree === null ? checkouts : worktrees).announceNextLook(environment.path, sender, scopeOf)
       return worktreeDiff(target, sender)
+    },
+    /** In einem Feld dieses Fensters; schließt es dabei, gilt die Frage nicht mehr. */
+    async showWorktreeFile(input: v.InferOutput<typeof git.showWorktreeFile.input>, sender: WindowConnection) {
+      const answer = await showFile({ ...input, window: sender.id }, sender)
+      if (answer.ok) return { kind: answer.outcome }
+      return { kind: answer.reason === 'closed' ? ('stale' as const) : ('unknown' as const) }
     },
     async setupApproval(_input: unknown, sender: WindowConnection) {
       const answer = await setupApproval({}, sender)

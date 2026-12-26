@@ -42,7 +42,7 @@ function setUp({ gitCli = {}, gitFiles = {}, ...overrides }: Record<string, unkn
     scopes: createConnectionScopes(() => undefined),
     reviewProfile: {} as never,
     setupAllowed: () => false,
-    previews: {} as never,
+    previewFields: {} as never,
     system: { shell: { openPath: vi.fn() }, dialog: { message: vi.fn() } },
     list: { environmentSessions: vi.fn() } as never,
     terminals: {} as never,

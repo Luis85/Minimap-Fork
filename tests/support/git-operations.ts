@@ -11,8 +11,11 @@ import { createGitReading, type GitReadingParts } from '@src/main/git/git-readin
 import { createGitStreams } from '@src/main/git/git-streams'
 import { createWorktreeReading, type WorktreeReadingParts } from '@src/main/git/worktree-reading'
 import { createWorktrees, type Worktrees } from '@src/main/git/worktree-watch'
+import { showHandlers } from '@src/main/ipc/plugins/git/show-operations'
 import { worktreeHandlers } from '@src/main/ipc/plugins/git/worktree-operations'
 import type { GitCli } from '@src/main/ports/git-cli'
+import type { PreviewFields } from '@src/main/ports/preview-fields'
+import { gitShowOperations } from '@src/shared/plugins/git/show-operations'
 import { gitWorktreeOperations } from '@src/shared/plugins/git/worktree-operations'
 import { memoryAppData } from '../fakes/app-data'
 import { fakeWorktreeFiles } from '../fakes/worktree-files'
@@ -30,7 +33,11 @@ type GivenParts = Pick<GitReadingParts, 'cli' | 'files'> &
     trees?: Partial<Worktrees>
     reviews?: WorktreeReadingParts['reviews']
     approvals?: WorktreeReadingParts['approvals']
+    /** Die Felder der Fenster; ohne sie gibt es keins (`no-window`). */
+    previewFields?: PreviewFields
   }
+
+const noFields: PreviewFields = { field: () => ({ reason: 'no-window' }) }
 
 /** Die Fragen über diesen Adaptern; was ein Test nicht nennt, ist leer und bereit. */
 export const gitReadings = (parts: GivenParts) =>
@@ -80,8 +87,12 @@ export const gateOfGit = (
   readings = worktreeReadings(parts)
 ) =>
   createAgentApiGate({
-    operations: [...gitOperations, ...gitWorktreeOperations],
-    handlers: { ...gitHandlers(gitReadings(parts)), ...worktreeHandlers(readings) },
+    operations: [...gitOperations, ...gitWorktreeOperations, ...gitShowOperations],
+    handlers: {
+      ...gitHandlers(gitReadings(parts)),
+      ...worktreeHandlers(readings),
+      ...showHandlers({ ...readings, previewFields: parts.previewFields ?? noFields })
+    },
     access
   })
 

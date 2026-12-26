@@ -1,6 +1,6 @@
 /**
  * Anfragen des Bereichs Git; die Verwaltung der Worktrees meldet die Kern-Erweiterung Worktrees an (erweiterungen/08). Was
- * nur liest, steht in `git-look-ups.ts` und fragt seine Operation am Tor (git/12).
+ * nur liest oder zeigt, steht in `git-look-ups.ts` und fragt seine Operation am Tor (git/12, git/13).
  */
 import { git } from '../../../../../shared/contract/git'
 import type { SetupApprovals, Worktrees } from '../../../../git'
@@ -13,8 +13,6 @@ import type { ReviewProfile } from '../../../../ports/review-profile'
 import type { AppRouter } from '../../../sender'
 import { gitLookUps, type GitLookUpParts } from './git-look-ups'
 import type { Disposable } from '../../../../ports/disposable'
-import type { PreviewWatch } from '../../../../explorer'
-import { gitFolder } from '../../../../../shared/git/worktrees'
 
 /** Was die Anfragen zu den Worktrees brauchen (worktree-management/08, 09, 16, 17, 20, 30). */
 export interface WorktreeRouteParts {
@@ -23,7 +21,7 @@ export interface WorktreeRouteParts {
   /** Was die Einträge, die nur lesen, dazu brauchen: ihre Operationen am Tor (git/12). */
   lookUps: Omit<GitLookUpParts, 'reviews'>
   setupAllowed?: (root: string, folder: string, providerId?: string) => boolean
-  worktrees: Pick<Worktrees, 'fileIn' | 'fileForPreview' | 'discardIncomplete'>
+  worktrees: Pick<Worktrees, 'fileIn' | 'discardIncomplete'>
   /**
    * „Vorbereiten“ und was Worktrees hält (`worktreeHoldChecks`), geteilt mit der Erweiterung Worktrees (erweiterungen/08):
    * Aufräumen dort wartet auf eine Vorbereitung hier. Der Zusammenbau gibt eine Instanz an beide.
@@ -32,13 +30,11 @@ export interface WorktreeRouteParts {
   shell: Pick<ShellHost, 'openPath'>
   /** Die Zustimmungen zur Vorbereitung je Ordner (Q34), zum Entziehen (worktree-management/19). */
   approvals: Pick<SetupApprovals, 'revoke'>
-  /** Die Vorschau je Fenster: eine Datei eines Worktrees neben dem Ordner nur lesend (worktree-management/16). */
-  previews: Pick<PreviewWatch, 'showPreview' | 'begin'>
 }
 
 export function routeGit(
   router: AppRouter,
-  { reviewProfile, registry, lookUps, worktrees, holds, shell, approvals, previews, setupAllowed }: WorktreeRouteParts
+  { reviewProfile, registry, lookUps, worktrees, holds, shell, approvals, setupAllowed }: WorktreeRouteParts
 ): Disposable {
   const { activity, prepareAgain, held } = holds
   const preparations = startCancels()
@@ -55,17 +51,6 @@ export function routeGit(
       const target = environment && (await worktrees.fileIn(environment.path, path, file))
       if (!target) return { ok: false, reason: 'unknown' }
       return (await shell.openPath(target)) === null ? { ok: true } : { ok: false, reason: 'failed' }
-    },
-    // Nur lesend in der Vorschau, auch Programmcode; welche Datei, bestimmt der Hauptprozess (worktree-management/16).
-    // Meldet das Feld während des Suchens anderes, startet kein Wächter mehr (`begin`).
-    showWorktreeFile: async ({ slot, path, file }, sender) => {
-      const environment = registry.environmentOf(sender)
-      const current = previews.begin(sender, slot)
-      const target = environment && (await worktrees.fileForPreview(environment.path, path, file))
-      if (!current()) return { kind: 'stale' as const }
-      if (!target) return { kind: 'unknown' as const }
-      previews.showPreview(gitFolder(path), slot, file, sender)
-      return { kind: 'shown' as const }
     },
     discardIncomplete: async ({ path }, sender) => {
       const environment = registry.environmentOf(sender)

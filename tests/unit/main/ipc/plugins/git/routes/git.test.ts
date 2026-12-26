@@ -40,7 +40,8 @@ const worktrees = {
   details: vi.fn(async () => ({ ok: false as const, reason: 'git' as const })),
   announceNextLook: vi.fn(),
   fileIn: knownFile,
-  fileForPreview: knownFile,
+  follow: () => ({ dispose: () => {} }),
+  looked: async () => {},
   cleanUpPreview: vi.fn(async () => ({ ok: false as const, reason: 'unknown' as const })),
   cleanUp: vi.fn(
     async (environment: string, path: string, activity: WorktreeActivity, _confirmed?: readonly string[]) =>
@@ -97,7 +98,12 @@ function routeWith(
   // Die lesenden Einträge fragen am echten Tor dieselben Worktrees (git/12).
   const trees = { ...worktrees, asked: () => worktrees } as unknown as Partial<Worktrees>
   const { files: reviews } = jsonReviews(memoryAppData().appData)
-  const operations = gitWindowOperations({ cli, files, trees, reviews, approvals }, routeRegistry, scopes.scopeOf)
+  const realPath = async (entry: string) => entry
+  const operations = gitWindowOperations(
+    { cli, files: { ...files, realPath } as GitFiles, trees, reviews, approvals, previewFields },
+    routeRegistry,
+    scopes.scopeOf
+  )
   // Die Verwaltung meldet die Erweiterung Worktrees an, mit demselben, was Worktrees hält (erweiterungen/08).
   const prepareAgain = createPrepareAgain({
     worktrees,
@@ -115,17 +121,19 @@ function routeWith(
     ...(setupAllowed ? { setupAllowed } : {}),
     shell,
     holds,
-    approvals,
-    previews
+    approvals
   })
 }
 
-/** Die Vorschau je Fenster: Was sie zeigt, merkt `shownPreviews`; `stillCurrent` sagt, ob die Anfrage noch gilt. */
-const shownPreviews: unknown[][] = []
+/** Das Feld des Fensters: Was es zeigt, merkt `shownFiles`; `stillCurrent` sagt, ob die Anfrage noch gilt. */
+const shownFiles: unknown[] = []
 let stillCurrent = true
-const previews = {
-  showPreview: vi.fn((...args: unknown[]) => void shownPreviews.push(args)),
-  begin: vi.fn(() => () => stillCurrent)
+const previewFields = {
+  field: vi.fn((_environment: AbsolutePath, _slot: string, _window: string | undefined) => ({
+    ...{ included: true, shown: () => undefined, showAgain: () => {} },
+    begin: () => () => stillCurrent,
+    show: (file: unknown) => void shownFiles.push(file)
+  }))
 }
 
 afterEach(() => scopes.endScopeOf(page))
@@ -172,18 +180,25 @@ describe('Ansicht eines Worktrees (worktree-management/16)', () => {
   it('showWorktreeFile zeigt Programmcode eines bekannten Worktrees nur lesend in der Vorschau, startet nichts', async () => {
     page = pageWith(15)
     shell.openPath.mockClear()
-    shownPreviews.length = 0
+    shownFiles.length = 0
     const show = (path: string, file: string) =>
       route().call(git.showWorktreeFile, { slot: 'p1', path, file: file as EntryPath }, page)
     expect(await show('/repo.worktrees/a', 'src/main.ts')).toEqual({ kind: 'shown' })
-    expect(shownPreviews).toEqual([['/repo.worktrees/a', 'p1', 'src/main.ts', page]])
+    expect(shownFiles).toEqual([{ root: '/repo.worktrees/a', entry: 'src/main.ts', ticketCopy: false }])
+    expect(previewFields.field).toHaveBeenLastCalledWith('/repo', 'p1', page.id)
     expect(await show('/etc', 'passwd')).toEqual({ kind: 'unknown' })
     expect(await show('/repo.worktrees/a', '../x.ts')).toEqual({ kind: 'unknown' })
     stillCurrent = false
     expect(await show('/repo.worktrees/a', 'b.ts')).toEqual({ kind: 'stale' })
     stillCurrent = true
-    expect(shownPreviews).toHaveLength(1)
+    expect(shownFiles).toHaveLength(1)
     expect(shell.openPath).not.toHaveBeenCalled()
+    // Auf der Startseite gibt es keinen Worktree, und ein Fenster, das eben schloss, fragt nicht mehr.
+    const input = { slot: 'p1', path: '/repo.worktrees/a', file: 'b.ts' as EntryPath }
+    const none = routeHarness<Page>((router) => routeWith(router, fakeGitCli(), { environmentOf: () => null }))
+    expect(await none.call(git.showWorktreeFile, input, page)).toEqual({ kind: 'unknown' })
+    previewFields.field.mockReturnValueOnce({ reason: 'no-window' } as never)
+    expect(await route().call(git.showWorktreeFile, input, page)).toEqual({ kind: 'stale' })
   })
 })
 

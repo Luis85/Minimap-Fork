@@ -15,6 +15,7 @@ import type { PreviewWatch } from '../../explorer'
 import type { AssistantRuntime } from '../../workflows'
 import { closeNativeWindow } from '../native-lifecycle'
 import { composeSandboxes } from '../sandbox-wiring'
+import { createPreviewFields } from '../preview-fields'
 import { createTicketCopyViews } from '../ticket-copy-views'
 import { closeBehavior } from '../window-lifecycle'
 import type { Base, Start } from './base'
@@ -140,6 +141,7 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
   const door = headless
     ? undefined
     : { host: parts.agentDoorHost(appFiles, platform.id, !shell.canShowWindows()), userData: appFiles.file() }
+  const previewFields = createPreviewFields({ views: windows.views, registry, previews: () => previews })
   const agentApi = composeAgentApiWiring(
     { events, settings, files, registry, own, platform: platform.id, operations: core.contributions.operations },
     {
@@ -151,7 +153,7 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
       canonicalPath: (path) => parts.canonicalPath(path),
       views: windows.views,
       steering: windows.steering,
-      ticketCopies: createTicketCopyViews({ views: windows.views, registry, previews: () => previews }),
+      ticketCopies: createTicketCopyViews(previewFields),
       shownFiles: windows.shownFiles,
       core: {
         appVersion: () => appFiles.info().version,
@@ -213,7 +215,8 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
     services.environmentOpened()
   }
   return {
-    ...{ windows, registry, services, connectWorkflowRuns, images, agentApi, sandboxes, opener, diagnostics },
+    ...{ windows, registry, services, connectWorkflowRuns, images, agentApi, previewFields },
+    ...{ sandboxes, opener, diagnostics },
     workflowJobs: () => workflowJobs(),
     connectExtensions: (running: RunningExtensions) => void (extensions = running),
     connectReview: (sources: ReviewSources) => void (review = sources),

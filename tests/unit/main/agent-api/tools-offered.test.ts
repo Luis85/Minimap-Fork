@@ -187,7 +187,8 @@ const WITHOUT_TOOL = [
   'git.markdown-head',
   'git.setup-approval',
   'git.clean-up-preview',
-  'git.remove-entries-preview'
+  'git.remove-entries-preview',
+  'git.show-worktree-file'
 ]
 
 const ownRun: Caller = {

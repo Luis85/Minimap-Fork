@@ -1,5 +1,7 @@
-/** Je eigenem Grund der Operationen `git.*` ein Wort (git/08, git/12), für CLI und Einstellungen › MCP-Server. */
+/** Je eigenem Grund der Operationen `git.*` ein Wort (git/08, git/12, git/13), für CLI und Einstellungen › MCP-Server. */
 export const gitReasons = {
+  'no-window': 'kein Fenster',
+  'not-visible': 'Stelle nicht im Bild',
   'git-missing': 'Git fehlt',
   'no-repository': 'kein Repository',
   'git-failed': 'Git antwortet nicht lesbar',

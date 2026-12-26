@@ -49,7 +49,7 @@ import {
   type WorktreePaths,
   type WorktreeWatch
 } from './worktree-follow'
-import { worktreeFileInside, worktreeFileToOpen } from './worktree-details'
+import { worktreeFileToOpen } from './worktree-details'
 import { createWorktreeReads } from './worktree-reads'
 import { cleanUpPreview, removeEntries, removeEntriesPreview } from './worktree-cleanup'
 import type { OpenRows } from './repository-view'
@@ -458,9 +458,6 @@ export function createWorktrees({ worktreeProfile, rootsChanged, ...parts }: Wor
      */
     fileIn: async (environmentPath: string, path: string, file: string): Promise<string | undefined> =>
       rootsOf(environmentPath).includes(path) ? worktreeFileToOpen(path, file, sources) : undefined,
-    /** Dieselbe Datei für die Vorschau, nur lesend, auch Programmcode (`worktreeFileInside`). */
-    fileForPreview: async (environmentPath: string, path: string, file: string): Promise<string | undefined> =>
-      rootsOf(environmentPath).includes(path) ? worktreeFileInside(path, file, sources) : undefined,
     /** Was die Rückfrage beim Aufräumen nennt; mit `open` nur, was dem Aufrufer offen steht. */
     cleanUpPreview: (environmentPath: string, path: string, open?: OpenRows) =>
       cleanUpPreview(environmentPath, path, { ...sources, open }),

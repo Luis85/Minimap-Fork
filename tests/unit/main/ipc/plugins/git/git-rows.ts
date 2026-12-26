@@ -4,7 +4,8 @@
  */
 import { join } from 'node:path'
 import { pathPlatform } from '@src/main/adapters/platform'
-import type { AbsolutePath } from '@src/shared/brands'
+import type { PreviewFields } from '@src/main/ports/preview-fields'
+import type { AbsolutePath, EntryPath } from '@src/shared/brands'
 import { gitOfWorlds, HASH, STASH, type GitWorld } from '@tests/fakes/git-world'
 import { sid } from '@tests/fakes/session-id'
 import { DATA_NAME, SECRET_NAME, SECRET_TEXT, type DataFolderWorld } from '@tests/files/data-folder-world'
@@ -37,6 +38,17 @@ export interface Row {
 const marked = (found: boolean) => (found ? SECRET_NAME : '')
 const STAMP = 'a'.repeat(64)
 
+/** Ein Feld, das die Datei `file` aus dem Worktree `path` der Eingabe zeigt (git/13). */
+const showing = (asked: object): PreviewFields => ({
+  field: () => ({
+    ...{ included: true, begin: () => () => true, show: () => {}, showAgain: () => {} },
+    shown: () => {
+      const { path: root, file: entry } = asked as { path: AbsolutePath; file: EntryPath }
+      return { root, entry, ticketCopy: false }
+    }
+  })
+})
+
 /** Eine Zeile als Probe: ein Repository, dessen eine Datei im Datenordner liegt. */
 export const probeOf = (
   operation: string,
@@ -54,12 +66,15 @@ export const probeOf = (
     const { environment } = world
     const path = world.entry(file)
     const title = SECRET_NAME
+    const asked = input(path, join(environment, TREE))
     const cli = gitOfWorlds(() => ({
       ...{ path, text: SECRET_TEXT, worktree: join(environment, TREE) },
       ...given?.(path, environment)
     }))
     const gate = gateOfGit({
       ...{ cli, files: world.gitFiles, platform: pathPlatform },
+      // Das Feld zeigt schon, was gefragt ist: Für jeden anderen als das Fenster muss es das.
+      previewFields: showing(asked),
       reviews: {
         read: () => ({ accepted: [{ path: accepted?.(path) ?? path, source: 'open', stamp: STAMP }], position: null })
       },
@@ -69,7 +84,7 @@ export const probeOf = (
       ]
     })
     const caller = { ...(kind === 'external' ? codex : ownAgent), environment }
-    const call = { operation, caller, input: input(path, join(environment, TREE)) }
+    const call = { operation, caller, input: asked }
     if (operation.includes('watch')) {
       const said = (await firstOf((signal) => gate.subscribe({ ...call, signal }))) as Record<string, unknown>
       return found && 'snapshot' in said ? marked(found(said['snapshot'] as Record<string, unknown>)) : said

@@ -270,8 +270,9 @@ export const git = {
    * lesend in der Vorschau des Feldes `slot`; ihr Inhalt kommt wie bei
    * `preview.show` über `preview.update` (mit `file` als Pfad), beendet wird mit
    * `preview.show` ohne Pfad. `file` relativ zum Worktree. `unknown`: kein
-   * Worktree, den das Fenster kennt, oder die Datei bliebe nicht darin;
-   * `stale`: Das Feld hat inzwischen anderes gemeldet.
+   * Worktree, den der Kern für die Umgebung kennt, oder die Datei fehlt oder
+   * bliebe nicht darin; `stale`: Das Feld hat inzwischen anderes gemeldet.
+   * Fragt die Operation `git.show-worktree-file` am Tor (git/13).
    */
   showWorktreeFile: request('git.show-worktree-file', {
     in: v.object({ slot: paneId, path: worktreePath.entries.path, file: filledEntry }),
