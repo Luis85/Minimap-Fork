@@ -14,8 +14,10 @@
  * - Fristen laufen über die eingespeiste Uhr; der Zeitgeber beendet einen Zugriff zur Zeit, und jeder Aufruf prüft
  *   die Frist noch einmal selbst.
  *
- * Jede Erteilung und jedes Ende steht im Journal der Erteilungen (`journal`, agenten-zugriff/45, E84): Eine Erteilung gilt
- * erst, wenn ihre Zeile steht; ein Ende wirkt immer. Wer eine Stufe ändert, nennt seinen Weg (`GrantingRegister`).
+ * Jede Erteilung und jedes Ende steht im Journal der Erteilungen (`journal`, agenten-zugriff/45, E84): Was eine Stufe gibt,
+ * hebt oder verlängert, gilt erst, wenn seine Zeile steht, auch eine niedrigere Stufe mit späterem Ende (M2-82), außer sie
+ * ist vorab erteilt und gilt damit schon; was nur nimmt, wirkt immer sofort. Wer eine Stufe ändert, nennt seinen Weg
+ * (`GrantingRegister`).
  *
  * Die Ereignisse `access.requested`, `access.granted` und `access.ended` entstehen nur hier. Wer der Oberfläche
  * sagt, dass sich etwas geändert hat, meldet sich mit `onChange` an.
@@ -24,6 +26,7 @@ import {
   accessFor,
   covers,
   DEFAULT_ACCESS_DURATION,
+  endsLater,
   isRunning,
   untilOf,
   type AccessDuration,
@@ -38,7 +41,7 @@ import { holderFromKey, holderKey, holderOf, sameHolder, type AccessHolder } fro
 import type { AccessOverview } from '../../shared/agent-api/access-overview'
 import type { AbsolutePath } from '../../shared/brands'
 import { holdingKey, type GrantFact, type GrantWay } from '../../shared/agent-api/grant-journal'
-import { storedLevels, type PreGrantedAccess } from '../../shared/agent-api/stored-access'
+import { isGain, storedLevels, type PreGrantedAccess } from '../../shared/agent-api/stored-access'
 import { sameFolder, type PathPlatform } from '../../shared/path-containment'
 import type { Disposable } from '../ports/disposable'
 import type { EventSink } from '../ports/event-sink'
@@ -54,14 +57,16 @@ interface AccessRegisterParts {
   preGranted: () => PreGrantedAccess
   /**
    * Schreibt einen vorab erteilten Zugriff in das Journal und in die Einstellung; `undefined` nimmt ihn heraus. Mit
-   * einem Grund ist die Einstellung unverändert.
+   * einem Grund ist die Einstellung unverändert. `revoked`: In diesem Lauf widerrufen; was die Einstellung für den Halter
+   * seitdem hält, gilt nicht, und jede Stufe gibt ihm wieder etwas.
    */
   writePreGrant?:
     | ((
         environment: AbsolutePath,
         holder: AccessHolder,
         level: AccessLevel | undefined,
-        way?: GrantWay
+        way?: GrantWay,
+        revoked?: boolean
       ) => Stored | void)
     | undefined
   /** Das Journal der laufenden Erteilungen; die gespeicherten trägt `writePreGrant` ein. */
@@ -256,14 +261,19 @@ export function createAccessRegister(parts: AccessRegisterParts) {
     return { grants, requests }
   }
 
-  /** Trägt eine laufende Erteilung ein, bevor sie gilt; eine Senkung nimmt nur etwas weg und gilt auch ohne Zeile. */
-  function recordGrant(slot: Slot, level: GrantLevel, term: AccessDuration, way: GrantWay | undefined): Recorded {
+  /**
+   * Trägt eine laufende Erteilung ein, bevor sie gilt. Ist die Stufe höher als die laufende oder endet sie später, gilt sie
+   * nur mit Zeile; sonst nimmt sie nur etwas weg und gilt auch ohne. Später endet nicht, was schon vorab erteilt ist.
+   */
+  function recordGrant(slot: Slot, { level, term, until }: Omit<Grant, 'expiry'>, way: GrantWay | undefined): Recorded {
     if (!journal) return { ok: true }
-    const due = isDue(slot)
-    if (due) journal.take(...endFact(slot, 'expired'))
-    const now = { holder: holderKey(slot.holder), environment: slot.environment, level, term, way }
-    const fact = levelFact(now, due ? undefined : slot.grant?.level)
-    return journal.give(fact)
+    const { holder, environment, grant: running } = slot
+    const fact = levelFact({ holder: holderKey(holder), environment, level, term, way }, running?.level)
+    const lasts = (from: Grant): boolean =>
+      endsLater(until, from.until) && isGain(level, preGrantOf(holder, environment)?.level)
+    if (!running || isGain(level, running.level) || lasts(running)) return journal.give(fact)
+    journal.take(fact)
+    return { ok: true }
   }
 
   return {
@@ -299,10 +309,11 @@ export function createAccessRegister(parts: AccessRegisterParts) {
       way?: GrantWay
     ): Recorded {
       const slot = slotOf(holder, environment)
-      const recorded = recordGrant(slot, level, duration, way)
+      expireIfDue(slot)
+      const until = untilOf(duration, now())
+      const recorded = recordGrant(slot, { level, term: duration, until }, way)
       if ('reason' in recorded) return recorded
       slot.grant?.expiry?.dispose()
-      const until = untilOf(duration, now())
       const grant: Grant = { level, term: duration, until, expiry: undefined }
       if (until !== 'app') grant.expiry = parts.timer(Math.max(until - now(), 0) + 1, () => expireIfDue(slot))
       slot.grant = grant
@@ -357,7 +368,7 @@ export function createAccessRegister(parts: AccessRegisterParts) {
       // Die Stufe deckt die offene Anfrage: Die Karte geht.
       if (slot.pending && covers(level, slot.pending)) slot.pending = undefined
       // Vor dem Schreiben, denn das meldet die Änderung schon; mit einem Grund gilt alles wie zuvor, auch die Karte.
-      const written = parts.writePreGrant?.(slot.environment, holder, level, way) ?? { ok: true }
+      const written = parts.writePreGrant?.(slot.environment, holder, level, way, preGrantRevoked) ?? { ok: true }
       if ('reason' in written) {
         Object.assign(slot, { preGrantRevoked, ended, pending })
         changed()
