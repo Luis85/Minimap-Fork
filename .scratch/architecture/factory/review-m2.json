@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-25T23:32:20Z",
+  "updated": "2026-12-26T00:08:01Z",
   "state": "wartet",
-  "doing": "wartet auf M2-60, agenten-zugriff/68 und die CI",
+  "doing": "wartet auf M2-60, M2-62 und die CI",
   "session": "https://claude.ai/code/session_012v81oZgi1TnNqAFCp8jAYm",
   "packages": [
     {
@@ -149,6 +149,20 @@
       "review": {
         "verdict": "frei",
         "commit": "1ab00050a47ef8911bde5f391e998bacb3d13f1d"
+      }
+    },
+    {
+      "id": "agenten-zugriff-68",
+      "review": {
+        "verdict": "frei",
+        "commit": "189a72c198356eb1fd72cb35b27cc098d1ee5a85"
+      }
+    },
+    {
+      "id": "erweiterungen-96",
+      "review": {
+        "verdict": "hält",
+        "commit": "daa54968e1bbe3a0e640319f5b2934693dbb2cd3"
       }
     }
   ],
@@ -319,7 +333,8 @@
       ],
       "owner": "umbau",
       "decision": "Art-Director, 19:15 UTC: eigenes Ticket agenten-zugriff/68 vor dem Schnitt M2; hält 33 nicht",
-      "state": "offen"
+      "state": "erledigt",
+      "commit": "189a72c198356eb1fd72cb35b27cc098d1ee5a85"
     },
     {
       "id": "M2-17",
@@ -1144,6 +1159,31 @@
       ],
       "owner": "improvement",
       "state": "offen"
+    },
+    {
+      "id": "M2-62",
+      "package": "erweiterungen-96",
+      "severity": "P1",
+      "title": "Eine Erweiterung holt sich das entzogene Vertrauen beim Neuladen zurück",
+      "rule": "Nach dem Entziehen läuft kein Code der Erweiterung mehr (erweiterungen/96, Kriterium 1)",
+      "files": [
+        "src/main/windows/reload-pages.ts",
+        "src/main/ipc/routes/user-extensions.ts"
+      ],
+      "owner": "umbau",
+      "state": "offen"
+    },
+    {
+      "id": "M2-63",
+      "package": "erweiterungen-96",
+      "severity": "P2",
+      "title": "Kein Hinweis auf laufenden Code, wenn eine Erweiterung beim Laden scheitert",
+      "rule": "Der Hinweis steht auch nach einem Fehlschlag (docs/erweiterungs-api.md)",
+      "files": [
+        "src/renderer/src/stores/user-extensions.ts"
+      ],
+      "owner": "umbau",
+      "state": "offen"
     }
   ],
   "questions": [
@@ -1167,9 +1207,9 @@
   "handover": [
     "Übernommen von Sitzung 4: workflow-board/67, agenten-zugriff/33 (18:32 UTC), 35, 36, 41, 43, stand-m2 und die Befunde in dieser Datei.",
     "Offene Belege M2: E2E „Stirbt die CLI“ unter Windows (SERVE-2), SYSTEMD_EXEC_PID nur laut Handbuch.",
-    "Für den Schnitt M2 fehlen agenten-zugriff/68 und electron-e2e.yml von Hand auf dem endgültigen stand-m2.",
+    "Für den Schnitt M2 fehlen: electron-e2e.yml von Hand auf dem endgültigen stand-m2, der Plattform-Job macOS für die zsh-Fälle aus agenten-zugriff/68 und grüne CI.",
     "Mergebar: befunde-akten-gleichzeitig 73df0fcf0075c6d02becfa9114bcfe870856526f. Beim Schnitt M2 quality:health mit Coverage genau dieses Stands fahren.",
-    "Mergebar: 43 61381c435d46e4305411d319bc78cf91e1a54c24, dann 50 c30d328f250625a11dc7556302b47cc7277e8081, Notstopp 6ace181e4512871a517b5f46e0c5edc56f15604c, befunde-akten-anzeige 1ab00050a47ef8911bde5f391e998bacb3d13f1d, fehler-aus-main eb8ce6b47603278f128f744eff6c5290b4a4f788; zusammen als Probe-Merge grün. Danach fehlen M2-60, agenten-zugriff/68 und die CI."
+    "Mergebar: 43 61381c435d46e4305411d319bc78cf91e1a54c24, dann 50 c30d328f250625a11dc7556302b47cc7277e8081, Notstopp 6ace181e4512871a517b5f46e0c5edc56f15604c, befunde-akten-anzeige 1ab00050a47ef8911bde5f391e998bacb3d13f1d, fehler-aus-main eb8ce6b47603278f128f744eff6c5290b4a4f788; agenten-zugriff/68 189a72c198356eb1fd72cb35b27cc098d1ee5a85. Alle sechs und erweiterungen/96 zusammen als Probe-Merge auf c5b3a993f: konfliktfrei, Typen, Regeltests und quality:static grün. Danach fehlen M2-60 und die CI; erweiterungen/96 hält wegen M2-62."
   ],
   "checks": [
     {
@@ -1303,6 +1343,14 @@
     {
       "commit": "c5b3a993fee248ba75ccb7d3dfd5b2a28a2fa598",
       "results": "CI-Lauf 51860399655 rot: E2E Teil 1 155 von 156, Teil 2 grün; Ursache M2-60"
+    },
+    {
+      "commit": "189a72c198356eb1fd72cb35b27cc098d1ee5a85",
+      "results": "Regeltests, alle Typprüfungen, quality:static und quality:change grün; CRAP mit Coverage gemessen, keine neue darüber; Unit-Tests 3415 grün, 7 rot, alle bekannt; E2E Kern und Sessions ohne Fenster 30 grün; zsh unter macOS und Windows nicht gefahren"
+    },
+    {
+      "commit": "daa54968e1bbe3a0e640319f5b2934693dbb2cd3",
+      "results": "Regeltests, alle Typprüfungen, quality:static und quality:change grün; Unit-Tests 6790 grün, 3 rot, alle bekannt; vier neue E2E-Fälle grün; erweiterungen-vertrauen 4 von 6 Läufen rot (M2-61); eigene Probe zu M2-62 zweimal rot"
     }
   ]
 }
