@@ -331,6 +331,8 @@ export async function serveProfile({ tray = false, display = canOpenWindows } = 
       text: () => text,
       exitCode: () => ended.exitCode,
       interrupt: () => terminal.write('\x03'),
+      /** Tasten im Terminal; `\r` ist Enter. @param {string} keys */
+      type: (keys) => terminal.write(keys),
       /** Ein Signal an den Kern selbst, wie `kill` oder `systemctl stop`. @param {NodeJS.Signals} name */
       signalCore: async (name) => void process.kill(await inCore('return process.pid'), name),
       /** Schließt das Terminal samt der CLI darin, wie der Nutzer das Fenster des Terminals. */
@@ -340,10 +342,21 @@ export async function serveProfile({ tray = false, display = canOpenWindows } = 
     }
   }
 
+  /** Startet `minimap serve` ohne Terminal: Eingabe und Ausgabe sind Pipes. */
+  function servePiped() {
+    const child = spawn(process.execPath, [cli, 'serve'], { env, stdio: 'pipe' })
+    children.push(child)
+    let text = ''
+    for (const stream of [child.stdout, child.stderr])
+      stream.setEncoding('utf8').on('data', (/** @type {string} */ chunk) => void (text += chunk))
+    return { text: () => text, type: (/** @type {string} */ keys) => void child.stdin.write(keys) }
+  }
+
   return {
     run,
     runInTerminal,
     serve,
+    servePiped,
     grant,
     callWith,
     root,

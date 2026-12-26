@@ -118,7 +118,12 @@ export function composeSurface(
       ...(serve && {
         served: () =>
           void openServed(serve.folders).then(() =>
-            serve.ready({ held, end: quitting.end, serverOn: settings.get('mcpServerMinimap') })
+            serve.ready({
+              held,
+              end: quitting.end,
+              serverOn: settings.get('mcpServerMinimap'),
+              requests: own(window.agentApi.accessRequests())
+            })
           ),
         // macOS meldet `activate` auch beim Start selbst: Vor „bereit“ wollte niemand ein Fenster.
         activating() {

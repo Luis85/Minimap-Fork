@@ -259,7 +259,7 @@ describe('minimap ecs auf der Kommandozeile', () => {
     expect(await app.cli(['ecs', 'inspect'], env)).toMatchObject({
       stdout: '',
       stderr:
-        'Zugriff angefragt: Projekt in Minimap öffnen und dort unter „Zugriff erteilen“ antworten (access-pending)\n',
+        'Zugriff angefragt: im Terminal von „minimap serve“ antworten oder Projekt in Minimap öffnen und dort unter „Zugriff erteilen“ antworten (access-pending)\n',
       exitCode: 3
     })
     expect(await app.cli(['ecs', 'edit', '--json'], env)).toEqual({
@@ -295,7 +295,7 @@ describe('minimap ecs auf der Kommandozeile', () => {
     expect(await app.cli(['ecs', 'explain', JSON.stringify(probe)], viewer)).toMatchObject({ exitCode: 0 })
     expect(await app.cli(edit, viewer)).toMatchObject({
       stderr:
-        'Zugriff angefragt: Projekt in Minimap öffnen und dort unter „Zugriff erteilen“ antworten (access-pending)\n',
+        'Zugriff angefragt: im Terminal von „minimap serve“ antworten oder Projekt in Minimap öffnen und dort unter „Zugriff erteilen“ antworten (access-pending)\n',
       exitCode: 3
     })
     expect(await app.ecsModel.read(U)).toMatchObject({ expected: null })

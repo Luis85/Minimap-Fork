@@ -1,0 +1,112 @@
+// Eigenschaft: `minimap serve` fragt im Terminal, wenn ein fremdes Programm eine Stufe braucht, und nur eine
+// ausdrückliche Antwort dort erteilt sie, ohne dass je ein Fenster offen war (agenten-zugriff/46), mit und ohne Anzeige.
+// Den Auslöser setzt ein Terminal, kein Fenster der App; darum hier und in keinem Job. Gerüst und Grenzen wie in
+// `kern-ohne-fenster.e2e.mjs`; Wettlauf mit der Karte, Rahmen an der Tür und Wörter prüfen
+// tests/unit/main/app/serve-core.requests.test.ts und serve-questions.test.ts.
+import { cp, mkdir, readFile } from 'node:fs/promises'
+import { join, resolve } from 'node:path'
+import { expect, test } from '@playwright/test'
+import { canLackDisplay, canOpenWindows, serveProfile } from '../support/serve-terminal.mjs'
+
+const ready = { timeout: 30_000 }
+const displays = [...(canOpenWindows ? [true] : []), ...(canLackDisplay ? [false] : [])]
+const tracker = resolve(import.meta.dirname, '../../../fixtures/workflow-tracker/tracker')
+
+for (const display of displays)
+  test.describe(`Eigenschaft › Rückfrage ohne Fenster › ${display ? 'mit' : 'ohne'} Anzeige`, () => {
+    /** @type {Awaited<ReturnType<typeof serveProfile>>} */
+    let profile
+    /** @type {string} */
+    let folder
+    test.beforeEach(async () => {
+      profile = await serveProfile({ display })
+      folder = join(profile.root, 'arbeit')
+      await mkdir(folder)
+      await cp(tracker, join(folder, '.scratch'), { recursive: true })
+    })
+    test.afterEach(() => profile.close())
+
+    /** Legt ein Client-Token an; jeder weitere Aufruf nimmt es. @param {string} name */
+    async function client(name) {
+      const said = await profile.runInTerminal('token', 'create', '--folder', folder, '--name', name)
+      const [token = ''] = /mmc_[\w-]{43}/.exec(said.text) ?? []
+      profile.callWith(token)
+      return token
+    }
+    const ticket = ['--feature', 'terminal', '--title', 'Neu', '--type', 'task', '--description', 'Etwas.']
+    /** Legt ein Ticket an, was „Steuern“ verlangt. */
+    const write = async () => JSON.parse((await profile.run('board', 'create-ticket', ...ticket, '--json')).stdout)
+
+    test('Zustimmen im Terminal: Der nächste Aufruf legt das Ticket an; leer, vorher Getipptes und Strg+D erteilen nie', async () => {
+      const terminal = profile.serve()
+      await expect.poll(terminal.text, ready).toContain('Kern bereit')
+      const token = await client('Skript')
+
+      await test.step('Was vor der Frage getippt ist, erteilt nichts, auch nicht der Rest der Zeile', async () => {
+        terminal.type('kern\r15')
+        await expect.poll(terminal.text).toContain('15')
+        expect(await write()).toMatchObject({ ok: false, reason: 'access-pending' })
+        await expect.poll(terminal.text).toMatch(/Client: Skript\s+Kennung: \S+\s+Ordner: .+arbeit\s+Stufe: Steuern/)
+        terminal.type('m\r')
+        await expect.poll(terminal.text).toContain('Zeile begann vor der Frage')
+        expect(await write()).toMatchObject({ ok: false, reason: 'access-pending' })
+      })
+
+      await test.step('Enter allein und ein anderes Wort erteilen nichts', async () => {
+        terminal.type('\r')
+        await expect.poll(terminal.text).toContain('Nichts erteilt.')
+        terminal.type('ja\r')
+        await expect.poll(() => terminal.text().split('Nichts erteilt.').length).toBe(3)
+        expect(await write()).toMatchObject({ ok: false, reason: 'access-pending' })
+      })
+
+      await test.step('15m erteilt: Der nächste Aufruf gelingt', async () => {
+        terminal.type('15m\r')
+        await expect.poll(terminal.text).toContain('Zugriff erteilt\r\n')
+        const made = await write()
+        expect(made).toMatchObject({ ok: true })
+        expect(await readFile(join(folder, made.result.ticket), 'utf8')).toContain('Neu')
+        expect(await profile.pages()).toBe(0)
+      })
+
+      await test.step('Strg+D an der Frage eines anderen lässt sie offen; Strg+C beendet den Kern wie immer', async () => {
+        await client('Zweites')
+        expect(await write()).toMatchObject({ ok: false, reason: 'access-pending' })
+        await expect.poll(terminal.text).toContain('Client: Zweites')
+        terminal.type(process.platform === 'win32' ? '\x1a\r' : '\x04')
+        await expect.poll(terminal.text).toContain('Anfragen bleiben offen')
+        expect(await write()).toMatchObject({ ok: false, reason: 'access-pending' })
+        expect(terminal.text()).not.toContain(token)
+        terminal.interrupt()
+        await expect.poll(terminal.exitCode, ready).toBe(0)
+        expect(profile.doorOpen()).toBe(false)
+      })
+    })
+
+    test('Ablehnen im Terminal: Der nächste Aufruf bekommt no-access; Strg+C an einer offenen Frage beendet den Kern', async () => {
+      const terminal = profile.serve()
+      await expect.poll(terminal.text, ready).toContain('Kern bereit')
+      await client('Skript')
+      expect(await write()).toMatchObject({ reason: 'access-pending' })
+      await expect.poll(terminal.text).toContain('Zugriff erteilen?')
+      terminal.type('nein\r')
+      await expect.poll(terminal.text).toContain('Zugriff abgelehnt')
+      expect(await write()).toMatchObject({ ok: false, reason: 'no-access' })
+      await client('Zweites')
+      expect(await write()).toMatchObject({ reason: 'access-pending' })
+      await expect.poll(terminal.text).toContain('Client: Zweites')
+      terminal.interrupt()
+      await expect.poll(terminal.exitCode, ready).toBe(0)
+      expect(terminal.text()).not.toContain('Zugriff erteilt')
+    })
+
+    test('Ohne Terminal keine Rückfrage: Die Anfrage bleibt offen, gleich was in der Eingabe steht', async () => {
+      const piped = profile.servePiped()
+      await expect.poll(piped.text, ready).toContain('Kern bereit')
+      await client('Skript')
+      expect(await write()).toMatchObject({ reason: 'access-pending' })
+      piped.type('kern\n15m\n')
+      expect(await write()).toMatchObject({ reason: 'access-pending' })
+      expect(piped.text()).toBe('Kern bereit\n')
+    })
+  })
