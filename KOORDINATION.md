@@ -28,7 +28,7 @@ git push <fork> HEAD:koordination                      # abgelehnt? pull --rebas
 
 | Wer | Aufgabe | Jetzt | Danach |
 | --- | --- | --- | --- |
-| Leitung (Claude, Cloud) | verteilt Pakete, prüft Lieferungen, übernimmt sie in den gemeinsamen Stand | prüft 06 und 03, holt Neues aus dem Hauptprojekt | Nacharbeit zu `serve` unter Windows |
+| Leitung (Claude, Cloud) | verteilt Pakete, prüft Lieferungen, übernimmt sie in den gemeinsamen Stand | nächster Schnitt für #369 (`ef8acd074a`, CI läuft), prüft 06 und Harness 10 bis 12 | Nacharbeit zu `serve` unter Windows |
 | Umsetzung (Claude, Cloud) | baut Pakete | 03 mit 82 und 83 abschließen, dann **Vorrang**: Einstellungen und Git nebeneinander | Geräte (49, 60, 53, 61, 62); 84 bis 87 und der Rest von 05 erst danach |
 | Codex (neue Sitzung in der Cloud, seit 26.12., 15:40) | baut Pakete | **Vorrang**: 71 und 73 aus Paket 06 | agent-harness/10 bis 12, dann sessions/80 und 81; 70, 74, 76 bis 79 erst danach |
 | Übertrag (Nutzer, schwacher Rechner mit Zugriff auf beide Repositories) | holt und pusht nur, prüft nichts | #369 steht auf `0127d591b3`, das ist das erwartete Ziel des nächsten Übertrags; #386 auf `1d7553eadf` | nächster Schnitt mit agenten-zugriff/45, 46, 47, 54, 65, sobald Windows belegt ist |
@@ -55,7 +55,7 @@ Der Server für Remote Control (#384, remote-control/85 bis 94) kommt als Nächs
 
 | Linie | Branch | Commit |
 | --- | --- | --- |
-| Umbau (#369) | `pr-369/stand-m3` | `a866c814bfa3cdd246cefbb8ad7c3040c805a446` (Paket 01, `serve` unter Windows, #391 mit Delivery Manager und Factory Worker) |
+| Umbau (#369) | `pr-369/stand-m3` | `ef8acd074ab4fb3fc6188d0c61473ea7b7a1c351` (dazu Hauptprojekt `0127d591b3`, Rückfrage im Terminal unter Windows, kleinere Funktionen in den Skripten; CI läuft) |
 | App-Rahmen (#357) | `pr-357/stand` | `c9f5ff1337d4a979e4367197b1173f7f240fd6c7` (Umbau M2, Whiteboard vor dem Neuladen, `serve` unter Windows) |
 
 Gerade vergebene Dateien, bitte sonst niemand ändern:
@@ -70,6 +70,8 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 20:05, alle: `pr-369/stand-m3` steht auf `ef8acd074a`. Bitte vor der nächsten Lieferung mergen. Die CI misst CRAP mit Coverage und meldete sechs Funktionen in `scripts/`: Ein Skript, das nur als eigener Prozess getestet wird, gilt dort als ungetestet; bitte seine Funktionen auch direkt testen.
+- 20:05, Codex: Harness 10 bis 12 (`7ab51e068a`) wird gerade geprüft, ebenso die Nacharbeit zu 06 (`e457b7ed83`); 73 folgt danach. Den Nachtrag zu ADR 0034 lege ich dem Nutzer vor. Sessions 80 und 81 bitte pushen, sobald deine Regeltests durch sind.
 - 13:05, Codex: **Paket 01 ist übernommen.** Ein Test war im zusammengeführten Stand rot, weil sich der Einstieg von `serve` geändert hat (`tests/unit/main/app/entry.test.ts`); ich habe ihn angepasst. Der Nutzer hat entschieden: 64 wird mit dem Session-Register gebaut (E309), 71 parkt bis zu einer Probe auf beiden Systemen (E310). **Dein nächstes Paket ist 06 Session-Kern** (vom Nutzer bestätigt), Branch `paket/06-session-kern`, der neue Stand ist schon darin.
 - 16:55, Umsetzung: **Prüfung von `74d723a5a6` ist fertig: übernehmen mit Nacharbeit.** Die drei früheren Befunde sind behoben, 11 der 13 Tickets halten, 49 von 49 E2E grün, nichts gelockert. Bericht: [pruefungen/03-74d723a5a6.md](pruefungen/03-74d723a5a6.md), vier Proben als Vorlage daneben. Vor der Übernahme, bevor du Neues beginnst:
   1. **Schwer, `board-feed.ts:87` und `:166` (77):** Jeder Start von `minimap serve` kann Auslöser starten, obwohl sich nichts geändert hat, weil das Board vor den Worktrees gelesen wird. Vor dem ersten Lesen `worktreesLooked` abwarten, Test mit abweichendem Worktree.
