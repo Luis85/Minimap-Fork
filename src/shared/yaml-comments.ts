@@ -5,7 +5,7 @@
  * nutzen diese eine Regel. Rein, ohne Node; die Skripte laden das Modul direkt, darum importiert es im Lauf nur `yaml`,
  * und den Leser gibt der Aufrufer mit.
  */
-import { isCollection, isMap, isScalar, isSeq, Lexer, Pair, YAMLMap, type Document } from 'yaml'
+import { isCollection, isMap, isScalar, isSeq, Lexer, type Document, type YAMLMap } from 'yaml'
 
 interface ReadHead {
   document: Document
@@ -92,12 +92,17 @@ function marksIn(yaml: string): { comments: Comment[]; dashes: number[] } {
   return { comments, dashes }
 }
 
-/** Der Name, unter dem `toJS` einen Schlüssel ablegt, auch für eine Sammlung wie in `{{path}}: x`. */
-function nameOf(key: unknown, document: Document): string {
-  if (isScalar(key)) return String(key.value ?? '')
-  const alone = new YAMLMap()
-  alone.items.push(new Pair(key, null))
-  return Object.keys(alone.toJS(document) as object)[0] ?? ''
+/**
+ * Die Namen der Felder in `data`. Eine Sammlung als Schlüssel, wie in `{x}: 1`, heißt dort nach ihrem Text: Übrig
+ * bleiben in derselben Reihenfolge genau diese Namen.
+ */
+function namesOf({ items }: YAMLMap, data: unknown): string[] {
+  const names = items.map(({ key }) => (isCollection(key) ? undefined : String(isScalar(key) ? (key.value ?? '') : '')))
+  const known = new Set(names)
+  const left = Object.keys(data as object)
+    .filter((name) => !known.has(name))
+    .values()
+  return names.map((name) => name ?? left.next().value ?? '')
 }
 
 function kindOf(value: unknown): Entry['kind'] {
@@ -111,14 +116,12 @@ class Outline {
   readonly root: Entry
   readonly comments: readonly Comment[]
   private readonly dashes: readonly number[]
-  private readonly document: Document
   private dash = 0
   readonly text: string
 
   constructor(text: string, { document, data }: ReadHead) {
     const { comments, dashes } = marksIn(text)
     this.text = text
-    this.document = document
     this.comments = comments
     this.dashes = dashes
     this.root = this.filled({ name: undefined, data, parent: undefined, from: -1, indent: -1 }, document.contents, 0)
@@ -146,7 +149,9 @@ class Outline {
     return entry
   }
 
-  private addFields(parent: Entry, { items }: YAMLMap): void {
+  private addFields(parent: Entry, map: YAMLMap): void {
+    const { items } = map
+    const names = namesOf(map, parent.data)
     const places = items.map(
       ({ key }) => (isScalar(key) || isCollection(key) ? key.range : undefined) ?? ([0, 0] as const)
     )
@@ -155,8 +160,8 @@ class Outline {
     const indent = isBlock
       ? places.reduce((least, [from]) => Math.min(least, columnOf(this.text, from)), Infinity)
       : Infinity
-    for (const [at, { key, value }] of items.entries()) {
-      const name = nameOf(key, this.document)
+    for (const [at, { value }] of items.entries()) {
+      const name = names[at]!
       const [from, keyEnd] = places[at]!
       const data = (parent.data as Record<string, unknown>)[name]
       parent.children.push(this.filled({ name, data, parent, from, indent }, value, keyEnd))
@@ -220,7 +225,9 @@ function placeOf(comment: Comment, before: Entry, next: Entry | undefined): Plac
 /** Woran ein Listeneintrag mit geänderten Feldern zu erkennen ist: am Verweis eines Blockers, an Person und Zeit einer Review. */
 const IDENTITY = ['ref', 'by', 'at']
 
-const contentOf = ({ data }: Entry): string => JSON.stringify(data) ?? ''
+type KeyOf = (entry: Entry) => string | undefined
+
+const contentOf: KeyOf = ({ data }) => JSON.stringify(data)
 
 function identityOf({ data }: Entry): string | undefined {
   if (typeof data !== 'object' || data === null) return undefined
@@ -228,26 +235,41 @@ function identityOf({ data }: Entry): string | undefined {
   return fields.some((field) => field !== undefined) ? JSON.stringify(fields) : undefined
 }
 
+/** Die Einträge unter ihrem Schlüssel; ohne Schlüssel fehlen sie. */
+function byKey(entries: readonly Entry[], keyOf: KeyOf): Map<string, Entry[]> {
+  const groups = new Map<string, Entry[]>()
+  for (const entry of entries) {
+    const key = keyOf(entry)
+    if (key === undefined) continue
+    const alike = groups.get(key)
+    if (alike) alike.push(entry)
+    else groups.set(key, [entry])
+  }
+  return groups
+}
+
+/** Zu jedem alten Eintrag der erste freie neue mit demselben Schlüssel. */
+function pairedBy(olds: readonly Entry[], nexts: readonly Entry[], keyOf: KeyOf): Map<Entry, Entry> {
+  const free = byKey(nexts, keyOf)
+  return new Map(
+    olds.flatMap((old) => {
+      const next = free.get(keyOf(old) ?? '')?.shift()
+      return next ? [[old, next] as const] : []
+    })
+  )
+}
+
 /** Dieselben Einträge zweier Listen, wo immer sie stehen: erst die mit gleichem Inhalt, dann die mit gleicher Kennung. */
 function sameItems(olds: readonly Entry[], nexts: readonly Entry[]): Map<Entry, Entry> {
-  const pairs = new Map<Entry, Entry>()
-  for (const keyOf of [contentOf, identityOf]) {
-    const taken = new Set(pairs.values())
-    const free = new Map<string | undefined, Entry[]>()
-    for (const entry of nexts) {
-      if (taken.has(entry)) continue
-      const key = keyOf(entry)
-      const alike = free.get(key)
-      if (alike) alike.push(entry)
-      else free.set(key, [entry])
-    }
-    for (const old of olds.filter((entry) => !pairs.has(entry))) {
-      const key = keyOf(old)
-      const next = key === undefined ? undefined : free.get(key)?.shift()
-      if (next) pairs.set(old, next)
-    }
-  }
-  return pairs
+  const equal = pairedBy(olds, nexts, contentOf)
+  const taken = new Set(equal.values())
+  const left = nexts.filter((entry) => !taken.has(entry))
+  const alike = pairedBy(
+    olds.filter((entry) => !equal.has(entry)),
+    left,
+    identityOf
+  )
+  return new Map([...equal, ...alike])
 }
 
 function sameChildren(old: Entry, next: Entry): Map<Entry, Entry> {

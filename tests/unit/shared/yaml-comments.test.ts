@@ -48,6 +48,11 @@ describe('keepYamlComments', () => {
     ['um einen leeren Kopf', '# eins\n{}\n# zwei\n', '{}\n# eins\n# zwei\n'],
     ['neben Ankern und ?', '&x a: 1 # eins\n? b # zwei\n: 2\n', 'a: 1 # eins\nb: 2 # zwei\n'],
     ['bei einem Platzhalter als Schlüssel', '{x}: 1 # eins\n', '"{ x }": 1 # eins\n'],
+    [
+      'bei zwei Platzhaltern',
+      '{x}: 1 # eins\n1: 2 # zwei\n{y}: 3 # drei\n',
+      '"1": 2 # zwei\n"{ x }": 1 # eins\n"{ y }": 3 # drei\n'
+    ],
     ['mit # im Text daneben', 'a: "# x" # eins\nb: y#z # zwei\n', 'a: "# x" # eins\nb: y#z # zwei\n']
   ])('behält Kommentare %s, auch beim zweiten Mal', (_name, old, expected) => {
     const once = keep(old)
