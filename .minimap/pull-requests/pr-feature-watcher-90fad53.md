@@ -106,7 +106,7 @@ Aufbau auf #372. Vor der Umsetzung müssen Ereignisherkunft, Schutz vor Schleife
 
 ## Prüfung
 
-Bisher beschreibt Remote Control den manuellen Start. Der Entwurf ergänzt den automatischen Start und seine Fehlerfälle. Verhaltenstests folgen mit der Implementierung. `npm run check:push` meldet einen ESLint-Fehler in `src/main/remote-control/projects.ts:25` aus #372. `git diff --check` ist sauber.
+Bisher beschreibt Remote Control den manuellen Start. Der Entwurf ergänzt den automatischen Start und seine Fehlerfälle. Verhaltenstests folgen mit der Implementierung. `npm run check:push` meldete zunächst einen ESLint-Fehler im Basisbranch. Die Korrektur aus #372 (c9fa9d4a73) ist übernommen. `git diff --check` ist sauber.
 
 <!-- minimap-pr: pr-feature-watcher-90fad53 -->
 
