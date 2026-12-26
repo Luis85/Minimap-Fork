@@ -2,7 +2,7 @@
 
 Vom zweiten Review übernommen (Befunde in `m2-board-operationen.md` auf `pr-369/reviews-m2`). Geprüft: `273a7d777c95213e70fc71f12f842a1292d8a671` (`pr-369/befunde-board67-5`) gegen `1ebc12e5f`, 26. Dezember 2026. Zwei Prüfer, ein Gegenprüfer, der Diff von mir gelesen.
 
-**Urteil: hält wegen BOARD67-11.** Kein P0.
+**Urteil nach der Behebung: frei auf `da306a104fb1572e3f7c606beaf3a2e044046286`**, siehe [Nachprüfung](#nachprüfung). Zuvor hielt das Paket auf `273a7d777` wegen BOARD67-11; davon handelt der Rest.
 
 | Befund | Stand |
 | --- | --- |
@@ -29,3 +29,16 @@ Vom zweiten Review übernommen (Befunde in `m2-board-operationen.md` auf `pr-369
 Auf dem Probe-Merge mit `stand-m2` `692dfe717`, konfliktfrei, alles grün: 1400 Regeltests, Typen (node, web, E2E), Format, oxlint, `quality:static`, `quality:change`, 5878 Unit-Tests zu Board, Workflow, Agenten-API und Routen, E2E 14 von 14 (Import, Anlegen, Verschieben, Ordnen, Prüfen). Zwei davon brauchen einen wirksamen Schreibschutz und liefen darum ohne das Vorrecht von root.
 
 Geänderte Erwartungen gelesen, keine gelockert. Keine Datei der Gesichter geändert (Kriterium 4). **Nicht geprüft:** Windows, macOS, CI, Absturz mitten im Schreiben. BOARD67-11 ist an `createTicket` nachgestellt, nicht über die Oberfläche.
+
+## Nachprüfung
+
+`da306a104fb1572e3f7c606beaf3a2e044046286`, auf dem Probe-Merge mit `stand-m2` `48e774d353e28fc14dc2a222c7ca8af39f8e953a`, konfliktfrei.
+
+- **BOARD67-11 erledigt.** `numbersKey` nimmt den wirklichen Ordner darüber, solange `issues/` fehlt. Beide Lagen selbst nachgestellt (Bug im Worktree neben Ticket im Hauptordner; zwei Verweise auf denselben Ordner, zwölf Tickets zugleich): in drei von drei Läufen keine doppelte Nummer. Mit dem alten `numbersKey` scheitern beide Proben und zwei Tests des Pakets.
+- **BOARD67-12 erledigt.** Der Katalog nennt bei `not-found` die Grenze von 500 Features. Der Zweig für Features blieb und hat jetzt einen Test, der für Unlesbares auch; jede Rücknahme macht einen rot.
+- **BOARD67-13 erledigt.** Test für das Einstellen da, Rücknahme macht ihn rot.
+- Damit sind auch **M2-5 bis M2-8, M2-46 und M2-47** erledigt, bis auf den Rest in BOARD67-14.
+
+Grün: 1400 Regeltests, Typen (node, web, E2E), `quality:static`, `quality:change`, oxlint, Format, 4031 Unit-Tests zu Board, Workflow, Agenten-API und Routen. E2E nicht wiederholt (14 von 14 auf `273a7d777`); CI steht aus.
+
+**BOARD67-14 (P2, owner improvement, bestand vorher):** *Eine Nummer wird nicht doppelt vergeben.* Zeigen zwei Features nur im Worktree auf denselben Ordner, bleibt eine doppelte Nummer möglich, weil `numbersKey` nur den Hauptordner fragt. Von Improvement gemeldet, von mir am Code gelesen, nicht nachgestellt. Hält nichts auf.
