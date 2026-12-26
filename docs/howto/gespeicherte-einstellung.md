@@ -57,7 +57,7 @@ Die Schicht `createSettingsLayer` (`src/main/settings/layer.ts`, app-rahmen/118)
 
 - `get(key, folder?)` gibt den geltenden Wert mit Herkunft (`stored`, `default`, `strictest`) oder einen Grund; `current(key)` gibt ihn dem Kern ohne Warten, für alles, was im Profil liegt.
 - `set(key, value, { caller, folder })` antwortet mit dem Wert oder `unknown-key`, `invalid`, `not-allowed`, `failed`.
-- Jede Änderung ist das Ereignis `setting.changed` im [Ereigniskatalog](../ereignisse.md), ohne Wert; `watch(listener)` hört es im Hauptprozess.
+- Jede Änderung ist das Ereignis `setting.changed` im [Ereigniskatalog](../ereignisse.md), ohne Wert; `watch(listener)` hört es im Hauptprozess. Las hier jemand zuvor etwas anderes, als die Datei beim `set` sagt (sie war nicht lesbar oder ein anderer schrieb sie), kommt es auch beim Setzen des gespeicherten Werts und wenn das Schreiben scheitert.
 
 ### Einstellung, die Rechte trägt
 

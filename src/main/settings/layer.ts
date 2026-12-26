@@ -83,6 +83,30 @@ function storedIn(stored: StoredSettings, key: string): StoredSetting {
 /** Zwei Werte sind gleich, wenn sie als JSON gleich sind. */
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b)
 
+type Shown = Pick<SettingReading, 'value' | 'invalid'>
+
+/** Merkt je Einstellung und Ordner, was die Schicht seit der letzten Meldung herausgab, gleich welcher Tür. */
+function createDelivered() {
+  const states = new Map<string, unknown>()
+  const idOf = (key: string, place: Place) => JSON.stringify([key, folderOf(place)])
+  const stateOf = ({ value, invalid }: Shown) => JSON.stringify([value, invalid === true])
+  return {
+    note(key: string, place: Place, reading: SettingReading): SettingReading {
+      const id = idOf(key, place)
+      const state = stateOf(reading)
+      // Verschiedene Leser sahen Verschiedenes: `undefined` gleicht keinem Stand, die nächste Wahl wird also gemeldet.
+      states.set(id, !states.has(id) || states.get(id) === state ? state : undefined)
+      return reading
+    },
+    /** Jemand las hier etwas anderes als `now`. */
+    differs(key: string, place: Place, now: Shown): boolean {
+      const id = idOf(key, place)
+      return states.has(id) && states.get(id) !== stateOf(now)
+    },
+    forget: (key: string, place: Place) => void states.delete(idOf(key, place))
+  }
+}
+
 export function createSettingsLayer<const D extends SettingDefinitions>({
   definitions,
   store,
@@ -96,6 +120,7 @@ export function createSettingsLayer<const D extends SettingDefinitions>({
   log: Pick<Logger, 'error' | 'info'>
 }) {
   const serially = createSerially()
+  const delivered = createDelivered()
   /**
    * Die Werte für alle Ordner, bis zum nächsten `set`; je Ordner liest jeder Aufruf neu. `set` liest immer neu, denn ein
    * zweiter Prozess oder der Nutzer selbst kann die Datei geändert haben.
@@ -127,19 +152,25 @@ export function createSettingsLayer<const D extends SettingDefinitions>({
 
   function changed(key: string, place: Place): void {
     const folder = folderOf(place)
+    // Vor dem Melden: Wer das Ereignis hört, liest neu.
+    delivered.forget(key, place)
     events.publish('setting.changed', {
       key: v.parse(settingKeySchema, key),
       ...(folder !== undefined && { environment: folder })
     })
   }
 
-  /** Was nach dem Schreiben gilt. War der alte Wert unlesbar, ist auch derselbe Wert eine Änderung: Das Fenster zeigte es. */
+  /**
+   * Was nach `set` gilt, höchstens einmal gemeldet. War der alte Wert unlesbar, ist auch derselbe Wert eine Änderung:
+   * Das Fenster zeigte es. Ebenso, wenn hier zuletzt anderes herausging, als die Datei beim Setzen sagte.
+   */
   function settle(key: string, place: Place, before: SettingReading, value: unknown, reason: string | undefined) {
     if (reason !== undefined) {
       log.error('setting-values.write', reason)
+      if (delivered.differs(key, place, before)) changed(key, place)
       return { reason: 'failed' } as const
     }
-    if (before.invalid || !same(before.value, value)) changed(key, place)
+    if (before.invalid || !same(before.value, value) || delivered.differs(key, place, { value })) changed(key, place)
     return { value }
   }
 
@@ -147,21 +178,16 @@ export function createSettingsLayer<const D extends SettingDefinitions>({
   const isSettled = (before: SettingReading, value: unknown) => before.source === 'stored' && same(before.value, value)
 
   function setInProfile(place: ProfilePlace, key: string, definition: Plain, value: unknown) {
-    const known = place.storage === 'app' && app ? readSetting(definition, storedIn(app, key)) : undefined
     app = undefined
     const before = readAt(place, key, definition)
-    // Die Datei sagt etwas anderes als bisher gemerkt: Für alle, die hier lasen, ist das schon eine Änderung.
-    if (known && !same(known.value, before.value)) changed(key, { profile: place })
-    if (isSettled(before, value)) return { value }
-    const saved = store.write(place, key, value)
+    const saved = isSettled(before, value) ? undefined : store.write(place, key, value)
     app = undefined
     return settle(key, { profile: place }, before, value, saved?.reason)
   }
 
   async function setInProject(place: ProjectPlace, key: string, definition: Plain, value: unknown) {
     const before = checked(key, definition, storedIn(await store.readProject(place), key))
-    if (isSettled(before, value)) return { value }
-    const saved = await store.writeProject(place, key, value)
+    const saved = isSettled(before, value) ? undefined : await store.writeProject(place, key, value)
     return settle(key, { project: place }, before, value, saved?.reason)
   }
 
@@ -179,8 +205,11 @@ export function createSettingsLayer<const D extends SettingDefinitions>({
       if (definition.kind === 'secret') return { reason: 'secret' }
       const place = placeOf(key, definition, folder)
       if (!place) return { reason: 'folder-required' }
-      if ('profile' in place) return readAt(place.profile, key, definition)
-      return checked(key, definition, storedIn(await store.readProject(place.project), key))
+      const reading =
+        'profile' in place
+          ? readAt(place.profile, key, definition)
+          : checked(key, definition, storedIn(await store.readProject(place.project), key))
+      return delivered.note(key, place, reading)
     },
 
     /** Der geltende Wert ohne Warten, für den Kern selbst: jede Einstellung, deren Wert im Profil liegt. */
@@ -190,7 +219,7 @@ export function createSettingsLayer<const D extends SettingDefinitions>({
     ): SettingValue<D[K]> {
       const definition = definitions[key as keyof D] as unknown as Plain
       const place: ProfilePlace = folder === undefined ? { storage: 'app' } : { storage: 'local', folder }
-      return readAt(place, key, definition).value as SettingValue<D[K]>
+      return delivered.note(key, { profile: place }, readAt(place, key, definition)).value as SettingValue<D[K]>
     },
 
     /**

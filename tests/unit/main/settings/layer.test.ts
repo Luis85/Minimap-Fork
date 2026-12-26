@@ -224,6 +224,79 @@ describe('Melden', () => {
   })
 })
 
+/** Je Geltung ein Schlüssel; der Wert liegt schon in der Datei. */
+const PLACES = [
+  { key: 'core.exampleServer', place: appPlace, chosen: true, another: false },
+  // Der gespeicherte Wert ist hier der strengste: Nur „ungültig“ unterscheidet ihn von dem, was vorher galt.
+  { key: 'core.exampleServer', place: appPlace, chosen: false, another: true },
+  { key: 'core.exampleAccess', place: localPlace(folder), chosen: { everyone: 'see' }, another: {} },
+  { key: 'core.exampleFolder', place: { folder, owner: 'core' }, chosen: 'doku', another: 'x' }
+] as const
+
+describe.each(PLACES)('Melden, wenn $key ($chosen) hier anders gelesen wurde, als die Datei jetzt sagt', (one) => {
+  const { key, place, chosen, another } = one
+  const byOwner = { ...owner, folder }
+
+  /** Die Datei enthält `chosen`; `during` beschreibt, was beim ersten Lesen dort steht. */
+  async function readBefore(during: 'corrupt' | 'io' | typeof another) {
+    const files = memorySettingValues()
+    const put = (value: unknown) =>
+      'owner' in place ? files.writeProject(place, key, value) : files.write(place, key, value)
+    await put(chosen)
+    const broken = memorySettingValues()
+    if (during === 'corrupt' || during === 'io') broken.breakPlace(place, during)
+    let store = during === 'corrupt' || during === 'io' ? broken : files
+    if (store === files) await put(during)
+    const setup = setUp({
+      ...files,
+      read: (at) => store.read(at),
+      readProject: (at) => store.readProject(at)
+    })
+    const first = await setup.layer.get(key, folder)
+    store = files
+    await put(chosen)
+    return { ...setup, files, first }
+  }
+
+  it.each(['io', 'corrupt'] as const)('nach %s meldet das Setzen des gespeicherten Werts einmal', async (reason) => {
+    const { layer, events, first } = await readBefore(reason)
+    expect(first).toMatchObject({ invalid: true })
+    expect(await layer.set(key, chosen, byOwner)).toEqual({ value: chosen })
+    expect(expectEvent(events, 'setting.changed')).toHaveLength(1)
+    // Danach gilt wieder: gleicher Wert, keine Meldung.
+    await layer.get(key, folder)
+    await layer.set(key, chosen, byOwner)
+    expect(expectEvent(events, 'setting.changed')).toHaveLength(1)
+  })
+
+  it('auch wenn dazwischen ein anderer schon den lesbaren Wert las', async () => {
+    const { layer, events } = await readBefore('io')
+    await layer.get(key, folder)
+    await layer.set(key, chosen, byOwner)
+    expect(expectEvent(events, 'setting.changed')).toHaveLength(1)
+  })
+
+  it('meldet einmal, wenn der Nutzer den lesbaren Wert ändert', async () => {
+    const { layer, events } = await readBefore('io')
+    expect(await layer.set(key, another, byOwner)).toEqual({ value: another })
+    expect(expectEvent(events, 'setting.changed')).toHaveLength(1)
+  })
+
+  it('meldet den lesbaren Wert auch, wenn das Schreiben scheitert', async () => {
+    const { layer, events, files } = await readBefore('io')
+    files.failWrites('io')
+    expect(await layer.set(key, another, byOwner)).toEqual({ reason: 'failed' })
+    expect(expectEvent(events, 'setting.changed')).toHaveLength(1)
+  })
+
+  it('meldet einen gültigen Wert, den inzwischen ein anderer schrieb', async () => {
+    const { layer, events, first } = await readBefore(another)
+    expect(first).toEqual({ value: another, source: 'stored' })
+    await layer.set(key, chosen, byOwner)
+    expect(expectEvent(events, 'setting.changed')).toHaveLength(1)
+  })
+})
+
 describe('Was keine Einstellung ist (E131, E136)', () => {
   it.each(['sidebarWidth', 'core.sidebarWidth', 'agentApiAccess', APP_FILES.workflowPolicy, 'agent-api/clients.json'])(
     '%s bleibt draußen: `unknown-key`, auch für den Besitzer und wenn es in der Datei steht',
