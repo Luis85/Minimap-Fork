@@ -62,10 +62,6 @@ const ariaCurrent = computed(() => (props.current ? 'true' : undefined))
   text-align: start;
 }
 
-.question[aria-current='true'] {
-  background: var(--selected);
-}
-
 .question-title {
   max-width: 100%;
   overflow: hidden;

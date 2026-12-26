@@ -85,7 +85,12 @@ const sessionFilter = computed({
       <section v-for="section in sections" :key="section.id" :data-section="section.id">
         <h2 class="section-title">{{ t.interactions.section[section.id] }}</h2>
         <ul>
-          <li v-for="item in section.items" :key="item.interactionId" class="entry">
+          <li
+            v-for="item in section.items"
+            :key="item.interactionId"
+            class="entry"
+            :data-current="item.interactionId === current ? '' : undefined"
+          >
             <DecisionsEntry
               :item="item"
               :current="item.interactionId === current"
@@ -153,11 +158,11 @@ const sessionFilter = computed({
   color: var(--muted);
 }
 
-/* Zwischen den Einträgen mehr Luft als zwischen Frage und ihrer Session (`DecisionsEntry.vue`). */
+/* Zwischen den Einträgen mehr Luft als zwischen Frage und ihrer Session (`DecisionsEntry.vue`); dazu der Rand unter ihr. */
 ul {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 4px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -167,6 +172,13 @@ ul {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  padding-bottom: 6px;
+  border-radius: var(--radius-m);
+}
+
+/* Die gezeigte Frage: Die Markierung reicht bis unter ihre Session, sonst schnitte ihr Rand durch den Namen (REL-152). */
+.entry[data-current] {
+  background: var(--selected);
 }
 
 .no-matches {

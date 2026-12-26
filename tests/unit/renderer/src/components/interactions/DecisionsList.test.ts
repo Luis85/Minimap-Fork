@@ -195,3 +195,15 @@ describe('Liste der Seite „Entscheidungen“', () => {
     expect(link.attributes('aria-label')).toBe('Zur Session R3c')
   })
 })
+
+describe('Markierung der gezeigten Frage (REL-152)', () => {
+  it('umfasst Frage und Session, denn beide gehören zu einem Eintrag', async () => {
+    const { wrapper } = await mountView([r2b, r3c])
+    await wrapper.findAll('.question')[1]!.trigger('click')
+    await flushPromises()
+    const marked = wrapper.findAll('li[data-current]')
+    expect(marked).toHaveLength(1)
+    expect(marked[0]!.find('[aria-current="true"]').exists()).toBe(true)
+    expect(marked[0]!.find('.session-link').exists()).toBe(true)
+  })
+})
