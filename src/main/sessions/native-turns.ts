@@ -1,3 +1,4 @@
+import type { HarnessRuntime } from '../ports/harness-runtime'
 import { randomUUID } from 'node:crypto'
 import { parse } from 'valibot'
 import type { NativeDraft } from '../../shared/contract/native'
@@ -17,6 +18,7 @@ import { startAllowed } from './native-recovery'
 type Conversation = NativeEntry['conversation']
 interface Parts extends ReturnType<typeof conversationAccess> {
   entry: NativeEntry
+  harness: HarnessRuntime
   provider: NativeAgentProvider
   writer: ReturnType<typeof nativeWriter>
   first: ReturnType<typeof nativeFirstMessage>
@@ -40,6 +42,7 @@ interface Parts extends ReturnType<typeof conversationAccess> {
 /** Vor und nach dem Warten prüfen: Ein anderer Turn kann den Auftrag bereits erledigt haben. */
 export function nativeTurns({
   entry,
+  harness,
   provider,
   writer,
   first,
@@ -105,7 +108,7 @@ export function nativeTurns({
     starting(true)
     try {
       if (!allowed(draft.options)) return denied()
-      const result = await startAllowed(provider, current(), draft.options)
+      const result = await startAllowed(harness, current(), draft.options)
       if ('reason' in result) return result
       const checked = await claim(draft.options.profile !== 'read-only', attended)
       if ('reason' in checked) return checked
@@ -158,7 +161,7 @@ export function nativeTurns({
     }
     // Ab hier kann der Auftrag beim Anbieter ankommen: Ein Speicherfehler danach ist ungewiss (D22).
     handover?.()
-    const result = await provider.start({
+    const result = await harness.start({
       sessionId,
       runId: expected,
       config: { ...options, cwd: entry.cwd },

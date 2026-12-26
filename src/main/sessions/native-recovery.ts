@@ -80,7 +80,7 @@ export function reattached(after: NativeSnapshot, before: NativeSnapshot): Nativ
 }
 
 export async function startAllowed(
-  provider: NativeAgentProvider,
+  provider: Pick<NativeAgentProvider, 'connection' | 'capabilities'>,
   snapshot: NativeSnapshot,
   options: NativeDraft['options']
 ): Promise<NativeReply<true>> {

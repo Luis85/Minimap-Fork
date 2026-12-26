@@ -63,6 +63,8 @@ function connectionOf(availability: OllamaAvailability): NativeConnection {
  */
 const features: NativeCapabilities['features'] = {
   stream: 'confirmed',
+  'system-prompt': 'confirmed',
+  'before-model-call': 'confirmed',
   interrupt: 'confirmed',
   resume: 'confirmed',
   sandbox: 'confirmed',

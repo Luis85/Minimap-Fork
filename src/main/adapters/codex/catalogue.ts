@@ -63,6 +63,8 @@ export async function codexCapabilities(
       profiles: ['read-only'],
       features: {
         stream: 'confirmed',
+        'system-prompt': 'unsupported',
+        'before-model-call': 'unsupported',
         interrupt: 'confirmed',
         steer: version === qualified ? 'confirmed' : 'unconfirmed',
         resume: 'confirmed',

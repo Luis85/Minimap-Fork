@@ -30,6 +30,8 @@ export const nativeConnection = v.variant('state', [
 export type NativeConnection = v.InferOutput<typeof nativeConnection>
 
 const feature = v.picklist([
+  'system-prompt',
+  'before-model-call',
   'stream',
   'no-tools',
   'interrupt',

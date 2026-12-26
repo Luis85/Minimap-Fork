@@ -3,6 +3,7 @@ import { applyNativeEvent, type NativeEvent, type NativeSnapshot } from '../../s
 import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-provider'
 import type { Disposable } from '../ports/disposable'
 import type { NativeFolders } from '../ports/native-folders'
+import { harnessRuntime } from './harness-runtime'
 import { nativeTurns } from './native-turns'
 import type { ContextFiles } from './native-context'
 import { nativeReads } from './native-reads'
@@ -57,6 +58,7 @@ export function createNativeConversation(
   let detaching: Promise<unknown> | undefined
   let finished: (() => void) | undefined
   const current = () => entry.conversation.snapshot
+  const harness = harnessRuntime(provider, () => lost())
   const writer = nativeWriter(ownership, current)
   const first = nativeFirstMessage(
     { entry, provider, writer, refresh, save },
@@ -86,6 +88,7 @@ export function createNativeConversation(
   function advance(confirmed: NativeEvent, next: NativeSnapshot) {
     const event = answers.settle(current(), confirmed)
     const compacted = compactions.note(event, current(), next)
+    harness.changed(next)
     entry.conversation.snapshot = next
     const transient = events.record(event)
     inspection.note(event)
@@ -248,6 +251,7 @@ export function createNativeConversation(
   }
 
   const start = nativeTurns({
+    harness,
     entry,
     provider,
     writer,
@@ -284,7 +288,7 @@ export function createNativeConversation(
         : undefined
     if (claim) interrupting = claim
     try {
-      const reply = await interruptRun(provider, current, refresh, lost, input)
+      const reply = await interruptRun(harness, current, refresh, lost, input)
       const state = current()
       if (by && 'value' in reply && state.phase === 'active' && state.runId === input.runId) writer.takeover(by)
       return reply
@@ -336,6 +340,7 @@ export function createNativeConversation(
     generation++
     closing = true
     release()
+    harness.dispose()
     events.dispose()
     attached = false
   }
