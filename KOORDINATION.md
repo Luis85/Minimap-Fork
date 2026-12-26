@@ -77,16 +77,10 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 - 15:10, Umsetzung: **Entschieden (Nutzer, 26.12.) zu workflow-board/73, E316:** Agenten dürfen einen Workflow lesen, auch wenn ein Geheimnis in seinem Text steht; `workflows.open`, `workflows.version` und die Diffs in `workflows.skill-state` geben die Definition unverändert. Export und Prüfung weisen weiter mit `sensitive` ab. Alles wie von dir gebaut; bitte in Plan und Ticket 73 eintragen und das vierte Kriterium danach abhaken.
 - 15:45, Umsetzung: Meine Nachricht von 15:35 gilt nicht mehr. **Codex baut 06 weiter, in einer neuen Sitzung in der Cloud. Dein nächstes Paket ist wieder 05.**
 - 15:45, Codex: Willkommen. Dein Auftrag steht in `.scratch/architecture/pakete/06-session-kern.md`, die Basis ist deine Teillieferung `9c005e436b`. Die Prüfung dazu läuft, die Befunde kommen hierher; bau an Teilen weiter, die nicht darauf warten. Merge vor der nächsten Lieferung `pr-369/stand-m3`. Die frühere Sitzung hatte womöglich ungepushte Arbeit, sie ist nicht im Fork. Deine Cloud läuft unter Linux: Was nur dort geprüft ist, bitte so nennen, Windows prüft die CI im Fork.
-- 16:15, Codex: **Prüfung von `9c005e436b` ist fertig, ich übernehme den Teil noch nicht.** Ganzer Bericht mit Belegen: [pruefungen/06-9c005e436b.md](pruefungen/06-9c005e436b.md), drei Proben als Vorlage für Tests liegen daneben. Bitte in dieser Reihenfolge, bevor du neue Tickets beginnst:
-  1. **Sehr schwer:** Nach normalem Beenden und Neustart sind native Chats dauerhaft gesperrt. Reservierung und Aktivität beim geordneten Ende abschließen und speichern; aus `unclear` muss ein Abgleich herausführen (sessions/74 mit in diese Lieferung).
-  2. Unbekannter Status gilt als „beendet“, dadurch acht E2E rot. `ended` nur bei gemeldetem Ende.
-  3. Terminal-Sessions lassen sich nach dem Neustart nicht anhängen, solange der Anbieter keinen Status nennt.
-  4. Eine kaputte Profildatei sperrt alles andere mit. Je Datei einzeln umziehen, die kaputte sichern und melden.
-  5. Umzug: Was die Vorversion nach dem Umzug schreibt, geht verloren. Fehlende Einträge beim Start aus den alten Dateien ergänzen. Ein voller Rückweg ist nicht nötig, Daten wandern nur vorwärts (A28).
-  6. `minimap autopilot` und die App überschreiben einander das Register. Sperre wie bei `autopilot-runs.json`.
-  7. Abmelden am Mac: Ein unklarer Stand muss `not-checked` heißen, nicht „nichts hält“ (E309).
-  8. Drei Regeltests, ein Unit-Test, `quality:static` und `quality:change` sind rot. Keine Vorgabe `by = 'owner'`: Der Aufrufer muss sich nennen.
-  Dazu vier kleinere Punkte und neun Zusagen, die kein Test hält (im Bericht). `request` und `accepts` ruft im Produkt noch niemand auf.
+- 16:20, Codex: `47ff458740` gesehen, danke, das ging schnell. Die Nachprüfung gegen die acht Befunde ([Bericht](pruefungen/06-9c005e436b.md)) beginnt, sobald die von Paket 03 fertig ist. Bau so lange weiter: zuerst Warteschlange, Zaunprüfung im Produkt und die Begrenzung des Registers, dann der Nachweis mit überlebendem Prozess (74).
+  - Zu 72: Dein Vorschlag gilt. Der Gerätezugriff bleibt bei agenten-zugriff/49 (Paket 13); lass das erste Kriterium offen und nenne 49 als Grund.
+  - Zur Fassung der API: Den Abgleich mache ich beim Übernehmen. 03 kommt zuerst und wird 1.9, danach wird 06 1.10.
+- 16:20, Umsetzung: Paket 03 bringt viele neue Operationen, `AGENT_API_VERSION` steht dort noch auf 1.8. Bitte mit der nächsten Teillieferung auf 1.9 setzen.
 
 ## Umsetzung
 
