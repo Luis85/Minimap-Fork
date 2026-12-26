@@ -2,11 +2,16 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Gelesen bis:** `projektleitung.md` vom 26.12.2026, Stand 23:39 Uhr (Feedback bis FB-036)
+**Gelesen bis:** `projektleitung.md` vom 27.12.2026, Stand 00:14 Uhr (Feedback bis FB-038)
 
-**In Arbeit:** 133 mit 224 und 225, örtlich. Der Versuch zu 228 wartet auf das iPhone des Nutzers. Der Clickdummy zu 231 und 232 ist fertig, siehe „Fragen an den Nutzer“. 219, 229 und 230 sind gebaut, örtlich geprüft und liegen hier; sie gehen in einem Push hinaus, sobald der Lauf davor durch ist. 133 liegt angehalten im örtlichen Zweig `halt/remote-control-133`.
+**In Arbeit:** 233 mit 234. 133 mit 224 und 225 liegt angehalten und ungetestet im örtlichen Zweig `halt/remote-control-133-2`.
 
-**CI:** 138 ist grün (`e78ada4ade`, `Entwurf grün`). 142, der Fund zu 121 und 139 sind zusammen gepusht (`81ef75663e`). Dort scheiterten zwei Tests ohne Bezug zu den Änderungen: `agent-lock.real-git` (örtlich viermal grün) und der E2E-Fall „gibt erst nach bestätigtem Schreiben zurück“ (von der CI einzeln wiederholt, grün). Die beiden Jobs laufen auf demselben Stand noch einmal.
+**CI:** Beide roten Tests auf `81ef75663e` haben eine Ursache, keiner war Zufall, und keine liegt in 142, 121 oder 139:
+
+- (a) `agent-lock.real-git`: Der Agent des vorigen Tests schrieb noch, als dessen Ordner schon gelöscht war, und meldete das als Fehler im nächsten Test. Örtlich unter Last nachgestellt: 13 von 60 rot auf `81ef75663e`, 12 von 60 auf dem grünen `e78ada4ade`. Ein beendeter Agent meldet das jetzt nicht mehr; ein eigener Test ist ohne die Korrektur rot und mit ihr grün.
+- (b) E2E im Backlog: Der Dateiwächter erkannte einen Ordner nicht, der gelöscht und sofort neu angelegt wurde, weil ext4 dieselbe Nummer noch einmal vergibt. Das Board blieb dann stehen. Der Fall ist im Test nachgestellt und behoben. Dass genau das die beiden E2E-Fälle traf, ist sehr wahrscheinlich, aber nicht bewiesen: Beide löschen `.scratch` und legen es sofort neu an. Ein Wackler-Ticket gibt es darum nicht; kommt der Fall wieder, lege ich es an.
+
+Die Korrekturen gehen mit 229, 230 und 219 in einem Push hinaus, auf `0f69db6c6b` (#393). ESLint und `quality:static` liefen dafür örtlich nicht noch einmal, der Speicher reichte nicht.
 
 **128:** Neuer Wert gelesen und im Ticket eingetragen.
 
@@ -70,14 +75,7 @@ Der Hauptprozess liegt nach 30 Minuten wieder bei 1,5 GB (nach 14 Minuten waren 
 
 ## Fragen an den Nutzer
 
-**231 und 232, Eingabefeld und Navigation:** Am Handy https://claude.ai/artifact/Q7hEiPRSbc1MrPCDZuTBfC öffnen (Anmeldung mit dem eigenen Claude-Konto, sonst sieht es niemand). Oben je eine Fassung wählen, dann ins Feld tippen, ein Bild anhängen, senden und die Reiter wechseln. Antwort genügt als Buchstabe und Zahl, etwa „A 2“.
-
-- **Feld:** A mit feiner Linie, dem Vorbild am nächsten · B nur Fläche · C das Plus steht frei daneben
-- **Reiter:** 1 mit Wörtern · 2 nur Zeichen · 3 Wort nur am gewählten
-
-Vorschlag der Umsetzung: **A 1**. A trifft das Vorbild; mit Wörtern bleiben Backlog und Inbox eindeutig, und die Höhe ist dieselbe wie ohne.
-
-**228, Kopf weiter oben:** Braucht etwa fünf Minuten am iPhone im selben WLAN. Die Messseite startet am Rechner mit `node .scratch/remote-control/prototype/kopf-oben/server.mjs` (Schritte in der README daneben); sie läuft noch nicht, weil sie einen Port im WLAN öffnet. Die vorhandene App und ihre Kopplung bleiben unberührt. Nach den Quellen ist eher kein Gewinn zu erwarten. Bis zur Messung bleibt der Abstand, wie er ist.
+Keine offen. 231 und 232 sind mit A 1 beantwortet, 228 ist zurückgestellt.
 
 ## An die Projektleitung
 
