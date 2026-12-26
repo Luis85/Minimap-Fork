@@ -187,7 +187,8 @@ describe('ohne Zeile keine Stufe (Leitsatz)', () => {
     app.file.failWrites = true
     expect(await app.call(agentAccess.grant, card(holder))).toEqual({ reason: 'not-recorded' })
     await expect(app.call(agentAccess.setPreGrant, { holder, level: 'see' })).rejects.toThrow('Nicht erteilt')
-    expect(await app.cli(['token', 'grant', '--name', 'Codex'])).toMatchObject({ reason: 'write-failed' })
+    for (const command of [['grant'], ['create', '--folder', run.folder]])
+      expect(await app.cli(['token', ...command, '--name', 'Codex'])).toMatchObject({ reason: 'not-recorded' })
     expect(await app.call(clientTokens.create, { name: 'Neu' })).toEqual({ reason: 'write-failed' })
     expect(app.tokenFile.written()).not.toContain('Neu')
     expect(await app.call(agentAccess.list)).toMatchObject({ grants: [], requests: [{ holder, level: 'see' }] })
@@ -226,7 +227,7 @@ describe('ohne Zeile keine Stufe (Leitsatz)', () => {
     await app.call(agentAccess.grant, card(holder))
     const grant = () => app.cli(['token', 'grant', '--name', 'Codex'])
     app.file.failWrites = true
-    expect(await grant()).toMatchObject({ ok: false, reason: 'write-failed' })
+    expect(await grant()).toMatchObject({ ok: false, reason: 'not-recorded' })
     expect(await app.call(agentAccess.list)).toMatchObject({ grants: [{ level: 'see', until: expect.any(Number) }] })
     app.file.failWrites = false
     expect(await grant()).toMatchObject({ ok: true })

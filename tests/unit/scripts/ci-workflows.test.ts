@@ -172,7 +172,7 @@ describe('macOS und Windows sparsam (infrastructure/22, infrastructure/23)', () 
   })
 
   it('prüft Node 26 mit Typen und Unit-Tests ohne Coverage, im Pull Request nur bei neuen Abhängigkeiten', () => {
-    expect(runList(checks, 'node26')).toEqual(['npm run typecheck', 'npx vitest run'])
+    expect(runList(checks, 'node26')).toEqual(['npm run typecheck', 'npx vitest run --shard="$TEIL/$TEILE"'])
     expect(checks['node26']?.steps.find(({ uses }) => uses === './.github/actions/setup')?.with).toEqual({
       'node-version': 26
     })

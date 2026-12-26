@@ -274,7 +274,7 @@ describe('Wege mit zwei Folgen', () => {
     const app = await started(file)
     const create = ['token', 'create', '--folder', '.', '--name', 'Skript', '--level', 'see']
     expect(
-      await linesOf(app, async () => expect(await app.cli(create)).toMatchObject({ reason: 'write-failed' }))
+      await linesOf(app, async () => expect(await app.cli(create)).toMatchObject({ reason: 'not-recorded' }))
     ).toMatchObject([
       { kind: 'token-created', way: 'cli-create' },
       { kind: 'token-revoked', way: 'cli-create' }
