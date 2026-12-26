@@ -22,7 +22,7 @@ Geprüft: `1c836db3d9cfff7b6806060a637fa3f148aaed00` (`pr-369/workflow-board-68`
 
 Das Fenster hat eigene Einträge im Vertrag und eigene Routen auf demselben Dienst. Die zweite Hälfte der Hypothese, „eine neue Fähigkeit wird nur einmal gebaut“, ist damit für das Fenster nicht belegt. Der Plan sagt das.
 
-**M2-80 (P2, owner umbau):** Unter „Unterschiede, die bleiben“ fehlt: Das Fenster legt Bugs mit Angaben (was passiert, was erwartet, Schritte) und Bildern an, die Operation nur Titel, Art und einen Absatz Text (`src/shared/contract/workflow.ts:316`, `work-with-the-board.ts:107`). Und ohne Fenster kennt der Kern die Worktrees nicht (`worktreesKnown: false`), eine Nummer kann doppelt werden. Ebenso, dass die CLI für das Ticket ohne Feature schon einmal eigenen Code hatte.
+**M2-80 (P2, owner umbau, behoben in `6ade30534ff79521b28d1e14414d456d31cb20e3`, nur eine Zeile im Plan):** Unter „Unterschiede, die bleiben“ fehlt: Das Fenster legt Bugs mit Angaben (was passiert, was erwartet, Schritte) und Bildern an, die Operation nur Titel, Art und einen Absatz Text (`src/shared/contract/workflow.ts:316`, `work-with-the-board.ts:107`). Und ohne Fenster kennt der Kern die Worktrees nicht (`worktreesKnown: false`), eine Nummer kann doppelt werden. Ebenso, dass die CLI für das Ticket ohne Feature schon einmal eigenen Code hatte.
 
 ## Für die Entscheidung über die Schritte 5 bis 11
 

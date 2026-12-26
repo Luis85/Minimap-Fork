@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-26T04:26:42Z",
+  "updated": "2026-12-26T04:30:50Z",
   "state": "wartet",
   "doing": "wartet auf M2-77 und die CI",
   "session": "https://claude.ai/code/session_012v81oZgi1TnNqAFCp8jAYm",
@@ -232,7 +232,7 @@
       "id": "workflow-board-68",
       "review": {
         "verdict": "hält",
-        "commit": "1c836db3d9cfff7b6806060a637fa3f148aaed00"
+        "commit": "6ade30534ff79521b28d1e14414d456d31cb20e3"
       }
     }
   ],
@@ -1477,7 +1477,8 @@
         ".scratch/architecture/specs/zielarchitektur.md"
       ],
       "owner": "umbau",
-      "state": "offen"
+      "state": "erledigt",
+      "commit": "6ade30534ff79521b28d1e14414d456d31cb20e3"
     }
   ],
   "questions": [
