@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-26T08:01:11Z",
+  "updated": "2026-12-26T08:16:24Z",
   "state": "arbeitet",
-  "doing": "prüft das Akten-Bündel 3 (M2-86, 3c24be736); wartet auf die Antwort des Nutzers zu M2-83",
+  "doing": "prüft agenten-zugriff/54 auf stand-m3 824affba3; das Akten-Bündel 3 hält wegen M2-96; wartet auf die Antwort des Nutzers zu M2-83",
   "session": "https://claude.ai/code/session_012v81oZgi1TnNqAFCp8jAYm",
   "packages": [
     {
@@ -268,6 +268,13 @@
       "review": {
         "verdict": "frei",
         "commit": "d7172f3898992e4ff3452391d093f4fb31264eb4"
+      }
+    },
+    {
+      "id": "befunde-akten-gesamt-3",
+      "review": {
+        "verdict": "hält",
+        "commit": "3c24be736026208386d23199836d466cd02ff560"
       }
     }
   ],
@@ -1608,7 +1615,8 @@
         "src/main/pull-requests/files.ts"
       ],
       "owner": "improvement",
-      "state": "offen"
+      "state": "erledigt",
+      "commit": "3c24be736026208386d23199836d466cd02ff560"
     },
     {
       "id": "M2-87",
@@ -1716,6 +1724,18 @@
       "rule": "Hilfsdateien tauchen nicht in git status auf (M2-59)",
       "files": [
         ".gitignore"
+      ],
+      "owner": "improvement",
+      "state": "offen"
+    },
+    {
+      "id": "M2-96",
+      "package": "befunde-akten-gesamt-3",
+      "severity": "P1",
+      "title": "Regeltest rot: Die Zählung der Fragen nach dem Datenordner in files.ts stimmt nicht mehr (4 statt 3)",
+      "rule": "Jeder Weg durch die Regel ist gezählt (agenten-zugriff/65)",
+      "files": [
+        "tests/lint/wege-in-den-auftrag.test.ts"
       ],
       "owner": "improvement",
       "state": "offen"
