@@ -53,6 +53,8 @@ export const remoteItems = {
   /** Wohin der Draft-PR einer Idee ginge. */
   place: '/place/',
   pull: '/pull/',
+  /** Derselbe Pull Request, ohne auf die Plattform zu warten. */
+  pullAtOnce: '/pull-at-once/',
   pullSessions: '/pull-sessions/',
   inboxChat: '/inbox-chat/',
   /** Projekt und Agent, wie `agentPath` sie schreibt. */

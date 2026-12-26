@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** In der Übersicht: welche Prüfungen fehlschlugen, und der Weg zu ihnen. */
+/** In der Übersicht: welche Prüfungen fehlschlugen, und der Weg zu ihnen. Ohne Namen laden sie noch. */
 import AppIcon from '../../../components/ui/AppIcon.vue'
 import { useRemoteText } from '../../composables/use-remote-text'
 
@@ -11,8 +11,8 @@ const t = useRemoteText()
 <template>
   <button type="button" class="row-button failed" @click="$emit('open')">
     <span class="text"
-      ><span class="bad">{{ t.pulls.failedChecks(names.length) }}</span
-      ><span class="names">{{ names.join(', ') }}</span></span
+      ><span class="bad">{{ names.length ? t.pulls.failedChecks(names.length) : t.pulls.ci.failed }}</span
+      ><span class="names">{{ names.join(', ') || t.loading }}</span></span
     >
     <AppIcon name="right" />
   </button>

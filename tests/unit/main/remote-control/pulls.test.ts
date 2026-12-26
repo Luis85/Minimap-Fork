@@ -213,6 +213,59 @@ describe('im Hauptprozess', () => {
     expect(read).toHaveBeenCalledTimes(3)
   })
 
+  it('zeigt beim Öffnen sofort, was da ist: erst aus Git, danach den letzten Stand mit seinem Alter', async () => {
+    const { pulls, read } = computer()
+    const id = (await pulls.list()).rows[0]!.id
+    const onGitHub = glance('x', { platform: 'github', number: 7 })
+    const whole: PrView = { ...view, head: 'a', checks: [{ name: 'Lint', state: 'passed' }] }
+    const { comments: _comments, ...fromGit } = view
+    // GitHub antwortet nie.
+    read.mockImplementation(({ local }) =>
+      local ? Promise.resolve({ value: { glance: onGitHub, view: { ...fromGit, head: 'a' } } }) : new Promise(() => {})
+    )
+    void pulls.read(id)
+    expect(await pulls.readAtOnce(id)).toMatchObject({ pending: true, view: { description: 'Export', branch: 'csv' } })
+
+    const second = computer()
+    await second.pulls.list()
+    second.read.mockResolvedValue({ value: { glance: onGitHub, view: whole } })
+    await second.pulls.read(id)
+    expect(await second.pulls.readAtOnce(id)).not.toHaveProperty('pending')
+    second.clock.advance(120_000)
+    expect(await second.pulls.readAtOnce(id)).toMatchObject({ pending: true, agoMs: 120_000, view: { head: 'a' } })
+    expect(second.read).toHaveBeenCalledOnce()
+  })
+
+  it('ergänzt ohne GitHub die letzten Prüfungen, aber nie die eines anderen Commits', async () => {
+    const { pulls, read, clock } = computer()
+    const id = (await pulls.list()).rows[0]!.id
+    const checks: PrView['checks'] = [{ name: 'Lint', state: 'passed' }]
+    const { comments: _comments, ...fromGit } = view
+    const answer = (part: Partial<PrView>) => ({ value: { glance: glance('x'), view: { ...fromGit, ...part } } })
+    read.mockResolvedValueOnce(answer({ head: 'a', checks, comments: { items: [], total: 0 } }))
+    await pulls.read(id)
+    clock.advance(60_000)
+    read.mockResolvedValueOnce(answer({ head: 'a', problem: 'offline' }))
+    expect(await pulls.read(id)).toMatchObject({ agoMs: 60_000, view: { checks, problem: 'offline' } })
+    clock.advance(60_000)
+    read.mockResolvedValueOnce(answer({ head: 'b', problem: 'differs' }))
+    const other = await pulls.read(id)
+    expect(other).toMatchObject({ view: { head: 'b', problem: 'differs' } })
+    expect(other).not.toHaveProperty('view.checks')
+    expect(other).not.toHaveProperty('agoMs')
+  })
+
+  it('vergisst den gemerkten Stand mit einer Übergabe', async () => {
+    const { pulls, read, hand } = computer()
+    const id = (await pulls.list()).rows[0]!.id
+    read.mockResolvedValue({ value: { glance: glance('x'), view: { ...view, head: 'a', checks: [] } } })
+    await pulls.read(id)
+    await pulls.hand({ pull: id, move: 'give' }, () => true)
+    expect(hand).toHaveBeenCalledOnce()
+    await pulls.readAtOnce(id)
+    expect(read).toHaveBeenLastCalledWith({ root: '/shop', id: 'github-org-shop', local: true })
+  })
+
   it('unterscheidet „gerade nicht lesbar“ und „nicht mehr da“', async () => {
     const { pulls, read } = computer()
     const [id, other] = (await pulls.list()).rows.map((row) => row.id) as [string, string]
@@ -325,6 +378,8 @@ describe('über den Server', () => {
     const list = await call('/pulls')
     const { rows } = v.parse(remotePullList, JSON.parse(list.data))
     const answer = await call('/pull/' + rows[0]!.id)
+    expect((await call('/pull-at-once/' + rows[0]!.id)).status).toBe(200)
+    expect((await call('/pull-at-once/' + crypto.randomUUID())).status).toBe(404)
     expect([list.status, answer.status]).toEqual([200, 200])
     expect(v.parse(remotePullAnswer, JSON.parse(answer.data))).toMatchObject({
       row: { id: rows[0]!.id, title: 'github-org-shop' },

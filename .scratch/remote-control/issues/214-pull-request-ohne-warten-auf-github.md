@@ -52,3 +52,10 @@ Der Nutzer am 26.12.2026: Die Seiten für Backlog und Pull Requests sind „gef�
 
 - 26.12.2026, Feedback: Annahme: Mit „Integrationen“ ist vor allem GitHub gemeint. Für Azure DevOps soll dieselbe Trennung gelten; dieser Weg ist nicht untersucht.
 - 26.12.2026, Projektleitung: angenommen, nach 208 und vor 213.
+- 26.12.2026, Umsetzung: gebaut. Das Handy fragt beim Öffnen zuerst `/pull-at-once/` und danach wie bisher `/pull/`. Der erste Weg fragt GitHub nie: Er nennt den letzten vollen Stand mit Alter, sonst den aus Git (`src/main/remote-control/pull-views.ts`). Gemerkt wird je Pull Request am Rechner, nur im Speicher, höchstens 30, und gilt für fehlende Prüfungen nur beim selben Commit; eine Übergabe löscht ihn.
+  - Prüfungen und Diskussion scheitern jetzt einzeln (`reviewData`). Fehlt eins, gilt der Stand am Rechner nicht als Nachweis für eine Freigabe. Das sieht auch die Ansicht am Rechner: Sie zeigt dann, was da ist, mit dem Grund.
+  - Auch ein Pull Request, den der Rechner nur von GitHub kennt, behält ohne Netz seine Änderungen, wenn die Commits hier liegen.
+  - Das Alter steht im Kopf neben den Zuständen. Den Satz, was fehlt, zeigt die Übersicht; die übrigen Reiter nennen den Grund mit „Erneut versuchen“ an der Stelle.
+  - Die Leseposition hält `use-steady-scroll.ts`; ist die CI nach der Liste rot, steht ihr Platz schon vor den Namen fest.
+  - Azure DevOps nutzt denselben Weg; eigens geprüft ist das nicht. Dort kommen Prüfungen und Diskussion weiter in einem Aufruf.
+  - Von Hand offen: am iPhone mit langsamem oder getrenntem Netz des Rechners öffnen.

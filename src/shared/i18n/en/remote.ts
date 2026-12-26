@@ -373,6 +373,8 @@ export const remote = {
     noComments: 'No comments',
     noDiff: 'No diff available',
     notRead: 'Nothing read from the platform',
+    without: (parts: string[], reason: string): string =>
+      parts.length ? `Without ${new Intl.ListFormat('en').format(parts)}: ${reason}` : reason,
     problem: {
       limited: 'GitHub limit reached',
       offline: 'Platform not reachable',

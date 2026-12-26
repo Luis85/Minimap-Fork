@@ -76,6 +76,8 @@ export interface RemotePulls {
   sync(): Promise<object>
   /** Ohne diesen Pull Request in einem offenen Projekt nichts. */
   read(id: string): Promise<RemotePullAnswer | undefined>
+  /** Dasselbe, ohne auf die Plattform zu warten: der letzte Stand oder der aus Git (remote-control/214). */
+  readAtOnce(id: string): Promise<RemotePullAnswer | undefined>
   /** Seine laufenden Sessions; `startIn` nimmt der Server Geräten ohne das Recht zu starten. */
   sessions(id: string): Promise<RemotePullSessions | undefined>
   /** Übergabe an den Autopiloten und zurück (remote-control/23); braucht wie ein Start das Recht dazu. */

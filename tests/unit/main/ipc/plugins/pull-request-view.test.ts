@@ -8,6 +8,7 @@ import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
 import { newRecord, writeRecord } from '@src/main/pull-requests/records'
 import { pullRequestSessions } from '@src/main/ipc/plugins/pull-requests/sessions'
 import type { PullRequestGit } from '@src/main/ports/pull-request-git'
+import type { PullRequest } from '@src/shared/pull-requests'
 import { absolutePath, entryPath } from '@src/shared/brands'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { fakeGit } from '@tests/fakes/git'
@@ -18,8 +19,8 @@ import { startSwitched } from '@tests/support/switched-plugins'
 const root = absolutePath('/shop')
 const ticket = '.scratch/export/issues/04-csv.md'
 
-function setup() {
-  const pr = newRecord('pr-csv', {
+function setup(platform: PullRequest['platform'] = null) {
+  const record = newRecord('pr-csv', {
     title: 'CSV-Export',
     description: 'Exportiert Listen.',
     branch: 'csv',
@@ -27,8 +28,9 @@ function setup() {
     tickets: [ticket],
     contextId: 'a'
   })
-  const without = { ...pr, id: 'pr-ohne', branch: 'ohne' }
-  const done = { ...pr, id: 'pr-alt', branch: 'alt', merged: true }
+  const pr = { ...record, platform }
+  const without = { ...record, id: 'pr-ohne', branch: 'ohne' }
+  const done = { ...record, id: 'pr-alt', branch: 'alt', merged: true }
   const git = fakeGit()
   git.workflow.listWorktrees = async () => ({
     value: 'worktree /shop\nHEAD ' + 'a'.repeat(40) + '\nbranch refs/heads/csv\n\n'
@@ -106,6 +108,36 @@ it('zeigt ohne GitHub Beschreibung und Tickets mit Spalte und nennt den Grund', 
   })
   expect(remote.inspect).toHaveBeenCalledOnce()
   expect(await view()!.read({ root, id: 'fremd' })).toEqual({ reason: 'missing' })
+})
+
+it('öffnet einen Pull Request aus Git, auch wenn GitHub nie antwortet, und behält das ohne Netz', async () => {
+  const platform = { kind: 'github' as const, number: 7, url: '', draft: true, head: 'c'.repeat(40) }
+  const { view, remote } = setup({ ...platform, labels: [], author: 'kim', repository: 'org/shop' })
+  const compared = { head: 'c'.repeat(40), base: 'b'.repeat(40), commits: ['c CSV'], dirty: false }
+  const diff = 'diff --git a/a.ts b/a.ts\n--- a/a.ts\n+++ b/a.ts\n@@ -1 +1 @@\n-alt\n+neu\n'
+  const local = vi.fn<NonNullable<PullRequestGit['local']>>(async () => ({
+    value: { ...compared, diff, checks: [], comments: [] }
+  }))
+  Object.assign(remote, { local })
+  remote.inspect.mockImplementation(() => new Promise(() => {}))
+  const fromGit = {
+    description: expect.stringContaining('Exportiert Listen.'),
+    branch: 'csv',
+    head: compared.head,
+    tickets: { items: [{ name: 'export/04 CSV schreiben', state: 'Geschlossen' }], total: 1 },
+    files: { total: 1, added: 1, removed: 1 }
+  }
+  const atOnce = await view()!.read({ root, id: 'pr-csv', local: true })
+  expect(atOnce).toMatchObject({ value: { view: fromGit } })
+  expect(atOnce).not.toHaveProperty('value.view.problem')
+  expect(remote.inspect).not.toHaveBeenCalled()
+  // Liegen seine Commits nicht hier, fehlt das nicht: Die Plattform ist noch nicht gefragt.
+  local.mockResolvedValueOnce({ reason: 'no-diff' })
+  expect(await view()!.read({ root, id: 'pr-csv', local: true })).not.toHaveProperty('value.view.problem')
+  remote.inspect.mockResolvedValue({ reason: 'signed-out' })
+  expect(await view()!.read({ root, id: 'pr-csv' })).toMatchObject({
+    value: { view: { ...fromGit, problem: 'signed-out' } }
+  })
 })
 
 it('gleicht im Hintergrund ab, zählt die Tickets am Commit und lässt den Stand am Rechner gültig', async () => {

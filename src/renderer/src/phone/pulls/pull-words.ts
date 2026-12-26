@@ -30,6 +30,17 @@ export const failedNames = (checks: PrView['checks']): string[] =>
 export const pullNumber = ({ number, platform = 'github' }: Pick<RemotePull, 'number' | 'platform'>) =>
   number === undefined ? undefined : prReference({ kind: platform, number })
 
+/** Was von der Plattform fehlt, nach seinem Reiter. */
+export const missingParts = ({
+  files,
+  checks,
+  comments
+}: Pick<PrView, 'files' | 'checks'> & { comments?: unknown }) => [
+  ...(files ? [] : (['changes'] as const)),
+  ...(checks ? [] : (['checks'] as const)),
+  ...(comments ? [] : (['discussion'] as const))
+]
+
 interface StateWord {
   text: string
   bad?: true

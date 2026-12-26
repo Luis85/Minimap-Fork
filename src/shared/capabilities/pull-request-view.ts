@@ -43,9 +43,12 @@ export const pullRequestView = defineCapability({
         reasons: ['busy'],
         sync: false
       }),
-      /** Die Einzelheiten; fragt GitHub, wenn der PR dort liegt. Was fehlt, begründet `problem`. */
+      /**
+       * Die Einzelheiten; fragt GitHub, wenn der PR dort liegt. Was fehlt, begründet `problem`. `local`: nur, was der
+       * Rechner hat, ohne auf die Plattform zu warten; was dort fehlt, ist dann kein Problem.
+       */
       read: method({
-        input: v.object({ root, id: v.string() }),
+        input: v.object({ root, id: v.string(), local: v.exactOptional(v.literal(true)) }),
         output: v.object({ glance: prGlance, view: prView }),
         reasons: ['busy', 'missing'],
         sync: false

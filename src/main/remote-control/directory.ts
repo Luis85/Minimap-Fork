@@ -276,6 +276,7 @@ export function directory(
       waiting: pulls.waiting,
       sync: pulls.sync,
       read: pulls.read,
+      readAtOnce: pulls.readAtOnce,
       sessions: pullSessions.list,
       hand: pulls.hand
     },

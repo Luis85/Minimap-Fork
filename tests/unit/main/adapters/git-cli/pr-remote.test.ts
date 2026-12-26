@@ -256,7 +256,16 @@ describe('Vollständiger Prüfstand vor Freigabe und Merge', () => {
     })
     const complete = gh.getMockImplementation()!
     gh.mockImplementation(async (args) => (args[3]?.includes('/check-runs') ? undefined : complete(args)))
-    expect(await client.inspect(repository, pr, local)).toEqual({ value: { ...local, remoteProblem: 'unavailable' } })
+    // Ohne die Prüfungen bleibt die Diskussion lesbar; als Nachweis für eine Freigabe zählt das nicht.
+    const partial = await client.inspect(repository, pr, local)
+    expect(partial).toMatchObject({ value: { diff: 'lokal', checks: [], messages: [{ body: 'Feedback' }] } })
+    expect(partial).toMatchObject({ value: { remoteProblem: 'unavailable' } })
+    expect(partial).not.toHaveProperty('value.checksPassed')
+    gh.mockImplementation(async (args) => (args[3]?.includes('/comments') ? undefined : complete(args)))
+    const silent = await client.inspect(repository, pr, local)
+    expect(silent).toMatchObject({ value: { runs: [{ name: 'CI' }], remoteProblem: 'unavailable' } })
+    expect(silent).not.toHaveProperty('value.messages')
+    expect(silent).not.toHaveProperty('value.checksPassed')
     gh.mockImplementation(async () => undefined)
     expect(await client.inspect(repository, pr, local)).toEqual({ value: { ...local, remoteProblem: 'signed-out' } })
   })

@@ -86,6 +86,8 @@ export function fakeComputer() {
   const pulls: RemotePullList = { rows: [], branches: [], projects: [] }
   /** Einzelheiten je Pull Request; `pending`: Der Rechner liest noch. */
   const pullViews = new Map<string, RemotePullAnswer | 'pending'>()
+  /** Was der Rechner ohne die Plattform hat; ohne Eintrag kann er das gerade nicht lesen. */
+  const pullsAtOnce = new Map<string, RemotePullAnswer>()
   /** Sessions je Pull Request; ohne Eintrag kennt der Rechner ihn nicht. */
   const pullSessions = new Map<string, RemotePullSessions>()
   /** Jede gelesene Adresse. */
@@ -220,6 +222,8 @@ export function fakeComputer() {
     if (ofPull !== undefined) return readPullSessions(ofPull)
     if (path === remotePaths.pulls) return Response.json(pulls)
     if (path === remotePaths.waiting) return readWaiting()
+    const atOnce = idIn(remoteItems.pullAtOnce, path)
+    if (atOnce !== undefined) return Response.json(pullsAtOnce.get(atOnce) ?? { reason: 'unavailable' })
     const view = pullViews.get(idIn(remoteItems.pull, path) ?? '')
     return view === 'pending' ? new Response('', { status: 202 }) : found(view, 404)
   }
@@ -310,6 +314,7 @@ export function fakeComputer() {
     open,
     pulls,
     pullViews,
+    pullsAtOnce,
     pullSessions,
     reads,
     offers,

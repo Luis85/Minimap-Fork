@@ -14,8 +14,8 @@ defineProps<{
   locked: boolean
   /** Die Frage des Autopiloten. */
   question: Pick<RemoteRequest, 'kind' | 'subject' | 'choices'> | undefined
-  /** Die Namen der Prüfungen, die fehlschlugen. */
-  failed: string[]
+  /** Die Namen der Prüfungen, die fehlschlugen; leer, solange nur bekannt ist, dass die CI rot ist. */
+  failed: string[] | undefined
   sessions: RemoteRow[]
 }>()
 defineEmits<{ hand: [move: 'take-back' | 'resume']; checks: []; open: [row: RemoteRow] }>()
@@ -34,7 +34,7 @@ const picked = defineModel<string>('picked', { required: true })
     />
   </div>
   <RequestCard v-if="question" v-model="picked" :request="question" />
-  <FailedChecks v-if="failed.length" :names="failed" @open="$emit('checks')" />
+  <FailedChecks v-if="failed" :names="failed" @open="$emit('checks')" />
   <PullSessions v-if="sessions.length" :sessions="sessions" @open="$emit('open', $event)" />
 </template>
 

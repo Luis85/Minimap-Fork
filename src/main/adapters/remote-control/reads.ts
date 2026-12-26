@@ -126,7 +126,7 @@ async function readEarlier(rest: string, scope: RequestScope) {
 }
 
 async function readItem(url: string, response: ServerResponse, scope: RequestScope) {
-  const { events, chat, history, offer, place: target, pull, pullSessions, inboxChat, agent } = remoteItems
+  const { events, chat, history, offer, place: target, pull, pullAtOnce, pullSessions, inboxChat, agent } = remoteItems
   const topic = idIn(events, url)
   if (topic !== undefined) return changes(response, topic, scope)
   const session = idIn(chat, url)
@@ -143,6 +143,8 @@ async function readItem(url: string, response: ServerResponse, scope: RequestSco
   if (thread !== undefined) return readOffered(scope, scope.chat.inbox, () => scope.chat.inbox.read(thread))
   const profile = idIn(agent, url)
   if (profile !== undefined) return readAgent(profile, scope)
+  const atOnce = idIn(pullAtOnce, url)
+  if (atOnce !== undefined) return readOffered(scope, scope.chat.pulls, () => scope.chat.pulls.readAtOnce(atOnce))
   const id = idIn(pull, url)
   return id === undefined ? scope.finish(404) : readOffered(scope, scope.chat.pulls, () => scope.chat.pulls.read(id))
 }

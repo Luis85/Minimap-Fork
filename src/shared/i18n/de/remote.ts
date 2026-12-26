@@ -401,6 +401,8 @@ export const remote = {
     noComments: 'Keine Kommentare',
     noDiff: 'Kein Diff verfügbar',
     notRead: 'Kein Stand der Plattform',
+    without: (parts: string[], reason: string): string =>
+      parts.length ? `Ohne ${new Intl.ListFormat('de').format(parts)}: ${reason}` : reason,
     /** Warum Angaben fehlen (`PrView.problem`). */
     problem: {
       limited: 'GitHub-Limit erreicht',

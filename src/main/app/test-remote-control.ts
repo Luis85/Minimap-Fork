@@ -56,6 +56,7 @@ async function runProbe(window: BrowserWindow, title: string, t: ReturnType<type
       waiting: async () => ({ pulls: [], red: [] }),
       sync: async () => ({}),
       read: async () => undefined,
+      readAtOnce: async () => undefined,
       sessions: async () => undefined,
       hand: async () => ({ reason: 'missing' })
     },

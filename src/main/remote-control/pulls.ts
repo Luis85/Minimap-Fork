@@ -11,13 +11,13 @@ import type { PrGlance } from '../../shared/pull-request-view'
 import type { HandoverMove, HandoverRefusal } from '../../shared/pull-request-handover'
 import { pullNeedsYou, type RemoteBranch, type RemoteHanded, type RemotePull } from '../../shared/remote/pulls'
 import { shortMemory } from '../../shared/util/short-memory'
+import { pullViews } from './pull-views'
 import type { RemotePulls } from '../ports/remote-control'
 import type { PullHandover, PullViews } from './sources'
 import type { remoteSessions } from './visible-sessions'
 
 type Listed = Awaited<ReturnType<PullViews['list']>>
 type ProjectRow = Awaited<ReturnType<RemotePulls['list']>>['projects'][number]
-type Read = Awaited<ReturnType<PullViews['read']>>
 
 interface PullsParts {
   source: () => PullViews | undefined
@@ -48,10 +48,6 @@ const unavailable = { reason: 'unavailable' } as const
 const LIST_FRESH_MS = 5_000
 /** So oft sieht der Rechner nach, solange das Handy das Backlog nicht zeigt; wie für die Autopiloten (ADR 0050). */
 const GLANCE_MS = 5 * 60_000
-/** Einzelheiten kosten mehrere Aufrufe bei der Plattform. */
-const VIEW_FRESH_MS = 30_000
-/** Kurz, damit ein neuer Versuch wirklich neu fragt, und lang genug, dass ein wartendes Handy die Antwort noch abholt. */
-const PROBLEM_FRESH_MS = 3_000
 
 export function remotePulls(parts: PullsParts) {
   const { source, handover, renewed, handToAutopilot, worked, remote, current, nameOf, now } = parts
@@ -59,10 +55,7 @@ export function remotePulls(parts: PullsParts) {
   const targets = new Map<string, PullTarget>()
   const readAfresh = () => ({
     lists: shortMemory<Listed>(() => LIST_FRESH_MS, now),
-    views: shortMemory<Read>((read) => {
-      const problem = 'value' in read ? read.value.view.problem : read.reason
-      return !problem || problem === 'differs' ? VIEW_FRESH_MS : PROBLEM_FRESH_MS
-    }, now)
+    views: pullViews(now)
   })
   let memory = readAfresh()
   /** Wann zuletzt jemand Neues holen ließ. */
@@ -201,17 +194,19 @@ export function remotePulls(parts: PullsParts) {
     return now && now.root !== before?.root ? work(now) : undefined
   }
 
-  async function readAt(id: string, target: PullTarget): ReturnType<RemotePulls['read']> {
+  async function readAt(id: string, target: PullTarget, part: 'full' | 'atOnce'): ReturnType<RemotePulls['read']> {
     const offer = source()
     if (!offer) return
-    const { root, pull } = target
-    const answer = await memory.views(JSON.stringify([root, pull]), () =>
-      offer.read({ root, id: pull }).catch(() => unavailable)
-    )
+    const answer = await memory.views[part](offer, target)
     if (!targetOf(id)) return
     if ('value' in answer) {
-      const { glance, view } = answer.value
-      return pullDetails(pullRow(id, target.project, glance, now()), view, now())
+      const { value, at: since, pending } = answer
+      const details = pullDetails(pullRow(id, target.project, value.glance, now()), value.view, now())
+      return {
+        ...details,
+        ...(since !== undefined && { agoMs: Math.max(0, now() - since) }),
+        ...(pending && { pending })
+      }
     }
     const { reason } = answer
     return reason === 'missing' ? undefined : { reason }
@@ -267,6 +262,7 @@ export function remotePulls(parts: PullsParts) {
         asks.filter(({ handover: state }) => (state === 'question') === question).map(({ id }) => id)
       return { pulls: idsOf(true), red: idsOf(false) }
     },
-    read: (id: string) => at(id, (target) => readAt(id, target))
+    read: (id: string) => at(id, (target) => readAt(id, target, 'full')),
+    readAtOnce: (id: string) => at(id, (target) => readAt(id, target, 'atOnce'))
   }
 }

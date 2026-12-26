@@ -334,7 +334,7 @@ describe('Pull Request', () => {
     expect(page.get('.view .notice').text()).toContain(word)
     expect(page.get('[role="tabpanel"]').text()).toContain('export/04 CSV schreiben')
     await click(page, 'Prüfungen')
-    expect(page.get('[role="tabpanel"]').text()).toBe('Kein Stand der Plattform')
+    expect(page.get('[role="tabpanel"]').text()).toMatch(new RegExp('^' + word))
     csv()
     await click(page, 'Erneut versuchen')
     expect(page.find('.view .notice').exists()).toBe(false)
