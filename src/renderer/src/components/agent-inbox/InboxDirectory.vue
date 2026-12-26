@@ -7,7 +7,7 @@ import { useInboxDelivery } from '../../stores/inbox-delivery'
 import { useInboxAgents } from '../../stores/inbox-agents'
 import { useInboxAccess } from '../../stores/inbox-access'
 import { isOpenWork } from '../../agent-inbox/agent-work'
-import { agentStatusText } from '../../agent-inbox/agent-why'
+import { agentListStatusText, agentStatusText } from '../../agent-inbox/agent-why'
 import { displayState, providerName } from '../../agent-inbox/profiles'
 import { isOpenDelivery } from '../../agent-inbox/delivery-state'
 import type { InboxGrant } from '../../../../shared/agent-inbox/access'
@@ -55,6 +55,7 @@ function entry(agent: AgentProfile) {
   const busy = pending.some((d) => d.status === 'running' || d.reason === 'claimed')
   const own = store.snapshot.profiles.some((p) => p.id === agent.id) ? undefined : agents.of(agent.id)
   const mailbox = agent.provider === 'mailbox'
+  const shipped = t.value.agentMessages.shipped
   const status = displayState(
     agent,
     delivery.snapshot.settings.paused || !!delivery.snapshot.pausedAgents?.includes(agent.id),
@@ -67,9 +68,12 @@ function entry(agent: AgentProfile) {
     status,
     // Der Status eines Minimap-Agenten kommt aus seiner Laufzeit, nicht aus der Zustellung der Inbox.
     own,
-    statusText: own
-      ? agentStatusText(own, words.value.minimapAgent, t.value.agentMessages.shipped)
-      : words.value.availability[status],
+    ...(own
+      ? {
+          statusText: agentStatusText(own, words.value.minimapAgent, shipped),
+          listText: agentListStatusText(own, words.value.minimapAgent, shipped)
+        }
+      : { statusText: words.value.availability[status], listText: words.value.availability[status] }),
     mailbox,
     count: pending.length + (own?.work?.filter(isOpenWork).length ?? 0),
     provider: temporary?.requested.provider ?? providerName(agent.provider, t.value)
@@ -148,7 +152,7 @@ function write() {
           </td>
           <td>{{ row.provider }}</td>
           <td>{{ row.mailbox ? words.mailbox : t.inbox.involvement[row.agent.activation] }}</td>
-          <td><span class="state" :data-state="row.own?.status ?? row.status">{{ row.statusText }}</span></td>
+          <td><span class="state" :data-state="row.own?.status ?? row.status">{{ row.listText }}</span></td>
         </tr>
       </tbody>
     </InboxDataTable>

@@ -26,3 +26,17 @@ export function agentStatusText(
   if (status === 'waiting' && brainStop && brainStop !== 'signed-out') return replies.unavailable(brainStop)
   return fault ? words.step(words.status[status], faults[fault]) : words.status[status]
 }
+
+/**
+ * Derselbe Status in der Liste des Verzeichnisses: Dort gibt es den Knopf zum Anmelden nicht, darum steht auch
+ * „Abgemeldet“ als Grund hinter „Wartet“ (REL-152).
+ */
+export function agentListStatusText(
+  overview: Parameters<typeof agentStatusText>[0],
+  words: Words,
+  shipped: Messages['agentMessages']['shipped']
+): string {
+  const text = agentStatusText(overview, words, shipped)
+  const signedOut = overview.status === 'waiting' && overview.brainStop === 'signed-out'
+  return signedOut ? words.step(text, shipped.faults['signed-out']) : text
+}

@@ -61,6 +61,8 @@ describe('Mitgelieferter Agent im Verzeichnis', () => {
   it('zeigt ohne Big-Brain Status, „Warum?“ und das Angebot, den Anbieter anzumelden, sonst nichts zum Ändern', async () => {
     const { wrapper, row } = await directory(waiting)
     expect(row().text()).toContain('Wartet')
+    // Die Liste hat keinen Knopf zum Anmelden: Der Grund steht als Wort da (REL-152).
+    expect(row().get('.state').text()).toBe('Wartet: Abgemeldet')
     await row().get('button').trigger('click')
     const detail = wrapper.get('.agent-detail')
     expect(detail.get('[data-agent-status]').text()).toBe('Wartet')
