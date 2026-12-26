@@ -1,7 +1,7 @@
 import * as v from 'valibot'
 import { describe, expect, it } from 'vitest'
 import type { AccessRegister } from '@src/main/agent-api'
-import type { Caller } from '@src/shared/agent-api/caller'
+import type { HeldCaller } from '@src/shared/agent-api/caller'
 import { absolutePath, sessionIdSchema } from '@src/shared/brands'
 import {
   advance,
@@ -197,7 +197,7 @@ describe('Register der Zugriffe (agenten-zugriff/07)', () => {
   it('ein Zugriff des Agenten gilt in jeder seiner Sessions und endet mit dem Widerruf in allen', () => {
     const access = register()
     access.grant(agent, U, 'see')
-    const sessions = ['s-1', 's-2'].map((id): Caller => ({
+    const sessions = ['s-1', 's-2'].map((id): HeldCaller => ({
       kind: 'minimap-agent',
       agentId,
       environment: U,

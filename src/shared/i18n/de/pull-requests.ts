@@ -29,9 +29,21 @@ export const pullRequests = {
       syntax: 'Fehler im YAML des Kopfs',
       'duplicate-key': 'Schlüssel im Kopf doppelt',
       'second-document': 'Zweites YAML-Dokument im Kopf',
-      'not-kept': 'Beim Speichern ginge eine Angabe im Kopf verloren oder änderte sich'
+      'not-kept': 'Beim Speichern ginge eine Angabe im Kopf verloren oder änderte sich',
+      'no-head': 'Kein vollständiger Kopf zwischen zwei Zeilen ---',
+      'too-large': 'Datei oder Kopf zu groß',
+      unreadable: 'Datei nicht lesbar',
+      'not-valid': 'Angabe im Kopf fehlt oder ist ungültig',
+      'other-id': 'ID im Kopf passt nicht zum Dateinamen',
+      'newer-version': 'Fassung des Datensatzes neuer als diese Version von Minimap'
     },
-    line: (line: number) => `gemeldet in Zeile ${line}`
+    line: (line: number) => `gemeldet in Zeile ${line}`,
+    newer: {
+      short: 'Datensatz zu neu, nichts speicherbar',
+      title: 'Datensatz zu neu',
+      effect:
+        'Minimap zeigt, was lesbar ist, und speichert nichts daran. Eine neuere Version von Minimap kann ihn lesen.'
+    }
   },
   empty: 'Keine Pull Requests im Projekt',
   missing: 'Dieser PR ist nicht mehr verfügbar.',
