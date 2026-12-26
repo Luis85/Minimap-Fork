@@ -52,3 +52,8 @@ Der Kopf von Minimap sitzt also rund 31 Punkte tiefer.
 
 - 26.12.2026, Feedback: Annahme: Vorbild ist die Höhe des Kopfs in der anderen App, nicht ihr durchscheinender Verlauf dahinter. Die Bilder liegen nicht im Repository, weil sie Chatinhalte zeigen.
 - 26.12.2026, Projektleitung: Angenommen, nach 219. Zuerst nur der Versuch, neben der vorhandenen App; die Kopplung des Nutzers bleibt. Muss er die Seite dafür neu hinzufügen, vorher fragen.
+- 26.12.2026, Umsetzung: Recherche und Versuch vorbereitet, an der App nichts geändert.
+  - **Angabe:** `black-translucent` legt die Seite hinter die Uhr ([Apple, archiviert](https://developer.apple.com/library/archive/documentation/AppleApplications/Reference/SafariHTMLRef/Articles/MetaTags.html)). In [WebKit 317153](https://bugs.webkit.org/show_bug.cgi?id=317153) nennt ein Kommentar sie seit mehreren Fassungen veraltet und rät, sie wegzulassen. So ist es bei uns heute.
+  - **Unscharfer Streifen:** Einen Schalter dafür nennt keine gelesene Quelle. Für iOS 27.2 und 27.2.1 beschreiben ihn Nutzer in [WebKit 301994](https://bugs.webkit.org/show_bug.cgi?id=301994), wieder offen; „Transparenz reduzieren“ nehme ihn weg, schneide aber oben Inhalt ab.
+  - **Risiko:** Für neu hinzugefügte Symbole melden Nutzer unter iOS 26.3 bis 27.3 eine zu niedrige Seite mit leerem Streifen ([WebKit 313800](https://bugs.webkit.org/show_bug.cgi?id=313800)). Mehrere Berichte sagen, dass iOS die Angabe nur beim Hinzufügen liest; von Apple bestätigt ist das nicht.
+  - **Erwartung:** eher kein Gewinn, sicher erst nach der Messung am iPhone. Dafür liegt eine [Messseite](../prototype/kopf-oben/README.md) bereit, mit eigenem Port und eigenen Symbolen; in Chromium geladen, am iPhone noch nicht.

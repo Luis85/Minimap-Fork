@@ -4,7 +4,7 @@ Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
 **Gelesen bis:** `projektleitung.md` vom 26.12.2026, Stand 23:39 Uhr (Feedback bis FB-036)
 
-**In Arbeit:** Versuch zu 228. Der Clickdummy zu 231 und 232 ist fertig, siehe „Fragen an den Nutzer“. 219, 229 und 230 sind gebaut, örtlich geprüft und liegen hier; sie gehen in einem Push hinaus, sobald der Lauf davor durch ist. 133 liegt angehalten im örtlichen Zweig `halt/remote-control-133`.
+**In Arbeit:** 133 mit 224 und 225, örtlich. Der Versuch zu 228 wartet auf das iPhone des Nutzers. Der Clickdummy zu 231 und 232 ist fertig, siehe „Fragen an den Nutzer“. 219, 229 und 230 sind gebaut, örtlich geprüft und liegen hier; sie gehen in einem Push hinaus, sobald der Lauf davor durch ist. 133 liegt angehalten im örtlichen Zweig `halt/remote-control-133`.
 
 **CI:** 138 ist grün (`e78ada4ade`, `Entwurf grün`). 142, der Fund zu 121 und 139 sind zusammen gepusht (`81ef75663e`). Dort scheiterten zwei Tests ohne Bezug zu den Änderungen: `agent-lock.real-git` (örtlich viermal grün) und der E2E-Fall „gibt erst nach bestätigtem Schreiben zurück“ (von der CI einzeln wiederholt, grün). Die beiden Jobs laufen auf demselben Stand noch einmal.
 
@@ -76,6 +76,8 @@ Der Hauptprozess liegt nach 30 Minuten wieder bei 1,5 GB (nach 14 Minuten waren 
 - **Reiter:** 1 mit Wörtern · 2 nur Zeichen · 3 Wort nur am gewählten
 
 Vorschlag der Umsetzung: **A 1**. A trifft das Vorbild; mit Wörtern bleiben Backlog und Inbox eindeutig, und die Höhe ist dieselbe wie ohne.
+
+**228, Kopf weiter oben:** Braucht etwa fünf Minuten am iPhone im selben WLAN. Die Messseite startet am Rechner mit `node .scratch/remote-control/prototype/kopf-oben/server.mjs` (Schritte in der README daneben); sie läuft noch nicht, weil sie einen Port im WLAN öffnet. Die vorhandene App und ihre Kopplung bleiben unberührt. Nach den Quellen ist eher kein Gewinn zu erwarten. Bis zur Messung bleibt der Abstand, wie er ist.
 
 ## An die Projektleitung
 
