@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 20: Eine Backlog-Datei hält Minimap beim Lesen an
 
 **What to build:** Eine präparierte Datei unter `.minimap/azure-devops/backlog/` mit tief verschachtelten Schlüsseln im Kopf hält beim Lesen den Hauptprozess an. Schon 2.000 Zeichen kosten 18 Sekunden, in denen kein Fenster reagiert.
@@ -26,12 +30,15 @@ Eine fremde Datei darf den Hauptprozess nicht anhalten. Einen Kopf, der tiefer v
 
 ## Abnahmekriterien
 
-- [ ] Ein Test stellt den Fehler nach (vor dem Fix rot) und ist nach dem Fix grün; die Schritte oben zeigen ihn nicht mehr.
+- [x] Ein Test stellt den Fehler nach (vor dem Fix rot) und ist nach dem Fix grün; die Schritte oben zeigen ihn nicht mehr.
   - Prüfung: standard · Test mit der Datei aus den Schritten · manual
-- [ ] `readBacklogFile` ist für jeden Text bis zur Größengrenze der Datei in höchstens 0,5 Sekunden fertig: verschachtelte Listen und Schlüssel in Block- und Klammerform, `? `-Schlüssel, offene Klammern, viele Schlüssel, Leer- und Kommentarzeilen.
+  - Beleg: test · tests/unit/main/azure-devops/backlog-file.limits.test.ts, tests/unit/main/azure-devops/backlog-file.property.test.ts; je Kriterium beurteilt im Review `m2-azure-lesen.md`; CI-Läufe 51900092161 und 51900121887 grün · 546abeec3
+- [x] `readBacklogFile` ist für jeden Text bis zur Größengrenze der Datei in höchstens 0,5 Sekunden fertig: verschachtelte Listen und Schlüssel in Block- und Klammerform, `? `-Schlüssel, offene Klammern, viele Schlüssel, Leer- und Kommentarzeilen.
   - Prüfung: review · Zeittest über alle Formen an der Grenze, mit Abstand zur gemessenen Zeit, damit er unter Last nicht wackelt · manual
-- [ ] Jede Datei, die `backlogText` schreibt, liest sich wie bisher; eine abgelehnte Datei bleibt unverändert liegen.
+  - Beleg: test · tests/unit/main/azure-devops/backlog-file.limits.test.ts, tests/unit/main/azure-devops/backlog-file.property.test.ts; je Kriterium beurteilt im Review `m2-azure-lesen.md`; CI-Läufe 51900092161 und 51900121887 grün · 546abeec3
+- [x] Jede Datei, die `backlogText` schreibt, liest sich wie bisher; eine abgelehnte Datei bleibt unverändert liegen.
   - Prüfung: standard · Vorhandene Tests samt `backlog-file.property.test.ts` unverändert grün · manual
+  - Beleg: test · tests/unit/main/azure-devops/backlog-file.limits.test.ts, tests/unit/main/azure-devops/backlog-file.property.test.ts; je Kriterium beurteilt im Review `m2-azure-lesen.md`; CI-Läufe 51900092161 und 51900121887 grün · 546abeec3
 - [ ] Jeder Aufruf von `parse` und `parseDocument` aus `yaml` unter `src/main/` und `src/shared/`, der eine Datei aus dem Projekt liest, ist auf dieselbe Lücke durchgesehen. Unter `## Comments` steht je Aufruf das Urteil: hier behoben, nicht betroffen, oder das Ticket, das ihn behebt.
   - Prüfung: standard · Suche nach den Aufrufen gegen die Liste, je Leser die gemessene Zeit · manual
 
@@ -54,3 +61,5 @@ Eine fremde Datei darf den Hauptprozess nicht anhalten. Einen Kopf, der tiefer v
 - Ticket-Import: `readImportEntry` in `src/shared/workflow/import/source.ts`
 
 Im Umbau lesen alle diese Dateien außer Release und Backlog-Datei schon mit `readYamlHead`. Nicht gemessen sind die Aufrufe, die beim Schreiben lesen, etwa `src/shared/releases/edit.ts`; für `DESIGN.md`, `ENVIRONMENT.md`, Rückmeldung und Unterhaltung haben sie eigene Tickets (reliability/17, design-studio/41, agent-inbox/66).
+
+- 2026-12-26, Haken nach „frei“ des Reviews (`546abeec3`, CI-Läufe 51900092161 und 51900121887 grün, nur Linux). Offen: Kriterium 4, die Tabelle aller Aufrufe von `parse` und `parseDocument` fehlt unter den Kommentaren.

@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 36: Läuft `minimap serve` unter Linux ohne Anzeige?
 
 **What to build:** Ein Lauf in der CI unter Linux ohne Anzeige startet `minimap serve` und fragt `core.status`; das Ticket hält fest, ob das Programm der App dort läuft und was es dafür braucht.
@@ -16,10 +20,12 @@ Der Spike lief nur unter Windows; die E2E-Läufe unter Linux starten sich heute 
 
 ## Abnahmekriterien
 
-- [ ] Ein Lauf der CI unter Linux ohne `xvfb` und ohne `DISPLAY` startet `minimap serve` aus dem gebauten Programm und fragt `core.status` über die CLI. Die Antwort unter `## Answer` nennt den Lauf mit Link und sein Ergebnis: die Hülle der Antwort oder die Fehlerzeilen des Starts.
+- [x] Ein Lauf der CI unter Linux ohne `xvfb` und ohne `DISPLAY` startet `minimap serve` aus dem gebauten Programm und fragt `core.status` über die CLI. Die Antwort unter `## Answer` nennt den Lauf mit Link und sein Ergebnis: die Hülle der Antwort oder die Fehlerzeilen des Starts.
   - Prüfung: standard · Der verlinkte Lauf zeigt den Start ohne Anzeige und die Antwort oder den Fehler · manual
-- [ ] Die Antwort zieht die Folge aus dem Ergebnis. Läuft der Kern, nennt sie die Schalter, die Electron dafür braucht, und schlägt vor, wo der Lauf dauerhaft läuft (je Push oder im Nachtlauf). Scheitert der Start an Electron, nennen der Plan und der Abschnitt „Zielarchitektur“ in `docs/architecture.md` den Befund unter „Offen“ mit Verweis auf dieses Ticket.
+  - Beleg: befehl · scripts/lib/serve-verdict.mjs; je Kriterium beurteilt im Review `linux-ohne-anzeige.md`; CI-Läufe 51900092161 und 51900121887 grün · 546abeec3
+- [x] Die Antwort zieht die Folge aus dem Ergebnis. Läuft der Kern, nennt sie die Schalter, die Electron dafür braucht, und schlägt vor, wo der Lauf dauerhaft läuft (je Push oder im Nachtlauf). Scheitert der Start an Electron, nennen der Plan und der Abschnitt „Zielarchitektur“ in `docs/architecture.md` den Befund unter „Offen“ mit Verweis auf dieses Ticket.
   - Prüfung: review · Schalter und Laufzeit stehen im Lauf, oder der offene Punkt steht an beiden Stellen · manual
+  - Beleg: befehl · scripts/lib/serve-verdict.mjs; je Kriterium beurteilt im Review `linux-ohne-anzeige.md`; CI-Läufe 51900092161 und 51900121887 grün · 546abeec3
 
 ## Answer
 
@@ -62,3 +68,4 @@ Client-Token und Zugriff `see` legt das Skript vorab in ein frisches Profil, wei
 - 2026-12-24: Von einer Recherche zu einer Aufgabe gemacht (E157), damit ein Orchestrator-Lauf das Ticket baut. Kriterien unverändert.
 - 2026-12-25 (Entscheidung des Nutzers, „alles akzeptiert“, übermittelt vom Art-Director): E286: `minimap serve` als root unter Linux wird abgelehnt, künftig mit eigenem Grund und dem Satz, es als gewöhnlicher Nutzer zu starten. Eigenes Ticket, nicht Teil von 36.
 - 2026-12-25 (M2-45 aus dem zweiten Review): `scripts/package/serve-linux-package.mjs` läuft in keinem Test und zählt in `quality:health` darum mit 0 % Coverage; drei Funktionen lagen über der Schwelle. Die Urteile des Laufs stehen jetzt in `scripts/lib/serve-verdict.mjs` mit Tests, der Rest ist geteilt. Ausgabe und Exitcode sind gleich geblieben, am neu gebauten Paket nachgeprüft (Kern bereit nach 2004 ms, als gewöhnlicher Nutzer).
+- 2026-12-26, Haken nach „frei“ des Reviews (`546abeec3`, CI-Läufe 51900092161 und 51900121887 grün, nur Linux). Alle Kriterien belegt.
