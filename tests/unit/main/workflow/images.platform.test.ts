@@ -84,10 +84,12 @@ describe('Bilder am Ticket lesen (workflow-board/42)', () => {
   it('liest kein Bild über einen Verweis nach außen (architecture/37)', async ({ skip }) => {
     const assets = join(environment, '.scratch/a/issues/assets')
     await symlink(outside, join(assets, 'raus'), process.platform === 'win32' ? 'junction' : 'dir')
-    // Durch den Ordner-Verweis liegt der Pfad draußen: Für die Umgebung gibt es ihn nicht.
-    expect(await readTicketImage(environmentFiles, environment, ticket, 'assets/raus/geheim.png')).toEqual({
-      kind: 'missing'
-    })
+    // Gleich, ob es draußen etwas gibt: Der Grund verrät es nicht (workflow-board/74).
+    for (const name of ['geheim.png', 'fehlt.png', 'fehlt/fehlt.png']) {
+      expect(await readTicketImage(environmentFiles, environment, ticket, `assets/raus/${name}`)).toEqual({
+        kind: 'refused'
+      })
+    }
     if (!(await tryFileSymlink(join(outside, 'geheim.png'), join(assets, 'raus.png')))) {
       skip('Datei-Symlinks sind ohne zusätzliche Rechte nicht verfügbar.')
     }

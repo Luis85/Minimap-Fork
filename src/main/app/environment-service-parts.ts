@@ -4,16 +4,23 @@
  */
 import { createEnvironmentServices } from '../environment'
 import type { KernelServices, ServiceDefinitions } from '../ports/environment-services'
-import { createAgentBoard } from '../workflow'
+import { createAgentBoard, createRequirementsImports, createTicketImages } from '../workflow'
 
 interface ServiceSources {
   board: Parameters<typeof createAgentBoard>[0]
+  requirementsImport: Parameters<typeof createRequirementsImports>[0]
 }
 
 /** Je Name, wie der Dienst entsteht. */
-function kernelServices({ board }: ServiceSources): ServiceDefinitions<KernelServices> {
-  // Hält selbst nichts: Gedächtnis und Warteschlange der Nummern gehören dem Board.
-  return { board: { create: () => ({ for: createAgentBoard(board) }) } }
+function kernelServices({ board, requirementsImport }: ServiceSources): ServiceDefinitions<KernelServices> {
+  return {
+    // Hält selbst nichts: Gedächtnis und Warteschlange der Nummern gehören dem Board.
+    board: { create: () => ({ for: createAgentBoard(board) }) },
+    // Hält auch nichts: Jeder Aufruf liest das Bild neu.
+    images: { create: (environment) => ({ for: createTicketImages(board, environment) }) },
+    // Hält die gelesenen Quellen, bis ihr Import fertig ist.
+    requirementsImport: { create: createRequirementsImports(requirementsImport) }
+  }
 }
 
 type ResolverParts = Omit<Parameters<typeof createEnvironmentServices<KernelServices>>[0], 'services'>
