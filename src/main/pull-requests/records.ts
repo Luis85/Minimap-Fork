@@ -31,20 +31,38 @@ export function newRecord(id: string, input: PrCreate): PullRequest {
   }
 }
 
-function withTickets(item: PullRequest) {
-  const selected = item.tickets
-  if (selected.join('\n') === ticketsIn(item.description).join('\n')) return item.description
-  const section = selected.map((t) => '- `' + t + '`').join('\n')
-  const heading = '## Tickets\n\n' + section
-  if (/^## Tickets\s*$/m.test(item.description))
-    return item.description.replace(/^## Tickets\s*$[\s\S]*?(?=^## |(?![\s\S]))/m, () => heading + '\n\n')
-  return selected.length ? item.description.trimEnd() + '\n\n' + heading : item.description
+const same = (one: unknown, other: unknown) => JSON.stringify(one) === JSON.stringify(other)
+
+const ticketsOf = (line: string) => ticketsIn('## Tickets\n' + line)
+
+/** Die Zeilen des Abschnitts mit genau diesen Tickets; Text und Erläuterungen, die nicht zu einem entfernten gehören, bleiben. */
+function ticketLines(lines: readonly string[], selected: readonly string[]): string[] {
+  const listed = (path: string) => '- `' + path + '`'
+  const kept = lines.filter((line) => ticketsOf(line).every((path) => selected.includes(path)))
+  const known = new Set(kept.flatMap(ticketsOf))
+  const added = selected.filter((path) => !known.has(path) && !kept.includes(listed(path))).map(listed)
+  const last = kept.findLastIndex((line) => ticketsOf(line).length > 0)
+  const next = last < 0 ? [...kept, ...added, ''] : kept.toSpliced(last + 1, 0, ...added)
+  if (same(ticketsIn(['## Tickets', ...next].join('\n')), selected)) return next
+  // Andere Reihenfolge: erst der übrige Text, dann die Liste mit den Zeilen, wie sie dastanden.
+  const list = selected.map((path) => kept.find((line) => same(ticketsOf(line), [path])) ?? listed(path))
+  return [...kept.filter((line) => !ticketsOf(line).length && !list.includes(line)), '', ...list, '']
+}
+
+function withTickets({ tickets, description }: PullRequest) {
+  if (same(tickets, ticketsIn(description))) return description
+  const section = /^## Tickets\s*$\n?([\s\S]*?)(?=^## |(?![\s\S]))/m
+  if (section.test(description))
+    return description.replace(section, (_all, body: string) => {
+      const text = ticketLines(body.split('\n'), tickets).join('\n').trim()
+      return ['## Tickets', '', ...(text ? [text, ''] : []), ''].join('\n')
+    })
+  if (!tickets.length) return description
+  return description.trimEnd() + '\n\n## Tickets\n\n' + tickets.map((path) => '- `' + path + '`').join('\n')
 }
 
 const stateWord = ({ merged, closed }: PullRequest): AzureBlock['state'] =>
   merged ? 'merged' : closed ? 'closed' : 'open'
-
-const same = (one: unknown, other: unknown) => JSON.stringify(one) === JSON.stringify(other)
 
 /**
  * Aus `next` nur, was sich gegenüber `before` geändert hat. Beide stammen aus dem Modell, das für fehlende und unbekannte
