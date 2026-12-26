@@ -59,15 +59,20 @@ export function routeNative(
   const observing = (page: Connection, id: SessionId) => controls.has(id) && controls.get(id) !== page
   const rootOf = (page: Connection) => (page.isClosed() ? undefined : registry.environmentOf(page)?.path)
   const { watch, follows } = nativeFollows(scopeOf, rootOf, controls, remote?.operations)
-  // Der neue Stand der Post an das Fenster, das die Session bedient, wie es ihn mit `mail` läse (architecture/135).
+  // Auch eine nur lesende Ansicht erhält ihren eigenen Stand der Post (architecture/135).
   const mail = createNativeMail(
     sessions,
     (id) => {
-      const page = controls.get(id)
-      const root = page && rootOf(page)
-      const found = page && root ? sessions.find(root, id) : undefined
-      if (!page || !found || !('value' in found)) return
-      publish(page, native.mailChanged, { sessionId: id, mail: mail.state(found.value, mailOwner(page, found.value)) })
+      for (const { page, listeners } of follows.all()) {
+        if (!listeners.has(id)) continue
+        const root = rootOf(page)
+        const found = root && sessions.find(root, id)
+        if (found && 'value' in found)
+          publish(page, native.mailChanged, {
+            sessionId: id,
+            mail: mail.state(found.value, mailOwner(page, found.value))
+          })
+      }
     },
     promptText
   )

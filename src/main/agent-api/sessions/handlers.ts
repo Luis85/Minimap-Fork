@@ -8,7 +8,7 @@ import type {
 } from '../../../shared/agent-api/operations/read-sessions'
 import type { AbsolutePath, SessionId } from '../../../shared/brands'
 import type { HeldCaller } from '../../../shared/agent-api/caller'
-import { hasHolder } from '../../../shared/agent-api/caller'
+import { hasHolder, isOwner } from '../../../shared/agent-api/caller'
 import { absolutePathSchema } from '../../../shared/brands'
 import { safeParse } from 'valibot'
 import type { HistoryEntry, SessionOverviews } from '../../../shared/session'
@@ -86,14 +86,15 @@ export function sessionHandlers(parts?: SessionReaders) {
       const { caller, input } = request
       if (!parts) return unavailable
       // Nur das Fenster braucht Revision, lokale Pfade und den Zustand der nativen Ansicht.
-      if (input.details && !hasHolder(caller)) return windowList(request)
+      if (input.details && isOwner(caller)) return windowList(request)
       await parts.refresh(caller.environment)
       const all = input.overviews ? await parts.overviews?.() : undefined
       const overviews =
         all &&
         Object.entries(all).flatMap(([folder, summary]) => {
           const path = safeParse(absolutePathSchema, folder)
-          if (!path.success || (hasHolder(caller) && !parts.sees?.(caller, path.output))) return []
+          if (!path.success) return []
+          if (!isOwner(caller) && (!hasHolder(caller) || !parts.sees?.(caller, path.output))) return []
           return [{ folder, count: summary.count, ...(summary.status && { status: summary.status }) }]
         })
       const hidden = await parts.hidden?.()
@@ -132,7 +133,7 @@ export function sessionHandlers(parts?: SessionReaders) {
     scope: callerScope,
     async open({ caller, input }) {
       if (!parts) return unavailable
-      if (input.details && !hasHolder(caller)) {
+      if (input.details && isOwner(caller)) {
         const root = caller.environment
         if (input.native) {
           const native = parts.native?.()
@@ -195,7 +196,7 @@ export function sessionHandlers(parts?: SessionReaders) {
     scope: callerScope,
     async run({ caller, input }) {
       if (!parts) return unavailable
-      if (input.snapshot && hasHolder(caller)) return { reason: 'not-found' }
+      if (input.snapshot && !isOwner(caller)) return { reason: 'not-found' }
       if (input.snapshot) {
         const native = parts.native?.().find(caller.environment, input.session)
         if (!native || 'reason' in native) return missing
@@ -209,7 +210,7 @@ export function sessionHandlers(parts?: SessionReaders) {
       return {
         ok: true,
         value: {
-          ...(input.details && !hasHolder(caller) && { history: [...entries] }),
+          ...(input.details && isOwner(caller) && { history: [...entries] }),
           entries: entries.slice(-input.limit).map((entry) => shorten(entry, input.length)),
           more: entries.length > input.limit
         }

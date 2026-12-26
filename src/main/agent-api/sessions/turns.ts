@@ -263,19 +263,23 @@ export function turnHandlers(parts?: SessionReaders) {
         },
         subscribe(listener) {
           if (details)
-            return item.subscribe((event) => {
-              const value = shown(event)
-              if (event.kind !== 'requested') return listener({ seq: event.sequence, value })
-              const { requestId } = event.request
-              listener({
-                seq: event.sequence,
-                value,
-                prepare: async () => {
-                  const request = (await pending()).find((p) => p.requestId === requestId && p.runId === value.runId)
-                  return { ...value, ...(request && { request }) }
-                }
-              })
+            return item.subscribe(
+              (native) => listener({ seq: ++serial, value: { kind: native.kind, sequence: native.sequence, native } }),
+              (reset) => listener({ seq: ++serial, value: { kind: 'reset', sequence: reset.sequence, reset } })
+            )
+          return item.subscribe((event) => {
+            const value = shown(event)
+            if (event.kind !== 'requested') return listener({ seq: event.sequence, value })
+            const { requestId } = event.request
+            listener({
+              seq: event.sequence,
+              value,
+              prepare: async () => {
+                const request = (await pending()).find((p) => p.requestId === requestId && p.runId === value.runId)
+                return { ...value, ...(request && { request }) }
+              }
             })
+          })
         }
       }
     }

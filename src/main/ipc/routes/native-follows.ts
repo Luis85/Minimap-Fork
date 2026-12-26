@@ -11,13 +11,14 @@ import { publish } from '../../page/publish'
 
 type Item = Extract<ReturnType<NativeSessions['find']>, { value: unknown }>['value']
 
-function subscriptions() {
+function subscriptions(page: WindowConnection) {
   const listeners = new Map<SessionId, Disposable>()
   function remove(id: SessionId) {
     listeners.get(id)?.dispose()
     listeners.delete(id)
   }
   return {
+    page,
     listeners,
     remove,
     dispose: () => {
@@ -35,7 +36,7 @@ export function nativeFollows(
   const follows = new WindowPart<ReturnType<typeof subscriptions>>()
   async function watch(page: WindowConnection, item: Item, after?: number) {
     const scope = scopeOf(page)
-    const { listeners } = follows.of(scope, subscriptions)
+    const { listeners } = follows.of(scope, () => subscriptions(page))
     const { sessionId } = item.snapshot
     const alive = () => scope.alive && rootOf(page) === item.entry.environment
     const release = () => {

@@ -1,7 +1,7 @@
 import { is } from 'valibot'
 import { nativeReason } from '../../../shared/sessions/native-reason'
 import { join } from 'node:path'
-import { hasHolder } from '../../../shared/agent-api/caller'
+import { isOwner } from '../../../shared/agent-api/caller'
 import type * as ops from '../../../shared/agent-api/operations/native-preflight'
 import { callerScope, type OperationHandler } from '../gate'
 import type { SessionReaders } from './handlers'
@@ -87,7 +87,7 @@ export function preflightHandlers(parts?: SessionReaders) {
       const page = await parts?.native?.().folderFiles(caller.environment, input.provider)
       if (!page) return unavailable
       if ('reason' in page) return failure(page.reason)
-      if (!hasHolder(caller) || page.value.length === 0) return success(page.value)
+      if (isOwner(caller) || page.value.length === 0) return success(page.value)
       const rule = parts?.files?.dataFolder
       if (!rule) return denied
       const visible = []

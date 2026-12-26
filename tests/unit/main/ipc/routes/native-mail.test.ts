@@ -360,7 +360,9 @@ it('reserviert das Budget vor dem Start, schützt Lauf und Aufrufkennung und wid
 })
 
 it('schickt dem bedienenden Fenster den neuen Stand der Post, nicht nur „lies neu“ (architecture/135)', async () => {
-  const { send, act, tick, call, a, sessionId } = await scenario()
+  const { send, act, tick, call, a, b, sessionId, target } = await scenario()
+  await call(native.snapshot, target.sessionId, a)
+  await call(native.snapshot, target.sessionId, b)
   expect(await act(send())).toHaveProperty('value')
   await tick()
   const pushed = a.send.mock.calls
@@ -368,5 +370,12 @@ it('schickt dem bedienenden Fenster den neuen Stand der Post, nicht nur „lies 
     .map(([, value]) => value)
   expect(pushed.length).toBeGreaterThan(0)
   // Derselbe Stand, den das Fenster mit `native.mail` läse.
-  expect(pushed.at(-1)).toEqual({ sessionId, mail: await call(native.mail, sessionId, a) })
+  expect(pushed).toContainEqual({ sessionId, mail: await call(native.mail, sessionId, a) })
+  for (const page of [a, b]) {
+    const id = target.sessionId
+    expect(page.send.mock.calls).toContainEqual([
+      native.mailChanged.channel,
+      { sessionId: id, mail: await call(native.mail, id, page) }
+    ])
+  }
 })

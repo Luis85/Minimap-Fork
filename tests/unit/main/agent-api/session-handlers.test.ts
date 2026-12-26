@@ -1,3 +1,8 @@
+import { sessionReaders, pluginCalls } from '@tests/fakes/session-readers'
+import { dataFolderWorld } from '@tests/files/data-folder-world'
+import { firstOf } from '@tests/support/stream-reader'
+import { nativeFolderFiles } from '@src/shared/agent-api/operations/native-preflight'
+import { preflightHandlers } from '@src/main/agent-api/sessions/preflight'
 /** Das echte Register hinter dem Tor ohne Fenster, mit zwei Umgebungen. */
 import { sessionCommands } from '@src/main/agent-api/sessions/commands'
 import { sessionsStart, sessionsEnd, sessionsRename } from '@src/shared/agent-api/operations/manage-sessions'
@@ -189,4 +194,37 @@ it('blendet fremd verwaltete Terminals in Liste, Stand und Änderungen gleich au
   start('sichtbar')
   expect(await reader.next()).toMatchObject({ value: { change: { id: 'sichtbar' } } })
   await reader.return?.()
+})
+
+it('liefert einer Erweiterung keine Fensterdaten, fremden Ordner oder geschützten Dateien', async ({
+  onTestFinished
+}) => {
+  const world = await dataFolderWorld('above', { 'privat.md': 'Inhalt' })
+  onTestFinished(() => world.dispose())
+  const { environment, files } = world
+  const parts = {
+    ...sessionReaders(environment, [world.entry('privat.md')]),
+    files,
+    overviews: async () => ({ '/fremd': { count: 4 } })
+  }
+  const operations = [sessionsList, sessionsRead, sessionsWatch, nativeFolderFiles] as const
+  const gate = createAgentApiGate({
+    operations,
+    ...pluginCalls(...operations.map((op) => op.id)),
+    handlers: { ...sessionHandlers(parts), ...preflightHandlers(parts) },
+    access: { check: vi.fn(), peek: vi.fn(), onChange: () => ({ dispose() {} }) }
+  })
+  const plugin = gate.forExtension('demo')
+  const call = (op: string, input: object) => plugin.call(op, input, { environment })
+  expect(await call('native.folder-files', { provider: 'codex' })).toMatchObject({ value: { result: [] } })
+  expect(await call('sessions.read', { session: 's1', snapshot: true })).toHaveProperty('reason', 'not-found')
+  const history = await call('sessions.read', { session: 's1', details: true })
+  expect(history).toHaveProperty('value.entries')
+  expect(history).not.toHaveProperty('value.history')
+  const list = await call('sessions.list', { details: true, overviews: true })
+  expect(list).toMatchObject({ value: { overviews: [] } })
+  const watched = await firstOf((signal) =>
+    plugin.subscribe('sessions.watch', { native: true, details: true }, { environment, signal })
+  )
+  expect(watched).toMatchObject({ snapshot: [{ kind: 'native' }] })
 })
