@@ -1,6 +1,7 @@
 /** Was der Zusammenbau dem Kern ohne Fenster (`serve-core.ts`) meldet (agenten-zugriff/32, 33). */
 import type { AgentDoorState } from '../../shared/agent-api/door-state'
 import type { NotCheckedCause, StopRefusal } from '../../shared/agent-api/own-commands'
+import type { AccessRequests } from '../agent-api'
 import type { CoreHeld } from '../quit'
 
 /** Der laufende Kern, sobald der Start durch ist. */
@@ -11,6 +12,8 @@ export interface RunningCore {
   end(cancelled: () => void): void
   /** Der Schalter `mcpServerMinimap`; aus antwortet die Tür `server-disabled`. */
   serverOn: boolean
+  /** Die offenen Anfragen auf eine Stufe, für die Rückfrage im Terminal (agenten-zugriff/46). */
+  requests: Pick<AccessRequests, 'watch' | 'answer'>
 }
 
 /** Was `minimap stop` an der Tür bekommt: ein Grund, bei `not-checked` vielleicht mit Ursache, oder der Kern endet gleich. */

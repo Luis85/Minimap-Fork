@@ -3,6 +3,7 @@
  * Fenster. Umgesetzt in `src/main/adapters/core-channel.ts`.
  */
 export interface CoreChannel {
+  /** Jede ganze Zeile bis `CORE_LINE_MAX`; eine längere übergeht der Adapter. Genau ein Zuhörer. */
   onLine(listener: (line: string) => void): void
   /** Die Eingabe ist zu Ende: Die CLI ist fort. */
   onEnd(listener: () => void): void
