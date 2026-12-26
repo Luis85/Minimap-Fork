@@ -405,6 +405,26 @@ describe('Der Ablauf beim Beenden: Abmelden und Herunterfahren unter Windows (ap
     expect(app.quit).toHaveBeenCalledOnce()
   })
 
+  it('Linux: Nur der sofortige Aufschub lässt den wartenden Schritt fertig werden', async () => {
+    let step!: ReturnType<typeof waitingStep>
+    const { flow, log, quitted } = setup((events) => {
+      step = waitingStep('Diagnose', events)
+      return [step.step]
+    })
+    let delayed = false
+    flow.sessionEnd({
+      preventDefault: () => {
+        delayed = true
+        log.push('Aufschub')
+      }
+    })
+    if (!delayed) log.push('System beendet Prozess')
+    else step.finish()
+    expect(log).toEqual(['Aufschub', 'Diagnose beginnt'])
+    await vi.waitFor(() => expect(quitted()).toBe(true))
+    expect(log).toEqual(['Aufschub', 'Diagnose beginnt', 'Diagnose fertig', 'app.quit', 'beendet'])
+  })
+
   it('session-end mit wartendem Schritt: einmal ausgeführt, danach genau ein app.quit()', async () => {
     let step!: ReturnType<typeof waitingStep>
     const { app, log, passes, quitted } = setup((log) => {

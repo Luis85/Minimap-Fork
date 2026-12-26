@@ -3,6 +3,7 @@
  * mit den echten Handlern, darunter nur Dateien der Welt. Zu jeder Operation steht hier ihre Angabe; die Namen liest der
  * Regeltest aus Katalog und Vertrag.
  */
+import { pathPlatform } from '@src/main/adapters/platform'
 import * as v from 'valibot'
 import { vi } from 'vitest'
 import { jsonExtensions } from '../../src/main/adapters/app-data/extension-profile'
@@ -73,7 +74,7 @@ export function gateOver({ environment, files }: GateWorld, more: Partial<AgentA
   const proposals = createAutopilotProposals({
     data: stores.workflows,
     files,
-    platform: 'posix',
+    platform: pathPlatform,
     opened: (path) => path,
     templates: () => [],
     agents: () => [],
@@ -97,15 +98,18 @@ export function gateOver({ environment, files }: GateWorld, more: Partial<AgentA
       nameOf: () => 'Codex',
       ecsModel: () => createEcsModel(files, { activeRule: () => undefined, selectRule: () => ({ ok: true }) as never }),
       autopilots: { proposals: () => proposals, nameOf: () => 'Codex' },
-      core: windowlessCore(() => [
-        { holder: holderOf(codex), environment, level: 'control', state: 'granted', until: 'app' }
-      ]),
+      core: {
+        ...windowlessCore(() => [
+          { holder: holderOf(codex), environment, level: 'control', state: 'granted', until: 'app' }
+        ]),
+        platform: pathPlatform
+      },
       catalog: { available: () => KERNEL_OPERATIONS },
       services: servicesOver(files),
       grants: createGrantJournal({
         file: memoryGrantJournalFile(),
         now: () => 1_000,
-        platform: 'posix',
+        platform: pathPlatform,
         log: { error: () => {} }
       }),
       ...more
