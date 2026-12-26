@@ -30,6 +30,7 @@ import { recordMerges } from './merged-records'
 import { markFavorite, sortFavorites, sortOpen } from './order'
 import { lockedBy, placeOf } from './place'
 import { createProjectLock } from './project-lock'
+import { lockedBranches } from './second-record'
 import { createSync } from './sync'
 import {
   pruneSelection,
@@ -146,7 +147,12 @@ export function createPullRequests(parts: PrParts) {
       records.map((r) => r.item),
       unread
     )
-    const view = { ...snapshot(state, items, catalog.invalid, revision), ...(platform && { platform }) }
+    const locked = await lockedBranches(files, catalog)
+    const view = {
+      ...snapshot(state, items, catalog.invalid, revision),
+      ...(platform && { platform }),
+      ...(locked.length > 0 && { lockedBranches: locked })
+    }
     for (const item of items) if (catalog.conflicts.has(item.id)) delete item.scheduledTickets
     return { value: { root, project, state, catalog, view } }
   }

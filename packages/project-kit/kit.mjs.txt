@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 425540e542997be99f2324dca00dc3bc4033c36ddccc925cacb23200fc091813
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: ce4d9370de94fe708d9a82f7839f4aec9d89f902688790fc54e04aa9ecae5d03
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -11663,6 +11663,11 @@ const prSnapshotSchema = object({
 	invalid: number$1(),
 	/** Die Plattform, zu der `origin` gehört; fehlt sie, gibt es keine oder sie ist nicht ermittelt. */
 	platform: exactOptional(prPlatformSchema.entries.kind),
+	/**
+	* Branches, für die nichts entsteht, bis eine beschädigte Akte repariert ist (E298); fehlt ohne einen. Kein Eintrag
+	* trägt einen davon als seinen: Er fiele sonst mit einem fremden Pull Request zusammen.
+	*/
+	lockedBranches: exactOptional(array(string())),
 	login: optionalText
 });
 const count = pipe(number$1(), safeInteger(), minValue(0));

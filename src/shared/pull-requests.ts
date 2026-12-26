@@ -163,6 +163,11 @@ export const prSnapshotSchema = v.object({
   invalid: v.number(),
   /** Die Plattform, zu der `origin` gehört; fehlt sie, gibt es keine oder sie ist nicht ermittelt. */
   platform: v.exactOptional(prPlatformSchema.entries.kind),
+  /**
+   * Branches, für die nichts entsteht, bis eine beschädigte Akte repariert ist (E298); fehlt ohne einen. Kein Eintrag
+   * trägt einen davon als seinen: Er fiele sonst mit einem fremden Pull Request zusammen.
+   */
+  lockedBranches: v.exactOptional(v.array(v.string())),
   login: optionalText
 })
 export type PrSnapshot = v.InferOutput<typeof prSnapshotSchema>
