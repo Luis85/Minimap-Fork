@@ -62,7 +62,8 @@ export const sessionsInterrupt = defineOperation({
 const decision = v.picklist(['approve', 'approve-session', 'deny', 'reply'])
 const request = { requestId: nativeRequestId, actionId, subject }
 const pending = v.strictObject({
-  ...v.omit(nativeRequest, ['serverEntry']).entries,
+  ...v.omit(nativeRequest, ['serverEntry', 'subject']).entries,
+  subject: v.optional(subject),
   runId,
   availableDecisions: v.array(decision)
 })
@@ -77,7 +78,7 @@ const event = v.strictObject({
   native: v.optional(nativeEvent),
   reset: v.optional(nativeSnapshot),
   request: v.optional(pending),
-  tool: v.optional(tool),
+  tool: v.optional(v.pick(tool, ['actionId', 'action', 'status'])),
   sequence: number,
   kind: v.string(),
   text: v.optional(v.string()),

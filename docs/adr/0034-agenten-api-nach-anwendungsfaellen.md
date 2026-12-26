@@ -21,7 +21,7 @@ Entschieden im Grilling vom 20. Dezember 2026 (agenten-zugriff Q1–Q17, agents-
 
   Der Token des Rechners (`MINIMAP_MCP_TOKEN`) öffnet nur die Tür, er ist kein Zugriff. Die Stufen sind Aus, Ansicht, Sehen und Steuern. Eine reine Funktion prüft vor jedem Handler. Ein Zugriff hängt am Agenten (oder Client) und an der Umgebung.
 - **Erteilung ohne Blockieren.** Ein Aufruf über der Stufe antwortet sofort `access-pending`. Die Oberfläche zeigt die Anfrage leise, ohne Systemdialog. Der Nutzer kann Zugriffe auch vorab in den Einstellungen erteilen. Die Frist für „Sehen“ ist wählbar, Vorgabe 15 Minuten. Eigene Agenten haben „Ansicht“ ohne Rückfrage. Der Schalter „Seite mitsenden“ im Composer gilt auch für sie.
-- **Nie zwei Schreiber, nur Verweise.** Keine Operation schreibt in ein Terminal oder eine Session. `view.show` liefert Verweise, keine Inhalte. Minimap speichert keinen Blick.
+- **Nie zwei Schreiber, nur Verweise.** Für Schreibzugriffe auf Sessions gilt der Nachtrag zu agent-harness/11. `view.show` liefert Verweise, keine Inhalte. Minimap speichert keinen Blick.
 - **Minimap-Agenten aus Projektdateien sind untätig, bis der Nutzer sie aktiviert.** Die Aktivierung gilt auf diesem Rechner für eine Revision von Profil und Baum.
 
 **Warum.**
@@ -58,6 +58,8 @@ Entschieden im Grilling vom 20. Dezember 2026 (agenten-zugriff Q1–Q17, agents-
 - Der Nutzer erteilt ein Client-Token im Fenster oder am interaktiven Terminal mit `minimap token` (im Grilling hieß der Befehl `minimap auth`). Die CLI erteilt höchstens die Stufe Sehen, bis zum Ende des Kerns.
 
 ## Nachtrag zu agent-harness/11
+
+Der Nachtrag ersetzt den früheren Satz „Keine Operation schreibt in ein Terminal oder eine Session.“ Externe Clients mit `control` dürfen Freigaben beantworten. Minimap-Agenten dürfen das nie. Aufträge von außen laufen nur lesend.
 
 Mit `control` können Aufrufer Nachrichten an native Sessions ihrer Umgebung senden. Das Register prüft den Schreiber und den Stand vor der Zustellung. Ein fremder Schreiber erhält `session-busy`. Das Fenster kann einen laufenden Auftrag unterbrechen. Die Zeitleiste erfordert `see`.
 

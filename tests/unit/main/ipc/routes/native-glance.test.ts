@@ -6,7 +6,12 @@ import { describe, expect, it, vi } from 'vitest'
 import { createAgentApiGate } from '@src/main/agent-api'
 import { turnHandlers } from '@src/main/agent-api/sessions/turns'
 import { createSessionRegister } from '@src/main/sessions'
-import { sessionsSend } from '@src/shared/agent-api/operations/native-turns'
+import {
+  sessionsSend,
+  sessionsInterrupt,
+  sessionsSteer,
+  sessionsAnswer
+} from '@src/shared/agent-api/operations/native-turns'
 import { windowGlance } from '@src/main/ipc/routes/agent-operations'
 import { viewCapture } from '@src/shared/agent-api/operations/see-what-the-human-sees'
 import { absolutePath } from '@src/shared/brands'
@@ -90,7 +95,7 @@ describe('Verweis „Bild“ an der Route (agenten-zugriff/11)', () => {
       { error: vi.fn() }
     )
     const gate = createAgentApiGate({
-      operations: [sessionsSend] as const,
+      operations: [sessionsSend, sessionsInterrupt, sessionsSteer, sessionsAnswer] as const,
       handlers: turnHandlers({
         register,
         native: () => sessions,
@@ -129,6 +134,25 @@ describe('Verweis „Bild“ an der Route (agenten-zugriff/11)', () => {
     const references = [{ kind: 'glance' as const }]
     const reply = await call(native.start, { sessionId, commandId: 'one', options, references, prompt: 'Test' }, a)
     expect(reply).not.toHaveProperty('reason')
+    const runId = start.mock.calls[0]![0].runId
+    const question = {
+      runId,
+      actionId: 'a',
+      requestId: 'q',
+      subject: 'Weiter?',
+      decision: 'reply' as const,
+      text: 'Ja'
+    }
+    await call(native.steer, { sessionId, runId, text: 'Korrektur' }, a)
+    await call(native.answer, { sessionId, ...question }, a)
+    await call(native.interrupt, { sessionId, runId }, a)
+    const throughWindow = (operation: string, input: object) => [
+      expect.objectContaining({
+        operation,
+        caller: { kind: 'owner', environment: '/root' },
+        input: { session: sessionId, ...input }
+      })
+    ]
     expect(answer.mock.calls).toEqual([
       [
         expect.objectContaining({
@@ -137,7 +161,10 @@ describe('Verweis „Bild“ an der Route (agenten-zugriff/11)', () => {
           input: { session: sessionId, commandId: 'one', prompt: 'Test' }
         })
       ],
-      [{ operation: viewCapture.id, caller: { kind: 'owner', environment: '/root' }, input: { window: a.id } }]
+      [{ operation: viewCapture.id, caller: { kind: 'owner', environment: '/root' }, input: { window: a.id } }],
+      throughWindow(sessionsSteer.id, { runId, prompt: 'Korrektur', references: [] }),
+      throughWindow(sessionsAnswer.id, question),
+      throughWindow(sessionsInterrupt.id, { runId })
     ])
     expect(start).toHaveBeenCalledWith(expect.objectContaining({ contents: [{ index: 0, text: png }] }))
   })

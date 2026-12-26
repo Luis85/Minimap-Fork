@@ -25,7 +25,16 @@ export function sessionReaders(environment: AbsolutePath, entries: string[] = []
     runId: 'run',
     sequence: 1,
     config: { profile: 'approval' },
-    pending: [{ kind: 'command', requestId: 'r', actionId: 'a', subject: 'Plan' }]
+    pending: [
+      {
+        kind: 'command',
+        requestId: 'r',
+        actionId: 'a',
+        subject: 'Plan',
+        choices: ['Privat'],
+        change: { operation: 'edit', preview: 'Vorschau' }
+      }
+    ]
   }
   const accept = async () => ({ value: true })
   const feature = {
@@ -34,6 +43,7 @@ export function sessionReaders(environment: AbsolutePath, entries: string[] = []
     profiles: ['read-only'],
     features: { interrupt: 'confirmed', steer: 'confirmed' }
   }
+  const events: unknown[] = []
   const native = {
     fileContent,
     sendTurn: accept,
@@ -44,9 +54,12 @@ export function sessionReaders(environment: AbsolutePath, entries: string[] = []
         snapshot,
         start: accept,
         interrupt: accept,
-        steer: accept,
+        steer: async ({ text }: { text: string }) => {
+          events.push({ kind: 'text-delta', text, sequence: ++snapshot.sequence, runId: snapshot.runId })
+          return accept()
+        },
         answer: accept,
-        replay: () => ({ events: [] }),
+        replay: () => ({ events }),
         subscribe: () => ({ dispose() {} })
       }
     }),
@@ -63,6 +76,7 @@ export function sessionReaders(environment: AbsolutePath, entries: string[] = []
     permittedOptions: () => feature
   } as unknown as NativeSessions
   return {
+    events,
     native: () => native,
     register,
     commands: {

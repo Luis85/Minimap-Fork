@@ -38,6 +38,7 @@ import { fakeConnection, fakePage } from '../fakes/connection'
 import { windowlessCore } from '../fakes/core-status'
 import { memoryGrantJournalFile } from '../fakes/grant-journal'
 import { memoryFiles } from '../fakes/memory-files'
+import { timelineRow } from './data-folder-timeline'
 import { sessionReaders } from '../fakes/session-readers'
 import { sid } from '../fakes/session-id'
 import { fakeViewWindows } from '../fakes/views'
@@ -153,7 +154,7 @@ export function gateOver({ environment, files }: GateWorld, more: Partial<AgentA
       return { answer: await firstOf((signal) => gate.subscribe({ operation, caller, input, signal })), shown }
     return { answer: await gate.answer({ operation, caller, input }), shown }
   }
-  return { answer, view, gate }
+  return { answer, view, gate, readers }
 }
 
 /** Eine Operation, der die Eingabe einen Pfad nennt. */
@@ -325,7 +326,7 @@ export const KERNEL_ROWS: Readonly<Record<string, OperationRow>> = {
   'sessions.send': byName('sessions.send', (path) => ({ session: 's1', prompt: 'Hallo', references: [{ path }] })),
   'sessions.steer': byName('sessions.steer', (path) => ({ session: 's1', prompt: 'Hallo', references: [{ path }] })),
   'sessions.interrupt': none({ session: 's1' }),
-  'sessions.timeline': none({ session: 's1' }),
+  'sessions.timeline': timelineRow(gateOver),
   'sessions.answer': none({
     session: 's1',
     runId: 'run',
