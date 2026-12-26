@@ -1,0 +1,67 @@
+# Paket 02: Offene Fehler
+
+**Branch:** `paket/02-offene-fehler` im Repository `Luis85/Minimap-Fork`, **Basis:** `pr-369/stand-m3`
+
+## Ziel
+
+Bekannte Fehler sind behoben, die in der Prüfung aufgefallen sind: vor allem Datenverlust in PR-Akten und in Ticket-Köpfen. Mehrere Behebungen sind halb fertig und brauchen nur den Rest.
+
+## Voraussetzungen
+
+Keine, das Paket kann sofort beginnen.
+
+## Umfang
+
+10 Tickets. Jedes Ticket beschreibt, was zu bauen ist, und seine Kriterien. Die Reihenfolge ergibt sich aus „Blocked by“ in den Tickets.
+
+| Ticket | Titel | Braucht zuerst |
+| --- | --- | --- |
+| [native-pull-requests/33](../../native-pull-requests/issues/33-akte-laesst-sich-nur-einmal-aendern.md) | Eine PR-Akte lässt sich nur einmal ändern, wenn ihr Branch nirgends ausgecheckt ist | nichts |
+| [native-pull-requests/34](../../native-pull-requests/issues/34-zweiter-pr-neben-beschaedigter-akte.md) | Neben einer beschädigten Akte lässt sich ein zweiter Pull Request für denselben Branch anlegen | nichts |
+| [native-pull-requests/35](../../native-pull-requests/issues/35-bearbeiten-ueberschreibt-fremde-aenderungen.md) | Bearbeiten eines Pull Requests überschreibt nach „Neu laden“ still, was andere inzwischen geschrieben haben | nichts |
+| [native-pull-requests/36](../../native-pull-requests/issues/36-eigener-text-im-rumpf-der-akte-geht-verloren.md) | Eigener Text im Rumpf einer PR-Akte geht verloren oder verdoppelt sich | nichts |
+| [native-pull-requests/37](../../native-pull-requests/issues/37-zahlen-im-kopf-der-akte-aendern-ihre-schreibweise.md) | Zahlen im Kopf einer PR-Akte ändern beim Speichern ihre Schreibweise | nichts |
+| [sessions/96](../../sessions/issues/96-pruefnotiz-nur-in-das-terminal-der-gewaehlten-session.md) | Prüfnotiz nur in das Terminal der gewählten Session | nichts |
+| [workflows/91](../../workflows/issues/91-starts-je-tag-auch-fuer-ausloeser-durch-tickets.md) | „Starts je Tag“ gilt auch für Auslöser durch Tickets | nichts |
+| [agent-driven-interactions/84](../../agent-driven-interactions/issues/84-beispiel-eigene-seite-ohne-wirkung.md) | Das Beispiel für eigene Seiten, das Agenten kopieren sollen, meldet keine Auswahl | nichts |
+| [dateien/99](../../dateien/issues/99-zurueckgenommene-aenderung-kommt-wieder.md) | Eine während des Sicherns zurückgenommene Änderung steht danach doch in der Datei | nichts |
+| [workflow-board/92](../../workflow-board/issues/92-felder-in-mehrzeiligen-koepfen-falsch-geschrieben.md) | Eine Änderung am Board beschädigt den Kopf von Tickets und `spec.md`, wenn er mehrzeilige Werte oder Klammern enthält | nichts |
+
+Einige dieser Tickets tragen noch `needs-triage`. Startet der Nutzer das Paket, sind sie damit freigegeben.
+
+## Schon da
+
+- Bericht mit allen offenen Resten, Fragen und vorbereiteten Aufträgen: [improvement-rest.md](https://github.com/Luis85/Minimap-Fork/blob/pr-369/befunde-rest/.scratch/architecture/reviews/improvement-rest.md). Auch die dort genannten kleineren Punkte gehören zum Umfang.
+- Fertig gebaut, noch ohne Urteil einer Prüfung: `pr-369/befunde-zugriff-fenster`, `pr-369/befunde-rel-155`, `pr-369/befunde-rel-146`.
+- Fertig gebaut, mit Einwänden: `pr-369/befunde-ticket-kopf-4` (workflow-board/92). Zwei schwere Punkte sind offen, siehe [Bericht](https://github.com/Luis85/Minimap-Fork/blob/pr-369/reviews-m2/.scratch/architecture/reviews/m2-ticket-kopf.md).
+- Halb fertig: `pr-369/befunde-rel-154b` (native-pull-requests/35), `pr-369/befunde-akten-rumpf-zahlen` (36 und 37), `pr-369/befunde-agent-gruende-4`, `pr-369/befunde-release-texte-3`.
+- Prüfe jeden Branch selbst, bevor du ihn übernimmst.
+
+## Auftrag
+
+Setze das ganze Paket um. Wie du vorgehst, womit du arbeitest und in welchen Schritten, entscheidest du. Der Skill `factory` wird dafür nicht verwendet.
+
+1. Hole `pr-369/stand-m3` und merge ihn in diesen Branch.
+2. Lies `AGENTS.md`, `docs/architecture.md`, den Plan ([Zielarchitektur](../../architecture/specs/zielarchitektur.md)) und die Tickets. Für Codex gilt zusätzlich `docs/agents/codex.md`.
+3. Baue die Tickets mit Tests und Dokumentation.
+4. Lass das Ergebnis unabhängig gegenprüfen, etwa in einem frischen Kontext, und behebe, was dabei auffällt, auch Kleineres.
+5. Hake belegte Kriterien ab und stelle fertige Tickets in die Prüfspalte (siehe `docs/agents/issue-tracker.md`).
+
+## Grenzen
+
+- Gearbeitet wird nur im Fork `Luis85/Minimap-Fork` und nur auf diesem Branch. Den Übertrag ins Hauptprojekt macht eine andere Sitzung.
+- Keinen Pull Request öffnen, bereit setzen oder mergen, nichts nach `main` pushen, kein Ticket schließen, keine Geschichte umschreiben. Verlangt eine Projektregel oder ein Skill einen Pull Request, gilt diese Datei.
+- Keine Regel lockern, keine Erlaubnisliste verlängern und keinen Test abschalten, um grün zu werden.
+- Eine Entscheidung, die Plan und Ticket nicht tragen, triffst du nicht. Schreibe die Frage mit deiner Empfehlung ins Ticket, lass es offen und arbeite am Rest weiter.
+- Alle Operationen des Katalogs laufen über denselben Weg. Bräuchte eine Operation eigenen Code nur für CLI oder MCP, halte bei diesem Ticket an und frage.
+
+## Fertig
+
+- Jedes Ticket steht mit belegten Kriterien in der Prüfspalte oder ist mit einer genannten Frage offen.
+- `npm run check`, `npm run quality:change -- --base origin/pr-369/stand-m3` (oder wie dein Remote für den Fork heißt) und die betroffenen E2E-Tests (`node tests/e2e/run.mjs --affected`) sind grün. Was du nicht prüfen konntest, etwa ein anderes System, steht dabei.
+- Der aktuelle `pr-369/stand-m3` ist hineingemergt, `npm run check:push` ist grün und alles ist auf `paket/02-offene-fehler` gepusht. In `pr-369/stand-m3` übernommen wird das Paket erst danach und nicht von dir.
+- Unter „Ergebnis“ steht kurz: was gebaut ist, was offen ist, welche Fragen der Nutzer entscheiden muss, was nicht geprüft ist.
+
+## Ergebnis
+
+_Noch nicht begonnen._
