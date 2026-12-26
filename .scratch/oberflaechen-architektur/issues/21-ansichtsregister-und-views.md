@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 21: Ansichtsregister und `views` in den Daten einer Erweiterung
 
 **What to build:** Eine Erweiterung meldet Ansichten mit der Typ-ID `<erweiterung>.<name>` an; ein Register im Renderer hält sie, und dieselben Daten lassen sich aus einem Manifest übersetzen.
@@ -18,20 +22,27 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
 
 ## Abnahmekriterien
 
-- [ ] `definePlugin` und `defineRendererPlugin` nehmen `views`: Typ-ID, Lader, Schema der Angaben und `stored`: ob die App die Ansicht merkt, dazu `name`, wenn sie heute anders heißt als ihre Typ-ID. Das Register gibt zu einer Typ-ID die Ansicht und zu gemerktem Namen und Angaben den Typ.
+- [x] `definePlugin` und `defineRendererPlugin` nehmen `views`: Typ-ID, Lader, Schema der Angaben und `stored`: ob die App die Ansicht merkt, dazu `name`, wenn sie heute anders heißt als ihre Typ-ID. Das Register gibt zu einer Typ-ID die Ansicht und zu gemerktem Namen und Angaben den Typ.
   - Prüfung: standard · Unit-Tests für Anmelden und Nachschlagen; ohne `stored` übersetzt die Datei nicht · test
-- [ ] Tragen mehrere Ansichten denselben gemerkten Namen, brauchen alle `takes`; fehlt es einer, scheitert der Start der zweiten Erweiterung mit Grund.
+  - Beleg: test · tests/unit/renderer/src/frame/view-register.node.test.ts und tests/unit/shared/plugins/views.test.ts; ohne `stored` übersetzt die Datei nicht; CI-Lauf 51869344142 grün · 97cc94796
+- [x] Tragen mehrere Ansichten denselben gemerkten Namen, brauchen alle `takes`; fehlt es einer, scheitert der Start der zweiten Erweiterung mit Grund.
   - Prüfung: standard · Unit-Test mit zwei Ansichten eines Namens, mit und ohne `takes` · test
-- [ ] Zwei gleiche Typ-IDs lassen den Start der zweiten Erweiterung scheitern, mit einem Grund aus der geschlossenen Menge; die erste läuft weiter.
+  - Beleg: test · tests/unit/renderer/src/frame/view-register.node.test.ts, gemerkter Name mit und ohne `takes`; CI-Lauf 51869344142 grün · 97cc94796
+- [x] Zwei gleiche Typ-IDs lassen den Start der zweiten Erweiterung scheitern, mit einem Grund aus der geschlossenen Menge; die erste läuft weiter.
   - Prüfung: standard · Unit-Test mit zwei Erweiterungen derselben ID · test
-- [ ] Eine Ansicht erklärt in ihren Daten, ob sie gleich geladen wird; das darf nur eine Kern-Erweiterung. Ein Test hält die Liste der gleich geladenen Ansichten: Eine neue braucht dort eine Zeile. Zulässig ist der heutige Stand (Entwurf, „Gleich geladen“); jedes Ticket trägt seine Ansichten beim Anmelden ein.
+  - Beleg: test · tests/unit/renderer/src/frame/view-register.node.test.ts, zwei Erweiterungen derselben ID (RAHMEN21-1); CI-Lauf 51869344142 grün · 97cc94796
+- [x] Eine Ansicht erklärt in ihren Daten, ob sie gleich geladen wird; das darf nur eine Kern-Erweiterung. Ein Test hält die Liste der gleich geladenen Ansichten: Eine neue braucht dort eine Zeile. Zulässig ist der heutige Stand (Entwurf, „Gleich geladen“); jedes Ticket trägt seine Ansichten beim Anmelden ein.
   - Prüfung: standard · Unit-Test: Ein Manifest mit dieser Angabe wird abgelehnt; die Liste im Test ist nach diesem Ticket leer · test
-- [ ] Ein Manifest-Beispiel mit `views` übersetzt `manifestToPlugin` in dieselben Daten wie die Kern-Form. Ein echtes Manifest mit `views` lehnt `readManifest` mit `invalid-manifest` ab, statt den Schlüssel still zu streichen (Entscheidung 108).
+  - Beleg: test · tests/unit/shared/plugins/views.test.ts, `eager` im Manifest abgelehnt, Liste leer; CI-Lauf 51869344142 grün · 97cc94796
+- [x] Ein Manifest-Beispiel mit `views` übersetzt `manifestToPlugin` in dieselben Daten wie die Kern-Form. Ein echtes Manifest mit `views` lehnt `readManifest` mit `invalid-manifest` ab, statt den Schlüssel still zu streichen (Entscheidung 108).
   - Prüfung: standard · Unit-Test vergleicht beide Formen; ein zweiter prüft die Ablehnung · test
-- [ ] Die Beiträge sind in `@minimap/extension-api` als `unstable` markiert; die erzeugten Typen des Pakets stimmen.
+  - Beleg: test · tests/unit/shared/plugins/views.test.ts, beide Formen gleich, echtes Manifest `invalid-manifest`; CI-Lauf 51869344142 grün · 97cc94796
+- [x] Die Beiträge sind in `@minimap/extension-api` als `unstable` markiert; die erzeugten Typen des Pakets stimmen.
   - Prüfung: standard · Lint-Test der erzeugten Typen · test
-- [ ] Gegenüber `main` ist keine `expect(`-Zeile und keine Eingabe eines Falls in bestehenden Tests entfernt oder geändert, in Unit-Tests und E2E; erlaubt sind Importpfade und Mocks der Listen.
+  - Beleg: test · tests/lint/typenpaket.test.ts; CI-Lauf 51869344142 grün · 97cc94796
+- [x] Gegenüber `main` ist keine `expect(`-Zeile und keine Eingabe eines Falls in bestehenden Tests entfernt oder geändert, in Unit-Tests und E2E; erlaubt sind Importpfade und Mocks der Listen.
   - Prüfung: standard · `git diff main -- tests` zeigt keine entfernte oder geänderte `expect(`-Zeile oder Eingabe · manual
+  - Beleg: befehl · `git diff` der Tests, vom Review gelesen: einzige entfernte Zeile ist ein Import; CI-Lauf 51869344142 grün · 97cc94796
 
 ## Comments
 
@@ -65,3 +76,4 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
   - **Zwei gleiche Typ-IDs (Kriterium 3):** Die zweite Erweiterung einer `id` scheitert jetzt ganz. Der Store `plugin-slots` nimmt nur eingetragene Teile (`enteredParts` in `src/renderer/src/frame/view-register.ts`); Statuswörter, Folger und Fähigkeiten der zweiten gelten nicht. Der Grund `name-conflict` steht in `views.failed`. In der Liste der Erweiterungen steht er nicht: Sie hat je `id` eine Zeile, und die gehört der laufenden.
   - **Grenze:** Scheitert eine Erweiterung im Fenster an ihren Ansichten, laufen ihre Routen und Operationen im Hauptprozess weiter. Im Kern hält ein Test solche Stöße aus der ausgelieferten Liste fern. Zu lösen, bevor Nutzer-Erweiterungen Ansichten bringen.
   - **Endungen:** `pluginProblem` prüft jede Endung in `files` (mit Punkt, klein, auch mehrteilig) und meldet sonst `plugin-view-files`. `manifestToPlugin` lässt keine mehr still herausfallen.
+- 2026-12-26, Haken nach „frei“ des Reviews auf `97cc94796` (CI-Lauf 51869344142 grün). Alle Kriterien belegt.

@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 26: Die 15 festen Kern-Erweiterungen anlegen und die Gruppe „Immer an“
 
 **What to build:** Die 15 neuen festen Kern-Erweiterungen stehen als Hülle in den Listen, und Einstellungen › Erweiterungen zeigt alle festen in der eingeklappten Gruppe „Immer an“.
@@ -20,20 +24,26 @@ Abgenommener Clickdummy: [feste-erweiterungen](../prototype/feste-erweiterungen/
 
 ## Abnahmekriterien
 
-- [ ] `sessions`, `terminal`, `board`, `workflows`, `explorer`, `preview`, `work-contexts`, `settings`, `costs`, `autopilot`, `agent-access`, `project-map`, `outside-import`, `whiteboard` und `accounts` sind als Kern-Erweiterung mit `switch: 'fixed'` angemeldet, mit Namen in beiden Sprachen aus dem Katalog und noch ohne Beiträge.
+- [x] `sessions`, `terminal`, `board`, `workflows`, `explorer`, `preview`, `work-contexts`, `settings`, `costs`, `autopilot`, `agent-access`, `project-map`, `outside-import`, `whiteboard` und `accounts` sind als Kern-Erweiterung mit `switch: 'fixed'` angemeldet, mit Namen in beiden Sprachen aus dem Katalog und noch ohne Beiträge.
   - Prüfung: standard · Unit-Test über die Liste der Kern-Erweiterungen · test
-- [ ] Einstellungen › Erweiterungen zeigt die festen in der Gruppe „Immer an“ mit ihrer Zahl (16 mit Git), eingeklappt, unter den schaltbaren; „Fenster“ und „Einrichtung“ stehen nicht mehr in der Liste.
+  - Beleg: test · tests/unit/shared/plugins/fixed-areas.test.ts; CI-Lauf 51869344142 grün · 97cc94796
+- [x] Einstellungen › Erweiterungen zeigt die festen in der Gruppe „Immer an“ mit ihrer Zahl (16 mit Git), eingeklappt, unter den schaltbaren; „Fenster“ und „Einrichtung“ stehen nicht mehr in der Liste.
   - Prüfung: standard · Komponententest; Bild aus `npm run live` gegen den Clickdummy `#eingeklappt` · test
-- [ ] Ist eine feste Erweiterung fehlgeschlagen, klappt die Gruppe auf, ihre Überschrift nennt die Zahl („Immer an 16 · 1 fehlgeschlagen“), und die Zeile bleibt in der Gruppe mit Wort und Grund.
+  - Beleg: test · tests/unit/renderer/src/components/extensions/FixedExtensions.test.ts; Bild aus `npm run live` vom Review selbst aufgenommen; CI-Lauf 51869344142 grün · 97cc94796
+- [x] Ist eine feste Erweiterung fehlgeschlagen, klappt die Gruppe auf, ihre Überschrift nennt die Zahl („Immer an 16 · 1 fehlgeschlagen“), und die Zeile bleibt in der Gruppe mit Wort und Grund.
   - Prüfung: standard · Komponententest gegen den Clickdummy `#eingeklappt&fehlgeschlagen` · test
-- [ ] Die Gruppe ist mit der Tastatur bedienbar (Tab zur Überschrift, Enter öffnet), und der Zustand steht als Wort da.
+  - Beleg: test · tests/unit/renderer/src/components/extensions/FixedExtensions.test.ts, Gruppe mit Fehlschlag; CI-Lauf 51869344142 grün · 97cc94796
+- [x] Die Gruppe ist mit der Tastatur bedienbar (Tab zur Überschrift, Enter öffnet), und der Zustand steht als Wort da.
   - Prüfung: standard · Komponententest oder E2E der Tasten · test
+  - Beleg: test · tests/e2e/jobs/16-minimap-einstellen/erweiterung-abschalten.e2e.mjs, Tab und Enter an „Immer an“; CI-Lauf 51869344142 grün · 97cc94796
 - [ ] Die Probe schließt feste Erweiterungen nicht mehr pauschal aus (`isFixed` in `scripts/lib/plugin-removal-ids.mjs`, sein Test, die Matrix des CI-Jobs „Probe Entfernen“): `--list` nennt die 15 neuen, und die Probe besteht für jede, solange sie nur Hülle ist. Besteht sie für `git` nicht, bleibt `git` mit Grund die einzige Ausnahme (architecture/130).
   - Prüfung: standard · Ausgabe von `--list` im Kommentar; der Job „Probe Entfernen“ am Pull Request ist grün · test
-- [ ] Gegenüber `main` ist keine `expect(`-Zeile und keine Eingabe eines Falls in bestehenden Tests entfernt oder geändert, in Unit-Tests und E2E, außer für die Gruppe „Immer an“; erlaubt sind Importpfade und Mocks der Listen, dazu die Ausnahmen unten (Entscheidungen 132, 133).
+- [x] Gegenüber `main` ist keine `expect(`-Zeile und keine Eingabe eines Falls in bestehenden Tests entfernt oder geändert, in Unit-Tests und E2E, außer für die Gruppe „Immer an“; erlaubt sind Importpfade und Mocks der Listen, dazu die Ausnahmen unten (Entscheidungen 132, 133).
   - Prüfung: standard · `git diff main -- tests` zeigt keine entfernte oder geänderte `expect(`-Zeile oder Eingabe außer den genannten · manual
-- [ ] Die Überschrift der Gruppe zeigt mit einem kleinen Dreieck, ob sie offen oder zu ist; ein Vorleseprogramm nennt denselben Zustand (Entscheidung 136).
+  - Beleg: befehl · `git diff` der Tests, vom Review gelesen: geändert sind nur die unten genannten Ausnahmen; CI-Lauf 51869344142 grün · 97cc94796
+- [x] Die Überschrift der Gruppe zeigt mit einem kleinen Dreieck, ob sie offen oder zu ist; ein Vorleseprogramm nennt denselben Zustand (Entscheidung 136).
   - Prüfung: standard · Komponententest; Bild aus `npm run live`, offen und zu · test
+  - Beleg: test · tests/unit/renderer/src/components/extensions/FixedExtensions.test.ts; Bild offen und zu vom Review selbst aufgenommen; CI-Lauf 51869344142 grün · 97cc94796
 
 Ausnahmen von der Testregel, vom Nutzer am 25.12.2026 bestätigt:
 
@@ -82,3 +92,4 @@ Ausnahmen von der Testregel, vom Nutzer am 25.12.2026 bestätigt:
   - **RAHMEN26-4:** Ist die Nutzer-Erweiterung mit einer der 15 Kennungen defekt (kaputtes oder fehlendes Manifest, falsche `id`), steht auch dann als „braucht X“, wer sie nutzt. `lackedBy` zählt jeden Grund, nicht nur `reserved-id`. `docs/breaking-changes.md` sagt jetzt, dass eine Erweiterung ohne ihr Gegenstück neu startet.
   - **RAHMEN26-5:** `fixed-areas.test.ts` vergleicht das Ende der Liste mit allen 15 Namen statt mit den Hüllen; so zieht jeder Bereich um, ohne diese Erwartung zu ändern.
   - **RAHMEN26-6:** Die README des Clickdummys sagt, dass `#eingeklappt` und `#gruppe` der Entwurf ohne Dreieck sind.
+- 2026-12-26, Haken nach „frei“ des Reviews auf `97cc94796` (CI-Lauf 51869344142 grün). Offen: Kriterium 5, `--list` und die Probe für alle 15 sind lokal belegt, der Job „Probe Entfernen“ läuft erst am bereiten Pull Request.
