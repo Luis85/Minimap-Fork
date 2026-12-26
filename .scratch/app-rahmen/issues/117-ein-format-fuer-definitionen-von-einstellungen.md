@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 117: Ein Format für Definitionen von Einstellungen
 
 **What to build:** Eine Definition einer Einstellung als reine Daten in `src/shared`: Schlüssel, Art, Vorgabe, Grenzen, Geltung mit dem Merkmal „lokal“, Merkmal „trägt Rechte“ mit strengstem Wert, Titel und Suchwörter aus dem Textkatalog; Typ und Schema des Werts leiten sich daraus ab.

@@ -65,4 +65,15 @@ Setze das ganze Paket um. Wie du vorgehst, womit du arbeitest und in welchen Sch
 
 ## Ergebnis
 
-_Noch nicht begonnen._
+Teillieferung, Stand 26. Dezember 2026: die drei Tickets, auf die der Server für Remote Control wartet (Nutzer, 26.12.). Der Rest des Pakets folgt danach.
+
+**Gebaut, unabhängig geprüft, in der Prüfspalte:** app-rahmen/117 (Format der Definitionen), 118 (Schicht im Kern), 119 (Einstellungen, die Rechte tragen).
+
+**Noch ohne Wirkung in der App:** Kein vorhandener Schlüssel ist umgezogen; app-rahmen/120 baut die Schicht mit den ersten ein.
+
+**Fragen, je mit Empfehlung im Ticket:**
+
+- 118: Gilt ein Wert je Ordner auch in dessen Worktrees? Empfehlung: ja, ohne eigenen Eintrag gilt der des Hauptordners. Zu entscheiden vor 133 und 137.
+- 119: Wie schreibt der Kern selbst einen Wert mit Rechten, etwa beim Umzug? Empfehlung: über den Mechanismus aus 120 und eine eigene Methode in 140, `set` bekommt keine Ausnahme.
+
+**Nicht geprüft:** Windows, macOS, E2E, die laufende App, `npm run check` als Ganzes.

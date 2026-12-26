@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 118: Die Einstellungsschicht im Kern
 
 **What to build:** Eine Schicht im Kern mit `get`, `set` und `watch`: Sie prüft jeden Wert gegen seine Definition, beim Schreiben und beim Lesen aus einer Datei, schreibt als Einzige und meldet ein Ereignis je Änderung.

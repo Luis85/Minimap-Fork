@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 119: Einstellungen, die Rechte tragen
 
 **What to build:** Eine Einstellung mit dem Merkmal „trägt Rechte“ schreibt nur der Besitzer, und bei einem unlesbaren Wert gilt ihr strengster Wert, bei jeder Geltung. Gilt sie je Ordner, liegt sie im Profil je Ordner, nie im Projekt.
