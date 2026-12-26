@@ -2,12 +2,7 @@
 export { createAccessRegister, type AccessRegister, type GrantingRegister } from './access-register'
 export { type PreGrantedAccess } from '../../shared/agent-api/stored-access'
 export { callerOfTokens, createCallerOf, minimapAgentCaller, operationsOfRun, tokensFromEnvironment } from './callers'
-export {
-  createClientTokens,
-  type ClientTokenEntry,
-  type ClientTokens,
-  type ManagedClientTokens
-} from './callers-client-tokens'
+export { createClientTokens, type ClientTokens, type ManagedClientTokens } from './callers-client-tokens'
 export { clientTokenRowsIn } from './client-token-rows'
 export { clientNameOf, holderNameOf } from './client-token-names'
 export { environmentOfRun, placesOf, type RunPlaces } from './environment-of'

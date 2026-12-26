@@ -21,7 +21,7 @@ import type { HostPlatform } from '../../ports/host-platform'
 import type { AppRouter } from '../sender'
 import { askGate, reasonFrom, type AgentOperationParts } from './agent-operations'
 
-export type ClientTokenRouteParts = Pick<ManagedClientTokens, 'list'>
+type ClientTokenRouteParts = Pick<ManagedClientTokens, 'list'>
 
 /** Was `RouteDependencies` dafür bekommt. */
 export interface ClientTokensDependencies {
