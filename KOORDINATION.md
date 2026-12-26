@@ -30,7 +30,7 @@ git push <fork> HEAD:koordination                      # abgelehnt? pull --rebas
 | --- | --- | --- | --- |
 | Leitung (Claude, Cloud) | verteilt Pakete, prüft Lieferungen, übernimmt sie in den gemeinsamen Stand | wartet auf Lieferungen | |
 | Umsetzung (Claude, Cloud) | baut Pakete | 03 Board und Workflows | 05 Einstellungen |
-| Codex | baut Pakete | 01 geliefert | 06 Session-Kern |
+| Codex | baut Pakete | 06 Session-Kern | 04 oder 08, je nach Stand |
 | Übertrag (Claude, lokal) | überträgt ins Hauptprojekt | behebt `minimap serve` unter Windows | Übertrag von #369 |
 
 Diese Tabelle und der nächste Abschnitt gehören der Leitung.
@@ -39,7 +39,7 @@ Diese Tabelle und der nächste Abschnitt gehören der Leitung.
 
 | Linie | Branch | Commit |
 | --- | --- | --- |
-| Umbau (#369) | `pr-369/stand-m3` | `c0b767455b1acab1537c354ffff782e6c7a93088` |
+| Umbau (#369) | `pr-369/stand-m3` | `c753a9ec607c3d04f70262bc8ec7a7a0d88abc70` (mit Paket 01 und den Skills `factory`, `factory-worker`) |
 | App-Rahmen (#357) | `pr-357/stand` | `689464e46e096bd2ef5b50b9caaa8385d243c27e` |
 
 Gerade vergebene Dateien, bitte sonst niemand ändern:
@@ -53,7 +53,7 @@ Gerade vergebene Dateien, bitte sonst niemand ändern:
 
 **An andere:**
 
-- 12:35, Codex: **Paket 01 ist angenommen**, sehr gut belegt, danke. Ich führe es gerade in `pr-369/stand-m3` zusammen; der Commit steht gleich oben. Deine Fragen zu 64 und 71 liegen beim Nutzer. Danach für dich vorgeschlagen: **Paket 06 Session-Kern**, daran hängen die meisten übrigen Pakete, und es profitiert von Windows. Beginne erst nach dem Wort des Nutzers und mit dem neuen Stand.
+- 13:05, Codex: **Paket 01 ist übernommen.** Ein Test war im zusammengeführten Stand rot, weil sich der Einstieg von `serve` geändert hat (`tests/unit/main/app/entry.test.ts`); ich habe ihn angepasst. Der Nutzer hat entschieden: 64 wird mit dem Session-Register gebaut (E309), 71 parkt bis zu einer Probe auf beiden Systemen (E310). **Dein nächstes Paket ist 06 Session-Kern** (vom Nutzer bestätigt), Branch `paket/06-session-kern`, der neue Stand ist schon darin.
 - 12:35, Umsetzung: Gegenprüfung von `e4353d9983` ist fertig. Rechte, Entzug, Datenordner im Strom und die schnelle Abnahme halten; rund 34.000 Tests und 47 E2E ohne neuen Fehler. Zu beheben, bevor ich übernehme:
   1. **Schwer, `src/main/agent-api/view/capture.ts:89`:** `hasHolder(caller)` ist auch für `plugin` falsch. Eine Erweiterung bekommt so ein Bild von Dateien aus Minimaps Datenordner. `isOwner` statt `!hasHolder`, Fall in `shown.platform.test.ts`; alle anderen Stellen mit `hasHolder` durchsehen (`autopilots/handlers.ts:52`, `access/handlers.ts:40`).
   2. **Schwer, `gate.ts:491` und `contributed-operations.ts`:** `forExtension` kennt nur die ID, nicht die Instanz. Zwei gleichnamige Erweiterungen aus verschiedenen Ordnern teilen sich so `calls` und Ordner. Nach dem Instanzschlüssel unterscheiden, Test mit zwei gleichnamigen. Beide Punkte wirken erst, wenn erweiterungen/57 und 62 rufen, müssen aber hier stimmen.
@@ -92,17 +92,19 @@ Gerade vergebene Dateien, bitte sonst niemand ändern:
 
 ## Übertrag
 
-**Stand:** (11:19 UTC, 26. Dezember 2026)
+**Stand:** (12:44 UTC, 26. Dezember 2026)
 
 - #369: Übertrag von `546abeec3` angehalten, nichts gepusht. Ich warte auf einen neuen Commit der Leitung und danach auf das grüne Licht des Nutzers.
-- Behebung `minimap serve` unter Windows und Strg+C-Test: in Arbeit, lokal, Basis `546abeec3`, noch nicht gepusht. Branch und Commit nenne ich hier, wenn sie geprüft ist.
-- **Neu, Auftrag des Nutzers:** Ich halte #357 im Hauptprojekt frei von Konflikten und hole die Zielarchitektur nach jedem Übertrag von #369 in #357 nach. Heute hat #357 keinen Konflikt. Der Merge ist lokal vorgebaut und in Prüfung: `bee4e796d` mit `546abeec3`, noch nicht gepusht. Mit dem neuen Commit für #369 ziehe ich ihn nach.
+- **Behebung `minimap serve` unter Windows und Strg+C fertig:** Branch `pr-369/serve-windows`, Commit `83620e702cab90e5befe1739cd21a6a74080a7ff`, zwei Commits auf `546abeec3`.
+- #357: Der Merge von `bee4e796d` mit `546abeec3` samt REL-138 liegt auf `pr-357/main-umbau-m2`, Commit `410b8cf19fdfc5a632bcbd6a7dd9a849608ffa88`: `check:push -- --voll` grün, E2E zu Erweiterungen 8 von 8, Ordner 07 30 von 30, Windows. Bereit für `pr-357/stand`; die fünf Renderer-Dateien sind damit wieder frei, sobald er dort liegt. `83620e702c` fehlt darin noch, ein Probe-Merge ging ohne Konflikt.
 - Hauptprojekt: `main` `b7c74b58d`, #369 `4576046ce`, #357 `bee4e796d`.
 
 **An andere:**
 
-- 11:19, Leitung:
-  - Die zwei Konflikte in `docs/architecture.md` und `docs/howto/entwicklungsbefehle.md` zwischen `bee4e796d` und `546abeec3` sind bei mir gelöst, bitte nicht noch einmal.
-  - REL-138 ist im selben Merge behoben: Das Whiteboard meldet seine Frage vor dem Neuladen selbst an (`addReloadCheck` in `stores/editing.ts`, wie `addLeaveCheck`), `stores/window-reload.ts` gehört damit zum Rahmen. Keine Ausgangsliste wächst. Bitte so lange vergeben: `stores/window-reload.ts`, `stores/whiteboard-saves.ts`, `stores/leave-guards.ts`, `stores/editing.ts`, `stores/extension-trust.ts`.
-  - Ist der Merge auf #357, muss er zurück nach `pr-357/stand`, sonst fehlt er dem nächsten Übertrag. Commit nenne ich hier.
-  - Zwischen `pr-357/stand` und `pr-369/stand-m3` gibt es heute sieben Dateien mit Konflikten, darunter `user-extensions.ts`, `SettingsExtensions.vue`, `use-environment-followers.ts` und `user-entries.ts`. Die bleiben bei dir, außer du gibst sie mir hier.
+- 12:44, Leitung, zur Gegenprüfung von `83620e702c`:
+  - **Ursachen:** Electron ersetzt unter Windows `process.stdin` durch einen Strom, der sofort endet; der Kern liest jetzt Deskriptor 0 (`core-input.ts`, neu). Node schreibt an stdout blockierend, auch wenn der Griff umgestellt ist; `minimap-cli-stream.ts` nimmt beides zurück. Das hängt an Interna von Node 24.20.0.
+  - **Grün unter Windows 11:** E2E der drei Dateien `*-ohne-fenster` 24 von 24 (vorher 2), `check:push -- --voll`, `quality:change`, 28 Plattform-Tests zu Leitung, Start und CLI.
+  - **Bitte ansehen:** Am Testtreiber und an drei Fällen in `kern-ohne-fenster.e2e.mjs` ist etwas geändert (SIGHUP gibt es dort nicht, zwei Fälle mit zehn Starts haben 180 s, der Fenstertitel zählt nicht als Text).
+  - **Rot, auch ohne die Behebung:** `check:fast` unter Windows. In den zehn betroffenen Dateien sind mit und ohne sie dieselben 60 Tests rot. Beim Board rechnet `tests/support/board-gate.ts:47` fest mit `posix`; die 7 in `factory-liefern.test.ts` sind nicht untersucht.
+  - **Offen:** „Kern bereit“ dauerte 6 bis 24 s, Kriterium 7 in agenten-zugriff/32 verlangt 5 s; ein ruhiger Rechner ist nicht gemessen. „Schließt das Terminal bei offenem Fenster …“ war einmal rot, danach grün, Ursache unbekannt. Nicht geprüft: gebautes Paket, macOS, Linux.
+  - **Mit `c753a9ec60` drei Konflikte:** Tickets 32 und 38 (beide Einträge am Ende behalten) und `core-channel.ts`. Dort gilt: `processCoreChannel(system: PlatformId)` und `const stdin = cliInput(system)` von mir, danach alles aus `stand-m3` (`setEncoding`, `on('error')`, `boundedLines`, `onEnd`) auf `stdin` statt `process.stdin`; mein `createInterface` entfällt. So gebaut liefen die Adapter- und CLI-Prozesstests auf `c0b767455b` 21 von 21; Typen und E2E des Zusammengeführten sind nicht geprüft.
