@@ -124,7 +124,7 @@ Der Abschnitt „Auth“ schloss TCP im ausgelieferten Build aus („Kein TCP im
   Beim Beenden löscht die App die Datei, aber nur, wenn sie noch diese Tür nennt. Eine liegen gebliebene Datei nach einem Absturz ergibt `app-not-running`.
 - **Auth, ehrlich gesagt.** Die Tür selbst gibt keinen Zugriff. Wer etwas darf, sagen allein die vorgelegten Tokens.
   - Das Token je Session (`MINIMAP_AGENT_TOKEN`) und das Client-Token (`MINIMAP_CLIENT_TOKEN`) erkennt dieselbe Funktion wie bei MCP (`callerOfTokens`, Weg `cli`). Danach prüft das Register der Zugriffe.
-  - Ein Ordner in der Anfrage (`--folder`) ändert die Umgebung des Aufrufers nicht.
+  - Ein Ordner in der Anfrage (`--folder`) ändert die Umgebung des Aufrufers nicht. Gehört er nicht zu ihr, antwortet die Tür seit dem 26. Dezember 2026 `outside-scope`.
   - Ein eigenes Token der Tür, wie es der Abschnitt „Auth“ vorsah, entfällt. Die Tokens der Agenten-API tragen die Berechtigung schon.
   - Unix: Socket und Ordner gehören nur dem Nutzer.
   - Windows (Nachtrag 16.4 vom 21. Dezember 2026): Die Pipe hat eine DACL nur für den Nutzer. `net` von Node legt sie mit der Vorgabe von Windows an und kann keine eigene setzen. Gemessen auf Windows 11 mit Node 24.20: Lesen für Everyone und ANONYMOUS LOGON, voller Zugriff für SYSTEM, Administratoren und das eigene Konto. libuv setzt kein `PIPE_REJECT_REMOTE_CLIENTS` (`src/win/pipe.c`, `CreateNamedPipeW` mit `NULL` als Sicherheitsattribut). `uv_pipe_chmod` (`readableAll`, `writableAll`) ändert nur den Eintrag für Everyone und kann ihn nicht entfernen.

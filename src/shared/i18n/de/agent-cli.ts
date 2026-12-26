@@ -16,7 +16,7 @@ export const agentCli = {
     body: 'Ganze Eingabe als ein JSON-Objekt statt der Flags',
     json: 'Antwort als eine Zeile JSON',
     stream: 'Jedes Element als eine Zeile JSON, Ende mit Strg+C',
-    folder: 'Ordner des Aufrufs (Vorgabe: Arbeitsordner)',
+    folder: 'Nur in diesem Ordner; gehört das Token zu einem anderen, lehnt der Aufruf ab (ohne: Ordner des Tokens)',
     out: 'Bild in diese Datei, - für stdout',
     help: 'Hilfe'
   },

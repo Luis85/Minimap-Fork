@@ -339,7 +339,7 @@ describe('Hilfe', () => {
 
       Options:
         --json           Answer as one line of JSON
-        --folder <path>  Folder of the call (default: working folder)
+        --folder <path>  Only in this folder; refused if the token belongs to another one (without it: folder of the token)
         --help           Help
       "
     `)

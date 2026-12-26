@@ -6,7 +6,9 @@
  *
  * - **Anfrage:** `{ apiVersion, operation, input, tokens: { agent?, client? }, folder? }`. Die Tokens kommen aus der
  *   Umgebung der CLI (`MINIMAP_AGENT_TOKEN`, `MINIMAP_CLIENT_TOKEN`); `folder` ist `--folder` oder der Arbeitsordner.
- *   Er ändert die Umgebung des Aufrufers nicht: Die kommt aus dem Token (Ticket 15).
+ *   Er ändert die Umgebung des Aufrufers nicht: Die kommt aus dem Token (Ticket 15). `folderNamed: true` sagt, dass der
+ *   Mensch ihn mit `--folder` nannte: Gehört das Token nicht dazu, ist die Antwort `outside-scope`. Eine App, die das Feld
+ *   nicht kennt, übergeht es.
  * - **Liste:** `{ apiVersion, list, tokens }` fragt, welche Operationen der Aufrufer sieht (`./door-list.ts`).
  * - **Eigene Rahmen** (ADR 0059) stehen neben dem Katalog, gehen nicht durch das Tor und gibt es nur hier, nie über MCP
  *   oder HTTP. Ihr Schlüssel entscheidet: Passt der Rest nicht dazu, ist der Rahmen `invalid-input`, nie ein Aufruf.
@@ -56,7 +58,8 @@ const doorRequestSchema = v.object({
   operation: v.pipe(v.string(), v.maxLength(128)),
   input: v.unknown(),
   tokens: v.optional(v.object({ agent: token, client: token }), {}),
-  folder: v.optional(v.pipe(v.string(), v.maxLength(4096)))
+  folder: v.optional(v.pipe(v.string(), v.maxLength(4096))),
+  folderNamed: v.optional(v.boolean())
 })
 type DoorRequest = v.InferOutput<typeof doorRequestSchema>
 
@@ -233,6 +236,8 @@ export function doorRequest(parts: {
   input: unknown
   tokens: { agent?: string | undefined; client?: string | undefined }
   folder?: string
+  /** Der Mensch nannte den Ordner mit `--folder`; ohne ist er nur der Arbeitsordner. */
+  folderNamed?: boolean
 }): DoorRequest {
   const tokens = {
     ...(parts.tokens.agent !== undefined && { agent: parts.tokens.agent }),
@@ -243,6 +248,7 @@ export function doorRequest(parts: {
     operation: parts.operation,
     input: parts.input,
     tokens,
-    ...(parts.folder !== undefined && { folder: parts.folder })
+    ...(parts.folder !== undefined && { folder: parts.folder }),
+    ...(parts.folderNamed && { folderNamed: true })
   }
 }

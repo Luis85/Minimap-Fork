@@ -23,6 +23,8 @@ interface AgentDoorWiring {
   gate: Pick<AgentApiGate, 'answer' | 'subscribe' | 'operations' | 'available' | 'onAvailableChange' | 'instructions'>
   sessions: Pick<SessionTokens, 'recognize' | 'ended'>
   clients: Pick<ClientTokens, 'recognize'>
+  /** Gehört ein Ordner aus `--folder` zum Aufrufer? */
+  belongs?: Parameters<typeof createAgentDoor>[0]['belongs']
   /** Die Nutzerdaten der App; darin liegt die Datei der Tür (`agent-api/door.json`). */
   userData: string
   system: PlatformId
@@ -52,6 +54,7 @@ export function composeAgentDoor(parts: AgentDoorWiring): AgentDoorParts {
   const door = createAgentDoor({
     gate: parts.gate,
     callerOf: (tokens) => callerOfTokens(parts, tokens, 'cli'),
+    belongs: parts.belongs,
     stop: parts.stop,
     tokens: parts.tokens
   })

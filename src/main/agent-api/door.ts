@@ -5,8 +5,9 @@
  * Operation, Eingabe, Ziel und Zugriff prüft. Die Tür spricht nur den Katalog, nie den internen Vertrag.
  *
  * `folder` aus dem Rahmen ändert die Umgebung des Aufrufers nicht; die kommt aus dem Token. Das Tor vergleicht ihn
- * nur mit den Ordnern eines Tokens mit Lauf (agenten-zugriff/25). Kein Token erscheint in
- * einer Antwort. Die Tür wirft nie.
+ * nur mit den Ordnern eines Tokens mit Lauf (agenten-zugriff/25). Nannte ihn der Mensch mit `--folder` (`folderNamed`) und
+ * gehört das Token nicht dazu, antwortet die Tür `outside-scope`, bevor das Tor etwas prüft oder eine Anfrage anlegt.
+ * Kein Token erscheint in einer Antwort. Die Tür wirft nie.
  *
  * Eigene Rahmen (ADR 0059) gehen nicht durch das Tor: `stop` (agenten-zugriff/33) und `token` (agenten-zugriff/35).
  *
@@ -42,6 +43,8 @@ interface DoorParts {
   gate: Pick<AgentApiGate, 'answer' | 'available' | 'onAvailableChange' | 'instructions'> &
     Partial<Pick<AgentApiGate, 'operations' | 'subscribe'>>
   callerOf: DoorCallerOf
+  /** Gehört der Ordner aus `--folder` zur Umgebung des Aufrufers? Ohne lehnt die Tür jeden so genannten Ordner ab. */
+  belongs?: ((folder: string, caller: RecognizedCaller) => Promise<boolean>) | undefined
   /**
    * Beendet den Kern auf `minimap stop` (ADR 0059): `ok`, oder was ihn hält. Nur im Kern aus `minimap serve`; ohne
    * antwortet die Tür `not-served`. `signal`: Der Fragende hat die Antwort oder ist fort.
@@ -61,6 +64,14 @@ async function stopReply({ stop }: DoorParts, signal?: AbortSignal): Promise<Doo
   const answer = (await stop?.(signal)) ?? { reason: 'not-served' as const }
   return 'ok' in answer ? doorStopping() : doorStopRefused(answer)
 }
+
+/** Nennt die Anfrage ausdrücklich einen Ordner, zu dem das Token nicht gehört? */
+const namesForeignFolder = async (
+  { belongs }: DoorParts,
+  { folder, folderNamed }: { folder?: string | undefined; folderNamed?: boolean | undefined },
+  caller: RecognizedCaller | NoCaller
+): Promise<boolean> =>
+  folderNamed === true && !('reason' in caller) && !(folder !== undefined && (await belongs?.(folder, caller)))
 
 async function tokenReply({ tokens }: DoorParts, command: TokenCommand, signal?: AbortSignal): Promise<DoorReply> {
   const answer = (await tokens?.(command, signal)) ?? { reason: 'not-loaded' }
@@ -103,6 +114,7 @@ export function createAgentDoor(parts: DoorParts): DoorAnswer {
       if ('token' in request) return await tokenReply(parts, request.token, signal)
       const caller = parts.callerOf({ agentToken: request.tokens.agent, clientToken: request.tokens.client })
       if ('list' in request) return await offered(caller, request.list.known, signal)
+      if (await namesForeignFolder(parts, request, caller)) return refusedReply('outside-scope')
       const { operation, input, folder } = request
       const call = { operation, caller, input, folder, signal }
       const named = findOperation(gate.operations ?? [], operation)

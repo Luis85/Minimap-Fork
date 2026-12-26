@@ -16,6 +16,7 @@
  */
 import * as v from 'valibot'
 import {
+  belongsToCaller,
   createCallerOf,
   operationsOfRun,
   createClientTokens,
@@ -55,6 +56,8 @@ interface AgentApiSources {
   clientTokenFile: ClientTokenFile
   /** Der Pfad in kanonischer Form (`AppParts.canonicalPath`): So speichert auch das Fenster den Ordner eines Tokens. */
   canonicalPath(path: string): Promise<string | undefined>
+  /** Die Worktrees einer Umgebung, für ein `--folder` darin; ohne zählt nur ihr Ordner. */
+  rootsOf?(environment: AbsolutePath): readonly string[]
   views: Parameters<typeof composeAgentApi>[0]['views']
   capture: Parameters<typeof composeAgentApi>[0]['capture']
   ecsModel: Parameters<typeof composeAgentApi>[0]['ecsModel']
@@ -152,6 +155,11 @@ export function composeAgentApiWiring(
     const folder = v.safeParse(absolutePathSchema, await api.canonicalPath(path))
     return folder.success && (await sources.files.folderAt(folder.output)) ? folder.output : undefined
   }
+  const folders = {
+    platform,
+    canonical: (path: string) => api.canonicalPath(path),
+    rootsOf: (environment: AbsolutePath) => api.rootsOf?.(environment) ?? []
+  }
   const callerOf = createCallerOf({ sessions: api.sessionTokens, clients })
   const { gate } = sources.own(
     composeAgentApi({
@@ -179,6 +187,7 @@ export function composeAgentApiWiring(
         gate: gateWhileOn(gate, minimapServer),
         sessions: api.sessionTokens,
         clients,
+        belongs: (folder, caller) => belongsToCaller(folder, caller, folders),
         userData: doorAt.userData,
         system: sources.platform,
         host: doorAt.host,

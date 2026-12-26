@@ -13,7 +13,7 @@ export const agentCli: Messages['agentCli'] = {
     body: 'Whole input as one JSON object instead of the flags',
     json: 'Answer as one line of JSON',
     stream: 'Each item as one line of JSON, end with Ctrl+C',
-    folder: 'Folder of the call (default: working folder)',
+    folder: 'Only in this folder; refused if the token belongs to another one (without it: folder of the token)',
     out: 'Image to this file, - for stdout',
     help: 'Help'
   },

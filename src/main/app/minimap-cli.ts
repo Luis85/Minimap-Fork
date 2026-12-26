@@ -154,7 +154,8 @@ async function operationOutput(
   const folder = resolve(run.cwd, request.folder ?? '.')
   const local = operation.needsApp ? undefined : run.local?.[operation.id]
   if (local) return cliOutput(doorReplyOf(await local(input, folder)), json, words, [], operations)
-  const frame = doorRequest({ operation: operation.id, input, tokens, folder })
+  const folderNamed = request.folder !== undefined
+  const frame = doorRequest({ operation: operation.id, input, tokens, folder, folderNamed })
   if (isStream(operation)) return followStream(door, frame, run.outlet, { json, words, operations })
   const reply = await askDoor(door, frame, operation.longestWaitMs)
   if (out === undefined) return cliOutput(reply, json, words, [], operations)

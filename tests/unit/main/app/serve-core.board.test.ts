@@ -1,8 +1,19 @@
 /**
  * `board.*` gegen den Kern ohne Fenster (workflow-board/67), gefragt mit der CLI über die Tür: lesen, anlegen, Status
- * setzen, verschieben. Der Ordner ist immer der des Tokens; `--folder` und der Arbeitsordner ändern ihn nicht.
+ * setzen, verschieben. Der Ordner ist immer der des Tokens; der Arbeitsordner ändert ihn nicht, und ein `--folder`, das
+ * nicht dazu gehört, lehnt der Kern ab.
  */
-import { cpSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  cpSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync
+} from 'node:fs'
+import { realpath } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, it, onTestFinished } from 'vitest'
@@ -44,7 +55,13 @@ async function served(folder: string) {
   writeFileSync(join(run.folder, 'settings.json'), JSON.stringify({ agentApiAccess }))
   const door = memoryAgentDoor()
   const app = serveCore(
-    { ...parts(), files: environmentFiles, agentDoorHost: () => door.host, clientTokenFile: () => clientTokenFile },
+    {
+      ...parts(),
+      canonicalPath,
+      files: environmentFiles,
+      agentDoorHost: () => door.host,
+      clientTokenFile: () => clientTokenFile
+    },
     fakeShell().shell,
     { onLine: () => {}, onEnd: () => {}, onSignal: () => {}, say: () => {} }
   )
@@ -56,6 +73,9 @@ async function served(folder: string) {
     return JSON.parse(String(said.stdout)) as { ok: boolean; reason?: string; result: Record<string, unknown> }
   }
 }
+
+/** Wie im echten System: Verweise aufgelöst, ohne Ordner `undefined`. */
+const canonicalPath = (path: string) => realpath(path).catch(() => undefined)
 
 const NEW = ['--feature', 'terminal', '--title', 'Neu', '--type', 'task', '--description', 'Etwas.']
 
@@ -81,18 +101,39 @@ it('liest, legt an, setzt den Status, verschiebt und liest das Ergebnis, ohne ei
   expect(started.order).not.toContain('fenster.start')
 })
 
-it('--folder und der Arbeitsordner zeigen auf einen fremden Ordner: Er bleibt, wie er ist', async () => {
+it('der Arbeitsordner zeigt auf einen fremden Ordner: Er bleibt, wie er ist', async () => {
   const [folder, foreign] = [project(), project()]
   const ask = await served(folder)
   rmSync(join(foreign, '.scratch/agent-inbox'), { recursive: true })
   const before = contentsOf(foreign)
-  const shown = await ask(foreign, 'board', 'show', '--folder', foreign)
+  const shown = await ask(foreign, 'board', 'show')
   expect(shown.result).toMatchObject({ features: { length: 3 }, tickets: { length: 4 } })
-  const made = await ask(foreign, 'board', 'create-ticket', ...NEW, '--folder', foreign)
+  const made = await ask(foreign, 'board', 'create-ticket', ...NEW)
   expect(made).toMatchObject({ ok: true, result: { number: '13' } })
   const { ticket, revision } = made.result
   const to = ['--ticket', String(ticket), '--revision', String(revision), '--status', 'needs-info']
-  expect(await ask(foreign, 'board', 'move-ticket', ...to, '--folder', foreign)).toMatchObject({ ok: true })
+  expect(await ask(foreign, 'board', 'move-ticket', ...to)).toMatchObject({ ok: true })
   expect(contentsOf(foreign)).toEqual(before)
   expect(readFileSync(join(folder, String(ticket)), 'utf8')).toContain('needs-info')
+})
+
+it('--folder nennt einen fremden Ordner: outside-scope, und keiner der beiden ändert sich (REL-143)', async () => {
+  const [folder, foreign] = [project(), project()]
+  const ask = await served(folder)
+  const before = [contentsOf(folder), contentsOf(foreign)]
+  for (const other of [foreign, join(folder, '..'), join(folder, 'fehlt'), `${folder}-daneben`])
+    for (const call of [['show'], ['create-ticket', ...NEW]])
+      expect(await ask(folder, 'board', ...call, '--folder', other), other).toMatchObject({
+        ok: false,
+        reason: 'outside-scope'
+      })
+  expect([contentsOf(folder), contentsOf(foreign)]).toEqual(before)
+})
+
+it('--folder nennt den Ordner des Tokens, einen Unterordner oder einen Verweis darauf: Es geht weiter (REL-143)', async () => {
+  const [folder, elsewhere] = [project(), project()]
+  const ask = await served(folder)
+  symlinkSync(folder, join(elsewhere, 'verweis'), 'junction')
+  for (const same of [folder, join(folder, '.scratch'), join(elsewhere, 'verweis'), `${folder}/`, '.scratch/..'])
+    expect(await ask(folder, 'board', 'show', '--folder', same), same).toMatchObject({ ok: true })
 })

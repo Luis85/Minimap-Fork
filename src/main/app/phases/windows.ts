@@ -69,6 +69,7 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
       sessionTokens: base.sessionTokens,
       clientTokenFile,
       canonicalPath: (path) => parts.canonicalPath(path),
+      rootsOf: (environment) => late.get('git').worktrees.rootsOf(environment),
       views: windows.views,
       steering: windows.steering,
       core: { appVersion: () => appFiles.info().version, windowOpen: () => windows.hasOpenWindow() },

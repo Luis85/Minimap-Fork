@@ -21,6 +21,7 @@ export {
 export type { StreamElement, StreamSource } from './operation-stream'
 export { agentApiHandlers, type AgentApiHandlerParts } from './handlers'
 export { minimapMcpServer } from './mcp-server'
+export { belongsToCaller } from './token-hold'
 export { createTokenDesk } from './token-desk'
 export { createSessionServerFiles } from './session-server-files'
 export { createWindowAccess, holderId, type WindowAccessService } from './access-window'

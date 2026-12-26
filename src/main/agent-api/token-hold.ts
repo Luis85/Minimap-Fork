@@ -11,7 +11,7 @@
  * Das Tor (`./gate.ts`) fragt den Halt bei jedem Aufruf. Er hängt am erkannten Aufrufer, damit kein Gesicht ihn
  * vergisst, und geht nicht an Handler oder Register weiter.
  */
-import type { CallerRun } from '../../shared/agent-api/caller'
+import type { CallerRun, HeldCaller } from '../../shared/agent-api/caller'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import { containsPath, type PathPlatform } from '../../shared/path-containment'
 
@@ -45,6 +45,30 @@ interface OwnedHold extends TokenHold {
   end(): void
 }
 
+/** Die kanonische Form eines Ordners; ein Fehler zählt wie ein Ordner, den es nicht gibt. */
+const canonicalOf = ({ canonical }: FolderForm, path: string): Promise<string | undefined> =>
+  canonical(path).catch(() => undefined)
+
+/** Liegt der Ordner in einem dieser Ordner? Sie sind schon kanonisch, er wird es hier. */
+async function insideOf(roots: readonly (string | undefined)[], folder: string, folders: FolderForm): Promise<boolean> {
+  const asked = await canonicalOf(folders, folder)
+  return asked !== undefined && roots.some((root) => root !== undefined && containsPath(root, asked, folders.platform))
+}
+
+/** Die Ordner einer Umgebung in kanonischer Form: sie selbst und ihre Worktrees. */
+const environmentRoots = (environment: AbsolutePath, folders: FolderForm) =>
+  Promise.all([environment, ...(folders.rootsOf?.(environment) ?? [])].map((root) => canonicalOf(folders, root)))
+
+/**
+ * Gehört ein Ordner, den der Mensch mit `--folder` nannte, zum Aufrufer (REL-143)? Es zählt derselbe Bereich wie bei
+ * einem Token mit Lauf: die Umgebung samt Unterordnern und Worktrees, dazu der Arbeitsordner des Laufs.
+ */
+export async function belongsToCaller(folder: string, caller: HeldCaller, folders: FolderForm): Promise<boolean> {
+  const workdir = caller.kind === 'minimap-agent' && caller.run ? [canonicalOf(folders, caller.run.workdir)] : []
+  const roots = await Promise.all([environmentRoots(caller.environment, folders), Promise.all(workdir)])
+  return insideOf(roots.flat(), folder, folders)
+}
+
 export function createTokenHold(
   {
     run,
@@ -61,24 +85,15 @@ export function createTokenHold(
   if (sessionId !== undefined) name({ sessionId })
   else if (!lasting) name({})
   // Beim Ausgeben gelesen: Ein Verweis, den der Lauf später umhängt, verschiebt den Bereich nicht.
-  const workdir = run && folders?.canonical(run.workdir).catch(() => undefined)
-  /** Die Ordner, aus denen der Aufruf kommen darf; der Arbeitsordner gehört immer dazu. */
-  const rootsFor = async (reach: 'run' | 'environment', { canonical, rootsOf }: FolderForm) => {
-    const wider = reach === 'run' ? [] : [environment, ...(rootsOf?.(environment) ?? [])]
-    return Promise.all([workdir, ...wider.map((root) => canonical(root).catch(() => undefined))])
-  }
+  const workdir = run && folders && canonicalOf(folders, run.workdir)
   return {
     ended: life.signal,
     async inside(folder, reach) {
       if (!run || (lasting && reach === 'environment')) return true
       if (!folders || folder === undefined) return false
-      const [roots, asked] = await Promise.all([
-        rootsFor(reach, folders),
-        folders.canonical(folder).catch(() => undefined)
-      ])
-      return (
-        asked !== undefined && roots.some((root) => root !== undefined && containsPath(root, asked, folders.platform))
-      )
+      // Der Arbeitsordner gehört immer dazu.
+      const wider = reach === 'run' ? [] : await environmentRoots(environment, folders)
+      return insideOf([await workdir, ...wider], folder, folders)
     },
     async session(signal) {
       const stop = AbortSignal.any([signal, life.signal])
