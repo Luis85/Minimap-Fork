@@ -13,7 +13,10 @@ export const prReasons = [
   'conflict',
   'missing',
   'invalid',
-  /** Der Datensatz hat Fehler im Kopf: Bis die Datei repariert ist, speichert Minimap nichts daran (E290). */
+  /**
+   * Der Datensatz hat Fehler im Kopf: Bis die Datei repariert ist, speichert Minimap nichts daran (E290). Beim Anlegen
+   * gehört er zum selben Branch, und die Ablehnung nennt ihn unter `damage` (E298).
+   */
   'damaged',
   'busy',
   'offline',
@@ -36,7 +39,7 @@ export const prReasons = [
   'no-diff'
 ] as const
 export type PrReason = (typeof prReasons)[number]
-export type PrResult<T> = { value: T } | Refused<PrReason>
+export type PrResult<T> = { value: T } | (Refused<PrReason> & { damage?: PrDamage })
 
 const evidence = {
   base: v.exactOptional(v.string()),
@@ -74,7 +77,7 @@ const prDamageKinds = [
   'newer-version'
 ] as const
 /** `folder` nur, wenn die Datei nicht im geöffneten Ordner liegt, sondern in einer anderen Arbeitskopie. */
-const prDamageSchema = v.object({
+export const prDamageSchema = v.object({
   kind: v.picklist(prDamageKinds),
   file: v.string(),
   folder: v.exactOptional(v.string()),

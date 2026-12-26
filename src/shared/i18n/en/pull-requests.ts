@@ -40,7 +40,10 @@ export const pullRequests: PullRequestsMessages = {
       'newer-version': 'Record format newer than this version of Minimap'
     },
     line: (line: number) => `reported in line ${line}`,
+    notCreated: (place, reason) =>
+      `Not created: this branch already has a damaged record, ${place} (${reason}). Repair the file first.`,
     newer: {
+      notCreated: (place, reason) => `Not created: this branch already has a record, ${place} (${reason}).`,
       short: 'Record too new, nothing can be saved',
       title: 'Record too new',
       effect: 'Minimap shows what is readable and saves nothing to it. A newer version of Minimap can read it.'

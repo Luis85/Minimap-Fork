@@ -272,3 +272,68 @@ export function readYamlHead(
     return undefined
   }
 }
+
+/** Länger ist kein Feld, das einen Branch oder eine Fassung nennt, und mehr verschiedene Werte nennt kein Konflikt. */
+const MAX_FIELD = 2000
+const MAX_VALUES = 20
+
+const CONFLICT_MARK = /^(?:<{7}|={7}|>{7}|\|{7})(?: |$)/
+const countStarts = (lines: readonly string[], start: string): number =>
+  lines.filter((line) => line.startsWith(start)).length
+/** Ob jeder Konflikt, der in den Zeilen beginnt, dort auch endet. */
+const isWhole = (lines: readonly string[]): boolean => countStarts(lines, '<<<<<<<') === countStarts(lines, '>>>>>>>')
+
+/**
+ * Die Zeilen des Kopfs ohne Konfliktmarken. Ohne Anfang oder Ende, oder wenn ein Konflikt über das Ende reicht: alles
+ * bis zur ersten Überschrift.
+ */
+function headLines(text: string): string[] {
+  const lines = text
+    .replace(/^\uFEFF/, '')
+    .replaceAll('\r\n', '\n')
+    .split('\n')
+  const end = lines[0] === '---' ? lines.indexOf('---', 1) : -1
+  const title = lines.findIndex((line) => /^(?:#|```)/.test(line))
+  const upToTitle = title < 0 ? lines : lines.slice(0, title)
+  const head = end > 0 && isWhole(lines.slice(0, end)) ? lines.slice(1, end) : upToTitle
+  return isWhole(head) ? head.filter((line) => !CONFLICT_MARK.test(line)) : []
+}
+
+/** Jede verschiedene Stelle, an der ein Feld ganz links steht, mit seinen eingerückten Zeilen. */
+function placesOf(lines: readonly string[], key: string): string[] {
+  const start = new RegExp(`^(?:"${key}"|'${key}'|${key})[ \\t]*:(?=\\s|$)`)
+  const places = new Set<string>()
+  for (const [at, line] of lines.entries()) {
+    if (!start.test(line)) continue
+    let end = at + 1
+    while (end < lines.length && /^(?:\s|$)/.test(lines[end]!)) end++
+    places.add(lines.slice(at, end).join('\n'))
+  }
+  return [...places]
+}
+
+/** Der Wert eines Felds allein gelesen; `undefined`, wenn das nicht ohne Fehler geht. */
+function valueIn(place: string, key: string): unknown {
+  const data = readYamlHead(place, { ignore: 'warnings', maxLength: MAX_FIELD })?.data as
+    | Record<string, unknown>
+    | null
+    | undefined
+  const value = data?.[key]
+  // Der Rest einer Klammer, die eine Zeile davor begann, gehört nicht zum Wert.
+  const cut = typeof value === 'string' && /[,}\]]$/.test(value) && !/:\s*["']/.test(place)
+  return cut ? undefined : value
+}
+
+/**
+ * Liest aus dem Text einer Datei, deren Kopf Fehler hat, je Name die verschiedenen Werte des Felds ganz links, jede
+ * Stelle für sich. Mehr als einer heißt: nicht eindeutig, etwa in Konfliktmarken; `undefined` darunter: nicht lesbar.
+ * Nur für eine Frage wie „Welchen Branch nennt die Datei noch?“, nie als Ersatz für `readYamlHead`. Ohne eigene
+ * Importe aus dem Projekt, damit auch ein Skript unter Node das Modul lädt.
+ */
+export function damagedHeadValues(text: string): (key: string) => unknown[] {
+  const lines = headLines(text)
+  return (key) => {
+    const places = placesOf(lines, key)
+    return places.length > MAX_VALUES ? [undefined] : [...new Set(places.map((place) => valueIn(place, key)))]
+  }
+}

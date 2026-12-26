@@ -5,6 +5,7 @@ import type { PrCreate, PrReason, PrResult, PullRequest } from '../../shared/pul
 import { checkouts, persist, recordText } from './files'
 import { copyTickets } from './package-tickets'
 import { newRecord } from './records'
+import { damagedFor } from './second-record'
 import { saveState } from './state'
 import { open, type PrParts, type Workspace } from './workspace'
 
@@ -71,6 +72,10 @@ export function createCreation(parts: PrParts) {
     const failure = await validate(w, input)
     if (failure) return { reason: failure }
     const found = w.view.items.find((p) => open(p) && p.branch === branch)
+    if (found && !found.damage) return duplicate(found, input)
+    // Vor jeder Wirkung, auch wenn der Pull Request der beschädigten Akte schon fertig wäre: Das sagt sie nicht sicher.
+    const damage = await damagedFor(files, w.catalog, branch)
+    if (damage) return { reason: 'damaged', damage }
     if (found) return duplicate(found, input)
     const key = files.hash.sha256OfText(JSON.stringify([w.project, contextId, branch, base]))
     const checkout = input.reuse ? await existing(w, input) : await reserve(w, branch, base, key)

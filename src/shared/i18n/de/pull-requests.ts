@@ -38,7 +38,12 @@ export const pullRequests = {
       'newer-version': 'Fassung des Datensatzes neuer als diese Version von Minimap'
     },
     line: (line: number) => `gemeldet in Zeile ${line}`,
+    /** Beim Anlegen: `place` ist die Datei, `reason` einer der Sätze oben. */
+    notCreated: (place: string, reason: string) =>
+      `Nicht angelegt: Zu diesem Branch gehört schon ein beschädigter Datensatz, ${place} (${reason}). Erst die Datei reparieren.`,
     newer: {
+      notCreated: (place: string, reason: string) =>
+        `Nicht angelegt: Zu diesem Branch gehört schon ein Datensatz, ${place} (${reason}).`,
       short: 'Datensatz zu neu, nichts speicherbar',
       title: 'Datensatz zu neu',
       effect:

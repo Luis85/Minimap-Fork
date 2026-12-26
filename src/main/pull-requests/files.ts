@@ -15,6 +15,12 @@ interface Source extends RecordContent {
   path: EntryPath
   version: string
 }
+/** Eine beschädigte Datei, wie sie in einem Ordner liegt; `item.damage` nennt den Grund. */
+export interface DamagedFile {
+  item: PullRequest
+  root: AbsolutePath
+  path: EntryPath
+}
 type UnreadFiles = Map<string, { item: PullRequest; root: AbsolutePath }>
 export interface Catalog {
   records: Map<string, Source>
@@ -28,6 +34,8 @@ export interface Catalog {
   unread: UnreadFiles
   /** Dasselbe für Dateien, die eine Akte sein können, es aber nicht sagen: Sie zählen nur, solange keine Kopie es sagt. */
   unsure: UnreadFiles
+  /** Jede beschädigte Datei aus jeder Arbeitskopie, auch wenn eine andere Kopie gilt (`second-record.ts`). */
+  damaged: DamagedFile[]
   /** Datensätze, die sich nicht lesen ließen oder von denen Kopien widersprechen, und Ordner, die sich nicht öffnen ließen. */
   invalid: number
 }
@@ -104,6 +112,13 @@ export async function recordsIn(
   return { items, unread }
 }
 
+/** Merkt sich eine beschädigte Datei; einen Namen, den Minimap nicht öffnet, kann es auch danach nicht lesen. */
+function noteDamage({ damaged }: Catalog, root: AbsolutePath, name: string, source: Source | { unread: Unread }) {
+  const item = 'item' in source ? source.item : source.unread.item
+  const path = childEntry(directory, name)
+  if (item.damage && path) damaged.push({ item, root, path })
+}
+
 async function collect(files: Files, root: AbsolutePath, catalog: Catalog) {
   const list = await files.list(root, directory)
   if ('reason' in list) {
@@ -113,6 +128,7 @@ async function collect(files: Files, root: AbsolutePath, catalog: Catalog) {
   for (const file of list) {
     if (!file.name.endsWith('.md')) continue
     const source = await readSource(files, root, file)
+    if (source) noteDamage(catalog, root, file.name, source)
     if (source && 'item' in source) addSource(catalog, source)
     else if (source) addUnread(catalog, source.unread, root)
   }
@@ -153,7 +169,8 @@ export async function scan(files: Files, root: AbsolutePath, git: Git): Promise<
   const branches = await checkouts(root, git)
   const catalog: Catalog = {
     ...{ opened: root, records: new Map(), branches, invalid: 0 },
-    ...{ conflicts: new Set(), copied: new Set(), unread: new Map(), unsure: new Map() }
+    ...{ conflicts: new Set(), copied: new Set(), unread: new Map(), unsure: new Map() },
+    damaged: []
   }
   // Erst die geöffnete Arbeitskopie, dann weitere bestätigte Quellen. Keine Pfade aus den Metadaten.
   await collect(files, root, catalog)
