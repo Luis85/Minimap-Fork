@@ -340,3 +340,17 @@ Stand: 26. Dezember 2026 (workflow-board/82), vor dem Bau am Dienst gelesen (`sr
 | `workflow.beginAssignment` | `board.begin-assignment` | Die Antwort sagt, ob ein Auftrag festgehalten ist. |
 
 `workflow.decide`, `workflow.quickAccept` und `workflow.adoptReview` bleiben bei workflow-board/86 (E124). Alle Anfragen des Fensters behalten Kennung und Form und fragen diese Operationen am Tor. Eine Operation nennt nach dem Schreiben nur das Geänderte; den ganzen Stand liest das Fenster danach mit `board.review-notes` und `board.point-evidence`.
+
+## Nachtrag: Umzug der Gruppe B12
+
+Stand: 26. Dezember 2026 (workflow-board/83), vor dem Bau am Dienst gelesen (`src/main/ipc/routes/workflow.ts`, `src/main/ipc/routes/workflow-assistant.ts`, `src/main/workflow/worktree-board.ts`, `src/main/explorer/preview-watch.ts`, `src/main/workflows/assistant/index.ts`).
+
+| Eintrag | Operation | Wirkung und Stufe | Was abweicht |
+| --- | --- | --- | --- |
+| `workflow.showTicketCopy` | `board.show-ticket-copy` | navigate, `view` | Die Stufe ist `view`, nicht `control` (E121). Neu ist `window`, wie bei `view.show`. Für jeden außer dem Fenster selbst muss das Feld schon die Kopie dieses Tickets zeigen, sonst `not-visible`: Der Dienst tauscht nur den Inhalt eines Feldes, er öffnet keins, und in der Vorschau einer anderen Datei stünde sonst fremder Text. |
+| – (neu) | `board.ticket-copy` | lesend, `see` | Worktree und Pfad der geltenden Fassung; `worktree: null` ist der Hauptordner (O1). |
+| `workflow.openTicketFile`, `workflow.openTicketImage` | – | fensterprivat (E116) | Beide bestimmen den Ordner über `board.ticket-copy`. |
+| `workflowAssistant.ask` | `workflows.ask-assistant` | schreibend, `control` | Sie öffnet keinen Dialog; das Fenster fragt vorher (E123). Was schon ohne Lauf scheitert (kein Anbieter, zu groß, Geheimnis im Text), prüft das Fenster wie bisher vor dem Dialog. |
+| `workflow.pendingLinks`, `workflow.rememberLink`, `workflow.forgetLink` | – | fensterprivat (E122) | – |
+
+Alle Anfragen des Fensters behalten Kennung und Form.

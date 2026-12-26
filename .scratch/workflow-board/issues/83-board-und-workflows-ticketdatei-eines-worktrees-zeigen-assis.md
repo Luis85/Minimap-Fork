@@ -32,3 +32,8 @@ Einträge (2): `workflow.showTicketCopy`, `workflowAssistant.ask`. Einordnung je
   - Prüfung: critical · Test ohne Fenster: kein Dialog, Lauf mit einem Modell aus `tests/fakes/`; Test der Route: ohne „Erlauben“ kein Lauf · manual
 
 ## Comments
+
+- 2026-12-26, vor dem Bau am Dienst bestätigt: Beide Einträge laufen ohne eigenen Zustand je Fenster außer dem Feld der Vorschau. Kennungen, Wirkung und Stufe stehen im Nachtrag „Umzug der Gruppe B12“ der [Tabelle](../../architecture/research/einordnung/a-board-workflows.md). Abweichungen mit Grund:
+  - `workflow.showTicketCopy` steht in der Erhebung mit `control` als Vorschlag; E121 sagt `view`.
+  - Der Dienst öffnet kein Feld, er tauscht den Inhalt eines Feldes, das schon da ist. Zeigt es die Datei im Hauptordner im Editor, stünde dort sonst der Text aus dem Worktree, und Speichern schriebe ihn in den Hauptordner. Darum gilt für jeden außer dem Fenster selbst: Das Feld muss schon die Kopie dieses Tickets zeigen, sonst `not-visible`.
+  - `workflowAssistant.ask` ist schreibend mit `control`, wie E123 es sagt; geschrieben wird dabei nichts, es läuft ein Modell.
