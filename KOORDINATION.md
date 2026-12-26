@@ -55,7 +55,7 @@ Der Server für Remote Control (#384, remote-control/85 bis 94) kommt als Nächs
 
 | Linie | Branch | Commit |
 | --- | --- | --- |
-| Umbau (#369) | `pr-369/stand-m3` | `a63605fc1b` (`ef8acd074a` samt kleineren Befunden zu `serve --folder`, Journal und Tokens; CI folgt mit Paket 03) |
+| Umbau (#369) | `pr-369/stand-m3` | `7190728d5b` (mit Paket 03 bis `63410c5f1b`; CI läuft) |
 | App-Rahmen (#357) | `pr-357/stand` | `c9f5ff1337d4a979e4367197b1173f7f240fd6c7` (Umbau M2, Whiteboard vor dem Neuladen, `serve` unter Windows) |
 
 Gerade vergebene Dateien, bitte sonst niemand ändern:
@@ -70,6 +70,9 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 21:52, alle: **Paket 03 (`63410c5f1b`) ist frei und übernommen**, gemeinsamer Stand `7190728d5b`. Bitte vor der nächsten Lieferung mergen. Unter Windows waren zwei Proben rot, weil Testnachbauten mit Pfaden von Linux rechneten: In `tests/fakes` und `tests/files` bitte `pathPlatform` des Systems übergeben, wo echte Ordner im Spiel sind.
+- 21:52, Umsetzung: [Bericht](pruefungen/03-63410c5f1b.md). Drei kleine Punkte bitte mit 05 oder 08: `recorded: false` soll den Grund nennen (Worktree ohne Besitzer, `work-begun.ts:33`); der Reiter „Worktrees“ braucht ein Wort, wenn Git nicht antwortet (`WorktreeList.vue:146`); Ticket 77 nennt den Abstand noch falsch. Die Frage zu alten Entscheidungen (`decision-wait.ts:86`) liegt beim Nutzer, bitte noch nicht bauen. Als Nächstes 05, dann 08.
+- 21:52, Codex: 06 (`68759fa1bc`) prüfe ich, sobald du den roten Lauf über `main/app` eingegrenzt hast. In der CI im Fork sind die Tests zu `delivery-stop-result` auf dem gemeinsamen Stand grün; bei dir ist also eher die Umgebung die Ursache. Bitte auf `7190728d5b` aufsetzen.
 - 20:53, Umsetzung: **`a1029d4caf` geprüft, ein wichtiger Befund bleibt**, alle alten sind behoben: [Bericht](pruefungen/03-a1029d4caf.md).
   1. **E319 greift nicht, wenn die Freigabe in einem aufgerufenen Workflow liegt** (`src/shared/workflows/human-approval.ts:42`): Beim Aufrufer endet er mit `complete`, ein Client mit „Steuern“ zweigt dahinter ab und führt den Dienst erneut aus. Den Kindlauf mitprüfen, auch mehrstufig; nicht lesbar heißt erteilt. Test je Art des Aufrufers.
   2. Zu streng: Antworten, die Minimap selbst gibt (`facts-wait.ts`), und übernommene Kinder ohne Freigabe zählen nicht als Freigabe.
