@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 217: Nach dem Senden springt die Zeile von „Wird gesendet“ zu „Arbeitet“
 
 **What to build:** Vom Tippen auf „Senden“ bis zur ersten Antwort steht eine Statuszeile an einem festen Platz; nur ihr Wort wechselt.
@@ -41,19 +45,19 @@ Tests in 207 prüfen, dass die Nachricht genau einmal dasteht. Höhen und Plätz
 
 ## Abnahmekriterien
 
-- [ ] Senden, Ankommen und Beginn zeigen eine einzige Statuszeile mit gleicher Höhe und gleicher Kante. Zwischen „Wird gesendet“ und „Arbeitet“ gibt es keinen Augenblick ohne Zeile.
+- [x] Senden, Ankommen und Beginn zeigen eine einzige Statuszeile mit gleicher Höhe und gleicher Kante. Zwischen „Wird gesendet“ und „Arbeitet“ gibt es keinen Augenblick ohne Zeile.
   - Prüfung: critical · Test im Browser, der in jedem Zustand misst · manual
-- [ ] „Wird gesendet“ hat an der Stelle des Punktes von „Arbeitet“ ein eigenes Zeichen in gleicher Größe. Beide Zustände sind auch ohne Farbe zu unterscheiden, und bei reduzierter Bewegung steht das Zeichen still.
+- [x] „Wird gesendet“ hat an der Stelle des Punktes von „Arbeitet“ ein eigenes Zeichen in gleicher Größe. Beide Zustände sind auch ohne Farbe zu unterscheiden, und bei reduzierter Bewegung steht das Zeichen still.
   - Prüfung: review · Komponententest und Bilder · manual
-- [ ] Die eigene Nachricht steht in allen Zuständen an derselben Stelle: Ihre Oberkante bewegt sich um höchstens 1 px, sobald Tastatur und Eingabefeld eingeklappt sind.
+- [x] Die eigene Nachricht steht in allen Zuständen an derselben Stelle: Ihre Oberkante bewegt sich um höchstens 1 px, sobald Tastatur und Eingabefeld eingeklappt sind.
   - Prüfung: critical · Test im Browser · manual
-- [ ] Dasselbe gilt mit Bildern, Dateien, mehreren Zeilen Text und den Daumen.
+- [x] Dasselbe gilt mit Bildern, Dateien, mehreren Zeilen Text und den Daumen.
   - Prüfung: standard · Test im Browser · manual
-- [ ] Wer während eines Laufs schreibt, sieht „Arbeitet“ die ganze Zeit. Die neue Nachricht erscheint gleich dort, wo sie danach wartet oder nachgereicht steht.
+- [x] Wer während eines Laufs schreibt, sieht „Arbeitet“ die ganze Zeit. Die neue Nachricht erscheint gleich dort, wo sie danach wartet oder nachgereicht steht.
   - Prüfung: standard · Komponententest für Warten und Nachreichen · manual
-- [ ] Beginnt der Agent nicht, bleibt „Arbeitet“ nicht stehen: Die Zeile sagt dann, was der Rechner meldet, oder verschwindet.
+- [x] Beginnt der Agent nicht, bleibt „Arbeitet“ nicht stehen: Die Zeile sagt dann, was der Rechner meldet, oder verschwindet.
   - Prüfung: standard · Komponententest mit einem Anbieter, der nie beginnt
-- [ ] Kommt die Nachricht nicht an, steht sie wieder im Eingabefeld, und der Grund steht da.
+- [x] Kommt die Nachricht nicht an, steht sie wieder im Eingabefeld, und der Grund steht da.
   - Prüfung: standard · vorhandene Tests
 - [ ] Vorleser hören den Wechsel einmal, nicht jede Sekunde der Laufzeit.
   - Prüfung: review · Komponententest, dazu VoiceOver · manual
@@ -67,3 +71,4 @@ Tests in 207 prüfen, dass die Nachricht genau einmal dasteht. Höhen und Plätz
   - Beim Nachreichen bleibt „Arbeitet“ stehen, daneben „Wird gesendet“. Eine Nachricht, die warten wird, erscheint gleich unter der Zeile an ihrem späteren Platz.
   - Die Annahme aus dem Feedback gilt: Zwischen Ankommen und Beginn steht „Arbeitet“. Nimmt der Rechner den Auftrag nicht an, verschwindet die Zeile, und der Grund steht da.
   - Die Messung steht auch im E2E-Fall „Eine Session vom Handy starten“; er lief örtlich nicht, das macht die CI. Am iPhone und mit VoiceOver nicht geprüft.
+- 26.12.2026, Umsetzung: `Entwurf grün` für `5bb0b050ff` ([Lauf 52001255580](https://github.com/MichaelKayos/Minimap/actions/runs/52001255580)), mit den betroffenen E2E-Tests. In der Prüfspalte. Offen: Vorleser, mit VoiceOver nicht geprüft. Gemessen in einem nachgestellten Browser, nicht am iPhone.

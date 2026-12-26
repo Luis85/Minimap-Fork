@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 222: In der unteren Leiste steht Backlog vor Inbox
 
 **What to build:** Die untere Leiste zeigt von links Projekte, Chats, Backlog, Inbox, Einstellungen.
@@ -25,11 +29,11 @@ Der Nutzer am 26.12.2026: „die reihenfolge von inbox und backlog in der bottom
 
 ## Abnahmekriterien
 
-- [ ] Die Leiste zeigt Projekte, Chats, Backlog, Inbox, Einstellungen, im schmalen und im breiten Fenster.
+- [x] Die Leiste zeigt Projekte, Chats, Backlog, Inbox, Einstellungen, im schmalen und im breiten Fenster.
   - Prüfung: standard · Komponententest · manual
-- [ ] Fehlt Backlog oder Inbox, weil die Erweiterung aus ist, bleibt die Folge der übrigen gleich.
+- [x] Fehlt Backlog oder Inbox, weil die Erweiterung aus ist, bleibt die Folge der übrigen gleich.
   - Prüfung: standard · Komponententest
-- [ ] Zahlen, Zeichen und Ziel gehören weiter zum richtigen Reiter, und ein vor dem Tausch gemerkter Ort öffnet dieselbe Ansicht.
+- [x] Zahlen, Zeichen und Ziel gehören weiter zum richtigen Reiter, und ein vor dem Tausch gemerkter Ort öffnet dieselbe Ansicht.
   - Prüfung: standard · Komponententest
 - [ ] Das Zielbild nennt dieselbe Folge.
   - Prüfung: review · Text und Bilder
@@ -38,3 +42,4 @@ Der Nutzer am 26.12.2026: „die reihenfolge von inbox und backlog in der bottom
 
 - 26.12.2026, Feedback: Annahme: Nur die beiden Reiter tauschen, Namen und Inhalte bleiben.
 - 26.12.2026, Umsetzung: gebaut, noch nicht gepusht: Projekte, Chats, Backlog, Inbox, Einstellungen. `TabBar.test.ts` prüft die Folge schmal und breit, ohne Backlog oder Inbox, Zahl und Ziel je Reiter und einen vor dem Tausch gemerkten Ort. Der Plan (Entscheidungen 45 und 90) und `docs/remote-control.md` nennen die neue Folge. Offen: das Zielbild auf `feature/remote-sitemap` (#386) nennt noch die alte; diesen Branch ändere ich nicht.
+- 26.12.2026, Umsetzung: `Entwurf grün` für `5bb0b050ff` ([Lauf 52001255580](https://github.com/MichaelKayos/Minimap/actions/runs/52001255580)), mit den betroffenen E2E-Tests. In der Prüfspalte. Offen: Das Zielbild (#386) nennt noch die alte Folge.

@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 223: Eine kurz abgerissene Antwort endet nicht mehr mit „Ausgang unbekannt“
 
 **What to build:** Reißt die Antwort des Modells mitten im Text ab und die CLI setzt sie selbst fort, endet der Lauf im Chat als erledigt und zeigt seine Antwort.
@@ -39,15 +43,15 @@ Am Gerät nicht gezielt auszulösen, es hängt an einem Abriss zum Anbieter. Im 
 
 ## Abnahmekriterien
 
-- [ ] Der Ablauf aus „Schritte zum Nachstellen“ endet als `completed`, und die Antwort steht einmal im Verlauf. Der Test schlägt vor der Änderung fehl.
+- [x] Der Ablauf aus „Schritte zum Nachstellen“ endet als `completed`, und die Antwort steht einmal im Verlauf. Der Test schlägt vor der Änderung fehl.
   - Prüfung: critical · Unit-Test (`output.test.ts`)
-- [ ] Ein vollständig gemeldeter Werkzeugaufruf ohne Ergebnis gilt weiter als offener Ausgang.
+- [x] Ein vollständig gemeldeter Werkzeugaufruf ohne Ergebnis gilt weiter als offener Ausgang.
   - Prüfung: critical · Unit-Test
-- [ ] Abgebrochener und fortgesetzter Text stehen nicht doppelt im Verlauf.
+- [x] Abgebrochener und fortgesetzter Text stehen nicht doppelt im Verlauf.
   - Prüfung: standard · Unit-Test
-- [ ] Endet ein Lauf wirklich mit offenem Ausgang, bleibt der bis dahin empfangene Text am Handy stehen. Neben der Meldung steht, dass der Auftrag ausgeführt sein kann und die nächste Nachricht den Chat fortsetzt.
+- [x] Endet ein Lauf wirklich mit offenem Ausgang, bleibt der bis dahin empfangene Text am Handy stehen. Neben der Meldung steht, dass der Auftrag ausgeführt sein kann und die nächste Nachricht den Chat fortsetzt.
   - Prüfung: standard · Komponententest · manual
-- [ ] Der Grund, aus dem der Leser einen Lauf verwirft, steht ohne Inhalte im Protokoll der App.
+- [x] Der Grund, aus dem der Leser einen Lauf verwirft, steht ohne Inhalte im Protokoll der App.
   - Prüfung: review · Unit-Test
 
 ## Comments
@@ -59,3 +63,4 @@ Am Gerät nicht gezielt auszulösen, es hängt an einem Abriss zum Anbieter. Im 
   - Am Handy steht unter „Ausgang unbekannt“: „Der Auftrag kann trotzdem ausgeführt sein. Die nächste Nachricht setzt den Chat fort.“ Den zweiten Satz gibt es nur, wo man schreiben kann. Bilder bei 390 und 320 px angesehen, auch Englisch.
   - Im Protokoll der App steht `claude-native.discarded` mit einem Grund aus einer festen Liste, dazu Session und Lauf, keine Inhalte.
   - Nicht belegt: der Strom des gemeldeten Laufs selbst. Kommt es wieder vor, nennt das Protokoll den Grund.
+- 26.12.2026, Umsetzung: `Entwurf grün` für `5bb0b050ff` ([Lauf 52001255580](https://github.com/MichaelKayos/Minimap/actions/runs/52001255580)), mit den betroffenen E2E-Tests. In der Prüfspalte. Der Strom des gemeldeten Laufs selbst ist nicht belegt.

@@ -4,9 +4,9 @@ Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
 **Gelesen bis:** `projektleitung.md` vom 26.12.2026, letzte Änderung zu #391 (Feedback bis FB-026)
 
-**In Arbeit:** 221. Die App hat sich um 20:44 Uhr von selbst auf `9f9bc9b4c9` aktualisiert und läuft; 131 und 210 bis 216 sind darin. Danach gepusht: 223, 217, 222, 218 und 220.
+**In Arbeit:** 132 (Nuxt UI), örtlich. Es wird erst gepusht, wenn 221 beim Nutzer läuft. Die App läuft auf `5bb0b050ff`, darin 217, 218, 220, 222 und 223.
 
-**CI:** `94504fd270` war rot, weil der neue E2E-Schritt aus 217/218 CSS-Klassen benutzte. Behoben in `5bb0b050ff`, die CI läuft. 221 ist gebaut und örtlich committet; gepusht wird es erst, wenn die App den grünen Stand übernommen hat.
+**CI:** `5bb0b050ff` ist grün (`Entwurf grün`). 221 ist gepusht, die CI läuft.
 
 **128:** Neuer Wert gelesen und im Ticket eingetragen.
 
@@ -30,12 +30,12 @@ Der Hauptprozess liegt nach 30 Minuten wieder bei 1,5 GB (nach 14 Minuten waren 
 
 | Ticket | Stand | Neustart nötig |
 | --- | --- | --- |
-| 221 | gebaut, noch nicht gepusht | ja, und die Handyseite einmal neu laden |
-| 220 | gebaut, wartet auf die CI; „Antwort kopieren“ zeigt auf dem Handy nur noch sein Zeichen, sonst passte die Zeile nicht | nein, nur die Handyseite neu laden |
-| 218 | gebaut, wartet auf die CI | nein, nur die Handyseite neu laden |
-| 222 | gebaut, wartet auf die CI; das Zielbild (#386) nennt noch die alte Folge, bitte dort angleichen | nein, nur die Handyseite neu laden |
-| 217 | gebaut, wartet auf die CI | nein, nur die Handyseite neu laden |
-| 223 | gebaut, wartet auf die CI | ja, und die Handyseite einmal neu laden |
+| 221 | gebaut, wartet auf die CI | ja, und die Handyseite einmal neu laden |
+| 220 | in der Prüfspalte, `Entwurf grün`; „Antwort kopieren“ zeigt auf dem Handy nur noch sein Zeichen, sonst passte die Zeile nicht | nein, nur die Handyseite neu laden |
+| 218 | in der Prüfspalte, `Entwurf grün` | nein, nur die Handyseite neu laden |
+| 222 | in der Prüfspalte, `Entwurf grün`; das Zielbild (#386) nennt noch die alte Folge, bitte dort angleichen | nein, nur die Handyseite neu laden |
+| 217 | in der Prüfspalte, `Entwurf grün` | nein, nur die Handyseite neu laden |
+| 223 | in der Prüfspalte, `Entwurf grün` | nein, läuft; Handyseite einmal neu laden |
 | 84 | in der Prüfspalte (#384), `Entwurf grün`; nur Vertragsfälle und ihr Test | nein |
 | 131 | in der Prüfspalte, `Entwurf grün` | nein, läuft; Handyseite einmal neu laden |
 | 216 | in der Prüfspalte, `Entwurf grün` | nein, läuft; Handyseite einmal neu laden |
