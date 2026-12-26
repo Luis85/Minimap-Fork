@@ -33,8 +33,9 @@ Aus der dritten Prüfung von Schritt 11 ([Bericht](../../architecture/research/e
 - [x] `sessions.send` nimmt wahlweise eine erwartete Folgenummer, `sessions.steer` eine erwartete Lauf-Kennung; stimmt sie nicht mehr, antwortet die Operation mit einem geschlossenen Grund und stellt nichts zu.
   - Prüfung: critical · Test: Senden mit veralteter Folgenummer · manual
   - Beleg: test · tests/unit/main/agent-api/session-turns.test.ts · stale und wrong-run · 3872b7debc
-- [ ] Ohne Fenster: eine native Session starten, einen Prompt senden, die Zeitleiste lesen.
+- [x] Ohne Fenster: eine native Session starten, einen Prompt senden, die Zeitleiste lesen.
   - Prüfung: standard · E2E gegen `minimap serve` mit dem Fake-Anbieter · manual
+  - Beleg: test · tests/e2e/eigenschaften/sessions-ohne-fenster.e2e.mjs · Start, send, timeline, Ende, null Fenster unter Linux · 911db3f15e
 - [ ] Ein Nachtrag zu ADR `0034-agenten-api-nach-anwendungsfaellen` hält fest, dass Operationen mit `control` in eine native Session schreiben; der Satz „nothing writes into a session“ in `PRODUCT.md` gilt danach nur noch für Terminal-Sessions.
   - Prüfung: review · ADR und `PRODUCT.md` im Diff; der Nutzer hat den Nachtrag angenommen · manual
 - [ ] Für jeden anderen Aufrufer als `owner` gehen die Verweise von `sessions.send` und `sessions.steer` durch die Regel zu Minimaps Datenordner (agenten-zugriff/65; E267, E278): Nennt einer eine Datei daraus, antwortet die Operation mit einem geschlossenen Grund, und nichts wird zugestellt oder vorgemerkt.
