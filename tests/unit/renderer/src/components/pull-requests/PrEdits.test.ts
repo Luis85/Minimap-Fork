@@ -212,3 +212,39 @@ describe('Beschreibung eines Pull Requests, die sich außen geändert hat', () =
     expect(view.disk.items[0]!.description).toBe('Mein Text, länger')
   })
 })
+
+describe('Abhängigkeiten, die sich außen geändert haben', () => {
+  const links = pullRequestMessages.de.prDependencies
+
+  it('Blocker: fragt, statt einen fremden Blocker zu überschreiben, und folgt ohne eigene Änderung der Akte', async () => {
+    const view = await page()
+    const form = view.wrapper.findAll('details form').at(-1)!
+    const field = form.get<HTMLTextAreaElement>('textarea')
+    view.outside({ blockers: ['#1', '#2'] })
+    await view.reread()
+    expect(field.element.value).toBe('#1\n#2')
+    await field.setValue('#1\n#2\n#3')
+    view.outside({ blockers: ['#1', '#2', '#9'] })
+    await view.reread()
+    await view.press(links.apply, form)
+    expect(view.sent).toEqual([])
+    expect(form.get('.pr-edit-conflict').text()).toContain('#9')
+    await view.press(conflictsDe.take, form)
+    expect(field.element.value).toBe('#1\n#2\n#9')
+    // „Blocker speichern“ ist gesperrt: Es gibt nichts zu speichern.
+    expect(document.activeElement).toBe(field.element)
+  })
+
+  it('Ziel-Branch: fragt, statt einen fremden zu überschreiben', async () => {
+    const view = await page()
+    const form = view.wrapper.get('details form')
+    await form.get('input').setValue('develop')
+    view.outside({ base: 'release' })
+    await view.reread()
+    await view.press(links.change, form)
+    expect(view.sent).toEqual([])
+    await view.press(conflictsDe.keep, form)
+    await view.press(links.change, form)
+    expect(view.disk.items[0]!.base).toBe('develop')
+  })
+})
