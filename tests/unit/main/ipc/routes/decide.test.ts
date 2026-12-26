@@ -87,7 +87,13 @@ it('verweigert fremde Notizen und veraltete Fassungen, übergibt nur ausgewählt
   parts.returnSources = {
     sessions: async () => [],
     review: acceptedReview(fileReviews(appData)),
-    trees: { viewsOf: () => [], details: vi.fn(), reviewDiff: vi.fn(), reviewText: vi.fn() }
+    trees: {
+      linkedFolders: async () => [],
+      viewsOf: () => [],
+      details: vi.fn(),
+      reviewDiff: vi.fn(),
+      reviewText: vi.fn()
+    }
   }
   const next = text + '\n- [x] Dialog\n  - Beleg: test · OK · 123abcd\n'
   await files.update(root, path, () => next)

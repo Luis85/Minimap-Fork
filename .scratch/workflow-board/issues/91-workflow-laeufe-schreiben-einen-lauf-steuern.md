@@ -68,4 +68,9 @@ Einträge (1): `workflowRuns.control`. Einordnung je Eintrag: [Tabelle](../../ar
   - `workflows.fork` antwortet jedem anderen dort `denied`; davor bleibt es erlaubt. Als erteilt zählt eine Antwort, die nicht ablehnt oder zurückgibt, und ein ungeklärter Schritt mit Freigabe, den der Mensch als erledigt meldete. Die Uhr und Ereignisse zählen nicht.
   - Es gilt auch für einen Lauf, den der Mensch dahinter abzweigte; ist sein Ursprung nicht mehr lesbar, zählt die Freigabe als erteilt.
   - Tests je Aufrufer: `tests/unit/main/app/workflow-forks.test.ts`; die Regel: `tests/unit/shared/workflows/human-approval.test.ts`.
-  - **Grenze:** Ein aufgerufener Workflow zählt für sich. Lag die Freigabe nur beim Aufrufer, zweigt ein Agent mit „Steuern“ den aufgerufenen Lauf weiter ab; dessen Workflow kann er auch direkt starten.
+  - **Grenze:** Lag die Freigabe nur beim Aufrufer, zweigt ein Agent mit „Steuern“ den aufgerufenen Lauf weiter ab; dessen Workflow kann er auch direkt starten.
+- 2026-12-26, unabhängige Prüfung von E319, drei Befunde behoben:
+  - Gab der Mensch in einem **aufgerufenen** Workflow frei, erkannte `workflows.fork` das beim Aufrufer nicht. Jetzt zählt ein beendeter Aufruf als erteilt, wenn der aufgerufene Lauf eine Freigabe enthält oder nicht mehr zu finden ist (`calls.test.ts`).
+  - Zweigte jemand **vor** einer benannten Entscheidung ab, deren ID ein früherer Schritt ermittelt hatte, nahm der neue Lauf die alte Antwort noch einmal. Ein abgezweigter oder neu gestarteter Lauf wartet jetzt auf eine neue, wie schon bei fester ID (`decision-wait.test.ts`). Das gilt auch für den Menschen.
+  - Falsche Sperre: Eine abgelehnte Entscheidung und nicht erfüllte Bedingungen zählten als erteilt. Fehlt die belegte Auswahl, sagt jetzt die Fortsetzung des Schritts, ob er weiterging. **Erfüllte** Bedingungen zählen bewusst als erteilt, weil ein Label eines Menschen an ihnen hängen kann.
+  - **Grenze:** Warten mehrere Läufe zugleich auf dieselbe Entscheidung, gibt eine Antwort alle frei, auch vorher abgezweigte.

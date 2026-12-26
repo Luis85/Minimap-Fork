@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { RunControl } from '@src/shared/contract/workflow-runs'
-import { grantsApproval, onlyTheHuman } from '@src/shared/workflows/human-approval'
+import { grantsApproval, onlyTheHuman, type RunLineage } from '@src/shared/workflows/human-approval'
 import type { WorkflowRun } from '@src/shared/workflows/journal'
 
 /** Ein Lauf, dessen einziger offener Schritt `node` in `status` steht. */
@@ -51,7 +51,8 @@ describe('Abzweigen hinter einer erteilten Freigabe (E319)', () => {
   const nodes = [
     { id: 'freigabe', kind: 'human' },
     { id: 'uhr', kind: 'human', settings: { wait: { kind: 'timer', minutes: 5 } } },
-    { id: 'dienst', ...service(command) }
+    { id: 'dienst', ...service(command) },
+    { id: 'aufruf', kind: 'call', calledWorkflowId: 'kind', calledVersion: '1' }
   ]
   const waiting = (nodeId: string) => ({ pending: [{ invocationId: 1, nodeId, status: 'waiting' }] })
   /** Ein Lauf: Schritt `nodeId` wartet, dann kommt `point`, danach läuft der Dienst. */
@@ -61,16 +62,16 @@ describe('Abzweigen hinter einer erteilten Freigabe (E319)', () => {
       checkpoints: [
         { kind: 'start', state: { pending: [] } },
         { kind: 'ask', state: waiting(nodeId) },
-        { invocationId: 1, state: { pending: [] }, ...point },
+        { invocationId: 1, sequence: 3, issued: [2], state: { pending: [] }, ...point },
         { kind: 'complete', state: { pending: [] } }
       ],
       ...more
     }) as unknown as WorkflowRun
-  const none = () => undefined
+  const none: RunLineage = { get: () => undefined, calledBy: () => undefined }
   const at = (sequence: number): RunControl => ({ kind: 'fork', runId: 'lauf', sequence })
   /** Je Prüfpunkt des Laufs, ob dort nur der Mensch abzweigt. */
-  const only = (given: WorkflowRun, runOf: (id: string) => WorkflowRun | undefined = none) =>
-    given.checkpoints.map((_, index) => onlyTheHuman(at(index + 1), given, runOf))
+  const only = (given: WorkflowRun, lineage: RunLineage = none) =>
+    given.checkpoints.map((_, index) => onlyTheHuman(at(index + 1), given, lineage))
 
   it('gilt ab der Antwort, davor nicht; einen fehlenden Prüfpunkt nennt der Lauf selbst', () => {
     const approved = run('freigabe', { kind: 'answer', decision: 'accept' })
@@ -105,12 +106,43 @@ describe('Abzweigen hinter einer erteilten Freigabe (E319)', () => {
       [first, forkOf('b', 'lauf', 3), forkOf('c', 'b', 1), forkOf('d', 'lauf', 2)].map((one) => [one.runId, one])
     )
     const runOf = (id: string) => runs.get(id)
-    expect(['b', 'c', 'd'].map((id) => only(runOf(id)!, runOf))).toEqual([[true], [true], [false]])
-    expect(only(forkOf('e', 'fort', 1), runOf)).toEqual([true])
+    const lineage = { ...none, get: runOf }
+    expect(['b', 'c', 'd'].map((id) => only(runOf(id)!, lineage))).toEqual([[true], [true], [false]])
+    expect(only(forkOf('e', 'fort', 1), lineage)).toEqual([true])
     // Ein altes Journal ohne Art der Herkunft erkennt man am ersten Prüfpunkt; ein Neustart fragt neu.
     const { source, ...old } = runOf('b')!
-    expect(only({ ...old, source: { runId: source!.runId, sequence: 3 } }, runOf)).toEqual([true])
+    expect(only({ ...old, source: { runId: source!.runId, sequence: 3 } }, lineage)).toEqual([true])
     const again = { ...run('freigabe', { kind: 'timeout' }), source: { runId: 'lauf', sequence: 4, kind: 'restart' } }
-    expect(only(again as WorkflowRun, runOf)).toEqual([false, false, false, false])
+    expect(only(again as WorkflowRun, lineage)).toEqual([false, false, false, false])
+  })
+
+  it('ohne belegte Auswahl sagt die Fortsetzung, ob die Antwort freigab', () => {
+    const next = (kind: string | undefined) => {
+      const { checkpoints, ...rest } = run('freigabe', { kind: 'answer' })
+      const after = kind ? [{ kind, invocationId: 2, state: { pending: [] } }] : []
+      return { ...rest, checkpoints: [...checkpoints.slice(0, 3), ...after] } as unknown as WorkflowRun
+    }
+    expect(only(next(undefined))).toEqual([false, false, true])
+    for (const kind of ['complete', 'fail', 'unknown'])
+      expect(only(next(kind)), kind).toEqual([false, false, true, true])
+    for (const kind of ['reject', 'ask']) expect(only(next(kind)), kind).toEqual([false, false, false, false])
+  })
+
+  it('eine Freigabe im aufgerufenen Workflow zählt beim Aufrufer, sobald der Aufruf endete', () => {
+    const parent = run('aufruf', { kind: 'complete' })
+    const child = (point: object) => run('freigabe', point, { runId: 'kind', source: { runId: 'lauf', kind: 'call' } })
+    const lineage = (called: WorkflowRun | undefined): RunLineage => ({
+      get: () => undefined,
+      calledBy: (runId, invocationId) => (runId === 'lauf' && invocationId === 1 ? called : undefined)
+    })
+    const given = [false, false, true, true]
+    expect(only(parent, lineage(child({ kind: 'answer', decision: 'accept' })))).toEqual(given)
+    expect(only(parent, lineage(child({ kind: 'timeout' })))).toEqual([false, false, false, false])
+    // Nicht zu finden, oder der Mensch meldete den Aufruf selbst als erledigt.
+    expect(only(parent, lineage(undefined))).toEqual(given)
+    expect(only(run('aufruf', { kind: 'reconcile', outcome: 'completed' }), lineage(undefined))).toEqual(given)
+    expect(only(run('aufruf', { kind: 'reconcile', outcome: 'failed' }), lineage(undefined))).toEqual([
+      ...[false, false, false, false]
+    ])
   })
 })

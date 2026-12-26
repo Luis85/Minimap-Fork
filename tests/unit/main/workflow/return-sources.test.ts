@@ -37,6 +37,7 @@ function setup(uncommitted: Open[] = [file]) {
   }))
   return {
     details,
+    linkedFolders: async () => [],
     viewsOf: () => [
       { path: '/tree', owner: { kind: 'none' as const }, since: 1, base: 'main', branch: 'new', state: null }
     ],

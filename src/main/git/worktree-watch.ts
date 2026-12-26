@@ -290,14 +290,15 @@ export function watchWorktrees(
     void worktreesAvailable(environmentPath, sources)
       .catch((error: unknown) => {
         sources.log.error('worktrees.usable', error)
-        return false
+        return undefined
       })
       .then((present) => {
         if (closed) return
         if (present) return follow()
-        none()
+        // Ohne Antwort ist nichts bekannt, auch nicht, dass es keine gibt: gleich wieder fragen.
+        if (present === false) none()
         looked()
-        retry = setTimeout(check, recheckMs)
+        retry = setTimeout(check, present === false ? recheckMs : checkMs)
       })
   }
   check()
