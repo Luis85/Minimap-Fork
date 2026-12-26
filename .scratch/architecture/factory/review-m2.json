@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-26T00:38:11Z",
+  "updated": "2026-12-26T00:40:00Z",
   "state": "wartet",
   "doing": "wartet auf M2-62, REL-142 und die CI",
   "session": "https://claude.ai/code/session_012v81oZgi1TnNqAFCp8jAYm",
@@ -1267,7 +1267,8 @@
     "Mergebar, noch nicht im Stand: d2d657204ac48e571b8a29fc79a3c61e2345db1c, eef9401081cfc82f0db4cd98efe08ef90172411e, 0a9a00bf0a29a73c50fe420e81d7eb2365f91498, 4d73e003db8ed9585757c51087c4e0d2e4a71476, 03c148f0707ee3aa320f3cfb2120f288d9ef9403.",
     "Den Schnitt „Kern ohne Fenster“ halten M2-62 (Bau), REL-142 (Texte, pr-369/befunde-release-texte, Improvement) und die CI. M2-65 und M2-63 kommen mit, wenn fertig; REL-138 hält erst den nächsten Schnitt des App-Rahmens. Probe zu M2-62: list() und trust() in beforeunload und pagehide.",
     "An Sitzung 4 abgegeben: befunde-board67-5 273a7d777c95213e70fc71f12f842a1292d8a671 und agenten-zugriff/47.",
-    "Die 61 roten Unit-Tests dieser Maschine (Git 2.43) belegen nichts; für sie zählt die CI. Beim Schnitt M2 quality:health mit Coverage genau dieses Stands fahren."
+    "Die 61 roten Unit-Tests dieser Maschine (Git 2.43) belegen nichts; für sie zählt die CI. Beim Schnitt M2 quality:health mit Coverage genau dieses Stands fahren.",
+    "REL-146 bis REL-152 (Laufdatei und Bericht auf pr-369/release) an Improvement zugeteilt. REL-146 am Code bestätigt, schon in main, braucht ein Ticket. Ob REL-147 den Schnitt hält, entscheidet der Art-Director; Empfehlung: ja."
   ],
   "checks": [
     {
