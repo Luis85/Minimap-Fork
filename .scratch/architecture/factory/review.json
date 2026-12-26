@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-26T08:03:56Z",
+  "updated": "2026-12-26T08:17:14Z",
   "state": "wartet",
   "doing": "wartet auf eine Entscheidung zum Fokus beim Laden (Ticket 22) und auf Behebungen",
   "session": "https://claude.ai/code/session_012v81oVgrL42mh2GoBjcod2",
@@ -162,7 +162,7 @@
       "id": "factory-schnitt-nutzbar",
       "review": {
         "verdict": "hält",
-        "commit": "d6093ea870c0b29f5bd1f868b01701a711e965f3"
+        "commit": "e54c8d5000d73b4c0473711b2cc5ba99ac247932"
       }
     },
     {
@@ -1453,7 +1453,7 @@
       "id": "FACTORY-75",
       "package": "factory-schnitt-nutzbar",
       "severity": "P1",
-      "title": "Teilen sich zwei Tickets eine Nummer, gilt ungeprüfter Code als geprüft",
+      "title": "Bekommt eine Ticketnummer ein anderes Ticket, gilt ungeprüfter Code als geprüft",
       "owner": "art-director",
       "rule": "Nicht zuzuordnender Code ist „nicht geprüft“",
       "state": "offen"
@@ -1465,7 +1465,8 @@
       "title": "Schutzregel für reine Merges hat keinen Test",
       "owner": "art-director",
       "rule": "Eine Schutzregel braucht einen Test",
-      "state": "offen"
+      "state": "erledigt",
+      "commit": "ef787a60c9f4db69133ea08d0d11857ae49f0748"
     },
     {
       "id": "FACTORY-77",
@@ -1474,7 +1475,8 @@
       "title": "Ein Merge, der geprüften Code verwirft, fällt nicht auf",
       "owner": "art-director",
       "rule": "Was geprüft wurde, steckt auch im Schnitt",
-      "state": "offen"
+      "state": "erledigt",
+      "commit": "e54c8d5000d73b4c0473711b2cc5ba99ac247932"
     },
     {
       "id": "FACTORY-78",
@@ -1483,7 +1485,8 @@
       "title": "Vorlagen und Agentenprofile gelten als bloße Dokumente",
       "owner": "art-director",
       "rule": "Ausgeliefertes zählt nicht als Dokument",
-      "state": "offen"
+      "state": "erledigt",
+      "commit": "ef787a60c9f4db69133ea08d0d11857ae49f0748"
     },
     {
       "id": "FACTORY-79",
@@ -1492,7 +1495,8 @@
       "title": "Meldung und Anleitung führen bei Merges an drei Stellen in die Irre",
       "owner": "art-director",
       "rule": "Eine Meldung nennt einen Weg, der hilft",
-      "state": "offen"
+      "state": "erledigt",
+      "commit": "ef787a60c9f4db69133ea08d0d11857ae49f0748"
     },
     {
       "id": "FACTORY-80",
@@ -1501,6 +1505,25 @@
       "title": "Zweites Ticket nach einer Klammer bleibt unbemerkt",
       "owner": "art-director",
       "rule": "Nicht zuzuordnender Code ist „nicht geprüft“",
+      "state": "erledigt",
+      "commit": "e54c8d5000d73b4c0473711b2cc5ba99ac247932"
+    },
+    {
+      "id": "FACTORY-81",
+      "package": "factory-schnitt-nutzbar",
+      "severity": "P2",
+      "title": "Drei Schutzregeln zu Ticketnummern und Merges ohne Test",
+      "owner": "art-director",
+      "rule": "Eine Schutzregel braucht einen Test",
+      "state": "offen"
+    },
+    {
+      "id": "FACTORY-82",
+      "package": "factory-schnitt-nutzbar",
+      "severity": "P2",
+      "title": "Drei Sätze der Anleitung versprechen mehr, als der Befehl hält",
+      "owner": "art-director",
+      "rule": "Dokumente passen zum Code",
       "state": "offen"
     }
   ],
@@ -1509,6 +1532,6 @@
     "M2 des Umbaus führt seit 25.12., 18:15 UTC die zweite Review-Sitzung (review-m2.json auf pr-369/reviews-m2, übernommen in 31a3a2639). Bei mir: M1, App-Rahmen, Factory-Skill, Leitstand, Gesamt-Review.",
     "agenten-zugriff/33 ist mit Urteil an M2 übergeben (b3de201a5 auf pr-369/reviews-m2).",
     "M1 des Umbaus ist frei: 4576046ce, Lauf 51837270091. Offen aus main (E279, Behebung bei M2): KIT-27, AKTE-1, AKTE-2 (P0), KIT-15, KIT-23, KIT-24, AZURE-1, QUIZ-1 (P1).",
-    "App-Rahmen: M1 (bee4e796d) übertragen. Stufe 1 bis 630d0b1ff frei (21, 26, Lauf 51871323692). factory schnitt (d6093ea87) hält nur noch wegen FACTORY-75 (doppelte Ticketnummer, ein Wort in ownedIn); danach nur dies und 76 nachprüfen. Von M2 übernommen: da306a104 (M2-5 bis 8, 46, 47), frei, und agenten-zugriff/47. Ticket 22 771478d1e hält nur noch wegen RAHMEN22-2 (Nutzer entscheidet, fokus-beim-laden). Ticket 23 d338617e6 hält wegen RAHMEN23-1 und 2 (2 entscheidet der Nutzer)."
+    "App-Rahmen: M1 (bee4e796d) übertragen. Stufe 1 bis 630d0b1ff frei (21, 26, Lauf 51871323692). factory schnitt (e54c8d500) hält nur noch wegen des Rests von FACTORY-75 (isPast in nummern-im-schnitt.ts); danach nur diese Stelle nachprüfen und lokal alles fahren. Von M2 übernommen: da306a104 (M2-5 bis 8, 46, 47), frei, und agenten-zugriff/47. Ticket 22 771478d1e hält nur noch wegen RAHMEN22-2 (Nutzer entscheidet, fokus-beim-laden). Ticket 23 d338617e6 hält wegen RAHMEN23-1 und 2 (2 entscheidet der Nutzer)."
   ]
 }

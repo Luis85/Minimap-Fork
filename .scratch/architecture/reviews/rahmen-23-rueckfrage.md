@@ -4,7 +4,7 @@ Geprüft: `d338617e6ae09eaccbc9190e4ff3d58d6f1821ee` (`pr-357/oberflaechen-archi
 
 **Urteil: hält wegen RAHMEN23-1 und RAHMEN23-2.** Dazu enthält es Ticket 22, das auf RAHMEN22-2 wartet. Alle zehn Kriterien sind erfüllt, 1 und 2 als Regel, die noch keine Region ruft. Wo sich alt und neu in der echten App unterschieden, verlor alt Eingaben.
 
-**Noch offen:** Eine Zufallsprobe mit zwei Wegen zugleich zeigte in 8000 Abläufen vier mit verlorenem Text (alt 599). Ob das echte Verluste sind, wird gerade geklärt. Meine E2E-Läufe laufen noch.
+**Noch offen:** Eine Zufallsprobe mit zwei Wegen zugleich zeigte in 8000 Abläufen vier mit verlorenem Text (alt 599). Ob das echte Verluste sind, wird gerade geklärt.
 
 ## P1, owner rahmen
 
@@ -25,4 +25,4 @@ Schon in `main`, kein Befund gegen 23: Knoten einer Canvas in einem Tab dahinter
 
 **Fragen des Tickets:** Vor dem Merge braucht keine eine Antwort. „Trotzdem schließen“, der Grund in schmalen Tabs, verschachtelte Plätze und die rechte Leiste müssen vor der ersten Ansicht mit `leave` stehen.
 
-**Lokal grün:** 1485 Regeltests, Typen (node, web, E2E, scripts), `quality:static` (Importe des Rahmens 355 statt 357), `quality:change` (vier Stellen nur geschätzt bei CRAP 31,6), oxlint, ESLint, Format, 39279 Unit-Tests, Build, Budget. 13 Unit-Tests rot in sechs Dateien, die auf dieser Maschine auch sonst rot sind. **Nicht geprüft:** CI, macOS und Windows, die gepackte App.
+**Lokal grün:** 1485 Regeltests, Typen (node, web, E2E, scripts), `quality:static` (Importe des Rahmens 355 statt 357), `quality:change` (vier Stellen nur geschätzt bei CRAP 31,6), oxlint, ESLint, Format, 39279 Unit-Tests, Build, Budget. 13 Unit-Tests rot in sechs Dateien, die auf dieser Maschine auch sonst rot sind. E2E der Jobs 03, 04, 06, 12, 14, 16 und 17: 109 von 110 grün; `dev-browser-fassung` ist auf `5257141101` mit derselben Meldung rot. **Nicht geprüft:** CI, macOS und Windows, die gepackte App.

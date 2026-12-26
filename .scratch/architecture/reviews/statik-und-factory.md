@@ -321,3 +321,24 @@ Geprüft am 26. Dezember 2026 gegen `298c28780`: zwei Prüfer, danach ein Gegenp
 - **FACTORY-80:** *Was der Befehl nicht zuordnen kann, ist „nicht geprüft“.* „kasse/05 (Bon) und kasse/77 (Rabatt) in stand gemergt“ und „Merge branches …“ mit zwei Tickets bestehen, ohne das zweite zu nennen. Schon vorher so, in der echten Geschichte kein Fall gefunden.
 
 **Lokal grün:** 1400 Regeltests, 2562 Tests zu Skripten, Skills und Dokumenten, Typen (node, scripts), `quality:static`, `quality:change`, oxlint, ESLint, Format. **Nicht geprüft:** CI, Windows und macOS.
+
+## `factory schnitt`, vierte Fassung, `e54c8d5000d73b4c0473711b2cc5ba99ac247932`: hält wegen des Rests von FACTORY-75
+
+Geprüft am 26. Dezember 2026 gegen `d6093ea87`: ein Prüfer, ein Gegenprüfer, mit Wegwerf-Repositorys und an `stand-m2` und `stand-m3`. FACTORY-76 bis 80 sind behoben. BESTANDEN zählt noch nicht als Beleg.
+
+### FACTORY-75, Rest. P1 · Bekommt eine Nummer in einem Commit ein anderes Ticket, gilt der alte Branch als Code des neuen Pakets
+
+*Regel: Was der Befehl nicht zuordnen kann, ist „nicht geprüft“.*
+
+**Stelle:** `isPast` in `scripts/factory/nummern-im-schnitt.ts`. **Beleg:** `05-rabatt` liegt im Stand, Branch `kasse-05` baut Rabatt, ein Commit macht daraus `08-rabatt` (umgeschrieben) und `05-bon`, danach kommt der Merge. Paket `bon` mit `cutReview` frei, Paket `rabatt` ohne Urteil: BESTANDEN, der Merge steht nirgends; auch als „Merge branch …“ und als Squash. Schon vorher so. Umnummerierungen gab es (`f0bb7a073f`, `ca5517e0c4`, `c9e2576c28`); einen echten Merge, den es heute trifft, nicht.
+
+**Vorschlag:** Nur `isRenamed` gelten lassen; `replacedBy`, `gone` und `come` entfallen. Ausprobiert: alle Lagen UNVOLLSTÄNDIG, 424 von 425 Tests grün; der eine rote prüft genau die Regel, die wegfällt, und ist umzuschreiben. Am `stand-m2` kommen vier Commits dazu, keiner fällt weg. Dazu ein Test mit einem Branch, der älter ist als die Ablösung.
+
+### Festlegungen und P2, owner art-director
+
+Festlegung 1, 2 und 4 sind in Ordnung. 3 (90 % gleich) auch: Unter 87205 Paaren echter Tickets kommt keines über 0,82; nur eine künstliche, fast leere Vorlage kippt sie.
+
+- **FACTORY-81:** *Eine Schutzregel braucht einen Test.* `read.upkeep` in `changes` (Verwerfen unter einem Merge nur mit Tickets; ohne sie BESTANDEN), die Schwelle `-M90%`, und `gone` bei Umbenannten, sofern es bleibt.
+- **FACTORY-82:** *Dokumente passen zum Code.* Drei Sätze: „hält er nicht auf“ gilt nur für Merges ohne Code; „nur einen neuen Namen“ heißt mindestens 90 % gleicher Inhalt; kennt der Stand nur ein Ticket mit der Nummer, zählt der Name dahinter nicht.
+
+**Nicht gefahren:** Regeltests, Typen, static, change; das folgt mit der Behebung.
