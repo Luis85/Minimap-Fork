@@ -11,7 +11,7 @@ import WaitingCard from '../../../components/sessions/WaitingCard.vue'
 import { useMessages } from '../../../composables/use-i18n'
 import { besideRequest, waitingRequest } from '../../../sessions/reading'
 import { providerShortName } from '../../../sessions/session-identity'
-import type { Attached } from '../../api/sessions'
+import type { Message } from '../../api/sessions'
 import { chatRows } from '../../chat/chat-rows'
 import { branchesIn, turnAt } from '../../chat/chat-tree'
 import type { ChatPlace, Spot } from '../../composables/use-branches'
@@ -31,10 +31,8 @@ const props = defineProps<{
   provider: string
   /** Eine Anfrage steht schon als Karte darunter, mit Knöpfen am unteren Rand. */
   asked: boolean
-  /** Dein Text, solange er unterwegs ist. */
-  sending: string | undefined
-  /** Was mit ihm geht. */
-  carried: Attached
+  /** Deine Nachricht, solange sie unterwegs ist. */
+  sending: Message | undefined
   /** Was an ihm hängt: Zweige, Ursprung und die Stelle, ab der die nächste Nachricht abzweigt. */
   tree: ChatPlace
   /** Ein Auftrag ist unterwegs, oder der Rechner ist nicht erreichbar. */
@@ -120,10 +118,10 @@ const ending = computed(() => {
     </template>
     <BranchRows v-if="placed.rest.length" :rows="placed.rest" @open="$emit('open', $event)" />
     <ChatMessage
-      v-if="sending !== undefined"
-      :text="sending"
-      :images="carried.images.length"
-      :files="carried.files.map(({ name }) => name)"
+      v-if="sending"
+      :text="sending.text"
+      :images="sending.images.length"
+      :files="sending.files.map(({ name }) => name)"
       pending
     />
     <p v-if="ending" class="ending" :class="{ bad: view.ending?.kind !== 'interrupted' }">{{ ending }}</p>

@@ -10,6 +10,7 @@ import { allowsAll } from '../../shared/sessions/native-grants'
 import { nativeStatus } from '../../shared/sessions/native-session'
 import { archiveTree, startNative, type NativeSessions } from '../sessions'
 import type { ContextGate } from '../work-contexts'
+import { hasArrived, steerAs } from './arrivals'
 import { treePage } from './branches'
 import { ideaDraft } from './idea-draft'
 import { goesOn } from './resting'
@@ -134,10 +135,14 @@ export function nativeAccess(
       prompt: string,
       sequence: number,
       mayStart = () => true,
-      attached?: RemoteAttached
+      attached?: RemoteAttached,
+      /** Die Kennung des Auftrags; so steht er auch im Verlauf. */
+      request: string = crypto.randomUUID()
     ): Promise<RemoteReceipt> {
       const state = item.snapshot
       if (!current()) return { reason: 'gone' }
+      // Noch einmal geschickt, etwa nach einem Neustart: Er ist schon da.
+      if (hasArrived(item, request)) return { value: true }
       if (messageVersion(item) !== sequence) return { reason: 'changed' }
       if (queues()) {
         if (!(await optionsFor(item, sessions))) return { reason: 'unsuited' }
@@ -153,7 +158,7 @@ export function nativeAccess(
           gate,
           promptText
         })
-        return waiting.add(item, { text: prompt, attached, start })
+        return waiting.add(item, { id: request, text: prompt, attached, start })
       }
       // In einen laufenden Auftrag lässt sich nur Text nachreichen.
       if (!writable() || (resting() && !mayStart()) || (attached && state.phase === 'active'))
@@ -163,13 +168,17 @@ export function nativeAccess(
       if (!options) return { reason: 'unsuited' }
       if (!valid()) return { reason: current() ? 'changed' : 'gone' }
       if (state.phase === 'active')
-        return receipt(await item.steer({ sessionId: state.sessionId, runId: state.runId, text: prompt }))
+        return receipt(
+          await steerAs(item, request, () =>
+            item.steer({ sessionId: state.sessionId, runId: state.runId, text: prompt })
+          )
+        )
       const start = async (expectedSequence: number, still: () => boolean): Promise<RemoteReceipt> => {
         const started = await startNative(
           item,
           {
             sessionId: state.sessionId,
-            commandId: crypto.randomUUID(),
+            commandId: request,
             expectedSequence,
             options,
             prompt,

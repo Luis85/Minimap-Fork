@@ -42,6 +42,8 @@ export function fakeComputer() {
   const histories = new Map<string, RemoteHistory['entries']>()
   /** Fertige Aufträge und das Eigene eines Zweigs je Session, mit Stellen im ganzen Verlauf. */
   const marks = new Map<string, Pick<RemoteHistory, 'turns' | 'own'>>()
+  /** Die Kennungen der Aufträge, die im Verlauf einer Session stehen. */
+  const arrived = new Map<string, string[]>()
   const sent: Sent[] = []
   const streams = new Set<ReadableStreamDefaultController<Uint8Array>>()
   const state = {
@@ -201,7 +203,8 @@ export function fakeComputer() {
       from,
       entries: all.slice(from, end),
       ...(turns && { turns: turns.filter(({ at }) => at > from && at <= end) }),
-      ...(own !== undefined && own >= from && own < end && { own })
+      ...(own !== undefined && own >= from && own < end && { own }),
+      ...(before === undefined && arrived.has(id) && { arrived: arrived.get(id) })
     }
   }
   /** Was das Handy nur mit dem passenden Recht erfährt. */
@@ -266,6 +269,7 @@ export function fakeComputer() {
     views,
     histories,
     marks,
+    arrived,
     sent,
     state,
     inbox,

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** Was es in einer Session zu lesen gibt: den Bildschirm ihres Terminals oder den Verlauf. */
 import type { RemoteHistory, RemoteRow, RemoteView, RemoteQueued } from '../../../../../shared/remote'
-import type { Attached } from '../../api/sessions'
+import type { Message } from '../../api/sessions'
 import type { ChatPlace, Spot } from '../../composables/use-branches'
 import ChatHistory from '../chat/ChatHistory.vue'
 import LoadingState from '../ui/LoadingState.vue'
@@ -18,10 +18,8 @@ defineProps<{
   provider: RemoteRow['provider']
   /** Eine Anfrage steht darunter. */
   asked: boolean
-  /** Der eigene Text, solange er unterwegs ist. */
-  sending: string | undefined
-  /** Was mit ihm geht. */
-  carried: Attached
+  /** Die eigene Nachricht, solange sie unterwegs ist. */
+  sending: Message | undefined
   tree: ChatPlace
   locked: boolean
 }>()
@@ -46,7 +44,6 @@ defineEmits<{
     :provider="provider"
     :asked="asked"
     :sending="sending"
-    :carried="carried"
     :tree="tree"
     :locked="locked"
     @withdraw="$emit('withdraw', $event)"

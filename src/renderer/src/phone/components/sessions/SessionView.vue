@@ -86,7 +86,7 @@ const {
   busy,
   refused,
   sending,
-  carried,
+  handing,
   decided,
   ...orders
 } = useSession(
@@ -195,7 +195,6 @@ watch(showsDraft, async (shown) => {
           :sending="sending"
           :failed="failed"
           @retry="refresh"
-          :carried="carried"
           :tree="tree"
           :locked="locked"
           @withdraw="withdraw"
@@ -276,7 +275,7 @@ watch(showsDraft, async (shown) => {
         :request="request"
         :request-key="requestKey"
         :choice="choice"
-        :sending="sending !== undefined"
+        :sending="handing"
         :locked="locked"
         :fresh="fresh"
         :settled="answered"

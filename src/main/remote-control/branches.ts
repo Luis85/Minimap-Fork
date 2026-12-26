@@ -13,6 +13,7 @@ import type { HistoryEntry } from '../../shared/session'
 import type { NativeOrigin } from '../../shared/sessions/native-branch'
 import { nativeName } from '../../shared/sessions/native-name'
 import { inheritedTalks, knownTalks, type KnownTalk, type NativeSessions } from '../sessions'
+import { arrivedIn } from './arrivals'
 import type { FirstMessage } from './session-start'
 import type { NativeItem } from './sources'
 import type { RemoteTarget } from './visible-sessions'
@@ -56,7 +57,12 @@ export function treePage(sessions: Find, item: NativeItem, text: PromptTextOf, b
   const page = historyPage(entries, before)
   const end = page.from + page.entries.length
   const ends = turns.filter(({ at }) => at > page.from && at <= end)
-  return { ...page, ...(ends.length && { turns: ends }), ...(begins && { own: begins }) }
+  return {
+    ...page,
+    ...(ends.length && { turns: ends }),
+    ...(begins && { own: begins }),
+    ...(before === undefined && { arrived: arrivedIn(item) })
+  }
 }
 
 /** Der erste Satz der letzten Antwort ohne Auszeichnung, für den Knoten der Mindmap. */

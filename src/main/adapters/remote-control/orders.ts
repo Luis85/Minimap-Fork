@@ -150,7 +150,7 @@ async function sendPrompt(input: unknown, scope: RequestScope) {
   const mayStart = () => scope.devices.starts(scope.token)
   const attached = images || files ? { images, files } : undefined
   const deliver = async (): Promise<Outcome> => {
-    const receipt = await chat.send(id, prompt, sequence, allowed, mayStart, attached)
+    const receipt = await chat.send(id, prompt, sequence, allowed, mayStart, attached, request)
     return 'value' in receipt ? { status: 204 } : { status: 409, data: JSON.stringify(receipt) }
   }
   await settle(scope, kept.find(token, request) ?? kept.keep(token, request, deliver()))

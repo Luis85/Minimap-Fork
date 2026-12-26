@@ -282,7 +282,9 @@ export const remoteHistory = v.object({
   /** Wo in diesem Ausschnitt fertige Aufträge enden: `at` zählt wie `from`. Hier lässt sich abzweigen. */
   turns: v.optional(v.array(v.object({ at: v.number(), turn: v.string() }))),
   /** Bei einem Zweig: Bis hierher ist der Verlauf der seines Vorgängers, ab hier sein eigener. */
-  own: v.optional(v.number())
+  own: v.optional(v.number()),
+  /** Am Ende des Verlaufs: die Kennungen der letzten Aufträge, die darin stehen (remote-control/207). */
+  arrived: v.optional(v.array(v.string()))
 })
 export type RemoteHistory = v.InferOutput<typeof remoteHistory>
 

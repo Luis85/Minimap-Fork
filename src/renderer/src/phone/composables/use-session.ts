@@ -1,5 +1,5 @@
 /** Eine geöffnete Session: ihr Stand, und was dieses Handy an sie schickt. Lebt so lange wie ihre Ansicht. */
-import { ref, shallowRef } from 'vue'
+import { computed, ref, shallowRef } from 'vue'
 import type { RemoteAction, RemoteRequest, RemoteView } from '../../../../shared/remote'
 import { readSession, sendAction, sendPrompt, type Attached, type Delivery, type Message } from '../api/sessions'
 import { useConnection } from './use-connection'
@@ -27,14 +27,20 @@ export function useSession(id: string, gone: () => void, following: () => boolea
   const refused = ref<Exclude<Delivery, 'done'>>()
   /** Hier wurde gerade eine Anfrage beantwortet; mit der nächsten Nachricht ist das vorbei. */
   const decided = ref(false)
-  /** Der Auftrag, der gerade unterwegs ist: Er steht sofort im Verlauf. */
-  const sending = ref<string>()
-  /** So viele Bilder gehen mit ihm. */
-  const carried = shallowRef<Attached>({ images: [], files: [] })
+  /** Die eigene Nachricht: Sie steht sofort im Verlauf, bis der Rechner sie dort oder als wartend zeigt. */
+  const underway = shallowRef<Message>()
+  /** Das Senden läuft noch; so lange ist das Eingabefeld leer. */
+  const handing = ref(false)
+  /** Der Rechner hat sie angenommen; sein nächster Stand gilt. */
+  let handed = false
+  const arrived = (request: string): boolean =>
+    !!history.value?.arrived?.includes(request) || !!view.value?.waiting?.messages.some(({ id: of }) => of === request)
+  const sending = computed(() => (underway.value && !arrived(underway.value.request) ? underway.value : undefined))
   /** Er liegt im Archiv; dass es ihn hier dann nicht mehr gibt, ist kein Verlust. */
   let archived = false
 
   const { refresh } = useLive(id, async () => {
+    const settles = handed
     const read = await readSession(send, id)
     failed.value = 'reason' in read && read.reason === 'failed'
     if ('reason' in read) {
@@ -43,6 +49,7 @@ export function useSession(id: string, gone: () => void, following: () => boolea
     }
     if (read.history) await receive(read.history)
     view.value = read
+    if (settles) underway.value = undefined
     fresh.value = true
     keep({ view: read, history: history.value })
     report([id], read.status === 'needs-you' ? [id] : [])
@@ -76,12 +83,18 @@ export function useSession(id: string, gone: () => void, following: () => boolea
   async function prompt(text: string, attached: Attached = { images: [], files: [] }): Promise<boolean> {
     if (busy.value) return false
     decided.value = false
-    sending.value = text
-    carried.value = attached
     const message = messageOf(text, attached)
-    const sent = await deliver((target) => sendPrompt(send, target, message))
+    handed = false
+    handing.value = true
+    underway.value = message
+    const sent = await deliver(async (target) => {
+      const result = await sendPrompt(send, target, message)
+      handed = result === 'done'
+      return result
+    })
+    if (!sent) underway.value = undefined
     open = !sent && refused.value === 'unconfirmed' ? message : undefined
-    sending.value = undefined
+    handing.value = false
     return sent
   }
 
@@ -119,7 +132,7 @@ export function useSession(id: string, gone: () => void, following: () => boolea
     busy,
     refused,
     sending,
-    carried,
+    handing,
     decided,
     prompt,
     decide: (request: RemoteRequest, decision: 'approve' | 'approve-session' | 'deny') =>

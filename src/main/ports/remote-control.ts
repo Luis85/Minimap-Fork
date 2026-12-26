@@ -109,7 +109,9 @@ export interface RemoteChat {
     sequence: number,
     authorized?: () => boolean,
     mayStart?: () => boolean,
-    attached?: RemoteAttached
+    attached?: RemoteAttached,
+    /** Die Kennung, unter der das Handy den Auftrag kennt; an ihr findet es ihn im Verlauf wieder. */
+    request?: string
   ): Promise<RemoteReceipt>
   act(input: RemoteAction, authorized: () => boolean): Promise<RemoteReceipt>
   projects: RemoteProjects
