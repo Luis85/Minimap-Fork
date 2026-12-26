@@ -70,6 +70,7 @@ const WITHOUT_TOOL = [
   'sessions.send',
   'sessions.steer',
   'sessions.interrupt',
+  'sessions.answer',
   'sessions.rename'
 ]
 

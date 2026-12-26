@@ -71,7 +71,11 @@ export function createNativeSessions(
   // bleibt er lesbar, reconnectThread verweigert eine abweichende Anbieter-ID.
   const restore = (entry: NativeEntry): NativeConversation =>
     conversationOf(
-      restored(entry),
+      entry.conversation.snapshot.phase === 'active' &&
+        entry.conversation.snapshot.pending.length &&
+        providerFor(entry.conversation.snapshot.providerId)?.recover
+        ? entry
+        : restored(entry),
       providerFor(entry.conversation.snapshot.providerId) ?? primary,
       save,
       folders,

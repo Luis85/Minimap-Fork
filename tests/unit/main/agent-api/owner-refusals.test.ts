@@ -64,6 +64,7 @@ const INPUTS: Readonly<Record<string, object>> = {
   'sessions.steer': { session: 's1', prompt: 'Hallo' },
   'sessions.interrupt': { session: 's1' },
   'sessions.timeline': { session: 's1' },
+  'sessions.answer': { session: 's1', runId: 'run', requestId: 'r', actionId: 'a', subject: 'Plan', decision: 'deny' },
   'sessions.list': {},
   'sessions.get': { session: '11111111-1111-4111-8111-111111111111' },
   'sessions.watch': {},

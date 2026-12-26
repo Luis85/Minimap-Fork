@@ -81,6 +81,7 @@ describe('defineOperation (agenten-zugriff/14)', () => {
       'sessions.steer',
       'sessions.interrupt',
       'sessions.timeline',
+      'sessions.answer',
       'sessions.rename'
     ])
     expect(AGENT_API_VERSION).toMatch(/^\d+\.\d+$/)

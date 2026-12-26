@@ -97,6 +97,23 @@ export async function startAllowed(
   return { value: true }
 }
 
+/** Eine einzige Liste für die Karte im Fenster und den Katalog. */
+export function availableDecisions(
+  state: NativeSnapshot,
+  pending: Active['pending'][number]
+): NativeAnswer['decision'][] {
+  if (
+    state.phase !== 'active' ||
+    state.control ||
+    !state.pending.includes(pending) ||
+    (pending.deadline !== undefined && pending.deadline <= Date.now())
+  )
+    return []
+  if (pending.kind === 'question') return ['reply', 'deny']
+  if (!canGrant(state.config, pending.kind)) return ['deny']
+  return grantFor(pending) ? ['approve', 'approve-session', 'deny'] : ['approve', 'deny']
+}
+
 export function checkedAnswer(state: NativeSnapshot, input: NativeAnswer): NativeReply<Active['pending'][number]> {
   if (state.phase !== 'active' || input.runId !== state.runId || state.control) return { reason: 'wrong-run' }
   const pending = state.pending.find((item) => item.requestId === input.requestId)
@@ -105,11 +122,7 @@ export function checkedAnswer(state: NativeSnapshot, input: NativeAnswer): Nativ
   if (pending.deadline !== undefined && pending.deadline <= Date.now()) return { reason: 'expired' }
   if (input.decision === 'reply' && pending.choices && !pending.choices.includes(input.text))
     return { reason: 'invalid-input' }
-  if (input.decision === 'approve' && !canGrant(state.config, pending.kind)) return { reason: 'unsupported' }
-  // Für die Session nur, was auch einmal erlaubt werden darf und eine Erlaubnis kennt: Befehle bleiben einmalig.
-  if (input.decision === 'approve-session' && (!canGrant(state.config, pending.kind) || !grantFor(pending)))
-    return { reason: 'unsupported' }
-  if (input.decision === 'reply' && pending.kind !== 'question') return { reason: 'unsupported' }
+  if (!availableDecisions(state, pending).includes(input.decision)) return { reason: 'unsupported' }
   return { value: pending }
 }
 // Ein Werkzeug der eigenen Schleife (`tool`, ollama-integration/10, /11) fragt wie eine Dateiänderung.

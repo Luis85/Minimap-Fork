@@ -4,6 +4,7 @@ import type { NativeSnapshot } from '../../shared/sessions/native-session'
 import type { Disposable } from './disposable'
 
 export interface HarnessRuntime extends Disposable {
+  resume(state: Extract<NativeSnapshot, { phase: 'active' }>): void
   start: NativeAgentProvider['start']
   interrupt: NativeAgentProvider['interrupt']
   connection: NativeAgentProvider['connection']

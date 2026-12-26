@@ -88,6 +88,9 @@ const examples: Record<Id, readonly [Input, ...Input[]]> = {
   'sessions.steer': [{ session: 's1', prompt: 'Hallo' }],
   'sessions.interrupt': [{ session: 's1' }],
   'sessions.timeline': [{ session: 's1' }],
+  'sessions.answer': [
+    { session: 's1', runId: 'run', requestId: 'r', actionId: 'a', subject: 'Plan', decision: 'deny' }
+  ],
   'sessions.list': [{}, { kind: 'terminal' }],
   'sessions.get': [{ session: 's1' }],
   'sessions.read': [{ session: 's1' }],

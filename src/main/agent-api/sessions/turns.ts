@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import { hasHolder, holderKey, holderOf, type Caller } from '../../../shared/agent-api/caller'
 import type {
+  sessionsAnswer,
   sessionsInterrupt,
   sessionsSend,
   sessionsSteer,
@@ -11,7 +12,7 @@ import type {
 import type { SessionId, EntryPath, AbsolutePath } from '../../../shared/brands'
 import type { NativeEvent } from '../../../shared/sessions/native-session'
 import { MAX_PROMPT } from '../../../shared/contract/values'
-import { startNative } from '../../sessions'
+import { availableDecisions, startNative } from '../../sessions'
 import { callerScope, type OperationHandler, type StreamHandler } from '../gate'
 import type { SessionReaders } from './handlers'
 
@@ -43,7 +44,7 @@ function refusal(reason: string) {
 function shown(event: NativeEvent) {
   return {
     sequence: event.sequence,
-    kind: event.kind,
+    kind: event.kind === 'resolved' && event.decision === 'unknown' ? 'expired' : event.kind,
     ...('runId' in event && { runId: event.runId }),
     ...(event.kind === 'text-delta' && { text: event.text })
   }
@@ -148,6 +149,24 @@ export function turnHandlers(parts?: SessionReaders) {
   }
   const steer: OperationHandler<typeof sessionsSteer> = { scope: callerScope, run: control }
   const interrupt: OperationHandler<typeof sessionsInterrupt> = { scope: callerScope, run: control }
+  const answer: OperationHandler<typeof sessionsAnswer> = {
+    scope: callerScope,
+    async run({ caller, input, signal }) {
+      if (caller.kind === 'minimap-agent') return denied
+      const result = await find(caller, input.session)
+      if ('reason' in result) return result
+      const { item, row } = result
+      const { runId, requestId, actionId, subject, decision, text } = input
+      if ((decision === 'reply') !== (text !== undefined)) return { reason: 'wrong-request' }
+      const target = { sessionId: item.snapshot.sessionId, runId, requestId, actionId, subject }
+      const reply = await item.answer(
+        decision === 'reply' ? { ...target, decision, text: text! } : { ...target, decision },
+        () => !signal.aborted
+      )
+      if ('reason' in reply) return refusal(reply.reason)
+      return { ok: true, value: { session: row.id, sequence: item.snapshot.sequence } }
+    }
+  }
   const timeline: StreamHandler<typeof sessionsTimeline> = {
     scope: callerScope,
     async open({ caller, input }) {
@@ -155,6 +174,24 @@ export function turnHandlers(parts?: SessionReaders) {
       if ('reason' in result) return result
       const { item } = result
       if (input.after > item.snapshot.sequence) return stale
+      function pending() {
+        const state = item.snapshot
+        if (state.phase !== 'active') return []
+        return state.pending.map((request) => ({
+          runId: state.runId,
+          requestId: request.requestId,
+          actionId: request.actionId,
+          subject: request.subject,
+          availableDecisions: availableDecisions(state, request)
+        }))
+      }
+      function describe(event: NativeEvent) {
+        const request =
+          event.kind === 'requested'
+            ? pending().find((p) => p.requestId === event.request.requestId && p.runId === event.runId)
+            : undefined
+        return { ...shown(event), ...(request && { request }) }
+      }
       return {
         snapshot() {
           const { sequence, phase } = item.snapshot
@@ -163,10 +200,10 @@ export function turnHandlers(parts?: SessionReaders) {
             'events' in replay
               ? replay.events
               : replay.history.flatMap((turn) => turn.events).filter((e) => e.sequence > input.after)
-          return { seq: sequence, value: { phase, events: events.map(shown) } }
+          return { seq: sequence, value: { phase, events: events.map(describe), pending: pending() } }
         },
         subscribe(listener) {
-          return item.subscribe((event) => listener({ seq: event.sequence, value: shown(event) }))
+          return item.subscribe((event) => listener({ seq: event.sequence, value: describe(event) }))
         }
       }
     }
@@ -175,6 +212,7 @@ export function turnHandlers(parts?: SessionReaders) {
     'sessions.send': send,
     'sessions.steer': steer,
     'sessions.interrupt': interrupt,
-    'sessions.timeline': timeline
+    'sessions.timeline': timeline,
+    'sessions.answer': answer
   }
 }

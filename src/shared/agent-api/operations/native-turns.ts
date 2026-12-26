@@ -2,7 +2,7 @@
 import * as v from 'valibot'
 import { sessionIdSchema } from '../../brands'
 import { filledEntry } from '../../contract/values'
-import { identifier, runId } from '../../sessions/native-values'
+import { identifier, runId, nativeRequestId, actionId, subject } from '../../sessions/native-values'
 import { nativeMessage } from '../../sessions/native-provider'
 import { COMMON_REASONS, defineOperation } from '../define-operation'
 
@@ -55,7 +55,18 @@ export const sessionsInterrupt = defineOperation({
   input: v.strictObject({ session, runId: v.optional(runId) }),
   description: 'Interrupt the current native turn. Only its writer or the window can interrupt it.'
 })
+const decision = v.picklist(['approve', 'approve-session', 'deny', 'reply'])
+const request = { requestId: nativeRequestId, actionId, subject }
+const pending = v.strictObject({ ...request, runId, availableDecisions: v.array(decision) })
+export const sessionsAnswer = defineOperation({
+  ...write,
+  id: 'sessions.answer',
+  input: v.strictObject({ session, runId, ...request, decision, text: v.optional(subject) }),
+  description:
+    'Answer a pending native request once. Use its runId, requestId, actionId, subject and one of the available decisions. Only the window and external clients with control may answer.'
+})
 const event = v.strictObject({
+  request: v.optional(pending),
   sequence: number,
   kind: v.string(),
   text: v.optional(v.string()),
@@ -68,7 +79,7 @@ export const sessionsTimeline = defineOperation({
   access: 'see',
   effect: 'read',
   input: v.strictObject({ session, after: v.optional(number, 0) }),
-  snapshot: v.strictObject({ phase: v.string(), events: v.array(event) }),
+  snapshot: v.strictObject({ phase: v.string(), events: v.array(event), pending: v.array(pending) }),
   change: event,
   description: 'Watch native events. The snapshot includes saved events after the supplied sequence.'
 })

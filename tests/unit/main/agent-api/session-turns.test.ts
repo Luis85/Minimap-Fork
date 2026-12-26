@@ -2,6 +2,7 @@ import { expect, it, vi } from 'vitest'
 import { createAgentApiGate } from '@src/main/agent-api'
 import { turnHandlers } from '@src/main/agent-api/sessions/turns'
 import {
+  sessionsAnswer,
   sessionsSend,
   sessionsSteer,
   sessionsInterrupt,
@@ -15,12 +16,12 @@ import { fakeNativeFolders } from '@tests/fakes/native-folders'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
 import { codex, ownAgent, U } from '@tests/support/agent-api-example'
 import { sid } from '@tests/fakes/session-id'
-async function setup() {
+async function setup(mode: 'wait' | 'question' = 'wait') {
   const register = createSessionRegister(
     { read: () => ({ ok: true, value: undefined }), update: () => ({ ok: true }) },
     { error: vi.fn() }
   )
-  const provider = fakeNativeProvider('wait')
+  const provider = fakeNativeProvider(mode)
   const sessions = createSessionEvents({ sessionRegister: register, sink: undefined, environments: () => [] })
   const native = testSessions(
     nativeAppData(),
@@ -36,7 +37,7 @@ async function setup() {
   if ('reason' in opened) throw Error(opened.reason)
   const session = opened.value.snapshot.sessionId
   const gate = createAgentApiGate({
-    operations: [sessionsSend, sessionsSteer, sessionsInterrupt, sessionsTimeline] as const,
+    operations: [sessionsAnswer, sessionsSend, sessionsSteer, sessionsInterrupt, sessionsTimeline] as const,
     handlers: turnHandlers({
       native: () => native,
       register,
@@ -53,7 +54,7 @@ async function setup() {
   })
   const call = (operation: string, extra: object = {}, other = false) =>
     gate.answer({ operation, input: { session, ...extra }, caller: other ? ownAgent : codex, folder: U })
-  return { register, session, gate, call, provider }
+  return { register, session, gate, call, provider, native }
 }
 it('schützt fremde Läufe und liefert die Zeitleiste mit Wiedergabe ohne Fenster', async () => {
   const { gate, call, session } = await setup()
@@ -92,4 +93,26 @@ it('verweigert Verweise ohne Schutzprüfung und alle vier Operationen für ein T
   expect(
     await gate.subscribe({ operation: 'sessions.timeline', input: { session: 'cli' }, caller: codex, folder: U })
   ).toEqual({ reason: 'unsupported' })
+})
+
+it('lässt nur eine angebotene Antwort zu und weist auch den eigenen Agenten ab', async () => {
+  const { session, call, native, provider } = await setup('question')
+  await call('sessions.send', { prompt: 'Hi' })
+  const found = native.find(U, session)
+  if ('reason' in found || found.value.snapshot.phase !== 'active') throw Error('Keine Frage')
+  const input = {
+    runId: found.value.snapshot.runId,
+    requestId: 'q',
+    actionId: 'a',
+    subject: 'Weiter?',
+    decision: 'reply',
+    text: 'Ja'
+  }
+  const answer = vi.spyOn(provider, 'answer')
+  expect(await call('sessions.answer', input, true)).toEqual({ reason: 'permission-required' })
+  expect(await call('sessions.answer', { ...input, decision: 'approve', text: undefined })).toHaveProperty('reason')
+  expect(answer).not.toHaveBeenCalled()
+  const replies = await Promise.all([call('sessions.answer', input), call('sessions.answer', input)])
+  expect(replies.filter((result) => 'value' in result)).toHaveLength(1)
+  expect(answer).toHaveBeenCalledOnce()
 })

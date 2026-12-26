@@ -23,16 +23,22 @@ export function harnessRuntime(backend: NativeAgentProvider, lost: () => void, l
       if (active === run) lost()
     })
   }
+  function monitor(run: NativeInterrupt) {
+    active = run
+    timer = setTimeout(() => expire(run), limitMs)
+    timer.unref?.()
+  }
   return {
+    resume(state) {
+      monitor({ sessionId: state.sessionId, runId: state.runId })
+    },
     connection: () => backend.connection(),
     capabilities: (id) => backend.capabilities(id),
     interrupt: (input) => backend.interrupt(input),
     async start(input) {
       if (active) return { reason: 'busy' }
       const run = { sessionId: input.sessionId, runId: input.runId }
-      active = run
-      timer = setTimeout(() => expire(run), limitMs)
-      timer.unref?.()
+      monitor(run)
       try {
         const reply = await backend.start(input)
         if ('reason' in reply && active === run) stop()
