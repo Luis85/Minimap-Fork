@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-26T08:23:51Z",
+  "updated": "2026-12-26T08:24:16Z",
   "state": "arbeitet",
   "doing": "baut Stufe 1 des App-Rahmens: der Platz, an dem Regionen Ansichten zeigen, und die Rückfrage bei ungespeicherter Arbeit; dazu das Journal der Erteilungen",
   "session": "https://claude.ai/code/session_012v81oW8Hn2UnceBbRaEzGo",
@@ -336,7 +336,7 @@
   "handover": [
     "22: 771478d1e geliefert (RAHMEN22-1, 3 bis 14 behoben); RAHMEN22-2 wartet auf den Nutzer (fokus-beim-laden). Danach 24, 25, dann 34 bis 38, 27, 28. Halt vor 39 (Urteil des Nutzers).",
     "21, 26 und RAHMEN26-4 bis 6: gemergt in pr-357/stand 525714110.",
-    "23: d338617e6 hält im Review (rahmen-23-rueckfrage.md). RAHMEN23-1, 3 bis 6: Lauf rahmen-23-befunde, Branch pr-357/befunde-rahmen-23(-fertig), danach auf pr-357/oberflaechen-architektur-23. RAHMEN23-7 (saveLate, frühere Antwort derselben Quelle entfernen) kam nach dem Start: nach dem Lauf prüfen, sonst selbst beheben. RAHMEN23-2 ist Frage weitertippen-nach-antwort. Für Folgetickets: LIVE-1 (Canvas sichert weiter, während ihre Rückfrage steht), LIVE-2 (Fokus nach Zurück und Abbrechen).",
+    "23: d338617e6 hält im Review (rahmen-23-rueckfrage.md). RAHMEN23-1, 3 bis 6: Lauf rahmen-23-befunde, Branch pr-357/befunde-rahmen-23(-fertig), danach auf pr-357/oberflaechen-architektur-23. RAHMEN23-7 (saveLate, frühere Antwort derselben Quelle entfernen) kam nach dem Start: nach dem Lauf prüfen, sonst selbst beheben. RAHMEN23-2 ist Frage weitertippen-nach-antwort. Für Folgetickets: LIVE-1 (Canvas sichert weiter, während ihre Rückfrage steht), LIVE-2 (Fokus nach Zurück und Abbrechen). Nach dem Merge von 23 der Improvement-Sitzung Bescheid geben (ENTWURF-1 in stores/editing.ts wartet darauf).",
     "43 und 50: im Sammelbranch pr-369/stand-m2 gemergt; M2-52 und M2-53 offen im Ticket 43.",
     "45: gemergt in pr-369/stand-m3 (04bc5410c). M2-81 und M2-82: d7172f389 auf pr-369/befunde-m2-81-82 (Basis stand-m3 d3043e4d8) geliefert, wartet auf das zweite Review. Anzeige im Fenster nimmt der Nutzer ab (journal-anzeige).",
     "Offen: in der echten App nachstellen, wenn der Rechner frei ist: app-rahmen/146 und 144 an main; dazu: Leseansicht aus der rechten Leiste zurück in den losen Tab, dahinter das Feature Backlog, Klick darauf im Ribbon holt die Seite nicht nach vorn (kein Ticket).",
