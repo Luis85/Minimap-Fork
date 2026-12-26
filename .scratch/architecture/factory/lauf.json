@@ -2,522 +2,1025 @@
   "title": "Zielarchitektur und App-Rahmen",
   "goal": "Minimap bekommt klare Türen für Agenten, geteilte Regeln und einen App-Rahmen, der nur noch Hülle ist.",
   "page": "https://claude.ai/artifact/US3JziPDG9j9X7zVpYBqrA",
-  "stand": "fork/pr-369/stand",
+  "stand": "fork/pr-369/stand-m3",
   "main": "origin/main",
   "staleHours": 2,
   "maxUnreviewed": 4,
   "departments": [
     {
-      "id": "art-director",
-      "title": "Art-Director",
+      "id": "leitung",
+      "title": "Leitung",
       "session": "https://claude.ai/code/session_012v81oWZc3816m3tsVVBcQk",
-      "updated": "2026-12-26T09:05:44Z",
+      "updated": "2026-12-26T14:41:37Z",
       "state": "arbeitet",
-      "doing": "schneidet Pakete, die auf einem anderen Rechner gebaut werden können"
+      "doing": "prüft die Teillieferungen zu Paket 03 und Paket 06, führt den gemeinsamen Stand"
     },
     {
-      "id": "umbau",
-      "title": "Bau Umbau (#369)",
-      "branch": "fork/factory/zielarchitektur/umbau",
-      "file": ".scratch/architecture/factory/umbau.json"
-    },
-    {
-      "id": "rahmen",
-      "title": "Bau App-Rahmen (#357)",
-      "session": "https://claude.ai/code/session_012v81oW8Hn2UnceBbRaEzGo",
-      "updated": "2026-12-25T14:24:46Z",
-      "branch": "fork/factory/zielarchitektur/rahmen",
-      "file": ".scratch/architecture/factory/rahmen.json"
-    },
-    {
-      "id": "improvement",
-      "title": "Improvement",
-      "session": "https://claude.ai/code/session_012v81oVssNUTYMA7RQveDfx",
-      "updated": "2026-12-26T08:36:56Z",
+      "id": "umsetzung",
+      "title": "Umsetzung (Claude)",
+      "session": "https://claude.ai/code/session_012v81oXv8r57UcjMcqmqFvP",
+      "updated": "2026-12-26T14:41:37Z",
       "state": "arbeitet",
-      "doing": "behebt alte Fehler aus main: überschriebene Beschreibungen, beschädigte Akten, verlorene Eingaben"
+      "doing": "baut Paket 03: Board und Workflows"
     },
     {
-      "id": "merge",
-      "title": "Merge-Koordinator",
-      "branch": "fork/factory/zielarchitektur/merge",
-      "file": ".scratch/architecture/factory/merge.json"
+      "id": "codex",
+      "title": "Codex",
+      "updated": "2026-12-26T14:41:37Z",
+      "state": "arbeitet",
+      "doing": "baut Paket 06: Session-Kern, auf einem Windows-Rechner"
     },
     {
-      "id": "review",
-      "title": "Review: erste Freigabe, App-Rahmen",
-      "session": "https://claude.ai/code/session_012v81oVgrL42mh2GoBjcod2",
-      "updated": "2026-12-25T14:24:46Z",
-      "branch": "fork/pr-369/reviews",
-      "file": ".scratch/architecture/factory/review.json"
-    },
-    {
-      "id": "review-m2",
-      "title": "Review: zweiter Meilenstein des Umbaus",
-      "session": "https://claude.ai/code/session_012v81oZgi1TnNqAFCp8jAYm",
-      "updated": "2026-12-25T18:13:45Z",
-      "branch": "fork/pr-369/reviews-m2",
-      "file": ".scratch/architecture/factory/review-m2.json"
-    },
-    {
-      "id": "release",
-      "title": "Release Readiness",
-      "session": "https://claude.ai/code/session_012v81oZqh1QauC4D2eqDhdo",
-      "updated": "2026-12-25T14:24:46Z",
-      "branch": "fork/pr-369/release",
-      "file": ".scratch/architecture/factory/release.json"
+      "id": "uebertrag",
+      "title": "Übertrag ins Hauptprojekt",
+      "session": "https://claude.ai/code/session_012v81oZLKvGwE6poGjt7o76",
+      "updated": "2026-12-26T14:41:37Z",
+      "state": "arbeitet",
+      "doing": "bringt „Minimap läuft ohne Fenster“ ins Hauptprojekt; dort ist um 14:41 UTC noch nichts zu sehen"
     }
   ],
   "packages": [
     {
-      "id": "abfragen",
-      "title": "Projekt ohne Minimap abfragen",
-      "benefit": "Ein Klon beantwortet Fragen zu Board und Tickets nur mit Node.",
+      "id": "ohne-fenster",
+      "title": "Minimap läuft ohne Fenster (Übertrag)",
+      "benefit": "Starten, beenden und Tickets bearbeiten über die Kommandozeile, auch unter Windows.",
+      "started": true,
+      "commit": "83620e702cab90e5befe1739cd21a6a74080a7ff",
+      "tickets": [],
+      "review": {
+        "verdict": "frei",
+        "commit": "83620e702cab90e5befe1739cd21a6a74080a7ff"
+      },
+      "release": {
+        "commit": "83620e702cab90e5befe1739cd21a6a74080a7ff",
+        "product": "frei",
+        "ux": "frei",
+        "architecture": "frei"
+      }
+    },
+    {
+      "id": "paket-01",
+      "title": "Paket 01: Alle Systeme grün",
+      "benefit": "Was der Umbau bisher gebaut hat, läuft auf Windows, macOS und Linux gleich gut.",
       "tickets": [
-        "geteilte-domaene/15",
-        "geteilte-domaene/10"
+        "agenten-zugriff/66",
+        "agenten-zugriff/67",
+        "agenten-zugriff/70"
+      ],
+      "started": true,
+      "commit": "24a345c104517701eec057614974eef650d47ce5",
+      "review": {
+        "verdict": "frei",
+        "commit": "24a345c104517701eec057614974eef650d47ce5"
+      }
+    },
+    {
+      "id": "paket-02",
+      "title": "Paket 02: Offene Fehler",
+      "benefit": "Bekannte Fehler sind behoben, die in der Prüfung aufgefallen sind: vor allem Datenverlust in PR-Akten und in Ticket-Köpfen.",
+      "tickets": [
+        "native-pull-requests/33",
+        "native-pull-requests/34",
+        "native-pull-requests/35",
+        "native-pull-requests/36",
+        "native-pull-requests/37",
+        "sessions/96",
+        "workflows/91",
+        "agent-driven-interactions/84",
+        "dateien/99",
+        "workflow-board/92"
       ]
     },
     {
-      "id": "tueren",
-      "title": "Sichere Türen",
-      "benefit": "Fremde Seiten und Geräte kommen nicht an Minimaps Schnittstellen.",
+      "id": "paket-03",
+      "title": "Paket 03: Board und Workflows",
+      "benefit": "Board und Workflows sind über den Katalog lesbar und änderbar, für das Fenster, die CLI und Agenten auf demselben Weg.",
       "tickets": [
-        "mcp-server/18",
-        "agenten-zugriff/58",
-        "kosten/23"
+        "agenten-zugriff/42",
+        "agenten-zugriff/44",
+        "agenten-zugriff/48",
+        "workflow-board/71",
+        "workflow-board/72",
+        "workflow-board/73",
+        "workflow-board/75",
+        "workflow-board/77",
+        "workflow-board/78",
+        "workflow-board/79",
+        "workflow-board/80",
+        "workflow-board/81",
+        "workflow-board/82",
+        "workflow-board/83",
+        "workflow-board/84",
+        "workflow-board/85",
+        "workflow-board/86",
+        "workflow-board/87",
+        "workflow-board/88",
+        "workflow-board/89",
+        "workflow-board/90",
+        "workflow-board/91",
+        "geteilte-domaene/11"
+      ],
+      "started": true
+    },
+    {
+      "id": "paket-04",
+      "title": "Paket 04: Rahmen: Ansichten",
+      "benefit": "Der App-Rahmen zeigt Felder und rechte Leiste nur noch aus dem Register der Ansichten.",
+      "tickets": [
+        "oberflaechen-architektur/23",
+        "oberflaechen-architektur/24",
+        "oberflaechen-architektur/25",
+        "oberflaechen-architektur/34",
+        "oberflaechen-architektur/35",
+        "oberflaechen-architektur/36",
+        "oberflaechen-architektur/37",
+        "oberflaechen-architektur/38",
+        "oberflaechen-architektur/77",
+        "oberflaechen-architektur/78",
+        "oberflaechen-architektur/83",
+        "dateien/98",
+        "app-rahmen/144",
+        "app-rahmen/146"
       ]
     },
     {
-      "id": "kern",
-      "title": "Kern abgesichert",
-      "benefit": "Der Kern läuft nachweislich ohne Electron.",
+      "id": "paket-05",
+      "title": "Paket 05: Einstellungen",
+      "benefit": "Es gibt eine Einstellungsschicht im Kern: ein Format für alle Definitionen, eine Quelle für Seite und Suche, und Einstellungen, die Rechte tragen, ändert nur der Mensch.",
       "tickets": [
-        "agenten-zugriff/37"
+        "app-rahmen/117",
+        "app-rahmen/118",
+        "app-rahmen/119",
+        "app-rahmen/120",
+        "app-rahmen/121",
+        "app-rahmen/122",
+        "app-rahmen/123",
+        "app-rahmen/124",
+        "app-rahmen/133",
+        "app-rahmen/134",
+        "app-rahmen/135",
+        "app-rahmen/136",
+        "app-rahmen/137",
+        "app-rahmen/138",
+        "app-rahmen/139",
+        "app-rahmen/140",
+        "app-rahmen/141",
+        "app-rahmen/142",
+        "app-rahmen/143",
+        "erweiterungen/52",
+        "erweiterungen/94"
       ]
     },
     {
-      "id": "terminal",
-      "title": "Auftrag in jedes Terminal",
-      "benefit": "Minimap tippt nur, wo es die Eingabe sicher erkennt.",
+      "id": "paket-06",
+      "title": "Paket 06: Session-Kern",
+      "benefit": "Der Kern kennt alle Sessions in einem Register.",
       "tickets": [
-        "sessions/94",
-        "erweiterungen/63"
+        "sessions/68",
+        "sessions/69",
+        "sessions/70",
+        "sessions/71",
+        "sessions/72",
+        "sessions/73",
+        "sessions/74",
+        "sessions/76",
+        "sessions/77",
+        "sessions/78",
+        "sessions/79",
+        "always-on-agents/30",
+        "agenten-zugriff/64"
+      ],
+      "started": true
+    },
+    {
+      "id": "paket-07",
+      "title": "Paket 07: Harness und Agenten",
+      "benefit": "Jeder Lauf zu einem Modell geht durch den Harness, kein Weg führt daran vorbei.",
+      "tickets": [
+        "agent-harness/10",
+        "agent-harness/11",
+        "agent-harness/12",
+        "agent-harness/13",
+        "agent-harness/14",
+        "agent-harness/15",
+        "agent-harness/17",
+        "agent-harness/18",
+        "agents-actors-and-personas/75",
+        "agents-actors-and-personas/76",
+        "agents-actors-and-personas/77",
+        "agents-actors-and-personas/78",
+        "agent-providers/44",
+        "agent-providers/45",
+        "agent-providers/46"
       ]
     },
     {
-      "id": "agent",
-      "title": "Mitgelieferter Agent antwortet im Composer",
-      "benefit": "Nachrichten an den Agenten bekommen eine Antwort.",
+      "id": "paket-08",
+      "title": "Paket 08: Dateien und Git",
+      "benefit": "Dateien, Git und Pull Requests sind über den Katalog lesbar und änderbar und hängen an der Umgebung statt am Fenster.",
       "tickets": [
-        "agents-actors-and-personas/71",
-        "agenten-zugriff/22"
+        "dateien/93",
+        "dateien/94",
+        "dateien/95",
+        "dateien/96",
+        "dateien/97",
+        "git/08",
+        "git/09",
+        "git/10",
+        "git/11",
+        "git/12",
+        "git/13",
+        "git/14",
+        "git/15",
+        "git/16",
+        "git/17",
+        "git/18",
+        "git/19",
+        "git/20",
+        "git/21"
       ]
     },
     {
-      "id": "kit",
-      "title": "Projekt-Kit vollständig",
-      "benefit": "Auch Pull Requests, Agenten, Umgebung, Workflows und Spur ohne App lesen.",
+      "id": "paket-09",
+      "title": "Paket 09: Studio und Whiteboards",
+      "benefit": "Design-Studio, Studio-Assistenten und Whiteboards sind über den Katalog lesbar und änderbar.",
       "tickets": [
-        "geteilte-domaene/12",
-        "geteilte-domaene/13",
-        "geteilte-domaene/14",
-        "geteilte-domaene/16",
-        "geteilte-domaene/17"
+        "design-studio/30",
+        "design-studio/31",
+        "design-studio/32",
+        "design-studio/33",
+        "design-studio/34",
+        "design-studio/35",
+        "design-studio/36",
+        "design-studio/37",
+        "design-studio/38",
+        "design-studio/39",
+        "design-studio/40",
+        "app-whiteboards/08",
+        "app-whiteboards/09",
+        "whiteboards/12",
+        "whiteboards/13"
       ]
     },
     {
-      "id": "ecs",
-      "title": "ECS über den Katalog",
-      "benefit": "Studio-Befehle laufen durch dieselbe Tür wie alles andere.",
+      "id": "paket-10",
+      "title": "Paket 10: Arbeitsstände",
+      "benefit": "Die Arbeitsstände der nativen Sessions sind über den Katalog lesbar und änderbar; Rechte und Freigaben erteilt nur der Mensch.",
       "tickets": [
-        "studio-ecs/33",
-        "studio-ecs/35"
+        "native-agent-sessions/104",
+        "native-agent-sessions/105",
+        "native-agent-sessions/106",
+        "native-agent-sessions/107",
+        "native-agent-sessions/108",
+        "native-agent-sessions/109",
+        "native-agent-sessions/110",
+        "native-agent-sessions/111",
+        "native-agent-sessions/112"
       ]
     },
     {
-      "id": "rahmen-1",
-      "title": "App-Rahmen: Regeln, kleinere Module, Dialoge",
-      "benefit": "Der Rahmen darf nicht mehr dicker werden; in der CI grün."
+      "id": "paket-11",
+      "title": "Paket 11: Kleinere Bereiche",
+      "benefit": "Die kleineren Bereiche stehen im Katalog: Anbieter und Kosten, Systemmonitor und Sandbox, Inbox, Autopilot, Releases und Azure DevOps.",
+      "tickets": [
+        "kosten/21",
+        "kosten/22",
+        "kosten/24",
+        "kosten/25",
+        "systemmonitor/12",
+        "systemmonitor/13",
+        "systemmonitor/14",
+        "agent-inbox/63",
+        "agent-inbox/64",
+        "agent-inbox/65",
+        "agent-inbox/70",
+        "always-on-agents/32",
+        "always-on-agents/33",
+        "always-on-agents/34",
+        "releases/14",
+        "releases/15",
+        "azure-devops/17",
+        "azure-devops/18",
+        "geteilte-domaene/18"
+      ]
     },
     {
-      "id": "main",
-      "title": "#333 und #351 aus dem Hauptprojekt übernehmen",
-      "benefit": "Umbau und Hauptprojekt passen wieder zusammen.",
-      "started": true
+      "id": "paket-12",
+      "title": "Paket 12: Sessions im Katalog",
+      "benefit": "Alles, was das Fenster heute mit Sessions tut, geht über den Katalog: lesen, fortsetzen, übergeben, importieren, abzweigen, löschen.",
+      "tickets": [
+        "sessions/80",
+        "sessions/81",
+        "sessions/82",
+        "sessions/83",
+        "sessions/84",
+        "sessions/85",
+        "sessions/86",
+        "sessions/87",
+        "sessions/88",
+        "sessions/89",
+        "sessions/90",
+        "sessions/91"
+      ]
     },
     {
-      "id": "leitstand",
-      "title": "Leitstand und Skill factory",
-      "benefit": "Fortschritt, Prozess und Kontingent stehen auf einer Seite, für jedes große Vorhaben.",
-      "started": true
+      "id": "paket-13",
+      "title": "Paket 13: HTTP und Handy",
+      "benefit": "Der Katalog ist über HTTP auf dem eigenen Rechner erreichbar, und Remote Control vom Handy liest und schreibt durch dasselbe Tor.",
+      "tickets": [
+        "agenten-zugriff/49",
+        "agenten-zugriff/52",
+        "agenten-zugriff/53",
+        "agenten-zugriff/55",
+        "agenten-zugriff/56",
+        "agenten-zugriff/57",
+        "agenten-zugriff/59",
+        "agenten-zugriff/60",
+        "agenten-zugriff/61",
+        "agenten-zugriff/62",
+        "agenten-zugriff/63"
+      ]
     },
     {
-      "id": "rahmen-main",
-      "title": "App-Rahmen: Neues aus dem Hauptprojekt übernehmen",
-      "benefit": "Der Rahmen passt wieder zum Hauptprojekt, mit Autopiloten, Interaktionen und Whiteboards."
+      "id": "paket-14",
+      "title": "Paket 14: Agenten-Ausbau",
+      "benefit": "Agenten haben ein eigenes Backlog, laufen im Autopiloten, stehen in Workflow-Schritten und sprechen miteinander.",
+      "tickets": [
+        "agents-actors-and-personas/79",
+        "agents-actors-and-personas/81",
+        "agents-actors-and-personas/82",
+        "agents-actors-and-personas/83",
+        "agents-actors-and-personas/84",
+        "agent-inbox/68",
+        "workflow-board/69",
+        "agentenwerkzeuge/06",
+        "agentenwerkzeuge/07"
+      ]
     },
     {
-      "id": "fenster-tuer",
-      "title": "Das Fenster nutzt dieselbe Tür wie die Agenten",
-      "benefit": "Eine Regel gilt für alle, statt zwei Wege nebeneinander."
+      "id": "paket-15",
+      "title": "Paket 15: Verwaltung im Katalog",
+      "benefit": "Erweiterungen, MCP, Agenten-API und die App selbst stehen im Katalog.",
+      "tickets": [
+        "erweiterungen/54",
+        "erweiterungen/55",
+        "erweiterungen/60",
+        "erweiterungen/61",
+        "mcp-server/15",
+        "mcp-server/16",
+        "mcp-server/17",
+        "app-rahmen/126",
+        "app-rahmen/127",
+        "app-rahmen/128",
+        "app-rahmen/129",
+        "app-rahmen/130",
+        "app-rahmen/131",
+        "app-rahmen/132"
+      ]
     },
     {
-      "id": "einordnung-79",
-      "title": "Whiteboards und Datenordner im Plan",
-      "benefit": "Persönliches bleibt für Agenten zu, bevor die Tickets gebaut werden.",
-      "started": true,
-      "commit": "bf5672cf93d9d265927212cec17fd97e24547d4b"
+      "id": "paket-16",
+      "title": "Paket 16: Host-Dienste",
+      "benefit": "Kern-Erweiterungen bekommen Dateien, Protokoll, Profil und Fenster über Dienste des Hosts statt über Sonderrechte.",
+      "tickets": [
+        "erweiterungen/57",
+        "erweiterungen/64",
+        "erweiterungen/65",
+        "erweiterungen/66",
+        "erweiterungen/67",
+        "erweiterungen/68",
+        "erweiterungen/69",
+        "erweiterungen/70",
+        "erweiterungen/71",
+        "erweiterungen/72",
+        "erweiterungen/73",
+        "erweiterungen/74",
+        "erweiterungen/75",
+        "erweiterungen/95",
+        "sessions/95"
+      ]
     },
     {
-      "id": "rahmen-stufe-1",
-      "title": "App-Rahmen: Ansichten melden sich selbst an"
+      "id": "paket-17",
+      "title": "Paket 17: Sonderrechte abbauen",
+      "benefit": "Kern-Erweiterungen rufen den Kern nur noch über den Katalog.",
+      "tickets": [
+        "erweiterungen/58",
+        "erweiterungen/59",
+        "erweiterungen/62",
+        "erweiterungen/76",
+        "erweiterungen/77",
+        "erweiterungen/78",
+        "erweiterungen/79",
+        "erweiterungen/80",
+        "erweiterungen/81",
+        "erweiterungen/82",
+        "erweiterungen/83",
+        "erweiterungen/84",
+        "erweiterungen/85",
+        "erweiterungen/86",
+        "erweiterungen/87",
+        "erweiterungen/88",
+        "erweiterungen/89",
+        "erweiterungen/90",
+        "erweiterungen/91",
+        "erweiterungen/92",
+        "erweiterungen/93",
+        "always-on-agents/35",
+        "sessions/92",
+        "sessions/93",
+        "azure-devops/19"
+      ]
     },
     {
-      "id": "agenten-zugriff-41",
-      "title": "Kern und App hinter einem MCP-Server",
-      "commit": "ba007e74e18b55771843444d87f5ca6e04b4f1ca",
-      "started": true
+      "id": "paket-18",
+      "title": "Paket 18: Rahmen: Bausteine",
+      "benefit": "Die übrigen Teile des Rahmens kommen aus Beiträgen: Hauptseiten, linke Leiste, Ribbon, Statusleiste, Titelzeile, Suche, Dialoge und Hinweise.",
+      "tickets": [
+        "oberflaechen-architektur/27",
+        "oberflaechen-architektur/28",
+        "oberflaechen-architektur/29",
+        "oberflaechen-architektur/30",
+        "oberflaechen-architektur/31",
+        "oberflaechen-architektur/32",
+        "oberflaechen-architektur/33",
+        "oberflaechen-architektur/40",
+        "oberflaechen-architektur/41",
+        "oberflaechen-architektur/42",
+        "oberflaechen-architektur/43",
+        "oberflaechen-architektur/72"
+      ]
     },
     {
-      "id": "stand-m2",
-      "title": "Sammelstand für den zweiten Meilenstein des Umbaus",
-      "commit": "546abeec3dc254bc64683bf88fce3a0d4ea2741c",
-      "started": true
-    },
-    {
-      "id": "workflow-board-67",
-      "title": "Tickets ohne Fenster anlegen und verschieben",
-      "commit": "2c4d4ec536fd62b64f1bad71acb7108cdb59459f",
-      "started": true
-    },
-    {
-      "id": "agenten-zugriff-33",
-      "title": "Der Kern läuft ohne Anzeige",
-      "commit": "df2f35648a1a304a4242a467de87c749faf37124",
-      "started": true
-    },
-    {
-      "id": "einordnung-336",
-      "title": "Azure DevOps, Releases und Datenordner im Plan",
-      "started": true,
-      "commit": "ab8f83b52128aa62dfdc2b1c21eee82632d4cb06"
-    },
-    {
-      "id": "agenten-zugriff-36",
-      "title": "Der Kern läuft unter Linux ohne Anzeige, belegt am Paket",
-      "commit": "7e6713a3f67f92c144234f6c72204e784809ab72",
-      "started": true
-    },
-    {
-      "id": "main-336",
-      "title": "Azure DevOps in den Umbau übernommen",
-      "commit": "3e826505508aed15f809695420b976fb9e027765",
-      "started": true
-    },
-    {
-      "id": "fehler-aus-main",
-      "title": "Fehler aus dem Hauptprojekt als Tickets",
-      "commit": "dc03dd51419bad3651a42f7dafe534e51f4f4c90",
-      "started": true
-    },
-    {
-      "id": "entscheidungen-289",
-      "title": "Dienst anhalten und beschädigte Akten im Plan",
-      "commit": "dab53532f4c6777faf1d0cb45a3f5054d32399fc",
-      "started": true
-    },
-    {
-      "id": "factory-skill-text",
-      "title": "Skill factory, neu geschrieben",
-      "commit": "50123b17e8dfc32fac9edff5b93e7fb82a2d6728",
-      "started": true
-    },
-    {
-      "id": "rahmen-main-336",
-      "title": "App-Rahmen: Releases und Azure DevOps übernommen",
-      "commit": "0c931073cbbbe1d33c4141b666a27ed2e333ae03",
-      "started": true
-    },
-    {
-      "id": "entscheidungen-289-hinweis",
-      "title": "Alle Entscheidungen von heute im Plan",
-      "commit": "6f6858329b94c134ea7f63d1f96a1e8fbdad9f9c",
-      "started": true
-    },
-    {
-      "id": "schnitt-m1",
-      "title": "Erster Stand des Umbaus als Ganzes",
-      "commit": "4576046ce26124dd54c3928e0c73a1d461f89d09",
-      "started": true
-    },
-    {
-      "id": "befunde-notstopp",
-      "title": "Notstopp des Agenten",
-      "commit": "6ace181e4512871a517b5f46e0c5edc56f15604c",
-      "started": true
-    },
-    {
-      "id": "agenten-zugriff-35",
-      "title": "Eigene Skripte bekommen Zugang im Terminal",
-      "commit": "d0e40f1eb87434314a17ec5c03302ebbcf1d94f0",
-      "started": true
-    },
-    {
-      "id": "entscheidungen-291",
-      "title": "Drei Entscheidungen und ein kleines Ticket zum Kern",
-      "commit": "72d555fb59990bc1e9302da3da86e8208b796422",
-      "started": true
-    },
-    {
-      "id": "rahmen-26",
-      "title": "App-Rahmen: Gruppe „Immer an“",
-      "started": true,
-      "commit": "daad0694260f65ba3e7fa31fe984e39554f6aefa"
-    },
-    {
-      "id": "befunde-agent-stand",
-      "title": "Mitgelieferter Agent nennt den wahren Grund",
-      "commit": "186f60f1ca59c2d0c9ddcbcddc7042f76ae8bf4b",
-      "started": true
-    },
-    {
-      "id": "rahmen-21",
-      "title": "App-Rahmen: Register für Ansichten der Erweiterungen",
-      "started": true,
-      "commit": "d13fb11b0f94741f59916f486c7db1160f4fdb8f"
-    },
-    {
-      "id": "befunde-akten",
-      "title": "Akten der Pull Requests ohne Datenverlust",
-      "commit": "b334b0a577ffeb91090a74e82c096d72de635276",
-      "started": true
-    },
-    {
-      "id": "befunde-azure-lesen",
-      "title": "Backlog-Dateien halten Minimap nicht mehr an",
-      "commit": "3f5eefffbacc916441d8c47d27278d70cfbaf4d1",
-      "started": true
-    },
-    {
-      "id": "schnitt-m1-rahmen",
-      "title": "App-Rahmen: erster Stand zur Freigabe",
-      "commit": "bee4e796d27995f3b5687cf65bb4d0de10d498bd",
-      "started": true
-    },
-    {
-      "id": "befunde-quiz-antworten",
-      "title": "Antworten im Quiz gehen nicht mehr verloren",
-      "commit": "1a1247702120eeec4372011cfc3ed9257825aed4",
-      "started": true
-    },
-    {
-      "id": "nachtrag-nach-m1",
-      "title": "Dokumente nach der ersten Übertragung",
-      "commit": "034b30e73c34f3cd4ccfbe9ecc4fd47fc39a184c",
-      "started": true
-    },
-    {
-      "id": "agenten-zugriff-43",
-      "title": "Das Fenster ruft Operationen durch das Tor (Art `owner`)",
-      "commit": "61381c435d46e4305411d319bc78cf91e1a54c24",
-      "started": true
-    },
-    {
-      "id": "entscheidungen-295",
-      "title": "Regeln für beschädigte Akten",
-      "commit": "d946d5a91ca22563541d99c311d66ed96fc31642",
-      "started": true
-    },
-    {
-      "id": "rahmen-dokumente",
-      "title": "App-Rahmen: Nachträge in den Dokumenten",
-      "started": true,
-      "commit": "8aab11b895c60d7fa8a57558d6708bfa2abacd44"
-    },
-    {
-      "id": "befunde-akten-gleichzeitig",
-      "title": "Gleichzeitige Änderungen an Akten gehen nicht verloren",
-      "commit": "73df0fcf0075c6d02becfa9114bcfe870856526f",
-      "started": true
-    },
-    {
-      "id": "befunde-e2e-sandbox",
-      "title": "Rote Tests der App am zweiten Meilenstein",
-      "commit": "b1a57187a6d03f539476c0a8f871bcd074ba23c8",
-      "started": true
-    },
-    {
-      "id": "agenten-zugriff-50",
-      "title": "Kein Weg in die App führt am Tor vorbei",
-      "commit": "c30d328f250625a11dc7556302b47cc7277e8081",
-      "started": true
-    },
-    {
-      "id": "befunde-akten-anzeige",
-      "title": "Beschädigte Akten bleiben in der Liste sichtbar",
-      "commit": "1ab00050a47ef8911bde5f391e998bacb3d13f1d",
-      "started": true
-    },
-    {
-      "id": "factory-schnitt-nutzbar",
-      "title": "Prüfbefehl vor einer Freigabe",
-      "started": true,
-      "commit": "26231143d65bc0d2f6dae3bceac11c9bb0cb2442"
-    },
-    {
-      "id": "befunde-rahmen-26",
-      "title": "App-Rahmen: Nacharbeit an den Kernbereichen",
-      "started": true,
-      "commit": "8a19a945db5b43015101b62b1bc48ae828593284"
-    },
-    {
-      "id": "agenten-zugriff-68",
-      "title": "Fehlt Claude auf dem Rechner, beendet sich Minimap trotzdem",
-      "commit": "189a72c198356eb1fd72cb35b27cc098d1ee5a85",
-      "started": true
-    },
-    {
-      "id": "erweiterungen-96",
-      "title": "Entzogenes Vertrauen wirkt sofort",
-      "commit": "ce446ad4e362820061c6cf12b6481a9e124c6e4c",
-      "started": true
-    },
-    {
-      "id": "kern-ohne-fenster",
-      "title": "Der Kern läuft ohne Fenster und sagt, wie es ihm geht",
-      "commit": "5fe91f06b8ab47d67d74051ffee674c1aba613b9",
-      "started": true
-    },
-    {
-      "id": "stroeme",
-      "title": "Der Katalog erklärt sich selbst und kennt Ströme",
-      "commit": "ba35caaaddb9096eaffa85faa575723917a14cdc",
-      "started": true
-    },
-    {
-      "id": "befunde-board67-5",
-      "title": "Nacharbeit: Tickets ohne Fenster",
-      "started": true,
-      "commit": "da306a104fb1572e3f7c606beaf3a2e044046286"
-    },
-    {
-      "id": "befunde-e2e-paket",
-      "title": "Tests der App in der CI wieder grün",
-      "started": true,
-      "commit": "d2d657204ac48e571b8a29fc79a3c61e2345db1c"
-    },
-    {
-      "id": "befunde-antworten-kennungen",
-      "title": "Keine Antwort geht wegen ihres Namens verloren",
-      "started": true,
-      "commit": "eef9401081cfc82f0db4cd98efe08ef90172411e"
-    },
-    {
-      "id": "entscheidungen-298",
-      "title": "Zwei Entscheidungen im Plan",
-      "started": true,
-      "commit": "0a9a00bf0a29a73c50fe420e81d7eb2365f91498"
-    },
-    {
-      "id": "befunde-akten-pairing",
-      "title": "Akten und ihre Verbindung zu GitHub",
-      "started": true,
-      "commit": "4d73e003db8ed9585757c51087c4e0d2e4a71476"
-    },
-    {
-      "id": "oberflaechen-architektur-22",
-      "title": "App-Rahmen: Platz, an dem sich Ansichten zeigen",
-      "started": true
-    },
-    {
-      "id": "befunde-rel-142",
-      "title": "Ehrliche Texte zur Freigabe ohne Fenster",
-      "started": true,
-      "commit": "44ded6a4b6942212c6d45431c1a5c0ad226fc038"
-    },
-    {
-      "id": "agenten-zugriff-65",
-      "title": "Minimaps Datenordner bleibt für Agenten zu",
-      "started": true
-    },
-    {
-      "id": "befunde-rel-147",
-      "title": "Sichtbarer Grund beim Speichern beschädigter Akten",
-      "started": true,
-      "commit": "382596f083459cfe843022427c14f94ee3f42334"
-    },
-    {
-      "id": "erweiterungen-97",
-      "title": "Erweiterungen brauchen einmal dein Vertrauen",
-      "commit": "727c1f7e120299d51aab1dbf8bb30120d2a52067",
-      "started": true
-    },
-    {
-      "id": "agenten-zugriff-46",
-      "title": "Rückfrage zur Freigabe im Terminal",
-      "commit": "1471fe62768ed737065417634441c299d7199c31",
-      "started": true
-    },
-    {
-      "id": "workflow-board-68",
-      "title": "Hypothesentest: das Board ohne Fenster",
-      "started": true,
-      "commit": "6fbd0520d57d25e32708486ef2197ee85833dff5"
-    },
-    {
-      "id": "befunde-m2-77-health",
-      "title": "Qualitätsprüfung für den Schnitt wieder grün",
-      "commit": "00800cc2279c12233dbb5c7df8a5431c07f9d065",
-      "started": true
-    },
-    {
-      "id": "agenten-zugriff-45",
-      "title": "Journal der Freigaben",
-      "commit": "e813b4d1c65e1418f6b7df95d0560be8ae730725",
-      "started": true
-    },
-    {
-      "id": "befunde-akten-gesamt-2",
-      "title": "Beschädigte Akten von Pull Requests sicher behandeln"
-    },
-    {
-      "id": "oberflaechen-architektur-23",
-      "title": "App-Rahmen: Rückfrage bei ungespeicherter Arbeit"
-    },
-    {
-      "id": "befunde-uhr-rest",
-      "title": "Tests ohne Zeitfallen",
-      "commit": "035f437101036285c2e7f3652769c2841b7ccc37",
-      "started": true
-    },
-    {
-      "id": "befunde-m2-81-82",
-      "title": "Nacharbeit am zweiten Teil",
-      "commit": "d7172f3898992e4ff3452391d093f4fb31264eb4",
-      "started": true
-    },
-    {
-      "id": "befunde-akten-gesamt-3",
-      "title": "Beschädigte Akten von Pull Requests, letzter Stand"
+      "id": "paket-19",
+      "title": "Paket 19: Rahmen: Umzüge",
+      "benefit": "Jeder Bereich der App zieht als Kern-Erweiterung hinter die schmale API.",
+      "tickets": [
+        "oberflaechen-architektur/45",
+        "oberflaechen-architektur/46",
+        "oberflaechen-architektur/47",
+        "oberflaechen-architektur/48",
+        "oberflaechen-architektur/49",
+        "oberflaechen-architektur/50",
+        "oberflaechen-architektur/51",
+        "oberflaechen-architektur/52",
+        "oberflaechen-architektur/53",
+        "oberflaechen-architektur/54",
+        "oberflaechen-architektur/55",
+        "oberflaechen-architektur/56",
+        "oberflaechen-architektur/57",
+        "oberflaechen-architektur/58",
+        "oberflaechen-architektur/59",
+        "oberflaechen-architektur/60",
+        "oberflaechen-architektur/61",
+        "oberflaechen-architektur/62",
+        "oberflaechen-architektur/63",
+        "oberflaechen-architektur/64",
+        "oberflaechen-architektur/65",
+        "oberflaechen-architektur/66",
+        "oberflaechen-architektur/79",
+        "oberflaechen-architektur/80",
+        "oberflaechen-architektur/81",
+        "oberflaechen-architektur/82",
+        "oberflaechen-architektur/84"
+      ]
     }
   ],
   "findings": [
     {
-      "id": "AGENT-1",
-      "package": "agent",
-      "severity": "P0",
-      "title": "Agent fällt nach einigen hundert Nachrichten dauerhaft aus",
-      "owner": "improvement",
-      "state": "erledigt"
+      "id": "BERICHT-1",
+      "severity": "P2",
+      "title": "Baubericht nennt nicht alle geänderten Erwartungen, die PR-Akte „noch keins gebaut“",
+      "state": "offen",
+      "owner": "umsetzung",
+      "package": "paket-02"
     },
     {
-      "id": "REL-26",
-      "package": "tueren",
+      "id": "REL-134",
+      "severity": "P2",
+      "title": "Seite des Leitstands liegt außerhalb des Arbeitsordners",
+      "state": "offen",
+      "rule": "Erzeugte Dateien unter artifacts/tmp (#381)",
+      "owner": "umsetzung",
+      "package": "paket-02"
+    },
+    {
+      "id": "REL-135",
+      "severity": "P2",
+      "title": "Prüfer legen Probedateien außerhalb des Repositorys ab",
+      "state": "offen",
+      "rule": "Erzeugte Dateien unter artifacts/tmp (#381)",
+      "owner": "umsetzung",
+      "package": "paket-02"
+    },
+    {
+      "id": "REL-136",
+      "severity": "P2",
+      "title": "Aufräumen löscht neue Dateien in alten Ordnern",
+      "state": "offen",
+      "rule": "clean löscht nur Altes",
+      "owner": "umsetzung",
+      "package": "paket-02"
+    },
+    {
+      "id": "REL-137",
+      "severity": "P2",
+      "title": "Zwei Ablageorte fehlen beim Aufräumen",
+      "state": "offen",
+      "rule": "Liste der erzeugten Ordner ist vollständig",
+      "owner": "umsetzung",
+      "package": "paket-02"
+    },
+    {
+      "id": "RAHMEN23-1",
       "severity": "P1",
-      "title": "Der Test über die IPv6-Adresse dieses Rechners lief noch nirgends",
-      "owner": "merge",
-      "state": "erledigt"
+      "title": "Tab oder Fenster bleibt trotz Antwort offen, wenn man die Datei währenddessen anklickt",
+      "state": "offen",
+      "rule": "Kein sichtbarer Unterschied ohne Entscheidung (A6)",
+      "owner": "umsetzung",
+      "package": "paket-04"
+    },
+    {
+      "id": "RAHMEN23-2",
+      "severity": "P1",
+      "title": "Wer nach der Antwort weiterschreibt, dessen Tab bleibt ohne Meldung offen",
+      "state": "offen",
+      "rule": "Kein sichtbarer Unterschied ohne Entscheidung (A6)",
+      "owner": "umsetzung",
+      "package": "paket-04"
+    },
+    {
+      "id": "RAHMEN23-3",
+      "severity": "P2",
+      "title": "Weiterzeichnen im Whiteboard hält das Schließen eines anderen Tabs auf",
+      "state": "offen",
+      "rule": "Vorn darf man weiterarbeiten",
+      "owner": "umsetzung",
+      "package": "paket-04"
+    },
+    {
+      "id": "RAHMEN23-4",
+      "severity": "P2",
+      "title": "Sechs Schutzregeln beim Verlassen ohne Test",
+      "state": "offen",
+      "rule": "Eine Schutzregel braucht einen Test",
+      "owner": "umsetzung",
+      "package": "paket-04"
+    },
+    {
+      "id": "RAHMEN23-5",
+      "severity": "P2",
+      "title": "Zwei Anleitungen passen nicht zum Code",
+      "state": "offen",
+      "rule": "Dokumente passen zum Code",
+      "owner": "umsetzung",
+      "package": "paket-04"
+    },
+    {
+      "id": "RAHMEN23-6",
+      "severity": "P2",
+      "title": "Zwei Grenzen der neuen Regeln fehlen in den Folgetickets",
+      "state": "offen",
+      "rule": "Was ein Ticket weitergibt, steht im Zielticket",
+      "owner": "umsetzung",
+      "package": "paket-04"
+    },
+    {
+      "id": "RAHMEN23-7",
+      "severity": "P1",
+      "title": "Wer beim Schließen hin und zurück tippt, bekommt den Zwischenstand gesichert",
+      "state": "offen",
+      "rule": "Vor dem Gehen wird der letzte Text gesichert",
+      "owner": "umsetzung",
+      "package": "paket-04"
+    },
+    {
+      "id": "BOARD67-14",
+      "severity": "P2",
+      "title": "Doppelte Nummer möglich, wenn zwei Features nur im Worktree auf einen Ordner zeigen",
+      "state": "offen",
+      "rule": "Eine Nummer wird nicht doppelt vergeben",
+      "owner": "umsetzung",
+      "package": "paket-02"
+    },
+    {
+      "id": "ENTWURF-1",
+      "severity": "P0",
+      "title": "„Speichern“ schreibt älteren Text über neueren (schon in main)",
+      "state": "offen",
+      "rule": "Eingaben gehen nicht verloren (A16)",
+      "owner": "umsetzung",
+      "package": "paket-04"
+    },
+    {
+      "id": "ENTWURF-2",
+      "severity": "P0",
+      "title": "Zurückgenommene Änderung kommt beim Schließen still wieder (schon in main)",
+      "state": "offen",
+      "rule": "Eingaben gehen nicht verloren (A16)",
+      "owner": "umsetzung",
+      "package": "paket-02"
+    },
+    {
+      "id": "M2-37",
+      "severity": "P1",
+      "title": "Eigener Text im Rumpf einer Akte geht verloren oder verdoppelt sich (schon in main, braucht ein Ticket)",
+      "state": "offen",
+      "owner": "umsetzung",
+      "package": "paket-02"
+    },
+    {
+      "id": "M2-38",
+      "severity": "P1",
+      "title": "Zahlen im Kopf einer Akte ändern ihre Schreibweise (schon in main, braucht ein Ticket)",
+      "state": "offen",
+      "owner": "umsetzung",
+      "package": "paket-02"
+    },
+    {
+      "id": "M2-39",
+      "severity": "P2",
+      "title": "App und Skript stufen einige Akten noch verschieden ein (__proto__, BOM, großer Kopf)",
+      "state": "offen",
+      "owner": "umsetzung",
+      "package": "paket-02"
+    },
+    {
+      "id": "M2-17",
+      "severity": "P2",
+      "title": "Ein später ergänztes Konto, das nie antwortet, hält Minimap ohne Fenster offen",
+      "state": "offen",
+      "owner": "umsetzung",
+      "package": "paket-02"
+    },
+    {
+      "id": "M2-21",
+      "severity": "P2",
+      "title": "Minimap nennt bei fehlendem Programm und bei Regeln darüber den falschen Grund oder Weg",
+      "state": "offen",
+      "owner": "umsetzung",
+      "package": "paket-02"
+    },
+    {
+      "id": "M2-22",
+      "severity": "P2",
+      "title": "Ältere Fassung kann das Journal des Agenten nicht mehr lesen",
+      "state": "offen",
+      "owner": "umsetzung",
+      "package": "paket-02"
+    },
+    {
+      "id": "M2-23",
+      "severity": "P2",
+      "title": "Bei zwei Störungen zugleich steht ein falscher Grund",
+      "state": "offen",
+      "owner": "umsetzung",
+      "package": "paket-02"
+    },
+    {
+      "id": "M2-24",
+      "severity": "P2",
+      "title": "Wartende Antwort bei gesperrtem Ordner nennt keinen Grund",
+      "state": "offen",
+      "owner": "umsetzung",
+      "package": "paket-02"
+    },
+    {
+      "id": "M2-25",
+      "severity": "P2",
+      "title": "Senden in einen gesperrten Ordner nennt keine Ursache",
+      "state": "offen",
+      "owner": "umsetzung",
+      "package": "paket-02"
+    },
+    {
+      "id": "M2-26",
+      "severity": "P2",
+      "title": "Kurz gesperrte Nachricht lässt die fertige Antwort scheitern",
+      "state": "offen",
+      "owner": "umsetzung",
+      "package": "paket-02"
+    },
+    {
+      "id": "M2-27",
+      "severity": "P2",
+      "title": "Text aus der Ansicht kann eine Nachricht des Nutzers nachahmen",
+      "state": "offen",
+      "owner": "umsetzung",
+      "package": "paket-02"
+    },
+    {
+      "id": "M2-28",
+      "severity": "P2",
+      "title": "Lange Chats laden unnötig langsam",
+      "state": "offen",
+      "owner": "umsetzung",
+      "package": "paket-02"
+    },
+    {
+      "id": "MCP41-6",
+      "severity": "P2",
+      "title": "Ereignisfilter verliert Bedingungen wie constructor (schon in main)",
+      "state": "offen",
+      "owner": "umsetzung",
+      "package": "paket-02"
+    },
+    {
+      "id": "AGENT-37",
+      "severity": "P2",
+      "title": "Logik in weiteren Ports",
+      "state": "offen",
+      "owner": "umsetzung",
+      "package": "paket-02"
+    },
+    {
+      "id": "AGENT-38",
+      "severity": "P2",
+      "title": "Notstopp während des Wartens geht verloren",
+      "state": "offen",
+      "owner": "umsetzung",
+      "package": "paket-02"
+    },
+    {
+      "id": "AGENT-40",
+      "severity": "P2",
+      "title": "„Angehalten“ bleibt nach der Sperre kurz stehen",
+      "state": "offen",
+      "owner": "umsetzung",
+      "package": "paket-02"
+    },
+    {
+      "id": "AGENT-41",
+      "severity": "P2",
+      "title": "Wächter in delivery-follow ohne Test",
+      "state": "offen",
+      "owner": "umsetzung",
+      "package": "paket-02"
+    },
+    {
+      "id": "KIT-28",
+      "severity": "P2",
+      "title": "Release-Datei mit gefaltetem Text schreibt quadratisch langsam",
+      "state": "offen",
+      "owner": "umsetzung",
+      "package": "paket-02"
+    },
+    {
+      "id": "KIT-29",
+      "severity": "P2",
+      "title": "Kit nennt bei Azure-Akten nicht den wahren Grund",
+      "state": "offen",
+      "owner": "umsetzung",
+      "package": "paket-02"
+    },
+    {
+      "id": "KIT-15",
+      "severity": "P1",
+      "title": "DESIGN.md und ENVIRONMENT.md schreiben hält den Hauptprozess an (schon in main, Ticket reliability/17)",
+      "state": "offen",
+      "owner": "umsetzung",
+      "package": "paket-02"
+    },
+    {
+      "id": "KIT-23",
+      "severity": "P1",
+      "title": "Notiz mit tiefem Kopf speichern hält den Hauptprozess an (schon in main, Ticket design-studio/41)",
+      "state": "offen",
+      "owner": "umsetzung",
+      "package": "paket-02"
+    },
+    {
+      "id": "KIT-24",
+      "severity": "P1",
+      "title": "Titel eines Gesprächs mit tiefem Kopf ändern hält den Hauptprozess an (schon in main, Ticket agent-inbox/66)",
+      "state": "offen",
+      "owner": "umsetzung",
+      "package": "paket-02"
+    },
+    {
+      "id": "M2-52",
+      "severity": "P2",
+      "title": "Hängende Ströme belegen Plätze des Fensters bis zum Neuladen",
+      "state": "offen",
+      "rule": "Abbestellen gibt frei",
+      "owner": "umsetzung",
+      "package": "paket-02"
+    },
+    {
+      "id": "M2-53",
+      "severity": "P2",
+      "title": "Kleinigkeiten am Weg des Fensters: doppelte Hilfsfunktion, offener Grund, Doku",
+      "state": "offen",
+      "rule": "AGENTS.md: geschlossene Gründe, keine Doppelung",
+      "owner": "umsetzung",
+      "package": "paket-02"
+    },
+    {
+      "id": "M2-49",
+      "severity": "P2",
+      "title": "Neustart mitten im Reservieren belegt den Empfänger bis zur Frist (schon in main)",
+      "state": "offen",
+      "rule": "Ein nie begonnener Anspruch gibt frei",
+      "owner": "umsetzung",
+      "package": "paket-02"
+    },
+    {
+      "id": "M2-55",
+      "severity": "P2",
+      "title": "Notstopp meldet Erfolg, obwohl ein zweites Minimap den Ordner hält",
+      "state": "offen",
+      "rule": "ok heißt überall angehalten (agent-inbox/67)",
+      "owner": "umsetzung",
+      "package": "paket-02"
+    },
+    {
+      "id": "M2-56",
+      "severity": "P2",
+      "title": "Gelöschter Ordner lässt jeden weiteren Notstopp bis zum Neustart einen Fehler melden",
+      "state": "offen",
+      "rule": "agent-inbox/67",
+      "owner": "umsetzung",
+      "package": "paket-02"
+    },
+    {
+      "id": "M2-67",
+      "severity": "P2",
+      "title": "Fehlt nur „Sehen“, nennt die Meldung zur Freigabe nur das Fenster und nicht minimap token grant",
+      "state": "offen",
+      "rule": "Ein Grund nennt den nächsten Schritt (REL-142)",
+      "owner": "umsetzung",
+      "package": "paket-02"
+    },
+    {
+      "id": "M2-78",
+      "severity": "P2",
+      "title": "In den Listen der Pull Requests steht der Grund einer Ablehnung weiter nicht neben dem Knopf",
+      "state": "offen",
+      "rule": "Wer speichern will, sieht einen Grund (native-pull-requests/29)",
+      "owner": "umsetzung",
+      "package": "paket-02"
+    },
+    {
+      "id": "M2-83",
+      "severity": "P1",
+      "title": "Unter macOS und Windows kann ein getauschter Ordner ein Schreiben weiter in den Datenordner lenken",
+      "state": "offen",
+      "rule": "Ein gesperrter Pfad bleibt unverändert (agenten-zugriff/65, Kriterium 3); die Grenze braucht ein Ja des Nutzers",
+      "owner": "umsetzung",
+      "package": "paket-02"
+    },
+    {
+      "id": "M2-87",
+      "severity": "P2",
+      "title": "Der neue Grund „zwei Fassungen“ kommt an zwei Stellen als „nicht verfügbar“ an",
+      "state": "offen",
+      "rule": "Eine Ablehnung nennt ihren Grund",
+      "owner": "umsetzung",
+      "package": "paket-02"
+    },
+    {
+      "id": "M2-88",
+      "severity": "P2",
+      "title": "Scheitert der persönliche Pull Request an einer vorhandenen Akte, bleiben Branch und Worktree zurück",
+      "state": "offen",
+      "rule": "Ein gescheiterter Schritt lässt nichts halb liegen",
+      "owner": "umsetzung",
+      "package": "paket-02"
+    },
+    {
+      "id": "M2-89",
+      "severity": "P2",
+      "title": "Ist die Akte des persönlichen Pull Requests beschädigt, nennt Minimap einen falschen Grund",
+      "state": "offen",
+      "rule": "Datei und Grund stehen da (E290)",
+      "owner": "umsetzung",
+      "package": "paket-02"
+    },
+    {
+      "id": "M2-90",
+      "severity": "P2",
+      "title": "Bei zwei Fassungen mit verschiedenem Branch entsteht für den zweiten eine weitere Akte",
+      "state": "offen",
+      "rule": "Je Branch eine Akte",
+      "owner": "umsetzung",
+      "package": "paket-02"
+    },
+    {
+      "id": "M2-91",
+      "severity": "P2",
+      "title": "Ein nicht lesbarer Ordner des Branchs schützt nur, wenn mehrere Fassungen zu sehen sind",
+      "state": "offen",
+      "rule": "Minimap speichert nicht, wenn es die geltende Kopie nicht kennt (native-pull-requests/33)",
+      "owner": "umsetzung",
+      "package": "paket-02"
+    },
+    {
+      "id": "M2-92",
+      "severity": "P2",
+      "title": "Umbenennen einer DESIGN.md mit seltener Schreibweise des Namens erzeugt eine unlesbare Kopie",
+      "state": "offen",
+      "rule": "Geht es nicht, kommt der Grund zurück (design-systems/06)",
+      "owner": "umsetzung",
+      "package": "paket-02"
+    },
+    {
+      "id": "M2-93",
+      "severity": "P2",
+      "title": "Ändern einer Liste in ENVIRONMENT.md löscht die Kommentare darin",
+      "state": "offen",
+      "rule": "Fremdes bleibt zeichengleich",
+      "owner": "umsetzung",
+      "package": "paket-02"
+    },
+    {
+      "id": "M2-94",
+      "severity": "P2",
+      "title": "--triage hinterlässt in einer Akte mit Windows-Umbrüchen gemischte Zeilenenden",
+      "state": "offen",
+      "rule": "Fremdes bleibt zeichengleich",
+      "owner": "umsetzung",
+      "package": "paket-02"
+    },
+    {
+      "id": "M2-95",
+      "severity": "P2",
+      "title": "Hilfsdateien neben Ideen übergeht Git nicht",
+      "state": "offen",
+      "rule": "Hilfsdateien tauchen nicht in git status auf (M2-59)",
+      "owner": "umsetzung",
+      "package": "paket-02"
+    },
+    {
+      "id": "M2-97",
+      "severity": "P1",
+      "title": "Wiederbeleben stellt Tickets mit mehrwortigem Status nicht zurück, sie bleiben auf wontfix",
+      "state": "offen",
+      "rule": "Der alte Status kommt zurück (workflow-board/92, Kriterium 4)",
+      "owner": "umsetzung",
+      "package": "paket-02"
+    },
+    {
+      "id": "M2-98",
+      "severity": "P1",
+      "title": "Ein gemerkter Status als Blocktext mit Leerzeile geht beim Zurückholen verloren",
+      "state": "offen",
+      "rule": "Der alte Status kommt zurück (workflow-board/92, Kriterium 4)",
+      "owner": "umsetzung",
+      "package": "paket-02"
+    },
+    {
+      "id": "M2-99",
+      "severity": "P2",
+      "title": "Ein Titel wie „Fix: Absturz“ ohne Anführungszeichen sperrt das Ticket, und der Hinweis hilft nicht",
+      "state": "offen",
+      "rule": "Eine Ablehnung nennt den Ausweg",
+      "owner": "umsetzung",
+      "package": "paket-02"
+    },
+    {
+      "id": "M2-100",
+      "severity": "P2",
+      "title": "Nach dem Lösen der letzten Session laufen Status im Kopf und im Text auseinander",
+      "state": "offen",
+      "rule": "Kopf und Text nennen denselben Status (workflow-board/92)",
+      "owner": "umsetzung",
+      "package": "paket-02"
+    },
+    {
+      "id": "M2-101",
+      "severity": "P2",
+      "title": "Eine Beschreibung in Klammern mit Kommentar wird falsch angezeigt",
+      "state": "offen",
+      "rule": "Das Board liest, was im Kopf steht",
+      "owner": "umsetzung",
+      "package": "paket-02"
+    },
+    {
+      "id": "M2-102",
+      "severity": "P2",
+      "title": "Bei einem leeren Status im Kopf bleibt nach dem Zurückholen „archived“ im Text",
+      "state": "offen",
+      "rule": "Der alte Status kommt zurück (workflow-board/92, Kriterium 4)",
+      "owner": "umsetzung",
+      "package": "paket-02"
+    },
+    {
+      "id": "M2-103",
+      "severity": "P2",
+      "title": "Wiederbeleben überspringt ein unlesbares sunset_from ohne Meldung",
+      "state": "offen",
+      "rule": "Kein stiller Teilerfolg",
+      "owner": "umsetzung",
+      "package": "paket-02"
+    },
+    {
+      "id": "M2-104",
+      "severity": "P2",
+      "title": "Das Skript von /idea erkennt ein im Kopf eingestelltes Feature nicht",
+      "state": "offen",
+      "rule": "Skript und Board halten dieselben Regeln ein",
+      "owner": "umsetzung",
+      "package": "paket-02"
     }
   ],
   "questions": [
@@ -1278,15 +1781,17 @@
     }
   ],
   "summary": {
-    "updated": "2026-12-26T09:05:44Z",
-    "headline": "Die Entwicklung ruht auf Wunsch des Nutzers; Pakete für einen zweiten Rechner werden geschnitten.",
+    "updated": "2026-12-26T14:41:37Z",
+    "headline": "Seit heute Morgen bauen zwei Agenten in Paketen; „Minimap läuft ohne Fenster“ ist freigegeben und wird übertragen.",
     "where": [
-      "„Minimap läuft ohne Fenster“ ist freigegeben und wartet auf den Übertrag.",
-      "Der Hypothesentest ist angenommen, die nächsten Schritte des Umbaus sind frei.",
-      "Das Schaubild zeigt Soll und Ist der Zielarchitektur, gerechnet aus den Tickets."
+      "Paket 01 „Alle Systeme“ ist übernommen: Minimap läuft auch unter Windows ohne Fenster.",
+      "Aus Paket 03 „Board und Workflows“ liegt eine große Teillieferung vor, die Prüfung läuft.",
+      "Paket 06 „Session-Kern“ hat eine erste Teillieferung, auch sie wird geprüft.",
+      "Gezählt wird erst, was im gemeinsamen Stand liegt. Die Teillieferungen stehen darum noch auf offen."
     ],
     "stuck": [
-      "Der Übertrag wartet auf grünes Licht im Chat der lokalen Sitzung. Bis dahin sollte main ruhen."
+      "Im Hauptprojekt ist der Übertrag um 14:41 UTC noch nicht zu sehen. Die lokale Sitzung fragt vor dem Hochladen noch einmal nach.",
+      "macOS hat noch niemand geprüft, dafür fehlt ein Rechner."
     ]
   },
   "strands": [
@@ -1319,8 +1824,7 @@
             "agents-actors-and-personas/71",
             "studio-ecs/33",
             "studio-ecs/35"
-          ],
-          "stand": "fork/pr-369/stand-m3"
+          ]
         },
         {
           "title": "2 · Minimap läuft ohne Fenster, Board über die Kommandozeile",
@@ -1370,8 +1874,7 @@
             "agenten-zugriff/68",
             "erweiterungen/96",
             "erweiterungen/97"
-          ],
-          "stand": "fork/pr-369/stand-m3"
+          ]
         },
         {
           "title": "3 · Sessions und Einstellungen neu geordnet",
@@ -1596,12 +2099,12 @@
         }
       ],
       "metrics": {
-        "next": "mit dem Hypothesentest sind Sessions und Einstellungen frei, sobald der zweite Meilenstein steht",
+        "next": "Paket 03 und Paket 06 sind im Bau; danach werden Einstellungen, Dateien und Git frei",
         "yours": 0,
-        "ready": 1,
+        "ready": 15,
         "criteria": {
           "done": 146,
-          "total": 1544
+          "total": 1547
         },
         "areas": [
           {
@@ -1732,7 +2235,7 @@
           }
         ]
       },
-      "stand": "fork/pr-369/stand"
+      "stand": "fork/pr-369/stand-m3"
     },
     {
       "id": "rahmen",
@@ -1762,7 +2265,7 @@
         {
           "title": "2 · Ansichten melden sich selbst an",
           "total": 17,
-          "built": 2,
+          "built": 3,
           "proven": 1,
           "delivered": 0,
           "tickets": [
@@ -1843,23 +2346,169 @@
       ],
       "metrics": {
         "yours": 2,
-        "next": "alles Weitere wartet auf die Regionen, die gerade geprüft werden",
-        "ready": 0,
+        "next": "Paket 04 „Ansichten“ ist frei und kann sofort beginnen",
+        "ready": 3,
         "criteria": {
           "done": 61,
           "total": 300
         }
       },
       "stand": "fork/pr-357/stand"
+    },
+    {
+      "id": "dazu",
+      "title": "Fehler und Nacharbeit aus den Prüfungen",
+      "benefit": "Was die Prüfungen gefunden haben, wird behoben, auch Kleineres.",
+      "stand": "fork/pr-369/stand-m3",
+      "milestones": [
+        {
+          "title": "Umbau: alle Systeme, Fehler, kleinere Bereiche",
+          "tickets": [
+            "agenten-zugriff/64",
+            "agenten-zugriff/66",
+            "agenten-zugriff/67",
+            "agenten-zugriff/70",
+            "agenten-zugriff/71",
+            "native-pull-requests/33",
+            "native-pull-requests/34",
+            "native-pull-requests/35",
+            "native-pull-requests/36",
+            "native-pull-requests/37",
+            "sessions/96",
+            "workflows/91",
+            "agent-driven-interactions/84",
+            "dateien/99",
+            "workflow-board/92",
+            "whiteboards/12",
+            "whiteboards/13",
+            "releases/14",
+            "releases/15",
+            "azure-devops/17",
+            "azure-devops/18",
+            "geteilte-domaene/18",
+            "azure-devops/19"
+          ],
+          "total": 23,
+          "built": 3,
+          "proven": 1,
+          "delivered": 0
+        },
+        {
+          "title": "App-Rahmen: Fehler und zweite Ansicht",
+          "tickets": [
+            "oberflaechen-architektur/77",
+            "oberflaechen-architektur/78",
+            "oberflaechen-architektur/83",
+            "dateien/98",
+            "app-rahmen/144",
+            "app-rahmen/146",
+            "oberflaechen-architektur/79",
+            "oberflaechen-architektur/80",
+            "oberflaechen-architektur/81",
+            "oberflaechen-architektur/82",
+            "oberflaechen-architektur/84"
+          ],
+          "stand": "fork/pr-357/stand",
+          "total": 11,
+          "built": 0,
+          "proven": 0,
+          "delivered": 0
+        }
+      ],
+      "metrics": {
+        "next": "Paket 02 und Paket 04 sind frei",
+        "yours": 2,
+        "ready": 1,
+        "areas": [
+          {
+            "id": "oberflaechen-architektur",
+            "title": "Oberflächen-Architektur",
+            "total": 8,
+            "built": 0
+          },
+          {
+            "id": "agenten-zugriff",
+            "title": "Agenten sehen und steuern Minimap",
+            "total": 5,
+            "built": 3
+          },
+          {
+            "id": "native-pull-requests",
+            "title": "Pull Requests im Arbeitsstand",
+            "total": 5,
+            "built": 0
+          },
+          {
+            "id": "azure-devops",
+            "title": "Azure DevOps",
+            "total": 3,
+            "built": 0
+          },
+          {
+            "id": "app-rahmen",
+            "title": "App-Rahmen",
+            "total": 2,
+            "built": 0
+          },
+          {
+            "id": "dateien",
+            "title": "Dateien und Vorschau",
+            "total": 2,
+            "built": 0
+          },
+          {
+            "id": "releases",
+            "title": "Releases",
+            "total": 2,
+            "built": 0
+          },
+          {
+            "id": "whiteboards",
+            "title": "Whiteboard-Bibliothek",
+            "total": 2,
+            "built": 0
+          },
+          {
+            "id": "agent-driven-interactions",
+            "title": "Agent Driven Interactions",
+            "total": 1,
+            "built": 0
+          },
+          {
+            "id": "geteilte-domaene",
+            "title": "Geteilte Domänenlogik",
+            "total": 1,
+            "built": 0
+          },
+          {
+            "id": "sessions",
+            "title": "Sessions",
+            "total": 1,
+            "built": 0
+          },
+          {
+            "id": "workflow-board",
+            "title": "Workflow-Board",
+            "total": 1,
+            "built": 0
+          },
+          {
+            "id": "workflows",
+            "title": "Workflows",
+            "total": 1,
+            "built": 0
+          }
+        ]
+      }
     }
   ],
   "recent": [
-    "Der Leitstand zeigt die Zielarchitektur im Soll und Ist.",
-    "Der Hypothesentest ist angenommen, der Umbau geht in die nächsten Schritte.",
-    "Der Prüfbefehl vor einer Freigabe ist vom Review abgenommen und zählt ab jetzt als Beleg.",
-    "Beim zweiten Meilenstein sind die ersten elf Tickets mit Beleg abgehakt.",
-    "„Minimap läuft ohne Fenster“ ist freigegeben: starten, beenden und Tickets bearbeiten über die Kommandozeile.",
-    "Lässt sich eine beschädigte Akte nicht speichern, steht der Grund jetzt neben der Bedienung."
+    "Minimap läuft unter Windows ohne Fenster, die Tests dazu sind grün.",
+    "Paket 01 „Alle Systeme“ ist geprüft und übernommen.",
+    "Der neue Schnitt für das Hauptprojekt ist freigegeben: Produkt, UX und Architektur sagen ja.",
+    "Die Arbeitsweise steht als Skill bereit und lässt sich in anderen Projekten nutzen.",
+    "Die Umsetzung hat Teile von Board, Zugriff und Projekt-Kit gebaut und geliefert.",
+    "Codex hat den ersten Teil des Session-Kerns geliefert."
   ],
   "builtAt": {
     "agenten-zugriff/22": "2026-12-25T11:05:38Z",
@@ -1905,6 +2554,7 @@
     "oberflaechen-architektur/19": "2026-12-25T10:58:21Z",
     "oberflaechen-architektur/20": "2026-12-25T10:58:22Z",
     "oberflaechen-architektur/21": "2026-12-25T23:57:07Z",
+    "oberflaechen-architektur/22": "2026-12-26T08:40:06Z",
     "oberflaechen-architektur/26": "2026-12-26T00:04:57Z",
     "oberflaechen-architektur/73": "2026-12-25T10:29:18Z",
     "oberflaechen-architektur/74": "2026-12-25T10:46:04Z",
@@ -2032,21 +2682,27 @@
         "department": "review"
       },
       {
+        "session": "423ed586e1939a08",
+        "at": "2026-12-26T14:31:22Z",
+        "usd": 228.47,
+        "department": "umsetzung"
+      },
+      {
         "session": "4b5d2482912ef1ec",
-        "at": "2026-12-26T06:58:11Z",
-        "usd": 822.3,
+        "at": "2026-12-26T09:39:58Z",
+        "usd": 902.45,
         "department": "improvement"
       },
       {
         "session": "7c05bf231e909b7d",
-        "at": "2026-12-26T07:00:26Z",
-        "usd": 684.88,
-        "department": "art-director"
+        "at": "2026-12-26T14:36:12Z",
+        "usd": 793.32,
+        "department": "leitung"
       },
       {
         "session": "89cf691338ac71b5",
-        "at": "2026-12-26T06:56:10Z",
-        "usd": 98.1,
+        "at": "2026-12-26T09:42:06Z",
+        "usd": 107.07,
         "department": "merge"
       },
       {
@@ -2072,7 +2728,7 @@
   "quotaLimit": 85,
   "architecture": {
     "title": "Zielarchitektur: Soll und Ist",
-    "intro": "Im Soll führt jeder Zugang durch dasselbe Tor zu demselben Katalog und einem Kern. Grün ist im Sammelstand gebaut, aber noch nicht in main.",
+    "intro": "Im Soll führt jeder Zugang durch dasselbe Tor zu demselben Katalog und einem Kern. Tor, Katalog und der Kern ohne Fenster sind fast fertig. Board, Workflows und Session-Kern sind im Bau, die übrigen Bereiche stehen noch aus.",
     "layers": [
       {
         "title": "Zugänge",
@@ -2135,7 +2791,7 @@
               {
                 "id": "oberflaechen-architektur/22",
                 "title": "ViewHost und der Ansichts-Vertrag",
-                "built": false
+                "built": true
               },
               {
                 "id": "oberflaechen-architektur/23",
@@ -2366,6 +3022,46 @@
                 "id": "oberflaechen-architektur/75",
                 "title": "LoadingNotice ins Rezept und in AGENTS.md",
                 "built": true
+              },
+              {
+                "id": "oberflaechen-architektur/77",
+                "title": "Bug: Nach einem Dialog aus einem Zeilen- oder Plus-Menü liegt der Fokus auf body",
+                "built": false
+              },
+              {
+                "id": "oberflaechen-architektur/78",
+                "title": "Der Umweg des Rahmens über src/shared wird gemeldet",
+                "built": false
+              },
+              {
+                "id": "oberflaechen-architektur/79",
+                "title": "Einstellungen: Beiträge nach Maß als Fähigkeiten",
+                "built": false
+              },
+              {
+                "id": "oberflaechen-architektur/80",
+                "title": "Sessions und Terminal: Beiträge nach Maß als Fähigkeiten",
+                "built": false
+              },
+              {
+                "id": "oberflaechen-architektur/81",
+                "title": "Board: Beiträge nach Maß als Fähigkeiten",
+                "built": false
+              },
+              {
+                "id": "oberflaechen-architektur/82",
+                "title": "Design-Studio: Beiträge nach Maß als Fähigkeiten",
+                "built": false
+              },
+              {
+                "id": "oberflaechen-architektur/83",
+                "title": "Zweite Ansicht: ein frischer Agent baut sie allein nach Anleitung",
+                "built": false
+              },
+              {
+                "id": "oberflaechen-architektur/84",
+                "title": "Die übrigen Bereiche nutzen die schmale API",
+                "built": false
               }
             ]
           },
@@ -2373,7 +3069,7 @@
             "id": "cli",
             "title": "Kommandozeile und MCP",
             "target": "Rufen nur Operationen des Katalogs, ohne eigenen Code je Operation.",
-            "actual": "Beide leiten sich aus dem Katalog ab, auch ohne Fenster. Sie wachsen mit ihm.",
+            "actual": "Beide leiten sich aus dem Katalog ab, auch ohne Fenster: 39 Operationen. Mit Paket 03 werden es 68.",
             "tickets": [
               "agenten-zugriff/41",
               "mcp-server/18",
@@ -2723,7 +3419,7 @@
             "id": "tor",
             "title": "Tor",
             "target": "Prüft jeden Aufruf gleich: Wer ruft, was darf er, wer hat es erlaubt.",
-            "actual": "Auch das Fenster geht hindurch, mit Rückfrage im Terminal und Journal. Es fehlt die Sperre für das, was nur ein Mensch darf.",
+            "actual": "Auch das Fenster geht hindurch, mit Rückfrage im Terminal und Journal. Die Sperre für das, was nur ein Mensch darf, ist in Paket 03 gebaut, noch nicht übernommen.",
             "tickets": [
               "agenten-zugriff/43..46",
               "agenten-zugriff/50",
@@ -2766,7 +3462,7 @@
             "id": "katalog",
             "title": "Operationskatalog",
             "target": "Beschreibt jede Fähigkeit einmal, auffindbar für Agenten.",
-            "actual": "Erklärt sich selbst und kennt Ströme. Es fehlt das Abonnieren von Ereignissen.",
+            "actual": "Erklärt sich selbst und kennt Ströme. Das Abonnieren von Ereignissen ist in Paket 03 gebaut, noch nicht übernommen.",
             "tickets": [
               "agenten-zugriff/38..40",
               "agenten-zugriff/42"
@@ -2798,7 +3494,8 @@
             "id": "b-board",
             "title": "Board und Workflows",
             "tickets": [
-              "workflow-board/*"
+              "workflow-board/*",
+              "workflows/91"
             ],
             "counted": [
               {
@@ -2915,6 +3612,16 @@
                 "id": "workflow-board/91",
                 "title": "Workflow-Läufe schreiben: einen Lauf steuern",
                 "built": false
+              },
+              {
+                "id": "workflow-board/92",
+                "title": "Eine Änderung am Board beschädigt den Kopf von Tickets und spec.md, wenn er mehrzeilige Werte oder Klammern enthält",
+                "built": false
+              },
+              {
+                "id": "workflows/91",
+                "title": "„Starts je Tag“ gilt auch für Auslöser durch Tickets",
+                "built": false
               }
             ]
           },
@@ -2924,9 +3631,16 @@
             "tickets": [
               "design-studio/*",
               "app-whiteboards/*",
-              "studio-ecs/33"
+              "studio-ecs/33",
+              "whiteboards/12..13",
+              "agent-driven-interactions/84"
             ],
             "counted": [
+              {
+                "id": "agent-driven-interactions/84",
+                "title": "Das Beispiel für eigene Seiten, das Agenten kopieren sollen, meldet keine Auswahl",
+                "built": false
+              },
               {
                 "id": "app-whiteboards/08",
                 "title": "Whiteboards lesen: Liste und Zeichnung",
@@ -2996,6 +3710,16 @@
                 "id": "studio-ecs/33",
                 "title": "Gemeinsamer Operationskatalog für ECS",
                 "built": true
+              },
+              {
+                "id": "whiteboards/12",
+                "title": "Whiteboard-Bibliothek lesen und beobachten",
+                "built": false
+              },
+              {
+                "id": "whiteboards/13",
+                "title": "Whiteboard-Bibliothek schreiben: Boards, Gruppen, Vorlagen, Ansichten",
+                "built": false
               }
             ]
           },
@@ -3004,7 +3728,8 @@
             "title": "Sessions",
             "tickets": [
               "sessions/80..91",
-              "sessions/94"
+              "sessions/94",
+              "sessions/96"
             ],
             "counted": [
               {
@@ -3071,6 +3796,11 @@
                 "id": "sessions/94",
                 "title": "Eingabezeile eines Terminals erkennen: Daten je Anbieter, mit Codex und Gemini",
                 "built": true
+              },
+              {
+                "id": "sessions/96",
+                "title": "Prüfnotiz nur in das Terminal der gewählten Session",
+                "built": false
               }
             ]
           },
@@ -3078,7 +3808,8 @@
             "id": "b-git",
             "title": "Git und Pull Requests",
             "tickets": [
-              "git/*"
+              "git/*",
+              "native-pull-requests/33..37"
             ],
             "counted": [
               {
@@ -3149,6 +3880,31 @@
               {
                 "id": "git/21",
                 "title": "Pull Requests: genehmigen und mergen, nur der Mensch",
+                "built": false
+              },
+              {
+                "id": "native-pull-requests/33",
+                "title": "Eine PR-Akte lässt sich nur einmal ändern, wenn ihr Branch nirgends ausgecheckt ist",
+                "built": false
+              },
+              {
+                "id": "native-pull-requests/34",
+                "title": "Neben einer beschädigten Akte lässt sich ein zweiter Pull Request für denselben Branch anlegen",
+                "built": false
+              },
+              {
+                "id": "native-pull-requests/35",
+                "title": "Bearbeiten eines Pull Requests überschreibt nach „Neu laden“ still, was andere inzwischen geschrieben haben",
+                "built": false
+              },
+              {
+                "id": "native-pull-requests/36",
+                "title": "Eigener Text im Rumpf einer PR-Akte geht verloren oder verdoppelt sich",
+                "built": false
+              },
+              {
+                "id": "native-pull-requests/37",
+                "title": "Zahlen im Kopf einer PR-Akte ändern beim Speichern ihre Schreibweise",
                 "built": false
               }
             ]
@@ -3271,6 +4027,16 @@
               {
                 "id": "dateien/97",
                 "title": "Dateien beobachten und suchen: Ordner, Dateiinhalt, Suche und Vorschau",
+                "built": false
+              },
+              {
+                "id": "dateien/98",
+                "title": "",
+                "built": false
+              },
+              {
+                "id": "dateien/99",
+                "title": "Eine während des Sicherns zurückgenommene Änderung steht danach doch in der Datei",
                 "built": false
               }
             ]
@@ -3423,6 +4189,51 @@
                 "id": "app-rahmen/132",
                 "title": "Regel: Jeder Eintrag des Fenstervertrags steht im Katalog oder in einer geschlossenen Liste",
                 "built": false
+              },
+              {
+                "id": "app-rahmen/144",
+                "title": "Bug: Nach dem Ziehen oder Schließen eines Feldes hat das aktive Terminal keine Tastatur",
+                "built": false
+              },
+              {
+                "id": "app-rahmen/146",
+                "title": "Bug: Nach „Prototyp erstellen …“ und nach dem ersten Release liegt der Fokus nirgends",
+                "built": false
+              }
+            ]
+          },
+          {
+            "id": "b-rel",
+            "title": "Releases und Azure DevOps",
+            "tickets": [
+              "releases/14..15",
+              "azure-devops/17..19"
+            ],
+            "counted": [
+              {
+                "id": "azure-devops/17",
+                "title": "Azure DevOps lesen: Verbindung, Backlog und Teams im Katalog",
+                "built": false
+              },
+              {
+                "id": "azure-devops/18",
+                "title": "Azure DevOps verbinden, trennen und abrufen im Katalog",
+                "built": false
+              },
+              {
+                "id": "azure-devops/19",
+                "title": "Azure DevOps ohne technische Einträge: Host-Dienste und eigene Ports",
+                "built": false
+              },
+              {
+                "id": "releases/14",
+                "title": "Releases lesen: Stand, Beobachten und Vorschau im Katalog",
+                "built": false
+              },
+              {
+                "id": "releases/15",
+                "title": "Releases schreiben: anlegen, ändern und veröffentlichen im Katalog",
+                "built": false
               }
             ]
           },
@@ -3460,12 +4271,15 @@
             "id": "kern",
             "title": "Kern ohne Fenster",
             "target": "Läuft und lässt sich bedienen, ohne dass ein Fenster offen ist.",
-            "actual": "minimap serve, stop und token laufen, je Profil genau ein Kern.",
+            "actual": "minimap serve, stop und token laufen unter Windows und Linux. macOS ist noch nicht geprüft.",
             "tickets": [
               "agenten-zugriff/31..37",
               "agenten-zugriff/47",
               "agenten-zugriff/54",
-              "agenten-zugriff/68"
+              "agenten-zugriff/68",
+              "agenten-zugriff/64",
+              "agenten-zugriff/66..67",
+              "agenten-zugriff/70..71"
             ],
             "counted": [
               {
@@ -3514,9 +4328,34 @@
                 "built": true
               },
               {
+                "id": "agenten-zugriff/64",
+                "title": "Hinweis, wenn der Kern das Abmelden am Mac aufhält",
+                "built": false
+              },
+              {
+                "id": "agenten-zugriff/66",
+                "title": "minimap serve sagt, warum es unter Linux nicht als root startet",
+                "built": true
+              },
+              {
+                "id": "agenten-zugriff/67",
+                "title": "Der Kern ohne Fenster endet mit der Sitzung des Systems",
+                "built": true
+              },
+              {
                 "id": "agenten-zugriff/68",
                 "title": "Fehlt claude auf dem Rechner, hält das den Kern nicht",
                 "built": true
+              },
+              {
+                "id": "agenten-zugriff/70",
+                "title": "minimap serve nennt Erweiterungen, die auf Vertrauen warten",
+                "built": true
+              },
+              {
+                "id": "agenten-zugriff/71",
+                "title": "Datenordner unter macOS und Windows mit einem nativen Aufruf festhalten",
+                "built": false
               }
             ]
           },
@@ -3524,7 +4363,7 @@
             "id": "sessions",
             "title": "Session-Kern",
             "target": "Ein Register für alle Sessions, je Session nur ein Schreiber.",
-            "actual": "Noch nicht begonnen. Sessions liegen in mehreren Ablagen.",
+            "actual": "Im Bau in Paket 06: Ein erstes Register liegt vor und wird geprüft. Im gemeinsamen Stand liegen Sessions noch in mehreren Ablagen.",
             "tickets": [
               "sessions/68..79",
               "always-on-agents/30"
@@ -3893,7 +4732,7 @@
             "id": "kit",
             "title": "Projekt-Kit",
             "target": "Ein geklontes Projekt lässt sich ohne Minimap abfragen.",
-            "actual": "Das Skript ist fertig. Minimap legt es noch nicht selbst ins Projekt.",
+            "actual": "Das Skript ist fertig. Dass Minimap es ins Projekt legt, ist in Paket 03 gebaut, noch nicht übernommen.",
             "tickets": [
               "geteilte-domaene/*"
             ],
@@ -3937,6 +4776,11 @@
                 "id": "geteilte-domaene/17",
                 "title": "Projekt-Kit: Pull Requests, Workflows, Agenten, Spur und Umgebung",
                 "built": true
+              },
+              {
+                "id": "geteilte-domaene/18",
+                "title": "Projekt-Kit liest Pull Requests aus Azure DevOps",
+                "built": false
               }
             ]
           },
@@ -3949,5 +4793,5 @@
       }
     ]
   },
-  "pace": "anhalten"
+  "pace": "weiter"
 }
