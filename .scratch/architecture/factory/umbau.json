@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-26T07:39:37Z",
+  "updated": "2026-12-26T08:34:11Z",
   "state": "arbeitet",
   "doing": "baut die Rücknahme einer Abnahme ohne Fenster und die Regel, was nur der Mensch auslöst",
   "session": "https://claude.ai/code/session_012v81oXW2WqCSNvmYufhLda",
@@ -841,14 +841,14 @@
   ],
   "handover": [
     "45 und 46 sind in stand-m3, samt Journal der Rückfrage am Terminal.",
-    "54 geliefert (355411a041371fe2ee7ff227e340e2ad42d62921). 74 und 76 liegen zusammen auf pr-369/workflow-board-76, Prüfung läuft (reihe76.sh); grün: pushen und liefern. Neue Schreiber zweigen von stand-m3 ab, 75 und 44 ausnahmsweise von diesem Branch.",
+    "54 ist in stand-m3 (7a4134c9c). 74 und 76 geliefert auf pr-369/workflow-board-76 (3742fd497bca28c0c9bc6dc847faaba0cb84ccdb). 75 und 44 bauen darauf.",
     "65 ist in stand-m3 (db337efd7). Nachtrag geliefert: 409b33b115ea9ad91cca6f6ee134d19da83fdfd6 behebt M2-74 ganz und M2-84. Das Paket hält noch M2-83 (Rest unter macOS und Windows, Frage AZ65-OPENAT beim Nutzer); dafür nichts bauen.",
     "65: view.capture lehnt bei offener Suche oder Dialog ab, wenn der Datenordner in der Umgebung liegt; board.create-ticket meldet bei einem Verweis nach außen not-found; für neue board- und Datei-Operationen verlangt der Regeltest eine Zeile (tests/files/data-folder-operations.ts).",
     "97: Nach „Nicht starten“ fragt Minimap für die Nutzerdaten einmal je Lauf der App wieder, wie beim Ordner je Öffnen.",
     "workflow-board/68 ist in stand-m3. Offen: WB68-LESART beim Nutzer; bis dahin ruhen die Schritte 5 bis 11. Commit dcd16be9f nicht umschreiben. Laufen: workflow-board/75 (auftrag-wb75.md) und agenten-zugriff/44 (auftrag-44.md), danach workflow-board/71, geteilte-domaene/11, agenten-zugriff/48, 42.",
     "P2 offen: M2-17. REL-138 beim App-Rahmen, REL-140 und 141 bei Improvement.",
     "Rot auf dieser Maschine: Git 2.43 statt 2.45, GIT_CONFIG_* (git-launch, git-terminal), root (open-environment, file-list, sandbox/crash), ssh-keygen fehlt; M2-61 kippt oft.",
-    "liefern wählt nicht jeden betroffenen Unit-Test: tests/unit/main/app/entry.test.ts lief erst bei 65 mit.",
+    "liefern wählt nicht jeden betroffenen Test: bei neuen E2E-Dateien tests/unit/scripts mitfahren, bei Verdrahtung tests/unit/main/app/entry.test.ts. Dessen Fall „ecs“ wartet 1 s und kippt unter Last, auch auf der Basis.",
     "oxlint und vue-tsc beendet der Kernel bei Parallelem (SIGKILL): allein wiederholen."
   ]
 }
