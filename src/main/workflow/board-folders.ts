@@ -1,0 +1,138 @@
+/**
+ * Beobachtet den Basisordner einer Umgebung und denselben in jedem aktiven Worktree (worktree-management/12), und
+ * meldet nur, dass sich etwas getan haben kann. Wie lange, bestimmt `watch.ts`: solange jemand dem Board folgt.
+ */
+import { join } from 'node:path'
+import type { AbsolutePath } from '../../shared/brands'
+import { gitFolder } from '../../shared/git/worktrees'
+import type { Disposable } from '../ports/disposable'
+import type { EnvironmentFiles } from '../ports/environment-files'
+import type { FileWatch, FileWatcher, WatchEvent } from '../ports/file-watcher'
+import type { Logger } from '../ports/logger'
+import { resolveRoot } from './read'
+import type { BoardWorktreesOf } from './worktree-board'
+
+/**
+ * Was am Board geschah. `touched`: Es kann sich etwas geändert haben. `ready`: Ein Wächter ist angeschlossen; was
+ * zwischen Lesen und Anschluss geschah, meldet er nicht einzeln. `root`: Der Basisordner ist ein anderer.
+ */
+export type BoardTouch = 'touched' | 'ready' | 'root'
+
+/** `touched` und `rescan` heißen: Es kann sich etwas geändert haben. Fehler stehen nur im Protokoll. */
+export const changedOn =
+  (path: string, changed: () => void, log: Pick<Logger, 'error'>) =>
+  (event: WatchEvent): void => {
+    if (event.kind === 'error') log.error(`Beobachten von ${path}`, event.message)
+    else if (event.kind !== 'ready') changed()
+  }
+
+export interface BoardFolderParts {
+  files: EnvironmentFiles
+  /** Der Wächter der App (Port `FileWatcher`). */
+  watcher: FileWatcher
+  log: Pick<Logger, 'error'>
+  /** Die aktiven Worktrees einer Umgebung; ohne nur der Hauptordner. */
+  worktreesOf?: BoardWorktreesOf | undefined
+}
+
+export class BoardFolders implements Disposable {
+  private readonly parts: BoardFolderParts
+  private readonly environment: AbsolutePath
+  private readonly tell: (touch: BoardTouch) => void
+  private root: string | undefined
+  private watching: FileWatch | undefined
+  /** Je aktivem Worktree der Wächter seines Basisordners; `undefined`, solange er aufgelöst wird. */
+  private readonly worktrees = new Map<string, FileWatch | undefined>()
+  private closed = false
+
+  constructor(parts: BoardFolderParts, environment: AbsolutePath, tell: (touch: BoardTouch) => void) {
+    this.parts = parts
+    this.environment = environment
+    this.tell = tell
+  }
+
+  /** Beobachtet ab jetzt diesen Basisordner. Derselbe Ordner behält seine Wächter. */
+  show(root: string): void {
+    if (this.closed || root === this.root) return
+    this.closeAll()
+    this.root = root
+    this.start(root).catch((error: unknown) => this.parts.log.error(`Beobachten von ${root}`, error))
+  }
+
+  private async start(root: string): Promise<void> {
+    const { environment } = this
+    const { files, watcher } = this.parts
+    const resolved = await resolveRoot(files, environment, root)
+    if (this.closed || root !== this.root) return
+    // Ohne Basisordner die Stelle, an der er liegen sollte: Entsteht er, meldet der Wächter das.
+    // Nicht, wenn sie aus der Umgebung hinausführt: Dort beobachtet die App nichts.
+    const watchable = 'path' in resolved || (resolved.problem !== 'invalid' && resolved.problem !== 'outside')
+    const target = 'path' in resolved ? resolved.path : watchable ? join(environment, root) : undefined
+    if (target) {
+      // Feature-Ordner, `issues/` und die Dateien darin.
+      this.watching = watcher.watch(target, { depth: 2 }, this.events(root, target), {
+        environment,
+        owner: 'workflow.board'
+      })
+    }
+    this.followWorktrees()
+  }
+
+  /**
+   * Ein Wächter je aktivem Worktree für seinen Basisordner, wie beim Hauptordner (Tiefe 2). Fehlt der
+   * Basisordner dort oder führt er hinaus, beobachtet die App ihn nicht; gelesen wird er trotzdem.
+   */
+  followWorktrees(): void {
+    const { root } = this
+    const { files, watcher, log, worktreesOf } = this.parts
+    if (this.closed || root === undefined) return
+    const active = new Set((worktreesOf?.(this.environment) ?? []).map(({ path }) => path))
+    for (const [path, watch] of this.worktrees) {
+      if (active.has(path)) continue
+      watch?.close()
+      this.worktrees.delete(path)
+    }
+    for (const path of active) {
+      if (this.worktrees.has(path)) continue
+      this.worktrees.set(path, undefined)
+      void resolveRoot(files, gitFolder(path), root).then(
+        (resolved) => {
+          const wanted = !this.closed && root === this.root && this.worktrees.has(path)
+          if (!wanted || this.worktrees.get(path)) return
+          // Ohne Basisordner dort: beim nächsten Angleichen noch einmal versuchen.
+          if (!('path' in resolved)) {
+            this.worktrees.delete(path)
+            return
+          }
+          const target = resolved.path
+          this.worktrees.set(path, watcher.watch(target, { depth: 2 }, this.events(root, target)))
+        },
+        (error: unknown) => {
+          if (root === this.root && this.worktrees.get(path) === undefined) this.worktrees.delete(path)
+          log.error(`Beobachten des Worktrees ${path}`, error)
+        }
+      )
+    }
+  }
+
+  private events(root: string, target: string) {
+    const changed = changedOn(target, () => this.tell('touched'), this.parts.log)
+    return (event: WatchEvent) => {
+      if (this.closed || root !== this.root) return
+      if (event.kind === 'ready') this.tell('ready')
+      else changed(event)
+    }
+  }
+
+  private closeAll(): void {
+    this.watching?.close()
+    this.watching = undefined
+    for (const watch of this.worktrees.values()) watch?.close()
+    this.worktrees.clear()
+  }
+
+  dispose(): void {
+    this.closed = true
+    this.closeAll()
+  }
+}

@@ -26,6 +26,7 @@ import { memoryFiles } from '@tests/fakes/memory-files'
 import { fakeViewWindows } from '@tests/fakes/views'
 import { fakeWindowCapture } from '@tests/fakes/window-capture'
 import { owner, U } from '@tests/support/agent-api-example'
+import { firstOf } from '@tests/support/stream-reader'
 
 const TICKET = '.scratch/alpha/issues/01-a.md'
 const ranking = { top: 95, second: null, keyed: false }
@@ -53,6 +54,16 @@ const INPUTS: Readonly<Record<string, object>> = {
   'board.show': {},
   'board.create-ticket': { feature: 'alpha', title: 'Neu', type: 'task', description: 'Text' },
   'board.move-ticket': { ticket: TICKET, column: 'build', revision: 'a'.repeat(64) },
+  'board.watch': {},
+  'board.watch-config': {},
+  'board.watch-templates': {},
+  'board.watch-map': { days: 30 },
+  'board.check-root': { root: '.scratch' },
+  'board.ticket-image': { ticket: TICKET, src: 'assets/a.png' },
+  'board.plan-templates': { origin: 'repo' },
+  'board.check-files': { paths: ['README.md'] },
+  'board.feature-plans': { feature: 'alpha' },
+  'board.review-history': {},
   'autopilots.events': {},
   'autopilots.list': {},
   'autopilots.propose': { name: 'A', template: 't', trigger: { event: 'pull-requests.opened' } },
@@ -85,13 +96,15 @@ function kernelGate(): AgentApiGate {
     files,
     nameOf: () => 'Codex'
   })
-  return createAgentApiGate({ operations: KERNEL_OPERATIONS, handlers, access: { check: vi.fn() } })
+  const access = { check: vi.fn(), peek: vi.fn(), onChange: () => ({ dispose: () => {} }) }
+  return createAgentApiGate({ operations: KERNEL_OPERATIONS, handlers, access })
 }
 
 /** Der Grund, mit dem das Tor dem Fenster antwortet, sonst `ok`. */
 async function reasonFor(gate: AgentApiGate, operation: string, input: object): Promise<string> {
-  const streams = KERNEL_OPERATIONS.some((one) => one.id === operation && isStream(one))
-  const answer = await gate.forWindow[streams ? 'subscribe' : 'answer']({ operation, caller: owner, input })
+  const answer = KERNEL_OPERATIONS.some((one) => one.id === operation && isStream(one))
+    ? await firstOf((signal) => gate.forWindow.subscribe({ operation, caller: owner, input, signal }))
+    : await gate.forWindow.answer({ operation, caller: owner, input })
   return 'reason' in answer ? answer.reason : 'ok'
 }
 

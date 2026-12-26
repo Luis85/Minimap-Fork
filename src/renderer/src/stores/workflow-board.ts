@@ -12,12 +12,19 @@
  */
 import { defineStore } from 'pinia'
 import { shallowRef, watch } from 'vue'
+import type {
+  boardWatch,
+  boardWatchConfig,
+  boardWatchTemplates
+} from '../../../shared/agent-api/operations/watch-the-board'
 import type { AgentProviderId } from '../../../shared/agent-provider'
 import { followValue } from '../../../shared/contract/follow-value'
+import { applyBoardChange } from '../../../shared/workflow/board-change'
 import type { Ticket, WorkflowEpic, WorkflowSnapshot } from '../../../shared/workflow/model'
 import type { PromptEpic, PromptFeature } from '../../../shared/workflow/prompt'
-import { ticketEntry, type SessionTemplate } from '../../../shared/workflow/templates'
+import { ticketEntry, type SessionTemplate, type TemplateLists } from '../../../shared/workflow/templates'
 import { api } from '../app/api'
+import { followStream } from '../app/follow-stream'
 import { followOnce } from '../composables/use-followers'
 import { m } from '../composables/use-i18n'
 import { errorText } from '../errors/readable-error'
@@ -69,18 +76,29 @@ export const useWorkflowBoardStore = defineStore('workflow', () => {
   const e2eHold: { on: boolean; held?: WorkflowSnapshot | undefined } = { on: false }
   /** Hört auf den Hauptprozess, solange das Fenster offen ist. */
   const follow = followOnce(() => {
-    // Der Stand kommt nur als Ereignis, ohne Anfrage dazu; darum ohne `followValue`.
-    // Ein älterer Stand, der nach einem neueren ankommt, ändert nichts (architecture/82).
-    let seenRevision = -1
-    const stopSnapshot = api.workflow.onSnapshot((next) => {
-      if (next.revision <= seenRevision) return
-      seenRevision = next.revision
+    // Nach dem Stand kommen nur Änderungen; `latest` ist der Stand, zu dem die nächste gehört.
+    let latest: WorkflowSnapshot | undefined
+    function read(next: WorkflowSnapshot): void {
+      latest = next
       if (__MINIMAP_E2E__ && e2eHold.on) {
         e2eHold.held = next
         return
       }
       useSnapshot(next)
-    })
+    }
+    const stopSnapshot = followStream<typeof boardWatch>(
+      'board.watch',
+      {},
+      {
+        snapshot: read,
+        change: (change) => latest && read(applyBoardChange(latest, change)),
+        // Ohne lesbare Konfiguration gibt es keinen Stand: Das Board zeigt dann einen Fehlerstand statt zu warten.
+        failed(reason) {
+          reportError('Workflow lesen', reason)
+          if (!latest) useSnapshot({ root: '', problem: 'unreadable', features: [], tickets: [], unreadable: [] })
+        }
+      }
+    )
     // Nur im E2E-Build: Der Test hält neue Stände an, damit das Board beim
     // Schreiben sicher den alten Hash kennt (testarchitektur/63). Loslassen liefert
     // den letzten angehaltenen Stand nach.
@@ -107,26 +125,31 @@ export const useWorkflowBoardStore = defineStore('workflow', () => {
         navigation.showBoard(wanted.feature)
       }
     }
-    const stopConfig = followValue(api.workflow.onConfigChanged, api.workflow.config, state.useConfigState, {
-      onError: (error) => reportError('Workflow-Einstellungen lesen', error)
-    })
+    const stopConfig = followStream<typeof boardWatchConfig>(
+      'board.watch-config',
+      {},
+      {
+        snapshot: state.useConfigState,
+        change: state.useConfigState,
+        failed: (reason) => reportError('Workflow-Einstellungen lesen', reason)
+      }
+    )
     const stopLinks = followValue(
       api.workflow.onPendingLinksChanged,
       api.workflow.pendingLinks,
       (next) => (writes.failedLinks = next),
       { onError: (error) => reportError('Verknüpfungen lesen', error) }
     )
-    const stopTemplates = followValue(
-      api.workflow.onTemplatesChanged,
-      api.workflow.templates,
-      (next) => (workflowTemplates.templateLists = next),
-      { onError: (error) => reportError('Vorlagen lesen', error) }
+    const useTemplates = (next: TemplateLists): void => void (workflowTemplates.templateLists = next)
+    const stopTemplates = followStream<typeof boardWatchTemplates>(
+      'board.watch-templates',
+      {},
+      {
+        snapshot: useTemplates,
+        change: useTemplates,
+        failed: (reason) => reportError('Vorlagen lesen', reason)
+      }
     )
-    // Scheitert das Lesen der Konfiguration, kommt nie ein Stand: Das Board zeigt dann einen Fehlerstand statt zu warten.
-    api.workflow.show().catch((error: unknown) => {
-      reportError('Workflow lesen', error)
-      useSnapshot({ root: '', problem: 'unreadable', features: [], tickets: [], unreadable: [] })
-    })
     newSessions.onTicketSessionStarted((link, sessionId) =>
       isEpicLink(link) ? void linkEpicSession(link.epic, sessionId) : void writes.writeLink({ ...link, sessionId })
     )

@@ -1,29 +1,17 @@
 /**
  * `board.*` gegen den Kern ohne Fenster (workflow-board/67), gefragt mit der CLI über die Tür: lesen, anlegen, Status
- * setzen, verschieben. Der Ordner ist immer der des Tokens; `--folder` und der Arbeitsordner ändern ihn nicht.
+ * setzen, verschieben. Der Ordner ist immer der des Tokens; `--folder` und der Arbeitsordner ändern ihn nicht. Mit echtem
+ * Git kennt das Board auch ohne Fenster die Worktrees (workflow-board/71).
  */
-import { cpSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { expect, it, onTestFinished } from 'vitest'
-import { environmentFiles } from '@src/main/adapters/node-files/text-files'
-import { createClientTokens } from '@src/main/agent-api'
-import { runMinimapCli } from '@src/main/app/minimap-cli'
-import { serveCore } from '@src/main/app/serve-core'
-import { absolutePath } from '@src/shared/brands'
-import { memoryAgentDoor } from '@tests/fakes/agent-door'
-import { memoryClientTokenFile } from '@tests/fakes/client-tokens'
-import { fakeShell, parts, run, settle, started, useComposeFolder } from './compose-fakes'
+import { expect, it } from 'vitest'
+import { nodeGitFiles } from '@src/main/adapters/node-files/git-files'
+import { realGitRepo } from '../git/real-git'
+import { started, useComposeFolder } from './compose-fakes'
+import { project, serveFolders } from './serve-core.board.testutil'
 
 useComposeFolder()
-
-/** Ein Projektordner mit den Tickets aus `fixtures/workflow-tracker/`. */
-function project(): string {
-  const folder = realpathSync.native(mkdtempSync(join(tmpdir(), 'minimap-board-')))
-  onTestFinished(() => rmSync(folder, { recursive: true, force: true }))
-  cpSync(join(process.cwd(), 'fixtures/workflow-tracker/tracker'), join(folder, '.scratch'), { recursive: true })
-  return folder
-}
 
 /** Jede Datei eines Ordners mit ihrem Inhalt. */
 const contentsOf = (folder: string) =>
@@ -35,26 +23,8 @@ const contentsOf = (folder: string) =>
 
 /** `minimap serve` mit einem Client-Token für `folder`, vorab erteilt bis „Steuern“. */
 async function served(folder: string) {
-  const clientTokenFile = memoryClientTokenFile()
-  const clients = createClientTokens({ file: clientTokenFile, endAllOf: () => {}, now: () => 1_000 })
-  await clients.load()
-  const created = await clients.create('Skript', absolutePath(folder))
-  if ('reason' in created) throw new Error(created.reason)
-  const agentApiAccess = { [folder]: { [`client:${created.entry.clientId}`]: 'control' } }
-  writeFileSync(join(run.folder, 'settings.json'), JSON.stringify({ agentApiAccess }))
-  const door = memoryAgentDoor()
-  const app = serveCore(
-    { ...parts(), files: environmentFiles, agentDoorHost: () => door.host, clientTokenFile: () => clientTokenFile },
-    fakeShell().shell,
-    { onLine: () => {}, onEnd: () => {}, onSignal: () => {}, say: () => {} }
-  )
-  onTestFinished(() => app.dispose())
-  await settle()
-  return async (cwd: string, ...args: string[]) => {
-    const env = { MINIMAP_CLIENT_TOKEN: created.token }
-    const said = await runMinimapCli({ argv: [...args, '--json'], env, cwd, locale: 'de', door: door.client })
-    return JSON.parse(String(said.stdout)) as { ok: boolean; reason?: string; result: Record<string, unknown> }
-  }
+  const { ask } = await serveFolders([folder])
+  return (cwd: string, ...args: string[]) => ask(folder, args, cwd)
 }
 
 const NEW = ['--feature', 'terminal', '--title', 'Neu', '--type', 'task', '--description', 'Etwas.']
@@ -62,7 +32,7 @@ const NEW = ['--feature', 'terminal', '--title', 'Neu', '--type', 'task', '--des
 it('liest, legt an, setzt den Status, verschiebt und liest das Ergebnis, ohne ein Fenster', async () => {
   const folder = project()
   const ask = await served(folder)
-  expect((await ask(folder, 'board', 'show')).result).toMatchObject({ tickets: { length: 4 }, worktreesKnown: false })
+  expect((await ask(folder, 'board', 'show')).result).toMatchObject({ tickets: { length: 4 }, worktreesKnown: true })
   const made = await ask(folder, 'board', 'create-ticket', ...NEW)
   const ticket = '.scratch/terminal/issues/13-neu.md'
   expect(made).toMatchObject({ ok: true, result: { ticket, feature: 'terminal', number: '13' } })
@@ -96,3 +66,37 @@ it('--folder und der Arbeitsordner zeigen auf einen fremden Ordner: Er bleibt, w
   expect(contentsOf(foreign)).toEqual(before)
   expect(readFileSync(join(folder, String(ticket)), 'utf8')).toContain('needs-info')
 })
+
+it('ohne Fenster gilt die Fassung im Worktree: Verschieben ändert dessen Datei, Anlegen zählt über alle Worktrees', async () => {
+  const { repo, cli, git } = await realGitRepo()
+  const issues = join('.scratch', 'terminal', 'issues')
+  const ticket = '.scratch/terminal/issues/01-a.md'
+  const text = (title: string) => `# 01: ${title}\n\n**Type:** task\n\n**Status:** ready-for-agent\n`
+  mkdirSync(join(repo, issues), { recursive: true })
+  writeFileSync(join(repo, ticket), text('Hauptordner'))
+  await git('add', '.')
+  await git('-c', 'user.name=a', '-c', 'user.email=a@b.c', 'commit', '-m', 'Start')
+  const worktree = `${repo}.worktrees/terminal`
+  await git('worktree', 'add', '-b', 'minimap/terminal/feature', worktree)
+  writeFileSync(join(worktree, ticket), text('Worktree'))
+  writeFileSync(join(worktree, issues, '07-nur-dort.md'), text('Nur dort').replace('01', '07'))
+
+  // Wie alt das Git dieses Rechners ist, prüft ein anderer Test.
+  const gitCli = { ...cli, version: async () => ({ exitCode: 0, stdout: 'git version 2.55.0', stderr: '' }) }
+  const { ask } = await serveFolders([repo], { over: { gitCli, gitFiles: nodeGitFiles as never } })
+  const shown = await ask(repo, ['board', 'show'])
+  expect(shown).toMatchObject({ ok: true, result: { worktreesKnown: true } })
+  const card = (shown.result['tickets'] as { ticket: string; title: string; revision: string }[]).find(
+    (one) => one.ticket === ticket
+  )!
+  expect(card.title).toBe('Worktree')
+  const moved = await ask(repo, [
+    ...['board', 'move-ticket', '--ticket', ticket],
+    ...['--revision', card.revision, '--status', 'ready-for-human']
+  ])
+  expect(moved).toMatchObject({ ok: true, result: { status: 'ready-for-human', worktreesKnown: true } })
+  expect(readFileSync(join(worktree, ticket), 'utf8')).toContain('ready-for-human')
+  expect(readFileSync(join(repo, ticket), 'utf8')).toBe(text('Hauptordner'))
+  const made = await ask(repo, ['board', 'create-ticket', ...NEW])
+  expect(made).toMatchObject({ ok: true, result: { number: '08', worktreesKnown: true } })
+}, 30_000)

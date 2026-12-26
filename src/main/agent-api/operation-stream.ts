@@ -17,7 +17,6 @@
 import * as v from 'valibot'
 import type { AgentApiReason, AgentStream } from '../../shared/agent-api/define-operation'
 import type { RefusalDetail } from '../../shared/agent-api/refusal-detail'
-import { MCP_REPLY_MAX_BYTES } from '../../shared/mcp/tool-content'
 import type { HeldLines } from '../../shared/util/async-iterable'
 import { untilAborted } from '../../shared/util/until-aborted'
 import type { Disposable } from '../ports/disposable'
@@ -42,6 +41,11 @@ export interface StreamSource<State = unknown, Change = unknown> {
   snapshot(): Snapshot<State> | Promise<Snapshot<State>>
   /** Meldet jede Änderung mit steigender Folgenummer, bis zum Abmelden. */
   subscribe(listener: (change: Numbered<Change>) => void): Disposable
+  /**
+   * Meldet, dass hinter der Quelle nichts mehr kommt, weil die Umgebung schloss; der Strom endet dann mit
+   * `environment-not-open` statt still offen zu bleiben (workflow-board/71). Ohne sie endet die Quelle nie von selbst.
+   */
+  onEnd?(listener: () => void): Disposable
 }
 
 /** Ein Element des Stroms; `ended` und `reason` sind immer das letzte. */
@@ -62,10 +66,13 @@ interface StreamParts<Refused> {
   /** Bricht ab, wenn niemand mehr zuhört. */
   signal: AbortSignal
   bufferBytes: number
+  /** So groß darf eine Momentaufnahme sein, sonst `reply-too-large`; ohne Angabe jede (das Fenster, workflow-board/71). */
+  snapshotBytes?: number | undefined
 }
 
 const cancelled = { ended: true } as const
 const failed = { reason: 'operation-failed' } as const
+const environmentClosed = { reason: 'environment-not-open' } as const
 
 /** Ein Strom, den der Aufrufer abbestellte, bevor er begann. */
 export async function* endedStream(): AsyncGenerator<StreamElement> {
@@ -88,7 +95,7 @@ function bytesOf(element: StreamElement): number | undefined {
 export async function openStream<Refused extends { reason: string; detail?: RefusalDetail }>(
   parts: StreamParts<Refused>
 ): Promise<HeldLines<StreamElement> | AsyncIterable<StreamElement> | Refused | { reason: AgentApiReason }> {
-  const { operation, signal, bufferBytes } = parts
+  const { operation, signal, bufferBytes, snapshotBytes } = parts
   const life = new AbortController()
   const watched: Disposable[] = []
   const queue: { element: { seq: number; change: unknown }; bytes: number }[] = []
@@ -163,9 +170,11 @@ export async function openStream<Refused extends { reason: string; detail?: Refu
     if (!value.success) return void end(failed)
     const missed = fellBehind || read.missed === true
     const element = { seq: read.seq, ...(missed && { missed }), snapshot: value.output }
-    const bytes = bytesOf(element)
-    if (bytes === undefined) return void end(failed)
-    if (bytes > MCP_REPLY_MAX_BYTES) return void end({ reason: 'reply-too-large' })
+    if (snapshotBytes !== undefined) {
+      const bytes = bytesOf(element)
+      if (bytes === undefined) return void end(failed)
+      if (bytes > snapshotBytes) return void end({ reason: 'reply-too-large' })
+    }
     seen = Math.max(seen, read.seq)
     while (queue[0] && queue[0].element.seq <= read.seq) nextChange()
     return element
@@ -201,6 +210,7 @@ export async function openStream<Refused extends { reason: string; detail?: Refu
     return source
   }
   try {
+    if (source.onEnd) watched.push(source.onEnd(() => end(environmentClosed)))
     watched.push(source.subscribe(report))
   } catch {
     end(failed)

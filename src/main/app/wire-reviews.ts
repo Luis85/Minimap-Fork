@@ -2,7 +2,6 @@ import type { BoardConfig } from '../ports/board-config'
 import type { GitReview, GitWorkflow, GitWorktrees } from '../ports/git'
 import type { NativeSessions } from '../sessions'
 import type { AppParts } from './app-parts'
-import type { ScopeOf } from '../page/connection-scope'
 import { createAssignments, createBoard, workflowConfigOf, type Board } from '../workflow'
 import type { EventSink } from '../ports/event-sink'
 import type { ReviewProfile } from '../ports/review-profile'
@@ -76,21 +75,26 @@ export function createReviewBoard(
   {
     reviewProfile,
     boardConfig,
-    scopeOf,
-    log
-  }: Pick<Parts, 'reviewProfile' | 'boardConfig' | 'log'> & { scopeOf: ScopeOf },
+    log,
+    localTemplates
+  }: Pick<Parts, 'reviewProfile' | 'boardConfig' | 'log'> & { localTemplates?: string },
   /** Der Port `Git` entsteht nach dem Board; es fragt Worktrees und HEAD erst beim Lesen (architecture/134). */
-  git: () => { worktrees: Pick<GitWorktrees, 'viewsOf' | 'hasViews'>; workflow: Pick<GitWorkflow, 'head'> }
+  git: () => {
+    worktrees: Pick<GitWorktrees, 'viewsOf' | 'hasViews' | 'follow' | 'looked'>
+    workflow: Pick<GitWorkflow, 'head'>
+  }
 ): Board {
   return createBoard({
     reviewProfile,
     boardConfig,
     files,
     watcher,
-    scopeOf,
     log,
+    localTemplates,
     worktreesOf: (path) => git().worktrees.viewsOf(path),
     worktreesKnown: (path) => git().worktrees.hasViews(path),
+    followWorktrees: (path) => git().worktrees.follow(path),
+    worktreesLooked: (path) => git().worktrees.looked(path),
     assignments: createAssignments(files, reviewProfile, { head: (repo) => git().workflow.head(repo) })
   })
 }

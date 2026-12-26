@@ -15,21 +15,15 @@ export { reportReviewBug } from './review-bug'
 export { createPointEvidence } from './point-evidence'
 export { createReviewNotes } from './review-notes'
 export { createBoard, createSerially, type Board, type BoardWrite } from './board'
-export { createAgentBoard } from './agent-board'
+export { createAgentBoard, withoutClosedLinks } from './agent-board'
+export { createBoardFeeds, followBoard } from './board-feed'
+export { createBoardLookups, seedSet, templateStore } from './board-lookup'
 export { boardWriteOf, createBoardTickets } from './board-tickets'
 export { createTicketEventSource } from './ticket-events'
 export { storedWorkflowEntry, workflowDefaults } from './config-store'
 export { ticketImageToOpen } from './images'
 export { createTicketImages } from './ticket-images'
-export {
-  followWorkflow,
-  localTemplates,
-  publishConfig,
-  publishLinks,
-  publishTemplates,
-  workflowConfigOf,
-  workflowState
-} from './follow'
+export { localTemplates, localTemplatesFolder, publishLinks, workflowConfigOf, workflowState } from './follow'
 export { checkRoot, resolveRoot } from './read'
 export { readRepoConfig, writeRepoConfig } from './repo-config'
 export { keepsConfigPrompts, saveConfigState } from './save-config'

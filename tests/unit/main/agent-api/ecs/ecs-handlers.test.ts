@@ -210,7 +210,7 @@ describe('Dieselbe Fachlogik wie die öffentlichen Zugänge, ohne Fenster', () =
     if ('reason' in direct) throw new Error(direct.reason)
     const answer = await ask(id, input)
     expect(answer).toEqual({ ok: true, value: direct.result })
-    const operation = KERNEL_OPERATIONS.filter(isCall).find((one) => one.id === id)!
+    const operation = KERNEL_OPERATIONS.flatMap((one) => (isCall(one) ? [one] : [])).find((one) => one.id === id)!
     expect(v.is(envelopeOf(operation), agentApiReply(answer).structured)).toBe(true)
     expect(read).not.toHaveBeenCalled()
     expect(update).not.toHaveBeenCalled()

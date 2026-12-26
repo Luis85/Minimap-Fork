@@ -17,6 +17,7 @@ import { sessionServerWiring } from '../session-servers'
 import { schemeParts } from '../scheme-parts'
 import { studioRuntimes } from '../studio-parts'
 import { createReviewBoard } from '../wire-reviews'
+import { localTemplatesFolder } from '../../workflow'
 import type { Base, Start } from './base'
 
 export function composeProviderPhase({ parts, late }: Start, base: Base) {
@@ -107,7 +108,11 @@ export function composeProviderPhase({ parts, late }: Start, base: Base) {
     profile.editor.writeDraft(root, { path, expected: revision, draft: null })
   })
   const quit = createQuit(leave)
-  const board = createReviewBoard(parts, { reviewProfile, boardConfig, scopeOf, log }, () => late.get('git'))
+  const board = createReviewBoard(
+    parts,
+    { reviewProfile, boardConfig, log, localTemplates: localTemplatesFolder({ appFiles }) },
+    () => late.get('git')
+  )
   // Dateien, Tickets und Sessions je offener Umgebung melden ihre Ereignisse aus dem Kern (erweiterungen/20).
   const sources = own(
     environmentEventSources({ watcher, files, boardConfig, events, board, log }, () => late.get('sessions'))

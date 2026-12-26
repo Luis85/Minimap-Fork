@@ -31,7 +31,7 @@ export const boardWriteOf = async (parts: BoardWriteParts, environmentPath: Abso
 })
 
 export interface BoardTicketsParts extends BoardWriteParts {
-  board: Pick<Board, 'state' | 'read'> & { watch: Pick<Board['watch'], 'refreshWorkflow'> }
+  board: Pick<Board, 'state' | 'read'> & { watch: Pick<Board['watch'], 'refresh'> }
   registry: Pick<WindowRegistry, 'environmentPages'>
   /** Wie Ordner verglichen werden: Ein Aufrufer ohne Fenster kann die Umgebung anders schreiben als ihr Fenster. */
   pathPlatform: PathPlatform
@@ -49,27 +49,32 @@ export function createBoardTickets(parts: BoardTicketsParts): BoardTickets {
     const open = pagesOf(environment).map((page) => page.environment.path)
     return open.includes(environment) ? environment : (open[0] ?? environment)
   }
-  function refresh(environment: AbsolutePath): void {
-    for (const { page } of pagesOf(environment)) board.watch.refreshWorkflow(page)
+  /** Der Ordner, sobald seine Worktrees gelesen sind: Ohne sie zählte nur der Hauptordner (workflow-board/71). */
+  async function looked(environment: AbsolutePath): Promise<AbsolutePath> {
+    const folder = known(environment)
+    await board.state.worktreesLooked?.(folder)
+    return folder
   }
   return {
     async read(environment) {
-      const folder = known(environment)
+      const folder = await looked(environment)
       const config = await workflowConfigOf(parts, folder)
       const snapshot = await board.read(folder, config.root)
       return { config, snapshot, worktreesKnown: board.state.worktreesKnown?.(folder) ?? false }
     },
     config: (environment) => workflowConfigOf(parts, known(environment)),
     async create(environment, input) {
-      const result = await createTicket(await boardWriteOf(parts, known(environment)), input)
-      refresh(environment)
+      const folder = await looked(environment)
+      const result = await createTicket(await boardWriteOf(parts, folder), input)
+      board.watch.refresh(folder)
       return result
     },
     async update(environment, path, hash, change, allowed) {
-      const write = await boardWriteOf(parts, known(environment))
+      const folder = await looked(environment)
+      const write = await boardWriteOf(parts, folder)
       const prepare = allowed && (async (ticket: Ticket) => allowed(ticket))
       const result = await updateTicket(write, path, hash, change, prepare)
-      refresh(environment)
+      board.watch.refresh(folder)
       return result
     }
   }

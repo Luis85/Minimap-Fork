@@ -152,7 +152,7 @@ export const useWorkflowTemplatesStore = defineStore('workflow-templates', () =>
   /**
    * Schreibt eine Vorlage ins Repository oder lokal. `hash`: `null` legt nur
    * an, ein Kennzeichen schreibt nur über diesen Stand, ohne wird ersetzt. Den
-   * neuen Stand bringt `templatesChanged`.
+   * neuen Stand bringt der Strom `board.watch-templates`.
    */
   async function saveTemplate(
     origin: TemplateFileOrigin,
@@ -172,7 +172,7 @@ export const useWorkflowTemplatesStore = defineStore('workflow-templates', () =>
    * Legt den eingebauten Satz als Dateien an (Reiter „Vorlagen“): `repo` nach
    * `.minimap/templates/`, `local` in den lokalen Ordner. Vorhandene Dateien
    * bleiben unangetastet. Liefert je Vorlage, was geschah (`create`/`skip`
-   * mit Grund); den neuen Stand bringt `templatesChanged`.
+   * mit Grund); den neuen Stand bringt der Strom `board.watch-templates`.
    */
   async function seedTemplates(
     origin: TemplateFileOrigin

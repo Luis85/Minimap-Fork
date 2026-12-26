@@ -15,7 +15,6 @@ import type { EnvironmentServices } from '../../ports/environment-services'
 import type { ShellHost } from '../../ports/host-shell'
 import type { PreviewWatch } from '../../explorer'
 import type { RootProblem } from '../../../shared/workflow/model'
-import type { TemplateFileOrigin } from '../../../shared/workflow/templates'
 import {
   saveConfigState,
   keepsConfigPrompts,
@@ -31,23 +30,18 @@ import {
   boardWriteOf,
   createBoardTickets,
   deleteTemplate,
-  planBuiltinTemplates,
-  readTemplateLists,
   seedBuiltinTemplates,
-  type TemplateStore,
+  seedSet,
+  templateStore,
   writeTemplate,
   assignEpic,
   editFeature,
   linkFeatureSession,
   unlinkFeatureSession,
   checkReference,
-  existingEntries,
   createFeature,
   setFeatureSunset,
-  localTemplates,
-  publishConfig,
   publishLinks,
-  publishTemplates,
   workflowConfigOf,
   workflowState,
   closedTicketPart,
@@ -59,15 +53,15 @@ import {
   type ReviewParts
 } from '../../workflow'
 import { forgetLink, pendingLinks, rememberLink } from '../../../shared/workflow/pending-links'
-import { builtinTemplates } from '../../../shared/workflow/builtin-templates'
 import type { AppRouter } from '../sender'
 import type { Disposable } from '../../ports/disposable'
 import type { ImageResources } from '../../page/image-resources'
 import type { ScopeOf } from '../../page/connection-scope'
-import { windowServices } from './agent-operations'
 import { reviewReader, reviewReaderIn } from './review-reader'
 import { environmentPathIn } from './window'
 import type { IndependentState, IndependentSwitch } from '../../../shared/workflow/independent-review'
+import type { AgentOperationParts } from './agent-operations'
+import { boardLookUpRoutes } from './board-look-ups'
 import { quickRoutes } from './quick-accept'
 import { reviewAssetRoutes } from './review-assets'
 import { featureMarkRoutes } from './feature-marks'
@@ -83,9 +77,11 @@ export interface WorkflowParts extends ReviewParts {
     | undefined
   files: EnvironmentFiles
   images: ImageResources
+  /** Das Tor der Agenten-API für ein Fenster (agenten-zugriff/43): Was eine Operation liest, fragt die Route dort. */
+  operations: AgentOperationParts
   /** Die Dienste der Umgebung (agenten-zugriff/54): die Bilder der Tickets und die schnelle Abnahme. */
   services: EnvironmentServices
-  /** Das Board: Gedächtnis des Lesens, Warteschlange und Wächter der Fenster (architecture/94). */
+  /** Das Board: Gedächtnis des Lesens, Warteschlange und Wächter der Umgebungen (architecture/94). */
   board: Board
   costProfile: CostProfile
   boardConfig: BoardConfig
@@ -99,24 +95,6 @@ export interface WorkflowParts extends ReviewParts {
   /** Wie Ordner verglichen werden, etwa die Umgebungen in `epic-sessions.json` (kosten/13). */
   pathPlatform: PathPlatform
   log: Logger
-}
-
-const templateStore = (
-  parts: WorkflowParts,
-  origin: TemplateFileOrigin,
-  environmentPath: AbsolutePath
-): TemplateStore => (origin === 'repo' ? { origin, environmentPath } : localTemplates(parts))
-
-/**
- * Der Satz, der als Dateien angelegt wird: der eingebaute in der Sprache der
- * App, mit den Texten aus `prompt`, `featurePrompt` und `boardPrompt`, auch
- * wenn es schon andere Datei-Vorlagen gibt (sonst gingen eigene Prompts verloren).
- */
-async function seedSet(
-  parts: WorkflowParts,
-  environmentPath: AbsolutePath
-): Promise<ReturnType<typeof builtinTemplates>> {
-  return builtinTemplates(processLanguage(), await workflowConfigOf(parts, environmentPath))
 }
 
 /**
@@ -152,8 +130,8 @@ export function routeWorkflow(router: AppRouter, parts: WorkflowParts): Disposab
   const epicSessions = parts.costProfile.epics
   const history = parts.board?.state?.reviewHistory
   return router.area(workflow, {
-    reviewHistory: (_, sender) => history?.read(environmentPathOf(sender)) ?? null,
     setReviewHistory: (enabled, sender) => history?.set(environmentPathOf(sender), enabled) ?? null,
+    ...boardLookUpRoutes(parts.operations, parts.images),
     ...quickRoutes(parts, notes, serial, notesRoot),
     ...reviewAssetRoutes(parts, environmentPathOf, boardWriteOf),
     ...featureMarkRoutes(parts, environmentPathOf, boardWriteOf),
@@ -237,16 +215,6 @@ export function routeWorkflow(router: AppRouter, parts: WorkflowParts): Disposab
       const state = parts.board.state
       return state.assignments?.begin(state, root, await workflowConfigOf(parts, root), path, hash) ?? false
     },
-    show: async (_input, sender) => {
-      const environment = registry.environmentOf(sender)
-      if (environment)
-        parts.board.watch.showWorkflow(environment.path, (await workflowConfigOf(parts, environment.path)).root, sender)
-    },
-    config: (_input, sender) => workflowState(parts, environmentPathOf(sender)),
-    checkRoot: async (root, sender) => {
-      const resolved = await resolveRoot(files, environmentPathOf(sender), root)
-      return 'problem' in resolved ? resolved.problem : null
-    },
     saveConfig: async ({ config: input, hash }, sender) => {
       const environmentPath = environmentPathOf(sender)
       const wanted = normalizeConfig(input, workflowDefaults(processLanguage()))
@@ -271,27 +239,10 @@ export function routeWorkflow(router: AppRouter, parts: WorkflowParts): Disposab
       const after = await workflowState(parts, environmentPath)
       if (written.kind === 'refused') return { kind: 'refused' as const }
       if (written.kind === 'failed') return written
-      publishConfig(parts, environmentPath, after)
+      parts.board.watch.configChanged(environmentPath)
       return written.kind === 'saved'
         ? { kind: 'saved' as const, state: after }
         : { kind: 'exists' as const, state: after }
-    },
-    // Welche Fassung gilt und was in der Datei steht, weiß der Dienst; hier entsteht nur die Adresse für diese Seite.
-    ticketImage: async ({ ticket, src }, sender) => {
-      const shown = windowServices(parts)(sender)
-      if ('reason' in shown) return { kind: 'refused' as const }
-      const owner = parts.images.forPage(sender)
-      const found = await shown.use('images', (images) => images.find(ticket, src))
-      if ('reason' in found) return { kind: 'refused' as const }
-      if (found.kind !== 'image') return found
-      const url = owner.issue({
-        root: found.folder,
-        async read() {
-          const image = await shown.use('images', (images) => images.read(ticket, src))
-          return 'data' in image && image.folder === found.folder ? image : undefined
-        }
-      })
-      return url ? { kind: 'image' as const, url } : { kind: 'refused' as const }
     },
     releaseTicketImage: (url, sender) => parts.images.forPage(sender).revoke(url),
     // Nur die Datei der geltenden Fassung, aus dem Ordner, den der Hauptprozess bestimmt.
@@ -329,11 +280,7 @@ export function routeWorkflow(router: AppRouter, parts: WorkflowParts): Disposab
     createTicket: (input, sender) => tickets.create(environmentPathOf(sender), input),
     createFeature: async (input, sender) => {
       const environmentPath = environmentPathOf(sender)
-      const write = await boardWriteOf(parts, environmentPath)
-      const config = write.config
-      const result = await createFeature(write, input)
-      // Ein eben angelegter Basisordner braucht einen Wächter.
-      parts.board.watch.showWorkflow(environmentPath, config.root, sender)
+      const result = await createFeature(await boardWriteOf(parts, environmentPath), input)
       parts.board.watch.refreshWorkflow(sender)
       return result
     },
@@ -368,20 +315,11 @@ export function routeWorkflow(router: AppRouter, parts: WorkflowParts): Disposab
       parts.board.watch.refreshWorkflow(sender)
       return result
     },
-    templates: (_input, sender) => readTemplateLists(files, environmentPathOf(sender), localTemplates(parts)),
     saveTemplate: async ({ origin, id, template, hash }, sender) => {
       const environmentPath = environmentPathOf(sender)
       const result = await writeTemplate(files, templateStore(parts, origin, environmentPath), id, template, hash)
-      if (result.kind === 'saved') publishTemplates(parts, origin, environmentPath)
+      if (result.kind === 'saved') parts.board.watch.templatesChanged(origin, environmentPath)
       return result
-    },
-    planTemplates: async ({ origin }, sender) => {
-      const environmentPath = environmentPathOf(sender)
-      return planBuiltinTemplates(
-        files,
-        templateStore(parts, origin, environmentPath),
-        await seedSet(parts, environmentPath)
-      )
     },
     seedTemplates: async ({ origin }, sender) => {
       const environmentPath = environmentPathOf(sender)
@@ -390,13 +328,13 @@ export function routeWorkflow(router: AppRouter, parts: WorkflowParts): Disposab
         templateStore(parts, origin, environmentPath),
         await seedSet(parts, environmentPath)
       )
-      if (result.some(({ action }) => action === 'create')) publishTemplates(parts, origin, environmentPath)
+      if (result.some(({ action }) => action === 'create')) parts.board.watch.templatesChanged(origin, environmentPath)
       return result
     },
     deleteTemplate: async ({ origin, id, hash }, sender) => {
       const environmentPath = environmentPathOf(sender)
       const result = await deleteTemplate(files, templateStore(parts, origin, environmentPath), id, hash)
-      if (result.kind === 'deleted') publishTemplates(parts, origin, environmentPath)
+      if (result.kind === 'deleted') parts.board.watch.templatesChanged(origin, environmentPath)
       return result
     },
     pendingLinks: (_input, sender) => pendingLinks(environmentPathOf(sender)),
@@ -404,7 +342,6 @@ export function routeWorkflow(router: AppRouter, parts: WorkflowParts): Disposab
       publishLinks(parts, environmentPathOf(sender), rememberLink(environmentPathOf(sender), link)),
     forgetLink: ({ sessionId }, sender) =>
       publishLinks(parts, environmentPathOf(sender), forgetLink(environmentPathOf(sender), sessionId)),
-    closedForAgents: (ticket, sender) => closedTicketPart(parts.board.state, files, environmentPathOf(sender), ticket),
-    existing: (paths, sender) => existingEntries(files, environmentPathOf(sender), paths)
+    closedForAgents: (ticket, sender) => closedTicketPart(parts.board.state, files, environmentPathOf(sender), ticket)
   })
 }

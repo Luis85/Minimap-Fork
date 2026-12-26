@@ -7,9 +7,12 @@
 import type { Caller, HeldCaller, PluginCaller } from '../../shared/agent-api/caller'
 import type { AbsolutePath } from '../../shared/brands'
 import type { Refused } from '../../shared/file-problem'
+import type { BoardFeed } from './board-feed'
+import type { BoardLookup } from './board-lookup'
 import type { BoardTickets } from './board-tickets'
 import type { PathCaller } from './data-folder'
 import type { Disposable } from './disposable'
+import type { ProjectMap } from './project-map'
 import type { QuickAcceptance } from './quick-acceptance'
 import type { RequirementsImport } from './requirements-import'
 import type { TicketImages } from './ticket-images'
@@ -18,8 +21,14 @@ import type { TicketImages } from './ticket-images'
 export interface KernelServices {
   /** Die Tickets des Boards (workflow-board/67). */
   board: BoardTickets
+  /** Board, Konfiguration und Vorlagen als Stand mit Änderungen (workflow-board/71). */
+  boardFeed: BoardFeed
+  /** Einzelne Fragen zu Ordnern, Vorlagen und Prüfverlauf (workflow-board/71). */
+  boardLookup: BoardLookup
   /** Die Bilder, die Tickets verlinken (workflow-board/74). */
   images: TicketImages
+  /** Die Projektkarte (workflow-board/71). */
+  projectMap: ProjectMap
   /** Der Import fremder Anforderungen mit den Quellen, die er hält (workflow-board/76). */
   requirementsImport: RequirementsImport
   /** Die schnelle Abnahme mit den Rücknahmen, die sie noch hält (workflow-board/75). */

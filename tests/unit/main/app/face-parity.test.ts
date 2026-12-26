@@ -19,11 +19,11 @@ import { createEcsModel } from '@src/main/studio'
 import type { GrantLevel } from '@src/shared/agent-api/access'
 import { SESSION_AGENT_ID } from '@src/shared/agent-api/caller-tokens'
 import {
-  isCall,
-  type AgentCall,
   AGENT_API_VERSION,
   findOperation,
-  traitsOf
+  isCall,
+  traitsOf,
+  type AgentCall
 } from '@src/shared/agent-api/define-operation'
 import { KERNEL_OPERATIONS, type KernelOperations } from '@src/shared/agent-api/kernel-operations'
 import { absolutePath } from '@src/shared/brands'
@@ -48,11 +48,14 @@ import {
   type Input
 } from '@tests/support/agent-api-faces'
 
-/** Nur Aufrufe; ein Strom hat eigene Wege (`operation-stream.test.ts`, `event-handlers.test.ts`). */
+/** Nur Aufrufe; die Ströme prüft `board-streams.test.ts`. */
 type Id = Extract<KernelOperations[number], AgentCall>['id']
+const CALLS = KERNEL_OPERATIONS.flatMap((one) => (isCall(one) ? [one] : []))
 
 const U = absolutePath('/u')
 const TICKET = '.scratch/alpha/issues/01-a.md'
+/** Genug eines PNG, damit der Leser es als Bild erkennt. */
+const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13])
 const probe = { top: 95, second: null, keyed: true }
 const model = { id: 'studio:model' }
 /** Eine aufgezeichnete Entscheidung, wie das Studio sie ausgibt. */
@@ -90,16 +93,21 @@ const examples: Record<Id, readonly [Input, ...Input[]]> = {
     { ticket: TICKET, revision: sha256OfText('# A'), column: 'build' },
     { ticket: TICKET, revision: sha256OfText('# A'), status: 'ready-for-agent' }
   ],
+  'board.check-root': [{ root: '.scratch' }, { root: 'fehlt' }],
+  'board.ticket-image': [{ ticket: TICKET, src: 'assets/01-a-1.png' }],
+  'board.plan-templates': [{ origin: 'repo' }],
+  'board.check-files': [{ paths: ['README.md', 'fehlt.md'] }],
+  'board.feature-plans': [{ feature: 'alpha' }],
+  'board.review-history': [{}],
   'access.journal': [{ limit: 5 }],
   'access.grant': [{ holder: { kind: 'client', clientId: 'codex' }, level: 'control', duration: '1h' }],
   'access.pre-grant': [{ holder: { kind: 'agent', agentId: 'minimap' }, level: 'control' }],
   'client-tokens.create': [{ name: 'Zweites' }],
   'client-tokens.revoke': [{ clientId: 'codex' }]
 }
-const cases = KERNEL_OPERATIONS.filter(isCall).flatMap(({ id }) => examples[id].map((input) => [id, input] as const))
+const cases = CALLS.flatMap(({ id }) => examples[id].map((input) => [id, input] as const))
 /** Nur für den Menschen (agenten-zugriff/44): Über diese Zugänge antwortet sie nie mit einem Wert. */
-const forHumans = (id: Id): boolean =>
-  KERNEL_OPERATIONS.some((operation) => operation.id === id && traitsOf(operation).humanOnly)
+const forHumans = (id: Id): boolean => CALLS.some((operation) => operation.id === id && traitsOf(operation).humanOnly)
 const answered = cases.filter(([id]) => !forHumans(id))
 
 const ending: (() => unknown)[] = []
@@ -125,7 +133,7 @@ async function setup() {
   })
   await clients.load()
   const ecsModel = createEcsModel(memoryFiles({}), jsonStudio(memoryAppData().appData))
-  const files = memoryFiles({ 'README.md': 'a', [TICKET]: '# A' })
+  const files = memoryFiles({ 'README.md': 'a', [TICKET]: '# A', '.scratch/alpha/issues/assets/01-a-1.png': PNG })
   const gate: AgentApiGate = createAgentApiGate({
     operations: KERNEL_OPERATIONS,
     handlers: agentApiHandlers({
@@ -176,7 +184,7 @@ describe('Parität über Tor, CLI, HTTP-MCP und stdio-MCP', () => {
   })
 
   it.each(answered)('%s %j: als JSON-Argument dieselbe Antwort wie mit Flags', async (id, input) => {
-    const image = KERNEL_OPERATIONS.some((operation) => operation.id === id && operation.image)
+    const image = CALLS.some((operation) => operation.id === id && operation.image)
     const fixed = [...(image ? ['--out', 'blick.png'] : []), '--json']
     const answers = await Promise.all(
       [flagsOf(input), [JSON.stringify(input)]].map(async (said) => {
@@ -192,7 +200,7 @@ describe('Parität über Tor, CLI, HTTP-MCP und stdio-MCP', () => {
 
   it.each(cases)('%s %j: ohne Zugriff überall sofort derselbe Grund, ohne ein Fenster', async (id, input) => {
     const app = await setup()
-    const quiet = findOperation(KERNEL_OPERATIONS, id)?.asksForAccess === false ? 'no-access' : 'access-pending'
+    const quiet = findOperation(CALLS, id)?.asksForAccess === false ? 'no-access' : 'access-pending'
     await allRefuse((await app.client()).faces, id, input, forHumans(id) ? 'human-only' : quiet)
   })
 

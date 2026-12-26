@@ -10,7 +10,6 @@ import { useProjectMapStore } from '@src/renderer/src/stores/project-map'
 import { usePullRequestsStore } from '@src/renderer/src/stores/pull-requests'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import { useWorkflowNavigationStore } from '@src/renderer/src/stores/workflow-navigation'
-import { projectMap } from '@src/shared/contract/project-map'
 import { studio } from '@src/shared/contract/studio'
 import { emptyModel } from '@src/shared/studio/product-model'
 import { useEnvironmentStore } from '@src/renderer/src/stores/environment'
@@ -38,8 +37,7 @@ function sample(): MapData {
 async function setup() {
   const api = createFakeApi()
   const calls = vi.fn(() => JSON.stringify({ model: emptyModel(), active: null, expected: null }))
-  api.answer(projectMap.show, () => sample())
-  api.answer(projectMap.hide, () => undefined)
+  api.streams.stream('board.watch-map', () => sample())
   api.answer(studio.model, calls)
   const { wrapper } = mountWithApp(ProjectMapPage, { api, props: {} })
   onTestFinished(() => wrapper.unmount())
@@ -86,7 +84,7 @@ it('öffnet die Ziele über die vorhandenen Wege und lässt eine fehlende Zuordn
   await wrapper.get('.map-details .primary').trigger('click')
   expect(open).toHaveBeenCalledWith('design-studio')
   component.vm.$emit('studio', { stage: 'feature', id: 'no', title: 'Ohne', ideas: [] })
-  api.emit('projectMap.snapshot', sample())
+  api.streams.change('board.watch-map', sample())
   await flushPromises()
   expect(wrapper.get('.map-details').text()).toContain('noch keine Funktion')
   expect(calls).not.toHaveBeenCalled()

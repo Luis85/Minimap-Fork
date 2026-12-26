@@ -1,7 +1,8 @@
 import { createPinia, setActivePinia } from 'pinia'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { defaultConfig } from '@src/shared/workflow/config'
-import type { PublishedWorkflowSnapshot, Ticket } from '@src/shared/workflow/model'
+import { boardChange } from '@src/shared/workflow/board-change'
+import type { Ticket } from '@src/shared/workflow/model'
 import type { SessionTemplate } from '@src/shared/workflow/templates'
 import { feature, session, snapshot, ticket as buildTicket } from '../../../builders'
 import { fakeApi } from '../../../api-module'
@@ -74,26 +75,31 @@ beforeEach(() => {
 })
 
 describe('Lesen des Workflows scheitert (reliability/06)', () => {
-  it('zeigt einen Fehlerstand, wenn `show` abgelehnt wird, statt auf einen Stand zu warten', async () => {
+  it('zeigt einen Fehlerstand, wenn der Strom nicht beginnt, statt auf einen Stand zu warten', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     workflow.snapshot = undefined
-    fakeApi().workflow.show.mockRejectedValue(new Error('Konfiguration nicht lesbar'))
+    fakeApi().streams.stream('board.watch', () => ({ reason: 'operation-failed' }))
+    vi.useFakeTimers({ toFake: ['setTimeout'] })
+    onTestFinished(() => void vi.useRealTimers())
     useWorkflowBoardStore().follow()
-    await flush()
+    await vi.advanceTimersByTimeAsync(0)
     expect((workflow.snapshot as { problem?: string } | undefined)?.problem).toBe('unreadable')
   })
 })
 
 const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve))
 
-describe('Zähler des Stands (architecture/82)', () => {
-  it('ein Stand mit älterer revision, der nach einem neueren ankommt, ändert nichts', () => {
+describe('Stand und Änderungen (workflow-board/71)', () => {
+  it('setzt eine Änderung auf den Stand davor; ein unverändertes Ticket bleibt dasselbe Objekt', async () => {
+    fakeApi().streams.stream('board.watch', () => snapshot({ tickets: [ticket('01'), ticket('02')] }))
     useWorkflowBoardStore().follow()
-    const deliver = fakeApi().workflow.onSnapshot.mock.calls[0]![0] as (next: PublishedWorkflowSnapshot) => void
-    deliver({ ...snapshot({ tickets: [ticket('05')] }), revision: 2 })
-    deliver({ ...snapshot({ tickets: [ticket('04')] }), revision: 1 })
-
-    expect(workflow.tickets.map(({ number }) => number)).toEqual(['05'])
+    await flush()
+    const [first] = workflow.tickets
+    const before = snapshot({ tickets: [ticket('01'), ticket('02')] })
+    const after = snapshot({ tickets: [ticket('01'), ticket('05')] })
+    fakeApi().streams.change('board.watch', boardChange(before, after))
+    expect(workflow.tickets.map(({ number }) => number)).toEqual(['01', '05'])
+    expect(workflow.tickets[0]).toBe(first)
   })
 })
 
@@ -185,16 +191,16 @@ describe('Start nach „Neues Ticket“', () => {
       .templatesOf('new-ticket')
       .find(({ id }) => id === 'bauen')!
     const path = '.scratch/alpha/issues/09-t.md'
+    const begun = workflow.snapshot!
+    fakeApi().streams.stream('board.watch', () => begun)
     useWorkflowBoardStore().follow()
+    await flush()
     useWorkflowBoardStore().openCreated(path, 'angelegt', { entry: 'new-ticket', choice: { template: chosen } })
     await flush()
     expect(started).not.toHaveBeenCalled()
-    const deliver = fakeApi().workflow.onSnapshot.mock.calls[0]![0] as (next: PublishedWorkflowSnapshot) => void
-    deliver({
-      ...workflow.snapshot!,
-      revision: 1,
-      tickets: [...workflow.snapshot!.tickets, ticket('09', { status: 'needs-triage' })]
-    })
+    const before = workflow.snapshot!
+    const tickets = [...before.tickets, ticket('09', { status: 'needs-triage' })]
+    fakeApi().streams.change('board.watch', boardChange(before, { ...before, tickets }))
     await flush()
     expect(started).toHaveBeenCalledWith(expect.objectContaining({ prompt: `BAUEN ${path}` }), {
       path,

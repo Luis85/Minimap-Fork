@@ -16,6 +16,10 @@ import { closeBehavior } from '../window-lifecycle'
 import type { Base, Start } from './base'
 import type { ProviderPhase } from './providers'
 
+interface RunningExtensions {
+  running(id: string): boolean
+}
+
 export function composeWindowPhase({ parts, shell, headless, serve, late }: Start, base: Base, core: ProviderPhase) {
   const { platform, files } = parts
   const { appFiles, log, own, broadcast, profile, settings, language, prompts, programs, dialog } = base
@@ -31,20 +35,34 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
       scopeOf,
       (root) => late.get('historyGuard').closing(page, root, closing)
     )
+  /** Welche Kern-Erweiterung läuft; das weiß erst, wer sie startet (`connectExtensions`). */
+  let extensions: RunningExtensions = { running: () => false }
   // Die Dienste je Umgebung (agenten-zugriff/54); sie enden mit ihr, spätestens mit der App.
   const services = own(
     composeEnvironmentServices(
       {
         board: {
-          ...{ board: core.board, boardConfig: core.boardConfig, files },
+          ...{ board: core.board, boardConfig: core.boardConfig, files, appFiles, log },
           registry: { environmentPages: () => late.get('windows').registry.environmentPages() },
           pathPlatform: pathPlatformFor(platform.id)
+        },
+        projectMap: {
+          ...{ board: core.board, boardConfig: core.boardConfig, files, log, localEvents: core.localEvents },
+          costProfile: profile.costs,
+          sources: () => ({
+            list: late.get('sessions'),
+            nativeSessions: late.get('nativeSessions'),
+            git: late.get('git'),
+            autopilot: late.get('autopilot')
+          }),
+          pullRequestsOn: () => extensions.running('pull-requests'),
+          since: (cursor) => core.eventJournal.since(cursor),
+          trackActivity: core.runtimes.trackActivity
         },
         requirementsImport: {
           ...{ board: core.board, boardConfig: core.boardConfig, files, appFiles, log },
           markdownSource: parts.workflowPorts.markdownSource,
           importPlanner: parts.workflowPorts.importPlanner,
-          registry: { environmentPages: () => late.get('windows').registry.environmentPages() },
           pathPlatform: pathPlatformFor(platform.id)
         }
       },
@@ -159,7 +177,10 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
   const diagnostics = parts.diagnostics(appFiles, log)
   // Vor `ready`; die Berichte bleiben auf dem Rechner (reliability/11).
   if (!headless) diagnostics.startCrashReports()
-  return { windows, registry, services, images, agentApi, sandboxes, opener, diagnostics }
+  return {
+    ...{ windows, registry, services, images, agentApi, sandboxes, opener, diagnostics },
+    connectExtensions: (running: RunningExtensions) => void (extensions = running)
+  }
 }
 
 export type WindowPhase = ReturnType<typeof composeWindowPhase>

@@ -240,6 +240,8 @@ export interface RouteDependencies
   sessionServerFiles?: SessionServerFiles | undefined
   /** Das Tor der Agenten-API für Aufrufe aus einem Fenster (agenten-zugriff/43). */
   agentGate: AgentOperationParts['gate']
+  /** Sagt den Diensten der Umgebung, welche Kern-Erweiterung läuft (workflow-board/71). */
+  connectExtensions?: ((extensions: { running(id: string): boolean }) => void) | undefined
   /** Die Läufe mit gültigem Token der Agenten-API (`SessionTokens.runs`). */
   agentRuns?: () => readonly LiveRun[]
 }

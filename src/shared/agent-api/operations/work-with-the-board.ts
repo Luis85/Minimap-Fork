@@ -35,7 +35,7 @@ const revision = v.pipe(v.string(), v.nonEmpty(), v.maxLength(128))
 /** Der Status, den ein Aufrufer setzen darf; `wontfix` entscheidet der Mensch. */
 const status = v.picklist(manualStatuses.filter((one) => one !== 'wontfix'))
 
-/** Ein Feld für alle drei: Ohne Fenster gibt es für das Board nur den Hauptordner. */
+/** Ein Feld für alle drei: Nennt Git die Worktrees nicht, gibt es für das Board nur den Hauptordner. */
 const worktreesKnown = v.boolean()
 
 const MAY_START_RUNS =
@@ -88,8 +88,8 @@ export const boardShow = defineOperation({
     'and the "revision" that board.move-ticket needs; read the file itself for its text. With "feature" (its id) only ' +
     'that feature. "unreadable" lists files that could not be read. "truncated" says what the board leaves out: ' +
     '"features" is true above 500 features, "ticketsOf" names the features with more than 2000 tickets. ' +
-    'Tickets changed in a Git worktree show that version only while "worktreesKnown" is true; it is false until a ' +
-    'Minimap window on your environment has reported them, and then only the main folder counts. ' +
+    'Tickets changed in a Git worktree show that version only while "worktreesKnown" is true; it is false if Git could ' +
+    'not list the worktrees, and then only the main folder counts. ' +
     'not-found: no such feature. board-unavailable: the folder of the tickets is missing or unreadable. ' +
     'reply-too-large: the board does not fit in one reply; ask for one feature. If one feature alone is too large, ' +
     'read its files under "issues" in the folder of the feature instead; without a "revision" from here, only the human ' +
@@ -130,7 +130,7 @@ export const boardCreateTicket = defineOperation({
     ' "overLimit" in the reply means that the file exists, but the board leaves it out (above 2000 ' +
     'tickets in the feature, or 500 features): there is no "revision", and board.move-ticket does not find it. Do not create it again; ' +
     'tell the human.' +
-    ' If "worktreesKnown" in the reply is false, no Minimap window has reported the Git worktrees of your environment: ' +
+    ' If "worktreesKnown" in the reply is false, Git could not list the worktrees of your environment: ' +
     'a number used only in one of them was not seen and may now exist twice.' +
     ' not-found: no such feature in the main folder; one that exists only in a Git worktree or that ' +
     'the board leaves out above 500 features does not count. ' +
@@ -176,7 +176,7 @@ export const boardMoveTicket = defineOperation({
     'Closing, archiving and wontfix, also undoing them, are up to the human.' +
     MAY_START_RUNS +
     ' ready-for-agent says that an agent may build the ticket. ' +
-    'If "worktreesKnown" in the reply is false, no Minimap window has reported the Git worktrees of your environment: ' +
+    'If "worktreesKnown" in the reply is false, Git could not list the worktrees of your environment: ' +
     'the change went to the main folder, and a window that shows the version of a worktree will not show it. ' +
     'not-found: no such ticket. revision-changed: someone changed the file; read the board again and decide anew. ' +
     'column-refused: no such column, or the one of closed tickets. ticket-closed: closed or archived; ' +

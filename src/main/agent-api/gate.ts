@@ -67,10 +67,11 @@ import { refusalFields, type RefusalDetail } from '../../shared/agent-api/refusa
 import type { AbsolutePath } from '../../shared/brands'
 import { untilAborted } from '../../shared/util/until-aborted'
 import { inputBreach } from '../../shared/interactions/reasons'
-import type { McpImage } from '../../shared/mcp/tool-content'
+import { MCP_REPLY_MAX_BYTES, type McpImage } from '../../shared/mcp/tool-content'
 import type { McpToolAsker } from '../ports/mcp-endpoint'
 import type { Disposable } from '../ports/disposable'
 import type { AccessRegister } from './access-register'
+import { hasHolder } from '../../shared/agent-api/caller'
 import { denied, type AccessScope, type AskAccess } from './denied'
 import type { ContributedOperations } from './contributed-operations'
 import { endedStream, openStream, STREAM_BUFFER_BYTES, type StreamElement, type StreamSource } from './operation-stream'
@@ -399,6 +400,8 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
       operation,
       signal,
       bufferBytes: parts.streamBufferBytes ?? STREAM_BUFFER_BYTES,
+      // Die Grenze gilt der Leitung zu einem Agenten; das Fenster zeigt auch ein Board, das größer ist.
+      snapshotBytes: hasHolder(caller) ? MCP_REPLY_MAX_BYTES : undefined,
       open: (until) => handler.open({ ...request, ...onwardOf(operation, caller, until), signal: until, scope }),
       watches: [onChange, ...(contributed ? [contributed.onChange] : [])],
       verdict() {

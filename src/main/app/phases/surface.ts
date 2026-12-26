@@ -115,7 +115,6 @@ export function composeSurface(
       ...{ lifecycle, own, failure, on, startReport, language, pty, menu: parts.menu },
       ...{ hosted, tray, windows, registry, startupStatus, quitting, orphans: sandboxes.orphans },
       schemes: { files, previewTickets, images, userExtensions },
-      workflow: { files, board, boardConfig, appFiles, log },
       ...(serve && {
         served: () =>
           void openServed(serve.folders).then(() =>
