@@ -16,11 +16,19 @@ Der Ereigniskatalog folgt ADR `0027-ereignisse-als-typisierter-strom-mit-journal
 
 ## Abnahmekriterien
 
-- [ ] Der Strom liefert nur Ereignisse des Ordners des Aufrufers und nur die Arten, die der Ereigniskatalog für Aufrufer von außen freigibt; Stufe `see`.
+- [x] Der Strom liefert nur Ereignisse des Ordners des Aufrufers und nur die Arten, die der Ereigniskatalog für Aufrufer von außen freigibt; Stufe `see`.
   - Prüfung: critical · Test mit zwei Ordnern: kein Ereignis des anderen Ordners kommt an · manual
-- [ ] Mit einer Folgenummer holt der Aufrufer Verpasstes aus dem Journal nach; liegt sie zu weit zurück, antwortet der Strom mit `missed` und einer neuen Momentaufnahme.
+  - Beleg: test · `tests/unit/main/agent-api/events/event-handlers.test.ts`: kein Ereignis des anderen Ordners, nur freigegebene Arten, ohne „Sehen“ kein Strom; Datenordner: `entries.platform.test.ts` · 626ebaa6
+- [x] Mit einer Folgenummer holt der Aufrufer Verpasstes aus dem Journal nach; liegt sie zu weit zurück, antwortet der Strom mit `missed` und einer neuen Momentaufnahme.
   - Prüfung: standard · Test mit Journal aus `tests/fakes/` · manual
+  - Beleg: test · `event-handlers.test.ts` mit `memoryJournal`: Nachholen ohne Lücke und Doppeltes, `missed` bei fremder oder zu alter Kennung · 626ebaa6
 - [ ] Das Abonnement läuft ohne Fenster; der leere Platzhalter für den Client `local` in `src/main/app/headless.ts` entfällt.
   - Prüfung: standard · Test im Zusammenbau ohne Fenster · manual
 
 ## Comments
+
+- 2026-12-26 (Bau):
+  - **Operation:** `events.subscribe`, ein Strom mit `see`. Die erste Momentaufnahme nennt den Cursor und mit `after` die verpassten Ereignisse, höchstens eine Seite des Journals (500); waren es mehr, ist der Stand `missed`.
+  - **Freigegebene Arten:** `forCallers` am Katalog; voreingestellt ist zu. Frei sind Sessions, Tickets, Dateien, Umgebung, Workflows, Git, Worktrees, Canvas, Inbox und Pull Requests. Zu bleiben `access.*` (spricht über andere Aufrufer), `extension.*`, `mcp-endpoint.*`, `system-monitor.*`, `terminal.*` und `interactions.*`. Dieselbe Regel gilt für Fenster und Erweiterungen; erweiterungen/54 und 62 entscheiden, was dort dazukommt.
+  - **Grenze:** `session.ended` und `terminal.ended` tragen keine Umgebung und kommen darum bei niemandem an.
+  - **Offen, drittes Kriterium:** Der Strom braucht kein Fenster. Der Platzhalter `local` in `headless.ts` hält noch die Abos von Board, Worktrees und Autopilot in `minimap autopilot`; er fällt, sobald workflow-board/71 und 77 sie an die Umgebung hängen.
