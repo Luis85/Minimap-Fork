@@ -1,13 +1,11 @@
+import type { NativeExtras } from './native-extras'
 import { isClaudeInstance } from '../../shared/accounts/instance'
-import type { ProjectStop } from '../../shared/cli-calls/types'
 import { createRunLogs } from './native-run-logs'
 import type { HandoffRequest } from '../../shared/sessions/native-handoff'
 import type { NativeDraftWrite } from '../../shared/sessions/native-draft'
 import { independentReview } from './independent-review'
 import { randomUUID } from 'node:crypto'
 import { is, parse } from 'valibot'
-import type { InventoryReader } from '../ports/native-inventory'
-import type { FolderFactsReader } from '../ports/native-folder-facts'
 import { folderFactsOf } from './native-folder-facts'
 import { inventoryProvider, type Inventory } from '../../shared/sessions/native-inventory'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
@@ -18,7 +16,6 @@ import { nativeAccess } from './native-access'
 import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-provider'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { NativeFolders } from '../ports/native-folders'
-import type { NativeIndex } from '../ports/native-index'
 import type { NativeHistory } from '../ports/native-history'
 import type { HistoryQuery, HistoryPage } from '../../shared/sessions/provider-history'
 import { nativeOverview } from './native-overview'
@@ -29,27 +26,10 @@ import { nativeCheckpoints } from './native-persistence'
 import type { SessionOwnership } from '../providers'
 import { createNativeConversation, type NativeConversation } from './native-conversation'
 import { nativeObservers } from './native-observer'
-import type { SessionEventSource } from './session-events'
-import type { PromptTextOf } from '../../shared/prompts/text-of'
 import { newEntry, restored, retainTimings, type NativeEntry, type NativeSeed } from './native-store'
 
 type Current = NativeEntry['conversation']
 type Registry = Map<SessionId, NativeConversation>
-/** Was nur der Zusammenbau und einzelne Tests mitgeben: Index, Inventar, Ordnerangaben (57), die Quelle `session.*`. */
-interface NativeExtras {
-  sessionRegister?: import('./session-register').SessionRegister | undefined
-  index?: NativeIndex | undefined
-  readInventory?: InventoryReader | undefined
-  readFolderFacts?: FolderFactsReader | undefined
-  sessions?: Pick<SessionEventSource, 'watchNative'> | undefined
-  /** Die Texte des Katalogs für die unabhängige Prüfung (cli-aufrufe/16). */
-  promptText?: PromptTextOf | undefined
-  /** Anbieter, die zur Laufzeit kommen und gehen: die weiteren Konten (mehrere-konten/04). */
-  laterProvider?: ((id: string) => NativeAgentProvider | undefined) | undefined
-  /** Warum das Konto im Projekt nicht gilt; nur für den Grund einer Ablehnung (mehrere-konten/19). */
-  accountStop?: ((root: string, instanceId: string, cwd?: string) => ProjectStop | undefined) | undefined
-}
-
 export function createNativeSessions(
   store: NativeHistory,
   primary: NativeAgentProvider,

@@ -1,6 +1,6 @@
 /** Die alten Dateien sind die Sicherung. Der zweite Start schreibt keine neue Fassung. */
 import { expect, it, vi } from 'vitest'
-import legacy from '../../../../../fixtures/session-register/legacy.json'
+import legacy from '@fixtures/session-register/legacy.json'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { jsonProfile } from '@src/main/adapters/app-data/profile'
 import { createSessionRegister } from '@src/main/sessions'
