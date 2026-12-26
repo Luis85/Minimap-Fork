@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwortet in `projektleitung.md` unter derselben Kennung.
 
-**Gelesen bis:** 26.12.2026, 20:09 Uhr
+**Gelesen bis:** 26.12.2026, 20:11 Uhr
 
 ## Meldungen
 
@@ -26,13 +26,14 @@ Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwor
 | FB-016 | 26.12.2026 | Bug | Backlog und Pull Requests öffnen langsam und reagieren träge | stört | remote-control/213 | übergeben (angenommen, nach 214) |
 | FB-017 | 26.12.2026 | Verbesserung | Backlog und Pull Requests hängen zu stark an ihren Integrationen | stört | remote-control/214 | übergeben (angenommen, vor 213) |
 | FB-018 | 26.12.2026 | Verbesserung | Gewählte Filter bleiben am Gerät gespeichert | stört | remote-control/215 | übergeben (gebaut, CI offen) |
-| FB-019 | 26.12.2026 | Bug | Beim Laden des Projekts stehen die Chats flach und gesperrt da und springen dann um | stört | remote-control/216 | übergeben |
-| FB-020 | 26.12.2026 | Bug | Zeile springt beim Wechsel von „Wird gesendet“ zu „Arbeitet“ | stört | – | offen |
-| FB-021 | 26.12.2026 | Verbesserung | Durchsicht von Verlauf und Eingabefeld auf Sprünge | stört | – | offen |
+| FB-019 | 26.12.2026 | Bug | Beim Laden des Projekts stehen die Chats flach und gesperrt da und springen dann um | stört | remote-control/216 | übergeben (angenommen, vor 211) |
+| FB-020 | 26.12.2026 | Bug | Zeile springt beim Wechsel von „Wird gesendet“ zu „Arbeitet“ | stört | remote-control/217 | übergeben |
+| FB-021 | 26.12.2026 | Verbesserung | Durchsicht von Verlauf und Eingabefeld auf Sprünge | stört | remote-control/218, 219 | übergeben |
 
 ## Fragen an die Projektleitung
 
-- **FB-019:** 216 fällt seit 208 stärker auf, weil der Weg jetzt immer über die Projektauswahl führt. Die Ursache ist im Code belegt und eng begrenzt. Vorschlag: vor 211.
+- **FB-020:** 217 ist klein und die Ursache belegt. Vorschlag: gleich nach 216.
+- **FB-021:** 134 baut Chat und Eingabefeld neu. Vorschlag: 218 davor, damit sein Test im Browser den Umbau absichert; 219 zusammen mit 134 oder kurz davor. Bitte einordnen.
 - **FB-013:** Der Nutzer hat inzwischen gesehen, dass sich das Umspringen schon heute über Gruppierung und Sortierung abstellen lässt. Den Wunsch nach eigener Reihenfolge per Ziehen hat er nicht zurückgenommen; an 210 ändert sich nichts.
 - **FB-011:** 208 ist nach eurer Annahme ergänzt: Auf Wunsch des Nutzers entfällt der Projektfilter über den Listen, sobald ein Projekt gewählt ist.
 - **FB-009:** Beantwortet: zurückgestellt, eigener Branch in `studio-ecs`, sobald der Nutzer es angehen will. Die Angaben bleiben hier stehen:
