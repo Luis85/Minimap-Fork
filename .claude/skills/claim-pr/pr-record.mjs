@@ -16,7 +16,7 @@
 // Den Datensatz findet das Skript über --id, die GitHub-Nummer, den Branch eines noch nicht verknüpften Datensatzes
 // oder die Markierung `<!-- minimap-pr: <id> -->` in der Beschreibung; sonst legt es ihn an. Felder, die ein Schritt
 // nicht setzt, bleiben, ebenso die Abschnitte „## Kommentare“, „## Übergaben“ und „## Mitarbeit“; „## Kommentare auf
-// GitHub“ spiegelt die Kommentare neu.
+// GitHub“ spiegelt die Kommentare neu. Ein YAML-Kommentar im Kopf bleibt bei seinem Feld oder Listeneintrag.
 // Eine Datei, die sich nicht lesen lässt oder deren Fassung das Skript nicht kennt (4 schreibt nur Minimap), bleibt, wie
 // sie ist; stderr nennt sie mit Grund. Meint der Aufruf sie, scheitert er und legt keine zweite Akte daneben an, für ihren
 // Branch auch mit --new nicht. Ist ihr Branch nicht lesbar, legt --new trotzdem an und nennt sie, außer der gewünschte
@@ -135,7 +135,7 @@ function write(meta, description, sections, mirror, previous) {
   if (!/^[a-z0-9][\w.-]*$/i.test(meta.id ?? '')) fail(`${previousFile ?? file}: „${meta.id}“ ist keine ID einer Akte`)
   if (file !== previousFile && existsSync(file))
     fail(`${file}: ${readRecordFile(file).parsed.reason ?? 'Hier steht schon eine andere Akte'}`)
-  const text = readable(previousFile ?? file, renderRecord(meta, description, sections, mirror))
+  const text = readable(previousFile ?? file, renderRecord(meta, description, sections, mirror, previous?.text))
   save({ file, text, before: previous?.bytes, from: previousFile })
   return file
 }

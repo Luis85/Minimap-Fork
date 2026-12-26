@@ -101,7 +101,13 @@ export declare function addLine(sections: string, section: string, line: string)
 export declare function mirrorOf(
   comments: { author?: { login?: string }; body?: string; createdAt?: string; url?: string }[] | undefined
 ): string
-export declare function renderRecord(meta: PrMeta, description: string, sections: string, mirror?: string): string
+export declare function renderRecord(
+  meta: PrMeta,
+  description: string,
+  sections: string,
+  mirror?: string,
+  previous?: string
+): string
 export declare function findRecord<R extends { meta: PrMeta }>(
   records: R[],
   key: { id?: string; number?: number; branch?: string; marker?: string | null }
