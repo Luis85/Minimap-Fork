@@ -5,13 +5,14 @@ import { fakePtyPort } from '@tests/fakes/pty'
 import { createNativeFolders } from '@src/main/git'
 import { parse } from 'valibot'
 import { catalogSessionCommands } from '@src/main/app/catalog-session-commands'
-import { createSessionRegister, type NewSessionDependencies } from '@src/main/sessions'
+import { createSessionRegister } from '@src/main/sessions'
 import { createSessionOwnership } from '@src/main/providers'
 import { sessionsStart } from '@src/shared/agent-api/operations/manage-sessions'
 import { absolutePath } from '@src/shared/brands'
 import { catalogueTexts } from '@src/shared/prompts/text-of'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
 import { nativeAppData, testSessions } from '@tests/fakes/native-app-data'
+import { dependencies, noWorktrees } from '../sessions/new-session-fakes'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { sid } from '@tests/fakes/session-id'
 
@@ -63,35 +64,43 @@ function setup(blocked = false) {
   const link = vi.fn().mockResolvedValue({ value: true })
   const place = vi.fn().mockResolvedValue({ value: { worktree: '/tree' } })
   const prepare = vi.fn().mockResolvedValue({ ok: true })
+  const run = vi.fn(async () => ({ stdout: 'backgrounded · e122b841', stderr: '', exitCode: 0 }))
+  const base = dependencies(run, async () => sid('background'))
   const commands = catalogSessionCommands({
     dependencies: {
+      ...base,
       platform: { id: 'linux' },
       terminals,
+      files: memoryFiles({ README: 'hi' }),
       worktrees: {
+        ...noWorktrees(),
         rootsOf: () => ['/tree'],
-        locationFolderOf: () => undefined,
-        agentWorktreeOf: async () => ({}),
-        create: async () => ({ path: '/tree' }),
-        prepare,
-        markPrepared: vi.fn()
-      },
-      files: memoryFiles({ README: 'hi' })
-    } as unknown as NewSessionDependencies,
+        create: vi.fn().mockResolvedValue({ path: '/tree' }),
+        prepare
+      }
+    },
     native,
     ownership,
     book,
     folders,
-    providers: { resolve: () => ({ instanceId: 'fake', native: provider, terminal }) },
     terminals,
+    providers: {
+      resolve: (instanceId) => ({
+        instanceId,
+        native: provider,
+        terminal:
+          instanceId === 'claude' ? { strategy: 'background', jobs: vi.fn() as never, availability: vi.fn() } : terminal
+      })
+    },
     rename: {} as Parameters<typeof catalogSessionCommands>[0]['rename'],
     sessions: { sessionHistory, cwdInEnvironment: async () => root },
     pulls: () => ({ place, link }),
     promptText: catalogueTexts('de')
   })
-  const launch = (source?: string) =>
+  const launch = (source?: string, extra: object = {}) =>
     commands.start(
       root,
-      parse(sessionsStart.input, { kind: 'native', provider: 'fake', prompt: 'Hallo', source }),
+      parse(sessionsStart.input, { kind: 'native', provider: 'fake', prompt: 'Hallo', source, ...extra }),
       new AbortController().signal
     )
   const direct = (extra: object = {}) =>
@@ -100,7 +109,21 @@ function setup(blocked = false) {
       parse(sessionsStart.input, { kind: 'terminal', provider: 'fake', prompt: '--erster Auftrag', ...extra }),
       new AbortController().signal
     )
-  return { link, prepare, commands, book, launch, start, accountStop, sessionHistory, direct, ptys, terminals, folders }
+  return {
+    run,
+    link,
+    prepare,
+    commands,
+    book,
+    launch,
+    start,
+    accountStop,
+    sessionHistory,
+    direct,
+    ptys,
+    terminals,
+    folders
+  }
 }
 
 it('startet ohne Fenster, führt das Gespräch im Register, benennt es um und beendet es', async () => {
@@ -181,4 +204,25 @@ it('vergibt bei gleichzeitigem Start genau eine PTY', async () => {
   expect(results.filter((result) => 'value' in result)).toHaveLength(1)
   expect(results).toContainEqual({ reason: 'session-busy' })
   expect(ptys.spawned).toHaveLength(1)
+})
+
+it('bereitet den neuen Worktree vor und verknüpft den Chat im bestehenden PR-Worktree', async () => {
+  const { launch, prepare, link, book } = setup()
+  const first = await launch(undefined, { worktree: { base: 'main', short: 'demo' } })
+  if ('reason' in first) throw Error(first.reason)
+  expect(book.get(parse(sessionsStart.output, first.value).session)?.place.cwd).toBe('/tree')
+  expect(prepare).toHaveBeenCalledOnce()
+  const reply = await launch(undefined, { pullRequest: 'pr1' })
+  if ('reason' in reply) throw Error(reply.reason)
+  expect(link).toHaveBeenCalledWith({ root, id: 'pr1', session: reply.value.session })
+  expect(book.get(parse(sessionsStart.output, reply.value).session)?.place.cwd).toBe('/tree')
+  expect(prepare).toHaveBeenCalledOnce()
+})
+it('übergibt den Prompt beim Hintergrundstart als Argument', async () => {
+  const { launch, run } = setup()
+  expect(run).not.toHaveBeenCalled()
+  expect(await launch(undefined, { kind: 'terminal', provider: 'claude' })).toMatchObject({
+    value: { session: 'background' }
+  })
+  expect(run.mock.calls.flat()).toContainEqual(['--bg', '--', 'Hallo '])
 })

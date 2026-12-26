@@ -67,4 +67,8 @@ Teillieferung `9c005e436b` mit Register, Backend-Meldungen, Profilumzug, Schreib
 
 Die Leseoperationen (72) sind im Katalog. Zu den acht Befunden auf 9c005e436b wurden Neustart und Abgleich, unbekannter Status, Anhängen externer Sessions, Sicherung defekter Dateien, nachträgliche Übernahme fehlender Bindungen, gemeinsame Profilsperre, frische Abmeldeprüfung und Regelverstöße bearbeitet. Ein gespeicherter freier nativer Verlauf oder ein bestätigtes Terminalende löst die Sperre. Ein unterbrochener Lauf ohne Nachweis bleibt unklar.
 
-Offen bleiben insbesondere der Nachweis mit einem überlebenden Prozess (74), die produktive Warteschlange und Zaunprüfung, Gerätezugriff (agenten-zugriff/49), Schreiboperationen, direkte PTYs und Autopilot. Gezielt unter Linux geprüft. Gesamtprüfung, vollständige E2E, Windows und macOS stehen aus.
+Die Warteschlange prüft die Schreibberechtigung vor der Zustellung. Bei synchroner Bestätigung des Abbruchs kommt der Besitzer vor dem nächsten Agenten zum Zug (71). Das Register begrenzt ungeschützte beendete Einträge (68). Der Umzug erfasst auch geänderte Anbieterkennungen (70). Ein abgelöster Prozess blieb beim erneuten Öffnen des Profils unter Linux bis zur Endmeldung gesperrt (74).
+
+Start, Umbenennen und Ende sind im Katalog (73). Unter Linux startete ein Client über `minimap serve --folder` einen nativen Chat mit Ersatzanbieter, las ihn aus der Liste und beendete ihn ohne Fenster.
+
+Offen bleiben der Gerätezugriff (agenten-zugriff/49), die Live-Prüfung zu 74, direkte PTYs und Autopilot. Gesamtprüfung, vollständige E2E, Windows und macOS stehen aus.
