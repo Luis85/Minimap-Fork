@@ -10,14 +10,15 @@
  *   `invalid-manifest`, ebenso eine Endung in `contributes.paneKinds`, die der Kern belegt (erweiterungen/24). Eine
  *   `id` des Kerns: `reserved-id`. Eine `minAppVersion` neuer als die App:
  *   `incompatible-version`. Der Rest der App läuft weiter; ein Zustand, nie ein Wurf.
- * - Aus dem Ordner startet nichts ohne Vertrauen: `untrusted`. Ob dem Ordner vertraut wird, entscheidet danach der
- *   Lader mit dem Inhalts-Hash (`./trust.ts`, erweiterungen/11).
+ * - Von keinem Ort startet etwas ohne Vertrauen: `untrusted`. Ob vertraut wird, entscheidet danach der Lader mit dem
+ *   Inhalts-Hash (`./trust.ts`, erweiterungen/11, 97). Der Vorrang fragt nicht danach: Eine nicht vertraute Kopie der
+ *   Nutzerdaten macht der des Ordners keinen Platz.
  */
 import type { FailureReason } from '../plugins/failure'
 import { compareVersions } from '../util/semver'
 import { readManifest, type ExtensionManifest } from './manifest'
 
-/** Warum erneut gefragt wird: neu im Ordner oder seit dem Vertrauen geändert (Q7). */
+/** Warum erneut gefragt wird: seit dem Vertrauen neu am Ort oder geändert (Q7). */
 type TrustChange = 'new' | 'changed'
 
 /** Woher eine Nutzer-Erweiterung kommt: Nutzerdaten oder der Ordner der Umgebung. */
@@ -35,7 +36,7 @@ export interface FoundExtension {
 export type LoadState =
   | { readonly kind: 'ready' }
   /**
-   * Aus einem Ordner, dem (noch) nicht vertraut wird (Q7, erweiterungen/11). `change`, wenn dem Ordner schon vertraut
+   * (Noch) nicht vertraut (Q7, erweiterungen/11, 97). `change`, wenn dem Ordner bzw. den Nutzerdaten schon vertraut
    * wurde: `new` kam seitdem hinzu, `changed` hat einen anderen Inhalt. Beim ersten Mal ohne.
    */
   | { readonly kind: 'untrusted'; readonly change?: TrustChange | undefined }
@@ -50,7 +51,7 @@ export interface UserExtension {
   readonly state: LoadState
   /** Das gelesene Manifest, wenn es gültig ist (auch bei `reserved-id` und `incompatible-version`). */
   readonly manifest?: ExtensionManifest
-  /** Aus dem Ordner: der Hash über ihren Inhalt, an den das Vertrauen gebunden ist (Q7, erweiterungen/11). */
+  /** Der Hash über ihren Inhalt, an den das Vertrauen gebunden ist (Q7, erweiterungen/11). */
   readonly hash?: string
   /** Aus dem Ordner und vertraut: die Umgebung in der Adresse ihrer Dateien (`extensionUrl`, erweiterungen/11). */
   readonly scope?: string
@@ -100,12 +101,7 @@ function resolveOne(found: FoundExtension, rules: Rules): UserExtension {
   if (takesReservedFile(manifest, rules.reservedFiles ?? [])) return failed('invalid-manifest', manifest)
   if (rules.reserved.includes(manifest.id)) return failed('reserved-id', manifest)
   if (newerThan(manifest.minAppVersion, rules.appVersion)) return failed('incompatible-version', manifest)
-  return {
-    id: manifest.id,
-    place: found.place,
-    state: found.place === 'user' ? { kind: 'ready' } : { kind: 'untrusted' },
-    manifest
-  }
+  return { id: manifest.id, place: found.place, state: { kind: 'untrusted' }, manifest }
 }
 
 /** Was aus den gefundenen Ordnern wird: erst die Nutzerdaten, dann der Ordner, je nach `id`. */

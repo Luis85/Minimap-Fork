@@ -12,6 +12,7 @@ import { host } from '../support/driver.mjs'
 import { e2eRoot, expect, inPage, test } from '../support/harness.mjs'
 import { endpointToken, freePort } from '../support/mcp-endpoint.mjs'
 import { nordlicht } from '../support/nordlicht.mjs'
+import { trustUserExtensions } from '../support/user-extension-trust.mjs'
 import { project } from '../support/shared.mjs'
 import { setSettings } from '../support/start-state.mjs'
 
@@ -57,6 +58,7 @@ nordlicht(({ openProject }) => {
         await mkdir(join(extension, 'dist'), { recursive: true })
         await writeFile(join(extension, 'extension.json'), JSON.stringify(manifest))
         await writeFile(join(extension, 'dist', 'renderer.js'), 'export default {}')
+        await trustUserExtensions()
         await openProject()
         // Den Entwicklermodus gibt es mit der Erweiterungs-Entwicklung, standardmäßig aus (erweiterungen/32).
         await setSettings({ pluginSwitches: { 'extension-development': 'on' } })

@@ -4,29 +4,29 @@
  * die Manifeste und entscheidet mit `resolveExtensions` über Vorrang, reservierte IDs und `minAppVersion`. Code der
  * Erweiterungen läuft hier nicht (Q17).
  *
- * Aus einem Ordner startet eine Erweiterung erst, wenn ihm vertraut wird, gebunden an den Hash über ihren Inhalt
- * (erweiterungen/11, Q7, `./extension-trust.ts`): Sonst steht sie als „nicht vertraut“, mit „neu“ oder „geändert“,
- * wenn dem Ordner schon vertraut wurde. Eine vertraute bekommt die Kennung ihrer Umgebung (`scope`) für ihre Adressen.
+ * Eine Erweiterung startet erst, wenn ihr vertraut wird, gebunden an den Hash über ihren Inhalt (`./extension-trust.ts`,
+ * Q7): aus einem Ordner je Umgebung (erweiterungen/11), aus den Nutzerdaten für das ganze Profil (erweiterungen/97,
+ * E227), auch ohne Fenster. Sonst steht sie als „nicht vertraut“, mit „neu“ oder „geändert“, wenn dem Ort schon vertraut
+ * wurde. Eine vertraute aus einem Ordner bekommt die Kennung ihrer Umgebung (`scope`) für ihre Adressen.
  *
  * Das Protokoll `minimap-extension:` (`respond`) liefert Dateien nur von Erweiterungen, die bereit sind, aus der
- * letzten Lesung: aus den Nutzerdaten (`<id>`) und aus vertrauten Ordnern (`<id>.<scope>`), dort nur Dateien, deren
+ * letzten Lesung: aus den Nutzerdaten (`<id>`) und aus vertrauten Ordnern (`<id>.<scope>`), und nur Dateien, deren
  * Bytes noch den Hash der Lesung haben. In Bündeln biegt es die Importe von `vue`, `pinia` und
  * `@minimap/extension-api` auf die Module des Hosts um (Q14).
  *
  * Den Haupt-Teil (`main` im Manifest) startet der Erweiterungs-Host-Prozess (erweiterungen/12): `mainParts` gibt ihm
- * den Code der bereiten aus den Nutzerdaten und den vertrauten aus den Ordnern, dort nur Bytes mit dem Hash der Lesung.
+ * den Code der bereiten von beiden Orten, nur Bytes mit dem Hash der Lesung.
  * Im abgesicherten Start (`safeMode`, Q23) läuft von Nutzern nichts: Die Liste zeigt sie als `safe-mode`, das Protokoll
  * liefert ihre Dateien nicht, und es gibt keinen Haupt-Teil.
  *
  * Ein Ordner zählt nur, solange ein Fenster ihn zeigt: `release` beim Schließen vergisst seine Kennung und seine
  * vertrauten Erweiterungen (das Protokoll liefert nichts mehr, der Host beendet ihre Haupt-Teile beim nächsten
  * Abgleich); eine Lesung ohne Fenster (`remember: false`, Werkzeuge) legt nichts an. Nimmt der Nutzer das Vertrauen
- * zurück oder gibt es, während eine Lesung läuft, schreibt sie ihren alten Stand nicht zurück (Generation je Ordner).
+ * zurück oder gibt es, während eine Lesung läuft, schreibt sie ihren alten Stand nicht zurück (Generation je Ort).
  *
  * Ausnahme von der Vertrauensfrage (erweiterungen/13, Q36; seit erweiterungen/32 die Fähigkeit `trust-exemption`
  * über `exempt`): Eine Erweiterung, deren Ordner sie deckt (der Entwicklungsordner, genau dieser, nie einer darunter),
- * trägt die Marke `development`. Aus einem Ordner der Umgebung ist sie dann ohne Vertrauensfrage bereit, denn nach
- * jedem Bau ändert sich ihr Hash. Sonst bleibt alles gleich: Gelesen wird wie sonst, und das Protokoll liefert nur
+ * trägt die Marke `development` und ist ohne Vertrauensfrage bereit, denn nach jedem Bau ändert sich ihr Hash. Sonst bleibt alles gleich: Gelesen wird wie sonst, und das Protokoll liefert nur
  * Bytes mit dem Hash der letzten Lesung. Ohne Anbieter oder außerhalb fragt die Vertrauensfrage wie immer; ändert sich
  * der Anbieter, nimmt `exemptionChanged` jede so ausgelieferte Erweiterung sofort zurück.
  */
@@ -39,7 +39,7 @@ import {
 } from '../../../shared/extension-api/discover'
 import { hostedImports, SHARED_HOST, sharedModuleSource, targetOf } from '../../../shared/extension-api/hosting'
 import { MANIFEST_BYTES, MANIFEST_FILE, type ExtensionManifest } from '../../../shared/extension-api/manifest'
-import { trustState, type TrustedHashes } from '../../../shared/extension-api/trust'
+import { trustState, USER_DATA, type TrustedHashes, type TrustOwner } from '../../../shared/extension-api/trust'
 import { parsedJson } from '../../../shared/workflow/repo-config'
 import type { ExtensionProfile } from '../../ports/extension-profile'
 import type { SchemeResponse } from '../../ports/app-shell'
@@ -70,7 +70,7 @@ interface Options {
   reserved: readonly string[]
   /** Die Endungen, die Nutzer nicht als Inhaltsart belegen (erweiterungen/24); ohne keine. */
   reservedFiles?: readonly string[]
-  /** Wo das Vertrauen je Ordner steht (erweiterungen/11). */
+  /** Wo das Vertrauen je Ordner und für die Nutzerdaten steht (erweiterungen/11, 97). */
   data: ExtensionProfile
   /** Abgesicherter Start (Q23, erweiterungen/12): nichts von Nutzern läuft. */
   safeMode?: boolean
@@ -101,17 +101,17 @@ export interface UserExtensions {
   release(environment: AbsolutePath): void
   /** Die Antwort des Schemas `minimap-extension:`. */
   respond(url: string): Promise<SchemeResponse>
-  /** Vertraut dem Ordner `environment` mit den bestätigten Hashes der Liste (erweiterungen/11). */
-  trust(environment: AbsolutePath, confirmed: TrustedHashes): SaveResult
+  /** Vertraut dem Ordner einer Umgebung oder den Nutzerdaten mit den bestätigten Hashes der Liste (erweiterungen/11, 97). */
+  trust(owner: TrustOwner, confirmed: TrustedHashes): SaveResult
   /**
-   * Nimmt das Vertrauen für den Ordner zurück; seine Dateien liefert das Protokoll sofort nicht mehr. Lässt sich das
+   * Nimmt das Vertrauen für den Ordner oder die Nutzerdaten zurück; ihre Dateien liefert das Protokoll sofort nicht mehr. Lässt sich das
    * nicht speichern, bleibt alles, wie es war. Code, den ein Fenster schon lud, endet erst mit dessen Neuladen: Die
    * Route ruft dies darum über `PageReload` (`windows/reload-pages.ts`, erweiterungen/96).
    */
-  revokeTrust(environment: AbsolutePath): SaveResult
+  revokeTrust(owner: TrustOwner): SaveResult
   /**
    * Die Haupt-Teile der letzten Lesungen für den Erweiterungs-Host-Prozess (erweiterungen/12): aus den Nutzerdaten
-   * jede bereite mit `main`, aus jedem gelesenen Ordner jede vertraute, nur mit Bytes vom Hash der Lesung.
+   * und jedem gelesenen Ordner jede vertraute mit `main`, nur mit Bytes vom Hash der Lesung.
    */
   mainParts(): Promise<MainPart[]>
   /** Die Instanz von `id` für ein Fenster mit dem Ordner `environment`: Nutzerdaten vor Ordner (Q16). */
@@ -143,14 +143,18 @@ export function createUserExtensions(options: Options): UserExtensions {
   const { files, userFolder, appVersion, reserved, reservedFiles = [], data } = options
   const { safeMode = false, exempt: covers = NEVER_EXEMPT } = options
   const trust = createExtensionTrust({ files, data })
-  /** Die bereiten Erweiterungen der letzten Lesung aus den Nutzerdaten, je `id`. */
-  let ready = new Map<string, UserExtension>()
+  /** Was die Nutzerdaten nach der letzten Lesung ausliefern, je `id` in der Folge der Liste, und alle dort. */
+  let ready: ReadonlyMap<string, Served> = new Map()
+  let userPresent: readonly string[] = []
+  /** Lesungen beginnen in der Folge der Nummern; eine ältere, die später fertig wird, gilt nicht mehr. */
+  let readings = 0
+  let newest = 0
   /** Je Umgebung ihre Kennung in den Adressen, vergeben beim ersten Lesen; nie zweimal dieselbe. */
   const scopes = new Map<AbsolutePath, string>()
   let lastScope = 0
-  /** Je Umgebung, wie oft sich ihr Vertrauen änderte: Eine Lesung von vorher schreibt nichts zurück. */
-  const generations = new Map<AbsolutePath, number>()
-  const changed = (environment: AbsolutePath) => generations.set(environment, (generations.get(environment) ?? 0) + 1)
+  /** Je Ort, wie oft sich sein Vertrauen änderte: Eine Lesung von vorher schreibt nichts zurück. */
+  const generations = new Map<TrustOwner, number>()
+  const changed = (owner: TrustOwner) => generations.set(owner, (generations.get(owner) ?? 0) + 1)
   /** Je Kennung die Umgebung, ihre vertrauten Erweiterungen der letzten Lesung und alle Erweiterungen dort. */
   const folders = new Map<
     string,
@@ -174,34 +178,66 @@ export function createUserExtensions(options: Options): UserExtensions {
   /** Was der vertraute Ordner mit der Kennung `scope` für `id` ausliefert. */
   const servedIn = (scope: string | undefined, id: string) => (scope ? folders.get(scope)?.ready.get(id) : undefined)
 
-  /** Die Erweiterungen des Ordners nach dem Vertrauen: bereit nur mit vertrautem Hash (Q7). */
+  /**
+   * Die Erweiterungen eines Orts nach dem Vertrauen: bereit nur mit vertrautem Hash (Q7), was sie ausliefern in der
+   * Folge der Liste. Die des anderen Orts bleiben, wie sie sind.
+   */
+  async function judged(at: Place, resolved: readonly UserExtension[]) {
+    const trusted = trust.trusted(at.owner)
+    const pairs = await Promise.all(
+      resolved.map(async (one): Promise<{ one: UserExtension; served?: Served }> => {
+        if (one.place !== at.place || one.state.kind !== 'untrusted') return { one }
+        const folder = childEntry(at.folder, one.id)
+        const content = folder && (await trust.contentOf(at.root, folder))
+        if (!content) return { one: { ...one, state: { kind: 'failed', reason: 'load-failed' } } }
+        // Im Entwicklungsordner ohne Frage (Q36); gelesen und ausgeliefert wird wie sonst.
+        const exempt = covers(one.id, at.environment)
+        const state = exempt ? ({ kind: 'ready' } as const) : trustState(one.id, content.hash, trusted)
+        const marks = marksOf(state.kind === 'ready' ? at.scope : undefined, exempt)
+        const listed = { ...one, state, hash: content.hash, ...marks }
+        return state.kind === 'ready'
+          ? { one: listed, served: { ...content, manifest: one.manifest, exempt } }
+          : { one: listed }
+      })
+    )
+    return {
+      listed: pairs.map(({ one }) => one),
+      served: new Map(pairs.flatMap(({ one, served }) => (served ? [[one.id, served] as const] : [])))
+    }
+  }
+
+  const presentAt = (place: ExtensionPlace, listed: readonly UserExtension[]) =>
+    listed.filter((one) => one.place === place).map(({ id }) => id)
+
+  /** Die Nutzerdaten nach dem Vertrauen des Profils (erweiterungen/97); mit oder ohne Fenster gleich. */
+  async function withUserTrust(resolved: readonly UserExtension[], reading: number): Promise<UserExtension[]> {
+    const generation = generations.get(USER_DATA)
+    const at: Place = { place: 'user', owner: USER_DATA, root: userFolder, folder: ROOT_ENTRY }
+    const { listed, served } = await judged(at, resolved)
+    // Inzwischen vertraut, zurückgenommen oder die Ausnahme geändert: noch einmal mit dem neuen Stand.
+    if (generations.get(USER_DATA) !== generation) return withUserTrust(resolved, reading)
+    if (reading > newest) {
+      newest = reading
+      ready = served
+      userPresent = presentAt('user', listed)
+    }
+    return listed
+  }
+
+  /** Dazu die des Ordners nach seinem Vertrauen. */
   async function withTrust(
     environment: AbsolutePath,
     resolved: readonly UserExtension[],
     remember: boolean
   ): Promise<UserExtension[]> {
     const generation = generations.get(environment)
-    const trusted = trust.trusted(environment)
     const scope = remember ? scopeOf(environment) : scopeKnown(environment)
-    const served = new Map<string, Served>()
-    const listed = await Promise.all(
-      resolved.map(async (one): Promise<UserExtension> => {
-        if (one.place !== 'folder' || one.state.kind !== 'untrusted') return one
-        const folder = childEntry(IN_FOLDER, one.id)
-        const content = folder && (await trust.contentOf(environment, folder))
-        if (!content) return { ...one, state: { kind: 'failed', reason: 'load-failed' } }
-        // Im Entwicklungsordner ohne Frage (Q36); gelesen und ausgeliefert wird wie sonst.
-        const exempt = covers(one.id, environment)
-        const state = exempt ? ({ kind: 'ready' } as const) : trustState(one.id, content.hash, trusted)
-        if (state.kind === 'ready') served.set(one.id, { ...content, manifest: one.manifest, exempt })
-        return { ...one, state, hash: content.hash, ...marksOf(state.kind === 'ready' ? scope : undefined, exempt) }
-      })
-    )
+    const at: Place = { place: 'folder', owner: environment, root: environment, folder: IN_FOLDER, environment, scope }
+    const { listed, served } = await judged(at, resolved)
     // Inzwischen vertraut oder zurückgenommen: noch einmal mit dem neuen Stand, solange ein Fenster den Ordner zeigt.
     if (generations.get(environment) !== generation)
       return scopes.has(environment) ? withTrust(environment, resolved, remember) : listed
-    const present = listed.filter(({ place }) => place === 'folder').map(({ id }) => id)
-    if (scope) folders.set(scope, { root: environment, ready: served, present })
+    if (scope) folders.set(scope, { root: environment, ready: served, present: presentAt('folder', listed) })
     return listed
   }
 
@@ -218,24 +254,26 @@ export function createUserExtensions(options: Options): UserExtensions {
     )
   }
 
-  /** Eine Datei aus einem vertrauten Ordner: nur, wenn ihre Bytes noch den Hash der Lesung haben. */
-  async function readTrusted(scope: string, id: string, entry: string) {
-    const folder = folders.get(scope)
-    const digest = folder?.ready.get(id)?.digests.get(entry)
-    const path = digest && childEntry(IN_FOLDER, id, ...entry.split('/'))
-    const read = folder && path && (await files.readBytes(folder.root, path, FILE_BYTES))
+  /** Eine Datei einer bereiten Erweiterung an ihrem Ort: nur, wenn ihre Bytes noch den Hash der Lesung haben. */
+  async function readServed(root: AbsolutePath, at: EntryPath, id: string, served: Served | undefined, entry: string) {
+    const digest = served?.digests.get(entry)
+    const path = digest && childEntry(at, id, ...entry.split('/'))
+    const read = path && (await files.readBytes(root, path, FILE_BYTES))
     return read && !('reason' in read) && (await digestOf(read.data)) === digest ? read : undefined
   }
+
+  /** Aus einem vertrauten Ordner. */
+  async function readTrusted(scope: string, id: string, entry: string) {
+    const folder = folders.get(scope)
+    return folder && readServed(folder.root, IN_FOLDER, id, folder.ready.get(id), entry)
+  }
+
+  /** Aus den Nutzerdaten. */
+  const readOwn = (id: string, entry: string) => readServed(userFolder, ROOT_ENTRY, id, ready.get(id), entry)
 
   async function mainOf(key: string, manifest: ExtensionManifest | undefined, read: Promise<Bytes>) {
     const bytes = manifest?.main ? await read : undefined
     return manifest && bytes ? [{ key, id: manifest.id, manifest, code: new TextDecoder().decode(bytes.data) }] : []
-  }
-
-  async function readOwn(id: string, entry: string) {
-    const path = ready.has(id) ? childEntry(ROOT_ENTRY, id, ...entry.split('/')) : undefined
-    const read = path && (await files.readBytes(userFolder, path, FILE_BYTES))
-    return read && !('reason' in read) ? read : undefined
   }
 
   async function serve(id: string, entry: string, scope: string | undefined): Promise<SchemeResponse> {
@@ -252,13 +290,9 @@ export function createUserExtensions(options: Options): UserExtensions {
   return {
     async list(environment, { remember = true } = {}) {
       if (safeMode) return withoutCode(await scanBoth(environment))
-      const resolved = (await scanBoth(environment)).map((one) =>
-        one.place === 'user' && covers(one.id) ? { ...one, development: true as const } : one
-      )
-      ready = new Map(
-        resolved.filter(({ place, state }) => place === 'user' && state.kind === 'ready').map((one) => [one.id, one])
-      )
-      return told(environment ? await withTrust(environment, resolved, remember) : resolved)
+      const reading = ++readings
+      const own = await withUserTrust(await scanBoth(environment), reading)
+      return told(environment ? await withTrust(environment, own, remember) : own)
     },
     release(environment) {
       const scope = scopes.get(environment)
@@ -278,19 +312,21 @@ export function createUserExtensions(options: Options): UserExtensions {
         }
       return serve(target.id, target.entry, target.scope)
     },
-    trust(environment, confirmed) {
-      changed(environment)
-      return told(trust.trust(environment, confirmed, folders.get(scopeOf(environment))?.present ?? []))
+    trust(owner, confirmed) {
+      changed(owner)
+      const present = owner === USER_DATA ? userPresent : folders.get(scopeOf(owner))?.present
+      return told(trust.trust(owner, confirmed, present ?? []))
     },
-    revokeTrust(environment) {
-      const saved = trust.revoke(environment)
+    revokeTrust(owner) {
+      const saved = trust.revoke(owner)
       if ('reason' in saved) return saved
-      changed(environment)
-      folders.delete(scopeOf(environment))
+      changed(owner)
+      if (owner === USER_DATA) ready = new Map()
+      else folders.delete(scopeOf(owner))
       return told(saved)
     },
     async mainParts() {
-      const own = [...ready.values()].map(({ id, manifest }) => mainOf(id, manifest, readOwn(id, manifest?.main ?? '')))
+      const own = [...ready].map(([id, { manifest }]) => mainOf(id, manifest, readOwn(id, manifest?.main ?? '')))
       const trusted = [...folders].flatMap(([scope, { ready: served }]) =>
         [...served].map(([id, { manifest }]) =>
           mainOf(instanceKeyOf({ id, scope }), manifest, readTrusted(scope, id, manifest?.main ?? ''))
@@ -306,13 +342,13 @@ export function createUserExtensions(options: Options): UserExtensions {
     environmentOf: (key) => folders.get(key.split('.')[1] ?? '')?.root,
     manifestOf: (id, environment) => ready.get(id)?.manifest ?? servedIn(scopeKnown(environment), id)?.manifest,
     exemptionChanged() {
+      // Auch ohne ausgelieferte: Eine Lesung, die gerade läuft, rechnete noch mit der alten Ausnahme.
+      changed(USER_DATA)
+      ready = asked(ready)
       for (const [scope, folder] of folders) {
-        if (![...folder.ready.values()].some(({ exempt }) => exempt)) continue
-        const ready = new Map([...folder.ready].filter(([, { exempt }]) => !exempt))
-        folders.set(scope, { ...folder, ready })
         changed(folder.root)
+        folders.set(scope, { ...folder, ready: asked(folder.ready) })
       }
-      // Aus den Nutzerdaten: Die Marke `development` stimmt erst nach der nächsten Lesung wieder.
       told(undefined)
     },
     shownManifests(environment) {
@@ -349,16 +385,29 @@ export function createUserExtensions(options: Options): UserExtensions {
   }
 }
 
-/** Was ein vertrauter Ordner ausliefert: Hash und Datei-Hashes der Lesung, dazu das Manifest für den Haupt-Teil. */
+/** Was eine bereite Erweiterung ausliefert: Hash und Datei-Hashes der Lesung, dazu das Manifest für den Haupt-Teil. */
 type Served = ExtensionContent & {
   readonly manifest?: ExtensionManifest | undefined
   /** Ohne Vertrauensfrage ausgeliefert (`exempt`, erweiterungen/32). */
   readonly exempt?: boolean
 }
 
+/** Ohne die, die nur die Ausnahme von der Vertrauensfrage bereit machte. */
+const asked = (served: ReadonlyMap<string, Served>) => new Map([...served].filter(([, { exempt }]) => !exempt))
+
+/** Ein Ort mit dem, wofür sein Vertrauen gilt; `scope` nur für einen Ordner, den ein Fenster zeigt. */
+interface Place {
+  readonly place: ExtensionPlace
+  readonly owner: TrustOwner
+  readonly root: AbsolutePath
+  readonly folder: EntryPath
+  readonly environment?: AbsolutePath
+  readonly scope?: string | undefined
+}
+
 type Bytes = { readonly data: Uint8Array } | undefined
 
-/** Die Marken einer Erweiterung aus dem Ordner: ihre Kennung, wenn bereit, und `development` im Entwicklungsordner. */
+/** Die Marken einer Erweiterung: die Kennung ihres Ordners, wenn bereit, und `development` im Entwicklungsordner. */
 const marksOf = (scope: string | undefined, exempt: boolean) => ({
   ...(scope && { scope }),
   ...(exempt && { development: true as const })
