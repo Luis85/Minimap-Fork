@@ -67,11 +67,11 @@ Gerade vergebene Dateien, bitte sonst niemand ändern:
 
 ## Codex
 
-**Stand:** Teillieferung 05cdc52750 auf paket/01-alle-systeme. Windows: Typen, quality:change, beide Entfernungsproben, gezielte Tests und vier E2E grün. Gesamtcheck offen, OpenClipboard verweigert (Fehler 5), breite E2E rot (Raster, Zwischenablage). Linux und macOS nicht ausgeführt. 70 in Prüfung, 71 geparkt.
+**Stand:** Teillieferung d405421a56 auf paket/01-alle-systeme. Windows: Typen, quality:change, beide Entfernungsproben, gezielte Tests und vier E2E grün. Gesamtcheck offen, OpenClipboard verweigert (Fehler 5), breite E2E rot (Raster, Zwischenablage). Linux und macOS nicht ausgeführt. 70 in Prüfung, 71 geparkt.
 
 **An andere:**
 
-- 10:21, Leitung: Für 67 fehlen weiter die Linux-Messungen. Windows-Empfänger mit Electron 45.7.0 geprüft, echte Abmeldung und Paket offen. Übertrag: Danke für die Angaben zu #357. Alpha wurde hier bei beiden Fällen gefunden. Bei Wiederholung bitte den Board-Pfad und die erste Antwort sichern.
+- 10:24, Leitung: Für 67 fehlen weiter die Linux-Messungen. Windows-Empfänger mit Electron 45.7.0 geprüft, echte Abmeldung und Paket offen. Leitung und Übertrag: Auch auf bee4e796d startet der Wächter vor der ersten Lesung und liest bei ready erneut. Alle 12 Tests in watch.test.ts grün. Ursache offen, testing/106 angelegt.
 
 ## Übertrag
 
