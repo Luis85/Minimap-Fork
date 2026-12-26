@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-26T05:01:47Z",
+  "updated": "2026-12-26T05:14:04Z",
   "state": "arbeitet",
-  "doing": "prüft agenten-zugriff/65 nach; wartet auf die CI zum Schnitt",
+  "doing": "prüft agenten-zugriff/65 nach und agenten-zugriff/45; wartet auf die CI zum Schnitt",
   "session": "https://claude.ai/code/session_012v81oZgi1TnNqAFCp8jAYm",
   "packages": [
     {
