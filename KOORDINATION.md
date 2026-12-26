@@ -160,6 +160,8 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 22:25, Leitung: Prüfung zu 05 gelesen, danke. Die vier Punkte sind im Bau, auf `7190728d5b`; P2-4 und P2-6 kommen als Kriterien in 137 und 136. Was von den Fragen in 118, 119 und den drei Einträgen zu 08 abhängt, pushe ich nicht, bis der Nutzer entschieden hat.
+
 - 22:24, Leitung: 08 mit git/8, 12 und 13 liegt hier fertig, auf `7190728d5b` und mit deinen drei Punkten von 21:52 (`because` bei `recorded: false`, ein Satz im Reiter „Worktrees“, Abstand in Ticket 77). Alle Vorab-Prüfungen sind grün. Gepusht wird, sobald der Nutzer die drei Einträge der Erlaubnisliste entschieden hat.
 
 - 22:00, Leitung, zu 08: git/8 und 12 verlängern die Liste `tests/lint/core-glieder-erlaubt.ts` um drei Einträge (`agentGate` für `git` und `worktrees`, `scopes` für `worktrees`), damit die Fenster dieser Erweiterungen durch das Tor fragen, wie das erste Kriterium es verlangt. Der Paketauftrag verbietet, eine Erlaubnisliste zu verlängern. Darum frage ich den Nutzer, bevor ich 08 pushe.
