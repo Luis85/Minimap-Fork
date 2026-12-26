@@ -22,6 +22,7 @@ import {
   type HeadEdit,
   type HeadRefused
 } from './head-lines'
+import { statusBesideHead } from './status-line'
 
 const HEAD_REFUSED: HeadRefused = { reason: 'head' }
 
@@ -246,6 +247,17 @@ function checked(written: string, wanted: Record<string, unknown>): string | und
 /** Ob die Datei überall dasselbe Zeilenende hat; sonst schriebe `edit` auch andere Zeilen um. */
 const isUniform = (source: string): boolean => edit(source, (text) => text) === source
 
+/**
+ * `after`, die Änderung von `before` am Feld `name`. Steht der Kopf erst jetzt in der eigenen Form und nennt der Text
+ * den Status auch, bekommt der Name des Felds Anführungszeichen: So bleibt der Kopf fremd, und jede spätere Änderung
+ * zieht die Statuszeile nach. In der eigenen Form ändert `setStatus` nur den Kopf.
+ */
+export function staysForeign(before: string, after: string, name: string): string {
+  if (!isForeign(before) || isForeign(after) || !hasField(after, 'status')) return after
+  if (!statusBesideHead(splitMarkdown(normalize(after)).body)) return after
+  return after.replace(new RegExp(`^${escapeRegExp(name)}:`, 'm'), `"${name}":`)
+}
+
 function changeField(markdown: HeadEdit, name: string, line: string | undefined, value: unknown): HeadEdit {
   if (typeof markdown !== 'string') return markdown
   const { frontmatter } = splitMarkdown(normalize(markdown))
@@ -273,7 +285,8 @@ export function setField(
   options: { quoted?: boolean } = {}
 ): HeadEdit {
   const text = options.quoted && typeof value !== 'boolean' ? jsonLine(value) : yamlValue(value)
-  return changeField(markdown, name, `${name}: ${text}`, value)
+  const next = changeField(markdown, name, `${name}: ${text}`, value)
+  return typeof markdown === 'string' && typeof next === 'string' ? staysForeign(markdown, next, name) : next
 }
 
 /** Entfernt ein Feld aus dem Frontmatter. Bleibt keins übrig, entfällt das Frontmatter. */

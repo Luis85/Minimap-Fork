@@ -10,8 +10,19 @@ import { FEATURE_MARKS, sessionIdsIn, type Feature, type FeatureMark, type Ticke
 import type { CheckPlan } from './check-plan'
 import { IMPORTED_BUCKET, WITHOUT_FEATURE_BUCKET } from './import/bucket'
 import { edit, escapeRegExp, frontmatterField, normalize, readList, splitMarkdown, type HeadEdit } from './head-lines'
-import { fieldReader, hasField, isForeign, readable, removeField, setField, textOf, type FieldReader } from './head'
+import {
+  fieldReader,
+  hasField,
+  isForeign,
+  readable,
+  removeField,
+  setField,
+  staysForeign,
+  textOf,
+  type FieldReader
+} from './head'
 import { criterionMarkdown, headingText } from './new-markdown'
+import { statusInText, statusNote, statusSource, withStatusValue, withStatusWord } from './status-line'
 import { pad, statusLineWord, ticketLocation, UNREAD_BLOCKER } from './ticket-names'
 import {
   COMMENTS_HEADING,
@@ -111,7 +122,7 @@ export function readTicket(path: Ticket['path'], text: string, hash: string): Ti
   const { frontmatter, body } = splitMarkdown(markdown)
   const head = fieldReader(frontmatter)
   const field = (key: string): string => textOf(head.field(key))
-  const statusText = field('status') || legacyField(body, 'Status') || ''
+  const statusText = field('status') || statusInText(body)
   return {
     path,
     feature: location.feature,
@@ -192,7 +203,7 @@ export function featureInfo(
   const { frontmatter, body } = splitMarkdown(normalize(spec ?? ''))
   const head = fieldReader(frontmatter)
   const field = (key: string): string => textOf(head.field(key))
-  const sunset = statusLineWord(field('status') || legacyField(body, 'Status') || '') === 'sunset'
+  const sunset = statusLineWord(field('status') || statusInText(body)) === 'sunset'
   const sunsetReason = sunset ? field('sunset_reason') || legacyField(body, 'Sunset reason') || '' : ''
   const title = oneLine(shownText(frontmatter, head, 'title')) || /^#[ \t]+(.+)$/m.exec(body)?.[1]?.trim()
   const fallback = id.replace(/[-_]+/g, ' ').replace(/^./u, (letter) => letter.toUpperCase())
@@ -277,52 +288,33 @@ export function addCriterion(markdown: string, label: string, heading: string, p
   })
 }
 
-const LEGACY_STATUS = /^((?:\*\*)?Status:(?:\*\*)?[ \t]*)([^\n]*)$/im
-
-/** Setzt das Statuswort in der Zeile `**Status:**`; ein Kommentar dahinter entfällt. `undefined` ohne die Zeile. */
-function withStatusLine(body: string, status: string): string | undefined {
-  const found = LEGACY_STATUS.exec(ticketPart(body))
-  if (!found) return undefined
-  return body.slice(0, found.index) + `${found[1]}${status}` + body.slice(found.index + found[0].length)
-}
-
-/** Der Text ohne die Zeile `**Status:**` und die Leerzeile dahinter, wenn davor schon eine steht. */
-function withoutStatusLine(body: string): string {
-  const found = LEGACY_STATUS.exec(ticketPart(body))
-  if (!found) return body
-  const before = body.slice(0, found.index)
-  const after = body.slice(found.index + found[0].length).replace(/^\n/, '')
-  return before + (/(?:^|\n)\n$/.test(before) ? after.replace(/^\n/, '') : after)
-}
-
 /**
- * Nach einer Änderung des Status oder der Spalte: Steht der Kopf erst jetzt in der eigenen Form, fällt die Statuszeile im Text weg. Dort
- * ändert `setStatus` nur den Kopf, und mit der nächsten Änderung nennten beide verschiedene.
+ * Nach einer Änderung des Status, die auch ein Feld entfernt hat: Fiel damit die letzte Zeile weg, an der der Kopf als
+ * fremd erkennbar war, trägt es nun `status` (`staysForeign`). Sonst zöge die nächste Änderung die Statuszeile nicht nach.
  */
-export function withOneStatus(before: HeadEdit, after: HeadEdit): HeadEdit {
-  if (typeof before !== 'string' || typeof after !== 'string') return after
-  if (!isForeign(before) || isForeign(after) || !hasField(after, 'status')) return after
-  return editBody(after, (body, head) => head + withoutStatusLine(body))
+function withOneStatus(before: HeadEdit, after: HeadEdit): HeadEdit {
+  return typeof before === 'string' && typeof after === 'string' ? staysForeign(before, after, 'status') : after
 }
 
 /**
  * Setzt den Tracker-Status dort, wo er steht: im Frontmatter oder in der
- * Zeile `**Status:**`. Ein Kommentar hinter dem alten Statuswort entfällt.
+ * Zeile `**Status:**`. Ein Kommentar hinter dem alten Statuswort entfällt
+ * (die Aufrufer merken ihn sich im Kopf), außer mit `keepsNote`.
  * Ohne beides kommt die Zeile unter die Überschrift.
  */
-export function setStatus(markdown: HeadEdit, status: string): HeadEdit {
+export function setStatus(markdown: HeadEdit, status: string, keepsNote = false): HeadEdit {
   const checked = readable(markdown, 'status')
   if (typeof checked !== 'string') return checked
-  // Ein gemerkter Status aus einem Blocktext kann mehrere Zeilen haben.
-  const line = oneLine(status)
   if (hasField(checked, 'status')) {
     const next = setField(checked, 'status', status)
     // Bei einem Kopf, den es nicht las, schrieb Minimap den Status früher in den Text; beide nennen danach denselben.
-    return isForeign(checked) ? editBody(next, (body, head) => head + (withStatusLine(body, line) ?? body)) : next
+    return isForeign(checked) ? editBody(next, (body, head) => head + withStatusWord(body, status)) : next
   }
+  // Ein gemerkter Status aus einem Blocktext kann mehrere Zeilen haben.
+  const line = oneLine(status)
   return editBody(checked, (body, head) => {
-    const changed = withStatusLine(body, line)
-    if (changed !== undefined) return head + changed
+    const found = statusSource(body)
+    if (found) return head + withStatusValue(body, found, keepsNote ? line + statusNote(found.value) : line)
     // Eine Überschrift in einem Code-Block zählt nicht: Dort läse der Leser die Zeile nicht.
     const heading = /^#[ \t]+[^\n]*\n/m.exec(ticketPart(body))
     const at = heading ? heading.index + heading[0].length : 0
@@ -337,20 +329,18 @@ export function setStatus(markdown: HeadEdit, status: string): HeadEdit {
  * dem neuen Status in seine Spalte folgt.
  */
 export function changeStatus(markdown: HeadEdit, current: string, status: string): HeadEdit {
-  const rest = /^[`*_]*[\w-]+[`*_]*(.*)$/s.exec(current.trim())?.[1] ?? ''
-  const line = `${status}${rest.trimEnd()}`
-  return withOneStatus(markdown, removeField(setStatus(markdown, line), 'stage'))
+  return withOneStatus(markdown, removeField(setStatus(markdown, status + statusNote(current)), 'stage'))
 }
 
 /** Archiviert ein Ticket. `previous`: die bisherige Statuszeile, für `restoreTicket`. */
 export function archiveTicket(markdown: HeadEdit, previous: string): HeadEdit {
   const next = setStatus(markdown, 'archived')
-  return withOneStatus(markdown, previous ? setField(next, 'archived_from', previous) : next)
+  return previous ? setField(next, 'archived_from', previous) : next
 }
 
 /** Holt ein Ticket aus dem Archiv: mit dem gemerkten Status, sonst `needs-triage`. */
 export function restoreTicket(markdown: HeadEdit, previous: string): HeadEdit {
-  const next = setStatus(readable(markdown, 'archived_from'), previous || 'needs-triage')
+  const next = setStatus(readable(markdown, 'archived_from'), previous || 'needs-triage', true)
   return withOneStatus(markdown, removeField(next, 'archived_from'))
 }
 
@@ -358,7 +348,7 @@ export function restoreTicket(markdown: HeadEdit, previous: string): HeadEdit {
 export function resolveTicket(markdown: HeadEdit, previous: string): HeadEdit {
   const next = setStatus(markdown, 'resolved')
   const isKept = previous && statusLineWord(previous) !== 'resolved'
-  return withOneStatus(markdown, isKept ? setField(next, 'resolved_from', previous) : next)
+  return isKept ? setField(next, 'resolved_from', previous) : next
 }
 
 /**
@@ -367,19 +357,19 @@ export function resolveTicket(markdown: HeadEdit, previous: string): HeadEdit {
  * dem Ticket geschieht, statt dass ein Agent es ungeprüft umsetzt.
  */
 export function reopenTicket(markdown: HeadEdit, previous: string): HeadEdit {
-  const next = setStatus(readable(markdown, 'resolved_from'), previous || 'needs-triage')
+  const next = setStatus(readable(markdown, 'resolved_from'), previous || 'needs-triage', true)
   return withOneStatus(markdown, removeField(next, 'resolved_from'))
 }
 
 /** Setzt ein Ticket beim Einstellen des Features auf `wontfix`, mit Vermerk und dem bisherigen Status in `sunset_from`. */
 export function sunsetTicket(markdown: HeadEdit, previous: string, note: string): HeadEdit {
   const next = appendComment(setStatus(markdown, 'wontfix'), note)
-  return withOneStatus(markdown, previous ? setField(next, 'sunset_from', previous) : next)
+  return previous ? setField(next, 'sunset_from', previous) : next
 }
 
 /** Holt ein Ticket beim Wiederbeleben zurück: Status aus `sunset_from`, mit Vermerk. */
 export function reviveTicket(markdown: HeadEdit, previous: string, note: string): HeadEdit {
-  const next = removeField(setStatus(readable(markdown, 'sunset_from'), previous), 'sunset_from')
+  const next = removeField(setStatus(readable(markdown, 'sunset_from'), previous, true), 'sunset_from')
   return appendComment(withOneStatus(markdown, next), note)
 }
 
@@ -398,7 +388,7 @@ export function setSunset(markdown: HeadEdit, reason: string | undefined): HeadE
 
 function withSunset(markdown: HeadEdit, reason: string | undefined): HeadEdit {
   const text = reason === undefined ? undefined : singleLine(reason)
-  const next = setStatus(markdown, reason === undefined ? 'active' : 'sunset')
+  const next = setStatus(markdown, reason === undefined ? 'active' : 'sunset', true)
   if (typeof next !== 'string') return next
   if (hasField(next, 'status')) {
     return text ? setField(next, 'sunset_reason', text) : removeField(next, 'sunset_reason')
@@ -409,9 +399,9 @@ function withSunset(markdown: HeadEdit, reason: string | undefined): HeadEdit {
     let body = parts.body
     const old = LEGACY_SUNSET_REASON.exec(ticketPart(body))
     if (old) body = body.slice(0, old.index) + body.slice(old.index + old[0].length)
-    const status = text ? LEGACY_STATUS.exec(ticketPart(body)) : undefined
+    const status = text ? statusSource(body) : undefined
     if (status) {
-      const end = status.index + status[0].length
+      const end = status.at + status.value.length
       body = body.slice(0, end) + `\n**Sunset reason:** ${text}` + body.slice(end)
     }
     return head + body

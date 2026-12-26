@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: f008cbc1e81ad0ba2465dc8b087a0b17ea734bc070f144e8b4ec25d7cb4c828c
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 16035ded49ce8f561a8e1690a82650d3d1ea1b0669c0b39008bedc2a54d5b242
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -10704,118 +10704,6 @@ function readList(value) {
 */
 
 /**
-* Der Kopf (Frontmatter) von Tickets und `spec.md`: Felder lesen, setzen und entfernen (workflow-board/92). Köpfe, wie
-* Minimap sie schreibt (`isOwnForm`: je Feld eine Zeile oder `- …`-Zeilen), gehen Zeile für Zeile. Jeden anderen liest
-* und ändert `yaml`: Geschrieben wird nur, was sich danach mit dem neuen Wert und sonst unverändert liest, sonst
-* lehnt der Schreiber mit `head` ab. Rein, ohne Dateizugriff.
-*/
-const HEAD_REFUSED = { reason: "head" };
-const QUOTED = String.raw`"(?:[^"\\\u0000-\u001f]|\\(?:["\\/bfnrt]|u[0-9a-fA-F]{4}))*"`;
-const listOf = (item) => String.raw`\[ *(?:${item}(?: *, *${item})* *)?\]`;
-/** Ein Text ohne Anführungszeichen, der nichts Mehrzeiliges, keinen Anker und keinen Kommentar beginnt. */
-const PLAIN = String.raw`(?!["'|>[{&*!#])[^ \t](?:[^ \t]|[ \t]+(?![ \t#]|$))*`;
-const VALUE = [
-	QUOTED,
-	"'(?:[^']|'')*'",
-	listOf(QUOTED),
-	listOf(String.raw`(?:"[^"\\,]*"|'[^',\\]*'|[\w./@-]+)`),
-	PLAIN
-].join("|");
-const FIELD_LINE = new RegExp(String.raw`^[\p{L}_](?:[\p{L}\p{N}_ .-]*[\p{L}\p{N}_.-])?:(?: +(${VALUE}))? *$`, "u");
-const ITEM_LINE = new RegExp(String.raw`^( *)- +(?:${QUOTED}|'(?:[^']|'')*'|(?=[\p{L}\p{N}_./~])(?!.*(?::(?: |$)|[ \t]#)).*)$`, "u");
-const FREE_LINE = /^(?: *|#.*)$/;
-function ownLine(line) {
-	const field = FIELD_LINE.exec(line);
-	if (field) return { kind: field[1] ? "field" : "open" };
-	const item = ITEM_LINE.exec(line);
-	if (item) return {
-		kind: "item",
-		indent: item[1].length
-	};
-	return FREE_LINE.test(line) ? { kind: "free" } : void 0;
-}
-/**
-* Ob jede Zeile des Kopfs für sich steht: ein nicht eingerücktes Feld mit einem Wert, der in ihr endet, ein `- …`-Eintrag
-* direkt unter einem leeren Feld, eine Leerzeile oder ein nicht eingerückter Kommentar. Dort liest und ändert der Weg
-* über Zeilen nie etwas von einem anderen Feld, auch wenn YAML an einem Wert wie `Fix: Absturz` scheitert.
-*/
-function isOwnForm(frontmatter) {
-	if (/[\r\u2028\u2029]/.test(frontmatter)) return false;
-	let above;
-	for (const text of frontmatter.split("\n")) {
-		const line = ownLine(text);
-		if (!line || line.kind === "item" && !continuesList(above, line.indent)) return false;
-		above = line;
-	}
-	return true;
-}
-/** Ob ein Eintrag mit diesem Einzug unter dieser Zeile steht: direkt unter einem leeren Feld oder einem Eintrag daneben. */
-const continuesList = (above, indent) => above?.kind === "item" ? above.indent === indent : above?.kind === "open";
-/**
-* Der Kopf mit `yaml` gelesen, wie ihn ein anderes Programm sieht: mit dem Umbruch vor der Schlusslinie, der zu einem
-* Text mit `|+` am Ende zählt. `undefined`, wenn er sich nicht ganz lesen lässt oder keine Felder hat.
-*/
-function wholeHead(yaml) {
-	const head = readYamlHead(yaml && `${yaml}\n`, { ignore: "warnings" });
-	const data = head?.data ?? {};
-	return head && isRecord(data) ? {
-		head,
-		data
-	} : void 0;
-}
-/** Ein einfacher Wert, wie `frontmatterField` ihn läse, stünde er in einer Zeile. */
-function lineOf(node) {
-	if (typeof node.value !== "string") return node.source ?? "";
-	if (node.type === import_dist.Scalar.PLAIN && !node.value.includes("\n")) return node.value;
-	const isBlock = node.type === import_dist.Scalar.BLOCK_LITERAL || node.type === import_dist.Scalar.BLOCK_FOLDED;
-	return JSON.stringify(isBlock ? node.value.trimEnd() : node.value);
-}
-/** Zum Ändern zählt nur Text: Eine Zahl stünde danach in Anführungszeichen da, also mit anderem Wert. */
-const textItem = ({ value }) => typeof value === "string" ? value : void 0;
-/** Zum Anzeigen auch eine Zahl, wie sie dasteht: `[02, 03]` sind die Tickets 02 und 03. */
-const shownItem = (item) => textItem(item) ?? (item.value === null ? void 0 : item.source);
-/** Der Wert eines Felds im gelesenen Kopf; abgelehnt für einen Abschnitt und eine Liste, die `itemOf` nicht ganz liest. */
-function nodeValue({ document }, key, itemOf) {
-	const { contents } = document;
-	if (!(0, import_dist.isMap)(contents) || !contents.has(key)) return void 0;
-	const node = contents.get(key, true);
-	if (!node) return "";
-	if ((0, import_dist.isScalar)(node)) return lineOf(node);
-	if (!(0, import_dist.isSeq)(node)) return HEAD_REFUSED;
-	const items = node.items.map((item) => (0, import_dist.isScalar)(item) ? itemOf(item) : void 0);
-	return items.every((item) => typeof item === "string") ? items : HEAD_REFUSED;
-}
-/** Der Kopf, wenn es einen gibt, der nicht in der eigenen Form steht. */
-const foreignHead = (frontmatter) => frontmatter === void 0 || isOwnForm(frontmatter) ? void 0 : frontmatter;
-/** Liest die Felder eines Kopfs, der nicht in der eigenen Form steht: `{ reason }`, wenn der ganze Wert nicht zu lesen ist. */
-function wholeFields(foreign, itemOf) {
-	const whole = wholeHead(foreign);
-	return whole ? (key) => nodeValue(whole.head, key, itemOf) : () => HEAD_REFUSED;
-}
-const isRefused = (value) => typeof value === "object" && "reason" in value;
-/** Liest die Felder eines Kopfs für das Board. */
-function fieldReader(frontmatter) {
-	const foreign = foreignHead(frontmatter);
-	if (foreign === void 0) {
-		const field = (key) => frontmatterField(frontmatter, key);
-		return {
-			field,
-			isCertain: ({ texts }) => !texts.some((key) => Array.isArray(field(key)))
-		};
-	}
-	const whole = wholeFields(foreign, shownItem);
-	return {
-		field: (key) => {
-			const value = whole(key);
-			return isRefused(value) ? frontmatterField(foreign, key) : value;
-		},
-		isCertain: ({ texts, lists }) => whole("<<") === void 0 && texts.every((key) => typeof (whole(key) ?? "") === "string") && !lists.some((key) => isRefused(whole(key)))
-	};
-}
-/** Der Text in einem Feldwert; eine Liste ist keiner. */
-const textOf$1 = (value) => Array.isArray(value) ? "" : scalar(value);
-
-/**
 * Bilder an Bug-Tickets (workflow-board/42): was erlaubt ist, wo sie liegen und
 * woran man ihren Typ erkennt. Die Oberfläche prüft damit vor dem Anlegen,
 * der Hauptprozess noch einmal an den Bytes.
@@ -11024,6 +10912,159 @@ function sectionsOf(body) {
 	};
 }
 
+/**
+* Die Statuszeile `**Status:** …` im Text eines Tickets oder einer `spec.md`: finden und ändern, ohne Text des Nutzers
+* zu löschen (workflow-board/92). Welche Zeile eine ist, entscheiden Leser und Schreiber hier.
+*/
+/** Die Status, die Minimap selbst schreibt: am Ticket und in `spec.md`. */
+const WRITTEN = /* @__PURE__ */ new Set([
+	...triageStatuses,
+	"archived",
+	"active",
+	"sunset"
+]);
+const isKnown = ({ value }) => WRITTEN.has(statusLineWord(value));
+/** Das erste Wort samt Formatierung davor. Es beginnt nicht mit `_`, sonst suchte der Ausdruck in `____` quadratisch. */
+const FIRST_WORD = /^[`*_]*([\p{L}\p{N}-][\p{L}\p{N}_-]*)?/u;
+/** Ein Satz statt eines Statusworts: Hinter dem ersten Wort geht gleich das nächste weiter, oder es beginnt mit keinem. */
+function isSentence({ value }) {
+	const [start, word] = FIRST_WORD.exec(value);
+	return word ? /^[`*]*[,;.:!?]?[ \t]+[\p{L}\p{N}]/u.test(value.slice(start.length)) : value !== "";
+}
+function* linesOf(part, body) {
+	for (const found of part.matchAll(/^((?:\*\*)?Status:(?:\*\*)?[ \t]*)[^\n]*/gim)) {
+		const at = found.index + found[1].length;
+		yield {
+			at,
+			value: body.slice(at, found.index + found[0].length)
+		};
+	}
+}
+/**
+* Die Zeilen, aus denen der Status kommt, wenn der Kopf keinen nennt: mit einem Wort, das Minimap schreibt, oder einem
+* fremden, das allein oder vor einer Notiz steht. „Status: Die Datenbank ist migriert“ ist Text.
+*/
+function* sourcesOf(body) {
+	for (const line of linesOf(ticketPart(body), body)) if (isKnown(line) || !isSentence(line)) yield line;
+}
+/** Der Status aus dem Text; eine leere Zeile nennt keinen. */
+function statusInText(body) {
+	for (const { value } of sourcesOf(body)) if (value) return value.trim();
+	return "";
+}
+
+/**
+* Der Kopf (Frontmatter) von Tickets und `spec.md`: Felder lesen, setzen und entfernen (workflow-board/92). Köpfe, wie
+* Minimap sie schreibt (`isOwnForm`: je Feld eine Zeile oder `- …`-Zeilen), gehen Zeile für Zeile. Jeden anderen liest
+* und ändert `yaml`: Geschrieben wird nur, was sich danach mit dem neuen Wert und sonst unverändert liest, sonst
+* lehnt der Schreiber mit `head` ab. Rein, ohne Dateizugriff.
+*/
+const HEAD_REFUSED = { reason: "head" };
+const QUOTED = String.raw`"(?:[^"\\\u0000-\u001f]|\\(?:["\\/bfnrt]|u[0-9a-fA-F]{4}))*"`;
+const listOf = (item) => String.raw`\[ *(?:${item}(?: *, *${item})* *)?\]`;
+/** Ein Text ohne Anführungszeichen, der nichts Mehrzeiliges, keinen Anker und keinen Kommentar beginnt. */
+const PLAIN = String.raw`(?!["'|>[{&*!#])[^ \t](?:[^ \t]|[ \t]+(?![ \t#]|$))*`;
+const VALUE = [
+	QUOTED,
+	"'(?:[^']|'')*'",
+	listOf(QUOTED),
+	listOf(String.raw`(?:"[^"\\,]*"|'[^',\\]*'|[\w./@-]+)`),
+	PLAIN
+].join("|");
+const FIELD_LINE = new RegExp(String.raw`^[\p{L}_](?:[\p{L}\p{N}_ .-]*[\p{L}\p{N}_.-])?:(?: +(${VALUE}))? *$`, "u");
+const ITEM_LINE = new RegExp(String.raw`^( *)- +(?:${QUOTED}|'(?:[^']|'')*'|(?=[\p{L}\p{N}_./~])(?!.*(?::(?: |$)|[ \t]#)).*)$`, "u");
+const FREE_LINE = /^(?: *|#.*)$/;
+function ownLine(line) {
+	const field = FIELD_LINE.exec(line);
+	if (field) return { kind: field[1] ? "field" : "open" };
+	const item = ITEM_LINE.exec(line);
+	if (item) return {
+		kind: "item",
+		indent: item[1].length
+	};
+	return FREE_LINE.test(line) ? { kind: "free" } : void 0;
+}
+/**
+* Ob jede Zeile des Kopfs für sich steht: ein nicht eingerücktes Feld mit einem Wert, der in ihr endet, ein `- …`-Eintrag
+* direkt unter einem leeren Feld, eine Leerzeile oder ein nicht eingerückter Kommentar. Dort liest und ändert der Weg
+* über Zeilen nie etwas von einem anderen Feld, auch wenn YAML an einem Wert wie `Fix: Absturz` scheitert.
+*/
+function isOwnForm(frontmatter) {
+	if (/[\r\u2028\u2029]/.test(frontmatter)) return false;
+	let above;
+	for (const text of frontmatter.split("\n")) {
+		const line = ownLine(text);
+		if (!line || line.kind === "item" && !continuesList(above, line.indent)) return false;
+		above = line;
+	}
+	return true;
+}
+/** Ob ein Eintrag mit diesem Einzug unter dieser Zeile steht: direkt unter einem leeren Feld oder einem Eintrag daneben. */
+const continuesList = (above, indent) => above?.kind === "item" ? above.indent === indent : above?.kind === "open";
+/**
+* Der Kopf mit `yaml` gelesen, wie ihn ein anderes Programm sieht: mit dem Umbruch vor der Schlusslinie, der zu einem
+* Text mit `|+` am Ende zählt. `undefined`, wenn er sich nicht ganz lesen lässt oder keine Felder hat.
+*/
+function wholeHead(yaml) {
+	const head = readYamlHead(yaml && `${yaml}\n`, { ignore: "warnings" });
+	const data = head?.data ?? {};
+	return head && isRecord(data) ? {
+		head,
+		data
+	} : void 0;
+}
+/** Ein einfacher Wert, wie `frontmatterField` ihn läse, stünde er in einer Zeile. */
+function lineOf(node) {
+	if (typeof node.value !== "string") return node.source ?? "";
+	if (node.type === import_dist.Scalar.PLAIN && !node.value.includes("\n")) return node.value;
+	const isBlock = node.type === import_dist.Scalar.BLOCK_LITERAL || node.type === import_dist.Scalar.BLOCK_FOLDED;
+	return JSON.stringify(isBlock ? node.value.trimEnd() : node.value);
+}
+/** Zum Ändern zählt nur Text: Eine Zahl stünde danach in Anführungszeichen da, also mit anderem Wert. */
+const textItem = ({ value }) => typeof value === "string" ? value : void 0;
+/** Zum Anzeigen auch eine Zahl, wie sie dasteht: `[02, 03]` sind die Tickets 02 und 03. */
+const shownItem = (item) => textItem(item) ?? (item.value === null ? void 0 : item.source);
+/** Der Wert eines Felds im gelesenen Kopf; abgelehnt für einen Abschnitt und eine Liste, die `itemOf` nicht ganz liest. */
+function nodeValue({ document }, key, itemOf) {
+	const { contents } = document;
+	if (!(0, import_dist.isMap)(contents) || !contents.has(key)) return void 0;
+	const node = contents.get(key, true);
+	if (!node) return "";
+	if ((0, import_dist.isScalar)(node)) return lineOf(node);
+	if (!(0, import_dist.isSeq)(node)) return HEAD_REFUSED;
+	const items = node.items.map((item) => (0, import_dist.isScalar)(item) ? itemOf(item) : void 0);
+	return items.every((item) => typeof item === "string") ? items : HEAD_REFUSED;
+}
+/** Der Kopf, wenn es einen gibt, der nicht in der eigenen Form steht. */
+const foreignHead = (frontmatter) => frontmatter === void 0 || isOwnForm(frontmatter) ? void 0 : frontmatter;
+/** Liest die Felder eines Kopfs, der nicht in der eigenen Form steht: `{ reason }`, wenn der ganze Wert nicht zu lesen ist. */
+function wholeFields(foreign, itemOf) {
+	const whole = wholeHead(foreign);
+	return whole ? (key) => nodeValue(whole.head, key, itemOf) : () => HEAD_REFUSED;
+}
+const isRefused = (value) => typeof value === "object" && "reason" in value;
+/** Liest die Felder eines Kopfs für das Board. */
+function fieldReader(frontmatter) {
+	const foreign = foreignHead(frontmatter);
+	if (foreign === void 0) {
+		const field = (key) => frontmatterField(frontmatter, key);
+		return {
+			field,
+			isCertain: ({ texts }) => !texts.some((key) => Array.isArray(field(key)))
+		};
+	}
+	const whole = wholeFields(foreign, shownItem);
+	return {
+		field: (key) => {
+			const value = whole(key);
+			return isRefused(value) ? frontmatterField(foreign, key) : value;
+		},
+		isCertain: ({ texts, lists }) => whole("<<") === void 0 && texts.every((key) => typeof (whole(key) ?? "") === "string") && !lists.some((key) => isRefused(whole(key)))
+	};
+}
+/** Der Text in einem Feldwert; eine Liste ist keiner. */
+const textOf$1 = (value) => Array.isArray(value) ? "" : scalar(value);
+
 /** `**Label:** Wert` oder `Label: Wert` im Text eines Tickets, etwa für eine Zeile, die nicht zum Board gehört. */
 function legacyField(body, label) {
 	return new RegExp(`^(?:\\*\\*)?${escapeRegExp(label)}:(?:\\*\\*)?[ \\t]*([^\\n]+)`, "mi").exec(ticketPart(body))?.[1]?.trim();
@@ -11099,7 +11140,7 @@ function readTicket(path, text, hash) {
 	const { frontmatter, body } = splitMarkdown(markdown);
 	const head = fieldReader(frontmatter);
 	const field = (key) => textOf$1(head.field(key));
-	const statusText = field("status") || legacyField(body, "Status") || "";
+	const statusText = field("status") || statusInText(body);
 	return {
 		path,
 		feature: location.feature,
@@ -11159,7 +11200,7 @@ function featureInfo(id, spec) {
 	const { frontmatter, body } = splitMarkdown(normalize(spec ?? ""));
 	const head = fieldReader(frontmatter);
 	const field = (key) => textOf$1(head.field(key));
-	const sunset = statusLineWord(field("status") || legacyField(body, "Status") || "") === "sunset";
+	const sunset = statusLineWord(field("status") || statusInText(body)) === "sunset";
 	const sunsetReason = sunset ? field("sunset_reason") || legacyField(body, "Sunset reason") || "" : "";
 	const title = oneLine(shownText(frontmatter, head, "title")) || /^#[ \t]+(.+)$/m.exec(body)?.[1]?.trim();
 	const fallback = id.replace(/[-_]+/g, " ").replace(/^./u, (letter) => letter.toUpperCase());

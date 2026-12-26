@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
 import { setFeatureSunset } from '@src/main/workflow/write-sunset'
 import { updateTicket } from '@src/main/workflow/write-ticket'
-import { entryPath } from '@src/shared/brands'
+import { entryPath, sessionIdFrom } from '@src/shared/brands'
 import { splitHead } from '@src/shared/frontmatter'
 import type { Change } from '@src/shared/workflow/apply-change'
 import { legacyField } from '@src/shared/workflow/markdown'
@@ -72,7 +72,7 @@ describe.each(forms)('Kopf und Text nennen denselben Status: %s', (_name, form) 
 
   it('beim Einstellen und Wiederbeleben, am Ticket und am Feature', async () => {
     await put(TICKET, withHead(form('ready-for-agent')))
-    await put(SPEC, withHead(form('active'), '# A\n\n**Status:** ready\n\nText\n'))
+    await put(SPEC, withHead(form('active'), '# A\n\n**Status:** sunset\n\nText\n'))
     for (const [input, feature, ticket] of [
       [{ reason: 'Zu teuer' }, 'sunset', 'wontfix'],
       [{ restoreTickets: true }, 'active', 'ready-for-agent'],
@@ -102,19 +102,88 @@ it('zieht die Zeile im Text nach, solange der Kopf nicht in Minimaps eigener For
   )
 })
 
-it('nimmt sie weg, wenn der Kopf danach in der eigenen Form steht: Dort ändert Minimap nur noch den Kopf', async () => {
+it('lässt den Kopf an seiner Form erkennbar, damit die nächste Änderung die Zeile noch nachzieht', async () => {
   await put(TICKET, withHead('status: >-\n  ready-for-agent'))
   await change({ kind: 'archive' })
   expect(await text(TICKET)).toBe(
-    withHead('status: archived\narchived_from: ready-for-agent', '# 01: Eins\n\n- [x] a\n')
+    withHead('"status": archived\narchived_from: ready-for-agent', BODY.replace('ready-for-human', 'archived'))
+  )
+  await change({ kind: 'restore' })
+  expect(await text(TICKET)).toBe(
+    withHead('"status": ready-for-agent', BODY.replace('ready-for-human', 'ready-for-agent'))
   )
 })
 
-it('auch das Verschieben nimmt sie weg, wenn der Kopf erst danach in der eigenen Form steht', async () => {
+it('auch nach einem Verschieben, das den Text nicht anfasst', async () => {
   await put(TICKET, withHead('status: ready-for-agent\nstage: >-\n  build'))
   await change({ kind: 'stage', stage: 'verify' })
+  expect(await text(TICKET)).toBe(withHead('status: ready-for-agent\n"stage": verify'))
   await change({ kind: 'archive' })
-  expect(await statuses(TICKET)).toEqual({ head: 'archived', line: undefined })
+  expect(await statuses(TICKET)).toEqual({ head: 'archived', line: 'archived' })
+})
+
+it('auch wenn mit dem Status die letzte fremde Zeile wegfällt', async () => {
+  await put(TICKET, withHead('status: ready-for-agent\nstage: build # warum'))
+  await change({ kind: 'status', status: 'needs-info' })
+  expect(await text(TICKET)).toBe(withHead('"status": needs-info', BODY.replace('ready-for-human', 'needs-info')))
+})
+
+describe('löscht nie Text des Nutzers (TK4)', () => {
+  const NOTED = '# 01: A\n\n**Status:** ready-for-agent — wartet auf Freigabe von Kim, siehe PR 12\n\nText\n'
+  const PROSE =
+    '# 01: A\n\nText\n\n## Stand\n\nStatus: Die Datenbank ist migriert, es fehlt noch der Rückweg.\n\nMehr\n'
+  const FOREIGN = 'status: ready-for-agent\nstage: ready # warum'
+
+  it.each([NOTED, PROSE])('das Verschieben und das Verknüpfen fassen den Text nicht an: %j', async (body) => {
+    for (const step of [
+      { kind: 'stage', stage: 'verify' },
+      { kind: 'linkSession', sessionId: sessionIdFrom('0198c7de-0000-7000-8000-000000000001'), stage: 'verify' }
+    ] satisfies Change[]) {
+      await put(TICKET, withHead(FOREIGN, body))
+      await change(step)
+      expect(splitHead(await text(TICKET))!.body).toBe(body)
+    }
+  })
+
+  it('ein neuer Status ersetzt nur das Statuswort, die Notiz dahinter bleibt', async () => {
+    for (const head of [FOREIGN, '{ status: ready-for-agent }']) {
+      await put(TICKET, withHead(head, NOTED))
+      await change({ kind: 'archive' })
+      expect(splitHead(await text(TICKET))!.body).toBe(NOTED.replace('ready-for-agent', 'archived'))
+      await change({ kind: 'restore' })
+      expect(splitHead(await text(TICKET))!.body).toBe(NOTED)
+    }
+  })
+
+  it('Prosa mit „Status:“ und ein Status in einem anderen Abschnitt sind keine Statuszeile', async () => {
+    const other = '# 01: A\n\nStatus: Die Datenbank ist migriert\n\n## Stand\n\nStatus: resolved, siehe unten\n'
+    for (const body of [PROSE, other]) {
+      await put(TICKET, withHead(FOREIGN, body))
+      await change({ kind: 'archive' })
+      expect(splitHead(await text(TICKET))!.body).toBe(body)
+    }
+  })
+
+  it('auch ohne Status im Kopf bleibt Prosa stehen, und die Statuszeile kommt unter den Titel', async () => {
+    const withStatus = (status: string) => PROSE.replace('# 01: A\n', `# 01: A\n\n**Status:** ${status}\n`)
+    for (const head of ['title: A', '{ title: A }']) {
+      await put(TICKET, withHead(head, PROSE))
+      expect((await ticketAt(TICKET)).status).toBe('')
+      await change({ kind: 'archive' })
+      expect(splitHead(await text(TICKET))!.body).toBe(withStatus('archived'))
+      await change({ kind: 'restore' })
+      expect(splitHead(await text(TICKET))!.body).toBe(withStatus('needs-triage'))
+    }
+  })
+
+  it('eine Notiz, die jemand hinter den neuen Status schrieb, übersteht den Rückweg', async () => {
+    await put(TICKET, '---\narchived_from: ready-for-agent\n---\n# 01: A\n\n**Status:** archived — doppelt zu 07\n')
+    await change({ kind: 'restore' })
+    expect(await text(TICKET)).toBe('# 01: A\n\n**Status:** ready-for-agent — doppelt zu 07\n')
+    await put(SPEC, '# A\n\n**Status:** active — bis Mai\n')
+    expect((await setFeatureSunset(write(), { feature: 'a', reason: '' })).kind).toBe('saved')
+    expect(await text(SPEC)).toBe('# A\n\n**Status:** sunset — bis Mai\n')
+  })
 })
 
 it('ein Kopf in der eigenen Form lässt den Text wie bisher', async () => {

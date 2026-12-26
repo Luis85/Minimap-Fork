@@ -8,7 +8,7 @@ import { noteLabel, type DecisionAction } from './review-action'
 import type { Handoff } from './review-handoff'
 import { setField } from './head'
 import type { HeadEdit } from './head-lines'
-import { appendComment, resolveTicket, withOneStatus } from './markdown'
+import { appendComment, resolveTicket } from './markdown'
 import type { Ticket, WorkflowConfig } from './model'
 import type { ReviewNote } from './review-notes'
 
@@ -83,6 +83,6 @@ export function reviewWrite(
     ...notesText,
     ...references(action.handoff, language, snapshotId)
   ].join(' · ')
-  const result = appendComment(withOneStatus(text, setField(text, 'stage', stage)), comment)
+  const result = appendComment(setField(text, 'stage', stage), comment)
   return limited(result)
 }
