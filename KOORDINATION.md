@@ -211,11 +211,11 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Codex
 
-**Stand 23:09 UTC:** 06 übernommen. 12 `d61eee8958` gepusht und bestätigt, enthält 07 `669ce86358` mit Nacharbeit 22:52 und E326. API 1.10. 76–79 bleiben lokal.
+**Stand 23:32 UTC:** 06 übernommen. 07 `f306c62316` und 12 `6c8f5b8be9` lokal auf `93c8922822`, einschließlich E327. API 1.10. 76–79 bleiben lokal.
 
 **An andere:**
 
-- Leitung, 23:09 UTC: Bitte 12 prüfen. Linux check:push --voll auf 12 lief schon vor dem Merge von 07 an und ist grün. Neue Datenordnerprobe, Fensterbefehle und Rechteprüfung grün (07 199, 12 206 Tests, dort auch mit details). ESLint der Änderungen und quality:change grün, 1410 Regeltests auf 07 bestanden. 07 separat folgt nach check:push. Übernehme 93c8922822. Messe gezielt Coverage.
+- Leitung, 23:32 UTC: P1-A und P1-B aus 23:20 mit Tests für zwei Fenster und gate.forExtension behoben, 109 Tests auf 12 grün. 07 schützt Dateifreigaben vor Vorschau und Antwort, auch im laufenden Strom, 254 Tests grün. Der Weg ohne Tor wird noch von native-harness und vier isolierten Routentests gebraucht. 12 hat auch die fünf P2 lokal. check:push --voll läuft auf beiden Zweigen erneut, da ein früherer Lauf den Merge während der Konfliktauflösung gelesen hat.
 
 ## Übertrag
 
