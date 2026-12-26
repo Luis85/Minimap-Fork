@@ -114,3 +114,33 @@ export const seen = ({ judge }: Judge, more: object) => {
   const { result, of } = judge({ cutNote: 'außerhalb' }, more)
   return { result, open: of('Offene P0 und P1')[0], known: of('Schon in main')[0]?.text, of }
 }
+
+export const OPEN = 'Code ohne Paket'
+
+/** Ein Stand, in den Branches gemergt werden; `judge` prüft ihn mit genau diesen Paketen. */
+export function merging() {
+  const { at, commit: first } = cutWith(GREEN)
+  const merge = (from: string, message: string, more: Record<string, string> = {}, how: string[] = []) => {
+    at.git('-c', 'user.name=t', '-c', 'user.email=t@t', 'merge', '-q', '--no-ff', ...how, '-m', message, from)
+    for (const [file, text] of Object.entries(more)) at.write(file, text)
+    at.git('add', '-A')
+    at.git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '--amend', '--no-edit')
+    return at.git('rev-parse', 'HEAD')
+  }
+  /** Ein Branch ab dem ersten Commit mit je einem Commit pro Betreff; danach wieder auf dem Stand. */
+  const branch = (name: string, ...messages: string[]) => {
+    at.git('switch', '-q', '-c', name, first)
+    const made = messages.map((message, nth) => at.commit(CODE(`${name}-${nth}`), message))
+    at.git('switch', '-q', 'pr-12/stand')
+    return made
+  }
+  const judge = (...packages: object[]) => {
+    const cut = at.git('rev-parse', 'pr-12/stand')
+    greenOn(at, cut)
+    lead(at, { packages: [{ id: 'erstes', commit: first, review: free(first) }, ...packages] })
+    const seen = look(at, cut, ['--laufdateien'])
+    at.git('branch', '-D', 'factory/kasse/art-director')
+    return { ...seen, open: seen.of(OPEN)[0]?.text }
+  }
+  return { at, first, merge, branch, judge }
+}

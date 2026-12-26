@@ -8,9 +8,11 @@ import { readTicket, splitBlockerId, ticketLocation } from '../../src/shared/wor
 import { type Ticket, triageStatuses } from '../../src/shared/workflow/model.ts'
 import { grouped } from '../leitstand/vereinen.ts'
 import { codeWithoutPackage, type FetchesOnly, fetchesOnlyIn, type Stray } from './code-ohne-paket.ts'
+import { bringsStranger, type Plans } from './fremde-tickets.ts'
 import type { Git } from './git.ts'
 import { areasIn, idsIn, namesInside, packagesIn, sameId, wholeWordsIn } from './kennungen-im-text.ts'
-import { ANY_AREA, type Brought, broughtIn, looselyNamed, type Named, namedTickets } from './tickets-im-betreff.ts'
+import { meansSame, titleOf, type TitlesAt, titlesSince } from './nummern-im-schnitt.ts'
+import { ANY_AREA, looselyNamed, type Named, namedTickets } from './tickets-im-betreff.ts'
 
 /**
  * `gebaut`: ein Commit bringt es, oder seine Stufe sagt es. `unklar`: Etwas mit seiner Nummer steckt darin, aber mehrere Tickets
@@ -78,8 +80,8 @@ interface Later {
 interface Known {
   /** Tickets, die in einem Paket stehen. */
   planned: readonly string[]
-  /** Dasselbe und die Tickets, nach denen Pakete heißen. */
-  tickets: readonly string[]
+  /** Je Paket dasselbe oder das Ticket, nach dem es heißt. */
+  sought: readonly (readonly string[])[]
   /** Die eingetragenen Merges aller Pakete, voll. Ein Commit, den nur ein Urteil nennt, gehört damit noch keinem Paket. */
   merges: ReadonlySet<string>
   /** Commits, für die ein „frei“ über einen ganzen Schnitt gilt, voll. */
@@ -99,6 +101,8 @@ interface Change {
   isPlan: boolean
   /** Er ändert höchstens Dokumente und Tests. */
   isHarmless: boolean
+  /** Als Merge weicht er in mehr als Dokumenten und Tests von dem ab, was Git beim erneuten Mergen ergibt. */
+  mergesCode: boolean
 }
 interface Mention extends Named, Pick<Change, 'hash' | 'isText' | 'isPlan' | 'isHarmless'> {
   /** Laut Eintrag nennt er das Paket nur. */
@@ -171,18 +175,19 @@ function changesSince(git: Git, base: string, commit: string): { changes: Change
     .slice(1)
     .map((block) => {
       const [hash = '', subject = '', body = '', parents = '', files = ''] = block.split(PART)
-      const changed = [...linesOf(files), ...(deviations.get(hash) ?? [])]
+      const own = deviations.get(hash) ?? []
+      const changed = [...linesOf(files), ...own]
       const only = (which: (file: string) => boolean): boolean => changed.length > 0 && changed.every(which)
       return {
         ...{ hash, subject, body, parents: parents.split(' ').filter(Boolean) },
         ...{ isText: only(isMarkdown), isPlan: only(isDocument), isUpkeep: only(isUpkeep) },
-        isHarmless: changed.every(isDocumentOrTest)
+        ...{ isHarmless: changed.every(isDocumentOrTest), mergesCode: !own.every(isDocumentOrTest) }
       }
     })
   return { changes: all.filter((one) => !one.isUpkeep), upkeep: all.filter((one) => one.isUpkeep) }
 }
 
-const lowered = (one: Named): Named => ({
+const lowered = <One extends Pick<Named, 'id' | 'title'>>(one: One): One => ({
   ...one,
   id: one.id.toLowerCase(),
   ...(one.title && { title: one.title.toLowerCase() })
@@ -229,23 +234,6 @@ function byStage(files: readonly TicketFile[], title: string | undefined): Trace
   return meant.every(isBuilt) && (own.length || !title) ? 'gebaut' : 'unklar'
 }
 
-/** Trägt nur ein Ticket die Nummer, genügt sie: Branches heißen oft anders als die Datei (`kasse-05-befunde`). */
-const meansOnly = (title: string | undefined, only: string): Trace => (!title || title === only ? 'gebaut' : 'unklar')
-
-/** Tragen mehrere Tickets die Nummer, schließt ein Name nur dann das andere aus, wenn es beide gibt. */
-function meansOneOf(named: string | undefined, title: string | undefined, titles: readonly string[]): Trace {
-  const areKnown = [named, title].every((one) => one !== undefined && titles.includes(one))
-  return areKnown ? 'nicht zu finden' : 'unklar'
-}
-
-/** Ob ein Commit, der das Ticket mit `named` nennt, `title` meint, wenn im Stand die Dateien `titles` seine Nummer tragen. */
-function meansSame(named: string | undefined, title: string | undefined, titles: readonly string[]): Trace {
-  if (title && named === title) return 'gebaut'
-  const [first, ...others] = titles
-  if (first === undefined) return named && title ? 'unklar' : 'gebaut'
-  return others.length ? meansOneOf(named, title, titles) : meansOnly(title, first)
-}
-
 /** Die Tickets im Stand `commit`, auch einem Branch, gesucht ohne Groß- und Kleinschreibung: Im Betreff steht auch einmal `Kasse/05`. */
 export function boardAt(root: string, commit: string) {
   const repository = repositoryAt(root)
@@ -262,7 +250,7 @@ export function boardAt(root: string, commit: string) {
     hasTicket: (id: string): boolean => placesOf(id).length > 0,
     filesOf: (id: string): TicketFile[] =>
       placesOf(id).map(({ path, file }) => ({
-        title: file.replace(/\.md$/iu, '').toLowerCase(),
+        title: titleOf(file),
         ticket: readTicket(path as Ticket['path'], repository.read(commit, path) ?? '', '')
       }))
   }
@@ -293,14 +281,21 @@ interface Found extends Pick<Change, 'hash' | 'isHarmless'> {
 const asideIn = ({ isPlan, brings }: Mention, isDocument: boolean): Trace =>
   isPlan && !brings && !isDocument ? 'nur im Text' : 'genannt'
 
+/** Ob eine Nennung das Ticket `title` mit derselben Nummer meint. */
+type Means = (
+  one: { id: string; title?: string | undefined; hash: string },
+  title: string | undefined
+) => ReturnType<typeof meansSame>
+
 /** Was die Commits über ein Ticket sagen, je Nennung, und was seine Stufe sagt; `undefined`, wenn der Name keines ist. */
-function tracesOf(text: string, { mentions, upkeep }: Mentions, board: Board) {
+function tracesOf(text: string, { mentions, upkeep }: Mentions, board: Board, means?: Means) {
   const name = nameOf(text.toLowerCase())
   if (!name) return undefined
   const { id } = name
-  const title = name.file?.replace(/\.md$/u, '')
+  const title = name.file && titleOf(name.file)
   const files = board.filesOf(id)
   const titles = files.map((one) => one.title)
+  const isSame: Means = means ?? ((one, own) => meansSame(one.title, own, titles))
   const meant = files.filter((one) => !title || one.title === title)
   // Ein Commit, der nur Text ändert, baut nur, was Text bringen soll; sonst nennt er das Ticket höchstens.
   const isDocument = meant.some(({ ticket }) => ticket && isDocumentTicket(ticket))
@@ -308,7 +303,7 @@ function tracesOf(text: string, { mentions, upkeep }: Mentions, board: Board) {
     const { hash, isHarmless } = one
     const named = asideIn(one, isDocument)
     if (one.id !== id) return !one.isNoted && isBeside(one, id, board) ? [{ trace: named, hash, isHarmless }] : []
-    const same = meansSame(one.title, title, titles)
+    const same = isSame(one, title)
     const counts = one.brings && (isDocument || !one.isText)
     return [{ trace: counts || same === 'nicht zu finden' ? same : named, hash, isHarmless }]
   })
@@ -353,7 +348,10 @@ const namesTicket = ({ subject }: Change, tickets: ReturnType<typeof ticketsOf>)
   namedTickets(subject).some(({ id }) => tickets.has(id.toLowerCase()))
 
 interface Read {
+  root: string
   changes: readonly Change[]
+  /** Merges, die gegenüber ihrem Stand nur Tickets und Pläne ändern, und andere solche Commits. */
+  upkeep: readonly Change[]
   told: Mentions
   board: Board
   tickets: ReturnType<typeof ticketsOf>
@@ -364,18 +362,18 @@ interface Read {
   commit: string
 }
 
-/** Ob eine Lesart genau ein Ticket aus `names` meint. Kommen mehrere Tickets mit der Nummer infrage, belegt sie keines davon. */
-function plannedIn(names: readonly string[], board: Board): (one: Named) => boolean {
-  const planned = grouped(
+/**
+ * Was eine Nummer in einem Paket meint. Führt jedes Ticket, das sie tragen könnte, in dieses Paket, ist es gleich, welches gemeint ist.
+ */
+function meansIn(names: readonly string[], titlesAt: TitlesAt): Means {
+  const own = grouped(
     names.flatMap((name) => nameOf(name.toLowerCase()) ?? []),
     ({ id }) => id
   )
-  const titles = new Map([...planned.keys()].map((id) => [id, board.filesOf(id).map(({ title }) => title)]))
-  return (one) => {
-    const { id, title } = lowered(one)
-    const isMeant = (file: string | undefined): boolean =>
-      meansSame(title, file?.replace(/\.md$/u, ''), titles.get(id) ?? []) === 'gebaut'
-    return (planned.get(id) ?? []).some(({ file }) => isMeant(file))
+  return ({ id, hash, title: named }, title) => {
+    const titles = titlesAt(id, hash)
+    const owned = new Set((own.get(id) ?? []).map(({ file }) => file && titleOf(file)))
+    return titles.length && titles.every((one) => owned.has(one)) ? 'gebaut' : meansSame(named, title, titles)
   }
 }
 
@@ -383,20 +381,42 @@ function plannedIn(names: readonly string[], board: Board): (one: Named) => bool
  * Ob ein Commit zu einem Paket gehört; dann muss dessen Urteil ihn decken. Er steht dort als Merge, oder er bringt eines der Tickets und
  * daneben keines, das in keinem steht. Bleibt offen, welches von mehreren Tickets mit derselben Nummer er bringt, gehört er zu keinem.
  */
-function ownedIn({ changes, told, board, tickets: { isArea }, known: { tickets, merges } }: Read) {
-  const isPlanned = plannedIn(tickets, board)
-  const isStrange = ({ readings, isMerged }: Brought): boolean => {
-    const sure = readings.filter(({ isBranch }) => !isBranch)
-    if (sure.length) return !sure.every(isPlanned)
-    // `kasse-05-2` hat mehrere Lesarten: Eine, die passt, genügt. Im Satz kann das Wort auch etwas anderes sein, wie `REL-147`.
-    const isTicket = isMerged || readings.some(({ id }) => isArea(splitBlockerId(id).feature?.toLowerCase() ?? ''))
-    return isTicket && !readings.some(isPlanned)
-  }
-  const strange = new Set(changes.flatMap(({ hash, subject }) => (broughtIn(subject).some(isStrange) ? hash : [])))
+function ownedIn({
+  root,
+  git,
+  base,
+  commit,
+  changes,
+  told,
+  board,
+  tickets: { isArea },
+  known: { sought, merges }
+}: Read) {
+  const titlesAt = titlesSince(root, git, { base, commit })
+  const packs = sought.map((names) => ({ names, means: meansIn(names, titlesAt) }))
   const bringing = new Set(
-    tickets
-      .flatMap((name) => tracesOf(name, told, board)?.traces ?? [])
+    packs
+      .flatMap(({ names, means }) => names.flatMap((name) => tracesOf(name, told, board, means)?.traces ?? []))
       .flatMap(({ trace, hash }) => (trace === 'gebaut' ? hash : []))
+  )
+  const plansAt = (hash: string): Plans => ({
+    isArea,
+    isPlanned(one) {
+      const { id, title } = lowered(one)
+      return packs.some(({ names, means }) =>
+        names.some((name) => {
+          const own = nameOf(name.toLowerCase())
+          return own?.id === id && means({ id, title, hash }, own.file && titleOf(own.file)) === 'gebaut'
+        })
+      )
+    },
+    isTitle(one) {
+      const { id, title } = lowered(one)
+      return title !== undefined && titlesAt(id, hash).includes(title)
+    }
+  })
+  const strange = new Set(
+    changes.flatMap(({ hash, subject }) => (bringing.has(hash) && bringsStranger(subject, plansAt(hash)) ? hash : []))
   )
   return (hash: string): boolean => merges.has(hash) || (bringing.has(hash) && !strange.has(hash))
 }
@@ -481,6 +501,7 @@ function answers(read: Read, ignored: ReadonlySet<string> = new Set()): Evidence
     withoutPackage: () =>
       codeWithoutPackage({
         ...read,
+        changes: [...changes, ...read.upkeep],
         settled: [read.base, ...known.cuts],
         isOwned: ownedIn(read)
       })
@@ -499,5 +520,6 @@ export function evidenceIn(
   const board = boardAt(root, commit)
   const tickets = ticketsOf(board, known.planned)
   const told = { mentions: mentionsIn(changes, tickets.isArea), upkeep: mentionsIn(upkeep, tickets.isArea) }
-  return answers({ changes, told, board, tickets, known, fetchesOnly: fetchesOnlyIn(git, changes), git, base, commit })
+  const fetchesOnly = fetchesOnlyIn(git, changes)
+  return answers({ root, changes, upkeep, told, board, tickets, known, fetchesOnly, git, base, commit })
 }

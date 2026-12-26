@@ -94,17 +94,29 @@ Kennt Git einen Commit am Paket nicht, heißt es `nicht geprüft` und der Text n
 
 ### Code, den kein Paket nennt
 
-Was niemand einem Paket zuordnet, hat vielleicht niemand geprüft. Jeder Commit auf der Linie des Schnitts, der mehr als Dokumente und Tests ändert, braucht darum ein Paket, gleich wie fertig die Pakete sind: Er steht dort als Merge (`commit` oder `merges` an einem Ticket), oder sein Betreff bringt eines der Tickets und kein fremdes daneben, auch nicht hinter einer Klammer (`kasse/05 (Bon) und kasse/77 (Rabatt)`) oder als zweiten Branch (`Merge branches …`). Sonst heißt es `nicht geprüft`, mit Hash und Betreff. Tragen zwei Tickets dieselbe Nummer und nennt der Betreff nur sie, gehört er zu keinem Paket. Es genügt nicht, dass ihn ein Urteil, eine Freigabe, eine Übertragung oder `namedOnly` nennt. Was über einen Merge kam, steht nur mit diesem Merge da. Dokumente sind Markdown an der Wurzel, unter `docs/`, `.scratch/` und `.minimap/pull-requests/`; anderes Markdown, etwa ein Skill oder eine Vorlage unter `.minimap/templates/`, wird ausgeliefert und zählt nicht dazu.
+Was niemand einem Paket zuordnet, hat vielleicht niemand geprüft. Jeder Commit auf der Linie des Schnitts, der mehr als Dokumente und Tests ändert, braucht darum ein Paket, gleich wie fertig die Pakete sind: Er steht dort als Merge (`commit` oder `merges` an einem Ticket), oder sein Betreff bringt eines der Tickets und [kein fremdes daneben](#ein-fremdes-ticket-daneben). Sonst heißt es `nicht geprüft`, mit Hash und Betreff. Es genügt nicht, dass ihn ein Urteil, eine Freigabe, eine Übertragung oder `namedOnly` nennt. Was über einen Merge kam, steht nur mit diesem Merge da. Dokumente sind Markdown an der Wurzel, unter `docs/`, `.scratch/` und `.minimap/pull-requests/`; anderes Markdown, etwa ein Skill oder eine Vorlage unter `.minimap/templates/`, wird ausgeliefert und zählt nicht dazu.
 
 Einen gemeldeten Commit trägst du unter `merges` am Ticket ein, nicht als `commit`: Der nennt nur den letzten Merge des Pakets, und für einen anderen gilt das „frei“ nicht mehr.
 
-Ein Merge zählt auch dann als Code, wenn er welchen verwirft (`-s ours`, `-X ours`): Git mergt noch einmal, und was davon abweicht, gilt als seine Änderung. Weicht er nur in Dokumenten und Tests ab, hält er nicht auf. Einen Merge aus mehr als zwei Ständen kann Git nicht wiederholen, er braucht immer ein Paket.
+Ein Merge zählt auch dann als Code, wenn er welchen verwirft (`-s ours`, `-X ours`): Git mergt noch einmal, und was davon abweicht, gilt als seine Änderung. Weicht er nur in Dokumenten und Tests ab, hält er nicht auf. Bringt ein Merge ohne Paket nur Dokumente und Tests, sieht der Befehl trotzdem auf der Linie des geholten Standes nach: Hat dort jemand ohne Paket Code geändert, zurückgenommen oder verworfen, steht der Merge da und die Stelle dahinter (`darin …`). Einen Merge aus mehr als zwei Ständen kann Git nicht wiederholen, er braucht immer ein Paket.
 
-Ohne Eintrag bleibt ein Merge ohne eigenen Inhalt, wenn auf der Linie des geholten Standes jeder Commit mit Code zu einem Paket gehört, aus `main` kommt oder in einem freien ganzen Schnitt steckt. Es gilt also dieselbe Frage wie auf der Linie des Schnitts. Sonst steht der Merge da und dahinter, was darin zu keinem Paket gehört (`darin …`). Das steht nur da, wenn die Spitze des geholten Standes zu einem Paket gehört; fehlt es, kann trotzdem Code ohne Paket darin liegen. Ein „frei“ für die Spitze des Branches genügt nicht: Ob ein früherer Commit zum Paket gehört oder nur darunter lag, ist nicht zu sehen. Hat der Branch mehrere Commits, trag am Paket seine Tickets ein oder den Merge.
+Ohne Eintrag bleibt ein Merge ohne eigenen Inhalt, wenn auf der Linie des geholten Standes jeder Commit mit Code zu einem Paket gehört, aus `main` kommt oder in einem freien ganzen Schnitt steckt. Es gilt also dieselbe Frage wie auf der Linie des Schnitts. Sonst steht der Merge da und dahinter, was darin zu keinem Paket gehört (`darin …`). Bei einem Merge mit Code steht das nur da, wenn die Spitze des geholten Standes zu einem Paket gehört; fehlt es, kann trotzdem Code ohne Paket darin liegen. Ein „frei“ für die Spitze des Branches genügt nicht: Ob ein früherer Commit zum Paket gehört oder nur darunter lag, ist nicht zu sehen. Hat der Branch mehrere Commits, trag am Paket seine Tickets ein oder den Merge.
 
 Der Stand darf nur mit `git merge --no-ff` wachsen. Rückt er auf einen Branch vor, wird dessen Linie zur Linie des Schnitts und verdeckt, was vorher darauf lag.
 
 Hat das Review den Stand als Ganzes geprüft, trägt es das an einem eigenen Paket `schnitt-m<nummer>` ein, auch mit Zusatz (`schnitt-m1-rahmen`): `review` oder `cutReview` mit vollem Commit, kein „hält“, keine Tickets. Dieses „frei“ deckt allen Code bis zu seinem Commit; nur was danach kam, braucht ein Paket. Die Urteile über die einzelnen Pakete ersetzt es nicht.
+
+#### Ein fremdes Ticket daneben
+
+Bringt ein Betreff das Ticket eines Pakets, liest der Befehl auch den Rest. Der Commit gehört zu keinem Paket, wenn dort ein Ticket steht, das kein Paket nennt:
+
+- in der Aufzählung am Anfang: `kasse/05 und 77 gemergt`, `kasse/05/77`, auch hinter einer Klammer (`kasse/05 (Bon) und 77 (Rabatt)`);
+- weiter hinten mit einem Bereich, den es im Stand oder in den Laufdateien gibt, oder hinter dem Wort `Ticket`: `kasse/05: Bon, kasse/77: Rabatt`, `kasse/05 (Bon) sowie Ticket 77`;
+- in einem Branch: `Merge branches 'kasse-05' and 'bon-neu'`, `Merge branch 'pr-12/kasse-05-kasse-77'`, außer das Ticket heißt selbst so.
+
+Nicht als fremdes Ticket zählt, was in Klammern steht, das Ziel nach `in`, `into` oder `nach`, ein Verweis nach `siehe`, `see` oder `vgl.` und ein Befund in Großbuchstaben (`KASSE-7`). Ausgenommen ist nur das nächste Ticket, nicht eine ganze Aufzählung. Hinter einer Klammer sind auch `12 und 13 Zeilen` und `2/3` keine Tickets. Eine bloße Zahl mitten im Satz erkennt der Befehl nicht: In `kasse/05 Bon und 77 Rabatt` fehlt ihm der Bereich. Nenn jedes Ticket mit Bereich.
+
+Trugen zwischen Basis und Schnitt mehrere Tickets dieselbe Nummer und nennt der Betreff nur sie, gehört der Commit zu keinem Paket, auch wenn eines davon inzwischen anders nummeriert oder gelöscht ist. Er gehört dazu, wenn alle diese Tickets im selben Paket stehen. Sonst hilft nur `merges`. Bekam ein Ticket nur einen neuen Namen, zählt es einmal; ersetzte in einem Commit ein anderes es unter derselben Nummer, zählt das alte nur für Commits davor.
 
 ### Commits, die ein Ticket nur nennen
 

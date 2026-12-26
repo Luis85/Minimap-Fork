@@ -21,7 +21,7 @@ export interface Named {
 }
 
 /** Eine Lesart; `isUnsure`: so zu lesen, aber nicht sicher genug, dass der Commit das Ticket bringt. */
-type Reading = Omit<Named, 'brings'> & { isUnsure?: boolean }
+export type Reading = Omit<Named, 'brings'> & { isUnsure?: boolean }
 
 function named(area: string, rest: string, isBranch: boolean): Reading[] {
   const { id, file } = nameOf(`${area}/${rest}`) ?? {}
@@ -41,7 +41,7 @@ function numbered(area: string, part: string): Reading[] {
 }
 
 /** `kasse-05-bon`. Von `kasse-05-2` stimmt nur eine Lesart, die andere passt auf nichts; `kasse-04-06` kann auch alle drei meinen. */
-const inBranch = (part: string): Reading[] =>
+export const inBranch = (part: string): Reading[] =>
   [...part.matchAll(/-(?=\d+(?:-|$))/gu)].flatMap(({ index }) => {
     const [area, rest] = [part.slice(0, index), part.slice(index + 1)]
     const span = spanIn(rest).flatMap((one) => named(area, `${one}`, true))
@@ -49,7 +49,7 @@ const inBranch = (part: string): Reading[] =>
   })
 
 /** Alle Lesarten eines Worts: `kasse/05-bon`, `kasse/04/05`, `.scratch/kasse/issues/05-bon.md`, `pr-12/kasse-05-bon`. */
-function inWord(word: string): Reading[] {
+export function inWord(word: string): Reading[] {
   let area = ''
   return word.split('/').flatMap((whole) => {
     const part = nameIn(whole)
@@ -61,12 +61,12 @@ function inWord(word: string): Reading[] {
 }
 
 /** Danach folgen Nummern von Tickets, auch ohne Bereich. */
-const TICKET = /^tickets?$/iu
+export const TICKET = /^tickets?$/iu
 /** Was nach einer bloßen Zahl stehen darf, damit sie ein Ticket ist und keine Menge: `05 und 06 gemergt`, nicht `05, 12 Tests`. */
 const AFTER = /^(?:[,;/+&:(–—-]|\.\.|und|sowie|oder|plus|and|bis|to|through|in|into|nach|gemergt|gebaut|merged)$/iu
 
 /** Das letzte Ticket, solange die Aufzählung läuft. */
-interface Last {
+export interface Last {
   area: string
   number: number
   /** Vor den Zahlen steht `Ticket`: Dann sind es keine Mengen. */
@@ -79,7 +79,7 @@ interface Step {
   isBare?: boolean
 }
 /** Hier könnten Nummern ohne Bereich folgen. */
-const OPEN: Last = { area: ANY_AREA, number: 0 }
+export const OPEN: Last = { area: ANY_AREA, number: 0 }
 
 /** Was in `05 bis 09` zwischen den Enden liegt. */
 const between = (last: Last | undefined, area: string, to: number, before: string): Reading[] =>
@@ -122,14 +122,14 @@ function stepAt(word: string, before: string, last: Last | undefined): Step | un
   return whole ?? (JOINING.test(before) || TICKET.test(before) ? bareNumbers(word, before, last) : undefined)
 }
 
-interface Place {
+export interface Place {
   word: string
   before: string
   after: string
 }
 
 /** Was ein Wort an seiner Stelle nennt; `goesOn` sagt, ob eine Aufzählung, die bis hierher lief, mit ihm weiterläuft. */
-function readWord({ word, before, after }: Place, held: Last | undefined) {
+export function readWord({ word, before, after }: Place, held: Last | undefined) {
   if (TICKET.test(word)) return { found: [], last: { ...OPEN, isTicket: true }, goesOn: false }
   const step = stepAt(word, before, held)
   if (!step) return { found: [], last: undefined, goesOn: false }
@@ -141,7 +141,7 @@ function readWord({ word, before, after }: Place, held: Last | undefined) {
 }
 
 /** Die Wörter mit ihren Nachbarn, ohne was sie verbindet. Der Anfang zählt wie eine Aufzählung, das Ende wie ein `gemergt`. */
-const placesIn = (text: string): Place[] =>
+export const placesIn = (text: string): Place[] =>
   wordsOf(text)
     .map((word, at, all) => ({ word, before: all[at - 1] ?? ',', after: all[at + 1] ?? 'gemergt' }))
     .filter(({ word }, at) => !at || !JOINING.test(word))
@@ -164,19 +164,8 @@ function perWord(places: readonly Place[], starts: boolean): Named[][] {
 }
 const inText = (text: string, starts: boolean): Named[] => perWord(placesIn(text), starts).flat()
 
-/** Ohne, was in Klammern steht: `kasse/05 (Bon) und kasse/77 (Rabatt)` zählt zwei Tickets auf. */
-function outsideBrackets(places: readonly Place[]): Place[] {
-  let depth = 0
-  return places.filter(({ word }) => {
-    if (word === '(') depth += 1
-    const isOutside = depth === 0
-    if (word === ')') depth = Math.max(0, depth - 1)
-    return isOutside
-  })
-}
-
 /** Die Branches, die ein Merge bringt, und was sonst im Betreff steht. */
-function mergedBranches(subject: string): { branches: string[]; rest: string } | undefined {
+export function mergedBranches(subject: string): { branches: string[]; rest: string } | undefined {
   const pull = /^Merge pull request #\d+ from (\S+)/u.exec(subject)
   if (pull) return { branches: [pull[1] ?? ''], rest: subject.slice(pull[0].length) }
   if (!/^Merge (?:remote-tracking )?branch(?:es)? '/u.test(subject)) return undefined
@@ -196,28 +185,6 @@ export function namedTickets(subject: string, body = ''): Named[] {
     ...inText(merge?.rest ?? subject, !merge),
     ...inText(body, false)
   ]
-}
-
-/** Ein Wort oder Branch, womit ein Betreff sagt, was der Commit bringt. */
-export interface Brought {
-  /** Alle Lesarten; bei einem Branch ohne Nummer keine. */
-  readings: Named[]
-  /** Es ist der Name eines gemergten Branches und nicht ein Wort im Satz. */
-  isMerged: boolean
-}
-
-/**
- * Alles, was ein Commit laut Betreff bringt, auch wenn zwischen zwei Tickets eine Klammer steht. `namedTickets` nennt das zweite dann nur;
- * hier geht es darum, ob neben einem bekannten Ticket ein fremdes ankommt.
- */
-export function broughtIn(subject: string): Brought[] {
-  const merge = mergedBranches(subject)
-  const all = merge
-    ? merge.branches.map((branch) => inWord(branch).map((one) => ({ ...one, brings: !one.isUnsure })))
-    : perWord(outsideBrackets(placesIn(subject)), true)
-  return all
-    .map((readings) => ({ readings: readings.filter(({ brings }) => brings), isMerged: !!merge }))
-    .filter(({ readings, isMerged }) => isMerged || readings.length)
 }
 
 /** Die Nummer des Pull Requests am Ende eines zusammengefassten Commits ist kein Ticket. */

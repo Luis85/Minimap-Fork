@@ -12,6 +12,8 @@ interface Commit {
   parents: readonly string[]
   /** Er ändert höchstens Dokumente und Tests. */
   isHarmless: boolean
+  /** Als Merge weicht er in mehr als Dokumenten und Tests von dem ab, was Git beim erneuten Mergen ergibt. */
+  mergesCode: boolean
 }
 
 /**
@@ -54,24 +56,31 @@ export interface Stray extends Pick<Commit, 'hash' | 'subject'> {
 /**
  * Die Commits auf der Linie des Schnitts, die mehr als Dokumente und Tests ändern und zu keinem Paket gehören. Was in einem gemergten
  * Branch steckt, vertritt der Merge. Bringt er nichts Eigenes, gilt für die Linie des geholten Standes dieselbe Frage: Sonst löschte
- * ein Merge die Meldung, die derselbe Commit direkt auf der Linie auslöst.
+ * ein Merge die Meldung, die derselbe Commit direkt auf der Linie auslöst. Sie gilt auch, wenn vom geholten Stand nur Dokumente
+ * ankommen: Vielleicht hat dort jemand geprüften Code verworfen.
  */
 export function codeWithoutPackage(cut: Cut): Stray[] {
   const { git, commit, changes, fetchesOnly, settled, isOwned } = cut
-  const open = changes.filter(({ hash, isHarmless }) => !isHarmless && !isOwned(hash))
-  const straysUpTo = (tip: string, seen: readonly string[]): Stray[] => {
+  const open = changes.filter(({ hash, isHarmless, parents }) => (!isHarmless || parents.length > 1) && !isOwned(hash))
+  /** `isDropped`: Vom Code dieser Linie kommt im Schnitt nichts an. */
+  const straysUpTo = (tip: string, seen: readonly string[], isDropped = false): Stray[] => {
     const line = new Set(git.lines('rev-list', '--first-parent', tip, ...seen.map((one) => `^${one}`)))
-    return open
-      .filter(({ hash }) => line.has(hash))
-      .flatMap(({ hash, subject }) => {
-        let inside: Stray[] = []
-        const isCovered = fetchesOnly(hash, (from, into) => {
-          const strays = straysUpTo(from, [...seen, into])
-          if (isOwned(from)) inside = strays
-          return !strays.length
-        })
-        return isCovered ? [] : [{ hash, subject, inside }]
+    const strayAt = ({ hash, subject, isHarmless, mergesCode, parents: [into = '', from = ''] }: Commit): Stray[] => {
+      const below = (): Stray[] => straysUpTo(from, [...seen, into], isDropped || isHarmless)
+      // Dort zählt nur, wer Code ändert oder verwirft; ein Konflikt in einem Dokument tut beides nicht.
+      if (isHarmless || (isDropped && from && !mergesCode)) {
+        const inside = below()
+        return inside.length ? [{ hash, subject, inside }] : []
+      }
+      let inside: Stray[] = []
+      const isCovered = fetchesOnly(hash, () => {
+        const strays = below()
+        if (isOwned(from)) inside = strays
+        return !strays.length
       })
+      return isCovered ? [] : [{ hash, subject, inside }]
+    }
+    return open.filter(({ hash }) => line.has(hash)).flatMap(strayAt)
   }
   return straysUpTo(commit, settled)
 }
@@ -84,6 +93,7 @@ export const strayText = (commits: readonly Stray[]): string => {
   return (
     `kein Paket nennt ${named.join(', ')}. Trag jeden an seinem Paket unter merges am Ticket ein, nicht als commit (das ist nur der ` +
     'letzte Merge), oder dort das Ticket, das er laut Betreff bringt; sonst gibt das Review den ganzen Schnitt frei (Paket ' +
-    '„schnitt-m<nummer>“). Steht hinter einem Merge kein „darin“, kann auch in seinem Branch Code ohne Paket liegen'
+    '„schnitt-m<nummer>“). Tragen mehrere Tickets die Nummer im Betreff, hilft nur merges. Steht hinter einem Merge kein „darin“, ' +
+    'kann auch in seinem Branch Code ohne Paket liegen'
   )
 }

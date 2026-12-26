@@ -1,38 +1,21 @@
 // Code im Schnitt, den kein Paket nennt, heißt „nicht geprüft“, gleich wie die Pakete stehen; und ein Merge, der nur Geprüftes
 // hereinholt, bringt nichts Neues (FACTORY-58, FACTORY-70). Wie factory-schnitt.platform.test.ts nur unter POSIX.
 import { describe, expect, it } from 'vitest'
-import { CODE, cutWith, free, GREEN, greenOn, lead, look, RELEASED, three } from './factory-schnitt.testutil.ts'
+import {
+  CODE,
+  cutWith,
+  free,
+  GREEN,
+  greenOn,
+  lead,
+  look,
+  merging,
+  OPEN,
+  RELEASED,
+  three
+} from './factory-schnitt.testutil.ts'
 
 const kasse = { id: 'kasse-06', started: true }
-const OPEN = 'Code ohne Paket'
-
-/** Ein Stand, in den Branches gemergt werden; `judge` prüft ihn mit genau diesen Paketen. */
-function merging() {
-  const { at, commit: first } = cutWith(GREEN)
-  const merge = (from: string, message: string, more: Record<string, string> = {}, how: string[] = []) => {
-    at.git('-c', 'user.name=t', '-c', 'user.email=t@t', 'merge', '-q', '--no-ff', ...how, '-m', message, from)
-    for (const [file, text] of Object.entries(more)) at.write(file, text)
-    at.git('add', '-A')
-    at.git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '--amend', '--no-edit')
-    return at.git('rev-parse', 'HEAD')
-  }
-  /** Ein Branch ab dem ersten Commit mit je einem Commit pro Betreff; danach wieder auf dem Stand. */
-  const branch = (name: string, ...messages: string[]) => {
-    at.git('switch', '-q', '-c', name, first)
-    const made = messages.map((message, nth) => at.commit(CODE(`${name}-${nth}`), message))
-    at.git('switch', '-q', 'pr-12/stand')
-    return made
-  }
-  const judge = (...packages: object[]) => {
-    const cut = at.git('rev-parse', 'pr-12/stand')
-    greenOn(at, cut)
-    lead(at, { packages: [{ id: 'erstes', commit: first, review: free(first) }, ...packages] })
-    const seen = look(at, cut, ['--laufdateien'])
-    at.git('branch', '-D', 'factory/kasse/art-director')
-    return { ...seen, open: seen.of(OPEN)[0]?.text }
-  }
-  return { at, first, merge, branch, judge }
-}
 
 describe.skipIf(process.platform === 'win32')('Code ohne Paket', { timeout: 120_000 }, () => {
   it.each([
@@ -117,7 +100,9 @@ describe.skipIf(process.platform === 'win32')('Code ohne Paket', { timeout: 120_
     'kasse/05 (Bon (neu)), kasse/77 gemergt',
     'pr-12/kasse-05 und pr-12/kasse-77 in stand gemergt',
     "Merge branches 'pr-12/kasse-05' and 'pr-12/kasse-77' into stand",
-    "Merge branches 'pr-12/kasse-05' and 'pr-12/bon-neu'"
+    "Merge branches 'pr-12/kasse-05' and 'pr-12/bon-neu'",
+    "Merge branches 'kasse-05' and 'bon-neu'",
+    'kasse/05/77 gemergt'
   ])('gehört dem Paket nicht, wenn der Betreff daneben ein fremdes Ticket bringt: %s', (message) => {
     const { cut, loose } = three(message)
     expect(loose({ tickets: ['kasse/05'] }).of(OPEN)[0]?.text).toContain(`${cut.slice(0, 10)} „${message}“`)

@@ -205,7 +205,7 @@ function judged({ root, git }: CutRequest, commit: string, base: string, run: Ru
   const { packages, departments } = run.state
   const known = {
     planned: packages.flatMap(ticketsOf),
-    tickets: packages.flatMap(soughtTickets),
+    sought: packages.map(soughtTickets),
     merges: new Set(packages.flatMap(enteredIn).flatMap((one) => git.commit(one) ?? [])),
     cuts: packages.flatMap((pack) => freeCuts(git, commit, pack)),
     packages: packages.map(({ id }) => id)
