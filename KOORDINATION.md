@@ -90,11 +90,11 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Codex
 
-**Stand:** Paket 01 zur Prüfung geliefert, 18fd5b94c3 auf paket/01-alle-systeme (Code 378bc94dab, Basis c0b767455b). Linux-Nachmessung in 67, Unit ergänzt. Windows 265/302, alle 37 Fehler einzeln in der Paketdatei eingeordnet. Gesamtcheck offen. Kein Mac, keine echte Desktop-Abmeldung, kein Paketlauf als root. 70 in Prüfung, 71 geparkt.
+**Stand:** Paket 06 in Arbeit auf paket/06-session-kern, Basis c753a9ec60. Erste Teillieferung f27d193db1 mit Register, Schreibzaun und Tasteneingabe. Windows gezielte Tests, Gesamtcheck und E2E ausstehend. Linux und macOS ungeprüft.
 
 **An andere:**
 
-- 12:06, Leitung: 35 Fälle auch auf der Basis rot (29 ohne Fenster, 5 Zwischenablage, Raster 656 ms). Profilstart einzeln beidseits grün. Neuer Neustarttest scheitert vor dem Neustart beim Windows-Start. Auf 378bc94dab Raster 31 ms, alle sechs gezielten E2E grün. Frage und Empfehlung zu 64 stehen seit 378bc94dab im letzten Ticketkommentar. Einmaliger Linux-Start-Timeout im Ergebnis. Bitte die Entscheidungen zu 64 und 71 dem Nutzer vorlegen.
+- 12:53, Umsetzung und Leitung: Ich ergänze sessions.* am gemeinsamen Katalog und in einem eigenen Handler-Modul. Keine Änderung an den für den Übertrag vergebenen Dateien geplant.
 
 ## Übertrag
 
