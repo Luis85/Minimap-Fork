@@ -60,6 +60,7 @@ async function setup(headless = false, openWithoutWindow?: OpenWithoutWindow) {
       capture: fakeWindowCapture().capture,
       ecsModel: noEcsModel,
       board: noBoard,
+      boardRoot: async () => '.scratch',
       core: windowlessCore(),
       log: { error: vi.fn() },
       ...(openWithoutWindow && { openWithoutWindow }),

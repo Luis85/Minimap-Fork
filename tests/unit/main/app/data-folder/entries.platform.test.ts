@@ -18,6 +18,7 @@ import type { EnvironmentFiles } from '@src/main/ports/environment-files'
 import { AGENT_OPERATIONS } from '@src/shared/agent-api/catalog'
 import { KERNEL_OPERATIONS } from '@src/shared/agent-api/kernel-operations'
 import { absolutePath } from '@src/shared/brands'
+import { events } from '@src/shared/contract/events/subscribe'
 import { extensionApi } from '@src/shared/contract/extension-api'
 import { EXTENSION_TOOL_NAMES } from '@src/shared/extension-tools/tools'
 import { interactionOperations } from '@src/shared/plugins/interactions/operations'
@@ -38,6 +39,7 @@ import {
   succeeded,
   type OperationRow
 } from '@tests/files/data-folder-operations'
+import { EVENT_ROWS } from '@tests/files/data-folder-events'
 import { probe, untouchable, type ProbeEntry } from '@tests/files/data-folder-probe'
 import {
   EXTENSION_ROWS,
@@ -100,6 +102,12 @@ describe('jeder Eintrag hat genau eine Angabe', () => {
       linesOf(name, 'input' in entry ? toJsonSchema(entry.input as never, { errorMode: 'ignore' }) : {})
     )
     expect(gaps(wanted, EXTENSION_API_ROWS)).toEqual(complete)
+  })
+
+  it('die Ereignisse der API v1', () => {
+    // `extension` ist kein Aufruf, sondern der Kanal eigener Ereignisse im Abo.
+    const wanted = Object.entries(events).flatMap(([name, entry]) => (entry.kind === 'event' ? [] : [name]))
+    expect(gaps(wanted, EVENT_ROWS)).toEqual(complete)
   })
 
   it('die Werkzeuge jedes MCP-Servers und der eigenen Schleife', () => {
@@ -241,6 +249,9 @@ describe('„durch die Regel“ besteht die gemeinsame Probe', () => {
     expect(await probe(await (row as { probe(): ProbeEntry | Promise<ProbeEntry> }).probe())).toEqual([])
   })
   it.each(only(EXTENSION_API_ROWS, 'rule', 'probe'))('API v1: %s', LIMIT, async (_id, row) => {
+    expect(await probe(await (row as { probe(): ProbeEntry | Promise<ProbeEntry> }).probe())).toEqual([])
+  })
+  it.each(only(EVENT_ROWS, 'rule', 'probe'))('Ereignisse der API v1: %s', LIMIT, async (_id, row) => {
     expect(await probe(await (row as { probe(): ProbeEntry | Promise<ProbeEntry> }).probe())).toEqual([])
   })
   it.each([

@@ -57,6 +57,7 @@ export function createWorktreeReads(
       const own = rootsOf?.(environmentPath).includes(path) ? reviewed : undefined
       return {
         details,
+        mainFolder: reviewed?.mainFolder,
         diff: (input: ReviewDiffRequest) =>
           readReviewDiff(environmentPath, input, input.path === path ? own : undefined, seen)
       }

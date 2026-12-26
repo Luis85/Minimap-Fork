@@ -112,7 +112,11 @@ export function wireReviews(parts: Parts) {
       if (typeof path !== 'string') return
       return reviewMaterial(root, { ...item, worktree: path }, original, {
         reviewRead: git.review.read,
-        closed: async (file) => (await parts.files.dataFolder?.closedInRepository(root, file, RECIPIENT)) === true
+        async closed(file, mainFolder) {
+          const { dataFolder } = parts.files
+          if (!dataFolder) return false
+          return mainFolder === undefined || dataFolder.closedInRepository(mainFolder, file, RECIPIENT)
+        }
       })
     },
     notify(root, path) {

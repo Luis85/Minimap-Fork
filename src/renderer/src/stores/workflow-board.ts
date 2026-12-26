@@ -15,7 +15,7 @@ import { shallowRef, watch } from 'vue'
 import type { AgentProviderId } from '../../../shared/agent-provider'
 import { followValue } from '../../../shared/contract/follow-value'
 import type { Ticket, WorkflowEpic, WorkflowSnapshot } from '../../../shared/workflow/model'
-import { sessionName, type PromptEpic, type PromptFeature } from '../../../shared/workflow/prompt'
+import type { PromptEpic, PromptFeature } from '../../../shared/workflow/prompt'
 import { ticketEntry, type SessionTemplate } from '../../../shared/workflow/templates'
 import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
@@ -202,11 +202,11 @@ export const useWorkflowBoardStore = defineStore('workflow', () => {
    * Verschieben steht, wenn die Vorlage das Ticket nach rechts brächte
    * (`moveOf`), und ist dann gesetzt.
    */
-  function ticketDialog(found: Ticket, template: SessionTemplate, prompt: string): void {
+  function ticketDialog(found: Ticket, template: SessionTemplate, name: string, prompt: string): void {
     const target = workflowTemplates.moveOf(found, template)
     const phase = boardSessions.phaseOf(found)
     newSessions.openDialog({
-      name: sessionName(found),
+      name,
       ...templatePreset(template),
       prompt,
       feature: found.feature,
@@ -250,17 +250,15 @@ export const useWorkflowBoardStore = defineStore('workflow', () => {
       found && (options.choice?.template ?? workflowTemplates.defaultTemplate(options.entry ?? ticketEntry(found)))
     if (!found || !settings || !template || state.isSunset(found.feature)) return
     const stage = workflowTemplates.moveOf(found, template)
-    const prompt = workflowTemplates.promptOf(options.choice ?? { template }, workflowTemplates.ticketSubject(found))
-    if (options.choice?.withOptions || template.agent) {
-      ticketDialog(found, template, prompt)
-      return
-    }
     try {
+      const { name, subject } = await workflowTemplates.forSession(found)
+      const prompt = workflowTemplates.promptOf(options.choice ?? { template }, subject)
+      if (options.choice?.withOptions || template.agent) return ticketDialog(found, template, name, prompt)
       // Den Worktree legt der Schalter fest, nicht die Vorlage (worktree-management/05).
       await useWorktreesStore().startAt(
         ticketStartSubject(found),
         state.worktreeDefault,
-        { name: sessionName(found), prompt, providerId: template.provider, model: template.model },
+        { name, prompt, providerId: template.provider, model: template.model },
         { path, stage }
       )
     } catch (error) {

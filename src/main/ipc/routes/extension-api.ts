@@ -13,7 +13,7 @@ import { allowedCommand, blockedWrite, updateRefusal } from '../../../shared/ext
 import type { BoardTicketChange, Ticket, TicketWriteResult } from '../../../shared/workflow/model'
 import type { SessionTemplate } from '../../../shared/workflow/templates'
 import { publish } from '../../page/publish'
-import { agentView, type PathCaller } from '../../ports/data-folder'
+import { agentView, MAIN_PART } from '../../ports/data-folder'
 import type { ExtensionProfile } from '../../ports/extension-profile'
 import type { Connection, WindowConnection } from '../../ports/connection'
 import type { Disposable } from '../../ports/disposable'
@@ -22,7 +22,7 @@ import type { Logger } from '../../ports/logger'
 import type { AppCommands } from '../../ports/menu-host'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { GitCheckout } from '../../ports/git'
-import type { AppRouter } from '../sender'
+import { isTrusted, type AppRouter } from '../sender'
 import { extensionSessions, type ExtensionSessionSources } from './extension-api-sessions'
 import { extensionStore } from './extension-api-store'
 
@@ -56,13 +56,6 @@ export interface ExtensionApiParts {
 }
 
 const notOpen = { reason: 'not-open' } as const
-
-/**
- * Wer fragt (agenten-zugriff/65): das Fenster mit dem Fenster-Teil einer vertrauten Erweiterung und Minimaps eigene
- * Kern-Erweiterungen sind der Besitzer, der Haupt-Teil einer Nutzer-Erweiterung nicht (E86).
- */
-const isTrusted = (sender: Connection): boolean => sender.kind === 'window' || sender.core === true
-const MAIN_PART: PathCaller = { kind: 'extension' }
 
 /**
  * Zeigt `entry` nach dem Auflösen der Links auf etwas, das die Gurte sperren (Q6)? Etwa `docs/cfg/settings.json`,

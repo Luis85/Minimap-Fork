@@ -17,8 +17,11 @@ function excluded(path: string) {
 type Read = Awaited<ReturnType<GitReview['read']>>
 type Trees = {
   reviewRead: (root: AbsolutePath, path: string) => Promise<Read> | Read
-  /** Liegt der Pfad des Repositorys in Minimaps Datenordner? Er fehlt dann im Material (agenten-zugriff/65). */
-  closed?: (path: string) => Promise<boolean>
+  /**
+   * Liegt der Pfad des Repositorys in Minimaps Datenordner? Er fehlt dann im Material (agenten-zugriff/65). Er bezieht
+   * sich auf `mainFolder`, nicht auf die Umgebung; ohne ihn lässt sich die Frage nicht beantworten.
+   */
+  closed?: (path: string, mainFolder: string | undefined) => Promise<boolean>
 }
 
 /**
@@ -29,11 +32,12 @@ type Trees = {
 export async function reviewMaterial(root: AbsolutePath, item: Ticket, original: Assignment | null, trees: Trees) {
   const path = item.worktree
   if (!path || !original || !original.criteria.length || original.sources.some((s) => s.text === null)) return
-  const { details, diff } = await trees.reviewRead(root, path)
+  const { details, diff, mainFolder } = await trees.reviewRead(root, path)
   if (!details.ok || !details.head || !isFullHash(details.head)) return
   const head = details.head
+  const { closed } = trees
   const room = independentMaterialBudget - JSON.stringify({ original, head, changes: [] }).length
-  const changes = await changesOf(path, details, diff, room, trees.closed)
+  const changes = await changesOf(path, details, diff, room, closed && ((file) => closed(file, mainFolder)))
   if (!changes?.length) return
   const brief = JSON.stringify({ original, head, changes })
   if (brief.length > independentMaterialBudget) return
@@ -55,8 +59,10 @@ function* reviewFiles(files: CommittedFile[], uncommitted: UncommittedFile[]) {
   }
 }
 
+type Closed = ((path: string) => Promise<boolean>) | undefined
+
 /** Ohne die Dateien aus Minimaps Datenordner; bei einer Umbenennung zählen beide Namen. */
-async function openFiles(files: ReturnType<typeof reviewFiles>, closed: Trees['closed']) {
+async function openFiles(files: ReturnType<typeof reviewFiles>, closed: Closed) {
   const listed = [...files]
   if (!closed) return listed
   const hidden = await Promise.all(
@@ -73,7 +79,7 @@ async function changesOf(
   details: Listing,
   diff: (input: ReviewDiffRequest) => Promise<ReviewDiff>,
   room: number,
-  closed: Trees['closed']
+  closed: Closed
 ) {
   const { files, uncommitted } = details
   if (!files || !uncommitted || files.length !== details.fileCount) return

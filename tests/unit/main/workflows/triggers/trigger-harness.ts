@@ -82,6 +82,8 @@ export function harness(
     now: 1_000_000,
     stamp: 'baseline' as string | undefined,
     fingerprint: 'allowed',
+    /** Das Ticket, das in Minimaps Datenordner liegt (agenten-zugriff/65). */
+    closed: undefined as string | undefined,
     reads: 0,
     /** Ob der Anbieter startet, und ob Minimap das noch prüft. */
     connected: true,
@@ -163,7 +165,8 @@ export function harness(
         },
         refreshTickets: source.refreshTickets,
         latest: () => sink.events.at(-1)?.id,
-        since: (cursor, keep) => journal.since(cursor, keep)
+        since: (cursor, keep) => journal.since(cursor, keep),
+        closed: async ({ payload }) => (payload as { ticket?: string }).ticket === (source.closed ?? null)
       }
     })
   const monitor = fresh()

@@ -4,7 +4,7 @@
  */
 import { createImageResources } from '../../page/image-resources'
 import { pathPlatformFor } from '../../../shared/path-containment'
-import { createAgentBoard } from '../../workflow'
+import { createAgentBoard, workflowConfigOf } from '../../workflow'
 import type { WindowConnection } from '../../ports/connection'
 import { composeAgentApiWiring } from '../agent-api-wiring'
 import { closeNativeWindow } from '../native-lifecycle'
@@ -83,6 +83,8 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
         ...{ board: core.board, boardConfig: core.boardConfig, files, registry },
         pathPlatform: pathPlatformFor(platform.id)
       }),
+      boardRoot: async (environment) =>
+        (await workflowConfigOf({ boardConfig: core.boardConfig, files }, environment)).root,
       log,
       door,
       ...(serve && {

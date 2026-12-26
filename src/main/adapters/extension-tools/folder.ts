@@ -29,7 +29,7 @@ const BLOCKED_FOLDERS = ['.claude', '.claude-plugin']
 /**
  * Ob der Ordner der Erweiterung taugt: absolut, sein Name eine Kennung wie die der Erweiterung, kein Teil unter
  * einem gesperrten Ordner. Gibt den aufgelösten Ordner zurück. In Minimaps Datenordner taugt nur `extensions/<id>`
- * selbst (agenten-zugriff/65): Ein Verweis anderswohin darin ist `outside`.
+ * selbst (agenten-zugriff/65): Ein Verweis irgendwohin darin ist `outside`, auch in eine andere Erweiterung.
  */
 export async function extensionFolder(
   folder: string | undefined,

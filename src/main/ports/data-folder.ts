@@ -23,6 +23,9 @@ export type PathCaller =
 /** Der Aufrufer, wenn ein Agent etwas ohne Werkzeugaufruf bekommt. */
 export const RECIPIENT: PathCaller = { kind: 'recipient' }
 
+/** Der Aufrufer, wenn der Haupt-Teil einer Nutzer-Erweiterung fragt. */
+export const MAIN_PART: PathCaller = { kind: 'extension' }
+
 export interface ClosedOptions {
   /** Ohne einem Verweis am Ende zu folgen: Es zählt, wo der Verweis selbst liegt. */
   follow?: boolean

@@ -121,7 +121,7 @@ import { claimCache } from './autopilot-cache'
 import { promptsOf } from './call-host-parts'
 import { agentApiHostParts } from './agent-api-host-parts'
 import { codexTurnPlace } from './codex-turn-place'
-import { dataFolderOf } from './data-folder-parts'
+import { dataFolderOf, dataFolderPlaces } from './data-folder-parts'
 import { claudeAgentsOn, quotaParts } from './claude-host-parts'
 import { costParts } from './cost-parts'
 import { envValue, readEnv } from '../../shared/env-catalog'
@@ -324,6 +324,7 @@ function pluginPortsOn(
     // unter den Nutzerdaten und die Vorlage aus dem Typenpaket (erweiterungen/09).
     extensionTools: (appFiles: Pick<AppFiles, 'file' | 'info' | 'bundled'>) =>
       extensionToolsHost({
+        appPlaces: dataFolderPlaces(appFiles, platform),
         folder: appFiles.file('extension-tools'),
         packaged: appFiles.info().packaged,
         system,
