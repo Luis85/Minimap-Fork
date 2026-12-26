@@ -194,3 +194,25 @@ Stand: 26. Dezember 2026, vor dem Bau gelesen: Route, Dienst (`src/main/git/git-
 | `gitBar.stashFiles` | `git.stash-files` | lesend, `see`, Ergebnis | nennt Dateien |
 | `gitBar.syncInfo` | `git.sync-info` | lesend, `see`, Ergebnis | nur Namen der Remotes, keine Adressen |
 | `gitBar.branches` | `git.branches` | lesend, `see`, Ergebnis | nennt den Ordnernamen des Worktrees, der einen Branch hält |
+
+## Nachtrag: am Dienst bestätigt für git/12 (Gruppe G2)
+
+Stand: 26. Dezember 2026, vor dem Bau gelesen: Vertrag, Routen (`plugins/git/routes/git.ts`, `routes/worktrees.ts`), Dienste (`branch-watch.ts`, `checkout-watch.ts`, `worktree-watch.ts`, `worktree-follow.ts`, `worktree-reads.ts`, `worktree-details.ts`, `worktree-diff.ts`, `worktree-commits.ts`, `review-diff.ts`, `markdown-head.ts`, `worktree-cleanup.ts`, `setup-approval.ts`) und der Speicher des Prüfstands. Alle dreizehn Einträge sind lesend mit Stufe `see`: Kein Befehl ändert Repository, Index oder Remote. Für diese Zeilen gilt zusätzlich zur Tabelle:
+
+| Eintrag | Operation | Bestätigt | Was die Tabelle nicht sagt |
+| --- | --- | --- | --- |
+| `git.fileReview` | `git.file-review` | lesend, `see`, Ergebnis | **abweichend:** ohne `position` (E122); die Leseposition liest die Route des Fensters dazu. Nennt Dateien und ein Ticket |
+| `git.worktreeText` | `git.worktree-text` | lesend, `see`, Ergebnis | nimmt heute nur Dateien aus der Liste, die das Fenster vorher las (`worktreeDetails`); ohne sie liest der Kern die Liste selbst |
+| `git.reviewDiff` | `git.review-diff` | lesend, `see`, Ergebnis | wie `git.worktree-text` |
+| `git.worktreeDetails` | `git.worktree-details` | lesend, `see`, Ergebnis | nennt Dateien, auch frühere Namen; die Zahl der Dateien zählt sie |
+| `git.markdownHead` | `git.markdown-head` | lesend, `see`, Ergebnis | der Pfad gilt ab der Umgebung, nicht ab dem obersten Ordner; Gründe heute ohne Bindestrich |
+| `git.watchBranch` | `git.watch-branch` | lesend, `see`, Strom | nennt keine Dateien |
+| `git.watchCheckout` | `git.watch-checkout` | lesend, `see`, Strom | nennt keine Dateien, zählt sie aber |
+| `git.watchWorktrees` | `git.watch-worktrees` | lesend, `see`, Strom | ein Strom für beide Ereignisse; nennt Ordner. Der Beobachter merkt im Profil, wann er einen Worktree zuerst sah, wie schon für das Board |
+| `git.worktreeDiff` | `git.worktree-diff` | lesend, `see`, Ergebnis | nennt Dateien; `git.looked` bleibt Sache der Route |
+| `git.setupApproval` | `git.setup-approval` | lesend, `see`, Ergebnis | nur aus dem Profil, berührt keine Datei des Ordners |
+| `worktrees.worktreeCommit` | `git.worktree-commit` | lesend, `see`, Ergebnis | nennt Dateien |
+| `worktrees.cleanUpPreview` | `git.clean-up-preview` | lesend, `see`, Ergebnis | nennt ignorierte und nicht verfolgte Dateien |
+| `worktrees.removeEntriesPreview` | `git.remove-entries-preview` | lesend, `see`, Ergebnis | nennt Ordner von Worktrees |
+
+Alle dreizehn trägt die feste Erweiterung `git` bei, auch die drei aus `worktrees`: Das Präfix ist `git.*` (E146), und eine Erweiterung nennt nur Operationen mit ihrer eigenen Kennung. Ist die Erweiterung `worktrees` abgeschaltet, enden darum ihre Einträge im Fenster, die Operationen bleiben.
