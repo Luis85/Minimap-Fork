@@ -11,7 +11,7 @@ import type { PromptTextOf } from '../../../shared/prompts/text-of'
 import { agentView } from '../../ports/data-folder'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 
-type PromptFiles = Pick<EnvironmentFiles, 'readText' | 'dataFolder'>
+type PromptFiles = Pick<EnvironmentFiles, 'readText' | 'dataFolder' | 'guarded'>
 
 /** `AGENTS.md` im Arbeitsordner; fehlt sie, ist sie unlesbar oder liegt sie in Minimaps Datenordner, nichts. */
 async function agentsFile(files: PromptFiles, cwd: AbsolutePath): Promise<string | undefined> {

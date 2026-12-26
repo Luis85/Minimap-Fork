@@ -5,8 +5,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useEnvironmentStore } from '@src/renderer/src/stores/environment'
 import { useOverlaysStore } from '@src/renderer/src/stores/overlays'
 import { useShownFilesStore } from '@src/renderer/src/stores/shown-files'
+import { useSidebarStore } from '@src/renderer/src/stores/sidebar'
 import { useViewOpenStore } from '@src/renderer/src/stores/view-open'
 import { useViewStore } from '@src/renderer/src/stores/view'
+import { useWorkflowStateStore } from '@src/renderer/src/stores/workflow-state'
 import { fakeApi } from '../../../api-module'
 import type { FakeApi } from '../../../fake-api'
 
@@ -55,6 +57,19 @@ describe('Welche Dateien das Fenster zeigt', () => {
     const target = { worktree: 'C:/baum', comparison: 'base', path: 'a.md' }
     await useViewStore().navigate({ type: 'show', content: { kind: 'worktreeDiff', target } as never })
     expect((await ask(false)).entries).toEqual(expect.arrayContaining(['a.md', 'C:/baum/a.md']))
+  })
+
+  it('nennt Features ohne Ticket, auch wenn nur die Seitenleiste sie zeigt (M2-72)', async () => {
+    const path = '.scratch/leer'
+    useWorkflowStateStore().snapshot = {
+      ...{ root: '.scratch', tickets: [], unreadable: [] },
+      features: [{ id: 'leer', path } as never]
+    }
+    await open('C:/repo/a.md')
+    expect((await ask(false)).entries).not.toContain(path)
+    useSidebarStore().setArea('C:/repo', 'features')
+    await nextTick()
+    expect((await ask(false, 2)).entries).toContain(path)
   })
 
   it('ein Dialog, die Suche oder eine Auswahl darüber ist eine andere Fläche', async () => {

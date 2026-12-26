@@ -1,7 +1,7 @@
 /**
  * Welche Dateien dieses Fenster gerade nennt oder zeigt (agenten-zugriff/65): Der Hauptprozess fragt vor und nach einer
  * Aufnahme für einen Agenten, denn ein Bild gibt es nicht, wenn etwas aus Minimaps Datenordner darin ist. Das
- * entscheidet er; das Fenster nennt nur Pfade: Tabs und Felder, den Baum des Explorers und die Tickets des Boards. Eine
+ * entscheidet er; das Fenster nennt nur Pfade: Tabs und Felder, den Baum des Explorers, Features und Tickets des Boards. Eine
  * andere Fläche, die Dateien nennen kann (Suche, Dialoge, Git, übrige Seiten), nennt es als `other`.
  *
  * Zwischen den beiden Fragen sammelt es, was dazukommt: Auch was nur kurz zu sehen war, kann im Bild sein.
@@ -66,20 +66,30 @@ export const useShownFilesStore = defineStore('shownFiles', () => {
   const overlays = useOverlaysStore()
   const board = useWorkflowStateStore()
 
-  const explorerShown = computed(
-    () =>
-      sidebar.areaOf(environment.environment?.path ?? '') === 'explorer' &&
-      (drawer.narrow ? drawer.visible : !sidebar.collapsed)
+  /** Der Bereich, den die Seitenleiste gerade zeigt. */
+  const area = computed(() =>
+    (drawer.narrow ? drawer.visible : !sidebar.collapsed)
+      ? sidebar.areaOf(environment.environment?.path ?? '')
+      : undefined
   )
-  const boardShown = computed(() => ['board', 'features', 'review'].includes(view.view.kind))
+  // Die Seitenleiste nennt Features und Tickets zur Prüfung auch neben einer anderen Seite.
+  const boardShown = computed(
+    () => area.value === 'features' || ['board', 'features', 'review'].includes(view.view.kind)
+  )
+  /** Der Release-Plan im Backlog nennt Dateien, die hier nicht aufgezählt sind. */
+  const releases = computed(() => view.view.kind === 'features' && view.view.releases !== undefined)
 
   const shown = computed<ShownFiles>(() => {
     const tabs = viewTabs.tabs.list.flatMap((tab) => contentsOf(tab.view).flatMap(filesOf))
-    const rows = explorerShown.value ? explorer.rows.map(({ path }) => path) : []
-    const tickets = boardShown.value ? board.tickets.map(({ path }) => path) : []
+    const rows = area.value === 'explorer' ? explorer.rows.map(({ path }) => path) : []
+    // Ein Feature hat einen Namen, auch wenn es kein Ticket hat.
+    const backlog = boardShown.value ? [...board.features, ...board.tickets].map(({ path }) => path) : []
     const covered = overlays.has('dialog', 'search', 'picker')
     const git = drawer.rightContent === 'git' && drawer.rightExpanded
-    return bounded([...tabs, ...rows, ...tickets], covered || git || !COUNTED.includes(view.view.kind))
+    return bounded(
+      [...tabs, ...rows, ...backlog],
+      covered || git || releases.value || !COUNTED.includes(view.view.kind)
+    )
   })
 
   /** Je Aufnahme, was seit ihrer ersten Frage zu sehen war. */

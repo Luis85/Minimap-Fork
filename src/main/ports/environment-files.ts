@@ -45,7 +45,7 @@
 import type { AbsolutePath, EntryPath } from '../../shared/brands'
 import type { FileReason, Refused } from '../../shared/file-problem'
 import type { Sha1OfBytes, Sha256OfText } from '../../shared/text-shape'
-import type { KnowsDataFolder } from './data-folder'
+import type { ClosedAt, KnowsDataFolder } from './data-folder'
 
 /**
  * Warum ein Aufruf nicht ging:
@@ -398,4 +398,5 @@ export interface EnvironmentFiles extends KnowsDataFolder {
   readTextAt(target: AbsolutePath, maxBytes: number, options?: { follow?: boolean }): Promise<string | undefined>
   /** Ob an einem Pfad außerhalb der Umgebung ein Ordner liegt, auch über einen Verweis (Arbeitsordner einer Session). */
   folderAt(path: AbsolutePath): Promise<boolean>
+  guarded?(closed: ClosedAt): EnvironmentFiles
 }

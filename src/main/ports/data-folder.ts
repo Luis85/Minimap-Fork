@@ -23,6 +23,9 @@ export type PathCaller =
 /** Der Aufrufer, wenn ein Agent etwas ohne Werkzeugaufruf bekommt. */
 export const RECIPIENT: PathCaller = { kind: 'recipient' }
 
+/** Der Aufrufer, wenn der Haupt-Teil einer Nutzer-Erweiterung fragt. */
+export const MAIN_PART: PathCaller = { kind: 'extension' }
+
 export interface ClosedOptions {
   /** Ohne einem Verweis am Ende zu folgen: Es zählt, wo der Verweis selbst liegt. */
   follow?: boolean
@@ -52,11 +55,26 @@ export interface DataFolder {
   view<F extends object>(files: F, caller: PathCaller): F
 }
 
+/** Die Frage der Regel für einen festen Aufrufer (`DataFolder.closed`). */
+export type ClosedAt = (path: string, options?: ClosedOptions) => Promise<boolean>
+
 /** Ein Port für Dateien, der seinen Datenordner kennt. Nur Attrappen und einzelne Adapter kommen ohne. */
 export interface KnowsDataFolder {
   dataFolder?: DataFolder | undefined
+  /**
+   * Derselbe Port für jemanden, dem nicht jeder Ort offen steht (M2-68): Er löst einmal auf, fragt `closed` nach genau
+   * diesem wirklichen Ziel und handelt genau dort. Was zu ist, ist `outside`. Aufrufer nehmen `agentView`. Wie weit
+   * das je System trägt, steht am Adapter (`adapters/node-files/door.ts`).
+   */
+  guarded?(closed: ClosedAt): object
 }
 
+/**
+ * Ein Ausschnitt des Ports (`Pick`, `CoreFields`), der die Regel mitnimmt, muss auch `guarded` mitnehmen: Allein fragte
+ * sie nur, ohne dass der Port sie anwenden kann. Fehlt es, lehnt schon der Typ ab.
+ */
+type Guards<F> = 'dataFolder' extends keyof F ? ('guarded' extends keyof F ? unknown : { guarded: never }) : unknown
+
 /** `files`, wie ein anderer als der Besitzer sie sieht: Der Datenordner liegt außerhalb. */
-export const agentView = <F extends KnowsDataFolder>(files: F, caller: PathCaller = RECIPIENT): F =>
-  files.dataFolder?.view(files, caller) ?? files
+export const agentView = <F extends KnowsDataFolder>(files: F & Guards<F>, caller: PathCaller = RECIPIENT): F =>
+  files.dataFolder?.view<F>(files, caller) ?? files

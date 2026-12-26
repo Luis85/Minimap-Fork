@@ -76,6 +76,7 @@ async function setup(on = true, more: Partial<Parameters<typeof composeAgentApi>
     ecsModel: noEcsModel,
     core: windowlessCore(),
     board: noBoard,
+    boardRoot: async () => '.scratch',
     show: noShow,
     autopilots: noProposals,
     capture: fakeWindowCapture().capture,

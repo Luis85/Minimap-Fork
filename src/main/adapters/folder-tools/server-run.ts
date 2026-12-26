@@ -31,13 +31,13 @@ interface ServerIo extends McpLineIo {
 }
 
 /** Datenordner und Sandbox-Ordner der laufenden App. */
-interface FolderServerPlaces {
+export interface AppPlaces {
   folder: AbsolutePath
   sandboxes: AbsolutePath
 }
 
 /** Die Werkzeuge des Turns; `hooks` nur, wenn er schreiben darf: die Ordner aus `core.hooksPath`. */
-export type FolderRegistry = (hooks: readonly string[] | undefined, places: FolderServerPlaces) => ToolRegistry
+export type FolderRegistry = (hooks: readonly string[] | undefined, places: AppPlaces) => ToolRegistry
 
 /** So lange darf ein Aufruf dauern; unter der Frist von Codex (60 s), damit der Grund noch ankommt. */
 const CALL_MS = 50_000
@@ -77,21 +77,21 @@ const annotated = ({ name, description, inputSchema, writes }: ToolListing) => (
 })
 
 /**
- * Die Ordner der App aus der Umgebung. Den Datenordner gibt es, sonst liefe die App nicht; der Ordner der Sandboxes
+ * Die Ordner der App aus der Umgebung, für die Server „folder“ und „extensions“. Den Datenordner gibt es, sonst liefe die App nicht; der Ordner der Sandboxes
  * entsteht erst mit der ersten, darum reicht dort ein voller Pfad.
  */
-async function placesOf(env: ServerIo['env']): Promise<FolderServerPlaces | undefined> {
+export async function appPlacesOf(env: ServerIo['env']): Promise<AppPlaces | undefined> {
   const data = env[FOLDER_SERVER_DATA]
   const sandboxes = env[FOLDER_SERVER_SANDBOXES]
   if (!data || !isAbsolute(data) || !sandboxes || !isAbsolute(sandboxes)) return undefined
-  const folder = await realpath(data).then(absolutePath, () => undefined)
-  return folder && { folder, sandboxes: absolutePath(sandboxes) }
+  const exists = await realpath(data).catch(() => undefined)
+  return exists === undefined ? undefined : { folder: absolutePath(data), sandboxes: absolutePath(sandboxes) }
 }
 
 export async function runFolderToolsServer(io: ServerIo, registryOf: FolderRegistry, callMs = CALL_MS): Promise<void> {
   const named = io.env[FOLDER_SERVER_VARIABLE]
   const folder = named ? await realpath(named).then(absolutePath, () => undefined) : undefined
-  const places = await placesOf(io.env)
+  const places = await appPlacesOf(io.env)
   if (named === undefined || folder === undefined || !places) return
   const hooks = v.safeParse(hookList, parsedJson(io.env[FOLDER_SERVER_WRITES] ?? ''))
   const registry = registryOf(hooks.success ? hooks.output : undefined, places)

@@ -37,7 +37,7 @@ type Decision = 'approve' | 'deny'
 export interface ConversationDeps {
   api: OllamaApi
   store: ContextStore
-  files: Pick<EnvironmentFiles, 'readText' | 'dataFolder'>
+  files: Pick<EnvironmentFiles, 'readText' | 'dataFolder' | 'guarded'>
   tools: (run: ToolRun) => Promise<ToolRegistry>
   contextLength: (model: string) => number
   mail?: () => MailToolHandler | undefined

@@ -31,7 +31,7 @@ import { draftOf, type DraftRefusal, type PlacedDraft } from './document-drafts'
 const MAX_DOCUMENT_BYTES = 1_000_000
 
 interface AdoptionParts {
-  files: Pick<EnvironmentFiles, 'readText' | 'update' | 'dataFolder'>
+  files: Pick<EnvironmentFiles, 'readText' | 'update' | 'dataFolder' | 'guarded'>
   /** Die Wörter des Abschnitts in der Sprache der App, je Aufruf gefragt. */
   words(): RecordWords
   /** Die Wörter der Designregeln einer Stilauswahl (Ticket 48); ohne übernimmt die App keine. */

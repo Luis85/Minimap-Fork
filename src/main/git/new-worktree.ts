@@ -28,7 +28,7 @@ import type { NewWorktreeRequest, NewWorktreeResult } from '../ports/git-worktre
 import type { WorktreeForm } from '../../shared/new-session'
 import { isRelativeInside, sameFolder, type PathPlatform } from '../../shared/path-containment'
 import type { GitCli, GitRun } from '../ports/git-cli'
-import { RECIPIENT } from '../ports/data-folder'
+import { agentView, RECIPIENT } from '../ports/data-folder'
 import type { WorktreeFiles } from '../ports/git-files'
 import type { Logger } from '../ports/logger'
 import type { WorktreeMemory } from './worktree-memory'
@@ -219,7 +219,7 @@ async function copyTicket(
     sources.log.error('worktrees.copy-ticket', new Error('outside'))
     return { path: ticket, copied: false }
   }
-  const copied = await sources.files.copyFile(from, join(worktree, ticket), worktree)
+  const copied = await agentView(sources.files).copyFile(from, join(worktree, ticket), worktree)
   // Der Worktree steht trotzdem; der Agent findet das Ticket dann im Stand des letzten Commits.
   if (copied !== 'copied') sources.log.error('worktrees.copy-ticket', new Error(`${copied}: ${ticket}`))
   return { path: ticket, copied: copied === 'copied' }

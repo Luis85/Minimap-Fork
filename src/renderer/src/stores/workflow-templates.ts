@@ -10,7 +10,13 @@ import { sessionMove } from '../../../shared/workflow/board'
 import { adoptsConfigPrompts, builtinTemplates as builtinSet } from '../../../shared/workflow/builtin-templates'
 import type { Ticket } from '../../../shared/workflow/model'
 import { fillWorktreePlaceholders } from '../../../shared/git/worktree-agent'
-import { fillPrompt, freeSessionPrompt, type PromptSubject } from '../../../shared/workflow/prompt'
+import {
+  fillPrompt,
+  freeSessionPrompt,
+  sessionName,
+  withheldTicket,
+  type PromptSubject
+} from '../../../shared/workflow/prompt'
 import { fillBausteine } from '../../../shared/template-variables/bausteine'
 import {
   defaultFor,
@@ -103,6 +109,23 @@ export const useWorkflowTemplatesStore = defineStore('workflow-templates', () =>
   })
 
   /**
+   * Das Ticket für Name und Auftrag einer Session: Was in Minimaps Datenordner liegt, fehlt darin, wie bei einem Ticket,
+   * das sich nicht lesen lässt (agenten-zugriff/65). Am Board steht es weiter für den Nutzer.
+   */
+  async function forSession(ticket: Ticket): Promise<{ name: string; subject: PromptSubject }> {
+    const closed = await api.workflow.closedForAgents(ticket.path)
+    if (closed === 'ticket') {
+      const withheld = withheldTicket(ticket)
+      return { name: sessionName(withheld), subject: { kind: 'ticket', ticket: withheld, feature: undefined } }
+    }
+    const subject = ticketSubject(ticket)
+    if (closed !== 'feature' || subject.kind !== 'ticket' || !subject.feature)
+      return { name: sessionName(ticket), subject }
+    const feature = { path: subject.feature.path, hasSpec: false, title: ticket.feature }
+    return { name: sessionName(ticket), subject: { ...subject, feature } }
+  }
+
+  /**
    * Alt+Klick auf einen Start-Knopf (session-templates/11): die Standard-Vorlage
    * des Einstiegs mit `withOptions`, wie „Mit Optionen…“ im Auswahldialog.
    * Zusätzlich zum sichtbaren Weg, nicht statt seiner.
@@ -180,6 +203,7 @@ export const useWorkflowTemplatesStore = defineStore('workflow-templates', () =>
     promptOf,
     moveOf,
     ticketSubject,
+    forSession,
     optionsChoice,
     saveTemplate,
     deleteTemplate,

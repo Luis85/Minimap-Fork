@@ -13,6 +13,7 @@ import { absolutePath, entryPath, type AbsolutePath, type EntryPath } from '@src
 import { sha1OfBytes, sha256OfBytes, sha256OfText } from '../../src/main/adapters/node-hash'
 import { LINES_BYTES } from '../../src/main/adapters/node-files/read-lines'
 import { updateText } from '../../src/main/adapters/node-files/update'
+import type { ClosedAt } from '../../src/main/ports/data-folder'
 import { decodeText } from '../../src/shared/text-shape'
 import type {
   EntryKind,
@@ -65,6 +66,24 @@ function normalized(entry: string): string | undefined {
     else if (parts.pop() === undefined) return undefined
   }
   return parts.join('/')
+}
+
+/**
+ * Dieselben Dateien für jemanden, dem nicht jeder Ort offen steht (`guarded`): Im Speicher tauscht niemand einen Verweis,
+ * darum genügt die Frage vor jeder Methode mit Umgebung und Eintrag. Eine Liste lässt nichts weg; das prüft der
+ * Node-Adapter.
+ */
+function askingFirst(files: MemoryFiles, closed: ClosedAt): MemoryFiles {
+  const asking = [...MEMORY_FILES_METHODS, 'readLines', 'resolve'].map((name) => {
+    const method = files[name as 'kind'] as (environment: AbsolutePath, entry: EntryPath, ...rest: never[]) => unknown
+    const refused = name === 'resolve' ? { kind: 'outside' } : { reason: 'outside' }
+    return [
+      name,
+      async (environment: AbsolutePath, entry: EntryPath, ...rest: never[]) =>
+        (await closed(`${environment}/${entry}`)) ? refused : method(environment, entry, ...rest)
+    ]
+  })
+  return { ...files, ...(Object.fromEntries(asking) as Partial<MemoryFiles>) }
 }
 
 const parentOf = (path: string): string => path.split('/').slice(0, -1).join('/')
@@ -261,6 +280,7 @@ export function memoryFiles(
     readTextAt: unsupported('readTextAt'),
     folderAt: unsupported('folderAt'),
     hash: { sha1OfBytes, sha256OfText },
+    guarded: (closed) => askingFirst(self, closed),
     contents: () => files,
     folders: () => folders
   }

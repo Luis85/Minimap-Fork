@@ -92,7 +92,8 @@ describe('copyIncluded', () => {
     world = await dataFolderWorld('above', { [`o/${SECRET_NAME}`]: SECRET_TEXT }, { beside: include(`${DATA_NAME}/`) })
     const { gitFiles, environment } = world
     const tree = await treeOf(world)
-    world.gitFiles = { ...gitFiles, copyPlainFile: async () => 'failed' }
+    const never = { ...gitFiles, copyPlainFile: async () => 'failed' as const }
+    world.gitFiles = { ...never, guarded: () => never }
     const failing = preparationIn(world, [`${DATA_NAME}/`, '.env'])
     expect(await failing.prepare(environment, tree, agent, report)).toEqual({
       ok: false,

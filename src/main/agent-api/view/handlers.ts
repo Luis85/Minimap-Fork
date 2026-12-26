@@ -19,7 +19,7 @@ import type { KnowsDataFolder } from '../../ports/data-folder'
 import type { ShownFilesQuestions, ViewState, Views } from '../../view'
 import { callerScope, type OperationHandler } from '../gate'
 import { captureHandler, windowScope } from './capture'
-import { privateFiles } from './private-files'
+import { privateFiles, type BoardRootOf } from './private-files'
 
 export interface ViewHandlerParts {
   views: Pick<Views, 'snapshotOf' | 'windowsOf' | 'windowFor' | 'pageOf'>
@@ -29,6 +29,11 @@ export interface ViewHandlerParts {
   files?: KnowsDataFolder | undefined
   /** Fragt das Fenster, welche Dateien es zeigt; ohne gibt es mit einem Datenordner kein Bild. */
   shownFiles?: Pick<ShownFilesQuestions, 'watchShown'> | undefined
+  /**
+   * Der Ordner des Boards, wie das Fenster ihn zeigt, also nicht über die Sicht des Aufrufers: Die Ansicht nennt ein
+   * Feature ohne ihn. Ohne die Angabe nennt sie mit einem Datenordner kein Feature.
+   */
+  boardRoot?: BoardRootOf | undefined
   /** Die Wörter des Textes; ohne Angabe die der App, bei jedem Aufruf neu (die Sprache kann wechseln). */
   words?: () => ViewWords
   /** Die Uhr für die Zeit der Aufnahme; nur Tests geben eine andere. */
@@ -53,10 +58,13 @@ export function viewHandlers({
   capture,
   files,
   shownFiles,
+  boardRoot,
   words = appWords,
   now = () => new Date()
 }: ViewHandlerParts) {
-  const hiddenFor = (caller: Caller) => privateFiles(files?.dataFolder, caller)
+  // Lässt er sich nicht lesen, nennt die Ansicht kein Feature.
+  const boardRootOf: BoardRootOf = async (environment) => boardRoot?.(environment).catch(() => undefined)
+  const hiddenFor = (caller: Caller) => privateFiles(files?.dataFolder, caller, boardRootOf)
 
   /** Der Stand des gemeinten Fensters, oder warum es keins gibt. */
   function stateFor(environment: AbsolutePath, windowId: string | undefined) {

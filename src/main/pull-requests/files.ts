@@ -10,7 +10,10 @@ import { writeRecord } from './records'
 import { unreadFile, unreadRecord } from './unread'
 
 const directory = childEntry(ROOT_ENTRY, '.minimap', 'pull-requests')
-type Files = Pick<EnvironmentFiles, 'readText' | 'list' | 'makeFolder' | 'writeText' | 'hash' | 'dataFolder'>
+type Files = Pick<
+  EnvironmentFiles,
+  'readText' | 'list' | 'makeFolder' | 'writeText' | 'hash' | 'dataFolder' | 'guarded'
+>
 interface Source extends RecordContent {
   root: AbsolutePath
   path: EntryPath
@@ -65,7 +68,7 @@ function addSource(catalog: Catalog, next: Source) {
  * (agenten-zugriff/65); ein Name, den Minimap nicht öffnet, und ein Ordner sind kein Weg an der Liste vorbei.
  */
 function readFile(
-  files: Pick<Files, 'readText' | 'dataFolder'>,
+  files: Pick<Files, 'readText' | 'dataFolder' | 'guarded'>,
   root: AbsolutePath,
   path: EntryPath | undefined,
   kind: string
@@ -78,7 +81,7 @@ function readFile(
 
 /** Der Datensatz einer Datei oder der Eintrag, wenn sie sich nicht als einer lesen ließ; `undefined`: Sie ist keiner. */
 async function readSource(
-  files: Pick<Files, 'readText' | 'dataFolder'>,
+  files: Pick<Files, 'readText' | 'dataFolder' | 'guarded'>,
   root: AbsolutePath,
   { name, kind }: { name: string; kind: string }
 ): Promise<Source | { unread: PullRequest } | undefined> {
@@ -95,7 +98,7 @@ const asUnread = (unread: PullRequest | undefined) => unread && { unread }
 
 /** Die Datensätze eines Ordners, deren Kennung `wanted` nimmt; `unread`: Mindestens einer ließ sich nicht lesen. */
 export async function recordsIn(
-  files: Pick<Files, 'list' | 'readText' | 'dataFolder'>,
+  files: Pick<Files, 'list' | 'readText' | 'dataFolder' | 'guarded'>,
   root: AbsolutePath,
   wanted: (id: string) => boolean = () => true
 ): Promise<{ items: PullRequest[]; unread: boolean }> {

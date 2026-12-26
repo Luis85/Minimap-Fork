@@ -2,6 +2,7 @@
  * Die Operationen der Interaktionsseiten in den Welten der Probe (agenten-zugriff/65), am echten Haupt-Teil: je Operation
  * ihre Angabe. Dateien der Umgebung lesen nur die Vorlagen; das Team legt sie unter `.minimap/templates` ab.
  */
+import type { EnvironmentFiles } from '@src/main/ports/environment-files'
 import { cleanTemplate } from '@src/shared/interactions/templates/clean'
 import { TEMPLATE_SCOPES } from '@src/shared/interactions/templates/template'
 import { SECRET_NAME } from '@tests/files/data-folder-world'
@@ -29,15 +30,22 @@ const byLibrary = (operation: Id, input: object): OperationRow => ({
     async call({ environment, files }) {
       // Die Bibliothek liest die Vorlagen des Teams auch für andere Herkünfte und lässt sie dann weg.
       const read: unknown[] = []
-      const watched = {
-        ...files,
-        readText: async (...args: Parameters<typeof files.readText>) => {
-          const text = await files.readText(...args)
+      const watched = (port: EnvironmentFiles): EnvironmentFiles => ({
+        ...port,
+        readText: async (...args) => {
+          const text = await port.readText(...args)
           read.push(text)
           return text
-        }
-      }
-      return [await app({ root: environment, environmentFiles: watched }).run().answer(operation, input), read]
+        },
+        // Auch die Sicht eines Agenten liest unter den Augen des Tests.
+        guarded: (closed) => watched(port.guarded!(closed))
+      })
+      return [
+        await app({ root: environment, environmentFiles: watched(files) })
+          .run()
+          .answer(operation, input),
+        read
+      ]
     }
   })
 })

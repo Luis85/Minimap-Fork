@@ -255,6 +255,15 @@ export function fillPrompt(
 }
 
 /** Der vorgeschlagene Name einer Session. */
-export function sessionName(ticket: Ticket): string {
-  return `#${ticket.number} ${ticket.title}`
+export function sessionName(ticket: Pick<Ticket, 'number' | 'title'>): string {
+  return `#${ticket.number} ${ticket.title}`.trim()
 }
+
+/**
+ * Was eine Session von einem Ticket erfährt, das sie nicht lesen darf (agenten-zugriff/65): Nummer und Pfad, die der Nutzer
+ * gewählt hat, nichts aus der Datei.
+ */
+export const withheldTicket = ({ path, number }: Ticket) => ({
+  ...{ path, number, title: '', type: 'task', status: '', stage: '' },
+  references: []
+})

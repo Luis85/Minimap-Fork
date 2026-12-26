@@ -2,15 +2,18 @@
  * Was trotz der Sperre offen bleibt (agenten-zugriff/65): die Sandboxes im Datenordner, der Ordner der einen Erweiterung
  * für den Werkzeugsatz „extensions“, und eine Datei, die der Mensch im Fenster für seine Nachricht wählt.
  */
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
+import { dirname, join } from 'node:path'
+import { Readable } from 'node:stream'
 import { afterEach, describe, expect, it } from 'vitest'
+import { runExtensionToolsServer } from '@src/main/adapters/extension-tools/server-run'
 import { extensionToolsInProcess } from '@src/main/adapters/extension-tools/in-process'
 import { agentView } from '@src/main/ports/data-folder'
 import type { ToolRegistry } from '@src/main/ports/local-tools'
 import { prepareContext } from '@src/main/sessions/native-context'
 import { absolutePath, ROOT_ENTRY, type AbsolutePath } from '@src/shared/brands'
 import { native } from '@src/shared/contract/native'
+import { FOLDER_SERVER_DATA, FOLDER_SERVER_SANDBOXES } from '@src/shared/mcp/folder-server'
 import { pathPlatformFor } from '@src/shared/path-containment'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
 import {
@@ -120,6 +123,58 @@ for (const file of ['renderer.js', 'main.js']) fs.writeFileSync('dist/' + file, 
         expect(await calls(target).call(environment, 'scaffold_extension', {})).toHaveProperty('reason')
     }
   )
+})
+
+describe('Der eigene Ordner der Werkzeuge „extensions“ ist nie ein Verweis (M2-69)', () => {
+  it.each(['.minimap/extensions/andere', '.minimap/extensions', '.minimap'])(
+    'ein Verweis %s in eine andere installierte Erweiterung bleibt zu',
+    LIMIT,
+    async (linked) => {
+      world = await dataFolderWorld('beside', {})
+      const { data, environment, rule } = world
+      await mkdir(join(data, 'extensions', 'andere'))
+      const goal = { '.minimap/extensions/andere': 'extensions/andere', '.minimap/extensions': 'extensions' }[linked]
+      await mkdir(dirname(join(environment, linked)), { recursive: true })
+      await linkTo(join(data, goal ?? ''), join(environment, linked))
+      const folder = join(environment, '.minimap', 'extensions', 'andere')
+      expect(await rule.closed(folder, { kind: 'extension-tools', folder })).toBe(true)
+      expect(await rule.closed(join(folder, 'neu.md'), { kind: 'extension-tools', folder })).toBe(true)
+      const tools = extensionToolsInProcess({
+        template: join(process.cwd(), 'packages', 'extension-api', 'template'),
+        environments: () => [environment, data],
+        platform: pathPlatformFor(process.platform),
+        dataFolder: rule,
+        target: () => ({ folder, ask: async () => ({ ok: true, result: {} }) })
+      })
+      expect(await tools.call(data, 'scaffold_extension', { name: 'Andere' })).toHaveProperty('reason')
+      expect(await readdir(join(data, 'extensions', 'andere'))).toEqual([])
+      // Im eigenen Prozess des Servers ebenso: Der Ordner kann seit der Freigabe ein Verweis geworden sein.
+      const answered = async (dataFolder: string | undefined) => {
+        const env = { MINIMAP_EXTENSION_FOLDER: folder, [FOLDER_SERVER_DATA]: dataFolder }
+        const lines: string[] = []
+        const request = { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'scaffold_extension' } }
+        await runExtensionToolsServer({
+          env: { ...env, [FOLDER_SERVER_SANDBOXES]: join(data, 'Sandboxes') },
+          stdin: Readable.from([`${JSON.stringify(request)}\n`]),
+          write: (text) => void lines.push(text),
+          dataFolderOf: () => rule
+        })
+        return lines.join('')
+      }
+      expect(await answered(data)).toContain('outside')
+      expect(await answered(undefined)).toContain('outside')
+      expect(await readdir(join(data, 'extensions', 'andere'))).toEqual([])
+    }
+  )
+
+  it('eine installierte Erweiterung, die selbst ein Verweis auf eine andere ist, bleibt zu', LIMIT, async () => {
+    world = await dataFolderWorld('above', {})
+    const { data, rule } = world
+    await mkdir(join(data, 'extensions', 'andere'))
+    await linkTo(join(data, 'extensions', 'andere'), join(data, 'extensions', 'meine'))
+    const folder = join(data, 'extensions', 'meine')
+    expect(await rule.closed(folder, { kind: 'extension-tools', folder })).toBe(true)
+  })
 })
 
 describe('extensions/<id> als geöffnete Umgebung (E283)', () => {

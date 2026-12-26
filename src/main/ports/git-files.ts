@@ -96,6 +96,7 @@ export interface PreparationFiles extends KnowsDataFolder {
    * Kopiert eine einfache Datei; legt Ordner an, ersetzt nichts und folgt keiner
    * Verknüpfung. Mit `root` (dem Worktree) wird auch ein Ziel übersprungen, das
    * über eine Verknüpfung aus ihm hinausführt.
+   * Über `agentView`: übersprungen wird auch, was in Minimaps Datenordner liegt oder nicht mehr da ist.
    */
   copyPlainFile(from: string, to: string, root?: string): Promise<PlainCopy>
 }

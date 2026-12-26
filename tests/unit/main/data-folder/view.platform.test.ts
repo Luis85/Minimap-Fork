@@ -51,7 +51,9 @@ const acts: Record<string, [Act, refused?: unknown]> = {
   resolve: [(files, environment, entry) => files.resolve(environment, entry), { kind: 'outside' }],
   checkReference: [(files, environment, entry) => files.checkReference(environment, entry), undefined],
   readTextAt: [(files, environment, entry) => files.readTextAt(absolutePath(join(environment, entry)), 100), undefined],
-  folderAt: [(files, environment, entry) => files.folderAt(absolutePath(join(environment, entry))), false]
+  folderAt: [(files, environment, entry) => files.folderAt(absolutePath(join(environment, entry))), false],
+  // Wer schon eine Regel trägt, wird sie mit einer zweiten nicht los.
+  guarded: [(files, environment, entry) => files.guarded!(async () => false).readText(environment, entry)]
 }
 
 describe('der Datei-Port für jeden außer dem Besitzer', () => {
@@ -149,19 +151,25 @@ it('schreibt auch dann nicht hinein, wenn ein Verweis zwischen Frage und Schreib
     await rm(link)
     await linkTo(join(data, 'ordner'), link)
   }
-  // Der Tausch kommt nach der ersten Frage der Regel, vor dem Auflösen im Port.
-  const late = {
+  // Der Tausch kommt, bevor der Port auflöst; den Tausch danach prüft `swapped.platform.test.ts`.
+  const late: EnvironmentFiles = {
     ...environmentFiles,
     dataFolder: rule,
-    update: async (...args: Parameters<EnvironmentFiles['update']>) => {
-      await swap()
-      return environmentFiles.update(...args)
-    },
-    createExclusive: async (...args: Parameters<EnvironmentFiles['createExclusive']>) => {
-      await swap()
-      return environmentFiles.createExclusive(...args)
+    guarded(closed) {
+      const guarded = environmentFiles.guarded!(closed)
+      return {
+        ...guarded,
+        update: (async (...args: Parameters<EnvironmentFiles['update']>) => {
+          await swap()
+          return guarded.update(...args)
+        }) as EnvironmentFiles['update'],
+        createExclusive: async (...args) => {
+          await swap()
+          return guarded.createExclusive(...args)
+        }
+      }
     }
-  } as EnvironmentFiles
+  }
   const before = [...(await contentsOf(root))].filter(([path]) => path.includes(`${DATA_NAME}/`))
   const view = agentView(late)
   await linkTo(join(environment, 'offen'), link)
