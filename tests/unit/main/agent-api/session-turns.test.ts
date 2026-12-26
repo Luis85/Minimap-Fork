@@ -1,5 +1,6 @@
-import { sessionReaders } from '@tests/fakes/session-readers'
-import { firstOf } from '@tests/support/stream-reader'
+import { sessionReaders, pluginCalls } from '@tests/fakes/session-readers'
+import { dataFolderWorld } from '@tests/files/data-folder-world'
+import { firstOf, readStream } from '@tests/support/stream-reader'
 import { expect, it, vi } from 'vitest'
 import { createAgentApiGate } from '@src/main/agent-api'
 import { turnHandlers } from '@src/main/agent-api/sessions/turns'
@@ -172,8 +173,10 @@ it('bindet die Optionen des Composers an das Fenster und übernimmt sie nie von 
   }
 })
 
-it('zeigt Werkzeugdaten keinem Halter und die Freigabe nur extern mit Steuern', async () => {
-  const parts = sessionReaders(U)
+it('zeigt Werkzeugdaten keinem Halter und die Freigabe nur extern mit Steuern', async ({ onTestFinished }) => {
+  const world = await dataFolderWorld('above', { 'privat.md': 'Inhalt' })
+  onTestFinished(() => world.dispose())
+  const parts = sessionReaders(world.environment)
   parts.events.push({
     kind: 'tool',
     sequence: 1,
@@ -191,12 +194,18 @@ it('zeigt Werkzeugdaten keinem Halter und die Freigabe nur extern mit Steuern', 
   const access = () => ({ ok: true as const, level })
   const gate = createAgentApiGate({
     operations: [sessionsTimeline] as const,
-    handlers: turnHandlers(parts),
+    handlers: turnHandlers({ ...parts, files: world.files }),
     access: { check: access, peek: access, onChange: () => ({ dispose() {} }) }
   })
   const read = async (caller: typeof codex | typeof ownAgent) =>
     firstOf((signal) =>
-      gate.subscribe({ operation: 'sessions.timeline', caller, signal, folder: U, input: { session: 's1' } })
+      gate.subscribe({
+        operation: 'sessions.timeline',
+        caller: { ...caller, environment: world.environment },
+        signal,
+        folder: world.environment,
+        input: { session: 's1' }
+      })
     )
   const limited = {
     snapshot: {
@@ -211,6 +220,56 @@ it('zeigt Werkzeugdaten keinem Halter und die Freigabe nur extern mit Steuern', 
   expect(agent).toMatchObject(limited)
   const allowed = await read(codex)
   expect(allowed).toMatchObject({ snapshot: { pending: [{ choices: ['Privat'], change: { preview: 'Vorschau' } }] } })
+  parts.decisions.splice(0, 1)
+  expect(JSON.stringify(await read(codex))).not.toContain('Vorschau')
+  parts.decisions.push('approve')
+  const live = await readStream((signal) =>
+    gate.subscribe({
+      operation: 'sessions.timeline',
+      caller: { ...codex, environment: world.environment },
+      folder: world.environment,
+      input: { session: 's1' },
+      signal
+    })
+  )
+  onTestFinished(() => live.stop())
+  await live.next()
+  parts.notifyRequest()
+  expect(await live.next()).toMatchObject({ change: { request: { change: { preview: 'Vorschau' } } } })
+  parts.request.subject = world.entry('privat.md')
+  parts.notifyRequest()
+  const hidden = await live.next()
+  expect(hidden).toMatchObject({ change: { request: { availableDecisions: [] } } })
+  expect(JSON.stringify([hidden, await read(codex)])).not.toMatch(/privat.md|Vorschau/)
   expect(JSON.stringify([agent, seen])).not.toMatch(/Privat|Vorschau|Plan/)
   expect(JSON.stringify([agent, seen, allowed])).not.toMatch(/privat|Inhalt|provenance/)
+})
+
+it('lässt eine Erweiterung weder den Datenordner mitsenden noch Freigaben beantworten', async ({ onTestFinished }) => {
+  const world = await dataFolderWorld('above', { 'privat.md': 'Inhalt' })
+  onTestFinished(() => world.dispose())
+  const { environment, files } = world
+  const parts = sessionReaders(environment)
+  const gate = createAgentApiGate({
+    ...pluginCalls(sessionsSend.id, sessionsAnswer.id),
+    operations: [sessionsSend, sessionsAnswer] as const,
+    handlers: turnHandlers({ ...parts, files }),
+    access: { check: vi.fn() }
+  })
+  const plugin = gate.forExtension('demo')
+  const session = 's1'
+  expect(
+    await plugin.call(
+      sessionsSend.id,
+      { session, prompt: 'Hi', references: [{ path: world.entry('privat.md') }] },
+      { environment }
+    )
+  ).toHaveProperty('reason', 'permission-required')
+  expect(
+    await plugin.call(
+      sessionsAnswer.id,
+      { session, runId: 'run', actionId: 'a', requestId: 'r', subject: 'Plan', decision: 'approve' },
+      { environment }
+    )
+  ).toHaveProperty('reason', 'permission-required')
 })

@@ -13,6 +13,8 @@ export function timelineRow(open: typeof gateOver): OperationRow {
         if (caller !== 'minimap-agent' && caller !== 'external') throw Error(caller)
         const { answer, readers } = open(world)
         const path = world.entry(file)
+        readers.request.subject = path
+        readers.request.change.preview = SECRET_TEXT
         readers.events.push({
           kind: 'tool',
           sequence: 1,
@@ -30,6 +32,31 @@ export function timelineRow(open: typeof gateOver): OperationRow {
         const session = 's1'
         await answer('sessions.steer', { session, prompt: 'Hallo', references: [{ path }] }, caller)
         return answer('sessions.timeline', { session }, caller)
+      }
+    })
+  }
+}
+
+export function answerRow(open: typeof gateOver, succeeded: (result: unknown) => string): OperationRow {
+  const file = `bericht-${SECRET_NAME}.md`
+  return {
+    files: 'rule',
+    probe: () => ({
+      stored: { [file]: SECRET_TEXT },
+      callers: ['external'],
+      async call(world) {
+        const { answer, readers } = open(world)
+        const subject = world.entry(file)
+        readers.request.subject = subject
+        const told = await answer('sessions.answer', {
+          session: 's1',
+          runId: 'run',
+          requestId: 'r',
+          actionId: 'a',
+          subject,
+          decision: 'approve'
+        })
+        return [told, succeeded(told.answer)]
       }
     })
   }
