@@ -25,3 +25,13 @@ Geprüft als Probe-Merge der ersten drei Lieferungen auf `stand-m2` `2b62f33dcfc
 ## Merges in `stand-m2`
 
 Sieben Merges bis `2b62f33dc` nachgerechnet, alle gleich dem automatischen Ergebnis. Danach zwei direkte Commits: `33c30a311` (Satz zur unbelegten Hypothese) und `692dfe717` (57 Haken aus M1, Tickets in der Prüfspalte, keines geschlossen; vier Belege stichprobenweise gefunden).
+
+## REL-142: Texte zur Freigabe von „Steuern“
+
+`44ded6a4b6942212c6d45431c1a5c0ad226fc038` (`pr-369/befunde-rel-142`): **mergebar.** Meldungen, Hilfe, ADR 0059 und `docs/breaking-changes.md` sagen jetzt in beiden Sprachen, dass Tickets erst nach der Freigabe im Fenster geschrieben werden, wo sie steht und dass der erste Schreibversuch nach einem Neustart auch „Sehen“ aufhält. Am Code (`access-register.ts`) nachgelesen, stimmt. Die vier geänderten Erwartungen folgen nur dem längeren Text; Grund und Exitcode bleiben. Offen: Die Beschreibung des Pull Requests muss dasselbe sagen, sie ist nicht Teil der Lieferung.
+
+## Stand `2a7c21ed50bacf5932d9ba29c970bce867d49d15`
+
+- Alle sechs neuen Merges nachgerechnet, gleich dem automatischen Ergebnis.
+- Mit REL-142 darauf ist der Stand inhaltsgleich mit meinem Probe-Merge. Dort grün: alle Typprüfungen, Regeltests, `quality:static`, `quality:change`, `check:push`, E2E Kern und Sessions ohne Fenster (30 von 30); Unit-Tests 11506 grün, 1 rot, hier bekannt.
+- **Hält weiter:** REL-147 fehlt, und der CI-Lauf 51874710672 läuft noch.
