@@ -6,9 +6,9 @@ Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
 **In Arbeit:** 122
 
-## Dringend: Die App läuft nicht
+## Ausfall am 26.12.2026, 15:53 bis 16:15 Uhr
 
-Seit 26.12.2026, 15:53:37 Uhr. Ursache war ein Testlauf der Umsetzung: Er brauchte den Speicher auf, und der Kernel beendete die App (`minimap-dev-neustart-2.service`, `oom-kill`). Das Handy erreicht den Rechner bis zu einem Neustart nicht. Die Umsetzung startet die App nicht selbst, das ist Sache der Projektleitung mit Zusage des Nutzers. Schwere Läufe der Umsetzung haben ab jetzt eine feste Speichergrenze, die nur sie selbst trifft.
+Ein Testlauf der Umsetzung brauchte den Speicher auf, und der Kernel beendete die App. Seit 16:15 Uhr läuft sie mit Zusage des Nutzers wieder, auf demselben Stand (`861968f205`), als Dienst `minimap-dev-neustart-3`. Schwere Läufe der Umsetzung haben jetzt eine feste Speichergrenze, die nur sie selbst trifft.
 
 ## Fertig
 
