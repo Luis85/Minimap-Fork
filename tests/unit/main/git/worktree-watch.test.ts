@@ -63,6 +63,37 @@ describe('watchWorktrees', () => {
     expect(cli.calls.map(({ command }) => command)).toEqual(['head'])
   })
 
+  it('meldet nicht neu, nur weil die Blicke in anderer Reihenfolge fertig werden (remote-control/128)', async () => {
+    const [one, two] = ['/repo.worktrees/eins', '/repo.worktrees/zwei'] as const
+    let slow = one
+    let looks = 0
+    const cli = fakeGitCli({
+      version: VERSION,
+      head: HEAD,
+      listWorktrees: listing([
+        { path: one, branch: 'minimap/eins' },
+        { path: two, branch: 'minimap/zwei' }
+      ]),
+      status: CLEAN,
+      countCommits: gitOutput('0\n')
+    })
+    const { status } = cli
+    cli.status = async (folder, ...rest) => {
+      if (folder === one) looks++
+      if (folder === slow) await new Promise((done) => setTimeout(done, 15))
+      return status(folder, ...rest)
+    }
+    const { shown } = await firstShown({
+      cli,
+      files: folders('/repo', one, two),
+      times: { checkMs: 1, recheckMs: 60_000 }
+    })
+    slow = two
+    const before = looks
+    await vi.waitFor(() => expect(looks).toBeGreaterThan(before + 2))
+    expect(shown).toHaveLength(1)
+  })
+
   it('fehlt der Hauptordner, startet kein git', async () => {
     const cli = fakeGitCli({ version: VERSION, head: HEAD })
     const { first } = await firstShown({ cli, files: folders() })

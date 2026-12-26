@@ -48,4 +48,30 @@ describe('Board einlesen gegen Dateien im Speicher (architecture/53)', () => {
     await files.writeText(absolutePath('/env'), entryPath('.scratch/a/spec.md'), '---\ntitle: Beta\n---\n', 'any')
     expect((await read()).features[0]?.title).toBe('Beta')
   })
+
+  it('hält gleiche Texte aus Hauptordner und Worktrees nur einmal, abweichende je Ordner (remote-control/128)', async () => {
+    const ticket = (title: string): string =>
+      `# 01: ${title}\n\n**What to build:** Etwas.\n\n**Status:** ready-for-agent\n\n## Anlass\n\nText\n`
+    const same = '.scratch/a/issues/01-eins.md'
+    const files = memoryFiles({
+      '.scratch/a/spec.md': '# Alpha',
+      [same]: ticket('Eins'),
+      '.scratch/a/issues/02-zwei.md': ticket('Zwei')
+    })
+    const main = await readWorkflow(files, absolutePath('/env'), '.scratch')
+    await files.writeText(absolutePath('/env'), entryPath('.scratch/a/issues/02-zwei.md'), ticket('Anders'), 'any')
+    const [one, two] = await Promise.all(
+      ['/env/eins', '/env/zwei'].map((path) => readWorkflow(files, absolutePath(path), '.scratch', { worktree: true }))
+    )
+    // Jede Fassung nennt ihren Ordner, der Inhalt ist dasselbe Objekt.
+    expect([main, one, two].map((board) => board?.tickets[0]?.worktree)).toEqual([undefined, '/env/eins', '/env/zwei'])
+    for (const board of [one, two]) expect(board?.tickets[0]?.sections).toBe(main.tickets[0]?.sections)
+    expect(main.tickets[1]?.title).toBe('Zwei')
+    expect(one?.tickets[1]?.title).toBe('Anders')
+    expect(one?.tickets[1]?.sections).toBe(two?.tickets[1]?.sections)
+    // Umgekehrt trägt der Hauptordner nie einen Worktree, auch wenn er dessen Fassung übernimmt.
+    const again = await readWorkflow(files, absolutePath('/env'), '.scratch')
+    expect(again.tickets[1]).toMatchObject({ title: 'Anders' })
+    expect(again.tickets[1]).not.toHaveProperty('worktree')
+  })
 })

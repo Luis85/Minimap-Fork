@@ -40,3 +40,15 @@ Erst messen, dann ändern: im Hauptprozess festhalten, was die Speicherspitzen a
 ## Comments
 
 - 26.12.2026, Projektleitung, nach dem Neustart auf `47454cfa7e`: Der Hauptprozess belegte schon 2 Minuten nach dem Start 1,7 GB, danach 1,8 bis 2,1 GB (Höchstwert 2,16 GB) und fiel dann auf 1,4 GB. In dieser Zeit arbeitete ein Chat. Langsames Anwachsen über 30 Minuten ist also nicht nötig; die Messung kann direkt nach dem Start beginnen.
+- 26.12.2026, Umsetzung: Gemessen an der laufenden App (nur lesend über `/proc`) und an einzelnen Teilen außerhalb der App mit den echten Daten. Der belegte Speicher liegt fast ganz im JavaScript-Heap (1,5 von 1,8 GB).
+
+  | Verursacher | Messwert |
+  | --- | --- |
+  | Das Board hält je Worktree eine eigene Kopie aller Tickets | 77 MB ohne, 333 MB mit 4 Worktrees, also 55 bis 75 MB je Worktree; hier sind es 9, hochgerechnet über 600 MB dauerhaft |
+  | Der Beobachter der Worktrees meldet bei jedem Blick „geändert“ | in 45 s 27-mal geändert, 0-mal unverändert, obwohl sich nichts änderte. Jedes Mal liest das Board alles neu und fragt Reviews und Autopilot; daher auch `ticket.review-changed` alle 5,3 s |
+  | Jedes Sichern der Chats liest und parst erst die ganze Ablage und schreibt sie dann ganz neu | rund 20 MB Abfall und 50 bis 60 ms je Mal, bis zu sechsmal in 2 s beobachtet |
+  | Kostenleser | 11 MB, entlastet |
+  | Zusammenfassung eines Verlaufs | liest vom Ende her bis zu 32 MB, meist unter 0,5 MB; nur gelegentlich ein Beitrag |
+
+  Ursache des Beobachters: Er verglich auch die Reihenfolge, in der parallele Git-Aufrufe fertig wurden.
+- 26.12.2026, Umsetzung: Zwei Ursachen behoben. Gleiche Tickets liegen nur noch einmal im Speicher (`read.ts`): mit 9 Worktrees 114 MB. Der Beobachter meldet nur echte Änderungen (`worktree-watch.ts`): in 45 s einmal gemeldet, 13-mal unverändert. Offen: das Sichern der Chats und die Messung über 30 Minuten in einer eigenen Instanz.
