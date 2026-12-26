@@ -18,7 +18,7 @@ import type { EnvironmentFiles } from '../../src/main/ports/environment-files'
 import { createEcsModel } from '../../src/main/studio'
 import { createAutopilotProposals, createWorkflowLibrary } from '../../src/main/workflows'
 import { catalogue } from './data-folder-catalogue'
-import { holderOf, type Caller } from '../../src/shared/agent-api/caller'
+import { holderKey, holderOf, type Caller } from '../../src/shared/agent-api/caller'
 import type { SteerAction } from '../../src/shared/agent-api/steering'
 import { KERNEL_OPERATIONS } from '../../src/shared/agent-api/kernel-operations'
 import { absolutePath, childEntry, ROOT_ENTRY, type AbsolutePath } from '../../src/shared/brands'
@@ -84,6 +84,7 @@ export function gateOver({ environment, files }: GateWorld, more: Partial<AgentA
     changed: () => {}
   })
   const allowed = () => ({ ok: true as const, level: 'control' as const })
+  const readers = sessionReaders(environment)
   const gate = createAgentApiGate({
     operations: KERNEL_OPERATIONS,
     handlers: agentApiHandlers({
@@ -106,7 +107,7 @@ export function gateOver({ environment, files }: GateWorld, more: Partial<AgentA
         platform: pathPlatform
       },
       catalog: { available: () => KERNEL_OPERATIONS },
-      sessionReaders: { ...sessionReaders(environment), files },
+      sessionReaders: { ...readers, files },
       services: servicesOver(files),
       grants: createGrantJournal({
         file: memoryGrantJournalFile(),
@@ -126,6 +127,7 @@ export function gateOver({ environment, files }: GateWorld, more: Partial<AgentA
       return { answer: await gate.forWindow.answer({ operation, caller: owner, input }), shown }
     }
     const caller: Caller = { ...(kind === 'external' ? codex : ownAgent), environment }
+    readers.register.markWriter(sid('s1'), { fence: 1, writer: { fence: 1, by: holderKey(holderOf(caller)) } })
     if (catalogue(operation).kind === 'stream') {
       const stream = await gate.subscribe({ operation, caller, input })
       if ('reason' in stream) return { answer: stream, shown }
@@ -147,8 +149,15 @@ const named = (operation: string, inputOf: (path: string) => object): ProbeEntry
   return {
     stored: { [file]: SECRET_TEXT },
     callers: GATE_CALLERS,
-    call: (world, caller) =>
-      gateOver(world).answer(operation, inputOf(world.entry(file)), caller as (typeof GATE_CALLERS)[number])
+    async call(world, caller) {
+      const told = await gateOver(world).answer(
+        operation,
+        inputOf(world.entry(file)),
+        caller as (typeof GATE_CALLERS)[number]
+      )
+      // Die Session quittiert die Zustellung nur mit der Folgenummer. Jeder Erfolg im geschützten Fall ist ein Fehler.
+      return operation === 'sessions.send' || operation === 'sessions.steer' ? [told, succeeded(told.answer)] : told
+    }
   }
 }
 
