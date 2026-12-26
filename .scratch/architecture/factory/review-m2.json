@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-26T01:25:49Z",
+  "updated": "2026-12-26T01:34:38Z",
   "state": "wartet",
   "doing": "wartet auf REL-147, danach auf die CI",
   "session": "https://claude.ai/code/session_012v81oZgi1TnNqAFCp8jAYm",
@@ -531,7 +531,8 @@
         "src/main/agent-api/board/handlers.ts"
       ],
       "owner": "improvement",
-      "state": "offen"
+      "state": "erledigt",
+      "commit": "da306a104fb1572e3f7c606beaf3a2e044046286"
     },
     {
       "id": "M2-9",
@@ -680,7 +681,8 @@
         "src/shared/text-shape.ts"
       ],
       "owner": "improvement",
-      "state": "offen"
+      "state": "erledigt",
+      "commit": "da306a104fb1572e3f7c606beaf3a2e044046286"
     },
     {
       "id": "M2-7",
@@ -692,7 +694,8 @@
         "src/shared/workflow/new-markdown.ts"
       ],
       "owner": "improvement",
-      "state": "offen"
+      "state": "erledigt",
+      "commit": "da306a104fb1572e3f7c606beaf3a2e044046286"
     },
     {
       "id": "M2-8",
@@ -704,7 +707,8 @@
         "src/main/workflow/board.ts"
       ],
       "owner": "improvement",
-      "state": "offen"
+      "state": "erledigt",
+      "commit": "da306a104fb1572e3f7c606beaf3a2e044046286"
     },
     {
       "id": "BOARD67-1",
@@ -998,7 +1002,8 @@
         "src/main/workflow/write-ticket.ts"
       ],
       "owner": "improvement",
-      "state": "offen"
+      "state": "erledigt",
+      "commit": "da306a104fb1572e3f7c606beaf3a2e044046286"
     },
     {
       "id": "M2-47",
@@ -1010,7 +1015,8 @@
         "src/main/workflow/write-ticket.ts"
       ],
       "owner": "improvement",
-      "state": "offen"
+      "state": "erledigt",
+      "commit": "da306a104fb1572e3f7c606beaf3a2e044046286"
     },
     {
       "id": "M2-48",
@@ -1298,7 +1304,7 @@
     "Übernommen von Sitzung 4: workflow-board/67, agenten-zugriff/33 (18:32 UTC), 35, 36, 41, 43, stand-m2 und die Befunde in dieser Datei.",
     "Offene Belege M2: E2E „Stirbt die CLI“ unter Windows (SERVE-2), SYSTEMD_EXEC_PID nur laut Handbuch.",
     "Für den Schnitt M2 fehlen: electron-e2e.yml von Hand auf dem endgültigen stand-m2, der Plattform-Job macOS für die zsh-Fälle aus agenten-zugriff/68 und grüne CI.",
-    "An Sitzung 4 abgegeben: befunde-board67-5 273a7d777c95213e70fc71f12f842a1292d8a671 und agenten-zugriff/47.",
+    "An Sitzung 4 abgegeben: agenten-zugriff/47. befunde-board67-5 hat sie als mergebar beurteilt (da306a104fb1572e3f7c606beaf3a2e044046286, review.json).",
     "Die 61 roten Unit-Tests dieser Maschine (Git 2.43) belegen nichts; für sie zählt die CI. Beim Schnitt M2 quality:health mit Coverage genau dieses Stands fahren.",
     "REL-146 bis REL-152 (Laufdatei und Bericht auf pr-369/release) an Improvement zugeteilt. REL-146 am Code bestätigt, schon in main, Ticket native-pull-requests/33. REL-147 hält den Schnitt (Art-Director, 26.12. 00:40 UTC).",
     "Den Schnitt „Kern ohne Fenster“ halten noch REL-147 (pr-369/befunde-akten-speichern, Improvement) und die CI auf dem endgültigen Stand. M2-63 kommt mit erweiterungen/97, REL-138 hält erst den nächsten Schnitt des App-Rahmens. Die Beschreibung des Pull Requests muss sagen: Tickets schreiben erst nach Freigabe im Fenster."
