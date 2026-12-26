@@ -12,7 +12,7 @@ import { viewSnapshotSchema, type ViewReport, type ViewSubject } from '@src/shar
 import { absolutePath, sessionIdSchema } from '@src/shared/brands'
 import { de } from '@src/shared/i18n/de'
 import { viewText } from '@src/shared/agent-api/view-text'
-import { noBoard } from '@tests/fakes/agent-board'
+import { noServices } from '@tests/fakes/agent-board'
 import { noCatalog } from '@tests/fakes/agent-catalog'
 import { agentId } from '@tests/support/agent-api-example'
 import { windowlessCore } from '@tests/fakes/core-status'
@@ -46,7 +46,7 @@ function setup() {
     capture: fakeWindowCapture().capture,
     ecsModel: noEcsModel,
     core: windowlessCore(),
-    board: noBoard,
+    services: noServices,
     catalog: noCatalog,
     words: () => words
   })

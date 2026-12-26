@@ -82,8 +82,8 @@ interface AgentApiSources {
    * Mit Fenstern öffnet ihn der Nutzer, und ein Aufruf antwortet auch ohne.
    */
   openWithoutWindow?: EnvironmentOpener['openWithoutWindow']
-  /** Das Board ohne Fenster für `board.*` (workflow-board/67). */
-  board: Parameters<typeof composeAgentApi>[0]['board']
+  /** Die Dienste je Umgebung (agenten-zugriff/54). */
+  services: Parameters<typeof composeAgentApi>[0]['services']
   boardRoot: Parameters<typeof composeAgentApi>[0]['boardRoot']
   log: Pick<Logger, 'error'>
   /**
@@ -202,7 +202,7 @@ export function composeAgentApiWiring(
       capture: api.capture,
       shownFiles: api.shownFiles,
       ecsModel: api.ecsModel,
-      board: api.board,
+      services: api.services,
       boardRoot: api.boardRoot,
       grants: journal,
       show: { steering: api.steering, files: sources.files, nameOf },

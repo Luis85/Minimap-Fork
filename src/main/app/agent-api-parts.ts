@@ -51,8 +51,8 @@ interface AgentApiWiring {
   autopilots: AgentApiHandlerParts['autopilots']
   /** Was `core.status` über den Kern nennt (agenten-zugriff/34). */
   core: AgentApiHandlerParts['core']
-  /** Das Board ohne Fenster für `board.*` (workflow-board/67). */
-  board: AgentApiHandlerParts['board']
+  /** Die Dienste je Umgebung (agenten-zugriff/54). */
+  services: AgentApiHandlerParts['services']
   /** Der Ordner des Boards einer Umgebung, für `view.show` und `view.capture` (agenten-zugriff/65). */
   boardRoot: NonNullable<AgentApiHandlerParts['boardRoot']>
   /** Das Journal der Erteilungen für `access.journal` (agenten-zugriff/45). */
@@ -174,7 +174,7 @@ export function composeAgentApi(parts: AgentApiWiring): { gate: AgentApiGate } &
       ecsModel: parts.ecsModel,
       autopilots: parts.autopilots,
       core: parts.core,
-      board: parts.board,
+      services: parts.services,
       boardRoot: parts.boardRoot,
       grants: parts.grants,
       catalog: { available: (caller) => gate.available(caller) },

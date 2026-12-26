@@ -170,6 +170,57 @@ describe('der Abgleich mit agentApiAccess', () => {
     expect(added(from)).toMatchObject([{ kind: 'granted', holder: 'client:z', way: 'outside' }])
   })
 
+  it.each([1, 2, 3])(
+    'nach %s Starts mit unlesbarer Einstellung ebenso: Eine von Hand eingetragene Stufe heißt „außerhalb“',
+    (starts) => {
+      for (let at = 1; at < starts; at++) started(undefined)
+      const journal = started(undefined)
+      expect(added()).toEqual([{ kind: 'began', unread: true }])
+      expect(journal.storing(own, 'settings', {})).toEqual({ ok: true, gives: true })
+      // Zweimal gemeldet, steht der Anfang nur einmal da.
+      journal.stored(own)
+      journal.stored(own)
+      expect(added(1)).toMatchObject([
+        { kind: 'granted', holder: 'client:a', way: 'settings' },
+        { kind: 'blocked', holder: 'client:b', way: 'settings' },
+        { kind: 'began' }
+      ])
+      const from = file.entries.length
+      started(own)
+      expect(added(from)).toEqual([])
+      started({ '/u': { ...own['/u'], 'client:z': 'control' } })
+      expect(added(from)).toMatchObject([{ kind: 'granted', holder: 'client:z', way: 'outside' }])
+    }
+  )
+
+  it('ließ sie sich erst beim zweiten Versuch neu schreiben, beginnt der Abgleich mit diesem', () => {
+    started(undefined)
+    const journal = started(undefined)
+    journal.storing(own, 'settings', {})
+    journal.unsaved()
+    expect(added(1)).not.toContainEqual({ kind: 'began' })
+    journal.storing(own, 'settings', {})
+    journal.stored(own)
+    expect(added().at(-1)).toEqual({ kind: 'began' })
+    const from = file.entries.length
+    started({ '/u': { ...own['/u'], 'client:z': 'control' } })
+    expect(added(from)).toMatchObject([{ kind: 'granted', holder: 'client:z', way: 'outside' }])
+  })
+
+  it('schrieb davor eine neuere Fassung im Journal, gilt der Abgleich ab dem neuen Schreiben wieder', () => {
+    file.newerAfter = granted()
+    const from = file.entries.length
+    const next = { '/v': { 'client:b': 'see' } } as const
+    const journal = started(undefined)
+    expect(added(from)).toEqual([])
+    journal.storing(next, 'settings', {})
+    journal.stored(next)
+    expect(added(from).at(-1)).toEqual({ kind: 'resumed' })
+    const rewritten = file.entries.length
+    started({ '/v': { ...next['/v'], 'client:z': 'control' } })
+    expect(added(rewritten)).toMatchObject([{ kind: 'granted', holder: 'client:z', way: 'outside' }])
+  })
+
   it('fehlt nur der Anfang des Journals, gilt das Unbekannte als fremd, nicht als alt', () => {
     const journal = started({})
     journal.storing({ '/u': { 'client:a': 'see' } }, 'settings', {})
