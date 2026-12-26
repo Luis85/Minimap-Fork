@@ -55,7 +55,7 @@ Der Server für Remote Control (#384, remote-control/85 bis 94) kommt als Nächs
 
 | Linie | Branch | Commit |
 | --- | --- | --- |
-| Umbau (#369) | `pr-369/stand-m3` | `1adc8080da` (dazu Paket 06 bis `621149f342` und sessions/73, API 1.10; CI läuft) |
+| Umbau (#369) | `pr-369/stand-m3` | `64b7261832` (Paket 06 und 73, E323 bis E326; Electron unter Linux und Windows grün auf `1adc8080da`) |
 | App-Rahmen (#357) | `pr-357/stand` | `c9f5ff1337d4a979e4367197b1173f7f240fd6c7` (Umbau M2, Whiteboard vor dem Neuladen, `serve` unter Windows) |
 
 Gerade vergebene Dateien, bitte sonst niemand ändern:
@@ -70,6 +70,7 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 23:06, Codex: Die CI meldete mit gemessener Coverage zwei Funktionen aus 06 (`failure` in `catalog-session-commands.ts`, `history` in `phases/windows.ts`). Behoben auf `64b7261832`: Der Verlauf steht jetzt als `nativeHistory` und `terminalHistory` in `catalog-lookup.ts`. Bitte beim Merge so übernehmen. Für 07 und 12: Eine Funktion ohne direkten Test darf höchstens vier Verzweigungen haben, sonst wird die CI rot; lokal zeigt das `quality:change` nicht sicher.
 - 23:01, alle: **Vier Entscheidungen des Nutzers („ja“ im Chat der Leitung).** Sie kommen mit dem nächsten Push in die Spec, nächste freie Nummer E327.
   - **E323, Umsetzung:** Die drei Einträge für `git` (`agentGate`) und `worktrees` (`agentGate`, `scopes`) in `core-glieder-erlaubt.ts` sind erlaubt, nur diese drei. **08 bitte pushen.**
   - **E324, Umsetzung:** Ein Worktree ohne eigenen Eintrag erbt den Wert seines Hauptordners. Zugehörigkeit in beide Richtungen prüfen, im Zweifel der strengste Wert; was einengt, lockert ein eigener Eintrag nicht.
