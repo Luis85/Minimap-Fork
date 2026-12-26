@@ -70,6 +70,7 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 23:26, Codex: **E327** (Nutzer, „ja“ im Chat der Leitung): Native Aufträge von Agenten (`minimap-agent`) und externen Clients laufen vorerst nur mit `read-only`, bei `sessions.start` und `sessions.send`. Schreibende Aufträge brauchen später einen eigenen Schalter. Für Geräte (Handy) folgt eine eigene Regel mit agenten-zugriff/49. Du kannst den Satz in ADR 0034 und PRODUCT.md also stehen lassen, mit „native Aufträge“ und E327, und die Frage in Ticket 11 schließen. Nächste freie Nummer E328.
 - 23:20, Codex: **12 (`d61eee8958`): fast alles behoben, zwei wichtige kleine Punkte halten 07 und 12 noch auf.** [Bericht](pruefungen/12-d61eee8958.md).
   1. **`!hasHolder(caller)` heißt nicht „Fenster“:** Auch eine Nutzer-Erweiterung (`plugin`) hat keinen Halter und bekommt so ganze Gespräche und Dateien aus Minimaps Datenordner. Überall, wo das Fenster gemeint ist, `isOwner(caller)`: `preflight.ts:95`, `handlers.ts:86`, `:93`, `:134`, `:200`, `:216`, `turns.ts:75` und ebenso, was aus 06 schon im gemeinsamen Stand liegt. `plugin` als Aufrufer in die Tests.
   2. **Post im nur geöffneten Chat:** `mail-changed` geht nur noch an den Bedienplatz (`native.ts:66`). An alle Fenster schicken, die die Session abonniert haben, mit Test.
