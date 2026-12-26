@@ -1,6 +1,6 @@
 # Das Backlog kommt aus Git, GitHub ergänzt es
 
-25. Dezember 2026 · Vorgeschlagen. Plan: [Von der Idee zum Backlog](../../.scratch/remote-control/specs/idee-bis-pr.md), Tickets remote-control/32 bis 34. Ergänzt [ADR 0036](0036-ideen-und-pull-requests-in-markdown.md) und [ADR 0060](0060-uebergabe-an-den-autopiloten-ueber-github.md).
+25. Dezember 2026 · Vorgeschlagen. Plan: [Von der Idee zum Backlog](../../.scratch/remote-control/specs/idee-bis-pr.md), Tickets remote-control/32 bis 34. Ergänzt [ADR 0036](0036-ideen-und-pull-requests-in-markdown.md) und [ADR 0062](0062-uebergabe-an-den-autopiloten-ueber-github.md).
 
 **Ausgangslage.** Der Datensatz eines Pull Requests liegt in seinem Branch. Minimap las ihn nur aus Arbeitskopien; alles andere kannte es von GitHub. Ohne GitHub fehlten deshalb die Pull Requests anderer Rechner. Auf main sagen Datensätze nach dem Merge oft noch „open“.
 

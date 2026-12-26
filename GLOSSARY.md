@@ -379,7 +379,7 @@ _Avoid_: Always on (in der Oberfläche), Dauerbetrieb, Automatik
 _English_: Ticket autopilot
 
 **Übergabe an den Autopiloten**:
-Das Label `autopilot` an einem Draft-PR: Ein beliebiger Rechner mit eingeschaltetem *Ticket-Autopiloten* soll alle offenen Tickets darin bauen. Der erste beansprucht ihn über die Referenz `refs/minimap/claims/pr-<Nummer>`; bis dahin lässt sie sich zurücknehmen. Siehe [ADR 0060](docs/adr/0060-uebergabe-an-den-autopiloten-ueber-github.md).
+Das Label `autopilot` an einem Draft-PR: Ein beliebiger Rechner mit eingeschaltetem *Ticket-Autopiloten* soll alle offenen Tickets darin bauen. Der erste beansprucht ihn über die Referenz `refs/minimap/claims/pr-<Nummer>`; bis dahin lässt sie sich zurücknehmen. Siehe [ADR 0062](docs/adr/0062-uebergabe-an-den-autopiloten-ueber-github.md).
 _Avoid_: Zuweisung, Delegation (die läuft zwischen Sessions)
 _English_: Handover to the Autopilot
 

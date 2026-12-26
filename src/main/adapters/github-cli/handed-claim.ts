@@ -1,5 +1,5 @@
 /**
- * Der Anspruch eines Rechners auf einen übergebenen Pull Request (ADR 0060): dieselbe Referenz wie bei den anderen
+ * Der Anspruch eines Rechners auf einen übergebenen Pull Request (ADR 0062): dieselbe Referenz wie bei den anderen
  * Autopiloten (ADR 0052, `claims.ts`), denn GitHub legt sie je Nummer nur einmal an. Ihrer zeigt auf ein Tag, unserer auf
  * einen Commit; wer den Inhalt des anderen nicht lesen kann, hält ihn für fremd.
  */
