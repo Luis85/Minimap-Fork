@@ -90,7 +90,7 @@ export function createSettings({
     return () => listeners.delete(listener)
   }
 
-  return { all, get, set, change, onSet, readAsStored, shutdown: writes.shutdown }
+  return { all, get, set, change, onSet, readAsStored, isSaved: writes.saved, shutdown: writes.shutdown }
 }
 
 /** Die Einstellungen, wie `createSettings` sie anlegt. */

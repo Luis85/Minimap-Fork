@@ -106,7 +106,7 @@ const FAILURE_KINDS = [
    * Der Worktree bleibt, nicht vorbereitet; „Ohne Vorbereitung starten“ oder „Abbrechen“.
    */
   'preparation-cancelled',
-  /** Eine Stufe ließ sich nicht im Journal der Erteilungen festhalten (agenten-zugriff/45); sie gilt darum nicht. */
+  /** Eine Stufe ließ sich nicht festhalten, im Journal der Erteilungen oder in den Einstellungen (agenten-zugriff/45); sie gilt darum nicht. */
   'not-recorded',
   /** Alles andere. */
   'unexpected'

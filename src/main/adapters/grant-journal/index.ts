@@ -3,13 +3,24 @@
  * weiter in `userData/agent-api/`, eine JSON-Zeile je Eintrag, Dateien 0600, Ordner 0700.
  *
  * - **Anhängen:** Alle Zeilen eines Aufrufs gehen in einem Schreiben im Anhängemodus hinaus, danach `fsync`: Ohne ihn
- *   sähe eine Erteilung nach einem Absturz des Systems aus, als käme sie von außerhalb.
+ *   sähe eine Erteilung nach einem Absturz des Systems aus, als käme sie von außerhalb. Bricht das Schreiben ab (volle
+ *   Platte), nimmt er seine eigenen Zeilen zurück: Sonst stünde da, was nie galt, und beim Nachholen manches doppelt.
  * - **Drehen:** Passen die Zeilen nicht mehr unter die Grenze, beginnt die nächste Datei. Ältere bleiben für immer, wie
  *   sie sind (A28); der Abgleich beim Start braucht sie.
  * - **Abgerissenes Ende:** Es bleibt stehen. Vor die nächste Zeile kommt ein Umbruch, so ist nur das Stück verloren.
  * - **Neuere Fassung:** In eine Datei mit einer Zeile höherer Fassung schreibt diese App nie; sie beginnt die nächste.
  */
-import { closeSync, fsyncSync, mkdirSync, openSync, readdirSync, readFileSync, writeSync } from 'node:fs'
+import {
+  closeSync,
+  fstatSync,
+  fsyncSync,
+  mkdirSync,
+  openSync,
+  readdirSync,
+  readFileSync,
+  truncateSync,
+  writeSync
+} from 'node:fs'
 import { join } from 'node:path'
 import * as v from 'valibot'
 import {
@@ -29,14 +40,12 @@ const nameOf = (number: number): string => `grants-${String(number).padStart(4, 
 /** Fassung und Nummer einer Zeile, auch einer neueren: Nummern gehen nie zurück. */
 const envelopeSchema = v.object({ v: v.pipe(v.number(), v.integer()), seq: v.optional(grantSeqSchema) })
 
-interface GrantFile {
-  readonly number: number
-  readonly bytes: number
-  readonly torn: boolean
-  readonly entries: readonly GrantEntry[]
-  readonly unreadable: number
+/** Eine Zeile einer Datei; `known`: Sie hat die Hülle des Journals. `seq` ist 0, wenn sie keine Nummer nennt. */
+interface GrantLine {
+  readonly json: unknown
+  readonly known: boolean
   readonly newer: boolean
-  readonly lastSeq: number
+  readonly seq: number
 }
 
 function jsonOf(line: string): unknown {
@@ -47,30 +56,27 @@ function jsonOf(line: string): unknown {
   }
 }
 
-/** Liest eine Datei; wirft, wenn das System sie nicht hergibt. */
-function readFile(folder: string, number: number): GrantFile {
-  const bytes = readFileSync(join(folder, nameOf(number)))
-  const entries: GrantEntry[] = []
-  let [unreadable, lastSeq, newer] = [0, 0, false]
-  for (const line of bytes.toString('utf8').split('\n')) {
-    if (line === '') continue
-    const json = jsonOf(line)
-    const envelope = v.safeParse(envelopeSchema, json)
-    if (envelope.success) lastSeq = Math.max(lastSeq, envelope.output.seq ?? 0)
-    if (envelope.success && envelope.output.v > GRANT_JOURNAL_VERSION) {
-      newer = true
-      continue
-    }
-    const entry = v.safeParse(grantEntrySchema, json)
-    if (envelope.success && entry.success) entries.push(entry.output)
-    else unreadable++
-  }
-  const torn = bytes.length > 0 && bytes.at(-1) !== 10
-  return { number, bytes: bytes.length, torn, entries, unreadable, newer, lastSeq }
+function lineOf(text: string): GrantLine {
+  const json = jsonOf(text)
+  const envelope = v.safeParse(envelopeSchema, json)
+  if (!envelope.success) return { json, known: false, newer: false, seq: 0 }
+  const { v: version, seq = 0 } = envelope.output
+  return { json, known: true, newer: version > GRANT_JOURNAL_VERSION, seq }
 }
 
-/** Die Dateien des Journals, älteste zuerst; ohne Ordner keine. Andere Namen darin gehören nicht dazu. */
-function readFiles(folder: string): GrantFile[] {
+/** Die Zeilen einer Datei; wirft, wenn das System sie nicht hergibt. */
+function readLines(folder: string, number: number) {
+  const bytes = readFileSync(join(folder, nameOf(number)))
+  const lines = bytes
+    .toString('utf8')
+    .split('\n')
+    .filter((text) => text !== '')
+    .map(lineOf)
+  return { lines, bytes: bytes.length, torn: bytes.length > 0 && bytes.at(-1) !== 10 }
+}
+
+/** Die Nummern der Dateien des Journals, älteste zuerst; ohne Ordner keine. Andere Namen darin gehören nicht dazu. */
+function filesIn(folder: string): number[] {
   let names: string[]
   try {
     names = readdirSync(folder)
@@ -82,11 +88,23 @@ function readFiles(folder: string): GrantFile[] {
     .flatMap((name) => NAME.exec(name)?.[1] ?? [])
     .map(Number)
     .toSorted((a, b) => a - b)
-    .map((number) => readFile(folder, number))
 }
 
+/** Die höchste Nummer eines Eintrags: Sie steht in der jüngsten Datei, die überhaupt eine hat. */
+function lastSeqIn(folder: string, files: readonly number[], newest: readonly GrantLine[]): number {
+  const highest = (lines: readonly GrantLine[]) => lines.reduce((last, { seq }) => Math.max(last, seq), 0)
+  let last = highest(newest)
+  for (const number of files.slice(0, -1).toReversed()) {
+    if (last > 0) break
+    last = highest(readLines(folder, number).lines)
+  }
+  return last
+}
+
+/** Schreibt alles oder nichts: Nach einem Abbruch ist die Datei so lang wie zuvor. */
 function writeWhole(path: string, text: string): void {
   const file = openSync(path, 'a', 0o600)
+  const before = fstatSync(file).size
   try {
     const bytes = Buffer.from(text, 'utf8')
     let written = 0
@@ -96,42 +114,58 @@ function writeWhole(path: string, text: string): void {
     } catch {
       // Die Zeile steht; manche Dateisysteme kennen kein fsync.
     }
+  } catch (error) {
+    // Über den Pfad: Unter Windows darf eine Datei im Anhängemodus nicht kürzer werden.
+    truncateSync(path, before)
+    throw error
   } finally {
     closeSync(file)
   }
 }
 
+/** Passen `bytes` noch in die jüngste Datei? In eine mit Zeilen einer neueren Fassung schreibt diese nicht. */
+const fitsInto = (last: ReturnType<typeof readLines>, bytes: number, fileBytes: number): boolean =>
+  !last.lines.some(({ newer }) => newer) && last.bytes + bytes + 1 <= fileBytes
+
+const failed = { reason: 'write-failed' } as const
+
 /** Das Journal im Ordner `folder`; `fileBytes` ist nur im Test kleiner. */
 export function fileGrantJournal(folder: string, fileBytes = FILE_BYTES): GrantJournalFile {
   return {
     read() {
+      const entries: GrantEntry[] = []
+      let unreadable = 0
+      let newerAfter: number | undefined
       try {
-        const files = readFiles(folder)
-        return {
-          entries: files.flatMap(({ entries }) => entries),
-          unreadable: files.reduce((sum, file) => sum + file.unreadable, 0),
-          newer: files.some(({ newer }) => newer)
+        for (const line of filesIn(folder).flatMap((number) => readLines(folder, number).lines)) {
+          const entry = line.newer ? undefined : v.safeParse(grantEntrySchema, line.json)
+          if (!entry) newerAfter = entries.length
+          else if (line.known && entry.success) entries.push(entry.output)
+          else unreadable++
         }
       } catch {
         return { reason: 'unreadable' }
       }
+      return { entries, unreadable, ...(newerAfter !== undefined && { newerAfter }) }
     },
     append(notes) {
       try {
         // Jedes Mal frisch gelesen: Nummer, Größe und Ende stimmen so auch, wenn ein anderer dazwischen schrieb.
-        const files = readFiles(folder)
-        const seq = files.reduce((last, file) => Math.max(last, file.lastSeq), 0) + 1
-        const text = notes
-          .map((note, index) => `${JSON.stringify({ v: GRANT_JOURNAL_VERSION, seq: seq + index, ...note })}\n`)
-          .join('')
-        const last = files.at(-1)
-        const fits = last && !last.newer && last.bytes + Buffer.byteLength(text) + 1 <= fileBytes
+        const files = filesIn(folder)
+        const number = files.at(-1)
+        const last = number === undefined ? undefined : readLines(folder, number)
+        const seq = lastSeqIn(folder, files, last?.lines ?? []) + 1
+        const entries = notes.map((note, index) => ({ v: GRANT_JOURNAL_VERSION, seq: seq + index, ...note }))
+        // Was diese Fassung nicht wieder läse, gälte beim nächsten Start als nie eingetragen.
+        if (!entries.every((entry) => v.is(grantEntrySchema, entry))) return failed
+        const text = entries.map((entry) => `${JSON.stringify(entry)}\n`).join('')
+        const fits = last && fitsInto(last, Buffer.byteLength(text), fileBytes)
         mkdirSync(folder, { recursive: true, mode: 0o700 })
-        if (fits) writeWhole(join(folder, nameOf(last.number)), last.torn ? `\n${text}` : text)
-        else writeWhole(join(folder, nameOf((last?.number ?? 0) + 1)), text)
+        const path = join(folder, nameOf(fits ? number! : (number ?? 0) + 1))
+        writeWhole(path, fits && last.torn ? `\n${text}` : text)
         return { ok: true }
       } catch {
-        return { reason: 'write-failed' }
+        return failed
       }
     }
   }

@@ -38,11 +38,11 @@ import { holderFromKey, holderKey, holderOf, sameHolder, type AccessHolder } fro
 import * as v from 'valibot'
 import type { AccessOverview } from '../../shared/agent-api/access-overview'
 import type { AbsolutePath } from '../../shared/brands'
-import type { GrantFact, GrantWay } from '../../shared/agent-api/grant-journal'
+import { holdingKey, type GrantFact, type GrantWay } from '../../shared/agent-api/grant-journal'
 import { sameFolder, type PathPlatform } from '../../shared/path-containment'
 import type { Disposable } from '../ports/disposable'
 import type { EventSink } from '../ports/event-sink'
-import { levelFact, type GrantJournal, type Recorded } from './grant-journal'
+import { levelFact, type GrantJournal, type Recorded, type Stored } from './grant-journal'
 
 /** Vorab erteilte Zugriffe, wie die Einstellung `agentApiAccess` sie hält: Umgebung → Halter → Stufe. */
 export type PreGrantedAccess = Readonly<Record<string, Readonly<Record<string, AccessLevel>>>>
@@ -57,7 +57,7 @@ interface AccessRegisterParts {
   preGranted: () => PreGrantedAccess
   /**
    * Schreibt einen vorab erteilten Zugriff in das Journal und in die Einstellung; `undefined` nimmt ihn heraus. Mit
-   * `not-recorded` ist die Einstellung unverändert.
+   * einem Grund ist die Einstellung unverändert.
    */
   writePreGrant?:
     | ((
@@ -65,7 +65,7 @@ interface AccessRegisterParts {
         holder: AccessHolder,
         level: AccessLevel | undefined,
         way?: GrantWay
-      ) => Recorded | void)
+      ) => Stored | void)
     | undefined
   /** Das Journal der laufenden Erteilungen; die gespeicherten trägt `writePreGrant` ein. */
   journal?: Pick<GrantJournal, 'give' | 'take'> | undefined
@@ -83,7 +83,7 @@ export interface GrantingRegister {
     duration: AccessDuration,
     way: GrantWay
   ): Recorded
-  preGrant(holder: AccessHolder, environment: AbsolutePath, level: AccessLevel, way: GrantWay): Recorded
+  preGrant(holder: AccessHolder, environment: AbsolutePath, level: AccessLevel, way: GrantWay): Stored
   decline(holder: AccessHolder, environment: AbsolutePath, way: GrantWay): void
   revoke(holder: AccessHolder, environment: AbsolutePath, way: GrantWay): void
   revokeAllIn(environment: AbsolutePath, way: GrantWay): void
@@ -143,17 +143,25 @@ export function createAccessRegister(parts: AccessRegisterParts) {
     return slot
   }
 
-  /** Die vorab erteilten Zugriffe als laufende Einträge, ohne die in diesem Lauf widerrufenen. */
+  /**
+   * Die vorab erteilten Zugriffe als laufende Einträge, ohne die in diesem Lauf widerrufenen. Steht ein Ordner in zwei
+   * Schreibweisen in der Einstellung (von Hand), gilt je Halter einmal die höhere Stufe, auch in Liste und „Beenden“.
+   */
   function preGrantedRecords(): AccessRecord[] {
-    return Object.entries(parts.preGranted()).flatMap(([folder, byHolder]) =>
-      Object.entries(byHolder).flatMap(([key, level]): AccessRecord[] => {
+    const highest = new Map<string, AccessRecord>()
+    for (const [folder, byHolder] of Object.entries(parts.preGranted())) {
+      const environment = v.safeParse(folderSchema, folder)
+      if (!environment.success) continue
+      for (const [key, level] of Object.entries(byHolder)) {
         const holder = holderFromKey(key)
-        if (!holder || level === 'off') return []
-        const environment = v.safeParse(folderSchema, folder)
-        if (!environment.success || findSlot(holder, environment.output)?.preGrantRevoked) return []
-        return [{ state: 'granted', holder, environment: environment.output, level, until: 'app' }]
-      })
-    )
+        if (!holder || level === 'off' || findSlot(holder, environment.output)?.preGrantRevoked) continue
+        const at = holdingKey({ holder: key, environment: environment.output }, platform)
+        const other = highest.get(at)
+        if (other && covers(other.level, level)) continue
+        highest.set(at, { state: 'granted', holder, environment: environment.output, level, until: 'app' })
+      }
+    }
+    return [...highest.values()]
   }
 
   /** Alle Einträge: vorab erteilt, dann je Halter das letzte Ende, der laufende Zugriff und die offene Anfrage. */
@@ -354,20 +362,21 @@ export function createAccessRegister(parts: AccessRegisterParts) {
 
     /**
      * Vorab erteilen aus den Einstellungen: schreibt die Stufe in die Einstellung; ein Widerruf oder eine Ablehnung
-     * in diesem Lauf gilt damit nicht mehr. Kein Ereignis, wie für alles Vorab-Erteilte. Mit `not-recorded` ist nichts
+     * in diesem Lauf gilt damit nicht mehr. Kein Ereignis, wie für alles Vorab-Erteilte. Mit einem Grund ist nichts
      * geändert.
      */
-    preGrant(holder: AccessHolder, environment: AbsolutePath, level: AccessLevel, way?: GrantWay): Recorded {
+    preGrant(holder: AccessHolder, environment: AbsolutePath, level: AccessLevel, way?: GrantWay): Stored {
       const slot = slotOf(holder, environment)
       const { preGrantRevoked, ended, pending } = slot
       slot.preGrantRevoked = false
       if (slot.ended && slot.ended.ending !== 'expired') slot.ended = undefined
       // Die Stufe deckt die offene Anfrage: Die Karte geht.
       if (slot.pending && covers(level, slot.pending)) slot.pending = undefined
-      // Vor dem Schreiben, denn das meldet die Änderung schon; steht sie nicht im Journal, gilt alles wie zuvor.
+      // Vor dem Schreiben, denn das meldet die Änderung schon; mit einem Grund gilt alles wie zuvor, auch die Karte.
       const written = parts.writePreGrant?.(slot.environment, holder, level, way) ?? { ok: true }
       if ('reason' in written) {
         Object.assign(slot, { preGrantRevoked, ended, pending })
+        changed()
         return written
       }
       // „Aus“ heißt auch: Was gerade läuft, endet (wie „Beenden“, nur ohne die Einstellung zu sperren).

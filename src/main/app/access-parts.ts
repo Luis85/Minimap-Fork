@@ -9,7 +9,7 @@
  */
 import { agentProfileDir } from '../../shared/agent-profiles/files'
 import { profileIdOf } from '../../shared/agent-profiles/read'
-import type { AccessLevel } from '../../shared/agent-api/access'
+import { covers, type AccessLevel } from '../../shared/agent-api/access'
 import { agentIdSchema, holderKey, type AccessHolder, type AgentId, type ClientId } from '../../shared/agent-api/caller'
 import type { GrantWay } from '../../shared/agent-api/grant-journal'
 import type { AbsolutePath } from '../../shared/brands'
@@ -23,7 +23,8 @@ import {
   holderId,
   type AccessRegister,
   type GrantJournal,
-  type PreGrantedAccess
+  type PreGrantedAccess,
+  type Stored
 } from '../agent-api'
 import type { AgentAccessRouteParts } from '../ipc/routes/agent-access'
 import { publish } from '../page/publish'
@@ -36,7 +37,7 @@ import type { Settings } from '../settings'
 interface AccessSources {
   events: EventSink
   platform: HostPlatform['id']
-  settings: Pick<Settings, 'get' | 'set' | 'onSet'> & Partial<Pick<Settings, 'readAsStored'>>
+  settings: Pick<Settings, 'get' | 'set' | 'onSet'> & Partial<Pick<Settings, 'readAsStored' | 'isSaved'>>
   files: Pick<EnvironmentFiles, 'list'>
   registry: Pick<WindowRegistry, 'pages' | 'environmentOf'>
   own: <R extends Disposable>(resource: R) => R
@@ -55,26 +56,46 @@ function timer(ms: number, done: () => void): Disposable {
   return { dispose: () => clearTimeout(handle) }
 }
 
-/** Setzt `agentApiAccess`, sobald jede neue Stufe darin im Journal steht; mit `not-recorded` bleibt es, wie es ist. */
+const KEY = 'agentApiAccess'
+
+/** Kam die letzte Änderung an `agentApiAccess` in der Datei an? */
+const arrived = (settings: AccessSources['settings']): boolean => settings.isSaved?.(KEY) ?? true
+
+/**
+ * Setzt `agentApiAccess`, sobald jede neue Stufe darin im Journal steht; mit `not-recorded` bleibt es, wie es ist. Lässt es
+ * sich nicht speichern, gilt auch keine neue Stufe (`not-saved`); ein Ende wirkt trotzdem, bis zum nächsten Start.
+ */
 function accessWriter({ settings, journal }: Pick<AccessSources, 'settings' | 'journal'>) {
-  return (access: PreGrantedAccess, way: GrantWay = 'settings') => {
-    const recorded = journal?.storing(access, way) ?? ({ ok: true } as const)
-    if ('ok' in recorded) settings.set('agentApiAccess', access)
-    return recorded
+  return (access: PreGrantedAccess, way: GrantWay = 'settings'): Stored => {
+    const before = settings.get(KEY)
+    const recorded = journal?.storing(access, way) ?? { ok: true, gives: false }
+    if ('reason' in recorded) return recorded
+    settings.set(KEY, access)
+    if (!recorded.gives || arrived(settings)) return { ok: true }
+    settings.set(KEY, before)
+    return { reason: 'not-saved' }
   }
 }
 type AccessWriter = ReturnType<typeof accessWriter>
 
-/** Schreibt einen vorab erteilten Zugriff; der Ordner der Einstellung zählt nach denselben Regeln wie im Register. */
+/**
+ * Schreibt einen vorab erteilten Zugriff; der Ordner der Einstellung zählt nach denselben Regeln wie im Register. Steht er
+ * in mehreren Schreibweisen darin (von Hand), wird daraus eine, je Halter mit der höheren Stufe, wie sie galt: Sonst
+ * überstünde eine Stufe das „Beenden“ unter der zweiten.
+ */
 function preGrantWriter(settings: AccessSources['settings'], write: AccessWriter, platform: PathPlatform) {
   return (environment: AbsolutePath, holder: AccessHolder, level: AccessLevel | undefined, way?: GrantWay) => {
-    const all = settings.get('agentApiAccess')
-    const folder = Object.keys(all).find((key) => sameFolder(key, environment, platform)) ?? environment
-    const key = holderKey(holder)
-    const others = Object.entries(all[folder] ?? {}).filter(([one]) => one !== key)
-    const byHolder = Object.fromEntries(level === undefined ? others : [...others, [key, level]])
-    const rest = Object.entries(all).filter(([one]) => one !== folder)
-    return write(Object.fromEntries(Object.keys(byHolder).length ? [...rest, [folder, byHolder]] : rest), way)
+    const all = Object.entries(settings.get(KEY))
+    const isHere = (folder: string): boolean => sameFolder(folder, environment, platform)
+    const spellings = all.filter(([folder]) => isHere(folder))
+    const byHolder = new Map<string, AccessLevel>()
+    for (const [one, held] of spellings.flatMap(([, held]) => Object.entries(held)))
+      if (!byHolder.has(one) || !covers(byHolder.get(one)!, held)) byHolder.set(one, held)
+    byHolder.delete(holderKey(holder))
+    if (level !== undefined) byHolder.set(holderKey(holder), level)
+    const folder = spellings[0]?.[0] ?? environment
+    const here = byHolder.size ? [[folder, Object.fromEntries(byHolder)] as const] : []
+    return write(Object.fromEntries([...all.filter(([one]) => !isHere(one)), ...here]), way)
   }
 }
 
@@ -92,7 +113,7 @@ async function agentsIn(files: AccessSources['files'], environment: AbsolutePath
 /** Nimmt jeden vorab erteilten Zugriff eines Clients aus der Einstellung, in jedem Ordner (sein Client-Token ist widerrufen). */
 function forgetClientIn(settings: AccessSources['settings'], write: AccessWriter, clientId: ClientId): void {
   const key = holderKey({ kind: 'client', clientId })
-  const all = settings.get('agentApiAccess')
+  const all = settings.get(KEY)
   if (!Object.values(all).some((byHolder) => key in byHolder)) return
   const kept = Object.entries(all).flatMap(([folder, byHolder]) => {
     const rest = Object.entries(byHolder).filter(([one]) => one !== key)
@@ -112,14 +133,14 @@ export function composeAccess(sources: AccessSources): {
   const { settings, registry, own, journal } = sources
   const platform = pathPlatformFor(sources.platform)
   const write = accessWriter(sources)
-  const trusted = settings.readAsStored?.('agentApiAccess') ?? true
-  journal?.start(trusted ? settings.get('agentApiAccess') : undefined)
+  const trusted = settings.readAsStored?.(KEY) ?? true
+  journal?.start(trusted ? settings.get(KEY) : undefined)
   const access = createAccessRegister({
     now: () => Date.now(),
     timer,
     events: sources.events,
     platform,
-    preGranted: () => settings.get('agentApiAccess'),
+    preGranted: () => settings.get(KEY),
     writePreGrant: preGrantWriter(settings, write, platform),
     journal
   })
@@ -127,7 +148,7 @@ export function composeAccess(sources: AccessSources): {
   const window = createWindowAccess({
     register: access,
     nameOf: sources.nameOf ?? holderId,
-    preGranted: () => settings.get('agentApiAccess'),
+    preGranted: () => settings.get(KEY),
     agentsIn: (environment) => agentsIn(sources.files, environment),
     clientsIn: sources.clientsIn,
     platform
@@ -140,14 +161,15 @@ export function composeAccess(sources: AccessSources): {
   }
   own(access.onChange(refresh))
   const stop = settings.onSet((key) => {
-    if (key !== 'agentApiAccess') return
-    journal?.stored(settings.get('agentApiAccess'))
+    if (key !== KEY) return
+    if (arrived(settings)) journal?.stored(settings.get(KEY))
+    else journal?.unsaved()
     access.preGrantsChanged()
   })
   own({ dispose: stop })
   return {
     access,
-    agentAccess: { register: access, window },
+    agentAccess: { register: access, window, store: (next) => write(next) },
     refresh,
     forgetClient: (clientId) => forgetClientIn(settings, write, clientId)
   }

@@ -1,7 +1,8 @@
 /**
  * Der Handler von `access.journal` (agenten-zugriff/45). Das Tor weist einen Aufrufer für eine Operation „nur der Mensch“
  * erst mit agenten-zugriff/44 ab. Bis dahin tut es dieser Handler, beim Ziel und noch einmal beim Antworten: Jeder außer
- * dem Fenster (`owner`) bekommt `no-access`, gleich mit welcher Stufe.
+ * dem Fenster (`owner`) bekommt `no-access`, gleich mit welcher Stufe. Ist sein Zugriff abgelaufen oder beendet, setzt das
+ * Tor an die Stelle seinen Grund (`access-expired`, `access-revoked`); gelesen ist auch dann nichts.
  */
 import { hasHolder, type Caller } from '../../../shared/agent-api/caller'
 import type { accessJournal } from '../../../shared/agent-api/operations/see-who-has-access'

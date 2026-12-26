@@ -5,13 +5,15 @@
 import { agentAccess } from '../../../shared/contract/agent-access'
 import { Failed } from '../../../shared/failure'
 import { messages } from '../../../shared/i18n/current'
-import type { GrantingRegister, WindowAccessService } from '../../agent-api'
+import type { GrantingRegister, PreGrantedAccess, Stored, WindowAccessService } from '../../agent-api'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { AppRouter } from '../sender'
 
 export interface AgentAccessRouteParts {
   register: Pick<GrantingRegister, 'decline' | 'revoke' | 'revokeAllIn' | 'preGrant'>
   window: WindowAccessService
+  /** Setzt die ganze Einstellung `agentApiAccess`, für den allgemeinen Kanal der Einstellungen (`settings.set`). */
+  store(access: PreGrantedAccess): Stored
 }
 
 /** Was `RouteDependencies` dafür bekommt. */
@@ -54,7 +56,9 @@ export function routeAgentAccess(
     setPreGrant: ({ holder, level }, sender) => {
       const environment = environmentOf(sender)
       const written = environment && parts.register.preGrant(holder, environment, level, 'settings')
-      if (written && 'reason' in written) throw new Failed('not-recorded', messages().agentAccess.notRecorded)
+      if (!written || !('reason' in written)) return
+      const words = messages().agentAccess
+      throw new Failed('not-recorded', written.reason === 'not-saved' ? words.notSaved : words.notRecorded)
     }
   })
 }

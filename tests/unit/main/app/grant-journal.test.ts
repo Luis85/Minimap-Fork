@@ -7,104 +7,22 @@ import { execFileSync } from 'node:child_process'
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
-import { compose, composeHeadless } from '@src/main/app/compose'
-import { runMinimapCli } from '@src/main/app/minimap-cli'
+import { composeHeadless } from '@src/main/app/compose'
 import type { PreGrantedAccess } from '@src/main/agent-api'
 import { autopilotLocks } from '@src/main/adapters/app-data/autopilot-locks'
 import { nodeGitFiles } from '@src/main/adapters/node-files/git-files'
 import { fileGrantJournal } from '@src/main/adapters/grant-journal'
-import type { GrantJournalFile } from '@src/main/ports/grant-journal'
 import { sha256OfText } from '@src/main/adapters/node-hash'
-import type { ClientId } from '@src/shared/agent-api/caller'
 import type { GrantWay } from '@src/shared/agent-api/grant-journal'
 import { readAutopilotConfig } from '@src/shared/autopilot/config'
 import { absolutePath } from '@src/shared/brands'
 import { agentAccess } from '@src/shared/contract/agent-access'
 import { clientTokens } from '@src/shared/contract/client-tokens'
-import { settings } from '@src/shared/contract/settings'
-import { memoryAgentDoor } from '@tests/fakes/agent-door'
-import { memoryClientTokenFile } from '@tests/fakes/client-tokens'
-import { memoryFiles } from '@tests/fakes/memory-files'
 import { memoryGrantJournalFile } from '@tests/fakes/grant-journal'
 import { fakeShell, parts, run, settle, useComposeFolder } from './compose-fakes'
+import { card, linesOf, started, startedOver, type App } from './grant-journal.testutil'
 
 useComposeFolder()
-
-const PAGE = { id: 1, pageId: 1 }
-
-/** Eine laufende App mit Fenster und Tür über `file`; `stop` beendet sie wie beim Beenden der App. */
-async function startedOver(file: GrantJournalFile, tokenFile = memoryClientTokenFile()) {
-  const { shell, invoke, send } = fakeShell()
-  const door = memoryAgentDoor()
-  const app = compose(
-    {
-      ...parts(),
-      grantJournalFile: () => file,
-      clientTokenFile: () => tokenFile,
-      agentDoorHost: () => door.host,
-      files: { ...memoryFiles({}), folderAt: async () => true }
-    },
-    shell
-  )
-  let stopped = false
-  const stop = () => {
-    if (!stopped) app.dispose()
-    stopped = true
-  }
-  onTestFinished(stop)
-  await settle()
-
-  const cli = async (argv: string[], token?: string) => {
-    const said = await runMinimapCli({
-      argv: [...argv, '--json'],
-      env: { MINIMAP_LANGUAGE: 'de', ...(token && { MINIMAP_CLIENT_TOKEN: token }) },
-      cwd: run.folder,
-      locale: 'de',
-      interactive: true,
-      door: door.client,
-      serve: {
-        launcher: { launch: vi.fn() },
-        door: door.client,
-        signals: process,
-        say: { out: () => {}, error: () => {} }
-      }
-    })
-    return JSON.parse(String(said.stdout)) as { ok: boolean; reason?: string; result?: Record<string, unknown> }
-  }
-  const setAccess = (value: PreGrantedAccess) => send(settings.set.channel, PAGE, { key: 'agentApiAccess', value })
-  /** Ein Token aus dem Fenster; die Zeile dazu ist schon geschrieben. */
-  async function tokenOfWindow() {
-    const made = (await invoke(clientTokens.create.channel, PAGE, { name: 'Codex' })) as {
-      token: string
-      entry: { clientId: ClientId }
-    }
-    const holder = { kind: 'client', clientId: made.entry.clientId } as const
-    return { token: made.token, holder, key: `client:${made.entry.clientId}` }
-  }
-  /** Ein Client, der um „Sehen“ gebeten hat, wie nach seinem ersten Aufruf. */
-  async function asking() {
-    const client = await tokenOfWindow()
-    expect(await cli(['ecs', 'inspect'], client.token)).toMatchObject({ reason: 'access-pending' })
-    return client
-  }
-  const call = (contract: { channel: string }, input?: unknown) => invoke(contract.channel, PAGE, input)
-  return { stop, tokenFile, cli, call, setAccess, tokenOfWindow, asking }
-}
-
-/** Dieselbe App über einem Journal im Speicher, das der Test liest und stört. */
-async function started(file = memoryGrantJournalFile(), tokenFile = memoryClientTokenFile()) {
-  return { ...(await startedOver(file, tokenFile)), file }
-}
-type App = Awaited<ReturnType<typeof started>>
-
-/** Was `act` ins Journal schreibt, ohne Nummer und Zeit. */
-async function linesOf({ file }: App, act: () => unknown) {
-  const from = file.entries.length
-  await act()
-  await settle()
-  return file.entries.slice(from).map(({ seq: _seq, at: _at, ...fact }) => fact)
-}
-const card = (holder: object, level = 'see', duration = '15m') => ({ holder, level, duration })
 
 describe('jeder Weg mit seiner Zeile', () => {
   it('die Karte: erteilen, heben, senken und ablehnen', async () => {

@@ -32,6 +32,7 @@ export const agentAccess: Messages['agentAccess'] = {
   untilQuit: 'until quit',
   preGranted: 'granted in advance',
   notRecorded: 'Not granted: the journal of access grants cannot be written.',
+  notSaved: 'Not granted: the settings cannot be saved.',
   list: {
     title: 'Access',
     end: 'End',
@@ -47,5 +48,45 @@ export const agentAccess: Messages['agentAccess'] = {
     clients: 'Clients',
     off: 'Off',
     none: 'No agents or clients'
+  },
+  journal: {
+    section: 'Journal',
+    loading: 'Reading the journal',
+    none: 'No entries yet',
+    older: 'Show older',
+    unreadable: 'The journal of access grants cannot be read.',
+    damaged: (count) => (count === 1 ? '1 line cannot be read.' : `${count} lines cannot be read.`),
+    newer: 'A newer version of Minimap wrote here; its entries are missing.',
+    did: {
+      began: 'Journal started',
+      resumed: 'Compared again after a newer version of Minimap',
+      granted: (name, level) => `${name}: “${level}” granted`,
+      raised: (name, level, before) => `${name}: raised from “${before}” to “${level}”`,
+      lowered: (name, level, before) => `${name}: lowered from “${before}” to “${level}”`,
+      ended: (name, level) => `${name}: “${level}” ended`,
+      blocked: (name) => `${name}: set to “Off”`,
+      unblocked: (name) => `${name}: “Off” removed`,
+      declined: (name, level) => `${name}: request for “${level}” declined`,
+      'token-created': (name) => `${name}: client token created`,
+      'token-revoked': (name) => `${name}: client token revoked`
+    },
+    ways: {
+      'window-card': 'request in the window',
+      'window-list': 'in the window',
+      settings: 'settings',
+      'cli-create': 'terminal, minimap token create',
+      'cli-grant': 'terminal, minimap token grant',
+      'cli-revoke': 'terminal, minimap token revoke',
+      'window-token': 'client tokens in the window',
+      terminal: 'question in the terminal',
+      expired: 'time ran out',
+      'core-ended': 'Minimap ended',
+      'token-revoked': 'client token revoked',
+      outside: 'changed outside Minimap',
+      'before-journal': 'in place before the journal',
+      'not-saved': 'change not saved',
+      'settings-lost': 'settings could not be read',
+      'after-newer': 'found after a newer version wrote the journal'
+    }
   }
 }

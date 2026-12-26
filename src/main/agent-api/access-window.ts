@@ -70,12 +70,13 @@ export function createWindowAccess(parts: WindowAccessParts) {
     )
   }
 
-  /** Die gespeicherten Stufen der Umgebung je Halter. */
+  /** Die gespeicherten Stufen der Umgebung je Halter; bei zwei Schreibweisen des Ordners die höhere, denn sie gilt. */
   function storedIn(environment: AbsolutePath): Map<string, AccessLevel> {
     const stored = new Map<string, AccessLevel>()
     for (const [folder, byHolder] of Object.entries(parts.preGranted())) {
       if (!sameFolder(folder, environment, platform)) continue
-      for (const [key, level] of Object.entries(byHolder)) stored.set(key, level)
+      for (const [key, level] of Object.entries(byHolder))
+        if (!stored.has(key) || !covers(stored.get(key)!, level)) stored.set(key, level)
     }
     return stored
   }

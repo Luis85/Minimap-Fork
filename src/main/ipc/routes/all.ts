@@ -12,6 +12,7 @@ import type { AppRouter } from '../sender'
 import type { Disposable } from '../../ports/disposable'
 import { createWhiteboardFiles } from '../../whiteboards'
 import { routeApp } from './app'
+import { routeGrantJournal } from './grant-journal'
 import { routeWorkflowAssistant } from './workflow-assistant'
 import { assistantsOf } from './assistants'
 import { prAutomation } from './pr-automation'
@@ -328,10 +329,11 @@ export function routeAll(
         prompts: parts.prompts,
         skillWrites: projectWrites
       }),
-      routeSettings(router, parts.settings),
+      routeSettings(router, parts.settings, parts.agentAccess),
       routeImports(router, parts.imports, registry, scopeOf, system.dialog),
       routeMcpEndpoint(router, parts.mcpEndpoint),
       routeAgentAccess(router, parts.agentAccess, registry),
+      routeGrantJournal(router, { gate: parts.agentGate, registry, scopeOf }),
       routeClientTokens(router, parts.clientTokens, registry, parts.platform.id),
       routeAgentDoor(router, parts.agentDoor),
       routeMinimapAgents(router, parts.minimapAgents, registry),

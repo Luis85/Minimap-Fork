@@ -8,7 +8,7 @@
  */
 import * as v from 'valibot'
 import type { AbsolutePath } from '../brands'
-import { sameFolder, type PathPlatform } from '../path-containment'
+import { sameFolderKey, type PathPlatform } from '../path-containment'
 import { ACCESS_DURATIONS, GRANT_LEVELS, type AccessLevel, type GrantLevel } from './access'
 import { holderKeySchema } from './caller'
 import { clientTokenNameSchema } from './caller-tokens'
@@ -28,6 +28,9 @@ export const GRANT_JOURNAL_VERSION = 1
  * - `expired`: Die Frist war um; `core-ended`: Der Kern endete, auch durch einen Absturz.
  * - `token-revoked`: Das Client-Token des Halters ist widerrufen.
  * - `outside`: außerhalb von Minimap geändert; `before-journal`: Es galt schon, bevor es das Journal gab.
+ * - `not-saved`: Minimap konnte die Einstellungen nicht speichern, in der Datei steht weiter diese Stufe.
+ * - `settings-lost`: Die Einstellungen waren beim Start nicht lesbar und sind seitdem neu geschrieben.
+ * - `after-newer`: vorgefunden, nachdem eine neuere Fassung im Journal geschrieben hatte.
  */
 const GRANT_WAYS = [
   'window-card',
@@ -42,7 +45,10 @@ const GRANT_WAYS = [
   'core-ended',
   'token-revoked',
   'outside',
-  'before-journal'
+  'before-journal',
+  'not-saved',
+  'settings-lost',
+  'after-newer'
 ] as const
 export type GrantWay = (typeof GRANT_WAYS)[number]
 
@@ -51,8 +57,11 @@ const GRANT_TERMS = [...ACCESS_DURATIONS, 'stored'] as const
 type GrantTerm = (typeof GRANT_TERMS)[number]
 
 const time = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
-/** Fortlaufend über alle Dateien des Journals, ab 1. */
-export const grantSeqSchema = v.pipe(v.number(), v.safeInteger(), v.minValue(1))
+/**
+ * Fortlaufend über alle Dateien des Journals, ab 1. Die Grenze liegt weit unter der letzten sicheren ganzen Zahl: Eine
+ * beschädigte Nummer am Ende des Zahlenraums ließe sonst keine nächste zu.
+ */
+export const grantSeqSchema = v.pipe(v.number(), v.safeInteger(), v.minValue(1), v.maxValue(2 ** 52))
 const level = v.picklist(GRANT_LEVELS)
 
 /** Wer und wo: der Schlüssel des Halters wie in `agentApiAccess` und der Ordner. */
@@ -67,8 +76,13 @@ const held = { ...stamp, ...about, level, term: v.picklist(GRANT_TERMS) }
 const switched = { ...stamp, ...about, term: v.literal('stored') }
 
 export const grantEntrySchema = v.variant('kind', [
-  /** Das Journal beginnt; davor weiß Minimap nichts. */
-  v.object({ kind: v.literal('began'), ...stamp }),
+  /**
+   * Das Journal beginnt; davor weiß Minimap nichts. `unread`: Die Einstellungen waren dabei nicht lesbar, was schon galt,
+   * nimmt erst der nächste Start mit lesbaren auf; dann steht der Anfang ein zweites Mal da.
+   */
+  v.object({ kind: v.literal('began'), ...stamp, unread: v.optional(v.literal(true)) }),
+  /** Eine neuere Fassung hatte geschrieben, deren Zeilen diese nicht kennt; ab hier gilt der Abgleich wieder. */
+  v.object({ kind: v.literal('resumed'), ...stamp }),
   /** Erteilt oder dieselbe Stufe verlängert. */
   v.object({ kind: v.literal('granted'), ...held }),
   v.object({ kind: v.literal('raised'), ...held, before: level }),
@@ -106,38 +120,48 @@ interface RunningLevel extends HeldLevel {
   readonly term: GrantTerm
 }
 
-/** Was nach allen Einträgen gilt: gespeicherte Stufen (auch „Aus“) und laufende Erteilungen, je Halter und Ordner. */
+/** Gespeicherte Stufen (auch „Aus“) je Halter und Ordner (`holdingKey`). */
+export type StoredLevels = ReadonlyMap<string, HeldLevel<AccessLevel>>
+
+/** Was nach allen Einträgen gilt: gespeicherte Stufen und laufende Erteilungen, je Halter und Ordner. */
 export interface GrantStand {
-  readonly stored: readonly HeldLevel<AccessLevel>[]
-  readonly running: readonly RunningLevel[]
+  readonly stored: StoredLevels
+  readonly running: ReadonlyMap<string, RunningLevel>
 }
-export const NO_GRANTS: GrantStand = { stored: [], running: [] }
+export const NO_GRANTS: GrantStand = { stored: new Map(), running: new Map() }
 
-/** Derselbe Halter im selben Ordner, nach denselben Regeln für Ordner wie im Register. */
-export const sameHolding = (
-  a: Pick<HeldLevel, 'holder' | 'environment'>,
-  b: Pick<HeldLevel, 'holder' | 'environment'>,
+/** Der Halter in seinem Ordner, gleich für jede Schreibweise, die auch im Register derselbe Ordner ist. */
+export const holdingKey = (
+  { holder, environment }: Pick<HeldLevel, 'holder' | 'environment'>,
   platform: PathPlatform
-): boolean => a.holder === b.holder && sameFolder(a.environment, b.environment, platform)
+): string => `${holder} ${sameFolderKey(environment, platform)}`
 
-/** Der Stand nach einem weiteren Eintrag; gespeicherte und laufende Stufen desselben Halters bleiben getrennt. */
-function after(stand: GrantStand, entry: GrantFact, platform: PathPlatform): GrantStand {
-  if (!('term' in entry)) return stand
-  const { holder, environment, term } = entry
-  const others = <One extends HeldLevel<AccessLevel>>(list: readonly One[]) =>
-    list.filter((one) => !sameHolding(one, entry, platform))
-  const held = 'level' in entry && entry.kind !== 'ended' ? entry.level : undefined
-  if (term !== 'stored') {
-    const running = held ? [{ holder, environment, level: held, term }] : []
-    return { ...stand, running: [...others(stand.running), ...running] }
-  }
-  const level: AccessLevel | undefined = entry.kind === 'blocked' ? 'off' : held
-  return { ...stand, stored: [...others(stand.stored), ...(level ? [{ holder, environment, level }] : [])] }
+/** Die Stufe, die nach dem Eintrag gilt; ohne eine gilt keine mehr. */
+function levelAfter(entry: Extract<GrantFact, { term: GrantTerm }>): AccessLevel | undefined {
+  if (entry.kind === 'blocked') return 'off'
+  return entry.kind === 'ended' || entry.kind === 'unblocked' ? undefined : entry.level
 }
 
-/** Der Stand nach allen Einträgen, in ihrer Reihenfolge. */
-export const grantStandOf = (
+/**
+ * Der Stand nach allen Einträgen, in ihrer Reihenfolge; gespeicherte und laufende Stufen desselben Halters bleiben
+ * getrennt.
+ */
+export function grantStandOf(
   entries: readonly GrantFact[],
   platform: PathPlatform,
   from: GrantStand = NO_GRANTS
-): GrantStand => entries.reduce((stand, entry) => after(stand, entry, platform), from)
+): GrantStand {
+  const stored = new Map(from.stored)
+  const running = new Map(from.running)
+  for (const entry of entries) {
+    if (!('term' in entry)) continue
+    const { holder, environment, term } = entry
+    const key = holdingKey(entry, platform)
+    const level = levelAfter(entry)
+    const levels = term === 'stored' ? stored : running
+    if (!level) levels.delete(key)
+    else if (term === 'stored') stored.set(key, { holder, environment, level })
+    else if (level !== 'off') running.set(key, { holder, environment, level, term })
+  }
+  return { stored, running }
+}

@@ -74,7 +74,7 @@ describe('Dateien des Journals der Erteilungen', () => {
     ])
       appendFileSync(path(), `${line}\n`)
     journal.append([granted('b')])
-    expect(journal.read()).toMatchObject({ entries: [{ seq: 1 }, { seq: 9 }], unreadable: 3, newer: false })
+    expect(journal.read()).toMatchObject({ entries: [{ seq: 1 }, { seq: 9 }], unreadable: 3 })
   })
 
   it('in eine Datei neuerer Fassung schreibt es nie, sondern beginnt die nächste', () => {
@@ -85,7 +85,44 @@ describe('Dateien des Journals der Erteilungen', () => {
     expect(journal.append([granted('b')])).toEqual({ ok: true })
     expect(bytes()).toBe(foreign)
     expect(bytes(2)).toContain('"seq":6')
-    expect(journal.read()).toMatchObject({ entries: [{ seq: 1 }, { seq: 6 }], unreadable: 0, newer: true })
+    expect(journal.read()).toMatchObject({ entries: [{ seq: 1 }, { seq: 6 }], unreadable: 0, newerAfter: 1 })
+  })
+
+  it('eine volle Datei gibt es ab 1 MiB: Die nächste Zeile beginnt eine neue', () => {
+    mkdirSync(folder())
+    const line = JSON.stringify({ v: 1, seq: 1, ...granted('a') }).length + 1
+    writeFileSync(path(), `${' '.repeat(1024 * 1024 - 2 * line - 1)}\n`)
+    const journal = fileGrantJournal(folder())
+    journal.append([granted('a')])
+    expect(readdirSync(folder())).toEqual(['grants-0001.jsonl'])
+    journal.append([granted('b')])
+    expect(readdirSync(folder()).toSorted()).toEqual(['grants-0001.jsonl', 'grants-0002.jsonl'])
+    expect(statSync(path()).size).toBeLessThanOrEqual(1024 * 1024)
+  })
+
+  it('die Nummer läuft auch weiter, wenn die jüngste Datei keine nennt', () => {
+    fileGrantJournal(folder()).append([granted('a'), granted('b')])
+    writeFileSync(path(2), 'kaputt\n')
+    const journal = fileGrantJournal(folder())
+    journal.append([granted('c')])
+    expect(bytes(2)).toContain('"seq":3')
+  })
+
+  it('eine Nummer am Ende des Zahlenraums zählt als unlesbar; danach steht, was mit ok beantwortet ist', () => {
+    const journal = fileGrantJournal(folder())
+    journal.append([granted('a')])
+    appendFileSync(path(), `${JSON.stringify({ v: 1, seq: Number.MAX_SAFE_INTEGER, at: 1, kind: 'began' })}\n`)
+    expect(journal.append([granted('b')])).toEqual({ ok: true })
+    expect(journal.read()).toMatchObject({ entries: [{ seq: 1 }, { seq: 2 }], unreadable: 1 })
+  })
+
+  it('einen Eintrag, den es nicht wieder läse, schreibt es nicht', () => {
+    const journal = fileGrantJournal(folder())
+    journal.append([granted('a')])
+    const before = bytes()
+    const noHolder = { ...granted('b'), holder: 'fremd' } as Parameters<typeof journal.append>[0][number]
+    expect(journal.append([noHolder])).toEqual({ reason: 'write-failed' })
+    expect(bytes()).toBe(before)
   })
 
   it('zwei Schreiber im Wechsel, auch beim Drehen: Keine Zeile geht verloren oder zerreißt', () => {

@@ -31,7 +31,9 @@ export const accessJournal = defineOperation({
     entries: v.array(grantEntrySchema),
     more: v.boolean(),
     began: v.optional(v.number()),
-    unreadable: v.number()
+    unreadable: v.number(),
+    /** Eine neuere Fassung der App hat darin geschrieben; ihre Zeilen fehlen hier. */
+    newer: v.boolean()
   }),
   reasons: { 'journal-unreadable': 'other' },
   description:
@@ -39,7 +41,8 @@ export const accessJournal = defineOperation({
     'or a client token ("kind"), when ("at", milliseconds), to whom ("holder"), in which folder ("environment") and ' +
     'how it came about ("way"; "outside" means the settings file was changed outside Minimap). Only your environment, ' +
     'or every folder with "everyFolder". "more" is true when older entries exist: ask again with "before" set to the ' +
-    'last "seq". "began" is when the journal started, "unreadable" counts lines that could not be read. ' +
+    'last "seq". "began" is when the journal started, "unreadable" counts lines that could not be read, ' +
+    '"newer" is true when a newer version of Minimap wrote entries this version does not know. ' +
     'journal-unreadable: the journal cannot be read.',
   example: { limit: 20 }
 })

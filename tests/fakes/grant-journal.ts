@@ -1,7 +1,7 @@
 /**
  * Ersatz für den Port `GrantJournalFile` (agenten-zugriff/45): die Einträge im Speicher, kopiert wie beim Schreiben einer
- * Datei. `failWrites` lässt das Schreiben scheitern, `unreadable` das Lesen; `newer` tut, als hätte eine neuere Fassung
- * darin geschrieben, und `broken` zählt kaputte Zeilen.
+ * Datei. `failWrites` lässt das Schreiben scheitern, `unreadable` das Lesen; `newerAfter` tut, als hätte eine neuere Fassung
+ * nach so vielen Einträgen geschrieben, und `broken` zählt kaputte Zeilen.
  */
 import * as v from 'valibot'
 import { grantEntrySchema, type GrantEntry } from '../../src/shared/agent-api/grant-journal'
@@ -12,17 +12,19 @@ export interface MemoryGrantJournalFile extends GrantJournalFile {
   entries: GrantEntry[]
   failWrites: boolean
   unreadable: boolean
-  newer: boolean
+  newerAfter: number | undefined
   broken: number
 }
 
 export function memoryGrantJournalFile(): MemoryGrantJournalFile {
   const file: MemoryGrantJournalFile = {
     entries: [],
-    ...{ failWrites: false, unreadable: false, newer: false, broken: 0 },
+    ...{ failWrites: false, unreadable: false, newerAfter: undefined, broken: 0 },
     read() {
       if (file.unreadable) return { reason: 'unreadable' }
-      return { entries: structuredClone(file.entries), unreadable: file.broken, newer: file.newer }
+      const { newerAfter } = file
+      const entries = structuredClone(file.entries)
+      return { entries, unreadable: file.broken, ...(newerAfter !== undefined && { newerAfter }) }
     },
     append(notes) {
       if (file.failWrites || file.unreadable) return { reason: 'write-failed' }

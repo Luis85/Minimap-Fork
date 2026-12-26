@@ -10,18 +10,24 @@
 import type { GrantEntry, GrantNote } from '../../shared/agent-api/grant-journal'
 
 /** Alles, was das Journal hält. */
-interface GrantJournalContent {
+export interface GrantJournalContent {
   /** Die Einträge aller Dateien, älteste zuerst. */
   readonly entries: readonly GrantEntry[]
   /** So viele Zeilen sind kein Eintrag dieser Fassung: kaputt, abgerissen oder von einer Art, die sie nicht kennt. */
   readonly unreadable: number
-  /** Eine neuere Fassung der App hat darin geschrieben; was heute gilt, lässt sich dann nicht sicher sagen. */
-  readonly newer: boolean
+  /**
+   * Eine neuere Fassung der App hat darin geschrieben: So viele von `entries` stehen vor ihrer letzten Zeile. Was sie
+   * eintrug, kennt diese Fassung nicht. Ohne solche Zeile fehlt das Feld.
+   */
+  readonly newerAfter?: number
 }
 
 export interface GrantJournalFile {
   /** Liest alle Dateien; ohne Datei ein leeres Journal. `unreadable`: Eine Datei ist da, lässt sich aber nicht lesen. */
   read(): GrantJournalContent | { reason: 'unreadable' }
-  /** Hängt die Einträge in einem Schreiben an und gibt ihnen die nächsten Nummern. Wirft nie. */
+  /**
+   * Hängt die Einträge in einem Schreiben an und gibt ihnen die nächsten Nummern; mit `write-failed` steht keiner davon
+   * im Journal. Wirft nie.
+   */
   append(notes: readonly GrantNote[]): { ok: true } | { reason: 'write-failed' }
 }

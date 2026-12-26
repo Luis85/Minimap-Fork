@@ -22,7 +22,7 @@ export const granted = (id: string, at = 1_000): GrantNote => ({
 export function grantJournalConformance(name: string, open: () => Promise<GrantJournalFile> | GrantJournalFile) {
   describe(`GrantJournalFile: ${name}`, () => {
     it('ist am Anfang leer', async () => {
-      expect((await open()).read()).toEqual({ entries: [], unreadable: 0, newer: false })
+      expect((await open()).read()).toEqual({ entries: [], unreadable: 0 })
     })
 
     it('hängt an und zählt weiter, einzeln und mehrere zugleich', async () => {
@@ -35,8 +35,7 @@ export function grantJournalConformance(name: string, open: () => Promise<GrantJ
           { ...granted('a'), seq: 2 },
           { ...granted('b'), seq: 3 }
         ],
-        unreadable: 0,
-        newer: false
+        unreadable: 0
       })
     })
 
