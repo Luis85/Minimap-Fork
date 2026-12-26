@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 207: Eine gesendete Nachricht steht kurz doppelt im Verlauf
 
 **What to build:** Nach dem Senden vom Handy steht die eigene Nachricht manchmal für einen Moment zweimal im Verlauf.
@@ -43,17 +47,17 @@ Im Test: Der neue Verlauf mit der Nachricht kommt an, bevor die Antwort auf das 
 
 ## Abnahmekriterien
 
-- [ ] Ein Test stellt den Fehler nach und besteht nach der Korrektur; die Schritte oben zeigen ihn nicht mehr.
+- [x] Ein Test stellt den Fehler nach und besteht nach der Korrektur; die Schritte oben zeigen ihn nicht mehr.
   - Prüfung: standard · Komponententest: Verlauf kommt vor der Antwort auf das Senden, zugleich und danach · manual
-- [ ] Dasselbe gilt für eine Nachricht, die auf das Ende des Laufs wartet.
+- [x] Dasselbe gilt für eine Nachricht, die auf das Ende des Laufs wartet.
   - Prüfung: standard · Komponententest · manual
-- [ ] Die Nachricht fehlt zwischen „unterwegs“ und „angekommen“ zu keinem Zeitpunkt, und der Verlauf springt nicht.
+- [x] Die Nachricht fehlt zwischen „unterwegs“ und „angekommen“ zu keinem Zeitpunkt, und der Verlauf springt nicht.
   - Prüfung: standard · Komponententest · manual
-- [ ] Wer denselben Text absichtlich zweimal hintereinander sendet, sieht ihn zweimal.
+- [x] Wer denselben Text absichtlich zweimal hintereinander sendet, sieht ihn zweimal.
   - Prüfung: standard · Komponententest · manual
-- [ ] Mit Bildern und Dateien und bei Terminal-Sessions gilt dasselbe.
+- [x] Mit Bildern und Dateien und bei Terminal-Sessions gilt dasselbe.
   - Prüfung: standard · Komponententest · manual
-- [ ] Kommt die Nachricht nicht an, verschwindet sie aus dem Verlauf und steht wieder im Eingabefeld.
+- [x] Kommt die Nachricht nicht an, verschwindet sie aus dem Verlauf und steht wieder im Eingabefeld.
   - Prüfung: standard · Komponententest · manual
 
 ## Comments
@@ -61,3 +65,4 @@ Im Test: Der neue Verlauf mit der Nachricht kommt an, bevor die Antwort auf das 
 - 26.12.2026, Feedback: Ein Vergleich nur nach Text reicht nicht, weil gleiche Nachrichten wie „weiter“ oder „accepted“ (206) oft vorkommen. Die Kennung des Auftrags (`request`) steht heute nicht im Verlauf, den der Rechner schickt.
 - 26.12.2026, Projektleitung: angenommen. Kommt vor 202 und 206, weil alle drei das Senden ändern. Abgleich über die Kennung des Auftrags, nicht über den Text.
 - 26.12.2026, Umsetzung: Gebaut. Die Kennung, die das Handy jedem Senden mitgibt, ist jetzt auch die des Auftrags im Verlauf und in der Warteschlange; der Rechner nennt sie mit dem Verlauf. Sobald sie dort steht, verschwindet die eigene Zeile „unterwegs“, vorher nie, auch nicht, wenn das Nachladen scheitert. Nebenbei gilt dieselbe Kennung nun auch nach einem Neustart der App: Noch einmal geschickt, geht der Auftrag nicht noch einmal ab. Eine Terminal-Session zeigt den Bildschirm statt eines Verlaufs, dort gab es nichts Doppeltes. Bilder und Dateien gehen denselben Weg.
+- 26.12.2026, Umsetzung: `Entwurf grün` auf `5fe98d415e` ([Lauf 51973853913](https://github.com/MichaelKayos/Minimap/actions/runs/51973853913)) mit Unit-Tests und E2E unter Linux. Die Tests mit Bild und Datei (`Images.test.ts`) kamen danach dazu und sind örtlich grün.

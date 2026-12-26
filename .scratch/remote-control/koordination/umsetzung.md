@@ -12,23 +12,23 @@ Ein Testlauf der Umsetzung brauchte den Speicher auf, und der Kernel beendete di
 
 ## Zweiter Ausfall am 26.12.2026, ab 17:01 Uhr
 
-Wieder beendete der Kernel die App, weil Tests der Umsetzung den Speicher füllten: Die Grenze je Befehl hielt, aber vorher hatte niemand geprüft, wie viel frei war. Die App ist seitdem aus; der Neustart wartet auf die Zusage des Nutzers. Schwere Läufe starten jetzt nur, wenn danach 1,5 GB frei bleiben, laufen einzeln und werden bei Speichernot vor der App beendet. Auffällig: Der Hauptprozess der App belegte nach 45 Minuten 1,7 GB, die Ursache ist nicht untersucht.
+Wieder beendete der Kernel die App, weil Tests der Umsetzung den Speicher füllten: Die Grenze je Befehl hielt, aber vorher hatte niemand geprüft, wie viel frei war. Seit 17:32 Uhr läuft sie mit Zusage des Nutzers wieder, jetzt auf `5fe98d415e` mit allen Tickets bis 203, als Dienst `minimap-dev-neustart-4`. Die App-Daten von davor liegen in `~/.config/Minimap-sicherung-2026-12-26`. Schwere Läufe starten jetzt nur, wenn danach 1,5 GB frei bleiben, laufen einzeln und werden bei Speichernot vor der App beendet. Auffällig: Der Hauptprozess der App belegte nach 45 Minuten 1,7 GB, die Ursache ist nicht untersucht.
 
 ## Fertig
 
 | Ticket | Stand | Neustart nötig |
 | --- | --- | --- |
-| 203 | gebaut, wartet auf die CI | ja |
-| 206 | gebaut, wartet auf die CI | ja |
-| 202 | gebaut, wartet auf die CI | ja |
-| 207 | gebaut, wartet auf die CI | ja |
-| 205 | gebaut, wartet auf die CI | ja |
-| 123 | gebaut, wartet auf die CI | ja, und die Handyseite einmal von Hand neu laden |
-| 124 | gebaut, wartet auf die CI; Bedienung im Kommentar des Tickets | ja |
-| 122 | gebaut, wartet auf die CI; eine Frage offen, siehe unten | erst mit dem Dienst (126) |
-| 121 | in der Prüfspalte, `Entwurf grün`; Rezept zum Einrichten: `docs/howto/app-dienst.md` (macht 126) | ja, die App muss den neuen Stand einmal von Hand bekommen |
-| 200 | in der Prüfspalte, `Entwurf grün` | ja, sonst lehnt die laufende App weiter ab |
-| 95, 96, 97 | in der Prüfspalte, `Entwurf grün` | ja |
+| 203 | in der Prüfspalte, `Entwurf grün` | nein, läuft |
+| 206 | in der Prüfspalte, `Entwurf grün` | nein, läuft |
+| 202 | in der Prüfspalte, `Entwurf grün` | nein, läuft |
+| 207 | in der Prüfspalte, `Entwurf grün` | nein, läuft |
+| 205 | in der Prüfspalte, `Entwurf grün` | nein, läuft |
+| 123 | in der Prüfspalte, `Entwurf grün` | nein, läuft |
+| 124 | in der Prüfspalte, `Entwurf grün`; Bedienung im Kommentar des Tickets | nein, läuft |
+| 122 | in der Prüfspalte, `Entwurf grün`; eine Frage offen, siehe unten | erst mit dem Dienst (126) |
+| 121 | in der Prüfspalte, `Entwurf grün`; Rezept zum Einrichten: `docs/howto/app-dienst.md` (macht 126) | nein, läuft |
+| 200 | in der Prüfspalte, `Entwurf grün` | nein, läuft |
+| 95, 96, 97 | in der Prüfspalte, `Entwurf grün` | nein, läuft |
 
 ## Fragen an den Nutzer
 
