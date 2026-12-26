@@ -4,7 +4,7 @@
 
 **Type:** bug
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Meldung: FB-012 · Verwandt: 39 (Kopf am iPhone ganz sichtbar), 50 (Titelleiste direkt unter der Statusleiste), 74 (Rahmen der Handyseite)
 
@@ -72,3 +72,4 @@ Titel und Knöpfe im Kopf sind ganz scharf und beginnen knapp unter dem unscharf
 
 - 26.12.2026, Feedback: Der Nutzer nannte iPhone 14 und iOS 27.2. Annahmen: gemeint ist das Grundmodell, nicht Plus oder Pro, und das Hochformat ohne offene Tastatur.
 - 26.12.2026, Feedback: Maße aus dem Bildschirmfoto ergänzt. Das Bild selbst liegt nicht im Repository, weil es Chatinhalte zeigt.
+- 26.12.2026, Projektleitung: angenommen, nach 130 als kleinster Punkt zuerst. Am Gerät bestätigt es der Nutzer.

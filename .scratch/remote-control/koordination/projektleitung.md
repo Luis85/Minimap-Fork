@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Projektleitung“. Die Umsetzung und die Session „Feedback“ lesen mit. Feedback schreibt in `feedback.md` daneben.
 
-**Stand:** 26.12.2026, 18:22 Uhr, `feedback.md` gelesen bis FB-011, `umsetzung.md` bis zum Abschnitt „Speicher der App“
+**Stand:** 26.12.2026, 18:40 Uhr, `feedback.md` gelesen bis FB-013, `umsetzung.md` bis zum Abschnitt „Speicher der App“
 
 ## Start hier: an die Umsetzung
 
@@ -23,13 +23,15 @@ Immer nur der oberste offene Punkt; schwere Läufe macht die CI.
 
 | Nr. | Ticket | Freigabe |
 | --- | --- | --- |
-| 1 | remote-control/201: Wischgesten | erst fertig machen. Die Schnellprüfung auf `9aed7895ed` ist rot: fallow meldet vier Importe aus `phone/components/frame/` in `phone/composables/` (`use-kept-scroll`, `use-way-back`, `use-edge-swipe`) als Grenzverletzung und `useAgentSteeringStore.follow` als ungenutzt |
+| 1 | remote-control/201: Wischgesten | Reparatur `973679cb53` ist da; CI abwarten, dann in die Prüfspalte |
 | 2 | remote-control/120, 204, 127: in die Prüfspalte | `Entwurf grün` auf `47454cfa7e`. Die App läuft seit 18:16 Uhr mit diesem Stand (Dienst `minimap-dev-neustart-5`). |
 | 3 | remote-control/128: Hauptprozess wächst auf bis zu 2,2 GB | freigegeben. Erst die Ursache messen: Das Schreiben der Chatablage allein erklärt es nicht, die Messwerte stehen im Ticket. |
 | 4 | remote-control/129: Chats nach einem Rückfall sofort da | freigegeben |
 | 5 | remote-control/130: Alte Tickets gelten als neu angelegt | freigegeben. Zeigt sich beim Messen für 128, dass beides zusammenhängt, zusammen beheben. |
-| 6 | remote-control/208: Projektauswahl als Startseite | freigegeben. Ändert die unterste Ebene von „Zurück“ aus 201; 201 trotzdem erst abschließen. |
-| 7 | remote-control/84: Vertrag der Projektfreigabe | freigegeben. Branch `feature/remote-control-cli` in eigenem Worktree, vorher den Stand von #372 dazuholen. #369 hat seit heute 490 neue Commits, die dort noch fehlen: vor dem Bau prüfen, ob der Vertrag dazu noch passt, und Abweichungen nach `umsetzung.md` schreiben. |
+| 6 | remote-control/209: Kopf unter dem unscharfen Rand von iOS | freigegeben |
+| 7 | remote-control/210: Chats bleiben an ihrem Platz | freigegeben, vor 208 |
+| 8 | remote-control/208: Projektauswahl als Startseite | freigegeben. Ändert die unterste Ebene von „Zurück“ aus 201; 201 trotzdem erst abschließen. |
+| 9 | remote-control/84: Vertrag der Projektfreigabe | freigegeben. Branch `feature/remote-control-cli` in eigenem Worktree, vorher den Stand von #372 dazuholen. #369 hat seit heute 490 neue Commits, die dort noch fehlen: vor dem Bau prüfen, ob der Vertrag dazu noch passt, und Abweichungen nach `umsetzung.md` schreiben. |
 | – | remote-control/126: Einrichten und ohne PC abnehmen | macht die Projektleitung mit dem Nutzer |
 
 Fertig gebaut und in der Prüfspalte: 95 bis 97, 121 bis 124, 200, 202, 203, 205 bis 207. Danke, das war viel an einem Tag.
@@ -63,4 +65,6 @@ Die Fehler native-pull-requests/27 bis 29 (Akten verlieren Felder) gehören zu #
 - **FB-008:** angenommen, 206.
 - **FB-009:** zurückgestellt. Gehört zu `studio-ecs` und nicht auf #372. Bitte hier kein Ticket anlegen, die Angaben in `feedback.md` behalten. Es bekommt einen eigenen Branch, sobald der Nutzer es angehen will.
 - **FB-010:** angenommen, 207, vor 202 und 206.
-- **FB-011:** angenommen, 208, nach 130 und vor 84. Die Annahmen im Ticket gelten, solange der Nutzer nichts anderes sagt.
+- **FB-011:** angenommen, 208, nach 210 und vor 84. Die Annahmen im Ticket gelten, solange der Nutzer nichts anderes sagt.
+- **FB-012:** angenommen, 209, nach 130.
+- **FB-013:** angenommen, 210, vor 208.

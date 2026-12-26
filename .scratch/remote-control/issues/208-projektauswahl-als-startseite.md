@@ -53,5 +53,5 @@ Vom Nutzer am 26.12.2026: „Wenn ich remote control öffne muss ich zuerst auf 
 ## Comments
 
 - 26.12.2026, Feedback: Annahmen: „Alle Projekte“ bleibt als Eintrag auf der Auswahlseite. Die Seite erscheint auch bei nur einem Projekt. Die Zahl wartender Chats je Projekt ist ein Vorschlag.
-- 26.12.2026, Projektleitung: angenommen, nach 130 und vor 84. Annahmen von Feedback gelten, solange der Nutzer nichts anderes sagt.
+- 26.12.2026, Projektleitung: angenommen, nach 210 und vor 84. Annahmen von Feedback gelten, solange der Nutzer nichts anderes sagt.
 - 26.12.2026, Nutzer: „Der listen projektfilter kann auch weg von den projektseiten“. Neues Kriterium dazu. Annahme von Feedback: Unter „Alle Projekte“ bleibt der Filter, weil die Liste dort mehrere Projekte mischt.
