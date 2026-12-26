@@ -1,7 +1,7 @@
-import { mkdtempSync, rmSync, writeFileSync, readFileSync } from 'node:fs'
+import { mkdtempSync, readdirSync, rmSync, writeFileSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, vi, onTestFinished } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import { createAppData } from '@src/main/adapters/app-data'
 import { jsonProfile } from '@src/main/adapters/app-data/profile'
@@ -76,3 +76,23 @@ it('lässt accounts.json einer neueren Fassung unverändert (mehrere-konten/02)'
   accounts.update(() => undefined)
   expect(readFileSync(file, 'utf8')).toBe('{"version":1,"accounts":[]}')
 })
+
+it.each(['epic-sessions.json', 'session-register.json'])(
+  'sichert %s bei Lesefehler separat und übernimmt die übrigen Verweise',
+  (name) => {
+    const folder = mkdtempSync(join(tmpdir(), 'minimap-register-'))
+    onTestFinished(() => rmSync(folder, { recursive: true, force: true }))
+    const messages = { debug: vi.fn(), info: vi.fn(), error: vi.fn(), warn: vi.fn() }
+    writeFileSync(join(folder, name), '{ kaputt')
+    writeFileSync(join(folder, 'started-from.json'), '{"version":1,"kind":"eltern"}')
+    const data = createAppData((file) => join(folder, file), messages)
+    const profile = jsonProfile(data, log, 'posix')
+    expect(profile.origins.startedFrom.pairs()).toEqual({ kind: 'eltern' })
+    const backup = readdirSync(folder).find((file) => file.startsWith(name + '.corrupt-'))
+    expect(readFileSync(join(folder, backup!), 'utf8')).toBe('{ kaputt')
+    expect(messages.info).toHaveBeenCalledWith(
+      'app-data.corrupt',
+      expect.objectContaining({ file: join(folder, name) })
+    )
+  }
+)

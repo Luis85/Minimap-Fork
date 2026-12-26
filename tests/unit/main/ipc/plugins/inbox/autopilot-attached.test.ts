@@ -7,7 +7,7 @@ import { createAutopilotQuestionStore } from '@src/main/adapters/app-data/questi
 import { appAutopilotDecisions, appAutopilotQuestions } from '@src/main/ipc/plugins/inbox/autopilot'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
 import type { AgentSessions, BackgroundTurnControl } from '@src/main/ports/agent-provider'
-import { createTerminals } from '@src/main/terminal/terminals'
+import { testTerminals as createTerminals } from '@tests/fakes/terminal-registry'
 import { QUIET_MS } from '@src/main/terminal/typed-input'
 import type { InboxMessage, InboxSnapshot } from '@src/shared/agent-inbox/model'
 import { track, type ListedNow } from '@src/shared/sessions/listed-activity'

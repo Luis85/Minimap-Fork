@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
 import { createSessionOwnership } from '@src/main/providers'
-import { createTerminals } from '@src/main/terminal/terminals'
+import { testTerminals as createTerminals } from '@tests/fakes/terminal-registry'
 import type { HostPlatform } from '@src/main/ports/host-platform'
 import { fakePage } from '@tests/fakes/connection'
 import { fakePtyPort, type FakePtyOptions } from '@tests/fakes/pty'
@@ -58,24 +58,24 @@ function world({
 describe('Schreibfreigabe nach Beendigung (terminal/70)', () => {
   it('bindet die Workflow-Anweisung an denselben Schreiber wie die Umbenennung und den nativen Chat', () => {
     const { terminals, ownership } = world()
-    const chat = ownership.reserve(sessionId)!
+    const chat = ownership.reserve(sessionId, 'test')!
     expect(terminals.beginPrompt(sessionId)).toBe(false)
     chat.release(true)
     expect(terminals.beginPrompt(sessionId)).toBe(true)
     expect(terminals.beginRename(sessionId)).toBe(false)
-    expect(ownership.reserve(sessionId)).toBeUndefined()
+    expect(ownership.reserve(sessionId, 'test')).toBeUndefined()
     terminals.endPrompt(sessionId)
     expect(terminals.beginRename(sessionId)).toBe(true)
     expect(terminals.beginPrompt(sessionId)).toBe(false)
     terminals.endRename(sessionId)
-    expect(ownership.reserve(sessionId)).toBeDefined()
+    expect(ownership.reserve(sessionId, 'test')).toBeDefined()
   })
   it('sperrt während der Hintergrundarbeit beide Fenster und den gemeinsamen Anbieterzugriff', async () => {
     const app = world()
     const done = deferred<string>()
     const first = app.terminals.withBackgroundLease(sessionId, () => done.promise)
     const duplicate = vi.fn(async () => 'zweite Antwort')
-    expect(app.ownership.reserve(sessionId)).toBeUndefined()
+    expect(app.ownership.reserve(sessionId, 'test')).toBeUndefined()
     expect(await app.terminals.withBackgroundLease(sessionId, duplicate)).toBeUndefined()
     expect(duplicate).not.toHaveBeenCalled()
     expect(await app.attach(app.a)).toEqual({ ok: true, attached: false })
@@ -92,26 +92,26 @@ describe('Schreibfreigabe nach Beendigung (terminal/70)', () => {
 
   it('gibt eine abgelehnte Hintergrundreservierung nach Ende der fremden Bindung wieder frei', async () => {
     const app = world()
-    const other = app.ownership.reserve(sessionId)
+    const other = app.ownership.reserve(sessionId, 'test')
     const work = vi.fn(async () => true)
     expect(await app.terminals.withBackgroundLease(sessionId, work)).toBeUndefined()
     expect(work).not.toHaveBeenCalled()
     other?.release(true)
     expect(await app.terminals.withBackgroundLease(sessionId, work)).toBe(true)
     expect(work).toHaveBeenCalledOnce()
-    expect(app.ownership.reserve(sessionId)).toBeDefined()
+    expect(app.ownership.reserve(sessionId, 'test')).toBeDefined()
   })
 
   it('reserviert vor der ersten Abfrage und hält die Bindung über das Fensterende hinaus', async () => {
     const app = world()
     const pending = app.attach()
-    expect(app.ownership.reserve(sessionId)).toBeUndefined()
+    expect(app.ownership.reserve(sessionId, 'test')).toBeUndefined()
     await expect(pending).resolves.toEqual(attached)
     await expect(app.attach(app.b)).resolves.toEqual({ ok: true, attached: false })
     app.scopes.endScopeOf(app.a)
-    expect(app.ownership.reserve(sessionId)).toBeUndefined()
+    expect(app.ownership.reserve(sessionId, 'test')).toBeUndefined()
     app.ptys.last().exit()
-    expect(app.ownership.reserve(sessionId)).toBeDefined()
+    expect(app.ownership.reserve(sessionId, 'test')).toBeDefined()
     await expect(app.attach(app.b)).resolves.toEqual({ ok: true, attached: false })
     expect(app.ptys.spawned).toHaveLength(1)
   })
@@ -151,7 +151,7 @@ describe('Schreibfreigabe nach Beendigung (terminal/70)', () => {
     const app = world()
     await app.attach()
     app.ptys.last().exit({ kind })
-    expect(app.ownership.reserve(sessionId)).toBeUndefined()
+    expect(app.ownership.reserve(sessionId, 'test')).toBeUndefined()
     expect(app.terminals.isAttached(sessionId)).toBe(false)
     await expect(app.attach(app.b)).resolves.toMatchObject({ ok: false, failure: busy })
     expect(app.ptys.spawned).toHaveLength(1)
