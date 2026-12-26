@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 23: `ollama.prompt` liefert den Systemprompt auch für Sessions fremder Umgebungen
 
 **What to build:** Die Route `ollama.prompt` gibt den Systemprompt des letzten Laufs nur zurück, wenn die Session zur Umgebung des rufenden Fensters gehört; heute liefert sie ihn für jede bekannte Kennung, auch aus einem anderen Ordner.
@@ -14,13 +18,19 @@ Befund H3 der [Tabelle](../../architecture/research/einordnung/b-anbieter-kosten
 
 ## Abnahmekriterien
 
-- [ ] Nennt ein Fenster die Kennung einer Ollama-Session aus einer anderen Umgebung, antwortet `ollama.prompt` mit `null`, wie für eine Session ohne Lauf. Der Vertrag bleibt `nullable(string)`; ein neuer Grund kommt nicht dazu.
+- [x] Nennt ein Fenster die Kennung einer Ollama-Session aus einer anderen Umgebung, antwortet `ollama.prompt` mit `null`, wie für eine Session ohne Lauf. Der Vertrag bleibt `nullable(string)`; ein neuer Grund kommt nicht dazu.
   - Prüfung: critical · Unit-Test der Route mit zwei Umgebungen in `tests/unit/main/ipc/routes/ollama.test.ts` · manual
-- [ ] Für eine Session der eigenen Umgebung liefert die Route den Prompt wie bisher, auch wenn die Session in einem Worktree der Umgebung arbeitet (`cwd` ungleich Umgebung).
+  - Beleg: test · tests/unit/main/ipc/routes/ollama.test.ts, „gibt den Systemprompt einer Session nur an Fenster ihrer Umgebung“; CI-Lauf 51837270091 grün · 4576046ce
+- [x] Für eine Session der eigenen Umgebung liefert die Route den Prompt wie bisher, auch wenn die Session in einem Worktree der Umgebung arbeitet (`cwd` ungleich Umgebung).
   - Prüfung: standard · Unit-Test mit einer Session, deren `cwd` ein Worktree ist · manual
-- [ ] Hat das Fenster keine Umgebung (es schließt gerade), antwortet die Route mit `null`.
+  - Beleg: test · tests/unit/main/ipc/routes/ollama.test.ts, „auch für eine Session der Umgebung, die in einem Worktree arbeitet“; CI-Lauf 51837270091 grün · 4576046ce
+- [x] Hat das Fenster keine Umgebung (es schließt gerade), antwortet die Route mit `null`.
   - Prüfung: standard · Unit-Test mit einem Fenster ohne Umgebung · manual
-- [ ] Ohne Probe im Zusammenbau und für eine Session ohne Lauf bleibt die Antwort `null`.
+  - Beleg: test · tests/unit/main/ipc/routes/ollama.test.ts, „antwortet einem Fenster ohne Umgebung und einem geschlossenen mit null“; CI-Lauf 51837270091 grün · 4576046ce
+- [x] Ohne Probe im Zusammenbau und für eine Session ohne Lauf bleibt die Antwort `null`.
   - Prüfung: standard · Die bestehenden Tests der Route laufen · manual
+  - Beleg: test · tests/unit/main/ipc/routes/ollama.test.ts, „ohne Lauf oder Ollama null“; CI-Lauf 51837270091 grün · 4576046ce
 
 ## Comments
+
+- 2026-12-26, Haken nach dem Schnitt M1 (`4576046ce`, Paket „frei“, CI-Lauf 51837270091 grün). Alle Kriterien belegt.

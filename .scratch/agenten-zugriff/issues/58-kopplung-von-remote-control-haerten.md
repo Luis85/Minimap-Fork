@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 58: Kopplung von Remote Control härten
 
 **What to build:** Fünf Lücken der Kopplung schließen, ohne das Protokoll zu ändern: Widerruf, Fehlversuche, Vergleich, Obergrenze der Frist, Verbindungen je Absender.
@@ -22,16 +26,21 @@ Was #358 schon bringt und was bleibt: [Erhebung](../../architecture/research/ein
 
 ## Abnahmekriterien
 
-- [ ] Ein Widerruf wirkt zuerst im Speicher und dann in der Datei; scheitert das Schreiben, bleibt das Gerät trotzdem widerrufen.
+- [x] Ein Widerruf wirkt zuerst im Speicher und dann in der Datei; scheitert das Schreiben, bleibt das Gerät trotzdem widerrufen.
   - Prüfung: critical · Test mit einer Ablage, die beim Schreiben scheitert · manual
-- [ ] Eine Einladung endet nach fünf falschen Codes, wie in #358. Solange eine Einladung offen ist, stehen jeder Fehlversuch und ihr Ende im Protokoll der App, mit Zeit und Adresse des Absenders, ohne den Code. Ohne offene Einladung weist `/pair` ab, ohne einen Code zu vergleichen, und schreibt je Absender höchstens eine Zeile je Minute.
+  - Beleg: test · tests/unit/main/adapters/remote-control/hardening.test.ts, „widerruft das Gerät sofort, meldet den Fehler …“; CI-Lauf 51837270091 grün · 4576046ce
+- [x] Eine Einladung endet nach fünf falschen Codes, wie in #358. Solange eine Einladung offen ist, stehen jeder Fehlversuch und ihr Ende im Protokoll der App, mit Zeit und Adresse des Absenders, ohne den Code. Ohne offene Einladung weist `/pair` ab, ohne einen Code zu vergleichen, und schreibt je Absender höchstens eine Zeile je Minute.
   - Prüfung: critical · Test mit fünf falschen Codes; Test sucht den Code im Protokoll; Test: 1 000 Versuche ohne offene Einladung ergeben höchstens eine Zeile je Minute · manual
-- [ ] Code und Token werden in fester Zeit verglichen.
+  - Beleg: test · tests/unit/main/adapters/remote-control/hardening.test.ts, „Fehlversuche im Protokoll“, und identity.test.ts, „beendet ihn nach fünf falschen“; CI-Lauf 51837270091 grün · 4576046ce
+- [x] Code und Token werden in fester Zeit verglichen.
   - Prüfung: review · Unit-Test; Suche nach `===` und `!==` auf Geheimnissen im Adapter · manual
-- [ ] Beim Lesen des Bestands wird ein Ablauf, der mehr als 90 Tage in der Zukunft liegt, auf 90 Tage ab dem Lesen gekürzt und so gespeichert (E169).
+  - Beleg: test · tests/unit/main/adapters/remote-control/identity.test.ts; Code und Token nur über `timingSafeEqual` (`matches` in identity.ts), Suche nach `===` und `!==` ohne Treffer auf Geheimnissen; CI-Lauf 51837270091 grün · 4576046ce
+- [x] Beim Lesen des Bestands wird ein Ablauf, der mehr als 90 Tage in der Zukunft liegt, auf 90 Tage ab dem Lesen gekürzt und so gespeichert (E169).
   - Prüfung: critical · Test mit einem Ablauf knapp unter und knapp über 90 Tagen; Test: Der gekürzte Wert steht danach in der Datei · manual
-- [ ] Von den 64 Verbindungen des Servers hält eine Absenderadresse höchstens 8 (Startwert, A26, E224), vor wie nach der Anmeldung; jede weitere wird geschlossen. Ein Rechner ohne Kopplung kann so nicht alle Verbindungen belegen.
+  - Beleg: test · tests/unit/main/adapters/remote-control/hardening.test.ts, „kürzt beim Lesen einen Ablauf über 90 Tagen und speichert ihn so“; CI-Lauf 51837270091 grün · 4576046ce
+- [x] Von den 64 Verbindungen des Servers hält eine Absenderadresse höchstens 8 (Startwert, A26, E224), vor wie nach der Anmeldung; jede weitere wird geschlossen. Ein Rechner ohne Kopplung kann so nicht alle Verbindungen belegen.
   - Prüfung: standard · Test: acht offene Verbindungen einer Adresse, die neunte wird geschlossen, eine zweite Adresse wird bedient · manual
+  - Beleg: test · tests/unit/main/adapters/remote-control/sender-limit.test.ts, „schließt die neunte Verbindung einer Adresse …“; CI-Lauf 51837270091 grün · 4576046ce
 
 ## Comments
 
@@ -58,3 +67,4 @@ Was #358 schon bringt und was bleibt: [Erhebung](../../architecture/research/ein
 - Während ein Entzug noch geschrieben wird, gilt er ebenfalls als ungespeichert; ein Fenster, das genau dann fragt, zeigt den Hinweis bis zu seiner nächsten Abfrage.
 - TUEREN-2: Der Test zu REL-31 heißt nur noch nach der gemeinsamen Zeile. Den Abstand belegt kein Test.
 - Belegt mit `unsaved-withdrawal.test.ts` (echter Server, echte Kopplung, scheiterndes Schreiben) und `RemoteControl.test.ts`, vorher rot. Nicht geprüft: die laufende App und ein echter Schreibfehler auf der Platte.
+- 2026-12-26, Haken nach dem Schnitt M1 (`4576046ce`, Paket „frei“, CI-Lauf 51837270091 grün). Alle Kriterien belegt.

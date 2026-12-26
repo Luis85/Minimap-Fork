@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 16: Spur von Anforderung zu Ticket: Regeln nach `src/shared`, ein Ticket-Parser
 
 **What to build:** Die Lückenregeln der Spur ziehen aus `scripts/lib/wertstrom.mjs` nach `src/shared/workflow/`, und Status, Kriterien und Belege liest derselbe Parser wie das Board.
@@ -16,8 +20,9 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 
 ## Abnahmekriterien
 
-- [ ] `scripts/lib/wertstrom.mjs` enthält nur noch den Bericht; `tests/unit/scripts/wertstrom.test.ts` läuft.
+- [x] `scripts/lib/wertstrom.mjs` enthält nur noch den Bericht; `tests/unit/scripts/wertstrom.test.ts` läuft.
   - Prüfung: standard · Lauf des Tests · manual
+  - Beleg: test · tests/unit/scripts/wertstrom.test.ts; die Regeln stehen in src/shared/workflow/plan-gaps.ts und plan-trace.ts; CI-Lauf 51837270091 grün · 4576046ce
 - [ ] Ein Test liest jedes Ticket unter `.scratch/` mit beiden Wegen und vergleicht Status, Zahl der Kriterien und Zahl der belegten.
   - Prüfung: standard · Test ohne Abweichung, oder jede Abweichung als Kommentar im Ticket · manual
 - [ ] `npm run wertstrom:spur` gibt für diesen Plan dasselbe aus wie vorher.
@@ -34,3 +39,4 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 - Befund SPUR-N1 behoben, soweit er Bereiche betrifft: Unbekannte Kennungen aus einem Bereich wie `A1-A900` ergeben je Bereich eine Lücke `unbekannt`, die ihn so nennt, wie er im Ticket steht; einzeln genannte bleiben je eine Lücke. Offen ist der zweite Weg des Befunds: ein Plan mit 100 000 Anforderungen und 200 Tickets, die sie alle nennen (`linkRequirements`, `trace`).
 - Befund SPUR-N2 behoben, soweit er gestrichene Kennungen betrifft: Für sie gilt dieselbe Regel wie für unbekannte, eine Lücke `gestrichen` je Nennung im Ticket. Sie steht jetzt bei den Lücken ihres Tickets, nicht mehr bei denen der Anforderungen.
 - Angenommener Rest aus SPUR-N1 und SPUR-N2: Sehr große Pläne mal sehr viele Tickets wachsen weiter mit ihrem Produkt (`linkRequirements`, `trace`); ein Plan mit 100 000 Anforderungen und 200 Tickets, die sie alle nennen, braucht Gigabytes und bricht mit `--json` ab.
+- 2026-12-26, Haken nach dem Schnitt M1 (`4576046ce`, Paket „frei“, CI-Lauf 51837270091 grün). Offen: Kriterien 2 und 3: Der Vergleich alt gegen neu war einmalig und steht nur im Kommentar des Baus; ein bleibender Test liest nicht jedes Ticket.
