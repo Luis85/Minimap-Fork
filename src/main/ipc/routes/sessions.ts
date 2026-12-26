@@ -1,6 +1,6 @@
 import { askGate, type AgentOperationParts } from './agent-operations'
 import { operationRequest } from '../../../shared/contract/operation-request'
-import { sessionsList } from '../../../shared/agent-api/operations/read-sessions'
+import { sessionsList, sessionsRead } from '../../../shared/agent-api/operations/read-sessions'
 /** Anfragen des Bereichs Sessions. */
 import { sessions } from '../../../shared/contract/sessions'
 import type { ResumeSessionResult } from '../../../shared/session'
@@ -121,6 +121,14 @@ export function routeSessions(router: AppRouter, dependencies: SessionsDependenc
       // Ohne Umgebung leer; jeder echte Stand ist neuer.
       if (!environment) return { revision: 0, sessions: [] }
       try {
+        if (dependencies.operations) {
+          const answer = await askGate(dependencies.operations, operationRequest(sessionsList))(
+            { details: true, limit: 1 },
+            sender
+          )
+          if ('value' in answer && answer.value.list) return answer.value.list
+          return { revision: 0, sessions: [], unavailable: true as const }
+        }
         return await timeOperation('sessions:list', () => list.environmentList(environment.path))
       } catch (error) {
         log.error('sessions:list', error)
@@ -130,6 +138,15 @@ export function routeSessions(router: AppRouter, dependencies: SessionsDependenc
     // Nur aus der Umgebung dieses Fensters (A17).
     history: (sessionId, sender) =>
       timeOperation('sessions:history', async () => {
+        if (dependencies.operations) {
+          const reply = await askGate(dependencies.operations, operationRequest(sessionsRead))(
+            { session: sessionId, details: true, limit: 1, length: 1 },
+            sender
+          )
+          if ('value' in reply) return reply.value.history ?? []
+          if (reply.reason === 'no-history') return []
+          throw new Failed('gone', messages().failures.resume.noHistory)
+        }
         const read = await historyInEnvironment(historyParts(), environmentPathOf(sender), sessionId)
         if ('value' in read) return read.value
         if (read.reason === 'denied') throw new Failed('gone', messages().failures.resume.noHistory)

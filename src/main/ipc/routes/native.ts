@@ -293,10 +293,10 @@ export function routeNative(
           if (scope.alive && rootOf(page) === root) publish(page, native.overviewChanged, list)
         })
       )
-      return sessions.overview.list(root)
+      return reads ? reads.overview(page) : sessions.overview.list(root)
     },
     rename: ({ sessionId, name }, page) => within(page, (root) => sessions.overview.rename(root, sessionId, name)),
-    list: (_, page) => within(page, sessions.list),
+    list: (_, page) => (reads ? reads.list(page) : within(page, sessions.list)),
     folders: (_, page) => (reads ? reads.folders(page) : within(page, sessions.folders)),
     open: (input, page) => {
       const id = typeof input === 'string' ? input : input.providerId

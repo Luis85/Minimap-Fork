@@ -17,6 +17,7 @@ import type { Disposable } from '../../ports/disposable'
 import { callerScope, type OperationHandler, type StreamHandler } from '../gate'
 
 export interface SessionReaders {
+  list?(root: AbsolutePath): Promise<import('../../../shared/session').SessionList>
   overviews?(): Promise<SessionOverviews>
   sees?(caller: HeldCaller, environment: AbsolutePath): boolean
   native?(): import('../../sessions').NativeSessions
@@ -62,6 +63,19 @@ export function sessionHandlers(parts?: SessionReaders) {
     scope: callerScope,
     async run({ caller, input }) {
       if (!parts) return unavailable
+      // Nur das Fenster braucht Revision, lokale Pfade und den Zustand der nativen Ansicht.
+      if (input.details && !hasHolder(caller)) {
+        const root = caller.environment
+        if (input.kind === 'native') {
+          const native = parts.native?.()
+          if (!native) return unavailable
+          if (input.overviews) return { ok: true, value: { sessions: [], overview: native.overview.list(root) } }
+          const snapshots = native.list(root)
+          return 'reason' in snapshots ? unavailable : { ok: true, value: { sessions: [], snapshots: snapshots.value } }
+        }
+        if (!parts.list) return unavailable
+        return { ok: true, value: { sessions: [], list: await parts.list(root) } }
+      }
       await parts.refresh(caller.environment)
       const all = input.overviews ? await parts.overviews?.() : undefined
       const overviews =
@@ -132,6 +146,7 @@ export function sessionHandlers(parts?: SessionReaders) {
       return {
         ok: true,
         value: {
+          ...(input.details && !hasHolder(caller) && { history: [...entries] }),
           entries: entries.slice(-input.limit).map((entry) => shorten(entry, input.length)),
           more: entries.length > input.limit
         }

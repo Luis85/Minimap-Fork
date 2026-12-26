@@ -100,6 +100,7 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
     {
       endpoint: base.mcpEndpoint,
       sessionReaders: {
+        list: (root) => late.get('sessions').environmentList(root),
         overviews: () => late.get('sessions').sessionOverviews(),
         native: () => late.get('nativeSessions'),
         files,

@@ -1,5 +1,9 @@
 /** Sessions der eigenen Umgebung lesen. Der öffentliche Stand enthält keine internen Schreiber oder Verbindungskennungen. */
 import * as v from 'valibot'
+import { sessionList } from '../../contract/sessions'
+import { sessionHistorySchema } from '../../contract/session-history'
+import { nativeSnapshot } from '../../sessions/native-session'
+import { nativeReason } from '../../sessions/native-values'
 import { sessionStatuses } from '../../session'
 import { sessionIdSchema } from '../../brands'
 import { sessionKind, sessionLifecycle, sessionActivity } from '../../sessions/session-record'
@@ -31,6 +35,7 @@ export const sessionsList = defineOperation({
   ...read,
   id: 'sessions.list',
   input: v.strictObject({
+    details: v.optional(v.boolean()),
     overviews: v.optional(v.boolean()),
     provider: v.optional(v.string()),
     kind: v.optional(sessionKind),
@@ -39,6 +44,9 @@ export const sessionsList = defineOperation({
     limit: v.optional(count(200), 50)
   }),
   output: v.strictObject({
+    list: v.optional(sessionList),
+    overview: v.optional(v.object({ ...sessionList.entries, reason: v.optional(nativeReason) })),
+    snapshots: v.optional(v.array(nativeSnapshot)),
     overviews: v.optional(
       v.array(
         v.strictObject({ folder: v.string(), count: v.number(), status: v.optional(v.picklist(sessionStatuses)) })
@@ -70,8 +78,14 @@ export const sessionsWatch = defineOperation({
 export const sessionsRead = defineOperation({
   ...read,
   id: 'sessions.read',
-  input: v.strictObject({ ...one, limit: v.optional(count(200), 50), length: v.optional(count(16000), 4000) }),
+  input: v.strictObject({
+    ...one,
+    details: v.optional(v.boolean()),
+    limit: v.optional(count(200), 50),
+    length: v.optional(count(16000), 4000)
+  }),
   output: v.strictObject({
+    history: v.optional(sessionHistorySchema),
     entries: v.array(
       v.strictObject({ role: v.picklist(['assistant', 'user', 'tool']), text: v.string(), truncated: v.boolean() })
     ),

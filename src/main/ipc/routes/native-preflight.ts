@@ -1,4 +1,5 @@
 /** Übersetzt den bestehenden Fenstervertrag in die lesenden Katalogoperationen. */
+import { sessionsList } from '../../../shared/agent-api/operations/read-sessions'
 import * as ops from '../../../shared/agent-api/operations/native-preflight'
 import { operationRequest } from '../../../shared/contract/operation-request'
 import type { HistoryQuery } from '../../../shared/sessions/provider-history'
@@ -21,6 +22,7 @@ function unwrap<T>(answer: { value: { result: T } } | { reason: string }) {
 }
 
 export function nativePreflight(parts: AgentOperationParts) {
+  const list = askGate(parts, operationRequest(sessionsList))
   const connection = askGate(parts, operationRequest(ops.providersConnection))
   const runtime = askGate(parts, operationRequest(ops.providersRuntime))
   const capabilities = askGate(parts, operationRequest(ops.providersCapabilities))
@@ -29,6 +31,18 @@ export function nativePreflight(parts: AgentOperationParts) {
   const folders = askGate(parts, operationRequest(ops.nativeFolders))
   const discover = askGate(parts, operationRequest(ops.nativeDiscover))
   return {
+    async list(page: WindowConnection) {
+      const reply = await list({ details: true, kind: 'native', limit: 1 }, page)
+      return 'value' in reply && reply.value.snapshots
+        ? { value: reply.value.snapshots }
+        : { reason: 'unavailable' as const }
+    },
+    async overview(page: WindowConnection) {
+      const reply = await list({ details: true, kind: 'native', overviews: true, limit: 1 }, page)
+      return 'value' in reply && reply.value.overview
+        ? reply.value.overview
+        : { revision: 0, sessions: [], reason: 'unavailable' as const }
+    },
     async connection(provider: Provider, page: WindowConnection) {
       const response = unwrap(await connection({ provider }, page))
       return 'value' in response

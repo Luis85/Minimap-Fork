@@ -11,7 +11,7 @@ import { sessionsList, sessionsGet, sessionsRead, sessionsWatch } from '@src/sha
 import { absolutePath } from '@src/shared/brands'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { sid } from '@tests/fakes/session-id'
-import { codex, ownAgent, U } from '@tests/support/agent-api-example'
+import { codex, ownAgent, owner, U } from '@tests/support/agent-api-example'
 
 function setup() {
   const { appData } = memoryAppData()
@@ -144,4 +144,29 @@ it('liefert von zuletzt geöffneten Ordnern nur die mit Leserecht und keine frem
   const result = await gate.answer({ operation: 'sessions.list', input: { overviews: true }, caller: codex, folder: U })
   expect(result).toMatchObject({ value: { overviews: [{ folder: U, count: 1 }] } })
   expect(JSON.stringify(result)).not.toContain('privat')
+})
+
+it('liefert lokale Listen und ungekürzte Einträge nur an das Fenster der Umgebung', async () => {
+  const { register, start } = setup()
+  start('test')
+  const list = vi.fn(async () => ({ revision: 17, sessions: [] }))
+  const history = async () => [{ kind: 'message' as const, role: 'user' as const, text: 'Hallo' }]
+  const gate = createAgentApiGate({
+    operations: [sessionsList, sessionsRead, sessionsWatch, sessionsGet] as const,
+    handlers: sessionHandlers({ register, list, history, refresh: async () => {} }),
+    access: { check: () => ({ ok: true, level: 'see' }) }
+  })
+  const input = { details: true, limit: 1 }
+  expect(await gate.answer({ operation: 'sessions.list', input, caller: codex })).not.toHaveProperty('value.list')
+  expect(list).not.toHaveBeenCalled()
+  expect(await gate.forWindow.answer({ operation: 'sessions.list', input, caller: owner })).toHaveProperty(
+    'value.list.revision',
+    17
+  )
+  expect(list).toHaveBeenCalledWith(U)
+  const read = { operation: 'sessions.read', input: { ...input, session: 'test', length: 1 } }
+  const brief = await gate.answer({ ...read, caller: codex })
+  expect(brief).toMatchObject({ value: { entries: [{ text: 'H', truncated: true }] } })
+  expect(brief).not.toHaveProperty('value.history')
+  expect(await gate.forWindow.answer({ ...read, caller: owner })).toHaveProperty('value.history', await history())
 })
