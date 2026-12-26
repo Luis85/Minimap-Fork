@@ -57,6 +57,13 @@ const INPUTS: Readonly<Record<string, object>> = {
   'autopilots.propose': { name: 'A', template: 't', trigger: { event: 'pull-requests.opened' } },
   'autopilots.withdraw': { proposal: 'p-1' },
   'core.status': {},
+  'sessions.start': { kind: 'native', provider: 'codex', prompt: 'Hallo' },
+  'sessions.end': { session: '11111111-1111-4111-8111-111111111111' },
+  'sessions.rename': { session: '11111111-1111-4111-8111-111111111111', name: 'Plan' },
+  'sessions.list': {},
+  'sessions.get': { session: '11111111-1111-4111-8111-111111111111' },
+  'sessions.watch': {},
+  'sessions.read': { session: '11111111-1111-4111-8111-111111111111' },
   'catalog.list': {},
   'catalog.describe': { operation: 'view.show' },
   'access.journal': {}
