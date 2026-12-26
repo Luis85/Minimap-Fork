@@ -56,8 +56,14 @@ export type Owner = Extract<Caller, { kind: 'owner' }>
 /** Ein Aufrufer mit Halter im Register: ein Agent oder ein Client, erkannt an einem Token. */
 export type HeldCaller = Exclude<Caller, Owner>
 
+/**
+ * Ist es der Nutzer an einem Fenster? Auch für Fragen, die weitere Arten kennen (`ports/data-folder.ts`). Der Vergleich
+ * steht nur hier und am Tor (`tests/lint/besitzer-nur-aus-dem-fenster.test.ts`).
+ */
+export const isOwner = ({ kind }: { readonly kind: string }): boolean => kind === 'owner'
+
 /** Hat der Aufrufer einen Halter? Nur dann gibt es für ihn Zugriffe, Anfragen und einen Namen. */
-export const hasHolder = (caller: Caller): caller is HeldCaller => caller.kind !== 'owner'
+export const hasHolder = (caller: Caller): caller is HeldCaller => !isOwner(caller)
 
 /** Woran ein Zugriff hängt: der Agent oder das Client-Token, nie eine Session. */
 export type AccessHolder = { kind: 'agent'; agentId: AgentId } | { kind: 'client'; clientId: ClientId }

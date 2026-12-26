@@ -295,6 +295,10 @@ export function createSampleTransport(view: WebView, language: 'de' | 'en' = 'de
   fake.answer(contract.workContexts.list, () => ({ value: [] }))
   fake.answer(contract.agentAccess.list, () => ({ grants: [], requests: [] }))
   fake.answer(contract.agentAccess.preGrants, () => [])
+  fake.answer(contract.grantJournal.page, () => ({
+    ok: true,
+    value: { entries: [], more: false, unreadable: 0, newer: false, pending: 0 }
+  }))
   fake.answer(contract.clientTokens.list, () => [])
   sampleProviders(fake, environment.path)
   // Die Beispieldaten der Kern-Erweiterungen, je eine Datei unter `plugins/` (erweiterungen/05).
@@ -394,6 +398,7 @@ export function createSampleTransport(view: WebView, language: 'de' | 'en' = 'de
   answer(workflow.pendingLinks, same([]))
   answer(workflow.templates, same({ repo: [], local: [], invalid: [] }))
   answer(workflow.checkRoot, same(null))
+  answer(workflow.closedForAgents, same(null))
   answer(workflow.existing, same({}))
 
   answer(app.missingFiles, (paths) => paths.filter((path) => !Object.hasOwn(texts, path)))

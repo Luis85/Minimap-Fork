@@ -8,6 +8,8 @@ import type { Connection, WindowConnection } from '../../ports/connection'
 import type { WorkflowProfile } from '../../ports/workflow-profile'
 import type { EventSink } from '../../ports/event-sink'
 import type { Disposable } from '../../ports/disposable'
+import { closedEvents } from '../../data-folder'
+import { RECIPIENT } from '../../ports/data-folder'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { HaltSessions } from '../../ports/halt-sessions'
 import type { ClaimTicket } from '../../ports/ticket-claims'
@@ -201,7 +203,8 @@ export function routeWorkflowRuns(router: AppRouter, parts: Options) {
         },
         latest: () => latest,
         since: parts.feed?.since,
-        accepts: parts.feed?.accepts
+        accepts: parts.feed?.accepts,
+        closed: (event) => closedEvents(parts.files.dataFolder, RECIPIENT)(event)
       },
       decisions: () => parts.contributions?.workflowDecisions(),
       sessionActivity: parts.workflowActors?.sessionActivity,

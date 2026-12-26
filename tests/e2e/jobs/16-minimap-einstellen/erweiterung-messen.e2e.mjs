@@ -5,6 +5,7 @@ import { projectName } from '../../fixtures/fixtures.mjs'
 import { byRole, e2eRoot, expect, find, restartApp, test } from '../../support/harness.mjs'
 import { host } from '../../support/driver.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
+import { trustUserExtensions } from '../../support/user-extension-trust.mjs'
 
 const folder = join(e2eRoot, 'profile', 'extensions', 'messprobe')
 nordlicht(({ openProject }) => {
@@ -33,6 +34,7 @@ nordlicht(({ openProject }) => {
           join(folder, 'dist', 'main.js'),
           "export default {activate({api}) { api.diagnostics.start('abgleich')('ok') }}"
         )
+        await trustUserExtensions()
         await restartApp()
         await openProject()
       })

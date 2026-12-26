@@ -6,6 +6,10 @@
  * stellen die Vertrauensfrage nicht gleich wieder (`justRevoked`, E297). Bis ihre alten Seiten weg sind, nimmt der Ordner
  * kein Vertrauen an: Sonst holte es sich eine Erweiterung beim Gehen zurück (M2-62).
  *
+ * Für die Nutzerdaten gilt dasselbe im ganzen Profil (erweiterungen/97): Der Entzug lädt jedes Fenster neu, und solange
+ * irgendeine alte Seite noch da ist, nimmt niemand Vertrauen an. Fragen darf je Inhalt nur das erste Fenster des Laufs
+ * (`claimUserQuestion`); vertraut eins, erfahren es die anderen (`userTrusted`) und lesen neu.
+ *
  * Mit dem Erweiterungs-Host-Prozess (erweiterungen/12): Was die Aufsicht abschaltete (Absturz, lädt nicht), steht in
  * der Liste als fehlgeschlagen mit Grund. Nach jedem Lesen, Vertrauen und Zurücknehmen gleicht sie ab, welche
  * Haupt-Teile laufen. `call` reicht einen Aufruf `ext.<id>.<name>` an die Instanz für den Ordner des Fensters.
@@ -13,9 +17,11 @@
 import type { AbsolutePath } from '../../../shared/brands'
 import { userExtensions } from '../../../shared/contract/user-extensions'
 import { instanceKeyOf, type UserExtension } from '../../../shared/extension-api/discover'
+import { USER_DATA, type TrustedHashes } from '../../../shared/extension-api/trust'
 import { channelOf } from '../../../shared/extension-api/own-contract'
 import type { Disposable } from '../../ports/disposable'
 import type { WindowRegistry } from '../../ports/window-registry'
+import { publish } from '../../page/publish'
 import type { ExtensionHost } from '../plugins/extension-host'
 import type { UserExtensions } from '../plugins/user-extensions'
 import type { PageReload } from '../../windows'
@@ -44,7 +50,7 @@ export type HostRoutes = Pick<ExtensionHost, 'call' | 'failures' | 'refresh' | '
 export function routeUserExtensions(
   router: AppRouter,
   extensions: Pick<UserExtensions, 'list' | 'trust' | 'revokeTrust' | 'keyOf'>,
-  registry: Pick<WindowRegistry, 'environmentOf' | 'environmentPages'>,
+  registry: Pick<WindowRegistry, 'environmentOf' | 'environmentPages' | 'pages'>,
   host: HostRoutes,
   reload: PageReload
 ): Disposable {
@@ -60,6 +66,24 @@ export function routeUserExtensions(
     for (const { environment, page } of registry.environmentPages())
       if (environment.path === folder) reloading.set(page.pageId, folder)
     return result
+  }
+  /** Nach welchen Inhalten der Nutzerdaten in diesem Lauf schon gefragt wurde, als `<id> <hash>`. */
+  const askedUser = new Set<string>()
+  /** Die Seiten, die nach dem Entzug für die Nutzerdaten neu laden: Ihre erste Anfrage zählt als gefragt (E297). */
+  const reloadingUser = new Set<number>()
+  const revokedUser = () => {
+    const result = extensions.revokeTrust(USER_DATA)
+    if (!('reason' in result)) for (const { pageId } of registry.pages()) reloadingUser.add(pageId)
+    return result
+  }
+  function mayAskUser(hashes: TrustedHashes, pageId: number): boolean {
+    // Die alte Seite darf die Frage der neuen nicht verbrauchen.
+    if (reload.leaving()) return false
+    const fresh = Object.entries(hashes)
+      .map(([id, hash]) => `${id} ${hash}`)
+      .filter((one) => !askedUser.has(one))
+    fresh.forEach((one) => askedUser.add(one))
+    return !reloadingUser.delete(pageId) && fresh.length > 0
   }
   /** Was die Aufsicht abschaltete, steht als fehlgeschlagen mit ihrem Grund: je Instanz, aus diesem Ordner. */
   const withFailures = (listed: UserExtension[]): (UserExtension & { status?: string })[] => {
@@ -88,6 +112,16 @@ export function routeUserExtensions(
       const folder = folderOf(sender)
       return folder ? reload.ofEnvironment(folder, () => refreshed(revokedIn(folder))) : noFolder
     },
+    trustUser: ({ hashes }, sender) => {
+      if (reload.leaving()) return { reason: 'failed' }
+      const result = refreshed(extensions.trust(USER_DATA, hashes))
+      if ('saved' in result)
+        for (const page of registry.pages())
+          if (page.id !== sender.id) publish(page, userExtensions.userTrusted, hashes)
+      return result
+    },
+    revokeUserTrust: () => reload.everyWindow(() => refreshed(revokedUser())),
+    claimUserQuestion: ({ hashes }, sender) => mayAskUser(hashes, sender.pageId),
     justRevoked: (_input, sender) => {
       const folder = folderOf(sender)
       // Die alte Seite darf die Auskunft der neuen nicht verbrauchen.

@@ -1,10 +1,11 @@
 import { defineStore } from 'pinia'
 import { shallowRef } from 'vue'
 import type { AccessDuration, AccessLevel, GrantLevel } from '../../../shared/agent-api/access'
-import type { PreGrantRow, WindowAccess } from '../../../shared/agent-api/access-overview'
+import type { GrantReason, PreGrantRow, WindowAccess } from '../../../shared/agent-api/access-overview'
 import { holderKey, type AccessHolder } from '../../../shared/agent-api/caller'
 import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
+import { m } from '../composables/use-i18n'
 import { errorText } from '../errors/readable-error'
 import { reportError } from '../errors/report-error'
 
@@ -53,24 +54,33 @@ export const useAgentAccessStore = defineStore('agent-access', () => {
     return () => void preGrantsShown--
   }
 
-  /** Ergebnis `true`, wenn der Hauptprozess die Änderung angenommen hat. */
+  /**
+   * Ergebnis `true`, wenn der Hauptprozess die Änderung angenommen hat. Steht sie nicht im Journal der Erteilungen
+   * (`not-recorded`), gilt sie nicht, und der Nutzer sieht warum. Die übrigen Gründe sagen nur, dass die Anfrage schon
+   * fort ist.
+   */
   const run = (
     operation: string,
     where: AccessFailure['where'],
-    work: Promise<unknown>,
+    work: Promise<void | { ok: true } | { reason: GrantReason }>,
     holder?: AccessHolder
-  ): Promise<boolean> =>
-    work.then(
-      () => {
+  ): Promise<boolean> => {
+    const failed = (text: string): false => {
+      failure.value = { where, text, ...(holder ? { holder: holderKey(holder) } : {}) }
+      return false
+    }
+    return work.then(
+      (answer) => {
+        if (answer && 'reason' in answer && answer.reason === 'not-recorded') return failed(m().agentAccess.notRecorded)
         failure.value = undefined
         return true
       },
       (error: unknown) => {
         reportError(operation, error)
-        failure.value = { where, text: errorText(error), ...(holder ? { holder: holderKey(holder) } : {}) }
-        return false
+        return failed(errorText(error))
       }
     )
+  }
 
   return {
     access,

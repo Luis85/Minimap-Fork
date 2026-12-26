@@ -16,9 +16,10 @@ const [message] = history.messages
 function setup() {
   let status = gitOutput(table.uncommitted[0]!.output)
   const cli = fakeGitCli({
-    listWorktrees: (repo) =>
+    // Git nennt überall im Repository denselben Hauptordner.
+    listWorktrees: () =>
       gitOutput(
-        `worktree ${repo}\nHEAD ${'d'.repeat(40)}\nbranch refs/heads/main\n\n` +
+        `worktree /repo\nHEAD ${'d'.repeat(40)}\nbranch refs/heads/main\n\n` +
           `worktree ${KARTE}\nHEAD ${'f'.repeat(40)}\nbranch refs/heads/karte\n\n`
       ),
     status: () => status,
@@ -50,6 +51,13 @@ it('behält den Stand der Review, auch wenn die Ansicht dazwischen neu liest', a
   await reads.details('/repo', KARTE)
   expect(await reads.reviewDiff('/repo', request)).toHaveProperty('reason')
   expect(await review.diff(request)).toHaveProperty('hunks')
+})
+
+it('nennt den Hauptordner des Repositorys; in einem Unterordner davon gibt es keine Lesung (M2-75)', async () => {
+  const { reads } = setup()
+  expect((await reads.reviewRead('/repo', KARTE)).mainFolder).toBe('/repo')
+  // Git nennt dort einen anderen Hauptordner als die Umgebung: ohne Liste kein Material.
+  expect(await reads.reviewRead('/repo/unter', KARTE)).toMatchObject({ details: { ok: false }, mainFolder: undefined })
 })
 
 it('ändert weder den Stand noch die Commit-Liste der Ansicht', async () => {

@@ -46,7 +46,7 @@ function core({ ready = true } = {}) {
     async ({ fresh = true } = {}) => state.held ?? (!fresh && 'reason' in old ? old.reason : state.later)
   )
   const start = () => {
-    run.ready({ held: { now, by }, end, serverOn: true })
+    run.ready({ held: { now, by }, end, serverOn: true, requests: { watch() {}, answer: () => 'gone' } })
     run.doorChanged({ state: 'open' })
     said.length = 0
   }

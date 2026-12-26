@@ -6,6 +6,7 @@ import { followCommands } from '../menus/window-commands'
 import { useBrowserMarkingStore } from '../stores/browser-marking'
 import { useBrowserTabsStore } from '../stores/browser-tabs'
 import { useAgentSteeringStore } from '../stores/agent-steering'
+import { useShownFilesStore } from '../stores/shown-files'
 import { useAutopilotStore } from '../stores/autopilot'
 import { useDeletingStore } from '../stores/deleting'
 import { useDialogsStore } from '../stores/dialogs'
@@ -145,6 +146,8 @@ function laterFollowers() {
     useBrowserMarkingStore(),
     // Die Ansicht des Fensters für die Agenten-API (agenten-zugriff/05).
     usePageContextStore(),
+    // Welche Dateien das Fenster zeigt, für eine Aufnahme eines Agenten (agenten-zugriff/65).
+    useShownFilesStore(),
     // Was ein Agent mit der Stufe Steuern hier zeigen will (agenten-zugriff/10).
     useAgentSteeringStore()
     // Die Stores des Studios folgen über seine Erweiterung (`plugins/design-studio/followers.ts`, erweiterungen/36).

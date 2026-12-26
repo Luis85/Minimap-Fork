@@ -11,6 +11,7 @@ import { createReviewBoard } from '@src/main/app/wire-reviews'
 import { DEFAULT_AUTOPILOT, triggerColumn } from '@src/shared/autopilot/config'
 import { workflow } from '@src/shared/contract/workflow'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
+import { RECIPIENT } from '@src/main/ports/data-folder'
 import type { EnvironmentFiles } from '@src/main/ports/environment-files'
 import type { ViewWithChanges } from '@src/shared/workflow/worktree-tickets'
 import { boardOver } from '@tests/fakes/agent-board'
@@ -285,7 +286,7 @@ describe('ready-for-agent und die Auslöserspalte (E275)', () => {
   beforeEach(() => put(READY, '# 04: Grundlage\n\n**Status:** ready-for-human\n'))
 
   it('die Spalte darin ist wirklich die Auslöserspalte dieses Boards', async () => {
-    const config = await boardOver(environmentFiles).config(environment)
+    const config = await boardOver(environmentFiles)(RECIPIENT).config(environment)
     expect(triggerColumn(DEFAULT_AUTOPILOT.trigger, config)).toMatchObject({ column: 'ready' })
   })
 

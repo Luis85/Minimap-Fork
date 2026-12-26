@@ -74,7 +74,7 @@ function openSession(): void {
     <TemplateSplitButton
       v-if="template"
       :entry="entry"
-      :subject="() => workflowTemplates.ticketSubject(ticket)"
+      :subject="async () => (await workflowTemplates.forSession(ticket)).subject"
       :arrow-class="arrowClass"
       :context="t.workflow.templates.picker.forTicket(id, ticket.title)"
       :disabled="!!startup.sessionBlock"

@@ -27,6 +27,7 @@ import {
   type TemplateLists,
   type TemplateWriteResult
 } from '../../shared/workflow/templates'
+import { agentView } from '../ports/data-folder'
 import type { EnvironmentFiles, TextVersion, UpdateOptions } from '../ports/environment-files'
 import type { Logger } from '../ports/logger'
 import { checkReference, writeOutcome, type WriteOutcome } from './entries'
@@ -64,11 +65,18 @@ function locate(store: TemplateStore, id: string): { root: AbsolutePath; entry: 
   return file && { root, entry: file }
 }
 
+/**
+ * Woraus Vorlagen gelesen werden: Die lokalen gehören Minimap und liegen selbst im Datenordner; die der Umgebung gehen
+ * in Aufträge, und dort liegt er außerhalb (agenten-zugriff/65).
+ */
+const readable = (files: EnvironmentFiles, store: TemplateStore): EnvironmentFiles =>
+  store.origin === 'local' ? files : agentView(files)
+
 /** Der Text einer Vorlagen-Datei und seine Version, wenn sie lesbar ist und im Ordner liegt. */
 async function readFileOf(files: EnvironmentFiles, store: TemplateStore, id: string): Promise<TextVersion | undefined> {
   const file = locate(store, id)
   if (!file) return undefined
-  const read = await files.readText(file.root, file.entry)
+  const read = await readable(files, store).readText(file.root, file.entry)
   return 'text' in read ? read : undefined
 }
 
@@ -82,7 +90,7 @@ export async function readTemplates(
   store: TemplateStore
 ): Promise<{ templates: SessionTemplate[]; invalid: InvalidTemplateFile[] }> {
   const { root, entry } = folderOf(store)
-  const entries = await files.list(root, entry)
+  const entries = await readable(files, store).list(root, entry)
   if (!Array.isArray(entries)) return { templates: [], invalid: [] }
   const names = entries
     .filter((one) => one.kind !== 'folder' && one.name.toLowerCase().endsWith('.md'))

@@ -89,17 +89,19 @@ async function collect(file: FileHandle, collector: LineCollector, to: number, w
   return 'end'
 }
 
-/** Die Zeilen `from` bis `from + count - 1` an einem aufgelösten Ziel. */
+/** Die Zeilen `from` bis `from + count - 1` an einem aufgelösten Ziel; `opened` prüft den Griff vor dem Lesen (`door.ts`). */
 export async function readLinesAt(
   target: string,
   range: { from: number; count: number },
-  maxBytes: number
+  maxBytes: number,
+  opened?: (file: FileHandle) => Promise<void>
 ): Promise<ReadLinesResult> {
   const flags = constants.O_RDONLY | (constants.O_NONBLOCK ?? 0)
   const to = range.from + range.count - 1
   let file: FileHandle | undefined
   try {
     file = await openNoFollow(target, flags)
+    await opened?.(file)
     const stats = await file.stat()
     if (!stats.isFile()) return { reason: 'not-a-file' }
     if (stats.size > maxBytes) return { reason: 'too-large' }

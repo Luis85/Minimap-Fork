@@ -21,6 +21,9 @@ export interface CoreProcess {
 }
 
 export interface CoreLauncher {
-  /** Startet das Programm der App; `onLine` bekommt jede Zeile seiner Ausgabe. */
-  launch(onLine: (line: string) => void): Promise<CoreProcess | Refused<'app-not-found'>>
+  /**
+   * Startet das Programm der App; `onLine` bekommt jede Zeile seiner Ausgabe. `args`: was hinter `serve` steht
+   * (`--folder=…`, agenten-zugriff/47).
+   */
+  launch(onLine: (line: string) => void, args?: readonly string[]): Promise<CoreProcess | Refused<'app-not-found'>>
 }

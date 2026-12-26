@@ -4,6 +4,7 @@ import { readTicket } from '../../../shared/workflow/markdown'
 import { relativePath } from '../../../shared/workflow/paths'
 import { UNREAD_BLOCKER } from '../../../shared/workflow/ticket-names'
 import type { WatchedEvent } from '../../../shared/workflows/triggers'
+import { agentView } from '../../ports/data-folder'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { GitWorkflow } from '../../ports/git'
 
@@ -20,6 +21,8 @@ export interface TriggerSources {
   /** Bei einer Lücke den Board-Stand erneuern, ohne daraus einen Auftrag zu erfinden. */
   refreshTickets?: () => void
   accepts?: ((event: CoreEvent) => boolean) | undefined
+  /** Nennt das Ereignis etwas aus Minimaps Datenordner? Es startet dann nichts: Seine Felder gehen in den Auftrag (agenten-zugriff/65). */
+  closed?: ((event: CoreEvent) => Promise<boolean>) | undefined
   now: () => number
   read: (event: WatchedEvent) => Promise<string | undefined>
   /** Die `id` des neuesten Ereignisses, das der Hauptprozess sah: der Cursor einer neuen Aktivierung. */
@@ -31,11 +34,14 @@ export interface TriggerSources {
   since?: Since | undefined
 }
 
+/** Den Pfad nennt die BPMN-Datei, die ein Agent schreiben kann: Minimaps Datenordner liegt außerhalb (agenten-zugriff/65). */
 export function projectEvents(
   environment: AbsolutePath,
-  files: EnvironmentFiles,
+  given: EnvironmentFiles,
   git: Pick<GitWorkflow, 'head'>
 ): TriggerSources {
+  const files = agentView(given)
+
   async function readHead() {
     const result = await git.head(environment)
     if ('value' in result) return result.value.trim()

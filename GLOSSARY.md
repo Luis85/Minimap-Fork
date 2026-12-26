@@ -582,6 +582,11 @@ Die Handlung des Nutzers, die einem **Aufrufer** einen **Zugriff** gibt, und ihr
 _Avoid_: Freigabe
 _English_: grant
 
+**Journal der Erteilungen** (Agenten-API):
+Was der Kern über **Erteilungen** und **Client-Tokens** festhält: jede Erteilung, Hebung, Senkung und jedes Ende, jedes Anlegen und Widerrufen, mit Zeit, Halter, Ordner, Stufe und Weg. Eine Stufe, die ohne Eintrag in der Datei der Einstellungen steht, trägt er beim Start als „außerhalb von Minimap geändert“ ein. Es macht eine erschlichene Stufe sichtbar und verhindert sie nicht. Nur der Mensch liest es, je Ordner in Einstellungen › MCP-Server unter *Journal*.
+_Avoid_: Protokoll, Audit-Log
+_English_: journal of access grants
+
 **Client-Token** (Agenten-API):
 Der benannte Ausweis eines fremden **Aufrufers** für einen Ordner, angelegt und widerrufen im Fenster oder am Terminal mit `minimap token`. Es sagt, wer ruft, und trägt selbst keine Stufe. Minimap speichert nur den Hash.
 _Avoid_: Token (allein; das ist auch der Token des Rechners und das Token je Session), API-Schlüssel
@@ -891,7 +896,7 @@ Ein zufälliger, nicht erratbarer Wert (32 Bytes als Hex), den der Hauptprozess 
 _Avoid_: Token, Schlüssel
 
 **Erweiterung**:
-Ein Paket, das Minimap über die Plugin-API Befehle, Seiten, Reiter, Felder, Einstellungen, Texte und eigene Logik hinzufügt: ein Ordner mit `extension.json` und fertigen Bündeln, oder nur Manifest und Dateien. Erweiterungen liegen eingebaut, in den Nutzerdaten oder im Repository unter `.minimap/extensions/`; die aus dem Repository starten erst nach der Vertrauensfrage für den Ordner. Im Code heißen beide im Register `Plugin` (`src/shared/plugins/`): eine *Kern-Erweiterung* aus `definePlugin`, eine aus den Nutzerdaten oder dem Repository (Nutzer-Erweiterung) aus ihrem `ExtensionManifest` (`src/shared/extension-api/`) mit `manifestToPlugin` (`origin: 'user'`); ihr Bündel bleibt `defineExtension` mit der API v1 `ExtensionApi`. Siehe ADR 0021 und `.scratch/erweiterungen/`.
+Ein Paket, das Minimap über die Plugin-API Befehle, Seiten, Reiter, Felder, Einstellungen, Texte und eigene Logik hinzufügt: ein Ordner mit `extension.json` und fertigen Bündeln, oder nur Manifest und Dateien. Erweiterungen liegen eingebaut, in den Nutzerdaten oder im Repository unter `.minimap/extensions/`; die aus den Nutzerdaten und dem Repository starten erst nach der Vertrauensfrage, die eine für das ganze Profil, die andere für den Ordner. Im Code heißen beide im Register `Plugin` (`src/shared/plugins/`): eine *Kern-Erweiterung* aus `definePlugin`, eine aus den Nutzerdaten oder dem Repository (Nutzer-Erweiterung) aus ihrem `ExtensionManifest` (`src/shared/extension-api/`) mit `manifestToPlugin` (`origin: 'user'`); ihr Bündel bleibt `defineExtension` mit der API v1 `ExtensionApi`. Siehe ADR 0021 und `.scratch/erweiterungen/`.
 _Avoid_: Plugin (in der Oberfläche, wegen der Plugins von Claude Code), Add-on, Modul, Feature (das ist ein Bereich unter `.scratch/`)
 _English_: Extension. _Not_: Plugin, Add-on
 

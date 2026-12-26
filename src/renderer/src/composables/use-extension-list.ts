@@ -12,6 +12,7 @@
 import { computed, type ComputedRef } from 'vue'
 import { corePlugins } from '../../../shared/plugins'
 import { paneKindConflicts } from '../../../shared/plugins/registry'
+import type { ExtensionPlace } from '../../../shared/extension-api/discover'
 import { nameIn } from '../../../shared/plugins/define'
 import { settingChange, type SettingKey, type SettingValue } from '../../../shared/settings'
 import { api } from '../app/api'
@@ -45,10 +46,10 @@ interface ExtensionList {
   toggle(id: string, on: boolean): Promise<void>
   /** Ein Wert, der nicht zum Schema passt, wird nicht gespeichert; das Feld zeigt danach wieder, was gilt. */
   setting(id: string, key: string, value: boolean | string | number): void
-  /** „Vertrauen…“: stellt die Vertrauensfrage für den Ordner (erweiterungen/11). */
-  trust(): void
-  /** „Vertrauen zurücknehmen“: fragt nach Ungespeichertem und lädt das Fenster neu (erweiterungen/96). */
-  revokeTrust(): Promise<void>
+  /** „Vertrauen…“: stellt die Vertrauensfrage für den Ordner oder die Nutzerdaten (erweiterungen/11, 97). */
+  trust(place: ExtensionPlace): void
+  /** „Vertrauen zurücknehmen“: fragt nach Ungespeichertem und lädt das Fenster neu, für die Nutzerdaten jedes (erweiterungen/96, 97). */
+  revokeTrust(place: ExtensionPlace): Promise<void>
   /** Abgesicherter Start (erweiterungen/12, Q23): Von Nutzern läuft nichts. */
   safeMode: ComputedRef<boolean>
   /** „Normal neu starten“: mit Erweiterungen, über die Rückfrage zum Beenden. */
@@ -93,8 +94,8 @@ export function useExtensionList(): ExtensionList {
       const change = plugin && settingChange(nameIn(plugin, key), value)
       if (change) settings.set(change.key as SettingKey, change.value as SettingValue<SettingKey>)
     },
-    trust: () => trusts.ask(),
-    revokeTrust: () => trusts.revoke(),
+    trust: (place) => trusts.ask(place),
+    revokeTrust: (place) => trusts.revoke(place),
     safeMode: computed(() => users.safeMode),
     restart: () => void users.restart(false),
     reload: (id) => void users.reload(id),

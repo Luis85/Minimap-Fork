@@ -8,6 +8,7 @@ import { app } from './app'
 import { browser } from './browser'
 import { autopilot } from './autopilot'
 import { autopilotProposals } from './autopilot-proposals'
+import { grantJournal } from './grant-journal'
 import { workflowAssistant } from './workflow-assistant'
 import { clientTokens } from './client-tokens'
 import { clipboard } from './clipboard'
@@ -109,6 +110,7 @@ const coreContract = {
   view,
   operationStreams,
   whiteboards,
+  grantJournal,
   agentAccess,
   agentDoor,
   clientTokens,

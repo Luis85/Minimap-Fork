@@ -20,12 +20,14 @@ export const agentReasons: Readonly<Record<KernelReason | keyof typeof COMMON_RE
   'app-not-running': 'Minimap läuft nicht',
   'server-disabled': 'Server minimap aus',
   'extension-off': 'Erweiterung aus',
+  'environment-not-open': 'Umgebung nicht offen',
   'api-version-mismatch': 'Fassung passt nicht',
   'reply-too-large': 'Antwort zu groß',
   'too-many-streams': 'zu viele offene Ströme',
   'operation-failed': 'fehlgeschlagen',
   'no-window': 'kein Fenster',
   'window-hidden': 'Fenster verborgen',
+  'private-files-shown': 'private Dateien im Fenster',
   'capture-failed': 'Aufnahme fehlgeschlagen',
   'not-visible': 'Stelle nicht im Bild',
   'no-previous-view': 'keine Ansicht davor',
@@ -55,6 +57,7 @@ export const agentReasons: Readonly<Record<KernelReason | keyof typeof COMMON_RE
   'ticket-closed': 'Ticket abgeschlossen',
   'feature-sunset': 'Feature eingestellt',
   'write-failed': 'nicht gespeichert',
+  'journal-unreadable': 'Journal nicht lesbar',
   'not-found': 'nicht gefunden',
   'revision-changed': 'Konflikt'
 }

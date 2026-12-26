@@ -17,7 +17,7 @@ vi.mock('@src/main/independent-review/automatic-review', () => ({
   }
 }))
 
-function setup() {
+function setup(files: object = {}) {
   const page = { isClosed: () => false, send: vi.fn() }
   const other = { isClosed: () => false, send: vi.fn() }
   const assignments = { read: vi.fn(() => null as unknown) }
@@ -31,7 +31,7 @@ function setup() {
   const service = wireReviews({
     board: { state: { assignments }, watch: { onSnapshot: () => ({ dispose: released.board }) } },
     appData: memoryAppData().appData,
-    files: {},
+    files,
     registry: {
       environmentPages: () => [
         { page, environment: { path: root } },
@@ -56,6 +56,25 @@ it('liest Material nur mit vereinbartem Auftrag und aus dem Worktree des Tickets
   await own.material(root as never, item as never)
   expect(worktrees.ticketWorktree).toHaveBeenCalledWith(root, item.path)
   expect(worktrees.reviewRead).toHaveBeenCalledWith(root, '/tree')
+})
+
+it('fragt nach dem Datenordner am Hauptordner des Repositorys, auch aus einem Unterordner (agenten-zugriff/65, M2-75)', async () => {
+  const closedInRepository = vi.fn(async (_main: string, path: string) => path === 'daten/geheim.ts')
+  const { own, assignments, worktrees } = setup({ dataFolder: { closedInRepository } })
+  assignments.read.mockReturnValue({ criteria: ['Kriterium'], sources: [] })
+  const file = { added: 1, deleted: 0, change: 'modified', from: null }
+  const files = ['daten/geheim.ts', 'unter/a.ts'].map((path) => ({ ...file, path }))
+  const details = { ok: true, head: 'a'.repeat(40), files, fileCount: 2, uncommitted: [] }
+  const diff = vi.fn(async () => ({ hunks: [], binary: false }))
+  worktrees.reviewRead.mockResolvedValue({ details, diff, mainFolder: '/projekt' } as never)
+  const item = ticket({ worktree: '/tree' })
+  const read = (await own.material('/projekt/unter' as never, item as never)) as { brief: string }
+  expect(read.brief).toContain('unter/a.ts')
+  expect(read.brief).not.toContain('geheim')
+  expect(closedInRepository.mock.calls.map(([main]) => main)).toEqual(['/projekt', '/projekt'])
+  // Ohne den Hauptordner lässt sich nichts zuordnen: kein Material.
+  worktrees.reviewRead.mockResolvedValue({ details, diff } as never)
+  expect(await own.material('/projekt/unter' as never, item as never)).toBeUndefined()
 })
 
 it('meldet einen neuen Stand als Ereignis des Katalogs mit Umgebung, ohne Kanal daneben (architecture/135)', () => {

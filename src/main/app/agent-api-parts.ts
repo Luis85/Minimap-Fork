@@ -17,6 +17,7 @@ import {
   type AgentApiHandlerParts,
   type CallerOf,
   type ContributedOperations,
+  type OpensEnvironment,
   type StreamElement
 } from '../agent-api'
 import { mountWhileOn, type McpEndpoint } from '../mcp-endpoint'
@@ -34,12 +35,16 @@ interface AgentApiWiring {
   callerOf: CallerOf
   /** Die Operationen der Kern-Erweiterungen (agenten-zugriff/24); ohne nur die des Kerns. */
   operations?: ContributedOperations | undefined
+  /** Öffnet die Umgebung des Aufrufers (agenten-zugriff/47); nur im Kern aus `minimap serve`. */
+  environmentOpen?: OpensEnvironment | undefined
   /** Der Stand der Ansicht je Fenster für Anwendungsfall 1 (`AppWindows.views`, agenten-zugriff/08). */
   views: AgentApiHandlerParts['views']
   /** Die Aufnahme des Fensters für den Blick (`AppParts.windowCapture`, agenten-zugriff/09). */
   capture: AgentApiHandlerParts['capture']
   /** Das Produktmodell für `ecs.*`, solange das Design-Studio an ist (studio-ecs/33). */
   ecsModel: AgentApiHandlerParts['ecsModel']
+  /** Fragt das Fenster vor und nach einer Aufnahme (agenten-zugriff/65). */
+  shownFiles?: AgentApiHandlerParts['shownFiles']
   /** Für Anwendungsfall 2 (agenten-zugriff/10): der Weg zu einem Fenster, die Dateien, die Namen der Aufrufer. */
   show: Pick<AgentApiHandlerParts, 'steering' | 'files' | 'nameOf'>
   /** Vorschläge für Autopiloten und die Namen der Agenten (workflows/78). */
@@ -48,6 +53,10 @@ interface AgentApiWiring {
   core: AgentApiHandlerParts['core']
   /** Das Board ohne Fenster für `board.*` (workflow-board/67). */
   board: AgentApiHandlerParts['board']
+  /** Der Ordner des Boards einer Umgebung, für `view.show` und `view.capture` (agenten-zugriff/65). */
+  boardRoot: NonNullable<AgentApiHandlerParts['boardRoot']>
+  /** Das Journal der Erteilungen für `access.journal` (agenten-zugriff/45). */
+  grants?: AgentApiHandlerParts['grants']
 }
 
 /** Der Schalter `mcpServerMinimap`: sein Stand und jede Änderung. */
@@ -161,15 +170,19 @@ export function composeAgentApi(parts: AgentApiWiring): { gate: AgentApiGate } &
     handlers: agentApiHandlers({
       views: parts.views,
       capture: parts.capture,
+      shownFiles: parts.shownFiles,
       ecsModel: parts.ecsModel,
       autopilots: parts.autopilots,
       core: parts.core,
       board: parts.board,
+      boardRoot: parts.boardRoot,
+      grants: parts.grants,
       catalog: { available: (caller) => gate.available(caller) },
       ...parts.show
     }),
     access: parts.access,
-    contributed: parts.operations
+    contributed: parts.operations,
+    environmentOpen: parts.environmentOpen
   })
   const mounted = mountWhileOn({
     endpoint: parts.endpoint,

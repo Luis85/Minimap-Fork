@@ -5,6 +5,7 @@
  * sagt dem Kern, ob eine Seite ein Gast ist. Abgeschaltet endet all das mit dem Bereich der Erweiterung: Kein Lauf hat
  * die Werkzeuge, kein Gast bleibt offen; der Speicher in den App-Daten bleibt, wie er ist.
  */
+import { forAgents } from '../for-agents'
 import type { SystemHost } from '../../../host'
 import { messages } from '../../../../shared/i18n/current'
 import { interactionsWithContract } from '../../../../shared/plugins/interactions/contract'
@@ -75,7 +76,10 @@ interface InteractionParts {
    * Dateien der Kopie ins Studio anlegen und den Stand eines Prototyps lesen (Ticket 20); Teamvorlagen unter
    * `.minimap/templates/` auflisten, lesen und nach der Bereinigungsvorschau anlegen (Ticket 23).
    */
-  files: Pick<EnvironmentFiles, 'readText' | 'update' | 'makeFolder' | 'createExclusive' | 'remove' | 'list'>
+  files: Pick<
+    EnvironmentFiles,
+    'readText' | 'update' | 'makeFolder' | 'createExclusive' | 'remove' | 'list' | 'dataFolder' | 'guarded'
+  >
   /** Die Übergabe über die Inbox (Ticket 21): ein Beitrag der Erweiterung Inbox, abgeschaltet keiner. */
   contributions?: Pick<PluginContributions, 'handoverInbox' | 'decisionWaits'> | undefined
   /** Der Speicherdialog des Exports (Ticket 24). */
@@ -221,12 +225,21 @@ export const interactionsMain = defineMainPlugin(interactionsWithContract, {
     sessionServerFiles: { start: true },
     scopes: { scopeOf: true },
     settings: { get: true, onSet: true },
-    files: { readText: true, update: true, makeFolder: true, createExclusive: true, remove: true, list: true },
+    files: {
+      readText: true,
+      update: true,
+      makeFolder: true,
+      createExclusive: true,
+      remove: true,
+      list: true,
+      dataFolder: true,
+      guarded: true
+    },
     contributions: { handoverInbox: true, decisionWaits: true },
     system: { dialog: { chooseSaveFile: true } }
   } satisfies CoreFields<InteractionParts>,
   provides: (context: CoreContext<InteractionParts, Record<never, never>, typeof interactionsWithContract>) =>
-    provideInteractions(context.core, context),
+    provideInteractions(forAgents(context.core), context),
   routes: (router, { core }, { provided }) => ({
     interactions: routeInteractions(router, {
       ...core,
