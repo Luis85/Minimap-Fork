@@ -92,7 +92,7 @@ export const grantEntrySchema = v.variant('kind', [
   v.object({ kind: v.literal('began'), ...stamp, unread: v.optional(v.literal(true)) }),
   /** Eine neuere Fassung hatte geschrieben, deren Zeilen diese nicht kennt; ab hier gilt der Abgleich wieder. */
   v.object({ kind: v.literal('resumed'), ...stamp }),
-  /** Erteilt oder dieselbe Stufe verlängert. */
+  /** Erteilt oder dieselbe Stufe mit neuer Frist. */
   v.object({ kind: v.literal('granted'), ...held }),
   v.object({ kind: v.literal('raised'), ...held, before: level }),
   v.object({ kind: v.literal('lowered'), ...held, before: level }),
