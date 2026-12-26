@@ -45,6 +45,7 @@ Einträge (13): `gitActions.discardPreview`, `gitActions.requirement`, `gitActio
   - Prüfung: critical · Regeltest aus agenten-zugriff/65: je Operation eine Zeile mit Probe, mit einem Repository über dem Datenordner und einem darin; Test: Datei nicht verfolgt, geändert, vorgemerkt, in einem Commit und in einem Stash · manual
   - Beleg: test · `ipc/plugins/git/data-folder.platform.test.ts`: je Operation Zeilen mit Probe, Repository über dem Datenordner, darin und mit Verweis; Gegenprobe ohne Regel undicht · 563fa50a
   - Beleg: test · `git-reading.real-git.test.ts`: nicht verfolgt, geändert, vorgemerkt, umbenannt, in Commit und Stash; hier mit Git 2.43 und einer Hülle ohne `--no-lazy-fetch` · 563fa50a
+  - Beleg: test · `repository-view.test.ts` und `git-reading.real-git.test.ts`: Worktree bei getrenntem Git-Ordner und nacktem Repository, Teilbaum statt Commit, Klammern in Autor und früherem Namen; mit derselben Hülle · cfcafaad
 
 ## Comments
 
