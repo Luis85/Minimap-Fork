@@ -14,6 +14,7 @@ import type { ImportFields, ImportMapping } from '../../shared/workflow/import/m
 import type { ImportPlanArgs } from '../../shared/workflow/import/plan-model'
 import { defaultImportMapping, surveyFits, type ImportSurvey } from '../../shared/workflow/import/survey-model'
 import type { ImportPlanner, PlannerSource } from '../ports/import-planner'
+import type { Logger } from '../ports/logger'
 import type { MarkdownSource, MarkdownSourceRead, MarkdownSourceReason } from '../ports/markdown-source'
 import type { BoardWrite } from './board'
 import { workflowConfigOf } from './follow'
@@ -31,6 +32,7 @@ export type ImportStepParts = Parameters<typeof workflowConfigOf>[0] &
     importPlanner: ImportPlanner
     files: BoardWrite['files']
     board: { state: BoardWrite['state'] }
+    log: Pick<Logger, 'error'>
   }
 
 /** Eine geöffnete Quelle: der volle Pfad bleibt im Hauptprozess, die Dateien im Worker. */

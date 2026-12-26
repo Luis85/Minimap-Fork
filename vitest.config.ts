@@ -84,6 +84,7 @@ const ioSuites = [
   'ipc/plugins/canvas/library/routes',
   'ipc/plugins/interactions/parts.codex.platform',
   'ipc/plugins/interactions/parts.two-sessions',
+  'app/trigger-restart.real-git',
   'git/checkout-state.real-git.platform',
   'ipc/plugins/git/events.real-git',
   'ipc/routes/studio',

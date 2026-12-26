@@ -27,7 +27,6 @@ import type { AbsolutePath, SessionId } from '../../../shared/brands'
 import { factsOf, humanQuestion, readFactsMarker, type FactsMarker } from '../../../shared/workflows/facts'
 import { haltedFor, haltEndedAt } from '../../../shared/workflows/halt'
 import type { WorkflowRun } from '../../../shared/workflows/journal'
-import type { WindowConnection } from '../../ports/connection'
 import type { FactsReading, PullRequestFacts } from '../../ports/pull-request-facts'
 import type { WorkflowExecution, WorkflowExecutor, WorkflowOutcome } from '../executor'
 import type { createDispatch } from '../monitor/dispatch'
@@ -158,7 +157,6 @@ export function createFactsWait(sources: FactSources, now: () => number) {
     run: WorkflowRun,
     runs: ReturnType<typeof createWorkflowRuns>,
     accept: ReturnType<typeof createDispatch>['accept'],
-    page: WindowConnection | undefined,
     owns: () => boolean
   ) {
     const last = openPoint(run)
@@ -180,7 +178,7 @@ export function createFactsWait(sources: FactSources, now: () => number) {
         last.sequence
       )
       if (!('reason' in answered)) memories.delete(key)
-      accept(answered, page)
+      accept(answered)
       return
     }
   }
@@ -198,6 +196,7 @@ export function createFactsWait(sources: FactSources, now: () => number) {
   function guard(executor: WorkflowExecutor): WorkflowExecutor {
     return {
       available: executor.available,
+      needsWindow: executor.needsWindow,
       async execute(input) {
         const marker = input.command.kind === 'resume' ? readFactsMarker(input.questionId) : undefined
         return marker ? { value: settle(input, marker) } : executor.execute(input)

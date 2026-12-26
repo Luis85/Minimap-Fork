@@ -12,7 +12,7 @@ import { REASON_EXIT_CODES } from './define-operation'
  * Was einen Kern aus `minimap serve` hält (E263), das Wichtigste zuerst; genannt wird der erste Grund:
  * - `session-running`: Eine Session läuft oder wird gerade beendet.
  * - `program-running`: In einer Shell läuft ein Programm.
- * - `work-running`: Eine Erweiterung arbeitet, etwa ein Turn der Inbox.
+ * - `work-running`: Eine Erweiterung arbeitet, etwa ein Turn der Inbox, oder ein Workflow, etwa ein Befehl.
  * - `unsaved-changes`: Ein Fenster hat ungespeicherte Änderungen, auch eins im Tray, oder ein Verlauf ist nicht gesichert.
  * - `window-open`: Ein Fenster ist offen, also nicht geschlossen und nicht im Tray (E261).
  * - `not-checked`: Ob eine Session, ein Programm oder ungespeicherte Änderungen da sind, ließ sich nicht feststellen.

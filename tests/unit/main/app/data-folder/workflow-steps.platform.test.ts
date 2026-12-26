@@ -51,6 +51,7 @@ async function step(world: DataFolderWorld, action: Record<string, unknown>) {
     files: world.files,
     nativeSessions: { claimWriter: async () => ({ value: { dispose: () => {} } }) },
     registry: { environmentPages: () => [], environmentOf: () => undefined },
+    opener: { openEnvironments: () => [] },
     ...{ sessions: {}, policy: { allows: () => true }, system: { dialog: {} }, scopes: {}, worktrees: {} },
     providers: { targets: () => [], resolve: () => undefined },
     preferences: { get: () => ({ reason: 'storage' }) },

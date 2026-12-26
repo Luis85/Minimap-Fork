@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
+import { sha256OfText } from '@src/main/adapters/node-hash'
 import { agentApiReply } from '@src/shared/agent-api/mcp-face'
 import { absolutePath, entryPath, type AbsolutePath } from '@src/shared/brands'
 import { workflow } from '@src/shared/contract/workflow'
@@ -43,10 +44,12 @@ describe('board.show', () => {
     const { show } = setup(environment, { level: 'see' })
     const shown = await show()
     expect(shown.columns.map(({ id }) => id)).toEqual(['inbox', 'clarify', 'ready', 'build', 'verify', 'closed'])
+    const unmarked = { sunset: false, autopilot: false, fastlane: false }
+    const revisionOf = async (feature: string) => sha256OfText(await text(environment, `.scratch/${feature}/spec.md`))
     expect(shown.features).toEqual([
-      { id: 'agent-inbox', title: 'Agent inbox', sunset: false, autopilot: false, fastlane: false },
-      { id: 'sessions', title: 'Sitzungen', sunset: false, autopilot: false, fastlane: false },
-      { id: 'terminal', title: 'Terminal', sunset: false, autopilot: false, fastlane: false }
+      { id: 'agent-inbox', title: 'Agent inbox', ...unmarked, revision: '' },
+      { id: 'sessions', title: 'Sitzungen', ...unmarked, revision: await revisionOf('sessions') },
+      { id: 'terminal', title: 'Terminal', ...unmarked, revision: '' }
     ])
     expect(shown.tickets.map(({ ticket, column }) => [ticket, column])).toEqual([
       [UNCLEAR, 'clarify'],
@@ -151,11 +154,10 @@ describe('board.create-ticket', () => {
     expect((await readFile(join(a, path))).equals(await readFile(join(b, path)))).toBe(true)
   })
 
-  it('verlangt ein Feature: „Ohne Feature“ kennt vorerst nur das Fenster', async () => {
+  it('verlangt die Angabe des Features: Fehlt sie, ist die Eingabe ungültig und nichts entsteht', async () => {
     const { ask, show } = setup(await project())
     const { feature: _feature, ...without } = NEW
-    for (const input of [without, { ...NEW, feature: null }])
-      expect(await ask('board.create-ticket', input)).toMatchObject({ reason: 'invalid-input' })
+    expect(await ask('board.create-ticket', without)).toMatchObject({ reason: 'invalid-input' })
     expect((await show()).features.map(({ id }) => id)).not.toContain('ohne-feature')
   })
 
@@ -193,7 +195,8 @@ describe('board.create-ticket', () => {
     const files = memoryFiles({ [READY]: '# 04: A' })
     files.createExclusive = async () => ({ reason: 'no-space' })
     expect(await setup(absolutePath('/voll'), { files }).ask('board.create-ticket', NEW)).toEqual({
-      reason: 'write-failed'
+      reason: 'write-failed',
+      detail: { file: { reason: 'no-space', entry: '.scratch/terminal/issues/05-groesse-mass.md' } }
     })
   })
 
@@ -359,7 +362,10 @@ describe('board.move-ticket', () => {
     expect(await move(READY, { status: 'needs-info' })).toEqual({ reason: 'feature-sunset' })
     expect(await Promise.all([READY, UNCLEAR, CLOSED].map((path) => text(environment, path)))).toEqual(before)
     const locked = setup(absolutePath('/fest'), { files: memoryFiles({ [READY]: '# 04: A' }, [READY]) })
-    expect(await locked.move(READY, { column: 'build' })).toEqual({ reason: 'write-failed' })
+    expect(await locked.move(READY, { column: 'build' })).toEqual({
+      reason: 'write-failed',
+      detail: { file: { reason: 'read-only', entry: READY } }
+    })
   })
 
   it('ein abgelehntes Ticket (wontfix) nimmt nur der Mensch zurück; ein alter Stand sagt zuerst revision-changed', async () => {

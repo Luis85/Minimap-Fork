@@ -22,14 +22,18 @@ function endPrevious(snapshot: WorkflowSnapshot, next: Record<string, number | n
   }
 }
 
-/** null merkt, dass ein früherer Prüfdurchgang vorbei ist. Die nächste Prüfung beginnt bei der Beobachtung. */
+/**
+ * null merkt, dass ein früherer Prüfdurchgang vorbei ist. Die nächste Prüfung beginnt bei der Beobachtung. Ohne `keep`
+ * nennt es die Zeiten nur: Ein Aufrufer, der nicht alle Tickets sieht, schriebe sonst ein Ende für die übrigen.
+ */
 export async function reviewTimes(
   files: EnvironmentFiles,
   data: ReviewProfile,
   root: AbsolutePath,
   snapshot: WorkflowSnapshot,
   config: WorkflowConfig,
-  now: number
+  now: number,
+  keep = true
 ) {
   const read = data.times(root, snapshot.root)
   const previous = read ?? {}
@@ -41,15 +45,15 @@ export async function reviewTimes(
       since === undefined ? await modified(files, root, ticket, now) : (since ?? now)
   }
   endPrevious(snapshot, next, times)
-  if (read && JSON.stringify(previous) !== JSON.stringify(next)) data.saveTimes(root, snapshot.root, next)
+  if (keep && read && JSON.stringify(previous) !== JSON.stringify(next)) data.saveTimes(root, snapshot.root, next)
   return times
 }
 
 export function reviewClock(files: EnvironmentFiles, reviewProfile: ReviewProfile, boardConfig: BoardConfig) {
-  return async (root: AbsolutePath, snapshot: WorkflowSnapshot) => {
+  return async (root: AbsolutePath, snapshot: WorkflowSnapshot, keep = true) => {
     if (snapshot.problem) return
     const config = await workflowConfigOf({ files, boardConfig }, root)
     if (config.root !== snapshot.root) return
-    return reviewTimes(files, reviewProfile, root, snapshot, config, Date.now())
+    return reviewTimes(files, reviewProfile, root, snapshot, config, Date.now(), keep)
   }
 }

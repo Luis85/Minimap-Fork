@@ -8,7 +8,11 @@ import { join, relative, sep } from 'node:path'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import { composeEnvironmentServices } from '@src/main/app/environment-service-parts'
 import type { ServiceCaller } from '@src/main/ports/environment-services'
-import { boardParts } from '@tests/fakes/agent-board'
+import { workflowState } from '@src/main/workflow'
+import { entryPath } from '@src/shared/brands'
+import { boardParts, mapParts, noWorkflowRuns } from '@tests/fakes/agent-board'
+import { fakeGit } from '@tests/fakes/git'
+import { kitParts } from '@tests/fakes/project-kit'
 import { importParts } from '@tests/fakes/requirements-import'
 import {
   DATA_NAME,
@@ -38,10 +42,21 @@ const orders = kinds.flatMap((kind) => [
   { kind, first: kind }
 ])
 
+/** Das Board dieser Welt, mit den Pfaden dieses Systems. */
+const boardHere = () => ({ ...boardParts(world.files), pathPlatform })
+
 /** Der echte Auflöser über dem echten Board dieser Welt. */
 const resolver = () =>
   composeEnvironmentServices(
-    { board: { ...boardParts(world.files), pathPlatform }, requirementsImport: importParts(world.files) },
+    {
+      board: boardHere(),
+      projectKit: kitParts(world.files),
+      projectMap: mapParts(boardHere()),
+      reviewReading: { ...boardHere(), reviewSources: () => undefined },
+      requirementsImport: importParts(world.files),
+      assistant: () => undefined,
+      workflowRuns: noWorkflowRuns
+    },
     {
       openEnvironments: () => [world.environment],
       extensionOn: () => true,
@@ -96,4 +111,89 @@ it.each(orders)('Bilder: owner und $kind nacheinander, zuerst $first (workflow-b
       expect(await read(one, `${direct}/fehlt.png`)).toEqual({ kind: 'refused' })
     }
   }
+})
+
+it.each(orders)(
+  'Schnelle Abnahme: owner und $kind nacheinander, zuerst $first (workflow-board/75)',
+  async ({ kind, first }) => {
+    const { environment, files } = world
+    const verify = (title: string) => `---\nstage: verify\n---\n${ticket(title)}`
+    await writeFile(join(environment, OPEN), verify('01: A'))
+    await writeFile(join(world.data, 'tickets', `02-${SECRET_NAME}.md`), verify(`02: ${SECRET_TEXT}`))
+    const services = resolver()
+    const named = (one: typeof kind | 'owner') => {
+      const caller: object = { ...callerOf(one), agentId: 'a', client: 'a' }
+      return caller as ServiceCaller
+    }
+    const quick = (one: typeof kind | 'owner') => ({
+      accept: async (path: string) => {
+        const read = await files.readText(environment, entryPath(path))
+        if ('reason' in read) throw new Error(read.reason)
+        return services.use('quickAcceptance', { caller: named(one), environment }, (service) =>
+          service.accept(entryPath(path), read.version, async () => true)
+        )
+      },
+      undo: (token: string) =>
+        services.use('quickAcceptance', { caller: named(one), environment }, (service) => service.undo(token))
+    })
+    const second = first === 'owner' ? kind : ('owner' as const)
+    for (const one of [first, second, first] as const) {
+      const stranger = one === 'owner' ? kind : ('owner' as const)
+      const open = await quick(one).accept(OPEN)
+      if ('reason' in open) throw new Error(open.reason)
+      // Wer das Token kennt, darf zurücknehmen, gleich wer abnahm (workflow-board/82).
+      expect(await quick(stranger).undo(open.token)).toMatchObject({ ticket: { path: OPEN } })
+      const hidden = await quick(one).accept(HIDDEN)
+      if (one !== 'owner') {
+        expect(hidden).toEqual({ reason: 'confirm' })
+        continue
+      }
+      if ('reason' in hidden) throw new Error(hidden.reason)
+      // Wer das Token des Besitzers kennt, erfährt nichts über das Ticket im Datenordner.
+      expect(await quick(stranger).undo(hidden.token)).toEqual({ reason: 'expired' })
+      expect(await quick(one).undo(hidden.token)).toMatchObject({ ticket: { path: HIDDEN } })
+    }
+  }
+)
+
+it.each(kinds)('Karte und Konfiguration nennen %s keinen Worktree und keinen Ort im Datenordner (71)', async (kind) => {
+  const { environment, data, sandboxes, files } = world
+  const [hidden, sandbox] = [join(data, 'worktrees', SECRET_NAME), join(sandboxes, 'eins-worktrees', 'w')]
+  await mkdir(hidden, { recursive: true })
+  await mkdir(sandbox, { recursive: true })
+  const view = (path: string) => ({ path, owner: { kind: 'none' }, branch: null, base: null, state: null, since: 0 })
+  const git = fakeGit({})
+  const parts = boardHere()
+  const sources = mapParts(parts).sources()
+  const views = [view(hidden), view(sandbox)]
+  const worktrees = { ...git.worktrees, viewsOf: () => views }
+  const services = composeEnvironmentServices(
+    {
+      board: parts,
+      projectKit: kitParts(files),
+      projectMap: { ...mapParts(parts), sources: () => ({ ...sources, git: { ...git, worktrees } }) as never },
+      reviewReading: { ...parts, reviewSources: () => undefined },
+      requirementsImport: importParts(files),
+      assistant: () => undefined,
+      workflowRuns: noWorkflowRuns
+    },
+    { openEnvironments: () => [environment], extensionOn: () => true, pathPlatform, log: { error: () => {} } }
+  )
+  const { config } = await workflowState(parts, environment)
+  const first = async (one: typeof kind | 'owner') => {
+    const caller = callerOf(one)
+    const map = await services.use('projectMap', { caller, environment }, (maps) => maps.map(30).snapshot())
+    const seen = await services.use('boardFeed', { caller, environment }, (feeds) => feeds.config().snapshot())
+    if ('reason' in map || 'reason' in seen) throw new Error('kein Stand')
+    const paths = map.value.nodes.flatMap((node) => (node.stage === 'worktree' ? [node.path] : []))
+    return { paths, location: seen.value.config.worktreeLocation, text: JSON.stringify([map, seen]) }
+  }
+  parts.boardConfig.save(environment, { ...config, worktreeLocation: join(data, 'worktrees') })
+  expect(await first('owner')).toMatchObject({ paths: [sandbox, hidden], location: join(data, 'worktrees') })
+  const other = await first(kind)
+  expect(other).toMatchObject({ paths: [sandbox], location: '' })
+  expect(other.text).not.toContain(SECRET_NAME)
+  parts.boardConfig.save(environment, { ...config, worktreeLocation: '../baeume' })
+  expect((await first(kind)).location).toBe('../baeume')
+  services.dispose()
 })

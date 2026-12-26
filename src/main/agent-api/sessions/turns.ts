@@ -1,7 +1,7 @@
 /** Native Läufe werden nur über die Session ihrer Umgebung erreicht. Die CLI sendet keine Optionen eines Fensters. */
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
-import { hasHolder, holderKey, holderOf, type Caller } from '../../../shared/agent-api/caller'
+import { hasHolder, holderKey, holderOf, type CallerInEnvironment as Caller } from '../../../shared/agent-api/caller'
 import type {
   sessionsAnswer,
   sessionsInterrupt,
