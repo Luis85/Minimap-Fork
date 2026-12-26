@@ -116,10 +116,18 @@ export function createWaiting({ world, isOpen, halts, locked, files, changed, wa
   const rests = (chat: string, effectId: string): boolean =>
     rested.some((one) => one.chat === chat && one.effect.effectId === effectId)
 
-  /** Hält eine Sperre schon länger die Antwort zu dieser Nachricht auf, ohne Nachricht irgendeine des Chats? */
+  /**
+   * Hält eine Sperre schon länger die Antwort zu dieser Nachricht auf, ohne Nachricht irgendeine des Chats? Auch eine,
+   * die erst ein Profil des Projekts aufhielt: Ist es weg, wartet sie nur noch auf die Sperre (M2-24).
+   */
   const isLocked = (chat: string, message?: string): boolean =>
     locked() &&
-    rested.some((due) => due.again && due.chat === chat && (message === undefined || due.effect.message === message))
+    rested.some(
+      (due) =>
+        due.effect.kind === 'write-reply' &&
+        due.chat === chat &&
+        (message === undefined || due.effect.message === message)
+    )
 
   /**
    * Was den Chat aufhält: eine Antwort, die auf eine Sperre wartet, oder ein Gedanke, der auf sein geschlossenes Fenster

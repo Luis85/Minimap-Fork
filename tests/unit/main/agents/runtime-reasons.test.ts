@@ -137,6 +137,35 @@ describe('Das Fenster öffnet zum ersten Mal, während eine Sperre liegt (AG3)',
   })
 })
 
+describe('Eine Antwort, die erst ein Projektprofil und dann eine Sperre aufhält (M2-24)', () => {
+  beforeEach(() => void vi.useFakeTimers())
+  afterEach(() => void vi.useRealTimers())
+
+  it.each([false, true])('nennt die Sperre, auch hinter ihr im Chat; Inbox pausiert: %s', async (paused) => {
+    const bench = started()
+    bench.runtime.environmentOpened(ROOT)
+    bench.write('m0')
+    bench.write('m1')
+    await settle()
+    bench.state.profile = true
+    bench.turns[0]!.finish(answer('Null'))
+    await settle()
+    // Das Profil ist wieder weg, eine Übersicht sieht es; bevor der Agent selbst nachsieht, beginnt die Sperre.
+    bench.state.profile = false
+    await bench.overview()
+    bench.state.unsure = true
+    bench.pause(paused)
+    await vi.advanceTimersByTimeAsync(DAY)
+    expect(await work(bench)).toEqual([
+      { chat: 'c1', message: 'm0', state: 'queued', halted: 'delivery-waiting' },
+      { chat: 'c1', message: 'm1', state: 'queued', halted: paused ? 'inbox-paused' : 'delivery-waiting' }
+    ])
+    bench.state.unsure = false
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(bench.replies.map(({ text }) => text)).toEqual(['Null'])
+  })
+})
+
 describe('In zufälligen Folgen von Fenstern, Sperren, Nachrichten und Antworten (AG2, AG3)', () => {
   beforeEach(() => void vi.useFakeTimers())
   afterEach(() => void vi.useRealTimers())
