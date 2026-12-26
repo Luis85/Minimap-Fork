@@ -13,7 +13,7 @@ import { extensionUrl } from '@src/shared/extension-api/hosting'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
 import { createUserExtensions } from '@src/main/ipc/plugins/user-extensions'
 import { fakeAppData, memoryAppData } from '@tests/fakes/app-data'
-import { trustedUserData, userTrust } from '@tests/unit/main/trusted-user-data'
+import { trustedUserData, userTrust } from '@tests/unit/main/ipc/plugins/trusted-user-data'
 
 const places = resolve('fixtures/erweiterungen/orte')
 const folder = absolutePath(resolve(places, 'ordner'))
