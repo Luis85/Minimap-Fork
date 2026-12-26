@@ -4,11 +4,11 @@
 
 **Type:** task
 
-**Blocked by:** 33
+**Blocked by:** 33, sessions/68, sessions/69
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 2 · Entscheidungen 263, 274, 284
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 2 · Entscheidungen 263, 274, 284, 309
 
 **Anforderungen:** A25
 
@@ -41,3 +41,4 @@ Erst nach dem zweiten Meilenstein (E274). Die App mit Fenster fragt an dieser St
 - 2026-12-26 · Paket 01. Der Dialog ohne Elternfenster nennt den Grund auf Deutsch und Englisch. `unseen-dialog.test.ts` prüft beide Sprachen und den Fehlerfall (4c259f52d1). Am Mac fehlen Abmelden, Ausschalten und Neustart. Bleibt die Abmeldung bei leerem `--folder` nach der asynchronen Prüfung abgebrochen? Empfehlung: vor der Freigabe am Mac mit und ohne Ordner prüfen. Die Zustimmung darf nie voreingestellt sein.
 
 - 2026-12-26 · Offene Entscheidung zu Kriterium 2. Bei `serve --folder` hält der Kern `before-quit` auch bei einem ruhenden Projekt an. Dadurch kann macOS die Abmeldung abbrechen, obwohl der Kern anschließend ohne Dialog endet. `CoreHeld.now()` kennt nur einen Teil der Arbeit. Für die übrigen Sessions, Shells und ungespeicherten Seiten braucht `CoreHeld.by()` asynchrone Antworten. Aus einem fehlenden synchronen Grund darf keine Zustimmung folgen. Soll Minimap dafür einen laufend aktualisierten, synchron lesbaren Arbeitsstand führen? Empfehlung: ja, mit einem eigenen Nachweis für Aktualität und einer Rückfrage bei unklarem Stand. Bis zur Entscheidung bleibt die vorsichtige Prüfung bestehen.
+- 2026-12-26 (Entscheidung des Nutzers): Ja, der Kern führt einen sofort lesbaren Arbeitsstand; bei unklarem Stand fragt er (E309). Gebaut wird Kriterium 2 mit dem Session-Register in Paket 06, darum steht jetzt sessions/68 und 69 unter „Blocked by“. Die Prüfung von Hand am Mac bleibt offen.

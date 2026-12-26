@@ -63,3 +63,5 @@ Median in Millisekunden je Aufruf, fünf Durchgänge zum Aufwärmen, danach je 5
 | Löschen | 5,34 | 5,45 |
 
 Das ist eine Funktionsprobe der Sperre an einem einzelnen Ordner. Sie belegt weder die gesamte Pfadkette noch eine Trefferquote bei gleichzeitigem Tausch. Diese Messung und die Probe auf macOS fehlen. Keine Abhängigkeit und kein nativer Code eingebaut.
+
+- 2026-12-26 (Entscheidung des Nutzers): Die Grenze aus E302 bleibt vorerst. Über den nativen Adapter entscheidet er erst nach einer Probe auf macOS und Windows (E310). Das Ticket parkt bis dahin.
