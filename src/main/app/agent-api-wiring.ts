@@ -18,12 +18,15 @@ import * as v from 'valibot'
 import {
   createCallerOf,
   operationsOfRun,
+  createAccessRequests,
   createClientTokens,
   createTokenDesk,
   holderId,
   holderNameOf,
+  type AccessRequests,
   type AgentApiGate,
   type ClientTokens,
+  type OpensEnvironment,
   type SessionTokens
 } from '../agent-api'
 import type { McpEndpoint } from '../mcp-endpoint'
@@ -31,6 +34,7 @@ import type { AgentDoorHost } from '../ports/agent-api-door'
 import { absolutePathSchema, type AbsolutePath } from '../../shared/brands'
 import type { AutopilotProposals } from '../ports/autopilot-proposals'
 import type { AgentDoorState } from '../../shared/agent-api/door-state'
+import type { EnvironmentOpener } from '../environment'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { ClientTokenFile } from '../ports/client-tokens'
 import type { Logger } from '../ports/logger'
@@ -60,10 +64,18 @@ interface AgentApiSources {
   ecsModel: Parameters<typeof composeAgentApi>[0]['ecsModel']
   /** Der Weg einer Aktion des Steuerns zu einem Fenster (`AppWindows.steering`, agenten-zugriff/10). */
   steering: ShowParts['steering']
-  /** Fassung der App und ob ein Fenster offen ist, für `core.status` (agenten-zugriff/34). */
-  core: Pick<Parameters<typeof composeAgentApi>[0]['core'], 'appVersion' | 'windowOpen'>
+  /** Was ein Fenster vor und nach einer Aufnahme zeigt (`AppWindows.shownFiles`, agenten-zugriff/65). */
+  shownFiles?: Parameters<typeof composeAgentApi>[0]['shownFiles']
+  /** Fassung der App, Fenster und offene Umgebungen, für `core.status` (agenten-zugriff/34, 47). */
+  core: Pick<Parameters<typeof composeAgentApi>[0]['core'], 'appVersion' | 'windowOpen' | 'openEnvironments'>
+  /**
+   * Öffnet den Ordner eines Client-Tokens ohne Fenster (`EnvironmentOpener.openWithoutWindow`); nur bei `minimap serve`.
+   * Mit Fenstern öffnet ihn der Nutzer, und ein Aufruf antwortet auch ohne.
+   */
+  openWithoutWindow?: EnvironmentOpener['openWithoutWindow']
   /** Das Board ohne Fenster für `board.*` (workflow-board/67). */
   board: Parameters<typeof composeAgentApi>[0]['board']
+  boardRoot: Parameters<typeof composeAgentApi>[0]['boardRoot']
   log: Pick<Logger, 'error'>
   /**
    * Die lokale Tür (`AppParts.agentDoorHost`) und der Ordner der Nutzerdaten, in dem ihre Datei liegt. Ohne Fenster
@@ -123,6 +135,8 @@ export function composeAgentApiWiring(
   /** Die Operationen, die ein eigener Lauf in dieser Umgebung jetzt hat; mit ausgeschaltetem Schalter keine. */
   operationsIn(environment: AbsolutePath): readonly string[]
   agentDoor: { state(): AgentDoorState }
+  /** Die offenen Anfragen für das Terminal von `minimap serve` (agenten-zugriff/46); nie für die Tür. */
+  accessRequests(): AccessRequests
 } {
   // `access` steht erst nach dem Register; widerrufen wird ein Token frühestens aus der Oberfläche.
   const clients = createClientTokens({
@@ -153,17 +167,29 @@ export function composeAgentApiWiring(
     return folder.success && (await sources.files.folderAt(folder.output)) ? folder.output : undefined
   }
   const callerOf = createCallerOf({ sessions: api.sessionTokens, clients })
+  const { openWithoutWindow } = api
+  /** Der Ordner kommt nur aus dem Token. Widerrufen, während er geprüft wurde: Er bleibt zu. */
+  const environmentOpen: OpensEnvironment | undefined =
+    openWithoutWindow &&
+    (async (caller) => {
+      if (caller.kind !== 'external') return true
+      const valid = () => clients.list().some(({ clientId }) => clientId === caller.client)
+      return !('reason' in (await openWithoutWindow(caller.environment, valid)))
+    })
   const { gate } = sources.own(
     composeAgentApi({
       endpoint: api.endpoint,
       settings: sources.settings,
       access: composed.access,
       callerOf,
+      environmentOpen,
       operations,
       views: api.views,
       capture: api.capture,
+      shownFiles: api.shownFiles,
       ecsModel: api.ecsModel,
       board: api.board,
+      boardRoot: api.boardRoot,
       show: { steering: api.steering, files: sources.files, nameOf },
       autopilots: { proposals: () => proposals, nameOf },
       core: { ...api.core, platform, records: () => composed.access.current() }
@@ -198,6 +224,7 @@ export function composeAgentApiWiring(
   return {
     ...composed,
     gate,
+    accessRequests: () => createAccessRequests({ register: composed.access, nameOf }),
     connectProposals: (service) => void (proposals = service),
     clientTokens,
     doorVariables: () => door?.variables() ?? {},

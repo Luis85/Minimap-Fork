@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 27: Skript für PR-Akten verliert Felder und den Vermerk zum lokalen Merge
 
 **What to build:** Ändert `pr-record.mjs` einen Datensatz unter `.minimap/pull-requests/` mit `--set` oder gleicht ihn mit GitHub ab (`--sync` und die Aufrufe ohne Schalter), fehlen danach `local_merged_at` und jedes Feld, das das Skript nicht kennt.
@@ -26,17 +30,23 @@ Ein Schritt ändert nur die Felder, die er setzt oder neu berechnet. Alles ander
 
 ## Abnahmekriterien
 
-- [ ] Ein Test stellt den Fehler nach (vor dem Fix rot) und ist nach dem Fix grün; die Schritte oben zeigen ihn nicht mehr.
+- [x] Ein Test stellt den Fehler nach (vor dem Fix rot) und ist nach dem Fix grün; die Schritte oben zeigen ihn nicht mehr.
   - Prüfung: standard · Test über das echte Skript mit einer Datei · manual
-- [ ] Nach jedem schreibenden Aufruf (`--set` mit jedem seiner Schalter, `--sync`, der Aufruf mit PR ohne Schalter, `--triage`, `--migrate`) steht jedes Feld, das der Schritt nicht setzt oder berechnet, mit gleichem Wert in der Akte: bekannte, unbekannte und verschachtelte, auch in `claim`, `blocked_by` und `github`.
+  - Beleg: test · tests/unit/scripts/pr-record.test.ts; je Kriterium beurteilt im Review `m2-akten.md`; CI-Läufe 51900092161 und 51900121887 grün · 546abeec3
+- [x] Nach jedem schreibenden Aufruf (`--set` mit jedem seiner Schalter, `--sync`, der Aufruf mit PR ohne Schalter, `--triage`, `--migrate`) steht jedes Feld, das der Schritt nicht setzt oder berechnet, mit gleichem Wert in der Akte: bekannte, unbekannte und verschachtelte, auch in `claim`, `blocked_by` und `github`.
   - Prüfung: review · Test je Aufruf mit einer Akte, die auf jeder Ebene ein unbekanntes Feld trägt; ein neues Feld braucht keine Änderung am Test · manual
-- [ ] Ein lokal gemergter PR gilt nach jedem dieser Aufrufe in Minimap weiter als gemergt.
+  - Beleg: test · tests/unit/scripts/pr-record.test.ts; je Kriterium beurteilt im Review `m2-akten.md`; CI-Läufe 51900092161 und 51900121887 grün · 546abeec3
+- [x] Ein lokal gemergter PR gilt nach jedem dieser Aufrufe in Minimap weiter als gemergt.
   - Prüfung: standard · Das Ergebnis des Skripts mit `parseRecord` der App gelesen, `merged` ist wahr · manual
-- [ ] Was ein Schritt entfernen soll, entfernt er weiter: gelöste Blocker, freigegebene Zuweisungen, die oberste Zuweisung nach der Verknüpfung mit GitHub.
+  - Beleg: test · tests/unit/scripts/pr-record.test.ts; je Kriterium beurteilt im Review `m2-akten.md`; CI-Läufe 51900092161 und 51900121887 grün · 546abeec3
+- [x] Was ein Schritt entfernen soll, entfernt er weiter: gelöste Blocker, freigegebene Zuweisungen, die oberste Zuweisung nach der Verknüpfung mit GitHub.
   - Prüfung: standard · Die vorhandenen Tests in `tests/unit/scripts/pr-record.test.ts` bleiben unverändert grün · manual
+  - Beleg: test · tests/unit/scripts/pr-record.test.ts; je Kriterium beurteilt im Review `m2-akten.md`; CI-Läufe 51900092161 und 51900121887 grün · 546abeec3
 
 ## Comments
 
 25.12.2026 · Aus dem Review des Umbaus der Zielarchitektur, dort Befund AKTE-1 (P0). Der Fehler steckt schon in `main` (nachgestellt auf `b26e44f0d`) und bekommt nach Entscheidung E279 ein eigenes Ticket. Im Umbau (PR #369) ist die Behebung unter dieser Kennung vorgesehen und stand am 25.12.2026 dort noch auf „offen“; vor eigener Arbeit dort nachsehen, damit sie nicht doppelt entsteht. Die Freigabe des Tickets bleibt beim Nutzer.
 
 25.12.2026 · Selbst nachgestellt: Nach `--set` und nach `--sync` steht weder `local_merged_at` noch `eigen` in der Datei.
+
+- 2026-12-26, Haken nach „frei“ des Reviews (`546abeec3`, CI-Läufe 51900092161 und 51900121887 grün, nur Linux). Alle Kriterien belegt.

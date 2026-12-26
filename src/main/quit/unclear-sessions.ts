@@ -36,7 +36,7 @@ export interface SessionParts {
   terminals: CountedSessions['terminals']
   /** Ist dieses Konto von Claude in Minimap eingeschaltet? Ausgeschaltet zählt nur, was als laufend bekannt ist. */
   claudeOn(account: string): boolean
-  /** Ist eine Umgebung offen, auch hinter einem Fenster im Tray? Nur ihre Sessions zählen. */
+  /** Ist eine Umgebung offen, auch hinter einem Fenster im Tray oder ganz ohne? Nur ihre Sessions zählen. */
   environmentOpen(): boolean
   log: Pick<Logger, 'error'>
 }

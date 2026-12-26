@@ -394,6 +394,7 @@ export function createSampleTransport(view: WebView, language: 'de' | 'en' = 'de
   answer(workflow.pendingLinks, same([]))
   answer(workflow.templates, same({ repo: [], local: [], invalid: [] }))
   answer(workflow.checkRoot, same(null))
+  answer(workflow.closedForAgents, same(null))
   answer(workflow.existing, same({}))
 
   answer(app.missingFiles, (paths) => paths.filter((path) => !Object.hasOwn(texts, path)))

@@ -2,7 +2,8 @@
  * Die Vertrauensfrage im Fenster (erweiterungen/11, Q7): Beim Öffnen eines Ordners mit Erweiterungen, denen nicht
  * vertraut wird, fragt das Fenster einmal; nach „Nicht starten“ nicht wieder für denselben Inhalt, nach einer Änderung
  * schon. „Vertrauen und starten“ vertraut genau den Hashes, nach denen gefragt wurde. Zurücknehmen lädt das Fenster neu
- * (erweiterungen/96): Bis dahin zeigt die Liste, was läuft.
+ * (erweiterungen/96): Bis dahin zeigt die Liste, was läuft. Für die Nutzerdaten (erweiterungen/97) fragt je Inhalt nur
+ * ein Fenster, und das Vertrauen gilt in jedem.
  */
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -168,6 +169,89 @@ describe('useExtensionTrustStore (erweiterungen/11)', () => {
     api.answer(contract.userExtensions.revokeTrust, () => ({ reason: 'failed' }))
     const { states } = await revoked()
     expect(states()).toEqual(['ready'])
+    expect(notices).toEqual(['Vertrauen ließ sich nicht zurücknehmen. Die Erweiterungen laufen weiter.'])
+  })
+})
+
+describe('Vertrauensfrage für die Nutzerdaten (erweiterungen/97)', () => {
+  type Own = Listed & { place: 'user' | 'folder' }
+  let all: Own[]
+  const own = (id: string, hash: string, state: State = { kind: 'untrusted' }): Own => ({
+    ...folder(id, hash, state),
+    place: 'user'
+  })
+  const inFolder = (id: string, hash: string): Own => ({ ...folder(id, hash), place: 'folder' })
+  const ids = (trust: ReturnType<typeof useExtensionTrustStore>) => trust.waiting('de').map(({ id }) => id)
+
+  beforeEach(() => {
+    all = [own('eigen', hashA), inFolder('team', hashB)]
+    api.answer(contract.userExtensions.list, () => all.map((one) => ({ manifest: manifest(one.id), ...one })))
+    api.answer(contract.userExtensions.claimUserQuestion, () => true)
+    api.answer(contract.userExtensions.trustUser, () => ({ saved: true }))
+    api.answer(contract.userExtensions.revokeUserTrust, () => ({ saved: true }))
+  })
+
+  it('fragt erst nach den Nutzerdaten, dann nach dem Ordner; jede Antwort gilt nur ihrem Ort', async () => {
+    const trust = useExtensionTrustStore()
+    await trust.openFolder()
+    expect(api.userExtensions.claimUserQuestion).toHaveBeenCalledExactlyOnceWith({ hashes: { eigen: hashA } })
+    expect([trust.place, ids(trust)]).toEqual(['user', ['eigen']])
+    all = [own('eigen', hashA, { kind: 'ready' }), inFolder('team', hashB)]
+    await trust.answer(true)
+    expect(api.userExtensions.trustUser).toHaveBeenCalledExactlyOnceWith({ hashes: { eigen: hashA } })
+    expect(api.userExtensions.trust).not.toHaveBeenCalled()
+    expect([trust.place, ids(trust)]).toEqual(['folder', ['team']])
+    await trust.answer(false)
+    expect(trust.asking).toBe(false)
+    expect(api.userExtensions.trust).not.toHaveBeenCalled()
+  })
+
+  it('fragte schon ein anderes Fenster, fragt dieses nur nach dem Ordner; „Vertrauen…“ fragt trotzdem', async () => {
+    api.answer(contract.userExtensions.claimUserQuestion, () => false)
+    const trust = useExtensionTrustStore()
+    await trust.openFolder()
+    expect(trust.place).toBe('folder')
+    await trust.answer(false)
+    expect(trust.asking).toBe(false)
+    trust.ask('user')
+    expect(trust.place).toBe('user')
+  })
+
+  it('ohne Auskunft fragt es; ohne wartende fragt es niemanden', async () => {
+    api.answer(contract.userExtensions.claimUserQuestion, () => {
+      throw new Error('keine Antwort')
+    })
+    const trust = useExtensionTrustStore()
+    await trust.openFolder()
+    expect(trust.place).toBe('user')
+    setActivePinia(createPinia())
+    all = [own('eigen', hashA, { kind: 'ready' })]
+    api.userExtensions.claimUserQuestion.mockClear()
+    await useExtensionTrustStore().openFolder()
+    expect(api.userExtensions.claimUserQuestion).not.toHaveBeenCalled()
+  })
+
+  it('vertraut ein anderes Fenster, liest dieses neu und fragt nicht mehr; bei fremden Hashes nicht', async () => {
+    const trust = useExtensionTrustStore()
+    trust.follow()
+    await trust.openFolder()
+    const reads = api.userExtensions.list.mock.calls.length
+    api.emit('userExtensions.userTrusted', { eigen: hashB })
+    expect(api.userExtensions.list).toHaveBeenCalledTimes(reads)
+    all = [own('eigen', hashA, { kind: 'ready' }), inFolder('team', hashB)]
+    api.emit('userExtensions.userTrusted', { eigen: hashA })
+    await vi.waitFor(() => expect(trust.place).toBe('folder'))
+    expect(useUserExtensionsStore().list[0]?.state.kind).toBe('ready')
+  })
+
+  it('Zurücknehmen für die Nutzerdaten ruft nur deren Weg; ein gescheiterter steht als Hinweis da', async () => {
+    const trust = useExtensionTrustStore()
+    await trust.revoke('user')
+    expect(api.userExtensions.revokeUserTrust).toHaveBeenCalledOnce()
+    expect(api.userExtensions.revokeTrust).not.toHaveBeenCalled()
+    expect(notices).toEqual([])
+    api.answer(contract.userExtensions.revokeUserTrust, () => ({ reason: 'failed' }))
+    await trust.revoke('user')
     expect(notices).toEqual(['Vertrauen ließ sich nicht zurücknehmen. Die Erweiterungen laufen weiter.'])
   })
 })

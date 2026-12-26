@@ -1,5 +1,6 @@
 import { jsonExtensions } from '@src/main/adapters/app-data/extension-profile'
 import { memoryAppData } from '@tests/fakes/app-data'
+import { memoryFiles } from '@tests/fakes/memory-files'
 /**
  * `api.git.state` im Rundlauf über einen echten MessagePort (architecture/132): der echte Router mit den Routen
  * `extension-api.*` und `extension-host.*` auf der einen Seite, der Erweiterungs-Host (`runHost` über `hostOver`) mit
@@ -77,6 +78,7 @@ async function hosted() {
       focusedPage: () => window,
       environmentPages: () => [{ environment: opened, page: window }]
     },
+    files: memoryFiles({}),
     git: { state },
     log: { error: vi.fn(), warn: vi.fn(), info, debug: vi.fn() }
   } as unknown as ExtensionApiParts)

@@ -5,18 +5,17 @@
  */
 import { view as contract } from '../../../shared/contract/view'
 import type { Disposable } from '../../ports/disposable'
-import type { Steering, Views } from '../../view'
+import type { ShownFilesQuestions, Steering, Views } from '../../view'
 import type { AppRouter } from '../sender'
 import { askGate, type AgentOperationParts } from './agent-operations'
 
-export function routeView(
-  router: AppRouter,
-  views: Pick<Views, 'changed'> & Pick<Steering, 'steered'>,
-  operations: AgentOperationParts
-): Disposable {
+type ViewAnswers = Pick<Views, 'changed'> & Pick<Steering, 'steered'> & Partial<Pick<ShownFilesQuestions, 'answered'>>
+
+export function routeView(router: AppRouter, views: ViewAnswers, operations: AgentOperationParts): Disposable {
   return router.area(contract, {
     changed: (report, sender) => views.changed(sender, report),
     show: askGate(operations, contract.show),
-    steered: (answer, sender) => views.steered(sender, answer)
+    steered: (answer, sender) => views.steered(sender, answer),
+    shownFiles: (answer, sender) => views.answered?.(sender, answer)
   })
 }
