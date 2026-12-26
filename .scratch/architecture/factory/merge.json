@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-26T00:31:45Z",
+  "updated": "2026-12-26T00:32:13Z",
   "state": "wartet",
   "doing": "wartet auf die Urteile zu den Behebungen für den Schnitt M2 und auf den Lauf des App-Rahmens",
   "session": "https://claude.ai/code/session_012v81oZtAb8MVdqTe6VqRXa",
@@ -501,9 +501,9 @@
       "result": "rot: Fall inkrement-planen (M2-60), Testgerüst; Behebung d2d657204ac48e571b8a29fc79a3c61e2345db1c liegt beim Review. Teil 2 grün, Teil 1 155 von 156"
     },
     "#3": {
-      "commit": "97cc94796747f17c80ca80544c04f40eb4fd6bbf",
-      "run": 51869344142,
-      "result": "läuft"
+      "commit": "630d0b1ff57fdfdd3ce80af355b3bfbe7f05fad6",
+      "run": 51871323692,
+      "result": "läuft; davor 97cc94796 grün (Lauf 51869344142)"
     }
   },
   "main": {
@@ -513,7 +513,7 @@
   },
   "handover": [
     "Umbau: M1 ist im Hauptprojekt; pr-369/stand bleibt auf 4576046ce bis zum Schnitt M2. Arbeitsweise: shared-rules.md des Skills factory. Hashes hier immer voll. Lokale Remotes: fork, ziel (nur lesen).",
-    "App-Rahmen: bee4e796d ist auf #357 übertragen (selbst nachgesehen). pr-357/stand steht auf 630d0b1ff57fdfdd3ce80af355b3bfbe7f05fad6 (REL-126 bis 133, 21, 26, RAHMEN26-4 bis 6); auf #3 läuft noch 97cc94796 (Lauf 51869344142), Ergebnis an Review 1 melden, danach den neuen Stand auf #3. page-widgets.md:71 soll noch ADR 0060 nennen.",
+    "App-Rahmen: bee4e796d ist auf #357 übertragen (selbst nachgesehen). pr-357/stand und #3 stehen auf 630d0b1ff57fdfdd3ce80af355b3bfbe7f05fad6 (REL-126 bis 133, 21, 26, RAHMEN26-4 bis 6), Lauf 51871323692. 97cc94796 davor war grün (51869344142). page-widgets.md:71 soll noch ADR 0060 nennen.",
     "Schnitt M2: stand-m2 692dfe717a5fe7138ea610fd4a0a1d94d791d14d. Es fehlen, je mit „mergebar“ des Reviews m2: M2-60 (pr-369/befunde-e2e-paket d2d657204ac48e571b8a29fc79a3c61e2345db1c), der Azure-Test (pr-369/befunde-akten-pairing 4d73e003db8ed9585757c51087c4e0d2e4a71476, beide schon gelesen, vor allem anderen) und M2-62 (erweiterungen/96). Danach #2, CI, electron-e2e.yml von Hand, cut.",
     "factory -- schnitt ist geparkt (Ansage Art-Director): Für M2 gelten „frei“ je Paket, CI grün und main enthalten; die Lücken von schnitt in den cut schreiben. pr-369/factory-schnitt-nutzbar nicht mergen, pr-369/leitstand-worte erst mit mergebar.",
     "Kommt: agent-gruende (auch agent-lock.real-git unter Last, zwei Fälle, auch vor dem Notstopp rot), KIT-18, agenten-zugriff/47, 65. Vor dem Schnitt M2 einmal electron-e2e.yml von Hand, nur Linux (Erlaubnis testlauf-36).",
