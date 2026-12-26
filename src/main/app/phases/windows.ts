@@ -30,6 +30,25 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
       scopeOf,
       (root) => late.get('historyGuard').closing(page, root, closing)
     )
+  // Die Dienste je Umgebung (agenten-zugriff/54); sie enden mit ihr, spätestens mit der App.
+  const services = own(
+    composeEnvironmentServices(
+      {
+        board: {
+          ...{ board: core.board, boardConfig: core.boardConfig, files },
+          registry: { environmentPages: () => late.get('windows').registry.environmentPages() },
+          pathPlatform: pathPlatformFor(platform.id)
+        }
+      },
+      {
+        openEnvironments: () => late.get('opener').openEnvironments(),
+        // Eine Erweiterung ruft erst mit agenten-zugriff/48; bis dahin gilt keine als an.
+        extensionOn: () => false,
+        pathPlatform: pathPlatformFor(platform.id),
+        log
+      }
+    )
+  )
   const windows = parts.windows(
     {
       // Der Rahmen der Fenster hängt vom System ab (app-rahmen/28).
@@ -57,24 +76,6 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
   )
   late.bind({ windows })
   const { registry } = windows
-  // Die Dienste je Umgebung (agenten-zugriff/54); sie enden mit ihr, spätestens mit der App.
-  const services = own(
-    composeEnvironmentServices(
-      {
-        board: {
-          ...{ board: core.board, boardConfig: core.boardConfig, files, registry },
-          pathPlatform: pathPlatformFor(platform.id)
-        }
-      },
-      {
-        openEnvironments: () => late.get('opener').openEnvironments(),
-        // Eine Erweiterung ruft erst mit agenten-zugriff/48; bis dahin gilt keine als an.
-        extensionOn: () => false,
-        pathPlatform: pathPlatformFor(platform.id),
-        log
-      }
-    )
-  )
   const images = createImageResources({
     ...{ files, registry, scopeOf },
     rootsOf: (path) => late.get('git').worktrees.rootsOf(path)
