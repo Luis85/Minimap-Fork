@@ -44,7 +44,7 @@ const TIMERS: Record<string, string> = {
   'src/main/ipc/plugins/core-context.ts':
     'Der Takt für files.poll der API v1 der Kern-Erweiterungen (erweiterungen/19): eine Datei, nicht eine Tatsache.',
   'src/main/ipc/plugins/extension-host.ts': 'Lebenszeichen an den Erweiterungs-Host: Bleibt alive aus, hängt er.',
-  'src/main/ipc/routes/workflow-runs.ts':
+  'src/main/workflow/runs/index.ts':
     'Zeitpläne und Zeitgeber der Workflows (triggers.tick); Ereignisse wecken Auslöser und Warteknoten über localEvents (architecture/129).',
   'src/main/sessions/launch-background.ts':
     'Wartet, bis der Nutzer den Hinweis zum Umgehen der Rückfragen bestätigt; das steht in den Daten von Claude Code.',

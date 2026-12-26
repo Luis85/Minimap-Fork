@@ -4,7 +4,8 @@ import { createBoard } from '@src/main/workflow'
 import type { BoardState } from '@src/main/workflow/board'
 import type { RunsChange } from '@src/main/ports/workflow-runs'
 import { createWorkflowRuns } from '@src/main/workflows'
-import { entryPath } from '@src/shared/brands'
+import { entryPath, eventIdOf } from '@src/shared/brands'
+import type { CoreEvent } from '@src/shared/contract/events'
 import { workflowRuns } from '@src/shared/contract/workflow-runs'
 import { readCheckPlan } from '@src/shared/workflow/check-plan'
 import { fakePage } from '@tests/fakes/connection'
@@ -52,6 +53,48 @@ describe('ohne Fenster', () => {
     await vi.advanceTimersByTimeAsync(5 * MINUTE)
     expect(world.runs()).toHaveLength(count)
     expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('ein Ereignis weckt den Auslöser, solange die Umgebung offen ist', async () => {
+    const trigger = { kind: 'event', event: 'ext.demo.done' }
+    // Ein Befehl könnte das Ereignis selbst auslösen; dann ließe sich der Auslöser nicht einschalten.
+    const asked = { ...service('eins'), kind: 'human' as const, settings: { completion: 'confirmation' } }
+    const past: CoreEvent[] = []
+    let deliver: (event: CoreEvent) => void = () => undefined
+    const world = await runsWorld(workflow([asked], trigger), {}, () => ({
+      feed: {
+        every(handler) {
+          deliver = handler
+          return () => (deliver = () => undefined)
+        },
+        async since(cursor, keep = () => true) {
+          const at = past.findIndex(({ id }) => id === cursor)
+          return { events: past.slice(at + 1).filter(keep), more: false }
+        }
+      }
+    }))
+    const happen = async (name: string, payload: object) => {
+      const event = {
+        name,
+        id: eventIdOf('t', past.length + 1),
+        at: Date.now(),
+        payload,
+        origin: { version: 1, environment: root }
+      }
+      past.push(event)
+      deliver(event)
+      await vi.advanceTimersByTimeAsync(100)
+    }
+    await happen('environment.opened', { environment: root })
+    const { plan } = ok(await world.app.ask(root, (runs) => runs.preview(world.version)))
+    const keys = plan.permissions.map(({ key }) => key)
+    ok(await world.app.ask(root, (runs) => runs.activate({ plan, keys, values: {} })))
+    expect(world.runs()).toEqual([])
+    await happen('ext.demo.done', { environment: root })
+    expect(world.runs().map(({ checkpoints }) => checkpoints.at(-1)?.state.status)).toEqual(['completed'])
+    world.closeEnvironment()
+    await happen('ext.demo.done', { environment: root })
+    expect(world.runs()).toHaveLength(1)
   })
 
   it('ein ladendes Fenster hält das Nachholen auf, bis es geladen ist', async () => {

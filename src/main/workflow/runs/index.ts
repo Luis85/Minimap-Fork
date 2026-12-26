@@ -14,6 +14,7 @@ import { asObject } from '../../../shared/util/as-object'
 import type { WorkflowSnapshot } from '../../../shared/workflow/model'
 import type { RepeatInput } from '../../../shared/workflow/repeat-check'
 import { publish } from '../../page/publish'
+import { createStateSource, type StateSource } from '../../page/state-source'
 import type { Disposable } from '../../ports/disposable'
 import type { SharedService } from '../../ports/environment-services'
 import type { RunsChange, WorkflowRuns } from '../../ports/workflow-runs'
@@ -48,7 +49,7 @@ export function createEnvironmentRuns(parts: RunParts) {
   const finishing = new Map<AbsolutePath, RunMonitor>()
   const fastlane = createFastlane(parts.workflows)
   const seats = new Map<AbsolutePath, ReturnType<typeof laneSeat>>()
-  const ticked = new Set<() => void>()
+  const ticked = createStateSource<[]>()
   let latest: EventId | undefined
   let closed = false
 
@@ -127,7 +128,7 @@ export function createEnvironmentRuns(parts: RunParts) {
     return kept
   }
 
-  function run(environment: AbsolutePath, listeners: ReadonlySet<(change: RunsChange) => void>): Running {
+  function run(environment: AbsolutePath, changes: StateSource<[RunsChange]>): Running {
     const seat = seatOf(environment)
     const monitor = monitorOf(environment, seat)
     const revisions = { runs: 0, triggers: 0 }
@@ -152,7 +153,7 @@ export function createEnvironmentRuns(parts: RunParts) {
         watching.look()
         ticks?.notify()
         await monitor.tick()
-        for (const tell of ticked) tell()
+        ticked.emit()
         return true
       },
       failed: () => {
@@ -166,7 +167,7 @@ export function createEnvironmentRuns(parts: RunParts) {
         const change = { part, revision: (revisions[part] += 1) }
         for (const item of registry.environmentPages())
           if (item.environment.path === environment) publish(item.page, workflowRuns.changed, change)
-        for (const listener of listeners) listener(change)
+        changes.emit(change)
       },
       dispose() {
         timer.close()
@@ -181,8 +182,8 @@ export function createEnvironmentRuns(parts: RunParts) {
 
   /** Der Dienst einer Umgebung; der Auflöser hält je Umgebung einen. */
   function create(environment: AbsolutePath): SharedService<WorkflowRuns> {
-    const listeners = new Set<(change: RunsChange) => void>()
-    const running = run(environment, listeners)
+    const changes = createStateSource<[RunsChange]>()
+    const running = run(environment, changes)
     const { monitor } = running
     live.set(environment, running)
     const runs: WorkflowRuns = {
@@ -205,10 +206,7 @@ export function createEnvironmentRuns(parts: RunParts) {
       activate: monitor.triggers.activate,
       deactivate: monitor.triggers.deactivate,
       catchUp: monitor.triggers.catchUp,
-      watch(changed) {
-        listeners.add(changed)
-        return { dispose: () => void listeners.delete(changed) }
-      }
+      watch: changes.on
     }
     return {
       for() {
@@ -217,7 +215,6 @@ export function createEnvironmentRuns(parts: RunParts) {
       },
       dispose() {
         if (live.get(environment) === running) live.delete(environment)
-        listeners.clear()
         running.dispose()
       }
     }
@@ -249,10 +246,7 @@ export function createEnvironmentRuns(parts: RunParts) {
     /** Die Arbeit aller offenen Umgebungen für den Stapel (workflows/90); `onTick`: Er kann jetzt anders sein. */
     stack: {
       overview: () => fastlane.overview(),
-      onTick(tell: () => void): Disposable {
-        ticked.add(tell)
-        return { dispose: () => void ticked.delete(tell) }
-      }
+      onTick: ticked.on
     },
     /**
      * Ob ein Prüflauf die Abnahme des Tickets sperrt. In einer offenen Umgebung hat ihr Monitor unterbrochene Läufe schon
@@ -269,7 +263,6 @@ export function createEnvironmentRuns(parts: RunParts) {
       relisted?.dispose()
       boards?.dispose()
       trees?.dispose()
-      ticked.clear()
     }
   }
 }
