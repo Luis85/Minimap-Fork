@@ -10,12 +10,13 @@ import type { AbsolutePath } from '../../shared/brands'
 import { isOwner } from '../../shared/agent-api/caller'
 import { processLanguage } from '../../shared/i18n/current'
 import { samePath, type PathPlatform } from '../../shared/path-containment'
+import { createStateSource } from '../page/state-source'
 import type { SharedService } from '../ports/environment-services'
 import type { ImportProgress, RequirementsImport } from '../ports/requirements-import'
 import { createHeldSources } from './import-sources'
 import { openImportSource, previewImport, recountImportSource, runImport, type ImportStepParts } from './import-steps'
 
-export interface RequirementsImportParts extends ImportStepParts {
+interface RequirementsImportParts extends ImportStepParts {
   pathPlatform: PathPlatform
 }
 
@@ -34,16 +35,7 @@ export function createRequirementsImports(
 
   return (environment) => {
     const sources = createHeldSources((source) => openImportSource(parts, environment, source, pathPlatform))
-    const listeners = new Set<(progress: ImportProgress) => void>()
-    function report(progress: ImportProgress): void {
-      for (const listener of listeners) {
-        try {
-          listener(progress)
-        } catch (error) {
-          log.error('Fortschritt eines Imports melden', error)
-        }
-      }
-    }
+    const progress = createStateSource<[ImportProgress]>()
 
     const imports: RequirementsImport = {
       open: (ref) => sources.open(ref),
@@ -64,7 +56,7 @@ export function createRequirementsImports(
             runImport(parts, { environment, source, planned }, mapping, {
               platform: pathPlatform,
               language: processLanguage(),
-              progress: (done, total) => report({ holder: ref.holder, done, total })
+              progress: (done, total) => progress.emit({ holder: ref.holder, done, total })
             })
           )
         } finally {
@@ -72,12 +64,15 @@ export function createRequirementsImports(
         }
       },
       release: (holder) => sources.release(holder),
-      watch(listener) {
-        // Jede Anmeldung für sich: Dieselbe Funktion darf zweimal zuhören.
-        const own = (progress: ImportProgress) => listener(progress)
-        listeners.add(own)
-        return { dispose: () => void listeners.delete(own) }
-      }
+      // Ein Zuhörer, der wirft, bricht weder den Import noch die übrigen ab.
+      watch: (listener) =>
+        progress.on((step) => {
+          try {
+            listener(step)
+          } catch (error) {
+            log.error('Fortschritt eines Imports melden', error)
+          }
+        })
     }
     const closed: RequirementsImport = {
       open: ownerOnly,

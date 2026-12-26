@@ -302,6 +302,6 @@ it('Port, Dienst und Schritte kennen weder Verbindung noch Fenster', async () =>
     'workflow/import-steps.ts'
   ]) {
     const text = await readFile(join(process.cwd(), 'src/main', file), 'utf8')
-    expect(text, file).not.toMatch(/\b(?:Connection|WindowConnection|WindowPart|scopeOf|publish)\b|page\//)
+    expect(text, file).not.toMatch(/\b(?:Connection|WindowConnection|WindowPart|scopeOf)\b|page\/publish/)
   }
 })

@@ -28,19 +28,19 @@ export interface ImportSourceRef {
 }
 
 /** Warum sich eine Quelle nicht öffnen ließ. */
-export type ImportOpenReason = MarkdownSourceReason | 'overlaps' | 'no-files' | 'too-many-values' | 'owner-only'
+type ImportOpenReason = MarkdownSourceReason | 'overlaps' | 'no-files' | 'too-many-values' | 'owner-only'
 
 /** Warum kein Plan zustande kam, auch weil sich die Quelle nicht noch einmal lesen ließ. */
 type ImportRefusal = ImportOpenReason | ImportPlanReason | 'too-many-existing' | 'existing-unreadable'
 
 /** Die Übersicht mit der Vorbelegung der Zuordnung. */
-export interface ImportCount {
+interface ImportCount {
   survey: ImportSurvey
   mapping: ImportMapping
 }
 
 /** Was ein Import angelegt hat und was nicht ging. */
-export interface ImportOutcome {
+interface ImportWritten {
   epics: string[]
   created: string[]
   failed: (FileProblem | { reason: 'too-many-epics'; entry: string })[]
@@ -67,7 +67,7 @@ export interface RequirementsImport {
   run(
     ref: ImportSourceRef,
     mapping: ImportMapping
-  ): Promise<{ result: ImportOutcome; root: string } | Refused<ImportRefusal | 'busy'>>
+  ): Promise<{ result: ImportWritten; root: string } | Refused<ImportRefusal | 'busy'>>
   /** Gibt frei, was der Halter hält. Schreibt gerade sein Import, läuft der zu Ende. */
   release(holder: ImportHolder): void
   /** Meldet den Fortschritt jedes Imports dieser Umgebung, gleich wer ihn startete. */
