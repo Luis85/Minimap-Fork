@@ -3,7 +3,7 @@
 // GitHub-API; läuft auf einem frischen Klon. Aufrufe zeigt USAGE. Wer schreibt, tut es in einem eigenen Ordner
 // `.claude/worktrees/factory-<nr>-<name>`, nie im Arbeitsbaum des Nutzers. Kein Push mit Force.
 // Endet mit 1, wenn etwas nicht ging oder `stand` Befunde hat; dann ist nichts verloren, und derselbe Aufruf setzt fort.
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
 import {
@@ -17,6 +17,8 @@ import {
   heads,
   isDirty,
   newPlace,
+  newSession,
+  oldFolder,
   openFolder,
   push,
   readSeen,
@@ -28,13 +30,14 @@ import {
   tryGit,
   writeSeen
 } from './git.mjs'
-import { ACTIVE, clean, isBranch, isRepository, isWorker, setHead } from './packages.mjs'
-import { prBlock, startPrompt, table } from './texts.mjs'
+import { ACTIVE, clean, isBranch, isCommit, isRepository, isWorker, setHead } from './packages.mjs'
+import { prAddress, prBlock, startPrompt, table } from './texts.mjs'
 
 const LEAD = 'leitung'
 const TEMPLATES = join(import.meta.dirname, 'templates')
 const USAGE = `Aufruf: node .claude/skills/factory/factory.mjs <befehl> <pr-nummer> …
-  anlegen <nr> --head <branch> --repo <besitzer/name> --titel <text>   legt den Koordinationsbranch an
+  anlegen <nr> --head <branch> --repo <besitzer/name> --titel <text> [--pr-repo <besitzer/name>]
+                                             legt den Koordinationsbranch an; --repo hat den Head-Branch, --pr-repo den PR
   stand   <nr> [--json]                      Pakete, was frei ist, Befunde (dann Exit 1)
   nehmen  <nr> [<nn>] --wer <name>           meldet dich an einem Paket an, ohne <nn> am ersten freien
   sichern <nr> [--wer <name>] [-m <text>]    pusht deinen Ordner und holt den neuesten Stand hinein
@@ -43,14 +46,18 @@ const USAGE = `Aufruf: node .claude/skills/factory/factory.mjs <befehl> <pr-numm
 Ohne --wer gilt „${LEAD}“. --remote <name> nur, wenn der Remote nicht eindeutig ist.`
 
 const OPTIONS = {
-  ...{ head: { type: 'string' }, repo: { type: 'string' }, titel: { type: 'string' }, remote: { type: 'string' } },
+  ...{ head: { type: 'string' }, repo: { type: 'string' }, 'pr-repo': { type: 'string' }, titel: { type: 'string' }, remote: { type: 'string' } },
   ...{ wer: { type: 'string', default: LEAD }, message: { type: 'string', short: 'm' }, json: { type: 'boolean' } },
   ...{ 'pr-text': { type: 'boolean' }, hoechstens: { type: 'string', default: '60' }, takt: { type: 'string', default: '60' } }
 }
 
+// Wer die Ausgabe kürzt (`| head -1`), bricht den Befehl nicht ab.
+process.stdout.on('error', (error) => {
+  if (error.code !== 'EPIPE') throw error
+})
 const say = (...lines) => void lines.flat().forEach((line) => process.stdout.write(`${line}\n`))
-/** Der Trailer sagt `warten`, von wem ein Commit ist: Mehrere Beteiligte können dieselbe Git-Identität haben. */
-const messageOf = (who, text) => `${clean(text)}\n\nFactory-Von: ${who}\n`
+/** Der Trailer sagt `warten`, von wem und aus welchem Klon ein Commit ist: Git-Identität und Name können sich gleichen. */
+const messageOf = (who, session, text) => `${clean(text)}\n\nFactory-Von: ${who} ${session}\n`
 
 function state(place) {
   return stateAt(place.nr, fetch(place, [place.branch])[0])
@@ -62,26 +69,28 @@ function checkedHead({ headOk, findings, head }) {
   return head
 }
 
-function anlegen(nr, { head, repo, titel, remote }) {
-  if (!isRepository(repo ?? '')) throw new Stop('--repo braucht <besitzer>/<name>')
+function anlegen(nr, { head, repo, 'pr-repo': target = repo, titel, remote }) {
+  if (!isRepository(repo ?? '') || !isRepository(target)) throw new Stop('--repo und --pr-repo brauchen <besitzer>/<name>')
   if (!isBranch(head ?? '')) throw new Stop('--head braucht den Head-Branch des PRs')
   if (!clean(titel ?? '')) throw new Stop('--titel fehlt')
   const place = newPlace(nr, remoteFor(repo, remote))
   const found = heads(place.remote, [place.branch, head])
   if (found.has(place.branch)) throw new Stop(`${place.branch} gibt es schon. Weiter mit \`stand ${nr}\`.`)
   if (!found.has(head)) throw new Stop(`Den Branch ${head} gibt es auf ${place.remote} nicht.`)
-  const values = { nr, head, repo, titel: clean(titel).replace(/"/g, "'"), commit: found.get(head) }
+  if (existsSync(folderOf(nr, LEAD))) throw new Stop(oldFolder(folderOf(nr, LEAD)))
+  const values = { nr, head, repo, target, titel: clean(titel).replace(/"/g, "'"), commit: found.get(head) }
   const text = (name) => readFileSync(join(TEMPLATES, name), 'utf8').replace(/\r\n/g, '\n')
   const files = {
     '.gitattributes': '* text=auto eol=lf\n# Zwei Einträge zugleich bleiben beide stehen.\nVERBESSERUNGEN.md merge=union\n',
     'KOORDINATION.md': text('KOORDINATION.md').replace(/\{\{(\w+)\}\}/g, (_all, key) => values[key]),
     'VERBESSERUNGEN.md': text('VERBESSERUNGEN.md')
   }
-  const commit = commitFiles(null, files, messageOf(LEAD, `Koordination: Vorhaben ${nr} angelegt`))
+  const session = newSession()
+  const commit = commitFiles(null, files, messageOf(LEAD, session, `Koordination: Vorhaben ${nr} angelegt`))
   const pushed = push(place, commit, place.branch)
   if (!pushed.ok) throw new Stop(`${place.branch} ließ sich nicht anlegen: ${pushed.err}`)
   const folder = openFolder(nr, LEAD, commit)
-  writeSeen(nr, LEAD, commit)
+  writeSeen(nr, LEAD, session, commit)
   say(
     `Angelegt: ${place.branch} auf ${place.remote}`,
     `Ordner: ${folder}`,
@@ -89,21 +98,33 @@ function anlegen(nr, { head, repo, titel, remote }) {
   )
 }
 
-/** Der letzte Commit je Paket-Branch, den es auf dem Remote gibt: Nummer auf `{ commit, text }`. */
-function tipsOf(place, packages) {
-  const found = heads(place.remote, [`pr-${place.nr}/*`])
+/**
+ * Der letzte Commit je Paket-Branch, den es auf dem Remote gibt: Nummer auf `{ commit, text }`. Ohne `text` hat der
+ * Branch nichts, was nicht schon im Head-Branch steht.
+ */
+function tipsOf(place, { head, headOk, packages }) {
+  const found = heads(place.remote, [`pr-${place.nr}/*`, ...(headOk ? [head.head] : [])])
   const present = packages.filter((one) => found.has(one.branch))
   if (!present.length) return new Map()
-  const commits = fetch(place, present.map((one) => one.branch))
-  const text = (commit) => clean(git(['log', '-1', '--format=%h %cs %s', commit]))
+  const base = found.has(head.head) ? [head.head] : []
+  const commits = fetch(place, [...present.map((one) => one.branch), ...base])
+  const text = (commit) => (base.length && contains(commits.at(-1), commit) ? '' : clean(git(['log', '-1', '--format=%h, %cr: %s', commit])))
   return new Map(present.map((one, i) => [one.nr, { commit: commits[i], text: text(commits[i]) }]))
 }
+
+/** Lieferungen, deren `commit` nicht auf dem Paket-Branch liegt; die Leitung prüfte sonst etwas anderes. */
+const undelivered = (packages, tips) =>
+  packages
+    .filter((one) => one.status === 'geliefert' && isCommit(one.commit))
+    .filter((one) => !tips.has(one.nr) || !contains(tips.get(one.nr).commit, one.commit))
+    .map((one) => `${one.file}: ${one.commit} liegt nicht auf ${one.branch}`)
 
 function stand(nr, { remote, json, wer }) {
   const place = findPlace(nr, remote)
   const now = state(place)
-  const { head, packages, findings } = now
-  const tips = tipsOf(place, packages)
+  const { head, packages } = now
+  const tips = tipsOf(place, now)
+  const findings = [...now.findings, ...undelivered(packages, tips)]
   if (findings.length) process.exitCode = 1
   if (json) {
     const list = packages.map((one) => ({ ...one, letzterCommit: tips.get(one.nr)?.commit ?? null }))
@@ -115,10 +136,11 @@ function stand(nr, { remote, json, wer }) {
   }
   const all = packages.length > 0 && packages.every((one) => one.status === 'übernommen')
   say(
-    `${head.vorhaben} (PR #${nr}, ${head.repository}, Head ${head.head})`,
+    `${head.vorhaben} (${prAddress(nr, head)}, Head ${head.head} in ${head.repository})`,
     `Stand ${now.commit.slice(0, 10)}, Ordner ${folderOf(nr, wer)} (\`sichern\` holt ihn auf diesen Stand)`,
+    `Leitung zuletzt: ${clean(git(['log', '-1', '--format=%cr: %s', `--grep=^Factory-Von: ${LEAD} `, now.commit]))}`,
     '',
-    packages.length ? table(packages, Object.fromEntries([...tips].map(([id, tip]) => [id, tip.text]))) : 'Noch keine Pakete.',
+    packages.length ? table(now, Object.fromEntries([...tips].map(([id, tip]) => [id, tip.text || 'nichts Neues']))) : 'Noch keine Pakete.',
     '',
     named('Frei', (one) => one.frei),
     named('Wartet auf Antwort', (one) => one.status === 'wartet'),
@@ -133,12 +155,17 @@ function freeText(packages) {
   return free.length ? `Frei: ${free.map((one) => `${one.nr} ${one.titel}`).join('; ')}` : 'Gerade ist kein Paket frei.'
 }
 
-/** Das Paket, das `who` bekommt; ohne Nummer erst ein eigenes angefangenes, damit ein neuer Aufruf fortsetzt. */
-function pick({ packages, findings }, id, who) {
+/**
+ * Das Paket, das `who` bekommt; ohne Nummer erst ein eigenes angefangenes, damit ein neuer Aufruf fortsetzt. Kennt der
+ * Klon den Namen nicht (`known`), kann er einer anderen Sitzung gehören: Dann setzt nur die Nummer fort.
+ */
+function pick({ packages, findings }, id, who, known) {
   const mine = (one) => one.worker === who && ACTIVE.includes(one.status)
   if (!id) {
     const pack = packages.find(mine) ?? packages.find((one) => one.frei)
     if (!pack) throw new Stop(freeText(packages))
+    if (mine(pack) && !known)
+      throw new Stop(`Unter dem Namen ${who} arbeitet schon eine Sitzung an Paket ${pack.nr}. Nimm einen anderen, etwa ${who}-2. Ist es deine und du setzt auf einem neuen Rechner fort: \`nehmen\` mit der Nummer ${pack.nr}.`)
     return { pack, mine: mine(pack) }
   }
   const pack = packages.find((one) => one.nr === id)
@@ -161,23 +188,26 @@ function openBranch(place, head, branch) {
 function nehmen(nr, { wer, remote }, id) {
   if (wer === LEAD) throw new Stop('--wer fehlt: ein Name aus Werkzeug und Rechner, etwa codex-windows')
   const place = findPlace(nr, remote)
+  const seen = readSeen(nr, wer)
+  const session = seen?.session ?? newSession()
   const taken = retry(place, (commit) => {
     const now = stateAt(nr, commit)
     const head = checkedHead(now)
-    const { pack, mine } = pick(now, id, wer)
+    const { pack, mine } = pick(now, id, wer, seen !== null)
     if (mine) return { value: { pack, head, commit, again: true } }
     const text = setHead(now.files.get(pack.file), { status: 'vergeben', worker: wer })
-    const next = commitFiles(commit, { [pack.file]: text }, messageOf(wer, `Paket ${pack.nr}: ${wer} übernimmt`))
+    const next = commitFiles(commit, { [pack.file]: text }, messageOf(wer, session, `Paket ${pack.nr}: ${wer} übernimmt`))
     const { ok, err } = push(place, next, place.branch)
     return ok ? { value: { pack, head, commit: next } } : { err }
   })
   const { pack, head, commit } = taken
-  if (!taken.again || !readSeen(nr, wer)) writeSeen(nr, wer, commit)
+  if (!taken.again || !seen) writeSeen(nr, wer, session, commit)
   openBranch(place, head.head, pack.branch)
   const folder = openFolder(nr, wer, commit)
   const local = `${place.remote}/${pack.branch}`
   say(
     `${taken.again ? 'Schon deins' : 'Angemeldet'}: Paket ${pack.nr} „${pack.titel}“ für ${wer}`,
+    taken.again ? ['Nur weitermachen, wenn du es begonnen hast oder die Sitzung davor beendet ist; sonst mit einem anderen Namen aufrufen.'] : [],
     `Auftrag: ${join(folder, pack.file)}`,
     `Regeln: ${join(folder, 'KOORDINATION.md')} und VERBESSERUNGEN.md daneben`,
     `Branch: ${pack.branch}, Basis ${head.head}. Eigener Worktree, wenn es noch keinen gibt:`,
@@ -187,12 +217,20 @@ function nehmen(nr, { wer, remote }, id) {
   )
 }
 
-/** Hält bei einem Konflikt an: Beide Fassungen stehen in der Datei, der nächste Aufruf setzt fort. */
+/** Hält bei einem Konflikt an; der nächste Aufruf setzt fort. */
 function conflict(folder) {
-  const files = git(['diff', '--name-only', '--diff-filter=U', '-z'], { cwd: folder }).split('\0').filter(Boolean)
-  throw new Stop(
-    `Konflikt in ${files.join(', ') || 'einem früheren Stand'} (Ordner ${folder}). Nichts ist verloren: Beide Fassungen stehen in der Datei. Bereinigen, dann \`sichern\` noch einmal aufrufen.`
-  )
+  const status = git(['status', '--porcelain', '-z'], { cwd: folder }).split('\0')
+  const named = (codes, text) => {
+    const files = status.filter((line) => codes.test(line)).map((line) => line.slice(3))
+    return files.length ? [`${files.join(', ')}: ${text}`] : []
+  }
+  const lines = [
+    `Konflikt (Ordner ${folder}), nichts ist verloren:`,
+    ...named(/^(UU|AA) /, 'Oben (HEAD) steht die Fassung vom Remote, unten deine; beim `status` gilt die der Leitung.'),
+    ...named(/^(D[UD]|U[DA]|AU) /, 'Eine Seite hat die Datei gelöscht oder umbenannt, die andere geändert. Liegen lassen behält sie, löschen entfernt sie.'),
+    'Bereinigen, dann `sichern` noch einmal aufrufen.'
+  ]
+  throw new Stop(lines.join('\n'))
 }
 
 function finishRebase(folder) {
@@ -209,25 +247,31 @@ function sichern(nr, { wer, message, remote }) {
   const place = findPlace(nr, remote)
   const folder = openFolder(nr, wer, fetch(place, [place.branch])[0])
   const at = { cwd: folder }
+  const seen = readSeen(nr, wer)
+  const session = seen?.session ?? newSession()
   if (rebasing(folder)) finishRebase(folder)
   if (isDirty(folder)) {
     git(['add', '--all'], at)
-    git(['commit', '--quiet', '--file=-'], { ...at, input: messageOf(wer, message ?? `Koordination: ${wer}`) })
+    git(['commit', '--quiet', '--file=-'], { ...at, input: messageOf(wer, session, message ?? `Koordination: ${wer}`) })
   }
-  let pushed = false
+  let pushed = []
   const saved = retry(place, (commit) => {
     if (contains(commit, 'HEAD', folder)) return { value: commit }
-    pushed = true
     if (!contains('HEAD', commit, folder)) {
       const { ok, err } = tryGit(['rebase', '--quiet', commit], at)
       if (!ok) throw rebasing(folder) ? conflict(folder) : new Stop(err)
     }
+    pushed = git(['diff', '--name-only', '-z', commit, 'HEAD'], at).split('\0').filter(Boolean)
     const { ok, err } = push(place, 'HEAD', place.branch, folder)
     return ok ? { value: git(['rev-parse', 'HEAD'], at) } : { err }
   })
   openFolder(nr, wer, saved)
-  say(`${pushed ? 'Gesichert' : 'Nichts zu sichern'}: ${place.branch} steht auf ${saved.slice(0, 10)}`, `Ordner von ${wer}: ${folder}`)
-  say(stateAt(nr, saved).findings.map((one) => `Befund: ${one}`))
+  if (!seen) writeSeen(nr, wer, session, saved)
+  const now = stateAt(nr, saved)
+  const foreign = now.packages.filter((one) => wer !== LEAD && pushed.includes(one.file) && one.worker !== wer)
+  say(`${pushed.length ? 'Gesichert' : 'Nichts zu sichern'}: ${place.branch} steht auf ${saved.slice(0, 10)}`, `Ordner von ${wer}: ${folder}`)
+  say(foreign.map((one) => `Befund: Paket ${one.nr} gehört ${clean(one.worker) || 'niemandem'}, nicht dir. Hör auf und frag deinen Nutzer.`))
+  say(now.findings.map((one) => `Befund: ${one}`))
 }
 
 function prompts(nr, { remote, 'pr-text': prText }) {
@@ -239,36 +283,40 @@ function prompts(nr, { remote, 'pr-text': prText }) {
   say(free.map((pack) => `## Paket ${pack.nr}: ${pack.titel}\n\n\`\`\`\`text\n${startPrompt({ nr, head, pack })}\n\`\`\`\`\n`))
 }
 
-/** Die Commits anderer seit `seen`, die `who` angehen: die Leitung alles, ein Worker sein Paket und die Koordination. */
+/**
+ * Was andere seit `seen` getan haben und `who` angeht: die Leitung alles, ein Worker sein Paket, die Koordination und, wenn
+ * er gerade keines baut, neu freie Pakete.
+ */
 function entries(nr, who, seen, now) {
   const { commit } = now
   if (!contains(commit, seen.commit)) return ['Die Koordination ist neu geschrieben, bitte ganz lesen']
-  const packages = [...now.packages, ...stateAt(nr, seen.commit).packages]
+  const before = stateAt(nr, seen.commit).packages
+  const packages = [...now.packages, ...before]
+  const idle = who !== LEAD && !now.packages.some((one) => one.worker === who && ACTIVE.includes(one.status))
+  const fresh = now.packages.filter((one) => idle && one.frei && !before.some((old) => old.nr === one.nr && old.frei))
   const own = new Set(['KOORDINATION.md', ...packages.filter((one) => one.worker === who).map((one) => one.file)])
   const format = '--format=%H%x1f%s%x1f%(trailers:key=Factory-Von,valueonly,separator=%x2C)'
   const lines = git(['log', '--reverse', format, `${seen.commit}..${commit}`]).split('\n').filter(Boolean)
-  return lines.flatMap((line) => {
-    const [id, subject, from] = line.split('\x1f').map(clean)
+  const others = lines.flatMap((line) => {
+    const [id, subject, by] = line.split('\x1f').map(clean)
+    const [from, session] = by.split(' ')
     const files = git(['diff-tree', '--no-commit-id', '--name-only', '-r', '-z', id]).split('\0').filter(Boolean)
-    if (from === who || (who !== LEAD && !files.some((file) => own.has(file)))) return []
-    return [`${from || 'ohne Namen'}: ${subject} (${files.map(clean).join(', ')})`]
+    if ((from === who && session === seen.session) || (who !== LEAD && !files.some((file) => own.has(file)))) return []
+    const name = from === who ? `Eine andere Sitzung unter deinem Namen ${who}` : from || 'ohne Namen'
+    return [`${name}: ${subject} (${files.map(clean).join(', ')})`]
   })
+  return [...others, ...(fresh.length ? [freeText(fresh)] : [])]
 }
 
-/** Neue Commits auf Paket-Branches; ein Branch, der noch am Head-Branch steht, ist keine Neuigkeit. */
-function deliveries(place, { head, headOk, packages }, seen) {
-  const tips = [...tipsOf(place, packages)].filter(([id, { commit }]) => seen.branches[id] !== commit)
-  const base = tips.length && headOk ? fetch(place, [head.head])[0] : null
-  return tips.filter(([, { commit }]) => !base || !contains(base, commit)).map(([id, { commit, text }]) => ({ id, commit, text }))
-}
-
+/** Die Neuigkeiten für `who`. Commits auf Paket-Branches wecken nicht, die Leitung bekommt sie nur dazu. */
 function news(place, who, seen) {
   const now = state(place)
-  const pushed = who === LEAD ? deliveries(place, now, seen ?? { branches: {} }) : []
-  const branches = { ...seen?.branches, ...Object.fromEntries(pushed.map(({ id, commit }) => [id, commit])) }
   const first = ['Erster Blick auf diesem Rechner: bitte `stand`, KOORDINATION.md und die Paketdateien lesen']
   const lines = seen ? entries(place.nr, who, seen, now) : first
-  return { commit: now.commit, branches, lines: [...lines, ...pushed.map(({ id, text }) => `Paket ${id}, Branch: ${text}`)] }
+  const tips = lines.length && who === LEAD ? [...tipsOf(place, now)] : []
+  const pushed = tips.filter(([id, { commit, text }]) => text && seen?.branches[id] !== commit)
+  const branches = { ...seen?.branches, ...Object.fromEntries(pushed.map(([id, { commit }]) => [id, commit])) }
+  return { commit: now.commit, branches, lines: [...lines, ...pushed.map(([id, { text }]) => `Paket ${id}, Branch: ${text}`)] }
 }
 
 function warten(nr, { wer, remote, hoechstens, takt }) {
@@ -280,12 +328,13 @@ function warten(nr, { wer, remote, hoechstens, takt }) {
   for (;;) {
     failed = null
     try {
-      const found = JSON.stringify([...heads(place.remote, [place.branch, `pr-${nr}/*`])])
-      const { commit, branches, lines } = found === last ? { lines: [] } : news(place, wer, readSeen(nr, wer))
+      const found = heads(place.remote, [place.branch]).get(place.branch)
+      const seen = readSeen(nr, wer)
+      const { commit, branches, lines } = found === last ? { lines: [] } : news(place, wer, seen)
       last = found
       if (lines.length) {
         say(`Neu für ${wer}:`, lines.map((line) => `- ${line}`))
-        return writeSeen(nr, wer, commit, branches)
+        return writeSeen(nr, wer, seen?.session ?? newSession(), commit, branches)
       }
     } catch (error) {
       // Ein Aussetzer des Netzes beendet das Warten nicht; am Ende zählt der letzte Versuch.

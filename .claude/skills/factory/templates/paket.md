@@ -13,7 +13,7 @@ pr:
 
 **Ziel:** (ein Satz)
 
-**Umfang:** (Tickets als Links)
+**Umfang:** (Tickets einzeln als `<bereich>/<nn>`, sie liegen unter `.scratch/` auf dem Paket-Branch)
 
 **Schon da:** (worauf es aufbaut, mit Fundstelle)
 

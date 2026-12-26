@@ -1,6 +1,7 @@
 ---
 vorhaben: "{{titel}}"
 repository: {{repo}}
+pr-repository: {{target}}
 pr: {{nr}}
 head: {{head}}
 ---
@@ -36,6 +37,8 @@ Gerade vergebene Dateien, bitte sonst niemand ändern:
 
 ## So geht es
 
+`<name>` nennt Werkzeug und Rechner und ist je Sitzung eindeutig, etwa `codex-windows-2`.
+
 Mit dem Befehl (Node und git genügen): `node .claude/skills/factory/factory.mjs nehmen {{nr}} --wer <name>` meldet dich an und nennt deinen Ordner, `sichern {{nr}} --wer <name> -m "<was>"` pusht deine Einträge, `warten {{nr}} --wer <name>` endet, sobald es Neues für dich gibt.
 
 ### Ohne den Befehl
@@ -51,4 +54,11 @@ git commit -am "Paket <nn>: <wer>, <was>"
 git push <remote> HEAD:factory/{{nr}}/koordination             # abgelehnt? pull --rebase, noch einmal
 ```
 
-Anmelden: im Kopf eines Pakets mit `status: offen`, dessen `braucht` alle `übernommen` sind, `status: vergeben` und `worker: <name>` setzen, committen, pushen. Erst wenn der Push durch ist, gehört es dir. Hat beim Rebase schon jemand das Paket, nimm ein anderes. Den Paket-Branch legst du vom neuesten `{{head}}` an.
+Anmelden: im Kopf eines Pakets mit `status: offen`, dessen `braucht` alle `übernommen` sind, `status: vergeben` und `worker: <name>` setzen, committen, pushen. Erst wenn der Push durch ist, gehört es dir. Hat beim Rebase schon jemand das Paket, nimm ein anderes. Den Paket-Branch legst du im eigenen Klon an, wenn es ihn noch nicht gibt:
+
+```sh
+git fetch <remote> {{head}}
+git worktree add -b pr-{{nr}}/<nn>-<name> ../paket-<nn> FETCH_HEAD
+```
+
+Liefern: Branch pushen, im Kopf `status: geliefert` und `commit` setzen, committen, pushen. Danach immer wieder pullen, bis dort `übernommen` steht; bei `nacharbeit` die Befunde beheben und neu liefern. Kannst du nicht warten, sag deinem Nutzer, wann er dich wieder rufen soll.

@@ -29,14 +29,14 @@ You are the **Delivery Manager** of one PR and the only one who talks to the use
 
 ## 1. Take over
 
-Run `F stand <nr>`. If it shows an undertaking, you **resume**: `F sichern <nr>` opens your folder, read its files, go to step 4. Only one manager at a time; if `KOORDINATION.md` changed within the last hours and not through you, ask the user first.
+Run `F stand <nr>`. If it shows an undertaking, you **resume**: `F sichern <nr>` opens your folder, read its files, open the worktree of the head branch (`claim-pr` step 3), go to step 4. Only one manager at a time: if "Leitung zuletzt" is only hours old and was not you, ask the user first. The same when `warten` reports another session under your name: stop writing until the user says who leads.
 
 If no remote has the branch, start new. Read the PR and [learned.md](learned.md). A few tickets that one session can carry go to `implement-feature`; say so and stop. Otherwise:
 
 - Claim the PR with `claim-pr`, set `stage-pr` to `in-development`, add the label `factory` (missing on GitHub: create it from `.minimap/pr-labels.json`).
 - No plan or no buildable tickets: `slice-tickets` first.
 - Try out what the plan rests on before anyone depends on it: a push to the head branch, a worktree, a CI run.
-- Agree with the user once: which machines and subscriptions, limit for cost or quota, what only they decide.
+- Agree with the user once: which machines and subscriptions, limit for cost or quota, what only they decide. In step 3 this goes into `KOORDINATION.md` under "Entscheidungen des Nutzers", without account names, so that a new manager knows it.
 
 Done when: the PR is claimed and labelled, the tickets are buildable, and push and CI are proven.
 
@@ -44,14 +44,15 @@ Done when: the PR is claimed and labelled, the tickets are buildable, and push a
 
 A package is a whole delivery with one goal in one sentence, about 5 to 25 tickets, for one orchestrator over several hours. Order them by blockers, with several free at once; packages that run side by side should not change the same files. Put work that only Windows or macOS can prove into an early package named after that system. The first package is small and shows what one costs. Nothing with an open decision goes into a package.
 
-Check the cut with a throwaway script, not by eye: every ticket is in exactly one package, and every blocker is done, in the same package or in one that `braucht` names.
+Check the cut with a throwaway script, not by eye: every ticket is in exactly one package, and every blocker is done, in the same package or in one that `braucht` names. Blockers stand in `**Blocked by:**` (`docs/agents/issue-tracker.md`); "Umfang" lists each ticket as `<bereich>/<nn>`, no ranges.
 
 Done when: the script finds nothing, and at least as many packages are free as machines wait.
 
 ## 3. Set up and hand out
 
 ```bash
-F anlegen <nr> --head <head branch> --repo <owner/name of the repository that holds it> --titel "<undertaking>"
+F anlegen <nr> --head <head branch> --repo <owner/name of the repository that holds it> \
+  --pr-repo <owner/name of the PR, if it is another one> --titel "<undertaking>"
 ```
 
 It prints your folder. There, fill in goal and shared files in `KOORDINATION.md`, write one `pakete/<nn>-<name>.md` per package after [templates/paket.md](templates/paket.md), and copy still valid agreements into `VERBESSERUNGEN.md`. An assignment stands on its own: the worker knows nothing of your conversation. Then:
@@ -69,7 +70,7 @@ Done when: `stand` ends with 0, the PR carries the block, and the user has the p
 
 ## 4. Run rounds
 
-**Waking up.** End every round with `F warten <nr> --hoechstens 110` as a background command (Claude Code: `run_in_background` with a `timeout` of 7200000). It ends on the first registration, question or push from someone else and says what changed, which wakes you. After "Nichts Neues" just start it again. Where the session has PR events (`subscribe_pr_activity`), subscribe for comments and CI as well. Without background commands, run it in the foreground with a short limit, or tell the user when to call `/factory <nr>` again; nothing gets lost meanwhile.
+**Waking up.** End every round with `F warten <nr> --hoechstens 110` as a background command (Claude Code: `run_in_background` with a `timeout` of 7200000). It ends when someone else saves a registration, question or delivery and says what changed, which wakes you; commits on package branches alone do not. After "Nichts Neues" just start it again. Where the session has PR events (`subscribe_pr_activity`), subscribe for comments and CI as well. Without background commands, run it in the foreground with a short limit, or tell the user when to call `/factory <nr>` again; nothing gets lost meanwhile.
 
 **A round**, in this order:
 
@@ -82,7 +83,7 @@ Done when: `stand` ends with 0, the PR carries the block, and the user has the p
 
 **Economy.** As few agents as the work needs; simple work goes to cheaper models; expensive checks once at the end of a package; no interim reports. Measure the resource budget (`AGENTS.md`) before running heavy work.
 
-**A silent worker:** ask once in its file; if nothing comes, ask the user. To release the package set `status: offen` and empty `worker`; its branch stays, the next worker builds on it.
+**A silent worker:** no entry and no commit for about four hours (`stand` shows the last commit with its age). Ask once in its file; if nothing comes, ask the user. To release the package set `status: offen` and empty `worker`; its branch stays, the next worker builds on it.
 
 **Without GitHub access** (no `gh`, no GitHub tools) everything but the PR itself still works: give the user the block, label and claim to set by hand, and say so once.
 
@@ -90,7 +91,7 @@ Done when: every package is `übernommen` or the user dropped it.
 
 ## 5. Improve
 
-With every merge, read the new entries in `VERBESSERUNGEN.md`: something small becomes an agreement at once, a change to a rule or tool a ticket, a decision goes to the user. With the next package check whether it helped, otherwise change or drop it. What holds for other undertakings goes into [learned.md](learned.md) as a commit on the head branch, within its limit.
+With every merge, read what is new in `VERBESSERUNGEN.md` (`git diff <commit noted under "Auswerten"> HEAD -- VERBESSERUNGEN.md` in your folder, then note the HEAD you read; never delete entries): something small becomes an agreement at once, a change to a rule or tool a ticket, a decision goes to the user. With the next package check whether it helped, otherwise change or drop it. What holds for other undertakings goes into [learned.md](learned.md) as a commit on the head branch, within its limit.
 
 ## 6. Talk to the user
 

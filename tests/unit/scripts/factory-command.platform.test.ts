@@ -3,7 +3,10 @@
  * Paket allein, und kein Schreiber verliert etwas, auch nicht nach einem Abbruch.
  */
 import { appendFileSync, chmodSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { once } from 'node:events'
+import { createServer, type AddressInfo } from 'node:net'
 import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { COORDINATION, HEAD, packageFile, undertaking } from './factory-command.testutil'
 
@@ -23,7 +26,7 @@ describe('anlegen', () => {
     expect(at.create()).toMatchObject(good)
     expect(at.git(at.remote, 'rev-list', '--count', COORDINATION)).toBe('1')
     expect(at.show('KOORDINATION.md')).toContain(
-      `vorhaben: "Kasse 'neu'"\nrepository: kasse/laden\npr: 7\nhead: ${HEAD}`
+      `vorhaben: "Kasse 'neu'"\nrepository: kasse/laden\npr-repository: kasse/laden\npr: 7\nhead: ${HEAD}`
     )
     expect(at.show('KOORDINATION.md')).not.toMatch(/\{\{|\r/)
     expect(existsSync(join(at.folder(at.lead, 'leitung'), 'VERBESSERUNGEN.md'))).toBe(true)
@@ -36,6 +39,19 @@ describe('anlegen', () => {
     const before = at.git(at.remote, 'rev-parse', COORDINATION)
     expect(at.create()).toMatchObject({ code: 1, err: expect.stringContaining('gibt es schon') })
     expect(at.git(at.remote, 'rev-parse', COORDINATION)).toBe(before)
+  })
+
+  it('baut nicht auf dem Ordner einer gelöschten Koordination auf', () => {
+    at.plan(two)
+    const worker = at.clone('kim')
+    at.run(worker, 'nehmen', '7', '--wer', 'kim')
+    const drop = () => at.git(at.remote, 'update-ref', '-d', `refs/heads/${COORDINATION}`)
+    drop()
+    expect(at.create()).toMatchObject({ code: 1, err: expect.stringContaining('früheren Koordination') })
+    expect(at.git(at.remote, 'branch', '--list', COORDINATION)).toBe('')
+    at.git(at.lead, 'worktree', 'remove', '--force', at.folder(at.lead, 'leitung'))
+    expect(at.create()).toMatchObject(good)
+    expect(at.run(worker, 'sichern', '7', '--wer', 'kim').err).toContain('früheren Koordination')
   })
 })
 
@@ -81,6 +97,24 @@ describe('nehmen', () => {
     const work = at.git(at.lead, 'rev-parse', 'HEAD')
     expect(at.run(at.lead, 'nehmen', '7', '01', '--wer', 'kim')).toMatchObject(good)
     expect(at.git(at.remote, 'rev-parse', 'pr-7/01-lager')).toBe(work)
+  })
+
+  it('gibt einer zweiten Sitzung mit gleichem Namen das Paket nicht, außer sie nennt die Nummer', () => {
+    at.plan(two)
+    at.run(at.lead, 'nehmen', '7', '--wer', 'kim')
+    const other = at.clone('zweiter')
+    expect(at.run(other, 'nehmen', '7', '--wer', 'kim')).toMatchObject({
+      code: 1,
+      err: expect.stringContaining('Unter dem Namen kim arbeitet schon eine Sitzung an Paket 01')
+    })
+    expect(at.run(other, 'nehmen', '7', '01', '--wer', 'kim').out).toMatch(/^Schon deins: .*\nNur weitermachen, wenn/)
+  })
+
+  it('läuft zu Ende, wenn der Leser die Ausgabe abbricht', async () => {
+    at.plan(two)
+    expect(await at.startCut(at.lead, 'nehmen', '7', '--wer', 'kim')).toMatchObject(good)
+    expect(at.show('pakete/01-lager.md')).toContain('worker: kim')
+    expect(at.git(at.remote, 'branch', '--list', 'pr-7/*')).toContain('pr-7/01-lager')
   })
 
   it('gibt nichts heraus, dessen Blocker nicht übernommen ist', () => {
@@ -132,7 +166,10 @@ describe('sichern', () => {
     edit(a!.file(file), 'von a')
     edit(b!.file(file), 'von b')
     expect(await a!.save()).toMatchObject(good)
-    expect(await b!.save()).toMatchObject({ code: 1, err: expect.stringContaining(`Konflikt in ${file}`) })
+    expect(await b!.save()).toMatchObject({
+      code: 1,
+      err: expect.stringContaining(`${file}: Oben (HEAD) steht die Fassung vom Remote`)
+    })
     expect(await b!.save()).toMatchObject({ code: 1, err: expect.stringContaining('Noch Konfliktzeichen') })
     expect(at.show(file)).toContain('von a')
     const text = readFileSync(b!.file(file), 'utf8')
@@ -140,6 +177,40 @@ describe('sichern', () => {
     writeFileSync(b!.file(file), text.replace(/^(<{7}|={7}|>{7}).*\n/gm, ''))
     expect(await b!.save()).toMatchObject(good)
     expect(at.show(file)).toMatch(/von a\n+von b/)
+  })
+
+  it('sagt es, wenn eine Seite eine geänderte Datei gelöscht hat', async () => {
+    const [a] = workers()
+    at.run(at.lead, 'sichern', '7')
+    rmSync(join(at.folder(at.lead, 'leitung'), 'pakete', '01-lager.md'))
+    at.run(at.lead, 'sichern', '7')
+    appendFileSync(a!.file('pakete/01-lager.md'), 'weiter\n')
+    const { code, err } = await a!.save()
+    expect(code).toBe(1)
+    expect(err).toContain('pakete/01-lager.md: Eine Seite hat die Datei gelöscht')
+    expect(err).not.toContain('Oben (HEAD)')
+  })
+
+  it('sagt einem Worker, wenn ihm das Paket nicht mehr gehört', async () => {
+    const [a] = workers()
+    at.run(at.lead, 'sichern', '7')
+    at.write(at.folder(at.lead, 'leitung'), { 'pakete/01-lager.md': packageFile('01-lager', { titel: 'neu' }) })
+    at.run(at.lead, 'sichern', '7')
+    at.run(at.lead, 'nehmen', '7', '01', '--wer', 'rae')
+    appendFileSync(a!.file('pakete/01-lager.md'), 'weiter\n')
+    expect((await a!.save()).out).toContain('Befund: Paket 01 gehört rae, nicht dir.')
+  })
+
+  it('lässt Hooks des Klons aus, die das Projekt erwarten', () => {
+    at.plan(two)
+    for (const name of ['pre-commit', 'pre-push', 'post-checkout']) {
+      const hook = join(at.lead, '.git', 'hooks', name)
+      writeFileSync(hook, '#!/bin/sh\nexit 1\n')
+      chmodSync(hook, 0o755)
+    }
+    appendFileSync(join(at.folder(at.lead, 'leitung'), 'KOORDINATION.md'), 'Nachricht\n')
+    expect(at.run(at.lead, 'sichern', '7')).toMatchObject(good)
+    expect(at.run(at.lead, 'nehmen', '7', '--wer', 'kim')).toMatchObject(good)
   })
 
   it('setzt fort, wenn die Lösung eines Konflikts die fremde Fassung ist', async () => {
@@ -187,7 +258,8 @@ describe('stand und prompts', () => {
     at.run(at.lead, 'nehmen', '7', '01', '--wer', 'kim')
     const { code, out } = at.run(at.lead, 'stand', '7')
     expect(code).toBe(0)
-    expect(out).toMatch(/\| 01 \| Titel 01 \| vergeben \| kim \| [0-9a-f]+ \d{4}-\d\d-\d\d drei \|/)
+    expect(out).toMatch(/\| 01 \| Titel 01 \| vergeben \| kim \| nichts Neues \|/)
+    expect(out).toMatch(/Leitung zuletzt: .+: Pakete\n/)
     expect(out).toContain('| 03 | Titel 03 | offen, braucht 01 |')
     expect(out).toContain('Frei: 02\n')
     const prompts = at.run(at.lead, 'prompts', '7').out
@@ -195,6 +267,31 @@ describe('stand und prompts', () => {
     expect(prompts).not.toContain('/factory-worker 7 01')
     const block = at.run(at.lead, 'prompts', '7', '--pr-text').out
     expect(block).toMatch(/^<!-- factory:start -->[\s\S]*<!-- factory:ende -->\n$/)
+  })
+
+  it('nennt den Pull Request im Ziel und Paket-PRs im Fork', () => {
+    at.create('--pr-repo', 'acme/kiosk')
+    at.write(at.folder(at.lead, 'leitung'), { 'pakete/01-lager.md': packageFile('01-lager', { pr: '43' }) })
+    at.run(at.lead, 'sichern', '7')
+    const block = at.run(at.lead, 'prompts', '7', '--pr-text').out
+    expect(block).toContain('https://github.com/acme/kiosk/pull/7')
+    expect(block).toContain('git fetch https://github.com/kasse/laden factory/7/koordination')
+    expect(block).toContain('| kasse/laden#43 |')
+  })
+
+  it('meldet eine Lieferung, deren Commit nicht auf dem Paket-Branch liegt', () => {
+    at.plan(two)
+    at.run(at.lead, 'nehmen', '7', '--wer', 'kim')
+    const deliver = (commit: string) => {
+      const file = packageFile('01-lager', { status: 'geliefert', worker: 'kim', commit })
+      at.write(at.folder(at.lead, 'kim'), { 'pakete/01-lager.md': file })
+      at.run(at.lead, 'sichern', '7', '--wer', 'kim')
+      return at.run(at.lead, 'stand', '7')
+    }
+    const wrong = deliver('deadbeefdead')
+    expect(wrong.code).toBe(1)
+    expect(wrong.out).toContain('Befund: pakete/01-lager.md: deadbeefdead liegt nicht auf pr-7/01-lager')
+    expect(deliver(at.git(at.remote, 'rev-parse', '--short=10', 'pr-7/01-lager'))).toMatchObject(good)
   })
 
   it('endet bei Befunden mit 1 und reicht Fremdes nie an Git oder in den Block weiter', () => {
@@ -241,7 +338,7 @@ describe('warten', () => {
   const wait = (cwd: string, who: string, ...more: string[]) =>
     at.start(cwd, 'warten', '7', '--wer', who, '--takt', '0.2', '--hoechstens', '1', ...more)
 
-  it('weckt die Leitung bei Anmeldung und neuem Commit, nicht bei eigenen Änderungen', async () => {
+  it('weckt die Leitung bei einem Eintrag, nicht bei eigenen, und nennt neue Commits nur dazu', async () => {
     at.plan(two)
     expect((await wait(at.lead, 'leitung', '--hoechstens', '0')).out).toContain('Nichts Neues')
     const clone = at.clone('kim')
@@ -250,7 +347,12 @@ describe('warten', () => {
     expect((await woken).out).toBe('Neu für leitung:\n- kim: Paket 01: kim übernimmt (pakete/01-lager.md)\n')
     at.git(clone, 'commit', '-q', '--allow-empty', '-m', 'Bon einmal')
     at.git(clone, 'push', '-q', 'origin', 'HEAD:refs/heads/pr-7/01-lager')
-    expect((await wait(at.lead, 'leitung')).out).toMatch(/- Paket 01, Branch: [0-9a-f]+ \S+ Bon einmal\n/)
+    expect((await wait(at.lead, 'leitung', '--hoechstens', '0')).out).toContain('Nichts Neues')
+    appendFileSync(join(at.folder(clone, 'kim'), 'pakete', '01-lager.md'), 'Teil fertig\n')
+    at.run(clone, 'sichern', '7', '--wer', 'kim', '-m', 'Teil')
+    expect((await wait(at.lead, 'leitung')).out).toMatch(
+      /- kim: Teil .*\n- Paket 01, Branch: [0-9a-f]+, .+: Bon einmal\n/
+    )
     expect((await wait(at.lead, 'leitung', '--hoechstens', '0')).out).toContain('Nichts Neues')
   })
 
@@ -269,6 +371,40 @@ describe('warten', () => {
     expect((await wait(clone, 'kim', '--hoechstens', '0')).out).toContain('Nichts Neues')
     change('01-lager.md')
     expect((await wait(clone, 'kim')).out).toBe('Neu für kim:\n- leitung: zu 01-lager.md (pakete/01-lager.md)\n')
+  })
+
+  it('sagt der alten Leitung, dass eine neue schreibt, und der neuen nichts von sich', async () => {
+    at.plan(two)
+    const clone = at.clone('neu')
+    at.run(clone, 'sichern', '7')
+    appendFileSync(join(at.folder(clone, 'leitung'), 'KOORDINATION.md'), 'Nachricht\n')
+    at.run(clone, 'sichern', '7', '-m', 'übernommen')
+    expect((await wait(at.lead, 'leitung')).out).toContain('Eine andere Sitzung unter deinem Namen leitung: übernommen')
+    expect((await wait(clone, 'leitung', '--hoechstens', '0')).out).toContain('Nichts Neues')
+  })
+
+  it('weckt einen Worker ohne Arbeit, sobald ein Paket frei wird', async () => {
+    const done = { status: 'geliefert', worker: 'kim', commit: 'abcdef1' }
+    at.plan({ '01-lager': done, '02-bon': { status: 'vergeben', worker: 'rae' }, '03-druck': { braucht: '[02]' } })
+    for (const who of ['kim', 'rae']) at.run(at.lead, 'sichern', '7', '--wer', who)
+    at.write(at.folder(at.lead, 'leitung'), { 'pakete/03-druck.md': packageFile('03-druck') })
+    at.run(at.lead, 'sichern', '7')
+    expect((await wait(at.lead, 'kim')).out).toBe('Neu für kim:\n- Frei: 03 Titel 03\n')
+    expect((await wait(at.lead, 'rae', '--hoechstens', '0')).out).toContain('Nichts Neues')
+  })
+
+  it('gibt auf, wenn der Remote nicht antwortet', async () => {
+    const silent = createServer().listen(0, '127.0.0.1')
+    await once(silent, 'listening')
+    const { port } = silent.address() as AddressInfo
+    const { tryGit } = (await import(pathToFileURL(join(process.cwd(), '.claude/skills/factory/git.mjs')).href)) as {
+      tryGit: (args: string[], options: { timeout: number }) => unknown
+    }
+    try {
+      expect(() => tryGit(['ls-remote', `git://127.0.0.1:${port}/x`], { timeout: 500 })).toThrow('antwortet seit 0.5 s')
+    } finally {
+      silent.close()
+    }
   })
 
   it('meldet beim ersten Blick eines neuen Rechners sofort', async () => {

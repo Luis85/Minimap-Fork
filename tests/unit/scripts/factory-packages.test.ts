@@ -53,6 +53,7 @@ describe('Stand', () => {
     [{ '01-a': { status: 'vergeben' } }, 'ohne `worker`'],
     [{ '01-a': { status: 'geliefert', worker: 'kim' } }, 'ohne `commit`'],
     [{ '01-a': { status: 'fertig' } }, 'Status „fertig“ unbekannt'],
+    [{ '01-a': { 'x: 1\nstatus': 'offen' } }, '`status` steht mehrfach'],
     [{ '01-a': { paket: '02' } }, '`paket` ist nicht 01'],
     [{ lager: {} }, 'heißt nicht <nn>-<name>.md']
   ])('meldet %j', (packages, finding) => {
@@ -61,18 +62,27 @@ describe('Stand', () => {
     expect(free(packages)).toEqual([])
   })
 
-  it('nimmt eine Paketdatei nach der Vorlage an, sobald Name und Branch eingesetzt sind', () => {
+  it('nimmt eine Paketdatei nach der Vorlage erst an, wenn der Auftrag ausgefüllt ist', () => {
     const template = readFileSync(join(process.cwd(), '.claude/skills/factory/templates/paket.md'), 'utf8')
     const text = template.replaceAll('<nr>', '7').replaceAll('<name>', 'lager')
-    const { findings, packages } = readState(
-      7,
-      new Map([
-        ['KOORDINATION.md', COORDINATION],
-        ['pakete/01-lager.md', text]
-      ])
+    const read = (content: string) =>
+      readState(
+        7,
+        new Map([
+          ['KOORDINATION.md', COORDINATION],
+          ['pakete/01-lager.md', content]
+        ])
+      )
+    const open = ['Ziel', 'Umfang', 'Fertig, wenn']
+    expect(read(text)).toMatchObject({
+      findings: open.map((part) => `pakete/01-lager.md: „${part}“ ist nicht ausgefüllt`),
+      packages: [{ frei: false }]
+    })
+    const filled = open.reduce(
+      (all, part) => all.replace(new RegExp(`(\\*\\*${part}:\\*\\*) .*`), '$1\n**fett:** x'),
+      text
     )
-    expect(findings).toEqual([])
-    expect(packages[0]?.frei).toBe(true)
+    expect(read(filled)).toMatchObject({ findings: [], packages: [{ frei: true }] })
   })
 })
 

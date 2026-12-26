@@ -15,6 +15,7 @@ export const isBranch = (name) =>
 /** Text ohne Steuerzeichen, damit Fremdes weder das Terminal steuert noch neue Zeilen beginnt. */
 export const clean = (text) => String(text).replace(/[\p{Cc}\u2028\u2029]+/gu, ' ').trim()
 
+const FIELD = /^([\p{L}\w-]+):(.*)$/u
 const HEAD = /^(\uFEFF?---[ \t]*\r?\n)([\s\S]*?)(\r?\n---[ \t]*(?:\r?\n|$))/
 
 function scalar(raw) {
@@ -35,12 +36,18 @@ export function readHead(text) {
   const fields = new Map()
   let last = ''
   for (const line of match[2].split(/\r?\n/)) {
-    const pair = /^([\p{L}\w-]+):(.*)$/u.exec(line)
+    const pair = FIELD.exec(line)
     const item = /^\s*-\s+(.*)$/.exec(line)
     if (pair) fields.set((last = pair[1]), value(pair[2]))
     else if (item && last) fields.set(last, [...[fields.get(last)].flat().filter(Boolean), scalar(item[1])])
   }
   return fields
+}
+
+/** Ein doppeltes Feld liest und ändert jeder anders, etwa nach einem halb bereinigten Konflikt. */
+function repeated(text) {
+  const keys = (HEAD.exec(text)?.[2] ?? '').split(/\r?\n/).flatMap((line) => FIELD.exec(line)?.[1] ?? [])
+  return keys.filter((key, i) => keys.indexOf(key) < i).map((key) => `\`${key}\` steht mehrfach im Kopf`)
 }
 
 /** Setzt Felder im Kopf; jede andere Zeile bleibt Zeichen für Zeichen, auch unbekannte Felder und Kommentare. */
@@ -58,17 +65,27 @@ export function setHead(text, values) {
 }
 
 const one = (fields, key) => [fields?.get(key) ?? ''].flat().join(', ')
+export const isCommit = (text) => /^[0-9a-f]{7,40}$/.test(text)
 const number = (text) => (/^\d$/.test(text) ? `0${text}` : text)
 
 /** Der Kopf der Koordination mit dem, was daran nicht stimmt. */
 function readCoordination(nr, text) {
   const fields = readHead(text ?? '')
   const [vorhaben, repository, pr, head] = ['vorhaben', 'repository', 'pr', 'head'].map((key) => one(fields, key))
-  const findings = []
+  const target = one(fields, 'pr-repository') || repository
+  const findings = repeated(text ?? '').map((problem) => `KOORDINATION.md: ${problem}`)
+  if (!isRepository(target)) findings.push('KOORDINATION.md: `pr-repository` ist nicht <besitzer>/<name>')
   if (!isRepository(repository)) findings.push('KOORDINATION.md: `repository` fehlt oder ist nicht <besitzer>/<name>')
   if (!isBranch(head)) findings.push('KOORDINATION.md: `head` fehlt oder ist kein brauchbarer Branch-Name')
   if (pr !== String(nr)) findings.push(`KOORDINATION.md: \`pr\` ist nicht ${nr}`)
-  return { head: { vorhaben, repository, pr, head }, findings }
+  return { head: { vorhaben, repository, target, pr, head }, findings }
+}
+
+/** Die Teile des Auftrags, die fehlen oder noch die Klammer der Vorlage tragen: Ein Worker kennt sonst nichts. */
+function unfilled(text) {
+  const end = String.raw`(?=^\*\*(?:Ziel|Umfang|Schon da|Grenzen|Fertig, wenn):|^#|(?![\s\S]))`
+  const written = (name) => new RegExp(String.raw`^\*\*${name}:\*\*([\s\S]*?)${end}`, 'm').exec(text)?.[1].trim() ?? ''
+  return ['Ziel', 'Umfang', 'Fertig, wenn'].filter((name) => /^(\([^()]*\))?$/.test(written(name)))
 }
 
 /** Ein Paket aus seiner Datei; `problems` nennt, was daran nicht stimmt. */
@@ -85,12 +102,14 @@ function readPackage(nr, file, text) {
   }
   const taken = STATUS.includes(status) && status !== 'offen'
   const problems = [
+    ...repeated(text),
+    ...unfilled(text).map((name) => `„${name}“ ist nicht ausgefüllt`),
     number(one(fields, 'paket')) !== id && `\`paket\` ist nicht ${id}`,
     one(fields, 'branch') !== branch && `\`branch\` ist nicht ${branch}`,
     !STATUS.includes(status) && `Status „${status}“ unbekannt (${STATUS.join(', ')})`,
     taken && !pack.worker && `Status „${status}“ ohne \`worker\``,
     pack.worker && !isWorker(pack.worker) && '`worker` hat andere Zeichen als a-z, 0-9 und -',
-    pack.commit && !/^[0-9a-f]{7,40}$/.test(pack.commit) && '`commit` ist kein Commit',
+    pack.commit && !isCommit(pack.commit) && '`commit` ist kein Commit',
     status === 'geliefert' && !pack.commit && 'Status „geliefert“ ohne `commit`',
     pack.pr && !/^\d+$/.test(pack.pr) && '`pr` ist keine Nummer'
   ]

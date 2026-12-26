@@ -14,11 +14,14 @@ export interface Package {
 export interface Head {
   vorhaben: string
   repository: string
+  /** Das Repository des Pull Requests; ein anderes, wenn der Head-Branch in einem Fork liegt. */
+  target: string
   pr: string
   head: string
 }
 export declare const ACTIVE: string[]
 export declare function isWorker(name: string): boolean
+export declare function isCommit(text: string): boolean
 export declare function isRepository(name: string): boolean
 export declare function isBranch(name: string): boolean
 export declare function clean(text: string): string

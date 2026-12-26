@@ -27,7 +27,8 @@ export const packageFile = (file: string, head: Record<string, string> = {}): st
   const nr = file.slice(0, 2)
   const fields = { paket: nr, titel: `Titel ${nr}`, branch: `pr-7/${file}`, braucht: '[]', status: 'offen', worker: '' }
   const lines = Object.entries({ ...fields, commit: '', ...head }).map(([key, value]) => `${key}: ${value}`)
-  return `---\n${lines.join('\n')}\n---\n\n# Paket\n\n## Von der Leitung\n\n(leer)\n\n## Bearbeitung\n\n**Stand:**\n`
+  const parts = '**Ziel:** Kasse\n\n**Umfang:**\n\n- kasse/01\n\n**Fertig, wenn:** Tests grün'
+  return `---\n${lines.join('\n')}\n---\n\n# Paket\n\n${parts}\n\n## Von der Leitung\n\n(leer)\n\n## Bearbeitung\n\n**Stand:**\n`
 }
 
 export function undertaking() {
@@ -49,15 +50,20 @@ export function undertaking() {
     const { status, stdout, stderr } = spawnSync(process.execPath, [SCRIPT, ...args], { cwd, encoding: 'utf8', env })
     return { code: status, out: stdout, err: stderr }
   }
-  const start = (cwd: string, ...args: string[]): Promise<Ran> =>
+  const launch = (cut: boolean, cwd: string, args: string[]): Promise<Ran> =>
     new Promise((resolve, reject) => {
       const child = spawn(process.execPath, [SCRIPT, ...args], { cwd, env })
+      if (cut) child.stdout.destroy()
       const ran: Ran = { code: null, out: '', err: '' }
       child.stdout.on('data', (part) => (ran.out += String(part)))
       child.stderr.on('data', (part) => (ran.err += String(part)))
       child.on('error', reject)
       child.on('close', (code) => resolve({ ...ran, code }))
     })
+
+  const start = (cwd: string, ...args: string[]) => launch(false, cwd, args)
+  /** Wie `start`, aber niemand liest die Ausgabe, wie nach `| head -1`. */
+  const startCut = (cwd: string, ...args: string[]) => launch(true, cwd, args)
 
   git(root, 'init', '-q', '--bare', '-b', 'main', remote)
   const lead = join(root, 'leitung')
@@ -70,7 +76,8 @@ export function undertaking() {
   git(lead, 'push', '-q', 'origin', 'HEAD:refs/heads/main', `HEAD:refs/heads/${HEAD}`)
 
   const folder = (at: string, who: string) => join(at, '.claude', 'worktrees', `factory-7-${who}`)
-  const create = () => run(lead, 'anlegen', '7', '--head', HEAD, '--repo', 'kasse/laden', '--titel', 'Kasse "neu"')
+  const create = (...more: string[]) =>
+    run(lead, 'anlegen', '7', '--head', HEAD, '--repo', 'kasse/laden', '--titel', 'Kasse "neu"', ...more)
   /** Legt an und sichert Pakete: Dateiname ohne Endung auf abweichende Felder im Kopf. */
   const plan = (packages: Record<string, Record<string, string>>): Ran => {
     create()
@@ -79,7 +86,7 @@ export function undertaking() {
     return run(lead, 'sichern', '7', '-m', 'Pakete')
   }
   return {
-    ...{ root, remote, lead, git, write, clone, run, start, folder, create, plan },
+    ...{ root, remote, lead, git, write, clone, run, start, startCut, folder, create, plan },
     /** Der Inhalt einer Datei auf dem Remote. */
     show: (file: string, branch = COORDINATION) => git(remote, 'show', `${branch}:${file}`),
     remove: () => rmSync(root, { recursive: true, force: true, maxRetries: 5 })

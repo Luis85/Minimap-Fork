@@ -1,6 +1,7 @@
 // Git für die Koordination: liest den Branch vom Remote, schreibt ihn ohne Force und hält je Beteiligtem einen eigenen
 // Worktree. Den Arbeitsbaum des Nutzers fasst hier nichts an; eigene Refs stehen unter refs/factory/<nr>/.
 import { spawnSync } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -13,14 +14,23 @@ const TRIES = 20
 /** So oft darf ein Push scheitern, ohne dass sich am Remote etwas bewegt hat; dann liegt es nicht an einem Wettlauf. */
 const STUCK = 3
 
+/** So lange darf ein Aufruf über das Netz dauern: Eine hängende Verbindung oder eine Rückfrage von SSH hält sonst alles an. */
+const REMOTE_LIMIT = 5 * 60_000
+const REMOTE = ['ls-remote', 'fetch', 'push']
+
 export const sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
 /** Wartet kurz und verschieden lang, damit zwei Schreiber nicht im Gleichtakt wieder zusammenstoßen. */
 const pause = (attempt) => sleep(50 + Math.random() * 150 * (attempt + 1))
 
-/** Ruft git ohne Shell auf, fragt nie nach einem Passwort und scheitert nicht selbst. */
-export function tryGit(args, { cwd = process.cwd(), input, env } = {}) {
-  const options = { cwd, input, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, windowsHide: true }
-  const run = spawnSync('git', args, { ...options, env: { ...process.env, GIT_TERMINAL_PROMPT: '0', ...env } })
+/**
+ * Ruft git ohne Shell auf. Hooks des Klons laufen nicht mit: Sie erwarten das Projekt, hier liegt nur Markdown.
+ * Ein Befehl, den Git ablehnt, wirft nicht, sondern meldet `ok: false`.
+ */
+export function tryGit(args, { cwd = process.cwd(), input, env, timeout = REMOTE_LIMIT } = {}) {
+  const limit = REMOTE.includes(args[0]) ? { timeout } : {}
+  const options = { cwd, input, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, windowsHide: true, ...limit }
+  const run = spawnSync('git', ['-c', 'core.hooksPath=/dev/null', ...args], { ...options, env: { ...process.env, GIT_TERMINAL_PROMPT: '0', ...env } })
+  if (run.error?.code === 'ETIMEDOUT') throw new Stop(`git ${args[0]}: Der Remote antwortet seit ${timeout / 1000} s nicht.`)
   if (run.error) throw new Stop(`git lässt sich nicht starten: ${run.error.message}`)
   // Eine Adresse kann Zugangsdaten tragen; die Meldung landet womöglich in einer Datei.
   return { ok: run.status === 0, out: run.stdout, err: run.stderr.trim().replace(/\/\/[^/@\s]+@/g, '//') }
@@ -147,12 +157,16 @@ export function folderOf(nr, who) {
   return join(main, '.claude', 'worktrees', `factory-${nr}-${who}`)
 }
 
+export const oldFolder = (path) =>
+  `${path} gehört zu einer früheren Koordination. Ungesichertes daraus retten, dann \`git worktree remove --force "${path}"\` und noch einmal aufrufen.`
+
 /** Legt den Ordner an oder bringt ihn auf `commit`. Ungesicherte Änderungen und eigene Commits darin bleiben stehen. */
 export function openFolder(nr, who, commit) {
   const path = folderOf(nr, who)
   if (!existsSync(path)) git(['worktree', 'add', '--quiet', '--force', '--detach', path, commit])
   else if (git(['rev-parse', '--show-prefix'], { cwd: path }) !== '' || commonDir(path) !== commonDir())
     throw new Stop(`${path} ist kein Worktree dieses Repositorys; bitte zur Seite legen.`)
+  else if (!tryGit(['merge-base', 'HEAD', commit], { cwd: path }).ok) throw new Stop(oldFolder(path))
   else if (!rebasing(path) && !isDirty(path) && contains(commit, 'HEAD', path)) git(['checkout', '--quiet', '--detach', commit], { cwd: path })
   return path
 }
@@ -162,11 +176,14 @@ const seenFile = (nr, who) => join(commonDir(), `factory-${nr}-${who}.json`)
 /** Was ein Beteiligter auf diesem Rechner zuletzt gemeldet bekam; ohne oder mit kaputter Datei null. */
 export function readSeen(nr, who) {
   try {
-    const { commit, branches } = JSON.parse(readFileSync(seenFile(nr, who), 'utf8'))
-    return /^[0-9a-f]{40,64}$/.test(commit) ? { commit, branches: { ...branches } } : null
+    const { commit, branches, session } = JSON.parse(readFileSync(seenFile(nr, who), 'utf8'))
+    return /^[0-9a-f]{40,64}$/.test(commit) ? { commit, branches: { ...branches }, session: String(session) } : null
   } catch {
     return null
   }
 }
 
-export const writeSeen = (nr, who, commit, branches = {}) => writeFileSync(seenFile(nr, who), JSON.stringify({ commit, branches }))
+export const newSession = () => randomUUID().slice(0, 8)
+/** `session` steht im Trailer der eigenen Commits und unterscheidet Klone, die denselben Namen benutzen. */
+export const writeSeen = (nr, who, session, commit, branches = {}) =>
+  writeFileSync(seenFile(nr, who), JSON.stringify({ commit, branches, session }))
