@@ -1,3 +1,4 @@
+import { sessionListDelivery } from './session-list-delivery'
 import type { SessionSources } from './session-sources'
 /** Die Sessions-Daten für alle Fenster: abfragen und live melden. */
 import type { AbsolutePath, SessionId } from '../../shared/brands'
@@ -94,6 +95,7 @@ export function createSessions({
 
   // Zugangsentscheidungen bleiben so frisch wie bisher, auch bei einem verpassten Ereignis.
   const accessReuseMs = platform.id === 'win32' ? 2_500 : 0
+  const { onList, reportList } = sessionListDelivery()
   const sessionList = cacheSessionList(data, schedulePush)
 
   const { markAutomatic, listedSessions: fromProvider } = sessionOrigins(
@@ -400,8 +402,8 @@ export function createSessions({
       log.error('Sessions neu lesen', error)
     }
     if (!disposed)
-      for (const { page } of registry.environmentPages()) {
-        if (!page.isClosed()) publish(page, contract.changed, { revision: counted, sessions: [], unavailable: true })
+      for (const { page, environment } of registry.environmentPages()) {
+        if (!page.isClosed()) reportList(page, environment.path, { revision: counted, sessions: [], unavailable: true })
       }
     return undefined
   }
@@ -445,7 +447,7 @@ export function createSessions({
       )
       // Das Fenster kann inzwischen zu sein.
       if (page.isClosed()) continue
-      publish(page, contract.changed, { revision: state.revision, sessions, ...unreadAccounts(data) })
+      reportList(page, path, { revision: state.revision, sessions, ...unreadAccounts(data) })
       registry.showAttention(page.pageId, name, sessions)
     }
     const before = pushedCwds
@@ -513,6 +515,7 @@ export function createSessions({
     markAutomatic,
     invalidateSessionMetadata,
     pushNow,
+    onList,
     onListed,
     onStatusChecked: checked.on,
     statusKnown,

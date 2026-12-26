@@ -32,6 +32,7 @@ const summary = v.strictObject({
 const count = (max: number) => v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(max))
 const one = { session: sessionIdSchema }
 const reasons = { ...read.reasons, 'not-found': COMMON_REASONS['not-found'] }
+export const sessionOverviewList = v.object({ ...sessionList.entries, reason: v.optional(nativeReason) })
 export const sessionsList = defineOperation({
   ...read,
   id: 'sessions.list',
@@ -46,7 +47,7 @@ export const sessionsList = defineOperation({
   }),
   output: v.strictObject({
     list: v.optional(sessionList),
-    overview: v.optional(v.object({ ...sessionList.entries, reason: v.optional(nativeReason) })),
+    overview: v.optional(sessionOverviewList),
     snapshots: v.optional(v.array(nativeSnapshot)),
     overviews: v.optional(
       v.array(
@@ -71,9 +72,9 @@ export const sessionsWatch = defineOperation({
   ...read,
   id: 'sessions.watch',
   kind: 'stream',
-  input: v.strictObject({}),
-  snapshot: v.array(summary),
-  change: summary,
+  input: v.strictObject({ details: v.optional(v.boolean()), native: v.optional(v.boolean()) }),
+  snapshot: v.union([v.array(summary), sessionOverviewList]),
+  change: v.union([summary, sessionOverviewList]),
   description: 'Follow sessions in your environment, starting with a snapshot. unavailable: no register.'
 })
 export const sessionsRead = defineOperation({

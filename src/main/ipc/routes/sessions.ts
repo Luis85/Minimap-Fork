@@ -1,3 +1,5 @@
+import { followSessionList } from './session-list-stream'
+import { WindowPart } from '../../page/connection-scope'
 import { askGate, type AgentOperationParts } from './agent-operations'
 import { operationRequest } from '../../../shared/contract/operation-request'
 import { sessionsList, sessionsRead } from '../../../shared/agent-api/operations/read-sessions'
@@ -108,6 +110,7 @@ async function resumeFrom(
 }
 
 export function routeSessions(router: AppRouter, dependencies: SessionsDependencies): Disposable {
+  const streams = new WindowPart<Disposable>()
   const { list, registry, log } = dependencies
   const environmentPathOf = environmentPathIn(registry)
   const historyParts = () => ({
@@ -121,11 +124,10 @@ export function routeSessions(router: AppRouter, dependencies: SessionsDependenc
       // Ohne Umgebung leer; jeder echte Stand ist neuer.
       if (!environment) return { revision: 0, sessions: [] }
       try {
-        if (dependencies.operations) {
-          const answer = await askGate(dependencies.operations, operationRequest(sessionsList))(
-            { details: true, limit: 1 },
-            sender
-          )
+        const operations = dependencies.operations
+        if (operations) {
+          streams.of(operations.scopeOf(sender), () => followSessionList(operations, sender, false))
+          const answer = await askGate(operations, operationRequest(sessionsList))({ details: true, limit: 1 }, sender)
           if ('value' in answer && answer.value.list) return answer.value.list
           return { revision: 0, sessions: [], unavailable: true as const }
         }
@@ -157,10 +159,7 @@ export function routeSessions(router: AppRouter, dependencies: SessionsDependenc
     async overviews(_, sender) {
       // Die Startseite hat keine Umgebung, aus der das Tor einen Aufrufer bilden könnte.
       if (!dependencies.operations || !registry.environmentOf(sender)) return list.sessionOverviews()
-      const answer = await askGate(dependencies.operations, operationRequest(sessionsList))(
-        { overviews: true, limit: 1 },
-        sender
-      )
+      const answer = await askGate(operations, operationRequest(sessionsList))({ overviews: true, limit: 1 }, sender)
       return 'value' in answer
         ? Object.fromEntries((answer.value.overviews ?? []).map(({ folder, ...summary }) => [folder, summary]))
         : {}

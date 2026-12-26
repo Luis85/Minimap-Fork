@@ -17,6 +17,7 @@ import type { Disposable } from '../../ports/disposable'
 import { callerScope, type OperationHandler, type StreamHandler } from '../gate'
 
 export interface SessionReaders {
+  onList?(root: AbsolutePath, notify: (list: import('../../../shared/session').SessionList) => void): Disposable
   list?(root: AbsolutePath): Promise<import('../../../shared/session').SessionList>
   overviews?(): Promise<SessionOverviews>
   sees?(caller: HeldCaller, environment: AbsolutePath): boolean
@@ -117,8 +118,35 @@ export function sessionHandlers(parts?: SessionReaders) {
   }
   const watch: StreamHandler<typeof sessionsWatch> = {
     scope: callerScope,
-    async open({ caller }) {
+    async open({ caller, input }) {
       if (!parts) return unavailable
+      if (input.details && !hasHolder(caller)) {
+        const root = caller.environment
+        if (input.native) {
+          const native = parts.native?.()
+          if (!native) return unavailable
+          return {
+            snapshot() {
+              const value = native.overview.list(root)
+              return { seq: value.revision, value }
+            },
+            subscribe(listener) {
+              return native.overview.follow(root, (value) => listener({ seq: value.revision, value }))
+            }
+          }
+        }
+        const { list, onList } = parts
+        if (!list || !onList) return unavailable
+        return {
+          async snapshot() {
+            const value = await list(root)
+            return { seq: value.revision, value }
+          },
+          subscribe(listener) {
+            return onList(root, (value) => listener({ seq: value.revision, value }))
+          }
+        }
+      }
       await parts.refresh(caller.environment)
       const visible = (row: SessionRecord) => row.place.environment === caller.environment
       return {

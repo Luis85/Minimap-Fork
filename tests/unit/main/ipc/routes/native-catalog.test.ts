@@ -69,6 +69,9 @@ it('liest und bedient zwei Ansichten über das Tor und beendet nur den abbestell
     expect(subscribe).toHaveBeenCalledTimes(2)
     send(native.unsubscribe, sessionId, a)
     a.send.mockClear()
+    expect(await call(native.overview, undefined, b)).toHaveProperty('sessions.0.id', sessionId)
+    await vi.waitFor(() => expect(b.send).toHaveBeenCalledWith(native.overviewChanged.channel, expect.anything()))
+    b.send.mockClear()
     const draft = {
       sessionId,
       commandId: 'one',
@@ -77,7 +80,7 @@ it('liest und bedient zwei Ansichten über das Tor und beendet nur den abbestell
       options: { model: 'm', profile: 'read-only' as const, effort: null }
     }
     expect(await call(native.start, draft, b)).toHaveProperty('value')
-    await vi.waitFor(() => expect(b.send).toHaveBeenCalled())
+    await vi.waitFor(() => expect(b.send).toHaveBeenCalledWith(native.updated.channel, expect.anything()))
     expect(a.send).not.toHaveBeenCalled()
     expect(await call(native.replay, { sessionId, after: 0 }, b)).toHaveProperty('value.events')
     expect(answer.mock.calls.map(([request]) => request.operation)).toEqual([
@@ -85,6 +88,7 @@ it('liest und bedient zwei Ansichten über das Tor und beendet nur den abbestell
       'sessions.list',
       'sessions.read',
       'sessions.read',
+      'sessions.list',
       'sessions.send'
     ])
   } finally {

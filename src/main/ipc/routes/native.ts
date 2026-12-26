@@ -1,3 +1,4 @@
+import { followSessionList } from './session-list-stream'
 import { nativeFollows } from './native-follows'
 import { isClaudeInstance } from '../../../shared/accounts/instance'
 import { remoteShares, type RemoteSources } from '../../remote-control'
@@ -254,10 +255,13 @@ export function routeNative(
       const root = rootOf(page)
       if (!root) return { revision: 0, sessions: [] }
       const scope = scopeOf(page)
+      const operations = remote?.operations
       overviews.of(scope, () =>
-        sessions.overview.follow(root, (list) => {
-          if (scope.alive && rootOf(page) === root) publish(page, native.overviewChanged, list)
-        })
+        operations
+          ? followSessionList(operations, page, true)
+          : sessions.overview.follow(root, (list) => {
+              if (scope.alive && rootOf(page) === root) publish(page, native.overviewChanged, list)
+            })
       )
       return reads ? reads.overview(page) : sessions.overview.list(root)
     },
