@@ -10,8 +10,10 @@ defineProps<{
   author?: string | undefined
   /** Eine weitere Antwort desselben Agenten: Der Name ist nur noch vorgelesen. */
   follows?: boolean
-  /** Ein fertiges Ergebnis; es lässt sich im Ganzen kopieren. */
-  copyable?: boolean
+  /** Der Agent schreibt noch daran; kopieren lässt sie sich erst danach. */
+  grows?: boolean
+  /** Das Ergebnis eines Auftrags: Darunter steht, was noch damit geht. */
+  closes?: boolean
   /** Dein Text ist noch unterwegs. */
   pending?: boolean
   /** So viele Bilder trägt deine Nachricht. */
@@ -19,7 +21,7 @@ defineProps<{
   /** Die Namen ihrer Dateien. */
   files?: readonly string[] | undefined
 }>()
-/** Was mit einer fertigen Antwort noch geht. */
+/** Was mit einem Ergebnis noch geht. */
 defineSlots<{ default?(): unknown }>()
 const t = useRemoteText()
 </script>
@@ -27,8 +29,14 @@ const t = useRemoteText()
 <template>
   <div class="message" :class="{ own: !author, follows, pending }">
     <h2 class="author" :class="{ 'visually-hidden': !author || follows }">{{ author ?? t.you }}</h2>
-    <MessageText v-if="author" :text="text" :copyable="copyable" />
-    <p v-else class="text">{{ text }}</p>
+    <div v-if="author" class="body">
+      <CopyAnswer v-if="!closes && !grows" class="beside" :text="text" bare />
+      <MessageText :text="text" :grows="grows" />
+    </div>
+    <div v-else class="said">
+      <CopyAnswer v-if="!pending" class="beside" :text="text" bare />
+      <p class="text">{{ text }}</p>
+    </div>
     <span v-if="images" class="quiet images"
       ><Image :size="14" aria-hidden="true" />{{ t.images.attached(images) }}</span
     >
@@ -36,7 +44,7 @@ const t = useRemoteText()
       ><FileText :size="14" aria-hidden="true" />{{ name }}</span
     >
     <span v-if="pending" class="quiet sending">{{ t.sending }}</span>
-    <div v-if="author && copyable" class="more"><CopyAnswer :text="text" /><slot /></div>
+    <div v-if="author && closes" class="more"><CopyAnswer :text="text" /><slot /></div>
   </div>
 </template>
 
@@ -59,14 +67,25 @@ const t = useRemoteText()
   font-weight: 650;
 }
 
+/* Fingerbreit neben der ersten Zeile; der Rand nimmt der Nachricht die zusätzliche Höhe wieder. */
+.body .beside {
+  float: right;
+  margin: -10px -8px -9px 0;
+}
+
+.said {
+  display: flex;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
 .own .text {
-  justify-self: end;
   min-width: 0;
   font-size: var(--text-reader);
   line-height: 1.6;
   overflow-wrap: anywhere;
   box-sizing: border-box;
-  max-width: 86%;
+  max-width: calc(100% - 44px);
   margin: 0;
   padding: 8px 12px;
   background: var(--surface);

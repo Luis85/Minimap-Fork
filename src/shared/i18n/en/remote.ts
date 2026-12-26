@@ -117,6 +117,7 @@ export const remote = {
   /** Unten kam etwas dazu, während man weiter oben liest. */
   newBelow: 'New message',
   copyAnswer: 'Copy answer',
+  copyText: 'Copy text',
   /** Wie der letzte Auftrag endete, wenn nicht mit einer Antwort. */
   ending: {
     failed: 'Task failed',

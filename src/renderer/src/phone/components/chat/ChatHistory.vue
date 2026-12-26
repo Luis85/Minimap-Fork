@@ -60,6 +60,8 @@ const rows = computed(() =>
     running.value || props.asked || !!request.value
   )
 )
+/** Die Nachricht, an der der Agent gerade schreibt: die letzte Zeile, solange er arbeitet. */
+const growing = computed(() => (running.value ? rows.value.at(-1)?.key : undefined))
 const placed = computed(() =>
   branchesIn(
     rows.value.map(({ key }) => key),
@@ -94,7 +96,14 @@ const ending = computed(() => {
         :images="row.entry.images"
         :files="row.entry.files"
       />
-      <ChatMessage v-else :text="row.entry.text" :author="author" :follows="!row.leads" :copyable="row.closes">
+      <ChatMessage
+        v-else
+        :text="row.entry.text"
+        :author="author"
+        :follows="!row.leads"
+        :grows="row.key === growing"
+        :closes="row.closes"
+      >
         <BranchOff
           v-if="tree.splits"
           :turn="turnAt(history?.turns, row.key)"

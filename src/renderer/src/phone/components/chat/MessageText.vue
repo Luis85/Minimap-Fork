@@ -12,8 +12,8 @@ import { copyText } from '../../clipboard'
 
 const props = defineProps<{
   text: string
-  /** Codeblöcke bekommen einen Knopf zum Kopieren; nicht, solange der Text noch wächst. */
-  copyable?: boolean
+  /** Der Text wächst noch; ein halber Codeblock lässt sich nicht kopieren. */
+  grows?: boolean
 }>()
 const root = useTemplateRef('root')
 const html = computed(() => inertHtml(renderMessageMarkdown(props.text, currentLanguage())))
@@ -21,7 +21,7 @@ const html = computed(() => inertHtml(renderMessageMarkdown(props.text, currentL
 
 <template>
   <div ref="root" class="text" v-html="html"></div>
-  <CodeCopy v-if="copyable" :root="root" :html="html" :write="copyText" />
+  <CodeCopy :root="root" :html="html" :grows="grows" :write="copyText" />
 </template>
 
 <style scoped>
@@ -30,6 +30,11 @@ const html = computed(() => inertHtml(renderMessageMarkdown(props.text, currentL
   font-size: var(--text-reader);
   line-height: 1.6;
   overflow-wrap: anywhere;
+}
+
+/* Ohne Gewicht: Am Anfang und Ende der Nachricht gilt kein Abstand. */
+.text :deep(:where(pre, .chat-code)) {
+  margin: 12px 0;
 }
 
 .text :deep(> :first-child) {
@@ -70,34 +75,31 @@ const html = computed(() => inertHtml(renderMessageMarkdown(props.text, currentL
   overflow-wrap: normal;
 }
 
-/* Rahmen und Platz des Knopfs aus `CodeCopy.vue`; er steht fest über dem Code, der darunter rollt. */
+/* Rahmen und Platz des Knopfs aus `CodeCopy.vue`: eine eigene Spalte, damit er auch beim Rollen keinen Code verdeckt. */
 .text :deep(.chat-code) {
-  position: relative;
+  display: flex;
+  background: var(--inset);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
 }
 
 .text :deep(.chat-code pre) {
-  padding-right: 48px;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  background: none;
+  border: 0;
 }
 
 .text :deep(.chat-code-copy) {
-  position: absolute;
-  top: 1px;
-  right: 1px;
+  position: relative;
+  flex: none;
 }
 
 .text :deep(.chat-code-copy .icon-button) {
   color: var(--muted);
   background: none;
   border: 0;
-}
-
-/* Nur das Zeichen verdeckt Code, nicht die ganze fingerbreite Fläche. */
-.text :deep(.chat-code-copy svg) {
-  width: 26px;
-  height: 24px;
-  padding: 4px 5px;
-  box-sizing: border-box;
-  background: var(--inset);
 }
 
 /* Eine breite Tabelle rollt für sich, nicht der ganze Verlauf. */
