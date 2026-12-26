@@ -22,8 +22,6 @@ const common = {
   reasons: {
     ...reasons,
     missing: 'absent',
-    'account-missing': 'absent',
-    'account-duplicate': 'conflict',
     'wrong-run': 'conflict',
     'wrong-request': 'conflict',
     'missing-folder': 'absent',
