@@ -11,9 +11,9 @@
       "id": "art-director",
       "title": "Art-Director",
       "session": "https://claude.ai/code/session_012v81oWZc3816m3tsVVBcQk",
-      "updated": "2026-12-26T00:22:55Z",
+      "updated": "2026-12-26T03:00:54Z",
       "state": "arbeitet",
-      "doing": "bereitet den nächsten Schnitt vor und behebt den Prüfbefehl vor einer Freigabe"
+      "doing": "behebt den Rest am Prüfbefehl vor einer Freigabe und bereitet den Schnitt vor"
     },
     {
       "id": "umbau",
@@ -33,9 +33,9 @@
       "id": "improvement",
       "title": "Improvement",
       "session": "https://claude.ai/code/session_012v81oVssNUTYMA7RQveDfx",
-      "updated": "2026-12-26T00:22:15Z",
+      "updated": "2026-12-26T03:00:54Z",
       "state": "arbeitet",
-      "doing": "behebt Befunde, zuerst die, die den nächsten Schnitt halten"
+      "doing": "schließt die letzte Behebung für den Schnitt ab, danach beschädigte Tickets im Board"
     },
     {
       "id": "merge",
@@ -395,7 +395,8 @@
     {
       "id": "befunde-board67-5",
       "title": "Nacharbeit: Tickets ohne Fenster",
-      "started": true
+      "started": true,
+      "commit": "da306a104fb1572e3f7c606beaf3a2e044046286"
     },
     {
       "id": "befunde-e2e-paket",
@@ -420,6 +421,22 @@
       "title": "Akten und ihre Verbindung zu GitHub",
       "started": true,
       "commit": "4d73e003db8ed9585757c51087c4e0d2e4a71476"
+    },
+    {
+      "id": "oberflaechen-architektur-22",
+      "title": "App-Rahmen: Platz, an dem sich Ansichten zeigen",
+      "started": true
+    },
+    {
+      "id": "befunde-rel-142",
+      "title": "Ehrliche Texte zur Freigabe ohne Fenster",
+      "started": true,
+      "commit": "44ded6a4b6942212c6d45431c1a5c0ad226fc038"
+    },
+    {
+      "id": "agenten-zugriff-65",
+      "title": "Minimaps Datenordner bleibt für Agenten zu",
+      "started": true
     }
   ],
   "findings": [
@@ -1130,17 +1147,18 @@
     }
   ],
   "summary": {
-    "updated": "2026-12-26T01:08:35Z",
-    "headline": "„Minimap läuft ohne Fenster“ steht kurz vor dem Schnitt, die CI läuft.",
+    "updated": "2026-12-26T03:00:42Z",
+    "headline": "Der nächste Schnitt wartet auf eine letzte Behebung, dahinter entsteht schon der zweite Teil.",
     "where": [
       "Die ersten Stände von Umbau und App-Rahmen liegen auf ihren Pull Requests im Hauptprojekt. In main sind sie noch nicht.",
-      "Vom nächsten Schnitt des Umbaus ist fast alles zusammengeführt: Antworten gehen nicht mehr verloren, entzogenes Vertrauen wirkt sofort, der Notstopp hält auch die Zustellung an.",
-      "Beim App-Rahmen ist der Platz gebaut, an dem sich Ansichten selbst zeigen; er wird gerade geprüft."
+      "„Minimap läuft ohne Fenster“ ist bis auf eine Behebung zusammengeführt, die CI war zuletzt grün.",
+      "Vom zweiten Teil sind dazugekommen: Ordner ohne Fenster öffnen, Minimaps eigener Datenordner für Agenten gesperrt und eine Vertrauensfrage für jede Erweiterung."
     ],
     "stuck": [
-      "Der Schnitt wartet auf ehrliche Texte zur Freigabe ohne Fenster und auf eine sichtbare Meldung beim Speichern beschädigter Akten.",
-      "Das Kontingent dieser Woche schafft nur einen kleinen Teil der offenen Tickets.",
-      "Schwere Fehler, die schon im Hauptprojekt stecken, werden gerade im Umbau behoben. In main bleiben sie bis dahin."
+      "Der Schnitt wartet auf eine sichtbare Meldung beim Speichern beschädigter Akten. Sie ist gebaut und wird geprüft.",
+      "Am gesperrten Datenordner fand das Review noch Lücken; sie werden gerade geschlossen.",
+      "Eine Ansicht des App-Rahmens wartet auf die Antwort, wo der Cursor beim Laden einer Seite bleibt.",
+      "Das Kontingent dieser Woche schafft nur einen kleinen Teil der offenen Tickets."
     ]
   },
   "strands": [
@@ -1153,7 +1171,7 @@
           "title": "1 · Projekt-Kit, sichere Türen, mitgelieferter Agent",
           "total": 17,
           "built": 17,
-          "proven": 0,
+          "proven": 10,
           "delivered": 0,
           "tickets": [
             "geteilte-domaene/10",
@@ -1173,12 +1191,13 @@
             "agents-actors-and-personas/71",
             "studio-ecs/33",
             "studio-ecs/35"
-          ]
+          ],
+          "stand": "fork/pr-369/stand-m3"
         },
         {
           "title": "2 · Minimap läuft ohne Fenster, Board über die Kommandozeile",
           "total": 41,
-          "built": 15,
+          "built": 18,
           "proven": 0,
           "delivered": 0,
           "tickets": [
@@ -1223,7 +1242,8 @@
             "agenten-zugriff/68",
             "erweiterungen/96",
             "erweiterungen/97"
-          ]
+          ],
+          "stand": "fork/pr-369/stand-m3"
         },
         {
           "title": "3 · Sessions und Einstellungen neu geordnet",
@@ -1450,19 +1470,23 @@
       "metrics": {
         "next": "der Rest wartet auf Tickets, die gerade gebaut werden",
         "yours": 0,
-        "ready": 0,
+        "ready": 1,
+        "criteria": {
+          "done": 57,
+          "total": 1542
+        },
         "areas": [
           {
             "id": "erweiterungen",
             "title": "Erweiterungen",
             "total": 44,
-            "built": 2
+            "built": 3
           },
           {
             "id": "agenten-zugriff",
             "title": "Zugang für Agenten",
             "total": 35,
-            "built": 16
+            "built": 18
           },
           {
             "id": "sessions",
@@ -1702,12 +1726,12 @@
     }
   ],
   "recent": [
+    "Agenten kommen nicht mehr über die üblichen Wege an Minimaps eigenen Datenordner.",
+    "Minimap öffnet Ordner auch ohne Fenster.",
     "Beim ersten Stand des Umbaus sind die meisten Kriterien mit Beleg abgehakt.",
     "Antworten in Fragerunden, Formularen und eigenen Seiten gehen nicht mehr verloren.",
     "Entzogenes Vertrauen für eine Erweiterung wirkt sofort.",
-    "Der App-Rahmen führt die Kernbereiche jetzt als feste Erweiterungen und kennt ein Register für Ansichten.",
-    "Fenster und Agenten benutzen jetzt dieselbe geprüfte Tür.",
-    "Skripte bekommen im Terminal einen eigenen Zugang."
+    "Der App-Rahmen führt die Kernbereiche jetzt als feste Erweiterungen und kennt ein Register für Ansichten."
   ],
   "builtAt": {
     "agenten-zugriff/22": "2026-12-25T11:05:38Z",
@@ -1723,12 +1747,15 @@
     "agenten-zugriff/40": "2026-12-25T15:07:38Z",
     "agenten-zugriff/41": "2026-12-25T18:03:38Z",
     "agenten-zugriff/43": "2026-12-25T23:36:04Z",
+    "agenten-zugriff/47": "2026-12-26T01:51:35Z",
     "agenten-zugriff/50": "2026-12-25T23:36:04Z",
     "agenten-zugriff/58": "2026-12-25T10:46:03Z",
+    "agenten-zugriff/65": "2026-12-26T01:51:43Z",
     "agenten-zugriff/68": "2026-12-25T23:04:15Z",
     "agents-actors-and-personas/71": "2026-12-25T11:05:06Z",
     "erweiterungen/63": "2026-12-25T11:05:11Z",
     "erweiterungen/96": "2026-12-25T23:04:15Z",
+    "erweiterungen/97": "2026-12-26T01:51:43Z",
     "geteilte-domaene/10": "2026-12-25T10:37:10Z",
     "geteilte-domaene/12": "2026-12-25T10:46:42Z",
     "geteilte-domaene/13": "2026-12-25T10:46:54Z",
@@ -1820,6 +1847,20 @@
         "minutes": 10080,
         "at": "2026-12-26T00:20:54Z",
         "used": 20,
+        "resets": "2027-01-01T18:00:00Z"
+      },
+      {
+        "account": "Claude",
+        "minutes": 10080,
+        "at": "2026-12-26T01:42:31Z",
+        "used": 24,
+        "resets": "2027-01-01T18:00:00Z"
+      },
+      {
+        "account": "Claude",
+        "minutes": 10080,
+        "at": "2026-12-26T02:59:53Z",
+        "used": 27,
         "resets": "2027-01-01T18:00:00Z"
       }
     ],
