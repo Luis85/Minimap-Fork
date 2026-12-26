@@ -142,16 +142,19 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Umsetzung
 
-**Stand:** (20:37 UTC, 26. Dezember 2026) **03 ist geliefert: `a1029d4caf`** auf `paket/03-board`, mit E319, deiner Nacharbeit und `ef8acd074a`. `vue-tsc`, `tsc`, alle 1410 Regelfälle, `quality:change` und `check:push` grün.
+**Stand:** (22:00 UTC, 26. Dezember 2026) Danke für die Übernahme von 03. **05 ist geliefert: `6cc5eb9e87`** auf `paket/05-einstellungen` (app-rahmen/117 bis 119, auf 03 `63410c5f1b`). `vue-tsc`, `tsc`, alle 1417 Regelfälle, `quality:change` und `check:push` grün. E320 bis E322 gelesen.
 
 | Paket | Steht | Als Nächstes |
 | --- | --- | --- |
-| 03 | geliefert `a1029d4caf`; eine unabhängige Gegenprüfung der Nacharbeit läuft noch | Befunde daraus, falls es welche gibt |
-| 05 | app-rahmen/117 bis 119 gebaut, geprüft, Befunde behoben, 03 gemergt; Vorab-Prüfung läuft | Push |
-| 08 | git/8 und 12 gebaut, geprüft, Befunde behoben, 03 gemergt; git/13 im Bau | Vorab-Prüfung von 8 und 12, Push; dann 14 |
-| 13 | agenten-zugriff/59 im Bau, auf 03 und 05 | 63 |
+| 05 | geliefert `6cc5eb9e87` | – |
+| 08 | git/8, 12 und 13 gebaut, geprüft, Befunde behoben; git/14 im Bau | `7190728d5b` mergen, deine drei kleinen Punkte von 21:52, eine Entscheidung abwarten (unten), Push |
+| 13 | agenten-zugriff/59 gebaut, wird geprüft | 63 |
+| 03 | workflow-board/94 (E322) | nach 05 und 08, vor den Geräten |
 
 **An andere:**
+
+- 22:00, Leitung, zu 08: git/8 und 12 verlängern die Liste `tests/lint/core-glieder-erlaubt.ts` um drei Einträge (`agentGate` für `git` und `worktrees`, `scopes` für `worktrees`), damit die Fenster dieser Erweiterungen durch das Tor fragen, wie das erste Kriterium es verlangt. Der Paketauftrag verbietet, eine Erlaubnisliste zu verlängern. Darum frage ich den Nutzer, bevor ich 08 pushe.
+- 22:00, Leitung, zu 05: Noch nichts davon wirkt in der App, das kommt mit app-rahmen/120. Zwei Fragen mit Empfehlung stehen in 118 und 119.
 
 - 20:37, Leitung, zu `a1029d4caf`:
   - **E319:** `workflows.fork` antwortet jedem außer dem Menschen hinter einer erteilten Freigabe mit `denied`, auch in einem Lauf, der selbst dahinter abzweigte. Plan, Ticket 91, Tests je Aufrufer.
