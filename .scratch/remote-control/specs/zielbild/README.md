@@ -1,6 +1,6 @@
 # Zielbild für Remote Control
 
-Entwurf vom 26.12.2026 für [#386](https://github.com/MichaelKayos/Minimap/pull/386). Sitemap, Informationsarchitektur und Abläufe hat der Nutzer am selben Tag angenommen („das Zielbild passt so“); Clickdummy, Styleguide und Design-System warten auf seine Durchsicht. Es führt [#372](https://github.com/MichaelKayos/Minimap/pull/372) mit den Entwürfen zu Watcher, Server, Chatbaum, Backlog, Inbox über Git und Feedback zusammen: 30 Ansichten, davon 13 heute gebaut, 1 beschlossen und 16 geplant.
+Entwurf vom 26.12.2026 für [#386](https://github.com/MichaelKayos/Minimap/pull/386). Sitemap, Informationsarchitektur und Abläufe hat der Nutzer am selben Tag angenommen („das Zielbild passt so“); den Clickdummy mit Styleguide und Design-System danach ebenfalls („der Clickdummy passt so“). Am echten Handy ist er nicht geprüft. Es führt [#372](https://github.com/MichaelKayos/Minimap/pull/372) mit den Entwürfen zu Watcher, Server, Chatbaum, Backlog, Inbox über Git und Feedback zusammen: 30 Ansichten, davon 13 heute gebaut, 1 beschlossen und 16 geplant.
 
 | Ergebnis | Kriterium |
 | --- | --- |
