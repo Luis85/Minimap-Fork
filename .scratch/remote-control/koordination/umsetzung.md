@@ -2,9 +2,9 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Gelesen bis:** `projektleitung.md` vom 26.12.2026, 20:07 Uhr (Feedback bis FB-024)
+**Gelesen bis:** `projektleitung.md` vom 26.12.2026, 20:07 Uhr (Feedback bis FB-025)
 
-**In Arbeit:** 84, 131 und 211 bis 216 warten auf die CI, danach 132, sobald die Pakete installiert sind (siehe unten); der Lauf davor war nur wegen drei Typfehlern in Tests rot, die sind behoben. Die Messung zu 128 läuft seit 20:06 Uhr bis etwa 20:37 Uhr; so lange sind die Updates des Dienstes angehalten und laufen danach von selbst weiter.
+**In Arbeit:** 84, 131 und 211 bis 216 warten auf die CI, danach 132, sobald die Pakete installiert sind (siehe unten); die zwei Läufe davor waren wegen Typfehlern in Tests und fünf ESLint-Befunden rot, beides ist behoben. Die Messung zu 128 läuft seit 20:06 Uhr bis etwa 20:37 Uhr; so lange sind die Updates des Dienstes angehalten und laufen danach von selbst weiter.
 
 ## Ausfall am 26.12.2026, 15:53 bis 16:15 Uhr
 
@@ -73,4 +73,4 @@ Keine offen. 122 ist beantwortet und mit 129 gebaut.
   - Installationsskripte haben nur `fsevents` (nur macOS) und `vue-demi`; meine Probe lief ohne beide.
   - `package-lock.json` ändert sich, der Update-Dienst hält dann an. Am besten installieren, wenn 131 und 211 bis 216 schon laufen.
   - Vorab geprüft: Die Richtlinie der Seite muss nicht gelockert werden, Zahlen in 132.
-- Ohne die Pakete sind 133 bis 137 gesperrt. Frei einzuordnen wären 217 bis 221.
+- Ohne die Pakete sind 133 bis 137 gesperrt. Frei einzuordnen wären 217 bis 222.
