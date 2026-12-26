@@ -72,7 +72,7 @@ import type { McpToolAsker } from '../ports/mcp-endpoint'
 import type { Disposable } from '../ports/disposable'
 import type { AccessRegister } from './access-register'
 import { hasHolder } from '../../shared/agent-api/caller'
-import { denied, type AccessScope, type AskAccess } from './denied'
+import { denied, mayControl, type AccessScope, type AskAccess } from './denied'
 import type { ContributedOperations } from './contributed-operations'
 import { endedStream, openStream, STREAM_BUFFER_BYTES, type StreamElement, type StreamSource } from './operation-stream'
 import {
@@ -133,7 +133,8 @@ export interface StreamHandler<Op extends AgentStream = AgentStream> {
   scope(request: OperationRequest<Op['input'], CallerFor<Op>>): Promise<ScopeFor<Op> | Refusal<ReasonOf<Op>>>
   /** `signal` bricht ab, sobald der Strom endet; angemeldet und gelesen wird die Quelle erst danach. */
   open(
-    request: OperationRequest<Op['input'], CallerFor<Op>> & WithOnward & { scope: ScopeFor<Op> }
+    request: OperationRequest<Op['input'], CallerFor<Op>> &
+      WithOnward & { scope: ScopeFor<Op>; canControl?: () => boolean }
   ): Promise<StreamSource<v.InferInput<Op['snapshot']>, v.InferInput<Op['change']>> | Refusal<ReasonOf<Op>>>
 }
 
@@ -398,13 +399,15 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
     const { handler, scope } = target
     if (!('open' in handler)) return failed
     const { caller, signal } = request
+    const canControl = () => mayControl(peek, caller, scope)
     return openStream<Refused>({
       operation,
       signal,
       bufferBytes: parts.streamBufferBytes ?? STREAM_BUFFER_BYTES,
       // Die Grenze gilt der Leitung zu einem Agenten; das Fenster zeigt auch ein Board, das größer ist.
       snapshotBytes: hasHolder(caller) ? MCP_REPLY_MAX_BYTES : undefined,
-      open: (until) => handler.open({ ...request, ...onwardOf(operation, caller, until), signal: until, scope }),
+      open: (until) =>
+        handler.open({ ...request, ...onwardOf(operation, caller, until), signal: until, scope, canControl }),
       watches: [onChange, ...(contributed ? [contributed.onChange] : [])],
       verdict() {
         if (ended?.aborted) return revoked.reason

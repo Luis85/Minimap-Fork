@@ -1,7 +1,13 @@
 /** Native Läufe werden nur über die Session ihrer Umgebung erreicht. Die CLI sendet keine Optionen eines Fensters. */
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
-import { hasHolder, holderKey, holderOf, type CallerInEnvironment as Caller } from '../../../shared/agent-api/caller'
+import {
+  isOwner,
+  hasHolder,
+  holderKey,
+  holderOf,
+  type CallerInEnvironment as Caller
+} from '../../../shared/agent-api/caller'
 import type {
   sessionsAnswer,
   sessionsInterrupt,
@@ -47,7 +53,9 @@ function shown(event: NativeEvent) {
     sequence: event.sequence,
     kind: event.kind === 'resolved' && event.decision === 'unknown' ? 'expired' : event.kind,
     ...('runId' in event && { runId: event.runId }),
-    ...(event.kind === 'tool' && { tool: event.tool }),
+    ...(event.kind === 'tool' && {
+      tool: { actionId: event.tool.actionId, action: event.tool.action, status: event.tool.status }
+    }),
     ...(event.kind === 'text-delta' && { text: event.text })
   }
 }
@@ -217,7 +225,7 @@ export function turnHandlers(parts?: SessionReaders) {
   }
   const timeline: StreamHandler<typeof sessionsTimeline> = {
     scope: callerScope,
-    async open({ caller, input }) {
+    async open({ caller, input, canControl }) {
       const result = await find(caller, input.session)
       if ('reason' in result) return result
       const { item, native } = result
@@ -225,17 +233,20 @@ export function turnHandlers(parts?: SessionReaders) {
       function pending() {
         const state = item.snapshot
         if (state.phase !== 'active') return []
+        const answerable = isOwner(caller) || (caller.kind === 'external' && canControl?.())
         return state.pending.map((request) => ({
           runId: state.runId,
           requestId: request.requestId,
           actionId: request.actionId,
-          subject: request.subject,
           kind: request.kind,
-          choices: request.choices,
-          change: request.change,
+          ...(answerable && {
+            subject: request.subject,
+            choices: request.choices,
+            change: request.change,
+            tool: request.tool
+          }),
           deadline: request.deadline,
-          tool: request.tool,
-          availableDecisions: native.availableDecisions(state, request)
+          availableDecisions: answerable ? native.availableDecisions(state, request) : []
         }))
       }
       function describe(event: NativeEvent) {

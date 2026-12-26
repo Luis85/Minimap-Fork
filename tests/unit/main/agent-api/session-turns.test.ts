@@ -1,3 +1,5 @@
+import { sessionReaders } from '@tests/fakes/session-readers'
+import { firstOf } from '@tests/support/stream-reader'
 import { expect, it, vi } from 'vitest'
 import { createAgentApiGate } from '@src/main/agent-api'
 import { turnHandlers } from '@src/main/agent-api/sessions/turns'
@@ -168,4 +170,47 @@ it('bindet die Optionen des Composers an das Fenster und übernimmt sie nie von 
   } finally {
     native.dispose()
   }
+})
+
+it('zeigt Werkzeugdaten keinem Halter und die Freigabe nur extern mit Steuern', async () => {
+  const parts = sessionReaders(U)
+  parts.events.push({
+    kind: 'tool',
+    sequence: 1,
+    runId: 'run',
+    tool: {
+      actionId: 'a',
+      action: 'file',
+      status: 'completed',
+      provenance: 'provider',
+      target: '/privat',
+      output: { text: 'Inhalt', truncated: false }
+    }
+  })
+  let level: 'see' | 'control' = 'see'
+  const access = () => ({ ok: true as const, level })
+  const gate = createAgentApiGate({
+    operations: [sessionsTimeline] as const,
+    handlers: turnHandlers(parts),
+    access: { check: access, peek: access, onChange: () => ({ dispose() {} }) }
+  })
+  const read = async (caller: typeof codex | typeof ownAgent) =>
+    firstOf((signal) =>
+      gate.subscribe({ operation: 'sessions.timeline', caller, signal, folder: U, input: { session: 's1' } })
+    )
+  const limited = {
+    snapshot: {
+      pending: [{ availableDecisions: [] }],
+      events: [{ tool: { action: 'file', status: 'completed', actionId: 'a' } }]
+    }
+  }
+  const seen = await read(codex)
+  expect(seen).toMatchObject(limited)
+  level = 'control'
+  const agent = await read(ownAgent)
+  expect(agent).toMatchObject(limited)
+  const allowed = await read(codex)
+  expect(allowed).toMatchObject({ snapshot: { pending: [{ choices: ['Privat'], change: { preview: 'Vorschau' } }] } })
+  expect(JSON.stringify([agent, seen])).not.toMatch(/Privat|Vorschau|Plan/)
+  expect(JSON.stringify([agent, seen, allowed])).not.toMatch(/privat|Inhalt|provenance/)
 })
