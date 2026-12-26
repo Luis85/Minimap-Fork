@@ -32,6 +32,8 @@ Zeigt Safari nur „Verbindung verloren. Rechner und Netzwerk prüfen.“ (engli
 
 **Benachrichtigen** bleibt über ein Neuladen eingeschaltet, solange der Browser es erlaubt. Es meldet Rückfragen aller Sessions, Fragen des Autopiloten und Unterhaltungen der Inbox, die dich brauchen, egal welche Ansicht offen ist, solange der Browser die Verbindung aufrechterhält. Die Benachrichtigung nennt keine Inhalte. Ein Tipp darauf öffnet die Session, den Pull Request oder die Unterhaltung. Bei geschlossener App oder angehaltenem Browser gibt es keinen Zustelldienst im Hintergrund.
 
+Hat der Rechner eine neuere Fassung der Seite, steht oben **Neue Fassung der Seite**. **Neu laden** bringt dich an dieselbe Stelle zurück, mit angefangenem Text; ausgewählte Bilder und Dateien gehen dabei verloren, davor warnt die Seite. Von selbst lädt sie nie neu.
+
 ## Projekt wählen
 
 **Einstellungen → Projekt** bestimmt, was dieses Gerät zeigt: Chats, Inbox, Backlog und Agenten dieses Projekts, und worin ein neuer Chat beginnt. **Alle Projekte** zeigt wieder alles. Die Wahl bleibt im Browser des Geräts, bis du dich abmeldest; die Filter über den Listen ändern dieselbe Wahl.
@@ -111,6 +113,8 @@ Ein Gespräch mit seinen Zweigen ist in der Liste eine Zeile und öffnet den Cha
 Die **Mindmap** zeigt alle Chats eines Gesprächs mit Titel, dem Anfang der letzten Antwort oder der offenen Frage und ihrem Stand. Du öffnest sie mit dem Knopf neben der Zeile oder im Kopf des Chats. Ihr Eingabefeld zweigt ab dem Chat ab, bei dem sie steht. **Zusammenführen** macht aus den angetippten Chats ein Konzept: eine Idee im eigenen Worktree, die in einen Draft-PR mündet. Ohne Zweige heißt der Knopf **Konzept**.
 
 Oben rechts steht in jedem nativen Chat, wie viel vom Kontext belegt ist. Antippen nennt die Zahlen und bietet **Archivieren** an, mit Rückfrage; Zweige gehen mit. Das braucht das Recht **Freigaben und Terminaleingaben** und geht nicht, solange in einem der Chats jemand arbeitet. Am Rechner nennt der Kopf eines Chats seinen Ursprung und seine Zweige.
+
+An derselben Stelle steht **Bei Änderung wecken**: Ändert sich die gewählte Datei des Projekts, schickt Minimap dem Chat den Text, den du dort einträgst. Arbeitet er gerade, wartet der Text auf das Ende. Der Chat bekommt nur diesen Text, nie den Inhalt der Datei, und behält seine Berechtigungen. Eigene Änderungen des Chats wecken ihn nicht. Nach fünf Weckungen ohne eine Nachricht von dir oder nach einem abgebrochenen Auftrag steht im Kopf **Wecken angehalten**, bis du wieder schreibst. Das Wecken gilt, solange Remote Control läuft und das Projekt offen ist, und übersteht einen Neustart.
 
 Unter **Einstellungen → Neue Chats** stehen Modell, Aufwand, Berechtigungen und Arbeitsordner, mit denen neue Chats auf diesem Gerät beginnen. Die Vorgaben bleiben im Browser des Geräts; ein laufender Chat behält seine Einstellungen.
 
