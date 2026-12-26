@@ -1,4 +1,3 @@
-import { remoteText } from '../../../shared/i18n/remote'
 import { X509Certificate } from 'node:crypto'
 import { processLanguage } from '../../../shared/i18n/current'
 import { remotePaths } from '../../../shared/remote'
@@ -68,7 +67,7 @@ function assets(url: string, devices: Devices, finish: Finish, { page, icons }: 
     case '/manifest.webmanifest':
       return finish(200, manifest, 'application/manifest+json')
     case '/worker.js':
-      return finish(200, worker(remoteText(processLanguage()).offline), 'text/javascript')
+      return finish(200, worker, 'text/javascript')
     case '/icon-192.png':
     case '/icon-512.png':
       return icons ? finish(200, icons(url === '/icon-192.png' ? 192 : 512), 'image/png') : finish(404)

@@ -24,7 +24,9 @@ Eine Kopplung gilt 90 Tage für das jeweilige Browserprofil. Das Handy speichert
 
 ## Installation und Benachrichtigungen
 
-Beides steht auf dem Handy unter **Einstellungen**. **Installieren** öffnet den Installationsdialog, wenn der Browser ihn anbietet. Andernfalls im Browsermenü „Zum Home-Bildschirm“ verwenden. Bei getrenntem Speicher den Zugangscode aus dem Kopplungsdialog in der installierten App eingeben. Je nach Browser ist ein vertrauenswürdiges Zertifikat erforderlich. Der Service Worker speichert keine Sitzungsdaten und zeigt bei fehlender Verbindung einen Hinweis.
+Beides steht auf dem Handy unter **Einstellungen**. **Installieren** öffnet den Installationsdialog, wenn der Browser ihn anbietet. Andernfalls im Browsermenü „Zum Home-Bildschirm“ verwenden. Bei getrenntem Speicher den Zugangscode aus dem Kopplungsdialog in der installierten App eingeben. Je nach Browser ist ein vertrauenswürdiges Zertifikat erforderlich. Der Service Worker dient nur den Benachrichtigungen; er speichert keine Sitzungsdaten und fängt keine Anfragen ab. Ohne Verbindung oder bei abgelehntem Zertifikat zeigt deshalb der Browser seine eigene Meldung.
+
+Zeigt Safari nur „Verbindung verloren. Rechner und Netzwerk prüfen.“ (englisch „Disconnected. Check the PC and network.“), obwohl der Rechner läuft, stammt das von einem früheren Service Worker, der die Warnung zum Zertifikat verdeckt. In den iPhone-Einstellungen unter **Apps → Safari → Erweitert → Website-Daten** die Adresse des Rechners löschen, die Seite neu öffnen und die Warnung bestätigen. Safari muss danach neu gekoppelt werden.
 
 **Benachrichtigen** bleibt über ein Neuladen eingeschaltet, solange der Browser es erlaubt. Es meldet Rückfragen aller Sessions und Fragen des Autopiloten, egal welche Ansicht offen ist, solange der Browser die Verbindung aufrechterhält. Die Benachrichtigung nennt keine Inhalte. Ein Tipp darauf öffnet die Session oder den Pull Request. Bei geschlossener App oder angehaltenem Browser gibt es keinen Zustelldienst im Hintergrund.
 
