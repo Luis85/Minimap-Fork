@@ -81,9 +81,9 @@ for (const display of displays)
         await asks('Drittes')
         terminal.type('xy')
         await expect.poll(terminal.text).toContain('xy')
-        for (const [closed, following] of [
-          ['Drittes', 'Viertes'],
-          ['Viertes', 'Fünftes']
+        for (const { closed, following } of [
+          { closed: 'Drittes', following: 'Viertes' },
+          { closed: 'Viertes', following: 'Fünftes' }
         ]) {
           const before = terminal.text().split('Anfrage nicht mehr offen').length
           await profile.runInTerminal('token', 'revoke', '--name', closed)
