@@ -101,6 +101,7 @@ describe('jeder Eintrag hat genau eine Angabe', () => {
       'board.save-local-template',
       'board.delete-local-template',
       'board.seed-local-templates',
+      'board.choose-extra',
       'board.add-review-note',
       'board.edit-review-note',
       'board.publish-review-note',

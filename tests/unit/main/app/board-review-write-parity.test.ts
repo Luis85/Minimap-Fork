@@ -206,25 +206,27 @@ describe('Prüfnotizen', () => {
 describe('Entscheidung zu Zusatzänderungen', () => {
   const choice = { path: 'x.ts', source: 'open' as const, stamp: 'd'.repeat(64), decision: 'object' as const }
 
-  it('Fenster und CLI speichern dasselbe, und ein Einwand steht im Prüfverlauf', async () => {
-    const [byWindow, byCli] = await worldPair()
-    for (const world of [byWindow, byCli]) await world.window('board.set-review-history', { enabled: true })
-    expect(await byWindow.ask(workflow.chooseExtra, { ...REVIEWED.scope, choice })).toBe(true)
-    expect(await byCli.cli('board.choose-extra', { ...REVIEWED.scope, ...choice })).toEqual({})
-    for (const world of [byWindow, byCli]) {
-      expect(await world.cli('board.extra-choices', REVIEWED.scope)).toMatchObject({ choices: [{}, choice] })
-      expect(await world.cli('board.review-history', {})).toMatchObject({ events: [{ kind: 'objection' }] })
-    }
-    expect(await byCli.cli('board.choose-extra', { ...REVIEWED.scope, ...choice, decision: 'clear' })).toEqual({})
-    expect(await byCli.cli('board.extra-choices', REVIEWED.scope)).toMatchObject({ choices: { length: 1 } })
+  it('trifft der Mensch am Fenster, ein Einwand steht im Prüfverlauf, und jeder andere liest sie nur (E318)', async () => {
+    const world = await reviewedWorld()
+    await world.window('board.set-review-history', { enabled: true })
+    expect(await world.ask(workflow.chooseExtra, { ...REVIEWED.scope, choice })).toBe(true)
+    expect(await world.cli('board.extra-choices', REVIEWED.scope)).toMatchObject({ choices: [{}, choice] })
+    expect(await world.cli('board.review-history', {})).toMatchObject({ events: [{ kind: 'objection' }] })
+    const accepted = { ...choice, decision: 'accept' as const }
+    expect(await world.cli('board.choose-extra', { ...REVIEWED.scope, ...accepted })).toEqual({ reason: 'human-only' })
+    expect(await world.cli('board.extra-choices', REVIEWED.scope)).toMatchObject({ choices: [{}, choice] })
+    const cleared = { ...choice, decision: 'clear' as const }
+    expect(await world.ask(workflow.chooseExtra, { ...REVIEWED.scope, choice: cleared })).toBe(true)
+    expect(await world.cli('board.extra-choices', REVIEWED.scope)).toMatchObject({ choices: { length: 1 } })
   })
 
   it('zu keinem Ticket dieses Boards und ohne Speichern gibt es keine', async () => {
     const world = await reviewedWorld()
     const at = { ...REVIEWED.scope, ticket: '/anderswo/issues/01-a.md' }
-    expect(await world.cli('board.choose-extra', { ...at, ...choice })).toEqual({ reason: 'invalid' })
+    expect(await world.window('board.choose-extra', { ...at, ...choice })).toEqual({ reason: 'invalid' })
     world.parts.reviewProfile.extras.choose = () => false
-    expect(await world.cli('board.choose-extra', { ...REVIEWED.scope, ...choice })).toEqual({ reason: 'write-failed' })
+    const input = { ...REVIEWED.scope, ...choice }
+    expect(await world.window('board.choose-extra', input)).toEqual({ reason: 'write-failed' })
     expect(await world.ask(workflow.chooseExtra, { ...REVIEWED.scope, choice })).toBe(false)
   })
 })

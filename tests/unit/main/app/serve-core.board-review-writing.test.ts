@@ -72,8 +72,11 @@ it('jedes Schreiben wirkt nur im eigenen Ordner, ohne ein Fenster', async () => 
   await said('remove-point-asset', { ...POINT, id: asset['id'] })
   expect(await said('point-evidence', {})).toMatchObject({ entries: [{ files: { length: 2 } }] })
 
-  await said('choose-extra', { ...scope, path: 'x.ts', source: 'open', stamp: 'd'.repeat(64), decision: 'object' })
-  expect(await said('extra-choices', scope)).toMatchObject({ choices: [{}, { path: 'x.ts', decision: 'object' }] })
+  // Über Zusatzänderungen entscheidet nur der Mensch am Fenster (E318); lesen geht.
+  const choice = { ...scope, path: 'x.ts', source: 'open', stamp: 'd'.repeat(64), decision: 'object' }
+  const refused = await ask(own.folder, ['board', 'choose-extra', JSON.stringify(choice)])
+  expect(refused).toMatchObject({ reason: 'human-only' })
+  expect(await said('extra-choices', scope)).toMatchObject({ choices: { length: 1 } })
   const other = await ask(foreign.folder, ['board', 'extra-choices', JSON.stringify(scope)])
   expect(other.result).toMatchObject({ choices: { length: 1 } })
 

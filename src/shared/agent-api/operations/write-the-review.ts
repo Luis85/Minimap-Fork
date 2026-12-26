@@ -116,15 +116,17 @@ export const boardRemovePointAsset = defineOperation({
   example: { ...examplePoint, id: ID }
 })
 
+/** Nur der Mensch (E318): Sonst nähme ein Agent seine eigene Änderung an, und darauf verlässt sich die schnelle Abnahme. */
 export const boardChooseExtra = defineOperation({
   ...write,
   id: 'board.choose-extra',
+  callers: 'human',
   input: v.strictObject({ ...extraScope.entries, ...extraChoice.entries }),
   output: v.strictObject({}),
   reasons: { invalid: 'other', ...WRITE_FAILED },
   description:
     'Saves the decision about a changed file outside of the assignment of a ticket: accept, object, or clear to take ' +
-    'the decision back. Decide only what the human decided. It holds for one state: "worktree" and its "head" commit, ' +
+    'the decision back. It holds for one state: "worktree" and its "head" commit, ' +
     '"assignment", the hash of the original assignment from board.assignment, and "stamp", the hash of the patch. ' +
     'invalid: not a ticket of this board. write-failed: it could not be saved.',
   example: {

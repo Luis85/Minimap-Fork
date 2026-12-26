@@ -344,12 +344,7 @@ export const boardRows = (gateOver: GateOver) =>
       written,
       NO_LINKS
     ),
-    'board.choose-extra': onReview(
-      gateOver,
-      'board.choose-extra',
-      ({ scope }) => ({ ...scope, path: 'a.ts', source: 'open', stamp: 'd'.repeat(64), decision: 'object' }),
-      written
-    ),
+    'board.choose-extra': { files: 'human' },
     'board.save-runbook': onReview(
       gateOver,
       'board.save-runbook',

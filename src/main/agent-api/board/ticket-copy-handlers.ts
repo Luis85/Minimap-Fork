@@ -9,8 +9,10 @@
  */
 import { isOwner } from '../../../shared/agent-api/caller'
 import type { boardShowTicketCopy } from '../../../shared/agent-api/operations/show-a-ticket-of-a-worktree'
+import type { AbsolutePath, EntryPath } from '../../../shared/brands'
 import { listedPath } from '../../../shared/workflow/paths'
-import type { EnvironmentServices, KernelServices } from '../../ports/environment-services'
+import type { BoardLookup } from '../../ports/board-lookup'
+import type { EnvironmentServices, KernelServices, NoService } from '../../ports/environment-services'
 import type { TicketCopyViews } from '../../ports/ticket-copy-views'
 import type { OperationHandler } from '../gate'
 
@@ -18,6 +20,31 @@ export interface TicketCopyHandlerParts {
   services: EnvironmentServices<Pick<KernelServices, 'boardLookup'>>
   /** Die Felder der Fenster; ohne sie gibt es keins (`no-window`). */
   ticketCopies?: TicketCopyViews | undefined
+}
+
+type Field = Exclude<ReturnType<TicketCopyViews['field']>, { reason: string }>
+type Copy = Awaited<ReturnType<BoardLookup['ticketCopy']>> | NoService
+
+const main = { ok: true, value: { outcome: 'main', worktree: null } } as const
+const shows = (worktree: AbsolutePath) => ({ ok: true, value: { outcome: 'shown', worktree } }) as const
+
+/** Das Fenster fragt: Sein Feld zeigt ab jetzt die geltende Fassung, oder keine Kopie mehr. */
+function turned(field: Field, entry: EntryPath, copy: Copy) {
+  if ('reason' in copy) {
+    if (copy.reason === 'not-found') field.show(entry, undefined)
+    return copy
+  }
+  field.show(entry, copy.worktree)
+  return copy.worktree === undefined ? main : shows(copy.worktree)
+}
+
+/** Ein anderer fragt: Das Feld liest nur neu, was es schon zeigt. */
+function refreshed(field: Field, entry: EntryPath, copy: Copy, shown: AbsolutePath | undefined) {
+  if ('reason' in copy) return copy
+  if (copy.worktree === undefined) return main
+  if (copy.worktree !== shown) return { reason: 'not-visible' } as const
+  field.show(entry, copy.worktree)
+  return shows(copy.worktree)
 }
 
 export function ticketCopyHandlers({ services, ticketCopies }: TicketCopyHandlerParts) {
@@ -32,18 +59,12 @@ export function ticketCopyHandlers({ services, ticketCopies }: TicketCopyHandler
       if ('reason' in field) return field
       const entry = listedPath(ticket)
       if (entry === undefined) return { reason: 'not-found' }
-      const byWindow = isOwner(caller)
-      const shown = byWindow ? undefined : field.copyOf(entry)
-      if (!byWindow && shown === undefined) return { reason: 'not-visible' }
+      const shown = field.copyOf(entry)
+      if (!isOwner(caller) && shown === undefined) return { reason: 'not-visible' }
       const current = field.begin()
       const copy = await services.use('boardLookup', { caller, environment }, (lookup) => lookup.ticketCopy(ticket))
       if (!current()) return { ok: true, value: { outcome: 'stale', worktree: null } }
-      const worktree = 'reason' in copy ? undefined : copy.worktree
-      if ('reason' in copy && copy.reason !== 'not-found') return copy
-      if (!byWindow && worktree !== undefined && worktree !== shown) return { reason: 'not-visible' }
-      if (byWindow || worktree !== undefined) field.show(entry, worktree)
-      if ('reason' in copy) return { reason: 'not-found' }
-      return { ok: true, value: { outcome: worktree ? 'shown' : 'main', worktree: worktree ?? null } }
+      return isOwner(caller) ? turned(field, entry, copy) : refreshed(field, entry, copy, shown)
     }
   }
   return { 'board.show-ticket-copy': show } as const
