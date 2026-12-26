@@ -27,8 +27,8 @@
       "id": "codex",
       "title": "Codex",
       "updated": "2026-12-26T15:34:33Z",
-      "state": "angehalten",
-      "doing": "vorerst nicht erreichbar; der letzte gelieferte Teil von Paket 06 liegt im Fork"
+      "state": "arbeitet",
+      "doing": "liest sich in einer neuen Sitzung in der Cloud in Paket 06 ein: Session-Kern"
     },
     {
       "id": "uebertrag",
@@ -1788,11 +1788,11 @@
   ],
   "summary": {
     "updated": "2026-12-26T15:34:33Z",
-    "headline": "Gearbeitet wird vorerst nur im Fork: Codex und die lokale Sitzung sind nicht erreichbar.",
+    "headline": "Gearbeitet wird vorerst nur im Fork; ins Hauptprojekt geht nichts, bis die lokale Sitzung zurück ist.",
     "where": [
       "Paket 01 „Alle Systeme“ ist übernommen: Minimap läuft auch unter Windows ohne Fenster.",
       "Aus Paket 03 „Board und Workflows“ liegt eine große Teillieferung vor, die Prüfung läuft.",
-      "Paket 06 „Session-Kern“: Der erste Teil von Codex wird geprüft, danach baut die Umsetzung weiter.",
+      "Paket 06 „Session-Kern“: Der erste Teil wird geprüft, Codex baut in einer neuen Sitzung in der Cloud weiter.",
       "Gezählt wird erst, was im gemeinsamen Stand liegt. Die Teillieferungen stehen darum noch auf offen."
     ],
     "stuck": [
