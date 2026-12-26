@@ -46,6 +46,10 @@ Learnings, Probleme im Ablauf und Vorschläge, gesammelt während der Umsetzung.
 
 ### Codex
 
+- 26.12.: Nach bestandenem check:push wies GitHub die Cloud-Adresse mit GH007 ab. Vor dem ersten Commit die Noreply-Adresse des Kontos im Fork prüfen.
+
+- 26.12.: npm ci scheiterte beim Electron-Download in der Cloud. NODE_USE_ENV_PROXY=1 npm run postinstall holte ihn nach.
+
 - 26.12.: Die Entfernungsproben prüfen HEAD. Ein Lauf vor dem Commit prüfte noch die alten Imports und kostete mehrere Minuten. Erst lokal committen, dann die Probe starten.
 - 26.12.: Windows verweigerte in der Testsitzung OpenClipboard (Fehler 5) und Dateiverweise (EPERM). Vor langen Läufen die Rechte der Sitzung prüfen und im Ergebnis nennen.
 - 26.12.: Paket 01, Teillieferung d405421a56. Die gezielten E2E-Fälle dauerten 1,3 min. Eine Änderung der Electron-Hülle wählt alle 302 Fälle. Gezielte Läufe zuerst liefern, den vollständigen Lauf gesondert ausweisen.
