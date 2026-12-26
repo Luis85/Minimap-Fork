@@ -1,6 +1,6 @@
 /** Der Grund einer Ablehnung steht dort, wo der Nutzer gehandelt hat (native-pull-requests/29, REL-147). */
 import { flushPromises, type DOMWrapper } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import PullRequestsPage from '@src/renderer/src/components/pull-requests/PullRequestsPage.vue'
 import { usePullRequestsStore } from '@src/renderer/src/stores/pull-requests'
@@ -48,8 +48,16 @@ interface Setup {
 }
 async function page({ fields = {}, language = 'de', tab = 'overview' }: Setup = {}) {
   const item = { ...pr, ...fields }
-  const state: PrSnapshot = { items: [item], revision: 1, syncedAt: null, invalid: 0, login: 'Ada' }
-  const answer: { change: () => PrResult<PrSnapshot> } = { change: () => ({ reason: 'damaged' }) }
+  const state: PrSnapshot = {
+    items: [item, { ...pr, id: 'pr-pdf', title: 'PDF', branch: 'pdf' }],
+    revision: 1,
+    syncedAt: null,
+    invalid: 0,
+    login: 'Ada'
+  }
+  const answer: { change: () => PrResult<PrSnapshot> | Promise<PrResult<PrSnapshot>> } = {
+    change: () => ({ reason: 'damaged' })
+  }
   const api = createFakeApi()
   api.answer(pullRequests.list, () => ({ value: state }))
   api.answer(pullRequests.inspect, () => ({ value: inspection }))
@@ -91,6 +99,8 @@ function expectReason({ wrapper }: Page, place: Element, control: Element, text 
 }
 
 describe('Grund einer Ablehnung in der Einzelansicht', () => {
+  afterEach(() => vi.restoreAllMocks())
+
   it.each([
     ['de', 'damaged'],
     ['en', 'damaged'],
@@ -264,6 +274,95 @@ describe('Grund einer Ablehnung in der Einzelansicht', () => {
     await box.trigger('change')
     await flushPromises()
     expectReason(view, view.wrapper.get('.pr-schedule').element, box.element)
+  })
+
+  /** Der Grund steht einmal, im Kopf der Seite. */
+  const expectInHead = ({ wrapper }: Page, text: string) => {
+    expect(wrapper.findAll('[role=alert]').map((one) => one.text())).toEqual([text])
+    expect(wrapper.get('header ~ [role=alert]').element.closest('form, .pr-panel')).toBeNull()
+    expect(wrapper.find('.meta ~ [role=alert]').exists()).toBe(false)
+  }
+  /** Hält die nächste Antwort an, bis `answer` sie gibt. */
+  const held = (view: Page) => {
+    let answer!: (reply: PrResult<PrSnapshot>) => void
+    view.answer.change = () => new Promise<PrResult<PrSnapshot>>((resolve) => (answer = resolve))
+    return async (reason: PrReason) => {
+      answer({ reason })
+      await flushPromises()
+    }
+  }
+
+  it.each([
+    ['anderer Reiter', ({ store }: Page) => (store.tab = 'changes')],
+    ['zur Übersicht', ({ store }: Page) => store.showList()],
+    ['anderer Pull Request', ({ store }: Page) => store.open('pr-pdf')],
+    ['neuer Vergleich', ({ store }: Page) => (store.inspection = { ...inspection, head: 'neu' })]
+  ] as const)('ist die Stelle vor der Antwort weg (%s), steht der Grund im Kopf der Seite', async (_, leave) => {
+    const view = await page()
+    const answer = held(view)
+    await view.press(view.button(words.publish))
+    await view.press(view.wrapper.get('.pr-panel .primary'))
+    leave(view)
+    await flushPromises()
+    await answer('offline')
+    expectInHead(view, words.errors.offline)
+  })
+
+  it('der Stern beim Wechsel zu einem anderen Pull Request: Der Grund steht nicht bei dem', async () => {
+    const view = await page()
+    const answer = held(view)
+    await view.press(view.wrapper.get(`[aria-label="${words.favorite}"]`))
+    view.store.open('pr-pdf')
+    await flushPromises()
+    await answer('damaged')
+    expectInHead(view, words.errors.damaged)
+  })
+
+  it('Text: „Abbrechen“ vor und nach der Antwort verliert den Grund nicht, ein neues Formular zeigt keinen alten', async () => {
+    const view = await page()
+    const answer = held(view)
+    for (const early of [true, false]) {
+      await view.press(view.button(words.change))
+      const form = view.wrapper.get('form:has(input[maxlength="512"][required])')
+      await view.press(view.button(words.save, form))
+      if (!early) await answer('damaged')
+      await view.press(view.button(words.cancel, form))
+      if (early) await answer('damaged')
+      expectInHead(view, words.errors.damaged)
+      await view.press(view.button(words.change))
+      expectInHead(view, words.errors.damaged)
+      await view.press(view.button(words.cancel, view.wrapper.get('form:has(input[maxlength="512"][required])')))
+    }
+  })
+
+  it('ein gelesener Grund geht beim Wechsel zu einem anderen Pull Request nicht mit', async () => {
+    const view = await page()
+    await view.press(view.wrapper.get(`[aria-label="${words.favorite}"]`))
+    view.store.open('pr-pdf')
+    await flushPromises()
+    expect(view.wrapper.find('[role=alert]').exists()).toBe(false)
+  })
+
+  it('rückt den Grund ins Bild, außer der Nutzer tippt schon woanders', async () => {
+    const view = await page()
+    const shown: Element[] = []
+    vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(function (this: Element) {
+      shown.push(this)
+    })
+    const publish = async (elsewhere: boolean) => {
+      const answer = held(view)
+      await view.press(view.wrapper.get('.pr-panel .primary'))
+      const field = view.wrapper.get<HTMLInputElement>('details form input')
+      if (elsewhere) field.element.focus()
+      await answer('offline')
+      if (elsewhere) expect(document.activeElement).toBe(field.element)
+    }
+    await view.press(view.button(words.publish))
+    await publish(false)
+    expect(shown).toEqual([view.wrapper.get('.pr-panel [role=alert]').element])
+    await publish(true)
+    expect(shown).toHaveLength(1)
+    expect(view.wrapper.get('.pr-panel [role=alert]').text()).toBe(words.errors.offline)
   })
 
   it('Zufall: Nach jeder Folge von Ablehnungen steht nur der letzte Grund', async () => {
