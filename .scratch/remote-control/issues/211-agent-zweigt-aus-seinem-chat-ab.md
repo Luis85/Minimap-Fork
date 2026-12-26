@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Meldung: FB-014 · Verwandt: 67, 70, 127, sessions/73, sessions/90 (zieht daraus nur das Abzweigen des eigenen Chats vor)
 
@@ -46,7 +46,11 @@ Der Nutzer am 26.12.2026: „eine chat agent soll auch in der Lage sein eine ses
 - [ ] Die Beschreibung des Werkzeugs sagt, wofür es gedacht ist (größere, abgeschlossene Aufgaben) und dass die Aufgabe alles Nötige aus dem laufenden Auftrag enthalten muss.
   - Prüfung: review · Durchsicht
 
+- [ ] Der Zweig arbeitet in einem eigenen Worktree. Lässt sich keiner anlegen, startet nichts, und der Agent bekommt den Grund.
+  - Prüfung: critical · Unit-Test
+
 ## Comments
 
 - 26.12.2026, Feedback: Annahmen, vom Nutzer nicht bestätigt: die Frage vor dem Start, höchstens drei Zweige zugleich und keine Zweige von Zweigen. Die Grenzen schützen vor Kettenstarts, Kosten und vollem Speicher.
 - 26.12.2026, Feedback: Nicht enthalten: Das Ergebnis geht nicht von selbst an den Ursprung zurück. Ob der Zweig einen eigenen Worktree bekommt, ist bei der Freigabe zu klären; ohne ihn schreiben zwei Chats im selben Ordner.
+- 26.12.2026, Projektleitung: Vom Nutzer entschieden: Der Zweig bekommt einen eigenen Worktree. Ticket freigegeben, nach 212.

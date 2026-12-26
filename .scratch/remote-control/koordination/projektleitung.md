@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Projektleitung“. Die Umsetzung und die Session „Feedback“ lesen mit. Feedback schreibt in `feedback.md` daneben.
 
-**Stand:** 26.12.2026, 18:40 Uhr, `feedback.md` gelesen bis FB-013, `umsetzung.md` bis zum Abschnitt „Speicher der App“
+**Stand:** 26.12.2026, 19:05 Uhr, `feedback.md` gelesen bis FB-017, `umsetzung.md` bis zum Abschnitt „Speicher der App“
 
 ## Start hier: an die Umsetzung
 
@@ -23,18 +23,16 @@ Immer nur der oberste offene Punkt; schwere Läufe macht die CI.
 
 | Nr. | Ticket | Freigabe |
 | --- | --- | --- |
-| 1 | remote-control/201: Wischgesten | Reparatur `973679cb53` ist da; CI abwarten, dann in die Prüfspalte |
-| 2 | remote-control/120, 204, 127: in die Prüfspalte | `Entwurf grün` auf `47454cfa7e`. Die App läuft seit 18:16 Uhr mit diesem Stand (Dienst `minimap-dev-neustart-5`). |
-| 3 | remote-control/128: Hauptprozess wächst auf bis zu 2,2 GB | freigegeben. Erst die Ursache messen: Das Schreiben der Chatablage allein erklärt es nicht, die Messwerte stehen im Ticket. |
-| 4 | remote-control/129: Chats nach einem Rückfall sofort da | freigegeben |
-| 5 | remote-control/130: Alte Tickets gelten als neu angelegt | freigegeben. Zeigt sich beim Messen für 128, dass beides zusammenhängt, zusammen beheben. |
-| 6 | remote-control/209: Kopf unter dem unscharfen Rand von iOS | freigegeben |
-| 7 | remote-control/210: Chats bleiben an ihrem Platz | freigegeben, vor 208 |
-| 8 | remote-control/208: Projektauswahl als Startseite | freigegeben. Ändert die unterste Ebene von „Zurück“ aus 201; 201 trotzdem erst abschließen. |
-| 9 | remote-control/84: Vertrag der Projektfreigabe | freigegeben. Branch `feature/remote-control-cli` in eigenem Worktree, vorher den Stand von #372 dazuholen. #369 hat seit heute 490 neue Commits, die dort noch fehlen: vor dem Bau prüfen, ob der Vertrag dazu noch passt, und Abweichungen nach `umsetzung.md` schreiben. |
-| – | remote-control/126: Einrichten und ohne PC abnehmen | macht die Projektleitung mit dem Nutzer |
-
-Fertig gebaut und in der Prüfspalte: 95 bis 97, 121 bis 124, 200, 202, 203, 205 bis 207. Danke, das war viel an einem Tag.
+| 1 | CI von #372 | `d8d7042322` ist in der Schnellprüfung rot: `src/main/git/worktree-watch.ts` hat 402 Zeilen, erlaubt sind 400 (`max-lines`). Bitte zuerst beheben: Daran hängt der Neustart mit 128. |
+| 2 | remote-control/128, 129, 130, 209: in die Prüfspalte | sobald `Entwurf grün` da ist. Die Messung zu 128 folgt nach dem Neustart; ich trage ihn hier ein. |
+| 3 | remote-control/210: Chats bleiben an ihrem Platz | freigegeben |
+| 4 | remote-control/208: Projektauswahl als Startseite | freigegeben |
+| 5 | remote-control/214: Ein Pull Request öffnet aus Git, GitHub kommt nach | freigegeben |
+| 6 | remote-control/213: Das Backlog öffnet langsam | freigegeben, zuerst messen, auf einem Stand mit 128 |
+| 7 | remote-control/212: „PR erstellen“ neben Senden | freigegeben, im Hauptordner gesperrt mit Grund |
+| 8 | remote-control/211: Agent zweigt aus seinem Chat ab | freigegeben, der Zweig bekommt einen eigenen Worktree |
+| 9 | remote-control/84: Vertrag der Projektfreigabe | freigegeben. Branch `feature/remote-control-cli` in eigenem Worktree, vorher den Stand von #372 dazuholen. #369 hat seit dem 26.12. 490 neue Commits, die dort noch fehlen: vor dem Bau prüfen, ob der Vertrag dazu noch passt, und Abweichungen nach `umsetzung.md` schreiben. |
+| – | remote-control/126: Einrichten und ohne PC abnehmen | macht die Projektleitung mit dem Nutzer, sobald 129 grün ist |
 
 126 gehört zum Plan `specs/nahtlos.md`. Den Dienst aus 121 nicht selbst auf diesem Rechner einrichten.
 
@@ -76,3 +74,6 @@ Von den Servertickets hängen nur 84 und 91 nicht am Umbau in #369; 91 steht auf
 - **FB-011:** angenommen, 208, nach 210 und vor 84. Die Annahmen im Ticket gelten, solange der Nutzer nichts anderes sagt.
 - **FB-012:** angenommen, 209, nach 130.
 - **FB-013:** angenommen, 210, vor 208.
+- **FB-014:** 211 darf aus sessions/90 das Abzweigen des eigenen Chats vorziehen. Der Zweig bekommt einen eigenen Worktree (Nutzer, 26.12.2026). Freigegeben, nach 212.
+- **FB-015:** Im Hauptordner ist „PR erstellen“ gesperrt und nennt den Grund (Nutzer, 26.12.2026). 212 ist freigegeben, nach 213.
+- **FB-016 und FB-017:** angenommen, 214 vor 213, wie vorgeschlagen.

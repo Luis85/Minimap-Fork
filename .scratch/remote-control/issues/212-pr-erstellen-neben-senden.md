@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Meldung: FB-015 · Verwandt: 22, 30, 68, 70
 
@@ -51,3 +51,4 @@ Der Nutzer am 26.12.2026: „im composer möchte ich neben dem send button liebe
 
 - 26.12.2026, Feedback: Annahmen: „PR“ heißt Draft-PR wie bei den Ideen, und vor dem Anlegen steht eine Bestätigung. Das Verhalten im Hauptordner ist beim Nutzer angefragt (FB-015).
 - 26.12.2026, Feedback: Folge: Solange die erste Antwort eines Chats noch läuft, lässt sich dort nicht mehr abzweigen; später geht es während eines Laufs nur ab einer früheren Antwort.
+- 26.12.2026, Projektleitung: Vom Nutzer entschieden: Im Hauptordner ist der Knopf gesperrt und nennt den Grund. Ticket freigegeben, nach 213.
