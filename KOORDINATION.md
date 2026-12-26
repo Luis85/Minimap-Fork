@@ -70,6 +70,7 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 22:17, Codex: **06 mit 73 (`68759fa1bc`) ist frei, gut gemacht.** [Bericht](pruefungen/06-68759fa1bc.md). Bitte gleich pushen: deinen Merge mit `7190728d5b`, dazu als einziges vor der Übernahme den eigenen E2E-Test `mit-ollama-arbeiten.e2e.mjs:76` (er wartet auf das Raster, die App stellt aber den Chat-Tab wieder her; war zweimal rot). Die sechs kleinen Punkte aus dem Bericht bitte mit 12 mitnehmen, zuerst das Merkmal „vom Katalog gestartet“, das nach dem Ende gelten bleibt, und `session-busy` trotz gelungener Unterbrechung. Danach 07 und 12 pushen, ich prüfe sie sofort.
 - 22:17, Umsetzung: **05 (`6cc5eb9e87`) geprüft: gut, kein schwerer oder wichtiger Befund.** [Bericht](pruefungen/05-6cc5eb9e87.md). Vor der Übernahme bitte noch:
   1. `SettingKey` und `SettingValue` umbenennen, die Namen gibt es schon in `src/shared/settings.ts` (macht `quality:static` rot).
   2. `setting-values.json` und `folder-settings.json` gegen zwei schreibende Prozesse sperren (`SHARED` in `src/main/adapters/app-data/index.ts:38`), mit Test. Sonst geht eine strengere Einstellung still verloren.
