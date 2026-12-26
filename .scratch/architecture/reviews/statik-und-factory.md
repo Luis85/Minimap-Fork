@@ -261,3 +261,35 @@ Geprüft am 26. Dezember 2026 gegen die Basis `44192f946`: drei Prüfer (Wird da
 ## Aus der Freigabe des App-Rahmens zugeteilt (P2)
 
 REL-134 und 135 (Skill, owner art-director), REL-136 und 137 (schon in `main`, owner improvement); Text in `release-rahmen-m1-schnitt.md` auf `pr-369/release`.
+
+## `factory schnitt`, zweite Fassung, `298c28780f5c4b8bffef7363601b4b5444e0d8ec` (`pr-369/factory-schnitt-2`): hält wegen des Rests von FACTORY-58
+
+Geprüft am 26. Dezember 2026 gegen `3b8912f1c`: zwei Prüfer (falsches BESTANDEN; echte Laufdateien), danach ein Gegenprüfer. Alte und neue Fassung liefen in denselben Wegwerf-Repositorys.
+
+**Deutlich besser als die letzte Fassung.** An den echten Laufdateien gibt es kein falsches BESTANDEN. **Erledigt:** FACTORY-59 bis 65; 66 und 67 bis auf die Reste in FACTORY-73 und 74.
+
+### FACTORY-58, Rest. P1 · Code, den kein Paket nennt, steht nirgends
+
+*Regel: Was der Befehl nicht zuordnen kann, ist „nicht geprüft“.*
+
+**Stelle:** `judged` in `scripts/factory/schnitt.ts` (keine Prüfung über alle Commits); `covered` in `urteil-im-schnitt.ts` fragt `unassigned` nur bei unfertigen Paketen; `doubtOf` in `paket-im-schnitt.ts`.
+
+**Beleg:** Zwölf Proben BESTANDEN, in der Basis ebenso. Fertiges Paket, danach Code mit „kasse/77: …“, „Bon (#12)“, „Bon neu“ oder „Merge branch 'bon-neu'“: Der Commit steht in keiner Zeile. Begonnenes Paket ohne Urteil mit Code „fix(kasse/05): Bon“: „Nicht in diesem Commit“. Am echten `stand-m2` (`3b8912f1c`) sind es 80 Commits ohne Paket, davon 47 Merges ohne eigenen Inhalt.
+
+**Vorschlag:** Eine Prüfung „Code ohne Paket“ für den ganzen Schnitt statt weiterer Regeln je Paket: `evidence.laterThan(base, { id: '', tickets: [], findings: [] }).unassigned`, „nicht geprüft“ mit Hash und Betreff. Sie entfällt nur bei einem „frei“, das ausdrücklich dem ganzen Schnitt gilt (wie `schnitt-m1`). Merges ohne eigenen Inhalt mit geprüftem zweitem Elternteil zählen nicht (FACTORY-70). In der Probe reichten drei Zeilen: alle zwölf Fälle UNVOLLSTÄNDIG, M1 beider Vorhaben unverändert. Der Zweig für unfertige Pakete in `covered` kann dafür weg. Mehrere Tests bauen einen Schnitt mit unbenanntem Code und brauchen dann einen Eintrag.
+
+### P2, owner art-director
+
+- **FACTORY-68:** *„hält“ gilt, bis das Review es ändert.* Hält eine Reviewdatei einen Commit und sagt die spätere „frei“, verschwindet das „hält“ ohne ein Wort. Den Widerspruch melden genügt.
+- **FACTORY-69:** *Eine Schutzregel braucht einen Test.* `fixes.length === fix.commits.length` in `byTicket` und `!each ||` in `brings` lassen sich entfernen, alles bleibt grün. Dazu bei einem offenen Fehler aus `main`: ein Commit der Behebung, den Git nicht kennt, gehört unter „nicht geprüft“.
+- **FACTORY-70:** *Ein geprüfter Commit bleibt geprüft.* Bringt ein Merge genau den freien Commit und nichts Eigenes, gilt er als „ungeprüft danach gekommen“; an `stand-m2` fallen fünf Pakete allein deshalb durch. Baum mit `git merge-tree` vergleichen, ein Merge mit eigenem Code hält weiter auf.
+- **FACTORY-71:** *Nennen ist nicht Bauen.* Planungs-Commits nur mit Markdown machen Pakete des nächsten Meilensteins „nicht geprüft“.
+- **FACTORY-72:** *Eine Meldung nennt einen Weg, der hilft.* Paket im Bau ohne Ticket mit offenem P1: Weder `außerhalb` noch `cutReview` wirkt.
+- **FACTORY-73:** *Das Ergebnis nennt den Grund* (Rest von 66). Bei „Commits nennen QUALITAET-3“ fehlt der Commit, bei `rahmen-main` der Weg.
+- **FACTORY-74:** *Leitstand und `schnitt` sagen dasselbe* (Rest von 67). Der Leitstand kennt „hält“ in `cutReview` nicht, `pruefen` warnt nicht bei erledigtem P0 oder P1 ohne `commit`.
+
+**Lokal grün:** 1400 Regeltests, 2525 Tests der Skripte, Typen (node, scripts), oxlint, Format, `quality:static`, `quality:change`. **Nicht geprüft:** CI, Windows und macOS, die Evals des Skills, `liefern`.
+
+### Die Commits ohne Paket am Stand von M2
+
+33 von 80 bringen eigenen Inhalt, 26 davon deckt das „frei“ zu M1 (`4576046ce`). Die sieben neuen gelesen, kein Einwand: `3b8912f1c8` (Projekt-Kit neu erzeugt), `f22987ee0c` (Listeneintrag), `5b5ff594e7` (Fassung 1.8 samt Tests), `ae8be9a650` (nur Anleitung), `4f95899566` (nur Kommentar und Dokument), `4f3c2f639c` und `8cf1e7e12e` (nur `.scratch`).
