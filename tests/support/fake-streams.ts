@@ -11,10 +11,11 @@ import {
   boardWatchMap,
   boardWatchTemplates
 } from '../../src/shared/agent-api/operations/watch-the-board'
+import { gitWatchRequirement } from '../../src/shared/plugins/git/operations'
 import { operationStreams } from '../../src/shared/contract/operation-streams'
 import type { FakeTransport } from './fake-transport'
 
-const operations = [boardWatch, boardWatchConfig, boardWatchTemplates, boardWatchMap] as const
+const operations = [boardWatch, boardWatchConfig, boardWatchTemplates, boardWatchMap, gitWatchRequirement] as const
 type Streams = (typeof operations)[number]
 type StreamId = Streams['id']
 type Of<Id extends StreamId> = Extract<Streams, { id: Id }>

@@ -165,7 +165,19 @@ const WITHOUT_TOOL = [
   'project-kit.status',
   'project-kit.preview',
   'project-kit.write',
-  'project-kit.remove'
+  'project-kit.remove',
+  'git.working-state',
+  'git.history',
+  'git.show-commit',
+  'git.diff',
+  'git.compare',
+  'git.inspect',
+  'git.stashes',
+  'git.stash-files',
+  'git.sync-info',
+  'git.branches',
+  'git.discard-preview',
+  'git.sessions-in-folder'
 ]
 
 const ownRun: Caller = {

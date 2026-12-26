@@ -1,6 +1,6 @@
-import { mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readdir, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { tryFileSymlink } from '@tests/file-symlink'
 import { nodeGitFiles } from '@src/main/adapters/node-files/git-files'
@@ -123,6 +123,22 @@ describe('nodeGitFiles für die Vorbereitung eines Worktrees (worktree-managemen
     expect(await nodeGitFiles.readTextInside!(repo, 'sub/ok.txt', 1024)).toBe('inhalt')
     expect(await nodeGitFiles.readTextInside!(repo, 'ausbruch/geheim.txt', 1024)).toBeUndefined()
     expect(await nodeGitFiles.readTextInside!(repo, '../draussen/geheim.txt', 1024)).toBeUndefined()
+  })
+
+  it('readTextInside fragt für einen Agenten nach dem wirklichen Ort und liest nichts Gesperrtes (git/08)', async () => {
+    const repo = join(await realpath(root), 'repo')
+    const data = join(repo, 'daten')
+    await mkdir(data, { recursive: true })
+    await writeFile(join(data, 'schluessel'), 'geheim')
+    await writeFile(join(repo, 'ok.txt'), 'inhalt')
+    await symlink(data, join(repo, 'umweg'), 'junction')
+    // Die Tür fragt unter Linux nach dem offenen Ordner (`/proc/self/fd`); wie die echte Regel zählt sein wirklicher Ort.
+    const closed = async (path: string) => (await realpath(dirname(path))).startsWith(data)
+    const seen = nodeGitFiles.guarded!(closed) as typeof nodeGitFiles
+    expect(await seen.readTextInside!(repo, 'ok.txt', 1024)).toBe('inhalt')
+    expect(await seen.readTextInside!(repo, 'daten/schluessel', 1024)).toBeUndefined()
+    expect(await seen.readTextInside!(repo, 'umweg/schluessel', 1024)).toBeUndefined()
+    expect(await seen.readTextInside!(repo, '../repo/ok.txt', 1024)).toBeUndefined()
   })
 })
 

@@ -5,6 +5,7 @@ import { probe, untouchable, type ProbeEntry } from '@tests/files/data-folder-pr
 import { complete, gaps, only } from '@tests/files/data-folder-lines'
 const LIMIT = { timeout: 60_000 }
 const nowhere = (touched: string[]) => untouchable<EnvironmentFiles>('files', touched)
+import { gitOperations } from '@src/shared/plugins/git/operations'
 import { interactionOperations } from '@src/shared/plugins/interactions/operations'
 import { app, content, type Id } from './operations.testutil'
 import { INTERACTION_ROWS, type InteractionRun } from './interaction-rows'
@@ -18,7 +19,7 @@ it('die Operationen des Katalogs', () => {
     linesOf(id, toJsonSchema(input, { errorMode: 'ignore' }))
   )
   expect(gaps(wanted, INTERACTION_ROWS)).toEqual(complete)
-  expect(AGENT_OPERATIONS).toEqual([...KERNEL_OPERATIONS, ...interactionOperations])
+  expect(AGENT_OPERATIONS).toEqual([...KERNEL_OPERATIONS, ...gitOperations, ...interactionOperations])
 })
 
 it.each(Object.entries(INTERACTION_ROWS).filter(([, row]) => row.files === 'none'))('%s', LIMIT, async (line, row) => {

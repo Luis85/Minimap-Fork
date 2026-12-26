@@ -327,10 +327,11 @@ export function createSampleTransport(view: WebView, language: 'de' | 'en' = 'de
   /** Der Zähler der Stände, wie ihn der Hauptprozess mitgibt (architecture/82). */
   let revision = 0
   answer(app.claudeStatus, same({ state: 'ok' }))
-  answer(contract.gitActions.requirement, () => ({
-    installation: { state: 'ready', file: '/usr/bin/git', version: '2.48.1' },
-    repository: view === 'start' ? 'unchecked' : 'ready'
-  }))
+  const requirement = () => ({
+    installation: { state: 'ready' as const, file: '/usr/bin/git', version: '2.48.1' },
+    repository: view === 'start' ? ('unchecked' as const) : ('ready' as const)
+  })
+  answer(contract.gitActions.requirement, requirement)
   answer(app.recheckClaude, same({ state: 'ok' }))
   const okProviders = {
     state: 'ok' as const,
@@ -380,6 +381,7 @@ export function createSampleTransport(view: WebView, language: 'de' | 'en' = 'de
   answer(terminal.showElsewhere, same(false))
   answer(setup.status, same(status))
   const streams = fakeStreams(fake)
+  streams.stream('git.watch-requirement', requirement)
   answer(contract.projectMap.plans, () => ({ plans: [] }))
   streams.stream('board.watch-map', ({ days }) =>
     projectGraph({

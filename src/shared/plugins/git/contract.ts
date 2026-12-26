@@ -1,11 +1,14 @@
 /**
- * Die Daten der Kern-Erweiterung `git` samt ihrem Vertrag, für Haupt, Preload und `src/shared/contract/index.ts`.
+ * Die Daten der Kern-Erweiterung `git` samt ihrem Vertrag und ihren Operationen der Agenten-API (git/08), für Haupt, Preload und `src/shared/contract/index.ts`.
  * Getrennt von `./index.ts`, damit die Schemas nicht im Einstieg der Oberfläche landen (`npm run budget`).
  */
 import { git } from '../../contract/git'
 import { gitActions } from '../../contract/git-actions'
 import { gitBar } from '../../contract/git-bar'
-import { withContract } from '../define'
+import { definePlugin, withContract } from '../define'
 import { gitPlugin } from './index'
+import { gitOperations } from './operations'
 
-export const gitWithContract = withContract(gitPlugin, { git, gitActions, gitBar })
+const plugin = definePlugin({ ...gitPlugin, operations: gitOperations })
+
+export const gitWithContract = withContract(plugin, { git, gitActions, gitBar })

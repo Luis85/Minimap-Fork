@@ -2,7 +2,8 @@
 import { computed, onMounted, onScopeDispose, ref, shallowRef } from 'vue'
 import type { GitRequirement } from '../../../../shared/git/git-requirement'
 import { gitMinimum } from '../../../../shared/git/git-version'
-import { api } from '../../app/api'
+import type { gitWatchRequirement } from '../../../../shared/plugins/git/operations'
+import { followStream } from '../../app/follow-stream'
 import { useDomEvent } from '../../composables/use-dom-event'
 import { useStartMessages } from '../../composables/use-start-i18n'
 
@@ -26,33 +27,35 @@ const label = computed(() => {
   if (failed.value || !git) return words.value.failed
   return [words.value[git.state], git.version].filter(Boolean).join(' ')
 })
-let revision = 0
-onScopeDispose(
-  api.gitActions.onInstallationChanged((value) => {
-    revision++
-    status.value = { installation: value, repository: 'unchecked' }
-    failed.value = false
-    if (!checking.value) void check()
-  })
-)
+let leave = (): void => undefined
+onScopeDispose(() => leave())
 
-async function check(refresh = false) {
+function show(value: GitRequirement): void {
+  status.value = value
+  failed.value = false
+  checking.value = false
+}
+
+/** Folgt Installation und Repository (`git.watch-requirement`) neu; `refresh` sucht Git noch einmal. */
+function check(refresh = false): void {
   if (checking.value) return
   checking.value = true
-  const started = revision
-  try {
-    const result = await api.gitActions.requirement({ refresh })
-    if (started === revision) status.value = result
-    failed.value = false
-  } catch {
-    failed.value = true
-  } finally {
-    checking.value = false
-    if (started !== revision) void check()
-  }
+  leave()
+  leave = followStream<typeof gitWatchRequirement>(
+    'git.watch-requirement',
+    { refresh },
+    {
+      snapshot: show,
+      change: show,
+      failed() {
+        failed.value = true
+        checking.value = false
+      }
+    }
+  )
 }
-onMounted(() => void check())
-useDomEvent('window', 'focus', () => void check())
+onMounted(() => check())
+useDomEvent('window', 'focus', () => check())
 </script>
 
 <template>

@@ -4,7 +4,6 @@ export { synchronize, reachable, mainFolder } from './autopilot-sync'
 export { advanceOwned } from './advance-owned'
 export { acceptedReview } from './file-review'
 export { readMarkdownHead } from './markdown-head'
-export { inspectRepository } from './git-requirement'
 export { createNativeFolders } from './native-folders'
 export { readSettledCheckout } from './branch'
 export { createBranchWatch, type BranchWatch } from './branch-watch'
@@ -19,16 +18,5 @@ export { createPrepareAgain } from './prepare-again'
 export { createGitActions, type GitAuthorization } from './git-actions'
 export { createCommitSuggest } from './commit-suggest'
 export { gitInbox, gitWorkflow } from './port-commands'
-export {
-  readBranches,
-  readCommit,
-  readHistory,
-  readInspection,
-  readComparison,
-  readPatch,
-  readStashes,
-  readStashFiles,
-  readSyncInfo,
-  readWorkingState,
-  type GitBarSources
-} from './git-bar'
+export { createGitReading, type GitReading, type GitReadings } from './git-reading'
+export type { Answer } from './git-bar-sources'

@@ -1,6 +1,7 @@
 /**
  * Vertrag für die Git-Leiste (git/06, ADR 0022): nur Anfragen, die lesen. Was
- * sich ändert, meldet schon `git.checkout`; die Leiste fragt dann neu.
+ * sich ändert, meldet schon `git.checkout`; die Leiste fragt dann neu. Jeder Eintrag ruft seine Operation `git.*` am
+ * Tor (git/08); Eingabe und Wert teilen sich beide hier.
  */
 import * as v from 'valibot'
 import { historyScope, inspection, comparison } from '../git/explore'
@@ -24,7 +25,7 @@ const from = v.nullable(filledPath)
 
 const failed = v.object({ ok: v.literal(false), reason: v.picklist(GIT_BAR_REASONS) })
 
-const workingState = schemaOf<WorkingState>()(
+export const workingState = schemaOf<WorkingState>()(
   v.object({
     mergeSubject: v.exactOptional(v.string()),
     rebasePause: v.exactOptional(v.object({ split: v.boolean(), stamp: v.string() })),
@@ -56,7 +57,7 @@ const historyCommit = schemaOf<HistoryCommit>()(
   })
 )
 
-const history = schemaOf<History>()(
+export const history = schemaOf<History>()(
   v.object({
     line: v.array(
       v.object({
@@ -68,7 +69,7 @@ const history = schemaOf<History>()(
   })
 )
 
-const commitDetails = schemaOf<CommitDetails>()(
+export const commitDetails = schemaOf<CommitDetails>()(
   v.object({
     hash: v.string(),
     parents: v.array(v.string()),
@@ -90,7 +91,7 @@ const commitDetails = schemaOf<CommitDetails>()(
 )
 
 const proof = v.exactOptional(v.pipe(v.string(), v.regex(/^[a-f0-9]{64}$/)))
-const stash = schemaOf<Stash>()(
+export const stash = schemaOf<Stash>()(
   v.object({
     index: count,
     proof,
@@ -102,7 +103,7 @@ const stash = schemaOf<Stash>()(
   })
 )
 
-const stashFiles = schemaOf<StashFiles>()(
+export const stashFiles = schemaOf<StashFiles>()(
   v.object({
     files: v.array(v.object({ ...commitDetails.entries.files.item.entries, untracked: v.boolean() })),
     fileCount: count
@@ -132,7 +133,7 @@ const remoteBranch = schemaOf<RemoteBranchInfo>()(
   })
 )
 
-const branchesInfo = schemaOf<BranchesInfo>()(
+export const branchesInfo = schemaOf<BranchesInfo>()(
   v.object({
     local: v.array(localBranch),
     remote: v.array(remoteBranch),
@@ -140,6 +141,39 @@ const branchesInfo = schemaOf<BranchesInfo>()(
     defaultRemote: v.nullable(v.string())
   })
 )
+
+/** Zwei Stände im Vergleich; `patch` nur zu einer genannten Datei. */
+export const comparisonResult = v.object({
+  base: hash,
+  tip: hash,
+  files: commitDetails.entries.files,
+  fileCount: count,
+  patch: v.string(),
+  truncated: v.boolean()
+})
+
+export const inspectionText = v.object({
+  text: v.string(),
+  truncated: v.boolean(),
+  entry: v.exactOptional(filledPath)
+})
+
+export const patchText = v.object({ patch: v.string(), truncated: v.boolean() })
+
+export const syncInfo = schemaOf<GitSyncInfo>()(
+  v.object({
+    fetchedAt: v.nullable(time),
+    remotes: v.array(v.string()),
+    shallow: v.exactOptional(v.literal(true))
+  })
+)
+
+export const historyQuery = v.object({
+  scope: v.exactOptional(historyScope),
+  count: v.optional(v.pipe(count, v.minValue(1), v.maxValue(MAX_HISTORY_COMMITS)), HISTORY_PAGE)
+})
+export const stashQuery = v.object({ hash, untracked: v.nullable(hash) })
+export const commitQuery = v.object({ hash })
 
 /** Welcher Diff: eine Datei eines Commits, im Arbeitsordner oder in einem Stash. */
 export const gitDiffTarget = schemaOf<GitDiffTarget>()(
@@ -153,26 +187,12 @@ export const gitDiffTarget = schemaOf<GitDiffTarget>()(
 export const gitBar = {
   compare: request('git-bar.compare', {
     in: comparison,
-    out: v.variant('ok', [
-      v.object({
-        ok: v.literal(true),
-        base: hash,
-        tip: hash,
-        files: commitDetails.entries.files,
-        fileCount: count,
-        patch: v.string(),
-        truncated: v.boolean()
-      }),
-      failed
-    ]),
+    out: v.variant('ok', [v.object({ ok: v.literal(true), ...comparisonResult.entries }), failed]),
     reads: true
   }),
   inspect: request('git-bar.inspect', {
     in: inspection,
-    out: v.variant('ok', [
-      v.object({ ok: v.literal(true), text: v.string(), truncated: v.boolean(), entry: v.exactOptional(filledPath) }),
-      failed
-    ]),
+    out: v.variant('ok', [v.object({ ok: v.literal(true), ...inspectionText.entries }), failed]),
     reads: true
   }),
   /** Branch, Upstream und die Dateien im Arbeitsordner („Änderungen“). */
@@ -186,23 +206,20 @@ export const gitBar = {
    * was er hereinholte (höchstens `MAX_MERGED_COMMITS`, mit der Zahl aller).
    */
   history: request('git-bar.history', {
-    in: v.object({
-      scope: v.exactOptional(historyScope),
-      count: v.optional(v.pipe(count, v.minValue(1), v.maxValue(MAX_HISTORY_COMMITS)), HISTORY_PAGE)
-    }),
+    in: historyQuery,
     out: v.variant('ok', [v.object({ ok: v.literal(true), ...history.entries }), failed]),
     reads: true
   }),
   /** Nachricht, Autor, Zeit und Dateien eines Commits. */
   commit: request('git-bar.commit', {
-    in: v.object({ hash }),
+    in: commitQuery,
     out: v.variant('ok', [v.object({ ok: v.literal(true), ...commitDetails.entries }), failed]),
     reads: true
   }),
   /** Der Text des Diffs einer Datei; `truncated`, wenn er gekürzt ist. */
   diff: request('git-bar.diff', {
     in: gitDiffTarget,
-    out: v.variant('ok', [v.object({ ok: v.literal(true), patch: v.string(), truncated: v.boolean() }), failed]),
+    out: v.variant('ok', [v.object({ ok: v.literal(true), ...patchText.entries }), failed]),
     reads: true
   }),
   /** Die Stashes, neueste zuerst (git-integration/10). */
@@ -213,26 +230,14 @@ export const gitBar = {
   }),
   /** Die Dateien eines Stashes; `untracked` sein Commit der nicht verfolgten Dateien. */
   stashFiles: request('git-bar.stash-files', {
-    in: v.object({ hash, untracked: v.nullable(hash) }),
+    in: stashQuery,
     out: v.variant('ok', [v.object({ ok: v.literal(true), ...stashFiles.entries }), failed]),
     reads: true
   }),
   /** Zeitpunkt des letzten Fetch (`FETCH_HEAD`) und bekannte Remotes aus `.git/config` (git-integration/08). */
   syncInfo: request('git-bar.sync-info', {
     in: none,
-    out: v.variant('ok', [
-      v.object({
-        ok: v.literal(true),
-        ...schemaOf<GitSyncInfo>()(
-          v.object({
-            fetchedAt: v.nullable(time),
-            remotes: v.array(v.string()),
-            shallow: v.exactOptional(v.literal(true))
-          })
-        ).entries
-      }),
-      failed
-    ]),
+    out: v.variant('ok', [v.object({ ok: v.literal(true), ...syncInfo.entries }), failed]),
     reads: true
   }),
   /** Lokale Branches und Branches auf `origin` (Stand des letzten Fetch, git-integration/11). */

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import table from '@fixtures/git/stashes.json'
-import { readPatch, readStashes, readStashFiles, type GitBarSources } from '@src/main/git/git-bar'
+import { readPatch, readStashes, readStashFiles } from '@src/main/git/git-bar'
+import type { GitBarSources } from '@src/main/git/git-bar-sources'
 import type { GitRun } from '@src/main/ports/git-cli'
 import type { GitFiles } from '@src/main/ports/git-files'
 import { fakeGitCli, gitOutput } from '@tests/fakes/git-cli'

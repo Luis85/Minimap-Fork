@@ -10,7 +10,8 @@ import { gitAssembly } from '@tests/git/real-git'
 import { standaloneGitInbox } from '@src/main/ipc/plugins/git-inbox'
 import { testGitMain } from './test-git-main'
 import { mainPlugins } from '@src/main/ipc/plugins'
-import { bindGit } from '@src/main/ipc/plugins/git'
+import { gitMain } from '@src/main/ipc/plugins/git'
+import { SealedGit } from '@src/main/ipc/plugins/git/service'
 import { absolutePath } from '@src/shared/brands'
 import { git } from '@src/shared/contract/git'
 import { gitBar } from '@src/shared/contract/git-bar'
@@ -32,7 +33,7 @@ function setUp({ gitCli = {}, gitFiles = {}, ...overrides }: Record<string, unkn
     setupApprovals: approvals,
     reviews: {}
   } as never
-  const gitMain = bindGit(gitInternals)
+  const main = gitMain(new SealedGit(gitInternals))
   const parts = {
     pty: {} as never,
     platform: { id: 'linux' } as never,
@@ -55,15 +56,18 @@ function setUp({ gitCli = {}, gitFiles = {}, ...overrides }: Record<string, unkn
     own: <T extends { dispose(): void }>(resource: T): T => (owned.push(resource), resource),
     publish
   }
-  const provided = gitMain.provides!(context as never)
-  const route = routeHarness((router) => gitMain.routes(router, context as never, { provided, used: {} as never }))
+  const provided = main.provides!(context as never)
+  const route = routeHarness((router) => main.routes(router, context as never, { provided, used: {} as never }))
   return { approvals, owned, route }
 }
 
 describe('Haupt-Teil von Git (architecture/130)', () => {
   it('steht vorn in der Liste der Haupt-Teile, an der Stelle der Daten', () => {
-    const gitMain = testGitMain()
-    expect(mainPlugins(createTraceStore().ports, gitMain)[0]).toBe(gitMain)
+    const sealed = testGitMain()
+    expect(mainPlugins(createTraceStore().ports, sealed)[0]).toMatchObject({ plugin: { id: 'git' } })
+    // Der Zusammenbau reicht die Adapter nur weiter; lesen kann er sie nicht.
+    expect(Object.keys(sealed)).toEqual([])
+    expect(JSON.stringify(sealed)).toBe('{}')
   })
 
   it('gibt die Adapter nicht weiter und liest die Inbox mit und ohne Fenster gleich', async () => {

@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { api } from '../app/api'
+import { onInstallationChanged } from '../app/follow-installation'
 import type { CheckoutStatus } from '../../../shared/git/checkout-status'
 
 /**
@@ -17,7 +18,7 @@ export const useGitCheckoutStore = defineStore('git-checkout', () => {
   function watch(): () => void {
     if (users++ === 0) {
       const off = api.git.onCheckout((now) => (checkout.value = now))
-      const installation = api.gitActions.onInstallationChanged(() => api.git.watchCheckout())
+      const installation = onInstallationChanged(() => api.git.watchCheckout())
       stop = () => {
         off()
         installation()

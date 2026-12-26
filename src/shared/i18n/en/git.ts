@@ -6,6 +6,7 @@ import { gitCommit } from './git-commit'
 import { gitCommitSuggest } from './git-commit-suggest'
 import { gitConflicts } from './git-conflicts'
 import { gitDiscard } from './git-discard'
+import { gitReasons } from './git-reasons'
 import { gitStashes } from './git-stashes'
 import { gitSync } from './git-sync'
 
@@ -18,5 +19,6 @@ export const gitEn = {
   gitSync,
   gitCommitSuggest,
   gitConflicts,
-  gitBranches
+  gitBranches,
+  gitReasons
 }

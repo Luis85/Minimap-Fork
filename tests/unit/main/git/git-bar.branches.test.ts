@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { readBranches, type GitBarSources } from '@src/main/git/git-bar'
+import { readBranches } from '@src/main/git/git-bar'
+import type { GitBarSources } from '@src/main/git/git-bar-sources'
 import type { GitFiles } from '@src/main/ports/git-files'
 import { fakeGitCli, gitOutput } from '@tests/fakes/git-cli'
 

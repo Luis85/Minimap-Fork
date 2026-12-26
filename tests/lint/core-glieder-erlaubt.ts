@@ -64,6 +64,11 @@ export const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
       member: 'prompts',
       reason:
         'Prompttexte des Commit-Vorschlags mit den Abweichungen des Nutzers (cli-aufrufe/15); Innenleben des Kerns.'
+    },
+    {
+      member: 'agentGate',
+      reason:
+        'Das Fenster ruft die Operationen `git.*` durch dasselbe Tor wie CLI und Agenten (git/08, E84); die API v1 kennt kein Fenster als Aufrufer.'
     }
   ],
   'system-monitor': [

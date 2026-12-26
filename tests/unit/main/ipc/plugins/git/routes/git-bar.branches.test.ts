@@ -5,6 +5,7 @@ import type { WindowConnection as Page } from '@src/main/ports/connection'
 import { absolutePath } from '@src/shared/brands'
 import { gitBar } from '@src/shared/contract/git-bar'
 import { fakeGitCli, gitOutput } from '@tests/fakes/git-cli'
+import { gitWindowOperations } from '@tests/support/git-operations'
 import { routeHarness } from '@tests/support/route-harness'
 import { fakePage } from '@tests/fakes/connection'
 
@@ -24,9 +25,7 @@ function harness(environment: string | null) {
   const registry = {
     environmentOf: vi.fn(() => (environment ? { path: absolutePath(environment), name: 'Repo' } : null))
   }
-  const route = routeHarness<Page>((router) =>
-    routeGitBar(router, registry, { cli, files, platform: 'posix', readText: async () => undefined })
-  )
+  const route = routeHarness<Page>((router) => routeGitBar(router, gitWindowOperations({ cli, files }, registry)))
   return { cli, route }
 }
 

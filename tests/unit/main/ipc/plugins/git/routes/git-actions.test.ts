@@ -14,6 +14,8 @@ import { fakeGitCli, gitOutput } from '@tests/fakes/git-cli'
 import { fakePage } from '@tests/fakes/connection'
 import { fakePtyPort } from '@tests/fakes/pty'
 import { sid } from '@tests/fakes/session-id'
+import type { GitReadingParts } from '@src/main/git/git-reading'
+import { gitWindowOperations } from '@tests/support/git-operations'
 import { routeHarness } from '@tests/support/route-harness'
 import { cliCallsOn, cliCallsOver } from '@tests/fakes/cli-calls'
 import type { ClaudeProcess } from '@src/main/ports/claude-cli'
@@ -27,19 +29,33 @@ const files: GitFiles = {
 const status = gitOutput(['# branch.oid abc', '# branch.head main', '# branch.ab +0 -0', ''].join('\0'))
 
 /** `printClaude` der Plattform kommt als Startdienst in die Route (cli-aufrufe/03). */
-type Overrides = Partial<Omit<GitActionsRouteParts, 'platform'>> & {
+type Overrides = Partial<Omit<GitActionsRouteParts, 'platform' | 'operations'>> & {
+  /** Was die lesenden Einträge über ihre Operationen am Tor bekommen (git/08). */
+  sessions?: GitReadingParts['sessions']
+  installation?: GitReadingParts['installation']
   platform?: GitActionsRouteParts['platform'] & Partial<Pick<ClaudeProcess, 'printClaude'>>
 }
 
-function setup({ platform, ...overrides }: Overrides = {}) {
+function setup({ platform, sessions, installation, ...overrides }: Overrides = {}) {
   const page = fakePage(3)
   const other = fakePage(4)
   const elsewhere = fakePage(5)
   const ptys = fakePtyPort({ onKill: (pty) => pty.exit({ code: 143 }) })
   const checkouts = { refreshGitCheckout: vi.fn() }
   const scopes = createConnectionScopes(() => undefined)
+  const gitCli = overrides.gitCli ?? fakeGitCli({ status, stage: gitOutput('') })
+  const registry: GitActionsRouteParts['registry'] = {
+    environmentOf: (sender) =>
+      sender.id === windowConnectionId(3) || sender.id === windowConnectionId(4) ? environment : null,
+    environmentPages: () => [
+      { environment, page },
+      { environment, page: other },
+      { environment: { ...environment, path: absolutePath('/anders') }, page: elsewhere }
+    ]
+  }
+  const reading = { cli: gitCli, files, ...(sessions && { sessions }), ...(installation && { installation }) }
   const parts: GitActionsRouteParts = {
-    gitCli: fakeGitCli({ status, stage: gitOutput('') }),
+    gitCli,
     gitFiles: files,
     pty: ptys.port,
     platform: platform ?? { gitTerminal: async () => ({ file: '/usr/bin/git', args: [], env: {}, name: 'git' }) },
@@ -47,18 +63,10 @@ function setup({ platform, ...overrides }: Overrides = {}) {
     unattendedAccount: { of: () => targets.background.instanceId, stopIn: () => undefined },
     pathPlatform: 'posix',
     promptText: catalogueTexts('en'),
-    registry: {
-      environmentOf: (sender) =>
-        sender.id === windowConnectionId(3) || sender.id === windowConnectionId(4) ? environment : null,
-      environmentPages: () => [
-        { environment, page },
-        { environment, page: other },
-        { environment: { ...environment, path: absolutePath('/anders') }, page: elsewhere }
-      ]
-    },
+    registry,
     scopeOf: scopes.scopeOf,
     checkouts,
-    sessions: { environmentSessions: async () => [] },
+    operations: gitWindowOperations(reading, registry, scopes.scopeOf),
     ...overrides
   }
   let registration: { dispose(): void } | undefined
@@ -103,7 +111,7 @@ describe('Route git-actions (git-integration/04)', () => {
     const installation = { state: 'ready', file: '/git', version: '2.45.0' } as const
     const check = vi.fn(async () => installation)
     const { route, page, elsewhere } = setup({
-      platform: { gitTerminal: async () => undefined, gitSupport: { check, ready: () => true } },
+      installation: check,
       gitCli: fakeGitCli({ head: gitOutput('', 1) })
     })
     expect(await route.call(gitActions.requirement, { refresh: true }, page)).toEqual({
@@ -121,7 +129,7 @@ describe('Route git-actions (git-integration/04)', () => {
     const gitCli = fakeGitCli({ switchBranch: gitOutput('') })
     const { route, page } = setup({
       gitCli,
-      sessions: { environmentSessions: vi.fn().mockRejectedValue(new Error('Vorschau fehlt')) },
+      sessions: vi.fn().mockRejectedValue(new Error('Vorschau fehlt')),
       authorize: async () => 'busy'
     })
     expect(await route.call(gitActions.sessionsInFolder, undefined, page)).toBe('preview-unavailable')
@@ -213,11 +221,7 @@ describe('Route git-actions (git-integration/04)', () => {
     const gitCli = fakeGitCli({ switchBranch: gitOutput('') })
     const { route, page, elsewhere } = setup({
       gitCli,
-      sessions: {
-        environmentSessions: async () => [
-          { id: sid('a'), cwd: '/repo', lastActivity: 0, archived: false, status: 'running' }
-        ]
-      }
+      sessions: async () => [{ id: sid('a'), cwd: '/repo', lastActivity: 0, archived: false, status: 'running' }]
     })
     for (const sender of [page, elsewhere])
       expect(await route.call(gitActions.sessionsInFolder, undefined, sender)).toBeNull()
@@ -229,20 +233,18 @@ describe('Route git-actions (git-integration/04)', () => {
   it('nennt die Sessions, die im Hauptordner laufen (I4)', async () => {
     const id = sid('s1')
     const { route, page } = setup({
-      sessions: {
-        environmentSessions: async () => [
-          { id, cwd: '/repo', lastActivity: 0, archived: false, location: 'app', status: 'running', title: 'Board' },
-          {
-            id: sid('s2'),
-            cwd: '/repo/wt',
-            worktree: '/repo/wt',
-            lastActivity: 0,
-            archived: false,
-            location: 'app',
-            status: 'running'
-          }
-        ]
-      }
+      sessions: async () => [
+        { id, cwd: '/repo', lastActivity: 0, archived: false, location: 'app', status: 'running', title: 'Board' },
+        {
+          id: sid('s2'),
+          cwd: '/repo/wt',
+          worktree: '/repo/wt',
+          lastActivity: 0,
+          archived: false,
+          location: 'app',
+          status: 'running'
+        }
+      ]
     })
     expect(await route.call(gitActions.sessionsInFolder, undefined, page)).toEqual([
       { id, title: 'Board', status: 'running' }

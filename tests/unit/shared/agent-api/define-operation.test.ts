@@ -195,12 +195,13 @@ describe('defineOperation (agenten-zugriff/14)', () => {
     ])
   })
 
-  it('nur core.status und der Katalog gelten für das ganze Profil (E80)', () => {
+  it('nur core.status, der Katalog und die Installation von Git (git/08) gelten für das ganze Profil (E80)', () => {
     // Bewusst wörtlich: Jede antwortet auch, wenn die Umgebung des Aufrufers nicht offen ist.
     expect(AGENT_OPERATIONS.filter(({ wholeProfile }) => wholeProfile).map(({ id }) => id)).toEqual([
       'core.status',
       'catalog.list',
-      'catalog.describe'
+      'catalog.describe',
+      'git.watch-requirement'
     ])
     expect(REASON_EXIT_CODES[reasonClass(AGENT_OPERATIONS, 'environment-not-open')]).toBe(4)
   })

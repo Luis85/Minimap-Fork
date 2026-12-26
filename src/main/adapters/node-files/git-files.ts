@@ -17,6 +17,7 @@ import { acquireIndex } from './commit-index'
 import { openDoor, type Door } from './door'
 import { guardedGitFiles } from './guarded-git-files'
 import { readBytesAt, readTextAt } from './read'
+import { textSeenAt } from './seen-places'
 import type { ClosedAt } from '../../ports/data-folder'
 
 /** Größer ist keine Datei, die die Vorbereitung steuert. */
@@ -236,6 +237,10 @@ function guardedFiles(closed: ClosedAt): NodeGitFiles {
     ...nodeGitFiles,
     ...guarded,
     readReviewFile: (...args) => reviewFile(door, ...args),
+    async readTextInside(root, relative, maxBytes) {
+      const target = await targetInside(root, relative)
+      return target === undefined ? undefined : textSeenAt(door, target, maxBytes)
+    },
     guarded: (also) => guardedFiles(async (...asked) => (await closed(...asked)) || also(...asked))
   }
 }

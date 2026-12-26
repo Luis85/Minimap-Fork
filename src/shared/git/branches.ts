@@ -88,8 +88,14 @@ function linesOf(stdout: string): string[] {
   return stdout.split(/\r?\n/).filter((line) => line !== '')
 }
 
-/** Liest `git for-each-ref --format=<LOCAL_BRANCHES_FORMAT> refs/heads`. */
-export function localBranchesOf(run: GitAnswer): LocalBranch[] | undefined {
+/**
+ * Liest `git for-each-ref --format=<LOCAL_BRANCHES_FORMAT> refs/heads`. `folderOf` bekommt je Branch den vollen Pfad
+ * seines Worktrees, wo ein Aufrufer mehr als den Namen braucht.
+ */
+export function localBranchesOf(
+  run: GitAnswer,
+  folderOf: (branch: LocalBranch, path: string) => void = () => undefined
+): LocalBranch[] | undefined {
   if ('reason' in run || run.exitCode !== 0) return undefined
   const branches: LocalBranch[] = []
   for (const line of linesOf(run.stdout)) {
@@ -99,7 +105,7 @@ export function localBranchesOf(run: GitAnswer): LocalBranch[] | undefined {
     if (!refname.startsWith(HEADS_PREFIX) || !SECONDS.test(seconds)) return undefined
     const current = head === '*'
     const { ahead, behind } = upstreamTrackOf(trackShort, track)
-    branches.push({
+    const branch: LocalBranch = {
       name: refname.slice(HEADS_PREFIX.length),
       current,
       upstream: upstream || null,
@@ -108,7 +114,9 @@ export function localBranchesOf(run: GitAnswer): LocalBranch[] | undefined {
       time: Number(seconds) * 1000,
       // Im Hauptordner ausgecheckt (`*`) ist kein fremder Worktree.
       worktree: current ? null : worktreeNameOf(worktreePath)
-    })
+    }
+    branches.push(branch)
+    if (branch.worktree !== null) folderOf(branch, worktreePath)
   }
   return branches
 }

@@ -1,0 +1,74 @@
+/**
+ * Was ein anderer als der Besitzer von einem Repository sieht (git/08): nur seine Umgebung, und eine Datei zählt auch an
+ * ihrem Ort im Hauptordner und unter ihrem alten Namen.
+ */
+import { describe, expect, it } from 'vitest'
+import { repositoryView } from '@src/main/git/repository-view'
+import type { DataFolder, PathCaller } from '@src/main/ports/data-folder'
+import type { GitFiles } from '@src/main/ports/git-files'
+
+const agent: PathCaller = { kind: 'external' }
+
+/** Dateien mit einem Datenordner unter `closed`; `texts` sind `.git`-Dateien und `commondir`. */
+function files(folders: readonly string[], texts: Record<string, string>, closed: string): GitFiles {
+  const inside = (path: string) => path === closed || path.startsWith(`${closed}/`)
+  const dataFolder = {
+    closed: async (path: string) => inside(path),
+    closedInRepository: async (main: string, path: string) => inside(`${main}/${path}`)
+  } as unknown as DataFolder
+  return {
+    kind: async (path) => (folders.includes(path) ? 'directory' : path in texts ? 'file' : undefined),
+    readText: async (path) => texts[path],
+    dataFolder
+  }
+}
+const viewOn = (environment: string, given: GitFiles, viewer = agent) =>
+  repositoryView(environment, { files: given, platform: 'posix' }, viewer)
+
+describe('repositoryView', () => {
+  it('der Besitzer sieht alles, ohne eine Frage', async () => {
+    const view = await viewOn('/daten/x', files([], {}, '/daten'), { kind: 'owner' })
+    expect(view?.whole).toBe(true)
+    expect(await view?.shut('../daten/schluessel')).toBe(false)
+  })
+
+  it('ist die Umgebung zu, gibt es keine Sicht', async () => {
+    expect(await viewOn('/daten/x', files(['/daten/x/.git'], {}, '/daten'))).toBeUndefined()
+  })
+
+  it('liegt der Git-Ordner im Datenordner, gibt es keine Sicht', async () => {
+    const given = files([], { '/p/.git': 'gitdir: /daten/fremd/.git\n' }, '/daten')
+    expect(await viewOn('/p', given)).toBeUndefined()
+  })
+
+  it('in einem Worktree zählt auch der Ort der Datei im Hauptordner', async () => {
+    const texts = { '/wt/.git': 'gitdir: /haupt/.git/worktrees/wt\n', '/haupt/.git/worktrees/wt/commondir': '../..\n' }
+    const view = await viewOn('/wt', files(['/haupt/.git'], texts, '/haupt/daten'))
+    expect(await view?.shut('daten/schluessel')).toBe(true)
+    expect(await view?.shut('src/a.ts')).toBe(false)
+  })
+
+  it('eine Umbenennung ist zu, wenn einer ihrer Namen zu ist', async () => {
+    const view = await viewOn('/p', files(['/p/.git'], {}, '/p/daten'))
+    const rows = [
+      { path: 'a', from: 'daten/a' },
+      { path: 'daten/b', from: 'b' },
+      { path: 'c', from: 'd' },
+      { path: 'e' }
+    ]
+    expect(await view?.open(rows)).toEqual([{ path: 'c', from: 'd' }, { path: 'e' }])
+  })
+
+  it('ist die Umgebung ein Unterordner, bleibt der Rest des Repositorys zu', async () => {
+    const view = await viewOn('/p/app', files(['/p/.git'], {}, '/daten'))
+    expect(await view?.shut('app/a.ts')).toBe(false)
+    expect(await view?.shut('andere/a.ts')).toBe(true)
+    expect(await view?.shut('app/../andere/a.ts')).toBe(true)
+  })
+
+  it('prüft auch lange Listen ganz und in ihrer Folge', async () => {
+    const view = await viewOn('/p', files(['/p/.git'], {}, '/p/daten'))
+    const rows = Array.from({ length: 200 }, (_, at) => ({ path: at % 2 ? `daten/${at}` : `src/${at}` }))
+    expect(await view?.open(rows)).toEqual(rows.filter((_, at) => at % 2 === 0))
+  })
+})

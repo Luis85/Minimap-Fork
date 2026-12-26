@@ -5,7 +5,7 @@
  * Darum die sichtbare Liste regelmäßig nachlesen. Kein Fetch. Beim Schließen verfällt der Stand.
  */
 import { effectScope, onBeforeUnmount, onMounted, onScopeDispose, watch } from 'vue'
-import { api } from '../app/api'
+import { onInstallationChanged } from '../app/follow-installation'
 import { useGitBarStore } from '../stores/git-bar'
 import { useGitBranchStore } from '../stores/git-branch'
 import { useGitBranchesStore } from '../stores/git-branches'
@@ -45,7 +45,7 @@ function sharedReads(working: ReturnType<typeof useGitWorkingStore>) {
     watch(expanded, (show) => {
       if (show) refreshStashes()
     })
-    onScopeDispose(api.gitActions.onInstallationChanged(reload))
+    onScopeDispose(onInstallationChanged(reload))
     watch([() => checkout.checkout, () => branch.branch], reload)
     useDomEvent('window', 'focus', reload)
   })
