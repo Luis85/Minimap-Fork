@@ -127,6 +127,67 @@ describe('Ein zweiter Schreiber derselben Datei', () => {
     expect(layer.current('core.exampleServer')).toBe(false)
     expect(expectEvent(events, 'setting.changed')).toHaveLength(1)
   })
+
+  it.each([
+    ['core.exampleServer', false],
+    ['core.exampleAccess', {}]
+  ] as const)(
+    'seine Wahl gilt für %s mit Rechten beim nächsten Lesen, an beiden Türen, und wird einmal gemeldet',
+    async (key, strict) => {
+      const { layer, store, events } = setUp()
+      const current = () => (key === 'core.exampleServer' ? layer.current(key) : layer.current(key, folder))
+      expect(current()).not.toEqual(strict)
+      await setUp(store).layer.set(key, strict, { ...owner, folder })
+      expect(current()).toEqual(strict)
+      expect(await layer.get(key, folder)).toEqual({ value: strict, source: 'stored' })
+      current()
+      expect(expectEvent(events, 'setting.changed').map(({ payload }) => payload.key)).toEqual([key])
+    }
+  )
+
+  it.each([
+    { set: 'core.exampleChoice', value: 'quit', others: ['core.exampleServer', 'core.exampleToggle'] },
+    { set: 'core.exampleLocal', value: 'x', others: ['core.exampleAccess'] }
+  ] as const)('beim Setzen von $set meldet die Schicht auch $others, je einmal', async ({ set, value, others }) => {
+    const { layer, store, events } = setUp()
+    const second = setUp(store).layer
+    const strict = { 'core.exampleServer': false, 'core.exampleToggle': false, 'core.exampleAccess': {} }
+    // Gelesen, aber vom anderen nicht geändert: Das meldet niemand.
+    for (const key of [set, 'core.exampleSlider', ...others]) await layer.get(key, folder)
+    for (const key of others) await second.set(key, strict[key], { ...owner, folder })
+    // Wer das Ereignis hört, liest alles neu; das meldet nichts doppelt.
+    layer.watch(() => void others.map((key) => layer.get(key, folder)))
+    await layer.set(set, value, { ...owner, folder })
+    for (const key of others) expect(await layer.get(key, folder)).toEqual({ value: strict[key], source: 'stored' })
+    const keys = expectEvent(events, 'setting.changed').map(({ payload }) => payload.key)
+    expect(keys.sort()).toEqual([set, ...others].sort())
+  })
+
+  it('das Lesen eines Werts mit Rechten holt und meldet auch die übrigen Werte der Datei', async () => {
+    const { layer, store, events } = setUp()
+    expect(layer.current('core.exampleToggle')).toBe(true)
+    await setUp(store).layer.set('core.exampleToggle', false, owner)
+    expect(layer.current('core.exampleToggle')).toBe(true)
+    expectNoEvent(events, 'setting.changed')
+    layer.current('core.exampleServer')
+    expect(layer.current('core.exampleToggle')).toBe(false)
+    expect(expectEvent(events, 'setting.changed').map(({ payload }) => payload)).toEqual([
+      { key: 'core.exampleToggle' }
+    ])
+  })
+
+  it('ist die Datei gerade nicht lesbar, gilt mit Rechten der strengste Wert, ohne Rechte der gemerkte', () => {
+    const { layer, store, events, log } = setUp(memorySettingValues({ 'core.exampleToggle': false }))
+    layer.current('core.exampleToggle')
+    layer.current('core.exampleServer')
+    store.breakPlace(appPlace, 'io')
+    for (let reads = 0; reads < 3; reads += 1) expect(layer.current('core.exampleServer')).toBe(false)
+    expect(layer.current('core.exampleToggle')).toBe(false)
+    expect(expectEvent(events, 'setting.changed').map(({ payload }) => payload)).toEqual([
+      { key: 'core.exampleServer' }
+    ])
+    expect(log.error.mock.calls).toEqual([['setting-values.read', 'io']])
+  })
 })
 
 describe('Lesen beschädigter Werte', () => {

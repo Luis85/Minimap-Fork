@@ -138,6 +138,20 @@ export type HistoryFile = `markdown-history/${string}/v-${string}.json`
 export type HistoryIndex = `markdown-history/${string}/index.json`
 
 /**
+ * Die Dateien, die mehrere Prozesse zugleich ändern: App und Autopilot ohne Fenster, dazu die Werte der
+ * Einstellungsschicht (app-rahmen/118). Der Adapter sperrt sie vom Lesen bis zum Schreiben; ist eine zu lange
+ * vergeben, antwortet er mit `io`, statt den Wert des anderen zu überschreiben.
+ */
+export const SHARED_FILES: readonly AppFile[] = [
+  APP_FILES.autopilot,
+  APP_FILES.autopilotRuns,
+  APP_FILES.autopilotRunCounts,
+  APP_FILES.worktrees,
+  APP_FILES.settingValues,
+  APP_FILES.folderSettings
+]
+
+/**
  * Jede Datei ist ein JSON-Objekt und trägt `version` (die Fassung der App, die sie
  * schrieb); der Adapter setzt sie beim Schreiben und nimmt sie beim Lesen weg. Eine Datei
  * ohne `version` gilt als Fassung 1. Gültiges JSON in anderer Form (Liste, Zahl, `null`)

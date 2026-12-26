@@ -49,15 +49,18 @@ export const coreSettings = defineSettings({
 - **Schlüssel:** `<besitzer>.<name>`; der Kern heißt `core`, eine Erweiterung wie ihre `id`.
 - **Arten:** `toggle`, `text`, `multiline`, `number`, `slider`, `choice`, `file`, `folder`, `color`, `secret`; dazu `group` und `page` (mehrere Felder als ein Wert, `page` auf einer Unterseite) und `list` (mit `keys` ein Objekt mit Namen; `constructor`, `prototype` und `__proto__` sind keine). `nullable: true` erlaubt `null` für „nichts gewählt“; `other` an einer Auswahl erlaubt Werte neben ihren Worten.
 - **Geltung:** `scope: 'app'` liegt im Profil, `scope: 'folder'` im Projektordner und ist geteilt, `scope: 'folder', local: true` im Profil je Ordner.
-- **Rechte:** `rights: true` verlangt `strictest`, den Wert, der gilt, wenn der gespeicherte unlesbar ist. Einen solchen Wert setzt nur der Besitzer, und er liegt nie im Projektordner. Mehr unter [Einstellung, die Rechte trägt](#einstellung-die-rechte-trägt).
+- **Rechte:** `rights: true` verlangt `strictest`, den Wert, der gilt, wenn der gespeicherte unlesbar ist. Einen solchen Wert setzt nur der Besitzer, und er liegt nie im Projektordner. Rechte trägt immer die ganze Einstellung, nie ein Feld einer Gruppe oder ein Eintrag einer Liste. Mehr unter [Einstellung, die Rechte trägt](#einstellung-die-rechte-trägt).
 - **Texte:** `title`, `keywords` und `description` sind Wege in den Katalog (`'settingsPage.closeWindow'`). Die Beschreibung zeigt das Fenster nicht.
 - **Bedingungen:** `visible: { when: { key, equals } }` und `locked: { when: { key, equals } }`; Funktionen lässt der Typ nicht zu.
+- **Merkmale:** Jede Art kennt nur ihre eigenen, in jeder Tiefe; `max` an einem Schalter oder `rights` an einem Feld übersetzt nicht. Für Daten am Typ vorbei prüft es `strayFields` (`tests/support/setting-fields.ts`); ein neues Merkmal kommt auch dort in die Tabelle.
 
 Die Schicht `createSettingsLayer` (`src/main/settings/layer.ts`, app-rahmen/118) liest und schreibt danach:
 
 - `get(key, folder?)` gibt den geltenden Wert mit Herkunft (`stored`, `default`, `strictest`) oder einen Grund; `current(key)` gibt ihn dem Kern ohne Warten, für alles, was im Profil liegt.
 - `set(key, value, { caller, folder })` antwortet mit dem Wert oder `unknown-key`, `invalid`, `not-allowed`, `failed`.
 - Jede Änderung ist das Ereignis `setting.changed` im [Ereigniskatalog](../ereignisse.md), ohne Wert; `watch(listener)` hört es im Hauptprozess. Las hier jemand zuvor etwas anderes, als die Datei beim `set` sagt (sie war nicht lesbar oder ein anderer schrieb sie), kommt es auch beim Setzen des gespeicherten Werts und wenn das Schreiben scheitert.
+- Liest die Schicht eine Ablage neu, meldet sie jeden Schlüssel darin, den sie zuletzt anders herausgab, je einmal. Werte mit Rechten, je Ordner und im Projekt liest sie bei jedem `get` und `current` neu, `set` immer. Nur Werte für alle Ordner ohne Rechte gelten aus dem Speicher, bis etwas neu liest. Von selbst beobachtet sie die Dateien nicht.
+- Schreiben zwei Prozesse zugleich ins Profil, wartet der zweite bis zu 2,5 s auf die Sperre und bekommt sonst `failed`.
 
 ### Einstellung, die Rechte trägt
 

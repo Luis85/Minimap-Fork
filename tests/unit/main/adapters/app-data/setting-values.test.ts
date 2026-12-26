@@ -12,6 +12,8 @@ import { appPlace, localPlace } from '@tests/fakes/setting-values'
 const folder = absolutePath('/projekt')
 const other = absolutePath('/anderes')
 const project = { folder, owner: 'core' }
+/** Je Datei die Sperre gegen einen zweiten Prozess daneben. */
+const PROFILE_FILES = ['folder-settings.json', 'setting-values.json'].flatMap((name) => [name, `${name}.lock`])
 const PROJECT_FILE = '.minimap/extension-settings/core.json'
 
 function setUp(contents: Record<string, string> = {}, projectFiles: Record<string, string> = {}) {
@@ -37,7 +39,7 @@ describe('Ablage je Geltung', () => {
     store.write(localPlace(folder), 'core.b', 2)
     expect(await store.writeProject(project, 'core.c', 3)).toBeUndefined()
 
-    expect(names()).toEqual(['folder-settings.json', 'setting-values.json'])
+    expect(names()).toEqual(PROFILE_FILES)
     expect(JSON.parse(text('setting-values.json'))).toEqual({ version: 1, 'core.a': 1 })
     expect(JSON.parse(text('folder-settings.json'))).toEqual({ version: 1, '/projekt': { 'core.b': 2 } })
     expect(inProject()).toBe('{\n  "c": 3\n}\n')
@@ -69,7 +71,7 @@ describe('Eine Datei neuerer Fassung', () => {
     expect(text('setting-values.json')).toBe(newer)
     expect(text('folder-settings.json')).toBe(newer)
     expect(inProject()).toBe(newerProject)
-    expect(names()).toEqual(['folder-settings.json', 'setting-values.json'])
+    expect(names()).toEqual(PROFILE_FILES)
   })
 })
 

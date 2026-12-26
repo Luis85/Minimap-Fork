@@ -52,13 +52,16 @@ function profileValues(data: Pick<AppData, 'read' | 'update'>, paths: PathPlatfo
   }
 
   function write(place: ProfilePlace, key: string, value: unknown) {
-    const before = data.read(file(place))
-    const lost = mark(!before.ok && before.reason === 'corrupt')
+    const isCorrupt = () => {
+      const before = data.read(file(place))
+      return !before.ok && before.reason === 'corrupt'
+    }
     const reason = writeFailure(
       data.update(
         file(place),
         (current) => {
-          const all: Record<string, unknown> = { ...asObject(current), ...lost }
+          // Erst hier, unter der Sperre: Vorher könnte ein zweiter Prozess die Datei noch ersetzen.
+          const all: Record<string, unknown> = { ...asObject(current), ...mark(isCorrupt()) }
           if (place.storage === 'app') return { ...all, [key]: value }
           const folder = folderKey(place.folder, paths)
           const own = all[folder]
