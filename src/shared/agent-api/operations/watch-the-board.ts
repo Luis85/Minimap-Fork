@@ -66,7 +66,7 @@ export const boardWatchConfig = defineOperation({
   description:
     'Follows the configuration of the workflow board: folder of the tickets, columns, which status goes to which ' +
     'column, epics, priorities and prompts. "source" says whether it comes from .minimap/workflow.json ("repo") or from ' +
-    'the settings of Minimap ("local"). First the whole configuration, then the whole one again after each change.'
+    'the settings of Minimap ("local"), "revision" is what board.save-config needs. First the whole configuration, then the whole one again after each change.'
 })
 
 export const boardWatchTemplates = defineOperation({

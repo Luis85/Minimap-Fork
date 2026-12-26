@@ -8,6 +8,7 @@ import { boardFeatureHandlers } from '@src/main/agent-api/board/feature-handlers
 import { boardHandlers } from '@src/main/agent-api/board/handlers'
 import { boardLookUpHandlers } from '@src/main/agent-api/board/look-up-handlers'
 import { boardReviewHandlers } from '@src/main/agent-api/board/review-handlers'
+import { boardSettingsHandlers } from '@src/main/agent-api/board/settings-handlers'
 import { boardWatchHandlers } from '@src/main/agent-api/board/watch-handlers'
 import { workflowReadingHandlers } from '@src/main/agent-api/workflows/reading-handlers'
 import type { AccessRegister } from '@src/main/agent-api'
@@ -18,6 +19,7 @@ import * as features from '@src/shared/agent-api/operations/change-a-feature'
 import * as lookUp from '@src/shared/agent-api/operations/look-something-up-on-the-board'
 import * as review from '@src/shared/agent-api/operations/read-the-review'
 import * as workflows from '@src/shared/agent-api/operations/read-the-workflows'
+import * as setUp from '@src/shared/agent-api/operations/set-up-the-board'
 import * as watch from '@src/shared/agent-api/operations/watch-the-board'
 import * as work from '@src/shared/agent-api/operations/work-with-the-board'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
@@ -31,6 +33,9 @@ const operations = [
   ...[features.boardCreateFeature, features.boardEditFeature, features.boardAssignEpic],
   ...[features.boardSunsetFeature, features.boardReviveFeature, features.boardLinkFeatureSession],
   ...[features.boardUnlinkFeatureSession, features.boardLinkEpicSession],
+  ...[setUp.boardSetReviewHistory, setUp.boardSaveConfig, setUp.boardStoreConfigInRepo],
+  ...[setUp.boardSaveTemplate, setUp.boardDeleteTemplate, setUp.boardSeedTemplates],
+  ...[setUp.boardSaveLocalTemplate, setUp.boardDeleteLocalTemplate, setUp.boardSeedLocalTemplates],
   ...[watch.boardWatch, watch.boardWatchConfig, watch.boardWatchTemplates, watch.boardWatchMap],
   ...[lookUp.boardCheckRoot, lookUp.boardTicketImage, lookUp.boardPlanTemplates],
   ...[lookUp.boardCheckFiles, lookUp.boardFeaturePlans, lookUp.boardReviewHistory],
@@ -56,6 +61,7 @@ export function gateOfBoard(
       ...boardHandlers({ services }),
       ...boardChangeHandlers({ services }),
       ...boardFeatureHandlers({ services }),
+      ...boardSettingsHandlers({ services }),
       ...boardWatchHandlers({ services }),
       ...boardLookUpHandlers({ services }),
       ...boardReviewHandlers({ services }),

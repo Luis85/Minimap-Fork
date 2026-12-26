@@ -137,6 +137,8 @@ export interface WorkflowConfigState {
   source: ConfigSource
   /** Bei `repo`: Kennzeichen des gelesenen Stands der Datei, für Speichern ohne Überschreiben. */
   hash?: string | undefined
+  /** Der gelesene Stand, gleich woher; ihn verlangt das Speichern (workflow-board/81). Nur im Strom `board.watch-config`. */
+  revision?: string | undefined
   /**
    * Es gibt `.minimap/workflow.json`, aber sie taugt nicht: kein gültiges JSON
    * (`invalid`) oder eine unbekannte Fassung (`version`). Dann gilt die lokale.

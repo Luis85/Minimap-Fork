@@ -2,7 +2,11 @@
  * Die Zeilen der Operationen `board.*` für die Suite über Minimaps Datenordner (`data-folder-operations.ts`,
  * workflow-board/71 und 79): wie jede fragt und woran die Probe sieht, dass sie etwas aus dem Ordner nennt.
  */
+import { sha256OfText } from '../../src/main/adapters/node-hash'
+import { agentView } from '../../src/main/ports/data-folder'
 import type { EnvironmentServices } from '../../src/main/ports/environment-services'
+import { workflowDefaults } from '../../src/main/workflow/config-store'
+import { configRevision, workflowState } from '../../src/main/workflow/follow'
 import { boardParts, boardPartsAt, boardServicesOver, servicesOf } from '../fakes/agent-board'
 import { HEAD, LOG_ID, RETURN_ID, reviewedTicket, reviewSources } from '../support/reviewed-ticket'
 import type { OperationRow } from './data-folder-operations'
@@ -116,6 +120,37 @@ const onReview = (
   })
 })
 
+/**
+ * Eine Operation, die das Board einrichtet (workflow-board/81): Was sie schreibt, liegt unter `.minimap/`. `inputOf`
+ * bekommt den Stand, den derselbe Aufrufer an der Konfiguration liest.
+ */
+const settingUp = (
+  gateOver: GateOver,
+  operation: string,
+  stored: Readonly<Record<string, string>>,
+  inputOf: (revision: string) => object
+): OperationRow => ({
+  files: 'rule',
+  probe: () => ({
+    ...{ stored, callers: GATE_CALLERS, situations: FIXED_PLACE },
+    async call(world, caller) {
+      const kind = caller as (typeof GATE_CALLERS)[number]
+      const parts = boardParts(world.files)
+      const services = servicesOf(boardServicesOver(parts))
+      const files = agentView(world.files, { kind })
+      const state = await workflowState({ ...parts, files }, world.environment)
+      const { answer } = await gateOver(world, { services }).answer(
+        operation,
+        inputOf(configRevision(parts, state)),
+        kind
+      )
+      return answer
+    }
+  })
+})
+const TEMPLATE = `---\nname: ${SECRET_TEXT}\nentries: [ticket]\n---\n\n${SECRET_TEXT}\n`
+const NEW_TEMPLATE = { name: 'Neu', description: '', entries: ['ticket'], defaults: [], prompt: 'Neu' }
+
 /** Eine Änderung am abgelegten Ticket (workflow-board/72); es hat ein Kriterium und ist damit zu schließen. */
 const changing = (gateOver: GateOver, verb: string, more: object): OperationRow =>
   onBoard(gateOver, `board.${verb}`, (ticket, revision) => ({ ticket, revision, ...more }), { [TICKET]: CLOSABLE })
@@ -165,6 +200,34 @@ export const boardRows = (gateOver: GateOver) =>
       ...([gateOver, 'unlink-feature-session', { sessions: ['s1'] }] as const),
       '---\nsessions: ["s1"]\n---\n\n# A'
     ),
+    'board.set-review-history': { files: 'none', input: { enabled: true } },
+    'board.save-config': settingUp(
+      gateOver,
+      'board.save-config',
+      { '.minimap/workflow.json': JSON.stringify({ version: 1, root: SECRET_NAME }) },
+      (revision) => ({ config: { ...workflowDefaults('de'), root: 'docs' }, revision })
+    ),
+    'board.store-config-in-repo': settingUp(
+      ...([gateOver, 'board.store-config-in-repo', { '.minimap/notiz.md': SECRET_TEXT }, () => ({})] as const)
+    ),
+    'board.save-template': settingUp(
+      gateOver,
+      'board.save-template',
+      { '.minimap/templates/review.md': TEMPLATE },
+      () => ({ id: 'neu', template: NEW_TEMPLATE })
+    ),
+    'board.delete-template': settingUp(
+      gateOver,
+      'board.delete-template',
+      { '.minimap/templates/review.md': TEMPLATE },
+      () => ({ id: 'review', revision: sha256OfText(TEMPLATE) })
+    ),
+    'board.seed-templates': settingUp(
+      ...([gateOver, 'board.seed-templates', { '.minimap/templates/review.md': TEMPLATE }, () => ({})] as const)
+    ),
+    'board.save-local-template': { files: 'human' },
+    'board.delete-local-template': { files: 'human' },
+    'board.seed-local-templates': { files: 'human' },
     'board.link-epic-session': { files: 'none', input: { epic: 'welt', session: 's1' } },
     'board.watch': onBoard(gateOver, 'board.watch', () => ({})),
     'board.watch-map': onBoard(gateOver, 'board.watch-map', () => ({ days: 30 })),

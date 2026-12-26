@@ -111,6 +111,15 @@ describe('defineOperation (agenten-zugriff/14)', () => {
       'board.link-feature-session',
       'board.unlink-feature-session',
       'board.link-epic-session',
+      'board.set-review-history',
+      'board.save-config',
+      'board.store-config-in-repo',
+      'board.save-template',
+      'board.delete-template',
+      'board.seed-templates',
+      'board.save-local-template',
+      'board.delete-local-template',
+      'board.seed-local-templates',
       'workflows.list',
       'workflows.open',
       'workflows.version',
@@ -196,11 +205,18 @@ describe('die Merkmale (agenten-zugriff/40)', () => {
     expect(isMcpTool(stream)).toBe(false)
   })
 
-  it('im Katalog löscht noch keine Operation endgültig, und nur, wer Zugriff hat und bekommt und was wontfix ist, ist nur für den Menschen (agenten-zugriff/44, workflow-board/72)', () => {
+  it('im Katalog löschen nur Vorlagen und Prüfverlauf endgültig, und nur, wer Zugriff hat und bekommt, was wontfix ist und Vorlagen im Profil sind nur für den Menschen (agenten-zugriff/44, workflow-board/72, 81)', () => {
     // Bewusst wörtlich: Wer eins der Merkmale vergibt, trägt die Kennung hier ein.
-    expect(AGENT_OPERATIONS.filter((one) => traitsOf(one).destructive).map(({ id }) => id)).toEqual([])
+    expect(AGENT_OPERATIONS.filter((one) => traitsOf(one).destructive).map(({ id }) => id)).toEqual([
+      'board.set-review-history',
+      'board.delete-template',
+      'board.delete-local-template'
+    ])
     expect(AGENT_OPERATIONS.filter((one) => traitsOf(one).humanOnly).map(({ id }) => id)).toEqual([
       'board.set-status',
+      'board.save-local-template',
+      'board.delete-local-template',
+      'board.seed-local-templates',
       'access.journal',
       'access.grant',
       'access.pre-grant',

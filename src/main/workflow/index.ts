@@ -27,7 +27,8 @@ export { createBoard, createSerially, type Board, type BoardWrite } from './boar
 export { createAgentBoard, withoutClosedLinks } from './agent-board'
 export { createBoardFeatures, type BoardFeaturesParts } from './board-features'
 export { createBoardFeeds, followBoard } from './board-feed'
-export { createBoardLookups, seedSet, templateStore } from './board-lookup'
+export { createBoardLookups } from './board-lookup'
+export { createBoardSettings, type BoardSettingsParts } from './board-settings'
 export { boardWriteOf, createBoardTickets } from './board-tickets'
 export { createTicketEventSource } from './ticket-events'
 export { storedWorkflowEntry, workflowDefaults } from './config-store'
@@ -36,7 +37,6 @@ export { createTicketImages } from './ticket-images'
 export { localTemplates, localTemplatesFolder, publishLinks, workflowConfigOf, workflowState } from './follow'
 export { checkRoot, resolveRoot } from './read'
 export { readRepoConfig, writeRepoConfig } from './repo-config'
-export { keepsConfigPrompts, saveConfigState } from './save-config'
 export {
   deleteTemplate,
   planBuiltinTemplates,

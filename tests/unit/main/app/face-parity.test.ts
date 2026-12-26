@@ -7,6 +7,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { jsonStudio } from '@src/main/adapters/app-data/studio-profile'
 import { sha256OfText } from '@src/main/adapters/node-hash'
+import { workflowDefaults } from '@src/main/workflow/config-store'
+import { configText } from '@src/shared/workflow/repo-config'
+import { serializeTemplate } from '@src/shared/workflow/templates'
 import {
   agentApiHandlers,
   createAccessRegister,
@@ -68,6 +71,10 @@ const DONE = OPEN.replace('[ ]', '[x]')
 const CHANGED = { ticket: TICKET, revision: sha256OfText('# A') }
 const CRITERIA = { ticket: '.scratch/alpha/issues/02-b.md', revision: sha256OfText(OPEN) }
 const CLOSABLE = { ticket: '.scratch/alpha/issues/03-c.md', revision: sha256OfText(DONE) }
+/** Die lokale Konfiguration und eine Vorlage des Projekts (workflow-board/81). */
+const CONFIG = workflowDefaults('de')
+const TEMPLATE = { name: 'Neu', description: '', entries: ['ticket'], defaults: [], prompt: 'Text' }
+const OWN_TEMPLATE = serializeTemplate({ ...TEMPLATE, name: 'Eigen', entries: ['ticket'] })
 const BUG = { actual: 'Leer', expected: 'Voll', steps: '' }
 const IMAGE = { type: 'image/png', data: Buffer.from(PNG).toString('base64') }
 const probe = { top: 95, second: null, keyed: true }
@@ -148,6 +155,17 @@ const examples: Record<Id, readonly [Input, ...Input[]]> = {
   'board.link-feature-session': [{ feature: 'alpha', session: 's1' }],
   'board.unlink-feature-session': [{ feature: 'alpha', sessions: ['s1'] }],
   'board.link-epic-session': [{ epic: 'welt', session: 's1' }],
+  'board.set-review-history': [{ enabled: true }],
+  'board.save-config': [
+    { config: { ...CONFIG, root: 'docs' }, revision: sha256OfText(configText(CONFIG, true, undefined)) }
+  ],
+  'board.store-config-in-repo': [{}],
+  'board.save-template': [{ id: 'neu', template: TEMPLATE }],
+  'board.delete-template': [{ id: 'eigen', revision: sha256OfText(OWN_TEMPLATE) }],
+  'board.seed-templates': [{}],
+  'board.save-local-template': [{ id: 'neu', template: TEMPLATE }],
+  'board.delete-local-template': [{ id: 'eigen', revision: 'a' }],
+  'board.seed-local-templates': [{}],
   'workflows.list': [{}],
   'workflows.open': [{ file: WORKFLOWS.draft }, { file: WORKFLOWS.published }],
   'workflows.version': [{ id: WORKFLOWS.id, version: '1' }],
@@ -199,7 +217,8 @@ async function setup() {
       [TICKET]: '# A',
       [CRITERIA.ticket]: OPEN,
       [CLOSABLE.ticket]: DONE,
-      '.scratch/alpha/issues/assets/01-a-1.png': PNG
+      '.scratch/alpha/issues/assets/01-a-1.png': PNG,
+      '.minimap/templates/eigen.md': OWN_TEMPLATE
     },
     ...REVIEWED.files,
     ...WORKFLOWS.files

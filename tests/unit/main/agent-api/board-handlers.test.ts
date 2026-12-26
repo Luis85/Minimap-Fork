@@ -8,7 +8,9 @@ import { describe, expect, it } from 'vitest'
 import { boardChangeHandlers } from '@src/main/agent-api/board/change-handlers'
 import { boardFeatureHandlers } from '@src/main/agent-api/board/feature-handlers'
 import { boardHandlers } from '@src/main/agent-api/board/handlers'
+import { boardSettingsHandlers } from '@src/main/agent-api/board/settings-handlers'
 import type { EnvironmentServices, KernelServices, ServiceTarget } from '@src/main/ports/environment-services'
+import { workflowDefaults } from '@src/main/workflow/config-store'
 import type { Caller } from '@src/shared/agent-api/caller'
 import { absolutePath } from '@src/shared/brands'
 import { codex, ownAgent } from '@tests/support/agent-api-example'
@@ -23,6 +25,7 @@ const callers: Caller[] = [
 
 const AT = { ticket: '.scratch/alpha/issues/01-a.md', revision: 'a'.repeat(64) }
 const CRITERION = { ...AT, index: 0, label: 'a' }
+const TEMPLATE = { name: 'Neu', description: '', entries: ['ticket'], defaults: [], prompt: 'Text' }
 const INPUTS = {
   'board.show': {},
   'board.create-ticket': { feature: 'alpha', title: 'Neu', type: 'task', description: 'Text' },
@@ -47,7 +50,16 @@ const INPUTS = {
   'board.revive-feature': { feature: 'alpha' },
   'board.link-feature-session': { feature: 'alpha', session: 's1' },
   'board.unlink-feature-session': { feature: 'alpha', sessions: ['s1'] },
-  'board.link-epic-session': { epic: 'welt', session: 's1' }
+  'board.link-epic-session': { epic: 'welt', session: 's1' },
+  'board.set-review-history': { enabled: true },
+  'board.save-config': { config: workflowDefaults('de'), revision: '' },
+  'board.store-config-in-repo': {},
+  'board.save-template': { id: 'neu', template: TEMPLATE },
+  'board.delete-template': { id: 'eigen', revision: 'a' },
+  'board.seed-templates': {},
+  'board.save-local-template': { id: 'neu', template: TEMPLATE },
+  'board.delete-local-template': { id: 'eigen', revision: 'a' },
+  'board.seed-local-templates': {}
 } as const
 
 describe.each(Object.keys(INPUTS) as (keyof typeof INPUTS)[])('%s', (id) => {
@@ -55,7 +67,7 @@ describe.each(Object.keys(INPUTS) as (keyof typeof INPUTS)[])('%s', (id) => {
     'fragt den Auflöser für $kind mit der Umgebung des Ziels und reicht seinen Grund weiter',
     async (caller) => {
       const asked: (ServiceTarget & { name: string })[] = []
-      const services: EnvironmentServices<Pick<KernelServices, 'board' | 'boardFeatures'>> = {
+      const services: EnvironmentServices<Pick<KernelServices, 'board' | 'boardFeatures' | 'boardSettings'>> = {
         async use(name, at) {
           asked.push({ name, ...at })
           return { reason: 'environment-not-open' }
@@ -65,18 +77,23 @@ describe.each(Object.keys(INPUTS) as (keyof typeof INPUTS)[])('%s', (id) => {
       const handler = {
         ...boardHandlers({ services }),
         ...boardChangeHandlers({ services }),
-        ...boardFeatureHandlers({ services })
+        ...boardFeatureHandlers({ services }),
+        ...boardSettingsHandlers({ services })
       }[id]
       const scope = { environment: target, pageIncluded: true }
       const request = { caller, scope, input: INPUTS[id], signal: new AbortController().signal }
       expect(await handler.run(request as never)).toEqual({ reason: 'environment-not-open' })
-      const name = Object.hasOwn(boardFeatureHandlers({ services }), id) ? 'boardFeatures' : 'board'
+      const name = Object.hasOwn(boardFeatureHandlers({ services }), id)
+        ? 'boardFeatures'
+        : Object.hasOwn(boardSettingsHandlers({ services }), id)
+          ? 'boardSettings'
+          : 'board'
       expect(asked).toEqual([{ name, caller, environment: target }])
     }
   )
 })
 
-it.each(['handlers.ts', 'change-handlers.ts', 'feature-handlers.ts', 'ticket-change.ts'])(
+it.each(['handlers.ts', 'change-handlers.ts', 'feature-handlers.ts', 'settings-handlers.ts', 'ticket-change.ts'])(
   '%s kennt kein Fenster',
   (file) => {
     const text = readFileSync(join(process.cwd(), 'src/main/agent-api/board', file), 'utf8')

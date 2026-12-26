@@ -319,8 +319,8 @@ Stand: 26. Dezember 2026 (workflow-board/81), vor dem Bau am Dienst gelesen (`sr
 | `workflow.setReviewHistory` | `board.set-review-history` | Ausschalten löscht den Verlauf endgültig, darum `destructive` (E186). |
 | `workflow.saveConfig` | `board.save-config` | Auch die lokale Konfiguration hat einen Stand (`revision` in `board.watch-config`); bisher überschrieb dort der Letzte den Vorigen. |
 | `workflow.storeConfigInRepo` | `board.store-config-in-repo` | Gibt es die Datei schon, ist es ein Grund (`config-exists`). |
-| `workflow.saveTemplate` | `board.save-template`; im Profil `board.save-local-template`, nur der Mensch | `revision: null` legt nur an; ersetzen, was dort steht, geht nur mit `replace: true`. |
-| `workflow.deleteTemplate` | `board.delete-template`; im Profil `board.delete-local-template`, nur der Mensch | `destructive` |
+| `workflow.saveTemplate` | `board.save-template`; im Profil `board.save-local-template`, nur der Mensch | Ohne `revision` legt es nur an; ein Überschreiben ohne gelesenen Stand gibt es nicht mehr (das Fenster schickte immer einen). |
+| `workflow.deleteTemplate` | `board.delete-template`; im Profil `board.delete-local-template`, nur der Mensch | Nur über den gelesenen Stand; `destructive`. |
 | `workflow.seedTemplates` | `board.seed-templates`; im Profil `board.seed-local-templates`, nur der Mensch | – |
 
 `workflow.setIndependentReview` bleibt bei workflow-board/86 (E132). Alle Anfragen des Fensters behalten Kennung und Form und fragen diese Operationen am Tor.

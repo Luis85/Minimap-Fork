@@ -131,7 +131,12 @@ describe('jeder Eintrag hat genau eine Angabe', () => {
 
   it('„nur der Mensch“ steht genau an Operationen, die Dateien berühren und jeden anderen abweisen', async () => {
     const rows = Object.entries(KERNEL_ROWS).flatMap(([id, row]) => (row.files === 'human' ? [id] : []))
-    expect(rows).toEqual(['board.set-status'])
+    expect(rows).toEqual([
+      'board.set-status',
+      'board.save-local-template',
+      'board.delete-local-template',
+      'board.seed-local-templates'
+    ])
     for (const id of rows) {
       expect(KERNEL_OPERATIONS.find((one) => one.id === id)).toMatchObject({ callers: 'human' })
       for (const caller of [codex, ownAgent]) {

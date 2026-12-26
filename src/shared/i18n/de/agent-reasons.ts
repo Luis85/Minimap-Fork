@@ -48,6 +48,8 @@ export const agentReasons: Readonly<Record<KernelReason | keyof typeof COMMON_RE
   sensitive: 'enthält ein Geheimnis',
   'invalid-name': 'Name nicht möglich',
   'name-taken': 'Name schon vergeben',
+  'root-invalid': 'Ordner der Tickets nicht möglich',
+  'config-exists': 'Datei gibt es schon',
   'reserved-name': 'Name reserviert',
   'too-many-proposals': 'zu viele Vorschläge',
   'proposal-too-large': 'Vorschlag zu groß',

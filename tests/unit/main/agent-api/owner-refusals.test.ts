@@ -12,6 +12,7 @@ import {
   createContributedOperations,
   type AgentApiGate
 } from '@src/main/agent-api'
+import { workflowDefaults } from '@src/main/workflow/config-store'
 import { AGENT_OPERATIONS } from '@src/shared/agent-api/catalog'
 import { isStream } from '@src/shared/agent-api/define-operation'
 import { KERNEL_OPERATIONS } from '@src/shared/agent-api/kernel-operations'
@@ -35,6 +36,8 @@ const trace = recordMarking([95, undefined, false], 5)
 const recorded = { record: 'value' in trace ? trace.value : '' }
 
 const CHANGED = { ticket: TICKET, revision: 'a'.repeat(64) }
+
+const TEMPLATE = { name: 'Neu', description: '', entries: ['ticket'], defaults: [], prompt: 'Text' }
 
 /** Je Operation des Kerns eine gültige Eingabe. */
 const INPUTS: Readonly<Record<string, object>> = {
@@ -97,6 +100,15 @@ const INPUTS: Readonly<Record<string, object>> = {
   'board.link-feature-session': { feature: 'alpha', session: 's1' },
   'board.unlink-feature-session': { feature: 'alpha', sessions: ['s1'] },
   'board.link-epic-session': { epic: 'welt', session: 's1' },
+  'board.set-review-history': { enabled: true },
+  'board.save-config': { config: workflowDefaults('de'), revision: '' },
+  'board.store-config-in-repo': {},
+  'board.save-template': { id: 'neu', template: TEMPLATE },
+  'board.delete-template': { id: 'eigen', revision: 'a' },
+  'board.seed-templates': {},
+  'board.save-local-template': { id: 'neu', template: TEMPLATE },
+  'board.delete-local-template': { id: 'eigen', revision: 'a' },
+  'board.seed-local-templates': {},
   'workflows.list': {},
   'workflows.open': { file: 'Review.bpmn' },
   'workflows.version': { id: 'review', version: '1' },

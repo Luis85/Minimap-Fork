@@ -2,6 +2,7 @@ import { createEnvironmentServices } from '@src/main/environment'
 import type { BoardFeatures } from '@src/main/ports/board-features'
 import type { BoardFeed } from '@src/main/ports/board-feed'
 import type { BoardLookup } from '@src/main/ports/board-lookup'
+import type { BoardSettings } from '@src/main/ports/board-settings'
 import type { AgentBoard } from '@src/main/ports/board-tickets'
 import type { WindowConnection } from '@src/main/ports/connection'
 import type { EnvironmentFiles } from '@src/main/ports/environment-files'
@@ -26,6 +27,7 @@ import {
   createBoardFeatures,
   createBoardFeeds,
   createBoardLookups,
+  createBoardSettings,
   createReviewReadings,
   createTicketImages,
   workflowDefaults,
@@ -124,6 +126,11 @@ const noLookup: BoardLookup = {
   templatePlan: unasked,
   reviewHistory: refuse
 }
+/** Kein Test über diesem Auflöser richtet das Board ein. */
+const noSettings: BoardSettings = {
+  ...{ setReviewHistory: refuse, saveConfig: unasked, storeConfigInRepo: unasked },
+  ...{ saveTemplate: unasked, deleteTemplate: unasked, seedTemplates: unasked }
+}
 /** Kein Test über diesem Auflöser liest die Prüfung eines Tickets. */
 const noReview: ReviewReading = {
   ...{ evidence: unasked, asset: unasked, extraChoices: unasked, returns: unasked, changedSince: unasked },
@@ -160,6 +167,7 @@ export const servicesOf = (
       boardFeatures: { create: () => ({ for: () => noFeatures }) },
       boardFeed: { create: () => ({ for: () => noFeed }) },
       boardLookup: { create: () => ({ for: () => noLookup }) },
+      boardSettings: { create: () => ({ for: () => noSettings }) },
       projectMap: { create: () => ({ for: () => noMap }) },
       reviewReading: { create: () => ({ for: () => noReview }) },
       images: { create: () => ({ for: () => ({ find: unasked, read: unasked }) }) },
@@ -187,6 +195,7 @@ export const boardServicesOver = (
   boardFeatures: { create: (environment) => ({ for: createBoardFeatures(parts, environment) }) },
   boardFeed: { create: createBoardFeeds(parts) },
   boardLookup: { create: createBoardLookups(parts) },
+  boardSettings: { create: createBoardSettings(parts) },
   projectMap: { create: createProjectMaps(mapParts(parts)) },
   reviewReading: { create: createReviewReadings({ ...parts, reviewSources: () => parts.review }) },
   images: { create: (environment) => ({ for: createTicketImages(parts, environment) }) },

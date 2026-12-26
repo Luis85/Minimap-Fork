@@ -11,18 +11,20 @@ import {
   createBoardFeatures,
   createBoardFeeds,
   createBoardLookups,
+  createBoardSettings,
   createQuickAcceptances,
   createRequirementsImports,
   createReviewReadings,
   createTicketImages,
   type BoardFeaturesParts,
+  type BoardSettingsParts,
   type EnvironmentRuns,
   type ReviewReadingParts
 } from '../workflow'
 import { createWorkflowReadings } from '../workflows'
 
 interface ServiceSources {
-  board: BoardFeaturesParts & Parameters<typeof createBoardFeeds>[0]
+  board: BoardFeaturesParts & BoardSettingsParts & Parameters<typeof createBoardFeeds>[0]
   projectMap: ProjectMapParts
   reviewReading: ReviewReadingParts
   requirementsImport: Parameters<typeof createRequirementsImports>[0]
@@ -52,6 +54,8 @@ function kernelServices({
     boardFeed: { create: createBoardFeeds(board) },
     // Hält nichts: Jede Frage liest neu.
     boardLookup: { create: createBoardLookups(board) },
+    // Hält nichts; Konfiguration und Vorlagen schreiben je Umgebung nacheinander.
+    boardSettings: { create: createBoardSettings(board) },
     projectMap: { create: createProjectMaps(projectMap) },
     // Hält nichts; was gespeichert ist, steht im Profil.
     reviewReading: { create: createReviewReadings(reviewReading) },

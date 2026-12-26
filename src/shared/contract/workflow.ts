@@ -174,8 +174,9 @@ export const workflow = {
   ...reviewRequests,
   /**
    * Speichert die Konfiguration des Boards, wenn der Basisordner taugt; sonst kommt der Grund. Kommt
-   * die Konfiguration aus dem Repository, schreibt die App die Datei, aber nur,
-   * wenn sie noch den Stand `hash` hat (den aus `WorkflowConfigState`).
+   * die Konfiguration aus dem Repository, schreibt die App die Datei, sonst speichert sie lokal; beides nur, wenn sie noch
+   * den Stand `hash` hat (`revision` aus `WorkflowConfigState`). Diese und die Anfragen zu den Vorlagen fragen je ihre
+   * Operation `board.*` (workflow-board/81).
    */
   saveConfig: request('workflow.save-config', {
     in: v.object({ config, hash: v.optional(configHash) }),
@@ -388,20 +389,20 @@ export const workflow = {
   /**
    * Schreibt eine Vorlage nach `<id>.md` im Repository (`repo`) oder lokal.
    * `hash`: `null` legt nur an und überschreibt nie; ein Kennzeichen schreibt nur
-   * über diesen gelesenen Stand; ohne wird ersetzt.
+   * über diesen gelesenen Stand. Ohne Angabe wie `null`.
    */
   saveTemplate: request('workflow.save-template', {
     in: v.object({
       origin: templateOrigin,
       id: templateId,
       template: templateContent,
-      hash: v.optional(v.nullable(text(128)))
+      hash: v.optional(v.nullable(text(128)), null)
     }),
     out: templateWriteResult
   }),
-  /** Löscht eine Vorlage; mit `hash` nur, wenn die Datei noch diesen Stand hat. */
+  /** Löscht eine Vorlage, wenn die Datei noch den Stand `hash` hat; ohne Angabe gilt sie als geändert. */
   deleteTemplate: request('workflow.delete-template', {
-    in: v.object({ origin: templateOrigin, id: templateId, hash: v.optional(text(128)) }),
+    in: v.object({ origin: templateOrigin, id: templateId, hash: v.optional(text(128), '') }),
     out: templateDeleteResult
   }),
   /**

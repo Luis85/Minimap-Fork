@@ -9,7 +9,7 @@ import type { AbsolutePath } from '../../shared/brands'
 import type { FileProblem } from '../../shared/file-problem'
 import { MAX_EPICS } from '../../shared/workflow/config'
 import { REPO_CONFIG_PATH, type WorkflowEpic } from '../../shared/workflow/model'
-import { workflowState } from './follow'
+import { configRevision, workflowState } from './follow'
 import { saveConfigState } from './save-config'
 
 /** So oft versucht der Import, die Epics in eine sich ändernde Konfiguration zu schreiben. */
@@ -35,8 +35,9 @@ export async function saveImportEpics(
     const full = fresh.slice(room).map(({ id }) => id)
     if (!added.length) return { added: [], full }
     const wanted = { ...state.config, epics: [...state.config.epics, ...added] }
-    const saved = await saveConfigState(parts, environment, wanted, state.hash)
+    const saved = await saveConfigState(parts, environment, wanted, configRevision(parts, state))
     if (saved.kind === 'saved') return { added: added.map(({ id }) => id), full }
+    if (saved.kind === 'unsaved') return { reason: 'failed', entry: REPO_CONFIG_PATH }
     if (saved.kind === 'failed') return { reason: saved.reason, entry: saved.entry }
   }
   return { reason: 'changed', entry: REPO_CONFIG_PATH }

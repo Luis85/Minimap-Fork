@@ -123,6 +123,7 @@ export const configState = schemaOf<WorkflowConfigState>()(
     config,
     source: v.picklist(['repo', 'local']),
     hash: v.optional(v.string()),
+    revision: v.optional(v.string()),
     problem: v.optional(v.picklist(['invalid', 'version']))
   })
 )

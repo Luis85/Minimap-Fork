@@ -41,6 +41,8 @@ export const agentReasons: Messages['agentReasons'] = {
   sensitive: 'contains a secret',
   'invalid-name': 'name not possible',
   'name-taken': 'name already taken',
+  'root-invalid': 'folder of the tickets not possible',
+  'config-exists': 'file exists already',
   'reserved-name': 'name reserved',
   'too-many-proposals': 'too many proposals',
   'proposal-too-large': 'proposal too large',
