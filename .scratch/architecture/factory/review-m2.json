@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-26T01:09:49Z",
+  "updated": "2026-12-26T01:22:01Z",
   "state": "wartet",
-  "doing": "wartet auf REL-147 und die CI",
+  "doing": "wartet auf REL-147, danach auf die CI",
   "session": "https://claude.ai/code/session_012v81oZgi1TnNqAFCp8jAYm",
   "packages": [
     {
@@ -197,7 +197,7 @@
       "id": "stand-m2",
       "review": {
         "verdict": "hält",
-        "commit": "2a7c21ed50bacf5932d9ba29c970bce867d49d15"
+        "commit": "364719f1b216f3962bef0ca3a10520ebe21eabf6"
       }
     }
   ],
@@ -1249,6 +1249,18 @@
       "state": "erledigt",
       "decision": "Art-Director, 26.12. 00:37 UTC: kommt mit M2-62 mit oder sonst mit erweiterungen/97; hält diesen Schnitt nicht",
       "commit": "ce446ad4e362820061c6cf12b6481a9e124c6e4c"
+    },
+    {
+      "id": "M2-66",
+      "package": "stand-m2",
+      "severity": "P2",
+      "title": "Der Baubericht zu M2 nennt nicht alle geänderten Erwartungen und keine offenen Fehler aus main",
+      "rule": "Abweichung 11 und E279",
+      "files": [
+        ".scratch/architecture/specs/baubericht.md"
+      ],
+      "owner": "umbau",
+      "state": "offen"
     }
   ],
   "questions": [
@@ -1276,7 +1288,6 @@
     "An Sitzung 4 abgegeben: befunde-board67-5 273a7d777c95213e70fc71f12f842a1292d8a671 und agenten-zugriff/47.",
     "Die 61 roten Unit-Tests dieser Maschine (Git 2.43) belegen nichts; für sie zählt die CI. Beim Schnitt M2 quality:health mit Coverage genau dieses Stands fahren.",
     "REL-146 bis REL-152 (Laufdatei und Bericht auf pr-369/release) an Improvement zugeteilt. REL-146 am Code bestätigt, schon in main, Ticket native-pull-requests/33. REL-147 hält den Schnitt (Art-Director, 26.12. 00:40 UTC).",
-    "Mergebar, noch nicht im Stand: REL-142 44ded6a4b6942212c6d45431c1a5c0ad226fc038.",
     "Den Schnitt „Kern ohne Fenster“ halten noch REL-147 (pr-369/befunde-akten-speichern, Improvement) und die CI auf dem endgültigen Stand. M2-63 kommt mit erweiterungen/97, REL-138 hält erst den nächsten Schnitt des App-Rahmens. Die Beschreibung des Pull Requests muss sagen: Tickets schreiben erst nach Freigabe im Fenster."
   ],
   "checks": [
@@ -1430,7 +1441,11 @@
     },
     {
       "commit": "2a7c21ed50bacf5932d9ba29c970bce867d49d15",
-      "results": "mit REL-142 darauf: alle Typprüfungen, Regeltests, quality:static, quality:change und check:push grün; Unit-Tests 11506 grün, 1 rot, bekannt; E2E Kern und Sessions ohne Fenster 30 grün; CI-Lauf 51874710672 läuft noch"
+      "results": "mit REL-142 darauf: alle Typprüfungen, Regeltests, quality:static, quality:change und check:push grün; Unit-Tests 11506 grün, 1 rot, bekannt; E2E Kern und Sessions ohne Fenster 30 grün; CI-Lauf 51874710672 grün, samt E2E"
+    },
+    {
+      "commit": "364719f1b216f3962bef0ca3a10520ebe21eabf6",
+      "results": "inhaltsgleich mit dem geprüften Probe-Merge bis auf den Baubericht; eigener CI-Lauf folgt mit REL-147"
     }
   ]
 }

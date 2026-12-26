@@ -35,3 +35,19 @@ Sieben Merges bis `2b62f33dc` nachgerechnet, alle gleich dem automatischen Ergeb
 - Alle sechs neuen Merges nachgerechnet, gleich dem automatischen Ergebnis.
 - Mit REL-142 darauf ist der Stand inhaltsgleich mit meinem Probe-Merge. Dort grün: alle Typprüfungen, Regeltests, `quality:static`, `quality:change`, `check:push`, E2E Kern und Sessions ohne Fenster (30 von 30); Unit-Tests 11506 grün, 1 rot, hier bekannt.
 - **Hält weiter:** REL-147 fehlt, und der CI-Lauf 51874710672 läuft noch.
+
+## Stand `364719f1b216f3962bef0ca3a10520ebe21eabf6`
+
+- **CI:** Lauf 51874710672 auf `2a7c21ed50bacf5932d9ba29c970bce867d49d15` grün, samt E2E; nur Linux und nur Betroffenes. Für diesen Stand gilt er nicht (E277).
+- **Seitdem:** REL-142 richtig zusammengeführt, dazu der Baubericht. Inhaltsgleich mit dem oben geprüften Probe-Merge, bis auf den Baubericht.
+- **Hält** nur noch wegen REL-147; danach braucht der endgültige Stand einen eigenen Lauf.
+
+### Baubericht M2, gelesen
+
+- Die Tabelle stimmt mit meinen Urteilen überein, alle genannten Commits liegen im Stand.
+- **Geänderte Erwartungen:** Alle Testdateien verglichen, in denen seit `4576046ce` eine Erwartung wegfiel. Keine ist schwächer. `access-register.test.ts` ist nur aufgeteilt, alle Fälle sind noch da.
+
+**M2-66 (P2, owner umbau): Der Baubericht ist an zwei Stellen unvollständig.**
+
+- Unter „Geänderte Erwartungen“ fehlen: `agent-answered.test.ts` (eine erst halb zugestellte Antwort heißt `unavailable` statt `answer-unconfirmed` und wird danach fertig), `runtime-pause.test.ts` (`halted` mit Grund statt `waiting`), `SettingsExtensionsGroup.test.ts` (Knopf bleibt bis zum Neuladen „Vertrauen zurücknehmen“), `http-host-tokens.test.ts` (`hold`), `contributed-operations.test.ts` und `mcp-server.test.ts` nur mit Verweis auf M1.
+- Es fehlt eine Liste der Fehler, die schon in `main` stecken und offen bleiben (E279): workflow-board/92 (P1), native-pull-requests/33 (P1), workflows/92 (P1), agenten-zugriff/69 (P2).
