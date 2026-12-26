@@ -44,7 +44,7 @@ async function save(value: CheckPlan | null | undefined): Promise<void> {
         <span v-if="workflow">{{ workflow.id }}@{{ workflow.version }}</span>
         <div>{{ plan.expectation }}</div>
       </div>
-      <button v-if="!readOnly" type="button" class="edit-plan" :disabled="busy" @click="editing = true">
+      <button v-if="!readOnly" type="button" class="text-button" :disabled="busy" @click="editing = true">
         {{ editLabel }}
       </button>
     </template>
@@ -59,12 +59,5 @@ async function save(value: CheckPlan | null | undefined): Promise<void> {
   color: var(--muted);
   font-size: var(--text-s);
   overflow-wrap: anywhere;
-}
-.edit-plan {
-  color: var(--muted);
-  padding: 2px 0;
-}
-.edit-plan:hover {
-  color: var(--text);
 }
 </style>
