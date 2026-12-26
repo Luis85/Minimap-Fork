@@ -258,3 +258,19 @@ it('zeigt die Rechte über zwei Ebenen, gibt sie mit dem Start frei und verlangt
   const renewed = ok(await app.monitor.preview(target)).calls
   expect(renewed.map((item) => item.granted)).toEqual([true, false])
 })
+
+it('zweigt ein anderer als der Mensch hinter dem Aufruf nicht ab, wenn der Mensch darin freigab (E319)', async () => {
+  const { open } = setup()
+  const app = open()
+  await started(app)
+  const before = app.at('eltern')
+  await app.answer('kind', 'bestanden')
+  await vi.waitFor(() => expect(app.status('eltern')).toBe('waiting'), WAIT)
+  const { runId, sequence } = app.at('eltern')
+  const count = () => ok(app.monitor.list()).items.length
+  const runs = count()
+  expect(await app.monitor.control({ kind: 'fork', runId, sequence }, false)).toEqual({ reason: 'denied' })
+  expect(count()).toBe(runs)
+  expect(await app.monitor.control({ kind: 'fork', runId, sequence: before.sequence }, false)).toHaveProperty('runId')
+  expect(await app.monitor.control({ kind: 'fork', runId, sequence })).toHaveProperty('runId')
+})
