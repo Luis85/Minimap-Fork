@@ -4,7 +4,7 @@ Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
 **Gelesen bis:** `projektleitung.md` vom 26.12.2026, 19:30 Uhr (Feedback bis FB-018)
 
-**In Arbeit:** 215. 208 und 210 warten auf die CI, 214 und 213 folgen danach. Die Messung zu 128 läuft seit 19:36 Uhr.
+**In Arbeit:** 212. 213, 214 und 215 warten auf die CI. Die Messung zu 128 läuft seit 19:36 Uhr.
 
 ## Ausfall am 26.12.2026, 15:53 bis 16:15 Uhr
 
@@ -22,10 +22,11 @@ Der Hauptprozess liegt nach 30 Minuten wieder bei 1,5 GB (nach 14 Minuten waren 
 
 | Ticket | Stand | Neustart nötig |
 | --- | --- | --- |
-| 213 | gebaut, noch nicht gepusht; Liste warm 110 statt 720 ms, kalt 350 ms (außerhalb der App gemessen) | ja, und die Handyseite einmal neu laden |
-| 214 | gebaut, noch nicht gepusht | ja, und die Handyseite einmal neu laden |
-| 208 | gebaut, wartet auf die CI | ja, und die Handyseite einmal neu laden |
-| 210 | gebaut, wartet auf die CI | ja, und die Handyseite einmal neu laden |
+| 215 | gebaut, wartet auf die CI | nein, nur mit der neuen Handyseite |
+| 213 | gebaut, wartet auf die CI; Liste warm 110 statt 720 ms, kalt 350 ms (außerhalb der App gemessen) | ja, und die Handyseite einmal neu laden |
+| 214 | gebaut, wartet auf die CI | ja, und die Handyseite einmal neu laden |
+| 208 | in der Prüfspalte, `Entwurf grün`; am iPhone abzustimmen | ja, und die Handyseite einmal neu laden |
+| 210 | in der Prüfspalte, `Entwurf grün`; am iPhone abzustimmen | ja, und die Handyseite einmal neu laden |
 | 209 | in der Prüfspalte, `Entwurf grün`; am iPhone abzustimmen | nein, läuft; Handyseite einmal neu laden |
 | 130 | in der Prüfspalte, `Entwurf grün` | nein, läuft |
 | 129 | in der Prüfspalte, `Entwurf grün` | erst mit dem Dienst (126) |

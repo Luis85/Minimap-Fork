@@ -7,7 +7,15 @@ import { computed, onScopeDispose, reactive, ref, shallowRef, watch } from 'vue'
 import type { RemotePull, RemotePullList } from '../../../../shared/remote/pulls'
 import { listPulls, syncPulls } from '../api/pulls'
 import { noFilter, type PullFilter } from '../pulls/pull-list'
-import { agedPulls, forgetPulls, storedPulls, storePulls } from '../pulls-store'
+import {
+  agedPulls,
+  forgetBacklog,
+  forgetPulls,
+  storedFilter,
+  storedPulls,
+  storeFilter,
+  storePulls
+} from '../pulls-store'
 import { useConnection } from './use-connection'
 import { useReturn } from './use-return'
 
@@ -18,8 +26,8 @@ type Ci = NonNullable<RemotePull['ci']>
 
 export function usePulls(wanted: () => boolean) {
   const { send, paired } = useConnection()
-  /** Filter und Sortierung; sie überleben den Weg in einen anderen Reiter. */
-  const filter = shallowRef<PullFilter>(noFilter())
+  /** Filter und Sortierung; sie bleiben auf diesem Gerät. */
+  const filter = shallowRef<PullFilter>(paired.value ? storedFilter() : noFilter())
   const answer = shallowRef<{ list: RemotePullList; at: number }>()
   if (paired.value) recall()
   /** CI aus geladenen Einzelheiten, je Pull Request, mit dem Zeitpunkt. */
@@ -97,13 +105,21 @@ export function usePulls(wanted: () => boolean) {
   function noteCi(id: string, ci: Ci): void {
     checked.set(id, { ci, at: Date.now() })
   }
-  /** Vergisst alles Gelesene, auch das am Gerät Gemerkte. */
-  function forget(): void {
+  /** Vergisst alles Gelesene; Filter und Sortierung gelten weiter. */
+  function reset(): void {
     answer.value = undefined
-    filter.value = noFilter()
     checked.clear()
     forgetPulls()
   }
-  const choose = (next: PullFilter): void => void (filter.value = next)
-  return { list, filter, choose, read, failed, refresh, syncing, sync, noteCi, forget }
+  /** Das Gerät ist abgemeldet: Auch die Wahl des Filters ist weg. */
+  function forget(): void {
+    reset()
+    filter.value = noFilter()
+    forgetBacklog()
+  }
+  function choose(next: PullFilter): void {
+    filter.value = next
+    storeFilter(next)
+  }
+  return { list, filter, choose, read, failed, refresh, syncing, sync, noteCi, reset, forget }
 }

@@ -76,6 +76,16 @@ it('lässt ein Gespräch stehen, wenn sich sein Status ändert oder eine Antwort
   expect(titles()).toEqual(['Neu', 'Eins', 'Zwei', 'Drei'])
 })
 
+it('behält Gruppierung und Sortierung über das Neuladen (remote-control/215)', async () => {
+  const chosen = () => page.findAll<HTMLSelectElement>('.chips select').map(({ element }) => element.value)
+  page = await pairedPage()
+  await page.get('select[aria-label="Sortierung"]').setValue('title')
+  await page.get('select[aria-label="Gruppierung"]').setValue('project')
+  page.unmount()
+  page = await openPage()
+  expect(chosen()).toEqual(['project', 'title'])
+})
+
 it('ersetzt die frühere Wahl nach Status durch die eigene Reihenfolge', async () => {
   localStorage.setItem('minimap-chat-order', JSON.stringify({ group: 'status', sort: 'newest' }))
   page = await pairedPage()

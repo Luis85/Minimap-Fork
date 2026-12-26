@@ -45,3 +45,4 @@ Der Nutzer am 26.12.2026: „Die gewählten filter einstellungen sollten allerdi
 
 - 26.12.2026, Feedback: Annahme: Die Umschaltung der Inbox auf „Archiv“ wird nicht gemerkt; die Inbox beginnt weiter bei den offenen Unterhaltungen.
 - 26.12.2026, Projektleitung: angenommen, direkt nach 213.
+- 26.12.2026, Umsetzung: Gebaut. Sortierung, Status, Stufe und CI liegen im `localStorage` neben dem gemerkten Stand (`pulls-store.ts`), jeder Wert wird für sich geprüft. Bietet der Rechner vorübergehend kein Backlog an, bleibt die Wahl; mit dem Abmelden ist sie weg. Lässt der Filter nichts übrig, steht „Keine Treffer“ mit „Filter zurücksetzen“ da, auch wenn nur Branches übrig wären; die Sortierung bleibt dabei. Gruppierung und Sortierung der Chats blieben schon erhalten, jetzt mit Test. Tests: `PullsKept.test.ts`, `ChatOrder.test.ts`. Offen: Neustart der installierten App am iPhone.

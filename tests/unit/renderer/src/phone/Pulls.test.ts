@@ -158,7 +158,7 @@ describe('Liste', () => {
     await openTab(page, 'Backlog')
     expect(titles(page)).toEqual(['Suche', 'Import'])
     await pick('Status', 'open')
-    expect(page.get('.empty').text()).toBe('Keine Treffer')
+    expect(page.get('.empty').text()).toMatch(/^Keine Treffer/)
     await click(page, 'Filter zurücksetzen')
     expect(titles(page)).toEqual(['Suche', 'Import', 'CSV-Export'])
     expect(page.find('[aria-label="Filter zurücksetzen"]').exists()).toBe(false)

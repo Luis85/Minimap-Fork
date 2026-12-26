@@ -4,7 +4,7 @@
  */
 import { pullNeedsYou, type RemoteBranch, type RemotePull, type RemotePullList } from '../../../../shared/remote/pulls'
 
-const lanes = ['question', 'running', 'queued', 'review', 'open'] as const
+export const lanes = ['question', 'running', 'queued', 'review', 'open'] as const
 export type Lane = (typeof lanes)[number]
 
 /** `status`: in Gruppen nach Geschehen. Sonst eine Liste nach der letzten Änderung, die jüngste oder die älteste zuerst. */
@@ -19,6 +19,9 @@ export interface PullFilter {
   sort: PullSort
 }
 export const noFilter = (): PullFilter => ({ sort: 'status' })
+/** Dieselbe Sortierung, aber alle Pull Requests. */
+export const unfiltered = ({ sort }: PullFilter): PullFilter => ({ sort })
+export const isFiltered = ({ lane, stage, ci }: PullFilter): boolean => !!(lane || stage || ci)
 
 /** Die Farbe eines Status; die übrigen Gruppen haben keine. */
 export const laneTone: Partial<Record<Lane, string>> = { question: 'status-needs-you', running: 'status-running' }

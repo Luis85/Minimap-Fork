@@ -1,4 +1,4 @@
-// Das Backlog steht nach dem Neuladen sofort da und bleibt während einer Abfrage bedienbar (remote-control/213).
+// Das Backlog steht nach dem Neuladen sofort da und bleibt während einer Abfrage bedienbar (remote-control/213). Filter und Sortierung bleiben am Gerät (215).
 import { enableAutoUnmount } from '@vue/test-utils'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { fakeComputer } from './fake-computer'
@@ -107,4 +107,63 @@ it('ist ohne Zugang schon beim Öffnen weg, und Unlesbares gilt als nichts', asy
   const again = await pairedPage()
   await openTab(again, 'Backlog')
   expect(titles(again)).toEqual(['CSV-Export', 'Hilfe'])
+})
+
+const FILTER = 'minimap-pull-filter'
+const pick = async (page: Page, name: string, value: string) => {
+  await page.get(`select[aria-label="${name}"]`).setValue(value)
+  await settle()
+}
+const chosen = (page: Page, name: string) => page.get<HTMLSelectElement>(`select[aria-label="${name}"]`).element.value
+
+it('behält Filter und Sortierung über das Neuladen und wenn der Rechner vorübergehend kein Backlog anbietet', async () => {
+  const before = await pairedPage()
+  await openTab(before, 'Backlog')
+  await pick(before, 'Sortierung', 'oldest')
+  await pick(before, 'CI', 'passed')
+  before.unmount()
+  const page = await openPage()
+  expect(titles(page)).toEqual(['Hilfe'])
+  expect(page.find('[aria-label="Filter zurücksetzen"]').exists()).toBe(true)
+  computer.state.pulls = false
+  computer.drop()
+  await settle(5_000)
+  expect(page.text()).not.toContain('Hilfe')
+  computer.state.pulls = true
+  computer.drop()
+  await settle(5_000)
+  await openTab(page, 'Backlog')
+  expect([titles(page), chosen(page, 'Sortierung')]).toEqual([['Hilfe'], 'oldest'])
+  await click(page, 'Filter zurücksetzen')
+  expect(titles(page)).toEqual(['Hilfe', 'CSV-Export'])
+})
+
+it('sagt, wenn der Filter nichts übrig lässt, und setzt ihn dort zurück', async () => {
+  localStorage.setItem(FILTER, JSON.stringify({ ci: 'failed', stage: 'gibt-es-nicht', sort: 'oldest' }))
+  const page = await pairedPage()
+  await openTab(page, 'Backlog')
+  expect(titles(page)).toEqual([])
+  expect(page.get('.empty').text()).toContain('Keine')
+  await page.get('.empty button').trigger('click')
+  // Die ungültige Stufe galt wie nicht gewählt, die Sortierung weiter.
+  expect(titles(page)).toEqual(['Hilfe', 'CSV-Export'])
+  expect(chosen(page, 'Sortierung')).toBe('oldest')
+})
+
+it('gilt ohne Speicher bis zum Neuladen, und mit dem Abmelden ist der Filter weg', async () => {
+  const page = await pairedPage()
+  await openTab(page, 'Backlog')
+  const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    throw new DOMException('voll', 'QuotaExceededError')
+  })
+  await pick(page, 'CI', 'passed')
+  expect(titles(page)).toEqual(['Hilfe'])
+  expect(page.find('[role="alert"]').exists()).toBe(false)
+  full.mockRestore()
+  await pick(page, 'Sortierung', 'newest')
+  expect(localStorage.getItem(FILTER)).toContain('newest')
+  await openTab(page, 'Einstellungen')
+  await click(page, 'Abmelden')
+  await click(page, 'Abmelden')
+  expect(localStorage.getItem(FILTER)).toBeNull()
 })
