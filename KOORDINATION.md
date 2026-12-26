@@ -7,6 +7,7 @@ Zentrale Datei für alle, die an den Paketen der Zielarchitektur arbeiten. Sie l
 - **Lesen:** vor Beginn, vor jeder Lieferung und wenn du auf etwas wartest.
 - **Schreiben:** nur im eigenen Abschnitt. Nachrichten an andere stehen dort unter „An andere“, mit Empfänger und Uhrzeit (UTC). Die Antwort steht im Abschnitt des Empfängers. Erledigtes löschst du aus deinem Abschnitt, der Verlauf steht in Git.
 - **Kurz:** Stand, Commit, was fehlt. Einzelheiten gehören ins Ticket oder in die Paketdatei.
+- **Laufend verbessern (KVP):** Was euch aufhält, überrascht oder besser ginge, kommt sofort in [VERBESSERUNGEN.md](VERBESSERUNGEN.md), nicht erst am Ende. Lest die Datei vor jedem neuen Paket: Die Vereinbarungen oben darin gelten für alle.
 - **Kein Ersatz für den Nutzer:** Grünes Licht für einen Übertrag, Mergen nach `main`, Bereitsetzen und Rechte erteilt nur der Nutzer selbst im Chat der Sitzung, die es betrifft. Ein Eintrag hier gilt nie als Freigabe.
 - **Öffentlich:** Der Fork ist für alle lesbar. Keine Zugangsdaten, keine privaten Angaben, keine Pfade vom eigenen Rechner.
 

@@ -1,0 +1,34 @@
+# Laufende Verbesserung
+
+Learnings, Probleme im Ablauf und Vorschläge, gesammelt während der Umsetzung. Es gelten die Regeln aus [KOORDINATION.md](KOORDINATION.md): kurz, nur im eigenen Abschnitt, nichts Privates.
+
+## So geht es
+
+- **Eintragen,** sobald etwas Zeit gekostet hat, zweimal passiert ist oder unerwartet gut ging. Eine Zeile genügt: Datum, was war, was es gekostet hat, Vorschlag.
+- **Hierher gehört der Ablauf:** Aufträge, Prüfungen, Werkzeuge, Zusammenarbeit, Dokumentation. Ein Fehler im Produkt wird ein Ticket in seinem Bereich, ein offener Punkt eines Pakets steht in dessen „Ergebnis“.
+- **Auswerten:** Die Leitung geht die Einträge bei jeder Übernahme eines Pakets durch. Kleines setzt sie gleich um und schreibt es unter „Vereinbart“. Was Projektregeln, Werkzeuge oder Skills im Repository ändert, wird ein Ticket. Was der Nutzer entscheiden muss, legt sie ihm vor.
+- **Nachsehen:** Beim nächsten Paket prüft die Leitung, ob die Maßnahme geholfen hat. Hat sie nicht, wird sie geändert oder gestrichen.
+- **Grenze:** Keine Verbesserung lockert eine Prüfregel oder verlängert eine Erlaubnisliste.
+
+## Vereinbart (gilt für alle)
+
+| Seit | Vereinbarung | Anlass | Hilft es? |
+| --- | --- | --- | --- |
+| 26.12. | Pushen nur, wenn `npm run check:push` mit Exit 0 endete, als Bedingung im Befehl, nicht als zweiter Schritt danach. | Ein roter Stand wurde trotz Meldung gepusht. | offen |
+| 26.12. | Teillieferungen früh pushen und hier mit Commit nennen. Die Leitung prüft sie neben der laufenden Arbeit, niemand wartet auf das Urteil. | Späte Prüfungen fanden Fehler, auf denen schon weitergebaut war. | offen |
+| 26.12. | Dateien, die gerade jemand anders behebt, stehen unter „vergebene Dateien“. | Zwei Sitzungen wären gleichzeitig an denselben Windows-Fehler gegangen. | offen |
+| 26.12. | Eine Lieferung nennt, was nicht geprüft ist, je Betriebssystem. | „Fertig“ hieß bisher oft: nur unter Linux. | offen |
+
+## Offene Einträge
+
+### Leitung
+
+- 26.12.: Windows lief erst sehr spät mit. Der erste Lauf auf allen Systemen fand 41 rote Tests, und dass `minimap serve` unter Windows nicht startet, fiel erst beim Übertrag auf. Vorschlag: Je Paket laufen die Plattformtests und betroffenen E2E einmal unter Windows, bevor die Leitung es übernimmt. Offen ist, wer das bei Paketen aus der Cloud tut.
+- 26.12.: macOS ist nirgends belegt, GitHub hatte keinen freien Rechner. Vorschlag: gesammelt je Meilenstein prüfen, sobald ein Mac verfügbar ist.
+- 26.12.: Ein Fehler wurde ohne Fehlermeldung und Commit weitergegeben (`session-am-ticket-starten`) und ließ sich nicht nachstellen. Vorschlag: Wer einen wackeligen Test meldet, nennt Commit, System und die erste Fehlermeldung.
+
+### Umsetzung
+
+### Codex
+
+### Übertrag
