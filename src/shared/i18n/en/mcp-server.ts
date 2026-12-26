@@ -110,7 +110,6 @@ export const mcpServer: McpServerMessages = {
       'no-folder': 'no folder',
       blocked: 'folder blocked',
       outside: 'outside the folder',
-      exists: 'already exists',
       'no-template': 'template missing',
       'not-json': 'not JSON',
       'invalid-manifest': 'manifest invalid',

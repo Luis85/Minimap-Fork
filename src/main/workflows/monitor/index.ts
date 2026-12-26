@@ -13,8 +13,8 @@ import type {
   CalledWorkflow,
   RunControl,
   RunGrant,
-  RunStart,
-  MonitoredRun
+  MonitoredRun,
+  VersionStart
 } from '../../../shared/contract/workflow-runs'
 import type { EffectPlan } from '../../../shared/workflows/effects'
 import { inputs } from './inputs'
@@ -150,7 +150,7 @@ export function createRunMonitor(parts: MonitorParts) {
   }
 
   /** Startet, was jemand erteilt hat. Ist das Register nicht lesbar, gilt nichts als erteilt (E136). */
-  async function start(input: RunStart): Promise<Changed> {
+  async function start(input: VersionStart): Promise<Changed> {
     if (!policy.readable()) return { reason: 'denied' }
     const { id, version } = input.plan
     const ready = await preview({ id, version, file: input.plan.file })

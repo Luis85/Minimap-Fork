@@ -11,13 +11,14 @@ import { fakeWorkflowCipher } from '../fakes/workflow-cipher'
 import { freeTickets } from '../fakes/ticket-claims'
 import { workflowStores } from '../fakes/workflow-profile'
 
-/** `open`: die offenen Umgebungen; ohne sie lebt der Dienst nur für den Aufruf. */
+/** `open`: die offenen Umgebungen; ohne sie lebt der Dienst nur für den Aufruf. `stores`: das Profil. */
 export function runServiceOver(
   files: EnvironmentFiles,
-  open: () => readonly AbsolutePath[] = () => []
+  open: () => readonly AbsolutePath[] = () => [],
+  stores = workflowStores()
 ): ServiceDefinitions<Pick<KernelServices, 'workflowRuns'>> {
   const { create } = createEnvironmentRuns({
-    ...workflowStores(),
+    ...stores,
     files,
     registry: { environmentPages: () => [] },
     opener: { openEnvironments: open },

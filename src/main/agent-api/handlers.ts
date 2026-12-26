@@ -21,7 +21,9 @@ import { showHandlers, type ShowHandlerParts } from './show/handlers'
 import { viewHandlers, type ViewHandlerParts } from './view/handlers'
 import { workflowReadingHandlers, type WorkflowReadingHandlerParts } from './workflows/reading-handlers'
 import { workflowRightsHandlers } from './workflows/rights-handlers'
-import { workflowRunHandlers, type WorkflowRunHandlerParts } from './workflows/run-handlers'
+import type { WorkflowRunHandlerParts } from './workflows/ask-runs'
+import { workflowRunHandlers } from './workflows/run-handlers'
+import { workflowStartHandlers } from './workflows/start-handlers'
 
 /**
  * Was die Handler aus dem Kern brauchen: Anwendungsfall 1 den Stand der Ansicht je Fenster (agenten-zugriff/08),
@@ -62,6 +64,7 @@ export function agentApiHandlers(parts: AgentApiHandlerParts): OperationHandlers
     ...workflowReadingHandlers(parts),
     ...workflowRunHandlers(parts),
     ...workflowRightsHandlers(parts),
+    ...workflowStartHandlers(parts),
     ...accessHandlers(parts),
     ...eventHandlers(parts)
   }

@@ -10,6 +10,7 @@ import { done, workflow } from '@tests/support/autopilot-world'
 import { workflowProject } from '@tests/support/workflow-project'
 import { createWorkflowLibrary } from '@src/main/workflows'
 import { KERNEL_OPERATIONS } from '@src/shared/agent-api/kernel-operations'
+import * as runs from '@src/shared/agent-api/operations/read-the-workflow-runs'
 import { absolutePath } from '@src/shared/brands'
 
 const PROJECT = await workflowProject('Review')
@@ -44,7 +45,11 @@ const over = (more: Record<string, string> = {}) => {
 }
 
 it('jede lesende Operation der Workflows ist hier genannt', () => {
-  const reading = KERNEL_OPERATIONS.filter((one) => one.id.startsWith('workflows.') && one.effect === 'read')
+  // Die der Läufe nennt `workflow-run-parity.test.ts` auf dieselbe Weise.
+  const ofRuns = new Set<string>(Object.values(runs).map(({ id }) => id))
+  const reading = KERNEL_OPERATIONS.filter(
+    (one) => one.id.startsWith('workflows.') && one.effect === 'read' && !ofRuns.has(one.id)
+  )
   expect([...new Set(CASES.map(([operation]) => operation))].toSorted()).toEqual(
     reading.map((one) => one.id).toSorted()
   )

@@ -4,6 +4,7 @@ import { isFullHash } from '../git/history'
 import { repeatSchema, backgroundStatus } from '../workflow/repeat-check'
 import { event, none, request } from './define'
 import { name } from './values'
+import { wholeRecord } from '../util/whole-record'
 import { effectPlanSchema, secretName, usageSchema } from '../workflows/effects'
 import { workflowRunSchema, holdReasonSchema } from '../workflows/journal'
 import { workflowDefinitionSchema } from '../workflows/model'
@@ -82,7 +83,7 @@ export const calledWorkflow = v.object({
   granted: v.boolean()
 })
 /** Eine veröffentlichte Fassung und die Datei, in der sie steht. */
-const version = { id: key, version: key, file: key }
+export const versionFields = { id: key, version: key, file: key }
 /**
  * Was ein Mensch erteilt (workflow-board/89, E123); ausgeführt wird dabei nichts. `version`: die Rechte des Wirkungsplans
  * einer Fassung (`keys`) und der Workflows, die sie aufruft (`calls`), alle oder keine. `service-test`: die Rechte eines
@@ -90,20 +91,23 @@ const version = { id: key, version: key, file: key }
  */
 export const runGrant = v.variant('kind', [
   v.strictObject({
-    ...version,
+    ...versionFields,
     kind: v.literal('version'),
     keys,
     calls: v.optional(v.pipe(v.array(v.strictObject({ file: key, keys })), v.maxLength(100)))
   }),
-  v.strictObject({ ...version, kind: v.literal('service-test'), nodeId: key, keys }),
+  v.strictObject({ ...versionFields, kind: v.literal('service-test'), nodeId: key, keys }),
   v.strictObject({ ...reference, kind: v.literal('interceptor'), interceptor: interceptorIdSchema })
 ])
 export type RunGrant = v.InferOutput<typeof runGrant>
-const startFields = {
-  plan: effectPlanSchema,
-  values: v.record(v.string(), v.union([text, v.boolean(), v.number()]))
-}
+const startValue = v.union([text, v.boolean(), v.number()])
+const startFields = { plan: effectPlanSchema, values: v.record(v.string(), startValue) }
 const bounded = (value: object) => JSON.stringify(value).length <= 1000000
+/** Die Werte der Startfelder in einer Operation; ein Name, den `v.record` fallen ließe, ist ungültig. */
+export const runValues = v.pipe(
+  wholeRecord(v.string(), startValue),
+  v.check((value) => bounded(value))
+)
 const start = v.pipe(
   v.object(startFields),
   v.check((value) => bounded(value))
@@ -111,6 +115,8 @@ const start = v.pipe(
 /** `runId`: unter dieser Kennung hat ein Mensch den Probelauf erlaubt (`grant` nennt sie). */
 const serviceTest = v.strictObject({ run: start, nodeId: key, runId: key, confirmed: v.literal(true) })
 export type ServiceTest = v.InferOutput<typeof serviceTest>
+/** Ein Probelauf, wie ihn der Dienst nimmt. */
+export type ServiceTestStart = Omit<ServiceTest, 'run'> & { run: VersionStart }
 /**
  * Warum eine Aktivierung ausgesetzt ist, als Wort (architecture/129): `unwatched-path`, ihr Pfad liegt außerhalb des
  * Wächters der Umgebung und bekäme nie ein Ereignis; `event-inputs`, dem Ereignis fehlte eine zugeordnete Eingabe, oder ihr Wert
@@ -176,13 +182,18 @@ export const runActivation = v.pipe(
 )
 export const secretToSave = v.strictObject({ name: secretName, value: v.pipe(text, v.nonEmpty()) })
 const triggerStatus = v.object({ actor: key, entries: v.array(activation) })
-const catchUp = v.object({ file: key, next: v.number(), decision: v.picklist(['latest', 'bounded', 'skip']) })
+export const catchUp = v.object({ file: key, next: v.number(), decision: v.picklist(['latest', 'bounded', 'skip']) })
 export type CatchUp = v.InferOutput<typeof catchUp>
 export type TriggerStatus = v.InferOutput<typeof triggerStatus>
 export type RunReason = v.InferOutput<typeof runReason>
 export type RunControl = v.InferOutput<typeof control>
 export type CalledWorkflow = v.InferOutput<typeof calledWorkflow>
 export type RunStart = v.InferOutput<typeof start>
+/** Was ein Start wirklich braucht: Den Wirkungsplan rechnet der Dienst selbst neu. */
+export interface VersionStart {
+  plan: Pick<RunStart['plan'], 'id' | 'version' | 'file'>
+  values: RunStart['values']
+}
 export type RunActivation = v.InferOutput<typeof runActivation>
 export type MonitoredRun = v.InferOutput<typeof monitoredRun>
 export const workflowRuns = {
@@ -203,7 +214,7 @@ export const workflowRuns = {
   /** Womit ein Auftrag gerade starten kann (workflows/82). */
   agents: request('workflow-runs.agents', { in: none, out: v.array(startableAgent), reads: true }),
   preview: request('workflow-runs.preview', {
-    in: v.object(version),
+    in: v.object(versionFields),
     out: v.union([v.object({ plan: effectPlanSchema, calls: v.optional(v.array(calledWorkflow)) }), issue]),
     reads: true
   }),

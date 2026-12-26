@@ -11,6 +11,7 @@ import { stackViewSchema } from '../../workflows/autopilots/stack-view'
 import { effectPlanSchema } from '../../workflows/effects'
 import { runsViewChangeSchema, runsViewSchema, triggersViewSchema } from '../../workflows/runs-view'
 import { defineOperation } from '../define-operation'
+import { planReasons } from '../workflow-run-reasons'
 
 const read = { useCase: 'read-the-workflow-runs', access: 'see', effect: 'read', needsApp: true } as const
 const nothing = v.strictObject({})
@@ -79,14 +80,7 @@ export const workflowsEffectPlan = defineOperation({
   id: 'workflows.effect-plan',
   input: v.strictObject({ id: runKey, version: runKey, file: runKey }),
   output: v.strictObject({ plan: effectPlanSchema, calls: v.array(calledWorkflow) }),
-  reasons: {
-    unavailable: 'other',
-    changed: 'conflict',
-    denied: 'other',
-    profile: 'other',
-    target: 'other',
-    sensitive: 'other'
-  },
+  reasons: planReasons,
   description:
     'What a published version of a workflow would do: the rights each step needs ("permissions"), and the same for ' +
     'every workflow it calls, with "granted": whether the human already allowed that version on this computer. It ' +

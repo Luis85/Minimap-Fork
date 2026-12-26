@@ -90,6 +90,25 @@ const INPUTS: Readonly<Record<string, object>> = {
   'workflows.revoke': { file: 'Review.bpmn' },
   'workflows.save-secret': { name: 'registry', value: 'geheim' },
   'workflows.activate': { plan: { id: 'review', version: '1', file: 'Review.bpmn', permissions: [] }, values: {} },
+  'workflows.start': { id: 'review', version: '1', file: 'Review.bpmn', values: { go: true } },
+  'workflows.repeat': {
+    path: '.scratch/a/issues/01-a.md',
+    hash: 'h',
+    index: 0,
+    head: 'a'.repeat(40),
+    id: 'review',
+    version: '1'
+  },
+  'workflows.test-service': {
+    id: 'review',
+    version: '1',
+    file: 'Review.bpmn',
+    nodeId: 'eins',
+    runId: 'probe',
+    confirmed: true
+  },
+  'workflows.deactivate': { file: 'Review.bpmn' },
+  'workflows.catch-up': { file: 'Review.bpmn', next: 1, decision: 'latest' },
   'autopilots.events': {},
   'autopilots.list': {},
   'autopilots.propose': { name: 'A', template: 't', trigger: { event: 'pull-requests.opened' } },

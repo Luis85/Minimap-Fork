@@ -1,5 +1,5 @@
 import * as v from 'valibot'
-import type { RunReason, ServiceTest } from '../../../shared/contract/workflow-runs'
+import type { RunReason, ServiceTestStart } from '../../../shared/contract/workflow-runs'
 import type { EffectPlan } from '../../../shared/workflows/effects'
 import type { WorkflowNode } from '../../../shared/workflows/model'
 import { serviceInputs } from '../../../shared/workflows/service'
@@ -23,7 +23,7 @@ interface Parts {
   delivery: Pick<ReturnType<typeof createDispatch>, 'accept'>
   containsSecret: ContainsSecret
 }
-function checkedInputs(node: WorkflowNode, values: ServiceTest['run']['values']) {
+function checkedInputs(node: WorkflowNode, values: ServiceTestStart['run']['values']) {
   const read = v.safeParse(taskSettingsSchema, node.settings ?? {})
   if (!read.success || read.output.taskList.length) return false
   const keys = new Set(read.output.inputs.map((field) => field.binding ?? field.name))
@@ -38,7 +38,7 @@ export function testPlan(plan: EffectPlan, nodeId: string): EffectPlan | undefin
 }
 
 export function createServiceTests(parts: Parts) {
-  return async function testService(input: ServiceTest): Promise<{ runId: string } | { reason: RunReason }> {
+  return async function testService(input: ServiceTestStart): Promise<{ runId: string } | { reason: RunReason }> {
     if (!input.confirmed) return { reason: 'denied' }
     const { nodeId, run, runId } = input
     const { id, version, file } = run.plan

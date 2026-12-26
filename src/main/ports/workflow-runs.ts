@@ -18,9 +18,9 @@ import type {
   RunActivation,
   RunControl,
   RunGrant,
-  RunStart,
-  ServiceTest,
+  ServiceTestStart,
   StartableAgent,
+  VersionStart,
   workflowRuns
 } from '../../shared/contract/workflow-runs'
 import type { RepeatInput } from '../../shared/workflow/repeat-check'
@@ -38,6 +38,8 @@ export interface RunsChange {
 }
 
 export interface WorkflowRuns {
+  /** Ob die Umgebung offen ist; sonst führte einen Auftrag niemand aus. */
+  isOpen(): boolean
   /** Die Läufe mit ihrem Verbrauch, der jüngste zuerst, dazu die Prüfläufe, die noch auf ihren Start warten. */
   list(): Answer<'list'>
   basis(runId: string, head: string): Answer<'basis'>
@@ -47,11 +49,11 @@ export interface WorkflowRuns {
   /** Erteilt Rechte im Register dieses Geräts oder eine Zustimmung; führt nichts aus (workflow-board/89). */
   grant(input: RunGrant): Answer<'grant'>
   /** Ohne Erteilung `denied`. */
-  start(input: RunStart): Answer<'start'>
+  start(input: VersionStart): Answer<'start'>
   control(input: RunControl): Answer<'control'>
   /** Wiederholt die Prüfung eines Tickets, solange es sie noch so in der Prüfspalte nennt; erteilt nie ein Recht. */
   repeat(input: RepeatInput): Answer<'repeat'>
-  testService(input: ServiceTest): Answer<'testService'>
+  testService(input: ServiceTestStart): Answer<'testService'>
   revoke(file: string): Answer<'revoke'>
   saveSecret(name: string, value: string): Answer<'saveSecret'>
   triggers(): Answer<'triggers'>

@@ -139,7 +139,13 @@ export const noWorkflowRuns = (): SharedService<WorkflowRuns> => ({
       triggers: unasked,
       activate: unasked
     },
-    ...{ deactivate: unasked, catchUp: unasked, agents: () => [], watch: () => ({ dispose: () => {} }) },
+    ...{
+      deactivate: unasked,
+      catchUp: unasked,
+      agents: () => [],
+      isOpen: () => true,
+      watch: () => ({ dispose: () => {} })
+    },
     ...{ followRuns: refuse, followTriggers: refuse, followStack: refuse }
   })
 })
