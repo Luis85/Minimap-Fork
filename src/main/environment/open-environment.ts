@@ -1,11 +1,13 @@
 /**
  * Eine Umgebung öffnen: Ordner prüfen, Fenster zeigen, Öffnen merken und das
- * Fenster schließen, von dem man kommt.
+ * Fenster schließen, von dem man kommt. Ein Kern ohne Fenster öffnet sie ohne
+ * all das (`openWithoutWindow`, agenten-zugriff/47).
  */
 import { constants } from 'node:fs'
 import { access, realpath, stat } from 'node:fs/promises'
 import type { RecentEnvironment } from '../../shared/environment'
 import { absolutePath, type AbsolutePath, type ConnectionId } from '../../shared/brands'
+import type { Refused } from '../../shared/file-problem'
 import type { SandboxFacts } from '../../shared/sandbox/model'
 import type { RecentEnvironments, StoredEntry } from '../ports/recents'
 import { detailOf, showNotice } from '../page/window-notice'
@@ -46,11 +48,27 @@ async function isFolderNow(path: string): Promise<boolean> {
   }
 }
 
+/**
+ * Der Ordner einer Umgebung, wie jedes Öffnen ihn nimmt: Verweise aufgelöst, ein Ordner, und lesbar. Wirft, wenn er sich nicht öffnen lässt; `claim` läuft vor der Prüfung.
+ */
+async function openableFolder(
+  path: string,
+  claim: (resolved: AbsolutePath) => Promise<void> = async () => {}
+): Promise<AbsolutePath> {
+  // Ein Ordner hat so nur einen Pfad, auch wenn ein Verweis auf ihn zeigt.
+  const resolved = absolutePath(await realpath(path))
+  await claim(resolved)
+  if (!(await stat(resolved)).isDirectory()) throw new Error(messages().dialogs.environment.notAFolder(path))
+  // Ohne diese Rechte bliebe der Explorer leer.
+  await access(resolved, constants.R_OK | constants.X_OK)
+  return resolved
+}
+
 /** Was das Öffnen von außen braucht. Kommt aus dem Zusammenbau (`app/compose.ts`). */
 interface EnvironmentOpenerParts {
   recents: RecentEnvironments
   dialog: Pick<DialogHost, 'message' | 'chooseFolder'>
-  registry: Pick<WindowRegistry, 'closePage' | 'environmentOf'>
+  registry: Pick<WindowRegistry, 'closePage' | 'environmentOf' | 'environmentPages'>
   windows: EnvironmentWindows
   /** Fragt vor dem Wechsel nach laufenden Shells und Aufträgen, ohne sie schon zu beenden. */
   mayCloseShells(page: WindowConnection): Promise<ClosePermission | false>
@@ -58,6 +76,8 @@ interface EnvironmentOpenerParts {
   sandboxOf?(path: AbsolutePath): Promise<SandboxFacts | undefined>
   /** Läuft vor jedem Öffnen: Danach löscht oder verschiebt dort nichts mehr im Hintergrund (`sandbox/orphans.ts`). */
   beforeOpen?(path: AbsolutePath): Promise<void>
+  /** Eine Umgebung ist ohne Fenster offen (`openWithoutWindow`). */
+  openedWithoutWindow?(): void
 }
 
 /**
@@ -71,7 +91,8 @@ export function createEnvironmentOpener({
   windows,
   mayCloseShells,
   sandboxOf = async () => undefined,
-  beforeOpen = async () => {}
+  beforeOpen = async () => {},
+  openedWithoutWindow = () => {}
 }: EnvironmentOpenerParts) {
   /** Die Pfade, deren Ordner beim letzten Prüfen fehlte. Die Liste entsteht ohne Warten, „fehlt“ kommt nach. */
   const missing = new Set<string>()
@@ -202,12 +223,7 @@ export function createEnvironmentOpener({
   ): Promise<void> {
     let resolved: AbsolutePath
     try {
-      // Ein Ordner hat so nur einen Pfad, auch wenn ein Verweis auf ihn zeigt.
-      resolved = absolutePath(await realpath(path))
-      await beforeOpen(resolved)
-      if (!(await stat(resolved)).isDirectory()) throw new Error(messages().dialogs.environment.notAFolder(path))
-      // Ohne diese Rechte bliebe der Explorer leer.
-      await access(resolved, constants.R_OK | constants.X_OK)
+      resolved = await openableFolder(path, beforeOpen)
     } catch (error) {
       showError(origin, messages().dialogs.environment.cannotOpen, error)
       return
@@ -239,6 +255,40 @@ export function createEnvironmentOpener({
     }
   }
 
+  /** Die Umgebungen ohne Fenster (agenten-zugriff/47): der genannte Pfad und der Ordner, auf den er zeigt. */
+  const withoutWindow = new Map<string, AbsolutePath>()
+  /** Je Pfad eine Prüfung zugleich: Ein Netzpfad, der nicht antwortet, hält so nur einen Zugriff auf das Dateisystem. */
+  const checking = new Map<string, Promise<AbsolutePath | undefined>>()
+
+  /**
+   * Öffnet eine Umgebung ohne Fenster, bis die App endet (E80): für `minimap serve --folder` und den Ordner eines
+   * Client-Tokens. Sie steht danach in `openEnvironments`, nicht in den zuletzt geöffneten, und niemand sieht einen
+   * Hinweis. `stillWanted`: Gilt das Token nach der Prüfung noch? Sonst bleibt der Ordner zu.
+   */
+  async function openWithoutWindow(
+    path: string,
+    stillWanted: () => boolean = () => true
+  ): Promise<{ ok: true } | Refused<'folder-not-found'>> {
+    if (withoutWindow.has(path)) return { ok: true }
+    const check =
+      checking.get(path) ??
+      openableFolder(path, beforeOpen)
+        .catch(() => undefined)
+        .finally(() => checking.delete(path))
+    checking.set(path, check)
+    const resolved = await check
+    if (!resolved || !stillWanted()) return { reason: 'folder-not-found' }
+    withoutWindow.set(path, resolved)
+    openedWithoutWindow()
+    return { ok: true }
+  }
+
+  /** Jede offene Umgebung einmal, die der Fenster zuerst. */
+  function openEnvironments(): readonly AbsolutePath[] {
+    const shown = registry.environmentPages().map(({ environment }) => environment.path)
+    return [...new Set([...shown, ...withoutWindow.values()])]
+  }
+
   /** Fenster, deren Ordnerauswahl noch läuft, nach der Kennung ihrer Verbindung; `null` ohne Fenster. */
   const choosing = new Set<ConnectionId | null>()
 
@@ -267,6 +317,8 @@ export function createEnvironmentOpener({
     openRecentEnvironment,
     openRecentEnvironmentBeside,
     openEnvironment,
+    openWithoutWindow,
+    openEnvironments,
     chooseEnvironment,
     chooseEnvironmentBeside
   }

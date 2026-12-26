@@ -21,7 +21,9 @@ export const agentCli: Messages['agentCli'] = {
     help: 'Start Minimap without a window, end with Ctrl+C',
     ready: 'Core ready',
     running: 'Core already running',
-    busy: (reason) => `Core keeps running: ${reason}. Ctrl+C again ends it anyway`
+    busy: (reason) => `Core keeps running: ${reason}. Ctrl+C again ends it anyway`,
+    folder: 'Open the environment in this folder, can be repeated',
+    foldersClosed: 'Folders not opened: "--folder" only applies when the core starts'
   },
   stop: {
     help: 'End the core started with "minimap serve", if nothing holds it',

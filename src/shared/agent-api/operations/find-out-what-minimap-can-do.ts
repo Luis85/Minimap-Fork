@@ -27,6 +27,7 @@ const reasonClasses = Object.keys(REASON_EXIT_CODES) as (keyof typeof REASON_EXI
 
 export const catalogList = defineOperation({
   id: 'catalog.list',
+  wholeProfile: true,
   useCase: 'find-out-what-minimap-can-do',
   access: 'view',
   asksForAccess: false,
@@ -42,6 +43,7 @@ export const catalogList = defineOperation({
 
 export const catalogDescribe = defineOperation({
   id: 'catalog.describe',
+  wholeProfile: true,
   useCase: 'find-out-what-minimap-can-do',
   access: 'view',
   asksForAccess: false,

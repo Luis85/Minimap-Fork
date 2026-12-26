@@ -13,6 +13,7 @@ export {
   type AgentApiGate,
   type AnyOperationHandler,
   type CallerOf,
+  type OpensEnvironment,
   type RecognizedCaller,
   type OperationHandler,
   type OperationHandlers,
