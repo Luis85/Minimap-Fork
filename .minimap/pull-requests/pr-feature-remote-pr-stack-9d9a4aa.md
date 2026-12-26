@@ -3,25 +3,63 @@ schema_version: 3
 id: "pr-feature-remote-pr-stack-9d9a4aa"
 title: "PRs im Chatbaum anlegen und von PRs abzweigen"
 stage: "ideation"
-assignees:
-  - "Luis85"
-collaborators: []
 claim:
   status: "claimed"
   since: "2026-12-26T11:44:20.105Z"
+collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "feature/remote-pr-stack"
 base: "feature/idee-bis-backlog"
 worktree: ".claude/worktrees/feature-remote-pr-stack"
 created_at: "2026-12-26T11:44:20.105Z"
-updated_at: "2026-12-26T11:44:20.105Z"
-github: null
+updated_at: "2026-12-26T11:46:31.026Z"
+github:
+  number: 385
+  url: "https://github.com/MichaelKayos/Minimap/pull/385"
+  node_id: "PR_kwDOWAAyNc8AAAABaWH4Rg"
+  state: "open"
+  draft: true
+  author: "Luis85"
+  assignees:
+    - "Luis85"
+  labels:
+    - "claimed"
+    - "stage:ideation"
+  milestone: null
+  head_sha: "262b5a62283204d80d74939187673bd539d46d12"
+  head_repository: "MichaelKayos/Minimap"
+  cross_repository: false
+  maintainer_can_modify: false
+  mergeable: "mergeable"
+  merge_state: "unstable"
+  auto_merge: false
+  review_decision: null
+  review_requests: []
+  reviews: []
+  checks:
+    passing: 0
+    failing: 0
+    pending: 1
+    skipped: 0
+    failing_names: []
+  additions: 123
+  deletions: 0
+  changed_files: 2
+  commits: 1
+  comments: 0
+  closing_issues: []
+  created_at: "2026-12-26T11:46:18Z"
+  updated_at: "2026-12-26T11:46:21Z"
+  closed_at: null
+  merged_at: null
+  merged_by: null
+  synced_at: "2026-12-26T11:46:31.026Z"
 ---
 
 # PRs im Chatbaum anlegen und von PRs abzweigen
 
-`pr-feature-remote-pr-stack-9d9a4aa` · noch nicht auf GitHub · Stufe: ideation
+`pr-feature-remote-pr-stack-9d9a4aa` · [#385](https://github.com/MichaelKayos/Minimap/pull/385) · Stufe: ideation
 
 ## Worum es geht
 
@@ -68,5 +106,7 @@ Auf #372 aufgebaut. Vor der Umsetzung den Einstieg für bestehende PRs ohne Mini
 ## Prüfung
 
 Die bisherige Veröffentlichung verwendet den Standardbranch. Der Entwurf beschreibt die Auswahl der Basis und die Wiederaufnahme bei Verbindungsabbruch. Funktionstests folgen mit der Umsetzung.
+
+<!-- minimap-pr: pr-feature-remote-pr-stack-9d9a4aa -->
 
 ## Kommentare
