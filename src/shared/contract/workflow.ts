@@ -551,7 +551,8 @@ export const workflow = {
   seedTemplates: request('workflow.seed-templates', { in: v.object({ origin: templateOrigin }), out: seedEntries }),
   /**
    * Was an einem Ticket einer Session verschlossen bleibt, weil es in Minimaps Datenordner liegt (agenten-zugriff/65):
-   * `ticket` die Datei, `feature` nur `spec.md`; `null`: nichts. Der Start fragt, bevor er Name und Auftrag baut.
+   * `ticket` die Datei, `feature` nur `spec.md`; `null`: nichts. Der Start fragt, bevor er Name und Auftrag baut, auch
+   * nach der `spec.md` eines Features und der Konfiguration des Boards; gesperrt sind sie `ticket`, die Datei selbst.
    */
   closedForAgents: request('workflow.closed-for-agents', {
     in: filledEntry,

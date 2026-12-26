@@ -356,12 +356,13 @@ export const useWorkflowBoardStore = defineStore('workflow', () => {
     const template = choice?.template ?? workflowTemplates.defaultTemplate('feature-session')
     if (!owner || owner.sunset || !settings || !template) return
     try {
-      const prompt = workflowTemplates.promptOf(choice ?? { template }, { kind: 'board', feature: owner })
+      const feature = await workflowTemplates.featureForSession(owner)
+      const prompt = workflowTemplates.promptOf(choice ?? { template }, { kind: 'board', feature })
       // Nach dem Start hängt die Session am Feature selbst (sessions/54).
       const link = { feature: owner.id }
       if (choice?.withOptions || template.agent)
         return newSessions.openDialog({
-          name: owner.title,
+          name: feature.title,
           prompt,
           link,
           feature: owner.id,
@@ -371,7 +372,7 @@ export const useWorkflowBoardStore = defineStore('workflow', () => {
       await useWorktreesStore().startAt(
         { feature: owner.id },
         state.worktreeDefault,
-        { name: owner.title, prompt, providerId: template.provider, model: template.model },
+        { name: feature.title, prompt, providerId: template.provider, model: template.model },
         link
       )
     } catch (error) {
@@ -392,8 +393,9 @@ export const useWorkflowBoardStore = defineStore('workflow', () => {
   async function startEpicSession(id: string, choice?: TemplateChoice): Promise<void> {
     const template = choice?.template ?? workflowTemplates.defaultTemplate('epic-session')
     if (!state.config || !template) return
-    const epic = epicSubject(id, state.config.epics)
+    const { epics } = state.config
     try {
+      const epic = await workflowTemplates.epicForSession(epicSubject(id, epics))
       const prompt = workflowTemplates.promptOf(choice ?? { template }, { kind: 'epic', epic })
       const link = { epic: id }
       if (choice?.withOptions || template.agent)

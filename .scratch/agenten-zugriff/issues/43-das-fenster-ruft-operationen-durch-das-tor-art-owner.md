@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 43: Das Fenster ruft Operationen durch das Tor (Art `owner`)
 
 **What to build:** `Caller` bekommt die Art `owner` für die Verbindung eines Fensters; eine Route des Fensters ruft eine Operation des Katalogs, und das Tor behandelt den Aufruf wie jeden anderen, nur ohne Prüfung im Register der Zugriffe.
@@ -18,20 +22,27 @@ Stand nach Pull Request #351: `src/shared/agent-api/caller.ts` kennt `minimap-ag
 
 ## Abnahmekriterien
 
-- [ ] Nur der IPC-Weg eines Fensters erzeugt einen Aufrufer der Art `owner`, gebunden an die Umgebung des Fensters. Über Tür, CLI oder MCP kann kein Aufrufer `owner` sein. `owner` hat keinen Halter im Register (`AccessHolder` kennt nur Agent und Client): Das Tor fragt das Register für ihn nicht, und für ihn entsteht nie eine Anfrage.
+- [x] Nur der IPC-Weg eines Fensters erzeugt einen Aufrufer der Art `owner`, gebunden an die Umgebung des Fensters. Über Tür, CLI oder MCP kann kein Aufrufer `owner` sein. `owner` hat keinen Halter im Register (`AccessHolder` kennt nur Agent und Client): Das Tor fragt das Register für ihn nicht, und für ihn entsteht nie eine Anfrage.
   - Prüfung: critical · Test: ein Aufruf über die Tür mit jedem denkbaren Token ergibt nie `owner`; Test: Aufruf als `owner`, das Register wird nicht gefragt · manual
-- [ ] Das Fenster ruft eine bestehende Operation (etwa `view.show`) über einen Eintrag seines Vertrags, der auf den Katalog zeigt; der Handler ist derselbe wie für die CLI.
+  - Beleg: test · tests/unit/main/agent-api/owner-refusals.test.ts, tests/unit/main/agent-api/gate-cost.test.ts, tests/unit/main/app/window-operations.test.ts, tests/unit/main/ipc/routes/operation-streams.test.ts, tests/lint/besitzer-nur-aus-dem-fenster.test.ts; je Kriterium beurteilt im Review `m2-fenster-am-tor.md`; CI-Läufe 51900092161 und 51900121887 grün · 546abeec3
+- [x] Das Fenster ruft eine bestehende Operation (etwa `view.show`) über einen Eintrag seines Vertrags, der auf den Katalog zeigt; der Handler ist derselbe wie für die CLI.
   - Prüfung: standard · Test: ein Handler, zwei Wege, gleiche Antwort · manual
-- [ ] Der Renderer-Teil einer Erweiterung, der der Nutzer vertraut hat, gilt als `owner` (E86); der einer nicht vertrauten erreicht den Eintrag nicht.
+  - Beleg: test · tests/unit/main/agent-api/owner-refusals.test.ts, tests/unit/main/agent-api/gate-cost.test.ts, tests/unit/main/app/window-operations.test.ts, tests/unit/main/ipc/routes/operation-streams.test.ts, tests/lint/besitzer-nur-aus-dem-fenster.test.ts; je Kriterium beurteilt im Review `m2-fenster-am-tor.md`; CI-Läufe 51900092161 und 51900121887 grün · 546abeec3
+- [x] Der Renderer-Teil einer Erweiterung, der der Nutzer vertraut hat, gilt als `owner` (E86); der einer nicht vertrauten erreicht den Eintrag nicht.
   - Prüfung: review · Test mit einer vertrauten und einer nicht vertrauten Erweiterung · manual
-- [ ] Der Aufschlag des Tors liegt im Median bei höchstens 5 ms je Aufruf (A26).
+  - Beleg: test · tests/unit/main/agent-api/owner-refusals.test.ts, tests/unit/main/agent-api/gate-cost.test.ts, tests/unit/main/app/window-operations.test.ts, tests/unit/main/ipc/routes/operation-streams.test.ts, tests/lint/besitzer-nur-aus-dem-fenster.test.ts; je Kriterium beurteilt im Review `m2-fenster-am-tor.md`; CI-Läufe 51900092161 und 51900121887 grün · 546abeec3
+- [x] Der Aufschlag des Tors liegt im Median bei höchstens 5 ms je Aufruf (A26).
   - Prüfung: review · Messung im Test, Wert im Kommentar des Tickets · manual
-- [ ] Eine Operation mit `callers: 'own-runs'` (nach Pull Request #351 die 13 `interactions.*`) ruft `owner` nicht: Das Tor antwortet `no-access`, und `gate.available` nennt sie ihm nicht (E145).
+  - Beleg: test · tests/unit/main/agent-api/owner-refusals.test.ts, tests/unit/main/agent-api/gate-cost.test.ts, tests/unit/main/app/window-operations.test.ts, tests/unit/main/ipc/routes/operation-streams.test.ts, tests/lint/besitzer-nur-aus-dem-fenster.test.ts; je Kriterium beurteilt im Review `m2-fenster-am-tor.md`; CI-Läufe 51900092161 und 51900121887 grün · 546abeec3
+- [x] Eine Operation mit `callers: 'own-runs'` (nach Pull Request #351 die 13 `interactions.*`) ruft `owner` nicht: Das Tor antwortet `no-access`, und `gate.available` nennt sie ihm nicht (E145).
   - Prüfung: critical · Test: `owner` ruft `interactions.create` und fragt die Liste · manual
-- [ ] Das Fenster abonniert einen Strom des Katalogs über dasselbe Tor (`gate.subscribe`, 38) und bekommt Momentaufnahme und Änderungen in Folge; endet die Verbindung des Fensters, endet das Abonnement, und der Kern hält keinen Abonnenten mehr.
+  - Beleg: test · tests/unit/main/agent-api/owner-refusals.test.ts, tests/unit/main/agent-api/gate-cost.test.ts, tests/unit/main/app/window-operations.test.ts, tests/unit/main/ipc/routes/operation-streams.test.ts, tests/lint/besitzer-nur-aus-dem-fenster.test.ts; je Kriterium beurteilt im Review `m2-fenster-am-tor.md`; CI-Läufe 51900092161 und 51900121887 grün · 546abeec3
+- [x] Das Fenster abonniert einen Strom des Katalogs über dasselbe Tor (`gate.subscribe`, 38) und bekommt Momentaufnahme und Änderungen in Folge; endet die Verbindung des Fensters, endet das Abonnement, und der Kern hält keinen Abonnenten mehr.
   - Prüfung: standard · Test mit einem Strom aus `tests/fakes/`: Zahl der Abonnenten ist nach dem Schließen und nach dem Neuladen des Fensters 0 · manual
-- [ ] Ruft `owner` eine der acht Operationen, mit denen ein Agent dem Menschen etwas vorschlägt oder zeigt (`open.view`, `open.file`, `open.session`, `open.ticket`, `go.back`, `view.highlight`, `autopilots.propose`, `autopilots.withdraw`), weist das Tor den Aufruf mit einem geschlossenen Grund ab, bevor ein Handler läuft; es entsteht weder Vorschlag noch Rückfrage (E268). `autopilots.list` bleibt für `owner` offen. Die Liste ist geschlossen: Eine neue Operation kommt nur mit einer Entscheidung dazu.
+  - Beleg: test · tests/unit/main/agent-api/owner-refusals.test.ts, tests/unit/main/agent-api/gate-cost.test.ts, tests/unit/main/app/window-operations.test.ts, tests/unit/main/ipc/routes/operation-streams.test.ts, tests/lint/besitzer-nur-aus-dem-fenster.test.ts; je Kriterium beurteilt im Review `m2-fenster-am-tor.md`; CI-Läufe 51900092161 und 51900121887 grün · 546abeec3
+- [x] Ruft `owner` eine der acht Operationen, mit denen ein Agent dem Menschen etwas vorschlägt oder zeigt (`open.view`, `open.file`, `open.session`, `open.ticket`, `go.back`, `view.highlight`, `autopilots.propose`, `autopilots.withdraw`), weist das Tor den Aufruf mit einem geschlossenen Grund ab, bevor ein Handler läuft; es entsteht weder Vorschlag noch Rückfrage (E268). `autopilots.list` bleibt für `owner` offen. Die Liste ist geschlossen: Eine neue Operation kommt nur mit einer Entscheidung dazu.
   - Prüfung: critical · Test je Operation: `owner` bekommt den Grund, der Handler läuft nicht; Test: `autopilots.list` antwortet `owner`; Test: Ein Agent mit der nötigen Stufe ruft die acht wie vorher; Test, der die Liste festhält · manual
+  - Beleg: test · tests/unit/main/agent-api/owner-refusals.test.ts, tests/unit/main/agent-api/gate-cost.test.ts, tests/unit/main/app/window-operations.test.ts, tests/unit/main/ipc/routes/operation-streams.test.ts, tests/lint/besitzer-nur-aus-dem-fenster.test.ts; je Kriterium beurteilt im Review `m2-fenster-am-tor.md`; CI-Läufe 51900092161 und 51900121887 grün · 546abeec3
 
 ## Comments
 
@@ -64,3 +75,4 @@ Stand nach Pull Request #351: `src/shared/agent-api/caller.ts` kennt `minimap-ag
   - **Offen, vor dem ersten echten Strom (M2-52):** Hängt `scope` eines Strom-Handlers, gibt Abbestellen seinen Platz nicht frei; nach 32 heißt es `too-many-streams` bis zum Neuladen. Wirft `send`, bleibt eine unbehandelte Ablehnung.
   - **Offen, klein (M2-53):** `whileOpen` gibt es schon in `src/main/page/connection-scope.ts`; `WindowGlance` trägt `reason: string` statt der geschlossenen Menge; die Grenze von 100 000 Zeichen misst `ArrayBuffer` und `Map` nicht; es fehlen die Zeile in der Regeltabelle von `docs/architecture.md`, `subscription` in `src/shared/contract/CLAUDE.md` und ein Fall `open.session` in `CALLS` von `show-handlers.test.ts`.
 - 2026-12-25, `pr-369/stand-m2` mit workflow-board/67 gemischt (M2-57): Die Handler des Kerns verlangen jetzt den Teil `board`; vier Tests geben ihn mit. `owner-refusals.test.ts` fragt auch `board.show`, `board.create-ticket` und `board.move-ticket`. Das Fenster darf sie rufen, die Liste der acht aus E268 bleibt gleich.
+- 2026-12-26, Haken nach „frei“ des Reviews (`546abeec3`, CI-Läufe 51900092161 und 51900121887 grün, nur Linux). Alle Kriterien belegt.
