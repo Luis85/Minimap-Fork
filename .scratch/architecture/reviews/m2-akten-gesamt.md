@@ -36,7 +36,7 @@ M2-32, M2-35, M2-36, M2-42, M2-43, M2-44, M2-59, dazu REL-146 bis auf M2-86, REL
 
 ## Läufe
 
-Typen, `quality:static`, `quality:change` und Build grün. E2E 94 von 94 (Jobs 02, 07, 08, 12, 17, 18). Unit-Tests samt Regeltests laufen noch. Azure-Fälle: hier nicht messbar, Improvement meldet sie mit Git 2.56 auf `857a3798d5a6393b353df36fde91fb5fbd78e67a` grün. Nicht geprüft: macOS, Windows.
+Typen, `quality:static`, `quality:change` und Build grün. E2E 94 von 94 (Jobs 02, 07, 08, 12, 17, 18). Unit-Tests: 44.362 grün, 56 rot, nur die auf dieser Maschine bekannten Fälle. Azure-Fälle: hier nicht messbar, Improvement meldet sie mit Git 2.56 auf `857a3798d5a6393b353df36fde91fb5fbd78e67a` grün. Nicht geprüft: macOS, Windows.
 
 ## Zusammenführen
 
