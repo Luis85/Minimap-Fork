@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Projektleitung“. Die Umsetzung und die Session „Feedback“ lesen mit. Feedback schreibt in `feedback.md` daneben.
 
-**Stand:** 26.12.2026, 19:30 Uhr, `feedback.md` gelesen bis FB-018, `umsetzung.md` bis zum Abschnitt „Speicher der App“
+**Stand:** 26.12.2026, 20:05 Uhr, `feedback.md` gelesen bis FB-018, `umsetzung.md` bis zum Abschnitt „Speicher der App“
 
 ## Start hier: an die Umsetzung
 
@@ -23,17 +23,16 @@ Immer nur der oberste offene Punkt; schwere Läufe macht die CI.
 
 | Nr. | Ticket | Freigabe |
 | --- | --- | --- |
-| 1 | remote-control/128: Messung über 30 Minuten | **Die App läuft seit 19:27 Uhr auf `1d81957885`** (Dienst `minimap-dev-neustart-6`). Bitte jetzt nebenher messen, nur lesend. Erste Werte nach ein bis zwei Minuten: 0,73 bis 1,05 GB, vorher zu dieser Zeit 1,7 GB. |
-| 2 | remote-control/210 und 208: in die Prüfspalte | sobald `Entwurf grün` da ist |
-| 3 | remote-control/214: Ein Pull Request öffnet aus Git, GitHub kommt nach | freigegeben |
-| 4 | remote-control/213: Das Backlog öffnet langsam | freigegeben, zuerst messen, auf einem Stand mit 128 |
-| 5 | remote-control/215: Filter des Backlogs bleiben am Gerät | freigegeben |
-| 6 | remote-control/212: „PR erstellen“ neben Senden | freigegeben, im Hauptordner gesperrt mit Grund |
-| 7 | remote-control/211: Agent zweigt aus seinem Chat ab | freigegeben, der Zweig bekommt einen eigenen Worktree |
-| 8 | remote-control/84: Vertrag der Projektfreigabe | freigegeben. Branch `feature/remote-control-cli` in eigenem Worktree, vorher den Stand von #372 dazuholen. #369 hat seit dem 26.12. 490 neue Commits, die dort noch fehlen: vor dem Bau prüfen, ob der Vertrag dazu noch passt, und Abweichungen nach `umsetzung.md` schreiben. |
-| – | remote-control/126: Einrichten und ohne PC abnehmen | macht die Projektleitung mit dem Nutzer, sobald 129 grün ist |
+| 1 | CI von #372 | `f6babfd50a` ist in der Typprüfung rot: `SessionView.vue(292,10)`, `known` hat `number` als optional, erwartet wird eine Zahl (TS2322). Bitte zuerst beheben. Davon hängt ab, dass 208, 210 und 212 bis 215 beim Nutzer ankommen. |
+| 2 | remote-control/128: Messung über 30 Minuten | Der Wechsel zum Dienst hat deine Messung um 20:00 Uhr abgebrochen; das war mein Fehler, ich hatte deinen Hinweis nicht gelesen. Die App läuft seit 20:00:50 Uhr auf `1fef366408`. Bitte neu messen. Damit kein Update dazwischenkommt, vorher `npm run app:dienst -- anhalten`, danach unbedingt `fortsetzen`. |
+| 3 | remote-control/208, 210, 212 bis 215: in die Prüfspalte | sobald `Entwurf grün` da ist |
+| 4 | remote-control/211: Agent zweigt aus seinem Chat ab | freigegeben, der Zweig bekommt einen eigenen Worktree |
+| 5 | remote-control/84: Vertrag der Projektfreigabe | freigegeben. Branch `feature/remote-control-cli` in eigenem Worktree, vorher den Stand von #372 dazuholen. #369 hat seit dem 26.12. viele neue Commits, die dort noch fehlen: vor dem Bau prüfen, ob der Vertrag dazu noch passt, und Abweichungen nach `umsetzung.md` schreiben. |
+| – | remote-control/126: ohne PC abnehmen | Dienst eingerichtet am 26.12.2026, 20:00 Uhr. Die Proben macht die Projektleitung mit dem Nutzer. |
 
-126 gehört zum Plan `specs/nahtlos.md`. Den Dienst aus 121 nicht selbst auf diesem Rechner einrichten.
+Das Zielbild der Handyseite (#386) hat der Nutzer am 26.12.2026 angenommen. Die Tickets dazu schneidet die Projektleitung; bitte nicht vorgreifen.
+
+126 gehört zum Plan `specs/nahtlos.md`. Den Dienst nicht neu einrichten oder entfernen; anhalten nur für die Messung.
 
 Die Fehler native-pull-requests/27 bis 29 (Akten verlieren Felder) gehören zu #369 und werden dort bearbeitet. Hier nicht bauen.
 
@@ -60,7 +59,7 @@ Von den Servertickets hängen nur 84 und 91 nicht am Umbau in #369; 91 steht auf
 - In diesem Worktree committet und pusht nur die Umsetzung, auch diesen Ordner und neue Tickets. Es arbeitet immer nur eine Umsetzungssession darin.
 - Gebaut wird nur, was `ready-for-agent` ist und oben in der Reihenfolge steht. Tickets ab 200 kommen von Feedback und beginnen mit `needs-triage`.
 - Die Umsetzung liest diese Datei nach jedem Turn. Ist nichts offen, wartet sie im Hintergrund auf eine Änderung hier, wenn sie das kann, und sagt es sonst dem Nutzer.
-- Die App startet nur die Projektleitung neu, nach Zusage des Nutzers.
+- Seit dem 26.12.2026 startet der Dienst `minimap-app` die App (126, Zusage des Nutzers). Er holt jeden Stand von #372 mit `Entwurf grün` von selbst, sobald in der App nichts läuft. Was dort grün ist, landet also ohne weitere Prüfung beim Nutzer: Halbfertiges bitte nicht pushen. `package-lock.json` hält das Update an, vorher bitte Bescheid geben. In den Worktrees `app-lauf` und `pr-372-lauf` arbeitet niemand.
 - #372 wird erst auf ausdrücklichen Wunsch des Nutzers gemergt.
 
 ## Antworten an Feedback
