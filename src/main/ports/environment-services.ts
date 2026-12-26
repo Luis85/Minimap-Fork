@@ -1,0 +1,66 @@
+/**
+ * Port „Dienste einer Umgebung“ (agenten-zugriff/54): der eine Weg, auf dem Handler und Fensterrouten zu einem Dienst
+ * kommen, den eine Umgebung hält. Die Umgebung kommt als Wert, nie aus dem Aufrufer, einem Fenster oder einer
+ * Verbindung. Umgesetzt in `src/main/environment/environment-services.ts`, gebaut in
+ * `src/main/app/environment-service-parts.ts`; dort und in `KernelServices` kommt ein neuer Dienst dazu.
+ */
+import type { Caller } from '../../shared/agent-api/caller'
+import type { AbsolutePath } from '../../shared/brands'
+import type { Refused } from '../../shared/file-problem'
+import type { BoardTickets } from './board-tickets'
+import type { PathCaller } from './data-folder'
+import type { Disposable } from './disposable'
+
+/** Die Dienste des Kerns mit ihrem Namen. */
+export interface KernelServices {
+  /** Die Tickets des Boards (workflow-board/67). */
+  board: BoardTickets
+}
+
+/**
+ * Wer fragt. `plugin`: die Arbeit einer Erweiterung ohne Anfrage, mit deren Kennung. Als Aufrufer am Tor gibt es sie noch
+ * nicht (agenten-zugriff/48).
+ */
+export type ServiceCaller = Pick<Caller, 'kind'> | { readonly kind: 'plugin'; readonly id: string }
+
+/** Für wen und für welche Umgebung; ohne Umgebung gibt es nur, was für das ganze Profil gilt (E217). */
+export interface ServiceTarget {
+  readonly caller: ServiceCaller
+  readonly environment: AbsolutePath | undefined
+}
+
+/**
+ * Warum es keinen Dienst gibt; das Tor kennt beide Gründe für jede Operation. `environment-not-open`: Der Aufrufer nennt
+ * keine Umgebung, oder eine Erweiterung nennt eine, die nicht offen ist. `extension-off`: Diese Erweiterung ist aus.
+ */
+export type NoService = Refused<'environment-not-open' | 'extension-off'>
+
+/**
+ * Ein Dienst, wie ihn sich alle Aufrufer einer Umgebung teilen. Heraus kommt nur, was `for` für einen Aufrufer ergibt: Was
+ * Dateien liest oder nennt, geht dort über `agentView(files, caller)`. Was der Dienst selbst hält, sehen alle; darin
+ * steht darum kein Name und kein Inhalt aus Minimaps Datenordner (agenten-zugriff/65).
+ */
+export interface SharedService<T> extends Partial<Disposable> {
+  for(caller: PathCaller): T
+}
+
+/** Wie ein Dienst entsteht: beim ersten Aufruf, einmal je Umgebung oder einmal für das ganze Profil. */
+export type ServiceDefinition<T> =
+  | { readonly wholeProfile?: false; create(environment: AbsolutePath): SharedService<T> }
+  | { readonly wholeProfile: true; create(): SharedService<T> }
+
+export type ServiceDefinitions<Services> = { readonly [Name in keyof Services]: ServiceDefinition<Services[Name]> }
+
+export interface EnvironmentServices<Services = KernelServices> {
+  /**
+   * Ruft `run` mit dem Dienst dieser Umgebung. Er endet mit ihr, nicht mit einem Fenster. Ist sie nicht offen, lebt er nur
+   * für die Aufrufe, die ihn gerade halten; ob ein Aufrufer mit Token dort antworten darf, entscheidet das Tor.
+   */
+  use<Name extends keyof Services, Result>(
+    name: Name,
+    target: ServiceTarget,
+    run: (service: Services[Name]) => Promise<Result>
+  ): Promise<Result | NoService>
+  /** Dasselbe für einen Strom: Der Aufruf hält den Dienst, bis `signal` abbricht. */
+  until<Name extends keyof Services>(signal: AbortSignal, name: Name, target: ServiceTarget): Services[Name] | NoService
+}

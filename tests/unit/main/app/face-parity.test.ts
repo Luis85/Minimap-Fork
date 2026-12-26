@@ -22,7 +22,7 @@ import { AGENT_API_VERSION, findOperation, type OperationIdOf } from '@src/share
 import { KERNEL_OPERATIONS, type KernelOperations } from '@src/shared/agent-api/kernel-operations'
 import { absolutePath } from '@src/shared/brands'
 import { recordMarking } from '@src/shared/studio/marking-replay'
-import { boardOver } from '@tests/fakes/agent-board'
+import { servicesOver } from '@tests/fakes/agent-board'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { oneProposal } from '@tests/fakes/autopilot-proposals'
 import { memoryClientTokenFile } from '@tests/fakes/client-tokens'
@@ -121,7 +121,7 @@ async function setup() {
       catalog: { available: (caller) => gate.available(caller) },
       steering: { steer: async () => 'shown' },
       files,
-      board: boardOver(files),
+      services: servicesOver(files),
       nameOf: () => 'Codex',
       now: () => new Date('2026-12-25T10:00:00Z')
     }),

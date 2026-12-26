@@ -4,10 +4,12 @@
  */
 import { createImageResources } from '../../page/image-resources'
 import { pathPlatformFor } from '../../../shared/path-containment'
-import { createAgentBoard, workflowConfigOf } from '../../workflow'
+import { workflowConfigOf } from '../../workflow'
 import type { WindowConnection } from '../../ports/connection'
 import { composeAgentApiWiring } from '../agent-api-wiring'
+import { composeEnvironmentServices } from '../environment-service-parts'
 import { closeNativeWindow } from '../native-lifecycle'
+import { disposeAll } from '../../lifecycle'
 import { composeSandboxes } from '../sandbox-wiring'
 import { closeBehavior } from '../window-lifecycle'
 import type { Base, Start } from './base'
@@ -39,7 +41,11 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
       scopeOf,
       leave,
       mayCloseShells: (page) => mayCloseShells(page, true),
-      onEnvironmentOpen: (root) => core.sources.opened(root, core.environmentOpened(root)),
+      onEnvironmentOpen: (root) => {
+        const opened = core.sources.opened(root, core.environmentOpened(root))
+        // Beim Schließen steht das Fenster schon nicht mehr in der Liste der offenen Umgebungen.
+        return disposeAll([opened, { dispose: () => services.environmentClosed() }], log)
+      },
       events,
       log,
       workAreas: () => shell.workAreas(),
@@ -51,6 +57,24 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
   )
   late.bind({ windows })
   const { registry } = windows
+  // Die Dienste je Umgebung (agenten-zugriff/54); sie enden mit ihr, spätestens mit der App.
+  const services = own(
+    composeEnvironmentServices(
+      {
+        board: {
+          ...{ board: core.board, boardConfig: core.boardConfig, files, registry },
+          pathPlatform: pathPlatformFor(platform.id)
+        }
+      },
+      {
+        openEnvironments: () => late.get('opener').openEnvironments(),
+        // Eine Erweiterung ruft erst mit agenten-zugriff/48; bis dahin gilt keine als an.
+        extensionOn: () => false,
+        pathPlatform: pathPlatformFor(platform.id),
+        log
+      }
+    )
+  )
   const images = createImageResources({
     ...{ files, registry, scopeOf },
     rootsOf: (path) => late.get('git').worktrees.rootsOf(path)
@@ -79,10 +103,7 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
       },
       capture: parts.windowCapture,
       ecsModel: core.contributions.ecsModel,
-      board: createAgentBoard({
-        ...{ board: core.board, boardConfig: core.boardConfig, files, registry },
-        pathPlatform: pathPlatformFor(platform.id)
-      }),
+      services,
       boardRoot: async (environment) =>
         (await workflowConfigOf({ boardConfig: core.boardConfig, files }, environment)).root,
       log,

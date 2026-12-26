@@ -15,7 +15,7 @@ import { absolutePath } from '@src/shared/brands'
 import { operationRequest } from '@src/shared/contract/operation-request'
 import { view as viewContract } from '@src/shared/contract/view'
 import { de } from '@src/shared/i18n/de'
-import { noBoard } from '@tests/fakes/agent-board'
+import { noServices } from '@tests/fakes/agent-board'
 import { noCatalog } from '@tests/fakes/agent-catalog'
 import { noProposals } from '@tests/fakes/autopilot-proposals'
 import type { FakePage } from '@tests/fakes/connection'
@@ -46,7 +46,7 @@ function setup() {
   })
   const handlers = agentApiHandlers({
     ...noShow,
-    board: noBoard,
+    services: noServices,
     autopilots: noProposals,
     catalog: noCatalog,
     views,

@@ -16,7 +16,7 @@ import { AGENT_OPERATIONS } from '@src/shared/agent-api/catalog'
 import { KERNEL_OPERATIONS } from '@src/shared/agent-api/kernel-operations'
 import { de } from '@src/shared/i18n/de'
 import { recordMarking } from '@src/shared/studio/marking-replay'
-import { boardOver } from '@tests/fakes/agent-board'
+import { servicesOver } from '@tests/fakes/agent-board'
 import { noCatalog } from '@tests/fakes/agent-catalog'
 import { oneProposal } from '@tests/fakes/autopilot-proposals'
 import { windowlessCore } from '@tests/fakes/core-status'
@@ -66,7 +66,7 @@ function kernelGate(): AgentApiGate {
   views.changed(open(1, U), { subject: { kind: 'page', page: 'archive' }, included: true })
   const files = memoryFiles({ 'src/a.ts': 'a', [TICKET]: '# A' })
   const handlers = agentApiHandlers({
-    board: boardOver(files),
+    services: servicesOver(files),
     ecsModel: noEcsModel,
     core: windowlessCore(),
     catalog: noCatalog,

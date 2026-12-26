@@ -5,7 +5,8 @@
  *
  * - **Befehl:** die Kennung, Punkt wird Leerzeichen (`view.show` → `minimap view show`).
  * - **Flags:** je Feld der Eingabe ein Flag in Kebab-Schreibweise (`windowId` → `--window-id`), Art aus dem
- *   JSON-Schema: Text, Zahl, ganze Zahl, Schalter ohne Wert; alles andere als JSON-Text. Dazu die festen Flags
+ *   JSON-Schema: Text, Zahl, ganze Zahl, Schalter ohne Wert; alles andere als JSON-Text. Ein Feld, das Text oder
+ *   `null` nimmt, bleibt Text, auch beim Wort `null`; den Wert `null` gibt nur das JSON-Argument (agenten-zugriff/54). Dazu die festen Flags
  *   `--json`, `--folder`, `--out` und `--help`; kein Feld darf so heißen.
  * - **JSON-Argument:** Statt der Flags nimmt jeder Befehl die ganze Eingabe als ein JSON-Objekt nach dem Verb
  *   (`minimap ecs list '{"version":1}'`): dieselben Felder, dasselbe Schema, danach derselbe Weg. Beides zugleich ist
@@ -64,6 +65,8 @@ interface CliFlag {
   readonly required: boolean
   /** Die erlaubten Werte, wenn das Schema sie nennt. */
   readonly choices?: readonly string[]
+  /** Das Feld nimmt Text oder `null`: Das Flag liest nur Text, `null` steht in der Eingabe als JSON. */
+  readonly nullable?: true
 }
 
 interface CliCommand {
@@ -83,11 +86,38 @@ export const kebabOf = (key: string): string => key.replace(/[A-Z]/g, (letter) =
 
 const KINDS: readonly CliFlagKind[] = ['string', 'number', 'integer', 'boolean']
 
+/** Die Möglichkeiten eines Felds; `anyOf` in `anyOf` zählt wie eine Liste. */
+const optionsOf = (schema: unknown): unknown[] =>
+  isRecord(schema) && Array.isArray(schema['anyOf']) ? schema['anyOf'].flatMap(optionsOf) : [schema]
+
+/** Die Werte, die eine Möglichkeit wörtlich nennt. */
+function choicesOf(schema: unknown): string[] | undefined {
+  if (!isRecord(schema)) return undefined
+  if (Array.isArray(schema['enum'])) return schema['enum'].map(String)
+  return typeof schema['const'] === 'string' ? [schema['const']] : undefined
+}
+
+/** Die Möglichkeiten für Text in einem Feld, das genau Text oder `null` nimmt; für jedes andere `undefined`. */
+function textBesideNull(property: unknown): unknown[] | undefined {
+  const options = optionsOf(property)
+  const texts = options.filter((option) => !(isRecord(option) && option['type'] === 'null'))
+  const isText = (option: unknown) =>
+    isRecord(option) && (option['type'] === 'string' || typeof option['const'] === 'string')
+  return texts.length > 0 && texts.length < options.length && texts.every(isText) ? texts : undefined
+}
+
 function flagOf(key: string, schema: unknown, required: boolean): CliFlag {
+  const name = kebabOf(key)
+  const texts = textBesideNull(schema)
+  if (texts) {
+    const named = texts.map(choicesOf)
+    const choices = named.every((some) => some !== undefined) ? [...new Set(named.flat())] : undefined
+    return { name, key, kind: 'string', required, nullable: true, ...(choices && { choices }) }
+  }
   const type = isRecord(schema) ? schema['type'] : undefined
   const kind = KINDS.find((known) => known === type) ?? 'json'
   const choices = isRecord(schema) && Array.isArray(schema['enum']) ? schema['enum'].map(String) : undefined
-  return { name: kebabOf(key), key, kind, required, ...(choices && { choices }) }
+  return { name, key, kind, required, ...(choices && { choices }) }
 }
 
 /** Die Felder eines JSON-Schemas mit Name, Schema und ob sie Pflicht sind. */
@@ -294,6 +324,8 @@ interface CliWords {
   readonly example: string
   /** Für welche Shell die Anführungszeichen im Beispiel gelten und wie sie unter Windows heißen. */
   readonly quoting: string
+  /** Wie ein Feld mit Text oder `null` den Wert `null` bekommt. */
+  readonly nullValue: string
   readonly fixed: Readonly<Record<'body' | 'json' | 'stream' | 'folder' | 'out' | 'help', string>>
   readonly serve: {
     readonly help: string
@@ -428,10 +460,26 @@ function inputLines(operation: AgentOperation): string[] {
 /** Ein Wert für eine POSIX-Shell: ohne Sonderzeichen wie er ist, sonst in einfachen Anführungszeichen. */
 const shellWord = (text: string): string => (/^[\w:./-]+$/.test(text) ? text : `'${text.replaceAll("'", `'\\''`)}'`)
 
+const jsonExample = (words: CliCommand['words'], input: Readonly<Record<string, unknown>>): string =>
+  ['minimap', ...words, shellWord(JSON.stringify(input))].join(' ')
+
+/** Dasselbe Beispiel mit `null` in jedem Feld, das Text oder `null` nimmt; ohne ein solches Feld keines. */
+function nullExampleOf({ words, flags, operation }: CliCommand): string | undefined {
+  const nullable = flags.filter((flag) => flag.nullable)
+  if (nullable.length === 0) return undefined
+  const { example } = operation
+  return jsonExample(words, {
+    ...(isRecord(example) && example),
+    ...Object.fromEntries(nullable.map(({ key }) => [key, null]))
+  })
+}
+
 /** Das Beispiel der Operation als Kommandozeile, oder `undefined`. */
 function exampleOf({ words, flags, operation }: CliCommand): string | undefined {
   const { example } = operation
   if (!isRecord(example)) return undefined
+  // `null` für Text hat kein Flag: Dann ist das ganze Beispiel die Eingabe als JSON.
+  if (flags.some((flag) => flag.nullable && example[flag.key] === null)) return jsonExample(words, example)
   const given = flags.filter((flag) => example[flag.key] !== undefined)
   const parts = given.map((flag) => {
     const value = example[flag.key]
@@ -476,6 +524,8 @@ export function cliHelp(
     const image = command.operation.image === true
     const fields = inputLines(command.operation)
     const example = exampleOf(command)
+    const withNull = nullExampleOf(command)
+    const examples = [...new Set([example, withNull].filter((one) => one !== undefined))]
     const usage = [
       'minimap',
       ...command.words,
@@ -487,9 +537,14 @@ export function cliHelp(
       '',
       descriptionOf(catalog, command.operation),
       '',
-      ...(fields.length > 0 ? [`${words.input}:`, ...fields, ''] : []),
-      ...(example
-        ? [`${words.example}:`, `  ${example}`, ...(example.includes("'") ? [`  ${words.quoting}`] : []), '']
+      ...(fields.length > 0 ? [`${words.input}:`, ...fields, ...(withNull ? [`  ${words.nullValue}`] : []), ''] : []),
+      ...(examples.length > 0
+        ? [
+            `${words.example}:`,
+            ...examples.map((one) => `  ${one}`),
+            ...(examples.some((one) => one.includes("'")) ? [`  ${words.quoting}`] : []),
+            ''
+          ]
         : []),
       `${words.options}:`,
       ...fixedLines(words, { body: command.flags.length > 0, image, stream: isStream(command.operation) })
