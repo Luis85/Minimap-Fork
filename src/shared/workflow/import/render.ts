@@ -7,7 +7,7 @@
  * und die keine eigene Zeile davor schon belegt, werden unsichtbar entschärft
  * (`&#58;` statt `:`, gezeigt wird derselbe Doppelpunkt).
  */
-import { lfOnly, singleLine } from '../../text-shape'
+import { jsonLine, lfOnly, singleLine } from '../../text-shape'
 import { folderSlug, headingText } from '../new-markdown'
 import { IMPORTED_BUCKET } from './bucket'
 import type { PlannedFeature, PlannedTicket } from './plan-model'
@@ -26,7 +26,7 @@ export interface ImportFileLabels {
 }
 
 /** Ein Wert der Frontmatter in doppelten Anführungszeichen (JSON ist gültiges YAML). */
-const yaml = (key: string, value: string): string => `${key}: ${JSON.stringify(value)}`
+const yaml = (key: string, value: string): string => `${key}: ${jsonLine(value)}`
 
 const FENCE = /^[ \t]*(?:```|~~~)/
 /**
@@ -81,7 +81,7 @@ export function importedSpecMarkdown(feature: PlannedFeature, labels: ImportFile
     yaml('description', singleLine(feature.description)),
     ...(feature.epic ? [yaml('epic', feature.epic)] : []),
     ...(feature.sourcePath ? [yaml(IMPORTED_FROM, feature.sourcePath)] : []),
-    ...(feature.sourceId ? [yaml(SOURCE_ID, singleLine(feature.sourceId))] : []),
+    ...(feature.sourceId ? [yaml(SOURCE_ID, feature.sourceId)] : []),
     ...(feature.bucket ? [yaml(IMPORTED_BUCKET, feature.bucket)] : []),
     '---',
     '',
@@ -107,7 +107,7 @@ export function importedTicketMarkdown(
   return [
     '---',
     yaml(IMPORTED_FROM, ticket.sourcePath),
-    ...(ticket.sourceId ? [yaml(SOURCE_ID, singleLine(ticket.sourceId))] : []),
+    ...(ticket.sourceId ? [yaml(SOURCE_ID, ticket.sourceId)] : []),
     ...(ticket.sunsetFrom ? [yaml('sunset_from', ticket.sunsetFrom)] : []),
     '---',
     '',
