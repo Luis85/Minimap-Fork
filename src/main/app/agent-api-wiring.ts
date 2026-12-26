@@ -18,10 +18,12 @@ import * as v from 'valibot'
 import {
   createCallerOf,
   operationsOfRun,
+  createAccessRequests,
   createClientTokens,
   createTokenDesk,
   holderId,
   holderNameOf,
+  type AccessRequests,
   type AgentApiGate,
   type ClientTokens,
   type OpensEnvironment,
@@ -132,6 +134,8 @@ export function composeAgentApiWiring(
   /** Die Operationen, die ein eigener Lauf in dieser Umgebung jetzt hat; mit ausgeschaltetem Schalter keine. */
   operationsIn(environment: AbsolutePath): readonly string[]
   agentDoor: { state(): AgentDoorState }
+  /** Die offenen Anfragen für das Terminal von `minimap serve` (agenten-zugriff/46); nie für die Tür. */
+  accessRequests(): AccessRequests
 } {
   // `access` steht erst nach dem Register; widerrufen wird ein Token frühestens aus der Oberfläche.
   const clients = createClientTokens({
@@ -218,6 +222,7 @@ export function composeAgentApiWiring(
   return {
     ...composed,
     gate,
+    accessRequests: () => createAccessRequests({ register: composed.access, nameOf }),
     connectProposals: (service) => void (proposals = service),
     clientTokens,
     doorVariables: () => door?.variables() ?? {},
