@@ -5,7 +5,7 @@
  *
  * Die Umgebung ist immer das geprüfte Ziel, also die des Fensters. Entschieden wird im Register und in den Client-Tokens.
  */
-import { hasHolder, type Caller } from '../../../shared/agent-api/caller'
+import { isOwner, type Caller } from '../../../shared/agent-api/caller'
 import type {
   accessGrant,
   accessPreGrant,
@@ -36,8 +36,8 @@ const notLoaded = { reason: 'not-loaded' } as const
 const writeFailed = { reason: 'write-failed' } as const
 const done = { ok: true, value: {} } as const
 
-/** Jeder Aufrufer mit Halter ist ein Agent oder ein fremder Client, nie der Mensch am Fenster. */
-const isHuman = (caller: Caller): boolean => !hasHolder(caller)
+/** Der Mensch ist nur das Fenster; auch eine Erweiterung hat keinen Halter. */
+const isHuman = (caller: Caller): boolean => isOwner(caller)
 
 export function accessHandlers({ grants, granting, clientTokens }: AccessHandlerParts) {
   // Das Journal nennt jeden Ordner und jeden Client: Es prüft den Menschen seit agenten-zugriff/45 auch selbst.

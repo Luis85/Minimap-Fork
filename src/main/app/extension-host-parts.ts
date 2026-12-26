@@ -102,7 +102,7 @@ interface Options {
   /** Das Register der Fähigkeiten im Hauptprozess: Haupt-Teile bieten über den Host an (erweiterungen/35). */
   capabilities?: Pick<Capabilities, 'add' | 'get' | 'onChange'>
   /** Wo sich anmeldet, wer das Tor rufen darf (agenten-zugriff/48). */
-  operations?: Pick<ContributedOperations, 'add'> | undefined
+  operations: Pick<ContributedOperations, 'add'>
   settings: Pick<Settings, 'get' | 'onSet'>
   /** Trennt der Kern den Host wegen `slow-consumer`, erfährt die Aufsicht den Cursor zum Nachlesen (ADR 0027). */
   liveEvents: Pick<LiveEvents, 'onSlowConsumer'>
@@ -193,8 +193,8 @@ export function extensionHostParts(options: Options): Disposable &
     environmentOf: userExtensions.environmentOf
   })
   const disabled = () => switchedOff(corePlugins, settings.get('pluginSwitches'))
-  /** Gilt die Instanz in der Umgebung: aus den Nutzerdaten überall, aus einem Ordner nur in ihrem? */
-  function appliesIn(part: Pick<MainPart, 'id' | 'key'>, environment: string): boolean {
+  /** Gilt die Instanz in der Umgebung, ohne für das ganze Profil: aus den Nutzerdaten überall, aus einem Ordner nur dort? */
+  function appliesIn(part: Pick<MainPart, 'id' | 'key'>, environment: string | undefined): boolean {
     const root = userExtensions.environmentOf(part.key)
     if (part.key !== part.id && root !== environment) return false
     return userExtensions.keyOf(part.id, root) === part.key
@@ -235,13 +235,11 @@ export function extensionHostParts(options: Options): Disposable &
   const status = createExtensionStatus(host, options.broadcast)
   const { capabilities, operations } = options
   // Der Schalter gilt sofort, noch vor dem Abgleich des Hosts.
-  const callers =
-    operations &&
-    hostCallers({
-      host,
-      operations,
-      appliesIn: (part, environment) => !disabled().includes(part.id) && appliesIn(part, environment)
-    })
+  const callers = hostCallers({
+    host,
+    operations,
+    appliesIn: (part, environment) => !disabled().includes(part.id) && appliesIn(part, environment)
+  })
   // Geht die Ausnahme von der Vertrauensfrage an oder aus, gilt das sofort, ohne Neustart (erweiterungen/32).
   const exemption = capabilities?.onChange('trust-exemption', () => {
     userExtensions.exemptionChanged()
@@ -359,7 +357,7 @@ export function extensionHostParts(options: Options): Disposable &
       userMenu.dispose()
       status.dispose()
       offered?.dispose()
-      callers?.dispose()
+      callers.dispose()
       exemption?.dispose()
       switchEvents.dispose()
       overHttp?.dispose()

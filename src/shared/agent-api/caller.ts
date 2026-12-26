@@ -14,7 +14,8 @@
  *   eine Anfrage. Nur die Route eines Fensters erzeugt ihn (`src/main/ipc/routes/agent-operations.ts`).
  *   Auf der Startseite hat er keine Umgebung (E217).
  * - `plugin`: eine Erweiterung (agenten-zugriff/48, E161): ein Nutzer-Plugin immer, eine Kern-Erweiterung nur für Arbeit
- *   ohne Anfrage. Sie hat keinen Halter; was sie rufen darf, nennt ihr Feld `calls`. Die Umgebung nennt jeder Aufruf
+ *   ohne Anfrage. `id` nennt die Instanz: `<id>`, aus einem Ordner `<id>.<scope>`, denn zwei Ordner können gleichnamige
+ *   Erweiterungen mit verschiedenen Rechten haben. Sie hat keinen Halter; was sie rufen darf, nennt ihr Feld `calls`. Die Umgebung nennt jeder Aufruf
  *   selbst, für das ganze Profil keine. Nur das Tor erzeugt sie (`forExtension` in `src/main/agent-api/gate.ts`).
  */
 import * as v from 'valibot'
