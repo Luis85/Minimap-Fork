@@ -1,6 +1,6 @@
 /**
  * Der Code der Ansichten (oberflaechen-architektur/22): lädt je Lader einmal und merkt sich die Komponente. Eine schon
- * geladene Ansicht steht so im selben Zeichnen da wie ihr Platz (`ViewHost.vue`, Entscheidung 89).
+ * geladene Ansicht steht so im selben Bild da wie ihr Platz (`ViewHost.vue`, Entscheidung 89).
  */
 import type { ViewPart } from './view-contract'
 

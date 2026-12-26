@@ -22,7 +22,6 @@ import {
   type ComponentPublicInstance
 } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
-import { useUnseen } from '../../composables/use-unseen'
 import { reportError } from '../../errors/report-error'
 import type { ViewExposed, ViewFailure, ViewPart, ViewPlace } from '../../frame/view-contract'
 import {
@@ -154,6 +153,38 @@ watch(
   },
   { immediate: true }
 )
+</script>
+
+<script lang="ts">
+import {
+  getCurrentInstance,
+  inject,
+  onActivated,
+  onDeactivated,
+  provide,
+  type ComputedRef,
+  type InjectionKey
+} from 'vue'
+
+/** Ob die Ansicht, die eine andere aufnimmt, gerade nicht zu sehen ist: Dann ist es die innere auch nicht. */
+const outerUnseen: InjectionKey<ComputedRef<boolean>> = Symbol('view-unseen')
+
+/** `onDeactivated` meldet nur, was beim Weglegen schon stand: Wer in etwas Weggelegtem erst entsteht, sieht dort nach. */
+function startsShelved(): boolean {
+  for (let part = getCurrentInstance()?.parent; part; part = part.parent) if (part.isDeactivated) return true
+  return false
+}
+
+/** Nicht zu sehen: verdeckt, mit `KeepAlive` weggelegt oder in einer Ansicht, die es selbst gerade nicht ist. */
+function useUnseen(hidden: () => boolean): ComputedRef<boolean> {
+  const shelved = shallowRef(startsShelved())
+  onDeactivated(() => (shelved.value = true))
+  onActivated(() => (shelved.value = false))
+  const outer = inject(outerUnseen, undefined)
+  const unseen = computed(() => hidden() || shelved.value || outer?.value === true)
+  provide(outerUnseen, unseen)
+  return unseen
+}
 </script>
 
 <template>
