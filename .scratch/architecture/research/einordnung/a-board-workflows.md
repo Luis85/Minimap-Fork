@@ -386,3 +386,18 @@ Stand: 26. Dezember 2026 (workflow-board/85), vor dem Bau am Dienst gelesen (`sr
 | `workflows.restore` | `workflows.restore` | – |
 
 Jede Operation nennt danach nur Datei, Stand, Kennung und Fassung; das ganze Dokument liest das Fenster mit `workflows.open`. Alle Anfragen des Fensters behalten Kennung und Form.
+
+## Nachtrag: Umzug von Abnahme, Marken und unabhängiger Prüfung
+
+Stand: 26. Dezember 2026 (workflow-board/86), vor dem Bau am Dienst gelesen (`src/main/workflow/decide.ts`, `quick-accept.ts`, `quick-check.ts`, `adopt-review.ts`, `write-marks.ts`, `src/main/independent-review/automatic-review.ts`, `src/main/adapters/app-data/independent-store.ts`). Wirkung, Stufe und Antwortform stimmen für jede Zeile: schreibend mit `control`, Ergebnis. Was abweicht: Jede trägt `callers: 'human'` (E124, E132, E258); in der Tabelle steht sie noch als schreibend für jeden mit `control`. Der offene Punkt „Abnahme als Kandidat für A23“ ist damit entschieden. Keine braucht ein Fenster, um zu wirken; keine löscht etwas endgültig.
+
+| Eintrag | Operation | Was abweicht |
+| --- | --- | --- |
+| `workflow.decide` | `board.decide-ticket` | Eine Operation für Abnahme und Rückgabe. Warum sie nichts tat, sind eigene Gründe statt `write`, `revisionChanged` und `chatPending`. |
+| `workflow.quickAccept` | `board.quick-accept-ticket` | Das Token kommt aus dem Dienst der Umgebung (workflow-board/75), nicht aus dem Fenster. Zeigt das fragende Fenster inzwischen einen anderen Ordner, nimmt weiter niemand ab. |
+| `workflow.adoptReview` | `board.adopt-independent-review` | – |
+| `workflow.setFeatureAutopilot` | `board.set-feature-autopilot` | Features oder ein Epic, genau eines von beiden. |
+| `workflow.setFeatureFastlane` | `board.set-feature-fastlane` | Kam mit #333 und fehlt in der Tabelle: schreibend, `control`, nur Mensch, Ergebnis, vom Fenster, Gruppe B3 (E258). |
+| `workflow.setIndependentReview` | `board.set-independent-review` | Der Schalter liegt im Profil (`independent-reviews.json`). Eingeschaltet starten Prüfläufe ohne Klick, darum trägt er Rechte (E132). |
+
+Alle Anfragen des Fensters behalten Kennung und Form und fragen diese Operationen am Tor.
