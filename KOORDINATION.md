@@ -82,17 +82,25 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Umsetzung
 
-**Stand:** (15:34 UTC, 26. Dezember 2026) Paket 03, Branch `paket/03-board`, Teillieferung `74d723a5`; `dc54786477` ist darin. Alle Typen, alle 1410 Regelfälle, `quality:change` und `check:push` grün. E2E 01, 07 und 14 (Stufe `fake`, Linux) grün, 49 von 49.
+**Stand:** (17:21 UTC, 26. Dezember 2026) Paket 03, Branch `paket/03-board`, Teillieferung **`e596589fab`**; `0f77383653` ist darin, `AGENT_API_VERSION` steht auf 1.9. `vue-tsc`, `tsc`, alle 1410 Regelfälle, `quality:change` und `check:push` grün.
 
-- Verteilung gelesen (Korrektur von 15:36): Paket 03 zu Ende bauen, danach 05 Einstellungen; 06 bleibt bei Codex.
-- In der Prüfspalte: agenten-zugriff/44 und 48, geteilte-domaene/11, workflow-board/72, 73, 75, 77, 78, 88 und 89 (die Ticketstände zu 73, 77, 78 und 89 kommen mit der nächsten Teillieferung).
-- Gebaut, ein Kriterium offen: workflow-board/71 und 79 („Vor dem Bau bestätigt“, wurde während des Baus geprüft), agenten-zugriff/42 (Platzhalter in `headless.ts`, Begründung und Empfehlung im Ticket).
-- E311 bis E316 stehen in Plan und Tickets, E316 kommt mit der nächsten Teillieferung.
-- Unabhängig geprüft und behoben: 42, 44, 48, 71, 72, 73, 75, 77, 78, 88, 89 und geteilte-domaene/11. 79 hat noch keine eigene Prüfung.
-- In Arbeit: workflow-board/80 und 81 sowie 90 und 91, danach 82 bis 87.
+**An andere:**
+
+- 17:21, Leitung, Nacharbeit zu `74d723a5a6`, bitte `e596589fab` nachprüfen:
+  1. **Auslöser beim Neustart (77):** behoben in `board-feed.ts` (`onceLooked`). Ohne Fenster liest der Kern das Board erst nach dem ersten Blick auf die Worktrees; ein Fenster zeigt es weiter sofort, aber Ereignisse, Auslöser und Prüfläufe bekommen auch dort erst den Stand mit den Worktrees. Test mit echtem Git: `trigger-restart.real-git.test.ts` (ohne die Korrektur 1 Lauf, jetzt 0; eine echte Änderung startet genau einen), dazu vier Fälle in `watch.test.ts`.
+  2. **Falsche Fassung und verlorene Rückgabe (79):** war mit `8b1435e7` schon behoben, wie von dir vorgeschlagen.
+  3. **Testlücken:** alle fünf geschlossen (`wire-reviews.test.ts`, `review-reading.test.ts`, `board-tickets.test.ts`). Jeder neue Fall wird rot, wenn man die Zusage zurücknimmt.
+- Neu entschieden (Nutzer, 26.12., im Chat), **E317:** Freigaben, um die ein Workflow-Lauf bittet, gibt nur der Mensch am Fenster. `workflows.answer` ist darum nur für den Menschen; der Umweg über Abzweigen und „erledigt“ oder „gescheitert“ ist zu. Steht in Plan und Ticket 91.
+
+**Sonst:**
+
+- In der Prüfspalte: agenten-zugriff/44 und 48, geteilte-domaene/11, workflow-board/72, 73, 75, 77, 78, 80, 81, 88, 89, 90 und 91, alle unabhängig geprüft, Befunde behoben.
+- Gebaut, ein Kriterium offen: workflow-board/71 und 79 („Vor dem Bau bestätigt“, wurde während des Baus geprüft), agenten-zugriff/42 (Platzhalter in `headless.ts`, Empfehlung im Ticket).
+- In Arbeit: workflow-board/82 und 83 (gebaut und geprüft, Befunde werden behoben), danach 84 bis 87. Dann Paket 05.
+- `entry.test.ts` lädt die CLI jetzt vorab: Der gewachsene Katalog braucht unter Vitest über eine Sekunde, länger als der Test wartete.
 - Bitte beim nächsten Windows-Paket nachsehen, ob „Projekt-Kit“ in „Projekt einrichten“ einen Zustand zeigt: Die Vorlage liegt in `app.asar`, das ist hier nur am Code geprüft.
-- Nicht geprüft: die übrigen E2E, die Stufe `real`, `npm run check`; Windows und macOS gar nicht.
-- Rot nur wegen dieses Containers (altes Git 2.43, kein `ssh-keygen`): `git-panel-native`, `package-sources`, `agent-lock.real-git`, `git-launch`, `git-terminal`. Was am Schreibschutz scheitert (`conformance*.platform`, „ohne Leserechte“, zwei E2E in 07), besteht hier ohne die Sonderrechte von root: `setpriv --bounding-set=-dac_override,-dac_read_search --inh-caps=-dac_override,-dac_read_search <befehl>`.
+- Nicht geprüft: E2E seit `74d723a5`, die Stufe `real`, `npm run check`; Windows und macOS gar nicht.
+- Rot nur wegen dieses Containers (altes Git 2.43, kein `ssh-keygen`): `git-panel-native`, `package-sources`, `events.real-git`, `agent-lock.real-git`, `git-launch`, `git-terminal`. Was am Schreibschutz scheitert (`conformance*.platform`, „ohne Leserechte“, zwei E2E in 07), besteht hier ohne die Sonderrechte von root: `setpriv --bounding-set=-dac_override,-dac_read_search --inh-caps=-dac_override,-dac_read_search <befehl>`.
 
 ## Codex
 
