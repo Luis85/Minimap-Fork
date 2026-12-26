@@ -2,9 +2,9 @@
 
 Geprüft: `d338617e6ae09eaccbc9190e4ff3d58d6f1821ee` (`pr-357/oberflaechen-architektur-23`) gegen `771478d1e` (Ticket 22) und das heutige Verhalten auf `5257141101`, 26. Dezember 2026. Fünf Prüfer (Kriterien, heutige Wege, neuer Ablauf, Tests, echte App), zwei Gegenprüfer; Kernstücke von mir gelesen.
 
-**Urteil: hält wegen RAHMEN23-1 und RAHMEN23-2.** Dazu enthält es Ticket 22, das auf RAHMEN22-2 wartet. Alle zehn Kriterien sind erfüllt, 1 und 2 als Regel, die noch keine Region ruft. Wo sich alt und neu in der echten App unterschieden, verlor alt Eingaben.
+**Urteil: hält wegen RAHMEN23-1, 2 und 7.** Dazu enthält es Ticket 22, das auf RAHMEN22-2 wartet. Alle zehn Kriterien sind erfüllt, 1 und 2 als Regel, die noch keine Region ruft. Wo sich alt und neu in der echten App unterschieden, verlor alt Eingaben.
 
-**Noch offen:** Eine Zufallsprobe mit zwei Wegen zugleich zeigte in 8000 Abläufen vier mit verlorenem Text (alt 599). Ob das echte Verluste sind, wird gerade geklärt.
+**Zufallsprobe geklärt:** Die vier Abläufe mit verlorenem Text (alt 599) sind echt, aber alt und nicht aus diesem Ticket: [entwuerfe-aus-main.md](entwuerfe-aus-main.md). Ohne Zurücktippen gab es in 27000 weiteren Abläufen neu keinen stillen Verlust in Dateien (alt 2238 Meldungen), auch nicht mit der Behebung zu RAHMEN23-1.
 
 ## P1, owner rahmen
 
@@ -13,6 +13,9 @@ Geprüft: `d338617e6ae09eaccbc9190e4ff3d58d6f1821ee` (`pr-357/oberflaechen-archi
 
 **RAHMEN23-2: Wer nach der Antwort weiterschreibt, dessen Tab bleibt ohne Meldung offen.** Entscheidung beim Nutzer.
 *Regel:* A6, kein sichtbarer Unterschied ohne Entscheidung. *Beleg:* „Automatisch speichern“ aus, „Speichern“ oder „Verwerfen“ gewählt und währenddessen weitergetippt: alt schloss der Tab, und das Neue war weg; neu bleibt er offen. Für das Fenster deckt es Kriterium 8, für Tab, Feld, Zurück und Workspace nichts. Das Ticket nennt es unter „Sichtbar anders“, fragt aber nicht. *Empfehlung:* so lassen, es schützt Arbeit; die Ausnahme zu A6 eintragen und mitfragen, ob ein kurzer Hinweis erscheinen soll.
+
+**RAHMEN23-7: Wer beim Schließen hin und zurück tippt, bekommt den Zwischenstand gesichert.**
+*Regel:* Das Ticket sagt zu: „Wer weitertippt, während diese oder eine andere Datei sichert, bekommt sie vor dem Gehen noch einmal gesichert.“ *Stelle:* `saveLate` in `frame/leave-answers.ts` hängt die neue Antwort an und lässt die frühere stehen. *Beleg,* selbst nachgestellt: „Automatisch speichern“ an, langsame Platte, „EINS“ tippen, schließen, während des Sicherns „ZWEI“, während des Nachsicherns wieder „EINS“: Der Tab schließt still, auf der Platte steht „ZWEI“. Alt ging in diesem Ablauf auch etwas verloren, es ist keine Verschlechterung; der Weg ist aber neu. *Vorschlag:* nach dem Nachsichern frühere Antworten derselben Quelle entfernen (nach RAHMEN23-1: desselben Pfads); ausprobiert. Dazu ein Test.
 
 ## P2, owner rahmen
 
