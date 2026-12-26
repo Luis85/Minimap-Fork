@@ -16,7 +16,8 @@ it.each<CoreEvent>([
     holder: { kind: 'client', id: 'c-1', name: 'Skript' }
   },
   { event: 'access-closed', request: 1 },
-  { event: 'access-answered', request: 1, outcome: 'gone' }
+  { event: 'access-answered', request: 1, outcome: 'gone' },
+  { event: 'access-answered', request: 1, outcome: 'not-recorded' }
 ])('liest, was der Kern schreibt: $event', (event) => {
   expect(readCoreEvent(coreEventLine(event))).toEqual(event)
 })

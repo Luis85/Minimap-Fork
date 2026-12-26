@@ -4,7 +4,8 @@
  * `open.*`, `go.back` und `view.highlight` (agenten-zugriff/10), das ECS mit `ecs.*` (studio-ecs/33, 35),
  * „Einen Autopiloten vorschlagen“ mit `autopilots.*` (workflows/78), „Sehen, wie es dem Kern geht“ mit `core.status`
  * (agenten-zugriff/34), „Herausfinden, was Minimap kann“ mit `catalog.*` (agenten-zugriff/39), „Mit dem Board arbeiten“ mit
- * `board.*` (workflow-board/67). Den Handler je Operation verlangt das Register im Hauptprozess (`src/main/agent-api/handlers.ts`) beim Übersetzen.
+ * `board.*` (workflow-board/67), „Sehen, wer Zugriff hat“ mit `access.journal` (agenten-zugriff/45). Den Handler je
+ * Operation verlangt das Register im Hauptprozess (`src/main/agent-api/handlers.ts`) beim Übersetzen.
  *
  * Eine Kern-Erweiterung nennt ihre Operationen in `definePlugin`, nicht hier; der ganze Katalog steht in `./catalog.ts`.
  */
@@ -23,6 +24,7 @@ import { catalogDescribe, catalogList } from './operations/find-out-what-minimap
 import { autopilotEvents, autopilotList, autopilotPropose, autopilotWithdraw } from './operations/propose-an-autopilot'
 import { coreStatus } from './operations/see-how-the-core-is'
 import { viewCapture, viewShow, viewWindows } from './operations/see-what-the-human-sees'
+import { accessJournal } from './operations/see-who-has-access'
 import { boardCreateTicket, boardMoveTicket, boardShow } from './operations/work-with-the-board'
 
 /** Die Reihenfolge ist die von `tools/list`. */
@@ -51,7 +53,8 @@ export const KERNEL_OPERATIONS = [
   catalogDescribe,
   boardShow,
   boardCreateTicket,
-  boardMoveTicket
+  boardMoveTicket,
+  accessJournal
 ] as const satisfies readonly AgentOperation[]
 
 export type KernelOperations = typeof KERNEL_OPERATIONS

@@ -6,6 +6,7 @@
  * - Nur eins der gezeigten Wörter erteilt oder lehnt ab. Alles andere, auch Enter allein, lässt die Anfrage offen.
  * - Was vor der Frage getippt war, zählt nicht, auch nicht der Rest einer angefangenen Zeile: Sonst erteilte eine Taste,
  *   die für etwas anderes gedacht war.
+ * - Ließ sich nicht erteilen, sagt das Terminal den Grund und stellt dieselbe Frage neu: Die Anfrage ist noch offen.
  * - Endet die Eingabe (Strg+D), bleiben alle Anfragen offen, und es kommt keine Frage mehr. Strg+C gehört weiter dem Kern.
  * - Name und Ordner kommen von außen: Sie stehen je in einer eigenen Zeile hinter dem Wort von Minimap, gekürzt und ohne
  *   Steuerzeichen (`shown`).
@@ -13,7 +14,9 @@
 import type { AccessDuration } from '../../shared/agent-api/access'
 import {
   accessAnswerLine,
+  stillOpen,
   type AccessAnswer,
+  type AccessOutcome,
   type AskedAccess,
   type CoreEvent
 } from '../../shared/agent-api/core-events'
@@ -143,6 +146,14 @@ export function createServeQuestions({ input, say, send, interrupt, words }: Que
     done(current)
   }
 
+  /** Was der Kern zur Antwort sagt. */
+  function answered(one: Shown, outcome: AccessOutcome): void {
+    say(`${question[outcome]}\n`)
+    if (!stillOpen(outcome)) return done(one)
+    Object.assign(one, { visible: false, sent: false })
+    void show(one)
+  }
+
   return {
     heard(event: AccessEvent): void {
       if (over) return
@@ -151,10 +162,7 @@ export function createServeQuestions({ input, say, send, interrupt, words }: Que
         waiting.push(asked)
         next()
       } else if (event.event === 'access-closed') closed(event.request)
-      else if (current?.sent && current.asked.request === event.request) {
-        say(`${question[event.outcome]}\n`)
-        done(current)
-      }
+      else if (current?.sent && current.asked.request === event.request) answered(current, event.outcome)
     },
     /** Der Kern ist zu Ende: Niemand liest mehr, sonst endete die CLI nicht. */
     dispose(): void {
