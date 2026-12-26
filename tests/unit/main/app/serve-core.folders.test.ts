@@ -38,9 +38,10 @@ async function served({ clients: named = [] as string[], folders = [] as string[
   const grants = memoryGrantJournalFile()
   const door = memoryAgentDoor()
   const said: string[] = []
+  const base = parts(platform.id)
   const app = serveCore(
     {
-      ...parts(platform.id),
+      ...base,
       agentDoorHost: () => door.host,
       clientTokenFile: () => clientTokenFile,
       grantJournalFile: () => grants,
@@ -71,7 +72,7 @@ async function served({ clients: named = [] as string[], folders = [] as string[
       ...(result?.environments && { open: result.environments })
     }
   }
-  return { app, ask, clients, door, grants, pathOf, said, tokens }
+  return { app, ask, clients, door, grants, pathOf, said, tokens, watcher: base.watcher }
 }
 
 describe('Umgebungen ohne Fenster (agenten-zugriff/47)', () => {
@@ -121,6 +122,18 @@ describe('Umgebungen ohne Fenster (agenten-zugriff/47)', () => {
       expect(await ask('a', 'core', 'status')).toMatchObject({ ok: true, open: [pathOf('a')] })
     }
   )
+
+  it('gelöscht nach dem Öffnen: Der Wächter der Umgebung endet, und mit dem Ordner beginnt er neu', async () => {
+    const { ask, pathOf, watcher } = await served({ clients: ['a'] })
+    await ask('a', 'core', 'status')
+    await vi.waitFor(() => expect(watcher.at(pathOf('a'))).toBeDefined())
+    rmSync(pathOf('a'), { recursive: true })
+    await ask('a', 'core', 'status')
+    expect(watcher.at(pathOf('a'))).toBeUndefined()
+    mkdirSync(pathOf('a'))
+    await ask('a', 'core', 'status')
+    await vi.waitFor(() => expect(watcher.at(pathOf('a'))).toBeDefined())
+  })
 
   it('--folder und Eingabe eines Aufrufs öffnen nichts; es zählt der Ordner aus dem Token', async () => {
     const { ask, pathOf } = await served({ clients: ['a', 'b'] })

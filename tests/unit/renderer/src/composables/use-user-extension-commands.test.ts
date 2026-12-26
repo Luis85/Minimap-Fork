@@ -105,8 +105,10 @@ describe('useUserExtensionCommands (erweiterungen/28)', () => {
   it('schließt das Fenster, während der Klick wartet, läuft nichts mehr', async () => {
     const { wrapper, api } = await mounted()
     const users = useUserExtensionsStore()
+    const entry = { id: 'menue-zaehler', place: 'user' as const, state: { kind: 'ready' as const }, manifest: mitMenue }
     api.answer(contract.userExtensions.list, () => [])
     await users.load()
+    api.answer(contract.userExtensions.list, () => [entry])
     void users.load()
     api.emit('app.userCommandRequested', 'menue-zaehler.zaehlen')
     wrapper.unmount()
