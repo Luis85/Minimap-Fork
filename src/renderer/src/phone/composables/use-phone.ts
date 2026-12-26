@@ -6,6 +6,7 @@
 import { computed, inject, provide, ref, watch, type InjectionKey, type Ref } from 'vue'
 import { forgetPlace, storedPlace, storePlace } from '../place-store'
 import type { Route } from '../route'
+import type { ChatTree } from '../sessions/tree'
 import { startProblemText } from '../start/start-choice'
 import { agentKey, useAgents } from './use-agents'
 import { useConnection } from './use-connection'
@@ -50,7 +51,7 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
   const settleFocus = useViewFocus(panes)
   // Hier statt in der Ansicht: Der Browser bietet den Dialog gleich nach dem Laden an.
   const { installed, needsHelp, install } = useInstall()
-  const { rows, failed, refresh, count, nextAfter, archived } = useSessions()
+  const { rows, failed, refresh, count, nextAfter, archived, favor: mark } = useSessions()
   const pulls = usePulls(() => route.value.tab === 'pulls' && (wide.value || !route.value.pull))
   const waitingPulls = useWaitingPulls(pulls.read)
   const inbox = useInbox(() => route.value.tab === 'inbox' && (wide.value || !route.value.inbox))
@@ -127,6 +128,9 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
     news.value = undefined
     withdraw()
     void settleFocus(from)
+  }
+  async function favor(tree: ChatTree): Promise<void> {
+    if (!(await mark(tree))) news.value = t.value.chats.unsaved
   }
   /** Breit steht das Backlog daneben und zeigt den neuen Stand. */
   const handed = (): void => void (wide.value && pulls.refresh())
@@ -206,7 +210,7 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
       /** Das gewählte Projekt, dasselbe für Chats, Inbox, Backlog und Agenten, und was zur Wahl steht. */
       project: projects.name,
       projects,
-      sessions: { rows, failed, refresh, nextAfter, archived, drafts, draftOf, clearDraft },
+      sessions: { rows, failed, refresh, nextAfter, archived, favor, drafts, draftOf, clearDraft },
       backlog: { ...pulls, handed },
       inbox,
       agents,

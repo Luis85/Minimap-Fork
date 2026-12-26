@@ -11,6 +11,8 @@ const props = defineProps<{
   options: { value: Value; name: string }[]
   /** Eines gilt immer, sonst das erste: Dann gibt es kein „Alle“, und solange das erste gilt, steht nur das Zeichen da. */
   always?: boolean
+  /** Auch das erste steht mit Namen da. */
+  named?: boolean
 }>()
 const emit = defineEmits<{ pick: [value: Value | undefined] }>()
 defineSlots<{ icon?(): unknown }>()
@@ -24,7 +26,7 @@ const pick = (event: Event): void =>
 <template>
   <span class="chip" :class="{ on: chosen && !plain }">
     <slot name="icon" />
-    <span v-if="!plain" aria-hidden="true">{{ chosen?.name ?? label }}</span>
+    <span v-if="named || !plain" aria-hidden="true">{{ chosen?.name ?? label }}</span>
     <ChevronDown :size="14" aria-hidden="true" />
     <select :aria-label="label" :value="chosen?.value ?? ''" @change="pick">
       <option v-if="!always" value="">{{ t.all }}</option>

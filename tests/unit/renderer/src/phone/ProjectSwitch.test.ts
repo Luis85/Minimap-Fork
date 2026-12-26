@@ -51,7 +51,7 @@ it('zeigt nur das gewählte Projekt, auch nach dem Neuladen, und nennt es als le
   ).toEqual(['Alle Projekte', 'minimap', 'shop'])
   await pick(shop.id)
   await openTab(page, 'Chats')
-  expect(page.get('header').text()).toContain('shop')
+  expect(page.get<HTMLSelectElement>('.chips select[aria-label="Projekt"]').element.value).toBe('shop')
   expect(page.text()).not.toContain('Titelzeile')
   page.unmount()
   page = await openPage()

@@ -102,24 +102,6 @@ describe('Sessionliste', () => {
     expect(second!.find('[aria-label="Nur lesen"]').exists()).toBe(false)
   })
 
-  it('filtert nach Projekt und zeigt wieder alle, wenn das gewählte keine Session mehr hat', async () => {
-    computer.add({ id: 'a', title: 'Eins' })
-    const page = await pairedPage()
-    expect(page.find('select').exists()).toBe(false)
-    computer.add({ id: 'b', title: 'Zwei', project: 'shop' })
-    computer.add({ id: 'c', title: 'Drei', project: 'wiki' })
-    computer.changed()
-    await settle()
-    expect(page.findAll('option').map((row) => row.text())).toEqual(['Alle Projekte', 'minimap', 'shop', 'wiki'])
-    await page.get('select').setValue('shop')
-    expect(page.findAll('.row-title').map((row) => row.text())).toEqual(['Zwei'])
-    computer.rows.splice(1, 1)
-    computer.changed()
-    await settle()
-    expect(page.findAll('.row-title').map((row) => row.text())).toEqual(['Eins', 'Drei'])
-    expect(page.get('select').element.value).toBe('')
-  })
-
   it('liest eine Session aus einem geschlossenen Projekt und bietet nichts zum Schreiben an', async () => {
     computer.state.control = true
     computer.add({ id: ID, status: 'running', closed: true, place: 'chat' }, { status: 'running', closed: true })

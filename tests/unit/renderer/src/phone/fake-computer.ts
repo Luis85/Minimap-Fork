@@ -145,6 +145,12 @@ export function fakeComputer() {
     if (answer === 'pending') return new Response('', { status: 202 })
     return found(answer, 403)
   }
+  function mark(action: RemoteAction): void {
+    if (action.decision !== 'favorite') return
+    const row = rows.find(({ id }) => id === action.id)
+    if (row && action.on) row.favorite = true
+    else delete row?.favorite
+  }
   function receive(path: string, body: unknown): Response {
     if (path !== remotePaths.outcome) sent.push({ path, body })
     // Er kennt keine Kennung: Das Handy schickt den ganzen Auftrag noch einmal.
@@ -156,7 +162,9 @@ export function fakeComputer() {
     if (path === remotePaths.handover) return hand(body as RemoteHandover)
     if (path === remotePaths.start) return begin(starts)
     if (path === remotePaths.publish) return begin(published)
-    return state.refuse ? Response.json({ reason: state.refuse }, { status: 409 }) : new Response(null, { status: 204 })
+    if (state.refuse) return Response.json({ reason: state.refuse }, { status: 409 })
+    if (path === remotePaths.action) mark(body as RemoteAction)
+    return new Response(null, { status: 204 })
   }
   function readPullSessions(id: string): Response {
     const { startIn, ...rest } = pullSessions.get(id) ?? { sessions: [] }

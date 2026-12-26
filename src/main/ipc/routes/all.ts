@@ -225,6 +225,7 @@ export function routeAll(
           list,
           terminals,
           permitted: parts.policy?.terminal ?? (() => false),
+          favorites: parts.sessionFavorites,
           start: {
             account: parts.unattendedAccount.of,
             worktrees: chatWorktrees(newSessionParts, {

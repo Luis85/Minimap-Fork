@@ -13,6 +13,7 @@ import type { AutopilotProfile } from './autopilot-profile'
 import type { WindowProfile } from './window-profile'
 import type { AutomationStore } from './automation-store'
 import type { SessionChoices } from './session-choices'
+import type { SessionFavorites } from './session-favorites'
 import type { SessionBindings, OriginStores } from './session-origins'
 import type { Recents } from './recents'
 import type { NativeHistory } from './native-history'
@@ -42,6 +43,7 @@ export interface Profile {
   windows: WindowProfile
   automations: AutomationStore
   sessionChoices: SessionChoices
+  sessionFavorites: SessionFavorites
   origins: OriginStores
   bindings: SessionBindings
   history: NativeHistory

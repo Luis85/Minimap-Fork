@@ -15,6 +15,7 @@ import { remoteIdeas } from './ideas'
 import { remoteInbox } from './inbox'
 import { folderOf, remoteBranches } from './branches'
 import { remoteContinuation } from './continuation'
+import { remoteFavorites } from './favorites'
 import { imageModels } from './image-models'
 import { goesOn } from './resting'
 import { nativeAccess } from './native-chat'
@@ -45,9 +46,11 @@ export function directory(
   const projects = projectIds(remote, current)
   const readsImages = imageModels(sources.clock)
   const waiting = waitingMessages()
+  const favorites = remoteFavorites(sources.favorites, (id) => targetOf(id)?.session, current)
   /** Die Zeile der Session; an einem nativen Chat stehen sein Projekt und, woraus er entstand. */
   function ownRow(target: RemoteTarget): RemoteRow {
-    const row = rowOf(idOf(target), target, now())
+    const favorite = favorites.has(target.session) && { favorite: true as const }
+    const row = { ...rowOf(idOf(target), target, now()), ...favorite }
     if (!target.open || target.session.kind !== 'native') return row
     const projectId = projects.idOf(target.environment.path)
     const origins = (target.origins ?? []).flatMap(({ sessionId, turn }) => {
@@ -247,14 +250,11 @@ export function directory(
       }
       const native = sessions.overview.onChanged(changed)
       const other = sources.list.onListed(changed)
-      return {
-        dispose() {
-          native.dispose()
-          other.dispose()
-        }
-      }
+      const parts = [native, other, favorites.onChanged(changed)]
+      return { dispose: () => parts.forEach((part) => part.dispose()) }
     },
     async act(input, authorized) {
+      if (input.decision === 'favorite') return favorites.mark(input, authorized)
       const chosen = select(input.id, authorized)
       return 'reason' in chosen ? chosen : chosen.act(input)
     },

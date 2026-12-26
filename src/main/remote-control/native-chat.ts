@@ -2,7 +2,7 @@
  * Ein nativer Chat eines offenen Projekts vom Handy: was es davon sieht, und was der Rechner von ihm annimmt. Jede
  * Eingabe ist an den Stand gebunden, den das Handy zeigte.
  */
-import type { RemoteAction, RemoteReceipt, RemoteView } from '../../shared/remote'
+import type { RemoteReceipt, RemoteSessionAction, RemoteView } from '../../shared/remote'
 import { attachmentsOf, type RemoteAttached } from '../../shared/remote/images'
 import { contextOf, endingOf, messageVersion, runningState } from '../../shared/remote/native-state'
 import type { NativeReason } from '../../shared/sessions/native-reason'
@@ -96,7 +96,7 @@ export function nativeAccess(
         writable: !!options && writable() && before === messageVersion(item)
       }
     },
-    async act(input: RemoteAction): Promise<RemoteReceipt> {
+    async act(input: RemoteSessionAction): Promise<RemoteReceipt> {
       const state = item.snapshot
       if (input.decision === 'key' || input.decision === 'type') return { reason: 'unsuited' }
       if (!current()) return { reason: 'gone' }

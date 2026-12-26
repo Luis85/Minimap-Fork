@@ -62,8 +62,13 @@ export function nativeComputer({
     { index: reads.index, readInventory: reads.inventory, readFolderFacts: reads.folderFacts }
   )
   const windows = [a, b, other]
+  const favorites = new Set<string>()
   const sources: RemoteSources = {
     clock,
+    favorites: {
+      has: (session) => favorites.has(session),
+      mark: (session, on) => (on ? !!favorites.add(session) : favorites.delete(session))
+    },
     profile: 'test',
     pathPlatform: 'posix',
     recentEnvironments: () => [],

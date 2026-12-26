@@ -20,6 +20,7 @@ export function profileRoutes(profile: Profile, log: Logger): ProfileRoutes {
     research: profile.research,
     workflows: profile.workflows,
     sessionChoices: profile.sessionChoices,
+    sessionFavorites: profile.sessionFavorites,
     automations: profile.automations,
     recentItems: profile.recents.items,
     boardConfig: profile.boardConfig,

@@ -30,6 +30,8 @@ export const APP_FILES = {
   automaticSessions: 'automatic-sessions.json',
   /** Die Sessions je Umgebung und Epic, die „Neue Session in diesem Epic“ startete (kosten/13). */
   epicSessions: 'epic-sessions.json',
+  /** Die Favoriten unter den Sessions (remote-control/96). */
+  sessionFavorites: 'session-favorites.json',
   prices: 'prices.json',
   /** Bezeichnung und Kennung dieses Rechners für die Momentaufnahme fürs Team (kosten/09). */
   machineLabel: 'machine-label.json',

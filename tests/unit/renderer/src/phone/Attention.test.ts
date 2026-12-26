@@ -148,7 +148,7 @@ describe('„Nächste“', () => {
   const asking = { status: 'needs-you' as const, runId: 'l', requests: [command] }
 
   it('führt auch in ein anderes Projekt', async () => {
-    computer.add({ id: 'a', title: 'Chat A', status: 'needs-you' }, asking)
+    computer.add({ id: 'a', title: 'Chat A', status: 'needs-you', quietMs: 1 }, asking)
     computer.add({ id: 'b', title: 'Chat B', project: 'shop', status: 'needs-you', quietMs: 9 })
     const page = await pairedPage()
     await open(page)

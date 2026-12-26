@@ -15,8 +15,10 @@ import AgeWord from '../ui/AgeWord.vue'
 const props = defineProps<{
   row: RemoteRow
   selected?: boolean
-  /** Am Pull Request: Die Zeile nennt den Status selbst, weil ihn keine Überschrift nennt, und den Pull Request nicht. */
+  /** Die Zeile nennt den Status selbst, weil ihn keine Überschrift nennt. */
   stated?: boolean
+  /** Das nennt schon die Überschrift oder die Ansicht. */
+  without?: 'project' | 'pull' | undefined
   /** Der Anfang des Gesprächs, das die Zeile vertritt; sie trägt seinen Titel. */
   root?: RemoteRow
 }>()
@@ -47,8 +49,12 @@ const branch = computed(() => (props.root && props.root.id !== props.row.id ? pr
       <span v-if="branch" class="word branch"
         ><Split :size="13" aria-hidden="true" /><span class="truncate">{{ branch }}</span></span
       >
-      <span class="word"><NativeProviderMark :provider="row.provider" />{{ row.project }}</span>
-      <span v-if="!stated && row.pull?.number !== undefined">{{ pullNumber(row.pull) }}</span>
+      <span class="word"
+        ><NativeProviderMark :provider="row.provider" /><template v-if="without !== 'project'">{{
+          row.project
+        }}</template></span
+      >
+      <span v-if="without !== 'pull' && row.pull?.number !== undefined">{{ pullNumber(row.pull) }}</span>
       <span v-if="place || locked" class="word"
         ><Lock v-if="locked" :size="13" role="img" :aria-label="t.readOnly" />{{ place }}</span
       >

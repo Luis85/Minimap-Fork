@@ -158,6 +158,8 @@ export const remoteAction = v.variant('decision', [
   v.strictObject({ ...target, decision: v.literal('go-on') }),
   /** Legt den Chat mit seinen Zweigen am Rechner ins Archiv (remote-control/67). */
   v.strictObject({ ...target, decision: v.literal('archive') }),
+  /** Macht die Session zum Favoriten oder nimmt es zurück; hängt nicht am gezeigten Stand (remote-control/96). */
+  v.strictObject({ id: uuid, decision: v.literal('favorite'), on: v.boolean() }),
   v.strictObject({
     ...target,
     decision: v.literal('key'),
@@ -175,6 +177,8 @@ export const remoteAction = v.variant('decision', [
   })
 ])
 export type RemoteAction = v.InferOutput<typeof remoteAction>
+/** Was die Session selbst tun soll; ein Favorit ist nur eine Markierung. */
+export type RemoteSessionAction = Exclude<RemoteAction, { decision: 'favorite' }>
 
 /**
  * Warum eine Nachricht oder Aktion nicht ankam. `gone`: Session, Recht oder Verbindung ist weg. `closed`: Ihr Projekt
@@ -221,6 +225,8 @@ export const remoteRow = v.object({
   ),
   /** Die Anfrage, die gerade offen ist, in einer Zeile; nur für Geräte, die sie beantworten dürfen. */
   asks: v.optional(v.object({ kind: requestKind, subject: v.string() })),
+  /** Ein Favorit; er steht in der Übersicht oben. */
+  favorite: v.optional(v.literal(true)),
   /** Der offene Pull Request, zu dem sie gehört. */
   pull: v.optional(remotePull),
   /** Ein nativer Chat eines offenen Projekts: dessen Kennung (`RemoteProject`). Aus ihm lässt sich abzweigen. */

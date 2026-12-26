@@ -110,7 +110,7 @@ it('behält das gewählte Projekt zwischen Sessions und Backlog und beginnt dari
   computer.addPull({ id: 'x', title: 'Suche' })
   computer.addPull({ id: 'y', title: 'Druck', project: 'shop' })
   const page = await pairedPage()
-  await page.get('.master select').setValue('shop')
+  await page.get('.master .chips select[aria-label="Projekt"]').setValue('shop')
   await openTab(page, 'Backlog')
   expect(page.findAll('.row-title').map((item) => item.text())).toEqual(['Druck'])
   await openTab(page, 'Chats')

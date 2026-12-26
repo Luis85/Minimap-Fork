@@ -29,6 +29,7 @@ export function allRoutes(parts: Record<string, unknown> = {}) {
       sessionChoices: profile.sessionChoices,
       boardConfig: profile.boardConfig,
       recentItems: profile.recents.items,
+      sessionFavorites: profile.sessionFavorites,
       data: {},
       sessionIdOf: () => undefined,
       pty: {},

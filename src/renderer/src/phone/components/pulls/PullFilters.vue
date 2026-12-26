@@ -7,8 +7,8 @@ import AppIcon from '../../../components/ui/AppIcon.vue'
 import { usePrMessages } from '../../../composables/use-pr-messages'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { laneOf, noFilter, pullGroups, pullSorts, type PullFilter } from '../../pulls/pull-list'
-import FilterChip from './FilterChip.vue'
-import ProjectFilter from './ProjectFilter.vue'
+import FilterChip from '../ui/FilterChip.vue'
+import ProjectFilter from '../ui/ProjectFilter.vue'
 
 const props = defineProps<{
   /** Die Pull Requests des gewählten Projekts, ungefiltert. */

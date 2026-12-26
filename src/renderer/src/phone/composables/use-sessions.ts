@@ -1,9 +1,9 @@
 /** Die Liste der Sessions, auch über einer geöffneten: für die Ansicht, die Zahl am Reiter und die nächste, die wartet. */
 import { computed, ref, shallowRef } from 'vue'
 import type { RemoteRow } from '../../../../shared/remote'
-import { listSessions } from '../api/sessions'
+import { listSessions, sendAction } from '../api/sessions'
 import { isReadOnly } from '../sessions/session-groups'
-import { treesOf, withBranches } from '../sessions/tree'
+import { treesOf, withBranches, type ChatTree } from '../sessions/tree'
 import { useConnection } from './use-connection'
 import { useLive } from './use-live'
 import { useNotifications } from './use-notifications'
@@ -39,5 +39,19 @@ export function useSessions() {
     const gone = withBranches(rows.value ?? [], id)
     rows.value = rows.value?.filter((row) => !gone.includes(row.id))
   }
-  return { rows, failed, refresh, count, nextAfter, archived }
+  /** Macht ein Gespräch zum Favoriten oder nimmt es ihm; `false`: Der Rechner nahm es nicht an. */
+  async function favor({ root, members }: ChatTree): Promise<boolean> {
+    const marked = members.filter(({ favorite }) => favorite)
+    const on = !marked.length
+    const ids = (on ? [root] : marked).map(({ id }) => id)
+    rows.value = rows.value?.map((row) => {
+      if (!ids.includes(row.id)) return row
+      const { favorite: _before, ...rest } = row
+      return on ? { ...rest, favorite: true as const } : rest
+    })
+    const sent = await Promise.all(ids.map((id) => sendAction(send, { id, decision: 'favorite', on })))
+    await refresh()
+    return sent.every((result) => result === 'done')
+  }
+  return { rows, failed, refresh, count, nextAfter, archived, favor }
 }

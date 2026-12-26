@@ -14,6 +14,7 @@ import type { HandedPulls } from '../ports/handed-pulls'
 import type { IdeaPublish } from '../ports/idea-publish'
 import type { Logger } from '../ports/logger'
 import type { RemoteControl } from '../ports/remote-control'
+import type { SessionFavorites } from '../ports/session-favorites'
 import type { OpenEnvironment, WindowRegistry } from '../ports/window-registry'
 import type { NativeSessions, Sessions } from '../sessions'
 import type { Terminals } from '../terminal'
@@ -70,6 +71,7 @@ interface Clock {
 
 export interface RemoteSources {
   clock: Clock
+  favorites: SessionFavorites
   /** Der lokale Server; fehlt er, lässt sich nichts freigeben. */
   host?: RemoteControl | undefined
   profile: string

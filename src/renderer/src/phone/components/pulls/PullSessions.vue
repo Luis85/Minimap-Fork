@@ -14,7 +14,7 @@ const t = useRemoteText()
     <h2>{{ t.pulls.sessions }}</h2>
     <ul class="rows">
       <li v-for="row in sessions" :key="row.id">
-        <SessionRow :row="row" stated @open="$emit('open', row)" />
+        <SessionRow :row="row" stated without="pull" @open="$emit('open', row)" />
       </li>
     </ul>
   </section>
