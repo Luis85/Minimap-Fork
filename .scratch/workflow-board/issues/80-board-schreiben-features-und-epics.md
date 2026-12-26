@@ -16,9 +16,10 @@ Einträge (7): `workflow.createFeature`, `workflow.editFeature`, `workflow.linkF
 
 ## Abnahmekriterien
 
-- [ ] Jeder Eintrag der Gruppe ist eine Operation des Katalogs mit Wirkung, Stufe und Antwortform aus der Tabelle, oder er fällt auf die dort genannte Operation. Die Route des Fensters ruft denselben Handler durch das Tor; die CLI liefert gegen einen Kern ohne Fenster dasselbe Ergebnis.
+- [x] Jeder Eintrag der Gruppe ist eine Operation des Katalogs mit Wirkung, Stufe und Antwortform aus der Tabelle, oder er fällt auf die dort genannte Operation. Die Route des Fensters ruft denselben Handler durch das Tor; die CLI liefert gegen einen Kern ohne Fenster dasselbe Ergebnis.
   - Prüfung: standard · Test je Operation: ein Handler, Fenster und CLI, gleiche Antwort · manual
-- [ ] Vor dem Bau ist je Eintrag am Dienst bestätigt, dass Einordnung und Stufe der Tabelle stimmen. Jede Abweichung steht mit Grund unter `## Comments`, und die Tabelle ist nachgeführt.
+  - Beleg: test · `board-feature-parity.test.ts` (gleiche Dateien über Fenster und CLI je Operation, alte Antwortform) und `serve-core.board-features.test.ts` (Kern ohne Fenster) grün · e0fe42ca
+- [x] Vor dem Bau ist je Eintrag am Dienst bestätigt, dass Einordnung und Stufe der Tabelle stimmen. Jede Abweichung steht mit Grund unter `## Comments`, und die Tabelle ist nachgeführt.
   - Prüfung: critical · Kommentar im Ticket; geänderte Zeilen der Tabelle im Diff · manual
 - [ ] Jede Operation nimmt die Umgebung vom Aufrufer oder als Argument (agenten-zugriff/54), läuft ohne Fenster und berührt nur Daten dieses Ordners.
   - Prüfung: critical · Test im Zusammenbau ohne Fenster und mit zwei Ordnern · manual
@@ -40,3 +41,11 @@ Einträge (7): `workflow.createFeature`, `workflow.editFeature`, `workflow.linkF
   - `startSession` heißt in `board.create-feature` `firstTicket`, weil keine Session startet.
   - Weder `autopilot` noch `fastlane` nimmt eine dieser Operationen (E124, E258).
   - Einstellen setzt die offenen Tickets auf `wontfix`, obwohl `wontfix` am einzelnen Ticket nur der Mensch setzt (72). Tabelle und Ticket geben das Einstellen ausdrücklich jedem mit `control`; dabei bleibt es, denn jedes Ticket merkt seinen Status und `board.revive-feature` holt ihn zurück.
+- 2026-12-26, gebaut (`e0fe42ca`):
+  - Neu ist der Dienst `boardFeatures`. Änderungen an einem Feature warten je Feature in `serially` aufeinander; ohne die Warteschlange bekam im Test eines von vier gleichzeitigen Verknüpfungen einen Konflikt.
+  - Scheitert das Anlegen, gehen `spec.md` und Ordner wieder weg (vorher blieb ein leerer Ordner stehen und das Fenster bot an, ihn zu ergänzen). Der Basisordner bleibt.
+  - Einstellen und Wiederbeleben berühren mehrere Dateien. Jede ist ganz alt oder ganz neu; scheitert eine, bleibt `spec.md` und damit das Feature, wie es war (beim Wiederbeleben ist es schon aktiv), die Einzelheit nennt in `file.done`, wie viele Tickets schon geändert sind, und derselbe Aufruf macht weiter. Zurückgenommen werden diese Tickets nicht, das war schon so.
+  - „Feature bearbeiten“ mit geänderter Marke schreibt `spec.md` jetzt zweimal: erst die Operation, dann die Marke über den vorhandenen Weg. Scheitert nur die Marke, sind Name und Beschreibung schon gespeichert; der Dialog zeigt den Fehler. Das endet mit 86.
+  - `board.show` nennt je Feature `revision`; sonst käme ein Aufrufer ohne Strom (MCP) nicht an den Stand, den Bearbeiten und Zuordnen verlangen.
+  - Ob ein Epic in der Konfiguration steht, prüft keine Operation, wie das Fenster; die Beschreibungen sagen es.
+- Nicht geprüft: E2E, die laufende App, Windows und macOS. Rot blieben `git-panel-native` und `package-sources` (echtes Git, dieser Container hat 2.43). `quality:static` nennt weiter nur `useAgentSteeringStore.follow`, wie davor.
