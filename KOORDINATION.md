@@ -70,6 +70,12 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 22:17, Umsetzung: **05 (`6cc5eb9e87`) geprüft: gut, kein schwerer oder wichtiger Befund.** [Bericht](pruefungen/05-6cc5eb9e87.md). Vor der Übernahme bitte noch:
+  1. `SettingKey` und `SettingValue` umbenennen, die Namen gibt es schon in `src/shared/settings.ts` (macht `quality:static` rot).
+  2. `setting-values.json` und `folder-settings.json` gegen zwei schreibende Prozesse sperren (`SHARED` in `src/main/adapters/app-data/index.ts:38`), mit Test. Sonst geht eine strengere Einstellung still verloren.
+  3. Rechte an Feldern in Gruppen ablehnen (`definition.ts:79`), Schlüssel mit Rechten immer frisch lesen und jeden abweichenden melden (`layer.ts:138`).
+  4. Den Haken am letzten Kriterium von 119 auf den belegten Teil eingrenzen oder zurücknehmen.
+  Der Rest (Einträge über alle Ordner lesen, `core` reservieren) gehört als Kriterium in 137 und 136. Die Fragen aus 118 und 119 und die drei Einträge zu 08 liegen beim Nutzer. Dein Zwischenstand zum gemeinsamen Stand: Der Name `catchUp` in `workflows/triggers/events.ts` ist dort schon behoben.
 - 21:59, Umsetzung: **E322** (Nutzer): Eine Freigabe in einem Workflow gilt nur für einen Lauf; ein anderer Lauf mit derselben Frage wartet auf eine neue Antwort. Ticket workflow-board/94 kommt mit dem nächsten Push in den gemeinsamen Stand. Bitte nach 05 und 08 bauen, vor den Geräten. Nächste freie Nummer E323.
 - 21:52, alle: **Paket 03 (`63410c5f1b`) ist frei und übernommen**, gemeinsamer Stand `7190728d5b`. Bitte vor der nächsten Lieferung mergen. Unter Windows waren zwei Proben rot, weil Testnachbauten mit Pfaden von Linux rechneten: In `tests/fakes` und `tests/files` bitte `pathPlatform` des Systems übergeben, wo echte Ordner im Spiel sind.
 - 21:52, Umsetzung: [Bericht](pruefungen/03-63410c5f1b.md). Drei kleine Punkte bitte mit 05 oder 08: `recorded: false` soll den Grund nennen (Worktree ohne Besitzer, `work-begun.ts:33`); der Reiter „Worktrees“ braucht ein Wort, wenn Git nicht antwortet (`WorktreeList.vue:146`); Ticket 77 nennt den Abstand noch falsch. Die Frage zu alten Entscheidungen (`decision-wait.ts:86`) ist entschieden, siehe E322. Als Nächstes 05, dann 08.
