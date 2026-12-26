@@ -66,7 +66,7 @@ Commit `bee4e796d27995f3b5687cf65bb4d0de10d498bd`, geprüft unter Linux im Fork 
 - [x] `npm run check:push -- --voll`: bestanden; `oxlint` wegen des Speichers allein gefahren
 - [ ] `npm run quality:change`: auf diesem Commit nicht gelaufen; `quality:static` ist in `check:push -- --voll` grün
 - [x] `npm run wertstrom:spur -- .scratch/oberflaechen-architektur/specs/app-rahmen-als-huelle.md`: 21 von 21 Anforderungen mit Ticket
-- [ ] `Entwurf grün` in diesem Repository: nach dem Übertrag
+- [x] `Entwurf grün` in diesem Repository: Lauf 51867247184
 - [ ] `CI grün`: erst am bereiten Pull Request
 - [ ] Regeln aus `DEFINITION_OF_DONE.md`: erst am Ende des Umbaus
 

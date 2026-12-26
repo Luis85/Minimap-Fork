@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-25T23:57:41Z",
+  "updated": "2026-12-26T00:09:29Z",
   "state": "wartet",
-  "doing": "App-Rahmen M1 ist übertragen; wartet auf die CI im Hauptprojekt und den zweiten Schnitt des Umbaus",
+  "doing": "App-Rahmen M1 ist übertragen; wartet auf den zweiten Schnitt des Umbaus",
   "packages": [
     {
       "id": "rahmen-1",
@@ -108,7 +108,7 @@
   "questions": [],
   "handover": [
     "M1 Umbau: übertragen, 4576046ce26124dd54c3928e0c73a1d461f89d09, Entwurf grün auf #369. Basis für den Schnitt M2.",
-    "M1 App-Rahmen: übertragen, bee4e796d27995f3b5687cf65bb4d0de10d498bd. Offen: CI-Lauf 51867247184 im Hauptprojekt melden, Beschreibung von #357 setzt die lokale Sitzung (Schritt 7).",
+    "M1 App-Rahmen: übertragen, bee4e796d27995f3b5687cf65bb4d0de10d498bd. CI dort grün (51867247184). Offen: Beschreibung von #357 setzt die lokale Sitzung (Schritt 7).",
     "M2 Umbau: Prüfplan und Frage zum Zuschnitt in release-umbau-m2-vorbereitung.md; Basis 4576046ce26124dd54c3928e0c73a1d461f89d09, wartet auf den cut.",
     "Seit 22:03 UTC gelten shared-rules.md, run-files.md und departments.md auf stand-m2 (44192f946). Nach jedem Verdichten neu lesen.",
     "Nächste UX-Prüfung zusätzlich hell und dunkel mit Bildern; am Schnitt des Rahmens nicht eigens belegt.",

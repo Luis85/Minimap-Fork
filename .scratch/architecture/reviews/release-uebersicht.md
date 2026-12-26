@@ -40,7 +40,7 @@ Geprüfter Stand: `68afc9ecd9849fea345002b5f8a559ef90aae82c` (25. Dezember 2026)
 
 **Freigegeben ist der Schnitt `bee4e796d27995f3b5687cf65bb4d0de10d498bd`** (25. Dezember 2026), Branch `pr-357/freigegeben`, Prüfstand #3: `Entwurf grün`, Lauf 51856718776 (Linux). Produkt, UX, Architektur und Review frei, kein P0 oder P1 aus Rahmen oder Umbau; zwölf kleine Befunde (REL-126 bis REL-137), zwei davon nur aus `main`. Belege: [Prüfung am Schnitt](release-rahmen-m1-schnitt.md). Er bringt gegenüber dem Zwischenstand den Umbau `4576046ce`, `main` bis `b7c74b58d` und den Entwurf G5 mit ADR 0060 (vom Nutzer, nur Dokumente).
 
-**Übertragen** am 25. Dezember 2026, 23:55 UTC, im Hauptprojekt nachgesehen: #357 steht auf genau diesem Commit, Entwurf, `main` `b7c74b58d` enthalten. Die CI dort läuft noch (51867247184), die Beschreibung ist noch die alte. [Anleitung](uebertrag-357.md), [Beschreibung](pr-357-beschreibung.md).
+**Übertragen** am 25. Dezember 2026, 23:55 UTC, im Hauptprojekt nachgesehen: #357 steht auf genau diesem Commit, Entwurf, `main` `b7c74b58d` enthalten. `Entwurf grün` dort (Lauf 51867247184), ohne Konflikte; die Beschreibung ist noch die alte (Schritt 7 der Anleitung). [Anleitung](uebertrag-357.md), [Beschreibung](pr-357-beschreibung.md).
 
 **Offen in `main`, hält nach E279 nicht auf:** dieselben acht Tickets wie beim Umbau.
 
