@@ -1,0 +1,40 @@
+import { readFile, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { byRole, e2eRoot, expect, page, restartApp, test } from '../../support/harness.mjs'
+import { agentsFile } from '../../support/start-state.mjs'
+import { openProject } from '../../support/session-tree.mjs'
+const profile = join(e2eRoot, 'profile')
+const dialog = () => byRole('dialog', 'Neue Session')
+const combobox = (name) => byRole('combobox', name, dialog())
+const reg = async (w) => console.log(w, JSON.stringify(Object.values(JSON.parse(await readFile(join(profile, 'session-register.json'), 'utf8').catch(() => '{}')).byEnvironment ?? {}).flat().filter((r) => r.kind === 'native').map(({ id, lifecycle, activity, writer, fence }) => ({ id, lifecycle, activity, writer, fence }))))
+const shot = (n) => page().screenshot({ path: `./p06-${n}.png` })
+test('Chat, normaler Neustart, weiter, normaler Neustart, weiter', async () => {
+  test.setTimeout(240000)
+  await writeFile(agentsFile, '[]')
+  const env = { MINIMAP_E2E_OLLAMA: '1' }
+  await restartApp({ env })
+  await openProject()
+  await byRole('button', 'Mit Optionen').click()
+  await combobox('Anbieter').selectOption({ label: 'Ollama' })
+  await combobox('Modell').selectOption('gemma3:1b')
+  await byRole('textbox', /^Erste Nachricht/).fill('Hallo eins')
+  await byRole('button', /^Starten/).click()
+  await page().waitForTimeout(6000)
+  await shot('lauf1'); await reg('lauf1')
+  for (const lauf of ['lauf2', 'lauf3']) {
+    await restartApp({ env })
+    await openProject()
+    await page().waitForTimeout(4000)
+    await reg(lauf + ' vorher'); await shot(lauf + '-vorher')
+    const boxes = await page().getByRole('textbox').evaluateAll((l) => l.map((e) => e.getAttribute('aria-label') ?? e.placeholder))
+    console.log(lauf, JSON.stringify(boxes))
+    if (!boxes.some((b) => /Nachricht|Auftrag/.test(b ?? ''))) await page().getByText('Hallo eins').first().click().catch((e) => console.log('klick', String(e).slice(0, 100)))
+    await page().waitForTimeout(1500)
+    const box = page().getByRole('textbox').last()
+    await box.fill('Hallo ' + lauf).catch((e) => console.log('fill', String(e).slice(0, 200)))
+    await page().keyboard.press('Enter')
+    await page().waitForTimeout(5000)
+    await shot(lauf); await reg(lauf + ' nachher')
+    console.log(lauf, 'TEXT', (await page().locator('body').innerText()).replace(/\s+/g, ' ').slice(-900))
+  }
+})
