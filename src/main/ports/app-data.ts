@@ -8,6 +8,9 @@ import type { StoredRead, StoredWrite } from './stored-content'
 /** Die Dateien der App. `settings.json` schreibt nur `createSettings` (`src/main/settings/`, app-rahmen/50). */
 export const APP_FILES = {
   settings: 'settings.json',
+  /** Die Werte der Einstellungsschicht für alle Ordner und je Ordner (app-rahmen/118); nur ihr Adapter liest sie. */
+  settingValues: 'setting-values.json',
+  folderSettings: 'folder-settings.json',
   windowState: 'window-state.json',
   environments: 'environments.json',
   newSession: 'new-session.json',
@@ -164,7 +167,12 @@ export interface AppData {
    * mit dem Inhalt auf und ersetzt die Datei durch das Ergebnis, in einem Zug.
    * `undefined` als Ergebnis von `change` schreibt keinen neuen Inhalt (`unchanged`). Eine Datei mit neuerer
    * `version` bleibt unverändert; `change` läuft dann nicht. Mit `onCorrupt: 'preserve'` gilt
-   * das auch für beschädigte Dateien, die sonst zur Sicherung umbenannt werden.
+   * das auch für beschädigte Dateien, die sonst zur Sicherung umbenannt werden. Mit `onCorrupt: 'copy'` ist die
+   * Sicherung eine Kopie: Scheitert das Schreiben danach, liegt die beschädigte noch da und gilt nicht als fehlend.
    */
-  update(file: AppFile, change: (current: unknown) => unknown, options?: { onCorrupt: 'preserve' }): StoredWrite
+  update(
+    file: AppFile,
+    change: (current: unknown) => unknown,
+    options?: { onCorrupt: 'preserve' | 'copy' }
+  ): StoredWrite
 }

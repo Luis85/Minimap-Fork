@@ -162,10 +162,10 @@ flowchart LR
   ES --> SB["Port: Schlüsselbund (geplant)"]
 ```
 
-- Einstellungen sind eine eigene Schicht des Kerns (Nutzer, 24.12.2026; prüft: niemand).
+- Einstellungen sind eine eigene Schicht des Kerns, `src/main/settings/layer.ts`; Dateinamen und Fassungen kennt nur ihr Adapter (Nutzer, 24.12.2026; prüft: `tests/lint/einstellungsschicht.test.ts`).
 - Jede Erweiterung, Kern wie Nutzer, übergibt ihre Einstellungen als Definitionen; Seite, Suche, Prüfung und Speichern entstehen daraus (Nutzer, 24.12.2026, Vorbild Obsidian ab 1.13; prüft: niemand).
-- Definitionen sind reine Daten in einem Format (Nutzer, 24.12.2026; prüft: niemand).
-- Der Kern prüft jeden Wert bei jedem Schreiben und meldet jede Änderung (Plan Zielarchitektur, Vorschlag; prüft: niemand).
+- Definitionen sind reine Daten in einem Format, `src/shared/setting-definitions/` (Nutzer, 24.12.2026; prüft: der Typ und `tests/unit/shared/setting-definitions/definition.test.ts`).
+- Der Kern prüft jeden Wert bei jedem Schreiben und Lesen und meldet jede Änderung als `setting.changed` (Plan Zielarchitektur, A14; prüft: `tests/unit/main/settings/layer.test.ts`).
 - Eine Einstellung hat genau eine Ablage ([ADR 0038](adr/0038-environment-md-beschreibt-und-konfiguriert-die-umgebung.md); prüft: niemand).
 
 **Sessions**
@@ -207,7 +207,7 @@ flowchart LR
 | Session-Kern | Schreibreservierungen zentral, sonst mindestens sieben Ablagen ohne gemeinsamen Eintrag | geplant | kein Ticket |
 | Sessions, Terminal, Board als feste Kern-Erweiterungen | Routen direkt in `routes/all.ts` | geplant | kein Ticket |
 | Projekt-Kit | Vorlage von `.minimap/kit.mjs` gebaut: Stand, Board, Tickets, Blocker, Pull Requests, Workflows, Agenten, Spur, Umgebung; Minimap [schreibt sie auf Klick ins Projekt](projekt-kit.md), nach einem Diff | im Bau | geteilte-domaene/11 |
-| Einstellungen als Schicht, deklarativ je Erweiterung | Schema, Schreiber und Port für `settings.json` stehen; zwei Formate und zwei Ablagen; Seite und Suchindex von Hand ([Plan](../.scratch/architecture/specs/zielarchitektur.md#einstellungen)) | geplant | kein Ticket; das Sonderrecht `core.settings`: erweiterungen/38 |
+| Einstellungen als Schicht, deklarativ je Erweiterung | Format der Definitionen und Schicht stehen, noch ohne Schlüssel und nicht im Zusammenbau; die Schlüssel in `settings.json` und die Einstellungen der Nutzer-Erweiterungen laufen weiter auf ihren alten Wegen; Seite und Suchindex von Hand ([Plan](../.scratch/architecture/specs/zielarchitektur.md#einstellungen)) | im Bau | app-rahmen/117 und 118 gebaut; app-rahmen/119 bis 123, 133 bis 140 |
 
 ### Offen
 

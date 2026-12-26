@@ -137,6 +137,9 @@ export declare const kernelEvents: readonly [CoreEventEntry<"session.status-chan
         clientId: string & v.Brand<"ClientId">;
     };
     environment: string & v.Brand<"AbsolutePath">;
+}>, CoreEventEntry<"setting.changed", {
+    key: string & v.Brand<"SettingKey">;
+    environment?: (string & v.Brand<"AbsolutePath">) | undefined;
 }>];
 /** Der ganze Katalog: die Ereignisse des Kerns, dann die der Kern-Erweiterungen in der Folge von `corePlugins`. */
 export declare const coreEvents: (CoreEventEntry<"session.status-changed", {
@@ -261,6 +264,9 @@ export declare const coreEvents: (CoreEventEntry<"session.status-changed", {
         clientId: string & v.Brand<"ClientId">;
     };
     environment: string & v.Brand<"AbsolutePath">;
+}> | CoreEventEntry<"setting.changed", {
+    key: string & v.Brand<"SettingKey">;
+    environment?: (string & v.Brand<"AbsolutePath">) | undefined;
 }> | CoreEventEntry<"git.branch-changed", {
     from: string & v.Brand<"BranchName">;
     to: string & v.Brand<"BranchName">;
