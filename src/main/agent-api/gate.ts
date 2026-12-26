@@ -472,13 +472,8 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
     try {
       const caller = await admitted(operation, call.caller, call.folder, signal)
       if ('reason' in caller) return caller
-      return await passed(
-        operation,
-        { caller, input: call.input, signal },
-        { ended },
-        go,
-        composer(caller, operation, call)
-      )
+      const extra = composer(caller, operation, call)
+      return await passed(operation, { caller, input: call.input, signal }, { ended }, go, extra)
     } catch {
       return failed
     }
