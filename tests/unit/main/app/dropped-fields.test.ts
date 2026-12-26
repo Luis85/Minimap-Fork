@@ -6,7 +6,7 @@
 import * as fc from 'fast-check'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { callerScope, createAgentApiGate, createAgentDoor, createContributedOperations } from '@src/main/agent-api'
-import type { Caller } from '@src/shared/agent-api/caller'
+import type { HeldCaller } from '@src/shared/agent-api/caller'
 import { AGENT_OPERATIONS } from '@src/shared/agent-api/catalog'
 import { toolNameOf } from '@src/shared/agent-api/define-operation'
 import { memoryAgentDoor } from '@tests/fakes/agent-door'
@@ -14,7 +14,7 @@ import { agentId, U } from '@tests/support/agent-api-example'
 import { refused, stdioClient, type Input } from '@tests/support/agent-api-faces'
 
 const DROPPED = ['__proto__', 'prototype', 'constructor']
-const ownRun: Caller = {
+const ownRun: HeldCaller = {
   kind: 'minimap-agent',
   agentId,
   environment: U,

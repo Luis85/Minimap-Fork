@@ -76,6 +76,40 @@ describe('beschädigter Datensatz', () => {
     expect(wrapper.get('[role=note]').text()).toContain(`${reason}: ${file} · /csv`)
   })
 
+  it.each([
+    ['de', { kind: 'no-head' }, 'Kein vollständiger Kopf zwischen zwei Zeilen ---'],
+    ['de', { kind: 'too-large' }, 'Datei oder Kopf zu groß'],
+    ['de', { kind: 'unreadable' }, 'Datei nicht lesbar'],
+    ['de', { kind: 'not-valid', field: 'title' }, 'Angabe im Kopf fehlt oder ist ungültig (title)'],
+    ['en', { kind: 'not-valid', field: 'title' }, 'Value in the header missing or invalid (title)'],
+    ['en', { kind: 'other-id' }, 'ID in the header does not match the file name']
+  ] as const)(
+    'zeigt eine nicht lesbare Akte ohne Bedienung, die scheitern muss (%s, %o)',
+    async (language, damage, reason) => {
+      const { wrapper, press } = await page({ ...damage, file, unread: true }, language)
+      expect(wrapper.get('.item .state').text()).toContain(language === 'de' ? 'Unbekannt' : 'Unknown')
+      expect(wrapper.get('.item').text()).not.toMatch(/Unveröffentlicht|Unpublished/)
+      await press('CSV')
+      expect(wrapper.get('[role=note]').text()).toContain(`${reason}: ${file}`)
+      expect(wrapper.text()).toContain('Export als CSV')
+      expect(wrapper.text()).toContain('Design')
+      expect(wrapper.find('[role=alert]').exists()).toBe(false)
+      expect(wrapper.findAll('select, textarea, nav')).toEqual([])
+      expect(wrapper.text()).not.toMatch(/Ändern|Change/)
+    }
+  )
+
+  it.each([
+    ['de', 'Datensatz zu neu, nichts speicherbar', 'Datensatz zu neu'],
+    ['en', 'Record too new, nothing can be saved', 'Record too new']
+  ] as const)('nennt eine neuere Fassung nicht beschädigt (%s)', async (language, short, title) => {
+    const { wrapper, press } = await page({ kind: 'newer-version', file, unread: true }, language)
+    expect(wrapper.get('.item .pr-warning').text()).toBe(short)
+    await press('CSV')
+    expect(wrapper.get('[role=note]').attributes('aria-label')).toBe(title)
+    expect(wrapper.get('[role=note]').text()).not.toMatch(/beschädigt|repariert|damaged|repaired/)
+  })
+
   it('nennt Wirkung, Art, Zeile und Ort, die Datei als reinen Text', () => {
     const damage: Damage = { kind: 'duplicate-key', file: '<b>.md', folder: '/csv', line: 4 }
     const { wrapper } = mountWithApp(PrDamage, { props: { damage } })

@@ -1,6 +1,7 @@
 import * as v from 'valibot'
 import { isSafeRefName } from './git/ref-name'
 import { prReference, type PrPlatform } from './pr-platform'
+import type { PrDamage } from './pull-requests'
 
 const reference = v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(512), v.regex(/^[^\r\n\0]+$/))
 export const prDependencySchema = v.union([
@@ -15,6 +16,7 @@ interface Node {
   branch: string | null
   blockers: string[]
   platform: Pick<PrPlatform, 'kind' | 'number'> | null
+  damage?: PrDamage
 }
 
 type Index = Map<string, Node | null>
@@ -36,9 +38,14 @@ function graph(items: readonly Node[]) {
   }
 }
 
+/** Ob ein neuer Blocker eine Akte nennt, die sich nicht lesen lässt: Worauf sie selbst wartet, weiß dann niemand. */
+const namesUnread = (pr: Node, items: readonly Node[], refs: readonly string[]): boolean =>
+  items.some(({ id, damage }) => damage?.unread && refs.includes(id) && !pr.blockers.includes(id))
+
 /** Nur der vom bearbeiteten PR erreichbare Teil zählt. Externe Blocker ohne lokale Zuordnung sind zulässig. */
 export function validDependencies(pr: Node, items: readonly Node[], request: PrDependency): boolean {
   if (request.op === 'retarget' && !isSafeRefName(request.base)) return false
+  if (request.op === 'blockers' && namesUnread(pr, items, request.refs)) return false
   const changed = request.op === 'retarget' ? { ...pr, base: request.base } : { ...pr, blockers: request.refs }
   return acyclic(changed, graph(items))
 }
