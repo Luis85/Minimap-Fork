@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-26T03:34:18Z",
+  "updated": "2026-12-26T03:44:27Z",
   "state": "arbeitet",
   "doing": "baut Stufe 1 des App-Rahmens: der Platz, an dem Regionen Ansichten zeigen, und die Rückfrage bei ungespeicherter Arbeit; dazu das Journal der Erteilungen",
   "session": "https://claude.ai/code/session_012v81oW8Hn2UnceBbRaEzGo",
@@ -239,8 +239,9 @@
     },
     {
       "id": "RAHMEN22-1 bis 12",
-      "state": "in Arbeit",
-      "branch": "pr-357/oberflaechen-architektur-22"
+      "state": "geliefert",
+      "branch": "pr-357/oberflaechen-architektur-22",
+      "commit": "53df04bf78b3d1d20504f7d57fa1ea13a2b99a99"
     }
   ],
   "questions": [
@@ -309,12 +310,12 @@
     }
   ],
   "handover": [
-    "22: ad3f04894 „hält“ (RAHMEN22-1 bis 12); Nachbesserung im Lauf rahmen-22-nach-review, danach auf pr-357/oberflaechen-architektur-22 pushen. Danach 24, 25, dann 34 bis 38, 27, 28. Halt vor 39 (Urteil des Nutzers).",
+    "22: 53df04bf7 geliefert zur Nachprüfung (RAHMEN22-1, 3 bis 12 behoben, Kriterium 4 neu gemessen); RAHMEN22-2 wartet auf den Nutzer (fokus-beim-laden). Danach 24, 25, dann 34 bis 38, 27, 28. Halt vor 39 (Urteil des Nutzers).",
     "21, 26 und RAHMEN26-4 bis 6: gemergt in pr-357/stand 525714110.",
-    "23: 5f45dfe52 auf pr-357/oberflaechen-architektur-23-nach (Befunde aus zwei Angriffen behoben), nicht gepusht. Nächster Schritt: 22-Nachbesserung einmischen (Konflikt in docs/howto/neue-kern-erweiterung.md), die Behebung gegenprüfen, liefern.",
+    "23: Lauf wf_32b72b8b-c13 mischt 22 (53df04bf7) ein, prüft gegen und schließt ab (Branch pr-357/oberflaechen-architektur-23-fertig); danach als pr-357/oberflaechen-architektur-23 liefern.",
     "43 und 50: im Sammelbranch pr-369/stand-m2 gemergt; M2-52 und M2-53 offen im Ticket 43.",
     "45: 58d9c3df1 auf -45-nach; Lauf wf_7683690c-7f8 hebt auf pr-369/stand-m3, prüft gegen, macht Bilder vom Journal (Branch -45-fertig). Naht mit 46 (1471fe627): answer() gibt 'terminal' an grant/decline und fragt vor grant grantBlockedBy; wer zuletzt gemergt wird, zieht nach. AGENT_API_VERSION bleibt 1.8, der Merge-Koordinator hebt sie je Welle.",
-    "Offen: app-rahmen/146 und 144 an main in der echten App nachstellen, wenn der Rechner frei ist.",
+    "Offen: in der echten App nachstellen, wenn der Rechner frei ist: app-rahmen/146 und 144 an main; dazu: Leseansicht aus der rechten Leiste zurück in den losen Tab, dahinter das Feature Backlog, Klick darauf im Ribbon holt die Seite nicht nach vorn (kein Ticket).",
     "vue-tsc wird unter Last vom System beendet („Exit-Code keiner“): allein wiederholen, kein Typfehler.",
     "REL-138 (P1): sobald der Umbau M2 in pr-357/stand kommt, zwei Importe von window-reload.ts in einen Bereich über leave-guards lösen statt eintragen; vor dem nächsten Schnitt."
   ]
