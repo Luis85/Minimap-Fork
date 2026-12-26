@@ -12,6 +12,7 @@ export interface WriterLease {
 }
 
 interface Book {
+  fenceFloor?(): number
   get(id: SessionId): SessionRecord | undefined
   markWriter(id: SessionId, patch: Pick<SessionRecord, 'writer' | 'fence'>): void
 }
@@ -33,7 +34,7 @@ export function createSessionOwnership(
   const threads = new Set<string>()
   const localOf = (id: SessionId) => book?.get(id)?.id ?? aliases.get(id) ?? id
   function grant(id: SessionId, by: string, waiting: Slot['waiting'], key?: string): WriterLease {
-    const fence = (fences.get(id) ?? book?.get(id)?.fence ?? 0) + 1
+    const fence = Math.max(fences.get(id) ?? 0, book?.get(id)?.fence ?? 0, book?.fenceFloor?.() ?? 0) + 1
     fences.set(id, fence)
     const slot = { fence, by, waiting, key }
     sessions.set(id, slot)

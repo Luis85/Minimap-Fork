@@ -26,3 +26,5 @@ Hängt an workflow-board/68, weil die Schritte 5 bis 11 nach der Stopp-Regel ers
   - Prüfung: critical · Test mit einer Datei höherer Fassung · manual
 
 ## Comments
+
+Die Übersicht behält wie das Studio bis zu 500 einfache beendete Einträge pro Profil. Geschützt bleiben laufende und ungeklärte Sessions, Beobachter, aktive Reservierungen und Kennungsketten. Die Begrenzung betrifft weder Verläufe noch die übernommenen Verweise. Ein gemeinsamer Mindestwert im Profil verhindert die Wiederverwendung des Zauns nach dem Entfernen. Beleg in `tests/unit/main/sessions/session-register.test.ts` mit erneutem Öffnen.

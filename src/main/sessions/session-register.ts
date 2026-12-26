@@ -3,6 +3,7 @@
  * Die Datei enthält weder PTY-Ausgabe noch Nachrichten. Nur der letzte Stand einer Runde wird geschrieben.
  */
 import { DEFAULT_PROVIDER_ID } from '../../shared/agent-provider'
+import { excessSessions, savedFence } from './session-retention'
 import { randomUUID } from 'node:crypto'
 import * as v from 'valibot'
 import { sessionIdSchema, type SessionId } from '../../shared/brands'
@@ -72,6 +73,7 @@ export function createSessionRegister(
     else if (patch.writer) pendingWriters.set(id, patch.writer)
     else pendingWriters.delete(id)
   }
+  let fenceFloor = savedFence(data?.['fenceFloor'])
   let seq = 0
   const dirty = new Set<SessionId>()
   const stored = new Set<SessionId>()
@@ -90,6 +92,19 @@ export function createSessionRegister(
       index(afterRestart(file.decorate?.(row) ?? row))
     }
 
+  function evict(row: SessionRecord) {
+    fenceFloor = Math.max(fenceFloor, row.fence)
+    stored.delete(row.id)
+    records.delete(row.id)
+    for (const handle of row.backend.handles) handles.delete(handle)
+  }
+  let compact = false
+  for (const row of excessSessions(records.values())) {
+    evict(row)
+    compact = true
+  }
+  if (compact) queueMicrotask(flush)
+
   /** Nur eigene Änderungen unter der Profilsperre eintragen. Entfernte Ordner bleiben entfernt. */
   function grouped(previous: unknown) {
     const groups = new Map<string, Map<SessionId, SessionRecord>>()
@@ -106,23 +121,38 @@ export function createSessionRegister(
       group.set(id, row)
       groups.set(path, group)
     }
-    return Object.fromEntries([...groups].map(([path, items]) => [path, [...items.values()]]))
+    const removed = excessSessions([...groups.values()].flatMap((items) => [...items.values()]))
+    for (const row of removed) groups.get(row.place.environment)?.delete(row.id)
+    const byEnvironment = Object.fromEntries(
+      [...groups].filter(([, items]) => items.size).map(([path, items]) => [path, [...items.values()]])
+    )
+    return { byEnvironment, removed }
   }
   function flush() {
     scheduled = false
-    if (!dirty.size || !writable) return
+    if ((!dirty.size && !compact) || !writable) return
+    let removed: SessionRecord[] = []
     const saved = file.update((current) => {
       const value = asObject(current)
       if (current !== undefined && value['format'] !== FORMAT) return undefined
+      const next = grouped(value['byEnvironment'])
+      removed = next.removed
+      const floor = Math.max(fenceFloor, savedFence(value['fenceFloor']))
       return {
         ...value,
         format: FORMAT,
-        byEnvironment: grouped(value['byEnvironment'])
+        fenceFloor: removed.reduce((max, row) => Math.max(max, row.fence), floor),
+        byEnvironment: next.byEnvironment
       }
     })
     if (saved.ok) {
       for (const id of dirty) stored.add(id)
       dirty.clear()
+      compact = false
+      for (const row of removed) {
+        const local = records.get(row.id)
+        if (local?.lifecycle === 'ended' && !local.writer && !local.observers.length) evict(local)
+      }
     } else log.error('sessions.register', saved.reason)
   }
   function publish(value: SessionRecord, persist: boolean) {
@@ -325,6 +355,7 @@ export function createSessionRegister(
     activity,
     subscribe,
     writable,
+    fenceFloor: () => fenceFloor,
     snapshot: () => ({ seq, records: [...records.values()] }),
     name: 'sessions.register',
     shutdown: flush,

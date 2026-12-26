@@ -204,3 +204,34 @@ it('gibt eine direkte PTY erst nach dem bestätigten Ende des Anbieters wieder f
   expect(next.project(place.environment, { ...row, status: 'ended' }).status).toBe('ended')
   expect(ownership.reserve(handle, 'terminal')).toBeDefined()
 })
+
+it('begrenzt beendete Einträge, behält offene und unklare Sessions, Ketten und den höchsten alten Zaun', () => {
+  const { book, open } = setup()
+  const held = book.start(input)
+  const unclear = book.start(input)
+  book.change(unclear.id, { lifecycle: 'unclear' })
+  const chain = book.start(input)
+  book.moved(chain.id, sid('anderer-handle'))
+  book.finish(chain.id, 'closed')
+  const oldest = book.start(input)
+  const first = createSessionOwnership(book).reserve(oldest.id, 'test')!
+  first.release(true)
+  book.finish(oldest.id, 'closed')
+  let latest = oldest
+  for (let i = 0; i < 500; i++) {
+    latest = book.start(input)
+    book.finish(latest.id, 'closed')
+  }
+  book.shutdown()
+  for (const current of [book, open()]) {
+    expect(current.snapshot().records).toHaveLength(503)
+    expect(current.get(oldest.id)).toBeUndefined()
+    expect(current.get(latest.id)?.lifecycle).toBe('ended')
+    expect(current.get(held.id)).toBeDefined()
+    expect(current.get(unclear.id)?.lifecycle).toBe('unclear')
+    expect(current.get(sid('anderer-handle'))?.id).toBe(chain.id)
+  }
+  const next = open()
+  next.start({ ...input, handle: oldest.id })
+  expect(createSessionOwnership(next).reserve(oldest.id, 'test')?.fence).toBeGreaterThan(first.fence)
+})
