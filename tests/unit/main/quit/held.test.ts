@@ -259,6 +259,24 @@ describe('was den Kern hält', () => {
     expect(log.error).toHaveBeenCalledExactlyOnceWith(expect.any(String), expect.any(Error))
   })
 
+  it('eine direkte PTY hält den Kern auch ohne Fenster und ohne Transkript bis zum Prozessende', async () => {
+    let running = true
+    const { by, now } = setup({
+      environmentOpen: () => false,
+      terminals: {
+        anyStopping: () => false,
+        hasDirectSessions: () => running,
+        isDirectTerminal: () => running,
+        shellPrograms: async () => []
+      }
+    })
+    expect(now()).toBe('session-running')
+    expect(await by()).toBe('session-running')
+    running = false
+    expect(now()).toBeUndefined()
+    expect(await by()).toBeUndefined()
+  })
+
   it('ohne Warten steht fest, was der Prozess selbst weiß', () => {
     expect(setup({ hasOpenWindow: () => true }).now()).toBe('window-open')
     expect(setup({ nativeSessions: native({ runningCount: () => 1 }) }).now()).toBe('session-running')

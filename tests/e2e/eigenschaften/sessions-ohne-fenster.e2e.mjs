@@ -3,35 +3,58 @@
 // darum hier und in keinem Job. Gerüst und Grenzen wie in `kern-ohne-fenster.e2e.mjs`; `claude agents` ist das
 // Ersatzteil über `agents.json`. Alle Gründe und Wege prüfen tests/unit/main/quit/held.test.ts und
 // tests/unit/main/app/serve-core.busy.test.ts.
+import { readFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
 import { canOpenWindows, serveProfile, rootWithoutSandbox } from '../support/serve-terminal.mjs'
 
 const ready = { timeout: 30_000 }
 
+/** @param {number} pid */
+function alive(pid) {
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch (error) {
+    if (error instanceof Error && 'code' in error && error.code === 'ESRCH') return false
+    throw error
+  }
+}
+
 if (!rootWithoutSandbox)
-  test('Ein Client startet, liest und beendet einen nativen Chat ohne Fenster', async () => {
-    const profile = await serveProfile({ chats: true })
-    try {
-      await profile.grant('control')
-      const terminal = profile.serve({ folders: [profile.root] })
-      await expect.poll(terminal.text, ready).toContain('Kern bereit')
-      /** @param {...string} args */
-      async function ask(...args) {
-        const reply = await profile.run('sessions', ...args, '--json')
-        expect(reply.exitCode, reply.stdout + reply.stderr).toBe(0)
-        return JSON.parse(reply.stdout).result
+  for (const kind of ['native', 'terminal'])
+    test(`Ein Client startet, liest und beendet eine Session ohne Fenster (${kind})`, async () => {
+      const profile = await serveProfile({ chats: true })
+      try {
+        await profile.grant('control')
+        const terminal = profile.serve({ folders: [profile.root] })
+        await expect.poll(terminal.text, ready).toContain('Kern bereit')
+        /** @param {...string} args */
+        async function ask(...args) {
+          const reply = await profile.run('sessions', ...args, '--json')
+          expect(reply.exitCode, reply.stdout + reply.stderr).toBe(0)
+          return JSON.parse(reply.stdout).result
+        }
+        const prompt = kind === 'native' ? 'Hallo' : 'Prozesskennung hinterlegen'
+        const { session } = await ask('start', '--kind', kind, '--provider', 'codex', '--prompt', prompt)
+        let pid = 0
+        if (kind === 'terminal') {
+          const readPid = () => readFile(join(profile.root, 'direct-agent.pid'), 'utf8').then(Number, () => 0)
+          await expect.poll(readPid, ready).toBeGreaterThan(0)
+          pid = await readPid()
+          expect(alive(pid)).toBe(true)
+        }
+        expect((await ask('list')).sessions).toContainEqual(
+          expect.objectContaining({ id: session, kind, lifecycle: kind === 'native' ? 'live' : 'detached' })
+        )
+        expect(await ask('end', '--session', session)).toEqual({ session })
+        if (pid) await expect.poll(() => alive(pid), ready).toBe(false)
+        expect(await ask('get', '--session', session)).toMatchObject({ id: session, lifecycle: 'ended' })
+        expect(await profile.pages()).toBe(0)
+      } finally {
+        await profile.close()
       }
-      const { session } = await ask('start', '--kind', 'native', '--provider', 'codex', '--prompt', 'Hallo')
-      expect((await ask('list')).sessions).toContainEqual(
-        expect.objectContaining({ id: session, kind: 'native', lifecycle: 'live' })
-      )
-      expect(await ask('end', '--session', session)).toEqual({ session })
-      expect(await ask('get', '--session', session)).toMatchObject({ id: session, lifecycle: 'ended' })
-      expect(await profile.pages()).toBe(0)
-    } finally {
-      await profile.close()
-    }
-  })
+    })
 
 // Eine Umgebung öffnet nur ein Fenster.
 if (canOpenWindows)

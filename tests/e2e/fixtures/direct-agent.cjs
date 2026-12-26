@@ -1,5 +1,8 @@
 // Keine Shell: Der Test liest die unveränderten Argumente und fragt denselben Prozess nach dem Neuladen ab.
 const args = Buffer.from(JSON.stringify(process.argv.slice(2))).toString('base64')
+// Der Client ohne Fenster kann den Prozess nicht über seine Terminalausgabe erkennen.
+if (process.argv.includes('Prozesskennung hinterlegen'))
+  require('node:fs').writeFileSync('direct-agent.pid', String(process.pid), { flag: 'wx' })
 let count = 0
 process.stdin.setRawMode(true)
 process.stdin.setEncoding('utf8')
