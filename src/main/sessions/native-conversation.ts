@@ -100,6 +100,8 @@ export function createNativeConversation(
       lease = undefined
     }
     if (event.kind === 'closed') writer.closed()
+    if (next.phase === 'ended') writer.cancel()
+    if (next.phase === 'free' && !starting) writer.finish()
     if (next.phase !== 'active') release()
     if (!transient) entry.lastActivity = Date.now()
     save(transient, entry)
@@ -252,19 +254,42 @@ export function createNativeConversation(
     attended = false,
     currentPermission?: () => boolean,
     handover?: () => void,
-    glance?: GlanceSource
+    glance?: GlanceSource,
+    by?: string
   ): Promise<NativeReply<Conversation>> {
     const previous = checkCommand(entry, draft)
     if (previous) return previous
-    if (running() || binding || closing || changes.modifying) return { reason: 'busy' }
-    if (current().phase !== 'free' && !first.reconnects()) return { reason: 'connection-lost' }
-    // Die Reservierung beginnt vor der ersten Prüfung der Laufzeit.
+    if (closing || changes.modifying || (!by && running())) return { reason: 'busy' }
+    if (!attached) {
+      if (current().phase !== 'free' && !first.reconnects()) return { reason: 'connection-lost' }
+      const result = await resume()
+      if ('reason' in result) return result
+    }
+    const requested = writer.begin(by ?? 'automation')
+    if ('reason' in requested && requested.reason) return { reason: requested.reason }
+    const turn = 'waiting' in requested ? await requested.waiting : requested.lease
+    if (!turn || !writer.accepts(turn.fence)) return { reason: 'session-busy' }
+    try {
+      const repeated = checkCommand(entry, draft)
+      if (repeated) return repeated
+      if (!idling() || !attached || current().phase !== 'free') return { reason: 'busy' }
+      return await dispatch(draft, turn.fence, guard, attended, currentPermission, handover, glance)
+    } finally {
+      if (!running() && writer.accepts(turn.fence)) writer.finish()
+    }
+  }
+
+  async function dispatch(
+    draft: NativeDraft,
+    fence: number,
+    guard: (() => Promise<boolean>) | undefined,
+    attended: boolean,
+    currentPermission?: () => boolean,
+    handover?: () => void,
+    glance?: GlanceSource
+  ): Promise<NativeReply<Conversation>> {
     starting = true
     try {
-      if (!attached) {
-        const result = await resume()
-        if ('reason' in result) return result
-      }
       if (!allowed(draft.options)) return denied()
       const result = await startAllowed(provider, current(), draft.options)
       if ('reason' in result) return result
@@ -276,13 +301,14 @@ export function createNativeConversation(
         release()
         return allowed(draft.options) ? { reason: 'permission-required' } : denied()
       }
-      return await send(draft, currentPermission, handover, glance)
+      return await send(draft, fence, currentPermission, handover, glance)
     } finally {
       starting = false
     }
   }
   async function send(
     draft: NativeDraft,
+    fence: number,
     currentPermission?: () => boolean,
     handover?: () => void,
     glance?: GlanceSource
@@ -298,6 +324,10 @@ export function createNativeConversation(
     if (!attached || closing) {
       release()
       return { reason: 'connection-lost' } as const
+    }
+    if (!writer.accepts(fence)) {
+      release()
+      return { reason: 'session-busy' }
     }
     const permitted = !currentPermission || currentPermission()
     if (!permitted || !acceptsPlan(entry, draft) || !allowed(options)) {
@@ -333,7 +363,12 @@ export function createNativeConversation(
     }
     return persist()
   }
-  const interrupt = (input: NativeInterrupt) => interruptRun(provider, current, refresh, lost, input)
+  async function interrupt(input: NativeInterrupt, by?: string) {
+    const reply = await interruptRun(provider, current, refresh, lost, input)
+    const state = current()
+    if (by && 'value' in reply && state.phase === 'active' && state.runId === input.runId) writer.takeover(by)
+    return reply
+  }
 
   async function close(): Promise<NativeReply<true>> {
     if (running() || binding || changes.modifying) return { reason: 'busy' }
@@ -354,6 +389,7 @@ export function createNativeConversation(
   }
 
   async function stop() {
+    writer.cancel()
     closing = true
     const state = current()
     if (state.phase === 'active') {
@@ -371,6 +407,7 @@ export function createNativeConversation(
   }
   const idle = () => !binding && !running() && !changes.modifying && !writer.retiring()
   function dispose() {
+    writer.cancel()
     // Ein ruhender Chat hat keinen laufenden Prozessauftrag. Unklare Abbrüche bleiben gesperrt.
     if (idle() && current().phase === 'free') writer.closed()
     generation++

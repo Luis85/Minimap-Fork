@@ -18,6 +18,7 @@ interface Book {
 interface Slot {
   fence: number
   by: string
+  key: string | undefined
   waiting: { by: string; accept(next: WriterLease): void }[]
 }
 
@@ -34,7 +35,7 @@ export function createSessionOwnership(
   function grant(id: SessionId, by: string, waiting: Slot['waiting'], key?: string): WriterLease {
     const fence = (fences.get(id) ?? book?.get(id)?.fence ?? 0) + 1
     fences.set(id, fence)
-    const slot = { fence, by, waiting }
+    const slot = { fence, by, waiting, key }
     sessions.set(id, slot)
     if (key) threads.add(key)
     book?.markWriter(id, { fence, writer: { fence, by } })
@@ -45,16 +46,40 @@ export function createSessionOwnership(
       release(confirmed) {
         if (!confirmed || !current()) return
         sessions.delete(id)
-        if (key) threads.delete(key)
+        if (slot.key) threads.delete(slot.key)
         const next = waiting.shift()
-        if (next) next.accept(grant(id, next.by, waiting, key))
+        if (next) next.accept(grant(id, next.by, waiting, slot.key))
         else book?.markWriter(id, { fence, writer: null })
       }
     }
   }
+  const keyOf = (alias: Alias) => JSON.stringify([alias.provider, alias.scope, alias.account, alias.thread])
+  /** Die Bindung bleibt beim selben Gespräch, auch wenn der Anbieter den leeren Thread ersetzt. */
+  function follow(handle: SessionId, lease: WriterLease, alias: Alias) {
+    const slot = sessions.get(localOf(handle))
+    if (!slot || !lease.current() || slot.fence !== lease.fence) return false
+    const key = keyOf(alias)
+    if (slot.key === key) return true
+    if (threads.has(key)) return false
+    if (slot.key) threads.delete(slot.key)
+    slot.key = key
+    threads.add(key)
+    return true
+  }
+  /** Die Bindung des Threads bleibt bestehen. Eine Übernahme weckt Wartende mit ungültigem Zaun. */
+  function handoff(handle: SessionId, lease: WriterLease, by: string, takeOver: boolean) {
+    const id = localOf(handle)
+    const slot = sessions.get(id)
+    if (!slot || !lease.current() || slot.fence !== lease.fence) return
+    if (takeOver) for (const waiter of slot.waiting.splice(0)) waiter.accept(lease)
+    const next = slot.waiting.shift()
+    const granted = grant(id, next?.by ?? by, slot.waiting, slot.key)
+    next?.accept(granted)
+    return { lease: granted, active: !!next }
+  }
   function reserve(handle: SessionId, by: string, alias?: Alias): WriterLease | undefined {
     const id = localOf(handle)
-    const key = alias && JSON.stringify([alias.provider, alias.scope, alias.account, alias.thread])
+    const key = alias && keyOf(alias)
     const row = book?.get(id)
     if (row?.lifecycle === 'unclear' || (row?.lifecycle === 'unreconciled' && row.holder !== 'external')) return
     if (sessions.has(id) || (key && threads.has(key))) return
@@ -63,7 +88,7 @@ export function createSessionOwnership(
   function request(handle: SessionId, by: string) {
     const id = localOf(handle)
     const slot = sessions.get(id)
-    if (slot && book?.get(id)?.kind === 'native' && sameWriter(slot.by, by)) {
+    if (slot && (book?.get(id)?.kind === 'native' || !!slot.key) && sameWriter(slot.by, by)) {
       return { waiting: new Promise<WriterLease>((resolve) => slot.waiting.push({ by, accept: resolve })) }
     }
     const lease = reserve(id, by)
@@ -79,6 +104,8 @@ export function createSessionOwnership(
     reserve,
     bind,
     request,
+    handoff,
+    follow,
     accepts: (id: SessionId, fence: number) => sessions.get(localOf(id))?.fence === fence
   }
 }

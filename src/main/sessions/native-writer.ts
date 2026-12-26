@@ -47,25 +47,52 @@ export function nativeWriter(ownership: SessionOwnership, current: () => NativeS
     closed()
     retiring = false
   }
-  function reserve() {
+  function alias() {
     const { providerId, accountId, threadId } = current()
-    lease ??= ownership.reserve(sessionId, 'native', {
+    return {
       provider: providerId,
       instance: providerId,
-      scope: 'native',
+      scope: 'native' as const,
       account: accountId,
       thread: threadId
-    })
+    }
+  }
+  function reserve() {
+    lease ??= ownership.reserve(sessionId, 'native', alias())
     return !!lease
   }
+  let active = false
+  function rotate(by: string, takeOver: boolean) {
+    const next = lease && ownership.handoff(sessionId, lease, by, takeOver)
+    if (!next) return false
+    lease = next.lease
+    active = next.active
+    return true
+  }
+  function begin(by: string) {
+    if (active) return ownership.request(sessionId, by)
+    if (!rotate(by, false)) return { reason: 'session-busy' as const }
+    active = true
+    return { lease }
+  }
+  function finish() {
+    if (active) rotate('native', false)
+  }
+  function cancel() {
+    if (active) rotate('native', true)
+  }
+  function takeover(by: string) {
+    if (active && rotate(by, true)) active = true
+  }
+  const accepts = (fence: number) => ownership.accepts(sessionId, fence)
   function closed() {
+    cancel()
     lease?.release(true)
     lease = undefined
   }
   /** Der Anbieter führt das Gespräch auf einem neuen Thread: Die Belegung folgt ihm. Ob er frei war. */
   function follow() {
-    closed()
-    return reserve()
+    return !!lease && ownership.follow(sessionId, lease, alias())
   }
   // Ein fehlgeschlagener Wiederanbindungsversuch belegt kein Ende einer zuvor verlorenen Quelle.
   async function bind<T>(run: () => Promise<NativeReply<T>>): Promise<NativeReply<T>> {
@@ -81,5 +108,5 @@ export function nativeWriter(ownership: SessionOwnership, current: () => NativeS
       closed()
     return reply
   }
-  return { reserve, closed, follow, bind, retire, retiring: () => retiring }
+  return { reserve, closed, follow, bind, retire, begin, finish, cancel, takeover, accepts, retiring: () => retiring }
 }

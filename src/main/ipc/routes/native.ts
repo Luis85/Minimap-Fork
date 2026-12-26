@@ -315,7 +315,7 @@ export function routeNative(
           glanceOf: (draft) => glanceFor(page, draft)
         })
       }),
-    interrupt: (input, page) => write(page, input.sessionId, (item) => item.interrupt(input)),
+    interrupt: (input, page) => write(page, input.sessionId, (item) => item.interrupt(input, 'interactive')),
     // Eine beobachtende Ansicht verdichtet nicht (`write`); lesen darf sie das Protokoll.
     compact: (id, page) => write(page, id, (item) => item.compact()),
     compactAgain: (id, page) => write(page, id, (item) => item.compact(true)),
