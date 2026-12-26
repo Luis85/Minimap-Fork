@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-26T05:10:13Z",
+  "updated": "2026-12-26T05:12:23Z",
   "state": "arbeitet",
   "doing": "baut Stufe 1 des App-Rahmens: der Platz, an dem Regionen Ansichten zeigen, und die Rückfrage bei ungespeicherter Arbeit; dazu das Journal der Erteilungen",
   "session": "https://claude.ai/code/session_012v81oW8Hn2UnceBbRaEzGo",
@@ -274,11 +274,11 @@
     },
     {
       "id": "journal-anzeige",
-      "short": "Wo zeigt das Fenster, wer welchen Zugriff bekam?",
-      "text": "Minimap führt künftig Buch darüber, welcher Agent wann welchen Zugriff bekommen oder verloren hat. Für die Anzeige gibt es noch keinen Entwurf. Wo soll sie stehen?",
-      "recommendation": "In den Einstellungen unter MCP-Server, Zugriff, eine dritte Liste „Verlauf“ unter „Aktiv“ und „Vorab erteilt“, nur für diesen Ordner. Je Zeile zum Beispiel „Codex · Sehen erteilt“, darunter Weg und Zeit. Gilt eine Stufe, die außerhalb von Minimap geändert wurde, steht das auch unter „Vorab erteilt“.",
-      "why": "Dort steht schon alles andere zum Zugriff, und den Verlauf allein öffnet kaum jemand von selbst.",
-      "blocks": "nur die Anzeige in agenten-zugriff/45, der Rest wird gebaut",
+      "short": "Passt die Anzeige des Journals so?",
+      "text": "Minimap führt Buch darüber, welcher Agent wann welchen Zugriff bekommen oder verloren hat. Die Anzeige ist gebaut: in den Einstellungen unter MCP-Server, unter den Client-Tokens, als Liste „Journal“, nur für diesen Ordner. Je Eintrag zum Beispiel „Codex: „Sehen“ erteilt“, darunter Zeit, Weg und Dauer. „Außerhalb von Minimap geändert“ steht fett. Nimmst du Platz, Form und Worte so ab?",
+      "recommendation": "Ja, so übernehmen.",
+      "why": "Dort steht schon alles andere zum Zugriff. Einen Entwurf vorab gab es nicht, darum braucht es dein Ja.",
+      "blocks": "die Freigabe der Anzeige in agenten-zugriff/45",
       "answer": null
     },
     {
@@ -298,15 +298,6 @@
       "why": "Sonst gäbe es Zugriffe ohne Spur, und genau die soll das Journal ausschließen.",
       "blocks": "nichts, 45 wird so gebaut",
       "answer": null
-    },
-    {
-      "id": "kriterium-45-wege",
-      "short": "Ticket 45: Kriterium 1 an das Baubare anpassen?",
-      "text": "Kriterium 1 verlangt auch einen Eintrag für die Rückfrage am Terminal. Die baut erst Ticket 46, und 46 wartet auf 45. Dafür fehlt im Kriterium der Befehl „minimap token grant“, der auch Zugriff erteilt. Soll das Kriterium den Befehl nennen und die Rückfrage am Terminal in Ticket 46 stehen?",
-      "recommendation": "Ja.",
-      "why": "Sonst lässt sich 45 nie ganz abhaken, und ein echter Weg bliebe ungeprüft.",
-      "blocks": "das Abhaken von agenten-zugriff/45",
-      "answer": null
     }
   ],
   "handover": [
@@ -314,7 +305,7 @@
     "21, 26 und RAHMEN26-4 bis 6: gemergt in pr-357/stand 525714110.",
     "23: 2be394e0d (zweite Nachbesserung, auf -23-fertig). Lauf rahmen-23-letzte-pruefung mischt 22 (771478d1e) ein, prüft gegen und in der echten App; Ergebnis auf pr-357/oberflaechen-architektur-23-geprueft, dann als pr-357/oberflaechen-architektur-23 liefern.",
     "43 und 50: im Sammelbranch pr-369/stand-m2 gemergt; M2-52 und M2-53 offen im Ticket 43.",
-    "45: 58d9c3df1 auf -45-nach; Lauf wf_7683690c-7f8 hebt auf pr-369/stand-m3, prüft gegen, macht Bilder vom Journal (Branch -45-fertig). Naht mit 46 (1471fe627): answer() gibt 'terminal' an grant/decline und fragt vor grant grantBlockedBy; wer zuletzt gemergt wird, zieht nach. AGENT_API_VERSION bleibt 1.8, der Merge-Koordinator hebt sie je Welle.",
+    "45: e813b4d1c geliefert auf pr-369/agenten-zugriff-45, Basis pr-369/stand-m3 8a920244b, Naht mit 46 gebaut, wartet auf das zweite Review. Die Anzeige im Fenster nimmt der Nutzer ab (journal-anzeige). E2E lief nicht. AGENT_API_VERSION bleibt 1.8, der Merge-Koordinator hebt sie je Welle.",
     "Offen: in der echten App nachstellen, wenn der Rechner frei ist: app-rahmen/146 und 144 an main; dazu: Leseansicht aus der rechten Leiste zurück in den losen Tab, dahinter das Feature Backlog, Klick darauf im Ribbon holt die Seite nicht nach vorn (kein Ticket).",
     "vue-tsc wird unter Last vom System beendet („Exit-Code keiner“): allein wiederholen, kein Typfehler.",
     "REL-138 (P1): sobald der Umbau M2 in pr-357/stand kommt, zwei Importe von window-reload.ts in einen Bereich über leave-guards lösen statt eintragen; vor dem nächsten Schnitt."
