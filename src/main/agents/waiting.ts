@@ -4,7 +4,8 @@
  *
  * - **Fenster geschlossen:** Eine Nachricht aus einer geschlossenen Umgebung wartet auf ihr Öffnen (E250). Ein
  *   beschlossener Gedanke hält dabei die nächsten Nachrichten seines Chats auf; der Nutzer kann ihn abbrechen (`cancel`).
- *   Eine Nachricht dahinter, deren eigenes Fenster offen ist, nennt genau das (`earlier-window-closed`, AG2).
+ *   Eine andere darin, deren eigenes Fenster offen ist, nennt genau das (`other-window-closed`, AG2), ob sie früher oder
+ *   später geschrieben ist (AG5).
  * - **Ordner gelöscht:** Dieses Fenster geht nie wieder auf. Die Nachricht wartet dann nicht, sondern endet einmal mit
  *   `folder-missing`, und der Chat geht weiter. Ob der Ordner fehlt, fragen jeder Weckruf und jede Übersicht neu
  *   (`look`): Ein Ereignis gibt es dazu nicht.
@@ -127,7 +128,7 @@ export function createWaiting({ world, isOpen, halts, locked, files, changed, wa
   function blockerOf(chat: string): AgentHalt | undefined {
     if (unfinished(world()).some((one) => one.chat === chat && !rests(chat, one.effect.effectId))) return undefined
     if (isLocked(chat)) return 'delivery-waiting'
-    return rested.some((due) => due.chat === chat && waits(due, () => false)) ? 'earlier-window-closed' : undefined
+    return rested.some((due) => due.chat === chat && waits(due, () => false)) ? 'other-window-closed' : undefined
   }
 
   /** Der Stand einer Nachricht, die noch keine Antwort hat, mit dem Grund. */

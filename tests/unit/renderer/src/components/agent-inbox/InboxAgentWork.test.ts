@@ -155,12 +155,12 @@ describe('Stand des mitgelieferten Agenten im Chat', () => {
     ['de', 'agent-paused', 'Der Agent ist pausiert.'],
     ['de', 'chat-paused', 'Der Chat ist pausiert.'],
     ['de', 'window-closed', 'Das Fenster, aus dem die Nachricht kommt, ist geschlossen.'],
-    ['de', 'earlier-window-closed', 'Eine frühere Nachricht in diesem Chat wartet auf ihr geschlossenes Fenster.'],
+    ['de', 'other-window-closed', 'Eine andere Nachricht in diesem Chat wartet auf ihr geschlossenes Fenster.'],
     ['en', 'inbox-paused', 'The inbox is paused.'],
     ['en', 'agent-paused', 'The agent is paused.'],
     ['en', 'chat-paused', 'The chat is paused.'],
     ['en', 'window-closed', 'The window this message came from is closed.'],
-    ['en', 'earlier-window-closed', 'An earlier message in this chat is waiting for its closed window.']
+    ['en', 'other-window-closed', 'Another message in this chat is waiting for its closed window.']
   ] as const)('nennt an einer einzelnen Nachricht, warum sie ruht (%s, %s)', async (language, halted, reason) => {
     const { under } = await chat(agent({ work: [{ ...work(first, 'queued'), halted }] }), { language })
     expect(under(first).text()).toBe(`Minimap${language === 'de' ? 'angehalten' : 'halted'}${reason}`)

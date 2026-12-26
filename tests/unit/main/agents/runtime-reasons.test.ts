@@ -41,7 +41,7 @@ describe('Hinter einer Nachricht, die auf ihr geschlossenes Fenster wartet (AG2)
     await vi.advanceTimersByTimeAsync(DAY)
     expect(await work(bench)).toEqual([
       { chat: 'c1', message: 'm1', state: 'queued', halted: 'window-closed', stoppable: true },
-      { chat: 'c1', message: 'm2', state: 'queued', halted: 'earlier-window-closed' }
+      { chat: 'c1', message: 'm2', state: 'queued', halted: 'other-window-closed' }
     ])
   })
 
@@ -60,6 +60,29 @@ describe('Hinter einer Nachricht, die auf ihr geschlossenes Fenster wartet (AG2)
       ).toBe(false)
       expect(open[0], ends).toMatchObject({ state: 'running' })
     }
+  })
+})
+
+describe('Vor einer Nachricht, die auf ihr geschlossenes Fenster wartet (AG5)', () => {
+  beforeEach(() => void vi.useFakeTimers())
+  afterEach(() => void vi.useRealTimers())
+
+  it('nennt die ältere einen Grund, der nichts über die Reihenfolge sagt', async () => {
+    const bench = started()
+    const main = bench.runtime.environmentOpened(ROOT)
+    // Der Worktree ist zu: m1 bleibt ungelesen, m2 und m3 sind später geschrieben, aber früher dran.
+    for (const [id, from] of Object.entries({ m1: WORKTREE, m2: ROOT, m3: ROOT })) bench.write(id, 'Frage', 'c1', from)
+    await settle()
+    main.dispose()
+    bench.runtime.environmentOpened(WORKTREE)
+    await settle()
+    bench.turns[0]!.finish(answer('Zwei'))
+    await vi.advanceTimersByTimeAsync(DAY)
+    const [overview] = await bench.runtime.overview(WORKTREE)
+    expect(overview!.work).toEqual([
+      { chat: 'c1', message: 'm3', state: 'queued', halted: 'window-closed', stoppable: true },
+      { chat: 'c1', message: 'm1', state: 'queued', halted: 'other-window-closed' }
+    ])
   })
 })
 
@@ -148,7 +171,7 @@ describe('In zufälligen Folgen von Fenstern, Sperren, Nachrichten und Antworten
       isTrue: (id: string, halted: string | undefined): boolean =>
         halted === 'delivery-waiting'
           ? bench.state.unsure
-          : !window && halted === (from.get(id) === ROOT ? 'earlier-window-closed' : 'window-closed')
+          : !window && halted === (from.get(id) === ROOT ? 'other-window-closed' : 'window-closed')
     }
   }
 

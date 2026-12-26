@@ -239,7 +239,7 @@ describe('Eine Nachricht aus einem geschlossenen Fenster (AGENT-N5)', () => {
     const bench = await blocked()
     expect(await work(bench)).toEqual([
       { chat: 'c1', message: 'm2', state: 'queued', halted: 'window-closed', stoppable: true },
-      { chat: 'c1', message: 'm3', state: 'queued', halted: 'earlier-window-closed' }
+      { chat: 'c1', message: 'm3', state: 'queued', halted: 'other-window-closed' }
     ])
     const stop = (message: string) => bench.runtime.stop(ROOT, { agent: 'assistant', chat: 'c1', message })
     expect(stop('m3')).toBe(false)
