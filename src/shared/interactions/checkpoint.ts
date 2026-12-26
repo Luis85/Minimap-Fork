@@ -10,6 +10,7 @@
  */
 import * as v from 'valibot'
 import { parsedOr } from '../util/lenient'
+import { keptRecord } from '../util/whole-record'
 import { sessionIdSchema } from '../brands'
 import { readAnswerSchema } from './answer-schema'
 import { branchesSchema } from './branches'
@@ -28,9 +29,10 @@ const MAX_ITEMS = 200
 
 const text = (max: number) => v.pipe(v.string(), v.nonEmpty(), v.maxLength(max))
 const ids = v.pipe(v.array(localIdSchema), v.maxLength(MAX_ITEMS))
+/** Werte unter Kennungen des Agenten; keine fällt still weg, auch `prototype` und `constructor` nicht (Ticket 83). */
 const entries = <T extends v.GenericSchema>(item: T) =>
   v.pipe(
-    v.record(localIdSchema, item),
+    keptRecord(localIdSchema, item),
     v.check((value) => Object.keys(value).length <= MAX_ITEMS)
   )
 

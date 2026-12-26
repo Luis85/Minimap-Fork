@@ -46,6 +46,7 @@ beforeEach(() => {
   )
   api.answer(contract.userExtensions.trust, () => ({ saved: true }))
   api.answer(contract.userExtensions.revokeTrust, () => ({ saved: true }))
+  api.answer(contract.userExtensions.justRevoked, () => false)
 })
 
 afterEach(() => unsubscribe())
@@ -111,17 +112,40 @@ describe('useExtensionTrustStore (erweiterungen/11)', () => {
     return { trust, states: () => useUserExtensionsStore().list.map(({ state }) => state.kind) }
   }
 
-  it('Zurücknehmen: „nicht vertraut“ erst im neu geladenen Fenster, das wie beim Öffnen fragt (erweiterungen/96)', async () => {
+  it('Zurücknehmen: „nicht vertraut“ erst im neu geladenen Fenster, das nicht gleich wieder fragt (erweiterungen/96, E297)', async () => {
     const { trust, states } = await revoked()
     // Bis das Fenster neu lädt, läuft geladener Code noch: Die Liste behauptet nichts anderes.
     expect(states()).toEqual(['ready'])
     expect(trust.asking).toBe(false)
     expect(notices).toEqual([])
     setActivePinia(createPinia())
+    api.answer(contract.userExtensions.justRevoked, () => true)
     const reloaded = useExtensionTrustStore()
     await reloaded.openFolder()
     expect(reloaded.waiting('de').map(({ id }) => id)).toEqual(['team'])
+    expect(reloaded.asking).toBe(false)
+    // „Vertrauen…“ fragt weiter, geänderter Inhalt auch.
+    reloaded.ask()
     expect(reloaded.asking).toBe(true)
+    await reloaded.answer(false)
+    api.answer(contract.userExtensions.justRevoked, () => false)
+    listed = [folder('team', hashB, { kind: 'untrusted', change: 'changed' })]
+    await reloaded.openFolder()
+    expect(reloaded.asking).toBe(true)
+  })
+
+  it('beim nächsten Öffnen des Ordners fragt es wieder; ohne Auskunft auch (E297)', async () => {
+    listed = [folder('team', hashA)]
+    const opened = useExtensionTrustStore()
+    await opened.openFolder()
+    expect(opened.asking).toBe(true)
+    setActivePinia(createPinia())
+    api.answer(contract.userExtensions.justRevoked, () => {
+      throw new Error('keine Antwort')
+    })
+    const unsure = useExtensionTrustStore()
+    await unsure.openFolder()
+    expect(unsure.asking).toBe(true)
   })
 
   it('„Abbrechen“ bei Ungespeichertem: weiter vertraut, ohne Hinweis (erweiterungen/96)', async () => {

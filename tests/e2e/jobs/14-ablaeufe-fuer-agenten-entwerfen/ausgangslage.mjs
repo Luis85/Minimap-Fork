@@ -5,6 +5,7 @@
 import { copyFile, cp, mkdir, readFile, readdir, rename, rm, rmdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { gitPath } from '../../support/folders.mjs'
 import { byRole, e2eRoot, exists, expect, find, test } from '../../support/harness.mjs'
 import { host } from '../../support/driver.mjs'
 import { project, ribbonArea, sidebarTab } from '../../support/shared.mjs'
@@ -91,7 +92,12 @@ const answers = (head) => [
   { args: ['--version'], stdout: 'git version 2.48.1\n' },
   { args: STATUS, stdout: `# branch.oid ${head}\0# branch.head main\0` },
   { args: [...STATUS, '--untracked-files=all'], stdout: `# branch.oid ${head}\0# branch.head main\0` },
-  { args: ['rev-parse', '--verify', '--quiet', 'HEAD'], stdout: `${head}\n` }
+  { args: ['rev-parse', '--verify', '--quiet', 'HEAD'], stdout: `${head}\n` },
+  // Danach fragt die Inbox beim ersten Öffnen; ohne Antwort gälte der Ordner dauerhaft als gesperrt.
+  {
+    args: ['-c', 'core.longpaths=true', 'worktree', 'list', '--porcelain'],
+    stdout: `worktree ${gitPath(project)}\nHEAD ${head}\nbranch refs/heads/main\n\n`
+  }
 ]
 
 /**
