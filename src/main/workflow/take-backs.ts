@@ -8,7 +8,7 @@ import type { Disposable } from '../ports/disposable'
 import type { ServiceViewer } from '../ports/environment-services'
 
 /** Die Zeit; ein Test reicht seine eigene ein. */
-export interface TakeBackClock {
+interface TakeBackClock {
   now(): number
   after(ms: number, run: () => void): Disposable
 }
