@@ -36,6 +36,7 @@ export const agentReasons: Readonly<Record<KernelReason | keyof typeof COMMON_RE
   'no-worktree': 'Worktree fehlt',
   'session-busy': 'Session belegt',
   expired: 'abgelaufen',
+  missing: 'fehlt',
   unsupported: 'nicht unterstützt',
   'wrong-run': 'anderer Lauf',
   stale: 'Stand veraltet',

@@ -29,6 +29,7 @@ export const agentReasons: Messages['agentReasons'] = {
   'no-worktree': 'Worktree missing',
   'session-busy': 'Session busy',
   expired: 'expired',
+  missing: 'missing',
   unsupported: 'unsupported',
   'wrong-run': 'different run',
   stale: 'out of date',
