@@ -10,7 +10,8 @@ import { computed, nextTick, onBeforeUnmount, ref, useTemplateRef, watch } from 
 import type { TemplateUseId } from '@src/shared/template-variables/types'
 import { templateEntries, type TemplateEntry } from '@src/shared/workflow/templates'
 import { useMessages } from '@src/renderer/src/composables/use-i18n'
-import { api } from '@src/renderer/src/app/api'
+import { followStream } from '@src/renderer/src/app/follow-stream'
+import type { boardWatchConfig, boardWatchTemplates } from '@src/shared/agent-api/operations/watch-the-board'
 import { useWorkflowStateStore } from '@src/renderer/src/stores/workflow-state'
 import { useWorkflowTemplatesStore } from '@src/renderer/src/stores/workflow-templates'
 import '@src/renderer/src/components/settings/settings-page.css'
@@ -28,10 +29,26 @@ const section = useTemplateRef('section')
 // Was in der App das Board beim Öffnen der Umgebung liest (`workflow-board.ts`): Konfiguration und Vorlagen.
 const workflowState = useWorkflowStateStore()
 const workflowTemplates = useWorkflowTemplatesStore()
-const ready = Promise.all([api.workflow.config(), api.workflow.templates()]).then(([config, lists]) => {
-  workflowState.useConfigState(config)
-  workflowTemplates.templateLists = lists
-})
+const leave: (() => void)[] = []
+const ready = Promise.all([
+  new Promise<void>((resolve, reject) => {
+    const use = (config: Parameters<typeof workflowState.useConfigState>[0]) => {
+      workflowState.useConfigState(config)
+      resolve()
+    }
+    leave.push(followStream<typeof boardWatchConfig>('board.watch-config', {}, { snapshot: use, change: use, failed: reject }))
+  }),
+  new Promise<void>((resolve, reject) => {
+    const use = (lists: typeof workflowTemplates.templateLists) => {
+      workflowTemplates.templateLists = lists
+      resolve()
+    }
+    leave.push(
+      followStream<typeof boardWatchTemplates>('board.watch-templates', {}, { snapshot: use, change: use, failed: reject })
+    )
+  })
+])
+onBeforeUnmount(() => leave.forEach((stop) => stop()))
 
 const scenario = computed(() => SCENARIOS[state.value] ?? SCENARIOS['katalog']!)
 const context = computed(() => contextOf(scenario.value.context, language, load))

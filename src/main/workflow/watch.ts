@@ -159,7 +159,7 @@ function watchEnvironment(
 }
 
 /** Wer dem Board einer Umgebung für Fenster folgt, und welche Verbindungen sie gerade zeigen. */
-export interface SnapshotSpeaker {
+interface SnapshotSpeaker {
   connections(): readonly Connection[]
 }
 
@@ -281,5 +281,3 @@ export function createBoardWatch(parts: BoardWatchParts) {
     onSnapshot: (listener: SnapshotListener): Disposable => snapshots.on(listener)
   }
 }
-
-export type BoardWatch = ReturnType<typeof createBoardWatch>

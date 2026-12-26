@@ -45,7 +45,7 @@ import { worktreeLocation } from '../../shared/git/new-worktree'
 import { withExtras } from './worktree-view-extras'
 import { agentWorktree } from './agent-worktree'
 import { ticketWorktree } from './ticket-worktree'
-import { createWorktreeViews } from './worktree-views'
+import { createWorktreeFollowing, type WorktreePaths, type WorktreeWatch } from './worktree-follow'
 import { worktreeFileInside, worktreeFileToOpen } from './worktree-details'
 import { createWorktreeReads } from './worktree-reads'
 import { cleanUpPreview, removeEntries, removeEntriesPreview } from './worktree-cleanup'
@@ -89,10 +89,8 @@ interface WorktreeSources {
  * Pfade, die `git status` darin nennt, und die Tickets, die im Worktree eines
  * Features committet sind (für das Board, worktree-management/12; nicht für die Seite).
  */
-interface WorktreeLook {
+interface WorktreeLook extends WorktreePaths {
   views: WorktreeView[]
-  changed: Record<string, readonly string[]>
-  committed: Record<string, readonly string[]>
 }
 
 /** Was ein Blick vom vorigen kennt: die Zahl der Commits voraus, die Pfade aus `git status` und die committeten. */
@@ -202,12 +200,6 @@ async function featureCommits(
 
 const sameLooks = (a: WorktreeLook, b: WorktreeLook): boolean => JSON.stringify(a) === JSON.stringify(b)
 
-interface WorktreeWatch {
-  /** Gleich nachsehen, nicht erst im nächsten Abstand. */
-  now(): void
-  close(): void
-}
-
 interface WatchOptions {
   /** Der Grundabstand von `poll`. */
   checkMs?: number
@@ -227,7 +219,7 @@ interface WatchOptions {
  */
 export function watchWorktrees(
   environmentPath: string,
-  show: (worktrees: WorktreeView[], support: WorktreeSupport, paths: Omit<WorktreeLook, 'views'>) => void,
+  show: (worktrees: WorktreeView[], support: WorktreeSupport, paths: WorktreePaths) => void,
   roots: (paths: string[]) => void,
   sources: WorktreeSources,
   memory: WorktreeMemory,
@@ -341,25 +333,6 @@ class WorktreesOfWindow implements Disposable {
   }
 }
 
-/** Wer den Worktrees einer Umgebung folgt: ein Fenster, das sie zeigt, oder ein Dienst der Umgebung, der sie nur braucht. */
-interface WorktreeFollower {
-  seen(worktrees: WorktreeView[], support: WorktreeSupport): void
-  unchanged(): void
-}
-
-/** Folgt, ohne etwas zu zeigen. */
-const QUIET: WorktreeFollower = { seen: () => undefined, unchanged: () => undefined }
-
-/** Der eine Beobachter einer Umgebung (workflow-board/71), solange ihr jemand folgt. */
-interface EnvironmentWorktrees {
-  readonly followers: Set<WorktreeFollower>
-  watch: WorktreeWatch | undefined
-  paths: string[] | undefined
-  last: { worktrees: WorktreeView[]; support: WorktreeSupport } | undefined
-  /** Endet mit dem ersten Blick, gleich wie er ausging, oder mit dem Beobachter. */
-  readonly looked: Promise<void>
-}
-
 /**
  * Die Worktrees aller Umgebungen, einmal im Zusammenbau angelegt. Die Ordner der
  * Worktrees gelten, solange ein Fenster oder ein Dienst der Umgebung ihnen folgt;
@@ -381,97 +354,15 @@ export function createWorktrees({ worktreeProfile, rootsChanged, ...parts }: Wor
   const removalSources = { ...sources, previousWriter: parts.previousWriter, reserveCleanup: use.reserveCleanup }
   const { noteCreated, discardCancelled, ...removal } = createWorktreeRemoval(removalSources, memory, changed)
   const windows = new WindowPart<WorktreesOfWindow>()
-  /** Je Umgebung ihr Beobachter. */
-  const watched = new Map<string, EnvironmentWorktrees>()
-  /**
-   * Gerade angelegte Worktrees je Umgebung: Sie gelten sofort als Ordner der
-   * Umgebung, nicht erst, wenn ein Beobachter sie gelistet hat. So findet ein
-   * zweiter Start (Vertrauensfrage, „Erneut versuchen“) seinen Worktree auch,
-   * während der Beobachter noch nachsieht.
-   */
-  const fresh = new Map<string, string[]>()
-  /** Die zuletzt gemeldeten Worktrees je Beobachter, für Board und Autopilot (`worktree-views.ts`). */
-  const { viewsOf, hasViews, setViews, onViewsChanged } = createWorktreeViews<EnvironmentWorktrees>()
-
-  function rootsOf(environmentPath: string): readonly string[] {
-    const paths = watched.get(environmentPath)?.paths ?? []
-    return [...new Set([...paths, ...(fresh.get(environmentPath) ?? [])])]
-  }
-
+  const following = createWorktreeFollowing({
+    platform: sources.platform,
+    start: (environmentPath, { show, roots, ...heard }) =>
+      watchWorktrees(environmentPath, show, roots, sources, memory, heard),
+    rootsNow: (environmentPath, roots) => reads.forget(environmentPath, roots),
+    rootsChanged
+  })
+  const { rootsOf, follow, addRoot, lookNow: sessionsChanged, looked, viewsOf, hasViews, onViewsChanged } = following
   const reads = createWorktreeReads(sources, memory, rootsOf)
-
-  function setRoots(environmentPath: string, owner: EnvironmentWorktrees, paths: string[] | undefined): void {
-    const before = rootsOf(environmentPath)
-    owner.paths = paths
-    if (!paths) watched.delete(environmentPath)
-    // Hat ein Beobachter den neuen Worktree gelistet, gilt seine Liste.
-    const waiting = (fresh.get(environmentPath) ?? []).filter(
-      (path) => !paths?.some((listed) => sameFolder(listed, path, sources.platform))
-    )
-    if (waiting.length) fresh.set(environmentPath, waiting)
-    else fresh.delete(environmentPath)
-    const after = rootsOf(environmentPath)
-    reads.forget(environmentPath, after)
-    if (before.length !== after.length || before.some((path, index) => path !== after[index])) rootsChanged()
-  }
-
-  /** Beobachtet die Umgebung ab jetzt, mit einem Beobachter für alle, die ihr folgen. */
-  function observe(environmentPath: string): EnvironmentWorktrees {
-    let settle = (): void => undefined
-    const owner: EnvironmentWorktrees = {
-      ...{ followers: new Set<WorktreeFollower>(), watch: undefined, paths: undefined, last: undefined },
-      looked: new Promise<void>((resolve) => (settle = resolve))
-    }
-    watched.set(environmentPath, owner)
-    const watch = watchWorktrees(
-      environmentPath,
-      (worktrees, support, { changed, committed }) => {
-        owner.last = { worktrees, support }
-        for (const follower of [...owner.followers]) follower.seen(worktrees, support)
-        setViews(
-          owner,
-          environmentPath,
-          worktrees.map((view) => ({
-            ...view,
-            changed: changed[view.path] ?? [],
-            committed: committed[view.path] ?? []
-          }))
-        )
-      },
-      (paths) => setRoots(environmentPath, owner, paths),
-      sources,
-      memory,
-      { unchanged: () => [...owner.followers].forEach((follower) => follower.unchanged()), looked: () => settle() }
-    )
-    owner.watch = {
-      now: watch.now,
-      close() {
-        watch.close()
-        settle()
-      }
-    }
-    return owner
-  }
-
-  /** Folgt den Worktrees der Umgebung, bis `dispose`; der letzte beendet den Beobachter. */
-  function follow(environmentPath: string, asked: WorktreeFollower): Disposable {
-    const follower = { ...asked }
-    const known = watched.get(environmentPath)
-    const owner = known ?? observe(environmentPath)
-    owner.followers.add(follower)
-    if (known) {
-      if (known.last) follower.seen(known.last.worktrees, known.last.support)
-      known.watch?.now()
-    }
-    return {
-      dispose() {
-        if (!owner.followers.delete(follower) || owner.followers.size > 0) return
-        owner.watch?.close()
-        setRoots(environmentPath, owner, undefined)
-        setViews(owner, environmentPath, undefined)
-      }
-    }
-  }
 
   /** Ab jetzt zeigt das Fenster die Worktrees der Umgebung. Sie kommen sofort, danach bei jeder Änderung. */
   function show(environmentPath: string, contents: Connection, scopeOf: ScopeOf): void {
@@ -494,11 +385,6 @@ export function createWorktrees({ worktreeProfile, rootsChanged, ...parts }: Wor
     windows.find(scopeOf(contents))?.nextLook.want()
   }
 
-  /** Die Arbeitsordner der Sessions der Umgebung haben sich geändert: Ihre Beobachter sehen gleich nach. */
-  function sessionsChanged(environmentPath: string): void {
-    watched.get(environmentPath)?.watch?.now()
-  }
-
   /**
    * Legt einen Worktree für eine neue Session an (worktree-management/04) und
    * lässt die Beobachter der Umgebung gleich nachsehen: Erst mit seinem Ordner
@@ -515,8 +401,7 @@ export function createWorktrees({ worktreeProfile, rootsChanged, ...parts }: Wor
     // Abgebrochen (worktree-management/19): Ein halber Worktree geht gleich wieder.
     const created = signal?.aborted ? await discardCancelled(environmentPath, added) : added
     if ('path' in created) {
-      fresh.set(environmentPath, [...(fresh.get(environmentPath) ?? []), created.path])
-      rootsChanged()
+      addRoot(environmentPath, created.path)
       sessionsChanged(environmentPath)
     }
     return created
@@ -540,8 +425,7 @@ export function createWorktrees({ worktreeProfile, rootsChanged, ...parts }: Wor
   /** Ein Worktree, den Git eben nannte, gilt sofort als Ordner der Umgebung; an einem bekannten ändert sich nichts. */
   function adopt(environmentPath: string, found: string): void {
     if (rootsOf(environmentPath).some((path) => sameFolder(path, found, sources.platform))) return
-    fresh.set(environmentPath, [...(fresh.get(environmentPath) ?? []), found])
-    rootsChanged()
+    addRoot(environmentPath, found)
   }
 
   /** Nach Aufräumen oder Entfernen: Sessions neu zuordnen, die Beobachter sehen gleich nach. */
@@ -567,10 +451,10 @@ export function createWorktrees({ worktreeProfile, rootsChanged, ...parts }: Wor
     linkedFolders: (root: string) => linkedFolders(root, sources),
     reserveWorktreeShell: use.reserveWorktreeShell,
     show,
-    follow: (environmentPath: string): Disposable => follow(environmentPath, QUIET),
-    /** Wartet den ersten Blick auf die Worktrees einer Umgebung ab, der gerade jemand folgt; sonst gleich zu Ende. */
-    looked: async (environmentPath: string): Promise<void> => watched.get(environmentPath)?.looked,
+    follow: (environmentPath: string): Disposable => follow(environmentPath),
+    looked,
     announceNextLook,
+    /** Die Arbeitsordner der Sessions der Umgebung haben sich geändert: Ihr Beobachter sieht gleich nach. */
     sessionsChanged,
     create,
     /**

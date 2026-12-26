@@ -12,7 +12,6 @@ import {
 } from '../../../shared/agent-api/operations/look-something-up-on-the-board'
 import { projectMap } from '../../../shared/contract/project-map'
 import type { TemplateFileOrigin } from '../../../shared/workflow/templates'
-import { absolutePath } from '../../../shared/brands'
 import type { ImageResources } from '../../page/image-resources'
 import type { WindowConnection } from '../../ports/connection'
 import type { AppRouter } from '../sender'
@@ -46,7 +45,7 @@ export function boardLookUpRoutes(operations: AgentOperationParts, images: Image
       }
       const { worktree } = found.value
       const url = owner.issue({
-        root: worktree === null ? environment : absolutePath(worktree),
+        root: worktree ?? environment,
         async read() {
           const image = await askImage(input, sender)
           return 'data' in image && image.value.worktree === worktree ? image : undefined

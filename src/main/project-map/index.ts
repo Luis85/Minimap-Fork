@@ -31,7 +31,7 @@ import { readFeaturePlans, readProjectIdeas, withoutClosedLinks, workflowConfigO
 const COLLECT_MS = 50
 
 /** Was erst nach den Fenstern entsteht; gefragt wird es beim Lesen. */
-export interface LateMapSources {
+interface LateMapSources {
   list: Pick<Sessions, 'environmentList' | 'onListed'>
   nativeSessions: Pick<NativeSessions, 'overview'>
   git: Git

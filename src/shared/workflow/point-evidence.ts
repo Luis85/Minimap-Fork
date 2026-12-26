@@ -30,7 +30,9 @@ const bytes = v.pipe(
   v.check((data) => data.byteLength > 0 && data.byteLength <= MAX_TICKET_IMAGE_BYTES)
 )
 export const assetReply = v.union([v.object({ data: bytes }), refusal])
-export const assetRequest = v.object({ path: key, id })
+/** Der Pfad eines Tickets, unter dem seine Belege stehen. */
+export const evidenceTicket = key
+export const assetRequest = v.object({ path: evidenceTicket, id })
 export const changeEvidence = v.object({
   ...point,
   path: key,

@@ -1,0 +1,189 @@
+/**
+ * Die Zeilen der Operationen `board.*` für die Suite über Minimaps Datenordner (`data-folder-operations.ts`,
+ * workflow-board/71 und 79): wie jede fragt und woran die Probe sieht, dass sie etwas aus dem Ordner nennt.
+ */
+import type { EnvironmentServices } from '../../src/main/ports/environment-services'
+import { boardParts, boardPartsAt, boardServicesOver, servicesOf } from '../fakes/agent-board'
+import { HEAD, LOG_ID, RETURN_ID, reviewedTicket, reviewSources } from '../support/reviewed-ticket'
+import type { OperationRow } from './data-folder-operations'
+import { SECRET_NAME, SECRET_TEXT, type DataFolderWorld } from './data-folder-world'
+
+const GATE_CALLERS = ['minimap-agent', 'external'] as const
+/** Liegt der Ordner an einem festen Ort der Umgebung, kann der Datenordner nicht darunter liegen. */
+const FIXED_PLACE = ['inside', 'link'] as const
+const NO_LINKS = ['inside'] as const
+
+/** Das Tor dieser Welt mit den Diensten eines Falls. */
+type GateOver = (
+  world: DataFolderWorld,
+  more: { services: EnvironmentServices }
+) => {
+  answer(operation: string, input: unknown, kind: (typeof GATE_CALLERS)[number]): Promise<{ answer: object }>
+}
+
+export const TICKET = `.scratch/bereich/issues/01-${SECRET_NAME}.md`
+export const TICKET_TEXT = `# 01: ${SECRET_NAME}\n\n**What to build:** ${SECRET_TEXT}\n\n**Type:** task\n\n**Status:** ready-for-agent\n`
+
+/**
+ * Eine Operation des Boards. Sein Ordner ist eine Einstellung und darf auch über dem Datenordner in ihn zeigen. `inputOf` bekommt das abgelegte Ticket und seinen Stand, wie ihn der Besitzer liest.
+ */
+const onBoard = (
+  gateOver: GateOver,
+  operation: string,
+  inputOf: (path: string, revision: string) => object,
+  beside: Readonly<Record<string, string>> = {},
+  said: (answer: unknown) => unknown = (answer) => answer
+): OperationRow => ({
+  files: 'rule',
+  probe: () => ({
+    stored: { [TICKET]: TICKET_TEXT, ...beside },
+    callers: GATE_CALLERS,
+    async call(world, caller) {
+      const { environment, files } = world
+      const path = world.entry(TICKET)
+      const root = path.slice(0, path.indexOf('/bereich/'))
+      const services = servicesOf(boardServicesOver(boardPartsAt(files, { root, environment })))
+      const { dataFolder: _rule, ...raw } = files
+      const read = await raw.readText(environment, path)
+      const input = inputOf(path, 'version' in read ? read.version : '')
+      const told = await gateOver(world, { services }).answer(operation, input, caller as (typeof GATE_CALLERS)[number])
+      return said(told.answer)
+    }
+  })
+})
+
+/**
+ * Eine Operation des Boards, deren Antwort keinen Namen nennt oder nur den aus der Eingabe: `found` sagt, ob sie die
+ * abgelegten Dateien sah.
+ */
+const askedOnBoard = (
+  gateOver: GateOver,
+  operation: string,
+  stored: Readonly<Record<string, string>>,
+  inputOf: (world: DataFolderWorld) => object,
+  found: (value: Record<string, unknown>) => boolean,
+  situations?: typeof FIXED_PLACE
+): OperationRow => ({
+  files: 'rule',
+  probe: () => ({
+    ...{ stored, callers: GATE_CALLERS },
+    ...(situations && { situations }),
+    async call(world, caller) {
+      const services = servicesOf(boardServicesOver(boardParts(world.files)))
+      const kind = caller as (typeof GATE_CALLERS)[number]
+      const { answer } = await gateOver(world, { services }).answer(operation, inputOf(world), kind)
+      if ('reason' in answer) return answer
+      return 'value' in answer && found(answer.value as Record<string, unknown>) ? SECRET_NAME : ''
+    }
+  })
+})
+
+/**
+ * Eine Operation über die Prüfung eines Tickets (workflow-board/79). Was sie nennt, liegt im Profil; ob ein Aufrufer es
+ * lesen darf, sagt der Ort des Tickets. `found`: Die Antwort nennt keinen Namen, sagt aber, dass sie gelang.
+ */
+const onReview = (
+  gateOver: GateOver,
+  operation: string,
+  inputOf: (ticket: ReturnType<typeof reviewedTicket>) => object = ({ path }) => ({ ticket: path }),
+  found?: (value: Record<string, unknown>) => boolean,
+  situations?: typeof NO_LINKS
+): OperationRow => ({
+  files: 'rule',
+  probe: () => ({
+    stored: Object.fromEntries(
+      Object.entries(reviewedTicket(TICKET, SECRET_TEXT).files).flatMap(([path, content]) =>
+        // Die Dateien der Probe sind Text; das Bild braucht keine der Fragen.
+        path.endsWith('.png') ? [] : [[path, typeof content === 'string' ? content : new TextDecoder().decode(content)]]
+      )
+    ),
+    callers: GATE_CALLERS,
+    ...(situations && { situations }),
+    async call(world, caller) {
+      const { environment, files } = world
+      const ticket = reviewedTicket(world.entry(TICKET), SECRET_TEXT)
+      const parts = boardPartsAt(files, { environment, root: ticket.path.slice(0, ticket.path.indexOf('/bereich/')) })
+      ticket.save(parts.reviewProfile, environment)
+      const services = servicesOf(boardServicesOver({ ...parts, review: reviewSources() }))
+      const kind = caller as (typeof GATE_CALLERS)[number]
+      const { answer } = await gateOver(world, { services }).answer(operation, inputOf(ticket), kind)
+      if (!found || !('value' in answer)) return answer
+      return found(answer.value as Record<string, unknown>) ? SECRET_NAME : answer
+    }
+  })
+})
+
+export const boardRows = (gateOver: GateOver) =>
+  ({
+    'board.show': onBoard(gateOver, 'board.show', () => ({})),
+    'board.create-ticket': onBoard(gateOver, 'board.create-ticket', () => ({
+      ...{ feature: 'bereich', title: 'Neu', type: 'task', description: 'Neu' }
+    })),
+    'board.move-ticket': onBoard(gateOver, 'board.move-ticket', (ticket, revision) => ({
+      ticket,
+      revision,
+      status: 'ready-for-human'
+    })),
+    'board.watch': onBoard(gateOver, 'board.watch', () => ({})),
+    'board.watch-map': onBoard(gateOver, 'board.watch-map', () => ({ days: 30 })),
+    'board.check-root': askedOnBoard(
+      gateOver,
+      'board.check-root',
+      { [TICKET]: TICKET_TEXT },
+      (world) => ({ root: world.entry(TICKET).slice(0, -`/issues/01-${SECRET_NAME}.md`.length) }),
+      ({ problem }) => problem === null
+    ),
+    'board.ticket-image': askedOnBoard(
+      gateOver,
+      'board.ticket-image',
+      { [TICKET]: TICKET_TEXT, [`.scratch/bereich/issues/assets/01-${SECRET_NAME}-1.gif`]: `GIF89a${SECRET_TEXT}` },
+      (world) => ({ ticket: world.entry(TICKET), src: `assets/01-${SECRET_NAME}-1.gif` }),
+      ({ mimeType }) => mimeType === 'image/gif'
+    ),
+    'board.plan-templates': askedOnBoard(
+      gateOver,
+      'board.plan-templates',
+      { '.minimap/templates/review.md': SECRET_TEXT },
+      () => ({ origin: 'repo' }),
+      ({ entries }) => (entries as { reason?: string }[]).some(({ reason }) => reason === 'exists'),
+      FIXED_PLACE
+    ),
+    'board.check-files': askedOnBoard(
+      gateOver,
+      'board.check-files',
+      { [TICKET]: TICKET_TEXT },
+      (world) => ({ paths: [world.entry(TICKET)] }),
+      ({ files }) => (files as { exists: boolean }[]).some(({ exists }) => exists)
+    ),
+    'board.feature-plans': onBoard(gateOver, 'board.feature-plans', () => ({ feature: 'bereich' }), {
+      [`.scratch/bereich/specs/${SECRET_NAME}.md`]: `# ${SECRET_TEXT}\n\n## Anforderungen\n\n- **A1** · muss · ${SECRET_TEXT}\n`
+    }),
+    'board.review-history': { files: 'none', input: {} },
+    'board.point-evidence': onReview(gateOver, 'board.point-evidence'),
+    // Durch einen Verweis führt kein Weg zu einem Beleg, gleich wohin er zeigt.
+    'board.point-asset': onReview(
+      gateOver,
+      'board.point-asset',
+      ({ path }) => ({ ticket: path, id: LOG_ID }),
+      ({ data }) => typeof data === 'string',
+      NO_LINKS
+    ),
+    'board.extra-choices': onReview(gateOver, 'board.extra-choices', ({ scope }) => scope),
+    'board.return-history': onReview(gateOver, 'board.return-history'),
+    'board.recheck-files': onReview(
+      gateOver,
+      'board.recheck-files',
+      ({ path }) => ({ ticket: path, id: RETURN_ID, head: HEAD }),
+      ({ files }) => files !== null
+    ),
+    'board.independent-review': onReview(
+      gateOver,
+      'board.independent-review',
+      undefined,
+      ({ state }) => state === 'running'
+    ),
+    'board.runbook': onReview(gateOver, 'board.runbook'),
+    'board.review-notes': onReview(gateOver, 'board.review-notes'),
+    'board.review-design': onReview(gateOver, 'board.review-design', undefined, ({ design }) => design !== null),
+    'board.assignment': onReview(gateOver, 'board.assignment')
+  }) satisfies Readonly<Record<string, OperationRow>>

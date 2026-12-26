@@ -37,7 +37,7 @@ interface BoardReadParts {
   log: Pick<Logger, 'error'>
 }
 
-export interface BoardFeedParts extends BoardReadParts {
+interface BoardFeedParts extends BoardReadParts {
   board: Pick<Board, 'read' | 'reviewSince' | 'watch' | 'state'>
   /** Wo die lokalen Vorlagen liegen. */
   appFiles: { file(...parts: string[]): AbsolutePath }

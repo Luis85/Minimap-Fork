@@ -4,11 +4,20 @@ export { readFeaturePlans } from './feature-plans'
 export { createQuickAcceptances } from './quick-accept'
 export { verifiedQuick } from './quick-check'
 export { adoptReview } from './adopt-review'
+export { createBackgroundChecks } from './background-checks'
+export {
+  createReviewThreads,
+  notesRootOf,
+  reviewBinding,
+  type ReviewReader,
+  type ReviewThreadsMain
+} from './review-threads'
+export { returnSources } from './return-sources'
 export { createEnvironmentRuns, type EnvironmentRuns, type RunActors, type RunParts, type TriggerFeed } from './runs'
-export { createReviewThreads, reviewBinding, type ReviewReader, type ReviewThreadsMain } from './review-threads'
-export { changedSinceReturn, readReturns, returnSources } from './return-sources'
 export { reviewTreesOf } from './review-parts'
 export type { ReviewParts } from './review-parts'
+export { reviewQueue, type ReviewQueue } from './review-queue'
+export { createReviewReadings, type ReviewReadingParts, type ReviewSources } from './review-reading'
 export { decideTicket } from './decide'
 export { createAssignments } from './assignment'
 export { reportReviewBug } from './review-bug'
@@ -32,12 +41,11 @@ export {
   planBuiltinTemplates,
   readTemplateLists,
   seedBuiltinTemplates,
-  writeTemplate,
-  type TemplateStore
+  writeTemplate
 } from './templates'
 export { createFeature } from './write-feature'
 export { createRequirementsImports } from './import-service'
-export { checkReference, existingEntries } from './entries'
+export { checkReference } from './entries'
 export { assignEpic, editFeature, linkFeatureSession, unlinkFeatureSession } from './write-spec'
 export { setFeatureSunset } from './write-sunset'
 export { setFeatureMark, type MarkTarget } from './write-marks'

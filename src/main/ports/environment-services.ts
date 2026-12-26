@@ -15,6 +15,7 @@ import type { Disposable } from './disposable'
 import type { ProjectMap } from './project-map'
 import type { QuickAcceptance } from './quick-acceptance'
 import type { RequirementsImport } from './requirements-import'
+import type { ReviewReading } from './review-reading'
 import type { TicketImages } from './ticket-images'
 import type { WorkflowRuns } from './workflow-runs'
 
@@ -32,6 +33,8 @@ export interface KernelServices {
   projectMap: ProjectMap
   /** Der Import fremder Anforderungen mit den Quellen, die er hält (workflow-board/76). */
   requirementsImport: RequirementsImport
+  /** Was zur Prüfung eines Tickets gespeichert ist: Belege, Rückgaben, Notizen, Auftrag (workflow-board/79). */
+  reviewReading: ReviewReading
   /** Die schnelle Abnahme mit den Rücknahmen, die sie noch hält (workflow-board/75). */
   quickAcceptance: QuickAcceptance
   /** Die Workflow-Läufe mit ihrem Monitor, der mit der offenen Umgebung entsteht (workflow-board/77). */

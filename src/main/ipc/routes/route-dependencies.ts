@@ -53,7 +53,7 @@ import type { LiveEvents, OwnEventSink } from '../../page/event-sink'
 import type { EventSink } from '../../ports/event-sink'
 import type { LocalEvents } from '../../page/local-events'
 import type { EventJournal } from '../../ports/event-journal'
-import type { Board, EnvironmentRuns, RunActors } from '../../workflow'
+import type { Board, EnvironmentRuns, ReviewSources, RunActors } from '../../workflow'
 import type { routeSandbox } from './sandbox'
 import type { AppWindowShell } from './app'
 import type { PluginPorts } from '../plugins'
@@ -243,6 +243,8 @@ export interface RouteDependencies
   agentGate: AgentOperationParts['gate']
   /** Sagt den Diensten der Umgebung, welche Kern-Erweiterung läuft (workflow-board/71). */
   connectExtensions?: ((extensions: { running(id: string): boolean }) => void) | undefined
+  /** Gibt den Diensten der Umgebung, was für die Prüfung eines Tickets erst mit den Routen entsteht (workflow-board/79). */
+  connectReview?: ((sources: ReviewSources) => void) | undefined
   /** Die Läufe mit gültigem Token der Agenten-API (`SessionTokens.runs`). */
   agentRuns?: () => readonly LiveRun[]
 }

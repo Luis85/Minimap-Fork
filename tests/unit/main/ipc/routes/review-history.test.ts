@@ -3,6 +3,7 @@ import { it, expect, vi } from 'vitest'
 import { absolutePath, entryPath } from '@src/shared/brands'
 import { workflow } from '@src/shared/contract/workflow'
 import { memoryAppData } from '@tests/fakes/app-data'
+import { createSerially } from '@src/shared/util/serially'
 import { servicesOf } from '@tests/fakes/agent-board'
 import { fakePage } from '@tests/fakes/connection'
 import { routeHarness } from '@tests/support/route-harness'
@@ -25,7 +26,7 @@ it('unterscheidet Wiederöffnen und Rückgabe und zählt keinen Schreibkonflikt'
   const reviewHistory = createReviewHistory(appData, () => at)
   const registry = { environmentOf: () => ({ path: root, name: 'Test' }), environmentPages: () => [] }
   const board = {
-    state: { reviewHistory, readWorkflow: createWorkflowReader() },
+    state: { reviewHistory, readWorkflow: createWorkflowReader(), serially: createSerially() },
     watch: { refresh: vi.fn(), refreshWorkflow: vi.fn() }
   }
   const services = servicesOf({

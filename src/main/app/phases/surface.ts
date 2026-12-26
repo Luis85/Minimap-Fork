@@ -30,7 +30,7 @@ export function composeSurface(
 ): void {
   const { platform, files } = parts
   const { appFiles, log, own, on, lifecycle, broadcast, profile, settings, language, pty, dialog, system } = base
-  const { scopeOf, scopes, guests, contributions, terminals, board, boardConfig, quit, tray } = core
+  const { scopeOf, scopes, guests, contributions, terminals, quit, tray } = core
   const { userExtensions, previewTickets, events, liveEvents, localEvents, capabilities, startReport } = core
   const { windows, registry, images, sandboxes, opener, diagnostics } = window
   const { git, sessions, nativeSessions, actions, startupStatus, claudeReady } = work

@@ -5,7 +5,7 @@
 import { createImageResources } from '../../page/image-resources'
 import { pathPlatformFor } from '../../../shared/path-containment'
 import { disposeAll } from '../../lifecycle'
-import { workflowConfigOf } from '../../workflow'
+import { workflowConfigOf, type ReviewSources } from '../../workflow'
 import type { RouteDependencies } from '../../ipc/routes/all'
 import type { WindowConnection } from '../../ports/connection'
 import { composeAgentApiWiring } from '../agent-api-wiring'
@@ -38,6 +38,8 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
     )
   /** Welche Kern-Erweiterung läuft; das weiß erst, wer sie startet (`connectExtensions`). */
   let extensions: RunningExtensions = { running: () => false }
+  /** Unabhängige Prüfung, Gespräche und Quellen einer Rückgabe; sie entstehen mit den Routen (`connectReview`). */
+  let review: ReviewSources | undefined
   // Die Dienste je Umgebung (agenten-zugriff/54); sie enden mit ihr, spätestens mit der App.
   const services = own(
     composeEnvironmentServices(
@@ -59,6 +61,10 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
           pullRequestsOn: () => extensions.running('pull-requests'),
           since: (cursor) => core.eventJournal.since(cursor),
           trackActivity: core.runtimes.trackActivity
+        },
+        reviewReading: {
+          ...{ board: core.board, boardConfig: core.boardConfig, files, reviewProfile: core.reviewProfile },
+          reviewSources: () => review
         },
         requirementsImport: {
           ...{ board: core.board, boardConfig: core.boardConfig, files, appFiles, log },
@@ -190,7 +196,8 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
   }
   return {
     ...{ windows, registry, services, connectWorkflowRuns, images, agentApi, sandboxes, opener, diagnostics },
-    connectExtensions: (running: RunningExtensions) => void (extensions = running)
+    connectExtensions: (running: RunningExtensions) => void (extensions = running),
+    connectReview: (sources: ReviewSources) => void (review = sources)
   }
 }
 
