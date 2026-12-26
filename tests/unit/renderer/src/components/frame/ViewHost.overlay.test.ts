@@ -9,6 +9,7 @@ import { defineComponent, h, nextTick, onBeforeUnmount, onMounted, ref } from 'v
 import ViewHost from '@src/renderer/src/components/frame/ViewHost.vue'
 import { focusMenuOpener } from '@src/renderer/src/composables/use-menu-focus'
 import { useOverlay } from '@src/renderer/src/composables/use-overlay'
+import { useRowDeparture } from '@src/renderer/src/composables/use-row-departure'
 import { useOverlaysStore } from '@src/renderer/src/stores/overlays'
 import { mountWithApp, unmountLeftovers } from '@tests/unit/mount'
 import { heldLoader, mountRegion, offerProbe } from './ViewHost.testutil'
@@ -147,5 +148,46 @@ describe('ViewHost: aus einem Overlay geöffnet', () => {
     void Promise.resolve().then(() => overlays.open('dialog'))
     await flushPromises()
     expect(focused()).toBe('outside')
+  })
+
+  it('ist der Auslöser mit seiner Zeile weg, geht er an die Stelle, die die Ansicht dafür nennt', async () => {
+    const rows = ref([{ id: 'one' }, { id: 'two' }])
+    const editing = ref(false)
+    const Dialog = defineComponent({
+      setup() {
+        useOverlay('dialog')
+        onMounted(() => element('#item').focus())
+        return () => h('button', { id: 'item' })
+      }
+    })
+    const Rows = defineComponent({
+      setup() {
+        const departure = useRowDeparture({
+          rows: () => rows.value,
+          dialogOpen: () => useOverlaysStore().has('dialog'),
+          row: (id) => document.getElementById(id),
+          heading: () => undefined
+        })
+        const choose = (id: string): void => {
+          departure.plan(id)
+          editing.value = true
+        }
+        return () =>
+          h('div', [
+            ...rows.value.map(({ id }) => h('button', { id, key: id, onClick: () => choose(id) })),
+            editing.value ? h(Dialog) : undefined
+          ])
+      }
+    })
+    mountRegion({ page: { load: async () => ({ default: Rows }) } })
+    await flushPromises()
+    element('#one').click()
+    await flushPromises()
+    expect(focused()).toBe('item')
+    rows.value = [{ id: 'two' }]
+    await flushPromises()
+    editing.value = false
+    await flushPromises()
+    expect(focused()).toBe('two')
   })
 })

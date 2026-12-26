@@ -104,3 +104,6 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
     | Leseansicht rechte Leiste → Feld | 26,5 (21,2 bis 49,8) | 30,4 (22,2 bis 68,6) |
 
     Alle Mediane liegen deutlich unter 100 ms. Über 100 ms lagen unter Last 3 von 320 einzelnen Läufen (einer ohne, zwei mit), ruhiger keiner. Mit `ViewHost` ist der Median in sieben von acht Zeilen höher, um bis zu 5 ms; einzelne Blöcke überlappen, ein kleiner Aufschlag ist also wahrscheinlich. Grenzen wie oben: Entwicklungs-Build unter Xvfb, schon geladene Ansichten, nur Seite und Leseansicht. Die Zeilen „Nachher“ von oben sind damit überholt.
+- 2026-12-26, nach der Nachprüfung (RAHMEN22-13, 22-14):
+  - **Auslöser weg (RAHMEN22-13):** Verschwindet nach einem Dialog die Zeile, aus der er kam, sucht die Ansicht zuerst selbst eine Stelle, etwa die Nachbarzeile (`useRowDeparture`), wie heute. Erst wenn ihn danach niemand hat, bietet der Platz ihn an. Der neue Fall in `ViewHost.overlay.test.ts` war ohne die Zeile rot.
+  - **Nur Text (RAHMEN22-14):** Der Kopf von `ViewHost.vue` und Ticket 24 nennen die Grenze beim Abbau einer Ansicht, in der das Einsetzen scheiterte.
