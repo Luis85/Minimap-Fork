@@ -47,6 +47,7 @@ async function runProbe(window: BrowserWindow, title: string, t: ReturnType<type
     earlier: async () => undefined,
     act: async () => ({ reason: 'unsuited' }),
     projects: { list: () => [], open: async () => ({ reason: 'missing' }) },
+    update: () => ({}),
     starts: { projects: () => [], offer: async () => undefined, start: async () => ({ reason: 'closed' }) },
     pulls: {
       available: () => false,
