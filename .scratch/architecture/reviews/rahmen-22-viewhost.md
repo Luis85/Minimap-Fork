@@ -4,6 +4,10 @@ Geprüft: `ad3f04894e09fc86383d92e40bdda7d1a1ff0a57` (`pr-357/oberflaechen-archi
 
 **Urteil der ersten Prüfung: hält wegen RAHMEN22-1 und RAHMEN22-2** (Stand heute: nächster Abschnitt). Kein P0. Beide brauchen eine Entscheidung des Nutzers. Heute ändert sich in der App nichts: Keine Region nutzt `ViewHost`, und `useWindowKey` alt gegen neu rief dieselben Zuhörer in derselben Folge.
 
+## Frei: `2102f7d2c48d5e4a8ca22c93ec0c186881a3943c`
+
+Geprüft am 26. Dezember 2026. Zwei Zeilen in Plan und Ticket über `771478d1e`, kein Code. Entscheidung 138 gibt Frage und Antwort aus dem Leitstand richtig wieder; Kriterium 5 behält seinen Wortlaut und gilt mit dieser Ausnahme. Damit sind RAHMEN22-1 bis 14 erledigt und alle sieben Kriterien erfüllt, 5 mit Ausnahme. Format und 1520 Tests zu Doku, Skills und Skripten grün. E2E liefen auf dem Branch von Ticket 23 (`d338617e6`), der diesen Code enthält: 109 von 110 grün, der rote Fall ist schon auf `5257141101` rot. **Nicht gefahren:** CI, echte App.
+
 ## Nachprüfung, 26. Dezember 2026: `53df04bf78b3d1d20504f7d57fa1ea13a2b99a99`
 
 **Urteil: hält nur noch wegen RAHMEN22-2**, der auf den Nutzer wartet (`fokus-beim-laden` im Leitstand). RAHMEN22-1 und 3 bis 12 sind behoben. Zwei Prüfer, ein Gegenprüfer; Code von mir gelesen.
