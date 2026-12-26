@@ -1,6 +1,9 @@
 // Gespeicherte Stände (agent-driven-interactions/06): Interaktion und Ansicht werden wie fremde Daten gelesen.
+import * as v from 'valibot'
 import { describe, expect, it } from 'vitest'
 import { EMPTY_VIEW, readCheckpointView, readStoredInteraction } from '@src/shared/interactions/checkpoint'
+import { localIdSchema } from '@src/shared/interactions/ids'
+import { readContent } from '@src/shared/interactions/interaction'
 import { submitResponse } from '@src/shared/interactions/responses'
 import { ok, opened, T0 } from './interactions.testutil'
 
@@ -49,6 +52,17 @@ describe('readCheckpointView', () => {
     }
     expect(readCheckpointView(roundTrip(view))).toEqual(view)
     expect(readCheckpointView(EMPTY_VIEW)).toEqual(EMPTY_VIEW)
+  })
+
+  it('behält die Anmerkung zu jedem Befund, den ein Bericht tragen darf, auch zu prototype und constructor (83)', () => {
+    const members = Object.getOwnPropertyNames(Object.prototype)
+    const names = [...members, 'prototype', 'f-1'].filter((name) => v.is(localIdSchema, name))
+    const findings = names.map((id) => ({ id, text: id, unverified: true }))
+    // Der Bericht selbst nimmt jede dieser Kennungen an.
+    expect(readContent({ type: 'report', title: 'Stand', revision: 'r1', findings })).toHaveProperty('content')
+    const annotations = Object.fromEntries(names.map((name) => [name, `zu ${name}`]))
+    const view = { ...EMPTY_VIEW, report: { revision: 1, selected: names, annotations } }
+    expect(readCheckpointView(roundTrip(view))).toEqual(view)
   })
 
   it('weist einen Zweig ab, der zugleich aktiv und inaktiv ist', () => {

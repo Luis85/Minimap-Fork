@@ -2,20 +2,25 @@
  * Die Checkpoints der Gäste im Rahmen (Ticket 09, architektur.md „Speicher und
  * Konflikte“): je Frage der zuletzt gemeldete Zustand des Gastes mit der
  * Fassung, die er zeigte. Nach einem Neustart steht er nur in der gespeicherten
- * Ansicht. Ein Checkpoint einer anderen Fassung gilt nicht.
+ * Ansicht. Ein Checkpoint einer anderen Fassung gilt nicht. Dazu die nicht erlaubten Feldnamen, die der Gast meldete
+ * (`dropped-fields.ts`, Ticket 83); sie gelten nur für diesen Lauf.
  */
 import { canonicalJson } from '../../shared/interactions/canonical-json'
 import type { CheckpointView } from '../../shared/interactions/checkpoint'
 import type { GuestCheckpoint, SavedGuestState } from '../../shared/interactions/guest-checkpoint'
 import type { InteractionId } from '../../shared/interactions/ids'
+import { createDroppedFields } from './dropped-fields'
 
 export function createGuestStates(viewOf: (id: InteractionId) => CheckpointView | undefined) {
   const kept = new Map<InteractionId, GuestCheckpoint>()
+  const dropped = createDroppedFields()
 
   /** Der Checkpoint der Frage aus diesem Lauf, sonst aus dem Speicher. */
   const stored = (id: InteractionId): GuestCheckpoint | undefined => kept.get(id) ?? viewOf(id)?.guest
 
   return {
+    drop: dropped.add,
+    droppedOf: dropped.partOf,
     /** Der Checkpoint dieser Fassung, für die gespeicherte Ansicht; `undefined` für eine andere. */
     checkpoint(id: InteractionId, version: number): GuestCheckpoint | undefined {
       const checkpoint = stored(id)
@@ -33,9 +38,10 @@ export function createGuestStates(viewOf: (id: InteractionId) => CheckpointView 
       kept.set(id, { version, state })
       return true
     },
-    /** Eine neue Fassung: Der Checkpoint der alten gilt nicht mehr. */
+    /** Eine neue Fassung: Checkpoint und genannte Feldnamen der alten gelten nicht mehr. */
     settle(id: InteractionId, version: number): void {
       if (kept.get(id)?.version !== version) kept.delete(id)
+      dropped.settle(id, version)
     }
   }
 }

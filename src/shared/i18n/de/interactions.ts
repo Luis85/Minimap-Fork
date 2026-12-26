@@ -85,6 +85,12 @@ export const interactions = {
   confirm: 'Bestätigen',
   /** Ein Feld der Anfrage mit seinem Wert. */
   field: (name: string, value: string) => `${name}: ${value}`,
+  /** Werte, die eine eigene Seite unter einem nicht erlaubten Feldnamen meldete (83); sie kamen nicht an. */
+  dropped: {
+    heading: 'Nicht übernommen, weil der Feldname nicht erlaubt ist:',
+    name: (name: string) => `„${name}“`,
+    more: 'und weitere'
+  },
   /** Teile einer Vorschau hintereinander. */
   listed: (parts: readonly string[]) => parts.join(' · '),
   sendOwn: 'Eigene Antwort senden',

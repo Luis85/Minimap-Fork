@@ -32,7 +32,11 @@ export const BASE_ERRORS = {
   compose: [
     { path: '/content/children', rule: 'too_few', when: 'empty tree, or a data node without a leaf' },
     { path: '/content/children/<i>', rule: 'unique_ids', when: 'two nodes, steps or leaves share an id' },
-    { path: '/content/children/<i>/id', rule: 'invalid_value', when: 'id is a built-in object member' },
+    {
+      path: '/content/children/<i>/id',
+      rule: 'invalid_value',
+      when: 'node id is a built-in object member, or leaf id is prototype'
+    },
     {
       path: '/content/children/<i>/steps/<i>/children/<i>/kind',
       rule: 'allowed_value',
