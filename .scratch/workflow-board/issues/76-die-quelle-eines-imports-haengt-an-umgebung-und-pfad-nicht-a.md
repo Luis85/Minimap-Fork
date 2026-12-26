@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 76: Die Quelle eines Imports hängt an Umgebung und Pfad, nicht an einem Token des Fensters
 
 **What to build:** Die Schritte des Imports von Anforderungen nehmen den Pfad der Quelle, und die gelesene Quelle hält ein Dienst der Umgebung; heute hängt sie als Token am Fenster (`src/main/ipc/routes/workflow-import.ts`).

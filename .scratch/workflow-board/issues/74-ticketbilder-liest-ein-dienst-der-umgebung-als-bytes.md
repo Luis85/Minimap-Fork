@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 74: Ticketbilder liest ein Dienst der Umgebung als Bytes
 
 **What to build:** Das Bild, das ein Ticket verlinkt, liefert ein Dienst der Umgebung als Bytes mit Medientyp; die Adresse `minimap-image://` je Seite baut nur noch die Route des Fensters daraus.
