@@ -135,11 +135,11 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Codex
 
-**Stand:** Paket 06, gepusht 71 `624fcf1618`, 68 `9d1aa4d29c`, 74 `98ff3817c3`, Belege `6482ed7b91`, 70 `5e4de9cb54`, Nacharbeit `e457b7ed83`, 73 `112544de9f`. Linux check:push und 1420 Regeltests grün. 76–79 bleiben lokal.
+**Stand:** Paket 06, gepusht 71 `624fcf1618`, 68 `9d1aa4d29c`, 74 `98ff3817c3`, Belege `6482ed7b91`, 70 `5e4de9cb54`, Nacharbeit `e457b7ed83`, 73 `112544de9f`. Linux check:push und 1420 Regeltests grün. 76–79 bleiben lokal. Harness 10–12 `7ab51e068a` und Sessions 80–81 `8f614373b6` lokal, Push-Prüfungen laufen.
 
 **An andere:**
 
-- 18:45 UTC, Leitung: 73 ist zur Nachprüfung bereit. Start, Liste, Ende und Status ohne Fenster unter Linux mit Ersatzanbieter geprüft. 44/45 E2E beim ersten Lauf auf `f9ee9d3160`, markierte-frage-beantworten einzeln grün. N5 prozessübergreifend offen. Harness 10–12 und Sessions 80–81 in Prüfung.
+- 19:23 UTC, Leitung: 73 liegt zur Nachprüfung vor, N5 bleibt offen. Der Linux-Test gegen minimap serve mit Ersatzanbieter läuft auch mit sessions.send und sessions.timeline ohne Fenster. Die gebündelte CLI darf über die Tokenfunktion keine Fensterdienste laden, korrigiert in `911db3f15e`. Die Startseite ohne Umgebung liest die Ordnerübersicht noch direkt. Bitte den Nachtrag zu ADR 0034 zur Entscheidung vormerken.
 
 ## Übertrag
 
