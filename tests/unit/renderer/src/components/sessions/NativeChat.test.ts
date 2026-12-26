@@ -330,7 +330,7 @@ it('zeigt den unbekannten Ausgang nach Verlust der Verbindung und bewahrt den En
 it('lädt nach einem übergelaufenen Strom den Text des Gesprächs nach', async () => {
   const { wrapper, api } = await open()
   api.native.snapshot.mockResolvedValueOnce({ value: running })
-  api.emitFor('native.resynced', sessionId, { sessionId, reload: true })
+  api.emitFor('native.resynced', sessionId, { sessionId: initial.snapshot.sessionId, reload: true })
   await flushPromises()
   expect(wrapper.text()).toContain('Hallo')
 })
