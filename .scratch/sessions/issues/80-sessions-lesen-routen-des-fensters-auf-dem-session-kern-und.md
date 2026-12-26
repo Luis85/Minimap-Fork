@@ -36,3 +36,5 @@ Einträge (8): `sessions.list`, `sessions.history`, `sessions.overviews`, `nativ
   - Prüfung: standard · Test: zwei Leser und ein Schreiber an einer nativen Session · manual
 
 ## Comments
+
+Vor dem Bau an den acht Routen geprüft. Lesen erfordert see. Die Spalte zu overviews nannte abweichend view, die Stufe see aus der Tabelle und dem Ticket gilt auch je Ordner. snapshot und replay belegten den Bedienplatz schon beim Lesen. Die Zuteilung gehört zum Schreiben.

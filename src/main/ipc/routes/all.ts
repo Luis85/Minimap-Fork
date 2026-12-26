@@ -357,6 +357,7 @@ export function routeAll(
       }),
       routeShell(router, shellParts),
       routeSessions(router, {
+        operations: { gate: parts.agentGate, registry, scopeOf },
         ...sessions,
         checkout,
         nativeSessions: parts.nativeSessions,

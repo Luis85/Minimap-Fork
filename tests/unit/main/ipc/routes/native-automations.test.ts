@@ -53,6 +53,7 @@ it('verwehrt fremden Fenstern und anderen Projektordnern den Zugriff', async ({ 
     routeNative(router, sessions, registry, scopes.scopeOf, undefined, jobs)
   )
   await call(native.snapshot, sessionId, a)
+  await call(native.resume, sessionId, a)
   const input = { action: 'save', sessionId, id, revision: 0, confirmed: true, config: tickets } as const
   expect(await call(native.automation, input, b)).toEqual({ reason: 'busy' })
   expect(await call(native.automations, sessionId, page(3))).toEqual({ reason: 'missing' })

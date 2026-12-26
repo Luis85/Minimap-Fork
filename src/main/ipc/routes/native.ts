@@ -180,7 +180,11 @@ export function routeNative(
   }
 
   function write<T>(page: Connection, id: SessionId, action: (item: Item) => NativeReply<T> | Promise<NativeReply<T>>) {
-    return run<T>(page, id, (item) => (observing(page, id) ? { reason: 'busy' } : action(item)))
+    return run<T>(page, id, (item) => {
+      if (observing(page, id)) return { reason: 'busy' }
+      if (!controls.has(id) && follows.find(scopeOf(page))?.listeners.has(id)) controls.set(id, page)
+      return action(item)
+    })
   }
   function gitGuard(page: Connection, item: Item, writing: boolean) {
     const scope = scopeOf(page)
@@ -201,7 +205,6 @@ export function routeNative(
     const scope = scopeOf(page)
     const { listeners } = follows.of(scope, subscriptions)
     const { sessionId } = item.snapshot
-    if (!controls.has(sessionId)) controls.set(sessionId, page)
     if (!listeners.has(sessionId)) {
       const subscription = item.subscribe(
         (event) => {

@@ -1,5 +1,6 @@
 /** Sessions der eigenen Umgebung lesen. Der öffentliche Stand enthält keine internen Schreiber oder Verbindungskennungen. */
 import * as v from 'valibot'
+import { sessionStatuses } from '../../session'
 import { sessionIdSchema } from '../../brands'
 import { sessionKind, sessionLifecycle, sessionActivity } from '../../sessions/session-record'
 import { COMMON_REASONS, defineOperation } from '../define-operation'
@@ -30,15 +31,24 @@ export const sessionsList = defineOperation({
   ...read,
   id: 'sessions.list',
   input: v.strictObject({
+    overviews: v.optional(v.boolean()),
     provider: v.optional(v.string()),
     kind: v.optional(sessionKind),
     origin: v.optional(source),
     cursor: v.optional(sessionIdSchema),
     limit: v.optional(count(200), 50)
   }),
-  output: v.strictObject({ sessions: v.array(summary), cursor: v.optional(sessionIdSchema) }),
+  output: v.strictObject({
+    overviews: v.optional(
+      v.array(
+        v.strictObject({ folder: v.string(), count: v.number(), status: v.optional(v.picklist(sessionStatuses)) })
+      )
+    ),
+    sessions: v.array(summary),
+    cursor: v.optional(sessionIdSchema)
+  }),
   description:
-    'List sessions in your environment. Pass the returned cursor with the same filters for the next page. unavailable: no register.'
+    'List sessions in your environment. Set overviews for counts in accessible recent folders. Pass the returned cursor with the same filters for the next page. unavailable: no register.'
 })
 export const sessionsGet = defineOperation({
   ...read,

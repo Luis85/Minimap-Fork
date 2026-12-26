@@ -7,12 +7,18 @@ import type {
   sessionsWatch
 } from '../../../shared/agent-api/operations/read-sessions'
 import type { AbsolutePath, SessionId } from '../../../shared/brands'
-import type { HistoryEntry } from '../../../shared/session'
+import type { HeldCaller } from '../../../shared/agent-api/caller'
+import { hasHolder } from '../../../shared/agent-api/caller'
+import { absolutePathSchema } from '../../../shared/brands'
+import { safeParse } from 'valibot'
+import type { HistoryEntry, SessionOverviews } from '../../../shared/session'
 import type { SessionRecord } from '../../../shared/sessions/session-record'
 import type { Disposable } from '../../ports/disposable'
 import { callerScope, type OperationHandler, type StreamHandler } from '../gate'
 
 export interface SessionReaders {
+  overviews?(): Promise<SessionOverviews>
+  sees?(caller: HeldCaller, environment: AbsolutePath): boolean
   native?(): import('../../sessions').NativeSessions
   files?: Pick<import('../../ports/environment-files').EnvironmentFiles, 'dataFolder' | 'readText'>
   commands?: SessionCommands
@@ -57,6 +63,14 @@ export function sessionHandlers(parts?: SessionReaders) {
     async run({ caller, input }) {
       if (!parts) return unavailable
       await parts.refresh(caller.environment)
+      const all = input.overviews ? await parts.overviews?.() : undefined
+      const overviews =
+        all &&
+        Object.entries(all).flatMap(([folder, summary]) => {
+          const path = safeParse(absolutePathSchema, folder)
+          if (!path.success || (hasHolder(caller) && !parts.sees?.(caller, path.output))) return []
+          return [{ folder, count: summary.count, ...(summary.status && { status: summary.status }) }]
+        })
       const rows = parts.register
         .snapshot()
         .records.filter(
@@ -69,7 +83,14 @@ export function sessionHandlers(parts?: SessionReaders) {
         )
         .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
       const sessions = rows.slice(0, input.limit).map(summary)
-      return { ok: true, value: { sessions, ...(rows.length > input.limit && { cursor: sessions.at(-1)?.id }) } }
+      return {
+        ok: true,
+        value: {
+          sessions,
+          ...(overviews && { overviews }),
+          ...(rows.length > input.limit && { cursor: sessions.at(-1)?.id })
+        }
+      }
     }
   }
   const get: OperationHandler<typeof sessionsGet> = {

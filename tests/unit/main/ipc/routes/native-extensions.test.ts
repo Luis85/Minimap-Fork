@@ -43,6 +43,7 @@ async function open() {
   if ('reason' in opened) throw Error(opened.reason)
   const { sessionId } = opened.value.snapshot
   await call(native.snapshot, sessionId, a)
+  await call(native.resume, sessionId, a)
   const target = { name: 'local', model: 'm', location: '.mcp.json', source: 'project', version: 'a' } as const
   const first = { sessionId, target, action: 'inspect' } as const
   async function review() {

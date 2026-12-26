@@ -1,3 +1,6 @@
+import { askGate, type AgentOperationParts } from './agent-operations'
+import { operationRequest } from '../../../shared/contract/operation-request'
+import { sessionsList } from '../../../shared/agent-api/operations/read-sessions'
 /** Anfragen des Bereichs Sessions. */
 import { sessions } from '../../../shared/contract/sessions'
 import type { ResumeSessionResult } from '../../../shared/session'
@@ -31,6 +34,7 @@ import type { PromptTextOf } from '../../../shared/prompts/text-of'
 import { manualReservation, type ManualCheckout } from './manual-reservation'
 
 export interface SessionsDependencies {
+  operations?: AgentOperationParts
   checkout?: ManualCheckout
   nativeSessions?: Pick<NativeSessions, 'find'> | undefined
   /** Die Prompttexte aus dem einen Dienst, für die erste Nachricht aus einer fremden Session. */
@@ -133,7 +137,17 @@ export function routeSessions(router: AppRouter, dependencies: SessionsDependenc
       }),
     handover: (input, sender) =>
       sessionHandover({ ...historyParts(), promptText: dependencies.promptText }, environmentPathOf(sender), input),
-    overviews: () => list.sessionOverviews(),
+    async overviews(_, sender) {
+      // Die Startseite hat keine Umgebung, aus der das Tor einen Aufrufer bilden könnte.
+      if (!dependencies.operations || !environmentPathOf(sender)) return list.sessionOverviews()
+      const answer = await askGate(dependencies.operations, operationRequest(sessionsList))(
+        { overviews: true, limit: 1 },
+        sender
+      )
+      return 'value' in answer
+        ? Object.fromEntries((answer.value.overviews ?? []).map(({ folder, ...summary }) => [folder, summary]))
+        : {}
+    },
     resume: (sessionId, sender) => resumeFrom(dependencies.resume, dependencies, sessionId, sender),
     answerStop: ({ requestId, confirmed }, sender) =>
       dependencies.quit.stopAnswerReceived(requestId, confirmed, sender),

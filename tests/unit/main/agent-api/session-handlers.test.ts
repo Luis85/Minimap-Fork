@@ -125,3 +125,23 @@ it.each([codex, ownAgent])(
     expect(commands.start).not.toHaveBeenCalled()
   }
 )
+
+it('liefert von zuletzt geöffneten Ordnern nur die mit Leserecht und keine fremden Zähler', async () => {
+  const { register } = setup()
+  const gate = createAgentApiGate({
+    operations: [sessionsList] as const,
+    handlers: {
+      'sessions.list': sessionHandlers({
+        register,
+        history: async () => [],
+        refresh: async () => {},
+        overviews: async () => ({ [U]: { count: 1 }, '/privat': { count: 999 } }),
+        sees: (_, path) => path === U
+      })['sessions.list']
+    },
+    access: { check: () => ({ ok: true, level: 'see' }) }
+  })
+  const result = await gate.answer({ operation: 'sessions.list', input: { overviews: true }, caller: codex, folder: U })
+  expect(result).toMatchObject({ value: { overviews: [{ folder: U, count: 1 }] } })
+  expect(JSON.stringify(result)).not.toContain('privat')
+})

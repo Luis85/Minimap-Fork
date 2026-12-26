@@ -243,6 +243,7 @@ it('verweigert fremde Ordner, Beobachter, doppelte Ziele und Selbstversand', asy
   expect(await call(native.mailCommand, send(), other)).toHaveProperty('reason')
   expect(await call(native.mailCommand, send(), b)).toHaveProperty('reason')
   await call(native.snapshot, target.sessionId, b)
+  await call(native.resume, target.sessionId, b)
   expect(await act(send())).toHaveProperty('reason')
 })
 it('wartet bei Rückfrage, lässt den Entwurf intakt und übernimmt keine fremde Antwort', async () => {

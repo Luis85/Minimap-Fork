@@ -169,7 +169,11 @@ export function composeAgentApi(parts: AgentApiWiring): { gate: AgentApiGate } &
   const gate: AgentApiGate = createAgentApiGate({
     operations: KERNEL_OPERATIONS,
     handlers: agentApiHandlers({
-      sessionReaders: parts.sessionReaders,
+      sessionReaders: parts.sessionReaders && {
+        ...parts.sessionReaders,
+        sees: (caller, environment) =>
+          'ok' in parts.access.peek({ caller, environment, required: 'see', pageIncluded: true })
+      },
       views: parts.views,
       capture: parts.capture,
       shownFiles: parts.shownFiles,

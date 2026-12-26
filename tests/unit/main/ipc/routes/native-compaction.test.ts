@@ -23,6 +23,8 @@ it('sperrt den Auftrag für die beobachtende Ansicht und lässt sie das Protokol
   })
   const { sessionId } = await open()
   await call(native.snapshot, sessionId, a)
+  expect(await call(native.snapshot, sessionId, b)).not.toHaveProperty('value.observing')
+  expect(await call(native.resume, sessionId, a)).toHaveProperty('value')
   expect(await call(native.snapshot, sessionId, b)).toMatchObject({ value: { observing: true } })
   expect(await call(native.compact, sessionId, b)).toEqual({ reason: 'busy' })
   expect(compact).not.toHaveBeenCalled()
