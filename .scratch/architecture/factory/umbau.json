@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-26T08:46:59Z",
-  "state": "arbeitet",
-  "doing": "baut die Rücknahme einer Abnahme ohne Fenster und die Regel, was nur der Mensch auslöst",
+  "updated": "2026-12-26T09:16:25Z",
+  "state": "angehalten",
+  "doing": "ruht auf Wunsch des Nutzers; alles Begonnene ist gesichert, es läuft kein Schreiber",
   "session": "https://claude.ai/code/session_012v81oXW2WqCSNvmYufhLda",
   "progress": {
     "M1": {
@@ -844,15 +844,15 @@
     }
   ],
   "handover": [
-    "45 und 46 sind in stand-m3, samt Journal der Rückfrage am Terminal.",
-    "54 ist in stand-m3 (7a4134c9c). 74 und 76 geliefert auf pr-369/workflow-board-76 (3742fd497bca28c0c9bc6dc847faaba0cb84ccdb). 75 und 44 bauen darauf.",
-    "65 ist in stand-m3; die Restlücke unter macOS und Windows (M2-83) ist vom Nutzer angenommen und steht im Ticket.",
-    "65: view.capture lehnt bei offener Suche oder Dialog ab, wenn der Datenordner in der Umgebung liegt; board.create-ticket meldet bei einem Verweis nach außen not-found; für neue board- und Datei-Operationen verlangt der Regeltest eine Zeile (tests/files/data-folder-operations.ts).",
-    "97: Nach „Nicht starten“ fragt Minimap für die Nutzerdaten einmal je Lauf der App wieder, wie beim Ordner je Öffnen.",
-    "Hypothesentest bestanden (Nutzer, 26.12., 08:21 UTC; CI 51898209646 grün): Schritte 5 bis 11 sind offen. Zuerst M2 fertig (75 und 44 laufen, dann workflow-board/71, geteilte-domaene/11, agenten-zugriff/48, 42), daneben M3 nach Blockern auf eigenen Branches, in den Stand erst nach dem Schnitt des zweiten Teils von M2. Braucht eine Operation für CLI oder MCP eigenen Code neben dem Katalogeintrag: Ticket anhalten, Art-Director melden (E97).",
-    "P2 offen: M2-17. REL-138 beim App-Rahmen, REL-140 und 141 bei Improvement.",
-    "Rot auf dieser Maschine: Git 2.43 statt 2.45, GIT_CONFIG_* (git-launch, git-terminal), root (open-environment, file-list, sandbox/crash), ssh-keygen fehlt; M2-61 kippt oft.",
-    "liefern wählt nicht jeden betroffenen Test: bei neuen E2E-Dateien tests/unit/scripts mitfahren, bei Verdrahtung tests/unit/main/app/entry.test.ts. Dessen Fall „ecs“ wartet 1 s und kippt unter Last, auch auf der Basis.",
-    "oxlint und vue-tsc beendet der Kernel bei Parallelem (SIGKILL): allein wiederholen."
+    "PAUSE seit 26.12., 09:06 UTC (Nutzer, über den Art-Director). Es läuft kein Schreiber. Weiter erst, wenn der Art-Director sich meldet.",
+    "Geliefert, wartet auf Merge und Review: workflow-board/74 und 76 auf pr-369/workflow-board-76 (3742fd497bca28c0c9bc6dc847faaba0cb84ccdb), grün samt E2E 88/88.",
+    "workflow-board/75, gebaut, NICHT geliefert: pr-369/workflow-board-75 (7a878bda9e1855a3f4a34e01fddb5f6d5065b986), enthält 74 und 76. Restarbeit: lesen, stand-m3 hineinziehen, liefern, quality:change, Regelsuite, E2E jobs/07.",
+    "agenten-zugriff/44, gebaut, NICHT geliefert: pr-369/agenten-zugriff-44 (2b9a64bef3d4c1577afc2ab5ad8693f98c6ebf56), enthält 74 und 76. Restarbeit: lesen (Tor, Klartext der Tokens, Journal), stand-m3 hineinziehen, liefern, quality:change, Regelsuite, E2E Jobs 05 und 16 und die Specs ohne Fenster nach dem letzten Commit.",
+    "Offen in M2, nicht begonnen: workflow-board/71, dann 79, dann 73; geteilte-domaene/11 und agenten-zugriff/48 (nach 44), dann 42. 71 liest die Umgebung nur über den Auflöser aus 54.",
+    "Gut allein auf einem anderen Rechner: agenten-zugriff/70 mit 66 (klein, ab stand-m3); 71 im Bereich agenten-zugriff (nativer Aufruf, braucht macOS oder Windows, erst messen); offene Belege auf macOS und Windows; workflow-board/71, 79, 73 als eine Kette nach 75; geteilte-domaene/11 nach 44.",
+    "M3 ist frei (E299), Branches kommen erst nach dem Schnitt des zweiten Teils von M2 in den Stand. Braucht eine Operation für CLI oder MCP eigenen Code neben dem Katalogeintrag: anhalten und melden (E97).",
+    "Neuer Dienst: Name in KernelServices, Definition in environment-service-parts.ts, Fensterroute über windowServices (agent-operations.ts); Rezept neue-operation-der-agenten-api.md.",
+    "Rot auf dieser Maschine ohne Zutun: Git 2.43 statt 2.45, root, ssh-keygen; entry.test.ts „ecs“ und M2-61 kippen; oxlint und vue-tsc bei Parallelem SIGKILL, allein wiederholen. Zwei Schreiber neben einer Prüfreihe sind hier zu viel.",
+    "liefern wählt nicht jeden betroffenen Test: bei neuen E2E-Dateien tests/unit/scripts mitfahren, bei Verdrahtung tests/unit/main/app/entry.test.ts."
   ]
 }
