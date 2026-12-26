@@ -1,5 +1,6 @@
 /** Der Grund einer Ablehnung steht dort, wo der Nutzer gehandelt hat (native-pull-requests/29, REL-147). */
 import { flushPromises, type DOMWrapper } from '@vue/test-utils'
+import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { nextTick } from 'vue'
 import PullRequestsPage from '@src/renderer/src/components/pull-requests/PullRequestsPage.vue'
@@ -268,19 +269,18 @@ describe('Grund einer Ablehnung in der Einzelansicht', () => {
 
   it('Zufall: Nach jeder Folge von Ablehnungen steht nur der letzte Grund', async () => {
     const view = await page()
-    const reasons: PrReason[] = ['damaged', 'conflict', 'stale', 'busy', 'missing']
-    let seed = 147
-    const next = (n: number) => (seed = (seed * 1103515245 + 12345) % 2 ** 31) % n
+    const reasons: PrReason[] = ['damaged', 'conflict', 'stale', 'busy', 'missing', 'copies']
+    const steps = fc.tuple(fc.constantFrom(...reasons), fc.boolean())
     await view.press(view.button(words.change))
     const form = view.wrapper.get('form:has(input[maxlength="512"][required])')
     const save = view.button(words.save, form)
     const star = view.wrapper.get(`[aria-label="${words.favorite}"]`)
-    for (let i = 0; i < 40; i++) {
-      const reason = reasons[next(reasons.length)]!
+    const check = fc.asyncProperty(steps, async ([reason, inForm]) => {
       view.answer.change = () => ({ reason })
-      const [place, control] = next(2) ? [form.element, save] : [star.element.parentElement!.parentElement!, star]
+      const [place, control] = inForm ? [form.element, save] : [star.element.parentElement!.parentElement!, star]
       await view.press(control)
       expectReason(view, place, control.element, words.errors[reason])
-    }
+    })
+    await fc.assert(check, { numRuns: 40, seed: 147 })
   })
 })

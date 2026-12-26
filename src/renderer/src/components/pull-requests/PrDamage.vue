@@ -6,12 +6,12 @@
 import { computed } from 'vue'
 import type { PullRequest } from '../../../../shared/pull-requests'
 import { usePrMessages } from '../../composables/use-pr-messages'
+import { damageNote } from '../../pull-requests/list'
 
 const props = defineProps<{ damage: NonNullable<PullRequest['damage']> }>()
 const t = usePrMessages()
 const words = computed(() => t.value.pullRequests.damage)
-/** Eine zu neue Fassung ist kein Schaden: Zu reparieren gibt es nichts. */
-const note = computed(() => (props.damage.kind === 'newer-version' ? words.value.newer : words.value))
+const note = computed(() => damageNote(props.damage.kind, t.value.pullRequests))
 const reason = computed(() => {
   const { kind, line, field } = props.damage
   return [words.value.reasons[kind] + (field ? ` (${field})` : ''), line !== undefined && words.value.line(line)]
@@ -24,5 +24,6 @@ const reason = computed(() => {
     <strong class="pr-warning">{{ note.title }}</strong>
     <p>{{ note.effect }}</p>
     <p>{{ reason }}: <code>{{ damage.file }}</code><template v-if="damage.folder"> · {{ damage.folder }}</template></p>
+    <p v-if="damage.shown">{{ words.shown }}: {{ damage.shown }}</p>
   </div>
 </template>

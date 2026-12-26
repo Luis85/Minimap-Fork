@@ -23,6 +23,7 @@ export const pullRequests: PullRequestsMessages = {
   syncing: 'Syncing …',
   synced: 'Last sync',
   invalid: 'Unreadable records',
+  copies: 'Records in two versions',
   damage: {
     short: 'Record damaged, nothing can be saved',
     title: 'Record damaged',
@@ -37,9 +38,17 @@ export const pullRequests: PullRequestsMessages = {
       unreadable: 'File not readable',
       'not-valid': 'Value in the header missing or invalid',
       'other-id': 'ID in the header does not match the file name',
-      'newer-version': 'Record format newer than this version of Minimap'
+      'newer-version': 'Record format newer than this version of Minimap',
+      copies: 'Different version in a second folder'
     },
     line: (line: number) => `reported in line ${line}`,
+    shown: 'Version shown is from',
+    copies: {
+      short: 'Record in two versions, nothing can be saved',
+      title: 'Record in two versions',
+      effect:
+        'Minimap cannot tell which one counts. It shows one and saves nothing to it. Delete one of the two files or make them match, then reload.'
+    },
     newer: {
       short: 'Record too new, nothing can be saved',
       title: 'Record too new',
@@ -188,6 +197,7 @@ export const pullRequests: PullRequestsMessages = {
     missing: 'Worktree or pull request missing.',
     invalid: 'Invalid input or record.',
     damaged: 'Not saved: the record is damaged. Repair the file first, then reload.',
+    copies: 'Not saved: there is a second version of the record, and Minimap cannot tell which one counts.',
     busy: 'Another operation is in progress.',
     offline: 'Platform unavailable.',
     'rate-limit': 'GitHub rate limit reached.',

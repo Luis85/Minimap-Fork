@@ -18,6 +18,7 @@ interface Source extends RecordContent {
 export interface Catalog {
   records: Map<string, Source>
   branches: Map<string, AbsolutePath>
+  /** IDs, bei denen Minimap nicht weiß, welche Kopie gilt; `damage` am Eintrag nennt Art und Ordner. */
   conflicts: Set<string>
   /** IDs mit einer Kopie in mehr als einer Arbeitskopie. */
   copied: Set<string>
@@ -25,38 +26,66 @@ export interface Catalog {
   opened: AbsolutePath
   /** Je ID aus dem Dateinamen der Eintrag zu einer Datei, die sich in keiner Arbeitskopie als Datensatz lesen ließ. */
   unread: Map<string, { item: PullRequest; root: AbsolutePath }>
-  /** Datensätze, die sich nicht lesen ließen oder von denen Kopien widersprechen, und Ordner, die sich nicht öffnen ließen. */
+  /** Datensätze mit einer Datei, die sich nicht lesen ließ, und Ordner, die sich nicht öffnen ließen; keine Konflikte. */
   invalid: number
 }
 
-export async function checkouts(root: AbsolutePath, git: Git) {
+/** Je Branch sein Ordner; `hidden`: Branches, deren Ordner es gibt, aber hier nicht zu lesen ist. */
+async function worktreesOf(root: AbsolutePath, git: Git) {
   const [raw, known] = await Promise.all([git.workflow.listWorktrees(root), git.nativeFolders.list(root)])
   const available = 'value' in known ? known.value.map((f) => f.path) : [root]
   const entries = 'value' in raw ? parseWorktreeList(raw.value) : undefined
   const branches = new Map<string, AbsolutePath>()
-  for (const entry of entries ?? []) {
-    const path = available.find((p) => p.replaceAll('\\', '/') === entry.path.replaceAll('\\', '/'))
-    if (path && entry.branch && !entry.prunable && !entry.bare) branches.set(entry.branch, path)
+  const hidden = new Set<string>()
+  for (const { path: folder, branch, prunable, bare } of entries ?? []) {
+    if (!branch || prunable || bare) continue
+    const path = available.find((p) => p.replaceAll('\\', '/') === folder.replaceAll('\\', '/'))
+    if (path) branches.set(branch, path)
+    else hidden.add(branch)
   }
-  return branches
+  return { branches, hidden }
+}
+export const checkouts = async (root: AbsolutePath, git: Git) => (await worktreesOf(root, git)).branches
+
+/** Die lesbaren Kopien eines Laufs, je ID; `hidden` wie bei `worktreesOf`. */
+interface Reading {
+  catalog: Catalog
+  copies: Map<string, Source[]>
+  hidden: Set<string>
 }
 
-function addSource(catalog: Catalog, next: Source) {
-  const { id, branch } = next.item
-  const prior = catalog.records.get(id)
-  if (prior) catalog.copied.add(id)
-  const here = branch ? catalog.branches.get(branch) : undefined
-  next.item.worktree = here ?? null
-  if (prior && prior.item.branch !== branch) {
-    catalog.conflicts.add(id)
-    return
-  }
-  if (!prior || here === next.root) {
-    catalog.records.set(id, next)
+/**
+ * Welche von mehreren Kopien gilt (native-pull-requests/33): die im Ordner, der den Branch ausgecheckt hat; ist er nirgends
+ * ausgecheckt, die im geöffneten Ordner. Sonst gilt nur, worin alle gleich sind; `undefined`: Minimap weiß es nicht.
+ */
+function leading(copies: readonly Source[], { catalog, hidden }: Reading): Source | undefined {
+  const { branches, opened } = catalog
+  const [first, ...rest] = copies
+  const named = new Set(copies.map(({ item }) => item.branch))
+  const nowhere = [...named].every((branch) => !branch || !(branches.has(branch) || hidden.has(branch)))
+  const place = nowhere ? opened : first?.item.branch && branches.get(first.item.branch)
+  const leader = nowhere || named.size === 1 ? copies.find(({ root }) => root === place) : undefined
+  return leader ?? (rest.every(({ version }) => version === first?.version) ? first : undefined)
+}
 
-    return
+/** Trägt je ID die geltende Kopie ein, sonst die erste, gesperrt und mit dem Ordner der nächsten, die anders ist. */
+function settle(reading: Reading) {
+  const { catalog, copies } = reading
+  const { records, branches, conflicts, copied, opened } = catalog
+  for (const [id, found] of copies) {
+    found.sort((a, b) => Number(b.root === opened) - Number(a.root === opened) || (a.root < b.root ? -1 : 1))
+    if (found.length > 1) copied.add(id)
+    const leader = leading(found, reading)
+    const source = leader ?? found[0]!
+    const { item, root, path } = source
+    item.worktree = (item.branch && branches.get(item.branch)) || null
+    if (item.damage && root !== opened) item.damage = { ...item.damage, folder: root }
+    records.set(id, source)
+    if (leader) continue
+    conflicts.add(id)
+    const second = found.find(({ version }) => version !== source.version)!
+    item.damage ??= { kind: 'copies', file: path, folder: second.root, ...(root !== opened && { shown: root }) }
   }
-  if (prior.root !== here && prior.version !== next.version) catalog.conflicts.add(id)
 }
 
 /** Der Text einer Datei des Ordners; ein Name, den Minimap nicht öffnet, und ein Ordner sind kein Weg an der Liste vorbei. */
@@ -101,7 +130,7 @@ export async function recordsIn(
   return { items, unread }
 }
 
-async function collect(files: Files, root: AbsolutePath, catalog: Catalog) {
+async function collect(files: Files, root: AbsolutePath, { catalog, copies }: Reading) {
   const list = await files.list(root, directory)
   if ('reason' in list) {
     if (list.reason !== 'missing') catalog.invalid++
@@ -110,7 +139,7 @@ async function collect(files: Files, root: AbsolutePath, catalog: Catalog) {
   for (const file of list) {
     if (!file.name.endsWith('.md')) continue
     const source = await readSource(files, root, file)
-    if (source && 'item' in source) addSource(catalog, source)
+    if (source && 'item' in source) copies.set(source.item.id, [...(copies.get(source.item.id) ?? []), source])
     else if (source) addUnread(catalog, source.unread, root)
   }
 }
@@ -125,33 +154,37 @@ function addUnread({ unread, opened }: Catalog, item: PullRequest, root: Absolut
 }
 
 /** Ließ sich eine zweite Kopie nicht lesen, gilt die lesbare nicht: Sie kann älter sein und etwa eine Kopplung nicht kennen. */
-function joinUnread({ records, unread, conflicts }: Catalog) {
+function joinUnread({ records, unread, conflicts, opened }: Catalog) {
   for (const [id, { item }] of unread) {
-    const readable = records.get(id)?.item
+    const readable = records.get(id)
     if (!readable) continue
     const { unread: _unread, ...damage } = item.damage!
-    readable.damage ??= damage
+    // Der Schaden geht vor: Erst mit der reparierten Datei steht fest, ob zwei Fassungen bleiben.
+    if (!readable.item.damage || readable.item.damage.kind === 'copies')
+      readable.item.damage = { ...damage, ...(readable.root !== opened && { shown: readable.root }) }
     conflicts.add(id)
     unread.delete(id)
   }
 }
 
 export async function scan(files: Files, root: AbsolutePath, git: Git): Promise<Catalog> {
-  const branches = await checkouts(root, git)
+  const { branches, hidden } = await worktreesOf(root, git)
   const catalog: Catalog = {
     ...{ opened: root, records: new Map(), branches, invalid: 0 },
     ...{ conflicts: new Set(), copied: new Set(), unread: new Map() }
   }
   // Erst die geöffnete Arbeitskopie, dann weitere bestätigte Quellen. Keine Pfade aus den Metadaten.
-  await collect(files, root, catalog)
+  const reading: Reading = { catalog, copies: new Map(), hidden }
+  await collect(files, root, reading)
   const others = [...new Set(branches.values())].filter((path) => path !== root)
   for (let i = 0; i < others.length; i += 4)
-    await Promise.all(others.slice(i, i + 4).map((other) => collect(files, other, catalog)))
-  for (const { item, root: folder } of [...catalog.records.values(), ...catalog.unread.values()])
+    await Promise.all(others.slice(i, i + 4).map((other) => collect(files, other, reading)))
+  settle(reading)
+  for (const { item, root: folder } of catalog.unread.values())
     if (item.damage && folder !== root) item.damage = { ...item.damage, folder }
-  joinUnread(catalog)
   // Je Datensatz einmal, auch wenn seine Datei in jeder Arbeitskopie liegt.
-  catalog.invalid += catalog.conflicts.size + catalog.unread.size
+  catalog.invalid += catalog.unread.size
+  joinUnread(catalog)
   return catalog
 }
 

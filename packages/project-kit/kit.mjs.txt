@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 8c61b4cbcd22fd4419b5c446c237875120e99cb32378a95a9c45a7965ba1d7fd
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 48d7775766239b309434ab8b66c1f1e4210faf34be105f8391218f9c8b1b5b23
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -11512,6 +11512,7 @@ const prReasons = [
 	"missing",
 	"invalid",
 	"damaged",
+	"copies",
 	"busy",
 	"offline",
 	"signed-out",
@@ -11554,7 +11555,11 @@ const noteSchema = object({
 	})))
 });
 const optionalText = nullable$1(string());
-/** `folder` nur, wenn die Datei nicht im geöffneten Ordner liegt, sondern in einer anderen Arbeitskopie. */
+/**
+* `folder` nur, wenn die Datei nicht im geöffneten Ordner liegt, sondern in einer anderen Arbeitskopie; bei `copies` der
+* Ordner der zweiten Fassung. `shown`: der Ordner der gezeigten Fassung, wenn eine andere Datei gemeint und es nicht der
+* geöffnete ist.
+*/
 const prDamageSchema = object({
 	kind: picklist([
 		"syntax",
@@ -11566,10 +11571,12 @@ const prDamageSchema = object({
 		"unreadable",
 		"not-valid",
 		"other-id",
-		"newer-version"
+		"newer-version",
+		"copies"
 	]),
 	file: string(),
 	folder: exactOptional(string()),
+	shown: exactOptional(string()),
 	line: exactOptional(number$1()),
 	field: exactOptional(string()),
 	/**

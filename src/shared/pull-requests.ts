@@ -15,6 +15,8 @@ export const prReasons = [
   'invalid',
   /** Der Datensatz hat Fehler im Kopf: Bis die Datei repariert ist, speichert Minimap nichts daran (E290). */
   'damaged',
+  /** Der Datensatz liegt in zwei Fassungen vor, und Minimap weiß nicht, welche gilt (native-pull-requests/33). */
+  'copies',
   'busy',
   'offline',
   'signed-out',
@@ -71,13 +73,20 @@ const prDamageKinds = [
   /** Die ID im Kopf ist nicht die aus dem Dateinamen. */
   'other-id',
   /** Eine Fassung nach denen, die Minimap kennt: Die Datei ist in Ordnung, Minimap zu alt. */
-  'newer-version'
+  'newer-version',
+  /** Kein Schaden: In einem anderen Ordner liegt eine andere Fassung, und keine von beiden geht vor. */
+  'copies'
 ] as const
-/** `folder` nur, wenn die Datei nicht im geöffneten Ordner liegt, sondern in einer anderen Arbeitskopie. */
+/**
+ * `folder` nur, wenn die Datei nicht im geöffneten Ordner liegt, sondern in einer anderen Arbeitskopie; bei `copies` der
+ * Ordner der zweiten Fassung. `shown`: der Ordner der gezeigten Fassung, wenn eine andere Datei gemeint und es nicht der
+ * geöffnete ist.
+ */
 const prDamageSchema = v.object({
   kind: v.picklist(prDamageKinds),
   file: v.string(),
   folder: v.exactOptional(v.string()),
+  shown: v.exactOptional(v.string()),
   line: v.exactOptional(v.number()),
   field: v.exactOptional(v.string()),
   /**
