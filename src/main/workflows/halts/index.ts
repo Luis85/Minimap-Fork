@@ -336,7 +336,10 @@ export function createHalts(parts: Parts) {
     if (!family.length) return { reason: 'missing' }
     if (!family.some((run) => haltOf(run))) return { reason: 'not-halted' }
     const waits = !byHand && now() < (patience.get(root)?.until ?? 0)
-    if (waits || !parts.usable()) return { reason: 'later' }
+    // Ein Fenster braucht nur, wer eine Session weckt; ohne eine löst ein Mensch oder Client den Halt auch so.
+    const asleep = family.some((run) => haltOf(run)?.sessions.length)
+    const able = byHand && !asleep ? parts.settled() : parts.usable()
+    if (waits || !able) return { reason: 'later' }
     await settleLeftovers(root)
     // Ob diese Session endete, ist noch offen: Geweckt wäre sie vielleicht doppelt.
     if (familyOf(root, all() ?? []).some((run) => haltOf(run)?.phase === 'ending')) return { reason: 'later' }

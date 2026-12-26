@@ -173,6 +173,7 @@ export function createEnvironmentRuns(parts: RunParts) {
     const { monitor } = running
     live.set(environment, running)
     const shared = {
+      isOpen: () => isOpen(environment),
       async list(): ReturnType<WorkflowRuns['list']> {
         await monitor.ready
         const result = monitor.list()
@@ -200,7 +201,7 @@ export function createEnvironmentRuns(parts: RunParts) {
         const seen = viewsSeenBy(parts.files, caller, environment)
         return {
           ...shared,
-          ...librarySeenBy(parts.files, caller, environment, monitor),
+          ...librarySeenBy(parts, caller, environment, { ...monitor, repeat: shared.repeat }),
           followRuns: (run) => feeds.runs(seen, run),
           followTriggers: () => feeds.triggers(seen),
           followStack: () => feeds.stack(isOwner(caller))

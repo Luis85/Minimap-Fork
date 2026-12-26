@@ -8,26 +8,12 @@ import {
   workflowsRevoke,
   workflowsSaveSecret
 } from '../../../shared/agent-api/operations/decide-what-workflows-may-do'
-import type { Caller } from '../../../shared/agent-api/caller'
-import type { AbsolutePath } from '../../../shared/brands'
-import type { RunReason } from '../../../shared/contract/workflow-runs'
 import { runRefusal } from '../../../shared/workflows/run-refusal'
-import type { WorkflowRuns } from '../../ports/workflow-runs'
 import { callerScope, type OperationHandler } from '../gate'
-import type { WorkflowRunHandlerParts } from './run-handlers'
+import { askRuns, done, type WorkflowRunHandlerParts } from './ask-runs'
 
-type Answer = { ok: true } | { reason: RunReason }
-
-export function workflowRightsHandlers({ services }: WorkflowRunHandlerParts) {
-  const ask = <T>(
-    { caller, scope: { environment } }: { caller: Caller; scope: { environment: AbsolutePath } },
-    run: (runs: WorkflowRuns) => Promise<T>
-  ) => services.use('workflowRuns', { caller, environment }, run)
-  /** Ein leerer Wert oder der Grund in den Worten der Operation. */
-  const done = <Reason extends string>(
-    operation: { readonly reasons: Readonly<Record<Reason, unknown>> },
-    answer: Answer
-  ) => ('reason' in answer ? { reason: runRefusal(operation, answer.reason) } : { ok: true as const, value: {} })
+export function workflowRightsHandlers(parts: WorkflowRunHandlerParts) {
+  const { ask } = askRuns(parts)
 
   const grant: OperationHandler<typeof workflowsGrant> = {
     scope: callerScope,

@@ -3,13 +3,19 @@
  * Journal und Aktivierungen liegen im Profil, nennen aber Fassungen und Tickets; Wirkungsplan und Belegbasis lesen die
  * Bibliothek.
  */
+import { expect } from 'vitest'
 import type { ServiceViewer } from '../../src/main/ports/environment-services'
 import { createRunFeeds } from '../../src/main/workflow/runs/feeds'
 import { librarySeenBy, viewsSeenBy } from '../../src/main/workflow/runs/library-seen'
 import { WORKFLOW_FOLDER } from '../../src/main/workflows'
-import type { AbsolutePath } from '../../src/shared/brands'
 import type { AgentApiHandlerParts } from '../../src/main/agent-api'
-import { servicesOf } from '../fakes/agent-board'
+import type { Disposable } from '../../src/main/ports/disposable'
+import type { SharedService } from '../../src/main/ports/environment-services'
+import type { WorkflowRuns } from '../../src/main/ports/workflow-runs'
+import type { AbsolutePath } from '../../src/shared/brands'
+import { boardParts, servicesOf } from '../fakes/agent-board'
+import { workflowStores } from '../fakes/workflow-profile'
+import { runServiceOver } from '../support/run-services'
 import { workflowProject } from '../support/workflow-project'
 import type { OperationRow } from './data-folder-operations'
 import { SECRET_NAME, type DataFolderWorld } from './data-folder-world'
@@ -38,7 +44,114 @@ const measured = (id: string) => {
   return {
     list: () => ({ items: [{ run: { runId: 'lauf', review }, usage: [] }] }) as never,
     basis: async () => ({ original: measurement, current: measurement }),
-    preview: async () => ({ reason: 'changed' as const })
+    preview: async () => ({ reason: 'changed' as const }),
+    repeat: async () => ({ runId: 'lauf' })
+  }
+}
+
+/** Der echte Dienst über den Dateien der Welt; `stop` beendet seinen Takt. */
+function startingOver(world: DataFolderWorld, stores = workflowStores()) {
+  const running: Partial<Disposable>[] = []
+  const { create } = runServiceOver(world.files, () => [world.environment], stores).workflowRuns as {
+    create(environment: AbsolutePath): SharedService<WorkflowRuns>
+  }
+  const services = servicesOf({
+    workflowRuns: {
+      create(environment) {
+        const shared = create(environment)
+        running.push(shared)
+        return shared
+      }
+    }
+  })
+  return { services, stop: () => running.forEach((one) => one.dispose?.()) }
+}
+
+/** Eine Fassung im Datenordner: Wer sie nicht sieht, erfährt `changed`, sonst fehlt nur noch die Erteilung. */
+const starts = (gateOver: GateOver, operation: string, step: object = {}): OperationRow => ({
+  files: 'rule',
+  async probe() {
+    const { id, published: file, files } = await workflowProject(SECRET_NAME)
+    return {
+      ...{ stored: files, callers: GATE_CALLERS, situations: NO_LINKS },
+      async call(world, caller) {
+        const input = { id, version: '1', file, ...step }
+        const { services, stop } = startingOver(world)
+        const kind = caller as (typeof GATE_CALLERS)[number]
+        const { answer } = await gateOver(world, { services }).answer(operation, input, kind).finally(stop)
+        return 'reason' in answer && answer.reason === 'denied' ? [answer, SECRET_NAME] : answer
+      }
+    }
+  }
+})
+
+/** Ein Auslöser, der auf eine Entscheidung wartet: Sieht der Dienst seine Fassung nicht, weiß er nichts über sie. */
+const catchingUp = (gateOver: GateOver): OperationRow => ({
+  files: 'rule',
+  async probe() {
+    const { id, published: file, files } = await workflowProject(SECRET_NAME)
+    return {
+      ...{ stored: files, callers: GATE_CALLERS, situations: NO_LINKS },
+      async call(world, caller) {
+        const stores = workflowStores()
+        const { environment } = world
+        const actor = 'human:' + crypto.randomUUID()
+        const trigger = { kind: 'schedule', minutes: 60, missed: 'ask', limit: 1 } as const
+        const waiting = { status: 'waiting', stamp: '', next: 1, missed: 1, nonce: 'n', unattended: true } as const
+        const entry = { id, version: '1', file, actor, environment, trigger, completed: [], keys: ['k'], ...waiting }
+        expect(stores.workflows.triggers.change(() => ({ actor, entries: [entry] }))).toBe('saved')
+        const { services, stop } = startingOver(world, stores)
+        const input = { file, next: 1, decision: 'latest' }
+        const kind = caller as (typeof GATE_CALLERS)[number]
+        const { answer } = await gateOver(world, { services }).answer('workflows.catch-up', input, kind).finally(stop)
+        const read = stores.workflows.triggers.read()
+        const left = 'value' in read ? read.value?.entries[0]?.reason : undefined
+        // Dass ihr Rechte fehlen und der Auslöser aussetzt, weiß nur, wer die Fassung las.
+        return left === 'rights' ? [answer, SECRET_NAME] : answer
+      }
+    }
+  }
+})
+
+/** Das Ticket, dessen Prüfung jemand wiederholt, liegt im Datenordner. */
+const repeating = (gateOver: GateOver): OperationRow => ({
+  files: 'rule',
+  probe: () => ({
+    stored: { [TICKET]: SECRET_NAME },
+    callers: GATE_CALLERS,
+    async call(world, caller) {
+      const { board } = boardParts(world.files)
+      const seen = { files: world.files, board }
+      const services = servicesOf({
+        workflowRuns: {
+          create: (environment) => ({
+            for: (viewer) =>
+              ({ isOpen: () => true, ...librarySeenBy(seen, viewer, environment, measured('review')) }) as never
+          })
+        }
+      })
+      const { answer } = await gateOver(world, { services }).answer(
+        'workflows.repeat',
+        { path: world.entry(TICKET), hash: 'h', index: 0, head, id: 'review', version: '1' },
+        caller as (typeof GATE_CALLERS)[number]
+      )
+      return 'value' in answer ? [answer, SECRET_NAME] : answer
+    }
+  })
+})
+
+/** Steuern liest und schreibt nur das Laufjournal im Profil; diesen Lauf gibt es dort nicht. */
+const steered = () => {
+  const lauf = { runId: 'lauf', sequence: 1 }
+  const none = (more: object = {}) => ({ files: 'none' as const, input: { ...lauf, ...more } })
+  return {
+    ...{ 'workflows.pause': none(), 'workflows.resume': none(), 'workflows.stop': none() },
+    ...{ 'workflows.cancel': none(), 'workflows.restart': none(), 'workflows.fork': none() },
+    'workflows.compensate': none({ targetId: 'zurueck' }),
+    'workflows.answer': none({ invocationId: 1, questionId: 'frage', answer: 'accept' }),
+    'workflows.retry': none({ invocationId: 1 }),
+    'workflows.reconcile': none({ invocationId: 1, outcome: 'completed' }),
+    'workflows.intercept': none({ skip: 'wache' })
   }
 }
 
@@ -100,6 +213,14 @@ export const workflowRunRows = (gateOver: GateOver) =>
     'workflows.revoke': { files: 'none', input: { file: 'Review.bpmn' } },
     'workflows.save-secret': { files: 'none', input: { name: 'registry', value: 'geheim' } },
     'workflows.activate': { files: 'human' },
+    'workflows.start': starts(gateOver, 'workflows.start'),
+    'workflows.repeat': repeating(gateOver),
+    'workflows.test-service': starts(gateOver, 'workflows.test-service', {
+      ...{ nodeId: 'step', runId: 'probe', confirmed: true }
+    }),
+    'workflows.catch-up': catchingUp(gateOver),
+    'workflows.deactivate': { files: 'none', input: { file: 'Review.bpmn' } },
+    ...steered(),
     'workflows.run-basis': {
       files: 'rule',
       async probe() {
@@ -110,7 +231,7 @@ export const workflowRunRows = (gateOver: GateOver) =>
             const services = servicesOf({
               workflowRuns: {
                 create: (environment) => ({
-                  for: (viewer) => librarySeenBy(world.files, viewer, environment, measured(id)) as never
+                  for: (viewer) => librarySeenBy(world, viewer, environment, measured(id)) as never
                 })
               }
             })

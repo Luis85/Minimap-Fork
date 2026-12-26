@@ -43,7 +43,7 @@ import { fakeWindowCapture } from '../fakes/window-capture'
 import { workflowStores } from '../fakes/workflow-profile'
 import { SECRET_NAME, SECRET_TEXT, type DataFolderWorld } from './data-folder-world'
 import { boardParts, boardServicesOver, servicesOf } from '../fakes/agent-board'
-import { runServiceOver } from '../support/run-services'
+import { readyRunServiceOver } from '../support/run-services'
 import { firstOf } from '../support/stream-reader'
 import { isStream } from '../../src/shared/agent-api/define-operation'
 import { codex, ownAgent } from '../support/agent-api-example'
@@ -114,7 +114,7 @@ export function gateOver({ environment, files }: GateWorld, more: Partial<AgentA
         platform: pathPlatform
       },
       catalog: { available: () => KERNEL_OPERATIONS },
-      services: servicesOf({ ...boardServicesOver(boardParts(files)), ...runServiceOver(files) }),
+      services: servicesOf({ ...boardServicesOver(boardParts(files)), ...readyRunServiceOver(files) }),
       grants: createGrantJournal({
         file: memoryGrantJournalFile(),
         now: () => 1_000,
@@ -320,7 +320,7 @@ export const KERNEL_ROWS: Readonly<Record<string, OperationRow>> = {
 }
 
 /** Wie das Tor einen Aufruf ohne Dateien annimmt, auch wenn er nichts findet: mit diesen Gründen. */
-export const ANSWERED = ['not-found', 'no-previous-view', 'not-loaded', 'unknown-client', 'no-request']
+export const ANSWERED = ['not-found', 'missing', 'no-previous-view', 'not-loaded', 'unknown-client', 'no-request']
 
 const window = fakePage(1)
 const host = fakeConnection('extension-host-1', 'extension-host')

@@ -87,6 +87,8 @@ export function haltHarness(directory: string, tasks: WorkflowNode[] = [promptNo
     /** Seit wann das Label gesetzt ist; ohne Wert fehlt es. */
     labelled: undefined as number | undefined,
     owns: true,
+    /** Ein Fenster zeigt die Umgebung. */
+    shown: true,
     /** Die Anbieter sind nach dem Start der App noch nicht geprüft. */
     checking: false,
     sessions: new Map<string, SessionStanding>(),
@@ -182,7 +184,7 @@ export function haltHarness(directory: string, tasks: WorkflowNode[] = [promptNo
       facts: () => facts,
       unattended: () => true,
       owns: () => world.owns,
-      windows: windowsOf(() => page),
+      windows: windowsOf(() => (world.shown ? page : undefined)),
       checking: () => world.checking,
       lane,
       haltSessions: sessions,

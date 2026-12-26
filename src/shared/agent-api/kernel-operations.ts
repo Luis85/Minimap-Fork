@@ -4,7 +4,7 @@
  * `open.*`, `go.back` und `view.highlight` (agenten-zugriff/10), das ECS mit `ecs.*` (studio-ecs/33, 35),
  * „Einen Autopiloten vorschlagen“ mit `autopilots.*` (workflows/78), „Sehen, wie es dem Kern geht“ mit `core.status`
  * (agenten-zugriff/34), „Herausfinden, was Minimap kann“ mit `catalog.*` (agenten-zugriff/39), „Mit dem Board arbeiten“ mit
- * `board.*` (workflow-board/67), „Dem Board folgen“ und „Etwas am Board nachschlagen“ ebenso (workflow-board/71), „Die Prüfung eines Tickets lesen“ auch (workflow-board/79), „Ein Ticket ändern“ auch (workflow-board/72), „Ein Feature ändern“ auch (workflow-board/80), „Das Board einrichten“ auch (workflow-board/81), „Die Workflows eines Projekts lesen“ mit `workflows.*` (workflow-board/73), „Die Workflow-Läufe lesen“ (workflow-board/88) und „Entscheiden, was Workflows dürfen“ (workflow-board/89) ebenso,
+ * `board.*` (workflow-board/67), „Dem Board folgen“ und „Etwas am Board nachschlagen“ ebenso (workflow-board/71), „Die Prüfung eines Tickets lesen“ auch (workflow-board/79), „Ein Ticket ändern“ auch (workflow-board/72), „Ein Feature ändern“ auch (workflow-board/80), „Das Board einrichten“ auch (workflow-board/81), „Die Workflows eines Projekts lesen“ mit `workflows.*` (workflow-board/73), „Die Workflow-Läufe lesen“ (workflow-board/88) und „Entscheiden, was Workflows dürfen“ (workflow-board/89) ebenso, auch „Einen Workflow starten“ (workflow-board/90) und „Einen Workflow-Lauf steuern“ (workflow-board/91),
  * „Sehen, wer Zugriff hat“ mit `access.journal` (agenten-zugriff/45),
  * „Entscheiden, wer Zugriff hat“ mit `access.grant`, `access.pre-grant` und `client-tokens.*` (agenten-zugriff/44). Den
  * Ereignissen seines Ordners folgt ein Aufrufer mit `events.subscribe` (agenten-zugriff/42). Den Handler je Operation verlangt das Register im Hauptprozess (`src/main/agent-api/handlers.ts`) beim Übersetzen.
@@ -116,6 +116,26 @@ import {
   workflowsWatchStack,
   workflowsWatchTriggers
 } from './operations/read-the-workflow-runs'
+import {
+  workflowsCatchUp,
+  workflowsDeactivate,
+  workflowsRepeat,
+  workflowsStart,
+  workflowsTestService
+} from './operations/start-a-workflow'
+import {
+  workflowsAnswer,
+  workflowsCancel,
+  workflowsCompensate,
+  workflowsFork,
+  workflowsIntercept,
+  workflowsPause,
+  workflowsReconcile,
+  workflowsRestart,
+  workflowsResume,
+  workflowsRetry,
+  workflowsStop
+} from './operations/steer-a-workflow-run'
 import { boardCreateTicket, boardMoveTicket, boardShow } from './operations/work-with-the-board'
 
 /** Die Reihenfolge ist die von `tools/list`. */
@@ -211,6 +231,22 @@ export const KERNEL_OPERATIONS = [
   workflowsRevoke,
   workflowsSaveSecret,
   workflowsActivate,
+  workflowsStart,
+  workflowsRepeat,
+  workflowsTestService,
+  workflowsDeactivate,
+  workflowsCatchUp,
+  workflowsPause,
+  workflowsResume,
+  workflowsStop,
+  workflowsCancel,
+  workflowsRestart,
+  workflowsFork,
+  workflowsCompensate,
+  workflowsAnswer,
+  workflowsRetry,
+  workflowsReconcile,
+  workflowsIntercept,
   accessJournal,
   accessGrant,
   accessPreGrant,

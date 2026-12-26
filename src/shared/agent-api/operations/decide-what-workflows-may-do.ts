@@ -7,6 +7,7 @@
 import * as v from 'valibot'
 import { runActivation, runGrant, runKey, secretToSave } from '../../contract/workflow-runs'
 import { defineOperation } from '../define-operation'
+import { planReasons } from '../workflow-run-reasons'
 
 /** Was die vier gemeinsam haben. */
 const decision = {
@@ -20,15 +21,6 @@ const decision = {
 const done = v.strictObject({})
 const FOR_THE_HUMAN = 'For the human only, in the Minimap window: '
 
-/** Warum es für eine Fassung keinen Wirkungsplan gibt oder das Register nicht zu schreiben ist. */
-const planReasons = {
-  unavailable: 'other',
-  changed: 'conflict',
-  denied: 'other',
-  profile: 'other',
-  target: 'other',
-  sensitive: 'other'
-} as const
 /** Warum das Laufjournal nicht weiterhilft. */
 const journalReasons = { missing: 'absent', conflict: 'conflict', corrupt: 'other' } as const
 

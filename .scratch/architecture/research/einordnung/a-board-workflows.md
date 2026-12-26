@@ -369,3 +369,16 @@ Stand: 26. Dezember 2026 (workflow-board/81), vor dem Bau am Dienst gelesen (`sr
 | `workflow.seedTemplates` | `board.seed-templates`; im Profil `board.seed-local-templates`, nur der Mensch | – |
 
 `workflow.setIndependentReview` bleibt bei workflow-board/86 (E132). Alle Anfragen des Fensters behalten Kennung und Form und fragen diese Operationen am Tor.
+
+## Nachtrag: Umzug der Gruppe B10, starten und steuern
+
+Stand: 26. Dezember 2026 (workflow-board/90 und 91). Am Dienst bestätigt: Jede Zeile ist schreibend mit `control`, Antwortform Ergebnis. Den Stand danach zeigen die Ströme `workflows.watch-runs` und `workflows.watch-triggers`.
+
+| Eintrag | Operation | Was abweicht |
+| --- | --- | --- |
+| `workflowRuns.start` | `workflows.start` | War „offen“. Nimmt nur Kennung, Fassung, Datei und Eingaben; ohne Erteilung `denied`. |
+| `workflowRuns.repeat` | `workflows.repeat` | – |
+| `workflowRuns.testService` | `workflows.test-service` | War „nur Mensch“. Das Erteilen ist abgetrennt (E123); `confirmed: true` bleibt Pflicht, und den Lauf gibt es nur unter der Kennung aus `workflows.grant`. |
+| `workflowRuns.deactivate` | `workflows.deactivate` | – |
+| `workflowRuns.catchUp` | `workflows.catch-up` | – |
+| `workflowRuns.control` | `workflows.pause`, `workflows.resume`, `workflows.stop`, `workflows.cancel`, `workflows.restart`, `workflows.fork`, `workflows.compensate`, `workflows.answer`, `workflows.retry`, `workflows.reconcile`, `workflows.intercept` | War „offen“. Je Art eine (E116); `authorize` liegt bei `workflows.grant`. |

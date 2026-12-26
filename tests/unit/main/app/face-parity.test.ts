@@ -17,6 +17,7 @@ import {
   createSessionTokens,
   type AgentApiGate
 } from '@src/main/agent-api'
+import type { EnvironmentFiles } from '@src/main/ports/environment-files'
 import { createEcsModel } from '@src/main/studio'
 import type { GrantLevel } from '@src/shared/agent-api/access'
 import { SESSION_AGENT_ID } from '@src/shared/agent-api/caller-tokens'
@@ -181,6 +182,26 @@ const examples: Record<Id, readonly [Input, ...Input[]]> = {
   'workflows.revoke': [{ file: WORKFLOWS.published }],
   'workflows.save-secret': [{ name: 'registry', value: 'geheim' }],
   'workflows.activate': [{ plan: { id: 'review', version: '1', file: 'Review.bpmn', permissions: [] }, values: {} }],
+  'workflows.start': [{ id: 'review', version: '1', file: 'Review.bpmn', values: { go: true } }],
+  'workflows.repeat': [
+    { path: '.scratch/a/issues/01-a.md', hash: 'h', index: 0, head: 'a'.repeat(40), id: 'review', version: '1' }
+  ],
+  'workflows.test-service': [
+    { id: 'review', version: '1', file: 'Review.bpmn', nodeId: 'eins', runId: 'probe', confirmed: true }
+  ],
+  'workflows.deactivate': [{ file: 'Review.bpmn' }],
+  'workflows.catch-up': [{ file: 'Review.bpmn', next: 1, decision: 'latest' }],
+  'workflows.pause': [{ runId: 'lauf', sequence: 1 }],
+  'workflows.resume': [{ runId: 'lauf', sequence: 1 }],
+  'workflows.stop': [{ runId: 'lauf', sequence: 1 }],
+  'workflows.cancel': [{ runId: 'lauf', sequence: 1 }],
+  'workflows.restart': [{ runId: 'lauf', sequence: 1 }],
+  'workflows.fork': [{ runId: 'lauf', sequence: 1 }],
+  'workflows.compensate': [{ runId: 'lauf', sequence: 1, targetId: 'zurueck' }],
+  'workflows.answer': [{ runId: 'lauf', sequence: 1, invocationId: 1, questionId: 'frage', answer: 'accept' }],
+  'workflows.retry': [{ runId: 'lauf', sequence: 1, invocationId: 1 }],
+  'workflows.reconcile': [{ runId: 'lauf', sequence: 1, invocationId: 1, outcome: 'completed' }],
+  'workflows.intercept': [{ runId: 'lauf', sequence: 1, skip: 'wache' }],
   'access.journal': [{ limit: 5 }],
   'access.grant': [{ holder: { kind: 'client', clientId: 'codex' }, level: 'control', duration: '1h' }],
   'access.pre-grant': [{ holder: { kind: 'agent', agentId: 'minimap' }, level: 'control' }],
@@ -190,6 +211,30 @@ const examples: Record<Id, readonly [Input, ...Input[]]> = {
   'project-kit.preview': [{ action: 'write' }],
   'project-kit.write': [{ token: 'a'.repeat(64), replace: false }],
   'project-kit.remove': [{ token: 'a'.repeat(64), replace: false }]
+}
+/**
+ * Die Workflow-Läufe, deren Dienst jeden Start annimmt: Hier zählt, dass jeder Zugang denselben Wert weitergibt. Was dabei
+ * wirklich geschieht, prüfen `workflow-starts.test.ts` und seine Nachbarn.
+ */
+function begunRuns(files: EnvironmentFiles): ReturnType<typeof runServiceOver> {
+  const { workflowRuns } = runServiceOver(files)
+  const begun = async () => ({ runId: 'lauf' })
+  const done = async () => ({ ok: true as const })
+  return {
+    workflowRuns: {
+      fromOpening: true,
+      create(environment) {
+        const shared = workflowRuns.create(environment)
+        return {
+          ...shared,
+          for: (caller) => ({
+            ...shared.for(caller),
+            ...{ isOpen: () => true, start: begun, repeat: begun, testService: begun, catchUp: done, control: begun }
+          })
+        }
+      }
+    }
+  }
 }
 const cases = CALLS.flatMap(({ id }) => examples[id].map((input) => [id, input] as const))
 /** Nur für den Menschen (agenten-zugriff/44): Über diese Zugänge antwortet sie nie mit einem Wert. */
@@ -249,7 +294,7 @@ async function setup() {
       files,
       services: servicesOf({
         ...boardServicesOver(board),
-        ...runServiceOver(files),
+        ...begunRuns(files),
         projectKit: kitService(files)
       }),
       nameOf: () => 'Codex',

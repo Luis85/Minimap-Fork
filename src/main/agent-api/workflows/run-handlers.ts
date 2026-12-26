@@ -10,27 +10,19 @@ import {
   type workflowsWatchStack,
   type workflowsWatchTriggers
 } from '../../../shared/agent-api/operations/read-the-workflow-runs'
-import type { AbsolutePath } from '../../../shared/brands'
-import type { Caller } from '../../../shared/agent-api/caller'
 import { runRefusal } from '../../../shared/workflows/run-refusal'
-import type { EnvironmentServices, KernelServices } from '../../ports/environment-services'
 import type { WorkflowRuns } from '../../ports/workflow-runs'
 import { callerScope, type OperationHandler, type StreamHandler } from '../gate'
+import { askRuns, type RunCall, type WorkflowRunHandlerParts } from './ask-runs'
 
-export interface WorkflowRunHandlerParts {
-  services: EnvironmentServices<Pick<KernelServices, 'workflowRuns'>>
-}
-
-export function workflowRunHandlers({ services }: WorkflowRunHandlerParts) {
-  type Asked = { caller: Caller; scope: { environment: AbsolutePath } }
-  const ask = <T>({ caller, scope: { environment } }: Asked, run: (runs: WorkflowRuns) => Promise<T>) =>
-    services.use('workflowRuns', { caller, environment }, run)
+export function workflowRunHandlers(parts: WorkflowRunHandlerParts) {
+  const { ask } = askRuns(parts)
   /** Ein Strom des Dienstes, der ihn hält, bis der Aufruf endet. */
   async function follow<Stream>(
-    { caller, signal, scope: { environment } }: Asked & { signal: AbortSignal },
+    { caller, signal, scope: { environment } }: RunCall & { signal: AbortSignal },
     pick: (runs: WorkflowRuns) => Stream
   ) {
-    const runs = services.until(signal, 'workflowRuns', { caller, environment })
+    const runs = parts.services.until(signal, 'workflowRuns', { caller, environment })
     return 'reason' in runs ? runs : pick(runs)
   }
 

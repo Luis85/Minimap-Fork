@@ -4,20 +4,15 @@
  */
 import { describe, expect, it, vi } from 'vitest'
 import type { EnvironmentServices } from '@src/main/ports/environment-services'
-import { createBoard } from '@src/main/workflow'
 import { createWorkflowLibrary } from '@src/main/workflows'
-import type { BoardState } from '@src/main/workflow/board'
 import type { GrantLevel } from '@src/shared/agent-api/access'
 import * as reading from '@src/shared/agent-api/operations/read-the-workflow-runs'
 import { targets } from '@src/shared/provider-settings'
-import { readCheckPlan } from '@src/shared/workflow/check-plan'
-import type { WorkflowDefinition } from '@src/shared/workflows/model'
-import { sha256OfText } from '@src/main/adapters/node-hash'
-import { fakeFileWatcher } from '@tests/fakes/file-watcher'
 import { activateGranted } from '@tests/support/granted-runs'
 import { boardFaces } from '@tests/support/board-faces'
 import { gateOfBoard } from '@tests/support/window-operations'
 import { readStream } from '@tests/support/stream-reader'
+import { checkedWorld } from '../workflow/runs/checked-world.testutil'
 import { ok, root, runsWorld, service, workflow } from '../workflow/runs/runs-harness'
 
 const everyHour = { kind: 'schedule', minutes: 60, missed: 'latest', limit: 1 }
@@ -126,43 +121,12 @@ it('die Anbieter, mit denen ein Auftrag starten kann, kommen aus dem Dienst der 
 })
 
 it('die Belegbasis eines geprüften Laufs ist für Fenster und CLI dieselbe', async () => {
-  const path = '.scratch/a/issues/01-a.md'
-  const text =
-    '---\nstage: verify\n---\n\n# 01: A\n\n**Type:** task\n\n**Status:** ready-for-agent\n\n## Abnahmekriterien\n\n- [x] Baut\n  - Prüfung: standard · Bau · workflow:bauen@v1\n'
-  const head = 'a'.repeat(40)
-  // Eine Regel ohne Auftrag; der Schritt dahinter gibt der Fassung ein Recht, das jemand erteilen kann.
-  const box = { x: 0, y: 0, width: 40, height: 30 }
-  const rule: WorkflowDefinition = {
-    ...{ id: 'bauen', name: 'Bauen', lanes: [] },
-    settings: { startFields: [{ name: 'go', type: 'boolean', default: true }] },
-    nodes: [
-      { ...box, id: 'start', kind: 'start' },
-      { ...box, id: 'wahl', kind: 'exclusive' },
-      { ...box, id: 'ende', kind: 'end' },
-      { ...box, id: 'mensch', kind: 'human', settings: { completion: 'confirmation' } }
-    ],
-    flows: [
-      { id: 'eins', sourceId: 'start', targetId: 'wahl' },
-      { id: 'zwei', sourceId: 'wahl', targetId: 'ende', condition: 'start.go == true' },
-      { id: 'sonst', sourceId: 'wahl', targetId: 'mensch' },
-      { id: 'drei', sourceId: 'mensch', targetId: 'ende' }
-    ]
-  }
-  const git = { workflow: { head: async () => ({ value: head }) }, review: { head: async () => ({ value: head }) } }
-  const made = await runsWorld(rule, { [path]: text }, (files) => {
-    const board = createBoard({ files, watcher: fakeFileWatcher(), log: { error: vi.fn() } })
-    const plans = [readCheckPlan('standard · Bau · workflow:bauen@v1')]
-    board.state.assignments = { read: () => ({ criteria: ['Baut'], plans }) } as unknown as NonNullable<
-      BoardState['assignments']
-    >
-    return { board, git }
-  })
+  const made = await checkedWorld()
   await made.begin()
-  const input = { path, hash: sha256OfText(text), index: 0, head, id: 'bauen', version: 'v1' }
-  const { runId } = ok(await made.app.ask(root, (runs) => runs.repeat(input)))
+  const { runId } = ok(await made.app.ask(root, (runs) => runs.repeat(made.check)))
   const { window, cli } = await boardFaces(made.app.services as unknown as EnvironmentServices, 'see', root)
   const shown = await window('workflows.run-basis', { runId, head: 'b'.repeat(40) })
-  expect(shown).toMatchObject({ basis: { original: { commit: head }, current: { commit: 'b'.repeat(40) } } })
+  expect(shown).toMatchObject({ basis: { original: { commit: made.check.head }, current: { commit: 'b'.repeat(40) } } })
   expect(await cli('workflows.run-basis', { runId, head: 'b'.repeat(40) })).toEqual(shown)
 })
 

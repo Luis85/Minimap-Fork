@@ -14,8 +14,8 @@ import type {
   CalledWorkflow,
   RunControl,
   RunGrant,
-  RunStart,
-  MonitoredRun
+  MonitoredRun,
+  VersionStart
 } from '../../../shared/contract/workflow-runs'
 import type { EffectPlan } from '../../../shared/workflows/effects'
 import { inputs } from './inputs'
@@ -158,7 +158,7 @@ export function createRunMonitor(given: MonitorParts) {
   }
 
   /** Startet, was jemand erteilt hat. Ist das Register nicht lesbar, gilt nichts als erteilt (E136). */
-  async function start(input: RunStart): Promise<Changed> {
+  async function start(input: VersionStart): Promise<Changed> {
     if (!policy.readable()) return { reason: 'denied' }
     const { id, version } = input.plan
     const ready = await preview({ id, version, file: input.plan.file })
@@ -223,6 +223,8 @@ export function createRunMonitor(given: MonitorParts) {
   }
 
   async function control(input: RunControl): Promise<Changed> {
+    // In einer Umgebung, die nicht offen ist, entsteht der Monitor für diesen Aufruf: Geheimnisse entschlüsseln noch.
+    await ready
     // Ein neuer Monitor hält die Läufe inzwischen; hier erreichte ein Stoppen ihre Aufträge nicht.
     if (lifetime.ended()) return { reason: 'changed' }
     if (!secrets.available()) return { reason: 'unavailable' }

@@ -13,6 +13,8 @@ import { boardWatchHandlers } from '@src/main/agent-api/board/watch-handlers'
 import { workflowReadingHandlers } from '@src/main/agent-api/workflows/reading-handlers'
 import { workflowRightsHandlers } from '@src/main/agent-api/workflows/rights-handlers'
 import { workflowRunHandlers } from '@src/main/agent-api/workflows/run-handlers'
+import { workflowStartHandlers } from '@src/main/agent-api/workflows/start-handlers'
+import { workflowSteerHandlers } from '@src/main/agent-api/workflows/steer-handlers'
 import type { AccessRegister } from '@src/main/agent-api'
 import type { AgentOperationParts } from '@src/main/ipc/routes/agent-operations'
 import type { EnvironmentServices } from '@src/main/ports/environment-services'
@@ -24,6 +26,8 @@ import * as review from '@src/shared/agent-api/operations/read-the-review'
 import * as runs from '@src/shared/agent-api/operations/read-the-workflow-runs'
 import * as workflows from '@src/shared/agent-api/operations/read-the-workflows'
 import * as setUp from '@src/shared/agent-api/operations/set-up-the-board'
+import * as starts from '@src/shared/agent-api/operations/start-a-workflow'
+import * as steer from '@src/shared/agent-api/operations/steer-a-workflow-run'
 import * as watch from '@src/shared/agent-api/operations/watch-the-board'
 import * as work from '@src/shared/agent-api/operations/work-with-the-board'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
@@ -50,7 +54,12 @@ const operations = [
   ...[workflows.workflowsInspect, workflows.workflowsExportFile, workflows.workflowsSkillState],
   ...[runs.workflowsWatchRuns, runs.workflowsWatchTriggers, runs.workflowsWatchStack],
   ...[runs.workflowsStartableAgents, runs.workflowsEffectPlan, runs.workflowsRunBasis],
-  ...[rights.workflowsGrant, rights.workflowsRevoke, rights.workflowsSaveSecret, rights.workflowsActivate]
+  ...[rights.workflowsGrant, rights.workflowsRevoke, rights.workflowsSaveSecret, rights.workflowsActivate],
+  ...[starts.workflowsStart, starts.workflowsRepeat, starts.workflowsTestService],
+  ...[starts.workflowsDeactivate, starts.workflowsCatchUp],
+  ...[steer.workflowsPause, steer.workflowsResume, steer.workflowsStop, steer.workflowsCancel],
+  ...[steer.workflowsRestart, steer.workflowsFork, steer.workflowsCompensate, steer.workflowsAnswer],
+  ...[steer.workflowsRetry, steer.workflowsReconcile, steer.workflowsIntercept]
 ] as const
 
 /** Das Tor über diesen Diensten; ohne Register hat jeder jede Stufe. */
@@ -74,7 +83,9 @@ export function gateOfBoard(
       ...boardReviewHandlers({ services }),
       ...workflowReadingHandlers({ services }),
       ...workflowRunHandlers({ services }),
-      ...workflowRightsHandlers({ services })
+      ...workflowRightsHandlers({ services }),
+      ...workflowStartHandlers({ services }),
+      ...workflowSteerHandlers({ services })
     },
     access
   })

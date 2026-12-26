@@ -265,6 +265,23 @@ describe('Fortsetzen', () => {
     context.world.now += MINUTE
     expect(await context.resume()).toEqual({ state: 'resumed' })
   })
+  it('ohne Fenster löst „Fortsetzen“ nur einen Halt, für den keine Session zu wecken ist (workflow-board/91)', async () => {
+    const byHand = async (context: ReturnType<typeof haltHarness>) => {
+      await context.halt()
+      context.world.shown = false
+      const { runId, checkpoints } = context.run()
+      return context.monitor.control({ kind: 'resume', runId, sequence: checkpoints.length })
+    }
+    const asleep = await working()
+    expect(await byHand(asleep)).toEqual({ reason: 'unavailable' })
+    expect(asleep.sessions.wake).not.toHaveBeenCalled()
+    expect(asleep.monitor.halts.list()).toMatchObject([{ sessions: ['s1'] }])
+    const timed = haltHarness(join(directory, 'zweite'), [timerNode, promptNode()])
+    await timed.begin(0)
+    await timed.waits()
+    expect(await byHand(timed)).toEqual({ runId: timed.run().runId })
+    expect(timed.monitor.halts.list()).toEqual([])
+  })
   it('weckt nichts mehr, wenn der Lauf im Halt beendet wurde', async () => {
     const context = await working()
     await context.halt()
