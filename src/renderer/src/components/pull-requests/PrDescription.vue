@@ -4,6 +4,7 @@ import { usePrChange } from '../../composables/use-pr-change'
 import { usePullRequestsStore } from '../../stores/pull-requests'
 import PrProblem from './PrProblem.vue'
 import PrEditConflict from './PrEditConflict.vue'
+import PrEditNotice from './PrEditNotice.vue'
 import { computed } from 'vue'
 import { focusNextEdit, usePrEdits } from '../../composables/use-pr-edits'
 import { usePrEditsStore } from '../../stores/pr-edits'
@@ -20,7 +21,7 @@ const description = computed(() => (props.pr.local ? undefined : store.inspectio
 const busy = computed(() => store.saving || store.loading)
 const fields = ['title', 'description', 'tickets'] as const
 const drafts = usePrEditsStore()
-const { value, input, inConflict, save: saveEdits } = usePrEdits(() => props.pr, change)
+const { value, input, save: saveEdits } = usePrEdits(() => props.pr, change)
 const editing = computed(() => drafts.isOpen(props.pr.id))
 const texts = computed(() => ({ title: value('title'), source: value('description'), tickets: value('tickets') }))
 const type = (field: PrField, event: Event) =>
@@ -55,7 +56,7 @@ async function save({ currentTarget }: Event) {
     <PrEditConflict :pr="pr" field="description" :label="m.description" @chosen="focusNextEdit" />
     <label>{{ m.tickets }}<textarea rows="3" :value="texts.tickets" @input="type('tickets', $event)" /></label>
     <PrEditConflict :pr="pr" field="tickets" :label="m.tickets" @chosen="focusNextEdit" />
-    <p v-if="inConflict(fields)" class="pr-warning" role="alert">{{ t.prEdits.changed }}</p>
+    <PrEditNotice :pr="pr" :fields="fields" />
     <button class="button primary" :disabled="busy || !texts.title.trim()">{{ m.save }}</button>
     <button type="button" class="button" @click="cancel">{{ m.cancel }}</button>
     <PrProblem :reason="problem" />

@@ -21,12 +21,10 @@ export function usePrEdits(pr: () => PullRequest, change: (action: PrAction) => 
   const store = usePrEditsStore()
   const value = (field: PrField) => editedValue(store.editsOf(pr().id), field, pr())
   const input = (field: PrField, to: string) => store.input(pr(), field, to)
-  const inConflict = (fields: readonly PrField[]) =>
-    fields.some((field) => conflictOf(store.editsOf(pr().id), field, pr()))
 
   async function save(fields: readonly PrField[], action: PrAction, form: Element | null): Promise<boolean> {
     const { id } = pr()
-    if (inConflict(fields)) {
+    if (fields.some((field) => conflictOf(store.editsOf(id), field, pr()))) {
       await focusNextEdit(form)
       return false
     }
@@ -36,5 +34,5 @@ export function usePrEdits(pr: () => PullRequest, change: (action: PrAction) => 
     store.saved(id, sent)
     return true
   }
-  return { value, input, inConflict, save }
+  return { value, input, save }
 }

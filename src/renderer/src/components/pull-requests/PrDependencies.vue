@@ -5,6 +5,7 @@ import { usePrChange } from '../../composables/use-pr-change'
 import { usePullRequestsStore } from '../../stores/pull-requests'
 import PrProblem from './PrProblem.vue'
 import PrEditConflict from './PrEditConflict.vue'
+import PrEditNotice from './PrEditNotice.vue'
 import { focusNextEdit, usePrEdits } from '../../composables/use-pr-edits'
 import { entriesOf, sameValue } from '../../pull-requests/edits'
 import type { PullRequest } from '../../../../shared/pull-requests'
@@ -17,7 +18,7 @@ const messages = usePrMessages()
 const words = computed(() => messages.value.prDependencies)
 const store = usePullRequestsStore()
 const { problem, change } = usePrChange()
-const { value, input, inConflict, save } = usePrEdits(() => props.pr, change)
+const { value, input, save } = usePrEdits(() => props.pr, change)
 const base = computed({ get: () => value('base'), set: (text) => input('base', text) })
 const refs = computed({ get: () => value('blockers'), set: (text) => input('blockers', text) })
 const options = ref<string[]>([])
@@ -87,7 +88,7 @@ async function apply(request: PrDependency, { currentTarget }: Event) {
       </button>
       <button class="button" :disabled="forbidBase">{{ words.change }}</button>
       <PrEditConflict :pr="pr" field="base" :label="words.base" @chosen="focusNextEdit" />
-      <p v-if="inConflict(['base'])" class="pr-warning" role="alert">{{ messages.prEdits.changed }}</p>
+      <PrEditNotice :pr="pr" :fields="['base']" />
       <PrProblem :reason="reasonAt('retarget')" />
     </form>
     <form @submit.prevent="apply(blockers, $event)">
@@ -96,7 +97,7 @@ async function apply(request: PrDependency, { currentTarget }: Event) {
         }}<textarea :value="refs" @input="refs = ($event.target as HTMLTextAreaElement).value" rows="3" />
       </label>
       <PrEditConflict :pr="pr" field="blockers" :label="words.refs" @chosen="focusNextEdit" />
-      <p v-if="inConflict(['blockers'])" class="pr-warning" role="alert">{{ messages.prEdits.changed }}</p>
+      <PrEditNotice :pr="pr" :fields="['blockers']" />
       <button class="button" :disabled="forbidRefs">
         {{ words.apply }}
       </button>
