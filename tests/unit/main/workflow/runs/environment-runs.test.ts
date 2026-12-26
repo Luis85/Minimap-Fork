@@ -100,10 +100,7 @@ describe('Prüfläufe im Hintergrund', () => {
       review: { head: async () => ({ value: head }) }
     }
     const world = await runsWorld(workflow([service('eins')]), { [path]: text('build') }, (files) => {
-      const scopeOf = () => {
-        throw new Error('Kein Fenster zeigt dieses Board.')
-      }
-      const board = createBoard({ files, watcher, scopeOf, log: { error: vi.fn() } })
+      const board = createBoard({ files, watcher, log: { error: vi.fn() } })
       const plans = [readCheckPlan('standard · Bau · workflow:bauen@v1')]
       board.state.assignments = { read: () => ({ criteria: ['Baut'], plans }) } as unknown as NonNullable<
         BoardState['assignments']
