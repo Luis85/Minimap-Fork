@@ -196,7 +196,13 @@ it('zeigt Werkzeugdaten keinem Halter und die Freigabe nur extern mit Steuern', 
   })
   const read = async (caller: typeof codex | typeof ownAgent) =>
     firstOf((signal) =>
-      gate.subscribe({ operation: 'sessions.timeline', caller, signal, folder: U, input: { session: 's1' } })
+      gate.subscribe({
+        operation: 'sessions.timeline',
+        caller,
+        signal,
+        folder: U,
+        input: { session: 's1', details: true }
+      })
     )
   const limited = {
     snapshot: {

@@ -229,7 +229,7 @@ export function turnHandlers(parts?: SessionReaders) {
       const result = await find(caller, input.session)
       if ('reason' in result) return result
       const { item, native } = result
-      const details = input.details && !hasHolder(caller)
+      const details = input.details && isOwner(caller)
       let serial = item.snapshot.sequence
       if (!details && input.after > item.snapshot.sequence) return stale
       function pending() {
