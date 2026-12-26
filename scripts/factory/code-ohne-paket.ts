@@ -10,13 +10,13 @@ interface Commit {
   subject: string
   /** Bei einem Merge zuerst der Stand, in den er mergt. */
   parents: readonly string[]
-  /** Er ändert höchstens Markdown und Tests. */
+  /** Er ändert höchstens Dokumente und Tests. */
   isHarmless: boolean
 }
 
 /**
  * Ob ein Merge nichts Eigenes bringt und nur einen Stand hereinholt, zu dem `isKnown` ja sagt: Git mergt dafür noch einmal und
- * vergleicht den Baum.
+ * vergleicht den Baum. `into` ist der Stand, in den er mergt.
  */
 export type FetchesOnly = (hash: string, isKnown: (from: string, into: string) => boolean) => boolean
 
@@ -43,30 +43,46 @@ interface Cut {
   fetchesOnly: FetchesOnly
   /** Stände, in denen alles geprüft ist: die Basis und jedes „frei“ für einen ganzen Schnitt. */
   settled: readonly string[]
-  /** Commits, zu denen ein Paket eingetragen ist oder die ein „frei“ nennt. */
-  entered: ReadonlySet<string>
   isOwned: (hash: string) => boolean
 }
 
-/**
- * Die Commits auf der Linie des Schnitts, die mehr als Markdown und Tests ändern und zu keinem Paket gehören. Was in einem gemergten
- * Branch steckt, vertritt der Merge. Er zählt nicht, wenn er nur hereinholt, was schon geprüft ist.
- */
-export function codeWithoutPackage(cut: Cut): Commit[] {
-  const { git, commit, changes, fetchesOnly, settled, entered, isOwned } = cut
-  const settledOut = settled.map((one) => `^${one}`)
-  const open = new Set(git.lines('rev-list', commit, ...settledOut))
-  const line = new Set(git.lines('rev-list', '--first-parent', commit, ...settledOut))
-  // Bringt der Stand weitere eingetragene Commits mit, ist er ein Sammelstand: Ein Urteil deckt nicht, was sonst darin steckt.
-  const isAlone = (from: string, into: string): boolean =>
-    entered.has(from) &&
-    !git.lines('rev-list', from, `^${into}`, ...settledOut).some((one) => one !== from && entered.has(one))
-  const isChecked = (from: string, into: string): boolean => !open.has(from) || isAlone(from, into)
-  return changes
-    .filter(({ hash, isHarmless }) => line.has(hash) && !isHarmless && !isOwned(hash))
-    .filter(({ hash }) => !fetchesOnly(hash, isChecked))
+/** Ein Commit ohne Paket; `inside` sind bei einem Merge die, um die es in einem Stand geht, der selbst zu einem Paket gehört. */
+export interface Stray extends Pick<Commit, 'hash' | 'subject'> {
+  inside: readonly Pick<Commit, 'hash' | 'subject'>[]
 }
 
-export const strayText = (commits: readonly Pick<Commit, 'hash' | 'subject'>[]): string =>
-  `kein Paket nennt ${commits.map(({ hash, subject }) => `${short(hash)} „${subject}“`).join(', ')}. ` +
-  'Trag jeden an seinem Paket als Merge ein, oder das Review gibt den ganzen Schnitt frei (Paket „schnitt-m<nummer>“)'
+/**
+ * Die Commits auf der Linie des Schnitts, die mehr als Dokumente und Tests ändern und zu keinem Paket gehören. Was in einem gemergten
+ * Branch steckt, vertritt der Merge. Bringt er nichts Eigenes, gilt für die Linie des geholten Standes dieselbe Frage: Sonst löschte
+ * ein Merge die Meldung, die derselbe Commit direkt auf der Linie auslöst.
+ */
+export function codeWithoutPackage(cut: Cut): Stray[] {
+  const { git, commit, changes, fetchesOnly, settled, isOwned } = cut
+  const open = changes.filter(({ hash, isHarmless }) => !isHarmless && !isOwned(hash))
+  const straysUpTo = (tip: string, seen: readonly string[]): Stray[] => {
+    const line = new Set(git.lines('rev-list', '--first-parent', tip, ...seen.map((one) => `^${one}`)))
+    return open
+      .filter(({ hash }) => line.has(hash))
+      .flatMap(({ hash, subject }) => {
+        let inside: Stray[] = []
+        const isCovered = fetchesOnly(hash, (from, into) => {
+          const strays = straysUpTo(from, [...seen, into])
+          if (isOwned(from)) inside = strays
+          return !strays.length
+        })
+        return isCovered ? [] : [{ hash, subject, inside }]
+      })
+  }
+  return straysUpTo(commit, settled)
+}
+
+const nameAll = (commits: readonly Pick<Commit, 'hash' | 'subject'>[]): string =>
+  commits.map(({ hash, subject }) => `${short(hash)} „${subject}“`).join(', ')
+
+export const strayText = (commits: readonly Stray[]): string => {
+  const named = commits.map((one) => nameAll([one]) + (one.inside.length ? ` (darin ${nameAll(one.inside)})` : ''))
+  return (
+    `kein Paket nennt ${named.join(', ')}. Trag jeden an seinem Paket als Merge ein oder dort das Ticket, das er laut Betreff ` +
+    'bringt; sonst gibt das Review den ganzen Schnitt frei (Paket „schnitt-m<nummer>“)'
+  )
+}

@@ -96,7 +96,7 @@ Each writes only its part; parts of a package join by `id`.
 - **Commits** are full hashes; `review`, `release` and `delivered` repeat the package's `commit`, never the head of `stand`.
 - **`cutNote`** (`paket --schnitt`), by hand: `ohne Ticket` (until begun) or `außerhalb` (of this cut), if tickets and commit are missing. Check at every cut; hides no P0 or P1.
 - **`cutReview`:** `{ verdict, commit }` for a package partly in a cut or changed since `review`. **`namedOnly`:** commits naming a ticket without building it.
-- **Code in no package** fails a cut: enter its merge, or review frees the whole cut as package `schnitt-m<n>`.
+- **Code in no package** fails a cut: enter its merge or ticket, or review frees the whole cut as package `schnitt-m<n>`.
 - **`cut`:** `{ milestone, commit, state }`, `commit` only after `schnitt` passed; `state` in plain words.
 - **Findings:** `{ id, package, severity, title, owner, rule, state }`, `decision` if taken. `severity` is `P0` to `P3`, `owner` a department's id, `rule` the broken rule, short. One finding, one `package`, one `id`; hits it several, one for each. Only review sets `erledigt`, with the fixing `commit` (a cut without it still has the finding), and `inMain` (ticket of a bug already on `main`; needs `inMainFindings: "Hinweis"` in `lauf.json`); an owner leaves `title` and `severity` out.
 - **Stages** follow: `geplant` → `im Bau` → `gebaut` (merged) → `geprüft` („frei“ for this commit, no open P0 or P1) → `freigegeben` (three releases for this commit) → `übertragen`. A later fix makes the old verdict stale by itself.

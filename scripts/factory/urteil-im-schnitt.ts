@@ -32,7 +32,7 @@ export function soughtTickets(pack: RunPack): string[] {
 export const shorts = (commits: readonly string[]): string => commits.map(short).join(', ')
 
 /** Der Ausweg zu Commits, die laut Betreff etwas bringen; danach steht, an welchem Paket. */
-export const HARMLESS = 'Ändern sie nur Markdown und Tests, trag sie'
+export const HARMLESS = 'Ändern sie nur Dokumente und Tests, trag sie'
 export const ONLY_NAMED = 'Nennen sie es nur, trag sie am Paket unter namedOnly ein'
 
 /** Die Commits, die das Paket laut Eintrag nur nennen, soweit Git sie kennt. */
@@ -85,7 +85,7 @@ const freeCommit = (verdict: RunPack['review']): string[] => {
   return 'free' in judged ? [judged.free] : []
 }
 /** Jeder Commit, für den ein „frei“ am Paket gilt. */
-export const freeIn = ({ review, cutReview }: RunPack): string[] => [review, cutReview].flatMap(freeCommit)
+const freeIn = ({ review, cutReview }: RunPack): string[] => [review, cutReview].flatMap(freeCommit)
 
 /** So heißt ein Paket, dessen Urteil ausdrücklich einem ganzen Schnitt gilt: `schnitt-m1`, `schnitt-m1-rahmen`. */
 const WHOLE_CUT = /^schnitt-m\d+(?:-|$)/u

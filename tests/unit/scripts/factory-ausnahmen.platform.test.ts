@@ -153,6 +153,14 @@ describe.skipIf(process.platform === 'win32')('Ausnahmen beim Schnitt', { timeou
       expect(three('Entwurf, siehe kasse/05', adr).judge(pack, { findings }).pack?.state).toBe('nicht geprüft')
     })
 
+    it('hält mit offenem P0 auf, wenn das Markdown ein Skill ist: Der wird ausgeliefert', () => {
+      const skill = three('Skill grillen neu (kasse/05)', {
+        '.claude/skills/grillen/SKILL.md': '# Grillen\n',
+        '.scratch/kasse/issues/05-bon.md': '# Bon\n\n**Type:** task\n'
+      })
+      expect(skill.judge(pack, { findings }).pack?.state).toBe('nicht geprüft')
+    })
+
     it.each(['kasse/05 gemergt', "Merge branch 'pr-12/kasse-05'"])(
       'zählt trotz Eintrag, wenn er das Ticket laut Betreff bringt und Code ändert: %s',
       (message) => {

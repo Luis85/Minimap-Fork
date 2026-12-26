@@ -69,10 +69,18 @@ describe.skipIf(process.platform === 'win32')('Code ohne Paket', { timeout: 120_
     }
   })
 
-  it('zählt nicht, wenn er höchstens Markdown und Tests ändert', () => {
+  it('zählt nicht, wenn er höchstens Dokumente und Tests ändert', () => {
     const { first, loose } = three('Bon', { 'tests/bon.test.ts': '// Bon\n', 'docs/bon.md': '# Bon\n' })
     expect(loose({ commit: first, review: free(first) }).result).toBe('bestanden')
   })
+
+  it.each(['.claude/skills/bon/SKILL.md', '.agents/skills/bon/SKILL.md', 'src/bon/hinweise.md'])(
+    'zählt auch als Markdown, wenn es ausgeliefert wird: %s',
+    (file) => {
+      const { first, loose } = three('Bon neu', { [file]: '# Bon\n' })
+      expect(loose({ commit: first, review: free(first) }).of(OPEN)).toHaveLength(1)
+    }
+  )
 
   it.each<[string, (cut: string) => object]>([
     ['cutReview', (cut) => ({ cutReview: free(cut) })],
@@ -135,6 +143,13 @@ describe.skipIf(process.platform === 'win32')('Code ohne Paket', { timeout: 120_
       }
     )
 
+    it('zählt nicht, wenn Git seinen Commit nicht kennt', () => {
+      const { first, loose } = three()
+      const seen = loose({ id: 'schnitt-m2', commit: first, review: free('0'.repeat(40)) })
+      expect(seen.of('Paket schnitt-m2')[0]?.state ?? seen.pack?.state).not.toBe('bestanden')
+      expect(seen.of(OPEN)).toHaveLength(1)
+    })
+
     it('zählt nicht, wenn sein Commit nicht im Schnitt steckt', () => {
       const { cut, later, loose } = three()
       expect(loose({ id: 'schnitt-m2', commit: later, review: free(later) }).of(OPEN)[0]?.text).toContain(
@@ -196,6 +211,84 @@ describe.skipIf(process.platform === 'win32')('Code ohne Paket', { timeout: 120_
         { id: 'rabatt', commit: last, review: free(last), tickets: [{ id: 'kasse/06', merges: [rabatt] }] }
       ]
       expect(judge(...packages).open).toContain(cut.slice(0, 10))
+    })
+
+    it('hält weiter auf, wenn der geholte Stand Code enthält, der zu keinem Paket gehört, und nennt ihn', () => {
+      const { at, first, branch, merge, judge } = merging()
+      const [bon = ''] = branch('bon', 'Bon')
+      at.git('switch', '-q', '-c', 'sammel', first)
+      const stray = at.commit(CODE('fremd'), 'Nebenbei')
+      const last = merge('bon', 'Bon gemergt')
+      at.git('switch', '-q', 'pr-12/stand')
+      const cut = merge('sammel', 'Sammelstand geholt')
+      const packages = [{ id: 'bon', commit: last, review: free(last), tickets: [{ id: 'kasse/05', merges: [bon] }] }]
+      expect(judge(...packages).open).toContain(
+        `${cut.slice(0, 10)} „Sammelstand geholt“ (darin ${stray.slice(0, 10)} „Nebenbei“)`
+      )
+      expect(judge(...packages, { id: 'nebenbei', commit: stray, review: free(stray) }).result).toBe('bestanden')
+    })
+
+    it('löscht die Meldung nicht, wenn ein Branch den Stand holt und der Stand auf ihn vorrückt', () => {
+      const { at, branch, merge, judge } = merging()
+      branch('bon', 'Bon vorbereitet')
+      const stray = at.commit(CODE('fremd'), 'Nebenbei')
+      const rabatt = at.commit(CODE('rabatt'), 'Rabatt')
+      const done = { id: 'rabatt', commit: rabatt, review: free(rabatt) }
+      expect(judge(done).open).toContain(stray.slice(0, 10))
+      at.git('switch', '-q', 'bon')
+      const start = at.git('rev-parse', 'HEAD')
+      merge('pr-12/stand', 'Stand geholt')
+      const bon = at.commit(CODE('bon'), 'Bon')
+      at.git('switch', '-q', 'pr-12/stand')
+      at.git('merge', '-q', '--ff-only', 'bon')
+      const tickets = [{ id: 'kasse/05', merges: [start] }]
+      expect(judge(done, { id: 'bon', commit: bon, review: free(bon), tickets }).open).toContain(stray.slice(0, 10))
+    })
+
+    it('braucht für mehrere Commits im geholten Branch nur deren Ticket am Paket', () => {
+      const { branch, merge, judge } = merging()
+      const [, last = ''] = branch('bon', 'kasse/05: Bon', 'Bon runden')
+      const cut = merge('bon', 'Beides gemergt')
+      const bon = { id: 'bon', commit: last, review: free(last) }
+      expect(judge(bon).open).toContain(cut.slice(0, 10))
+      expect(judge({ ...bon, tickets: ['kasse/05'] }).result).toBe('bestanden')
+    })
+
+    it('gilt nicht, wenn den geholten Commit nur ein Urteil nennt: Er gehört damit noch keinem Paket', () => {
+      const { branch, merge, judge } = merging()
+      const [only = ''] = branch('bon', 'Bon')
+      const cut = merge('bon', 'Bon gemergt')
+      expect(judge({ id: 'bon', started: true, cutReview: free(only) }).open).toContain(cut.slice(0, 10))
+    })
+
+    it('braucht auch dann keinen Eintrag, wenn der geholte Stand mehrere Merges oder ein zweites Paket enthält', () => {
+      const { at, first, branch, merge, judge } = merging()
+      const [five = ''] = branch('kasse-05', 'Beleg')
+      const [six = ''] = branch('kasse-06', 'Storno')
+      at.git('switch', '-q', '-c', 'bon', first)
+      const merges = [merge('kasse-05', 'Beleg gemergt'), merge('kasse-06', 'Storno gemergt')]
+      const rabatt = at.commit(CODE('rabatt'), 'Rabatt')
+      at.git('switch', '-q', 'pr-12/stand')
+      merge('bon', 'Beides gemergt')
+      const bon = { id: 'bon', commit: merges[1], review: free(merges[1] ?? '') }
+      const done = { id: 'rabatt', commit: rabatt, review: free(rabatt) }
+      const both = (one: string, two: string) => [
+        { id: 'kasse/05', merges: [one] },
+        { id: 'kasse/06', merges: [two] }
+      ]
+      expect(judge({ ...bon, tickets: both(merges[0] ?? '', merges[1] ?? '') }, done).result).toBe('bestanden')
+      // Ein Merge ohne Eintrag stört im geholten Stand so wenig wie auf der Linie.
+      expect(judge({ ...bon, tickets: both(five, six) }, done).result).toBe('bestanden')
+    })
+
+    it('gilt auch für einen Stand, den das Review als ganzen Schnitt freigegeben hat', () => {
+      const { branch, merge, judge } = merging()
+      const [, last = ''] = branch('stand-m1', 'Nebenbei', 'Noch etwas')
+      merge('stand-m1', 'Stand geholt')
+      expect(judge({ id: 'schnitt-m1', started: true, cutReview: free(last) })).toMatchObject({
+        result: 'bestanden',
+        open: undefined
+      })
     })
 
     it('gilt auch für main, aber nicht mit einem gelösten Konflikt', () => {

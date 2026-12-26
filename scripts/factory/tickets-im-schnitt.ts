@@ -7,7 +7,7 @@ import { isDocumentTicket, isProven, nameOf } from '../leitstand/zaehlen.ts'
 import { readTicket, splitBlockerId, ticketLocation } from '../../src/shared/workflow/markdown.ts'
 import { type Ticket, triageStatuses } from '../../src/shared/workflow/model.ts'
 import { grouped } from '../leitstand/vereinen.ts'
-import { codeWithoutPackage, type FetchesOnly, fetchesOnlyIn } from './code-ohne-paket.ts'
+import { codeWithoutPackage, type FetchesOnly, fetchesOnlyIn, type Stray } from './code-ohne-paket.ts'
 import type { Git } from './git.ts'
 import { areasIn, idsIn, namesInside, packagesIn, sameId, wholeWordsIn } from './kennungen-im-text.ts'
 import { ANY_AREA, looselyNamed, type Named, namedTickets } from './tickets-im-betreff.ts'
@@ -15,7 +15,7 @@ import { ANY_AREA, looselyNamed, type Named, namedTickets } from './tickets-im-b
 /**
  * `gebaut`: ein Commit bringt es, oder seine Stufe sagt es. `unklar`: Etwas mit seiner Nummer steckt darin, aber mehrere Tickets
  * kommen dafür infrage. `genannt`: Ein Commit nennt es nur nebenbei oder ohne Bereich. `nur im Text`: Jeder, der es nennt, tut das
- * nebenbei und ändert nur Markdown, wie ein Plan. `kein Ticket`: Der Name ist keines.
+ * nebenbei und ändert nur Dokumente, wie ein Plan. `kein Ticket`: Der Name ist keines.
  */
 export type Trace = 'gebaut' | 'unklar' | 'genannt' | 'nur im Text' | 'nicht zu finden' | 'kein Ticket'
 
@@ -23,10 +23,10 @@ export type Trace = 'gebaut' | 'unklar' | 'genannt' | 'nur im Text' | 'nicht zu 
 export interface Evidence {
   /**
    * Sagt zu dem Namen eines Tickets, ob und wie es in den Schnitt kam, und durch welche Commits; ohne einen sagt es seine Stufe. `code`
-   * sind jene davon, die mehr als Markdown und Tests ändern.
+   * sind jene davon, die mehr als Dokumente und Tests ändern.
    */
   traceOf: (name: string) => { trace: Trace; commits: string[]; code: string[] }
-  /** Die Commits, die diesen Befund nennen; `code` sind jene davon, die mehr als Markdown und Tests ändern. */
+  /** Die Commits, die diesen Befund nennen; `code` sind jene davon, die mehr als Dokumente und Tests ändern. */
   findingIn: (id: string) => { commits: string[]; code: string[] }
   /**
    * Die Commits, deren Betreff einen Branch nennt, der wie das Paket heißt; mit `anyWord` genügt der Name als ganzes Wort oder in einem
@@ -39,7 +39,7 @@ export interface Evidence {
   nameless: () => string | undefined
   /**
    * Dasselbe ohne die Commits, von denen jemand sagt, sie nennten das Paket nur. Bringt einer laut Betreff ein Ticket oder das Paket und
-   * ändert mehr als Markdown und Tests, zählt er trotzdem.
+   * ändert mehr als Dokumente und Tests, zählt er trotzdem.
    */
   without: (commits: readonly string[]) => Evidence
   /**
@@ -48,7 +48,7 @@ export interface Evidence {
    */
   laterThan: (commit: string, pack: Sought) => Later
   /** Commits mit Code, die zu keinem Paket gehören; was in einem Stand aus `cuts` steckt, ist als ganzer Schnitt frei. */
-  withoutPackage: () => Pick<Change, 'hash' | 'subject'>[]
+  withoutPackage: () => Stray[]
 }
 
 /** Woran ein Commit zu erkennen ist, der ein Paket betrifft. */
@@ -70,7 +70,7 @@ interface Later {
   brought: string[]
   /** Sie nennen ein Ticket, einen Befund oder das Paket nur lose. */
   named: string[]
-  /** Dasselbe, aber sie ändern nur Markdown. */
+  /** Dasselbe, aber sie ändern nur Dokumente. */
   text: string[]
 }
 
@@ -82,8 +82,6 @@ interface Known {
   tickets: readonly string[]
   /** Die eingetragenen Merges aller Pakete, voll. Ein Commit, den nur ein Urteil nennt, gehört damit noch keinem Paket. */
   merges: ReadonlySet<string>
-  /** Commits, für die ein „frei“ an einem Paket gilt, voll. */
-  free: readonly string[]
   /** Commits, für die ein „frei“ über einen ganzen Schnitt gilt, voll. */
   cuts: readonly string[]
   /** Die Kennungen aller Pakete. */
@@ -95,9 +93,9 @@ interface Change {
   subject: string
   body: string
   parents: string[]
-  /** Er ändert nur Markdown. */
+  /** Er ändert nur Dokumente. */
   isText: boolean
-  /** Er ändert höchstens Markdown und Tests. */
+  /** Er ändert höchstens Dokumente und Tests. */
   isHarmless: boolean
 }
 interface Mention extends Named, Pick<Change, 'hash' | 'isText' | 'isHarmless'> {
@@ -110,7 +108,10 @@ const [COMMIT, PART] = ['\u0001', '\u0002']
 
 /** Git setzt Namen mit besonderen Zeichen in Anführungszeichen. */
 const isMarkdown = (file: string): boolean => /\.md"?$/iu.test(file)
-const isTextOrTest = (file: string): boolean => isMarkdown(file) || /^"?tests\//u.test(file)
+/** Pläne und Dokumente: Markdown an der Wurzel, unter `docs/`, `.scratch/` und `.minimap/`. Anderes Markdown wird ausgeliefert, etwa ein Skill, und zählt darum wie Code. */
+const isDocument = (file: string): boolean =>
+  isMarkdown(file) && /^"?(?:(?:docs|\.scratch|\.minimap)\/|[^/]+$)/u.test(file)
+const isDocumentOrTest = (file: string): boolean => isDocument(file) || /^"?tests\//u.test(file)
 /** Tickets, Pläne und Berichte: Wer nur sie ändert, trägt etwas nach und bringt nichts. */
 const isUpkeep = (file: string): boolean => isMarkdown(file) && /^"?\.scratch\//u.test(file)
 
@@ -138,7 +139,7 @@ function changesSince(git: Git, base: string, commit: string): { changes: Change
       const only = (which: (file: string) => boolean): boolean => changed.length > 0 && changed.every(which)
       return {
         ...{ hash, subject, body, parents: parents.split(' ').filter(Boolean) },
-        ...{ isText: only(isMarkdown), isUpkeep: only(isUpkeep), isHarmless: changed.every(isTextOrTest) }
+        ...{ isText: only(isDocument), isUpkeep: only(isUpkeep), isHarmless: changed.every(isDocumentOrTest) }
       }
     })
   return { changes: all.filter((one) => !one.isUpkeep), upkeep: all.filter((one) => one.isUpkeep) }
@@ -356,7 +357,7 @@ function namesLoosely({ subject, body }: Change, { id, tickets, findings }: Soug
 
 /**
  * Was nach `since` am Paket kam. `ignored` sind die Commits, die es laut Eintrag nur nennen: Lose genannt zählen sie nicht, laut Betreff
- * gebracht nur dann nicht, wenn sie höchstens Markdown und Tests ändern.
+ * gebracht nur dann nicht, wenn sie höchstens Dokumente und Tests ändern.
  */
 function laterThan(read: Read, ignored: ReadonlySet<string>, since: string, pack: Sought): Later {
   const { changes, told, board, tickets, fetchesOnly, git, commit } = read
@@ -425,7 +426,6 @@ function answers(read: Read, ignored: ReadonlySet<string> = new Set()): Evidence
       codeWithoutPackage({
         ...read,
         settled: [read.base, ...known.cuts],
-        entered: new Set([...known.merges, ...known.free]),
         isOwned: ownedIn(read)
       })
   }

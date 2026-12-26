@@ -12,7 +12,7 @@ import { type Git, GitProblem, short } from './git.ts'
 import { readState, RUN_FILE, type RunState } from './laufdateien.ts'
 import { packCheck } from './paket-im-schnitt.ts'
 import { evidenceIn } from './tickets-im-schnitt.ts'
-import { enteredIn, failed, freeCuts, freeIn, passed, soughtTickets, ticketsOf, unknown } from './urteil-im-schnitt.ts'
+import { enteredIn, failed, freeCuts, passed, soughtTickets, ticketsOf, unknown } from './urteil-im-schnitt.ts'
 
 interface CutCheck {
   name: string
@@ -207,7 +207,6 @@ function judged({ root, git }: CutRequest, commit: string, base: string, run: Ru
     planned: packages.flatMap(ticketsOf),
     tickets: packages.flatMap(soughtTickets),
     merges: new Set(packages.flatMap(enteredIn).flatMap((one) => git.commit(one) ?? [])),
-    free: packages.flatMap(freeIn),
     cuts: packages.flatMap((pack) => freeCuts(git, commit, pack)),
     packages: packages.map(({ id }) => id)
   }
