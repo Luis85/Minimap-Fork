@@ -10,7 +10,8 @@
  *
  * Liest die Schicht eine Ablage neu, meldet sie jeden Wert darin, den sie zuletzt anders herausgab: Ein zweiter Prozess
  * oder der Nutzer selbst kann die Datei geändert haben. Was Rechte trägt, liest sie immer neu, damit eine strengere Wahl
- * sofort gilt; die übrigen Werte für alle Ordner bleiben gemerkt, bis hier etwas neu liest.
+ * sofort gilt; die übrigen Werte für alle Ordner bleiben gemerkt, bis hier etwas neu liest. Ist die Datei dann gerade
+ * nicht lesbar, gelten sie weiter, auch nach einem `set`.
  *
  * Die Schlüssel aus `src/shared/settings.ts` führt weiter `./settings.ts`; sie ziehen ab app-rahmen/120 um.
  */
@@ -84,6 +85,15 @@ function storedIn(stored: StoredSettings, key: string): StoredSetting {
   return stored.replaced ? 'unreadable' : 'missing'
 }
 
+/** Gerade nicht lesbar: Das kann gleich vorbei sein, etwa wenn ein anderes Programm die Datei hält. */
+const isBusy = (stored: StoredSettings): boolean => 'reason' in stored && stored.reason === 'io'
+
+/** `stored` nach dem Schreiben von `key`. War es kaputt, trat eine neue Datei an seine Stelle. */
+function withValue(stored: StoredSettings, key: string, value: unknown): StoredSettings {
+  if ('reason' in stored) return { values: { [key]: value }, replaced: true }
+  return { ...stored, values: { ...stored.values, [key]: value } }
+}
+
 /** Zwei Werte sind gleich, wenn sie als JSON gleich sind. */
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b)
 
@@ -128,6 +138,8 @@ export function createSettingsLayer<const D extends SettingDefinitions>({
   const delivered = createDelivered()
   /** Die Werte für alle Ordner, wie zuletzt gelesen; gilt nur für Einstellungen ohne Rechte. */
   let app: StoredSettings | undefined
+  /** Seit `app` wurde hier geschrieben: Das nächste Lesen holt die Datei neu. */
+  let isStale = false
 
   const definitionOf = (key: string): SettingDefinition | undefined =>
     Object.hasOwn(definitions, key) ? (definitions as SettingDefinitions)[key as keyof SettingDefinitions] : undefined
@@ -176,17 +188,30 @@ export function createSettingsLayer<const D extends SettingDefinitions>({
   /** Liest die Ablage im Profil neu und meldet, was abweicht. */
   function reload(profile: ProfilePlace): StoredSettings {
     const stored = store.read(profile)
-    // Nicht lesbar kann gleich vorbei sein (ein anderes Programm hält die Datei): Das merkt sich niemand, und was ohne
-    // Rechte schon gemerkt ist, gilt so lange weiter.
-    const isBusy = 'reason' in stored && stored.reason === 'io'
-    const isKept = profile.storage === 'app' && isBusy && app !== undefined
-    if (profile.storage === 'app' && !isBusy) app = stored
+    // Gerade nicht lesbar merkt sich niemand, und was ohne Rechte schon gemerkt ist, gilt so lange weiter.
+    const isKept = profile.storage === 'app' && isBusy(stored) && app !== undefined
+    if (profile.storage === 'app' && !isBusy(stored)) {
+      app = stored
+      isStale = false
+    }
     reportDeviations({ profile }, stored, isKept)
     return stored
   }
 
-  const storedAt = (profile: ProfilePlace, definition: Plain): StoredSettings =>
-    profile.storage === 'app' && app && !definition.rights ? app : reload(profile)
+  /** Was statt `stored` gilt: ohne Rechte der gemerkte Stand, solange die Datei gerade nicht lesbar ist. */
+  const heldOver = (profile: ProfilePlace, definition: Plain, stored: StoredSettings): StoredSettings =>
+    profile.storage === 'app' && !definition.rights && isBusy(stored) ? (app ?? stored) : stored
+
+  function storedAt(profile: ProfilePlace, definition: Plain): StoredSettings {
+    if (profile.storage === 'app' && app && !isStale && !definition.rights) return app
+    return heldOver(profile, definition, reload(profile))
+  }
+
+  /** Nach einem `set`: Was geschrieben ist, gilt sofort, auch wenn das nächste Lesen scheitert. */
+  function outdate(key: string, value: unknown, isWritten: boolean): void {
+    if (app && isWritten) app = withValue(app, key, value)
+    isStale = true
+  }
 
   async function reloadProject(project: ProjectPlace): Promise<StoredSettings> {
     const stored = await store.readProject(project)
@@ -214,9 +239,12 @@ export function createSettingsLayer<const D extends SettingDefinitions>({
   /** Vergleicht immer mit der Datei, nie mit dem gemerkten Stand, und liest danach für die übrigen Werte neu. */
   function setInProfile(profile: ProfilePlace, key: string, definition: Plain, value: unknown) {
     const place = { profile }
-    const before = readingOf(key, place, definition, store.read(profile))
-    const saved = isSettled(before, value) ? undefined : store.write(profile, key, value)
-    if (profile.storage === 'app') app = undefined
+    const stored = store.read(profile)
+    const inFile = readingOf(key, place, definition, stored)
+    // Was bisher galt, ist nicht immer, was in der Datei steht: Nur daran misst sich, ob sich etwas ändert.
+    const before = readSetting(definition, storedIn(heldOver(profile, definition, stored), key))
+    const saved = isSettled(inFile, value) ? undefined : store.write(profile, key, value)
+    if (profile.storage === 'app') outdate(key, value, saved === undefined)
     const answer = settle(key, place, before, value, saved?.reason)
     reload(profile)
     return answer

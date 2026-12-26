@@ -188,6 +188,40 @@ describe('Ein zweiter Schreiber derselben Datei', () => {
     ])
     expect(log.error.mock.calls).toEqual([['setting-values.read', 'io']])
   })
+
+  /** Zwei gemerkte Werte ohne Rechte, die nicht ihre Vorgabe sind; danach ist die Datei nicht lesbar. */
+  function setUpBusy() {
+    const parts = setUp(memorySettingValues({ 'core.exampleToggle': false, 'core.exampleSlider': 20 }))
+    const shown = () => [parts.layer.current('core.exampleToggle'), parts.layer.current('core.exampleSlider')]
+    expect(shown()).toEqual([false, 20])
+    parts.store.breakPlace(appPlace, 'io')
+    return { ...parts, shown }
+  }
+
+  it.each([
+    ['core.exampleChoice', 'quit'],
+    ['core.exampleToggle', true],
+    ['core.exampleToggle', false]
+  ])('scheitert `set` von %s auf %s an einer nicht lesbaren Datei, gilt alles Gemerkte weiter', async (key, value) => {
+    const { layer, store, events, shown } = setUpBusy()
+    expect(await layer.set(key, value, core)).toEqual({ reason: 'failed' })
+    expect(shown()).toEqual([false, 20])
+    expectNoEvent(events, 'setting.changed')
+    // Wieder lesbar, gilt beim nächsten Lesen die Datei, und was abweicht, wird gemeldet.
+    store.breakPlace(appPlace, 'corrupt')
+    expect(shown()).toEqual([true, 15])
+    expect(expectEvent(events, 'setting.changed')).toHaveLength(2)
+  })
+
+  it('ist die Datei gleich nach dem Schreiben nicht lesbar, gilt der neue Wert, und die übrigen bleiben', async () => {
+    const { layer, store, events, shown } = setUpBusy()
+    vi.spyOn(store, 'write').mockReturnValue(undefined)
+    expect(await layer.set('core.exampleToggle', true, core)).toEqual({ value: true })
+    expect(shown()).toEqual([true, 20])
+    expect(expectEvent(events, 'setting.changed').map(({ payload }) => payload)).toEqual([
+      { key: 'core.exampleToggle' }
+    ])
+  })
 })
 
 describe('Lesen beschädigter Werte', () => {
