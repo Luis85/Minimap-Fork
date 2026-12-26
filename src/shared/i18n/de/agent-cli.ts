@@ -88,6 +88,7 @@ export const agentCli = {
       'Zugriff angefragt: im Terminal von „minimap serve“ antworten oder Projekt in Minimap öffnen und dort unter „Zugriff erteilen“ antworten',
     'access-expired':
       'Zugriff abgelaufen: im Terminal von „minimap serve“ antworten oder Projekt in Minimap öffnen und dort unter „Zugriff erteilen“ antworten; steht dort nichts, noch einmal aufrufen',
+    'human-only': 'nur für den Menschen, im Fenster von Minimap',
     /** Das Bild ließ sich nicht in die Datei aus `--out` schreiben. */
     'out-failed': 'Bild nicht geschrieben',
     'app-not-running': 'Minimap läuft nicht, Start mit „minimap serve“',

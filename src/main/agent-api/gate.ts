@@ -8,7 +8,8 @@
  *    dann der Bereich eines Tokens mit Lauf (agenten-zugriff/25): Operationen nur für eigene Läufe gelten aus seinem
  *    Arbeitsordner, die übrigen aus seiner Umgebung samt Worktrees; ein fremder Ordner ist `outside-scope`. Ein Token
  *    aus `claude --bg` wartet hier auf seine Session,
- *    dann, bei einer Operation nur für eigene Läufe (`callers`), ob er einer ist (`no-access`, ohne Anfrage),
+ *    dann, ob die Operation für ihn gedacht ist (`callers`), gleich mit welcher Stufe und ohne Anfrage: eine nur für
+ *    eigene Läufe (`no-access`) oder eine nur für den Menschen am Fenster (`human-only`, agenten-zugriff/44),
  *    dann öffnet ein Kern ohne Fenster die Umgebung eines Client-Tokens (`environmentOpen`, agenten-zugriff/47); geht das
  *    nicht, antworten nur Operationen für das ganze Profil (sonst `environment-not-open`),
  *    dann, bei einer Operation einer Kern-Erweiterung, ob diese für seine Umgebung an ist (`extension-off`,
@@ -178,13 +179,21 @@ const foreign = { reason: 'outside-scope' } as const
 const off = { reason: 'extension-off' } as const
 const notOpen = { reason: 'environment-not-open' } as const
 const notYours = { reason: 'no-access' } as const
+const humanOnly = { reason: 'human-only' } as const
 
 /** Ein Aufruf, gleich ob an einem Token erkannt oder aus einem Fenster. */
 type AnyCall = GateCall<RecognizedCaller | NoCaller | Owner>
 
-/** Ist die Operation für diesen Aufrufer gedacht, gleich mit welcher Stufe? Ein nicht erkannter ist kein eigener Lauf. */
-const open = ({ callers }: AgentOperation, caller: Caller | NoCaller): boolean =>
-  callers !== 'own-runs' || ('kind' in caller && caller.kind === 'minimap-agent' && caller.run !== undefined)
+/**
+ * Warum die Operation nicht für diesen Aufrufer gedacht ist, gleich mit welcher Stufe; `undefined`, wenn sie es ist. Ein
+ * nicht erkannter ist weder ein eigener Lauf noch der Mensch.
+ */
+function closedTo({ callers }: AgentOperation, caller: Caller | NoCaller): Refused | undefined {
+  if (callers === undefined) return undefined
+  const known = 'kind' in caller ? caller : undefined
+  if (callers === 'human') return known?.kind === 'owner' ? undefined : humanOnly
+  return known?.kind === 'minimap-agent' && known.run ? undefined : notYours
+}
 
 /** Die Einzelheit einer Ablehnung samt dem Abschnitt der Dokumentation, den die Operation dazu nennt. */
 function explained(operation: AgentOperation, input: unknown, refused: Refused) {
@@ -341,7 +350,8 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
 
   /** Warum der Aufrufer die Operation gar nicht erreicht. Hier öffnet der Kern ohne Fenster dessen Umgebung. */
   async function barredFor(operation: AgentOperation, caller: Caller): Promise<Refused | undefined> {
-    if (!open(operation, caller)) return notYours
+    const closed = closedTo(operation, caller)
+    if (closed) return closed
     const opened = (await parts.environmentOpen?.(caller)) ?? true
     return opened || operation.wholeProfile ? undefined : notOpen
   }
@@ -386,12 +396,12 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
   /**
    * Was ein Aufrufer gerade sieht, in der Folge des Katalogs. Fragt nie nach dem Zugriff: Eine Liste legt keine
    * Anfrage an. Ein nicht erkannter Aufrufer hat keine Umgebung; für ihn zählt nur, welche Erweiterung läuft;
-   * Operationen nur für eigene Läufe sieht er nicht.
+   * Operationen nur für eigene Läufe oder nur für den Menschen sieht er nicht.
    */
   function available(caller: Caller | NoCaller): OperationCatalog {
     const environment = 'reason' in caller ? undefined : caller.environment
     return operations.filter(
-      (operation) => open(operation, caller) && handlerFor(operation.id, environment) !== undefined
+      (operation) => !closedTo(operation, caller) && handlerFor(operation.id, environment) !== undefined
     )
   }
 

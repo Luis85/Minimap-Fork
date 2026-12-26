@@ -4,8 +4,8 @@
  * zurück. Erkannt wird ein Token synchron aus der Liste im Speicher, die `load` beim Start einmal liest; bis dahin
  * erkennt sie keines.
  *
- * Anlegen geht nur aus der Oberfläche oder mit `minimap token` am Terminal (`token-desk.ts`, ADR 0059), nie als Operation
- * der Agenten-API. Ein Widerruf nimmt das Token sofort aus dem Speicher
+ * Anlegen und Widerrufen gehen nur aus der Oberfläche, als Operationen, die nur der Mensch auslöst (`client-tokens.*`,
+ * agenten-zugriff/44), oder mit `minimap token` am Terminal (`token-desk.ts`, ADR 0059). Ein Widerruf nimmt das Token sofort aus dem Speicher
  * und beendet jeden Zugriff des Clients (`endAllOf` des Registers), auch seine offenen Ströme (agenten-zugriff/38);
  * erst danach schreibt er die Liste.
  *

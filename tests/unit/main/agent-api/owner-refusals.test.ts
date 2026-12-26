@@ -59,7 +59,11 @@ const INPUTS: Readonly<Record<string, object>> = {
   'core.status': {},
   'catalog.list': {},
   'catalog.describe': { operation: 'view.show' },
-  'access.journal': {}
+  'access.journal': {},
+  'access.grant': { holder: { kind: 'client', clientId: 'codex-1' }, level: 'see', duration: '15m' },
+  'access.pre-grant': { holder: { kind: 'client', clientId: 'codex-1' }, level: 'see' },
+  'client-tokens.create': { name: 'Codex' },
+  'client-tokens.revoke': { clientId: 'codex-1' }
 }
 
 function kernelGate(): AgentApiGate {

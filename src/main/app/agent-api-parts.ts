@@ -57,6 +57,8 @@ interface AgentApiWiring {
   boardRoot: NonNullable<AgentApiHandlerParts['boardRoot']>
   /** Das Journal der Erteilungen für `access.journal` (agenten-zugriff/45). */
   grants?: AgentApiHandlerParts['grants']
+  /** Erteilen und die Client-Tokens, was nur der Mensch am Fenster auslöst (agenten-zugriff/44). */
+  deciding?: Pick<AgentApiHandlerParts, 'granting' | 'clientTokens'>
 }
 
 /** Der Schalter `mcpServerMinimap`: sein Stand und jede Änderung. */
@@ -178,6 +180,7 @@ export function composeAgentApi(parts: AgentApiWiring): { gate: AgentApiGate } &
       boardRoot: parts.boardRoot,
       grants: parts.grants,
       catalog: { available: (caller) => gate.available(caller) },
+      ...parts.deciding,
       ...parts.show
     }),
     access: parts.access,

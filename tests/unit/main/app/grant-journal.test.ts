@@ -18,6 +18,7 @@ import { readAutopilotConfig } from '@src/shared/autopilot/config'
 import { absolutePath } from '@src/shared/brands'
 import { agentAccess } from '@src/shared/contract/agent-access'
 import { clientTokens } from '@src/shared/contract/client-tokens'
+import { settings } from '@src/shared/contract/settings'
 import { memoryGrantJournalFile } from '@tests/fakes/grant-journal'
 import { fakeShell, parts, run, settle, useComposeFolder } from './compose-fakes'
 import { card, linesOf, started, startedOver, type App } from './grant-journal.testutil'
@@ -55,15 +56,13 @@ describe('jeder Weg mit seiner Zeile', () => {
     expect(await set('off')).toEqual([{ kind: 'blocked', ...at, before: 'control' }])
   })
 
-  it('der allgemeine Kanal der Einstellungen, der am Register vorbeiführt', async () => {
+  it('der allgemeine Kanal der Einstellungen erteilt nichts mehr, in keinem Ordner (agenten-zugriff/44)', async () => {
     const app = await started()
-    const access: PreGrantedAccess = { [run.folder]: { 'client:abc': 'control' } }
-    expect(await linesOf(app, () => app.setAccess(access))).toEqual([
-      {
-        ...{ kind: 'granted', holder: 'client:abc', environment: run.folder, level: 'control' },
-        ...{ term: 'stored', way: 'settings' }
-      }
-    ])
+    const access: PreGrantedAccess = { [run.folder]: { 'client:abc': 'control' }, '/fremd': { 'client:abc': 'see' } }
+    expect(await linesOf(app, () => app.setAccess(access))).toEqual([])
+    expect(await app.call(agentAccess.list)).toEqual({ grants: [], requests: [] })
+    expect(await app.call(settings.all)).toMatchObject({ agentApiAccess: {} })
+    expect(readFileSync(join(run.folder, 'logs', 'main.log'), 'utf8')).toContain('settings.set')
   })
 
   it('minimap token: anlegen mit „Sehen“, wieder erteilen und widerrufen', async () => {
@@ -235,7 +234,7 @@ describe('was nie darin steht und wer es nie liest', () => {
     const { token, holder } = await app.tokenOfWindow()
     for (const level of ['off', 'view', 'see', 'control']) {
       await app.call(agentAccess.setPreGrant, { holder, level })
-      expect(await app.cli(['access', 'journal'], token), level).toMatchObject({ ok: false, reason: 'no-access' })
+      expect(await app.cli(['access', 'journal'], token), level).toMatchObject({ ok: false, reason: 'human-only' })
     }
     expect(await app.call(agentAccess.list)).toMatchObject({ requests: [] })
   })

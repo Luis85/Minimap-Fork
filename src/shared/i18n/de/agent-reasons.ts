@@ -17,6 +17,7 @@ export const agentReasons: Readonly<Record<KernelReason | keyof typeof COMMON_RE
   'access-revoked': 'Zugriff beendet',
   'outside-scope': 'andere Umgebung',
   'user-active': 'Nutzer arbeitet',
+  'human-only': 'nur für den Menschen',
   'app-not-running': 'Minimap läuft nicht',
   'server-disabled': 'Server minimap aus',
   'extension-off': 'Erweiterung aus',
@@ -58,6 +59,12 @@ export const agentReasons: Readonly<Record<KernelReason | keyof typeof COMMON_RE
   'feature-sunset': 'Feature eingestellt',
   'write-failed': 'nicht gespeichert',
   'journal-unreadable': 'Journal nicht lesbar',
+  'no-request': 'keine offene Anfrage',
+  'above-request': 'mehr als angefragt',
+  'not-recorded': 'nicht im Journal',
+  'not-saved': 'nicht gespeichert',
+  'not-loaded': 'Client-Tokens nicht gelesen',
+  'unknown-client': 'Client unbekannt',
   'not-found': 'nicht gefunden',
   'revision-changed': 'Konflikt'
 }

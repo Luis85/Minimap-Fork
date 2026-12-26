@@ -36,7 +36,7 @@ import {
   type CliOutput,
   type CliOwnCommand
 } from '../../shared/agent-api/cli-face'
-import { isStream, type OperationCatalog } from '../../shared/agent-api/define-operation'
+import { isStream, traitsOf, type OperationCatalog } from '../../shared/agent-api/define-operation'
 import {
   doorReplyOf,
   doorReplyOfAsked,
@@ -95,7 +95,10 @@ async function askDoor(door: AgentDoorClient, frame: object, longestWaitMs?: num
 /** So lange wartet die Hilfe auf die App; danach nennt sie den ganzen Katalog. */
 const HELP_WITHIN_MS = 5_000
 
-/** Was die Übersicht nennt: die Operationen, die der Aufrufer sieht; ohne Antwort der App alle (agenten-zugriff/24). */
+/**
+ * Was die Übersicht nennt: die Operationen, die der Aufrufer sieht. Ohne Antwort der App alle (agenten-zugriff/24), außer
+ * denen, die nur der Mensch am Fenster auslöst: Die CLI ist nie das Fenster (agenten-zugriff/44).
+ */
 async function offeredOf(
   door: AgentDoorClient,
   tokens: Parameters<typeof doorListRequest>[0],
@@ -103,7 +106,9 @@ async function offeredOf(
 ): Promise<OperationCatalog> {
   const asked = await door.ask(doorListRequest(tokens), { signal: AbortSignal.timeout(HELP_WITHIN_MS) })
   const offered = offeredIn(doorReplyOfAsked(asked))
-  return 'reason' in offered ? operations : operations.filter(({ id }) => offered.includes(id))
+  return 'reason' in offered
+    ? operations.filter((operation) => !traitsOf(operation).humanOnly)
+    : operations.filter(({ id }) => offered.includes(id))
 }
 
 /** Ein eigener Befehl. `minimap token` liest seine Angaben selbst; `serve` nimmt `--folder` und `--help`, `stop` nur `--help`. */

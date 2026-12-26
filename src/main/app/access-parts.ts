@@ -25,7 +25,8 @@ import {
   type AccessRegister,
   type GrantJournal,
   type PreGrantedAccess,
-  type Stored
+  type Stored,
+  type WindowAccessService
 } from '../agent-api'
 import type { AgentAccessRouteParts } from '../ipc/routes/agent-access'
 import { publish } from '../page/publish'
@@ -67,7 +68,10 @@ const arrived = (settings: AccessSources['settings']): boolean => settings.isSav
  * sich nicht speichern (`not-saved`), gilt keine neue oder höhere Stufe daraus; was es nimmt, wirkt trotzdem, ohne
  * Speichern bis zum nächsten Start.
  */
-function accessWriter({ settings, journal }: Pick<AccessSources, 'settings' | 'journal'>, platform: PathPlatform) {
+export function accessWriter(
+  { settings, journal }: Pick<AccessSources, 'settings' | 'journal'>,
+  platform: PathPlatform
+) {
   return (access: PreGrantedAccess, way: GrantWay = 'settings'): Stored => {
     const before = settings.get(KEY)
     const recorded = journal?.storing(access, way, before) ?? { ok: true, gives: false }
@@ -133,7 +137,7 @@ function forgetClientIn(settings: AccessSources['settings'], write: AccessWriter
 
 export function composeAccess(sources: AccessSources): {
   access: AccessRegister
-  agentAccess: AgentAccessRouteParts & { register: AccessRegister }
+  agentAccess: AgentAccessRouteParts & { register: AccessRegister; window: WindowAccessService }
   /** Schickt jedem Fenster den Stand seiner Umgebung neu, etwa nach einem neuen Client-Token. */
   refresh(): void
   /** Ein Client-Token ist widerrufen: Seine vorab erteilten Zugriffe fallen aus der Einstellung. */
@@ -178,7 +182,7 @@ export function composeAccess(sources: AccessSources): {
   own({ dispose: stop })
   return {
     access,
-    agentAccess: { register: access, window, store: (next) => write(next) },
+    agentAccess: { register: access, window },
     refresh,
     forgetClient: (clientId) => forgetClientIn(settings, write, clientId)
   }

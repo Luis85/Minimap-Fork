@@ -77,6 +77,7 @@ export const agentCli: Messages['agentCli'] = {
       'access requested: answer in the terminal of "minimap serve" or open the project in Minimap and answer there under "Grant access"',
     'access-expired':
       'access expired: answer in the terminal of "minimap serve" or open the project in Minimap and answer there under "Grant access"; if nothing is there, call again',
+    'human-only': 'for the human only, in the Minimap window',
     'out-failed': 'image not written',
     'app-not-running': 'Minimap is not running, start it with "minimap serve"',
     'app-not-found': 'app program not found',

@@ -359,6 +359,12 @@ export type SettingValue<K extends SettingKey> = SettingValues[K]
 export type SettingChange = { [K in SettingKey]: { key: K; value: SettingValues[K] } }[SettingKey]
 
 /**
+ * Was ein Fenster über den allgemeinen Kanal `settings.set` setzen darf: alles außer `agentApiAccess`. Wer dort eine Stufe
+ * einträgt, gibt einem Agenten Rechte, in jedem Ordner; das geht nur durch das Tor (`access.pre-grant`, agenten-zugriff/44).
+ */
+export type WindowSettingChange = Exclude<SettingChange, { key: 'agentApiAccess' }>
+
+/**
  * Eine Änderung aus einem Feld, das den Typ nicht kennt (Einstellungen einer Erweiterung, erweiterungen/07, Q18):
  * nur ein bekannter Schlüssel mit einem Wert nach seinem Schema, sonst `undefined`, und nichts wird gespeichert.
  */

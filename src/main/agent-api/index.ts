@@ -8,6 +8,7 @@ export {
   type ClientTokens,
   type ManagedClientTokens
 } from './callers-client-tokens'
+export { clientTokenRowsIn } from './client-token-rows'
 export { clientNameOf, holderNameOf } from './client-token-names'
 export { environmentOfRun, placesOf, type RunPlaces } from './environment-of'
 export { createAgentDoor, type DoorCallerOf } from './door'

@@ -61,7 +61,11 @@ const WITHOUT_TOOL = [
   'board.show',
   'board.create-ticket',
   'board.move-ticket',
-  'access.journal'
+  'access.journal',
+  'access.grant',
+  'access.pre-grant',
+  'client-tokens.create',
+  'client-tokens.revoke'
 ]
 
 const ownRun: Caller = {

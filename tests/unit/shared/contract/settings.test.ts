@@ -4,10 +4,17 @@ import { settings } from '@src/shared/contract/settings'
 import { SETTING_KEYS, settingDefaults } from '@src/shared/settings'
 
 describe('Vertrag der Einstellungen (app-rahmen/50)', () => {
-  it('nimmt für jeden Schlüssel der Liste seine Vorgabe an', () => {
+  it('nimmt für jeden Schlüssel der Liste seine Vorgabe an, außer dem Zugriff', () => {
     const defaults = settingDefaults()
-    for (const key of SETTING_KEYS) {
+    for (const key of SETTING_KEYS.filter((one) => one !== 'agentApiAccess')) {
       expect.soft(v.is(settings.set.input, { key, value: defaults[key] }), key).toBe(true)
+    }
+  })
+
+  it('Zugriff setzt dieser Kanal nie, die Meldung darüber geht weiter an alle Fenster (agenten-zugriff/44)', () => {
+    for (const value of [{}, { '/u': { 'client:a': 'control' } }]) {
+      expect(v.is(settings.set.input, { key: 'agentApiAccess', value })).toBe(false)
+      expect(v.is(settings.changed.value, { key: 'agentApiAccess', value })).toBe(true)
     }
   })
 

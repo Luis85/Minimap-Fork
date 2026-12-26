@@ -13,7 +13,7 @@ import {
 } from '@src/main/agent-api'
 import { catalogHandlers } from '@src/main/agent-api/catalog/handlers'
 import type { GrantLevel } from '@src/shared/agent-api/access'
-import { clientIdSchema, type HeldCaller as Caller } from '@src/shared/agent-api/caller'
+import { clientIdSchema, type Caller } from '@src/shared/agent-api/caller'
 import { AGENT_OPERATIONS } from '@src/shared/agent-api/catalog'
 import { cliOutput, cliWordsOf, parseCli } from '@src/shared/agent-api/cli-face'
 import {
@@ -29,7 +29,7 @@ import { coreStatus } from '@src/shared/agent-api/operations/see-how-the-core-is
 import { viewWindows } from '@src/shared/agent-api/operations/see-what-the-human-sees'
 import { useLanguage } from '@src/shared/i18n/current'
 import { recordingEvents } from '@tests/fakes/event-sink'
-import { agentId, codex, echo, follow, U } from '@tests/support/agent-api-example'
+import { agentId, codex, echo, follow, owner, U } from '@tests/support/agent-api-example'
 import { look } from '@tests/support/operation-probe'
 
 const base = {
@@ -112,14 +112,17 @@ function setup(running: OperationCatalog = RUNNING) {
     if (caller.kind !== 'external') throw new Error('nur für Clients')
     access.grant({ kind: 'client', clientId: caller.client }, U, level)
   }
+  const ask = (caller: Caller, operation: string, input: object = {}) =>
+    caller.kind === 'owner'
+      ? gate.forWindow.answer({ operation, caller, input })
+      : gate.answer({ operation, caller, input })
   const list = async (caller: Caller = codex) => {
-    const answer = await gate.answer({ operation: 'catalog.list', caller, input: {} })
+    const answer = await ask(caller, 'catalog.list')
     if ('reason' in answer) throw new Error(answer.reason)
     return v.parse(catalogList.output, answer.value).operations
   }
-  const describeOne = (operation: string, caller: Caller = codex) =>
-    gate.answer({ operation: 'catalog.describe', caller, input: { operation } })
-  return { access, clock, gate, grant, list, describeOne, probeOff: () => probe.dispose() }
+  const describeOne = (operation: string, caller: Caller = codex) => ask(caller, 'catalog.describe', { operation })
+  return { access, ask, clock, gate, grant, list, describeOne, probeOff: () => probe.dispose() }
 }
 
 describe('catalog.list (agenten-zugriff/39)', () => {
@@ -134,7 +137,6 @@ describe('catalog.list (agenten-zugriff/39)', () => {
       ['catalog.describe', 'view'],
       ['core.status', 'see'],
       ['demo.echo', 'view'],
-      ['demo.forget', 'control'],
       ['demo.narrow', 'see'],
       ['demo.follow', 'see'],
       ['probe.look', 'view']
@@ -146,7 +148,9 @@ describe('catalog.list (agenten-zugriff/39)', () => {
     grant(codex, 'view')
     const of = Object.fromEntries((await list()).map((entry) => [entry.id, entry]))
     const plain = { humanOnly: false, mcpTool: false, stability: 'experimental', destructive: false }
-    expect(of['demo.forget']).toEqual({
+    expect(of['demo.forget']).toBeUndefined()
+    const human = Object.fromEntries((await list(owner)).map((entry) => [entry.id, entry]))
+    expect(human['demo.forget']).toEqual({
       id: 'demo.forget',
       description: 'Forgets everything.',
       kind: 'call',
@@ -298,10 +302,13 @@ describe('catalog.describe (agenten-zugriff/39)', () => {
   it('jede Operation des ausgelieferten Katalogs lässt sich beschreiben und passt in eine Antwort', async () => {
     const running = AGENT_OPERATIONS.filter(({ id }) => !id.startsWith('catalog.'))
     const { gate, list, describeOne } = setup(running)
-    const operations = await list(ownRun)
+    // Einem Lauf fehlt, was nur der Mensch auslöst (agenten-zugriff/44); das nennt der Katalog dem Fenster.
+    const forRuns = (await list(ownRun)).map(({ id }) => [id, ownRun] as const)
+    const forHumans = (await list(owner)).flatMap(({ id, humanOnly }) => (humanOnly ? [[id, owner] as const] : []))
+    const operations = [...forRuns, ...forHumans]
     expect(operations).toHaveLength(AGENT_OPERATIONS.length + 1)
-    for (const { id } of operations) {
-      const reply = agentApiReply(await describeOne(id, ownRun))
+    for (const [id, caller] of operations) {
+      const reply = agentApiReply(await describeOne(id, caller))
       expect(reply.structured, id).toMatchObject({ ok: true, result: { id } })
     }
     const answer = await gate.answer({ operation: 'catalog.list', caller: ownRun, input: {} })
@@ -311,8 +318,8 @@ describe('catalog.describe (agenten-zugriff/39)', () => {
 
 describe('minimap catalog (agenten-zugriff/39)', () => {
   /** Die Kommandozeile durch das CLI-Gesicht und das Tor; das ganze Programm prüft `app/face-parity.test.ts`. */
-  function program() {
-    const { gate, grant } = setup([forget, follow])
+  function program(caller: Caller = codex) {
+    const { ask, grant } = setup([forget, follow])
     grant(codex, 'view')
     const words = cliWordsOf('de')
     return async (...args: string[]) => {
@@ -320,13 +327,15 @@ describe('minimap catalog (agenten-zugriff/39)', () => {
       if (request.kind === 'help') throw new Error('Hilfe statt Aufruf')
       if (request.kind === 'refused') return cliOutput(refusedReply(request.reason), request.json, words)
       const { command, input, json } = request
-      const answer = await gate.answer({ operation: command.operation.id, caller: codex, input })
+      const answer = await ask(caller, command.operation.id, input)
       return cliOutput(doorReplyOf(answer), json, words)
     }
   }
 
   it('list nennt je Operation eine Zeile und ihre Beschreibung, in der Sprache der App', async () => {
-    const cli = program()
+    // Als das Fenster gefragt: Nur ihm nennt der Katalog, was nur der Mensch auslöst (agenten-zugriff/44).
+    const cli = program(owner)
+    expect((await program()('list')).stdout).not.toContain('demo.forget')
     const german = String((await cli('list')).stdout)
     expect(german).toContain(
       'demo.forget · Aufruf · ändert · Steuern · nur der Mensch · stabil · löscht endgültig\n  Forgets everything.\n'

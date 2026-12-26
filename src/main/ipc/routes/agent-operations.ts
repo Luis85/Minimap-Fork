@@ -69,6 +69,13 @@ export function askGate<Op extends AgentCall>(parts: AgentOperationParts, entry:
   }
 }
 
+/**
+ * Der Grund einer Operation, wenn er zu den Gründen eines Eintrags mit eigener Antwortform gehört
+ * (`client-tokens.*`, `agent-access.*`, agenten-zugriff/44); sonst `undefined`, etwa für `operation-failed`.
+ */
+export const reasonFrom = <Reason extends string>(reasons: readonly Reason[], reason: string): Reason | undefined =>
+  reasons.find((one) => one === reason)
+
 /** Der Blick eines Fensters auf sich selbst als `data:`-URL, oder warum es keinen gibt. */
 export type WindowGlance = (page: WindowConnection) => Promise<{ value: string } | { reason: string }>
 

@@ -18,6 +18,7 @@
  */
 import * as v from 'valibot'
 import {
+  clientTokenRowsIn,
   createCallerOf,
   operationsOfRun,
   createAccessRequests,
@@ -47,7 +48,6 @@ import { publish } from '../page/publish'
 import { clientTokens as clientTokensContract } from '../../shared/contract/client-tokens'
 import { agentDoor as agentDoorContract } from '../../shared/contract/agent-door'
 import { pathPlatformFor, sameFolder, type PathPlatform } from '../../shared/path-containment'
-import { clientTokenRowsIn } from '../ipc/routes/client-tokens'
 import { composeAccess } from './access-parts'
 import { composeAgentApi, gateWhileOn, minimapSwitch } from './agent-api-parts'
 import { composeAgentDoor } from './agent-door-parts'
@@ -205,6 +205,10 @@ export function composeAgentApiWiring(
       services: api.services,
       boardRoot: api.boardRoot,
       grants: journal,
+      deciding: {
+        granting: { grant: composed.agentAccess.window.grant, preGrant: composed.access.preGrant },
+        clientTokens: { tokens: clientTokens, platform }
+      },
       show: { steering: api.steering, files: sources.files, nameOf },
       autopilots: { proposals: () => proposals, nameOf },
       core: { ...api.core, platform, records: () => composed.access.current() }
