@@ -2,11 +2,11 @@
  * Die Ansicht je Fenster (agenten-zugriff/05) über den echten Fenstern (`windows/windows.ts`) und einem
  * nachgebauten `BrowserWindow`: melden, Sichtbarkeit, Fokusfolge und Ende mit dem Fensterbereich.
  */
-import { ownWindowGlance } from '@src/main/agent-api'
 import { electronWindowCapture } from '@src/main/adapters/electron/window-capture'
 import { absolutePath } from '@src/shared/brands'
 import type { ViewReport } from '@src/shared/agent-api/view'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { glanceOver } from '@tests/support/window-glance'
 import type { FakeWindow } from '../../fake-window'
 import { type Windows, environment, loaderFor, mayCloseShells, scopes } from './windows.testutil'
 
@@ -77,10 +77,9 @@ describe('Ansicht je Fenster (agenten-zugriff/05)', () => {
     window.emit('hide')
     expect(windows.views.snapshotOf(page.id)?.visibility).toBe('unfocused')
     // Die Aufnahme fragt das System selbst: Ein ausgeblendetes Fenster nimmt sie nicht auf.
-    const capture = electronWindowCapture()
-    await expect(ownWindowGlance({ views: windows.views, capture })(page.id)).resolves.toEqual({
-      reason: 'window-hidden'
-    })
+    const { views, registry } = windows
+    const { glance } = glanceOver({ views, capture: electronWindowCapture(), registry })
+    await expect(glance(page)).resolves.toEqual({ reason: 'window-hidden' })
   })
 
   it('merkt sich das zuletzt fokussierte Fenster je Umgebung', () => {

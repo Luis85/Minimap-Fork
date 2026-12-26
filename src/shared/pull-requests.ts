@@ -55,15 +55,38 @@ const noteSchema = v.object({
 const optionalText = v.nullable(v.string())
 /**
  * Warum sich am Datensatz nichts speichern lässt: ein Fehler im YAML, ein doppelter Schlüssel, ein zweites Dokument oder
- * eine Angabe, die beim Schreiben fehlte oder anders dastünde. `folder` nur, wenn die Datei nicht im geöffneten Ordner
- * liegt, sondern in einer anderen Arbeitskopie.
+ * eine Angabe, die beim Schreiben fehlte oder anders dastünde. Die übrigen Arten machen ihn als Ganzes unlesbar.
  */
-const damageSchema = v.object({
-  kind: v.picklist(['syntax', 'duplicate-key', 'second-document', 'not-kept']),
+const prDamageKinds = [
+  'syntax',
+  'duplicate-key',
+  'second-document',
+  'not-kept',
+  /** Ohne Anfang oder Ende des Kopfs. */
+  'no-head',
+  'too-large',
+  'unreadable',
+  /** Eine Angabe fehlt oder verstößt gegen das Schema; `field` nennt sie. */
+  'not-valid',
+  /** Die ID im Kopf ist nicht die aus dem Dateinamen. */
+  'other-id',
+  /** Eine Fassung nach denen, die Minimap kennt: Die Datei ist in Ordnung, Minimap zu alt. */
+  'newer-version'
+] as const
+/** `folder` nur, wenn die Datei nicht im geöffneten Ordner liegt, sondern in einer anderen Arbeitskopie. */
+const prDamageSchema = v.object({
+  kind: v.picklist(prDamageKinds),
   file: v.string(),
   folder: v.exactOptional(v.string()),
-  line: v.exactOptional(v.number())
+  line: v.exactOptional(v.number()),
+  field: v.exactOptional(v.string()),
+  /**
+   * Die Akte selbst ließ sich nicht lesen: Der Eintrag zeigt nur, dass es sie gibt. Branch, Plattform und Blocker sind
+   * nicht bekannt, und nichts lässt sich mit ihm tun.
+   */
+  unread: v.exactOptional(v.literal(true))
 })
+export type PrDamage = v.InferOutput<typeof prDamageSchema>
 export const pullRequestSchema = v.object({
   id: v.string(),
   title: v.string(),
@@ -91,7 +114,7 @@ export const pullRequestSchema = v.object({
   assignments: v.exactOptional(v.array(v.object({ from: optionalText, to: optionalText, at: v.number() }))),
   local: v.boolean(),
   /** Nur aus dem gelesenen Datensatz; im gemerkten Stand der Plattform steht es nie. */
-  damage: v.exactOptional(damageSchema),
+  damage: v.exactOptional(prDamageSchema),
   /** Letzte bekannte Änderung (ms seit 1970), aus dem Datensatz oder von der Plattform. */
   updatedAt: v.exactOptional(v.number())
 })

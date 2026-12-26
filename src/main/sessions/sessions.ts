@@ -563,6 +563,7 @@ export function createSessions({
     statusKnown,
     /** Was über den Status nicht bekannt ist; `undefined`: Noch fragte niemand. */
     statusGaps: () => activity?.gaps(),
+    unlistedAccounts: () => data.unreadAccounts?.() ?? [],
     /** Fragt Minimap überhaupt nach dem Status? Ohne einen freigegebenen Agenten mit Sessions nicht. */
     asksStatus: enabled,
     watchNative: sessionSource.watchNative

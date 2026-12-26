@@ -25,6 +25,11 @@ export const prGlance = v.object({
   /** Worauf er wartet, etwa `#12`. Leer, wenn nur das Label ihn als blockiert nennt. */
   blockers: v.array(v.string()),
   ci: v.exactOptional(v.picklist(['failed', 'pending', 'passed'])),
+  /**
+   * Warum sich an seiner Akte nichts speichern lässt: `unsavable` sonst lesbar, `unread` als Ganzes nicht, bei
+   * `newer-version` ist sie in Ordnung und Minimap zu alt. Datei und Ordner nennt nur der Rechner.
+   */
+  damage: v.exactOptional(v.picklist(['unsavable', 'unread', 'newer-version'])),
   updatedAt: v.exactOptional(v.number())
 })
 export type PrGlance = v.InferOutput<typeof prGlance>

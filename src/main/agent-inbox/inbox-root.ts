@@ -25,7 +25,7 @@ export interface InboxRoot {
 const unavailable = { reason: 'unavailable' } as const
 const conflict = { reason: 'conflict' } as const
 
-async function linked(parts: RootDependencies, root: AbsolutePath, context: AbsolutePath) {
+async function linked(parts: Pick<RootDependencies, 'host' | 'gitFiles'>, root: AbsolutePath, context: AbsolutePath) {
   const dot = join(context, '.git')
   const target = gitdirTarget((await parts.gitFiles.readText(dot)) ?? '')
   if (!target) return false
@@ -58,9 +58,11 @@ async function gitCheckout(parts: RootDependencies, root: AbsolutePath, context:
   return JSON.stringify([main.branch ?? null, main.head])
 }
 
-/** Nur ein vom Desktop geöffneter Stamm darf die lokale Zuordnung begründen.
- * Ein Verweis aus einer fremden .git-Datei allein erlaubt keinen Git-Aufruf. */
-export async function resolveInboxRoot(parts: RootDependencies, path: AbsolutePath): Promise<InboxResult<InboxRoot>> {
+/** Der Stamm zu einem Ordner, allein aus den Dateien: Er steht auch während eines Commits fest. Er bindet nichts. */
+export async function placeInboxRoot(
+  parts: Pick<RootDependencies, 'host' | 'gitFiles'>,
+  path: AbsolutePath
+): Promise<InboxResult<Pick<InboxRoot, 'root' | 'context'> & { located: boolean }>> {
   const context = await parts.host.canonical(path)
   if (!context) return unavailable
   const located = await locateGit(context, parts.gitFiles, paths)
@@ -69,7 +71,16 @@ export async function resolveInboxRoot(parts: RootDependencies, path: AbsolutePa
   if (!root) return unavailable
   if (located && (await parts.gitFiles.kind(join(root, '.git'))) !== 'directory') return conflict
   if (context !== root && !(await linked(parts, root, context))) return conflict
-  const bound = await parts.host.bind(context, root, !!located, parts.desktop)
+  return { value: { root, context, located: !!located } }
+}
+
+/** Nur ein vom Desktop geöffneter Stamm darf die lokale Zuordnung begründen.
+ * Ein Verweis aus einer fremden .git-Datei allein erlaubt keinen Git-Aufruf. */
+export async function resolveInboxRoot(parts: RootDependencies, path: AbsolutePath): Promise<InboxResult<InboxRoot>> {
+  const place = await placeInboxRoot(parts, path)
+  if ('reason' in place) return place
+  const { root, context, located } = place.value
+  const bound = await parts.host.bind(context, root, located, parts.desktop)
   if ('reason' in bound) return bound
   const checkout = located ? await gitCheckout(parts, root, context) : null
   if (checkout === undefined) return unavailable

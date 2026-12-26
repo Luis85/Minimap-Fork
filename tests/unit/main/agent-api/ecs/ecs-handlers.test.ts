@@ -13,7 +13,7 @@ import {
   type OperationHandlers
 } from '@src/main/agent-api'
 import { createEcsModel } from '@src/main/studio'
-import type { Caller } from '@src/shared/agent-api/caller'
+import type { HeldCaller } from '@src/shared/agent-api/caller'
 import { KERNEL_OPERATIONS, type KernelOperations } from '@src/shared/agent-api/kernel-operations'
 import { agentApiReply, envelopeOf } from '@src/shared/agent-api/mcp-face'
 import { absolutePath } from '@src/shared/brands'
@@ -59,7 +59,7 @@ function setup(ecsModel?: AgentApiHandlerParts['ecsModel']) {
     catalog: noCatalog
   })
   const gate = createAgentApiGate({ operations: KERNEL_OPERATIONS, handlers, access })
-  const ask = (operation: string, input: unknown = {}, caller: Caller = codex) =>
+  const ask = (operation: string, input: unknown = {}, caller: HeldCaller = codex) =>
     gate.answer({ operation, caller, input })
   const stand = async () => {
     const view = await model.read(U)
