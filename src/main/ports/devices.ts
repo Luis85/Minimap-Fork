@@ -24,8 +24,11 @@ export interface StoredDevice extends DeviceRights {
 export type OldDevices = 'none' | 'now' | 'earlier' | 'failed'
 
 export interface DeviceFile {
-  /** Die gespeicherten Geräte; ohne Datei keine. Ungültige Einträge fallen weg. `unreadable`: kaputt oder neuerer Fassung. */
-  read(): Promise<readonly StoredDevice[] | { reason: 'unreadable' }>
+  /**
+   * Die gespeicherten Geräte; ohne Datei keine. Ungültige Einträge fallen weg. `broken`: gelesen, aber keine Liste dieser
+   * Datei, `write` darf sie ersetzen; `unreadable`: nicht zu lesen oder neuerer Fassung, sie bleibt stehen.
+   */
+  read(): Promise<readonly StoredDevice[] | { reason: 'broken' | 'unreadable' }>
   /**
    * Ersetzt die ganze Liste. Eine kaputte Datei bleibt als Sicherung daneben; eine neuerer Fassung und eine, die sich
    * nicht lesen lässt, ersetzt es nie (A28).

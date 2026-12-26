@@ -131,9 +131,9 @@ describe('Wann und womit', () => {
     expect(next.devices.recognize(gone)).toBeUndefined()
   })
 
-  it('ohne lesbaren Bestand gilt kein Gerät, und das Fenster erfährt es', async () => {
+  it('mit kaputtem Bestand gilt kein Gerät, und das Fenster erfährt es', async () => {
     const { file, token, restart } = await pairedBefore()
-    file.unreadable = true
+    file.broken = true
     const next = await restart()
     expect([next.devices.recognize(token), next.devices.any()]).toEqual([undefined, false])
     expect(next.devices.notices()).toEqual([{ kind: 'unreadable' }])

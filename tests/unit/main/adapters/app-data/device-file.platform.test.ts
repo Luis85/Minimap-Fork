@@ -51,7 +51,7 @@ describe('Datei der Geräte', () => {
   ])('%s: Kein Gerät ist gekoppelt, und beim Schreiben bleibt der alte Inhalt als Sicherung', async (_name, text) => {
     await mkdir(join(root, 'agent-api'))
     await writeFile(file, text)
-    expect(await open().read()).toEqual({ reason: 'unreadable' })
+    expect(await open().read()).toEqual({ reason: 'broken' })
     const { devices } = deviceStock({ file: open() as never })
     await devices.start()
     expect([devices.any(), devices.list()]).toEqual([false, []])

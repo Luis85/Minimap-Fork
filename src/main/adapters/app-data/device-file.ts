@@ -90,7 +90,8 @@ export function nodeDeviceFile(file: string, old: string): DeviceFile {
         await tightenPrivateFile(file)
         return content.devices
       }
-      return content.reason === 'missing' ? [] : { reason: 'unreadable' }
+      if (content.reason === 'missing') return []
+      return { reason: content.reason === 'broken' ? 'broken' : 'unreadable' }
     },
     async write(entries) {
       const text = JSON.stringify({ version: VERSION, devices: entries }, null, 2) + '\n'
