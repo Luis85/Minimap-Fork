@@ -460,6 +460,10 @@
       "id": "workflow-board-68",
       "title": "Hypothesentest: das Board ohne Fenster",
       "started": true
+    },
+    {
+      "id": "befunde-m2-77-health",
+      "title": "Qualitätsprüfung für den Schnitt wieder grün"
     }
   ],
   "findings": [
