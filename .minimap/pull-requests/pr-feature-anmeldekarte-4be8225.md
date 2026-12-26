@@ -3,25 +3,63 @@ schema_version: 3
 id: "pr-feature-anmeldekarte-4be8225"
 title: "Anmeldekarte: ein sauberer Weg zum eigenen Abo"
 stage: "design"
-assignees:
-  - "Luis85"
-collaborators: []
 claim:
   status: "claimed"
   since: "2026-12-26T16:00:51.479Z"
+collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "feature/anmeldekarte"
 base: "main"
 worktree: "artifacts/tmp/anmeldekarte"
 created_at: "2026-12-26T16:00:51.479Z"
-updated_at: "2026-12-26T16:00:51.479Z"
-github: null
+updated_at: "2026-12-26T17:02:19.384Z"
+github:
+  number: 392
+  url: "https://github.com/MichaelKayos/Minimap/pull/392"
+  node_id: "PR_kwDOWAAyNc8AAAABaZ0A3A"
+  state: "open"
+  draft: true
+  author: "Luis85"
+  assignees:
+    - "Luis85"
+  labels:
+    - "claimed"
+    - "stage:design"
+  milestone: null
+  head_sha: "c5d3376c097bc24104a399f2ca439e10e1ba4932"
+  head_repository: "MichaelKayos/Minimap"
+  cross_repository: false
+  maintainer_can_modify: false
+  mergeable: "mergeable"
+  merge_state: "clean"
+  auto_merge: false
+  review_decision: null
+  review_requests: []
+  reviews: []
+  checks:
+    passing: 0
+    failing: 0
+    pending: 0
+    skipped: 0
+    failing_names: []
+  additions: 848
+  deletions: 14
+  changed_files: 21
+  commits: 1
+  comments: 0
+  closing_issues: []
+  created_at: "2026-12-26T17:02:16Z"
+  updated_at: "2026-12-26T17:02:19Z"
+  closed_at: null
+  merged_at: null
+  merged_by: null
+  synced_at: "2026-12-26T17:02:19.384Z"
 ---
 
 # Anmeldekarte: ein sauberer Weg zum eigenen Abo
 
-`pr-feature-anmeldekarte-4be8225` · noch nicht auf GitHub · Stufe: design
+`pr-feature-anmeldekarte-4be8225` · [#392](https://github.com/MichaelKayos/Minimap/pull/392) · Stufe: design
 
 ## Worum es geht
 
@@ -81,5 +119,9 @@ github: null
 - [ ] Regeln aus `DEFINITION_OF_DONE.md` erfüllt oder unter „Offen“ begründet
 
 </details>
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+<!-- minimap-pr: pr-feature-anmeldekarte-4be8225 -->
 
 ## Kommentare
