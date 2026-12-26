@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 89: Workflow-Läufe: Rechte erteilen und entziehen, Geheimnis speichern, Auslöser aktivieren, nur der Mensch
 
 **What to build:** Die Rechte eines Workflows erteilen und entziehen, ein Geheimnis speichern und einen Auslöser aktivieren sind Operationen, die das Tor nur vom Fenster annimmt; das Erteilen ist vom Ausführen getrennt.
@@ -33,8 +37,9 @@ Einträge (3): `workflowRuns.revoke`, `workflowRuns.saveSecret`, `workflowRuns.a
 - [x] Eine neue Operation erteilt die Rechte des Wirkungsplans einer Fassung (heute `keys` in `start`, `activate` und `testService`), die Rechte aufgerufener Workflows (`calls`) und die Zustimmung für einen Eingreifer (heute `authorize` in `control`). E123 nennt sie `workflowRuns.grant`; sie führt nichts aus.
   - Prüfung: critical · Test je Art der Erteilung: Register geändert, kein Lauf gestartet; Test je Art von Aufrufer · manual
   - Beleg: test · tests/unit/main/app/workflow-rights.test.ts „Erteilen“: Register geändert, kein Lauf · 93eaca32
-- [ ] `workflowRuns.start`, `activate`, `testService` und `control` nehmen kein `keys` und kein `authorize` mehr. Das Fenster erteilt zuerst und ruft dann; Starten, Aktivieren und Probelauf im Fenster arbeiten unverändert.
+- [x] `workflowRuns.start`, `activate`, `testService` und `control` nehmen kein `keys` und kein `authorize` mehr. Das Fenster erteilt zuerst und ruft dann; Starten, Aktivieren und Probelauf im Fenster arbeiten unverändert.
   - Prüfung: critical · Schemas im Diff; bestehende Tests der Läufe laufen; die betroffenen E2E-Journeys · manual
+  - Beleg: test · tests/unit/main/workflow, tests/unit/main/workflows und tests/unit/main/app/workflow-*, dazu die E2E-Journeys 07 und 14 (Stufe `fake`, Linux, Deutsch) · af32fc57
 - [x] Das Register der Freigaben liegt nur im Profil, und ist es unlesbar, gilt nichts als erteilt (E136). Der Wert eines Geheimnisses steht in keiner Antwort, keinem Protokoll und keinem Journal.
   - Prüfung: critical · Test mit unlesbarem Register: Start antwortet `denied`; Suche nach dem Wert in Antwort und Protokoll · manual
   - Beleg: test · tests/unit/main/app/workflow-rights.test.ts „Das Register“ · 93eaca32
@@ -55,3 +60,4 @@ Einträge (3): `workflowRuns.revoke`, `workflowRuns.saveSecret`, `workflowRuns.a
   - `workflowRuns.start`, `testService` und `control` sind noch keine Operationen (90, 91). Ein Agent kann heute also nichts starten, auch nicht mit Erteilung.
   - Die CLI bekommt für alle vier Operationen `human-only`; „dasselbe Ergebnis“ aus dem ersten Kriterium heißt hier diese Ablehnung.
   - Nicht geprüft: E2E und das echte Fenster. Das sechste Kriterium bleibt darum offen, bis `ablauf-freigeben-und-ausfuehren` gelaufen ist.
+- 2026-12-26, E2E auf af32fc57 unter Linux, Stufe `fake`: Journeys 01, 07 und 14, 49 von 49. Zwei Fälle mit schreibgeschütztem Ticket scheitern als root, weil root den Schreibschutz umgeht; ohne dieses Sonderrecht (`setpriv --bounding-set=-dac_override,-dac_read_search`) bestehen sie. Windows, macOS und die Stufe `real` sind nicht gelaufen.

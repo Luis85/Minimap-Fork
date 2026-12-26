@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 77: Der Monitor der Workflow-Läufe lebt mit der Umgebung, nicht mit einem Fenster
 
 **What to build:** Der Monitor der Läufe einer Umgebung entsteht mit ihr und tickt, solange sie offen ist; heute entsteht er beim ersten Aufruf aus einem Fenster und tickt nur, solange ein Fenster die Umgebung zeigt (`src/main/ipc/routes/workflow-runs.ts`).
@@ -36,8 +40,9 @@ Erhebung: [Board und Workflows](../../architecture/research/einordnung/a-board-w
 - [x] `reviewBusy` sperrt die Abnahme über den Monitor der Umgebung, ohne ein Fenster zu suchen.
   - Prüfung: standard · Test nach einem Neustart ohne Fenster · manual
   - Beleg: test · `tests/unit/main/ipc/routes/review-busy.test.ts` „gibt auch ohne Fenster frei …“ bestanden · e7cbb000
-- [ ] Im Fenster ändert sich nichts.
+- [x] Im Fenster ändert sich nichts.
   - Prüfung: standard · Bestehende Tests der Läufe laufen; die betroffenen E2E-Journeys · manual
+  - Beleg: test · tests/unit/main/workflow, tests/unit/main/workflows und tests/unit/main/app/workflow-*, dazu die E2E-Journeys 07 und 14 (Stufe `fake`, Linux, Deutsch) · af32fc57
 
 ## Comments
 
@@ -61,3 +66,4 @@ Erhebung: [Board und Workflows](../../architecture/research/einordnung/a-board-w
   - **Anspruch ohne Fenster:** Weil Pull Requests jetzt auch ohne Fenster abgefragt werden, beanspruchte ein Autopilot einen auf GitHub, obwohl sein Agent dort nicht starten kann, und hielt damit andere Rechner ab. Jetzt wartet das Vorkommnis, ohne Anspruch und ohne Lauf, bis ein Fenster da ist. Workflows ohne Agentenschritt laufen weiter ohne. Test: `tests/unit/main/app/pull-request-autopilot/window.test.ts`.
   - **Fastlane:** Ein Lauf, dem nur das Fenster fehlt, zählte als arbeitend und hielt die Autopiloten aller anderen Umgebungen ohne Ende an. Ohne Fenster zählt er jetzt wie einer, der auf einen Menschen wartet. Test: ebenda.
   - **Board ohne Leser:** Schloss ein Fenster, bevor seine Seite dem Board folgte, las danach niemand mehr. Die Umgebung liest jetzt von Anfang an und ruht erst, wenn ein Fenster liest. Test: `tests/unit/main/workflow/watch.test.ts`.
+- 2026-12-26, E2E auf af32fc57 unter Linux, Stufe `fake`: Journeys 01, 07 und 14, 49 von 49. Zwei Fälle mit schreibgeschütztem Ticket scheitern als root, weil root den Schreibschutz umgeht; ohne dieses Sonderrecht (`setpriv --bounding-set=-dac_override,-dac_read_search`) bestehen sie. Windows, macOS und die Stufe `real` sind nicht gelaufen.

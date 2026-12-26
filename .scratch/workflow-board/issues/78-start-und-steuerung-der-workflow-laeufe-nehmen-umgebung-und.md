@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 78: Start und Steuerung der Workflow-Läufe nehmen Umgebung und Aufrufer, kein Fenster
 
 **What to build:** Der Monitor reicht keine `WindowConnection` des Aufrufers mehr bis in `start`, `control`, `repeat`, `catchUp` und `testService`; ein Auftrag, der ein Fenster braucht, bekommt eines der Umgebung oder hält an.
@@ -33,8 +37,9 @@ Erhebung: [Board und Workflows](../../architecture/research/einordnung/a-board-w
 - [x] Aufträge, die kein Fenster brauchen (Dienstschritte, externe Aufrufe, Git-Schritte), laufen ohne Fenster zu Ende.
   - Prüfung: standard · Test im Zusammenbau ohne Fenster je Art von Executor · manual
   - Beleg: test · `tests/unit/main/app/workflow-runs.steps.test.ts` „Befehl, externer Aufruf und Git-Schritt laufen mit den Ausführern der App ohne Fenster zu Ende“ bestanden · 8dfd857c
-- [ ] Die Routen `workflowRuns.*` rufen den Monitor mit der Umgebung des Fensters und dem Aufrufer `owner`; im Fenster ändert sich nichts.
+- [x] Die Routen `workflowRuns.*` rufen den Monitor mit der Umgebung des Fensters und dem Aufrufer `owner`; im Fenster ändert sich nichts.
   - Prüfung: standard · Bestehende Tests der Läufe laufen; die betroffenen E2E-Journeys · manual
+  - Beleg: test · tests/unit/main/workflow, tests/unit/main/workflows und tests/unit/main/app/workflow-*, dazu die E2E-Journeys 07 und 14 (Stufe `fake`, Linux, Deutsch) · af32fc57
 
 ## Comments
 
@@ -43,3 +48,4 @@ Erhebung: [Board und Workflows](../../architecture/research/einordnung/a-board-w
 - 2026-12-26: Ein Lauf ohne Klick mit dem Grund `window` geht wie bisher von selbst weiter, sobald ein Fenster da ist (workflows/74). Einen von Hand oder von einem Aufrufer gestarteten wiederholt nur ein Mensch (A25). Angehaltene Sessions weckt der Monitor ebenfalls nur mit Fenster.
 - 2026-12-26: Der Test „wartet nach stop in beiden Fenstern …“ in `actors.test.ts` verlor die zwei Seiten, weil keine Funktion mehr eine nimmt; geprüft wird dasselbe.
 - 2026-12-26: E2E wie in 77 vermerkt, auf demselben Stand; auch hier bleibt das letzte Kriterium bis zur CI offen.
+- 2026-12-26, E2E auf af32fc57 unter Linux, Stufe `fake`: Journeys 01, 07 und 14, 49 von 49. Zwei Fälle mit schreibgeschütztem Ticket scheitern als root, weil root den Schreibschutz umgeht; ohne dieses Sonderrecht (`setpriv --bounding-set=-dac_override,-dac_read_search`) bestehen sie. Windows, macOS und die Stufe `real` sind nicht gelaufen.
