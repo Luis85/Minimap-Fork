@@ -42,7 +42,7 @@ const CUSTOM_PAGE = [
   '<!doctype html><meta name="viewport" content="width=device-width">',
   '<style>body{font:14px system-ui;margin:16px}button{margin:0 8px 8px 0;padding:8px 12px}</style>',
   '<button data-id="side">Sidebar</button><button data-id="top">Top bar</button>',
-  "<script>for (const b of document.querySelectorAll('button')) b.onclick = () => minimap.select('layout', [b.dataset.id])</script>"
+  "<script>for (const b of document.querySelectorAll('button')) b.onclick = () => minimap.select({ questionId: 'layout', optionIds: [b.dataset.id] })</script>"
 ].join('')
 
 export const LEVEL_EXAMPLES: readonly LevelExample[] = [
@@ -101,7 +101,7 @@ export const LEVEL_EXAMPLES: readonly LevelExample[] = [
   {
     level: 'custom',
     title: 'Own page',
-    when: 'Only when no type or compose tree can show it; the page runs isolated and answers through minimap.select. question.id keys the user answer: built-in object members such as constructor, toString or prototype are refused (invalid_value). Field names in minimap.request and in values of minimap.saveState start with a letter or digit, then letters, digits, "_", "." or "-", at most 64 characters; the value under any other name is dropped and the frame names it to the user.',
+    when: `Only when no type or compose tree can show it; the page runs isolated and answers through minimap.select({ questionId: 'layout', optionIds: ['side'] }): one object, where questionId is question.id and optionIds holds exactly one id from question.options; any other form is dropped without an error. minimap.request({ action: 'refine', variant: 'side' }) proposes a follow-up, minimap.saveState({ step: 'details', values: { name: 'Ada' } }) keeps inputs. question.id keys the user answer: built-in object members such as constructor, toString or prototype are refused (invalid_value). Field names in minimap.request and in values of minimap.saveState start with a letter or digit, then letters, digits, "_", "." or "-", at most 64 characters; the value under any other name is dropped and the frame names it to the user.`,
     call: {
       name: 'create_interaction',
       arguments: {

@@ -17,7 +17,8 @@ import { sessionA } from '../interaction-mcp/harness'
 const ENV = '/projekt'
 const I1 = interactionIdFrom('i1')!
 const caller = { environmentId: ENV, principal: 'claude', sessionId: sessionA, runId: 'run-1' }
-const PAGE = '<meta name="viewport" content="width=device-width"><script>minimap.select("layout", ["top"])</script>'
+const PAGE =
+  '<meta name="viewport" content="width=device-width"><script>minimap.select({ questionId: "layout", optionIds: ["top"] })</script>'
 const question = {
   id: 'layout',
   options: [

@@ -122,7 +122,9 @@ export async function exchangeSetup(
   const log = { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() }
   const drafts = fakePackageDrafts(
     Object.assign(options.packages ?? {}, {
-      fragen: { 'index.html': "<h1>Fassung</h1><script>minimap.select('wahl', ['a'])</script>" },
+      fragen: {
+        'index.html': "<h1>Fassung</h1><script>minimap.select({ questionId: 'wahl', optionIds: ['a'] })</script>"
+      },
       // Ein Prototyp ruft `minimap.select` nicht: Die Option wählt der Rahmen.
       'design/entwurf': { 'index.html': '<h1>Studio</h1>' }
     })

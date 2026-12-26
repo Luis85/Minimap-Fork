@@ -12,7 +12,7 @@ import { fakePackageDrafts } from '../../../fakes/package-drafts'
 import { sessionA, sessionB } from './harness'
 
 const PAGE = '<!doctype html><meta name="viewport" content="width=device-width"><script src="app.js"></script>'
-const APP = "minimap.select('layout', ['top'])"
+const APP = "minimap.select({ questionId: 'layout', optionIds: ['top'] })"
 const INLINE = `<meta name="viewport" content="width=device-width"><script>${APP}</script>`
 const question = {
   id: 'layout',

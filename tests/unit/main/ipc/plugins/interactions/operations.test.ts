@@ -107,7 +107,7 @@ describe('je Operation die Hülle, am echten Controller', () => {
 describe('Veröffentlichungsprüfung', () => {
   it('eine gesperrte Seite nennt check_failed mit dem ganzen Prüfbericht, eine geprüfte trägt ihn im Wert', async () => {
     const page = (more: string) =>
-      `<meta name="viewport" content="width=device-width"><script>minimap.select('q', ['pilot'])</script>${more}`
+      `<meta name="viewport" content="width=device-width"><script>minimap.select({ questionId: 'q', optionIds: ['pilot'] })</script>${more}`
     const packages = {
       gut: { 'index.html': page('') },
       fremd: { 'index.html': page('<img src="https://example.com/a.png">') }

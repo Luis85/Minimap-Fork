@@ -17,7 +17,8 @@ describe('checkResources', () => {
         <img srcset="bild.png 1x, /bild.png 2x">`,
       'css/app.css': '@import "teil.css"; body { background: url(../bild.png) } .x { max-width: 1200px }',
       'css/teil.css': 'p { width: 320px }',
-      'app.js': "import { a } from './lib/a.js'; const b = new Blob([]); minimap.select('frage', ['a'])",
+      'app.js':
+        "import { a } from './lib/a.js'; const b = new Blob([]); minimap.select({ questionId: 'frage', optionIds: ['a'] })",
       'lib/a.js': 'export const a = 1',
       'bild.png': 'png'
     })
@@ -94,14 +95,23 @@ describe('checkResources', () => {
 
 describe('checkAnswerPath', () => {
   it('verlangt den Einstieg als HTML und eine Stelle, die eine Auswahl meldet', () => {
-    expect(checkAnswerPath(pkg({ 'index.html': '<script>minimap.select("f", ["a"])</script>' }), 'index.html')).toEqual(
-      []
-    )
     expect(
-      checkAnswerPath(pkg({ 'index.html': '<p>x</p>', 'app.js': 'window.minimap.select(q, [o])' }), 'index.html')
+      checkAnswerPath(
+        pkg({ 'index.html': '<script>minimap.select({ questionId: "f", optionIds: ["a"] })</script>' }),
+        'index.html'
+      )
     ).toEqual([])
     expect(
-      checkAnswerPath(pkg({ 'index.html': '<script>window.minimap?.select("f", ["a"])</script>' }), 'index.html')
+      checkAnswerPath(
+        pkg({ 'index.html': '<p>x</p>', 'app.js': 'window.minimap.select({ questionId: q, optionIds: [o] })' }),
+        'index.html'
+      )
+    ).toEqual([])
+    expect(
+      checkAnswerPath(
+        pkg({ 'index.html': '<script>window.minimap?.select({ questionId: "f", optionIds: ["a"] })</script>' }),
+        'index.html'
+      )
     ).toEqual([])
     expect(
       checkAnswerPath(pkg({ 'index.html': '<p>x</p>', 'app.js': 'const { select } = window.minimap' }), 'index.html')

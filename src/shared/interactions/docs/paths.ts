@@ -22,8 +22,9 @@ import { QUICK_TYPE_NAMES } from '../quick'
  * 25: `minimap.file` nennt auch `too-large` und `not-text` (Review B34).
  * 26: architecture mit Beleg `source` an Beziehungen (77).
  * 27: Regel für Kennungen von Quizfragen, Rundenfragen, Blättern und Fragen eigener Seiten (82, 83).
+ * 28: Beispiel und Form der Aufrufe `minimap.select`, `request` und `saveState` einer eigenen Seite (84).
  */
-export const DOCS_VERSION = 27
+export const DOCS_VERSION = 28
 
 export const DOC_TOPICS = [
   'index',

@@ -241,7 +241,7 @@ describe('Haupt-Teil der Interaktionsseiten', () => {
           ...fakePackageDrafts({
             fragen: {
               'index.html':
-                '<meta name="viewport" content="width=device-width"><script>minimap.select(\'q\', [\'a\'])</script>'
+                '<meta name="viewport" content="width=device-width"><script>minimap.select({ questionId: \'q\', optionIds: [\'a\'] })</script>'
             }
           })
         }),

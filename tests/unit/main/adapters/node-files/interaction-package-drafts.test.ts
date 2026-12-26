@@ -10,7 +10,7 @@ import { interactionPackages } from '@src/main/adapters/node-files/interaction-p
 import { childEntry, ROOT_ENTRY } from '@src/shared/brands'
 
 const index = childEntry(ROOT_ENTRY, 'index.html')!
-const PAGE = '<!doctype html><h1>Frage</h1><script>minimap.select("f", ["a"])</script>'
+const PAGE = '<!doctype html><h1>Frage</h1><script>minimap.select({ questionId: "f", optionIds: ["a"] })</script>'
 let base = ''
 let workdir = ''
 let appData = ''
