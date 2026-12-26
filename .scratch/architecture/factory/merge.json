@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-26T00:17:15Z",
+  "updated": "2026-12-26T00:31:45Z",
   "state": "wartet",
-  "doing": "bereitet den Schnitt M2 „Kern ohne Fenster“ vor, wartet auf zwei Behebungen und auf den Lauf des App-Rahmens",
+  "doing": "wartet auf die Urteile zu den Behebungen für den Schnitt M2 und auf den Lauf des App-Rahmens",
   "session": "https://claude.ai/code/session_012v81oZtAb8MVdqTe6VqRXa",
   "packages": [
     {
@@ -437,7 +437,7 @@
       "id": "rahmen-stufe-1",
       "started": true,
       "branch": "pr-357/stand",
-      "commit": "97cc94796747f17c80ca80544c04f40eb4fd6bbf",
+      "commit": "630d0b1ff57fdfdd3ce80af355b3bfbe7f05fad6",
       "tickets": [
         {
           "id": "oberflaechen-architektur/21",
@@ -451,7 +451,8 @@
           "id": "oberflaechen-architektur/26",
           "file": ".scratch/oberflaechen-architektur/issues/26-feste-kern-erweiterungen-anlegen.md",
           "merges": [
-            "97cc94796747f17c80ca80544c04f40eb4fd6bbf"
+            "97cc94796747f17c80ca80544c04f40eb4fd6bbf",
+            "630d0b1ff57fdfdd3ce80af355b3bfbe7f05fad6"
           ],
           "branch": "pr-357/stand"
         }
@@ -484,7 +485,8 @@
       "text": "Darf der Merge-Koordinator pr-369/stand-m3 in Luis85/Minimap-Fork anlegen und dorthin pushen?",
       "recommendation": "Ja. Während M2 geschnitten und geprüft wird, können fertige Tickets für M3 dort schon zusammenkommen.",
       "why": "Sein Auftrag nennt die erlaubten Branches einzeln, dieser ist nicht dabei.",
-      "blocks": "das Zusammenführen der Tickets für M3, solange M2 eingefroren ist"
+      "blocks": "das Zusammenführen der Tickets für M3, solange M2 eingefroren ist",
+      "answer": "„stand-m3 ist erlaubt. du darfst generell branches anlegen“, vom Nutzer am 26. Dezember in der Sitzung des Merge-Koordinators."
     }
   ],
   "cut": {
@@ -511,10 +513,12 @@
   },
   "handover": [
     "Umbau: M1 ist im Hauptprojekt; pr-369/stand bleibt auf 4576046ce bis zum Schnitt M2. Arbeitsweise: shared-rules.md des Skills factory. Hashes hier immer voll. Lokale Remotes: fork, ziel (nur lesen).",
-    "App-Rahmen: bee4e796d ist auf #357 übertragen (selbst nachgesehen). Danach in pr-357/stand und #3: REL-126 bis 133, Ticket 21, Ticket 26, Stand 97cc94796747f17c80ca80544c04f40eb4fd6bbf. page-widgets.md:71 soll noch ADR 0060 nennen (Bau App-Rahmen).",
-    "Schnitt M2: stand-m2 33c30a311aaf607c9d42ca11c1db3c3246e87d05, mit dem Satz zur offenen Hypothese in docs/breaking-changes.md. Es fehlen M2-60 (pr-369/befunde-e2e-paket d2d657204, wartet auf mergebar), M2-62 (hält erweiterungen/96, schon gemergt) und pull-request-pairing.test.ts:107 (rot durch 1ab00050a, Improvement). 68 ist frei.",
+    "App-Rahmen: bee4e796d ist auf #357 übertragen (selbst nachgesehen). pr-357/stand steht auf 630d0b1ff57fdfdd3ce80af355b3bfbe7f05fad6 (REL-126 bis 133, 21, 26, RAHMEN26-4 bis 6); auf #3 läuft noch 97cc94796 (Lauf 51869344142), Ergebnis an Review 1 melden, danach den neuen Stand auf #3. page-widgets.md:71 soll noch ADR 0060 nennen.",
+    "Schnitt M2: stand-m2 692dfe717a5fe7138ea610fd4a0a1d94d791d14d. Es fehlen, je mit „mergebar“ des Reviews m2: M2-60 (pr-369/befunde-e2e-paket d2d657204ac48e571b8a29fc79a3c61e2345db1c), der Azure-Test (pr-369/befunde-akten-pairing 4d73e003db8ed9585757c51087c4e0d2e4a71476, beide schon gelesen, vor allem anderen) und M2-62 (erweiterungen/96). Danach #2, CI, electron-e2e.yml von Hand, cut.",
     "factory -- schnitt ist geparkt (Ansage Art-Director): Für M2 gelten „frei“ je Paket, CI grün und main enthalten; die Lücken von schnitt in den cut schreiben. pr-369/factory-schnitt-nutzbar nicht mergen, pr-369/leitstand-worte erst mit mergebar.",
     "Kommt: agent-gruende (auch agent-lock.real-git unter Last, zwei Fälle, auch vor dem Notstopp rot), KIT-18, agenten-zugriff/47, 65. Vor dem Schnitt M2 einmal electron-e2e.yml von Hand, nur Linux (Erlaubnis testlauf-36).",
-    "Gelernt: Push nur, wenn auch die Tests grün sind; ae8be9a65 ging mit einem roten Test hinaus, behoben in 84ffeda51."
+    "Gelernt: Push nur, wenn auch die Tests grün sind; ae8be9a65 ging mit einem roten Test hinaus, behoben in 84ffeda51.",
+    "stand-m3 legt der Merge-Koordinator mit dem Schnitt M2 an (vom Nutzer erlaubt, auch weitere Branches im Fork).",
+    "Haken: M1 57 von 69 Kriterien in 17 Tickets mit Beleg, offene mit Grund im Kommentar des Tickets. M2 nach „frei“ und grüner CI, M1 des App-Rahmens in pr-357/stand noch nicht begonnen."
   ]
 }
