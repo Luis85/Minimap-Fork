@@ -13,17 +13,19 @@
 // Mit GitHub (stdin: `gh pr view <pr> --json "$(node pr-record.mjs --fields)"`, mit --sync auch eine Liste):
 //   … | node pr-record.mjs [--assignee <login> | --event released | --contributor <login> | --sync]
 //                          [--stage <stufe>] [--worktree <pfad>] [--id <id>] [--dir <worktree>]
-// Den Datensatz findet das Skript über --id, die GitHub-Nummer, den Branch eines noch nicht verknüpften Datensatzes
-// oder die Markierung `<!-- minimap-pr: <id> -->` in der Beschreibung; sonst legt es ihn an. Felder, die ein Schritt
-// nicht setzt, bleiben, ebenso die Abschnitte „## Kommentare“, „## Übergaben“ und „## Mitarbeit“; „## Kommentare auf
-// GitHub“ spiegelt die Kommentare neu.
+// Den Datensatz findet das Skript über --id, die GitHub-Nummer, den Branch (nur, wenn er weder verknüpft noch lokal gemergt
+// ist) oder die Markierung `<!-- minimap-pr: <id> -->` in der Beschreibung; sonst legt es ihn an. Felder, die ein
+// Schritt nicht setzt, bleiben, ebenso die Abschnitte „## Kommentare“, „## Übergaben“ und „## Mitarbeit“; „## Kommentare auf
+// GitHub“ spiegelt die Kommentare neu. Ein YAML-Kommentar im Kopf bleibt bei seinem Feld oder Listeneintrag.
 // Eine Datei, die sich nicht lesen lässt oder deren Fassung das Skript nicht kennt (4 schreibt nur Minimap), bleibt, wie
-// sie ist; stderr nennt sie mit Grund. Meint der Aufruf sie, scheitert er und legt keine zweite Akte daneben an.
+// sie ist; stderr nennt sie mit Grund. Meint der Aufruf sie, scheitert er und legt keine zweite Akte daneben an, für ihren
+// Branch auch mit --new nicht. Ist ihr Branch nicht lesbar, legt --new trotzdem an und nennt sie, außer der gewünschte
+// steht darin oder ihre GitHub-Nummer gehört in einer anderen Akte zu ihm (scripts/lib/record-folder.mjs). Der Abgleich mit
+// GitHub legt dann gar keine neue Akte an; vorhandene, unbeschädigte gleicht er immer weiter ab.
 // Lesen und Schreiben einer Akte laufen unter einer Sperre für den Ordner (scripts/lib/record-file.mjs): Zwei Aufrufe
 // warten aufeinander. Ändert ein anderes Programm die Akte dazwischen, scheitert der Aufruf und lässt sie, wie sie ist.
-import { isUtf8 } from 'node:buffer'
-import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs'
-import { basename, join } from 'node:path'
+import { existsSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import {
   FIELDS,
   STAGES,
@@ -41,6 +43,13 @@ import {
   updateMeta
 } from '../../../scripts/lib/pr-record.mjs'
 import { Refused, withRecordLock } from '../../../scripts/lib/record-file.mjs'
+import {
+  readRecordFile,
+  readRecordFolder,
+  refuseNamed,
+  refuseNew,
+  refuseSynced
+} from '../../../scripts/lib/record-folder.mjs'
 
 const FLAGS = ['new', 'set', 'migrate', 'sync', 'fields', 'triage']
 const argv = process.argv.slice(2)
@@ -80,45 +89,20 @@ let save
 
 /**
  * Fährt Lesen und Schreiben ohne ein anderes Skript dazwischen. Den Ordner legt nur an, wer eine neue Akte schreiben
- * könnte (`creates`); ohne ihn gibt es nichts zu ändern.
+ * könnte (`creates`), und scheitert er, bleibt keiner zurück; ohne ihn gibt es nichts zu ändern.
  */
 function exclusively(step, creates = false) {
-  if (creates) mkdirSync(folder, { recursive: true })
-  if (!existsSync(folder)) return step()
-  return withRecordLock(folder, (write) => {
+  if (!creates && !existsSync(folder)) return step()
+  const locked = (write) => {
     save = write
     return step()
-  })
-}
-
-function bytesOf(file) {
-  try {
-    return { bytes: readFileSync(file) }
-  } catch (error) {
-    return { reason: `Die Datei lässt sich nicht lesen (${error.code})` }
   }
-}
-
-function readFile(file) {
-  const { bytes, reason } = bytesOf(file)
-  if (!bytes) return { file, text: '', parsed: { reason } }
-  const text = bytes.toString('utf8')
-  return { file, bytes, text, parsed: isUtf8(bytes) ? readRecord(text) : { reason: 'Die Datei ist kein UTF-8' } }
-}
-
-/** Die Akten im Ordner: `records` kann das Skript schreiben, `locked` nicht. */
-function readFolder() {
-  const names = existsSync(folder) ? readdirSync(folder).filter((name) => name.endsWith('.md')) : []
-  const files = names.map((name) => readFile(join(folder, name)))
-  return {
-    records: files.filter((f) => f.parsed.meta).map((f) => ({ ...f, meta: f.parsed.meta })),
-    locked: files.filter((f) => f.parsed.reason).map(({ file, parsed }) => ({ file, ...parsed }))
-  }
+  return withRecordLock(folder, locked, { creates })
 }
 
 /** Scheitert vor jedem Schreiben, wenn dabei etwas aus dem Kopf der gelesenen Akte verloren ginge. */
 function refuseLossy({ file, text }) {
-  if (isLossy(text)) fail(`${file}: Der Kopf lässt sich nicht ohne Verlust neu schreiben, die Datei bleibt unverändert`)
+  if (isLossy(text)) fail(`${file}: Der Kopf lässt sich nicht ohne Verlust neu schreiben, die Datei bleibt unverändert, erst reparieren`)
 }
 
 /** Gibt den Text einer Akte zurück; scheitert, wenn das Skript sie danach nicht lesen und wieder schreiben könnte. */
@@ -135,48 +119,9 @@ function replaceHead(record, meta) {
 }
 
 function readRecords() {
-  const { records, locked } = readFolder()
-  for (const { file, reason } of locked) process.stderr.write(`${file}: ${reason}, übersprungen\n`)
-  return { records, locked }
-}
-
-/** Branch und Nummer einer gesperrten Akte; in Fassung 1 heißen und stehen sie anders. */
-const branchOf = (head) => (head?.schema_version === 1 ? head.head : head?.branch)
-const numberOf = (head) => (head?.schema_version === 1 ? head.number : head?.github?.number)
-
-/** Scheitert, wenn --id, die Markierung oder die GitHub-Nummer eine Akte nennt, die das Skript nicht schreibt. */
-function refuseNamed(locked, { id, marker, number }) {
-  const ids = [id, marker].filter(Boolean)
-  const named = ({ file, head }) =>
-    ids.some((name) => name === basename(file, '.md') || name === head?.id) ||
-    (number !== undefined && numberOf(head) === number)
-  const hit = locked.find(named)
-  if (hit) fail(`${hit.file}: ${hit.reason}`)
-}
-
-/** Scheitert vor dem Anlegen, wenn eine solche Akte schon für denselben Branch steht. */
-function refuseSecond(locked, branch) {
-  const hit = locked.find(({ head }) => branch && !numberOf(head) && branchOf(head) === branch)
-  if (hit) fail(`${hit.file}: ${hit.reason}; für den Branch ${branch} entsteht keine zweite Akte`)
-}
-
-/** Ob die Datei eine Akte sein kann: nach ihrem Namen, ihrer Fassung oder ihrer ID. Eine README ist keine. */
-function maybeRecord({ file, head, error }) {
-  if (/^(pr|\d+)-/.test(basename(file))) return true
-  return head ? 'schema_version' in head || head.id === basename(file, '.md') : Boolean(error)
-}
-
-/** Ob eine gesperrte Akte beschädigt ist, statt nur neuer, als das Skript kennt: Die ist heil und gehört Minimap. */
-const isDamaged = (one) => maybeRecord(one) && !(Number.isInteger(one.head?.schema_version) && one.head.schema_version > 3)
-
-/** Ob der Kopf nicht sagt, zu welchem Pull Request er gehört. In Fassung 4 heißt kein Branch: Sie hat keinen. */
-const isSilent = (head) => !head || (head.schema_version !== 4 && branchOf(head) === undefined && !numberOf(head))
-
-/** Dasselbe, wenn eine solche Akte keinen Branch verrät. */
-function refuseUnknown(locked, branch) {
-  const silent = (one) => isSilent(one.head) && maybeRecord(one)
-  const hit = locked.find(silent)
-  if (hit) fail(`${hit.file}: ${hit.reason}; sie könnte die Akte für den Branch ${branch} sein, erst reparieren`)
+  const files = readRecordFolder(folder)
+  for (const { file, reason } of files.locked) process.stderr.write(`${file}: ${reason}, übersprungen\n`)
+  return files
 }
 
 /**
@@ -189,8 +134,8 @@ function write(meta, description, sections, mirror, previous) {
   const file = join(folder, `${meta.id}.md`)
   if (!/^[a-z0-9][\w.-]*$/i.test(meta.id ?? '')) fail(`${previousFile ?? file}: „${meta.id}“ ist keine ID einer Akte`)
   if (file !== previousFile && existsSync(file))
-    fail(`${file}: ${readFile(file).parsed.reason ?? 'Hier steht schon eine andere Akte'}`)
-  const text = readable(previousFile ?? file, renderRecord(meta, description, sections, mirror))
+    fail(`${file}: ${readRecordFile(file).parsed.reason ?? 'Hier steht schon eine andere Akte'}`)
+  const text = readable(previousFile ?? file, renderRecord(meta, description, sections, mirror, previous?.text))
   save({ file, text, before: previous?.bytes, from: previousFile })
   return file
 }
@@ -212,17 +157,19 @@ function options() {
 
 function create() {
   if (!args.title || !args.branch) fail('--new braucht --title und --branch')
-  refuseSecond(readFolder().locked, args.branch)
+  const notices = refuseNew(readRecordFolder(folder), args.branch)
   const meta = newMeta({ ...options(), title: args.title, branch: args.branch, base: args.base, stage: args.stage ?? 'ideation' })
   const template = join(args.dir ?? '.', 'PULL_REQUEST_TEMPLATE.md')
   const description = existsSync(template) ? emptyDescription(readFileSync(template, 'utf8')) : ''
-  return write(meta, description, '', '', null)
+  const file = write(meta, description, '', '', null)
+  for (const notice of notices) process.stderr.write(`${notice}\n`)
+  return file
 }
 
 function update() {
   const { records, locked } = readRecords()
-  refuseNamed(locked, { id: args.id })
   const found = findRecord(records, { id: args.id })
+  refuseNamed(locked, { id: args.id }, found)
   if (!found) fail(`Kein Datensatz mit der ID ${args.id}`)
   return onRecord(found.file, () => {
     const meta = updateMeta(found.meta, null, options())
@@ -232,7 +179,7 @@ function update() {
 
 function migrateAll() {
   const { records, locked } = readRecords()
-  if (locked.some(isDamaged)) process.exitCode = 1
+  if (locked.some((one) => one.damaged)) process.exitCode = 1
   for (const record of records) {
     const { file, meta, parsed } = record
     const step = () => {
@@ -266,14 +213,12 @@ function triageOne(found, pr) {
 }
 
 function fromGitHub(pr) {
-  const { records, locked } = readRecords()
+  const files = readRecords()
+  const { records, locked } = files
   const key = { id: args.id, number: pr.number, branch: pr.headRefName, marker: idFromBody(pr.body) }
-  refuseNamed(locked, key)
   const found = findRecord(records, key)
-  if (!found) {
-    refuseSecond(locked, key.branch)
-    refuseUnknown(locked, key.branch)
-  }
+  refuseNamed(locked, key, found)
+  if (!found) refuseSynced(files, key.branch)
   return onRecord(found?.file ?? `#${pr.number}`, () => {
     const meta = updateMeta(found?.meta ?? null, pr, options())
     const description = (pr.body ?? '').trim()

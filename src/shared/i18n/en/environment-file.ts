@@ -35,6 +35,7 @@ export const environmentFile: EnvironmentFileMessages = {
     exists: 'The file already exists.',
     'invalid-head': 'Frontmatter unreadable, nothing written.',
     'invalid-fields': 'A field is invalid.',
+    'too-large': 'The file would be too large.',
     refused: 'The file lies outside the folder.',
     failed: 'Not saved.'
   }
