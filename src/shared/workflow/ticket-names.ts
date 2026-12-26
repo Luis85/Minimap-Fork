@@ -21,10 +21,21 @@ export function splitBlockerId(id: string): { feature?: string | undefined; numb
   return slash < 0 ? { number: id } : { feature: id.slice(0, slash), number: id.slice(slash + 1) }
 }
 
-/** Das Statuswort vorn, ohne Formatierung: „resolved — siehe unten“ ergibt `resolved`. */
-export function statusLineWord(text: string): string {
-  return /^[`*_]*([\w-]+)/.exec(text)?.[1]?.toLowerCase() ?? ''
+/**
+ * Ein Status, wie er dasteht: Formatierung, das Wort, schließende Formatierung, der Rest. Ein Wort hat Buchstaben jeder
+ * Schrift (auch aus mehreren Zeichen), Ziffern, Bindestriche und innen `_` und Apostroph.
+ */
+const STATUS =
+  /^([`*_]*)((?:[\p{L}\p{M}\p{N}\p{Cf}\u2010\u2011-]+(?:(?:_+|['’])[\p{L}\p{M}\p{N}\p{Cf}\u2010\u2011-]+)*)?)[`*_]*(.*)$/su
+
+/** Zerlegt einen Status; nur hier steht, wo sein Wort endet. `before`: die Formatierung vor dem Wort. */
+export function statusParts(text: string): { before: string; word: string; rest: string } {
+  const [, before = '', word = '', rest = ''] = STATUS.exec(text) ?? []
+  return { before, word, rest }
 }
+
+/** Das Statuswort vorn, ohne Formatierung: „resolved — siehe unten“ ergibt `resolved`. */
+export const statusLineWord = (text: string): string => statusParts(text).word.toLowerCase()
 
 /** Der Teil eines Pfads nach `<root>/<feature>/issues/`. */
 export function ticketLocation(path: string): { feature: string; file: string; number: string } | undefined {

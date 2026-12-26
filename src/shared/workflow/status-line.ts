@@ -4,7 +4,7 @@
  */
 import { triageStatuses } from './model'
 import { ticketPart } from './ticket-body'
-import { statusLineWord } from './ticket-names'
+import { statusLineWord, statusParts } from './ticket-names'
 
 /** Was hinter `**Status:**` steht, und wo es beginnt. */
 interface StatusLine {
@@ -17,13 +17,10 @@ const WRITTEN: ReadonlySet<string> = new Set([...triageStatuses, 'archived', 'ac
 
 const isKnown = ({ value }: StatusLine): boolean => WRITTEN.has(statusLineWord(value))
 
-/** Das erste Wort samt Formatierung davor. Es beginnt nicht mit `_`, sonst suchte der Ausdruck in `____` quadratisch. */
-const FIRST_WORD = /^[`*_]*([\p{L}\p{N}-][\p{L}\p{N}_-]*)?/u
-
 /** Ein Satz statt eines Statusworts: Hinter dem ersten Wort geht gleich das nächste weiter, oder es beginnt mit keinem. */
 function isSentence({ value }: StatusLine): boolean {
-  const [start, word] = FIRST_WORD.exec(value)!
-  return word ? /^[`*]*[,;.:!?]?[ \t]+[\p{L}\p{N}]/u.test(value.slice(start.length)) : value !== ''
+  const { word, rest } = statusParts(value)
+  return word ? /^[,;.:!?]?[ \t]+[\p{L}\p{N}]/u.test(rest) : value !== ''
 }
 
 function* linesOf(part: string, body: string): Generator<StatusLine> {
@@ -68,12 +65,16 @@ export const withStatusValue = (body: string, { at, value }: StatusLine, next: s
   body.slice(0, at) + next + body.slice(at + value.length)
 
 /** Was hinter dem Statuswort steht, etwa „ — wartet auf einen Mac“. */
-export const statusNote = (value: string): string =>
-  /^[`*_]*[\w-]+[`*_]*(.*)$/s.exec(value.trim())?.[1]?.trimEnd() ?? ''
+export function statusNote(value: string): string {
+  const { word, rest } = statusParts(value.trim())
+  return word && rest.trimEnd()
+}
 
 /** Der Text, in dem die Statuszeile neben dem Kopf dasselbe Wort nennt wie `status`; nur das Wort wechselt. */
 export function withStatusWord(body: string, status: string): string {
   const line = statusBesideHead(body)
   const word = statusLineWord(status)
-  return line && word ? withStatusValue(body, line, line.value.replace(/[\w-]+/, word)) : body
+  if (!line || !word) return body
+  const { before, word: old } = statusParts(line.value)
+  return withStatusValue(body, { at: line.at + before.length, value: old }, word)
 }

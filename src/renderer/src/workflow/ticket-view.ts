@@ -11,6 +11,7 @@ import type { Session } from '../../../shared/session'
 import { isArchived, isClosed, ticketOfSession, type NextStart } from '../../../shared/workflow/board'
 import type { Criterion, Feature, Ticket, BoardTicketChange } from '../../../shared/workflow/model'
 import { pathProblem, relativePath } from '../../../shared/workflow/paths'
+import { statusParts } from '../../../shared/workflow/ticket-names'
 import { ticketStateWord, type TicketStateWord } from './ticket-state'
 import type { SessionId } from '../../../shared/brands'
 
@@ -63,7 +64,8 @@ export function archiveNeedsConfirmation(ticket: Ticket): boolean {
 
 /** Die Statuszeile ohne das Wort vorn, falls dahinter ein Kommentar steht: „mit Kommentar“. */
 export function statusComment(statusText: string): string {
-  return statusText.replace(/^[`*_]*[\w-]+[`*_]*\s*[—–:-]?\s*/, '')
+  const { word, rest } = statusParts(statusText)
+  return word ? rest.replace(/^\s*[—–:-]?\s*/, '') : statusText
 }
 
 /** Geprüfte Kriterien und ihr Anteil in Prozent, für Zähler und Balken. */

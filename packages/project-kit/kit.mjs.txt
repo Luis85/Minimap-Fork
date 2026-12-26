@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 16035ded49ce8f561a8e1690a82650d3d1ea1b0669c0b39008bedc2a54d5b242
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 5150a203e52acca77d857c439e83a27293dd9e5bf9c1eb21a5ee24ca5aab1f72
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -172,10 +172,22 @@ function splitBlockerId(id) {
 		number: id.slice(slash + 1)
 	};
 }
-/** Das Statuswort vorn, ohne Formatierung: „resolved — siehe unten“ ergibt `resolved`. */
-function statusLineWord(text) {
-	return /^[`*_]*([\w-]+)/.exec(text)?.[1]?.toLowerCase() ?? "";
+/**
+* Ein Status, wie er dasteht: Formatierung, das Wort, schließende Formatierung, der Rest. Ein Wort hat Buchstaben jeder
+* Schrift (auch aus mehreren Zeichen), Ziffern, Bindestriche und innen `_` und Apostroph.
+*/
+const STATUS = /^([`*_]*)((?:[\p{L}\p{M}\p{N}\p{Cf}\u2010\u2011-]+(?:(?:_+|['’])[\p{L}\p{M}\p{N}\p{Cf}\u2010\u2011-]+)*)?)[`*_]*(.*)$/su;
+/** Zerlegt einen Status; nur hier steht, wo sein Wort endet. `before`: die Formatierung vor dem Wort. */
+function statusParts(text) {
+	const [, before = "", word = "", rest = ""] = STATUS.exec(text) ?? [];
+	return {
+		before,
+		word,
+		rest
+	};
 }
+/** Das Statuswort vorn, ohne Formatierung: „resolved — siehe unten“ ergibt `resolved`. */
+const statusLineWord = (text) => statusParts(text).word.toLowerCase();
 /** Der Teil eines Pfads nach `<root>/<feature>/issues/`. */
 function ticketLocation(path) {
 	const parts = path.split("/");
@@ -10924,12 +10936,10 @@ const WRITTEN = /* @__PURE__ */ new Set([
 	"sunset"
 ]);
 const isKnown = ({ value }) => WRITTEN.has(statusLineWord(value));
-/** Das erste Wort samt Formatierung davor. Es beginnt nicht mit `_`, sonst suchte der Ausdruck in `____` quadratisch. */
-const FIRST_WORD = /^[`*_]*([\p{L}\p{N}-][\p{L}\p{N}_-]*)?/u;
 /** Ein Satz statt eines Statusworts: Hinter dem ersten Wort geht gleich das nächste weiter, oder es beginnt mit keinem. */
 function isSentence({ value }) {
-	const [start, word] = FIRST_WORD.exec(value);
-	return word ? /^[`*]*[,;.:!?]?[ \t]+[\p{L}\p{N}]/u.test(value.slice(start.length)) : value !== "";
+	const { word, rest } = statusParts(value);
+	return word ? /^[,;.:!?]?[ \t]+[\p{L}\p{N}]/u.test(rest) : value !== "";
 }
 function* linesOf(part, body) {
 	for (const found of part.matchAll(/^((?:\*\*)?Status:(?:\*\*)?[ \t]*)[^\n]*/gim)) {
