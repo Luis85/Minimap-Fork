@@ -40,10 +40,10 @@ export const prReasons = [
 ] as const
 export type PrReason = (typeof prReasons)[number]
 /** `damage` nennt beim Anlegen die beschädigte Akte, neben der für denselben Branch keine zweite entsteht (E298). */
-interface PrRefusal extends Refused<PrReason> {
+interface RefusedPr extends Refused<PrReason> {
   damage?: PrDamage
 }
-export type PrResult<T> = { value: T } | PrRefusal
+export type PrResult<T> = { value: T } | RefusedPr
 
 const evidence = {
   base: v.exactOptional(v.string()),
