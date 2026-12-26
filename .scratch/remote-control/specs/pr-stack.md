@@ -2,13 +2,46 @@
 
 Entwurf vom 26.12.2026 für [Remote Control #372](https://github.com/MichaelKayos/Minimap/pull/372). Wer im Chat eine Idee festhält, kann daraus direkt einen Draft-PR anlegen. Der PR wird selbst zum Ausgangspunkt für weitere Änderungen.
 
+## Ein Baum, zwei Ansichten
+
+Der erste Chat ist die Wurzel. Ein Zettel steht für einen Chat oder einen PR und trägt einen kurzen Kerngedanken. Die Unterhaltung öffnet sich erst beim Antippen. [Clickdummy und Beispieldaten](../prototype/pr-stack/README.md) setzen die Entscheidungen 1–3 im [Bereich Remote Control](../spec.md) um.
+
+**Beispiel.** „Wie kann ich vom Handy aus ein ganzes Projekt steuern?“ führt zu #372. Daraus entstehen ein Gespräch über die Navigation und #384 für den Server. Aus #384 entwickeln sich die Frage nach der Kopplung und #383 für den Watcher. Im Watcher wird der Gedanke zur Kopplung wieder wichtig. Ein Querverweis führt dorthin, ohne einen zweiten Zettel anzulegen.
+
+| Beziehung | Frage | Darstellung |
+| --- | --- | --- |
+| Herkunft | Wo entstand der Gedanke? | Genau ein Vorgänger je Zettel außer dem ersten Chat. Die Linie in beiden Ansichten und der Pfad oben folgen dieser Herkunft. |
+| PR-Stack | Worauf baut der Code jetzt auf? | In der geöffneten Ansicht führen die anklickbaren PR-Nummern über die aktuelle Git-Basis bis zum betrachteten PR. Chats werden dabei übersprungen. |
+| Querverweis | Welcher andere Gedanke hilft hier weiter? | Ein Link in beide Richtungen. Er ändert weder Vorgänger noch Branch. Zurück führt zum zuvor geöffneten Zettel. |
+
+Die Querverweise sind ein Designvorschlag. Die Hauptansicht zeigt keine kreuzenden Linien für sie. Beim Zusammenführen mehrerer Gespräche behält der neue Zettel einen sichtbaren Ausgangspunkt. Alle weiteren Quellen bleiben als Verweise mit ihrer jeweiligen Antwort erhalten. Welcher Ausgangspunkt beim Zusammenführen gewählt wird, ist noch offen.
+
+### Liste und Karte
+
+Die Liste ist der Einstieg auf dem Handy. Der Pfeil am Zettel klappt den Zweig ein oder aus. Die eingerückte Spur zeigt die Folge der Gedanken. Bei großer Tiefe begrenzt die Liste die Einrückung, der Pfad oben bleibt vollständig erreichbar. „Anfang“ führt jederzeit zum ersten Chat.
+
+Die Karte zeigt dieselben Zettel von oben nach unten. Der erste Folge-PR liegt möglichst unter seinem Vorgänger, weitere Abzweigungen liegen daneben. Die markierte Linie führt vom ersten Chat zur Auswahl. Die Karte lässt sich mit einem Finger oder der Maus verschieben und mit zwei Fingern, Mausrad oder Tasten zoomen. „Alles zeigen“ passt den gesamten Baum ein. Bei wenig Platz bleiben Kurztitel und PR-Nummern. „Zur Auswahl“ holt den Kerngedanken wieder in lesbarer Größe zurück. Das Verschieben verändert nur den Ausschnitt.
+
+### Ein Gedanke wird zum nächsten
+
+1. Einen Zettel öffnen. Die Ansicht zeigt die zugehörige Unterhaltung, Herkunft, Abzweigungen und Verweise. Beim PR sind eigener Branch und aktuelle Basis getrennt beschriftet.
+2. „Chat abzweigen“ eröffnet ein Seitengespräch. „PR erstellen“ beziehungsweise „PR abzweigen“ zeigt die Vorschau aus A2. Die Übernahme fügt ein Kind ein, hebt es hervor und lässt den bisherigen Verlauf unverändert.
+3. Der Chat eines PRs gehört zu diesem Zettel. Erst ein eigener Gesprächszweig erzeugt einen weiteren Chat-Zettel. Einzelne Antworten sind mögliche Ansatzpunkte, aber keine eigenen Zettel.
+4. Über einen Querverweis wechseln und über „Zurück“ wiederkehren. Ein Wechsel zwischen Liste und Karte behält die Auswahl. Die Ansicht klappt nötigenfalls den Pfad zur Auswahl auf.
+
+### Lesemodell für die Umsetzung
+
+Eine stabile Kennung je Zettel, die Kennung des ersten Chats, der direkte Vorgänger mit optionaler Antwort-ID und der Kerngedanke reichen für die Herkunft. PRs tragen zusätzlich eine lokale PR-ID und, soweit vorhanden, Repository und externe Nummer. Eine neue Git-Basis ändert nur den Stack. Unbekannte oder gelöschte Quellen werden gekennzeichnet. Die App erfindet keine Unterhaltung. Bei externen PRs ohne Chat ist zu klären, wie die erste tatsächliche Unterhaltung als Wurzel zugeordnet wird.
+
+Die Baumabfrage liefert die Zusammenfassungen und Verweise. Der Client lädt die Unterhaltung erst beim Öffnen unter erneuter Rechteprüfung. Gesperrte Ziele verraten weder Titel noch Inhalte. Querverweise sind eigene Beziehungen zwischen zwei Kennungen. Zyklen in den Verweisen sind erlaubt, Baum- und Git-Pfade brechen bei wiederholten Kennungen ab.
+
 ## Auf dem Handy
 
 **A1 · Im Chat.** Neben „Abzweigen“ steht „PR erstellen“. Am Eingabefeld gilt der aktuelle Stand des Gesprächs, an einer Antwort der Stand bis zu dieser Antwort. Der bisherige Chat bleibt offen und unverändert. „Abzweigen“ erzeugt weiterhin nur einen Chat.
 
 **A2 · Vor dem Anlegen.** Ein Blatt zeigt Titel, bearbeitbare Kurzbeschreibung, Repository samt Sichtbarkeit, Basis und neuen Branch. Ein Vorschlag lässt sich vor der Veröffentlichung prüfen. Nur die bestätigte Beschreibung wird als erster Entwurf im neuen Arbeitsstand abgelegt. Kein automatischer Upload von Gespräch, Anhängen oder ungespeicherten Dateien. Abbrechen hinterlässt weder Branch noch PR. „Draft-PR anlegen“ erzeugt einen eigenen Branch mit einem ersten Commit für den Entwurf und PR-Eintrag, damit ein echter Unterschied zur Basis besteht. Ein bereits veröffentlichter Entwurf führt zu seinem PR.
 
-**A3 · Im Baum.** Nach Erfolg den PR als eigenen Knoten am gewählten Gesprächspunkt einfügen. Nummer, Titel und Status sind lesbar. Antippen öffnet die Details mit „Zum Chat“, „Auf GitHub öffnen“ und „Von PR abzweigen“. Diese letzte Aktion ist auch direkt am Eintrag im Backlog verfügbar, selbst für einen PR ohne ursprünglichen Chat.
+**A3 · Im Baum.** Nach Erfolg den PR als eigenen Knoten am gewählten Gesprächspunkt einfügen. Nummer, Titel und Status sind lesbar. Antippen öffnet die Unterhaltung mit PR-Details. „Auf GitHub öffnen“ und „PR abzweigen“ gehören zu den Aktionen eines veröffentlichten PRs. Die letzte Aktion ist auch direkt am Eintrag im Backlog verfügbar, selbst für einen PR ohne ursprünglichen Chat.
 
 ~~~text
 Chat · Suche verbessern
@@ -21,7 +54,7 @@ Chat · Suche verbessern
 
 **A4 · Vom PR abzweigen.** Am Beispiel von #42 zeigt die Vorschau „Basis #42 · feature/filter“. Einen Folgeauftrag eingeben, Titel und Beschreibung prüfen und „Draft-PR anlegen“ tippen. Der neue Arbeitsstand beginnt am bestätigten Stand von #42. #44 zeigt nur die Änderung für den Zeitraum. Ein eigener Chat am neuen PR führt die Arbeit fort. Die Session des Eltern-PRs bleibt unberührt. Jeder Kind-PR bietet wieder dieselbe Aktion. Mehrere Kinder desselben PRs sind unabhängig.
 
-**A5 · Auf schmalen Displays.** Bei 360 px die aktuelle Ebene mit dem Pfad „Suche › #41 › #42“ und den direkten Kindern zeigen. Über den Pfad zurückgehen, Geschwister sehen und zur vorhandenen Mindmap wechseln. Kein horizontales Scrollen für die Hauptaktion. Nach erneutem Öffnen bleiben Position, Herkunft und PR-Verknüpfungen erhalten.
+**A5 · Auf schmalen Displays.** Bei 360 px zwischen aufklappbarer Liste und frei verschiebbarer Karte wechseln. Derselbe Zettel bleibt ausgewählt. Über den Pfad „Anfang › #41 › #42“ Vorgänger und Geschwister erreichen. Der erste Chat bleibt der Ausgangspunkt. Kein horizontales Scrollen für die Hauptaktion. Nach erneutem Öffnen bleiben Position, Herkunft und PR-Verknüpfungen erhalten.
 
 ## Vertrag und Git-Verhalten
 
@@ -41,11 +74,16 @@ Geräte- und Projektrechte, Schreibrecht, Repository, Sichtbarkeit, offenen Zust
 
 **A8 · Stack pflegen.** Herkunft mit stabiler Projekt- und PR-Kennung speichern. GitHub liefert die aktuelle Basis. Im Baum jeden PR einmal zeigen, zusätzliche Verweise als Links. Zyklen beim Einlesen abbrechen. Nach Merge, Schließen oder Änderung der Basis die Herkunft behalten und das aktuelle Ziel anzeigen. Bei fehlender Basis „Basis prüfen“ mit Link zum PR anbieten. Keine automatische Änderung fremder Branches, kein automatischer Rebase oder Merge.
 
+**A9 · Querverweise (Vorschlag).** Eine Verbindung zwischen zwei bestehenden Zetteln anlegen, von beiden Seiten öffnen und wieder lösen. Weder der Baum noch die Git-Basis wird dabei umgeschrieben.
+
 ## Abnahme und Gates
+
+- A3, A5 · Mit einem einzigen Chat starten. Das erste Kind hinzufügen, einen Zweig einklappen und wieder öffnen. Zwischen Liste und Karte wechseln, die ganze Karte einpassen und zum ersten Chat zurückkehren. Kein Zettel zeigt vor dem Antippen den Gesprächsverlauf.
+- A8, A9 · Im Beispiel mit geänderter Basis #385 öffnen. Die Herkunft bleibt #387, die Git-Basis ist #384. Von „Geräte koppeln“ über einen Verweis zum Watcher und zurück springen. Den Verweis lösen. Beide Zettel und ihre Position im Baum bleiben erhalten.
 
 - A1–A3 · An einer älteren Antwort starten und abbrechen. Dann bestätigen. Genau ein neuer PR hängt an dieser Antwort. Spätere Nachrichten und lokale Änderungen fehlen im veröffentlichten Entwurf.
 - A4–A5 · Den Beispielbaum vom Handy aufbauen, dabei einmal aus dem Backlog starten. Nach Neuladen die Ziele aller vier PRs und die isolierten Diffs prüfen. Von #44 über #42 und #41 zu #43 wechseln.
 - A6–A7 · Während der Vorschau den Elternbranch ändern. Erneute Bestätigung verlangen. Nach dem Push die Verbindung unterbrechen und wiederholen. Genau ein Kind bleibt bestehen.
 - A8 · #41 mergen und #42 separat schließen. Herkunft bleibt sichtbar, ein fehlendes Ziel wird benannt, kein Branch wird automatisch umgeschrieben.
 
-Vor der Umsetzung den Ablauf auf 360 px prüfen und das Verhalten bei bestehenden PRs ohne Minimap-Eintrag festlegen. Der Entwurf setzt weder Watcher noch den CLI-Server voraus.
+Vor der Umsetzung den Clickdummy mit dem Nutzer abstimmen und das Verhalten bei bestehenden PRs ohne Minimap-Eintrag festlegen. Der Entwurf setzt weder Watcher noch den CLI-Server voraus.
