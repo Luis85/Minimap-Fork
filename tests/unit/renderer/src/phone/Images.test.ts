@@ -238,8 +238,7 @@ it('zeigt eine Nachricht mit Bild und Datei auch dann einmal, wenn der Verlauf v
   const own = () => page.findAll('.message.own')
   expect(own()).toHaveLength(1)
   expect(page.get('.pending').text()).toContain('daten.csv')
-  const said = { kind: 'message', role: 'user', text: 'Was ist das?', images: 1, files: ['daten.csv'] } as const
-  computer.histories.set(ID, [said])
+  computer.histories.set(ID, [{ kind: 'message', role: 'user', text: 'Was ist das?', images: 1, files: ['daten.csv'] }])
   computer.arrived.set(ID, [request])
   computer.changed()
   await settle()
