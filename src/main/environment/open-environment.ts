@@ -290,13 +290,16 @@ export function createEnvironmentOpener({
 
   /**
    * Schließt eine Umgebung ohne Fenster, deren Ordner es nicht mehr gibt, unter jedem Namen. Zeigt sie ein Fenster oder
-   * arbeitet dort noch etwas, bleibt sie offen.
+   * arbeitet dort noch etwas, bleibt sie offen. Was ein anderer Aufruf während der Prüfung neu öffnete, bleibt auch.
    */
   async function closeIfGone(open: Unseen): Promise<boolean> {
+    const before = [...withoutWindow].filter(([, { folder }]) => folder === open.folder)
     if (!(await isGone(open)) || (await worksIn(open.folder))) return false
     if (registry.environmentPages().some(({ environment }) => environment.path === open.folder)) return false
-    for (const [path, { folder }] of withoutWindow) if (folder === open.folder) withoutWindow.delete(path)
-    closedWithoutWindow()
+    const same = before.filter(([path, entry]) => withoutWindow.get(path) === entry)
+    for (const [path] of same) withoutWindow.delete(path)
+    // Schon geschlossen: Ein anderer Aufruf war schneller.
+    if (same.length > 0) closedWithoutWindow()
     return true
   }
 

@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createEnvironmentOpener } from '@src/main/environment'
+import { deferred } from '@tests/support/deferred'
 
 const environmentPages = vi.fn((): { environment: { path: string } }[] => [])
 const openedWithoutWindow = vi.fn()
@@ -148,6 +149,32 @@ describe('ein ohne Fenster offener Ordner ist fort (Freigabe P2-1)', () => {
     expect(openEnvironments()).toEqual([gone])
     expect(closedWithoutWindow).not.toHaveBeenCalled()
   })
+
+  it.each(['gleichzeitig', 'verweis'])(
+    'öffnete ihn ein anderer Aufruf inzwischen neu, bleibt dessen Umgebung offen (zweiter Aufruf über „%s“)',
+    async (second) => {
+      const real = folder('gleichzeitig')
+      const path = join(root, second)
+      if (path !== real) symlinkSync(real, path, 'junction')
+      await openWithoutWindow(real)
+      await openWithoutWindow(path)
+      rmSync(real, { recursive: true })
+      const looks = [deferred<boolean>(), deferred<boolean>()] as const
+      for (const look of looks) worksIn.mockImplementationOnce(() => look.promise)
+      const first = openWithoutWindow(real)
+      await vi.waitFor(() => expect(worksIn).toHaveBeenCalledTimes(1))
+      const later = openWithoutWindow(path)
+      await vi.waitFor(() => expect(worksIn).toHaveBeenCalledTimes(2))
+      // Beide sahen ihn fehlen. Er kommt zurück, der erste schließt und öffnet neu, erst dann ist der zweite dran.
+      folder('gleichzeitig')
+      looks[0].resolve(false)
+      expect(await first).toEqual({ ok: true })
+      looks[1].resolve(false)
+      expect(await later).toEqual({ ok: true })
+      expect(openEnvironments()).toEqual([real])
+      expect(closedWithoutWindow).toHaveBeenCalledOnce()
+    }
+  )
 
   // Unter Windows sperrt `chmod` keinen Ordner, und root liest trotzdem.
   it.skipIf(process.platform === 'win32')('gerade nur nicht lesbar: Er bleibt offen', async () => {
