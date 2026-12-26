@@ -34,7 +34,7 @@ Gemessen nach jedem Schritt (E66):
 
 | Wert | Ausgang (24.12.2026) | Ziel | Quelle |
 | --- | --- | --- | --- |
-| Die Folge aus der Hypothese läuft als E2E ohne Fenster | nein; am 26. Dezember 2026 ja, unter Linux (`dcd16be9f`, siehe unten) | ja, nach Schritt 4 | E2E-Lauf `tests/e2e/eigenschaften/board-ohne-fenster.e2e.mjs` |
+| Die Folge aus der Hypothese läuft als E2E ohne Fenster | nein; am 26. Dezember 2026 ja, unter Linux (`dcd16be9f`, siehe unten) | ja, nach Schritt 4 | E2E-Lauf `tests/e2e/eigenschaften/ticketfolge-ohne-fenster.e2e.mjs` (in `dcd16be9f` noch `board-ohne-fenster`) |
 | Bereiche des Fenstervertrags, deren fachliche Einträge Operationen des Katalogs sind | 0 von 15 (die Operationen im Katalog, 3 beim Schreiben des Plans, zählen Anwendungsfälle, nicht Einträge) | jeder Bereich aus E76 und E107; eine Ausnahme steht mit Grund im Ticket des Bereichs | Abschnitt „Zählung des Fenstervertrags je Bereich“ |
 | `core`-Sonderrechte | 122 beim Schreiben des Plans; am 25. Dezember 2026 auf dem Umbau 131, darin die sieben Ports der Interaktionen ([Zählung](../research/einordnung/e-host-dienste.md#nachgezählt-auf-dem-umbau-25-dezember-2026)), 133 nach Pull Request #79 und 144 nach #336 ([Ziele](../research/einordnung/e-host-dienste.md#stand-nach-336)) | 0; ein Eintrag bleibt nur mit einer Entscheidung des Nutzers im Plan | `tests/lint/core-glieder-erlaubt.ts` |
 | Einstellungen, die die CLI lesen kann | 0 | jede Definition der Schicht | `minimap settings list` |
