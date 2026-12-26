@@ -3,6 +3,7 @@ export const remoteProjects = {
   closed: 'Nicht geöffnet',
   opening: 'Wird am Rechner geöffnet …',
   choose: 'Projekt wählen',
+  resume: 'Weiter, wo du warst',
   problem: {
     missing: 'Ordner nicht gefunden.',
     failed: 'Nicht geöffnet. Am Rechner prüfen.',

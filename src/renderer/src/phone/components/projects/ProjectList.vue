@@ -10,10 +10,12 @@ import ScreenHeader from '../frame/ScreenHeader.vue'
 import ScreenView from '../frame/ScreenView.vue'
 import LoadingState from '../ui/LoadingState.vue'
 import ProjectRow from './ProjectRow.vue'
+import ResumeRow from './ResumeRow.vue'
 
 const t = useRemoteText()
 const { online } = useConnection()
-const { navigation, projects, sessions } = usePhone()
+const { navigation, projects, sessions, last } = usePhone()
+const { place, resume } = last
 const { known, failed, open, closed, name: chosen, opening, problem, choose, refresh } = projects
 const waiting = computed(() => treesOf(sessions.rows.value ?? []).filter(({ front }) => front.status === 'needs-you'))
 const waitingIn = (name: string): number => waiting.value.filter(({ front }) => front.project === name).length
@@ -28,6 +30,13 @@ async function pick(id: string): Promise<void> {
   <ScreenView>
     <template #header><ScreenHeader :title="t.tabs.home" root /></template>
     <ScreenContent>
+      <ResumeRow
+        v-if="place"
+        :title="place.title"
+        :project="place.project"
+        :disabled="!place.ready || !!opening"
+        @resume="resume"
+      />
       <LoadingState v-if="!known" :failed="failed" @retry="refresh" />
       <p v-else-if="!known.length" class="empty">{{ t.noProject }}</p>
       <ul v-if="open.length" class="rows">

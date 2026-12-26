@@ -31,3 +31,4 @@ Plan: [Zielbild](https://github.com/MichaelKayos/Minimap/blob/feature/remote-sit
 ## Comments
 
 - 26.12.2026, Projektleitung: Aus dem Zielbild geschnitten, das der Nutzer am selben Tag angenommen hat (#386).
+- 26.12.2026, Umsetzung: Gebaut. Am Gerät stehen nur Art, Kennung, Titel und Projekt der letzten Stelle, neben dem Zugang; mit ihm verschwinden sie. Ob es die Stelle noch gibt, sagt die Liste vom Rechner: Bis sie da ist, steht die Zeile gesperrt da, damit darunter nichts springt. Gibt es die Stelle nicht mehr oder ist ihr Projekt zu, fehlt die Zeile. Der Tipp wählt das Projekt und führt über die Liste hinein. Nach einem Agenten, einer Mindmap oder einem angefangenen neuen Chat führt die Zeile zum zuletzt geöffneten Chat, Pull Request oder zur Unterhaltung davor.
