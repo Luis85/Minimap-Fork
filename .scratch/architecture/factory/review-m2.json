@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-26T03:25:35Z",
-  "state": "arbeitet",
-  "doing": "prüft agenten-zugriff/46; wartet auf REL-147, M2-77 und die CI",
+  "updated": "2026-12-26T03:38:49Z",
+  "state": "wartet",
+  "doing": "wartet auf REL-147, M2-77 und die CI",
   "session": "https://claude.ai/code/session_012v81oZgi1TnNqAFCp8jAYm",
   "packages": [
     {
@@ -212,6 +212,13 @@
       "review": {
         "verdict": "frei",
         "commit": "727c1f7e120299d51aab1dbf8bb30120d2a52067"
+      }
+    },
+    {
+      "id": "agenten-zugriff-46",
+      "review": {
+        "verdict": "frei",
+        "commit": "1471fe62768ed737065417634441c299d7199c31"
       }
     }
   ],
@@ -1447,7 +1454,8 @@
     "Die 61 roten Unit-Tests dieser Maschine (Git 2.43) belegen nichts; für sie zählt die CI. Beim Schnitt M2 quality:health mit Coverage genau dieses Stands fahren.",
     "REL-146 bis REL-152 (Laufdatei und Bericht auf pr-369/release) an Improvement zugeteilt. REL-146 am Code bestätigt, schon in main, Ticket native-pull-requests/33. REL-147 hält den Schnitt (Art-Director, 26.12. 00:40 UTC).",
     "Den Schnitt „Kern ohne Fenster“ halten noch REL-147 (pr-369/befunde-akten-speichern), M2-77 (quality:health), beide Improvement, und die CI auf dem endgültigen Stand. M2-63 kommt mit erweiterungen/97, REL-138 hält erst den nächsten Schnitt des App-Rahmens. Die Beschreibung des Pull Requests muss sagen: Tickets schreiben erst nach Freigabe im Fenster.",
-    "Nach dem Schnitt M2, stand-m3 b330f4bc94928b63b58ab00c3e1ce2e4c3b24059: erweiterungen/97 frei, agenten-zugriff/65 hält (M2-68 bis M2-73, m2-datenordner.md), 47 prüft Sitzung 4. Commits ohne Paket bis 3b8912f1c hat Sitzung 4 gelesen, kein Einwand."
+    "Nach dem Schnitt M2, stand-m3 b330f4bc94928b63b58ab00c3e1ce2e4c3b24059: erweiterungen/97 frei, agenten-zugriff/65 hält (M2-68 bis M2-73, m2-datenordner.md), 47 prüft Sitzung 4. Commits ohne Paket bis 3b8912f1c hat Sitzung 4 gelesen, kein Einwand.",
+    "agenten-zugriff/46 ist frei, geht aber nur zusammen mit 45 (Journal, E84) in einen Schnitt; Pseudo-Terminal unter Windows und macOS steht aus."
   ],
   "checks": [
     {
@@ -1613,6 +1621,10 @@
     {
       "commit": "3b8912f1c860cee02c851c0d6e7e9c3a851127f9",
       "results": "alle Typprüfungen, Regeltests und quality:static grün; check:push --voll grün bis auf oxlint (Speicher); quality:health mit Coverage rot: drei Funktionen unter tests/ (M2-77), zwölf hier ohne Aussage"
+    },
+    {
+      "commit": "0576e1209531b6cbf7972f0004d4242753c9b6e4",
+      "results": "Regeltests, alle Typprüfungen, quality:static und quality:change grün; Unit-Tests 16267 grün, 11 rot, alle bekannt; E2E Rückfrage, Kern und Sessions ohne Fenster 38 grün"
     }
   ]
 }
