@@ -17,6 +17,8 @@ interface RefusedFile {
   entry: string
   /** Was beim Anlegen schon entstanden war und stehen blieb: Ordner und die Spezifikation eines neuen Features. */
   left?: string[]
+  /** Wie viele Dateien derselbe Aufruf davor schon geändert hatte, etwa Tickets beim Einstellen (workflow-board/80). */
+  done?: number
 }
 
 /** Was an einem abgelehnten Aufruf zu korrigieren ist; nie der gesendete Wert. */
@@ -42,7 +44,8 @@ const fields = {
   file: v.object({
     reason: v.picklist(FILE_REASONS),
     entry: v.string(),
-    left: v.exactOptional(v.array(v.string()))
+    left: v.exactOptional(v.array(v.string())),
+    done: v.exactOptional(v.number())
   })
 }
 

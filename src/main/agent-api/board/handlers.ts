@@ -98,8 +98,9 @@ export function boardHandlers({ services }: BoardHandlerParts) {
         const blockersOf = blockersIn(snapshot)
         const value = {
           columns: config.columns.map(({ id, title }) => ({ id, title })),
-          features: found.map(({ id, title, sunset, autopilot, fastlane, withoutFeature }) => {
-            return { id, title, sunset, autopilot, fastlane, ...(withoutFeature && { withoutFeature }) }
+          features: found.map(({ id, title, sunset, autopilot, fastlane, specHash, withoutFeature }) => {
+            const marks = { sunset, autopilot, fastlane, ...(withoutFeature && { withoutFeature }) }
+            return { id, title, ...marks, revision: specHash }
           }),
           tickets: snapshot.tickets
             .filter((ticket) => wanted(ticket.feature))

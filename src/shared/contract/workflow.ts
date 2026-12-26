@@ -3,6 +3,7 @@ import * as v from 'valibot'
 import { reviewRequests } from './workflow-review'
 import { checkPlan } from '../workflow/check-plan'
 import type { FileProblem } from '../file-problem'
+import { featureSlug, featureText, MAX_ASSIGNED_FEATURES, sunsetReason } from '../workflow/feature-fields'
 import { newTicketBug, newTicketFields } from '../workflow/new-ticket'
 import {
   criterionIndex as index,
@@ -23,7 +24,7 @@ import {
 } from '../workflow/model'
 import { event, message, none, request, schemaOf } from './define'
 import { config, configState, epicId, rootProblem } from './workflow-board'
-import { filledEntry, filledPath, MAX_NAME, paneId, path, sessionId } from './values'
+import { filledEntry, filledPath, paneId, path, sessionId } from './values'
 import {
   seedEntries,
   templateContent,
@@ -45,8 +46,6 @@ import {
 
 /** So viele Referenzen schickt die Oberfläche höchstens auf einmal. */
 const MAX_REFERENCE_PATHS = 200
-/** So viele Features ordnet die Oberfläche höchstens auf einmal einem Epic zu. */
-const MAX_ASSIGNED_FEATURES = 1_000
 /** Die Features, an denen ein Schalter eine Markierung setzt oder entfernt. */
 const markedFeatures = v.pipe(
   v.array(v.pipe(v.string(), v.nonEmpty(), v.maxLength(200))),
@@ -257,12 +256,14 @@ export const workflow = {
     in: v.object({ ticket: filledPath, src: v.pipe(v.string(), v.nonEmpty(), v.maxLength(1_000)) }),
     out: v.object({ kind: v.picklist(['main', 'opened', 'failed']) })
   }),
-  /** `complete`: Einen vorhandenen Ordner nur um Fehlendes ergänzen. */
+  /**
+   * `complete`: Einen vorhandenen Ordner nur um Fehlendes ergänzen. Diese und die folgenden Anfragen zu Features und Epics
+   * fragen je ihre Operation `board.*` (workflow-board/80); die Markierungen setzt die Route daneben.
+   */
   createFeature: request('workflow.create-feature', {
     in: v.object({
-      slug: v.pipe(v.string(), v.maxLength(60)),
-      title: v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(MAX_NAME)),
-      description: text(2_000),
+      slug: featureSlug,
+      ...featureText,
       complete: v.optional(v.boolean()),
       /** Ersetzt für dieses Feature die Einstellung `featureSession`: das Ticket „Erstes Konzept“ und eine Session dazu. */
       startSession: v.optional(v.boolean()),
@@ -276,8 +277,7 @@ export const workflow = {
     in: v.object({
       feature: v.pipe(v.string(), v.nonEmpty(), v.maxLength(200)),
       hash: text(128),
-      title: v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(MAX_NAME)),
-      description: text(2_000),
+      ...featureText,
       /** Fehlt: `epic:` bleibt, wie es ist; leer entfernt die Zeile (workflow-board/50). */
       epic: v.optional(epicOrNone),
       /** Fehlt: `autopilot:` bleibt, wie es ist; sonst setzt oder entfernt es die Markierung (always-on-agents/20). */
@@ -362,7 +362,7 @@ export const workflow = {
   sunsetFeature: request('workflow.sunset-feature', {
     in: v.object({
       feature: v.pipe(v.string(), v.nonEmpty(), v.maxLength(200)),
-      reason: v.optional(text(500)),
+      reason: v.optional(sunsetReason),
       restoreTickets: v.optional(v.boolean())
     }),
     out: sunsetResult

@@ -1,4 +1,5 @@
 import { createEnvironmentServices } from '@src/main/environment'
+import type { BoardFeatures } from '@src/main/ports/board-features'
 import type { BoardFeed } from '@src/main/ports/board-feed'
 import type { BoardLookup } from '@src/main/ports/board-lookup'
 import type { AgentBoard } from '@src/main/ports/board-tickets'
@@ -22,6 +23,7 @@ import {
   createAgentBoard,
   createAssignments,
   createBoard,
+  createBoardFeatures,
   createBoardFeeds,
   createBoardLookups,
   createReviewReadings,
@@ -109,6 +111,11 @@ const noImport: RequirementsImport = {
 /** Kein Test über diesem Auflöser nimmt schnell ab. */
 const noQuick: QuickAcceptance = { accept: unasked, undo: unasked }
 
+/** Kein Test über diesem Auflöser schreibt an Features. */
+const noFeatures: BoardFeatures = {
+  ...{ worktreesKnown: refuse, create: unasked, edit: unasked, assignEpic: unasked, sunset: unasked },
+  ...{ revive: unasked, linkSession: unasked, unlinkSessions: unasked, linkEpicSession: refuse }
+}
 /** Kein Test über diesem Auflöser folgt dem Board oder schlägt etwas nach. */
 const noFeed: BoardFeed = { board: refuse, config: refuse, templates: refuse }
 const noLookup: BoardLookup = {
@@ -150,6 +157,7 @@ export const servicesOf = (
   createEnvironmentServices<KernelServices>({
     services: {
       board: { create: () => ({ for: noBoard }) },
+      boardFeatures: { create: () => ({ for: () => noFeatures }) },
       boardFeed: { create: () => ({ for: () => noFeed }) },
       boardLookup: { create: () => ({ for: () => noLookup }) },
       projectMap: { create: () => ({ for: () => noMap }) },
@@ -176,6 +184,7 @@ export const boardServicesOver = (
   parts: ReturnType<typeof boardParts> & Partial<Pick<ProjectMapParts, 'sources'>> & { review?: ReviewSources }
 ): ServicesOfTest => ({
   board: { create: () => ({ for: createAgentBoard(parts) }) },
+  boardFeatures: { create: (environment) => ({ for: createBoardFeatures(parts, environment) }) },
   boardFeed: { create: createBoardFeeds(parts) },
   boardLookup: { create: createBoardLookups(parts) },
   projectMap: { create: createProjectMaps(mapParts(parts)) },

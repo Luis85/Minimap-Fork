@@ -75,6 +75,8 @@ export const boardShow = defineOperation({
         sunset: v.boolean(),
         autopilot: v.boolean(),
         fastlane: v.boolean(),
+        /** Der Stand seiner `spec.md`, für `change-a-feature.ts`; leer ohne lesbare Datei. */
+        revision: v.string(),
         /** Das Feature „Ohne Feature“, in das Tickets ohne Feature kommen. */
         withoutFeature: v.optional(v.literal(true))
       })
@@ -105,7 +107,8 @@ export const boardShow = defineOperation({
   description:
     'The workflow board of your environment: its columns, features and tickets. Each ticket has its Markdown path ' +
     '("ticket"), status, column, "blockedBy" (04 in the same feature, area/04 in another), of these "openBlockers", ' +
-    'and the "revision" that every change needs, such as board.move-ticket; read the file itself for its text. With "feature" (its id) only ' +
+    'and the "revision" that every change needs, such as board.move-ticket; read the file itself for its text. A feature ' +
+    'has its own "revision", empty without a spec.md. With "feature" (its id) only ' +
     'that feature. "withoutFeature" marks the feature that takes tickets without one. "unreadable" lists files that could not be read. "truncated" says what the board leaves out: ' +
     '"features" is true above 500 features, "ticketsOf" names the features with more than 2000 tickets. ' +
     'Tickets changed in a Git worktree show that version only while "worktreesKnown" is true; it is false if Git could ' +

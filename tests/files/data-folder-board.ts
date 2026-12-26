@@ -120,6 +120,15 @@ const onReview = (
 const changing = (gateOver: GateOver, verb: string, more: object): OperationRow =>
   onBoard(gateOver, `board.${verb}`, (ticket, revision) => ({ ticket, revision, ...more }), { [TICKET]: CLOSABLE })
 
+/** Eine Änderung am abgelegten Feature (workflow-board/80), mit oder ohne `spec.md`. */
+const onFeature = (gateOver: GateOver, verb: string, more: object, spec?: string): OperationRow =>
+  onBoard(
+    gateOver,
+    `board.${verb}`,
+    () => ({ feature: 'bereich', ...more }),
+    spec === undefined ? {} : { '.scratch/bereich/spec.md': `${spec}\n${SECRET_TEXT}\n` }
+  )
+
 export const boardRows = (gateOver: GateOver) =>
   ({
     'board.show': onBoard(gateOver, 'board.show', () => ({})),
@@ -144,6 +153,19 @@ export const boardRows = (gateOver: GateOver) =>
     'board.link-session': changing(gateOver, 'link-session', { session: 's1' }),
     'board.unlink-session': changing(gateOver, 'unlink-session', { sessions: ['s1'] }),
     'board.set-status': { files: 'human' },
+    'board.create-feature': onFeature(gateOver, 'create-feature', { feature: 'neu', title: 'Neu', description: '' }),
+    'board.edit-feature': onFeature(gateOver, 'edit-feature', { revision: '', title: 'Neu', description: '' }),
+    'board.assign-epic': onBoard(gateOver, 'board.assign-epic', () => ({
+      ...{ epic: 'welt', features: [{ feature: 'bereich', revision: '' }] }
+    })),
+    'board.sunset-feature': onFeature(gateOver, 'sunset-feature', {}),
+    'board.revive-feature': onFeature(gateOver, 'revive-feature', {}, '# A\n\n**Status:** sunset'),
+    'board.link-feature-session': onFeature(gateOver, 'link-feature-session', { session: 's1' }),
+    'board.unlink-feature-session': onFeature(
+      ...([gateOver, 'unlink-feature-session', { sessions: ['s1'] }] as const),
+      '---\nsessions: ["s1"]\n---\n\n# A'
+    ),
+    'board.link-epic-session': { files: 'none', input: { epic: 'welt', session: 's1' } },
     'board.watch': onBoard(gateOver, 'board.watch', () => ({})),
     'board.watch-map': onBoard(gateOver, 'board.watch-map', () => ({ days: 30 })),
     'board.check-root': askedOnBoard(

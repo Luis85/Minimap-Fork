@@ -4,6 +4,7 @@
  */
 import { createAgentApiGate } from '@src/main/agent-api'
 import { boardChangeHandlers } from '@src/main/agent-api/board/change-handlers'
+import { boardFeatureHandlers } from '@src/main/agent-api/board/feature-handlers'
 import { boardHandlers } from '@src/main/agent-api/board/handlers'
 import { boardLookUpHandlers } from '@src/main/agent-api/board/look-up-handlers'
 import { boardReviewHandlers } from '@src/main/agent-api/board/review-handlers'
@@ -13,6 +14,7 @@ import type { AccessRegister } from '@src/main/agent-api'
 import type { AgentOperationParts } from '@src/main/ipc/routes/agent-operations'
 import type { EnvironmentServices } from '@src/main/ports/environment-services'
 import * as change from '@src/shared/agent-api/operations/change-a-ticket'
+import * as features from '@src/shared/agent-api/operations/change-a-feature'
 import * as lookUp from '@src/shared/agent-api/operations/look-something-up-on-the-board'
 import * as review from '@src/shared/agent-api/operations/read-the-review'
 import * as workflows from '@src/shared/agent-api/operations/read-the-workflows'
@@ -26,6 +28,9 @@ const operations = [
   ...[change.boardResolveTicket, change.boardReopenTicket, change.boardArchiveTicket, change.boardRestoreTicket],
   ...[change.boardAddReference, change.boardRemoveReference, change.boardLinkSession, change.boardUnlinkSession],
   ...[change.boardSetStatus],
+  ...[features.boardCreateFeature, features.boardEditFeature, features.boardAssignEpic],
+  ...[features.boardSunsetFeature, features.boardReviveFeature, features.boardLinkFeatureSession],
+  ...[features.boardUnlinkFeatureSession, features.boardLinkEpicSession],
   ...[watch.boardWatch, watch.boardWatchConfig, watch.boardWatchTemplates, watch.boardWatchMap],
   ...[lookUp.boardCheckRoot, lookUp.boardTicketImage, lookUp.boardPlanTemplates],
   ...[lookUp.boardCheckFiles, lookUp.boardFeaturePlans, lookUp.boardReviewHistory],
@@ -50,6 +55,7 @@ export function gateOfBoard(
     handlers: {
       ...boardHandlers({ services }),
       ...boardChangeHandlers({ services }),
+      ...boardFeatureHandlers({ services }),
       ...boardWatchHandlers({ services }),
       ...boardLookUpHandlers({ services }),
       ...boardReviewHandlers({ services }),

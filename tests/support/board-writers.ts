@@ -76,6 +76,9 @@ export async function boardWriters(
     update: (path: string, hash: string, change: BoardTicketChange) =>
       route.call(workflow.update, { path: path as never, hash, change }, page),
     create: (input: NewTicket) => route.call(workflow.createTicket, input, page),
+    /** Eine andere Anfrage des Fensters, etwa an Features (workflow-board/80). */
+    ask: <E extends Parameters<typeof route.call>[0]>(entry: E, input: v.InferInput<E['input']>) =>
+      route.call(entry, input, page),
     /** Importiert `source` mit der vorgeschlagenen Zuordnung. */
     async import() {
       const ref = { holder: 'fenster', source: '/quelle' }

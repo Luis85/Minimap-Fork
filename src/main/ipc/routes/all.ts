@@ -310,7 +310,6 @@ export function routeAll(
         reviewProfile,
         workflows: parts.workflows,
         boardConfig: parts.boardConfig,
-        costProfile: parts.costProfile,
         appFiles,
         registry,
         shell: system.shell,

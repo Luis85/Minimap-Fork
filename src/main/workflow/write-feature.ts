@@ -54,7 +54,7 @@ export async function createFeature(write: BoardWrite, input: NewFeature): Promi
   const refusal = await claimFeatureFolder(files, environmentPath, rootPath, input, folder, created)
   if (refusal) return refusal
   const problem = await writeFeatureFiles(files, environmentPath, folder, input, created, language)
-  if (problem) return { kind: 'failed', ...problem, created }
+  if (problem) return { kind: 'failed', ...problem, created: await takenBack(files, environmentPath, folder, created) }
   return {
     kind: 'created',
     path: folder,
@@ -124,6 +124,25 @@ async function claimFeatureFolder(
   if (!input.complete || typeof (await files.kind(environmentPath, folder)) === 'object')
     return { kind: 'exists', path: folder }
   return undefined
+}
+
+/**
+ * Räumt nach einem Fehler weg, was dieser Aufruf im Feature-Ordner angelegt hat (workflow-board/80): Ohne `spec.md` oder
+ * `issues/` stünde sonst ein halbes Feature auf dem Board. Was inzwischen jemand anderes hineinlegte, bleibt. Heraus
+ * kommt, was noch da ist; der Basisordner bleibt.
+ */
+async function takenBack(
+  files: EnvironmentFiles,
+  environmentPath: AbsolutePath,
+  folder: EntryPath,
+  created: readonly string[]
+): Promise<string[]> {
+  const gone = new Set<string>()
+  const spec = childEntry(folder, 'spec.md')
+  if (created.includes(spec) && (await files.remove(environmentPath, spec)) === 'removed') gone.add(spec)
+  if (created.includes(folder) && (await files.removeEmptyFolder(environmentPath, folder)) === 'removed')
+    gone.add(folder)
+  return created.filter((entry) => !gone.has(entry))
 }
 
 /** Schreibt `spec.md` und legt `issues/` an. Mit `complete` bleibt eine vorhandene `spec.md` stehen. Warum es scheiterte, wenn es scheitert. */

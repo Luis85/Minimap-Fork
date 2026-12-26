@@ -1,4 +1,3 @@
-import type { CostProfile } from '../../ports/cost-profile'
 /** Anfragen des Bereichs Workflow-Board. */
 import { join } from 'node:path'
 import type { AbsolutePath } from '../../../shared/brands'
@@ -32,13 +31,7 @@ import {
   seedSet,
   templateStore,
   writeTemplate,
-  assignEpic,
-  editFeature,
-  linkFeatureSession,
-  unlinkFeatureSession,
   checkReference,
-  createFeature,
-  setFeatureSunset,
   publishLinks,
   workflowConfigOf,
   workflowState,
@@ -60,6 +53,7 @@ import { environmentPathIn } from './window'
 import type { IndependentState, IndependentSwitch } from '../../../shared/workflow/independent-review'
 import type { AgentOperationParts } from './agent-operations'
 import { boardChangeRoutes } from './board-changes'
+import { boardFeatureRoutes } from './board-features'
 import { boardLookUpRoutes } from './board-look-ups'
 import { quickRoutes } from './quick-accept'
 import { reviewAssetRoutes } from './review-assets'
@@ -82,7 +76,6 @@ export interface WorkflowParts extends ReviewParts {
   services: EnvironmentServices
   /** Das Board: Gedächtnis des Lesens, Warteschlange und Wächter der Umgebungen (architecture/94). */
   board: Board
-  costProfile: CostProfile
   boardConfig: BoardConfig
   appFiles: Pick<AppFiles, 'file'>
   registry: Pick<WindowRegistry, 'environmentOf' | 'environmentPages'>
@@ -121,8 +114,8 @@ export function routeWorkflow(router: AppRouter, parts: WorkflowParts): Disposab
   const notesRoot = (sender: Connection) =>
     notesRootOf(reviewReaderIn(registry, sender, environmentPathOf(sender)), parts.reviewThreads?.())
   const extras = reviewProfile.extras
-  const epicSessions = parts.costProfile.epics
   const history = parts.board?.state?.reviewHistory
+  const marks = featureMarkRoutes(parts, environmentPathOf, boardWriteOf)
   return router.area(workflow, {
     setReviewHistory: (enabled, sender) => history?.set(environmentPathOf(sender), enabled) ?? null,
     ...boardChangeRoutes(parts.operations),
@@ -130,7 +123,8 @@ export function routeWorkflow(router: AppRouter, parts: WorkflowParts): Disposab
     ...reviewLookUpRoutes(parts.operations),
     ...quickRoutes(parts, notes, queued, notesRoot),
     ...reviewAssetRoutes(parts, environmentPathOf, boardWriteOf),
-    ...featureMarkRoutes(parts, environmentPathOf, boardWriteOf),
+    ...marks,
+    ...boardFeatureRoutes(parts.operations, marks),
     chooseExtra: (input, sender) => {
       const root = environmentPathOf(sender)
       const saved = extras.choose(root, input, input.choice)
@@ -228,43 +222,6 @@ export function routeWorkflow(router: AppRouter, parts: WorkflowParts): Disposab
       const target = await ticketImageToOpen(files, copy, ticket, src)
       if (target === undefined) return { kind: 'failed' as const }
       return { kind: (await parts.shell.openPath(target)) === null ? ('opened' as const) : ('failed' as const) }
-    },
-    createFeature: async (input, sender) => {
-      const environmentPath = environmentPathOf(sender)
-      const result = await createFeature(await boardWriteOf(parts, environmentPath), input)
-      parts.board.watch.refreshWorkflow(sender)
-      return result
-    },
-    editFeature: async (input, sender) => {
-      const environmentPath = environmentPathOf(sender)
-      const result = await editFeature(await boardWriteOf(parts, environmentPath), input)
-      parts.board.watch.refreshWorkflow(sender)
-      return result
-    },
-    linkFeatureSession: async (input, sender) => {
-      const environmentPath = environmentPathOf(sender)
-      const result = await linkFeatureSession(await boardWriteOf(parts, environmentPath), input)
-      parts.board.watch.refreshWorkflow(sender)
-      return result
-    },
-    linkEpicSession: ({ epic, sessionId }, sender) => epicSessions.link(environmentPathOf(sender), epic, sessionId),
-    unlinkFeatureSession: async (input, sender) => {
-      const environmentPath = environmentPathOf(sender)
-      const result = await unlinkFeatureSession(await boardWriteOf(parts, environmentPath), input)
-      parts.board.watch.refreshWorkflow(sender)
-      return result
-    },
-    assignEpic: async (input, sender) => {
-      const environmentPath = environmentPathOf(sender)
-      const result = await assignEpic(await boardWriteOf(parts, environmentPath), input)
-      parts.board.watch.refreshWorkflow(sender)
-      return result
-    },
-    sunsetFeature: async (input, sender) => {
-      const environmentPath = environmentPathOf(sender)
-      const result = await setFeatureSunset(await boardWriteOf(parts, environmentPath), input)
-      parts.board.watch.refreshWorkflow(sender)
-      return result
     },
     saveTemplate: async ({ origin, id, template, hash }, sender) => {
       const environmentPath = environmentPathOf(sender)

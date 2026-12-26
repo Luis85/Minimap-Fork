@@ -8,19 +8,21 @@ import type { KernelServices, ServiceDefinitions, ServiceViewer, SharedService }
 import { createProjectMaps, type ProjectMapParts } from '../project-map'
 import {
   createAgentBoard,
+  createBoardFeatures,
   createBoardFeeds,
   createBoardLookups,
   createQuickAcceptances,
   createRequirementsImports,
   createReviewReadings,
   createTicketImages,
+  type BoardFeaturesParts,
   type EnvironmentRuns,
   type ReviewReadingParts
 } from '../workflow'
 import { createWorkflowReadings } from '../workflows'
 
 interface ServiceSources {
-  board: Parameters<typeof createAgentBoard>[0] & Parameters<typeof createBoardFeeds>[0]
+  board: BoardFeaturesParts & Parameters<typeof createBoardFeeds>[0]
   projectMap: ProjectMapParts
   reviewReading: ReviewReadingParts
   requirementsImport: Parameters<typeof createRequirementsImports>[0]
@@ -44,6 +46,8 @@ function kernelServices({
   return {
     // Hält selbst nur die Worktrees: Gedächtnis und Warteschlange der Nummern gehören dem Board.
     board: { create: (environment) => withWorktrees(environment, createAgentBoard(board)) },
+    // Hält ebenso nur die Worktrees; geschrieben wird in der Warteschlange des Boards.
+    boardFeatures: { create: (environment) => withWorktrees(environment, createBoardFeatures(board, environment)) },
     // Beobachtet nur, solange jemand zuhört, einmal für alle.
     boardFeed: { create: createBoardFeeds(board) },
     // Hält nichts: Jede Frage liest neu.
