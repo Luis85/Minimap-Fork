@@ -18,20 +18,27 @@ Einträge (5): `workflowRuns.basis`, `workflowRuns.list`, `workflowRuns.agents`,
 
 ## Abnahmekriterien
 
-- [ ] Jeder Eintrag der Gruppe ist eine Operation des Katalogs mit Wirkung, Stufe und Antwortform aus der Tabelle, oder er fällt auf die dort genannte Operation. Die Route des Fensters ruft denselben Handler durch das Tor; die CLI liefert gegen einen Kern ohne Fenster dasselbe Ergebnis.
+- [x] Jeder Eintrag der Gruppe ist eine Operation des Katalogs mit Wirkung, Stufe und Antwortform aus der Tabelle, oder er fällt auf die dort genannte Operation. Die Route des Fensters ruft denselben Handler durch das Tor; die CLI liefert gegen einen Kern ohne Fenster dasselbe Ergebnis.
   - Prüfung: standard · Test je Operation: ein Handler, Fenster und CLI, gleiche Antwort · manual
-- [ ] Vor dem Bau ist je Eintrag am Dienst bestätigt, dass Einordnung und Stufe der Tabelle stimmen. Jede Abweichung steht mit Grund unter `## Comments`, und die Tabelle ist nachgeführt.
+  - Beleg: test · tests/unit/main/app/workflow-run-parity.test.ts, serve-core.workflow-runs.test.ts und tests/unit/main/ipc/routes/workflow-runs.test.ts · 93eaca32
+- [x] Vor dem Bau ist je Eintrag am Dienst bestätigt, dass Einordnung und Stufe der Tabelle stimmen. Jede Abweichung steht mit Grund unter `## Comments`, und die Tabelle ist nachgeführt.
   - Prüfung: critical · Kommentar im Ticket; geänderte Zeilen der Tabelle im Diff · manual
-- [ ] Jede Operation nimmt die Umgebung vom Aufrufer oder als Argument (agenten-zugriff/54), läuft ohne Fenster und berührt nur Daten dieses Ordners.
+  - Beleg: commit · Kommentar „vor dem Bau“ und Nachtrag B9 der Tabelle · cee42c08
+- [x] Jede Operation nimmt die Umgebung vom Aufrufer oder als Argument (agenten-zugriff/54), läuft ohne Fenster und berührt nur Daten dieses Ordners.
   - Prüfung: critical · Test im Zusammenbau ohne Fenster und mit zwei Ordnern · manual
-- [ ] Ein Aufrufer unter der Stufe der Tabelle wird mit einem geschlossenen Grund abgewiesen; keine Antwort enthält ein Geheimnis (Schlüssel, Token).
+  - Beleg: test · tests/unit/main/app/serve-core.workflow-runs.test.ts: zwei Ordner, kein Fenster; workflow-runs-fastlane.test.ts: Stapel eines Skripts ohne den anderen Ordner · 93eaca32
+- [x] Ein Aufrufer unter der Stufe der Tabelle wird mit einem geschlossenen Grund abgewiesen; keine Antwort enthält ein Geheimnis (Schlüssel, Token).
   - Prüfung: standard · Test je Art von Aufrufer und Stufe · manual
-- [ ] Was heute nur als Ereignis antwortet, antwortet als Ergebnis oder als Strom mit Momentaufnahme; ein Paar aus Beobachten und Abbestellen wird ein Strom.
+  - Beleg: test · tests/unit/main/app/workflow-run-parity.test.ts (Stufen), data-folder/entries.platform.test.ts (Agent und Client) und workflow-rights.test.ts (Wert des Geheimnisses in keiner Antwort) · 93eaca32
+- [x] Was heute nur als Ereignis antwortet, antwortet als Ergebnis oder als Strom mit Momentaufnahme; ein Paar aus Beobachten und Abbestellen wird ein Strom.
   - Prüfung: standard · Test je betroffener Operation · manual
-- [ ] `workflowRuns.list` und `workflowRuns.triggers` werden Ströme mit Momentaufnahme; sie ersetzen für andere Gesichter die Revision aus `workflowRuns.changed`, nach der das Fenster neu liest. Die Liste enthält die Prüfläufe im Hintergrund.
+  - Beleg: test · tests/unit/main/app/workflow-run-parity.test.ts „als Strom“ und tests/unit/main/workflow/runs/feeds.test.ts · 93eaca32
+- [x] `workflowRuns.list` und `workflowRuns.triggers` werden Ströme mit Momentaufnahme; sie ersetzen für andere Gesichter die Revision aus `workflowRuns.changed`, nach der das Fenster neu liest. Die Liste enthält die Prüfläufe im Hintergrund.
   - Prüfung: standard · Test: Der Start eines Laufs erscheint im Strom ohne erneutes Lesen · manual
-- [ ] `workflowRuns.preview` nennt je aufgerufenem Workflow, ob seine Fassung auf diesem Gerät freigegeben ist (`granted`), und erteilt nichts.
+  - Beleg: test · tests/unit/main/app/workflow-run-parity.test.ts: der Start erscheint im Strom; feeds.test.ts: Prüfläufe im Hintergrund · 93eaca32
+- [x] `workflowRuns.preview` nennt je aufgerufenem Workflow, ob seine Fassung auf diesem Gerät freigegeben ist (`granted`), und erteilt nichts.
   - Prüfung: standard · Test: Die Vorschau ändert das Register der Freigaben nicht · manual
+  - Beleg: test · tests/unit/main/app/workflow-run-parity.test.ts: `granted` je Aufruf, Register unverändert · 93eaca32
 
 ## Comments
 

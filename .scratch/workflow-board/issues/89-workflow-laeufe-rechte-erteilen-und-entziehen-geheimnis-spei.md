@@ -18,20 +18,26 @@ Einträge (3): `workflowRuns.revoke`, `workflowRuns.saveSecret`, `workflowRuns.a
 
 ## Abnahmekriterien
 
-- [ ] Jeder Eintrag der Gruppe ist eine Operation des Katalogs mit Wirkung, Stufe und Antwortform aus der Tabelle, oder er fällt auf die dort genannte Operation. Die Route des Fensters ruft denselben Handler durch das Tor; die CLI liefert gegen einen Kern ohne Fenster dasselbe Ergebnis.
+- [x] Jeder Eintrag der Gruppe ist eine Operation des Katalogs mit Wirkung, Stufe und Antwortform aus der Tabelle, oder er fällt auf die dort genannte Operation. Die Route des Fensters ruft denselben Handler durch das Tor; die CLI liefert gegen einen Kern ohne Fenster dasselbe Ergebnis.
   - Prüfung: standard · Test je Operation: ein Handler, Fenster und CLI, gleiche Antwort · manual
-- [ ] Vor dem Bau ist je Eintrag am Dienst bestätigt, dass Einordnung und Stufe der Tabelle stimmen. Jede Abweichung steht mit Grund unter `## Comments`, und die Tabelle ist nachgeführt.
+  - Beleg: test · tests/unit/main/app/workflow-rights.test.ts, serve-core.workflow-rights.test.ts (CLI: human-only) und tests/unit/main/ipc/routes/workflow-runs.test.ts · 93eaca32
+- [x] Vor dem Bau ist je Eintrag am Dienst bestätigt, dass Einordnung und Stufe der Tabelle stimmen. Jede Abweichung steht mit Grund unter `## Comments`, und die Tabelle ist nachgeführt.
   - Prüfung: critical · Kommentar im Ticket; geänderte Zeilen der Tabelle im Diff · manual
-- [ ] Jede Operation nimmt die Umgebung vom Aufrufer oder als Argument (agenten-zugriff/54), läuft ohne Fenster und berührt nur Daten dieses Ordners.
+  - Beleg: commit · Kommentar „vor dem Bau“ und Nachtrag B10 der Tabelle · 93eaca32
+- [x] Jede Operation nimmt die Umgebung vom Aufrufer oder als Argument (agenten-zugriff/54), läuft ohne Fenster und berührt nur Daten dieses Ordners.
   - Prüfung: critical · Test im Zusammenbau ohne Fenster und mit zwei Ordnern · manual
-- [ ] Jede Operation trägt das Merkmal „nur der Mensch“: Das Tor nimmt sie nur von `owner` an und weist jeden anderen Aufrufer ab, auch mit `control`.
+  - Beleg: test · tests/unit/main/app/workflow-rights.test.ts: zwei Ordner mit gleichem Workflow, kein Fenster; serve-core.workflow-rights.test.ts · 93eaca32
+- [x] Jede Operation trägt das Merkmal „nur der Mensch“: Das Tor nimmt sie nur von `owner` an und weist jeden anderen Aufrufer ab, auch mit `control`.
   - Prüfung: critical · Test je Operation und je Art von Aufrufer · manual
-- [ ] Eine neue Operation erteilt die Rechte des Wirkungsplans einer Fassung (heute `keys` in `start`, `activate` und `testService`), die Rechte aufgerufener Workflows (`calls`) und die Zustimmung für einen Eingreifer (heute `authorize` in `control`). E123 nennt sie `workflowRuns.grant`; sie führt nichts aus.
+  - Beleg: test · tests/unit/main/app/workflow-rights.test.ts: Agent, eigener Lauf und Client mit Steuern; tests/unit/main/agent-api/human-only.test.ts · 93eaca32
+- [x] Eine neue Operation erteilt die Rechte des Wirkungsplans einer Fassung (heute `keys` in `start`, `activate` und `testService`), die Rechte aufgerufener Workflows (`calls`) und die Zustimmung für einen Eingreifer (heute `authorize` in `control`). E123 nennt sie `workflowRuns.grant`; sie führt nichts aus.
   - Prüfung: critical · Test je Art der Erteilung: Register geändert, kein Lauf gestartet; Test je Art von Aufrufer · manual
+  - Beleg: test · tests/unit/main/app/workflow-rights.test.ts „Erteilen“: Register geändert, kein Lauf · 93eaca32
 - [ ] `workflowRuns.start`, `activate`, `testService` und `control` nehmen kein `keys` und kein `authorize` mehr. Das Fenster erteilt zuerst und ruft dann; Starten, Aktivieren und Probelauf im Fenster arbeiten unverändert.
   - Prüfung: critical · Schemas im Diff; bestehende Tests der Läufe laufen; die betroffenen E2E-Journeys · manual
-- [ ] Das Register der Freigaben liegt nur im Profil, und ist es unlesbar, gilt nichts als erteilt (E136). Der Wert eines Geheimnisses steht in keiner Antwort, keinem Protokoll und keinem Journal.
+- [x] Das Register der Freigaben liegt nur im Profil, und ist es unlesbar, gilt nichts als erteilt (E136). Der Wert eines Geheimnisses steht in keiner Antwort, keinem Protokoll und keinem Journal.
   - Prüfung: critical · Test mit unlesbarem Register: Start antwortet `denied`; Suche nach dem Wert in Antwort und Protokoll · manual
+  - Beleg: test · tests/unit/main/app/workflow-rights.test.ts „Das Register“ · 93eaca32
 
 ## Comments
 
