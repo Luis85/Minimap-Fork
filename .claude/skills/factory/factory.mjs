@@ -194,13 +194,14 @@ function nehmen(nr, { wer, remote }, id) {
     const now = stateAt(nr, commit)
     const head = checkedHead(now)
     const { pack, mine } = pick(now, id, wer, seen !== null)
-    if (mine) return { value: { pack, head, commit, again: true } }
+    const other = now.packages.find((one) => one !== pack && one.worker === wer && ACTIVE.includes(one.status))
+    if (mine) return { value: { pack, other, head, commit, again: true } }
     const text = setHead(now.files.get(pack.file), { status: 'vergeben', worker: wer })
     const next = commitFiles(commit, { [pack.file]: text }, messageOf(wer, session, `Paket ${pack.nr}: ${wer} übernimmt`))
     const { ok, err } = push(place, next, place.branch)
-    return ok ? { value: { pack, head, commit: next } } : { err }
+    return ok ? { value: { pack, other, head, commit: next } } : { err }
   })
-  const { pack, head, commit } = taken
+  const { pack, other, head, commit } = taken
   if (!taken.again || !seen) writeSeen(nr, wer, session, commit)
   openBranch(place, head.head, pack.branch)
   const folder = openFolder(nr, wer, commit)
@@ -208,6 +209,7 @@ function nehmen(nr, { wer, remote }, id) {
   say(
     `${taken.again ? 'Schon deins' : 'Angemeldet'}: Paket ${pack.nr} „${pack.titel}“ für ${wer}`,
     taken.again ? ['Nur weitermachen, wenn du es begonnen hast oder die Sitzung davor beendet ist; sonst mit einem anderen Namen aufrufen.'] : [],
+    other ? [`Unter ${wer} läuft auch Paket ${other.nr}. Gehört das einer anderen Sitzung, gib dieses Paket zurück (\`status: offen\`, \`worker\` leer) und melde dich mit eigenem Namen an.`] : [],
     `Auftrag: ${join(folder, pack.file)}`,
     `Regeln: ${join(folder, 'KOORDINATION.md')} und VERBESSERUNGEN.md daneben`,
     `Branch: ${pack.branch}, Basis ${head.head}. Eigener Worktree, wenn es noch keinen gibt:`,

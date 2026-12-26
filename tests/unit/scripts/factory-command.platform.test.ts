@@ -110,6 +110,14 @@ describe('nehmen', () => {
     expect(at.run(other, 'nehmen', '7', '01', '--wer', 'kim').out).toMatch(/^Schon deins: .*\nNur weitermachen, wenn/)
   })
 
+  it('weist darauf hin, wenn unter dem Namen schon ein anderes Paket läuft', () => {
+    at.plan(two)
+    expect(at.run(at.lead, 'nehmen', '7', '01', '--wer', 'kim').out).not.toContain('läuft auch')
+    expect(at.run(at.clone('zweite'), 'nehmen', '7', '02', '--wer', 'kim').out).toContain(
+      'Unter kim läuft auch Paket 01.'
+    )
+  })
+
   it('läuft zu Ende, wenn der Leser die Ausgabe abbricht', async () => {
     at.plan(two)
     expect(await at.startCut(at.lead, 'nehmen', '7', '--wer', 'kim')).toMatchObject(good)
