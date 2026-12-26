@@ -88,7 +88,10 @@ export function createSettingsLayer<const D extends SettingDefinitions>({
   log: Pick<Logger, 'error' | 'info'>
 }) {
   const serially = createSerially()
-  /** Die Werte für alle Ordner, bis zum nächsten Schreiben; je Ordner liest jeder Aufruf neu. */
+  /**
+   * Die Werte für alle Ordner, bis zum nächsten `set`; je Ordner liest jeder Aufruf neu. `set` liest immer neu, denn ein
+   * zweiter Prozess oder der Nutzer selbst kann die Datei geändert haben.
+   */
   let app: StoredSettings | undefined
 
   const definitionOf = (key: string): SettingDefinition | undefined =>
@@ -122,7 +125,7 @@ export function createSettingsLayer<const D extends SettingDefinitions>({
     })
   }
 
-  /** Was nach dem Schreiben gilt. Ein Wert, der so schon in der Datei steht, wird nicht geschrieben. */
+  /** Was nach dem Schreiben gilt. */
   function settle(key: string, place: Place, before: SettingReading, value: unknown, reason: string | undefined) {
     if (reason !== undefined) {
       log.error('setting-values.write', reason)
@@ -132,10 +135,15 @@ export function createSettingsLayer<const D extends SettingDefinitions>({
     return { value }
   }
 
+  /** Ein Wert, der so schon in der Datei steht, wird nicht geschrieben. */
   const isSettled = (before: SettingReading, value: unknown) => before.source === 'stored' && same(before.value, value)
 
   function setInProfile(place: ProfilePlace, key: string, definition: Plain, value: unknown) {
+    const known = place.storage === 'app' && app ? readSetting(definition, storedIn(app, key)) : undefined
+    app = undefined
     const before = readAt(place, key, definition)
+    // Die Datei sagt etwas anderes als bisher gemerkt: Für alle, die hier lasen, ist das schon eine Änderung.
+    if (known && !same(known.value, before.value)) changed(key, { profile: place })
     if (isSettled(before, value)) return { value }
     const saved = store.write(place, key, value)
     app = undefined

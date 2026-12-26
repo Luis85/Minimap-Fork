@@ -105,6 +105,30 @@ describe('Setzen', () => {
   })
 })
 
+describe('Ein zweiter Schreiber derselben Datei', () => {
+  it.each(['core.exampleServer', 'core.exampleToggle'] as const)(
+    'schreibt %s auch dann, wenn nur der gemerkte Stand schon so lautet',
+    async (key) => {
+      const { layer, store } = setUp()
+      const second = setUp(store).layer
+      await layer.set(key, false, owner)
+      expect(layer.current(key)).toBe(false)
+      await second.set(key, true, owner)
+      expect(await layer.set(key, false, owner)).toEqual({ value: false })
+      expect(store.read(appPlace)).toEqual({ values: { [key]: false } })
+    }
+  )
+
+  it('meldet einen Wert, den der andere schon schrieb und der hier noch nicht galt', async () => {
+    const { layer, store, events } = setUp()
+    expect(layer.current('core.exampleServer')).toBe(true)
+    await setUp(store).layer.set('core.exampleServer', false, owner)
+    expect(await layer.set('core.exampleServer', false, owner)).toEqual({ value: false })
+    expect(layer.current('core.exampleServer')).toBe(false)
+    expect(expectEvent(events, 'setting.changed')).toHaveLength(1)
+  })
+})
+
 describe('Lesen beschädigter Werte', () => {
   it('nimmt für einen ungültigen Wert die Vorgabe, mit Rechten den strengsten, und protokolliert nur den Schlüssel', async () => {
     const { layer, log } = setUp(
