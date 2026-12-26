@@ -53,6 +53,7 @@ export const eventNames: EventNameTexts = {
     environment: 'Umgebung',
     extension: 'Erweiterung',
     access: 'Agentenzugriff',
+    app: 'App',
     'mcp-endpoint': 'MCP-Endpunkt',
     'system-monitor': 'Systemmonitor'
   },
@@ -62,6 +63,7 @@ export const eventNames: EventNameTexts = {
       chosen: { label: (value) => `Label „${value}“ gesetzt` }
     },
     'pull-requests.opened': { label: 'Angelegt' },
+    'pull-requests.commit-pushed': { label: 'Neuer Commit' },
     'pull-requests.ready-for-review': { label: 'Bereit für Review' },
     'pull-requests.checks-finished': { label: 'Prüfungen beendet' },
     'pull-requests.review-submitted': { label: 'Review abgegeben' },
@@ -104,6 +106,7 @@ export const eventNames: EventNameTexts = {
     'access.requested': { label: 'Angefragt' },
     'access.granted': { label: 'Erteilt' },
     'access.ended': { label: 'Beendet' },
+    'app.updated': { label: 'Aktualisiert', fields: { from: 'Bisherige Version', to: 'Neue Version' } },
     'mcp-endpoint.token-renewed': { label: 'Token erneuert' },
     'system-monitor.pressure-changed': { label: 'Auslastung geändert' }
   },

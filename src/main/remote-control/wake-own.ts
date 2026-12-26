@@ -6,7 +6,7 @@
 import { resolve } from 'node:path'
 import type { CoreEvent } from '../../shared/contract/events'
 import { asObject } from '../../shared/util/as-object'
-import type { NativeItem } from './sources'
+import type { NativeItem, RemoteSources } from './sources'
 import { recentTools, type ToolEvent } from './wake-file'
 
 /** Ereignisse der Arbeitskopie kommen gesammelt, einige Sekunden nach dem Werkzeug. */
@@ -18,17 +18,45 @@ const PULL_VERBS: Readonly<Record<string, readonly string[]>> = {
   create: ['opened', 'label-added', 'ready-for-review'],
   edit: ['label-added'],
   ready: ['ready-for-review'],
+  'update-branch': ['commit-pushed'],
   review: ['review-submitted'],
   merge: ['merged']
 }
+const PUSHED = 'pull-requests.commit-pushed'
+
+/** Wohin `git push` in diesem Befehl geht: der genannte Zielbranch, sonst der Ordner, dessen Branch es ist. */
+function pushOf(command: string, cwd: string): { branch: string } | { folder: string } | undefined {
+  const found = /\bgit(?:\s+-C\s+(\S+))?\s+push\b([^\n;&|]*)/.exec(command)
+  if (!found) return undefined
+  const [, folder, rest = ''] = found
+  const [, spec = ''] = rest.split(/\s+/).filter((word) => word && !word.startsWith('-') && !/[<>]/.test(word))
+  const branch = spec.replace(/^.*:/, '').replace(/^\+?(?:refs\/heads\/)?/, '')
+  if (branch && branch !== 'HEAD' && !/["'$]/.test(branch)) return { branch }
+  const [, moved = ''] = /^\s*cd\s+([^\s;&|"'$]+)\s*&&/.exec(command) ?? []
+  return { folder: resolve(cwd, moved, folder ?? '') }
+}
+
 /** Was nur ein Werkzeug von Minimap auslöst, kein Befehl und keine Datei. */
 const BY_TOOL = ['inbox', 'workflow', 'access', 'interactions', 'canvas', 'extension']
 
-export function ownDoings({ entry, snapshot }: Pick<NativeItem, 'entry' | 'snapshot'>, now: () => number) {
+export function ownDoings(
+  { entry, snapshot }: Pick<NativeItem, 'entry' | 'snapshot'>,
+  now: () => number,
+  branchOf: RemoteSources['branchOf']
+) {
   const { environment, cwd } = entry
   const { sessionId } = snapshot
   const tools = recentTools(({ action }) => action !== 'read', TAIL_MS)
-  let pulls: { names: readonly string[]; number: string | undefined; until: number }[] = []
+  let pulls: { names: readonly string[]; number?: string | undefined; branch?: string; until: number }[] = []
+
+  /** Lässt sich der Branch nicht nennen, gilt der Push nicht als eigener: Lieber weckt er einmal zu viel. */
+  async function pushed({ target = '', cwd: at }: ToolEvent): Promise<void> {
+    const until = now() + PULL_MS
+    const push = pushOf(target, at ?? cwd)
+    if (!push) return
+    const branch = 'branch' in push ? push.branch : await branchOf?.(push.folder)
+    if (branch) pulls.push({ names: [PUSHED], branch, until })
+  }
 
   /** Der Pfad, von dem das Ereignis handelt: ein Ticket, ein Canvas oder der Ordner einer Datei. */
   function touches({ action, target, cwd: at }: ToolEvent, group: string, payload: Record<string, unknown>): boolean {
@@ -50,10 +78,11 @@ export function ownDoings({ entry, snapshot }: Pick<NativeItem, 'entry' | 'snaps
     note(tool: ToolEvent): void {
       tools.note(tool)
       const [, verb = '', rest = ''] =
-        (tool.action === 'command' && /\bgh\s+pr\s+(\w+)([^\n;&|]*)/.exec(tool.target ?? '')) || []
+        (tool.action === 'command' && /\bgh\s+pr\s+([\w-]+)([^\n;&|]*)/.exec(tool.target ?? '')) || []
       const names = PULL_VERBS[verb]?.map((name) => 'pull-requests.' + name)
       pulls = pulls.filter(({ until }) => until > now())
       if (names) pulls.push({ names, number: /(?:^|\s)#?(\d+)\b/.exec(rest)?.[1], until: now() + PULL_MS })
+      if (tool.action === 'command') void pushed(tool)
     },
     /** `live`: Es geschieht gerade; bei Nachgelesenem sagt nur die Session, wessen es ist. */
     caused({ name, payload: given }: Pick<CoreEvent, 'name' | 'payload'>, live: boolean): boolean {
@@ -61,8 +90,11 @@ export function ownDoings({ entry, snapshot }: Pick<NativeItem, 'entry' | 'snaps
       if (payload['sessionId'] === sessionId) return true
       if (!live) return false
       const own = pulls.some(
-        ({ names, number, until }) =>
-          names.includes(name) && until > now() && (number === undefined || number === payload['number'])
+        ({ names, number, branch, until }) =>
+          names.includes(name) &&
+          until > now() &&
+          (number === undefined || number === payload['number']) &&
+          (branch === undefined || branch === payload['branch'])
       )
       const [group = ''] = name.split('.')
       return own || tools.all().some((tool) => touches(tool, group, payload))

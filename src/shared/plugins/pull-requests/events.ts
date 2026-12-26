@@ -30,6 +30,7 @@ export const pullRequestEvents = [
   coreEvent('pull-requests.opened', 'A new pull request was opened, as a draft or not.', pull, example, {
     standing: () => [{}]
   }),
+  coreEvent('pull-requests.commit-pushed', 'The branch of an open pull request has a new head commit.', pull, example),
   coreEvent(
     'pull-requests.ready-for-review',
     'A pull request is no longer a draft, or was opened without draft status.',

@@ -36,3 +36,8 @@ Plan: [Nahtlos weiterarbeiten](../specs/nahtlos.md)
 ## Comments
 
 - 26.12.2026, Projektleitung: Aus 138 herausgelöst, damit das Abonnieren zuerst kommt.
+- 26.12.2026, Umsetzung: gebaut, wartet auf die CI.
+  - **`pull-requests.commit-pushed`** kommt aus dem vorhandenen Vergleich, nur für offene Pull Requests, mit denselben Feldern wie `opened`. Mehrere Commits zwischen zwei Lesungen melden sich einmal, mit dem neuesten.
+  - **`app.updated`** nennt `from` und `to`: die Version, aus dem Quelltext gestartet mit `+<Commit>`. Der letzte Stand liegt in `last-stand.json` in den App-Daten. Lässt sich der Commit nicht lesen, meldet der Start nichts und vergleicht beim nächsten Mal.
+  - **Eigener Push:** weckt den Chat nicht. Erkannt wird er am Branch, aus dem Befehl oder dem ausgecheckten; ein Push auf einen anderen Branch weckt.
+  - **Schleifen:** Für den Commit gilt die Grenze je Pull Request und Tag wie bei den übrigen `pull-requests.*`; ein Update der App löst kein Workflow aus.

@@ -12,6 +12,8 @@ export const APP_FILES = {
   environments: 'environments.json',
   /** Die offenen Projekte für den Start nach einem stillen Update (remote-control/121). */
   openProjects: 'open-projects.json',
+  /** Der Stand, mit dem die App zuletzt lief (remote-control/142). */
+  lastStand: 'last-stand.json',
   newSession: 'new-session.json',
   workflow: 'workflow.json',
   reviewHistory: 'review-history.json',

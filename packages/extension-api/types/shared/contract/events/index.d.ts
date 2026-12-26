@@ -105,6 +105,9 @@ export declare const kernelEvents: readonly [CoreEventEntry<"session.status-chan
     environment: string & v.Brand<"AbsolutePath">;
     workflow: string & v.Brand<"WorkflowId">;
     state: "off" | "active" | "paused";
+}>, CoreEventEntry<"app.updated", {
+    from: string & v.Brand<"AppStand">;
+    to: string & v.Brand<"AppStand">;
 }>, ...CoreEventEntry<"mcp-endpoint.token-renewed", Record<never, never>>[], CoreEventEntry<"access.requested", {
     level: "view" | "see" | "control";
     holder: {
@@ -186,6 +189,12 @@ export declare const coreEvents: (CoreEventEntry<"git.branch-changed", {
     base: string & v.Brand<"BranchName">;
     commit: string & v.Brand<"CommitHash">;
 }> | CoreEventEntry<"pull-requests.opened", {
+    environment: string & v.Brand<"AbsolutePath">;
+    number: string & v.Brand<"PullRequestNumber">;
+    branch: string & v.Brand<"BranchName">;
+    base: string & v.Brand<"BranchName">;
+    commit: string & v.Brand<"CommitHash">;
+}> | CoreEventEntry<"pull-requests.commit-pushed", {
     environment: string & v.Brand<"AbsolutePath">;
     number: string & v.Brand<"PullRequestNumber">;
     branch: string & v.Brand<"BranchName">;
@@ -307,6 +316,9 @@ export declare const coreEvents: (CoreEventEntry<"git.branch-changed", {
     environment: string & v.Brand<"AbsolutePath">;
     workflow: string & v.Brand<"WorkflowId">;
     state: "off" | "active" | "paused";
+}> | CoreEventEntry<"app.updated", {
+    from: string & v.Brand<"AppStand">;
+    to: string & v.Brand<"AppStand">;
 }> | CoreEventEntry<"mcp-endpoint.token-renewed", Record<never, never>> | CoreEventEntry<"access.requested", {
     level: "view" | "see" | "control";
     holder: {

@@ -287,6 +287,8 @@ Ereignisse (ADR 0027) gehören dazu: Name und Nutzlast jedes Ereignisses des Ker
 - Für Kern-Erweiterungen (`unstable`): Der Renderer-Teil hat den Behälter `settingsSections: { <id>: Komponente }`, derselbe für Nutzer-Erweiterungen. `PluginAreaInfo` hat `command` und `page` mit Namensraum.
 - Weg für bestehende Erweiterungen: keiner nötig, es kommt nur etwas hinzu.
 
+**Commit in einem Pull Request, App aktualisiert** (remote-control/142, Stand 26. Dezember 2026): Neu sind `pull-requests.commit-pushed` der Erweiterung `pull-requests` (Felder wie `pull-requests.opened`, `commit` ist der neue Kopf) und `app.updated` des Kerns mit `from` und `to`, je die Version, aus dem Quelltext gestartet mit `+<commit>` dahinter. Nur hinzugefügt.
+
 ## MCP-Endpunkt und Projekteinträge
 
 Der MCP-Endpunkt (Bereich `.scratch/mcp-server/`, [ADR 0028](adr/0028-eigene-eintraege-in-projektdateien-von-agenten.md)) legt Namen an, die in Projektdateien, in Umgebungen von Terminals und auf der Platte stehen. Sie gelten ab dem ersten Stand als stabil.

@@ -49,6 +49,7 @@ export const FOLDER_RULES: Record<keyof typeof APP_FILES, Rule> = {
   settings: GLOBAL,
   prices: GLOBAL,
   machineLabel: GLOBAL,
+  lastStand: GLOBAL,
   cliCalls: GLOBAL,
   prompts: GLOBAL,
   inboxTemplates: GLOBAL,

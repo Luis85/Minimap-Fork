@@ -56,6 +56,7 @@ export interface Profile {
   settings: SettingsStore
   recents: Recents
   openProjects: OpenProjects
+  lastStand: import('./last-stand').LastStand
   calls: CallFiles
   /** Die Konten der Anbieter (mehrere-konten/02). */
   accounts: StoredFile

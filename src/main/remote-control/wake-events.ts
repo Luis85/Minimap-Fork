@@ -23,7 +23,7 @@ interface FollowedEvents extends Disposable {
 
 interface Parts {
   item: NativeItem
-  sources: Pick<RemoteSources, 'files' | 'watcher' | 'log' | 'clock' | 'promptText' | 'events'>
+  sources: Pick<RemoteSources, 'files' | 'watcher' | 'log' | 'clock' | 'promptText' | 'events' | 'branchOf'>
   read(): EventWakes | undefined
   /** Ändert den gespeicherten Stand; ohne Abos geschieht nichts. */
   update(change: (events: EventWakes) => EventWakes): void
@@ -45,7 +45,7 @@ const withNews = (events: EventWakes, news: readonly WakeNews[], heard: readonly
 export function followEvents({ item, sources, read, update, look }: Parts): FollowedEvents {
   const { environment } = item.entry
   const { files, watcher, clock, promptText, events: feed, log } = sources
-  const own = ownDoings(item, clock.now)
+  const own = ownDoings(item, clock.now, sources.branchOf)
   let disposed = false
 
   const hears = ({ to, since, until }: Subscription, event: CoreEvent): boolean => {

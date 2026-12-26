@@ -69,6 +69,8 @@ export function createPullRequestEvents(
         return scope.publish('pull-requests.label-added', { ...pull, label: change.label })
       case 'opened':
         return scope.publish('pull-requests.opened', pull)
+      case 'commit-pushed':
+        return scope.publish('pull-requests.commit-pushed', pull)
       case 'ready-for-review':
         return scope.publish('pull-requests.ready-for-review', pull)
       case 'checks-finished':

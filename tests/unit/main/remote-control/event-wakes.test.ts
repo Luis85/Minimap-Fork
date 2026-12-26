@@ -217,6 +217,24 @@ describe('Eigenes', () => {
     expect(prompts()).toEqual([])
   })
 
+  it.each([
+    ['git push origin HEAD', 'feature/x', 0],
+    ['cd /project/anders && git push', 'feature/anders', 0],
+    ['git -C anders push -q', 'feature/anders', 0],
+    ['git push -q origin abc123:refs/heads/feature/x', 'feature/x', 0],
+    ['git push origin feature/x', 'feature/y', 1],
+    ['git status', 'feature/x', 1]
+  ])('%s: weckt bei einem Commit in %s %i-mal', async (target, branch, times) => {
+    const branchOf = async (cwd: string) => (cwd.endsWith('/anders') ? 'feature/anders' : 'feature/x')
+    const { subscribed, publish, tool, finish, prompts } = await wokenChat({ branchOf })
+    await subscribed({ event: 'pull-requests.commit-pushed' })
+    tool({ actionId: 'a', action: 'command', target, status: 'completed' })
+    await vi.advanceTimersByTimeAsync(10_000)
+    publish('pull-requests.commit-pushed', { ...pull, branch })
+    await finish()
+    expect(prompts()).toHaveLength(times)
+  })
+
   it('weckt mit dem Ergebnis der Prüfungen nach dem eigenen Push', async () => {
     const { subscribed, publish, tool, finish, prompts } = await wokenChat()
     await subscribed(on372)
@@ -282,6 +300,19 @@ describe('Grenzen', () => {
 })
 
 describe('Neustart', () => {
+  it('weckt einmal, wenn die App nach dem Update auf einem neuen Stand läuft', async () => {
+    const { subscribed, publish, finish, pass, prompts, shares } = await wokenChat()
+    await subscribed({ event: 'app.updated' })
+    await finish()
+    await shares.change({ enabled: false })
+    publish('app.updated', { from: '1.4.0', to: '1.5.0' })
+    await shares.change({ enabled: true })
+    await pass()
+    await pass()
+    expect(prompts()).toHaveLength(1)
+    expect(prompts()[0]).toContain('app.updated: from "1.4.0", to "1.5.0"')
+  })
+
   it('holt nach, was ohne Freigabe geschah, und schickt nichts doppelt', async () => {
     const { subscribed, publish, finish, pass, prompts, shares, wakes, mine } = await wokenChat()
     await subscribed(on372)

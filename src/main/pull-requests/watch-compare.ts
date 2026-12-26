@@ -40,7 +40,7 @@ interface PullIds {
   commit: WatchedPull['commit']
 }
 export type PullChange =
-  | { kind: 'opened' | 'ready-for-review' | 'merged'; pull: PullIds }
+  | { kind: 'opened' | 'commit-pushed' | 'ready-for-review' | 'merged'; pull: PullIds }
   | { kind: 'label-added'; pull: PullIds; label: WatchedPull['labels'][number] }
   | { kind: 'checks-finished'; pull: PullIds; result: (typeof CHECK_RESULTS)[number] }
   | { kind: 'review-submitted'; pull: PullIds; verdict: (typeof REVIEW_VERDICTS)[number] }
@@ -102,6 +102,7 @@ function changesOf(before: Stored | undefined, now: WatchedPull): PullChange[] {
   const added = now.labels.filter((label) => !hasLabel(before?.labels ?? [], label) || setAgain(times, latest, label))
   return [
     ...(before ? [] : [{ kind: 'opened' as const, pull }]),
+    ...(before && now.open && before.commit !== commit ? [{ kind: 'commit-pushed' as const, pull }] : []),
     ...(!now.draft && before?.draft !== false ? [{ kind: 'ready-for-review' as const, pull }] : []),
     ...added.map((label) => ({ kind: 'label-added' as const, pull, label })),
     ...checksChange(pull, before, now),
