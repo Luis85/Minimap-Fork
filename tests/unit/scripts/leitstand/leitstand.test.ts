@@ -277,7 +277,7 @@ describe('Das ganze Vorhaben', () => {
   })
 
   it.each([
-    ['im Hauptprojekt', { delivered: 4 }],
+    ['in main', { delivered: 4 }],
     ['belegt', { proven: 4 }],
     ['gebaut, wird geprüft', { built: 4 }],
     ['im Bau', { built: 1 }],

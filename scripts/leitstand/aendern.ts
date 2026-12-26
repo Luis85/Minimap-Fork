@@ -260,7 +260,7 @@ const MILESTONE = {
   gesamt: { key: 'total', label: 'gesamt', type: 'number' },
   gebaut: { key: 'built', label: 'gebaut', type: 'number' },
   belegt: { key: 'proven', label: 'belegt', type: 'number' },
-  uebertragen: { key: 'delivered', label: 'im Hauptprojekt', type: 'number' },
+  uebertragen: { key: 'delivered', label: 'in main', type: 'number' },
   ...COUNTED
 } satisfies Fields
 const milestoneName = (id: string): string => `Meilenstein „${id}“`
@@ -308,6 +308,32 @@ const milestone: Change = {
     const line = change(place, MILESTONE, values)
     if (!held) before.push(fresh)
     return line
+  }
+}
+
+const BLOCK = {
+  titel: { key: 'title', label: 'Titel' },
+  soll: { key: 'target', label: 'Soll' },
+  ist: { key: 'actual', label: 'Ist' },
+  tickets: { key: 'tickets', label: 'Tickets', type: 'list', example: 'kasse/04..09,lager/*' }
+} satisfies Fields
+
+/** Ein Baustein, der schon im Schaubild steht, gefunden nach seiner Kennung in allen Schichten; neue nennt `schaubild`. */
+const buildingBlock: Change = {
+  usage: 'baustein <id>',
+  what: 'Baustein des Schaubilds ändern oder entfernen, etwa seinen Satz zum Ist',
+  fields: BLOCK,
+  apply(raw, item) {
+    const values = objectFor('baustein', item)
+    const id = idOf(values, 'baustein')
+    const layers = listIn(part(raw, 'architecture'), 'layers').map((layer) => listIn(asObject(layer), 'parts'))
+    const idAt = (list: readonly unknown[], name: string): number =>
+      list.findIndex((one) => asObject(one)['id'] === name)
+    const list = layers.find((parts) => idAt(parts, id) >= 0)
+    if (!list)
+      throw new Refusal(`Den Baustein „${id}“ gibt es nicht. Neue stehen in den Schichten: schaubild --schichten`)
+    const find = (name: string): number => idAt(list, name)
+    return change({ list, at: find(id), find, fresh: {}, subject: `Baustein „${id}“` }, BLOCK, values)
   }
 }
 
@@ -477,6 +503,25 @@ export const CHANGES: Readonly<Record<string, Change>> = {
     }
   }),
   meilenstein: milestone,
+  schaubild: partChange(
+    'schaubild',
+    'schaubild',
+    'Schaubild „Soll und Ist“: Titel, Einleitung und Schichten mit Bausteinen; danach „zaehlen“',
+    'Schaubild',
+    {
+      titel: { key: 'title', label: 'Titel' },
+      einleitung: { key: 'intro', label: 'Einleitung' },
+      schichten: {
+        key: 'layers',
+        label: 'Schichten',
+        type: 'json',
+        example:
+          '[{"title":"Kern","leadsTo":"liest","parts":[{"id":"tor","title":"Tor","target":"…","actual":"…","tickets":["kasse/04..09","lager/*"]}]}]'
+      }
+    },
+    (raw) => part(raw, 'architecture')
+  ),
+  baustein: buildingBlock,
   fachbereich: listChange(
     'fachbereich',
     'Fachbereich',

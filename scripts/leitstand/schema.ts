@@ -144,6 +144,24 @@ const strand = object({
   milestones: list(milestone)
 })
 
+/** Ein Baustein des Schaubilds. Tickets heißen `kasse/04`, `kasse/04..09` oder `kasse/*`; ohne Tickets gehört er nicht zum Umbau. */
+const part = object({
+  id: v.nullish(name),
+  title: name,
+  target: v.nullish(text),
+  actual: v.nullish(text),
+  tickets: v.nullish(v.array(name, 'Liste')),
+  /** Seine Tickets mit ihrem Stand; schreibt nur `zaehlen`. */
+  counted: list(object({ id: name, title: text, built: v.boolean('true oder false') }))
+})
+
+/** Das Schaubild „Soll und Ist“: Schichten von oben nach unten. */
+const architecture = object({
+  title: v.nullish(text),
+  intro: v.nullish(text),
+  layers: list(object({ title: name, note: v.nullish(text), leadsTo: v.nullish(text), parts: list(part) }))
+})
+
 const entry = object({
   id: name,
   title: v.nullish(name),
@@ -169,6 +187,7 @@ export const runSchema = object({
     object({ updated: v.nullish(time), headline: v.nullish(text), where: list(text), stuck: list(text) })
   ),
   strands: list(strand),
+  architecture: v.nullish(architecture),
   cost: v.nullish(object({ usd: v.pipe(v.number('Zahl ab 0'), v.minValue(0, 'Zahl ab 0')), note: v.nullish(text) })),
   /** Messungen und Kosten je Sitzung; schreibt nur `kontingent`. */
   quota: v.nullish(quotaSchema),

@@ -6,6 +6,7 @@ import { hidesFindings, misnamedInRun } from './feldnamen.ts'
 import { holdsUp, type QuestionView, questionsOf } from './fragen.ts'
 import { costsByDepartment, quotaView, type QuotaView } from './kontingent-sicht.ts'
 import { computedSentences } from './kurzfassung.ts'
+import { architectureView } from './schaubild.ts'
 import type { Cut, Department, DepartmentFile, Finding, Pack, Run, Strand } from './schema.ts'
 import { grouped, joined } from './vereinen.ts'
 import { overruled } from './urteile.ts'
@@ -202,7 +203,7 @@ function warningsOf(situation: Situation): Warning[] {
   ]
 }
 
-/** Zahlen in Tickets; `built` enthält die belegten, `proven` die im Hauptprojekt. */
+/** Zahlen in Tickets; `built` enthält die belegten, `proven` die in main. */
 export interface Tally {
   total: number
   built: number
@@ -399,6 +400,7 @@ export function overview(run: Run, departments: readonly Department[], { now, be
     page: run.page ?? '',
     summary: summaryOf(run, { questions: questions.open, findings, departments, now, quota, progress }),
     progress,
+    architecture: architectureView(run),
     quota,
     recent: run.recent,
     updated: new Date(now).toISOString(),
