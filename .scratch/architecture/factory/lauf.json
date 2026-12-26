@@ -11,32 +11,32 @@
       "id": "leitung",
       "title": "Leitung",
       "session": "https://claude.ai/code/session_012v81oWZc3816m3tsVVBcQk",
-      "updated": "2026-12-26T14:41:37Z",
+      "updated": "2026-12-26T15:34:33Z",
       "state": "arbeitet",
-      "doing": "prüft die Teillieferungen zu Paket 03 und Paket 06, führt den gemeinsamen Stand"
+      "doing": "prüft Paket 06 und Paket 03, holt Neues aus dem Hauptprojekt in den Fork"
     },
     {
       "id": "umsetzung",
       "title": "Umsetzung (Claude)",
       "session": "https://claude.ai/code/session_012v81oXv8r57UcjMcqmqFvP",
-      "updated": "2026-12-26T14:41:37Z",
+      "updated": "2026-12-26T15:34:33Z",
       "state": "arbeitet",
       "doing": "baut Paket 03: Board und Workflows"
     },
     {
       "id": "codex",
       "title": "Codex",
-      "updated": "2026-12-26T14:41:37Z",
-      "state": "arbeitet",
-      "doing": "baut Paket 06: Session-Kern, auf einem Windows-Rechner"
+      "updated": "2026-12-26T15:34:33Z",
+      "state": "angehalten",
+      "doing": "vorerst nicht erreichbar; der letzte gelieferte Teil von Paket 06 liegt im Fork"
     },
     {
       "id": "uebertrag",
       "title": "Übertrag ins Hauptprojekt",
       "session": "https://claude.ai/code/session_012v81oZLKvGwE6poGjt7o76",
-      "updated": "2026-12-26T14:41:37Z",
-      "state": "arbeitet",
-      "doing": "bringt „Minimap läuft ohne Fenster“ ins Hauptprojekt; dort ist um 14:41 UTC noch nichts zu sehen"
+      "updated": "2026-12-26T15:34:33Z",
+      "state": "angehalten",
+      "doing": "vorerst nicht erreichbar; ins Hauptprojekt geht so lange nichts"
     }
   ],
   "packages": [
@@ -1787,17 +1787,17 @@
     }
   ],
   "summary": {
-    "updated": "2026-12-26T14:41:37Z",
-    "headline": "Seit heute Morgen bauen zwei Agenten in Paketen; „Minimap läuft ohne Fenster“ ist freigegeben und wird übertragen.",
+    "updated": "2026-12-26T15:34:33Z",
+    "headline": "Gearbeitet wird vorerst nur im Fork: Codex und die lokale Sitzung sind nicht erreichbar.",
     "where": [
       "Paket 01 „Alle Systeme“ ist übernommen: Minimap läuft auch unter Windows ohne Fenster.",
       "Aus Paket 03 „Board und Workflows“ liegt eine große Teillieferung vor, die Prüfung läuft.",
-      "Paket 06 „Session-Kern“ hat eine erste Teillieferung, auch sie wird geprüft.",
+      "Paket 06 „Session-Kern“: Der erste Teil von Codex wird geprüft, danach baut die Umsetzung weiter.",
       "Gezählt wird erst, was im gemeinsamen Stand liegt. Die Teillieferungen stehen darum noch auf offen."
     ],
     "stuck": [
-      "Im Hauptprojekt ist der Übertrag um 14:41 UTC noch nicht zu sehen. Die lokale Sitzung fragt vor dem Hochladen noch einmal nach.",
-      "macOS hat noch niemand geprüft, dafür fehlt ein Rechner."
+      "Der Übertrag ins Hauptprojekt ruht. „Minimap läuft ohne Fenster“ ist freigegeben und wartet dort auf die lokale Sitzung.",
+      "macOS hat noch niemand geprüft, dafür fehlt ein Rechner. Windows prüft solange die CI im Fork."
     ]
   },
   "strands": [
