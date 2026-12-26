@@ -35,6 +35,12 @@ Datei: `backlog-ueberblicken.e2e.mjs`
 7. Alpha in der Seitenleiste öffnen → Alpha als offen markiert (`aria-current`), Gamma nicht; Liste mit #03 und #02, in der Reihenfolge der Spalten, ohne #01.
 8. `settings.json` → `workflowOpenOnly: true`, `workflowLayout: "list"`.
 
+### Journey: Ein Ticket zeigt sein Bild; führt der Verweis aus dem Ordner, steht dort, warum es fehlt
+
+1. In `02-zwei.md` zwei Bilder verlinken: eins in `issues/assets/`, eins außerhalb des Projekts (workflow-board/74).
+2. Umgebung Nordlicht öffnen, im Board Alpha das Ticket „Zwei“ → Details mit „#02 Zwei“.
+3. Details → das eigene Bild ist geladen; beim fremden steht „Dieses Bild kann Minimap nicht anzeigen.“
+
 ## 2. Feature anlegen
 
 Datei: `feature-anlegen.e2e.mjs`
