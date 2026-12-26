@@ -1,6 +1,6 @@
 /**
- * Liest Bilder, die ein Ticket verlinkt, für die Ticket-Details
- * (workflow-board/42). Gelesen wird nur eine Datei, deren aufgelöstes Ziel in der
+ * Liest Bilder, die ein Ticket verlinkt, aus einem Ordner
+ * (workflow-board/42); welcher gilt, weiß der Dienst in `ticket-images.ts`. Gelesen wird nur eine Datei, deren aufgelöstes Ziel in der
  * Umgebung liegt, die eine erlaubte Endung hat und deren Inhalt dazu passt.
  */
 import type { AbsolutePath, EntryPath } from '../../shared/brands'
@@ -12,14 +12,22 @@ import type { EnvironmentFiles } from '../ports/environment-files'
 
 type CheckedImage =
   | Exclude<TicketImageFile, { kind: 'image' }>
-  | { kind: 'image'; entry: EntryPath; mimeType: TicketImageType }
+  | { kind: 'image'; entry: EntryPath; mimeType: TicketImageType; data: Uint8Array }
 
-/** `src` wie im Markdown, relativ zum Ordner des Tickets `ticketPath`. */
+/** So viele Bytes braucht die Prüfung des Typs (WebP). */
+const TYPE_BYTES = 12
+
+/**
+ * `src` wie im Markdown, relativ zum Ordner des Tickets `ticketPath`. `start`: `data` ist nur der Anfang, der für den Typ
+ * reicht; `whole`: das ganze Bild, geprüft und gelesen in einem Griff. Führt der Weg über einen Verweis hinaus, ist das
+ * `refused`, gleich ob es draußen etwas gibt; ebenso bei einem Verweis ins Leere, dessen Ziel niemand kennt.
+ */
 export async function readTicketImage(
   files: EnvironmentFiles,
   environmentPath: AbsolutePath,
   ticketPath: string,
-  src: string
+  src: string,
+  part: 'start' | 'whole' = 'start'
 ): Promise<CheckedImage> {
   const ticket = relativePath(ticketPath)
   if (!ticket || !ticketLocation(ticket)) return { kind: 'refused' }
@@ -28,19 +36,15 @@ export async function readTicketImage(
   // Nur ein Pfad, der schon bereinigt ist.
   const asset = found === undefined ? undefined : relativePath(found)
   if (!asset || !expected || asset !== found) return { kind: 'refused' }
-  // Für die Typprüfung reichen die ersten zwölf Bytes (WebP). Das Schema liest das Bild.
-  const read = await files.readBytes(environmentPath, asset, 12, { mode: 'start' })
+  const limit = part === 'whole' ? MAX_TICKET_IMAGE_BYTES : TYPE_BYTES
+  const read = await files.readBytes(environmentPath, asset, limit, { mode: part })
   if ('reason' in read) {
     switch (read.reason) {
       case 'missing':
-        return { kind: 'missing' }
+        return { kind: (await files.checkReference(environmentPath, asset)) === undefined ? 'refused' : 'missing' }
       case 'too-large':
         return { kind: 'tooLarge' }
-      // Ein Verweis nach außen ist da, aber nicht zu lesen; ein Ordner des Pfads, der hinausführt, findet nichts.
       case 'outside':
-        return (await files.kind(environmentPath, asset, { follow: false })) === 'link'
-          ? { kind: 'refused' }
-          : { kind: 'missing' }
       case 'not-a-file':
       case 'failed':
         return { kind: 'refused' }
@@ -49,7 +53,7 @@ export async function readTicketImage(
   if (read.size > MAX_TICKET_IMAGE_BYTES) return { kind: 'tooLarge' }
   // Der Inhalt entscheidet, nicht die Endung: Ein PNG namens .jpg zeigt sich trotzdem.
   const mimeType = sniffImageType(read.data)
-  return mimeType ? { kind: 'image', mimeType, entry: asset } : { kind: 'refused' }
+  return mimeType ? { kind: 'image', mimeType, entry: asset, data: read.data } : { kind: 'refused' }
 }
 
 /**

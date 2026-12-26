@@ -140,6 +140,43 @@ it('stellt ein persönliches Ziel einmal bereit, zieht nur saubere Kopien vor un
   }
 }, 120000)
 
+it.each(['neu', 'mit vorhandenem Branch', 'mit vorhandenem Worktree'])(
+  'legt neben einer beschädigten Akte nichts an und richtet nach der Reparatur ein (E298): %s',
+  async (start) => {
+    const folder = await realpath(await mkdtemp(join(tmpdir(), 'minimap-personal-schaden-')))
+    try {
+      const { root, parts, run, ensure } = await repo(folder)
+      const records = join(root, '.minimap', 'pull-requests')
+      const file = join(records, 'pr-alt.md')
+      const record = (stage: string) =>
+        `---\nschema_version: 3\nid: pr-alt\ntitle: Alt\nstage: ${stage}\nbranch: workspaces/Luisa\n${merged}---\n\n# Alt\n`
+      const merged = 'local_merged_at: "2026-01-01T00:00:00.000Z"\n'
+      await mkdir(records, { recursive: true })
+      await writeFile(file, record('geplant'))
+      if (start !== 'neu') await run(root, 'branch', 'workspaces/Luisa')
+      const path = join(root + '.worktrees', 'workspace-Luisa')
+      if (start.endsWith('Worktree')) await run(root, 'worktree', 'add', path, 'workspaces/Luisa')
+      const contexts = parts.workContexts
+      const state = async () => ({
+        refs: await run(root, 'for-each-ref'),
+        worktrees: await run(root, 'worktree', 'list', '--porcelain'),
+        status: await run(root, 'status', '--porcelain', '--untracked-files=all'),
+        assignments: await contexts.assignments(root),
+        contexts: await contexts.as({ kind: 'user' }).list(root),
+        profile: parts.prProfile.records.read()
+      })
+      const before = await state()
+      expect(await ensure()).toMatchObject({ reason: 'damaged', damage: { file: '.minimap/pull-requests/pr-alt.md' } })
+      expect(await state()).toEqual(before)
+      await writeFile(file, record('design'))
+      expect(ok(await ensure()).pr).toMatchObject({ branch: 'workspaces/Luisa', worktree: path })
+    } finally {
+      await rm(folder, { recursive: true, force: true })
+    }
+  },
+  60000
+)
+
 it('nimmt die Konfiguration je Worktree an und lehnt ab, was darin fremde Programme startet (native-pull-requests/26)', async () => {
   const folder = await realpath(await mkdtemp(join(tmpdir(), 'minimap-personal-config-')))
   try {

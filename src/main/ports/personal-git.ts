@@ -5,7 +5,12 @@ export interface PersonalGit {
   /** Parallele Fenster teilen die laufende Einrichtung derselben persönlichen Arbeitskopie. */
   once(project: string, operation: () => Promise<PrResult<PersonalTarget>>): Promise<PrResult<PersonalTarget>>
   username(): Promise<string>
-  checkout(root: AbsolutePath, username: string): Promise<PrResult<AbsolutePath>>
+  /** Die persönliche Arbeitskopie; fehlt sie, entsteht sie. `permitted` fragt davor, und eine Ablehnung ändert nichts. */
+  checkout(
+    root: AbsolutePath,
+    username: string,
+    permitted?: () => Promise<PrResult<true>>
+  ): Promise<PrResult<AbsolutePath>>
   advance(
     folder: AbsolutePath,
     branch: string,

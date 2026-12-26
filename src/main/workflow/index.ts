@@ -15,10 +15,12 @@ export { reportReviewBug } from './review-bug'
 export { createPointEvidence } from './point-evidence'
 export { createReviewNotes } from './review-notes'
 export { createBoard, createSerially, type Board, type BoardWrite } from './board'
+export { createAgentBoard } from './agent-board'
 export { boardWriteOf, createBoardTickets } from './board-tickets'
 export { createTicketEventSource } from './ticket-events'
 export { storedWorkflowEntry, workflowDefaults } from './config-store'
-export { readTicketImage, ticketImageToOpen } from './images'
+export { ticketImageToOpen } from './images'
+export { createTicketImages } from './ticket-images'
 export {
   followWorkflow,
   localTemplates,
@@ -40,7 +42,7 @@ export {
   type TemplateStore
 } from './templates'
 export { createFeature } from './write-feature'
-export { openImportSource, previewImport, recountImportSource, runImport } from './import-steps'
+export { createRequirementsImports } from './import-service'
 export { checkReference, existingEntries } from './entries'
 export { assignEpic, editFeature, linkFeatureSession, unlinkFeatureSession } from './write-spec'
 export { setFeatureSunset } from './write-sunset'
@@ -48,4 +50,5 @@ export { setFeatureMark, type MarkTarget } from './write-marks'
 export { fastlaneFeature } from './fastlane-feature'
 export { writeTicket } from './write-ticket'
 export { runbookFor } from './runbook'
+export { closedTicketPart } from './closed-ticket'
 export { copyOfTicket } from './worktree-board'

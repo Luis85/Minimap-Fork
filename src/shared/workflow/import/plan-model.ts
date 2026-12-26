@@ -154,5 +154,5 @@ export interface ImportPlanInput extends ImportPlanArgs {
 }
 
 /** `no-files`: Die Quelle hat keine Datei. `invalid-mapping`: Die Zuordnung besteht das Schema nicht. */
-type ImportPlanReason = 'no-files' | 'invalid-mapping'
+export type ImportPlanReason = 'no-files' | 'invalid-mapping'
 export type PlannedImport = ImportPlan | Refused<ImportPlanReason>

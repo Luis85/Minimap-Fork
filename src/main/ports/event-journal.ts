@@ -32,7 +32,11 @@ export interface EventJournal extends EventOutlet, Disposable {
    * Was nach dem Ereignis `cursor` kam, in der Reihenfolge; das Ereignis selbst nicht. Mit `keep` nur, was es will,
    * und nur das zählt für die Seite; der Cursor darf auch auf ein ausgelassenes zeigen (erweiterungen/16: eigene
    * Ereignisse einer Erweiterung, die sie nicht mehr erklärt). Ohne Cursor ab dem ältesten Ereignis, das es hält
-   * (architecture/126: der erste Aufruf von `events_since`); das ist nie `expired`.
+   * (architecture/126: der erste Aufruf von `events_since`); das ist nie `expired`. `keep` darf warten: Ob ein
+   * Ereignis etwas aus Minimaps Datenordner nennt, sagt erst das Dateisystem (agenten-zugriff/65).
    */
-  since(cursor: EventId | undefined, keep?: (event: CoreEvent) => boolean): Promise<JournalSinceResult>
+  since(
+    cursor: EventId | undefined,
+    keep?: (event: CoreEvent) => boolean | Promise<boolean>
+  ): Promise<JournalSinceResult>
 }

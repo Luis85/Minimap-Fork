@@ -11,11 +11,20 @@ import { createImageResources } from '@src/main/page/image-resources'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
 import { routeWorkflow, type WorkflowParts } from '@src/main/ipc/routes/workflow'
 import type { WindowConnection as Page } from '@src/main/ports/connection'
+import type { EnvironmentFiles } from '@src/main/ports/environment-files'
+import { ticketImagesOver } from '@tests/fakes/agent-board'
 import { routeHarness } from '@tests/support/route-harness'
 import { asContents, createFakeWebContents } from '@tests/unit/fake-window'
 import { createSerially, type BoardState } from '@src/main/workflow/board'
 import { absolutePath, entryPath, type AbsolutePath } from '@src/shared/brands'
 import type { BoardWorktree } from '@src/shared/workflow/worktree-tickets'
+
+/** Dateien, an denen jeder Zugriff scheitert. */
+const unreadable = new Proxy({} as EnvironmentFiles, {
+  get(_files, name) {
+    throw new Error(`Die Route liest selbst: ${String(name)}`)
+  }
+})
 
 describe('Ticketbilder der geltenden Fassung (architecture/48)', () => {
   const KARTE = entryPath('.scratch/board/issues/12-karte.md')
@@ -58,10 +67,12 @@ describe('Ticketbilder der geltenden Fassung (architecture/48)', () => {
     const images = createImageResources({ files: environmentFiles, scopeOf, registry, rootsOf: () => [worktree.path] })
     const parts = {
       ...workflowStores(),
-      files: environmentFiles,
+      // Die Route liest das Bild nicht mehr selbst: Nur der Dienst hat Dateien (workflow-board/74).
+      files: unreadable,
       board: { state },
       registry,
       images,
+      services: ticketImagesOver(environmentFiles, state),
       scopeOf
     } as unknown as WorkflowParts
     const route = routeHarness<Page>((router) => routeWorkflow(router, parts))

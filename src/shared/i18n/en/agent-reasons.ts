@@ -13,12 +13,14 @@ export const agentReasons: Messages['agentReasons'] = {
   'app-not-running': 'Minimap is not running',
   'server-disabled': 'server minimap off',
   'extension-off': 'extension off',
+  'environment-not-open': 'environment not open',
   'api-version-mismatch': 'version mismatch',
   'reply-too-large': 'reply too large',
   'too-many-streams': 'too many open streams',
   'operation-failed': 'failed',
   'no-window': 'no window',
   'window-hidden': 'window hidden',
+  'private-files-shown': 'private files in the window',
   'capture-failed': 'capture failed',
   'not-visible': 'place not on screen',
   'no-previous-view': 'no previous view',
@@ -48,6 +50,7 @@ export const agentReasons: Messages['agentReasons'] = {
   'ticket-closed': 'ticket closed',
   'feature-sunset': 'feature sunset',
   'write-failed': 'not saved',
+  'journal-unreadable': 'journal not readable',
   'not-found': 'not found',
   'revision-changed': 'conflict'
 }

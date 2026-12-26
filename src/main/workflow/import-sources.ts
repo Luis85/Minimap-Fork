@@ -1,0 +1,129 @@
+/**
+ * Die gelesenen Quellen eines Imports, je Halter höchstens eine (workflow-board/76). Ihre Texte liegen im Worker des
+ * Planers; hier steht, wann er sie loslässt. Was nach dem Ende des Halters oder der Umgebung erst fertig gelesen ist,
+ * wird sofort frei.
+ */
+import type { Refused } from '../../shared/file-problem'
+import type { Disposable } from '../ports/disposable'
+import type { PlannerSource } from '../ports/import-planner'
+import type { ImportHolder, ImportSourceRef } from '../ports/requirements-import'
+
+interface Opened {
+  source: string
+  planned: PlannerSource
+}
+
+interface Reading<O extends Opened, R extends string> {
+  source: string
+  answer?: Promise<O | Refused<R>>
+}
+
+/** Was ein Halter hat: die gelesene Quelle und die, die er gerade liest. */
+interface Place<O extends Opened, R extends string> {
+  held?: O | undefined
+  reading?: Reading<O, R> | undefined
+}
+
+interface HeldSources<O extends Opened, R extends string> extends Disposable {
+  /** Liest neu; gelingt es, ersetzt die Quelle die vorige des Halters. */
+  open(ref: ImportSourceRef): Promise<O | Refused<R>>
+  /** Die gehaltene Quelle, sonst neu gelesen. */
+  take(ref: ImportSourceRef): Promise<O | Refused<R>>
+  /**
+   * Ein Import mit dieser Quelle: Gibt der Halter sie inzwischen frei, bleibt sie bis zu seinem Ende. Hat er
+   * geschrieben (kein `reason`), wird sie danach frei.
+   */
+  importing<Ran extends object>(ref: ImportSourceRef, run: (opened: O) => Promise<Ran>): Promise<Ran | Refused<R>>
+  release(holder: ImportHolder): void
+}
+
+export function createHeldSources<O extends Opened, R extends string>(
+  read: (source: string) => Promise<O | Refused<R>>
+): HeldSources<O, R> {
+  const places = new Map<ImportHolder, Place<O, R>>()
+  /** Mit diesen Quellen läuft gerade ein Import. */
+  const used = new Set<O>()
+  let ended = false
+
+  const letGo = (opened: O | undefined): void => {
+    if (opened && !used.has(opened)) opened.planned.release()
+  }
+
+  async function readInto(place: Place<O, R>, { holder, source }: ImportSourceRef, reading: Reading<O, R>) {
+    const current = () => !ended && places.get(holder) === place && place.reading === reading
+    try {
+      const opened = await read(source)
+      if ('reason' in opened) return opened
+      if (!current()) letGo(opened)
+      else {
+        const previous = place.held
+        place.held = opened
+        letGo(previous)
+      }
+      return opened
+    } finally {
+      if (current()) place.reading = undefined
+      if (places.get(holder) === place && !place.held && !place.reading) places.delete(holder)
+    }
+  }
+
+  function open(ref: ImportSourceRef): Promise<O | Refused<R>> {
+    const place = places.get(ref.holder) ?? {}
+    places.set(ref.holder, place)
+    const reading: Reading<O, R> = { source: ref.source }
+    place.reading = reading
+    const answer = readInto(place, ref, reading)
+    reading.answer = answer
+    return answer
+  }
+
+  async function take(ref: ImportSourceRef): Promise<O | Refused<R>> {
+    const { held, reading } = places.get(ref.holder) ?? {}
+    if (reading?.source === ref.source && reading.answer) return reading.answer
+    return held?.source === ref.source ? held : open(ref)
+  }
+
+  /** Der Import ist vorbei: Hat er geschrieben oder hält sie niemand mehr, ist die Quelle frei. */
+  function done(holder: ImportHolder, opened: O, written: boolean): void {
+    used.delete(opened)
+    const place = places.get(holder)
+    const held = place?.held === opened
+    if (held && !written) return
+    if (place && held) {
+      place.held = undefined
+      if (!place.reading) places.delete(holder)
+    }
+    opened.planned.release()
+  }
+
+  return {
+    open,
+    take,
+    async importing(ref, run) {
+      // Ohne Warten vorgemerkt: Gibt der Halter eine gehaltene Quelle gleich darauf frei, bleibt sie dem Import.
+      const { held } = places.get(ref.holder) ?? {}
+      const opened = held?.source === ref.source ? held : await take(ref)
+      if ('reason' in opened) return opened
+      used.add(opened)
+      let written = false
+      try {
+        const ran = await run(opened)
+        written = !('reason' in ran)
+        return ran
+      } finally {
+        done(ref.holder, opened, written)
+      }
+    },
+    release(holder) {
+      const place = places.get(holder)
+      places.delete(holder)
+      letGo(place?.held)
+    },
+    dispose() {
+      ended = true
+      const held = [...places.values()].flatMap((place) => place.held ?? [])
+      for (const opened of new Set([...used, ...held])) opened.planned.release()
+      places.clear()
+    }
+  }
+}

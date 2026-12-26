@@ -30,7 +30,7 @@ export const boardWriteOf = async (parts: BoardWriteParts, environmentPath: Abso
   language: processLanguage()
 })
 
-interface BoardTicketsParts extends BoardWriteParts {
+export interface BoardTicketsParts extends BoardWriteParts {
   board: Pick<Board, 'state' | 'read'> & { watch: Pick<Board['watch'], 'refreshWorkflow'> }
   registry: Pick<WindowRegistry, 'environmentPages'>
   /** Wie Ordner verglichen werden: Ein Aufrufer ohne Fenster kann die Umgebung anders schreiben als ihr Fenster. */

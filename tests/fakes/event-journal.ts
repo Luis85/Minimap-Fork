@@ -29,7 +29,9 @@ export function memoryJournal(): MemoryJournal {
     async since(cursor, keep = () => true) {
       const index = cursor === undefined ? -1 : events.findIndex((event) => event.id === cursor)
       if (cursor !== undefined && index < 0) return { reason: 'expired' }
-      const after = events.slice(index + 1).filter(keep)
+      const later = events.slice(index + 1)
+      const kept = await Promise.all(later.map((event) => keep(event)))
+      const after = later.filter((_event, at) => kept[at])
       return { events: after.slice(0, JOURNAL_PAGE), more: after.length > JOURNAL_PAGE }
     },
     dispose() {}

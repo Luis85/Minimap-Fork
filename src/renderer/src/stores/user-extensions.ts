@@ -6,9 +6,9 @@
  *
  * Es laufen nur bereite, die nicht abgeschaltet sind und deren `uses` laufen: Als `Plugin` aus dem Manifest
  * (`manifestToPlugin`) stehen sie im Register des Fensters (Store `plugin-register`, erweiterungen/25) neben dem
- * Kern, mit demselben Schalter; Namen `<id>.<name>` bildet nur `nameIn`, zurück führt `ownerOf`. Aus dem Ordner sind nur
- * die bereit, denen vertraut wird (erweiterungen/11, Store `extension-trust`); ihr Bündel lädt mit der Umgebung in der
- * Adresse (`scope`). Ein Bündel, das nicht lädt, steht danach als
+ * Kern, mit demselben Schalter; Namen `<id>.<name>` bildet nur `nameIn`, zurück führt `ownerOf`. Bereit sind nur
+ * die, denen vertraut wird (erweiterungen/11, 97, Store `extension-trust`); aus dem Ordner lädt ihr Bündel mit der Umgebung in
+ * der Adresse (`scope`). Ein Bündel, das nicht lädt, steht danach als
  * fehlgeschlagen mit Grund `load-failed`; der Rest der App läuft weiter. Geht eine aus, endet, was sie anmeldete.
  *
  * Mit dem Erweiterungs-Host-Prozess (erweiterungen/12): Der Renderer-Teil ruft seinen Haupt-Teil über `ext.<id>.*`
@@ -35,7 +35,7 @@
  * das Bündel bringen (`requires`), sonst steht sie als `load-failed`.
  *
  * Code bleibt bis zum Neuladen (erweiterungen/96): Ein geladenes Modul lässt sich nicht entladen; `loadedCode` merkt
- * sich, wessen Bündel dieses Fenster lud. Läuft so eine nicht mehr, sagt es die Liste; der Store `window-reload` beendet ihn.
+ * sich, wessen Bündel dieses Fenster bekam, auch wenn es danach nicht lädt. Läuft so eine nicht mehr, sagt es die Liste; der Store `window-reload` beendet ihn.
  */
 import * as pinia from 'pinia'
 import { defineStore } from 'pinia'
@@ -61,6 +61,7 @@ import { ownInterval } from '../composables/use-dom-event'
 import { currentLanguage, m } from '../composables/use-i18n'
 import { extensionPaneShell } from '../composables/use-pane-kind-view'
 import { reportError } from '../errors/report-error'
+import { bundleDelivered } from '../extensions/bundle-delivered'
 import { loadBundle } from '../extensions/load-bundle'
 import { localized, type ExtensionEntry } from '../extensions/extension-view'
 import { statusWords } from '../extensions/status-words'
@@ -130,13 +131,16 @@ export const useUserExtensionsStore = defineStore('user-extensions', () => {
   const started = new Map<string, { extension: Started; dispose(): void }>()
   /** Je Erweiterung, wie oft sie neu geladen wurde: Teil der Adresse ihres Bündels. */
   const reloads = new Map<string, number>()
+  // Die Liste kennt nur das Ergebnis im Hauptprozess. Ein erneutes Lesen darf einen Ladefehler
+  // desselben Bündels im Fenster nicht aufheben. Ein ausdrückliches Neuladen versucht es neu.
+  const failedBundles = new Map<string, string>()
   /** Je Erweiterung ihr Teil mit den Stellvertretern ihrer Fähigkeiten; neu, wenn ihr Bündel endete. */
   const parts = new Map<string, PluginPart>()
   /** Abgesicherter Start (Q23): Von Nutzern läuft nichts. */
   const safeMode = shallowRef(false)
   /** Die Erweiterungen, deren Bündel geladen ist und `activate` lief (erweiterungen/29): Zähler gelten erst dann. */
   const loaded = shallowRef<ReadonlySet<string>>(new Set())
-  /** Wessen Bündel dieses Fenster je lud; wächst nur, denn der Code bleibt bis zum Neuladen (erweiterungen/96). */
+  /** Wessen Bündel dieses Fenster je bekam; wächst nur, denn der Code bleibt bis zum Neuladen (erweiterungen/96). */
   const loadedCode = shallowRef<ReadonlySet<string>>(new Set())
   const unload = (id: string) => (loaded.value = new Set([...loaded.value].filter((one) => one !== id)))
   let latest = 0
@@ -211,7 +215,13 @@ export const useUserExtensionsStore = defineStore('user-extensions', () => {
       const read = readUserExtensions(await api.userExtensions.list())
       const stored = await readValues(read)
       if (ticket !== latest) return await newest
-      list.value = read
+      list.value = read.map((one) => {
+        const key = instanceKeyOf(one)
+        if (one.state.kind === 'ready' && one.hash && failedBundles.get(key) === one.hash)
+          return { ...one, state: { kind: 'failed', reason: 'load-failed' } }
+        failedBundles.delete(key)
+        return one
+      })
       values.value = stored
       // Das Wort eines Haupt-Teils, das vor diesem Fenster gesetzt wurde (erweiterungen/28).
       for (const one of read) if (one.status !== undefined) status.set(one.id, one.status)
@@ -222,11 +232,15 @@ export const useUserExtensionsStore = defineStore('user-extensions', () => {
 
   /** Nach einem Bündel, das nicht lädt, oder vom Kern abgeschaltet: fehlgeschlagen mit Grund; Beiträge und Code gehen. */
   function markFailed(id: string, reason: FailureReason = 'load-failed'): void {
+    const failed = list.value.find((one) => one.id === id)
+    if (reason === 'load-failed' && failed?.hash) failedBundles.set(instanceKeyOf(failed), failed.hash)
     list.value = list.value.map((one) => (one.id === id ? { ...one, state: { kind: 'failed', reason } } : one))
   }
 
   /** Liest die Liste neu; das Bündel von `id` endet und lädt beim nächsten Gebrauch frisch. */
   function reload(id: string): Promise<void> {
+    const previous = list.value.find((one) => one.id === id)
+    if (previous) failedBundles.delete(instanceKeyOf(previous))
     started.get(id)?.dispose()
     started.delete(id)
     parts.delete(id)
@@ -290,9 +304,17 @@ export const useUserExtensionsStore = defineStore('user-extensions', () => {
       const url = `${extensionUrl(id, renderer, found.scope)}${count ? `?reload=${count}` : ''}`
       const load = async () => {
         provideSharedModules()
-        const bundle = await loadBundle(url)
-        loadedCode.value = new Set([...loadedCode.value, id])
-        return bundle
+        let delivered = false
+        try {
+          const bundle = await loadBundle(url)
+          delivered = true
+          return bundle
+        } catch (error) {
+          delivered = await bundleDelivered(url)
+          throw error
+        } finally {
+          if (delivered) loadedCode.value = new Set([...loadedCode.value, id])
+        }
       }
       const contributes = manifest.contributes
       const extension = lazyExtension(load, made.api, {

@@ -37,11 +37,13 @@ interface AppQuitParts {
     'mayAsk' | 'look' | 'choosePlaces' | 'moveKept' | 'confirm' | 'withdraw' | 'sessionEnds'
   >
   dialog: Ask['dialog']
-  registry: Ask['windows'] & Quiet['registry']
+  registry: Ask['windows']
+  openEnvironments: Quiet['openEnvironments']
   log: Ask['log'] & Parameters<typeof quitFlow>[1]['log']
   /** Die Schritte nach der Rückfrage, erst beim Beenden gelesen (`Lifecycle.quitSteps`). */
   steps(): readonly QuitStep[]
   /** Nur bei `minimap serve` (`ServeRun.quitAsked`). */
+  withoutWindow?(): boolean
   takes?: Parameters<typeof quitFlow>[1]['takes']
 }
 
@@ -70,8 +72,15 @@ export function appQuitFlow(app: Parameters<typeof quitFlow>[0], parts: AppQuitP
     },
     cancelled: sandboxes.withdraw,
     sessionEnds: sandboxes.sessionEnds,
-    quiet: nothingToAsk({ registry, terminals, contributions, nativeSessions, sandboxes }),
+    quiet: nothingToAsk({
+      openEnvironments: parts.openEnvironments,
+      terminals,
+      contributions,
+      nativeSessions,
+      sandboxes
+    }),
     steps: parts.steps,
+    ...(parts.withoutWindow && { withoutWindow: parts.withoutWindow }),
     ...(parts.takes && { takes: parts.takes }),
     log,
     ...quitTimeouts

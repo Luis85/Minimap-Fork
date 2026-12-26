@@ -36,7 +36,7 @@ export interface LoadedExtension {
   readonly place: ExtensionPlace
   readonly state: LoadState
   readonly manifest?: ExtensionManifest
-  /** Aus dem Ordner: der Inhalts-Hash, nach dem die Vertrauensfrage fragt (erweiterungen/11). */
+  /** Der Inhalts-Hash, nach dem die Vertrauensfrage fragt (erweiterungen/11, 97). */
   readonly hash?: string
   /** Aus einem vertrauten Ordner: die Umgebung in der Adresse des Bündels (`extensionUrl`). */
   readonly scope?: string

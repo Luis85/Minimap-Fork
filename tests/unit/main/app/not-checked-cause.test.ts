@@ -33,6 +33,7 @@ const both = (['de', 'en'] as const).flatMap((language) =>
 const run = (command: 'stop' | 'serve', language: string, reply: unknown, launch: CoreLauncher['launch'] = vi.fn()) => {
   const said: string[] = []
   const serve = {
+    linuxRoot: false,
     launcher: { launch },
     door: { ask: async () => (reply === undefined ? ({ reason: 'app-not-running' } as const) : { reply }) },
     signals: new EventEmitter(),

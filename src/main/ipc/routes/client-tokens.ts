@@ -6,12 +6,12 @@
  */
 import { clientTokens as contract, type ClientTokenRow } from '../../../shared/contract/client-tokens'
 import { pathPlatformFor, sameFolder, type PathPlatform } from '../../../shared/path-containment'
-import type { ClientTokenEntry, ClientTokens } from '../../agent-api'
+import type { ClientTokenEntry, ManagedClientTokens } from '../../agent-api'
 import type { HostPlatform } from '../../ports/host-platform'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { AppRouter } from '../sender'
 
-export type ClientTokenRouteParts = Pick<ClientTokens, 'create' | 'list' | 'revoke'>
+export type ClientTokenRouteParts = Pick<ManagedClientTokens, 'create' | 'list' | 'revoke'>
 
 /** Was `RouteDependencies` dafür bekommt. */
 export interface ClientTokensDependencies {
@@ -57,7 +57,7 @@ export function routeClientTokens(
       const environment = environmentOf(sender)
       if (!environment) return { reason: 'no-environment' as const }
       if (!parts) return { reason: 'not-loaded' as const }
-      const created = await parts.create(name, environment)
+      const created = await parts.create(name, environment, 'window-token')
       if ('reason' in created)
         return created.reason === 'unknown-client' ? { reason: 'write-failed' as const } : { reason: created.reason }
       return { token: created.token, entry: rowOf(created.entry) }
@@ -68,7 +68,7 @@ export function routeClientTokens(
       if (!parts) return { reason: 'not-loaded' as const }
       if (!rowsIn(environment).some((entry) => entry.clientId === clientId))
         return { reason: 'unknown-client' as const }
-      const revoked = await parts.revoke(clientId)
+      const revoked = await parts.revoke(clientId, 'window-token')
       if (!('reason' in revoked)) return revoked
       return revoked.reason === 'invalid-name' ? { reason: 'write-failed' as const } : { reason: revoked.reason }
     }

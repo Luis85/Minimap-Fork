@@ -24,7 +24,8 @@ const unreachable = (error: unknown): Resolved => {
   return { kind: 'unreachable', reason: code === 'ENOENT' || code === 'ENOTDIR' ? 'missing' : 'failed' }
 }
 
-const inside = (environmentPath: string, path: string): boolean => containsPath(environmentPath, path, pathPlatform)
+export const inside = (environmentPath: string, path: string): boolean =>
+  containsPath(environmentPath, path, pathPlatform)
 
 /**
  * Der Kern: Erst der Pfad, wie er dasteht (kein `..` hinaus, nicht die Umgebung

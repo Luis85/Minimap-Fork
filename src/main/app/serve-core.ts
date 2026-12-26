@@ -11,25 +11,38 @@
  * - **Bitte** (`minimap stop` an der Tür, die Zeile `stop` zu Strg+C an der CLI, SIGINT, SIGTERM): Hält etwas, endet
  *   nichts, und die Antwort nennt den Grund. Ein zweites Strg+C oder Signal binnen `FORCE_WITHIN_MS` beendet ihn
  *   trotzdem (A25); `minimap stop` setzt nie etwas durch.
+ * - **Dienstende** (E308): SIGTERM und die Zeile `service-stop` beenden den Dienst schon beim ersten Mal.
  * - **Niemand mehr da** (die Eingabe endet mit CLI und Terminal, oder SIGHUP): Er endet, sobald ihn nichts mehr hält
  *   (E263), und sieht dafür regelmäßig nach.
+ *
+ * Offene Anfragen auf eine Stufe nennt er der CLI ab „bereit“, und nur eine Zeile von ihr beantwortet sie
+ * (agenten-zugriff/46); ohne CLI bleiben sie offen, für das Fenster.
  *
  * Signale meldet er erst an, wenn Electron bereit ist, denn dessen eigene Handler verdrängten sie. Davor beendet ein
  * Signal den Prozess, solange Electron noch keine Handler hat und die Tür noch keine Datei; danach meldet Electron
  * `before-quit`. Eine Lücke bleibt: Kommt dasselbe Signal kurz vor „bereit“ zweimal in wenigen Millisekunden, endet der
  * Prozess hart und lässt die Datei liegen; es läuft dann noch nichts, die CLI meldet `app-not-running`, und der nächste
  * Start schreibt sie neu. Das fremde Beenden kommt über `quitAsked` herein, auch später noch, etwa beim Abmelden. Öffnet die
- * Tür noch oder läuft etwas, gilt es wie eine Bitte, statt durchzugehen oder niemanden zu fragen; durchsetzen kann es
- * nichts.
+ * Tür noch oder läuft etwas, gilt es wie eine Bitte. Unter macOS kann der Nutzer nach dem Hinweis trotzdem beenden.
  */
 import type { AgentDoorState } from '../../shared/agent-api/door-state'
-import { CORE_STOP_LINE, coreEventLine, type CoreEvent } from '../../shared/agent-api/core-events'
+import {
+  SERVICE_STOP_LINE,
+  SERVICE_ARGUMENT,
+  CORE_STOP_LINE,
+  coreEventLine,
+  readAccessAnswer,
+  type AccessAnswer,
+  type CoreEvent
+} from '../../shared/agent-api/core-events'
 import type { CoreHeldReason, NotCheckedCause } from '../../shared/agent-api/own-commands'
+import { untilAborted } from '../../shared/util/until-aborted'
 import type { AppIpcEvent } from '../ipc/sender'
 import type { AppShell } from '../ports/app-shell'
 import type { CoreChannel } from '../ports/core-channel'
 import type { Disposable } from '../ports/disposable'
 import type { AppParts } from './app-parts'
+import { foldersFrom } from './serve-folders'
 import { compose } from './compose'
 import type { RunningCore } from './serve-run'
 
@@ -57,7 +70,24 @@ function presses(): () => boolean {
   }
 }
 
-export function serveCore(parts: AppParts, shell: AppShell<AppIpcEvent>, channel: CoreChannel): Disposable {
+/** Startargumente der CLI im Paket und im Testbau gleich auswerten. */
+export function serveProgram(
+  parts: AppParts,
+  shell: AppShell<AppIpcEvent>,
+  channel: CoreChannel,
+  args: readonly string[]
+) {
+  const service = parts.platform.id === 'linux' && args.includes(SERVICE_ARGUMENT)
+  return serveCore(parts, shell, channel, foldersFrom(args), service ? process : undefined)
+}
+
+export function serveCore(
+  parts: AppParts,
+  shell: AppShell<AppIpcEvent>,
+  channel: CoreChannel,
+  folders: readonly string[] = [],
+  service?: Pick<NodeJS.EventEmitter, 'prependListener' | 'off'>
+): Disposable {
   let door: AgentDoorState = { state: 'opening' }
   let core: RunningCore | undefined
   /** Was schon vor „bereit“ verlangt wurde: eine Bitte, oder sie wurde durchgesetzt. */
@@ -68,6 +98,7 @@ export function serveCore(parts: AppParts, shell: AppShell<AppIpcEvent>, channel
   let alone = false
   let announced = false
   let ending = false
+  let serviceStopping = false
   let again: ReturnType<typeof setTimeout> | undefined
   /** Die laufende Prüfung; wer dazukommt, bekommt dieselbe Antwort. */
   let checking: Promise<Held | undefined> | undefined
@@ -103,6 +134,24 @@ export function serveCore(parts: AppParts, shell: AppShell<AppIpcEvent>, channel
     return reason && { reason }
   }
 
+  /** Bei zwei Zustellungen zählt nur die erste. Kein frischer Anbieteraufruf beim Dienstende. */
+  async function finishService(running: RunningCore) {
+    // Nur für die Ausgabe kurz auf den vorhandenen Stand warten. Eine stumme Seite darf den Abbau nicht verhindern.
+    const reason =
+      running.held.now() ??
+      (await untilAborted(running.held.by({ fresh: false }), AbortSignal.timeout(250), 'not-checked' as const))
+    ending = true
+    clearTimeout(again)
+    say({ event: 'service-ending', ...(reason && { reason }) })
+    running.sessionEnd()
+  }
+  function stopService() {
+    if (!service || serviceStopping) return
+    serviceStopping = true
+    const running = started()
+    if (running) void finishService(running)
+  }
+
   /** Eine Bitte um das Ende: ein Versuch, sonst `busy` mit dem Grund. */
   async function ask(): Promise<void> {
     const running = started()
@@ -110,11 +159,27 @@ export function serveCore(parts: AppParts, shell: AppShell<AppIpcEvent>, channel
     if (ending) return
     const held = await heldBy(running)
     if (ending) return
+    if (serviceStopping) return
     if (held) say({ event: 'busy', ...held })
     else end(running)
   }
+  let asking = false
+  /** Ohne Fenster ersetzt unter macOS ein eigener Hinweis die normale Rückfrage (E274). */
+  async function askOnMac(running: RunningCore) {
+    if (asking || ending) return
+    asking = true
+    try {
+      const held = await heldBy(running)
+      if (ending) return
+      if (!held) return end(running)
+      if (await running.confirmLogout?.(held.reason)) end(running)
+    } finally {
+      asking = false
+    }
+  }
   /** Strg+C an der CLI oder ein Signal an den Kern. */
   function press(): void {
+    if (serviceStopping) return
     if (!forces()) return void ask()
     const running = started()
     if (running) end(running)
@@ -127,15 +192,24 @@ export function serveCore(parts: AppParts, shell: AppShell<AppIpcEvent>, channel
     // Prüfung alles neu: Beendet wird nie auf einem alten Stand.
     const { held } = running
     const holds = held.now() ?? (await held.by({ fresh: false })) ?? (await heldBy(running))
-    if (ending) return
+    if (ending || serviceStopping) return
     if (holds) again = setTimeout(() => void leaveWhenFree(running), END_AGAIN_MS)
     else end(running)
   }
   function leave(): void {
-    if (leaving) return
+    if (leaving || serviceStopping) return
     leaving = true
     const running = started()
     if (running) void leaveWhenFree(running)
+  }
+
+  /** Bereit: Ab jetzt nennt der Kern der CLI auch die offenen Anfragen auf eine Stufe. */
+  function opened({ serverOn, waiting, requests }: RunningCore): void {
+    say({ event: 'ready', server: serverOn ? 'on' : 'off', ...(waiting && { waiting }) })
+    requests.watch({
+      asked: (asked) => say({ event: 'access-asked', ...asked }),
+      closed: (request) => say({ event: 'access-closed', request })
+    })
   }
 
   /** Der Start ist durch, und die Tür ist offen oder bleibt zu: Das hört die CLI einmal; dann gilt, was vorher kam. */
@@ -144,24 +218,44 @@ export function serveCore(parts: AppParts, shell: AppShell<AppIpcEvent>, channel
     if (!running || announced) return
     announced = true
     if (door.state === 'closed') say({ event: 'closed', reason: door.reason })
-    else say({ event: 'ready', server: running.serverOn ? 'on' : 'off' })
+    else opened(running)
+    if (serviceStopping) return void finishService(running)
     if (early === 'forced') return end(running)
     if (early) void ask()
     if (door.state === 'closed') leaving = true
     if (leaving) void leaveWhenFree(running)
   }
 
-  channel.onLine((line) => line === CORE_STOP_LINE && press())
+  /** Die Antwort des Menschen an der CLI; ob sie noch gilt, entscheidet die offene Anfrage. */
+  function answered(answer: AccessAnswer): void {
+    const outcome = started()?.requests.answer(answer) ?? 'gone'
+    say({ event: 'access-answered', request: answer.request, outcome })
+  }
+
+  channel.onLine((line) => {
+    if (line === SERVICE_STOP_LINE) return stopService()
+    if (line === CORE_STOP_LINE) return press()
+    const answer = readAccessAnswer(line)
+    if (answer) answered(answer)
+  })
   channel.onEnd(() => {
     alone = true
     leave()
   })
-  void shell.whenReady().then(() => channel.onSignal((signal) => (signal === 'stop' ? press() : leave())))
-  return compose(parts, shell, {
+  let disposed = false
+  void shell.whenReady().then(() => {
+    if (disposed) return
+    channel.onSignal((signal) => (signal === 'stop' ? press() : leave()))
+    // Der Kanal fasst SIGINT und SIGTERM zusammen. Bei SIGTERM entscheidet zuerst der Dienst.
+    service?.prependListener('SIGTERM', stopService)
+  })
+  const app = compose(parts, shell, {
+    folders,
     quitAsked({ quiet, visible }) {
       if (started() && (quiet || visible)) return false
       // Erst nach dem Ereignis: Ein `app.quit()` noch darin überginge Electron, sobald es angehalten ist.
-      setTimeout(() => void ask(), 0)
+      const running = started()
+      setTimeout(() => void (running?.confirmLogout ? askOnMac(running) : ask()), 0)
       return true
     },
     async stopAsked(gone) {
@@ -190,4 +284,11 @@ export function serveCore(parts: AppParts, shell: AppShell<AppIpcEvent>, channel
       settle()
     }
   })
+  return {
+    dispose() {
+      disposed = true
+      service?.off('SIGTERM', stopService)
+      app.dispose()
+    }
+  }
 }

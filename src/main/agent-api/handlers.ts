@@ -5,6 +5,7 @@
  * Teile dieser Fabrik herein.
  */
 import type { KernelOperations } from '../../shared/agent-api/kernel-operations'
+import { accessHandlers, type AccessHandlerParts } from './access/handlers'
 import { autopilotHandlers, type AutopilotHandlerParts } from './autopilots/handlers'
 import { boardHandlers, type BoardHandlerParts } from './board/handlers'
 import { catalogHandlers, type CatalogHandlerParts } from './catalog/handlers'
@@ -20,14 +21,15 @@ import { viewHandlers, type ViewHandlerParts } from './view/handlers'
  * Anwendungsfall 2 dazu den Weg zu einem Fenster, die Dateien und die Namen der Aufrufer (agenten-zugriff/10), das ECS
  * das Produktmodell der Umgebung (studio-ecs/33), die Autopiloten den Dienst der Vorschläge (workflows/78),
  * `core.status` Fassung, Fenster und die Einträge der Zugriffe (agenten-zugriff/34), `catalog.*` die Auskunft des Tors, was ein Aufrufer sieht (agenten-zugriff/39),
- * `board.*` die Tickets des Boards (workflow-board/67).
+ * `board.*` die Dienste seiner Umgebung (agenten-zugriff/54), `access.journal` das Journal der Erteilungen (agenten-zugriff/45).
  */
 export type AgentApiHandlerParts = ViewHandlerParts &
   ShowHandlerParts &
   EcsHandlerParts &
   CoreHandlerParts &
   CatalogHandlerParts &
-  BoardHandlerParts & { autopilots: AutopilotHandlerParts }
+  BoardHandlerParts &
+  AccessHandlerParts & { autopilots: AutopilotHandlerParts }
 
 export function agentApiHandlers(parts: AgentApiHandlerParts): OperationHandlers<KernelOperations> {
   return {
@@ -38,6 +40,7 @@ export function agentApiHandlers(parts: AgentApiHandlerParts): OperationHandlers
     ...autopilotHandlers(parts.autopilots),
     ...coreHandlers(parts),
     ...catalogHandlers(parts),
-    ...boardHandlers(parts)
+    ...boardHandlers(parts),
+    ...accessHandlers(parts)
   }
 }

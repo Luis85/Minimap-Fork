@@ -7,7 +7,7 @@ import { expect, it } from 'vitest'
 import { agentApiHandlers, createAgentApiGate } from '@src/main/agent-api'
 import { KERNEL_OPERATIONS } from '@src/shared/agent-api/kernel-operations'
 import { de } from '@src/shared/i18n/de'
-import { noBoard } from '@tests/fakes/agent-board'
+import { noServices } from '@tests/fakes/agent-board'
 import { noCatalog } from '@tests/fakes/agent-catalog'
 import { noProposals } from '@tests/fakes/autopilot-proposals'
 import { windowlessCore } from '@tests/fakes/core-status'
@@ -24,7 +24,7 @@ it('das Tor kostet einen Aufruf aus dem Fenster im Median höchstens 5 ms', asyn
   views.changed(open(1, U), { subject: { kind: 'file', entry: 'src/a.ts', line: 3 }, included: true })
   const handlers = agentApiHandlers({
     ...noShow,
-    board: noBoard,
+    services: noServices,
     autopilots: noProposals,
     catalog: noCatalog,
     views,

@@ -5,6 +5,8 @@
  */
 import { pathPlatformFor } from '../../../shared/path-containment'
 import type { RouteDependencies } from './route-dependencies'
+import { closedEvents } from '../../data-folder'
+import { MAIN_PART } from '../../ports/data-folder'
 import type { GitFiles } from '../../ports/git-files'
 import type { TracePorts } from '../../diagnostics'
 import { reviewTreesOf } from '../../workflow'
@@ -12,6 +14,7 @@ import type { AppRouter } from '../sender'
 import type { Disposable } from '../../ports/disposable'
 import { createWhiteboardFiles } from '../../whiteboards'
 import { routeApp } from './app'
+import { routeGrantJournal } from './grant-journal'
 import { routeWorkflowAssistant } from './workflow-assistant'
 import { assistantsOf } from './assistants'
 import { prAutomation } from './pr-automation'
@@ -190,7 +193,8 @@ export function routeAll(
       routeEvents(router, parts.liveEvents, parts.eventJournal, {
         environmentOf: (sender) => registry.environmentOf(sender)?.path,
         accepts: accepted,
-        refusal: pluginEvents.refusal
+        refusal: pluginEvents.refusal,
+        closed: () => closedEvents(files.dataFolder, MAIN_PART)
       }),
       routeExtensionEvents(router, extensionEvents),
       // Die API v1 der Erweiterungen, für Fenster und Erweiterungs-Host (erweiterungen/09).
@@ -305,6 +309,7 @@ export function routeAll(
         files,
         board: parts.board,
         images: parts.images,
+        services: parts.services,
         reviewProfile,
         workflows: parts.workflows,
         boardConfig: parts.boardConfig,
@@ -328,10 +333,11 @@ export function routeAll(
         prompts: parts.prompts,
         skillWrites: projectWrites
       }),
-      routeSettings(router, parts.settings),
+      routeSettings(router, parts.settings, parts.agentAccess),
       routeImports(router, parts.imports, registry, scopeOf, system.dialog),
       routeMcpEndpoint(router, parts.mcpEndpoint),
       routeAgentAccess(router, parts.agentAccess, registry),
+      routeGrantJournal(router, { gate: parts.agentGate, registry, scopeOf }),
       routeClientTokens(router, parts.clientTokens, registry, parts.platform.id),
       routeAgentDoor(router, parts.agentDoor),
       routeMinimapAgents(router, parts.minimapAgents, registry),

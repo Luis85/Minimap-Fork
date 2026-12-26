@@ -1,7 +1,7 @@
 // Einstieg des Hauptprozesses. Alles Weitere steht in `app/compose.ts`.
 import { compose } from './app/compose'
 import { hostParts, hostShell, prepareAutopilotProcess, prepareServeProcess } from './app/host-parts'
-import { serveCore } from './app/serve-core'
+import { serveProgram } from './app/serve-core'
 import { readEnv } from '../shared/env-catalog'
 import { asksForMcpServer, mcpServerKind } from '../shared/mcp/server-switch'
 
@@ -19,7 +19,7 @@ if (args[0] === 'ecs') {
     .catch(() => hostShell.exit(1))
 } else if (args[0] === 'serve') {
   // So startet die CLI den Kern ohne Fenster (`minimap serve`, agenten-zugriff/32), gleich hier wie die App selbst.
-  serveCore(hostParts(), hostShell, prepareServeProcess())
+  serveProgram(hostParts(), hostShell, prepareServeProcess(), args)
 } else if (args[0] === 'autopilot') {
   prepareAutopilotProcess()
   void import('./app/autopilot-cli')

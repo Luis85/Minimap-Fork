@@ -18,6 +18,7 @@ import type { ProfileRoutes } from '../profile-routes'
 import type { ClaudeCli } from '../../ports/claude-cli'
 import type { ClaudeData } from '../../ports/claude-data'
 import type { EnvironmentFiles } from '../../ports/environment-files'
+import type { EnvironmentServices } from '../../ports/environment-services'
 import type { FileWatcher } from '../../ports/file-watcher'
 import type { Git } from '../../ports/git'
 import type { GitFiles } from '../../ports/git-files'
@@ -60,13 +61,12 @@ import type { NewSessionRouteDependencies } from './new-session'
 import type { SessionsDependencies } from './sessions'
 import type { WorkflowParts } from './workflow'
 import type { RunActors } from './workflow-runs'
-import type { ImportSources } from './workflow-import'
 import type { HostRoutes } from './user-extensions'
 import type { routeMcpEndpoint } from './mcp-endpoint'
 import type { routeExtensionHost } from './extension-host'
 import type { ClaimTicket } from '../../ports/ticket-claims'
 import type { AgentAccessDependencies } from './agent-access'
-import type { AgentOperationParts } from './agent-operations'
+import type { AgentOperationParts, WindowServiceParts } from './agent-operations'
 import type { AutopilotProposalDependencies } from './autopilot-proposals'
 import type { ClientTokensDependencies } from './client-tokens'
 import type { AgentDoorDependencies } from './agent-door'
@@ -74,11 +74,10 @@ import type { MinimapAgentsDependencies } from './minimap-agents'
 
 /**
  * Was der Zusammenbau den Routen gibt (`app/compose.ts`); jede Route nimmt sich ihren Teil.
- * `ImportSources`: Quelle und Planer von „Anforderungen importieren“ (workflow-board/60).
  */
 export interface RouteDependencies
   extends
-    ImportSources,
+    Pick<WindowServiceParts, 'services'>,
     ProfileRoutes,
     InventoryRoutes,
     AgentAccessDependencies,
@@ -158,6 +157,8 @@ export interface RouteDependencies
   releases: Releases
   previews: PreviewWatch
   images: ImageResources
+  /** Die Dienste je Umgebung (agenten-zugriff/54). */
+  services: EnvironmentServices
   searches: FileSearch
   /** Die Textsuche je Fenster (suche/06). */
   texts: TextSearches

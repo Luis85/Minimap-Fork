@@ -9,8 +9,9 @@ import { environmentFiles } from '@src/main/adapters/node-files/text-files'
 import { previewInboxProfile, saveInboxProfile } from '@src/main/agent-inbox/profile-writer'
 import { readAgentProfile } from '@src/main/agent-profiles'
 import { profileWriteSchema, type InboxProfileFields } from '@src/shared/agent-inbox/profile-edit'
-import { absolutePath, type AbsolutePath } from '@src/shared/brands'
+import { absolutePath, entryPath, type AbsolutePath } from '@src/shared/brands'
 import * as v from 'valibot'
+import { costlyValues, expectQuick } from '@tests/unit/shared/costly-yaml.testutil'
 
 const fields: InboxProfileFields = {
   name: 'Code Prüfer',
@@ -39,6 +40,32 @@ describe('Agentenprofile schreiben', () => {
   afterEach(async () => {
     await rm(temp, { recursive: true, force: true })
   })
+
+  // Dieselbe Regel wie KIT-24: Fremde Felder des Kopfs schrieb `stringify` neu.
+  it.each(costlyValues(60_000))(
+    'ändert ein Profil neben Fremdem, ohne es neu zu schreiben: %s',
+    async (_, value) => {
+      const id = 'code-pruefer'
+      const plain = { ...fields, activation: 'manual' } as const
+      await saveInboxProfile(environmentFiles, root, { kind: 'new', fields: plain })
+      const source = (await readFile(profile, 'utf8')).replace('\nmodel:', () => `\nx: ${value}\nmodel:`)
+      await writeFile(profile, source)
+      const { version } = await environmentFiles
+        .readText(root, entryPath('.minimap/agents/code-pruefer.md'))
+        .then((read) => {
+          if ('reason' in read) throw new Error(read.reason)
+          return read
+        })
+      const edit = { kind: 'edit', id, version, fields: { ...plain, name: 'Neu' } }
+      await expectQuick(
+        () => readAgentProfile(environmentFiles, root, id),
+        async () => expect(await saveInboxProfile(environmentFiles, root, edit)).toEqual({ ok: true, id })
+      )
+      // Nicht den ganzen Text vergleichen: Die Meldung wäre lang.
+      expect((await readFile(profile, 'utf8')) === source.replace('name: Code Prüfer', 'name: Neu')).toBe(true)
+    },
+    120_000
+  )
 
   it('bindet den Anbieterwechsel an Profilversion und Entscheidung über offene Aufträge', async () => {
     const id = 'code-pruefer'

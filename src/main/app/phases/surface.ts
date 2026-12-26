@@ -14,6 +14,7 @@ import { ownQuitDrain } from '../quit-drain'
 import { appQuitFlow } from '../quit-parts'
 import { startWhenReady } from '../ready-parts'
 import { routeRequests } from '../request-routes'
+import { confirmLogout } from '../unseen-dialog'
 import { windowSurroundings } from '../serve-windows'
 import { quitsWhenAllClosed } from '../window-lifecycle'
 import type { Base, Start } from './base'
@@ -71,7 +72,11 @@ export function composeSurface(
     {
       ...{ quit, historyGuard, stop: actions.stop, sessions, terminals, nativeSessions, contributions },
       ...{ sandboxes: sandboxes.atQuit, dialog, registry, log, steps: lifecycle.quitSteps },
-      ...(serve && { takes: (quiet) => serve.quitAsked({ quiet, visible: windows.hasOpenWindow() }) })
+      openEnvironments: opener.openEnvironments,
+      ...(serve && {
+        withoutWindow: () => !windows.hasOpenWindow(),
+        takes: (quiet) => serve.quitAsked({ quiet, visible: windows.hasOpenWindow() })
+      })
     }
   )
   late.bind({ quitting })
@@ -80,13 +85,21 @@ export function composeSurface(
     ...{ sessions, terminals, nativeSessions, contributions, log, hasOpenWindow: windows.hasOpenWindow },
     claude: { chosen: () => base.programs.chosen('claude') !== undefined, missing: platform.claudeMissing },
     claudeOn: core.preferences.active,
-    environmentOpen: () => registry.environmentPages().length > 0,
+    environmentOpen: () => opener.openEnvironments().length > 0,
     unsaved: () =>
       core.leave.hasUnsaved(
         registry.environmentPages().map(({ page }) => page),
         scopeOf
       )
   })
+  /** Die Ordner aus `minimap serve --folder` (E80). Die CLI hat sie geprüft; verschwindet einer seither, bleibt er zu. */
+  const openServed = (folders: readonly string[]) =>
+    Promise.all(
+      folders.map(async (folder) => {
+        const opened = await opener.openWithoutWindow(folder)
+        if ('reason' in opened) log.error('serve.folder', opened.reason)
+      })
+    )
   const surroundings = serve && windowSurroundings(shell, () => own(tray.start()))
 
   // Ein zweiter Start der App holt das vorhandene Fenster nach vorn (F-2), nicht während des Beendens. Ein `minimap
@@ -107,7 +120,21 @@ export function composeSurface(
       schemes: { files, previewTickets, images, userExtensions },
       workflow: { files, board, boardConfig, appFiles, log },
       ...(serve && {
-        served: () => serve.ready({ held, end: quitting.end, serverOn: settings.get('mcpServerMinimap') }),
+        served: () => {
+          if (platform.id !== 'darwin' && shell.watchSessionEnd)
+            own(shell.watchSessionEnd(platform.id, quitting.sessionEnd))
+          void Promise.all([openServed(serve.folders), hosted.waitingForTrust()]).then(([, waiting]) =>
+            serve.ready({
+              held,
+              waiting,
+              ...(platform.id === 'darwin' && { confirmLogout: confirmLogout(base.sessionDialog, log) }),
+              sessionEnd: quitting.sessionEnd,
+              end: quitting.end,
+              serverOn: settings.get('mcpServerMinimap'),
+              requests: own(window.agentApi.accessRequests())
+            })
+          )
+        },
         // macOS meldet `activate` auch beim Start selbst: Vor „bereit“ wollte niemand ein Fenster.
         activating() {
           if (!serve.isReady()) return false

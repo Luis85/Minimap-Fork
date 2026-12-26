@@ -5,8 +5,10 @@ import { childEntry, ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../..
 import type { ChangeChat, ChatWriteResult, NewChatInput, SendChatMessage } from '../../shared/agent-inbox/chat-writes'
 import { inboxIdSchema, messageSchema, threadSchema, type Thread } from '../../shared/agent-inbox/model'
 import { splitHead } from '../../shared/frontmatter'
+import { isRecord } from '../../shared/util/as-object'
 import { createSerially } from '../../shared/util/serially'
 import { readYamlHead } from '../../shared/yaml-head'
+import { patchYamlHead } from '../../shared/yaml-write'
 import type { EnvironmentFiles, ReadTextResult } from '../ports/environment-files'
 import { readMessage, readThread } from './markdown'
 import { completeHandoff } from './handoff'
@@ -312,19 +314,27 @@ async function changeChat(
   return typeof result === 'string' ? { ok: true, id: threadId } : result
 }
 
+type ThreadChange = Exclude<ChangeChat['change'], { kind: 'delete' }>
+
+/** Der Text des Gesprächs mit dem neuen Titel oder Zustand; Fremdes bleibt, wie es steht. */
+function changedThread(text: string, change: ThreadChange): string | undefined {
+  const head = splitHead(text)
+  const read = head && readYamlHead(head.yaml)
+  if (!read || !isRecord(read.data)) return undefined
+  const field =
+    change.kind === 'rename' ? { title: change.title } : { lifecycle: change.kind === 'archive' ? 'archived' : 'open' }
+  // Die Grenze zählt Bytes der ganzen Datei; ob sie hält, sagt danach `fits`.
+  return patchYamlHead(text, read, { ...read.data, ...field }, { lineWidth: 80, maxLength: 2 * maxBytes })
+}
+
 async function updateThreadMetadata(
   files: Files,
   root: AbsolutePath,
   current: LoadedThread,
-  change: Exclude<ChangeChat['change'], { kind: 'delete' }>
+  change: ThreadChange
 ): Promise<ChatWriteResult> {
-  const head = splitHead(current.text)
-  const document = head && readYamlHead(head.yaml)?.document
-  if (!document) return { reason: 'invalid-fields' }
-  const field = change.kind === 'rename' ? 'title' : 'lifecycle'
-  const value = change.kind === 'rename' ? change.title : change.kind === 'archive' ? 'archived' : 'open'
-  document.set(field, value)
-  const text = `---\n${String(document)}---\n${head.body}`
+  const text = changedThread(current.text, change)
+  if (text === undefined) return { reason: 'invalid-fields' }
   if (!fits(text)) return { reason: 'too-large' }
   const result = await files.update(root, current.path, () => text, { expect: { version: current.version } })
   return 'reason' in result ? result : { ok: true, id: current.thread.id }

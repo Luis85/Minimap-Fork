@@ -4,9 +4,11 @@
  */
 import { createImageResources } from '../../page/image-resources'
 import { pathPlatformFor } from '../../../shared/path-containment'
-import { createBoardTickets } from '../../workflow'
+import { disposeAll } from '../../lifecycle'
+import { workflowConfigOf } from '../../workflow'
 import type { WindowConnection } from '../../ports/connection'
 import { composeAgentApiWiring } from '../agent-api-wiring'
+import { composeEnvironmentServices } from '../environment-service-parts'
 import { closeNativeWindow } from '../native-lifecycle'
 import { composeSandboxes } from '../sandbox-wiring'
 import { closeBehavior } from '../window-lifecycle'
@@ -28,6 +30,32 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
       scopeOf,
       (root) => late.get('historyGuard').closing(page, root, closing)
     )
+  // Die Dienste je Umgebung (agenten-zugriff/54); sie enden mit ihr, spätestens mit der App.
+  const services = own(
+    composeEnvironmentServices(
+      {
+        board: {
+          ...{ board: core.board, boardConfig: core.boardConfig, files },
+          registry: { environmentPages: () => late.get('windows').registry.environmentPages() },
+          pathPlatform: pathPlatformFor(platform.id)
+        },
+        requirementsImport: {
+          ...{ board: core.board, boardConfig: core.boardConfig, files, appFiles, log },
+          markdownSource: parts.workflowPorts.markdownSource,
+          importPlanner: parts.workflowPorts.importPlanner,
+          registry: { environmentPages: () => late.get('windows').registry.environmentPages() },
+          pathPlatform: pathPlatformFor(platform.id)
+        }
+      },
+      {
+        openEnvironments: () => late.get('opener').openEnvironments(),
+        // Eine Erweiterung ruft erst mit agenten-zugriff/48; bis dahin gilt keine als an.
+        extensionOn: () => false,
+        pathPlatform: pathPlatformFor(platform.id),
+        log
+      }
+    )
+  )
   const windows = parts.windows(
     {
       // Der Rahmen der Fenster hängt vom System ab (app-rahmen/28).
@@ -39,7 +67,11 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
       scopeOf,
       leave,
       mayCloseShells: (page) => mayCloseShells(page, true),
-      onEnvironmentOpen: (root) => core.sources.opened(root, core.environmentOpened(root)),
+      onEnvironmentOpen: (root) => {
+        const opened = core.sources.opened(root, core.environmentOpened(root))
+        // Beim Schließen steht das Fenster schon nicht mehr in der Liste der offenen Umgebungen.
+        return disposeAll([opened, { dispose: () => services.environmentClosed() }], log)
+      },
       events,
       log,
       workAreas: () => shell.workAreas(),
@@ -68,19 +100,29 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
       endpoint: base.mcpEndpoint,
       sessionTokens: base.sessionTokens,
       clientTokenFile,
+      // Der Autopilot teilt das Profil mit der App; das Journal der Erteilungen schreibt und prüft nur sie.
+      grantJournalFile: headless ? undefined : parts.grantJournalFile(appFiles),
       canonicalPath: (path) => parts.canonicalPath(path),
       views: windows.views,
       steering: windows.steering,
-      core: { appVersion: () => appFiles.info().version, windowOpen: () => windows.hasOpenWindow() },
+      shownFiles: windows.shownFiles,
+      core: {
+        appVersion: () => appFiles.info().version,
+        windowOpen: () => windows.hasOpenWindow(),
+        openEnvironments: () => late.get('opener').openEnvironments()
+      },
       capture: parts.windowCapture,
       ecsModel: core.contributions.ecsModel,
-      board: createBoardTickets({
-        ...{ board: core.board, boardConfig: core.boardConfig, files, registry },
-        pathPlatform: pathPlatformFor(platform.id)
-      }),
+      services,
+      boardRoot: async (environment) =>
+        (await workflowConfigOf({ boardConfig: core.boardConfig, files }, environment)).root,
       log,
       door,
-      ...(serve && { doorChanged: (state) => serve.doorChanged(state), stop: (gone) => serve.stopAsked(gone) })
+      ...(serve && {
+        doorChanged: (state) => serve.doorChanged(state),
+        stop: (gone) => serve.stopAsked(gone),
+        openWithoutWindow: (path, stillWanted) => late.get('opener').openWithoutWindow(path, stillWanted)
+      })
     }
   )
   late.bind({ agentApi })
@@ -92,6 +134,8 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
       ...{ appFiles, policy: core.policy, prompts, log, dialog, windows, leave, scopeOf, broadcast },
       ...{ mayCloseShells, own },
       recents: profile.recents.environments,
+      // Ihre Sessions zählen für den Kern: Er fragt ihren Status ab jetzt, nicht erst beim Beenden.
+      openedWithoutWindow: () => late.get('sessions').watchStatus(),
       restarting: () => late.get('hosted').restarting(),
       quitting: () => late.get('quitting').isQuitting()
     },
@@ -107,7 +151,7 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
   const diagnostics = parts.diagnostics(appFiles, log)
   // Vor `ready`; die Berichte bleiben auf dem Rechner (reliability/11).
   if (!headless) diagnostics.startCrashReports()
-  return { windows, registry, images, agentApi, sandboxes, opener, diagnostics }
+  return { windows, registry, services, images, agentApi, sandboxes, opener, diagnostics }
 }
 
 export type WindowPhase = ReturnType<typeof composeWindowPhase>

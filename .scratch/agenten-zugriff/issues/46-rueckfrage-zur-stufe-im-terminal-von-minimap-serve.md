@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 46: Rückfrage zur Stufe im Terminal von `minimap serve`
 
 **What to build:** `minimap serve` zeigt offene Anfragen auf Zugriff im Terminal und nimmt die Antwort des Menschen an; so erteilt der Nutzer `control` ohne Fenster.
@@ -8,7 +12,7 @@
 
 **Status:** ready-for-agent
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 3 · Entscheidungen 23, 85, 87, 97
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 3 · Entscheidungen 13, 23, 85, 87, 97, 301
 
 **Anforderungen:** A3, A11, A23, A25
 
@@ -24,7 +28,13 @@ Strg+C und das Schließen des Terminals regelt 33. Geteilte Dateien mit 32 bis 3
   - Prüfung: critical · Test mit einem zweiten Client an der Tür · manual
 - [ ] Läuft `serve` ohne interaktives Terminal, zeigt es keine Rückfrage, und die Anfrage bleibt offen (A25).
   - Prüfung: critical · Test mit umgeleitetem stdin · manual
+- [ ] Startet der Nutzer `serve` in einer Session von Minimap, zeigt das Terminal keine Rückfrage. Die Anfrage bleibt offen, und das Fenster kann antworten (E301).
+  - Prüfung: critical · Test mit einem Token je Session in der Umgebung, an einem interaktiven Terminal; Antwort im Fenster · manual
 - [ ] Ist zugleich ein Fenster offen, kann die Karte im Fenster antworten; die erste Antwort gilt und schließt die Anfrage an der anderen Stelle.
   - Prüfung: review · Test beider Reihenfolgen · manual
 
 ## Comments
+
+**Abweichung: Leitung statt Rahmen der Tür (26.12.2026).** Der Text oben nennt einen weiteren Rahmen der Tür (`door-frames.ts`). Gebaut ist die Rückfrage über die Pipes zwischen dem Kern und der CLI, die ihn gestartet hat (`src/shared/agent-api/core-events.ts`). Grund: Die Tür erreicht jeder Prozess des Kontos, und `door.json` ist lesbar; an ihr ließe sich „nur die Verbindung des `serve`-Prozesses“ nur mit einem zusätzlichen Geheimnis prüfen. Die Pipes hat allein der startende Prozess. An der Tür kann darum nichts antworten: Jeder solche Rahmen ist `invalid-input`. Festgehalten in ADR 0059, ADR 0024 und `docs/architecture.md`.
+
+2026-12-26 (Entscheidung des Nutzers, `az46-session-token`): E301 bestätigt, dass `serve` in einer Session von Minimap nicht fragt, weil dort auch ein Agent tippen könnte, wie `minimap token` (E13). Das Kriterium dazu ist neu. Am Code gelesen, nicht ausgeführt: `hostServe` in `src/main/app/minimap-serve-host.ts` nimmt mit einem Token je Session in der Umgebung keine Eingabe an.

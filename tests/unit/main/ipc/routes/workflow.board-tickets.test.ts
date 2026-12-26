@@ -2,6 +2,7 @@
  * Fenster und Dienst ohne Fenster schreiben Tickets auf demselben Weg (workflow-board/67): die echte Route und
  * `createBoardTickets` über demselben Board, auf echten Ordnern.
  */
+import { pathPlatformFor } from '@src/shared/path-containment'
 import { mkdir, mkdtemp, readdir, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -53,7 +54,11 @@ interface SetupOptions {
 }
 
 /** Route und Dienst über einem Board; `refreshed` nennt die Ordner der Fenster, die neu lesen sollten. */
-function setup({ files = environmentFiles, windows = [], platform = 'posix' }: SetupOptions = {}) {
+function setup({
+  files = environmentFiles,
+  windows = [],
+  platform = pathPlatformFor(process.platform)
+}: SetupOptions = {}) {
   const refreshed: string[] = []
   const board = createBoard({
     files,
@@ -82,7 +87,7 @@ function setup({ files = environmentFiles, windows = [], platform = 'posix' }: S
   const windowOf = (path: AbsolutePath) => pages.find(({ environment }) => environment.path === path)!.page
   const api = extensionApiParts({
     ...parts,
-    platform: { id: 'linux' }
+    platform: { id: platform === 'posix' ? 'linux' : platform }
   } as unknown as Parameters<typeof extensionApiParts>[0])
   return { route, windowOf, refreshed, board, api, service: createBoardTickets(parts) }
 }

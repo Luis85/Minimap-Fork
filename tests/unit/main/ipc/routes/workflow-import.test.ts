@@ -1,4 +1,3 @@
-import { jsonReviews } from '@src/main/adapters/app-data/review-profile'
 import { jsonBoardConfig } from '@src/main/adapters/app-data/board-config'
 /**
  * Routen von „Anforderungen importieren“ (workflow-board/60) auf dem echten
@@ -25,6 +24,7 @@ import { memoryAppData } from '@tests/fakes/app-data'
 import { fakePage } from '@tests/fakes/connection'
 import { memoryMarkdownSource } from '@tests/fakes/markdown-source'
 import { memoryImportPlanner } from '@tests/fakes/import-planner'
+import { importParts, servicesWithImport } from '@tests/fakes/requirements-import'
 import { routeHarness } from '@tests/support/route-harness'
 import { fixtureFiles } from '../../../shared/workflow/import/fixture-files.testutil'
 import { environment, temp, useWorkflowEnvironment } from '../../workflow/workflow.testutil'
@@ -42,20 +42,21 @@ function setup(
   const watch = { showWorkflow: vi.fn(), refreshWorkflow: vi.fn() }
   const page = fakePage(1)
   let path: AbsolutePath = environment
+  const board = { state: { readWorkflow: createWorkflowReader(), serially: createSerially() }, watch } as never
+  const registry = { environmentOf: () => ({ path, name: 'env' }), environmentPages: () => [] } as never
+  const log = { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() }
+  const scopes = createConnectionScopes(() => {})
+  // Der Dienst über den echten Auflöser (workflow-board/76); offen ist, was das Fenster zeigt.
+  const imports = importParts(environmentFiles, {
+    ...{ board, registry, log, markdownSource, importPlanner },
+    boardConfig: jsonBoardConfig(appData),
+    appFiles: { file: (...parts: string[]) => join(environment, '..', 'profil', ...parts) as AbsolutePath }
+  })
+  const services = servicesWithImport(imports, () => [path])
   const route = routeHarness((router) =>
     routeWorkflowImport(router, {
-      markdownSource,
-      importPlanner,
-      system: { dialog: { chooseFolder: async () => chosen() } },
-      files: environmentFiles,
-      board: { state: { readWorkflow: createWorkflowReader(), serially: createSerially() }, watch } as never,
-      reviewProfile: jsonReviews(appData),
-      boardConfig: jsonBoardConfig(appData),
-      appFiles: { file: (...parts: string[]) => join(environment, '..', 'profil', ...parts) as AbsolutePath },
-      registry: { environmentOf: () => ({ path, name: 'env' }), environmentPages: () => [] } as never,
-      log: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
-      scopes: createConnectionScopes(() => {}),
-      platform: { id: process.platform === 'win32' ? 'win32' : 'linux' }
+      ...{ services, board, registry, log, scopes },
+      system: { dialog: { chooseFolder: async () => chosen() } }
     })
   )
   return {

@@ -33,6 +33,7 @@ export const extensions: ExtensionMessages = {
   revokeTrust: 'Revoke trust',
   trustFailed: 'Could not save trust',
   revokeHint: 'Revoking reloads the window. Minimap asks first if anything is unsaved.',
+  revokeUserHint: 'Revoking reloads all windows. Minimap asks first if anything is unsaved.',
   revokeFailed: 'Could not revoke trust. The extensions keep running.',
   codeStays: 'Loaded code keeps running until the window reloads.',
   reloadWindow: 'Reload window',
@@ -54,6 +55,8 @@ export const extensions: ExtensionMessages = {
   },
   trustDialog: {
     title: (folder: string) => `Trust extensions from “${folder}”?`,
+    userTitle: 'Trust extensions for all folders?',
+    userOrigin: 'From your user data. Trust applies in every folder you open.',
     retitle: 'Trust changed extensions?',
     change: { new: 'new', changed: 'changed' },
     parts: { files: 'files only', renderer: 'Interface', main: 'Interface and Node' },

@@ -12,18 +12,24 @@
  * `doorVariables` nennt ihre Adresse für die Sessions, die Minimap startet, neben ihrem Token je Session;
  * `agentDoor` ihren Zustand für die Einstellungen, jeden Wechsel bekommen alle Fenster.
  *
+ * Das Journal der Erteilungen (agenten-zugriff/45) ist hier eines für das Register, die Einstellung und die Client-Tokens.
+ *
  * Heraus gehen die Client-Tokens (für ihre Route, Ticket 15b, und den E2E-Einstieg) und das Tor.
  */
 import * as v from 'valibot'
 import {
   createCallerOf,
   operationsOfRun,
+  createAccessRequests,
   createClientTokens,
+  createGrantJournal,
   createTokenDesk,
   holderId,
   holderNameOf,
+  type AccessRequests,
   type AgentApiGate,
   type ClientTokens,
+  type OpensEnvironment,
   type SessionTokens
 } from '../agent-api'
 import type { McpEndpoint } from '../mcp-endpoint'
@@ -31,8 +37,10 @@ import type { AgentDoorHost } from '../ports/agent-api-door'
 import { absolutePathSchema, type AbsolutePath } from '../../shared/brands'
 import type { AutopilotProposals } from '../ports/autopilot-proposals'
 import type { AgentDoorState } from '../../shared/agent-api/door-state'
+import type { EnvironmentOpener } from '../environment'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { ClientTokenFile } from '../ports/client-tokens'
+import type { GrantJournalFile } from '../ports/grant-journal'
 import type { Logger } from '../ports/logger'
 import type { WindowRegistry } from '../ports/window-registry'
 import { publish } from '../page/publish'
@@ -45,7 +53,7 @@ import { composeAgentApi, gateWhileOn, minimapSwitch } from './agent-api-parts'
 import { composeAgentDoor } from './agent-door-parts'
 
 type ShowParts = Parameters<typeof composeAgentApi>[0]['show']
-type AccessSources = Omit<Parameters<typeof composeAccess>[0], 'nameOf' | 'clientsIn'> & {
+type AccessSources = Omit<Parameters<typeof composeAccess>[0], 'nameOf' | 'clientsIn' | 'journal'> & {
   files: ShowParts['files'] & Pick<EnvironmentFiles, 'folderAt'>
 }
 
@@ -53,6 +61,11 @@ interface AgentApiSources {
   endpoint: Pick<McpEndpoint, 'mount'>
   sessionTokens: Pick<SessionTokens, 'recognize' | 'ended'>
   clientTokenFile: ClientTokenFile
+  /**
+   * Die Dateien des Journals der Erteilungen (agenten-zugriff/45). Ohne Fenster (`minimap autopilot`) keine: Dort kann
+   * niemand erteilen, und es schreibt nur der eine Kern des Profils.
+   */
+  grantJournalFile?: GrantJournalFile | undefined
   /** Der Pfad in kanonischer Form (`AppParts.canonicalPath`): So speichert auch das Fenster den Ordner eines Tokens. */
   canonicalPath(path: string): Promise<string | undefined>
   views: Parameters<typeof composeAgentApi>[0]['views']
@@ -60,10 +73,18 @@ interface AgentApiSources {
   ecsModel: Parameters<typeof composeAgentApi>[0]['ecsModel']
   /** Der Weg einer Aktion des Steuerns zu einem Fenster (`AppWindows.steering`, agenten-zugriff/10). */
   steering: ShowParts['steering']
-  /** Fassung der App und ob ein Fenster offen ist, für `core.status` (agenten-zugriff/34). */
-  core: Pick<Parameters<typeof composeAgentApi>[0]['core'], 'appVersion' | 'windowOpen'>
-  /** Das Board ohne Fenster für `board.*` (workflow-board/67). */
-  board: Parameters<typeof composeAgentApi>[0]['board']
+  /** Was ein Fenster vor und nach einer Aufnahme zeigt (`AppWindows.shownFiles`, agenten-zugriff/65). */
+  shownFiles?: Parameters<typeof composeAgentApi>[0]['shownFiles']
+  /** Fassung der App, Fenster und offene Umgebungen, für `core.status` (agenten-zugriff/34, 47). */
+  core: Pick<Parameters<typeof composeAgentApi>[0]['core'], 'appVersion' | 'windowOpen' | 'openEnvironments'>
+  /**
+   * Öffnet den Ordner eines Client-Tokens ohne Fenster (`EnvironmentOpener.openWithoutWindow`); nur bei `minimap serve`.
+   * Mit Fenstern öffnet ihn der Nutzer, und ein Aufruf antwortet auch ohne.
+   */
+  openWithoutWindow?: EnvironmentOpener['openWithoutWindow']
+  /** Die Dienste je Umgebung (agenten-zugriff/54). */
+  services: Parameters<typeof composeAgentApi>[0]['services']
+  boardRoot: Parameters<typeof composeAgentApi>[0]['boardRoot']
   log: Pick<Logger, 'error'>
   /**
    * Die lokale Tür (`AppParts.agentDoorHost`) und der Ordner der Nutzerdaten, in dem ihre Datei liegt. Ohne Fenster
@@ -97,13 +118,13 @@ function announced(
   }
   return {
     ...clients,
-    async create(name, environment) {
-      const created = await clients.create(name, environment)
+    async create(name, environment, way) {
+      const created = await clients.create(name, environment, way)
       changed()
       return created
     },
-    async revoke(clientId) {
-      const revoked = await clients.revoke(clientId)
+    async revoke(clientId, way) {
+      const revoked = await clients.revoke(clientId, way)
       access.forgetClient(clientId)
       changed()
       return revoked
@@ -123,19 +144,26 @@ export function composeAgentApiWiring(
   /** Die Operationen, die ein eigener Lauf in dieser Umgebung jetzt hat; mit ausgeschaltetem Schalter keine. */
   operationsIn(environment: AbsolutePath): readonly string[]
   agentDoor: { state(): AgentDoorState }
+  /** Die offenen Anfragen für das Terminal von `minimap serve` (agenten-zugriff/46); nie für die Tür. */
+  accessRequests(): AccessRequests
 } {
+  const platform = pathPlatformFor(sources.platform)
+  const now = () => Date.now()
+  const journalFile = api.grantJournalFile
+  const journal = journalFile && createGrantJournal({ file: journalFile, now, platform, log: api.log })
   // `access` steht erst nach dem Register; widerrufen wird ein Token frühestens aus der Oberfläche.
   const clients = createClientTokens({
     file: api.clientTokenFile,
     endAllOf: (holder) => composed.access.endAllOf(holder),
-    now: () => Date.now()
+    now,
+    journal
   })
-  const platform = pathPlatformFor(sources.platform)
   const nameOf = holderNameOf(() => clients.list(), holderId)
   let proposals: AutopilotProposals | undefined
   const composed = composeAccess({
     ...sources,
     nameOf,
+    journal,
     clientsIn: (environment) =>
       clients
         .list()
@@ -153,17 +181,30 @@ export function composeAgentApiWiring(
     return folder.success && (await sources.files.folderAt(folder.output)) ? folder.output : undefined
   }
   const callerOf = createCallerOf({ sessions: api.sessionTokens, clients })
+  const { openWithoutWindow } = api
+  /** Der Ordner kommt nur aus dem Token. Widerrufen, während er geprüft wurde: Er bleibt zu. */
+  const environmentOpen: OpensEnvironment | undefined =
+    openWithoutWindow &&
+    (async (caller) => {
+      if (caller.kind !== 'external') return true
+      const valid = () => clients.list().some(({ clientId }) => clientId === caller.client)
+      return !('reason' in (await openWithoutWindow(caller.environment, valid)))
+    })
   const { gate } = sources.own(
     composeAgentApi({
       endpoint: api.endpoint,
       settings: sources.settings,
       access: composed.access,
       callerOf,
+      environmentOpen,
       operations,
       views: api.views,
       capture: api.capture,
+      shownFiles: api.shownFiles,
       ecsModel: api.ecsModel,
-      board: api.board,
+      services: api.services,
+      boardRoot: api.boardRoot,
+      grants: journal,
       show: { steering: api.steering, files: sources.files, nameOf },
       autopilots: { proposals: () => proposals, nameOf },
       core: { ...api.core, platform, records: () => composed.access.current() }
@@ -198,6 +239,7 @@ export function composeAgentApiWiring(
   return {
     ...composed,
     gate,
+    accessRequests: () => createAccessRequests({ register: composed.access, nameOf }),
     connectProposals: (service) => void (proposals = service),
     clientTokens,
     doorVariables: () => door?.variables() ?? {},

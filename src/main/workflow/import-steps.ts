@@ -1,8 +1,8 @@
 /**
  * Die Schritte von „Anforderungen importieren“ (workflow-board/60, Spec
  * `.scratch/workflow-board/specs/anforderungen-importieren.md`): Quelle öffnen,
- * neu zählen, planen und schreiben. Die Route `workflow-import.*` hält nur die
- * Wahl je Fenster, das Token und „ein Lauf je Umgebung“ und reicht weiter.
+ * neu zählen, planen und schreiben. Der Dienst der Umgebung (`import-service.ts`)
+ * hält die Quelle und „ein Lauf je Umgebung“.
  * Gerechnet wird im Import-Planer (Worker), geschrieben nur über den Datei-Port
  * der Umgebung in deren Basisordner, nie in die Quelle.
  */
@@ -25,7 +25,7 @@ import { importTexts } from './import-texts'
 import { writeImport } from './requirements-import'
 
 /** Was die Schritte brauchen: Datei-Port und Board-Stand der Umgebung, die Quelle und den Planer. */
-type ImportStepParts = Parameters<typeof workflowConfigOf>[0] &
+export type ImportStepParts = Parameters<typeof workflowConfigOf>[0] &
   Parameters<typeof saveImportEpics>[0] & {
     markdownSource: MarkdownSource
     importPlanner: ImportPlanner
