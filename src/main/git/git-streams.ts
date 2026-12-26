@@ -13,7 +13,8 @@ import type { Disposable } from '../ports/disposable'
 import type { GitFiles } from '../ports/git-files'
 import { checkoutSeenBy, type CheckoutLook } from './checkout-watch'
 import type { FollowEnvironment } from './environment-watch'
-import { repositoryView, type RepositoryView } from './repository-view'
+import type { RepositoryView } from '../ports/repository-view'
+import { repositoryView } from './repository-view'
 import type { Worktrees } from './worktree-watch'
 
 interface GitStreamParts {

@@ -29,7 +29,7 @@ import { workingText } from './git-inspect'
 import { displayedPush, firstPublication } from './panel-push'
 import { commitReviewOf, stagedStamp } from './commit-review'
 import { pathRulesFor } from '../platform'
-import type { RepositoryView } from './repository-view'
+import type { RepositoryView } from '../ports/repository-view'
 
 /** So viele Merges liest die Leiste gleichzeitig nach. */
 const PARALLEL_MERGES = 4

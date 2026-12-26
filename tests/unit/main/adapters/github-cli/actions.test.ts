@@ -49,6 +49,26 @@ it('liest Läufe und maskiert die Fehlerausgabe des richtigen Versuchs', async (
   })
   expect(await request(repository, { ...command, op: 'logs' })).toMatchObject({ value: { text: 'token=•••' } })
 })
+it('nennt ohne Netz offline und ohne Anmeldung signed-out, nicht forbidden, auch vor einem Neustart', async () => {
+  for (const [known, reason] of [
+    [true, 'offline'],
+    [undefined, 'signed-out']
+  ] as const) {
+    const request = createGitHubClient(async (args) => (args[0] === 'auth' ? known : undefined)).workflows!
+    expect(await request(repository, { op: 'list', ...identity })).toEqual({ reason })
+    expect(await request(repository, { ...command, op: 'logs' })).toEqual({ reason })
+    expect(await request(repository, { ...command, op: 'rerun' })).toEqual({ reason })
+  }
+})
+it('vergleicht das Konto beim Lesen nur, wenn der Aufrufer eins nennt, und beginnt nach dem Abbruch nichts mehr', async () => {
+  const { request, gh } = setup()
+  const { login: _login, ...anyone } = identity
+  expect(await request(repository, { op: 'list', ...anyone })).toMatchObject({ value: { runs: [current] } })
+  expect(await request(repository, { op: 'list', ...anyone, login: 'Lin' })).toEqual({ reason: 'forbidden' })
+  gh.mockClear()
+  expect(await request(repository, { op: 'list', ...anyone }, AbortSignal.abort())).toHaveProperty('reason')
+  expect(gh).not.toHaveBeenCalled()
+})
 it('verweigert fremde Konten, frühere Versuche und veränderte Köpfe vor dem Start', async () => {
   const { request, gh } = setup()
   for (const changed of [

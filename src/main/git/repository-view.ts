@@ -10,54 +10,10 @@ import { containsPath, type PathPlatform } from '../../shared/path-containment'
 import { pathRulesFor } from '../platform'
 import type { DataFolder, PathCaller } from '../ports/data-folder'
 import type { GitFiles } from '../ports/git-files'
-
-/** Eine Datei, wie Git sie nennt: relativ zum obersten Ordner, bei Umbenennung mit dem alten Namen. */
-interface NamedFile {
-  path: string
-  from?: string | null
-}
-
-/** Lässt aus einer Liste weg, was für den Aufrufer zu ist, unter jedem Namen; in derselben Folge. */
-export type OpenRows = <T extends NamedFile>(files: readonly T[]) => Promise<T[]>
-
-/** Was der Aufrufer in einem Checkout des Repositorys sieht (git/12): im Hauptordner oder in einem Worktree. */
-interface CheckoutView {
-  /** Ist diese Datei zu? `path`, wie Git sie in diesem Checkout nennt. */
-  shut(path: string): Promise<boolean>
-  /**
-   * Nur Zeilen, deren Diff für ihn offen ist: Auch eine Datei fehlt, die im anderen Stand ein Ordner mit etwas
-   * Gesperrtem war, denn Git zeigte ihn mit.
-   */
-  open: OpenRows
-}
-
-export interface RepositoryView {
-  /** Sieht der Aufrufer alles? Dann ist nichts zu fragen und nichts wegzulassen. */
-  readonly whole: boolean
-  /** Ist diese Datei zu? `path` relativ zum obersten Ordner des Checkouts. */
-  shut(path: string): Promise<boolean>
-  /** Ist dieser Eintrag der Umgebung zu? `entry` relativ zu ihr, auch wenn sie nur ein Unterordner des Repositorys ist. */
-  shutEntry(entry: string): Promise<boolean>
-  /** Ist dieser Ordner zu, etwa der eines Worktrees? Voller Pfad. */
-  shutFolder(folder: string): Promise<boolean>
-  /** Nur die Dateien, die offen sind, unter jedem ihrer Namen; in derselben Folge. */
-  open: OpenRows
-  /** Die Sicht auf den Worktree in `folder`, mit `null` auf den Hauptordner; `undefined`, wenn der Ordner zu ist. */
-  at(folder: string | null): Promise<CheckoutView | undefined>
-}
+import { WHOLE_REPOSITORY, type CheckoutView, type NamedFile, type RepositoryView } from '../ports/repository-view'
 
 /** So viele Dateien prüft die Sicht zugleich; ein Verzeichnisbaum nennt Zehntausende. */
 const AT_ONCE = 64
-
-const never = async (): Promise<boolean> => false
-const everything: CheckoutView = { shut: never, open: async (files) => [...files] }
-export const WHOLE_REPOSITORY: RepositoryView = {
-  whole: true,
-  ...everything,
-  shutEntry: never,
-  shutFolder: never,
-  at: async () => everything
-}
 
 /** Lässt die Dateien weg, von denen ein Name zu ist. */
 async function openOf<T extends NamedFile>(files: readonly T[], shut: RepositoryView['shut']): Promise<T[]> {

@@ -35,7 +35,7 @@ export function createGitHubClient(
       const login = await loginOf(until(gh, signal))
       return login ? { value: { login } } : { reason: 'forbidden' }
     },
-    workflows: (repository, input) => workflows(gh, repository, input),
+    workflows: (repository, input, signal) => workflows(until(gh, signal), repository, input),
     login: () => loginOf(gh),
     remotePulls: (url, base) => remotePulls(url, base, gh),
     nativeAction: (status, input, baseHash, allowed) => githubAction(gh, status, input, baseHash, allowed),

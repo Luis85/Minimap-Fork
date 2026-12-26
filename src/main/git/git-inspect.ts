@@ -10,7 +10,7 @@ import { entryInside, isRelativeInside } from '../../shared/path-containment'
 import { pathRulesFor } from '../platform'
 import { remoteAddress } from './administration'
 import { inCheckout, outside, reasonOf, viewOf, type Answer, type GitBarSources } from './git-bar-sources'
-import type { RepositoryView } from './repository-view'
+import type { RepositoryView } from '../ports/repository-view'
 
 type InspectionText = { text: string; truncated: boolean; entry?: string }
 
