@@ -50,7 +50,8 @@ export const agentCli: Messages['agentCli'] = {
   },
   reasons: {
     'access-pending': 'access requested: open the project in Minimap and answer there under "Grant access"',
-    'access-expired': 'access expired, the next call asks for it again',
+    'access-expired':
+      'access expired: open the project in Minimap and answer there under "Grant access"; if nothing is there, call again',
     'out-failed': 'image not written',
     'app-not-running': 'Minimap is not running, start it with "minimap serve"',
     'app-not-found': 'app program not found',

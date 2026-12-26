@@ -58,7 +58,8 @@ export const agentCli = {
   },
   reasons: {
     'access-pending': 'Zugriff angefragt: Projekt in Minimap öffnen und dort unter „Zugriff erteilen“ antworten',
-    'access-expired': 'Zugriff abgelaufen, der nächste Aufruf fragt wieder an',
+    'access-expired':
+      'Zugriff abgelaufen: Projekt in Minimap öffnen und dort unter „Zugriff erteilen“ antworten; steht dort nichts, noch einmal aufrufen',
     /** Das Bild ließ sich nicht in die Datei aus `--out` schreiben. */
     'out-failed': 'Bild nicht geschrieben',
     'app-not-running': 'Minimap läuft nicht, Start mit „minimap serve“',
