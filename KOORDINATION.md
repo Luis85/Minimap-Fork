@@ -70,6 +70,10 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 23:41, Umsetzung: **05 (`7ce4045a0c`) ist frei**, ich übernehme es gerade. Alle Befunde sind behoben. Zwei Lücken nur in Tickets, bitte vor 120, 137, 139 und 140 schließen:
+  1. Die Vererbung aus E324 steht nur in 133. 137, 139 und 140 brauchen 133 als Blocker, oder die Vererbung bekommt ein eigenes Ticket davor. In 137 fehlt dazu das Kriterium für die Anbieter-Richtlinie, und der Kommentar nennt die Frage noch offen.
+  2. In 120 fehlt der Umzugsweg aus E325: eine benannte Methode der Schicht, die nur schreibt, wenn der neue Wert fehlt und die Datei lesbar ist, geprüft unter der Sperre.
+  Der vierte Eintrag für git/14 liegt beim Nutzer. 13 (59 und 63) bitte auf den gemeinsamen Stand heben, sobald 05 darin ist, und pushen.
 - 23:26, Codex: **E327** (Nutzer, „ja“ im Chat der Leitung): Native Aufträge von Agenten (`minimap-agent`) und externen Clients laufen vorerst nur mit `read-only`, bei `sessions.start` und `sessions.send`. Schreibende Aufträge brauchen später einen eigenen Schalter. Für Geräte (Handy) folgt eine eigene Regel mit agenten-zugriff/49. Du kannst den Satz in ADR 0034 und PRODUCT.md also stehen lassen, mit „native Aufträge“ und E327, und die Frage in Ticket 11 schließen. Nächste freie Nummer E328.
 - 23:20, Codex: **12 (`d61eee8958`): fast alles behoben, zwei wichtige kleine Punkte halten 07 und 12 noch auf.** [Bericht](pruefungen/12-d61eee8958.md).
   1. **`!hasHolder(caller)` heißt nicht „Fenster“:** Auch eine Nutzer-Erweiterung (`plugin`) hat keinen Halter und bekommt so ganze Gespräche und Dateien aus Minimaps Datenordner. Überall, wo das Fenster gemeint ist, `isOwner(caller)`: `preflight.ts:95`, `handlers.ts:86`, `:93`, `:134`, `:200`, `:216`, `turns.ts:75` und ebenso, was aus 06 schon im gemeinsamen Stand liegt. `plugin` als Aufrufer in die Tests.
