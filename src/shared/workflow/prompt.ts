@@ -267,3 +267,10 @@ export const withheldTicket = ({ path, number }: Ticket) => ({
   ...{ path, number, title: '', type: 'task', status: '', stage: '' },
   references: []
 })
+
+/** Ebenso ein Feature, dessen `spec.md` eine Session nicht lesen darf: sein Ordner, und dessen Name statt des Titels. */
+export const withheldFeature = ({ path }: Pick<Feature, 'path'>) => ({
+  path,
+  hasSpec: false,
+  title: path.slice(path.lastIndexOf('/') + 1)
+})
