@@ -15,7 +15,7 @@
  *
  * Den Haupt-Teil (`main` im Manifest) startet der Erweiterungs-Host-Prozess (erweiterungen/12): `mainParts` gibt ihm
  * den Code der bereiten aus den Nutzerdaten und den vertrauten aus den Ordnern, dort nur Bytes mit dem Hash der Lesung.
- * Wessen `uses` eine mit `reserved-id` ausgefallene Kennung nennt (`lackedBy`), kann nie laufen: ohne Haupt-Teil und
+ * Wessen `uses` eine ausgefallene, spät vergebene Kennung nennt (`lackedBy`), kann nie laufen: ohne Haupt-Teil und
  * ohne Einträge im Menü (oberflaechen-architektur/26); das Fenster zeigt sie als „braucht X“.
  * Im abgesicherten Start (`safeMode`, Q23) läuft von Nutzern nichts: Die Liste zeigt sie als `safe-mode`, das Protokoll
  * liefert ihre Dateien nicht, und es gibt keinen Haupt-Teil.
@@ -123,7 +123,7 @@ export interface UserExtensions {
   /**
    * Die bereiten Manifeste für ein Fenster mit dem Ordner `environment` (erweiterungen/28): Nutzerdaten, dann der
    * vertraute Ordner, in der Folge der Liste; ohne Ordner nur die Nutzerdaten. Eine `id` beider zählt einmal (Q16).
-   * Ohne die, deren `uses` eine mit `reserved-id` ausgefallene Kennung nennt.
+   * Ohne die, deren `uses` eine ausgefallene, spät vergebene Kennung nennt (`lackedBy`).
    */
   shownManifests(environment?: AbsolutePath): ExtensionManifest[]
   /** Meldet das Ende jeder Lesung, jedes Vertrauen, Zurücknehmen und Vergessen eines Ordners (Menü, erweiterungen/28). */
@@ -362,7 +362,7 @@ type Served = ExtensionContent & {
   readonly exempt?: boolean
 } & Lacking
 
-/** Ob ihr `uses` eine Kennung nennt, die mit `reserved-id` ausfiel (`lackedBy`): Dann startet sie nicht (Q22). */
+/** Ob ihr `uses` eine spät vergebene Kennung nennt, die ausfiel (`lackedBy`): Dann startet sie nicht (Q22). */
 interface Lacking {
   readonly lacking: boolean
 }

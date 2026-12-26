@@ -38,7 +38,7 @@ describe('Kernbereiche als feste Kern-Erweiterungen (oberflaechen-architektur/26
   it('die festen sind Git und die fünfzehn Kernbereiche, nach den schon bestehenden Erweiterungen', () => {
     const fixed = list.filter((plugin) => plugin.switch === 'fixed').map(({ id }) => id)
     expect(fixed).toEqual(['git', ...Object.keys(NAMES)])
-    expect(list.slice(-HULLS.length).map(({ id }) => id)).toEqual(HULLS)
+    expect(list.slice(-Object.keys(NAMES).length).map(({ id }) => id)).toEqual(Object.keys(NAMES))
   })
 
   it('ihre Kennungen gelten als spät vergeben (`lackedBy`)', () => {

@@ -93,6 +93,14 @@ describe('uses auf eine Kennung, die mit reserved-id ausfiel (Q22)', () => {
     expect(await started()).toEqual({ host: ['frei'], menu: ['frei.los'] })
   })
 
+  it('ist ihr Manifest kaputt oder fehlt es, startet auch nicht, wer sie nutzt (RAHMEN26-4)', async () => {
+    await extension(users, 'board')
+    await writeFile(join(users, 'board', 'extension.json'), '{ kaputt')
+    await extension(users, 'direkt', ['board'])
+    await extension(users, 'frei')
+    expect(await started()).toEqual({ host: ['frei'], menu: ['frei.los'] })
+  })
+
   it('beide im vertrauten Ordner: dort genauso', async () => {
     await extension(inFolder(), 'board')
     await extension(inFolder(), 'direkt', ['board'])

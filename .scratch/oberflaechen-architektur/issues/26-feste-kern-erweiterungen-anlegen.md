@@ -78,3 +78,7 @@ Ausnahmen von der Testregel, vom Nutzer am 25.12.2026 bestätigt:
   - **Vorlesetext (Entscheidung 137):** Die Überschrift heißt für Vorleseprogramme jetzt „Immer an 16“, bei einem Fehlschlag „Immer an 16 · 1 fehlgeschlagen“. Gemessen in Chromium (Accessibility-Baum, alt gegen neu): vorher „Immer an16“ und der Fehlschlag gar nicht; Lage der Zahl und des Fehlschlags auf den Pixel gleich. Das neue Wort sagt `aria-live` an, statt `role="status"`, das nicht zum Namen zählte.
   - **Geänderte Erwartung im Bestand:** `tests/unit/renderer/src/components/settings/SettingsExtensionsGroup.test.ts`, Zeile 38: `'Immer an 16'` statt `'Immer an16'` (Entscheidung 137).
   - **Kriterium 5, Probe „Entfernen“:** auf `eb4069828` auch für `terminal`, `explorer` und `accounts` grün, damit für alle 15.
+- 2026-12-26, Nacharbeit zum Review (RAHMEN26-4 bis 6):
+  - **RAHMEN26-4:** Ist die Nutzer-Erweiterung mit einer der 15 Kennungen defekt (kaputtes oder fehlendes Manifest, falsche `id`), steht auch dann als „braucht X“, wer sie nutzt. `lackedBy` zählt jeden Grund, nicht nur `reserved-id`. `docs/breaking-changes.md` sagt jetzt, dass eine Erweiterung ohne ihr Gegenstück neu startet.
+  - **RAHMEN26-5:** `fixed-areas.test.ts` vergleicht das Ende der Liste mit allen 15 Namen statt mit den Hüllen; so zieht jeder Bereich um, ohne diese Erwartung zu ändern.
+  - **RAHMEN26-6:** Die README des Clickdummys sagt, dass `#eingeklappt` und `#gruppe` der Entwurf ohne Dreieck sind.

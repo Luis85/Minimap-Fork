@@ -5,6 +5,7 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { contract } from '@src/shared/contract'
+import type { OutputOf } from '@src/shared/contract/define'
 import type { ExtensionPlace } from '@src/shared/extension-api/discover'
 import { useUserExtensionsStore } from '@src/renderer/src/stores/user-extensions'
 import { probeManifest } from '@tests/support/user-probe'
@@ -33,7 +34,7 @@ const reserved = (id: string, place: ExtensionPlace) => ({
   manifest: manifest(id)
 })
 
-async function loaded(list: readonly (ReturnType<typeof ready> | ReturnType<typeof reserved>)[]) {
+async function loaded(list: OutputOf<typeof contract.userExtensions.list>) {
   fakeApi().answer(contract.userExtensions.list, () => [...list])
   const store = useUserExtensionsStore()
   await store.load()
@@ -57,6 +58,17 @@ describe('uses auf eine Kennung, die mit reserved-id ausfiel, im Fenster (Q22)',
     expect(store.actions('de')).toEqual([])
     expect(await store.run('dep', 'los')).toEqual({ reason: 'not-running' })
     expect(loadBundle).not.toHaveBeenCalled()
+  })
+
+  it('ist ihr Manifest kaputt, ebenso „braucht board“ (RAHMEN26-4)', async () => {
+    const broken = {
+      id: 'board',
+      place: 'user' as const,
+      state: { kind: 'failed' as const, reason: 'invalid-manifest' as const }
+    }
+    const store = await loaded([broken, ready('dep', 'user', ['board'])])
+    expect(store.entries('de').map(({ state }) => state.kind)).toEqual(['failed', 'needs'])
+    expect([...store.running]).toEqual([])
   })
 
   it('fiel sie im Ordner aus, läuft eine der Nutzerdaten weiter mit der Kern-Erweiterung', async () => {
