@@ -1,7 +1,7 @@
 /**
  * Die Gespräche der Prüfung eines Tickets lesen (erweiterungen/27): Journal der Notizen des Workflows plus die
  * Verknüpfungen, die die Fähigkeit `review-threads` liefert. Wer fragt, kommt als `ReviewReader`,
- * nie als Fenster oder Verbindung; die Fensterrouten bauen ihn mit `reviewReader` (`src/main/ipc/routes/window.ts`). Senden und
+ * nie als Fenster oder Verbindung; die Fensterrouten bauen ihn mit `reviewReader` (`src/main/ipc/routes/review-reader.ts`). Senden und
  * Verwerfen gehören dem Anbieter; der Workflow kennt keinen.
  */
 import type { AbsolutePath } from '../../shared/brands'

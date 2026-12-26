@@ -20,7 +20,7 @@ import type { ReviewProfile } from '../../ports/review-profile'
 import type { Connection } from '../../ports/connection'
 import type { WindowRegistry } from '../../ports/window-registry'
 import { createReviewNotes, createSerially, reviewBinding, type ReviewThreadsMain } from '../../workflow'
-import { reviewReader } from './window'
+import { reviewReader } from './review-reader'
 
 type Post = (input: NewChatInput | SendChatMessage, sender: Connection) => Promise<ChatWriteResult>
 const unavailable = { reason: 'unavailable' } as const

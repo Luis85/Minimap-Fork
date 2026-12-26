@@ -4,7 +4,7 @@ import type { WindowConnection } from '../../ports/connection'
 import type { NoService } from '../../ports/environment-services'
 import { boardWriteOf, verifiedQuick, type createReviewNotes, type createSerially } from '../../workflow'
 import { windowServices } from './agent-operations'
-import { reviewReaderIn } from './window'
+import { reviewReaderIn } from './review-reader'
 import type { WorkflowParts } from './workflow'
 
 const confirm = { reason: 'confirm' } as const

@@ -33,7 +33,7 @@ import type { WindowRegistry } from '../../ports/window-registry'
 import { inboxViewRoutes } from './inbox-view'
 import { createReviewThreads } from '../../workflow'
 import { inboxReviewRoutes, inboxReviewThreads } from './inbox-review'
-import { reviewReader } from './window'
+import { reviewReader } from './review-reader'
 import type { AppRouter } from '../sender'
 
 export function routeInbox(
