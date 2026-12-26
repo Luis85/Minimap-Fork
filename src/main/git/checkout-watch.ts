@@ -29,7 +29,7 @@ import type { ScopeOf } from '../page/connection-scope'
 import type { GitCli } from '../ports/git-cli'
 import type { GitFiles } from '../ports/git-files'
 import type { Connection } from '../ports/connection'
-import { createEnvironmentWatch, type EnvironmentWatcher } from './environment-watch'
+import { createEnvironmentWatch, type EnvironmentWatcher, type FollowEnvironment } from './environment-watch'
 import { createNextLooks } from './next-look'
 import type { OpenRows } from './repository-view'
 
@@ -40,19 +40,26 @@ const CHECK_MS = 2_000
 export interface CheckoutSources {
   cli: Pick<GitCli, 'version' | 'status'>
   files: Pick<GitFiles, 'kind' | 'readText'>
-  /** Lässt weg, was für den Aufrufer zu ist (git/12): Es zählt dann auch nicht mit. */
-  open?: OpenRows
 }
 
-/** Die Zahlen ohne die Dateien, die für den Aufrufer zu sind. */
-async function countsFor(output: string, open: OpenRows | undefined) {
-  const counts = parseCheckoutStatus(output)
-  if (!counts || !open) return counts
+/** Was ein Blick fand. */
+export interface CheckoutLook {
+  status: CheckoutStatus
+  facts: CheckoutFacts | null
+  /** Die Ausgabe von `git status`, aus der beides stammt. */
+  output: string
+}
+
+/**
+ * Der Zustand eines Blicks ohne die Dateien, die für den Aufrufer zu sind (git/12): Sie zählen nicht mit. Aus derselben
+ * Ausgabe, ohne ein zweites `git status`: Das könnte scheitern oder etwas anderes sehen als der Wächter.
+ */
+export async function checkoutSeenBy({ status, output }: CheckoutLook, open: OpenRows): Promise<CheckoutStatus | null> {
   const listed = uncommittedOf(output)
-  if (!listed) return undefined
+  if (!listed) return null
   const seen = await open(listed.files)
   const conflicts = seen.filter(({ change }) => change === 'conflict').length
-  return { ...counts, changes: seen.length - conflicts, conflicts }
+  return { ...status, changes: seen.length - conflicts, conflicts }
 }
 
 /** Reicht das `git` im PATH? Fehlt es oder ist es zu alt, nein. */
@@ -96,15 +103,15 @@ const sameSet = (a: ReadonlySet<string>, b: ReadonlySet<string>): boolean =>
  */
 export async function readCheckoutLook(
   start: string,
-  { cli, files, open }: CheckoutSources,
+  { cli, files }: CheckoutSources,
   paths: path.PlatformPath = path
-): Promise<{ status: CheckoutStatus; facts: CheckoutFacts | null } | null> {
+): Promise<CheckoutLook | null> {
   const gitDir = (await locateGit(start, files, paths).catch(() => undefined))?.gitDir
   if (!gitDir) return null
   const before = await markersIn(gitDir, files, paths)
   const run = await cli.status(start)
   if ('reason' in run || run.exitCode !== 0) return null
-  const counts = await countsFor(run.stdout, open)
+  const counts = parseCheckoutStatus(run.stdout)
   if (!counts) return null
   const present = await markersIn(gitDir, files, paths)
   const status = { ...counts, operation: operationFrom(present) }
@@ -116,7 +123,7 @@ export async function readCheckoutLook(
     status: statusWordOf(status),
     upstream: upstreamWordOf(status)
   }
-  return { status, facts: facts ?? null }
+  return { status, facts: facts ?? null, output: run.stdout }
 }
 
 /** Wer erfährt, was jeder Blick fand, auch ohne Änderung für die Statusleiste: die Ereignisse `git.*`. */
@@ -137,7 +144,7 @@ export function watchCheckout(
   /** Ein Blick fand nichts Neues (`next-look.ts`). */
   unchanged: () => void = () => undefined,
   /** Was jeder Blick fand, auch ein neuer Commit auf sauberem Stand, den die Statusleiste nicht zeigt. */
-  seen: (facts: CheckoutFacts | null) => void = () => undefined
+  seen: (facts: CheckoutFacts | null, look: CheckoutLook | null) => void = () => undefined
 ): EnvironmentWatcher {
   let closed = false
   let checking = false
@@ -146,7 +153,7 @@ export function watchCheckout(
     poller = poll<CheckoutStatus | null>({
       async look() {
         const look = await readCheckoutLook(environmentPath, sources)
-        if (!closed) seen(look?.facts ?? null)
+        if (!closed) seen(look?.facts ?? null, look)
         return look?.status ?? null
       },
       same: sameCheckout,
@@ -185,12 +192,18 @@ export function watchCheckout(
 /** Der Zustand des Checkouts je Umgebung: Der Zusammenbau baut das einmal, so teilen zwei Zusammenbauten keinen Teil (architecture/99). */
 export function createCheckoutWatch(sources: CheckoutSources, observer?: CheckoutObserver) {
   const looks = createNextLooks('checkout')
-  const checkouts = createEnvironmentWatch<CheckoutStatus | null>((environment, show) => {
+  const checkouts = createEnvironmentWatch<CheckoutLook | null>((environment, looked) => {
     const observation = observer?.open(environment)
     const watch = watchCheckout(
-      ...([environment, show, sources, CHECK_MS] as const),
+      environment,
+      // Ohne nutzbares Git gibt es keinen Blick; jeden anderen Stand meldet schon der Blick selbst.
+      (status) => (status ? undefined : looked(null)),
+      ...([sources, CHECK_MS] as const),
       () => looks.unchanged(environment),
-      (facts) => observation?.seen(facts)
+      (facts, look) => {
+        observation?.seen(facts)
+        looked(look)
+      }
     )
     return {
       now: watch.now,
@@ -200,12 +213,27 @@ export function createCheckoutWatch(sources: CheckoutSources, observer?: Checkou
       }
     }
   })
+  /** Nur was sich am Zustand ändert, je Zuhörer. */
+  const follow: FollowEnvironment<CheckoutStatus | null> = (environment, seen = () => undefined) => {
+    let last: { status: CheckoutStatus | null } | undefined
+    return checkouts.follow(environment, (look) => {
+      const status = look?.status ?? null
+      if (last && sameCheckout(last.status, status)) return
+      last = { status }
+      seen(status)
+    })
+  }
   return {
     /**
      * Folgt dem Checkout der Umgebung: erst der Stand, danach jede Änderung. Auch eine offene Umgebung ohne Fenster folgt
      * ihm (workflow-board/77), damit der Beobachter erfährt, was sich tut; es gibt nie zwei Abfragen.
      */
-    follow: checkouts.follow,
+    follow,
+    /**
+     * Jeder Blick, auch einer ohne Änderung an den Zahlen (git/12): Für einen Aufrufer, der nicht jede Datei sieht, kann
+     * sich dann doch etwas getan haben.
+     */
+    followLooks: checkouts.follow,
     /** Der Zustand der Umgebung gilt nicht mehr, etwa nach einem Wechsel des Branches: gleich nachsehen. */
     refreshGitCheckout: checkouts.now,
     /** Die Installation von Git ist eine andere: Alle Wächter sehen gleich nach. */

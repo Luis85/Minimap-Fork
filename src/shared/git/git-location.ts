@@ -34,21 +34,37 @@ interface GitLocation {
  */
 export const gitdirTarget = (text: string): string | undefined => /^gitdir:[ \t]*(.+?)[ \t\r]*$/m.exec(text)?.[1]
 
-/** Der nächste Ordner mit `.git`, wie bei VS Code von unten nach oben gesucht. */
-export async function locateGit(start: string, files: GitFacts, paths: GitPaths): Promise<GitLocation | undefined> {
+/** Der nächste Ordner mit `.git` und dessen Art, wie bei VS Code von unten nach oben gesucht. */
+async function nearestDotGit(start: string, files: Pick<GitFacts, 'kind'>, paths: GitPaths) {
   for (let folder = start; ;) {
     const dotGit = paths.join(folder, '.git')
     const kind = await files.kind(dotGit)
-    if (kind === 'directory') return { folder, gitDir: dotGit }
-    if (kind === 'file') {
-      // Worktree oder Submodul: „gitdir: <Pfad>“, auch relativ zu diesem Ordner.
-      const target = gitdirTarget((await files.readText(dotGit)) ?? '')
-      return { folder, gitDir: target ? paths.resolve(folder, target) : undefined }
-    }
+    if (kind !== undefined) return { folder, dotGit, kind }
     const parent = paths.dirname(folder)
     if (parent === folder) return undefined
     folder = parent
   }
+}
+
+/**
+ * Der oberste Ordner des Checkouts, zu dem `start` gehört: Ab ihm nennt Git die Pfade seiner Listen, auch wenn es in
+ * einem Unterordner läuft. Wer einen solchen Pfad zurückgibt, startet Git hier.
+ */
+export const checkoutFolderOf = async (
+  start: string,
+  files: Pick<GitFacts, 'kind'>,
+  paths: GitPaths
+): Promise<string | undefined> => (await nearestDotGit(start, files, paths))?.folder
+
+/** Der nächste Ordner mit `.git` und der Git-Ordner, auf den es zeigt. */
+export async function locateGit(start: string, files: GitFacts, paths: GitPaths): Promise<GitLocation | undefined> {
+  const found = await nearestDotGit(start, files, paths)
+  if (!found) return undefined
+  const { folder, dotGit, kind } = found
+  if (kind === 'directory') return { folder, gitDir: dotGit }
+  // Worktree oder Submodul: „gitdir: <Pfad>“, auch relativ zu diesem Ordner.
+  const target = gitdirTarget((await files.readText(dotGit)) ?? '')
+  return { folder, gitDir: target ? paths.resolve(folder, target) : undefined }
 }
 
 /**

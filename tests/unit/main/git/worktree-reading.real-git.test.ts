@@ -119,3 +119,36 @@ it('ein fehlender Worktree steht in der Vorschau der Einträge, für den Agenten
   expect(await owner.removeEntriesPreview()).toMatchObject({ entries: [{ branch: 'neben' }, { branch: 'zu' }] })
   expect(await agent.details(shut)).toEqual(outside)
 })
+
+it('ist die Umgebung ein Unterordner, gehört zu jeder genannten Datei des Hauptordners ihr Diff', async () => {
+  const { repo, cli, git } = await realGitRepo()
+  const environment = absolutePath(join(repo, 'sub'))
+  await mkdir(join(repo, 'sub'))
+  for (const file of ['sub/x.txt', 'sub/alt.txt', 'oben.txt']) await writeFile(join(repo, file), 'vorher\nbleibt\n')
+  await git('add', '.')
+  await git('-c', 'user.name=Ada', '-c', 'user.email=ada@example.invalid', 'commit', '-qm', 'Erster')
+  for (const file of ['sub/x.txt', 'sub/neu.txt', 'oben.txt']) await writeFile(join(repo, file), 'nachher\n')
+  await git('mv', 'sub/alt.txt', 'sub/jetzt.txt')
+  const { worktreeReading } = worktreeReadings({ cli, files: nodeGitFiles, platform: pathPlatform })
+  for (const [kind, names] of [
+    ['external', ['sub/jetzt.txt', 'sub/neu.txt', 'sub/x.txt']],
+    ['owner', ['oben.txt', 'sub/jetzt.txt', 'sub/neu.txt', 'sub/x.txt']]
+  ] as const) {
+    const reading = worktreeReading(environment, { kind } as PathCaller)
+    const diff = (path: string) => reading.diff({ worktree: null, comparison: { kind: 'uncommitted' }, path })
+    const details = await reading.details(null)
+    const listed = details.ok ? (details.uncommitted ?? []).map(({ path }) => path) : []
+    expect(listed.toSorted(), kind).toEqual(names)
+    for (const path of ['sub/x.txt', 'sub/neu.txt'])
+      expect(await diff(path), `${kind} ${path}`).toMatchObject({
+        ok: true,
+        patch: expect.stringContaining('+nachher')
+      })
+    expect(await diff('sub/jetzt.txt')).toMatchObject({
+      change: 'renamed',
+      patch: expect.stringContaining('rename from')
+    })
+    expect(await diff('x.txt')).toMatchObject({ ok: false })
+    expect(await diff('oben.txt')).toMatchObject(kind === 'owner' ? { ok: true } : outside)
+  }
+})

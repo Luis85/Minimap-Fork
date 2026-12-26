@@ -135,8 +135,7 @@ export async function repositoryView(
   async function at(folder: string | null): Promise<CheckoutView | undefined> {
     if (folder !== null && (await shutFolder(folder))) return undefined
     // Dieselbe Datei eines Worktrees zählt auch an ihrem Ort im Hauptordner. Der Hauptordner hat dazu seine Grenze.
-    const closed = (path: string): Promise<boolean> => shutAt([folder ?? environment, ...places], path)
-    const inside = folder === null ? async (path: string) => (await shut(path)) || closed(path) : closed
+    const inside = folder === null ? shut : (path: string): Promise<boolean> => shutAt([folder, ...places], path)
     return { shut: inside, open: (files) => patchableOf(files, inside) }
   }
   const shutEntry = (entry: string): Promise<boolean> =>

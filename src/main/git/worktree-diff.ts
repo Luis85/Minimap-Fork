@@ -9,6 +9,7 @@
  */
 import { addedFilePatch, BINARY_PATCH, cappedPatch, MAX_DIFF_LINES, MAX_PATCH_BYTES } from '../../shared/git/diff-lines'
 import type { GitPatch } from '../../shared/git/git-bar'
+import { checkoutFolderOf } from '../../shared/git/git-location'
 import {
   changedFilesOf,
   MAX_DETAIL_FILES,
@@ -17,6 +18,7 @@ import {
 } from '../../shared/git/worktree-details'
 import type { WorktreeDiff, WorktreeDiffReason, WorktreeDiffTarget } from '../../shared/git/worktree-diff'
 import type { WorktreeEntry } from '../../shared/git/worktree-output'
+import { pathRulesFor } from '../platform'
 import type { GitRun } from '../ports/git-cli'
 import type { WorktreeCommits } from './worktree-commits'
 import { findWorktree, type CleanUpSources } from './worktree-cleanup'
@@ -92,7 +94,7 @@ async function untrackedPatch(folder: string, path: string, files: CleanUpSource
   return { patch, truncated: truncated || start.truncated }
 }
 
-/** Eine offene Änderung: die Arbeitskopie im Ordner gegen `HEAD`. */
+/** Eine offene Änderung: die Arbeitskopie im Ordner gegen `HEAD`. `folder` ist der oberste Ordner des Checkouts. */
 async function uncommittedDiff(folder: string, path: string, sources: CleanUpSources): Promise<WorktreeDiffResult> {
   const listed = await uncommittedIn(folder, sources)
   if (!listed) return refuse('git')
@@ -107,6 +109,13 @@ async function uncommittedDiff(folder: string, path: string, sources: CleanUpSou
   return { ok: true, ...patch, change: file.change, from: file.from, lines: null, range: null }
 }
 
+/** Dasselbe im Hauptordner. Die Umgebung kann ein Unterordner sein, die Liste nennt Pfade ab dem obersten Ordner. */
+async function mainFolderDiff(environmentPath: string, path: string, sources: CleanUpSources) {
+  const { files, platform } = sources
+  const top = await checkoutFolderOf(environmentPath, files, pathRulesFor(platform)).catch(() => undefined)
+  return uncommittedDiff(top ?? environmentPath, path, sources)
+}
+
 /** Der Diff der Datei `target` in der Umgebung, oder warum es keinen gibt. */
 export async function worktreeDiff(
   environmentPath: string,
@@ -116,7 +125,7 @@ export async function worktreeDiff(
   commits: Commits
 ): Promise<WorktreeDiffResult> {
   if (worktree === null)
-    return comparison.kind === 'uncommitted' ? uncommittedDiff(environmentPath, path, sources) : refuse('unlisted')
+    return comparison.kind === 'uncommitted' ? mainFolderDiff(environmentPath, path, sources) : refuse('unlisted')
   // Ohne frische Liste: Ein Commit ändert sich nicht, und nur gezeigte gibt es einzeln.
   if (comparison.kind === 'commit')
     return commitDiff(environmentPath, worktree, comparison.hash, path, sources, commits)

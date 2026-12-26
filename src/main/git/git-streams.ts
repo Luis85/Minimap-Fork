@@ -10,19 +10,17 @@ import { folderKey, type PathPlatform } from '../../shared/path-containment'
 import { createFeed, createFeedSet } from '../page/feed'
 import { agentView, type PathCaller } from '../ports/data-folder'
 import type { Disposable } from '../ports/disposable'
-import type { GitCli } from '../ports/git-cli'
 import type { GitFiles } from '../ports/git-files'
-import { readCheckout } from './checkout-watch'
+import { checkoutSeenBy, type CheckoutLook } from './checkout-watch'
 import type { FollowEnvironment } from './environment-watch'
 import { repositoryView, type RepositoryView } from './repository-view'
 import type { Worktrees } from './worktree-watch'
 
 interface GitStreamParts {
-  cli: Pick<GitCli, 'version' | 'status'>
   files: GitFiles
   platform: PathPlatform
   branches: { follow: FollowEnvironment<string | null> }
-  checkouts: { follow: FollowEnvironment<CheckoutStatus | null> }
+  checkouts: { followLooks: FollowEnvironment<CheckoutLook | null> }
   worktrees: Pick<Worktrees, 'follow' | 'looked' | 'hasViews'>
 }
 
@@ -92,13 +90,11 @@ export function createGitStreams(parts: GitStreamParts) {
     const view = await viewOf(environment, viewer)
     const seenBy = await view?.at(null)
     if (!view || !seenBy) return outside
-    /** Der Stand ohne Dateien, die für ihn zu sind; die Zahlen des Wächters zählten sie mit. */
-    const counted = (): Promise<CheckoutStatus | null> =>
-      readCheckout(environment, { cli: parts.cli, files: agentView(parts.files, viewer), open: seenBy.open })
+    // Aus jedem Blick des Wächters, auch einem mit gleichen Zahlen: Statt einer gesperrten Datei kann eine offene geändert sein.
     return feeds.own(
-      streamOf<CheckoutStatus | null, { checkout: CheckoutStatus | null }>(
-        (seen) => parts.checkouts.follow(environment, seen),
-        async (now) => ({ checkout: now && !view.whole ? await counted() : now })
+      streamOf<CheckoutLook | null, { checkout: CheckoutStatus | null }>(
+        (seen) => parts.checkouts.followLooks(environment, seen),
+        async (look) => ({ checkout: look && (view.whole ? look.status : await checkoutSeenBy(look, seenBy.open)) })
       )
     )
   }

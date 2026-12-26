@@ -18,14 +18,15 @@ afterEach(() => void vi.useRealTimers())
 /** So lange braucht der seltenste Blick. */
 const look = () => vi.advanceTimersByTimeAsync(25_000)
 
-function setup() {
+function setup(dataFolder?: GitFiles['dataFolder']) {
   let head = 'ref: refs/heads/main\n'
   let world: GitWorld = { path: 'a.ts', text: 'main', worktree: TREE }
   const cli = gitOfWorlds((repo) => ([U, TREE].includes(repo) ? world : undefined))
   const files = {
     ...fakeWorktreeFiles([U, TREE]),
     kind: async (path: string) => ([U, TREE, `${U}/.git`].includes(path) ? 'directory' : undefined),
-    readText: async (path: string) => (path === `${U}/.git/HEAD` ? head : undefined)
+    readText: async (path: string) => (path === `${U}/.git/HEAD` ? head : undefined),
+    ...(dataFolder && { dataFolder })
   } as GitFiles
   const readings = worktreeReadings({ cli, files })
   const gate = gateOfGit({ cli, files }, undefined, readings)
@@ -142,4 +143,49 @@ it('sagt Git beim ersten Blick nichts Lesbares, beginnt git.watch-worktrees nich
   await look()
   expect(await asked).toEqual({ reason: 'git-failed' })
   expect(vi.getTimerCount()).toBe(0)
+})
+
+describe('git.watch-checkout für einen Agenten, der nicht jede Datei sieht', () => {
+  /** Alles unter `daten/` ist zu. */
+  const guarded = () => {
+    const isShut = async (_folder: string, path: string) => path.startsWith('daten/')
+    return setup({
+      closed: async () => false,
+      closedInRepository: isShut,
+      view: (files: object) => files
+    } as unknown as GitFiles['dataFolder'])
+  }
+
+  it('zählt aus der Ausgabe des Wächters, ohne ein eigenes git status, das scheitern könnte', async () => {
+    const { follow, dirty, cli } = guarded()
+    dirty(`${HEADER}? a\0? daten/x\0`)
+    const reader = await follow('git.watch-checkout', codex)
+    await look()
+    expect(await reader.next()).toMatchObject({ snapshot: { checkout: { changes: 1 } } })
+    // Nach der Änderung gelingt genau ein Lauf, der des Wächters.
+    cli.status = async () => {
+      cli.status = async () => gitOutput('', 128)
+      return gitOutput(`${HEADER}? a\0? b\0? daten/x\0`)
+    }
+    await look()
+    expect(await reader.next()).toMatchObject({ change: { checkout: { changes: 2 } } })
+    await reader.stop()
+  })
+
+  it('erfährt eine Änderung auch, wenn die Zahlen des Wächters gleich bleiben', async () => {
+    const { follow, dirty, readings } = guarded()
+    dirty(`${HEADER}? a\0? daten/x\0`)
+    const agent = await follow('git.watch-checkout', codex)
+    const whole = vi.fn()
+    const following = readings.checkouts.follow(U, whole)
+    await look()
+    expect(await agent.next()).toMatchObject({ snapshot: { checkout: { changes: 1 } } })
+    dirty(`${HEADER}? a\0? b\0`)
+    await look()
+    expect(await agent.next()).toMatchObject({ change: { checkout: { changes: 2 } } })
+    expect(whole).toHaveBeenCalledTimes(1)
+    following.dispose()
+    await agent.stop()
+    expect(vi.getTimerCount()).toBe(0)
+  })
 })

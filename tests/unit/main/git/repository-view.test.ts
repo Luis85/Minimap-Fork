@@ -65,6 +65,14 @@ describe('repositoryView', () => {
     expect(await view?.shut('src/a.ts')).toBe(false)
   })
 
+  it('ist die Umgebung ein Unterordner, zählen die Pfade ihres Checkouts ab dem obersten Ordner', async () => {
+    const view = await viewOn('/p/sub', files(['/p/.git'], {}, '/p/sub/sub'))
+    const at = await view?.at(null)
+    expect(await at?.shut('sub/x.txt')).toBe(false)
+    expect(await at?.shut('sub/sub/x.txt')).toBe(true)
+    expect(await at?.shut('x.txt')).toBe(true)
+  })
+
   it('eine Umbenennung ist zu, wenn einer ihrer Namen zu ist', async () => {
     const view = await viewOn('/p', files(['/p/.git'], {}, '/p/daten'))
     const rows = [
