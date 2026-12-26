@@ -30,6 +30,7 @@ const reasons = {
   'no-window': 'absent',
   'no-history': 'absent',
   'history-too-large': 'other',
+  'setup-approval': 'other',
   'no-worktree': 'absent'
 } as const
 export type SessionStartReason = keyof typeof reasons
@@ -39,6 +40,7 @@ export const sessionsStart = defineOperation({
   input: v.strictObject({
     kind: v.picklist(['terminal', 'native']),
     provider: instanceId,
+    request: v.optional(identifier),
     prompt: v.optional(prompt, ''),
     directory: v.optional(path, ''),
     model: v.optional(identifier),
@@ -49,7 +51,7 @@ export const sessionsStart = defineOperation({
   output: v.strictObject({ session: sessionIdSchema, unlinked: v.optional(v.literal(true)) }),
   reasons,
   description:
-    'Start a native chat or terminal in your environment. Use a relative directory, a new worktree (base and short), or pullRequest for its existing worktree. source includes history from this environment. no-history or history-too-large: choose another source. unlinked: the session started but linking failed.'
+    'Start a native chat or terminal in your environment. Reuse request only for a retry of the same start. Use a relative directory, a new worktree (base and short), or pullRequest for its existing worktree. source includes history from this environment. no-history or history-too-large: choose another source. unlinked: the session started but linking failed.'
 })
 export type SessionStartInput = v.InferOutput<typeof sessionsStart.input>
 const one = { session: sessionIdSchema }

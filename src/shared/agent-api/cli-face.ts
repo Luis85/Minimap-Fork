@@ -269,7 +269,9 @@ interface CliWords {
     readonly folder: string
     readonly serviceEnding: (reason?: string) => string
     readonly waiting: string
-    readonly foldersClosed: string
+    /** Je Ordner aus `--folder`, wenn der Kern schon läuft; dahinter steht der Pfad. */
+    readonly folderOpen: string
+    readonly folderClosed: string
     /** Die Rückfrage zur Stufe (agenten-zugriff/46). */
     readonly question: Readonly<
       Record<'title' | 'agent' | 'client' | 'id' | 'folder' | 'level' | 'untilEnd', string> &

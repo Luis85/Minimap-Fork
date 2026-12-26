@@ -6,6 +6,9 @@
 import { constants } from 'node:fs'
 import { access, realpath, stat } from 'node:fs/promises'
 import { resolve } from 'node:path'
+import { doorReplyOfAsked } from '../../shared/agent-api/door-frames'
+import { doorFoldersRequest, openFoldersIn } from '../../shared/agent-api/door-list'
+import type { AgentDoorClient } from '../ports/agent-api-door'
 
 const FLAG = '--folder'
 const GIVEN = `${FLAG}=`
@@ -38,11 +41,26 @@ async function openable(folder: string): Promise<string | undefined> {
   }
 }
 
-/** Jeder Ordner in kanonischer Form; `undefined`, wenn sich einer nicht öffnen lässt. */
-export async function openableFolders(folders: readonly string[], cwd: string): Promise<readonly string[] | undefined> {
-  const found = await Promise.all(folders.map((folder) => openable(resolve(cwd, folder))))
-  const folderPaths = found.filter((folder) => folder !== undefined)
-  return folderPaths.length === found.length ? [...new Set(folderPaths)] : undefined
+/** Jeder Ordner in kanonischer Form, oder unter `missing` jeder, der sich nicht öffnen lässt, mit vollem Pfad. */
+export async function openableFolders(
+  given: readonly string[],
+  cwd: string
+): Promise<{ folders: readonly string[] } | { missing: readonly string[] }> {
+  const named = [...new Set(given.map((folder) => resolve(cwd, folder)))]
+  const found = await Promise.all(named.map(openable))
+  const missing = named.filter((_, at) => found[at] === undefined)
+  return missing.length > 0 ? { missing } : { folders: [...new Set(found.filter((folder) => folder !== undefined))] }
+}
+
+/** Welche dieser Ordner hat der Kern hinter der Tür schon offen? Keiner, wenn er es nicht sagt. */
+export async function openFolders(
+  door: AgentDoorClient,
+  folders: readonly string[],
+  withinMs: number
+): Promise<readonly string[]> {
+  if (folders.length === 0) return []
+  const asked = await door.ask(doorFoldersRequest(folders), { signal: AbortSignal.timeout(withinMs) })
+  return openFoldersIn(doorReplyOfAsked(asked))
 }
 
 /** Die Argumente für das Programm der App. */

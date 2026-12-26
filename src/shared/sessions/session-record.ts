@@ -22,6 +22,8 @@ const sessionRecord = v.strictObject({
   }),
   place: v.strictObject({ environment: cwd, cwd, worktree: v.optional(cwd) }),
   origin: v.strictObject({
+    catalogStart: v.optional(v.boolean()),
+    request: v.optional(identifier),
     startedFrom: v.optional(sessionIdSchema),
     automatic: v.optional(v.boolean()),
     parent: v.optional(sessionIdSchema),

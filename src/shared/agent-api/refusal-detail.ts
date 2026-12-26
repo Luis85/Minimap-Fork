@@ -12,6 +12,8 @@ import { isRecord } from '../util/as-object'
 
 /** Was an einem abgelehnten Aufruf zu korrigieren ist; nie der gesendete Wert. */
 export interface RefusalDetail {
+  /** Bereits angelegter Worktree nach einem abgewiesenen Start. */
+  worktree?: string
   /** JSON-Pointer auf das Feld der Eingabe. */
   path?: string
   /** Die verletzte Regel. */
@@ -24,6 +26,7 @@ export interface RefusalDetail {
 
 const text = v.pipe(v.string(), v.maxLength(1_024))
 const fields = {
+  worktree: text,
   path: text,
   rule: v.picklist(INPUT_RULES),
   docs: text,
@@ -35,6 +38,7 @@ const fields = {
  * Berichts trägt.
  */
 export const publishedDetailSchema = v.object({
+  worktree: v.optional(v.string()),
   path: v.optional(v.string()),
   rule: v.optional(v.string()),
   docs: v.optional(v.string()),

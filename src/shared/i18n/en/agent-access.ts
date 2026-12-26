@@ -93,7 +93,7 @@ export const agentAccess: Messages['agentAccess'] = {
       'token-revoked': 'client token revoked',
       outside: 'changed outside Minimap',
       unexplained: 'found like this at start, cause unknown',
-      'before-journal': 'in place before the journal',
+      'before-journal': 'granted before the journal',
       'not-saved': 'change not saved',
       'settings-lost': 'settings could not be read',
       'after-newer': 'found after a newer version wrote the journal'

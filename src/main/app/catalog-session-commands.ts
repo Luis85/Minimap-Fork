@@ -27,6 +27,8 @@ import { reserveAutomaticFolder } from './autopilot-parts'
 import { localOwner } from './headless'
 
 interface Parts {
+  needsApproval(root: AbsolutePath): Promise<boolean>
+  stop(id: SessionId): Promise<{ ok: boolean }>
   dependencies: NewSessionDependencies
   native: NativeSessions
   sessions: Pick<Sessions, 'sessionHistory' | 'cwdInEnvironment'>
@@ -59,17 +61,20 @@ export function catalogSessionCommands(parts: Parts): SessionCommands {
   ): Promise<{ value: string } | { reason: SessionStartReason }> {
     if (!input.source) return { value: input.prompt }
     const source = book.get(input.source)
-    if (source?.place.environment !== root) return { reason: 'not-found' } as const
+    const local = source?.place.environment === root ? source : undefined
+    const chat = local?.kind === 'native' || (!local && 'value' in native.find(root, input.source))
+    if (!local && !chat && !(await sessions.cwdInEnvironment(root, input.source)))
+      return { reason: 'not-found' } as const
     const reply = await sessionHandover(
       {
-        native: source.kind === 'native' ? native : undefined,
+        native: chat ? native : undefined,
         historyOf: sessions.sessionHistory,
         cwdInEnvironment: sessions.cwdInEnvironment,
         promptText: parts.promptText
       },
       root,
       {
-        sessionId: source.backend.catalogueId ?? source.backend.handles.at(-1)!,
+        sessionId: local?.backend.catalogueId ?? local?.backend.handles.at(-1) ?? input.source,
         prompt: input.prompt,
         parts: { ask: true, latest: true, files: true }
       }
@@ -85,6 +90,7 @@ export function catalogSessionCommands(parts: Parts): SessionCommands {
       return dependencies.worktrees.rootsOf(root).find((item) => sameFolder(item, path, platform))
     }
     if (!input.worktree) return resolveFolder(dependencies.files, root, input.directory)
+    if (await parts.needsApproval(root)) return { reason: 'setup-approval' } as const
     const result = await provisionChatWorktree(
       dependencies,
       root,
@@ -95,7 +101,24 @@ export function catalogSessionCommands(parts: Parts): SessionCommands {
         !signal.aborted &&
         native.permits(root, { kind: input.kind, instanceId: input.provider }, v.parse(absolutePathSchema, cwd))
     )
-    return result.ok ? result.path : undefined
+    if (result.ok) return result.path
+    return {
+      reason: result.failure.kind === 'setup-approval' ? ('setup-approval' as const) : ('no-worktree' as const),
+      ...(result.worktree && { detail: { worktree: result.worktree } })
+    }
+  }
+  async function optionsFor(root: AbsolutePath, input: SessionStartInput) {
+    if (input.kind === 'terminal')
+      return input.model || (!input.prompt.trim() && !input.source) ? denied : { value: input }
+    const id = v.parse(providerId, input.provider)
+    const provider = native.providerFor(id)
+    const offered = await provider?.capabilities()
+    if (!provider || !offered || 'reason' in offered) return unavailable
+    const options = native.permittedOptions(root, provider.id, offered.value)
+    const model = input.model ?? options.models[0]?.id
+    if (!model || !options.models.some((item) => item.id === model) || !options.profiles.includes('read-only'))
+      return denied
+    return { value: { ...input, model } }
   }
   async function chat(
     root: AbsolutePath,
@@ -106,13 +129,8 @@ export function catalogSessionCommands(parts: Parts): SessionCommands {
     by?: string
   ): Promise<StartResult> {
     const id = v.parse(providerId, input.provider)
-    const provider = native.providerFor(id)
-    const offered = await provider?.capabilities()
-    if (!provider || !offered || 'reason' in offered) return unavailable
-    const options = native.permittedOptions(root, provider.id, offered.value)
-    const model = input.model ?? options.models[0]?.id
-    if (!model || !options.models.some((item) => item.id === model) || !options.profiles.includes('read-only'))
-      return denied
+    const model = input.model
+    if (!model) return denied
     const list = await native.folders(root)
     if ('reason' in list) return failure(list.reason)
     const folder = list.value.find((item) => sameFolder(item.path, cwd, platform))
@@ -121,12 +139,16 @@ export function catalogSessionCommands(parts: Parts): SessionCommands {
     const opened = await native.open(root, folder.key, id)
     if ('reason' in opened) return failure(opened.reason)
     const sessionId = opened.value.snapshot.sessionId
+    if (!prompt.trim()) {
+      native.overview.list(root)
+      return { value: sessionId }
+    }
     const found = native.find(root, sessionId)
     if ('reason' in found) return unavailable
     const result = await found.value.start(
       {
         sessionId,
-        commandId: randomUUID(),
+        commandId: input.request ?? randomUUID(),
         prompt,
         references: [],
         options: { model, profile: 'read-only', effort: null }
@@ -173,35 +195,85 @@ export function catalogSessionCommands(parts: Parts): SessionCommands {
     )
     return reply.ok ? { value: reply.sessionId } : failure(reply.failure.kind)
   }
+  type Reply = Awaited<ReturnType<SessionCommands['start']>>
+  const requests = new Map<string, Promise<Reply>>()
+  function previous(root: AbsolutePath, request: string) {
+    const row = book
+      .snapshot()
+      .records.find((item) => item.place.environment === root && item.origin.request === request)
+    if (row) return row.id
+    const entries = native.relations(root)
+    if ('value' in entries)
+      return entries.value.find(({ conversation }) => conversation.history[0]?.commandId === request)?.conversation
+        .snapshot.sessionId
+    return
+  }
+  function validate(root: AbsolutePath, input: SessionStartInput) {
+    if ((input.pullRequest && input.worktree) || ((input.pullRequest || input.worktree) && input.directory))
+      return missing
+    const provider = parts.providers.resolve(input.provider)
+    if (!provider) return unavailable
+    if (input.kind === 'terminal' && provider.terminal?.strategy === 'direct') return { reason: 'no-window' }
+    if (input.kind === 'terminal' && !provider.terminal) return unavailable
+    const off = native.accountStop(root, v.parse(providerId, input.provider), root)
+    if (off) return { reason: off }
+    return
+  }
+  async function registered(
+    root: AbsolutePath,
+    input: SessionStartInput,
+    session: SessionId,
+    cwd: string
+  ): Promise<Reply> {
+    if (input.kind === 'terminal' && !book.get(session)) book.background(session, root, cwd, input.provider)
+    const row = book.get(session)
+    if (row?.place.environment === root)
+      book.change(session, {
+        origin: { ...row.origin, catalogStart: true, ...(input.request && { request: input.request }) }
+      })
+    const linked = input.pullRequest
+      ? await parts
+          .pulls()
+          ?.link({ root, id: input.pullRequest, session })
+          .catch(() => undefined)
+      : undefined
+    return {
+      ok: true,
+      value: { session, ...(input.pullRequest && (!linked || 'reason' in linked) && { unlinked: true as const }) }
+    }
+  }
+  async function launch(
+    root: AbsolutePath,
+    input: SessionStartInput,
+    signal: AbortSignal,
+    by?: string
+  ): Promise<Reply> {
+    const known = input.request && previous(root, input.request)
+    if (known) return { ok: true, value: { session: known } }
+    const refusal = validate(root, input)
+    if (refusal) return refusal
+    const prompt = await promptOf(root, input)
+    if ('reason' in prompt) return prompt
+    const options = await optionsFor(root, input)
+    if ('reason' in options) return options
+    if (signal.aborted) return unavailable
+    const cwd = await place(root, input, signal)
+    if (cwd && typeof cwd !== 'string') return cwd
+    if (!cwd) return input.pullRequest || input.worktree ? { reason: 'no-worktree' } : missing
+    if (signal.aborted) return unavailable
+    const result = await (input.kind === 'native' ? chat : terminal)(root, cwd, options.value, prompt.value, signal, by)
+    if ('reason' in result) return input.worktree ? { ...result, detail: { worktree: cwd } } : result
+    return registered(root, input, result.value, cwd)
+  }
   return {
     async start(root, input, signal, by) {
-      if ((input.pullRequest && input.worktree) || ((input.pullRequest || input.worktree) && input.directory))
-        return missing
-      const provider = parts.providers.resolve(input.provider)
-      if (!provider) return unavailable
-      if (input.kind === 'terminal' && provider.terminal?.strategy === 'direct') return { reason: 'no-window' }
-      if (input.kind === 'terminal' && !provider.terminal) return unavailable
-      const off = native.accountStop(root, v.parse(providerId, input.provider), root)
-      if (off) return { reason: off }
-      const prompt = await promptOf(root, input)
-      if ('reason' in prompt) return prompt
-      if (!prompt.value.trim() || signal.aborted) return unavailable
-      const cwd = await place(root, input, signal)
-      if (!cwd) return input.pullRequest || input.worktree ? { reason: 'no-worktree' } : missing
-      if (signal.aborted) return unavailable
-      const result = await (input.kind === 'native' ? chat : terminal)(root, cwd, input, prompt.value, signal, by)
-      if ('reason' in result) return result
-      const session = result.value
-      const linked = input.pullRequest
-        ? await parts
-            .pulls()
-            ?.link({ root, id: input.pullRequest, session })
-            .catch(() => undefined)
-        : undefined
-      return {
-        ok: true,
-        value: { session, ...(input.pullRequest && (!linked || 'reason' in linked) && { unlinked: true as const }) }
-      }
+      if (!input.request) return launch(root, input, signal, by)
+      const key = JSON.stringify([root, input.request])
+      const running = requests.get(key)
+      if (running) return running
+      const started = launch(root, input, signal, by).finally(() => requests.delete(key))
+      requests.set(key, started)
+      return started
     },
     async edit(root, row, name) {
       const session = row.id
@@ -225,6 +297,10 @@ export function catalogSessionCommands(parts: Parts): SessionCommands {
         book.change(session, { title: name })
       } else if (parts.terminals.isDirectTerminal(session)) {
         if (await parts.terminals.closeTerminal(session)) return busy
+      } else if (row.origin.catalogStart) {
+        const handle = row.backend.catalogueId ?? row.backend.handles.at(-1) ?? session
+        if (!(await parts.stop(handle)).ok) return busy
+        book.finish(session, 'stopped')
       } else return unavailable
       return { ok: true, value: { session } }
     }

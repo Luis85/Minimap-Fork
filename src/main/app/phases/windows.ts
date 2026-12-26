@@ -2,10 +2,11 @@
  * Phase 3 des Zusammenbaus: die Fenster mit ihrem Verzeichnis, die Agenten-API dahinter und das Öffnen von Ordnern
  * mit den Sandbox-Projekten. Ohne Fenster (`headless`) steht hier das leere Verzeichnis des Autopilots.
  */
-import { historyInEnvironment } from '../../sessions'
+import { historyInEnvironment, lookupSession } from '../../sessions'
 import { createImageResources } from '../../page/image-resources'
 import { pathPlatformFor } from '../../../shared/path-containment'
 import { disposeAll } from '../../lifecycle'
+import { worksInFolder } from '../../quit'
 import { workflowConfigOf } from '../../workflow'
 import type { WindowConnection } from '../../ports/connection'
 import { composeAgentApiWiring } from '../agent-api-wiring'
@@ -107,6 +108,9 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
           edit: (...args) => late.get('sessionCommands').edit(...args)
         },
         register: core.sessionRegister,
+        lookup: (root, id) =>
+          lookupSession(core.sessionRegister, late.get('nativeSessions').overview, late.get('sessions'), root, id),
+        hidden: () => late.get('sessions').hiddenSessionIds(),
         async refresh(root) {
           late.get('nativeSessions').overview.list(root)
           await late.get('sessions').environmentSessions(root)
@@ -163,8 +167,20 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
       ...{ appFiles, policy: core.policy, prompts, log, dialog, windows, leave, scopeOf, broadcast },
       ...{ mayCloseShells, own },
       recents: profile.recents.environments,
-      // Ihre Sessions zählen für den Kern: Er fragt ihren Status ab jetzt, nicht erst beim Beenden.
-      openedWithoutWindow: () => late.get('sessions').watchStatus(),
+      unseen: {
+        // Ihre Sessions zählen für den Kern: Er fragt ihren Status ab jetzt, nicht erst beim Beenden.
+        openedWithoutWindow: () => late.get('sessions').watchStatus(),
+        closedWithoutWindow: () => services.environmentClosed(),
+        worksIn: (folder) =>
+          worksInFolder(
+            {
+              ...{ terminals, log, contributions: core.contributions, claudeOn: core.preferences.active },
+              ...{ sessions: late.get('sessions'), nativeSessions: late.get('nativeSessions') },
+              pathPlatform: pathPlatformFor(platform.id)
+            },
+            folder
+          )
+      },
       restarting: () => late.get('hosted').restarting(),
       quitting: () => late.get('quitting').isQuitting()
     },

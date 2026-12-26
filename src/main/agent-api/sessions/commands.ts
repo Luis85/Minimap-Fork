@@ -1,4 +1,5 @@
 import type { sessionsStart, sessionsEnd, sessionsRename } from '../../../shared/agent-api/operations/manage-sessions'
+import { createHash } from 'node:crypto'
 import { isOwner } from '../../../shared/agent-api/caller'
 import type { AbsolutePath, SessionId } from '../../../shared/brands'
 import type { SessionRecord } from '../../../shared/sessions/session-record'
@@ -26,6 +27,7 @@ const missing = { reason: 'not-found' } as const
 const denied = { reason: 'not-owner' } as const
 export function sessionCommands(parts?: SessionReaders) {
   async function find(root: AbsolutePath, id: SessionId) {
+    if (parts?.lookup) return parts.lookup(root, id)
     await parts?.refresh(root)
     const row = parts?.register.get(id)
     return row?.place.environment === root ? row : undefined
@@ -37,7 +39,12 @@ export function sessionCommands(parts?: SessionReaders) {
       const root = caller.environment
       if (input.source && !(await find(root, input.source))) return missing
       if (signal.aborted) return unavailable
-      return parts.commands.start(root, input, signal, writerOf(caller))
+      if (!input.request) return parts.commands.start(root, input, signal, writerOf(caller))
+      const by = writerOf(caller)
+      const request = createHash('sha256')
+        .update(JSON.stringify([root, by, input.request]))
+        .digest('hex')
+      return parts.commands.start(root, { ...input, request }, signal, by)
     }
   }
   async function edit({ caller, input, signal }: Parameters<Edit['run']>[0], name?: string) {
@@ -45,7 +52,7 @@ export function sessionCommands(parts?: SessionReaders) {
     const row = await find(caller.environment, input.session)
     if (!row) return missing
     if (signal.aborted) return unavailable
-    if (name === undefined && row.holder === 'external') return denied
+    if (name === undefined && row.holder === 'external' && !row.origin.catalogStart) return denied
     if (
       row.kind === 'shell' ||
       (row.kind === 'terminal' && row.lifecycle !== 'ended' && !isOwner(caller) && name !== undefined)

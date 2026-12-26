@@ -47,7 +47,12 @@ function setup() {
   const prepare = vi.fn().mockResolvedValue({ ok: true })
   const run = vi.fn(async () => ({ stdout: 'backgrounded · e122b841', stderr: '', exitCode: 0 }))
   const base = dependencies(run, async () => sid('background'))
+  const needsApproval = vi.fn(async () => false)
+  const stop = vi.fn(async () => ({ ok: true }))
+  const create = vi.fn().mockResolvedValue({ path: '/tree' })
   const commands = catalogSessionCommands({
+    needsApproval,
+    stop,
     dependencies: {
       ...base,
       platform: { id: 'linux' },
@@ -55,7 +60,7 @@ function setup() {
       worktrees: {
         ...noWorktrees(),
         rootsOf: () => ['/tree'],
-        create: vi.fn().mockResolvedValue({ path: '/tree' }),
+        create,
         prepare
       }
     },
@@ -84,7 +89,7 @@ function setup() {
       parse(sessionsStart.input, { kind: 'native', provider: 'fake', prompt: 'Hallo', source, ...extra }),
       new AbortController().signal
     )
-  return { commands, book, launch, start, accountStop, sessionHistory, prepare, link, run }
+  return { needsApproval, stop, create, commands, book, launch, start, accountStop, sessionHistory, prepare, link, run }
 }
 
 it('startet ohne Fenster, führt das Gespräch im Register, benennt es um und beendet es', async () => {
@@ -132,4 +137,43 @@ it('übergibt den Prompt beim Hintergrundstart als Argument und verweigert direk
     value: { session: 'background' }
   })
   expect(run.mock.calls.flat()).toContainEqual(['--bg', '--', 'Hallo '])
+})
+
+it('prüft Modell und Zustimmung vor dem Anlegen und nennt einen nachträglich gesperrten Worktree', async () => {
+  const { launch, create, needsApproval, prepare } = setup()
+  const worktree = { base: 'main', short: 'demo' }
+  expect(await launch(undefined, { worktree, model: 'unbekannt' })).toEqual({ reason: 'permission-required' })
+  needsApproval.mockResolvedValueOnce(true)
+  expect(await launch(undefined, { worktree })).toEqual({ reason: 'setup-approval' })
+  expect(create).not.toHaveBeenCalled()
+  prepare.mockResolvedValueOnce({ ok: false, approval: ['install'], origins: [] })
+  expect(await launch(undefined, { worktree })).toMatchObject({
+    reason: 'setup-approval',
+    detail: { worktree: '/tree' }
+  })
+})
+
+it('erkennt gleichzeitige und spätere Wiederholungen und öffnet einen leeren Chat ohne Auftrag', async () => {
+  const { launch, start } = setup()
+  const begin = () => launch(undefined, { request: 'eins' })
+  const [first, second] = await Promise.all([begin(), begin()])
+  expect(first).toHaveProperty('value.session')
+  expect(second).toEqual(first)
+  expect(await begin()).toEqual(first)
+  expect(await launch(undefined, { prompt: '' })).toHaveProperty('value.session')
+  expect(start).toHaveBeenCalledOnce()
+})
+
+it('beendet ein über den Katalog gestartetes Hintergrundterminal über den Stoppdienst', async () => {
+  const { launch, stop, commands, book, run } = setup()
+  const input = { kind: 'terminal', provider: 'claude', request: 'retry' }
+  expect(await launch(undefined, { ...input, model: 'm' })).toHaveProperty('reason')
+  expect(run).not.toHaveBeenCalled()
+  const first = await launch(undefined, input)
+  expect(await launch(undefined, input)).toEqual(first)
+  expect(run).toHaveBeenCalledOnce()
+  const row = book.get(sid('background'))!
+  expect(row.origin.catalogStart).toBe(true)
+  expect(await commands.edit(root, row)).toHaveProperty('value')
+  expect(stop).toHaveBeenCalledWith(row.id)
 })
