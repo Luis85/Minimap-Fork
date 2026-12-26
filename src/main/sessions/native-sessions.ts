@@ -55,7 +55,8 @@ export function createNativeSessions(
   const observers = nativeObservers()
   const providers = new Map([primary, ...others].map((item) => [item.id, item]))
   const providerFor = (id: NativeSnapshot['providerId']) => providers.get(id) ?? laterProvider?.(id)
-  const { accessFor, refusalFor, accessOf, permittedOptions } = nativeAccess(allows, accountStop, () => disposed)
+  const access = nativeAccess(allows, accountStop, () => disposed, providerFor)
+  const { accessFor, refusalFor, accessOf, permittedOptions, gitAllowed } = access
   let loaded: NativeReply<Registry> | undefined
   let disposed = false
 
@@ -135,20 +136,6 @@ export function createNativeSessions(
     return found?.entry.environment === root ? { value: found } : { reason: 'missing' }
   }
 
-  function gitAllowed(item: NativeConversation, writing: boolean) {
-    const { environment, cwd } = item.entry
-    const instanceId = item.snapshot.providerId
-    if (disposed || !providerFor(instanceId)) return false
-    return (
-      !allows ||
-      allows(
-        environment,
-        // Git braucht das Konto nicht: Es geht auch in einem ausgeschalteten (D20).
-        { instanceId, kind: 'native', git: true, profile: writing ? 'approval' : 'read-only', existing: true },
-        cwd
-      )
-    )
-  }
   async function inventory(item: NativeConversation): Promise<NativeReply<Inventory>> {
     const id = item.snapshot.providerId
     if (!readInventory || !is(inventoryProvider, id) || !providerFor(id)) return { reason: 'unsupported' }
