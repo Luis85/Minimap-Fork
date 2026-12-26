@@ -1,0 +1,26 @@
+# 129: Nach einem Rückfall sind die Chats sofort da
+
+**What to build:** Der Dienst hebt vor jedem Update eine Kopie der Chats auf und setzt sie ein, wenn er auf den vorigen Stand zurückgeht.
+
+**Type:** task
+
+**Status:** ready-for-agent
+
+Plan: [Nahtlos weiterarbeiten](../specs/nahtlos.md) · Ergänzt 122, vor 126
+
+Vom Nutzer entschieden am 26.12.2026 („alles ja“ zur Empfehlung der Umsetzung). Grund: Hat die neue Fassung das Format der Chats erweitert, kann die vorige sie nicht lesen, und die nativen Chats fehlen (Befund in den Comments von 122).
+
+## Abnahmekriterien
+
+- [ ] Vor jedem Update liegt eine vollständige Kopie der Chats vor. Gelingt sie nicht, unterbleibt das Update, und das Handy nennt den Grund.
+  - Prüfung: critical · Test mit gescheiterter Kopie
+- [ ] Nach einem Rückfall zeigt die vorige Fassung alle Chats vom Stand vor dem Update.
+  - Prüfung: critical · Test mit einem Format, das die vorige Fassung nicht liest
+- [ ] Die Datei der gescheiterten Fassung bleibt erhalten und wird nicht überschrieben.
+  - Prüfung: critical · Test
+- [ ] Nach einem gelungenen Update wird nichts zurückgesetzt.
+  - Prüfung: critical · Test
+- [ ] Es bleiben nur wenige Kopien liegen; die Zahl steht in `docs/howto/app-dienst.md`.
+  - Prüfung: standard · Test
+
+## Comments

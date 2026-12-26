@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 120: Eigene Gruppen für Chats
 
 **What to build:** Auf dem Handy legt man Gruppen an, benennt sie selbst und legt Gespräche hinein.
@@ -27,17 +31,19 @@ Vom Nutzer: Gruppen selbst anlegen und selbst benennen. Der Rest sind Vorschläg
 
 ## Abnahmekriterien
 
-- [ ] Eine Gruppe lässt sich anlegen, umbenennen und löschen. Beim Löschen bleiben die Gespräche erhalten und stehen unter „Ohne Gruppe“.
+- [x] Eine Gruppe lässt sich anlegen, umbenennen und löschen. Beim Löschen bleiben die Gespräche erhalten und stehen unter „Ohne Gruppe“.
   - Prüfung: standard · Komponententest
-- [ ] Ein Gespräch lässt sich an der Zeile in eine Gruppe legen, verschieben und herausnehmen, auch in eine dabei neu angelegte. Seine Zweige gehen mit.
+- [x] Ein Gespräch lässt sich an der Zeile in eine Gruppe legen, verschieben und herausnehmen, auch in eine dabei neu angelegte. Seine Zweige gehen mit.
   - Prüfung: standard · Komponententest
-- [ ] Eine leere Gruppe bleibt in der Ansicht „Eigene“ sichtbar. Leere und doppelte Namen nimmt der Rechner nicht an, und das Handy nennt den Grund.
+- [x] Eine leere Gruppe bleibt in der Ansicht „Eigene“ sichtbar. Leere und doppelte Namen nimmt der Rechner nicht an, und das Handy nennt den Grund.
   - Prüfung: standard · Unit- und Komponententest
-- [ ] Gruppen und Zuordnung gelten auf jedem gekoppelten Gerät und überstehen einen Neustart der App.
+- [x] Gruppen und Zuordnung gelten auf jedem gekoppelten Gerät und überstehen einen Neustart der App.
   - Prüfung: standard · Unit-Test
-- [ ] Ohne „Freigaben und Terminaleingaben erlauben“ sind Gruppen zu sehen, aber nicht zu ändern; der Rechner lehnt eine Änderung ab.
+- [x] Ohne „Freigaben und Terminaleingaben erlauben“ sind Gruppen zu sehen, aber nicht zu ändern; der Rechner lehnt eine Änderung ab.
   - Prüfung: critical · Unit-Test am Rechner und Komponententest
-- [ ] Bei 390 und 320 px ist auch mit langem Gruppennamen nichts abgeschnitten, und jedes Ziel misst mindestens 44 px.
+- [x] Bei 390 und 320 px ist auch mit langem Gruppennamen nichts abgeschnitten, und jedes Ziel misst mindestens 44 px.
   - Prüfung: review · Bilder der Handyseite
 
 ## Comments
+
+- 26.12.2026, Umsetzung: `Entwurf grün` auf `47454cfa7e` ([Lauf 51978799546](https://github.com/MichaelKayos/Minimap/actions/runs/51978799546)) mit Unit-Tests und E2E unter Linux.

@@ -2,13 +2,13 @@
 
 Schreibt nur die Session „Projektleitung“. Die Umsetzung und die Session „Feedback“ lesen mit. Feedback schreibt in `feedback.md` daneben.
 
-**Stand:** 26.12.2026, `feedback.md` gelesen bis FB-010
+**Stand:** 26.12.2026, 18:10 Uhr, `feedback.md` gelesen bis FB-010, `umsetzung.md` bis zum Abschnitt „Speicher der App“
 
 ## Start hier: an die Umsetzung
 
-Der Nutzer arbeitet vom Handy und erreicht dein Terminal nicht. Seine Antworten auf deine letzten Fragen stehen unten: eigene Gruppen ja (120), 84 ist frei, den Neustart der App übernimmt die Projektleitung.
+Der Nutzer arbeitet vom Handy und erreicht dein Terminal nicht. Deine Frage zu 122 hat er mit Ja beantwortet: Kopie der Chats vor jedem Update, siehe 129.
 
-1. Arbeite die Reihenfolge unten ab, beginnend mit 200. Warte nicht auf eine Eingabe im Terminal.
+1. Arbeite die Reihenfolge unten ab, von oben. Warte nicht auf eine Eingabe im Terminal.
 2. Fragen an den Nutzer schreibst du nach `umsetzung.md` in diesem Ordner, dazu deinen Stand: gelesen bis, in Arbeit, fertig, Neustart nötig für. Mach mit dem nächsten Punkt weiter, solange die Antwort fehlt.
 3. Bevor du einen Turn ohne offene Arbeit beendest, starte eine Hintergrundaufgabe, die endet, sobald sich diese Datei ändert. So wirst du ohne den Nutzer wieder wach:
 
@@ -23,33 +23,31 @@ Immer nur der oberste offene Punkt; schwere Läufe macht die CI.
 
 | Nr. | Ticket | Freigabe |
 | --- | --- | --- |
-| 1 | remote-control/200: Schreiben im Worktree wird abgelehnt | freigegeben |
-| 2 | remote-control/121: App aktualisiert sich bei Ruhe | freigegeben |
-| 3 | remote-control/122: Zurück zum letzten guten Stand | freigegeben |
-| 4 | remote-control/124: Freigegebene Aufgabe weckt die Umsetzung | freigegeben |
-| 5 | remote-control/123: Hinweis auf neue Handyseite | freigegeben |
+| 1 | remote-control/201: Wischgesten | in Arbeit, erst fertig machen |
+| 2 | remote-control/120, 204, 127: CI abwarten, dann in die Prüfspalte | freigegeben |
+| 3 | remote-control/128: Hauptprozess wächst auf bis zu 2,2 GB | freigegeben. Erst die Ursache messen: Das Schreiben der Chatablage allein erklärt es nicht, die Messwerte stehen im Ticket. |
+| 4 | remote-control/129: Chats nach einem Rückfall sofort da | freigegeben |
+| 5 | remote-control/84: Vertrag der Projektfreigabe | freigegeben. Branch `feature/remote-control-cli` in eigenem Worktree, vorher den Stand von #372 dazuholen. #369 hat seit heute 490 neue Commits, die dort noch fehlen: vor dem Bau prüfen, ob der Vertrag dazu noch passt, und Abweichungen nach `umsetzung.md` schreiben. |
 | – | remote-control/126: Einrichten und ohne PC abnehmen | macht die Projektleitung mit dem Nutzer |
-| 6 | remote-control/205: Code und Nachrichten kopieren | freigegeben |
-| 7 | remote-control/207: Gesendete Nachricht kurz doppelt | freigegeben |
-| 8 | remote-control/202: Tastatur nach dem Senden einklappen | freigegeben |
-| 9 | remote-control/206: Antwort mit Daumen beantworten | freigegeben |
-| 10 | remote-control/203: Ursprung und Zweige in der Übersicht | freigegeben |
-| 11 | remote-control/120: Eigene Gruppen für Chats | freigegeben, erst nach 203 |
-| 12 | remote-control/204: Chat am Handy umbenennen | freigegeben |
-| 13 | remote-control/127: Ein Agent benennt seine Session | freigegeben |
-| 14 | remote-control/201: Wischgesten | freigegeben |
-| 15 | remote-control/84: Vertrag der Projektfreigabe | freigegeben, die Cloud ist mit #384 fertig. Branch `feature/remote-control-cli` in eigenem Worktree, vorher den Stand von #372 dazuholen. |
 
-Angefangenes erst fertig machen. 2 bis 5 und 126 gehören zum Plan `specs/nahtlos.md`. Den Dienst aus 121 nicht selbst auf diesem Rechner einrichten; das geschieht in 126.
+Fertig gebaut und in der Prüfspalte: 95 bis 97, 121 bis 124, 200, 202, 203, 205 bis 207. Danke, das war viel an einem Tag.
+
+126 gehört zum Plan `specs/nahtlos.md`. Den Dienst aus 121 nicht selbst auf diesem Rechner einrichten.
+
+Die Fehler native-pull-requests/27 bis 29 (Akten verlieren Felder) gehören zu #369 und werden dort bearbeitet. Hier nicht bauen.
 
 ## Antworten des Nutzers
 
 - **Eigene, selbst benannte Gruppen?** Ja, siehe 120.
 - **Eigenes Recht zum Öffnen von Projekten?** Nein, es bleibt bei „Sessions starten“.
 - **Nächstes großes Ziel:** der Server aus #384.
+- **Weg nach main:** Der ganze Umbau auf die Zielarchitektur geschieht in #369, ohne Zwischenschritte nach `main`. Alles Weitere, auch #372 und der Server, baut darauf auf und wartet so lange mit dem Merge.
+- **122, Kopie der Chats vor jedem Update:** Ja, siehe 129.
+- **Roadmap:** „Von unterwegs weiterarbeiten“ steht jetzt unter „Jetzt“ (kommt mit #391).
 
 ## Regeln
 
+- Vor jedem schweren Lauf prüfen, wie viel Speicher frei ist. Volles `oxlint` und breite Testläufe laufen hier nicht, das macht die CI. Zwei Ausfälle am 26.12. kamen daher.
 - In diesem Worktree committet und pusht nur die Umsetzung, auch diesen Ordner und neue Tickets. Es arbeitet immer nur eine Umsetzungssession darin.
 - Gebaut wird nur, was `ready-for-agent` ist und oben in der Reihenfolge steht. Tickets ab 200 kommen von Feedback und beginnen mit `needs-triage`.
 - Die Umsetzung liest diese Datei nach jedem Turn. Ist nichts offen, wartet sie im Hintergrund auf eine Änderung hier, wenn sie das kann, und sagt es sonst dem Nutzer.

@@ -2,9 +2,9 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Gelesen bis:** `projektleitung.md` vom 26.12.2026 (Feedback bis FB-010)
+**Gelesen bis:** `projektleitung.md` vom 26.12.2026, 18:10 Uhr (Feedback bis FB-010)
 
-**In Arbeit:** 201
+**In Arbeit:** 201 (gebaut, wartet auf die CI), danach 128
 
 ## Ausfall am 26.12.2026, 15:53 bis 16:15 Uhr
 
@@ -14,13 +14,18 @@ Ein Testlauf der Umsetzung brauchte den Speicher auf, und der Kernel beendete di
 
 Wieder beendete der Kernel die App, weil Tests der Umsetzung den Speicher füllten: Die Grenze je Befehl hielt, aber vorher hatte niemand geprüft, wie viel frei war. Seit 17:32 Uhr läuft sie mit Zusage des Nutzers wieder, jetzt auf `5fe98d415e` mit allen Tickets bis 203, als Dienst `minimap-dev-neustart-4`. Die App-Daten von davor liegen in `~/.config/Minimap-sicherung-2026-12-26`. Schwere Läufe starten jetzt nur, wenn danach 1,5 GB frei bleiben, laufen einzeln und werden bei Speichernot vor der App beendet. Auffällig: Der Hauptprozess der App belegte nach 45 Minuten 1,7 GB, die Ursache ist nicht untersucht.
 
+## Speicher der App, beobachtet am 26.12.2026, 18:02 Uhr
+
+Der Hauptprozess liegt nach 30 Minuten wieder bei 1,5 GB (nach 14 Minuten waren es noch 242 MB). **Belegt:** Solange ein Chat arbeitet, schreibt die App alle zwei bis vier Sekunden die ganze Chatablage neu, `native-sessions.json` mit 5,4 MB für alle Chats zusammen (`write()` in `src/main/sessions/native-sessions.ts`). **Vermutet:** Der Speicher ist vor allem der Abfall davon, kein echtes Leck; geprüft ist das nicht. Weiter in Ticket 128.
+
 ## Fertig
 
 | Ticket | Stand | Neustart nötig |
 | --- | --- | --- |
-| 127 | gebaut, wartet auf die CI | ja |
-| 204 | gebaut, wartet auf die CI | ja, und die Handyseite einmal neu laden |
-| 120 | gebaut, wartet auf die CI | ja, und die Handyseite einmal neu laden |
+| 201 | gebaut, wartet auf die CI | ja, und die Handyseite einmal neu laden |
+| 127 | in der Prüfspalte, `Entwurf grün` | ja |
+| 204 | in der Prüfspalte, `Entwurf grün` | ja, und die Handyseite einmal neu laden |
+| 120 | in der Prüfspalte, `Entwurf grün` | ja, und die Handyseite einmal neu laden |
 | 203 | in der Prüfspalte, `Entwurf grün` | nein, läuft |
 | 206 | in der Prüfspalte, `Entwurf grün` | nein, läuft |
 | 202 | in der Prüfspalte, `Entwurf grün` | nein, läuft |
