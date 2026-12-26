@@ -100,6 +100,16 @@ for (const display of displays)
       expect(terminal.text()).not.toContain('Zugriff erteilt')
     })
 
+    test('Schließt das Terminal an einer offenen Frage, endet der Kern wie ohne sie', async () => {
+      const terminal = profile.serve()
+      await expect.poll(terminal.text, ready).toContain('Kern bereit')
+      await client('Skript')
+      expect(await write()).toMatchObject({ reason: 'access-pending' })
+      await expect.poll(terminal.text).toContain('Zugriff erteilen?')
+      terminal.close()
+      await expect.poll(profile.doorOpen, ready).toBe(false)
+    })
+
     test('Ohne Terminal keine Rückfrage: Die Anfrage bleibt offen, gleich was in der Eingabe steht', async () => {
       const piped = profile.servePiped()
       await expect.poll(piped.text, ready).toContain('Kern bereit')
