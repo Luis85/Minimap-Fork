@@ -295,7 +295,7 @@ export function setStatus(markdown: HeadEdit, status: string): HeadEdit {
   const checked = readable(markdown, 'status')
   if (typeof checked !== 'string') return checked
   // Ein gemerkter Status aus einem Blocktext kann mehrere Zeilen haben.
-  const line = status.replace(/\s*\n\s*/g, ' ')
+  const line = oneLine(status)
   if (hasField(checked, 'status')) {
     const next = setField(checked, 'status', status)
     // Bei einem Kopf in Klammern schrieb Minimap den Status früher in den Text; beide nennen danach denselben.

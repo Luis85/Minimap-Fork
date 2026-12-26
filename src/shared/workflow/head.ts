@@ -27,7 +27,9 @@ const HEAD_REFUSED: HeadRefused = { reason: 'head' }
 
 // Die Teile der eigenen Form. Ein Text in "…" ist zugleich JSON, sonst läse `scalar` ihn anders als YAML.
 const QUOTED = String.raw`"(?:[^"\\\u0000-\u001f]|\\(?:["\\/bfnrt]|u[0-9a-fA-F]{4}))*"`
-const listOf = (item: string): string => String.raw`\[ *(?:${item}(?: *, *${item})*)? *\]`
+// Jede Folge von Leerzeichen hat nur eine Stelle, die sie nimmt: Zwei nebeneinander, oder eine Suche bis ans Ende von
+// jedem Leerzeichen aus, bräuchten bei einer Zeile ohne Schluss quadratisch lange (ein Kopf hat bis zu 1 MB).
+const listOf = (item: string): string => String.raw`\[ *(?:${item}(?: *, *${item})* *)?\]`
 /** Ein Text ohne Anführungszeichen, der nichts Mehrzeiliges, keinen Anker und keinen Kommentar beginnt. */
 const PLAIN = String.raw`(?!["'|>[{&*!#])[^ \t](?:[^ \t]|[ \t]+(?![ \t#]|$))*`
 const VALUE = [
@@ -40,7 +42,7 @@ const VALUE = [
 ].join('|')
 const FIELD_LINE = new RegExp(String.raw`^[\p{L}_](?:[\p{L}\p{N}_ .-]*[\p{L}\p{N}_.-])?:(?: +(${VALUE}))? *$`, 'u')
 const ITEM_LINE = new RegExp(
-  String.raw`^( *)- +(?:${QUOTED}|'(?:[^']|'')*'|(?!.*(?::(?: |$)|[ \t]#))[\p{L}\p{N}_./~].*)$`,
+  String.raw`^( *)- +(?:${QUOTED}|'(?:[^']|'')*'|(?=[\p{L}\p{N}_./~])(?!.*(?::(?: |$)|[ \t]#)).*)$`,
   'u'
 )
 const FREE_LINE = /^(?: *|#.*)$/

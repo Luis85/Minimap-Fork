@@ -131,8 +131,10 @@ class MapPatch {
 
   /** Ein Schlüssel hinter `?` beginnt damit; sonst stünde sein neuer Eintrag im Schlüssel. */
   private explicit(place: Place): Place {
+    // In `{…}` stehen alle Einträge oft in einer Zeile; je Eintrag ihren Anfang abzusuchen, wäre quadratisch.
+    if (this.flow) return place
     const before = /\?\s+$/.exec(this.text.slice(this.lineStart(place.from), place.from))
-    return before && !this.flow ? { ...place, from: place.from - before[0].length } : place
+    return before ? { ...place, from: place.from - before[0].length } : place
   }
 
   /** Die Einträge mit dem Text, den `write` zum bisherigen gibt; neue stehen am Ende des Kopfs. */
@@ -174,7 +176,7 @@ class MapPatch {
   /** Ein Eintrag in `{…}` mit seinem Komma, dem dahinter oder sonst dem davor; allein in seinen Zeilen mit ihnen. */
   private flowRemoval(at: number): Edit {
     const { from, to } = this.places[at]!
-    const comma = /^(?:\s|#[^\n]*)*,/.exec(this.text.slice(to))
+    const comma = /^(?:\s|#[^\n]*\n)*,/.exec(this.text.slice(to))
     const before = this.places[at - 1]?.to ?? from
     if (!comma && /^[ \t]*,[ \t]*$/.test(this.text.slice(before, from))) return { from: before, to, text: '' }
     const until = to + (comma?.[0].length ?? 0)
