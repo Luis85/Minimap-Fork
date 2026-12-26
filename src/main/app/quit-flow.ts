@@ -85,6 +85,8 @@ interface QuitFlowOptions {
    * fragt nicht und bleibt `idle`. `quiet`: ob es sonst ohne Rückfrage durchginge.
    */
   takes?(quiet: boolean): boolean
+  /** Ein Kern ohne sichtbares Fenster hält die Windows-Sitzung nie auf. */
+  withoutWindow?(): boolean
   /** Die Schritte nach der Rückfrage, erst bei `will-quit` gefragt (`Lifecycle.quitSteps`). */
   steps(): readonly QuitStep[]
   log: Pick<Logger, 'error' | 'info'>
@@ -108,6 +110,8 @@ interface QuitFlow {
    * das Ende ab, ruft der Ablauf `cancelled` einmal, wie bei `request`.
    */
   readonly end: (cancelled?: () => void) => void
+  /** Das System beendet die Sitzung. Alle Schritte beginnen sofort. */
+  readonly sessionEnd: (shutdown?: { preventDefault(): void }) => void
   /** Die Rückfrage ist offen: Jemand verlangte das Beenden in der App und wartet auf sie. */
   readonly isAsking: () => boolean
   /** Die Rückfrage ist durch: Ein Fenster, das jetzt zugeht, fragt nicht mehr selbst. */
@@ -272,19 +276,23 @@ export function quitFlow(app: QuitApp, options: QuitFlowOptions): QuitFlow {
   // Windows will die Sitzung beenden; jedes Fenster meldet es. Ist etwas offen,
   // hält das die Sitzung an, bis die Rückfrage entschieden ist und die Schritte durch sind.
   app.on('query-session-end', (event) => {
+    if (options.withoutWindow?.()) return
     if (phase === 'done' || (phase === 'idle' && quiet())) return
     event.preventDefault()
     if (phase === 'idle' && !options.takes?.(false)) question()
   })
 
   // Die Sitzung endet, ob die App will oder nicht: ohne Rückfrage sofort die Schritte.
-  app.on('session-end', () => {
+  function sessionEnd(shutdown?: { preventDefault(): void }) {
+    shutdown?.preventDefault()
     if (phase === 'running' || phase === 'done') return
     options.sessionEnds?.()
     if (!finish()) quit()
-  })
+  }
+  app.on('session-end', () => sessionEnd())
 
   return {
+    sessionEnd,
     request(cancelled) {
       if (cancelled) requesters.push(cancelled)
       requested = true

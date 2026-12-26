@@ -1,0 +1,53 @@
+/**
+ * Neben einer beschädigten Akte entsteht für denselben Branch keine zweite (native-pull-requests/29, E298). Den Branch
+ * liest Minimap dafür wie das Skript der Skills (E295) auch aus einem Kopf mit Fehlern, und nur für diese eine Frage: Er
+ * kommt in keinen Eintrag der Liste, sonst fiele dieser mit einem fremden Pull Request zusammen (`unread.ts`).
+ */
+import type { AbsolutePath } from '../../shared/brands'
+import type { PrDamage } from '../../shared/pull-requests'
+import type { EnvironmentFiles } from '../ports/environment-files'
+import { identityAt, identityIn } from './damaged-identity'
+import type { Catalog, DamagedFile } from './files'
+
+/** Der Branch, den der Text einer beschädigten Akte noch sicher nennt; im Zweifel `undefined`. */
+export const branchIn = (text: string): string | undefined => identityIn(text).branch
+
+/**
+ * Ob die Kopie für diesen Branch zählt: nicht, wenn für ihre Akte eine heile mit ihm gilt, etwa die in der Arbeitskopie
+ * des Branchs. Nennt die heile einen anderen, kann sie die ältere sein (native-pull-requests/33).
+ */
+function counts({ records }: Catalog, { item }: DamagedFile, branch: string): boolean {
+  const valid = records.get(item.id)?.item
+  return !valid || Boolean(valid.damage) || valid.branch !== branch
+}
+
+type Files = Pick<EnvironmentFiles, 'readBytes'>
+
+/** Die Branches, die diese Datei nennt, sicher oder zweifelhaft: Neben ihr entsteht für sie keine zweite Akte. */
+async function branchesOf(files: Files, catalog: Catalog, damaged: DamagedFile): Promise<string[]> {
+  const found = await identityAt(files, damaged.root, damaged.path)
+  const names = found ? [...(found.branch === undefined ? [] : [found.branch]), ...found.doubtful] : []
+  return names.filter((branch) => counts(catalog, damaged, branch))
+}
+
+/** Alle diese Branches, damit niemand sie zur Auswahl anbietet. */
+export async function lockedBranches(files: Files, catalog: Catalog): Promise<string[]> {
+  const names = await Promise.all(catalog.damaged.map((one) => branchesOf(files, catalog, one)))
+  return [...new Set(names.flat())].sort()
+}
+
+/** Erst der geöffnete Ordner, dann nach dem Pfad: So nennt der Hinweis immer dieselbe Datei. */
+const rank = (opened: AbsolutePath, { root, path }: DamagedFile): string =>
+  [root === opened ? 0 : 1, root, path].join('\n')
+
+/** Die beschädigte Akte, die für diesen Branch eine neue verhindert, mit Datei und Grund. */
+export async function damagedFor(files: Files, catalog: Catalog, branch: string): Promise<PrDamage | undefined> {
+  const { opened } = catalog
+  const damaged = [...catalog.damaged].sort((a, b) => (rank(opened, a) < rank(opened, b) ? -1 : 1))
+  for (const one of damaged) {
+    const { item, root } = one
+    if (!item.damage || !(await branchesOf(files, catalog, one)).includes(branch)) continue
+    return { ...item.damage, ...(root !== opened && { folder: root }) }
+  }
+  return undefined
+}

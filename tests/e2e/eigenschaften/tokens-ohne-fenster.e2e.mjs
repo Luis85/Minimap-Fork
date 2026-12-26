@@ -4,7 +4,7 @@
 // Gründe, Exitcodes und Wörter prüfen tests/unit/main/app/minimap-token.test.ts und
 // tests/unit/main/agent-api/token-desk.test.ts.
 import { expect, test } from '@playwright/test'
-import { canLackDisplay, canOpenWindows, serveProfile } from '../support/serve-terminal.mjs'
+import { canLackDisplay, canOpenWindows, serveProfile, rootWithoutSandbox } from '../support/serve-terminal.mjs'
 
 const ready = { timeout: 30_000 }
 /** Unter Linux läuft die Folge immer auch ohne Anzeige: Dort kann nie ein Fenster aufgehen. */
@@ -12,6 +12,7 @@ const displays = [...(canOpenWindows ? [true] : []), ...(canLackDisplay ? [false
 
 for (const display of displays)
   test.describe(`Eigenschaft › Tokens ohne Fenster › ${display ? 'mit' : 'ohne'} Anzeige`, () => {
+    if (rootWithoutSandbox) return
     /** @type {Awaited<ReturnType<typeof serveProfile>>} */
     let profile
     test.beforeEach(async () => {

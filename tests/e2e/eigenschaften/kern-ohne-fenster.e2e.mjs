@@ -7,7 +7,13 @@
 // mit: Der Kern hat ein eigenes Profil. Reihenfolge, Gründe und Wörter prüfen tests/unit/main/app/serve-core.test.ts
 // und minimap-serve.test.ts.
 import { expect, test as base } from '@playwright/test'
-import { canLackDisplay, canOpenWindows, coreSignals, serveProfile } from '../support/serve-terminal.mjs'
+import {
+  canLackDisplay,
+  canOpenWindows,
+  coreSignals,
+  serveProfile,
+  rootWithoutSandbox
+} from '../support/serve-terminal.mjs'
 
 /**
  * `tray`: Schließen legt ein Fenster in den Tray, wie ab Werk. `display: false`: Der Kern sieht keine Anzeige.
@@ -51,6 +57,7 @@ function watchDoor(ask) {
 }
 
 test.describe('Eigenschaft › Kern ohne Fenster', () => {
+  if (rootWithoutSandbox) return
   /** @type {Awaited<ReturnType<typeof serveProfile>>} */
   let profile
   test.beforeEach(async ({ tray, display }) => {

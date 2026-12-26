@@ -8,6 +8,7 @@
  * durch die gemeinsame Probe (`tests/files/data-folder-probe.ts`). Die Server
  * „inbox“ und „work-contexts“ und `report_result` rufen eigene Tests (`test` in der Zeile).
  */
+import { complete, gaps, linesOf, only } from '@tests/files/data-folder-lines'
 import { existsSync } from 'node:fs'
 import { toJsonSchema } from '@valibot/to-json-schema'
 import { describe, expect, it } from 'vitest'
@@ -21,12 +22,7 @@ import { absolutePath } from '@src/shared/brands'
 import { events } from '@src/shared/contract/events/subscribe'
 import { extensionApi } from '@src/shared/contract/extension-api'
 import { EXTENSION_TOOL_NAMES } from '@src/shared/extension-tools/tools'
-import { interactionOperations } from '@src/shared/plugins/interactions/operations'
 import { MAIL_TOOL_NAMES } from '@src/shared/sessions/mail-tools'
-import { CHECK_TOOL_NAMES } from '@src/shared/studio/check-tab'
-import { DEV_TOOL_NAMES } from '@src/shared/studio/dev-browser'
-import { callEcs, ecsOperations } from '@src/shared/studio/ecs-operations'
-import { REPORT_RESULT } from '@src/shared/studio/studio-tool'
 import { asObject } from '@src/shared/util/as-object'
 import { sid } from '@tests/fakes/session-id'
 import {
@@ -35,7 +31,6 @@ import {
   extensionApiOver,
   gateOver,
   KERNEL_ROWS,
-  record,
   succeeded,
   type OperationRow
 } from '@tests/files/data-folder-operations'
@@ -49,51 +44,22 @@ import {
   MAIL_ROWS,
   OWN_ROWS,
   ownRegistry,
-  STUDIO_ROWS,
   WORK_CONTEXT_ROWS
 } from '@tests/files/data-folder-tools'
-import { studioOver } from '@tests/files/data-folder-studio'
-import { app, content, type Id } from '../../ipc/plugins/interactions/operations.testutil'
-import { INTERACTION_ROWS, type InteractionRun } from './interaction-rows'
-
 const LIMIT = { timeout: 60_000 }
 const root = absolutePath(process.cwd())
 const nowhere = (touched: string[]) => untouchable<EnvironmentFiles>('files', touched)
 
-/** Die Zeilen, die ein Eintrag braucht: er selbst, oder je Wert von `kind` oder `scope` oben in seiner Eingabe eine. */
-export function linesOf(name: string, schema: unknown): string[] {
-  const values = new Set<string>()
-  const visit = (part: unknown): void => {
-    const node = asObject(part)
-    for (const key of ['anyOf', 'oneOf', 'allOf']) if (Array.isArray(node[key])) (node[key] as unknown[]).forEach(visit)
-    for (const field of ['kind', 'scope']) {
-      const found = asObject(asObject(node['properties'])[field])
-      for (const value of [found['const'], ...((found['enum'] as unknown[] | undefined) ?? [])])
-        if (typeof value === 'string') values.add(value)
-    }
-  }
-  visit(schema)
-  return values.size > 1 ? [...values].map((value) => `${name}#${value}`) : [name]
-}
-
-/** Was fehlt oder zu viel ist zwischen den Zeilen, die es braucht, und denen, die dastehen. */
-export function gaps(wanted: readonly string[], rows: Readonly<Record<string, unknown>>) {
-  return {
-    without: wanted.filter((line) => !Object.hasOwn(rows, line)),
-    unknown: Object.keys(rows).filter((line) => !wanted.includes(line))
-  }
-}
-const complete = { without: [], unknown: [] }
 const ownRules = (rows: Readonly<Record<string, OperationRow>>): string[] =>
   Object.entries(rows).flatMap(([name, row]) => (row.files === 'own' ? [name] : []))
 
 describe('jeder Eintrag hat genau eine Angabe', () => {
   it('die Operationen des Katalogs', () => {
-    const wanted = AGENT_OPERATIONS.flatMap(({ id, input }) =>
+    const wanted = KERNEL_OPERATIONS.flatMap(({ id, input }) =>
       linesOf(id, toJsonSchema(input, { errorMode: 'ignore' }))
     )
-    expect(gaps(wanted, { ...KERNEL_ROWS, ...INTERACTION_ROWS })).toEqual(complete)
-    expect(AGENT_OPERATIONS).toHaveLength(KERNEL_OPERATIONS.length + interactionOperations.length)
+    expect(gaps(wanted, KERNEL_ROWS)).toEqual(complete)
+    expect(AGENT_OPERATIONS).toEqual(expect.arrayContaining([...KERNEL_OPERATIONS]))
   })
 
   it('die Methoden der API v1', () => {
@@ -119,12 +85,10 @@ describe('jeder Eintrag hat genau eine Angabe', () => {
     expect(gaps(MAIL_TOOL_NAMES, MAIL_ROWS)).toEqual(complete)
     expect(gaps(names(inboxMcpTools), INBOX_ROWS)).toEqual(complete)
     expect(gaps(names(workContextTools), WORK_CONTEXT_ROWS)).toEqual(complete)
-    const studio = [REPORT_RESULT, ...CHECK_TOOL_NAMES, ...DEV_TOOL_NAMES, ...ecsOperations.map(({ tool }) => tool)]
-    expect(gaps(studio, STUDIO_ROWS)).toEqual(complete)
   })
 
   it('ein Verweis auf einen eigenen Test führt zu ihm', () => {
-    const rows = Object.entries({ ...INBOX_ROWS, ...WORK_CONTEXT_ROWS, ...STUDIO_ROWS })
+    const rows = Object.entries({ ...INBOX_ROWS, ...WORK_CONTEXT_ROWS })
     for (const [name, row] of rows) if ('test' in row) expect(existsSync(row.test), name).toBe(true)
   })
 
@@ -152,10 +116,6 @@ describe('Gegenproben der Angaben', () => {
   })
 })
 
-/** Alle Zeilen `none` und `rule` mit Eingabe oder Probe. */
-const only = <K extends 'none' | 'rule'>(rows: Readonly<Record<string, object>>, files: K, field: string) =>
-  Object.entries(rows).filter(([, row]) => 'files' in row && row.files === files && field in row)
-
 describe('„keine Dateien“ ruft keinen Port für Dateien', () => {
   /** Ein Aufruf zählt nur mit seiner Antwort: ein Wert oder ein Grund, den nur der Handler gibt. */
   function reached(answer: unknown): void {
@@ -170,26 +130,6 @@ describe('„keine Dateien“ ruft keinen Port für Dateien', () => {
     reached(answer)
     expect(touched).toEqual([])
   })
-
-  it.each(Object.entries(INTERACTION_ROWS).filter(([, row]) => row.files === 'none'))(
-    '%s',
-    LIMIT,
-    async (line, row) => {
-      const touched: string[] = []
-      const [id = ''] = line.split('#')
-      const run: InteractionRun = app({ environmentFiles: nowhere(touched) }).run()
-      let input: object = 'input' in row ? (row.input as object) : {}
-      if ('asked' in row) {
-        const { interactionId } = await run.value('interactions.create', { requestKey: 'k0', content })
-        input = row.asked(String(interactionId))
-      }
-      const answer = await run.answer(id as Id, input)
-      // Eine Komponente, die es nicht gibt, ist auch eine Antwort des Handlers.
-      if (line !== 'interactions.template#component') expect(answer).toMatchObject({ ok: true })
-      else expect(answer).toEqual({ reason: 'unsupported', detail: { path: '/id' } })
-      expect(touched).toEqual([])
-    }
-  )
 
   it.each(only(EXTENSION_API_ROWS, 'none', 'input'))('API v1: %s', LIMIT, async (line, row) => {
     const touched: string[] = []
@@ -215,23 +155,6 @@ describe('„keine Dateien“ ruft keinen Port für Dateien', () => {
     expect(step.kind === 'result' ? step.result : await step.apply()).toEqual({ text: 'angenommen' })
   })
 
-  it.each(only(STUDIO_ROWS, 'none', 'dev'))('Studio: %s', async (name, row) => {
-    const touched: string[] = []
-    const studio = await studioOver({ environment: root, files: nowhere(touched) })
-    const reply = await studio.call(name, (row as { dev: object }).dev)
-    expect(reply).toMatchObject({ ok: true })
-    expect(touched).toEqual([])
-    // Gegenprobe: Mit derselben Verbindung fällt ein Werkzeug auf, das eine Datei liest.
-    await studio.call('open_dev_browser').catch(() => undefined)
-    expect(touched).toEqual(['files.readText'])
-  })
-
-  it.each(only(STUDIO_ROWS, 'none', 'input'))('Studio: %s', async (name, row) => {
-    const operation = ecsOperations.find(({ tool }) => tool === name)!
-    const { input = { record } } = row as { input: unknown }
-    expect(await callEcs(operation.id, input)).not.toHaveProperty('reason')
-  })
-
   it('Gegenprobe: eine falsche Angabe fällt auf, eine ungültige Eingabe auch', async () => {
     const touched: string[] = []
     const gate = gateOver({ environment: root, files: nowhere(touched) })
@@ -244,8 +167,7 @@ describe('„keine Dateien“ ruft keinen Port für Dateien', () => {
 })
 
 describe('„durch die Regel“ besteht die gemeinsame Probe', () => {
-  const byRule = { ...KERNEL_ROWS, ...INTERACTION_ROWS }
-  it.each(only(byRule, 'rule', 'probe'))('%s', LIMIT, async (_id, row) => {
+  it.each(only(KERNEL_ROWS, 'rule', 'probe'))('%s', LIMIT, async (_id, row) => {
     expect(await probe(await (row as { probe(): ProbeEntry | Promise<ProbeEntry> }).probe())).toEqual([])
   })
   it.each(only(EXTENSION_API_ROWS, 'rule', 'probe'))('API v1: %s', LIMIT, async (_id, row) => {
@@ -257,7 +179,6 @@ describe('„durch die Regel“ besteht die gemeinsame Probe', () => {
   it.each([
     ...only(FOLDER_ROWS, 'rule', 'probe').map(([name, row]) => [`folder: ${name}`, row] as const),
     ...only(OWN_ROWS, 'rule', 'probe').map(([name, row]) => [`eigene Schleife: ${name}`, row] as const),
-    ...only(STUDIO_ROWS, 'rule', 'probe').map(([name, row]) => [`Studio: ${name}`, row] as const),
     ...only(EXTENSION_ROWS, 'rule', 'probe').map(([name, row]) => [`extensions: ${name}`, row] as const)
   ])('%s', LIMIT, async (_name, row) => {
     expect(await probe((row as { probe: ProbeEntry }).probe)).toEqual([])

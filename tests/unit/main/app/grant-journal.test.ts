@@ -356,7 +356,10 @@ it('ohne Fenster (minimap autopilot) wird das Journal nicht einmal geöffnet', a
     fakeShell().shell,
     request
   )
-  onTestFinished(() => autopilot.dispose())
-  await vi.waitFor(() => expect(request.ready).toHaveBeenCalledOnce(), { timeout: 5000 })
-  expect(grantJournalFile).not.toHaveBeenCalled()
+  try {
+    await vi.waitFor(() => expect(request.ready).toHaveBeenCalledOnce(), { timeout: 5000 })
+    expect(grantJournalFile).not.toHaveBeenCalled()
+  } finally {
+    autopilot.dispose()
+  }
 })

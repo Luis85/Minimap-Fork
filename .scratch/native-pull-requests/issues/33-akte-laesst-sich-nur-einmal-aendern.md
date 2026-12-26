@@ -42,3 +42,5 @@ Ist der Branch einer Akte nirgends ausgecheckt, lässt sie sich beliebig oft än
 ## Comments
 
 26.12.2026 · Aus der Vorprüfung des zweiten Meilensteins des Umbaus (PR #369), dort Befund REL-146 (P1). Der Fehler steckt schon in `main` und bekommt nach Entscheidung E279 ein eigenes Ticket. Nachgestellt hat ihn die Prüfung in der laufenden App auf dem ersten Stand des Umbaus (`4576046ce`); auf `main` (`b7c74b58d`) ist hier nur der Code gelesen, die Stelle ist dieselbe. Dass jeder weitere Arbeitsordner genügt, nicht nur `workspaces/root`, folgt aus dem Code und ist nicht nachgestellt. Behebung im Umbau vorgesehen; die Freigabe des Tickets bleibt beim Nutzer.
+
+26.12.2026 · Folgerung aus dem zweiten Kriterium, vom Art-Director bestätigt: Führt der Ordner mit dem ausgecheckten Branch keine Kopie der Akte, gilt dasselbe wie für einen nirgends ausgecheckten Branch, also die Kopie im geöffneten Ordner. Hat auch der geöffnete Ordner keine und sind die übrigen verschieden, bleibt die Akte gesperrt und nennt den Ordner der zweiten Kopie. Test: `tests/unit/main/pull-requests/copies.test.ts`.

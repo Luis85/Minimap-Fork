@@ -23,6 +23,12 @@ export const agentCli = {
   },
   /** `minimap serve` (agenten-zugriff/32). */
   serve: {
+    serviceEnding: (reason?: string) => (reason ? 'Dienst wird beendet (' + reason + ')' : 'Dienst wird beendet'),
+    logout: (reason: string) => 'Minimap hält das Abmelden auf – ' + reason,
+    logoutDetail: 'Beim Beenden wird laufende Arbeit unterbrochen. Ungespeicherte Änderungen gehen verloren.',
+    keep: 'Weiterarbeiten',
+    quit: 'Minimap beenden',
+    waiting: 'Erweiterungen aus den Nutzerdaten warten. Öffne Minimap und vertraue ihnen im Fenster.',
     help: 'Minimap ohne Fenster starten, Ende mit Strg+C',
     ready: 'Kern bereit',
     running: 'Kern läuft schon',
@@ -92,6 +98,7 @@ export const agentCli = {
     'out-failed': 'Bild nicht geschrieben',
     'app-not-running': 'Minimap läuft nicht, Start mit „minimap serve“',
     'app-not-found': 'Programm der App nicht gefunden',
+    'linux-root': 'Minimap unter Linux als gewöhnlicher Nutzer starten, nicht als root',
     'start-failed': 'Kern nicht gestartet',
     'start-timeout': 'Kern nicht rechtzeitig bereit',
     'core-ended': 'Kern unerwartet beendet',

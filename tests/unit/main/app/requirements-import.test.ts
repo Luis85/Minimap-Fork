@@ -2,6 +2,7 @@
  * Der Import von Anforderungen im ganzen Zusammenbau ohne Fenster (workflow-board/76): Der Kern aus `minimap serve`
  * öffnet den Ordner, der Auflöser baut den Dienst, und der endet mit dem Kern.
  */
+import { platform } from '@src/main/adapters/platform'
 import { mkdtempSync, readdirSync, realpathSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -35,7 +36,7 @@ it('ohne Fenster öffnet, zeigt und schreibt der Dienst; mit dem Kern endet, was
   onTestFinished(() => rmSync(folder, { recursive: true, force: true }))
   const importPlanner = memoryImportPlanner()
   const given = {
-    ...parts(),
+    ...parts(platform.id),
     files: environmentFiles,
     agentDoorHost: () => memoryAgentDoor().host,
     clientTokenFile: () => memoryClientTokenFile(),

@@ -1,4 +1,5 @@
 /** Gemeinsamer Aufbau der Tests des lokalen MCP-Zugangs (Ticket 69): Bestand, Gateway, Pipe und Prozesse. */
+import { pathPlatform } from '@src/main/adapters/platform'
 import { expect, vi } from 'vitest'
 import { createMcpAccess, createWorkContexts } from '@src/main/work-contexts'
 import type { FactFiles } from '@src/main/work-contexts/checkout-facts'
@@ -67,7 +68,7 @@ export async function setup(
     now: () => clock,
     token: () => `token-${++ids}`,
     id: () => `00000000-0000-4000-8000-${String(++ids).padStart(12, '0')}`,
-    platform: 'posix',
+    platform: env.startsWith('/') ? 'posix' : pathPlatform,
     terminalOf: async (environment, session) => {
       const terminal = environment === env ? terminals[session] : undefined
       return terminal && { instance: terminal.instance, cwd: terminal.cwd }

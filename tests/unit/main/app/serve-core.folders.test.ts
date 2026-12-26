@@ -2,6 +2,7 @@
  * Umgebungen ohne Fenster im ganzen Zusammenbau (agenten-zugriff/47, E80): `minimap serve --folder` und der Ordner eines
  * Client-Tokens, gefragt mit der CLI über die Tür.
  */
+import { platform } from '@src/main/adapters/platform'
 import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
@@ -38,7 +39,7 @@ async function served({ clients: named = [] as string[], folders = [] as string[
   const said: string[] = []
   const app = serveCore(
     {
-      ...parts(),
+      ...parts(platform.id),
       agentDoorHost: () => door.host,
       clientTokenFile: () => clientTokenFile,
       grantJournalFile: () => grants,
@@ -146,7 +147,7 @@ describe('das Journal der Erteilungen ohne Fenster (agenten-zugriff/45)', () => 
   it('ein zweiter Start, der die Instanz nicht bekommt, öffnet das Journal nicht', () => {
     const grantJournalFile = vi.fn(() => memoryGrantJournalFile())
     const channel = { onLine: () => {}, onEnd: () => {}, onSignal: () => {}, say: () => {} }
-    const app = serveCore({ ...parts(), grantJournalFile }, fakeShell({ single: false }).shell, channel)
+    const app = serveCore({ ...parts(platform.id), grantJournalFile }, fakeShell({ single: false }).shell, channel)
     onTestFinished(() => app.dispose())
     expect(grantJournalFile).not.toHaveBeenCalled()
   })
