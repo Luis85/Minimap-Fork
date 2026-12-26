@@ -74,3 +74,11 @@ Die übrigen zwölf sind hier ohne Aussage: Ihre Tests scheitern an Git 2.43 ode
 **Von mir zu spät gemerkt:** Bei 38, 50 und M2-58 habe ich nur die geschätzten Werte aus `quality:change` gesehen, das sie nicht als Fehler zählt.
 
 **Vorschlag:** Die drei Funktionen teilen, ohne eine Prüfung zu ändern. Danach `quality:health` mit Coverage auf dem Schnitt.
+
+## REL-147: Der Grund steht neben „Speichern“
+
+`382596f083459cfe843022427c14f94ee3f42334` (`pr-369/befunde-rel-147`): **mergebar.**
+
+- **In der echten App nachgestellt** (eigene Probe, E2E-Build, Linux): lange, beschädigte Akte öffnen, bearbeiten, speichern. Auf `stand-m2` `3b8912f1c` stand der Grund 480 px über dem sichtbaren Bereich, der Fokus auf `body`. Mit der Behebung steht er im Formular, ist sichtbar, der Fokus bleibt auf „Speichern“. Die Datei bleibt in beiden Fällen bytegleich.
+- **Läufe** im Probe-Merge mit `3b8912f1c`: alle Typprüfungen, Regeltests, `quality:static`, `quality:change` grün; Unit-Tests 14820 grün, 3 rot, alle hier bekannt. Keine bestehende Erwartung geändert, 24 neue Testfälle.
+- **M2-78 (P2, owner improvement):** In der Liste der Pull Requests, beim Rang und in der Liste eines Arbeitsstands (`PrListItem.vue:79`, `use-pr-ranking.ts:28`, `WorkContextPullRequests.vue:89`) steht der Grund weiter nur im Kopf der Seite oder gar nicht. Gelesen, nicht nachgestellt.
