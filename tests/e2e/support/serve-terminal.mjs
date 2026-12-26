@@ -26,15 +26,15 @@ const require = createRequire(import.meta.url)
  */
 export const coreSignals = process.platform === 'win32' ? [] : ['SIGTERM', 'SIGINT', 'SIGHUP']
 
+export const rootWithoutSandbox = process.platform === 'linux' && process.geteuid?.() === 0
+if (rootWithoutSandbox)
+  console.warn('minimap serve entfällt als root unter Linux. Bitte als gewöhnlicher Nutzer testen.')
+
 /**
  * Ob der Kern ein Fenster öffnen kann. Unter Linux braucht es eine Anzeige (`run.mjs` stellt eine virtuelle): Mit
  * `--ozone-platform=headless` stürzt Electron 45 dabei ab. Die virtuelle gibt es beim Listen der Fälle noch nicht;
  * darum sagt `run.mjs` sie an, sonst fehlten dieselben Fälle in der Liste, gegen die es den Lauf prüft.
  */
-export const rootWithoutSandbox = process.platform === 'linux' && process.geteuid?.() === 0
-if (rootWithoutSandbox)
-  console.warn('minimap serve entfällt als root unter Linux. Bitte als gewöhnlicher Nutzer testen.')
-
 export const canOpenWindows =
   process.platform !== 'linux' ||
   !!process.env.DISPLAY ||

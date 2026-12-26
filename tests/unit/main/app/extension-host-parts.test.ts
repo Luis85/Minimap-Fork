@@ -140,6 +140,14 @@ describe('Server „extensions“ am MCP-Endpunkt im Zusammenbau (mcp-server/04)
 })
 
 describe('Erweiterungs-Host im Zusammenbau (erweiterungen/12)', () => {
+  it('eine fehlgeschlagene Liste blockiert den Start nicht', async () => {
+    const { made, userExtensions } = built(true)
+    userExtensions.list.mockRejectedValue(new Error('Liste fehlt'))
+    made.start()
+    expect(await made.waitingForTrust()).toBe(false)
+    made.dispose()
+  })
+
   it.each([0, 1, 2])('Vertrauenshinweis beim Start mit %i wartenden Erweiterungen', async (count) => {
     const { made, userExtensions } = built(true)
     userExtensions.list.mockResolvedValue(

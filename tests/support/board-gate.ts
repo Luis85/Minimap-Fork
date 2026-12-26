@@ -2,7 +2,7 @@
  * Tor, Handler `board.*` und Fensterroute über einem echten Board (workflow-board/67), für die Tests der drei
  * Operationen. Den Datei-Port wählt der Test.
  */
-import { pathPlatform } from '@src/main/adapters/platform'
+import { pathPlatformFor } from '@src/shared/path-containment'
 import { vi } from 'vitest'
 import { createAccessRegister, createAgentApiGate } from '@src/main/agent-api'
 import { boardHandlers } from '@src/main/agent-api/board/handlers'
@@ -39,7 +39,7 @@ export interface Shown {
 export function boardGate(environment: AbsolutePath, { files, level = 'control', worktrees }: GateOptions) {
   const page: WindowConnection = fakePage(1)
   // Speicherwelten benutzen POSIX-Pfade, echte Ordner die Schreibweise des Rechners.
-  const platform = environment.startsWith('/') ? 'posix' : pathPlatform
+  const platform = environment.startsWith('/') ? 'posix' : pathPlatformFor(process.platform)
   const parts = {
     ...boardParts(files, [{ page, environment: { path: environment, name: '' } }], worktrees),
     pathPlatform: platform
