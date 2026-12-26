@@ -180,3 +180,7 @@ Die Session endet in allen Läufen mit dem Kern oder kurz vor ihm, teils durch S
 - Das Zeichen allein genügt nicht: Mit `control-group` bricht der Kern trotzdem ab, sobald ein Schritt wartet. Vorschlag: eine Unit mit `KillMode=mixed` dokumentieren und das Kriterium „Exitcode 0“ für `control-group` ändern. Das ist eine Entscheidung des Nutzers.
 - Beim Abmelden (Bus oder Anzeige fort) ist die liegen gebliebene Tür-Datei der Regelfall. Das Kriterium „nächster Start sauber“ trägt dort die Last.
 - Für `shutdown` muss vorher ein weiterer Zuhörer an `powerMonitor` hängen. Der Fake der Hülle sollte das nachbilden, sonst bleibt der Test grün, obwohl das Ereignis nie kommt.
+
+### Umsetzung nach der Messung
+
+- 26.12.2026 · `a1b2f561a2` und `378bc94dab`. [Unit und Anleitung](../../../docs/howto/minimap-als-dienst.md) für E308. Die CLI sendet `service-stop`. Der Kern führt bei Signal und Zeile die Schritte nur einmal über `sessionEnd` aus. Tests für die drei Zustellwege, ruhenden Kern, laufende Session und ungespeicherte Änderung sowie den Aufschub beim zweiten Monitor-Abonnement grün. Die Linux-Messung oben war vor der Korrektur. Für die Abnahme fehlen die Nachmessung und die echte Abmeldung am Desktop. Unter Windows scheitert der E2E-Neustartfall bereits vor dem harten Ende an der fehlenden Bereitschaft des Kerns.
