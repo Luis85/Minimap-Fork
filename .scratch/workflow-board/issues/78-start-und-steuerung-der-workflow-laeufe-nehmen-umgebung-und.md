@@ -18,17 +18,28 @@ Erhebung: [Board und Workflows](../../architecture/research/einordnung/a-board-w
 
 ## Abnahmekriterien
 
-- [ ] `start`, `control`, `repeat`, `catchUp` und `testService` des Monitors nehmen Umgebung und Aufrufer statt einer `WindowConnection`. Keine Funktion seiner Schnittstelle nimmt ein Fenster.
+- [x] `start`, `control`, `repeat`, `catchUp` und `testService` des Monitors nehmen Umgebung und Aufrufer statt einer `WindowConnection`. Keine Funktion seiner Schnittstelle nimmt ein Fenster.
   - Prüfung: standard · Typtest: Die Schnittstelle von `createRunMonitor` nennt `WindowConnection` nicht · manual
-- [ ] Ein Executor, dessen Auftrag ein Fenster braucht (ein Prompt in eine Terminal-Session), bekommt ein Fenster der Umgebung, wenn eines offen ist, gleich welcher Aufrufer den Lauf startete.
+  - Beleg: test · Typtest in `tests/unit/main/workflow/runs/run-windows.test.ts` „keine Funktion des Monitors und seines Dienstes nimmt ein Fenster“, geprüft von `npm run typecheck` · 8dfd857c
+- [x] Ein Executor, dessen Auftrag ein Fenster braucht (ein Prompt in eine Terminal-Session), bekommt ein Fenster der Umgebung, wenn eines offen ist, gleich welcher Aufrufer den Lauf startete.
   - Prüfung: standard · Test: Start über einen Aufrufer ohne Fenster, ein Fenster der Umgebung ist offen, der Auftrag läuft · manual
-- [ ] Ohne Fenster hält ein solcher Auftrag mit einem geschlossenen Grund an. Der Lauf wird nicht als gescheitert oder unklar gebucht, und nichts startet von selbst (A25).
+  - Beleg: test · `tests/unit/main/workflow/runs/run-windows.test.ts` „nimmt eines der Umgebung, auch wenn ein Aufrufer ohne Fenster den Lauf startete …“ bestanden · 8dfd857c
+- [x] Ohne Fenster hält ein solcher Auftrag mit einem geschlossenen Grund an. Der Lauf wird nicht als gescheitert oder unklar gebucht, und nichts startet von selbst (A25).
   - Prüfung: critical · Test gegen das Laufjournal: Haltegrund ohne Fenster; mit Fenster lässt sich der Auftrag wiederholen · manual
-- [ ] Schließt das Fenster, das einen Auftrag führt, mitten im Auftrag, endet der Auftrag wie heute als unklar und nie als erledigt.
+  - Beleg: test · `tests/unit/main/workflow/runs/run-windows.test.ts` „hält ohne Fenster mit „window“ an …“ bestanden · 8dfd857c
+- [x] Schließt das Fenster, das einen Auftrag führt, mitten im Auftrag, endet der Auftrag wie heute als unklar und nie als erledigt.
   - Prüfung: critical · Test: Fenster schließt im Auftrag · manual
-- [ ] Aufträge, die kein Fenster brauchen (Dienstschritte, externe Aufrufe, Git-Schritte), laufen ohne Fenster zu Ende.
+  - Beleg: test · `tests/unit/main/workflow/runs/run-windows.test.ts` „schließt es mitten im Auftrag, ist er unklar, nie erledigt …“ bestanden · 8dfd857c
+- [x] Aufträge, die kein Fenster brauchen (Dienstschritte, externe Aufrufe, Git-Schritte), laufen ohne Fenster zu Ende.
   - Prüfung: standard · Test im Zusammenbau ohne Fenster je Art von Executor · manual
+  - Beleg: test · `tests/unit/main/app/workflow-runs.steps.test.ts` „Befehl, externer Aufruf und Git-Schritt laufen mit den Ausführern der App ohne Fenster zu Ende“ bestanden · 8dfd857c
 - [ ] Die Routen `workflowRuns.*` rufen den Monitor mit der Umgebung des Fensters und dem Aufrufer `owner`; im Fenster ändert sich nichts.
   - Prüfung: standard · Bestehende Tests der Läufe laufen; die betroffenen E2E-Journeys · manual
 
 ## Comments
+
+- 2026-12-26 (Umsetzung): Umgebung und Aufrufer nennt `services.use('workflowRuns', { caller, environment }, …)`; der Monitor selbst gehört zu einer Umgebung. Der Aufrufer ändert heute nichts, darum reicht ihn der Dienst nicht als unbenutztes Argument weiter. Was ein Agent darf und sieht, entscheiden 88 bis 91 in `for(caller)`.
+- 2026-12-26: Ein Ausführer sagt mit `needsWindow`, ob ein Auftrag ein Fenster braucht. Heute ist das jeder Prompt, auch an eine native Session: Zustellung, Rückfrage und Anzeige hängen dort an der Seite.
+- 2026-12-26: Ein Lauf ohne Klick mit dem Grund `window` geht wie bisher von selbst weiter, sobald ein Fenster da ist (workflows/74). Einen von Hand oder von einem Aufrufer gestarteten wiederholt nur ein Mensch (A25). Angehaltene Sessions weckt der Monitor ebenfalls nur mit Fenster.
+- 2026-12-26: Der Test „wartet nach stop in beiden Fenstern …“ in `actors.test.ts` verlor die zwei Seiten, weil keine Funktion mehr eine nimmt; geprüft wird dasselbe.
+- 2026-12-26: E2E wie in 77 vermerkt, auf demselben Stand; auch hier bleibt das letzte Kriterium bis zur CI offen.
