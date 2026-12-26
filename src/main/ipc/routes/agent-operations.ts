@@ -208,6 +208,18 @@ async function passOn(
   }
 }
 
+export async function windowStream(
+  parts: AgentOperationParts,
+  sender: WindowConnection,
+  operation: string,
+  input: unknown,
+  signal: AbortSignal
+) {
+  const caller = windowCaller(parts, sender)
+  if ('reason' in caller) return caller
+  return parts.gate.subscribe({ operation, caller, input, signal })
+}
+
 /** Die Ströme des Katalogs für Fenster (`operationStreams`), jeder als `owner` am Tor. */
 export function routeOperationStreams(router: AppRouter, parts: AgentOperationParts): Disposable {
   const windows = new WindowPart<WindowStreams>()

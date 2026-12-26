@@ -1,5 +1,5 @@
 /** Übersetzt den bestehenden Fenstervertrag in die lesenden Katalogoperationen. */
-import { sessionsList } from '../../../shared/agent-api/operations/read-sessions'
+import { sessionsList, sessionsRead } from '../../../shared/agent-api/operations/read-sessions'
 import * as ops from '../../../shared/agent-api/operations/native-preflight'
 import { operationRequest } from '../../../shared/contract/operation-request'
 import type { HistoryQuery } from '../../../shared/sessions/provider-history'
@@ -31,6 +31,13 @@ export function nativePreflight(parts: AgentOperationParts) {
   const folders = askGate(parts, operationRequest(ops.nativeFolders))
   const discover = askGate(parts, operationRequest(ops.nativeDiscover))
   return {
+    async snapshot(session: NativeSnapshot['sessionId'], page: WindowConnection) {
+      const reply = await askGate(parts, operationRequest(sessionsRead))(
+        { session, snapshot: true, limit: 1, length: 1 },
+        page
+      )
+      return 'value' in reply ? reply.value.conversation : undefined
+    },
     async list(page: WindowConnection) {
       const reply = await list({ details: true, kind: 'native', limit: 1 }, page)
       return 'value' in reply && reply.value.snapshots

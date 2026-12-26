@@ -3,6 +3,8 @@ import * as v from 'valibot'
 import { sessionIdSchema } from '../../brands'
 import { filledEntry } from '../../contract/values'
 import { identifier, runId, nativeRequestId, actionId, subject } from '../../sessions/native-values'
+import { nativeEvent, nativeSnapshot } from '../../sessions/native-session'
+import { conversation } from '../../contract/native'
 import { nativeMessage } from '../../sessions/native-provider'
 import { COMMON_REASONS, defineOperation } from '../define-operation'
 
@@ -66,6 +68,8 @@ export const sessionsAnswer = defineOperation({
     'Answer a pending native request once. Use its runId, requestId, actionId, subject and one of the available decisions. Only the window and external clients with control may answer.'
 })
 const event = v.strictObject({
+  native: v.optional(nativeEvent),
+  reset: v.optional(nativeSnapshot),
   request: v.optional(pending),
   sequence: number,
   kind: v.string(),
@@ -78,8 +82,13 @@ export const sessionsTimeline = defineOperation({
   kind: 'stream',
   access: 'see',
   effect: 'read',
-  input: v.strictObject({ session, after: v.optional(number, 0) }),
-  snapshot: v.strictObject({ phase: v.string(), events: v.array(event), pending: v.array(pending) }),
+  input: v.strictObject({ session, after: v.optional(number, 0), details: v.optional(v.boolean()) }),
+  snapshot: v.strictObject({
+    replay: v.optional(v.union([conversation, v.strictObject({ events: v.array(nativeEvent) })])),
+    phase: v.string(),
+    events: v.array(event),
+    pending: v.array(pending)
+  }),
   change: event,
   description: 'Watch native events. The snapshot includes saved events after the supplied sequence.'
 })

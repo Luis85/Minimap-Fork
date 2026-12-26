@@ -1,5 +1,6 @@
 /** Sessions der eigenen Umgebung lesen. Der öffentliche Stand enthält keine internen Schreiber oder Verbindungskennungen. */
 import * as v from 'valibot'
+import { conversation } from '../../contract/native'
 import { sessionList } from '../../contract/sessions'
 import { sessionHistorySchema } from '../../contract/session-history'
 import { nativeSnapshot } from '../../sessions/native-session'
@@ -80,11 +81,13 @@ export const sessionsRead = defineOperation({
   id: 'sessions.read',
   input: v.strictObject({
     ...one,
+    snapshot: v.optional(v.boolean()),
     details: v.optional(v.boolean()),
     limit: v.optional(count(200), 50),
     length: v.optional(count(16000), 4000)
   }),
   output: v.strictObject({
+    conversation: v.optional(conversation),
     history: v.optional(sessionHistorySchema),
     entries: v.array(
       v.strictObject({ role: v.picklist(['assistant', 'user', 'tool']), text: v.string(), truncated: v.boolean() })

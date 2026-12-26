@@ -57,7 +57,7 @@ export function routeNative(
   const controls = new Map<SessionId, Connection>()
   const observing = (page: Connection, id: SessionId) => controls.has(id) && controls.get(id) !== page
   const rootOf = (page: Connection) => (page.isClosed() ? undefined : registry.environmentOf(page)?.path)
-  const { watch, follows } = nativeFollows(scopeOf, rootOf, controls)
+  const { watch, follows } = nativeFollows(scopeOf, rootOf, controls, remote?.operations)
   // Der neue Stand der Post an das Fenster, das die Session bedient, wie es ihn mit `mail` läse (architecture/135).
   const mail = createNativeMail(
     sessions,
@@ -367,20 +367,19 @@ export function routeNative(
       write(page, input.sessionId, (item) => item.gitAction(input, gitGuard(page, item, input.action !== 'feedback'))),
     review: ({ sessionId, sequence }, page) => run(page, sessionId, (item) => item.review(sequence)),
     snapshot: (id, page) =>
-      run(page, id, (item) => {
-        watch(page, item)
+      run(page, id, async (item) => {
+        const ready = await watch(page, item)
+        if ('reason' in ready) return ready
+        const current = reads ? await reads.snapshot(id, page) : item.entry.conversation
+        if (!current) return missing
         const grants = item.grants().length ? { grants: [...item.grants()] } : {}
         return {
           value: observing(page, id)
-            ? { ...item.entry.conversation, ...grants, observing: true as const }
-            : { ...item.entry.conversation, ...grants, ...(item.entry.draft ? { draft: item.entry.draft } : {}) }
+            ? { ...current, ...grants, observing: true as const }
+            : { ...current, ...grants, ...(item.entry.draft ? { draft: item.entry.draft } : {}) }
         }
       }),
-    replay: ({ sessionId, after }, page) =>
-      run(page, sessionId, (item) => {
-        watch(page, item)
-        return { value: item.replay(after) }
-      }),
+    replay: ({ sessionId, after }, page) => run(page, sessionId, (item) => watch(page, item, after)),
     unsubscribe: (id, page) => follows.find(scopeOf(page))?.remove(id)
   })
   const tools = routeExtensions(router, {

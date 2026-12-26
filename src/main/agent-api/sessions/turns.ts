@@ -191,7 +191,9 @@ export function turnHandlers(parts?: SessionReaders) {
       const result = await find(caller, input.session)
       if ('reason' in result) return result
       const { item } = result
-      if (input.after > item.snapshot.sequence) return stale
+      const details = input.details && !hasHolder(caller)
+      let serial = item.snapshot.sequence
+      if (!details && input.after > item.snapshot.sequence) return stale
       function pending() {
         const state = item.snapshot
         if (state.phase !== 'active') return []
@@ -214,6 +216,7 @@ export function turnHandlers(parts?: SessionReaders) {
         snapshot() {
           const { sequence, phase } = item.snapshot
           const replay = item.replay(input.after)
+          if (details) return { seq: serial, value: { phase, events: [], pending: pending(), replay } }
           const events =
             'events' in replay
               ? replay.events
@@ -221,6 +224,11 @@ export function turnHandlers(parts?: SessionReaders) {
           return { seq: sequence, value: { phase, events: events.map(describe), pending: pending() } }
         },
         subscribe(listener) {
+          if (details)
+            return item.subscribe(
+              (native) => listener({ seq: ++serial, value: { kind: native.kind, sequence: native.sequence, native } }),
+              (reset) => listener({ seq: ++serial, value: { kind: 'reset', sequence: reset.sequence, reset } })
+            )
           return item.subscribe((event) => listener({ seq: event.sequence, value: describe(event) }))
         }
       }
