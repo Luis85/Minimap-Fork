@@ -24,3 +24,9 @@ Mit projektneutralen Beispieldaten unter `fixtures/remote-control/` und einem Te
   - Prüfung: review · Ein neuer unklassifizierter Weg lässt den Vertragstest scheitern. · manual
 
 ## Comments
+
+- 26.12.2026, Umsetzung: gebaut. `fixtures/remote-control/project-access.json` nennt je Betriebsart, Gerät, Projekt und Handlung genau einen Entscheid mit Begründung, dazu den Entzug und wer koppeln darf. `fixtures/remote-control/ways.json` ordnet jeden Weg der Handyseite einer Kennung aus agenten-zugriff/49, einer Ausnahme vor der Anmeldung oder einer Ablehnung zu. Test: `tests/unit/main/adapters/remote-control/server-contract.test.ts`, 8 Fälle, örtlich grün.
+  - Der Test fragt den echten Server mit einem gekoppelten Gerät nach jeder gemeinsamen Adresse. Gegenprobe: Eine erfundene Handlung und eine erfundene Adresse ließen ihn je scheitern.
+  - Die Entscheide sind im Test ein zweites Mal als Regel aufgeschrieben und werden verglichen. An der App ist nichts geändert. Tor und Adapter prüfen erst 86 bis 89 gegen diese Fälle, der Entzug (`changes`) ist bis dahin nur beschrieben.
+  - Annahmen: Ein Gerät, das nur am Terminal gekoppelt ist, ist ohne den Modus niemand (`no-caller`), auch zum Lesen. „Für diese Session erlauben“, Zurücknehmen und Fortsetzen vorgemerkter Nachrichten und der Ausgang eines Auftrags haben in #369 keine Kennung und sind darum abgewiesen; 89 braucht für den Ausgang einen Vertrag.
+  - Abgleich mit #369 (`0127d591b3`): Die Liste je Gerät ist unverändert.

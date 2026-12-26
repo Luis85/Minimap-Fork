@@ -1,0 +1,83 @@
+{
+  "about": "Was ein gekoppeltes Gerät in welchem Projekt darf, je Betriebsart (remote-control/84). `modes`: `window` ist die App mit Fenster, `headless` ist `minimap serve`, `remote` ist `minimap serve --remote`; `open` nennt Projekte mit Fenster, `selected` die Startauswahl. `devices`: `pairedAt` ist die Herkunft der Kopplung, `rights` gelten im Fenster, `grants` je Projekt im Servermodus: `orders` „Lesen und Aufträge“, `start` „Sessions starten“, `control` „Zusatzrechte“. `access` nennt jede Kombination genau einmal, `changes` was im Servermodus nach einem Entzug gilt, `pairing` wer Geräte koppelt und Rechte vergibt. Entscheide: `hidden` heißt wie nicht vorhanden, auch in Zählung und Ereignissen; `no-right` das Projekt ist sichtbar, das Recht fehlt; `no-window` Schreiben ohne Fenster; `no-caller` das Gerät ist hier niemand. `because` nennt E1 bis E4 aus .scratch/remote-control/specs/cli-server.md, Z mit Zahl die E-Nummern der Zielarchitektur (#369).",
+  "modes": {
+    "window": {"open": ["website"], "selected": []},
+    "headless": {"open": [], "selected": []},
+    "remote": {"open": [], "selected": ["website", "archiv"]}
+  },
+  "projects": {
+    "website": {},
+    "archiv": {},
+    "kunde": {"openedBy": "client-token"}
+  },
+  "devices": {
+    "telefon": {"pairedAt": "terminal", "rights": [], "grants": {"website": ["orders", "start", "control"], "archiv": ["orders"]}},
+    "tablet": {"pairedAt": "window", "rights": ["orders", "start"], "grants": {"archiv": ["orders", "start"]}}
+  },
+  "access": [
+    {"mode": "remote", "device": "telefon", "project": "website", "actions": ["list", "read", "watch", "order", "start", "answer"], "expect": "allow", "because": "E3", "note": "Ausgewählt und mit allen Rechten erteilt"},
+    {"mode": "remote", "device": "telefon", "project": "archiv", "actions": ["list", "read", "watch", "order"], "expect": "allow", "because": "E3", "note": "Lesen und Aufträge sind erteilt"},
+    {"mode": "remote", "device": "telefon", "project": "archiv", "actions": ["start", "answer"], "expect": "no-right", "because": "E4", "note": "Das Projekt ist sichtbar, das Recht dazu fehlt"},
+    {"mode": "remote", "device": "telefon", "project": "kunde", "actions": ["list", "read", "watch", "order", "start", "answer"], "expect": "hidden", "because": "E3", "note": "Offen durch das Token eines Clients, aber nicht ausgewählt: Das Gerät erfährt nichts davon"},
+    {"mode": "remote", "device": "tablet", "project": "website", "actions": ["list", "read", "watch", "order", "start", "answer"], "expect": "hidden", "because": "E3", "note": "Ausgewählt, aber diesem Gerät nicht erteilt, obwohl es im Fenster gekoppelt ist"},
+    {"mode": "remote", "device": "tablet", "project": "archiv", "actions": ["list", "read", "watch", "order", "start"], "expect": "allow", "because": "E3", "note": "Erteilt ohne Zusatzrechte"},
+    {"mode": "remote", "device": "tablet", "project": "archiv", "actions": ["answer"], "expect": "no-right", "because": "E4", "note": "Antworten verlangt Zusatzrechte"},
+    {"mode": "remote", "device": "tablet", "project": "kunde", "actions": ["list", "read", "watch", "order", "start", "answer"], "expect": "hidden", "because": "E3", "note": "Nicht ausgewählt, auch wenn es im Fenster lesbar ist"},
+    {"mode": "window", "device": "telefon", "project": "website", "actions": ["list", "read", "watch", "order", "start", "answer"], "expect": "no-caller", "because": "E3", "note": "Nur am Terminal gekoppelt: ohne den Modus kein stillschweigendes Recht"},
+    {"mode": "window", "device": "telefon", "project": "archiv", "actions": ["list", "read", "watch", "order", "start", "answer"], "expect": "no-caller", "because": "E3", "note": "Nur am Terminal gekoppelt: ohne den Modus kein stillschweigendes Recht"},
+    {"mode": "window", "device": "telefon", "project": "kunde", "actions": ["list", "read", "watch", "order", "start", "answer"], "expect": "no-caller", "because": "E3", "note": "Nur am Terminal gekoppelt: ohne den Modus kein stillschweigendes Recht"},
+    {"mode": "headless", "device": "telefon", "project": "website", "actions": ["list", "read", "watch", "order", "start", "answer"], "expect": "no-caller", "because": "E3", "note": "Nur am Terminal gekoppelt: ohne den Modus kein stillschweigendes Recht"},
+    {"mode": "headless", "device": "telefon", "project": "archiv", "actions": ["list", "read", "watch", "order", "start", "answer"], "expect": "no-caller", "because": "E3", "note": "Nur am Terminal gekoppelt: ohne den Modus kein stillschweigendes Recht"},
+    {"mode": "headless", "device": "telefon", "project": "kunde", "actions": ["list", "read", "watch", "order", "start", "answer"], "expect": "no-caller", "because": "E3", "note": "Nur am Terminal gekoppelt: ohne den Modus kein stillschweigendes Recht"},
+    {"mode": "window", "device": "tablet", "project": "website", "actions": ["list", "read", "watch", "order", "start"], "expect": "allow", "because": "E4", "note": "Im Fenster offen, wie heute"},
+    {"mode": "window", "device": "tablet", "project": "website", "actions": ["answer"], "expect": "no-right", "because": "E4", "note": "Antworten verlangt Zusatzrechte"},
+    {"mode": "window", "device": "tablet", "project": "archiv", "actions": ["list", "read", "watch"], "expect": "allow", "because": "E4", "note": "Kein Fenster zeigt das Projekt: Lesen geht (Z199)"},
+    {"mode": "window", "device": "tablet", "project": "archiv", "actions": ["order", "start"], "expect": "no-window", "because": "E4", "note": "Kein Fenster zeigt das Projekt: Schreiben und Starten nicht (Z148, Z203)"},
+    {"mode": "window", "device": "tablet", "project": "archiv", "actions": ["answer"], "expect": "no-right", "because": "E4", "note": "Antworten verlangt Zusatzrechte"},
+    {"mode": "window", "device": "tablet", "project": "kunde", "actions": ["list", "read", "watch"], "expect": "allow", "because": "E4", "note": "Kein Fenster zeigt das Projekt: Lesen geht (Z199)"},
+    {"mode": "window", "device": "tablet", "project": "kunde", "actions": ["order", "start"], "expect": "no-window", "because": "E4", "note": "Kein Fenster zeigt das Projekt: Schreiben und Starten nicht (Z148, Z203)"},
+    {"mode": "window", "device": "tablet", "project": "kunde", "actions": ["answer"], "expect": "no-right", "because": "E4", "note": "Antworten verlangt Zusatzrechte"},
+    {"mode": "headless", "device": "tablet", "project": "website", "actions": ["list", "read", "watch"], "expect": "allow", "because": "E4", "note": "`minimap serve` ohne den Modus: Lesen geht (Z199)"},
+    {"mode": "headless", "device": "tablet", "project": "website", "actions": ["order", "start"], "expect": "no-window", "because": "E4", "note": "`minimap serve` ohne den Modus: Schreiben und Starten nicht (Z148, Z203)"},
+    {"mode": "headless", "device": "tablet", "project": "website", "actions": ["answer"], "expect": "no-right", "because": "E4", "note": "Antworten verlangt Zusatzrechte"},
+    {"mode": "headless", "device": "tablet", "project": "archiv", "actions": ["list", "read", "watch"], "expect": "allow", "because": "E4", "note": "`minimap serve` ohne den Modus: Lesen geht (Z199)"},
+    {"mode": "headless", "device": "tablet", "project": "archiv", "actions": ["order", "start"], "expect": "no-window", "because": "E4", "note": "`minimap serve` ohne den Modus: Schreiben und Starten nicht (Z148, Z203)"},
+    {"mode": "headless", "device": "tablet", "project": "archiv", "actions": ["answer"], "expect": "no-right", "because": "E4", "note": "Antworten verlangt Zusatzrechte"},
+    {"mode": "headless", "device": "tablet", "project": "kunde", "actions": ["list", "read", "watch"], "expect": "allow", "because": "E4", "note": "`minimap serve` ohne den Modus: Lesen geht (Z199)"},
+    {"mode": "headless", "device": "tablet", "project": "kunde", "actions": ["order", "start"], "expect": "no-window", "because": "E4", "note": "`minimap serve` ohne den Modus: Schreiben und Starten nicht (Z148, Z203)"},
+    {"mode": "headless", "device": "tablet", "project": "kunde", "actions": ["answer"], "expect": "no-right", "because": "E4", "note": "Antworten verlangt Zusatzrechte"}
+  ],
+  "changes": [
+    {"device": "telefon", "project": "website", "after": "grant-revoked", "action": "open-stream", "expect": "ended", "because": "E3", "note": "Der offene Strom endet sofort"},
+    {"device": "telefon", "project": "website", "after": "grant-revoked", "action": "list", "expect": "hidden", "because": "E3", "note": "Nach dem Wiederverbinden fehlt das Projekt in der Liste"},
+    {"device": "telefon", "project": "website", "after": "grant-revoked", "action": "read", "expect": "hidden", "because": "E3", "note": "Auch ein gespeicherter Link führt nicht mehr hinein"},
+    {"device": "telefon", "project": "website", "after": "grant-revoked", "action": "queued-order", "expect": "discarded", "because": "E3", "note": "Ein vorgemerkter Auftrag verfällt"},
+    {"device": "telefon", "project": "website", "after": "grant-revoked", "action": "pending-read", "expect": "hidden", "because": "E3", "note": "Eine Antwort, die beim Entzug schon unterwegs war, wird nicht ausgeliefert"},
+    {"device": "telefon", "project": "website", "after": "grant-revoked", "action": "running-session", "expect": "continues", "because": "E3", "note": "Ein laufender Agent arbeitet weiter"},
+    {"device": "telefon", "project": "archiv", "after": "grant-revoked-elsewhere", "action": "read", "expect": "allow", "because": "E3", "note": "Das andere Projekt desselben Geräts bleibt"},
+    {"device": "tablet", "project": "archiv", "after": "other-device-removed", "action": "order", "expect": "allow", "because": "E3", "note": "Das andere Gerät bleibt"},
+    {"device": "telefon", "project": "website", "after": "start-right-revoked", "action": "pending-start", "expect": "no-right", "because": "E3", "note": "Ein wartender Start prüft das Recht noch einmal"},
+    {"device": "telefon", "project": "website", "after": "start-right-revoked", "action": "read", "expect": "allow", "because": "E3", "note": "Lesen bleibt ohne das Startrecht"},
+    {"device": "telefon", "project": "website", "after": "device-removed", "action": "list", "expect": "no-caller", "because": "E3", "note": "Ohne Gerät kein Aufrufer"},
+    {"device": "telefon", "project": "website", "after": "device-removed", "action": "open-stream", "expect": "ended", "because": "E3", "note": "Sein Strom endet"},
+    {"device": "telefon", "project": "website", "after": "grant-revoked-unsaved", "action": "read", "expect": "hidden", "because": "E3", "note": "Der Entzug gilt im Speicher, auch wenn er sich nicht speichern ließ"},
+    {"device": "telefon", "project": "archiv", "after": "restarted-without-project", "action": "list", "expect": "hidden", "because": "E3", "note": "Nach einem Neustart mit kleinerer Auswahl gilt der Schnitt"},
+    {"device": "telefon", "project": "website", "after": "folder-replaced", "action": "read", "expect": "hidden", "because": "E3", "note": "Ein ausgetauschter Ordner ist nicht mehr dasselbe Projekt"},
+    {"device": "telefon", "project": "website", "after": "grant-unreadable", "action": "read", "expect": "hidden", "because": "E3", "note": "Eine unlesbare Erteilung sperrt"}
+  ],
+  "pairing": [
+    {"mode": "window", "by": "window", "expect": "allow", "because": "E1", "note": "Wie heute"},
+    {"mode": "window", "by": "terminal", "expect": "no-access", "because": "E1", "note": "Ohne den Modus koppelt das Terminal nicht (Z87)"},
+    {"mode": "headless", "by": "terminal", "expect": "no-access", "because": "E1", "note": "`minimap serve` bleibt unverändert (Z87, Z203)"},
+    {"mode": "remote", "by": "terminal", "expect": "allow", "because": "E1", "note": "Die Ausnahme aus ADR 0063: der Mensch am lokalen Terminal"},
+    {"mode": "window", "by": "device", "expect": "no-access", "because": "E2", "note": "Kein Gerät gibt sich oder anderen Rechte"},
+    {"mode": "headless", "by": "device", "expect": "no-access", "because": "E2", "note": "Kein Gerät gibt sich oder anderen Rechte"},
+    {"mode": "remote", "by": "device", "expect": "no-access", "because": "E2", "note": "Kein Gerät gibt sich oder anderen Rechte"},
+    {"mode": "window", "by": "client-token", "expect": "no-access", "because": "E2", "note": "Ein Client verwaltet keine Geräte"},
+    {"mode": "headless", "by": "client-token", "expect": "no-access", "because": "E2", "note": "Ein Client verwaltet keine Geräte"},
+    {"mode": "remote", "by": "client-token", "expect": "no-access", "because": "E2", "note": "Ein Client verwaltet keine Geräte"},
+    {"mode": "window", "by": "mcp", "expect": "no-access", "because": "E2", "note": "Ein Agent verwaltet keine Geräte"},
+    {"mode": "headless", "by": "mcp", "expect": "no-access", "because": "E2", "note": "Ein Agent verwaltet keine Geräte"},
+    {"mode": "remote", "by": "mcp", "expect": "no-access", "because": "E2", "note": "Ein Agent verwaltet keine Geräte"}
+  ]
+}
