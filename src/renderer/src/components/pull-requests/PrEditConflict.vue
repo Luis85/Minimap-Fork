@@ -51,6 +51,14 @@ async function recompare() {
   await nextTick()
   focusIn('.choice')
 }
+// Ein neuer Konflikt kommt in den Blick, etwa nach „Neu laden“ oben; wer gerade tippt, behält seine Ansicht.
+watch(
+  () => !!conflict.value,
+  (now) => {
+    if (now && !document.activeElement?.matches('input, textarea')) card.value?.$el.scrollIntoView({ block: 'nearest' })
+  },
+  { flush: 'post' }
+)
 // Die gesperrte Wahl verlöre den Fokus; er geht auf „Neu vergleichen“.
 watch(
   stale,

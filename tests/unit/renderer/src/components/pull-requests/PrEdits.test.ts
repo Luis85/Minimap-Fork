@@ -1,6 +1,6 @@
 /** Speichern überschreibt nie etwas, das der Nutzer nicht gesehen hat, und der eigene Entwurf bleibt (REL-154). */
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import PullRequestsPage from '@src/renderer/src/components/pull-requests/PullRequestsPage.vue'
 import { usePullRequestsStore } from '@src/renderer/src/stores/pull-requests'
 import { pullRequests } from '@src/shared/contract/pull-requests'
@@ -79,6 +79,26 @@ async function page(language: Language = 'de') {
 }
 
 describe('Beschreibung eines Pull Requests, die sich außen geändert hat', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  it('holt die Frage nach „Neu laden“ in den Blick, aber nicht, während jemand tippt', async () => {
+    const view = await page()
+    const scrolled = vi.spyOn(Element.prototype, 'scrollIntoView')
+    await view.edit()
+    await view.text().setValue('Mein Text')
+    view.text().element.focus()
+    view.outside({ description: 'Fremder Text' })
+    await view.reread()
+    expect(view.cards()).toHaveLength(1)
+    expect(scrolled).not.toHaveBeenCalled()
+    view.outside({ description: 'Export als CSV' })
+    await view.reread()
+    expect(view.cards()).toHaveLength(0)
+    view.outside({ description: 'Fremder Text' })
+    await view.reload()
+    expect(scrolled.mock.contexts).toEqual([view.cards()[0]!.element])
+  })
+
   it.each([
     ['de', conflictsDe],
     ['en', conflictsEn]
