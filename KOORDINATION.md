@@ -31,7 +31,7 @@ git push <fork> HEAD:koordination                      # abgelehnt? pull --rebas
 | Leitung (Claude, Cloud) | verteilt Pakete, prüft Lieferungen, übernimmt sie in den gemeinsamen Stand | prüft 06 und 03, holt Neues aus dem Hauptprojekt | Nacharbeit zu `serve` unter Windows |
 | Umsetzung (Claude, Cloud) | baut Pakete | 03 mit 82 und 83 abschließen, dann **Vorrang**: Einstellungen und Git nebeneinander | Geräte (49, 60, 53, 61, 62); 84 bis 87 und der Rest von 05 erst danach |
 | Codex (neue Sitzung in der Cloud, seit 26.12., 15:40) | baut Pakete | **Vorrang**: 71 und 73 aus Paket 06 | agent-harness/10 bis 12, dann sessions/80 und 81; 70, 74, 76 bis 79 erst danach |
-| Übertrag (Nutzer, schwacher Rechner mit Zugriff auf beide Repositories) | holt und pusht nur, prüft nichts | wartet; #369 steht auf `c4022493d8` (Kern ohne Fenster), #391 auf `f8607d356a` | nächster Schnitt nach Paket 03 |
+| Übertrag (Nutzer, schwacher Rechner mit Zugriff auf beide Repositories) | holt und pusht nur, prüft nichts | #369 steht auf `0127d591b3`, das ist das erwartete Ziel des nächsten Übertrags; #386 auf `1d7553eadf` | nächster Schnitt mit agenten-zugriff/45, 46, 47, 54, 65, sobald Windows belegt ist |
 
 Diese Tabelle und der nächste Abschnitt gehören der Leitung.
 
