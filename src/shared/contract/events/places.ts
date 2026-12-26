@@ -44,7 +44,7 @@ interface Inspectable {
   readonly pipe?: readonly { readonly type: string; readonly name?: string }[]
 }
 
-export interface EventPlaces {
+interface EventPlaces {
   /** Volle Pfade: die Umgebung des Ereignisses und jeder weitere. */
   readonly folders: readonly string[]
   /** Pfade in der Umgebung; `''` ist sie selbst. */
@@ -53,17 +53,29 @@ export interface EventPlaces {
 
 type Found = { readonly role: Role | 'unclear'; readonly value: unknown }
 
+/** Die Teile eines zusammengesetzten Schemas mit ihrem Wert; `undefined` für ein einzelnes Feld. */
+function partsOf(
+  { type, wrapped, options, entries }: Inspectable,
+  value: unknown
+): [Inspectable, unknown][] | undefined {
+  if (type === 'optional') return wrapped && [[wrapped, value]]
+  if (type === 'variant')
+    return options
+      ?.filter((option) => v.is(option as unknown as v.GenericSchema, value))
+      .map((option) => [option, value])
+  return entries && isRecord(value) ? Object.entries(entries).map(([field, part]) => [part, value[field]]) : undefined
+}
+
+function roleOf({ type, pipe }: Inspectable): Found['role'] {
+  if (type === 'picklist' || type === 'literal') return 'word'
+  const brand = type === 'string' ? pipe?.findLast((action) => action.type === 'brand')?.name : undefined
+  return (brand === undefined ? undefined : ROLES[brand]) ?? 'unclear'
+}
+
 function found(schema: Inspectable, value: unknown): Found[] {
-  if (value === undefined || schema.type === 'picklist' || schema.type === 'literal') return []
-  if (schema.type === 'optional' && schema.wrapped) return found(schema.wrapped, value)
-  if (schema.type === 'variant' && schema.options)
-    return schema.options
-      .filter((option) => v.is(option as unknown as v.GenericSchema, value))
-      .flatMap((option) => found(option, value))
-  if (schema.entries && isRecord(value))
-    return Object.entries(schema.entries).flatMap(([field, part]) => found(part, value[field]))
-  const brand = schema.type === 'string' && schema.pipe?.findLast(({ type }) => type === 'brand')?.name
-  return [{ role: (brand && ROLES[brand]) || 'unclear', value }]
+  if (value === undefined) return []
+  const parts = partsOf(schema, value)
+  return parts ? parts.flatMap(([part, inner]) => found(part, inner)) : [{ role: roleOf(schema), value }]
 }
 
 /**
