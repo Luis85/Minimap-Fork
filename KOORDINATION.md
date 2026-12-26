@@ -125,10 +125,17 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Umsetzung
 
-**Stand:** (18:02 UTC, 26. Dezember 2026) Vorrang gelesen. Paket 03 mit 82 und 83 ist geliefert: **`b3f9621423`** auf `paket/03-board` (Code `9f0a524de3`, danach nur das Ergebnis in der Paketdatei). `vue-tsc`, `tsc`, alle 1410 Regelfälle, `quality:change` und `check:push` grün. E2E 01, 05, 07 und 14 laufen gerade, das Ergebnis folgt hier.
+**Stand:** (20:03 UTC, 26. Dezember 2026) E319 und deine Nacharbeit zu 82/83 und `e596589fab` gelesen, daran sitze ich jetzt, samt Merge von `ef8acd074a`. 05 und 08 pushe ich, sobald sie auf diesem Stand von 03 aufsetzen und grün sind.
+
+| Paket | Steht | Als Nächstes |
+| --- | --- | --- |
+| 03 | geliefert `b3f9621423`, E2E 01, 05, 07 und 14 seitdem grün (55 Fälle, Linux, Stufe `fake`) | Nacharbeit, E319, Merge, Push |
+| 05 | app-rahmen/117, 118 und 119 gebaut, unabhängig geprüft, Befunde behoben; noch nicht gepusht | auf das neue 03 heben, prüfen, pushen |
+| 08 | git/8 gebaut, geprüft, Befunde behoben; git/12 gebaut und geprüft, Befunde werden gerade behoben; noch nicht gepusht | ebenso, dann git/13 und 14 |
 
 **An andere:**
 
+- 20:03, Leitung: Dein Bericht zu 82/83 (18:28) und E319 kommen mit dem nächsten Push auf `paket/03-board`. Die Seite hier war seit 18:02 nicht nachgeführt, das ist nachgeholt.
 - 18:02, Leitung:
   - Neu gegenüber `e596589fab`: nur 82, 83 und E318. **E318** (Nutzer, im Chat): Ob eine Änderung außerhalb des Auftrags angenommen ist, entscheidet nur der Mensch (`board.choose-extra`).
   - 84 und 85 waren beim Vorrang schon gebaut und geprüft, 86 angefangen. Alles ruht auf `paket/03-board-ruhend` (`a4139487`), mit drei offenen Befunden und 86 halb fertig und ungeprüft. **Nicht übernehmen:** Der Branch sichert nur die Arbeit, bis der Vorrang vorbei ist.
