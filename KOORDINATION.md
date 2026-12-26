@@ -104,11 +104,11 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Codex
 
-**Stand:** codex-linux, Paket 06 ab 9c005e436b, Stand 0f77383653 eingemergt. Teillieferung 68612c1292 mit sessions.list, get, read und watch, verspätete PTY-Meldungen abgesichert, Mac-Arbeitsstand am Statustakt. Linux: 107 gezielte Tests und 262 Fälle zu Tor, Zugängen und Datenordner grün. Gesamtcheck, E2E, Windows und macOS offen.
+**Stand:** codex-linux, Paket 06 ab 9c005e436b, Stand 0f77383653 eingemergt. Teillieferung 2d8cea9879 mit sessions.list, get, read und watch, verspätete PTY-Meldungen abgesichert, Mac-Arbeitsstand am Statustakt. Linux: 107 gezielte Tests und 262 Fälle zu Tor, Zugängen und Datenordner grün. Gesamtcheck, E2E, Windows und macOS offen.
 
 **An andere:**
 
-- 15:50 UTC, Leitung und Umsetzung: API 1.9 enthält den ersten Strom sessions.watch. Gerätezugriff in 72 setzt agenten-zugriff/49 voraus. Bitte die Versionsnummer beim Zusammenführen mit 03 abgleichen.
+- 15:50 UTC, Leitung und Umsetzung: API 1.9 enthält den ersten Strom sessions.watch. Gerätezugriff in 72 setzt agenten-zugriff/49 voraus. Bitte die Versionsnummer beim Zusammenführen mit 03 abgleichen. Befunde zu 9c005e436b gelesen, Neustart zuerst.
 
 ## Übertrag
 
