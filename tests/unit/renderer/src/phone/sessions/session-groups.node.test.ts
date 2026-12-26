@@ -13,21 +13,23 @@ const row = (id: string, status: RemoteRow['status']): RemoteRow => ({
 
 const shown = (groups: ChatGroup[]) => groups.map(({ key, trees }) => [key, trees.map(({ front }) => front.id)])
 
-it('stellt oben hin, was dich braucht, und lässt leere Gruppen weg', () => {
-  const groups = sessionGroups([row('a', 'free'), row('b', 'needs-you'), row('c', 'free')])
-  expect(shown(groups)).toEqual([
-    ['needs-you', ['b']],
-    ['free', ['a', 'c']]
-  ])
+it('ordnet nach dem Platz am Rechner, nicht nach Status oder Aktivität; ohne Platz ist ein Gespräch neu und steht oben', () => {
+  const rows = [
+    { ...row('a', 'free'), rank: 2, quietMs: 1 },
+    { ...row('b', 'needs-you'), rank: 5 },
+    { ...row('c', 'running'), rank: 0, quietMs: 900 }
+  ]
+  expect(shown(sessionGroups(rows))).toEqual([['none', ['c', 'a', 'b']]])
+  expect(shown(sessionGroups([...rows, row('neu', 'free')]))).toEqual([['none', ['neu', 'c', 'a', 'b']]])
 })
 
-const usual = { group: 'status', sort: 'newest' } as const
+const usual = { group: 'none', sort: 'own' } as const
 
 it('stellt Favoriten mit ihrem ganzen Gespräch nach oben und nennt sie nur dort', () => {
   const branch = { ...row('b', 'needs-you'), origins: [{ session: 'a' }], favorite: true as const }
   expect(shown(sessionGroups([row('a', 'free'), branch, row('c', 'free')]))).toEqual([
     ['favorite', ['b']],
-    ['free', ['c']]
+    ['none', ['c']]
   ])
 })
 
@@ -56,9 +58,9 @@ it('sortiert nach der letzten Aktivität des ganzen Gesprächs oder dem Titel; o
     row('c', 'free'),
     { ...row('a', 'free'), quietMs: 20 }
   ]
-  const roots = (sort: 'newest' | 'oldest' | 'title') =>
+  const roots = (sort: 'active' | 'oldest' | 'title') =>
     sessionGroups(rows, { group: 'none', sort })[0]!.trees.map(({ root }) => root.id)
-  expect(roots('newest')).toEqual(['b', 'a', 'c'])
+  expect(roots('active')).toEqual(['b', 'a', 'c'])
   expect(roots('oldest')).toEqual(['a', 'b', 'c'])
   expect(roots('title')).toEqual(['a', 'b', 'c'])
 })

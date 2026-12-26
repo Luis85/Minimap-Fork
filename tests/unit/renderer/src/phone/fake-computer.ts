@@ -15,6 +15,7 @@ import {
   type RemoteView
 } from '@src/shared/remote'
 import type { RemoteGroup, RemoteGroupOrder } from '@src/shared/remote/groups'
+import { movedBeside } from '@src/renderer/src/phone/sessions/reorder'
 import type { RemoteTarget, RemotePublished } from '@src/shared/remote/publish'
 import type {
   RemoteHanded,
@@ -156,6 +157,7 @@ export function fakeComputer() {
   }
   function mark(action: RemoteAction): void {
     if (action.decision === 'rename') rows.find(({ id }) => id === action.id)!.title = action.name
+    if (action.decision === 'move') rows.splice(0, rows.length, ...movedBeside(rows, action.id, action))
     if (action.decision !== 'favorite') return
     const row = rows.find(({ id }) => id === action.id)
     if (row && action.on) row.favorite = true

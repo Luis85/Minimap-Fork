@@ -54,7 +54,7 @@ it('kennt den Weg bis zum Anfang und was mit ins Archiv geht', () => {
   expect(withBranches([row('a', 1), row('k', 2, ['a'], { idea: {} })], 'a')).toEqual(['a'])
 })
 
-it('rückt Zweige unter ihrem Ursprung ein, die dringenden zuerst, und lässt gekürzt keine Lücke', () => {
+it('rückt Zweige unter ihrem Ursprung ein, ohne dass ihr Status sie verschiebt, und lässt gekürzt keine Lücke', () => {
   const tree = treeOf(rows, 'a')!
   const shown = (most?: number) =>
     branchRows(tree, most).map(({ row: { id }, origin, depth }) => [id, origin.id, depth])
@@ -66,5 +66,5 @@ it('rückt Zweige unter ihrem Ursprung ein, die dringenden zuerst, und lässt ge
   ])
   expect(shown(1)).toEqual([['c', 'b', 1]])
   const [asking] = [rows.map((item) => (item.id === 'd' ? { ...item, status: 'needs-you' as const } : item))]
-  expect(branchRows(treeOf(asking, 'a')!, 2).map(({ row: { id } }) => id)).toEqual(['d', 'c'])
+  expect(branchRows(treeOf(asking, 'a')!, 2).map(({ row: { id } }) => id)).toEqual(['c', 'd'])
 })

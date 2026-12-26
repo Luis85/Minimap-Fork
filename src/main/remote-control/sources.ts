@@ -19,6 +19,7 @@ import type { Logger } from '../ports/logger'
 import type { PhoneKey } from '../ports/phone-key'
 import type { RemoteControl } from '../ports/remote-control'
 import type { ChatGroups } from '../ports/chat-groups'
+import type { ChatOrder } from '../ports/chat-order'
 import type { SessionFavorites } from '../ports/session-favorites'
 import type { OpenEnvironment, WindowRegistry } from '../ports/window-registry'
 import type { NativeSessions, Sessions } from '../sessions'
@@ -78,6 +79,7 @@ export interface RemoteSources {
   clock: Clock
   favorites: SessionFavorites
   groups: ChatGroups
+  order: ChatOrder
   phoneKey: PhoneKey
   /** Welche Chats Minimap bei einer Änderung weckt (124), und der Wächter für ihre Dateien. */
   wakes: ChatWakes

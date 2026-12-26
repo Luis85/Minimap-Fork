@@ -80,7 +80,7 @@ describe('Liste', () => {
     computer.add(chat('c', 3, { title: 'Tests' }))
     const page = await pairedPage()
     expect(titles(page)).toEqual(['Export', 'Format', 'Tests'])
-    expect(page.findAll('.row-meta .status-word').map((word) => word.text())).toEqual(['frei', 'braucht dich'])
+    expect(page.findAll('.row-meta .status-word').map((word) => word.text())).toEqual(['frei', 'braucht dich', 'frei'])
     const branches = page.get('ul[aria-label="Zweige unter „Export“"]')
     expect(branches.get('[role=img]').attributes('aria-label')).toBe('Zweig von „Export“')
     expect(page.findAll('nav.tabs button').map((tab) => tab.text())).toEqual(['Chats1 braucht dich', 'Einstellungen'])
@@ -93,24 +93,25 @@ describe('Liste', () => {
     expect(page.get('.view h1').text()).toBe('Format')
   })
 
-  it('zeigt von mehr als drei Zweigen die dringendsten und klappt den Rest auf', async () => {
+  it('zeigt von mehr als drei Zweigen die dringendsten, klappt den Rest auf und ordnet dabei nichts um', async () => {
     talk()
     const from = { origins: [{ session: 'a' }] }
     for (const [id, status] of Object.entries({ b: 'free', c: 'free', d: 'running', e: 'free', f: 'needs-you' }))
       computer.add(chat(id, id.charCodeAt(0), { status: status as RemoteRow['status'], ...from }))
     const page = await pairedPage()
-    expect(titles(page)).toEqual(['Export', 'Chat f', 'Chat d', 'Chat b'])
+    expect(titles(page)).toEqual(['Export', 'Chat b', 'Chat d', 'Chat f'])
     await click(page, '2 weitere Zweige')
-    expect(titles(page)).toEqual(['Export', 'Chat f', 'Chat d', 'Chat b', 'Chat c', 'Chat e'])
+    expect(titles(page)).toEqual(['Export', 'Chat b', 'Chat c', 'Chat d', 'Chat e', 'Chat f'])
     await click(page, 'Weniger Zweige')
     expect(titles(page)).toHaveLength(4)
   })
 
-  it('lässt einen Chat ohne Zweige, wie er ist', async () => {
+  it('zeigt einen Chat ohne Zweige allein, mit seinem Status', async () => {
     talk()
     const page = await pairedPage()
     expect(page.get('.row-title').text()).toBe('Export')
-    expect(page.find('.branches, .rows .status-word, .row-title svg').exists()).toBe(false)
+    expect(page.get('.row-meta .status-word').text()).toBe('frei')
+    expect(page.find('.branches, .row-title svg').exists()).toBe(false)
   })
 
   it('führt daneben in die Mindmap; ein einzelner Chat hat dort keinen Knopf', async () => {

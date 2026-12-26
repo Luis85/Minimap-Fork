@@ -8,6 +8,9 @@ const ROLLS = /auto|scroll/
 export const isSelecting = (element: Element): boolean =>
   element instanceof HTMLTextAreaElement && element.selectionStart !== element.selectionEnd
 
+/** Hier zieht der Finger etwas an eine andere Stelle; nichts anderes nimmt den Wisch an. */
+export const isGrip = (element: Element): boolean => element.closest('[data-grip]') !== null
+
 export function canPan(target: EventTarget | null): boolean {
   let element = target instanceof Element ? target : null
   if (element && isSelecting(element)) return true

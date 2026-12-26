@@ -5,7 +5,7 @@
 import { onScopeDispose, shallowRef, type Ref } from 'vue'
 import { useDomEvent } from '../../composables/use-dom-event'
 import { counts, edgeAt, inward, isSwipe, progress, type Edge } from '../frame/edge-swipe'
-import { isSelecting } from '../frame/pan'
+import { isGrip, isSelecting } from '../frame/pan'
 import { fromHomeScreen } from '../frame/status-bar'
 
 /** Was beim Ziehen zu sehen ist. */
@@ -50,7 +50,7 @@ export function useEdgeSwipe(
     // Wer die Seite vergrößert hat, verschiebt mit dem Finger den Ausschnitt.
     const zoomed = (window.visualViewport?.scale ?? 1) > 1.01
     const selected = isSelecting(target) || getSelection()?.isCollapsed === false
-    if (!edge || zoomed || selected || !ways[edge]()) return
+    if (!edge || zoomed || selected || isGrip(target) || !ways[edge]()) return
     const { identifier: id, clientX: x, clientY: y } = finger
     swipe = { edge, id, x, y, going: false, last: { x, at: event.timeStamp }, speed: 0, end: new AbortController() }
     // Am Element selbst: Nimmt ein neuer Stand es weg, kommt sein Ende nicht mehr beim Dokument an.

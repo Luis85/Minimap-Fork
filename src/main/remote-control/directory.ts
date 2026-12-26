@@ -19,6 +19,7 @@ import { folderOf, remoteBranches } from './branches'
 import { remoteContinuation } from './continuation'
 import { remoteFavorites } from './favorites'
 import { groupAccess } from './groups'
+import { remoteOrder } from './order'
 import { imageModels } from './image-models'
 import { goesOn } from './resting'
 import { nativeAccess } from './native-chat'
@@ -57,6 +58,7 @@ export function directory(
   const sessionOf = (id: string) => targetOf(id)?.session
   const favorites = remoteFavorites(sources.favorites, sessionOf, current)
   const groups = groupAccess(sources.groups, sessionOf, current)
+  const order = remoteOrder(sources.order, sessionOf, current)
   /** Die Zeile der Session; an einem nativen Chat stehen sein Projekt und, woraus er entstand. */
   function ownRow(target: RemoteTarget): RemoteRow {
     const favorite = favorites.has(target.session) && { favorite: true as const }
@@ -96,10 +98,17 @@ export function directory(
     // Erst jede kennen: Eine Zeile nennt andere.
     targets.forEach(idOf)
     const places = new Map(remote.openProjects().map(({ path }) => [path, bornIn(path)]))
+    const rankOf = order.placesOf(targets.map(({ session }) => session))
     return targets.map((target) => {
       const pull = linked.get(target)
+      const rank = rankOf(target.session)
       const nth = target.origins && places.get(target.environment.path)?.get(target.session.id)
-      return { ...ownRow(target), ...(nth !== undefined && { nth }), ...(pull && { pull }) }
+      return {
+        ...ownRow(target),
+        ...(nth !== undefined && { nth }),
+        ...(rank !== undefined && { rank }),
+        ...(pull && { pull })
+      }
     })
   }
   /** Die Session, an die eine Eingabe geht, oder warum es sie dafür nicht gibt. */
@@ -297,11 +306,12 @@ export function directory(
       }
       const native = sessions.overview.onChanged(changed)
       const other = sources.list.onListed(changed)
-      const parts = [native, other, favorites.onChanged(changed), groups.onChanged(changed)]
+      const parts = [native, other, ...[favorites, groups, order].map((own) => own.onChanged(changed))]
       return { dispose: () => parts.forEach((part) => part.dispose()) }
     },
     async act(input, authorized) {
       if (input.decision === 'favorite') return favorites.mark(input, authorized)
+      if (input.decision === 'move') return order.move(input, authorized)
       const chosen = select(input.id, authorized)
       return 'reason' in chosen ? chosen : chosen.act(input)
     },

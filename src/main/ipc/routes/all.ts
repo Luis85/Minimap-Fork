@@ -228,6 +228,7 @@ export function routeAll(
           permitted: parts.policy?.terminal ?? (() => false),
           favorites: parts.sessionFavorites,
           groups: parts.chatGroups,
+          order: parts.chatOrder,
           phoneKey: parts.phoneKey,
           wakes: parts.chatWakes,
           watcher,

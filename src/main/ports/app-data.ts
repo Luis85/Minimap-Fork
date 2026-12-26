@@ -36,6 +36,8 @@ export const APP_FILES = {
   sessionFavorites: 'session-favorites.json',
   /** Die eigenen Gruppen für Chats (remote-control/120). */
   chatGroups: 'chat-groups.json',
+  /** Die eigene Reihenfolge der Chats (remote-control/210). */
+  chatOrder: 'chat-order.json',
   remoteIds: 'remote-ids.json',
   /** Welche Chats Minimap bei einer Änderung weckt (remote-control/124). */
   chatWakes: 'chat-wakes.json',

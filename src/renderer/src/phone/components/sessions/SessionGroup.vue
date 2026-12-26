@@ -2,15 +2,15 @@
 /** Eine Gruppe der Übersicht. Unter einem Chat stehen seine Zweige; neben ihm die Mindmap und der Stern für das ganze Gespräch. */
 import { computed, ref } from 'vue'
 import { ChevronDown, Network, Pencil, Star } from '@lucide/vue'
-import { sessionStatusWord, statusClass } from '../../../sessions/status'
 import { useConnection } from '../../composables/use-connection'
 import { usePhone } from '../../composables/use-phone'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { pullNumber } from '../../pulls/pull-words'
-import { groupSpot, isFavorite, leading, starOf, type ChatGroup } from '../../sessions/session-groups'
+import { groupSpot, isFavorite, starOf, type ChatGroup } from '../../sessions/session-groups'
 import type { RemoteRow } from '../../../../../shared/remote'
 import { branchRows, SHOWN_BRANCHES, type ChatTree } from '../../sessions/tree'
 import GroupChoice from './GroupChoice.vue'
+import OrderRows from './OrderRows.vue'
 import SessionRow from './SessionRow.vue'
 
 const props = defineProps<{
@@ -19,17 +19,22 @@ const props = defineProps<{
   alone: boolean
   /** Die Übersicht zeigt eigene Gruppen: An jeder Zeile lässt sich ihre ändern. */
   grouping: boolean
+  /** Die Gespräche lassen sich gerade umstellen; mehr zeigt die Gruppe dann nicht. */
+  ordering: boolean
 }>()
-defineEmits<{ favor: [tree: ChatTree] }>()
+defineEmits<{
+  favor: [tree: ChatTree]
+  hold: [on: boolean]
+  move: [from: number, to: number]
+  step: [from: number, by: -1 | 1]
+}>()
 const { navigation, opened, groups } = usePhone()
 const { selected } = opened
 const { device } = useConnection()
 const t = useRemoteText()
-const status = computed(() => (props.group.by === 'status' ? props.group.status : undefined))
 const title = computed(() => {
   const { group } = props
   if (group.by === 'favorite') return t.value.chats.favorites
-  if (group.by === 'status') return leading(sessionStatusWord(group.status))
   if (group.by === 'project') return group.project
   if (group.by === 'own') return group.group?.name ?? t.value.groups.rest
   if (group.by === 'none') return props.alone ? undefined : t.value.chats.others
@@ -59,15 +64,13 @@ function fold({ root }: ChatTree): void {
 <template>
   <section>
     <div v-if="title" class="head">
-      <h2 :class="[status && ['status-label', statusClass(status)], { full: group.by === 'own' }]">
-        <span v-if="status" class="status-dot" />
+      <h2 :class="{ full: group.by === 'own' }">
         <span class="words"
-          ><span class="truncate" :class="{ 'status-word': status }">{{ title }}</span
-          ><span class="count" :class="{ 'status-word': status }">{{ ` · ${group.trees.length}` }}</span></span
+          ><span class="truncate">{{ title }}</span><span class="count">{{ ` · ${group.trees.length}` }}</span></span
         >
       </h2>
       <button
-        v-if="own"
+        v-if="own && !ordering"
         :id="groupSpot({ group: own })"
         type="button"
         class="icon-button edit"
@@ -77,11 +80,18 @@ function fold({ root }: ChatTree): void {
         <Pencil :size="16" aria-hidden="true" />
       </button>
     </div>
-    <ul v-if="group.trees.length" class="rows">
+    <OrderRows
+      v-if="ordering"
+      :trees="group.trees"
+      @hold="$emit('hold', $event)"
+      @move="(from, to) => $emit('move', from, to)"
+      @step="(from, by) => $emit('step', from, by)"
+    />
+    <ul v-else-if="group.trees.length" class="rows">
       <li v-for="tree in group.trees" :key="tree.root.id">
         <SessionRow
           :row="tree.root"
-          :stated="!status || tree.members.length > 1"
+          stated
           :without="without(tree.root)"
           :selected="tree.root.id === selected"
           @open="navigation.go({ tab: 'chats', session: tree.root })"

@@ -172,6 +172,8 @@ export const remoteAction = v.variant('decision', [
   v.strictObject({ ...target, decision: v.literal('archive') }),
   /** Macht die Session zum Favoriten oder nimmt es zurück; hängt nicht am gezeigten Stand (remote-control/96). */
   v.strictObject({ id: uuid, decision: v.literal('favorite'), on: v.boolean() }),
+  /** Stellt das Gespräch in der eigenen Reihenfolge direkt vor oder hinter ein anderes (remote-control/210). */
+  v.strictObject({ id: uuid, decision: v.literal('move'), beside: uuid, side: v.picklist(['before', 'after']) }),
   v.strictObject({
     ...target,
     decision: v.literal('key'),
@@ -189,8 +191,8 @@ export const remoteAction = v.variant('decision', [
   })
 ])
 export type RemoteAction = v.InferOutput<typeof remoteAction>
-/** Was die Session selbst tun soll; ein Favorit ist nur eine Markierung. */
-export type RemoteSessionAction = Exclude<RemoteAction, { decision: 'favorite' }>
+/** Was die Session selbst tun soll; Favorit und Platz sind nur Angaben der Übersicht. */
+export type RemoteSessionAction = Exclude<RemoteAction, { decision: 'favorite' | 'move' }>
 
 /**
  * Warum eine Nachricht oder Aktion nicht ankam. `gone`: Session, Recht oder Verbindung ist weg. `closed`: Ihr Projekt
@@ -262,6 +264,8 @@ export const remoteRow = v.object({
   origins: v.optional(v.array(remoteOrigin)),
   /** Der wievielte seines Projekts er ist: Danach ordnet die Mindmap, damit sie beim Arbeiten nicht springt. */
   nth: v.optional(v.number()),
+  /** Ihr Platz in der eigenen Reihenfolge; kleiner steht weiter oben. Ein Zweig steht unter seinem Ursprung. */
+  rank: v.optional(v.number()),
   /** Der erste Satz seiner letzten Antwort. */
   gist: v.optional(v.string()),
   /** So lange liegt ihre letzte Aktivität zurück, in Millisekunden. */

@@ -80,14 +80,15 @@ describe('Koppeln', () => {
 })
 
 describe('Sessionliste', () => {
-  it('gruppiert nach Status und zählt am Reiter, wer dich braucht', async () => {
+  it('zeigt eine Liste mit dem Status je Zeile und zählt am Reiter, wer dich braucht', async () => {
     computer.add({ id: 'a', title: 'Frei' })
     computer.add({ id: 'b', title: 'Wartet', status: 'needs-you', project: 'shop' })
     const page = await pairedPage()
-    expect(page.findAll('.row-title').map((row) => row.text())).toEqual(['Wartet', 'Frei'])
-    expect(page.findAll('h2').map((row) => row.text())).toEqual(['Braucht dich · 1', 'Frei · 1'])
+    expect(page.findAll('.row-title').map((row) => row.text())).toEqual(['Frei', 'Wartet'])
+    expect(page.findAll('.row-meta .status-word').map((word) => word.text())).toEqual(['frei', 'braucht dich'])
+    expect(page.find('h2').exists()).toBe(false)
     expect(page.get('nav').text()).toContain('1 braucht dich')
-    expect(page.get('.row-meta').text()).toContain('shop')
+    expect(page.findAll('.row-meta')[1]!.text()).toContain('shop')
   })
 
   it('sagt, worauf eine Session wartet, wo sie läuft, ob man nur liest und wie lange sie ruht', async () => {

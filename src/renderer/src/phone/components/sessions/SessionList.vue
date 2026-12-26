@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /** Kein Chat offen: die Übersicht der Sessions, oben die Favoriten, darunter wie gewählt gruppiert und sortiert. */
 import { computed, nextTick, onUnmounted } from 'vue'
+import { useChatMoves } from '../../composables/use-chat-moves'
 import { useChatOrder } from '../../composables/use-chat-order'
 import { useConnection } from '../../composables/use-connection'
 import { usePhone } from '../../composables/use-phone'
@@ -29,7 +30,11 @@ const nowhere = computed(() => available.known.value !== undefined && !available
 const order = useChatOrder()
 const shown = computed(() => (rows.value ?? []).filter((row) => !project.value || row.project === project.value))
 /** Ohne einen Chat gäbe es nichts zu ordnen. */
-const groups = computed(() => (shown.value.length ? sessionGroups(shown.value, order.value, own.list.value) : []))
+const latest = computed(() => (shown.value.length ? sessionGroups(shown.value, order.value, own.list.value) : []))
+const { groups, ordering, possible, hold, move, step, said } = useChatMoves(
+  latest,
+  () => device.value.control && order.value.sort === 'own'
+)
 /** Der Filter blendet aus, was in anderen Projekten wartet; die Zahl am Reiter zählt es mit. */
 const elsewhere = computed(() => {
   if (!project.value) return 0
@@ -64,6 +69,8 @@ onUnmounted(() => own.edit(undefined))
         v-if="rows?.length"
         v-model:project="project"
         v-model:order="order"
+        v-model:ordering="ordering"
+        :movable="possible"
         :projects="projects"
         :grouping="device.control"
         @create="own.edit({})"
@@ -83,8 +90,13 @@ onUnmounted(() => own.edit(undefined))
         :group="group"
         :alone="groups.length === 1"
         :grouping="order.group === 'own'"
+        :ordering="ordering"
         @favor="favor"
+        @hold="hold"
+        @move="(from, to) => move(group, from, to)"
+        @step="(from, by) => step(group, from, by)"
       />
+      <span class="visually-hidden" role="status">{{ said }}</span>
     </ScreenContent>
     <template #footer>
       <GroupDock v-if="editing" :key="groupSpot(editing)" :editing="editing" @close="closeEditing" />

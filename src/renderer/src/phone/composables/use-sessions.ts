@@ -4,6 +4,7 @@ import type { RemoteRow } from '../../../../shared/remote'
 import type { RemoteGroup } from '../../../../shared/remote/groups'
 import { listGroups } from '../api/groups'
 import { listSessions, sendAction } from '../api/sessions'
+import { movedBeside, type Beside } from '../sessions/reorder'
 import { isReadOnly } from '../sessions/session-groups'
 import { treesOf, withBranches, type ChatTree } from '../sessions/tree'
 import { useConnection } from './use-connection'
@@ -58,5 +59,12 @@ export function useSessions() {
     await refresh()
     return sent.every((result) => result === 'done')
   }
-  return { rows, groups, failed, refresh, count, nextAfter, archived, favor }
+  /** Stellt ein Gespräch neben ein anderes; `false`: Der Rechner nahm es nicht an. */
+  async function move(id: string, place: Beside): Promise<boolean> {
+    rows.value = rows.value && movedBeside(rows.value, id, place)
+    const sent = await sendAction(send, { id, decision: 'move', ...place })
+    await refresh()
+    return sent === 'done'
+  }
+  return { rows, groups, failed, refresh, count, nextAfter, archived, favor, move }
 }

@@ -7,6 +7,7 @@ export interface ProfileRoutes extends Pick<
   | 'sessionChoices'
   | 'sessionFavorites'
   | 'chatGroups'
+  | 'chatOrder'
   | 'phoneKey'
   | 'chatWakes'
   | 'boardConfig'
