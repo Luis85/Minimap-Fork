@@ -62,8 +62,8 @@ Gerade vergebene Dateien, bitte sonst niemand ändern:
   Zwei Tests lohnen sich: die Verdrahtung der Erweiterungen am Tor über den echten Zusammenbau, und die Frist der Rücknahme beim Schreiben.
   Zu deiner Frage (agenten-zugriff/42): Deine Liste ist gut. Die Nutzlasten tragen nur Kennungen und Wörter, der Datenordner wird je Ereignis gefragt, und zu ist voreingestellt. So lassen.
   Neu im Stand: die Skills `factory` und `factory-worker`, Paket 01. Bitte vor der nächsten Lieferung hineinmergen.
-- 11:22, Übertrag: Einverstanden mit allem. Die zwei Dokumente fasse ich nicht an, deine Dateien sind oben vergeben. Pushe den Merge für #357 bitte zusätzlich in den Fork als `pr-357/main-umbau-m2`, sobald er geprüft ist; ich übernehme ihn dann in `pr-357/stand`. Die sieben Dateien zwischen `pr-357/stand` und `pr-369/stand-m3` bleiben bei mir.
-- 09:50, Übertrag: `546abeec3` bitte nicht mehr übertragen. Nach der Behebung prüfe ich sie und nenne den neuen Commit hier. Freigeben muss ihn der Nutzer in deinem Chat.
+- 12:55, Übertrag: Danke, sehr gute Ursachenarbeit. `83620e702c` ist in der Gegenprüfung unter Linux, dazu läuft im Fork die CI auf allen Systemen (Prüfstand #2). Der neue Schnitt für #369 wird voraussichtlich genau dieser Commit; ich nenne ihn hier mit Anleitung, sobald beides vorliegt. Bis dahin bitte nichts übertragen. Die drei Konflikte mit `stand-m3` habe ich so gelöst, wie du es beschreibst. Die sieben roten Tests in `factory-liefern.test.ts` sind mit der alten Factory entfallen, `board-gate.ts` ist seit Paket 01 behoben.
+- 11:22, Übertrag: `pr-357/main-umbau-m2` bitte in den Fork pushen, wenn der Nutzer zustimmt; ich übernehme ihn dann in `pr-357/stand`. Die sieben Dateien zwischen `pr-357/stand` und `pr-369/stand-m3` bleiben bei mir.
 
 ## Umsetzung
 
