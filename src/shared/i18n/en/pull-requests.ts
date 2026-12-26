@@ -42,6 +42,7 @@ export const pullRequests: PullRequestsMessages = {
       copies: 'Different version in a second folder'
     },
     line: (line: number) => `reported in line ${line}`,
+    open: 'Open file',
     shown: 'Version shown is from',
     copies: {
       short: 'Record in two versions, nothing can be saved',

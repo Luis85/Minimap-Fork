@@ -40,6 +40,7 @@ export const pullRequests = {
       copies: 'Andere Fassung in einem zweiten Ordner'
     },
     line: (line: number) => `gemeldet in Zeile ${line}`,
+    open: 'Datei öffnen',
     shown: 'Gezeigte Fassung aus',
     copies: {
       short: 'Datensatz in zwei Fassungen, nichts speicherbar',
