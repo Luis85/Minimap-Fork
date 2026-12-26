@@ -75,14 +75,14 @@ On `factory/<undertaking>/<department>`, in its own worktree: `git worktree add 
 }
 ```
 
-- `state`: `arbeitet`, `wartet`, `angehalten`, `fertig`. `doing`: a sentence the user understands.
-- `handover`: at most ten lines, for the session that takes over; never on the page.
+- `state`: `arbeitet`, `wartet`, `angehalten`, `fertig`. `doing`: a plain sentence.
+- `handover`: at most ten lines, for the next session; never on the page.
 - `progress` (`{ "M1": { "built": 17, "proven": 2 } }`): only for a strand whose milestones name no `tickets`.
 - Update when a stage, an owner or your work changes and before you end a turn. Fetch first.
 
 ## Who writes what
 
-Each writes only its part; the parts of a package are joined by `id`.
+Each writes only its part; parts of a package join by `id`.
 
 | Department | Writes |
 | --- | --- |
@@ -91,13 +91,14 @@ Each writes only its part; the parts of a package are joined by `id`.
 | Merge | `tickets` with every merge in order; `commit` once all are merged: the last merge, fixes included; `namedOnly`; `cut` |
 | Review | `review: { verdict, commit }` with `frei` or `hält`; `cutReview`; `findings` |
 | Owner of a finding | `findings: [{ id, state, branch, commit }]`, `state` `offen`, `in Arbeit` or `geliefert` |
-| Release readiness | `release: { commit, product, ux, architecture }`, each `frei` or `nicht frei`; `delivered` once the package reached the pull request or the user confirmed the transfer |
+| Release readiness | `release: { commit, product, ux, architecture }`, each `frei` or `nicht frei`; `delivered` once the package reached the pull request or the user confirmed it |
 
-- **Commits** are full hashes; those in `review`, `release` and `delivered` repeat the package's own `commit`, never the head of `stand`.
-- **`cutNote`** (`paket --schnitt`), by hand: `ohne Ticket` (until begun) or `außerhalb` (of this cut). Without it, tickets or commit `schnitt` fails. Check at every cut; hides no P0 or P1.
-- **`cutReview`:** `{ verdict, commit }` for a package partly in a cut or changed since `review`. **`namedOnly`:** commits that name a ticket without building it.
+- **Commits** are full hashes; `review`, `release` and `delivered` repeat the package's `commit`, never the head of `stand`.
+- **`cutNote`** (`paket --schnitt`), by hand: `ohne Ticket` (until begun) or `außerhalb` (of this cut), if tickets and commit are missing. Check at every cut; hides no P0 or P1.
+- **`cutReview`:** `{ verdict, commit }` for a package partly in a cut or changed since `review`. **`namedOnly`:** commits naming a ticket without building it.
+- **Code in no package** fails a cut: enter its merge, or review frees the whole cut as package `schnitt-m<n>`.
 - **`cut`:** `{ milestone, commit, state }`, `commit` only after `schnitt` passed; `state` in plain words.
-- **Findings:** `{ id, package, severity, title, owner, rule, state }`, and `decision` where one was taken for it. `severity` is `P0` to `P3`, `owner` a department's id, `rule` the broken rule, short. One finding, one `package`, one `id`; hits it several, write it once for each. Only review sets `erledigt`, with the fixing `commit` (a cut without it still has the finding), and `inMain` (ticket of a bug already on `main`; passes only with `inMainFindings: "Hinweis"` in `lauf.json`); an owner leaves `title` and `severity` out.
+- **Findings:** `{ id, package, severity, title, owner, rule, state }`, `decision` if taken. `severity` is `P0` to `P3`, `owner` a department's id, `rule` the broken rule, short. One finding, one `package`, one `id`; hits it several, one for each. Only review sets `erledigt`, with the fixing `commit` (a cut without it still has the finding), and `inMain` (ticket of a bug already on `main`; needs `inMainFindings: "Hinweis"` in `lauf.json`); an owner leaves `title` and `severity` out.
 - **Stages** follow: `geplant` → `im Bau` → `gebaut` (merged) → `geprüft` („frei“ for this commit, no open P0 or P1) → `freigegeben` (three releases for this commit) → `übertragen`. A later fix makes the old verdict stale by itself.
 
 Other papers: findings and check results in full under `.scratch/<area>/reviews/` on `pr-<n>/reviews` (review); the build report `.scratch/<area>/reviews/baubericht.md` on `stand` (Art-Director creates it, then merge).

@@ -7,15 +7,17 @@ import { isDocumentTicket, isProven, nameOf } from '../leitstand/zaehlen.ts'
 import { readTicket, splitBlockerId, ticketLocation } from '../../src/shared/workflow/markdown.ts'
 import { type Ticket, triageStatuses } from '../../src/shared/workflow/model.ts'
 import { grouped } from '../leitstand/vereinen.ts'
+import { codeWithoutPackage, type FetchesOnly, fetchesOnlyIn } from './code-ohne-paket.ts'
 import type { Git } from './git.ts'
 import { areasIn, idsIn, namesInside, packagesIn, sameId, wholeWordsIn } from './kennungen-im-text.ts'
 import { ANY_AREA, looselyNamed, type Named, namedTickets } from './tickets-im-betreff.ts'
 
 /**
  * `gebaut`: ein Commit bringt es, oder seine Stufe sagt es. `unklar`: Etwas mit seiner Nummer steckt darin, aber mehrere Tickets
- * kommen dafür infrage. `genannt`: Ein Commit nennt es nur nebenbei, ohne Bereich oder ändert nur Text. `kein Ticket`: Der Name ist keines.
+ * kommen dafür infrage. `genannt`: Ein Commit nennt es nur nebenbei oder ohne Bereich. `nur im Text`: Jeder, der es nennt, tut das
+ * nebenbei und ändert nur Markdown, wie ein Plan. `kein Ticket`: Der Name ist keines.
  */
-export type Trace = 'gebaut' | 'unklar' | 'genannt' | 'nicht zu finden' | 'kein Ticket'
+export type Trace = 'gebaut' | 'unklar' | 'genannt' | 'nur im Text' | 'nicht zu finden' | 'kein Ticket'
 
 /** Was die Commits eines Schnitts über seine Pakete sagen. */
 export interface Evidence {
@@ -40,8 +42,13 @@ export interface Evidence {
    * ändert mehr als Markdown und Tests, zählt er trotzdem.
    */
   without: (commits: readonly string[]) => Evidence
-  /** Die Commits, die nach `commit` mit dem Paket zu tun haben. */
+  /**
+   * Die Commits, die nach `commit` mit dem Paket zu tun haben, ohne Merges, die nur hereinholen, was in `commit` schon steckt: Ein
+   * geprüfter Commit bleibt geprüft.
+   */
   laterThan: (commit: string, pack: Sought) => Later
+  /** Commits mit Code, die zu keinem Paket gehören; was in einem Stand aus `cuts` steckt, ist als ganzer Schnitt frei. */
+  withoutPackage: () => Pick<Change, 'hash' | 'subject'>[]
 }
 
 /** Woran ein Commit zu erkennen ist, der ein Paket betrifft. */
@@ -51,21 +58,20 @@ interface Sought {
   tickets: readonly string[]
   /** Die Kennungen seiner Befunde, auch der erledigten. */
   findings: readonly string[]
+  /** Seine eingetragenen Commits, voll. */
+  merges: readonly string[]
 }
 
 /** Spätere Commits zu einem Paket, je einmal. */
 interface Later {
+  /** Sie stehen als Merge am Paket. */
+  entered: string[]
   /** Laut Betreff bringen sie das Paket oder eines seiner Tickets. */
   brought: string[]
   /** Sie nennen ein Ticket, einen Befund oder das Paket nur lose. */
   named: string[]
   /** Dasselbe, aber sie ändern nur Markdown. */
   text: string[]
-  /**
-   * Sie nennen nichts vom Paket, bringen aber Code, den kein Paket nennt, weder als eingetragenen Merge noch mit einem seiner Tickets im
-   * Betreff. Ist ein Paket nicht fertig, könnten sie sein nächster Teil sein. Was ein Merge hineinbrachte, vertritt der Merge.
-   */
-  unassigned: string[]
 }
 
 /** Was die Laufdateien über alle Pakete nennen. */
@@ -76,6 +82,10 @@ interface Known {
   tickets: readonly string[]
   /** Die eingetragenen Merges aller Pakete, voll. Ein Commit, den nur ein Urteil nennt, gehört damit noch keinem Paket. */
   merges: ReadonlySet<string>
+  /** Commits, für die ein „frei“ an einem Paket gilt, voll. */
+  free: readonly string[]
+  /** Commits, für die ein „frei“ über einen ganzen Schnitt gilt, voll. */
+  cuts: readonly string[]
   /** Die Kennungen aller Pakete. */
   packages: readonly string[]
 }
@@ -84,6 +94,7 @@ interface Change {
   hash: string
   subject: string
   body: string
+  parents: string[]
   /** Er ändert nur Markdown. */
   isText: boolean
   /** Er ändert höchstens Markdown und Tests. */
@@ -114,7 +125,7 @@ function changesSince(git: Git, base: string, commit: string): { changes: Change
     '--diff-merges=first-parent',
     '--no-renames',
     '--name-only',
-    '--format=%x01%H%x02%s%x02%b%x02',
+    '--format=%x01%H%x02%s%x02%b%x02%P%x02',
     `${base}..${commit}`,
     '--'
   )
@@ -122,11 +133,11 @@ function changesSince(git: Git, base: string, commit: string): { changes: Change
     .split(COMMIT)
     .slice(1)
     .map((block) => {
-      const [hash = '', subject = '', body = '', files = ''] = block.split(PART)
+      const [hash = '', subject = '', body = '', parents = '', files = ''] = block.split(PART)
       const changed = files.split('\n').filter(Boolean)
       const only = (which: (file: string) => boolean): boolean => changed.length > 0 && changed.every(which)
       return {
-        ...{ hash, subject, body },
+        ...{ hash, subject, body, parents: parents.split(' ').filter(Boolean) },
         ...{ isText: only(isMarkdown), isUpkeep: only(isUpkeep), isHarmless: changed.every(isTextOrTest) }
       }
     })
@@ -240,6 +251,10 @@ interface Found extends Pick<Change, 'hash' | 'isHarmless'> {
   trace: Trace
 }
 
+/** Was eine Nennung nebenbei sagt; `isDocument`: Das Ticket bringt selbst nur Text. */
+const asideIn = ({ isText, brings }: Mention, isDocument: boolean): Trace =>
+  isText && !brings && !isDocument ? 'nur im Text' : 'genannt'
+
 /** Was die Commits über ein Ticket sagen, je Nennung, und was seine Stufe sagt; `undefined`, wenn der Name keines ist. */
 function tracesOf(text: string, { mentions, upkeep }: Mentions, board: Board) {
   const name = nameOf(text.toLowerCase())
@@ -253,10 +268,11 @@ function tracesOf(text: string, { mentions, upkeep }: Mentions, board: Board) {
   const isDocument = meant.some(({ ticket }) => ticket && isDocumentTicket(ticket))
   const traces = [...mentions, ...(isDocument ? upkeep : [])].flatMap((one): Found[] => {
     const { hash, isHarmless } = one
-    if (one.id !== id) return !one.isNoted && isBeside(one, id, board) ? [{ trace: 'genannt', hash, isHarmless }] : []
+    const named = asideIn(one, isDocument)
+    if (one.id !== id) return !one.isNoted && isBeside(one, id, board) ? [{ trace: named, hash, isHarmless }] : []
     const same = meansSame(one.title, title, titles)
     const counts = one.brings && (isDocument || !one.isText)
-    return [{ trace: counts || same === 'nicht zu finden' ? same : 'genannt', hash, isHarmless }]
+    return [{ trace: counts || same === 'nicht zu finden' ? same : named, hash, isHarmless }]
   })
   return { traces, stage: byStage(files, title) }
 }
@@ -265,7 +281,7 @@ function traceOf(text: string, told: Mentions, board: Board): ReturnType<Evidenc
   const found = tracesOf(text, told, board)
   if (!found) return { trace: 'kein Ticket', commits: [], code: [] }
   const { traces, stage } = found
-  const trace = (['gebaut', 'unklar', 'genannt'] as const).find(
+  const trace = (['gebaut', 'unklar', 'genannt', 'nur im Text'] as const).find(
     (one) => stage === one || traces.some((each) => each.trace === one)
   )
   if (!trace) return { trace: 'nicht zu finden', commits: [], code: [] }
@@ -304,14 +320,17 @@ interface Read {
   board: Board
   tickets: ReturnType<typeof ticketsOf>
   known: Known
-  /** Ob ein Commit laut Laufdatei oder laut Betreff zu einem Paket gehört; dann muss dessen Urteil ihn decken. */
-  isOwned: (hash: string) => boolean
+  fetchesOnly: FetchesOnly
   git: Git
+  base: string
   commit: string
 }
 
-/** Sucht zu einem Commit das Paket: Er steht dort als Merge, oder er bringt eines der Tickets und daneben keines, das in keinem steht. */
-function ownedIn({ tickets, merges }: Known, told: Mentions, board: Board): Read['isOwned'] {
+/**
+ * Ob ein Commit zu einem Paket gehört; dann muss dessen Urteil ihn decken. Er steht dort als Merge, oder er bringt eines der Tickets und
+ * daneben keines, das in keinem steht.
+ */
+function ownedIn({ told, board, known: { tickets, merges } }: Read): (hash: string) => boolean {
   const ids = new Set(tickets.flatMap((one) => nameOf(one.toLowerCase())?.id ?? []))
   const strange = new Set(
     // Der Name eines Branches hat mehrere Lesarten; dass eine auf nichts passt, sagt nichts.
@@ -340,16 +359,14 @@ function namesLoosely({ subject, body }: Change, { id, tickets, findings }: Soug
  * gebracht nur dann nicht, wenn sie höchstens Markdown und Tests ändern.
  */
 function laterThan(read: Read, ignored: ReadonlySet<string>, since: string, pack: Sought): Later {
-  const { changes, told, board, tickets, git, commit } = read
-  const inLater = new Set(git.lines('rev-list', `${since}..${commit}`))
-  const isLater = ({ hash }: { hash: string }): boolean => inLater.has(hash)
-  // Der Schnitt selbst wuchs nur um diese Commits; was in einem gemergten Branch steckt, gehört zu seinem Merge.
-  const own = new Set(git.lines('rev-list', '--first-parent', `${since}..${commit}`))
+  const { changes, told, board, tickets, fetchesOnly, git, commit } = read
+  const all = new Set(git.lines('rev-list', `${since}..${commit}`))
+  const isLater = ({ hash }: { hash: string }): boolean => all.has(hash) && !fetchesOnly(hash, (from) => !all.has(from))
   const mentions = { mentions: told.mentions.filter(isLater), upkeep: told.upkeep.filter(isLater) }
   const traces = pack.tickets.flatMap((name) => tracesOf(name, mentions, board)?.traces ?? [])
   const having = (...which: Trace[]) =>
     new Set(traces.flatMap(({ trace, hash }) => (which.includes(trace) ? hash : [])))
-  const [building, naming] = [having('gebaut', 'unklar'), having('genannt')]
+  const [building, naming] = [having('gebaut', 'unklar'), having('genannt', 'nur im Text')]
   const id = sameId(pack.id)
   const later = changes.filter(isLater)
   // Tickets, die selbst nur Text bringen, kommen auch in Commits, die sonst nicht zählen.
@@ -361,13 +378,10 @@ function laterThan(read: Read, ignored: ReadonlySet<string>, since: string, pack
     (one) => !ignored.has(one.hash) && !isBrought(one) && (naming.has(one.hash) || namesLoosely(one, pack, read))
   )
   return {
+    entered: pack.merges.filter((hash) => isLater({ hash })),
     brought: [...brought.map(({ hash }) => hash), ...upkeep],
     named: named.flatMap(({ hash, isText }) => (isText ? [] : hash)),
-    text: named.flatMap(({ hash, isText }) => (isText ? hash : [])),
-    unassigned: later
-      .filter((one) => own.has(one.hash) && !one.isHarmless && !ignored.has(one.hash))
-      .filter((one) => !isBrought(one) && !named.includes(one) && !read.isOwned(one.hash))
-      .map(({ hash }) => hash)
+    text: named.flatMap(({ hash, isText }) => (isText ? hash : []))
   }
 }
 
@@ -406,7 +420,14 @@ function answers(read: Read, ignored: ReadonlySet<string> = new Set()): Evidence
     namesArea: (id) => areas.has(sameId(id)),
     nameless: () => kept.find((one) => PULL_REQUEST.test(one.subject) && !namesTicket(one, tickets))?.hash,
     without: (commits) => answers(read, new Set([...ignored, ...commits])),
-    laterThan: (since, pack) => laterThan(read, ignored, since, pack)
+    laterThan: (since, pack) => laterThan(read, ignored, since, pack),
+    withoutPackage: () =>
+      codeWithoutPackage({
+        ...read,
+        settled: [read.base, ...known.cuts],
+        entered: new Set([...known.merges, ...known.free]),
+        isOwned: ownedIn(read)
+      })
   }
 }
 
@@ -422,5 +443,5 @@ export function evidenceIn(
   const board = boardAt(root, commit)
   const tickets = ticketsOf(board, known.planned)
   const told = { mentions: mentionsIn(changes, tickets.isArea), upkeep: mentionsIn(upkeep, tickets.isArea) }
-  return answers({ changes, told, board, tickets, known, isOwned: ownedIn(known, told, board), git, commit })
+  return answers({ changes, told, board, tickets, known, fetchesOnly: fetchesOnlyIn(git, changes), git, base, commit })
 }

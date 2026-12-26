@@ -136,10 +136,21 @@ describe.skipIf(process.platform === 'win32')('Ausnahmen beim Schnitt', { timeou
     })
 
     it('löst auch „nicht geprüft“ bei einem offenen P0, aber nur für genau diesen Commit', () => {
-      const { first, cut, judge } = three('Entwurf, siehe kasse/05', { 'docs/plan.md': '# Plan\n' })
+      const { first, cut, judge } = three('Entwurf, siehe kasse/05')
       expect(judge(pack, { findings }).pack?.state).toBe('nicht geprüft')
       expect(judge({ ...pack, namedOnly: [first] }, { findings }).pack?.state).toBe('nicht geprüft')
       expect(judge({ ...pack, namedOnly: [cut] }, { findings }).result).toBe('bestanden')
+    })
+
+    it('braucht auch bei offenem P0 keinen Eintrag, wenn er nur Markdown ändert: Nennen ist nicht Bauen', () => {
+      const plan = three('Entwurf, siehe kasse/05 und 06', { 'docs/plan.md': '# Plan\n' })
+      expect(plan.judge(pack, { findings })).toMatchObject({
+        result: 'bestanden',
+        beyond: expect.stringContaining('Commits im Schnitt nennen kasse/05')
+      })
+      // Bringt das Ticket selbst nur Text, könnte es damit gebaut sein.
+      const adr = { 'docs/plan.md': '# Plan\n', '.scratch/kasse/issues/05-adr.md': '# ADR zum Bon\n' }
+      expect(three('Entwurf, siehe kasse/05', adr).judge(pack, { findings }).pack?.state).toBe('nicht geprüft')
     })
 
     it.each(['kasse/05 gemergt', "Merge branch 'pr-12/kasse-05'"])(

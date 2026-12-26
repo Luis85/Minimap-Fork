@@ -160,18 +160,27 @@ interface Fix {
   isClosed: boolean
 }
 
+/** Die Commits der Behebung, voll, und ein Satz zu denen, die Git nicht kennt: Ob sie im Schnitt stecken, ist nicht zu sehen. */
+function fixesIn(git: Git, commits: readonly string[]): { fixes: string[]; strange: string } {
+  const strange = commits.filter((one) => !git.commit(one))
+  return {
+    fixes: commits.flatMap((one) => git.commit(one) ?? []),
+    strange: strange.length ? `den Commit seiner Behebung kennt Git hier nicht: ${strange.join(', ')}` : ''
+  }
+}
+
 /** Ob das Ticket den Befund ausnimmt. */
 function byTicket(text: string, finding: Finding, fix: Fix, question: Question): Exemption {
   const { git, commit } = question.cut
   const name = ticketIn(text)
   if (!name) return { why: `„${text}“ ist kein Ticket` }
-  const fixes = fix.commits.flatMap((one) => git.commit(one) ?? [])
+  const { fixes, strange } = fixesIn(git, fix.commits)
   const inside = fixes.filter((one) => git.contains(commit, one))
   if (inside.length) return { why: `${shorts(inside)} soll ihn beheben und steckt schon im Schnitt, ungeprüft` }
-  const isFixedLater = fix.isClosed && fixes.length > 0 && fixes.length === fix.commits.length
+  const isFixedLater = fix.isClosed && fixes.length > 0
   const open = openAt(name, question.places, isFixedLater)
   if ('why' in open) return open
-  const built = builtHere(text, name, finding, question) ?? open
+  const built = builtHere(text, name, finding, question) ?? (strange ? { doubt: strange } : open)
   if (!('place' in built) || !isFixedLater) return built
   return { place: `${built.place}, seither behoben: ${shorts(fixes)}` }
 }
@@ -197,10 +206,9 @@ type Standing = { why?: string } | { doubt: string }
 function standingOf({ git, commit }: Cut, fixedBy: readonly string[]): Standing | undefined {
   if (!fixedBy.length)
     return { doubt: 'erledigt ohne den Commit der Behebung; das Review trägt ihn am Befund ein (commit)' }
-  const known = fixedBy.map((one) => ({ name: one, hash: git.commit(one) }))
-  const strange = known.filter(({ hash }) => !hash).map(({ name }) => name)
-  if (strange.length) return { doubt: `den Commit seiner Behebung kennt Git hier nicht: ${strange.join(', ')}` }
-  const outside = known.flatMap(({ hash = '' }) => (git.contains(commit, hash) ? [] : hash))
+  const { fixes, strange } = fixesIn(git, fixedBy)
+  if (strange) return { doubt: strange }
+  const outside = fixes.filter((one) => !git.contains(commit, one))
   return outside.length ? { why: `erst nach dem Schnitt behoben: ${shorts(outside)}` } : undefined
 }
 
@@ -234,7 +242,7 @@ function heldBy(
   const parts = [standing, exemption ?? {}]
   const notes = parts.flatMap((one) => ('doubt' in one ? one.doubt : (one.why ?? [])))
   const isOpen = !('doubt' in standing) && !(exemption && 'doubt' in exemption)
-  return { finding, name: named(finding), note: notes.join('; '), isOpen, isEverywhere: !!exemption }
+  return { finding, name: named(finding), note: [...new Set(notes)].join('; '), isOpen, isEverywhere: !!exemption }
 }
 
 /** Die Befunde als Text; haben mehrere denselben Grund, steht er einmal davor. */

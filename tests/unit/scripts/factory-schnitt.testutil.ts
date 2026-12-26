@@ -45,10 +45,16 @@ export function look(at: Shop, commit: string, more: string[] = []) {
   return { exit, result: cut.result, of: (name: string) => cut.checks.filter((one) => one.name === name) }
 }
 
-/** Die Laufdatei der Leitung auf ihrem Branch; `git switch` führt danach zurück auf den Stand. */
-export function lead(at: Shop, content: object) {
+/**
+ * Die Laufdatei der Leitung auf ihrem Branch; `git switch` führt danach zurück auf den Stand. Hat er mehrere Commits, bekommt der erste
+ * ein eigenes freies Paket, denn Code ohne Paket hielte jeden Schnitt auf.
+ */
+export function lead(at: Shop, content: { packages?: object[]; [field: string]: unknown }) {
+  const [start = '', ...others] = at.git('rev-list', '--topo-order', '--reverse', 'main..pr-12/stand').split('\n')
+  const begin = others.length ? [{ id: 'anfang', commit: start, review: free(start) }] : []
+  const packages = content.packages && [...content.packages, ...begin]
   at.git('switch', '-q', '-c', 'factory/kasse/art-director', 'main')
-  at.commit({ '.scratch/kasse/factory/lauf.json': JSON.stringify({ title: 'Kasse', ...content }) })
+  at.commit({ '.scratch/kasse/factory/lauf.json': JSON.stringify({ title: 'Kasse', ...content, packages }) })
   at.git('switch', '-q', 'pr-12/stand')
 }
 
@@ -70,25 +76,28 @@ export const CODE = (name: string) => ({ [`src/${name}.ts`]: 'export {}\n' })
 export const RELEASED = { product: 'frei', ux: 'frei', architecture: 'frei' }
 export const free = (commit: string) => ({ verdict: 'frei', commit })
 
-/** Drei Commits: `first` und `cut` stecken im Schnitt, `later` nicht. Dazu ein freies Paket, damit der Schnitt eines hat. */
+/**
+ * Drei Commits: `first` und `cut` stecken im Schnitt, `later` nicht. Dazu je ein freies Paket für die beiden im Schnitt; bei
+ * `loose` gehört `cut` zu keinem.
+ */
 export function three(message = 'Kasse aufgeräumt', files: Record<string, string> = CODE('zwei')) {
   const { at, commit: first } = cutWith(GREEN)
   const cut = at.commit(files, message)
   const later = at.commit(CODE('drei'), 'Später')
   greenOn(at, cut)
-  const judge = (pack: object, more: object = {}) => {
+  const judged = (rest: object[], pack: object, more: object) => {
     lead(at, {
-      packages: [
-        { id: 'offline', commit: first, review: free(first) },
-        { id: 'drucker', ...pack }
-      ],
+      packages: [{ id: 'offline', commit: first, review: free(first) }, { id: 'drucker', ...pack }, ...rest],
       ...more
     })
     const seen = look(at, cut, ['--laufdateien'])
     at.git('branch', '-D', 'factory/kasse/art-director')
     return { ...seen, pack: seen.of('Paket drucker')[0], beyond: seen.of('Nicht in diesem Commit')[0]?.text }
   }
-  return { at, first, cut, later, judge }
+  const judge = (pack: object, more: object = {}) =>
+    judged([{ id: 'rest', commit: cut, review: free(cut) }], pack, more)
+  const loose = (pack: object, more: object = {}) => judged([], pack, more)
+  return { at, first, cut, later, judge, loose }
 }
 
 export type Judge = ReturnType<typeof three>

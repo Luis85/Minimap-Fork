@@ -7,7 +7,7 @@ import { misnamedInRun } from '../leitstand/feldnamen.ts'
 import { readDepartment, readRun, Refusal } from '../leitstand/dateien.ts'
 import { repositoryAt } from '../leitstand/git.ts'
 import { parseJson } from '../leitstand/json.ts'
-import { closedFindings, type Overview, overview } from '../leitstand/rechnen.ts'
+import { closedFindings, type Overview, overruledVerdicts, overview } from '../leitstand/rechnen.ts'
 import { type Finding, readStrict, type Run, runSchema } from '../leitstand/schema.ts'
 import { grouped } from '../leitstand/vereinen.ts'
 import { asObject } from '../../src/shared/util/as-object.ts'
@@ -19,6 +19,8 @@ export interface RunState {
   closed: Closed[]
   /** Je Paket die Kennungen aller Befunde, die eine Datei dazu nennt, auch der erledigten; `state` kennt nur die offenen. */
   examined: ReadonlyMap<string, string[]>
+  /** Wo eine Laufdatei ein „hält“ des Reviews mit „frei“ überschreibt. */
+  overruled: string[]
   /** Fachbereiche, deren Datei sich nicht ganz lesen ließ: Dann fehlt vielleicht ein Befund. */
   unread: string[]
   source: string
@@ -89,6 +91,7 @@ export function readState(root: string, git: Git, now: number, file?: string): R
     state: overview(run, departments, { now }),
     closed: closedFindings(run, departments),
     examined: findingsPerPackage([run, ...departments].flatMap((file) => ('findings' in file ? file.findings : []))),
+    overruled: overruledVerdicts(run, departments),
     // Unter einem falschen Feldnamen zählt auch in `lauf.json` nichts, und gelesen ist es dann nicht.
     unread: [
       ...misnamedInRun(run),

@@ -7,11 +7,12 @@ import { join } from 'node:path'
 import { judge, runStep } from './ausfuehren.ts'
 import { type Held, heldText, sortFindings } from './befunde-im-schnitt.ts'
 import { ciOf, type CiFinding, type Finding, type Gh, repositoriesOf } from './ci.ts'
+import { strayText } from './code-ohne-paket.ts'
 import { type Git, GitProblem, short } from './git.ts'
 import { readState, RUN_FILE, type RunState } from './laufdateien.ts'
 import { packCheck } from './paket-im-schnitt.ts'
 import { evidenceIn } from './tickets-im-schnitt.ts'
-import { enteredIn, failed, passed, soughtTickets, ticketsOf, unknown } from './urteil-im-schnitt.ts'
+import { enteredIn, failed, freeCuts, freeIn, passed, soughtTickets, ticketsOf, unknown } from './urteil-im-schnitt.ts'
 
 interface CutCheck {
   name: string
@@ -206,6 +207,8 @@ function judged({ root, git }: CutRequest, commit: string, base: string, run: Ru
     planned: packages.flatMap(ticketsOf),
     tickets: packages.flatMap(soughtTickets),
     merges: new Set(packages.flatMap(enteredIn).flatMap((one) => git.commit(one) ?? [])),
+    free: packages.flatMap(freeIn),
+    cuts: packages.flatMap((pack) => freeCuts(git, commit, pack)),
     packages: packages.map(({ id }) => id)
   }
   const evidence = evidenceIn(root, git, { base, commit, known })
@@ -225,6 +228,7 @@ function judged({ root, git }: CutRequest, commit: string, base: string, run: Ru
   })
   const checks = packs.filter(({ id }) => !outside.has(id)).map(({ id, verdict }) => check(`Paket ${id}`, verdict))
   const isAny = packs.some(({ verdict }) => verdict.place === 'im Schnitt')
+  const strays = evidence.withoutPackage()
   const dates = departments.flatMap(({ title, updated }) => (updated ? `${title} ${updated}` : []))
   return [
     ...(run.unread.length ? [check('Laufdateien', unknown(run.unread.join('; ')))] : []),
@@ -233,6 +237,10 @@ function judged({ root, git }: CutRequest, commit: string, base: string, run: Ru
       text: `${run.source}; ${dates.join(', ') || 'ohne Zeitangabe'}`
     }),
     ...(checks.length ? checks : [check('Pakete', unknown('kein Paket der Laufdateien steckt in diesem Commit'))]),
+    ...(run.overruled.length
+      ? [check('Urteile widersprechen sich', { state: 'Hinweis', text: run.overruled.join('; ') })]
+      : []),
+    ...(strays.length ? [check('Code ohne Paket', unknown(strayText(strays)))] : []),
     // Wer hier steht, zählt nicht mit; ob das stimmt, sieht nur, wer die Pakete kennt.
     ...(apart.length ? [check('Nicht in diesem Commit', { state: 'Hinweis', text: apart.join(', ') })] : []),
     check('Offene P0 und P1', openVerdict(holding.filter(counts), isAny, run.unread.length > 0)),

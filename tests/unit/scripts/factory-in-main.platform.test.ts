@@ -23,6 +23,7 @@ describe.skipIf(process.platform === 'win32')('Fehler aus main und Behebungen', 
       })
       const packages = [
         { id: 'offline', commit: at.first, review: free(at.first), namedOnly: [at.cut] },
+        { id: 'rest', commit: at.cut, review: free(at.cut) },
         { id: 'drucker', cutNote: 'außerhalb' }
       ]
       expect(seen(at, { ...agreed, packages }).result).toBe('bestanden')

@@ -51,10 +51,12 @@ function withoutEntry(pack: RunPack): string {
 function doubtAboutNote(pack: RunPack, found: Findings): string | undefined {
   const { tickets, cutNote } = pack
   if (tickets?.length) return undefined
+  if (found.held.length) {
+    const why = cutNote ? `der Eintrag „${cutNote}“ zählt nicht` : `${withoutEntry(pack)}, und ein Eintrag zählte nicht`
+    return `${why}, solange ein P0 oder P1 offen oder unklar ist (${found.held.join(', ')}); ob es im Schnitt steckt, ist nicht zu sehen. Trag seine Tickets ein oder seinen Commit (commit), auch einen außerhalb des Schnitts`
+  }
   if (!cutNote)
     return `${withoutEntry(pack)}; ob es im Schnitt steckt, ist nicht zu sehen. Trag seine Tickets ein, oder setz mit „paket --schnitt“ einen Eintrag`
-  if (found.held.length)
-    return `der Eintrag „${cutNote}“ zählt nicht, solange ein P0 oder P1 offen oder unklar ist (${found.held.join(', ')}); ob es im Schnitt steckt, ist nicht zu sehen`
   if (cutNote === 'außerhalb' || !hasBegun(pack, found)) return undefined
   return `der Eintrag „${cutNote}“ zählt nicht mehr, das Paket ist begonnen; ob es im Schnitt steckt, ist nicht zu sehen. Trag seinen Commit ein, oder setz „paket --schnitt außerhalb“, wenn es nicht in diesem Schnitt steckt`
 }
@@ -92,25 +94,32 @@ function doubtByGit(pack: RunPack, evidence: Evidence, isHeld: boolean): string 
   const nameless = isHeld ? evidence.nameless() : undefined
   return (
     nameless &&
-    `${short(nameless)} bringt einen Pull Request, der kein Ticket nennt; ob es dieses Paket ist, ist nicht zu sehen`
+    `${short(nameless)} bringt einen Pull Request, der kein Ticket nennt; ob es dieses Paket ist, ist nicht zu sehen. Ist er es nicht, trag ihn am Paket unter namedOnly ein, sonst als seinen Commit`
   )
 }
 
 /** Warum sich nicht glauben lässt, dass das Paket außerhalb des Schnitts liegt; ohne Zweifel `undefined`. */
 function doubtOf(
   pack: RunPack,
-  { having, through }: Record<'having' | 'through', (which: Trace) => string>,
+  { having, through }: { having: (which: Trace) => string; through: (which: Trace, more: readonly string[]) => string },
   evidence: Evidence,
   found: Findings
 ): string | undefined {
   const unclear = having('unklar')
   if (unclear)
     return `ob ${unclear} im Schnitt steckt, ist nicht zu sehen: Mehrere Tickets kommen für die Nummer infrage`
-  const beside = [having('genannt'), ...found.held.filter((id) => evidence.findingIn(id).commits.length)]
-    .filter(Boolean)
-    .join(', ')
-  if (beside && found.held.length)
-    return `Commits im Schnitt nennen ${beside}; ob es damit gebaut ist, ist nicht zu sehen${through('genannt')}`
+  const findings = found.held.flatMap((id) => {
+    const { commits } = evidence.findingIn(id)
+    return commits.length ? [{ id, commits }] : []
+  })
+  const beside = [having('genannt'), ...findings.map(({ id }) => id)].filter(Boolean).join(', ')
+  if (beside && found.held.length) {
+    const commits = through(
+      'genannt',
+      findings.flatMap((one) => one.commits)
+    )
+    return `Commits im Schnitt nennen ${beside}; ob es damit gebaut ist, ist nicht zu sehen${commits}`
+  }
   return doubtByEntry(pack, having('kein Ticket'), found) ?? doubtByGit(pack, evidence, found.held.length > 0)
 }
 
@@ -136,8 +145,8 @@ function byTickets(git: Git, pack: RunPack, evidence: Evidence, found: Findings)
   const having = (which: Trace): string =>
     traces.flatMap(({ name, trace }) => (trace === which ? [name] : [])).join(', ')
   /** Die Commits dahinter und der Ausweg, wenn sie das Ticket nur nennen; sagt es allein die Stufe, bleibt der Satz weg. */
-  const through = (which: Trace): string => {
-    const commits = [...new Set(traces.flatMap((one) => (one.trace === which ? one.commits : [])))]
+  const through = (which: Trace, more: readonly string[] = []): string => {
+    const commits = [...new Set([...traces.flatMap((one) => (one.trace === which ? one.commits : [])), ...more])]
     return commits.length ? `; Commits: ${shorts(commits)}. ${ONLY_NAMED}` : ''
   }
   const inside = having('gebaut')
@@ -147,7 +156,7 @@ function byTickets(git: Git, pack: RunPack, evidence: Evidence, found: Findings)
   }
   const doubt = doubtOf(pack, { having, through }, evidence, found)
   if (doubt) return unplaced(doubt)
-  const beside = having('genannt')
+  const beside = [having('genannt'), having('nur im Text')].filter(Boolean).join(', ')
   const notes = [beside && `Commits im Schnitt nennen ${beside}`, noteText(pack), namedText(git, pack)]
   return { place: 'nicht im Schnitt', ...passed(notes.filter(Boolean).join('; ')) }
 }

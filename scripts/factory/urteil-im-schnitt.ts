@@ -80,6 +80,23 @@ function freeFor(verdict: RunPack['review']): { free: string } | { why: string }
   return FULL.test(verdict.commit) ? { free: verdict.commit } : { why: `„frei“ ohne vollen Hash (${verdict.commit})` }
 }
 
+const freeCommit = (verdict: RunPack['review']): string[] => {
+  const judged = freeFor(verdict)
+  return 'free' in judged ? [judged.free] : []
+}
+/** Jeder Commit, für den ein „frei“ am Paket gilt. */
+export const freeIn = ({ review, cutReview }: RunPack): string[] => [review, cutReview].flatMap(freeCommit)
+
+/** So heißt ein Paket, dessen Urteil ausdrücklich einem ganzen Schnitt gilt: `schnitt-m1`, `schnitt-m1-rahmen`. */
+const WHOLE_CUT = /^schnitt-m\d+(?:-|$)/u
+
+/** Bis zu welchen Commits im Schnitt ein „frei“ alles deckt; ein „hält“ daneben oder ein Ticket am Paket hebt es auf. */
+export function freeCuts(git: Git, commit: string, pack: RunPack): string[] {
+  const isHeld = [pack.review, pack.cutReview].some((one) => one?.verdict === 'hält')
+  if (!WHOLE_CUT.test(pack.id) || ticketsOf(pack).length || isHeld) return []
+  return freeIn(pack).filter((one) => git.commit(one) && git.contains(commit, one))
+}
+
 interface Question {
   /** Die Kennungen der Befunde am Paket, auch der erledigten. */
   findings: readonly string[]
@@ -104,14 +121,14 @@ const WAY = 'Sonst prüft das Review genau diesen Schnitt (cutReview)'
 /**
  * Die eine Prüfung hinter jedem „frei“: Es gilt für den Stand `until`; was am Paket danach noch in den Schnitt kam, deckt es nicht. Das
  * sind eingetragene Merges und Commits, die es laut Betreff bringen. Ob einer, der es nur lose nennt, daran etwas ändert, ist nicht zu
- * sehen; an einem Paket, das nicht fertig ist, gilt das auch für Commits, die zu keinem Paket gehören.
+ * sehen. Code, den kein Paket nennt, fragt der Schnitt als Ganzes ab (`code-ohne-paket.ts`).
  */
 function covered(question: Question, until: string, text: string): Finding {
-  const { git, pack, merges, evidence, findings } = question
+  const { pack, merges, evidence, findings } = question
   if (!merges.inside.includes(until)) return failed(`${text}; dieser Commit steckt nicht im Schnitt`)
-  const entered = merges.inside.filter((one) => !git.contains(until, one))
-  const later = evidence.laterThan(until, { id: pack.id, tickets: soughtTickets(pack), findings })
-  const after = [...new Set([...entered, ...later.brought])]
+  const sought = { id: pack.id, tickets: soughtTickets(pack), findings, merges: merges.inside }
+  const later = evidence.laterThan(until, sought)
+  const after = [...new Set([...later.entered, ...later.brought])]
   if (after.length) {
     const way = later.brought.length ? `${HARMLESS} am Paket unter namedOnly ein. ` : ''
     return failed(`${text}; danach kam vom Paket noch ${shorts(after)}, ungeprüft. ${way}${WAY}`)
@@ -120,10 +137,6 @@ function covered(question: Question, until: string, text: string): Finding {
   if (named.length)
     return unknown(
       `${text}; danach nennen es noch ${shorts(named)}, ob sie es ändern, ist nicht zu sehen. ${ONLY_NAMED}. ${WAY}`
-    )
-  if (missingIn(question) && later.unassigned.length)
-    return unknown(
-      `${text}; danach kam Code, den kein Paket nennt: ${shorts(later.unassigned)}. Gehört er nicht zu ${pack.id}, trag ihn an seinem Paket als Merge oder hier unter namedOnly ein. ${WAY}`
     )
   return passed(later.text.length ? `${text}; danach nur Text, der es nennt: ${shorts(later.text)}` : text)
 }
@@ -145,7 +158,8 @@ function byReview(question: Question): Finding {
   if (missing) return failed(`${missing}; dafür prüft das Review genau diesen Teil (cutReview)`)
   if ('why' in judged) return failed(judged.why)
   const last = git.commit(pack.commit ?? '') ?? ''
-  if (judged.free !== last) return failed(`„frei“ gilt ${short(judged.free)}, der letzte Merge ist ${short(last)}`)
+  if (judged.free !== last)
+    return failed(`„frei“ gilt ${short(judged.free)}, der letzte Merge ist ${short(last)}. ${WAY}`)
   return covered(question, last, `frei für ${short(last)}${unmerged(pack)}`)
 }
 

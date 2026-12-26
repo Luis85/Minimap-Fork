@@ -19,22 +19,15 @@ describe.skipIf(process.platform === 'win32')('Lücken im Schnitt', { timeout: 1
     it.each(LATER)(
       'nennt bei einem Urteil über den Teil, was danach kam, und verlangt eines darüber: %s',
       (message) => {
-        const { first, cut, judge } = three(message)
+        const { first, cut, judge, loose } = three(message)
         const pack = { id: 'kasse-06', started: true }
-        const early = judge({ ...pack, cutReview: free(first) })
+        const early = loose({ ...pack, cutReview: free(first) })
         expect(early.result).not.toBe('bestanden')
-        expect(early.of('Paket kasse-06')[0]?.text).toContain(cut.slice(0, 10))
+        const said = [...early.of('Paket kasse-06'), ...early.of('Code ohne Paket')].map(({ text }) => text)
+        expect(said.join('\n')).toContain(cut.slice(0, 10))
         expect(judge({ ...pack, cutReview: free(cut) }).result).toBe('bestanden')
       }
     )
-
-    it('hält einen Commit, den ein anderes Paket als Merge nennt, nicht für einen weiteren Teil', () => {
-      const { first, cut, judge } = three('Bon neu gerechnet (#12)')
-      const packages = [{ id: 'offline', commit: cut, review: free(cut) }]
-      const drucker = { cutReview: free(first) }
-      expect(judge(drucker).pack?.state).toBe('nicht geprüft')
-      expect(judge(drucker, { packages: [...packages, { id: 'drucker', ...drucker }] }).result).toBe('bestanden')
-    })
   })
 
   it('erkennt am Namen eines Pakets ohne Tickets sein Ticket, auch nach dem letzten Merge', () => {
@@ -71,6 +64,7 @@ describe.skipIf(process.platform === 'win32')('Lücken im Schnitt', { timeout: 1
         })
         const packages = [
           { id: 'offline', commit: at.first, review: free(at.first), namedOnly: [at.cut] },
+          { id: 'rest', commit: at.cut, review: free(at.cut) },
           { id: 'drucker', cutNote: 'außerhalb' }
         ]
         expect(seen(at, { ...allowed, findings: [marked], packages }).result).toBe('bestanden')
@@ -158,6 +152,99 @@ describe.skipIf(process.platform === 'win32')('Lücken im Schnitt', { timeout: 1
       expect(unclear.beyond).toBe('drucker (1 P0 oder P1 unklar: P0 K7)')
       const known = seen(at, { ...allowed, findings: [{ ...later, inMain: 'kasse/09' }] })
       expect([known.result, known.known]).toEqual(['bestanden', expect.stringContaining('P0 K7 Bon doppelt')])
+    })
+  })
+  it('nennt ein „hält“, das eine spätere Laufdatei mit „frei“ überschreibt', () => {
+    const { first, judge } = three()
+    const pack = { id: 'drucker', commit: first, review: { verdict: 'hält', commit: first } }
+    const seen = judge(
+      { commit: first, review: free(first) },
+      { departments: [{ id: 'review', updated: '2026-01-05T10:00:00Z', packages: [pack] }] }
+    )
+    expect(seen.of('Urteile widersprechen sich')).toEqual([])
+    const turned = judge(
+      { commit: first, review: { verdict: 'hält', commit: first } },
+      { departments: [{ id: 'review', updated: '2026-01-05T10:00:00Z', packages: [{ ...pack, review: free(first) }] }] }
+    )
+    expect(turned.result).toBe('bestanden')
+    expect(turned.of('Urteile widersprechen sich')).toEqual([
+      expect.objectContaining({
+        state: 'Hinweis',
+        text: expect.stringMatching(
+          new RegExp(`^Paket drucker: Eine Laufdatei hält ${first}, eine spätere sagt „frei“`)
+        )
+      })
+    ])
+  })
+
+  describe('Ein Commit, den Git nicht kennt, an einem Fehler aus main', () => {
+    const lost = 'abcdef1234'
+
+    it('heißt „nicht geprüft“, wenn er ihn beheben soll, offen wie erledigt', () => {
+      const at = three('Tickets', { [FILE]: TICKET })
+      for (const findings of [
+        [{ ...marked, state: 'geliefert', commit: lost }],
+        [
+          { ...marked, state: 'erledigt', commit: at.later },
+          { ...marked, state: 'erledigt', commit: lost }
+        ]
+      ])
+        expect(seen(at, { ...allowed, findings })).toMatchObject({
+          result: 'unvollständig',
+          known: undefined,
+          open: {
+            state: 'nicht geprüft',
+            text: `P0 K7 Bon doppelt (den Commit seiner Behebung kennt Git hier nicht: ${lost})`
+          }
+        })
+    })
+
+    it('zählt als Merge des Tickets im Schnitt, wenn das Paket darin steckt', () => {
+      const at = three('Tickets', { [FILE]: TICKET })
+      const pack = { cutReview: free(at.cut), tickets: [{ id: 'kasse/09', merges: [lost] }] }
+      const held = at.judge(pack, { ...allowed, findings: [marked] })
+      expect([held.result, held.of('Offene P0 und P1')[0]?.text]).toEqual([
+        'nicht bestanden',
+        expect.stringContaining('gehört zum Paket drucker, das im Schnitt steckt')
+      ])
+    })
+  })
+
+  describe('Eine Meldung nennt den Commit und einen Weg, der hilft', () => {
+    const findings = [{ ...BUG, package: 'drucker' }]
+
+    it('zu einem Paket im Bau ohne Ticket mit offenem P0', () => {
+      const { later, judge } = three()
+      for (const pack of [{ started: true }, { started: true, cutNote: 'außerhalb' }]) {
+        const { text = '' } = judge(pack, { findings }).pack ?? {}
+        expect(text).toMatch(/K7.*Trag seine Tickets ein oder seinen Commit \(commit\), auch einen außerhalb/)
+        expect(text).not.toMatch(/setz|cutReview/)
+        for (const way of [{ tickets: ['kasse/05'] }, { commit: later }])
+          expect(judge({ ...pack, ...way }, { findings }).result, JSON.stringify(way)).toBe('bestanden')
+      }
+    })
+
+    it('zu einem Commit, der nur den Befund nennt', () => {
+      const { cut, judge } = three('K7 in stand-m2 gemergt')
+      const pack = { tickets: ['kasse/05'] }
+      expect(judge(pack, { findings }).pack?.text).toMatch(
+        new RegExp(`nennen K7; .*Commits: ${cut.slice(0, 10)}\\. .*namedOnly`)
+      )
+      expect(judge({ ...pack, namedOnly: [cut] }, { findings }).result).toBe('bestanden')
+    })
+
+    it('zu einem Pull Request ohne Ticket', () => {
+      const { cut, judge } = three('Bon drucken (#12)')
+      const pack = { tickets: ['kasse/05'] }
+      expect(judge(pack, { findings }).pack?.text).toMatch(new RegExp(`^${cut.slice(0, 10)} bringt .*namedOnly`))
+      expect(judge({ ...pack, namedOnly: [cut] }, { findings }).result).toBe('bestanden')
+    })
+
+    it('zu einem „frei“, das nicht dem letzten Merge gilt', () => {
+      const { first, cut, judge } = three()
+      const pack = { commit: cut, review: free(first) }
+      expect(judge(pack).pack?.text).toMatch(/der letzte Merge ist .*cutReview/)
+      expect(judge({ ...pack, cutReview: free(cut) }).result).toBe('bestanden')
     })
   })
 })
