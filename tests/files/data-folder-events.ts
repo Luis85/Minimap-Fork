@@ -65,9 +65,10 @@ export function eventsOver({ rule }: Pick<DataFolderWorld, 'rule'>) {
     /** Was die Verbindung bis jetzt bekam: Ein letztes Ereignis ohne Ort kommt erst, wenn alle davor entschieden sind. */
     async received(client: Client) {
       publish(MARK)
+      const last = journal.events.at(-1)?.id
       const seen = await vi.waitFor(() => {
         const all = sent(client)
-        if (all.at(-1)?.name !== MARK.name) throw new Error('noch unterwegs')
+        if (all.at(-1)?.id !== last) throw new Error('noch unterwegs')
         return all
       })
       return seen.slice(0, -1)

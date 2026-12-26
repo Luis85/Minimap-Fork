@@ -14,12 +14,13 @@ import { viewText, type ViewWords } from '../../../shared/agent-api/view-text'
 import type { viewShow, viewWindows } from '../../../shared/agent-api/operations/see-what-the-human-sees'
 import { messages } from '../../../shared/i18n/current'
 import type { AbsolutePath } from '../../../shared/brands'
+import type { AgentBoard } from '../../ports/board-tickets'
 import type { WindowCapture } from '../../ports/window-capture'
 import type { KnowsDataFolder } from '../../ports/data-folder'
 import type { ShownFilesQuestions, ViewState, Views } from '../../view'
 import { callerScope, type OperationHandler } from '../gate'
 import { captureHandler, windowScope } from './capture'
-import { privateFiles } from './private-files'
+import { privateFiles, type BoardRootOf } from './private-files'
 
 export interface ViewHandlerParts {
   views: Pick<Views, 'snapshotOf' | 'windowsOf' | 'windowFor' | 'pageOf'>
@@ -29,6 +30,8 @@ export interface ViewHandlerParts {
   files?: KnowsDataFolder | undefined
   /** Fragt das Fenster, welche Dateien es zeigt; ohne gibt es mit einem Datenordner kein Bild. */
   shownFiles?: Pick<ShownFilesQuestions, 'watchShown'> | undefined
+  /** Das Board; hier zählt nur, in welchem Ordner es liegt: Die Ansicht nennt ein Feature ohne ihn. */
+  board: AgentBoard
   /** Die Wörter des Textes; ohne Angabe die der App, bei jedem Aufruf neu (die Sprache kann wechseln). */
   words?: () => ViewWords
   /** Die Uhr für die Zeit der Aufnahme; nur Tests geben eine andere. */
@@ -53,10 +56,19 @@ export function viewHandlers({
   capture,
   files,
   shownFiles,
+  board,
   words = appWords,
   now = () => new Date()
 }: ViewHandlerParts) {
-  const hiddenFor = (caller: Caller) => privateFiles(files?.dataFolder, caller)
+  // Der Ordner, den das Fenster zeigt, also wie der Besitzer ihn liest: Für den Aufrufer kann die Datei dazu gesperrt sein.
+  const boardRootOf: BoardRootOf = (environment) =>
+    board({ kind: 'owner' })
+      .config(environment)
+      .then(
+        ({ root }) => root,
+        () => undefined
+      )
+  const hiddenFor = (caller: Caller) => privateFiles(files?.dataFolder, caller, boardRootOf)
 
   /** Der Stand des gemeinten Fensters, oder warum es keins gibt. */
   function stateFor(environment: AbsolutePath, windowId: string | undefined) {

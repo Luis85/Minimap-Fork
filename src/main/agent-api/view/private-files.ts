@@ -5,19 +5,51 @@
  */
 import { isAbsolute, join } from 'node:path'
 import type { Caller } from '../../../shared/agent-api/caller'
-import type { ShownFiles, ShownSubject, ViewSubject } from '../../../shared/agent-api/view'
+import { MAX_VIEW_TITLE, type ShownFiles, type ShownSubject, type ViewSubject } from '../../../shared/agent-api/view'
+import type { AbsolutePath } from '../../../shared/brands'
+import { REPO_CONFIG_PATH } from '../../../shared/workflow/model'
 import type { DataFolder } from '../../ports/data-folder'
 import type { ViewState } from '../../view'
 
-/** Die Pfade, die eine Fläche nennt. */
-function pathsOf(subject: ViewSubject): string[] {
-  if (subject.kind === 'file' || subject.kind === 'diff') return [subject.entry]
-  if (subject.kind === 'board') return subject.ticket === undefined ? [] : [subject.ticket]
-  if (subject.kind === 'review' || subject.kind === 'worktree') return subject.path === null ? [] : [subject.path]
-  return []
+type SubjectOf<K extends ViewSubject['kind']> = ViewSubject & { kind: K }
+/** Der Ordner des Boards in der Umgebung; `undefined`, wenn er sich nicht lesen lässt. */
+export type BoardRootOf = (environment: AbsolutePath) => Promise<string | undefined>
+
+/** Eine Fläche, deren Pfad sich nicht bestimmen lässt: im Zweifel gesperrt. */
+const UNCLEAR = 'unclear'
+type Paths = readonly string[] | typeof UNCLEAR
+const none = (): Paths => []
+
+/** Ein Feature nennt nur seinen Ordnernamen; ein gekürzter passt zu keinem Ordner. */
+function featurePaths({ feature, ticket }: SubjectOf<'board'>, root: string | undefined): Paths {
+  if (root === undefined || feature.length >= MAX_VIEW_TITLE) return UNCLEAR
+  return [...(feature ? [join(root, feature)] : []), ...(ticket === undefined ? [] : [ticket])]
 }
 
-export function privateFiles(dataFolder: DataFolder | undefined, caller: Caller) {
+/**
+ * Die Pfade, die eine Fläche nennt, je Art: Eine neue Art ohne Zeile lässt der Typ nicht zu. Titel (Session, Terminal,
+ * Lauf, Seite) sind keine Pfade.
+ */
+const PATHS: { readonly [K in ViewSubject['kind']]: (subject: SubjectOf<K>, root: string | undefined) => Paths } = {
+  grid: none,
+  file: ({ entry }) => [entry],
+  diff: ({ entry }) => [entry],
+  session: none,
+  shell: none,
+  run: none,
+  board: featurePaths,
+  // Ein Epic steht in der Konfiguration des Boards.
+  features: ({ epic }) => (epic === undefined ? [] : [REPO_CONFIG_PATH]),
+  review: ({ path }) => (path === null ? [] : [path]),
+  worktree: ({ path }) => (path === null ? [] : [path]),
+  page: none
+}
+const pathsOf = (subject: ViewSubject, root: string | undefined): Paths =>
+  (PATHS[subject.kind] as (subject: ViewSubject, root: string | undefined) => Paths)(subject, root)
+
+type HiddenKind = Extract<ShownSubject['kind'], 'file' | 'diff' | 'board' | 'review' | 'worktree'>
+
+export function privateFiles(dataFolder: DataFolder | undefined, caller: Caller, boardRootOf: BoardRootOf) {
   async function isClosed(environment: string, path: string): Promise<boolean> {
     if (!dataFolder) return false
     const full = isAbsolute(path) ? path : join(environment, path)
@@ -27,10 +59,18 @@ export function privateFiles(dataFolder: DataFolder | undefined, caller: Caller)
   const anyClosed = async (environment: string, paths: readonly string[]): Promise<boolean> =>
     (await Promise.all(paths.map((path) => isClosed(environment, path)))).includes(true)
 
-  async function shown(environment: string, subject: ViewSubject): Promise<ShownSubject> {
-    if (!(await anyClosed(environment, pathsOf(subject)))) return subject
-    // Nur diese Arten nennen einen Pfad.
-    return { kind: subject.kind as Extract<ShownSubject['kind'], 'file' | 'diff' | 'board' | 'review' | 'worktree'> }
+  /** Nennt die Fläche etwas Gesperrtes? */
+  async function hides(environment: AbsolutePath, subject: ViewSubject): Promise<boolean> {
+    if (!dataFolder) return false
+    const root = subject.kind === 'board' ? await boardRootOf(environment) : undefined
+    const paths = pathsOf(subject, root)
+    return paths === UNCLEAR || anyClosed(environment, paths)
+  }
+
+  async function shown(environment: AbsolutePath, subject: ViewSubject): Promise<ShownSubject> {
+    if (!(await hides(environment, subject))) return subject
+    // Ohne ihren Pfad bleibt nur die Art; die übrigen Arten nennen keinen.
+    return subject.kind === 'features' ? { kind: 'features' } : { kind: subject.kind as HiddenKind }
   }
 
   return {
@@ -43,8 +83,9 @@ export function privateFiles(dataFolder: DataFolder | undefined, caller: Caller)
       return { subject: first, panes: others }
     },
     /** Zeigt die Ansicht selbst etwas Gesperrtes? */
-    inView: ({ environment, subject, panes = [] }: Pick<ViewState, 'environment' | 'subject' | 'panes'>) =>
-      anyClosed(environment, [subject, ...panes].flatMap(pathsOf)),
+    async inView({ environment, subject, panes = [] }: Pick<ViewState, 'environment' | 'subject' | 'panes'>) {
+      return (await Promise.all([subject, ...panes].map((one) => hides(environment, one)))).includes(true)
+    },
     /**
      * Zeigt das Fenster nach seiner Antwort etwas Gesperrtes? Eine Fläche, die es nur als `other` nennt, zählt, wo der
      * Datenordner in der Umgebung liegt oder sie in ihm: Anderswo kann sie nichts daraus nennen.

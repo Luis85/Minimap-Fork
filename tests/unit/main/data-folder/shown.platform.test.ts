@@ -8,7 +8,7 @@ import { holderOf, type HeldCaller } from '@src/shared/agent-api/caller'
 import { KERNEL_OPERATIONS } from '@src/shared/agent-api/kernel-operations'
 import type { ShownFiles, ViewSubject } from '@src/shared/agent-api/view'
 import { agentApiHandlers, createAgentApiGate } from '@src/main/agent-api'
-import { noBoard } from '@tests/fakes/agent-board'
+import { boardOver, noBoard } from '@tests/fakes/agent-board'
 import { windowlessCore } from '@tests/fakes/core-status'
 import { fakeViewWindows, noShow } from '@tests/fakes/views'
 import { fakeWindowCapture } from '@tests/fakes/window-capture'
@@ -41,7 +41,8 @@ interface Shown {
   level?: GrantLevel
 }
 
-async function setup(situation: Situation, shownOf: (entry: string) => Shown) {
+/** `root`: der Ordner des Boards; ohne lässt er sich nicht lesen. */
+async function setup(situation: Situation, shownOf: (entry: string) => Shown, root?: string) {
   world = await dataFolderWorld(situation, { [FILE]: SECRET_TEXT }, { beside: { 'README.md': 'offen' } })
   const { environment, files } = world
   const { subject, panes, answers = [CLEAR, CLEAR], level = 'control' } = shownOf(world.entry(FILE))
@@ -85,7 +86,7 @@ async function setup(situation: Situation, shownOf: (entry: string) => Shown) {
         })
       },
       ecsModel: () => undefined,
-      board: noBoard,
+      board: root === undefined ? noBoard : boardOver(files, { environment, root }),
       autopilots: { proposals: () => undefined, nameOf: () => 'Codex' },
       core: windowlessCore(),
       catalog: { available: () => KERNEL_OPERATIONS }
@@ -146,6 +147,51 @@ describe('view.show', () => {
   it('ohne eine solche Fläche antwortet sie wie vorher', async () => {
     const { answer } = await setup('above', () => ({ subject: OPEN, panes: [OPEN] }))
     expect(await answer('view.show')).toMatchObject({ ok: true, value: { subject: OPEN, panes: [OPEN] } })
+  })
+})
+
+/** Ein Feature nennt die Ansicht ohne Pfad (M2-72); der Ordner des Boards macht einen daraus. */
+describe('Das Board mit einem Feature aus dem Datenordner', () => {
+  const inData = `${DATA_NAME}/board`
+  const board = (feature: string): ViewSubject => ({ kind: 'board', feature })
+
+  it('view.show nennt nur die Art, view.capture gibt kein Bild', async () => {
+    const { answer, callers, shots } = await setup('above', () => ({ subject: board(SECRET_NAME) }), inData)
+    for (const caller of callers) {
+      const told = await answer('view.show', caller)
+      expect(told).toMatchObject({ ok: true, value: { subject: { kind: 'board' } } })
+      expect(secret(told)).toEqual([])
+    }
+    expect(await answer('view.capture')).toEqual({ reason: 'private-files-shown' })
+    expect(shots).toEqual([])
+  })
+
+  it('auch in einem weiteren Feld, mit gekürztem Namen und ohne lesbaren Ordner', async () => {
+    const pane = await setup('above', () => ({ subject: OPEN, panes: [board(SECRET_NAME)] }), inData)
+    expect(await pane.answer('view.show')).toMatchObject({ value: { subject: OPEN, panes: [{ kind: 'board' }] } })
+    expect(secret(await pane.answer('view.show'))).toEqual([])
+    await world?.dispose()
+    const long = await setup('above', () => ({ subject: board(SECRET_NAME.padEnd(200, 'x')) }), '.scratch')
+    expect(secret(await long.answer('view.show'))).toEqual([])
+    await world?.dispose()
+    const unread = await setup('above', () => ({ subject: board(SECRET_NAME) }))
+    expect(secret(await unread.answer('view.show'))).toEqual([])
+  })
+
+  it('ein Feature daneben bleibt, wie es ist', async () => {
+    const { answer } = await setup('above', () => ({ subject: board('bereich') }), '.scratch')
+    expect(await answer('view.show')).toMatchObject({ ok: true, value: { subject: board('bereich') } })
+    expect(await answer('view.capture')).toMatchObject({ ok: true })
+  })
+
+  it('ein Epic aus einer gesperrten Konfiguration', async () => {
+    const epic: ViewSubject = { kind: 'features', epic: SECRET_NAME }
+    const { answer } = await setup('inside', () => ({ subject: epic }))
+    expect(secret(await answer('view.show'))).toEqual([])
+    expect(await answer('view.capture')).toEqual({ reason: 'private-files-shown' })
+    await world?.dispose()
+    const open = await setup('above', () => ({ subject: epic }))
+    expect(await open.answer('view.show')).toMatchObject({ value: { subject: epic } })
   })
 })
 
