@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-26T00:54:00Z",
+  "updated": "2026-12-26T01:22:00Z",
   "state": "wartet",
-  "doing": "wartet auf eine Behebung an den Board-Befehlen und auf die nächsten Pakete",
+  "doing": "wartet auf zwei Entscheidungen zum Fokus (Ticket 22) und auf Behebungen",
   "session": "https://claude.ai/code/session_012v81oVgrL42mh2GoBjcod2",
   "packages": [
     {
@@ -184,6 +184,13 @@
       "review": {
         "verdict": "hält",
         "commit": "273a7d777c95213e70fc71f12f842a1292d8a671"
+      }
+    },
+    {
+      "id": "oberflaechen-architektur-22",
+      "review": {
+        "verdict": "hält",
+        "commit": "ad3f04894e09fc86383d92e40bdda7d1a1ff0a57"
       }
     }
   ],
@@ -1152,6 +1159,114 @@
       "owner": "improvement",
       "rule": "Neues Verhalten braucht einen Test",
       "state": "offen"
+    },
+    {
+      "id": "RAHMEN22-1",
+      "package": "oberflaechen-architektur-22",
+      "severity": "P1",
+      "title": "Nach einem Dialog springt der Fokus in die Ansicht statt auf den Auslöser",
+      "owner": "rahmen",
+      "rule": "Kein sichtbarer Unterschied ohne Entscheidung (A6)",
+      "state": "offen"
+    },
+    {
+      "id": "RAHMEN22-2",
+      "package": "oberflaechen-architektur-22",
+      "severity": "P1",
+      "title": "Wer beim Laden weiterklickt, behält den Fokus dort; heute springt er zur Seite",
+      "owner": "rahmen",
+      "rule": "Kein sichtbarer Unterschied ohne Entscheidung (A6)",
+      "state": "offen"
+    },
+    {
+      "id": "RAHMEN22-3",
+      "package": "oberflaechen-architektur-22",
+      "severity": "P2",
+      "title": "Hinweise für Tickets 25, 27, 28, 35 und 36 stehen nur in Ticket 22",
+      "owner": "rahmen",
+      "rule": "Was ein Ticket weitergibt, steht im Zielticket",
+      "state": "offen"
+    },
+    {
+      "id": "RAHMEN22-4",
+      "package": "oberflaechen-architektur-22",
+      "severity": "P2",
+      "title": "Messung zu 100 ms stammt von vor der Nacharbeit",
+      "owner": "rahmen",
+      "rule": "Kriterium 4 misst vorher und nachher",
+      "state": "offen"
+    },
+    {
+      "id": "RAHMEN22-5",
+      "package": "oberflaechen-architektur-22",
+      "severity": "P2",
+      "title": "Fehler in einem kleinen Teil baut die ganze Ansicht samt Entwurf ab",
+      "owner": "rahmen",
+      "rule": "Ungespeichertes geht nicht verloren",
+      "state": "offen"
+    },
+    {
+      "id": "RAHMEN22-6",
+      "package": "oberflaechen-architektur-22",
+      "severity": "P2",
+      "title": "Aufgenommene Ansicht hält sich für sichtbar, wenn die äußere verdeckt ist",
+      "owner": "rahmen",
+      "rule": "Eine Ansicht erfährt, ob sie zu sehen ist",
+      "state": "offen"
+    },
+    {
+      "id": "RAHMEN22-7",
+      "package": "oberflaechen-architektur-22",
+      "severity": "P2",
+      "title": "Ein sofort scheiternder Lader lädt nie wieder",
+      "owner": "rahmen",
+      "rule": "Der nächste Aufruf lädt neu",
+      "state": "offen"
+    },
+    {
+      "id": "RAHMEN22-8",
+      "package": "oberflaechen-architektur-22",
+      "severity": "P2",
+      "title": "Angaben als Set oder Map aktualisieren die Ansicht nicht",
+      "owner": "rahmen",
+      "rule": "Neue Angaben erreichen die Ansicht",
+      "state": "offen"
+    },
+    {
+      "id": "RAHMEN22-9",
+      "package": "oberflaechen-architektur-22",
+      "severity": "P2",
+      "title": "Weggelegte innere Ansicht verbraucht weiter Esc",
+      "owner": "rahmen",
+      "rule": "Esc gehört der sichtbaren Ansicht",
+      "state": "offen"
+    },
+    {
+      "id": "RAHMEN22-10",
+      "package": "oberflaechen-architektur-22",
+      "severity": "P2",
+      "title": "Ansicht verliert den Fokus, wenn focus() nichts zurückgibt",
+      "owner": "rahmen",
+      "rule": "Der Fokus bleibt, wo die Ansicht ihn setzt",
+      "state": "offen"
+    },
+    {
+      "id": "RAHMEN22-11",
+      "package": "oberflaechen-architektur-22",
+      "severity": "P2",
+      "title": "Zwei Dokumentstellen passen nicht zum Code",
+      "owner": "rahmen",
+      "rule": "Dokumente passen zum Code",
+      "state": "offen"
+    },
+    {
+      "id": "RAHMEN22-12",
+      "package": "oberflaechen-architektur-22",
+      "severity": "P2",
+      "title": "Zwei Rücknahmen machen keinen Test rot",
+      "owner": "rahmen",
+      "rule": "Eine Rücknahme macht einen Test rot",
+      "state": "offen"
     }
   ],
   "questions": [],
@@ -1159,6 +1274,6 @@
     "M2 des Umbaus führt seit 25.12., 18:15 UTC die zweite Review-Sitzung (review-m2.json auf pr-369/reviews-m2, übernommen in 31a3a2639). Bei mir: M1, App-Rahmen, Factory-Skill, Leitstand, Gesamt-Review.",
     "agenten-zugriff/33 ist mit Urteil an M2 übergeben (b3de201a5 auf pr-369/reviews-m2).",
     "M1 des Umbaus ist frei: 4576046ce, Lauf 51837270091. Offen aus main (E279, Behebung bei M2): KIT-27, AKTE-1, AKTE-2 (P0), KIT-15, KIT-23, KIT-24, AZURE-1, QUIZ-1 (P1).",
-    "App-Rahmen: M1 (bee4e796d) übertragen. Stufe 1 bis 630d0b1ff frei (21, 26, Lauf 51871323692). factory schnitt (2a3dd8bb8) hält wegen FACTORY-58 bis 61, Behebung läuft beim Art-Director; FACTORY-62 ebenso. Von M2 übernommen: 273a7d777 (M2-5 bis 8, 46, 47), hält wegen BOARD67-11, und agenten-zugriff/47."
+    "App-Rahmen: M1 (bee4e796d) übertragen. Stufe 1 bis 630d0b1ff frei (21, 26, Lauf 51871323692). factory schnitt (2a3dd8bb8) hält wegen FACTORY-58 bis 61, Behebung läuft beim Art-Director; FACTORY-62 ebenso. Von M2 übernommen: 273a7d777 (M2-5 bis 8, 46, 47), hält wegen BOARD67-11, und agenten-zugriff/47. Ticket 22 ad3f04894 hält wegen RAHMEN22-1 und 2 (Nutzer entscheidet)."
   ]
 }
