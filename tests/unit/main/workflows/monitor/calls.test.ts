@@ -1,4 +1,5 @@
 // Der Aufruf eines Workflows über Neustart, Blockade und lange Dauer hinweg (workflows/66).
+import { startGranted } from '@tests/support/granted-runs'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -109,7 +110,7 @@ async function started(app: ReturnType<ReturnType<typeof setup>['open']>) {
   const { plan, calls } = ok(await app.monitor.preview({ id: 'eltern', version: 'v1' }))
   const granted = calls.map((item) => ({ plan: item.plan, keys: item.plan.permissions.map((p) => p.key) }))
   const keys = plan.permissions.map((p) => p.key)
-  ok(await app.monitor.start({ plan, keys, calls: granted, values: {} }))
+  ok(await startGranted(app.monitor, { plan, keys, calls: granted, values: {} }))
   await vi.waitFor(() => expect(app.status('kind')).toBe('waiting'), WAIT)
 }
 
@@ -153,7 +154,7 @@ it('wartet weiter, wenn ein Schritt des Teillaufs scheitert und wiederholt wird'
   const app = open()
   const { plan, calls } = ok(await app.monitor.preview({ id: 'eltern', version: 'v1' }))
   const granted = calls.map((item) => ({ plan: item.plan, keys: item.plan.permissions.map((p) => p.key) }))
-  ok(await app.monitor.start({ plan, keys: plan.permissions.map((p) => p.key), calls: granted, values: {} }))
+  ok(await startGranted(app.monitor, { plan, keys: plan.permissions.map((p) => p.key), calls: granted, values: {} }))
   await vi.waitFor(() => expect(app.status('kind')).toBe('failed'), WAIT)
   expect(app.status('eltern')).toBe('running')
   ok(await app.monitor.control({ kind: 'retry', ...app.at('kind') }))
@@ -244,12 +245,12 @@ it('zeigt die Rechte über zwei Ebenen, gibt sie mit dem Start frei und verlangt
   ])
   const keys = plan.permissions.map((p) => p.key)
   const granted = calls.map((item) => ({ plan: item.plan, keys: item.plan.permissions.map((p) => p.key) }))
-  expect(await app.monitor.start({ plan, keys, calls: granted.slice(0, 1), values: {} })).toEqual({
+  expect(await startGranted(app.monitor, { plan, keys, calls: granted.slice(0, 1), values: {} })).toEqual({
     reason: 'denied',
     workflow: 'kind'
   })
   expect(app.status('grosseltern')).toBeUndefined()
-  ok(await app.monitor.start({ plan, keys, calls: granted, values: {} }))
+  ok(await startGranted(app.monitor, { plan, keys, calls: granted, values: {} }))
   await vi.waitFor(() => expect(app.status('kind')).toBe('waiting'), WAIT)
   expect(ok(await app.monitor.preview(target)).calls.every((item) => item.granted)).toBe(true)
 

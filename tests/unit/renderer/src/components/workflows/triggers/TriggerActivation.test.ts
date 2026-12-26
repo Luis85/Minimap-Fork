@@ -11,6 +11,8 @@ it('öffnet die Aktivierung ohne Vorwahl und sendet erst nach Auswahl der Rechte
   const activate = vi.fn(() => ({ ok: true as const }))
   api.answer(workflowRuns.list, () => ({ items: [] }))
   api.answer(workflowRuns.triggers, () => ({ actor: 'human:here', entries: [] }))
+  const grant = vi.fn(() => ({ ok: true as const }))
+  api.answer(workflowRuns.grant, grant)
   api.answer(workflowRuns.activate, activate)
   const plan = {
     id: 'review',
@@ -60,6 +62,8 @@ it('öffnet die Aktivierung ohne Vorwahl und sendet erst nach Auswahl der Rechte
   await wrapper.get('button.primary').trigger('click')
   await flushPromises()
   expect(activate).toHaveBeenCalledOnce()
+  const version = { id: 'review', version: '1', file: 'published' }
+  expect(grant).toHaveBeenCalledExactlyOnceWith({ kind: 'version', ...version, keys: ['key'], calls: [] })
 })
 
 it('sperrt eine bereits offene Aktivierung bei nachträglichem Konflikt', async () => {

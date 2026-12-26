@@ -8,6 +8,7 @@ import type { WindowRegistry } from '@src/main/ports/window-registry'
 import type { WorkflowRuns } from '@src/main/ports/workflow-runs'
 import { createEnvironmentRuns, type RunParts } from '@src/main/workflow'
 import type { AbsolutePath } from '@src/shared/brands'
+import { windowOperations } from '@tests/support/window-operations'
 
 /** Was ein Test nennt; ohne `opener` ist offen, was ein Fenster zeigt. */
 export type RunsGiven = Omit<RunParts, 'opener' | 'closedEvent' | 'registry'> &
@@ -49,10 +50,14 @@ export function workflowRunServices(given: RunsGiven) {
 
 /** Dazu die Routen der Fenster. */
 export function boundWorkflowRuns(router: AppRouter, given: RunsGiven) {
-  const { runs, services, dispose } = workflowRunServices(given)
-  const parts = { registry: given.registry, services: services as unknown as EnvironmentServices, log }
-  const routes = disposeAll([{ dispose }, routeWorkflowRuns(router, parts, runs.stack)], log)
-  return { reviewBusy: runs.reviewBusy, dispose: () => routes.dispose() }
+  const { runs, services: own, dispose } = workflowRunServices(given)
+  const services = own as unknown as EnvironmentServices
+  const operations = windowOperations(services, given.registry)
+  const routes = disposeAll(
+    [{ dispose }, routeWorkflowRuns(router, { registry: given.registry, services }, operations)],
+    log
+  )
+  return { reviewBusy: runs.reviewBusy, services, dispose: () => routes.dispose() }
 }
 
 /** Die Fenster einer Umgebung für den Laufmonitor: höchstens eines, das der Test bei jeder Frage nennt. */

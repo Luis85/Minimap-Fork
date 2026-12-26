@@ -164,7 +164,6 @@ export const mcpServer = {
       unsupported_version: 'Version nicht unterstützt',
       unauthorized: 'Verbindung nicht freigegeben',
       revoked: 'Freigabe zurückgenommen',
-      conflict: 'Konflikt',
       busy: 'beschäftigt',
       expired: 'abgelaufen',
       limit_reached: 'Grenze erreicht',

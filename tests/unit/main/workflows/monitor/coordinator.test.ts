@@ -1,3 +1,4 @@
+import { startGranted } from '@tests/support/granted-runs'
 import { freeTickets } from '@tests/fakes/ticket-claims'
 import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
 import { afterEach, beforeEach, it, expect, vi } from 'vitest'
@@ -80,7 +81,7 @@ function setup(executors: WorkflowExecutor[], prepareWorkspace?: PrepareWorkspac
   async function start() {
     const { plan } = value(await monitor.preview(version))
     const keys = plan.permissions.map((p) => p.key)
-    return value(await monitor.start({ plan, keys, values: {} }))
+    return value(await startGranted(monitor, { plan, keys, values: {} }))
   }
   return { monitor, list, state, changed, start, manualRepeat }
 }
@@ -100,7 +101,7 @@ it('startet erst nach Auswahl aller Rechte und setzt nach einer menschlichen Ant
     }
   ])
   const { plan } = value(await monitor.preview(version))
-  expect(await monitor.start({ plan, keys: [], values: {} })).toEqual({ reason: 'denied' })
+  expect(await startGranted(monitor, { plan, keys: [], values: {} })).toEqual({ reason: 'denied' })
   const { runId } = await start()
   await vi.waitFor(() => expect(state()?.status).toBe('waiting'))
   const id = state()?.pending[0]?.invocationId ?? 0
@@ -345,7 +346,7 @@ it(
     const { monitor, start, state } = setup([executor], undefined, published)
     const { plan } = value(await monitor.preview(version))
     const keys = plan.permissions.filter((p) => p.right !== 'connection').map((p) => p.key)
-    expect(await monitor.start({ plan, keys, values: {} })).toEqual({ reason: 'denied' })
+    expect(await startGranted(monitor, { plan, keys, values: {} })).toEqual({ reason: 'denied' })
     const { runId } = await start()
     await vi.waitFor(() => expect(state()?.status).toBe('waiting'))
     const pending = state()?.pending[0]

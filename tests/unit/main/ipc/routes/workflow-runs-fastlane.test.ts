@@ -3,7 +3,6 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { jsonBoardConfig } from '@src/main/adapters/app-data/board-config'
 import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
 import { boundWorkflowRuns } from '@tests/fakes/workflow-runs'
-import type { Disposable } from '@src/main/ports/disposable'
 import type { WindowConnection } from '@src/main/ports/connection'
 import type * as Workflows from '@src/main/workflows'
 import { absolutePath } from '@src/shared/brands'
@@ -12,6 +11,10 @@ import { memoryAppData } from '@tests/fakes/app-data'
 import { fakePage } from '@tests/fakes/connection'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { freeTickets } from '@tests/fakes/ticket-claims'
+import type { StackView } from '@src/shared/workflows/autopilots/stack-view'
+import { codex } from '@tests/support/agent-api-example'
+import { firstOf } from '@tests/support/stream-reader'
+import { gateOfBoard } from '@tests/support/window-operations'
 import { routeHarness } from '@tests/support/route-harness'
 
 const seen = vi.hoisted(() => ({
@@ -36,7 +39,7 @@ vi.mock('@src/main/workflows', async (original) => {
   return { ...real, createFastlane }
 })
 
-let bound: Disposable | undefined
+let bound: ReturnType<typeof boundWorkflowRuns> | undefined
 afterEach(() => bound?.dispose())
 
 /** Zwei offene Umgebungen an den echten Routen der Läufe. */
@@ -64,7 +67,21 @@ async function opened(more: object = {}) {
     } as unknown as Parameters<typeof boundWorkflowRuns>[1])
   })
   for (const { page } of [...pages]) await call(workflowRuns.list, undefined, page)
-  return Object.assign(pages, { stack: (at: number) => call(workflowRuns.stack, undefined, pages[at]!.page) })
+  return Object.assign(pages, {
+    /** Der Stand, mit dem der Strom beginnt (workflow-board/88): für das Fenster oder ein Skript in dessen Ordner. */
+    async stack(at: number, kind: 'owner' | 'external' = 'owner') {
+      const { path: environment } = pages[at]!.environment
+      const call = { operation: 'workflows.watch-stack', input: {} }
+      const gate = gateOfBoard(bound!.services)
+      const first = await firstOf((signal) =>
+        kind === 'owner'
+          ? gate.forWindow.subscribe({ ...call, caller: { kind, environment }, signal })
+          : gate.subscribe({ ...call, caller: { ...codex, environment }, signal })
+      )
+      if (!('snapshot' in first)) throw new Error('Kein Stand')
+      return first.snapshot as StackView
+    }
+  })
 }
 
 it('nimmt je Umgebung einen Platz an der einen Fastlane und merkt, wenn ihr Fenster schließt', async () => {
@@ -134,4 +151,7 @@ it('gibt jedem Fenster denselben Stapel und sagt, welche Arbeit in seinem Ordner
   })
   expect(own.lane?.own).toBe(true)
   expect(own.haltedTickets).toEqual(['.scratch/a/issues/01-a.md'])
+  // Ein Skript in „eins“ erfährt nichts aus „zwei“, eines in „zwei“ sieht seine Arbeit (workflow-board/88).
+  expect(await pages.stack(0, 'external')).toEqual({ works: [], haltedTickets: [] })
+  expect(await pages.stack(1, 'external')).toEqual(own)
 })

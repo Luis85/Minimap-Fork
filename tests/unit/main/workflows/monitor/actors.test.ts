@@ -1,3 +1,4 @@
+import { startGranted } from '@tests/support/granted-runs'
 import { freeTickets } from '@tests/fakes/ticket-claims'
 import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
 import { afterEach, beforeEach, it, expect, vi } from 'vitest'
@@ -117,7 +118,7 @@ function setup(
   }
   async function start(id: string) {
     const { plan } = ok(await monitor.preview({ id, version: 'v1' }))
-    return ok(await monitor.start({ plan, keys: plan.permissions.map((p) => p.key), values: {} })).runId
+    return ok(await startGranted(monitor, { plan, keys: plan.permissions.map((p) => p.key), values: {} })).runId
   }
   async function answer(runId: string) {
     await vi.waitFor(() => expect(last(runId).state.status).toBe('waiting'), { timeout: 5000 })
@@ -278,7 +279,7 @@ it('vererbt die Freigabe des Elternlaufs nicht an den Teilprozess', async () => 
   const { plan, calls } = ok(await monitor.preview({ id: 'parent', version: 'v1' }))
   expect(calls).toMatchObject([{ plan: { id: 'child' }, granted: false }])
   const keys = plan.permissions.map((p) => p.key)
-  expect(await monitor.start({ plan, keys, values: {} })).toEqual({ reason: 'denied', workflow: 'child' })
+  expect(await startGranted(monitor, { plan, keys, values: {} })).toEqual({ reason: 'denied', workflow: 'child' })
   expect(all()).toHaveLength(0)
   // Auch der eigene Teil bleibt ungenehmigt: alles oder nichts.
   expect(ok(await monitor.preview({ id: 'child', version: 'v1' })).calls).toEqual([])

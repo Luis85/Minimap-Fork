@@ -11,13 +11,14 @@ import { claimWaitSchema } from '../pull-request-claim'
 import { providerTarget } from '../sessions/provider-target'
 import { MOST_PARALLEL, MOST_STARTS_PER_DAY } from '../workflows/autopilots/limits'
 import { interceptorIdSchema } from '../workflows/intercept'
-import { stackViewSchema } from '../workflows/autopilots/stack-view'
 
 /** Ein Anbieter, der jetzt eine Session starten kann; `unattended`, wenn auch ohne Menschen (workflows/77). */
-const startableAgent = v.object({ ...providerTarget.entries, unattended: v.optional(v.literal(true)) })
+export const startableAgent = v.object({ ...providerTarget.entries, unattended: v.optional(v.literal(true)) })
 export type StartableAgent = v.InferOutput<typeof startableAgent>
 
-const key = v.pipe(name, v.nonEmpty())
+/** Kennung, Fassung oder Datei, wie Läufe und Aktivierungen sie nennen; eine Datei darf Leerzeichen haben. */
+export const runKey = v.pipe(name, v.nonEmpty())
+const key = runKey
 const index = v.pipe(v.number(), v.safeInteger(), v.minValue(1))
 const reference = { runId: key, sequence: index }
 const text = v.pipe(v.string(), v.maxLength(100000))
@@ -30,8 +31,7 @@ const control = v.variant('kind', [
   v.object({
     ...reference,
     kind: v.literal('intercept'),
-    skip: v.optional(interceptorIdSchema),
-    authorize: v.optional(interceptorIdSchema)
+    skip: v.optional(interceptorIdSchema)
   }),
   v.object({
     ...reference,
@@ -40,7 +40,7 @@ const control = v.variant('kind', [
     outcome: v.picklist(['completed', 'failed'])
   })
 ])
-const reason = v.picklist([
+export const runReason = v.picklist([
   ...holdReasonSchema.options,
   'invalidDefinition',
   'invalidState',
@@ -63,7 +63,7 @@ const reason = v.picklist([
   'ticket-unknown'
 ])
 /** `workflow` nennt den aufgerufenen Workflow, an dem ein Start scheitert (workflows/64). */
-const issue = v.object({ reason, workflow: v.optional(key) })
+const issue = v.object({ reason: runReason, workflow: v.optional(key) })
 const status = v.union([v.object({ runId: key }), issue])
 const ok = v.union([v.object({ ok: v.literal(true) }), issue])
 const usage = v.object({
@@ -72,15 +72,35 @@ const usage = v.object({
   estimate: v.optional(usageSchema),
   measured: v.optional(usageSchema)
 })
-const item = v.object({ run: workflowRunSchema, usage: v.array(usage) })
+/** Ein Lauf mit seinen Prüfpunkten und dem Verbrauch je Auftrag. */
+export const monitoredRun = v.object({ run: workflowRunSchema, usage: v.array(usage) })
 const keys = v.pipe(v.array(text), v.maxLength(1000))
 /** Ein aufgerufener Workflow mit seinen Rechten; `granted`: Diese Fassung ist auf diesem Gerät schon freigegeben. */
-const calledWorkflow = v.object({ plan: effectPlanSchema, definition: workflowDefinitionSchema, granted: v.boolean() })
+export const calledWorkflow = v.object({
+  plan: effectPlanSchema,
+  definition: workflowDefinitionSchema,
+  granted: v.boolean()
+})
+/** Eine veröffentlichte Fassung und die Datei, in der sie steht. */
+const version = { id: key, version: key, file: key }
+/**
+ * Was ein Mensch erteilt (workflow-board/89, E123); ausgeführt wird dabei nichts. `version`: die Rechte des Wirkungsplans
+ * einer Fassung (`keys`) und der Workflows, die sie aufruft (`calls`), alle oder keine. `service-test`: die Rechte eines
+ * Schritts für einen einzigen Probelauf. `interceptor`: die Zustimmung, um die ein Eingreifer für diesen Lauf bat.
+ */
+export const runGrant = v.variant('kind', [
+  v.strictObject({
+    ...version,
+    kind: v.literal('version'),
+    keys,
+    calls: v.optional(v.pipe(v.array(v.strictObject({ file: key, keys })), v.maxLength(100)))
+  }),
+  v.strictObject({ ...version, kind: v.literal('service-test'), nodeId: key, keys }),
+  v.strictObject({ ...reference, kind: v.literal('interceptor'), interceptor: interceptorIdSchema })
+])
+export type RunGrant = v.InferOutput<typeof runGrant>
 const startFields = {
   plan: effectPlanSchema,
-  keys,
-  /** Die Freigaben für die Workflows, die der Lauf aufruft. */
-  calls: v.optional(v.pipe(v.array(v.object({ plan: effectPlanSchema, keys })), v.maxLength(100))),
   values: v.record(v.string(), v.union([text, v.boolean(), v.number()]))
 }
 const bounded = (value: object) => JSON.stringify(value).length <= 1000000
@@ -88,7 +108,8 @@ const start = v.pipe(
   v.object(startFields),
   v.check((value) => bounded(value))
 )
-const serviceTest = v.strictObject({ run: start, nodeId: key, confirmed: v.literal(true) })
+/** `runId`: unter dieser Kennung hat ein Mensch den Probelauf erlaubt (`grant` nennt sie). */
+const serviceTest = v.strictObject({ run: start, nodeId: key, runId: key, confirmed: v.literal(true) })
 export type ServiceTest = v.InferOutput<typeof serviceTest>
 /**
  * Warum eine Aktivierung ausgesetzt ist, als Wort (architecture/129): `unwatched-path`, ihr Pfad liegt außerhalb des
@@ -124,7 +145,7 @@ export const dailyStarts = v.pipe(v.number(), v.safeInteger(), v.minValue(1), v.
  */
 const NOT_STARTED_REASONS = ['held', 'remote', 'unknown', 'headless'] as const
 export type NotStarted = (typeof NOT_STARTED_REASONS)[number]
-const activation = v.object({
+export const activation = v.object({
   id: key,
   version: key,
   file: key,
@@ -143,7 +164,7 @@ const activation = v.object({
   next: v.number(),
   missed: v.number()
 })
-const activate = v.pipe(
+export const runActivation = v.pipe(
   v.object({
     ...startFields,
     parallel: v.optional(parallelRuns),
@@ -153,16 +174,17 @@ const activate = v.pipe(
   }),
   v.check((value) => bounded(value))
 )
+export const secretToSave = v.strictObject({ name: secretName, value: v.pipe(text, v.nonEmpty()) })
 const triggerStatus = v.object({ actor: key, entries: v.array(activation) })
 const catchUp = v.object({ file: key, next: v.number(), decision: v.picklist(['latest', 'bounded', 'skip']) })
 export type CatchUp = v.InferOutput<typeof catchUp>
 export type TriggerStatus = v.InferOutput<typeof triggerStatus>
-export type RunReason = v.InferOutput<typeof reason>
+export type RunReason = v.InferOutput<typeof runReason>
 export type RunControl = v.InferOutput<typeof control>
 export type CalledWorkflow = v.InferOutput<typeof calledWorkflow>
 export type RunStart = v.InferOutput<typeof start>
-export type RunActivation = v.InferOutput<typeof activate>
-export type MonitoredRun = v.InferOutput<typeof item>
+export type RunActivation = v.InferOutput<typeof runActivation>
+export type MonitoredRun = v.InferOutput<typeof monitoredRun>
 export const workflowRuns = {
   basis: request('workflow-runs.basis', {
     in: v.object({ runId: key, head: v.pipe(v.string(), v.check(isFullHash)) }),
@@ -172,30 +194,34 @@ export const workflowRuns = {
   repeat: request('workflow-runs.repeat', { in: repeatSchema, out: status }),
   list: request('workflow-runs.list', {
     in: none,
-    out: v.union([v.object({ items: v.array(item), background: v.optional(v.array(backgroundStatus)) }), issue]),
+    out: v.union([
+      v.object({ items: v.array(monitoredRun), background: v.optional(v.array(backgroundStatus)) }),
+      issue
+    ]),
     reads: true
   }),
-  /** Woran die Autopiloten dieses Rechners arbeiten und was wartet, über alle offenen Ordner (workflows/90). */
-  stack: request('workflow-runs.stack', { in: none, out: stackViewSchema, reads: true }),
-  /** Derselbe Stand, wenn er sich ändert, an jedes Fenster. */
-  stackChanged: event('workflow-runs.stack-changed', stackViewSchema, { role: 'state' }),
   /** Womit ein Auftrag gerade starten kann (workflows/82). */
   agents: request('workflow-runs.agents', { in: none, out: v.array(startableAgent), reads: true }),
   preview: request('workflow-runs.preview', {
-    in: v.object({ id: key, version: key, file: key }),
+    in: v.object(version),
     out: v.union([v.object({ plan: effectPlanSchema, calls: v.optional(v.array(calledWorkflow)) }), issue]),
     reads: true
   }),
   testService: request('workflow-runs.test-service', { in: serviceTest, out: status }),
   start: request('workflow-runs.start', { in: start, out: status }),
   control: request('workflow-runs.control', { in: control, out: status }),
+  grant: request('workflow-runs.grant', {
+    in: runGrant,
+    /** `runId`: die Kennung, unter der der erlaubte Probelauf startet. */
+    out: v.union([v.object({ ok: v.literal(true), runId: v.optional(key) }), issue])
+  }),
   revoke: request('workflow-runs.revoke', { in: v.object({ file: key }), out: ok }),
   saveSecret: request('workflow-runs.save-secret', {
-    in: v.object({ name: secretName, value: v.pipe(text, v.nonEmpty()) }),
+    in: secretToSave,
     out: ok
   }),
   triggers: request('workflow-runs.triggers', { in: none, out: v.union([triggerStatus, issue]) }),
-  activate: request('workflow-runs.activate', { in: activate, out: ok }),
+  activate: request('workflow-runs.activate', { in: runActivation, out: ok }),
   deactivate: request('workflow-runs.deactivate', { in: v.object({ file: key }), out: ok }),
   catchUp: request('workflow-runs.catch-up', { in: catchUp, out: ok }),
   /**

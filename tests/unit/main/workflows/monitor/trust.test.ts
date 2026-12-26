@@ -1,3 +1,4 @@
+import { activateGranted, startGranted } from '@tests/support/granted-runs'
 import { freeTickets } from '@tests/fakes/ticket-claims'
 import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
 import { afterEach, beforeEach, it, expect, vi } from 'vitest'
@@ -99,16 +100,16 @@ function setup() {
 }
 it('verweigert den Zyklus zweier Auslöser auch nach Neustart', async () => {
   const { monitor, input, fresh } = setup()
-  value(await monitor.triggers.activate(await input('first')))
+  value(await activateGranted(monitor, await input('first')))
   const result = await fresh().triggers.activate(await input('second'))
   expect(result).toEqual({ reason: 'loop' })
   expect(value(monitor.triggers.status()).entries).toHaveLength(1)
 })
 it('lässt bei zeitgleicher Anmeldung keinen Zyklus und keine undurchsichtigen Schreibziele zu', async () => {
   const { monitor, input } = setup()
-  expect(await monitor.triggers.activate(await input('shell'))).toEqual({ reason: 'loop' })
+  expect(await activateGranted(monitor, await input('shell'))).toEqual({ reason: 'loop' })
   const plans = await Promise.all([input('first'), input('second')])
-  await Promise.all(plans.map((p) => monitor.triggers.activate(p)))
+  await Promise.all(plans.map((p) => activateGranted(monitor, p)))
   expect(value(monitor.triggers.status()).entries).toHaveLength(1)
 })
 it('erkennt beim Öffnen der Vorschau dieselbe Versionsnummer unter anderem Dateinamen', async () => {
@@ -116,15 +117,15 @@ it('erkennt beim Öffnen der Vorschau dieselbe Versionsnummer unter anderem Date
   const selected = await input('first')
   swap()
   expect(await monitor.preview(selected.plan)).toEqual({ reason: 'changed' })
-  expect(await monitor.start(selected)).toEqual({ reason: 'changed' })
-  expect(await monitor.triggers.activate(selected)).toEqual({ reason: 'changed' })
+  expect(await startGranted(monitor, selected)).toEqual({ reason: 'changed' })
+  expect(await activateGranted(monitor, selected)).toEqual({ reason: 'changed' })
 })
 it('blockiert lokal gespeicherte Geheimnisse auch in freien Startwerten, Text und Ergebnissen', async () => {
   const { monitor, input, docs, fresh, execute } = setup()
   value(await monitor.saveSecret('key', secret))
   const request = await input('first')
   const tainted = { ...request, values: { 'start.note': 'Text ' + secret + ' danach' } }
-  expect(await monitor.start(tainted)).toEqual({ reason: 'sensitive' })
+  expect(await startGranted(monitor, tainted)).toEqual({ reason: 'sensitive' })
   const restarted = fresh()
   expect(await restarted.start(tainted)).toEqual({ reason: 'sensitive' })
   expect(execute).not.toHaveBeenCalled()

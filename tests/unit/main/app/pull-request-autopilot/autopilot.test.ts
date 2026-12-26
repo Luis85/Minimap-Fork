@@ -2,6 +2,7 @@
  * Vom Label am Pull Request bis zur Session (workflows/74): wann ein Autopilot startet, wann ein Ereignis wartet und
  * womit seine Session startet.
  */
+import { startGranted } from '@tests/support/granted-runs'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { UNATTENDED_DENIED } from '@src/shared/cli-calls/claude-runs'
 import { labels, pull } from '@tests/fakes/watched-pulls'
@@ -35,7 +36,7 @@ describe('Start durch ein Label', () => {
 
   it('lässt einen von Hand gestarteten Lauf vor dem Schreiben fragen und schränkt ihn nicht ein', async () => {
     const { app, input, start } = await setUp()
-    expect(await app.monitor.start({ ...input, values: { 'start.pr': '2' } })).not.toHaveProperty('reason')
+    expect(await startGranted(app.monitor, { ...input, values: { 'start.pr': '2' } })).not.toHaveProperty('reason')
     await vi.waitFor(() => expect(start).toHaveBeenCalledOnce())
     const args = start.mock.calls[0]?.[0].join(' ')
     expect(args).not.toMatch(/--permission-mode[ =]auto/)

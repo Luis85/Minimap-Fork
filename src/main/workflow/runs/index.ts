@@ -7,6 +7,7 @@
  * Gebaut wird er mit den Routen (`ipc/routes/all.ts`), weil Ausführer, Eingreifer und der Katalog der Ereignisse erst dort
  * vollständig sind; dem Auflöser gibt ihn `connectWorkflowRuns`.
  */
+import { isOwner } from '../../../shared/agent-api/caller'
 import type { AbsolutePath, EventId } from '../../../shared/brands'
 import { workflowRuns } from '../../../shared/contract/workflow-runs'
 import { poll } from '../../../shared/util/follow'
@@ -21,6 +22,8 @@ import type { RunsChange, WorkflowRuns } from '../../ports/workflow-runs'
 import { createFastlane, runningInJournal } from '../../workflows'
 import { createBackgroundChecks } from '../background-checks'
 import { workflowConfigOf } from '../follow'
+import { createRunFeeds } from './feeds'
+import { librarySeenBy, viewsSeenBy } from './library-seen'
 import { laneSeat, runMonitor, type RunMonitor, type RunSurroundings } from './monitor'
 import { currentReview, reviewedHead } from './review'
 import type { RunParts } from './run-parts'
@@ -39,7 +42,7 @@ interface Running extends Disposable {
 }
 
 export function createEnvironmentRuns(parts: RunParts) {
-  const { registry, board, feed } = parts
+  const { registry, board, feed, log = { error: () => undefined } } = parts
   const live = new Map<AbsolutePath, Running>()
   /**
    * Monitore geschlossener Umgebungen, bei denen noch ein Auftrag unterwegs ist oder ein Aufruf wartet: Er arbeitet zu
@@ -157,27 +160,32 @@ export function createEnvironmentRuns(parts: RunParts) {
     }
   }
 
+  /** Die Arbeit aller offenen Umgebungen für den Stapel (workflows/90); `onTick`: Er kann jetzt anders sein. */
+  const stack = {
+    overview: () => fastlane.overview(),
+    onTick: ticked.on
+  }
+
   /** Der Dienst einer Umgebung; der Auflöser hält je Umgebung einen. */
   function create(environment: AbsolutePath): SharedService<WorkflowRuns> {
     const changes = createStateSource<[RunsChange]>()
     const running = run(environment, changes)
     const { monitor } = running
     live.set(environment, running)
-    const runs: WorkflowRuns = {
-      async list() {
+    const shared = {
+      async list(): ReturnType<WorkflowRuns['list']> {
         await monitor.ready
         const result = monitor.list()
         const background = checks.status(environment)
         return 'items' in result && background.length ? { ...result, background } : result
       },
-      basis: monitor.basis,
       agents: () => parts.workflowActors?.agents?.(environment) ?? [],
-      preview: monitor.preview,
+      grant: monitor.grant,
       start: monitor.start,
       control: monitor.control,
-      repeat: (input) => repeat(environment, input),
+      repeat: (input: RepeatInput) => repeat(environment, input),
       testService: monitor.testService,
-      revoke: async (file) => monitor.revoke(file),
+      revoke: async (file: string) => monitor.revoke(file),
       saveSecret: monitor.saveSecret,
       triggers: async () => monitor.triggers.status(),
       activate: monitor.triggers.activate,
@@ -185,13 +193,22 @@ export function createEnvironmentRuns(parts: RunParts) {
       catchUp: monitor.triggers.catchUp,
       watch: changes.on
     }
+    const feeds = createRunFeeds({ ...shared, ...stack, registry, environment, log })
     return {
-      for() {
+      for(caller) {
         running.begin()
-        return runs
+        const seen = viewsSeenBy(parts.files, caller, environment)
+        return {
+          ...shared,
+          ...librarySeenBy(parts.files, caller, environment, monitor),
+          followRuns: (run) => feeds.runs(seen, run),
+          followTriggers: () => feeds.triggers(seen),
+          followStack: () => feeds.stack(isOwner(caller))
+        }
       },
       dispose() {
         if (live.get(environment) === running) live.delete(environment)
+        feeds.dispose()
         running.dispose()
       }
     }
@@ -224,11 +241,6 @@ export function createEnvironmentRuns(parts: RunParts) {
     jobs(): number {
       const monitors = [...[...live.values()].map(({ monitor }) => monitor), ...finishing.values()]
       return monitors.reduce((sum, monitor) => sum + monitor.jobs(), 0)
-    },
-    /** Die Arbeit aller offenen Umgebungen für den Stapel (workflows/90); `onTick`: Er kann jetzt anders sein. */
-    stack: {
-      overview: () => fastlane.overview(),
-      onTick: ticked.on
     },
     /**
      * Ob ein Prüflauf die Abnahme des Tickets sperrt. In einer offenen Umgebung hat ihr Monitor unterbrochene Läufe schon

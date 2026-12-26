@@ -190,6 +190,7 @@ it.each([0, 42])('übermittelt die Zahl %i und zeigt die boolesche Auswahl auf D
   const plan = { id: definition.id, version: 'published', file: 'f', permissions: [] }
   api.answer(workflowRuns.list, () => ({ items: [] }))
   api.answer(workflowRuns.preview, () => ({ plan }))
+  api.answer(workflowRuns.grant, () => ({ ok: true }))
   api.answer(workflowRuns.start, () => ({ reason: 'denied' }))
   const doc = {
     ...definition,

@@ -1,4 +1,5 @@
 /** Nach einer Pause wieder einschalten (workflows/74): Was wartete, geht weiter, und der Kreis zählt von vorn. */
+import { activateGranted } from '@tests/support/granted-runs'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { setUp } from './harness'
 
@@ -20,7 +21,7 @@ async function looped() {
   await label(2)
   expect(row()).toMatchObject({ status: 'paused', reason: 'loop' })
   vi.setSystemTime(Date.now() + MINUTE)
-  return { ...context, round, enable: () => app.monitor.triggers.activate(input) }
+  return { ...context, round, enable: () => activateGranted(app.monitor, input) }
 }
 
 it('startet, was bei der Pause wartete, und zählt für loop nur Läufe seit dem Einschalten', async () => {

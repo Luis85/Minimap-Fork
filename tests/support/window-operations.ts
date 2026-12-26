@@ -9,12 +9,16 @@ import { boardLookUpHandlers } from '@src/main/agent-api/board/look-up-handlers'
 import { boardReviewHandlers } from '@src/main/agent-api/board/review-handlers'
 import { boardWatchHandlers } from '@src/main/agent-api/board/watch-handlers'
 import { workflowReadingHandlers } from '@src/main/agent-api/workflows/reading-handlers'
+import { workflowRightsHandlers } from '@src/main/agent-api/workflows/rights-handlers'
+import { workflowRunHandlers } from '@src/main/agent-api/workflows/run-handlers'
 import type { AccessRegister } from '@src/main/agent-api'
 import type { AgentOperationParts } from '@src/main/ipc/routes/agent-operations'
 import type { EnvironmentServices } from '@src/main/ports/environment-services'
 import * as change from '@src/shared/agent-api/operations/change-a-ticket'
+import * as rights from '@src/shared/agent-api/operations/decide-what-workflows-may-do'
 import * as lookUp from '@src/shared/agent-api/operations/look-something-up-on-the-board'
 import * as review from '@src/shared/agent-api/operations/read-the-review'
+import * as runs from '@src/shared/agent-api/operations/read-the-workflow-runs'
 import * as workflows from '@src/shared/agent-api/operations/read-the-workflows'
 import * as watch from '@src/shared/agent-api/operations/watch-the-board'
 import * as work from '@src/shared/agent-api/operations/work-with-the-board'
@@ -33,7 +37,10 @@ const operations = [
   ...[review.boardRecheckFiles, review.boardIndependentReview, review.boardRunbook, review.boardReviewNotes],
   ...[review.boardReviewDesign, review.boardAssignment],
   ...[workflows.workflowsList, workflows.workflowsOpen, workflows.workflowsVersion],
-  ...[workflows.workflowsInspect, workflows.workflowsExportFile, workflows.workflowsSkillState]
+  ...[workflows.workflowsInspect, workflows.workflowsExportFile, workflows.workflowsSkillState],
+  ...[runs.workflowsWatchRuns, runs.workflowsWatchTriggers, runs.workflowsWatchStack],
+  ...[runs.workflowsStartableAgents, runs.workflowsEffectPlan, runs.workflowsRunBasis],
+  ...[rights.workflowsGrant, rights.workflowsRevoke, rights.workflowsSaveSecret, rights.workflowsActivate]
 ] as const
 
 /** Das Tor über diesen Diensten; ohne Register hat jeder jede Stufe. */
@@ -53,7 +60,9 @@ export function gateOfBoard(
       ...boardWatchHandlers({ services }),
       ...boardLookUpHandlers({ services }),
       ...boardReviewHandlers({ services }),
-      ...workflowReadingHandlers({ services })
+      ...workflowReadingHandlers({ services }),
+      ...workflowRunHandlers({ services }),
+      ...workflowRightsHandlers({ services })
     },
     access
   })

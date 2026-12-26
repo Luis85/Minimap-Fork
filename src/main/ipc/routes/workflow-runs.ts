@@ -1,36 +1,35 @@
 /**
- * Die Workflow-Läufe für ein Fenster: Jede Anfrage geht an den Dienst seiner Umgebung (`ports/workflow-runs.ts`,
- * workflow-board/77), mit dem Besitzer als Aufrufer. Kein Fenster geht mit (workflow-board/78); an ihm hängt nur der Stapel,
- * den es zeigt.
+ * Die Workflow-Läufe für ein Fenster: Was es liest und was der Mensch an Rechten entscheidet, fragt es am Tor
+ * (`workflow-run-look-ups.ts`, workflow-board/88; `workflow-run-rights.ts`, workflow-board/89). Jede andere Anfrage geht an den Dienst seiner Umgebung (`ports/workflow-runs.ts`, workflow-board/77), mit dem Besitzer als
+ * Aufrufer. Kein Fenster geht mit (workflow-board/78).
  */
 import { workflowRuns } from '../../../shared/contract/workflow-runs'
 import { Failed } from '../../../shared/failure'
 import { messages } from '../../../shared/i18n/current'
-import { disposeAll } from '../../lifecycle'
 import type { WindowConnection } from '../../ports/connection'
 import type { Disposable } from '../../ports/disposable'
-import type { Logger } from '../../ports/logger'
-import type { WindowRegistry } from '../../ports/window-registry'
 import type { WorkflowRuns } from '../../ports/workflow-runs'
-import type { EnvironmentRuns } from '../../workflow'
 import type { AppRouter } from '../sender'
-import { windowServices, type WindowServiceParts } from './agent-operations'
-import { environmentPathIn } from './window'
-import { createStackViews } from './workflow-stack'
-
-interface Parts extends WindowServiceParts {
-  registry: Pick<WindowRegistry, 'environmentOf' | 'environmentPages'>
-  log: Pick<Logger, 'error'>
-}
+import { windowServices, type AgentOperationParts, type WindowServiceParts } from './agent-operations'
+import { workflowRunLookUpRoutes } from './workflow-run-look-ups'
+import { workflowRunRightsRoutes } from './workflow-run-rights'
 
 export function routeWorkflowRuns(
   router: AppRouter,
-  parts: Parts,
-  work: Pick<EnvironmentRuns, 'stack'>['stack']
+  parts: WindowServiceParts,
+  operations: AgentOperationParts
 ): Disposable {
-  const path = environmentPathIn(parts.registry)
   const servicesOf = windowServices(parts)
-  const stack = createStackViews(work.overview, parts.registry)
+  const reading = workflowRunLookUpRoutes(operations)
+  const rights = workflowRunRightsRoutes(operations)
+  const noEnvironment = () => new Failed('gone', messages().failures.common.noEnvironment)
+  /** Ohne Umgebung scheitert auch eine Frage am Tor wie jede andere. */
+  const inEnvironment =
+    <Input, Answer>(read: (input: Input, sender: WindowConnection) => Promise<Answer>) =>
+    async (input: Input, sender: WindowConnection): Promise<Answer> => {
+      if (!parts.registry.environmentOf(sender)) throw noEnvironment()
+      return read(input, sender)
+    }
 
   /** Fragt den Dienst der Umgebung, die das Fenster zeigt; ohne Umgebung scheitert die Anfrage wie jede andere. */
   async function ask<Answer>(sender: WindowConnection, run: (runs: WorkflowRuns) => Answer | Promise<Answer>) {
@@ -38,25 +37,24 @@ export function routeWorkflowRuns(
     const answer =
       'reason' in opened ? opened : await opened.use('workflowRuns', async (runs) => ({ value: await run(runs) }))
     if ('value' in answer) return answer.value
-    throw new Failed('gone', messages().failures.common.noEnvironment)
+    throw noEnvironment()
   }
 
-  const routes = router.area(workflowRuns, {
-    basis: ({ runId, head }, sender) => ask(sender, (runs) => runs.basis(runId, head)),
+  return router.area(workflowRuns, {
+    basis: inEnvironment(reading.basis),
     repeat: (input, sender) => ask(sender, (runs) => runs.repeat(input)),
-    stack: (_, sender) => stack.view(sender, path(sender)),
-    triggers: (_, sender) => ask(sender, (runs) => runs.triggers()),
-    activate: (input, sender) => ask(sender, (runs) => runs.activate(input)),
+    triggers: inEnvironment(reading.triggers),
+    activate: inEnvironment(rights.activate),
     deactivate: (input, sender) => ask(sender, (runs) => runs.deactivate(input.file)),
     catchUp: (input, sender) => ask(sender, (runs) => runs.catchUp(input)),
-    list: (_, sender) => ask(sender, (runs) => runs.list()),
-    agents: (_, sender) => ask(sender, (runs) => [...runs.agents()]),
-    preview: (input, sender) => ask(sender, (runs) => runs.preview(input)),
+    list: inEnvironment(reading.list),
+    agents: inEnvironment(reading.agents),
+    preview: inEnvironment(reading.preview),
     testService: (input, sender) => ask(sender, (runs) => runs.testService(input)),
     start: (input, sender) => ask(sender, (runs) => runs.start(input)),
     control: (input, sender) => ask(sender, (runs) => runs.control(input)),
-    revoke: (input, sender) => ask(sender, (runs) => runs.revoke(input.file)),
-    saveSecret: (input, sender) => ask(sender, (runs) => runs.saveSecret(input.name, input.value))
+    grant: inEnvironment(rights.grant),
+    revoke: inEnvironment(rights.revoke),
+    saveSecret: inEnvironment(rights.saveSecret)
   })
-  return disposeAll([work.onTick(stack.tell), routes], parts.log)
 }

@@ -160,11 +160,11 @@ const INJECTED: Readonly<Record<string, Way>> = {
 const QUESTIONS: Readonly<Record<string, number>> = {
   'src/main/autopilot/start-files.ts': 4,
   'src/main/git/new-worktree.ts': 2,
-  'src/main/ipc/routes/all.ts': 2,
   'src/main/git/prepare-worktree.ts': 3,
   'src/main/ipc/plugins/design-studio/index.ts': 2,
   'src/main/ipc/plugins/inbox/index.ts': 2,
   'src/main/ipc/plugins/studio-assistants/index.ts': 2,
+  'src/main/ipc/routes/all.ts': 2,
   'src/main/ipc/routes/extension-api.ts': 2,
   'src/main/pull-requests/files.ts': 4,
   'src/main/workflow/closed-ticket.ts': 2

@@ -109,6 +109,16 @@ describe('defineOperation (agenten-zugriff/14)', () => {
       'workflows.inspect',
       'workflows.export-file',
       'workflows.skill-state',
+      'workflows.watch-runs',
+      'workflows.watch-triggers',
+      'workflows.watch-stack',
+      'workflows.startable-agents',
+      'workflows.effect-plan',
+      'workflows.run-basis',
+      'workflows.grant',
+      'workflows.revoke',
+      'workflows.save-secret',
+      'workflows.activate',
       'access.journal',
       'access.grant',
       'access.pre-grant',
@@ -192,11 +202,15 @@ describe('die Merkmale (agenten-zugriff/40)', () => {
     expect(isMcpTool(stream)).toBe(false)
   })
 
-  it('im Katalog löscht noch keine Operation endgültig, und nur für den Menschen sind, wer Zugriff hat und bekommt (agenten-zugriff/44), wontfix (workflow-board/72) und das Projekt-Kit (geteilte-domaene/11)', () => {
+  it('im Katalog löscht noch keine Operation endgültig, und nur für den Menschen sind, wer Zugriff hat und bekommt (agenten-zugriff/44), wontfix (workflow-board/72), was Workflows dürfen (workflow-board/89), und das Projekt-Kit (geteilte-domaene/11)', () => {
     // Bewusst wörtlich: Wer eins der Merkmale vergibt, trägt die Kennung hier ein.
     expect(AGENT_OPERATIONS.filter((one) => traitsOf(one).destructive).map(({ id }) => id)).toEqual([])
     expect(AGENT_OPERATIONS.filter((one) => traitsOf(one).humanOnly).map(({ id }) => id)).toEqual([
       'board.set-status',
+      'workflows.grant',
+      'workflows.revoke',
+      'workflows.save-secret',
+      'workflows.activate',
       'access.journal',
       'access.grant',
       'access.pre-grant',

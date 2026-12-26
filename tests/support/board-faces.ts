@@ -17,7 +17,7 @@ import { owner, U } from './agent-api-example'
 import { firstOf } from './stream-reader'
 import { gateOfBoard } from './window-operations'
 
-export async function boardFaces(services: EnvironmentServices, level?: GrantLevel) {
+export async function boardFaces(services: EnvironmentServices, level?: GrantLevel, environment = U) {
   const access = createAccessRegister({
     now: () => 1_000,
     timer: () => ({ dispose: () => {} }),
@@ -28,9 +28,9 @@ export async function boardFaces(services: EnvironmentServices, level?: GrantLev
   const gate = gateOfBoard(services, access)
   const clients = createClientTokens({ file: memoryClientTokenFile(), endAllOf: () => {}, now: () => 1_000 })
   await clients.load()
-  const created = await clients.create('Skript', U)
+  const created = await clients.create('Skript', environment)
   if ('reason' in created) throw new Error(created.reason)
-  if (level) access.grant({ kind: 'client', clientId: created.entry.clientId }, U, level)
+  if (level) access.grant({ kind: 'client', clientId: created.entry.clientId }, environment, level)
   const door = memoryAgentDoor()
   const known = { sessions: { recognize: () => undefined }, clients }
   const opened = await door.host.open(
@@ -58,7 +58,7 @@ export async function boardFaces(services: EnvironmentServices, level?: GrantLev
         ...(images.has(operation) ? ['--out', 'b'] : []),
         '--json'
       ],
-      ...{ env: { MINIMAP_CLIENT_TOKEN: token }, cwd: U, locale: 'de', door: door.client },
+      ...{ env: { MINIMAP_CLIENT_TOKEN: token }, cwd: environment, locale: 'de', door: door.client },
       writeFile: async () => {},
       outlet: {
         signals: signals as never,
@@ -77,7 +77,7 @@ export async function boardFaces(services: EnvironmentServices, level?: GrantLev
     access,
     /** Der Wert oder Grund für den Nutzer am Fenster; bei einem Strom sein erster Stand. */
     async window(operation: string, input: object): Promise<unknown> {
-      const call = { operation, caller: owner, input }
+      const call = { operation, caller: { ...owner, environment }, input }
       if (streams.has(operation)) {
         const first = await firstOf((signal) => gate.forWindow.subscribe({ ...call, signal }))
         return 'snapshot' in first ? first.snapshot : first

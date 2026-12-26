@@ -1,4 +1,5 @@
 /** Der Monitor der Läufe lebt mit seiner Umgebung, nicht mit einem Fenster (workflow-board/77). */
+import { activateGranted } from '@tests/support/granted-runs'
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { jsonBoardConfig } from '@src/main/adapters/app-data/board-config'
 import { createBoard, followBoard } from '@src/main/workflow'
@@ -46,7 +47,11 @@ describe('ohne Fenster', () => {
     const world = await runsWorld(workflow([service('eins')], everyMinute))
     const { plan } = ok(await world.app.ask(root, (runs) => runs.preview(world.version)))
     const keys = plan.permissions.map(({ key }) => key)
-    ok(await world.app.ask(root, (runs) => runs.activate({ plan, keys, values: {} })))
+    ok(
+      await world.app.ask(root, (runs) =>
+        activateGranted({ grant: runs.grant, triggers: runs }, { plan, keys, values: {} })
+      )
+    )
     await vi.advanceTimersByTimeAsync(MINUTE + 5000)
     expect(world.runs().length).toBeGreaterThan(0)
     expect(world.runs()[0]?.checkpoints.at(-1)?.state.status).toBe('completed')
@@ -92,7 +97,11 @@ describe('ohne Fenster', () => {
     await happen('environment.opened', { environment: root })
     const { plan } = ok(await world.app.ask(root, (runs) => runs.preview(world.version)))
     const keys = plan.permissions.map(({ key }) => key)
-    ok(await world.app.ask(root, (runs) => runs.activate({ plan, keys, values: {} })))
+    ok(
+      await world.app.ask(root, (runs) =>
+        activateGranted({ grant: runs.grant, triggers: runs }, { plan, keys, values: {} })
+      )
+    )
     expect(world.runs()).toEqual([])
     await happen('ext.demo.done', { environment: root, geheim: true })
     expect(world.runs()).toEqual([])

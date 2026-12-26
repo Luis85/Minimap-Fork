@@ -78,6 +78,7 @@ it('zeigt den Wartegrund und gibt nur den benannten Eingriff am aktuellen Prüfp
   const api = createFakeApi()
   const asked: unknown[] = []
   api.answer(workflowRuns.list, () => ({ items: [] }))
+  api.answer(workflowRuns.grant, (input) => (asked.push(input), { ok: true as const }))
   api.answer(workflowRuns.control, (input) => (asked.push(input), { runId: 'run' }))
   const run = held('permission')
   const { wrapper } = mountWithApp(RunControls, { props: { run, point: run.checkpoints[0]! }, api, language: 'de' })
@@ -86,7 +87,10 @@ it('zeigt den Wartegrund und gibt nur den benannten Eingriff am aktuellen Prüfp
   expect(button.text()).toBe('wache für diesen Lauf freigeben')
   await button.trigger('click')
   await flushPromises()
-  expect(asked).toEqual([{ runId: 'run', sequence: 1, kind: 'intercept', authorize: 'wache' }])
+  expect(asked).toEqual([
+    { runId: 'run', sequence: 1, kind: 'interceptor', interceptor: 'wache' },
+    { runId: 'run', sequence: 1, kind: 'intercept' }
+  ])
   wrapper.unmount()
 })
 

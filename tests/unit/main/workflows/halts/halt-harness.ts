@@ -3,6 +3,7 @@
  * Auslöser, dem echten Ausführer für Prompts, einer gestellten Uhr und Sessions im Speicher. `reopen` ist ein Neustart
  * der App mit derselben Ablage.
  */
+import { activateGranted } from '@tests/support/granted-runs'
 import { join } from 'node:path'
 import { expect, vi } from 'vitest'
 import { createAppData } from '@src/main/adapters/app-data'
@@ -208,7 +209,7 @@ export function haltHarness(directory: string, tasks: WorkflowNode[] = [promptNo
     const { plan, calls } = ok(await monitor.preview({ id: 'def', version: '1' }))
     const keysOf = (own: typeof plan) => own.permissions.map(({ key }) => key)
     const consent = calls.map((called) => ({ plan: called.plan, keys: keysOf(called.plan) }))
-    ok(await monitor.triggers.activate({ plan, values: {}, keys: keysOf(plan), calls: consent }))
+    ok(await activateGranted(monitor, { plan, values: {}, keys: keysOf(plan), calls: consent }))
     await tick(100_000)
     await vi.waitFor(() => expect(send.mock.calls.length).toBeGreaterThanOrEqual(count), { timeout: 5000 })
   }

@@ -126,7 +126,6 @@ export const mcpServer: McpServerMessages = {
       unsupported_version: 'version not supported',
       unauthorized: 'connection not approved',
       revoked: 'approval revoked',
-      conflict: 'conflict',
       busy: 'busy',
       expired: 'expired',
       limit_reached: 'limit reached',

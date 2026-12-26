@@ -9,6 +9,7 @@ import { boardFaces } from '@tests/support/board-faces'
 import { done, workflow } from '@tests/support/autopilot-world'
 import { workflowProject } from '@tests/support/workflow-project'
 import { createWorkflowLibrary } from '@src/main/workflows'
+import { workflowsList } from '@src/shared/agent-api/operations/read-the-workflows'
 import { KERNEL_OPERATIONS } from '@src/shared/agent-api/kernel-operations'
 import { absolutePath } from '@src/shared/brands'
 
@@ -44,7 +45,7 @@ const over = (more: Record<string, string> = {}) => {
 }
 
 it('jede lesende Operation der Workflows ist hier genannt', () => {
-  const reading = KERNEL_OPERATIONS.filter((one) => one.id.startsWith('workflows.') && one.effect === 'read')
+  const reading = KERNEL_OPERATIONS.filter((one) => one.useCase === workflowsList.useCase && one.effect === 'read')
   expect([...new Set(CASES.map(([operation]) => operation))].toSorted()).toEqual(
     reading.map((one) => one.id).toSorted()
   )

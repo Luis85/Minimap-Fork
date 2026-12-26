@@ -296,7 +296,7 @@ Stand: 26. Dezember 2026 (workflow-board/72), vor dem Bau am Dienst gelesen. Ein
 | `removeCriterion` | `board.remove-criterion` | – |
 | `criterionPlan` | `board.plan-criterion` | – |
 | `addCriterion` | `board.add-criterion` | – |
-| `resolve` | `board.resolve-ticket` | Für alle Aufrufer (E159). |
+| `resolve` | `board.resolve-ticket` | Für alle Aufrufer (E159); ein Ticket mit `wontfix` schließt nur der Mensch. |
 | `reopen` | `board.reopen-ticket` | Der Prüfverlauf hält es fest, gleich wer es tat. |
 | `archive` | `board.archive-ticket` | – |
 | `restore` | `board.restore-ticket` | – |
@@ -312,3 +312,29 @@ Jede nimmt den gelesenen Stand als `revision` (im Fenster `hash`) und antwortet 
 | `workflow.createTicket` | `board.create-ticket` | Neu sind `feature: null`, `bug` und `images`. Ein Bild kommt als base64, weil eine Eingabe JSON ist. |
 
 Beide Anfragen des Fensters behalten Kennung und Form und fragen diese Operationen am Tor.
+
+## Nachtrag: Umzug der Gruppe B9 mit `workflow-runs.stack`
+
+Stand: 26. Dezember 2026 (workflow-board/88). Einordnung und Stufe jeder Zeile stimmen am Dienst: lesend mit `see`. `workflow-runs.stack` kam mit #333 und stand noch in keiner Zeile.
+
+| Eintrag | Operation | Antwortform | Was abweicht |
+| --- | --- | --- | --- |
+| `workflowRuns.list` | `workflows.watch-runs` | Strom | Eine Änderung nennt nur neue und geänderte Läufe. `run` engt auf einen Lauf ein, denn ein langes Journal passt nicht in eine Antwort. Ist es nicht lesbar, sagt es `problem` im Stand. |
+| `workflowRuns.triggers` | `workflows.watch-triggers` | Strom | `problem` ebenso. |
+| `workflowRuns.stack` mit `workflowRuns.stackChanged` | `workflows.watch-stack` | Strom | Das Fenster sieht alle offenen Ordner, jeder andere Aufrufer nur seinen. |
+| `workflowRuns.basis` | `workflows.run-basis` | Ergebnis | – |
+| `workflowRuns.agents` | `workflows.startable-agents` | Ergebnis | – |
+| `workflowRuns.preview` | `workflows.effect-plan` | Ergebnis | Der Grund nennt den aufgerufenen Workflow nicht, an dem es liegt; die Oberfläche zeigte ihn nie. |
+
+`workflowRuns.changed` bleibt für das Fenster: Es liest nach der Revision neu, mit dem Stand derselben Ströme.
+
+## Nachtrag: Umzug aus der Gruppe B10, nur der Mensch
+
+Stand: 26. Dezember 2026 (workflow-board/89). Einordnung und Stufe jeder Zeile stimmen am Dienst: nur Mensch, `control`, Wirkung `write`, Antwortform Ergebnis.
+
+| Eintrag | Operation | Was abweicht |
+| --- | --- | --- |
+| `workflowRuns.revoke` | `workflows.revoke` | – |
+| `workflowRuns.saveSecret` | `workflows.save-secret` | – |
+| `workflowRuns.activate` | `workflows.activate` | Erteilt nichts mehr und antwortet ohne Erteilung `denied`. |
+| `keys` in `start`, `activate`, `testService`; `authorize` in `control` | `workflows.grant` (neu) | Drei Arten: `version` mit `calls`, `service-test`, `interceptor`. Bei `service-test` nennt die Antwort die Kennung, unter der der Probelauf startet. |

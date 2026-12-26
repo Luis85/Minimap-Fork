@@ -1,4 +1,5 @@
 /** Die Umgebung schließt, während ein Aufruf des Monitors noch wartet oder ein Auftrag läuft (workflow-board/77). */
+import { activateGranted } from '@tests/support/granted-runs'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createInterceptors, localInterceptor } from '@src/main/workflows/intercept/registry'
 import type { WorkflowDefinition } from '@src/shared/workflows/model'
@@ -65,7 +66,11 @@ it('ein Zeitplan wartet noch: Nach Schließen und Öffnen startet er einmal, in 
   const { world, asked, answer } = await asking(workflow([service('eins')], everyHour))
   const { plan } = ok(await world.app.ask(root, (runs) => runs.preview(world.version)))
   const keys = plan.permissions.map(({ key }) => key)
-  ok(await world.app.ask(root, (runs) => runs.activate({ plan, keys, values: {} })))
+  ok(
+    await world.app.ask(root, (runs) =>
+      activateGranted({ grant: runs.grant, triggers: runs }, { plan, keys, values: {} })
+    )
+  )
   await vi.advanceTimersByTimeAsync(60 * 60_000 + 5000)
   expect(asked).toHaveBeenCalledOnce()
   world.closeEnvironment()

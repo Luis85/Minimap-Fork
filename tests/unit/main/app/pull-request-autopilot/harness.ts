@@ -2,6 +2,7 @@
  * Ein Autopilot auf Pull Requests vom Lesen der Erweiterung bis zur Session (workflows/74). Ersetzt sind GitHub, Git, die
  * CLI und die Uhr (`computer.ts`); Ereignisse, Ablage, Auslöser, Lauf, Worktree, Belegung und Start der Session sind echt.
  */
+import { activateGranted } from '@tests/support/granted-runs'
 import { freeTickets } from '@tests/fakes/ticket-claims'
 import { windowsOf } from '@tests/fakes/workflow-runs'
 import { vi } from 'vitest'
@@ -291,7 +292,7 @@ export async function setUp(options: Setup = {}) {
     const { parallel, startsPerDay, existing } = options
     for (const { id } of definitions)
       if (!on.includes(id))
-        answers.push(await app.monitor.triggers.activate({ ...(await inputOf(id)), parallel, startsPerDay, existing }))
+        answers.push(await activateGranted(app.monitor, { ...(await inputOf(id)), parallel, startsPerDay, existing }))
     return answers
   }
   const activated = await activateAll()

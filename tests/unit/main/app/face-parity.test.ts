@@ -37,6 +37,7 @@ import { windowlessCore } from '@tests/fakes/core-status'
 import { recordingEvents } from '@tests/fakes/event-sink'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { ASSET_ID, reviewedTicket } from '@tests/support/reviewed-ticket'
+import { runServiceOver } from '@tests/support/run-services'
 import { workflowProject } from '@tests/support/workflow-project'
 import { sid } from '@tests/fakes/session-id'
 import { fakeViewWindows } from '@tests/fakes/views'
@@ -149,6 +150,13 @@ const examples: Record<Id, readonly [Input, ...Input[]]> = {
     { file: WORKFLOWS.draft, revision: WORKFLOWS.revision, personal: false, format: 'markdown' }
   ],
   'workflows.skill-state': [{ id: WORKFLOWS.id, version: '1' }],
+  'workflows.startable-agents': [{}],
+  'workflows.effect-plan': [{ id: WORKFLOWS.id, version: '1', file: WORKFLOWS.published }],
+  'workflows.run-basis': [{ runId: 'lauf', head: 'a'.repeat(40) }],
+  'workflows.grant': [{ right: { kind: 'interceptor', runId: 'lauf', sequence: 1, interceptor: 'wache' } }],
+  'workflows.revoke': [{ file: WORKFLOWS.published }],
+  'workflows.save-secret': [{ name: 'registry', value: 'geheim' }],
+  'workflows.activate': [{ plan: { id: 'review', version: '1', file: 'Review.bpmn', permissions: [] }, values: {} }],
   'access.journal': [{ limit: 5 }],
   'access.grant': [{ holder: { kind: 'client', clientId: 'codex' }, level: 'control', duration: '1h' }],
   'access.pre-grant': [{ holder: { kind: 'agent', agentId: 'minimap' }, level: 'control' }],
@@ -214,7 +222,11 @@ async function setup() {
       catalog: { available: (caller) => gate.available(caller) },
       steering: { steer: async () => 'shown' },
       files,
-      services: servicesOf({ ...boardServicesOver(board), projectKit: kitService(files) }),
+      services: servicesOf({
+        ...boardServicesOver(board),
+        ...runServiceOver(files),
+        projectKit: kitService(files)
+      }),
       nameOf: () => 'Codex',
       now: () => new Date('2026-12-25T10:00:00Z')
     }),

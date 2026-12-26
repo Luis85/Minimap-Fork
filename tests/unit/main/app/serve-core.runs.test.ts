@@ -15,6 +15,7 @@ import { absolutePath, entryPath } from '@src/shared/brands'
 import type { WorkflowNode } from '@src/shared/workflows/model'
 import { fakeGitCli, gitOutput } from '@tests/fakes/git-cli'
 import { memoryFiles } from '@tests/fakes/memory-files'
+import { activateGranted, startGranted } from '@tests/support/granted-runs'
 import { ok, service, workflow } from '../workflow/runs/runs-harness'
 import { fakeShell, host, parts, useComposeFolder } from './compose-fakes'
 import { project } from './serve-core.board.testutil'
@@ -125,7 +126,7 @@ async function served(step: WorkflowNode, trigger?: Record<string, unknown>, she
 
 it('ohne Fenster: Eine geänderte Datei weckt den Auslöser, auch nachdem ein Fenster derselben Umgebung schloss', async () => {
   const world = await served(asked, { kind: 'file', path: 'docs/a.md' })
-  ok(await world.ask((runs) => runs.activate(world.input)))
+  ok(await world.ask((runs) => activateGranted({ grant: runs.grant, triggers: runs }, world.input)))
   await world.write('docs/a.md', 'neu')
   await vi.waitFor(async () => expect(await world.runs()).toHaveLength(1), { timeout: 5000 })
   host.windowParts.at(-1)?.onEnvironmentOpen?.(world.folder).dispose()
@@ -135,7 +136,7 @@ it('ohne Fenster: Eine geänderte Datei weckt den Auslöser, auch nachdem ein Fe
 
 it('ohne Fenster: Ein geändertes Ticket weckt den Auslöser', async () => {
   const world = await served(asked, { kind: 'event', event: 'ticket.changed' })
-  ok(await world.ask((runs) => runs.activate(world.input)))
+  ok(await world.ask((runs) => activateGranted({ grant: runs.grant, triggers: runs }, world.input)))
   // Der erste Blick auf das Board ist der Stand, mit dem verglichen wird.
   await new Promise((done) => setTimeout(done, 400))
   await world.write(TICKET, ticket('neu'))
@@ -144,7 +145,7 @@ it('ohne Fenster: Ein geändertes Ticket weckt den Auslöser', async () => {
 
 it('ohne Fenster: Ein Branchwechsel im Hauptordner weckt den Auslöser, gemeldet von der Erweiterung Git', async () => {
   const world = await served(asked, { kind: 'event', event: 'git.branch-changed' })
-  ok(await world.ask((runs) => runs.activate(world.input)))
+  ok(await world.ask((runs) => activateGranted({ grant: runs.grant, triggers: runs }, world.input)))
   await new Promise((done) => setTimeout(done, 200))
   world.switchBranch()
   await vi.waitFor(async () => expect(await world.runs()).toHaveLength(1), { timeout: 10_000 })
@@ -154,7 +155,7 @@ it('ein Befehl unterwegs hält den Kern: minimap stop nennt work-running, danach
   let finish: (run: SetupRun) => void = () => undefined
   const shell = vi.fn(() => new Promise<SetupRun>((done) => (finish = done)))
   const world = await served(command, undefined, shell)
-  ok(await world.ask((runs) => runs.start(world.input)))
+  ok(await world.ask((runs) => startGranted(runs, world.input)))
   await vi.waitFor(() => expect(shell).toHaveBeenCalledOnce())
   world.line('stop')
   await vi.waitFor(() => expect(world.said).toContain(JSON.stringify({ event: 'busy', reason: 'work-running' })))

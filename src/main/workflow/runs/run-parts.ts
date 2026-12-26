@@ -1,4 +1,5 @@
 /** Was die Workflow-Läufe einer Umgebung aus dem Zusammenbau bekommen (workflow-board/77); ein Teil entsteht erst mit den Routen. */
+import type { Logger } from '../../ports/logger'
 import type { AbsolutePath, SessionId } from '../../../shared/brands'
 import type { StartableAgent } from '../../../shared/contract/workflow-runs'
 import type { CoreEvent } from '../../../shared/contract/events'
@@ -96,4 +97,6 @@ export interface RunParts {
   interceptors?: Interceptors | undefined
   /** Nennt das Ereignis etwas aus Minimaps Datenordner (agenten-zugriff/65)? Es startet dann nichts. */
   closedEvent(event: CoreEvent): Promise<boolean>
+  /** Wohin ein Strom der Läufe meldet, dass er nicht lesen konnte. */
+  log?: Pick<Logger, 'error'> | undefined
 }

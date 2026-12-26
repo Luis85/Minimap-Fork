@@ -74,6 +74,28 @@ export async function askAsWindow(
   }
 }
 
+/** Der Stand eines Stroms als `owner` am Tor, oder der Grund; danach ist er abbestellt. */
+export async function snapshotAsWindow(
+  parts: AgentOperationParts,
+  operation: string,
+  input: unknown,
+  sender: WindowConnection
+): Promise<{ snapshot: unknown } | { reason: string }> {
+  const caller = windowCaller(parts, sender)
+  const open = whileOpen(parts.scopeOf(sender))
+  try {
+    const elements = await parts.gate.subscribe({ operation, caller, input, signal: open.signal })
+    if ('reason' in elements) return { reason: inWindowWords(caller, elements.reason) }
+    for await (const element of elements) {
+      if ('snapshot' in element) return element
+      return 'reason' in element ? element : failed
+    }
+    return failed
+  } finally {
+    open.dispose()
+  }
+}
+
 /** Die Route eines Eintrags aus `operationRequest`: ruft seine Operation als `owner` am Tor. */
 export function askGate<Op extends AgentCall>(parts: AgentOperationParts, entry: OperationRequestEntry<Op>) {
   return async (input: v.InferOutput<Op['input']>, sender: WindowConnection): Promise<OperationAnswer<Op>> => {
