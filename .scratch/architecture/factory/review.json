@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-26T00:06:00Z",
-  "state": "arbeitet",
-  "doing": "prüft den Freigabe-Befehl der Factory (factory schnitt, 2a3dd8bb8)",
+  "updated": "2026-12-26T00:07:00Z",
+  "state": "wartet",
+  "doing": "wartet auf die Behebung am Freigabe-Befehl der Factory und auf die nächsten Pakete des App-Rahmens",
   "session": "https://claude.ai/code/session_012v81oVgrL42mh2GoBjcod2",
   "packages": [
     {
@@ -156,6 +156,13 @@
       "review": {
         "verdict": "frei",
         "commit": "72fea9733b15fecf6a34b9e99d6064968c48f762"
+      }
+    },
+    {
+      "id": "factory-schnitt-nutzbar",
+      "review": {
+        "verdict": "hält",
+        "commit": "2a3dd8bb8dfd55cadca4e5e803dbed96d8648ae6"
       }
     }
   ],
@@ -971,6 +978,132 @@
       "owner": "rahmen",
       "rule": "Entscheidung 136",
       "state": "offen"
+    },
+    {
+      "id": "FACTORY-58",
+      "package": "factory-schnitt-nutzbar",
+      "severity": "P1",
+      "title": "Freigabe-Befehl übersieht ungeprüften Code nach dem Urteil",
+      "owner": "art-director",
+      "rule": "Nicht zuzuordnender Code ist „nicht geprüft“",
+      "state": "offen"
+    },
+    {
+      "id": "FACTORY-59",
+      "package": "factory-schnitt-nutzbar",
+      "severity": "P1",
+      "title": "Freigabe-Befehl hält ein schon gebautes Ticket für offen und lässt einen P0 durch",
+      "owner": "art-director",
+      "rule": "E279: nur ein offenes Ticket nimmt aus",
+      "state": "offen"
+    },
+    {
+      "id": "FACTORY-60",
+      "package": "factory-schnitt-nutzbar",
+      "severity": "P1",
+      "title": "Freigabe-Befehl übergeht ein „hält“ des Reviews",
+      "owner": "art-director",
+      "rule": "„hält“ geht allen vor",
+      "state": "offen"
+    },
+    {
+      "id": "FACTORY-61",
+      "package": "factory-schnitt-nutzbar",
+      "severity": "P1",
+      "title": "Fehler aus main ohne Ticket hält den Schnitt nicht auf",
+      "owner": "art-director",
+      "rule": "E279: eigenes Ticket und offene Nennung",
+      "state": "offen"
+    },
+    {
+      "id": "FACTORY-62",
+      "package": "factory-skill-text",
+      "severity": "P1",
+      "title": "Freigabe-Befehl nennt Fehler nicht, die erst nach dem Schnitt behoben wurden",
+      "owner": "art-director",
+      "rule": "E279: offen nennen",
+      "state": "offen"
+    },
+    {
+      "id": "FACTORY-63",
+      "package": "factory-schnitt-nutzbar",
+      "severity": "P2",
+      "title": "Sieben neue Regeln des Freigabe-Befehls ohne Test",
+      "owner": "art-director",
+      "rule": "Eine neue Sperre braucht einen Test",
+      "state": "offen"
+    },
+    {
+      "id": "FACTORY-64",
+      "package": "factory-schnitt-nutzbar",
+      "severity": "P2",
+      "title": "Skill und Anleitung widersprechen sich bei Fehlern aus main",
+      "owner": "art-director",
+      "rule": "Skill und Anleitung widersprechen sich nicht",
+      "state": "offen"
+    },
+    {
+      "id": "FACTORY-65",
+      "package": "factory-schnitt-nutzbar",
+      "severity": "P2",
+      "title": "Gekürzte Sätze im Skill sagen etwas anderes",
+      "owner": "art-director",
+      "rule": "Kürzen ändert keinen Sinn",
+      "state": "offen"
+    },
+    {
+      "id": "FACTORY-66",
+      "package": "factory-schnitt-nutzbar",
+      "severity": "P2",
+      "title": "Freigabe-Befehl verschweigt einzelne Gründe",
+      "owner": "art-director",
+      "rule": "Das Ergebnis nennt den Grund",
+      "state": "offen"
+    },
+    {
+      "id": "FACTORY-67",
+      "package": "factory-schnitt-nutzbar",
+      "severity": "P2",
+      "title": "Leitstand und Freigabe-Befehl sagen Verschiedenes",
+      "owner": "art-director",
+      "rule": "Beide sagen dasselbe",
+      "state": "offen"
+    },
+    {
+      "id": "REL-134",
+      "package": "factory-skill-text",
+      "severity": "P2",
+      "title": "Seite des Leitstands liegt außerhalb des Arbeitsordners",
+      "owner": "art-director",
+      "rule": "Erzeugte Dateien unter artifacts/tmp (#381)",
+      "state": "offen"
+    },
+    {
+      "id": "REL-135",
+      "package": "factory-skill-text",
+      "severity": "P2",
+      "title": "Prüfer legen Probedateien außerhalb des Repositorys ab",
+      "owner": "art-director",
+      "rule": "Erzeugte Dateien unter artifacts/tmp (#381)",
+      "state": "offen"
+    },
+    {
+      "id": "REL-136",
+      "package": "fehler-aus-main",
+      "severity": "P2",
+      "title": "Aufräumen löscht neue Dateien in alten Ordnern",
+      "owner": "improvement",
+      "rule": "clean löscht nur Altes",
+      "state": "offen"
+    },
+    {
+      "id": "REL-137",
+      "package": "fehler-aus-main",
+      "severity": "P2",
+      "title": "Zwei Ablageorte fehlen beim Aufräumen",
+      "owner": "improvement",
+      "rule": "Liste der erzeugten Ordner ist vollständig",
+      "state": "offen"
     }
   ],
   "questions": [],
@@ -978,6 +1111,6 @@
     "M2 des Umbaus führt seit 25.12., 18:15 UTC die zweite Review-Sitzung (review-m2.json auf pr-369/reviews-m2, übernommen in 31a3a2639). Bei mir: M1, App-Rahmen, Factory-Skill, Leitstand, Gesamt-Review.",
     "agenten-zugriff/33 ist mit Urteil an M2 übergeben (b3de201a5 auf pr-369/reviews-m2).",
     "M1 des Umbaus ist frei: 4576046ce, Lauf 51837270091. Offen aus main (E279, Behebung bei M2): KIT-27, AKTE-1, AKTE-2 (P0), KIT-15, KIT-23, KIT-24, AZURE-1, QUIZ-1 (P1).",
-    "App-Rahmen: Schnitt M1 frei (bee4e796d) und laut Art-Director übertragen. Tickets 21 und 26 mergebar (daad06942 enthält beide), REL-126 bis 133 mergebar (8aab11b89). Läuft: Prüfung von factory schnitt (2a3dd8bb8)."
+    "App-Rahmen: Schnitt M1 frei (bee4e796d) und laut Art-Director übertragen. Tickets 21 und 26 mergebar (daad06942 enthält beide), REL-126 bis 133 mergebar (8aab11b89). factory schnitt (2a3dd8bb8) hält wegen FACTORY-58 bis 61; FACTORY-62 ist ein eigenes Ticket."
   ]
 }

@@ -191,3 +191,73 @@ Prüfer und Gegenprüfer auf `bb870f0cd`; `50123b17e` nimmt nur fünf Dateien am
 - **QUALITAET-5: erledigt.** Auf einem Probe-Merge mit `stand-m2` (`e8b05e8e5`) liegt keine Funktion aus `scripts/factory`, `scripts/leitstand`, `scripts/project-kit` oder `scripts/dev` über der Schwelle. Die geteilten Funktionen verhalten sich in 110.400 Vergleichen gleich, eingeschleustes HTML bleibt maskiert.
 - **Probe-Merge mit `stand-m2`:** ohne Konflikt; 1299 Regeltests, `quality:static` und Typen (node) grün. Dazu 890 Tests zu Leitstand und Factory auf dem Branch. Keine Erwartung gelockert.
 - **Nicht geprüft:** CI auf diesem Commit; die Evals nach der letzten Änderung an `run-files.md` (ein Satz).
+
+## `factory schnitt` nutzbar, `2a3dd8bb8dfd55cadca4e5e803dbed96d8648ae6` (`pr-369/factory-schnitt-nutzbar`): hält wegen FACTORY-58 bis 61
+
+Geprüft am 26. Dezember 2026 gegen die Basis `44192f946`: drei Prüfer (Wird das Tor lockerer? Stimmt es an den echten Laufdateien? Regeln, Texte, Tests), danach ein Gegenprüfer. Nachgestellt mit beiden Fassungen in Wegwerf-Repositorys. Von 19 Befunden bleiben 16, einer ist widerlegt (`--ci`: ausdrückliche Angabe, das Ergebnis nennt, was nicht gelesen ist).
+
+**An den echten Laufdateien besteht heute kein Paket zu Unrecht.** Drei Wege lassen aber durch, was die Basis aufhielt.
+
+### FACTORY-58. P1 · „frei“ ohne eingetragenen Merge und ohne Tickets besteht, obwohl danach ungeprüfter Code kam
+
+*Regel: Was der Befehl nicht zuordnen kann, ist „nicht geprüft“; ein Paket ohne `commit` ist nicht fertig gemergt (`run-files.md`).*
+
+**Stelle:** `scripts/factory/urteil-im-schnitt.ts` (`withoutCommit`, `covered`), `scripts/factory/tickets-im-schnitt.ts` (`namesLoosely`, `laterThan`).
+
+**Beleg:** Paket `kasse-06` ohne Tickets, frei für X. Danach ändert „kasse/06: Bon neu“ oder „kasse/06 in stand-m2 gemergt“ Code: Basis NICHT BESTANDEN, neu BESTANDEN, der Commit steht nirgends. Ebenso „Bon neu gerechnet (#12)“. So heißen echte Pakete (`agenten-zugriff-36`).
+
+**Vorschlag:** Den Paketnamen gegen die Ticketnummer abgleichen (`kasse-06` = `kasse/06`). Spätere Commits mit Code, die ein Ticket ohne Paket oder einen Pull Request ohne Ticket bringen, nennen und „nicht geprüft“ melden. Nicht jedes Paket ohne `commit` abweisen, das wäre zu streng.
+
+### FACTORY-59. P1 · `inMain` nimmt ein Ticket als offen, das im Schnitt schon gebaut oder geschlossen ist
+
+*Regel: „Es muss offen sein“, „Ein Ticket, das der Schnitt selbst baut, zählt nicht“ (`docs/howto/factory-befehle.md`, E279).*
+
+**Stelle:** `scripts/factory/befunde-im-schnitt.ts` (`openAt`, `builtHere`).
+
+**Beleg:** P0 mit `inMain` kasse/09. BESTANDEN bei `Status: done`, `closed` oder `stage: verify` im Schnitt, bei „fix(kasse/09): Bon einmal“ mit Code und bei „Merge branch 'pr-12/befunde-kasse-09'“ mit Code. In den Fällen mit Code hielt die Basis auf. So geht ein P0 mit ungeprüfter Behebung durch.
+
+**Vorschlag:** In `openAt` auch `isBuilt` abweisen, in `builtHere` „gebaut“ ohne Commits zählen, bei loser Nennung durch Commits mit Code „nicht geprüft“ melden.
+
+### FACTORY-60. P1 · Ein „hält“ in `cutReview` wird übergangen, sobald alles im Schnitt liegt
+
+*Regel: „‚hält‘ zu einem Commit im Schnitt geht allen vor“ (`docs/howto/factory-befehle.md`).*
+
+**Stelle:** `scripts/factory/urteil-im-schnitt.ts` (`isRefused`, `verdictOf`).
+
+**Beleg:** Übertragen für X, `cutReview` hält X: Basis NICHT BESTANDEN, neu BESTANDEN mit „ohne Urteil des Reviews dazu“. Mit `review` frei X und `cutReview` hält X ebenso, ohne ein Wort zum Widerspruch.
+
+**Vorschlag:** `isRefused` fragt beide Felder; „hält“ weist ab, außer ein späteres „frei“ deckt den Commit. Je Weg ein Testfall.
+
+### FACTORY-61. P1 · Ein Fehler aus `main` ohne gültiges Ticket hält nicht auf, wenn sein Paket außerhalb des Schnitts liegt
+
+*Regel: „ohne das Ticket hält er auf“ (`docs/howto/factory-befehle.md`, neu in diesem Branch); E279 verlangt Ticket und offene Nennung.*
+
+**Stelle:** `scripts/factory/schnitt.ts:202` wirft weg, was `sortFindings` richtig aufhält.
+
+**Beleg:** P0 mit `inMain` auf ein Ticket, das es nicht gibt: BESTANDEN, zu sehen ist nur „1 P0 oder P1 offen“ ohne Kennung und Grund. Mit den echten Laufdateien trifft es M2-34, 35 und 48. Die Basis verhielt sich gleich, die Zusage ist neu.
+
+**Vorschlag:** Ein Befund mit `inMain`, dessen Ausnahme nicht greift, hält immer auf, mit Kennung und Grund. Ein Test mit einem Paket außerhalb.
+
+### FACTORY-62. P1 · P0 und P1, die erst nach dem Schnitt behoben wurden, verschweigt der Befehl
+
+*Regel: Kein offener P0 oder P1 im Schnitt; E279: offen nennen.*
+
+**Kein Halt für diesen Branch:** Die Lücke steckt schon in `50123b17e`, das ich frei gegeben habe; ich habe sie dort übersehen. Eigenes Ticket. **In diesem Branch genügt ein Satz in der Anleitung**, dass „Schon in main“ keine vollständige Liste ist.
+
+**Beleg:** KIT-27, AKTE-1, AKTE-2 (P0), AZURE-1, QUIZ-1, M2-20, M2-29 und M2-33 (P1) stehen auf `erledigt`, ihre Behebung steckt weder in `4576046ce` noch in `bee4e796d`. In der Ausgabe zu M1 kommt keine der Kennungen vor. Bis zur Behebung muss das Review sie von Hand nennen.
+
+**Vorschlag:** `commit` am Befund lesen: Steckt er nicht im Schnitt, zählt der Befund dort als offen. Befunde an Paketen, die ganz außerhalb liegen, davon trennen.
+
+### P2, owner art-director
+
+- **FACTORY-63:** *Regel: Eine neue Sperre braucht einen Test.* Sieben neue Regeln sind ohne Test; entfernt bleiben alle 150 Fälle grün. Wichtig: im Schnitt gilt nur der Stand des Tickets dort; offen auf jedem Branch; „unklar“ zählt als später gebracht; Paket ohne Tickets, dessen Bereich ein späterer Commit nennt.
+- **FACTORY-64:** *Regel: Skill und Anleitung widersprechen sich nicht.* `start.md:32` verlangt ein Ticket „instead of an entry in `findings`“, `inMain` braucht genau diesen Eintrag. Und `factory-befehle.md` schickt Merge und Review zu `npm run leitstand -- paket …`; der Befehl schreibt nur `lauf.json`, dort wirkt der Eintrag eines anderen Fachbereichs nicht.
+- **FACTORY-65:** *Regel: Kürzen ändert keinen Sinn.* `run-files.md`: „in the user's words“ (gemeint: verständlich für den Nutzer), „changes, before a turn ends“ (die Pflicht am Ende jeder Runde fehlt), „One `id` per `package`“ (gemeint: je Befund ein Paket und eine Kennung).
+- **FACTORY-66:** *Regel: Das Ergebnis nennt den Grund.* Eine Übertragung verschweigt Tickets ohne Merge und ein „frei“ für einen anderen Commit; ein Branch der Laufdateien, den der Klon nicht kennt, wird bei `inMain` still übergangen; „ohne Commit und ohne Ticket“ steht bei 24 von 26 Paketen, deren Urteil einen Commit außerhalb nennt.
+- **FACTORY-67:** *Regel: Leitstand und `schnitt` sagen dasselbe.* Ein nach E279 ausgenommener Befund hält das Paket im Leitstand weiter an; `befund K1 --schon-in-main` ohne Schwere wirkt nicht, und `pruefen` schweigt. Ein übertragenes Paket fällt durch, sobald M2 einen Merge dazu einträgt (die Tabelle sagt für diese Lage zweierlei). Ein späterer Commit nur mit Markdown hält entgegen dem ersten Punkt nicht auf.
+
+**Lokal grün:** 1299 Regeltests, 929 Tests zu Factory und Leitstand, Typen (node, scripts), `quality:static`, `quality:change`. Vier geänderte Zusicherungen gelesen, keine Regel dadurch schwächer. **Hält stand:** `--ci`, `delivered` mit den drei Freigaben, `cutReview` für spätere Merges, `namedOnly`. Laufzeit 5,5 bis 9 s statt 2,4 s.
+
+## Aus der Freigabe des App-Rahmens zugeteilt (P2)
+
+REL-134 und 135 (Skill, owner art-director), REL-136 und 137 (schon in `main`, owner improvement); Text in `release-rahmen-m1-schnitt.md` auf `pr-369/release`.
