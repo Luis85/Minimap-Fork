@@ -17,6 +17,7 @@ export const PROMPT_GROUPS = [
   'delivery',
   'studio',
   'main',
+  'branch',
   'idea',
   'assistant',
   'commit',

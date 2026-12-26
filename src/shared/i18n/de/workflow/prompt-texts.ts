@@ -40,6 +40,7 @@ export const promptTexts = {
     delivery: 'Umsetzung',
     studio: 'Studio',
     main: 'Chat vom Handy',
+    branch: 'Zweig eines Chats',
     idea: 'Idee vom Handy',
     assistant: 'Workflow-Assistent',
     commit: 'Commit-Vorschlag',
