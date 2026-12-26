@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-26T08:54:05Z",
+  "updated": "2026-12-26T09:06:44Z",
   "state": "wartet",
-  "doing": "wartet auf eine Entscheidung zum Fokus beim Laden (Ticket 22) und auf Behebungen",
+  "doing": "Pause auf Wunsch des Nutzers (26.12.). Nichts läuft; danach zuerst die Behebung zu Ticket 23 nachprüfen",
   "session": "https://claude.ai/code/session_012v81oVgrL42mh2GoBjcod2",
   "packages": [
     {
