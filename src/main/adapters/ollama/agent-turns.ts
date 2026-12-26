@@ -37,7 +37,7 @@ export interface OllamaTurnsDeps {
   api: Pick<OllamaApi, 'show' | 'chat'>
   /** Die Verläufe der Turns; nicht der Ordner des Chats, denn dort räumt das Löschen einer Session auf. */
   store: ContextStore
-  files: Pick<EnvironmentFiles, 'readText' | 'dataFolder'>
+  files: Pick<EnvironmentFiles, 'readText' | 'dataFolder' | 'guarded'>
   tools: TurnToolSource
   contextLength: (model: string) => number
   promptText?: PromptTextOf | undefined

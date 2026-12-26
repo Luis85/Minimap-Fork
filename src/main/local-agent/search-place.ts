@@ -8,6 +8,7 @@ import type { ToolReason } from '../../shared/local-agent/tools'
 import type { TextLineMatch } from '../../shared/text-search'
 import { RECIPIENT } from '../ports/data-folder'
 import type { EnvironmentFiles } from '../ports/environment-files'
+import { confirmedFinds } from './confirmed-finds'
 import { said } from './own-tool'
 import { entryIn, targetEntry } from './paths'
 import { fitting } from './text'
@@ -20,6 +21,8 @@ interface SearchPlace {
   scope: string
   /** Ob ein Fund in Minimaps Datenordner liegt (agenten-zugriff/65): Er zählt nicht und wird nicht genannt. */
   closed(entry: string): boolean
+  /** Von den Funden die, die der Agent auch selbst fände; ohne Datenordner alle. */
+  confirmed<T extends { path: string; text?: string }>(finds: T[]): Promise<T[]>
 }
 
 /** Der Ort einer Suche; draußen, auch über einen Verweis, `outside` und nie eine Suche dort (G4). */
@@ -31,14 +34,16 @@ export async function searchPlace(
   const { folder } = context
   const named = entryIn(context, path, true)
   if (typeof named !== 'string') return named
-  if (!named && !files.dataFolder) return { named, scope: '', closed: () => false }
+  const confirmed: SearchPlace['confirmed'] = async (finds) =>
+    files.dataFolder ? confirmedFinds(files, folder, finds) : finds
+  if (!named && !files.dataFolder) return { named, scope: '', closed: () => false, confirmed }
   const kind = await files.kind(folder, named)
   if (typeof kind !== 'string') return kind
   const closed = (await files.dataFolder?.closedUnder(folder, RECIPIENT)) ?? (() => false)
-  if (!named) return { named, scope: '', closed }
+  if (!named) return { named, scope: '', closed, confirmed }
   const resolved = await files.resolve(folder, named)
   const scope = resolved.kind === 'entry' ? targetEntry(folder, resolved.target) : undefined
-  return scope === undefined ? { reason: 'outside' } : { named, scope, closed }
+  return scope === undefined ? { reason: 'outside' } : { named, scope, closed, confirmed }
 }
 
 const within = (scope: string, path: string): boolean => !scope || path === scope || path.startsWith(`${scope}/`)
@@ -50,11 +55,11 @@ function renamed({ named, scope }: SearchPlace, path: string): string {
   return rest ? `${named}/${rest}` : named
 }
 
-/** Führt eine Suche aus, behält ihre ersten `most` Funde unter dem Ort und bricht beim nächsten ab (`more`). */
-export async function collect<T extends { path: string }, E>(
+/** Führt eine Suche aus, behält ihre ersten `most` Funde unter dem Ort und bricht beim nächsten ab (`stopped`: nach so vielen). */
+export async function collect<T extends { path: string; text?: string }, E>(
   { place, signal, most }: { place: SearchPlace; signal: AbortSignal | undefined; most: number },
   run: (signal: AbortSignal, found: (items: readonly T[]) => void) => Promise<E>
-): Promise<{ end: E; kept: T[]; more: boolean }> {
+): Promise<{ end: E; kept: T[]; stopped: number | false }> {
   const stop = new AbortController()
   const abort = (): void => stop.abort()
   signal?.addEventListener('abort', abort, { once: true })
@@ -69,7 +74,8 @@ export async function collect<T extends { path: string }, E>(
       }
       if (more) stop.abort()
     })
-    return { end, kept, more }
+    const shown = await place.confirmed(kept)
+    return { end, kept: shown, stopped: more && shown.length }
   } finally {
     signal?.removeEventListener('abort', abort)
   }

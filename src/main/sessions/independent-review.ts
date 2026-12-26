@@ -48,7 +48,7 @@ function validate(text: string, sessionId: SessionId, revision: string): NativeR
   return verdict ? { value: { sessionId, revision, verdict, observations, unchecked } } : invalid
 }
 
-type Files = Pick<EnvironmentFiles, 'readText' | 'dataFolder'>
+type Files = Pick<EnvironmentFiles, 'readText' | 'dataFolder' | 'guarded'>
 type Access = (root: AbsolutePath, use: ProviderUse, cwd: AbsolutePath) => boolean
 
 /** Ohne Dienst die Vorgaben des Katalogs in der Sprache des Prozesses. */

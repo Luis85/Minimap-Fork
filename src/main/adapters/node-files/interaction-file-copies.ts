@@ -15,6 +15,7 @@ import type { Refused } from '../../../shared/file-problem'
 import { RECIPIENT, type DataFolder } from '../../ports/data-folder'
 import type { InteractionFileCopies } from '../../ports/interaction-packages'
 import { sha256OfBytes } from '../node-hash'
+import { guardedDoor, isClosed, openDoor, outside, type Door, type Opened } from './door'
 import { openNoFollow } from './no-follow'
 
 /** Höchstens so groß ist eine kopierte Datei. */
@@ -27,16 +28,23 @@ const nameOf = (fileId: string): string => Buffer.from(fileId, 'utf8').toString(
 
 type Inspected = { target: string; data: Uint8Array }
 
-/** Liest eine normale Datei mit einem harten Link ohne Verweis am Ende; ihr Ziel aus Pfad, Identität und Inhalt. */
-async function readIdentified(path: string): Promise<Inspected | Refused<'outside' | 'too-large'>> {
+/**
+ * Liest eine normale Datei mit einem harten Link ohne Verweis am Ende; ihr Ziel aus wirklichem Pfad (`real`), Identität
+ * und Inhalt.
+ */
+async function readIdentified(
+  path: string,
+  { real, opened }: { real: string; opened?: Opened }
+): Promise<Inspected | Refused<'outside' | 'too-large'>> {
   const file = await openNoFollow(path, constants.O_RDONLY)
   try {
-    const opened = await file.stat({ bigint: true })
-    if (!opened.isFile() || opened.nlink !== 1n) return refused('outside')
-    if (opened.size > BigInt(FILE_COPY_BYTES)) return refused('too-large')
+    await opened?.(file)
+    const found = await file.stat({ bigint: true })
+    if (!found.isFile() || found.nlink !== 1n) return refused('outside')
+    if (found.size > BigInt(FILE_COPY_BYTES)) return refused('too-large')
     const data = new Uint8Array(await file.readFile())
     if (data.length > FILE_COPY_BYTES) return refused('too-large')
-    return { target: `${path}#${opened.dev}:${opened.ino}#${sha256OfBytes(data)}`, data }
+    return { target: `${real}#${found.dev}:${found.ino}#${sha256OfBytes(data)}`, data }
   } finally {
     await file.close().catch(() => undefined)
   }
@@ -44,6 +52,7 @@ async function readIdentified(path: string): Promise<Inspected | Refused<'outsid
 
 /** Die Datei unter dem kanonischen Arbeitsordner; mit Verweis auf dem Weg `outside`. */
 async function inspectAt(
+  door: Door,
   workdir: string,
   path: string
 ): Promise<Inspected | Refused<'outside' | 'missing' | 'too-large'>> {
@@ -56,7 +65,7 @@ async function inspectAt(
     return refused('missing')
   }
   try {
-    return await readIdentified(expected)
+    return await door.read(expected, (at, opened) => readIdentified(at, { real: expected, opened }))
   } catch {
     return refused('missing')
   }
@@ -69,7 +78,7 @@ export async function readFileCopy(
   limit: number
 ): Promise<Uint8Array | Refused<'missing' | 'too-large'>> {
   try {
-    const read = await readIdentified(join(root, nameOf(fileId)))
+    const read = await readIdentified(join(root, nameOf(fileId)), { real: root })
     if ('reason' in read) return refused(read.reason === 'too-large' ? 'too-large' : 'missing')
     return read.data.length > limit ? refused('too-large') : read.data
   } catch {
@@ -80,8 +89,10 @@ export async function readFileCopy(
 /** Die Kopien unter `folder` (dem Ordner der Stände in den App-Daten). */
 export function interactionFileCopies(folder: string, dataFolder?: Pick<DataFolder, 'closed'>): InteractionFileCopies {
   const rootOf = (instance: string) => join(folder, '.copies', instance)
+  const door = dataFolder ? guardedDoor((path, options) => dataFolder.closed(path, RECIPIENT, options)) : openDoor
+  // Vorweg für alles, was fehlt oder kein Lesen ist: Auch davon erfährt die Seite nichts.
   const inspect = async (workdir: string, path: string) =>
-    (await dataFolder?.closed(join(workdir, path), RECIPIENT)) ? refused('outside') : inspectAt(workdir, path)
+    (await isClosed(door, join(workdir, path))) ? outside : inspectAt(door, workdir, path)
   return {
     async locate(workdir, path) {
       const found = await inspect(workdir, path)

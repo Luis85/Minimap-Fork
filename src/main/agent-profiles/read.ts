@@ -16,7 +16,7 @@ import { readProfile } from '../../shared/agent-profiles/read'
 import { agentView } from '../ports/data-folder'
 import type { EnvironmentFiles, Refused } from '../ports/environment-files'
 
-type ProfileFiles = Pick<EnvironmentFiles, 'kind' | 'makeFolder' | 'readText' | 'dataFolder'>
+type ProfileFiles = Pick<EnvironmentFiles, 'kind' | 'makeFolder' | 'readText' | 'dataFolder' | 'guarded'>
 const limits = { maxBytes: 65_536 }
 
 /** Prüft `.minimap` und `.minimap/agents`; mit `create` legt es fehlende Ordner an. */

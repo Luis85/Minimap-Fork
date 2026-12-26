@@ -78,7 +78,7 @@ interface InteractionParts {
    */
   files: Pick<
     EnvironmentFiles,
-    'readText' | 'update' | 'makeFolder' | 'createExclusive' | 'remove' | 'list' | 'dataFolder'
+    'readText' | 'update' | 'makeFolder' | 'createExclusive' | 'remove' | 'list' | 'dataFolder' | 'guarded'
   >
   /** Die Übergabe über die Inbox (Ticket 21): ein Beitrag der Erweiterung Inbox, abgeschaltet keiner. */
   contributions?: Pick<PluginContributions, 'handoverInbox' | 'decisionWaits'> | undefined
@@ -232,7 +232,8 @@ export const interactionsMain = defineMainPlugin(interactionsWithContract, {
       createExclusive: true,
       remove: true,
       list: true,
-      dataFolder: true
+      dataFolder: true,
+      guarded: true
     },
     contributions: { handoverInbox: true, decisionWaits: true },
     system: { dialog: { chooseSaveFile: true } }

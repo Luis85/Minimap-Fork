@@ -38,7 +38,8 @@ export async function extensionFolder(
   if (!folder || !isAbsolute(folder) || !CLI_NAME.test(basename(folder))) return { reason: 'no-folder' }
   const real = await resolvedThroughLinks(resolve(folder))
   if (real === undefined) return { reason: 'no-folder' }
-  if (await dataFolder?.closed(folder, { kind: 'extension-tools', folder })) return { reason: 'outside' }
+  // Gefragt nach dem Ziel, das herausgeht: Den Verweis kann eben jemand getauscht haben.
+  if (await dataFolder?.closed(real, { kind: 'extension-tools', folder })) return { reason: 'outside' }
   const parts = real.toLowerCase().split(/[/\\]/)
   if (parts.some((part) => BLOCKED_FOLDERS.includes(part))) return { reason: 'blocked' }
   return { folder: real }

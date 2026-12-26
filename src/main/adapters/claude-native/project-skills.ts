@@ -9,7 +9,7 @@ import { agentView } from '../../ports/data-folder'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { SkillCatalog } from '../../ports/native-agent-provider'
 
-export type SkillFiles = Pick<EnvironmentFiles, 'readText' | 'resolve' | 'list' | 'dataFolder'>
+export type SkillFiles = Pick<EnvironmentFiles, 'readText' | 'resolve' | 'list' | 'dataFolder' | 'guarded'>
 const directory = entryPath('.claude', 'skills')
 
 type Reading = { kind: 'text'; body: string } | { kind: 'unreadable' } | { kind: 'refused' }

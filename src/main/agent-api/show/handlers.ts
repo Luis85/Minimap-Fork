@@ -28,7 +28,7 @@ import { windowScope } from '../view/capture'
 export interface ShowHandlerParts {
   views: Pick<Views, 'snapshotOf' | 'windowFor'>
   steering: Pick<Steering, 'steer'>
-  files: Pick<EnvironmentFiles, 'resolve' | 'kind' | 'dataFolder'>
+  files: Pick<EnvironmentFiles, 'resolve' | 'kind' | 'dataFolder' | 'guarded'>
   /** Der Name, unter dem der Nutzer den Aufrufer kennt. */
   nameOf(holder: AccessHolder): string
 }

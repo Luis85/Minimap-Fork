@@ -42,7 +42,7 @@ interface DevelopmentCore {
   ports: ExtensionDevelopmentPorts
   extensionProfile: ExtensionProfile
   appFiles: Pick<AppFiles, 'file' | 'info' | 'bundled'>
-  files: Pick<EnvironmentFiles, 'readText' | 'dataFolder'>
+  files: Pick<EnvironmentFiles, 'readText' | 'dataFolder' | 'guarded'>
   platform: Pick<HostPlatform, 'id'>
   registry: Pick<WindowRegistry, 'environmentOf'>
   system: { dialog: Pick<DialogHost, 'chooseFolder'> }
@@ -66,7 +66,7 @@ export const extensionDevelopmentMain = defineMainPlugin(extensionDevelopmentWit
     ports: { extensionTools: true },
     extensionProfile: true,
     appFiles: { file: true, info: true, bundled: true },
-    files: { readText: true, dataFolder: true },
+    files: { readText: true, dataFolder: true, guarded: true },
     platform: { id: true },
     registry: { environmentOf: true },
     system: { dialog: { chooseFolder: true } },

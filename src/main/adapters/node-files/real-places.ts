@@ -1,7 +1,12 @@
-/** Der Port `RealPlaces` mit `node:fs` (agenten-zugriff/65). */
+/**
+ * Der Port `RealPlaces` mit `node:fs` (agenten-zugriff/65). Ein Pfad über einen offenen Ordner (`held-path.ts`) nennt
+ * dessen wirklichen Ort und liest die Kennungen über den Griff: So gilt die Antwort dem Ordner, der offen ist, auch wenn
+ * jemand den Pfad dorthin inzwischen getauscht hat.
+ */
 import { lstat, readlink, realpath, stat } from 'node:fs/promises'
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path'
 import type { RealPlace, RealPlaces } from '../../ports/real-places'
+import { heldParts } from './held-path'
 
 /** So vielen Verweisen ins Leere folgt das Auflösen hintereinander, wie Linux. */
 const MAX_LINKS = 40
@@ -67,9 +72,27 @@ async function placeAt(path: string, follow: boolean, links: number): Promise<Re
   }
 }
 
+/** Der Ort eines offenen Ordners, oder der Eintrag `name` darin, ohne ihm zu folgen. */
+async function heldPlace(base: string, name: string | undefined): Promise<RealPlace> {
+  const path = await readlink(base)
+  const depth = path.split('/').filter((part) => part !== '').length
+  // Einer mehr als nötig: Die Wurzel ist auch über sich selbst.
+  const found = await Promise.all(
+    Array.from({ length: depth + 2 }, (_folder, up) => idOf(`${base}${'/..'.repeat(up)}`))
+  )
+  if (found.at(-1) !== found.at(-2)) throw new Error('unclear')
+  const folder: RealPlace = { path, ids: found.slice(0, -1), missing: 0 }
+  if (name === undefined) return folder
+  const entry = await orMissing(lstat(join(base, name), { bigint: true }))
+  if (!entry || entry.isSymbolicLink()) return below(folder, [name])
+  return { path: join(path, name), ids: [`${entry.dev}:${entry.ino}`, ...folder.ids], missing: 0 }
+}
+
 export const realPlaces: RealPlaces = {
   async placeOf(path, { follow = true } = {}) {
     try {
+      const open = follow ? undefined : heldParts(path)
+      if (open) return await heldPlace(open.base, open.name)
       return isAbsolute(path) ? await placeAt(resolve(path), follow, MAX_LINKS) : undefined
     } catch {
       return undefined

@@ -46,7 +46,7 @@ import type { EnvironmentFiles, FileReason, Refused } from '../ports/environment
 
 type JournalFiles = Pick<
   EnvironmentFiles,
-  'kind' | 'makeFolder' | 'readText' | 'update' | 'createExclusive' | 'dataFolder'
+  'kind' | 'makeFolder' | 'readText' | 'update' | 'createExclusive' | 'dataFolder' | 'guarded'
 >
 
 /** Was Git im Ordner eines Agenten nicht sieht (`.gitignore`). */

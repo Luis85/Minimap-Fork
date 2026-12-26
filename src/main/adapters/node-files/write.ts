@@ -22,6 +22,7 @@ import {
 import { basename, dirname, join } from 'node:path'
 import { containsPath } from '../../../shared/path-containment'
 import { sha256OfBytes } from '../node-hash'
+import type { Refused } from '../../ports/environment-files'
 import { pathPlatform, platform } from '../platform'
 import { openNoFollow } from './no-follow'
 
@@ -328,7 +329,7 @@ export function removeEmptyFolderAt(target: string): Promise<'removed' | 'missin
 }
 
 /** Löscht einen Verweis, nie sein Ziel. */
-async function removeLink(path: string): Promise<void> {
+export async function removeLink(path: string): Promise<void> {
   try {
     await unlink(path)
   } catch (error) {
@@ -341,29 +342,27 @@ async function removeLink(path: string): Promise<void> {
 }
 
 /**
- * Löscht eine Datei oder einen Verweis, mit `recursive` auch einen Ordner mit
- * allem darin. `rm` folgt Verweisen darin nicht, es löscht nur sie selbst.
+ * Löscht einen Verweis selbst oder, was sonst dort liegt, mit `clear` (Vorgabe: `rm`, nur eine Datei).
  * Mit `expect` (`{ sha256 }`) nur, wenn die Datei noch diesen Stand hat, sonst
- * `changed`; das Prüfen und Löschen läuft unter der Sperre des Ziels.
+ * `changed`. Ohne Sperre: Der Aufrufer hält sie (`locked`).
  */
 export function removeAt(
   target: string,
-  recursive: boolean,
-  expect?: { sha256: string }
-): Promise<'removed' | 'missing' | 'changed'> {
-  const run = (): Promise<'removed' | 'missing' | 'changed'> =>
-    marked(target, async () => {
-      try {
-        if ((await lstat(target)).isSymbolicLink()) await removeLink(target)
-        else {
-          if (expect && (await refusal(target, expect))) return 'changed'
-          await rm(target, { recursive })
-        }
-        return 'removed'
-      } catch (error) {
-        if (codeOf(error) === 'ENOENT') return 'missing'
-        throw error
+  expect: { sha256: string } | undefined,
+  clear: (target: string) => Promise<Refused | undefined | void> = (path) => rm(path)
+): Promise<'removed' | 'missing' | 'changed' | Refused> {
+  return marked(target, async () => {
+    try {
+      if ((await lstat(target)).isSymbolicLink()) await removeLink(target)
+      else {
+        if (expect && (await refusal(target, expect))) return 'changed'
+        const refused = await clear(target)
+        if (refused) return refused
       }
-    })
-  return expect ? locked(target, run) : run()
+      return 'removed'
+    } catch (error) {
+      if (codeOf(error) === 'ENOENT') return 'missing'
+      throw error
+    }
+  })
 }
