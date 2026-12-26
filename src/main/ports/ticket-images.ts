@@ -7,10 +7,10 @@ import type { AbsolutePath } from '../../shared/brands'
 import type { TicketImageFile, TicketImageType } from '../../shared/workflow/model'
 
 /** Warum es kein Bild gibt: `missing`, `refused` oder `tooLarge`, wie `TicketImageFile` sie beschreibt. */
-export type NoTicketImage = Exclude<TicketImageFile, { kind: 'image' }>
+type NoTicketImage = Exclude<TicketImageFile, { kind: 'image' }>
 
 /** Ein Bild und der Ordner, dessen Fassung des Tickets gilt: die Umgebung oder einer ihrer Worktrees. */
-export interface FoundTicketImage {
+interface FoundTicketImage {
   kind: 'image'
   folder: AbsolutePath
   mimeType: TicketImageType
