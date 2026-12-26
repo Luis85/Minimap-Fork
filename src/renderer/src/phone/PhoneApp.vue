@@ -5,6 +5,7 @@ import PhoneFrame from './components/frame/PhoneFrame.vue'
 import ScreenNotice from './components/frame/ScreenNotice.vue'
 import ScreenView from './components/frame/ScreenView.vue'
 import DisconnectedBanner from './components/navigation/DisconnectedBanner.vue'
+import NewVersion from './components/navigation/NewVersion.vue'
 import TabBar from './components/navigation/TabBar.vue'
 import PairingView from './components/pairing/PairingView.vue'
 import ListStart from './components/start/ListStart.vue'
@@ -26,6 +27,7 @@ const { device } = useConnection()
     <template #gate><PairingView /></template>
     <template #notice>
       <DisconnectedBanner />
+      <NewVersion />
       <ScreenNotice :text="banner" />
     </template>
     <template #list>

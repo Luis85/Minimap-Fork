@@ -15,6 +15,8 @@ interface Store {
   files: Map<string, readonly RemoteFile[]>
   /** Vergisst die eines Feldes, ohne Angabe alle. */
   forget(place?: string): void
+  /** Ob an irgendeinem Eingabefeld etwas hängt. */
+  any(): boolean
   /** Zählt, wie oft alles vergessen wurde. */
   era(): number
 }
@@ -37,7 +39,8 @@ export function createImages(): Store {
     images.delete(place)
     files.delete(place)
   }
-  return { images, files, forget, era: () => era }
+  const any = (): boolean => [...images.values(), ...files.values()].some(({ length }) => length > 0)
+  return { images, files, forget, any, era: () => era }
 }
 
 /** Einmal je Seite (`use-page.ts`). */
@@ -48,6 +51,12 @@ export function provideImages(): Store {
 }
 
 const without = <T>(list: readonly T[], index: number): T[] => list.filter((_, at) => at !== index)
+
+/** Ob beim Neuladen Bilder oder Dateien verloren gingen; der Browser behält sie nicht. */
+export function useAttached(): () => boolean {
+  const store = inject(imagesKey)
+  return () => !!store?.any()
+}
 
 /** `allowed`: ob das gewählte Modell Bilder liest; ohne Antwort ist es noch offen, und nur das Senden wartet. */
 export function useImages(place: () => string, allowed: () => boolean | undefined) {

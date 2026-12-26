@@ -52,6 +52,8 @@ export function fakeComputer() {
     start: false,
     pulls: false,
     inbox: false,
+    /** Die Fassung der Seite, die er ausliefert; die Seite im Test ist „alt“. */
+    page: 'alt',
     /** Warum dieser Rechner Eingaben ablehnt; ohne Grund nimmt er sie an. */
     refuse: undefined as RemoteInputRefusal | undefined,
     /** Was er zum letzten Update der App sagt. */
@@ -115,7 +117,8 @@ export function fakeComputer() {
         [remoteHeaders.control]: String(state.control),
         [remoteHeaders.start]: String(state.start),
         [remoteHeaders.pulls]: String(state.pulls),
-        [remoteHeaders.inbox]: String(state.inbox)
+        [remoteHeaders.inbox]: String(state.inbox),
+        [remoteHeaders.page]: state.page
       }
     })
   }

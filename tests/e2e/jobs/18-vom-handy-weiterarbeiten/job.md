@@ -101,3 +101,9 @@ Was darunter liegt: jeder Grund, der gegen Ruhe spricht (`tests/unit/main/quit/c
 3. Update vormerken → die App nimmt es an und endet ohne Rückfrage.
 4. App startet → das Fenster von Nordlicht geht ohne Klick auf.
 5. Zweiter Auftrag auf dem Handy, ohne dort etwas anderes zu tun → beide Aufträge und die neue Antwort im selben Chat.
+
+### Journey: Eine ältere Seite lädt auf Antippen die neue; Chat und angefangener Text bleiben
+
+1. Umgebung Nordlicht öffnen, freigeben, Handy koppeln; seine Seite nennt eine ältere Fassung → „Neue Fassung der Seite“.
+2. „Sessions starten erlauben“, Auftrag vom Handy → die Antwort; die Seite lud nicht von selbst neu.
+3. Text eintippen, „Neu laden“ → derselbe Chat, der Text steht im Eingabefeld, der Auftrag ging einmal ab.

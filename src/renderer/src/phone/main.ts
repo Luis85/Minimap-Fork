@@ -16,7 +16,7 @@ import './phone.css'
 
 const { lang, dataset } = document.documentElement
 setLanguage(lang === 'en' ? 'en' : 'de')
-const connection = createConnection(dataset['scope'] ?? '')
+const connection = createConnection(dataset['scope'] ?? '', dataset['version'])
 const notifications = createNotifications(() => remoteText(currentLanguage()).notification)
 void notifications.register()
 // Der Einmalcode steht nur im Hash und bleibt nicht in Adresse und Verlauf stehen. Wartet er noch auf ein Ja, bleibt er

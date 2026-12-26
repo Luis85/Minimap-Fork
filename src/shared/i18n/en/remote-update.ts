@@ -1,6 +1,10 @@
 import type { remoteUpdateText as german } from '../de/remote-update'
 
 export const remoteUpdateText: typeof german = {
+  /** Die offene Seite ist älter als die des Rechners (remote-control/123). */
+  newer: 'New version of this page',
+  loses: 'Selected attachments will be lost',
+  reload: 'Reload',
   last: 'Last update',
   failed: 'Failed',
   running: 'Current version',

@@ -4,7 +4,7 @@ Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
 **Gelesen bis:** `projektleitung.md` vom 26.12.2026 (Feedback bis FB-010)
 
-**In Arbeit:** 123
+**In Arbeit:** 205
 
 ## Ausfall am 26.12.2026, 15:53 bis 16:15 Uhr
 
@@ -14,10 +14,11 @@ Ein Testlauf der Umsetzung brauchte den Speicher auf, und der Kernel beendete di
 
 | Ticket | Stand | Neustart nötig |
 | --- | --- | --- |
+| 123 | gebaut, wartet auf die CI | ja, und die Handyseite einmal von Hand neu laden |
 | 124 | gebaut, wartet auf die CI; Bedienung im Kommentar des Tickets | ja |
 | 122 | gebaut, wartet auf die CI; eine Frage offen, siehe unten | erst mit dem Dienst (126) |
-| 121 | gebaut, wartet auf die CI; Rezept zum Einrichten: `docs/howto/app-dienst.md` (macht 126) | ja, die App muss den neuen Stand einmal von Hand bekommen |
-| 200 | gebaut, wartet auf die CI | ja, sonst lehnt die laufende App weiter ab |
+| 121 | in der Prüfspalte, `Entwurf grün`; Rezept zum Einrichten: `docs/howto/app-dienst.md` (macht 126) | ja, die App muss den neuen Stand einmal von Hand bekommen |
+| 200 | in der Prüfspalte, `Entwurf grün` | ja, sonst lehnt die laufende App weiter ab |
 | 95, 96, 97 | in der Prüfspalte, `Entwurf grün` | ja |
 
 ## Fragen an den Nutzer

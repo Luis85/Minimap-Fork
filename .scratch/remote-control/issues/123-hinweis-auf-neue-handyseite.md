@@ -31,3 +31,4 @@ Plan: [Nahtlos weiterarbeiten](../specs/nahtlos.md) · Entscheidung 5
   - Prüfung: review · Bilder der Handyseite und iPhone
 
 ## Comments
+- Gebaut am 26.12.2026: Der Server bildet aus den Dateien der Seite eine Kennung und nennt sie mit jedem Strom der Änderungen; die Seite vergleicht sie mit ihrer eigenen. „Neu laden“ ist gesperrt, solange ein Auftrag unterwegs ist, damit nichts doppelt abgeht. Bilder bei 390 und 320 px, auch mit 380 px Höhe wie bei offener Tastatur: Der Hinweis steht über dem Kopf der Ansicht, Eingabefeld und Senden bleiben frei. Offen: iPhone. Eine Seite von vor diesem Stand kennt den Hinweis noch nicht und muss einmal von Hand geladen werden.

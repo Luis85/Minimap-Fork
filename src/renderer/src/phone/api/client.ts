@@ -39,6 +39,8 @@ interface DeviceInfo {
   pulls: boolean
   /** Ob er die Inbox und ihre Agenten anbietet. */
   inbox: boolean
+  /** Die Fassung der Seite, die er jetzt ausliefert; leer, wenn er keine nennt. */
+  page: string
 }
 
 /**
@@ -64,7 +66,8 @@ export async function follow(
       control: headers.get(remoteHeaders.control) === 'true',
       start: headers.get(remoteHeaders.start) === 'true',
       pulls: headers.get(remoteHeaders.pulls) === 'true',
-      inbox: headers.get(remoteHeaders.inbox) === 'true'
+      inbox: headers.get(remoteHeaders.inbox) === 'true',
+      page: headers.get(remoteHeaders.page) ?? ''
     })
     const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
     let rest = ''

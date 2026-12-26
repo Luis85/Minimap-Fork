@@ -12,6 +12,8 @@ export interface RequestScope {
   finish: Finish
   patienceMs: number
   outcomes: Outcomes
+  /** Die Fassung der Seite, die der Server ausliefert. */
+  version: string
   allowed(): boolean
 }
 

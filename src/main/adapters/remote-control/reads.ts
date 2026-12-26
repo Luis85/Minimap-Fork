@@ -12,8 +12,13 @@ const hasPulls = ({ pulls }: RemoteChat) => pulls.available()
 /** Ebenso Inbox und Agenten. */
 const hasInbox = ({ inbox }: RemoteChat) => inbox.available()
 
-function changes(response: ServerResponse, id: string, { devices, token, finish, chat, allowed }: RequestScope) {
+function changes(
+  response: ServerResponse,
+  id: string,
+  { devices, token, finish, chat, allowed, version }: RequestScope
+) {
   if (id && !v.is(v.pipe(v.string(), v.uuid()), id)) return finish(400)
+  response.setHeader(remoteHeaders.page, version)
   response.setHeader(remoteHeaders.device, devices.label(token) ?? '')
   // Die Rechte des Geräts für die Anzeige. Ändern sie sich, endet der Strom und das Handy verbindet sich neu.
   const control = devices.controls(token)

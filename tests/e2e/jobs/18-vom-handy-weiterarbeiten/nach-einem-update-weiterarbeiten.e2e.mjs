@@ -1,5 +1,5 @@
 // Job 18 „Vom Handy aus weiterarbeiten“, Use Case 5 (job.md): Die App endet für ein Update von selbst, und das Handy
-// arbeitet danach im selben Chat weiter (remote-control/121). Den Dienst ersetzt hier die Datei, die er schreibt; jeden
+// arbeitet danach im selben Chat weiter (remote-control/121); eine ältere Seite lädt die neue auf Antippen (123). Den Dienst ersetzt hier die Datei, die er schreibt; jeden
 // Grund, der gegen Ruhe spricht, prüft tests/unit/main/quit/calm.test.ts.
 import { existsSync } from 'node:fs'
 import { mkdir, rm, writeFile } from 'node:fs/promises'
@@ -68,6 +68,48 @@ nordlicht(({ restartAndOpenProject }) => {
         const history = byRole('log', first, phone.page)
         await expect(history).toContainText(second)
         await expect(history.getByText(answer)).toHaveCount(2)
+      })
+    })
+
+    // 1. Umgebung öffnen, freigeben, Handy koppeln; seine Seite nennt eine ältere Fassung → „Neue Fassung der Seite“.
+    // 2. „Sessions starten erlauben“, Auftrag vom Handy → die Antwort; der Hinweis steht noch, die Seite lud nicht neu.
+    // 3. Text eintippen, „Neu laden“ → derselbe Chat, der Text steht im Eingabefeld, der Auftrag ging einmal ab.
+    test('Eine ältere Seite lädt auf Antippen die neue; Chat und angefangener Text bleiben', async () => {
+      const page = await test.step('Koppeln: Die ältere Seite nennt die neue Fassung', async () => {
+        await restartAndOpenProject(environment)
+        const { page } = await pairPhone(await shareComputer())
+        await allowStarts()
+        // Nur beim nächsten Laden: Die Seite hält sich für älter, als der Rechner sie ausliefert.
+        await page.addInitScript(() => {
+          if (sessionStorage.getItem('e2e-aelter')) return
+          sessionStorage.setItem('e2e-aelter', 'ja')
+          document.addEventListener(
+            'readystatechange',
+            () => void (document.documentElement.dataset.version = 'aelter'),
+            { once: true }
+          )
+        })
+        await page.reload()
+        await expect(page.getByText('Neue Fassung der Seite')).toBeVisible()
+        return page
+      })
+
+      await test.step('Auftrag vom Handy: Die Seite lädt nicht von selbst neu', async () => {
+        await byRole('textbox', 'Auftrag', page).fill(first)
+        await byRole('button', 'Senden', page).click()
+        await expect(byRole('log', first, page).getByText(answer)).toBeVisible()
+        await expect(page.locator('html')).toHaveAttribute('data-version', 'aelter')
+      })
+
+      await test.step('„Neu laden“: derselbe Chat, der Text bleibt, nichts geht doppelt ab', async () => {
+        await byRole('textbox', 'Nachricht', page).fill(second)
+        await byRole('button', 'Neu laden', page).click()
+        await expect(page.locator('html')).toHaveAttribute('data-version', /^[0-9a-f]{16}$/)
+        await expect(byRole('textbox', 'Nachricht', page)).toHaveValue(second)
+        const history = byRole('log', first, page)
+        await expect(history.getByText(answer)).toHaveCount(1)
+        await expect(history).not.toContainText(second)
+        await expect(page.getByText('Neue Fassung der Seite')).toBeHidden()
       })
     })
   })

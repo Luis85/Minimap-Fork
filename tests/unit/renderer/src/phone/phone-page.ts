@@ -41,7 +41,7 @@ export function narrow(): void {
 
 /** `code`: aus dem QR-Code; mit `ask` fragt die Seite erst, wie auf dem iPhone. */
 export async function openPage(code = '', ask = false): Promise<VueWrapper> {
-  const connection = createConnection('profil')
+  const connection = createConnection('profil', 'alt')
   const notifications = createNotifications(() => 'Meldung')
   void connection.start({ code, ask })
   const wrapper = mount(PhoneApp, {
