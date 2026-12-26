@@ -74,6 +74,16 @@ export function createSessionRegister(file: StoredFile, log: Pick<Logger, 'error
       index(afterRestart(row))
     }
 
+  function grouped() {
+    const groups = new Map<string, SessionRecord[]>()
+    for (const row of records.values()) {
+      const path = row.place.environment
+      const group = groups.get(path) ?? []
+      group.push(row)
+      groups.set(path, group)
+    }
+    return Object.fromEntries(groups)
+  }
   function flush() {
     scheduled = false
     if (!dirty || !writable) return
@@ -83,7 +93,7 @@ export function createSessionRegister(file: StoredFile, log: Pick<Logger, 'error
       return {
         ...value,
         format: FORMAT,
-        byEnvironment: Object.groupBy(records.values(), (row) => row.place.environment)
+        byEnvironment: grouped()
       }
     })
     if (saved.ok) dirty = false
