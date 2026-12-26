@@ -45,3 +45,4 @@ export declare function keepRunning(parts: {
 }): Promise<void>
 export declare function unitOf(unit: { worktree: string; command: readonly string[]; path: string }): string
 export declare function sessionEnvironment(text: string): Record<string, string>
+export function opensOwnFolder(cmdline: string): boolean

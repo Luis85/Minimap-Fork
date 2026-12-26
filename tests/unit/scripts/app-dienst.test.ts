@@ -10,6 +10,7 @@ import {
   LOOK_MS,
   TRIAL_MS,
   nextVersion,
+  opensOwnFolder,
   sessionEnvironment,
   unitOf,
   verdictOf,
@@ -464,4 +465,15 @@ it('schützt Pfade in der Unit und lässt Sessions im Hintergrund am Leben', () 
 
 it('liest die Umgebung der Anmeldung', () => {
   expect(sessionEnvironment("DISPLAY=:0\nA=b=c\nX=$'a\\nb'\n\n")).toEqual({ DISPLAY: ':0', A: 'b=c' })
+})
+
+it.each([
+  ['wie Electron sie überschreibt', '/x/node_modules/electron/dist/electron .\0', true],
+  ['mit Nullzeichen getrennt', '/x/node_modules/electron/dist/electron\0.\0', true],
+  ['mit weiteren Angaben', '/x y/electron . --remote-debugging-port=9222\0', true],
+  ['ein Hilfsprozess', '/x/electron --type=renderer --app-path=/x/.\0', false],
+  ['ein anderer Ordner', '/x/electron\0./anders\0', false],
+  ['ein anderes Programm', '/usr/bin/node\0.\0', false]
+])('erkennt an der Befehlszeile, ob die App aus ihrem Ordner läuft: %s', (_name, cmdline, expected) => {
+  expect(opensOwnFolder(cmdline)).toBe(expected)
 })
