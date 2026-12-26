@@ -14,17 +14,35 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 
 ## Abnahmekriterien
 
-- [ ] `set` antwortet mit dem Wert oder einem Grund aus `unknown-key`, `invalid`, `not-allowed`, `failed`; ein Schreibfehler der Datei kommt als `failed` zurück.
+- [x] `set` antwortet mit dem Wert oder einem Grund aus `unknown-key`, `invalid`, `not-allowed`, `failed`; ein Schreibfehler der Datei kommt als `failed` zurück.
   - Prüfung: standard · Test je Grund mit dem Fake des Ports · manual
-- [ ] Ein ungültiger Wert in einer Datei fällt beim Lesen auf die Vorgabe; mit dem Merkmal „trägt Rechte“ auf den strengsten Wert der Definition, auch wenn die Vorgabe ein anderer ist. Ist die ganze Datei unlesbar, gilt das für jeden ihrer Werte (A28, E133).
+  - Beleg: test · `tests/unit/main/settings/layer.test.ts`: „Setzen“, je Grund ein Fall, `failed` je Ablage mit `memorySettingValues`, bestanden · 5bd8d3ca
+- [x] Ein ungültiger Wert in einer Datei fällt beim Lesen auf die Vorgabe; mit dem Merkmal „trägt Rechte“ auf den strengsten Wert der Definition, auch wenn die Vorgabe ein anderer ist. Ist die ganze Datei unlesbar, gilt das für jeden ihrer Werte (A28, E133).
   - Prüfung: critical · Test mit beschädigter Datei und mit beschädigtem Wert, je für einen Schlüssel mit und ohne Merkmal · manual
-- [ ] Jede Änderung meldet ein Ereignis im Ereigniskatalog, gleich aus welcher Tür sie kam.
+  - Beleg: test · `tests/unit/main/settings/layer.test.ts`: „Lesen beschädigter Werte“ (Wert und Datei, je mit und ohne Rechte); `tests/unit/main/adapters/app-data/setting-values.test.ts`: „Eine kaputte Datei“, bestanden · 5bd8d3ca
+- [x] Jede Änderung meldet ein Ereignis im Ereigniskatalog, gleich aus welcher Tür sie kam.
   - Prüfung: standard · Test: Änderung über den Port, Ereignis beim Abonnenten · manual
-- [ ] Ein Wert mit Geltung `app` liegt im Profil, einer mit `folder` im Projektordner unter `.minimap/`, einer mit `folder` und „lokal“ im Profil je Ordner; Dateinamen und Fassungen kennt nur der Adapter.
+  - Beleg: test · `tests/unit/main/settings/layer.test.ts`: „meldet jede Änderung einmal …“, über den echten Sink bis zum Abonnenten, für drei Arten von Aufrufern und alle drei Ablagen, bestanden · 5bd8d3ca
+- [x] Ein Wert mit Geltung `app` liegt im Profil, einer mit `folder` im Projektordner unter `.minimap/`, einer mit `folder` und „lokal“ im Profil je Ordner; Dateinamen und Fassungen kennt nur der Adapter.
   - Prüfung: standard · Test des Adapters je Ablage; Grenztest: kein anderer Import der Dateinamen · manual
-- [ ] Eine Datei neuerer Fassung wird nie überschrieben; Schreiben antwortet dann mit `failed`.
+  - Beleg: test · `tests/unit/main/adapters/app-data/setting-values.test.ts`: „Ablage je Geltung“; `tests/lint/einstellungsschicht.test.ts` und `tests/lint/profilzugriffe.test.ts`, bestanden · 5bd8d3ca
+- [x] Eine Datei neuerer Fassung wird nie überschrieben; Schreiben antwortet dann mit `failed`.
   - Prüfung: critical · Test mit einer Datei höherer Fassung · manual
-- [ ] Die Schicht kennt nur Schlüssel mit Definition: Zustand der Oberfläche, Bestände und Register von Erteilungen nimmt sie nicht an und antwortet `unknown-key` (E131, E136).
+  - Beleg: test · `tests/unit/main/adapters/app-data/setting-values.test.ts`: „Eine Datei neuerer Fassung bleibt im Profil und im Projekt unverändert“; `tests/unit/main/settings/layer.test.ts`: „schreibt nichts in eine Datei neuerer Fassung“, bestanden · 5bd8d3ca
+- [x] Die Schicht kennt nur Schlüssel mit Definition: Zustand der Oberfläche, Bestände und Register von Erteilungen nimmt sie nicht an und antwortet `unknown-key` (E131, E136).
   - Prüfung: standard · Test mit einem Schlüssel des Zustands und dem Namen eines Registers · manual
+  - Beleg: test · `tests/unit/main/settings/layer.test.ts`: „Was keine Einstellung ist“, mit `sidebarWidth`, `agentApiAccess`, `workflow-policy.json` und `agent-api/clients.json`, bestanden · 5bd8d3ca
 
 ## Comments
+
+- 2026-12-26, Umsetzung: `createSettingsLayer` (`src/main/settings/layer.ts`), Port `src/main/ports/setting-values.ts`, Adapter `src/main/adapters/app-data/setting-values.ts`, Fake `tests/fakes/setting-values.ts`, Ereignis `setting.changed`.
+- Die Schicht ist noch nicht im Zusammenbau der App: Ohne Definitionen hätte sie dort nichts zu tun. app-rahmen/120 baut sie mit den ersten Schlüsseln ein. `src/shared/settings.ts` und `createSettings` sind unverändert.
+- Ablagen: `setting-values.json` und `folder-settings.json` im Profil, neu neben `settings.json`, damit der Umzug (120) die alte Datei als Sicherung liegen lassen kann. Im Projekt `.minimap/extension-settings/<besitzer>.json`: die Form, in der Erweiterungen ihre Werte je Ordner schon speichern, und ein Ordner, in den Erweiterungen und Interaktionen schon heute nicht schreiben dürfen.
+- Über den Wortlaut hinaus: Ersetzt ein Schreiben eine kaputte Datei im Profil, merkt die neue sich das (`$replaced`). Sonst gälte ein nicht genannter Wert mit Rechten danach wieder mit seiner Vorgabe. Eine kaputte Datei im Projekt (etwa ein Git-Konflikt) bleibt liegen, und Schreiben antwortet `failed`.
+- Auslegung: Aus einer Liste ohne Rechte fallen nur die ungültigen Einträge, wie heute in `readSettings`. Mit Rechten gilt bei einem ungültigen Eintrag der ganze Wert als ungültig.
+- `not-allowed` bekommt jeder Aufrufer außer `owner` für einen Wert mit Rechten. Die Liste der Schlüssel, der Zustand als Wort und die Regel im Fenster bleiben app-rahmen/119.
+- Ein Geheimnis lehnt `set` mit `failed` ab, bis es den Schlüsselbund gibt (123); `get` gibt es nie heraus.
+- Grenzen: Eine Änderung an der Projektdatei von außen (Editor, `git pull`) gilt beim nächsten Lesen, meldet aber kein Ereignis. Die alte Route der Erweiterungen (`extension-api-store.ts`) beachtet `$version` nicht, bis sie über die Schicht geht. Eine Nutzer-Erweiterung mit der `id` `core` teilte sich die Projektdatei mit dem Kern; `reserved-id` sperrt den Namen heute nicht.
+- Im Fenster steht `setting.changed` in der Auswahl der Ereignisse für Workflows („Einstellung · Geändert“), wie jedes Ereignis des Katalogs.
+- **Frage:** Gilt ein Wert je Ordner im Profil (`local`) auch in den Worktrees des Ordners? Heute hat jeder Ordner nur seinen eigenen Eintrag: Ein Worktree ohne Eintrag bekäme die Vorgabe, auch wenn sein Hauptordner strenger eingestellt ist. Empfehlung: ja, für einen Worktree ohne eigenen Eintrag gilt der des Hauptordners (`ProjectPlaces.counterpart`), entschieden vor dem ersten solchen Schlüssel (app-rahmen/133, 137).
+- Nicht geprüft: Windows und macOS (Umbenennen und Kopieren der Dateien), E2E, Bau, CI. `quality:change` gegen dd32d4ce: kein neuer Befund außer einem CRAP-Wert aus geschätzter Coverage (`plainSchema`).

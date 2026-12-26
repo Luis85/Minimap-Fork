@@ -16,15 +16,26 @@ Hängt an workflow-board/68, weil die Schritte 5 bis 11 nach der Stopp-Regel ers
 
 ## Abnahmekriterien
 
-- [ ] Die Arten sind Schalter, Text, mehrzeiliger Text, Zahl, Regler, Auswahl, Datei, Ordner, Farbe und `secret`, dazu Gruppen, Listen und Unterseiten.
+- [x] Die Arten sind Schalter, Text, mehrzeiliger Text, Zahl, Regler, Auswahl, Datei, Ordner, Farbe und `secret`, dazu Gruppen, Listen und Unterseiten.
   - Prüfung: standard · Unit-Test je Art: Schema aus Definition, gültiger und ungültiger Wert · manual
-- [ ] Eine Definition enthält keine Funktion; Sichtbarkeit und Sperre stehen als `when: { key, equals }`.
+  - Beleg: test · `tests/unit/shared/setting-definitions/definition.test.ts`: „Schema aus der Definition, je Art“ (jede Art mit gültigen und ungültigen Werten) und „kennt genau die Arten aus dem Ticket“, bestanden · 5bd8d3ca
+- [x] Eine Definition enthält keine Funktion; Sichtbarkeit und Sperre stehen als `when: { key, equals }`.
   - Prüfung: standard · Typtest: eine Funktion im Feld lässt der Typ nicht zu · manual
-- [ ] Jede Definition nennt genau eine Geltung, `app` oder `folder`. `folder` kann das Merkmal „lokal“ tragen: Der Wert liegt dann im Profil je Ordner und wird nie geteilt. Mit dem Merkmal „trägt Rechte“ lässt der Typ `folder` nur zusammen mit „lokal“ zu.
+  - Beleg: test · `tests/unit/shared/setting-definitions/definition.test.ts`: „lässt keine Funktion, kein unbekanntes Feld …“ (`@ts-expect-error`, `npm run typecheck` bestanden) und „übersteht JSON ohne Verlust“, bestanden · 5bd8d3ca
+- [x] Jede Definition nennt genau eine Geltung, `app` oder `folder`. `folder` kann das Merkmal „lokal“ tragen: Der Wert liegt dann im Profil je Ordner und wird nie geteilt. Mit dem Merkmal „trägt Rechte“ lässt der Typ `folder` nur zusammen mit „lokal“ zu.
   - Prüfung: critical · Typtest und Unit-Test · manual
-- [ ] Titel und Suchwörter sind Schlüssel des Katalogs `src/shared/i18n/`; eine Beschreibung dient nur `settings.describe` und der Suche.
+  - Beleg: test · `tests/unit/shared/setting-definitions/definition.test.ts`: „Geltung und Rechte“, drei Fälle, davon der Typtest `folder` mit Rechten ohne `local`, bestanden; `npm run typecheck` bestanden · 5bd8d3ca
+- [x] Titel und Suchwörter sind Schlüssel des Katalogs `src/shared/i18n/`; eine Beschreibung dient nur `settings.describe` und der Suche.
   - Prüfung: review · Test: jeder Titel einer Definition hat einen Eintrag in beiden Sprachen · manual
-- [ ] Eine Definition mit dem Merkmal „trägt Rechte“ nennt ihren strengsten Wert als eigenes Feld neben der Vorgabe; ohne das Feld lässt der Typ das Merkmal nicht zu.
+  - Beleg: test · `tests/unit/shared/setting-definitions/definition.test.ts`: „Jede Definition des Kerns hat Schlüssel, Vorgabe, strengsten Wert und Texte in beiden Sprachen“, mit Gegenprobe, bestanden · 5bd8d3ca
+- [x] Eine Definition mit dem Merkmal „trägt Rechte“ nennt ihren strengsten Wert als eigenes Feld neben der Vorgabe; ohne das Feld lässt der Typ das Merkmal nicht zu.
   - Prüfung: critical · Typtest; Unit-Test mit einer Definition, deren Vorgabe nicht der strengste Wert ist · manual
+  - Beleg: test · `tests/unit/shared/setting-definitions/definition.test.ts`: Typtest „mit Rechten fehlt der strengste Wert“; `tests/unit/shared/setting-definitions/read.test.ts`: `core.exampleServer` (Vorgabe an, strengster Wert aus) fällt auf den strengsten, bestanden · 5bd8d3ca
 
 ## Comments
+
+- 2026-12-26, Umsetzung: Das Format steht in `src/shared/setting-definitions/` (`definition.ts`, `schema.ts`, `texts.ts`, `key.ts`). `core.ts` ist noch leer: Kein vorhandener Schlüssel zieht hier um. Die Prüfung der Texte läuft darum über die Beispiele in `tests/support/example-settings.ts` und greift für jede Definition, die in `core.ts` dazukommt.
+- Auslegung: Gruppe (`group`) und Unterseite (`page`) sind je ein Wert aus mehreren Feldern (etwa `markdownHistory`), kein bloßer Rahmen um andere Definitionen. In welchem Abschnitt der Seite eine Definition steht, sagt sie noch nicht; das Feld dafür ergänzt app-rahmen/121.
+- Über den Wortlaut hinaus, damit app-rahmen/120 seine 22 Schlüssel mit denselben Werten aufnehmen kann: `nullable`, `optional` an Feldern, `other` an einer Auswahl (`ribbonOrder`, `providerActions`), `keys` (Objekt mit Namen, `ollamaContexts`) und `ascending` (`contextThresholds`) an Listen. Gegen die 22 echten Schemas ist das nur durchgesehen, nicht getestet.
+- Grenze: Ein Geheimnis ist nur eine ganze Einstellung, kein Feld einer Gruppe oder Liste, und einen Wert mit zwei Formen (der Transport von `ollamaMcpServers`) kennt das Format nicht. Beides brauchen app-rahmen/123 und 133 für `ollamaMcpServers[].env` (E134).
+- Nicht geprüft: Oberfläche und Suche (app-rahmen/121), CI.
