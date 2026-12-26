@@ -16,11 +16,13 @@ import { chatRows } from '../../chat/chat-rows'
 import { branchesIn, turnAt } from '../../chat/chat-tree'
 import type { ChatPlace, Spot } from '../../composables/use-branches'
 import { useRemoteText } from '../../composables/use-remote-text'
+import type { Verdict } from '../../composables/use-session'
 import BranchOff from './BranchOff.vue'
 import BranchRows from './BranchRows.vue'
 import ChatActivity from './ChatActivity.vue'
 import ChatMessage from './ChatMessage.vue'
 import ChatOrigins from './ChatOrigins.vue'
+import VerdictButtons from './VerdictButtons.vue'
 import WaitingMessages from './WaitingMessages.vue'
 
 const props = defineProps<{
@@ -37,6 +39,8 @@ const props = defineProps<{
   tree: ChatPlace
   /** Ein Auftrag ist unterwegs, oder der Rechner ist nicht erreichbar. */
   locked: boolean
+  /** Unter der letzten Antwort stehen die Daumen. */
+  judges: boolean
 }>()
 defineEmits<{
   earlier: []
@@ -44,6 +48,7 @@ defineEmits<{
   spot: [spot: Spot]
   withdraw: [message: RemoteQueued['messages'][number]]
   'go-on': []
+  judge: [verdict: Verdict]
 }>()
 const t = useRemoteText()
 const messages = useMessages()
@@ -60,6 +65,12 @@ const rows = computed(() =>
 )
 /** Die Nachricht, an der der Agent gerade schreibt: die letzte Zeile, solange er arbeitet. */
 const growing = computed(() => (running.value ? rows.value.at(-1)?.key : undefined))
+/** Die Antwort, unter der die Daumen stehen: die neueste, solange keine eigene Nachricht auf sie folgt. */
+const judged = computed(() => {
+  if (!props.judges || props.sending) return undefined
+  const last = rows.value.findLast(({ kind }) => kind === 'message')
+  return last?.kind === 'message' && last.closes ? last.key : undefined
+})
 const placed = computed(() =>
   branchesIn(
     rows.value.map(({ key }) => key),
@@ -109,6 +120,7 @@ const ending = computed(() => {
           :chosen="tree.spot?.turn"
           @pick="$emit('spot', $event)"
         />
+        <VerdictButtons v-if="row.key === judged" :locked="locked" @judge="$emit('judge', $event)" />
       </ChatMessage>
       <BranchRows
         v-if="placed.after.has(row.key)"
@@ -161,6 +173,17 @@ const ending = computed(() => {
 
 .history :deep(.tools + .message) {
   margin-top: 4px;
+}
+
+/* Neben den Daumen reicht dem Kopieren auf dem schmalsten Handy sein Zeichen. */
+@container (max-width: 340px) {
+  .history :deep(.more:has(.verdict) .copy .word) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
 }
 
 /* Fingerbreit wie die Knöpfe (`phone.css`), der Pfeil an der Textkante. */

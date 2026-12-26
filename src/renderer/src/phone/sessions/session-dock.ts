@@ -20,6 +20,10 @@ export function dockOf(kind: RemoteRow['kind'], view: RemoteView): SessionDock {
   return view.status === 'running' ? 'compose' : 'place'
 }
 
+/** Ob sich die letzte Antwort mit einem Wort beantworten lässt: Der Chat nimmt jetzt eine Nachricht an, nichts läuft, wartet oder brach ab. */
+export const takesVerdict = (kind: RemoteRow['kind'], view: RemoteView): boolean =>
+  view.writable && view.status === 'free' && !view.ending && !view.waiting && dockOf(kind, view) === 'compose'
+
 /** Der Grund, wenn der untere Rand nur sagt, dass man hier liest. */
 export const readOnlyReason = (dock: SessionDock | undefined): ReadOnlyReason | undefined =>
   dock === 'right' || dock === 'place' || dock === 'closed' ? dock : undefined

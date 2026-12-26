@@ -26,6 +26,7 @@ import PublishBar from './PublishBar.vue'
 import SessionDock from './SessionDock.vue'
 import type { StartProblem } from '../../api/starts'
 import type { Continuation } from '../../route'
+import { takesVerdict } from '../../sessions/session-dock'
 import { startProblemText } from '../../start/start-choice'
 import DraftSwitch from './DraftSwitch.vue'
 import DraftView from './DraftView.vue'
@@ -197,6 +198,8 @@ watch(showsDraft, async (shown) => {
           @retry="refresh"
           :tree="tree"
           :locked="locked"
+          :judges="fresh && !request && !!view && takesVerdict(session.kind, view)"
+          @judge="orders.judge"
           @withdraw="withdraw"
           @go-on="orders.goOn"
           @earlier="loadEarlier"

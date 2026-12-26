@@ -4,6 +4,7 @@ import { remoteChats } from './remote-chats'
 import { remoteProjects } from './remote-projects'
 import { remoteInbox } from './remote-inbox'
 import { remoteUpdateText } from './remote-update'
+import { remoteVerdict } from './remote-verdict'
 import { remoteWake } from './remote-wake'
 import { sessionStart } from './session-start'
 
@@ -183,6 +184,7 @@ export const remote = {
   app: 'App',
   version: 'Version',
   update: remoteUpdateText,
+  verdict: remoteVerdict,
   wake: remoteWake,
   signOut: 'Abmelden',
   confirmSignOut: 'Dieses Gerät abmelden?',

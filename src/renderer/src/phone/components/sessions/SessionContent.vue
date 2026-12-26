@@ -3,6 +3,7 @@
 import type { RemoteHistory, RemoteRow, RemoteView, RemoteQueued } from '../../../../../shared/remote'
 import type { Message } from '../../api/sessions'
 import type { ChatPlace, Spot } from '../../composables/use-branches'
+import type { Verdict } from '../../composables/use-session'
 import ChatHistory from '../chat/ChatHistory.vue'
 import LoadingState from '../ui/LoadingState.vue'
 import TerminalScreen from './TerminalScreen.vue'
@@ -22,6 +23,8 @@ defineProps<{
   sending: Message | undefined
   tree: ChatPlace
   locked: boolean
+  /** Die letzte Antwort lässt sich mit einem Daumen beantworten. */
+  judges: boolean
 }>()
 defineEmits<{
   earlier: []
@@ -30,6 +33,7 @@ defineEmits<{
   spot: [spot: Spot]
   withdraw: [message: RemoteQueued['messages'][number]]
   'go-on': []
+  judge: [verdict: Verdict]
 }>()
 </script>
 
@@ -46,6 +50,8 @@ defineEmits<{
     :sending="sending"
     :tree="tree"
     :locked="locked"
+    :judges="judges"
+    @judge="$emit('judge', $event)"
     @withdraw="$emit('withdraw', $event)"
     @go-on="$emit('go-on')"
     @earlier="$emit('earlier')"

@@ -35,7 +35,7 @@ async function copy(): Promise<void> {
   <template v-else>
     <button type="button" class="button quiet copy" @click="copy">
       <Check v-if="result === 'copied'" :size="16" aria-hidden="true" /><Copy v-else :size="16" aria-hidden="true" />
-      {{ result ? messages.codeBlocks[result] : t.copyAnswer }}
+      <span class="word">{{ result ? messages.codeBlocks[result] : t.copyAnswer }}</span>
     </button>
     <span class="visually-hidden" role="status">{{ result && messages.codeBlocks[result] }}</span>
   </template>

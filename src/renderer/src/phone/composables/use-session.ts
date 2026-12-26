@@ -8,6 +8,8 @@ import { useLive } from './use-live'
 import { useNotifications } from './use-notifications'
 import { useSeen } from './use-seen'
 
+/** Womit ein Tipper die letzte Antwort beantwortet; so steht es auch im Verlauf. */
+export type Verdict = 'accepted' | 'denied'
 export type TerminalKey = Extract<RemoteAction, { decision: 'key' }>['key']
 
 /** `following`: Der Leser steht am Ende des Verlaufs. */
@@ -80,12 +82,9 @@ export function useSession(id: string, gone: () => void, following: () => boolea
     return { request: crypto.randomUUID(), text, images: [...images], files: [...files] }
   }
 
-  async function prompt(text: string, attached: Attached = { images: [], files: [] }): Promise<boolean> {
-    if (busy.value) return false
+  async function hand(message: Message): Promise<boolean> {
     decided.value = false
-    const message = messageOf(text, attached)
     handed = false
-    handing.value = true
     underway.value = message
     const sent = await deliver(async (target) => {
       const result = await sendPrompt(send, target, message)
@@ -93,9 +92,30 @@ export function useSession(id: string, gone: () => void, following: () => boolea
       return result
     })
     if (!sent) underway.value = undefined
-    open = !sent && refused.value === 'unconfirmed' ? message : undefined
+    return sent
+  }
+  /** Was davon noch einmal mit derselben Kennung gehen muss. */
+  const unconfirmed = (sent: boolean, message: Message): Message | undefined =>
+    !sent && refused.value === 'unconfirmed' ? message : undefined
+
+  async function prompt(text: string, attached: Attached = { images: [], files: [] }): Promise<boolean> {
+    if (busy.value) return false
+    const message = messageOf(text, attached)
+    handing.value = true
+    const sent = await hand(message)
+    open = unconfirmed(sent, message)
     handing.value = false
     return sent
+  }
+
+  let judged: Message | undefined
+  /** Beantwortet die letzte Antwort; was im Eingabefeld steht, bleibt davon unberührt. */
+  async function judge(text: Verdict): Promise<void> {
+    if (busy.value) return
+    // Steht die offene schon im Verlauf, gilt der Tipper einer neueren Antwort.
+    const again = judged?.text === text && !arrived(judged.request) ? judged : undefined
+    const message = again ?? { request: crypto.randomUUID(), text, images: [], files: [] }
+    judged = unconfirmed(await hand(message), message)
   }
 
   async function answer(order: (target: { id: string; sequence: number }) => Promise<Delivery>): Promise<boolean> {
@@ -135,6 +155,7 @@ export function useSession(id: string, gone: () => void, following: () => boolea
     handing,
     decided,
     prompt,
+    judge,
     decide: (request: RemoteRequest, decision: 'approve' | 'approve-session' | 'deny') =>
       answer((target) => sendAction(send, { ...target, ...binding(request), decision })),
     reply: (request: RemoteRequest, text: string) =>
