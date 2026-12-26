@@ -1,7 +1,18 @@
 /** Die offenen Anfragen für das Terminal (agenten-zugriff/46): je Anfrage eine Kennung, und eine Antwort gilt nur ihr. */
 import { expect, it } from 'vitest'
 import { createAccessRequests, type AccessRegister } from '@src/main/agent-api'
-import { ask, client, codex, events, MINUTE, now, ownAgent, register, U } from './access-register.testutil'
+import {
+  ask,
+  client,
+  codex,
+  events,
+  MINUTE,
+  now,
+  ownAgent,
+  register,
+  setPreGranted,
+  U
+} from './access-register.testutil'
 
 function setup(before: (access: AccessRegister) => void = () => {}) {
   const access = register()
@@ -74,6 +85,21 @@ it('dieselbe Anfrage noch einmal bekommt eine neue Kennung', () => {
   expect(seen.at(-1)).toBe('+2 client Name client /u see')
   expect(requests.answer({ request: 1, answer: 'app' })).toBe('gone')
   expect(requests.answer({ request: 2, answer: 'decline' })).toBe('declined')
+})
+
+it('ist inzwischen schon mehr erlaubt, ändert Erteilen nichts, und die Anfrage bleibt unter ihrer Kennung offen', () => {
+  const { access, requests, seen } = setup()
+  ask(access, codex())
+  setPreGranted({ [U]: { 'client:codex-1': 'control' } })
+  const before = events.events.length
+  expect(requests.answer({ request: 1, answer: 'app' })).toBe('access-higher')
+  expect(access.current()).toMatchObject([
+    { state: 'granted', level: 'control', until: 'app' },
+    { state: 'pending', level: 'see' }
+  ])
+  expect(events.events).toHaveLength(before)
+  expect(requests.answer({ request: 1, answer: 'decline' })).toBe('declined')
+  expect(seen).toHaveLength(1)
 })
 
 it('nach dem Abbau meldet es nichts mehr', () => {

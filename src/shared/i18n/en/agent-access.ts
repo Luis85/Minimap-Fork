@@ -31,6 +31,8 @@ export const agentAccess: Messages['agentAccess'] = {
   left: (minutes) => (minutes >= 60 ? `${Math.round(minutes / 60)} h left` : `${minutes} min left`),
   untilQuit: 'until quit',
   preGranted: 'granted in advance',
+  notRecorded: 'Not granted: the journal of access grants cannot be written.',
+  notSaved: 'Not granted: the settings cannot be saved.',
   list: {
     title: 'Access',
     end: 'End',
@@ -46,5 +48,55 @@ export const agentAccess: Messages['agentAccess'] = {
     clients: 'Clients',
     off: 'Off',
     none: 'No agents or clients'
+  },
+  journal: {
+    section: 'Journal',
+    loading: 'Reading the journal',
+    none: 'No entries yet',
+    older: 'Show older',
+    unreadable: 'The journal of access grants cannot be read.',
+    damaged: (count) => (count === 1 ? '1 line cannot be read.' : `${count} lines cannot be read.`),
+    newer: 'A newer version of Minimap wrote here; its entries are missing.',
+    pending: (count) =>
+      count === 1
+        ? '1 entry cannot be written to the journal yet.'
+        : `${count} entries cannot be written to the journal yet.`,
+    loaded: (count) => (count === 1 ? '1 older entry loaded' : `${count} older entries loaded`),
+    did: {
+      began: 'Journal started',
+      resumed: 'Compared again after a newer version of Minimap',
+      granted: (level) => `“${level}” granted`,
+      raised: (level, before) => `raised from “${before}” to “${level}”`,
+      lowered: (level, before) => `lowered from “${before}” to “${level}”`,
+      ended: (level) => `“${level}” ended`,
+      blocked: 'set to “Off”',
+      unblocked: '“Off” removed',
+      declined: (level) => `request for “${level}” declined`,
+      'token-created': 'client token created',
+      'token-revoked': 'client token revoked'
+    },
+    inFile: {
+      still: (level) => `“${level}” is still in the settings`,
+      not: (level) => `“${level}” is not in the settings`
+    },
+    ways: {
+      'window-card': 'request in the window',
+      'window-list': 'in the window',
+      settings: 'settings',
+      'cli-create': 'terminal, minimap token create',
+      'cli-grant': 'terminal, minimap token grant',
+      'cli-revoke': 'terminal, minimap token revoke',
+      'window-token': 'client tokens in the window',
+      terminal: 'question in the terminal',
+      expired: 'time ran out',
+      'core-ended': 'Minimap ended',
+      'token-revoked': 'client token revoked',
+      outside: 'changed outside Minimap',
+      unexplained: 'found like this at start, cause unknown',
+      'before-journal': 'in place before the journal',
+      'not-saved': 'change not saved',
+      'settings-lost': 'settings could not be read',
+      'after-newer': 'found after a newer version wrote the journal'
+    }
   }
 }

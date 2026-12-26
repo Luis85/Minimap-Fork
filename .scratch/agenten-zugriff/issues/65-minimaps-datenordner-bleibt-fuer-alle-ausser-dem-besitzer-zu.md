@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 65: Minimaps Datenordner bleibt für alle außer dem Besitzer zu
 
 **What to build:** Eine Funktion im Kern entscheidet, ob ein Pfad in Minimaps Datenordner liegt. Jeder Dateibefehl und jedes Lesewerkzeug, das Minimap einem anderen Aufrufer als dem Besitzer gibt, geht durch sie, ebenso jeder Weg, auf dem Minimap einem Agenten ohne Werkzeugaufruf Dateien gibt; ein Regeltest lässt jeden scheitern, der es nicht tut.

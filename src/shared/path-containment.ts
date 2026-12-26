@@ -113,11 +113,13 @@ export function containsPath(root: string, candidate: string, platform: PathPlat
  * Sicherheitsprüfung, dafür `containsPath`.
  */
 export function cwdMatches(environment: string, cwd: string, platform: PathPlatform): boolean {
-  const lenient = (path: string): string => {
-    const text = path.normalize('NFC')
-    return platform === 'darwin' ? foldAscii(text) : text
-  }
-  return containsPath(lenient(environment), lenient(cwd), platform)
+  return containsPath(lenient(environment, platform), lenient(cwd, platform), platform)
+}
+
+/** Ein Pfad, wie `cwdMatches` ihn vergleicht. */
+function lenient(path: string, platform: PathPlatform): string {
+  const text = path.normalize('NFC')
+  return platform === 'darwin' ? foldAscii(text) : text
 }
 
 /**
@@ -127,6 +129,16 @@ export function cwdMatches(environment: string, cwd: string, platform: PathPlatf
  */
 export function sameFolder(a: string, b: string, platform: PathPlatform): boolean {
   return cwdMatches(a, b, platform) && cwdMatches(b, a, platform)
+}
+
+/**
+ * Ein Schlüssel, der für zwei Schreibweisen genau dann gleich ist, wenn `sameFolder` sie für denselben Ordner hält: für
+ * Listen, in denen ein Vergleich je Paar zu lange dauert (agenten-zugriff/45). Was die Regeln nicht kennen (`~/projekt`,
+ * ein relativer Pfad), ist nur mit demselben Text gleich; `sameFolder` sagt dort immer nein.
+ */
+export function sameFolderKey(path: string, platform: PathPlatform): string {
+  const parsed = parse(lenient(path, platform), platform)
+  return JSON.stringify(parsed ? [parsed.root, ...parsed.segments] : path)
 }
 
 /**

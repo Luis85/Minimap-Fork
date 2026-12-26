@@ -19,6 +19,7 @@ import { memoryAgentDoor } from '@tests/fakes/agent-door'
 import { memoryClientTokenFile } from '@tests/fakes/client-tokens'
 import { fakePage } from '@tests/fakes/connection'
 import { memoryJournal } from '@tests/fakes/event-journal'
+import { memoryGrantJournalFile } from '@tests/fakes/grant-journal'
 import { fakeTerminalInput } from '@tests/fakes/terminal-input'
 import { deferred } from '@tests/support/deferred'
 import { fakeShell, parts, run, settle, started, useComposeFolder } from './compose-fakes'
@@ -39,6 +40,7 @@ async function serving({ interactive = true, language = 'de' } = {}) {
   started.pages = [page]
   const door = memoryAgentDoor()
   const journal = memoryJournal()
+  const grants = memoryGrantJournalFile()
   const keyboard = fakeTerminalInput()
   const wire: string[] = []
   const said: string[] = []
@@ -62,6 +64,7 @@ async function serving({ interactive = true, language = 'de' } = {}) {
                 agentDoorHost: () => door.host,
                 clientTokenFile: () => memoryClientTokenFile(),
                 eventJournal: () => journal,
+                grantJournalFile: () => grants,
                 canonicalPath: async (path) => realpathSync.native(path),
                 files: environmentFiles
               },
@@ -113,13 +116,13 @@ async function serving({ interactive = true, language = 'de' } = {}) {
     const last = page.send.mock.calls.findLast(([name]) => name === 'agent-access.changed')?.[1]
     return (last as WindowAccess | undefined)?.requests ?? []
   }
-  const window = async (channel: 'grant' | 'decline', input: object) => {
+  const window = async (channel: 'grant' | 'decline' | 'set-pre-grant', input: object) => {
     const answer = await shell.invoke(`agent-access.${channel}`, page, input)
     await settle()
     return answer
   }
   return {
-    ...{ cli, call, create, door, journal, keyboard, wire, said, window, card },
+    ...{ cli, call, create, door, journal, grants, keyboard, wire, said, window, card },
     toCore: (line: string) => toCore(line),
     text: () => said.join('')
   }
@@ -294,4 +297,82 @@ it.each([
   toCore(line)
   expect(wire).toHaveLength(before)
   expect(await call(token)).toBe('access-pending')
+})
+
+/** Nur die Zeilen über Stufen, ohne Nummer, Zeit, Halter und Ordner. */
+const levelLines = ({ entries }: ReturnType<typeof memoryGrantJournalFile>) =>
+  entries.flatMap(({ seq: _seq, at: _at, ...fact }) => {
+    if (!('level' in fact)) return []
+    const { holder: _holder, environment: _environment, ...line } = fact
+    return [line]
+  })
+
+it('Erteilen und Ablehnen stehen mit dem Weg „terminal“ im Journal der Erteilungen (agenten-zugriff/45)', async () => {
+  const { call, create, grants, keyboard } = await serving()
+  await call(await create('Eins'))
+  keyboard.type('15m')
+  await call(await create('Zwei'))
+  keyboard.type('nein')
+  const granted = { level: 'see', term: 'app', way: 'cli-create', kind: 'granted' }
+  expect(levelLines(grants)).toEqual([
+    granted,
+    { kind: 'raised', level: 'control', before: 'see', term: '15m', way: 'terminal' },
+    granted,
+    { kind: 'declined', level: 'control', way: 'terminal' }
+  ])
+  expect(grants.entries.at(-1)).toMatchObject({ environment: run.project })
+})
+
+it.each([
+  ['de', 'Nichts erteilt, Journal der Erteilungen nicht beschreibbar\n', '15m', 'Zugriff erteilt\n'],
+  ['en', 'Nothing granted, journal of access grants cannot be written\n', '15m', 'Access granted\n']
+])('ohne Zeile im Journal erteilt auch das Terminal nichts, und die Frage steht wieder da (%s)', async (...row) => {
+  const [language, refused, word, granted] = row
+  const { call, create, said, keyboard, grants, wire, card } = await serving({ language })
+  const token = await create('Skript')
+  await call(token)
+  const [asked] = said
+  grants.failWrites = true
+  keyboard.type(word)
+  await settle()
+  expect(JSON.parse(wire.at(-1) ?? '')).toEqual({ event: 'access-answered', request: 1, outcome: 'not-recorded' })
+  expect(said.slice(1)).toEqual([refused, asked])
+  expect(card()).toHaveLength(1)
+  expect(await call(token)).toBe('access-pending')
+  grants.failWrites = false
+  keyboard.type(word)
+  expect(said.at(-1)).toBe(granted)
+  expect(await call(token)).toBe('ok')
+})
+
+it('nach einer gescheiterten Erteilung schließt das Fenster die Frage am Terminal wie sonst', async () => {
+  const { call, create, said, keyboard, grants, window, card } = await serving()
+  const token = await create('Skript')
+  await call(token)
+  grants.failWrites = true
+  keyboard.type('kern')
+  await settle()
+  grants.failWrites = false
+  const [{ holder }] = card() as [WindowAccess['requests'][number]]
+  expect(await window('grant', { holder, level: 'control', duration: '15m' })).toEqual({ ok: true })
+  expect(said.at(-1)).toBe('Anfrage nicht mehr offen\n')
+  expect(keyboard.reads()).toBe(false)
+  expect(await call(token)).toBe('ok')
+})
+
+it('steht der Zugriff in den Einstellungen auf „Aus“, erteilt das Terminal nichts; ablehnen geht (E262)', async () => {
+  const { call, create, said, keyboard, grants, window, card } = await serving()
+  const token = await create('Skript')
+  await call(token)
+  const [{ holder }] = card() as [WindowAccess['requests'][number]]
+  await window('set-pre-grant', { holder, level: 'off' })
+  const before = levelLines(grants).length
+  keyboard.type('kern')
+  await settle()
+  expect(said.slice(1)).toEqual(['Zugriff steht in den Einstellungen auf „Aus“, nichts geändert\n', said[0]])
+  expect(levelLines(grants)).toHaveLength(before)
+  expect(await call(token)).toBe('access-pending')
+  keyboard.type('nein')
+  expect(said.at(-1)).toBe('Zugriff abgelehnt\n')
+  expect(await call(token)).toBe('no-access')
 })

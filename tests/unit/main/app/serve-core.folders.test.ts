@@ -12,6 +12,7 @@ import { doorRequest, doorTokenRequest } from '@src/shared/agent-api/door-frames
 import { absolutePath } from '@src/shared/brands'
 import { memoryAgentDoor } from '@tests/fakes/agent-door'
 import { memoryClientTokenFile } from '@tests/fakes/client-tokens'
+import { memoryGrantJournalFile } from '@tests/fakes/grant-journal'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { fakeShell, parts, run, settle, useComposeFolder } from './compose-fakes'
 
@@ -32,6 +33,7 @@ async function served({ clients: named = [] as string[], folders = [] as string[
     if ('reason' in created) throw new Error(created.reason)
     tokens[name] = created.token
   }
+  const grants = memoryGrantJournalFile()
   const door = memoryAgentDoor()
   const said: string[] = []
   const app = serveCore(
@@ -39,6 +41,7 @@ async function served({ clients: named = [] as string[], folders = [] as string[
       ...parts(),
       agentDoorHost: () => door.host,
       clientTokenFile: () => clientTokenFile,
+      grantJournalFile: () => grants,
       canonicalPath: async (path) => realpathSync.native(path),
       files: { ...memoryFiles({}), folderAt: async (path) => statSync(path).isDirectory() }
     },
@@ -66,7 +69,7 @@ async function served({ clients: named = [] as string[], folders = [] as string[
       ...(result?.environments && { open: result.environments })
     }
   }
-  return { ask, clients, door, pathOf, said, tokens }
+  return { app, ask, clients, door, grants, pathOf, said, tokens }
 }
 
 describe('Umgebungen ohne Fenster (agenten-zugriff/47)', () => {
@@ -118,5 +121,33 @@ describe('Umgebungen ohne Fenster (agenten-zugriff/47)', () => {
     expect(await ask('b', 'core', 'status')).toMatchObject({ ok: false, reason: 'no-caller' })
     const recent = join(run.folder, 'environments.json')
     expect(existsSync(recent) ? readFileSync(recent, 'utf8') : '').not.toContain(run.folder)
+  })
+})
+
+describe('das Journal der Erteilungen ohne Fenster (agenten-zugriff/45)', () => {
+  it('jede Stufe steht mit ihrem Ordner darin, und ihr Ende mit dem Widerruf und dem Kern; das Öffnen erteilt nichts', async () => {
+    const { app, ask, clients, door, grants, pathOf } = await served({ clients: ['a', 'b'], folders: ['a'] })
+    const line = (kind: string, name: string, way: string) => ({ kind, environment: pathOf(name), level: 'see', way })
+    const given = [line('granted', 'a', 'cli-grant'), line('granted', 'b', 'cli-grant')]
+    expect(grants.entries).toMatchObject([{ kind: 'began' }, ...given])
+    // Beide Ordner sind jetzt ohne Fenster offen; das ist keine Stufe.
+    for (const name of ['a', 'b']) expect(await ask(name, 'core', 'status')).toMatchObject({ ok: true })
+    expect(grants.entries).toHaveLength(3)
+    const gone = clients.list().find(({ name }) => name === 'b')
+    await door.client.ask(doorTokenRequest({ revoke: { client: gone!.clientId } }))
+    app.dispose()
+    expect(grants.entries.slice(3)).toMatchObject([
+      line('ended', 'b', 'token-revoked'),
+      { kind: 'token-revoked', environment: pathOf('b'), way: 'cli-revoke' },
+      line('ended', 'a', 'core-ended')
+    ])
+  })
+
+  it('ein zweiter Start, der die Instanz nicht bekommt, öffnet das Journal nicht', () => {
+    const grantJournalFile = vi.fn(() => memoryGrantJournalFile())
+    const channel = { onLine: () => {}, onEnd: () => {}, onSignal: () => {}, say: () => {} }
+    const app = serveCore({ ...parts(), grantJournalFile }, fakeShell({ single: false }).shell, channel)
+    onTestFinished(() => app.dispose())
+    expect(grantJournalFile).not.toHaveBeenCalled()
   })
 })
