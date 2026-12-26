@@ -7,7 +7,6 @@ export const remoteGroups = {
   rest: 'Ohne Gruppe',
   of: (title: string): string => `Gruppe: ${title}`,
   edit: (name: string): string => `Gruppe bearbeiten: ${name}`,
-  save: 'Speichern',
   remove: 'Löschen',
   ask: (name: string): string => `Gruppe „${name}“ löschen?`,
   reason: {

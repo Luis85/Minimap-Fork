@@ -7,7 +7,6 @@ export const remoteGroups: typeof German = {
   rest: 'No group',
   of: (title: string): string => `Group: ${title}`,
   edit: (name: string): string => `Edit group: ${name}`,
-  save: 'Save',
   remove: 'Delete',
   ask: (name: string): string => `Delete group “${name}”?`,
   reason: {

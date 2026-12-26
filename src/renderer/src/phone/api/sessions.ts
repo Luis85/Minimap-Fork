@@ -34,6 +34,7 @@ export type Delivery =
   | 'command'
   | 'handed'
   | 'no-file'
+  | 'no-name'
 
 export function read<T>(schema: v.GenericSchema<unknown, T>, answer: Answer): T | Unread {
   if ('reason' in answer) return answer

@@ -163,6 +163,7 @@ export function useSession(id: string, gone: () => void, following: () => boolea
     allowAll: (on: boolean) => answer((target) => sendAction(send, { ...target, decision: 'allow-all', on })),
     wake: (on: { file: string; text: string } | undefined) =>
       deliver((target) => sendAction(send, { ...target, decision: 'wake', ...(on && { on }) })),
+    rename: (name: string) => deliver((target) => sendAction(send, { ...target, decision: 'rename', name })),
     withdraw: (message: string) => deliver((target) => sendAction(send, { ...target, decision: 'withdraw', message })),
     goOn: () => deliver((target) => sendAction(send, { ...target, decision: 'go-on' })),
     interrupt: (runId: string) => deliver((target) => sendAction(send, { ...target, decision: 'interrupt', runId })),

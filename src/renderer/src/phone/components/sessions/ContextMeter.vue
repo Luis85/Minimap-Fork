@@ -9,7 +9,7 @@ import { useRemoteText } from '../../composables/use-remote-text'
 const props = defineProps<{
   /** Fehlt, solange ihn niemand misst; der Weg ins Archiv bleibt. */
   context: RemoteContext | undefined
-  /** Dahinter lässt sich der Chat archivieren. */
+  /** Dahinter lässt sich der Chat umbenennen und archivieren. */
   archives?: boolean
   /** Nur der Kreis, wo der Kopf den Platz braucht. */
   short?: boolean
@@ -21,7 +21,7 @@ const messages = useMessages()
 const percent = computed(() => props.context && fractionPercent(props.context.fraction))
 const label = computed(() => {
   const usage = [messages.value.nativeOptions.usage, percent.value].filter(Boolean).join(' ')
-  return props.archives ? `${usage}, ${t.value.tree.archive(0)}` : usage
+  return props.archives ? [usage, t.value.rename, t.value.tree.archive(0)].join(', ') : usage
 })
 const button = useTemplateRef('button')
 // Der Knopf zum Schließen ist fort; ohne das begänne die Tastatur wieder oben auf der Seite.

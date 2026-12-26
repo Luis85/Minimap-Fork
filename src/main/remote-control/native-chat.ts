@@ -75,6 +75,11 @@ export function nativeAccess(
   const writable = () => status() === 'free' || (working() && steers())
   /** Der Anbieter nimmt im Lauf nichts an: Die Nachricht wartet hier auf sein Ende. */
   const queues = () => working() && !steers()
+  function rename(wanted: string): RemoteReceipt {
+    const name = wanted.replace(/\s+/gu, ' ').trim()
+    if (!name) return { reason: 'no-name' }
+    return receipt(sessions.overview.rename(item.entry.environment, item.snapshot.sessionId, name))
+  }
   return {
     async read(): Promise<RemoteView | undefined> {
       const { idea, cwd } = item.entry
@@ -110,6 +115,7 @@ export function nativeAccess(
       if (!current()) return { reason: 'gone' }
       // Eine Einstellung des Chats, keine Antwort: Sie hängt nicht am gezeigten Stand.
       if (input.decision === 'archive') return receipt(await archiveTree(sessions, item))
+      if (input.decision === 'rename') return rename(input.name)
       if (input.decision === 'withdraw') return waiting.withdraw(item, input.message)
       if (input.decision === 'go-on') return waiting.goOn(item)
       if (input.decision === 'wake') return wakes.set(item, input)

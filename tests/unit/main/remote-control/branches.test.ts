@@ -183,6 +183,23 @@ it('führt Zweige zu einer Idee zusammen und nennt Gemeinsames nur einmal', asyn
   expect(sessions.overview.list(root).sessions.filter(({ archived }) => archived)).toHaveLength(3)
 })
 
+it('benennt nur diesen einen Chat des Gesprächs um, auch während er arbeitet, nie auf einen leeren Namen', async () => {
+  const { begin, chat, from, sessions, talk } = await share()
+  const idea = await talk('Export bauen', 'Gut.')
+  const branch = await begin(from(idea, 'Und DATEV?'))
+  expect(branch.status).toBe('running')
+  const rename = (name: string, allowed = true) =>
+    chat.act({ id: branch.id, sequence: 0, decision: 'rename', name }, () => allowed)
+  const titles = async () => Object.fromEntries((await chat.list()).map(({ id, title }) => [id, title]))
+  const before = await titles()
+  expect(await rename('  ')).toEqual({ reason: 'no-name' })
+  expect(await rename('DATEV', false)).toEqual({ reason: 'gone' })
+  expect(await titles()).toEqual(before)
+  expect(await rename('  DATEV  Export ')).toEqual({ value: true })
+  expect(await titles()).toEqual({ ...before, [branch.id]: 'DATEV Export' })
+  expect(sessions.overview.list(root).sessions.map(({ title }) => title)).toContain('DATEV Export')
+})
+
 it('nimmt keine Zweige aus einem anderen Projekt, ohne Stelle oder mit einem falschen Ort', async () => {
   const { attempt, chat, talk } = await share()
   const idea = await talk('Export bauen', 'Gut.')

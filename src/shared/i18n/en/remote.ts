@@ -109,13 +109,17 @@ export const remote = {
     unsuited: 'The session does not accept this right now.',
     command: 'This session reads the first character as a command. Start the prompt with a word.',
     handed: 'Autopilot is working on it.',
-    'no-file': 'Not a text file in the project.'
+    'no-file': 'Not a text file in the project.',
+    'no-name': 'The name is missing.'
   },
   working: 'Working',
   sending: 'Sending',
   images: remoteImages,
   /** Projekte wählen und am Rechner öffnen (remote-control/83). */
   projects: remoteProjects,
+  save: 'Save',
+  rename: 'Rename',
+  chatName: 'Chat name',
   chats: remoteChats,
   groups: remoteGroups,
   /** Unten kam etwas dazu, während man weiter oben liest. */

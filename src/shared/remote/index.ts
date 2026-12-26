@@ -10,6 +10,7 @@ import { remoteFiles, remoteImages } from './images'
 import { remotePublication } from './publish'
 import { remotePull } from './pulls'
 import { sessionHistorySchema } from '../contract/session-history'
+import { MAX_NAME } from '../contract/values'
 import { sessionStatuses } from '../session'
 import { handoverParts } from '../sessions/session-handover'
 
@@ -165,6 +166,8 @@ export const remoteAction = v.variant('decision', [
   v.strictObject({ ...target, decision: v.literal('go-on') }),
   /** Weckt einen nativen Chat, sobald sich die Datei seines Projekts ändert, mit diesem festen Text; ohne `on` nicht mehr. */
   v.strictObject({ ...target, decision: v.literal('wake'), on: v.optional(v.strictObject({ file: wakeFile, text })) }),
+  /** Gibt genau diesem nativen Chat einen anderen Namen, auch während er arbeitet (remote-control/204). */
+  v.strictObject({ ...target, decision: v.literal('rename'), name: v.pipe(v.string(), v.maxLength(MAX_NAME)) }),
   /** Legt den Chat mit seinen Zweigen am Rechner ins Archiv (remote-control/67). */
   v.strictObject({ ...target, decision: v.literal('archive') }),
   /** Macht die Session zum Favoriten oder nimmt es zurück; hängt nicht am gezeigten Stand (remote-control/96). */
@@ -195,9 +198,21 @@ export type RemoteSessionAction = Exclude<RemoteAction, { decision: 'favorite' }
  * jemand anderes etwas ein. `unsuited`: So etwas nimmt die Session gerade nicht an. `command`: So, wie der
  * Auftrag beginnt, läse der Anbieter ihn als Befehl. `handed`: Der Autopilot arbeitet in ihrem Pull Request. `failed`: Beim Übergeben scheiterte es.
  * `no-file`: Die Datei, bei der er geweckt werden soll, fehlt im Projekt oder ist kein Text.
+ * `no-name`: Der neue Name ist leer.
  */
 export const remoteRefused = v.object({
-  reason: v.picklist(['gone', 'closed', 'changed', 'busy', 'unsuited', 'command', 'handed', 'failed', 'no-file'])
+  reason: v.picklist([
+    'gone',
+    'closed',
+    'changed',
+    'busy',
+    'unsuited',
+    'command',
+    'handed',
+    'failed',
+    'no-file',
+    'no-name'
+  ])
 })
 export type RemoteInputRefusal = v.InferOutput<typeof remoteRefused>['reason']
 export type RemoteReceipt = { value: true } | { reason: RemoteInputRefusal }

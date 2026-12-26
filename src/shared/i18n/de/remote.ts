@@ -113,13 +113,18 @@ export const remote = {
     unsuited: 'Das nimmt die Session gerade nicht an.',
     command: 'Das erste Zeichen gilt in dieser Session als Befehl. Beginne den Auftrag mit einem Wort.',
     handed: 'Der Autopilot arbeitet daran.',
-    'no-file': 'Keine Textdatei im Projekt.'
+    'no-file': 'Keine Textdatei im Projekt.',
+    'no-name': 'Der Name fehlt.'
   },
   working: 'Arbeitet',
   sending: 'Wird gesendet',
   images: remoteImages,
   /** Projekte wählen und am Rechner öffnen (remote-control/83). */
   projects: remoteProjects,
+  save: 'Speichern',
+  rename: 'Umbenennen',
+  /** Vor dem Feld mit dem Namen eines Chats. */
+  chatName: 'Name des Chats',
   chats: remoteChats,
   groups: remoteGroups,
   /** Unten kam etwas dazu, während man weiter oben liest. */

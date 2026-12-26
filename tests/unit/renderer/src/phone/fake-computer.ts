@@ -155,6 +155,7 @@ export function fakeComputer() {
     return found(answer, 403)
   }
   function mark(action: RemoteAction): void {
+    if (action.decision === 'rename') rows.find(({ id }) => id === action.id)!.title = action.name
     if (action.decision !== 'favorite') return
     const row = rows.find(({ id }) => id === action.id)
     if (row && action.on) row.favorite = true

@@ -45,3 +45,4 @@ Vom Nutzer am 26.12.2026: „es fehlen werkzeuge für mensch und agent um eine s
 
 - 26.12.2026, Feedback: Annahmen: Es gilt zuerst nur für native Chats, weil das Umbenennen einer Terminal-Session in ihr Terminal tippt. Das Recht ist dasselbe wie bei Favoriten.
 - 26.12.2026, Projektleitung: angenommen, samt Annahmen. Der Wunsch des Nutzers vom 26.12.2026 geht der älteren Liste für Geräte (E148) vor. Beim Abgleich mit #369 dort und in agenten-zugriff/49 nachziehen.
+- 26.12.2026, Umsetzung: gebaut. „Umbenennen“ steht im unteren Rand des geöffneten Chats, neben Wecken und Archivieren (Antippen des Kontexts oben rechts). In agenten-zugriff/49 und E148 ist `sessions.rename` für Geräte noch nachzuziehen, wie vermerkt beim Abgleich mit #369.
