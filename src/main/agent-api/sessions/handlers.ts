@@ -13,7 +13,7 @@ import type { Disposable } from '../../ports/disposable'
 import { callerScope, type OperationHandler, type StreamHandler } from '../gate'
 
 export interface SessionReaders {
-  native?(): import('../../sessions').NativeSessions
+  native?(): import('../../ports/session-turns').SessionTurns
   files?: Pick<import('../../ports/environment-files').EnvironmentFiles, 'dataFolder' | 'readText'>
   lookup?(root: AbsolutePath, id: SessionId): Promise<SessionRecord | undefined>
   hidden?(): Promise<ReadonlySet<SessionId>>

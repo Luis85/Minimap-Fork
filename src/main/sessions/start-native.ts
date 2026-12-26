@@ -24,13 +24,6 @@ interface NativeStartOptions {
   attended?: boolean
 }
 
-/** Nur im Hauptprozess: der geprüfte Entwurf und der Blick des aufrufenden Fensters. */
-export interface WindowTurn {
-  draft: NativeDraft
-  options: NativeStartOptions
-  reply?: Awaited<ReturnType<typeof startNative>>
-}
-
 export async function startNative(
   item: Item,
   input: NativeDraft,

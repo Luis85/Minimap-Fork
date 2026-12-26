@@ -18,6 +18,9 @@ import type { EnvironmentFiles } from '../ports/environment-files'
 import type { NativeFolders } from '../ports/native-folders'
 import type { NativeHistory } from '../ports/native-history'
 import type { HistoryQuery, HistoryPage } from '../../shared/sessions/provider-history'
+import { availableDecisions } from './native-recovery'
+import { fileContent } from './native-context'
+import { startNative } from './start-native'
 import { nativeOverview } from './native-overview'
 import { nativeArchive } from './native-archive'
 import { nativeFolderWork } from './native-folder-work'
@@ -370,6 +373,16 @@ export function createNativeSessions(
   }
   return {
     name: 'native.stop',
+    availableDecisions,
+    fileContent,
+    async sendTurn(
+      root: AbsolutePath,
+      draft: Parameters<typeof startNative>[1],
+      options: Parameters<typeof startNative>[2]
+    ) {
+      const found = find(root, draft.sessionId)
+      return 'reason' in found ? found : startNative(found.value, draft, options)
+    },
     observe: observers.observe,
     review: independentReview(
       providerFor,

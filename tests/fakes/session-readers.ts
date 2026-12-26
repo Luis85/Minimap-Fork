@@ -33,6 +33,8 @@ export function sessionReaders(environment: AbsolutePath) {
     features: { interrupt: 'confirmed', steer: 'confirmed' }
   }
   const native = {
+    sendTurn: accept,
+    availableDecisions: () => ['deny'],
     overview: { list: () => ({ revision: 1, sessions: [{ id: snapshot.sessionId, kind: 'native' }] }) },
     find: () => ({
       value: {
