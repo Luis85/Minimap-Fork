@@ -113,15 +113,6 @@ it('lässt eine fremde Änderung, eine gelöschte Akte und den alten Stand bei e
   }
 })
 
-it('läuft nach einem Abbruch vor dem Ersetzen wieder, und die Akte ist ganz', async () => {
-  writeFileSync(file, original)
-  expect((await idea({ at: 'rename', kill: true }).ran).status).not.toBe(0)
-  expect(readFileSync(file, 'utf8')).toBe(original)
-  const set = await start(RECORD_SCRIPT, ['--set', '--id', id, '--stage', 'design', '--dir', root]).ran
-  expect(set).toMatchObject({ status: 0, stderr: '' })
-  expect(readdirSync(folder)).toHaveLength(1)
-})
-
 it('fügt seine Zeilen unter dem Kopf an, auch wenn ein Kommentar darin wie eine Überschrift aussieht', async () => {
   const lines = '# Hinweis\n## Änderungen\n## Tickets\n## Kommentare'
   const text = original.replace(/^schema_version: .*$/m, `$&\n${lines}`).replace(/^title: .*$/m, '$& # am Titel')
@@ -131,6 +122,15 @@ it('fügt seine Zeilen unter dem Kopf an, auch wenn ein Kommentar darin wie eine
   const headOf = (one: string) => one.slice(0, one.indexOf('\n---\n'))
   expect(headOf(after)).toBe(headOf(text))
   expect(after.slice(headOf(after).length)).toContain(TICKET)
+})
+
+it('läuft nach einem Abbruch vor dem Ersetzen wieder, und die Akte ist ganz', async () => {
+  writeFileSync(file, original)
+  expect((await idea({ at: 'rename', kill: true }).ran).status).not.toBe(0)
+  expect(readFileSync(file, 'utf8')).toBe(original)
+  const set = await start(RECORD_SCRIPT, ['--set', '--id', id, '--stage', 'design', '--dir', root]).ran
+  expect(set).toMatchObject({ status: 0, stderr: '' })
+  expect(readdirSync(folder)).toHaveLength(1)
 })
 
 it('legt neben einer beschädigten Akte für denselben Branch keine zweite an (E295)', async () => {
