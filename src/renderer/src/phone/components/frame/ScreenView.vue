@@ -3,13 +3,17 @@
  * Der Aufbau jeder Ansicht (remote-control/75): oben der Kopf, unten der Fuß, dazwischen der Inhalt. Der Inhalt bekommt,
  * was übrig bleibt; was darin rollt, ist ein `ScreenContent`. Schwebendes richtet sich an ihm aus.
  */
+import { useTemplateRef } from 'vue'
+import { provideReading } from '../../composables/use-reading'
+
 defineSlots<{ header?(): unknown; default(): unknown; footer?(): unknown }>()
+provideReading(useTemplateRef('content'))
 </script>
 
 <template>
   <section class="screen">
     <slot name="header" />
-    <div class="content"><slot /></div>
+    <div ref="content" class="content"><slot /></div>
     <div class="footer"><slot name="footer" /></div>
   </section>
 </template>
@@ -31,6 +35,7 @@ defineSlots<{ header?(): unknown; default(): unknown; footer?(): unknown }>()
 
 .content {
   position: relative;
+  outline: none;
 }
 
 /* Reicht die Höhe nicht (quer, neben der Tastatur), gibt auch der Fuß nach. */

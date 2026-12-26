@@ -107,7 +107,8 @@ export function useChatScroll({ atEnd, view, history, requestKey, sending }: Sho
   })
   watch(sending, async (message) => {
     if (!message) return
-    atEnd.value = true
+    // Wer weiter oben liest, behält seine Stelle (remote-control/202); der Weg nach unten steht dann da.
+    if (!atEnd.value) return void (unseen.value = true)
     await nextTick()
     toEnd()
   })

@@ -1,11 +1,17 @@
 <script setup lang="ts">
 /** „Abzweigen“ neben „Senden“: Die Nachricht beginnt einen eigenen Chat, auch während der Agent hier arbeitet. */
 import { Split } from '@lucide/vue'
+import { useReading } from '../../composables/use-reading'
 import { useRemoteText } from '../../composables/use-remote-text'
 
 defineProps<{ disabled: boolean }>()
-defineEmits<{ branch: [] }>()
+const emit = defineEmits<{ branch: [] }>()
 const t = useRemoteText()
+const read = useReading()
+function branch(): void {
+  emit('branch')
+  read()
+}
 </script>
 
 <template>
@@ -16,7 +22,7 @@ const t = useRemoteText()
     :title="t.branchSend"
     :disabled="disabled"
     @mousedown.prevent
-    @click="$emit('branch')"
+    @click="branch"
   >
     <Split aria-hidden="true" />
   </button>

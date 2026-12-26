@@ -4,7 +4,7 @@ Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
 **Gelesen bis:** `projektleitung.md` vom 26.12.2026 (Feedback bis FB-010)
 
-**In Arbeit:** 202
+**In Arbeit:** 206
 
 ## Ausfall am 26.12.2026, 15:53 bis 16:15 Uhr
 
@@ -14,6 +14,7 @@ Ein Testlauf der Umsetzung brauchte den Speicher auf, und der Kernel beendete di
 
 | Ticket | Stand | Neustart nötig |
 | --- | --- | --- |
+| 202 | gebaut, wartet auf die CI | ja |
 | 207 | gebaut, wartet auf die CI | ja |
 | 205 | gebaut, wartet auf die CI | ja |
 | 123 | gebaut, wartet auf die CI | ja, und die Handyseite einmal von Hand neu laden |
