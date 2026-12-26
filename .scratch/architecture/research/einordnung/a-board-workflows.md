@@ -264,3 +264,18 @@ Stand: 26. Dezember 2026 (workflow-board/73). Einordnung und Stufe jeder Zeile s
 | `workflows.skillState` | `workflows.skill-state` | Ohne veröffentlichte Fassung ein Wert (`name: null` mit `removable`), kein Grund. Ohne offene Umgebung antwortet das Tor mit `environment-not-open`; `folder-not-open` sagt nur noch das Fenster. |
 
 `outside` heißt für Aufrufer `outside-scope`. Meint eine Ablehnung die genannte Datei, sagt es ihre Einzelheit `path: "/file"`.
+
+## Nachtrag: Umzug der Gruppe B9 mit `workflow-runs.stack`
+
+Stand: 26. Dezember 2026 (workflow-board/88). Einordnung und Stufe jeder Zeile stimmen am Dienst: lesend mit `see`. `workflow-runs.stack` kam mit #333 und stand noch in keiner Zeile.
+
+| Eintrag | Operation | Antwortform | Was abweicht |
+| --- | --- | --- | --- |
+| `workflowRuns.list` | `workflows.watch-runs` | Strom | Eine Änderung nennt nur neue und geänderte Läufe. `run` engt auf einen Lauf ein, denn ein langes Journal passt nicht in eine Antwort. Ist es nicht lesbar, sagt es `problem` im Stand. |
+| `workflowRuns.triggers` | `workflows.watch-triggers` | Strom | `problem` ebenso. |
+| `workflowRuns.stack` mit `workflowRuns.stackChanged` | `workflows.watch-stack` | Strom | Das Fenster sieht alle offenen Ordner, jeder andere Aufrufer nur seinen. |
+| `workflowRuns.basis` | `workflows.run-basis` | Ergebnis | – |
+| `workflowRuns.agents` | `workflows.startable-agents` | Ergebnis | – |
+| `workflowRuns.preview` | `workflows.effect-plan` | Ergebnis | Der Grund nennt den aufgerufenen Workflow nicht, an dem es liegt; die Oberfläche zeigte ihn nie. |
+
+`workflowRuns.changed` bleibt für das Fenster: Es liest nach der Revision neu, mit dem Stand derselben Ströme.

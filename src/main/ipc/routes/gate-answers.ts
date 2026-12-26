@@ -5,11 +5,11 @@
  * vorher ein Wurf der Route.
  */
 import * as v from 'valibot'
-import type { AgentCall } from '../../../shared/agent-api/define-operation'
+import type { AgentCall, AgentStream } from '../../../shared/agent-api/define-operation'
 import { operationRequest } from '../../../shared/contract/operation-request'
 import { Failed } from '../../../shared/failure'
 import type { WindowConnection } from '../../ports/connection'
-import { askAsWindow, askGate, type AgentOperationParts } from './agent-operations'
+import { askAsWindow, askGate, snapshotAsWindow, type AgentOperationParts } from './agent-operations'
 
 /** Ein eigener Grund; hat die Operation keinen, bleibt nur der Wert. */
 type OwnReason<Op extends AgentCall> = [keyof Op['reasons'] & string] extends [never]
@@ -48,5 +48,17 @@ export function askWithField<Op extends AgentCall>(parts: AgentOperationParts, o
     const read = v.safeParse(operation.output, answer.value)
     if (read.success) return read.output
     throw new Failed('unexpected', 'operation-failed')
+  }
+}
+
+/**
+ * Der Stand eines Stroms für einen Eintrag, der ihn mit einer Anfrage liest (workflow-board/88): das erste Element, danach
+ * ist er abbestellt. Ein Grund lehnt die Anfrage ab.
+ */
+export function askSnapshot<Op extends AgentStream>(parts: AgentOperationParts, operation: Op) {
+  return async (input: v.InferInput<Op['input']>, sender: WindowConnection): Promise<v.InferOutput<Op['snapshot']>> => {
+    const answer = await snapshotAsWindow(parts, operation.id, input, sender)
+    if ('reason' in answer) throw new Failed('unexpected', answer.reason)
+    return answer.snapshot as v.InferOutput<Op['snapshot']>
   }
 }

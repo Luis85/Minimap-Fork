@@ -12,7 +12,8 @@ import type {
   CatchUp,
   CalledWorkflow
 } from '../../../shared/contract/workflow-runs'
-import { followValue } from '../../../shared/contract/follow-value'
+import type { workflowsWatchStack } from '../../../shared/agent-api/operations/read-the-workflow-runs'
+import { followStream } from '../app/follow-stream'
 import type { StackView } from '../../../shared/workflows/autopilots/stack-view'
 import type { EffectPlan } from '../../../shared/workflows/effects'
 import type { RepeatInput, BackgroundStatus } from '../../../shared/workflow/repeat-check'
@@ -79,7 +80,16 @@ export const useWorkflowRunsStore = defineStore('workflow-runs', () => {
     void refresh()
     return [
       unsubscribe,
-      followValue(api.workflowRuns.onStackChanged, api.workflowRuns.stack, (view) => (stack.value = view))
+      followStream<typeof workflowsWatchStack>(
+        'workflows.watch-stack',
+        {},
+        {
+          snapshot: (view) => (stack.value = view),
+          change: (view) => (stack.value = view),
+          // Der letzte Stapel bleibt stehen, bis der Strom wieder da ist.
+          failed: () => undefined
+        }
+      )
     ]
   })
   async function perform<T extends object>(request: () => Promise<T>) {

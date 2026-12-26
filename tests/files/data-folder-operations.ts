@@ -17,6 +17,7 @@ import type { EnvironmentFiles } from '../../src/main/ports/environment-files'
 import { createEcsModel } from '../../src/main/studio'
 import { createAutopilotProposals, createWorkflowLibrary } from '../../src/main/workflows'
 import { boardRows, TICKET, TICKET_TEXT } from './data-folder-board'
+import { workflowRunRows } from './data-folder-workflow-runs'
 import { workflowRows } from './data-folder-workflows'
 import { catalogue } from './data-folder-catalogue'
 import { holderOf, type Caller } from '../../src/shared/agent-api/caller'
@@ -40,7 +41,8 @@ import { fakeViewWindows } from '../fakes/views'
 import { fakeWindowCapture } from '../fakes/window-capture'
 import { workflowStores } from '../fakes/workflow-profile'
 import { SECRET_NAME, SECRET_TEXT, type DataFolderWorld } from './data-folder-world'
-import { servicesOver } from '../fakes/agent-board'
+import { boardParts, boardServicesOver, servicesOf } from '../fakes/agent-board'
+import { runServiceOver } from '../support/run-services'
 import { firstOf } from '../support/stream-reader'
 import { isStream } from '../../src/shared/agent-api/define-operation'
 import { codex, ownAgent } from '../support/agent-api-example'
@@ -107,7 +109,7 @@ export function gateOver({ environment, files }: GateWorld, more: Partial<AgentA
         { holder: holderOf(codex), environment, level: 'control', state: 'granted', until: 'app' }
       ]),
       catalog: { available: () => KERNEL_OPERATIONS },
-      services: servicesOver(files),
+      services: servicesOf({ ...boardServicesOver(boardParts(files)), ...runServiceOver(files) }),
       grants: createGrantJournal({
         file: memoryGrantJournalFile(),
         now: () => 1_000,
@@ -297,6 +299,7 @@ export const KERNEL_ROWS: Readonly<Record<string, OperationRow>> = {
   ),
   ...boardRows((world, more) => gateOver(world, more)),
   ...workflowRows((world) => gateOver(world)),
+  ...workflowRunRows((world, more) => gateOver(world, more)),
   'core.status': none(),
   'catalog.list': none(),
   'catalog.describe': none({ operation: 'view.show' }),

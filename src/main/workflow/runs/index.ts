@@ -7,6 +7,7 @@
  * Gebaut wird er mit den Routen (`ipc/routes/all.ts`), weil Ausführer, Eingreifer und der Katalog der Ereignisse erst dort
  * vollständig sind; dem Auflöser gibt ihn `connectWorkflowRuns`.
  */
+import { isOwner } from '../../../shared/agent-api/caller'
 import type { AbsolutePath, EventId } from '../../../shared/brands'
 import { workflowRuns } from '../../../shared/contract/workflow-runs'
 import { poll } from '../../../shared/util/follow'
@@ -21,6 +22,8 @@ import { createFastlane, runningInJournal } from '../../workflows'
 import { createBackgroundChecks } from '../background-checks'
 import { workflowConfigOf } from '../follow'
 import { boardWithoutWindow } from './board-source'
+import { createRunFeeds } from './feeds'
+import { librarySeenBy } from './library-seen'
 import { laneSeat, runMonitor, type RunMonitor, type RunSurroundings } from './monitor'
 import { currentReview, reviewedHead } from './review'
 import type { RunParts } from './run-parts'
@@ -179,44 +182,59 @@ export function createEnvironmentRuns(parts: RunParts) {
     }
   }
 
+  /** Die Arbeit aller offenen Umgebungen für den Stapel (workflows/90); `onTick`: Er kann jetzt anders sein. */
+  const stack = {
+    overview: () => fastlane.overview(),
+    onTick(tell: () => void): Disposable {
+      ticked.add(tell)
+      return { dispose: () => void ticked.delete(tell) }
+    }
+  }
+
   /** Der Dienst einer Umgebung; der Auflöser hält je Umgebung einen. */
   function create(environment: AbsolutePath): SharedService<WorkflowRuns> {
     const listeners = new Set<(change: RunsChange) => void>()
     const running = run(environment, listeners)
     const { monitor } = running
     live.set(environment, running)
-    const runs: WorkflowRuns = {
-      async list() {
+    const shared = {
+      async list(): ReturnType<WorkflowRuns['list']> {
         await monitor.ready
         const result = monitor.list()
         const background = checks.status(environment)
         return 'items' in result && background.length ? { ...result, background } : result
       },
-      basis: monitor.basis,
       agents: () => parts.workflowActors?.agents?.(environment) ?? [],
-      preview: monitor.preview,
       start: monitor.start,
       control: monitor.control,
-      repeat: (input) => repeat(environment, input),
+      repeat: (input: RepeatInput) => repeat(environment, input),
       testService: monitor.testService,
-      revoke: async (file) => monitor.revoke(file),
+      revoke: async (file: string) => monitor.revoke(file),
       saveSecret: monitor.saveSecret,
       triggers: async () => monitor.triggers.status(),
       activate: monitor.triggers.activate,
       deactivate: monitor.triggers.deactivate,
       catchUp: monitor.triggers.catchUp,
-      watch(changed) {
+      watch(changed: (change: RunsChange) => void): Disposable {
         listeners.add(changed)
         return { dispose: () => void listeners.delete(changed) }
       }
     }
+    const feeds = createRunFeeds({ ...shared, ...stack, registry, environment, log: parts.log })
     return {
-      for() {
+      for(caller) {
         running.begin()
-        return runs
+        return {
+          ...shared,
+          ...librarySeenBy(parts.files, caller, environment, monitor),
+          followRuns: feeds.runs,
+          followTriggers: feeds.triggers,
+          followStack: () => feeds.stack(isOwner(caller))
+        }
       },
       dispose() {
         if (live.get(environment) === running) live.delete(environment)
+        feeds.dispose()
         listeners.clear()
         running.dispose()
       }
@@ -246,14 +264,6 @@ export function createEnvironmentRuns(parts: RunParts) {
 
   return {
     create,
-    /** Die Arbeit aller offenen Umgebungen für den Stapel (workflows/90); `onTick`: Er kann jetzt anders sein. */
-    stack: {
-      overview: () => fastlane.overview(),
-      onTick(tell: () => void): Disposable {
-        ticked.add(tell)
-        return { dispose: () => void ticked.delete(tell) }
-      }
-    },
     /**
      * Ob ein Prüflauf die Abnahme des Tickets sperrt. In einer offenen Umgebung hat ihr Monitor unterbrochene Läufe schon
      * wiederhergestellt, auch nach einem Neustart und ohne Fenster; entscheidend ist danach allein das Laufjournal.

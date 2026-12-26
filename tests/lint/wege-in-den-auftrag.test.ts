@@ -147,7 +147,7 @@ const INJECTED: Readonly<Record<string, Way>> = {
   },
   'Ziele der Dienstschritte eines Workflows': rule('src/main/app/workflow-actors.ts'),
   'Pfade der Warteknoten eines Workflows': rule('src/main/workflows/triggers/sources.ts'),
-  'Felder eines Ereignisses in den Eingaben eines Laufs': rule('src/main/ipc/routes/workflow-runs.ts'),
+  'Felder eines Ereignisses in den Eingaben eines Laufs': rule('src/main/ipc/routes/all.ts'),
   'Vermerk an der Laufgrenze im Worktree': rule('src/main/autopilot/limit-note.ts'),
   'Titel und Text eines Tickets beim Start im Dialog': rule('src/main/workflow/closed-ticket.ts'),
   'Ereignisse für den Haupt-Teil einer Erweiterung': rule('src/main/ipc/routes/all.ts'),
@@ -163,6 +163,7 @@ const QUESTIONS: Readonly<Record<string, number>> = {
   'src/main/ipc/plugins/design-studio/index.ts': 2,
   'src/main/ipc/plugins/inbox/index.ts': 2,
   'src/main/ipc/plugins/studio-assistants/index.ts': 2,
+  'src/main/ipc/routes/all.ts': 2,
   'src/main/ipc/routes/extension-api.ts': 2,
   'src/main/pull-requests/files.ts': 4,
   'src/main/workflow/closed-ticket.ts': 2

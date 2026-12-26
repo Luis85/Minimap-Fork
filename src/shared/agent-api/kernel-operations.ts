@@ -4,7 +4,7 @@
  * `open.*`, `go.back` und `view.highlight` (agenten-zugriff/10), das ECS mit `ecs.*` (studio-ecs/33, 35),
  * „Einen Autopiloten vorschlagen“ mit `autopilots.*` (workflows/78), „Sehen, wie es dem Kern geht“ mit `core.status`
  * (agenten-zugriff/34), „Herausfinden, was Minimap kann“ mit `catalog.*` (agenten-zugriff/39), „Mit dem Board arbeiten“ mit
- * `board.*` (workflow-board/67), „Dem Board folgen“ und „Etwas am Board nachschlagen“ ebenso (workflow-board/71), „Die Prüfung eines Tickets lesen“ auch (workflow-board/79), „Die Workflows eines Projekts lesen“ mit `workflows.*` (workflow-board/73),
+ * `board.*` (workflow-board/67), „Dem Board folgen“ und „Etwas am Board nachschlagen“ ebenso (workflow-board/71), „Die Prüfung eines Tickets lesen“ auch (workflow-board/79), „Die Workflows eines Projekts lesen“ mit `workflows.*` (workflow-board/73), „Die Workflow-Läufe lesen“ ebenso (workflow-board/88),
  * „Sehen, wer Zugriff hat“ mit `access.journal` (agenten-zugriff/45),
  * „Entscheiden, wer Zugriff hat“ mit `access.grant`, `access.pre-grant` und `client-tokens.*` (agenten-zugriff/44). Den
  * Ereignissen seines Ordners folgt ein Aufrufer mit `events.subscribe` (agenten-zugriff/42). Den Handler je Operation verlangt das Register im Hauptprozess (`src/main/agent-api/handlers.ts`) beim Übersetzen.
@@ -58,6 +58,14 @@ import {
   workflowsSkillState,
   workflowsVersion
 } from './operations/read-the-workflows'
+import {
+  workflowsEffectPlan,
+  workflowsRunBasis,
+  workflowsStartableAgents,
+  workflowsWatchRuns,
+  workflowsWatchStack,
+  workflowsWatchTriggers
+} from './operations/read-the-workflow-runs'
 import { boardCreateTicket, boardMoveTicket, boardShow } from './operations/work-with-the-board'
 
 /** Die Reihenfolge ist die von `tools/list`. */
@@ -113,6 +121,12 @@ export const KERNEL_OPERATIONS = [
   workflowsInspect,
   workflowsExportFile,
   workflowsSkillState,
+  workflowsWatchRuns,
+  workflowsWatchTriggers,
+  workflowsWatchStack,
+  workflowsStartableAgents,
+  workflowsEffectPlan,
+  workflowsRunBasis,
   accessJournal,
   accessGrant,
   accessPreGrant,

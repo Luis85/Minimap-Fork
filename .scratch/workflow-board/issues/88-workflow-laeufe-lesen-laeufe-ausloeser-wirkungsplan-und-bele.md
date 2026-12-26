@@ -37,3 +37,9 @@ Einträge (5): `workflowRuns.basis`, `workflowRuns.list`, `workflowRuns.agents`,
 
 - 2026-12-25 (ABGLEICH-4): Pull Request #333 hat `workflow-runs.stack` gebracht (woran die Autopiloten dieses Rechners arbeiten und was wartet, über alle offenen Ordner, workflows/90) mit dem Ereignis `workflow-runs.stack-changed`. Kein Ticket und keine Zeile der Tabelle nennt den Eintrag. Er liest nur und gehört zu dieser Gruppe; das zweite Kriterium ordnet ihn vor dem Bau ein. Zu klären ist dabei: Die Antwort nennt alle offenen Ordner, das dritte Kriterium verlangt Daten nur dieses Ordners.
 - 2026-12-25 (Entscheidung des Art-Directors): `workflow-runs.stack` geklärt. Für Agenten filtert die Operation auf den Ordner des Aufrufers, wie das dritte Kriterium es verlangt; das Fenster behält die ganze Sicht. Dazu ein Test: Ein Agent mit Freigabe für Ordner A sieht nichts aus Ordner B.
+- 2026-12-26 (vor dem Bau, je Eintrag am Dienst `workflowRuns` bestätigt): Einordnung „lesend“ und Stufe `see` stimmen für alle fünf Einträge; keiner schreibt Dateien, startet oder erteilt etwas.
+  - `workflowRuns.basis` wird `workflows.run-basis`, Ergebnis. Der Wert ist ein Objekt mit `basis`, das `null` sein kann.
+  - `workflowRuns.list` wird der Strom `workflows.watch-runs`, `workflowRuns.triggers` der Strom `workflows.watch-triggers`. Lässt sich ein Teil nicht lesen, sagt es `problem` im Stand; der Strom bleibt offen.
+  - `workflowRuns.agents` wird `workflows.startable-agents`, Ergebnis.
+  - `workflowRuns.preview` wird `workflows.effect-plan`, Ergebnis. Der Dienst liest dafür nur und ändert das Register der Freigaben nicht.
+  - Zusätzlich `workflow-runs.stack` mit `workflow-runs.stack-changed` (#333): lesend, `see`, der Strom `workflows.watch-stack`. Nur der Besitzer sieht alle offenen Ordner, jeder andere Aufrufer nur seinen; dann fehlen auch `lane` und angehaltene Tickets anderer Ordner.

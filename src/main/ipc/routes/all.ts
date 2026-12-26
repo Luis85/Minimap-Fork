@@ -293,7 +293,7 @@ export function routeAll(
       routeWorkflowAssistant(router, assistants),
       routeSearch(router, files, registry, scopeOf, log, parts.searches, parts.texts),
       runs,
-      routeWorkflowRuns(router, parts, runs.stack),
+      routeWorkflowRuns(router, parts, operations),
       routeWorkflows(router, files, operations, projectWrites),
       routeWorkflowImport(router, parts),
       // Vorschlagen darf ein Agent nur Ereignisse, die gerade zum Katalog gehören (workflows/78).
