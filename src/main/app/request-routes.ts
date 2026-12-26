@@ -120,6 +120,7 @@ export function routeRequests(built: Built): void {
     clientTokens: window.agentApi.clientTokens,
     connectProposals: window.agentApi.connectProposals,
     connectExtensions: window.connectExtensions,
+    connectReview: window.connectReview,
     agentDoor: window.agentApi.agentDoor,
     minimapAgents: minimapAgentsOf(built),
     ...(parts.imports && { imports: own(createImports(parts.imports(direct.appFiles.file('outside-file-sync')))) }),

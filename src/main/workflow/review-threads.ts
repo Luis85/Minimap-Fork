@@ -47,6 +47,16 @@ export async function reviewBinding(reader: ReviewReader | undefined, threads: P
   }
 }
 
+/**
+ * Unter welchem Ordner die Notizen der Umgebung liegen: ohne Anbieter der Gespräche, oder wenn er dort keine führt, der
+ * der Umgebung (erweiterungen/27). `undefined`: keine Zuordnung, dann liest und schreibt niemand.
+ */
+export async function notesRootOf(reader: ReviewReader, threads: Pick<ReviewThreadsMain, 'root'> | undefined) {
+  if (!threads) return reader.environment
+  const binding = await reviewBinding(reader, threads)
+  return binding === 'none' ? reader.environment : binding?.root
+}
+
 async function linksOf(threads: ReviewThreadsMain, id: string): Promise<Map<string, ReviewLink> | undefined> {
   const read = await threads.links({ id }).catch(() => unavailable)
   return 'value' in read ? new Map(read.value.map(({ path, link }) => [path, link])) : undefined

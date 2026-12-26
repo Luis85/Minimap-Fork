@@ -160,7 +160,6 @@ export const mcpServer = {
       'not-development-folder': 'kein Entwicklungsordner',
       'switched-off': 'Erweiterungs-Entwicklung aus',
       'unknown-tool': 'Werkzeug unbekannt',
-      failed: 'fehlgeschlagen',
       invalid_input: 'Eingabe ungültig',
       unsupported_version: 'Version nicht unterstützt',
       unauthorized: 'Verbindung nicht freigegeben',

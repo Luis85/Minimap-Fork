@@ -9,7 +9,6 @@ import { closedEvents } from '../../data-folder'
 import { MAIN_PART } from '../../ports/data-folder'
 import type { GitFiles } from '../../ports/git-files'
 import type { TracePorts } from '../../diagnostics'
-import { reviewTreesOf } from '../../workflow'
 import type { AppRouter } from '../sender'
 import type { Disposable } from '../../ports/disposable'
 import { createWhiteboardFiles } from '../../whiteboards'
@@ -61,6 +60,7 @@ import { routeSetup } from './setup'
 import { routeBrowser } from './browser'
 import { routeShell } from './shell'
 import { routeTerminal } from './terminal'
+import { reviewSourcesOf } from './review-sources'
 import { routeWorkflow } from './workflow'
 import { routeWorkflowRuns } from './workflow-runs'
 import { routeWorkflows } from './workflows'
@@ -182,6 +182,8 @@ export function routeAll(
   // Auslöser und Warteknoten der Workflows hören auf den Strom und lesen nach wie eine Verbindung (architecture/129).
   const feed = parts.localEvents && { every: parts.localEvents.every, since, accepts: accepted }
   const runRoutes = routeWorkflowRuns(router, { ...parts, feed, interceptors })
+  const reviewSources = reviewSourcesOf(parts, list)
+  parts.connectReview?.(reviewSources)
   // Bibliothek und Einrichtung schreiben Skill-Ordner in einer Warteschlange je Projekt.
   const projectWrites = createSerially()
   // Die Wege bekommen nur die Texte aus dem einen Dienst der Prompttexte (cli-aufrufe/22).
@@ -293,23 +295,9 @@ export function routeAll(
       // Vorschlagen darf ein Agent nur Ereignisse, die gerade zum Katalog gehören (workflows/78).
       routeAutopilotProposals(router, parts, (event) => pluginEvents.refusal(event) === undefined),
       routeWorkflow(router, {
-        returnSources: {
-          // Der Port `Git` erst bei der Frage gelesen, wie jede Abhängigkeit der Routen (architecture/134).
-          get git() {
-            return parts.git.workflow
-          },
-          get trees() {
-            return reviewTreesOf(parts.git)
-          },
-          get review() {
-            return parts.git.review
-          },
-          sessions: (root) => list.environmentSessions(root)
-        },
-        reviewBusy: runRoutes.reviewBusy,
+        ...reviewSources,
         automaticReview: parts.automaticReview,
-        // Bei jeder Frage neu gelesen: Ohne Anbieter gilt der Ordner des Fensters (erweiterungen/27).
-        reviewThreads: () => parts.capabilities?.get('review-threads'),
+        reviewBusy: runRoutes.reviewBusy,
         files,
         board: parts.board,
         images: parts.images,

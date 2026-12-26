@@ -9,14 +9,18 @@ import type { FileWatcher } from '@src/main/ports/file-watcher'
 import type { ProjectMap } from '@src/main/ports/project-map'
 import type { QuickAcceptance } from '@src/main/ports/quick-acceptance'
 import type { RequirementsImport } from '@src/main/ports/requirements-import'
+import type { ReviewReading } from '@src/main/ports/review-reading'
 import { createProjectMaps, type ProjectMapParts } from '@src/main/project-map'
 import {
   createAgentBoard,
+  createAssignments,
   createBoard,
   createBoardFeeds,
   createBoardLookups,
+  createReviewReadings,
   createTicketImages,
-  workflowDefaults
+  workflowDefaults,
+  type ReviewSources
 } from '@src/main/workflow'
 import type { BoardState } from '@src/main/workflow/board'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
@@ -49,6 +53,7 @@ export function boardParts(
     boardConfig: stores.boardConfig,
     reviewProfile: stores.reviewProfile,
     localTemplates: '/profil/templates',
+    assignments: createAssignments(files, stores.reviewProfile, { head: async () => ({ reason: 'failed' }) }),
     worktreesOf: () => worktrees ?? [],
     worktreesKnown: () => worktrees !== undefined
   })
@@ -104,6 +109,11 @@ const noLookup: BoardLookup = {
   templatePlan: unasked,
   reviewHistory: refuse
 }
+/** Kein Test über diesem Auflöser liest die Prüfung eines Tickets. */
+const noReview: ReviewReading = {
+  ...{ evidence: unasked, asset: unasked, extraChoices: unasked, returns: unasked, changedSince: unasked },
+  ...{ independent: unasked, runbook: unasked, notes: unasked, design: unasked, assignment: unasked }
+}
 const noMap: ProjectMap = { map: refuse, plans: unasked }
 
 /** Der Dienst `board` über diesen Dateien, für einen Auflöser mit weiteren Diensten. */
@@ -123,6 +133,7 @@ export const servicesOf = (
       boardFeed: { create: () => ({ for: () => noFeed }) },
       boardLookup: { create: () => ({ for: () => noLookup }) },
       projectMap: { create: () => ({ for: () => noMap }) },
+      reviewReading: { create: () => ({ for: () => noReview }) },
       images: { create: () => ({ for: () => ({ find: unasked, read: unasked }) }) },
       requirementsImport: { create: () => ({ for: () => noImport }) },
       quickAcceptance: { create: () => ({ for: () => noQuick }) },
@@ -140,12 +151,13 @@ export const servicesWith = (board: AgentBoard): EnvironmentServices =>
 
 /** Die Dienste des Boards über diesen Teilen; die Projektkarte kennt darin nur Board, Ideen und Pläne. */
 export const boardServicesOver = (
-  parts: ReturnType<typeof boardParts> & Partial<Pick<ProjectMapParts, 'sources'>>
+  parts: ReturnType<typeof boardParts> & Partial<Pick<ProjectMapParts, 'sources'>> & { review?: ReviewSources }
 ): ServicesOfTest => ({
   board: { create: () => ({ for: createAgentBoard(parts) }) },
   boardFeed: { create: createBoardFeeds(parts) },
   boardLookup: { create: createBoardLookups(parts) },
   projectMap: { create: createProjectMaps(mapParts(parts)) },
+  reviewReading: { create: createReviewReadings({ ...parts, reviewSources: () => parts.review }) },
   images: { create: (environment) => ({ for: createTicketImages(parts, environment) }) }
 })
 

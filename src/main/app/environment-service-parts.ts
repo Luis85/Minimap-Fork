@@ -12,17 +12,25 @@ import {
   createBoardLookups,
   createQuickAcceptances,
   createRequirementsImports,
-  createTicketImages
+  createReviewReadings,
+  createTicketImages,
+  type ReviewReadingParts
 } from '../workflow'
 
 interface ServiceSources {
   board: Parameters<typeof createAgentBoard>[0] & Parameters<typeof createBoardFeeds>[0]
   projectMap: ProjectMapParts
+  reviewReading: ReviewReadingParts
   requirementsImport: Parameters<typeof createRequirementsImports>[0]
 }
 
 /** Je Name, wie der Dienst entsteht. */
-function kernelServices({ board, projectMap, requirementsImport }: ServiceSources): ServiceDefinitions<KernelServices> {
+function kernelServices({
+  board,
+  projectMap,
+  requirementsImport,
+  reviewReading
+}: ServiceSources): ServiceDefinitions<KernelServices> {
   /** Die Worktrees der Umgebung gelten auch ohne Fenster, solange der Dienst lebt (workflow-board/71). */
   const withWorktrees = <T>(environment: AbsolutePath, seen: (caller: ServiceViewer) => T): SharedService<T> => {
     const worktrees = board.board.state.followWorktrees?.(environment)
@@ -36,6 +44,8 @@ function kernelServices({ board, projectMap, requirementsImport }: ServiceSource
     // Hält nichts: Jede Frage liest neu.
     boardLookup: { create: createBoardLookups(board) },
     projectMap: { create: createProjectMaps(projectMap) },
+    // Hält nichts; was gespeichert ist, steht im Profil.
+    reviewReading: { create: createReviewReadings(reviewReading) },
     // Hält auch nur die Worktrees: Jeder Aufruf liest das Bild neu.
     images: { create: (environment) => withWorktrees(environment, createTicketImages(board, environment)) },
     // Hält die gelesenen Quellen, bis ihr Import fertig ist.
