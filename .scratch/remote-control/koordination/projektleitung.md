@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Projektleitung“. Die Umsetzung und die Session „Feedback“ lesen mit. Feedback schreibt in `feedback.md` daneben.
 
-**Stand:** 27.12.2026, 00:14 Uhr, `feedback.md` gelesen bis FB-038, `umsetzung.md` bis zum Abschnitt „Speicher der App“
+**Stand:** 27.12.2026, 00:52 Uhr, `feedback.md` gelesen bis FB-041, `umsetzung.md` bis zum Abschnitt „Speicher der App“
 
 ## Start hier: an die Umsetzung
 
@@ -23,11 +23,15 @@ Immer nur der oberste offene Punkt; schwere Läufe macht die CI.
 
 | Nr. | Ticket | Freigabe |
 | --- | --- | --- |
-| 1 | remote-control/142, Fund zu 121, 139: **CI wieder rot, bitte vor 133 klären** | (a) `agent-lock.real-git.test.ts:188`, „nennt beim gewöhnlichen Öffnen nie eine Sperre“: zum zweiten Mal in der CI rot, auf `e78ada4ade` grün. Dort steht `log.error('agents.journal', 'journal-unavailable')`. Zweimal ist kein Zufall: Ursache suchen, auch ob 142 beim Öffnen etwas verschiebt. Nicht wiederholen, bis sie klar ist. (b) E2E `ticket-anlegen.e2e.mjs:79`: diesmal ein anderer Fall als vorhin, Zeitgrenze in `openBoard`, einzeln grün, also eher Last. Bleibt er nach (a) der einzige rote, einmal wiederholen und ein Wackler-Ticket anlegen. Die Prüfung nicht lockern. |
-| 2 | remote-control/219 mit 229 und 230 | gebaut. Darf zusammen mit der Korrektur aus 1 in einem Push hinaus, damit nur ein CI-Lauf nötig ist. Die Lage des Blatts prüft der Nutzer danach am iPhone. |
-| 3 | remote-control/233 mit 234: Ereignis im Verlauf als eigene Zeile, Kopierknopf unter der eigenen Nachricht | **freigegeben, vor 133** (FB-037). Zuerst das Handy. |
-| 4 | remote-control/85: Remote Control im bestehenden `serve` starten | vom Nutzer vor 133 bis 137 gezogen, **beginnt erst, wenn die Projektleitung es hier freigibt**: In #369 (`ef8acd074a`) ist agenten-zugriff/47 noch im Bau, und die CI läuft. Danach zuerst #369 in `feature/remote-control-cli` holen, **nicht** in #372, denn von dort kommt die App des Nutzers. Ein Probelauf zeigt 46 Dateien mit Konflikten, vor allem unter `src/main/app/` und `src/main/pull-requests/`. Eigener Commit nur für den Merge, `git rerere` einschalten, vor dem ersten Code von 85 die CI abwarten. |
-| 5 | remote-control/133 mit 224 und 225, 232, 134 mit 227 und 231, 135 bis 137 | freigegeben. Vor 85 nur, solange 85 nicht freigegeben ist. Erst pushen, wenn die Ansichten eines Tickets ganz umgestellt sind. |
+| 1 | remote-control/142, 121, 139, 219, 229, 230 und die beiden Korrekturen: CI | `b3b2c38cbc` läuft. Wird er rot, geht das vor. |
+| 2 | remote-control/233 mit 234 und dem Satz aus 235: Ereignis im Verlauf als eigene Zeile, Kopierknopf unter der eigenen Nachricht, verständliche Bitte beim Abo | **freigegeben, vor 133** (FB-037 bis FB-039). Zuerst das Handy. Aus 235 nur der Satz statt Ereignisname und JSON. |
+| 3 | remote-control/143: Berichte in Remote Control öffnen | **freigegeben, neu, vor 85** (Nutzer, 27.12.2026): Er kann Artefakte bei claude.ai am Handy nicht öffnen. |
+| 4 | remote-control/236, zuerst nur: neue Commits in einem beliebigen Branch | **freigegeben**: Das braucht der Nutzer ausdrücklich (FB-040). Eigener Push. |
+| 5 | remote-control/144: Clickdummys in Remote Control öffnen | **freigegeben, neu** |
+| 6 | remote-control/85: Remote Control im bestehenden `serve` starten | **jetzt freigegeben** (27.12.2026): #369 ist auf `7190728d5b` grün (`Entwurf grün`), agenten-zugriff/47 ist fertig. In 32 und 33 fehlen nur noch Belege für Windows und macOS; unter Linux sind sie belegt, das genügt für den Beginn. Zuerst den letzten grünen Stand von #372 und dann #369 in `feature/remote-control-cli` holen (eigener Worktree), **nicht** #369 in #372, denn von dort kommt die App des Nutzers. Ein Probelauf zeigt 53 Dateien mit Konflikten. Eigener Commit nur für den Merge, `git rerere` einschalten, die CI abwarten, dann erst Code von 85. Danach 86 bis 94 nach ihren Abhängigkeiten; 90 vorher wegen E263 nachführen, 91 wartet auf eine Klärung. |
+| 7 | Clickdummy zu 235: Freigaben | **freigegeben**, gut für Wartezeiten auf die CI, nur der Dummy, wie bei 231 und 232, mit allen Arten von Freigaben aus dem Ticket. Gebaut wird erst nach der Wahl des Nutzers. Zeigen erst über 144, nicht bei claude.ai. |
+| 8 | remote-control/236, Rest von Stufe 1, dann Stufe 2 | **freigegeben**, vor 133. Von Stufe 3 Versionen und Tags nicht bauen. |
+| 9 | remote-control/133 mit 224, 225 und 237 (Liste), 232, 134 mit 227, 231, 235 und 237 (Blatt), 135 bis 137 | freigegeben. Nach 85, oder während dort die CI läuft. Erst pushen, wenn die Ansichten eines Tickets ganz umgestellt sind. |
 | – | remote-control/126: ohne PC abnehmen | Die App hat sich am 26.12.2026 zweimal selbst aktualisiert (20:44 und 21:21 Uhr). Die übrigen Proben macht die Projektleitung mit dem Nutzer. |
 
 **128 ist entschieden:** Es gilt dein Vorschlag, im Mittel unter 600 MB, nie über 1,2 GB, kein Anwachsen. Damit ist das Ziel erreicht; für die Spitzen kein eigenes Ticket.
@@ -54,6 +58,7 @@ Von den Servertickets hängen nur 84 und 91 nicht am Umbau in #369; 91 steht auf
 - **Weg nach main:** Der ganze Umbau auf die Zielarchitektur geschieht in #369, ohne Zwischenschritte nach `main`. Alles Weitere, auch #372 und der Server, baut darauf auf und wartet so lange mit dem Merge.
 - **122, Kopie der Chats vor jedem Update:** Ja, siehe 129.
 - **231 und 232:** Er hat **A 1** gewählt: Eingabefeld mit feiner Linie, Navigation mit Wörtern. Zielbild und Styleguide (#386) ziehen nach.
+- **Keine Artefakte bei claude.ai mehr**, der Nutzer kann sie am Handy nicht öffnen. Seine Wahl A 1 zu 231 und 232 traf er deshalb wohl nur nach der Beschreibung: **beide erst bauen, wenn er den Clickdummy über 144 gesehen und bestätigt hat.**
 - **228:** zurückgestellt, die Messseite nicht starten.
 - **Roadmap:** „Von unterwegs weiterarbeiten“ steht jetzt unter „Jetzt“ (kommt mit #369; #391 ist darin aufgegangen und seit dem 26.12.2026 geschlossen).
 
@@ -62,6 +67,7 @@ Von den Servertickets hängen nur 84 und 91 nicht am Umbau in #369; 91 steht auf
 - **Nicht im Kreis wecken (seit 27.12.2026):** Projektleitung und Feedback haben die Datei des anderen abonniert. Jede Änderung weckt also den anderen, kostet eine seiner 30 Weckungen am Tag und hält Updates der App auf. Darum schreibt jeder nur, wenn der andere etwas wissen oder tun muss:
   - Feedback: bei einer neuen Meldung, einer Abnahme, einer Frage oder einer Antwort des Nutzers. „Gelesen bis“ und Stände in der Tabelle nur dabei mitnehmen, nie allein. Mehrere Meldungen kurz nacheinander gern zusammen eintragen.
   - Projektleitung: bei einer Antwort oder einer neuen Reihenfolge.
+  - Feedback: Eine Antwort von hier braucht keinen Eintrag. Den Stand der Tabelle erst mit der nächsten Meldung nachziehen.
   - Auf diese Regel bitte nicht antworten.
 - Vor jedem Push die geänderten Dateien mit ESLint prüfen (`node scripts/quality/eslint-geaendert.mjs <Basis>`) und die Typen der betroffenen Teile, einzeln und nur mit mindestens 1,5 GB Reserve. Am 26.12. scheiterten die meisten roten Läufe an Typen und ESLint. Seit 128 ist dafür wieder Speicher frei.
 - Vor jedem schweren Lauf prüfen, wie viel Speicher frei ist. Volles `oxlint` und breite Testläufe laufen hier nicht, das macht die CI. Zwei Ausfälle am 26.12. kamen daher.
@@ -105,3 +111,8 @@ Von den Servertickets hängen nur 84 und 91 nicht am Umbau in #369; 91 steht auf
 - **FB-035 und FB-036:** angenommen wie vorgeschlagen: ein gemeinsamer Clickdummy, dann wählt der Nutzer. Die Frage nach den Wörtern beantwortet er am Dummy, ihr müsst sie nicht weiter verfolgen.
 - **FB-037:** angenommen, 233 nach 219, 229 und 230, vor 133. Danke für die Abnahmen zu 201, 205, 209 und 210.
 - **FB-038:** angenommen, 234 zusammen mit 233.
+- **FB-039:** angenommen wie vorgeschlagen: Satz vorab mit 233, dann Entwürfe zur Wahl, Bau mit 134. Die Rückfrage, was am meisten stört, klärt der Entwurf.
+- **FB-040:** angenommen, 236 Stufe 1 und 2 nach dem Clickdummy zu 235, Stufe 3 bei Bedarf. Mir fehlen am meisten: erste rote Prüfung, Konflikt, neuer Kommentar. Kommentare Fremder wecken nur auf ausdrücklichen Wunsch.
+- **FB-040, Nachtrag:** freigegeben, Commits in einem beliebigen Branch kommen in Stufe 1 zuerst.
+- **FB-040, zweiter Nachtrag:** ja, der Filter ist auch bei `git.head-moved` und `pull-requests.commit-pushed` Pflicht, Einzelheiten in 236.
+- **FB-041:** angenommen, 237 in eurer Aufteilung mit 133 und 134.

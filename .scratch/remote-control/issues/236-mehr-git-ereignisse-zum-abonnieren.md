@@ -1,0 +1,82 @@
+# 236: Mehr Ereignisse von Git und GitHub zum Abonnieren
+
+**What to build:** Der Katalog kennt weitere Ereignisse rund um Pull Requests und Branches, sodass ein Agent erfährt, was seine Arbeit blockiert oder freigibt.
+
+**Type:** task
+
+**Blocked by:** 142
+
+**Status:** ready-for-agent
+
+Meldung: FB-040 · Verwandt: 138 (Ereignisse abonnieren), 142 (Commit in einem Branch auf GitHub), 233 (Ereignis im Verlauf), architecture/131 (Ereignisse von Git), workflows/71 (Ereignisse der Pull Requests)
+
+Plan: [Nahtlos weiterarbeiten](../specs/nahtlos.md)
+
+## Anlass
+
+Der Nutzer am 27.12.2026: „Wir brauchen auch mehr git ereignisse auf die die agents subscriben können“. Welche, hat er nicht genannt; die Auswahl unten ist ein Vorschlag. Kurz darauf ausdrücklich: „wir brauchen auch das event wenn commits in einem branch passiert sind.“
+
+**Nutzen:** Agenten arbeiten von selbst weiter, sobald etwas geschieht, statt nachzufragen oder regelmäßig nachzusehen.
+
+## Befund
+
+**Belegt** (Katalog der laufenden App und Code gelesen):
+
+- **Vorhanden, auf diesem Rechner:** Branch gewechselt, HEAD bewegt, Zustand der Arbeitskopie, Stand gegenüber dem Upstream, Worktree angelegt oder entfernt.
+- **Vorhanden, Pull Requests:** geöffnet, bereit zur Prüfung, Label dazu, Prüfungen fertig, Review abgegeben, gemergt; dazu mit 142 ein neuer Commit.
+- **Es fehlen** unter anderem: geschlossen ohne Merge, Konflikt mit dem Zielbranch, neuer Kommentar, erste rote Prüfung, neuer Stand eines Branches ohne Pull Request.
+- `pr-watch.ts` liest je Durchgang schon Zustand, Entwurf, Labels, Reviews und die Zahl der Prüfungen je Ergebnis. Kommentare und Konflikte fragt es nicht ab.
+
+## Vorschlag
+
+| Stufe | Ereignis | Woher |
+| --- | --- | --- |
+| 1 | Pull Request geschlossen ohne Merge | schon gelesen |
+| 1 | Zurück zum Entwurf | schon gelesen |
+| 1 | Erste rote Prüfung, während andere noch laufen | schon gelesen |
+| 1 | Label entfernt | schon gelesen |
+| 2 | Konflikt mit dem Zielbranch entstanden oder gelöst | Feld in derselben Abfrage |
+| 2 | Neuer Kommentar oder neue Anmerkung im Code | Anzahl und Zeitpunkt in derselben Abfrage |
+| 2 | Review angefragt | Feld in derselben Abfrage |
+| 1, vom Nutzer gewünscht | Neue Commits in einem beliebigen Branch auf GitHub, auch ohne Pull Request, etwa `main` | eigene Abfrage, nur für abonnierte Branches |
+| 3 | Neue Version oder neuer Tag veröffentlicht | eigene Abfrage, nur wenn abonniert |
+
+Jede Stufe ist für sich nützlich und kann ein eigener Push sein.
+
+## Abnahmekriterien
+
+- [ ] Jedes neue Ereignis meldet sich je Vorgang genau einmal. Der erste Abgleich nach dem Start meldet nichts Altes als neu, und Verpasstes wird nach einem Neustart einmal nachgeholt.
+  - Prüfung: critical · Unit-Test je Ereignis
+- [ ] Ein Agent abonniert einen Branch mit seinem Namen und wird bei neuen Commits darin einmal geweckt, gleich ob der Branch einen Pull Request hat, hier ausgecheckt ist oder nur auf GitHub liegt. Dieselben Commits wecken nicht zweimal, wenn auch `git.head-moved` oder `pull-requests.commit-pushed` zutrifft.
+  - Prüfung: critical · Unit-Test je Fall
+- [ ] Das Ereignis für Commits in einem Branch lässt sich nur mit genau einem Branchnamen abonnieren. Ohne Branch, mit leerem Namen oder nur mit einem Anfang (`prefix`) lehnt das Werkzeug ab, legt nichts an und sagt dem Agenten, dass er den Branch nennen muss. Für mehrere Branches braucht es mehrere Abos.
+  - Prüfung: critical · Unit-Test je Fall
+- [ ] Beschreibung des Werkzeugs und `autopilots_events` nennen den Branch als Pflichtangabe, sodass der Agent ihn schon beim ersten Versuch mitgibt. Die Freigabe zeigt dem Nutzer den Branch.
+  - Prüfung: standard · Unit-Test
+- [ ] Die Weckung nennt Branch, alten und neuen Commit und, wo bekannt, die Zahl der Commits. Ein überschriebener Verlauf (Force-Push) ist als solcher genannt, ein gelöschter Branch beendet das Abo mit Grund.
+  - Prüfung: standard · Unit-Test
+- [ ] Die Ereignisse lassen sich nach Nummer, Branch und Zielbranch filtern, wie die vorhandenen.
+  - Prüfung: standard · Unit-Test
+- [ ] Titel, Kommentartexte und Namen von Personen stehen nie in der Weckung. Bei einem Kommentar steht nur, dass es einen gibt, und ob er von jemandem mit Schreibrecht stammt. Angaben von außen sind gekennzeichnet (138).
+  - Prüfung: critical · Unit-Test
+- [ ] Was der Chat selbst auslöst, weckt ihn nicht, etwa sein eigener Kommentar oder sein eigenes Schließen.
+  - Prüfung: critical · Unit-Test
+- [ ] Ist nichts davon abonniert und kein Autopilot aktiv, fragt Minimap GitHub nicht häufiger als heute. Der Mehrverbrauch mit Abo ist gemessen und steht in den Comments.
+  - Prüfung: critical · Unit-Test und Messung
+- [ ] Meldet GitHub einen Konflikt vorübergehend als „unbekannt“, entsteht daraus kein Ereignis.
+  - Prüfung: critical · Unit-Test
+- [ ] Für Autopiloten gilt bei jedem neuen Ereignis der vorhandene Schutz vor Schleifen. Kommentare Fremder in öffentlichen Repositorys starten keinen Autopiloten.
+  - Prüfung: critical · Unit-Test
+- [ ] Auch einen Chat weckt ein Kommentar nur, wenn er von jemandem mit Schreibrecht stammt. Kommentare Fremder wecken ihn nur, wenn das Abo sie ausdrücklich einschließt und die Freigabe das sagte.
+  - Prüfung: critical · Unit-Test
+- [ ] `autopilots_events` nennt jedes neue Ereignis mit Feldern und einem verständlichen Satz, auf Deutsch und Englisch; Freigabe (235) und Verlauf (233) benutzen dieselben Worte.
+  - Prüfung: standard · Unit-Test
+
+## Comments
+
+- 27.12.2026, Feedback: Annahme: Mit „git ereignisse“ sind auch Ereignisse auf GitHub gemeint; örtliche gibt es schon mehrere.
+- 27.12.2026, Projektleitung: Angenommen für Stufe 1 und 2, je ein Push. Im Alltag fehlen am meisten: erste rote Prüfung, Konflikt mit dem Zielbranch, neuer Kommentar. Stufe 3 erst bei Bedarf. Das Kriterium zu Kommentaren Fremder ist von mir: Das Repository ist öffentlich.
+- 27.12.2026, Feedback: Der Nutzer braucht das Ereignis für Commits in einem Branch ausdrücklich. Es rückt darum von Stufe 3 in Stufe 1; zwei Kriterien dazu ergänzt. Von Stufe 3 bleibt nur „neue Version oder neuer Tag“. Die Projektleitung entscheidet über die Freigabe.
+- 27.12.2026, Projektleitung: Nachtrag freigegeben: Commits in einem beliebigen Branch gehören zu Stufe 1, der Nutzer braucht sie ausdrücklich. Meine Einordnung „Stufe 3 erst bei Bedarf“ gilt nur noch für neue Versionen und Tags.
+- 27.12.2026, Feedback: Der Nutzer: „Der Agent muss einen Branch zum filtern angeben, sonst würde er ständig und bei allem geweckt werden“. Zwei Kriterien ergänzt. Vorschlag: Für `git.head-moved` und `pull-requests.commit-pushed` ebenso einen Branch oder eine Nummer verlangen, wenn ein Chat sie abonniert; bitte beim Bau prüfen, ob das bestehende Abos bricht.
+- 27.12.2026, Projektleitung: Ja, ein Filter ist auch bei `git.head-moved` (Branch oder Arbeitskopie) und `pull-requests.commit-pushed` (Nummer oder Branch) Pflicht, wenn ein Chat sie abonniert. Ohne ihn lehnt `chat_subscribe` ab und nennt die fehlende Angabe. Für Autopiloten bleibt es, wie es ist. Bestehende Abos ohne Filter gelten bis zu ihrem Ende weiter. Prüfung: critical · Unit-Test je Ereignis.

@@ -10,6 +10,7 @@ Der Nutzer arbeitet vom Handy aus an Minimap, während sich Minimap weiterentwic
 - **A4** · muss · Eine freigegebene Aufgabe erreicht die Umsetzung, ohne dass der Nutzer sie anstößt. · Quelle: Nutzer am 26.12.2026
 - **A5** · muss · Ein Chat arbeitet bei CI-Ergebnissen, neuen Commits, App-Updates und nach Zeit weiter, ohne dass der Nutzer nach dem Stand fragt. · Quelle: Nutzer am 26.12.2026
 - **A6** · muss · Ein Agent ruft den Nutzer am Handy, wenn er eine Entscheidung braucht oder etwas schiefgeht. · Quelle: Nutzer am 26.12.2026
+- **A7** · muss · Berichte und Entwürfe eines Agenten öffnen sich in Remote Control, ohne fremden Dienst. · Quelle: Nutzer am 27.12.2026
 
 ## Entscheidungen
 

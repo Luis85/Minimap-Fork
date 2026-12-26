@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** needs-info
 
 Meldung: FB-039 · Verwandt: 28, 44, 56 (Freigaben ohne Springen), 27 und 57 („Alles erlauben“), 138 (Ereignisse abonnieren), 231 und 232 (Gestaltung A 1), 134 (Chat nach dem Zielbild)
 
@@ -50,3 +50,4 @@ Der Nutzer am 27.12.2026 zu einem Bildschirmfoto einer Freigabe: „die freigabe
 ## Comments
 
 - 27.12.2026, Feedback: Annahme: Gemeint sind alle Freigaben, nicht nur die für Ereignisse. Der Satz für das Abo (Punkt 1) ist klein und könnte vorab kommen. Das Bild liegt nicht im Repository.
+- 27.12.2026, Projektleitung: Angenommen. Der verständliche Satz beim Abo kommt vorab mit 233. Für die Gestaltung zuerst ein Clickdummy mit zwei bis drei Entwürfen in der Art von A 1, dann wählt der Nutzer; gebaut wird mit 134.
