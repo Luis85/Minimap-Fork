@@ -3,25 +3,63 @@ schema_version: 3
 id: "pr-feature-inbox-git-4d5257c"
 title: "Inbox - Öffentliche Nachrichten über Git im Projekt verteilen"
 stage: "ideation"
-assignees:
-  - "Luis85"
-collaborators: []
 claim:
   status: "claimed"
   since: "2026-12-26T12:10:31.297Z"
+collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "feature/inbox-git"
 base: "feature/idee-bis-backlog"
 worktree: ".claude/worktrees/feature-inbox-git"
 created_at: "2026-12-26T12:10:31.297Z"
-updated_at: "2026-12-26T12:10:31.297Z"
-github: null
+updated_at: "2026-12-26T12:13:14.480Z"
+github:
+  number: 388
+  url: "https://github.com/MichaelKayos/Minimap/pull/388"
+  node_id: "PR_kwDOWAAyNc8AAAABaWZ2uA"
+  state: "open"
+  draft: true
+  author: "Luis85"
+  assignees:
+    - "Luis85"
+  labels:
+    - "claimed"
+    - "stage:ideation"
+  milestone: null
+  head_sha: "bf45da0aa2d07e5a4c24cf258a7e730b75b45dea"
+  head_repository: "MichaelKayos/Minimap"
+  cross_repository: false
+  maintainer_can_modify: false
+  mergeable: "mergeable"
+  merge_state: "unstable"
+  auto_merge: false
+  review_decision: null
+  review_requests: []
+  reviews: []
+  checks:
+    passing: 0
+    failing: 0
+    pending: 1
+    skipped: 0
+    failing_names: []
+  additions: 127
+  deletions: 0
+  changed_files: 3
+  commits: 1
+  comments: 0
+  closing_issues: []
+  created_at: "2026-12-26T12:13:03Z"
+  updated_at: "2026-12-26T12:13:05Z"
+  closed_at: null
+  merged_at: null
+  merged_by: null
+  synced_at: "2026-12-26T12:13:14.480Z"
 ---
 
 # Inbox - Öffentliche Nachrichten über Git im Projekt verteilen
 
-`pr-feature-inbox-git-4d5257c` · noch nicht auf GitHub · Stufe: ideation
+`pr-feature-inbox-git-4d5257c` · [#388](https://github.com/MichaelKayos/Minimap/pull/388) · Stufe: ideation
 
 ## Worum es geht
 
@@ -68,5 +106,7 @@ Welche Frontmatter-Felder sind öffentlich erforderlich? Wie werden bereits getr
 ## Prüfung
 
 Git akzeptiert `messages` als Branchnamen und lehnt `/messages` ab. Mit `git check-ignore -v` geprüft, dass der Arbeitsbranch beide Namensformen ignoriert. Die Prüfung mit zwei Arbeitskopien folgt bei der Umsetzung.
+
+<!-- minimap-pr: pr-feature-inbox-git-4d5257c -->
 
 ## Kommentare
