@@ -1,5 +1,6 @@
 /** Drei Fenster in zwei Projekten mit einem nativen Anbieter, und was die Fernsteuerung davon liest; ohne Routen. */
 import { vi } from 'vitest'
+import { jsonChatWakes } from '@src/main/adapters/app-data/chat-wakes'
 import { jsonNativeHistory } from '@src/main/adapters/app-data/native-history'
 import { windowConnectionId, type WindowConnection as Page } from '@src/main/ports/connection'
 import type { NativeAgentProvider } from '@src/main/ports/native-agent-provider'
@@ -10,8 +11,10 @@ import type { RemoteSources } from '@src/main/remote-control'
 import { createNativeSessions } from '@src/main/sessions'
 import { absolutePath } from '@src/shared/brands'
 import { catalogueTexts } from '@src/shared/prompts/text-of'
+import { memoryAppData } from '@tests/fakes/app-data'
 import { fakeClock } from '@tests/fakes/clock'
 import { fakePage } from '@tests/fakes/connection'
+import { fakeFileWatcher } from '@tests/fakes/file-watcher'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
 import { nativeAppData } from '@tests/fakes/native-app-data'
 import { fakeNativeFolders } from '@tests/fakes/native-folders'
@@ -66,6 +69,8 @@ export function nativeComputer({
   const sources: RemoteSources = {
     clock,
     phoneKey: { read: () => 'schluessel' },
+    wakes: jsonChatWakes(memoryAppData().appData),
+    watcher: fakeFileWatcher(),
     favorites: {
       has: (session) => favorites.has(session),
       mark: (session, on) => (on ? !!favorites.add(session) : favorites.delete(session))

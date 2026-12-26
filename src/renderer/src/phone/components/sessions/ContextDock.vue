@@ -1,25 +1,37 @@
 <script setup lang="ts">
 /** Wie voll der Kontext ist, mit Zahlen, und der Weg des Chats ins Archiv (remote-control/60, 67). */
 import { computed, onMounted, ref, useTemplateRef } from 'vue'
-import type { RemoteContext } from '../../../../../shared/remote'
+import type { RemoteContext, RemoteView } from '../../../../../shared/remote'
 import { currentLocale, useMessages } from '../../../composables/use-i18n'
 import { fractionPercent } from '../../../util/format'
 import { useRemoteText } from '../../composables/use-remote-text'
 import ConfirmDock from './ConfirmDock.vue'
+import WakeDock from './WakeDock.vue'
 import ScreenDock from '../frame/ScreenDock.vue'
 
 const props = defineProps<{
   context: RemoteContext | undefined
   /** So viele Zweige gehen mit ihm ins Archiv; fehlt, wo er sich von hier nicht archivieren lässt. */
   branches: number | undefined
+  /** Der Chat lässt sich von hier wecken (remote-control/124). */
+  wakeable: boolean
+  wake: RemoteView['wake']
+  /** Setzt das Wecken; `false`, wenn der Rechner es nicht annahm. */
+  setWake: (on: { file: string; text: string } | undefined) => Promise<boolean>
+  /** Eine Eingabe ist unterwegs oder die Verbindung fehlt. */
+  offline: boolean
   /** Gerade nicht, etwa solange der Agent arbeitet. */
   locked: boolean
 }>()
-defineEmits<{ close: []; archive: [] }>()
+const emit = defineEmits<{ close: []; archive: [] }>()
 const t = useRemoteText()
 const messages = useMessages()
 /** Vom Handy führt kein Weg zurück; darum fragt es nach und nennt die Zweige. */
 const confirming = ref(false)
+const waking = ref(false)
+async function wakeOn(on: { file: string; text: string } | undefined): Promise<void> {
+  if (await props.setWake(on)) emit('close')
+}
 const group = useTemplateRef<{ $el: HTMLElement }>('group')
 const usage = computed(() => {
   if (!props.context) return messages.value.nativeOptions.measure.states.unknown
@@ -46,9 +58,11 @@ onMounted(() => group.value?.$el.focus({ preventScroll: true }))
     @cancel="confirming = false"
     @confirm="$emit('archive')"
   />
+  <WakeDock v-else-if="waking" :wake="wake" :locked="offline" @close="waking = false" @set="wakeOn" />
   <ScreenDock v-else ref="group" choice role="group" tabindex="-1" :aria-label="messages.nativeOptions.context">
     <p>{{ usage }}</p>
     <button type="button" class="button" @click="$emit('close')">{{ t.close }}</button>
+    <button v-if="wakeable" type="button" class="button" @click="waking = true">{{ t.wake.title }}</button>
     <button v-if="branches !== undefined" type="button" class="button" :disabled="locked" @click="confirming = true">
       {{ t.tree.archive(branches) }}
     </button>

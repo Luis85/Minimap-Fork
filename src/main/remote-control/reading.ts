@@ -24,7 +24,7 @@ const REST_MS = { least: 1_000, most: 3_000 }
 
 export function remoteReading(
   sessions: NativeSessions,
-  { list, promptText, clock }: RemoteSources,
+  { list, promptText, clock, wakes }: RemoteSources,
   remote: Pick<ReturnType<typeof remoteSessions>, 'isOpen' | 'latest'>
 ) {
   const sessionHistory = steadyHistory((...args) => list.sessionHistory(...args))
@@ -76,7 +76,7 @@ export function remoteReading(
   function chatOf({ environment, session }: RemoteTarget): NativeItem | undefined {
     const found = sessions.find(environment.path, session.id)
     if ('reason' in found) return
-    return found.value.snapshot.phase === 'ended' && !goesOn(found.value) ? undefined : found.value
+    return found.value.snapshot.phase === 'ended' && !goesOn(found.value, wakes) ? undefined : found.value
   }
 
   /** Ein nativer Chat, dessen Projekt kein Fenster hat. */

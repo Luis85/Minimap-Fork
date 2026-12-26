@@ -38,3 +38,7 @@ Ein nativer Chat arbeitet nur, wenn jemand schreibt. Hintergrundaufgaben sind do
   - Prüfung: critical · Unit-Test
 
 ## Comments
+
+- Gebaut am 26.12.2026: `src/main/remote-control/wakes.ts`, Ablage `chat-wakes.json`. Am Handy im Chat oben rechts auf den Kontext tippen, dann „Bei Änderung wecken“: Datei ab dem Projekt, Nachricht, „Wecken“. Im Kopf steht „Wird geweckt“ oder „Wecken angehalten“.
+- Eigene Änderungen erkennt Minimap an den Werkzeugen des Chats: ein Schreiben dieser Datei oder ein Befehl, der ihren Namen nennt. Ändert ein Befehl die Datei, ohne sie zu nennen (etwa ein Skript oder `git pull`), weckt das einmal; danach begrenzt es die Grenze von fünf.
+- Gilt nur bei laufendem Remote Control und offenem Projekt. Was sich sonst ändert, holt das Wecken nach. Nach einem abgebrochenen oder gescheiterten Lauf wartet es auf den nächsten abgeschlossenen, wie die Warteschlange aus 64.

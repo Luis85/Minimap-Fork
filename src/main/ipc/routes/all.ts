@@ -228,6 +228,8 @@ export function routeAll(
           permitted: parts.policy?.terminal ?? (() => false),
           favorites: parts.sessionFavorites,
           phoneKey: parts.phoneKey,
+          wakes: parts.chatWakes,
+          watcher,
           start: {
             account: parts.unattendedAccount.of,
             worktrees: chatWorktrees(newSessionParts, {

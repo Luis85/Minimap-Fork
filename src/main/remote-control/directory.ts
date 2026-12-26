@@ -5,6 +5,7 @@
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { RemoteRow, RemoteView } from '../../shared/remote'
 import { continuable, inOrder, rowOf } from '../../shared/remote/rows'
+import type { Disposable } from '../ports/disposable'
 import type { RemoteChat } from '../ports/remote-control'
 import type { OpenEnvironment } from '../ports/window-registry'
 import type { NativeSessions } from '../sessions'
@@ -30,6 +31,8 @@ import { remoteStarts } from './starts'
 import { terminalAccess } from './terminal'
 import { remoteSessions, type RemoteTarget } from './visible-sessions'
 import { waitingMessages } from './waiting-messages'
+import { startWaiting } from './waiting-start'
+import { chatWakes } from './wakes'
 
 export function directory(
   sessions: NativeSessions,
@@ -37,7 +40,7 @@ export function directory(
   publisher: IdeaPublisher,
   current: () => boolean,
   gate?: ContextGate
-): RemoteChat {
+): RemoteChat & Disposable {
   const { now } = sources.clock
   const remote = remoteSessions(sessions, sources)
   const reading = remoteReading(sessions, sources, remote)
@@ -107,7 +110,7 @@ export function directory(
     const find = () => sessions.find(environment.path, session.id)
     const found = find()
     // Ein Chat im Gesprächsbaum und der einer Idee gehen auch nach ihrem Ende weiter, etwa nach einem Neustart der App.
-    const over = (item: NativeItem) => item.snapshot.phase === 'ended' && !goesOn(item)
+    const over = (item: NativeItem) => item.snapshot.phase === 'ended' && !goesOn(item, sources.wakes)
     if ('reason' in found || over(found.value)) return { reason: 'gone' } as const
     return nativeAccess(
       sessions,
@@ -122,6 +125,7 @@ export function directory(
         publisher,
         readsImages,
         waiting,
+        wakes,
         held: () => pullSessions.isHeld(target),
         authorized: () => current() && authorized()
       },
@@ -176,6 +180,32 @@ export function directory(
     idOf,
     projectOf: projects.idOf
   })
+  const wakes = chatWakes({
+    store: sources.wakes,
+    sources,
+    current,
+    find(session) {
+      for (const { path } of remote.openProjects()) {
+        const found = sessions.find(path, session as SessionId)
+        if ('value' in found) return found.value
+      }
+      return undefined
+    },
+    waits: waiting.has,
+    starter(item, prompt) {
+      const { environment } = item.entry
+      const session = sessions.overview.list(environment).sessions.find(({ id }) => id === item.snapshot.sessionId)
+      const open = () => current() && remote.isOpen(environment)
+      return startWaiting(item, {
+        ...{ sessions, prompt, gate, promptText: sources.promptText, attached: undefined },
+        ...{ current: open, authorized: open, mayStart: () => true },
+        held: async () =>
+          !!session && pullSessions.isHeld({ environment: { path: environment, name: '' }, open: true, session })
+      })
+    }
+  })
+  const projectsChanged = sessions.overview.onChanged(wakes.sync)
+  wakes.sync()
   const starts = remoteStarts({
     sessions,
     sources,
@@ -234,6 +264,10 @@ export function directory(
     },
     inbox: remoteInbox({ source: sources.inboxChats, remote, projects, current, now }),
     agents: remoteAgents({ source: sources.agentProfiles, remote, projects, current }),
+    dispose() {
+      projectsChanged.dispose()
+      wakes.dispose()
+    },
     watch(id, changed) {
       const target = targetOf(id)
       if (target) {
@@ -243,7 +277,8 @@ export function directory(
             const parts = [
               found.value.subscribe(changed, changed),
               publisher.onChanged(changed),
-              waiting.onChanged(changed)
+              waiting.onChanged(changed),
+              wakes.onChanged(changed)
             ]
             return { dispose: () => parts.forEach((part) => part.dispose()) }
           }

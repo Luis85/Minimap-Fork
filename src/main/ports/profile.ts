@@ -46,6 +46,7 @@ export interface Profile {
   sessionChoices: SessionChoices
   sessionFavorites: SessionFavorites
   phoneKey: import('./phone-key').PhoneKey
+  chatWakes: import('./chat-wakes').ChatWakes
   origins: OriginStores
   bindings: SessionBindings
   history: NativeHistory

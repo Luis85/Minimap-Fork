@@ -9,8 +9,10 @@ import type { RecentEnvironment } from '../../shared/environment'
 import type { PathPlatform } from '../../shared/path-containment'
 import type { PromptTextOf } from '../../shared/prompts/text-of'
 import type { NativeIdea } from '../../shared/sessions/native-idea'
+import type { ChatWakes } from '../ports/chat-wakes'
 import type { WindowConnection } from '../ports/connection'
 import type { EnvironmentFiles } from '../ports/environment-files'
+import type { FileWatcher } from '../ports/file-watcher'
 import type { HandedPulls } from '../ports/handed-pulls'
 import type { IdeaPublish } from '../ports/idea-publish'
 import type { Logger } from '../ports/logger'
@@ -75,6 +77,9 @@ export interface RemoteSources {
   clock: Clock
   favorites: SessionFavorites
   phoneKey: PhoneKey
+  /** Welche Chats Minimap bei einer Änderung weckt (124), und der Wächter für ihre Dateien. */
+  wakes: ChatWakes
+  watcher: Pick<FileWatcher, 'watch'>
   /** Der lokale Server; fehlt er, lässt sich nichts freigeben. */
   host?: RemoteControl | undefined
   profile: string

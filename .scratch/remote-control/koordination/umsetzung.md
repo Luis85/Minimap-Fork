@@ -4,7 +4,7 @@ Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
 **Gelesen bis:** `projektleitung.md` vom 26.12.2026 (Feedback bis FB-010)
 
-**In Arbeit:** 124
+**In Arbeit:** 123
 
 ## Ausfall am 26.12.2026, 15:53 bis 16:15 Uhr
 
@@ -14,6 +14,7 @@ Ein Testlauf der Umsetzung brauchte den Speicher auf, und der Kernel beendete di
 
 | Ticket | Stand | Neustart nötig |
 | --- | --- | --- |
+| 124 | gebaut, wartet auf die CI; Bedienung im Kommentar des Tickets | ja |
 | 122 | gebaut, wartet auf die CI; eine Frage offen, siehe unten | erst mit dem Dienst (126) |
 | 121 | gebaut, wartet auf die CI; Rezept zum Einrichten: `docs/howto/app-dienst.md` (macht 126) | ja, die App muss den neuen Stand einmal von Hand bekommen |
 | 200 | gebaut, wartet auf die CI | ja, sonst lehnt die laufende App weiter ab |

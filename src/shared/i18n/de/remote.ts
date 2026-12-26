@@ -4,6 +4,7 @@ import { remoteChats } from './remote-chats'
 import { remoteProjects } from './remote-projects'
 import { remoteInbox } from './remote-inbox'
 import { remoteUpdateText } from './remote-update'
+import { remoteWake } from './remote-wake'
 import { sessionStart } from './session-start'
 
 export const remote = {
@@ -108,7 +109,8 @@ export const remote = {
     closed: 'Projekt nicht geöffnet.',
     unsuited: 'Das nimmt die Session gerade nicht an.',
     command: 'Das erste Zeichen gilt in dieser Session als Befehl. Beginne den Auftrag mit einem Wort.',
-    handed: 'Der Autopilot arbeitet daran.'
+    handed: 'Der Autopilot arbeitet daran.',
+    'no-file': 'Keine Textdatei im Projekt.'
   },
   working: 'Arbeitet',
   sending: 'Wird gesendet',
@@ -180,6 +182,7 @@ export const remote = {
   app: 'App',
   version: 'Version',
   update: remoteUpdateText,
+  wake: remoteWake,
   signOut: 'Abmelden',
   confirmSignOut: 'Dieses Gerät abmelden?',
   marker: 'Kennung',

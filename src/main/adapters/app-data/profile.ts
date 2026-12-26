@@ -24,6 +24,7 @@ import { automationStore } from './automation-store'
 import { jsonSessionChoices } from './session-choices'
 import { jsonOpenProjects } from './open-projects'
 import { jsonPhoneKey } from './phone-key'
+import { jsonChatWakes } from './chat-wakes'
 import { jsonSessionFavorites } from './session-favorites'
 import { jsonAccountBindings } from './account-bindings'
 import { jsonDirectBindings } from './direct-bindings'
@@ -70,6 +71,7 @@ export function jsonProfile(
     sessionChoices: jsonSessionChoices(data),
     sessionFavorites: jsonSessionFavorites(data),
     phoneKey: jsonPhoneKey(data),
+    chatWakes: jsonChatWakes(data),
     settings: jsonSettings(data),
     history: jsonNativeHistory(data),
     recents: jsonRecents(data),

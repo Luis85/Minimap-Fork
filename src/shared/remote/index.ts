@@ -145,6 +145,7 @@ export const remoteCommand = v.strictObject({
   files: remoteFiles
 })
 export const remoteOutcome = v.strictObject({ request: v.pipe(v.string(), v.uuid()) })
+const wakeFile = v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(1000))
 const request = { ...target, requestId: v.string(), actionId: v.string(), runId: v.string() }
 export const remoteAction = v.variant('decision', [
   /** Hält genau diesen Lauf eines nativen Chats an. */
@@ -158,6 +159,8 @@ export const remoteAction = v.variant('decision', [
   v.strictObject({ ...target, decision: v.literal('withdraw'), message: uuid }),
   /** Setzt pausierte Nachrichten fort. */
   v.strictObject({ ...target, decision: v.literal('go-on') }),
+  /** Weckt einen nativen Chat, sobald sich die Datei seines Projekts ändert, mit diesem festen Text; ohne `on` nicht mehr. */
+  v.strictObject({ ...target, decision: v.literal('wake'), on: v.optional(v.strictObject({ file: wakeFile, text })) }),
   /** Legt den Chat mit seinen Zweigen am Rechner ins Archiv (remote-control/67). */
   v.strictObject({ ...target, decision: v.literal('archive') }),
   /** Macht die Session zum Favoriten oder nimmt es zurück; hängt nicht am gezeigten Stand (remote-control/96). */
@@ -187,9 +190,10 @@ export type RemoteSessionAction = Exclude<RemoteAction, { decision: 'favorite' }
  * hat kein Fenster mehr. `changed`: Der Stand, auf den sie sich bezog, gilt nicht mehr. `busy`: Dort gibt gerade
  * jemand anderes etwas ein. `unsuited`: So etwas nimmt die Session gerade nicht an. `command`: So, wie der
  * Auftrag beginnt, läse der Anbieter ihn als Befehl. `handed`: Der Autopilot arbeitet in ihrem Pull Request. `failed`: Beim Übergeben scheiterte es.
+ * `no-file`: Die Datei, bei der er geweckt werden soll, fehlt im Projekt oder ist kein Text.
  */
 export const remoteRefused = v.object({
-  reason: v.picklist(['gone', 'closed', 'changed', 'busy', 'unsuited', 'command', 'handed', 'failed'])
+  reason: v.picklist(['gone', 'closed', 'changed', 'busy', 'unsuited', 'command', 'handed', 'failed', 'no-file'])
 })
 export type RemoteInputRefusal = v.InferOutput<typeof remoteRefused>['reason']
 export type RemoteReceipt = { value: true } | { reason: RemoteInputRefusal }
@@ -321,6 +325,11 @@ export const remoteView = v.object({
   /** Der Anbieter nimmt im Lauf nichts an; eine Nachricht wartet am Rechner auf sein Ende. */
   queues: v.optional(v.literal(true)),
   waiting: v.optional(remoteWaiting),
+  /**
+   * Minimap weckt den Chat, wenn sich `file` ändert (remote-control/124). `limit`: zu oft in Folge ohne Nachricht eines
+   * Menschen. `run`: Der letzte Lauf endete nicht mit einer Antwort. Beides endet mit der nächsten Nachricht.
+   */
+  wake: v.optional(v.object({ file: v.string(), text: v.string(), halted: v.optional(v.picklist(['limit', 'run'])) })),
   /** Die nächste Nachricht beginnt einen neuen Lauf; dafür braucht ein Gerät das Recht zu starten. */
   restarts: v.optional(v.literal(true)),
   // Wie in der Zeile; gilt, auch wenn die Liste gerade nicht mitliest.

@@ -16,6 +16,7 @@ import { goesOn } from './resting'
 import { optionsFor } from './run-options'
 import { startWaiting } from './waiting-start'
 import type { WaitingMessages } from './waiting-messages'
+import type { Wakes } from './wakes'
 import type { IdeaPublisher } from './idea-publisher'
 import type { ReadsImages } from './image-models'
 import type { NativeItem, RemoteSources } from './sources'
@@ -46,12 +47,15 @@ export function nativeAccess(
     publisher,
     readsImages,
     waiting,
+    wakes,
+    wakes: { store },
     held,
     authorized
   }: Pick<RemoteSources, 'promptText' | 'files'> & {
     publisher: IdeaPublisher
     readsImages: ReadsImages
     waiting: WaitingMessages
+    wakes: Wakes
     /** Der Autopilot arbeitet inzwischen in ihrem Pull Request. */
     held: () => Promise<boolean>
     /** Das Gerät ist noch gekoppelt und die Freigabe an. */
@@ -60,7 +64,7 @@ export function nativeAccess(
   gate?: ContextGate
 ) {
   /** Beendet, aber nur bis zur nächsten Nachricht: was im Gesprächsbaum steht oder eine Idee ist (`goesOn`). */
-  const resting = () => item.snapshot.phase === 'ended' && goesOn(item)
+  const resting = () => item.snapshot.phase === 'ended' && goesOn(item, store)
   const status = () => (resting() ? 'free' : nativeStatus(item.snapshot))
   /** Ein Auftrag läuft, und niemand hat schon sein Ende verlangt. */
   const working = () => status() === 'running' && item.snapshot.phase === 'active' && !item.snapshot.control
@@ -93,6 +97,7 @@ export function nativeAccess(
         ...(resting() && { restarts: true as const }),
         ...(options && queues() && { queues: true as const }),
         ...waiting.viewOf(item),
+        ...wakes.viewOf(item),
         writable: !!options && writable() && before === messageVersion(item)
       }
     },
@@ -104,6 +109,7 @@ export function nativeAccess(
       if (input.decision === 'archive') return receipt(await archiveTree(sessions, item))
       if (input.decision === 'withdraw') return waiting.withdraw(item, input.message)
       if (input.decision === 'go-on') return waiting.goOn(item)
+      if (input.decision === 'wake') return wakes.set(item, input)
       if (input.decision === 'allow-all') return receipt(item.allowAll(input.on))
       if (state.phase !== 'active' || state.runId !== input.runId) return { reason: 'changed' }
       // Der Lauf genügt als Bindung: Was er inzwischen schrieb, ändert nichts daran, dass er anhalten soll.

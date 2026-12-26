@@ -35,6 +35,8 @@ export const APP_FILES = {
   /** Die Favoriten unter den Sessions (remote-control/96). */
   sessionFavorites: 'session-favorites.json',
   remoteIds: 'remote-ids.json',
+  /** Welche Chats Minimap bei einer Änderung weckt (remote-control/124). */
+  chatWakes: 'chat-wakes.json',
   prices: 'prices.json',
   /** Bezeichnung und Kennung dieses Rechners für die Momentaufnahme fürs Team (kosten/09). */
   machineLabel: 'machine-label.json',

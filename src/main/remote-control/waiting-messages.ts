@@ -120,6 +120,7 @@ export function waitingMessages() {
       listeners.add(listener)
       return { dispose: () => void listeners.delete(listener) }
     },
+    has: (item: NativeItem): boolean => queues.has(item),
     /** Ob irgendwo eine wartet, auch eine pausierte. */
     any: () => queues.size > 0,
     /** Reiht sie hinter den laufenden Auftrag; das setzt auch fort, was vor ihr pausierte. */
