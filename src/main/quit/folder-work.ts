@@ -1,6 +1,7 @@
 /**
  * Ob in einem Ordner noch etwas arbeitet, bevor der Kern ihn als nicht mehr offen führt (agenten-zugriff/47): Fehlt ein
- * ohne Fenster geöffneter Ordner, bleibt er offen, solange dort eine Session, eine Shell, eine Erweiterung oder ein Auftrag eines Workflows läuft.
+ * ohne Fenster geöffneter Ordner, bleibt er offen, solange dort eine Session, eine Shell, eine Erweiterung oder
+ * ein Auftrag eines Workflows läuft.
  * Gezählt wird wie beim Halten des Kerns (`held.ts`), nur für einen Ordner. Was sich nicht feststellen lässt, zählt als
  * Arbeit.
  */
@@ -19,7 +20,7 @@ interface FolderWorkParts extends Pick<SessionParts, 'claudeOn' | 'log'> {
   nativeSessions: { inFolders: { runningIn(inside: (path: string) => boolean): number } }
   /** Die laufende Arbeit der Erweiterungen; sie nennt keinen Ordner und zählt darum für jeden. */
   contributions: { running(): number }
-  /** Aufträge von Workflow-Läufen; auch sie nennen keinen Ordner. */
+  /** Die Aufträge der Workflow-Läufe unterwegs; auch sie zählen für jeden Ordner. */
   workflowJobs(): number
   pathPlatform: PathPlatform
 }

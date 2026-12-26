@@ -5,7 +5,7 @@
  */
 import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { sha256OfText } from '@src/main/adapters/node-hash'
 import { parts, run, started, useComposeFolder } from './compose-fakes'
 import { project, serveFolders } from './serve-core.board.testutil'
@@ -82,7 +82,8 @@ it('ein Feature in einem neuen Basisordner erscheint im Strom des Boards, ohne F
     ok: true,
     result: { folder: '.scratch/neu', ticket: '.scratch/neu/issues/01-erstes-konzept.md' }
   })
-  expect(JSON.stringify(await board.next(2))).toContain('.scratch/neu')
+  // Der Wächter kann schon den leeren Ordner melden; das Feature steht dann erst in der nächsten Änderung.
+  await vi.waitFor(() => expect(JSON.stringify(board.lines.slice(1))).toContain('.scratch/neu'), { timeout: 5_000 })
   await board.stop()
   expect(existsSync(join(folder, '.scratch/neu/spec.md'))).toBe(true)
 }, 20_000)
