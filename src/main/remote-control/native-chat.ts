@@ -120,6 +120,7 @@ export function nativeAccess(
       if (input.decision === 'withdraw') return waiting.withdraw(item, input.message)
       if (input.decision === 'go-on') return waiting.goOn(item)
       if (input.decision === 'wake') return wakes.set(item, input)
+      if (input.decision === 'daily') return wakes.setDaily(item, input)
       if (input.decision === 'events') return wakes.manage(item, input)
       if (input.decision === 'allow-all') return receipt(item.allowAll(input.on))
       if (state.phase !== 'active' || state.runId !== input.runId) return { reason: 'changed' }

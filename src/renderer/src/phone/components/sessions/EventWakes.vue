@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Was der Agent dieses Chats abonniert hat (remote-control/138): jedes einzeln oder alle beenden, die Erlaubnis nehmen. */
+/** Was der Agent dieses Chats abonniert hat (remote-control/138) und seine Wiedervorlage (139): jedes einzeln oder alle beenden, die Erlaubnis nehmen. */
 import { X } from '@lucide/vue'
 import { computed, onMounted, useTemplateRef } from 'vue'
 import type { RemoteView } from '../../../../../shared/remote'
@@ -12,11 +12,15 @@ defineEmits<{ close: []; change: [change: 'allow' | 'forbid' | 'end', subscripti
 const t = useRemoteText()
 const rows = computed(() => {
   const time = new Intl.DateTimeFormat(currentLocale(), { dateStyle: 'short', timeStyle: 'short' })
-  return props.events.items.map((item) => ({
-    id: item.id,
-    line: eventLine(item),
-    lasts: [item.once && t.value.wake.once, t.value.wake.until(time.format(item.until))].filter(Boolean).join(' · ')
-  }))
+  const { again, items } = props.events
+  return [
+    ...(again ? [{ id: again.id, line: again.reason, lasts: t.value.wake.again(time.format(again.at)) }] : []),
+    ...items.map((item) => ({
+      id: item.id,
+      line: eventLine(item),
+      lasts: [item.once && t.value.wake.once, t.value.wake.until(time.format(item.until))].filter(Boolean).join(' · ')
+    }))
+  ]
 })
 const group = useTemplateRef<HTMLElement>('group')
 // Der Knopf, der hierher führte, ist fort; ohne das begänne die Tastatur wieder oben auf der Seite.

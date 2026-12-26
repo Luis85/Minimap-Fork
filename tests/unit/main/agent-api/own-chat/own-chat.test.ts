@@ -33,7 +33,10 @@ async function setup() {
   const wakes = {
     subscribe: vi.fn(async () => ({ value: { subscription: 'abo', until: 'bald' } })),
     list: () => ({ value: { allowed: true, subscriptions: [] } }),
-    unsubscribe: () => ({ value: { ended: 0 } })
+    unsubscribe: () => ({ value: { ended: 0 } }),
+    schedule: vi.fn(async () => ({ value: { at: 'bald' } })),
+    scheduled: () => ({ value: { allowed: true } }),
+    unschedule: () => ({ value: { ended: false } })
   }
   const provider = fakeNativeProvider('wait')
   provider.capabilities = async () => ({ value: startable })
@@ -217,5 +220,21 @@ describe('chat.subscribe', () => {
     expect(await ask(callerIn(own), {}, 'chat.subscriptions')).toMatchObject({ ok: true })
     expect(await ask(callerIn(own), {}, 'chat.unsubscribe')).toEqual({ ok: true, value: { ended: 0 } })
     expect(await ask(callerIn(), order, 'chat.subscribe')).toMatchObject({ reason: 'no-own-chat' })
+  })
+})
+
+describe('chat.schedule', () => {
+  it('legt nur den Chat aus dem Token wieder vor, zeigt und nimmt es zurück', async () => {
+    const { ask, begin, callerIn, computer, wakes } = await setup()
+    await begin('Plane die Woche')
+    const own = computer()[0]![0]
+    const order = { minutes: 30, reason: 'Migration ansehen' }
+    expect(await ask(callerIn(own), order, 'chat.schedule')).toEqual({ ok: true, value: { at: 'bald' } })
+    expect(wakes.schedule).toHaveBeenCalledExactlyOnceWith({ ...order, environment: root, session: own })
+    for (const wrong of [{ ...order, session: 'andere' }, { ...order, reason: ' \n' }, { minutes: 30 }])
+      expect(await ask(callerIn(own), wrong, 'chat.schedule')).toMatchObject({ reason: 'invalid-input' })
+    expect(await ask(callerIn(own), {}, 'chat.scheduled')).toEqual({ ok: true, value: { allowed: true } })
+    expect(await ask(callerIn(own), {}, 'chat.unschedule')).toEqual({ ok: true, value: { ended: false } })
+    expect(await ask(callerIn(), order, 'chat.schedule')).toMatchObject({ reason: 'no-own-chat' })
   })
 })

@@ -160,6 +160,8 @@ export const remoteCommand = v.strictObject({
   files: remoteFiles
 })
 export const remoteOutcome = v.strictObject({ request: v.pipe(v.string(), v.uuid()) })
+/** Eine Uhrzeit, `HH:MM` in 24 Stunden. */
+export const wakeTime = v.pipe(v.string(), v.regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/))
 const wakeFile = v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(1000))
 const request = { ...target, requestId: v.string(), actionId: v.string(), runId: v.string() }
 export const remoteAction = v.variant('decision', [
@@ -176,6 +178,8 @@ export const remoteAction = v.variant('decision', [
   v.strictObject({ ...target, decision: v.literal('go-on') }),
   /** Weckt einen nativen Chat, sobald sich die Datei seines Projekts ändert, mit diesem festen Text; ohne `on` nicht mehr. */
   v.strictObject({ ...target, decision: v.literal('wake'), on: v.optional(v.strictObject({ file: wakeFile, text })) }),
+  /** Weckt ihn jeden Tag um diese Uhrzeit des Rechners mit diesem Text (remote-control/139); ohne `on` nicht mehr. */
+  v.strictObject({ ...target, decision: v.literal('daily'), on: v.optional(v.strictObject({ time: wakeTime, text })) }),
   /**
    * Was sein Agent abonniert hat (remote-control/138): `end` beendet eines oder ohne `subscription` alle, `forbid` alle und
    * nimmt ihm die Erlaubnis, `allow` gibt sie zurück.
@@ -377,6 +381,8 @@ export const remoteView = v.object({
    * Menschen. `run`: Der letzte Lauf endete nicht mit einer Antwort. Beides endet mit der nächsten Nachricht.
    */
   wake: v.optional(v.object({ file: v.string(), text: v.string(), halted: v.optional(v.picklist(['limit', 'run'])) })),
+  /** Die tägliche Uhrzeit, zu der Minimap ihn weckt (139); `halted` wie bei `events`. */
+  daily: v.optional(v.object({ time: v.string(), text: v.string(), halted: v.optional(v.picklist(['day', 'run'])) })),
   /**
    * Was der Agent dieses Chats abonniert hat (remote-control/138); fehlt, solange er nie durfte. `day`: Die Tagesgrenze ist
    * erreicht, bis ein Mensch schreibt oder sie abläuft. `run`: wie bei `wake`.
@@ -385,6 +391,8 @@ export const remoteView = v.object({
     v.object({
       allowed: v.boolean(),
       halted: v.optional(v.picklist(['day', 'run'])),
+      /** Seine offene Wiedervorlage (139). */
+      again: v.optional(v.object({ id: v.string(), at: v.number(), reason: v.string() })),
       items: v.array(
         v.object({
           id: v.string(),

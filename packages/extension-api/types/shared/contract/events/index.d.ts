@@ -72,7 +72,7 @@ export declare const kernelEvents: readonly [CoreEventEntry<"session.status-chan
     environment: string & v.Brand<"AbsolutePath">;
     workflow: string & v.Brand<"WorkflowId">;
     run: string & v.Brand<"RunId">;
-    trigger: "event" | "manual" | "schedule" | "completion";
+    trigger: "event" | "schedule" | "manual" | "completion";
     source?: (string & v.Brand<"RunId">) | undefined;
 }>, CoreEventEntry<"workflow.run-waiting", {
     for: "human" | "event" | "agent" | "limit" | "timer" | "interceptor";
@@ -283,7 +283,7 @@ export declare const coreEvents: (CoreEventEntry<"git.branch-changed", {
     environment: string & v.Brand<"AbsolutePath">;
     workflow: string & v.Brand<"WorkflowId">;
     run: string & v.Brand<"RunId">;
-    trigger: "event" | "manual" | "schedule" | "completion";
+    trigger: "event" | "schedule" | "manual" | "completion";
     source?: (string & v.Brand<"RunId">) | undefined;
 }> | CoreEventEntry<"workflow.run-waiting", {
     for: "human" | "event" | "agent" | "limit" | "timer" | "interceptor";

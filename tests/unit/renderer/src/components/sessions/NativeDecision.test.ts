@@ -274,7 +274,7 @@ it('fragt nach dem Wecken durch Ereignisse und sagt, dass das Ja für die ganze 
   const { wrapper, api } = setup('read-only')
   const pending = [{ requestId: 'req', actionId: 'action', kind: 'events', subject: 'ticket.moved' }]
   await wrapper.setProps({ snapshot: parse(nativeSnapshot, { ...wrapper.props('snapshot'), pending }) })
-  expect(wrapper.text()).toContain('Von Ereignissen wecken lassen?')
+  expect(wrapper.text()).toContain('Sich selbst wecken lassen?')
   expect(wrapper.text()).not.toContain('Einmal erlauben')
   // „Alles erlauben“ beantwortet diese Frage nicht.
   expect(wrapper.find('.split-button .menu-arrow, .split-button button:nth-of-type(2)').exists()).toBe(false)

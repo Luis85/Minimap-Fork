@@ -178,6 +178,8 @@ export function useSession(id: string, gone: () => void, following: () => boolea
     allowAll: (on: boolean) => answer((target) => sendAction(send, { ...target, decision: 'allow-all', on })),
     wake: (on: { file: string; text: string } | undefined) =>
       deliver((target) => sendAction(send, { ...target, decision: 'wake', ...(on && { on }) })),
+    daily: (on: { time: string; text: string } | undefined) =>
+      deliver((target) => sendAction(send, { ...target, decision: 'daily', ...(on && { on }) })),
     events: (change: 'allow' | 'forbid' | 'end', subscription?: string) =>
       deliver((target) =>
         sendAction(send, { ...target, decision: 'events', change, ...(subscription && { subscription }) })

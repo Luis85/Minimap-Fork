@@ -1,7 +1,8 @@
-/** Die geweckten Chats (remote-control/124, 138): `userData/chat-wakes.json`, je nativem Chat ein Schlüssel. */
+/** Die geweckten Chats (remote-control/124, 138, 139): `userData/chat-wakes.json`, je nativem Chat ein Schlüssel. */
 import * as v from 'valibot'
 import { absolutePathSchema, eventIdSchema } from '../../../shared/brands'
 import { whereSchema } from '../../../shared/contract/events/where'
+import { wakeTime } from '../../../shared/remote'
 import { APP_FILES, type AppData } from '../../ports/app-data'
 import type { ChatWake, ChatWakes } from '../../ports/chat-wakes'
 import { contentOf, writeFailure } from '../../ports/stored-content'
@@ -23,6 +24,7 @@ const subscription = v.object({
   since: v.number(),
   until: v.number()
 })
+const woken = v.array(v.object({ id: v.string(), at: v.number() }))
 const eventWakes = v.object({
   environment: absolutePathSchema,
   allowed: v.boolean(),
@@ -30,7 +32,15 @@ const eventWakes = v.object({
   news: v.array(v.object({ id: v.string(), subscription: v.string(), line: v.string() })),
   cursor: v.optional(v.object({ id: eventIdSchema, at: v.number() })),
   sent: v.optional(v.object({ id: v.string(), news: v.array(v.string()) })),
-  woken: v.array(v.object({ id: v.string(), at: v.number() }))
+  again: v.optional(v.object({ id: v.string(), at: v.number(), reason: v.string() })),
+  woken
+})
+const dailyWake = v.object({
+  time: wakeTime,
+  text: v.string(),
+  since: v.number(),
+  sent: v.optional(v.object({ id: v.string(), at: v.number() })),
+  woken
 })
 const stored = v.union([
   // Bis 138 stand die Datei ohne Hülle da.
@@ -38,7 +48,7 @@ const stored = v.union([
     fileWake,
     v.transform((file): ChatWake => ({ file }))
   ),
-  v.object({ file: v.optional(fileWake), events: v.optional(eventWakes) })
+  v.object({ file: v.optional(fileWake), daily: v.optional(dailyWake), events: v.optional(eventWakes) })
 ])
 
 export function jsonChatWakes(data: Pick<AppData, 'read' | 'setKey'>): ChatWakes {
@@ -61,7 +71,7 @@ export function jsonChatWakes(data: Pick<AppData, 'read' | 'setKey'>): ChatWakes
     of: (session) => known().get(session),
     sessions: () => [...known().keys()],
     save(session, wake) {
-      const kept = wake?.file || wake?.events ? wake : undefined
+      const kept = wake?.file || wake?.daily || wake?.events ? wake : undefined
       if (writeFailure(data.setKey(file, session, kept))) return false
       if (kept) known().set(session, kept)
       else known().delete(session)

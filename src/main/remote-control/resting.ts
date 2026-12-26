@@ -5,11 +5,11 @@ import type { NativeItem, RemoteSources } from './sources'
 
 /** Ob Minimap für diesen Chat auf etwas hört oder er noch etwas erfahren soll; eine Erlaubnis allein zählt nicht. */
 export const listens = (wake: ChatWake | undefined): boolean =>
-  !!wake?.file || !!wake?.events?.items.length || !!wake?.events?.news.length
+  !!wake?.file || !!wake?.daily || !!wake?.events?.items.length || !!wake?.events?.news.length || !!wake?.events?.again
 
 /**
  * Ob ein beendeter Chat mit der nächsten Nachricht weitergeht: jeder im Gesprächsbaum, der einer Idee, jeder, den Minimap
- * weckt (remote-control/124, 138), und jeder, dessen Lauf abriss (remote-control/55). Den hat niemand beendet; ohne das verschwände er vom Handy.
+ * weckt (remote-control/124, 138, 139), und jeder, dessen Lauf abriss (remote-control/55). Den hat niemand beendet; ohne das verschwände er vom Handy.
  */
 export const goesOn = (
   { entry, snapshot }: Pick<NativeItem, 'entry' | 'snapshot'>,

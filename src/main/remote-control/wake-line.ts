@@ -10,7 +10,7 @@ import { filterFields, foreignText } from '../../shared/workflows/trigger-events
 /** So viele Zeilen nennt eine Weckung; die übrigen zählt sie. */
 const MOST_LINES = 50
 
-const quoted = (value: unknown): string => JSON.stringify(value).replace(/[\u0085\u2028\u2029]/g, ' ')
+export const quoted = (value: unknown): string => JSON.stringify(value).replace(/[\u0085\u2028\u2029]/g, ' ')
 
 export function eventLine({ name, payload }: Pick<CoreEvent, 'name' | 'payload'>, text: PromptTextOf): string {
   const values = asObject(payload)

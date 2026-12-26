@@ -38,3 +38,9 @@ Plan: [Nahtlos weiterarbeiten](../specs/nahtlos.md)
 ## Comments
 
 - 26.12.2026, Projektleitung: Vom Nutzer angenommen, nach 132 und vor 85.
+- 26.12.2026, Umsetzung: Gebaut, wartet auf die CI.
+  - **Täglich:** Der Nutzer legt Uhrzeit und Text unter „Mehr zum Chat → Täglich wecken“ fest; das braucht keine Erlaubnis des Agenten. Es gilt die Uhr des Rechners. Gibt es die Uhrzeit am Tag der Umstellung nicht, kommt sie eine Stunde später.
+  - **Wiedervorlage:** `chat_schedule` (Minuten und Grund), `chat_scheduled`, `chat_unschedule`. Sie nutzt die Erlaubnis aus 138; die Rückfrage heißt jetzt „Sich selbst wecken lassen?“, die Liste am Handy „Wecken durch den Agenten“. Dort steht sie mit Zeitpunkt und Grund und lässt sich löschen.
+  - **Grenzen:** `too-soon`, `too-late` und `already-scheduled`. Uhrzeit, Wiedervorlage und Abos zählen zusammen zur Tagesgrenze.
+  - **Ruhezustand:** Der Wecker schläft höchstens eine Minute und vergleicht dann die Uhr.
+  - Die Fassung der Agenten-API ist 1.10.

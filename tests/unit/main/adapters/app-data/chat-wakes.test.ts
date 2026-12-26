@@ -13,10 +13,12 @@ const events = {
     { id: 'y', to: { file: 'plan.md', seen: 'a' }, once: true, since: 1, until: 2 }
   ],
   news: [{ id: 'a:1', subscription: 'x', line: 'ticket.moved' }],
+  again: { id: 'w', at: 3, reason: 'Nachsehen' },
   cursor: { id: eventIdOf('a', 1), at: 1 },
   woken: [{ id: '1', at: 1 }]
 }
-const wake = { file, events }
+const daily = { time: '08:00', text: 'Los', since: 1, sent: { id: '2', at: 2 }, woken: [{ id: '2', at: 2 }] }
+const wake = { file, daily, events }
 
 it('behält geweckte Chats über den Neustart und vergisst, was man ausschaltet', () => {
   const { appData } = memoryAppData()
@@ -36,6 +38,8 @@ it('liest die Form von vor den Abos und sagt Bescheid, wenn sich etwas ändert',
   wakes.save('a', wake)
   expect(told).toHaveBeenCalledOnce()
   listening.dispose()
+  expect(wakes.save('b', { daily }) && jsonChatWakes(appData).of('b')).toEqual({ daily })
+  wakes.save('b', undefined)
   wakes.save('a', {})
   expect(told).toHaveBeenCalledOnce()
   expect(wakes.sessions()).toEqual([])

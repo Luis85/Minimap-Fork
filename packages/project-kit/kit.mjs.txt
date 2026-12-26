@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 945dd691dfb0d1398751a1f47e830b0f1feb8d3f0ae44a64f780dfb59ed2a439
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: d846d3d736772d126d55dfc1e45ec2118c5ad00d09db5bc8d1cb2f597176f321
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -10531,6 +10531,11 @@ const PROMPT_TEXT_SPECS = {
 	},
 	/** Vor dem Pfad einer abonnierten Datei. */
 	"wake.file": {
+		placeholders: [],
+		limit: 200
+	},
+	/** Vor dem Grund, aus dem der Agent sich wieder vorlegte (remote-control/139). */
+	"wake.again": {
 		placeholders: [],
 		limit: 200
 	},

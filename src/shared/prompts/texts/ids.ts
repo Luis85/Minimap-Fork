@@ -124,6 +124,8 @@ export const PROMPT_TEXT_SPECS = {
   'wake.foreign': { placeholders: [], limit: 200 },
   /** Vor dem Pfad einer abonnierten Datei. */
   'wake.file': { placeholders: [], limit: 200 },
+  /** Vor dem Grund, aus dem der Agent sich wieder vorlegte (remote-control/139). */
+  'wake.again': { placeholders: [], limit: 200 },
   /** Zusammenfassung der Antworten eines Rats (Mail). */
   'mail.summary': { placeholders: [] },
   // Studio (cli-aufrufe/22): Zeilen der Prompts für Clickdummy, Recherche und Interview; Kopfzeile und Daten setzt der Code.

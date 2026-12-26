@@ -1,4 +1,4 @@
-/** Einen Chat wecken, sobald sich eine Datei ändert (remote-control/124) oder eintritt, was sein Agent abonniert hat (138; Teil von `remote.ts`). */
+/** Einen Chat wecken, sobald sich eine Datei ändert (remote-control/124) oder eintritt, was sein Agent abonniert hat (138), oder nach Zeit (139; Teil von `remote.ts`). */
 export const remoteWake = {
   title: 'Bei Änderung wecken',
   file: 'Datei im Projekt',
@@ -12,7 +12,10 @@ export const remoteWake = {
     run: 'Letzter Auftrag ohne Abschluss',
     day: '30-mal in 24 Stunden geweckt'
   },
-  events: 'Abonnierte Ereignisse',
+  daily: 'Täglich wecken',
+  time: 'Uhrzeit',
+  again: (time: string) => `Wiedervorlage ${time}`,
+  events: 'Wecken durch den Agenten',
   none: 'Keine',
   fileChanged: 'Datei geändert',
   once: 'Einmal',

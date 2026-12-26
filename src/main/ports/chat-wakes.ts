@@ -1,6 +1,6 @@
 /**
  * Welche Chats Minimap weckt, über Neustarts hinweg: sobald sich eine Datei ändert, die ein Mensch wählte
- * (remote-control/124), oder bei Ereignissen, die der Agent des Chats selbst abonniert hat (138).
+ * (remote-control/124), bei Ereignissen, die der Agent des Chats selbst abonniert hat (138), oder nach Zeit (139).
  */
 import type { AbsolutePath, EventId } from '../../shared/brands'
 import type { WhereData } from '../../shared/contract/events/where'
@@ -39,12 +39,21 @@ export interface WakeNews {
   line: string
 }
 
+/** Die eine offene Wiedervorlage, um die der Agent bat (139). */
+interface Again {
+  id: string
+  at: number
+  /** Eine Zeile des Agenten; am Handy sichtbar und in der Weckung. */
+  reason: string
+}
+
 export interface EventWakes {
   environment: AbsolutePath
   /** Der Mensch hat zugestimmt; `false`, seit er es entzog. */
   allowed: boolean
   items: Subscription[]
   news: WakeNews[]
+  again?: Again | undefined
   /** Bis hierhin sind die Ereignisse gelesen. */
   cursor?: { id: EventId; at: number } | undefined
   sent?: { id: string; news: string[] } | undefined
@@ -52,8 +61,21 @@ export interface EventWakes {
   woken: { id: string; at: number }[]
 }
 
+/** Die tägliche Uhrzeit, die ein Mensch festlegte (139). */
+export interface DailyWake {
+  /** `HH:MM` nach der Uhr des Rechners. */
+  time: string
+  text: string
+  /** Seit wann sie gilt oder wann sie zuletzt weckte; die nächste folgt darauf. */
+  since: number
+  sent?: { id: string; at: number } | undefined
+  /** Wie bei `EventWakes`. */
+  woken: { id: string; at: number }[]
+}
+
 export interface ChatWake {
   file?: FileWake | undefined
+  daily?: DailyWake | undefined
   events?: EventWakes | undefined
 }
 

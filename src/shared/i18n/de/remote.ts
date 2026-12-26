@@ -15,7 +15,7 @@ import { sessionStart } from './session-start'
 export const remote = {
   tool: 'Werkzeug',
   branch: 'Zweig beginnen',
-  events: 'Von Ereignissen wecken lassen',
+  events: 'Sich selbst wecken lassen',
   notification: 'Minimap braucht deine Aufmerksamkeit.',
   notifications: 'Benachrichtigen',
   /** Der Schalter dazu: Ohne offene Seite kommt nichts. */

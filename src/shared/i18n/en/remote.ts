@@ -15,7 +15,7 @@ import { sessionStart } from './session-start'
 export const remote = {
   tool: 'Tool',
   branch: 'Start a branch',
-  events: 'Let events wake this chat',
+  events: 'Let this chat wake itself',
   notification: 'Minimap needs your attention.',
   notifications: 'Notify me',
   whileOpen: 'While the page is open',

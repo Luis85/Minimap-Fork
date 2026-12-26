@@ -91,7 +91,7 @@ const coreDe = {
     question: 'Rückfrage',
     tool: 'Werkzeug ausführen?',
     branch: 'Zweig beginnen?',
-    events: 'Von Ereignissen wecken lassen?',
+    events: 'Sich selbst wecken lassen?',
     approve: 'Einmal erlauben',
     session: 'Für diese Session erlauben',
     all: 'Alles erlauben',

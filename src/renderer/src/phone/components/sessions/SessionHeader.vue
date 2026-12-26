@@ -29,8 +29,8 @@ const props = defineProps<{
   context: RemoteContext | undefined
   /** Der Chat arbeitet ohne Freigaben; das steht immer da. */
   allowsAll: boolean
-  /** Minimap weckt ihn bei Änderungen an einer Datei (remote-control/124) oder bei Ereignissen (138); auch das steht immer da. */
-  wakes: [RemoteView['wake'], RemoteView['events']]
+  /** Minimap weckt ihn bei Änderungen an einer Datei (remote-control/124), täglich (139) oder bei Ereignissen (138); auch das steht immer da. */
+  wakes: [RemoteView['wake'], RemoteView['daily'], RemoteView['events']]
   /** Mehr zum Chat steht darüber. */
   about: boolean
 }>()
@@ -42,11 +42,11 @@ defineEmits<{
 }>()
 const t = useRemoteText()
 const messages = useMessages()
-/** Eines von beiden angehalten zählt mehr als das andere, das noch weckt. */
+/** Eines davon angehalten zählt mehr als eines, das noch weckt. */
 const waking = computed(() => {
-  const [file, events] = props.wakes
-  if (file?.halted || events?.halted) return t.value.wake.halted
-  return file || events?.items.length ? t.value.wake.active : undefined
+  const [file, daily, events] = props.wakes
+  if (props.wakes.some((one) => one?.halted)) return t.value.wake.halted
+  return file || daily || events?.items.length || events?.again ? t.value.wake.active : undefined
 })
 </script>
 

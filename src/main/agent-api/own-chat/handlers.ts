@@ -1,6 +1,6 @@
 /**
  * Die Handler von „Den eigenen Chat benennen“ (remote-control/127) und „Aus dem eigenen Chat abzweigen“ (211) und
- * „Den eigenen Chat wecken lassen“ (138). Welcher Chat gemeint ist, sagt allein das Token des Aufrufers (Umgebung und
+ * „Den eigenen Chat wecken lassen“ (138), auch nach Zeit (139). Welcher Chat gemeint ist, sagt allein das Token des Aufrufers (Umgebung und
  * Session), nie die Eingabe.
  */
 import type * as v from 'valibot'
@@ -8,6 +8,12 @@ import type { Caller } from '../../../shared/agent-api/caller'
 import type { AgentOperation } from '../../../shared/agent-api/define-operation'
 import type { BranchRefusal, chatBranch } from '../../../shared/agent-api/operations/branch-your-own-chat'
 import type { chatRename } from '../../../shared/agent-api/operations/name-your-own-chat'
+import type {
+  chatSchedule,
+  chatScheduled,
+  chatUnschedule,
+  ScheduleRefusal
+} from '../../../shared/agent-api/operations/schedule-your-own-chat'
 import type {
   chatSubscribe,
   chatSubscriptions,
@@ -34,6 +40,12 @@ interface OwnChatWakes {
   ): Promise<Answer<typeof chatSubscribe, SubscribeRefusal>>
   list(chat: OwnChat): Answer<typeof chatSubscriptions>
   unsubscribe(chat: OwnChat & { subscription?: string | undefined }): Answer<typeof chatUnsubscribe>
+  /** Legt ihn einmal wieder vor, mit derselben Erlaubnis. */
+  schedule(
+    order: OwnChat & v.InferOutput<(typeof chatSchedule)['input']>
+  ): Promise<Answer<typeof chatSchedule, ScheduleRefusal>>
+  scheduled(chat: OwnChat): Answer<typeof chatScheduled>
+  unschedule(chat: OwnChat): Answer<typeof chatUnschedule>
 }
 
 export interface OwnChatHandlerParts {
@@ -101,11 +113,35 @@ export function ownChatHandlers(chats: OwnChatHandlerParts) {
       return 'value' in done ? { ok: true, value: done.value } : done
     }
   }
+  const schedule: OperationHandler<typeof chatSchedule> = {
+    scope: callerScope,
+    async run({ caller, input }) {
+      const done = await asWoken(caller, (wakes, chat) => wakes.schedule({ ...input, ...chat }))
+      return 'value' in done ? { ok: true, value: done.value } : done
+    }
+  }
+  const scheduled: OperationHandler<typeof chatScheduled> = {
+    scope: callerScope,
+    async run({ caller }) {
+      const done = await asWoken(caller, (wakes, chat) => wakes.scheduled(chat))
+      return 'value' in done ? { ok: true, value: done.value } : done
+    }
+  }
+  const unschedule: OperationHandler<typeof chatUnschedule> = {
+    scope: callerScope,
+    async run({ caller }) {
+      const done = await asWoken(caller, (wakes, chat) => wakes.unschedule(chat))
+      return 'value' in done ? { ok: true, value: done.value } : done
+    }
+  }
   return {
     'chat.rename': rename,
     'chat.branch': branch,
     'chat.subscribe': subscribe,
     'chat.subscriptions': subscriptions,
-    'chat.unsubscribe': unsubscribe
+    'chat.unsubscribe': unsubscribe,
+    'chat.schedule': schedule,
+    'chat.scheduled': scheduled,
+    'chat.unschedule': unschedule
   } as const
 }

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * „Mehr zum Chat“ (remote-control/221): Kontingent, Kontext, Verbrauch und Umgebung, darunter, was mit ihm selbst geht:
- * umbenennen, wecken (124), abonnierte Ereignisse (138), archivieren (67). Jeder dieser Schritte nimmt den Platz der Angaben ein.
+ * umbenennen, wecken (124, 139), was sein Agent darf (138), archivieren (67). Jeder dieser Schritte nimmt den Platz der Angaben ein.
  */
 import { computed, ref } from 'vue'
 import { MAX_NAME } from '../../../../../shared/contract/values'
@@ -28,6 +28,8 @@ const props = defineProps<{
   rename: (name: string) => Promise<boolean>
   /** Setzt das Wecken; `false`, wenn der Rechner es nicht annahm. */
   setWake: (on: { file: string; text: string } | undefined) => Promise<boolean>
+  /** Dasselbe für die tägliche Uhrzeit (139). */
+  setDaily: (on: { time: string; text: string } | undefined) => Promise<boolean>
   /** Ändert, was seinen Agenten wecken darf (138). */
   setEvents: (change: 'allow' | 'forbid' | 'end', subscription?: string) => Promise<boolean>
   /** Eine Eingabe ist unterwegs oder die Verbindung fehlt. */
@@ -38,11 +40,12 @@ const props = defineProps<{
 const emit = defineEmits<{ close: []; archive: [] }>()
 const t = useRemoteText()
 /** Vom Handy führt aus dem Archiv kein Weg zurück; darum fragt es nach und nennt die Zweige. */
-const step = ref<'name' | 'wake' | 'events' | 'archive'>()
+const step = ref<'name' | 'wake' | 'daily' | 'events' | 'archive'>()
 const title = computed(() => {
   const titles = {
     name: t.value.rename,
     wake: t.value.wake.title,
+    daily: t.value.wake.daily,
     events: t.value.wake.events,
     archive: t.value.tree.archive(0)
   }
@@ -77,10 +80,21 @@ async function save(work: Promise<boolean>): Promise<void> {
     />
     <WakeDock
       v-else-if="step === 'wake'"
-      :wake="view?.wake"
+      by="file"
+      :title="title"
+      :wake="view?.wake && { ...view.wake, when: view.wake.file }"
       :locked="offline"
       @close="step = undefined"
-      @set="save(props.setWake($event))"
+      @set="save(props.setWake($event && { file: $event.when, text: $event.text }))"
+    />
+    <WakeDock
+      v-else-if="step === 'daily'"
+      by="time"
+      :title="title"
+      :wake="view?.daily && { ...view.daily, when: view.daily.time }"
+      :locked="offline"
+      @close="step = undefined"
+      @set="save(props.setDaily($event && { time: $event.when, text: $event.text }))"
     />
     <EventWakes
       v-else-if="step === 'events' && view?.events"
@@ -102,6 +116,7 @@ async function save(work: Promise<boolean>): Promise<void> {
         <template v-if="view?.control && !view.closed && session.kind === 'native'">
           <button type="button" class="button" @click="step = 'name'">{{ t.rename }}</button>
           <button type="button" class="button" @click="step = 'wake'">{{ t.wake.title }}</button>
+          <button type="button" class="button" @click="step = 'daily'">{{ t.wake.daily }}</button>
           <button v-if="view.events" type="button" class="button" @click="step = 'events'">{{ t.wake.events }}</button>
         </template>
         <button v-if="branches !== undefined" type="button" class="button" :disabled="locked" @click="step = 'archive'">

@@ -78,6 +78,48 @@ it('bietet es ohne das Recht für Freigaben nicht an und nennt eine Datei, die e
   expect((await dock()).text()).not.toContain('Bei Änderung wecken')
 })
 
+describe('Nach Zeit (139)', () => {
+  const daily = { time: '08:00', text: 'Plane den Tag.' }
+
+  it('stellt eine tägliche Uhrzeit ein', async () => {
+    const page = await dock()
+    await click(page, 'Täglich wecken')
+    expect(page.get('.dock input').attributes('type')).toBe('time')
+    await page.get('.dock input').setValue(daily.time)
+    await page.get('.dock textarea').setValue(daily.text)
+    await click(page, 'Wecken')
+    await settle()
+    expect(last()).toMatchObject({ id: 'chat', decision: 'daily', on: daily })
+  })
+
+  it('zeigt sie, nennt eine Grenze und schaltet sie aus', async () => {
+    Object.assign(computer.views.get('chat')!, { daily: { ...daily, halted: 'day' } })
+    const page = await dock()
+    expect(page.text()).toContain('Wecken angehalten')
+    await click(page, 'Täglich wecken')
+    expect(page.get('.dock').text()).toContain('30-mal in 24 Stunden geweckt')
+    expect(page.get<HTMLInputElement>('.dock input').element.value).toBe('08:00')
+    await click(page, 'Nicht mehr wecken')
+    await settle()
+    expect(last()).toMatchObject({ decision: 'daily' })
+    expect(last()).not.toHaveProperty('on')
+  })
+
+  it('zeigt Zeitpunkt und Grund der Wiedervorlage und löscht sie', async () => {
+    const again = { id: 'w', at: new Date(2026, 11, 27, 8, 30).getTime(), reason: 'Migration ansehen' }
+    Object.assign(computer.views.get('chat')!, { events: { allowed: true, items: [], again } })
+    const page = await dock()
+    expect(page.text()).toContain('Wird geweckt')
+    await click(page, 'Wecken durch den Agenten')
+    const row = page.get('.wakes li')
+    expect(row.text()).toContain('Migration ansehen')
+    expect(row.text()).toMatch(/Wiedervorlage 27\.12\.26, 08:30/)
+    await row.get('button').trigger('click')
+    await settle()
+    expect(last()).toMatchObject({ decision: 'events', change: 'end', subscription: 'w' })
+  })
+})
+
 describe('Abonnierte Ereignisse (138)', () => {
   const until = Date.UTC(2027, 0, 2, 12)
   const items = [
@@ -90,7 +132,7 @@ describe('Abonnierte Ereignisse (138)', () => {
     show({ allowed: true, items })
     const page = await dock()
     expect(page.text()).toContain('Wird geweckt')
-    await click(page, 'Abonnierte Ereignisse')
+    await click(page, 'Wecken durch den Agenten')
     const [first, second] = page.findAll('.wakes li')
     expect(first!.text()).toContain('372')
     expect(first!.text()).not.toContain('checks-finished')
@@ -110,14 +152,14 @@ describe('Abonnierte Ereignisse (138)', () => {
     show({ allowed: true, items: [] })
     const page = await dock()
     expect(page.text()).not.toContain('Wird geweckt')
-    await click(page, 'Abonnierte Ereignisse')
+    await click(page, 'Wecken durch den Agenten')
     await click(page, 'Nicht mehr erlauben')
     await settle()
     expect(last()).toMatchObject({ decision: 'events', change: 'forbid' })
     page.unmount()
     show({ allowed: false, items: [] })
     const again = await dock()
-    await click(again, 'Abonnierte Ereignisse')
+    await click(again, 'Wecken durch den Agenten')
     await click(again, 'Erlauben')
     await settle()
     expect(last()).toMatchObject({ decision: 'events', change: 'allow' })
@@ -127,7 +169,7 @@ describe('Abonnierte Ereignisse (138)', () => {
     show({ allowed: true, items, halted: 'day' })
     const page = await dock()
     expect(page.text()).toContain('Wecken angehalten')
-    await click(page, 'Abonnierte Ereignisse')
+    await click(page, 'Wecken durch den Agenten')
     expect(page.get('.wakes').text()).toContain('30-mal in 24 Stunden geweckt')
   })
 })

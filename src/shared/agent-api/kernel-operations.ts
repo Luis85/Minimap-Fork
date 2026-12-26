@@ -4,7 +4,8 @@
  * `open.*`, `go.back` und `view.highlight` (agenten-zugriff/10), das ECS mit `ecs.*` (studio-ecs/33, 35),
  * „Einen Autopiloten vorschlagen“ mit `autopilots.*` (workflows/78), „Den eigenen Chat benennen“ mit `chat.rename`
  * (remote-control/127), „Aus dem eigenen Chat abzweigen“ mit `chat.branch` (remote-control/211),
- * „Den eigenen Chat wecken lassen“ mit `chat.subscribe`, `chat.subscriptions` und `chat.unsubscribe` (remote-control/138). Den Handler je Operation verlangt das Register im
+ * „Den eigenen Chat wecken lassen“ mit `chat.subscribe`, `chat.subscriptions` und `chat.unsubscribe` (remote-control/138),
+ * „Den eigenen Chat wieder vorlegen“ mit `chat.schedule`, `chat.scheduled` und `chat.unschedule` (remote-control/139). Den Handler je Operation verlangt das Register im
  * Hauptprozess (`src/main/agent-api/handlers.ts`) beim Übersetzen.
  *
  * Eine Kern-Erweiterung nennt ihre Operationen in `definePlugin`, nicht hier; der ganze Katalog steht in `./catalog.ts`.
@@ -23,6 +24,7 @@ import { ecsExplainOperation, ecsReplayOperation } from './operations/ecs-decisi
 import { autopilotEvents, autopilotList, autopilotPropose, autopilotWithdraw } from './operations/propose-an-autopilot'
 import { chatBranch } from './operations/branch-your-own-chat'
 import { chatRename } from './operations/name-your-own-chat'
+import { chatSchedule, chatScheduled, chatUnschedule } from './operations/schedule-your-own-chat'
 import { chatSubscribe, chatSubscriptions, chatUnsubscribe } from './operations/wake-your-own-chat'
 import { viewCapture, viewShow, viewWindows } from './operations/see-what-the-human-sees'
 
@@ -51,7 +53,10 @@ export const KERNEL_OPERATIONS = [
   chatBranch,
   chatSubscribe,
   chatSubscriptions,
-  chatUnsubscribe
+  chatUnsubscribe,
+  chatSchedule,
+  chatScheduled,
+  chatUnschedule
 ] as const satisfies readonly AgentOperation[]
 
 export type KernelOperations = typeof KERNEL_OPERATIONS
