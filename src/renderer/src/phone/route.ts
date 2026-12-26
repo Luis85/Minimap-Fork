@@ -66,6 +66,9 @@ export const depthOf = (route: Route): number =>
     route.agent
   ].filter(Boolean).length
 
+/** Ob über den Listen etwas offen ist. */
+export const isOpen = (route: Route): boolean => depthOf({ ...route, tab: 'chats' }) > 0
+
 /** Ob zwei Stellen dasselbe zeigen; die Zeilen selbst können sich inzwischen geändert haben. */
 export function samePlace(one: Route, other: Route): boolean {
   const key = (route: Route): string =>

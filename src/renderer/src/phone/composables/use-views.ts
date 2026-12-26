@@ -27,7 +27,10 @@ const details: { view: Component; key: (place: Place) => string | undefined }[] 
   { view: OpenForm, key: ({ opened }) => opened.form.value },
   {
     view: OpenMap,
-    key: ({ navigation, opened }) => (navigation.route.value.map ? opened.session.value?.id : undefined)
+    key: ({ navigation, opened }) => {
+      const id = opened.session.value?.id
+      return navigation.route.value.map && id ? `${id} map` : undefined
+    }
   },
   { view: OpenSession, key: ({ opened }) => opened.session.value?.id },
   { view: OpenPull, key: ({ opened }) => opened.pull.value?.id },

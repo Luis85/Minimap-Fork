@@ -4,8 +4,8 @@
  */
 const ROLLS = /auto|scroll/
 
-/** Text ist markiert: Der Wisch zieht an der Auswahl. */
-const isSelecting = (element: Element): boolean =>
+/** Im Feld ist Text markiert: Der Wisch zieht an der Auswahl. */
+export const isSelecting = (element: Element): boolean =>
   element instanceof HTMLTextAreaElement && element.selectionStart !== element.selectionEnd
 
 export function canPan(target: EventTarget | null): boolean {

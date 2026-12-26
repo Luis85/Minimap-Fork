@@ -57,6 +57,12 @@ export function useSession(id: string, gone: () => void, following: () => boolea
     report([id], read.status === 'needs-you' ? [id] : [])
   })
 
+  /** Auch das Ältere steht beim Wiederkommen noch da, sonst passte die Leseposition nicht mehr. */
+  async function earlier(): Promise<void> {
+    await loadEarlier()
+    if (view.value) keep({ view: view.value, history: history.value })
+  }
+
   /** `shown`: der Stand, auf den sich der Auftrag bezieht, wenn er schon vor dem Absenden feststand. */
   async function deliver(
     order: (target: { id: string; sequence: number }) => Promise<Delivery>,
@@ -148,7 +154,7 @@ export function useSession(id: string, gone: () => void, following: () => boolea
     archive,
     history,
     loading,
-    loadEarlier,
+    loadEarlier: earlier,
     busy,
     refused,
     sending,

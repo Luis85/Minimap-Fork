@@ -20,6 +20,8 @@ defineSlots<{
   notice?(): unknown
   list(): unknown
   view(): unknown
+  /** Schwebt über Liste und Ansicht und nimmt nichts an. */
+  over?(): unknown
   navigation(): unknown
 }>()
 const panes = useTemplateRef('panes')
@@ -35,6 +37,7 @@ useVisibleArea()
       <main ref="panes" class="panes" :class="{ detail }">
         <div v-show="wide || !detail" class="master"><slot name="list" /></div>
         <div v-if="detail" class="view"><slot name="view" /></div>
+        <slot name="over" />
       </main>
       <div class="navigation"><slot name="navigation" /></div>
     </template>
@@ -69,6 +72,7 @@ useVisibleArea()
 }
 
 .panes {
+  position: relative;
   display: flex;
   flex: 1;
   min-height: 0;

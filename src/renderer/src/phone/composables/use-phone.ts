@@ -42,7 +42,9 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
     route,
     trail,
     go: move,
-    reset: startOver
+    reset: startOver,
+    wayForward,
+    reading
   } = useRoute(kept.routes, (before) => {
     // Die Zurück-Geste: Der Fokus geht auf die Zeile, die offen war.
     const over = before.session?.id ?? before.pull?.id ?? before.inbox?.id ?? (before.agent && agentKey(before.agent))
@@ -185,7 +187,7 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
   })
   return {
     /** Für den Rahmen: was offen steht und was darüber zu sagen ist. */
-    frame: { wide, detail, locked, banner, notice, waiting },
+    frame: { wide, detail, locked, banner, notice, waiting, wayForward, reading },
     /** Für die Ansichten. */
     phone: {
       navigation: {

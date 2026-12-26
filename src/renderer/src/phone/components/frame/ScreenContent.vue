@@ -1,14 +1,18 @@
 <script setup lang="ts">
 /** Der rollende Inhalt einer Ansicht, das Einzige, was in ihr rollt. */
-defineProps<{
+import { useTemplateRef } from 'vue'
+import { useKeptScroll } from '../../composables/use-kept-scroll'
+
+const props = defineProps<{
   /** Ein Gespräch oder Formular: Breit bleibt es lesbar schmal, an derselben Kante wie das Eingabefeld. */
   chat?: boolean
 }>()
 defineSlots<{ default(): unknown }>()
+const note = useKeptScroll(useTemplateRef('box'), () => props.chat)
 </script>
 
 <template>
-  <div class="scroll" :class="{ chat }"><slot /></div>
+  <div ref="box" class="scroll" :class="{ chat }" @scroll.passive="note"><slot /></div>
 </template>
 
 <style scoped>

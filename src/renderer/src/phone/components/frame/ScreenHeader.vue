@@ -5,6 +5,7 @@
  */
 import { onMounted, useTemplateRef } from 'vue'
 import AppIcon from '../../../components/ui/AppIcon.vue'
+import { offerWayBack } from '../../composables/use-way-back'
 import { useRemoteText } from '../../composables/use-remote-text'
 
 const props = defineProps<{
@@ -14,10 +15,11 @@ const props = defineProps<{
   /** Der Name darf auch über seinem Stand zwei Zeilen haben. */
   long?: boolean
 }>()
-defineEmits<{ back: [] }>()
+const emit = defineEmits<{ back: [] }>()
 const slots = defineSlots<{ default?(): unknown; end?(): unknown }>()
 const t = useRemoteText()
 const heading = useTemplateRef('heading')
+if (!props.root) offerWayBack(() => emit('back'))
 // Der Reiter selbst öffnet sich nicht: Beim Laden der Seite bleibt der Fokus, wo er ist.
 onMounted(() => props.root || heading.value?.focus())
 </script>
