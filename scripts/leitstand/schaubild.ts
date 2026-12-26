@@ -1,6 +1,6 @@
 /**
  * Das Schaubild „Soll und Ist“: Schichten mit Bausteinen, jeder so weit gefüllt, wie seine Tickets gebaut sind. Aufbau und
- * Sätze schreibt der Art-Director unter `architecture` in `lauf.json`; welche Tickets gebaut sind, trägt nur `zaehlen` ein.
+ * Sätze schreibt der Delivery Manager unter `architecture` in `lauf.json`; welche Tickets gebaut sind, trägt nur `zaehlen` ein.
  * Die Seite rechnet allein aus dieser Datei, darum ergibt derselbe Stand immer dasselbe Bild. Ohne Node.
  */
 import { asObject } from '../../src/shared/util/as-object.ts'
