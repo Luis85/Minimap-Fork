@@ -10,7 +10,8 @@ import { useConnection } from './use-connection'
 
 /** Der offene Pull Request, zu dem ein Chat schon gehört. */
 export interface LinkedPull {
-  number: number
+  /** Fehlt, solange ihn nur Git kennt. */
+  number: number | undefined
   known: RemotePull | undefined
 }
 interface WorkChat {
@@ -28,7 +29,10 @@ const isUnread = <T extends object>(read: T | Unread): read is Unread =>
   'reason' in read && (read.reason === 'offline' || read.reason === 'failed')
 
 /** `lead` führt zum Pull Request. */
-export function useWork(chat: Readonly<WorkChat>, lead: (number: number, known: RemotePull | undefined) => void) {
+export function useWork(
+  chat: Readonly<WorkChat>,
+  lead: (number: number | undefined, known: RemotePull | undefined) => void
+) {
   const { send, device, online } = useConnection()
   const { id } = chat.session
   const work = shallowRef<RemoteWork>()
@@ -52,6 +56,8 @@ export function useWork(chat: Readonly<WorkChat>, lead: (number: number, known: 
   const shown = computed<RemoteWorkShown | undefined>(() =>
     work.value && 'files' in work.value ? work.value : undefined
   )
+  /** Es gibt ihn schon, mit oder ohne Nummer. */
+  const exists = computed(() => !!chat.linked || number.value !== undefined)
   /** Warum hier gerade keiner entstehen kann; dann ist der Knopf gesperrt. */
   const refusal = computed<WorkProblem | undefined>(() => {
     if (working.value) return 'busy'
@@ -86,8 +92,8 @@ export function useWork(chat: Readonly<WorkChat>, lead: (number: number, known: 
   }
   /** Führt zum Pull Request des Chats oder zeigt, was in einen neuen käme. */
   function tap(): void {
-    if (number.value === undefined) toggle(!open.value)
-    else lead(number.value, chat.linked?.known)
+    if (exists.value) lead(number.value, chat.linked?.known)
+    else toggle(!open.value)
   }
   async function create(): Promise<void> {
     if (sending.value || !place.value || !shown.value || refusal.value) return
@@ -109,5 +115,5 @@ export function useWork(chat: Readonly<WorkChat>, lead: (number: number, known: 
     }
     sending.value = false
   }
-  return reactive({ offered, number, refusal, shown, place, failed, open, sending, tap, toggle, load, create })
+  return reactive({ offered, exists, number, refusal, shown, place, failed, open, sending, tap, toggle, load, create })
 }

@@ -186,6 +186,17 @@ describe('Kein Knopf', () => {
   })
 })
 
+it('führt auch zu einem Pull Request, den bisher nur Git kennt, statt einen zweiten anzubieten', async () => {
+  const known = computer.addPull({ id: 'p', number: undefined, title: 'Export', project: 'minimap' })
+  computer.pullViews.set('p', 'pending')
+  const page = await chat({ pull: known })
+  expect(pull(page).attributes('aria-label')).toBe('Pull Request')
+  await pull(page).trigger('click')
+  await settle()
+  expect(page.get('.view h1').text()).toContain('Export')
+  expect(orders()).toEqual([])
+})
+
 it('führt zum Pull Request, den der Chat schon hat', async () => {
   const known = computer.addPull({ id: 'p', number: 7, title: 'Export', project: 'minimap' })
   computer.pullViews.set('p', 'pending')

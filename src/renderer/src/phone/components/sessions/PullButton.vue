@@ -4,10 +4,13 @@ import { computed } from 'vue'
 import { GitPullRequest, GitPullRequestCreate } from '@lucide/vue'
 import { useRemoteText } from '../../composables/use-remote-text'
 
-const props = defineProps<{ number: number | undefined; blocked: boolean }>()
+const props = defineProps<{ exists: boolean; number: number | undefined; blocked: boolean }>()
 defineEmits<{ pull: [] }>()
 const t = useRemoteText()
-const label = computed(() => (props.number === undefined ? t.value.work.create : t.value.work.open(props.number)))
+const label = computed(() => {
+  if (!props.exists) return t.value.work.create
+  return props.number === undefined ? t.value.pulls.one : t.value.work.open(props.number)
+})
 </script>
 
 <template>
@@ -16,11 +19,11 @@ const label = computed(() => (props.number === undefined ? t.value.work.create :
     class="icon-button pull"
     :aria-label="label"
     :title="label"
-    :aria-disabled="blocked && number === undefined"
+    :aria-disabled="blocked && !exists"
     @mousedown.prevent
     @click="$emit('pull')"
   >
-    <GitPullRequestCreate v-if="number === undefined" aria-hidden="true" />
+    <GitPullRequestCreate v-if="!exists" aria-hidden="true" />
     <GitPullRequest v-else aria-hidden="true" />
   </button>
 </template>

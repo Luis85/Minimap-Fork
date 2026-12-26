@@ -62,7 +62,7 @@ const emit = defineEmits<{
   continue: [from: Continuation]
   look: []
   spot: [spot: undefined]
-  pull: [number: number, known: RemotePull | undefined]
+  pull: [number: number | undefined, known: RemotePull | undefined]
 }>()
 /** Der nicht abgeschickte Text. */
 const draft = defineModel<string>({ required: true })
@@ -205,7 +205,7 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
       :allows-all="composer.allowsAll"
       :images="images"
       :locked="locked"
-      :pull="work.offered ? { number: work.number, blocked: !!work.refusal } : undefined"
+      :pull="work.offered ? { exists: work.exists, number: work.number, blocked: !!work.refusal } : undefined"
       :spot="tree.spot?.text"
       @send="tree.spot ? branchOff() : sendMessage()"
       @pull="work.tap"
