@@ -8,7 +8,11 @@ Basis der Prüfung ist der übertragene Schnitt `4576046ce26124dd54c3928e0c73a1d
 - Merge-Commits gibt es bisher zu agenten-zugriff/32, 33, 34, 35, 36, 38, 39, 40, 41, 43, 50 und workflow-board/67, laut Merge-Koordinator dazu erweiterungen/96 und agenten-zugriff/68. Kein Kriterium der 37 trägt einen Haken.
 - `main` bis `b7c74b58d` ist enthalten.
 
-## Frage zum Zuschnitt
+## Zuschnitt: „Kern ohne Fenster“ vorab allein
+
+**Entschieden** (Art-Director, 26. Dezember 2026, 00:09 UTC): ja. Der Schnitt nimmt, was in `pr-369/stand-m2` steckt, sobald M2-60 behoben und die CI grün ist; Neues wartet nicht mehr mit. Beschreibung und `docs/breaking-changes.md` sagen, dass die Hypothese noch nicht belegt ist. Der Halt nach workflow-board/68 bleibt. Die Folge der Hypothese prüft das Produkt darum erst am nächsten Schnitt.
+
+Die Frage war:
 
 Reicht der Schnitt bis zum Hypothesentest, oder geht „Der Kern läuft ohne Fenster“ (die zwölf Tickets oben, `minimap serve`, `stop`, `token`, Katalog, feste MCP-Werkzeuge) vorher allein?
 
