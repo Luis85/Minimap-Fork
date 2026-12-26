@@ -31,7 +31,7 @@ git push <fork> HEAD:koordination                      # abgelehnt? pull --rebas
 | Leitung (Claude, Cloud) | verteilt Pakete, prüft Lieferungen, übernimmt sie in den gemeinsamen Stand | nächster Schnitt für #369 (`ef8acd074a`, CI läuft), prüft sessions/73, 80 und 81 | Nacharbeit zu `serve` unter Windows |
 | Umsetzung (Claude, Cloud) | baut Pakete | 03 mit 82 und 83 abschließen, dann **Vorrang**: Einstellungen und Git nebeneinander | Geräte (49, 60, 53, 61, 62); 84 bis 87 und der Rest von 05 erst danach |
 | Codex (neue Sitzung in der Cloud, seit 26.12., 15:40) | baut Pakete | **Vorrang**: Nacharbeit zu 06 und 07 | Nacharbeit zu 73, 80, 81; 76 bis 79 erst danach |
-| Übertrag (Nutzer, schwacher Rechner mit Zugriff auf beide Repositories) | holt und pusht nur, prüft nichts | #369: `7190728d5b` liegt auf `pr-369/uebertrag` bereit, Ziel steht auf `ef8acd074a`; übertragen wird erst mit dem Ja des Nutzers in der Sitzung dort | nächster Schnitt: 06, 05 und 08 |
+| Übertrag (Nutzer, schwacher Rechner mit Zugriff auf beide Repositories) | holt und pusht nur, prüft nichts | #369 steht im Hauptprojekt auf `7190728d5b`, das ist das erwartete Ziel des nächsten Übertrags; #386 auf `1d7553eadf` | nächster Schnitt: 06, 07, 12, 05 und 08 |
 
 Diese Tabelle und der nächste Abschnitt gehören der Leitung.
 
