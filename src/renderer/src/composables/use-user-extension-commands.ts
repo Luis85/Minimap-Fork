@@ -40,11 +40,13 @@ export function useUserExtensionCommands(showArea?: ShowArea): void {
     return found !== undefined
   }
   let open = true
-  const stop = api.app.onUserCommandRequested(async (id) => {
-    if (choose(id)) return
-    // Nach „Vertrauen und starten“ steht der Eintrag schon im Menü, während dieses Fenster die Liste noch liest.
+  /** Nach „Vertrauen und starten“ steht der Eintrag schon im Menü, während dieses Fenster die Liste noch liest. */
+  async function chooseOnceRead(id: string): Promise<void> {
     await users.settled()
     if (open) choose(id)
+  }
+  const stop = api.app.onUserCommandRequested((id) => {
+    if (!choose(id)) void chooseOnceRead(id)
   })
   onScopeDispose(() => {
     open = false
