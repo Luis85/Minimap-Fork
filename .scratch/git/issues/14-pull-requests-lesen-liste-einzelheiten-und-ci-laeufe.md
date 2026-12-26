@@ -32,6 +32,7 @@ Ein gekoppeltes Gerät ruft von den Operationen dieses Tickets nur `pullRequests
   - Prüfung: critical · Test im Zusammenbau ohne Fenster und mit zwei Ordnern · manual
   - Beleg: test · `serve-core.pull-requests.test.ts` grün: alle sieben Operationen in zwei Ordnern ohne Fenster, der Pull Request des anderen ist `missing`; `plugins/pull-requests/stack.test.ts` grün: Ein Agent im einen Ordner sieht keine Ansprüche des anderen · faa1714a
   - Beleg: test · `plugins/pull-requests/data-folder.platform.test.ts` grün: Probe in jeder Lage zu Minimaps Datenordner, auch am Ort im Hauptordner und unter dem alten Namen · faa1714a
+  - Beleg: test · `plugins/pull-requests/data-folder.platform.test.ts` und `pull-requests/seen-pull-request.test.ts` grün: auch Notizen, Beschreibungen und Blocker nennen nichts aus dem Datenordner · 48485292
 - [x] Ein Aufrufer unter der Stufe der Tabelle wird mit einem geschlossenen Grund abgewiesen; keine Antwort enthält ein Geheimnis (Schlüssel, Token).
   - Prüfung: standard · Test je Art von Aufrufer und Stufe · manual
   - Beleg: test · `pull-request-parity.test.ts` grün: ohne Stufe und mit „Ansicht“ `access-pending`, und `gh` wird nicht gerufen; das Protokoll kommt ohne Token an · faa1714a
@@ -50,6 +51,7 @@ Ein gekoppeltes Gerät ruft von den Operationen dieses Tickets nur `pullRequests
 - [x] `pullRequests.inspect` nimmt `local` und vergleicht dann nur lokale Commits, ohne die Plattform zu fragen. `call` und `pullRequests.cancel` gibt es im Katalog nicht: Bricht der Aufrufer ab oder endet seine Verbindung, endet der Abruf samt dem Programm der Plattform, und kein anderer Aufruf.
   - Prüfung: standard · Test: zwei gleichzeitige Abrufe, einer bricht ab; Test: `local` ohne Netz · manual
   - Beleg: test · `pull-request-parity.test.ts` grün: zwei gleichzeitige Abrufe je Plattform, nur `gh` oder `az` des abbrechenden endet; `local` ohne Netz fragt niemanden; weder `call` noch `cancel` im Katalog · faa1714a
+  - Beleg: test · `pull-request-parity.test.ts` grün: Auch bei `pull-requests.claim` endet `gh` mit dem Aufruf · 48485292
 - [ ] `pullRequests.inspect` verlangt auf beiden Plattformen `see` und fragt sie für jeden Aufrufer (E288, Folgerung), Azure DevOps nur über die bestätigte Verbindung. Ein Aufruf liest einmal; einen Takt gibt es nicht (azure-devops/15). Ein gekoppeltes Gerät bekommt weiter nur, was E200 nennt.
   - Prüfung: critical · Test je Plattform, mit gekoppeltem und ungekoppeltem Pull Request, und je Art von Aufrufer; Test zählt die Aufrufe der Fähigkeit, ohne bestätigte Verbindung null · manual
 - [x] ADR `0057-azure-devops-lesen-ueber-die-az-cli` bekommt einen Nachtrag: „Sie laufen auf Klick“ gilt für den Menschen; ein Agent liest die Einzelheiten eines Pull Requests mit `see` auch ohne Klick (E288). A10 im Plan „Azure DevOps lesen“ verweist darauf.
