@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 11: Minimap schreibt das Projekt-Kit auf Klick ins Projekt
 
 **What to build:** Das Fenster bietet an, das Projekt-Kit in den Projektordner zu schreiben oder zu aktualisieren, nach einem Diff und nie von selbst.
