@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 97: Vertrauensfrage für jede Erweiterung aus den Nutzerdaten
 
 **What to build:** Eine Erweiterung aus den Nutzerdaten startet erst, wenn der Nutzer ihr vertraut hat, auch wenn ihr Manifest weder `services` noch `calls` nennt.

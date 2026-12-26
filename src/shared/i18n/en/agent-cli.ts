@@ -40,7 +40,10 @@ export const agentCli: Messages['agentCli'] = {
       ended: 'Input ended, requests stay open',
       granted: 'Access granted',
       declined: 'Access declined',
-      gone: 'Request no longer open, nothing changed'
+      gone: 'Request no longer open, nothing changed',
+      'not-recorded': 'Nothing granted, journal of access grants cannot be written',
+      'access-higher': 'More is already allowed, nothing changed',
+      'access-off': 'Access is set to "Off" in the settings, nothing changed'
     }
   },
   stop: {

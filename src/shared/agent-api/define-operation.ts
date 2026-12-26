@@ -135,7 +135,8 @@ interface OperationBase<Id extends OperationIdText, Input extends AnySchema, Rea
   readonly callers?: 'own-runs' | 'human'
   /**
    * `false`: Fehlt dem Aufrufer die Stufe, lehnt das Tor ab, ohne beim Nutzer anzufragen (E184). Nur für den Katalog
-   * selbst: Sonst erführe der Nutzer nie, dass jemand Zugriff braucht.
+   * selbst: Sonst erführe der Nutzer nie, dass jemand Zugriff braucht. Bis das Tor „nur der Mensch“ abweist
+   * (agenten-zugriff/44), auch für `access.journal`, denn dort hilft keine Stufe.
    */
   readonly asksForAccess?: false
   /**
