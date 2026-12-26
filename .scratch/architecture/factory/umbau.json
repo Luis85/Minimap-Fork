@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-26T04:42:45Z",
+  "updated": "2026-12-26T05:45:28Z",
   "state": "arbeitet",
   "doing": "baut den Auflöser, an dem die übrigen Board-Tickets hängen; Datenordner und Hypothesentest sind geliefert",
   "session": "https://claude.ai/code/session_012v81oXW2WqCSNvmYufhLda",
@@ -673,7 +673,7 @@
       "id": "M2-74",
       "state": "geliefert",
       "branch": "pr-369/agenten-zugriff-65",
-      "commit": "76bdfb25b13fe50d2c00e787c8d724dfb5e2a38d"
+      "commit": "409b33b115ea9ad91cca6f6ee134d19da83fdfd6"
     },
     {
       "id": "M2-75",
@@ -693,7 +693,14 @@
       "commit": "6ade30534ff79521b28d1e14414d456d31cb20e3",
       "package": "workflow-board-68",
       "severity": "P2",
-      "title": "Der Plan nennt nicht alles, was ohne Fenster beim Anlegen eines Tickets fehlt"
+      "title": "Der Plan nennt nicht alles, was ohne Fenster beim Anlegen eines Tickets fehlt",
+      "branch": "pr-369/workflow-board-68"
+    },
+    {
+      "id": "M2-84",
+      "state": "geliefert",
+      "branch": "pr-369/agenten-zugriff-65",
+      "commit": "409b33b115ea9ad91cca6f6ee134d19da83fdfd6"
     }
   ],
   "questions": [
@@ -809,7 +816,7 @@
   "handover": [
     "46 ist frei und in stand-m3; geht nur mit 45 (Journal, App-Rahmen) in einen Schnitt. Kommt 45 zuerst nach stand-m3, zieht Umbau in answer() (access-requests.ts) nach: Weg 'terminal', vor grant grantBlockedBy; sonst macht es der Rahmen.",
     "Zweiter Teil von M2 liegt in pr-369/stand-m3 (47, 65, erweiterungen/97 gemergt). Neue Schreiber zweigen dort ab.",
-    "65 geliefert (76bdfb25b13fe50d2c00e787c8d724dfb5e2a38d) mit M2-68 bis M2-76, wartet auf Review und Merge. M2-61 im Vergleich je 10 Läufe: Basis 5 rot, 65 1 rot.",
+    "65 ist in stand-m3 (db337efd7). Nachtrag geliefert: 409b33b115ea9ad91cca6f6ee134d19da83fdfd6 behebt M2-74 ganz und M2-84. Das Paket hält noch M2-83 (Rest unter macOS und Windows, Frage AZ65-OPENAT beim Nutzer); dafür nichts bauen.",
     "65: view.capture lehnt bei offener Suche oder Dialog ab, wenn der Datenordner in der Umgebung liegt; board.create-ticket meldet bei einem Verweis nach außen not-found; für neue board- und Datei-Operationen verlangt der Regeltest eine Zeile (tests/files/data-folder-operations.ts).",
     "97: Nach „Nicht starten“ fragt Minimap für die Nutzerdaten einmal je Lauf der App wieder, wie beim Ordner je Öffnen.",
     "workflow-board/68 geliefert, neuester Stand 6fbd0520d57d25e32708486ef2197ee85833dff5 (E2E heißt jetzt ticketfolge-ohne-fenster). Offen: CI unter Linux und WB68-LESART beim Nutzer; bis dahin ruhen die Schritte 5 bis 11. Commit dcd16be9f nicht umschreiben. Läuft: agenten-zugriff/54 auf Basis 65 (auftrag-54.md), danach workflow-board/74 neben 76, dann 75.",
