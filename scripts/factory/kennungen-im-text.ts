@@ -139,6 +139,18 @@ export const packagesIn = (text: string, isTicket: IsTicket): string[] => [
 export const wholeWordsIn = (text: string, isTicket: IsTicket): string[] =>
   wordsOf(text).flatMap(withoutAreas(isTicket)).map(sameId)
 
+const holds = (word: string, id: string): boolean => `-${word}-`.includes(`-${id}-`)
+
+/**
+ * Ob eines der Wörter das Paket in seinem Namen trägt, wie der Branch `drucker-befunde` für `drucker`. Heißt ein anderes Paket länger
+ * und steht es dort ganz (`drucker-kasse`), ist dieses gemeint.
+ */
+export function namesInside(words: readonly string[], id: string, packages: readonly string[]): boolean {
+  const own = sameId(id)
+  const longer = packages.map(sameId).filter((one) => one !== own && holds(one, own))
+  return words.some((word) => holds(word, own) && !longer.some((one) => holds(word, one)))
+}
+
 /** Die Bereiche, aus denen der Text Tickets nennt, in der Form von `sameId`. */
 export const areasIn = (text: string, isTicket: IsTicket): string[] =>
   wordsOf(text)

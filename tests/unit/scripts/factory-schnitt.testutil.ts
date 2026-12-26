@@ -64,3 +64,44 @@ export const withFree = (commit: string, pack: { id: string; [field: string]: un
   packages: [{ id: 'offline', commit, review: { verdict: 'frei', commit } }, pack],
   findings: [{ id: 'K2', package: pack.id, severity: 'P0', title: 'Bon weg', state: 'offen' }]
 })
+
+export const CODE = (name: string) => ({ [`src/${name}.ts`]: 'export {}\n' })
+
+export const RELEASED = { product: 'frei', ux: 'frei', architecture: 'frei' }
+export const free = (commit: string) => ({ verdict: 'frei', commit })
+
+/** Drei Commits: `first` und `cut` stecken im Schnitt, `later` nicht. Dazu ein freies Paket, damit der Schnitt eines hat. */
+export function three(message = 'Kasse aufgeräumt', files: Record<string, string> = CODE('zwei')) {
+  const { at, commit: first } = cutWith(GREEN)
+  const cut = at.commit(files, message)
+  const later = at.commit(CODE('drei'), 'Später')
+  greenOn(at, cut)
+  const judge = (pack: object, more: object = {}) => {
+    lead(at, {
+      packages: [
+        { id: 'offline', commit: first, review: free(first) },
+        { id: 'drucker', ...pack }
+      ],
+      ...more
+    })
+    const seen = look(at, cut, ['--laufdateien'])
+    at.git('branch', '-D', 'factory/kasse/art-director')
+    return { ...seen, pack: seen.of('Paket drucker')[0], beyond: seen.of('Nicht in diesem Commit')[0]?.text }
+  }
+  return { at, first, cut, later, judge }
+}
+
+export type Judge = ReturnType<typeof three>
+
+/** Ein P0, der schon in main steckt, mit dem Ticket, das ihn behebt. */
+export const BUG = { id: 'K7', package: 'offline', severity: 'P0', title: 'Bon doppelt', state: 'offen' }
+export const FILE = '.scratch/kasse/issues/09-bon-doppelt.md'
+export const TICKET = '# Bon doppelt\n\n**Status:** ready-for-agent\n'
+export const allowed = { inMainFindings: 'Hinweis' }
+export const marked = { ...BUG, inMain: 'kasse/09' }
+
+/** Der Schnitt mit diesen Befunden; `drucker` liegt außerhalb. */
+export const seen = ({ judge }: Judge, more: object) => {
+  const { result, of } = judge({ cutNote: 'außerhalb' }, more)
+  return { result, open: of('Offene P0 und P1')[0], known: of('Schon in main')[0]?.text, of }
+}

@@ -352,6 +352,8 @@ export const TEXT = {
     unclosed: (id: string) =>
       `Befund ${id} ist in einer Laufdatei erledigt, in einer anderen nicht. Er gilt als offen, bis ihn alle erledigt nennen`,
     unrated: (id: string) => `Befund ${id} hat keine Stufe und hält sein Paket auf, bis er eine hat`,
+    inMain: (id: string) =>
+      `Befund ${id}: „schon in main“ (inMain) zählt nicht. Jede Datei, die ihn mit einer Stufe nennt, braucht dasselbe Ticket; ohne Stufe wirkt die Angabe nicht`,
     severity: (id: string, severity: string) => `Befund ${id} hat eine unbekannte Stufe: ${severity}`,
     state: (id: string, state: string, known: string) =>
       `Befund ${id} hat einen unbekannten Zustand: ${state}. Er gilt als offen; möglich: ${known}`,

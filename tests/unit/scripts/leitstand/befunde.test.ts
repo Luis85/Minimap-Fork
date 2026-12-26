@@ -53,6 +53,68 @@ describe('Ein Befund in mehreren Dateien', () => {
   })
 })
 
+it('trägt die Angaben für den Schnitt mit den Befehlen ein', async () => {
+  const { call, read } = workshop({ title: 'Kasse' })
+  const free = { verdict: 'frei', commit: 'abc1234' }
+  for (const args of [
+    ['paket', 'bon', '--teilpruefung', JSON.stringify(free), '--nur-genannt', 'abc1235'],
+    ['befund', 'K7', '--schwere', 'P1', '--schon-in-main', 'kasse/09'],
+    ['vorhaben', '--schon-in-main', 'Hinweis']
+  ])
+    expect((await call(args)).exitCode, args.join(' ')).toBe(0)
+  expect(read()).toMatchObject({
+    packages: [{ cutReview: free, namedOnly: ['abc1235'] }],
+    findings: [{ id: 'K7', inMain: 'kasse/09' }],
+    inMainFindings: 'Hinweis'
+  })
+})
+
+it('nennt einen Fehler nur dann schon in main, wenn es jeder sagt, der ihn offen mit einer Schwere nennt', () => {
+  const bug = { id: 'K7', package: 'offline', severity: 'P1', title: 'Bon doppelt', owner: 'bau' }
+  const inMain = (...parts: object[]) =>
+    overview(
+      RUN,
+      parts.map((one, at) => file(`datei-${at}`, { findings: [one] })),
+      { now: NOW }
+    ).findings[0]?.inMain
+  const marked = { ...bug, inMain: 'kasse/09' }
+  expect(inMain(marked, { id: 'K7', state: 'in Arbeit' })).toBe('kasse/09')
+  expect(inMain(marked, bug)).toBeUndefined()
+  expect(inMain(bug, { id: 'K7', state: 'in Arbeit', inMain: 'kasse/09' })).toBeUndefined()
+  expect(inMain(marked, { ...marked, inMain: 'kasse/10' })).toBeUndefined()
+})
+
+it('meldet, wenn „schon in main“ nicht zählt, weil es nicht jede Datei mit einer Schwere sagt', () => {
+  const bug = { id: 'K7', package: 'offline', severity: 'P1', title: 'Bon doppelt', owner: 'bau' }
+  const warnings = (...parts: object[]) =>
+    overview(
+      RUN,
+      parts.map((one, at) => file(at ? 'review' : 'bau', { packages: [{ id: 'offline' }], findings: [one] })),
+      { now: NOW }
+    ).warnings.filter((text) => text.includes('inMain'))
+  const marked = { ...bug, inMain: 'kasse/09' }
+  expect(warnings(marked)).toEqual([])
+  expect(warnings(bug, { id: 'K7', inMain: 'kasse/09' })).toEqual([
+    expect.stringMatching(/^Befund K7: .*ohne Stufe wirkt die Angabe nicht$/)
+  ])
+  expect(warnings(marked, bug)).toHaveLength(1)
+})
+
+it('hält ein Paket nicht auf, wenn der Befund schon in main steckt und das Vorhaben es so vereinbart', () => {
+  const pack = { id: 'offline', commit: 'abc1234', review: { verdict: 'frei', commit: 'abc1234' } }
+  const findings = [{ id: 'K7', package: 'offline', severity: 'P1', title: 'x', owner: 'bau', inMain: 'kasse/09' }]
+  const stage = (more: object, own: object[] = findings) =>
+    overview(runOf({ title: 'Kasse', packages: [pack], findings: own, ...more }), [], { now: NOW }).packages[0]?.stage
+  expect(stage({ inMainFindings: 'Hinweis' })).toBe('geprüft')
+  expect(stage({})).toBe('gebaut')
+  expect(
+    stage(
+      { inMainFindings: 'Hinweis' },
+      findings.map((one) => ({ ...one, severity: 'hoch' }))
+    )
+  ).toBe('gebaut')
+})
+
 it('meldet eine Stufe, die es nicht gibt, statt sie zu übergehen', () => {
   const odd = { findings: [{ id: 'K6', severity: 'p0', owner: 'bau' }] }
   expect(overview(RUN, [file('bau', odd)], { now: NOW }).warnings).toEqual(['Befund K6 hat eine unbekannte Stufe: p0'])

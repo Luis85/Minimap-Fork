@@ -378,6 +378,7 @@ describe('Fehler', () => {
     [['frage', 'weg', '--entfernen'], 1, 'Frage „weg“ gibt es nicht.'],
     [['meilenstein', 'bau/1', '--gebaut', 'viele'], 1, 'gebaut: erwartet eine Zahl'],
     [['vorhaben', '--tempo', 'schnell'], 1, 'tempo: möglich sind weiter, abschliessen, anhalten'],
+    [['vorhaben', '--schon-in-main', 'egal'], 1, 'schon-in-main: möglich sind hält auf, Hinweis'],
     [['aendern'], 1, 'Die Eingabe ist kein gültiges JSON.'],
     [['geschafft'], 1, 'Es fehlt ein Satz'],
     [['frage'], 1, 'Die Kennung (id) fehlt'],

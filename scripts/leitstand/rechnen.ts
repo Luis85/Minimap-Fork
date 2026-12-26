@@ -1,6 +1,6 @@
 /** Rechnet aus den gelesenen Laufdateien, wo das Vorhaben steht: Stufen, Fortschritt, Fragen und Auffälliges. Ohne Node. */
 import { maskText } from '../../src/shared/util/mask-secrets.ts'
-import { findingsOf, findingWarnings, holding, severe } from './befunde.ts'
+import { type Closed, findingsOf, findingWarnings, holding, isAgreed, severe } from './befunde.ts'
 import { STAGES, type Stage, type Status, TEXT } from './beschriftung.ts'
 import { hidesFindings, misnamedInRun } from './feldnamen.ts'
 import { holdsUp, type QuestionView, questionsOf } from './fragen.ts'
@@ -83,7 +83,11 @@ function packagesOf(
   const owner = (one: Finding): string => titles.get(one.owner ?? '') ?? one.owner ?? holds.unowned
   const short = (one: Finding): string => holds.finding(one.title ?? one.id, one.severity ?? '', owner(one))
   const printed = (one: Finding): string => holds.printed(one.title ?? one.id, one.severity ?? '', owner(one))
-  const held = grouped(findings.filter(holding), (one) => one.package)
+  // Was nach Vereinbarung nichts aufhält, bleibt unter „Wo es hakt“ zu sehen.
+  const held = grouped(
+    findings.filter((one) => holding(one) && !isAgreed(one, run)),
+    (one) => one.package
+  )
   return packsOf(run, files).map((pack) => {
     const blocking = held.get(pack.id) ?? []
     return {
@@ -368,6 +372,10 @@ interface Around {
   behind?: readonly Distance[]
   shallow?: boolean
 }
+
+/** Geschlossene Befunde, die ein Paket aufhielten: Für einen Schnitt zählt, ob ihre Behebung schon darin steckt. */
+export const closedFindings = (run: Run, departments: readonly Department[]): Closed[] =>
+  safe(findingsOf(run, departments.filter(readable)).closed)
 
 /** Der ganze Stand aus der Laufdatei und den gelesenen Fachbereichen. */
 export function overview(run: Run, departments: readonly Department[], { now, behind = [], shallow = false }: Around) {

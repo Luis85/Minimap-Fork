@@ -5,11 +5,13 @@ import { NEEDS, takeTurn } from '../lib/machine-queue.mjs'
 import { Refusal } from '../leitstand/dateien.ts'
 import { join } from 'node:path'
 import { judge, runStep } from './ausfuehren.ts'
+import { type Held, heldText, sortFindings } from './befunde-im-schnitt.ts'
 import { ciOf, type CiFinding, type Finding, type Gh, repositoriesOf } from './ci.ts'
 import { type Git, GitProblem, short } from './git.ts'
-import { holdingIn, readState, RUN_FILE, type RunState } from './laufdateien.ts'
-import { failed, packCheck, passed, ticketsOf, unknown } from './paket-im-schnitt.ts'
+import { readState, RUN_FILE, type RunState } from './laufdateien.ts'
+import { packCheck } from './paket-im-schnitt.ts'
 import { evidenceIn } from './tickets-im-schnitt.ts'
+import { enteredIn, failed, passed, soughtTickets, ticketsOf, unknown } from './urteil-im-schnitt.ts'
 
 interface CutCheck {
   name: string
@@ -36,6 +38,8 @@ interface CutRequest {
   /** Auch Urteile und Befunde prüfen; `run` nennt eine andere `lauf.json`. */
   runFiles: boolean
   run?: string | undefined
+  /** Das einzige Repository, in dem die Prüfungen laufen, wenn der Aufruf eines nennt. */
+  bench?: string | undefined
   now: number
 }
 
@@ -115,12 +119,20 @@ function runFileChecks(git: Git, commit: string, base: string): CutCheck[] {
 }
 
 /** Der CI-Lauf für diesen Schnitt: Prüfte er nur Dokumente, der Schnitt bringt aber Code, sagt sein Grün nichts darüber. */
-function ciFor({ git, gh }: CutRequest, commit: string, base: string): CiFinding {
-  const ci = ciOf(commit, repositoriesOf(git), gh)
+function ciFor({ git, gh, bench }: CutRequest, commit: string, base: string): CiFinding {
+  const ci = ciOf(commit, bench ? [bench] : repositoriesOf(git), gh)
   const { state, text, onlyDocs } = ci
   const files = git.text('diff', '--name-only', '--no-renames', '-z', `${base}...${commit}`, '--').split('\0')
   if (state !== 'bestanden' || !onlyDocs || !touchesCode(files.filter(Boolean))) return ci
   return unknown(`${text}; der Lauf prüfte nur Dokumente, der Schnitt bringt aber Code`)
+}
+
+/** Welche Repositorys wegen `--ci` niemand gefragt hat: Dort könnte ein roter Lauf auf demselben Commit liegen. */
+function unaskedCi({ git, bench }: CutRequest): CutCheck[] {
+  const unasked = bench ? repositoriesOf(git).filter((one) => one !== bench) : []
+  if (!unasked.length) return []
+  const text = `laut Aufruf laufen die Prüfungen nur in ${bench}; nicht gelesen: ${unasked.join(', ')}`
+  return [check('Prüfstand', { state: 'Hinweis', text })]
 }
 
 const FEW = RULE_TESTS.map((file) => file.replace(/^.*\/|\.test\.ts$/g, '')).join(', ')
@@ -165,8 +177,9 @@ function otherRuleTests(ci: CiFinding, ran: Finding): CutCheck[] {
   ]
 }
 
-function openVerdict(open: readonly string[], hasPackages: boolean, unread: boolean): Finding {
-  if (open.length) return failed(open.join('; '))
+function openVerdict(held: readonly Held[], hasPackages: boolean, unread: boolean): Finding {
+  const text = heldText(held)
+  if (held.length) return held.some(({ isOpen }) => isOpen) ? failed(text) : unknown(text)
   if (!hasPackages) return unknown('ohne Paket im Schnitt nicht zuzuordnen')
   // Der fehlende Teil könnte gerade der mit dem Befund sein.
   return unread
@@ -174,25 +187,42 @@ function openVerdict(open: readonly string[], hasPackages: boolean, unread: bool
     : passed('keine zu den Paketen im Schnitt')
 }
 
+/** Was an einem Paket außerhalb hängt, mit Kennungen: Ob es wirklich außerhalb liegt, sieht nur, wer die Befunde kennt. */
+function heldNote(held: readonly Held[]): string {
+  const idsOf = (from: readonly Held[]): string =>
+    from.map(({ finding: { severity, id } }) => [severity, id].filter(Boolean).join(' ')).join(', ')
+  const [open, unclear] = [held.filter(({ isOpen }) => isOpen), held.filter(({ isOpen }) => !isOpen)]
+  return [
+    open.length ? `${open.length} P0 oder P1 offen: ${idsOf(open)}` : '',
+    unclear.length ? `${unclear.length} P0 oder P1 unklar: ${idsOf(unclear)}` : ''
+  ]
+    .filter(Boolean)
+    .join('; ')
+}
+
 function judged({ root, git }: CutRequest, commit: string, base: string, run: RunState): CutCheck[] {
   const { packages, departments } = run.state
-  const evidence = evidenceIn(root, git, { base, commit, planned: packages.flatMap(ticketsOf) })
-  const holding = holdingIn(run)
+  const known = {
+    planned: packages.flatMap(ticketsOf),
+    tickets: packages.flatMap(soughtTickets),
+    merges: new Set(packages.flatMap(enteredIn).flatMap((one) => git.commit(one) ?? [])),
+    packages: packages.map(({ id }) => id)
+  }
+  const evidence = evidenceIn(root, git, { base, commit, known })
+  const { holding, inMain, unconfirmed } = sortFindings(root, { git, commit, evidence }, run)
   const packs = packages.map((pack) => {
-    const held = holding.filter((one) => one.package === pack.id).map(({ id }) => id)
-    const found = { held, isExamined: run.examined.has(pack.id) }
-    return { id: pack.id, verdict: packCheck(git, commit, pack, evidence, found) }
+    const held = holding.filter(({ finding }) => finding.package === pack.id).map(({ finding }) => finding.id)
+    const found = { held, all: run.examined.get(pack.id) ?? [] }
+    return { id: pack.id, verdict: packCheck({ git, commit, evidence }, pack, found) }
   })
   const beyond = packs.filter(({ verdict }) => verdict.place === 'nicht im Schnitt')
   const outside = new Set(beyond.map(({ id }) => id))
-  // Ein Befund ohne bekanntes Paket könnte jedes treffen.
-  const open = holding.filter((one) => !outside.has(one.package ?? ''))
+  // Ein Befund ohne bekanntes Paket könnte jedes treffen, einer aus main steckt in jedem Schnitt.
+  const counts = ({ finding, isEverywhere }: Held): boolean => isEverywhere || !outside.has(finding.package ?? '')
   const apart = beyond.map(({ id, verdict }) => {
-    const count = holding.filter((one) => one.package === id).length
-    const notes = [count ? `${count} P0 oder P1 offen` : '', verdict.text].filter(Boolean)
+    const notes = [heldNote(holding.filter(({ finding }) => finding.package === id)), verdict.text].filter(Boolean)
     return notes.length ? `${id} (${notes.join('; ')})` : id
   })
-  const said = open.map(({ id, severity, title }) => [severity, id, title].filter(Boolean).join(' '))
   const checks = packs.filter(({ id }) => !outside.has(id)).map(({ id, verdict }) => check(`Paket ${id}`, verdict))
   const isAny = packs.some(({ verdict }) => verdict.place === 'im Schnitt')
   const dates = departments.flatMap(({ title, updated }) => (updated ? `${title} ${updated}` : []))
@@ -205,7 +235,24 @@ function judged({ root, git }: CutRequest, commit: string, base: string, run: Ru
     ...(checks.length ? checks : [check('Pakete', unknown('kein Paket der Laufdateien steckt in diesem Commit'))]),
     // Wer hier steht, zählt nicht mit; ob das stimmt, sieht nur, wer die Pakete kennt.
     ...(apart.length ? [check('Nicht in diesem Commit', { state: 'Hinweis', text: apart.join(', ') })] : []),
-    check('Offene P0 und P1', openVerdict(said, isAny, run.unread.length > 0))
+    check('Offene P0 und P1', openVerdict(holding.filter(counts), isAny, run.unread.length > 0)),
+    // Sie stecken in jedem Schnitt, gleich an welchem Paket sie hängen; darum stehen hier alle.
+    ...(inMain.length
+      ? [
+          check('Schon in main', {
+            state: 'Hinweis',
+            text: `offen, hält nach Vereinbarung des Vorhabens nicht auf: ${inMain.join('; ')}`
+          })
+        ]
+      : []),
+    ...(unconfirmed.length
+      ? [
+          check('Behebung nicht vom Review bestätigt', {
+            state: 'Hinweis',
+            text: `erledigt, den Commit der Behebung nennt nur, wer sie gebaut hat; das Review trägt ihn am Befund ein: ${unconfirmed.join('; ')}`
+          })
+        ]
+      : [])
   ]
 }
 
@@ -239,6 +286,7 @@ export async function checkCut(request: CutRequest): Promise<Cut> {
     mainCheck(git, commit, base, basis),
     ...movedChecks(git, commit, base),
     check('CI-Lauf', ci),
+    ...unaskedCi(request),
     check('Regeltests', rules),
     ...otherRuleTests(ci, rules),
     ...runFileChecks(git, commit, base),
