@@ -53,7 +53,10 @@ function failure(reason: string) {
 export function catalogSessionCommands(parts: Parts): SessionCommands {
   const { native, book, dependencies, sessions } = parts
   const platform = pathPlatformFor(dependencies.platform.id)
-  async function promptOf(root: AbsolutePath, input: SessionStartInput) {
+  async function promptOf(
+    root: AbsolutePath,
+    input: SessionStartInput
+  ): Promise<{ value: string } | { reason: SessionStartReason }> {
     if (!input.source) return { value: input.prompt }
     const source = book.get(input.source)
     if (source?.place.environment !== root) return { reason: 'not-found' } as const

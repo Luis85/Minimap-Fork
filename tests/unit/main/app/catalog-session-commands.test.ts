@@ -35,7 +35,10 @@ function setup() {
   const start = vi.spyOn(provider, 'start')
   const sessionHistory = vi.fn().mockResolvedValue({ value: [] })
   const commands = catalogSessionCommands({
-    dependencies: { platform: { id: 'linux' }, files: memoryFiles({ README: 'hi' }) } as NewSessionDependencies,
+    dependencies: {
+      platform: { id: 'linux' },
+      files: memoryFiles({ README: 'hi' })
+    } as unknown as NewSessionDependencies,
     native,
     book,
     folders,
@@ -59,7 +62,7 @@ it('startet ohne Fenster, führt das Gespräch im Register, benennt es um und be
   const { commands, book, launch, start } = setup()
   const reply = await launch()
   if ('reason' in reply) throw Error(reply.reason)
-  const { session } = reply.value
+  const { session } = parse(sessionsStart.output, reply.value)
   expect(start).toHaveBeenCalledOnce()
   expect(book.get(session)).toMatchObject({ kind: 'native', holder: 'core' })
   expect(await commands.edit(root, book.get(session)!, 'Plan')).toMatchObject({ value: { session } })
