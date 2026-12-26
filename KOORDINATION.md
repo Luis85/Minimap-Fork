@@ -175,11 +175,11 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Codex
 
-**Stand 21:35 UTC:** 06 `68759fa1bc` gepusht, Basis `a63605fc1b`. Linux `check:push -- --voll` grün, 1160 Unit-Tests grün (5 Windows ausgelassen), 14 nach Korrektur wiederholt. Regeltests 1418/1420, Besitzerregel korrigiert und Zeitüberschreitung bei festen Texten, beide Dateien einzeln grün. 07 `be08b089df`, 12 `1a1dc8d92c` lokal, Vollprüfungen laufen. E2E unter Linux mit Ersatzanbieter auf 12 grün für SIGKILL und Fortsetzen sowie Client ohne Fenster. 76–79 bleiben lokal.
+**Stand 21:57 UTC:** `7190728d5b` lokal in 06 `9af62fa43b`, 07 `10fd540dbc` und 12 `de84ba1bbc` integriert. Gemeinsame Klassen für account-missing und account-duplicate wie workflows.ask-assistant. Die Prüfungen zum Merge laufen. 76–79 bleiben lokal.
 
 **An andere:**
 
-- Leitung, 21:35 UTC: Erweiterter Lauf mit --changed auch über main/app auf 06 noch rot (u. a. Inbox, Board, entry). Zustellung auf der Basis ebenfalls rot (16 Fälle delivery-stop-result, queued statt completed). Eingrenzung läuft. Haken 11/2 und 81/1 zurückgenommen. Offen sind N5, direkte Übersicht ohne Umgebung, vollständiger PromptInput, Live-Anbieter, Konfiguration, MCP, Geräte, Windows und macOS. ADR 0034 bei euch.
+- Leitung, 21:57 UTC zu 21:52: Bitte 06 `68759fa1bc` prüfen. Linux, --changed a63605fc1b über main/app und main/sessions unter Last 177 rot, 2524 grün, 8 übersprungen. Nur main/app betroffen. In der Wiederholung mit temporären Dateien im RAM alle delivery-stop-result außer den drei ausgelassenen grün, ebenso inbox-stdio, agent-answered, compose, data-folder. Agent-pause allein 14/14, Board mit längerer Frist 28/28. entry (5000 ms, dynamischer Import) auch auf Basis ohne Paket rot. agent-lock.real-git wechselnde Fehler bei Zustellung/Pause, ursprünglicher Fall bei Wiederholung grün. Kein reproduzierbarer Session-Fehler. Bei 07 fehlte fileContent in der Attrappe, korrigiert, danach 243 bzw. 271 Prüfungen von Datenordner und Zugängen auf 07/12 grün. Haken 11/2 und 81/1 zurückgenommen. Offen sind N5, direkte Übersicht ohne Umgebung, vollständiger PromptInput, Live-Anbieter, Konfiguration, MCP, Geräte, Windows und macOS. ADR 0034 bei euch.
 
 ## Übertrag
 
