@@ -107,7 +107,9 @@ describe('Umgebungen ohne Fenster (agenten-zugriff/47)', () => {
 
   it('--folder und Eingabe eines Aufrufs öffnen nichts; es zählt der Ordner aus dem Token', async () => {
     const { ask, pathOf } = await served({ clients: ['a', 'b'] })
-    expect(await ask('a', 'core', 'status', '--folder', pathOf('b'))).toMatchObject({ open: [pathOf('a')] })
+    // Ein genannter Ordner, der nicht zum Token gehört, wird abgelehnt (REL-143).
+    expect(await ask('a', 'core', 'status', '--folder', pathOf('b'))).toMatchObject({ reason: 'outside-scope' })
+    expect(await ask('a', 'core', 'status')).toMatchObject({ open: [pathOf('a')] })
     rmSync(pathOf('b'), { recursive: true })
     // Wäre „b“ schon offen, gälte es hier weiter als offen.
     expect(await ask('b', 'core', 'status')).toMatchObject({ ok: true, open: [] })
