@@ -34,6 +34,7 @@ export function sessionReaders(environment: AbsolutePath, entries: string[] = []
     features: { interrupt: 'confirmed', steer: 'confirmed' }
   }
   const native = {
+    overview: { list: () => ({ revision: 1, sessions: [{ id: snapshot.sessionId, kind: 'native' }] }) },
     find: () => ({
       value: {
         snapshot,
