@@ -1,0 +1,32 @@
+import { expect, it, vi } from 'vitest'
+import { createSessionRegister } from '@src/main/sessions'
+import { createSessionEvents } from '@src/main/sessions/session-events'
+import { createSessionOwnership } from '@src/main/providers'
+import { jsonProfile } from '@src/main/adapters/app-data/profile'
+import { createAppData } from '@src/main/adapters/app-data'
+import { absolutePath } from '@src/shared/brands'
+import { fakeNativeFolders } from '@tests/fakes/native-folders'
+import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
+import { nativeAppData, testSessions } from '@tests/fakes/native-app-data'
+import { mkdtempSync } from 'node:fs'
+import { join } from 'node:path'
+import { tmpdir } from 'node:os'
+const root = absolutePath('/a')
+const log = { error: vi.fn(), info: vi.fn(), warn: vi.fn() }
+const tick = () => new Promise((r) => setTimeout(r, 10))
+const dr = (id: any, commandId: string) => ({ commandId, sessionId: id, prompt: 'T', references: [], options: { profile: 'read-only', effort: null, model: 'm' } }) as never
+for (const mitRegister of [true, false]) for (const liste of [false, true]) it('gleicher Lauf: Ausgang ungewiss, dann Erneut versuchen ' + mitRegister + liste, async () => {
+  const d = mkdtempSync(join(tmpdir(), 'p06-')), hist = nativeAppData()
+  const book = mitRegister ? createSessionRegister(jsonProfile(createAppData((n) => join(d, n), log as never), log as never, 'posix').sessionRegister, log) : undefined
+  const own = createSessionOwnership(book); const p = fakeNativeProvider('complete'); const echt = p.start
+  const ev = createSessionEvents({ sessionRegister: book, sink: undefined, environments: () => [] } as never)
+  const reg = testSessions(hist, p, fakeNativeFolders(), undefined, undefined, own, [], { sessionRegister: book, sessions: ev } as never)
+  const o = await reg.open(root); if ('reason' in o) throw Error(); const id = o.value.snapshot.sessionId
+  const f = reg.find(root, id); if ('reason' in f) throw Error()
+  p.start = async () => ({ reason: 'unclear' }) as never
+  const s = await f.value.start(dr(id, 'c')); await tick(); p.start = echt
+  if (liste) reg.overview.list(root)
+  const T = 'U Register=' + mitRegister + ' Liste gelesen=' + liste
+  console.log(T, 'start', 'reason' in s ? s.reason : 'ok', f.value.snapshot.phase, book?.get(id)?.lifecycle)
+  const r = await f.value.resume(); console.log(T, 'resume', 'reason' in r ? r.reason : 'ok')
+})

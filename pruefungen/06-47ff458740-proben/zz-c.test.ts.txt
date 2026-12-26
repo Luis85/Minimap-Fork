@@ -1,0 +1,88 @@
+import { expect, it, vi } from 'vitest'
+import { createSessionRegister } from '@src/main/sessions'
+import { createSessionEvents } from '@src/main/sessions/session-events'
+import { createSessionOwnership } from '@src/main/providers'
+import { jsonProfile } from '@src/main/adapters/app-data/profile'
+import { createAppData } from '@src/main/adapters/app-data'
+import { absolutePath } from '@src/shared/brands'
+import { fakeNativeFolders } from '@tests/fakes/native-folders'
+import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
+import { nativeAppData, testSessions } from '@tests/fakes/native-app-data'
+import { sid } from '@tests/fakes/session-id'
+import { mkdtempSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { tmpdir } from 'node:os'
+const root = absolutePath('/a')
+const log = { error: vi.fn(), info: vi.fn(), warn: vi.fn() }
+const dir = () => mkdtempSync(join(tmpdir(), 'p06-'))
+const openBook = (d: string) => createSessionRegister(jsonProfile(createAppData((n) => join(d, n), log as never), log as never, 'posix').sessionRegister, log)
+const json = (d: string) => JSON.parse(readFileSync(join(d, 'session-register.json'), 'utf8'))
+const tick = () => new Promise((r) => setTimeout(r, 10))
+const draft = (id: any, commandId: string) => ({ commandId, sessionId: id, prompt: 'T', references: [], options: { profile: 'read-only' as const, effort: null, model: 'm' } })
+function world(mode: any, withBook = true) {
+  const d = dir(); const hist = nativeAppData()
+  return { d, run(m = mode) {
+    const book = openBook(d)
+    const own = withBook ? createSessionOwnership(book) : createSessionOwnership()
+    const ev = createSessionEvents({ sessionRegister: withBook ? book : undefined, sink: undefined, environments: () => [] } as never)
+    const reg = testSessions(hist, fakeNativeProvider(m), fakeNativeFolders(), undefined, undefined, own, [], { sessionRegister: withBook ? book : undefined, sessions: ev } as never)
+    const conv = (id: any) => { const f = reg.find(root, id); if ('reason' in f) throw Error(f.reason); return f.value }
+    return { book, own, reg, conv, async end() { await reg.shutdown(); reg.dispose(); book.shutdown(); book.dispose() } }
+  } }
+}
+const opened = async (a: any) => { const o = await a.reg.open(root); if ('reason' in o) throw Error(o.reason); return o.value.snapshot.sessionId }
+
+it('Absturz ruhend: weiterschreiben, dreimal', async () => {
+  const w = world('complete'); let a = w.run(); const id = await opened(a)
+  for (let i = 0; i < 3; i++) {
+    expect(await a.conv(id).start(draft(id, 'c' + i))).toHaveProperty('value'); await tick(); a.book.shutdown()
+    a = w.run(); expect(await a.conv(id).resume()).toHaveProperty('value')
+  }
+})
+for (const withBook of [true, false])
+it('Absturz mitten im Lauf, danach resume; Register=' + withBook, async () => {
+  const w = world('wait', withBook); const a = w.run(); const id = await opened(a)
+  const s = await a.conv(id).start(draft(id, 'c')); await tick()
+  console.log('phase beim Absturz', a.conv(id).snapshot.phase, 'reason' in s ? s : 'ok'); a.book.shutdown()
+  for (let n = 0; n < 3; n++) {
+    const b = w.run('complete')
+    const c = b.conv(id)
+    const row = b.reg.overview.list(root) as any
+    console.log('R=' + withBook, n, c.snapshot.phase, b.book.get(id)?.lifecycle, JSON.stringify(row).slice(0, 300))
+    const r = await c.resume()
+    console.log('  resume', 'reason' in r ? r : 'ok', 'schliessen', JSON.stringify('reason' in r ? await c.close() : ''), b.book.get(id)?.lifecycle)
+    await b.end()
+  }
+})
+for (const withBook of [true, false])
+it('geordnetes Ende mitten im Lauf; Register=' + withBook, async () => {
+  const w = world('wait', withBook); const a = w.run(); const id = await opened(a)
+  await a.conv(id).start(draft(id, 'c')); await tick(); await a.end()
+  for (let n = 0; n < 2; n++) {
+    const b = w.run('complete'); const c = b.conv(id)
+    const r = await c.resume()
+    console.log('G R=' + withBook, n, c.snapshot.phase, b.book.get(id)?.lifecycle, 'reason' in r ? r : 'ok'); await b.end()
+  }
+}, 60000)
+it('zweiter Prozess neben laufendem ersten', async () => {
+  const w = world('wait'); const a = w.run(); const id = await opened(a); a.book.shutdown(); await tick()
+  console.log('Datei A', JSON.stringify(Object.values(json(w.d).byEnvironment)))
+  const b = w.run('complete'); b.reg.overview.list(root); await tick(); b.book.shutdown()
+  console.log('Datei nach Start B', JSON.stringify(Object.values(json(w.d).byEnvironment)))
+  console.log('B reserviert, waehrend A haelt:', !!b.own.reserve(id, 'b'), 'A haelt:', a.own.reserve(id, 'a') === undefined)
+})
+it('Zusammenfuehren nach seq: spaetere Aenderung geht verloren', async () => {
+  const d = dir(); const row = { id: sid('x'), cwd: root, status: 'free' as const, lastActivity: 1, archived: false }
+  const a = openBook(d); a.project(root, row); a.shutdown()
+  const b = openBook(d)
+  for (let i = 0; i < 20; i++) a.change(sid('x'), { title: 'A' + i })
+  a.shutdown()
+  b.change(sid('x'), { title: 'B, danach' }); b.finish(sid('x'), 'exited'); b.shutdown()
+  const r = (Object.values(json(d).byEnvironment) as any)[0][0]
+  console.log('Datei:', r.title, r.lifecycle, 'B:', b.get(sid('x'))?.title, b.get(sid('x'))?.lifecycle)
+})
+it('geloeschte/kaputte Zeile im Register', () => {
+  const d = dir(); const a = openBook(d)
+  const { id } = a.start({ kind: 'native', holder: 'core', provider: 'claude', place: { environment: root, cwd: root }, title: '' }); a.shutdown()
+  expect(openBook(d).get(id)).toBeDefined()
+})

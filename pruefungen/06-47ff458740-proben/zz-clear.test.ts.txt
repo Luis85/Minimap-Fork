@@ -1,0 +1,28 @@
+import { it, vi } from 'vitest'
+import { createSessionRegister } from '@src/main/sessions'
+import { createSessionOwnership } from '@src/main/providers'
+import { testTerminals } from '@tests/fakes/terminal-registry'
+import { createConnectionScopes } from '@src/main/page/connection-scope'
+import { fakePtyPort } from '@tests/fakes/pty'
+import { sid } from '@tests/fakes/session-id'
+import { absolutePath } from '@src/shared/brands'
+import { window, log, platform, settle } from './terminals.testutil'
+for (const mit of [true, false]) it('/clear: neue Kennung anhaengen; Register=' + mit, async () => {
+  const book = createSessionRegister({ read: () => ({ ok: true, value: undefined }), update: () => ({ ok: true }) } as never, { error: vi.fn() })
+  const fake = fakePtyPort() as any; const { port } = fake
+  const scopes = createConnectionScopes(vi.fn())
+  const own = createSessionOwnership(mit ? book : undefined)
+  const t = testTerminals({ attachSession: () => platform.claudeTerminal(['attach', 'x']), pty: port, log, scopeOf: scopes.scopeOf, ownership: own } as never)
+  const page = window()
+  const row = (id: string) => ({ id: sid(id), cwd: '/a', status: 'free', lastActivity: 1, archived: false }) as never
+  book.project(absolutePath('/a'), row('alt'))
+  const at = (id: string, p = page) => t.attachSession(sid(id), { cols: 80, rows: 24 }, p, { lookUp: async () => 'x' as never, check: async () => ({ id: sid(id), attachId: 'x' }) as never })
+  console.log('C', mit, 'alt', JSON.stringify(await at('alt')))
+  if (mit) book.moved(sid('alt'), sid('neu'))
+  t.clearedTerminal(sid('alt'), sid('neu')); await settle()
+  const erg = at('neu')
+  const erst = await Promise.race([erg.then((r) => JSON.stringify(r)), new Promise((r) => setTimeout(() => r('wartet'), 50))])
+  console.log('C', mit, 'neu sofort:', erst)
+  fake.spawned[0].exit(); await settle()
+  console.log('C', mit, 'neu nach Ende des alten:', await Promise.race([erg.then((r) => JSON.stringify(r)), new Promise((r) => setTimeout(() => r('wartet'), 300))]), 'noch einmal:', await Promise.race([at('neu').then((r) => JSON.stringify(r)), new Promise((r) => setTimeout(() => r('wartet'), 300))]))
+})

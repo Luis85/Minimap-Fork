@@ -1,0 +1,79 @@
+import { readFile, writeFile, rm } from 'node:fs/promises'
+import { join } from 'node:path'
+import { byRole, e2eRoot, expect, page, restartApp, test } from '../../support/harness.mjs'
+import { host } from '../../support/driver.mjs'
+import { agentsFile } from '../../support/start-state.mjs'
+import { openProject } from '../../support/session-tree.mjs'
+const TAG = process.env.TAG ?? 'x'
+const S = '<ordner>'
+const profile = join(e2eRoot, 'profile')
+const dialog = () => byRole('dialog', 'Neue Session')
+const combobox = (name) => byRole('combobox', name, dialog())
+const reg = async (w) => console.log(TAG, w, JSON.stringify(Object.values(JSON.parse(await readFile(join(profile, 'session-register.json'), 'utf8').catch(() => '{}')).byEnvironment ?? {}).flat().filter((r) => r.kind === 'native').map(({ lifecycle, activity, writer, fence }) => ({ lifecycle, activity, writer, fence }))))
+const body = async () => (await page().locator('body').innerText()).replace(/\s+/g, ' ')
+const env = { MINIMAP_E2E_OLLAMA: '1' }
+for (const wann of ['im Lauf'])
+test('Absturz ' + wann + ', danach weiterschreiben', async () => {
+  test.setTimeout(240000)
+  await rm(join(e2eRoot, 'claude-fehlt'), { force: true })
+  await writeFile(agentsFile, '[]')
+  await restartApp({ env })
+  await openProject()
+  await byRole('button', 'Mit Optionen').click()
+  await combobox('Anbieter').selectOption({ label: 'Ollama' })
+  await combobox('Modell').selectOption('qwen3:1.7b')
+  await combobox('Berechtigungen').selectOption({ label: 'Mit Dateifreigabe' })
+  await byRole('textbox', /^Erste Nachricht/).fill('Notiz ' + wann)
+  await byRole('button', /^Starten/).click()
+  await expect(byRole('button', 'Einmal erlauben')).toBeVisible({ timeout: 20000 })
+  if (wann === 'ruhend') { await byRole('button', 'Einmal erlauben').click(); await page().waitForTimeout(4000) }
+  await page().waitForTimeout(6000)
+  await reg('vor Absturz')
+  await host.process.crashMain()
+  await new Promise((r) => setTimeout(r, 3000))
+  await restartApp({ afterCrash: true, env })
+  for (const lauf of [1, 2]) {
+    await openProject().catch((e) => console.log(TAG, 'openProject', String(e).slice(0, 90)))
+    await page().waitForTimeout(3000)
+    const sofort = await byRole('textbox', 'Nachricht').count()
+    console.log(TAG, 'Chat-Tab wiederhergestellt:', sofort, (await body()).slice(-330))
+    await page().screenshot({ path: `${S}/p06b-${TAG}-tab${lauf}.png` })
+    if (sofort || /Verbindung verloren|Erneut versuchen/.test(await body())) {
+      const again = page().getByRole('button', { name: 'Fortsetzen', exact: true }).filter({ visible: true })
+      if (await again.count()) { await again.last().click({ timeout: 3000 }).catch((e) => console.log('again', String(e).slice(0, 90))); await page().waitForTimeout(2500) }
+      console.log(TAG, 'nach Klick auf Fortsetzen', (await body()).slice(-330))
+      await byRole('textbox', 'Nachricht').fill('Weiter ' + lauf, { timeout: 4000 }).catch((e) => console.log(TAG, 'fill', String(e).slice(0, 100)))
+      await page().keyboard.press('Enter'); await page().waitForTimeout(5000)
+      console.log(TAG, 'nach Senden', (await body()).slice(-450)); await reg('danach'); await page().screenshot({ path: `${S}/p06b-${TAG}-tab${lauf}b.png` })
+      await restartApp({ env }); continue
+    }
+    console.log(TAG, 'KACHEL', await page().locator('article.tile.session').first().evaluate((e) => e.className + ' | ' + e.innerText.replace(/\s+/g, ' ')).catch(() => 'keine'))
+    const knopf = page().locator('article.tile.session button.open-session').first()
+    if (await knopf.count()) await knopf.click()
+    else {
+      await page().locator('article.tile.session').first().click()
+      const versuche = [
+        async () => { await byRole('button', 'Tabelle').click(); await page().waitForTimeout(700); await page().getByRole('row').filter({ hasText: 'Notiz ' + wann }).first().getByRole('button').first().click({ timeout: 2500 }) },
+        async () => { await page().getByRole('button', { name: 'Workspace', exact: true }).first().click({ timeout: 2500 }); await page().waitForTimeout(700); await page().getByRole('treeitem').filter({ hasText: 'Notiz ' + wann }).last().click({ timeout: 2500 }) },
+        async () => { await page().getByText('Notiz ' + wann).filter({ visible: true }).first().click({ timeout: 2500 }) }
+      ]
+      for (const [i, v] of versuche.entries()) {
+        await v().catch((e) => console.log(TAG, 'Versuch', i, String(e).slice(0, 120).replace(/\n/g, ' ')))
+        await page().waitForTimeout(1500)
+        await page().screenshot({ path: `${S}/p06b-${TAG}-versuch${i}.png` })
+        if (await byRole('textbox', 'Nachricht').count() || /Verbindung verloren/.test(await body())) { console.log(TAG, 'offen durch Versuch', i); break }
+      }
+    }
+    await page().waitForTimeout(1500)
+    await page().screenshot({ path: `${S}/p06b-${TAG}-${wann.replace(' ', '')}-${lauf}a.png` })
+    const box = byRole('textbox', 'Nachricht')
+    console.log(TAG, wann, lauf, 'VORHER', (await body()).slice(-500), '| Knoepfe', JSON.stringify(await page().getByRole('button').evaluateAll((l) => l.map((e) => e.textContent?.trim() || e.getAttribute('aria-label')).slice(-25))))
+    for (const name of ['Wieder verbinden', 'Fortsetzen', 'Verbinden', 'Verbindung wiederherstellen']) { const b = byRole('button', name); if (await b.count()) { console.log(TAG, 'Knopf', name); await b.first().click({ timeout: 3000 }).catch(() => {}); await page().waitForTimeout(2000) } }
+    await box.fill('Weiter ' + lauf, { timeout: 4000 }).catch((e) => console.log(TAG, 'fill', String(e).slice(0, 160)))
+    await page().keyboard.press('Enter')
+    await page().waitForTimeout(5000)
+    await page().screenshot({ path: `${S}/p06b-${TAG}-${wann.replace(' ', '')}-${lauf}b.png` })
+    console.log(TAG, wann, lauf, 'NACHHER', (await body()).slice(-500)); await reg(wann + lauf)
+    await restartApp({ env })
+  }
+})

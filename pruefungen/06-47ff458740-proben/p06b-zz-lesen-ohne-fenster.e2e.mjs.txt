@@ -1,0 +1,25 @@
+import { expect, test } from '@playwright/test'
+import { canOpenWindows, serveProfile } from '../support/serve-terminal.mjs'
+const ready = { timeout: 30_000 }
+if (canOpenWindows)
+test('sessions.* ohne Fenster', async () => {
+  const profile = await serveProfile({ tray: true })
+  try {
+    const t = profile.serve()
+    await expect.poll(t.text, ready).toContain('Kern bereit')
+    const zeig = async (w) => { for (const a of [['sessions', 'list', '--json'], ['sessions', 'get', '--session', '00000000-0000-4000-8000-00000000dead', '--json'], ['sessions', 'read', '--session', '00000000-0000-4000-8000-00000000dead', '--json']]) { const s = performance.now(); const r = await profile.run(...a); console.log('Z', w, a.slice(0, 2).join('.'), r.exitCode, Math.round(performance.now() - s) + 'ms', (r.stdout + r.stderr).slice(0, 500)) } }
+    const tok = await profile.runInTerminal('token', 'create', '--folder', process.env.ZIEL === 'root' ? profile.root : profile.project ?? profile.root, '--name', 'S'); console.log('Z token', tok.exitCode, Object.keys(profile).join(','))
+    profile.callWith(/mmc_[\w-]{43}/.exec(tok.text)?.[0])
+    await profile.setSession('busy')
+    await zeig('nie ein Fenster')
+    await profile.openProject()
+    await expect.poll(() => profile.inPage('window.minimap.sessions.list().then(({sessions})=>sessions[0]?.status)'), ready).toBe('running')
+    await zeig('mit Fenster')
+    await profile.closeWindow()
+    await expect.poll(profile.windowsShown).toBe(0)
+    await zeig('Fenster zu')
+    const l = JSON.parse((await profile.run('sessions', 'list', '--json')).stdout || '{}').result?.sessions?.[0]
+    if (l) { const r = await profile.run('sessions', 'read', '--session', l.id, '--json'); console.log('Z read', r.exitCode, r.stdout.slice(0, 400)) }
+    await profile.setSession('idle'); await new Promise((r) => setTimeout(r, 6000)); await zeig('ruhend')
+  } finally { await profile.close() }
+})

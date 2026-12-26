@@ -1,0 +1,67 @@
+import { expect, it, vi } from 'vitest'
+import { createSessionRegister } from '@src/main/sessions'
+import { createSessionEvents } from '@src/main/sessions/session-events'
+import { createSessionOwnership } from '@src/main/providers'
+import { jsonProfile } from '@src/main/adapters/app-data/profile'
+import { createAppData } from '@src/main/adapters/app-data'
+import { sessionHandlers } from '@src/main/agent-api/sessions/handlers'
+import { absolutePath } from '@src/shared/brands'
+import { fakeNativeFolders } from '@tests/fakes/native-folders'
+import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
+import { nativeAppData, testSessions } from '@tests/fakes/native-app-data'
+import { sid } from '@tests/fakes/session-id'
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { tmpdir } from 'node:os'
+const root = absolutePath('/a')
+const log = { error: vi.fn(), info: vi.fn(), warn: vi.fn() }
+const dir = () => mkdtempSync(join(tmpdir(), 'p06-'))
+const openBook = (d: string) => createSessionRegister(jsonProfile(createAppData((n) => join(d, n), log as never), log as never, 'posix').sessionRegister, log)
+const tick = () => new Promise((r) => setTimeout(r, 10))
+it('Verbindung verloren, Anbieter bestaetigt das Ende nicht, Neustart', async () => {
+  const d = dir(), hist = nativeAppData()
+  const run = (close: any) => { const book = openBook(d); const own = createSessionOwnership(book)
+    const p = fakeNativeProvider('wait'); if (close) p.close = close
+    const ev = createSessionEvents({ sessionRegister: book, sink: undefined, environments: () => [] } as never)
+    return { p, book, own, reg: testSessions(hist, p, fakeNativeFolders(), undefined, undefined, own, [], { sessionRegister: book, sessions: ev } as never) } }
+  const a = run(async () => ({ reason: 'timeout' }))
+  const o = await a.reg.open(root); if ('reason' in o) throw Error(); const id = o.value.snapshot.sessionId
+  const f = a.reg.find(root, id); if ('reason' in f) throw Error()
+  await f.value.start({ commandId: 'c', sessionId: id, prompt: 'T', references: [], options: { profile: 'read-only', effort: null, model: 'm' } } as never)
+  a.p.report(id, { kind: 'connection-lost' }); await tick()
+  console.log('L phase', f.value.snapshot.phase, 'Halter lebt', a.own.reserve(id, 'x') === undefined, JSON.stringify(a.book.get(id)))
+  a.book.shutdown()
+  const b = run(undefined); b.reg.overview.list(root)
+  console.log('L nach Neustart', b.book.get(id)?.lifecycle, 'schreibbar', !!b.own.reserve(id, 'x'))
+})
+it('cliChanged vor der Liste: Anbieter und Titel; Liste in uebergeordnetem Ordner; versteckte Sessions', async () => {
+  const book = openBook(dir())
+  const ev = createSessionEvents({ sessionRegister: book, sink: undefined, environments: () => [{ path: root, roots: [] }, { path: absolutePath('/a/unter'), roots: [] }] } as never)
+  ev.cliChanged({ kind: 'status', sessionId: sid('g'), status: 'running' } as never, absolutePath('/a'))
+  book.project(root, { id: sid('g'), cwd: '/a', providerId: 'gemini', title: 'Gemini', status: 'running', lastActivity: 1, archived: false } as never)
+  console.log('P Anbieter', book.get(sid('g'))?.backend.provider)
+  ev.cliChanged({ kind: 'status', sessionId: sid('inbox-eigen'), status: 'running' } as never, absolutePath('/a'))
+  ev.cliChanged({ kind: 'status', sessionId: sid('tief'), status: 'running' } as never, absolutePath('/a/unter'))
+  book.project(root, { id: sid('tief'), cwd: '/a/unter', title: 'T', status: 'running', lastActivity: 1, archived: false } as never)
+  const h = sessionHandlers({ register: book, refresh: async () => {}, history: async () => [] })
+  const r: any = await h['sessions.list'].run({ caller: { environment: root }, input: { limit: 50 } } as never)
+  console.log('P Liste /a', JSON.stringify(r.value.sessions.map((s: any) => [s.id, s.provider, s.title])))
+})
+it('refresh wirft', async () => {
+  const h = sessionHandlers({ register: openBook(dir()), refresh: async () => { throw Error('claude weg') }, history: async () => [] })
+  console.log('W', await h['sessions.list'].run({ caller: { environment: root }, input: { limit: 50 } } as never).catch((e: Error) => 'WIRFT ' + e.message))
+})
+it('Kosten je Schreiben bei 3000', async () => {
+  const d = dir(); const b = openBook(d)
+  for (let i = 0; i < 3000; i++) b.project(root, { id: sid('0b9d6c1e-aaaa-4bbb-8ccc-' + i), title: 'Titel ' + i, cwd: root, status: 'ended', lastActivity: 1, archived: false } as never)
+  b.shutdown(); const t = performance.now()
+  for (let i = 0; i < 10; i++) { b.change(sid('0b9d6c1e-aaaa-4bbb-8ccc-1'), { title: 'x' + i }); b.shutdown() }
+  console.log('K ms je Schreiben', (performance.now() - t) / 10)
+})
+it('kaputter eigener Teil: links ist keine Tabelle / neuere Fassung', () => {
+  for (const [n, c] of [['links', '{"version":1,"format":1,"links":[]}'], ['format2', '{"version":1,"format":2}'], ['version2', '{"version":9}']]) {
+    const d = dir(); writeFileSync(join(d, 'session-register.json'), c!); writeFileSync(join(d, 'started-from.json'), '{"version":1,"k":"p"}')
+    const p = jsonProfile(createAppData((x) => join(d, x), log as never), log as never, 'posix'); const book = createSessionRegister(p.sessionRegister, log)
+    console.log('N', n, book.writable, JSON.stringify(p.origins.startedFrom.pairs()), 'reserve', !!createSessionOwnership(book).reserve(sid('z'), 'x'))
+  }
+})

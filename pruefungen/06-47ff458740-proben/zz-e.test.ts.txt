@@ -1,0 +1,54 @@
+import { expect, it, vi } from 'vitest'
+import { createSessionRegister } from '@src/main/sessions'
+import { createSessionEvents } from '@src/main/sessions/session-events'
+import { createSessionOwnership } from '@src/main/providers'
+import { jsonProfile } from '@src/main/adapters/app-data/profile'
+import { createAppData } from '@src/main/adapters/app-data'
+import { absolutePath } from '@src/shared/brands'
+import { fakeNativeFolders } from '@tests/fakes/native-folders'
+import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
+import { nativeAppData, testSessions } from '@tests/fakes/native-app-data'
+import { mkdtempSync } from 'node:fs'
+import { join } from 'node:path'
+import { tmpdir } from 'node:os'
+const root = absolutePath('/a')
+const log = { error: vi.fn(), info: vi.fn(), warn: vi.fn() }
+const tick = () => new Promise((r) => setTimeout(r, 10))
+const dr = (id: any, commandId: string) => ({ commandId, sessionId: id, prompt: 'T', references: [], options: { profile: 'read-only', effort: null, model: 'm' } }) as never
+for (const mitRegister of [true, false]) it('Verbindung verloren, Ende bestaetigt, weiter im selben Lauf und nach Neustart; Register=' + mitRegister, async () => {
+  const d = mkdtempSync(join(tmpdir(), 'p06-')), hist = nativeAppData()
+  const run = (stumm = false) => { const book = mitRegister ? createSessionRegister(jsonProfile(createAppData((n) => join(d, n), log as never), log as never, 'posix').sessionRegister, log) : undefined
+    const own = createSessionOwnership(book); const p = fakeNativeProvider('wait'); if (stumm) p.interrupt = async () => ({ reason: 'timeout' }) as never
+    const ev = createSessionEvents({ sessionRegister: book, sink: undefined, environments: () => [] } as never)
+    return { p, book, own, reg: testSessions(hist, p, fakeNativeFolders(), undefined, undefined, own, [], { sessionRegister: book, sessions: ev } as never) } }
+  const T = 'V Register=' + mitRegister
+  const a = run(); const o = await a.reg.open(root); if ('reason' in o) throw Error(); const id = o.value.snapshot.sessionId
+  a.reg.overview.list(root)
+  const f = a.reg.find(root, id); if ('reason' in f) throw Error()
+  await f.value.start(dr(id, 'c')); a.p.report(id, { kind: 'connection-lost' }); await tick()
+  a.reg.overview.list(root)
+  console.log(T, 'nach Verlust', f.value.snapshot.phase, a.book?.get(id)?.lifecycle, a.book?.get(id)?.holder)
+  const r = await f.value.resume(); console.log(T, 'gleicher Lauf resume:', 'reason' in r ? r.reason : 'ok')
+  await a.reg.shutdown(); a.reg.dispose(); a.book?.shutdown()
+  for (const n of [1, 2]) {
+  const b = run(); b.reg.overview.list(root); const g = b.reg.find(root, id); if ('reason' in g) throw Error()
+  const s = await g.value.resume(); console.log(T, 'Neustart', n, b.book?.get(id)?.lifecycle, 'reason' in s ? s.reason : 'ok')
+  await b.reg.shutdown(); b.reg.dispose(); b.book?.shutdown() }
+})
+for (const mitRegister of [true, false]) for (const profil of ['read-only', 'approval']) it('Beenden mitten im Lauf, Anbieter bestaetigt Abbruch nicht; ' + profil + mitRegister, async () => {
+  const d = mkdtempSync(join(tmpdir(), 'p06-')), hist = nativeAppData()
+  const run = (stumm = false) => { const book = mitRegister ? createSessionRegister(jsonProfile(createAppData((n) => join(d, n), log as never), log as never, 'posix').sessionRegister, log) : undefined
+    const own = createSessionOwnership(book); const p = fakeNativeProvider('wait'); if (stumm) p.interrupt = async () => ({ reason: 'timeout' }) as never
+    const ev = createSessionEvents({ sessionRegister: book, sink: undefined, environments: () => [] } as never)
+    return { p, book, own, reg: testSessions(hist, p, fakeNativeFolders(), undefined, undefined, own, [], { sessionRegister: book, sessions: ev } as never) } }
+  const T = 'V Beenden ' + profil + ' Register=' + mitRegister
+  const a = run(true); const o = await a.reg.open(root); if ('reason' in o) throw Error(); const id = o.value.snapshot.sessionId
+  const f = a.reg.find(root, id); if ('reason' in f) throw Error()
+  const s0 = await f.value.start({ ...(dr(id, 'c') as object), options: { profile: profil, effort: null, model: 'm' } } as never); await tick()
+  console.log(T, 'start', 'reason' in s0 ? s0.reason : f.value.snapshot.phase)
+  await a.reg.shutdown(); console.log(T, 'nach stop', f.value.snapshot.phase, a.book?.get(id)?.lifecycle); a.reg.dispose(); a.book?.shutdown()
+  for (const n of [1, 2]) {
+  const b = run(); b.reg.overview.list(root); const g = b.reg.find(root, id); if ('reason' in g) throw Error()
+  const s = await g.value.resume(); console.log(T, 'Neustart', n, b.book?.get(id)?.lifecycle, 'reason' in s ? s.reason : 'ok')
+  await b.reg.shutdown(); b.reg.dispose(); b.book?.shutdown() }
+}, 60000)

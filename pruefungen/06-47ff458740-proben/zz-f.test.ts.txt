@@ -1,0 +1,13 @@
+import { it, vi } from 'vitest'
+import { createSessionRegister } from '@src/main/sessions'
+import { absolutePath } from '@src/shared/brands'
+import { sid } from '@tests/fakes/session-id'
+const root = absolutePath('/a')
+it('direkte Session: beendet, dann anderswo wieder aktiv; auch frei/wartet waehrend offen', () => {
+  const b = createSessionRegister({ read: () => ({ ok: true, value: undefined }), update: () => ({ ok: true }) } as never, { error: vi.fn() })
+  const t = b.terminal({ terminalId: 't', environment: root, cwd: '/a', handle: sid('g'), provider: 'gemini', kind: 'terminal', owner: 'w' }); t.live()
+  const row = { id: sid('g'), cwd: '/a', providerId: 'gemini', lastActivity: 1, archived: false }
+  for (const s of ['running', 'free', 'needs-you']) console.log('D offen: Anbieter', s, '-> Zeile', b.project(root, { ...row, status: s } as never).status)
+  t.end('ended')
+  for (const s of ['running', 'free', undefined]) console.log('D nach Ende: Anbieter', s, '-> Zeile', b.project(root, { ...row, status: s } as never).status)
+})
