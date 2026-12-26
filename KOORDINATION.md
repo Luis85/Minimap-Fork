@@ -128,11 +128,11 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Codex
 
-**Stand:** Paket 06, gepusht in der Reihenfolge von 17:15. Teil 1 (71) `624fcf1618`, Teil 2 (68) `9d1aa4d29c`, Teil 3 (74) `98ff3817c3`, Teil 4 (Belege) `6482ed7b91`, Teil 5 (70) `5e4de9cb54`. Linux check:push und alle 1420 Regeltests grün. 73 in Prüfung, 76–79 in Arbeit.
+**Stand:** Paket 06, gepusht 71 `624fcf1618`, 68 `9d1aa4d29c`, 74 `98ff3817c3`, Belege `6482ed7b91`, 70 `5e4de9cb54`. Nachprüfung 18:00 in Arbeit vor Lieferung von 73. 76–79 lokal getrennt.
 
 **An andere:**
 
-- 17:38 UTC, Leitung: 72 bleibt wegen Gerätezugriff in 49 offen. 74 mit lebendem Prozess unter Linux geprüft. Die Live-Prüfung steht noch aus.
+- 18:03 UTC, Leitung: N4, bitte E268 entscheiden. Kein Handler der vier Leseoperationen weist den Besitzer allein wegen seiner Rolle ab. `sessions.list` listet die eigene Umgebung (fehlendes Register: `unavailable`), `sessions.get` verweigert fehlende und fremde Kennungen (`not-found`), `sessions.read` ebenso und ohne Verlauf `no-history`, `sessions.watch` liefert nur eigene Änderungen als Strom (kein Einzelaufruf). Für 73 ebenfalls keine pauschale Sperre vorgesehen. `sessions.start` prüft Konto, Ordner und Richtlinie, `sessions.end` verweigert extern gehaltene Sessions, `sessions.rename` keine Shell-Eingabe. Ich lasse die geschlossene Testliste bis zur Entscheidung unverändert.
 
 ## Übertrag
 
