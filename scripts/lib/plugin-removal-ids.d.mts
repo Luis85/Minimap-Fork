@@ -5,3 +5,4 @@ export declare const CONTRACT_LIST: string
 export declare const MESSAGES_LIST: string
 export declare function listedIds(sharedListText: string): string[] | undefined
 export declare function isFixed(dataText: string): boolean
+export declare function probedIds(ids: readonly string[], dataOf: (id: string) => string): string[]

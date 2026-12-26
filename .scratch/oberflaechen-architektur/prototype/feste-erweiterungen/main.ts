@@ -8,7 +8,7 @@ import { mountClickdummy } from '@clickdummy/kit'
 await mountClickdummy({
   root: () => import('./Erweiterungen.vue'),
   states: {
-    heute: 'Heute: feste Kernteile in einer Zeile',
+    heute: 'Gebaut: die Liste der App (Ticket 26)',
     zeilen: 'Entscheidung 8: jede feste als Zeile in der Liste',
     gruppe: 'Variante: feste unter „Immer an“',
     eingeklappt: 'Variante: „Immer an“ eingeklappt'

@@ -279,6 +279,12 @@ interface PluginSpec<
    */
   readonly uses?: U
   /**
+   * Die Kennungen aus `uses`, die nicht da sind, auch wenn eine Kern-Erweiterung so heißt (`lackedBy` in
+   * `../extension-api/discover.ts`): Gemeint war eine Nutzer-Erweiterung, die mit `reserved-id` ausfiel. Nur
+   * `manifestToPlugin` setzt sie.
+   */
+  readonly lacks?: readonly string[]
+  /**
    * Der Schalter ohne Wahl (erweiterungen/37): ohne Angabe an. Nur Kern-Erweiterungen erklären ihn, `manifestToPlugin`
    * setzt ihn nie; ein gesetzter Eintrag in `pluginSwitches` überschreibt ihn (`switchedOff` in `./order.ts`).
    */

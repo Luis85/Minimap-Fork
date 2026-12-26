@@ -106,7 +106,27 @@ describe('Ableitungen aus der Liste der Erweiterungen (erweiterungen/03)', () =>
     // Nur die reinen Ansichts-Erweiterungen nutzen ausschließlich vorhandene Kanäle.
     expect(
       corePluginsWithContract.filter((plugin) => Object.keys(plugin.contract).length === 0).map((plugin) => plugin.id)
-    ).toEqual(['git-control-center', 'diagrams', 'github-control-center'])
+    ).toEqual([
+      'git-control-center',
+      'diagrams',
+      'github-control-center',
+      // Die Kernbereiche der Gruppe „Immer an“ sind bis zu ihrem Umzug nur Hülle (oberflaechen-architektur/26).
+      'sessions',
+      'terminal',
+      'board',
+      'workflows',
+      'explorer',
+      'preview',
+      'work-contexts',
+      'settings',
+      'costs',
+      'autopilot',
+      'agent-access',
+      'project-map',
+      'outside-import',
+      'whiteboard',
+      'accounts'
+    ])
     // Die Daten ohne Vertrag lädt die Oberfläche vor dem ersten Bild; die Schemas bleiben draußen.
     for (const plugin of corePlugins) expect(plugin.contract).toBeUndefined()
   })

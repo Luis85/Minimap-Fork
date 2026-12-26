@@ -141,6 +141,66 @@ Keine Ereignisse.
 
 Keine Ereignisse.
 
+### `sessions`
+
+Keine Ereignisse.
+
+### `terminal`
+
+Keine Ereignisse.
+
+### `board`
+
+Keine Ereignisse.
+
+### `workflows`
+
+Keine Ereignisse.
+
+### `explorer`
+
+Keine Ereignisse.
+
+### `preview`
+
+Keine Ereignisse.
+
+### `work-contexts`
+
+Keine Ereignisse.
+
+### `settings`
+
+Keine Ereignisse.
+
+### `costs`
+
+Keine Ereignisse.
+
+### `autopilot`
+
+Keine Ereignisse.
+
+### `agent-access`
+
+Keine Ereignisse.
+
+### `project-map`
+
+Keine Ereignisse.
+
+### `outside-import`
+
+Keine Ereignisse.
+
+### `whiteboard`
+
+Keine Ereignisse.
+
+### `accounts`
+
+Keine Ereignisse.
+
 <!-- Ende des Katalogs -->
 
 ## Woher jedes Ereignis kommt

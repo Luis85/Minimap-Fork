@@ -1,8 +1,9 @@
 /**
  * Die Startfolge der Erweiterungen aus ihren Abhängigkeiten (erweiterungen/05, Q22): Wer eine andere nutzt
  * (`uses`), startet nach ihr. Fehlt eine, steht die Erweiterung als „braucht X“ und startet nicht, ebenso wer sie
- * nutzt; die Glieder eines Kreises starten nicht und nennen ihn. Ein Zustand statt einer Ausnahme: Die Liste der
- * Erweiterungen zeigt ihn als Wort (Clickdummy 06), der Rest der App startet.
+ * nutzt; was in `lacks` steht, fehlt auch, wenn der Kern so heißt (oberflaechen-architektur/26). Die Glieder eines
+ * Kreises starten nicht und nennen ihn. Ein Zustand statt einer Ausnahme: Die Liste der Erweiterungen zeigt ihn als
+ * Wort (Clickdummy 06), der Rest der App startet.
  *
  * Für Kern-Erweiterungen scheitert ein Kreis schon beim Übersetzen: Ihre Haupt-Teile nennen in `uses` den Teil,
  * den sie nutzen, und zwei Teile, die sich gegenseitig nennen, haben keinen Typ (TS7022).
@@ -24,7 +25,7 @@ interface StartOrder {
   readonly states: ReadonlyMap<string, PluginState>
 }
 
-type Node = Pick<Plugin, 'id' | 'uses' | 'switch'>
+type Node = Pick<Plugin, 'id' | 'uses' | 'lacks' | 'switch'>
 
 /** Der Kreis ab `id`, falls einer über ihre Abhängigkeiten zu ihr zurückführt. */
 function cycleFrom(id: string, uses: ReadonlyMap<string, readonly string[]>): readonly string[] | undefined {
@@ -43,6 +44,7 @@ function cycleFrom(id: string, uses: ReadonlyMap<string, readonly string[]>): re
 
 export function startOrder(list: readonly Node[]): StartOrder {
   const uses = new Map(list.map((plugin) => [plugin.id, plugin.uses ?? []] as const))
+  const lacks = new Map(list.map((plugin) => [plugin.id, plugin.lacks ?? []] as const))
   const states = new Map<string, PluginState>()
   for (const { id } of list) {
     const cycle = cycleFrom(id, uses)
@@ -52,7 +54,9 @@ export function startOrder(list: readonly Node[]): StartOrder {
   const visit = (id: string): PluginState => {
     const known = states.get(id)
     if (known) return known
-    const missing = (uses.get(id) ?? []).filter((used) => !uses.has(used) || visit(used).state !== 'ready')
+    const missing = (uses.get(id) ?? []).filter(
+      (used) => lacks.get(id)?.includes(used) || !uses.has(used) || visit(used).state !== 'ready'
+    )
     const state: PluginState = missing.length ? { state: 'needs', missing } : { state: 'ready' }
     states.set(id, state)
     if (state.state === 'ready') start.push(id)

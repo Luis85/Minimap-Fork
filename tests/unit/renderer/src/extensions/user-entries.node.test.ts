@@ -117,6 +117,23 @@ describe('userEntries (erweiterungen/10)', () => {
     })
   })
 
+  it('fiel eine Kennung mit reserved-id aus, erfüllt der Kern uses nicht: braucht sie (Q22, RAHMEN26-1)', () => {
+    const board = { ...zaehler, id: 'board', messages: { en: { ...zaehler.messages.en, name: 'My board' } } }
+    const withReserved = readUserExtensions([
+      { id: 'board', place: 'user', state: { kind: 'failed', reason: 'reserved-id' }, manifest: board },
+      { id: 'dep', place: 'user', state: { kind: 'ready' }, manifest: { ...zaehler, id: 'dep', uses: ['board'] } },
+      { id: 'team', place: 'folder', state: { kind: 'ready' }, manifest: { ...zaehler, id: 'team', uses: ['board'] } },
+      { id: 'mit-git', place: 'user', state: { kind: 'ready' }, manifest: { ...zaehler, id: 'mit-git', uses: ['git'] } }
+    ])
+    const entries = userEntries(withReserved, { disabled: [], core: ['board', 'git'], values: {}, language: 'en' })
+    expect(entries.map(({ state }) => state)).toEqual([
+      { kind: 'failed', reason: 'reserved-id' },
+      { kind: 'needs', dependency: 'My board' },
+      { kind: 'needs', dependency: 'My board' },
+      { kind: 'on' }
+    ])
+  })
+
   it('Name und Einstellungen in der Sprache des Fensters, sonst Englisch (Q19); Werte gespeichert oder Vorgabe', () => {
     const [entry] = userEntries(listed, {
       disabled: [],

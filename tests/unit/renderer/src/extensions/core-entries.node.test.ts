@@ -34,6 +34,16 @@ const probe = definePlugin({
 // Eine Nutzer-Erweiterung entsteht aus ihrem Manifest (erweiterungen/25); hier ohne Titel, wie ohne `name` im Katalog.
 const { title: _title, ...user } = userProbe(probeManifest('user-probe', { uses: ['probe'] }))
 
+/** Der Eintrag eines Kernbereichs in der Gruppe „Immer an“ (oberflaechen-architektur/26). */
+const fixedArea = (id: string, de: string, en: string) => ({
+  id,
+  name: { de, en },
+  origin: 'core',
+  state: { kind: 'fixed' },
+  parts: 'main',
+  fixed: true
+})
+
 describe('Einträge der Kern-Erweiterungen für die Liste (erweiterungen/07)', () => {
   it('der Systemmonitor steht mit seinem Namen aus dem Katalog, ohne Version, als „an“', () => {
     const entries = coreEntries(corePlugins, switchedOrder(corePlugins, []).states, {}, 'de')
@@ -178,7 +188,23 @@ describe('Einträge der Kern-Erweiterungen für die Liste (erweiterungen/07)', (
         origin: 'core',
         state: { kind: 'on' },
         parts: 'main'
-      }
+      },
+      // Die Kernbereiche sind seit oberflaechen-architektur/26 feste Kern-Erweiterungen wie Git.
+      fixedArea('sessions', 'Sessions', 'Sessions'),
+      fixedArea('terminal', 'Terminal', 'Terminal'),
+      fixedArea('board', 'Feature Backlog', 'Feature Backlog'),
+      fixedArea('workflows', 'Workflows', 'Workflows'),
+      fixedArea('explorer', 'Dateien', 'Files'),
+      fixedArea('preview', 'Vorschau', 'Preview'),
+      fixedArea('work-contexts', 'Arbeitsstände', 'Work Contexts'),
+      fixedArea('settings', 'Einstellungen', 'Settings'),
+      fixedArea('costs', 'Kosten', 'Costs'),
+      fixedArea('autopilot', 'Autopilot', 'Autopilot'),
+      fixedArea('agent-access', 'Agentenzugriff', 'Agent access'),
+      fixedArea('project-map', 'Projektkarte', 'Project map'),
+      fixedArea('outside-import', 'Import', 'Import'),
+      fixedArea('whiteboard', 'Whiteboard', 'Whiteboard'),
+      fixedArea('accounts', 'Konten', 'Accounts')
     ])
   })
 

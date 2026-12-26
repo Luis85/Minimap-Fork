@@ -441,5 +441,21 @@ export const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
     { member: 'log', reason: 'Protokoll der App mit Fehlerobjekt; `api.logger` nimmt nur Text.' },
     { member: 'appFiles', reason: 'Privater Ordner für die Bodys der Aufrufe von `az`; Dateien der App.' },
     { member: 'scopes', reason: 'Die Prüfung endet mit dem Fenster, das sie begann; die API v1 kennt keine Fenster.' }
-  ]
+  ],
+  // Die festen Kernbereiche (oberflaechen-architektur/26, Entscheidung 133): Hüllen, sie erlauben kein Glied.
+  sessions: [],
+  terminal: [],
+  board: [],
+  workflows: [],
+  explorer: [],
+  preview: [],
+  'work-contexts': [],
+  settings: [],
+  costs: [],
+  autopilot: [],
+  'agent-access': [],
+  'project-map': [],
+  'outside-import': [],
+  whiteboard: [],
+  accounts: []
 }

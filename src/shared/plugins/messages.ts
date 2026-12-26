@@ -18,6 +18,21 @@ import { pullRequestsMessages } from './pull-requests/messages'
 import { githubControlCenterMessages } from './github-control-center/messages'
 import { azureDevOpsMessages } from './azure-devops/messages'
 import { worktreesMessages } from './worktrees/messages'
+import { sessionsMessages } from './sessions/messages'
+import { terminalMessages } from './terminal/messages'
+import { boardMessages } from './board/messages'
+import { workflowsMessages } from './workflows/messages'
+import { explorerMessages } from './explorer/messages'
+import { previewMessages } from './preview/messages'
+import { workContextsMessages } from './work-contexts/messages'
+import { settingsMessages } from './settings/messages'
+import { costsMessages } from './costs/messages'
+import { autopilotMessages } from './autopilot/messages'
+import { agentAccessMessages } from './agent-access/messages'
+import { projectMapMessages } from './project-map/messages'
+import { outsideImportMessages } from './outside-import/messages'
+import { whiteboardMessages } from './whiteboard/messages'
+import { accountsMessages } from './accounts/messages'
 import type { CatalogPart, Plugin, PluginCatalog } from './define'
 import type { CorePlugins } from './index'
 
@@ -36,7 +51,22 @@ export const coreMessages = {
   'pull-requests': pullRequestsMessages,
   'github-control-center': githubControlCenterMessages,
   'azure-devops': azureDevOpsMessages,
-  'extension-development': extensionDevelopmentMessages
+  'extension-development': extensionDevelopmentMessages,
+  sessions: sessionsMessages,
+  terminal: terminalMessages,
+  board: boardMessages,
+  workflows: workflowsMessages,
+  explorer: explorerMessages,
+  preview: previewMessages,
+  'work-contexts': workContextsMessages,
+  settings: settingsMessages,
+  costs: costsMessages,
+  autopilot: autopilotMessages,
+  'agent-access': agentAccessMessages,
+  'project-map': projectMapMessages,
+  'outside-import': outsideImportMessages,
+  whiteboard: whiteboardMessages,
+  accounts: accountsMessages
 } as const satisfies Readonly<Record<CorePlugins[number]['id'], PluginCatalog<CatalogPart>>>
 
 const byId: Readonly<Record<string, PluginCatalog<CatalogPart>>> = coreMessages

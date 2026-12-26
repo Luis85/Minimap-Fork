@@ -8,7 +8,7 @@
 
 **Status:** ready-for-agent
 
-Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 5 · Entscheidungen 1, 9, 10, 12, 27, 37, 57, 58, 62, 67, 95, 102
+Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 5 · Entscheidungen 1, 9, 10, 12, 27, 37, 57, 58, 62, 67, 95, 102, 132
 
 **Anforderungen:** A4, A6, A11, A17, A21
 
@@ -30,6 +30,8 @@ Größe: 36 Dateien im Bereich, dazu 1 Dialog. Muster: Ticket 31 (Explorer) und 
   - Prüfung: standard · Datei entfällt · manual
 - [ ] `scripts/quality/plugin-removal.json` führt die Dateien des Bereichs als eigene der Erweiterung `terminal`, und `npm run probe:remove -- terminal` besteht oder scheitert nur an Importen, die noch als Zeile auf der Erlaubnisliste aus Ticket 17 stehen.
   - Prüfung: standard · Ausgabe der Probe im Kommentar; jede gemeldete Datei steht auf der Erlaubnisliste · test
+- [ ] Das Ereignis `terminal.ended` gehört der Erweiterung `terminal`, mit gleichem Namen und gleicher Nutzlast; die Ausnahme für die Kennung `terminal` in `tests/lint/ereignisse-der-erweiterungen.test.ts` ist gestrichen (Entscheidung 132).
+  - Prüfung: standard · Lint-Test ohne die Ausnahme grün; Katalog `docs/ereignisse.md` neu erzeugt · test
 - [ ] Gegenüber `main` ist keine `expect(`-Zeile und keine Eingabe eines Falls in bestehenden Tests entfernt oder geändert, in Unit-Tests und E2E; erlaubt sind Importpfade und Mocks der Listen, dazu die Ausnahmen unten (Entscheidung 95).
   - Prüfung: standard · `git diff main -- tests` zeigt keine entfernte oder geänderte `expect(`-Zeile außer den genannten · manual
 
@@ -37,9 +39,11 @@ Ausnahmen von der Testregel:
 
 - `tests/unit/renderer/src/components/frame/EnvironmentTerminals.test.ts`, `EnvironmentTerminals.tabs.test.ts` und `tests/unit/renderer/src/composables/use-terminal-slots.node.test.ts` entfallen mit ihrem Gegenstand. Der Kommentar nennt je Fall, wo er danach geprüft wird; kein Fall fällt ersatzlos weg.
 - Der Versuch (Ticket 12) nennt sechs weitere Unit-Testdateien, die den alten Aufbau prüfen. Ihre Zeilen trägt dieses Ticket hier ein, und der Nutzer bestätigt sie, bevor es sie ändert (Entscheidung 116).
+- `tests/lint/ereignisse-der-erweiterungen.test.ts`, Fall „die vergebenen ids kommen aus dem Katalog des Kerns“: `terminal` entfällt in der erwarteten Liste, weil das Ereignis umzieht. Der Nutzer bestätigt die Zeile, bevor sie sich ändert (Entscheidung 116).
 
 ## Comments
 
 - 2026-12-24, geschnitten mit `slice-tickets` aus dem Plan „App-Rahmen als reine Hülle“.
 - 2026-12-25, nachgezogen mit den Entscheidungen 95 bis 110 (dritte Prüfung, Ticket 15).
 - 2026-12-25, nachgezogen mit den Entscheidungen 112 bis 118 (Nachprüfung, Ticket 15).
+- 2026-12-25, nachgezogen mit Entscheidung 132: Umzug von `terminal.ended` und Ende der Ausnahme.
