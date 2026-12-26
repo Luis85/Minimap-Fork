@@ -1,5 +1,5 @@
 import { requestClient } from '../pull-requests/client'
-import { computed, ref, shallowRef } from 'vue'
+import { computed, ref, shallowRef, type Ref } from 'vue'
 import { defineStore } from 'pinia'
 import { api } from '../app/api'
 import { reportError } from '../errors/report-error'
@@ -142,14 +142,15 @@ export const usePullRequestsStore = defineStore('pull-requests', () => {
       syncing.value = false
     }
   }
-  async function change(action: PrAction) {
+  /** `place` nimmt den Grund einer Ablehnung, wo er neben der Bedienung steht (`usePrChange`), sonst der Kopf der Seite. */
+  async function change(action: PrAction, place: Ref<PrReason | undefined> = problem) {
     if (!snapshot.value || saving.value || loading.value) return false
     saving.value = true
     problem.value = undefined
     try {
       const reply = await requestClient(api).change({ revision: snapshot.value.revision, action })
       if ('reason' in reply) {
-        problem.value = reply.reason
+        place.value = reply.reason
         return false
       }
       take(reply.value)
@@ -157,7 +158,7 @@ export const usePullRequestsStore = defineStore('pull-requests', () => {
         void inspect()
       return true
     } catch {
-      problem.value = checksBeforeResend(action) ? 'maybe-written' : 'unavailable'
+      place.value = checksBeforeResend(action) ? 'maybe-written' : 'unavailable'
       return false
     } finally {
       saving.value = false
