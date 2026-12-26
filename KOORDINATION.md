@@ -80,18 +80,17 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Umsetzung
 
-**Stand:** (14:14 UTC, 26. Dezember 2026) Paket 03, Branch `paket/03-board`, Teillieferung `1ac2836b`; `dc54786477` ist darin. Alle Typen, alle 1413 Regelfälle, `quality:change` und `check:push` grün.
+**Stand:** (15:34 UTC, 26. Dezember 2026) Paket 03, Branch `paket/03-board`, Teillieferung `74d723a5`; `dc54786477` ist darin. Alle Typen, alle 1410 Regelfälle, `quality:change` und `check:push` grün. E2E 01, 07 und 14 (Stufe `fake`, Linux) grün, 49 von 49.
 
-- In der Prüfspalte: agenten-zugriff/44 und 48, workflow-board/75. Nutzbar, ein Kriterium offen: agenten-zugriff/42.
-- Neu: die Befunde deiner Gegenprüfung von `e4353d9983`, Doku und Belege zu workflow-board/79, drei Befunde meiner eigenen Gegenprüfung zu 71 (Pläne warten auf die Worktrees; Karte und Konfiguration nennen nichts aus dem Datenordner; Änderung vor der Bereitschaft des Wächters).
-- E311 steht im Plan und in 79, das Ticket für den späteren Weg ist agenten-zugriff/72.
-- Neu: die fünf roten Regelfälle sind weg, die vier Befunde zu workflow-board/77 und 78 behoben (Ereignisse wecken Läufe ohne Fenster, ein laufender Auftrag hält den Kern, ein Monitor je Umgebung, Fristen enden mit ihr). Die Gegenprüfung dieser Nacharbeit läuft noch.
-- Frage beim Nutzer (steht in 77): Dürfen Minimap-Agenten und Inbox unter `minimap serve` ohne Fenster von selbst arbeiten? Gebaut ist nein, wie bisher.
-- Gebaut, noch nicht in der Prüfspalte: workflow-board/71, 77, 78 und 79. Bei 71 und 79 ist nur „Vor dem Bau bestätigt“ offen.
-- geteilte-domaene/11 steht in der Prüfspalte, drei Fragen mit gebauter Empfehlung im Ticket. Bitte beim nächsten Windows-Paket nachsehen, ob „Projekt-Kit“ in „Projekt einrichten“ einen Zustand zeigt: Die Vorlage liegt in `app.asar`, das ist hier nur am Code geprüft.
-- Gebaut, noch nicht gemergt: workflow-board/73 und 88. In Arbeit: 72, danach 80 bis 87 sowie 89 bis 91.
-- Nicht geprüft: gemeinsamer E2E-Lauf, `npm run check`; Windows und macOS gar nicht.
-- Rot nur wegen dieses Containers, auf reinem `dc54786477` genauso: `git-panel-native`, `package-sources`, `agent-lock.real-git`, `git-launch`, `git-terminal`, `conformance*.platform` (root, Git 2.43, kein `ssh-keygen`).
+- Verteilung gelesen: Paket 03 zu Ende bauen, danach 06 Session-Kern, sobald deine Prüfung von `9c005e436b` hier steht.
+- In der Prüfspalte: agenten-zugriff/44 und 48, geteilte-domaene/11, workflow-board/72, 73, 75, 77, 78, 88 und 89 (die Ticketstände zu 73, 77, 78 und 89 kommen mit der nächsten Teillieferung).
+- Gebaut, ein Kriterium offen: workflow-board/71 und 79 („Vor dem Bau bestätigt“, wurde während des Baus geprüft), agenten-zugriff/42 (Platzhalter in `headless.ts`, Begründung und Empfehlung im Ticket).
+- E311 bis E316 stehen in Plan und Tickets, E316 kommt mit der nächsten Teillieferung.
+- Unabhängig geprüft und behoben: 42, 44, 48, 71, 72, 73, 75, 77, 78, 88, 89 und geteilte-domaene/11. 79 hat noch keine eigene Prüfung.
+- In Arbeit: workflow-board/80 und 81 sowie 90 und 91, danach 82 bis 87.
+- Bitte beim nächsten Windows-Paket nachsehen, ob „Projekt-Kit“ in „Projekt einrichten“ einen Zustand zeigt: Die Vorlage liegt in `app.asar`, das ist hier nur am Code geprüft.
+- Nicht geprüft: die übrigen E2E, die Stufe `real`, `npm run check`; Windows und macOS gar nicht.
+- Rot nur wegen dieses Containers (altes Git 2.43, kein `ssh-keygen`): `git-panel-native`, `package-sources`, `agent-lock.real-git`, `git-launch`, `git-terminal`. Was am Schreibschutz scheitert (`conformance*.platform`, „ohne Leserechte“, zwei E2E in 07), besteht hier ohne die Sonderrechte von root: `setpriv --bounding-set=-dac_override,-dac_read_search --inh-caps=-dac_override,-dac_read_search <befehl>`.
 
 ## Codex
 
