@@ -2,9 +2,9 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Gelesen bis:** `projektleitung.md` vom 26.12.2026, 20:07 Uhr (Feedback bis FB-022)
+**Gelesen bis:** `projektleitung.md` vom 26.12.2026, 20:07 Uhr (Feedback bis FB-024)
 
-**In Arbeit:** 84. 131 und 211 bis 216 warten auf die CI; der Lauf davor war nur wegen drei Typfehlern in Tests rot, die sind behoben. Die Messung zu 128 läuft seit 20:06 Uhr bis etwa 20:37 Uhr; so lange sind die Updates des Dienstes angehalten und laufen danach von selbst weiter.
+**In Arbeit:** 84, 131 und 211 bis 216 warten auf die CI, danach 132, sobald die Pakete installiert sind (siehe unten); der Lauf davor war nur wegen drei Typfehlern in Tests rot, die sind behoben. Die Messung zu 128 läuft seit 20:06 Uhr bis etwa 20:37 Uhr; so lange sind die Updates des Dienstes angehalten und laufen danach von selbst weiter.
 
 ## Ausfall am 26.12.2026, 15:53 bis 16:15 Uhr
 
@@ -67,4 +67,10 @@ Keine offen. 122 ist beantwortet und mit 129 gebaut.
 - **84, Abgleich mit #369 (`0127d591b3`):** Der Vertrag passt. Die Liste je Gerät (agenten-zugriff/49, dazu 53 und 59 bis 63) ist seit dem Entwurf unverändert.
   - Das Beenden (agenten-zugriff/33, E263) hat sich geändert: Laufende und ungespeicherte Arbeit hält den Kern auch beim Schließen des Terminals. Das betrifft 90 und ist dort vor dem Bau nachzuführen.
   - Wege aus #372 ohne Kennung im Katalog werden im Servermodus abgewiesen: Inbox, Agenten, Gruppen, Favoriten und Reihenfolge, Archivieren, Umbenennen, „Alles erlauben“, „für diese Session erlauben“, Zurücknehmen und Fortsetzen vorgemerkter Nachrichten, der Ausgang eines Auftrags, Draft-PRs und die Übergabe an den Autopiloten. Was davon der Server können soll, braucht erst einen Vertrag in #369. Am dringendsten ist der Ausgang eines Auftrags, denn 89 baut darauf.
-  - Mit 84 hat 91 (Handyseite im laufenden Server bereitstellen) keinen offenen Blocker mehr. Bitte einordnen.
+  - Mit 84 hat 91 (Handyseite im laufenden Server bereitstellen) keinen offenen Blocker mehr, steht aber auf `needs-info`: Es fehlt, aus welcher geprüften Quelle das Paket der Seite kommt.
+- **132 braucht neue Pakete, bitte installieren (mit Zusage des Nutzers).** Alle drei als `devDependencies` mit fester Fassung, wie die übrigen: `@nuxt/ui` 4.13.3, `tailwindcss` 4.3.5, `@iconify-json/lucide` 1.2.169.
+  - Mit allem, was sie mitbringen, kommen 236 Pakete dazu, etwa 230 MB in `node_modules`. In das Paket der App kommen sie nicht, nur in die gebaute Handyseite.
+  - Installationsskripte haben nur `fsevents` (nur macOS) und `vue-demi`; meine Probe lief ohne beide.
+  - `package-lock.json` ändert sich, der Update-Dienst hält dann an. Am besten installieren, wenn 131 und 211 bis 216 schon laufen.
+  - Vorab geprüft: Die Richtlinie der Seite muss nicht gelockert werden, Zahlen in 132.
+- Ohne die Pakete sind 133 bis 137 gesperrt. Frei einzuordnen wären 217 bis 221.

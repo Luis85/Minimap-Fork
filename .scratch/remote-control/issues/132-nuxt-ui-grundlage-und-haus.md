@@ -42,3 +42,8 @@ Plan: [Zielbild](https://github.com/MichaelKayos/Minimap/blob/feature/remote-sit
 ## Comments
 
 - 26.12.2026, Projektleitung: Aus dem Zielbild geschnitten, das der Nutzer am selben Tag angenommen hat (#386).
+- 26.12.2026, Umsetzung: Die Vermutung zur Richtlinie ist vorab geprüft, an einer Probeseite mit zwölf Bausteinen im ignorierten Ordner `artifacts/tmp/` (Rezept des Clickdummys, am Projekt ist nichts installiert). Gemessen in Chromium unter der echten `CONTENT_SECURITY_POLICY`:
+  - **Ohne Vorkehrung** sperrt sie die Farben von Nuxt UI ganz (`--ui-primary` ist leer), und schon die leere Seite verstößt dreimal: zweimal `colors.js` von Nuxt UI, einmal `vaul-vue` (das Blatt von unten).
+  - **Mit einem kleinen Plugin beim Bauen**, das beide Stile in die Stildatei schreibt, gibt es bei Knopf, Zeichen, Marke, Meldung, Schalter, Reitern, Feldern, Blatt, Menü, Auswahl und Fenster keinen Verstoß und keine Anfrage nach außen. Die Richtlinie bleibt, wie sie ist. Die Zeichen werden beim Bauen eingebettet.
+  - **Größe** der Probe samt Vue: JavaScript 127 kB, CSS 29 kB gepackt. Die Grenze von 200 kB Zuwachs ist damit voraussichtlich zu halten; gemessen wird sie an der echten Seite.
+  - Nicht geprüft: Safari am iPhone.
