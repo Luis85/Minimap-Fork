@@ -1,3 +1,4 @@
+import { sessionCommands } from './sessions/commands'
 /**
  * Das Register der Handler (agenten-zugriff/14): je Operation des Kerns (`KERNEL_OPERATIONS`) genau ein Handler.
  * Fehlt einer, scheitert das Übersetzen (`OperationHandlers`), wie bei `router.area`. Der Handler bekommt den
@@ -35,6 +36,7 @@ export type AgentApiHandlerParts = ViewHandlerParts &
 export function agentApiHandlers(parts: AgentApiHandlerParts): OperationHandlers<KernelOperations> {
   return {
     ...sessionHandlers(parts.sessionReaders),
+    ...sessionCommands(parts.sessionReaders),
     ...viewHandlers(parts),
     ...showHandlers(parts),
     ...ecsHandlers(parts),

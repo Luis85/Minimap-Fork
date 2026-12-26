@@ -22,6 +22,7 @@ import type { wireSessions } from '../session-wiring'
 import type { studioRuntimes } from '../studio-parts'
 
 export interface LateParts {
+  sessionCommands: import('../../agent-api').SessionCommands
   /** Endpunkt und Einstellungen melden an die Fenster; die Fenster brauchen Sprache, Einstellungen und Tray. */
   windows: AppWindows
   /** Der Endpunkt meldet ein neues Token; das Journal des Sinks endet beim Abbau vor dem Endpunkt. */

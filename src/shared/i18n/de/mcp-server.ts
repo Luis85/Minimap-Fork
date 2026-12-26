@@ -145,7 +145,6 @@ export const mcpServer = {
       'folder-not-open': 'Ordner nicht offen',
       'tool-failed': 'fehlgeschlagen',
       'call-failed': 'fehlgeschlagen',
-      'no-folder': 'ohne Ordner',
       blocked: 'Ordner gesperrt',
       outside: 'außerhalb des Ordners',
       exists: 'schon vorhanden',

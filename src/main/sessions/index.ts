@@ -2,7 +2,13 @@
 export { sessionActions } from './actions'
 export { archiveSession, type ArchiveDependencies } from './archive'
 export { forgetChoices, rememberChoices, startChoices, toChoices } from './new-session-choices'
-export { startNewSession, type NewSessionDependencies, type RunInTerminal, type StartInput } from './new-session'
+export {
+  startNewSession,
+  provisionChatWorktree,
+  type NewSessionDependencies,
+  type RunInTerminal,
+  type StartInput
+} from './new-session'
 export { sessionToolsWaker, wakeSessionTools, type SessionToolsRegister } from './start-tools'
 export { resumeSession, resumeWithPrompt, type ResumeDependencies } from './resume'
 export { historyInEnvironment } from './session-history'

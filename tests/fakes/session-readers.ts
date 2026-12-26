@@ -8,9 +8,20 @@ export function sessionReaders(environment: AbsolutePath) {
     { read: () => ({ ok: true, value: undefined }), update: () => ({ ok: true }) },
     { error: () => {} }
   )
-  register.background(sid('s1'), environment, environment)
+  register.start({
+    handle: sid('s1'),
+    place: { environment, cwd: environment },
+    provider: 'codex',
+    kind: 'native',
+    holder: 'core',
+    origin: { source: 'app' }
+  })
   return {
     register,
+    commands: {
+      start: async () => ({ ok: true, value: { session: sid('s1') } }) as const,
+      edit: async () => ({ ok: true, value: { session: sid('s1') } }) as const
+    },
     refresh: async () => {},
     history: async () => [{ kind: 'message', role: 'user', text: 'Hallo' }] as const
   }

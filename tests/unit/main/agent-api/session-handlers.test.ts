@@ -1,4 +1,6 @@
 /** Das echte Register hinter dem Tor ohne Fenster, mit zwei Umgebungen. */
+import { sessionCommands } from '@src/main/agent-api/sessions/commands'
+import { sessionsStart, sessionsEnd, sessionsRename } from '@src/shared/agent-api/operations/manage-sessions'
 import { expect, it, vi } from 'vitest'
 import { createAgentApiGate } from '@src/main/agent-api'
 import { sessionHandlers, type SessionReaders } from '@src/main/agent-api/sessions/handlers'
@@ -85,3 +87,25 @@ it.each(['native', 'terminal'] as const)(
     expect(history).toHaveBeenCalledWith(U, 'next', kind)
   }
 )
+
+it('verlangt control, verbietet fremde Quellen, externe Enden und Eingabe in laufende Terminals', async () => {
+  const { register, start, history } = setup()
+  const commands = { start: vi.fn(), edit: vi.fn() }
+  const operations = [sessionsStart, sessionsEnd, sessionsRename] as const
+  expect(operations.map((op) => op.access)).toEqual(['control', 'control', 'control'])
+  const gate = createAgentApiGate({
+    operations,
+    handlers: sessionCommands({ register, history, commands, refresh: async () => {} }),
+    access: { check: () => ({ ok: true, level: 'control' }) }
+  })
+  const call = (operation: string, input: unknown) => gate.answer({ operation, input, caller: codex, folder: U })
+  start('foreign', absolutePath('/v'))
+  register.background(sid('cli'), U, U)
+  expect(await call('sessions.start', { kind: 'native', provider: 'codex', source: 'foreign' })).toEqual({
+    reason: 'not-found'
+  })
+  expect(await call('sessions.end', { session: 'cli' })).toEqual({ reason: 'not-owner' })
+  expect(await call('sessions.rename', { session: 'cli', name: 'Plan' })).toEqual({ reason: 'not-owner' })
+  expect(commands.edit).not.toHaveBeenCalled()
+  expect(commands.start).not.toHaveBeenCalled()
+})
