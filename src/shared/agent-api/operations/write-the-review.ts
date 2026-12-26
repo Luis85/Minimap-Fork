@@ -162,12 +162,12 @@ export const boardBeginAssignment = defineOperation({
   ...write,
   id: 'board.begin-assignment',
   input: v.strictObject({ ticket, revision: text(128) }),
-  output: v.strictObject({ recorded: v.boolean() }),
+  output: v.strictObject({ recorded: v.boolean(), because: v.optional(v.picklist(['not-needed', 'work-began'])) }),
   reasons: { ...COMMON_REASONS, ...WRITE_FAILED },
   description:
     'Records what a ticket asks for now, before work on it begins, so that the review can compare it later ' +
     '(board.assignment). "revision" is its revision from board.show. The first record stays. "recorded" is false if ' +
-    'nothing was recorded: the ticket is not ready to be built, or work on it began before. Once a worktree of the ticket, ' +
+    'nothing was recorded, and "because" says why: not-needed (the ticket is not ready to be built) or work-began. Once a worktree of the ticket, ' +
     'of its feature or of nobody has changes, only the human, in the Minimap window, can still record it. not-found: no such ticket. ' +
     'revision-changed: someone changed it; read the board again. write-failed: it could not be saved, or Git could not ' +
     'say whether work has begun.',

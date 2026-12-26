@@ -2,6 +2,7 @@
  * Die Dateien eines Pull Requests aus dem Text der Prüfung (`PrInspection.diff`), je Datei Pfad, Zeilenzahlen und Patch
  * ab dem ersten Abschnitt. GitHub liefert Pfad und Patch mit einer Dateiliste, Git einen `git diff` mit Kopfzeilen.
  */
+import { unquoted } from '../../shared/git/quoted-path'
 import type { PrFile } from '../../shared/pull-requests'
 
 export interface ChangedFile extends Omit<PrFile, 'lines'> {
@@ -55,19 +56,4 @@ function pathIn(head: string[]): string {
   // Ohne Abschnitt, etwa bei einem Bild, steht der Pfad nur im Kopf, zweimal derselbe.
   const both = field('diff --git ') ?? ''
   return unquoted(both.slice(Math.ceil(both.length / 2))).slice(2)
-}
-
-const ESCAPES: Record<string, string> = { t: '\t', n: '\n', r: '\r', a: '\x07', b: '\b', f: '\f', v: '\v' }
-
-/** Pfade mit Sonderzeichen setzt Git in Anführungszeichen, Bytes darin als Oktalzahl; hinter Leerzeichen folgt ein Tab. */
-function unquoted(path: string): string {
-  if (!path.startsWith('"')) return path.replace(/\t$/, '')
-  const bytes = path
-    .slice(1, path.lastIndexOf('"'))
-    .split(/(\\[0-7]{3}|\\.)/)
-    .map((part) => {
-      if (/^\\[0-7]{3}$/.test(part)) return Buffer.from([Number.parseInt(part.slice(1), 8)])
-      return Buffer.from(part.startsWith('\\') ? (ESCAPES[part.slice(1)] ?? part.slice(1)) : part)
-    })
-  return Buffer.concat(bytes).toString('utf8')
 }

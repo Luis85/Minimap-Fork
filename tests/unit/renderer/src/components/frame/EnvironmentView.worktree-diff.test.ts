@@ -111,8 +111,7 @@ async function view() {
     attach: true
   })
   mounted = wrapper
-  api.emit('git.worktreeSupport', 'git')
-  api.emit('git.worktrees', [karte])
+  api.streams.change('git.watch-worktrees', { support: 'git', worktrees: [karte] })
   await flushPromises()
   const open = async (path: string | null) => {
     await useSidebarActions().openWorktree(path)
@@ -323,7 +322,7 @@ describe('EnvironmentView: Diff einer Datei aus der Ansicht eines Worktrees (wor
     const { wrapper, api, open, diffButton, click } = await view()
     await open(PATH)
     await click(diffButton('src/f2.ts'))
-    api.emit('git.worktrees', [])
+    api.streams.change('git.watch-worktrees', { support: 'git', worktrees: [] })
     await flushPromises()
     expect(wrapper.find('.worktree-diff').exists()).toBe(true)
     await click(wrapper.get('button.back'))

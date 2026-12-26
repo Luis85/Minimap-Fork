@@ -102,7 +102,7 @@ export function routeAll(
   router: AppRouter,
   parts: RouteDependencies,
   traces: TracePorts,
-  gitMain: Parameters<typeof mainPlugins>[1]
+  sealedGit: Parameters<typeof mainPlugins>[1]
 ): Disposable {
   const { platform, claudeStatus, data, pty, terminals, sessions } = parts
   const { files, watcher, registry, system, reviewProfile, appFiles, list, log, scopes } = parts
@@ -165,7 +165,7 @@ export function routeAll(
   const since = (cursor: EventId | undefined, keep = (_event: CoreEvent) => true) =>
     Promise.resolve().then(() => parts.eventJournal.since(cursor, (event) => accepted(event) && keep(event)))
   // Die Routen der Kern-Erweiterungen, je eine in ihrem Bereich (erweiterungen/03), mit dem Schalter der Liste (07).
-  const plugins = switchMainPlugins(mainPlugins(traces, gitMain), router, pluginParts, log, {
+  const plugins = switchMainPlugins(mainPlugins(traces, sealedGit), router, pluginParts, log, {
     contributions,
     capabilities,
     operations: contributions?.operations,

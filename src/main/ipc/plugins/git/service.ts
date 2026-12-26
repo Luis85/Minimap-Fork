@@ -173,6 +173,21 @@ export function createGit(parts: GitServiceParts) {
 /** Was nur der Haupt-Teil der Erweiterung Git bekommt: die rohen Ports und die Worktrees mit allem, was sie können. */
 export type GitInternals = ReturnType<typeof createGit>['internals']
 
+/**
+ * `GitInternals`, verschlossen auf dem Weg durch den Zusammenbau (git/08): Er reicht sie an die Liste der Haupt-Teile,
+ * kann sie aber nicht lesen. Öffnen darf nur `gitMain`; diese Datei holt außer ihr nur `git-assembly.ts`
+ * (`tests/lint/ein-weg-zu-git.test.ts`).
+ */
+export class SealedGit {
+  readonly #internals: GitInternals
+  constructor(internals: GitInternals) {
+    this.#internals = internals
+  }
+  static open(sealed: SealedGit): GitInternals {
+    return sealed.#internals
+  }
+}
+
 /** Die CLI prüft den Ordner vor dem Aufbau der Wächter und ihrer Abonnements. */
 export function createStartupChecks({ gitCli }: Pick<GitAdapters, 'gitCli'>, root: string) {
   return {

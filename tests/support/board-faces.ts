@@ -3,7 +3,7 @@
  * über einem Board im Speicher. Jede weitere Gruppe des Boards prüft ihre Operationen damit.
  */
 import { onTestFinished } from 'vitest'
-import { createAccessRegister, createClientTokens } from '@src/main/agent-api'
+import { createAccessRegister, createClientTokens, type AgentApiGate } from '@src/main/agent-api'
 import { runMinimapCli } from '@src/main/app/minimap-cli'
 import { createAgentDoor } from '@src/main/agent-api'
 import { callerOfTokens } from '@src/main/agent-api'
@@ -18,11 +18,18 @@ import { owner, U } from './agent-api-example'
 import { firstOf } from './stream-reader'
 import { gateOfBoard } from './window-operations'
 
-export async function boardFaces(
+export const boardFaces = (
   services: EnvironmentServices,
   level?: GrantLevel,
   environment = U,
   ticketCopies?: TicketCopyViews
+) => facesOf((access) => gateOfBoard(services, access, ticketCopies), level, environment)
+
+/** Fenster und CLI über einem Tor mit echtem Register; `gateWith` baut es aus dem Register. */
+export async function facesOf(
+  gateWith: (access: ReturnType<typeof createAccessRegister>) => AgentApiGate,
+  level?: GrantLevel,
+  environment = U
 ) {
   const access = createAccessRegister({
     now: () => 1_000,
@@ -31,7 +38,7 @@ export async function boardFaces(
     platform: 'posix',
     preGranted: () => ({})
   })
-  const gate = gateOfBoard(services, access, ticketCopies)
+  const gate = gateWith(access)
   const clients = createClientTokens({ file: memoryClientTokenFile(), endAllOf: () => {}, now: () => 1_000 })
   await clients.load()
   const created = await clients.create('Skript', environment)
