@@ -243,7 +243,7 @@ describe('board.create-ticket', () => {
     const at = absolutePath('/projekt')
     const { createExclusive } = files
     files.createExclusive = async (...input) => {
-      await files.makeFolder(at, entryPath('.scratch/a-neu/issues'))
+      await files.makeFolder(at, entryPath('.scratch/a-neu/issues'), { parents: true })
       await createExclusive.call(files, at, entryPath('.scratch/a-neu/issues/01-t.md'), '# 1: T\n')
       return createExclusive.apply(files, input)
     }
