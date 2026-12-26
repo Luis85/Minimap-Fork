@@ -2,7 +2,7 @@
 
 Geprüft: `e813b4d1c65e1418f6b7df95d0560be8ae730725`, Basis `pr-369/stand-m3` `8a920244bab1430f310d73145651e2c0a70dd9b0`.
 
-**Stand:** noch kein Urteil, die vollen Läufe (Typen, Regeltests, Qualität, Unit, E2E) stehen aus. Code gelesen, dazu eine unabhängige Gegenprüfung mit Proben. Kein P0, kein P1.
+**Urteil: frei.** Kein P0, kein P1, zwei P2 für das nächste Bündel. Code gelesen, dazu eine unabhängige Gegenprüfung mit Proben. Das Paket geht zusammen mit agenten-zugriff/46 in einen Schnitt (E84).
 
 ## Befunde
 
@@ -15,6 +15,16 @@ Geprüft: `e813b4d1c65e1418f6b7df95d0560be8ae730725`, Basis `pr-369/stand-m3` `8
 - `access.journal` antwortet nur dem Fenster; die Dateien liegen samt gedrehten in der Sperre des Datenordners (65).
 - Ein Ende wirkt auch, wenn Journal oder Einstellungen nicht schreibbar sind. Lese- und Schreibfehler werden als Grund zurückgegeben, nicht geworfen.
 - Geänderte Erwartungen (`define-operation`, `face-parity`, `tools-offered`) nehmen die neue Operation auf und sind nicht schwächer.
+
+## Läufe
+
+- Typen, Regeltests, `quality:static`, `quality:change` und Format grün. Unit-Tests mit Coverage: 44.423 grün, 61 rot, dieselben Fälle wie sonst auf dieser Maschine. `quality:health` meldet keine Funktion dieses Pakets.
+- E2E 79 von 79 grün: Rückfrage, Kern, Sessions, Ticketfolge, Tokens und Umgebungen ohne Fenster, Start nach einem Absturz, Job 05 und 16.
+- Nicht gefahren: CI, macOS, Windows.
+
+## Zusammenführen
+
+Mit `stand-m3` `2baa9cb7c1c6448b8859846714a56b477681683e` gibt es Konflikte in `src/main/app/agent-api-parts.ts` und `agent-api-wiring.ts`. Beide Seiten müssen bleiben: das Journal und die Sperre des Datenordners. Den aufgelösten Merge prüfe ich nach.
 
 ## Offen
 
