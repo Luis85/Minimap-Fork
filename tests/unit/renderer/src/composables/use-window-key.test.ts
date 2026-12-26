@@ -109,6 +109,18 @@ describe('useWindowKey (user-interface/03)', () => {
     expect(handler).not.toHaveBeenCalled()
   })
 
+  it('sieht nach dem Abmelden auch im Erfassen keine Taste mehr', () => {
+    const scope = effectScope()
+    scope.run(() => useWindowKey(() => undefined))
+    const seen = vi.spyOn(useOverlaysStore(), 'topAt')
+    press()
+    expect(seen).toHaveBeenCalled()
+    seen.mockClear()
+    scope.stop()
+    press()
+    expect(seen).not.toHaveBeenCalled()
+  })
+
   it('gilt in einer Komponente, solange sie eingehängt ist', () => {
     const handler = vi.fn()
     const wrapper = mount(defineComponent({ setup: () => (useWindowKey(handler), () => h('span')) }))

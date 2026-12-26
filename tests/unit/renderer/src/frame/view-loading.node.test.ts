@@ -1,6 +1,6 @@
 /** Der Code der Ansichten (oberflaechen-architektur/22): einmal laden, Fehlschläge nicht merken, `eager` vorab. */
 import { describe, expect, it, vi } from 'vitest'
-import { breaksView, loadedView, loadEagerViews, loadView } from '@src/renderer/src/frame/view-loading'
+import { breaksView, loadedView, loadEagerViews, loadView, losesPicture } from '@src/renderer/src/frame/view-loading'
 
 describe('view-loading', () => {
   it('lädt für mehrere Plätze zugleich nur einmal und hat die Komponente danach sofort', async () => {
@@ -17,6 +17,17 @@ describe('view-loading', () => {
     const load = vi.fn(async () => ({ default: component })).mockRejectedValueOnce(new Error('weg'))
     await expect(loadView(load)).rejects.toThrow('weg')
     expect(loadedView(load)).toBeUndefined()
+    expect(await loadView(load)).toBe(component)
+  })
+
+  it('auch nicht den eines Laders, der gleich wirft, statt abzulehnen', async () => {
+    const component = {}
+    const load = vi
+      .fn(async () => ({ default: component }))
+      .mockImplementationOnce(() => {
+        throw new Error('gleich weg')
+      })
+    await expect(loadView(load)).rejects.toThrow('gleich weg')
     expect(await loadView(load)).toBe(component)
   })
 
@@ -47,5 +58,26 @@ describe('view-loading', () => {
     const packed = (id: number | string) => breaksView(`https://vuejs.org/error-reference/#runtime-${id}`)
     expect([0, 1, 15].map(packed)).toEqual([true, true, true])
     expect([5, 10, 11, 'm'].map(packed)).toEqual([false, false, false, false])
+  })
+  it('steht sie, fehlt ihr ganzes Bild nur, wenn sie selbst warf oder die Komponente, aus der allein es besteht', () => {
+    const [part, only] = [{ subTree: { component: null } }, { subTree: { component: null } }]
+    const wrapper = { subTree: { component: only } }
+    const view = { subTree: { component: wrapper } }
+    for (const info of [
+      'render function',
+      'setup function',
+      'https://vuejs.org/error-reference/#runtime-1',
+      '#runtime-0'
+    ])
+      expect([view, wrapper, only, part, undefined].map((failed) => losesPicture(info, view, failed))).toEqual([
+        true,
+        true,
+        true,
+        false,
+        false
+      ])
+    // Beim Einsetzen bricht Vue nur ab: Das alte Bild steht noch.
+    for (const info of ['component update', 'https://vuejs.org/error-reference/#runtime-15'])
+      expect([info, losesPicture(info, view, view)]).toEqual([info, false])
   })
 })

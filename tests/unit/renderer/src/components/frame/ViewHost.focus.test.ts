@@ -5,12 +5,12 @@
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick, ref } from 'vue'
-import { useOverlaysStore } from '@src/renderer/src/stores/overlays'
+import { useOverlaysStore, type OverlayKind } from '@src/renderer/src/stores/overlays'
 import { unmountLeftovers } from '@tests/unit/mount'
 import { heldLoader, loaderOf, mountRegion, type HostProps } from './ViewHost.testutil'
 
-/** Eine Ansicht mit einem Feld; `answer` ist, was `focus()` sagt; `none`: Sie kennt es nicht. */
-const fieldView = (id: string, answer: boolean | 'none') =>
+/** Eine Ansicht mit einem Feld; `answer` ist, was `focus()` sagt; `none`: Sie kennt es nicht. `refocus`: ebenso danach. */
+const fieldView = (id: string, answer: boolean | 'none', refocus = false) =>
   defineComponent({
     setup(_props, { expose }) {
       const field = ref<HTMLElement>()
@@ -19,15 +19,18 @@ const fieldView = (id: string, answer: boolean | 'none') =>
           if (answer) field.value?.focus()
           return answer
         }
-        expose({ focus })
+        expose(refocus ? { focus, refocus: focus } : { focus })
       }
       return () => h('input', { ref: field, id })
     }
   })
 
-async function region(start: Partial<HostProps> = {}, answer: boolean | 'none' = true) {
+async function region(start: Partial<HostProps> = {}, answer: boolean | 'none' = true, refocus = false) {
   const mounted = mountRegion(
-    { page: { load: loaderOf(fieldView('field', answer)) }, other: { load: loaderOf(fieldView('second', answer)) } },
+    {
+      page: { load: loaderOf(fieldView('field', answer, refocus)) },
+      other: { load: loaderOf(fieldView('second', answer, refocus)) }
+    },
     start
   )
   await flushPromises()
@@ -54,6 +57,29 @@ describe('ViewHost: Fokus nach dem Zeigen', () => {
     const { shell } = await region({}, answer)
     expect(document.activeElement).toBe(shell)
     expect(shell.getAttribute('aria-label')).toBe('Probe')
+  })
+
+  it('bleibt, wo die Ansicht ihn setzt, auch wenn focus nichts zurückgibt oder die Stelle außerhalb liegt', async () => {
+    const silent = (selector: string) =>
+      defineComponent({
+        setup(_props, { expose }) {
+          expose({ focus: () => void document.querySelector<HTMLElement>(selector)?.focus() })
+          return () => h('input', { id: 'own' })
+        }
+      })
+    const { props, wrapper } = mountRegion({
+      page: { load: loaderOf(silent('#own')) },
+      other: { load: loaderOf(silent('#outside')) },
+      soon: { load: loaderOf(silent('#fehlt')) }
+    })
+    await flushPromises()
+    expect(focused()).toBe('own')
+    props.type = 'canvas.other'
+    await flushPromises()
+    expect(focused()).toBe('outside')
+    props.type = 'canvas.soon'
+    await flushPromises()
+    expect(document.activeElement).toBe(wrapper.get('.view-shell').element)
   })
 
   it('geht von der Hülle weiter an die Stelle der nächsten Ansicht, auch wenn sie erst lädt', async () => {
@@ -132,7 +158,7 @@ describe('ViewHost: Fokus nach dem Zeigen', () => {
 
 describe('ViewHost: Fokus nach einem Dialog', () => {
   /** Öffnet und schließt ein Overlay; `ModalDialog` gibt den Fokus seinem Auslöser zurück, hier `outside`. */
-  async function throughOverlay(kind: 'dialog' | 'menu', outside: HTMLElement): Promise<void> {
+  async function throughOverlay(kind: OverlayKind, outside: HTMLElement): Promise<void> {
     const overlays = useOverlaysStore()
     const open = overlays.open(kind)
     await nextTick()
@@ -141,14 +167,39 @@ describe('ViewHost: Fokus nach einem Dialog', () => {
     await flushPromises()
   }
 
-  it('geht an die Stelle, die die Ansicht nennt, auch vom Auslöser des Dialogs weg', async () => {
+  const kinds: OverlayKind[] = ['dialog', 'search', 'picker']
+  it.each(kinds)('%s: Er bleibt auf dem Auslöser, auch wenn die Ansicht eine Stelle nennt', async (kind) => {
     const { outside } = await region()
+    await throughOverlay(kind, outside)
+    expect(document.activeElement).toBe(outside)
+  })
+
+  it.each(kinds)('%s: Eine Ansicht mit refocus holt ihn vom Auslöser zurück', async (kind) => {
+    const { outside } = await region({}, true, true)
+    await throughOverlay(kind, outside)
+    expect(focused()).toBe('field')
+  })
+
+  it('sagt refocus nein, bleibt er auf dem Auslöser', async () => {
+    const { outside } = await region({}, false, true)
     await throughOverlay('dialog', outside)
+    expect(document.activeElement).toBe(outside)
+  })
+
+  it('hat ihn danach niemand, geht er wie nach dem Zeigen an die Stelle, die sie nennt', async () => {
+    const { outside } = await region()
+    const overlays = useOverlaysStore()
+    const open = overlays.open('dialog')
+    outside.focus()
+    outside.blur()
+    await nextTick()
+    overlays.close(open)
+    await flushPromises()
     expect(focused()).toBe('field')
   })
 
   it('nach einem Menü bleibt er auf dessen Knopf', async () => {
-    const { outside } = await region()
+    const { outside } = await region({}, true, true)
     await throughOverlay('menu', outside)
     expect(document.activeElement).toBe(outside)
   })
@@ -171,7 +222,7 @@ describe('ViewHost: Fokus nach einem Dialog', () => {
     ['verdeckte Ansicht', { hidden: true }],
     ['Platz, der den Fokus nicht nimmt', { takesFocus: false }]
   ])('%s: Er bleibt auf dem Auslöser', async (_name, how) => {
-    const { props, outside } = await region()
+    const { props, outside } = await region({}, true, true)
     Object.assign(props, how)
     await nextTick()
     await throughOverlay('dialog', outside)

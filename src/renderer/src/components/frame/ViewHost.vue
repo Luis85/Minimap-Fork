@@ -4,16 +4,38 @@
  * Zeigen. Der einzige Weg, auf dem eine Region oder eine andere Ansicht (`region="nested"`) eine Ansicht zeigt. Was sie
  * über den Vertrag bekommt, dazu Fokus und Esc, steht in `ViewShell.vue`.
  *
- * Fällt die Ansicht aus, bleibt der Platz leer und meldet `failed`; der Rest des Fensters läuft weiter. Bei neuen
- * Angaben bleibt dieselbe Instanz stehen; soll sie neu entstehen, setzt der Aufrufer einen `key`. Eine andere Art ist
+ * Fällt die Ansicht aus, bleibt der Platz leer und meldet `failed`; der Rest des Fensters läuft weiter. Steht sie schon
+ * und nur ein Teil von ihr wirft, bleibt sie samt dem, was der Nutzer darin tat. Bei neuen Angaben bleibt dieselbe
+ * Instanz stehen; soll sie neu entstehen, setzt der Aufrufer einen `key`. Eine andere Art ist
  * immer eine neue Instanz, auch mit derselben Komponente. Ob die Erweiterung läuft, prüft der Platz noch nicht
  * (`extension-off`, oberflaechen-architektur/24).
  */
-import { computed, onErrorCaptured, onScopeDispose, shallowRef, watch } from 'vue'
+import {
+  computed,
+  inject,
+  onActivated,
+  onDeactivated,
+  onErrorCaptured,
+  onScopeDispose,
+  provide,
+  shallowRef,
+  useTemplateRef,
+  watch,
+  type ComponentPublicInstance,
+  type ComputedRef,
+  type InjectionKey
+} from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { reportError } from '../../errors/report-error'
-import type { ViewFailure, ViewPart, ViewPlace } from '../../frame/view-contract'
-import { breaksView, loadedView, loadEagerViews, loadView, VIEW_LOADING_DELAY_MS } from '../../frame/view-loading'
+import type { ViewExposed, ViewFailure, ViewPart, ViewPlace } from '../../frame/view-contract'
+import {
+  breaksView,
+  loadedView,
+  loadEagerViews,
+  loadView,
+  losesPicture,
+  VIEW_LOADING_DELAY_MS
+} from '../../frame/view-loading'
 import { failureKey, readView, sameRead, titleOfView } from '../../frame/view-showing'
 import { usePluginRegisterStore } from '../../stores/plugin-register'
 import PageLoading from './PageLoading.vue'
@@ -43,6 +65,14 @@ const emit = defineEmits<{
 const t = useMessages()
 const plugins = usePluginRegisterStore()
 
+/** Nicht zu sehen: verdeckt, mit `KeepAlive` weggelegt oder in einer Ansicht, die es selbst gerade nicht ist. */
+const shelved = shallowRef(false)
+onDeactivated(() => (shelved.value = true))
+onActivated(() => (shelved.value = false))
+const outerUnseen = inject(viewUnseen, undefined)
+const unseen = computed(() => props.hidden || shelved.value || outerUnseen?.value === true)
+provide(viewUnseen, unseen)
+
 /** Gleiche Angaben als neues Objekt stoßen die Ansicht nicht an: Es bleibt beim alten Stand. */
 const read = computed<ReturnType<typeof readView>>((before) =>
   sameRead(before, readView(plugins.views, props.type, props.params))
@@ -63,6 +93,9 @@ const component = computed(() =>
   !failure.value && ready.value && ready.value.load === load.value ? ready.value.component : undefined
 )
 
+/** Die Ansicht; erst gesetzt, wenn sie steht. */
+const view = useTemplateRef<ComponentPublicInstance & ViewExposed>('view')
+const shownView = (): ViewExposed | undefined => view.value ?? undefined
 let gone = false
 onScopeDispose(() => (gone = true))
 
@@ -87,7 +120,7 @@ watch(
 // Code einer abgeschalteten Erweiterung läuft nicht vorab.
 watch(() => plugins.views.all.filter(({ plugin }) => plugins.running.has(plugin)), loadEagerViews, { immediate: true })
 watch(
-  [load, () => shown.value?.key, () => props.hidden],
+  [load, () => shown.value?.key, unseen],
   ([wanted, key, hidden]) => {
     if (wanted && !hidden && !failure.value) void open(wanted, key)
   },
@@ -101,15 +134,15 @@ watch(
   },
   { immediate: true }
 )
-onErrorCaptured((error, _instance, info) => {
+onErrorCaptured((error, part, info) => {
   if (!breaksView(info)) return undefined
   reportError(`Ansicht zeichnen: ${props.type}`, error)
-  broken.value = 'render-failed'
+  if (!view.value || losesPicture(info, view.value.$, part?.$)) broken.value = 'render-failed'
   return false
 })
 
 /** Der Lader, auf den der Platz gerade wartet, und der, auf den er seit `VIEW_LOADING_DELAY_MS` wartet. */
-const waiting = computed(() => (component.value || failure.value || props.hidden ? undefined : load.value))
+const waiting = computed(() => (component.value || failure.value || unseen.value ? undefined : load.value))
 const slow = shallowRef<ViewPart['load']>()
 watch(
   waiting,
@@ -123,8 +156,14 @@ watch(
 )
 </script>
 
+<script lang="ts">
+/** Ob die Ansicht, die eine andere aufnimmt, gerade nicht zu sehen ist: Dann ist es die innere auch nicht. */
+const viewUnseen: InjectionKey<ComputedRef<boolean>> = Symbol('view-unseen')
+</script>
+
 <template>
   <ViewShell
+    v-show="!hidden"
     v-slot="given"
     :type
     :view-key="shown?.key"
@@ -132,17 +171,18 @@ watch(
     :title
     :region
     :active
-    :hidden
+    :hidden="unseen"
     :shell
     :takes-focus
+    :view="shownView"
   >
     <component
       :is="component"
       v-if="component"
       :key="type"
-      :ref="given.hold"
+      ref="view"
       :params="shown?.params"
-      :hidden
+      :hidden="unseen"
       :place="given.place"
       :frame="given.frame"
       @close="emit('close')"

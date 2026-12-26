@@ -40,11 +40,12 @@ Prüfe mit `tests/unit/main/ipc/plugins/core-fields.test.ts` und einer Probe im 
 
 `unstable`, oberflaechen-architektur/22; die Typen stehen in `src/renderer/src/frame/view-contract.ts`. Eine Ansicht aus `views` importiert keinen Store des Rahmens und keine andere Ansicht:
 
-- **Props:** `params` (geprüft und ergänzt vom Schema aus den Daten), `hidden`, `place` (`region`, `shell`, `active`; erst nach dem Einhängen gesetzt, darum mit `watch` lesen) und `frame`. Alle vier in `defineProps<ViewProps<…>>()` nennen, sonst landen sie als Attribute im DOM. Das Ereignis `close` bittet den Rahmen, sie zu schließen.
+- **Props:** `params` (geprüft und ergänzt vom Schema aus den Daten; nur Daten, auch `Set` und `Map`, keine Funktionen oder eigenen Klassen), `hidden` (gerade nicht zu sehen, auch weil die Ansicht darum es nicht ist), `place` (`region`, `shell`, `active`; erst nach dem Einhängen gesetzt, darum mit `watch` lesen) und `frame`. Alle vier in `defineProps<ViewProps<…>>()` nennen, sonst landen sie als Attribute im DOM. Das Ereignis `close` bittet den Rahmen, sie zu schließen.
 - **`frame`:** `navigate({ view })` zeigt eine andere Seite (`false`: ging nicht), `announce(text)` sagt etwas an.
-- **`defineExpose`**, beides wahlweise: `focus()` setzt den Fokus an ihre Stelle und sagt, ob das ging, sonst bekommt ihn die Hülle; nicht selbst beim Einhängen fokussieren. `escape()` gibt `true`, wenn sie Esc verbraucht hat; kein eigener Zuhörer am Fenster.
+- **`defineExpose`**, alles wahlweise: `focus()` setzt den Fokus an ihre Stelle und sagt, ob das ging, sonst bekommt ihn die Hülle; nicht selbst beim Einhängen fokussieren. Nach einem Dialog, der Suche oder der Auswahl bleibt er beim Auslöser; nur wer dort gleich weitertippen lässt, wie das Terminal, holt ihn mit `refocus()` zurück (`false`: bleibt dort). `escape()` gibt `true`, wenn sie Esc verbraucht hat; kein eigener Zuhörer am Fenster.
 - **Titel:** `describe(params)` neben `load` im Renderer-Teil. Es liest Stores, keine Composables, und gilt auch für Inhalte, die niemand zeichnet.
 - **Ansicht in Ansicht:** `<ViewHost type="<id>.<name>" region="nested" :active="place?.active ?? false" />`; die Angaben gehen über `:params`.
+- **Fehler in einem Teil:** Steht die Ansicht schon, bleibt sie, wenn ein Teil von ihr wirft; nur dessen Bild fehlt bis zum nächsten Zeichnen. Was der Nutzer in diesem Teil tippte, ist dann weg: Einen Entwurf hält ein Store oder der Zustand der Ansicht, nicht ein Eingabefeld in einem Teil.
 
 ## Dienste, Abhängigkeiten und Behälter (erweiterungen/05)
 

@@ -112,6 +112,18 @@ describe('ViewHost: Esc', () => {
     expect(asked).toEqual(['ja'])
   })
 
+  it('ist die Ansicht abgebaut, bekommt sie es nicht mehr, während die nächste noch lädt', async () => {
+    const { props } = mountRegion({
+      page: { load: loaderOf(answering('alt', true)) },
+      other: heldLoader(answering('neu', true))
+    })
+    await flushPromises()
+    props.type = 'canvas.other'
+    await flushPromises()
+    escape()
+    expect(asked).toEqual(['frame'])
+  })
+
   it('ist die innere abgebaut, wird sie nicht mehr gefragt', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     let inside = true
