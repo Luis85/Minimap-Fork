@@ -174,7 +174,9 @@
     },
     {
       "id": "agenten-zugriff-41",
-      "title": "Kern und App hinter einem MCP-Server"
+      "title": "Kern und App hinter einem MCP-Server",
+      "commit": "ba007e74e18b55771843444d87f5ca6e04b4f1ca",
+      "started": true
     },
     {
       "id": "stand-m2",
@@ -182,11 +184,15 @@
     },
     {
       "id": "workflow-board-67",
-      "title": "Tickets ohne Fenster anlegen und verschieben"
+      "title": "Tickets ohne Fenster anlegen und verschieben",
+      "commit": "2c4d4ec536fd62b64f1bad71acb7108cdb59459f",
+      "started": true
     },
     {
       "id": "agenten-zugriff-33",
-      "title": "Der Kern läuft ohne Anzeige"
+      "title": "Der Kern läuft ohne Anzeige",
+      "commit": "df2f35648a1a304a4242a467de87c749faf37124",
+      "started": true
     },
     {
       "id": "einordnung-336",
@@ -196,107 +202,156 @@
     },
     {
       "id": "agenten-zugriff-36",
-      "title": "Der Kern läuft unter Linux ohne Anzeige, belegt am Paket"
+      "title": "Der Kern läuft unter Linux ohne Anzeige, belegt am Paket",
+      "commit": "7e6713a3f67f92c144234f6c72204e784809ab72",
+      "started": true
     },
     {
       "id": "main-336",
-      "title": "Azure DevOps in den Umbau übernommen"
+      "title": "Azure DevOps in den Umbau übernommen",
+      "commit": "3e826505508aed15f809695420b976fb9e027765",
+      "started": true
     },
     {
       "id": "fehler-aus-main",
-      "title": "Fehler aus dem Hauptprojekt als Tickets"
+      "title": "Fehler aus dem Hauptprojekt als Tickets",
+      "commit": "eb8ce6b47603278f128f744eff6c5290b4a4f788",
+      "started": true
     },
     {
       "id": "entscheidungen-289",
-      "title": "Dienst anhalten und beschädigte Akten im Plan"
+      "title": "Dienst anhalten und beschädigte Akten im Plan",
+      "commit": "dab53532f4c6777faf1d0cb45a3f5054d32399fc",
+      "started": true
     },
     {
       "id": "factory-skill-text",
-      "title": "Skill factory, neu geschrieben"
+      "title": "Skill factory, neu geschrieben",
+      "commit": "50123b17e8dfc32fac9edff5b93e7fb82a2d6728",
+      "started": true
     },
     {
       "id": "rahmen-main-336",
-      "title": "App-Rahmen: Releases und Azure DevOps übernommen"
+      "title": "App-Rahmen: Releases und Azure DevOps übernommen",
+      "commit": "0c931073cbbbe1d33c4141b666a27ed2e333ae03",
+      "started": true
     },
     {
       "id": "entscheidungen-289-hinweis",
-      "title": "Alle Entscheidungen von heute im Plan"
+      "title": "Alle Entscheidungen von heute im Plan",
+      "commit": "6f6858329b94c134ea7f63d1f96a1e8fbdad9f9c",
+      "started": true
     },
     {
       "id": "schnitt-m1",
-      "title": "Erster Stand des Umbaus als Ganzes"
+      "title": "Erster Stand des Umbaus als Ganzes",
+      "commit": "4576046ce26124dd54c3928e0c73a1d461f89d09",
+      "started": true
     },
     {
       "id": "befunde-notstopp",
-      "title": "Notstopp des Agenten"
+      "title": "Notstopp des Agenten",
+      "commit": "6ace181e4512871a517b5f46e0c5edc56f15604c",
+      "started": true
     },
     {
       "id": "agenten-zugriff-35",
-      "title": "Eigene Skripte bekommen Zugang im Terminal"
+      "title": "Eigene Skripte bekommen Zugang im Terminal",
+      "commit": "d0e40f1eb87434314a17ec5c03302ebbcf1d94f0",
+      "started": true
     },
     {
       "id": "entscheidungen-291",
-      "title": "Drei Entscheidungen und ein kleines Ticket zum Kern"
+      "title": "Drei Entscheidungen und ein kleines Ticket zum Kern",
+      "commit": "72d555fb59990bc1e9302da3da86e8208b796422",
+      "started": true
     },
     {
       "id": "rahmen-26",
-      "title": "App-Rahmen: Gruppe „Immer an“"
+      "title": "App-Rahmen: Gruppe „Immer an“",
+      "started": true
     },
     {
       "id": "befunde-agent-stand",
-      "title": "Mitgelieferter Agent nennt den wahren Grund"
+      "title": "Mitgelieferter Agent nennt den wahren Grund",
+      "commit": "186f60f1ca59c2d0c9ddcbcddc7042f76ae8bf4b",
+      "started": true
     },
     {
       "id": "rahmen-21",
-      "title": "App-Rahmen: Register für Ansichten der Erweiterungen"
+      "title": "App-Rahmen: Register für Ansichten der Erweiterungen",
+      "started": true
     },
     {
       "id": "befunde-akten",
-      "title": "Akten der Pull Requests ohne Datenverlust"
+      "title": "Akten der Pull Requests ohne Datenverlust",
+      "commit": "b334b0a577ffeb91090a74e82c096d72de635276",
+      "started": true
     },
     {
       "id": "befunde-azure-lesen",
-      "title": "Backlog-Dateien halten Minimap nicht mehr an"
+      "title": "Backlog-Dateien halten Minimap nicht mehr an",
+      "commit": "3f5eefffbacc916441d8c47d27278d70cfbaf4d1",
+      "started": true
     },
     {
       "id": "schnitt-m1-rahmen",
-      "title": "App-Rahmen: erster Stand zur Freigabe"
+      "title": "App-Rahmen: erster Stand zur Freigabe",
+      "commit": "bee4e796d27995f3b5687cf65bb4d0de10d498bd",
+      "started": true
     },
     {
       "id": "befunde-quiz-antworten",
-      "title": "Antworten im Quiz gehen nicht mehr verloren"
+      "title": "Antworten im Quiz gehen nicht mehr verloren",
+      "commit": "1a1247702120eeec4372011cfc3ed9257825aed4",
+      "started": true
     },
     {
       "id": "nachtrag-nach-m1",
-      "title": "Dokumente nach der ersten Übertragung"
+      "title": "Dokumente nach der ersten Übertragung",
+      "commit": "034b30e73c34f3cd4ccfbe9ecc4fd47fc39a184c",
+      "started": true
     },
     {
       "id": "agenten-zugriff-43",
-      "title": "Das Fenster ruft Operationen durch das Tor (Art `owner`)"
+      "title": "Das Fenster ruft Operationen durch das Tor (Art `owner`)",
+      "commit": "61381c435d46e4305411d319bc78cf91e1a54c24",
+      "started": true
     },
     {
       "id": "entscheidungen-295",
-      "title": "Regeln für beschädigte Akten"
+      "title": "Regeln für beschädigte Akten",
+      "commit": "d946d5a91ca22563541d99c311d66ed96fc31642",
+      "started": true
     },
     {
       "id": "rahmen-dokumente",
-      "title": "App-Rahmen: Nachträge in den Dokumenten"
+      "title": "App-Rahmen: Nachträge in den Dokumenten",
+      "started": true
     },
     {
       "id": "befunde-akten-gleichzeitig",
-      "title": "Gleichzeitige Änderungen an Akten gehen nicht verloren"
+      "title": "Gleichzeitige Änderungen an Akten gehen nicht verloren",
+      "commit": "73df0fcf0075c6d02becfa9114bcfe870856526f",
+      "started": true
     },
     {
       "id": "befunde-e2e-sandbox",
-      "title": "Rote Tests der App am zweiten Meilenstein"
+      "title": "Rote Tests der App am zweiten Meilenstein",
+      "commit": "b1a57187a6d03f539476c0a8f871bcd074ba23c8",
+      "started": true
     },
     {
       "id": "agenten-zugriff-50",
-      "title": "Kein Weg in die App führt am Tor vorbei"
+      "title": "Kein Weg in die App führt am Tor vorbei",
+      "commit": "c30d328f250625a11dc7556302b47cc7277e8081",
+      "started": true
     },
     {
       "id": "befunde-akten-anzeige",
-      "title": "Beschädigte Akten bleiben in der Liste sichtbar"
+      "title": "Beschädigte Akten bleiben in der Liste sichtbar",
+      "commit": "1ab00050a47ef8911bde5f391e998bacb3d13f1d",
+      "started": true
     }
   ],
   "findings": [
@@ -1038,7 +1093,7 @@
         {
           "title": "2 · Minimap läuft ohne Fenster, Board über die Kommandozeile",
           "total": 37,
-          "built": 11,
+          "built": 13,
           "proven": 0,
           "delivered": 0,
           "tickets": [
@@ -1306,7 +1361,7 @@
       "metrics": {
         "next": "sechs sind im Bau und geben die nächsten frei",
         "yours": 0,
-        "ready": 0,
+        "ready": 1,
         "criteria": {
           "done": 0,
           "total": 1499
@@ -1322,7 +1377,7 @@
             "id": "agenten-zugriff",
             "title": "Zugang für Agenten",
             "total": 33,
-            "built": 13
+            "built": 15
           },
           {
             "id": "sessions",
@@ -1582,6 +1637,8 @@
     "agenten-zugriff/39": "2026-12-25T15:36:30Z",
     "agenten-zugriff/40": "2026-12-25T15:07:38Z",
     "agenten-zugriff/41": "2026-12-25T18:03:38Z",
+    "agenten-zugriff/43": "2026-12-25T23:36:04Z",
+    "agenten-zugriff/50": "2026-12-25T23:36:04Z",
     "agenten-zugriff/58": "2026-12-25T10:46:03Z",
     "agents-actors-and-personas/71": "2026-12-25T11:05:06Z",
     "erweiterungen/63": "2026-12-25T11:05:11Z",
