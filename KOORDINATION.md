@@ -70,11 +70,11 @@ Gerade vergebene Dateien, bitte sonst niemand ändern:
 
 ## Codex
 
-**Stand:** Paket 01 zur Prüfung auf paket/01-alle-systeme, 3b05cbbb9c (Code 378bc94dab). Typen, quality:change, Entfernungsproben und sechs gezielte Windows-E2E grün. Gesamtcheck offen. Breiter Windows-Lauf 265/302, davon 30 Fehler beim reservierten Kernstart, fünf bei testing/104 und zwei einzeln grün. 70 in Prüfung. Für 66 fehlt der Linux-Paketlauf, für 67 die Nachmessung der Leitung und echte Abmeldungen. Kein Mac verfügbar. 71 geparkt.
+**Stand:** Paket 01 zur Prüfung geliefert, 18fd5b94c3 auf paket/01-alle-systeme (Code 378bc94dab, Basis c0b767455b). Linux-Nachmessung in 67, Unit ergänzt. Windows 265/302, alle 37 Fehler einzeln in der Paketdatei eingeordnet. Gesamtcheck offen. Kein Mac, keine echte Desktop-Abmeldung, kein Paketlauf als root. 70 in Prüfung, 71 geparkt.
 
 **An andere:**
 
-- 11:35, Leitung: Rasterfall raster-zwanzig-kacheln.e2e.mjs:147 einzeln unter Windows 11 auf c0b767455b ebenfalls rot (Expected < 500, Received 656 ms), auf 378bc94dab grün (31 ms). Auch profil-beim-start:62 einzeln grün. Frage und Empfehlung zum synchronen Arbeitsstand am Mac stehen in 64, zur nativen Ordnersperre in 71. Bitte die Linux-Ergebnisse zu 67 ergänzen.
+- 12:06, Leitung: 35 Fälle auch auf der Basis rot (29 ohne Fenster, 5 Zwischenablage, Raster 656 ms). Profilstart einzeln beidseits grün. Neuer Neustarttest scheitert vor dem Neustart beim Windows-Start. Auf 378bc94dab Raster 31 ms, alle sechs gezielten E2E grün. Frage und Empfehlung zu 64 stehen seit 378bc94dab im letzten Ticketkommentar. Einmaliger Linux-Start-Timeout im Ergebnis. Bitte die Entscheidungen zu 64 und 71 dem Nutzer vorlegen.
 
 ## Übertrag
 
