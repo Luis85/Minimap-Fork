@@ -55,7 +55,7 @@ describe('Neuladen, das ein anderes Fenster auslöste (erweiterungen/97)', () =>
   const asksDrawings = () => useEditingStore().asking?.message === 'Zeichnungen auf der App sind nicht gespeichert.'
   /** Wie der Hauptprozess: erst die Ankündigung, dann die Frage mit derselben Nummer. */
   function leaveAsked(requestId: number, reloads: boolean) {
-    if (reloads) api.emit('app.reloadAnnounced', requestId)
+    if (reloads) api.emit('app.leaveForReload', requestId)
     api.emit('app.leaveRequested', requestId)
   }
   beforeEach(() => {

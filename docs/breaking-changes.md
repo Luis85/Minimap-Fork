@@ -313,7 +313,7 @@ Ereignisse (ADR 0027) gehören dazu: Name und Nutzlast jedes Ereignisses des Ker
 - Jede Änderung an ihren Dateien fragt erneut, auch das Update einer Erweiterung. Wer eine baut, nutzt den Entwicklungsordner; er bleibt ausgenommen.
 - Ausgeliefert wird nur noch, was zum Hash gehört: keine Verweise, nichts aus `node_modules`, höchstens 2000 Dateien, wie bisher bei Erweiterungen aus einem Ordner. Eine mit mehr Dateien steht als „fehlgeschlagen · lädt nicht“.
 - Gespeichert wird in `userData/extension-trust.json` unter `user-data`, neben den Ordnern. Bestehende Dateien lesen sich unverändert; eine ältere Fassung übergeht den Schlüssel und startet die Erweiterungen wie früher ohne Frage.
-- `user-extensions.list` nennt für beide Orte `hash` und kann auch für `place: 'user'` `untrusted` melden. Neu und frei: `user-extensions.trust-user`, `.revoke-user-trust`, `.claim-user-question`, `.user-trusted` und `app.reload-announced`. Die API v1 bleibt gleich.
+- `user-extensions.list` nennt für beide Orte `hash` und kann auch für `place: 'user'` `untrusted` melden. Neu und frei: `user-extensions.trust-user`, `.revoke-user-trust`, `.claim-user-question`, `.user-trusted` und `app.leave-for-reload`. Die API v1 bleibt gleich.
 
 ## MCP-Endpunkt und Projekteinträge
 

@@ -264,7 +264,7 @@ describe('Jedes Fenster (erweiterungen/97)', () => {
     const done = reload.everyWindow(() => ({ saved: true as const }))
     const id = await question(window)
     expect(window.send.mock.calls).toEqual([
-      [appContract.reloadAnnounced.channel, id],
+      [appContract.leaveForReload.channel, id],
       [appContract.leaveRequested.channel, id]
     ])
     leave.answerLeave(id, true, asContents(window))

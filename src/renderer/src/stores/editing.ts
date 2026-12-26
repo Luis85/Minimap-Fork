@@ -236,7 +236,7 @@ export const useEditingStore = defineStore('editing', () => {
   /** Hört auf den Hauptprozess, solange das Fenster offen ist. */
   const follow = followOnce(() => [
     api.app.onUnsavedQuestion((requestId) => api.app.answerUnsaved({ requestId, unsaved: windowUnsaved() })),
-    api.app.onReloadAnnounced((requestId) => void (announcedReload = requestId)),
+    api.app.onLeaveForReload((requestId) => void (announcedReload = requestId)),
     // Fenster schließen und App beenden: Der Hauptprozess wartet auf die Antwort.
     api.app.onLeaveRequested((requestId) => {
       const drafts: DraftReference[] = []
