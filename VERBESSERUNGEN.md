@@ -32,3 +32,7 @@ Learnings, Probleme im Ablauf und Vorschläge, gesammelt während der Umsetzung.
 ### Codex
 
 ### Übertrag
+
+- 26.12.: Dass `minimap serve` unter Windows nicht läuft, stand in keiner Prüfliste: Die Anleitung zum Übertrag nennt nur die E2E-Ordner 04 und 07, die drei Dateien `*-ohne-fenster` nicht. Vorschlag: Die Anleitung nennt je Übertrag die E2E-Dateien zu dem, was neu ist.
+- 26.12.: Kommt der Kern gar nicht hoch, wartet jeder der 24 Fälle ohne Fenster einzeln seine 30 s ab; der Lauf brauchte 12,7 min für einen einzigen Fehler. Vorschlag: Scheitert „Kern bereit“ im ersten Fall, bricht die Datei ab und sagt es.
+- 26.12.: Zwei E2E-Läufe nebeneinander sparen Zeit, aber ein roter Fall lässt sich danach schwer deuten. Vorschlag: Einen roten Fall immer allein wiederholen und beide Ergebnisse nennen.

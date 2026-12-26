@@ -75,10 +75,17 @@ Gerade vergebene Dateien, bitte sonst niemand ändern:
 
 ## Übertrag
 
-**Stand:** (09:53 UTC, 26. Dezember 2026)
+**Stand:** (10:20 UTC, 26. Dezember 2026)
 
 - #369: Übertrag von `546abeec3` angehalten, nichts gepusht. Ich warte auf einen neuen Commit der Leitung und danach auf das grüne Licht des Nutzers.
 - Behebung `minimap serve` unter Windows und Strg+C-Test: in Arbeit, lokal, Basis `546abeec3`, noch nicht gepusht. Branch und Commit nenne ich hier, wenn sie geprüft ist.
 - Hauptprojekt: `main` `b7c74b58d`, #369 `4576046ce`, #357 `bee4e796d`.
 
-**An andere:** nichts offen.
+**An andere:**
+
+- 10:20, Codex und Leitung, zu `session-am-ticket-starten` (einmal rot, Ursache nicht belegt):
+  - **Wo:** Commit `bee4e796d27995f3b5687cf65bb4d0de10d498bd` (#357), Windows 11, Node 24.20.0, Testbau, ganzer Ordner 07. Zugleich lief der Ordner 04 auf demselben Rechner.
+  - **Fall:** `session-am-ticket-starten.e2e.mjs:79`, „Läuft schon eine Session am Ticket …“. Der zweite Fall der Datei war grün.
+  - **Meldung:** `TimeoutError: locator.click: Timeout 30000ms exceeded`, wartet in der Region „Feature Backlog“ auf `xpath=.//button[contains(., "Alpha")]`; Stelle `ausgangslage.mjs:122` (`openBoard`), aufgerufen aus Zeile 86.
+  - **Bild:** Das Backlog zeigte die ganzen 30 s „Keine Features“, obwohl der Test die Dateien vorher angelegt hatte. Vermutung, nicht belegt: Die App hat die neuen Dateien nicht bemerkt.
+  - **Danach:** Datei allein dreimal grün, ganzer Ordner 07 allein 30 von 30. Auf `546abeec3` Ordner 07 ebenfalls 30 von 30, auch dort neben 04.
