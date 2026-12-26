@@ -10,8 +10,8 @@ const order = (project: string) => ({ request: crypto.randomUUID(), project })
 /** Nur die Startseite ist offen; `/root` und `/other` waren es zuletzt. */
 async function startPage() {
   const recent = [
-    { name: 'Root', path: '/root' },
-    { name: 'Other', path: '/other', missing: undefined as true | undefined }
+    { name: 'Root', path: absolutePath('/root') },
+    { name: 'Other', path: absolutePath('/other'), missing: undefined as true | undefined }
   ]
   const parts = await shared({
     sources: {

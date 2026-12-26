@@ -4,7 +4,7 @@
  */
 import type { AbsolutePath } from '../../shared/brands'
 import type { ImplOf } from '../../shared/capabilities'
-import type { Environment, RecentEnvironment } from '../../shared/environment'
+import type { RecentEnvironment } from '../../shared/environment'
 import type { PathPlatform } from '../../shared/path-containment'
 import type { PromptTextOf } from '../../shared/prompts/text-of'
 import type { NativeIdea } from '../../shared/sessions/native-idea'
@@ -14,7 +14,7 @@ import type { HandedPulls } from '../ports/handed-pulls'
 import type { IdeaPublish } from '../ports/idea-publish'
 import type { Logger } from '../ports/logger'
 import type { RemoteControl } from '../ports/remote-control'
-import type { WindowRegistry } from '../ports/window-registry'
+import type { OpenEnvironment, WindowRegistry } from '../ports/window-registry'
 import type { NativeSessions, Sessions } from '../sessions'
 import type { Terminals } from '../terminal'
 
@@ -78,7 +78,7 @@ export interface RemoteSources {
   pathPlatform: PathPlatform
   registry: Pick<WindowRegistry, 'environmentPages'>
   /** Die zuletzt geöffneten Projekte, für die Namen der geschlossenen. */
-  recentEnvironments(): readonly (Environment & Pick<RecentEnvironment, 'missing'>)[]
+  recentEnvironments(): readonly (OpenEnvironment & Pick<RecentEnvironment, 'missing'>)[]
   /** Öffnet ein zuletzt geöffnetes Projekt in seinem Fenster; ob es gelang, sagt danach das Register der Fenster. */
   openProject(path: AbsolutePath): Promise<void>
   permitted(root: string, cwd: string, model?: string): boolean

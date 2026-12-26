@@ -2,7 +2,6 @@
  * Der Projektumschalter des Handys (remote-control/83): offene und zuletzt geöffnete Projekte. Läuft am Rechner nur die
  * Startseite, öffnet das Handy darüber ein Projekt; dabei gelten dieselben Regeln wie beim Klick auf dessen Karte.
  */
-import { absolutePath } from '../../shared/brands'
 import type { RemoteProjects } from '../ports/remote-control'
 import type { projectIds } from './phone-ids'
 import type { RemoteSources } from './sources'
@@ -22,7 +21,7 @@ export function projectSwitcher({ sources, remote, projects, current }: Projects
     sources
       .recentEnvironments()
       .filter(({ path, missing }) => !missing && !remote.isOpen(path))
-      .map(({ path, name }) => ({ id: projects.idFor(absolutePath(path)), name, closed: true as const }))
+      .map(({ path, name }) => ({ id: projects.idFor(path), name, closed: true as const }))
   return {
     list: () => (current() ? [...projects.list(), ...closed()] : []),
     async open({ project }, authorized) {
