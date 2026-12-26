@@ -62,6 +62,13 @@ export function nativeTurns({
   hold
 }: Parts) {
   const current = () => entry.conversation.snapshot
+  function reconnect() {
+    if (current().phase !== 'free' && !first.reconnects()) return { reason: 'connection-lost' } as const
+    return resume()
+  }
+  function ready() {
+    return idling() && attached() && current().phase === 'free'
+  }
   async function start(
     draft: NativeDraft,
     guard?: () => Promise<boolean>,
@@ -75,8 +82,7 @@ export function nativeTurns({
     if (previous) return previous
     if (blocked() || (!by && running())) return { reason: 'busy' }
     if (!attached()) {
-      if (current().phase !== 'free' && !first.reconnects()) return { reason: 'connection-lost' }
-      const result = await resume()
+      const result = await reconnect()
       if ('reason' in result) return result
     }
     const requested = writer.begin(by ?? 'automation')
@@ -86,7 +92,7 @@ export function nativeTurns({
     try {
       const repeated = checkCommand(entry, draft)
       if (repeated) return repeated
-      if (!idling() || !attached() || current().phase !== 'free') return { reason: 'busy' }
+      if (!ready()) return { reason: 'busy' }
       return await dispatch(draft, turn.fence, guard, attended, currentPermission, handover, glance)
     } finally {
       if (!running() && writer.accepts(turn.fence)) writer.finish()

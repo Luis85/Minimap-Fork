@@ -268,6 +268,8 @@ export function createNativeConversation(
     attached: () => attached && !closing,
     starting: (value) => {
       starting = value
+      // Eine synchrone Unterbrechung kann den Zaun bereits vor der Rückkehr von start wechseln.
+      if (!value && !running() && current().phase === 'free') writer.finish()
     },
     expectRun: (id) => {
       expected = id
