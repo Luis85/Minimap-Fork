@@ -14,6 +14,7 @@ const scope = { environment: U, pageIncluded: true }
 function offered(activate: () => object | undefined) {
   const source = counterStream()
   const { handlers } = lazyOperations({
+    extension: { id: 'demo', calls: [] },
     operations: [echo, follow],
     activate,
     make: () => ({

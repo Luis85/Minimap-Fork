@@ -49,8 +49,7 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
       },
       {
         openEnvironments: () => late.get('opener').openEnvironments(),
-        // Eine Erweiterung ruft erst mit agenten-zugriff/48; bis dahin gilt keine als an.
-        extensionOn: () => false,
+        extensionOn: (id, environment) => core.contributions.operations.callsOf(id, environment) !== undefined,
         pathPlatform: pathPlatformFor(platform.id),
         log
       }

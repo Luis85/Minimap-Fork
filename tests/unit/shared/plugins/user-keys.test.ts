@@ -27,6 +27,7 @@ const withKey = (id: string, keys: KeySpec) =>
     events: {},
     activation: { events: [] },
     intercepts: {},
+    calls: [],
     messages: { en: { go: 'Go' } }
   } as ExtensionManifest)
 

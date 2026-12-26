@@ -278,6 +278,12 @@ interface PluginSpec<
    * Kerns und der Kennung `<id>.<verb>`. Die Handler gibt ihr Haupt-Teil (`operations`, dort Pflicht).
    */
   readonly operations?: Ops
+  /**
+   * Die Operationen des Katalogs, die sie selbst ruft (agenten-zugriff/48, E162, E183), auch die anderer Erweiterungen; jede
+   * andere weist das Tor ab. Eine Kern-Erweiterung ohne das Feld ruft keine. Bei einer Nutzer-Erweiterung kommt zu dem, was
+   * ihr Manifest nennt, die Grundfläche der API v1 (`EXTENSION_API_CALLS`).
+   */
+  readonly calls?: readonly string[]
   /** Je eigenem Grund ihrer Operationen das Wort für CLI und Einstellungen; liest nur den eigenen Katalog. */
   reasonWords?(m: M): Readonly<Record<string, string>>
 }

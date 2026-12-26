@@ -3,6 +3,9 @@
  * Katalog; hier melden laufende Erweiterungen ihre Handler an (`switchMainPlugins`) und ab, wenn sie enden. Das Tor
  * fragt `handlerFor`: Ohne Antwort ist die Erweiterung aus, global oder für diese Umgebung (`extension-off`).
  *
+ * Hier steht auch, welche Erweiterungen selbst rufen dürfen und was (agenten-zugriff/48): Jede laufende meldet Kennung und
+ * `calls` an, auch wenn sie keine Operation beiträgt. Abgeschaltet steht sie hier nicht und erreicht das Tor nicht.
+ *
  * `onChange` meldet jede Änderung, nach der ein Aufrufer andere Operationen sehen kann; wer zuhört, vergleicht selbst.
  */
 import { operationsOf } from '../../shared/agent-api/catalog'
@@ -14,6 +17,8 @@ import type { AnyOperationHandler } from './gate'
 
 /** Was eine laufende Erweiterung anmeldet. */
 export interface OperationOffer {
+  /** Wer sie ist und welche Operationen des Katalogs sie ruft. */
+  readonly extension?: { readonly id: string; readonly calls: readonly string[] }
   /** Je Kennung ihr Handler. */
   readonly handlers: Readonly<Record<string, AnyOperationHandler>>
   /** Ist sie für diese Umgebung an? Ohne: für jede, solange sie läuft. */
@@ -30,6 +35,13 @@ export interface ContributedOperations {
   add(offer: OperationOffer): Disposable
   /** Der Handler, wenn die Erweiterung läuft und für `environment` an ist; ohne Umgebung zählt nur, ob sie läuft. */
   handlerFor(operation: string, environment?: AbsolutePath): AnyOperationHandler | undefined
+  /** Die Kennung der laufenden Erweiterung, die diese Operation beiträgt. */
+  extensionOf(operation: string): string | undefined
+  /**
+   * Was die Erweiterung rufen darf, wenn sie läuft und für `environment` an ist; ohne Umgebung zählt nur, ob sie läuft.
+   * `undefined`: Sie ist aus.
+   */
+  callsOf(extension: string, environment?: AbsolutePath): readonly string[] | undefined
   onChange(listener: () => void): Disposable
   /** Die Sätze der für `environment` eingeschalteten Erweiterungen, die eine der Operationen `ids` anbieten. */
   instructionsFor(environment: AbsolutePath, ids: readonly string[]): string[]
@@ -43,6 +55,7 @@ export function createContributedOperations(
   const changed = (): void => {
     for (const listener of [...listeners]) listener()
   }
+  const offering = (operation: string) => [...offers].find(({ handlers }) => Object.hasOwn(handlers, operation))
   return {
     operations,
     add(offer) {
@@ -57,8 +70,13 @@ export function createContributedOperations(
         }
       }
     },
+    extensionOf: (operation) => offering(operation)?.extension?.id,
+    callsOf: (id, environment) =>
+      [...offers].find(
+        (offer) => offer.extension?.id === id && (environment === undefined || offer.enabled?.(environment) !== false)
+      )?.extension?.calls,
     handlerFor(operation, environment) {
-      const offer = [...offers].find(({ handlers }) => Object.hasOwn(handlers, operation))
+      const offer = offering(operation)
       if (environment !== undefined && offer?.enabled?.(environment) === false) return undefined
       return offer?.handlers[operation]
     },

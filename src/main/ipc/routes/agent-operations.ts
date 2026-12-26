@@ -36,14 +36,18 @@ export interface AgentOperationParts {
 const noEnvironment = { reason: 'no-environment' } as const
 const failed = { reason: 'operation-failed' } as const
 
-/** Der Aufrufer hinter einem Fenster; die Startseite hat keine Umgebung. */
-function windowCaller(
-  { registry }: Pick<AgentOperationParts, 'registry'>,
-  sender: WindowConnection
-): Owner | typeof noEnvironment {
+/**
+ * Der Aufrufer hinter einem Fenster. Auf der Startseite hat er keine Umgebung und erreicht nur Operationen für das ganze
+ * Profil (agenten-zugriff/48, E217).
+ */
+function windowCaller({ registry }: Pick<AgentOperationParts, 'registry'>, sender: WindowConnection): Owner {
   const environment = registry.environmentOf(sender)?.path
-  return environment ? { kind: 'owner', environment } : noEnvironment
+  return { kind: 'owner', ...(environment && { environment }) }
 }
+
+/** Der Grund des Tors in den Worten des Fensters: Auf der Startseite fehlt die Umgebung, sie ist nicht bloß zu. */
+const inWindowWords = <Reason extends string>({ environment }: Owner, reason: Reason) =>
+  environment === undefined && reason === 'environment-not-open' ? noEnvironment.reason : reason
 
 /** Bricht ab, sobald das Fenster schließt, neu lädt oder abstürzt; `dispose` meldet vorher ab. */
 function whileOpen(scope: ConnectionScope): { signal: AbortSignal } & Disposable {
@@ -57,11 +61,13 @@ function whileOpen(scope: ConnectionScope): { signal: AbortSignal } & Disposable
 export function askGate<Op extends AgentCall>(parts: AgentOperationParts, entry: OperationRequestEntry<Op>) {
   return async (input: v.InferOutput<Op['input']>, sender: WindowConnection): Promise<OperationAnswer<Op>> => {
     const caller = windowCaller(parts, sender)
-    if ('reason' in caller) return caller
     const open = whileOpen(parts.scopeOf(sender))
     try {
       const answer = await parts.gate.answer({ operation: entry.operation, caller, input, signal: open.signal })
-      const read = v.safeParse(entry.output, answer)
+      const read = v.safeParse(
+        entry.output,
+        'reason' in answer ? { reason: inWindowWords(caller, answer.reason) } : answer
+      )
       return read.success ? read.output : failed
     } finally {
       open.dispose()
@@ -87,9 +93,8 @@ export type WindowGlance = (page: WindowConnection) => Promise<{ value: string }
 export function windowGlance(parts: Pick<AgentOperationParts, 'gate' | 'registry'>): WindowGlance {
   return async (page) => {
     const caller = windowCaller(parts, page)
-    if ('reason' in caller) return caller
     const answer = await parts.gate.answer({ operation: viewCapture.id, caller, input: { window: page.id } })
-    if ('reason' in answer) return { reason: answer.reason }
+    if ('reason' in answer) return { reason: inWindowWords(caller, answer.reason) }
     const [image] = answer.images ?? []
     return image ? { value: `data:${image.mimeType};base64,${image.data}` } : { reason: 'capture-failed' }
   }
@@ -117,8 +122,8 @@ export interface EnvironmentOfWindow {
 export function windowServices({ services, registry }: WindowServiceParts) {
   return (sender: WindowConnection): EnvironmentOfWindow | typeof noEnvironment => {
     const caller = windowCaller({ registry }, sender)
-    if ('reason' in caller) return caller
     const { environment } = caller
+    if (environment === undefined) return noEnvironment
     return { environment, use: (name, run) => services.use(name, { caller, environment }, run) }
   }
 }
@@ -206,7 +211,6 @@ export function routeOperationStreams(router: AppRouter, parts: AgentOperationPa
   const area = router.area(operationStreams, {
     async subscribe({ subscription, operation, input }, sender) {
       const caller = windowCaller(parts, sender)
-      if ('reason' in caller) return caller
       const scope = parts.scopeOf(sender)
       const stream = windows.of(scope, () => new WindowStreams()).start(subscription)
       if ('reason' in stream) return stream
@@ -215,7 +219,7 @@ export function routeOperationStreams(router: AppRouter, parts: AgentOperationPa
       const elements = await parts.gate.subscribe({ operation, caller, input, signal: stream.signal })
       if ('reason' in elements) {
         stream.release()
-        return { reason: elements.reason }
+        return { reason: inWindowWords(caller, elements.reason) }
       }
       void passOn(elements, stream, (element) => {
         if (scope.alive) publish(sender, operationStreams.element, { subscription, element })
