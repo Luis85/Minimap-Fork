@@ -198,6 +198,20 @@ it('settings.json war beim Start nicht lesbar: nichts gilt als entfernt, und dan
   expect(app.file.entries.filter((one) => 'level' in one)).toHaveLength(1)
 })
 
+it('settings.json war bei den ersten beiden Starts nicht lesbar: Was danach von Hand dazukommt, heißt „außerhalb“', async () => {
+  writeFileSync(settingsPath(), '{"agentApi')
+  const first = await started()
+  first.stop()
+  const app = await started(first.file, first.tokenFile)
+  const { holder, key } = await app.tokenOfWindow()
+  await app.call(agentAccess.setPreGrant, { holder, level: 'see' })
+  app.stop()
+  writeAccess({ [run.folder]: { [key]: 'see', 'client:evil': 'control' } })
+  expect(await linesOf(app, () => started(app.file, app.tokenFile))).toMatchObject([
+    { kind: 'granted', holder: 'client:evil', level: 'control', way: 'outside' }
+  ])
+})
+
 it('dieselbe Umgebung in zwei Schreibweisen: „Beenden“ nimmt beide heraus, eine Änderung führt sie zusammen', async () => {
   const twice = {
     [run.folder]: { 'client:abc': 'see', 'client:b': 'control' },
