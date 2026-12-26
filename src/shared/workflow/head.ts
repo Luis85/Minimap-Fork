@@ -21,7 +21,7 @@ export type HeadRefused = Refused<'head'>
  */
 export type HeadEdit = string | HeadRefused
 
-export const HEAD_REFUSED: HeadRefused = { reason: 'head' }
+const HEAD_REFUSED: HeadRefused = { reason: 'head' }
 
 /** Der Wert eines Felds: Text, wie er in seiner Zeile steht, oder eine Liste aus `- …`-Zeilen. */
 type FieldValue = string | string[] | undefined
