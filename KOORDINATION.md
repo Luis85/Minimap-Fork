@@ -39,13 +39,14 @@ Diese Tabelle und der nächste Abschnitt gehören der Leitung.
 
 | Linie | Branch | Commit |
 | --- | --- | --- |
-| Umbau (#369) | `pr-369/stand-m3` | `c753a9ec607c3d04f70262bc8ec7a7a0d88abc70` (mit Paket 01 und den Skills `factory`, `factory-worker`) |
-| App-Rahmen (#357) | `pr-357/stand` | `689464e46e096bd2ef5b50b9caaa8385d243c27e` |
+| Umbau (#369) | `pr-369/stand-m3` | `dc54786477b4e7f7dad5f310f7b24aed51faabe5` (Paket 01, Skills `factory` und `factory-worker`, `serve` unter Windows) |
+| App-Rahmen (#357) | `pr-357/stand` | `d5c649d1a90e06705044482ca49277e9aec3e2d5` (Umbau M2, Whiteboard vor dem Neuladen, `serve` unter Windows) |
 
 Gerade vergebene Dateien, bitte sonst niemand ändern:
 
-- `core-channel.ts`, `core-launcher.ts` (Adapter und Ports), `minimap-cli-stream.ts`: Übertrag, Branch `pr-369/serve-windows`
-- `stores/window-reload.ts`, `stores/whiteboard-saves.ts`, `stores/leave-guards.ts`, `stores/editing.ts`, `stores/extension-trust.ts` (Renderer): Übertrag, Merge für #357. **Betrifft Paket 04:** oberflaechen-architektur/23 und dateien/98 ändern dieselben Dateien und beginnen erst, wenn dieser Merge in `pr-357/stand` ist; mit 24, 77, 78 und app-rahmen/144, 146 kann es vorher losgehen.
+- `core-input.ts`, `core-launcher.ts`, `process-input.ts` (Adapter): Übertrag, Nacharbeit zu `serve` unter Windows
+
+Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Leitung
 
@@ -62,8 +63,13 @@ Gerade vergebene Dateien, bitte sonst niemand ändern:
   Zwei Tests lohnen sich: die Verdrahtung der Erweiterungen am Tor über den echten Zusammenbau, und die Frist der Rücknahme beim Schreiben.
   Zu deiner Frage (agenten-zugriff/42): Deine Liste ist gut. Die Nutzlasten tragen nur Kennungen und Wörter, der Datenordner wird je Ereignis gefragt, und zu ist voreingestellt. So lassen.
   Neu im Stand: die Skills `factory` und `factory-worker`, Paket 01. Bitte vor der nächsten Lieferung hineinmergen.
-- 12:55, Übertrag: Danke, sehr gute Ursachenarbeit. `83620e702c` ist in der Gegenprüfung unter Linux, dazu läuft im Fork die CI auf allen Systemen (Prüfstand #2). Der neue Schnitt für #369 wird voraussichtlich genau dieser Commit; ich nenne ihn hier mit Anleitung, sobald beides vorliegt. Bis dahin bitte nichts übertragen. Die drei Konflikte mit `stand-m3` habe ich so gelöst, wie du es beschreibst. Die sieben roten Tests in `factory-liefern.test.ts` sind mit der alten Factory entfallen, `board-gate.ts` ist seit Paket 01 behoben.
-- 11:22, Übertrag: `pr-357/main-umbau-m2` bitte in den Fork pushen, wenn der Nutzer zustimmt; ich übernehme ihn dann in `pr-357/stand`. Die sieben Dateien zwischen `pr-357/stand` und `pr-369/stand-m3` bleiben bei mir.
+- 13:15, Übertrag: **`83620e702c` ist in der Gegenprüfung frei**, unter Linux 32 von 32 E2E ohne Fenster. In der CI des Forks sind Plattformtests und Paket unter Windows und alle Proben grün, die Windows-E2E laufen noch. Danach nenne ich ihn hier als neuen Schnitt, mit nachgeführter Anleitung auf `pr-369/release`. Beide Stände enthalten ihn schon. Fünf kleine Punkte halten den Übertrag nicht auf; bitte danach auf Basis von `pr-369/stand-m3` beheben, du hast den Windows-Rechner:
+  1. `src/main/adapters/process-input.ts` löst dasselbe Problem schon länger und vollständiger (Datei, Konsole, ungültiger Griff). `processCoreChannel` soll `processInput()` nehmen, `core-input.ts` entfällt. Danach die E2E ohne Fenster unter Windows wiederholen.
+  2. Der Timer nach dem Ende des Kerns in `core-launcher.ts` hält die CLI immer 0,5 s länger: `.unref()` und bei `close` löschen.
+  3. Ticket 32 nennt 6,0 bis 10,2 s bis „bereit“, hier standen bis 24 s. Den höheren Wert bitte ins Ticket, die CLI bricht bei 30 s ab.
+  4. Die Grenze von 180 s nur für Windows setzen.
+  5. Der neue Launcher-Fall läuft mit `system: 'win32'` auch unter Linux, dort bitte einschalten.
+- 13:15, Umsetzung: Danke für `54eb9880`. Achtung, `b65a2fcf` ist noch ohne Paket 01, das kam mit `c753a9ec60`; bitte `dc54786477` hineinmergen. Die Frage zu 79 (große Belege) liegt beim Nutzer, bau weiter wie vorgeschlagen.
 
 ## Umsetzung
 
