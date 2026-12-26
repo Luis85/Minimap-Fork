@@ -36,8 +36,7 @@ import SessionContent from './SessionContent.vue'
 import SessionHeader from './SessionHeader.vue'
 import ToEnd from './ToEnd.vue'
 import ScreenContent from '../frame/ScreenContent.vue'
-import ScreenNote from '../frame/ScreenNote.vue'
-import ScreenNotice from '../frame/ScreenNotice.vue'
+import ScreenOver from '../frame/ScreenOver.vue'
 import ScreenView from '../frame/ScreenView.vue'
 
 const props = defineProps<{
@@ -222,18 +221,17 @@ watch(showsDraft, async (shown) => {
       </ScreenContent>
       <ToEnd v-if="offersEnd" :waits="requestBelow" :word="below" @click="requestBelow ? toRequest() : toEnd()" />
     </template>
+    <ScreenOver :starting="starting" :problem="about ? undefined : problem">
+      <button
+        type="button"
+        class="icon-button"
+        :aria-label="t.close"
+        @click="((refused = undefined), $emit('understood'))"
+      >
+        <AppIcon name="close" />
+      </button>
+    </ScreenOver>
     <template #footer>
-      <ScreenNote v-if="starting" role="status">{{ t.starting }}</ScreenNote>
-      <ScreenNotice v-if="!about" alert :text="problem">
-        <button
-          type="button"
-          class="icon-button"
-          :aria-label="t.close"
-          @click="((refused = undefined), $emit('understood'))"
-        >
-          <AppIcon name="close" />
-        </button>
-      </ScreenNotice>
       <PublishBar
         v-if="publishes"
         :allowed="publication.allowed.value"

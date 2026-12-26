@@ -19,8 +19,7 @@ import BranchSpot from './BranchSpot.vue'
 import MapNode from './MapNode.vue'
 import ScreenDock from '../frame/ScreenDock.vue'
 import ScreenTop from '../frame/ScreenTop.vue'
-import ScreenNote from '../frame/ScreenNote.vue'
-import ScreenNotice from '../frame/ScreenNotice.vue'
+import ScreenOver from '../frame/ScreenOver.vue'
 import ScreenView from '../frame/ScreenView.vue'
 
 /** Rand der Karte. */
@@ -138,9 +137,8 @@ const field = computed(() => {
     <button v-if="device.start && !picking" type="button" class="button merge" @click="pick(true)">
       <Merge :size="18" aria-hidden="true" />{{ alone ? t.tree.concept(0) : t.tree.merge }}
     </button>
+    <ScreenOver :starting="starting" :problem="problem && startProblemText(problem, t)" />
     <template #footer>
-      <ScreenNotice alert :text="problem && startProblemText(problem, t)" />
-      <ScreenNote v-if="starting" role="status">{{ t.starting }}</ScreenNote>
       <ScreenDock v-if="device.start">
         <PhoneComposer
           v-model="text"

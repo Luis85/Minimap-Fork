@@ -25,12 +25,13 @@ defineSlots<{
   navigation(): unknown
 }>()
 const panes = useTemplateRef('panes')
+const frame = useTemplateRef('frame')
 defineExpose({ panes })
-useVisibleArea()
+useVisibleArea(() => ({ frame: frame.value, panes: panes.value }))
 </script>
 
 <template>
-  <div class="remote" :class="{ wide, closed }">
+  <div ref="frame" class="remote" :class="{ wide, closed }">
     <slot v-if="closed" name="gate" />
     <template v-else>
       <slot name="notice" />
@@ -108,5 +109,10 @@ useVisibleArea()
 
 :global(:root[data-keyboard='true'] .remote .navigation) {
   display: none;
+}
+
+/* Die Tastatur schließt: Ein zweiter Tipper auf „Senden“ träfe sonst einen Reiter. */
+:global(:root[data-closing='true'] .remote .navigation) {
+  pointer-events: none;
 }
 </style>

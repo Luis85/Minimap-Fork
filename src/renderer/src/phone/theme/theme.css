@@ -14,6 +14,8 @@
 
 /* Wenig Höhe, quer oder neben der Tastatur (`use-visible-area.ts`). */
 @custom-variant low (&:where([data-low='true'] *));
+/* Die Seite selbst ist niedrig, nicht nur der Teil neben der Tastatur: das Handy liegt quer. */
+@custom-variant short (&:where([data-short='true'] *));
 
 @layer base {
   [data-slot] {

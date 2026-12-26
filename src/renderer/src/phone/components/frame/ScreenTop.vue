@@ -26,7 +26,9 @@ onMounted(() => props.root || heading.value?.focus())
 </script>
 
 <template>
-  <header class="flex min-h-14 flex-none items-center gap-1 border-b border-default px-2 py-1.5 low:min-h-12 low:py-px">
+  <header
+    class="flex min-h-14 flex-none items-center gap-1 border-b border-default px-2 py-1.5 short:min-h-12 short:py-px"
+  >
     <UButton
       v-if="!root"
       class="back"
@@ -42,7 +44,7 @@ onMounted(() => props.root || heading.value?.focus())
         ref="heading"
         tabindex="-1"
         class="m-0 text-lg leading-tight font-bold wrap-anywhere text-highlighted"
-        :class="long ? 'line-clamp-2 low:line-clamp-1' : 'line-clamp-1'"
+        :class="long ? 'line-clamp-2 short:line-clamp-1' : 'line-clamp-1'"
       >
         {{ title }}
       </h1>

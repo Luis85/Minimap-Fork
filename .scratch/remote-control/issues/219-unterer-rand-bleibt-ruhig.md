@@ -61,3 +61,11 @@ Zweiter Teil der Durchsicht, um die der Nutzer am 26.12.2026 bat (Zitat in 218).
 - 26.12.2026, Feedback: Vorschlag: nach 217 und 218, zusammen mit 134 oder kurz davor, weil 134 das Eingabefeld neu baut. Umfang nach dem Film noch einmal prüfen.
 - 26.12.2026, Feedback: Um das Öffnen ergänzt (FB-029), Befund 6 und 7 und drei Kriterien. Das Ticket war da schon freigegeben, aber noch nicht begonnen.
 - 26.12.2026, Feedback: Befund 8 und das Kriterium zum Kopf nach einer Klarstellung des Nutzers ergänzt.
+- 26.12.2026, Umsetzung: Gebaut, wartet auf die CI.
+  - **Kopf:** Er richtet sich nur noch nach der Höhe der Seite, nicht nach der Tastatur. Niedriger ist er nur quer.
+  - **Eine Bewegung:** Eingabefeld, unterer Rand und Verlauf gleiten zusammen in 250 ms, mit dem Verlauf der Tastatur von iOS. Beim Schließen wartet die Seite nicht mehr auf Safari, sondern beginnt sofort.
+  - **Höhe der Tastatur:** bleibt je Breite am Gerät gemerkt. Beim allerersten Öffnen wird geschätzt und danach in einer zweiten, kurzen Bewegung nachgezogen.
+  - **Doppeltipp:** Solange die Tastatur schließt, höchstens 350 ms, nimmt die Navigation keinen Tipp an.
+  - **Hinweise:** „Chat beginnt“ und Fehler stehen oben über dem Verlauf statt im Fuß; ein Fehler bleibt, bis man ihn schließt.
+  - **Gemessen** in Chromium und WebKit bei 390 und 320 px, je Bild, mit nachgestellter Tastatur: Der Kopf stand in allen 40 Abläufen still. Vorher sprang er beim Öffnen und Schließen zwischen 78 und 51 px. Das Feld ging vorher in ein bis zwei Sprüngen von bis zu 358 px an seinen Platz, jetzt in Schritten von höchstens 61 px. Wer am Ende liest, bleibt in jedem Bild am Ende; wer weiter oben liest, behält seine Zeile auf den Punkt genau. Mit „Bewegung reduzieren“ wechselt die Lage ohne Übergang.
+  - **Nicht geprüft:** iPhone und Film. Der Browser hat keine echte Tastatur; ob Dauer und Beginn zu ihr passen, zeigt nur das Gerät.
