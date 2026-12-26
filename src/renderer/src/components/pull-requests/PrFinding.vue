@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import PrExcerpt from './PrExcerpt.vue'
 import type { PullRequest } from '../../../../shared/pull-requests'
+import { usePrChange } from '../../composables/use-pr-change'
 import { usePullRequestsStore } from '../../stores/pull-requests'
+import PrProblem from './PrProblem.vue'
 import { computed, ref, nextTick } from 'vue'
 import { usePrMessages } from '../../composables/use-pr-messages'
 const store = usePullRequestsStore()
+const { problem, change } = usePrChange()
 const t = usePrMessages()
 const m = computed(() => t.value.pullRequests)
 const inspection = computed(() => store.inspection)
@@ -61,7 +64,7 @@ async function record() {
   const anchor = line.value
   const recordedHead = head.value
   if (
-    await store.change({
+    await change({
       kind: 'note',
       id: props.pr.id,
       head: head.value,
@@ -102,6 +105,7 @@ async function record() {
       <button class="button" :disabled="busy || !draft.trim() || !head">{{ m.save }}</button>
       <span ref="status" role="status" tabindex="-1">{{ previousResult }}</span>
     </div>
+    <PrProblem :reason="problem" />
   </form>
 </template>
 <style scoped>
