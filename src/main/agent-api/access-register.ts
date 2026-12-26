@@ -410,10 +410,17 @@ export function createAccessRegister(parts: AccessRegisterParts) {
       for (const environment of environments) revoke(holder, environment, 'token-revoked')
     },
 
-    /** „Alle beenden“: jeder laufende Zugriff in der Umgebung, auch vorab erteilte. */
+    /**
+     * „Alle beenden“: jeder laufende Zugriff in der Umgebung, auch vorab erteilte und die Unbekannter: Ist die Datei der
+     * Client-Tokens gerade nicht lesbar, gälten sie sonst nach dem nächsten Start wieder.
+     */
     revokeAllIn(environment: AbsolutePath, way?: GrantWay): void {
       for (const slot of slots) if (sameFolder(slot.environment, environment, platform)) slot.pending = undefined
-      for (const { holder } of overview(environment).grants) revoke(holder, environment, way)
+      for (const slot of slots) expireIfDue(slot)
+      const held = [...slots.filter(({ grant }) => grant), ...storedRecords()]
+      const here = held.filter((one) => sameFolder(one.environment, environment, platform))
+      const holders = new Map(here.map(({ holder }) => [holderKey(holder), holder]))
+      for (const holder of holders.values()) revoke(holder, environment, way)
       changed()
     },
 

@@ -291,6 +291,20 @@ it('ein Client ohne gültiges Token bekommt aus einer noch offenen Liste weder S
   expect(await grantsOf(app)).toEqual([])
 })
 
+it('„Alle beenden“ nimmt gespeicherte Stufen auch heraus, solange die Token-Datei nicht lesbar ist (REL-148)', async () => {
+  const app = await started()
+  const { holder, key } = await app.tokenOfWindow()
+  await app.call(agentAccess.setPreGrant, { holder, level: 'control' })
+  app.tokenFile.unreadable = true
+  const blind = await restarted(app)
+  expect(await linesOf(blind, () => blind.call(agentAccess.revokeAll))).toEqual([
+    { kind: 'ended', holder: key, environment: run.folder, level: 'control', term: 'stored', way: 'window-list' }
+  ])
+  expect(storedAccess()).toEqual({})
+  app.tokenFile.unreadable = false
+  expect(await grantsOf(await restarted(blind))).toEqual([])
+})
+
 it('das Fenster liest, was außerhalb von Minimap geändert wurde, und nur seinen Ordner', async () => {
   const first = await started()
   first.stop()
