@@ -55,7 +55,7 @@ export const useEditingStore = defineStore('editing', () => {
   let queue: Promise<unknown> = Promise.resolve()
   let askCount = 0
   /** Weitere Ansichten, die vor dem Schließen gefragt werden, etwa eine Canvas (`terminals.registerLeaveGuard`). */
-  type LeaveCheck = (revoke: () => void, acknowledge: () => void, reloads: boolean) => Promise<boolean>
+  type LeaveCheck = (revoke: () => void, acknowledge: () => void, reloads?: boolean) => Promise<boolean>
   const leaveChecks = new Map<LeaveCheck, () => boolean>()
   /** Die Nummer der Frage, nach der das Fenster neu lädt statt zu schließen. */
   let announcedReload: number | undefined

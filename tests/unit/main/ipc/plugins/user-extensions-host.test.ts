@@ -20,7 +20,7 @@ import type { WindowConnection as Page } from '@src/main/ports/connection'
 import { fakePage } from '@tests/fakes/connection'
 import { routeHarness } from '@tests/support/route-harness'
 import { memoryAppData } from '@tests/fakes/app-data'
-import { userTrust } from '@tests/support/trusted-user-data'
+import { userTrust } from '@tests/unit/main/trusted-user-data'
 
 let temp: string
 let users: string

@@ -24,7 +24,7 @@ onMounted(() => void trust.openFolder())
 
 <template>
   <ExtensionTrustDialog
-    v-if="trust.asking && waiting.length"
+    v-if="trust.place && waiting.length"
     :key="trust.place"
     :folder="folder"
     :entries="waiting"

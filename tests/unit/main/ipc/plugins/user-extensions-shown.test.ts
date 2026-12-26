@@ -9,7 +9,7 @@ import { absolutePath } from '@src/shared/brands'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
 import { createUserExtensions } from '@src/main/ipc/plugins/user-extensions'
 import { memoryAppData } from '@tests/fakes/app-data'
-import { userTrust } from '@tests/support/trusted-user-data'
+import { userTrust } from '@tests/unit/main/trusted-user-data'
 
 const places = resolve('fixtures/erweiterungen/orte')
 const folder = absolutePath(resolve(places, 'ordner'))

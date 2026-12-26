@@ -19,7 +19,7 @@ import { absolutePath } from '@src/shared/brands'
 import { corePlugins } from '@src/shared/plugins'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
 import { createUserExtensions } from '@src/main/ipc/plugins/user-extensions'
-import { trustedUserData } from '@tests/support/trusted-user-data'
+import { trustedUserData } from '@tests/unit/main/trusted-user-data'
 
 const template = join('packages', 'extension-api', 'template')
 const out = mkdtempSync(join(tmpdir(), 'minimap-extension-'))
