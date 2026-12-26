@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-26T01:02:39Z",
+  "updated": "2026-12-26T01:21:01Z",
   "state": "wartet",
-  "doing": "wartet auf den CI-Lauf zum zweiten Meilenstein und auf REL-142 und REL-147, dann Schnitt M2",
+  "doing": "wartet auf den CI-Lauf zum zweiten Meilenstein und auf REL-147, dann Schnitt M2",
   "session": "https://claude.ai/code/session_012v81oZtAb8MVdqTe6VqRXa",
   "packages": [
     {
@@ -493,7 +493,7 @@
   "cut": {
     "milestone": "M2",
     "commit": null,
-    "state": "„Kern ohne Fenster“: geschnitten wird pr-369/stand-m2, sobald REL-142 (Texte) und REL-147 behoben sind und die CI grün ist. M1 des Umbaus (4576046ce) und des App-Rahmens (bee4e796d) sind übertragen."
+    "state": "„Kern ohne Fenster“: geschnitten wird pr-369/stand-m2, sobald REL-147 behoben ist und die CI grün ist. M1 des Umbaus (4576046ce) und des App-Rahmens (bee4e796d) sind übertragen."
   },
   "benches": {
     "#2": {
@@ -515,7 +515,7 @@
   "handover": [
     "Umbau: M1 ist im Hauptprojekt; pr-369/stand bleibt auf 4576046ce bis zum Schnitt M2. Arbeitsweise: shared-rules.md des Skills factory. Hashes hier immer voll. Lokale Remotes: fork, ziel (nur lesen).",
     "App-Rahmen: bee4e796d ist auf #357 übertragen. 97cc94796 ist frei; 630d0b1ff (RAHMEN26-4 bis 6) auf #3 grün (Lauf 51871323692) und frei. pr-357/stand 5257141101d561cfb6f6d617465199fc4dc3dd7d bringt danach nur Haken und Belege zu 21 und 26. page-widgets.md:71 soll noch ADR 0060 nennen.",
-    "Schnitt M2: stand-m2 2a7c21ed50bacf5932d9ba29c970bce867d49d15 liegt auf #2 (M2-60, M2-62, Azure-Test, E297, E298, agent-driven-interactions/83 und Fehlertickets sind drin). Es fehlen REL-142 (pr-369/befunde-release-texte) und REL-147 (pr-369/befunde-akten-speichern), beide Improvement. Danach neuer Lauf, electron-e2e.yml von Hand, cut. Am Schnitt REL-146 beachten: kein Haken an native-pull-requests/29.",
+    "Schnitt M2: stand-m2 364719f1b216f3962bef0ca3a10520ebe21eabf6, mit REL-142 und dem Baubericht zu M2; auf #2 läuft noch 2a7c21ed5. Es fehlt REL-147 (pr-369/befunde-akten-speichern, Improvement). Danach neuer Lauf auf #2, electron-e2e.yml von Hand, cut. Im Baubericht REL-147 nachtragen. Am Schnitt REL-146 beachten: kein Haken an native-pull-requests/29.",
     "factory -- schnitt ist geparkt (Ansage Art-Director): Für M2 gelten „frei“ je Paket, CI grün und main enthalten; die Lücken von schnitt in den cut schreiben. pr-369/factory-schnitt-nutzbar nicht mergen, pr-369/leitstand-worte erst mit mergebar.",
     "Kommt: agent-gruende (auch agent-lock.real-git unter Last, zwei Fälle, auch vor dem Notstopp rot), KIT-18, agenten-zugriff/47, 65. Vor dem Schnitt M2 einmal electron-e2e.yml von Hand, nur Linux (Erlaubnis testlauf-36).",
     "Gelernt: Push nur, wenn auch die Tests grün sind; ae8be9a65 ging mit einem roten Test hinaus, behoben in 84ffeda51.",
