@@ -24,7 +24,7 @@ export const COMPONENT_DOCS = {
   choice: { intent: 'One decision among options; description carries consequence and risk.', returns: '{optionId}' },
   compose: {
     intent:
-      'Several inputs on one page: leaves choice, ranking, slider, text, many, single, compare, plan and steps, plus an optional data node with evidence.',
+      'Several inputs on one page: leaves choice, ranking, slider, text, many, single, compare, plan and steps, plus an optional data node with evidence. Leaf ids key the user answer: built-in object members such as constructor, toString or prototype are refused (invalid_value); option and item ids may use them.',
     returns: 'one value per leaf id'
   },
   budget: { intent: 'Order tasks within a time budget.', returns: '{minutes,taskIds}' },
@@ -46,7 +46,7 @@ export const COMPONENT_DOCS = {
   },
   grilling: {
     intent:
-      'Ask linked questions one at a time with a recommendation; steps[].when names an earlier step and one of its options. Optional document {kind?,path,pointer?} names where the user may adopt the round after a diff preview: kind spec (default), ticket (issues/NN-*.md), adr (adr/*.md), decision_log (.md) get a marked summary section; config (.json) sets pointer (e.g. "/release/pilot") to {stepId:optionId|text}. .mcp.json, CLAUDE.md, AGENTS.md, .claude/, .codex/, .gemini/, .git/ are refused; you get no write access.',
+      'Ask linked questions one at a time with a recommendation; steps[].when names an earlier step and one of its options. Step ids key the user answer: built-in object members such as constructor, toString or prototype are refused (invalid_value); option ids may use them. Optional document {kind?,path,pointer?} names where the user may adopt the round after a diff preview: kind spec (default), ticket (issues/NN-*.md), adr (adr/*.md), decision_log (.md) get a marked summary section; config (.json) sets pointer (e.g. "/release/pilot") to {stepId:optionId|text}. .mcp.json, CLAUDE.md, AGENTS.md, .claude/, .codex/, .gemini/, .git/ are refused; you get no write access.',
     returns:
       '{answers:[{stepId,optionId|text,comment?}]} with active confirmed answers only; request {action:"research",data:{stepId}} asks you for background'
   },

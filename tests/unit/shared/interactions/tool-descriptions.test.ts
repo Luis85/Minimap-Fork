@@ -33,6 +33,31 @@ describe('Beschreibungen der Werkzeuge', () => {
     expect(JSON.stringify(doc.value)).toMatch(/such as constructor, toString or prototype are refused/)
   })
 
+  it('nennt dieselbe Regel für Blatt, Schritt und eigene Frage, in der Werkzeugliste und in get_docs (Ticket 83)', () => {
+    expect(TOOL_DESCRIPTIONS.create_interaction).toMatch(
+      /same id rule for compose leaves, grilling steps and the custom question/
+    )
+    for (const [path, words] of [
+      ['quick/compose', 'Leaf ids key'],
+      ['quick/grilling', 'Step ids key'],
+      ['examples/custom', 'question.id keys']
+    ] as const) {
+      const doc = readDoc(path)
+      if (!('value' in doc)) throw new Error(`kein Abschnitt ${path}`)
+      expect(JSON.stringify(doc.value), path).toContain(
+        `${words} the user answer: built-in object members such as constructor, toString or prototype are refused`
+      )
+    }
+  })
+
+  it('nennt die erlaubten Feldnamen einer eigenen Seite und was mit anderen geschieht (Ticket 83)', () => {
+    const doc = readDoc('examples/custom')
+    if (!('value' in doc)) throw new Error('kein Abschnitt examples/custom')
+    expect(JSON.stringify(doc.value)).toMatch(
+      /Field names .* start with a letter or digit.*the frame names it to the user/
+    )
+  })
+
   it('beschreibt das Blatt compare mit zwei Fassungen und der gewählten ID als Wert in get_docs (Ticket 36)', () => {
     const doc = readDoc('quick/compose')
     if (!('value' in doc)) throw new Error('kein Abschnitt quick/compose')

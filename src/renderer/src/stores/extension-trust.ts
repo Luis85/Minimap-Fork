@@ -8,8 +8,10 @@
  * Danach liest die Liste neu (Store `user-extensions`); was startet, folgt daraus.
  *
  * Zurücknehmen (`revoke`, erweiterungen/96): Erst die Frage nach Zeichnungen auf Seiten (Store `window-reload`), dann fragt
- * der Hauptprozess nach dem übrigen Ungespeicherten, speichert und lädt das Fenster neu; erst damit endet geladener Code. Die Liste liest hier darum nicht neu: Sie zeigt „nicht vertraut“ erst im neu
- * geladenen Fenster, das wie beim Öffnen des Ordners fragt. Nach einem Abbruch bleibt alles, wie es war.
+ * der Hauptprozess nach dem übrigen Ungespeicherten, speichert und lädt das Fenster neu; erst damit endet geladener
+ * Code. Die Liste liest hier darum nicht neu: Sie zeigt „nicht vertraut“ erst im neu geladenen Fenster. Dieses fragt
+ * nicht gleich wieder (`justRevoked`, E297), als hätte der Nutzer „Nicht starten“ gewählt; beim nächsten Öffnen des
+ * Ordners schon. Nach einem Abbruch bleibt alles, wie es war.
  */
 import { defineStore } from 'pinia'
 import type { Language } from '../../../shared/i18n'
@@ -40,9 +42,20 @@ export const useExtensionTrustStore = defineStore('extension-trust', () => {
   /** Die Einträge, nach denen die Frage fragt. */
   const waiting = (language: Language): ExtensionEntry[] => awaitingTrust(users.entries(language))
 
+  /** Lud das Fenster gerade nach einem Entzug neu? Lässt sich das nicht sagen, fragt es wie beim Öffnen. */
+  async function justRevoked(): Promise<boolean> {
+    try {
+      return await api.userExtensions.justRevoked()
+    } catch (error) {
+      reportError('Vertrauensfrage nach dem Zurücknehmen', error)
+      return false
+    }
+  }
+
   /** Beim Öffnen des Ordners: liest die Liste und fragt, wenn etwas wartet, wonach noch nicht gefragt wurde. */
   async function openFolder(): Promise<void> {
-    await users.load()
+    const [quiet] = await Promise.all([justRevoked(), users.load()])
+    if (quiet) remember()
     if (pending().some((one) => !asked.has(signature(one)))) asking.value = true
   }
 

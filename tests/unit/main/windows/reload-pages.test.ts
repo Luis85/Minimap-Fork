@@ -179,3 +179,31 @@ describe('Neuladen nach der Frage nach Ungespeichertem (erweiterungen/96)', () =
     }
   })
 })
+
+it('`leaving` gilt für den Ordner, bis jede seiner alten Seiten weg ist, auch durch Schließen (M2-62)', async () => {
+  const [first, second, elsewhere] = [open(nordlicht), open(nordlicht), open(westlicht)]
+  for (const window of [first, second]) window.reload.mockImplementation(() => undefined)
+  const during: boolean[] = []
+  const done = reload.ofEnvironment(nordlicht, () => (during.push(reload.leaving(nordlicht)), { saved: true as const }))
+  await answer(first, true)
+  await answer(second, true)
+  await done
+  expect(during).toEqual([false])
+  expect([reload.leaving(nordlicht), reload.leaving(westlicht)]).toEqual([true, false])
+  first.emit('did-navigate')
+  expect(reload.leaving(nordlicht)).toBe(true)
+  second.emit('destroyed')
+  expect(reload.leaving(nordlicht)).toBe(false)
+  expect(elsewhere.reload).not.toHaveBeenCalled()
+})
+
+it('nach einem Abbruch und einem gescheiterten Entzug gilt `leaving` nicht (M2-62)', async () => {
+  const window = open(nordlicht)
+  const canceled = reload.ofEnvironment(nordlicht, () => ({ saved: true as const }))
+  await answer(window, false)
+  await canceled
+  const failed = reload.ofEnvironment(nordlicht, () => ({ reason: 'failed' as const }))
+  await answer(window, true)
+  await failed
+  expect(reload.leaving(nordlicht)).toBe(false)
+})
