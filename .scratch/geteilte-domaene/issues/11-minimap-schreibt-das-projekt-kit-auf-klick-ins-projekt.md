@@ -52,3 +52,4 @@ ADR `0055`. Zustände und Marker wie bei den Skill-Ordnern (`src/shared/workflow
 - 2026-12-26 (unabhängige Prüfung, zwei Befunde behoben):
   - In der gepackten Windows-App hätte der Dienst seine Vorlage nie lesen können: Sie liegt in `app.asar`, und dort nennt Electron bei jeder Frage eine andere Kennung, an der der Schutz vor Verweisen scheitert. Die Vorlage der App liest er jetzt ohne diesen Vergleich. Am gepackten Programm unter Windows ist das nicht geprüft, nur am Code und mit einer Attrappe.
   - Beim Öffnen des Diffs war „Abbrechen“ noch gesperrt, und nach dem Schließen ging der Fokus der Tastatur verloren. Jetzt kommt er an den Knopf zurück oder, wenn es ihn nicht mehr gibt, an den nächsten im Abschnitt.
+- 2026-12-26, **Entscheidung des Nutzers** (über die Leitung): alle drei Fragen wie empfohlen und gebaut (E313, E314, E315).

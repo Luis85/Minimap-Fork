@@ -50,7 +50,7 @@ export interface MainContributions {
   environmentOpened?(root: AbsolutePath): Disposable
   /**
    * Ein Fenster zeigt den Ordner; was zurückkommt, endet mit ihm. Für Arbeit, die von selbst ein Modell startet (Inbox,
-   * Minimap-Agenten): Ohne Fenster beginnt sie nicht, bis der Nutzer es anders entscheidet (workflow-board/77, A25).
+   * Minimap-Agenten): Ohne Fenster beginnt sie nicht (E312, workflow-board/77).
    */
   windowOpened?(root: AbsolutePath): Disposable
   /** Ihr Abschnitt im Menü des Trays, oder keiner. */

@@ -427,6 +427,10 @@ Diese Entscheidungen gehören nicht zum ersten Inkrement und haben kein Gate (E1
 | E309 | Der Kern führt einen laufend aktuellen, sofort lesbaren Stand, ob noch etwas arbeitet oder ungespeichert ist. Danach entscheidet er unter macOS, ob er das Abmelden, Herunterfahren und den Neustart aufhält; ist der Stand unklar, fragt er. Gebaut wird das auf dem Session-Register (Schritt der Sessions, Paket 06). | Nutzer, 26.12. (im Chat, „übernimm die empfehlungen“) | präzisiert E274 |
 | E310 | Die Lücke zum Datenordner unter macOS und Windows (E302) bleibt vorerst. Über einen nativen Adapter hinter dem Datei-Port entscheidet der Nutzer erst, wenn eine Probe auf beiden Systemen vorliegt. | Nutzer, 26.12. (im Chat, „übernimm die empfehlungen“) | bestätigt E302 |
 | E311 | Eine Operation, die eine beliebige Datei liefert (`board.point-asset`), gibt die Bytes vorerst als base64 im Wert. Passt das nicht in eine Antwort, bei etwa 3 MB, kommt `reply-too-large`. Ein eigener Weg für große Dateien folgt später (agenten-zugriff/72). | Nutzer, 26.12. (im Chat zu workflow-board/79) | – |
+| E312 | Unter `minimap serve` ohne Fenster starten Minimap-Agenten und Inbox von selbst kein Modell; beides beginnt erst mit einem Fenster. Ein eigener Schalter kann später kommen (workflow-board/77). | Nutzer, 26.12. (über die Leitung, `koordination`, `fd25b0b0`, „alles passt“) | präzisiert A25 |
+| E313 | Ein unverändertes Projekt-Kit mit höherer Fassung als die der App heißt „abweichend · neuer als dieses Minimap“, und „Ersetzen …“ fragt nach (geteilte-domaene/11). | Nutzer, 26.12. (über die Leitung, `koordination`, `fd25b0b0`, „alles passt“) | – |
+| E314 | „Ersetzen …“ darf eine Kit-Datei ohne Marker nur nach dem Diff und als gefährliche Aktion überschreiben; „Entfernen“ gibt es dort nie (geteilte-domaene/11). | Nutzer, 26.12. (über die Leitung, `koordination`, `fd25b0b0`, „alles passt“) | – |
+| E315 | Für das Projekt-Kit gilt dieselbe Regel des Ordners wie für „Projekt einrichten“ (`policy.setup`; geteilte-domaene/11). | Nutzer, 26.12. (über die Leitung, `koordination`, `fd25b0b0`, „alles passt“) | – |
 
 ## Schichten
 
