@@ -13,6 +13,7 @@ import {
   type AgentApiGate
 } from '@src/main/agent-api'
 import { AGENT_OPERATIONS } from '@src/shared/agent-api/catalog'
+import { isStream } from '@src/shared/agent-api/define-operation'
 import { KERNEL_OPERATIONS } from '@src/shared/agent-api/kernel-operations'
 import { de } from '@src/shared/i18n/de'
 import { recordMarking } from '@src/shared/studio/marking-replay'
@@ -63,7 +64,8 @@ const INPUTS: Readonly<Record<string, object>> = {
   'access.grant': { holder: { kind: 'client', clientId: 'codex-1' }, level: 'see', duration: '15m' },
   'access.pre-grant': { holder: { kind: 'client', clientId: 'codex-1' }, level: 'see' },
   'client-tokens.create': { name: 'Codex' },
-  'client-tokens.revoke': { clientId: 'codex-1' }
+  'client-tokens.revoke': { clientId: 'codex-1' },
+  'events.subscribe': {}
 }
 
 function kernelGate(): AgentApiGate {
@@ -88,7 +90,8 @@ function kernelGate(): AgentApiGate {
 
 /** Der Grund, mit dem das Tor dem Fenster antwortet, sonst `ok`. */
 async function reasonFor(gate: AgentApiGate, operation: string, input: object): Promise<string> {
-  const answer = await gate.forWindow.answer({ operation, caller: owner, input })
+  const streams = KERNEL_OPERATIONS.some((one) => one.id === operation && isStream(one))
+  const answer = await gate.forWindow[streams ? 'subscribe' : 'answer']({ operation, caller: owner, input })
   return 'reason' in answer ? answer.reason : 'ok'
 }
 

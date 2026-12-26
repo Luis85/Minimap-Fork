@@ -2,6 +2,7 @@
  * `ecs.*` durch das echte Tor mit dem echten Register und dem Modell des Studios (studio-ecs/33): Vollständigkeit der
  * Handler, kein Wort über das Modell ohne Zugriff, höchstens eine Wirkung je Stand, alles ohne ein Fenster.
  */
+import { isCall } from '@src/shared/agent-api/define-operation'
 import * as v from 'valibot'
 import { describe, expect, it, vi } from 'vitest'
 import { jsonStudio } from '@src/main/adapters/app-data/studio-profile'
@@ -209,7 +210,7 @@ describe('Dieselbe Fachlogik wie die öffentlichen Zugänge, ohne Fenster', () =
     if ('reason' in direct) throw new Error(direct.reason)
     const answer = await ask(id, input)
     expect(answer).toEqual({ ok: true, value: direct.result })
-    const operation = KERNEL_OPERATIONS.find((one) => one.id === id)!
+    const operation = KERNEL_OPERATIONS.filter(isCall).find((one) => one.id === id)!
     expect(v.is(envelopeOf(operation), agentApiReply(answer).structured)).toBe(true)
     expect(read).not.toHaveBeenCalled()
     expect(update).not.toHaveBeenCalled()

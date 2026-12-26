@@ -8,6 +8,7 @@ import { disposeAll } from '../../lifecycle'
 import { workflowConfigOf } from '../../workflow'
 import type { WindowConnection } from '../../ports/connection'
 import { composeAgentApiWiring } from '../agent-api-wiring'
+import { eventFeed } from '../event-feed'
 import { composeEnvironmentServices } from '../environment-service-parts'
 import { closeNativeWindow } from '../native-lifecycle'
 import { composeSandboxes } from '../sandbox-wiring'
@@ -113,6 +114,14 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
       capture: parts.windowCapture,
       ecsModel: core.contributions.ecsModel,
       services,
+      feed: eventFeed({
+        events: core.localEvents,
+        journal: core.eventJournal,
+        dataFolder: files.dataFolder,
+        // Nur eine laufende Erweiterung meldet sich dort an.
+        running: (id) => core.contributions.operations.callsOf(id) !== undefined,
+        platform: pathPlatformFor(platform.id)
+      }),
       boardRoot: async (environment) =>
         (await workflowConfigOf({ boardConfig: core.boardConfig, files }, environment)).root,
       log,

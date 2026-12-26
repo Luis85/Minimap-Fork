@@ -85,6 +85,8 @@ interface AgentApiSources {
   /** Die Dienste je Umgebung (agenten-zugriff/54). */
   services: Parameters<typeof composeAgentApi>[0]['services']
   boardRoot: Parameters<typeof composeAgentApi>[0]['boardRoot']
+  /** Die Ereignisse des Kerns für `events.subscribe` (agenten-zugriff/42). */
+  feed: Parameters<typeof composeAgentApi>[0]['events']
   log: Pick<Logger, 'error'>
   /**
    * Die lokale Tür (`AppParts.agentDoorHost`) und der Ordner der Nutzerdaten, in dem ihre Datei liegt. Ohne Fenster
@@ -213,6 +215,7 @@ export function composeAgentApiWiring(
         clientTokens: { tokens: clientTokens, platform }
       },
       show: { steering: api.steering, files: sources.files, nameOf },
+      events: api.feed,
       autopilots: { proposals: () => proposals, nameOf },
       core: { ...api.core, platform, records: () => composed.access.current() }
     })

@@ -138,6 +138,12 @@ In den Aktivitäten von Claude, im Verlauf und in Einstellungen › MCP-Server s
 
 **Regeln in fremden Clients:** Sperrt oder erlaubt jemand dort ein einzelnes Werkzeug, etwa `ecs_edit`, gilt das nicht für dieselbe Operation über `call-operation`. Wer `call-operation` dauerhaft erlaubt, wird im Client für keine Operation mehr gefragt. Was ein Client darf, begrenzt man darum in Minimap mit seiner Stufe; sie gilt auf beiden Wegen.
 
+## Ereignisse abonnieren (agenten-zugriff/42)
+
+`events.subscribe` (`src/shared/agent-api/operations/follow-what-happens.ts`, Stufe Sehen) ist der Strom der Ereignisse des Ordners des Aufrufers: `minimap events subscribe --names '["ticket.moved"]'`, `names` ist eine Liste und an der CLI darum JSON. Der Stand nennt in `cursor` die Kennung, ab der er zählt. Mit `--after <kennung>` stehen in `snapshot.events` die verpassten Ereignisse aus dem Journal, höchstens eine Seite (`JOURNAL_PAGE`). Waren es mehr, oder kennt das Journal die Kennung nicht mehr, trägt der Stand `missed` und keine Ereignisse: Der Aufrufer liest dann neu. Dasselbe `missed` sagt auch, dass er zurückfiel.
+
+Welche Arten er bekommt, sagt der Ereigniskatalog: Ein neues Ereignis ist zu, bis seine Liste in `forCallers` steht (`src/shared/contract/events/define.ts`). Es muss `environment` in der Nutzlast tragen, sonst kommt es nie an; das betrifft heute `session.ended` und `terminal.ended`. Hat eine Operation einen Stand, den Aufrufer verfolgen, bekommt sie einen eigenen Strom; das Ereignis sagt nur, dass etwas geschah.
+
 ## Ohne Fenster
 
 Der Kern läuft auch ohne Fenster (`minimap serve`), und dieselben Operationen sind dann im Katalog. Was sie einem Aufrufer mit der Stufe antworten (agenten-zugriff/34):

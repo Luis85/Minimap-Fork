@@ -52,6 +52,8 @@ interface AgentApiWiring {
   show: Pick<AgentApiHandlerParts, 'steering' | 'files' | 'nameOf'>
   /** Vorschläge für Autopiloten und die Namen der Agenten (workflows/78). */
   autopilots: AgentApiHandlerParts['autopilots']
+  /** Die Ereignisse für `events.subscribe` (agenten-zugriff/42). */
+  events: AgentApiHandlerParts['events']
   /** Was `core.status` über den Kern nennt (agenten-zugriff/34). */
   core: AgentApiHandlerParts['core']
   /** Die Dienste je Umgebung (agenten-zugriff/54). */
@@ -178,6 +180,7 @@ export function composeAgentApi(parts: AgentApiWiring): { gate: AgentApiGate } &
       shownFiles: parts.shownFiles,
       ecsModel: parts.ecsModel,
       autopilots: parts.autopilots,
+      events: parts.events,
       core: parts.core,
       services: parts.services,
       boardRoot: parts.boardRoot,

@@ -3,14 +3,16 @@ import { expect, it } from 'vitest'
 import { AGENT_OPERATIONS } from '@src/shared/agent-api/catalog'
 import { cliCommands, cliHelp, cliWordsOf } from '@src/shared/agent-api/cli-face'
 import { answerTool } from '@src/shared/agent-api/fixed-tools'
-import { reasonClass, traitsOf } from '@src/shared/agent-api/define-operation'
+import { isCall, reasonClass, traitsOf } from '@src/shared/agent-api/define-operation'
 import { KERNEL_OPERATIONS } from '@src/shared/agent-api/kernel-operations'
 import { publishedSchemasOf } from '@src/shared/agent-api/mcp-face'
 import { reasonWords } from '@src/shared/agent-api/reason-words'
 import { de } from '@src/shared/i18n/de'
 import { en } from '@src/shared/i18n/en'
 
-const operations = KERNEL_OPERATIONS.flatMap((one) => (one.useCase === 'work-with-the-board' ? [one] : []))
+const operations = KERNEL_OPERATIONS.filter(isCall).flatMap((one) =>
+  one.useCase === 'work-with-the-board' ? [one] : []
+)
 const never = { reason: 'operation-failed' } as const
 const descriptionOf = (id: string) => operations.find((one) => one.id === id)?.description ?? ''
 

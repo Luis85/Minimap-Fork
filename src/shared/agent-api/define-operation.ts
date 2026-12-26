@@ -214,7 +214,8 @@ export interface AgentStream<
 export type AgentOperation = AgentCall | AgentStream
 
 /** Antwortet die Operation einmal? Nur dann kann sie ein Werkzeug über MCP sein (`traitsOf`). */
-export const isCall = (operation: AgentOperation): operation is AgentCall => operation.kind !== 'stream'
+export const isCall = <Op extends AgentOperation>(operation: Op): operation is Extract<Op, AgentCall> =>
+  operation.kind !== 'stream'
 
 /** Schickt die Operation einen Strom? */
 export const isStream = (operation: AgentOperation): operation is AgentStream => operation.kind === 'stream'

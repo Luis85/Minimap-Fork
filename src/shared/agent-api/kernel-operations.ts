@@ -6,7 +6,7 @@
  * (agenten-zugriff/34), „Herausfinden, was Minimap kann“ mit `catalog.*` (agenten-zugriff/39), „Mit dem Board arbeiten“ mit
  * `board.*` (workflow-board/67), „Sehen, wer Zugriff hat“ mit `access.journal` (agenten-zugriff/45),
  * „Entscheiden, wer Zugriff hat“ mit `access.grant`, `access.pre-grant` und `client-tokens.*` (agenten-zugriff/44). Den
- * Handler je Operation verlangt das Register im Hauptprozess (`src/main/agent-api/handlers.ts`) beim Übersetzen.
+ * Ereignissen seines Ordners folgt ein Aufrufer mit `events.subscribe` (agenten-zugriff/42). Den Handler je Operation verlangt das Register im Hauptprozess (`src/main/agent-api/handlers.ts`) beim Übersetzen.
  *
  * Eine Kern-Erweiterung nennt ihre Operationen in `definePlugin`, nicht hier; der ganze Katalog steht in `./catalog.ts`.
  */
@@ -24,6 +24,7 @@ import { ecsEditOperation, ecsInspectOperation, ecsListOperation, ecsSimulateOpe
 import { ecsExplainOperation, ecsReplayOperation } from './operations/ecs-decision'
 import { catalogDescribe, catalogList } from './operations/find-out-what-minimap-can-do'
 import { autopilotEvents, autopilotList, autopilotPropose, autopilotWithdraw } from './operations/propose-an-autopilot'
+import { eventsSubscribe } from './operations/follow-what-happens'
 import { coreStatus } from './operations/see-how-the-core-is'
 import { viewCapture, viewShow, viewWindows } from './operations/see-what-the-human-sees'
 import { accessJournal } from './operations/see-who-has-access'
@@ -60,7 +61,8 @@ export const KERNEL_OPERATIONS = [
   accessGrant,
   accessPreGrant,
   clientTokensCreate,
-  clientTokensRevoke
+  clientTokensRevoke,
+  eventsSubscribe
 ] as const satisfies readonly AgentOperation[]
 
 export type KernelOperations = typeof KERNEL_OPERATIONS

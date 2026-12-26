@@ -18,7 +18,14 @@ import {
 import { createEcsModel } from '@src/main/studio'
 import type { GrantLevel } from '@src/shared/agent-api/access'
 import { SESSION_AGENT_ID } from '@src/shared/agent-api/caller-tokens'
-import { AGENT_API_VERSION, findOperation, traitsOf, type OperationIdOf } from '@src/shared/agent-api/define-operation'
+import {
+  isCall,
+  type AgentCall,
+  AGENT_API_VERSION,
+  findOperation,
+  traitsOf,
+  type OperationIdOf
+} from '@src/shared/agent-api/define-operation'
 import { KERNEL_OPERATIONS, type KernelOperations } from '@src/shared/agent-api/kernel-operations'
 import { absolutePath } from '@src/shared/brands'
 import { recordMarking } from '@src/shared/studio/marking-replay'
@@ -42,7 +49,8 @@ import {
   type Input
 } from '@tests/support/agent-api-faces'
 
-type Id = OperationIdOf<KernelOperations>
+/** Nur Aufrufe; ein Strom hat eigene Wege (`operation-stream.test.ts`, `event-handlers.test.ts`). */
+type Id = Extract<KernelOperations[number], AgentCall>['id']
 
 const U = absolutePath('/u')
 const TICKET = '.scratch/alpha/issues/01-a.md'
@@ -89,7 +97,7 @@ const examples: Record<Id, readonly [Input, ...Input[]]> = {
   'client-tokens.create': [{ name: 'Zweites' }],
   'client-tokens.revoke': [{ clientId: 'codex' }]
 }
-const cases = KERNEL_OPERATIONS.flatMap(({ id }) => examples[id].map((input) => [id, input] as const))
+const cases = KERNEL_OPERATIONS.filter(isCall).flatMap(({ id }) => examples[id].map((input) => [id, input] as const))
 /** Nur für den Menschen (agenten-zugriff/44): Über diese Zugänge antwortet sie nie mit einem Wert. */
 const forHumans = (id: Id): boolean =>
   KERNEL_OPERATIONS.some((operation) => operation.id === id && traitsOf(operation).humanOnly)
