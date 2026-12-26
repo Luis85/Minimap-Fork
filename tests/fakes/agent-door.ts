@@ -58,7 +58,7 @@ function exchange(
   { signal, longestWaitMs }: NonNullable<Parameters<AgentDoorClient['ask']>[1]>
 ): Promise<Asked> {
   if (signal?.aborted) return Promise.resolve({ reason: 'no-answer' })
-  const gone = signal ? AbortSignal.any([signal, closing.signal]) : closing.signal
+  const gone = goneWith(signal, closing)
   const connection = doorConnection(answer)
   return new Promise((done) => {
     const finish = (asked: Asked) => {
@@ -77,6 +77,24 @@ function exchange(
   })
 }
 
+/** Bricht ab, sobald der Leser oder die Tür es tut. */
+const goneWith = (signal: AbortSignal | undefined, closing: AbortController): AbortSignal =>
+  signal ? AbortSignal.any([signal, closing.signal]) : closing.signal
+
+/** Die Zeilen einer Antwort der Reihe nach, bis zum Ende oder bis `gone`; auch eine einzelne Antwort ist eine Zeile. */
+async function* linesUntil(gone: AbortSignal, asked: Promise<object | undefined>): AsyncGenerator<unknown> {
+  const cut = new Promise<undefined>((resolve) =>
+    gone.addEventListener('abort', () => resolve(undefined), { once: true })
+  )
+  const replies = await Promise.race([cut, asked])
+  const lines = isAsyncIterable<object>(replies) ? replies[Symbol.asyncIterator]() : [replies].values()
+  while (!gone.aborted) {
+    const next = await Promise.race([cut, lines.next()])
+    if (gone.aborted || !next || next.done) return
+    yield next.value
+  }
+}
+
 /** Ein Strom über eine eigene Verbindung; der Abbruch des Lesers beendet ihn still, das Ende der Tür mit `no-answer`. */
 async function* streamed(
   { answer, closing }: OpenDoor,
@@ -85,17 +103,10 @@ async function* streamed(
 ): AsyncGenerator<AgentDoorStreamed> {
   if (signal?.aborted) return
   const connection = doorConnection(answer)
-  const gone = signal ? AbortSignal.any([signal, closing.signal]) : closing.signal
-  const cut = new Promise<undefined>((resolve) =>
-    gone.addEventListener('abort', () => resolve(undefined), { once: true })
-  )
   try {
-    const replies = await Promise.race([cut, connection.receive(asLine({ ...frame, id: 1 }))])
-    const lines = isAsyncIterable<object>(replies) ? replies[Symbol.asyncIterator]() : [replies].values()
-    while (!gone.aborted) {
-      const next = await Promise.race([cut, lines.next()])
-      if (gone.aborted || !next || next.done) break
-      const reply = asLine(next.value)
+    const asked = connection.receive(asLine({ ...frame, id: 1 }))
+    for await (const line of linesUntil(goneWith(signal, closing), asked)) {
+      const reply = asLine(line)
       yield { reply }
       if (!doorStreamGoesOn(reply)) return
     }
