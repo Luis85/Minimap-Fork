@@ -318,6 +318,15 @@ Ereignisse (ADR 0027) gehören dazu: Name und Nutzlast jedes Ereignisses des Ker
 - Für Kern-Erweiterungen (`unstable`): Der Renderer-Teil hat den Behälter `settingsSections: { <id>: Komponente }`, derselbe für Nutzer-Erweiterungen. `PluginAreaInfo` hat `command` und `page` mit Namensraum.
 - Weg für bestehende Erweiterungen: keiner nötig, es kommt nur etwas hinzu.
 
+**Vertrauensfrage auch für die Nutzerdaten** (erweiterungen/97, Stand 26. Dezember 2026; E227, E269):
+
+- Eine Erweiterung aus `userData/extensions/<id>/` startet erst, wenn der Nutzer ihr vertraut hat, auch ohne `services` und `calls` im Manifest. Bisher lief sie ohne Frage. Nach dem Update fragt Minimap beim Öffnen eines Ordners nach jeder schon installierten; bis zur Antwort laufen weder Fenster-Teil noch Haupt-Teil, auch nicht mit `minimap serve`. Ihre Dateien, Einstellungen und Daten (`extension-data/<id>/`) bleiben unverändert.
+- Wer Minimap nur ohne Fenster nutzt, öffnet nach dem Update einmal ein Fenster und antwortet dort: `minimap serve` fragt nicht.
+- Jede Änderung an ihren Dateien fragt erneut, auch das Update einer Erweiterung. Wer eine baut, nutzt den Entwicklungsordner; er bleibt ausgenommen.
+- Ausgeliefert wird nur noch, was zum Hash gehört: keine Verweise, nichts aus `node_modules`, höchstens 2000 Dateien, wie bisher bei Erweiterungen aus einem Ordner. Eine mit mehr Dateien steht als „fehlgeschlagen · lädt nicht“.
+- Gespeichert wird in `userData/extension-trust.json` unter `user-data`, neben den Ordnern. Bestehende Dateien lesen sich unverändert; eine ältere Fassung übergeht den Schlüssel und startet die Erweiterungen wie früher ohne Frage.
+- `user-extensions.list` nennt für beide Orte `hash` und kann auch für `place: 'user'` `untrusted` melden. Neu und frei: `user-extensions.trust-user`, `.revoke-user-trust`, `.claim-user-question`, `.user-trusted` und `app.leave-for-reload`. Die API v1 bleibt gleich.
+
 ## MCP-Endpunkt und Projekteinträge
 
 Der MCP-Endpunkt (Bereich `.scratch/mcp-server/`, [ADR 0028](adr/0028-eigene-eintraege-in-projektdateien-von-agenten.md)) legt Namen an, die in Projektdateien, in Umgebungen von Terminals und auf der Platte stehen. Sie gelten ab dem ersten Stand als stabil.

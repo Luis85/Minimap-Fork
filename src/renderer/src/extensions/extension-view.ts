@@ -5,6 +5,7 @@
  * `extension-trust` (erweiterungen/11).
  */
 import type { Language } from '../../../shared/i18n'
+import type { ExtensionPlace } from '../../../shared/extension-api/discover'
 import type { FailureReason } from '../../../shared/plugins/failure'
 import type { PluginState } from '../../../shared/plugins/order'
 import { m } from '../composables/use-i18n'
@@ -49,7 +50,7 @@ export interface ExtensionEntry {
   origin: ExtensionOrigin
   state: ExtensionState
   parts: ExtensionParts
-  /** Für die Vertrauensfrage: neu im Ordner oder seit dem letzten Vertrauen geändert (Q7). */
+  /** Für die Vertrauensfrage: seit dem letzten Vertrauen neu am Ort oder geändert (Q7). */
   change?: 'new' | 'changed'
   settings?: SettingField[]
   /** Im Entwicklungsordner bei Entwicklermodus (erweiterungen/13, Q36): mit „Neu laden“. */
@@ -136,9 +137,9 @@ export function ofOrigin(entries: readonly ExtensionEntry[], origin: ExtensionOr
 export const failedCount = (entries: readonly ExtensionEntry[]): number =>
   entries.filter((entry) => entry.state.kind === 'failed').length
 
-/** Die Erweiterungen, nach denen die Vertrauensfrage fragt. */
-export const awaitingTrust = (entries: readonly ExtensionEntry[]): ExtensionEntry[] =>
-  entries.filter((entry) => entry.origin === 'folder' && entry.state.kind === 'untrusted')
+/** Die Erweiterungen eines Orts, nach denen die Vertrauensfrage fragt; je Ort eine eigene (erweiterungen/97). */
+export const awaitingTrust = (entries: readonly ExtensionEntry[], origin: ExtensionPlace): ExtensionEntry[] =>
+  entries.filter((entry) => entry.origin === origin && entry.state.kind === 'untrusted')
 
 /**
  * Der Zustand nach dem Schalter: an, wartet auf eine Abhängigkeit oder aus. Im Kreis nennt er den nächsten im Kreis
