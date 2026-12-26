@@ -13,7 +13,7 @@ import type { GrantLevel } from '@src/shared/agent-api/access'
 import { boardCreateTicket, boardMoveTicket, boardShow } from '@src/shared/agent-api/operations/work-with-the-board'
 import type { AbsolutePath } from '@src/shared/brands'
 import type { ViewWithChanges } from '@src/shared/workflow/worktree-tickets'
-import { boardParts } from '../fakes/agent-board'
+import { boardParts, servicesWith } from '../fakes/agent-board'
 import { fakePage } from '../fakes/connection'
 import { recordingEvents } from '../fakes/event-sink'
 import { codex } from './agent-api-example'
@@ -53,7 +53,7 @@ export function boardGate(environment: AbsolutePath, { files, level = 'control',
     preGranted: () => ({ [environment]: { 'client:codex-1': level } })
   })
   const operations = [boardShow, boardCreateTicket, boardMoveTicket] as const
-  const gate = createAgentApiGate({ operations, handlers: boardHandlers({ board }), access })
+  const gate = createAgentApiGate({ operations, handlers: boardHandlers({ services: servicesWith(board) }), access })
   const ask = (operation: string, input: object = {}) =>
     gate.answer({ operation, caller: { ...codex, environment }, input })
   const show = async (input: object = {}) => {

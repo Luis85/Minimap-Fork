@@ -9,6 +9,7 @@ export const agentCli: Messages['agentCli'] = {
   example: 'Example',
   quoting:
     'As in a POSIX shell. In cmd.exe use " instead of \' outside and \\" instead of " inside, in Windows PowerShell 5.1 only \\" instead of " inside.',
+  nullValue: 'A flag here takes only text, even the word null. Only the JSON input gives the value null.',
   fixed: {
     body: 'Whole input as one JSON object instead of the flags',
     json: 'Answer as one line of JSON',

@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 54: Ein Auflöser vom Aufrufer zu den Diensten seiner Umgebung, mit Rezept
 
 **What to build:** Der Handler einer Operation bekommt die Dienste der Umgebung seines Aufrufers aus einem einzigen Auflöser, nicht aus einem Fenster; das Rezept für eine neue Operation beschreibt den Weg, den jede Gruppe der übrigen Bereiche geht.

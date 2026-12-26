@@ -12,6 +12,7 @@ export const agentCli = {
   example: 'Beispiel',
   quoting:
     'So in einer POSIX-Shell. In cmd.exe außen " statt \' und innen \\" statt ", in Windows PowerShell 5.1 nur innen \\" statt ".',
+  nullValue: 'Ein Flag nimmt hier nur Text, auch das Wort null. Den Wert null gibt nur die Eingabe als JSON.',
   fixed: {
     body: 'Ganze Eingabe als ein JSON-Objekt statt der Flags',
     json: 'Antwort als eine Zeile JSON',
