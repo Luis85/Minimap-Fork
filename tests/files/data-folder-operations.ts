@@ -211,7 +211,7 @@ const followed = (): OperationRow => ({
     stored: { [TICKET]: TICKET_TEXT },
     callers: GATE_CALLERS,
     async call(world, caller) {
-      const { feed, publish } = sinkWithFeed({ rule: world.rule })
+      const { feed, publish } = sinkWithFeed({ rule: world.rule, platform: pathPlatform })
       const { environment } = world
       publish('environment.opened', { environment })
       const { gate } = gateOver(world, { events: feed })

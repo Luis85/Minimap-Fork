@@ -536,7 +536,8 @@ export const useUserExtensionsStore = defineStore('user-extensions', () => {
   }
 
   return {
-    ...{ list, running, safeMode, load, reload, loadMode, listen, restart },
+    // `settled`: fertig, sobald die neueste begonnene Lesung der Orte es ist.
+    ...{ list, running, safeMode, load, settled: () => newest, reload, loadMode, listen, restart },
     ...{ run, page, pageTitle, failureOf, pageFailure, actions, entries, setSetting, keyParts, statusWords: shownWords }
   }
 })

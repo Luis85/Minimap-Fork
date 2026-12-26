@@ -45,7 +45,7 @@ const sessions: Session[] = [
   session({ id: 'b3', title: 'Wartet', status: 'needs-you', worktree: board.path })
 ]
 
-async function list(options: { support?: 'git' | 'none'; worktrees?: WorktreeView[] } = {}) {
+async function list(options: { support?: 'git' | 'none' | 'silent'; worktrees?: WorktreeView[] } = {}) {
   const { wrapper, api } = mountWithApp(WorktreeList, { attach: true, api: { host: { id: 'win32' } } })
   mounted = wrapper
   const store = useWorktreesStore()
@@ -62,6 +62,11 @@ describe('Reiter „Worktrees“ (worktree-management/09)', () => {
     const { wrapper } = await list({ support: 'none', worktrees: [] })
     expect(wrapper.text()).toBe('Kein Git')
     expect(wrapper.find('[data-worktree-item]').exists()).toBe(false)
+  })
+
+  it('antwortet Git nicht, sagt es das statt nichts', async () => {
+    const { wrapper } = await list({ support: 'silent', worktrees: [] })
+    expect(wrapper.text()).toBe('Git antwortet gerade nicht. Minimap fragt gleich noch einmal.')
   })
 
   it('ohne Worktrees der Hauptordner und „Keine Worktrees“', async () => {

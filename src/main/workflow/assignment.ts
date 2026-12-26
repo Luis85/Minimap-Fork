@@ -102,7 +102,7 @@ export function createAssignments(given: EnvironmentFiles, data: ReviewProfile, 
 
   /**
    * Hält den Auftrag fest, wenn das Ticket einen braucht. `begun` sagt vorher, ob an ihm schon gearbeitet wurde
-   * (`work-begun.ts`); `undefined`: Niemand weiß es, dann scheitert es.
+   * (`work-begun.ts`); `undefined`: Niemand weiß es, dann scheitert es (`false`).
    */
   async function begin(
     state: BoardState,
@@ -115,7 +115,7 @@ export function createAssignments(given: EnvironmentFiles, data: ReviewProfile, 
     const selected = await resolve(state, environment, config, path)
     if (!selected || selected.ticket.hash !== hash) return false
     const { base, ticket } = selected
-    if (!isImplementation(ticket, config)) return true
+    if (!isImplementation(ticket, config)) return 'not-needed'
     if (begun && !read(environment, ticket.path)) {
       const early = await begun(base === environment ? ticket : { ...ticket, worktree: base })
       // Schon begonnen: Wie ein bearbeitetes Altticket bekommt es keinen erfundenen Beginn.

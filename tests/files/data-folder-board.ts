@@ -3,6 +3,7 @@
  * workflow-board/71 und 79): wie jede fragt und woran die Probe sieht, dass sie etwas aus dem Ordner nennt.
  */
 import { sha256OfText } from '../../src/main/adapters/node-hash'
+import { pathPlatform } from '../../src/main/adapters/platform'
 import { agentView } from '../../src/main/ports/data-folder'
 import type { EnvironmentServices } from '../../src/main/ports/environment-services'
 import type { TicketCopyViews } from '../../src/main/ports/ticket-copy-views'
@@ -154,7 +155,7 @@ const undoing = (gateOver: GateOver): OperationRow => ({
       const { environment, files } = world
       const path = world.entry(TICKET)
       const parts = boardPartsAt(files, { environment, root: path.slice(0, path.indexOf('/bereich/')) })
-      const services = servicesOf(boardServicesOver(parts), () => [environment])
+      const services = servicesOf(boardServicesOver(parts), () => [environment], pathPlatform)
       try {
         const target = { caller: { kind: 'owner' } as const, environment }
         const read = await files.readText(environment, path)
