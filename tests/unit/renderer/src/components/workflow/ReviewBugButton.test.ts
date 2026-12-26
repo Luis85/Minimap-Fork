@@ -9,8 +9,10 @@ import { useGuideStore } from '@src/renderer/src/stores/guide'
 import { useReviewOverview } from '@src/renderer/src/composables/use-review-overview'
 import ReviewBugButton from '@src/renderer/src/components/workflow/ReviewBugButton.vue'
 import BugLinks from '@src/renderer/src/components/workflow/BugLinks.vue'
-import { bugMarkdown } from '@src/shared/workflow/review-bug'
+import * as reviewBug from '@src/shared/workflow/review-bug'
+import { written } from '@tests/unit/shared/workflow/head.testutil'
 
+const bugMarkdown = written(reviewBug.bugMarkdown)
 const source = ticket('01', { stage: 'verify', criteria: [{ label: 'Kontrast', checked: true }] })
 let close: () => void
 afterEach(() => close?.())
