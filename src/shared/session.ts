@@ -194,6 +194,7 @@ export type HistoryEntry =
    * Ein Werkzeug-Aufruf oder ein Subagent, eingeklappt mit seinem Namen. `target` nennt Datei, Befehl, Suchmuster oder
    * Adresse, maskiert und gekürzt, nur zur Anzeige; es fehlt, wenn der Anbieter oder der Aufruf keines nennt.
    * `questions` steht nur an einem Aufruf, der den Nutzer fragt und noch keine Antwort hat (remote-control/06).
+   * `note`: warum Minimap den Aufruf selbst ablehnte (remote-control/200).
    */
   | {
       kind: 'tool'
@@ -201,6 +202,7 @@ export type HistoryEntry =
       subagent: boolean
       target?: string | undefined
       questions?: OpenQuestion[] | undefined
+      note?: string | undefined
     }
 
 /** Die Session mit dieser ID. Nach `/bg` kann es ihre frühere sein. */

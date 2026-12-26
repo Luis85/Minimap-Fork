@@ -163,6 +163,14 @@ export const nativeChat = {
     failed: 'failed',
     unknown: 'unknown'
   },
+  refusedBy: (reason: string) => `refused by Minimap: ${reason}`,
+  refusal: {
+    protected: 'protected folder',
+    outside: 'outside the working folder',
+    linked: 'link or several hard links',
+    'missing-folder': 'folder missing',
+    unsupported: 'not allowed here'
+  },
   exit: 'Exit code',
   truncated: 'Output truncated',
   unknown: 'Unknown message',

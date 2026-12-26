@@ -99,3 +99,11 @@ it('nennt zu einer Nachricht die Zahl ihrer Bilder und die Namen ihrer Dateien',
     { kind: 'message', role: 'user', text: 'Los', images: 1, files: ['notiz.txt'] }
   ])
 })
+
+it('nennt den Grund, wenn Minimap einen Aufruf selbst ablehnt', () => {
+  const file = { action: 'file', target: '.claude/settings.json', provenance: 'proposal' }
+  const note = 'von Minimap abgelehnt: geschützter Ordner'
+  expect(
+    shown(tool('1', { ...file, status: 'running' }), tool('1', { ...file, status: 'declined', refusal: 'protected' }))
+  ).toEqual([{ ...call('Datei', '.claude/settings.json'), note }])
+})

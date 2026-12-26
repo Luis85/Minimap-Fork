@@ -266,7 +266,13 @@ export const PROMPT_TEXT_SPECS = {
   'ollama.result.edited': { placeholders: ['path'] },
   'ollama.result.created': { placeholders: ['path'] },
   /** Claude Code: `message` einer abgelehnten Anfrage im `control_response` (`claude-native/decisions.ts`). */
-  'claude.result.denied': { placeholders: [] }
+  'claude.result.denied': { placeholders: [] },
+  /** Minimap lehnte ohne den Nutzer ab; je Grund (`NativeRefusal`) ein Satz (remote-control/200). */
+  'claude.result.refused.protected': { placeholders: [] },
+  'claude.result.refused.outside': { placeholders: [] },
+  'claude.result.refused.linked': { placeholders: [] },
+  'claude.result.refused.missing-folder': { placeholders: [] },
+  'claude.result.refused.unsupported': { placeholders: [] }
 } as const satisfies Record<string, PromptTextSpec>
 
 export type PromptTextId = keyof typeof PROMPT_TEXT_SPECS

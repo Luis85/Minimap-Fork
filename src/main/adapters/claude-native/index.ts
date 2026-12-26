@@ -162,6 +162,7 @@ async function run(
     ...usageEvents(session, input),
     settled: answers.settled,
     denied: answers.denied,
+    refusal: answers.refusal,
     result: answers.end
   })
   const { accountId, threadId } = session.state

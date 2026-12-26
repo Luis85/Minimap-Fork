@@ -242,5 +242,15 @@ Schreibe nur unter \`.scratch/{{area}}/\`. Committe und veröffentliche nichts, 
   'ollama.result.stopped': '(nach {{count}} Treffern angehalten; grenze Muster oder Pfad ein)',
   'ollama.result.edited': '{{path}} bearbeitet.',
   'ollama.result.created': '{{path}} angelegt.',
-  'claude.result.denied': 'Zugriff verweigert'
+  'claude.result.denied': 'Zugriff verweigert',
+  'claude.result.refused.protected':
+    'Minimap hat abgelehnt, nicht der Nutzer: Git-Daten und Einstellungen unter .claude sind geschützt.',
+  'claude.result.refused.outside':
+    'Minimap hat abgelehnt, nicht der Nutzer: Der Pfad liegt außerhalb des Arbeitsordners oder enthält „..“.',
+  'claude.result.refused.linked':
+    'Minimap hat abgelehnt, nicht der Nutzer: Das Ziel ist keine gewöhnliche Datei, führt über einen Verweis oder ist mehrfach verlinkt.',
+  'claude.result.refused.missing-folder':
+    'Minimap hat abgelehnt, nicht der Nutzer: Der Ordner der Datei fehlt. Lege ihn zuerst an.',
+  'claude.result.refused.unsupported':
+    'Minimap hat abgelehnt, nicht der Nutzer: Dieser Aufruf ist in diesem Chat nicht erlaubt oder lässt sich nicht zur Freigabe vorlegen.'
 }

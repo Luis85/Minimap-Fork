@@ -165,6 +165,15 @@ export const nativeChat = {
     failed: 'fehlgeschlagen',
     unknown: 'unbekannt'
   },
+  /** Minimap lehnte selbst ab, nicht der Nutzer. */
+  refusedBy: (reason: string) => `von Minimap abgelehnt: ${reason}`,
+  refusal: {
+    protected: 'geschützter Ordner',
+    outside: 'außerhalb des Arbeitsordners',
+    linked: 'Verweis oder mehrfach verlinkt',
+    'missing-folder': 'Ordner fehlt',
+    unsupported: 'hier nicht erlaubt'
+  },
   exit: 'Exit-Code',
   truncated: 'Ausgabe gekürzt',
   unknown: 'Unbekannte Nachricht',

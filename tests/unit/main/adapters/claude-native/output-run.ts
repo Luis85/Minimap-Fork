@@ -2,7 +2,7 @@
 import * as v from 'valibot'
 import { vi } from 'vitest'
 import { readOutput } from '@src/main/adapters/claude-native/output'
-import { nativeSessionId, tool } from '@src/shared/sessions/native-values'
+import { nativeSessionId, tool, type NativeRefusal } from '@src/shared/sessions/native-values'
 
 export const session_id = v.parse(nativeSessionId, '88f7d8ac-a8ab-4455-a44c-e763aa8213e5')
 export const init = {
@@ -40,6 +40,7 @@ export function setup(profile: 'read-only' | 'approval' = 'read-only', shell = f
   const control = vi.fn((_data: unknown) => trace.push('control'))
   const result = vi.fn(() => trace.push('result'))
   const denied = vi.fn((_id: string) => false)
+  const refusal = vi.fn((_id: string): NativeRefusal | undefined => undefined)
   const serverMissing = vi.fn()
   const send = vi.fn()
   const stop = vi.fn()
@@ -54,6 +55,7 @@ export function setup(profile: 'read-only' | 'approval' = 'read-only', shell = f
     control,
     result,
     denied,
+    refusal,
     activity: (item) => {
       calls.push(v.parse(tool, item))
       trace.push(item.status)
@@ -63,5 +65,19 @@ export function setup(profile: 'read-only' | 'approval' = 'read-only', shell = f
   function write(...items: unknown[]) {
     for (const item of items) output.read(line(item))
   }
-  return { output, write, send, stop, initialized, control, result, calls, trace, denied, serverMissing, consumption }
+  return {
+    output,
+    write,
+    send,
+    stop,
+    initialized,
+    control,
+    result,
+    calls,
+    trace,
+    denied,
+    refusal,
+    serverMissing,
+    consumption
+  }
 }
