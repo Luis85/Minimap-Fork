@@ -4,6 +4,7 @@
  * jemand zuhört, gesammelt mit `follow`; ein gleicher Stand bleibt still. Jeder Zuhörer bekommt seinen eigenen, darum
  * hält auch nur er den Stand, so wie sein Aufrufer ihn sieht.
  */
+import { Failed } from '../../shared/failure'
 import { follow } from '../../shared/util/follow'
 import type { Disposable } from '../ports/disposable'
 import type { Feed } from '../ports/feed'
@@ -15,7 +16,7 @@ export interface FeedTouch {
   forget(): void
 }
 
-export interface FeedOptions<Value, Change> {
+interface FeedOptions<Value, Change> {
   read(): Promise<Value>
   same(previous: Value, next: Value): boolean
   change(previous: Value, next: Value): Change
@@ -83,7 +84,7 @@ export function createFeed<Value, Change>(options: FeedOptions<Value, Change>): 
         void follower.refresh()
         await first
       }
-      if (!last) throw new Error('Der Stand ließ sich nicht lesen.')
+      if (!last) throw new Failed('unexpected')
       return last
     },
     onEnd(next) {
