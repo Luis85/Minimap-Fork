@@ -26,13 +26,13 @@ Ursache: `splitBody` in `scripts/lib/pr-record.mjs` verwirft die erste Überschr
 
 Ein Schritt ändert in der Akte nur, was er setzt (so auch [31](31-stufenwechsel-stellt-alte-github-werte-her.md)). Wer mit `--set` die Stufe wechselt oder mit `--migrate` die Fassung hebt, ändert den Abschnitt „Kommentare auf GitHub“ nicht. Dieselbe Beschreibung noch einmal zu übernehmen, ändert am Rumpf nichts, gleich welche Überschriften sie enthält.
 
-## Offene Fragen
+## Beantwortete Fragen
 
-Weder ein Ticket noch der Plan (`.scratch/architecture/specs/zielarchitektur.md`) entscheidet das:
+Der Nutzer hat die drei Fragen am 26. Dezember 2026 beantwortet (E306 im Plan `.scratch/architecture/specs/zielarchitektur.md`, `akte-eigener-text`):
 
-1. Was geschieht beim Abgleich mit GitHub mit eigenem Text unter „Kommentare auf GitHub“? Der Abschnitt ist als Spiegel gedacht und entsteht dabei neu. Möglich sind: den Text behalten, den Abgleich mit einem Grund ablehnen oder ihn wie heute löschen, aber mit Meldung.
-2. Gehört die erste Überschrift dem Titel oder dem, der sie geschrieben hat? Möglich sind: sie wie heute aus dem Titel erzeugen oder eine abweichende behalten.
-3. Gehört ein Abschnitt wie `## Kommentare` oder `## Mitarbeit am Projekt` aus der Beschreibung des Pull Requests zur Beschreibung, die Minimap zeigt, oder zu den Kommentaren der Akte?
+1. Was geschieht beim Abgleich mit GitHub mit eigenem Text unter „Kommentare auf GitHub“? **Er bleibt immer stehen.** Erneuert wird nur, was von GitHub kommt.
+2. Gehört die erste Überschrift dem Titel oder dem, der sie geschrieben hat? **Eine eigene erste Überschrift bleibt immer stehen.** Folgerung, nicht eigens gefragt: Gleicht die Überschrift dem bisherigen Titel, ist sie keine eigene und folgt einem neuen Titel wie heute.
+3. Gehört ein Abschnitt wie `## Kommentare` oder `## Mitarbeit am Projekt` aus der Beschreibung des Pull Requests zur Beschreibung oder zu den Kommentaren der Akte? **Zur Beschreibung**, auch in der, die Minimap zeigt.
 
 ## Schritte zum Nachstellen
 
@@ -42,7 +42,7 @@ Weder ein Ticket noch der Plan (`.scratch/architecture/specs/zielarchitektur.md`
 
 ## Abnahmekriterien
 
-- [ ] Ein Test stellt den Fehler nach (vor dem Fix rot) und ist nach dem Fix grün; die Schritte oben zeigen ihn nicht mehr; für die Überschrift gilt die Antwort auf Frage 2.
+- [ ] Ein Test stellt den Fehler nach (vor dem Fix rot) und ist nach dem Fix grün; die Schritte oben zeigen ihn nicht mehr; die eigene Überschrift aus Schritt 1 steht nach Schritt 2 noch da.
   - Prüfung: standard · Tests über das echte Skript mit einer Datei · manual
 - [ ] Nach `--set` mit jedem seiner Schalter und nach `--migrate`, auch wenn es die Datei umbenennt, steht der Abschnitt „Kommentare auf GitHub“ unverändert in der Akte, die gespiegelten Kommentare und eigener Text darunter, bei einer lokalen und einer mit GitHub verknüpften Akte. Ein späterer Abgleich legt keinen zweiten Spiegel an.
   - Prüfung: standard · Test je Schalter, dazu `--migrate` mit einer Akte der Fassung 1 namens `7-alt.md` und einer der Fassung 3 unter fremdem Namen; der Rumpf davor und danach verglichen · manual
@@ -52,8 +52,12 @@ Weder ein Ticket noch der Plan (`.scratch/architecture/specs/zielarchitektur.md`
   - Prüfung: review · Test über `createPullRequests` mit echter Datei, je Weg dreimal, mit denselben Überschriften · manual
 - [ ] Zeilen, die schon in der Akte unter `## Kommentare`, `## Übergaben` und `## Mitarbeit` stehen und nicht aus der Beschreibung kommen, bleiben bei jedem dieser Schritte einmal erhalten.
   - Prüfung: standard · Dieselben Tests mit eigenen Zeilen in allen drei Abschnitten · manual
-- [ ] Eigener Text unter dem Spiegel beim Abgleich, eine abweichende erste Überschrift und die gezeigte Beschreibung verhalten sich so, wie der Nutzer die offenen Fragen beantwortet hat, im Skript und in Minimap gleich.
-  - Prüfung: review · Test je Antwort · manual
+- [ ] Eigener Text unter „Kommentare auf GitHub“ steht nach jedem Abgleich unverändert und einmal in der Akte, auch wenn auf GitHub Kommentare dazukommen, sich ändern oder wegfallen. Erneuert werden nur die gespiegelten Kommentare (E306).
+  - Prüfung: review · Test über das echte Skript mit eigenem Text und je einer dieser Änderungen, zweimal abgeglichen · manual
+- [ ] Eine eigene erste Überschrift bleibt bei jedem Schritt stehen, im Skript und in Minimap, auch wenn sich der Titel ändert; es kommt keine zweite darüber (E306). Gleicht sie dem bisherigen Titel, ist sie keine eigene und folgt dem neuen (Folgerung, siehe „Beantwortete Fragen“).
+  - Prüfung: review · Test je Schritt durch Skript und Minimap, mit gleichem und mit geändertem Titel, auch mit Text vor der Überschrift und mit einer Überschrift, die dem bisherigen Titel gleicht · manual
+- [ ] Ein Abschnitt aus der Beschreibung gehört zur Beschreibung, gleich wie er heißt: Minimap zeigt ihn dort und nicht unter den Kommentaren der Akte, und Skript und Minimap lesen dieselbe Beschreibung (E306).
+  - Prüfung: review · Test je Überschrift des dritten Kriteriums, dieselbe Akte mit beiden gelesen · manual
 
 ## Comments
 
@@ -68,3 +72,5 @@ Weder ein Ticket noch der Plan (`.scratch/architecture/specs/zielarchitektur.md`
 26.12.2026 · Kein Blocker und kein vorhandenes Ticket: 27 und 32 gelten dem Kopf, 29 fehlerhaftem YAML, 31 den Werten von GitHub im Kopf, 33 mehreren Kopien. Der Test „spiegelt GitHub-Kommentare neu und lässt den Spiegel beim Lesen weg“ in `tests/unit/scripts/pr-record.test.ts` hält fest, dass `parseRecord` (im Umbau `parseRecordFile`) den Spiegel nicht zu den behaltenen Abschnitten zählt; wer das Ticket baut, muss ihn beachten.
 
 26.12.2026 · Nach der Prüfung des Tickets ergänzt und nachgestellt, auf `main` (`b7c74b58d`) und im Umbau (`695e52bf1`) mit demselben Ergebnis: `--migrate` mit Umbenennen für die Fassungen 1, 2 und 3 und Text vor der ersten Überschrift über das echte Skript, die längeren Überschriften im Skript mit dreimal `--sync` und in Minimap nur mit `parseRecord` und `writeRecord`. Der Code der Akten ist im Umbau seit `259e0b62d` unverändert; die Aussagen oben gelten dort also weiter. In den 66 Akten in `main` steht keine der längeren Überschriften außer dem Spiegel selbst.
+
+26.12.2026 · Der Nutzer hat die offenen Fragen beantwortet (E306, `akte-eigener-text`; „Empfehlung angenommen“ im Leitstand). Das letzte Kriterium verwies auf die Antworten und ist durch drei eindeutige ersetzt; Kriterium 1 nennt die Überschrift jetzt selbst. Woran Skript und Minimap eigenen Text und Abschnitte der Beschreibung erkennen, legt E306 nicht fest; das entscheidet der Bau. Der Status bleibt, die Freigabe liegt beim Nutzer.

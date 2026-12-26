@@ -39,14 +39,15 @@ Ursache: Beide lesen den Kopf mit `parse` als einfache Werte und schreiben ihn a
 
 Ein Schritt ändert in der Akte nur, was er setzt (so auch [27](27-skript-verliert-felder-der-akte.md) und [31](31-stufenwechsel-stellt-alte-github-werte-her.md)). Eine Zahl, die er nicht setzt, steht danach Zeichen für Zeichen da wie vorher, ob als Wert oder als Feldname. Ein Text darf dabei Anführungszeichen bekommen, solange er derselbe Text bleibt; das gilt auch für `1_000`, das YAML als Text liest.
 
-## Offene Frage
+## Beantwortete Frage
 
-Weder ein Ticket noch der Plan (`.scratch/architecture/specs/zielarchitektur.md`) entscheidet, was eine Zahl ohne Anführungszeichen in einem bekannten Textfeld bedeutet, etwa `branch: 0042`, `title: 1.10`, `worktree: 0042`, `arbeitsstand: 1.10` oder `- 0042` unter `assignees`. Möglich sind:
-
-- **Als Text lesen:** Der Branch heißt `0042`. Skript und Minimap finden die Akte darüber, und Minimap zeigt sie.
-- **Als ungültig behandeln:** Minimap macht es so, nur nicht bei `worktree` und `created_at`. Dann schreibt auch das Skript die Akte nicht und nennt Datei und Feld.
+Was bedeutet eine Zahl ohne Anführungszeichen in einem bekannten Textfeld, etwa `branch: 0042`? Der Nutzer hat das am 26. Dezember 2026 beantwortet (E307 im Plan `.scratch/architecture/specs/zielarchitektur.md`, `akte-zahl-als-text`): **Ein Wert nur aus Ziffern gilt als Text.** Der Branch heißt `0042`, Skript und Minimap finden die Akte darüber. Folgerung, nicht eigens gefragt: Für den Wert gelten dann dieselben Regeln wie für `"0042"` in Anführungszeichen, und Minimap zeigt die Akte.
 
 Heute liest das Skript den Branch als Zahl 42. Ein `--sync` für den Branch `0042` findet die Akte deshalb nicht und legt daneben eine zweite an, auf `main` und im Umbau.
+
+## Offene Frage
+
+E307 nennt nur Werte aus Ziffern. Offen ist, was für andere Schreibweisen einer Zahl in einem bekannten Textfeld gilt, etwa `title: 1.10`, `arbeitsstand: 1.10` oder `branch: 1234e5`: ebenso Text, oder ungültig mit Datei und Feld in der Meldung. Bis zur Antwort gilt für sie nur, dass kein Schritt den Wert ändert und Skript und Minimap dasselbe tun.
 
 ## Schritte zum Nachstellen
 
@@ -60,14 +61,14 @@ Heute liest das Skript den Branch als Zahl 42. Ein `--sync` für den Branch `004
   - Prüfung: standard · Je ein Test über das echte Skript und über `createPullRequests` mit echter Datei · manual
 - [ ] Nach jedem Schritt, der eine vorhandene Akte schreibt, steht jede Zahl, die er nicht setzt, in derselben Schreibweise da: in einem unbekannten Feld auf jeder Ebene, auch in `claim`, in einem Blocker, in einer Liste und in `github`. Für bekannte Textfelder gilt das nächste Kriterium. Im Skript gilt das für `--set` mit jedem seiner Schalter, `--sync`, den Aufruf mit PR ohne Schalter, `--triage` und `--migrate`, in Minimap für jeden Schritt, der die Akte speichert.
   - Prüfung: review · Test je Schritt mit allen Schreibweisen der Tabelle, auch `-0` und `.inf`; für `12345678901234567890` gilt das eigene Kriterium unten · manual
-- [ ] Kein Schritt macht aus einer Zahl in einem bekannten Textfeld, das er nicht setzt, einen anderen Wert, und keiner stürzt daran ab. Das gilt für `id`, `title`, `branch`, `base`, `worktree`, `arbeitsstand` und `created_at`, für die Einträge von `assignees`, `collaborators` und `pending_assignees` und für `ref` eines Blockers. Entweder bleibt die Schreibweise stehen, oder die Datei bleibt bytegleich und die Meldung nennt sie; welches von beiden, folgt aus der Antwort auf die offene Frage.
+- [ ] Kein Schritt macht aus einer Zahl in einem bekannten Textfeld, das er nicht setzt, einen anderen Wert, und keiner stürzt daran ab. Das gilt für `id`, `title`, `branch`, `base`, `worktree`, `arbeitsstand` und `created_at`, für die Einträge von `assignees`, `collaborators` und `pending_assignees` und für `ref` eines Blockers. Ein Wert nur aus Ziffern bleibt als Text mit denselben Ziffern stehen (E307), auch `12345678901234567890`. Bei jeder anderen Zahl bleibt entweder die Schreibweise stehen, oder die Datei bleibt bytegleich und die Meldung nennt sie.
   - Prüfung: review · Test je Feld mit `0042` und `1.10`, durch Skript und Minimap · manual
 - [ ] Auch ein Feldname, der wie eine Zahl aussieht, ändert weder Schreibweise noch Platz. Entweder bleibt er stehen, oder die Datei bleibt bytegleich und die Meldung nennt sie.
   - Prüfung: standard · Test mit `1.10: "a"` und `0042: "b"` unter einem unbekannten Feld, durch Skript und Minimap · manual
-- [ ] Skript und Minimap behandeln eine Akte mit einer Zahl in einem bekannten Textfeld so, wie der Nutzer die offene Frage beantwortet hat, beide gleich. Ein `--sync` für den Branch `0042` legt neben ihr keine zweite Akte an.
-  - Prüfung: review · Dieselbe Akte mit beiden gelesen, danach `--sync` für ihren Branch · manual
-- [ ] Eine Zahl, die JavaScript nicht genau hält, verändert kein Schritt.
-  - Prüfung: standard · Test mit `12345678901234567890`; behalten oder ablehnen ist beides recht · manual
+- [ ] Skript und Minimap lesen einen Wert nur aus Ziffern in einem bekannten Textfeld als Text (E307): Mit `branch: 0042` heißt der Branch in beiden `0042`, beide finden die Akte darüber, und ein `--sync` für diesen Branch legt neben ihr keine zweite an. Jede andere Zahl in einem solchen Feld behandeln beide gleich.
+  - Prüfung: review · Dieselbe Akte mit beiden gelesen, danach `--sync` für ihren Branch; dazu eine Akte mit `title: 1.10` · manual
+- [ ] Eine Zahl, die JavaScript nicht genau hält, verändert kein Schritt; in einem bekannten Textfeld gilt sie als Text, wenn sie nur aus Ziffern besteht (E307).
+  - Prüfung: standard · Test mit `12345678901234567890`; in einem unbekannten Feld ist behalten oder ablehnen beides recht · manual
 - [ ] Was in Anführungszeichen steht, bleibt Text, und wiederholtes Speichern ändert keine Schreibweise.
   - Prüfung: standard · `"0042"` und `"1.10"` durch jeden Schritt, zweimal gespeichert · manual
 
@@ -84,3 +85,5 @@ Heute liest das Skript den Branch als Zahl 42. Ein `--sync` für den Branch `004
 26.12.2026 · Blockiert durch 27: Auf `main` entfernen `--set` und `--sync` unbekannte Felder noch ganz, ihre Schreibweise lässt sich dort erst danach prüfen. Im Umbau ist 27 gebaut und steht in der Prüfspalte. Kein vorhandenes Ticket deckt den Fehler ab: 27 verlangt denselben Wert, nicht dieselbe Schreibweise, und 42 ist derselbe Wert wie `0042`. Verwandt ist [32](32-kommentare-im-kopf-der-akte-gehen-verloren.md): Auch die Kommentare gehen verloren, weil der Kopf aus einfachen Werten neu entsteht. Wer eines baut, prüft die Kriterien des anderen mit.
 
 26.12.2026 · Nach der Prüfung des Tickets ergänzt und nachgestellt, auf `main` (`b7c74b58d`) und im Umbau (`695e52bf1`): die bekannten Textfelder mit `--set`, die ID mit `--migrate`, Zuweisungen mit `--set`, `.inf`, `-0`, `1_000` und die Feldnamen mit `--migrate`; Minimap durchweg nur mit `parseRecord` und `writeRecord`. `1_000` ist aus der Prüfzeile gestrichen: Der YAML-Leser hält es für Text, das Skript setzt es wie jeden Text in Anführungszeichen, der Wert bleibt gleich. Der Code der Akten ist im Umbau seit `259e0b62d` unverändert, und Ticket 27 steht dort weiter in der Prüfspalte.
+
+26.12.2026 · Der Nutzer hat die offene Frage für Werte aus Ziffern beantwortet (E307, `akte-zahl-als-text`; „Empfehlung angenommen“ im Leitstand): Sie gelten als Text. Die Kriterien sind angepasst. Für Zahlen wie `1.10` in einem Textfeld bleibt sie offen. Der Status bleibt, die Freigabe liegt beim Nutzer.
