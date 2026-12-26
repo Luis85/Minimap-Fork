@@ -308,6 +308,20 @@ describe('Einstellen und Anlegen mit Worktrees (worktree-management/12)', () => 
     expect(await text(environment, LISTE)).toContain('wontfix')
   })
 
+  it('ein eingestelltes Feature, das es nur im Worktree gibt, nimmt keine andere Spalte an (BOARD67-1)', async () => {
+    const path = entryPath('.scratch/neu/issues/01-eins.md')
+    await put(worktree.path, path, ticketText('01: Eins'))
+    await put(worktree.path, '.scratch/neu/spec.md', '# Neu\n\n**Status:** sunset\n')
+    const write = writeOf(boardOf([worktree]))
+    const { hash } = (
+      await readBoard(createWorkflowReader(), environmentFiles, environment, '.scratch', [worktree], log)
+    ).tickets.find((one) => one.path === path)!
+    expect(await updateTicket(write, path, hash, { kind: 'stage', stage: 'build' })).toEqual({
+      kind: 'refused',
+      reason: 'sunset'
+    })
+  })
+
   it('eine neue Nummer ist auch in keinem aktiven Worktree vergeben', async () => {
     await put(worktree.path, NEU, ticketText('15: Neu'))
     const result = await createTicket(writeOf(boardOf([worktree])), {

@@ -5,14 +5,19 @@ import {
   AGENT_API_VERSION,
   defineOperation,
   findOperation,
+  isCall,
+  isMcpTool,
+  isStream,
   REASON_EXIT_CODES,
   reasonClass,
+  traitsOf,
+  type AgentOperation,
   type OperationIdOf,
   type ReasonOf
 } from '@src/shared/agent-api/define-operation'
 import { KERNEL_OPERATIONS } from '@src/shared/agent-api/kernel-operations'
 import { ACCESS_REASONS } from '@src/shared/agent-api/access'
-import { EXAMPLE_OPERATIONS, peek } from '@tests/support/agent-api-example'
+import { echo, EXAMPLE_OPERATIONS, follow, peek } from '@tests/support/agent-api-example'
 
 describe('defineOperation (agenten-zugriff/14)', () => {
   it('nimmt eine Operation mit allen Angaben und gibt sie unverändert zurück', () => {
@@ -37,7 +42,7 @@ describe('defineOperation (agenten-zugriff/14)', () => {
     defineOperation({ ...peek, id: 'demo.off', access: 'off' })
   })
 
-  it('der Kern hat Anwendungsfall 1, 2, das ECS (studio-ecs/33, 35) und die Autopiloten (workflows/78), die Fassung Hauptnummer.Nebennummer', () => {
+  it('der Kern hat Anwendungsfall 1, 2, das ECS (studio-ecs/33, 35), die Autopiloten (workflows/78), core.status (agenten-zugriff/34), catalog.* (agenten-zugriff/39) und board.* (workflow-board/67), die Fassung Hauptnummer.Nebennummer', () => {
     // Bewusst wörtlich: Eine neue Operation fällt hier auf, auch eine, die einschaltet oder Rechte erweitert.
     expect(KERNEL_OPERATIONS.map(({ id }) => id)).toEqual([
       'view.windows',
@@ -58,9 +63,23 @@ describe('defineOperation (agenten-zugriff/14)', () => {
       'autopilots.events',
       'autopilots.list',
       'autopilots.propose',
-      'autopilots.withdraw'
+      'autopilots.withdraw',
+      'core.status',
+      'catalog.list',
+      'catalog.describe',
+      'board.show',
+      'board.create-ticket',
+      'board.move-ticket'
     ])
     expect(AGENT_API_VERSION).toMatch(/^\d+\.\d+$/)
+  })
+
+  it('nur der Katalog selbst löst ohne Stufe keine Anfrage an den Nutzer aus (E184)', () => {
+    // Bewusst wörtlich: Wer still ablehnt, dem kann niemand Zugriff geben, denn der Nutzer erfährt nichts davon.
+    expect(AGENT_OPERATIONS.filter(({ asksForAccess }) => asksForAccess === false).map(({ id }) => id)).toEqual([
+      'catalog.list',
+      'catalog.describe'
+    ])
   })
 
   it('jeder allgemeine Grund hat eine Klasse; Zugriff ist 3, Eingabe 2, App 5, Sonst 1', () => {
@@ -72,6 +91,8 @@ describe('defineOperation (agenten-zugriff/14)', () => {
     expect(reasonClass(AGENT_OPERATIONS, 'api-version-mismatch')).toBe('app')
     expect(reasonClass(AGENT_OPERATIONS, 'extension-off')).toBe('app')
     expect(reasonClass(AGENT_OPERATIONS, 'reply-too-large')).toBe('other')
+    expect(AGENT_API_REASONS).toContain('too-many-streams')
+    expect(reasonClass(AGENT_OPERATIONS, 'too-many-streams')).toBe('other')
     expect(reasonClass(AGENT_OPERATIONS, 'operation-failed')).toBe('other')
     expect(AGENT_API_REASONS.map((reason) => REASON_EXIT_CODES[reasonClass(AGENT_OPERATIONS, reason)])).not.toContain(0)
   })
@@ -80,5 +101,70 @@ describe('defineOperation (agenten-zugriff/14)', () => {
     expect(reasonClass(AGENT_OPERATIONS, 'revision-changed')).toBe('conflict')
     expect(REASON_EXIT_CODES.conflict).toBe(6)
     expect(new Set(Object.values(REASON_EXIT_CODES)).size).toBe(Object.keys(REASON_EXIT_CODES).length)
+  })
+})
+
+describe('die Merkmale (agenten-zugriff/40)', () => {
+  it('ohne Angabe: nicht nur der Mensch, kein MCP-Werkzeug, experimentell, nicht zerstörend', () => {
+    const { mcpTool: _, ...bare } = echo
+    const none = { humanOnly: false, mcpTool: false, stability: 'experimental', destructive: false }
+    expect(traitsOf(defineOperation(bare))).toEqual(none)
+    expect(traitsOf(follow)).toEqual(none)
+    expect(traitsOf({ ...bare, callers: 'own-runs' })).toEqual(none)
+  })
+
+  it('jedes steht als Feld am Eintrag', () => {
+    const full = defineOperation({
+      ...echo,
+      callers: 'human',
+      mcpTool: true,
+      stability: 'stable',
+      destructive: true
+    })
+    expect(traitsOf(full)).toEqual({ humanOnly: true, mcpTool: true, stability: 'stable', destructive: true })
+  })
+
+  it('Typen: „nur der Mensch“ und „nur eigene Läufe“ schließen einander aus, ein Strom ist nie ein Werkzeug', () => {
+    // @ts-expect-error Beides zugleich geht nicht (E145)
+    defineOperation({ ...echo, callers: ['own-runs', 'human'] })
+    // @ts-expect-error Ein Strom ist nie ein MCP-Werkzeug
+    const stream: AgentOperation = { ...follow, mcpTool: true }
+    expect(isMcpTool(stream)).toBe(false)
+  })
+
+  it('im Katalog löscht noch keine Operation endgültig, und keine ist nur für den Menschen', () => {
+    // Bewusst wörtlich: Wer eins der Merkmale vergibt, trägt die Kennung hier ein.
+    expect(AGENT_OPERATIONS.filter((one) => traitsOf(one).destructive).map(({ id }) => id)).toEqual([])
+    expect(AGENT_OPERATIONS.filter((one) => traitsOf(one).humanOnly).map(({ id }) => id)).toEqual([])
+  })
+})
+
+describe('die Art „Strom“ (agenten-zugriff/38)', () => {
+  it('trägt je ein Schema für Momentaufnahme und Änderung; ohne Angabe ist eine Operation ein Aufruf', () => {
+    expect(follow).toMatchObject({ kind: 'stream', snapshot: expect.anything(), change: expect.anything() })
+    expect([echo, peek, follow].map(isStream)).toEqual([false, false, true])
+    expect([echo, peek, follow].map(isCall)).toEqual([true, true, false])
+  })
+
+  it('die übrigen Felder gelten für beide Arten: Gründe mit Klasse, eigenes Schema, eigene Läufe', () => {
+    const own = defineOperation({ ...follow, publishedInput: { type: 'object' }, callers: 'own-runs' })
+    expect(own).toMatchObject({ publishedInput: { type: 'object' }, callers: 'own-runs' })
+    expect(reasonClass([own], 'no-window')).toBe('absent')
+    expectTypeOf<'no-window'>().toExtend<ReasonOf<typeof follow>>()
+    expectTypeOf<OperationIdOf<readonly [typeof follow]>>().toEqualTypeOf<'demo.follow'>()
+    expectTypeOf(follow).toExtend<AgentOperation>()
+  })
+
+  it('Typen: ein Strom ohne beide Schemas oder mit Ausgabe, ein Aufruf mit Momentaufnahme gehen nicht', () => {
+    const { snapshot, change, ...bare } = follow
+    // @ts-expect-error Ohne Änderung ist es kein Strom
+    defineOperation({ ...bare, snapshot })
+    // @ts-expect-error Ohne Momentaufnahme ist es kein Strom
+    defineOperation({ ...bare, change })
+    // @ts-expect-error Ein Strom hat keine Ausgabe
+    defineOperation({ ...follow, output: snapshot })
+    // @ts-expect-error Ein Aufruf hat keine Momentaufnahme
+    defineOperation({ ...echo, snapshot })
+    expect(bare).not.toHaveProperty('snapshot')
   })
 })

@@ -120,6 +120,7 @@
     "src/renderer/src/stores/view-panes.ts",
     "src/renderer/src/stores/view-tabs.ts",
     "src/renderer/src/stores/view.ts",
+    "src/renderer/src/stores/window-reload.ts",
     "src/renderer/src/stores/workspace-library.ts",
     "src/renderer/src/stores/workspace-switcher.ts"
   ],

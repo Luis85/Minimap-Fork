@@ -42,6 +42,13 @@ export const extensions = {
   revokeTrust: 'Vertrauen zurücknehmen',
   /** Leiser Hinweis, wenn sich das Vertrauen nicht speichern ließ (erweiterungen/11). */
   trustFailed: 'Vertrauen ließ sich nicht speichern',
+  /** Unter dem Knopf „Vertrauen zurücknehmen“, bevor er etwas tut (erweiterungen/96). */
+  revokeHint: 'Beim Zurücknehmen lädt das Fenster neu. Bei Ungespeichertem fragt Minimap vorher.',
+  /** Der Entzug ließ sich nicht speichern: Es gilt weiter, was galt (erweiterungen/96). */
+  revokeFailed: 'Vertrauen ließ sich nicht zurücknehmen. Die Erweiterungen laufen weiter.',
+  /** Sie läuft nicht mehr, ihr geladener Code im Fenster schon (erweiterungen/96, E273). */
+  codeStays: 'Geladener Code läuft noch, bis das Fenster neu lädt.',
+  reloadWindow: 'Fenster neu laden',
   safeMode: {
     title: 'Abgesicherter Start',
     restart: 'Normal neu starten',

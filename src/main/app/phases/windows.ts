@@ -3,6 +3,8 @@
  * mit den Sandbox-Projekten. Ohne Fenster (`headless`) steht hier das leere Verzeichnis des Autopilots.
  */
 import { createImageResources } from '../../page/image-resources'
+import { pathPlatformFor } from '../../../shared/path-containment'
+import { createBoardTickets } from '../../workflow'
 import type { WindowConnection } from '../../ports/connection'
 import { composeAgentApiWiring } from '../agent-api-wiring'
 import { closeNativeWindow } from '../native-lifecycle'
@@ -11,7 +13,7 @@ import { closeBehavior } from '../window-lifecycle'
 import type { Base, Start } from './base'
 import type { ProviderPhase } from './providers'
 
-export function composeWindowPhase({ parts, shell, headless, late }: Start, base: Base, core: ProviderPhase) {
+export function composeWindowPhase({ parts, shell, headless, serve, late }: Start, base: Base, core: ProviderPhase) {
   const { platform, files } = parts
   const { appFiles, log, own, broadcast, profile, settings, language, prompts, programs, dialog } = base
   const { leave, quit, scopeOf, events, terminals, agentProvider, providers } = core
@@ -57,19 +59,28 @@ export function composeWindowPhase({ parts, shell, headless, late }: Start, base
   // Dahinter die lokale Tür der CLI (16); `agentApi.clientTokens` nimmt die Route der Client-Tokens (15b).
   const clientTokenFile = parts.clientTokenFile(appFiles)
   // Ohne Fenster keine Tür: Der Autopilot teilt das Profil mit der App und überschriebe ihre Datei.
-  const door = headless ? undefined : { host: parts.agentDoorHost(appFiles, platform.id), userData: appFiles.file() }
+  const door = headless
+    ? undefined
+    : { host: parts.agentDoorHost(appFiles, platform.id, !shell.canShowWindows()), userData: appFiles.file() }
   const agentApi = composeAgentApiWiring(
     { events, settings, files, registry, own, platform: platform.id, operations: core.contributions.operations },
     {
       endpoint: base.mcpEndpoint,
       sessionTokens: base.sessionTokens,
       clientTokenFile,
+      canonicalPath: (path) => parts.canonicalPath(path),
       views: windows.views,
       steering: windows.steering,
+      core: { appVersion: () => appFiles.info().version, windowOpen: () => windows.hasOpenWindow() },
       capture: parts.windowCapture,
       ecsModel: core.contributions.ecsModel,
+      board: createBoardTickets({
+        ...{ board: core.board, boardConfig: core.boardConfig, files, registry },
+        pathPlatform: pathPlatformFor(platform.id)
+      }),
       log,
-      door
+      door,
+      ...(serve && { doorChanged: (state) => serve.doorChanged(state), stop: (gone) => serve.stopAsked(gone) })
     }
   )
   late.bind({ agentApi })

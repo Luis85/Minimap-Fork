@@ -15,6 +15,7 @@ export const agentReasons: Messages['agentReasons'] = {
   'extension-off': 'extension off',
   'api-version-mismatch': 'version mismatch',
   'reply-too-large': 'reply too large',
+  'too-many-streams': 'too many open streams',
   'operation-failed': 'failed',
   'no-window': 'no window',
   'window-hidden': 'window hidden',
@@ -41,6 +42,12 @@ export const agentReasons: Messages['agentReasons'] = {
   'proposal-too-large': 'proposal too large',
   'not-own': 'proposal of another agent',
   unavailable: 'unavailable',
+  'board-unavailable': 'board not readable',
+  'column-refused': 'column not possible',
+  'in-triage': 'ticket still in triage',
+  'ticket-closed': 'ticket closed',
+  'feature-sunset': 'feature sunset',
+  'write-failed': 'not saved',
   'not-found': 'not found',
   'revision-changed': 'conflict'
 }

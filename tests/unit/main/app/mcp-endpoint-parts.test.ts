@@ -173,7 +173,12 @@ describe('Endpunkt und PTY im Zusammenbau', () => {
     })
     const token = spawned[0]?.env['MINIMAP_AGENT_TOKEN']
     expect(token).toBeDefined()
-    expect(sessionTokens.recognize(token!)).toEqual({ agentId: 'minimap', environment: '/u', sessionId: 's1' })
+    expect(sessionTokens.recognize(token!)).toEqual({
+      agentId: 'minimap',
+      environment: '/u',
+      sessionId: 's1',
+      hold: expect.anything()
+    })
     expect(spawned[0]?.env).toHaveProperty('MINIMAP_AGENT_DOOR', 'tuer-1')
     expect(spawned[1]?.env).not.toHaveProperty('MINIMAP_AGENT_TOKEN')
     expect(spawned[2]?.env).not.toHaveProperty('MINIMAP_AGENT_TOKEN')

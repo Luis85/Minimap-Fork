@@ -56,17 +56,35 @@ export const useEditingStore = defineStore('editing', () => {
   let askCount = 0
   /** Weitere Ansichten, die vor dem Schließen gefragt werden, etwa eine Canvas (`terminals.registerLeaveGuard`). */
   type LeaveCheck = (revoke: () => void, acknowledge: () => void) => Promise<boolean>
-  const leaveChecks = new Set<LeaveCheck>()
+  const leaveChecks = new Map<LeaveCheck, () => boolean>()
 
-  /** Fragt `check` vor dem Schließen des Fensters und dem Beenden, vor den Dateien im Editor. */
-  function addLeaveCheck(check: LeaveCheck): () => void {
-    leaveChecks.add(check)
+  /**
+   * Fragt `check` vor dem Schließen des Fensters und dem Beenden, vor den Dateien im Editor. `unsaved` sagt ohne Frage
+   * und ohne etwas zu sichern, ob jetzt etwas verloren ginge.
+   */
+  function addLeaveCheck(check: LeaveCheck, unsaved: () => boolean): () => void {
+    leaveChecks.set(check, unsaved)
     return () => leaveChecks.delete(check)
+  }
+
+  /** Fragen vor dem Neuladen des Fensters, nach denen das Schließen nicht fragt, etwa nach Zeichnungen auf Seiten. */
+  const reloadChecks = new Set<() => Promise<boolean>>()
+
+  /** Fragt `check`, bevor das Fenster neu lädt (erweiterungen/96); `false` lässt alles, wie es ist. */
+  function addReloadCheck(check: () => Promise<boolean>): () => void {
+    reloadChecks.add(check)
+    return () => reloadChecks.delete(check)
+  }
+
+  /** Stellt diese Fragen nacheinander. `true`: Es gab keine, oder der Nutzer verwirft, was verloren ginge. */
+  async function confirmReload(): Promise<boolean> {
+    for (const check of reloadChecks) if (!(await check())) return false
+    return true
   }
 
   /** Fenster schließen, App beenden: erst die weiteren Ansichten, dann die Dateien im Editor. */
   async function confirmWindowLeave(drafts: DraftReference[], revoke: () => void, requestId: number): Promise<boolean> {
-    for (const check of leaveChecks)
+    for (const check of leaveChecks.keys())
       if (!(await check(revoke, () => api.app.checkingLeave({ requestId })))) return false
     return confirmLeave('all', drafts)
   }
@@ -151,6 +169,9 @@ export const useEditingStore = defineStore('editing', () => {
     })
   }
 
+  /** Ob das Fenster irgendwo Ungespeichertes hat, auch in den weiteren Ansichten. */
+  const windowUnsaved = (): boolean => hasUnsaved() || [...leaveChecks.values()].some((unsaved) => unsaved())
+
   /** Die Wächter der Felder mit ungespeicherten Änderungen; was ein abgehängtes Feld nicht mehr hält, nicht. */
   function dirtyIn(panes: PaneScope): { pane: PaneId; guard: EditGuard }[] {
     parked.prune()
@@ -226,6 +247,7 @@ export const useEditingStore = defineStore('editing', () => {
 
   /** Hört auf den Hauptprozess, solange das Fenster offen ist. */
   const follow = followOnce(() => [
+    api.app.onUnsavedQuestion((requestId) => api.app.answerUnsaved({ requestId, unsaved: windowUnsaved() })),
     // Fenster schließen und App beenden: Der Hauptprozess wartet auf die Antwort.
     api.app.onLeaveRequested((requestId) => {
       const drafts: DraftReference[] = []
@@ -310,6 +332,8 @@ export const useEditingStore = defineStore('editing', () => {
   return {
     autoSave,
     addLeaveCheck,
+    addReloadCheck,
+    confirmReload,
     asking,
     register,
     unregister,

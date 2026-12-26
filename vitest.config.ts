@@ -62,6 +62,7 @@ const ioSuites = [
   'adapters/mcp-client/client.platform',
   'app/account-folders',
   'app/mcp-server-mode.platform',
+  'app/minimap-cli-process.platform',
   'app/extension-tools-gateway',
   'adapters/sqlite/conformance',
   'adapters/sqlite/work-contexts',

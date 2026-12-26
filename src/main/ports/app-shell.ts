@@ -33,7 +33,8 @@ export interface RouterIpc<Event extends IpcEventLike> {
 export interface CreatedPage extends Pick<WindowConnection, 'id' | 'kind' | 'pageId' | 'isClosed' | 'send'> {
   on(event: 'destroyed' | 'render-process-gone' | 'did-navigate', listener: () => void): unknown
   on(event: 'will-navigate', listener: (event: PreventableEvent & { url: string }) => void): unknown
-  on(event: 'will-attach-webview', listener: (event: PreventableEvent) => void): unknown
+  /** `will-prevent-unload`: Ein `beforeunload` der Seite will sie halten; `preventDefault` lässt sie trotzdem gehen. */
+  on(event: 'will-attach-webview' | 'will-prevent-unload', listener: (event: PreventableEvent) => void): unknown
   /** Ein Rahmen der Seite will woanders hin, auch der Hauptrahmen. */
   on(event: 'will-frame-navigate', listener: (event: FrameNavigationEvent) => void): unknown
   /** Ein Rahmen hat geladen; mit den Kennungen findet ihn `AppShell.frameOf`. */
@@ -68,6 +69,9 @@ interface QuitEvent {
   preventDefault(): void
 }
 
+/** Womit ein Prozess startete: als App mit Fenster oder als Kern ohne Fenster (`minimap serve`). */
+export type StartKind = 'app' | 'serve'
+
 /** Die Ereignisse des Lebenszyklus mit ihren Zuhörern. */
 export interface AppShellEvents {
   'before-quit': (event: QuitEvent) => void
@@ -76,8 +80,11 @@ export interface AppShellEvents {
   'window-all-closed': () => void
   /** Erst nach „bereit“ anmelden. */
   activate: () => void
-  /** Ein zweiter Start mit demselben Profil; er selbst endet sofort. */
-  'second-instance': () => void
+  /**
+   * Ein zweiter Start mit demselben Profil; er selbst endet. `start`: was er sein wollte (`requestSingleInstance`);
+   * fehlt es, war es eine ältere Fassung der App.
+   */
+  'second-instance': (start?: StartKind) => void
   'web-contents-created': (event: unknown, page: CreatedPage) => void
   /** Ein Fenster der App kommt nach vorn; das Menü schaltet danach seine Einträge (`menu.ts`). */
   'browser-window-focus': () => void
@@ -114,8 +121,15 @@ interface AppShellInfo {
 export interface AppShell<IpcEvent extends IpcEventLike = IpcEventLike> {
   /** Unter Windows: Taskleiste und Blinken gehören zu diesem Programm. Vor jedem Fenster. */
   setAppUserModelId(id: string): void
-  /** `false`: Mit diesem Profil läuft schon eine Instanz. */
-  requestSingleInstance(): boolean
+  /** `false`: Mit diesem Profil läuft schon eine Instanz; sie erfährt `start` mit `second-instance`. */
+  requestSingleInstance(start: StartKind): boolean
+  /**
+   * Kann dieser Prozess ein Fenster zeigen? Nicht ohne Anzeige: Unter Linux läuft Electron dann mit
+   * `--ozone-platform=headless`, und ein Fenster der App beendet den Prozess (SIGSEGV, Electron 45).
+   */
+  canShowWindows(): boolean
+  /** Nur macOS: das Symbol im Dock. Der Kern ohne Fenster hat keins, solange kein Fenster offen ist. */
+  showInDock(shown: boolean): void
   info(): AppShellInfo
   whenReady(): Promise<void>
   isReady(): boolean

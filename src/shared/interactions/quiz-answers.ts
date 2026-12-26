@@ -17,6 +17,7 @@
  */
 import * as v from 'valibot'
 import { parsedOr } from '../util/lenient'
+import { keptRecord } from '../util/whole-record'
 import type { QuizTask, TaskOf } from './quiz-model'
 
 /** Ein Urteil: `num / den` der Punkte (`num` darf negativ sein, `den` ist positiv), leer oder offen. */
@@ -52,7 +53,7 @@ function judgeSet(task: { correct: string[]; partial?: PartialRule }, answer: un
   return counted(hits, picked.size - hits, task.correct.length, task.partial)
 }
 
-const textRecord = v.record(v.string(), v.string())
+const textRecord = keptRecord(v.string(), v.string())
 
 /** Die gefüllten Einträge einer Antwort je bekannter ID (Zuordnung, Lücken); leer ohne einen. */
 function filledEntries(ids: readonly string[], answer: unknown): Map<string, string> | undefined {

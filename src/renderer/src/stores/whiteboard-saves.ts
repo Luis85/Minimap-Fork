@@ -138,13 +138,39 @@ export const useWhiteboardSavesStore = defineStore('whiteboardSaves', () => {
 
   // Beim Schließen des Fensters. Wer nach der Zustimmung weiterzeichnet, widerruft sie.
   let revoke: (() => void) | undefined
-  editing.addLeaveCheck(async (invalidate, acknowledge) => {
-    revoke = undefined
-    acknowledge()
-    if (blankQuestion && !(await blankQuestion())) return false
-    if (!(await finishRunning())) return false
-    revoke = invalidate
-    return true
+  editing.addLeaveCheck(
+    async (invalidate, acknowledge) => {
+      revoke = undefined
+      acknowledge()
+      if (blankQuestion && !(await blankQuestion())) return false
+      if (!(await finishRunning())) return false
+      revoke = invalidate
+      return true
+    },
+    // Ist das Whiteboard aus, hat der Nutzer über die gezeigte Zeichnung schon entschieden.
+    () => running.size > 0 || (!!blankQuestion && store.everyDrawing().some(isUnsaved))
+  )
+  /**
+   * Vor dem Neuladen des Fensters (erweiterungen/96, E273), auch mit ausgeschaltetem Whiteboard: Zeichnungen auf Seiten
+   * lässt das Schließen ohne Frage gehen (app-whiteboards, Entscheidung 8), beim Neuladen will der Nutzer aber bleiben.
+   */
+  editing.addReloadCheck(async () => {
+    // Über die leere Fläche entscheidet der Nutzer, bevor sie schließt; danach steht nur noch ihr Rest da.
+    const blank = store.drawingOf(BLANK_PAGE)
+    if (!store.everyDrawing().some((drawing) => drawing !== blank && isUnsaved(drawing))) return true
+    const { discard, cancel } = m().files.editing
+    const { message, detail } = m().whiteboard.reloadQuestion
+    const choice = await editing.ask({
+      message,
+      detail,
+      choices: [
+        { id: 'discard', label: discard },
+        { id: 'cancel', label: cancel }
+      ],
+      defaultId: 'cancel',
+      cancelId: 'cancel'
+    })
+    return choice === 'discard'
   })
   watch(
     () => store.boardOf(BLANK_PAGE),

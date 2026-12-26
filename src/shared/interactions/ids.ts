@@ -31,6 +31,12 @@ export type RequestKey = v.InferOutput<typeof requestKeySchema>
 /** Eine ID ohne Marke für Teile innerhalb einer Interaktion (Optionen, Aufgaben, Befunde). */
 export const localIdSchema = stableId
 
+/**
+ * Ob eine Kennung aus fremder Hand als Schlüssel eines Objekts taugt: kein geerbtes Glied (sonst läse `values[id]`
+ * es) und nicht `prototype`, das ein Record von Valibot wie `constructor` still fallen lässt.
+ */
+export const isPlainKey = (id: string): boolean => !(id in Object.prototype) && id !== 'prototype'
+
 /** Ein Text mit mindestens einem sichtbaren Zeichen und höchstens `max` Zeichen. */
 export const filledText = (max: number) => v.pipe(v.string(), v.nonEmpty(), v.maxLength(max), v.regex(/\S/))
 

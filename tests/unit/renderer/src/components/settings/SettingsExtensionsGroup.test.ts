@@ -137,11 +137,16 @@ describe('Einstellungen › Erweiterungen (erweiterungen/07, Abnahme 06)', () =>
     state = { kind: 'ready' }
     await useUserExtensionsStore().load()
     expect(button().text()).toBe('Vertrauen zurücknehmen')
+    // Vorher gesagt: Das Fenster lädt neu (erweiterungen/96).
+    const hint = wrapper.get('.revoke-hint')
+    expect(hint.text()).toBe('Beim Zurücknehmen lädt das Fenster neu. Bei Ungespeichertem fragt Minimap vorher.')
+    expect(button().attributes('aria-describedby')).toBe(hint.attributes('id'))
     state = { kind: 'untrusted' }
     await button().trigger('click')
     await flushPromises()
     expect(api.userExtensions.revokeTrust).toHaveBeenCalledOnce()
-    expect(button().text()).toBe('Vertrauen…')
+    // „nicht vertraut“ zeigt erst das neu geladene Fenster; bis dahin liefe geladener Code (erweiterungen/96).
+    expect(button().text()).toBe('Vertrauen zurücknehmen')
     wrapper.unmount()
   })
 

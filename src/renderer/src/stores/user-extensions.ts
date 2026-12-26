@@ -33,6 +33,9 @@
  * beim ersten Öffnen lädt, dazu sein Zähler, der erst gilt, wenn das Bündel geladen ist (`loaded`); mit
  * `contributes.settingsSection` die Hülle des Abschnitts (`./user-extension-parts.ts`). Was das Manifest nennt, muss
  * das Bündel bringen (`requires`), sonst steht sie als `load-failed`.
+ *
+ * Code bleibt bis zum Neuladen (erweiterungen/96): Ein geladenes Modul lässt sich nicht entladen; `loadedCode` merkt
+ * sich, wessen Bündel dieses Fenster lud. Läuft so eine nicht mehr, sagt es die Liste; der Store `window-reload` beendet ihn.
  */
 import * as pinia from 'pinia'
 import { defineStore } from 'pinia'
@@ -133,6 +136,8 @@ export const useUserExtensionsStore = defineStore('user-extensions', () => {
   const safeMode = shallowRef(false)
   /** Die Erweiterungen, deren Bündel geladen ist und `activate` lief (erweiterungen/29): Zähler gelten erst dann. */
   const loaded = shallowRef<ReadonlySet<string>>(new Set())
+  /** Wessen Bündel dieses Fenster je lud; wächst nur, denn der Code bleibt bis zum Neuladen (erweiterungen/96). */
+  const loadedCode = shallowRef<ReadonlySet<string>>(new Set())
   const unload = (id: string) => (loaded.value = new Set([...loaded.value].filter((one) => one !== id)))
   let latest = 0
   /** Die neueste Lesung von `load`. */
@@ -283,7 +288,12 @@ export const useUserExtensionsStore = defineStore('user-extensions', () => {
       const made = apiOf(found)
       const count = reloads.get(id)
       const url = `${extensionUrl(id, renderer, found.scope)}${count ? `?reload=${count}` : ''}`
-      const load = () => (provideSharedModules(), loadBundle(url))
+      const load = async () => {
+        provideSharedModules()
+        const bundle = await loadBundle(url)
+        loadedCode.value = new Set([...loadedCode.value, id])
+        return bundle
+      }
       const contributes = manifest.contributes
       const extension = lazyExtension(load, made.api, {
         requires: {
@@ -489,7 +499,10 @@ export const useUserExtensionsStore = defineStore('user-extensions', () => {
         keys.map((one) => keyLabel(acceleratorOf(one.keys, host)))
       ])
     )
-    return userEntries(shown.value, { ...switches(), values: values.value, language, taken })
+    return userEntries(shown.value, {
+      ...switches(),
+      ...{ values: values.value, language, taken, loadedCode: loadedCode.value }
+    })
   }
 
   /** Speichert eine Einstellung nach dem Schema des Manifests; danach zeigt die Liste, was gilt. */

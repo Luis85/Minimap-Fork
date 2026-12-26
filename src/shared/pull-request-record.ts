@@ -10,14 +10,15 @@
 import * as v from 'valibot'
 import { azureOriginOf, azurePullRequestUrl } from './azure-devops/origin'
 import type { PrPlatform } from './pr-platform'
-import { prStages, type PullRequest } from './pull-requests'
-import { readYamlHead } from './yaml-head'
+import { prStages, type PrDamage, type PullRequest } from './pull-requests'
+import { isRecord } from './util/as-object'
+import { MAX_HEAD, readYamlHead } from './yaml-head'
 
 const words = v.array(v.string())
 const nullable = v.nullish(v.string(), null)
 /** Die Kennung eines Commits, wie sie im Block `azure_devops` steht. */
 export const commitId = /^[0-9a-f]{40,64}$/i
-const azureBlock = v.object({
+const azureBlock = v.looseObject({
   /** `organisation/projekt/repository`; die Adresse entsteht nur daraus. */
   repository: v.pipe(
     v.string(),
@@ -29,7 +30,7 @@ const azureBlock = v.object({
   head_sha: v.nullable(v.pipe(v.string(), v.regex(commitId))),
   merged_at: v.exactOptional(v.string())
 })
-/** Der Block `azure_devops` im Kopf; nur, was zum Wiederfinden nötig ist. */
+/** Der Block `azure_devops` im Kopf: was zum Wiederfinden nötig ist, dazu fremde Felder. */
 export type AzureBlock = v.InferOutput<typeof azureBlock>
 
 const fields = v.looseObject({
@@ -65,7 +66,7 @@ const fields = v.looseObject({
   updated_at: v.fallback(nullable, null)
 })
 /** Fassung 4 heißt: gekoppelt mit Azure DevOps und nur damit. */
-const recordSchema = v.pipe(
+export const recordSchema = v.pipe(
   fields,
   v.check(({ schema_version, azure_devops, github }) =>
     schema_version === 4 ? azure_devops !== undefined && github === null : azure_devops === undefined
@@ -90,10 +91,12 @@ const claimSchema = v.object({
 /** Der Anspruch auf den Pull Request; `pending_assignees` wartet noch auf die Zuweisung bei GitHub. */
 export type RecordClaim = v.InferOutput<typeof claimSchema>
 
-/** Eine gelesene Akte. `meta` trägt den Kopf samt fremder Felder, damit das Schreiben sie behält. */
+/** Eine gelesene Akte. `meta` und `head` tragen den Kopf samt fremder Felder. */
 export interface RecordContent {
   item: PullRequest
   meta: v.InferOutput<typeof recordSchema>
+  /** Der Kopf, wie er in der Datei steht, ohne die Vorgaben des Schemas: Das Schreiben legt keine davon neu fest. */
+  head: Readonly<Record<string, unknown>>
   sections: string
   body: string
   /** Die Blocker mit Art, Grund und Datum; `item.blockers` nennt nur die Verweise. */
@@ -101,7 +104,10 @@ export interface RecordContent {
   claim: RecordClaim | null
   /** Das YAML im Kopf hat Fehler oder doppelte Schlüssel, etwa nach einem Konflikt beim Mergen; gelesen ist nur der Rest. */
   faultyYaml: boolean
+  /** Warum niemand die Akte überschreibt, bis die Datei repariert ist (E290); fehlt bei einer Akte ohne Fehler. */
+  damage?: RecordDamage
 }
+export type RecordDamage = Omit<PrDamage, 'file' | 'folder'>
 
 /** Wer den PR anlegte und seine Labels stehen nicht im Datensatz; der Abgleich bringt sie. */
 function azurePlatform({ repository, number, draft, head_sha }: AzureBlock): PrPlatform | null {
@@ -156,25 +162,75 @@ function claimOf(meta: RecordContent['meta']): RecordClaim | null {
   return claim.success ? claim.output : null
 }
 
-/**
- * Liest eine Akte der Fassung 2, 3 oder 4. Kein Kopf, einer, den `readYamlHead` ablehnt, oder ein Verstoß gegen das Schema:
- * `undefined`. Fehler im YAML übergeht der Leser; dann gilt, was sich lesen ließ, und `faultyYaml` sagt es.
- */
-export function parseRecord(source: string): RecordContent | undefined {
-  const parts = /^---\n([\s\S]+?)\n---\n([\s\S]*)$/.exec(source.replaceAll('\r\n', '\n'))
-  if (!parts) return
-  const head = readYamlHead(parts[1]!, { ignore: 'errors' })
-  if (!head) return
-  const parsed = v.safeParse(recordSchema, head.data)
-  if (!parsed.success) return
-  const meta = parsed.output
-  const content = parts[2]!
+/** Ob in `kept` ein Schlüssel fehlt: Valibot lässt `constructor`, `prototype` und `__proto__` aus. */
+function omits(read: unknown, kept: unknown): boolean {
+  if (read === kept) return false
+  if (Array.isArray(read)) return !Array.isArray(kept) || read.some((item, at) => omits(item, kept[at]))
+  if (!isRecord(read)) return false
+  return !isRecord(kept) || Object.keys(read).some((key) => !Object.hasOwn(kept, key) || omits(read[key], kept[key]))
+}
+
+/** Ob beim Schreiben etwas aus dem Kopf fehlte, das der Leser kennt: Schlüssel, Tags oder Zuweisungen, die nicht gelten. */
+function losesFields(
+  { document, data }: NonNullable<ReturnType<typeof readYamlHead>>,
+  meta: RecordContent['meta']
+): boolean {
+  const assigned = assignments(meta)
+  return (
+    document.warnings.length > 0 || omits(data, meta) || (meta.assignees ?? []).some((name) => !assigned.includes(name))
+  )
+}
+
+/** Der erste Fehler im Kopf mit seiner Zeile in der Datei. Auch ohne Fehler zählt, was beim Schreiben verloren ginge. */
+function damageOf(
+  head: NonNullable<ReturnType<typeof readYamlHead>>,
+  yaml: string,
+  meta: RecordContent['meta']
+): RecordDamage | undefined {
+  const { fault, lossy, document } = head
+  if (!fault && !lossy && !losesFields(head, meta)) return undefined
+  const at = fault?.at ?? document.warnings[0]?.pos[0]
+  return { kind: fault?.kind ?? 'not-kept', ...(at !== undefined && { line: lineAt(yaml, at) }) }
+}
+
+/** Die Zeile der Datei zu einer Stelle im Kopf; ihre erste ist `---`. */
+export const lineAt = (yaml: string, at: number): number => yaml.slice(0, at).split('\n').length + 1
+
+/** Der Kopf als YAML und der Text darunter; `undefined` ohne Anfang oder Ende des Kopfs. */
+export function recordParts(source: string): { yaml: string; text: string } | undefined {
+  // Der letzte Umbruch gehört zum Kopf: Ohne ihn fehlte einem Wert mit `|+` am Ende eine Zeile.
+  const parts = /^---\n([\s\S]+?\n)---\n([\s\S]*)$/.exec(source.replaceAll('\r\n', '\n'))
+  return parts ? { yaml: parts[1]!, text: parts[2]! } : undefined
+}
+
+/** Der Kopf mit allem, was sich darin lesen ließ; `undefined`, wenn `readYamlHead` ihn ablehnt. */
+export const recordHead = (yaml: string) => readYamlHead(yaml, { ignore: 'errors', maxLength: MAX_HEAD + 1 })
+
+/** Beschreibung und behaltene Abschnitte aus dem Text unter dem Kopf. */
+export function recordTexts(text: string): { body: string; sections: string } {
+  const content = text
     .trim()
     .replace(/^# [^\n]*(?:\n+|$)/, '')
     .replace(/^`[a-zA-Z0-9._-]+` · [^\n]*\n+/, '')
   const split = content.search(/^## (?:Kommentare|Übergaben|Mitarbeit)(?: |$)/m)
-  const body = (split < 0 ? content : content.slice(0, split)).trim()
-  const sections = split < 0 ? '' : content.slice(split)
+  if (split < 0) return { body: content.trim(), sections: '' }
+  return { body: content.slice(0, split).trim(), sections: content.slice(split) }
+}
+
+/**
+ * Liest eine Akte der Fassung 2, 3 oder 4. Kein Kopf, einer, den `readYamlHead` ablehnt, oder ein Verstoß gegen das Schema:
+ * `undefined`. Fehler im YAML übergeht der Leser; dann gilt, was sich lesen ließ, und `faultyYaml` und `damage`
+ * sagen es.
+ */
+export function parseRecord(source: string): RecordContent | undefined {
+  const parts = recordParts(source)
+  if (!parts) return
+  const head = recordHead(parts.yaml)
+  if (!head || !isRecord(head.data)) return
+  const parsed = v.safeParse(recordSchema, head.data)
+  if (!parsed.success) return
+  const meta = parsed.output
+  const { body, sections } = recordTexts(parts.text)
   const merged = isMerged(meta)
   const updatedAt = Date.parse(meta.updated_at ?? '')
   const item: PullRequest = {
@@ -200,5 +256,9 @@ export function parseRecord(source: string): RecordContent | undefined {
     ...(!Number.isNaN(updatedAt) && { updatedAt })
   }
   const blockers = meta.blocked_by.map((blocker) => v.parse(blockerSchema, blocker))
-  return { meta, item, sections, body, blockers, claim: claimOf(meta), faultyYaml: head.faulty }
+  const damage = damageOf(head, parts.yaml, meta)
+  return {
+    ...{ meta, head: head.data, item, sections, body, blockers, claim: claimOf(meta), faultyYaml: head.faulty },
+    ...(damage && { damage })
+  }
 }

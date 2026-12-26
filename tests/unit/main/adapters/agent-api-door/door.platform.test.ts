@@ -7,7 +7,7 @@ import { connect } from 'node:net'
 import { homedir, tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { agentDoorClient, defaultDoorFile, doorAddressOf } from '@src/main/adapters/agent-api-door/client'
+import { agentDoorClient, defaultDoorFile, coreWindows, doorAddressOf } from '@src/main/adapters/agent-api-door/client'
 import { agentDoorHost } from '@src/main/adapters/agent-api-door/host'
 import type { AgentDoorAnswer, AgentDoorListener } from '@src/main/ports/agent-api-door'
 import { agentDoorConformance } from '@tests/agent-door/conformance'
@@ -64,6 +64,23 @@ describe('agentDoorHost', () => {
     expect(await doorAddressOf(doorFile())).toBe(listener.address)
     listener.dispose()
     expect(await doorAddressOf(doorFile())).toBeUndefined()
+  })
+
+  it('die Datei sagt, ob der Kern Fenster öffnen kann (agenten-zugriff/33)', async () => {
+    expect(coreWindows(doorFile(), () => true)).toBeUndefined()
+    const listener = await openDoor(async () => ({}))
+    expect(coreWindows(doorFile(), () => true)).toBe('any')
+    listener.dispose()
+    const blind = await agentDoorHost({ file: doorFile(), system: platform.id, windowless: true }).open(
+      async () => ({})
+    )
+    if ('reason' in blind) throw new Error('Tür nicht offen')
+    expect(coreWindows(doorFile(), () => true)).toBe('none')
+    expect(await doorAddressOf(doorFile())).toBe(blind.address)
+    // Nach einem Absturz liegt die Datei noch da, aber an der Adresse lauscht niemand (KERN33-10).
+    expect(coreWindows(doorFile(), (address) => address !== blind.address)).toBeUndefined()
+    blind.dispose()
+    expect(coreWindows(doorFile(), () => true)).toBeUndefined()
   })
 
   it('nennt die Adresse schon vor dem Öffnen und lauscht dann genau dort (P2-8)', async () => {

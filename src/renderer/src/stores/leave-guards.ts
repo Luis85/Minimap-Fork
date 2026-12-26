@@ -66,15 +66,17 @@ export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
       if (!((await leaveGuards.get(pane)?.()) ?? true)) return false
     return true
   }
+  /** Eine Ansicht mit Wächter, die nicht sagt, ob sie Ungespeichertes hat, wird gefragt. */
+  const mayBeUnsaved = (pane: PaneId): boolean => leaveGuards.has(pane) && (unsavedChecks.get(pane)?.() ?? true)
   // Auch Fenster schließen und App beenden fragen die Canvas, nicht nur die Wege im Hauptbereich.
-  editing.addLeaveCheck(() => mayLeave('all'))
+  editing.addLeaveCheck(
+    () => mayLeave('all'),
+    () => [...leaveGuards.keys()].some(mayBeUnsaved)
+  )
   /** Ob in einem der Felder Ungespeichertes steht: eine Datei mit Änderungen oder eine Canvas. Dann fragt `confirm`. */
   function hasUnsaved(panes: readonly PaneId[]): boolean {
     if (!panes.length) return false
-    // Eine Ansicht mit Wächter, die nicht sagt, ob sie Ungespeichertes hat, wird gefragt.
-    return (
-      editing.hasUnsaved(panes) || panes.some((pane) => leaveGuards.has(pane) && (unsavedChecks.get(pane)?.() ?? true))
-    )
+    return editing.hasUnsaved(panes) || panes.some(mayBeUnsaved)
   }
 
   /**
@@ -107,6 +109,8 @@ export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
     pageGuarded,
     hasUnsaved,
     confirm,
+    /** Vor dem Neuladen des Fensters: was die Bereiche dazu angemeldet haben (`addReloadCheck` in `stores/editing.ts`). */
+    confirmReload: editing.confirmReload,
     prepare,
     registerLeaveGuard,
     unregisterLeaveGuard,

@@ -22,7 +22,7 @@ function useWorkflowLeave() {
     const l = t.value.workflows.library
     return dialogs.confirm({ title: l.leave, body: store.draft?.name, action: l.discard, destructive: true })
   }
-  onScopeDispose(editing.addLeaveCheck(ask))
+  onScopeDispose(editing.addLeaveCheck(ask, protects))
   onScopeDispose(
     guards.guardPage((next) => {
       if (!protects()) return

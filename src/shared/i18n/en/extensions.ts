@@ -31,6 +31,10 @@ export const extensions: ExtensionMessages = {
   trust: 'Trust…',
   revokeTrust: 'Revoke trust',
   trustFailed: 'Could not save trust',
+  revokeHint: 'Revoking reloads the window. Minimap asks first if anything is unsaved.',
+  revokeFailed: 'Could not revoke trust. The extensions keep running.',
+  codeStays: 'Loaded code keeps running until the window reloads.',
+  reloadWindow: 'Reload window',
   safeMode: {
     title: 'Safe mode',
     restart: 'Restart normally',

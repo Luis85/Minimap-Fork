@@ -2,4 +2,5 @@
 export { createQuit, type Quit } from './create-quit'
 export { type StopFromWindowDependencies } from './stop-from-window'
 export { runningOf, stopIfFree, stopRunning, type StopDependencies } from './stop'
+export { coreHeld, type CoreHeld } from './held'
 export { runningShells } from './running-shells'

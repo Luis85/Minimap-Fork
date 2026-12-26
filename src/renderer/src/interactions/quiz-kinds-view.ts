@@ -22,22 +22,25 @@ export function toggledId(chosen: readonly string[], id: string, order: readonly
 const labelIn = (list: readonly { id: string; label: string }[] | undefined, id: string) =>
   list?.find((entry) => entry.id === id)?.label ?? id
 
+/** Der Eintrag zu einer Vorgabe oder Lücke, nur ein eigener: Eine Kennung wie `constructor` erbt jedes Objekt. */
+export const entryOf = (value: Readonly<Record<string, string>>, id: string): string | undefined =>
+  Object.hasOwn(value, id) ? value[id] : undefined
+
 /** Eine Zuordnung oder ein Lückentext in Wörtern; `undefined` für andere Arten. */
 export function recordText(
   task: QuizFrameTask | undefined,
   value: Readonly<Record<string, string>>
 ): string | undefined {
-  const own = (id: string) => (Object.hasOwn(value, id) ? value[id] : undefined)
   if (task?.kind === 'matching')
     return (task.prompts ?? [])
       .flatMap((prompt) => {
-        const target = own(prompt.id)
+        const target = entryOf(value, prompt.id)
         return target === undefined ? [] : [`${prompt.label} → ${labelIn(task.options, target)}`]
       })
       .join(' · ')
   if (task?.kind === 'cloze')
     return (task.segments ?? [])
-      .map((segment) => ('gap' in segment ? `[${own(segment.gap) ?? '…'}]` : segment.text))
+      .map((segment) => ('gap' in segment ? `[${entryOf(value, segment.gap) ?? '…'}]` : segment.text))
       .join('')
   return undefined
 }

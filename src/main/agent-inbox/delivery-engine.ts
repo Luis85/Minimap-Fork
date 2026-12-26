@@ -213,7 +213,7 @@ export class DeliveryEngine {
 
   private hasCapacity(): boolean {
     return (
-      this.enabled &&
+      this.select.open() &&
       this.input.checkout !== undefined &&
       this.journal.available &&
       !this.journal.settings.paused &&
@@ -251,7 +251,8 @@ export class DeliveryEngine {
 
   private async canStart(rows: DeliveryRecord[], profile: AgentProfile, bound?: SessionId): Promise<boolean> {
     if (bound && (await this.runtime.sessionBusy?.(bound).catch(() => true))) return false
-    return this.select.current(rows, profile)
+    // Noch ist nichts reserviert: Nach dem Fortsetzen beginnt der Auftrag von vorn.
+    return !this.select.stopping() && this.select.current(rows, profile)
   }
 
   /** Womit das Bündel läuft, für alle Nachrichten dasselbe; spricht etwas dagegen, warten alle mit dem Grund. */
@@ -334,6 +335,8 @@ export class DeliveryEngine {
     }
     this.lastThread = row.threadId
     this.active.set(row.id, turn)
+    // Reserviert ist er schon: Er endet wie jeder abgebrochene Turn, mit seiner Quittung.
+    if (this.select.stopping()) this.controls.cancel(turn)
     this.changed()
     const expire = () => {
       if (turn.stop) return
@@ -403,7 +406,7 @@ export class DeliveryEngine {
 
   private async finish(turn: ActiveTurn, outcome: TurnOutcome, profile: AgentProfile, items: Bundle): Promise<void> {
     const session = endedSession(turn, outcome)
-    const running = this.select.running(turn)
+    const running = this.select.finishing(turn)
     if (!running) return
     const row = { ...leading(running), ...session }
     const members = running.slice(0, -1).map((member) => ({ ...member, ...session }))

@@ -23,6 +23,29 @@ export const pullRequests: PullRequestsMessages = {
   syncing: 'Syncing …',
   synced: 'Last sync',
   invalid: 'Unreadable records',
+  damage: {
+    short: 'Record damaged, nothing can be saved',
+    title: 'Record damaged',
+    effect: 'Minimap shows what is readable and saves nothing to it until the file is repaired. Then reload.',
+    reasons: {
+      syntax: 'YAML error in the header',
+      'duplicate-key': 'Duplicate key in the header',
+      'second-document': 'Second YAML document in the header',
+      'not-kept': 'Saving would lose or change a value in the header',
+      'no-head': 'No complete header between two --- lines',
+      'too-large': 'File or header too large',
+      unreadable: 'File not readable',
+      'not-valid': 'Value in the header missing or invalid',
+      'other-id': 'ID in the header does not match the file name',
+      'newer-version': 'Record format newer than this version of Minimap'
+    },
+    line: (line: number) => `reported in line ${line}`,
+    newer: {
+      short: 'Record too new, nothing can be saved',
+      title: 'Record too new',
+      effect: 'Minimap shows what is readable and saves nothing to it. A newer version of Minimap can read it.'
+    }
+  },
   empty: 'No pull requests in this project',
   missing: 'This pull request is no longer available.',
   noAccount: 'No signed-in account identified',
@@ -164,6 +187,7 @@ export const pullRequests: PullRequestsMessages = {
     conflict: 'The revision changed. Please reload.',
     missing: 'Worktree or pull request missing.',
     invalid: 'Invalid input or record.',
+    damaged: 'Not saved: the record is damaged. Repair the file first, then reload.',
     busy: 'Another operation is in progress.',
     offline: 'Platform unavailable.',
     'rate-limit': 'GitHub rate limit reached.',

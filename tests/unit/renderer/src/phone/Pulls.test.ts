@@ -1,6 +1,7 @@
 // Pull Requests auf dem Handy gegen einen nachgestellten Rechner (remote-control/12).
 import { enableAutoUnmount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { setLanguage } from '@src/renderer/src/composables/use-i18n'
 import type { RemotePullView } from '@src/shared/remote/pulls'
 import { fakeComputer } from './fake-computer'
 import { click, narrow, open, pairedPage, settle } from './phone-page'
@@ -17,6 +18,7 @@ afterEach(() => {
   vi.useRealTimers()
   vi.unstubAllGlobals()
   localStorage.clear()
+  setLanguage('de')
 })
 
 const local: RemotePullView['view'] = {
@@ -88,6 +90,30 @@ describe('Liste', () => {
     expect(page.get('.synced').text()).toMatch(/minimap.*vor 5 Min.*shop.*Noch nicht abgeglichen/)
     expect(computer.reads.filter((path) => path.startsWith('/pull/'))).toEqual([])
   })
+
+  it.each([
+    ['de', 'unsavable', 'Datensatz beschädigt, nichts speicherbar'],
+    ['de', 'unread', 'Datensatz beschädigt, nichts speicherbar'],
+    ['de', 'newer-version', 'Datensatz zu neu, nichts speicherbar'],
+    ['en', 'unsavable', 'Record damaged, nothing can be saved'],
+    ['en', 'newer-version', 'Record too new, nothing can be saved']
+  ] as const)(
+    'nennt in Liste und Ansicht eine Akte, an der nichts speicherbar ist (%s, %s)',
+    async (language, damage, text) => {
+      const unpublished = language === 'de' ? 'Unveröffentlicht' : 'Unpublished'
+      const row = computer.addPull({ id: 'b', title: 'CSV', damage })
+      computer.pullViews.set('b', { row, view: local })
+      setLanguage(language)
+      const page = await pairedPage()
+      await click(page, language === 'de' ? 'Pull Requests' : 'Pull requests')
+      expect(page.get('.row-meta .bad').text()).toBe(text)
+      const meta = page.get('.row-meta').text()
+      if (damage === 'unsavable') expect(meta).toContain(unpublished)
+      else expect(meta).not.toContain(unpublished)
+      await open(page)
+      expect(page.get('.state .bad').text()).toBe(text)
+    }
+  )
 
   it('schreibt die Nummer wie die Plattform', async () => {
     const row = computer.addPull({ id: 'b', number: 12, platform: 'azure-devops', title: 'Azure' })

@@ -74,7 +74,8 @@ export function renameDesignText(
   if (hasConflictMarkers(text)) return { reason: 'conflicted' }
   const head = splitHead(text)
   if (!head || head.yaml.trim() === '') return { reason: 'invalid-format' }
-  const doc = readDesignHead(head.yaml)?.document
+  const read = readDesignHead(head.yaml)
+  const doc = read?.document
   if (!doc || !isMap(doc.contents)) return { reason: 'invalid-format' }
   // Der Kopf beginnt nach der ersten Zeile `---`.
   const start = text.indexOf('\n') + 1
@@ -82,7 +83,9 @@ export function renameDesignText(
   const yaml =
     isScalar(node) && node.range
       ? head.yaml.slice(0, node.range[0]) + scalarText(name) + head.yaml.slice(node.range[1])
-      : renamedDocument(doc, name, head.yaml)
+      : read.lossy
+        ? undefined
+        : renamedDocument(doc, name, head.yaml)
   if (yaml === undefined) return { reason: 'invalid-format' }
   return { text: text.slice(0, start) + yaml + text.slice(start + head.yaml.length) }
 }

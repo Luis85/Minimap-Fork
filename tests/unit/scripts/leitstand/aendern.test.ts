@@ -114,6 +114,11 @@ const cases: Case[] = [
     leaves: { packages: [{ review: { verdict: 'frei', commit: 'abc1234' }, delivered: 'abc1234' }] }
   },
   {
+    args: ['paket', 'bon', '--schnitt', 'ohne Ticket'],
+    says: 'Paket „bon“ angelegt: Eintrag für den Schnitt.',
+    leaves: { packages: [{ id: 'bon', cutNote: 'ohne Ticket' }] }
+  },
+  {
     args: ['befund', 'K1', '--titel', 'Bon fehlt', '--schwere', 'P1', '--wer', 'bau', '--zustand', 'in Arbeit'],
     says: 'Befund „K1“ angelegt: Titel, Schwere, zuständiger Fachbereich, Zustand.',
     leaves: { findings: [{ id: 'K1', title: 'Bon fehlt', severity: 'P1', owner: 'bau', state: 'in Arbeit' }] }

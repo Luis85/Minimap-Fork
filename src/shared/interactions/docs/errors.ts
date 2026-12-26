@@ -40,7 +40,7 @@ export const QUICK_ERRORS: Readonly<Record<QuickTypeName, readonly QuickError[]>
   grilling: [
     { path: '/content/steps', rule: 'too_few', when: 'no step' },
     { path: '/content/steps/<i>/id', rule: 'unique_ids', when: 'two steps share an id' },
-    { path: '/content/steps/<i>/id', rule: 'invalid_value', when: 'step id is a built-in object member' },
+    { path: '/content/steps/<i>/id', rule: 'invalid_value', when: 'step id is a built-in object member or prototype' },
     { path: '/content/steps/<i>/options/<i>/id', rule: 'unique_ids', when: 'two options of a step share an id' },
     { path: '/content/steps/<i>/recommendedId', rule: 'known_option', when: 'recommendation names no option' },
     { path: '/content/steps/<i>/when/step', rule: 'earlier_step', when: 'condition names itself or a later step' },

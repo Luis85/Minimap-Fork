@@ -1,11 +1,11 @@
 /** Ein Agent schlägt einen Autopiloten vor (workflows/78): Der Vorschlag wirkt nicht, und jeder Grund ist behebbar. */
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { holderOf } from '@src/shared/agent-api/caller'
 import { autopilotProposals as contract } from '@src/shared/contract/autopilot-proposals'
 import { buildDefinition } from '@src/shared/workflows/autopilots/form'
 import { MOST_PROPOSALS } from '@src/shared/workflows/autopilots/limits'
 import { done, workflow } from '@tests/support/autopilot-world'
-import { codex, elsewhere, gemini, HERE, onMoved, ours, proposalHarness, template } from './harness'
+import { codex, elsewhere, gemini, HERE, onMoved, OTHER, ours, proposalHarness, template } from './harness'
 
 const own = { name: 'Abnahme', template: 'pruefen' }
 const moved = { ticket: 'a.md', from: 'todo', to: 'done' }
@@ -55,6 +55,48 @@ describe('Lesen', () => {
     all.access.grant(holderOf(codex), HERE, 'control')
     expect(await all.answer('autopilots.list')).toMatchObject({ ok: true })
     expect(await all.propose(own)).toMatchObject({ ok: true })
+  })
+})
+
+describe('Das Fenster (owner, agenten-zugriff/43, E268)', () => {
+  it('liest die Ereignisse und alle Vorschläge seiner Umgebung, keiner davon own, keiner aus einer anderen', async () => {
+    const all = proposalHarness()
+    await all.proposed(own)
+    await all.proposed({ ...own, name: 'Zweite' }, gemini)
+    await all.proposed({ ...own, name: 'Fremd' }, elsewhere)
+    all.nameOf.mockClear()
+    expect(await all.asOwner('autopilots.events')).toHaveProperty('ok', true)
+    const { value } = (await all.asOwner('autopilots.list')) as { value: { proposals: object[]; templates: object[] } }
+    expect(value.templates).toMatchObject([{ id: 'pruefen' }])
+    expect(value.proposals).toHaveLength(2)
+    expect(value.proposals).toMatchObject([
+      { name: 'Abnahme', proposer: 'Codex', own: false },
+      { name: 'Zweite', proposer: 'Gemini', own: false }
+    ])
+    expect(await all.asOwner('autopilots.list', {}, OTHER)).toMatchObject({
+      ok: true,
+      value: { proposals: [{ name: 'Fremd', own: false }] }
+    })
+    expect(all.nameOf).not.toHaveBeenCalled()
+    expect(all.access.overview(HERE).requests).toEqual([])
+  })
+
+  it.each([
+    ['autopilots.propose', (_id: string) => own],
+    ['autopilots.propose', (id: string) => ({ ...own, proposal: id })],
+    ['autopilots.withdraw', (id: string) => ({ proposal: id })]
+  ])('%s ist no-access, ohne Vorschlag, Namen oder Nachricht', async (operation, input) => {
+    const all = proposalHarness()
+    const id = await all.proposed(own)
+    const before = await all.listed()
+    all.nameOf.mockClear()
+    all.page.send.mockClear()
+    const stored = vi.spyOn(all.workflows.proposals, 'change')
+    // Aus der anderen Umgebung wäre der Vorschlag sonst outside-scope.
+    for (const environment of [HERE, OTHER])
+      expect(await all.asOwner(operation, input(id), environment)).toEqual(refusal('no-access'))
+    expect(await all.listed()).toEqual(before)
+    for (const spy of [stored, all.nameOf, all.page.send, all.foreign.send]) expect(spy).not.toHaveBeenCalled()
   })
 })
 

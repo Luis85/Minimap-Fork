@@ -75,10 +75,15 @@ interface QuitFlowOptions {
   ask(decided: () => void): Promise<boolean>
   /** Das Beenden ist abgebrochen, vom Nutzer oder von Electron: Was er dafür zustimmte, gilt nicht mehr. */
   cancelled?(): void
-  /** Die Sitzung von Windows endet; gleich danach laufen die Schritte. */
+  /** Die Sitzung von Windows endet, oder `end` überholt eine offene Rückfrage; gleich danach laufen die Schritte. */
   sessionEnds?(): void
   /** Nichts zu fragen: keine Umgebung offen, kein Stoppen im Gang. Dann hält nichts das Beenden an. */
   quiet(): boolean
+  /**
+   * Nur im Kern ohne Fenster (agenten-zugriff/32): `true`, wenn er dieses Beenden übernimmt. Dann hält der Ablauf es an,
+   * fragt nicht und bleibt `idle`. `quiet`: ob es sonst ohne Rückfrage durchginge.
+   */
+  takes?(quiet: boolean): boolean
   /** Die Schritte nach der Rückfrage, erst bei `will-quit` gefragt (`Lifecycle.quitSteps`). */
   steps(): readonly QuitStep[]
   log: Pick<Logger, 'error' | 'info'>
@@ -90,11 +95,20 @@ interface QuitFlowOptions {
 
 interface QuitFlow {
   /**
-   * Verlangt das Beenden, etwa nach dem letzten Fenster. Die Rückfrage kommt trotzdem. Endet sie ohne Beenden
+   * Verlangt das Beenden, etwa nach dem letzten Fenster oder aus dem Tray. Die Rückfrage kommt trotzdem, auch im Kern
+   * ohne Fenster (`takes` gilt hier nicht: Der Nutzer hat es in der App verlangt). Endet sie ohne Beenden
    * („Abbrechen“, oder Electron bricht nach dem Beschluss ab), ruft der Ablauf `cancelled` einmal (erweiterungen/12:
    * ein vorgemerkter Neustart gilt dann nicht mehr).
    */
   readonly request: (cancelled?: () => void) => void
+  /**
+   * Beendet die App ohne Rückfrage, auch über eine offene hinweg, mit allen Schritten. Nur für den Kern ohne Fenster
+   * (`serve-core.ts`): Er hat vorher selbst geprüft, was ihn hält, oder der Nutzer beendet ihn trotzdem. Bricht Electron
+   * das Ende ab, ruft der Ablauf `cancelled` einmal, wie bei `request`.
+   */
+  readonly end: (cancelled?: () => void) => void
+  /** Die Rückfrage ist offen: Jemand verlangte das Beenden in der App und wartet auf sie. */
+  readonly isAsking: () => boolean
   /** Die Rückfrage ist durch: Ein Fenster, das jetzt zugeht, fragt nicht mehr selbst. */
   readonly isQuitting: () => boolean
 }
@@ -155,6 +169,8 @@ export function quitFlow(app: QuitApp, options: QuitFlowOptions): QuitFlow {
   let decided = false
   /** Läuft, solange der Beschluss auf `will-quit` wartet. */
   let deadline: ReturnType<typeof setTimeout> | undefined
+  /** Dieses `before-quit` kommt von `request`. */
+  let requested = false
   /** Wer das Beenden verlangte und vom Abbruch erfahren will. */
   let requesters: (() => void)[] = []
 
@@ -230,8 +246,15 @@ export function quitFlow(app: QuitApp, options: QuitFlowOptions): QuitFlow {
 
   app.on('before-quit', (event) => {
     if (phase !== 'idle' && phase !== 'asking') return
-    // Nichts offen: durchlassen, ohne Rückfrage.
-    if (phase === 'idle' && quiet()) return allow()
+    if (phase === 'idle') {
+      const nothingOpen = quiet()
+      if (!requested && options.takes?.(nothingOpen)) {
+        event.preventDefault()
+        return cancel()
+      }
+      // Nichts offen: durchlassen, ohne Rückfrage.
+      if (nothingOpen) return allow()
+    }
     // Electron wartet nicht. Der Ablauf beendet die App danach selbst noch einmal.
     event.preventDefault()
     if (phase === 'asking') again ||= !decided
@@ -250,7 +273,7 @@ export function quitFlow(app: QuitApp, options: QuitFlowOptions): QuitFlow {
   app.on('query-session-end', (event) => {
     if (phase === 'done' || (phase === 'idle' && quiet())) return
     event.preventDefault()
-    if (phase === 'idle') question()
+    if (phase === 'idle' && !options.takes?.(false)) question()
   })
 
   // Die Sitzung endet, ob die App will oder nicht: ohne Rückfrage sofort die Schritte.
@@ -263,8 +286,23 @@ export function quitFlow(app: QuitApp, options: QuitFlowOptions): QuitFlow {
   return {
     request(cancelled) {
       if (cancelled) requesters.push(cancelled)
+      requested = true
+      try {
+        quit()
+      } finally {
+        requested = false
+      }
+    },
+    end(cancelled) {
+      if (cancelled) requesters.push(cancelled)
+      if (phase !== 'idle' && phase !== 'asking') return
+      // Was die offene Rückfrage schon angefangen hat (eine Sandbox zieht um), bricht ab; ihre Antwort gilt nicht mehr.
+      if (phase === 'asking') options.sessionEnds?.()
+      // Schon beschlossen, bevor Electron `before-quit` meldet: Dieses Beenden kommt vom Kern selbst (`takes`).
+      allow()
       quit()
     },
+    isAsking: () => phase === 'asking',
     isQuitting: () => phase !== 'idle' && phase !== 'asking'
   }
 }

@@ -22,6 +22,7 @@ export const agentReasons: Readonly<Record<KernelReason | keyof typeof COMMON_RE
   'extension-off': 'Erweiterung aus',
   'api-version-mismatch': 'Fassung passt nicht',
   'reply-too-large': 'Antwort zu groß',
+  'too-many-streams': 'zu viele offene Ströme',
   'operation-failed': 'fehlgeschlagen',
   'no-window': 'kein Fenster',
   'window-hidden': 'Fenster verborgen',
@@ -48,6 +49,12 @@ export const agentReasons: Readonly<Record<KernelReason | keyof typeof COMMON_RE
   'proposal-too-large': 'Vorschlag zu groß',
   'not-own': 'fremder Vorschlag',
   unavailable: 'nicht verfügbar',
+  'board-unavailable': 'Board nicht lesbar',
+  'column-refused': 'Spalte nicht möglich',
+  'in-triage': 'Ticket noch ungeklärt',
+  'ticket-closed': 'Ticket abgeschlossen',
+  'feature-sunset': 'Feature eingestellt',
+  'write-failed': 'nicht gespeichert',
   'not-found': 'nicht gefunden',
   'revision-changed': 'Konflikt'
 }

@@ -29,6 +29,7 @@ import { usePluginRegisterStore } from '../stores/plugin-register'
 import { usePluginFailuresStore } from '../stores/plugin-failures'
 import { useSettingsStore } from '../stores/settings'
 import { useUserExtensionsStore } from '../stores/user-extensions'
+import { useWindowReloadStore } from '../stores/window-reload'
 import { currentLanguage } from './use-i18n'
 import { usePluginStates } from './use-plugin-states'
 
@@ -46,7 +47,7 @@ interface ExtensionList {
   setting(id: string, key: string, value: boolean | string | number): void
   /** „Vertrauen…“: stellt die Vertrauensfrage für den Ordner (erweiterungen/11). */
   trust(): void
-  /** „Vertrauen zurücknehmen“: Die Erweiterungen des Ordners hören auf. */
+  /** „Vertrauen zurücknehmen“: fragt nach Ungespeichertem und lädt das Fenster neu (erweiterungen/96). */
   revokeTrust(): Promise<void>
   /** Abgesicherter Start (erweiterungen/12, Q23): Von Nutzern läuft nichts. */
   safeMode: ComputedRef<boolean>
@@ -54,6 +55,8 @@ interface ExtensionList {
   restart(): void
   /** „Neu laden“ im Entwicklermodus (erweiterungen/13): Liste neu, das Bündel lädt beim nächsten Gebrauch frisch. */
   reload(id: string): void
+  /** „Fenster neu laden“ an einer, die aus ist, deren Code dieses Fenster aber geladen hat (erweiterungen/96). */
+  reloadWindow(): void
 }
 
 export function useExtensionList(): ExtensionList {
@@ -94,6 +97,7 @@ export function useExtensionList(): ExtensionList {
     revokeTrust: () => trusts.revoke(),
     safeMode: computed(() => users.safeMode),
     restart: () => void users.restart(false),
-    reload: (id) => void users.reload(id)
+    reload: (id) => void users.reload(id),
+    reloadWindow: () => void useWindowReloadStore().reload()
   }
 }

@@ -21,6 +21,7 @@ import {
   type ExtensionOrigin
 } from '../../extensions/extension-view'
 import ExtensionRow from './ExtensionRow.vue'
+import ExtensionTrustButton from './ExtensionTrustButton.vue'
 import FixedExtensions from './FixedExtensions.vue'
 
 const props = defineProps<{
@@ -37,6 +38,7 @@ const emit = defineEmits<{
   toggle: [id: string, on: boolean]
   setting: [id: string, key: string, value: boolean | string | number]
   reload: [id: string]
+  reloadWindow: []
   trust: []
   revokeTrust: []
   restart: []
@@ -84,22 +86,16 @@ watch(
 
 const failed = computed(() => failedCount(props.entries.filter((entry) => !entry.fixed)))
 const untrusted = computed(() => awaitingTrust(props.entries).length > 0)
-/** Der Knopf im Kopf des Abschnitts „Aus diesem Ordner“ (Ticket 11): Vertrauen erfragen oder zurücknehmen. */
-const folderTrust = (origin: ExtensionOrigin, count: number): 'trust' | 'revokeTrust' | undefined => {
-  if (origin !== 'folder' || props.safeMode || !count) return undefined
-  return untrusted.value ? 'trust' : 'revokeTrust'
-}
-const TRUST_BUTTONS = {
-  trust: { class: 'button', popup: 'dialog', press: () => emit('trust') },
-  revokeTrust: { class: 'button quiet', popup: undefined, press: () => emit('revokeTrust') }
-} as const
+/** Der Knopf im Kopf des Abschnitts „Aus diesem Ordner“ (Ticket 11), im abgesicherten Start keiner. */
+const hasTrust = (origin: ExtensionOrigin, count: number): boolean =>
+  origin === 'folder' && !props.safeMode && count > 0
 const sections = computed(() =>
   (props.origins ?? EXTENSION_ORIGINS).map((origin) => {
     const all = ofOrigin(props.entries, origin)
     const entries = all.filter((entry) => !entry.fixed)
     // Nach der Kennung, auch eine fehlgeschlagene: Sie behält ihren Platz in der Gruppe.
     const fixed = all.filter((entry) => entry.fixed).toSorted((a, b) => a.id.localeCompare(b.id))
-    return { origin, entries, fixed, trust: folderTrust(origin, entries.length) }
+    return { origin, entries, fixed, trust: hasTrust(origin, entries.length) }
   })
 )
 </script>
@@ -119,15 +115,12 @@ const sections = computed(() =>
     >
       <div class="section-head">
         <h3 :id="`${headingId}-${origin}`">{{ t.origins[origin] }}</h3>
-        <button
+        <ExtensionTrustButton
           v-if="trust"
-          type="button"
-          :class="TRUST_BUTTONS[trust].class"
-          :aria-haspopup="TRUST_BUTTONS[trust].popup"
-          @click="TRUST_BUTTONS[trust].press()"
-        >
-          {{ t[trust] }}
-        </button>
+          :untrusted="untrusted"
+          @trust="emit('trust')"
+          @revoke-trust="emit('revokeTrust')"
+        />
       </div>
       <ul v-if="list.length" class="switch-list">
         <ExtensionRow
@@ -139,6 +132,7 @@ const sections = computed(() =>
           @toggle="(on) => emit('toggle', entry.id, on)"
           @setting="(key, value) => emit('setting', entry.id, key, value)"
           @reload="emit('reload', entry.id)"
+          @reload-window="emit('reloadWindow')"
         />
       </ul>
       <p v-else-if="!fixed.length" class="settings-empty">{{ t.none }}</p>

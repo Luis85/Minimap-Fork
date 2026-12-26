@@ -30,7 +30,7 @@ import {
   type AccessVerdict,
   type GrantLevel
 } from '../../shared/agent-api/access'
-import { holderFromKey, holderOf, sameHolder, type AccessHolder } from '../../shared/agent-api/caller'
+import { holderFromKey, holderKey, holderOf, sameHolder, type AccessHolder } from '../../shared/agent-api/caller'
 import * as v from 'valibot'
 import type { AccessOverview } from '../../shared/agent-api/access-overview'
 import type { AbsolutePath } from '../../shared/brands'
@@ -183,9 +183,10 @@ export function createAccessRegister(parts: AccessRegisterParts) {
       return
     }
     slot.preGrantRevoked = true
-    parts.writePreGrant?.(slot.environment, holder, undefined)
     end(slot, 'revoked', preGranted.level)
     if (fromGrant && covers(fromGrant.level, preGranted.level)) slot.ended = fromGrant
+    // Zuletzt: Das Schreiben sagt die Änderung gleich weiter, und ein Strom soll dann schon das Ende finden (STROM-3).
+    parts.writePreGrant?.(slot.environment, holder, undefined)
   }
 
   /**
@@ -227,6 +228,16 @@ export function createAccessRegister(parts: AccessRegisterParts) {
       return verdict.reason === 'no-access' ? { reason: 'access-pending', askable: false } : verdict
     },
 
+    /**
+     * Gilt der Zugriff eines laufenden Stroms noch (agenten-zugriff/38)? Dieselbe Entscheidung wie `check`, ohne jede
+     * Wirkung: keine Anfrage, kein Ende, kein Ereignis. Darum darf auch ein Zuhörer von `onChange` hier fragen. Eine
+     * offene Anfrage zählt nicht mit: Sie erklärt nicht, warum der Zugriff endete.
+     */
+    peek(question: AccessCheck): AccessVerdict {
+      const settled = records().filter(({ state }) => state !== 'pending')
+      return accessFor({ ...question, records: settled, now: now(), platform })
+    },
+
     /** „Erteilen“: die Stufe für die Frist; eine offene Anfrage, die sie deckt, ist damit erledigt. */
     grant(
       holder: AccessHolder,
@@ -246,6 +257,27 @@ export function createAccessRegister(parts: AccessRegisterParts) {
       slot.pending = undefined
       events.publish('access.granted', { environment, holder, level, duration })
       changed()
+    },
+
+    /**
+     * Was dagegen spricht, dass `minimap token` die Stufe erteilt (E262, E270), oder `undefined`; ändert nichts. Eine
+     * offene Anfrage bis zu dieser Stufe erfüllt `grant`. „Aus“ zählt nur, wenn es in der Einstellung steht: Ohne Eintrag
+     * hat ein Client auch nichts, doch das hat niemand entschieden. Danach gleich `grant` rufen, ohne `await` dazwischen.
+     */
+    grantBlockedBy(
+      holder: AccessHolder,
+      environment: AbsolutePath,
+      level: GrantLevel
+    ): 'access-higher' | 'access-off' | 'request-higher' | undefined {
+      const slot = findSlot(holder, environment)
+      if (slot) expireIfDue(slot)
+      const held = [slot?.grant, preGrantOf(holder, environment)]
+      if (held.some((one) => one && !covers(level, one.level))) return 'access-higher'
+      const off = Object.entries(parts.preGranted()).some(
+        ([folder, byHolder]) => sameFolder(folder, environment, platform) && byHolder[holderKey(holder)] === 'off'
+      )
+      if (off) return 'access-off'
+      return slot?.pending && !covers(level, slot.pending) ? 'request-higher' : undefined
     },
 
     /** „Ablehnen“: Die offene Anfrage endet; bis zum nächsten Erteilen fragt das Register dafür nicht neu an. */

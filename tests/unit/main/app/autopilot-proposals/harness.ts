@@ -2,6 +2,8 @@
  * Die Vorschläge der Agenten (workflows/78) vom Tor bis zum Fenster: das echte Tor mit dem echten Dienst über Dateien
  * und App-Daten im Speicher, die Route eines Fensters und ein Laufmonitor derselben Umgebung.
  */
+import { noBoard } from '@tests/fakes/agent-board'
+import { noCatalog } from '@tests/fakes/agent-catalog'
 import { freeTickets } from '@tests/fakes/ticket-claims'
 import { vi } from 'vitest'
 import { agentApiHandlers, createAccessRegister, createAgentApiGate } from '@src/main/agent-api'
@@ -9,7 +11,13 @@ import { routeAutopilotProposals } from '@src/main/ipc/routes/autopilot-proposal
 import type { AutopilotProposals } from '@src/main/ports/autopilot-proposals'
 import type { Connection } from '@src/main/ports/connection'
 import { createRunMonitor, createWorkflowLibrary } from '@src/main/workflows'
-import { agentIdSchema, clientIdSchema, holderKey, type AccessHolder, type Caller } from '@src/shared/agent-api/caller'
+import {
+  agentIdSchema,
+  clientIdSchema,
+  holderKey,
+  type AccessHolder,
+  type HeldCaller
+} from '@src/shared/agent-api/caller'
 import { KERNEL_OPERATIONS } from '@src/shared/agent-api/kernel-operations'
 import { absolutePath } from '@src/shared/brands'
 import { autopilotProposals as contract } from '@src/shared/contract/autopilot-proposals'
@@ -19,6 +27,7 @@ import { targets } from '@src/shared/provider-settings'
 import type { AutopilotTemplate } from '@src/shared/workflows/autopilot-template'
 import type { WorkflowDefinition } from '@src/shared/workflows/model'
 import { fakePage } from '@tests/fakes/connection'
+import { windowlessCore } from '@tests/fakes/core-status'
 import { noEcsModel } from '@tests/fakes/ecs-model'
 import { memoryJournal } from '@tests/fakes/event-journal'
 import { recordingEvents } from '@tests/fakes/event-sink'
@@ -33,10 +42,10 @@ import * as v from 'valibot'
 export const HERE = absolutePath('/projekt')
 export const OTHER = absolutePath('/anderes')
 const client = (id: string) => v.parse(clientIdSchema, id)
-export const codex: Caller = { kind: 'external', client: client('codex'), connection: 'a', environment: HERE }
-export const gemini: Caller = { ...codex, client: client('gemini') }
-export const elsewhere: Caller = { ...codex, environment: OTHER }
-export const ours: Caller = { kind: 'minimap-agent', agentId: v.parse(agentIdSchema, 'minimap'), environment: HERE }
+export const codex: HeldCaller = { kind: 'external', client: client('codex'), connection: 'a', environment: HERE }
+export const gemini: HeldCaller = { ...codex, client: client('gemini') }
+export const elsewhere: HeldCaller = { ...codex, environment: OTHER }
+export const ours: HeldCaller = { kind: 'minimap-agent', agentId: v.parse(agentIdSchema, 'minimap'), environment: HERE }
 
 export const onMoved = { trigger: { kind: 'event', event: 'ticket.moved', where: { to: 'done' } } }
 export const template: AutopilotTemplate = { id: 'pruefen', name: 'Prüfen', definition: workflow('Prüfen', onMoved) }
@@ -89,7 +98,7 @@ export function proposalHarness({
     platform: 'posix',
     preGranted: () => ({ [HERE]: granted, [OTHER]: granted })
   })
-  const nameOf = (holder: AccessHolder) => names[holderKey(holder)] ?? '?'
+  const nameOf = vi.fn((holder: AccessHolder) => names[holderKey(holder)] ?? '?')
   const gate = createAgentApiGate({
     operations: KERNEL_OPERATIONS,
     handlers: agentApiHandlers({
@@ -97,16 +106,22 @@ export function proposalHarness({
       views: fakeViewWindows().views,
       capture: fakeWindowCapture().capture,
       ecsModel: noEcsModel,
+      core: windowlessCore(),
+      board: noBoard,
+      catalog: noCatalog,
       autopilots: { proposals: () => service, nameOf },
       words: () => ({ page: de.sidebar.pageContext, status: de.status })
     }),
     access
   })
-  const answer = (operation: string, input: unknown = {}, caller: Caller = codex) =>
+  const answer = (operation: string, input: unknown = {}, caller: HeldCaller = codex) =>
     gate.answer({ operation, caller, input })
-  const propose = (input: object, caller?: Caller) => answer('autopilots.propose', input, caller)
+  /** Derselbe Aufruf aus einem Fenster von `environment`. */
+  const asOwner = (operation: string, input: unknown = {}, environment = HERE) =>
+    gate.forWindow.answer({ operation, caller: { kind: 'owner', environment }, input })
+  const propose = (input: object, caller?: HeldCaller) => answer('autopilots.propose', input, caller)
   /** Schlägt vor und gibt die Kennung; ein Grund lässt den Test scheitern. */
-  async function proposed(input: object, caller?: Caller): Promise<string> {
+  async function proposed(input: object, caller?: HeldCaller): Promise<string> {
     const made = (await propose(input, caller)) as { value?: { proposal: string }; reason?: string }
     if (!made.value) throw new Error(made.reason)
     return made.value.proposal
@@ -150,5 +165,5 @@ export function proposalHarness({
     return 'reason' in read ? read : (read.value?.entries ?? [])
   }
   const world = { workflows, files, library, page, foreign, route, access, gate, monitor }
-  return { ...world, answer, propose, proposed, listed, publish, deliver, runs, activations }
+  return { ...world, answer, asOwner, nameOf, propose, proposed, listed, publish, deliver, runs, activations }
 }

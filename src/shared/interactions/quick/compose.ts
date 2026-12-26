@@ -7,7 +7,7 @@
  */
 import * as v from 'valibot'
 import { isRecord } from '../../util/as-object'
-import { filledText } from '../ids'
+import { filledText, isPlainKey } from '../ids'
 import { breach, type Refusal } from '../reasons'
 import {
   answerPathProblem,
@@ -140,6 +140,15 @@ const placeProblem =
   ({ leaf, data, path }: ReturnType<typeof placesOf>[number]) =>
     leaf ? (leafProblem(leaf, path) ?? limitProblem(nodes, leaf, path)) : data && dataNodeProblem(data, path)
 
+/**
+ * Die Regel nur für eine neue Fassung (83): Die Kennung eines Blatts taugt als Schlüssel seines Werts. Knoten, Schritte
+ * und Datenknoten tragen keinen Wert. Ein schon gespeichertes Formular bleibt ohne sie lesbar und ausfüllbar.
+ */
+function leafKeyProblem({ children }: ComposeContent): Refusal<'invalid_input'> | undefined {
+  const unfit = placesOf(children).find(({ id, leaf }) => leaf && !isPlainKey(id))
+  return unfit && breach(`${unfit.path}/id`, 'invalid_value')
+}
+
 export const composeType: QuickType<'compose', ComposeContent> = {
   type: 'compose',
   content: composeContent,
@@ -151,6 +160,7 @@ export const composeType: QuickType<'compose', ComposeContent> = {
     if (counted) return counted
     return places.map(placeProblem(children)).find((problem) => problem !== undefined)
   },
+  newRules: leafKeyProblem,
   title: (content) => content.title,
   checkAnswer(content, payload, base) {
     const problem = answerPathProblem(content.children, payload, base)
