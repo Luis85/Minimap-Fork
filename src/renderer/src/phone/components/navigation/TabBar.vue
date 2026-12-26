@@ -3,18 +3,14 @@
 import { computed } from 'vue'
 import { GitPullRequest, MessageCircle, Settings } from '@lucide/vue'
 import { statusCountWord } from '../../../sessions/status'
-import { useConnection } from '../../composables/use-connection'
-import { usePhone } from '../../composables/use-phone'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { tabs, type Tab } from '../../route'
 
-const props = defineProps<{ waiting: { chats: number; pulls: number } }>()
-const { navigation } = usePhone()
-const { route, go } = navigation
-const { device } = useConnection()
+const props = defineProps<{ tab: Tab; waiting: { chats: number; pulls: number }; pulls: boolean }>()
+defineEmits<{ select: [tab: Tab] }>()
 const t = useRemoteText()
 const waitingAt = (item: Tab): number => (item === 'device' ? 0 : props.waiting[item])
-const shown = computed(() => tabs.filter((item) => item !== 'pulls' || device.value.pulls))
+const shown = computed(() => tabs.filter((item) => item !== 'pulls' || props.pulls))
 </script>
 
 <template>
@@ -24,8 +20,8 @@ const shown = computed(() => tabs.filter((item) => item !== 'pulls' || device.va
         v-for="item in shown"
         :key="item"
         type="button"
-        :aria-current="route.tab === item ? 'page' : undefined"
-        @click="go({ tab: item })"
+        :aria-current="tab === item ? 'page' : undefined"
+        @click="$emit('select', item)"
       >
         <Settings v-if="item === 'device'" :size="20" :stroke-width="1.5" aria-hidden="true" />
         <MessageCircle v-else-if="item === 'chats'" :size="20" :stroke-width="1.5" aria-hidden="true" />

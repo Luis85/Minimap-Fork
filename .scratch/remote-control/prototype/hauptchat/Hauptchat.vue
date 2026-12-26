@@ -2,7 +2,7 @@
 /** Der Clickdummy: je Zustand das Fenster am Rechner oder das Handy, beide mit demselben Hauptchat. */
 import { computed, ref } from 'vue'
 import { useClickdummy } from '@clickdummy/kit'
-import '@src/renderer/src/phone/phone.css'
+import '../handyseite.css'
 import { branchChat, branched, chat, many } from './daten'
 import Handy from './Handy.vue'
 import Rechner from './Rechner.vue'

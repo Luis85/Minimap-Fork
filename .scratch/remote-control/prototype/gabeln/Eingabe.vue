@@ -5,8 +5,8 @@
  */
 import { ref } from 'vue'
 import { ShieldCheck, Split } from '@lucide/vue'
-import ComposerChoice from '@src/renderer/src/phone/docks/ComposerChoice.vue'
-import PhoneComposer from '@src/renderer/src/phone/docks/PhoneComposer.vue'
+import ComposerChoice from '@src/renderer/src/phone/components/composer/ComposerChoice.vue'
+import PhoneComposer from '@src/renderer/src/phone/components/composer/PhoneComposer.vue'
 
 const slots = defineSlots<{ ab?(): unknown }>()
 const props = defineProps<{ hinweis: string; laeuft?: boolean; nur?: boolean; ohne?: boolean }>()

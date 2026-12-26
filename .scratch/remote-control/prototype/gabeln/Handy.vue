@@ -2,7 +2,7 @@
 /** Der Clickdummy: die Handyseite mit einer Ansicht für Chats und Sessions, der Mindmap und dem Weg zum Pull Request. */
 import { computed, ref, watch } from 'vue'
 import { useClickdummy } from '@clickdummy/kit'
-import '@src/renderer/src/phone/phone.css'
+import '../handyseite.css'
 import { beispiel, gespraeche, viele } from './baum'
 import Chat from './Chat.vue'
 import Liste from './Liste.vue'

@@ -1,10 +1,10 @@
 <script setup lang="ts">
 /** Der untere Rand der Startseite: eine Idee beschreiben, mit Projekt und Modell. Sie bekommt immer einen eigenen Worktree. */
 import { computed } from 'vue'
-import PhoneComposer from '@src/renderer/src/phone/docks/PhoneComposer.vue'
-import EffortOption from '@src/renderer/src/phone/views/EffortOption.vue'
-import ModelOption from '@src/renderer/src/phone/views/ModelOption.vue'
-import StartPlace from '@src/renderer/src/phone/views/StartPlace.vue'
+import PhoneComposer from '@src/renderer/src/phone/components/composer/PhoneComposer.vue'
+import EffortOption from '@src/renderer/src/phone/components/start/EffortOption.vue'
+import ModelOption from '@src/renderer/src/phone/components/start/ModelOption.vue'
+import StartPlace from '@src/renderer/src/phone/components/start/StartPlace.vue'
 import { useAuswahl } from './angebot'
 import { useRemote } from './steuerung'
 

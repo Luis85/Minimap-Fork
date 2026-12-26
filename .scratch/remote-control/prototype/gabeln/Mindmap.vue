@@ -5,8 +5,8 @@
  */
 import { computed, onMounted, ref, useTemplateRef } from 'vue'
 import { Check, GitPullRequest, Merge } from '@lucide/vue'
-import PhoneComposer from '@src/renderer/src/phone/docks/PhoneComposer.vue'
-import ViewHeader from '@src/renderer/src/phone/views/ViewHeader.vue'
+import PhoneComposer from '@src/renderer/src/phone/components/composer/PhoneComposer.vue'
+import ViewHeader from '@src/renderer/src/phone/components/frame/ScreenHeader.vue'
 import { sessionStatusWord, statusClass } from '@src/renderer/src/sessions/status'
 import { kern, type Gespraeche } from './baum'
 import { BREITE, HOEHE, karte } from './karte'

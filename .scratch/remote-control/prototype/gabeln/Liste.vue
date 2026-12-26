@@ -2,7 +2,7 @@
 /** Kein Chat offen: die Sessions. Ein Gespräch mit Zweigen ist eine Zeile; sie nennt, welcher Zweig dich braucht. */
 import { computed } from 'vue'
 import { Network } from '@lucide/vue'
-import ViewHeader from '@src/renderer/src/phone/views/ViewHeader.vue'
+import ViewHeader from '@src/renderer/src/phone/components/frame/ScreenHeader.vue'
 import AppIcon from '@src/renderer/src/components/ui/AppIcon.vue'
 import { sessionStatusWord, statusClass } from '@src/renderer/src/sessions/status'
 import type { Gespraeche } from './baum'

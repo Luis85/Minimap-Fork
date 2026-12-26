@@ -8,6 +8,7 @@ import DisconnectedBanner from './components/navigation/DisconnectedBanner.vue'
 import TabBar from './components/navigation/TabBar.vue'
 import PairingView from './components/pairing/PairingView.vue'
 import ListStart from './components/start/ListStart.vue'
+import { useConnection } from './composables/use-connection'
 import { providePhone } from './composables/use-phone'
 import { useViews } from './composables/use-views'
 
@@ -15,7 +16,9 @@ const frame = useTemplateRef('frame')
 const { phone, wide, detail, locked, banner, notice, waiting } = providePhone(
   computed(() => frame.value?.panes ?? null)
 )
+const { route, go } = phone.navigation
 const { list, detail: open } = useViews(phone)
+const { device } = useConnection()
 </script>
 
 <template>
@@ -33,6 +36,8 @@ const { list, detail: open } = useViews(phone)
       </ScreenView>
     </template>
     <template #view><component :is="open.view" v-if="open" :key="open.key" /></template>
-    <template #navigation><TabBar :waiting="waiting" /></template>
+    <template #navigation>
+      <TabBar :tab="route.tab" :waiting="waiting" :pulls="device.pulls" @select="go({ tab: $event })" />
+    </template>
   </PhoneFrame>
 </template>

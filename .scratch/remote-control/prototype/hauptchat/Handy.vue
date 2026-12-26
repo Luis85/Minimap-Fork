@@ -2,9 +2,9 @@
 /** Das Handy: der Kopf des Hauptchats nennt die Abzweigungen, der einer abgezweigten Session führt zurück. */
 import { ref } from 'vue'
 import AppIcon from '@src/renderer/src/components/ui/AppIcon.vue'
-import ComposeDock from '@src/renderer/src/phone/docks/ComposeDock.vue'
-import TabBar from '@src/renderer/src/phone/views/TabBar.vue'
-import ViewHeader from '@src/renderer/src/phone/views/ViewHeader.vue'
+import ComposeDock from '@src/renderer/src/phone/components/sessions/ComposeDock.vue'
+import TabBar from '@src/renderer/src/phone/components/navigation/TabBar.vue'
+import ViewHeader from '@src/renderer/src/phone/components/frame/ScreenHeader.vue'
 import { sessionStatusWord, statusClass } from '@src/renderer/src/sessions/status'
 import Abzweigungen from './Abzweigungen.vue'
 import type { Branched } from './daten'

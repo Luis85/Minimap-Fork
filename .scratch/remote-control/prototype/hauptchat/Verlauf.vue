@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** Der Verlauf mit den echten Nachrichten der Handyseite; in Variante B steht jede Abzweigung dort, wo sie entstand. */
-import ChatMessage from '@src/renderer/src/phone/views/ChatMessage.vue'
+import ChatMessage from '@src/renderer/src/phone/components/chat/ChatMessage.vue'
 import AppIcon from '@src/renderer/src/components/ui/AppIcon.vue'
 import { sessionStatusWord, statusClass } from '@src/renderer/src/sessions/status'
 import type { Branched } from './daten'

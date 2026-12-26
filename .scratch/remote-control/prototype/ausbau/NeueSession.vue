@@ -1,9 +1,9 @@
 <script setup lang="ts">
 /** Ein neuer Chat, noch leer, wie auf der gebauten Handyseite; auch als Fortsetzung einer Session, die nur lesbar ist. */
 import { computed, reactive, ref } from 'vue'
-import StartDock from '@src/renderer/src/phone/docks/StartDock.vue'
-import StartOptions from '@src/renderer/src/phone/views/StartOptions.vue'
-import StartPlace from '@src/renderer/src/phone/views/StartPlace.vue'
+import StartDock from '@src/renderer/src/phone/components/start/StartDock.vue'
+import StartOptions from '@src/renderer/src/phone/components/start/StartOptions.vue'
+import StartPlace from '@src/renderer/src/phone/components/start/StartPlace.vue'
 import { useMessages } from '@src/renderer/src/composables/use-i18n'
 import { useAuswahl } from './angebot'
 import Kopf from './Kopf.vue'

@@ -7,7 +7,7 @@ import { useClickdummy } from '@clickdummy/kit'
 import { manyPullRequests, manySessions, pullRequests, sessions as sampleSessions } from './daten'
 import { createIdeas, sampleIdeas } from './ideen'
 import type { RemotePr, RemoteSession } from './modell'
-import type { StartChoice } from '@src/renderer/src/phone/start-choice'
+import type { StartChoice } from '@src/renderer/src/phone/start/start-choice'
 import { m } from '@src/renderer/src/composables/use-i18n'
 import { texte } from './texte'
 

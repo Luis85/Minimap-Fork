@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** Eine Idee im Gespräch: der Verlauf mit einer Frage nach der anderen, daneben der Entwurf, der mit jeder Antwort wächst. */
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
-import PhoneComposer from '@src/renderer/src/phone/docks/PhoneComposer.vue'
+import PhoneComposer from '@src/renderer/src/phone/components/composer/PhoneComposer.vue'
 import ReadingRow from '@src/renderer/src/components/sessions/ReadingRow.vue'
 import { useReadingHistory } from '@src/renderer/src/composables/use-reading-history'
 import { groupHistory } from '@src/renderer/src/sessions/reading'

@@ -1,6 +1,6 @@
 /** Was der Rechner zum Start anbietet (erfunden), und die Auswahl dazu über die echte Regel der Handyseite. */
 import { computed, ref } from 'vue'
-import { chosen, type StartChoice } from '@src/renderer/src/phone/start-choice'
+import { chosen, type StartChoice } from '@src/renderer/src/phone/start/start-choice'
 import type { RemoteOffer } from '@src/shared/remote'
 import { useRemote } from './steuerung'
 
