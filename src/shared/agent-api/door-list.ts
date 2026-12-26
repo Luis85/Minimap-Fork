@@ -7,6 +7,9 @@
  *   Liste des Fragenden, antwortet sie, sobald ihre Liste davon abweicht, spätestens nach `LIST_WAIT_MS`.
  * - **Antwort:** die Hülle mit `{ operations: [<kennung>, …], instructions? }`; `instructions` ist, was der Server
  *   `minimap` in seiner Anweisung sagt (agenten-zugriff/26, ab 1.3).
+ * - **Ordner:** `minimap serve --folder` fragt mit `list: { folders }` einen Kern, der schon läuft, welche davon offen
+ *   sind (agenten-zugriff/47). Die Antwort nennt sie zusätzlich in `open`, nie einen Ordner, den die Frage nicht nennt.
+ *   Eine ältere App übergeht das Feld.
  * - Eine App vor 1.2 kennt die Frage nicht und antwortet `invalid-input`.
  * - Ohne Liste gilt für `tools/list` und die Hilfe der CLI der eigene Katalog ganz, denn beide können keinen Grund
  *   nennen. `search-catalog` nennt den Grund (agenten-zugriff/41).
@@ -21,12 +24,26 @@ import type { DoorReply } from './door-frames'
 export const LIST_WAIT_MS = 5 * 60_000
 
 const offeredSchema = v.object({ operations: v.array(v.string()), instructions: v.optional(v.string()) })
+const openSchema = v.object({ open: v.array(v.string()) })
 
 /** Der Rahmen der Frage; mit `known` wartet die App auf eine Änderung. */
 export const doorListRequest = (
   tokens: { agent?: string | undefined; client?: string | undefined },
   known?: readonly string[]
 ): object => ({ apiVersion: AGENT_API_VERSION, list: known ? { known } : {}, tokens })
+
+/** Der Rahmen der Frage, welche dieser Ordner offen sind; ohne Token. */
+export const doorFoldersRequest = (folders: readonly string[]): object => ({
+  apiVersion: AGENT_API_VERSION,
+  list: { folders },
+  tokens: {}
+})
+
+/** Die offenen unter den gefragten Ordnern; keiner, wenn die App es nicht sagt. */
+export function openFoldersIn(reply: DoorReply): readonly string[] {
+  const read = v.safeParse(openSchema, reply.ok ? reply.result : undefined)
+  return read.success ? read.output.open : []
+}
 
 /** Die Kennungen der Operationen, die der Aufrufer sieht, oder warum es keine Liste gibt. */
 export type Offered = readonly string[] | { readonly reason: string }

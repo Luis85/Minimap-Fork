@@ -29,12 +29,17 @@ interface TokenDeskParts {
   serverOn: () => boolean
 }
 
+type CreateRefusal = Extract<Awaited<ReturnType<ManagedClientTokens['create']>>, { reason: unknown }>['reason']
 type Answer = { ok: true; value: TokenReply } | { reason: TokenRefusal }
 
 /** `signal`: Der Fragende ist fort. */
 export type TokenDesk = (command: TokenCommand, signal?: AbortSignal) => Promise<Answer>
 
 const holderOfClient = (clientId: ClientId): AccessHolder => ({ kind: 'client', clientId })
+
+/** Der Grund für die CLI. Der Rahmen prüft den Namen schon, und eine unbekannte Kennung gibt es beim Anlegen nicht. */
+const refusalOf = (reason: CreateRefusal): TokenRefusal =>
+  reason === 'not-loaded' || reason === 'not-recorded' ? reason : 'write-failed'
 
 export function createTokenDesk(parts: TokenDeskParts): TokenDesk {
   const { clients, register } = parts
@@ -56,9 +61,8 @@ export function createTokenDesk(parts: TokenDeskParts): TokenDesk {
     const blocked = register.grantBlockedBy(holderOfClient(clientId), environment, level)
     if (blocked) return blocked
     // Ohne Zeile im Journal der Erteilungen gilt keine Stufe (E84).
-    return 'reason' in register.grant(holderOfClient(clientId), environment, level, 'app', way)
-      ? 'write-failed'
-      : undefined
+    const granted = register.grant(holderOfClient(clientId), environment, level, 'app', way)
+    return 'reason' in granted ? granted.reason : undefined
   }
 
   async function create(
@@ -70,7 +74,7 @@ export function createTokenDesk(parts: TokenDeskParts): TokenDesk {
     const environment = isAbsolute(folder) ? await parts.folderOf(folder) : undefined
     if (!environment) return { reason: 'folder-not-found' }
     const created = await clients.create(name, environment, 'cli-create')
-    if ('reason' in created) return { reason: created.reason === 'not-loaded' ? 'not-loaded' : 'write-failed' }
+    if ('reason' in created) return { reason: refusalOf(created.reason) }
     // Ist der Fragende fort, sah das Token niemand: Es soll nicht liegen bleiben.
     const refused = signal?.aborted ? 'write-failed' : grant(created.entry, level, 'cli-create')
     if (refused) {

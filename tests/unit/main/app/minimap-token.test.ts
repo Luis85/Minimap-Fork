@@ -174,6 +174,7 @@ describe('minimap token', () => {
     ['not-found', 4],
     ['not-loaded', 1],
     ['write-failed', 1],
+    ['not-recorded', 1],
     ['api-version-mismatch', 5]
   ])('ein Grund des Kerns, %s: als Wort, Exitcode %i', async (reason, exitCode) => {
     const { run } = setup({ reply: refusedReply(reason) })

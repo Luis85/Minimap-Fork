@@ -4,7 +4,11 @@
  * und Anlegen oder Widerrufen geht nicht. Den Klartext eines neuen Tokens gibt nur `create` zurück; hier wird er
  * weder protokolliert noch gehalten.
  */
-import { clientTokens as contract, type ClientTokenRow } from '../../../shared/contract/client-tokens'
+import {
+  clientTokens as contract,
+  type ClientTokenRow,
+  type CreateClientTokenReason
+} from '../../../shared/contract/client-tokens'
 import { pathPlatformFor, sameFolder, type PathPlatform } from '../../../shared/path-containment'
 import type { ClientTokenEntry, ManagedClientTokens } from '../../agent-api'
 import type { HostPlatform } from '../../ports/host-platform'
@@ -18,6 +22,8 @@ export interface ClientTokensDependencies {
   /** Die Client-Tokens fremder Clients (agenten-zugriff/15); ohne sie ist die Liste leer, Anlegen geht nicht. */
   clientTokens?: ClientTokenRouteParts | undefined
 }
+
+type CreateRefusal = Extract<Awaited<ReturnType<ClientTokenRouteParts['create']>>, { reason: unknown }>['reason']
 
 const rowOf = ({ clientId, name, hint, createdAt }: ClientTokenEntry): ClientTokenRow => ({
   clientId,
@@ -37,6 +43,10 @@ export function clientTokenRowsIn(
     .sort((a, b) => a.createdAt - b.createdAt)
     .map(rowOf)
 }
+
+/** Der Grund für das Fenster: Ein Journal, das sich nicht schreiben lässt, heißt dort „Nicht gespeichert“. */
+const createReason = (reason: CreateRefusal): CreateClientTokenReason =>
+  reason === 'unknown-client' || reason === 'not-recorded' ? 'write-failed' : reason
 
 export function routeClientTokens(
   router: AppRouter,
@@ -58,8 +68,7 @@ export function routeClientTokens(
       if (!environment) return { reason: 'no-environment' as const }
       if (!parts) return { reason: 'not-loaded' as const }
       const created = await parts.create(name, environment, 'window-token')
-      if ('reason' in created)
-        return created.reason === 'unknown-client' ? { reason: 'write-failed' as const } : { reason: created.reason }
+      if ('reason' in created) return { reason: createReason(created.reason) }
       return { token: created.token, entry: rowOf(created.entry) }
     },
     revoke: async ({ clientId }, sender) => {
