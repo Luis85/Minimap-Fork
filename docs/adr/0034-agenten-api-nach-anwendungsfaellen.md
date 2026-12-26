@@ -59,7 +59,7 @@ Entschieden im Grilling vom 20. Dezember 2026 (agenten-zugriff Q1–Q17, agents-
 
 ## Nachtrag zu agent-harness/11
 
-Der Nachtrag ersetzt den früheren Satz „Keine Operation schreibt in ein Terminal oder eine Session.“ Externe Clients mit `control` dürfen Freigaben beantworten. Minimap-Agenten dürfen das nie. Aufträge von außen laufen nur lesend.
+Der Nachtrag ersetzt den früheren Satz „Keine Operation schreibt in ein Terminal oder eine Session.“ Externe Clients mit `control` dürfen Freigaben beantworten. Minimap-Agenten dürfen das nie. Native Aufträge von außen laufen vorläufig nur lesend.
 
 Mit `control` können Aufrufer Nachrichten an native Sessions ihrer Umgebung senden. Das Register prüft den Schreiber und den Stand vor der Zustellung. Ein fremder Schreiber erhält `session-busy`. Das Fenster kann einen laufenden Auftrag unterbrechen. Die Zeitleiste erfordert `see`.
 

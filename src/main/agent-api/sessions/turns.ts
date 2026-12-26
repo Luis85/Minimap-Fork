@@ -19,9 +19,11 @@ import type { SessionId, EntryPath, AbsolutePath } from '../../../shared/brands'
 import type { NativeEvent } from '../../../shared/sessions/native-session'
 import { MAX_PROMPT } from '../../../shared/contract/values'
 import { callerScope, type OperationHandler, type StreamHandler } from '../gate'
+import { pendingFor, visibleRequest } from './approval'
 import type { SessionReaders } from './handlers'
 
-export const writerOf = (caller: Caller) => (hasHolder(caller) ? holderKey(holderOf(caller)) : 'interactive')
+export const writerOf = (caller: Caller) =>
+  hasHolder(caller) ? holderKey(holderOf(caller)) : caller.kind === 'plugin' ? 'plugin:' + caller.id : 'interactive'
 const missing = { reason: 'not-found' } as const
 const unsupported = { reason: 'unsupported' } as const
 const denied = { reason: 'permission-required' } as const
@@ -72,7 +74,7 @@ export function turnHandlers(parts?: SessionReaders) {
     return { item: found.value, row, native }
   }
   async function permitted(caller: Caller, cwd: AbsolutePath, refs: { path: EntryPath }[]) {
-    if (!hasHolder(caller)) return true
+    if (isOwner(caller)) return true
     const files = parts?.files
     for (const ref of refs) {
       if (!files?.dataFolder) return false
@@ -95,7 +97,7 @@ export function turnHandlers(parts?: SessionReaders) {
     const { sessionId } = item.snapshot
     const { draft } = windowTurn
     if (
-      hasHolder(caller) ||
+      !isOwner(caller) ||
       draft.sessionId !== sessionId ||
       draft.commandId !== input.commandId ||
       draft.prompt !== input.prompt
@@ -193,12 +195,12 @@ export function turnHandlers(parts?: SessionReaders) {
     const by = writerOf(caller)
     const steer = 'prompt' in input
     const owns = () => parts?.register.get(row.id)?.writer?.by === by
-    if ((steer || hasHolder(caller)) && !owns()) return busy
+    if ((steer || !isOwner(caller)) && !owns()) return busy
     const { sessionId, runId } = state
     const text = steer ? await steeringText(caller, input, result) : ''
     if (typeof text !== 'string') return text
     if (signal.aborted) return unavailable
-    if ((steer || hasHolder(caller)) && !owns()) return busy
+    if ((steer || !isOwner(caller)) && !owns()) return busy
     const reply = steer ? await item.steer({ sessionId, runId, text }) : await item.interrupt({ sessionId, runId }, by)
     if ('reason' in reply) return refusal(reply.reason)
     return { ok: true as const, value: { session: row.id, sequence: item.snapshot.sequence } }
@@ -208,12 +210,15 @@ export function turnHandlers(parts?: SessionReaders) {
   const answer: OperationHandler<typeof sessionsAnswer> = {
     scope: callerScope,
     async run({ caller, input, signal }) {
-      if (caller.kind === 'minimap-agent') return denied
+      if (!isOwner(caller) && caller.kind !== 'external') return denied
       const result = await find(caller, input.session)
       if ('reason' in result) return result
       const { item, row } = result
       const { runId, requestId, actionId, subject, decision, text } = input
       if ((decision === 'reply') !== (text !== undefined)) return { reason: 'wrong-request' }
+      const state = item.snapshot
+      const request = state.phase === 'active' && state.pending.find((p) => p.requestId === requestId)
+      if (request && !(await visibleRequest(caller, parts?.files, row.place.cwd, request))) return denied
       const target = { sessionId: item.snapshot.sessionId, runId, requestId, actionId, subject }
       const reply = await item.answer(
         decision === 'reply' ? { ...target, decision, text: text! } : { ...target, decision },
@@ -232,50 +237,45 @@ export function turnHandlers(parts?: SessionReaders) {
       const details = input.details && isOwner(caller)
       let serial = item.snapshot.sequence
       if (!details && input.after > item.snapshot.sequence) return stale
-      function pending() {
-        const state = item.snapshot
-        if (state.phase !== 'active') return []
-        const answerable = isOwner(caller) || (caller.kind === 'external' && canControl?.())
-        return state.pending.map((request) => ({
-          runId: state.runId,
-          requestId: request.requestId,
-          actionId: request.actionId,
-          kind: request.kind,
-          ...(answerable && {
-            subject: request.subject,
-            choices: request.choices,
-            change: request.change,
-            tool: request.tool
-          }),
-          deadline: request.deadline,
-          availableDecisions: answerable ? native.availableDecisions(state, request) : []
-        }))
-      }
-      function describe(event: NativeEvent) {
+      const pending = () => pendingFor(item.snapshot, native, caller, parts?.files, result.row.place.cwd, canControl)
+      type Pending = Awaited<ReturnType<typeof pending>>
+      function describe(event: NativeEvent, requests: Pending) {
         const request =
           event.kind === 'requested'
-            ? pending().find((p) => p.requestId === event.request.requestId && p.runId === event.runId)
+            ? requests.find((p) => p.requestId === event.request.requestId && p.runId === event.runId)
             : undefined
         return { ...shown(event), ...(request && { request }) }
       }
       return {
-        snapshot() {
+        async snapshot() {
           const { sequence, phase } = item.snapshot
           const replay = item.replay(input.after)
-          if (details) return { seq: serial, value: { phase, events: [], pending: pending(), replay } }
+          if (details) return { seq: serial, value: { phase, events: [], pending: await pending(), replay } }
+          const requests = await pending()
           const events =
             'events' in replay
               ? replay.events
               : replay.history.flatMap((turn) => turn.events).filter((e) => e.sequence > input.after)
-          return { seq: sequence, value: { phase, events: events.map(describe), pending: pending() } }
+          return {
+            seq: sequence,
+            value: { phase, events: events.map((event) => describe(event, requests)), pending: requests }
+          }
         },
         subscribe(listener) {
           if (details)
-            return item.subscribe(
-              (native) => listener({ seq: ++serial, value: { kind: native.kind, sequence: native.sequence, native } }),
-              (reset) => listener({ seq: ++serial, value: { kind: 'reset', sequence: reset.sequence, reset } })
-            )
-          return item.subscribe((event) => listener({ seq: event.sequence, value: describe(event) }))
+            return item.subscribe((event) => {
+              const value = shown(event)
+              if (event.kind !== 'requested') return listener({ seq: event.sequence, value })
+              const { requestId } = event.request
+              listener({
+                seq: event.sequence,
+                value,
+                prepare: async () => {
+                  const request = (await pending()).find((p) => p.requestId === requestId && p.runId === value.runId)
+                  return { ...value, ...(request && { request }) }
+                }
+              })
+            })
         }
       }
     }

@@ -38,7 +38,7 @@ import { fakeConnection, fakePage } from '../fakes/connection'
 import { windowlessCore } from '../fakes/core-status'
 import { memoryGrantJournalFile } from '../fakes/grant-journal'
 import { memoryFiles } from '../fakes/memory-files'
-import { timelineRow } from './data-folder-timeline'
+import { answerRow, timelineRow } from './data-folder-timeline'
 import { sessionReaders } from '../fakes/session-readers'
 import { sid } from '../fakes/session-id'
 import { fakeViewWindows } from '../fakes/views'
@@ -327,14 +327,7 @@ export const KERNEL_ROWS: Readonly<Record<string, OperationRow>> = {
   'sessions.steer': byName('sessions.steer', (path) => ({ session: 's1', prompt: 'Hallo', references: [{ path }] })),
   'sessions.interrupt': none({ session: 's1' }),
   'sessions.timeline': timelineRow(gateOver),
-  'sessions.answer': none({
-    session: 's1',
-    runId: 'run',
-    requestId: 'r',
-    actionId: 'a',
-    subject: 'Plan',
-    decision: 'deny'
-  }),
+  'sessions.answer': answerRow(gateOver, succeeded),
   ...nativeRows(gateOver),
   'sessions.list#native': none({ kind: 'native' }),
   'sessions.list#terminal': none({ kind: 'terminal' }),

@@ -27,7 +27,7 @@ export function sessionReaders(environment: AbsolutePath, entries: string[] = []
     config: { profile: 'approval' },
     pending: [
       {
-        kind: 'command',
+        kind: 'file',
         requestId: 'r',
         actionId: 'a',
         subject: 'Plan',
@@ -44,10 +44,12 @@ export function sessionReaders(environment: AbsolutePath, entries: string[] = []
     features: { interrupt: 'confirmed', steer: 'confirmed' }
   }
   const events: unknown[] = []
+  const decisions = ['approve', 'deny']
+  const listeners = new Set<(event: unknown) => void>()
   const native = {
     fileContent,
     sendTurn: accept,
-    availableDecisions: () => ['deny'],
+    availableDecisions: () => decisions,
     overview: { list: () => ({ revision: 1, sessions: [{ id: snapshot.sessionId, kind: 'native' }] }) },
     find: () => ({
       value: {
@@ -60,7 +62,14 @@ export function sessionReaders(environment: AbsolutePath, entries: string[] = []
         },
         answer: accept,
         replay: () => ({ events }),
-        subscribe: () => ({ dispose() {} })
+        subscribe: (listener: (event: unknown) => void) => {
+          listeners.add(listener)
+          return {
+            dispose() {
+              listeners.delete(listener)
+            }
+          }
+        }
       }
     }),
     canProbe: () => true,
@@ -77,6 +86,12 @@ export function sessionReaders(environment: AbsolutePath, entries: string[] = []
   } as unknown as NativeSessions
   return {
     events,
+    decisions,
+    request: snapshot.pending[0]!,
+    notifyRequest() {
+      const event = { kind: 'requested', request: snapshot.pending[0], runId: 'run', sequence: ++snapshot.sequence }
+      for (const listener of listeners) listener(event)
+    },
     native: () => native,
     register,
     commands: {
@@ -85,5 +100,19 @@ export function sessionReaders(environment: AbsolutePath, entries: string[] = []
     },
     refresh: async () => {},
     history: async () => [{ kind: 'message', role: 'user', text: 'Hallo' }] as const
+  }
+}
+
+/** Eine aktive Nutzer-Erweiterung mit den im Test deklarierten Aufrufen. */
+export function pluginCalls(...calls: string[]) {
+  return {
+    isOpen: () => true,
+    contributed: {
+      operations: [],
+      handlerFor: () => undefined,
+      onChange: () => ({ dispose() {} }),
+      instructionsFor: () => [],
+      callsOf: () => calls
+    }
   }
 }
