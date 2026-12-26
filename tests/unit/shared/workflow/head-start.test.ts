@@ -73,6 +73,7 @@ const unread: [string, string][] = [
   ['eine Liste mit einem leeren Eintrag', '{ status: ready-for-agent, blocked_by: [~] }'],
   ['ein Abschnitt als Typ', 'status: ready-for-agent\ntype:\n  a: grilling'],
   ['eine Liste als Typ', '{ status: ready-for-agent, type: [grilling] }'],
+  ['eine Liste aus Zeilen als Typ', 'status: ready-for-agent\ntype:\n  - grilling'],
   ['ein Abschnitt als Spalte', 'status: ready-for-agent\nstage:\n  a: verify'],
   ['ein Abschnitt als Sessions', 'status: ready-for-agent\nsessions:\n  a: eins'],
   ['eingemischte Felder', 'status: ready-for-agent\n<<: { type: grilling }'],

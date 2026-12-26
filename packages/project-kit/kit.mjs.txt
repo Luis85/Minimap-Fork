@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: fcf13687e1bdee772e154f9469b45403e5cac263682a5232b059b759e9bb7664
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: f008cbc1e81ad0ba2465dc8b087a0b17ea734bc070f144e8b4ec25d7cb4c828c
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -8748,7 +8748,7 @@ const isSimple = (node) => !node || (0, import_dist.isScalar)(node) && isBare(no
 */
 const isFlat = (key) => isBare(key) && key.items.every((item) => (0, import_dist.isPair)(item) ? isSimple(item.key) && isSimple(item.value) : isSimple(item));
 /** Ein Schlüssel, den kein Kopf braucht: eine Sammlung, die nicht flach ist, oder das Zusammenführen mit `<<`. */
-const isRefused = (key) => (0, import_dist.isCollection)(key) ? !isFlat(key) : (0, import_dist.isScalar)(key) && key.tag === MERGE;
+const isRefused$1 = (key) => (0, import_dist.isCollection)(key) ? !isFlat(key) : (0, import_dist.isScalar)(key) && key.tag === MERGE;
 const valueOf = (node) => (0, import_dist.isScalar)(node) ? node.value : null;
 /** Der Name, unter dem `toJS` einen Schlüssel ablegt: `1` und `"1"` heißen gleich, ein leerer und `null` heißen `''`. */
 function nameOf(key, document) {
@@ -8800,7 +8800,7 @@ function childrenOf(node) {
 function nodesOf(document) {
 	const nodes = [document.contents];
 	for (const node of nodes) {
-		if ((0, import_dist.isAlias)(node) || (0, import_dist.isPair)(node) && isRefused(node.key)) return void 0;
+		if ((0, import_dist.isAlias)(node) || (0, import_dist.isPair)(node) && isRefused$1(node.key)) return void 0;
 		for (const child of childrenOf(node)) nodes.push(child);
 	}
 	return nodes;
@@ -9005,11 +9005,11 @@ function folderFiles(files, folder, extension) {
 }
 
 /** Zeilen für die Ausgabe. Kopfdaten in YAML dürfen Umbrüche tragen; in einer Liste täuschten sie weitere Zeilen vor. */
-const oneLine = (text) => text.replace(/\s+/gu, " ").trim();
+const oneLine$1 = (text) => text.replace(/\s+/gu, " ").trim();
 /** Eine Überschrift. */
-const heading = (level, text) => `${"#".repeat(level)} ${oneLine(text)}`;
+const heading = (level, text) => `${"#".repeat(level)} ${oneLine$1(text)}`;
 /** Eine Listenzeile aus Teilen; leere fallen weg. */
-const listLine = (...parts) => `- ${parts.flatMap((part) => part ? oneLine(part) || [] : []).join(" · ")}`;
+const listLine = (...parts) => `- ${parts.flatMap((part) => part ? oneLine$1(part) || [] : []).join(" · ")}`;
 /** Bricht einen Satz an Wortgrenzen auf Zeilen von höchstens 80 Zeichen, jede um `indent` eingerückt. */
 function wrapped(text, indent = "") {
 	const lines = [];
@@ -10711,7 +10711,7 @@ function readList(value) {
 */
 const HEAD_REFUSED = { reason: "head" };
 const QUOTED = String.raw`"(?:[^"\\\u0000-\u001f]|\\(?:["\\/bfnrt]|u[0-9a-fA-F]{4}))*"`;
-const listOf = (item) => String.raw`\[ *(?:${item}(?: *, *${item})*)? *\]`;
+const listOf = (item) => String.raw`\[ *(?:${item}(?: *, *${item})* *)?\]`;
 /** Ein Text ohne Anführungszeichen, der nichts Mehrzeiliges, keinen Anker und keinen Kommentar beginnt. */
 const PLAIN = String.raw`(?!["'|>[{&*!#])[^ \t](?:[^ \t]|[ \t]+(?![ \t#]|$))*`;
 const VALUE = [
@@ -10722,7 +10722,7 @@ const VALUE = [
 	PLAIN
 ].join("|");
 const FIELD_LINE = new RegExp(String.raw`^[\p{L}_](?:[\p{L}\p{N}_ .-]*[\p{L}\p{N}_.-])?:(?: +(${VALUE}))? *$`, "u");
-const ITEM_LINE = new RegExp(String.raw`^( *)- +(?:${QUOTED}|'(?:[^']|'')*'|(?!.*(?::(?: |$)|[ \t]#))[\p{L}\p{N}_./~].*)$`, "u");
+const ITEM_LINE = new RegExp(String.raw`^( *)- +(?:${QUOTED}|'(?:[^']|'')*'|(?=[\p{L}\p{N}_./~])(?!.*(?::(?: |$)|[ \t]#)).*)$`, "u");
 const FREE_LINE = /^(?: *|#.*)$/;
 function ownLine(line) {
 	const field = FIELD_LINE.exec(line);
@@ -10770,32 +10770,46 @@ function lineOf(node) {
 	const isBlock = node.type === import_dist.Scalar.BLOCK_LITERAL || node.type === import_dist.Scalar.BLOCK_FOLDED;
 	return JSON.stringify(isBlock ? node.value.trimEnd() : node.value);
 }
-/** Der Wert eines Felds im gelesenen Kopf; `unread` für einen Abschnitt und eine Liste, die nicht nur Texte enthält. */
-function nodeValue({ document }, key) {
+/** Zum Ändern zählt nur Text: Eine Zahl stünde danach in Anführungszeichen da, also mit anderem Wert. */
+const textItem = ({ value }) => typeof value === "string" ? value : void 0;
+/** Zum Anzeigen auch eine Zahl, wie sie dasteht: `[02, 03]` sind die Tickets 02 und 03. */
+const shownItem = (item) => textItem(item) ?? (item.value === null ? void 0 : item.source);
+/** Der Wert eines Felds im gelesenen Kopf; abgelehnt für einen Abschnitt und eine Liste, die `itemOf` nicht ganz liest. */
+function nodeValue({ document }, key, itemOf) {
 	const { contents } = document;
 	if (!(0, import_dist.isMap)(contents) || !contents.has(key)) return void 0;
 	const node = contents.get(key, true);
 	if (!node) return "";
 	if ((0, import_dist.isScalar)(node)) return lineOf(node);
 	if (!(0, import_dist.isSeq)(node)) return HEAD_REFUSED;
-	const items = node.items.map((item) => (0, import_dist.isScalar)(item) ? item.value : void 0);
+	const items = node.items.map((item) => (0, import_dist.isScalar)(item) ? itemOf(item) : void 0);
 	return items.every((item) => typeof item === "string") ? items : HEAD_REFUSED;
 }
-/** Liest die Felder eines Kopfs: `{ reason }`, wenn der ganze Wert nicht zu lesen ist. */
-function fieldsOf(frontmatter) {
-	if (frontmatter === void 0 || isOwnForm(frontmatter)) return (key) => frontmatterField(frontmatter, key);
-	const whole = wholeHead(frontmatter);
-	return whole ? (key) => nodeValue(whole.head, key) : () => HEAD_REFUSED;
+/** Der Kopf, wenn es einen gibt, der nicht in der eigenen Form steht. */
+const foreignHead = (frontmatter) => frontmatter === void 0 || isOwnForm(frontmatter) ? void 0 : frontmatter;
+/** Liest die Felder eines Kopfs, der nicht in der eigenen Form steht: `{ reason }`, wenn der ganze Wert nicht zu lesen ist. */
+function wholeFields(foreign, itemOf) {
+	const whole = wholeHead(foreign);
+	return whole ? (key) => nodeValue(whole.head, key, itemOf) : () => HEAD_REFUSED;
 }
-/**
-* Liest für die Anzeige die Felder, die Minimap selbst schreibt: ganz, in jeder Form des Kopfs. Lässt sich ein Wert so
-* nicht lesen, gilt seine Zeile.
-*/
+const isRefused = (value) => typeof value === "object" && "reason" in value;
+/** Liest die Felder eines Kopfs für das Board. */
 function fieldReader(frontmatter) {
-	const whole = fieldsOf(frontmatter);
-	return (key) => {
-		const value = whole(key);
-		return typeof value === "object" && "reason" in value ? frontmatterField(frontmatter, key) : value;
+	const foreign = foreignHead(frontmatter);
+	if (foreign === void 0) {
+		const field = (key) => frontmatterField(frontmatter, key);
+		return {
+			field,
+			isCertain: ({ texts }) => !texts.some((key) => Array.isArray(field(key)))
+		};
+	}
+	const whole = wholeFields(foreign, shownItem);
+	return {
+		field: (key) => {
+			const value = whole(key);
+			return isRefused(value) ? frontmatterField(foreign, key) : value;
+		},
+		isCertain: ({ texts, lists }) => whole("<<") === void 0 && texts.every((key) => typeof (whole(key) ?? "") === "string") && !lists.some((key) => isRefused(whole(key)))
 	};
 }
 /** Der Text in einem Feldwert; eine Liste ist keiner. */
@@ -11062,34 +11076,49 @@ function studioLink(value) {
 	const studio = value.trim();
 	return /^[\w.-]{1,100}(?::[\w.-]{1,120})?$/.test(studio) ? { studio } : {};
 }
+/** Woran hängt, ob ein Ticket starten und schließen darf (`holdReason`, `closeRefusal`, `ticketClaim`). */
+const GATES = {
+	texts: [
+		"status",
+		"type",
+		"stage"
+	],
+	lists: ["blocked_by", "sessions"]
+};
+/** Die Abhängigkeiten eines Tickets; lässt sich eines der Felder aus `GATES` nicht sicher lesen, dazu `UNREAD_BLOCKER`. */
+function blockersOf(head, body) {
+	const value = head.field("blocked_by");
+	const ids = value === void 0 ? legacyBlockers(legacyField(body, "Blocked by")) : readList(value).map((id) => blockerId(id) ?? pad(id.replace(/^#/, "")));
+	return head.isCertain(GATES) ? ids : [...ids, "?"];
+}
 /** Liest ein Ticket. `path` relativ zur Umgebung, `hash` vom Leser. */
 function readTicket(path, text, hash) {
 	const location = ticketLocation(path);
 	if (!location) return void 0;
 	const markdown = normalize(text);
 	const { frontmatter, body } = splitMarkdown(markdown);
-	const field = (key) => textOf$1(frontmatterField(frontmatter, key));
-	const own = fieldReader(frontmatter);
-	const statusText = textOf$1(own("status")) || legacyField(body, "Status") || "";
-	const blockedByField = frontmatterField(frontmatter, "blocked_by");
+	const head = fieldReader(frontmatter);
+	const field = (key) => textOf$1(head.field(key));
+	const statusText = field("status") || legacyField(body, "Status") || "";
 	return {
 		path,
 		feature: location.feature,
 		number: location.number,
-		title: field("title") || /^#[ \t]+(?:#?\d+:[ \t]*)?(.+)$/m.exec(body)?.[1]?.trim() || location.file.slice(0, -3),
-		description: field("description") || legacyField(body, "What to build") || "",
+		title: oneLine(shownText(frontmatter, head, "title")) || /^#[ \t]+(?:#?\d+:[ \t]*)?(.+)$/m.exec(body)?.[1]?.trim() || location.file.slice(0, -3),
+		description: shownText(frontmatter, head, "description") || legacyField(body, "What to build") || "",
 		type: (field("type") || legacyField(body, "Type") || "task").toLowerCase(),
 		status: statusLineWord(statusText),
 		statusText,
-		stage: textOf$1(own("stage")),
+		stage: field("stage"),
 		...studioLink(field("studio")),
-		blockedBy: blockedByField === void 0 ? legacyBlockers(legacyField(body, "Blocked by")) : readList(blockedByField).map((value) => blockerId(value) ?? pad(value.replace(/^#/, ""))),
+		blockedBy: blockersOf(head, body),
 		criteria: criteriaOf(body),
-		references: [...new Set(readList(own("references")))],
-		sessions: sessionIdsIn(readList(own("sessions"))),
-		archivedFrom: textOf$1(own("archived_from")),
-		resolvedFrom: textOf$1(own("resolved_from")),
-		sunsetFrom: textOf$1(own("sunset_from")),
+		references: [...new Set(readList(head.field("references")))],
+		sessions: sessionIdsIn(readList(head.field("sessions"))),
+		archivedFrom: field("archived_from"),
+		resolvedFrom: field("resolved_from"),
+		sunsetFrom: field("sunset_from"),
+		...field("review_origin") && { reviewOrigin: field("review_origin") },
 		...sectionsOf(body),
 		markdown,
 		hash
@@ -11102,14 +11131,22 @@ const bucketMark = (value) => value.trim() === "without-feature" ? { withoutFeat
 * `yes` oder eine Liste, ist aus. Am Anfang verankert, damit viele Leerzeichen den Ausdruck nicht quadratisch bremsen.
 */
 const MARK_ON = /^(?:true|True|TRUE)(?:[ \t]+#.*)?$/;
-/** Roh gelesen, damit `"true"` als Text aus bleibt. */
-function hasMark(own, mark) {
-	const raw = own(mark);
-	return typeof raw === "string" && MARK_ON.test(raw);
+/**
+* Roh gelesen, damit `"true"` als Text aus bleibt. Lässt sich die Markierung oder der Status (`sunset`) nicht sicher
+* lesen, ist sie aus: Aus dem Feature startet dann nichts.
+*/
+function hasMark(head, mark) {
+	const raw = head.field(mark);
+	return typeof raw === "string" && MARK_ON.test(raw) && head.isCertain({
+		texts: ["status", mark],
+		lists: []
+	});
 }
+/** Ein Text in einer Zeile: Ein Umbruch wird samt dem Leerraum um ihn zu einem Leerzeichen. */
+const oneLine = (text) => text.replace(/\s+/g, (space) => space.includes("\n") ? " " : space);
 /** Name und Beschreibung, wie das Board sie zeigt: Was hinter ` #` steht, gehört dort wie bisher zum Text. */
-function shownText(frontmatter, own, key) {
-	const value = own(key);
+function shownText(frontmatter, head, key) {
+	const value = head.field(key);
 	const line = frontmatterField(frontmatter, key);
 	const isNoted = typeof line === "string" && !!value && typeof value === "string" && line.startsWith(value);
 	return textOf$1(isNoted && /^[ \t]+#/.test(line.slice(value.length)) ? line : value);
@@ -11120,15 +11157,16 @@ function shownText(frontmatter, own, key) {
 */
 function featureInfo(id, spec) {
 	const { frontmatter, body } = splitMarkdown(normalize(spec ?? ""));
-	const own = fieldReader(frontmatter);
-	const sunset = statusLineWord(textOf$1(own("status")) || legacyField(body, "Status") || "") === "sunset";
-	const sunsetReason = sunset ? textOf$1(own("sunset_reason")) || legacyField(body, "Sunset reason") || "" : "";
-	const title = shownText(frontmatter, own, "title").replace(/\s*\n\s*/g, " ") || /^#[ \t]+(.+)$/m.exec(body)?.[1]?.trim();
+	const head = fieldReader(frontmatter);
+	const field = (key) => textOf$1(head.field(key));
+	const sunset = statusLineWord(field("status") || legacyField(body, "Status") || "") === "sunset";
+	const sunsetReason = sunset ? field("sunset_reason") || legacyField(body, "Sunset reason") || "" : "";
+	const title = oneLine(shownText(frontmatter, head, "title")) || /^#[ \t]+(.+)$/m.exec(body)?.[1]?.trim();
 	const fallback = id.replace(/[-_]+/g, " ").replace(/^./u, (letter) => letter.toUpperCase());
-	const description = shownText(frontmatter, own, "description");
-	const epic = textOf$1(own("epic")).trim();
-	const ideas = [...new Set(readList(frontmatterField(frontmatter, "ideas")).filter((id) => /^ideen\/\d{2,}$/.test(id)))];
-	const sessions = sessionIdsIn(readList(own("sessions")));
+	const description = shownText(frontmatter, head, "description");
+	const epic = field("epic").trim();
+	const ideas = [...new Set(readList(head.field("ideas")).filter((id) => /^ideen\/\d{2,}$/.test(id)))];
+	const sessions = sessionIdsIn(readList(head.field("sessions")));
 	return {
 		title: title || fallback,
 		description,
@@ -11136,11 +11174,11 @@ function featureInfo(id, spec) {
 		sunsetReason,
 		epic,
 		...ideas.length && { ideas },
-		...studioLink(textOf$1(frontmatterField(frontmatter, "studio"))),
-		...bucketMark(textOf$1(frontmatterField(frontmatter, IMPORTED_BUCKET))),
+		...studioLink(field("studio")),
+		...bucketMark(field(IMPORTED_BUCKET)),
 		sessions,
-		autopilot: hasMark(own, "autopilot"),
-		fastlane: hasMark(own, "fastlane")
+		autopilot: hasMark(head, "autopilot"),
+		fastlane: hasMark(head, "fastlane")
 	};
 }
 

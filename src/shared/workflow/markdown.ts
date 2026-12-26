@@ -10,7 +10,7 @@ import { FEATURE_MARKS, sessionIdsIn, type Feature, type FeatureMark, type Ticke
 import type { CheckPlan } from './check-plan'
 import { IMPORTED_BUCKET, WITHOUT_FEATURE_BUCKET } from './import/bucket'
 import { edit, escapeRegExp, frontmatterField, normalize, readList, splitMarkdown, type HeadEdit } from './head-lines'
-import { fieldReader, hasField, isBraced, readable, removeField, setField, textOf, type FieldReader } from './head'
+import { fieldReader, hasField, isForeign, readable, removeField, setField, textOf, type FieldReader } from './head'
 import { criterionMarkdown, headingText } from './new-markdown'
 import { pad, statusLineWord, ticketLocation, UNREAD_BLOCKER } from './ticket-names'
 import {
@@ -286,6 +286,25 @@ function withStatusLine(body: string, status: string): string | undefined {
   return body.slice(0, found.index) + `${found[1]}${status}` + body.slice(found.index + found[0].length)
 }
 
+/** Der Text ohne die Zeile `**Status:**` und die Leerzeile dahinter, wenn davor schon eine steht. */
+function withoutStatusLine(body: string): string {
+  const found = LEGACY_STATUS.exec(ticketPart(body))
+  if (!found) return body
+  const before = body.slice(0, found.index)
+  const after = body.slice(found.index + found[0].length).replace(/^\n/, '')
+  return before + (/(?:^|\n)\n$/.test(before) ? after.replace(/^\n/, '') : after)
+}
+
+/**
+ * Nach einer Änderung des Status oder der Spalte: Steht der Kopf erst jetzt in der eigenen Form, fällt die Statuszeile im Text weg. Dort
+ * ändert `setStatus` nur den Kopf, und mit der nächsten Änderung nennten beide verschiedene.
+ */
+export function withOneStatus(before: HeadEdit, after: HeadEdit): HeadEdit {
+  if (typeof before !== 'string' || typeof after !== 'string') return after
+  if (!isForeign(before) || isForeign(after) || !hasField(after, 'status')) return after
+  return editBody(after, (body, head) => head + withoutStatusLine(body))
+}
+
 /**
  * Setzt den Tracker-Status dort, wo er steht: im Frontmatter oder in der
  * Zeile `**Status:**`. Ein Kommentar hinter dem alten Statuswort entfällt.
@@ -298,8 +317,8 @@ export function setStatus(markdown: HeadEdit, status: string): HeadEdit {
   const line = oneLine(status)
   if (hasField(checked, 'status')) {
     const next = setField(checked, 'status', status)
-    // Bei einem Kopf in Klammern schrieb Minimap den Status früher in den Text; beide nennen danach denselben.
-    return isBraced(checked) ? editBody(next, (body, head) => head + (withStatusLine(body, line) ?? body)) : next
+    // Bei einem Kopf, den es nicht las, schrieb Minimap den Status früher in den Text; beide nennen danach denselben.
+    return isForeign(checked) ? editBody(next, (body, head) => head + (withStatusLine(body, line) ?? body)) : next
   }
   return editBody(checked, (body, head) => {
     const changed = withStatusLine(body, line)
@@ -320,24 +339,26 @@ export function setStatus(markdown: HeadEdit, status: string): HeadEdit {
 export function changeStatus(markdown: HeadEdit, current: string, status: string): HeadEdit {
   const rest = /^[`*_]*[\w-]+[`*_]*(.*)$/s.exec(current.trim())?.[1] ?? ''
   const line = `${status}${rest.trimEnd()}`
-  return removeField(setStatus(markdown, line), 'stage')
+  return withOneStatus(markdown, removeField(setStatus(markdown, line), 'stage'))
 }
 
 /** Archiviert ein Ticket. `previous`: die bisherige Statuszeile, für `restoreTicket`. */
 export function archiveTicket(markdown: HeadEdit, previous: string): HeadEdit {
   const next = setStatus(markdown, 'archived')
-  return previous ? setField(next, 'archived_from', previous) : next
+  return withOneStatus(markdown, previous ? setField(next, 'archived_from', previous) : next)
 }
 
 /** Holt ein Ticket aus dem Archiv: mit dem gemerkten Status, sonst `needs-triage`. */
 export function restoreTicket(markdown: HeadEdit, previous: string): HeadEdit {
-  return removeField(setStatus(readable(markdown, 'archived_from'), previous || 'needs-triage'), 'archived_from')
+  const next = setStatus(readable(markdown, 'archived_from'), previous || 'needs-triage')
+  return withOneStatus(markdown, removeField(next, 'archived_from'))
 }
 
 /** Schließt ein Ticket. `previous`: die bisherige Statuszeile, für `reopenTicket`. */
 export function resolveTicket(markdown: HeadEdit, previous: string): HeadEdit {
   const next = setStatus(markdown, 'resolved')
-  return previous && statusLineWord(previous) !== 'resolved' ? setField(next, 'resolved_from', previous) : next
+  const isKept = previous && statusLineWord(previous) !== 'resolved'
+  return withOneStatus(markdown, isKept ? setField(next, 'resolved_from', previous) : next)
 }
 
 /**
@@ -346,18 +367,20 @@ export function resolveTicket(markdown: HeadEdit, previous: string): HeadEdit {
  * dem Ticket geschieht, statt dass ein Agent es ungeprüft umsetzt.
  */
 export function reopenTicket(markdown: HeadEdit, previous: string): HeadEdit {
-  return removeField(setStatus(readable(markdown, 'resolved_from'), previous || 'needs-triage'), 'resolved_from')
+  const next = setStatus(readable(markdown, 'resolved_from'), previous || 'needs-triage')
+  return withOneStatus(markdown, removeField(next, 'resolved_from'))
 }
 
 /** Setzt ein Ticket beim Einstellen des Features auf `wontfix`, mit Vermerk und dem bisherigen Status in `sunset_from`. */
 export function sunsetTicket(markdown: HeadEdit, previous: string, note: string): HeadEdit {
   const next = appendComment(setStatus(markdown, 'wontfix'), note)
-  return previous ? setField(next, 'sunset_from', previous) : next
+  return withOneStatus(markdown, previous ? setField(next, 'sunset_from', previous) : next)
 }
 
 /** Holt ein Ticket beim Wiederbeleben zurück: Status aus `sunset_from`, mit Vermerk. */
 export function reviveTicket(markdown: HeadEdit, previous: string, note: string): HeadEdit {
-  return appendComment(removeField(setStatus(readable(markdown, 'sunset_from'), previous), 'sunset_from'), note)
+  const next = removeField(setStatus(readable(markdown, 'sunset_from'), previous), 'sunset_from')
+  return appendComment(withOneStatus(markdown, next), note)
 }
 
 const LEGACY_SUNSET_REASON = /^(?:\*\*)?Sunset reason:(?:\*\*)?[^\n]*\n?/im
@@ -370,7 +393,7 @@ const LEGACY_SUNSET_REASON = /^(?:\*\*)?Sunset reason:(?:\*\*)?[^\n]*\n?/im
  */
 export function setSunset(markdown: HeadEdit, reason: string | undefined): HeadEdit {
   const next = withSunset(markdown, reason)
-  return reason === undefined ? next : FEATURE_MARKS.reduce<HeadEdit>(removeField, next)
+  return withOneStatus(markdown, reason === undefined ? next : FEATURE_MARKS.reduce<HeadEdit>(removeField, next))
 }
 
 function withSunset(markdown: HeadEdit, reason: string | undefined): HeadEdit {

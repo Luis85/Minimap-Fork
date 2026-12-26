@@ -1,4 +1,4 @@
-import type { AbsolutePath, EventId } from '../../../shared/brands'
+import type { AbsolutePath, EntryPath, EventId } from '../../../shared/brands'
 import type { CoreEvent } from '../../../shared/contract/events'
 import { readTicket } from '../../../shared/workflow/markdown'
 import { relativePath } from '../../../shared/workflow/paths'
@@ -43,6 +43,16 @@ export function projectEvents(
     return result.reason === 'no-commit' ? 'missing' : undefined
   }
 
+  /** Ob das Ticket für Agenten bereit ist; `undefined`, wenn es sich nicht lesen lässt. */
+  async function readyState(path: EntryPath) {
+    const result = await files.readText(environment, path)
+    if ('reason' in result) return undefined
+    const ticket = readTicket(path, result.text, result.version)
+    // Ein Kopf, der sich nicht sicher lesen lässt, meldet nichts: Was den Start verböte, fehlte vielleicht.
+    if (ticket?.blockedBy.includes(UNREAD_BLOCKER)) return undefined
+    return ticket?.status === 'ready-for-agent' ? 'ready' : 'other'
+  }
+
   async function read(event: WatchedEvent) {
     if (event.kind === 'git') return readHead()
     const path = relativePath(event.path)
@@ -52,12 +62,7 @@ export function projectEvents(
     if (info.kind !== 'file') return undefined
     if (event.kind === 'feature') return 'exists'
     if (event.kind === 'file') return JSON.stringify([info.identity, info.stamp])
-    const result = await files.readText(environment, path)
-    if ('reason' in result) return undefined
-    const ticket = readTicket(path, result.text, result.version)
-    // Ein Kopf, der sich nicht sicher lesen lässt, meldet nichts: Was den Start verböte, fehlte vielleicht.
-    if (ticket?.blockedBy.includes(UNREAD_BLOCKER)) return undefined
-    return ticket?.status === 'ready-for-agent' ? 'ready' : 'other'
+    return readyState(path)
   }
   return { now: Date.now, read }
 }

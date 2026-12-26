@@ -146,7 +146,7 @@ export interface FieldReader {
   field: (key: string) => FieldValue
   /**
    * Ob diese Felder fehlen oder sich ganz lesen, `texts` als Text, `lists` als Liste oder Text. Nur dann entscheiden
-   * sie, ob etwas starten darf. In der eigenen Form immer: Dort gilt die Zeile.
+   * sie, ob etwas starten darf. In der eigenen Form gilt dafür die Zeile, nur `- …`-Zeilen sind auch dort kein Text.
    */
   isCertain: (fields: { texts: readonly string[]; lists: readonly string[] }) => boolean
 }
@@ -154,7 +154,10 @@ export interface FieldReader {
 /** Liest die Felder eines Kopfs für das Board. */
 export function fieldReader(frontmatter: string | undefined): FieldReader {
   const foreign = foreignHead(frontmatter)
-  if (foreign === undefined) return { field: (key) => frontmatterField(frontmatter, key), isCertain: () => true }
+  if (foreign === undefined) {
+    const field = (key: string): FieldValue => frontmatterField(frontmatter, key)
+    return { field, isCertain: ({ texts }) => !texts.some((key) => Array.isArray(field(key))) }
+  }
   const whole = wholeFields(foreign, shownItem)
   return {
     field: (key) => {
@@ -187,12 +190,9 @@ export function readable(markdown: HeadEdit, ...names: string[]): HeadEdit {
   return typeof markdown !== 'string' || areTexts(markdown, names) ? markdown : HEAD_REFUSED
 }
 
-/** Ob der Kopf in `{ … }` steht. */
-export function isBraced(markdown: string): boolean {
-  const foreign = foreignHead(splitMarkdown(normalize(markdown)).frontmatter)
-  const contents = foreign === undefined ? undefined : wholeHead(foreign)?.head.document.contents
-  return isMap(contents) && !!contents.flow
-}
+/** Ob der Kopf nicht in der eigenen Form steht. */
+export const isForeign = (markdown: string): boolean =>
+  foreignHead(splitMarkdown(normalize(markdown)).frontmatter) !== undefined
 
 /** Was ohne Anführungszeichen kein Text wäre: Wahrheitswerte, Zahlen und ein bloßer Strich. */
 const NOT_TEXT =

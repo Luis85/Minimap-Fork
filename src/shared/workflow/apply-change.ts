@@ -22,7 +22,8 @@ import {
   reviveTicket,
   setCriterion,
   setCriterionPlan,
-  sunsetTicket
+  sunsetTicket,
+  withOneStatus
 } from './markdown'
 import { ticketMarkdown, type NewCriterion } from './new-markdown'
 import type { Ticket, BoardTicketChange, TicketImage, TicketWriteResult, WorkflowConfig } from './model'
@@ -177,7 +178,7 @@ function linkSession(
 ): Applied {
   const next = withSession(text, sessionId)
   const move = stage && stage !== ticket.stage && !facts.featureSunset && canMove(ticket, stage, config)
-  return applied(move ? setField(next, 'stage', stage) : next)
+  return applied(move ? withOneStatus(text, setField(next, 'stage', stage)) : next)
 }
 
 const unlinkSession = ({ text }: ChangeContext, { sessionIds }: ChangeOf<'unlinkSession'>): Applied =>
@@ -191,7 +192,7 @@ function moveToStage({ config, ticket, text, facts }: ChangeContext, stage: stri
   if (refusal) return { refused: refusal === 'triage' ? 'triage' : 'column' }
   // Wie beim Ziehen: Die eigene Spalte ist kein Wechsel. Mit `stage` folgte das Ticket seinem Status nicht mehr.
   if (columnOf(ticket, config) === stage) return { text }
-  return applied(setField(text, 'stage', stage))
+  return applied(withOneStatus(text, setField(text, 'stage', stage)))
 }
 
 /** Je Art der Änderung, was sie mit dem Text des Tickets macht, oder warum sie nicht geht. */
