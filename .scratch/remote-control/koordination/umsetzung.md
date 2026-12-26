@@ -4,7 +4,7 @@ Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
 **Gelesen bis:** `projektleitung.md` vom 26.12.2026, 18:40 Uhr (Feedback bis FB-013)
 
-**In Arbeit:** 129. 201 und 128 sind gebaut und warten auf die CI.
+**In Arbeit:** 129. 128 ist gebaut und wartet auf die CI.
 
 ## Ausfall am 26.12.2026, 15:53 bis 16:15 Uhr
 
@@ -23,7 +23,7 @@ Der Hauptprozess liegt nach 30 Minuten wieder bei 1,5 GB (nach 14 Minuten waren 
 | Ticket | Stand | Neustart nötig |
 | --- | --- | --- |
 | 128 | zwei Ursachen behoben, wartet auf die CI; die Messung über 30 Minuten geht erst nach einem Neustart | ja |
-| 201 | gebaut, wartet auf die CI | ja, und die Handyseite einmal neu laden |
+| 201 | in der Prüfspalte, `Entwurf grün`; am iPhone abzustimmen | ja, und die Handyseite einmal neu laden |
 | 127 | in der Prüfspalte, `Entwurf grün` | ja |
 | 204 | in der Prüfspalte, `Entwurf grün` | ja, und die Handyseite einmal neu laden |
 | 120 | in der Prüfspalte, `Entwurf grün` | ja, und die Handyseite einmal neu laden |
