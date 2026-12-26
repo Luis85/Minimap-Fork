@@ -3,25 +3,63 @@ schema_version: 3
 id: "pr-feature-remote-control-cli-8e8078d"
 title: "Remote Control als sparsamen lokalen Server per CLI starten"
 stage: "ideation"
-assignees:
-  - "Luis85"
-collaborators: []
 claim:
   status: "claimed"
   since: "2026-12-26T11:40:42.214Z"
+collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "feature/remote-control-cli"
 base: "feature/idee-bis-backlog"
 worktree: ".claude/worktrees/feature-remote-control-cli"
 created_at: "2026-12-26T11:40:42.214Z"
-updated_at: "2026-12-26T11:40:42.214Z"
-github: null
+updated_at: "2026-12-26T11:43:25.880Z"
+github:
+  number: 384
+  url: "https://github.com/MichaelKayos/Minimap/pull/384"
+  node_id: "PR_kwDOWAAyNc8AAAABaWFulA"
+  state: "open"
+  draft: true
+  author: "Luis85"
+  assignees:
+    - "Luis85"
+  labels:
+    - "claimed"
+    - "stage:ideation"
+  milestone: null
+  head_sha: "00e7d578308761907c7431b4cf4a3b9dbead9128"
+  head_repository: "MichaelKayos/Minimap"
+  cross_repository: false
+  maintainer_can_modify: false
+  mergeable: "mergeable"
+  merge_state: "unstable"
+  auto_merge: false
+  review_decision: null
+  review_requests: []
+  reviews: []
+  checks:
+    passing: 0
+    failing: 0
+    pending: 1
+    skipped: 0
+    failing_names: []
+  additions: 115
+  deletions: 0
+  changed_files: 2
+  commits: 1
+  comments: 0
+  closing_issues: []
+  created_at: "2026-12-26T11:43:15Z"
+  updated_at: "2026-12-26T11:43:18Z"
+  closed_at: null
+  merged_at: null
+  merged_by: null
+  synced_at: "2026-12-26T11:43:25.880Z"
 ---
 
 # Remote Control als sparsamen lokalen Server per CLI starten
 
-`pr-feature-remote-control-cli-8e8078d` · noch nicht auf GitHub · Stufe: ideation
+`pr-feature-remote-control-cli-8e8078d` · [#384](https://github.com/MichaelKayos/Minimap/pull/384) · Stufe: ideation
 
 ## Worum es geht
 
@@ -67,5 +105,7 @@ Unabhängig von #383 auf #372 aufgebaut. Geräteverwaltung im Terminal, Stopp la
 ## Prüfung
 
 Bisher hängt der Einstieg an der App. Der Entwurf beschreibt den fensterlosen Start und den Vergleich mit der Desktop-App. Laufzeitmessungen stehen noch aus.
+
+<!-- minimap-pr: pr-feature-remote-control-cli-8e8078d -->
 
 ## Kommentare
