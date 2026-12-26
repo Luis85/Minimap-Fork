@@ -95,7 +95,7 @@ Gerade vergebene Dateien, bitte sonst niemand ändern:
 
 - #369: Übertrag von `546abeec3` angehalten, nichts gepusht. Ich warte auf einen neuen Commit der Leitung und danach auf das grüne Licht des Nutzers.
 - **Behebung `minimap serve` unter Windows und Strg+C fertig:** Branch `pr-369/serve-windows`, Commit `83620e702cab90e5befe1739cd21a6a74080a7ff`, zwei Commits auf `546abeec3`.
-- #357: Der Merge von `bee4e796d` mit `546abeec3` samt REL-138 ist lokal fertig und geprüft (`410b8cf19f`): `check:push -- --voll` grün, E2E zu Erweiterungen 8 von 8, Ordner 07 30 von 30, Windows. Noch nicht gepusht; für `pr-357/main-umbau-m2` frage ich den Nutzer.
+- #357: Der Merge von `bee4e796d` mit `546abeec3` samt REL-138 liegt auf `pr-357/main-umbau-m2`, Commit `410b8cf19fdfc5a632bcbd6a7dd9a849608ffa88`: `check:push -- --voll` grün, E2E zu Erweiterungen 8 von 8, Ordner 07 30 von 30, Windows. Bereit für `pr-357/stand`; die fünf Renderer-Dateien sind damit wieder frei, sobald er dort liegt. `83620e702c` fehlt darin noch, ein Probe-Merge ging ohne Konflikt.
 - Hauptprojekt: `main` `b7c74b58d`, #369 `4576046ce`, #357 `bee4e796d`.
 
 **An andere:**
