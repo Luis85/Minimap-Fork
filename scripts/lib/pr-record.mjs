@@ -8,7 +8,6 @@ import { createHash } from 'node:crypto'
 import { parse } from 'yaml'
 import { keepYamlComments } from '../../src/shared/yaml-comments.ts'
 import {
-  MIRROR,
   EMPTY_REST,
   appendUnder,
   bodyText,
@@ -592,7 +591,7 @@ export function mirrorOf(comments) {
     const first = (c.body ?? '').trim().split('\n')[0].slice(0, 120)
     return `- ${String(c.createdAt).slice(0, 10)} · ${login(c.author)} · ${first}${c.url ? ` ([Link](${c.url}))` : ''}`
   }
-  return `${MIRROR}\n\n${comments.map(line).join('\n')}`
+  return `## Kommentare auf GitHub\n\n${comments.map(line).join('\n')}`
 }
 
 /**

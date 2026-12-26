@@ -21,7 +21,8 @@ export interface RecordBody {
   unmarked?: string | undefined
 }
 
-export const MIRROR = '## Kommentare auf GitHub'
+/** Die Überschrift des Spiegels; schreiben kann ihn nur das Skript (`scripts/lib/pr-record.mjs`). */
+const MIRROR = /^## Kommentare auf GitHub$/
 /** Steht unter der Beschreibung, wenn es darunter noch nichts gibt. */
 export const EMPTY_REST = '## Kommentare'
 
@@ -115,7 +116,7 @@ export function appendUnder(sections: string, heading: string, text: string): st
 export function withoutMirror(rest: string): string {
   let isKept = true
   const kept = rest.split('\n').filter((line) => {
-    if (line.startsWith('## ')) isKept = line !== MIRROR
+    if (line.startsWith('## ')) isKept = !MIRROR.test(line)
     return isKept
   })
   return stripped(kept.join('\n'))
@@ -149,7 +150,7 @@ function insertedIn(hidden: string, mark: string): { heading: string; text: stri
     .findLast((line) => line.startsWith('## '))
   // Im Spiegel wäre er beim nächsten Abgleich weg.
   return {
-    heading: !heading || heading === MIRROR ? EMPTY_REST : heading,
+    heading: !heading || MIRROR.test(heading) ? EMPTY_REST : heading,
     text: stripped(hidden.slice(at, at + extra))
   }
 }
