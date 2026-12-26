@@ -213,6 +213,7 @@
         "patterns": [
           "src/renderer/src/phone/components/frame/**",
           "src/renderer/src/phone/frame/**",
+          "src/renderer/src/phone/composables/use-reading.ts",
           "src/renderer/src/phone/composables/use-visible-area.ts",
           "src/renderer/src/phone/composables/use-remote-text.ts"
         ]
