@@ -67,15 +67,21 @@ export function createCreation(parts: PrParts) {
       return { value: found }
     return { reason: 'conflict' }
   }
+  /** Was es für den Branch schon gibt: einen offenen Pull Request oder eine beschädigte Akte (E298). */
+  async function presentFor(w: Workspace, input: PrCreate): Promise<PrResult<PullRequest> | undefined> {
+    const { branch } = input
+    const found = w.view.items.find((p) => open(p) && p.branch === branch)
+    if (found && !found.damage) return duplicate(found, input)
+    // Auch wenn der Pull Request der beschädigten Akte schon fertig wäre: Das sagt sie nicht sicher.
+    const damage = (await damagedFor(files, w.catalog, branch)) ?? found?.damage
+    return damage && { reason: 'damaged', damage }
+  }
   return async function create(w: Workspace, input: PrCreate): Promise<PrResult<PullRequest>> {
     const { contextId, branch, base } = input
     const failure = await validate(w, input)
     if (failure) return { reason: failure }
-    const found = w.view.items.find((p) => open(p) && p.branch === branch)
-    if (found && !found.damage) return duplicate(found, input)
-    // Vor jeder Wirkung, auch wenn der Pull Request der beschädigten Akte schon fertig wäre: Das sagt sie nicht sicher.
-    const damage = (await damagedFor(files, w.catalog, branch)) ?? found?.damage
-    if (damage) return { reason: 'damaged', damage }
+    const present = await presentFor(w, input)
+    if (present) return present
     const key = files.hash.sha256OfText(JSON.stringify([w.project, contextId, branch, base]))
     const checkout = input.reuse ? await existing(w, input) : await reserve(w, branch, base, key)
     if ('reason' in checkout) return checkout

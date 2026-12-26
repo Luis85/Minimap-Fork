@@ -6,7 +6,7 @@
 import { isUtf8 } from 'node:buffer'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { basename, join } from 'node:path'
-import { identityIn as readIdentity, identityOf as identityOfHead } from '../../src/shared/damaged-record.ts'
+import { identityIn as readIdentity } from '../../src/shared/damaged-record.ts'
 import { isSafeRefName } from '../../src/shared/git/ref-name.ts'
 import { readYamlHead } from '../../src/shared/yaml-head.ts'
 import { isLossy, readRecord } from './pr-record.mjs'
@@ -28,7 +28,6 @@ export const identityIn = (text, head) => readIdentity(text, READERS, head)
 /** Branch und Nummer aus einem lesbaren Kopf; in Fassung 1 heißen und stehen sie anders. */
 const branchOf = (/** @type {any} */ head) => (head?.schema_version === 1 ? head.head : head?.branch)
 const numberOf = (/** @type {any} */ head) => (head?.schema_version === 1 ? head.number : head?.github?.number)
-const identityOf = (/** @type {any} */ head) => identityOfHead(head, READERS)
 
 /** Steht in einem Text für das Zeichen selbst. */
 const ESCAPED = /\\(?:u([0-9a-f]{4})|x([0-9a-f]{2})|(["/]))/gi
@@ -220,7 +219,10 @@ const mentions = (/** @type {{ text: string, bytes?: Buffer }} */ { text, bytes 
  */
 export function refuseNew(files, branch) {
   refuseSecond(files, branch)
-  const linked = [...files.records.map(({ file, meta }) => ({ file, ...identityOf(meta) })), ...files.locked]
+  const linked = [
+    ...files.records.map(({ file, meta }) => ({ file, branch: branchOf(meta), numbers: [numberOf(meta)] })),
+    ...files.locked
+  ]
   return damagedIn(files).flatMap((one) => {
     if (one.branch !== undefined) return []
     if (mentions(one, branch))

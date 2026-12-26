@@ -200,7 +200,7 @@ const idsOf = (values: readonly unknown[]): string[] =>
   values.filter((id): id is string => typeof id === 'string' && id !== '')
 
 /** Dasselbe aus einem Kopf, der sich ohne Fehler lesen ließ; in Fassung 1 heißen und stehen die Felder anders. */
-export function identityOf(head: Readonly<Record<string, unknown>>, readers: Readers): Omit<RecordIdentity, 'cut'> {
+function identityOf(head: Readonly<Record<string, unknown>>, readers: Readers): Omit<RecordIdentity, 'cut'> {
   const first = head['schema_version'] === 1
   const branch = first ? head['head'] : head['branch']
   const number = first ? head['number'] : (head['github'] as { number?: unknown } | null | undefined)?.number
