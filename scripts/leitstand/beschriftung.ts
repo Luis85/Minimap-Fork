@@ -140,14 +140,14 @@ const PAGE = {
   sendAnswer: 'Antwort speichern',
   steer: 'Steuern',
   steerNote:
-    'Gilt, sobald der Art-Director es gelesen hat. Bereit setzen, mergen und Zugriffe erteilen gehen nur im Chat oder in GitHub.',
+    'Gilt, sobald der Delivery Manager es gelesen hat. Bereit setzen, mergen und Zugriffe erteilen gehen nur im Chat oder in GitHub.',
   pace: {
     weiter: 'Weiter wie geplant',
     abschliessen: 'Begonnenes abschließen, nichts Neues',
     anhalten: 'Alles anhalten'
   },
-  message: 'Nachricht an den Art-Director',
-  messageHint: 'Nachricht an den Art-Director, etwa was zuerst kommen soll',
+  message: 'Nachricht an den Delivery Manager',
+  messageHint: 'Nachricht an den Delivery Manager, etwa was zuerst kommen soll',
   sendMessage: 'Nachricht speichern',
   recent: 'Zuletzt geschafft',
   cut: 'Stand zur Freigabe',
@@ -165,8 +165,8 @@ const PAGE = {
   warnings: 'Auffällig',
   upkeep: (n: number) =>
     n === 1
-      ? '1 Hinweis zu den Laufdateien, um den sich der Art-Director kümmert'
-      : `${n} Hinweise zu den Laufdateien, um die sich der Art-Director kümmert`
+      ? '1 Hinweis zu den Laufdateien, um den sich der Delivery Manager kümmert'
+      : `${n} Hinweise zu den Laufdateien, um die sich der Delivery Manager kümmert`
 }
 export type PageText = typeof PAGE
 
@@ -204,7 +204,7 @@ export const TEXT = {
     arrived: 'Angekommen.',
     arrivedWith: 'Angekommen: {}',
     later:
-      'Der Art-Director liest es beim nächsten Abgleich. Soll es sofort gelten, schreib im Chat „Leitstand lesen“.',
+      'Der Delivery Manager liest es beim nächsten Abgleich. Soll es sofort gelten, schreib im Chat „Leitstand lesen“.',
     notSaved: 'Hier nicht gespeichert. Schreib das im Chat: „{}“',
     accepted: 'Empfehlung angenommen',
     /** Im gelben Feld, sobald eine Antwort gespeichert ist. */
@@ -298,7 +298,7 @@ export const TEXT = {
     release: 'neuer Stand, Freigabe steht aus',
     notReleased: (who: string) => `ohne Freigabe: ${who}`
   },
-  lead: 'Art-Director',
+  lead: 'Delivery Manager',
   /** Was `zaehlen` zu einem Strang sagt. */
   counting: {
     none: 'Kein Strang und kein Meilenstein nennt seine Tickets. Setzen mit: meilenstein <strang>/<nummer> --tickets kasse/04,kasse/05',

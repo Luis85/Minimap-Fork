@@ -1,6 +1,6 @@
 /** Rechnet aus den gelesenen Laufdateien, wo das Vorhaben steht: Stufen, Fortschritt, Fragen und Auffälliges. Ohne Node. */
 import { maskText } from '../../src/shared/util/mask-secrets.ts'
-import { type Closed, findingsOf, findingWarnings, holding, isAgreed, severe } from './befunde.ts'
+import { findingsOf, findingWarnings, holding, isAgreed, severe } from './befunde.ts'
 import { STAGES, type Stage, type Status, TEXT } from './beschriftung.ts'
 import { hidesFindings, misnamedInRun } from './feldnamen.ts'
 import { holdsUp, type QuestionView, questionsOf } from './fragen.ts'
@@ -286,7 +286,7 @@ function statusOf(
 }
 
 /**
- * Was der Art-Director unter „Wo es hakt“ schreibt, dazu die Zahl der schweren Befunde, falls er welche auslässt. Schweigt
+ * Was der Delivery Manager unter „Wo es hakt“ schreibt, dazu die Zahl der schweren Befunde, falls er welche auslässt. Schweigt
  * er, stehen dort die Befunde selbst, die schwersten zuerst.
  */
 function heavyOf(run: Run, findings: readonly Finding[]): string[] {
@@ -327,7 +327,7 @@ function safe<T>(value: T): T {
 }
 
 /**
- * Die Sätze ganz oben: erst die gerechneten, dann die Worte des Art-Directors. Schweigt er, steht dort, was sich aus dem
+ * Die Sätze ganz oben: erst die gerechneten, dann die Worte des Delivery Managers. Schweigt er, steht dort, was sich aus dem
  * Übrigen ergibt.
  */
 function summaryOf(
@@ -378,12 +378,8 @@ interface Around {
   shallow?: boolean
 }
 
-/** Geschlossene Befunde, die ein Paket aufhielten: Für einen Schnitt zählt, ob ihre Behebung schon darin steckt. */
-export const closedFindings = (run: Run, departments: readonly Department[]): Closed[] =>
-  safe(findingsOf(run, departments.filter(readable)).closed)
-
 /** Wo eine Laufdatei ein „hält“ mit „frei“ überschreibt, je ein Satz. */
-export const overruledVerdicts = (run: Run, departments: readonly Department[]): string[] =>
+const overruledVerdicts = (run: Run, departments: readonly Department[]): string[] =>
   overruled(partsOf(run, departments.filter(readable)))
 
 /** Der ganze Stand aus der Laufdatei und den gelesenen Fachbereichen. */

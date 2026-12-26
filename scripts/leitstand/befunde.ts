@@ -121,19 +121,14 @@ function settled(told: Told): Settled {
 }
 
 /** Ein geschlossener Befund, der ein Paket aufhielte, und mit welchen Commits er laut Dateien behoben ist. */
-export type Closed = Settled & {
-  fixedBy: string[]
-  /** Keine Datei mit seiner Schwere nennt den Commit, nur wer ihn behob. */
-  isUnconfirmed: boolean
-}
+type Closed = Settled & { fixedBy: string[] }
 
 /** Wer die Schwere nennt, sagt auch, womit der Befund behoben ist; schweigt er dazu, gilt, was der meldet, der ihn behob. */
 function closedOf(told: Told): Closed {
   const all = allOf(told)
   const commitsIn = (from: readonly Finding[]): string[] => distinct(from.map(({ commit }) => commit))
   const reviewed = commitsIn(all.filter(isRated))
-  const fixedBy = reviewed.length ? reviewed : commitsIn(all)
-  return { ...settled(told), ...inMainOf(all), fixedBy, isUnconfirmed: !reviewed.length }
+  return { ...settled(told), ...inMainOf(all), fixedBy: reviewed.length ? reviewed : commitsIn(all) }
 }
 
 const titlesIn = (findings: readonly Finding[]): string[] => distinct(findings.map(({ title }) => title))

@@ -31,7 +31,7 @@ interface Name {
 }
 
 /** `bereich/7` und `bereich/07` sind dasselbe Ticket, `bereich/07-titel` nennt dazu die Datei; ohne Bereich ist es keines. */
-export function nameOf(text: string): Name | undefined {
+function nameOf(text: string): Name | undefined {
   const { feature, number: rest } = splitBlockerId(text.trim().replace(/\.md$/, ''))
   const number = /^(\d+)(?:-.+)?$/.exec(rest)?.[1]
   if (!feature || !number || !/^[\w.-]+$/.test(feature)) return undefined
@@ -205,8 +205,7 @@ function reportedTickets(packages: readonly Pack[], keyOf: KeyOf): Reported {
 
 const IN_REVIEW: ReadonlySet<string> = new Set(['verify', 'closed'])
 /** Ob es belegt ist: in der Prüfspalte oder geschlossen, gleich ob es das mit der Stufe oder dem Status sagt. */
-export const isProven = (ticket: Ticket | undefined): boolean =>
-  !!ticket && (isDone(ticket) || IN_REVIEW.has(ticket.stage))
+const isProven = (ticket: Ticket | undefined): boolean => !!ticket && (isDone(ticket) || IN_REVIEW.has(ticket.stage))
 
 /** Ein Ticket des Vorhabens mit dem, was der Stand-Branch darüber belegt. */
 interface Fact {

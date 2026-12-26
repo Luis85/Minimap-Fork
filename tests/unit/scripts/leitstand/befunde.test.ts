@@ -62,13 +62,13 @@ it('trägt die Angaben für den Schnitt mit den Befehlen ein', async () => {
   const { call, read } = workshop({ title: 'Kasse' })
   const free = { verdict: 'frei', commit: 'abc1234' }
   for (const args of [
-    ['paket', 'bon', '--teilpruefung', JSON.stringify(free), '--nur-genannt', 'abc1235'],
+    ['paket', 'bon', '--teilpruefung', JSON.stringify(free)],
     ['befund', 'K7', '--schwere', 'P1', '--schon-in-main', 'kasse/09'],
     ['vorhaben', '--schon-in-main', 'Hinweis']
   ])
     expect((await call(args)).exitCode, args.join(' ')).toBe(0)
   expect(read()).toMatchObject({
-    packages: [{ cutReview: free, namedOnly: ['abc1235'] }],
+    packages: [{ cutReview: free }],
     findings: [{ id: 'K7', inMain: 'kasse/09' }],
     inMainFindings: 'Hinweis'
   })
